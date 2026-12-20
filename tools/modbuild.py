@@ -33,6 +33,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(HERE, "dis"))
 
 from c816 import fa, canon, to_off, ROMSIZE   # noqa: E402
+from gen import long_form                      # noqa: E402
 
 LZ_FILL = 0xFF              # bytes after a recompressed LZ stream that came out shorter than its slot
 HEADER = 0xFFB0             # HiROM header at C0:FFB0 (file offset $FFB0)
@@ -153,7 +154,8 @@ class ModAsset:
         lab = prog.labels.get(o)
         self.name = lab.name if lab is not None else "data_%06X" % canon(o)
         self.window = None          # (start, old end, new end) of the part that differs
-        self.corr = {}              # old offset -> new offset, from the range's own pointers
+        self.corr = {}              # old offset -> new offset, from the codec's own pointers
+        self.corr_bad = set()       # offsets for which those pointers disagree
         self.fields = []            # [(new pos, field off, kind, text or None)]
         self.unspliced = 0          # internal pointer fields inside the edited part (left as built)
         self.raw_edited = []        # pointer fields whose value the edit changed (written raw)
@@ -188,14 +190,18 @@ class ModAsset:
 
     def pos(self, x):
         """New position of the byte at old offset x (relative), or None inside the edited part."""
-        if self.delta == 0:
-            return x
         a, b, _nb = self.window
         if x < a:
             return x
         if x >= b:
             return x + self.delta
+        if self.delta == 0 and not self.relaid():
+            return x        # same size and nothing points elsewhere than before: edited in place
         return None
+
+    def relaid(self):
+        """True when the range's own pointers show that its contents moved inside it."""
+        return any(k != v for k, v in self.corr.items())
 
     def ref(self, x):
         """New offset of an old target offset x (relative): the range's own pointers first."""
@@ -210,19 +216,24 @@ class ModAsset:
         fo = self.p.ptr_field_offs
         return fo[bisect.bisect_left(fo, self.o):bisect.bisect_left(fo, self.e)]
 
-    def plan_fields(self, errors, warns):
-        """Positions of the pointer fields in the new bytes, and what each becomes."""
+    def plan_fields(self, plan, errors, warns):
+        """Positions of the pointer fields in the new bytes, and what each becomes.
+
+        A pointer that the codec wrote into its own ranges (this one or another range of the same
+        manifest) holds an address in the new layout of those ranges: it becomes `Label+N` of the
+        range it points into, with N taken from the value. A pointer to anything else holds an
+        address in the original layout: it becomes a reference to that original target, which
+        follows the link like every other reference."""
         p = self.p
         self.align()
-        corr_bad = set()
-        internal = []
         for x in self._field_offs():
             size, t, a24 = p.ptr_fields[x]
             rel = x - self.o
             np_ = self.pos(rel)
             np2 = self.pos(rel + size - 1)
+            own = plan.same_codec(self, t)
             if np_ is None or np2 is None or np2 != np_ + size - 1:
-                if self.o <= t < self.e:
+                if own is not None:
                     self.unspliced += 1
                     continue
                 errors.append("%s: the pointer field at %s (to %s) lies in the edited part; its new "
@@ -230,34 +241,42 @@ class ModAsset:
                 continue
             oldv = self.old[rel:rel + size]
             newv = self.new[np_:np_ + size]
-            if self.o <= t < self.e:
-                base24 = a24 - (t - self.o)
-                v = int.from_bytes(newv, "little")
-                nrel = (v - base24) & 0xFFFF if size == 2 else v - base24
-                if 0 <= nrel <= len(self.new):
-                    internal.append((np_, x, nrel))
-                    old_t = t - self.o
-                    if old_t in self.corr and self.corr[old_t] != nrel:
-                        corr_bad.add(old_t)
-                    self.corr[old_t] = nrel
-                else:
-                    self.fields.append((np_, x, "raw", newv))
-                    if newv != oldv:
-                        self.raw_edited.append(x)
-            else:
-                if newv == oldv:
-                    self.fields.append((np_, x, "ext", None))
-                else:
-                    self.fields.append((np_, x, "raw", newv))
+            v = int.from_bytes(newv, "little")
+            # the address the codec meant, read the way the original value is read
+            a24n = v if size == 3 else ((a24 & 0xFF0000) | v)
+            tn = to_off(a24n)
+            if tn is None and size == 3:
+                tn = to_off(a24n | 0xC00000)
+            if newv == oldv and own is None:
+                self.fields.append((np_, x, "ext", None))
+                continue
+            if tn is None or tn >= p.n or p.region_of(tn) is None or (size == 2 and v == 0xFFFF):
+                self.fields.append((np_, x, "raw", newv))
+                if newv != oldv:
                     self.raw_edited.append(x)
-        for k in corr_bad:
-            del self.corr[k]
-        for (np_, x, nrel) in internal:
-            self.fields.append((np_, x, "int", nrel))
+                continue
+            b = plan.same_codec(self, tn, new_layout=True)
+            if b is None and newv != oldv:
+                # a codec that changed a pointer into another codec's changed range got the new
+                # address from that codec (the tables codec asks the anim codec for its labels)
+                b = plan.changed_new_layout(tn)
+            if b is not None:
+                bo, blen = b
+                nrel = tn - bo
+                if 0 <= nrel <= blen:
+                    self.fields.append((np_, x, "tgt", (bo, nrel, a24n)))
+                    tb = plan.changed_at(bo)
+                    if tb is not None and tb.o <= t < tb.e:
+                        old_t = t - tb.o
+                        if old_t in tb.corr and tb.corr[old_t] != nrel:
+                            tb.corr_bad.add(old_t)
+                        tb.corr[old_t] = nrel
+                    continue
+            self.fields.append((np_, x, "sym", (tn, a24n)))
         self.fields.sort()
         for x in self.raw_edited:
-            warns.append("%s: the pointer at %s was edited to a raw value; it is written as built and "
-                         "does not follow the link" % (self.where(), snes(x)))
+            warns.append("%s: the pointer at %s was edited to a value that is not a ROM address; it is "
+                         "written as built" % (self.where(), snes(x)))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -276,6 +295,39 @@ class ModPlan:
     def add(self, a):
         self.changed[(a.o, a.e)] = a
 
+    def same_codec(self, a, off, new_layout=False):
+        """The codec range of `a`'s manifest that holds image offset `off` -> (start, length), or
+        None. With new_layout, `off` is read in the codec's new layout (changed ranges have their
+        new length)."""
+        import bisect
+        if not hasattr(self, "_asset_starts"):
+            self._assets = sorted(self.p.assets, key=lambda t: t[0])
+            self._asset_starts = [t[0] for t in self._assets]
+        i = bisect.bisect_right(self._asset_starts, off) - 1
+        if i < 0:
+            return None
+        o, e, man = self._assets[i]
+        if man.file != a.man.file:
+            return None
+        c = self.changed.get((o, e))
+        ln = len(c.new) if (c is not None and new_layout) else e - o
+        if o <= off < o + ln or (new_layout and off == o + ln):
+            return (o, ln)
+        return None
+
+    def changed_new_layout(self, off):
+        """The changed range that holds `off` in its new layout -> (start, new length), or None."""
+        for (o, e), a in self.changed.items():
+            if o <= off <= o + len(a.new):
+                return (o, len(a.new))
+        return None
+
+    def changed_at(self, off):
+        for (o, e), a in self.changed.items():
+            if o == off:
+                return a
+        return None
+
     def containing(self, off):
         for (o, e), a in self.changed.items():
             if o <= off < e:
@@ -285,8 +337,17 @@ class ModPlan:
     # called by gen.Generator._prepare after plan_layout ---------------------------------------
     def plan(self, g):
         p = self.p
+        # two passes: the first collects the codec's own pointers (which say whether a range was
+        # laid out anew), the second places the fields with that knowledge
         for a in self.changed.values():
-            a.plan_fields(self.errors, self.warns)
+            a.plan_fields(self, [], [])
+        for a in self.changed.values():
+            a.fields, a.unspliced, a.raw_edited = [], 0, []
+            a.plan_fields(self, self.errors, self.warns)
+        for a in self.changed.values():
+            for k in a.corr_bad:
+                a.corr.pop(k, None)
+        for a in self.changed.values():
             # labels inside a changed range must have a known new position
             import bisect
             lo = g.lab_offs
@@ -307,6 +368,8 @@ class ModPlan:
             a = plan.containing(o_lab)
             if a is None:
                 return rt
+            if plan.same_codec(a, site) is not None:
+                return rt           # a pointer the codec wrote: already in its new layout
             n = plan.remap(a, o_lab, d, "reference from %s" % snes(site))
             if n is None:
                 return rt
@@ -441,17 +504,38 @@ class ModPlan:
                 continue
             x, kind, val = fld
             size = p.ptr_fields[x][0]
+            text = None
             if kind == "ext":
                 g._ptr_field(x, out)
-            elif kind == "int":
-                lab = p.labels[s]
-                E = lab.text if val == 0 else "%s+%d" % (lab.text, val)
-                if size == 2:
-                    out.append((x, "    .addr .loword(%s)" % E))
-                else:
-                    out.append((x, "    .faraddr %s" % E))
-            else:
-                out.append((x, "    .byte " + ", ".join("$%02X" % b for b in val)))
+                cur = pos + size
+                continue
+            if kind == "tgt":
+                bo, nrel, a24n = val
+                lab = p.labels.get(bo)
+                if lab is not None:
+                    E = lab.text if nrel == 0 else "%s+%d" % (lab.text, nrel)
+                    if size == 2:
+                        text = "    .addr .loword(%s)" % E
+                    else:
+                        f = long_form(E, p.value(bo) + nrel, a24n)
+                        text = "    .faraddr %s" % f if f is not None else None
+            elif kind == "sym":
+                tn, a24n = val
+                rt = p.ref_text(tn, x)
+                if rt is not None:
+                    E, V = rt
+                    if size == 2 and (V & 0xFFFF) == (a24n & 0xFFFF):
+                        text = "    .addr .loword(%s)" % E
+                    elif size == 3:
+                        f = long_form(E, V, a24n)
+                        text = "    .faraddr %s" % f if f is not None else None
+            if text is None:
+                raw = a.new[pos:pos + size]
+                if kind != "raw":
+                    self.warns.append("%s: the pointer at %s (new value $%s) has no label to refer to; "
+                                      "written as built" % (a.where(), snes(x), raw[::-1].hex().upper()))
+                text = "    .byte " + ", ".join("$%02X" % b for b in raw)
+            out.append((x, text))
             cur = pos + size
         if cur < ln:
             out.append((None, '    .incbin "%s", $%X, $%X' % (inc, cur, ln - cur)))

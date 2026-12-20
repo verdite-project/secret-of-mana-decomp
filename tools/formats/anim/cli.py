@@ -88,10 +88,34 @@ def cmd_extract(args):
     return 0
 
 
+def mod_range_bytes(image, start, end):
+    """The bytes the assembler produced from `start` on: up to `end`, or past it while they
+    continue without a gap; a range that ends early must not leave a gap inside [start, end)."""
+    starts = set(r[0] for r in RANGES)
+    a = start
+    while a in image and (a < end or a not in starts):
+        a += 1
+    stray = [x for x in range(a, end) if x in image]
+    if stray:
+        raise AnimError("%s-%s: gap at %s before produced bytes at %s" % (fa(start), fa(end), fa(a), fa(stray[0])))
+    return bytes(image[x] for x in range(start, a))
+
+
 def cmd_build(args):
     try:
         rom = read_rom(args.rom)
         image, _ = assemble(load_texts(args.src, rom, fill_missing=True))
+        if os.environ.get("SOM_MOD") == "1":
+            # tools/build.py --mod: a range may end early or run on past its end (as long as it
+            # does not run into another range of this codec, which the assembler reports)
+            done = 0
+            for s, e, name, _, _ in RANGES:
+                data = mod_range_bytes(image, s, e)
+                done += len(data)
+                _write(os.path.join(args.build_dir, "assets", "anim", name + ".bin"), data)
+            if done != len(image):
+                raise AnimError("%d byte(s) produced outside every range" % (len(image) - done))
+            return 0
         check_coverage(image)
         for s, e, name, _, _ in RANGES:
             _write(os.path.join(args.build_dir, "assets", "anim", name + ".bin"), range_bytes(image, s, e))
