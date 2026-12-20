@@ -1,23 +1,10 @@
 # module_c_1 operand overrides (name-g). Long operands $7E0000+n,x with X = an actor address
 # (7E:E000 + ...) are written as $7E0000 + field offset relative to what X points at.
-C0:6612 controllerNewButtons
-C0:6614 controllerNewButtons+1
-C0:6951 nmiRequest
 C0:69BF $7E0000+Actor::status
 C0:6A53 $7E0000+Actor::status-Actor::typeId
-C0:6A78 controllerCharMask
-C0:6A82 controllerCharMask+1
-C0:6AAD controllerCharMask
-C0:6AB1 controllerCharMask+1
-C0:6AB5 controllerCharMask+2
-C0:6B03 controllerCharMask
-C0:6B05 controllerCharMask+1
-C0:6B07 controllerCharMask+2
 C0:6B27 $7E0000+Actor::status
 C0:6EB4 .loword(RingMenu_NextAnimationState)
 C0:6EB8 RingMenu_NextAnimationState & $FF0000
-C0:7134 actors+Actor::screenX
-C0:7140 actors+Actor::screenY
 C0:732E $7E0000+Actor::spellId-Actor::spellId
 C0:7335 $7E0000+Actor::spellSpirit-Actor::spellId
 C0:733B $7E0000+Actor::spellTargets-Actor::spellId
@@ -35,8 +22,6 @@ C0:76AF $7E0000+Actor::weaponType-Actor::attackRecord
 C0:76BE $7E0000+Actor::attackElement-Actor::typeId
 C0:76C2 $7E0000+Actor::saberHits-Actor::typeId
 C0:79EE $7E0000+Actor::status+1
-C0:7A44 actors+Actor::weaponLevel
-C0:7A4A actors+Actor::weaponLevel
 C0:7A63 actors+Actor::armor-$60
 C0:7A6B actors+Actor::weapon-$63
 C0:7A71 actors+Actor::armor-$60
@@ -45,7 +30,6 @@ C0:7A97 actors+Actor::weapon-$63
 C0:7A9F actors+Actor::armor-$60
 C0:7AA3 actors+Actor::weapon-$63
 C0:7AAB actors+Actor::armor-$60
-C0:7C20 actors+Actor::weapon
 C0:7DF0 actors+Actor::armor-$60
 # constants
 C0:648C RING_WEAPONS
@@ -68,8 +52,6 @@ C0:7437 MENU_RESULT_NONE
 C0:7485 MENU_RESULT_EQUIPMENT
 C0:7BDF MENU_RESULT_EQUIPMENT
 # table columns
-C0:7A1A Stats_Armor+5
-C0:7BBD Shop_Data+2
 # review-b: inventory offsets (inventoryEntry, ringArgX, ...) count from 7E:CC00, the start of the saved block;
 # written relative to inventoryHead (7E:CC24) so they do not read as characterNames
 C0:6496 inventoryHead-$24
@@ -98,3 +80,37 @@ C0:7DC7 inventoryHead-$24
 C0:7E15 inventoryHead-$24
 C0:7E1E inventoryHead-$25
 C0:7E26 inventoryHead-$25
+# ctx-c: index registers hold full RAM addresses (OAM entries, entry lists, colour buffers, target candidates): raw offsets
+C0:69B3 $7E0000
+C0:6A3C $00
+C0:6B22 $7E0000
+C0:6B68 $00
+C0:6BD0 $00
+C0:6CAA $01
+C0:6CAC $05
+C0:6CB5 $01
+C0:6CB7 $05
+C0:6CB9 $09
+C0:6CBB $0D
+C0:6E3D $0000
+C0:6E55 $0000
+C0:6E79 $0000
+C0:6E87 $0001
+C0:6FC8 $02
+C0:6FD4 $06
+C0:6FE0 $0A
+C0:6FF2 $00
+C0:6FF4 $08
+C0:6FFA $04
+C0:6FFC $0C
+C0:700C $02
+C0:7011 $06
+C0:7016 $0E
+C0:701B $0A
+C0:724D $00
+C0:734E $01
+C0:73B8 $7E0000
+C0:73E3 $00
+C0:73E8 $01
+C0:73ED $02
+C0:7883 $00

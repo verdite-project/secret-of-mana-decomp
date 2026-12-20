@@ -116,15 +116,39 @@ C7:5F4D SRAM_LAST_SLOT
 C7:5F57 SRAM_LAST_SLOT
 # review-b: controllerConfig copies in the textNameCopy bytes; loops with X = 3..1 address base-1
 C7:6DCF .loword(controllerConfigEdit)
-C7:6E0B .loword(controllerConfigEdit)
 C7:6E2A .loword(controllerConfigEdit)
-C7:6EF7 .loword(controllerConfigEdit)
-C7:6EFF .loword(controllerConfigEdit)
-C7:6F6E .loword(controllerConfigEdit)
-C7:6F71 .loword(controllerConfigEdit)
 C7:6FBA .loword(controllerConfigSaved-1)
 C7:6FBD controllerConfig-1
 C7:6FC5 controllerConfig-1
 C7:6FC7 .loword(controllerConfigEdit-1)
 C7:6FCA .loword(controllerConfigSaved-1)
 C7:6FCF controllerConfig-1
+C7:66A3 .loword(actors)+$180
+C7:66AA .loword(actors)+$180
+# Y = actor offset + Actor field offset (Status_DrawAttributes value list), X = byte counter (NewGame stat clear)
+C7:67BF .loword(actors)+$180
+C7:67CF .loword(actors)+$180
+C7:51CD .loword(actors)+$180
+# index registers hold full RAM addresses (save buffers, OAM high-table pointer): raw offsets
+C7:56E4 $0000
+C7:56FB $0000
+C7:5705 $0001
+C7:57B4 $0000
+C7:5881 $0000
+C7:5897 $0000
+C7:589E $0000
+C7:58B8 $0000
+C7:7034 $000000
+C7:707E $000000
+C7:70A5 $000000
+# window-edit sliders: X positions of OAM entries 0, 1, 2
+C7:6097 .loword(menuOam)
+C7:60A5 .loword(menuOam+4)
+C7:60B2 .loword(menuOam+8)
+C7:5528 .loword(goldBcd-1)
+# X = menu text offset + 4: the two tiles before the value
+C7:6766 .loword(menuTextBuffer-4)
+C7:6773 .loword(menuTextBuffer-4)
+# Y = 1-4 (button order work, indexed from 1)
+C7:6E01 .loword(controllerOrderWork-1)
+C7:6F2C .loword(controllerOrderWork-1)

@@ -78,3 +78,32 @@
 7F:0317 1   titleShown            note=set when stage 1 has shown the title
 7F:0318 20  titleChildTasks       note=ids of flyer tasks, 0 = free
 7F:032C 2   vramOwners            note=32 owner bytes, one per 1K-word VRAM unit
+# Added by ctx-c (scope=boot: the whole program, context.txt of db/modules/boot; the game
+# reuses these addresses for other things once the program has gone)
+7F:0010 1 dmaRunImmediately scope=boot note=non-zero during Boot_Init: Dma_Kick runs the queue at once instead of latching it for the IRQ
+7F:003A 2 crawlScrollHdma scope=boot note=DMA request: HDMA of BG2VOFS from crawlScrollTable
+7F:003C 2 crawlWindowHdma scope=boot note=DMA request: HDMA of WH1 from the table in crawlWindowTable
+7F:003E 2 crawlSubScreenHdma scope=boot note=DMA request: HDMA of TS from the table in crawlSubScreenTable
+7F:0040 2 titleCgaddHdma scope=boot note=DMA request: HDMA of CGADD that goes with the gradient tables (crawl and captions)
+7F:0042 16 titleGradientSlots scope=boot of=HdmaTableSlot note=4 CGDATA gradient tables (only the first 3 are started)
+7F:0052 2 crawlWindowTable scope=boot note=heap copy of the WH1 HDMA table 7E:5C53
+7F:0054 2 crawlSubScreenTable scope=boot note=heap copy of the TS HDMA table 7E:5C64
+7F:0056 13 crawlScrollTable scope=boot note=BG2VOFS HDMA table: 4 entries of line count + word, then 0
+7F:005D 2 crawlScrollFine scope=boot note=scroll word of the third band of crawlScrollTable: -8..0 while a line scrolls in
+7F:0063 1 crawlLineCount scope=boot note=lines scrolled so far (Crawl_ScrollLine; $26-$2B end the crawl)
+7E:1D00 $41 picQuantTable scope=boot note=64 quantiser steps copied from 7E:5FCA, ended by a 0 at +$40 (Pic_Dequantise stops there)
+7E:0110 2 picDcLuma scope=boot note=DC value of the last luminance block (the next block's base)
+7E:0112 2 picDcCb scope=boot
+7E:0114 2 picDcCr scope=boot
+7E:0116 2 picBitReader scope=boot note=HuffReader of the picture stream
+7E:1A00 $100 picBlockCb scope=boot
+7E:1B00 $100 picBlockCr scope=boot
+7E:1C00 $C0 picColourOffsets scope=boot note=64 entries of 3 bytes computed from the Cb / Cr blocks (Pic_ComputeColourOffsets)
+7F:8000 $8000 picColourLookup scope=boot note=colour number of the nearest palette entry per 12-bit colour (Pic_GetLookupIndex), 0 = not computed yet; cleared by Pic_ClearLookup
+7F:02FC 2 deferPersistentTail scope=boot note=last node of the persistent list (deferPersistentHead used as a pseudo node at start)
+7F:0308 2 titleGraphicsVram scope=boot note=VRAM word address of the title graphics (Tile_AllocTile), destination of 7E:4000-4FFF
+7F:030A 2 titlePalette scope=boot note=palette buffer of the title (Pal_Alloc, loaded from 7E:5120)
+7F:006A 2 dmaUnusedBlock scope=boot note=$C0-byte block allocated by Dma_Init and freed by Dma_Shutdown; nothing else uses it
+7F:0072 8 hdmaChannelOwners scope=boot note=task id per HDMA channel 0-7 (Dma_AllocHdmaChannel indexes it with channel+1)
+7F:007A 2 hdmaChannel0Request scope=boot note=DMA request playing on HDMA channel 0; Dma_RunQueue submits it again after the general DMA, which shares channel 0
+7F:008E 1 irqWindowCount          scope=boot note=incremented just before interrupts are re-enabled (cli / plp) and decremented right after (Task_* switch, DMA queue); nothing reads it

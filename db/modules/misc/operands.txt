@@ -6,3 +6,6 @@ DB:F941 <tileBlockRowOffset
 DB:F943 <tileBlockSourceCell
 DB:F94A <tileBlockRowOffset
 DB:F962 <tileBlockDestSlot
+# ctx-c: X = $800..1 clears the tilemap from its first byte
+C9:FDDF .loword(creditsTilemap-1)
+CC:095F .loword(creditsTilemap-1)

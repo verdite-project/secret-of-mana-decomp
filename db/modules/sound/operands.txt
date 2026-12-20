@@ -1,35 +1,7 @@
 # Long references into the audio data (docs/handoff/sound.md 2.1)
-C3:0086 Sound_UploadTargets
-C3:00EA Sound_UploadTargets
-C3:008D Sound_UploadTargets+1
-C3:00F1 Sound_UploadTargets+1
 C3:00A4 Sound_UploadSources
 C3:00AA Sound_UploadSources+1
 C3:00B0 ^Sound_DriverBlock
-C3:012E Sound_SfxSampleBlock
-C3:0230 Sound_SongPointers
-C3:0236 Sound_SongPointers+1
-C3:023C Sound_SongPointers+2
-C3:02B6 Sound_SongInstruments
-C3:0304 Sound_SamplePointers
-C3:030A Sound_SamplePointers+1
-C3:0310 Sound_SamplePointers+2
-C3:044E Sound_SamplePointers
-C3:0454 Sound_SamplePointers+1
-C3:045A Sound_SamplePointers+2
-C3:04F6 Sound_SampleTuning
-C3:050A Sound_SampleLoopOffsets
-C3:0514 Sound_SampleAdsr
-C3:05FB Sound_CommandMacros+2
-C3:0601 Sound_CommandMacros
-C3:0618 Sound_EchoPresets
-C3:0651 Sound_EchoPresets+1
-C3:0663 Sound_EchoPresets+2
-C3:066A Sound_EchoPresets+3
-C3:0695 Sound_SfxSequenceBlock
-C3:069B Sound_SfxSequenceBlock+1
-C3:06A1 Sound_SfxSequenceBlock+2
-C3:06A8 Sound_SfxSequenceBlock+3
 # Command ids
 C3:0057 SOUND_CMD_STOP_ALL
 C3:0077 SOUND_CMD_STOP_ALL
@@ -61,3 +33,5 @@ C3:003C .loword(soundCommand)
 C3:0170 .loword(soundCommand)
 C3:006A soundCommand-1
 C3:0122 soundCommand-1
+# ctx-c: 16-bit read for the song number in the high byte
+C3:029D <(soundCurrentSong-1)

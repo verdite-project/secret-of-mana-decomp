@@ -59,3 +59,36 @@ C0:320A UI_SFX_ERROR
 C0:0FBD .loword(actors-1)
 C0:0FC6 .loword(characterNames-1)
 C0:1A55 controllerCharMask-1   # review-b: X = 3..1 scans controllerCharMask
+# index registers hold full RAM addresses (record pointers, byte walks): raw offsets, not low-RAM names
+C0:01AD $0000
+C0:0232 $0000
+C0:06E3 $0000
+C0:071C $0000
+C0:0A21 $000E
+C0:1029 $0000
+C0:103D $0022
+C0:1043 $002B
+C0:1046 $0032
+C0:104C $009A
+C0:104F $009C
+C0:1055 $009E
+C0:105A $000B
+C0:105F $00A2
+C0:11BF $0000
+C0:1238 $0000
+C0:123B $0000
+C0:1333 $0000
+C0:1343 $0000
+C0:1358 $0001
+C0:1362 $0002
+C0:1369 $0003
+C0:1370 $0004
+C0:14C9 $0000
+C0:14CC $0000
+C0:14E0 $0000
+C0:1AFD $0000
+C0:1B00 $0001
+C0:1BDD $0000
+C0:1BE5 $0000
+C0:2241 $0000
+C0:107E .loword(windowTilemap-1)

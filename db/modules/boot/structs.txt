@@ -42,6 +42,8 @@ struct SprObject size=$10
   $08 1 inUse
   $0A 1 oamSlot
   $0B 1 kind               # type given to Spr_Alloc; bits 0-1 OAM priority
+  $09 1 order              # ctx-c: OAM order value written by Spr_ApplyOrder
+  $0C 2 group              # ctx-c: the SprGroup the object belongs to (Spr_Init)
 end
 
 # Deferred memory write node (32 of 8 bytes; Defer_Apply).
@@ -50,6 +52,7 @@ struct DeferNode size=8
   $01 3 dest               # 24-bit destination
   $04 1 count              # 0 = 256
   $05 3 data               # up to 3 bytes inline, else the 24-bit source address
+  $00 2 freeLink           # ctx-c: while on the free list, the address of the next free node (16-bit)
 end
 
 # Tilemap record (4 of 8 bytes, one per BG; Tmap_Init).
@@ -57,4 +60,114 @@ struct TilemapRecord size=8
   $00 1 vramUnit
   $01 1 sizeCode           # 0 = 32x32, 1/2 = 64x32 or 32x64, 3 = 64x64
   $02 2 buffer
+end
+
+# --- ctx-c: further boot records, each layout read from the routines that bind it in context.txt.
+
+# DMA / HDMA request (32 of 16 bytes at dmaRequestPool; Dma_AllocRequest, Dma_Submit, Dma_RunQueue).
+struct DmaRequest size=$10
+  $00 1 dmap               # -> DMAPn (from the per-type table at 7E:5EB4)
+  $01 1 bbad               # -> BBADn, B-bus register low byte
+  $02 3 source             # A-bus address; the heap block freed afterwards when type bit 3 is set
+  $05 2 byteCount          # -> DASn (HDMA: unused)
+  $09 1 vmainOrChannel     # VMAIN value (table 7E:5EB9); type 5: the HDMA channel bit
+  $0A 3 dest               # VRAM word address / CGADD / 24-bit WRAM address / OAMADD by type
+  $0D 1 group              # group byte given to Dma_AllocRequest in A high, 0 = none
+  $0F 1 type               # bits 0-2: 1 VRAM, 2 CGRAM, 3 WRAM, 4 OAM, 5 HDMA; bit 3 free source; bit 7 queued; 0 = free
+end
+
+# Tile-memory area (8 of 8 bytes at tileAreas; Tile_AllocArea, Tile_AllocTile).
+struct TileArea size=8
+  $00 1 vramUnit           # first 1K-word VRAM unit (Vram_AllocUnits)
+  $01 1 unitCount
+  $02 1 depth              # 1 = 2bpp, 2 = 4bpp, 3 = 8bpp
+  $04 2 nextTile           # owner-map byte where the next search starts
+  $06 2 ownerMap           # heap block, one owner byte (task id) per tile
+end
+
+# Queued PPU register write (64 of 4 bytes at ppuWritePool; Ppu_BeginWrite, Ppu_FlushQueue).
+# The list heads ppuFlushList / ppuQueuedList are used as pseudo nodes (next at +1).
+struct PpuWriteNode size=4
+  $00 1 register           # low byte of the $21xx register
+  $01 1 next               # offset of the next node from ppuWritePool, 0 = end of list
+  $02 2 value
+  $00 2 freeLink           # while on the free list: address of the next free node
+end
+
+# Task timer (32 of 4 bytes at timerPool; Timer_Alloc, Timer_TickBeforeVblank).
+struct TimerSlot size=4
+  $00 1 state              # 0 free, 1 stopped or expired, 2 counting
+  $01 1 owner              # task id; gets message type $FF on expiry
+  $02 2 frames
+end
+
+# Controller (5 of 16 bytes at joyPads; Joy_Update).
+struct JoyPadRecord size=$10
+  $00 1 connected          # 1 when the last read was valid
+  $01 1 owner              # task id given by Joy_Claim; >= 2 gets messages
+  $02 2 held
+  $04 2 pressed            # buttons that went down this frame
+  $06 2 released           # buttons that went up this frame
+  $08 2 pressMask          # pressed buttons in this mask send message $FE, payload 1 (Joy_SetMask)
+  $0A 2 releaseMask        # released buttons in this mask send message $FE, payload 2
+end
+
+# Colour of the decoded picture (4 bytes; palette entries at picPalette and the search
+# offsets at picSearchOffsets, which hold signed component differences).
+struct PicColour size=4
+  $00 1 red
+  $01 1 green
+  $02 1 blue
+end
+
+# A heap-built HDMA table and the request that plays it (Crawl_StartColourHdma, Title_StopHdmaTable).
+struct HdmaTableSlot size=4
+  $00 2 table
+  $02 2 request
+end
+
+# Bit reader of the picture stream (8 bytes, X of Huff_InitStream / Huff_ReadValue).
+struct HuffReader size=8
+  $00 3 pointer            # 24-bit address of the next input word
+  $04 2 bitBuffer          # shifted left one bit per decoded bit
+  $06 1 bitsLeft
+  $07 1 pendingRun         # bit 7 set: a run of zero coefficients is still being returned (count in bits 0-6)
+end
+
+# Node of the Huffman tree (huffTree; Huff_BuildTree). A child word with a zero high byte is a symbol.
+struct HuffNode size=4
+  $00 2 zeroChild
+  $02 2 oneChild
+end
+
+# Shooting star (6 bytes, heap; ShootStar_Create).
+struct ShootStar size=6
+  $00 2 sprite             # its SprObject
+  $02 1 phase              # 0-6 move, 7 hold, 8-$0E step back, $0F done
+  $04 1 holdCount
+end
+
+# Sprite group of four objects (32 of 16 bytes at sprGroups; Spr_Init, Spr_Alloc, Spr_RebuildOam).
+struct SprGroup size=$10
+  $00 8 objects            # the four SprObject addresses (code walks it with X/Y += 2)
+  $08 1 inUse
+  $09 1 order              # OAM order value (Spr_RebuildOam copies the group's entries there)
+  $0A 1 index              # 0-31
+  $0B 1 kind               # type given to Spr_Alloc, copied to the four objects
+end
+
+# Scene record of the second sequence (24 bytes, heap; AltScene_Create).
+struct AltScene size=$18
+  $00 18 sprites           # nine SprObject addresses
+  $12 2 frame              # animation frame 0-3
+  $14 2 waitFrames         # frames until the next AltScene_Animate
+  $16 1 palette            # palette number from Pal_Upload
+end
+
+# Rectangle (8 bytes; Util_IntersectRects).
+struct Rect size=8
+  $00 2 left
+  $02 2 top
+  $04 2 right
+  $06 2 bottom
 end
