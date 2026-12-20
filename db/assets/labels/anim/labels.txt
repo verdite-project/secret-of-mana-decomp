@@ -70,12 +70,12 @@ D1:3D78 table  AnimTable_TypeA8                         # anim_tA8
 D1:3D8A table  AnimTable_TypeB0                         # anim_tB0
 D1:3D9C table  AnimTable_TypeA7                         # anim_tA7
 D1:3DAE table  AnimTable_TypeB1                         # anim_tB1
-D1:3DC0 table  AnimTable_Type99                         # anim_t99
+D1:3DC0 table  AnimTable_ShopkeeperDoublePrice          # anim_t99
 D1:3DD2 table  AnimTable_Type9D                         # anim_t9D
 D1:3DE4 table  AnimTable_TypeA2                         # anim_tA2
 D1:3DF6 table  AnimTable_TypeA3                         # anim_tA3
 D1:3E08 table  AnimTable_TypeCE                         # anim_tCE
-D1:3E1A table  AnimTable_TypeCF                         # anim_tCF
+D1:3E1A table  AnimTable_Shopkeeper                     # anim_tCF
 D1:3E2C table  AnimTable_TypeAD                         # anim_tAD
 D1:3E3E table  AnimTable_TypeB4                         # anim_tB4
 D1:3E50 table  AnimTable_TypeBA                         # anim_tBA
@@ -126,7 +126,7 @@ D1:480C table  FrameList_ChessKnight                    # frames_t19
 D1:4834 table  FrameList_Werewolf                       # frames_t1F
 D1:4892 table  FrameList_Howler                         # frames_t1B
 D1:48C6 table  FrameList_Zombie                         # frames_t12
-D1:491E table  FrameList_TypeEA                         # frames_tEA
+D1:491E table  FrameList_MagicLock                      # frames_tEA
 D1:498C table  FrameList_TypeF9                         # frames_tF9
 D1:4A34 table  AnimTable_Mushboom                       # anim_t02
 D1:4AB2 table  AnimTable_Lullabud                       # anim_t04
@@ -190,7 +190,7 @@ D1:5A48 table  AttackTable_DarkNinja                    # attack_t48
 D1:5A96 table  AttackTable_SpiderLegs                   # attack_t32
 D1:5AA8 table  AttackTable_WeepyEye                     # attack_t33
 D1:5AC6 table  AttackTable_ArmoredMan                   # attack_t3E
-D1:5AE4 table  AnimTable_TypeEA                         # anim_tEA
+D1:5AE4 table  AnimTable_MagicLock                      # anim_tEA
 D1:5B14 table  AnimTable_TypeF9                         # anim_tF9
 D1:5B1A table  AnimTable_TypeFA                         # anim_tFA
 D1:5B20 table  AnimTable_TypeFB                         # anim_tFB

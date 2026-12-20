@@ -53,6 +53,23 @@ def group(base, count):
     return fn
 
 
+# Types $80-$FF have no name string; these are named from what the code or the set-up data shows
+# them to be (pool agent, docs/handoff/pool.md).  Evidence:
+#   $99  the shop code treats it specially: Shop_AdjustPrice C0:7CD4 doubles the buying price when
+#        shopkeeperType (= typeId of the actor the shop was opened on, RingMenu_LoadShopkeeperPalette)
+#        is $99; and the map entities of type $99 run events that reach shop_buy / shop_sell in 9
+#        entity records (map entity lists C8:7000, event scripts followed through call/jump)
+#   $CF  map entities of type $CF reach shop_buy / shop_sell in 10 entity records
+#   $EA  Spell_ApplyToTarget C8:E6D4 lets spells hit it even when dead (cmp #$EA at C8:E774), Spell_Analyzer C8:EC00
+#        opens it (hpMax = $FF) when its drop byte 1 low nibble <= the caster's skill level, menu
+#        targeting bit 5 selects it (menuTargeting): the magic-locked object
+EVIDENCE_TYPE_NAMES = {
+    0x99: "ShopkeeperDoublePrice",
+    0xCF: "Shopkeeper",
+    0xEA: "MagicLock",
+}
+
+
 def type_label_names(rom):
     """{object type: identifier} for the monster types ($00-$7F) whose name string is unique and
     has letters: `Mantis Ant` -> `MantisAnt`, `Doom's Wall` -> `DoomsWall`.  Used for labels that
@@ -61,9 +78,9 @@ def type_label_names(rom):
     name is shared (the three `Mech Rider` types) or empty keep their number."""
     import collections
     import re
+    out = dict(EVIDENCE_TYPE_NAMES)
     raw = {n: string(rom, MONSTER + n) for n in range(0x80)}
     count = collections.Counter(raw.values())
-    out = {}
     for n, s in raw.items():
         words = re.findall(r"[A-Za-z0-9]+", s.replace("'", ""))
         if not words or count[s] > 1 or not words[0][0].isalpha():

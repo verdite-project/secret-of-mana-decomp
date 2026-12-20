@@ -27,7 +27,7 @@ were executed in the recorded runs). Code: `object_2` (`docs/modules/object_2.md
 | action tables | bank `$C2`, record word 8 | one word per action number: address (bank `$C2`) of its script |
 | action scripts | bank `$C2`, after each action table | the tables are directly followed by their scripts |
 | action lists | bank `$C2`, between the record (or its extra state table) and the action table | addresses come from the record (words 6, 7), from immediates in the boss routines (`lda #$D0AA`), from word tables in bank `$DC` (indexed by direction and phase) and one table in bank `$C2` (`C2:DAD2`) |
-| constant pool | `DC:E000-E7FF` | the boss routines' constant tables, mixed: action-list address tables (365 words), speeds, offsets, byte tables; each sub-table is addressed by a `lda f:$DCxxxx,x` of the code. Not only `E000-E1D9`: list tables run to `DC:E264` and later (e.g. `E24E`) |
+| constant pool | `DC:E000-E7FF` | the boss and projectile routines' constant tables: 133 tables, each named after the routine that reads it (`tools/formats/setup/pooltables.py`): 89 action-list tables (368 list words), the projectile handler table (31 routine words), speeds, direction tables, sprite-script numbers, sounds, flip bits, byte tables; 6 short runs with no reader. See [The constant pool](#the-constant-pool) |
 
 All of it lies in `C2:D080-F19B` (corrected by data3: not to `FFFF`). The data is laid out
 **one block per object**, in this order: the 13-word record, the extra state table (records 5,
@@ -40,7 +40,7 @@ data. Inside the block of record 14 lie 29 bytes of unreferenced 65816 code (`C2
 and a table of 12 list addresses (`C2:DAD2`, read by `Aegagropilon_IdleListMode0` `C2:51C4`).
 
 Codec: `tools/formats/setup/actions.py` (part of the set-up codec, `db/assets/setup.txt`,
-text `assets/setup/actions_v2.txt` and `boss_pool_v2.txt`); see [Text form](#text-form-codec).
+text `assets/setup/actions_v2.txt` and `boss_pool_v3.txt`); see [Text form](#text-form-codec).
 
 ### The object record (13 words, read by `SetupObj_SpawnFromRecord`, `C2:3438`)
 
@@ -164,12 +164,35 @@ routine reads with `lda f:ScriptedObj_ConstPool+N,x`):
 | `<Boss>_HitListHalfHp` / `ModeN` / `DirN` | the hit routine (record word 5), with its condition; `GreatViper_HitListDir1-3` through `GreatViper_HitLists` (`C2:76DB`, by `targetDir`) |
 | `Aegagropilon_WalkListNN` | `Aegagropilon_WalkLists` (`C2:DAD2`) |
 | `Dragon_TurnList` | `Dragon_TestTurn` |
-| `Unused_<Boss>_ListNN` | nothing (no immediate, pool word, table word or raw word in the code; no read in the emulator coverage). 39 lists, mostly one-action lists (`acts N, end`) that sit between used ones: Kettle Kin has one per action, 25 of them unused |
+| `Unused_<Boss>_ListNN` | nothing (no immediate, pool word, table word or raw word in the code; no read in the emulator coverage). 36 lists, mostly one-action lists (`acts N, end`) that sit between used ones: Kettle Kin has one per action, 25 of them unused. (`DarkLich_IdleList15-17` were `Unused_DarkLich_List01-03` until the pool tables `DarkLich_IdleListsMode1` / `Mode1Bit15`, which mix list words with zeros, were found to hold them) |
 
 `NN` numbers the lists of one owner and role in ROM order: most lists are entries of pool
 tables indexed by `targetDir`, mode or a random number, so the number is an index, not a
 behaviour. The shared tails that scripts reach only by `goto` are `<Boss>_ActionTailNN`, `NN` =
 the lowest action number that jumps there.
+
+## The constant pool
+
+`ScriptedObj_ConstPool` (`DC:E000-E7FF`, text `assets/setup/boss_pool_v3.txt`) is written table
+by table. A table starts where a routine reads it (`lda f:$DCxxxx[,x]`, or the address of a
+direction table that six move routines pass to `SetupObj_AccelerateInDirection` in
+`setupCallVector`) and runs to the next table. Names: `<Owner>_<What>[By<Index>]` after the
+reader (`python tools/show.py <routine>`): owner = the routine's object, what = what it does with
+the entry, index = what it indexes by (`ByDirection` = targetDir, `ByMode`, `ParamN` = spawnParam N,
+plain plural = a random pick). Examples: `Kilroy_AttackLists1` (`Kilroy_ChooseAttack`, first of
+three random tables, by targetDir), `Gigas_CloseAttackLists` (by spawnParam),
+`Projectile_HandlersByKind`, `Dragon_AccelByDirection`. The table, with the reader of each entry,
+is `tools/formats/setup/pooltables.py`; the codec publishes the names as interior labels
+(`codeclabels.py`), so the source reads `lda f:Kilroy_AttackLists1,x`.
+
+- Kinds: `lists` (list addresses, bank C2: written as list labels and reported as pointer
+  fields), `code` (routine addresses, bank C2: `NAME@XXXX`, pointer fields; only
+  `Projectile_HandlersByKind`), `words`, `bytes`, and 6 runs with no reader (`DC:E2A8`, `E313`,
+  `E460`, `E565-E566`, `E60B-E62A`, `E7F7-E7FF`; the single bytes are `$60`/`$18 $60`).
+- Some tables are read past their end by an index range: `Hexas_NearIdleLists` is read for 8
+  directions, so its second half is `Hexas_FarIdleLists`.
+- The table at offset 0 (`Mantis_ChooseIdleList`'s walk lists) shares the address of the range
+  label, so its reader still prints `ScriptedObj_ConstPool,x`.
 
 ## Facts about the data (measured; a codec must not depend on them)
 
@@ -209,8 +232,8 @@ Routine words (record words 2-5 and 10, extra state tables, the operands of `02`
 are written with the routine's name from `db/modules/*/labels.txt` (resolved to its address in
 the original layout); 2 routine words have no name yet and stay numbers. Bytes no action table
 reaches are decoded as script where they parse, else kept as `.byte` (29 bytes: the unreferenced code at `C2:DAB5`). The record
-table `D0:BC34` (labels of the records) and the pool `DC:E000` (runs of list addresses as
-labels, the rest bytes) are in the same codec. For the routine and list words to follow a moved
+table `D0:BC34` (labels of the records) and the pool `DC:E000` (one label per table, see
+[The constant pool](#the-constant-pool)) are in the same codec. For the routine and list words to follow a moved
 routine or list in the build, `cli.py ptrfields` prints the `ptrfield` lines.
 
 Measured with the codec (distinct addresses, not per table entry): 477 scripts, 1,829
@@ -223,6 +246,4 @@ instructions (incl. 400 `$FF`). Opcode counts: `00` 351, `05` 207, `11` 159, `13
 - Which action numbers each list table in bank `$DC` covers needs the boss routines
   (object_3/object_4). The action-table lengths above (32/64/48) are the bound "up to the lowest
   script address"; the codec keeps every entry, so it does not depend on the true length.
-- The sub-tables of the pool `DC:E000` other than list tables are written as bytes; their
-  element sizes come from the reading code.
 - Record 12 has `hitList` = 0; its `hitRoutine` is set, so the word is never used.

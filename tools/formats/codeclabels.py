@@ -27,7 +27,8 @@ What is published (counts in docs/handoff/data6.md):
   setup   per scripted object (boss, prefix = the name of its init routine): record, action
           table, extra-state table, action lists and shared script tails (named in the text,
           setup/listnames.py), action scripts (`<Boss>_ActionNN` by action number), list
-          tables; sprite scripts by index (`SetupAnim_ScriptNNN`), palettes by index
+          tables, the constant-pool tables (named by reader, setup/pooltables.py); sprite scripts by
+          index (`SetupAnim_ScriptNNN`), palettes by index
           (`SetupPal_NNN`).  Not: frames and BG blocks (only address names in the text).
   anim    the tables: animation / attack tables by type (the monster's name for a monster type
           with a unique name, tables/names.py type_label_names) or weapon, frame lists, piece

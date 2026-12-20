@@ -16,39 +16,39 @@
 .export AnimTable_Type54, AnimTable_TypeBE, AnimTable_TypeD9, AnimTable_TypeDA, AnimTable_TypeD4
 .export AnimTable_TypeD5, AnimTable_TypeD6, AnimTable_TypeD3, AnimTable_Type98, AnimTable_TypeF0
 .export AnimTable_Type88, AnimTable_TypeF3, AnimTable_Type84, AnimTable_Type9B, AnimTable_TypeA8
-.export AnimTable_TypeB0, AnimTable_TypeA7, AnimTable_TypeB1, AnimTable_Type99, AnimTable_Type9D
-.export AnimTable_TypeA2, AnimTable_TypeA3, AnimTable_TypeCE, AnimTable_TypeCF, AnimTable_TypeAD
-.export AnimTable_TypeB4, AnimTable_TypeBA, AnimTable_TypeCC, AnimTable_TypeB5, AnimTable_TypeA4
-.export AnimTable_TypeC4, AnimTable_Type9E, AnimTable_Type89, Anim_FrameLists, FrameList_Lullabud
-.export FrameList_WeepyEye, FrameList_Basilisk, FrameList_Blat, FrameList_BuzzBee
-.export FrameList_Eggatrice, FrameList_MadMallard, FrameList_SteamedCrab, FrameList_FierceHead
-.export FrameList_TomatoMan, FrameList_EvilSword, FrameList_EyeSpy, FrameList_KimonoBird
-.export FrameList_DarkFunk, FrameList_Iffish, FrameList_Specter, FrameList_GreenDrop
-.export FrameList_KidGoblin, FrameList_Marmablue, FrameList_GriffinHand, FrameList_Emberman
-.export FrameList_ArmoredMan, FrameList_Crawler, FrameList_MysticBook, FrameList_PolterChair
-.export FrameList_Mushboom, FrameList_MimicBox, FrameList_Pebbler, FrameList_DarkNinja
-.export FrameList_ChobinHood, FrameList_PumpkinBomb, FrameList_Rabite, FrameList_WaterThug
-.export FrameList_SandStinger, FrameList_SpiderLegs, FrameList_Imp, FrameList_Shellblast
-.export FrameList_ChessKnight, FrameList_Werewolf, FrameList_Howler, FrameList_Zombie
-.export FrameList_TypeEA, FrameList_TypeF9, Anim_MonsterTables, AnimTable_Mushboom
-.export AnimTable_Lullabud, AnimTable_Blat, AnimTable_Marmablue, AnimTable_Iffish, AnimTable_Rabite
-.export AnimTable_SandStinger, AnimTable_Emberman, AnimTable_EvilSword, AnimTable_DarkFunk
-.export AnimTable_PumpkinBomb, AnimTable_SteamedCrab, AnimTable_Crawler, AnimTable_EyeSpy
-.export AnimTable_BuzzBee, AnimTable_Specter, AnimTable_Howler, AnimTable_PolterChair, AnimTable_Imp
-.export AnimTable_Pebbler, AttackTable_Rabite, AttackTable_Mushboom, AttackTable_GreenDrop
-.export AttackTable_GriffinHand, AttackTable_ChobinHood, AttackTable_WaterThug
-.export AttackTable_EvilSword, AttackTable_Shellblast, AttackTable_Lullabud, AttackTable_Crawler
-.export AttackTable_Basilisk, AttackTable_Zombie, AttackTable_ChessKnight, AttackTable_Emberman
-.export AttackTable_MysticBook, AttackTable_BuzzBee, AttackTable_NemesisOwl, AttackTable_Blat
-.export AttackTable_SteamedCrab, AttackTable_Howler, AttackTable_PumpkinBomb, AttackTable_FierceHead
-.export AttackTable_TomatoMan, AttackTable_KimonoBird, AttackTable_Specter, AttackTable_Marmablue
-.export AttackTable_Pebbler, AttackTable_Eggatrice, AttackTable_MadMallard, AttackTable_DarkFunk
-.export AttackTable_KidGoblin, AttackTable_SandStinger, AttackTable_Imp, AttackTable_Werewolf
-.export AttackTable_EyeSpy, AttackTable_Iffish, AttackTable_PolterChair, AttackTable_MimicBox
-.export AttackTable_DarkNinja, AttackTable_SpiderLegs, AttackTable_WeepyEye, AttackTable_ArmoredMan
-.export AnimTable_TypeEA, AnimTable_TypeF9, AnimTable_TypeFA, AnimTable_TypeFB, AnimTable_TypeFC
-.export AnimTable_TypeFD, AnimTable_TypeFE, AnimTable_TypeFF, Gfx_EffectDigitTiles
-.export Gfx_MirroredObjectTiles, Anim_ColorSets
+.export AnimTable_TypeB0, AnimTable_TypeA7, AnimTable_TypeB1, AnimTable_ShopkeeperDoublePrice
+.export AnimTable_Type9D, AnimTable_TypeA2, AnimTable_TypeA3, AnimTable_TypeCE, AnimTable_Shopkeeper
+.export AnimTable_TypeAD, AnimTable_TypeB4, AnimTable_TypeBA, AnimTable_TypeCC, AnimTable_TypeB5
+.export AnimTable_TypeA4, AnimTable_TypeC4, AnimTable_Type9E, AnimTable_Type89, Anim_FrameLists
+.export FrameList_Lullabud, FrameList_WeepyEye, FrameList_Basilisk, FrameList_Blat
+.export FrameList_BuzzBee, FrameList_Eggatrice, FrameList_MadMallard, FrameList_SteamedCrab
+.export FrameList_FierceHead, FrameList_TomatoMan, FrameList_EvilSword, FrameList_EyeSpy
+.export FrameList_KimonoBird, FrameList_DarkFunk, FrameList_Iffish, FrameList_Specter
+.export FrameList_GreenDrop, FrameList_KidGoblin, FrameList_Marmablue, FrameList_GriffinHand
+.export FrameList_Emberman, FrameList_ArmoredMan, FrameList_Crawler, FrameList_MysticBook
+.export FrameList_PolterChair, FrameList_Mushboom, FrameList_MimicBox, FrameList_Pebbler
+.export FrameList_DarkNinja, FrameList_ChobinHood, FrameList_PumpkinBomb, FrameList_Rabite
+.export FrameList_WaterThug, FrameList_SandStinger, FrameList_SpiderLegs, FrameList_Imp
+.export FrameList_Shellblast, FrameList_ChessKnight, FrameList_Werewolf, FrameList_Howler
+.export FrameList_Zombie, FrameList_MagicLock, FrameList_TypeF9, Anim_MonsterTables
+.export AnimTable_Mushboom, AnimTable_Lullabud, AnimTable_Blat, AnimTable_Marmablue
+.export AnimTable_Iffish, AnimTable_Rabite, AnimTable_SandStinger, AnimTable_Emberman
+.export AnimTable_EvilSword, AnimTable_DarkFunk, AnimTable_PumpkinBomb, AnimTable_SteamedCrab
+.export AnimTable_Crawler, AnimTable_EyeSpy, AnimTable_BuzzBee, AnimTable_Specter, AnimTable_Howler
+.export AnimTable_PolterChair, AnimTable_Imp, AnimTable_Pebbler, AttackTable_Rabite
+.export AttackTable_Mushboom, AttackTable_GreenDrop, AttackTable_GriffinHand, AttackTable_ChobinHood
+.export AttackTable_WaterThug, AttackTable_EvilSword, AttackTable_Shellblast, AttackTable_Lullabud
+.export AttackTable_Crawler, AttackTable_Basilisk, AttackTable_Zombie, AttackTable_ChessKnight
+.export AttackTable_Emberman, AttackTable_MysticBook, AttackTable_BuzzBee, AttackTable_NemesisOwl
+.export AttackTable_Blat, AttackTable_SteamedCrab, AttackTable_Howler, AttackTable_PumpkinBomb
+.export AttackTable_FierceHead, AttackTable_TomatoMan, AttackTable_KimonoBird, AttackTable_Specter
+.export AttackTable_Marmablue, AttackTable_Pebbler, AttackTable_Eggatrice, AttackTable_MadMallard
+.export AttackTable_DarkFunk, AttackTable_KidGoblin, AttackTable_SandStinger, AttackTable_Imp
+.export AttackTable_Werewolf, AttackTable_EyeSpy, AttackTable_Iffish, AttackTable_PolterChair
+.export AttackTable_MimicBox, AttackTable_DarkNinja, AttackTable_SpiderLegs, AttackTable_WeepyEye
+.export AttackTable_ArmoredMan, AnimTable_MagicLock, AnimTable_TypeF9, AnimTable_TypeFA
+.export AnimTable_TypeFB, AnimTable_TypeFC, AnimTable_TypeFD, AnimTable_TypeFE, AnimTable_TypeFF
+.export Gfx_EffectDigitTiles, Gfx_MirroredObjectTiles, Anim_ColorSets
 
 AttackAnim_CharChoice:
     .incbin "assets/anim/select_char.bin"
@@ -1946,7 +1946,7 @@ AnimTable_TypeB1:
     .addr .loword(Anim_Scripts+9608)
     .addr .loword(Anim_Scripts+9748)
 
-AnimTable_Type99:
+AnimTable_ShopkeeperDoublePrice:
     .addr .loword(Anim_Scripts+9427)
     .addr .loword(Anim_Scripts+9427)
     .addr .loword(Anim_Scripts+9427)
@@ -2001,7 +2001,7 @@ AnimTable_TypeCE:
     .addr .loword(Anim_Scripts+9460)
     .addr .loword(Anim_Scripts+9460)
 
-AnimTable_TypeCF:
+AnimTable_Shopkeeper:
     .addr .loword(Anim_Scripts+9488)
     .addr .loword(Anim_Scripts+9460)
     .addr .loword(Anim_Scripts+9460)
@@ -2226,7 +2226,7 @@ FrameList_Howler:
 FrameList_Zombie:
     .incbin "assets/anim/frame_lists.bin", $9C6, $58
 
-FrameList_TypeEA:
+FrameList_MagicLock:
     .incbin "assets/anim/frame_lists.bin", $A1E, $6E
 
 FrameList_TypeF9:
@@ -4557,7 +4557,7 @@ AttackTable_ArmoredMan:
     .addr .loword(Anim_Scripts+36869)
     .addr .loword(Anim_Scripts+36909)
 
-AnimTable_TypeEA:
+AnimTable_MagicLock:
     .addr .loword(Anim_Scripts+36951)
     .addr .loword(Anim_Scripts+36951)
     .addr .loword(Anim_Scripts+36951)

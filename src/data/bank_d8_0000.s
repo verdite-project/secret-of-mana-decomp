@@ -51,7 +51,7 @@ Gfx_ObjTiles_EyeSpy:
 Gfx_ObjTiles_KimonoBird:
     .incbin "assets/gfx/sprites/D85D40.bin"
 
-Gfx_ObjTiles_TypeEA:
+Gfx_ObjTiles_MagicLock:
     .incbin "assets/gfx/sprites/D86540.bin"
     .res 480, $00
 

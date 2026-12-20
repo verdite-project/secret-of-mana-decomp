@@ -909,8 +909,8 @@ Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $98F, $3
     .addr .loword(SpriteFrames_D2+1636)
     .incbin "assets/vm/ai_types.bin", $994, $1
-    .addr .loword(AnimTable_Type99)
-    .addr .loword(AnimTable_Type99)
+    .addr .loword(AnimTable_ShopkeeperDoublePrice)
+    .addr .loword(AnimTable_ShopkeeperDoublePrice)
     .incbin "assets/vm/ai_types.bin", $999, $2
     .addr .loword(Anim_CharFrameLists)
     .addr .loword(Anim_CharFrameLists)
@@ -1341,8 +1341,8 @@ Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $CEF, $3
     .addr .loword(SpriteFrames_D2+2542)
     .incbin "assets/vm/ai_types.bin", $CF4, $1
-    .addr .loword(AnimTable_TypeCF)
-    .addr .loword(AnimTable_TypeCF)
+    .addr .loword(AnimTable_Shopkeeper)
+    .addr .loword(AnimTable_Shopkeeper)
     .incbin "assets/vm/ai_types.bin", $CF9, $2
     .addr .loword(Anim_CharFrameLists)
     .addr .loword(Anim_CharFrameLists)
@@ -1557,19 +1557,19 @@ Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $E9F, $3
     .addr .loword(SpriteFrames_D2+1410)
     .incbin "assets/vm/ai_types.bin", $EA4, $1
-    .addr .loword(AnimTable_TypeEA)
-    .addr .loword(AnimTable_TypeEA)
+    .addr .loword(AnimTable_MagicLock)
+    .addr .loword(AnimTable_MagicLock)
     .incbin "assets/vm/ai_types.bin", $EA9, $2
-    .addr .loword(FrameList_TypeEA)
-    .addr .loword(FrameList_TypeEA)
+    .addr .loword(FrameList_MagicLock)
+    .addr .loword(FrameList_MagicLock)
     .incbin "assets/vm/ai_types.bin", $EAF, $3
     .addr .loword(SpriteFrames_D2+2630)
     .incbin "assets/vm/ai_types.bin", $EB4, $1
-    .addr .loword(AnimTable_TypeEA)
-    .addr .loword(AnimTable_TypeEA)
+    .addr .loword(AnimTable_MagicLock)
+    .addr .loword(AnimTable_MagicLock)
     .incbin "assets/vm/ai_types.bin", $EB9, $2
-    .addr .loword(FrameList_TypeEA)
-    .addr .loword(FrameList_TypeEA)
+    .addr .loword(FrameList_MagicLock)
+    .addr .loword(FrameList_MagicLock)
     .incbin "assets/vm/ai_types.bin", $EBF, $3
     .addr .loword(SpriteFrames_D2+2560)
     .incbin "assets/vm/ai_types.bin", $EC4, $1
