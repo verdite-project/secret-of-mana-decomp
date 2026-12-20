@@ -42,7 +42,7 @@
 7E:0074 2 rowUploadSource        scope=worldMap note=address in bank $7F of the row to upload
 7E:0076 2 rowUploadVram          scope=worldMap
 7E:0078 2 columnUploadVram       scope=worldMap
-7E:007A 1 turnDirection          scope=worldMap note=$80 right, 1 left, 0 none
+7E:007A 1 turnDirection          scope=worldMap note=$80 left, 1 right, 0 none
 7E:007B 1 shownTurnDirection     scope=worldMap note=turnDirection the pose was chosen for
 7E:0084 2 autoFlightX            scope=worldMap note=scripted flight: orbit centre x / step x
 7E:0086 2 autoFlightRadius       scope=worldMap note=orbit radius; low byte also the step fraction
