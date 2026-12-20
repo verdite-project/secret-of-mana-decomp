@@ -759,7 +759,7 @@ Effect_RestoreGraphicsDone:
     rts
 
 ; Set-up interpreter objects (objectSetupMode bit 7, X >= $0600) skip the weapon-graphics reload;
-; instead byte +$01 = 2 (Effect_EndNumberPopup stores 1 there in the same mode).
+; instead slotState+1 = 2 (Effect_EndNumberPopup stores 1 there in the same mode).
 Effect_FlagSetupObjectRestore:
     .a8
     lda #$02
@@ -894,7 +894,7 @@ Spell_UpdateMissile:
 ; Steers a missile toward target Y. Measures from (missileScreenX, missileScreenY) to the target's
 ; top; when the larger leg's low byte is below $18 returns carry clear (arrived). Else, from speed
 ; $20 up, turns missileHeading toward the Math_AtanTable angle by max(3, (~leg) >> 5) (snaps when
-; within 4), and computes missileStepX/Y = speed * SineQuarterTable / 2 >> 8 plus fraction
+; the difference is -5..+4), and computes missileStepX/Y = speed * SineQuarterTable / 2 >> 8 plus fraction
 ; (missileFracX/Y), / 8, signed by quadrant. Out: carry set. In: X = caster, missileHeading/
 ; missileSpeed, missileFracX/Y.
 Spell_SteerTowardTarget:

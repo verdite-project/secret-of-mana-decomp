@@ -11,7 +11,7 @@
 ; Loads the tiles of the actor's next animation frame: frame id = high byte of the word at D1:(animListPtr +
 ; 2 * animStep), frameFlip = its low byte & $C0; frame pointer = frameBank:(typeRecord+2 + 2 * id), parsed
 ; by Sprite_ParseFrameFar (spriteActor = X) and DMAed (Actor_DmaFrameTiles). Then animStep++, frameTile += $28
-; (+$10 more when that sets bit 4). Also sets Actor +$6F = $0E and clears +$8E. In: X = actor. RTS.
+; (+$10 more when that sets bit 4). Also sets frameStreamPtr+1 = $0E and clears groundAttr. In: X = actor. RTS.
 Actor_LoadAnimFrameTiles:
     sep #$20
     .a8
@@ -68,7 +68,7 @@ Actor_LoadAnimFrameTiles:
     rts
 
 ; DMAs the parsed frame's tile rows of spriteActor to VRAM $6000 + (frameTile & $1FF) * 16 and the next
-; row $100 words on (Dma_TileRowsTo8Channels twice; Y = Actor +$6E row list, +4 the second time), all 8
+; row $100 words on (Dma_TileRowsTo8Channels twice; Y = frameStreamPtr row list, +4 the second time), all 8
 ; channels set to bank tileBank, DMAP $1801. DB = $00 inside. Tail-jumps to Actor_CopyFramePieces.
 Actor_DmaFrameTiles:
     rep #$30

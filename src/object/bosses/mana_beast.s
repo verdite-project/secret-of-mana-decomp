@@ -65,7 +65,7 @@ ManaBeast_States:
     .addr .loword(ManaBeast_DeathBurst)
     .addr .loword(ManaBeast_TriggerDefeatEvent)
 
-; State 0: frame bank $C7, slotState 1, layer byte $0B = 2, M7SEL, matrix; allocates ManaBeastGlow_Update
+; State 0: frame bank $C7, slotState 1, Actor::layerFlags = 2, M7SEL, matrix; allocates ManaBeastGlow_Update
 ; and DialogueAnchor_Update; next state 8.
 ManaBeast_Start:
     ldx z:<setupCurObject
@@ -334,7 +334,7 @@ ManaBeast_DescendFromTop:
     rts
 
 ; State 7 (fly-by): when x passes $128 once (spin = $FFFF): pendingHits = 1 for the three characters,
-; attack $6F; at x < $28 state 17, no action handler, scale $80.
+; attack $6F; at x <= $28 state 17, no action handler, scale $80.
 ManaBeast_FlyAcross:
     ldx z:<setupCurObject
     lda a:ManaBeast::spin,x

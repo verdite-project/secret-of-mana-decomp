@@ -528,8 +528,9 @@ LimeSlime_CheckDefeated:
     clc
     rts
 
-; Not referenced (not in LimeSlime_States; a copy of ManaBeast_DeathBurst): explosions every 4 frames and
-; palette cycling up to frame $30, the monster's death at frame $18, then animation command $8A00.
+; Not referenced (not in LimeSlime_States; like ManaBeast_DeathBurst, but ending at frame $30 with only
+; state + 1): explosions every 4 frames and palette cycling up to frame $30, the monster's death at
+; frame $18, then no shadow, state + 1, stateTimer 0 and animation command $8A00.
 LimeSlime_DeathBurstUnused:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x

@@ -286,7 +286,7 @@ Character_StartingEquipmentTable:
     .addr .loword(Character_StartingEquipment+4)
     .addr .loword(Character_StartingEquipment+8)
 
-; Zeroes record bytes $170-$1FF; lastHitBy = $0F, weaponHitBy / reaction / $1FC = $FF.
+; Zeroes record bytes $170-$1FF; lastHitBy = $0F, weaponHitBy / reaction / castPoseFrames = $FF.
 Stats_ClearCombatFields:
     phx
     rep #$20

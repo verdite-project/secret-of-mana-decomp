@@ -294,8 +294,8 @@ Text_DrawLineGlyphs:
 ; Builds the next text row in textLineBuffer (filled with $80 first) from the stream:
 ; characters $80-$D2, letter pairs $5F-$7E and $D3-$FF (Text_PairTable), $7F line break,
 ; codes $53-$5C through Text_CodeHandlers (X, the buffer position, is kept in textBufferPos
-; so a handler can move it; $53-$57 set dialogueFlags bit 3). Any other code sets
-; menuModeFlags bit 0 and ends a sub-string (back to textSavedStream + 1) or stops before
+; so a handler can move it; $53-$57 set dialogueFlags bit 3). Every code below $5F sets
+; menuModeFlags bit 0 first; any other code ends a sub-string (back to textSavedStream + 1) or stops before
 ; the byte. Also stops at the end of the row (Text_PutChar), at a line break or when the
 ; page ended. Out: textStreamPtr advanced, textCharsPlaced = 0. DB = the stream bank while
 ; reading, restored at the end.

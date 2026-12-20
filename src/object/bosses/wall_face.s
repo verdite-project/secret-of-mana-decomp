@@ -553,8 +553,8 @@ WallFaceEye_LeftStates:
     .addr .loword(WallFaceEye_HitPauseLeft)
     .addr .loword(WallFaceEye_DeadLeft)
 
-; State 0: frame bank $C7, slotState 1, word $92 = $3000, sprite script 0, z 0, state 1, clears bytes
-; $46, $47, $74, facing 1; allocates WallFaceCaster_UpdateLeft (eye = self, wall, spawnParam), and
+; State 0: frame bank $C7, slotState 1, framePieces+2 = $3000, sprite script 0, z 0, state 1, clears bytes
+; initClearedByte, colorCycle2Delay, typeRecord+4, facing FACING_DOWN; allocates WallFaceCaster_UpdateLeft (eye = self, wall, spawnParam), and
 ; makes self a monster of type WallFace_EyeTypes[wall's spawnParam] (Stub_Stats_InitActor); runs on
 ; into the intro wait.
 WallFaceEye_StartLeft:
@@ -984,7 +984,7 @@ WallFaceCaster_FireShot0A:
     jsr WallFaceCaster_FireShot
     rts
 
-; The eye casts spell $0B (CURE WATER) on set-up slot 3 (the wall, target byte 4); Spell_BeginCastFar, Stub_Spell_CastFar.
+; The eye casts spell $0B (CURE WATER) on set-up slot 3 (the wall, target byte 4); Stub_Spell_BeginCast and, if it returns 0, Stub_Spell_CastFar.
 WallFaceCaster_CureWall:
     ldx z:<setupCurObject
     lda a:WallFaceCaster::eye,x

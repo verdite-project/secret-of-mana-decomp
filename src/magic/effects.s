@@ -97,7 +97,7 @@ Map_DrawScreenFarResetDP:
     rtl
 
 ; Far wrapper (via Stub_Actor_StartActionAnim): starts action animation A for actor X: animId = A,
-; xSpeed/ySpeed 0, Actor_StopMotion, actionKind = $40, +$64 = $80. Expects DB = $7E (it does not
+; xSpeed/ySpeed 0, Actor_StopMotion, actionKind = $40, aiWaitAnimEnd = $80. Expects DB = $7E (it does not
 ; set D or DB). In: A low byte = animId, X = actor. Y and P preserved. RTL.
 Actor_StartActionAnim:
     php
@@ -367,7 +367,7 @@ Effect_AnimateOnTarget:
 
 ; Ends the on-target effect for actor Y: calls Stub_Combat_NoOp (A = effectItemId) when effectX = 1,
 ; else Stub_Spell_HandleOrbOrManaMagic (X = actor, Y = pendingSpellCaster); then restores the colour
-; set (Actor_RestorePalettesOfY) and the fields saved at $121-$135 (actionKind, animCallActive,
+; set (Actor_RestorePalettesOfY) and the fields saved at $122-$135 (actionKind, animCallActive,
 ; colorCycle2, speeds, zSpeed, animReturnPos). Does not clear effectState or reload graphics:
 ; Effect_AnimateOnTarget does that. In: Y = actor. X and Y preserved; ends A 16-bit.
 Effect_RestoreTargetState:
@@ -448,7 +448,7 @@ Effect_AnimateMissiles:
 ; Steps actor X's effect script (effectScriptPtr, bank $D1): waits animDelay frames, runs command
 ; bytes ($80+, Effect_ExecScriptCommand), then takes a 2-byte frame entry: frameFlags = byte 0 << 1,
 ; animDelay = byte 0 & 7 (values 4-7 give 0), weaponPieceIndex = byte 1 * 2 with weaponOffset 0, or
-; no pieces for byte 1 = $FF. On a target (EFFECT_ON_TARGET) it moves the speeds and +$36 into
+; no pieces for byte 1 = $FF. On a target (EFFECT_ON_TARGET) it moves the speeds and moveSkipDelay into
 ; effectSpeedX / effectMoveDelay and clears them. Out: carry set = script ended, clear otherwise.
 Effect_StepScript:
     .a8
@@ -585,7 +585,7 @@ Effect_ExecScriptCommand:
 ; popupPhase += popupPhaseStep; each time the phase wraps to 0 the step doubles and popupAmplitude
 ; halves, and once the amplitude is below 2 the fade starts (popupFadeTimer from $F8, -7 a frame;
 ; Effect_CloseNumberDigits, then Effect_EndNumberPopup when it borrows); otherwise
-; Effect_PositionNumberPopup. In: X = actor. A 8-bit on exit. Entered with jsl; RTL.
+; Effect_PositionNumberPopup. In: X = actor. A width on exit depends on the path (16-bit after Effect_EndNumberPopup or a missile step). Entered with jsl; RTL.
 Effect_UpdateMotion:
     sep #$20
     .a8

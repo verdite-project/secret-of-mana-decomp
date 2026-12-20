@@ -496,7 +496,7 @@ SpringBeak_Fly:
     jsr SetupObj_MoveSubpixelWithCollision
     rts
 
-; Leap end test: when z is back at or below $81 sets z = $80, clears zSub and the action handler and
+; Leap end test: when z is back at or below $80 (or negative) sets z = $80, clears zSub and the action handler and
 ; returns carry set; carry clear while higher.
 SpringBeak_TestLanded:
     lda a:SetupObject::z,x

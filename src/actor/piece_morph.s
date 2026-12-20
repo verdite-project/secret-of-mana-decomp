@@ -59,7 +59,8 @@ Actor_ClearMotionState:
 
 ; Finds a slot for a cloned object (only when mapEntityMode bit 7): from slot 5 down to 3, the first
 ; that is free, or (not X itself) has screenX outside -32..287 or screenY outside -32..255.
-; In: X = source actor, 8-bit A, 16-bit X/Y. Out: carry set = found, Y = slot; cloneSourceActor = X. RTL.
+; In: X = source actor, 8-bit A, 16-bit X/Y. Out: carry set = found, Y = slot; cloneSourceActor = X
+; once an occupied slot has been tested (not set when slot 5 is free or the mode bit is clear). RTL.
 Object_FindFreeOrOffscreenSlot:
     clc
     bit z:mapEntityMode
@@ -102,7 +103,7 @@ Object_FindFreeOrOffscreenSlot:
 
 ; Copies actor X to slot Y with MVN except +$6C-$6F and +$86-$8B; Y's oamAttr keeps its low nibble
 ; (palette) and takes X's high nibble; then resets Y's animKey ($FF), colorCycle, colorCycle2, piece
-; counts, actionKind, moveTimer, +$62 and +$64. In: 16-bit X/Y. Out: X = Y (the new slot), DB = $7E
+; counts, actionKind, moveTimer, aiMoveFrames and aiWaitAnimEnd. In: 16-bit X/Y. Out: X = Y (the new slot), DB = $7E
 ; (MVN), 8-bit A. RTL.
 Object_CloneActor:
     rep #$20

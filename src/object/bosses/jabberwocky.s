@@ -1121,8 +1121,9 @@ JabberHead_CloseMouth:
 
 ; When the head (setupCurObject) has a command: clears the weapon box and action handler at X (the
 ; head, except on JabberHead_WaitRegrow's regrow frame), consumes the command, sets update handler and
-; state to JabberHead_CommandHandlers[command] and closes the mouth. Out: Y = head; X = 2 * command
-; when one was taken. Carry clear.
+; state to JabberHead_CommandHandlers[command] and closes the mouth. Out: Y = head when there was no
+; command; when one was taken, X = 2 * command and Y = setupCurPieces + $15 (left by JabberHead_CloseMouth).
+; Carry clear.
 JabberHead_TakeCommand:
     ldy z:<setupCurObject
     lda a:JabberHead::command,y

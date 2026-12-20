@@ -10,7 +10,8 @@
 
 ; Loads the current map's tileset (number = mapHeaderArg & $3F, n): Tileset_ExpandProperties into
 ; 7F:B800 and 7F:BC00 from property sets n*$180 and n*$180+$C0 (B800 gets the second set when
-; mapHeaderByte1 bit 6 is set, BC00 the first when bit 7 is clear), then Tileset_UnpackMetatiles.
+; mapHeaderArg bit 6 is set, BC00 the first when bit 7 is clear; the 16-bit bit on mapHeaderByte1
+; tests bits 15/14, i.e. bits 7/6 of mapHeaderArg = header byte 2), then Tileset_UnpackMetatiles.
 ; Runs with DB = $7F. Leaves 8-bit A/X/Y. RTL.
 Tileset_Load:
     sep #$30
@@ -89,8 +90,8 @@ Tileset_ExpandProperties:
 ; bank | $C0; n = mapHeaderArg & $3F) into 7F:C000 (first) / 7F:C800 (second), in bank DB. 2-bit codes:
 ; 0 repeat the previous word, 1 previous+1, 2 previous-1, 3 extended: next pair 0/1 = 7-bit signed
 ; delta (Tileset_ReadDelta + Tileset_AddDelta, pair = sign), 2 = attribute bits + 6-bit delta, 3 = raw
-; word. mapHeaderByte1 bits 7/6: 0/0 every word to both sets ($300 words); 1/1 the first $300 words
-; dropped, then to both; 1/0 first $300 words to first, the rest to second; 0/1 first $300 to second,
+; word. mapHeaderArg bits 7/6 (16-bit bit on mapHeaderByte1, so the byte after it): 0/0 every
+; word to both sets ($300 words); 1/1 the first $300 words dropped, then to both; 1/0 first $300 words to first, the rest to second; 0/1 first $300 to second,
 ; the rest to first. Ends when the set being filled last is full. Leaves 16-bit A. RTS.
 Tileset_UnpackMetatiles:
     sep #$30

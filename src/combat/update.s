@@ -534,7 +534,7 @@ Combat_UpdateActorStatusOnly:
 ; Per-frame combat update of one actor; returns one event for the caller to act on.
 ; In: X = actor (masked to $1FFF), A low byte = $FF for the status-only path
 ; (Combat_UpdateActorStatusOnly). RTL (jump-table slot Combat_UpdateActorEntry); D = $0300 inside.
-; While effectState = $20 it counts actors+$1FC to $40 and then clears effectState. Does nothing
+; While effectState = EFFECT_CASTING it counts castPoseFrames to $40 and then clears effectState. Does nothing
 ; while hitCooldown runs (clears pendingHits when it ends). kindFlags & $36 set: only the
 ; bit 1 / bit 2 checks of Combat_UpdateActorCheckKind (code 2 or 0). Otherwise
 ; (Combat_UpdateActorFull) checks the trigger area, confusion, applies status, resolves
@@ -588,8 +588,9 @@ Combat_UpdateActor:
     bit #$36
     beq Combat_UpdateActorFull
 
-; kindFlags bit 1 (cleared once effectState is $40 or has no bit of $E0 set) and bit 2 (cleared
-; unless weaponHitBy is a live type-$EA actor): returns code 2 while the bit stays, else 0.
+; kindFlags bit 1: once effectState is $40 or has no bit of $E0 set, clears it and returns code 2.
+; Otherwise (bit 1 clear or the effect still running) returns code 2 while weaponHitBy is a
+; live type-$EA actor, else clears bit 2 and returns 0.
 Combat_UpdateActorCheckKind:
     .a8
     bit #$02
@@ -1038,9 +1039,9 @@ Combat_TickBuffTimers:
 @done:
     rts
 
-; If the subject has COMBAT_FLAG_WATCH_POSITION: when it is more than 12 pixels from
+; If the subject has COMBAT_FLAG_WATCH_POSITION: when it leaves the box -12..+11 pixels around
 ; the point stored by Party_SaveTriggerPosition, clears event flag 3 and the flag.
-; In: X = subjectActor, subjectSlot = controller index.
+; In: X = subjectActor, subjectSlot = its slot (the triggerPositions index).
 Party_CheckLeftTriggerArea:
     lda a:.loword(actors+Actor::combatFlags),x
     .a8

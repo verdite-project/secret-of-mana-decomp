@@ -177,7 +177,7 @@ Hexas_StepWithSlide:
     rts
 
 ; Action call (op $10): palette row 14 to palette $78 + mode (paletteRowIds[14] set, then
-; SetupObj_SpawnPaletteTask with mode $20); sound $86 (X = $0F).
+; SetupObj_SpawnPaletteTask, $20 steps); sound $86 (X = $0F).
 Hexas_StartRowFade:
     lda a:BossObject::mode,x
     clc
