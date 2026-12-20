@@ -6,12 +6,16 @@
 
 .segment "BOOT"
 
-.export sub_7EA009, sub_7EA061, sub_7EA07B, sub_7EA090, sub_7EA12E, sub_7EA1A7, Joy_Claim
-.export Joy_Release, Joy_SetMask, sub_7EA4C2, sub_7EA4D7, sub_7EA814, Task_Yield, Task_Spawn
-.export Task_WaitMessage, Task_MakeReady, Task_Kill, Task_GetParentId, Task_GetCurrentId
-.export Task_FindById, Task_SetDirectPage, sub_7EAEC4, Boot_Main, Boot_MainAlternate
+.export Pic_Decode, Huff_AllocTree, Huff_FreeTree, Huff_BuildTree, Huff_InitStream, Huff_ReadValue
+.export Joy_Claim, Joy_Release, Joy_SetMask, Joy_SetNotifyTask, Joy_ClearNotifyTask
+.export Joy_GetTapStatus, Task_Yield, Task_Spawn, Task_WaitMessage, Task_MakeReady, Task_Kill
+.export Task_GetParentId, Task_GetCurrentId, Task_FindById, Task_SetDirectPage, Title_WaitForMessage
+.export Boot_Main, Boot_MainAlternate
 
-sub_7E9FA4:
+; In: A = block row, X = task to ask. Sends message type 3 with the row and waits for
+; the reply; if its payload is non-zero, re-uploads the palette and restarts the output
+; tiles for row * $20 tiles.
+Pic_RequestRow:
     phd
     php
     rep #$30
@@ -47,7 +51,7 @@ sub_7E9FA4:
     lda a:$0003,x
     beq @loc_7E9FFC
     phx
-    jsr sub_7E8686
+    jsr Pic_UploadPalette
     lda z:$03
     asl a
     php
@@ -64,7 +68,7 @@ sub_7E9FA4:
     lda f:RDMPYL
     plp
     tax
-    jsr sub_7EBEDD
+    jsr Pic_StartRowTiles
     plx
 @loc_7E9FFC:
     jsr Msg_Free
@@ -79,7 +83,9 @@ sub_7E9FA4:
     pld
     rts
 
-sub_7EA009:
+; In: A = creator task, X = bit stream. Decodes 12 rows of 16 macroblocks (DB = 0); the
+; high byte of the creator word seeds the luminance DC (00:0110). Stream in 00:0116.
+Pic_Decode:
     phd
     php
     rep #$30
@@ -113,12 +119,12 @@ sub_7EA009:
     lda #$0000
 @loc_7EA039:
     ldx z:$05
-    jsr sub_7E9FA4
+    jsr Pic_RequestRow
     lda #$0010
     sta z:$01
 @loc_7EA043:
-    jsr sub_7E9DB6
-    jsr sub_7E9F74
+    jsr Pic_DecodeMacroblock
+    jsr Pic_ConvertMacroblock
     dec z:$01
     bne @loc_7EA043
     lda z:$03
@@ -135,7 +141,8 @@ sub_7EA009:
     pld
     rts
 
-sub_7EA061:
+; Allocates $600 bytes for the Huffman tree (7F:008A).
+Huff_AllocTree:
     phd
     php
     rep #$30
@@ -150,13 +157,14 @@ sub_7EA061:
     lda #$00
     ldx #$0600
     jsr Mem_AllocFilled
-    stx a:drawnY1
+    stx a:.loword(huffTree)
     plb
     plp
     pld
     rts
 
-sub_7EA07B:
+; Frees the Huffman tree.
+Huff_FreeTree:
     phd
     php
     rep #$30
@@ -168,14 +176,17 @@ sub_7EA07B:
     lda #$7F
     pha
     plb
-    ldx a:drawnY1
+    ldx a:.loword(huffTree)
     jsr Mem_Free
     plb
     plp
     pld
     rts
 
-sub_7EA090:
+; In: A = bank, X = address of the tree description. Reads a node count and, per node,
+; two child bytes, turned into pointers into the node table (values past the node
+; range become leaf slots); then the leaf values. Out: A = first word of the stream.
+Huff_BuildTree:
     phd
     php
     rep #$30
@@ -210,7 +221,7 @@ sub_7EA090:
     sta z:$04
     iny
     iny
-    ldx a:drawnY1
+    ldx a:.loword(huffTree)
     txa
     clc
     adc #$03FC
@@ -282,7 +293,9 @@ sub_7EA090:
     pld
     rts
 
-sub_7EA12E:
+; In: A = bank, Y = address, X = 8-byte reader. Opens a bit stream: +0 address, +2 bank,
+; +4 bit buffer, +6 bits left.
+Huff_InitStream:
     phd
     php
     rep #$30
@@ -308,7 +321,9 @@ sub_7EA12E:
     pld
     rts
 
-sub_7EA14E:
+; In: X = bit reader. Walks the Huffman tree from the root one bit at a time (refilling
+; 16 bits at a time) until a leaf. Out: A = leaf value.
+Huff_DecodeSymbol:
     phd
     php
     rep #$30
@@ -323,7 +338,7 @@ sub_7EA14E:
     sta z:$01
     lda a:$0002,x
     sta z:$03
-    ldy a:drawnY1
+    ldy a:.loword(huffTree)
 @loc_7EA166:
     lda a:$0006,x
     bit #$00FF
@@ -363,7 +378,10 @@ sub_7EA14E:
     pld
     rts
 
-sub_7EA1A7:
+; In: X = bit reader. Returns the next coefficient: a pending zero run (+7 of the reader,
+; bit 7 set) gives 0; otherwise decodes a symbol: bit 7 set = run of (n & $7F) + 1 zeros,
+; else a 7-bit signed value (sign in bit 6).
+Huff_ReadValue:
     phd
     php
     rep #$30
@@ -378,7 +396,7 @@ sub_7EA1A7:
     lda a:$0007,x
     bit #$80
     bne @loc_7EA1BF
-    jsr sub_7EA14E
+    jsr Huff_DecodeSymbol
     sta a:$0007,x
 @loc_7EA1BF:
     bit #$80
@@ -435,7 +453,7 @@ Irq_Install:
     sta f:$000107
     lda #$40
     sta f:nmiVector
-    inc a:drawnX2
+    inc a:.loword(irqUseCount)
     lda f:TIMEUP
     lda f:RDNMI
 @loc_7EA221:
@@ -446,9 +464,9 @@ Irq_Install:
     lda f:HVBJOY
     bit #$80
     beq @loc_7EA229
-    lda a:tileAnimFlags
+    lda a:.loword(nmitimenShadow)
     ora #$20
-    sta a:tileAnimFlags
+    sta a:.loword(nmitimenShadow)
     sta f:NMITIMEN
     plb
     plp
@@ -467,14 +485,14 @@ Irq_Release:
     lda #$7F
     pha
     plb
-    lda a:drawnX2
+    lda a:.loword(irqUseCount)
     beq @loc_7EA256
-    dec a:drawnX2
+    dec a:.loword(irqUseCount)
     bne @loc_7EA262
 @loc_7EA256:
-    lda a:tileAnimFlags
+    lda a:.loword(nmitimenShadow)
     and #$DF
-    sta a:tileAnimFlags
+    sta a:.loword(nmitimenShadow)
     sta f:NMITIMEN
 @loc_7EA262:
     plb
@@ -505,14 +523,14 @@ Irq_Handler:
     tcd
     sep #$20
     .a8
-    lda a:drawnX2
+    lda a:.loword(irqUseCount)
     bne @loc_7EA286
     jmp @loc_7EA2E2
 @loc_7EA286:
     lda z:$11
-    lda a:tileAnimFlags
+    lda a:.loword(nmitimenShadow)
     ora #$80
-    sta a:tileAnimFlags
+    sta a:.loword(nmitimenShadow)
     sta z:$00
     jsr Spr_QueueOamUpload
     jsr Dma_Kick
@@ -530,7 +548,7 @@ Irq_Handler:
     asl a
     jsr Dma_RunQueue
     jsr Ppu_FlushQueue
-    jsr sub_7EC9E5
+    jsr Defer_RunAll
     jsr Dma_ReleaseDone
     jsr Ppu_CommitShadow
     jsr Timer_TickRemaining
@@ -538,9 +556,9 @@ Irq_Handler:
     jsr Task_ReapDead
     lda z:$10
     lda z:$11
-    lda a:tileAnimFlags
+    lda a:.loword(nmitimenShadow)
     and #$7F
-    sta a:tileAnimFlags
+    sta a:.loword(nmitimenShadow)
     sta z:$00
     jsr Task_Preempt
     cpx #$0000
@@ -575,11 +593,11 @@ Joy_Init:
     lda #$00
     ldx #$0050
     jsr Mem_AllocFilled
-    stx a:tileAnimSource
-    jsr sub_7EA4E9
-    lda a:tileAnimFlags
+    stx a:.loword(joyPads)
+    jsr Joy_PollTapStatus
+    lda a:.loword(nmitimenShadow)
     ora #$01
-    sta a:tileAnimFlags
+    sta a:.loword(nmitimenShadow)
     sta f:NMITIMEN
     plb
     plp
@@ -598,18 +616,19 @@ Joy_Shutdown:
     lda #$7F
     pha
     plb
-    ldx a:tileAnimSource
+    ldx a:.loword(joyPads)
     jsr Mem_Free
-    lda a:tileAnimFlags
+    lda a:.loword(nmitimenShadow)
     and #$FE
-    sta a:tileAnimFlags
+    sta a:.loword(nmitimenShadow)
     sta f:NMITIMEN
     plb
     plp
     pld
     rts
 
-sub_7EA335:
+; In: A = pad (0-7). Makes the current task the pad's owner (+1). Unreferenced.
+Joy_SetPadOwner:
     phd
     php
     rep #$30
@@ -621,7 +640,7 @@ sub_7EA335:
     asl a
     asl a
     clc
-    adc a:tileAnimSource
+    adc a:.loword(joyPads)
     pha
     sep #$20
     .a8
@@ -665,7 +684,7 @@ Joy_Claim:
     asl a
     asl a
     clc
-    adc a:tileAnimSource
+    adc a:.loword(joyPads)
     tax
     sep #$20
     .a8
@@ -675,7 +694,7 @@ Joy_Claim:
 @loc_7EA385:
     lda #$05
     sta z:$01
-    ldx a:tileAnimSource
+    ldx a:.loword(joyPads)
 @loc_7EA38C:
     lda z:$02
     sta a:$0001,x
@@ -730,7 +749,7 @@ Joy_Release:
     asl a
     asl a
     clc
-    adc a:tileAnimSource
+    adc a:.loword(joyPads)
     tax
     sep #$20
     .a8
@@ -739,7 +758,7 @@ Joy_Release:
 @loc_7EA3D7:
     lda #$05
     sta z:$01
-    ldx a:tileAnimSource
+    ldx a:.loword(joyPads)
 @loc_7EA3DE:
     lda z:$02
     cmp a:$0001,x
@@ -796,7 +815,7 @@ Joy_SetMask:
     asl a
     asl a
     clc
-    adc a:tileAnimSource
+    adc a:.loword(joyPads)
     tax
     lda z:$01
     sta a:$0008,x
@@ -806,7 +825,7 @@ Joy_SetMask:
     and #$00FF
     sta z:$03
     ldy #$0005
-    ldx a:tileAnimSource
+    ldx a:.loword(joyPads)
 @loc_7EA43D:
     lda a:$0001,x
     and #$00FF
@@ -833,7 +852,9 @@ Joy_SetMask:
     pld
     rts
 
-sub_7EA45F:
+; As Joy_SetMask for the pad record's second mask (+$A): A = pad 0-4, or 5 = every pad
+; owned by the current task; X = mask. Unreferenced.
+Joy_SetSecondMask:
     phd
     php
     rep #$30
@@ -865,7 +886,7 @@ sub_7EA45F:
     asl a
     asl a
     clc
-    adc a:tileAnimSource
+    adc a:.loword(joyPads)
     tax
     lda z:$01
     sta a:$000A,x
@@ -875,7 +896,7 @@ sub_7EA45F:
     and #$00FF
     sta z:$03
     ldy #$0005
-    ldx a:tileAnimSource
+    ldx a:.loword(joyPads)
 @loc_7EA4A0:
     lda a:$0001,x
     and #$00FF
@@ -902,7 +923,8 @@ sub_7EA45F:
     pld
     rts
 
-sub_7EA4C2:
+; Makes the current task the receiver of tap-status messages (7F:0097).
+Joy_SetNotifyTask:
     phd
     php
     rep #$30
@@ -915,13 +937,14 @@ sub_7EA4C2:
     pha
     plb
     jsr Task_GetCurrentId
-    sta a:tileAnimVram+1
+    sta a:.loword(joyNotifyTask)
     plb
     plp
     pld
     rts
 
-sub_7EA4D7:
+; Clears the receiver of tap-status messages.
+Joy_ClearNotifyTask:
     phd
     php
     rep #$30
@@ -933,13 +956,16 @@ sub_7EA4D7:
     lda #$7F
     pha
     plb
-    stz a:tileAnimVram+1
+    stz a:.loword(joyNotifyTask)
     plb
     plp
     pld
     rts
 
-sub_7EA4E9:
+; Polls the multitap detection lines: with WRIO = $FF and = $00, reads bit 1 of JOYSER0
+; and JOYSER1 up to 8 times each; the result (bits 5 and 6) goes to 7F:0096. When it
+; changes, sends message type $FE, payload 3 and the status to the task in 7F:0097.
+Joy_PollTapStatus:
     phd
     php
     rep #$30
@@ -1004,10 +1030,10 @@ sub_7EA4E9:
     asl a
     asl a
     asl a
-    cmp a:tileAnimVram
+    cmp a:.loword(joyTapStatus)
     beq @loc_7EA570
-    sta a:tileAnimVram
-    lda a:tileAnimVram+1
+    sta a:.loword(joyTapStatus)
+    lda a:.loword(joyNotifyTask)
     beq @loc_7EA570
     jsr Msg_Alloc
     lda #$FE
@@ -1016,9 +1042,9 @@ sub_7EA4E9:
     sta a:$0004,x
     lda $01,s
     sta a:$0005,x
-    lda a:tileAnimVram+1
+    lda a:.loword(joyNotifyTask)
     jsr Msg_Send
-    lda a:tileAnimVram
+    lda a:.loword(joyTapStatus)
 @loc_7EA570:
     plp
     pld
@@ -1062,14 +1088,15 @@ Joy_ReadPort1Auto:
     pld
     rts
 
-sub_7EA5A4:
+; Port-1 reader for the second pad of the port: JOY3 | 7F:0094. Table 7E:A60D.
+Joy_ReadPort1Data2:
     phd
     php
     rep #$30
     .a16
     .i16
     lda f:JOY3L
-    ora a:$0094
+    ora a:.loword(joyForcedBits)
     plp
     pld
     rts
@@ -1102,7 +1129,7 @@ Joy_ReadPort1Serial:
     lda #$10
     sta z:$01
 @loc_7EA5D6:
-    lda a:JOYSER0
+    lda a:$4016
     ror a
     rep #$20
     .a16
@@ -1131,22 +1158,23 @@ Joy_ReadPort1Serial:
     pld
     rts
 
-sub_7EA603:
+; Port-1 reader for no pad: returns 7F:0094. Table 7E:A60D.
+Joy_ReadPort1None:
     phd
     php
     rep #$30
     .a16
     .i16
-    lda a:$0094
+    lda a:.loword(joyForcedBits)
     plp
     pld
     rts
 
 data_7EA60D:
     .addr .loword(Joy_ReadPort1Auto)
-    .addr .loword(sub_7EA5A4)
+    .addr .loword(Joy_ReadPort1Data2)
     .addr .loword(Joy_ReadPort1Serial)
-    .addr .loword(sub_7EA603)
+    .addr .loword(Joy_ReadPort1None)
 
 Joy_ReadPort2Auto:
     phd
@@ -1186,14 +1214,15 @@ Joy_ReadPort2Auto:
     pld
     rts
 
-sub_7EA646:
+; Port-2 reader for the second pad of the port: JOY4 | 7F:0094. Table 7E:A6AF.
+Joy_ReadPort2Data2:
     phd
     php
     rep #$30
     .a16
     .i16
     lda f:JOY4L
-    ora a:$0094
+    ora a:.loword(joyForcedBits)
     plp
     pld
     rts
@@ -1226,7 +1255,7 @@ Joy_ReadPort2Serial:
     lda #$10
     sta z:$01
 @loc_7EA678:
-    lda a:JOYSER1
+    lda a:$4017
     ror a
     rep #$20
     .a16
@@ -1255,22 +1284,23 @@ Joy_ReadPort2Serial:
     pld
     rts
 
-sub_7EA6A5:
+; Port-2 reader for no pad: returns 7F:0094. Table 7E:A6AF.
+Joy_ReadPort2None:
     phd
     php
     rep #$30
     .a16
     .i16
-    lda a:$0094
+    lda a:.loword(joyForcedBits)
     plp
     pld
     rts
 
 data_7EA6AF:
     .addr .loword(Joy_ReadPort2Auto)
-    .addr .loword(sub_7EA646)
+    .addr .loword(Joy_ReadPort2Data2)
     .addr .loword(Joy_ReadPort2Serial)
-    .addr .loword(sub_7EA6A5)
+    .addr .loword(Joy_ReadPort2None)
 
 Joy_ReadPad:
     phd
@@ -1280,7 +1310,7 @@ Joy_ReadPad:
     .i16
     sep #$20
     .a8
-    lda a:tileAnimVram
+    lda a:.loword(joyTapStatus)
     bit #$40
     beq @loc_7EA6D8
     cpx #$0008
@@ -1343,16 +1373,16 @@ Joy_Update:
     plb
     rep #$20
     .a16
-    lda a:tileAnimFlags
+    lda a:.loword(nmitimenShadow)
     and #$0001
     bne @loc_7EA71E
     jmp @loc_7EA80A
 @loc_7EA71E:
-    jsr sub_7EA4E9
+    jsr Joy_PollTapStatus
     lda #$0005
     sta z:$01
     ldx #$0000
-    ldy a:tileAnimSource
+    ldy a:.loword(joyPads)
 @loc_7EA72C:
     stx z:$07
     sty z:$09
@@ -1473,7 +1503,8 @@ Joy_Update:
     pld
     rts
 
-sub_7EA814:
+; Out: A = the tap status (7F:0096; bit 6 is the pause condition, see Title_HandlePause).
+Joy_GetTapStatus:
     phd
     php
     rep #$30
@@ -1485,7 +1516,7 @@ sub_7EA814:
     lda #$7F
     pha
     plb
-    lda a:tileAnimVram
+    lda a:.loword(joyTapStatus)
     plb
     plp
     pld
@@ -1511,8 +1542,8 @@ Task_InitPool:
     ldx #$0140
     lda #$0000
     jsr Mem_AllocFilled
-    stx a:layer1Width
-    stx a:column2Vram
+    stx a:.loword(taskPool)
+    stx a:.loword(taskFreeHead)
     ldy #$0013
 @loc_7EA848:
     txa
@@ -1522,16 +1553,16 @@ Task_InitPool:
     tax
     dey
     bne @loc_7EA848
-    stz a:layer2Width
-    stz a:$00A2
-    stz a:cameraY1
+    stz a:.loword(taskReadyHead)
+    stz a:.loword(taskYieldedHead)
+    stz a:.loword(taskSlotInUse)
     ldx #$00AA
     ldy #$00AB
     lda #$0013
     jsr Util_Copy
-    stz a:$009E
-    stz a:layer2Width
-    stz a:$00A2
+    stz a:.loword(taskCurrent)
+    stz a:.loword(taskReadyHead)
+    stz a:.loword(taskYieldedHead)
     plb
     sep #$20
     .a8
@@ -1553,7 +1584,7 @@ Task_FreePool:
     lda #$7F
     pha
     plb
-    ldx a:layer1Width
+    ldx a:.loword(taskPool)
     jsr Mem_Free
     plb
     plp
@@ -1576,17 +1607,17 @@ Task_RunScheduler:
     .a16
     jsr Irq_Install
     tsc
-    sta a:$0098
+    sta a:.loword(schedCallerStack)
     sep #$20
     .a8
     ldx #$600A
     lda #$7E
     jsr Task_Create
     lda a:$0004,x
-    sta a:$00BE
+    sta a:.loword(taskIdleId)
     rep #$20
     .a16
-    lda a:layer2Width
+    lda a:.loword(taskReadyHead)
     sta a:$0000,x
     jmp loc_7EA961
 
@@ -1597,9 +1628,9 @@ Task_IdleMain:
     .i16
     ldx #$0000
     jsr Task_WaitMessage
-    lda a:tileAnim2Count
+    lda a:.loword(taskLiveCount)
     bne @loc_7EA8C0
-    lda a:$0098
+    lda a:.loword(schedCallerStack)
     tcs
     jsr Irq_Release
     plb
@@ -1667,7 +1698,7 @@ Task_Yield:
     .a16
     php
     sei
-    ldx a:$009E
+    ldx a:.loword(taskCurrent)
     tsc
     sta a:$0006,x
     sep #$20
@@ -1683,14 +1714,14 @@ Task_Yield:
     sta a:$0002,x
     rep #$20
     .a16
-    lda a:$00A2
+    lda a:.loword(taskYieldedHead)
     sta a:$0000,x
-    stx a:$00A2
+    stx a:.loword(taskYieldedHead)
 
 loc_7EA948:
     rep #$20
     .a16
-    ldx a:layer2Width
+    ldx a:.loword(taskReadyHead)
     bne loc_7EA961
     sep #$20
     .a8
@@ -1699,15 +1730,15 @@ loc_7EA948:
     lda #$7E
     jsr Task_Create
     lda a:$0004,x
-    sta a:$00BE
+    sta a:.loword(taskIdleId)
     rep #$20
     .a16
 
 loc_7EA961:
     lda a:$0000,x
-    sta a:layer2Width
+    sta a:.loword(taskReadyHead)
     stz a:$0000,x
-    stx a:$009E
+    stx a:.loword(taskCurrent)
     lda a:$0006,x
     tcs
     sep #$20
@@ -1724,7 +1755,7 @@ loc_7EA961:
     ldy a:$000A,x
     tyx
     jsr Msg_Take
-    ldy a:$009E
+    ldy a:.loword(taskCurrent)
     sta a:$000A,y
     plp
     plb
@@ -1735,9 +1766,9 @@ loc_7EA961:
     .a8
     lda #$01
     sta a:$0002,x
-    inc a:drawnY2
+    inc a:$008E
     cli
-    dec a:drawnY2
+    dec a:$008E
     rtl
 @loc_7EA9A4:
     rep #$20
@@ -1756,9 +1787,9 @@ loc_7EA961:
     sta z:$F9
     lda #$01
     sta a:$0002,x
-    inc a:drawnY2
+    inc a:$008E
     cli
-    dec a:drawnY2
+    dec a:$008E
     rtl
 
 Task_ReapDead:
@@ -1778,10 +1809,10 @@ Task_ReapDead:
     plb
     rep #$20
     .a16
-    ldx a:row2Vram
+    ldx a:.loword(taskDeadHead)
     beq @loc_7EAA1A
     lda a:$0000,x
-    sta a:row2Vram
+    sta a:.loword(taskDeadHead)
     stx z:$01
     lda a:$0004,x
     jsr Mem_FreeOwnedBy
@@ -1821,15 +1852,15 @@ Task_ReturnTrampoline:
     lda #$7F
     pha
     plb
-    ldx a:$009E
+    ldx a:.loword(taskCurrent)
     lda #$10
     sta a:$0002,x
     rep #$20
     .a16
-    lda a:row2Vram
+    lda a:.loword(taskDeadHead)
     sta a:$0000,x
-    stx a:row2Vram
-    dec a:tileAnim2Count
+    stx a:.loword(taskDeadHead)
+    dec a:.loword(taskLiveCount)
     jmp loc_7EA948
 
 Task_InitStack:
@@ -1860,7 +1891,7 @@ Task_InitStack:
     sta a:$00FC,x
     lda a:$0002,y
     sta a:$00F9,x
-    sta a:mapChangeState,x
+    sta a:$00FF,x
     plb
     plp
     pld
@@ -1950,9 +1981,9 @@ Task_FreeSlot:
     stz a:$0000,x
     rep #$20
     .a16
-    lda a:column2Vram
+    lda a:.loword(taskFreeHead)
     sta a:$0000,y
-    sty a:column2Vram
+    sty a:.loword(taskFreeHead)
     plp
     pld
     rts
@@ -1989,16 +2020,16 @@ Task_Create:
     clc
     adc #$0008
     tcs
-    ldx a:column2Vram
+    ldx a:.loword(taskFreeHead)
     beq @loc_7EAB7F
     stx z:$02
     ldy a:$0000,x
-    sty a:column2Vram
+    sty a:.loword(taskFreeHead)
     stz a:$0000,x
     sep #$20
     .a8
     lda #$01
-    ldx a:$009E
+    ldx a:.loword(taskCurrent)
     beq @loc_7EAB45
     lda a:$0004,x
 @loc_7EAB45:
@@ -2064,7 +2095,7 @@ Task_Spawn:
     beq @loc_7EABA8
     jsr Task_InsertReady
     lda a:$0004,x
-    inc a:tileAnim2Count
+    inc a:.loword(taskLiveCount)
 @loc_7EABA8:
     plp
     plb
@@ -2072,7 +2103,9 @@ Task_Spawn:
     pld
     rts
 
-sub_7EABAD:
+; Waits for a message with the current task's timer running (resume, yield, stop). A
+; timer message (type $FF) is freed and X = 0 returned; else X = the message.
+Task_WaitOnTimer:
     phd
     php
     rep #$30
@@ -2086,12 +2119,12 @@ sub_7EABAD:
     plb
     php
     sei
-    ldy a:$009E
+    ldy a:.loword(taskCurrent)
     ldx a:$000C,y
     jsr Timer_Resume
     jsr Task_Yield
     phx
-    ldy a:$009E
+    ldy a:.loword(taskCurrent)
     ldx a:$000C,y
     jsr Timer_Stop
     plx
@@ -2127,21 +2160,21 @@ Task_WaitMessage:
     sei
     txa
     bne @loc_7EAC09
-    ldx a:$009E
+    ldx a:.loword(taskCurrent)
     lda a:$000A,x
     bne @loc_7EAC13
     lda #$FFFF
     sta a:$000A,x
     bra @loc_7EAC13
 @loc_7EAC09:
-    ldy a:$009E
+    ldy a:.loword(taskCurrent)
     ldx a:$000C,y
     tay
     jsr Timer_Start
 @loc_7EAC13:
     jsr Task_Yield
     phx
-    ldy a:$009E
+    ldy a:.loword(taskCurrent)
     ldx a:$000C,y
     jsr Timer_Stop
     plx
@@ -2150,7 +2183,7 @@ Task_WaitMessage:
     and #$00FF
     cmp #$00FF
     bne loc_7EAC3F
-    ldy a:$009E
+    ldy a:.loword(taskCurrent)
     lda a:$000C,y
     cmp a:$0004,x
     bne loc_7EAC3F
@@ -2180,7 +2213,7 @@ Task_Preempt:
     .a16
     php
     sei
-    ldx a:$009E
+    ldx a:.loword(taskCurrent)
     lda a:$000A,x
     bne @loc_7EAC61
     lda #$FFFF
@@ -2281,7 +2314,7 @@ Task_GetParentId:
     pha
     plb
     lda #$01
-    ldx a:$009E
+    ldx a:.loword(taskCurrent)
     beq @loc_7EACE5
     lda a:$0005,x
 @loc_7EACE5:
@@ -2303,7 +2336,7 @@ Task_GetCurrentId:
     pha
     plb
     lda #$01
-    ldx a:$009E
+    ldx a:.loword(taskCurrent)
     beq @loc_7EACFE
     lda a:$0004,x
 @loc_7EACFE:
@@ -2337,7 +2370,7 @@ Task_FindById:
     beq @loc_7EAD36
     sta z:$01
     ldy #$0014
-    ldx a:layer1Width
+    ldx a:.loword(taskPool)
 @loc_7EAD23:
     lda a:$0004,x
     and #$00FF
@@ -2371,7 +2404,8 @@ Task_SetDirectPage:
     plp
     rts
 
-sub_7EAD4B:
+; Out: X = the current task's private block (+8). Unreferenced.
+Task_GetPrivateBlock:
     phd
     php
     rep #$30
@@ -2383,14 +2417,15 @@ sub_7EAD4B:
     lda #$7F
     pha
     plb
-    ldy a:$009E
+    ldy a:.loword(taskCurrent)
     ldx a:$0008,y
     plb
     plp
     pld
     rts
 
-sub_7EAD60:
+; Out: X = the current task's timer (+$C). Unreferenced.
+Task_GetTimer:
     phd
     php
     rep #$30
@@ -2402,7 +2437,7 @@ sub_7EAD60:
     lda #$7F
     pha
     plb
-    ldy a:$009E
+    ldy a:.loword(taskCurrent)
     ldx a:$000C,y
     plb
     plp
@@ -2438,7 +2473,7 @@ Boot_Init:
     jsr Ppu_LoadDefaults
     jsr Ppu_FlushQueue
     jsr Ppu_CommitShadow
-    jsr sub_7EC8C8
+    jsr Defer_Init
     inc a:$0010
     lda f:$306001
     eor f:$306401
@@ -2451,10 +2486,10 @@ Boot_Init:
     jsr Timer_InitPool
     jsr Joy_Init
     jsr Dma_Init
-    jsr sub_7ED5C4
+    jsr Vram_Init
     jsr Pal_Init
-    jsr sub_7E8000
-    jsr sub_7EC6B1
+    jsr Tile_InitAreas
+    jsr Tmap_Init
     lda #$007E
     ldy #$2000
     xba
@@ -2484,7 +2519,8 @@ Boot_Init:
     pld
     rts
 
-sub_7EAE28:
+; Sets and restores the data bank: no net effect. Called after the scheduler returns.
+Boot_Finish:
     phd
     php
     rep #$30
@@ -2501,7 +2537,10 @@ sub_7EAE28:
     pld
     rts
 
-sub_7EAE37:
+; In: X = frames. If tap-status bit 6 is set while the screen is at full brightness:
+; sound command $F6, then toggles the pause marker every $30 frames, passing other
+; messages back to itself, until the bit clears; removes the marker, sound command $F7.
+Title_HandlePause:
     phd
     php
     rep #$30
@@ -2514,7 +2553,7 @@ sub_7EAE37:
     sep #$20
     .a8
     phx
-    jsr sub_7EA814
+    jsr Joy_GetTapStatus
     and #$40
     beq @loc_7EAEBD
     jsr Ppu_GetShadow
@@ -2531,12 +2570,12 @@ sub_7EAE37:
     sta z:$01
 @loc_7EAE69:
     lda z:$01
-    jsr sub_7ED52F
+    jsr Title_UpdatePauseMarker
     ldy #$0030
     ldx z:$02
     jsr Timer_Start
 @loc_7EAE76:
-    jsr sub_7EA814
+    jsr Joy_GetTapStatus
     and #$40
     beq @loc_7EAEA5
     jsr Msg_Receive
@@ -2563,7 +2602,7 @@ sub_7EAE37:
     lda z:$01
     beq @loc_7EAEAE
     eor #$FF
-    jsr sub_7ED52F
+    jsr Title_UpdatePauseMarker
 @loc_7EAEAE:
     ldx z:$02
     jsr Timer_Free
@@ -2579,7 +2618,11 @@ sub_7EAE37:
     pld
     rts
 
-sub_7EAEC4:
+; In: X = frames (0 = use the task's timer). Waits for a message after pause handling.
+; A controller message ($FE) with payload 1 (button) returns A = 0, X = 0; other
+; controller messages are dropped and the wait repeats. Out: X = message, or 0 with
+; A = 1 on timeout.
+Title_WaitForMessage:
     phd
     php
     rep #$30
@@ -2592,13 +2635,13 @@ sub_7EAEC4:
     pha
     plb
 @loc_7EAECF:
-    jsr sub_7EAE37
+    jsr Title_HandlePause
     cpx #$0000
     beq @loc_7EAEDC
     jsr Task_WaitMessage
     bra @loc_7EAEDF
 @loc_7EAEDC:
-    jsr sub_7EABAD
+    jsr Task_WaitOnTimer
 @loc_7EAEDF:
     cpx #$0000
     beq @loc_7EAF05
@@ -2633,7 +2676,7 @@ Boot_Main:
     lda #$7E
     jsr Task_Spawn
     jsr Task_RunScheduler
-    jsr sub_7EAE28
+    jsr Boot_Finish
     jsl Stub_Ui_Init
     jsl sub_C00012
     jml Stub_Title_RunFileSelect
@@ -2646,7 +2689,7 @@ Boot_MainAlternate:
     lda #$7E
     jsr Task_Spawn
     jsr Task_RunScheduler
-    jsr sub_7EAE28
+    jsr Boot_Finish
     jmp Boot_Main
 
 Boot_ClearBss:

@@ -6,9 +6,14 @@
 
 .segment "BANK_CF"
 
-.export sub_CFFE00
+.export Joy_ReadMultitap
 
-sub_CFFE00:
+; Reads the controllers through a multitap when one is plugged into port 2
+; (Joy_DetectMultitap): pads 1-3 into joypadHeld, joypadHeld+2, joypadHeld+4.
+; Without a multitap it copies JOY1 and JOY2 and clears the third word.
+; Called with JSL from Joy_ReadHardware. Out: A = $FFFF with a multitap, else 0.
+; Sets DB = 0 for the reads; 8-bit A, 16-bit index on entry.
+Joy_ReadMultitap:
     phd
     php
     rep #$30
@@ -25,13 +30,13 @@ sub_CFFE00:
     lda #$00
     pha
     plb
-    jsr sub_CFFE70
+    jsr Joy_DetectMultitap
     lda z:$01
     bit #$40
     rep #$20
     .a16
-    beq @loc_CFFE34
-    jsr sub_CFFF2A
+    beq @noMultitap
+    jsr Joy_ReadMultitapPort2
     lda z:$0A
     sta a:joypadHeld
     lda z:$08
@@ -39,17 +44,18 @@ sub_CFFE00:
     lda z:$06
     sta a:joypadHeld+4
     lda #$FFFF
-    bra @loc_CFFE46
-@loc_CFFE34:
+    bra @done
+@noMultitap:
+    ; no multitap: the two auto-read pads, no third pad
     lda a:JOY1L
     sta a:joypadHeld
     lda a:JOY2L
     sta a:joypadHeld+2
     lda #$0000
     sta a:joypadHeld+4
-@loc_CFFE46:
+@done:
     plb
-    sta $13,s
+    sta $13,s                           ; keep A through the epilogue
     tsc
     clc
     adc #$0012
@@ -60,21 +66,25 @@ sub_CFFE00:
     rtl
     .incbin "rom/CFFE53.bin"
 
-sub_CFFE70:
+; Detects multitaps: with the latch held high, reads 8 bits of data line 2 of each
+; port, then 8 more with it released. A port whose first byte is $FF and second
+; is not is a multitap. Uses the caller's frame (D unchanged).
+; Out: caller's z:$01 bit 7 = multitap on port 1, bit 6 = on port 2.
+Joy_DetectMultitap:
     php
     sep #$30
     .a8
     .i8
     stz z:$01
-@loc_CFFE75:
+@waitAutoRead:
     lda a:HVBJOY
     and #$01
-    bne @loc_CFFE75
-    stz a:JOYSER0
+    bne @waitAutoRead
+    stz a:JOYSER0                       ; latch high
     lda #$01
     sta a:JOYSER0
     ldx #$08
-@loc_CFFE86:
+@readLatched:
     lda a:JOYSER0
     lsr a
     lsr a
@@ -84,10 +94,10 @@ sub_CFFE70:
     lsr a
     rol z:$14
     dex
-    bne @loc_CFFE86
-    stz a:JOYSER0
+    bne @readLatched
+    stz a:JOYSER0                       ; latch low
     ldx #$08
-@loc_CFFE9C:
+@readReleased:
     lda a:JOYSER0
     lsr a
     lsr a
@@ -97,40 +107,45 @@ sub_CFFE70:
     lsr a
     rol z:$13
     dex
-    bne @loc_CFFE9C
+    bne @readReleased
     lda z:$12
     cmp #$FF
-    bne @loc_CFFEBD
+    bne @checkPort2
     lda z:$11
     cmp #$FF
-    beq @loc_CFFEBD
+    beq @checkPort2
     lda #$80
     sta z:$01
-@loc_CFFEBD:
+@checkPort2:
     lda z:$14
     cmp #$FF
-    bne @loc_CFFECF
+    bne @done
     lda z:$13
     cmp #$FF
-    beq @loc_CFFECF
+    beq @done
     lda #$40
     ora z:$01
     sta z:$01
-@loc_CFFECF:
+@done:
     plp
     rts
     .incbin "rom/CFFED1.bin"
 
-sub_CFFF2A:
+; Reads five pads through a multitap on port 2: pad 1 = JOY1, pads 2 and 3 = JOY2 and
+; JOY4 (data lines 1 and 2 of port 2), then with WRIO bit 7 low it clocks 16 bits of
+; pads 4 and 5 serially. Uses the caller's frame (D unchanged).
+; Out: caller's z:$0A pad 1, z:$08 pad 2, z:$06 pad 3, z:$04 pad 4, z:$02 pad 5;
+; z:$0C-$10 the signature nibbles plus one more bit per pad.
+Joy_ReadMultitapPort2:
     php
     sep #$30
     .a8
     .i8
     stz z:$01
-@loc_CFFF2F:
+@waitAutoRead:
     lda a:HVBJOY
     and #$01
-    bne @loc_CFFF2F
+    bne @waitAutoRead
     lda a:JOY1H
     sta z:$0B
     lda a:JOY1L
@@ -157,9 +172,9 @@ sub_CFFF2A:
     rol z:$0F
     lsr a
     rol z:$0E
-    stz a:WRIO
+    stz a:WRIO                          ; select the second pair of multitap pads
     ldy #$10
-@loc_CFFF74:
+@readPads45:
     lda a:JOYSER1
     rep #$20
     .a16
@@ -170,7 +185,7 @@ sub_CFFF2A:
     sep #$20
     .a8
     dey
-    bne @loc_CFFF74
+    bne @readPads45
     lda z:$04
     and #$0F
     sta z:$0D
@@ -183,6 +198,6 @@ sub_CFFF2A:
     lsr a
     rol z:$0C
     lda #$80
-    sta a:WRIO
+    sta a:WRIO                          ; select the first pair again
     plp
     rts

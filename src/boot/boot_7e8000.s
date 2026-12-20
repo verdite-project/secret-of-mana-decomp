@@ -6,11 +6,15 @@
 
 .segment "BOOT"
 
-.export sub_7E8000, sub_7E809B, sub_7E81AA, sub_7E81D6, sub_7E82D4, sub_7E833E, sub_7E8363
-.export sub_7E83AD, sub_7E8621, sub_7E8686, sub_7E87C9, sub_7E87DF, sub_7E8EA6, sub_7E8EE0, Dma_Init
+.export Tile_InitAreas, Tile_AllocArea, Tile_FreeArea, Tile_AllocTile, Tile_UploadTile
+.export Pic_InitColours, Pic_FreeColours, Pic_ReadPalette, Pic_BuildLookup, Pic_UploadPalette
+.export Pic_MapColour, View_Init, Title_DrawRegionMessage, Title_DrawPauseMarker, Dma_Init
 .export Dma_AllocHdmaChannel
 
-sub_7E8000:
+; Allocates the table of the 8 tile-memory areas (8 bytes each, zero-filled) and
+; keeps it in 7F:0016. Area: +0 first VRAM allocator unit, +1 units, +2 depth
+; (1 = 2bpp, 2 = 4bpp, 3 = 8bpp), +4 next tile to try, +6 tile owner map.
+Tile_InitAreas:
     phd
     php
     rep #$30
@@ -25,13 +29,14 @@ sub_7E8000:
     lda #$00
     ldx #$0040
     jsr Mem_AllocFilled
-    stx a:$0016
+    stx a:.loword(tileAreas)
     plb
     plp
     pld
     rts
 
-sub_7E801A:
+; Frees every area's owner map and VRAM units, then the area table. Unreferenced.
+Tile_FreeAreas:
     phd
     php
     rep #$30
@@ -46,7 +51,7 @@ sub_7E801A:
     lda #$7F
     pha
     plb
-    ldy a:$0016
+    ldy a:.loword(tileAreas)
     beq @loc_7E8059
     lda #$08
     sta z:$01
@@ -60,7 +65,7 @@ sub_7E801A:
     lda a:$0000,y
     beq @loc_7E8045
     phy
-    jsr sub_7ED678
+    jsr Vram_FreeUnits
     ply
 @loc_7E8045:
     clc
@@ -73,7 +78,7 @@ sub_7E801A:
     .a8
     dec z:$01
     bne @loc_7E8031
-    ldx a:$0016
+    ldx a:.loword(tileAreas)
     jsr Mem_Free
 @loc_7E8059:
     plb
@@ -83,7 +88,9 @@ sub_7E801A:
     pld
     rts
 
-sub_7E805F:
+; Returns the area record for a layer code. In: A = layer code ($80 objects, $40/$44/
+; $48/$4C BG1-BG4; bits 0-1 ignored). Out: A = record address. No locals (D = S+1).
+Tile_GetArea:
     phd
     php
     rep #$30
@@ -122,7 +129,7 @@ sub_7E805F:
     .a16
     and #$00FF
     clc
-    adc a:$0016
+    adc a:.loword(tileAreas)
     sep #$20
     .a8
     sta $01,s
@@ -131,7 +138,11 @@ sub_7E805F:
     pld
     rts
 
-sub_7E809B:
+; Allocates a tile area: an owner map of one byte per tile, enough VRAM units of
+; 1K words (Vram_AllocUnits) for the tiles at that depth, and queues the matching
+; base-address register (OBSEL size bits, BG12NBA or BG34NBA nibble).
+; In: A = layer code | depth (1-3), X = number of tiles. Out: X = VRAM word address.
+Tile_AllocArea:
     phd
     php
     rep #$30
@@ -156,7 +167,7 @@ sub_7E809B:
     .a16
     sta z:$01
     stx z:$02
-    jsr sub_7E805F
+    jsr Tile_GetArea
     rep #$20
     sta z:$04
     ldx z:$02
@@ -201,7 +212,7 @@ sub_7E809B:
     lda z:$01
     and #$FC
     xba
-    jsr sub_7ED5F3
+    jsr Vram_AllocUnits
     ldx z:$04
     sta a:$0000,x
     lsr a
@@ -292,7 +303,8 @@ sub_7E809B:
     pld
     rts
 
-sub_7E81AA:
+; Frees a tile area: its owner map and its VRAM units. In: A = layer code.
+Tile_FreeArea:
     phd
     php
     rep #$30
@@ -308,7 +320,7 @@ sub_7E81AA:
     pla
     rep #$20
     .a16
-    jsr sub_7E805F
+    jsr Tile_GetArea
     tax
     ldy a:$0006,x
     stz a:$0006,x
@@ -318,13 +330,16 @@ sub_7E81AA:
     pha
     jsr Mem_Free
     pla
-    jsr sub_7ED678
+    jsr Vram_FreeUnits
     plb
     plp
     pld
     rts
 
-sub_7E81D6:
+; Hands out one tile of an area: searches the owner map from the last position for
+; a free byte and marks it with the current task id.
+; In: A = layer code. Out: X = VRAM word address of the tile, $FFFF if full.
+Tile_AllocTile:
     phd
     php
     rep #$30
@@ -347,7 +362,7 @@ sub_7E81D6:
     pla
     rep #$20
     .a16
-    jsr sub_7E805F
+    jsr Tile_GetArea
     sta z:$08
     tax
     lda a:$0004,x
@@ -430,7 +445,9 @@ sub_7E81D6:
     pld
     rts
 
-sub_7E8277:
+; Gives a tile back: clears its owner byte and restarts the search there. Unreferenced.
+; In: X = VRAM word address of the tile.
+Tile_FreeTile:
     phd
     php
     rep #$30
@@ -450,8 +467,8 @@ sub_7E8277:
     rep #$20
     .a16
     stx z:$03
-    jsr sub_7ED6B3
-    jsr sub_7E805F
+    jsr Vram_GetOwner
+    jsr Tile_GetArea
     sta z:$01
     tax
     lda a:$0002,x
@@ -494,7 +511,11 @@ sub_7E8277:
     pld
     rts
 
-sub_7E82D4:
+; Queues a VRAM DMA of one tile (size from the depth of the area that owns the
+; address, Vram_GetOwner).
+; In: A low = source bank, A high nonzero = request type 9 instead of 1,
+; X = VRAM word address, Y = source address.
+Tile_UploadTile:
     phd
     php
     rep #$30
@@ -531,8 +552,8 @@ sub_7E82D4:
     jsr Dma_AllocRequest
     stx z:$06
     ldx z:$02
-    jsr sub_7ED6B3
-    jsr sub_7E805F
+    jsr Vram_GetOwner
+    jsr Tile_GetArea
     tax
     lda a:$0002,x
     jsr Util_BitMask
@@ -562,7 +583,9 @@ sub_7E82D4:
     pld
     rts
 
-sub_7E833E:
+; Allocates the picture colour buffers: a $34-byte list of search offsets (7F:0018)
+; and the 232-entry palette, 4 bytes per colour (7F:001A).
+Pic_InitColours:
     phd
     php
     rep #$30
@@ -577,17 +600,18 @@ sub_7E833E:
     lda #$00
     ldx #$0034
     jsr Mem_AllocFilled
-    stx a:$0018
+    stx a:.loword(picSearchOffsets)
     lda #$00
     ldx #$0400
     jsr Mem_AllocFilled
-    stx a:$001A
+    stx a:.loword(picPalette)
     plb
     plp
     pld
     rts
 
-sub_7E8363:
+; Frees the two picture colour buffers.
+Pic_FreeColours:
     phd
     php
     rep #$30
@@ -599,16 +623,19 @@ sub_7E8363:
     lda #$7F
     pha
     plb
-    ldx a:$0018
+    ldx a:.loword(picSearchOffsets)
     jsr Mem_Free
-    ldx a:$001A
+    ldx a:.loword(picPalette)
     jsr Mem_Free
     plb
     plp
     pld
     rts
 
-sub_7E837E:
+; Reads one colour component of the picture palette: A values from the Huffman
+; stream (Huff_ReadValue), each added to the previous, stored every 4 bytes.
+; In: A = count, Y = destination. Stack frame without locals.
+Pic_ReadColourComponent:
     phd
     php
     rep #$30
@@ -625,7 +652,7 @@ sub_7E837E:
     stz z:$02
 @loc_7E838D:
     phy
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     ply
     clc
     adc z:$02
@@ -647,7 +674,9 @@ sub_7E837E:
     pld
     rts
 
-sub_7E83AD:
+; Reads the 232-colour palette at the start of the picture stream: three passes,
+; one per component, into the palette buffer (7F:001A).
+Pic_ReadPalette:
     phd
     php
     rep #$30
@@ -663,20 +692,20 @@ sub_7E83AD:
     pha
     plb
     stx z:$01
-    ldy a:$001A
+    ldy a:.loword(picPalette)
     lda #$E8
-    jsr sub_7E837E
-    ldy a:$001A
+    jsr Pic_ReadColourComponent
+    ldy a:.loword(picPalette)
     iny
     ldx z:$01
     lda #$E8
-    jsr sub_7E837E
-    ldy a:$001A
+    jsr Pic_ReadColourComponent
+    ldy a:.loword(picPalette)
     iny
     iny
     ldx z:$01
     lda #$E8
-    jsr sub_7E837E
+    jsr Pic_ReadColourComponent
     plb
     pla
     pla
@@ -684,7 +713,9 @@ sub_7E83AD:
     pld
     rts
 
-sub_7E83E2:
+; Turns a colour (3 bytes, components 0-31) into its index in the colour lookup
+; table at 7F:8000: the top 4 bits of each component. In: X = colour. Out: X = index.
+Pic_GetLookupIndex:
     phd
     php
     rep #$30
@@ -718,7 +749,9 @@ sub_7E83E2:
     pld
     rts
 
-sub_7E8411:
+; Packs a colour (3 bytes, components 0-31) into a BGR555 word.
+; In: X = colour. Out: A = colour word.
+Pic_PackColour:
     phd
     php
     rep #$30
@@ -755,7 +788,10 @@ sub_7E8411:
     pld
     rts
 
-sub_7E8444:
+; Marks the lookup entries at one offset from every palette colour: entries still
+; 0 get that palette colour's number ($0F + index). Components that leave 0-31 are
+; skipped. In: X = offset (3 signed bytes). Out: A = number of entries filled.
+Pic_SpreadOffset:
     phd
     php
     rep #$30
@@ -767,9 +803,9 @@ sub_7E8444:
     tcd
     tcs
     stx z:$06
-    lda a:$0018
+    lda a:.loword(picSearchOffsets)
     sta z:$04
-    lda a:$001A
+    lda a:.loword(picPalette)
     sta z:$08
     stz z:$02
     sep #$20
@@ -790,7 +826,7 @@ sub_7E8444:
     dex
     bne @loc_7E8469
     ldx z:$04
-    jsr sub_7E83E2
+    jsr Pic_GetLookupIndex
     lda f:$7F8000,x
     bne @loc_7E848E
     lda #$F7
@@ -822,7 +858,9 @@ sub_7E8444:
     pld
     rts
 
-sub_7E84AE:
+; Checks whether an offset is already in a list. In: X = offset, Y = list start
+; (scanned up to X, 4 bytes per entry). Out: A = 0 if found.
+Pic_FindOffset:
     phd
     php
     rep #$30
@@ -867,7 +905,9 @@ sub_7E84AE:
     pld
     rts
 
-sub_7E84EB:
+; Spreads an offset with every combination of component signs (8 variants), skipping
+; variants already used. In: X = offset. Out: A = entries filled.
+Pic_SpreadOffsetSigns:
     phd
     php
     rep #$30
@@ -879,7 +919,7 @@ sub_7E84EB:
     tcd
     tcs
     stx z:$06
-    lda a:$0018
+    lda a:.loword(picSearchOffsets)
     clc
     adc #$0004
     tax
@@ -927,10 +967,10 @@ sub_7E84EB:
     xba
     sta a:$0002,x
     ldy z:$08
-    jsr sub_7E84AE
+    jsr Pic_FindOffset
     cmp #$00
     beq @loc_7E8560
-    jsr sub_7E8444
+    jsr Pic_SpreadOffset
     rep #$20
     .a16
     clc
@@ -961,7 +1001,9 @@ sub_7E84EB:
     pld
     rts
 
-sub_7E8577:
+; Spreads an offset and its two rotations (components shifted by one and two places),
+; each with all signs. In: X = offset. Out: A = entries filled.
+Pic_SpreadOffsetRotations:
     phd
     php
     rep #$30
@@ -974,7 +1016,7 @@ sub_7E8577:
     tcs
     stx z:$06
     txy
-    lda a:$0018
+    lda a:.loword(picSearchOffsets)
     clc
     adc #$0024
     tax
@@ -988,7 +1030,7 @@ sub_7E8577:
     .a16
     lda a:$0001,y
     sta a:$0001,x
-    jsr sub_7E84EB
+    jsr Pic_SpreadOffsetSigns
     sta z:$02
     lda z:$04
     clc
@@ -1003,10 +1045,10 @@ sub_7E8577:
     lda a:$0002,y
     sta a:$0000,x
     ldy z:$08
-    jsr sub_7E84AE
+    jsr Pic_FindOffset
     cmp #$00
     beq @loc_7E85F7
-    jsr sub_7E84EB
+    jsr Pic_SpreadOffsetSigns
     rep #$20
     .a16
     clc
@@ -1026,7 +1068,7 @@ sub_7E8577:
     sta a:$0002,x
     rep #$20
     .a16
-    jsr sub_7E84EB
+    jsr Pic_SpreadOffsetSigns
     clc
     adc z:$02
     sta z:$02
@@ -1046,7 +1088,8 @@ sub_7E8577:
     pld
     rts
 
-sub_7E8607:
+; Clears the colour lookup table (7F:8000, $8000 bytes).
+Pic_ClearLookup:
     phd
     php
     rep #$30
@@ -1067,7 +1110,10 @@ sub_7E8607:
     pld
     rts
 
-sub_7E8621:
+; Builds the colour lookup table: clears it, then spreads the 8 offsets listed at
+; 7E:59E0 from every palette colour, nearest first, until all $8000 entries are set.
+; Out: A = 0 when the offsets ran out first, else the count.
+Pic_BuildLookup:
     phd
     php
     rep #$30
@@ -1086,8 +1132,8 @@ sub_7E8621:
     plb
     rep #$20
     .a16
-    jsr sub_7E8607
-    lda a:$0018
+    jsr Pic_ClearLookup
+    lda a:.loword(picSearchOffsets)
     clc
     adc #$0030
     sta z:$07
@@ -1098,12 +1144,12 @@ sub_7E8621:
 @loc_7E864B:
     stx z:$05
     ldy z:$07
-    lda f:effectTileBuffer+14816,x
+    lda f:$7E59E0,x
     sta a:$0000,y
-    lda f:effectTileBuffer+14818,x
+    lda f:$7E59E2,x
     sta a:$0002,y
     tyx
-    jsr sub_7E8577
+    jsr Pic_SpreadOffsetRotations
     clc
     adc z:$03
     sta z:$03
@@ -1128,7 +1174,9 @@ sub_7E8621:
     pld
     rts
 
-sub_7E8686:
+; Packs the 232 palette colours into a buffer (7F:001C) and queues a CGRAM DMA of
+; it to colours $0F-$F6.
+Pic_UploadPalette:
     phd
     php
     rep #$30
@@ -1150,15 +1198,15 @@ sub_7E8686:
     lda #$0000
     ldx #$0200
     jsr Mem_AllocFilled
-    stx a:$001C
+    stx a:.loword(picPackedPalette)
     txy
     lda #$00E8
     sta z:$01
-    ldx a:$001A
+    ldx a:.loword(picPalette)
 @loc_7E86AF:
     phx
     phy
-    jsr sub_7E8411
+    jsr Pic_PackColour
     ply
     sta a:$0000,y
     iny
@@ -1171,7 +1219,7 @@ sub_7E8686:
     bne @loc_7E86AF
     lda #$000A
     jsr Dma_AllocRequest
-    lda a:$001C
+    lda a:.loword(picPackedPalette)
     sta a:$0002,x
     lda #$01D0
     sta a:$0005,x
@@ -1193,7 +1241,10 @@ sub_7E8686:
     pld
     rts
 
-sub_7E86F1:
+; Finds the palette colour nearest to a colour (sum of squared component distances)
+; and stores its number in the lookup table. In: X = lookup index, Y = colour.
+; Out: A = colour number.
+Pic_FindNearestColour:
     phd
     php
     rep #$30
@@ -1222,7 +1273,7 @@ sub_7E86F1:
     sta z:$02
     lda #$E8
     sta z:$01
-    ldy a:$001A
+    ldy a:.loword(picPalette)
 @loc_7E8721:
     lda a:$0000,y
     sec
@@ -1336,7 +1387,10 @@ sub_7E86F1:
     pld
     rts
 
-sub_7E87C9:
+; Maps a decoded colour to a palette colour number through the lookup table,
+; computing the nearest colour when the entry is still empty.
+; In: X = colour (3 bytes). Out: A = colour number.
+Pic_MapColour:
     phd
     php
     rep #$30
@@ -1345,16 +1399,20 @@ sub_7E87C9:
     sep #$20
     .a8
     txy
-    jsr sub_7E83E2
+    jsr Pic_GetLookupIndex
     lda f:$7F8000,x
     bne @loc_7E87DC
-    jsr sub_7E86F1
+    jsr Pic_FindNearestColour
 @loc_7E87DC:
     plp
     pld
     rts
 
-sub_7E87DF:
+; In: A = two signed bytes (low -> 7F:0020/21, high -> 7F:001E/1F), X -> 7F:0024,
+; Y -> 7F:0026; clears 7F:0034 and allocates a 32-byte block into 7F:0032. Called with
+; A = 0, X = $100, Y = $E0 (screen size) by both sequences; nothing else in the program
+; reads these variables.
+View_Init:
     phd
     php
     rep #$30
@@ -1369,10 +1427,10 @@ sub_7E87DF:
     plb
     pla
     sta a:$0020
-    stz a:tmShadow
+    stz a:$0021
     and #$80
     beq @loc_7E87F9
-    dec a:tmShadow
+    dec a:$0021
 @loc_7E87F9:
     xba
     sta a:$001E
@@ -1382,18 +1440,23 @@ sub_7E87DF:
     dec a:$001F
 @loc_7E8807:
     stx a:$0024
-    sty a:tsShadow
+    sty a:$0022
     stz a:$0026
     stz a:$0034
     ldx #$0020
     jsr Mem_Alloc
-    stx a:displaySettingByte
+    stx a:$0030
     plb
     plp
     pld
     rts
 
-sub_7E8820:
+; Writes one line of text from the string list at 7E:59F8 into a tilemap row: the
+; first byte is the indent, then characters (space -> tile $60) up to a 0, then
+; blanks to 32 tiles; low bytes only (Y += 2 per tile).
+; In: X = offset in the list, Y = row address. Out: X = offset of the next line,
+; 0 when the list has ended (first byte 0). Stack frame without locals.
+Title_DrawTextLine:
     phd
     php
     rep #$30
@@ -1404,7 +1467,7 @@ sub_7E8820:
     tcd
     sep #$20
     .a8
-    lda f:effectTileBuffer+14840,x
+    lda f:$7E59F8,x
     beq @loc_7E8866
     sta z:$01
     sta z:$02
@@ -1417,7 +1480,7 @@ sub_7E8820:
     bne @loc_7E8835
 @loc_7E883E:
     inx
-    lda f:effectTileBuffer+14840,x
+    lda f:$7E59F8,x
     beq @loc_7E8854
     cmp #$20
     bne @loc_7E884B
@@ -1449,7 +1512,10 @@ sub_7E8820:
     pld
     rts
 
-sub_7E886E:
+; Copies a 52-byte HDMA table from the data section to a new heap block and starts an
+; HDMA channel writing it to CGDATA (mode 2). In: X = 7F variable pair to receive
+; the block and the request, Y = source in bank 7E.
+Crawl_StartColourHdma:
     phd
     php
     rep #$30
@@ -1511,7 +1577,9 @@ sub_7E886E:
     pld
     rts
 
-sub_7E88CF:
+; Stops one HDMA table: frees its DMA request and its heap block.
+; In: X = 7F variable pair (block, request). No frame.
+Title_StopHdmaTable:
     phd
     php
     rep #$30
@@ -1530,7 +1598,10 @@ sub_7E88CF:
     pld
     rts
 
-sub_7E88E7:
+; Sets up the text crawl's raster effects: an HDMA of BG2VOFS from 7F:0056, three
+; CGDATA gradients (7E:5C93/5CC7/5CFB) with their CGADD table (7E:5C75), TS
+; (7E:5C64) and window (7E:5C53) tables, and window / colour math registers.
+Crawl_StartHdma:
     phd
     php
     rep #$30
@@ -1539,23 +1610,23 @@ sub_7E88E7:
     sep #$20
     .a8
     lda #$78
-    sta a:fieldFramePhase
+    sta a:$0056
     lda #$1F
-    sta a:oamHighBit
+    sta a:$0059
     lda #$38
-    sta a:objectSetupMode
+    sta a:$005C
     lda #$01
-    sta a:shakeOffsetY
+    sta a:$005F
     stz a:$0062
     rep #$20
     .a16
     stz a:$0057
-    stz a:oamHighIndex
+    stz a:$005A
     stz a:$005D
     stz a:$0060
     lda #$0005
     jsr Dma_AllocRequest
-    stx a:eventOtherActor
+    stx a:$003A
     lda #$0056
     sta a:$0002,x
     sep #$20
@@ -1571,16 +1642,16 @@ sub_7E88E7:
     sei
     ldy #$5CFB
     ldx #$004A
-    jsr sub_7E886E
+    jsr Crawl_StartColourHdma
     ldy #$5CC7
     ldx #$0046
-    jsr sub_7E886E
+    jsr Crawl_StartColourHdma
     ldy #$5C93
     ldx #$0042
-    jsr sub_7E886E
+    jsr Crawl_StartColourHdma
     lda #$05
     jsr Dma_AllocRequest
-    stx a:bg3ScrollY
+    stx a:$0040
     rep #$20
     .a16
     lda #$5C75
@@ -1617,7 +1688,7 @@ sub_7E88E7:
     .a8
     lda #$05
     jsr Dma_AllocRequest
-    stx a:bg3ScrollX
+    stx a:$003E
     rep #$20
     .a16
     lda a:$0054
@@ -1638,7 +1709,7 @@ sub_7E88E7:
     ldy #$5C53
     phy
     jsr Mem_Alloc
-    stx a:bg3SceneState
+    stx a:$0052
     lda #$7F
     pha
     phx
@@ -1656,7 +1727,7 @@ sub_7E88E7:
     stx a:$003C
     rep #$20
     .a16
-    lda a:bg3SceneState
+    lda a:$0052
     sta a:$0002,x
     sep #$20
     .a8
@@ -1701,7 +1772,8 @@ sub_7E88E7:
     pld
     rts
 
-sub_7E8A54:
+; As Crawl_StartColourHdma for a 13-byte table (the captions).
+Caption_StartColourHdma:
     phd
     php
     rep #$30
@@ -1763,7 +1835,9 @@ sub_7E8A54:
     pld
     rts
 
-sub_7E8AB5:
+; Sets up the captions' CGDATA gradients (7E:5D6C/5D79/5D86) and CGADD table
+; (7E:5D63), with interrupts disabled.
+Caption_StartHdma:
     phd
     php
     rep #$30
@@ -1775,16 +1849,16 @@ sub_7E8AB5:
     sei
     ldy #$5D86
     ldx #$004A
-    jsr sub_7E8A54
+    jsr Caption_StartColourHdma
     ldy #$5D79
     ldx #$0046
-    jsr sub_7E8A54
+    jsr Caption_StartColourHdma
     ldy #$5D6C
     ldx #$0042
-    jsr sub_7E8A54
+    jsr Caption_StartColourHdma
     lda #$05
     jsr Dma_AllocRequest
-    stx a:bg3ScrollY
+    stx a:$0040
     rep #$20
     .a16
     lda #$5D63
@@ -1803,7 +1877,9 @@ sub_7E8AB5:
     pld
     rts
 
-sub_7E8B00:
+; Waits X frames (Task_WaitMessage); first waits while bit 6 of the controller
+; status (Joy_GetTapStatus) is set, which is the pause.
+Title_WaitFramesWhilePaused:
     phd
     php
     rep #$30
@@ -1813,7 +1889,7 @@ sub_7E8B00:
     .a8
     phx
 @loc_7E8B07:
-    jsr sub_7EA814
+    jsr Joy_GetTapStatus
     and #$40
     bne @loc_7E8B07
     plx
@@ -1822,7 +1898,9 @@ sub_7E8B00:
     pld
     rts
 
-sub_7E8B15:
+; Sets the colour of the crawl's three gradients and window table for one step:
+; word +4 of each table from four tables at 7E:5DA0-5E1F. In: X = step * 2.
+Crawl_SetColourStep:
     phd
     php
     rep #$30
@@ -1832,26 +1910,26 @@ sub_7E8B15:
     tsc
     tcd
     stx z:$01
-    lda f:effectTileBuffer+15776,x
-    ldx a:joypadHeld
+    lda f:$7E5DA0,x
+    ldx a:$0042
     beq @loc_7E8B2A
     sta a:$0004,x
 @loc_7E8B2A:
     ldx z:$01
-    lda f:effectTileBuffer+15840,x
-    ldx a:joypadHeld+4
+    lda f:$7E5DE0,x
+    ldx a:$0046
     beq @loc_7E8B38
     sta a:$0004,x
 @loc_7E8B38:
     ldx z:$01
-    lda f:effectTileBuffer+15904,x
+    lda f:$7E5E20,x
     ldx a:$004A
     beq @loc_7E8B46
     sta a:$0004,x
 @loc_7E8B46:
     ldx z:$01
-    lda f:effectTileBuffer+15968,x
-    ldx a:eventGatherPending
+    lda f:$7E5E60,x
+    ldx a:$004E
     beq @loc_7E8B54
     sta a:$0004,x
 @loc_7E8B54:
@@ -1864,7 +1942,8 @@ sub_7E8B15:
     pld
     rts
 
-sub_7E8B5D:
+; The same for the captions (word +7 of each table). In: X = step * 2.
+Caption_SetColourStep:
     phd
     php
     rep #$30
@@ -1874,26 +1953,26 @@ sub_7E8B5D:
     tsc
     tcd
     stx z:$01
-    lda f:effectTileBuffer+15776,x
-    ldx a:joypadHeld
+    lda f:$7E5DA0,x
+    ldx a:$0042
     beq @loc_7E8B72
     sta a:$0007,x
 @loc_7E8B72:
     ldx z:$01
-    lda f:effectTileBuffer+15840,x
-    ldx a:joypadHeld+4
+    lda f:$7E5DE0,x
+    ldx a:$0046
     beq @loc_7E8B80
     sta a:$0007,x
 @loc_7E8B80:
     ldx z:$01
-    lda f:effectTileBuffer+15904,x
+    lda f:$7E5E20,x
     ldx a:$004A
     beq @loc_7E8B8E
     sta a:$0007,x
 @loc_7E8B8E:
     ldx z:$01
-    lda f:effectTileBuffer+15968,x
-    ldx a:eventGatherPending
+    lda f:$7E5E60,x
+    ldx a:$004E
     beq @loc_7E8B9C
     sta a:$0007,x
 @loc_7E8B9C:
@@ -1906,7 +1985,11 @@ sub_7E8B5D:
     pld
     rts
 
-sub_7E8BA5:
+; Scrolls the crawl by one text line: BG2 scroll steps of 8 pixels with frame waits,
+; fading the bottom gradient in and out (Crawl_SetColourStep); special handling at
+; lines $26-$2B (last line) and a closing line from string $19E/$1A0.
+; In: X = tilemap buffer.
+Crawl_ScrollLine:
     phd
     php
     rep #$30
@@ -1931,7 +2014,7 @@ sub_7E8BA5:
     jmp @loc_7E8C42
 @loc_7E8BC8:
     sep #$20
-    ldx a:bg3SceneState
+    ldx a:$0052
     lda #$FF
     sta a:$0003,x
     ldx a:$0054
@@ -1940,29 +2023,29 @@ sub_7E8BA5:
     rep #$20
     .a16
     ldx #$0001
-    jsr sub_7E8B00
+    jsr Title_WaitFramesWhilePaused
     lda #$FFF8
     sta a:$005D
 @loc_7E8BE6:
     ldx #$0008
-    jsr sub_7E8B00
+    jsr Title_WaitFramesWhilePaused
     inc a:$005D
     bne @loc_7E8BE6
     jmp @loc_7E8C9D
 @loc_7E8BF4:
     rep #$20
-    ldx a:joypadHeld+4
+    ldx a:$0046
     lda a:$0004,x
-    cmp f:effectTileBuffer+15902
+    cmp f:$7E5E1E
     beq @loc_7E8BC8
     lda z:$03
     clc
     adc #$0080
     tay
     ldx #$01A0
-    jsr sub_7E8820
+    jsr Title_DrawTextLine
     ldx #$0001
-    jsr sub_7E8B00
+    jsr Title_WaitFramesWhilePaused
     lda #$FFF8
     sta a:$005D
     lda #$0020
@@ -1970,9 +2053,9 @@ sub_7E8BA5:
     stz z:$05
 @loc_7E8C22:
     ldx #$0002
-    jsr sub_7E8B00
+    jsr Title_WaitFramesWhilePaused
     ldx z:$05
-    jsr sub_7E8B15
+    jsr Crawl_SetColourStep
     inx
     inx
     stx z:$05
@@ -1986,7 +2069,7 @@ sub_7E8BA5:
     bne @loc_7E8C22
     bra @loc_7E8C9D
 @loc_7E8C42:
-    ldx a:bg3SceneState
+    ldx a:$0052
     stz a:$0003,x
     ldx a:$0054
     .a8
@@ -1995,11 +2078,11 @@ sub_7E8BA5:
     rep #$20
     .a16
     ldx #$0001
-    jsr sub_7E8B00
+    jsr Title_WaitFramesWhilePaused
     lda #$FFF8
     sta a:$005D
     ldx #$0001
-    jsr sub_7E8B00
+    jsr Title_WaitFramesWhilePaused
     lda #$FFF8
     sta a:$005D
     lda #$0020
@@ -2008,11 +2091,11 @@ sub_7E8BA5:
     sta z:$05
 @loc_7E8C72:
     ldx #$0002
-    jsr sub_7E8B00
+    jsr Title_WaitFramesWhilePaused
     ldx z:$05
     dex
     dex
-    jsr sub_7E8B15
+    jsr Crawl_SetColourStep
     stx z:$05
     lda z:$01
     and #$0003
@@ -2027,7 +2110,7 @@ sub_7E8BA5:
     adc #$0080
     tay
     ldx #$019E
-    jsr sub_7E8820
+    jsr Title_DrawTextLine
 @loc_7E8C9D:
     tsc
     clc
@@ -2037,7 +2120,8 @@ sub_7E8BA5:
     pld
     rts
 
-sub_7E8CA6:
+; Stops the crawl's HDMA channels and resets the window and colour math registers.
+Crawl_StopHdma:
     phd
     php
     rep #$30
@@ -2045,17 +2129,17 @@ sub_7E8CA6:
     .i16
     sep #$20
     .a8
-    ldx a:eventOtherActor
+    ldx a:$003A
     jsr Dma_FreeRequest
     ldx #$004A
-    jsr sub_7E88CF
+    jsr Title_StopHdmaTable
     ldx #$0046
-    jsr sub_7E88CF
+    jsr Title_StopHdmaTable
     ldx #$0042
-    jsr sub_7E88CF
-    ldx a:bg3ScrollY
+    jsr Title_StopHdmaTable
+    ldx a:$0040
     jsr Dma_FreeRequest
-    ldx a:bg3ScrollX
+    ldx a:$003E
     jsr Dma_FreeRequest
     ldx a:$003C
     jsr Dma_FreeRequest
@@ -2088,7 +2172,11 @@ sub_7E8CA6:
     pld
     rts
 
-sub_7E8D1A:
+; Main routine of the text crawl task (descriptor 7E:5EA0). Reports to its creator
+; (message type 1), receives the tilemap buffer in its first message, sets up the
+; raster effects and scrolls in line after line until the string list ends, then
+; stops them and reports again (type 2). Ends with RTL.
+Crawl_TaskMain:
     phd
     php
     rep #$30
@@ -2115,7 +2203,7 @@ sub_7E8D1A:
     lda a:$0004,x
     sta z:$02
     jsr Msg_Free
-    jsr sub_7E88E7
+    jsr Crawl_StartHdma
     ldx #$0000
     stx z:$04
 @loc_7E8D51:
@@ -2130,21 +2218,21 @@ sub_7E8D1A:
     lda #$0200
     jsr Util_Copy
     ldx z:$02
-    jsr sub_7EC870
+    jsr Tmap_Upload
     lda z:$02
     clc
     adc #$0680
     tay
     ldx z:$04
-    jsr sub_7E8820
+    jsr Title_DrawTextLine
     stx z:$04
     ldx z:$02
-    jsr sub_7E8BA5
+    jsr Crawl_ScrollLine
     lda z:$04
     bne @loc_7E8D51
     ldx z:$02
-    jsr sub_7EC870
-    jsr sub_7E8CA6
+    jsr Tmap_Upload
+    jsr Crawl_StopHdma
     jsr Msg_Alloc
     lda #$0002
     sta a:$0003,x
@@ -2158,7 +2246,8 @@ sub_7E8D1A:
     pld
     rtl
 
-sub_7E8DA0:
+; Exit routine of the text crawl task: stops the HDMA.
+Crawl_TaskExit:
     phd
     php
     rep #$30
@@ -2166,12 +2255,13 @@ sub_7E8DA0:
     .i16
     sep #$20
     .a8
-    jsr sub_7E8CA6
+    jsr Crawl_StopHdma
     plp
     pld
     rts
 
-sub_7E8DAC:
+; Stops the captions' HDMA channels.
+Caption_StopHdma:
     phd
     php
     rep #$30
@@ -2180,18 +2270,21 @@ sub_7E8DAC:
     sep #$20
     .a8
     ldx #$004A
-    jsr sub_7E88CF
+    jsr Title_StopHdmaTable
     ldx #$0046
-    jsr sub_7E88CF
+    jsr Title_StopHdmaTable
     ldx #$0042
-    jsr sub_7E88CF
-    ldx a:bg3ScrollY
+    jsr Title_StopHdmaTable
+    ldx a:$0040
     jsr Dma_FreeRequest
     plp
     pld
     rts
 
-sub_7E8DCD:
+; Main routine of the caption task (descriptor 7E:5EAA). Like Crawl_TaskMain, but
+; shows one line at a time from string $1BE on: fades it in over 31 steps, holds 240
+; frames, fades out; ends with string $19E. Ends with RTL.
+Caption_TaskMain:
     phd
     php
     rep #$30
@@ -2221,25 +2314,25 @@ sub_7E8DCD:
     sta z:$04
     jsr Msg_Free
     ldx #$003C
-    jsr sub_7E8B00
-    jsr sub_7E8AB5
+    jsr Title_WaitFramesWhilePaused
+    jsr Caption_StartHdma
     sep #$20
     .a8
     ldx #$01BE
     stx z:$08
 @loc_7E8E0F:
     ldy z:$04
-    jsr sub_7E8820
+    jsr Title_DrawTextLine
     cpx #$0000
     beq @loc_7E8E66
     stx z:$08
     ldx z:$02
-    jsr sub_7EC870
+    jsr Tmap_Upload
     lda #$1F
     sta z:$06
 @loc_7E8E24:
     ldx #$0001
-    jsr sub_7E8B00
+    jsr Title_WaitFramesWhilePaused
     lda #$20
     sec
     sbc z:$06
@@ -2248,18 +2341,18 @@ sub_7E8DCD:
     .a16
     and #$00FF
     tax
-    jsr sub_7E8B5D
+    jsr Caption_SetColourStep
     sep #$20
     .a8
     dec z:$06
     bne @loc_7E8E24
     ldx #$00F0
-    jsr sub_7E8B00
+    jsr Title_WaitFramesWhilePaused
     lda #$1F
     sta z:$06
 @loc_7E8E49:
     ldx #$0001
-    jsr sub_7E8B00
+    jsr Title_WaitFramesWhilePaused
     lda z:$06
     dec a
     asl a
@@ -2267,7 +2360,7 @@ sub_7E8DCD:
     .a16
     and #$00FF
     tax
-    jsr sub_7E8B5D
+    jsr Caption_SetColourStep
     sep #$20
     .a8
     dec z:$06
@@ -2277,12 +2370,12 @@ sub_7E8DCD:
 @loc_7E8E66:
     ldx #$019E
     ldy z:$04
-    jsr sub_7E8820
+    jsr Title_DrawTextLine
     ldx z:$02
-    jsr sub_7EC870
+    jsr Tmap_Upload
     ldx #$0001
-    jsr sub_7E8B00
-    jsr sub_7E8DAC
+    jsr Title_WaitFramesWhilePaused
+    jsr Caption_StopHdma
     jsr Msg_Alloc
     lda #$02
     sta a:$0003,x
@@ -2298,7 +2391,8 @@ sub_7E8DCD:
     pld
     rtl
 
-sub_7E8E94:
+; Exit routine of the caption task: stops the HDMA (sets DB itself).
+Caption_TaskExit:
     phd
     php
     rep #$30
@@ -2310,13 +2404,15 @@ sub_7E8E94:
     lda #$7F
     pha
     plb
-    jsr sub_7E8DAC
+    jsr Caption_StopHdma
     plb
     plp
     pld
     rtl
 
-sub_7E8EA6:
+; Draws the 50 Hz warning: three text lines from string $215 on into rows 30, 34
+; and 38 of a tilemap buffer. In: X = buffer.
+Title_DrawRegionMessage:
     phd
     php
     rep #$30
@@ -2339,17 +2435,17 @@ sub_7E8EA6:
     adc #$03C0
     tay
     ldx #$0215
-    jsr sub_7E8820
+    jsr Title_DrawTextLine
     lda z:$01
     clc
     adc #$0440
     tay
-    jsr sub_7E8820
+    jsr Title_DrawTextLine
     lda z:$01
     clc
     adc #$04C0
     tay
-    jsr sub_7E8820
+    jsr Title_DrawTextLine
     plb
     sep #$20
     .a8
@@ -2359,7 +2455,9 @@ sub_7E8EA6:
     pld
     rts
 
-sub_7E8EE0:
+; Draws or clears the pause marker: string $1A2 (A nonzero) or the blank line $19E
+; into row 30 of a tilemap buffer. In: A = shown, X = buffer.
+Title_DrawPauseMarker:
     phd
     php
     rep #$30
@@ -2385,7 +2483,7 @@ sub_7E8EE0:
     tya
     adc #$03C0
     tay
-    jsr sub_7E8820
+    jsr Title_DrawTextLine
     plb
     plp
     pld
@@ -2406,22 +2504,22 @@ Dma_Init:
     ldx #$0200
     lda #$00
     jsr Mem_AllocFilled
-    stx a:$0064
+    stx a:.loword(dmaRequestPool)
     lda #$00
     ldx #$0060
     jsr Mem_AllocFilled
-    stx a:$0066
+    stx a:.loword(dmaQueue)
     rep #$20
     .a16
     clc
     txa
     adc #$0040
     tax
-    stx a:$0068
+    stx a:.loword(dmaGroups)
     ldx #$00C0
     jsr Mem_Alloc
     stx a:$006A
-    stz a:row1LengthA
+    stz a:.loword(dmaQueuedCount)
     plb
     plp
     pld
@@ -2439,9 +2537,9 @@ Dma_Shutdown:
     lda #$7F
     pha
     plb
-    ldx a:$0064
+    ldx a:.loword(dmaRequestPool)
     jsr Mem_Free
-    ldx a:$0066
+    ldx a:.loword(dmaQueue)
     jsr Mem_Free
     ldx a:$006A
     jsr Mem_Free
@@ -2450,7 +2548,9 @@ Dma_Shutdown:
     pld
     rts
 
-sub_7E8F65:
+; Allocates a DMA group: the first free byte of the 32-byte table at 7F:0068.
+; Out: A = group number. Unreferenced.
+Dma_AllocGroup:
     phd
     php
     rep #$30
@@ -2462,7 +2562,7 @@ sub_7E8F65:
     lda #$7F
     pha
     plb
-    ldx a:$0068
+    ldx a:.loword(dmaGroups)
     ldy #$0020
 @loc_7E8F76:
     lda a:$0000,x
