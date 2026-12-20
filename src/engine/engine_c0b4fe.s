@@ -12,13 +12,18 @@
 .export Controller_ToggleCharacterFar, Controller_ToggleCharacter, Trigger_SetupForMap
 .export Field_OpenRingMenu, Field_ShiftPartyAndPanCamera, Map_ReloadTileGraphics
 
-; Per-frame map-change handling: debug ($2B), screen shake, queuedSound; then
-; mapChangeFlags bit 2 (Mode 7 scene, then restart), mapChangeState bit 7 (to the
-; world map), bit 6 (door: Door_StartTransition), bit 5 (Door_FinishWalk); actor
-; returnTileFlag -> Field_ReturnToSavedMap; then the
-; party trigger tiles: tile under an actor >= firstTriggerTile runs the map's
-; trigger word through Event_TriggerFar with eventTriggerActor = that actor.
-; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
+; Per-frame map-change handling: the debug combo (debugComboCount = $27 with R held and
+; mapEntityMode bit 7: Field_FlashMarkerTiles), screen shake (shakeOffsetX/Y from screenShake, low 5
+; bits a timer), queuedSound (bit 7: played every 4 frames with soundPan); then mapChangeFlags bit 2
+; (Mode 7 scene: from frame $80 Fade_OutFast and the camera moving, then Mode7Scene_Run,
+; mapChangeFlags = $83, brl Field_RunMainLoop), mapChangeState bit 7 (after the fade: flightSpin
+; $80 or $7F by state bit 0, flightAltitude $44, jmp WorldMap_Run), bit 6 (doorMode
+; DOOR_MODE_RESTART: restart the main loop after the fade; else Door_StartTransition), bit 5
+; (Door_FinishWalk); a returnTileFlag on actor slots 0-2 -> Field_ReturnToSavedMap (X = actor);
+; then, with no event running, the first of actor slots 2-0 on the ground whose triggerTile >=
+; firstTriggerTile: clears it and its speeds and runs the map's trigger word (Map_TriggerPointers,
+; +2 with mapHeaderFlags bit 2) & $FFF through Event_TriggerFar with eventTriggerActor = it.
+; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts unless it leaves the loop.
 Field_UpdateMapChange:
     sep #$30
     .a8
@@ -241,7 +246,12 @@ Field_UpdateMapChange:
     jsl Event_TriggerFar
     rts
 
-; Feeds each controller's pad to the actors it drives (controllerCharMask).
+; Feeds the three pads to the characters they drive. Clears joypadHeld and controllerNewButtons
+; instead when partyScriptControl bit 6, mapChangeState, bg3SceneState, screenEffects bit 0 or
+; mapChangeFlags bit 2 is set; does nothing with partyScriptControl bit 7. Else
+; Field_HandleActionButtons, then, with DB = $7E, Field_PadToActor for each pad whose
+; controllerCharMask byte is non-zero with bit 7 clear (padLow / padHigh = joypadHeld word,
+; padCharacters = the mask).
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Field_ApplyPads:
     sep #$30
@@ -314,8 +324,15 @@ Field_ApplyPads:
     plb
     rts
 
-; Converts one pad word to movement / facing of actor X.
-; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
+; Turns one pad into the walk of the lowest character in padCharacters (actor slot 0, 1 or 2;
+; padCharacters is shifted): clears actor byte $67; nothing more while actionKind, effectState or
+; moveTimer is set. Right / Left of padHigh give xSpeed $02 / $82, Down / Up give ySpeed $02 / $82
+; (Right and Down win). Without B held, padLow bits 4-5 are cleared. padLow bit 7 held: stored in
+; actor byte $1D (nothing more when animId is 2), then bit 7 is dropped and, when actor byte $63
+; bit 0 is set, attackRecoveryTimer = (100 - agility) / 2 + 50; padLow bit 7 released with byte $1D
+; bit 7 still set also sets that timer. Then byte $1D = padLow and the speed word is stored.
+; In: padLow, padHigh, padCharacters, DB = $7E, 8-bit A and index. Out: 16-bit index (A 16-bit
+; after the speeds are stored).
 Field_PadToActor:
     .i8
     ldx #$00
@@ -401,10 +418,12 @@ Field_PadToActor:
 @done:
     rts
 
-; Action buttons of each controller's character (with mapEntityMode bit 7): attack button held
-; -> Character_ChargeAttack, else Character_ReleaseCharge; characters without a controller
-; whose +$85 is set -> Character_ChargeAttackA8;
-; B (bit 3 of controllerNewButtons) interacts through Field_TryTalk.
+; Action buttons: Party_HandleDashInput, then nothing more while partyScriptControl is set. For
+; each pad driving a character (controllerCharMask byte non-zero, bit 7 clear): a new press of
+; controllerNewButtons bit 3 (cleared here) -> Field_TryTalk with A = the mask; else, with
+; mapEntityMode bit 7, B held (joypadHeld high byte bit 7) -> Character_ChargeAttack, released ->
+; Character_ReleaseCharge. Then, with mapEntityMode bit 7, actor slots 0-2 that have no
+; controllerMask but actor byte $85 set (the AI wants to charge) -> Character_ChargeAttackA8.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Field_HandleActionButtons:
     jsl Party_HandleDashInput
@@ -504,9 +523,16 @@ Field_HandleActionButtons:
 @done:
     rts
 
-; Looks for an object in front of actor X and runs its interaction (map object
-; record bytes 6-7: action id and interaction type).
-; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
+; Interaction button of the character with bit A (1, 2, 4; actor X): Party_ClearBarrelStatus, then
+; looks through object slots (from $1600 in towns, from $0A00 / $0800 with mapEntityMode bit 7 /
+; objectSetupMode bit 7, down to $0600) for an idle one with actor byte $3D bit 7, a type (byte $3F
+; & $70) of $40 (reach 8) or $50 / $60 (reach $1C), within reach (1 across the facing, 3 for left /
+; right; distances in object bytes $50-$58 by party slot), on the same layer and height sum < 4.
+; Type $60 must face the character; the others must be on the side it faces (side-flag byte bits
+; 7 / 6) and, with no event running, stop and turn to face it. Then eventOtherActor = object,
+; eventTriggerActor = X, both stop, and Event_TriggerFar runs object word $3E & $FFF. When nothing
+; is found (or an event is running for the non-$60 types), brl Character_StartSwing with
+; mapEntityMode bit 7, else rts. In: A = character bit, 8-bit A. Out: 16-bit index.
 Field_TryTalk:
     rep #$10
     .i16
@@ -524,7 +550,7 @@ Field_TryTalk:
     sep #$20
     .a8
     plx
-    stx z:ram_7E0010
+    stx z:talkActorCopy
     ldy #$1600
     bit z:mapEntityMode
     bpl @scanObjects
@@ -705,9 +731,8 @@ Field_TryTalk:
     plb
     rts
 
-; mapChangeState bit 5 (a door walk, modes 1-4): when the walk timer +$0A of
-; eventTriggerActor has run out, clears mapChangeState and the walk direction ($E1).
-; In: D = 0. Out: index 16-bit.
+; mapChangeState bit 5 (a door walk, modes 1-4): when moveTimer of eventTriggerActor has run out,
+; clears mapChangeState and doorWalkMode. In: D = 0. Out: index 16-bit.
 Door_FinishWalk:
     rep #$10
     .i16
@@ -719,15 +744,19 @@ Door_FinishWalk:
 @walking:
     rts
 
-; Door transition by doorMode & $1F, for eventTriggerActor (X):
-; 0: doorMode |= $1F and Fade_Out (the map change runs once the fade ends).
-; 1-4: the party walks in a direction for $20 frames (+$0A, speeds), mapChangeState |= $20
-; (Door_FinishWalk); an actor already off screen or with +$0E bit 7 fades at once.
-; 5-$0A: Door_QueueModeSound, party walks up (ySpeed $82), Fade_Out, then
-; Door_ReplaceTilesAbove with the pattern from Door_QueueModeSound.
-; $0B-$1D: the party walks in one of six directions (+$0A = $18) and Fade_OutFast.
-; $1E: waits for +$0A, then as 0. ($1F is handled by Field_UpdateMapChange.)
-; In: D = 0. Out: A 8-bit, index 16-bit.
+; Door transition by doorMode & DOOR_MODE_MASK, for eventTriggerActor (X):
+; 0: doorMode |= DOOR_MODE_RESTART and jmp Fade_Out (the map change runs once the fade ends).
+; Other modes set eventGatherPending ($80; $40 from mode 5 up).
+; 1-4: doorWalkMode = mode, mapChangeState |= MAP_STATE_DOOR_WALK (Door_FinishWalk); moveTimer of X
+; = $20 and all three party actors walk up / down / right / left; an actor already off screen
+; (displayFlags bit 7, screen x or y >= $100) fades at once instead.
+; 5-$0A: Door_QueueModeSound, the party walks up (ySpeed $82, moveTimer of X = $10), doorMode low
+; bits = DOOR_MODE_RESTART, Fade_Out, then brl Door_ReplaceTilesAbove with the pattern from
+; Door_QueueModeSound.
+; $0B-$1D: doorWalkMode = mode, moveTimer of X = $18, doorMode low bits = DOOR_MODE_RESTART, the party
+; walks up, down, down-left, up-right, down-right ($0B-$0F) or up-left, then jmp Fade_OutFast.
+; DOOR_MODE_WAIT: waits for moveTimer of X, then as 0. (DOOR_MODE_RESTART is handled by
+; Field_UpdateMapChange.) In: D = 0. Out: A 8-bit, index 16-bit.
 Door_StartTransition:
     sep #$20
     .a8
@@ -906,8 +935,9 @@ Door_QueueModeSound:
     xba
     lda #$E8
 
-; Queues sound A in queuedSound with the pan ($0118/$0119) from the screen x of
-; actor X. In: 8-bit A, X = actor offset. B is preserved.
+; Queues sound A in queuedSound with soundPan from the screen x of actor X (the high nibble of the
+; low byte, in both nibbles; soundPanNibble keeps it). In: 8-bit A, X = actor offset. B is
+; preserved; returns with rts.
 Field_QueueActorSound:
     sta z:queuedSound
     lda f:actors+Actor::screenX,x
@@ -933,11 +963,11 @@ Field_QueueControlledActorSound:
     bcs Field_QueueActorSound
     rts
 
-; Writes metatiles $B2/$B3 (column) and/or $B6/$B7 into the layer map (bank $7F, rows of
-; $80 bytes) in the cell row above actor X (layer 2 when +$0B bit 7), then queues that
-; row for redrawing (pendingRowFlags, pendingRowOffset = actor y - camera y - 2).
-; Pattern A: 0 = $B2/$B3, 1 = $B6/$B7, 2 = both side by side, 3 = both, one cell left.
-; In: A = pattern, X = actor, 8-bit A. DB saved and restored.
+; Writes metatile $B2 (and / or $B6 one cell right) into the layer map (bank $7F, rows of $80 bytes)
+; in the cell above actor X and $B3 / $B7 into the actor's own cell (layer 2 when layerFlags bit 7),
+; then queues the row for redrawing (pendingRowFlags $41 / $C0, pendingRowOffset = actor y - camera y
+; of that layer, wrapped, - 2). Pattern A: 0 = $B2/$B3, 1 = $B6/$B7, 2 = both side by side, 3 = both,
+; one cell left. In: A = pattern, X = actor, 8-bit A, 16-bit index. DB = $7E inside, restored.
 Door_ReplaceTilesAbove:
     phb
     pha
@@ -1039,11 +1069,11 @@ Door_ReplaceTilesAbove:
     plb
     rts
 
-; An actor stepped on a tile with attribute bit 4 (returnTileFlag, set by Party_MoveWithCollision): stops the
-; party, clears its zSpeed, eventTriggerActor = X (when no event runs), Camera_RestoreBackup
-; (mapId and camera from the backup at 7E:CE00), doorMode = $A0, mapChangeState = $40,
-; mapChangeFlags = $80: the saved map is loaded again with the saved camera.
-; In: X = actor offset, 16-bit index.
+; An actor stepped on a tile with attribute bit 4 (returnTileFlag, set by Party_MoveWithCollision):
+; stops the three party actors, clears zSpeed of X, eventTriggerActor = X (when no event runs),
+; Camera_RestoreBackup (mapId and camera from the backup at 7E:CE00), doorMode = $A0,
+; mapChangeState = MAP_STATE_DOOR, mapChangeFlags = MAP_CHANGE_KEEP_CAMERA: the saved map is loaded
+; again with the saved camera. In: X = actor offset, 16-bit index. Out: 8-bit A; rts.
 Field_ReturnToSavedMap:
     rep #$20
     .a16
@@ -1066,13 +1096,13 @@ Field_ReturnToSavedMap:
     sta z:mapChangeState
     lda #MAP_CHANGE_KEEP_CAMERA
     sta z:mapChangeFlags
-@unreachedRts:
-    rts                                 ; unreached rts (Field_ReturnToSavedMap ends before it)
+@return:
+    rts
 
 ; Fade_OutFast, then mapChangeState = MAP_STATE_FLIGHT | MAP_STATE_FLIGHT_LANDING ($81):
 ; Field_UpdateMapChange then enters the world map in a landing spin (flightSpin $80) at the
-; flightX/flightY the caller set (spot triggers $0D00+, Event_OpSystem 3/4). Was Map_RequestLoad:
-; it does not load a field map. 16-bit A on entry; returns with rtl.
+; flightX/flightY the caller set (spot triggers $0D00+, Event_OpSystem 3/4). It does not load a
+; field map. 16-bit A on entry, 8-bit A out; returns with rtl.
 Field_RequestWorldMapLanding:
     jsr Fade_OutFast
     sep #$20
@@ -1083,9 +1113,12 @@ Field_RequestWorldMapLanding:
 
 ; Loads map mapId: Map_InstallInterruptVectors, Map_LoadHeader, Map_BuildLayers,
 ; Map_ApplyDisplaySettingsFar, Map_SetBgRegistersFar, Map_ApplyScrollPresetFar, Party_InitForMap,
-; Entity_LoadList, Hud_RebuildFar, Oam_Clear, then BG1 scroll and
-; the IRQ line.
-; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
+; Entity_LoadList, Hud_RebuildFar, Oam_Clear (oamUsedEnd = $200), Fade_Start (X = $0F00, Y = $0101),
+; Field_InitDialogueWindowHdma; then dialogueRequests = 0, flightMode bits 0-3 cleared, BG1 scroll
+; registers from bg1ScrollX/Y (low byte, high 0), bg3SceneState = mapChangeFlags &
+; MAP_CHANGE_BG3_SCENE, IRQ position H $B8 / V $C4, SplitScreen_Setup when lastDoor is 0, and
+; Stub_Combat_ClearTransientState.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts (8-bit A and index).
 Map_Load:
     jsr Map_InstallInterruptVectors
     jsr Map_LoadHeader
@@ -1135,8 +1168,9 @@ Map_Load:
     jsl Stub_Combat_ClearTransientState
     rts
 
-; Copies the two jml at Field_NmiTrampoline / Field_IrqTrampoline to nmiVector.
-; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
+; Copies the 8 bytes at Field_NmiTrampoline (the NMI and IRQ jml, Field_IrqTrampoline second) to
+; nmiVector.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts (8-bit A and index).
 Map_InstallInterruptVectors:
     sep #$30
     .a8
@@ -1159,8 +1193,8 @@ Field_IrqTrampoline:
     .byte $5C
     .faraddr Field_Irq
 
-; Clears direct page $02-$CF.
-; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
+; Clears direct page $02-$CF (words, from $CE down).
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts (16-bit A).
 Field_ClearDirectPage:
     sep #$30
     .a8
@@ -1176,7 +1210,8 @@ Field_ClearDirectPage:
     bne @clearLoop
     rts
 
-; Moves the OAM entries from oamIndex to the end of oamBuffer off screen.
+; Moves the OAM entries from oamIndex up to last frame's end (oamUsedEnd; at most entry $1FC, and
+; always one) off screen (x $FF, y $E0), then oamUsedEnd = oamIndex.
 ; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
 Oam_HideUnused:
     rep #$30
@@ -1200,9 +1235,9 @@ Oam_HideUnused:
     sta a:oamUsedEnd
     rts
 
-; Starts the frame's sprite list: oamIndex = 0, clears oamHighBuffer, and runs
-; Fx_UpdateFieldEffectFar when event flag $F7 is set.
-; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
+; Starts the frame's sprite list: oamIndex = 0, oamHighBit = 1, oamHighIndex = 0, clears the
+; high table (oamBuffer + $200 - $21F), and runs Fx_UpdateFieldEffectFar when event flag $F7 is set.
+; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts (8-bit A).
 Oam_BeginFrame:
     rep #$30
     .a16
@@ -1227,8 +1262,9 @@ Oam_BeginFrame:
 @done:
     rts
 
-; Select on controller Y: gives the controller the next free character.
-; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
+; Select on controller Y (0-2): gives the controller the next free character after its own
+; (0 -> 1, 2; 1 -> 2, 0; 2 or none -> 0, 1) through Controller_TakeCharacter, with
+; switchFromActor = the actor it drove. In: Y = controller, DB saved. Out: 16-bit index; rts.
 Controller_SwitchCharacter:
     sep #$20
     .a8
@@ -1276,9 +1312,11 @@ Controller_SwitchCharacter:
     plb
     rts
 
-; Gives character X to controller Y if it is alive and free (status, +$2C, +$8C):
-; sets controllerCharMask, actor controllerMask, takes it from the old controller,
-; restarts the AI of a released actor, redraws the marks. Carry set on success.
+; Gives character X (actor offset) to controller Y when its slot is live, status has none of $C160
+; and it has no controllerMask / heldControllerMask: controllerCharMask[Y] = character bit, actor
+; controllerMask = controller bit (1, 2, 4), actor byte $13 = 0; the old actor (switchFromActor)
+; loses both masks and, when it had no heldControllerMask, gets its AI back (Actor_RestartAi);
+; then Hud_DrawControllerMarks (DB = 0). Carry set on success, clear on failure.
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 Controller_TakeCharacter:
     lda a:.loword(actors+Actor::slotState),x
@@ -1314,7 +1352,8 @@ Controller_TakeCharacter:
     lda a:.loword(actors+Actor::heldControllerMask),x
     stz a:.loword(actors+Actor::heldControllerMask),x
 
-; Shared tail (also jumped to from C2:8136).
+; Shared tail of Controller_TakeCharacter: with Z clear (the old heldControllerMask) skips
+; Actor_RestartAi, then Hud_DrawControllerMarks, carry set. No jump from elsewhere found.
 Controller_TakeCharacterFinish:
     bne @redrawMarks
     jsr Actor_RestartAi
@@ -1335,7 +1374,8 @@ Controller_TakeCharacterFail:
     clc
     rts
 
-; Releases character 0 from every controller and hands it back to its AI.
+; Clears controllerMask and heldControllerMask of character 0 (actor slot 0) and restarts its AI;
+; the caller has already cleared the controller's controllerCharMask.
 ; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra Controller_ReleaseActor.
 Controller_ReleaseCharacter0:
     rep #$10
@@ -1376,8 +1416,8 @@ Actor_RestartAi:
     jsl Ai_StartFar
     rts
 
-; Far entry of Controller_ToggleCharacter (DB = 0). Called from Joy_ReadHardware
-; (multitap change), C1:939C and Event_OpPartyRemove.
+; Far entry of Controller_ToggleCharacter (DB = 0). Called from Joy_ReadHardware (multitap
+; change), Actor_ApplyRefreshFlags and Event_OpPartyRemove. In: X = controller.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rtl.
 Controller_ToggleCharacterFar:
     phb
@@ -1406,8 +1446,13 @@ Controller_ReassignAndMark:
     jsr Controller_ReassignCharacter
     brl Hud_DrawControllerMarks
 
-; A = controller's character: drops it (if another controller still drives
-; someone), or, with none, takes the first character C2:B59D / C2:B5C9 allow.
+; A (and Z) = controllerCharMask of controller X. With a character: nothing while that actor is
+; busy (actionKind / effectState; for character bit 4 it reads actor slot 4, $0800, not $0400);
+; else drops it (controllerCharMask = 0, Controller_ReleaseCharacterN) when another controller
+; still drives someone. With none: takes the first character Controller_CanTakeCharacter, then
+; Controller_CanKeepCharacter allows (carry clear; tried 0, 1, 2): controllerCharMask = its bit,
+; controllerNewButtons cleared, actor controllerMask = controller bit (1, 2, 4) and byte $13 = 0,
+; or heldControllerMask when status has bits $60 or status+1 bits $41.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Controller_ReassignCharacter:
     beq @checkController
@@ -1539,8 +1584,11 @@ Controller_ReassignCharacter:
     plb
     rts
 
-; After a map load: firstTriggerTile = $C0 - (mapHeaderFlags & 3); runs the first
-; trigger word of the map when mapHeaderFlags bit 2 is set.
+; After a map load: when event flag 0 is still clear and mapEntityMode bit 7 is set, clears that bit
+; and copies tileBank of actor slot 4 to slot 6 (framePieceCount 4). Then firstTriggerTile = $C0 -
+; (mapHeaderFlags & 3), and with mapHeaderFlags bit 2 (unless mapChangeFlags bit 7 or
+; mapChangeFlags & 3 = 3) runs the map's first trigger word (bank $C8 at Map_TriggerPointers[mapId])
+; & $FFF through Event_TriggerFar.
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 Trigger_SetupForMap:
     sep #$20
@@ -1588,8 +1636,10 @@ Trigger_SetupForMap:
     jsl Event_TriggerFar
     rts
 
-; Opens the ring menu for actor Y: waits a frame, RingMenu_ScrollCamera (carry
-; clear), C0:E32C, C1:CB38 (the menu), C0:E355, then scrolls back.
+; Opens the ring menu for actor Y (nothing while it has actionKind / effectState):
+; eventTriggerActor = Y, waits a frame, RingMenu_ScrollCamera (carry clear),
+; Oam_RedrawObjectsForMenu, Menu_CallAndApply (X / Y as on entry), Oam_Clear, then scrolls back
+; (RingMenu_ScrollCamera, carry set) unless mapChangeFlags has MAP_CHANGE_MODE7_SCENE.
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 Field_OpenRingMenu:
     sep #$20
@@ -1629,7 +1679,9 @@ Field_OpenRingMenu:
 @skipScrollBack:
     rts
 
-; Draws the controller number above each HUD record (BG3 tiles at $5Bxx).
+; Draws the controller mark of each HUD record (record byte 5 = low byte of its BG3 address $5Bxx; 0 =
+; no record) through Hud_DrawControllerMark, actor slots 0-2; only once event flag 0 is set. Waits
+; for an NMI (nmiRequest = 2) first and writes VRAM low bytes (VMAIN 0).
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 Hud_DrawControllerMarks:
     sep #$20
@@ -1665,7 +1717,8 @@ Hud_DrawControllerMarks:
 @done:
     rts
 
-; One HUD controller mark: tile $21-$23 for controller 1-3, $16 for none.
+; One HUD controller mark at VRAM word A - $21 (row above, one column left): tile $21 / $22 / $23
+; for controller 1 / 2 / 3 (controllerMask, else heldControllerMask of actor X), $16 for none.
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 Hud_DrawControllerMark:
     rep #$20
@@ -1698,9 +1751,11 @@ Hud_DrawControllerMark:
     sta a:VMDATAL
     rts
 
-; Carry clear: moves the camera down so no party member is above screen y $64
-; (room for the ring); carry set: moves it back by the saved amount ($1F).
-; Entered with A 8-bit, X/Y 16-bit (traced); falls through into the next routine.
+; Carry clear: ringPartyTopY = the smallest screen y of actor X and the live party actors without a
+; controller; when it is above $64, scrolls the view up (cameraStepY with bit 7) by up to $1C pixels
+; (ringCameraShift; two steps when $0F or more) so the party sits below the ring; else
+; ringCameraShift = 0, carry clear. Carry set: scrolls back down by ringCameraShift.
+; Entered with A 8-bit, X/Y 16-bit (traced); falls through into Camera_StepAndRedraw.
 RingMenu_ScrollCamera:
     sep #$20
     .a8
@@ -1778,7 +1833,9 @@ RingMenu_ScrollCamera:
     sec
     sbc #$0E
 
-; One camera step of A pixels (cameraStepY), redraw of strips and sprites, NMI wait.
+; One camera step of A (cameraStepY, sign and magnitude; cameraStepX = 0): Camera_Move,
+; Map_UpdateScrollRequests, Oam_BeginFrame, Object_DrawAll, Oam_HideUnused, Oam_BeginFrame, then
+; waits for the NMI. Out: carry set.
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 Camera_StepAndRedraw:
     sta z:cameraStepY
@@ -1799,11 +1856,12 @@ Camera_StepAndRedraw:
     sec
     rts
 
-; Only when lastDoor = $80FF: moves the party $400 pixels left (Party_WrapX), then
-; scrolls the camera after them in 128 frames of -8 pixels (cameraStepX = $88, sign and
-; magnitude), redrawing strips and sprites and waiting for the NMI each frame, with the
-; party facing 8 (+$0F). Called by Field_UpdateBg3Scene in state 1. Returns 8-bit A/X.
-; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
+; Only when lastDoor = $80FF: puts the party $400 pixels left of actor slot 0 (Party_WrapX), then
+; scrolls the camera after them in 128 frames of -8 pixels (cameraStepX = $88, sign and magnitude),
+; redrawing strips and sprites and waiting for the NMI each frame, with hideTimer of the three
+; party actors set to 8. Jumped to by Field_UpdateBg3Scene when the scene reaches its shown
+; scroll with bg3SceneState below 2.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts (8-bit A and index).
 Field_ShiftPartyAndPanCamera:
     sep #$20
     .a8
@@ -1845,11 +1903,13 @@ Field_ShiftPartyAndPanCamera:
     .i8
     rts
 
-; Field NMI (through $0100). INIDISP forced blank, HDMA off; BGMODE/TM from
-; bgModeShadow/tmShadow when bit 2 of bgModeShadow; CGRAM DMA when nmiRequest &
-; 5 or the dialogue path; OAM DMA when nmiRequest & 9; with bit 0: frameCounter++,
-; Map_UploadTilemapStrips, Field_NmiUploadHudAndTiles, C1:950D, Field_NmiSetScroll;
-; then Field_NmiDialogueWindow, HDMAEN, INIDISP = brightness, nmiRequest = 0.
+; Field NMI (through nmiVector). INIDISP forced blank, HDMA off; BGMODE/TM from bgModeShadow/tmShadow
+; when bit 2 of bgModeShadow. CGRAM DMA of 512 bytes from 7E:0600 (7E:BE00 with paletteAltSource)
+; when dialogueRequests bit 5, when lastDoor is set and hdmaenShadow had bits 0-1 (cleared, after
+; Field_NmiRestoreBgPalette), or when nmiRequest & 5; OAM DMA ($220 bytes from oamBuffer) when
+; nmiRequest & 9; with bit 0: frameCounter++, Map_UploadTilemapStrips, Field_NmiUploadHudAndTiles,
+; Sprite_StreamTiles, Field_NmiSetScroll; then Field_NmiDialogueWindow, HDMAEN = hdmaenShadow,
+; INIDISP = brightness, nmiRequest = 0. Saves and restores A, X, Y, D, DB.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rti.
 Field_Nmi:
     rep #$30
@@ -1954,8 +2014,10 @@ Field_Nmi:
     pla
     rti
 
-; Writes BG1-BG3 scroll registers from the scroll variables and the shake bits.
-; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
+; Writes the BG1-BG3 scroll registers: BG1 from bg1ScrollX/Y with bit 1 of shakeOffsetX/Y XORed into
+; the low byte; BG2 from bg2ScrollX/Y, with bit 2 of shakeOffsetX/Y (as 2) XORed in when
+; layer2Present; BG3 from bg3ScrollX/Y. Vertical high bytes of BG2 and BG3 are 0.
+; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts (8-bit A).
 Field_NmiSetScroll:
     sep #$20
     .a8
@@ -2003,8 +2065,8 @@ Field_NmiSetScroll:
     stz a:BG3VOFS
     rts
 
-; Field IRQ (through $0104): at the IRQ line switches to BGMODE 9 (BG3 priority)
-; and TM = $14, for the HUD / dialogue band.
+; Field IRQ (through the second jml of nmiVector): at the IRQ line switches to BGMODE 9 (mode 1, BG3
+; priority) and TM = $14 (BG3 and sprites), for the HUD band.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rti.
 Field_Irq:
     sep #$20
@@ -2023,8 +2085,10 @@ Field_Irq:
     plb
     rti
 
-; Dialogue VRAM request (Stub_Dialogue_UploadVram), then sets up the HDMA window
-; channels 0/1 for the dialogue box when it opens.
+; Dialogue VRAM request (dialogueRequests bit 2: Stub_Dialogue_UploadVram); then, while the box is
+; open (bit 5) on a map with lastDoor set and HDMA channels 0-1 still off, sets them up: channel 0
+; writes CGADD from table 00:05DB, channel 1 writes CGDATA twice per line indirectly (table 00:05D0,
+; data bank $7E) - per-line colour changes for the box - and sets hdmaenShadow bits 0-1.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Field_NmiDialogueWindow:
     sep #$20
@@ -2067,9 +2131,14 @@ Field_NmiDialogueWindow:
     tsb z:hdmaenShadow
     rts
 
-; NMI uploads: HUD character tiles, the BG3 picture column (Field_DrawBg3SceneColumn), animated tiles
-; (tileAnimFlags), the second tile animation list at 7F:8200.
-; Entered with A 8-bit, X/Y 16-bit (traced); ends with jmp @nextRecord.
+; NMI uploads: for each HUD record with byte 5 set, seven tile bytes (record bytes 6, 7, 0-4) to the
+; VRAM low bytes at $5Bxx; with bg3SceneState, the BG3 picture column ($18 bytes from 7F:FF00, built
+; by Field_DrawBg3SceneColumn) to bg3SceneVram; with tileAnimFlags bit 7 (cleared), $80 bytes from
+; bank $DC tileAnimSource to tileAnimVram; with tileAnim2Count bit 7 (cleared), each pending record
+; of tileAnim2Records (7F:8200, $10 bytes each): modes 2-3 two VRAM words, $0A/$0B/$0D four words
+; (tileAnim2WordUploads), modes 0-1 / 6-7 $20 bytes and the other modes $40 bytes by DMA from
+; bank $7F. uploadPending is not cleared here.
+; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts (8-bit A and index).
 Field_NmiUploadHudAndTiles:
     rep #$10
     .i16
@@ -2288,7 +2357,7 @@ Field_NmiUploadHudAndTiles:
     .a8
     jmp @nextRecord
 
-; Restores BG palette colours 1-7 from bgPaletteCopy.
+; Restores BG colours 1-7 of bgPaletteShadow from bgPaletteCopy (DB = $7E inside, restored).
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 Field_NmiRestoreBgPalette:
     phb
@@ -2343,9 +2412,13 @@ Map_ReloadTileGraphics:
     jsl Map_LoadTileGraphics
     rtl
 
-; Reads the 8-byte header of map mapId from Map_ObjectPointers and runs each
-; byte's handler; stores the object list address and count in 7E:E802 / E800.
-; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
+; Reads the 8-byte header of map mapId (bank $C8 at Map_ObjectPointers[mapId]): byte 3 ->
+; mapHeaderFlags; bytes 0-1 -> Map_LoadTileGraphics, TileAnim_Setup, TileAnim2_Setup; byte 1 ->
+; PaletteAnim_Setup; byte 2 -> Tileset_Load; byte 3 -> Map_HeaderByte3Stub; byte 4 ->
+; Map_SetHeaderByte4; byte 5 -> displaySettingByte, and mapHeaderBit8 = 8 when its bits 6-7 are %01;
+; byte 6 -> mapHeaderByte6; byte 7 -> Map_LoadNpcPalettes. The entity records follow the header:
+; entityListPointer = header + 8, entityListCount = (next map's pointer - that) / 8.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts (16-bit A and index).
 Map_LoadHeader:
     rep #$30
     .a16
@@ -2400,12 +2473,12 @@ Map_LoadHeader:
     cmp #$40
     bne @readByte6
     lda #$08
-    sta z:ram_7E0099                    ; 7E:0099 = 8 (header byte 5 bits 6-7 = 1): A of the ring menu / shops, bit 3 for Fx_BeginSpellEffect; not cleared here
+    sta z:mapHeaderBit8
 @readByte6:
     sep #$30
     ldy #$06
     lda [mapHeaderPtr],y
-    sta z:ram_7E0094
+    sta z:mapHeaderByte6
     sep #$30
     ldy #$07
     lda [mapHeaderPtr],y

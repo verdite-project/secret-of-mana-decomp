@@ -55,7 +55,9 @@ LimeSlime_DeathBurstUnused:
     clc
     rts
 
-; Not referenced (copy of ManaBeast_TriggerDefeatEvent): triggers defeatEvent and frees the record.
+; Not referenced (copy of ManaBeast_TriggerDefeatEvent): unless bit 7 of a controllerCharMask byte or
+; dialogueRequests bit 5 is set (then carry clear, wait), triggers defeatEvent (if any) and frees the
+; record (carry set).
 LimeSlime_TriggerDefeatEventUnused:
     lda a:controllerCharMask
     ora a:controllerCharMask+1
@@ -89,7 +91,9 @@ LimeSlimeBody_States:
     .addr .loword(LimeSlimeBody_Follow)
     .addr .loword(LimeSlimeBody_Free)
 
-; State 0: slotState 1, sprite script $10F, scale = targetScale, Mode 7 centre ($30, $20), M7SEL = $C0.
+; State 0: slotState 1, state 1, sprite script $10F, wobbleAngle and rotation 0, scale = targetScale,
+; Mode 7 centre ($30, $20) in setupMode7Matrix (written twice), M7SEL = $C0; runs on into
+; LimeSlimeBody_Follow.
 LimeSlimeBody_Start:
     ldx z:<setupCurObject
     .a16
@@ -265,7 +269,7 @@ LimeSlimeBlob_States:
     .addr .loword(LimeSlimeBlob_Fly)
     .addr .loword(LimeSlimeBlob_Land)
 
-; State 0: slotState 1, state 1, sprite script $10C.
+; State 0: slotState 1, state 1, sprite script $10C; runs on into LimeSlimeBlob_Launch.
 LimeSlimeBlob_Start:
     ldx z:<setupCurObject
     .a16
@@ -360,7 +364,8 @@ LimeSlimeFlash_States:
     .addr .loword(LimeSlimeFlash_Start)
     .addr .loword(LimeSlimeFlash_Cycle)
 
-; State 0: position ($C0, $C0), state 1, slotState 1, sprite script $173, drawFlags low priority, no rows.
+; State 0: position ($C0, $C0), state 1, slotState 1, sprite script $173, step 0, drawFlags = 8, word $22
+; (Actor::screenY) = 0; runs on into LimeSlimeFlash_Cycle.
 LimeSlimeFlash_Start:
     ldx z:<setupCurObject
     .a16
@@ -406,9 +411,9 @@ LimeSlimeFlash_Cycle:
 LimeSlimeFlash_PaletteIds:
     .byte $7E, $7F, $80, $81, $80, $7F
 
-; Init routine of record 11 (Snow / Red / Blue Dragon, types $73 / $75 / $77 = spawnParam 0-2): z $60
-; (also the hover base $035A), hover phase 0, side 0, groundOffset $20; allocates DragonLowPart_Update and
-; DragonOverlay_Update (dragon = self).
+; Init routine of record 11 (Dragon_Record; Snow / Red / Blue Dragon, types $73 / $75 / $77 =
+; spawnParam 0-2): z $60 (also setupWorkC, the hover base), setupWorkA and setupWorkB 0, side 0,
+; groundOffset $20; allocates DragonLowPart_Update and DragonOverlay_Update (dragon = self).
 Dragon_Init:
     .a16
     lda #$0060
@@ -445,7 +450,8 @@ Dragon_IdleChoosers:
     .addr .loword(Dragon_ChooseIdleBlue)
 
 ; Snow Dragon idle list: targets the nearest character; |dy| >= $50: list $F032; |dx| >= $20: $F034;
-; else the turn list if the side changed (Dragon_TestTurn), else DC:E5B5[targetDir].
+; else the turn list if the side changed (Dragon_TestTurn), else the word at ScriptedObj_ConstPool
+; + $5B5 [targetDir].
 Dragon_ChooseIdleSnow:
     jsr SetupObj_FindNearestCharacter
     sta a:BossObject::targetSlot,x
@@ -532,7 +538,8 @@ Dragon_ChooseIdleRed:
 @done:
     rts
 
-; Blue Dragon: distance >= 5: $F032; >= 2: $F038; else turn list or DC:E5B5[targetDir].
+; Blue Dragon: distance >= 5: $F032; >= 2: $F038; else the turn list (Dragon_TestTurn) or the word at
+; ScriptedObj_ConstPool + $5B5 [targetDir].
 Dragon_ChooseIdleBlue:
     jsr SetupObj_FindNearestCharacter
     sta a:BossObject::targetSlot,x
@@ -598,8 +605,8 @@ Dragon_AttackChoosers:
     .addr .loword(Dragon_ChooseAttackRed)
     .addr .loword(Dragon_ChooseAttackBlue)
 
-; Snow Dragon: nearest target in 8 directions; within 6: direction 1-3 -> DC:E5D7[random 0-1], else
-; DC:E5C5[random 0-2]. Farther: carry set (idle).
+; Snow Dragon: nearest target in 8 directions; within 6: direction 1-3 -> the word at
+; ScriptedObj_ConstPool + $5D7 [random 0-1], else + $5C5 [random 0-2]. Farther: carry set (idle).
 Dragon_ChooseAttackSnow:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir8
@@ -632,8 +639,8 @@ Dragon_ChooseAttackSnow:
     sec
     rts
 
-; Red Dragon: within 4: direction 1-3 -> z below $80 DC:E5D7[random 0-1] else $F052; other directions
-; DC:E5CB[random 0-2]. Farther: carry set.
+; Red Dragon: within 4: direction 1-3 -> with z below $80 the word at ScriptedObj_ConstPool + $5D7
+; [random 0-1], else $F052; other directions + $5CB [random 0-2]. Farther: carry set.
 Dragon_ChooseAttackRed:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir8
@@ -673,7 +680,7 @@ Dragon_ChooseAttackRed:
     sec
     rts
 
-; Blue Dragon: as the Red Dragon's with DC:E5D1 for the other directions.
+; Blue Dragon: as the Red Dragon's with ScriptedObj_ConstPool + $5D1 for the other directions.
 Dragon_ChooseAttackBlue:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir8
@@ -721,8 +728,9 @@ Dragon_ReturnUnused:
 Dragon_OnDeath:
     rts
 
-; Action-script move routine (op $02) of the dragon: hover phase ($035C) + 8; z = base ($035A.$0358) +
-; 16 * sin(phase) (8.8).
+; Action-script move routine (op $02) of the dragon, from Dragon_ActionTable entries (Dragon_Action02,
+; 03, 10, 16, 18 and others) and Dragon_MoveAccelerating / Dragon_HoverAndMove: hover phase
+; (setupWorkB) + 8; z.zSub = base (setupWorkC.setupWorkA) + 16 * sin(phase) (8.8).
 Dragon_Hover:
     lda a:setupWorkB
     clc
@@ -745,8 +753,9 @@ Dragon_Hover:
     sta a:SetupObject::z,x
     rts
 
-; Move routine (op $02): accelerates along DC:E5DB[targetDir] (SetupObj_AccelerateInDirection, max speed
-; 2), hovers, moves (SetupObj_MoveAndTestMap).
+; Move routine (op $02, Dragon_Action17): accelerates along the direction table at DC:E5DB
+; (ScriptedObj_ConstPool + $5DB, passed in setupCallVector) by targetDir (SetupObj_AccelerateInDirection,
+; max speed 2 in setupTemp), hovers (Dragon_Hover), moves (SetupObj_MoveAndTestMap).
 Dragon_MoveAccelerating:
     .a16
     lda #$0002
@@ -846,7 +855,8 @@ Dragon_TestNearY:
     cmp #$0030
     rts
 
-; End test (op $04): carry set once both |dx| and |dy| are $30 or more.
+; End test (op $04, Dragon_Action1B): carry set once |dx| or |dy| to targetSlot is $30 or more
+; (Dragon_TestNearX, then Dragon_TestNearY).
 Dragon_TestNear:
     jsr Dragon_TestNearX
     bcs @done
@@ -865,7 +875,8 @@ DragonLowPart_States:
     .addr .loword(DragonLowPart_Start)
     .addr .loword(DragonLowPart_Follow)
 
-; State 0: slotState 1, sprite script $157, state 1, actionHandler = DragonLowPart_StickToDragon.
+; State 0: slotState 1, sprite script $157, state 1, actionHandler = DragonLowPart_StickToDragon,
+; anim 0; runs on into DragonLowPart_Follow.
 DragonLowPart_Start:
     ldx z:<setupCurObject
     .a16
@@ -931,7 +942,8 @@ DragonOverlay_States:
     .addr .loword(DragonOverlay_Follow)
     .addr .loword(DragonOverlay_Free)
 
-; State 0: slotState 1, script $15A, state 1, actionHandler = DragonOverlay_StickToDragon.
+; State 0: slotState 1, script $15A, state 1, actionHandler = DragonOverlay_StickToDragon, anim 0;
+; runs on into DragonOverlay_Follow.
 DragonOverlay_Start:
     ldx z:<setupCurObject
     .a16
@@ -1006,9 +1018,10 @@ DragonOverlay_Anims:
     .word $015B, $015A, $015A, $015A, $015A, $015A, $015B
 
 ; Set-up script routine of type $7F (`run code:C28F20` in phase 2): unpacks graphics entry $19 to high
-; VRAM, or $18 when record 3's params+6 (ManaBeast::phase) is set (Setup_UnpackEntryToVramHigh).
+; VRAM, or $18 when the Mana Beast record's ManaBeast::phase ($E600 + $B6) is set
+; (Setup_UnpackEntryToVramHigh).
 ManaBeast_UnpackPhase2Graphics:
-    lda a:.loword(actors+1718)
+    lda a:.loword(actors+3*.sizeof(Actor)+ManaBeast::phase)
     bne @secondSet
     .a16
     lda #$0019
@@ -1117,7 +1130,9 @@ ManaBeast_ZoomOutOfView:
     clc
     rts
 
-; Action handler: x, y += speeds (8.8, xSpeedSub/xSpeed, ySpeedSub/ySpeed); ySpeed - 1.0 per frame.
+; Action handler (set by ManaBeast_StartFlyIn and ManaBeast_RestartFlyIn): x, y += speeds (16.16:
+; mapX.mapXSub += xSpeed.xSpeedSub, the same for y); then y speed - $0.0100 (1/256 pixel) per frame.
+; In: X = self.
 ManaBeast_MoveDecelerating:
     lda a:SetupObject::mapXSub,x
     clc
@@ -1287,7 +1302,8 @@ ManaBeast_ShrinkAway:
     clc
     rts
 
-; Action handler: y += ySpeed (8.8), ySpeed - 1.0 per frame.
+; Action handler (set by ManaBeast_StartFall): y += speed (16.16, mapY.mapYSub += ySpeed.ySpeedSub);
+; then y speed - $0.0100 (1/256 pixel) per frame. In: X = self.
 ManaBeast_MoveYDecelerating:
     lda a:SetupObject::mapYSub,x
     clc
@@ -1388,7 +1404,7 @@ ManaBeast_FadeBodyToDark:
     jsr SetupObj_SpawnPaletteTask
     rts
 
-; Action handler: x, y += speeds (8.8), no deceleration.
+; Action handler (set by ManaBeast_ShowFlyByForm): x, y += speeds (16.16), no deceleration. In: X = self.
 ManaBeast_Move:
     lda a:SetupObject::mapXSub,x
     clc
@@ -1406,8 +1422,9 @@ ManaBeast_Move:
     sta a:SetupObject::mapY,x
     rts
 
-; State 8: after 60 frames: at ($108, $160), script $114, state 1, ySpeed $8000.$3000 rising
-; (ManaBeast_MoveDecelerating), centre, darkens rows 4-7, sound $D6.
+; State 8: after 60 frames: at ($108, $160), angle, phase and scale 0, script $114, state 1, speeds
+; x $0.3000 and y $0.8000 (ManaBeast_MoveDecelerating), Mode 7 centre ($30, $18), darkens rows 4-7
+; (ManaBeast_FadeBodyToDark), sound $D6.
 ManaBeast_StartFlyIn:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
@@ -1479,8 +1496,9 @@ ManaBeast_RecoverFromDive:
     clc
     rts
 
-; State 10: at frame 60 state 5, shown, scale $800, script $113, falls (ManaBeast_MoveYDecelerating),
-; rows 4-7 fade back to palettes $62-$65, sound $D6.
+; State 10: at frame 60 state 5, shown, scale $800, angle 0, script $113, y speed $0.C000 slowing
+; (ManaBeast_MoveYDecelerating), Mode 7 centre ($30, $20), rows 4-7 fade back to palettes $62-$65,
+; sound $D6.
 ManaBeast_StartFall:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
@@ -1678,10 +1696,10 @@ ManaBeast_CastLucentBeam:
     .a16
     lda #$0028
 
-; Prepares spell word A for self (SetupObj_SetSpellTargets) and starts it (Stub_Spell_BeginCast; when that returns 0,
-; effectState = 0 and Stub_Spell_CastFar).
+; Prepares spell word A for self (SetupObj_SetSpellTargets) and starts it (Stub_Spell_BeginCast; when the
+; low byte it returns is 0, effectState = 0 and Stub_Spell_CastFar with X = setupCurObject & $1FFF).
 ManaBeast_CastSpell:
-    ; prepare the spell word in A; if Spell_BeginCastFar returns 0, effectState 0 and Stub_Spell_CastFar
+    ; prepare the spell word in A; if Stub_Spell_BeginCast returns 0, effectState 0 and Stub_Spell_CastFar
     ldx z:<setupCurObject
     jsr SetupObj_SetSpellTargets
     jsl Stub_Spell_BeginCast
@@ -1743,9 +1761,10 @@ ManaBeast_AscendFromBottom:
     clc
     rts
 
-; State 14: unpacks set $1F when setupPhase2Flag is set; after 9 frames script $110, layer 2, phase 1,
-; then 7 in 16 state 6 at ($128, $70) (from the top), else state 13 at ($128, $250) (from the bottom).
-; Before that queues one $800 block of the map per frame (ManaBeast_QueueMapUpload).
+; State 14: unpacks set $1F (and clears setupPhase2Flag) when the flag is set; after 9 frames scale $80,
+; script $110, layer 2, phase 1, Mode 7 centre ($40, $40), then 7 in 17 (SetupRng_Range $10 < 7) state 6 at
+; ($128, $70) (from the top), else state 13 at ($128, $250) (from the bottom). Before that queues one $800
+; block of the map per frame (ManaBeast_QueueMapUpload).
 ManaBeast_ShowRisingForm:
     lda a:setupPhase2Flag
     beq @checkTimer
@@ -1862,9 +1881,10 @@ ManaBeast_QueueMapUpload:
     sta a:setupMapUploadDest
     rts
 
-; State 16 (final zoom): spinStep + 3 (max $20) into spin; first half shrinks x scale and grows the y
-; scale until $1000 (phase = $FFFF), second half grows the x scale until $1000; then triggers
-; defeatEvent and frees (carry set). Matrix by ManaBeast_UpdateMatrixXY.
+; State 16 (final zoom): spinStep + 3 (max $20) into spin. First half (phase 0): x scale (scale) - 1 a
+; frame (not below 0), the y scale (held in ManaBeast::angle) grows by a step rising 3 a frame; at $1000 or
+; more phase = $FFFF, y scale $8000. Second half: x scale grows by a step rising 3 a frame; at $1000 or
+; more x scale $8000, triggers defeatEvent and frees (carry set). Matrix by ManaBeast_UpdateMatrixXY.
 ManaBeast_FinalZoom:
     ldx z:<setupCurObject
     .a16
@@ -2099,7 +2119,7 @@ ManaBeast_TriggerDefeatEvent:
     rts
 
 ; Writes the Mode 7 matrix for scale and angle: A = scale * cos, B = scale * sin, C = -scale * sin,
-; D = A (setupMode7Matrix, 8.8 products). In: X = self.
+; D = A (setupMode7Matrix, 8.8 products). In: setupCurObject (X is reloaded from it).
 ManaBeast_UpdateMatrix:
     ldx z:<setupCurObject
     lda a:ManaBeast::scale,x
@@ -2144,7 +2164,8 @@ ManaBeast_UpdateMatrix:
     sta a:setupMode7Matrix+6
     rts
 
-; Mode 7 matrix with x scale, y scale and rotation spin: A = sx cos, B = sx sin, C = -sy sin, D = sy cos.
+; Mode 7 matrix with x scale (scale), y scale (ManaBeast::angle) and rotation spin: A = sx cos, B = sx sin,
+; C = -sy sin, D = sy cos (setupMode7Matrix, 8.8 products). In: setupCurObject.
 ManaBeast_UpdateMatrixXY:
     ldx z:<setupCurObject
     lda a:ManaBeast::scale,x
@@ -2208,7 +2229,8 @@ ManaBeastGlow_States:
     .addr .loword(ManaBeastGlow_Start)
     .addr .loword(ManaBeastGlow_Cycle)
 
-; State 0: at ($128, $190), state 1, slotState 1, script $172, paletteRows 0; runs on into the cycle.
+; State 0: at ($128, $190), state 1, slotState 1, script $172, params and word $22 (Actor::screenY) 0;
+; runs on into ManaBeastGlow_Cycle.
 ManaBeastGlow_Start:
     ldx z:<setupCurObject
     .a16
@@ -2392,7 +2414,7 @@ ProjectilePull_Update:
     tax
     jmp (.loword(ProjectilePull_States),x)
 
-; Handler of kind 29: an effect on the target (start like Projectile_Start with SETUPOBJ_CELL_TILES cleared). Was ProjectileTouch (review-c: behaviour name).
+; Handler of kind 29: an effect on the target (start like Projectile_Start with SETUPOBJ_CELL_TILES cleared).
 ProjectileNoCellTiles_Update:
     ldy a:Projectile::parent,x
     lda a:Actor::status,y
@@ -2458,8 +2480,9 @@ ProjectileDrop_States:
     .addr .loword(ProjectileDrop_Fall)
     .addr .loword(ProjectileDrop_WaitEnd)
 
-; State 0: C0:0027 with A = kind, sprite script DC:E6FF[kind], start sound, state 1, first paletteRows word =
-; $07FF, Projectile_InitRecord.
+; State 0: Stub_BattleMsg_QueueAttackName with A = kind, sprite script = word [kind] at
+; ScriptedObj_ConstPool + $6FF, start sound (Projectile_PlayStartSound), state 1, word $22 (Actor::screenY)
+; = $07FF, Projectile_InitRecord. Carry clear.
 Projectile_Start:
     ldx z:<setupCurObject
     lda a:Projectile::kind,x
@@ -2480,7 +2503,8 @@ Projectile_Start:
     clc
     rts
 
-; Plays sound DC:E77B[kind] (X = $0F) if it is not 0.
+; Plays the sound word [kind] at ScriptedObj_ConstPool + $77B (X = $0F) if it is not 0. In: X = self;
+; out: X = setupCurObject.
 Projectile_PlayStartSound:
     lda a:Projectile::kind,x
     asl a
@@ -2508,7 +2532,8 @@ Projectile_WaitStartAnim:
     clc
     rts
 
-; State 2: holds the target; when the animation ends registers the hit and goes on to the next target.
+; State 2: holds the target; when the animation ends registers the hit and goes on to the next target
+; (carry from Projectile_NextTarget: set = free when no target is left).
 Projectile_HoldUntilAnimEnd:
     ldx z:<setupCurObject
     jsr Projectile_HoldTarget
@@ -2562,7 +2587,8 @@ Projectile_NextTarget:
     sec
     rts
 
-; Sprite script DC:E73D[kind], hit sound, stands on the target, flashColor = paletteId, reaction $19.
+; Sprite script = word [kind] at ScriptedObj_ConstPool + $73D, hit sound, stands on the target,
+; flashColor = paletteId, reaction $19 on the target (Projectile_StartTargetReaction).
 Projectile_ShowOnTarget:
     ldx z:<setupCurObject
     lda a:Projectile::kind,x
@@ -2579,7 +2605,8 @@ Projectile_ShowOnTarget:
     ldx z:<setupCurObject
     rts
 
-; Plays sound DC:E7B9[kind] (X = $0F) if it is not 0.
+; Plays the sound word [kind] at ScriptedObj_ConstPool + $7B9 (X = $0F) if it is not 0. In: X = self;
+; out: X = setupCurObject.
 Projectile_PlayHitSound:
     lda a:Projectile::kind,x
     asl a
@@ -2684,7 +2711,8 @@ ProjectileShot_DirSpeeds:
     .word $1F0E, $0002, $E0F2, $FFFD
     .word $991B, $0002, $8000, $FFFE
 
-; Action handler: x, y += xSpeed, ySpeed (8.8 with the sub-pixel words).
+; Action handler (set by ProjectileShot_Aim): x, y += speeds (16.16: mapX.mapXSub += xSpeed.xSpeedSub, the
+; same for y). In: X = self.
 Projectile_Move:
     lda a:SetupObject::mapXSub,x
     clc
@@ -2713,7 +2741,9 @@ ProjectileShot_Fly:
 @done:
     rts
 
-; Kind 27 state 1: state 2, stateTimer 0, paletteTimer 0, paletteRows 0, sticks to the target, first target.
+; Kind 27 state 1: state 2, stateTimer 0, paletteTimer 0, word $22 (Actor::screenY) 0, actionHandler =
+; Projectile_StickToTarget (the Projectile_RotateColors store before it is overwritten), first target
+; (Projectile_StartOnTarget). Carry clear.
 ProjectileColorCycle_Begin:
     ldx z:<setupCurObject
     inc a:SetupObject::state,x
@@ -2729,7 +2759,8 @@ ProjectileColorCycle_Begin:
     clc
     rts
 
-; Kind 27 state 2: holds the target 12 frames, registers the hit, rotates the colours, next target.
+; Kind 27 state 2: holds the target; after 12 frames registers the hit, actionHandler =
+; Projectile_RotateColors, paletteTimer 0, next target (carry from Projectile_NextTarget; set = free).
 ProjectileColorCycle_Hold:
     ldx z:<setupCurObject
     jsr Projectile_HoldTarget
@@ -2891,8 +2922,9 @@ Projectile_HoldAndFlash:
     clc
     rts
 
-; Kind 28 state 0: pullSide = parent's shotSide, script DC:E6FF[kind], start sound, state 1, paletteRows word $07FF,
-; SETUPOBJ_CELL_TILES cleared, Projectile_InitRecord.
+; Kind 28 state 0: pullSide = parent's WallFace::shotSide, sprite script = word [kind] at
+; ScriptedObj_ConstPool + $6FF, start sound, state 1, word $22 (Actor::screenY) = $07FF,
+; SETUPOBJ_CELL_TILES cleared, Projectile_InitRecord. Carry clear.
 ProjectilePull_Start:
     ldx z:<setupCurObject
     ldy a:Projectile::parent,x
@@ -2930,8 +2962,10 @@ ProjectilePull_Begin:
     clc
     rts
 
-; Kind 28 state 2: holds the target and steps it toward the parent's side (ProjectilePull_StepTarget); after
-; 60 frames or when it is $50 beside and $28 below the parent: script $124, state 3, release reaction.
+; Kind 28 state 2: holds the target and steps it toward the pull point (ProjectilePull_StepTarget). Releases
+; after 60 frames, or once target y < parent y + $28, or target x < parent x - $50 (pullSide 0) /
+; x >= parent x + $50 (pullSide set): script $124, state 3, reaction $24 (Projectile_StartReleaseReaction).
+; Carry clear.
 ProjectilePull_Pull:
     ldx z:<setupCurObject
     jsr Projectile_HoldTarget
@@ -3116,8 +3150,9 @@ ProjectileNoCellTiles_Hold:
 @done:
     rts
 
-; Kind 30 state 0: C0:0027, script $126, z $200, gravity, slotState 1, layer byte 1, hit sound,
-; animation command $8B00.
+; Kind 30 state 0: Stub_BattleMsg_QueueAttackName with A = kind, script $126, state 1, z $200, word $22
+; (Actor::screenY) = $07FF, SETUPOBJ_CELL_TILES cleared, drawFlags = SETUPOBJ_DRAW_GRAVITY, slotState 1,
+; layer byte 1, hit sound, animation command $8B00. Carry clear.
 ProjectileDrop_Start:
     ldx z:<setupCurObject
     lda a:Projectile::kind,x

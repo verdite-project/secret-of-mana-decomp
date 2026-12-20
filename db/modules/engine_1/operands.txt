@@ -9,6 +9,8 @@
 # n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.
 C0:805E NMITIMEN_GAME
 C0:808B NMI_REQUEST_FRAME
+C0:823C WorldMap_Destinations+1
+C0:8243 WorldMap_Destinations+2
 C0:8354 .loword(WorldMap_NmiTrampoline)
 C0:8385 $2A
 C0:8AE5 .loword(WorldMap_WindowHdmaParams)
