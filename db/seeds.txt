@@ -203,3 +203,34 @@ ptrimm D0:CE08 bank=D2
 ptrimm D0:D594 bank=D0
 ptrimm D0:D59B bank=D0
 ptrimm D0:D5AF bank=D0
+# Fx effect data in bank DC (Fx_EffectData DC:F800 is in the fixed area, the tables from DC:FA8F move):
+# Fx_QueueVramBlocks (C1:302E) takes a DC block-list address in Y (`tya / sec / sbc #$F800 / tax`, then
+# `lda f:Fx_EffectData,x`); callers C1:39AE, C1:39C1 (Fx_SaveVramBlocks / Fx_RestoreVramBlocks), C1:3850.
+ptrarg C1:302E Y bank=DC
+# `clc / adc #base / sec / sbc #$F800 / tax`: an entry address in bank DC turned into the index of
+# `lda f:Fx_EffectData,x` (Fx_SetSpriteFromFrameFar C1:2E94 and the frame steppers); the adc immediate
+# is the table address, the sbc immediate is Fx_EffectData itself.
+ptrimm C1:2D82 bank=DC
+ptrimm D3:ECD9 bank=DC
+ptrimm D3:EF91 bank=DC
+ptrimm D3:F367 bank=DC
+ptrimm D3:FB99 bank=DC
+ptrimm D3:FEA7 bank=DC
+ptrimm DC:FA3D bank=DC
+ptrimm C1:2D86 bank=DC
+ptrimm C1:3050 bank=DC
+ptrimm C1:380A bank=DC
+ptrimm D3:ECDD bank=DC
+ptrimm D3:EF95 bank=DC
+ptrimm D3:F36B bank=DC
+ptrimm D3:FB9D bank=DC
+ptrimm D3:FC20 bank=DC
+ptrimm D3:FEAB bank=DC
+ptrimm DC:FA41 bank=DC
+# Lucent-beam end frames (D3:FBC3 / D3:FBED `ldy #imm / sty $07`, + direction * 8, then
+# `lda $07 / sec / sbc #$F800` at D3:FC1D stores the Fx_EffectData offset as the segment frame).
+ptrimm D3:FBC3 bank=DC
+ptrimm D3:FBED bank=DC
+# Fx register init table (C1:446F `ldx #imm / stx $02`, `lda #$DC / sta $04`, read as [$02] and
+# [$02],y at C1:447C-4484; tier-3 code, so the ptr24 rule does not see it).
+ptrimm C1:446F bank=DC
