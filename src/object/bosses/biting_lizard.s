@@ -6,12 +6,12 @@
 
 .segment "BANK_C2"
 
-.export BitingLizard_DeathStart, BitingLizard_DeathFlicker, BitingLizard_DeathEnd, BitingLizard_Init
-.export BitingLizard_ChooseIdleList, BitingLizard_ChooseAttack, BitingLizard_ChooseHitList
-.export BitingLizard_OnDeath, BitingLizard_LoadAttack, BitingLizard_TestNearTarget
-.export SetupObj_SetRandomSpeed, BitingLizard_GrabTarget, SetupObj_SwallowTarget
-.export BitingLizard_SpitTarget, BitingLizard_ReleaseTarget, BitingLizard_LoadLizardStats
-.export BitingLizard_RestorePalette
+.export BitingLizard_DeathStart, BitingLizard_DeathWaitKill, BitingLizard_DeathFlicker
+.export BitingLizard_DeathEnd, BitingLizard_Init, BitingLizard_ChooseIdleList
+.export BitingLizard_ChooseAttack, BitingLizard_ChooseHitList, BitingLizard_OnDeath
+.export BitingLizard_LoadAttack, BitingLizard_TestNearTarget, SetupObj_SetRandomSpeed
+.export BitingLizard_GrabTarget, SetupObj_SwallowTarget, BitingLizard_SpitTarget
+.export BitingLizard_ReleaseTarget, BitingLizard_LoadLizardStats, BitingLizard_RestorePalette
 
 ; Biting Lizard death state 4 (BitingLizard_ExtraStates, BossObject::extraStates): death animation $AE,
 ; state + 1, stateTimer 0, lets a held target go (BitingLizard_ReleaseTarget); falls through into

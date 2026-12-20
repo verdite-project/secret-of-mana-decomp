@@ -34,7 +34,8 @@ C2:01F9 head Per frame: SetupObj_UpdateAll, then, once no cells wait for upload,
 C2:01F9 head caster (Stub_Spell_BeginCast with X = setupPendingCaster; when it returns 0, clears the caster's
 C2:01F9 head effectState and calls Stub_Spell_CastFar with X = caster & $1FFF) and clears setupPendingCaster.
 C2:01F9 head D = $0200, DB = $7E inside; preserves P, D, DB. RTL.
-C2:023A head Draws one object (SetupObj_Draw). In: A = object index (slot - 3, from Object_Draw). D = $0200,
+C2:023A head Draws one object (SetupObj_Draw). In: X = record offset from 7E:E000 (A = slot - 3 from Object_Draw is not
+C2:023A head read). D = $0200,
 C2:023A head DB = $7E inside; preserves P, D, DB. RTL.
 C2:0250 head Runs every object's self-draw routine (SetupObj_DrawSelfDrawn). D = $0200, DB = $7E inside;
 C2:0250 head preserves P, D, DB. RTL.
@@ -59,31 +60,31 @@ C2:0501 head Out: carry set if the object is dead (status bit 15) or a pending h
 C2:0501 head bit 0) was taken now (the bit is cleared). In: X = object.
 C2:052E head If a character's weapon box hits the current object (SetupObj_FindCharacterStrike), marks the
 C2:052E head object in the character's struckMask and the character in the object's pendingHits; carry set.
-C2:055E head Out: carry set and z:$24 = the first character (0-2) whose weapon box overlaps the current
+C2:055E head Out: carry set and hitCharacter = the first character (0-2) whose weapon box overlaps the current
 C2:055E head object's hurt box at reach height, unless its guard box takes the blow.
 C2:058F head If the current object's weapon box hits a character (SetupObj_FindStruckCharacter), ORs the object's bit
 C2:058F head (SetupObj_BitMasks[setupCurIndex]) into the character's pendingHits and the character's bit into the
 C2:058F head object's struckMask. Out: carry set = hit; X = setupCurObject either way.
-C2:05BF head Out: carry set and z:$24 = the first character (0-2) whose hurt box the current object's weapon
+C2:05BF head Out: carry set and hitCharacter = the first character (0-2) whose hurt box the current object's weapon
 C2:05BF head box overlaps, unless the character's guard box deflects it.
-C2:05F8 head Out: carry set if weapon box ($56/$58 centre, $5A/$5C half sizes) overlaps hurt box ($46/$48,
-C2:05F8 head $4A/$4C); a zero-sized hurt box never overlaps.
+C2:05F8 head Out: carry set if weapon box (weaponBoxX/Y centre, weaponBoxHalfWidth/Height) overlaps hurt box (hurtBoxX/Y,
+C2:05F8 head hurtBoxHalfWidth/Height); a zero-sized hurt box never overlaps.
 C2:062D head Guard box test of the current object against character A (0-2). Out: carry set if the character's
 C2:062D head struckMask already has this object's bit (it struck the object before) or the weapon box touches the guard box
-C2:062D head ($4E-$54); a touch ORs the object's bit into the character's struckMask and plays sound 0 (Setup_PlaySfx),
+C2:062D head (guardBoxX-guardBoxHalfHeight); a touch ORs the object's bit into the character's struckMask and plays sound 0 (Setup_PlaySfx),
 C2:062D head so the blow is spent. Y = the character's record on return.
-C2:0690 head Out: carry set if the weapon box touches the character's guard box ($4E-$54).
+C2:0690 head Out: carry set if the weapon box touches the character's guard box (guardBoxX-guardBoxHalfHeight).
 C2:06C5 head Out: carry set if the heights are out of reach (SetupObj_CompareHeights). When layerFlags bits 0-1 of the
-C2:06C5 head object and the character ORed together give 3 the result is inverted. In: z:$24 = character; X = setupCurObject.
-C2:06EF head Out: carry set if |z:$62 - z:$64| >= $81.
-C2:06FE head Loads the object's hurt box to $46-$4C and guard box to $4E-$54 (centre = mapX, mapY - z/2,
-C2:06FE head signed byte offsets) and its z to $62. Out: carry set if it has neither box. In: X = object.
-C2:0779 head Loads the object's weapon box to $56-$5C and its z to $64. Out: carry set if it has none.
+C2:06C5 head object and the character ORed together give 3 the result is inverted. In: hitCharacter = character. Out: X = setupCurObject.
+C2:06EF head Out: carry set if |hurtBoxZ - weaponBoxZ| >= $81.
+C2:06FE head Loads the object's hurt box to hurtBoxX-hurtBoxHalfHeight and guard box to guardBoxX-guardBoxHalfHeight (centre = mapX, mapY - z/2,
+C2:06FE head signed byte offsets) and its z to hurtBoxZ. Out: carry set if it has neither box. In: X = object.
+C2:0779 head Loads the object's weapon box to weaponBoxX-weaponBoxHalfHeight and its z to weaponBoxZ. Out: carry set if it has none.
 # --- target queries
 C2:07C7 head Loads character Y's (0-2) hurt and guard boxes like SetupObj_LoadHurtBoxes, but centred on xPos, yPos, with
-C2:07C7 head height * 2 to $62. Out: carry set if the character's slotState is not 1 or the object's struckMask already
+C2:07C7 head height * 2 to hurtBoxZ. Out: carry set if the character's slotState is not 1 or the object's struckMask already
 C2:07C7 head has the character's bit (the object already hit it).
-C2:0855 head Loads character Y's (0-2) weapon box to $56-$5C, centred on xPos, yPos (height * 2 to $64). Out: carry set
+C2:0855 head Loads character Y's (0-2) weapon box to weaponBoxX-weaponBoxHalfHeight, centred on xPos, yPos (height * 2 to weaponBoxZ). Out: carry set
 C2:0855 head if the character's slotState is not 1, its struckMask already has this object's bit (it already struck the
 C2:0855 head object), or it has no weapon box.
 C2:08BC head Out: A = (|dx| + |dy| from the current object to actor slot A) / 16 - 1, clamped 0-4; targetDistance = the
@@ -115,7 +116,7 @@ C2:0AFD head death (SetupObj_StartDeath). Out: carry clear (keep the record).
 C2:0B14 head Starts the death: effectState = $20, stateTimer = 0, each palette row id in paletteRows (up to 4, ending at
 C2:0B14 head 0) set to $49 (Setup_SetPaletteRow), unpack entry $27 to RAM, Setup_RunAnimCommand with $8B00.
 C2:0B14 head In: X = object. Out: X = setupCurObject.
-C2:0B4F head Empty routine (RTS), used as a do-nothing entry in state tables.
+C2:0B4F head Empty routine (RTS), called (JSR) by SetupObj_StartDeath, GreatViper_StartBurst and ManaBeast_StartDeath.
 C2:0B50 head State routine: cycles the palette rows (SetupObj_CyclePaletteRows) while stateTimer < $80, starting the
 C2:0B50 head death effects (SetupObj_StartDeathEffects) at 8; then, unless a controllerCharMask byte has bit 7 or
 C2:0B50 head dialogueRequests bit 5, triggers defeatEvent (when non-zero) and returns carry set (free the record);
@@ -150,7 +151,8 @@ C2:0E42 head SETUPOBJ_ANIMATED object steps its sprite script. In: X = object.
 C2:0E6A head Copies 77 bytes of the cell table from C1:(setupCellTableSource) to cellSlotTiles and resets
 C2:0E6A head the low/high cell cursors (0, $30). 8-bit A on entry.
 C2:0E9B head Stores, for each character 0-2, |dx| and |dy| (max $80) from the object in charOffsets; byte
-C2:0E9B head +2 of each triple has bit 7 if the character is right of it, bit 6 if below.
+C2:0E9B head +2 of each triple has bit 7 if the character is right of it, bit 6 if below. Only the first two flag bytes are
+C2:0E9B head cleared first: the third (+8) keeps last frame's bits while character 2 is not right of the object.
 C2:0F27 head Records strikes both ways, then runs the combat update (Stub_Combat_UpdateActor): result 1 shows the
 C2:0F27 head number (Actor_ShowNumberFar, X = the object's actor offset), 2 starts a hit reaction. In: none (uses setupCurObject).
 C2:0F59 head For a hit of kind 8 or 9 (high byte of combatResult): sets hitReaction bit 0 plus bits 5-7 from
@@ -296,7 +298,8 @@ C2:1F25 head in the palette bits; the object's flip flags are XORed into bits 14
 C2:1F25 head 8-bit A and index.
 C2:1F80 head Emits the current object's piece list (7E:F800 + $80 per object) into OAM from setupOamSlot
 C2:1F80 head and advances setupOamSlot by the pieces drawn.
-C2:1FB5 head Emits the pieces last to first at the screen position less z/2; SETUPOBJ_DRAW_LOW_PRIORITY
+C2:1FB5 head Emits the pieces last to first at the screen position less z/2 + 1 (setupScreenY += z/2 XOR $FFFF);
+C2:1FB5 head SETUPOBJ_DRAW_LOW_PRIORITY
 C2:1FB5 head uses the low-priority attribute. Off-screen pieces are dropped.
 C2:2005 head Copies mapX/mapY to xPos/yPos and computes screenX/screenY by subtracting the camera chosen
 C2:2005 head by SETUPOBJ_CAMERA_MASK (with vertical wrap); SETUPOBJ_FIXED_SCREEN_Y keeps screenY; height
@@ -454,7 +457,7 @@ C2:2DF9 head   sqrtRemainder holds the remainder. mathOperandA is consumed. Retu
 C2:2E2A head Direction (0-3) from the point (mathResult, mathRemainder) to (mathOperandA, mathOperandB):
 C2:2E2A head   quadrant, then which axis is longer. Out: A = 0-3 (as SetupObj_GetDirection4ToTarget returns it).
 C2:2E50 head Direction (0-7) from (mathResult, mathRemainder) to (mathOperandA, mathOperandB): quadrant * 2 plus the
-C2:2E50 head   sector of Math_SplitQuadrant3 (an axis ratio beyond 2:1 counts as straight). Out: A = 0-7.
+C2:2E50 head   sector of Math_SplitQuadrant3 (an axis ratio of 2:1 or more, by halving the longer one, counts as straight). Out: A = 0-7.
 C2:2E77 head Angle (0-$FF) from (mathResult, mathRemainder) to (mathOperandA, mathOperandB): quadrant * 64 plus a
 C2:2E77 head   0-$3F angle inside it (Math_SplitQuadrant64). Out: A = angle.
 C2:2EA0 head mathOperandA -= mathResult, mathOperandB -= mathRemainder: the vector dx, dy.
@@ -509,7 +512,8 @@ C2:31F7 head Child state 1: position = parent (params+0) mapX + params+2, mapY +
 C2:31F7 head   its sprite script has ended.
 C2:3224 head Nearest character: of slots 0-2 with slotState 1 and not STATUS_DEAD, the one with the smallest
 C2:3224 head   |dx| + |dy| to the current object (SetupObj_GetDistanceTo). Out: A = slot (0 if none),
-C2:3224 head   bestDistance = its distance ($7FFF if none), bestSlot = A, X = setupCurObject.
+C2:3224 head   bestDistance = its distance ($7FFF if none), bestSlot = A. X = setupCurObject only when slot 2 was measured;
+C2:3224 head   when slot 2 is skipped (not slotState 1, or dead) X is left at slot 2's record (7E:E400).
 C2:325A head Farthest character (as SetupObj_FindNearestCharacter, largest distance). Out: A = slot (0 if none),
 C2:325A head   bestDistance = distance, bestSlot = A, X = setupCurObject.
 C2:328D head First active, living character whose status has bit 1 or bit 4 set (part of STATUS_FLINCH, STATUS_UNCONSCIOUS).

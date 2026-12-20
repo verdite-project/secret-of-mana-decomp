@@ -1175,6 +1175,13 @@
     privateSize          .res 2
 .endstruct
 
+.struct TaskStackPage
+                         .res 247
+    entryReturn          .res 3
+    trampolineReturn     .res 3
+    exitReturn           .res 3
+.endstruct
+
 .struct Tile3bpp
     row0                 .res 3
     row1                 .res 3

@@ -591,10 +591,10 @@ Joy_PollTapStatus:
     tcd
     lda #$FF
     sta f:WRIO
-    sta z:$16
+    sta z:<JOYSER0
     ldy #$0008
 @pollPort1High:
-    lda z:$16
+    lda z:<JOYSER0
     and #$02
     beq @port1HighDone
     dey
@@ -603,7 +603,7 @@ Joy_PollTapStatus:
     pha
     ldy #$0008
 @pollPort2High:
-    lda z:$17
+    lda z:<JOYSER1
     and #$02
     beq @combineHigh
     dey
@@ -612,10 +612,10 @@ Joy_PollTapStatus:
     asl a
     ora $01,s
     sta $01,s
-    stz z:$16
+    stz z:<JOYSER0
     ldy #$0008
 @pollPort1Low:
-    lda z:$16
+    lda z:<JOYSER0
     and #$02
     beq @port1LowDone
     dey
@@ -626,7 +626,7 @@ Joy_PollTapStatus:
 @port1LowDone:
     ldy #$0008
 @pollPort2Low:
-    lda z:$17
+    lda z:<JOYSER1
     and #$02
     beq @storeStatus
     dey
@@ -756,20 +756,20 @@ Joy_ReadPort1Serial:
     ror a
     rep #$20
     .a16
-    rol z:$02
+    rol z:@padWord
     ror a
-    rol z:$04
+    rol z:@line2Word
     sep #$20
     .a8
-    dec z:$01
+    dec z:@bitsLeft
     bne @bitLoop
     lda #$FF
     sta f:WRIO
     rep #$20
     .a16
-    lda z:$04
+    lda z:@line2Word
     sta a:$0094
-    lda z:$02
+    lda z:@padWord
     plb
     sta $04,s
     tsc
@@ -894,20 +894,20 @@ Joy_ReadPort2Serial:
     ror a
     rep #$20
     .a16
-    rol z:$02
+    rol z:@padWord
     ror a
-    rol z:$04
+    rol z:@line2Word
     sep #$20
     .a8
-    dec z:$01
+    dec z:@bitsLeft
     bne @bitLoop
     lda #$FF
     sta f:WRIO
     rep #$20
     .a16
-    lda z:$04
+    lda z:@line2Word
     sta a:$0094
-    lda z:$02
+    lda z:@padWord
     plb
     sta $04,s
     tsc

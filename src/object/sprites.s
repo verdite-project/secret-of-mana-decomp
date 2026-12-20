@@ -888,7 +888,8 @@ SetupObj_DrawPieces:
 @done:
     rts
 
-; Emits the pieces last to first at the screen position less z/2; SETUPOBJ_DRAW_LOW_PRIORITY
+; Emits the pieces last to first at the screen position less z/2 + 1 (setupScreenY += z/2 XOR $FFFF);
+; SETUPOBJ_DRAW_LOW_PRIORITY
 ; uses the low-priority attribute. Off-screen pieces are dropped.
 SetupObj_EmitPieces:
     lda a:SetupObject::z,x

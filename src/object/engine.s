@@ -377,7 +377,8 @@ Setup_UpdateObjects:
     plp
     rtl
 
-; Draws one object (SetupObj_Draw). In: A = object index (slot - 3, from Object_Draw). D = $0200,
+; Draws one object (SetupObj_Draw). In: X = record offset from 7E:E000 (A = slot - 3 from Object_Draw is not
+; read). D = $0200,
 ; DB = $7E inside; preserves P, D, DB. RTL.
 Setup_DrawObject:
     php

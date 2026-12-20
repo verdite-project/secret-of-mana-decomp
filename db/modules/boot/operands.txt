@@ -255,3 +255,8 @@
 7E:A02B picDcLuma
 7E:A02E picDcCb
 7E:A031 picDcCr
+# Task_InitStack: RTL address of Task_ReturnTrampoline (struct2)
+7E:AA4F .loword(Task_ReturnTrampoline-1)
+# Joypad serial reads: both routines push and pull DB = 0 before the bit loop (struct2).
+7E:A5D6 JOYSER0
+7E:A678 JOYSER1

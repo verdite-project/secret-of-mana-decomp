@@ -13,6 +13,8 @@
 ; many of the five lsr run, i.e. how many token bits give the length) at run time. Never runs
 ; from the ROM.
 Lz_CopyLoopTemplate:
+@copyLength = $01                       ; length word of the current run; the copied loop stores its low byte
+@backRefDistance = $03                  ; Lz_FetchToken: back-reference distance + 1 (token bits under distanceHighMask : next byte); the copied loop subtracts it from Y for the source
     lsr a
     lsr a
     lsr a
@@ -21,15 +23,15 @@ Lz_CopyLoopTemplate:
     clc
     .a8
     adc #$02
-    sta z:$01
+    sta z:@copyLength
     rep #$20
     .a16
     tya
     sec
-    sbc z:$03
+    sbc z:@backRefDistance
     phx
     tax
-    lda z:$01
+    lda z:@copyLength
     mvn $000000,$000000
     plx
     inc a
@@ -170,23 +172,26 @@ Lz_Exit:
 ; z:$03 = offset + 1 (token bits under the type mask : that byte), A = token & $7F, Z clear.
 ; Once Y has reached the end (z:$05) it drops its return address and its RTL goes to Lz_Exit.
 Lz_FetchToken:
+@backRefDistance = $03                  ; Lz_FetchToken: back-reference distance + 1 (token bits under distanceHighMask : next byte); the copied loop subtracts it from Y for the source
+@destinationEnd = $05                   ; destination address + unpacked size; Lz_FetchToken stops at it
+@distanceHighMask = $07                 ; Lz_TypeMasks entry for the stream type; Lz_FetchToken ands the token with it
     lda a:$0000,x
     inx
-    cpy z:$05
+    cpy z:@destinationEnd
     bcs @finished
     .a8
     bit #$80
     beq @return
     and #$7F
     pha
-    and z:$07
+    and z:@distanceHighMask
     xba
     lda a:$0000,x
     inx
     rep #$20
     .a16
     inc a
-    sta z:$03
+    sta z:@backRefDistance
     sep #$20
     .a8
     pla

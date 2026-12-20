@@ -2,11 +2,12 @@
 
 # Lz_Decompress: the frame holds the copy of Lz_CopyLoopTemplate at $08-$31; most of these
 # cells are operands inside that copy, patched before the loop is entered (docs/formats/lz.md).
-# Lz_FetchToken and the copied loop run on this frame too but are reached by RTL, without a
-# frame context, so their z:$03/$05/$07 stay numeric.
-C1:4C30 $01 2 copyLength  # length word of the current run; the copied loop stores its low byte
-C1:4C30 $05 2 destinationEnd  # destination address + unpacked size; Lz_FetchToken stops at it
-C1:4C30 $07 1 distanceHighMask  # Lz_TypeMasks entry for the stream type; Lz_FetchToken ands the token with it
+# Lz_FetchToken and the copied loop run on this frame too but are reached by RTL; struct2 gave
+# them hand-written D=frame-$36 contexts (context.txt), so the lines below list them as well.
+C1:4C30,C1:4C06-C1:4C30 $01 2 copyLength  # length word of the current run; the copied loop stores its low byte
+C1:4C30,C1:4C06-C1:4C30,C1:4CC0-C1:4CE5 $03 2 backRefDistance  # Lz_FetchToken: back-reference distance + 1 (token bits under distanceHighMask : next byte); the copied loop subtracts it from Y for the source
+C1:4C30,C1:4CC0-C1:4CE5 $05 2 destinationEnd  # destination address + unpacked size; Lz_FetchToken stops at it
+C1:4C30,C1:4CC0-C1:4CE5 $07 1 distanceHighMask  # Lz_TypeMasks entry for the stream type; Lz_FetchToken ands the token with it
 C1:4C30 $1D 1 backRefDestBank  # first MVN of the copy (back-reference): destination bank operand
 C1:4C30 $1E 1 backRefSourceBank  # first MVN: source bank operand, also the destination bank
 C1:4C30 $2A 1 lengthShiftBranch  # displacement of the copied BNE; + type skips that many LSR A

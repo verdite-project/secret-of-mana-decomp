@@ -330,7 +330,8 @@ SetupChild_FollowParent:
 
 ; Nearest character: of slots 0-2 with slotState 1 and not STATUS_DEAD, the one with the smallest
 ; |dx| + |dy| to the current object (SetupObj_GetDistanceTo). Out: A = slot (0 if none),
-; bestDistance = its distance ($7FFF if none), bestSlot = A, X = setupCurObject.
+; bestDistance = its distance ($7FFF if none), bestSlot = A. X = setupCurObject only when slot 2 was measured;
+; when slot 2 is skipped (not slotState 1, or dead) X is left at slot 2's record (7E:E400).
 SetupObj_FindNearestCharacter:
     .i16
     ldy #$0000

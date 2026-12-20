@@ -290,12 +290,12 @@ Task_Resume:
     clc
     adc #$00F6
     tcs
-    lda z:$FD
-    sta z:$F7
+    lda z:TaskStackPage::exitReturn
+    sta z:TaskStackPage::entryReturn
     sep #$20
     .a8
-    lda z:$FF
-    sta z:$F9
+    lda z:TaskStackPage::exitReturn+2
+    sta z:TaskStackPage::entryReturn+2
     lda #TASK_RUNNING
     sta a:TaskBlock::state,x
     inc a:.loword(irqWindowCount)
@@ -399,21 +399,21 @@ Task_InitStack:
     plb
     rep #$20
     .a16
-    lda #$AA21
-    sta a:$00FA,x
-    lda a:$0000,y
+    lda #.loword(Task_ReturnTrampoline-1)
+    sta a:TaskStackPage::trampolineReturn,x
+    lda a:TaskRecord::mainRoutine,y
     dec a
-    sta a:$00F7,x
-    lda a:$0004,y
+    sta a:TaskStackPage::entryReturn,x
+    lda a:TaskRecord::exitRoutine,y
     dec a
-    sta a:$00FD,x
+    sta a:TaskStackPage::exitReturn,x
     sep #$20
     .a8
     lda #$7E
-    sta a:$00FC,x
-    lda a:$0002,y
-    sta a:$00F9,x
-    sta a:$00FF,x
+    sta a:TaskStackPage::trampolineReturn+2,x
+    lda a:TaskRecord::mainRoutine+2,y
+    sta a:TaskStackPage::entryReturn+2,x
+    sta a:TaskStackPage::exitReturn+2,x
     plb
     plp
     pld

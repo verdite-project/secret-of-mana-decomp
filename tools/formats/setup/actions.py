@@ -104,13 +104,21 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 
 
 def code_symbols():
-    """name -> address and address -> name for routine labels of bank C2."""
+    """name -> address and address -> name for routine labels of bank C2.
+
+    `entry` labels count too (a second way into a routine): BitingLizard_ExtraStates state 5
+    is BitingLizard_DeathWaitKill, the fall-through half of BitingLizard_DeathStart; written
+    as a number it did not follow a moved routine (reloc5: the spells job crashed in a
+    rotated build). A routine name wins where both name one address."""
     dbdir = os.environ.get("SOM_DB", os.path.join(ROOT, "db"))
     by_name, by_addr = {}, {}
+    entries = []
     for path in sorted(glob.glob(os.path.join(dbdir, "modules", "*", "labels.txt"))):
         with open(path, encoding="utf-8") as f:
             for line in f:
                 t = line.split("#", 1)[0].split()
+                if len(t) >= 3 and t[1] == "entry":
+                    entries.append(t)
                 if len(t) < 3 or t[1] != "routine":
                     continue
                 try:
@@ -121,6 +129,15 @@ def code_symbols():
                     continue
                 by_name[t[2]] = a
                 by_addr.setdefault(a, t[2])
+    for t in entries:
+        try:
+            a = int(t[0].replace(":", "").lstrip("$"), 16)
+        except ValueError:
+            continue
+        if a >> 16 != BANK:
+            continue
+        by_name.setdefault(t[2], a)
+        by_addr.setdefault(a, t[2])
     return by_name, by_addr
 
 
