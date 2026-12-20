@@ -1,0 +1,11 @@
+# Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
+# A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+C2:8B5D .loword(Dragon_Record+38)  # retptr returned address of a labelled codec object
+C2:8B72 .loword(Dragon_Record+40)  # retptr returned address of a labelled codec object
+C2:8BA3 .loword(Dragon_Record+38)  # retptr returned address of a labelled codec object
+C2:8BB8 .loword(Dragon_Record+42)  # retptr returned address of a labelled codec object
+C2:8BDB .loword(Dragon_Record+38)  # retptr returned address of a labelled codec object
+C2:8BE4 .loword(Dragon_Record+44)  # retptr returned address of a labelled codec object
+C2:8C19 .loword(Dragon_Record+36)  # retptr returned address of a labelled codec object
+C2:8C9C .loword(Dragon_Record+70)  # retptr returned address of a labelled codec object
+C2:8CE4 .loword(Dragon_Record+70)  # retptr returned address of a labelled codec object

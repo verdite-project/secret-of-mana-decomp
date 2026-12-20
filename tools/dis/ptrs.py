@@ -124,6 +124,7 @@ class Finder:
         self.ptr_cells()
         self.xcells()
         self.ybases()
+        self.retptrs()
         if self.romread:
             self.banktables()
         return self.out
@@ -701,6 +702,46 @@ class Finder:
             if E is None:
                 continue
             self.add(off, ".loword(%s)" % E, "ybase table base in Y, [$%04X] holds an offset (bank $%02X)" % (c, b))
+
+    def retptrs(self):
+        """`lda #imm / [clc|sec] / rts` returning an address in the code's bank inside a range of the
+        set-up object codec (the action-list choosers of the object code return e.g. `lda #$D0AA`,
+        an action list at C2:D0AA, to the code that starts the action)."""
+        p = self.p
+        starts = {}
+        for (o, e, _a) in p.assets:
+            starts[o] = e
+        assets = sorted(p.assets, key=lambda t: t[0])
+        lo_list = [t[0] for t in assets]
+        for off in p.insn_offs:
+            ins = p.insn[off]
+            if ins.op != 0xA9 or ins.ln != 3 or ins.val < 0x100 or off in self.out:
+                continue
+            q = off + ins.ln
+            ok = False
+            for _ in range(3):
+                ni = p.insn.get(q)
+                if ni is None or p.kind[q] != 1:
+                    break
+                mn = OPS[ni.op][0]
+                if mn in ("RTS", "RTL"):
+                    ok = True
+                    break
+                if mn not in ("CLC", "SEC", "REP", "SEP"):
+                    break
+                q += ni.ln
+            if not ok:
+                continue
+            o = _is_rom_addr(p, (p.run_bank(off) << 16) | ins.val)
+            if o is None or p.kind[o] != 0:
+                continue
+            i = bisect.bisect_right(lo_list, o) - 1
+            if i < 0 or not (assets[i][0] <= o < assets[i][1]) or "/setup/" not in str(getattr(assets[i][2], "path", "")):
+                continue
+            E, V = target_expr(p, o)
+            if E is None:
+                continue
+            self.add(off, ".loword(%s)" % E, "retptr returned address of a labelled codec object")
 
     def _cell_bank(self, r, cell, kinds):
         """Bank a pointer in `cell` points into, from its uses in routine r, or None."""
