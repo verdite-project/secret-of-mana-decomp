@@ -1008,8 +1008,8 @@ Effect_LoadDigitTiles:
     sta z:ram_7E0008
     lda #$0800
     sta z:ram_7E0000
-    ldy #.loword(data_D1F100)
-    lda #^data_D1F100
+    ldy #.loword(Anim_Scripts+38144)
+    lda #^(Anim_Scripts+38144)
     jsl Gfx_ExpandTilesForActor
     rts
 

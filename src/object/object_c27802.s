@@ -113,7 +113,7 @@ sub_C278AA:
     sta z:$56
     lda a:ram_7E0032,y
     sta z:$5E
-    jsr sub_C22E2A
+    jsr Math_Direction4
     lda z:$6A
     asl a
     tax
@@ -137,7 +137,7 @@ sub_C278DC:
     sta z:<ram_7E0256
     lda a:ram_7E0032,y
     sta z:<ram_7E025E
-    jsr sub_C22E2A
+    jsr Math_Direction4
     lda z:<ram_7E026A
     ldx z:<setupCurObject
     sta a:cameraY1+1,x
@@ -179,12 +179,12 @@ sub_C27938:
     .a16
     adc #$0010
     sta a:bg1ScrollY,x
-    jsr sub_C22A59
+    jsr Math_Cos
     sta z:<ram_7E0246
     ldx z:<setupCurObject
     lda a:bg2ScrollX,x
     sta z:<ram_7E024E
-    jsr sub_C22B94
+    jsr Math_MultiplySigned16
     ldx z:<setupCurObject
     lda z:<ram_7E0257
     clc
@@ -341,7 +341,7 @@ sub_C27A82:
     stz a:tileAnimVram,x
     jsr SetupObj_DoNothing
     lda #$8A00
-    jsr sub_C23963
+    jsr Setup_RunAnimCommand
     lda #$0048
     .i16
     ldx #$000F
@@ -426,10 +426,10 @@ sub_C27B0F:
     stz a:bg3ScrollY,x
     lda #$0006
     sta a:ram_7E001E,x
-    jsr sub_C23224
+    jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
     sta a:cameraX1+1,x
-    jsr sub_C23372
+    jsr ScriptedObj_SetThinkDelay
     lda a:joypadHeld,x
     sta z:<ram_7E0299
     .i16
@@ -504,11 +504,11 @@ sub_C27BC0:
     bcc @loc_C27BFC
     inc a:ram_7E0094,x
     stz a:cameraX2+1,x
-    jsr sub_C23372
+    jsr ScriptedObj_SetThinkDelay
     lda a:bg2ScrollY,x
     bne @loc_C27BF4
 @loc_C27BF4:
-    jsr sub_C23224
+    jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
     sta a:cameraX1+1,x
 @loc_C27BFC:
@@ -587,7 +587,7 @@ data_C27C67:
 sub_C27C6D:
     .a16
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     ora #$8000
     ldx z:<setupCurObject
     sta a:bg2ScrollX,x
@@ -599,7 +599,7 @@ sub_C27C6D:
 sub_C27C85:
     .a16
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     ora #$4000
     ldx z:<setupCurObject
     sta a:bg2ScrollX,x
@@ -628,7 +628,7 @@ sub_C27CAB:
     bpl @loc_C27CCC
     .a16
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C27CE1
     lda #$0005
     sta z:<ram_7E0295
@@ -638,7 +638,7 @@ sub_C27CAB:
     lda a:.loword(actors+2960)
     bpl @loc_C27CE1
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C27CE1
     lda #$0006
     sta z:<ram_7E0295
@@ -674,7 +674,7 @@ sub_C27D0B:
     bpl @loc_C27D2C
     .a16
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C27D41
     lda #$0005
     sta z:<ram_7E0295
@@ -684,7 +684,7 @@ sub_C27D0B:
     lda a:.loword(actors+2960)
     bpl @loc_C27D41
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C27D41
     lda #$0006
     sta z:<ram_7E0295
@@ -706,10 +706,10 @@ sub_C27D0B:
 sub_C27D5B:
     .a16
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C27D97
     ldx z:<setupCurObject
-    jsr sub_C2325A
+    jsr SetupObj_FindFarthestCharacter
     ldx z:<setupCurObject
     sta a:cameraX1+1,x
     jsr SetupObj_GetTargetDistance16
@@ -719,7 +719,7 @@ sub_C27D5B:
     stz z:<ram_7E0297
     ldy a:cameraX1+1,x
     lda #$001C
-    jsr sub_C233BE
+    jsr SetupObj_SpawnProjectile
     lda #$002E
     ldx z:<setupCurObject
     jsl Stub_Stats_LoadSpecialAttack
@@ -731,12 +731,12 @@ sub_C27D5B:
     rts
 @loc_C27D97:
     ldx z:<setupCurObject
-    jsr sub_C23A41
+    jsr SetupObj_TargetNearestDir8
     stz z:<ram_7E0295
     stz z:<ram_7E0297
     ldy a:cameraX1+1,x
     lda #$001E
-    jsr sub_C233BE
+    jsr SetupObj_SpawnProjectile
     lda #$002E
     ldx z:<setupCurObject
     jsl Stub_Stats_LoadSpecialAttack
@@ -1453,7 +1453,7 @@ sub_C282C0:
     lda a:bg1ScrollX,x
     tax
     lda z:<ram_7E0246
-    jsr sub_C233BE
+    jsr SetupObj_SpawnProjectile
     rts
 
 sub_C282E4:
@@ -1516,11 +1516,11 @@ sub_C28322:
     sta a:cameraY1+1,x
     asl a
     asl a
-    jsr sub_C22A59
+    jsr Math_Cos
     sta z:<ram_7E0246
     lda #$0020
     sta z:<ram_7E024E
-    jsr sub_C22D69
+    jsr Math_DivideSigned16
     ldx z:<setupCurObject
     lda a:ram_7E002B,x
     clc
@@ -1693,7 +1693,7 @@ sub_C28471:
     sta a:ram_7E0070,x
     lda #$0008
     sta a:ram_7E001E,x
-    jsr sub_C23372
+    jsr ScriptedObj_SetThinkDelay
     stz a:cameraX2+1,x
     stz a:bg1ScrollX,x
     stz a:bg2ScrollY,x
@@ -1703,7 +1703,7 @@ sub_C28471:
     inc a
     sta a:joypadHeld+3,x
     lda z:<setupAllOnes
-    sta a:ram_7E0362
+    sta a:setupAnimCommandActor
     lda a:ram_7E002B,x
     sta z:<ram_7E0295
     lda a:ram_7E0032,x
@@ -1733,7 +1733,7 @@ sub_C28471:
     ldx #.loword(sub_C28A91)
     ldy #$B821
     jsr SetupObj_Allocate
-    ldx #.loword(sub_C23D34)
+    ldx #.loword(DialogueAnchor_Update)
     ldy #$2A20
     jsr SetupObj_Allocate
 
@@ -1765,7 +1765,7 @@ sub_C28528:
     stz a:tileAnimVram,x
     .a16
     lda #$0003
-    jsr sub_C2300B
+    jsr SetupRng_Range
     ldx z:<setupCurObject
     cmp a:bg1ScrollX,x
     beq @loc_C28574
@@ -1790,7 +1790,7 @@ sub_C28528:
     lda #$0010
     jsr SetupObj_SpawnPaletteTask
     lda #$0086
-    jsr sub_C230E3
+    jsr Setup_PlaySfx
     ldx z:<setupCurObject
     lda a:bg1ScrollX,x
     clc
@@ -1819,7 +1819,7 @@ sub_C2857D:
     rts
 
 sub_C28597:
-    jsr sub_C2325A
+    jsr SetupObj_FindFarthestCharacter
     ldx z:<setupCurObject
     sta a:cameraX1+1,x
     jsr SetupObj_GetDirection8ToTarget
@@ -1851,16 +1851,16 @@ data_C285CD:
 
 sub_C285EB:
     ldx z:<setupCurObject
-    jsr sub_C23372
+    jsr ScriptedObj_SetThinkDelay
     stz a:cameraX2+1,x
-    jsr sub_C2325A
+    jsr SetupObj_FindFarthestCharacter
     ldx z:<setupCurObject
     sta a:cameraX1+1,x
     lda a:joypadHeld,x
     bne @loc_C2861F
     .a16
     lda #$0003
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C28612
     jsr sub_C286B3
     ldx z:<setupCurObject
@@ -1879,7 +1879,7 @@ sub_C285EB:
     bcs @loc_C28642
     and #$00FF
     ora #$0000
-    jsr sub_C2396D
+    jsr SetupObj_SetSpellTargets
     jsl sub_C0001B
     and #$00FF
     bne @loc_C28673
@@ -1890,16 +1890,16 @@ sub_C285EB:
     bra @loc_C28673
 @loc_C28642:
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C28673
     lda #$0003
-    jsr sub_C2300B
+    jsr SetupRng_Range
     tax
     lda f:data_C286AF,x
     and #$00FF
     ora #$0000
     ldx z:<setupCurObject
-    jsr sub_C2396D
+    jsr SetupObj_SetSpellTargets
     jsl sub_C0001B
     and #$00FF
     bne @loc_C28673
@@ -1954,13 +1954,13 @@ data_C286AF:
 sub_C286B3:
     .a16
     lda #$0006
-    jsr sub_C2300B
+    jsr SetupRng_Range
     tax
     lda f:data_C286DD,x
     and #$00FF
     ora #$0000
     ldx z:<setupCurObject
-    jsr sub_C2396D
+    jsr SetupObj_SetSpellTargets
     jsl sub_C0001B
     and #$00FF
     bne @loc_C286DC
@@ -2028,7 +2028,7 @@ sub_C2874A:
     .a16
     cmp #$000C
     bcc @loc_C2876A
-    jsr sub_C234B0
+    jsr SetupObj_TestDead
     bcc @loc_C2875E
     inc a:ram_7E0094,x
     clc
@@ -2062,7 +2062,7 @@ sub_C28778:
     sec
     sbc a:ram_7E0182,x
     sta z:<ram_7E0247
-    jsr sub_C22CE6
+    jsr Math_Divide32
     lda z:<ram_7E0256
     clc
     .a16
@@ -2079,7 +2079,7 @@ sub_C28778:
 sub_C287A6:
     lda z:<ram_7E0256
     sta z:<ram_7E024E
-    jsr sub_C22AC3
+    jsr Math_Multiply16
     lda z:<ram_7E0257
     .a16
     cmp #$0004
@@ -2101,14 +2101,14 @@ sub_C287C1:
     sta z:<ram_7E0247
     lda a:ram_7E0184,x
     sta z:<ram_7E024E
-    jsr sub_C22CE6
+    jsr Math_Divide32
     lda z:<ram_7E0256
     sta z:<ram_7E0295
     sta z:<ram_7E0246
     .a16
     lda #$00CC
     sta z:<ram_7E024E
-    jsr sub_C22AC3
+    jsr Math_Multiply16
     lda z:<ram_7E0257
     clc
     adc #$0033
@@ -2122,7 +2122,7 @@ sub_C287C1:
     sta z:<ram_7E0246
     lda z:<ram_7E0295
     sta z:<ram_7E024E
-    jsr sub_C22AC3
+    jsr Math_Multiply16
     lda z:<ram_7E0257
     cmp #$0004
     bcc @loc_C2880D

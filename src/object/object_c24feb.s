@@ -30,7 +30,7 @@ sub_C24FEB:
     sta z:<(setupCallVector+1)
     lda #$E663
     sta z:<setupCallVector
-    jsr sub_C232BC
+    jsr SetupObj_AccelerateInDirection
     clc
     rts
 @loc_C25021:
@@ -52,7 +52,7 @@ sub_C25041:
     ldx z:<setupCurObject
     lda a:bg1ScrollY,x
     bne @loc_C25053
-    jsr sub_C23CE8
+    jsr SetupObj_RegisterHitForParent
     bcc @loc_C25053
     .a16
     lda #$0001
@@ -93,7 +93,7 @@ sub_C2507D:
     lda #$001C
     .i16
     ldx #$000F
-    jsr sub_C230E3
+    jsr Setup_PlaySfx
     ldx z:<setupCurObject
     lda a:layer2PixelHeight,x
     eor #$FFFF
@@ -240,7 +240,7 @@ data_C2519E:
     .addr .loword(sub_C251C9)
 
 sub_C251A2:
-    jsr sub_C23A52
+    jsr SetupObj_TargetNearestDir4
     lda a:ram_7E007E,x
     .a16
     bit #$8000
@@ -249,7 +249,7 @@ sub_C251A2:
     rts
 @loc_C251B1:
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C251BD
     lda #$D902
     rts
@@ -279,7 +279,7 @@ data_C251D8:
     .addr .loword(sub_C25248)
 
 sub_C251DC:
-    jsr sub_C23A52
+    jsr SetupObj_TargetNearestDir4
     lda a:ram_7E007E,x
     .a16
     bit #$8000
@@ -320,7 +320,7 @@ sub_C251DC:
     lda a:ram_7E0190,y
     bne @loc_C2523B
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_C2DADA,x
@@ -328,7 +328,7 @@ sub_C251DC:
     rts
 @loc_C2523B:
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda #$D902
@@ -347,7 +347,7 @@ sub_C25248:
     ora #$8000
     sta a:ram_7E007E,x
     lda #$0003
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_C2DADE,x
@@ -387,7 +387,7 @@ sub_C25278:
     lda a:layer2PixelHeight,x
     adc a:setupGravity+2
     sta a:layer2PixelHeight,x
-    jsr sub_C236FF
+    jsr SetupObj_MoveSubpixelWithCollision
     rts
 
 sub_C252B0:
@@ -585,7 +585,7 @@ sub_C253F1:
     rts
 
 sub_C2540C:
-    jsr sub_C23A52
+    jsr SetupObj_TargetNearestDir4
     lda a:cameraX1+1,x
     jsr SetupObj_GetTargetDistance16
     .a16
@@ -604,7 +604,7 @@ sub_C2540C:
     rts
 
 sub_C2542E:
-    jsr sub_C23A52
+    jsr SetupObj_TargetNearestDir4
     lda a:joypadHeld,x
     asl a
     tax
@@ -620,14 +620,14 @@ sub_C2543D:
     bne @loc_C25497
     .a16
     lda #$0003
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C25465
     ldx z:$87
     lda a:ram_7E0034,x
     and #$FF0F
     sta a:ram_7E0034,x
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE262,x
@@ -652,7 +652,7 @@ sub_C2543D:
     rts
 @loc_C25489:
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE25E,x
@@ -660,14 +660,14 @@ sub_C2543D:
     rts
 @loc_C25497:
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     beq @loc_C254B7
     ldx z:$87
     lda a:ram_7E0034,x
     bit #$0060
     bne @loc_C254B7
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE266,x
@@ -701,14 +701,14 @@ sub_C254C7:
     lda a:ram_7E007E,x
     bne @loc_C2553D
     lda #$0003
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C2550B
     ldx z:$87
     lda a:ram_7E0034,x
     and #$FF0F
     sta a:ram_7E0034,x
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE270,x
@@ -733,7 +733,7 @@ sub_C254C7:
     rts
 @loc_C2552F:
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE26C,x
@@ -741,14 +741,14 @@ sub_C254C7:
     rts
 @loc_C2553D:
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     beq @loc_C2555D
     ldx z:$87
     lda a:ram_7E0034,x
     bit #$0060
     bne @loc_C2555D
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE274,x
@@ -790,7 +790,7 @@ sub_C25586:
     stz a:ram_7E0060,x
     .a16
     lda #$8A00
-    jsr sub_C23963
+    jsr Setup_RunAnimCommand
     lda #$002F
     .i16
     ldx #$000D
@@ -863,7 +863,7 @@ sub_C255E3:
 sub_C2560B:
     .a16
     lda #$000C
-    jsr sub_C23313
+    jsr SetupObj_AimVelocityAtTarget
     rts
 
 sub_C25612:
@@ -922,7 +922,7 @@ sub_C25663:
     sta z:$56
     lda a:ram_7E0032,x
     sta z:$5E
-    jsr sub_C22E50
+    jsr Math_Direction8
     asl a
     asl a
     tax
@@ -935,7 +935,7 @@ sub_C25663:
     sta a:ram_7E003C,x
     lda z:$97
     sta a:bg3ScrollY,x
-    jsr sub_C236BC
+    jsr SetupObj_MoveWithCollision
     rts
 
 data_C256A3:
@@ -959,7 +959,7 @@ sub_C256DB:
     sta a:ram_7E0098,x
 @loc_C256F7:
     jsr sub_C25920
-    jsr sub_C23372
+    jsr ScriptedObj_SetThinkDelay
     stz a:ram_7E0066,x
     stz a:row2Vram+1,x
     lda #$0004
@@ -969,7 +969,7 @@ sub_C256DB:
     sta a:ram_7E0000,x
     .i16
     ldy #$3801
-    ldx #.loword(sub_C2311D)
+    ldx #.loword(SetupShadow_Update)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
     sta a:bg1ScrollX,x
@@ -1036,7 +1036,7 @@ sub_C2578A:
     rts
 
 sub_C2579E:
-    jsr sub_C23224
+    jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
     sta a:cameraX1+1,x
     lda a:ram_7E0190,x
@@ -1107,14 +1107,14 @@ sub_C2581D:
     cmp #$0008
     bcs @loc_C2588F
     lda #$0007
-    jsr sub_C2300B
+    jsr SetupRng_Range
     ldx z:<setupCurObject
     cmp #$0000
     beq @loc_C2588F
     lda #$0008
     sta a:mapHeaderFlags,x
     lda #$0003
-    jsr sub_C2300B
+    jsr SetupRng_Range
     clc
     adc #$0060
     ldx z:<setupCurObject
@@ -1151,7 +1151,7 @@ sub_C2581D:
     ldy a:bg1ScrollY,x
     sta a:ram_7E0081,y
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     sta z:<ram_7E0200
     ldx z:<setupCurObject
     cmp #$0000
@@ -1197,7 +1197,7 @@ sub_C258EF:
     stz z:<ram_7E0295
     stz z:<ram_7E0297
     lda z:<ram_7E0200
-    jsr sub_C233BE
+    jsr SetupObj_SpawnProjectile
     rts
 
 sub_C25906:
@@ -1210,7 +1210,7 @@ sub_C25906:
     .a16
     beq @loc_C2591E
     lda z:<ram_7E0200
-    jsr sub_C2396D
+    jsr SetupObj_SetSpellTargets
     lda z:<setupCurObject
     sta a:setupPendingCaster
     rts
@@ -1436,7 +1436,7 @@ sub_C25A66:
     inc a:ram_7E0049,x
     lda #$0015
     ldx #$000F
-    jsr sub_C230E3
+    jsr Setup_PlaySfx
     ldx z:<setupCurObject
     lda a:ram_7E0081,x
     cmp #$0004
@@ -1576,11 +1576,11 @@ sub_C25B86:
     clc
     adc a:ram_7E0032,x
     sta z:<ram_7E025E
-    jsr sub_C22E77
+    jsr Math_Angle256
     asl a
     asl a
     sta z:<ram_7E0202
-    jsr sub_C22A59
+    jsr Math_Cos
     pha
     ldx z:<setupCurObject
     asl a
@@ -1594,7 +1594,7 @@ sub_C25B86:
     asl a
     sta a:entityCount,x
     lda z:<ram_7E0202
-    jsr sub_C22A60
+    jsr Math_Sin
     ldx z:<setupCurObject
     pha
     asl a
@@ -1849,7 +1849,7 @@ sub_C25D87:
     clc
     adc a:ram_7E0032,x
     sta a:ram_7E0032,x
-    jsr sub_C23224
+    jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
     sta a:cameraX1+1,x
     jsr SetupObj_GetDirection8ToTarget
@@ -1872,7 +1872,7 @@ data_C25DDF:
 sub_C25DEF:
     .a16
     lda #$007F
-    jsr sub_C2300B
+    jsr SetupRng_Range
     sec
     sbc #$0040
     sta z:<ram_7E0200
@@ -1889,22 +1889,22 @@ sub_C25DEF:
     sta z:<ram_7E0256
     lda a:leaderActor,y
     sta z:<ram_7E025E
-    jsr sub_C22E77
+    jsr Math_Angle256
     asl a
     asl a
     clc
     adc z:<ram_7E0200
     ldx z:<setupCurObject
     sta z:<ram_7E0200
-    jsr sub_C22A59
+    jsr Math_Cos
     asl a
     ldx z:<setupCurObject
     sta a:row1Vram,x
     lda z:<ram_7E0200
-    jsr sub_C22A60
+    jsr Math_Sin
     sta z:<ram_7E0200
     lda #$007F
-    jsr sub_C2300B
+    jsr SetupRng_Range
     clc
     adc z:<ram_7E0200
     ldx z:<setupCurObject
@@ -1937,7 +1937,7 @@ sub_C25E5D:
     sta a:layer1PixelHeight+1,x
     rep #$20
     .a16
-    jsr sub_C23CE8
+    jsr SetupObj_RegisterHitForParent
     rts
 
 sub_C25E7B:

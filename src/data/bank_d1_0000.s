@@ -7,7 +7,7 @@
 .segment "BANK_D1"
 
 .export AttackAnim_CharChoice, AttackAnim_MonsterChoice, AttackAnim_ByWeaponType
-.export AttackAnim_ByMonsterType, data_D1F100, Gfx_MirroredObjectTiles, Anim_ColorSets
+.export AttackAnim_ByMonsterType, Anim_Scripts, Gfx_MirroredObjectTiles, Anim_ColorSets
 
 AttackAnim_CharChoice:
     .incbin "assets/anim/select_char.bin"
@@ -37,10 +37,7 @@ Anim_MonsterTables:
     .incbin "assets/anim/tables_b.bin"
 
 Anim_Scripts:
-    .incbin "assets/anim/scripts.bin", $0, $9500
-
-data_D1F100:
-    .incbin "assets/anim/scripts.bin", $9500, $1
+    .incbin "assets/anim/scripts.bin"
     .incbin "rom/D1F101.bin"
 
 Gfx_MirroredObjectTiles:

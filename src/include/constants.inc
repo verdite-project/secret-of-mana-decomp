@@ -4,6 +4,12 @@
 ACTION_SWING                 = $20
 ACTION_CHARGED_ATTACK        = $80
 
+; ActionList
+ACTION_LIST_ATTACK           = $00
+ACTION_LIST_IDLE             = $01
+ACTION_LIST_HIT              = $02
+ACTION_LIST_END              = $FF
+
 ; ActorKind
 ACTOR_KIND_SHADOW_X          = $01
 ACTOR_KIND_ORB_OR_CHEST      = $10
@@ -225,6 +231,10 @@ SETUPOBJ_UPPER_SLOT          = $2000
 SETUPOBJ_EVERY_FRAME         = $4000
 SETUPOBJ_CELL_TILES          = $8000
 
+; SetupRng
+SETUP_RNG_LAG                = $1F
+SETUP_RNG_SIZE               = $37
+
 ; ShopMode
 SHOP_MODE_FIELD              = $00
 SHOP_MODE_BUY                = $01
@@ -274,6 +284,10 @@ SOUND_CMD_SIGNAL             = $FB
 SOUND_CMD_SWAP_SFX_SIDES     = $FC
 SOUND_CMD_TRANSFER           = $FE
 SOUND_CMD_LEVEL_METER        = $FF
+
+; SpellTargets
+SPELL_TARGETS_ALL            = $01
+SPELL_TARGETS_OBJECTS        = $02
 
 ; Sram
 SAVE_SLOT_COUNT              = $04

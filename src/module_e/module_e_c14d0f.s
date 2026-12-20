@@ -56,17 +56,17 @@ Setup_Scripts:
     .incbin "assets/vm/setup_scripts.bin", $3F, $F
     .addr .loword(sub_C256DB)
     .incbin "assets/vm/setup_scripts.bin", $50, $12
-    .addr .loword(sub_C241A0)
+    .addr .loword(BlinkTask_Update)
     .incbin "assets/vm/setup_scripts.bin", $64, $3
-    .addr .loword(sub_C2415D)
+    .addr .loword(ColorRotateTask_Update)
     .incbin "assets/vm/setup_scripts.bin", $69, $17
     .addr .loword(sub_C2D3F9)
     .incbin "assets/vm/setup_scripts.bin", $82, $3
-    .addr .loword(sub_C2415D)
+    .addr .loword(ColorRotateTask_Update)
     .incbin "assets/vm/setup_scripts.bin", $87, $3B
-    .addr .loword(sub_C244A8)
+    .addr .loword(Tropicallo_Update)
     .incbin "assets/vm/setup_scripts.bin", $C4, $21
-    .addr .loword(sub_C244A8)
+    .addr .loword(Tropicallo_Update)
     .incbin "assets/vm/setup_scripts.bin", $E7, $B3
     .addr .loword(sub_C27AF4)
     .incbin "assets/vm/setup_scripts.bin", $19C, $1C

@@ -234,7 +234,7 @@ sub_C27172:
     cmp a:ram_7E0002,y
     bcs @loc_C27198
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE501,x
@@ -242,7 +242,7 @@ sub_C27172:
     rts
 @loc_C27198:
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE507,x
@@ -263,7 +263,7 @@ sub_C27172:
     cmp #$0002
     bcc @loc_C271D1
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE50D,x
@@ -278,7 +278,7 @@ sub_C27172:
     cmp #$0002
     bcc @loc_C271ED
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE511,x
@@ -302,7 +302,7 @@ sub_C271F3:
     cmp a:ram_7E0002,y
     bcs @loc_C27219
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE515,x
@@ -310,7 +310,7 @@ sub_C271F3:
     rts
 @loc_C27219:
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE519,x
@@ -431,7 +431,7 @@ sub_C272C1:
     inc a:ram_7E0094,x
     stz a:tileAnimVram,x
     lda #$8A00
-    jsr sub_C23963
+    jsr Setup_RunAnimCommand
     clc
     rts
 
@@ -553,12 +553,12 @@ sub_C273AD:
 
 sub_C273B7:
     lda a:ram_7E0358
-    jsr sub_C22A60
+    jsr Math_Sin
     sta z:$46
     .a16
     lda #$0020
     sta z:$4E
-    jsr sub_C22B94
+    jsr Math_MultiplySigned16
     ldx z:$87
     lda z:$57
     clc
@@ -649,7 +649,7 @@ sub_C27464:
     stz a:bg1ScrollY,x
     lda #$0001
     sta a:ram_7E0000,x
-    lda #.loword(sub_C23F4C)
+    lda #.loword(SetupObj_MoveAndTestMap)
     sta a:tileAnimFlags,x
     clc
     rts
@@ -667,14 +667,14 @@ sub_C27480:
     sta z:<(setupCallVector+1)
     lda #$E545
     sta z:<setupCallVector
-    jsr sub_C232BC
+    jsr SetupObj_AccelerateInDirection
     lda a:ram_7E003C,x
     sta z:<ram_7E0246
     lda a:bg3ScrollY,x
     sta z:<ram_7E024E
     stz z:<ram_7E0256
     stz z:<ram_7E025E
-    jsr sub_C22E50
+    jsr Math_Direction8
     asl a
     tax
     lda f:data_DCE535,x
@@ -688,7 +688,7 @@ sub_C27480:
     sta a:ram_7E0098,x
     lda a:ram_7E0032,x
     sta a:tsShadow,x
-    jsr sub_C23F64
+    jsr SetupObj_TestShotDone
     bcs @loc_C274D8
     rts
 @loc_C274D8:
@@ -816,7 +816,7 @@ sub_C274F9:
 sub_C27605:
     .a16
     lda #$0003
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C27619
     ldx z:$87
     lda a:cameraY1+1,x
@@ -825,7 +825,7 @@ sub_C27605:
     lda f:data_DCE56F,x
     rts
 @loc_C27619:
-    jsr sub_C23224
+    jsr SetupObj_FindNearestCharacter
     ldx z:$87
     sta a:cameraX1+1,x
     jsr SetupObj_GetDirection4ToTarget
@@ -841,7 +841,7 @@ sub_C27605:
     cmp #$0002
     bne @loc_C27652
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C2764A
     lda z:$95
     inc a
@@ -864,7 +864,7 @@ sub_C27605:
     rts
 
 sub_C27661:
-    jsr sub_C23224
+    jsr SetupObj_FindNearestCharacter
     ldx z:$87
     sta a:cameraX1+1,x
     jsr SetupObj_GetDirection4ToTarget
@@ -888,7 +888,7 @@ sub_C27661:
     cmp #$0006
     bcc @loc_C276A0
     lda #$0007
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C276A0
     lda #$ED63
     clc
@@ -914,7 +914,7 @@ sub_C27661:
     rts
 @loc_C276C3:
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE57F,x
@@ -966,12 +966,12 @@ sub_C2773E:
 
 sub_C27753:
     lda a:ram_7E007E,x
-    jsr sub_C22A60
+    jsr Math_Sin
     sta z:$46
     .a16
     lda #$0008
     sta z:$4E
-    jsr sub_C22B94
+    jsr Math_MultiplySigned16
     ldx z:$87
     lda z:$57
     clc
@@ -981,12 +981,12 @@ sub_C27753:
 
 sub_C2776F:
     lda a:ram_7E007E,x
-    jsr sub_C22A60
+    jsr Math_Sin
     sta z:$46
     .a16
     lda #$0008
     sta z:$4E
-    jsr sub_C22B94
+    jsr Math_MultiplySigned16
     ldx z:$87
     lda a:ram_7E035C
     clc
@@ -996,12 +996,12 @@ sub_C2776F:
 
 sub_C2778B:
     lda a:ram_7E007E,x
-    jsr sub_C22A60
+    jsr Math_Sin
     sta z:$46
     .a16
     lda #$0008
     sta z:$4E
-    jsr sub_C22B94
+    jsr Math_MultiplySigned16
     ldx z:$87
     lda a:ram_7E035C
     sec

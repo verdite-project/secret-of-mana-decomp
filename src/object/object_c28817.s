@@ -44,7 +44,7 @@ sub_C28829:
     inc a:ram_7E0094,x
     stz a:tileAnimVram,x
     lda #$8A00
-    jsr sub_C23963
+    jsr Setup_RunAnimCommand
     clc
     rts
 
@@ -120,7 +120,7 @@ sub_C288D0:
     jsr sub_C28999
     ldx z:<setupCurObject
     lda a:bg1ScrollX,x
-    jsr sub_C22A60
+    jsr Math_Sin
     sta z:<ram_7E0246
     ldx z:<setupCurObject
     ldy a:bg2ScrollY,x
@@ -140,7 +140,7 @@ sub_C288D0:
     lda #$000F
 @loc_C28918:
     sta z:<ram_7E024E
-    jsr sub_C22D69
+    jsr Math_DivideSigned16
     ldx z:<setupCurObject
     lda z:<ram_7E0256
     clc
@@ -148,24 +148,24 @@ sub_C288D0:
     sta z:<ram_7E0295
     ldx z:<setupCurObject
     lda a:bg1ScrollY,x
-    jsr sub_C22A60
+    jsr Math_Sin
     sta z:<ram_7E0297
     ldx z:<setupCurObject
     lda a:bg1ScrollY,x
-    jsr sub_C22A59
+    jsr Math_Cos
     sta z:<ram_7E0299
     lda z:<ram_7E0299
     sta z:<ram_7E0246
     lda z:<ram_7E0295
     sta z:<ram_7E024E
-    jsr sub_C22B94
+    jsr Math_MultiplySigned16
     lda z:<ram_7E0257
     sta z:<ram_7E029B
     lda z:<ram_7E0297
     sta z:<ram_7E0246
     lda z:<ram_7E0295
     sta z:<ram_7E024E
-    jsr sub_C22B94
+    jsr Math_MultiplySigned16
     lda z:<ram_7E0257
     sta z:<ram_7E029D
     lda z:<ram_7E0297
@@ -174,7 +174,7 @@ sub_C288D0:
     sta z:<ram_7E0246
     lda z:<ram_7E0295
     sta z:<ram_7E024E
-    jsr sub_C22B94
+    jsr Math_MultiplySigned16
     lda z:<ram_7E0257
     sta z:<ram_7E029F
     lda z:<ram_7E029B
@@ -270,7 +270,7 @@ sub_C289F2:
     lda #$001E
     sta a:layer2PixelHeight,x
     sta a:bg2ScrollX,x
-    lda #.loword(sub_C23F4C)
+    lda #.loword(SetupObj_MoveAndTestMap)
     sta a:tileAnimFlags,x
 @loc_C28A17:
     clc
@@ -307,7 +307,7 @@ sub_C28A53:
     ldx z:<setupCurObject
     lda a:bg2ScrollX,x
     bne @loc_C28A66
-    jsr sub_C23F64
+    jsr SetupObj_TestShotDone
     bcc @loc_C28A66
     ldx z:<setupCurObject
     lda z:<setupAllOnes
@@ -411,7 +411,7 @@ data_C28B39:
     .addr .loword(sub_C28BCD)
 
 sub_C28B3F:
-    jsr sub_C23224
+    jsr SetupObj_FindNearestCharacter
     sta a:cameraX1+1,x
     xba
     asl a
@@ -453,7 +453,7 @@ sub_C28B3F:
     rts
 
 sub_C28B85:
-    jsr sub_C23224
+    jsr SetupObj_FindNearestCharacter
     sta a:cameraX1+1,x
     xba
     asl a
@@ -496,7 +496,7 @@ sub_C28B85:
     rts
 
 sub_C28BCD:
-    jsr sub_C23224
+    jsr SetupObj_FindNearestCharacter
     sta a:cameraX1+1,x
     jsr SetupObj_GetTargetDistance16
     .a16
@@ -559,7 +559,7 @@ data_C28C28:
 
 sub_C28C2E:
     ldx z:$87
-    jsr sub_C23A41
+    jsr SetupObj_TargetNearestDir8
     lda a:cameraX1+1,x
     jsr SetupObj_GetTargetDistance16
     .a16
@@ -571,7 +571,7 @@ sub_C28C2E:
     cmp #$0004
     bcs @loc_C28C59
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE5D7,x
@@ -579,7 +579,7 @@ sub_C28C2E:
     rts
 @loc_C28C59:
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE5C5,x
@@ -591,7 +591,7 @@ sub_C28C2E:
 
 sub_C28C69:
     ldx z:$87
-    jsr sub_C23A41
+    jsr SetupObj_TargetNearestDir8
     lda a:cameraX1+1,x
     jsr SetupObj_GetTargetDistance16
     .a16
@@ -606,7 +606,7 @@ sub_C28C69:
     cmp #$0080
     bcs @loc_C28C9C
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE5D7,x
@@ -618,7 +618,7 @@ sub_C28C69:
     rts
 @loc_C28CA1:
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE5CB,x
@@ -630,7 +630,7 @@ sub_C28C69:
 
 sub_C28CB1:
     ldx z:$87
-    jsr sub_C23A41
+    jsr SetupObj_TargetNearestDir8
     lda a:cameraX1+1,x
     jsr SetupObj_GetTargetDistance16
     .a16
@@ -645,7 +645,7 @@ sub_C28CB1:
     cmp #$0080
     bcs @loc_C28CE4
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE5D7,x
@@ -657,7 +657,7 @@ sub_C28CB1:
     rts
 @loc_C28CE9:
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE5D1,x
@@ -679,11 +679,11 @@ sub_C28CFB:
     .a16
     adc #$0008
     sta a:ram_7E035C
-    jsr sub_C22A60
+    jsr Math_Sin
     sta z:$46
     lda #$0010
     sta z:$4E
-    jsr sub_C22B94
+    jsr Math_MultiplySigned16
     ldx z:$87
     lda z:$55
     and #$FF00
@@ -703,9 +703,9 @@ sub_C28D29:
     sta z:$0D
     lda #$E5DB
     sta z:$0C
-    jsr sub_C232BC
+    jsr SetupObj_AccelerateInDirection
     jsr sub_C28CFB
-    jsr sub_C23F4C
+    jsr SetupObj_MoveAndTestMap
     rts
 
 sub_C28D42:
@@ -748,7 +748,7 @@ sub_C28D62:
 
 sub_C28D82:
     jsr sub_C28CFB
-    jsr sub_C236FF
+    jsr SetupObj_MoveSubpixelWithCollision
     rts
 
 sub_C28D89:
@@ -820,7 +820,7 @@ sub_C28DD6:
 
 sub_C28DF0:
     ldx z:<setupCurObject
-    jsr sub_C23CE8
+    jsr SetupObj_RegisterHitForParent
     ldx z:<setupCurObject
     ldy a:bg1ScrollX,x
     lda a:ram_7E0094,y
@@ -1005,7 +1005,7 @@ sub_C28F7B:
     ldx #.loword(sub_C2986D)
     ldy #$3921
     jsr SetupObj_Allocate
-    ldx #.loword(sub_C23D34)
+    ldx #.loword(DialogueAnchor_Update)
     ldy #$2A20
     jsr SetupObj_Allocate
     clc
@@ -1113,7 +1113,7 @@ sub_C2904E:
     jsr Setup_CopyPaletteRow
     ldx z:<setupCurObject
     lda #$00D6
-    jsr sub_C230E3
+    jsr Setup_PlaySfx
     ldx z:<setupCurObject
 @loc_C290A7:
     jsr sub_C2979F
@@ -1344,7 +1344,7 @@ sub_C2924B:
     jsr sub_C291F3
     jsr sub_C2979F
     lda #$00D6
-    jsr sub_C230E3
+    jsr Setup_PlaySfx
 @loc_C292A6:
     clc
     rts
@@ -1429,7 +1429,7 @@ sub_C292F6:
     jsr SetupObj_SpawnPaletteTask
     ldx z:<setupCurObject
     lda #$00D6
-    jsr sub_C230E3
+    jsr Setup_PlaySfx
     ldx z:<setupCurObject
 @loc_C2937C:
     jsr sub_C2979F
@@ -1443,7 +1443,7 @@ sub_C29381:
     lda a:cameraX2+1,x
     cmp a:ram_7E002D,x
     bcc @loc_C29399
-    jsr sub_C23372
+    jsr ScriptedObj_SetThinkDelay
     stz a:cameraX2+1,x
     jsr sub_C293CB
 @loc_C29399:
@@ -1473,7 +1473,7 @@ sub_C29381:
     rts
 
 sub_C293CB:
-    jsr sub_C23A41
+    jsr SetupObj_TargetNearestDir8
     ldx z:<setupCurObject
     lda a:ram_7E01B1,x
     .a16
@@ -1488,7 +1488,7 @@ sub_C293DD:
     and #$00FF
     bne loc_C293EE
     lda #$0003
-    jsr sub_C2300B
+    jsr SetupRng_Range
     inc a
     bra loc_C29411
 
@@ -1504,7 +1504,7 @@ loc_C293EE:
     bit #$0040
     bne @loc_C2940E
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     beq @loc_C29409
     rts
 @loc_C29409:
@@ -1563,7 +1563,7 @@ sub_C29442:
 
 loc_C29445:
     ldx z:<setupCurObject
-    jsr sub_C2396D
+    jsr SetupObj_SetSpellTargets
     jsl sub_C0001B
     .a16
     and #$00FF
@@ -1647,7 +1647,7 @@ sub_C294BE:
     lda #$0040
     sta a:setupMode7Matrix+10
     lda #$0010
-    jsr sub_C2300B
+    jsr SetupRng_Range
     cmp #$0007
     bcs @loc_C2951E
     ldx z:<setupCurObject
@@ -1708,7 +1708,7 @@ sub_C29539:
     lda #$0020
     sta a:setupMode7Matrix+10
     lda #$00D6
-    jsr sub_C230E3
+    jsr Setup_PlaySfx
     bra @loc_C2959E
 @loc_C2959B:
     jsr sub_C295A0
@@ -1831,7 +1831,7 @@ sub_C2964B:
     sta a:setupMode7Matrix+10
     jsr sub_C2979F
     lda #$00D6
-    jsr sub_C230E3
+    jsr Setup_PlaySfx
 @loc_C296A3:
     clc
     rts
@@ -1845,7 +1845,7 @@ sub_C296A5:
     inc a:ram_7E0094,x
     jsr sub_C296BD
     lda #$00F0
-    jsr sub_C2310A
+    jsr Setup_SetMusicVolume
 @loc_C296BB:
     clc
     rts
@@ -1879,7 +1879,7 @@ sub_C296BD:
     lda #$0027
     jsr Setup_UnpackEntryToRam
     lda #$8B00
-    jsr sub_C23963
+    jsr Setup_RunAnimCommand
     jsr SetupObj_DoNothing
     ldx z:<setupCurObject
     rts
@@ -1935,7 +1935,7 @@ sub_C296F8:
     lda #$01E0
     jsr SetupObj_SpawnPaletteTask
     lda #$8A00
-    jsr sub_C23963
+    jsr Setup_RunAnimCommand
     clc
     rts
 
@@ -1965,24 +1965,24 @@ sub_C2979F:
     lda a:bg1ScrollX,x
     sta z:<ram_7E0295
     lda a:bg1ScrollY,x
-    jsr sub_C22A60
+    jsr Math_Sin
     sta z:<ram_7E0297
     ldx z:<setupCurObject
     lda a:bg1ScrollY,x
-    jsr sub_C22A59
+    jsr Math_Cos
     sta z:<ram_7E0299
     lda z:<ram_7E0299
     sta z:<ram_7E0246
     lda z:<ram_7E0295
     sta z:<ram_7E024E
-    jsr sub_C22B94
+    jsr Math_MultiplySigned16
     lda z:<ram_7E0257
     sta z:<ram_7E029B
     lda z:<ram_7E0297
     sta z:<ram_7E0246
     lda z:<ram_7E0295
     sta z:<ram_7E024E
-    jsr sub_C22B94
+    jsr Math_MultiplySigned16
     lda z:<ram_7E0257
     sta z:<ram_7E029D
     lda z:<ram_7E0297
@@ -1991,7 +1991,7 @@ sub_C2979F:
     sta z:<ram_7E0246
     lda z:<ram_7E0295
     sta z:<ram_7E024E
-    jsr sub_C22B94
+    jsr Math_MultiplySigned16
     lda z:<ram_7E0257
     sta z:<ram_7E029F
     lda z:<ram_7E029B
@@ -2011,23 +2011,23 @@ sub_C297FD:
     lda a:bg1ScrollY,x
     sta z:<ram_7E0297
     lda a:bg2ScrollX,x
-    jsr sub_C22A60
+    jsr Math_Sin
     sta z:<ram_7E0299
     ldx z:<setupCurObject
     lda a:bg2ScrollX,x
-    jsr sub_C22A59
+    jsr Math_Cos
     sta z:<ram_7E029B
     sta z:<ram_7E0246
     lda z:<ram_7E0295
     sta z:<ram_7E024E
-    jsr sub_C22B94
+    jsr Math_MultiplySigned16
     lda z:<ram_7E0257
     sta z:<ram_7E029D
     lda z:<ram_7E0299
     sta z:<ram_7E0246
     lda z:<ram_7E0295
     sta z:<ram_7E024E
-    jsr sub_C22B94
+    jsr Math_MultiplySigned16
     lda z:<ram_7E0257
     sta z:<ram_7E029F
     lda z:<ram_7E0299
@@ -2036,14 +2036,14 @@ sub_C297FD:
     sta z:<ram_7E0246
     lda z:<ram_7E0297
     sta z:<ram_7E024E
-    jsr sub_C22B94
+    jsr Math_MultiplySigned16
     lda z:<ram_7E0257
     sta z:<ram_7E02A1
     lda z:<ram_7E029B
     sta z:<ram_7E0246
     lda z:<ram_7E0297
     sta z:<ram_7E024E
-    jsr sub_C22B94
+    jsr Math_MultiplySigned16
     lda z:<ram_7E0257
     sta z:<ram_7E02A3
     lda z:<ram_7E029D
@@ -2325,7 +2325,7 @@ sub_C29A2B:
     beq @loc_C29A3C
     .i16
     ldx #$000F
-    jsr sub_C230E3
+    jsr Setup_PlaySfx
 @loc_C29A3C:
     ldx z:$87
     rts
@@ -2417,7 +2417,7 @@ sub_C29AD1:
     beq @loc_C29AE2
     .i16
     ldx #$000F
-    jsr sub_C230E3
+    jsr Setup_PlaySfx
 @loc_C29AE2:
     ldx z:$87
     rts
@@ -2518,7 +2518,7 @@ sub_C29C20:
 
 sub_C29C47:
     ldx z:$87
-    jsr sub_C23CE8
+    jsr SetupObj_RegisterHitForParent
     bcs @loc_C29C54
     lda a:tileAnimVram,x
     .a16
@@ -2839,7 +2839,7 @@ sub_C29E6F:
     adc #$0028
     sta z:$A1
 @loc_C29EAF:
-    jsr sub_C22F61
+    jsr Math_UnitVector
     asl z:$A5
     rol z:$A7
     asl z:$A5
@@ -2936,7 +2936,7 @@ sub_C29F3C:
     .a16
     jsr sub_C29AD1
     lda #$8B00
-    jsr sub_C23963
+    jsr Setup_RunAnimCommand
     clc
     rts
 
@@ -2962,7 +2962,7 @@ sub_C29FA0:
     jsr sub_C29FBD
     .a16
     lda #$8A00
-    jsr sub_C23963
+    jsr Setup_RunAnimCommand
     sec
     rts
 @loc_C29FB2:
