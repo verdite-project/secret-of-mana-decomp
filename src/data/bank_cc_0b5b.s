@@ -13,20 +13,20 @@ data_CC0B5B:
     .incbin "rom/CC0B5B.bin"
 
 data_CC0B61:
-    .addr .loword(sub_CC091D)
-    .addr .loword(sub_CC095C)
-    .addr .loword(sub_CC0997)
-    .addr .loword(sub_CC0A2B)
-    .addr .loword(sub_CC0A4D)
-    .addr .loword(sub_CC0A85)
+    .addr .loword(Credits_LoadFont)
+    .addr .loword(Credits_ClearScreen)
+    .addr .loword(Credits_PrintLine)
+    .addr .loword(Credits_ScrollLine)
+    .addr .loword(Credits_ScrollOut)
+    .addr .loword(Credits_Finish)
     .addr .loword(sub_CC0AA1)
 
 data_CC0B6F:
-    .addr .loword(sub_CC09CD)
-    .addr .loword(sub_CC09E2)
-    .addr .loword(sub_CC09E8)
-    .addr .loword(sub_CC09F4)
-    .addr .loword(sub_CC09FA)
+    .addr .loword(Credits_CharColumn)
+    .addr .loword(Credits_CharSkip)
+    .addr .loword(Credits_CharEndBlock)
+    .addr .loword(Credits_CharEndRow)
+    .addr .loword(Credits_CharGlyph)
     .incbin "rom/CC0B79.bin"
 
 MapPieces_Data_CC:

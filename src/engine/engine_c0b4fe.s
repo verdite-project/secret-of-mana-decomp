@@ -110,7 +110,7 @@ sub_C0B4FE:
     and #$01
     bne @loc_C0B5C0
     jsr sub_C087C4
-    jsl sub_C64000
+    jsl Mode7Scene_Run
     sep #$20
     lda #$83
     sta z:$E8

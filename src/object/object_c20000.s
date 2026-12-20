@@ -202,7 +202,7 @@ sub_C2019E:
     bne @loc_C201DB
     stz a:$F000
 @loc_C201DB:
-    jsl sub_DBF900
+    jsl Vram_UploadTileBlocks
     plb
     pld
     plp

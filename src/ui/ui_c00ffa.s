@@ -1300,10 +1300,10 @@ Text_CodeName:
     and #$00FF
     asl a
     asl a
-    sta a:$A199
+    sta a:.loword(textRowVramStep)
     asl a
     clc
-    adc a:$A199
+    adc a:.loword(textRowVramStep)
     tax
     lda #$A22F
     sta f:textStreamPtr
@@ -1528,7 +1528,7 @@ Text_BuildGoldString:
     xba
     dec a
     bne @loc_C019A1
-    jsl sub_C754DB
+    jsl Gold_ToDecimal
     jsr Text_FormatGoldDigits
     rep #$20
     .a16
@@ -2273,7 +2273,7 @@ Menu_RunScreen:
     lda #$01
     sta f:dialogueBgMode
     lda #WINDOW_KIND_DIALOGUE
-    sta f:windowKind
+    sta f:fileListSlot
     sta f:dialogueRequests
     sta f:dialogueFlags
     lda a:.loword(menuSavedCharacter)
@@ -2309,9 +2309,9 @@ Menu_UploadPending:
     jsr Menu_UploadOam
     lda #$1E
     sta f:CGADD
-    lda a:$A22D
+    lda a:.loword(windowPreviewColour)
     sta f:CGDATA
-    lda a:$A22E
+    lda a:.loword(windowPreviewColour+1)
     sta f:CGDATA
 @loc_C01ECB:
     lda #$06
