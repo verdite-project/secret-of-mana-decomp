@@ -478,6 +478,16 @@ class ModPlan:
                     "the area + %d in padding runs = %d" % (name, items, need, trailing, taken, trailing + taken))
 
     # emission ----------------------------------------------------------------------------------
+    @staticmethod
+    def marker_name(off):
+        return "__mod_%06X" % canon(off)
+
+    def marker(self, off):
+        """An exported symbol at the start of every codec range: the label file says where each
+        range ended up."""
+        n = self.marker_name(off)
+        return "    .export %s\n%s = *" % (n, n)
+
     def emit_asset(self, g, s, e, inc, out, state):
         a = self.changed[(s, e)]
         p = self.p
@@ -602,7 +612,7 @@ def report(plan, g, build_dir, built):
     ch = sorted(plan.changed.values(), key=lambda a: a.o)
     lines.append("changed ranges: %d" % len(ch))
     for a in ch:
-        new_at = labels.get(a.name)
+        new_at = labels.get(ModPlan.marker_name(a.o))
         at = ("now at %s" % fa(canon(to_off(new_at)) if to_off(new_at) is not None else new_at)) if new_at is not None else "address unknown"
         moved = new_at is not None and new_at != p.value(a.o)
         sz = "%d -> %d bytes (%+d)" % (len(a.old), len(a.new), a.delta) if a.delta else "%d bytes, same size" % len(a.old)
@@ -639,15 +649,25 @@ def report(plan, g, build_dir, built):
         after = size - used[name] if name in segs else None
         tr, taken = plan.area_room.get(name, (before, 0))
         note = (", %d taken from padding runs" % taken) if taken else ""
-        lines.append("  %-10s %s: %d -> %s%s" % (name, "fixed" if any(getattr(r, "fixed", False) for r in regs) else "     ",
+        lines.append("  %-10s %s: %d -> %s%s" % (name, "fixed" if all(getattr(r, "fixed", False) for r in regs) else "     ",
                                              before, after if after is not None else "?", note))
     # what else moved
     moved = 0
+    moved_list = []
+    unref = []
     for (o, e, man) in p.assets:
-        lab = p.labels.get(o)
-        if lab is None or lab.name not in labels:
+        n = labels.get(ModPlan.marker_name(o))
+        if n is None or (o, e) in plan.changed:
             continue
-        if labels[lab.name] != p.value(o) and (o, e) not in plan.changed:
+        if n != p.value(o):
             moved += 1
-    lines.append("unchanged codec ranges that moved: %d" % moved)
+            moved_list.append("%s -> %s (%+d)" % (snes(o), fa(canon(to_off(n))), n - p.value(o)))
+            if not any(o <= t < e for t in p.refs):
+                unref.append(snes(o))
+    if unref:
+        plan.warns.append("%d range(s) moved that nothing in the database refers to (%s): if the game "
+                          "finds them through a pointer the database does not know, that pointer still "
+                          "holds the old address" % (len(unref), ", ".join(unref[:12])))
+    lines.append("unchanged codec ranges that moved: %d%s" % (
+        moved, (": " + ", ".join(moved_list[:12]) + (" ..." if len(moved_list) > 12 else "")) if moved else ""))
     return lines, errors

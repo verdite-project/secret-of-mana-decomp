@@ -965,9 +965,11 @@ class Generator:
         if inc is None:
             self._emit_slice(s, e, s, e, out, state)
             return
-        if self.mod is not None and (s, e) in self.mod.changed:
-            self.mod.emit_asset(self, s, e, inc, out, state)
-            return
+        if self.mod is not None:
+            out.append((None, self.mod.marker(s)))           # where the range ends up, for the report
+            if (s, e) in self.mod.changed:
+                self.mod.emit_asset(self, s, e, inc, out, state)
+                return
         o = s
         while o < e:
             self._data_label(o, out, state)
