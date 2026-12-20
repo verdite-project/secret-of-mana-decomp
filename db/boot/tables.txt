@@ -1,0 +1,4 @@
+# Tables of 16-bit code pointers. Generated.
+# table addr count: targets
+A60D 4: A573 A5A4 A5B2 A603
+A6AF 4: A615 A646 A654 A6A5

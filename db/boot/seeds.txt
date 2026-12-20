@@ -1,0 +1,213 @@
+# Hand-maintained input of tools/formats/lz/bootmap.py (see the Seeds docstring there).
+entry AF0B 1 0   # cold entry: C1:4CE5 JML $7EAF0B (m8 x16 set there)
+entry AF28 1 0   # second entry: C1:4CFA JML $7EAF28
+entry A266 1 0   # IRQ handler (survey)
+rtlto C411 C412   # block copy: RTL into MVN/RTL built on the stack, which returns to C412
+rtlto C4A5 C4A6   # far block copy: same trick
+entry 8D1A 1 0
+entry 8DCD 1 0
+entry 934F 1 0
+entry 968D 1 0
+entry 98AF 1 0
+entry B312 1 0
+entry B949 1 0
+entry CA41 1 0
+entry CD50 1 0
+entry D0CC 1 0
+entry D54C 1 0
+entry 8DA0 1 0
+entry 8E94 1 0
+entry 9364 1 0
+entry 9675 1 0
+entry 990D 1 0
+entry B333 1 0
+entry B96B 1 0
+entry CA56 1 0
+entry D3EA 1 0
+entry D5B5 1 0
+label AA22 1 0   # task return address planted by AA42
+label A8BE 1 0   # idle task entry (descriptor 7E:600A)
+preserve A911
+preserve A88F
+rtlout A74A      # soft reset: pushes [$00FFFC]-1 and RTLs to it
+table A60D 4 call   # controller port 1 readers, JSR ($A60D,X)
+table A6AF 4 call   # controller port 2 readers, JSR ($A6AF,X)
+dead 801A 1 0
+dead 8277 1 0
+dead 8F44 1 0
+dead A314 1 0
+dead A45F 1 0
+dead A87A 1 0
+dead AD4B 1 0
+dead B15A 1 0
+dead B51C 1 0
+dead B731 1 0
+dead B7CB 1 0
+dead B840 1 0
+dead BB96 1 0
+dead BBE7 1 0
+dead BC43 1 0
+dead C077 1 0
+dead C4DC 1 0
+dead C6CB 1 0
+dead C858 1 0
+dead CB71 1 0
+dead CC78 1 0
+dead D5DE 1 0
+rtlto C536 C537
+skipbranch B856   # allocation-failure path reaches B8C6 with 8-bit A, where ADC #$0008 is assembled 16-bit
+dead 8F65 1 0
+dead A335 1 0
+dead A90D 1 0
+dead AD60 1 0
+dead B8CF 1 0
+dead C583 1 0
+deadlabel 9646 1 0
+deadlabel BA1C 1 0
+deadlabel CB54 1 0
+deadlabel D5B1 1 0
+dead C5D1 1 0
+dead C621 1 0
+dead BD09 1 0
+dead BD4F 1 0
+dead BDA7 1 0
+dead BE01 1 0
+dead BE1F 1 0
+dead BE3C 1 0
+
+data BCE9 BD09 words 16 colours (black, white, 14 x black) loaded by the dead routine BD09
+data BE5A BE5B bytes stray byte $07 between two routines, no reference found
+
+# ---- proposed names (evidence: docs/boot-program.md) ----
+name AF0B Boot_Main
+name AF28 Boot_MainAlternate
+name AD75 Boot_Init
+name AF3C Boot_ClearBss
+name A266 Irq_Handler
+name A1E2 Irq_Install
+name A241 Irq_Release
+# tasks
+name A826 Task_InitPool
+name A87A Task_FreePool
+name A88F Task_RunScheduler
+name A8BE Task_IdleMain
+name A8D6 Task_InsertReady
+name A90D Task_YieldFar
+name A911 Task_Yield
+name A9C7 Task_ReapDead
+name AA22 Task_ReturnTrampoline
+name AA42 Task_InitStack
+name AA77 Task_AllocSlot
+name AAD7 Task_FreeSlot
+name AAFF Task_Create
+name AB88 Task_Spawn
+name ABE7 Task_WaitMessage
+name AC44 Task_Preempt
+name AC69 Task_MakeReady
+name ACAC Task_Kill
+name ACD0 Task_GetParentId
+name ACE9 Task_GetCurrentId
+name AD02 Task_FindById
+name AD41 Task_SetDirectPage
+# heap
+name AF59 Mem_AllocBlocks
+name B00F Mem_FreeBlocks
+name B081 Mem_Alloc
+name B0A1 Mem_AllocFilled
+name B0D6 Mem_Free
+name B0E8 Mem_FreeOwnedBy
+# messages
+name B129 Msg_InitPool
+name B15A Msg_FreePool
+name B16F Msg_FreeHeldBy
+name B1A9 Msg_Alloc
+name B1DD Msg_Free
+name B20B Msg_Take
+name B23A Msg_FreeQueue
+name B258 Msg_Send
+name B2AB Msg_SendFront
+name B2FB Msg_Receive
+# timers
+name CB57 Timer_InitPool
+name CB71 Timer_FreePool
+name CB86 Timer_Alloc
+name CBCA Timer_Free
+name CBDC Timer_FreeOwnedBy
+name CC16 Timer_Start
+name CC43 Timer_Stop
+name CC57 Timer_Resume
+name CC8C Timer_Expire
+name CCB7 Timer_TickBeforeVblank
+name CD05 Timer_TickRemaining
+# DMA request queue
+name 8F08 Dma_Init
+name 8F44 Dma_Shutdown
+name 8F8F Dma_AllocHdmaChannel
+name 8FC7 Dma_AllocRequest
+name 9066 Dma_FreeRequest
+name 90DA Dma_Submit
+name 9164 Dma_Kick
+name 91B8 Dma_RunQueue
+name 92E9 Dma_ReleaseDone
+# PPU register queue
+name BF6E Ppu_InitQueue
+name BFDA Ppu_LoadDefaults
+name C01E Ppu_GetShadow
+name C030 Ppu_BeginWrite
+name C077 Ppu_CancelWrite
+name C097 Ppu_QueueWrite
+name C0C2 Ppu_CountQueued
+name C0FD Ppu_FlushQueue
+name C18B Ppu_CommitShadow
+# random numbers
+name C25B Rng_Step
+name C288 Rng_Below
+name C2D9 Rng_Seed
+# helpers
+name C34D Util_BitMask
+name C365 Util_HighestBit
+name C37D Util_Fill
+name C3BF Util_Copy
+name C44E Util_CopyFar
+# controllers
+name A2EB Joy_Init
+name A314 Joy_Shutdown
+name A351 Joy_Claim
+name A3A5 Joy_Release
+name A3FC Joy_SetMask
+name A573 Joy_ReadPort1Auto
+name A5B2 Joy_ReadPort1Serial
+name A615 Joy_ReadPort2Auto
+name A654 Joy_ReadPort2Serial
+name A6B7 Joy_ReadPad
+name A6FF Joy_Update
+# palettes
+name BB67 Pal_Init
+name BB96 Pal_Shutdown
+name BBAB Pal_Alloc
+name BBFE Pal_Upload
+name BC9A Pal_Load
+# sprites
+name B42B Spr_Init
+name B804 Spr_QueueOamUpload
+# title sequence
+name CD50 Title_TaskMain
+name D3EA Title_TaskCleanup
+name CDBF Title_LoadGraphics
+name CD82 Title_DrawTextPage
+name D17F Title_WaitFrames
+name D1DA Title_FadeOut
+name D20D Title_FadeIn
+name D445 Title_CheckRegion
+name D473 Title_RunSequence
+name D54C Title_SoundTaskMain
+
+# 16-bit immediates that are pointers into the program (checked by hand; see `ptr` in bootmap.py)
+ptr AA4F AA22 -1   # Task_InitStack plants the return address of a task's main routine
+ptr BD27 BCE9
+ptr C3F8 C412 -1   # Util_Copy: return address for the MVN/RTL stub on the stack
+ptr C48C C4A6 -1   # Util_CopyFar: same
+ptr C524 C537 -1   # dead copy routine: same, RTS form
+ptrbyte A1FE lo A266     # Irq_Install writes JML Irq_Handler to $00:0104 one byte at a time
+ptrbyte A204 hi A266
+ptrbyte A20A bank A266

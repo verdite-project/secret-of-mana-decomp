@@ -1,0 +1,5 @@
+# Data ranges, syntax of db/modules/*/data.txt: <range> <type>. Generated.
+7E:A60D-7E:A615 ptr16
+7E:A6AF-7E:A6B7 ptr16
+7E:BCE9-7E:BD09 words
+7E:BE5A-7E:BE5B bytes
