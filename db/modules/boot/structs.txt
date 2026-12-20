@@ -1,0 +1,60 @@
+# Records of the boot/title program (review-b, from the routine headers and docs/boot-program.md;
+# each layout checked against the routines that bind it in context.txt).
+
+# Task description in the data section, copied by Task_Create (docs/boot-program.md, "Tasks").
+struct TaskRecord size=$0A
+  $00 3 mainRoutine        # 24-bit address of the main routine (ends with RTL)
+  $03 1 priority           # ready queue is sorted ascending
+  $04 2 exitRoutine        # same bank, 0 = none
+  $06 2 unused             # $0100 in every record but the idle task's; not read
+  $08 2 privateSize        # bytes of the private block, 0 = none
+end
+
+# Task control block (20 of them, 16 bytes each, heap). The list heads taskReadyHead and the
+# waiting list head are bare link words, so link must stay at offset 0.
+struct TaskBlock size=$10
+  $00 2 link
+  $02 1 state              # 1 running, 2 ready, 4 waiting for a message, 8 created, $10 ending, 0 free
+  $03 1 priority
+  $04 1 id                 # slot 2..21, gives the stack page
+  $05 1 creatorId
+  $06 2 savedStack
+  $08 2 privateBlock
+  $0A 2 messageQueue
+  $0C 2 timer
+end
+
+# Message (256 of 8 bytes).
+struct MsgRecord size=8
+  $00 2 link
+  $02 1 kind               # type or sender
+  $03 5 payload
+end
+
+# Sprite object (128 of 16 bytes; Spr_WriteOam).
+struct SprObject size=$10
+  $00 1 flags              # bits 6-7 flip, bit 1 size
+  $01 1 palette
+  $02 2 yPos
+  $04 2 xPos               # bit 8 goes to the OAM high table
+  $06 1 tile
+  $07 1 tilePage           # bit 0
+  $08 1 inUse
+  $0A 1 oamSlot
+  $0B 1 kind               # type given to Spr_Alloc; bits 0-1 OAM priority
+end
+
+# Deferred memory write node (32 of 8 bytes; Defer_Apply).
+struct DeferNode size=8
+  $00 1 link               # byte offset into the node block
+  $01 3 dest               # 24-bit destination
+  $04 1 count              # 0 = 256
+  $05 3 data               # up to 3 bytes inline, else the 24-bit source address
+end
+
+# Tilemap record (4 of 8 bytes, one per BG; Tmap_Init).
+struct TilemapRecord size=8
+  $00 1 vramUnit
+  $01 1 sizeCode           # 0 = 32x32, 1/2 = 64x32 or 32x64, 3 = 64x64
+  $02 2 buffer
+end

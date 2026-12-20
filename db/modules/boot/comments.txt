@@ -298,14 +298,15 @@
 7E:C985 head the node from +5, larger blocks are copied from the 24-bit source at +5.
 7E:C9E5 head Applies every node of the persistent list, then every node of the one-shot list,
 7E:C9E5 head freeing those. Called from the interrupt.
-7E:CA41 head Main of task record 7E:60BE (started by AltSeq_Init): loads a BG2 layer and fades
-7E:CA41 head it in from white; does not return.
+7E:CA41 head Main of task record 7E:60BE (started by AltSeq_Init): loads a BG1 layer and fades
+7E:CA41 head it in from black; does not return.
 7E:CA56 head Exit routine of task 7E:60BE: does nothing. RTL.
-7E:CA65 head Loads the layer: $11 4bpp tiles from 7E:57C0 ($220 bytes), palette from 7E:51A0,
+7E:CA65 head Loads the BG1 layer (layer codes $42 / $10: bits 2-3 = 0): $11 4bpp tiles from 7E:57C0 ($220 bytes), palette from 7E:51A0,
 7E:CA65 head a 32x32 tilemap of which 29 rows come from the bytes at 7E:60C8 (tile numbers).
-7E:CAF8 head Loads the layer and sets colour math: CGWSEL 0, CGADSUB $81 (add to BG1), COLDATA $FF
-7E:CAF8 head (white at full intensity).
-7E:CB2B head Waits 360 frames, then lowers the COLDATA intensity by one every 4 frames, for ever.
+7E:CAF8 head Loads the layer and sets colour math: CGWSEL 0 (fixed colour), CGADSUB $81 (bit 7 =
+7E:CAF8 head subtract, bit 0 = BG1), COLDATA $FF (all three channels at intensity 31): BG1 starts black.
+7E:CB2B head Waits 360 frames, then lowers the COLDATA intensity by one every 4 frames, for ever: with
+7E:CB2B head CGADSUB in subtract mode this fades BG1 in from black (AltSeq_Init enables TM = BG1, BG3, OBJ).
 7E:CC78 head Same as Timer_Stop (stores 1 in +0 of the timer). Unreferenced.
 7E:CE62 head Empty routine called by Title_TaskMain.
 7E:CE6B head In: X = band height, Y = centre / 2. Builds a TM HDMA table at 7F:030C through
@@ -346,3 +347,7 @@
 7E:D5F3 head enough free consecutive units and marks them. Out: A = first unit, $FF if none.
 7E:D678 head In: A = unit. Frees every unit with the same owner byte.
 7E:D6B3 head In: X = VRAM word address. Out: A = the owner byte of its 1K-word unit.
+7E:C412 head Resumes Util_Copy after the MVN it built in its stack frame: that code ends with RTL to this
+7E:C412 head   address (pushed as Util_CopyResume-1), so no instruction branches here.
+7E:C4A6 head Resumes Util_CopyFar after the MVN built in its stack frame (return address pushed at 7E:C48C).
+7E:C537 head Resumes Util_CopyBackward after the MVP built in its stack frame (return address pushed at 7E:C524).

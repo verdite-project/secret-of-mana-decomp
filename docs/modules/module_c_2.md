@@ -39,6 +39,14 @@ subsystem `ringmenu` (see `module_c_1.md`).
 - **Position display**: `Debug_ShowLeaderPosition` shows actor 0's xPos / yPos in hex when event
   flag `$F5` is set (digit tiles `D9:FF08`), called when the ring menu opens.
 
+## Local labels and operands (review-b)
+
+68 local labels named (loops, exits, ring cases); about 140 conditional branch targets inside
+long routines (`RingMenu_SetNameCode`, `Target_CheckCandidate`, `Shop_GetSelectedPrice`, ...)
+stay automatic. Inventory offsets count from 7E:CC00 (`characterNames`, the start of the saved
+block); they are written `inventoryHead-$24` so they do not read as names. In
+`Icons_ConvertTile` the X-indexed direct-page operands are byte offsets in a tile, written raw.
+
 ## Data
 
 `RingMenu_DisabledColours`, `RingMenu_FrameTileSlots` (rejected as code: it was a tier-2 seed),

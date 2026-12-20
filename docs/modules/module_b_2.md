@@ -28,5 +28,6 @@ effectPower / 4 - magicDefense / 2 (at least 20).
 
 - Object type `$EA` (magic-locked object opened by Analyzer, also checked by Spell_ApplyToTarget).
 - `Spell_LunarMagicHalveMaxMp` sits where the message table says "MP recovered" — the code
-  halves the caster's mpMax; not checked at run time.
+  halves the caster's mpMax. It is entry 8 of `Spell_LunarMagicEffects`, but `Spell_LunarMagic`
+  draws its index with `Random_Below(8)` (0-7), so it is never run (review-b).
 - `C1:0020` (AI restart with `$80 + slot`) and `C1:8000`.

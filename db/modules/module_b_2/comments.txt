@@ -92,7 +92,8 @@ C8:EDCB head Shortens or ends the buff timers, saberHits and wallCharges; attack
 C8:EDCB head recalculates when the saber ends; "Can't undo Wall" while a Wall remains.
 C8:EEB7 head COMBAT_FLAG_BARRIER: barrierHp = damage (at most hpMax), barrierReduction =
 C8:EEB7 head defence / 2 / spellTargetCount.
-C8:EEF5 head One of nine random effects (Spell_LunarMagicEffects) with its message.
+C8:EEF5 head One of the random effects of Spell_LunarMagicEffects with its message. The index is
+C8:EEF5 head   Random_Below(8), 0-7: the ninth entry (Spell_LunarMagicHalveMaxMp) is never chosen here.
 C8:EF2B head pendingHeal = hpMax for every living actor in slots 0-5.
 C8:EF48 head All four BUFF_*_UP on the target.
 C8:EF5E head All four BUFF_*_DOWN on the target.
@@ -101,7 +102,8 @@ C8:EF8A head STATUS_MOOGLE on slots 0-5.
 C8:EFA0 head STATUS_PYGMY on slots 0-2.
 C8:EFB6 head STATUS_TRANSFORMED on slots 3-5.
 C8:EFD0 head STATUS_UNCONSCIOUS on slots 0-5.
-C8:EFE6 head Halves the caster's mpMax.
+C8:EFE6 head Halves the caster's mpMax. Entry 8 of Spell_LunarMagicEffects, which Spell_LunarMagic never
+C8:EFE6 head   selects (its index is 0-7); no other reference.
 D0:4C82 head A spell reaches a target. In: X = caster, Y = target. Far, entry Spell_HitTargetEntry.
 D0:4C82 head Unless the target has COMBAT_FLAG_WALL (and the spell is not Mana Magic or Dispel
 D0:4C82 head Magic), runs Spell_ApplyToTarget and returns A = 0. A Wall uses a charge and, when an

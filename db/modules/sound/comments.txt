@@ -49,3 +49,4 @@ C3:060A head delay, feedback, volume and FIR set. Changes the echo buffer start,
 C3:060A head sample slots that now overlap the buffer, when the delay differs from soundEchoDelay.
 C3:067E head Uploads Sound_SfxSequenceBlock again to SOUND_ARAM_SFX_TABLE (a long song
 C3:067E head overwrote it).
+C3:0198 head Entered by branch from Sound_Dispatch (C3:0181); leaves through Sound_Exit.

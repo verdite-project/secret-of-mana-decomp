@@ -51,8 +51,9 @@ and the table D9:7F35) belongs to the set-up code that fills them.
 ## State
 
 `creditsStep`, `creditsScrollCount`, `creditsRowOffset`, `creditsPutOffset` (scope
-`credits`, both copies). DB:F900 uses 7E:0E7D/0E7F as scratch and z:$68-$6C (left unnamed:
-no D context is known for its caller).
+`credits`, both copies). DB:F900 runs in the set-up engine's scope (`scope=setupObj`, review-b): 7E:0F55 is
+`cellSlotTiles` and 7E:0E7D/0E7F the first `cellUploadQueue` entry (object_1); its direct-page
+scratch at D = $0200 is `tileBlockSourceCell` / `tileBlockDestSlot` / `tileBlockRowOffset`.
 
 ## Left automatic
 

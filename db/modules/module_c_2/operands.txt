@@ -56,3 +56,20 @@ D0:D999 Shop_Data+6
 D0:D9A6 Shop_Data+8
 D0:D9ED Stats_Armor+1
 D9:FD54 RingMenu_DisableRules+2
+# review-b: inventory offsets count from 7E:CC00 (start of the saved block); written relative to inventoryHead
+D0:D1DF inventoryHead-$24
+D0:D244 inventoryHead-$24
+D0:D288 inventoryHead-$24
+D0:D2A4 inventoryHead-$24
+D0:D4A5 inventoryHead-$24
+D0:D51B inventoryHead-$24
+D0:D6E7 inventoryHead-$24
+D0:D75A inventoryHead-$24
+D0:D76E inventoryHead-$24
+D0:D947 inventoryHead-$24
+D9:FCA8 inventoryHead-$24
+# review-b: X = tile row address in the icon tile buffer; $20/$21/$30/$31 are byte offsets (planes 2/3), not RAM
+D0:CAFB $20
+D0:CAFE $21
+D0:CB01 $30
+D0:CB04 $31

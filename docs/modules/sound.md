@@ -21,6 +21,10 @@ is reached through that direct page (context in `db/modules/sound/context.txt`).
 
 ## Flow
 
+(review-b: `Sound_PlaySong` (`C3:0198`), reached by a branch from `Sound_Dispatch`, is now a
+routine of its own; it was an entry inside the 11-byte `Sound_Exit`.)
+
+
 - `Sound_InitBody`: waits for the IPL signature `$BBAA` (about `$800` polls). If it never
   comes, the driver is already running: when `soundSampleBase` still matches slot 0 and the
   last command was `STOP_ALL`, it just ends the open transfer and sends `STOP_ALL` again

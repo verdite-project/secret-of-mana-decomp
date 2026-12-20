@@ -40,17 +40,14 @@ Static analysis only; nothing here was checked in an emulator.
 | `C0:009F` | `Dialogue_BindWindowObjectFar` | object engine `C2:3D3C` |
 | `C0:0075` | JML `C1:0018` | reload the boot program (event op_1F default) |
 
-Stubs into other modules (final target in brackets): `0012` (`C0:6433`), `0015`
-(`C0:6594`), `0018` (`C0:3872` -> random `C0:38A0`), `001B` (`D0:4D9E`), `001E`
-(`C0:3F94`), `0021` (`C0:4C28`), `0024` (`C8:E1ED`), `0027` (`C0:5BCA`), `002A`
-(`C0:54E7`), `002D` (`C0:3A79`), `0030` (`C0:5745`), `0033`/`0042`/`0069` (`C0:385D`, a
-bare RTL), `0036` (`C0:4530`), `0039` (`C0:4D72`), `003C` (`C0:457C`), `003F`
-(`C0:55EC`), `0045` (`C0:38CE`), `0048`/`004B`/`004E` (shop modes 1/2/3, `C0:6617`,
-`663E`, `6653`), `0051` (`C0:64BD` give item), `0054` (`D0:4C82`), `0057` (`C0:39CF`
-gold), `005A` (`C0:4CB8`), `005D` (`C0:57C9`), `0060` (`C0:5D46`), `0063` (`C0:419C`),
-`0066` (`C8:E0B0`), `006C` (`C0:45D6`), `006F` (`C0:4177`), `0072` (`C0:3E35`). Only
-those whose target is known are named (`Stub_<target name>`); the rest should be named
-by the coordinator once the owners of `module_b_1`/`module_c_1` name the targets.
+Stubs into other modules: every entry of `C0:0012-0072` whose final target is a routine is
+named `Stub_<final target>` (review-b; e.g. `C0:001B` `Stub_Spell_BeginCast` -> `C0:3803` ->
+`JML C0:3862` -> `D0:4D9E`). The `<target>Far` form proposed in the hand-offs was not used:
+names such as `Spell_BeginCastFar`, `Random_NextFar` and `Treasure_OpenFar` already belong to
+the JML trampolines and JSL wrappers of `module_b_1`, and `Stub_` is the table convention of
+this table and of engine_4's `C1:8000` table. `0033`, `0042`, `0069` lead to `Combat_NoOp`
+(a bare RTL) and stay automatic. `C0:00A2` is `Jump_Ui_NoOp` -> `Ui_NoOp` (`C0:00B9`, RTL),
+called every frame by `DialogueAnchor_Update`.
 
 ## State
 
@@ -75,13 +72,13 @@ by the coordinator once the owners of `module_b_1`/`module_c_1` name the targets
 |---|---|---|
 | 0 | file screen | entered by `Title_RunFileSelect`; idle timeout returns to the title |
 | 1 | save screen | entered by `Menu_RunSaveScreen`; B goes to state 10 |
-| 2 | second file-screen state | Y returns to state 0; purpose not identified |
+| 2 | load slot list (file screen, "continue") | Y returns to state 0 (ui_2 `FileSubmenu_Init`) |
 | 3 | naming | entered with mode 0 from event op_1F $00-$02; add/delete characters, up to 6 |
 | 4 | action grid | 4x4 cell cursor (`actionGridCell`), checkerboard widget `Menu_WidgetCheckerGrid` |
 | 5 | window edit | Up/Down change `windowStyle`, Left/Right its pattern, A/X/Y + Left/Right a colour component |
 | 6 | controller edit | A/B/X/Y picks, the same button twice selects (`controllerEditPick`) |
 | 7 | status | B cycles `menuCharacter` |
-| 8, 9 | two pages switched with R/L (state 8 not for character 0) | two-column item cursor; content not identified |
+| 8, 9 | magic-level page (not for character 0) / weapon-level page, switched with R/L | `MENU_STATE_MAGIC_LEVELS` / `MENU_STATE_WEAPON_LEVELS` (ui_2 `MagicLevels_Init` / `WeaponLevels_Init`) |
 | 10 | save confirmation | B saves (C7:55D6) and stores the slot in SRAM `$307FFF` |
 
 State names 4, 6 and 7 come from the input handling and the help-text list (title, save,
@@ -96,16 +93,16 @@ accepted), 8 play song $12. Names of 4-6 follow their use in the choice code.
 
 ## Left automatic (with reason)
 
-- Stubs `0012-0072` listed above whose targets are not named (25 routines): target in
-  another module, behaviour not established.
-- `0033`, `0042`, `0069`: lead to a bare RTL (`C0:385D`); `0078`, `00B9` (and its stub
-  `00A2`): bare RTL, `0078` unreferenced, followed by `$FF` padding.
-- `1663`: empty routine (RTS) called as a print step and from `Menu_RenderTextLine`.
-- `266D`, `267B`, `2689`, `2697` (+ far wrapper `2AF6`), `26A5`: menu widgets 4-8, each
-  draws one fixed tile block from a C7 table; the pictures were not identified.
-- `2985`: state 9 with character 0 only, writes tile byte $14 into 20 bytes of two
-  tilemap rows; meaning not established.
-- `2A14`: counts nibbles equal to 1 in 4 SRAM bytes at `$3060CB+X` (caller `C7:5B1F`).
+- `0033`, `0042`, `0069`: lead to a bare RTL (`C0:385D`); `0078`: bare RTL, unreferenced,
+  followed by `$FF` padding.
+- `266D`, `267B`, `2689`, `26A5`: menu widgets 3-5 and 7, each draws one fixed tile block from
+  a C7 table; the pictures were not identified. (Widget 6, `2697`, is the controller screen's
+  option picture: `Menu_WidgetOptionPicture`, far form `Menu_DrawOptionPictureFar` at `2AF6`.)
+- `2985`: state 9 (weapon levels) with character 0 only, writes tile byte $14 into 20 bytes of
+  two tilemap rows; meaning not established.
+
+Named by review-b: `1663` `Print_NoOp` (empty print step), `2A14` `Save_CountSlotFlags`
+(event flags $90-$97 equal to 1 in a save slot).
 
 ## Not understood
 
