@@ -10,6 +10,11 @@
 .export Title_InitTilemapAndPalettes, Pic_CopyTilemapRows, Pic_DecodeMacroblock
 .export Pic_ConvertMacroblock
 
+; Takes a free request from dmaRequestPool (first with type 0). In: A low = type (1-5), A high
+; = group: 1-$20 also counts the request in dmaGroups, $FF means do not wait. When the pool is
+; full it kicks the queue (Dma_Kick) and waits a frame until one frees, unless group is $FF.
+; Sets type, group and dmap / vmainOrChannel / bbad from the per-type tables at 7E:5EB4/5EB9/5EBE;
+; type 5 (HDMA) also claims a channel (Dma_AllocHdmaChannel). Out: X = request, 0 if none.
 Dma_AllocRequest:
     phd
     php
@@ -116,6 +121,10 @@ Dma_AllocRequest:
     pld
     rts
 
+; Frees DMA request X (0 = nothing): uncounts it from its dmaGroups counter (groups 1-$20;
+; note a counter that drops to 1 is stored as 0), for type 5 (HDMA) clears its channel bit in
+; hdmaEnableShadow, its hdmaChannelOwners entry and, for channel 0, hdmaChannel0Request;
+; then clears DmaRequest::type. HDMAEN itself is left to Dma_RunQueue.
 Dma_FreeRequest:
     phd
     php
@@ -188,6 +197,10 @@ Dma_FreeRequest:
     pld
     rts
 
+; Submits DMA request X (0 = nothing). Type 5 (HDMA): programs the channel in
+; vmainOrChannel from the request and enables it in hdmaEnableShadow (channel 0 also
+; sets hdmaChannel0Request). Other types: sets type bit 7 and appends X to dmaQueue
+; with interrupts off.
 Dma_Submit:
     phd
     php
@@ -268,6 +281,9 @@ Dma_Submit:
     pld
     rts
 
+; With interrupts off: when the pool exists and requests are queued, runs them at once
+; (Dma_RunQueueNow) if dmaRunImmediately, else latches them for the IRQ (Dma_LatchQueue).
+; Then lets a pending IRQ in (plp) with irqWindowCount raised around it.
 Dma_Kick:
     phd
     php
@@ -334,6 +350,12 @@ Dma_RunQueueNow:
     pld
     rts
 
+; Runs the latched requests (dmaActiveCount of them, from dmaQueue) on DMA channel 0 with
+; HDMA off: per type sets VMADD (1), CGADD (2), WMADD (3) or OAMADD (others) and VMAIN.
+; Stops early when a transfer would end at or past the scanline limit or vblank is over.
+; In: A = $106 - scanline limit ($0107 = no limit). Out: dmaActiveCount = transfers done.
+; Re-submits hdmaChannel0Request (channel 0 was borrowed) and restores HDMAEN from
+; hdmaEnableShadow.
 Dma_RunQueue:
     phd
     php
@@ -520,6 +542,10 @@ Dma_RunQueue:
     pld
     rts
 
+; Releases the transfers Dma_RunQueue completed: for each of the first dmaActiveCount
+; queue entries frees the source block when type bit 3 is set (Mem_Free) and the request
+; (Dma_FreeRequest); then moves the rest of dmaQueue down, lowers dmaQueuedCount and clears
+; dmaActiveCount.
 Dma_ReleaseDone:
     phd
     php
@@ -606,7 +632,7 @@ AltSeq_TaskMain:
     pld
     rtl
 
-; Exit routine of the second sequence's task. RTL.
+; Exit routine of the second sequence's task: does nothing. RTL.
 AltSeq_TaskExit:
     phd
     php
@@ -624,8 +650,9 @@ AltSeq_TaskExit:
     pld
     rtl
 
-; Places 4 sprite objects (type $0B, list in 7F:007E) from one of three 12-byte sets of
-; the table at 7E:5EEE chosen by Rng_Below(3), and shows them (Spr_Update).
+; Places 4 sprite objects (type $0B, list altSceneSprites) from one of three 12-byte sets of
+; the table at 7E:5EEE chosen by Rng_Below(3), 3 bytes per sprite: y (+ $38), x,
+; tile (bits 0-5) | flags (bits 6-7); shows each (Spr_Update).
 AltSeq_PlaceSceneSprites:
     phd
     php
@@ -697,8 +724,9 @@ AltSeq_PlaceSceneSprites:
     pld
     rts
 
-; Allocates $2E object tiles and queues the DMA of 7E:5200 ($5C0 bytes) to them, loads a
-; palette from 7E:5160 and allocates the two object lists 7F:007C (16) and 7F:007E (4).
+; Allocates $2E 4bpp object tiles and queues the DMA of 7E:5200 ($5C0 bytes) to them, loads
+; and uploads a palette from 7E:5160 and allocates the zeroed object lists altStarList (16
+; entries) and altSceneSprites (4).
 AltSeq_LoadSpriteGraphics:
     phd
     php
@@ -754,7 +782,7 @@ AltSeq_LoadSpriteGraphics:
     rts
 
 ; Creates 16 small sprite objects of type $0B (stars): x random 0-255, y $38-$9F, tile
-; $1C-$1F at random; keeps them in the list at 7F:007C.
+; $1C-$1F at random; keeps them in the list altStarList.
 AltSeq_SpawnStars:
     phd
     php
@@ -810,9 +838,9 @@ AltSeq_SpawnStars:
     pld
     rts
 
-; Builds a 16-line HDMA table from the counts at 7E:5ECD and the colours at 7E:51C0
-; and starts two HDMA channels: CGDATA from that table (mode 2) and CGADD from 7E:5ECD.
-; The result is a per-band background colour.
+; Builds a 16-entry HDMA table (line count from every other byte of the CGADD table at
+; 7E:5ECD, colour word from 7E:51C0) in a new heap block and starts two HDMA channels:
+; CGDATA from that block (mode 2) and CGADD from 7E:5ECD, i.e. a per-band background colour.
 AltSeq_StartGradientHdma:
     phd
     php
@@ -1097,10 +1125,11 @@ Pic_TaskExit:
     pld
     rtl
 
-; Main of the picture task: builds the Huffman tree from D2:E536, opens the bit stream
-; after it, reads the 232-colour palette, builds the nearest-colour lookup and uploads
-; the palette, tells its creator (message type 2) and waits for the reply, decodes the
-; picture (Pic_Decode), reports again (type 4) and cleans up.
+; Main of the picture task: builds the Huffman tree from Gfx_TitlePictureStream, opens the
+; bit stream after it (state at X = $80), reads the 232-colour palette, builds the
+; nearest-colour lookup and uploads the palette, tells its creator (message type 2) and
+; waits for the reply, decodes the picture (Pic_Decode), reports again (type 4), waits for
+; the reply and cleans up. RTL.
 Pic_TaskMain:
     phd
     php
@@ -1270,8 +1299,9 @@ Pic_CopyTilemapRows:
     pld
     rts
 
-; Positions the group's 9 sprite objects: frame (local $01) selects a 9-entry list of
-; 2-byte pieces at 7E:5F26 (6-bit x/y offset plus flip bits) added to the group's x/y.
+; Positions the group's 9 sprite objects: frame (z:$01) selects a 9-entry list of 2-byte
+; pieces at 7E:5F26 (6-bit y/x offsets plus flip bits, XORed with z:$00) added to the
+; group's y (z:$07) and x (z:$0A). Runs on the Flyer task's direct page (Task_SetDirectPage).
 Flyer_PlaceObjects:
     php
     rep #$20
@@ -1324,7 +1354,7 @@ Flyer_PlaceObjects:
     plp
     rts
 
-; Frees the group's 9 sprite objects (locals $0C-$1D).
+; Frees the group's 9 sprite objects (z:$0C-$1D of the Flyer task's direct page).
 Flyer_FreeObjects:
     php
     sep #$20
@@ -1345,9 +1375,9 @@ Flyer_FreeObjects:
     plp
     rts
 
-; Creates the 9 sprite objects of a group (type 1) and starts it below the screen
-; (y $100, x $20-$5F) with a random velocity: x -0.5..0, y -4..-2 pixels per frame
-; (8.8 fixed point in locals $02-$05).
+; Creates the 9 sprite objects of a group (type 1, palette 7, tiles $F2-$F0 then $BF-$BA)
+; and starts it right of the screen (x $100, y $20-$5F) with a random velocity: y -0.5..0,
+; x -4..-2 pixels per frame (8.8 fixed point in z:$02-$03 and z:$04-$05). D = task page.
 Flyer_Init:
     php
     sep #$20
@@ -1409,7 +1439,8 @@ Flyer_Init:
     plp
     rts
 
-; Moves the group by its velocity (24-bit positions in locals $06-$0B) and places it.
+; Places the group, then moves it by its velocity: y (24-bit at z:$06-$08) += z:$02-$03,
+; x (z:$09-$0B) += z:$04-$05, both sign-extended. D = the Flyer task's page.
 Flyer_Move:
     php
     sep #$20
@@ -1424,9 +1455,9 @@ Flyer_Move:
     sta z:$07
     lda z:$03
     and #$80
-    beq @addXHigh
+    beq @addYPosHigh
     lda #$FF
-@addXHigh:
+@addYPosHigh:
     adc z:$08
     sta z:$08
     lda z:$04
@@ -1438,18 +1469,18 @@ Flyer_Move:
     sta z:$0A
     lda z:$05
     and #$80
-    beq @addYHigh
+    beq @addXPosHigh
     lda #$FF
-@addYHigh:
+@addXPosHigh:
     adc z:$0B
     sta z:$0B
     plp
     rts
 
-; Main of task record 7E:5F1C (ten at a time from Title_StartFlyers): waits a random
-; number of frames, creates a 9-piece sprite group and moves it up every other frame,
-; stepping its frame 0-9 every 4 moves, until it is above the screen; then frees it and
-; tells its creator.
+; Main of task record 7E:5F1C (ten at a time from Title_StartFlyers): on its own direct page,
+; waits a random 0-255 frames, creates a 9-piece sprite group and moves it every other
+; frame, stepping its frame 0-9 every 4 moves, until it is past the left edge (x < -$28);
+; then frees it and sends its creator a message. RTL.
 Flyer_TaskMain:
     phd
     php
@@ -1523,8 +1554,8 @@ Flyer_TaskExit:
     pld
     rtl
 
-; Copies the 64-byte quantisation table from 7E:5FCA to 00:1D00 (decoder DB = 0) and
-; clears 00:1D40.
+; Copies the 64-byte quantisation table from 7E:5FCA to picQuantTable (DB = 0 inside) and
+; clears the byte after it, the terminator Pic_Dequantise stops at.
 Pic_CopyQuantTable:
     phd
     php
@@ -1580,8 +1611,9 @@ Pic_EndQuantTable:
     pld
     rts
 
-; In: A = previous DC value, X = bit stream, D = 64-byte block. Reads 64 values with
-; Huff_ReadValue in zigzag order into the block; the first is added to A (DC delta).
+; Reads 64 values with Huff_ReadValue in zigzag order into the block (16-bit words at D);
+; the first is a DC delta added to A. In: A (16-bit) = previous DC value, X = bit stream,
+; D = block. Out: A = this block's DC value. No frame of its own.
 Pic_ReadCoefficients:
     sta z:$00
     jsr Huff_ReadValue
@@ -1717,7 +1749,8 @@ Pic_ReadCoefficients:
     lda z:$00
     rts
 
-; Multiplies every value of the block (D) by the quantisation table byte at its position.
+; Multiplies every word of the block at D by the quantisation byte at its position
+; (picQuantTable, up to its 0 terminator) with the PPU multiplier (M7A x M7B). DB = 0.
 Pic_Dequantise:
     phd
     tdc
@@ -1752,7 +1785,8 @@ Pic_Dequantise:
     pld
     rts
 
-; 8x8 inverse Walsh-Hadamard transform of the block at D, in place.
+; 8x8 inverse Walsh-Hadamard transform of the block at D (page-aligned), in place: columns
+; into $80-$FF of the page as scratch, then rows back, rounded (+4) and divided by 8.
 Pic_InverseTransform:
     rep #$20
     .a16
@@ -2130,8 +2164,9 @@ Pic_DecodeBlock:
     plx
     rts
 
-; In: X = 64 pixels of 4 bytes. Maps every pixel to a palette index (Pic_MapColour),
-; turns the 8x8 indices into 8bpp tile planes and uploads them (Pic_UploadBlockTiles).
+; Maps the 64 pixels (4 bytes each) of a converted block to palette numbers (Pic_MapColour),
+; storing them over the start of the buffer, turns the 8x8 numbers into an 8bpp tile at
+; buffer + $C0 and uploads it (Pic_UploadBlockTiles). In: X = buffer (a luminance block).
 Pic_EmitBlockTiles:
     phd
     php
@@ -2237,8 +2272,8 @@ Pic_EmitBlockTiles:
     pld
     rts
 
-; Decodes one macroblock: four luminance blocks into 00:1600-19FF (DC chain in 00:0110)
-; and two colour blocks into 00:1A00 and 00:1B00 (DC chains in 00:0112, 00:0114).
+; Decodes one macroblock: four luminance blocks into 00:1600-19FF (DC chain picDcLuma) and
+; the two colour blocks picBlockCb and picBlockCr (DC chains picDcCb, picDcCr). DB = 0.
 Pic_DecodeMacroblock:
     phd
     .a16
@@ -2269,7 +2304,8 @@ Pic_DecodeMacroblock:
     pld
     rts
 
-; Turns the two colour blocks into per-pixel red/green/blue offsets.
+; Turns the two colour blocks into the 64 per-2x2-pixel offsets of picColourOffsets (4 bytes
+; each): red = Cr/2, green = -(Cr/4 + Cb/8), blue = Cb/2. DB = 0.
 Pic_ComputeColourOffsets:
     phd
     php
@@ -2321,8 +2357,10 @@ Pic_ComputeColourOffsets:
     pld
     rts
 
-; In: X = luminance block, Y = output. Adds the colour offsets to luminance / 4 and
-; clamps to 6-bit components, then emits the 8x8 tile (Pic_EmitBlockTiles).
+; Converts a luminance block in place into 64 pixels of 4 bytes: luminance/4 plus the colour
+; offsets of its quadrant; when a sum leaves 0-$3F all three components are shifted by the
+; excess, then halved to 0-31. Then emits the 8x8 tile (Pic_EmitBlockTiles).
+; In: X = luminance block, Y = its quadrant in picColourOffsets (only the low byte + $70 is used).
 Pic_ConvertBlockPixels:
     phd
     php
@@ -2536,8 +2574,9 @@ Pic_ConvertBlockPixels:
     pld
     rts
 
-; Converts the decoded macroblock to pixels: colour offsets, then the four luminance
-; blocks into the 16x16 pixel buffer at 00:1C00.
+; Converts the decoded macroblock: colour offsets (Pic_ComputeColourOffsets), then each of the
+; four luminance blocks with its quadrant of picColourOffsets into pixels and tiles
+; (Pic_ConvertBlockPixels).
 Pic_ConvertMacroblock:
     phd
     php

@@ -11,8 +11,8 @@
 .export Pic_MapColour, View_Init, Title_DrawRegionMessage, Title_DrawPauseMarker, Dma_Init
 .export Dma_AllocHdmaChannel
 
-; Allocates the table of the 8 tile-memory areas (8 bytes each, zero-filled) and
-; keeps it in 7F:0016. Area: +0 first VRAM allocator unit, +1 units, +2 depth
+; Allocates the table of the 8 tile-memory areas (TileArea, 8 bytes each, zero-filled) and
+; keeps it in tileAreas. Area: +0 first VRAM allocator unit, +1 units, +2 depth
 ; (1 = 2bpp, 2 = 4bpp, 3 = 8bpp), +4 next tile to try, +6 tile owner map.
 Tile_InitAreas:
     phd
@@ -583,8 +583,8 @@ Tile_UploadTile:
     pld
     rts
 
-; Allocates the picture colour buffers: a $34-byte list of search offsets (7F:0018)
-; and the 232-entry palette, 4 bytes per colour (7F:001A).
+; Allocates the picture colour buffers: a $34-byte list of search offsets (picSearchOffsets)
+; and the $400-byte palette buffer, 4 bytes per colour (picPalette).
 Pic_InitColours:
     phd
     php
@@ -634,7 +634,7 @@ Pic_FreeColours:
 
 ; Reads one colour component of the picture palette: A values from the Huffman
 ; stream (Huff_ReadValue), each added to the previous, stored every 4 bytes.
-; In: A = count, Y = destination. Stack frame without locals.
+; In: A = count, X = bit reader, Y = destination. Stack frame without locals.
 Pic_ReadColourComponent:
     phd
     php
@@ -674,8 +674,8 @@ Pic_ReadColourComponent:
     pld
     rts
 
-; Reads the 232-colour palette at the start of the picture stream: three passes,
-; one per component, into the palette buffer (7F:001A).
+; Reads the 232-colour palette at the start of the picture stream: three passes, one
+; per component, into picPalette. In: X = bit reader (HuffReader).
 Pic_ReadPalette:
     phd
     php
@@ -714,7 +714,7 @@ Pic_ReadPalette:
     rts
 
 ; Turns a colour (3 bytes, components 0-31) into its index in the colour lookup
-; table at 7F:8000: the top 4 bits of each component. In: X = colour. Out: X = index.
+; table picColourLookup: the top 4 bits of each component. In: X = colour. Out: X = index.
 Pic_GetLookupIndex:
     phd
     php
@@ -1002,7 +1002,8 @@ Pic_SpreadOffsetSigns:
     rts
 
 ; Spreads an offset and its two rotations (components shifted by one and two places),
-; each with all signs. In: X = offset. Out: A = entries filled.
+; each with all signs; the rotations are skipped when the first is already listed.
+; In: X = offset. Out: A = entries filled.
 Pic_SpreadOffsetRotations:
     phd
     php
@@ -1088,7 +1089,7 @@ Pic_SpreadOffsetRotations:
     pld
     rts
 
-; Clears the colour lookup table (7F:8000, $8000 bytes).
+; Clears the colour lookup table (picColourLookup, $8000 bytes).
 Pic_ClearLookup:
     phd
     php
@@ -1174,8 +1175,8 @@ Pic_BuildLookup:
     pld
     rts
 
-; Packs the 232 palette colours into a buffer (7F:001C) and queues a CGRAM DMA of
-; it to colours $0F-$F6.
+; Packs the 232 palette colours into a $200-byte buffer (picPackedPalette) and queues a
+; CGRAM DMA (type $0A) of it to colours $0F-$F6.
 Pic_UploadPalette:
     phd
     php
@@ -1242,8 +1243,8 @@ Pic_UploadPalette:
     rts
 
 ; Finds the palette colour nearest to a colour (sum of squared component distances)
-; and stores its number in the lookup table. In: X = lookup index, Y = colour.
-; Out: A = colour number.
+; and stores its number in picColourLookup. In: X = lookup index, Y = colour (read
+; with the caller's DB). Out: A low = colour number ($0F-$F6).
 Pic_FindNearestColour:
     phd
     php
@@ -1408,10 +1409,10 @@ Pic_MapColour:
     pld
     rts
 
-; In: A = two signed bytes (low -> 7F:0020/21, high -> 7F:001E/1F), X -> 7F:0024,
-; Y -> 7F:0022; clears 7F:0026 and 7F:0034 and stores the address of a 32-byte block
-; (Mem_Alloc) in viewBufferPtr (7F:0030). Called with A = 0, X = $100, Y = $E0 (screen
-; size) by both sequences; nothing else in the program reads these variables.
+; Stores the view parameters and allocates a 32-byte view block. In: A = two signed bytes
+; (low -> 7F:0020/21, high -> 7F:001E/1F, sign-extended), X -> 7F:0024, Y -> 7F:0022; clears
+; 7F:0026 and 7F:0034 and keeps the block (Mem_Alloc) in viewBufferPtr. Called with A = 0,
+; X = $100, Y = $E0 (screen size) by both sequences; nothing in the program reads these.
 View_Init:
     phd
     php
@@ -1598,9 +1599,10 @@ Title_StopHdmaTable:
     pld
     rts
 
-; Sets up the text crawl's raster effects: an HDMA of BG2VOFS from 7F:0056, three
-; CGDATA gradients (7E:5C93/5CC7/5CFB) with their CGADD table (7E:5C75), TS
-; (7E:5C64) and window (7E:5C53) tables, and window / colour math registers.
+; Sets up the text crawl's raster effects: initialises crawlScrollTable and starts its HDMA to
+; BG2VOFS, three CGDATA gradients (7E:5C93/5CC7/5CFB) with their CGADD table (7E:5C75) under
+; SEI, heap copies of the TS (7E:5C64) and WH1 (7E:5C53) tables with their HDMAs, and queues
+; WH0, WH1, CGWSEL, CGADSUB, TMW and W12SEL.
 Crawl_StartHdma:
     phd
     php
@@ -1898,8 +1900,9 @@ Title_WaitFramesWhilePaused:
     pld
     rts
 
-; Sets the colour of the crawl's three gradients and window table for one step:
-; word +4 of each table from four tables at 7E:5DA0-5E1F. In: X = step * 2.
+; Sets the colour of one crawl fade step: word +4 of each of the four titleGradientSlots
+; tables from the step tables at 7E:5DA0/5DE0/5E20/5E60 (32 words each); a slot whose table
+; is 0 (the fourth is never started) is skipped. In: X = step * 2. X preserved.
 Crawl_SetColourStep:
     phd
     php
@@ -1942,7 +1945,8 @@ Crawl_SetColourStep:
     pld
     rts
 
-; The same for the captions (word +7 of each table). In: X = step * 2.
+; As Crawl_SetColourStep for the captions: word +7 of each gradient table, same step
+; tables. In: X = step * 2. X preserved.
 Caption_SetColourStep:
     phd
     php
@@ -1985,10 +1989,11 @@ Caption_SetColourStep:
     pld
     rts
 
-; Scrolls the crawl by one text line: BG2 scroll steps of 8 pixels with frame waits,
-; fading the bottom gradient in and out (Crawl_SetColourStep); special handling at
-; lines $26-$2B (last line) and a closing line from string $19E/$1A0.
-; In: X = tilemap buffer.
+; Scrolls the crawl by one text line (crawlLineCount += 1): crawlScrollFine from -8 up to 0,
+; 8 frames a pixel. Lines $26-$2A instead draw string $1A0 into the row at X + $80 and fade
+; every gradient in (Crawl_SetColourStep, 32 steps), or once faded in open the window and
+; scroll normally; line $2B closes the window, fades out and draws string $19E.
+; In: X = tilemap row buffer. All waits go through Title_WaitFramesWhilePaused.
 Crawl_ScrollLine:
     phd
     php
@@ -2120,7 +2125,9 @@ Crawl_ScrollLine:
     pld
     rts
 
-; Stops the crawl's HDMA channels and resets the window and colour math registers.
+; Stops the crawl's HDMA channels (scroll, three gradients, CGADD, TS, WH1) and resets
+; WH0, CGWSEL, CGADSUB, TMW and W12SEL. The heap copies crawlSubScreenTable and
+; crawlWindowTable are not freed.
 Crawl_StopHdma:
     phd
     php
@@ -2410,8 +2417,8 @@ Caption_TaskExit:
     pld
     rtl
 
-; Draws the 50 Hz warning: three text lines from string $215 on into rows 30, 34
-; and 38 of a tilemap buffer. In: X = buffer.
+; Draws the 50 Hz warning: three text lines from string $215 on into tilemap rows 15, 17
+; and 19 (offsets $3C0/$440/$4C0) of a buffer. In: X = buffer.
 Title_DrawRegionMessage:
     phd
     php
@@ -2455,8 +2462,8 @@ Title_DrawRegionMessage:
     pld
     rts
 
-; Draws or clears the pause marker: string $1A2 (A nonzero) or the blank line $19E
-; into row 30 of a tilemap buffer. In: A = shown, X = buffer.
+; Draws or clears the pause marker: string $1A2 (A low nonzero) or the blank line $19E
+; into tilemap row 15 (offset $3C0) of a buffer. In: A = shown, X = buffer.
 Title_DrawPauseMarker:
     phd
     php
@@ -2489,6 +2496,9 @@ Title_DrawPauseMarker:
     pld
     rts
 
+; Sets up the DMA system: a zeroed pool of 32 requests of 16 bytes (dmaRequestPool), a zeroed
+; $60-byte block holding dmaQueue ($40 bytes) and the 32 group counters after it (dmaGroups),
+; a $C0-byte block nothing uses (dmaUnusedBlock); clears dmaQueuedCount.
 Dma_Init:
     phd
     php
@@ -2525,6 +2535,7 @@ Dma_Init:
     pld
     rts
 
+; Frees the three DMA blocks Dma_Init allocated. Unreferenced.
 Dma_Shutdown:
     phd
     php
@@ -2548,8 +2559,9 @@ Dma_Shutdown:
     pld
     rts
 
-; Allocates a DMA group: the first free byte of the 32-byte table at 7F:0068.
-; Out: A = group number. Unreferenced.
+; Meant to claim the first free group counter in the dmaGroups block, but the scan never
+; advances X: it marks counter 0 and returns A = 1 when that is free, else A = $21 with
+; nothing marked. Unreferenced.
 Dma_AllocGroup:
     phd
     php
@@ -2584,6 +2596,9 @@ Dma_AllocGroup:
     pld
     rts
 
+; Claims a free HDMA channel for request X: scans hdmaChannelOwners from channel 7 down,
+; records the current task as owner and stores the channel bit in DmaRequest::vmainOrChannel.
+; Out: X = request, or X = 0 (and DmaRequest::type cleared) when all 8 are taken.
 Dma_AllocHdmaChannel:
     phd
     php
