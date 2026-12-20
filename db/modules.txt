@@ -8,7 +8,10 @@
 #           DC:0000 and DD:0000 (graphics pools addressed as bank start + computed offset: C1:F5E3
 #           DMAs from DC:0000 + n*$80; Map_TileGraphicsLists pool entries 1C:0000/1D:0000),
 #           D5:0000-DA:FFFF (sprite tile pools: type records give the first tile as a 64-byte unit
-#           number and bank - $D5, docs/formats/graphics.md)
+#           number and bank - $D5, docs/formats/graphics.md), DC:0000-DF:FFFF (map tiles: type 6 run
+#           lists address DC:0000 + index * 32 through banks DC-DF), C6:7D80-C7:5000 (world map: pointer
+#           words at C6:8000 with bank bits at C6:7FC0, read by RAM code copied from C0:9A60), C6:0000-4000
+#           (world map tiles, C1:F83C reads bank $C6 + computed offset)
 # run=BB  = bank the code executes in when that is not the bank of the range: the upper
 #           halves of $C0-$C2 run as $00-$02 (mirror banks)
 # image   = for programs that run from RAM (not part of the ROM layout)
@@ -65,10 +68,11 @@ C3:0000-C3:06C8  sound       sound/sound_c30000.s
 C3:06C8-C4:0000  data        data/bank_c3_06c8.s           
 C4:0000-C5:0000  data        data/bank_c4_0000.s           
 C5:0000-C6:0000  data        data/bank_c5_0000.s           
-C6:0000-C6:4000  data        data/bank_c6_0000.s           
+C6:0000-C6:4000  data        data/bank_c6_0000.s            fixed
 C6:4000-C6:46EA  module_h    module_h/module_h_c64000.s    
-C6:46EA-C7:0000  data        data/bank_c6_46ea.s           
-C7:0000-C7:5000  data        data/bank_c7_0000.s           
+C6:46EA-C6:7D80  data        data/bank_c6_46ea.s           
+C6:7D80-C7:0000  data        data/bank_c6_7d80.s            fixed
+C7:0000-C7:5000  data        data/bank_c7_0000.s            fixed
 C7:5000-C7:5FFD  ui_2        ui/ui_c75000.s                
 C7:5FFD-C7:7129  ui_2        ui/ui_c75ffd.s                
 C7:7129-C8:0000  data        data/bank_c7_7129.s           
@@ -115,9 +119,8 @@ DC:0000-DC:F927  data        data/bank_dc_0000.s            fixed
 DC:F927-DC:FA8F  module_e_3  module_e/module_e_dcf927.s    
 DC:FA8F-DD:0000  data        data/bank_dc_fa8f.s           
 DD:0000-DE:0000  data        data/bank_dd_0000.s            fixed
-DE:0000-DF:0000  data        data/bank_de_0000.s           
-DF:0000-E0:0000  data        data/bank_df_0000.s           
-
+DE:0000-DF:0000  data        data/bank_de_0000.s            fixed
+DF:0000-E0:0000  data        data/bank_df_0000.s            fixed
 # The boot/title program: LZ blob at C7:7C00, runs from RAM at 7E:8000.
 # Its trace seeds, names, data types and variables are kept by the boot analysis in db/boot/
 # (see docs/boot-program.md); the files are read as part of this module.

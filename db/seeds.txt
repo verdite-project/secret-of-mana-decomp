@@ -99,3 +99,5 @@ ptrfield C1:643E ptr16 bank=C2
 ptrfield C1:6462 ptr16 bank=C2
 ptrfield C1:64FD ptr16 bank=C2
 ptrfield C1:6501 ptr16 bank=C2
+# C1:F9E1 starts DMA channel 7 with X = source address; the bank was stored to A1B7 ($4374) before.
+ptrarg C1:F9E1 X bank=$4374

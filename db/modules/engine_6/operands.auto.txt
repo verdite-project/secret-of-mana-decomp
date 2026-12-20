@@ -1,3 +1,11 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
 C1:F2E4 data_C1F3C9,$7E0000  # mvn bank of C1:F2E4
+C1:F6DA .loword(data_C66C00)  # ptr24 low word to C1:F6DA, used by [$4372]
+C1:F6EC ^data_C66C00  # ptr24 bank byte of the pointer at C1:F6DA
+C1:F77C .loword(data_D27F00)  # ptr24 low word to C1:F77C, used by [$4372]
+C1:F788 ^data_D27F00  # ptr24 bank byte of the pointer at C1:F77C
+C1:F9C7 ^data_C62000  # ptrarg bank (DMA source bank register) of the call at C1:F9DD
+C1:F9D7 .loword(data_C62000)  # ptrarg X of the call at C1:F9DD
+C1:FDCD .loword(data_C7FB00)  # ptr24 low word to C1:FDCD, used by [$4372]
+C1:FDD3 ^data_C7FB00  # ptr24 bank byte of the pointer at C1:FDCD

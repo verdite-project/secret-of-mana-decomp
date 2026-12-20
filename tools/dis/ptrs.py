@@ -199,6 +199,25 @@ class Finder:
                     if bank == "A.hi":
                         continue
                     b = aimm.val
+            elif bank.startswith("$"):
+                # the bank is the immediate last stored to that register (`lda #bb : sta $4374`)
+                cellw = int(bank[1:], 16)
+                b = None
+                q = off
+                for _ in range(40):
+                    q = self.prev(q)
+                    if q is None:
+                        break
+                    pi = p.insn[q]
+                    if pi.op in (0x8D, 0x8E, 0x8C) and pi.val == cellw:
+                        ld = p.prev_insn(q)
+                        want = {0x8D: 0xA9, 0x8E: 0xA2, 0x8C: 0xA0}[pi.op]
+                        if ld is not None and ld.op == want:
+                            b = ld.val & 0xFF
+                            bsite = ld
+                        break
+                if b is None:
+                    continue
             else:
                 b = int(bank, 16)
             o = _is_rom_addr(p, (b << 16) | src.val)
@@ -208,6 +227,10 @@ class Finder:
             if E is None:
                 continue
             self.add(src.off, ".loword(%s)" % E, "ptrarg %s of the call at %s" % (reg, fa(canon(off))))
+            if bank.startswith("$") and bsite.ln == 2:
+                bf = _bank_byte_form(E, V, b)
+                if bf is not None:
+                    self.add(bsite.off, bf, "ptrarg bank (DMA source bank register) of the call at %s" % fa(canon(off)))
             if bank.startswith("A.") and ((V >> 16) & 0xFF) == b:
                 nE = E if E.replace("_", "").isalnum() else "(%s)" % E
                 if aimm.ln == 2:
@@ -265,6 +288,8 @@ class Finder:
                 return None
             return (d[1] + ins.val) & 0xFFFF
         if mode in ("a", "ai", "ail"):
+            if mode == "a" and 0x4300 <= ins.val < 0x4380:
+                return ins.val                        # DMA registers: the same in every bank below $40
             if mode == "a":
                 db = self.rc.db.get(off)
                 if db is None or db[0] != "const" or db[1] not in (0x00, 0x7E) and db[1] >= 0x40:
@@ -307,6 +332,10 @@ class Finder:
                             for e in (s.ea or ()):
                                 banks.add(e >> 16)
                     uses[r][c].add(("s", tuple(sorted(banks))))
+        # DMA source address registers A1TnL/A1TnH/A1Bn are laid out like a long pointer
+        for r_ in set(p.routine_of(o) for o in p.insn_offs):
+            for ch in range(8):
+                uses[r_][0x4302 + 16 * ch].add(("l",))
         # a cell may be filled in one routine and dereferenced in a callee: add the database-wide uses
         # of long pointer cells, and of short ones whose every use has the same single bank
         glob = collections.defaultdict(set)
@@ -360,7 +389,9 @@ class Finder:
                 continue
             kinds = u[cell]
             if ("l",) in kinds:
-                bank, bsite, bval = self._bank_store(r, cell + 2)
+                bank, bsite, bval = self._near_bank_store(off, cell + 2)
+                if bank is None:
+                    bank, bsite, bval = self._bank_store(r, cell + 2)
                 if bank is None:
                     continue
                 a24 = (bank << 16) | ins.val
@@ -554,6 +585,46 @@ class Finder:
             if old is None or old[0] < n:
                 self.tables[to] = (n, bank, why)
 
+    def _near_bank_store(self, off, cell):
+        """The bank byte stored to `cell` by `ld? #b : st? cell` within 16 instructions after (then
+        before) `off`, straight line: -> (bank, site of the immediate, value) or (None,)*3."""
+        p = self.p
+        pairs = {0x85: 0xA9, 0x8D: 0xA9, 0x8F: 0xA9, 0x86: 0xA2, 0x8E: 0xA2, 0x84: 0xA0, 0x8C: 0xA0}
+        def check(q):
+            ins = p.insn[q]
+            if ins.op in pairs and self._cell(ins, q) == cell:
+                ld = p.prev_insn(q)
+                if ld is not None and ld.op == pairs[ins.op]:
+                    return ld.val & 0xFF, ld.off, ld.val
+                return False
+            return None
+        q = off
+        for _ in range(16):
+            ni = p.insn.get(q)
+            if ni is None or p.kind[q] != 1:
+                break
+            r = check(q)
+            if r is False:
+                break
+            if r:
+                return r
+            if OPS[ni.op][0] in STOP - {"REP", "SEP"}:
+                break
+            q += ni.ln
+        q = off
+        for _ in range(16):
+            q = self.prev(q)
+            if q is None:
+                break
+            r = check(q)
+            if r is False:
+                break
+            if r:
+                return r
+            if OPS[p.insn[q].op][0] in STOP - {"REP", "SEP"}:
+                break
+        return None, None, None
+
     def _bank_store(self, r, cell):
         """`lda #b / sta cell` in routine r: -> (bank, site of the immediate, immediate value)."""
         p = self.p
@@ -564,10 +635,11 @@ class Finder:
             if p.routine_of(off) != r:
                 break
             ins = p.insn[off]
-            if ins.op in (0x85, 0x8D, 0x8F) and self._cell(ins, off) == cell:
+            if ins.op in (0x85, 0x8D, 0x8F, 0x86, 0x8E, 0x84, 0x8C) and self._cell(ins, off) == cell:
+                want_ld = {0x85: 0xA9, 0x8D: 0xA9, 0x8F: 0xA9, 0x86: 0xA2, 0x8E: 0xA2, 0x84: 0xA0, 0x8C: 0xA0}[ins.op]
                 qi = self.p.prev_insn(off)
                 q = qi.off if qi is not None else None
-                if q is not None and p.insn[q].op == 0xA9:
+                if q is not None and p.insn[q].op == want_ld:
                     v = p.insn[q].val
                     b = v & 0xFF
                     if found is not None and found[0] != b:

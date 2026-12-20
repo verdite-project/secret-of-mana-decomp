@@ -1,0 +1,5 @@
+# Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
+# A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+C6:43A8 .loword(Gfx_WorldMode7Tiles+33)  # ptr24 low word to C6:43A8, used by [$4302]
+C6:446F .loword(data_C66700)  # ptr24 low word to C6:446F, used by [$4302]
+C6:4475 ^(Gfx_WorldMode7Tiles+33)  # ptr24 bank byte of the pointer at C6:43A8

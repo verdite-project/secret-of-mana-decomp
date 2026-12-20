@@ -440,8 +440,9 @@ class DB:
                 pos, kv = _kv(t[3:])
                 bank = kv.get("bank", "")
                 if a is None or reg not in ("A", "X", "Y") or pos or not (bank in ("A.lo", "A.hi") or
-                                                                          re.match(r"^[0-9A-Fa-f]{2}$", bank)):
-                    self.problem("error", path, n, "want: ptrarg <routine> X|Y bank=A.lo|A.hi|BB")
+                                                                          re.match(r"^[0-9A-Fa-f]{2}$", bank) or
+                                                                          re.match(r"^\$[0-9A-Fa-f]{4}$", bank)):
+                    self.problem("error", path, n, "want: ptrarg <routine> X|Y bank=A.lo|A.hi|BB|$addr")
                     continue
                 self.ptrargs.append((a, reg, bank, path, n))
             elif cmd == "immarg" and len(t) >= 3:
