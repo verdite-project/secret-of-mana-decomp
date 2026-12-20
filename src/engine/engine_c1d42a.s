@@ -13,8 +13,10 @@
 .export Actor_LoadPaletteFar, Actor_LoadPalette, Hud_RebuildFar, Hud_RebuildSynced
 .export Hud_RedrawNumbers
 
-; Tests whether two actors' collision boxes overlap.
-; Out: carry clear = overlap, carry set = apart.
+; Tests whether two boxes overlap (weapon / hurt / guard boxes, Combat_TestWeaponBoxes).
+; In: $0A/$0B = x/y distance between the actors with the direction signs in $06/$07 bit 7,
+; $10/$11 and $14/$15 = the two boxes' x/y offsets, $12/$13 and $16/$17 = their sizes (summed and
+; halved here). Out: carry clear = overlap, carry set = apart. 8-bit A.
 Collision_TestBoxOverlap:
     sep #$20
     .a8
@@ -286,8 +288,9 @@ AnimScript_Cmd3Byte:
     tsb z:screenEffects
     rtl
 
-; Animation-script command without operand ($00-$AF); steps the script and runs
-; AnimScript_ExecCmd1Byte. In: A = command, X = actor.
+; Animation-script command without operand ($80-$AF: AnimScript_Run sends $B0-$EF to Cmd2Byte,
+; $F0-$F7 to Cmd3Byte, $F8-$FA to Cmd4Byte; also the effect interpreter); steps the script
+; and runs AnimScript_ExecCmd1Byte. In: A = command, X = actor.
 AnimScript_Cmd1Byte:
     pha
     rep #$20
@@ -299,7 +302,11 @@ AnimScript_Cmd1Byte:
     .a8
     pla
 
-; Runs a 1-byte animation command (also called from C1:CB2A).
+; Runs a 1-byte animation command ($80-$AF; also from AnimScript_ExecCmdFar): $80 restore the palette
+; (set-up objects: colorCycle = $80), $81 colour set from the attack record's weapon (Stats_Weapons +4),
+; $82-$83 base colour set, $84/$85 shake bit 1/0 of displayFlags (16 frames), $86/$87 displayFlags
+; bit 6/5, $88 clear its high nibble, $89 clear slotState and +$43, $8A-$8C screenShake = 0 / $E0 / $60,
+; $8D stop colour cycle 2 (via command $C0), $8F-$AA speeds from animSpeedTable. RTL.
 AnimScript_ExecCmd1Byte:
     .a8
     cmp #$8F
@@ -388,17 +395,17 @@ AnimScript_ExecCmd1Byte:
     rtl
 @loc_C1D65F:
     bne @loc_C1D664
-    stz z:ram_7E0049
+    stz z:screenShake
     rtl
 @loc_C1D664:
     cmp #$8B
     bne @loc_C1D66D
     lda #$E0
-    sta z:ram_7E0049
+    sta z:screenShake
     rtl
 @loc_C1D66D:
     lda #$60
-    sta z:ram_7E0049
+    sta z:screenShake
     rtl
 @loc_C1D672:
     bne @loc_C1D681
@@ -622,7 +629,7 @@ AnimScript_ExecCmd2Byte:
 @loc_C1D7D7:
     bne @loc_C1D7DE
     lda z:ram_7E000C
-    sta z:ram_7E0049
+    sta z:screenShake
     rtl
 @loc_C1D7DE:
     rtl
@@ -1110,7 +1117,10 @@ Ai_DirectionToFacing:
     lda #$00
     rts
 
-; Applies the result of a menu call (C0:0015 from C1:CB38): reads $19F0-$19F3.
+; Applies the result of the ring menu (Menu_CallAndApply) from menuResultKind: 0 item
+; (Menu_ApplyItemResult), 1 spell (Menu_ApplySpellResult), 2 equipment (Menu_ReloadCharacterWeapon
+; for each character in menuResultCharacters), $C0 clears dialogueRequests and restores the screen
+; (Screen_RestoreAfterMenu); other negative values and 3+ do nothing.
 Menu_ApplyResult:
     sep #$20
     .a8
@@ -1124,11 +1134,11 @@ Menu_ApplyResult:
     rts
 @loc_C1DB7D:
     bne @loc_C1DB81
-    bra sub_C1DBC6
+    bra Menu_ApplyItemResult
 @loc_C1DB81:
     cmp #$01
     bne @loc_C1DB88
-    brl sub_C1DC38
+    brl Menu_ApplySpellResult
 @loc_C1DB88:
     cmp #$02
     beq @loc_C1DB8D
@@ -1138,21 +1148,24 @@ Menu_ApplyResult:
     lsr a
     bcc @loc_C1DB98
     lda #$00
-    jsr sub_C1DBAE
+    jsr Menu_ReloadCharacterWeapon
 @loc_C1DB98:
     sep #$20
     lda a:menuResultCharacters
     and #$02
     beq @loc_C1DBA4
-    jsr sub_C1DBAE
+    jsr Menu_ReloadCharacterWeapon
 @loc_C1DBA4:
     sep #$20
     lda a:menuResultCharacters
     and #$04
-    bne sub_C1DBAE
+    bne Menu_ReloadCharacterWeapon
     rts
 
-sub_C1DBAE:
+; Menu result kind 2 (equipment changed), once per character in menuResultCharacters: unless an
+; effect runs on it, clears baseColorSet and colorCycle2 and reloads its weapon graphics
+; (Actor_LoadWeaponGraphicsFar). In: A = character * 2 (0/2/4; xba makes it the actor offset).
+Menu_ReloadCharacterWeapon:
     xba
     .a8
     lda #$00
@@ -1170,7 +1183,11 @@ sub_C1DBAE:
 @loc_C1DBC5:
     rts
 
-sub_C1DBC6:
+; Menu result kind 0 (item used). Item 7: stops the user (menuResultCharacters bits 0-1), effect
+; colour set $7F, effect state 5 (+$2F), stops the party, loads effect tiles from Gfx_WeaponTiles
+; +$2850 and triggers spot $0C00 + mapId (Event_TriggerFar: the C6:7A80 record of the map, Mode 7
+; scene then world map). Any other item: Menu_StartItemEffect.
+Menu_ApplyItemResult:
     lda a:menuResultId
     .a8
     cmp #$07
@@ -1219,14 +1236,16 @@ sub_C1DBC6:
     rts
 @loc_C1DC31:
     phx
-    jsr sub_C1DC48
+    jsr Menu_StartItemEffect
     plx
     rts
 
 sub_C1DC37:
     rts
 
-sub_C1DC38:
+; Menu result kind 1 (spell chosen): unless menuResultId bit 7 is set, the character in its bits
+; 0-1 starts casting (Spell_StartCasting with X = that character's actor).
+Menu_ApplySpellResult:
     lda a:menuResultId
     bpl @loc_C1DC3E
     rts
@@ -1239,7 +1258,11 @@ sub_C1DC38:
     tax
     jmp Spell_StartCasting
 
-sub_C1DC48:
+; Starts the effect of item menuResultId on the character in menuResultTarget (bits 0-1), unless
+; an effect already runs on it: clears +$110 and pendingSpellHit, item id to +$121, the user
+; (menuResultCharacters) to pendingSpellCaster, Item_LoadEffectTiles (X = item * 16),
+; Item_BeginUseEffect, then Actor_LoadEffectColorSet.
+Menu_StartItemEffect:
     lda a:menuResultTarget
     .a8
     and #$03
@@ -2173,6 +2196,8 @@ Hud_DrawFrame:
     sta a:VMDATAH
     rts
 
+; No caller found (tier 2): runs Hud_ClearTilemap once for each present character that no controller
+; drives (X = actor, which Hud_ClearTilemap ignores). Left automatic: purpose unclear.
 sub_C1E2BC:
     sep #$20
     .a8
@@ -2256,7 +2281,8 @@ Hud_RedrawNumbers:
     plb
     rts
 
-sub_C1E335:
+; Far entry of Hud_DrawNumbers (no caller found).
+Hud_DrawNumbersFar:
     jsr Hud_DrawNumbers
     rtl
 

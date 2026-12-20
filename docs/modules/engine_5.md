@@ -52,8 +52,10 @@ character (`$4E`, `$50-$58`, left unnamed), and `Party_StrikeMapTile` for breaka
 ## Bugs / oddities noted
 
 - `TileAnim2_BuildWideRight` (`C1:C195`): the `jsr C1:C357 / bne` loop has no `dex`.
-- Tracer: code after `jsr Party_LatchContactBit` / `jsr Party_TestFacingContact` in
-  `Party_TestObjectContact` (`C1:CF61`, `CFC3`, `CFD0-CFE4`) is emitted as data, because
-  those routines pop the caller's return address on one path.
+- `Party_LatchContactBit` / `Party_TestFacingContact` do **not** pop their caller's return
+  address (an earlier note said so). `phx / pla / pla` with 8-bit A pulls X back and leaves
+  A = X's high byte (character 0/1/2 -> 0/2/4), the source of the character's contact bit;
+  the same idiom is inline at `C1:CF71`. Runtime coverage agrees (they return normally), and
+  the code after the calls (`C1:CF61`, `CFC3`, `CFD0-CFE4`) is now traced as code (review-a).
 - `C1:CB12` (`AnimScript_ExecCmdFar`) shows as not reached although the stub `C1:8003`
   (called with jsl) jumps to it.

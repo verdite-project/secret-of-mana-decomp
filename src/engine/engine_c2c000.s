@@ -296,13 +296,13 @@ WeaponTrail_ReadTileProperty:
     sep #$20
     .a8
     .i16
-    ldx #.loword(loc_C0B800)
+    ldx #$B800
     stx z:ram_7E000A
     ldx #$0000
     lda a:.loword(weaponTrails+1),y
     asl a
     bcc @loc_C2C1EF
-    ldx #.loword(loc_C0BC00)
+    ldx #$BC00
     stx z:ram_7E000A
     ldx #$4000
 @loc_C2C1EF:

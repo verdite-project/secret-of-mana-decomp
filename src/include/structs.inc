@@ -8,7 +8,8 @@
     xSpeed               .res 1
     ySpeed               .res 1
     zSpeed               .res 1
-                         .res 2
+                         .res 1
+    moveTimer            .res 1
     layerFlags           .res 1
     frameChanged         .res 1
                          .res 1
@@ -25,9 +26,11 @@
                          .res 3
     screenX              .res 2
     screenY              .res 2
-                         .res 4
+    weaponPieceHeader    .res 1
+    weaponOffset         .res 1
+    weaponPieceIndex     .res 2
     frameFlags           .res 1
-                         .res 1
+    moveOverride         .res 1
     animListPtr          .res 2
     controllerMask       .res 2
                          .res 2

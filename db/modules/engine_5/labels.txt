@@ -89,7 +89,9 @@ C1:C5D1 routine Gfx_ExpandTilesColorSet0
 C1:C731 routine Gfx_ExpandTilesColorSet1
 C1:C8A9 routine Gfx_ExpandTilesColorSet2
 # --- actor palettes and motion
+C1:C9F1 routine Character_LoadPalette8DIfCycling
 C1:CA04 routine Character_SetPaletteCycle
+C1:CA49 entry   Character_LoadCyclePalette
 C1:CA4F routine Actor_RestorePalettesOfY
 C1:CA58 routine Actor_ResetAttackIfActive
 C1:CA6C routine Actor_StopMotion

@@ -19,6 +19,7 @@ C0:D9E8 routine Move_TestLeaveScreenY
 C0:DA34 routine Move_CancelIfOtherLeavesY
 C0:DA6E routine Camera_ScrollWithParty
 C0:DA81 entry   Camera_ApplyStep
+C0:DAB6 entry   Camera_ApplyStepLayer2First
 C0:DAEB routine Camera_ScaleStepForLayer
 C0:DB1E routine Layer_AutoScroll
 C0:DB48 routine Layer_AutoScrollWave
@@ -67,7 +68,7 @@ C0:E640 routine Oam_AddPieces
 C0:E6CF routine Object_DrawMorphPieces
 C0:E760 routine Object_DrawShadow
 C0:E807 routine Oam_AddShadowPiece
-C0:E88A routine Object_DrawWeaponTrail
+C0:E88A routine Spell_DrawMissileSprites
 C0:E8C6 entry   Object_DrawSpriteDone
 C0:E8D7 routine Object_SortDrawLists
 # --- weapon graphics, attack records, party frame update
@@ -93,12 +94,15 @@ C0:F025 routine Party_GatherToTrigger
 C0:F0BE routine Gather_RequireSlot0WithSlot1
 C0:F0C6 routine Gather_RequireSlot1WithSlot0
 C0:F0CD entry   Gather_ComparePosSlots0And1
+C0:F0DF entry   Gather_Slots0And1Done
 C0:F0E0 routine Gather_RequireSlot0WithSlot2
 C0:F0E8 routine Gather_RequireSlot2WithSlot0
 C0:F0EF entry   Gather_ComparePosSlots0And2
+C0:F101 entry   Gather_Slots0And2Done
 C0:F102 routine Gather_RequireSlot1WithSlot2
 C0:F10A routine Gather_RequireSlot2WithSlot1
 C0:F111 entry   Gather_ComparePosSlots1And2
+C0:F123 entry   Gather_Slots1And2Done
 C0:F124 routine Party_ComputeFollowSpeed
 # --- weapon pieces, animation, sprite frames
 C0:F1AE routine Party_BuildWeaponPiecesSlots12

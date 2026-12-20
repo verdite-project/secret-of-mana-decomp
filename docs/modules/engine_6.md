@@ -51,19 +51,21 @@ saved copies at `7E:DE00/DF00`, `oamBuffer`/`oamHighBuffer`/`oamIndex`, `hudChar
 
 ## Not understood (left automatic)
 
-- `DBAE`, `DBC6`, `DC38`, `DC48`: handlers after `Menu_ApplyResult` for particular menu
-  results; inputs from `$19F0-$19F3` not traced. `DC37` is a stray `rts` between them.
-- `E40E`, `E4CC`: look up animation tables in bank `$D1`; their inputs are unclear.
-- `EA26` (op `$04/$05`, toggles bit 7 of actor byte `$0E` on all three characters),
-  `EA99` / `F10E` (ops `$0A`, `$41`: `jsl C0:CAFF` with carry set / clear and arguments),
-  `EB19` / `EB2F` (ops `$1C/$1D`: trigger `$0C00+n` / `$0D00+n`), `ED35` (op `$2D`:
-  palette fade set-up and screen flags): effect known, purpose not.
-- `EE83`: `jsl C1:80BA` with A = `$FF` (status refresh of the restore op; C1:80BA unclear).
+review-a named most of the routines that were listed here (see docs/handoff/review-a.md):
+`DBAE` Menu_ReloadCharacterWeapon, `DBC6` Menu_ApplyItemResult, `DC38` Menu_ApplySpellResult,
+`DC48` Menu_StartItemEffect, `E40E` AttackAnim_Choose, `E4CC` AttackAnim_GetTargetRange,
+`EA26` Event_OpToggleCharacterDisplayBit7, `EA99` Event_OpRebuildMap, `F10E`
+Event_OpDrawMapPiece, `EB19` Event_OpTriggerSpot, `EB2F` Event_OpTriggerWorldSpot, `ED35`
+Event_OpScreenEffect, `EE83` Event_RunCombatUpdate, `E335` Hud_DrawNumbersFar, `E6A4`
+Hud_LoadIconTilesFar. `DC37` is a stray `rts`.
+
+Still automatic (each has a header saying what the code does):
+
 - `F29C`/`F2AC`: at map load, copies colours 1-7 of `bgPaletteShadow` to `bgPaletteCopy`
   and 40 bytes from `C1:F3C9` to `7E:05D0` (the copy overruns the 33-byte table into the
   code after it); purpose of the `$05D0` table unknown.
 - `FAAF`, `FDB8` (`C7:FB00` to VRAM `$7000`): world-map helpers, content not identified.
-- `E2BC`, `E335`, `E6A4`, `F1BE`: unreferenced.
+- `E2BC`, `F1BE`: unreferenced.
 
 ## Bugs noted
 

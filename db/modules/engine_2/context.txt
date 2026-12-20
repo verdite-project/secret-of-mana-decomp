@@ -11,3 +11,4 @@ C0:A5CC-C0:B03F D=$0000 scope=worldMap
 C0:B03F-C0:D1FE D=$0000
 # The BG3 picture overlay is called every frame by Field_RunFrame (D = 0) - name-k.
 C0:A462-C0:A5CC D=$0000
+C0:CB90-C0:D037 scope=mapFrames

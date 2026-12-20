@@ -6,8 +6,8 @@
 
 .segment "BANK_00"
 
-.export Field_UpdateMapChange, Field_ApplyPads, loc_C0B800, Field_QueueActorSound
-.export Field_QueueControlledActorSound, loc_C0BC00, Map_RequestLoad, Map_Load
+.export Field_UpdateMapChange, Field_ApplyPads, Field_QueueActorSound
+.export Field_QueueControlledActorSound, Field_RequestWorldMapLanding, Map_Load
 .export Field_ClearDirectPage, Oam_HideUnused, Oam_BeginFrame, Controller_SwitchCharacter
 .export Controller_ToggleCharacterFar, Controller_ToggleCharacter, Trigger_SetupForMap
 .export Field_OpenRingMenu, Field_ShiftPartyAndPanCamera, Map_ReloadTileGraphics
@@ -38,7 +38,7 @@ Field_UpdateMapChange:
 @shake:
     stz z:shakeOffsetX
     stz z:shakeOffsetY
-    lda z:ram_7E0049
+    lda z:screenShake
     beq @playQueuedSound
     bpl @shakeX
     bit #$40
@@ -49,7 +49,7 @@ Field_UpdateMapChange:
     sta z:shakeOffsetY
 @loc_C0B52D:
     lda #$20
-    bit z:ram_7E0049
+    bit z:screenShake
     beq @shakeTimer
     lda z:frameCounter
     and #$01
@@ -66,7 +66,7 @@ Field_UpdateMapChange:
     sta z:shakeOffsetX
 @loc_C0B548:
     lda #$20
-    bit z:ram_7E0049
+    bit z:screenShake
     beq @shakeTimer
     lda z:frameCounter
     and #$01
@@ -74,14 +74,14 @@ Field_UpdateMapChange:
     asl a
     tsb z:shakeOffsetX
 @shakeTimer:
-    lda z:ram_7E0049
+    lda z:screenShake
     bit #$1F
     beq @playQueuedSound
     dec a
-    sta z:ram_7E0049
+    sta z:screenShake
     and #$1F
     bne @playQueuedSound
-    stz z:ram_7E0049
+    stz z:screenShake
 @playQueuedSound:
     lda z:queuedSound
     bpl @checkMode7Scene
@@ -458,31 +458,27 @@ Field_HandleActionButtons:
 @loc_C0B7F0:
     sep #$30
     lda z:controllerCharMask+2
-    beq loc_C0B817
-    bmi loc_C0B817
+    beq @loc_C0B817
+    bmi @loc_C0B817
     lda #$08
     trb z:controllerNewButtons+2
-    beq loc_C0B805
+    beq @loc_C0B805
     lda z:controllerCharMask+2
-
-loc_C0B800:
+@talkCharacter3:
     jsr Field_TryTalk
-    bra loc_C0B817
-
-loc_C0B805:
+    bra @loc_C0B817
+@loc_C0B805:
     bit z:mapEntityMode
-    bpl loc_C0B817
+    bpl @loc_C0B817
     lda z:controllerCharMask+2
     bit z:joypadHeld+5
     bpl @loc_C0B814
     jsr Character_ChargeAttack
-    bra loc_C0B817
+    bra @loc_C0B817
 @loc_C0B814:
     jsr Character_ReleaseCharge
-
-loc_C0B817:
+@loc_C0B817:
     sep #$20
-    .a8
     bit z:mapEntityMode
     bpl @loc_C0B850
     lda f:actors+Actor::controllerMask
@@ -1070,13 +1066,14 @@ Field_ReturnToSavedMap:
     sta z:mapChangeState
     lda #MAP_CHANGE_KEEP_CAMERA
     sta z:mapChangeFlags
+@unreachedRts:
+    rts                                 ; unreached rts (Field_ReturnToSavedMap ends before it)
 
-loc_C0BC00:
-    rts
-
-; Fade_OutFast, then mapChangeState = $81 (load the map in mapId).
-; Entered with A 16-bit, X/Y 16-bit (traced); returns with rtl.
-Map_RequestLoad:
+; Fade_OutFast, then mapChangeState = MAP_STATE_FLIGHT | MAP_STATE_FLIGHT_LANDING ($81):
+; Field_UpdateMapChange then enters the world map in a landing spin (flightSpin $80) at the
+; flightX/flightY the caller set (spot triggers $0D00+, Event_OpSystem 3/4). Was Map_RequestLoad:
+; it does not load a field map. 16-bit A on entry; returns with rtl.
+Field_RequestWorldMapLanding:
     jsr Fade_OutFast
     sep #$20
     .a8
@@ -1284,18 +1281,18 @@ Controller_SwitchCharacter:
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 Controller_TakeCharacter:
     lda a:.loword(actors+Actor::slotState),x
-    beq loc_C0BD8F
-    bmi loc_C0BD8F
+    beq Controller_TakeCharacterFail
+    bmi Controller_TakeCharacterFail
     rep #$20
     .a16
     lda a:.loword(actors+Actor::status),x
     and #$C160
     sep #$20
     .a8
-    bne loc_C0BD8F
+    bne Controller_TakeCharacterFail
     lda a:.loword(actors+Actor::controllerMask),x
     ora a:.loword(actors+Actor::heldControllerMask),x
-    bne loc_C0BD8F
+    bne Controller_TakeCharacterFail
     stx z:ram_7E0000
     lda z:ram_7E0001
     bne @loc_C0BD5F
@@ -1332,7 +1329,8 @@ Controller_TakeCharacterFinish:
     sec
     rts
 
-loc_C0BD8F:
+; Failure exit of Controller_TakeCharacter: carry clear, rts.
+Controller_TakeCharacterFail:
     clc
     rts
 
@@ -1395,12 +1393,15 @@ Controller_ToggleCharacterFar:
 ; Entered with A 8-bit, X/Y 8-bit (traced); ends with brl Hud_DrawControllerMarks.
 Controller_ToggleCharacter:
     lda z:controllerCharMask,x
-    bpl loc_C0BDCA
+    bpl Controller_ReassignAndMark
 
-loc_C0BDC9:
+; Shared rts (Controller_ToggleCharacter skipping a held controller; Controller_ReassignCharacter's
+; nothing-to-do exits).
+Controller_ReturnRts:
     rts
 
-loc_C0BDCA:
+; Controller_ToggleCharacter body: Controller_ReassignCharacter, then Hud_DrawControllerMarks.
+Controller_ReassignAndMark:
     jsr Controller_ReassignCharacter
     brl Hud_DrawControllerMarks
 
@@ -1426,7 +1427,7 @@ Controller_ReassignCharacter:
     ora f:actors+Actor::effectState,x
     sep #$10
     .i8
-    bne loc_C0BDC9
+    bne Controller_ReturnRts
     ldx z:ram_7E0000
 @loc_C0BDF0:
     ldy z:controllerCharMask,x
@@ -1439,18 +1440,18 @@ Controller_ReassignCharacter:
     bne @loc_C0BE18
     lda z:controllerCharMask+1
     bne @loc_C0BE18
-    beq loc_C0BDC9
+    beq Controller_ReturnRts
 @loc_C0BE06:
     lda z:controllerCharMask
     bne @loc_C0BE18
     lda z:controllerCharMask+2
     bne @loc_C0BE18
-    beq loc_C0BDC9
+    beq Controller_ReturnRts
 @loc_C0BE10:
     lda z:controllerCharMask+1
     bne @loc_C0BE18
     lda z:controllerCharMask+2
-    beq loc_C0BDC9
+    beq Controller_ReturnRts
 @loc_C0BE18:
     stz z:controllerCharMask,x
     tya

@@ -10,3 +10,4 @@
 7E:00C6 1 roamerDriftTimer    scope=worldMap note=frames of drift left; bits 6-7 give the drift direction (WorldMap_DrawRoamingSprite)
 7E:00C7 1 roamerDriftSeed     scope=worldMap note=adds $4B each time a drift starts; low 6 bits = next drift length
 7E:00CF 1 roamerContact       scope=worldMap note=frames Flammie has stayed over the roaming sprite low enough; $5C jumps to WorldMap_EnterFieldAtDestination with destination $0A
+7E:C600 $100 spritePaletteSave  note=copy of spritePaletteShadow kept across the ring menu / shop (Palette_SaveSprites, Palette_RestoreSprites) (review-a)

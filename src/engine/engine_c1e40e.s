@@ -6,17 +6,24 @@
 
 .segment "BANK_01"
 
-.export sub_C1E40E, Hud_DrawIconSpritesFar, Hud_LoadIconTilesSyncedFar, Hud_LoadIconTiles
+.export AttackAnim_Choose, Hud_DrawIconSpritesFar, Hud_LoadIconTilesSyncedFar, Hud_LoadIconTiles
 .export Event_TriggerFarResetDP, Event_TriggerFar, Event_UpdateFar, sub_C1F29C, Map_LoadTileGraphics
 
-sub_C1E40E:
+; Chooses the animation of an attack: AttackAnim_GetTargetRange gives the target and a
+; distance band (0-3); index = band * 144 + attackLevel * 16 + status kind (bit 0 / 1 / 4 of the
+; target's status -> 1 / 2 / 3) * 4 + target combatFlags bit 1 + frameCounter bit 0. Characters:
+; AttackAnim_CharChoice then AttackAnim_ByWeaponType (weapon type at +$68 * 40); monsters:
+; AttackAnim_MonsterChoice (+$10 while weaponType bit 7) then AttackAnim_ByMonsterType (typeId * 32).
+; In: X = attacker, carry as for AttackAnim_GetTargetRange. Out: A = animId; the target actor
+; is stored in the attacker's +$5E. Sets DB = $7E for the call. RTL. (format: animation-scripts.md)
+AttackAnim_Choose:
     sep #$20
     .a8
     phb
     lda #$7E
     pha
     plb
-    jsr sub_C1E4CC
+    jsr AttackAnim_GetTargetRange
     sta f:WRMPYA
     lda #$90
     sta f:WRMPYB
@@ -113,7 +120,12 @@ sub_C1E40E:
     plb
     rtl
 
-sub_C1E4CC:
+; Finds the target of an attack and its distance band. Carry set: the target is the slot in
+; aiTargetA (high nibble). Carry clear: the nearest of the three opposing slots that is present
+; (objects 3-5 for a character, characters 0-2 for a monster; slots skipped in objectSetupMode).
+; Distance = the larger of the two per-character distance bytes (+$50/+$53/+$56 of the object).
+; Out: Y = target actor offset, A = distance / 16, capped at 3.
+AttackAnim_GetTargetRange:
     bcc @loc_C1E51B
     lda a:.loword(actors+428),x
     rep #$20
@@ -385,7 +397,8 @@ Hud_AddIconSprite:
     sta z:oamHighBit
     rts
 
-sub_C1E6A4:
+; Far entry of Hud_LoadIconTiles (no caller found).
+Hud_LoadIconTilesFar:
     jsr Hud_LoadIconTiles
     rtl
 
@@ -670,7 +683,7 @@ Event_Trigger:
     sta z:ram_7E00FC
     lda f:Map_SpotsD00+2,x
     sta a:ram_7E0110
-    jsl Map_RequestLoad
+    jsl Field_RequestWorldMapLanding
 @loc_C1E86E:
     brl @loc_C1E881
 @loc_C1E871:
@@ -800,13 +813,13 @@ Event_OpcodeHandlers:
     .addr .loword(Event_OpYield)
     .addr .loword(Event_OpReturn)
     .addr .loword(Event_OpGatherParty)
-    .addr .loword(sub_C1EA26)
-    .addr .loword(sub_C1EA26)
+    .addr .loword(Event_OpToggleCharacterDisplayBit7)
+    .addr .loword(Event_OpToggleCharacterDisplayBit7)
     .addr .loword(Event_OpHoldParty)
     .addr .loword(Event_OpReleaseParty)
     .addr .loword(Event_OpWaitMoves)
     .addr .loword(Event_OpRefreshObjects)
-    .addr .loword(sub_C1EA99)
+    .addr .loword(Event_OpRebuildMap)
     .addr .loword(Event_OpSaveMap)
     .addr .loword(Event_OpClearSavedMap)
     .addr .loword(Event_OpWarpSavedMap)
@@ -824,8 +837,8 @@ Event_OpcodeHandlers:
     .addr .loword(Event_OpWarp)
     .addr .loword(Event_OpWarp)
     .addr .loword(Event_OpWarp)
-    .addr .loword(sub_C1EB19)
-    .addr .loword(sub_C1EB2F)
+    .addr .loword(Event_OpTriggerSpot)
+    .addr .loword(Event_OpTriggerWorldSpot)
     .addr .loword(Event_OpGiveItem)
     .addr .loword(Event_OpSystem)
     .addr .loword(Event_OpCall)
@@ -841,7 +854,7 @@ Event_OpcodeHandlers:
     .addr .loword(Event_OpDecFlag)
     .addr .loword(Event_OpPartyAdd)
     .addr .loword(Event_OpPartyRemove)
-    .addr .loword(sub_C1ED35)
+    .addr .loword(Event_OpScreenEffect)
     .addr .loword(Event_OpShopBuy)
     .addr .loword(Event_OpRestore)
     .addr .loword(Event_OpSetFlag)
@@ -861,7 +874,7 @@ Event_OpcodeHandlers:
     .addr .loword(Event_OpStall3E)
     .addr .loword(Event_OpStall3F)
     .addr .loword(Event_OpSound)
-    .addr .loword(sub_C1F10E)
+    .addr .loword(Event_OpDrawMapPiece)
     .addr .loword(Event_OpIfFlagInRange)
     .addr .loword(Event_OpCombineFlag)
     .addr .loword(Event_OpStall44)
@@ -947,7 +960,9 @@ Event_OpGatherParty:
     inc z:eventScriptPtr
     rts
 
-sub_C1EA26:
+; Opcodes $04 / $05: toggles bit 7 of displayFlags of the three characters and ends the frame.
+; What bit 7 shows is not established.
+Event_OpToggleCharacterDisplayBit7:
     lda a:.loword(actors+14)
     .a8
     eor #$80
@@ -1034,7 +1049,9 @@ Event_RefreshObject:
 @loc_C1EA98:
     rts
 
-sub_C1EA99:
+; Opcode $0A: Map_RefreshLayersFar with carry set (rebuilds every frame of the map and the trigger
+; tiles, then redraws the screen); ends the frame.
+Event_OpRebuildMap:
     rep #$20
     .a16
     inc z:eventScriptPtr
@@ -1128,7 +1145,9 @@ Event_OpWarp:
     ora #$0800
     brl Event_Trigger
 
-sub_C1EB19:
+; Opcode $1C: triggers id $0C00 + operand (Event_Trigger: spot record at C6:7A80, Mode 7 scene
+; request), then ends the script (Event_OpEnd).
+Event_OpTriggerSpot:
     rep #$20
     .a16
     inc z:eventScriptPtr
@@ -1141,7 +1160,10 @@ sub_C1EB19:
     .a8
     brl Event_OpEnd
 
-sub_C1EB2F:
+; Opcode $1D: copies operand bit 6 to bit 0 of $E3 (flightMode; high nibble kept, bits 1-3 cleared)
+; and triggers id $0D00 + (operand & $3F) (Event_Trigger: spot record at C6:7C80 gives flightX/Y,
+; then Field_RequestWorldMapLanding: the party flies off to the world map).
+Event_OpTriggerWorldSpot:
     rep #$20
     .a16
     inc z:eventScriptPtr
@@ -1218,7 +1240,7 @@ Event_OpSystem:
     lda #$84
 @loc_C1EBA6:
     sta z:ram_7E00E3
-    jsl Map_RequestLoad
+    jsl Field_RequestWorldMapLanding
     brl Event_OpEnd
 @loc_C1EBAF:
     bne @loc_C1EBB2
@@ -1461,7 +1483,13 @@ Event_OpPartyRemove:
 @loc_C1ED32:
     jmp Hud_RebuildSynced
 
-sub_C1ED35:
+; Opcode $2D: screen and palette functions by the operand: 0 start a flash (screenEffects bit 2),
+; 1 effectCounter = 1, 2 / 3 / 4 screenShake = $E0 / $60 / 0, 5 / 6 / $80-$8F start a tint fade
+; toward the colour word that follows (paletteAltSource = $20 / $60 / low nibble; Palette_SaveForFade),
+; 7 fade the tint back (paletteAltSource bit 7), 8 screenEffects bit 3 (camera recentre) and wait
+; (EVENT_WAIT_SCREEN). 0-4 and other values continue with Event_Update; 5-8 end the frame.
+; (event-script.md, op_2D)
+Event_OpScreenEffect:
     lda z:eventOperand
     bpl @loc_C1ED44
     .a8
@@ -1490,18 +1518,18 @@ sub_C1ED35:
     cmp #$02
     bne @loc_C1ED6B
     lda #$E0
-    sta z:ram_7E0049
+    sta z:screenShake
     bra @loc_C1EDC9
 @loc_C1ED6B:
     cmp #$03
     bne @loc_C1ED75
     lda #$60
-    sta z:ram_7E0049
+    sta z:screenShake
     bra @loc_C1EDC9
 @loc_C1ED75:
     cmp #$04
     bne @loc_C1ED7D
-    stz z:ram_7E0049
+    stz z:screenShake
     bra @loc_C1EDC9
 @loc_C1ED7D:
     cmp #$05
@@ -1650,18 +1678,19 @@ Event_OpRestore:
     lda #$00
     tax
 @loc_C1EE68:
-    jsr sub_C1EE83
+    jsr Event_RunCombatUpdate
     brl Event_Update
 @loc_C1EE6E:
     ldx #$0000
-    jsr sub_C1EE83
+    jsr Event_RunCombatUpdate
     ldx #$0200
-    jsr sub_C1EE83
+    jsr Event_RunCombatUpdate
     ldx #$0400
-    jsr sub_C1EE83
+    jsr Event_RunCombatUpdate
     brl Event_Update
 
-sub_C1EE83:
+; Runs Actor_RunCombatUpdate (A = $FF) on actor X, so a restored status takes effect (Event_OpRestore).
+Event_RunCombatUpdate:
     sep #$20
     .a8
     lda #$FF
@@ -2091,7 +2120,10 @@ Event_OpSound:
     jsl Sound_Command
     rts
 
-sub_C1F10E:
+; Opcode $41 v1 v2 ww: $00 = v1, $01 = v2, $12 = ww repacked (bytes swapped, 7 bits of each kept
+; plus the top bit; see the code), then Map_RefreshLayersFar with carry clear (draws that one piece
+; and redraws the screen); ends the frame.
+Event_OpDrawMapPiece:
     lda z:eventOperand
     sta z:ram_7E0000
     .i8
@@ -2218,6 +2250,8 @@ Event_CombineFlag:
 @loc_C1F1BD:
     rts
 
+; No static reference (tier 2): steps eventScriptPtr over a 5-byte instruction and continues;
+; left automatic (which jump opcode's fall-through it is was not found).
 sub_C1F1BE:
     rep #$20
     .a16
@@ -2381,6 +2415,8 @@ Event_OpText:
     sta z:eventState
     rts
 
+; From Map_Load: clears screenEffects bit 4 (colour-math timer) and runs sub_C1F2AC with DB = $7E.
+; Left automatic: the use of the 7E:05D0 table it installs was not found. RTL.
 sub_C1F29C:
     sep #$20
     .a8
@@ -2394,6 +2430,9 @@ sub_C1F29C:
     plb
     rtl
 
+; Copies bgPaletteShadow colours 1-7 to bgPaletteCopy, then 40 bytes from data_C1F3C9 to 7E:05D0
+; (mvn; the data has the shape of an HDMA table: counts $7F/$8F with addresses in $06xx). The copy
+; runs past the table's typed end into the code after it. Left automatic: reader of 7E:05D0 not found.
 sub_C1F2AC:
     rep #$20
     .a16

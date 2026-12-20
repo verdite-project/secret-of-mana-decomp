@@ -1704,11 +1704,11 @@ Inventory_RemoveEntry:
     lda f:ram_7ECC00,x
     cpx a:ram_7E1851
     beq @loc_C07E24
-    sta f:spritePieceBuffers+3071,x
+    sta f:ram_7ECBFF,x
     bra Inventory_RemoveEntry
 @loc_C07E24:
     lda #$FF
-    sta f:spritePieceBuffers+3071,x
+    sta f:ram_7ECBFF,x
 
 Inventory_ReturnZero:
     rep #$20

@@ -10,6 +10,7 @@ struct Actor size=$200
   $06 1 xSpeed               # signed, flipped with facing bit 7 (AnimScript $F8)
   $07 1 ySpeed
   $08 1 zSpeed
+  $0A 1 moveTimer            # frames left of a timed move; at 0 animId, scriptedActionPending, the speeds and +$62/+$64 are cleared (C0:EB82, C0:FBEF; set by ObjAnim_SetLinkedAnimStep/SetLinkedSpeed, WallFace_PushCharacters, door walks; review-c)
   $0B 1 layerFlags           # bit 0 = drawn in the layer 2 draw list (Object_SortDrawLists); bit 7 = stands on layer 2 (Entity_SavePosition)
   $0C 1 frameChanged         # counted up when the animation script shows a new frame; Actor_BuildWeaponPieces rebuilds and clears it
   $0E 1 displayFlags         # bits 0-1 shake (AnimScript $84/$85), bit 5/6 set by $87/$86, high nibble cleared by $88 (Object_UpdateScreenPos)
@@ -23,7 +24,11 @@ struct Actor size=$200
   $1C 1 actionKind           # 0 = free movement; $20/$30/$40/negative = an action (attack, scripted) whose script end resets the actor (AnimScript_Run $FF)
   $20 2 screenX              # high nibble gives the sound pan
   $22 2 screenY              # screen y; screenY - height is the y the AI measures with (module_e_2 Fx_GetActorPosition)
+  $24 1 weaponPieceHeader    # header byte of the current weapon piece list: low nibble piece count (effectPieceCount), bit 4 full scale, bit 7 drawn by Object_DrawPiecesAt (Actor_BuildWeaponPieces, review-a)
+  $25 1 weaponOffset         # signed nibbles added to the weapon piece positions: low x, high y; from Anim_WeaponOffsets for the frame (slots 1-2 only; Actor_UpdateAnimation, review-a)
+  $26 2 weaponPieceIndex     # frame number * 2: offset of the frame's entry in weaponPieceTable (Actor_UpdateAnimation, Effect_StepScript, review-a)
   $28 1 frameFlags           # frame entry byte 0 << 1: bit 6 h-flip, bit 7 v-flip, bits 4-5 placement (Object_DrawSprite)
+  $29 1 moveOverride         # bits 0/1: x/y motion blocked this frame (SetupObj_SetCharacterBlockBits, C1:D017 collision); bits 2/3: x/y motion taken from +$3A/+$3B (a push); cleared each frame except bit 7 (Actor_ApplyGroundEffects; review-c)
   $2A 2 animListPtr          # list of frame ids, indexed by animStep
   $2C 2 controllerMask       # controllers that drive this actor
   $30 2 animKey              # facing/animId word the script was looked up for; $FF forces a new lookup (AnimScript_Restart)

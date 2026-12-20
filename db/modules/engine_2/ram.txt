@@ -8,7 +8,7 @@
 7E:00DF 1 doorTargetY            note=arrival y << 1 | layer bit (door record byte 2)
 7E:00E0 1 doorMode               note=door record byte 3: low 5 bits = transition (Door_StartTransition)
 7E:00E8 1 mapChangeFlags         note=bit 7 keep the saved camera; bit 2 run the Mode 7 scene first; bit 0 BG3SC choice
-7E:00B8 1 mapHeaderFlags         note=map header byte 3: bits 0-1 shared trigger tiles, bit 2 run the entry trigger
+7E:00B8 1 mapHeaderFlags         note=map header byte 3: bits 0-1 shared trigger tiles, bit 2 run the entry trigger, bits 6-7 dialogue window background mode (Event_OpText -> dialogueBgMode)
 7E:00BF 1 doorOnLayer2           note=bit 7 = the arrival point is on layer 2 (Map_BuildLayers)
 7E:00ED 1 mapEntityMode          note=bit 7 = header byte 7 is $FF (only 3 object slots)
 7E:004D 1 firstTriggerTile       note=$C0 - shared trigger tiles; tiles >= this run a trigger
@@ -69,3 +69,10 @@
 7E:0052 1 bg3SceneState          note=BG3 picture overlay state 0-4 (Field_UpdateBg3Scene), from mapChangeFlags & 3 at Map_Load; nonzero holds pads and AI
 7E:0074 2 bg3SceneVram           note=VRAM word address of the BG3 picture column at 7F:FF00 (Field_NmiUploadHudAndTiles)
 7E:00E1 1 doorWalkMode           note=doorMode & $1F of a door that walks the party (1-4, $0B-$1D); read by Party_StartEntryWalk; cleared by Door_FinishWalk
+# --- added by review-a
+7E:0049 1 screenShake            note=screen shake request: bit 7 vertical (else horizontal), bit 6 shake BG1, bit 5 shake BG2, bits 0-4 frames left (0 = until cleared); Field_UpdateMapChange turns it into shakeOffsetX/Y; set by Event_OpScreenEffect and animation commands $8A-$8C/$BC
+# --- scratch of the frame walker (Map_LoadFrames .. Map_DrawPiece); Map_RefreshLayersFar saves
+#     $20-$2F around it because the field keeps the display settings there (review-a)
+7E:0020 3 frameListPtr           scope=mapFrames note=long pointer to the current 5-byte map frame (Map_LoadFrames, Map_LoadFrame)
+7E:0024 2 frameListEnd           scope=mapFrames note=end of the map's frame list (the next map's pointer)
+7E:0026 1 stampIndex             scope=mapFrames note=index into the stamp table 7F:FF00 (Map_DrawPiece)

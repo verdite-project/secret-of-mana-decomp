@@ -6,15 +6,17 @@
 
 .segment "BANK_02"
 
-.export Actor_ReloadWeaponIfFlagged, Actor_ResetAttackCharge, Party_StopIfIdle
+.export Actor_ClearBarrelStatus, Actor_ResetAttackCharge, Party_StopIfIdle
 .export WorldMap_PushRoamingSprite, WorldMap_OrbitRoamingSprite, WorldMap_DrawRoamingSprite
 .export Item_BeginUseEffect, Map_AddTriggerTileLayer1, Map_AddTriggerTileLayer2
 .export Controller_CanTakeCharacter, Controller_CanKeepCharacter, Ppu_ResetRegisters
 .export Party_HandleDashInput, World_LoadMarkerGraphics, PaletteAnim_Update, PaletteAnim_Setup
 .export WeaponTrail_Start
 
-; Reloads one character's weapon and attack record when flagged. In: X = actor.
-Actor_ReloadWeaponIfFlagged:
+; Ends the Barrel status of an active character: when status + 1 bit 2 (STATUS_BARREL) is set and none
+; of $C1, clears it; with effectState = 0 cancels actionKind (unless $20) and animId, sets +$30 = $FF
+; and reloads the weapon graphics. In: X = actor.
+Actor_ClearBarrelStatus:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::slotState),x
@@ -49,8 +51,8 @@ Actor_ReloadWeaponIfFlagged:
 ; Ends an attack charge (AI action 7): clears attackLevel and the HUD gauge.
 Actor_ResetAttackCharge:
     stz a:.loword(actors+133),x
-    stz a:.loword(actors+26),x
-    stz a:.loword(actors+27),x
+    stz a:.loword(actors+Actor::chargeGauge),x
+    stz a:.loword(actors+Actor::chargeGauge+1),x
     stz a:.loword(actors+Actor::attackLevel),x
     .i16
     cpx #$0600

@@ -1684,7 +1684,7 @@ WorldMap_DrawFlammiePart4:
     bra WorldMap_DrawFlammiePartAt
 
 ; Flammie sprite block 1 (two frames, alternating every 4 frames).
-; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra loc_C09BB6.
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra WorldMap_PickFlammieFrame.
 WorldMap_DrawFlammiePart1:
     rep #$20
     .a16
@@ -1703,7 +1703,7 @@ WorldMap_DrawFlammiePart1:
     lda z:frameCounter
     lsr a
     lsr a
-    bra loc_C09BB6
+    bra WorldMap_PickFlammieFrame
 
 ; Flammie sprite block 2 (alternates every 4 frames while Up/Down is held).
 ; Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp WorldMap_PutSpriteBlock.
@@ -1720,17 +1720,19 @@ WorldMap_DrawFlammiePart2:
     txy
     lda z:joypadHeld+1
     and #$000C
-    beq loc_C09BBA
+    beq WorldMap_LoadFlammieFrame
     lda z:frameCounter
     lsr a
     lsr a
 
-loc_C09BB6:
+; Shared tail: Y = A & 2 (picks the first or second frame word), then WorldMap_LoadFlammieFrame.
+WorldMap_PickFlammieFrame:
     .a16
     and #$0002
     tay
 
-loc_C09BBA:
+; Shared tail: A = frame word ($00),y, Y = slot (from X), then WorldMap_DrawFlammiePartAt.
+WorldMap_LoadFlammieFrame:
     lda (ram_7E0000),y
     txy
 
@@ -2372,7 +2374,7 @@ WorldMap_DrawOverheadPart4:
     bra WorldMap_DrawOverheadPartAt
 
 ; Overhead Flammie block 1.
-; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra loc_C09FF8.
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra WorldMap_PickOverheadFrame.
 WorldMap_DrawOverheadPart1:
     rep #$20
     .a16
@@ -2398,7 +2400,7 @@ WorldMap_DrawOverheadPart1:
     lda z:frameCounter
     lsr a
     lsr a
-    bra loc_C09FF8
+    bra WorldMap_PickOverheadFrame
 
 ; Overhead Flammie block 2.
 ; Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp WorldMap_PutSpriteBlock.
@@ -2420,17 +2422,19 @@ WorldMap_DrawOverheadPart2:
     txy
     lda z:joypadHeld+1
     and #$000C
-    beq loc_C09FFC
+    beq WorldMap_LoadOverheadFrame
     lda z:frameCounter
     lsr a
     lsr a
 
-loc_C09FF8:
+; Shared tail: Y = A & 2 (picks the first or second frame word), then WorldMap_LoadOverheadFrame.
+WorldMap_PickOverheadFrame:
     .a16
     and #$0002
     tay
 
-loc_C09FFC:
+; Shared tail: A = frame word ($00),y, Y = slot (from X), then WorldMap_DrawOverheadPartAt.
+WorldMap_LoadOverheadFrame:
     lda (ram_7E0000),y
     txy
 

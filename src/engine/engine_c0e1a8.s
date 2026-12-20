@@ -39,7 +39,7 @@ Object_ClearAll:
     bpl @loc_C0E1C2
     ldx #$003E
 @loc_C0E1D2:
-    sta a:.loword(spritePieceBuffers+2816),x
+    sta a:.loword(ram_7ECB00),x
     dex
     dex
     bpl @loc_C0E1D2
@@ -486,7 +486,7 @@ Object_DrawSprite:
 @loc_C0E4F0:
     cmp #$E0
     bne @loc_C0E4F7
-    jmp Object_DrawWeaponTrail
+    jmp Spell_DrawMissileSprites
 @loc_C0E4F7:
     cmp #$20
     beq @loc_C0E553
@@ -1003,8 +1003,10 @@ Oam_AddShadowPiece:
     sta z:oamHighBit
     rts
 
-; Draws the weapon sprite pieces of a character (C1:9106 / C1:9017).
-Object_DrawWeaponTrail:
+; Taken from Object_DrawSprite only when effectState = EFFECT_MISSILES: draws the three missile
+; records (actor +$110/+$120/+$130, Spell_GetMissileSprite) and the three-part sprite
+; (Spell_GetTripleSprite) through Oam_AddPieces. Not the weapon trail (that is WeaponTrail_Draw).
+Spell_DrawMissileSprites:
     rep #$20
     .a16
     lda #$0000
@@ -1526,7 +1528,7 @@ Party_UpdateAttackGauge:
     cmp #$40
     bne @loc_C0EBE4
     phy
-    jsl sub_C1C9F1
+    jsl Character_LoadPalette8DIfCycling
     ply
 @loc_C0EBE4:
     lda #$00
@@ -2224,8 +2226,8 @@ Gather_RequireSlot0WithSlot1:
 
 Gather_RequireSlot1WithSlot0:
     lda a:.loword(actors+1*.sizeof(Actor)+Actor::slotState)
-    beq loc_C0F0DF
-    bmi loc_C0F0DF
+    beq Gather_Slots0And1Done
+    bmi Gather_Slots0And1Done
 
 Gather_ComparePosSlots0And1:
     lda a:.loword(actors+Actor::xPos)
@@ -2233,12 +2235,12 @@ Gather_ComparePosSlots0And1:
     bne @loc_C0F0DD
     lda a:.loword(actors+Actor::yPos)
     cmp a:.loword(actors+1*.sizeof(Actor)+Actor::yPos)
-    beq loc_C0F0DF
+    beq Gather_Slots0And1Done
 @loc_C0F0DD:
     pla
     pla
 
-loc_C0F0DF:
+Gather_Slots0And1Done:
     rts
 
 Gather_RequireSlot0WithSlot2:
@@ -2250,8 +2252,8 @@ Gather_RequireSlot0WithSlot2:
 
 Gather_RequireSlot2WithSlot0:
     lda a:.loword(actors+2*.sizeof(Actor)+Actor::slotState)
-    beq loc_C0F101
-    bmi loc_C0F101
+    beq Gather_Slots0And2Done
+    bmi Gather_Slots0And2Done
 
 Gather_ComparePosSlots0And2:
     lda a:.loword(actors+Actor::xPos)
@@ -2259,12 +2261,12 @@ Gather_ComparePosSlots0And2:
     bne @loc_C0F0FF
     lda a:.loword(actors+Actor::yPos)
     cmp a:.loword(actors+2*.sizeof(Actor)+Actor::yPos)
-    beq loc_C0F101
+    beq Gather_Slots0And2Done
 @loc_C0F0FF:
     pla
     pla
 
-loc_C0F101:
+Gather_Slots0And2Done:
     rts
 
 Gather_RequireSlot1WithSlot2:
@@ -2276,8 +2278,8 @@ Gather_RequireSlot1WithSlot2:
 
 Gather_RequireSlot2WithSlot1:
     lda a:.loword(actors+2*.sizeof(Actor)+Actor::slotState)
-    beq loc_C0F123
-    bmi loc_C0F123
+    beq Gather_Slots1And2Done
+    bmi Gather_Slots1And2Done
 
 Gather_ComparePosSlots1And2:
     lda a:.loword(actors+1*.sizeof(Actor)+Actor::xPos)
@@ -2285,12 +2287,12 @@ Gather_ComparePosSlots1And2:
     bne @loc_C0F121
     lda a:.loword(actors+1*.sizeof(Actor)+Actor::yPos)
     cmp a:.loword(actors+2*.sizeof(Actor)+Actor::yPos)
-    beq loc_C0F123
+    beq Gather_Slots1And2Done
 @loc_C0F121:
     pla
     pla
 
-loc_C0F123:
+Gather_Slots1And2Done:
     rts
 
 ; Speed for a follower: steps toward the position the leader had a few frames ago.
