@@ -386,6 +386,13 @@ class Finder:
                 if pi.op == 0xA2 and pi.ln == 3:
                     x = pi
                     break
+                if mn == "TAX":
+                    # `clc / adc #base / tax`: the immediate is the base of the source (C0:09CE)
+                    ai = p.prev_insn(q)
+                    ci = p.prev_insn(ai.off) if ai is not None else None
+                    if ai is not None and ai.op == 0x69 and ai.ln == 3 and ci is not None and OPS[ci.op][0] == "CLC":
+                        x = ai
+                    break
                 if mn in CHANGES["X"] or mn in STOP:
                     break
             if x is None:
