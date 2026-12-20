@@ -6,8 +6,7 @@
 
 .segment "BANK_D0"
 
-.export Ai_ReactionScripts, Ai_Scripts, data_D0BAC0, data_D0BADF, data_D0BB0C, data_D0BB24
-.export data_D0BC34, data_D0BC52, data_D0BC53, data_D0BC54, data_D0BC56, data_D0BC58
+.export Ai_ReactionScripts, Ai_Scripts, SetupGfx_Sets, ScriptedObj_Records, SetupGfx_Entries
 .export Stats_SpecialAttacks
 
     .incbin "rom/D04ED0.bin"
@@ -18,13 +17,8 @@ Ai_ReactionScripts:
 Ai_Scripts:
     .incbin "assets/vm/ai_scripts.bin"
 
-data_D0BAC0:
-    .incbin "rom/D0BAC0.bin", $0, $1F
-
-data_D0BADF:
-    .incbin "rom/D0BAC0.bin", $1F, $2D
-
-data_D0BB0C:
+SetupGfx_Sets:
+    .incbin "assets/setup/gfx_sets.bin", $0, $4C
     .addr .loword(data_DBDE3F)
     .addr .loword(data_DBE0A0)
     .addr .loword(data_DBE38A)
@@ -37,27 +31,148 @@ data_D0BB0C:
     .addr .loword(data_DBF223)
     .addr .loword(data_DBF423)
     .addr .loword(data_DBF5E8)
+    .addr .loword(data_DBF042+346)
+    .addr .loword(data_DBF042+378)
+    .addr .loword(data_DBF042+346)
+    .addr .loword(data_DBF042+346)
+    .addr .loword(data_DBF042+346)
+    .addr .loword(data_DBF042+346)
+    .addr .loword(data_DBF042+346)
+    .addr .loword(data_DBF042+346)
+    .addr .loword(data_DBF042+346)
+    .addr .loword(data_DBF042+346)
+    .addr .loword(data_DBF042+346)
+    .addr .loword(data_DBF042+346)
+    .addr .loword(data_DBF042+410)
+    .addr .loword(data_DBF042+442)
+    .addr .loword(data_DBF042+474)
+    .addr .loword(data_DBF042+346)
+    .addr .loword(data_DBF223+25)
+    .addr .loword(data_DBF223+57)
+    .addr .loword(data_DBF223+89)
+    .addr .loword(data_DBF223+121)
+    .addr .loword(data_DBF223+153)
+    .addr .loword(data_DBF223+153)
+    .addr .loword(data_DBF223+185)
+    .addr .loword(data_DBF223+217)
+    .addr .loword(data_DBF223+249)
+    .addr .loword(data_DBF223+249)
+    .addr .loword(data_DBF223+281)
+    .addr .loword(data_DBF223+313)
+    .addr .loword(data_DBF223+345)
+    .addr .loword(data_DBF223+377)
+    .addr .loword(data_DBF223+409)
+    .addr .loword(data_DBF223+441)
+    .addr .loword(data_DBF223+473)
+    .addr .loword(data_DBF223+505)
+    .addr .loword(data_DBF423+25)
+    .addr .loword(data_DBF423+57)
+    .addr .loword(data_DBF423+89)
+    .addr .loword(data_DBF423+121)
+    .addr .loword(data_DBF423+153)
+    .addr .loword(data_DBF423+153)
+    .addr .loword(data_DBF423+153)
+    .addr .loword(data_DBF423+153)
+    .addr .loword(data_DBF423+153)
+    .addr .loword(data_DBF423+185)
+    .addr .loword(data_DBF423+185)
+    .addr .loword(data_DBF423+185)
+    .addr .loword(data_DBF423+217)
+    .addr .loword(data_DBF423+249)
+    .addr .loword(data_DBF423+281)
+    .addr .loword(data_DBF423+313)
+    .addr .loword(data_DBF423+345)
+    .addr .loword(data_DBF423+377)
+    .addr .loword(data_DBF423+409)
+    .addr .loword(data_DBF423+441)
+    .addr .loword(data_DBF5E8+20)
+    .addr .loword(data_DBF5E8+84)
+    .addr .loword(data_DBF5E8+116)
+    .addr .loword(data_DBF5E8+148)
+    .addr .loword(data_DBF5E8+180)
+    .addr .loword(data_DBF5E8+212)
+    .addr .loword(data_DBF5E8+244)
+    .addr .loword(data_DBF5E8+276)
+    .addr .loword(data_DBF5E8+308)
+    .addr .loword(data_DBF5E8+340)
+    .addr .loword(data_DBF5E8+372)
+    .addr .loword(data_DBF5E8+404)
+    .addr .loword(data_DBF5E8+436)
+    .addr .loword(data_DBF7BC)
+    .addr .loword(data_DBF7DC)
+    .addr .loword(data_DBF7FC)
+    .addr .loword(data_DBF81C)
+    .addr .loword(data_DBF042+346)
+    .addr .loword(SetupFrames_DB+92)
+    .addr .loword(SetupFrames_DB+124)
+    .addr .loword(SetupFrames_DB+156)
+    .addr .loword(SetupFrames_DB+188)
+    .addr .loword(SetupFrames_DB+220)
+    .addr .loword(SetupFrames_DB+252)
+    .addr .loword(SetupFrames_DB+284)
+    .addr .loword(SetupFrames_DB+316)
+    .addr .loword(SetupFrames_DB+348)
+    .addr .loword(SetupFrames_DB+380)
+    .addr .loword(SetupFrames_DB+412)
+    .addr .loword(SetupFrames_DB+444)
+    .addr .loword(SetupFrames_DB+476)
+    .addr .loword(SetupFrames_DB+508)
+    .addr .loword(data_DBF83C)
+    .addr .loword(data_DBF85C)
+    .addr .loword(data_DBF87C)
+    .addr .loword(data_DBF89C)
+    .addr .loword(data_DBF8BC)
+    .addr .loword(data_DBF8DC)
+    .addr .loword(data_DBF8FC)
+    .addr .loword(loc_DBF91B+1)
+    .addr .loword(loc_DBF93C)
+    .addr .loword(loc_DBF95B+1)
+    .addr .loword(loc_DBF95B+1)
+    .addr .loword(loc_DBF97C)
+    .addr .loword(loc_DBF97C)
+    .addr .loword(loc_DBF99A+2)
+    .addr .loword(SetupAnim_ScriptTable+20)
+    .addr .loword(SetupAnim_ScriptTable+52)
+    .addr .loword(SetupAnim_ScriptTable+84)
+    .addr .loword(SetupAnim_ScriptTable+148)
+    .addr .loword(SetupAnim_ScriptTable+180)
+    .addr .loword(SetupAnim_ScriptTable+212)
+    .addr .loword(SetupAnim_ScriptTable+244)
+    .addr .loword(SetupAnim_ScriptTable+276)
+    .addr .loword(SetupAnim_ScriptTable+308)
+    .addr .loword(SetupAnim_ScriptTable+340)
+    .addr .loword(SetupAnim_ScriptTable+372)
+    .addr .loword(SetupAnim_ScriptTable+404)
+    .addr .loword(SetupAnim_ScriptTable+436)
+    .addr .loword(SetupAnim_ScriptTable+468)
+    .addr .loword(SetupAnim_ScriptTable+500)
+    .addr .loword(SetupAnim_ScriptTable+532)
+    .addr .loword(SetupAnim_ScriptTable+564)
+    .addr .loword(SetupAnim_ScriptTable+596)
+    .addr .loword(SetupAnim_ScriptTable+628)
+    .addr .loword(SetupAnim_ScriptTable+660)
+    .addr .loword(SetupAnim_ScriptTable+692)
+    .addr .loword(SetupAnim_ScriptTable+724)
+    .addr .loword(SetupAnim_ScriptTable+756)
+    .addr .loword(SetupFrames_DB+28)
+    .addr .loword(SetupFrames_DB+60)
+    .addr .loword(data_DBF5E8+52)
+    .addr .loword(SetupFrames_DB+540)
+    .addr .loword(SetupFrames_DB+572)
+    .addr .loword(SetupFrames_DB+604)
+    .addr .loword(SetupFrames_DB+636)
+    .addr .loword(SetupFrames_DB+668)
+    .addr .loword(SetupFrames_DB+700)
+    .addr .loword(SetupFrames_DB+732)
+    .addr .loword(data_DBFF9C)
+    .addr .loword(SetupAnim_ScriptTable+116)
+    .addr .loword(data_DBFFBC)
 
-data_D0BB24:
-    .incbin "rom/D0BAC0.bin", $64, $110
+ScriptedObj_Records:
+    .incbin "assets/setup/record_table.bin"
 
-data_D0BC34:
-    .incbin "rom/D0BAC0.bin", $174, $1E
-
-data_D0BC52:
-    .incbin "rom/D0BAC0.bin", $192, $1
-
-data_D0BC53:
-    .incbin "rom/D0BAC0.bin", $193, $1
-
-data_D0BC54:
-    .incbin "rom/D0BAC0.bin", $194, $2
-
-data_D0BC56:
-    .incbin "rom/D0BAC0.bin", $196, $2
-
-data_D0BC58:
-    .incbin "rom/D0BAC0.bin", $198, $169
+SetupGfx_Entries:
+    .incbin "assets/setup/gfx_entries.bin"
 
 Stats_SpecialAttacks:
     .byte $00, $00, $63

@@ -311,7 +311,7 @@ WorldMap_TryLand:
     tax
     sep #$20
     .a8
-    lda f:data_C67600,x
+    lda f:WorldMap_LandingBits,x
     sep #$10
     .i8
     sta z:ram_7E0000
@@ -399,7 +399,7 @@ WorldMap_SetDestination:
     asl a
     adc z:ram_7E0000
     tax
-    lda f:data_C67780,x
+    lda f:WorldMap_LandingBits+384,x
     .a16
     and #$01FF
     sta z:mapId
@@ -407,10 +407,10 @@ WorldMap_SetDestination:
     sta a:lastDoor
     sep #$20
     .a8
-    lda f:data_C67781,x
+    lda f:WorldMap_LandingBits+385,x
     lsr a
     sta z:doorTargetX
-    lda f:data_C67782,x
+    lda f:WorldMap_LandingBits+386,x
     sta z:doorTargetY
     lda #$E0
     sta z:doorMode

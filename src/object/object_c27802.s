@@ -131,7 +131,7 @@ GreatViperSegment_FaceLeader:
     lda z:<mathQuadrant
     asl a
     tax
-    lda f:data_DCE595,x
+    lda f:ScriptedObj_ConstPool+1429,x
     sta z:<ram_7E0295
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
@@ -162,9 +162,9 @@ GreatViperTail_FaceLeader:
     lda a:ViperSegment::faceDir,x
     asl a
     tax
-    lda f:data_DCE59D,x
+    lda f:ScriptedObj_ConstPool+1437,x
     sta z:<ram_7E0295
-    lda f:data_DCE5A5,x
+    lda f:ScriptedObj_ConstPool+1445,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
     bra @loc_C2792C
@@ -172,9 +172,9 @@ GreatViperTail_FaceLeader:
     lda a:ViperSegment::faceDir,x
     asl a
     tax
-    lda f:data_DCE59D,x
+    lda f:ScriptedObj_ConstPool+1437,x
     sta z:<ram_7E0295
-    lda f:data_DCE5AD,x
+    lda f:ScriptedObj_ConstPool+1453,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
 @loc_C2792C:

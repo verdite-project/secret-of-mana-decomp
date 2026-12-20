@@ -66,10 +66,10 @@ WallFaceOverlay_RightAnims:
 ; Scripted-object record 11 (13 words, docs/formats/action-scripts.md): the dragons. Its lists and action
 ; scripts follow (action table at C2:F056); left to the action-script codec.
 Dragon_Record:
-    .incbin "rom/C2F00C.bin"
+    .incbin "assets/setup/actions_c.bin"
 
 ; Palette rows, 32 bytes each, addressed by the word table D0:BB24 (palette ids; reader C2:26C7 /
 ; C2:2720); 114 rows up to C2:FFDC. Graphics content: stays an .incbin.
 Setup_PaletteRowData:
-    .res 34, $00
-    .incbin "rom/C2F1BE.bin"
+    .incbin "assets/setup/palettes.bin"
+    .incbin "rom/C2FFDC.bin"

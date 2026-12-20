@@ -6,7 +6,17 @@
 
 .segment "BANK_DB"
 
-.export data_DBF9A8
+.export SetupAnim_ScriptTable, SetupFrames_DB, data_DBFF9C, data_DBFFBC
 
-data_DBF9A8:
-    .incbin "rom/DBF9A8.bin"
+SetupAnim_ScriptTable:
+    .incbin "assets/setup/script_table.bin"
+
+SetupFrames_DB:
+    .incbin "assets/setup/frames_db.bin"
+    .incbin "rom/DBFF8A.bin", $0, $12
+
+data_DBFF9C:
+    .incbin "rom/DBFF8A.bin", $12, $20
+
+data_DBFFBC:
+    .incbin "rom/DBFF8A.bin", $32, $33

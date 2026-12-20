@@ -215,7 +215,20 @@ D3:0000 D3:6668 frames frames/D30000 table=$6A6 label=SpriteFrames_D3
 # --- menu icons and weapon tiles: row-interleaved 3bpp, expanders D0:CA10 / D0:CA8B / C1:C599 ---
 D2:8400 D2:C600 tiles ui/icons fmt=3i block=2 cols=32 label=Gfx_MenuIcons note=176-icons-of-4-tiles,-index*96-(D0:CA6E)
 D4:0000 D4:2FD0 tiles sprites/weapons_D40000 fmt=3i label=Gfx_WeaponTiles note=index*24,-11-bit-index-from-D0:2AA0-(C1:8654)
+# D4:4D10-BFFF: more tiles on the same 24-byte grid (tile bases $0336-$067A of the weapon sets at
+# D4:C000, read by the expanders C1:C5D1/C731/C8A9).  Tile $0336 (D4:4D10) overlaps the end of the
+# piece tables (anim codec, to D4:4D1C), so the range starts at the next tile; D4:4D1C-4D27 stays raw.
+D4:4D28 D4:C000 tiles sprites/weapons_D44D28 fmt=3i label=Gfx_WeaponTiles2 note=tiles-$0337-$07FF-of-the-D4-grid-(weapon-set-tile-bases-D4:C000)
+# D1:F100-F5AF: 50 tiles of the same form read by the expanders (coverage); tile 0 begins on the last
+# byte of the animation scripts (D1:F100, anim codec), so the range starts with tile 1.
+D1:F118 D1:F5B0 tiles sprites/D1F118 fmt=3i cols=7 note=49-tiles-of-the-50-at-D1:F100-(expanders-C1:C5D1/C731/C8A9)
+# D0:DF00-FFCF: 350 tiles of the same form; Spell_LoadCasterTiles (C1:860A) expands from
+# D0:DF00 + spell * 48.  D0:DEEC-DEFB before it is the tail of module_c_2's code.
+D0:DF00 D0:FFD0 tiles sprites/caster_D0DF00 fmt=3i label=Gfx_CasterTiles note=350-tiles,-D0:DF00+spell*48-(Spell_LoadCasterTiles-C1:860A)
 # --- window and menu graphics of the text engine (bank C0 "ui") ---
+# Ring menu icon colours: 5 colours per icon, D2:C900 + icon * 10 (RingMenu_BuildPalettes D0:CB2F,
+# RingMenu_CopyIconColour D0:CBA2); 192 rows.
+D2:C900 D2:D080 pal ui/icon_colours_D2C900 cols=5 label=RingMenu_IconColours note=192-x-5-colours,-D2:C900+icon*10-(RingMenu_CopyIconColour-D0:CBA2)
 D2:D080 D2:D480 tiles ui/D2D080_2bpp fmt=2 note=64-tiles,-expanded-to-4bpp-by-C0:04E2
 D2:D480 D2:D880 tiles ui/D2D480_2bpp fmt=2 note=64-tiles,-used-as-masks-by-C0:1548
 D2:D880 D2:DA40 tiles ui/D2D880_2bpp fmt=2 note=448-bytes-copied-by-C0:21BE
@@ -228,8 +241,14 @@ CC:93B0 CC:E270 pal bg/palettes_CC93B0 cols=15 first=0 label=Pal_Maps note=96-se
 C6:0000 C6:2000 tiles world/mode7_tiles fmt=n4 label=Gfx_WorldMode7Tiles note=256-tiles,-high-nibble-per-tile-from-C6:7D80
 C6:2000 C6:3000 tiles world/C62000 fmt=4 note=to-VRAM-$4000
 C6:3000 C6:4000 tiles world/C63000 fmt=4 note=to-VRAM-$6000-(sprites)
+# Mode 7 scene (module_h, Mode7Scene_LoadGraphics C6:438F): sprite tiles DMA'd from C6:6700 to VRAM $4000,
+# 16 mode 7 tiles at C6:6A00 (two pixels per byte, low nibble first), 16 + 8 colours at C6:75D0 / C6:75F0.
+C6:6700 C6:6A00 tiles world/scene_sprites_C66700 fmt=4 label=Mode7Scene_SpriteTiles note=24-tiles,-DMA-from-C6:6700-to-VRAM-$4000-(Mode7Scene_LoadGraphics)
+C6:6A00 C6:6C00 tiles world/scene_mode7_C66A00 fmt=n4 cols=4 label=Mode7Scene_Tiles note=16-mode-7-tiles-(Mode7Scene_LoadGraphics)
 C6:6C00 C6:7400 tiles world/C66C00 fmt=4 note=to-VRAM-$4900-(C1:F69B)
 C6:75B0 C6:75D0 pal world/C675B0 cols=16
+C6:75D0 C6:75F0 pal world/scene_C675D0 cols=16 label=Mode7Scene_Colours note=16-colours,-the-first-is-the-backdrop-(Mode7Scene_LoadGraphics)
+C6:75F0 C6:7600 pal world/scene_sprites_C675F0 cols=8 label=Mode7Scene_SpriteColours note=8-sprite-colours-to-CGRAM-$80
 C6:7E00 C6:7FC0 pal world/palette cols=16 label=Pal_World
 C8:1000 C8:2E00 pal sprites/palettes_C81000 cols=15 label=Pal_Sprites note=256-sprite-palettes-of-15-colours,-30-bytes-each-(C0:C568,-Actor_LoadPaletteById-C1:D90D)
 D1:F600 D2:0000 pal sprites/colorsets_D1F600 cols=5 label=Anim_ColorSets note=256-colour-sets-of-5-colours,-10-bytes-each-(Actor_LoadColorSet-C1:859B,-colorCycle2-C0:EE58)

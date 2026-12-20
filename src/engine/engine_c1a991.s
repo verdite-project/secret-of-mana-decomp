@@ -893,16 +893,16 @@ TileAnim_Setup:
     txa
     and #$3F
     tax
-    lda f:data_C80401,x
+    lda f:TileAnim_Sets+1,x
     sec
-    sbc f:data_C80400,x
+    sbc f:TileAnim_Sets,x
     asl a
     bne @loc_C1B10C
     lda #$02
 @loc_C1B10C:
     sta z:ram_7E0001
     stz z:ram_7E0000
-    lda f:data_C80400,x
+    lda f:TileAnim_Sets,x
     rep #$30
     .a16
     .i16
@@ -923,7 +923,7 @@ TileAnim_Setup:
     stz a:.loword(ram_7F8033)
     stz a:.loword(ram_7F803B)
 @nextEntry:
-    lda f:data_C80441,x                 ; next entry
+    lda f:TileAnim_Sets+65,x            ; next entry
     jsr TileAnim_AddEntry
     inx
     inc z:ram_7E0000

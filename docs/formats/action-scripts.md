@@ -26,10 +26,21 @@ were executed in the recorded runs). Code: `object_2` (`docs/modules/object_2.md
 | object records | bank `$C2`, `C2:D080-F0xx` | 13 words each (below) |
 | action tables | bank `$C2`, record word 8 | one word per action number: address (bank `$C2`) of its script |
 | action scripts | bank `$C2`, after each action table | the tables are directly followed by their scripts |
-| action lists | bank `$C2`, near each record | addresses come from the record (words 6, 7), from immediates in the boss routines (`lda #$D0AA`) and from word tables in bank `$DC` (`DC:E000-E1D9`, indexed by direction and phase) |
+| action lists | bank `$C2`, between the record (or its extra state table) and the action table | addresses come from the record (words 6, 7), from immediates in the boss routines (`lda #$D0AA`), from word tables in bank `$DC` (indexed by direction and phase) and one table in bank `$C2` (`C2:DAD2`) |
+| constant pool | `DC:E000-E7FF` | the boss routines' constant tables, mixed: action-list address tables (365 words), speeds, offsets, byte tables; each sub-table is addressed by a `lda f:$DCxxxx,x` of the code. Not only `E000-E1D9`: list tables run to `DC:E264` and later (e.g. `E24E`) |
 
-All of it lies in `C2:D080-FFFF`, the range `core` traced heuristically as code (module
-`object_4` and later). A codec would have to claim it there.
+All of it lies in `C2:D080-F19B` (corrected by data3: not to `FFFF`). The data is laid out
+**one block per object**, in this order: the 13-word record, the extra state table (records 5,
+7, 10), all action lists of the object, the action table, the scripts; the next object's record
+follows. Blocks in ROM order: records 0, 2 (`C2:D080-D3F8`), then code of `object_4`
+(`C2:D3F9-D450`), records 6, 1, 14, 12, 5, 3, 9, 13, 4, 8, 7, 10 (`C2:D451-EFBD`), code and word
+tables of `object_4` (`C2:EFBE-F00B`), record 11 (`C2:F00C-F19B`). `C2:F19C-FFDB` are the 114
+palettes of the set-up objects (`D0:BB24`, [setup-sprites.md](setup-sprites.md)), not action
+data. Inside the block of record 14 lie 29 bytes of unreferenced 65816 code (`C2:DAB5-DAD1`)
+and a table of 12 list addresses (`C2:DAD2`, read by `Aegagropilon_IdleListMode0` `C2:51C4`).
+
+Codec: `tools/formats/setup/actions.py` (part of the set-up codec, `db/assets/setup.txt`,
+text `assets/setup/actions.txt` and `boss_pool.txt`); see [Text form](#text-form-codec).
 
 ### The object record (13 words, read by `SetupObj_SpawnFromRecord`, `C2:3438`)
 
@@ -152,8 +163,45 @@ continues, see `ScriptedObj_RunAction`).
   `D8C2-D8C8` and `DBAD-DD0D` through the interpreter, and lists at `C2:D09A-D0A4`,
   `D690`, `DB04-DB42`.
 
+## Text form (codec)
+
+`assets/setup/actions.txt` holds, per object: the record as 13 `.rword` lines (field names in
+comments), the extra state table (`.rword` per state routine), the lists (`acts 14, 12, 15, end`,
+`end` = `$FF`; every list start is labelled `objN_list_XXXX`), the action table (`.word` of
+script labels `objN_act_NN`) and the scripts in mnemonics. A routine word is written
+`NAME@XXXX` (e.g. `Mantis_Init@3D48`): the routine name from `db/modules/*/labels.txt` wins
+while it exists, the address is the fallback once a code owner renames the routine, so a rename
+never breaks the asset. Words with no routine name are plain `$XXXX` (2 such words):
+
+| Op | Text | Op | Text | Op | Text |
+|---|---|---|---|---|---|
+| `00` | `sprite w` | `08` | `hflip_toggle` | `10` | `call ROUTINE` |
+| `01` | `speeds w x 6` | `09` | `vflip_toggle` | `11` | `poke off, val` |
+| `02` | `mover ROUTINE` | `0A` | `hflip_off` | `12` | `engine_anim w` |
+| `03` | `stepper ROUTINE` | `0B` | `vflip_off` | `13` | `load_attack w` |
+| `04` | `until ROUTINE` | `0C` | `attack_record w` | `14` | `sfx w` |
+| `05` | `duration w` | `0D` | `shadow w` | `15` | `goto LABEL` |
+| `06` | `hflip_on` | `0E` | `cast w` | `FF` | `stop` |
+| `07` | `vflip_on` | `0F` | `projectile k, dx, dy` | | |
+
+Routine words (record words 2-5 and 10, extra state tables, the operands of `02`-`04` and `10`)
+are written with the routine's name from `db/modules/*/labels.txt` (resolved to its address in
+the original layout); 2 routine words have no name yet and stay numbers. Bytes no action table
+reaches are decoded as script where they parse, else kept as `.byte` (29 bytes: the unreferenced code at `C2:DAB5`). The record
+table `D0:BC34` (labels of the records) and the pool `DC:E000` (runs of list addresses as
+labels, the rest bytes) are in the same codec. For the routine and list words to follow a moved
+routine or list in the build, `cli.py ptrfields` prints the `ptrfield` lines.
+
+Measured with the codec (distinct addresses, not per table entry): 477 scripts, 1,829
+instructions (incl. 400 `$FF`). Opcode counts: `00` 351, `05` 207, `11` 159, `13` 142, `15` 77,
+`0E` 72, `0A` 69, `02` 64, `10` 61, `01` 58, `06` 57, `04` 51, `0F` 35, `03` 19, `14` 5, `12` 2;
+`07 08 09 0B 0C 0D` do not occur (confirmed).
+
 ## Open
 
-- Which action numbers each list table in bank `$DC` (`DC:E000-E1D9`) covers, and the exact
-  length of each action table, need the lists of all bosses (object_3/object_4 routines).
+- Which action numbers each list table in bank `$DC` covers needs the boss routines
+  (object_3/object_4). The action-table lengths above (32/64/48) are the bound "up to the lowest
+  script address"; the codec keeps every entry, so it does not depend on the true length.
+- The sub-tables of the pool `DC:E000` other than list tables are written as bytes; their
+  element sizes come from the reading code.
 - Record 12 has `hitList` = 0; its `hitRoutine` is set, so the word is never used.

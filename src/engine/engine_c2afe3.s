@@ -1551,10 +1551,10 @@ PaletteAnim_Setup:
     bne @loc_C2BC95
     sep #$20
     .a8
-    lda f:data_C80803,x
+    lda f:PaletteAnim_Data+3,x
     sta z:ram_7E0010
     stz z:ram_7E0011
-    lda f:data_C80802,x
+    lda f:PaletteAnim_Data+2,x
     tax
     rep #$20
     .a16
@@ -1565,7 +1565,7 @@ PaletteAnim_Setup:
     rep #$10
     .i16
 @loc_C2BCBF:
-    lda f:data_C8087B,x
+    lda f:PaletteAnim_Data+123,x
     jsr PaletteAnim_SetupEntry
     rep #$20
     .a16
@@ -1587,7 +1587,7 @@ PaletteAnim_SetupEntry:
     pha
     bpl @loc_C2BCEB
     inx
-    lda f:data_C8087B,x
+    lda f:PaletteAnim_Data+123,x
     sta f:WRMPYA
     .a8
     lda #$1E
@@ -1618,7 +1618,7 @@ PaletteAnim_SetupEntry:
     sta a:.loword(paletteAnimEntries+6),y
     lda f:RDMPYL
     clc
-    adc f:data_C80800
+    adc f:PaletteAnim_Data
     sta a:.loword(paletteAnimEntries+8),y
     sep #$20
     .a8

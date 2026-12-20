@@ -247,3 +247,30 @@ high byte = icon palette (5 colours at `D2:C900 + 10 * n`); columns `icon`, `ico
 `k * $400 / n` rounded down; `ring_angles.tsv` holds one row per ring size and the address
 words are regenerated. `D8:FF16` (the last entry word) is also compared with ring list
 entries as a constant by `C0:719D` and `C0:7965`.
+
+## Engine tables (`tools/formats/misc/`, agent data3)
+
+Small fixed-layout tables of the engine, each written as rows of numbers under a label
+(`assets/misc/tables.txt`, manifest `db/assets/misc.txt`, same listing syntax and cli as the
+set-up codec: `python tools/formats/misc/cli.py extract|build|verify|manifest|report`).
+The `PaletteAnim_ColourBase` word is a label reference to `PaletteAnim_Colours`.
+
+| Range | Label | Layout | Reader |
+|---|---|---|---|
+| `C8:0340-037F` | `SplitScreen_Lines` | 64 bytes; the first is read as a count (`lda f:C8:0340` ... `asl` x 5) | `SplitScreen_Setup` `C2:CEF7`, `C2:CF3E` |
+| `C8:0380-03DF` | `SplitScreen_Tiles` | 96 bytes DMA'd to VRAM (`A1T7 = C8:0380`, size `$60`) | `SplitScreen_Setup` `C2:CED0` |
+| `C8:0400-0440` | `TileAnim_SetOffsets` | 65 bytes: map set n (header byte 0 & `$3F`) uses entries `2*[n]` to `2*[n+1]` (at least 2) | `TileAnim_Setup` `C1:B0FE` |
+| `C8:0441-04B6` | `TileAnim_Entries` | one byte per entry, passed to `TileAnim_AddEntry` `C1:B147` | `TileAnim_Setup` `C1:B137`, `TileGfx_LoadAnimatedTiles` `C1:F5E3` |
+| `C8:0682-06C1` | `TileAnim2_FrameWords` | words addressed by the pointer table at `C8:0600` (typed data of the `data` module) | `TileAnim2_Setup` `C1:B17E` |
+| `C8:0800-0801` | `PaletteAnim_ColourBase` | address of the colour rows; an entry's row = base + row * 30 | `PaletteAnim_SetupEntry` `C2:BD16` |
+| `C8:0802-087A` | `PaletteAnim_Offsets` | map n (header byte 0 & `$7F`) uses entries `[n]` to `[n+1]` | `PaletteAnim_Setup` `C2:BCA7` |
+| `C8:087B-08E3` | `PaletteAnim_Entries` | entry byte: bits 0-2 colour row in the palette (`* 32`), bits 3-4 speed/step, bits 5-6 kind (0-2 colour range, 3 and 4 special); bit 7 set = a second byte follows, the row number (`* 30` via the multiplier) | `PaletteAnim_SetupEntry` `C2:BCD9` |
+| `C8:08E4-0CFD` | `PaletteAnim_Colours` | colour rows of 15 words | `PaletteAnim_*` |
+| `C6:46EA-477F` | `Mode7Scene_SineWords` | 75 signed words, sin * 256 in 5-degree steps (72 + 3; cosine = index + 18) | `Mode7Scene_SetMatrix` `C6:44DB` |
+| `C6:4780-483F` | `Globe_Gradient` | 192 bytes | `Globe_InitPpu` `C0:A885`, `FlatMap_InitPpu` `C0:AD95` |
+| `C6:7600-777F` | `WorldMap_LandingBitmap` | 384 bytes, one bit per position: byte = row base + `(n >> 3)`, bit `n & 7` | `WorldMap_TryLand` `C0:81B8` |
+| `C6:7780-7A7F` | `WorldMap_Destinations` | 256 records of 3 bytes: map id = word & `$1FF`, door x = byte 1 >> 1, door y = byte 2 | `WorldMap_SetDestination` `C0:8223` |
+
+The bit split of the palette entry byte is read from `PaletteAnim_SetupEntry` (`and #$07`
+x 32 -> `+4`; `lsr x3`, `and #$03` -> `+2/+3`; `lsr x2` -> kind `+0`, compared with 3 and 4);
+what the kinds look like on screen was not checked.

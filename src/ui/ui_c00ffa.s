@@ -2280,7 +2280,7 @@ Menu_RunScreen:
     sta f:menuCharacter
     lda f:eventFlags+246
     beq @loc_C01E90
-    jsl data_C7D000
+    jsl SetupFrames_C7+2827
 @loc_C01E90:
     pld
     plb

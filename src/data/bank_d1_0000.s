@@ -40,6 +40,9 @@ Anim_Scripts:
     .incbin "assets/anim/scripts.bin"
     .incbin "rom/D1F101.bin"
 
+data_D1F118:
+    .incbin "assets/gfx/sprites/D1F118.bin"
+
 Gfx_MirroredObjectTiles:
     .incbin "assets/gfx/sprites/D1F5B0.bin"
 

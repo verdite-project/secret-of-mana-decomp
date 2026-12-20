@@ -682,7 +682,7 @@ Globe_InitPpu:
     bne @loc_C0A87E
 @loc_C0A883:
     ldy #$40
-    lda f:data_C64780,x
+    lda f:Mode7Scene_Sine+150,x
 @loc_C0A889:
     sta a:VMDATAH
     dey
@@ -1356,7 +1356,7 @@ FlatMap_InitPpu:
     .i8
     ldx #$00
 @loc_C0AD95:
-    lda f:data_C64780,x
+    lda f:Mode7Scene_Sine+150,x
     pha
     and #$07
     sta f:ram_7FD800,x

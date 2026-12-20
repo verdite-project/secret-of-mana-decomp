@@ -284,7 +284,7 @@ Aegagropilon_IdleListMode0:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_C2DAD2,x
+    lda f:ScriptedObj_Data_b+1665,x
     rts
 
 ; Idle list in mode 1: list $D900.
@@ -356,7 +356,7 @@ Aegagropilon_AttackMode0:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_C2DADA,x
+    lda f:ScriptedObj_Data_b+1673,x
     clc
     rts
 @loc_C2523B:
@@ -385,7 +385,7 @@ Aegagropilon_AttackMode1:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_C2DADE,x
+    lda f:ScriptedObj_Data_b+1677,x
     clc
     rts
 
@@ -396,7 +396,7 @@ Aegagropilon_ChooseHitList:
     and #$00FF
     asl a
     tax
-    lda f:data_C2DAE6,x
+    lda f:ScriptedObj_Data_b+1685,x
     rts
 
 ; Aegagropilon OnDeath hook: nothing.
@@ -608,7 +608,7 @@ AegagropilonPart_MatchParentAction:
     lda a:BossObject::currentAction,y
     asl a
     tax
-    lda f:data_DCE1EA,x
+    lda f:ScriptedObj_ConstPool+490,x
     ldx z:<setupCurObject
     cmp a:SetupObject::params+4,x
     beq @loc_C253F0
@@ -619,7 +619,7 @@ AegagropilonPart_MatchParentAction:
     lda a:BossObject::currentAction,y
     asl a
     tax
-    lda f:data_DCE21C,x
+    lda f:ScriptedObj_ConstPool+540,x
     ldx z:<setupCurObject
     cmp a:SetupObject::params+4,x
     beq @loc_C253F0
@@ -657,13 +657,13 @@ SpikeyTiger_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE24E,x
+    lda f:ScriptedObj_ConstPool+590,x
     rts
 @loc_C25424:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE256,x
+    lda f:ScriptedObj_ConstPool+598,x
     rts
 
 ; Spikey Tiger ChooseAttack hook: targets the nearest character, then by spawnParam
@@ -701,7 +701,7 @@ SpikeyTiger_ChooseAttackTiger:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE262,x
+    lda f:ScriptedObj_ConstPool+610,x
     clc
     rts
 @loc_C25465:
@@ -726,7 +726,7 @@ SpikeyTiger_ChooseAttackTiger:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE25E,x
+    lda f:ScriptedObj_ConstPool+606,x
     clc
     rts
 @loc_C25497:
@@ -741,7 +741,7 @@ SpikeyTiger_ChooseAttackTiger:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE266,x
+    lda f:ScriptedObj_ConstPool+614,x
     clc
     rts
 @loc_C254B7:
@@ -785,7 +785,7 @@ SpikeyTiger_ChooseAttackBlueSpike:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE270,x
+    lda f:ScriptedObj_ConstPool+624,x
     clc
     rts
 @loc_C2550B:
@@ -810,7 +810,7 @@ SpikeyTiger_ChooseAttackBlueSpike:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE26C,x
+    lda f:ScriptedObj_ConstPool+620,x
     clc
     rts
 @loc_C2553D:
@@ -825,7 +825,7 @@ SpikeyTiger_ChooseAttackBlueSpike:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE274,x
+    lda f:ScriptedObj_ConstPool+628,x
     clc
     rts
 @loc_C2555D:

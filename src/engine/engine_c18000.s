@@ -1031,11 +1031,11 @@ Spell_LoadCasterTiles:
     sta z:ram_7E0000
     asl a
     adc z:ram_7E0000
-    adc #.loword(data_D0DF00)
+    adc #.loword(Gfx_CasterTiles)
     tay
     lda #$0000
     sta z:ram_7E0000
-    lda #^data_D0DF00
+    lda #^Gfx_CasterTiles
     jsl Gfx_ExpandTilesForActor
     jmp Actor_LoadEffectColorSet
 
@@ -1049,8 +1049,8 @@ Effect_LoadCommonTiles:
     sta z:ram_7E0008
     lda #$0800
     sta z:ram_7E0000
-    ldy #.loword(data_D4BA00)
-    lda #^data_D4BA00
+    ldy #.loword(Gfx_WeaponTiles2+27864)
+    lda #^(Gfx_WeaponTiles2+27864)
     jsl Gfx_ExpandTilesForActor
     rts
 

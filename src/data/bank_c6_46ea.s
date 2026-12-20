@@ -6,18 +6,15 @@
 
 .segment "BANK_C6"
 
-.export data_C646EA, data_C64780, data_C64840, data_C66700, data_C66A00, data_C66C00, data_C67400
-.export data_C67520, data_C675B0, data_C675D0, data_C675F0, data_C67600, data_C67780, data_C67781
-.export data_C67782, Map_SpotsC00, Map_SpotsD00
+.export Mode7Scene_Sine, data_C64840, Mode7Scene_SpriteTiles, Mode7Scene_Tiles, data_C66C00
+.export data_C67400, data_C67520, data_C675B0, Mode7Scene_Colours, Mode7Scene_SpriteColours
+.export WorldMap_LandingBits, Map_SpotsC00, Map_SpotsD00
 
-data_C646EA:
-    .incbin "rom/C646EA.bin", $0, $96
-
-data_C64780:
-    .incbin "rom/C646EA.bin", $96, $C0
+Mode7Scene_Sine:
+    .incbin "assets/misc/mode7_tables.bin"
 
 data_C64840:
-    .incbin "rom/C646EA.bin", $156, $EC0
+    .incbin "rom/C64840.bin"
     .res 35, $00
     .incbin "rom/C65723.bin"
     .res 78, $00
@@ -34,14 +31,11 @@ data_C64840:
     .incbin "rom/C665C7.bin"
     .res 72, $00
 
-data_C66700:
-    .res 8, $00
-    .incbin "rom/C66708.bin"
-    .res 33, $00
-    .incbin "rom/C66906.bin", $0, $FA
+Mode7Scene_SpriteTiles:
+    .incbin "assets/gfx/world/scene_sprites_C66700.bin"
 
-data_C66A00:
-    .incbin "rom/C66906.bin", $FA, $200
+Mode7Scene_Tiles:
+    .incbin "assets/gfx/world/scene_mode7_C66A00.bin"
 
 data_C66C00:
     .incbin "assets/gfx/world/C66C00.bin"
@@ -56,23 +50,14 @@ data_C67520:
 data_C675B0:
     .incbin "assets/gfx/world/C675B0.bin"
 
-data_C675D0:
-    .incbin "rom/C675D0.bin", $0, $20
+Mode7Scene_Colours:
+    .incbin "assets/gfx/world/scene_C675D0.bin"
 
-data_C675F0:
-    .incbin "rom/C675D0.bin", $20, $10
+Mode7Scene_SpriteColours:
+    .incbin "assets/gfx/world/scene_sprites_C675F0.bin"
 
-data_C67600:
-    .incbin "rom/C675D0.bin", $30, $180
-
-data_C67780:
-    .incbin "rom/C675D0.bin", $1B0, $1
-
-data_C67781:
-    .incbin "rom/C675D0.bin", $1B1, $1
-
-data_C67782:
-    .incbin "rom/C675D0.bin", $1B2, $2FE
+WorldMap_LandingBits:
+    .incbin "assets/misc/world_landing.bin"
 
 Map_SpotsC00:
     .incbin "assets/maps/world_spots_1.bin"
