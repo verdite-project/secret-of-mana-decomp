@@ -1,0 +1,55 @@
+# Register contexts of module_e_2 (format: docs/database.md). The D=frame contexts of
+# the stack-frame prologues come from context.auto.txt.
+
+# AI interpreter: Y = the running actor record (Ai_Run and the entries make it
+# X & $1FFF | $E000); Ai_CheckPartyControl also walks actor records in X.
+C1:2457-C1:2534 X=Actor Y=Actor
+C1:2534-C1:2599 Y=Actor
+C1:25B6-C1:26FB Y=Actor
+
+# Spell effect start: Y = caster (Fx_RunSpellEffect passes the actor in X, pulled into Y
+# at C1:3A1C), X = the new FxSpellEffect record.
+C1:397D-C1:39A1 Y=Actor
+C1:3A13-C1:3AC2 X=FxSpellEffect
+C1:3A1C-C1:3A9D Y=Actor
+C1:3B66-C1:3B7B X=FxSpellEffect
+C1:3B92-C1:3B9F Y=FxEffectSlot
+C1:3AE4-C1:3AED X=FxEffectSlot
+C1:3AED-C1:3AF0 Y=FxEffectSlot
+C1:3AF5-C1:3B01 X=FxEffectSlot
+C1:3B0A-C1:3B0F X=FxSpellEffect
+C1:2C36-C1:2C55 Y=FxSpellEffect
+C1:2C63-C1:2C6A Y=FxSpellEffect
+
+# DMA descriptors (X or Y = FxDma) -- only where no other record is indexed.
+C1:28AD-C1:28E4 X=FxDma
+C1:28F4-C1:291D Y=FxDma
+C1:2915-C1:291D X=FxDma
+C1:2923-C1:2997 X=FxDma
+C1:2997-C1:29BB X=FxDma
+C1:29D2-C1:29DB X=FxDma
+C1:29E3-C1:2A18 Y=FxDma
+C1:2AA6-C1:2B1A X=FxDma
+C1:2B9C-C1:2BAB X=FxDma
+C1:2FC1-C1:2FD8 X=FxDma
+C1:305C-C1:30C8 Y=FxDma
+C1:39EC-C1:3A03 X=FxDma
+C1:4142-C1:415A X=FxDma
+C1:4213-C1:4230 X=FxDma
+C1:4258-C1:4282 X=FxDma
+
+# Sprites
+C1:3DDB-C1:3DFB X=FxSprite
+C1:3E1A-C1:3E6F X=FxSpriteGroup Y=FxSprite
+C1:3EA7-C1:3EAA X=FxSprite
+C1:3EAA-C1:3F6A Y=FxSprite
+C1:3F71-C1:3FD0 X=FxSprite
+C1:3FD0-C1:402F X=FxSpriteGroup
+C1:4052-C1:405C X=FxSprite
+C1:4068-C1:4089 X=FxSpriteGroup Y=FxSprite
+C1:4090-C1:40B2 X=FxSprite
+C1:40BE-C1:40DA X=FxSprite
+C1:40FD-C1:4100 X=FxSpriteGroup
+C1:4100-C1:4113 Y=FxSpriteGroup
+C1:3889-C1:38D9 X=FxSprite
+C1:3942-C1:3947 X=FxSprite
