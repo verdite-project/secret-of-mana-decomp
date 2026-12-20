@@ -1,0 +1,14 @@
+# db/assets/vm.txt -- ranges rebuilt by the AI script and object set-up script codecs
+# (tools/formats/vm/; formats in docs/formats/ai-scripts.md and docs/formats/object-scripts.md).
+# Source: assets/vm/ai/ and assets/vm/setup/ (gitignored), written by
+# `python tools/formats/vm/cli.py extract`; the build step extracts missing files itself.
+!build {python} tools/formats/vm/cli.py build --build-dir {build}
+#
+# start    end(exclusive)  path of the built binary                 fields
+D0:0000    D0:1000    {build}/assets/vm/ai_types.bin           label=Ai_TypeTable        note=256 x 16-byte object type records; bytes 9-10 = AI script address
+D0:4ED3    D0:4F15    {build}/assets/vm/ai_reactions.bin       label=Ai_ReactionScripts  note=3 script addresses (C1:2698), then $FF filler
+D0:4F15    D0:BAC0    {build}/assets/vm/ai_scripts.bin         label=Ai_Scripts          note=AI byte code (C1:251A); unreferenced tail from D0:BA4C
+C1:61BA    C1:651A    {build}/assets/vm/setup_scripts.bin      label=Setup_Scripts       note=object set-up scripts (C2:21B7) and palette lists
+C2:00EE    C2:0146    {build}/assets/vm/setup_start.bin        label=Setup_StartScripts  note=44 script addresses, index = object type - $54
+C2:0146    C2:019E    {build}/assets/vm/setup_phase2.bin       label=Setup_Phase2Scripts note=44 script addresses, index = object type - $54
+CA:BE00    CA:BE58    {build}/assets/vm/setup_palettes.bin     label=Setup_PaletteLists  note=44 palette-list addresses, index = object type - $54
