@@ -553,6 +553,8 @@ class Program:
                 v = im[o] | (im[o + 1] << 8) | ((im[o + 2] << 16) if size == 3 else 0)
                 a24 = v if size == 3 else (((bank if bank is not None else self.run_bank(o)) << 16) | v)
                 t = to_off(a24)
+                if t is None and size == 3:
+                    t = to_off(a24 | 0xC00000)      # a bank byte without the $C0 bit (the code ORs it in)
                 if t is None or t >= self.n or self.region_of(t) is None:
                     continue
                 self.ptr_fields[o] = (size, t, a24)

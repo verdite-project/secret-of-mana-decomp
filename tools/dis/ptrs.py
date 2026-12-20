@@ -114,7 +114,9 @@ class Finder:
 
     def run(self):
         self.tables = {}         # table start off -> (entries, bank, reason)
+        self.tables24 = {}       # table start off -> (entries, reason)
         self.retaddr()
+        self.ptrargs()
         self.mvn()
         self.ptr_cells()
         return self.out
@@ -147,6 +149,74 @@ class Finder:
                 continue
             self.add(off, ".loword(%s-1)" % E, "retaddr pushed for RTS/RTL, %s+1 is a labelled instruction" % (
                 "$%04X" % ins.val))
+
+    # ---------------------------------------------------------------- pointer arguments (ptrarg)
+    def ptrargs(self):
+        """At calls of a routine declared `ptrarg <routine> X bank=A.lo` (db/seeds.txt): the last
+        `ldx #imm` before the call (straight line) is the address, the bank is the low (high) byte of
+        the last immediate that set A (`lda #imm` / `ora #imm`)."""
+        p = self.p
+        decl = {}
+        for (a, reg, bank, _f, _l) in p.db.ptrargs:
+            o = to_off(a)
+            if o is not None:
+                decl[o] = (reg, bank)
+        if not decl:
+            return
+        for off in p.insn_offs:
+            ins = p.insn[off]
+            if ins.op not in (0x20, 0x22) or ins.tgt not in decl:
+                continue
+            reg, bank = decl[ins.tgt]
+            ldop = {"X": 0xA2, "Y": 0xA0, "A": 0xA9}[reg]
+            q = off
+            src = None
+            aimm = None
+            for _ in range(12):
+                q = self.prev(q)
+                if q is None:
+                    break
+                pi = p.insn[q]
+                mn = OPS[pi.op][0]
+                if src is None and pi.op == ldop and pi.ln == 3:
+                    src = pi
+                elif aimm is None and pi.op in (0xA9, 0x09) and bank.startswith("A."):
+                    aimm = pi
+                elif aimm is None and mn in CHANGES["A"] and mn != "XBA" and bank.startswith("A."):
+                    break
+                if src is not None and (aimm is not None or not bank.startswith("A.")):
+                    break
+                if mn in STOP:
+                    break
+            if src is None:
+                continue
+            if bank.startswith("A."):
+                if aimm is None:
+                    continue
+                v = aimm.val
+                b = (v & 0xFF) if bank == "A.lo" else (v >> 8)
+                if aimm.ln == 2:
+                    if bank == "A.hi":
+                        continue
+                    b = aimm.val
+            else:
+                b = int(bank, 16)
+            o = _is_rom_addr(p, (b << 16) | src.val)
+            if o is None:
+                continue
+            E, V = target_expr(p, o)
+            if E is None:
+                continue
+            self.add(src.off, ".loword(%s)" % E, "ptrarg %s of the call at %s" % (reg, fa(canon(off))))
+            if bank.startswith("A.") and ((V >> 16) & 0xFF) == b:
+                nE = E if E.replace("_", "").isalnum() else "(%s)" % E
+                if aimm.ln == 2:
+                    expr = "^%s" % nE
+                elif bank == "A.lo":
+                    expr = "$%04X | ^%s" % (aimm.val & 0xFF00, nE) if aimm.val & 0xFF00 else "^%s" % nE
+                else:
+                    expr = "(^%s << 8) | $%02X" % (nE, aimm.val & 0xFF)
+                self.add(aimm.off, expr, "ptrarg bank of the call at %s" % fa(canon(off)))
 
     # ---------------------------------------------------------------- MVN / MVP
     def mvn(self):
@@ -260,6 +330,7 @@ class Finder:
                 if c not in cu:
                     cu[c] = ks
         self.ptr_table_loads(uses)
+        self.ptr24_table_loads()
         for off in p.insn_offs:
             ins = p.insn[off]
             reg = LD_IMM.get(ins.op)
@@ -329,6 +400,52 @@ class Finder:
             if k[0] == "s":
                 banks.update(k[1] if isinstance(k[1], tuple) else (k[1],))
         return banks.pop() if len(banks) == 1 else None
+
+    def ptr24_table_loads(self):
+        """`lda/adc f:T,x` (16-bit) followed by `lda f:T+2,x` (8-bit): T holds 24-bit pointers (the bank
+        byte may lack the $C0 bit; the code ORs it in)."""
+        p = self.p
+        for off in p.insn_offs:
+            ins = p.insn[off]
+            if ins.op not in (0xBF, 0x7F) or ins.m:
+                continue
+            q = off + ins.ln
+            pair = None
+            for _ in range(8):
+                ni = p.insn.get(q)
+                if ni is None or p.kind[q] != 1 or OPS[ni.op][0] in STOP - {"REP", "SEP", "PLP"}:
+                    break
+                if ni.op == 0xBF and ni.m and ni.val == ins.val + 2:
+                    pair = ni
+                    break
+                q += ni.ln
+            if pair is None:
+                continue
+            to = _is_rom_addr(p, ins.val)
+            if to is None:
+                continue
+            reg = p.region_of(to)
+            lim = reg.offend
+            for (a, e) in p._ranges:
+                if a <= to < e:
+                    lim = min(lim, e)
+            taken = [(a, a + 2 * t[0]) for a, t in self.tables.items()] + \
+                    [(a, a + 3 * t[0]) for a, t in self.tables24.items() if a != to]
+            o, n = to, 0
+            hi = p.img[to + 2] & 0xC0
+            while o + 3 <= lim:
+                if o != to and o in p.labels:
+                    break
+                if any(a < o + 3 and o < e for (a, e) in taken):
+                    break
+                v = p.img[o] | (p.img[o + 1] << 8) | (p.img[o + 2] << 16)
+                t = _is_rom_addr(p, v | 0xC00000)
+                if t is None or (v >> 16) & 0xC0 != hi or p.kind[t] == 2:
+                    break
+                n += 1
+                o += 3
+            if n:
+                self.tables24[to] = (n, "loaded at %s/%s as address and bank" % (fa(canon(off)), fa(canon(pair.off))))
 
     def ptr_table_loads(self, uses):
         """`lda table,x` (16-bit) whose value is stored to a pointer cell: the table holds pointers."""

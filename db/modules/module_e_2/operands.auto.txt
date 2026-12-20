@@ -3,3 +3,5 @@
 C1:3AE9 .loword(loc_C13AF5-1)  # retaddr pushed for RTS/RTL, $3AF4+1 is a labelled instruction
 C1:3B97 .loword(loc_C13BA0-1)  # retaddr pushed for RTS/RTL, $3B9F+1 is a labelled instruction
 C1:4C58 Lz_CopyLoopTemplate,$000000  # mvn bank of C1:4C58
+C1:4D3B ^BootProgram_Lz  # ptrarg bank of the call at C1:4D40
+C1:4D3D .loword(BootProgram_Lz)  # ptrarg X of the call at C1:4D40

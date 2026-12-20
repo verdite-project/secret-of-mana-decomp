@@ -161,6 +161,15 @@ class Generator:
                         if p.kind[o - 1] == 0 or o == r.off:
                             want.append((o, shift["data"]))
                         j += 1
+            # a `fixed` file keeps its address and its layout: nothing is inserted in front of it or in it
+            if shift.get("at"):
+                want = [(o, n) for (o, n) in want if canon(o) in shift["at"]]
+            fixed_regs = [(r.off, r.offend) for r in regs if getattr(r, "fixed", False)]
+            for (us, ue, _f, _l) in self.db.units:
+                uo = to_off(us)
+                if uo is not None:
+                    fixed_regs.append((uo + 1, uo + (ue - us)))     # padding before the unit is fine
+            want = [(o, n) for (o, n) in want if not any(a <= o < e for (a, e) in fixed_regs)]
             need = sum(n for (_o, n) in want)
             if need:
                 budget = free
@@ -169,6 +178,8 @@ class Generator:
                     # take the rest from fill runs inside the area (largest first), keeping one byte
                     fills = []
                     for r in regs:
+                        if getattr(r, "fixed", False):
+                            continue
                         for (fo, fe) in self._fill_runs(r):
                             fills.append((fe - fo, fo))
                     for (ln, fo) in sorted(fills, reverse=True):

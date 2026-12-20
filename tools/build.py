@@ -25,7 +25,8 @@
                       without room are reported and left unpadded. The build then checks the ROM
                       against the original through the layout map (tools/dis/shiftcheck.py) and
                       writes <build>/shift-report.txt and <build>/shift-map.tsv.
-                      areas=A+B limits the changes to the named memory areas (BANK_C1+BANK_C6).
+                      areas=A+B limits the changes to the named memory areas (BANK_C1+BANK_C6);
+                      at=DF:6000+DF:67A0 limits padding to items starting at those addresses.
 
 Steps: load db/ -> analyse -> generate ca65 source under DIR/src -> cut the data slices from
 baserom.sfc into DIR/rom -> assemble the files that changed -> link DIR/som.sfc -> compare
@@ -455,6 +456,8 @@ def parse_shift(spec):
         part = part.strip()
         if part == "rotate":
             out["rotate"] = True
+        elif part.startswith("at="):
+            out["at"] = set(c816.parse_addr(x) for x in part[3:].split("+"))
         elif part.startswith("areas="):
             out["areas"] = set(part[6:].split("+"))
         elif part.startswith(("pad=", "data=")):

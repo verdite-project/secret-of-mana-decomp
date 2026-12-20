@@ -127,10 +127,12 @@ def render_operands(database, prog, found):
     return out
 
 
-def render_tables(database, prog, tables):
+def render_tables(database, prog, tables, tables24):
     per = collections.defaultdict(list)
-    for to, (n, bank, why) in sorted(tables.items()):
-        per[prog.region_of(to).module].append("%s +$%X ptr16 bank=%02X  # %s\n" % (fa(canon(to)), 2 * n, bank, why))
+    rows = [(to, "%s +$%X ptr16 bank=%02X  # %s\n" % (fa(canon(to)), 2 * n, bank, why)) for to, (n, bank, why) in tables.items()]
+    rows += [(to, "%s +$%X ptr24  # %s\n" % (fa(canon(to)), 3 * n, why)) for to, (n, why) in tables24.items()]
+    for to, line in sorted(rows):
+        per[prog.region_of(to).module].append(line)
     return {mod: HEAD_DATA + "".join(per.get(mod, ())) for mod in database.module_names()}
 
 
@@ -164,7 +166,7 @@ def main(argv):
     fnd = ptrs.Finder(prog, rc, ptrs.load_coverage(ROOT) if "--cov" in argv else None)
     found = fnd.run()
     opers = render_operands(database, prog, found)
-    tabs = render_tables(database, prog, fnd.tables)
+    tabs = render_tables(database, prog, fnd.tables, fnd.tables24)
     changed = []
     todo = [(mod, AUTO_CTX, text) for mod, text in per.items()] + [(mod, AUTO_OPS, text) for mod, text in opers.items()] + \
         [(mod, AUTO_DATA, text) for mod, text in tabs.items()]

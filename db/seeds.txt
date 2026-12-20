@@ -63,3 +63,13 @@ seed C2:8F33 m16 x16 t1          # spawn_main at C1:64FA
 seed C2:8F20 m16 x16 t1          # run at C1:6500 (called through JMP ($0233), returns with RTS)
 seed C2:D3F9 m16 x16 t1          # spawn at C1:6237; JMP ($D401,X) over 3 words; entered from bank C2
                                  # code through JMP ($0276) and calls bank C2 code ($D411-: JSR into $5xxx)
+
+# Data pointers passed in registers (tools/dis/ptrs.py writes the operand expressions):
+# LZ decompressor, docs/formats/lz.md: X = source address, A low byte = source bank.
+ptrarg C1:0014 X bank=A.lo
+ptrarg C1:4C30 X bank=A.lo
+
+# Tile pools addressed as pool start + tile number * tile size (Map_TileGraphicsLists at CC:E270
+# holds the pool starts; C1:F413 adds the offsets): each moves only as one piece.
+unit DF:6000-DF:E520
+unit DF:E7E0-DF:E800

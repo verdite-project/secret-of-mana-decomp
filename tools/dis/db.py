@@ -154,6 +154,8 @@ class DB:
         self.tablelen = {}          # site addr -> count
         self.notcode = []           # (start, end)
         self.immslots = []          # (start, end, operand, m, x): stores of code addresses
+        self.units = []             # (start, end, file, line): ranges that move only as one piece
+        self.ptrargs = []           # (routine, register, bank spec, file, line): data pointers passed in a register
         self.immargs = []           # (routine, register, slot, m, x): routines that store a register into a code slot
         self.ijumps = []            # (site, slot or None, [targets], file, line): indirect jump targets
         self.entries = []           # (addr, {"D": v, "DB": v}, file, line): asserted entry states
@@ -376,6 +378,12 @@ class DB:
                 a = self._addr(t[1], path, n)
                 if a is not None:
                     self.skipcall.add(a)
+            elif cmd == "unit" and len(t) >= 2:
+                # unit <range>: data addressed as its start + a computed offset (a tile pool): it must
+                # stay in one piece -- the generator never inserts anything inside it
+                rg = self._range(t[1], path, n)
+                if rg is not None:
+                    self.units.append((rg[0], rg[1], path, n))
             elif cmd == "tablelen" and len(t) == 3:
                 a = self._addr(t[1], path, n)
                 try:
@@ -405,6 +413,18 @@ class DB:
                         x = mx[1]
                 if rg:
                     self.immslots.append((rg[0], rg[1], slot, m, x))
+            elif cmd == "ptrarg" and len(t) >= 4:
+                # ptrarg <routine> X|Y|A bank=A.lo|A.hi|BB: at a call of <routine> the register holds a
+                # data address whose bank is the low/high byte of A (or BB)
+                a = self._addr(t[1], path, n)
+                reg = t[2].upper()
+                pos, kv = _kv(t[3:])
+                bank = kv.get("bank", "")
+                if a is None or reg not in ("A", "X", "Y") or pos or not (bank in ("A.lo", "A.hi") or
+                                                                          re.match(r"^[0-9A-Fa-f]{2}$", bank)):
+                    self.problem("error", path, n, "want: ptrarg <routine> X|Y bank=A.lo|A.hi|BB")
+                    continue
+                self.ptrargs.append((a, reg, bank, path, n))
             elif cmd == "immarg" and len(t) >= 3:
                 # immarg <routine> A|X|Y [slot=<operand>] m16 x16: a 16-bit immediate in the register at
                 # a call of <routine> is the address of code in the caller's bank (the routine stores it
