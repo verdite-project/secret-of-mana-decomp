@@ -744,7 +744,7 @@ sub_C146B0:
     lda #$7E
     pha
     plb
-    jsl sub_C00018
+    jsl Stub_Random_Next
     plb
     plp
     pld

@@ -1833,12 +1833,12 @@ sub_D0D397:
     sep #$20
     .a8
     lda #$01
-    bit a:$1D04
+    bit a:dialogueRequests
     beq @loc_D0D3EC
 @loc_D0D3E3:
     sep #$20
-    stz a:$1D13
-    jsl sub_C00092
+    stz a:dialogueUpdating
+    jsl Jump_Dialogue_UpdateSingleLine
 @loc_D0D3EC:
     plp
     ply
@@ -2065,10 +2065,10 @@ sub_D0D576:
     .a8
     lda a:$1847
     bne @loc_D0D592
-    lda a:$1D04
+    lda a:dialogueRequests
     bit #$01
     bne loc_D0D572
-    lda a:$1D12
+    lda a:dialogueRequestLog
     bit #$20
     beq @loc_D0D592
     lda #$01
@@ -2108,15 +2108,15 @@ sub_D0D5B5:
     jsr sub_D0D5D7
     sep #$20
     .a8
-    stz a:$1D13
-    jsl sub_C00092
+    stz a:dialogueUpdating
+    jsl Jump_Dialogue_UpdateSingleLine
 
 sub_D0D5C1:
     jsl sub_C0693F
     sep #$20
     .a8
     lda #$01
-    bit a:$1D04
+    bit a:dialogueRequests
     bne sub_D0D5C1
 
 loc_D0D5CE:
@@ -2133,9 +2133,9 @@ sub_D0D5D7:
     pha
     phx
     lda #$01
-    bit a:$1D04
+    bit a:dialogueRequests
     beq @loc_D0D5E8
-    jsl sub_C00095
+    jsl Jump_Dialogue_ResetState
 @loc_D0D5E8:
     plx
     pla

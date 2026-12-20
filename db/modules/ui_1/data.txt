@@ -1,0 +1,10 @@
+# Typed data of ui_1. Format: docs/database.md.
+C0:1102 +$10 words cols=8
+C0:1112 +$8  words cols=4
+C0:1A36 +$8  words cols=4
+C0:1A3E +$8  words cols=4
+C0:2A34 +$24 bytes cols=4
+C0:2A58 +$8  bytes cols=2
+C0:2A60 +$8  bytes cols=8
+C0:33B5 +$1B ptr24
+C0:33D0 +$20 ptr16 bank=C7

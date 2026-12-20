@@ -247,11 +247,11 @@ sub_C0A5CC:
     sep #$30
     .a8
     .i8
-    lda a:$0100
+    lda a:nmiVector
     pha
-    lda a:$0101
+    lda a:nmiVector+1
     pha
-    lda a:$0102
+    lda a:nmiVector+2
     pha
     jsr sub_C0A841
     jsl sub_C2ADEE
@@ -310,7 +310,7 @@ sub_C0A638:
     ldx #$03
 @loc_C0A63C:
     lda a:$A646,x
-    sta a:$0100,x
+    sta a:nmiVector,x
     dex
     bpl @loc_C0A63C
     rts
@@ -516,20 +516,20 @@ sub_C0A733:
     bcc @loc_C0A789
     sep #$20
     pla
-    sta a:$0102
+    sta a:nmiVector+2
     pla
-    sta a:$0101
+    sta a:nmiVector+1
     pla
-    sta a:$0100
+    sta a:nmiVector
     jmp sub_C0ABB3
 @loc_C0A789:
     sep #$20
     pla
-    sta a:$0102
+    sta a:nmiVector+2
     pla
-    sta a:$0101
+    sta a:nmiVector+1
     pla
-    sta a:$0100
+    sta a:nmiVector
     rts
     .incbin "rom/C0A798.bin"
 
@@ -980,11 +980,11 @@ sub_C0ABB3:
     sep #$30
     .a8
     .i8
-    lda a:$0100
+    lda a:nmiVector
     pha
-    lda a:$0101
+    lda a:nmiVector+1
     pha
-    lda a:$0102
+    lda a:nmiVector+2
     pha
     jsr sub_C0AD17
     jsl sub_C2ADEE
@@ -1036,7 +1036,7 @@ sub_C0AC14:
     ldx #$03
 @loc_C0AC18:
     lda a:$AC22,x
-    sta a:$0100,x
+    sta a:nmiVector,x
     dex
     bpl @loc_C0AC18
     rts
@@ -1097,20 +1097,20 @@ sub_C0AC5E:
     beq @loc_C0AC86
     sep #$20
     pla
-    sta a:$0102
+    sta a:nmiVector+2
     pla
-    sta a:$0101
+    sta a:nmiVector+1
     pla
-    sta a:$0100
+    sta a:nmiVector
     jmp sub_C0A5CC
 @loc_C0AC86:
     sep #$20
     pla
-    sta a:$0102
+    sta a:nmiVector+2
     pla
-    sta a:$0101
+    sta a:nmiVector+1
     pla
-    sta a:$0100
+    sta a:nmiVector
     rts
 
 sub_C0AC95:
@@ -2289,7 +2289,7 @@ sub_C0B330:
     iny
     iny
 @loc_C0B4D9:
-    lda f:$001D04
+    lda f:dialogueRequests
     and #$0020
     bne @loc_C0B4EF
     lda a:hudCharacters+8,y

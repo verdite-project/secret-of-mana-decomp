@@ -28,9 +28,9 @@ sub_C073DB:
     beq @loc_C07435
     jsl sub_D0CF08
     pha
-    jsl sub_C00095
+    jsl Jump_Dialogue_ResetState
     pla
-    jsl sub_C0000F
+    jsl Stub_Menu_RunScreen
     jsl sub_C20018
     rep #$20
     .a16
@@ -1522,7 +1522,7 @@ sub_C07D83:
     clc
     adc #$0040
 @loc_C07D99:
-    jsl sub_C00051
+    jsl Stub_Item_Give
     sep #$20
     .a8
     lda f:eventFlags+15
@@ -1678,16 +1678,16 @@ sub_C07E95:
     sep #$20
     .a8
     lda #$01
-    bit a:$1D04
+    bit a:dialogueRequests
     beq @loc_C07EA6
     phx
-    jsl sub_C00095
+    jsl Jump_Dialogue_ResetState
     plx
 @loc_C07EA6:
     lda #$D9
     sta a:textStreamPtr+2
     stx a:textStreamPtr
-    jsl sub_C00092
+    jsl Jump_Dialogue_UpdateSingleLine
     jsl sub_D0D5C1
 @loc_C07EB6:
     rep #$30

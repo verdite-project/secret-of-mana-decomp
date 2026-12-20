@@ -244,7 +244,7 @@ sub_C23940:
     iny
     phy
     ldx z:$87
-    jsl sub_C0006C
+    jsl Stub_Stats_LoadSpecialAttack
     ply
     ldx z:$87
     rts
@@ -492,7 +492,7 @@ sub_C23AE7:
     sta a:spritePaletteShadow+254
     ldx z:$87
     lda #$EFB4
-    sta a:$0100,x
+    sta a:nmiVector,x
     lda #$000F
     sta a:$0018,x
     lda #$0001
@@ -789,7 +789,7 @@ sub_C23D34:
     lda a:$0094,x
     bne @loc_C23D42
     inc a:$0094,x
-    jsl sub_C0009F
+    jsl Jump_Dialogue_BindWindowObjectFar
     clc
     rts
 @loc_C23D42:
@@ -799,7 +799,7 @@ sub_C23D34:
 
 sub_C23D48:
     jsr sub_C20CE0
-    lda a:$0042,x
+    lda a:joypadHeld,x
     bne @loc_C23D59
     .i16
     ldx #$3E27
@@ -835,7 +835,7 @@ sub_C23D5A:
     rts
 
 sub_C23D8C:
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     tax
     jmp (.loword(data_C23D94),x)
@@ -1149,7 +1149,7 @@ sub_C23FB5:
     .a16
     lda #$0008
     sta a:$007E,x
-    lda a:$0042,x
+    lda a:joypadHeld,x
     bne @loc_C23FD1
     lda #$0020
     sta a:$0066,x
@@ -1322,7 +1322,7 @@ sub_C240C3:
     sta a:$00B2,x
     lda z:$9F
     sta a:$00AB,x
-    lda a:$0042,y
+    lda a:joypadHeld,y
     bne @loc_C24103
     lda a:$00B2,x
     tax
@@ -1654,14 +1654,14 @@ sub_C24341:
     bne @loc_C24356
     jsr sub_C24330
     bcc @loc_C24356
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     tax
     lda f:data_DCE17E,x
     clc
     rts
 @loc_C24356:
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     asl a
     asl a
@@ -1687,7 +1687,7 @@ sub_C24341:
     asl a
     sta z:$1A
     ldx z:$87
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     asl a
     clc
@@ -1747,7 +1747,7 @@ sub_C24341:
     rts
 @loc_C243FE:
     ldx z:$87
-    lda a:$0042,x
+    lda a:joypadHeld,x
     bne @loc_C2440A
     lda #$D6A5
     clc
@@ -1767,7 +1767,7 @@ sub_C24412:
     rts
 
 sub_C24413:
-    lda a:$0042,x
+    lda a:joypadHeld,x
     beq @loc_C24433
     lda a:$0096,x
     .a16
@@ -1788,7 +1788,7 @@ sub_C24413:
     rts
 
 sub_C24437:
-    lda a:$0042,x
+    lda a:joypadHeld,x
     beq @loc_C24466
     sep #$20
     .a8
@@ -1813,7 +1813,7 @@ sub_C24437:
     rts
 
 sub_C24467:
-    lda a:$0042,x
+    lda a:joypadHeld,x
     beq @loc_C24475
     lda a:$0096,x
     .a16
@@ -1899,11 +1899,11 @@ sub_C244D9:
     sta a:$0062,x
     eor z:$C7
     inc a
-    sta a:$0045,x
+    sta a:joypadHeld+3,x
     lda #$001C
     clc
-    adc a:$0042,x
-    jsl sub_C0006C
+    adc a:joypadHeld,x
+    jsl Stub_Stats_LoadSpecialAttack
     ldx z:$87
     clc
     rts
@@ -1925,14 +1925,14 @@ sub_C24517:
     rts
 
 sub_C24535:
-    lda a:$0042,x
+    lda a:joypadHeld,x
     sta z:$95
     .i16
     ldy #$2000
     ldx #$50BA
     jsr sub_C20D53
     lda z:$95
-    sta a:$0042,x
+    sta a:joypadHeld,x
     lda z:$87
     sta a:$00B4,x
     rts
@@ -1973,7 +1973,7 @@ sub_C2454E:
 
 sub_C24596:
     ldx z:$87
-    lda a:$0042,x
+    lda a:joypadHeld,x
     bne @loc_C245AD
     lda a:$00B0,x
     .a16
@@ -2035,7 +2035,7 @@ sub_C24596:
 
 sub_C24628:
     sta z:$95
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     asl a
     asl a
@@ -2184,8 +2184,8 @@ sub_C246ED:
     ldx z:$87
     lda #$001C
     clc
-    adc a:$0042,x
-    jsl sub_C0006C
+    adc a:joypadHeld,x
+    jsl Stub_Stats_LoadSpecialAttack
     ldx z:$87
     lda a:$00A9,x
     sta z:$9B
@@ -2514,7 +2514,7 @@ sub_C249AF:
     sta a:$0094,x
     lda #$0074
     jsr sub_C21394
-    lda a:$0042,x
+    lda a:joypadHeld,x
     xba
     lsr a
     lsr a
@@ -2558,7 +2558,7 @@ sub_C24A63:
     jsr sub_C23224
     ldx z:$87
     sta a:$00A9,x
-    lda a:$0042,x
+    lda a:joypadHeld,x
     beq @loc_C24AC6
     lda a:$00A9,x
     jsr sub_C208D9
@@ -2671,18 +2671,18 @@ sub_C24B27:
     stz a:$0040,x
     sep #$20
     .a8
-    stz a:$0046,x
-    stz a:$0047,x
+    stz a:joypadHeld+4,x
+    stz a:joypadHeld+5,x
     stz a:$0074,x
     lda #$01
     sta a:$0010,x
     rep #$20
     .a16
     lda #$0067
-    jsl sub_C0003F
+    jsl Stub_Stats_InitMonster
     ldx z:$87
     lda #$001E
-    jsl sub_C0006C
+    jsl Stub_Stats_LoadSpecialAttack
     ldx z:$87
     clc
     rts
@@ -3271,10 +3271,10 @@ sub_C24F91:
     ldx z:$87
     lda a:$00B0,x
     tax
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     clc
-    adc a:$0042,x
+    adc a:joypadHeld,x
     adc #$0022
     .i16
     ldx #$000F

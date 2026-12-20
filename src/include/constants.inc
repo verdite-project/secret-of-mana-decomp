@@ -17,6 +17,25 @@ EVENT_WAIT_MOVES             = $85
 EVENT_WAIT_SCREEN            = $86
 EVENT_STATE_IN_CALL          = $FF
 
+; MenuMode
+MENU_MODE_NAMING             = $00
+MENU_MODE_FILE_SELECT        = $06
+MENU_MODE_SAVE               = $07
+
+; MenuState
+MENU_STATE_FILE_SELECT       = $00
+MENU_STATE_SAVE              = $01
+MENU_STATE_FILE_SUBMENU      = $02
+MENU_STATE_NAMING            = $03
+MENU_STATE_ACTION_GRID       = $04
+MENU_STATE_WINDOW_EDIT       = $05
+MENU_STATE_CONTROLLER        = $06
+MENU_STATE_STATUS            = $07
+MENU_STATE_PAGE_R            = $08
+MENU_STATE_PAGE_L            = $09
+MENU_STATE_SAVE_CONFIRM      = $0A
+MENU_STATE_EXIT              = $FF
+
 ; SoundAram
 SOUND_ECHO_BUFFER_END_HI     = $FA
 SOUND_ARAM_DRIVER            = $200
@@ -56,3 +75,26 @@ SOUND_CMD_SIGNAL             = $FB
 SOUND_CMD_SWAP_SFX_SIDES     = $FC
 SOUND_CMD_TRANSFER           = $FE
 SOUND_CMD_LEVEL_METER        = $FF
+
+; TextCode
+TEXT_CODE_OPEN               = $50
+TEXT_CODE_CLOSE              = $51
+TEXT_CODE_CLEAR              = $52
+TEXT_CODE_PRINT              = $53
+TEXT_CODE_CHOOSE_STEP        = $5A
+TEXT_CODE_CREDITS            = $7D
+
+; UiSound
+UI_SFX_OPEN                  = $00
+UI_SFX_CLOSE                 = $01
+UI_SFX_SAVED                 = $02
+UI_SFX_ERROR                 = $03
+UI_SFX_CURSOR                = $04
+UI_SFX_CANCEL                = $05
+UI_SFX_CONFIRM               = $06
+UI_SFX_NAME_DONE             = $07
+
+; WindowKind
+WINDOW_KIND_DIALOGUE         = $00
+WINDOW_KIND_SINGLE_LINE      = $01
+WINDOW_KIND_GOLD             = $02

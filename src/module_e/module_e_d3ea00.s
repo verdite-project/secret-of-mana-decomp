@@ -1995,7 +1995,7 @@ sub_D3F6C9:
     lda #$00
     jsl sub_C12ED1
     ldx z:$03
-    sta a:$0102,x
+    sta a:nmiVector+2,x
     txy
     rep #$20
     .a16

@@ -1868,7 +1868,7 @@ sub_C23438:
     sta a:$0062,x
     eor z:$C7
     inc a
-    sta a:$0045,x
+    sta a:joypadHeld+3,x
     iny
     iny
     lda [$0C],y

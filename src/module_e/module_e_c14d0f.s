@@ -16,7 +16,7 @@ sub_C14D0F:
     sta a:INIDISP
     lda #$40
     sta a:$0104
-    sta a:$0100
+    sta a:nmiVector
     .i16
     ldx #$4200
     ldy #$000E
