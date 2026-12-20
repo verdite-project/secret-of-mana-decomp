@@ -217,7 +217,7 @@ Brambler_HoldVine:
     rts
 
 ; State 6: counts the parent's params+12 up; unless hit, every 4 frames removes the last segment (piece
-; count - 1, the new last segment gets its straight tile from ScriptedObj_ConstPool+$637 unless its
+; count - 1, the new last segment gets its straight tile from Brambler_StraightVineTiles unless its
 ; direction nibble is 2) and toggles piece 0's h-flip. With no segment left: sprite script $78 and
 ; state 2 when params+12 is set (after a hit, Brambler_WaitHitDisplay), else state 8.
 Brambler_RetractVine:
@@ -254,7 +254,7 @@ Brambler_RetractVine:
     beq @keepTile
     lsr a
     tax
-    lda f:ScriptedObj_ConstPool+1591,x
+    lda f:Brambler_StraightVineTiles,x
     sta a:$0000,y
 @keepTile:
     rep #$20
@@ -474,7 +474,7 @@ Brambler_AddVineSegment:
     inc a:SetupObject::params+2,x
     rts
 
-; Replaces the last segment's tile byte with its bent form (ScriptedObj_ConstPool+$633 [direction nibble / 2])
+; Replaces the last segment's tile byte with its bent form (Brambler_BentVineTiles [direction nibble / 2])
 ; when there is a segment. In: Y = address of that tile word.
 Brambler_BendLastSegment:
     lda a:SetupObject::params+2,x
@@ -485,7 +485,7 @@ Brambler_BendLastSegment:
     and #$0F
     lsr a
     tax
-    lda f:ScriptedObj_ConstPool+1587,x
+    lda f:Brambler_BentVineTiles,x
     sta a:$0000,y
     rep #$20
     .a16
@@ -493,7 +493,7 @@ Brambler_BendLastSegment:
 @done:
     rts
 
-; Moves the vine end (params+4 / +6) by the (x, y) step ScriptedObj_ConstPool+$643 / +$645 [direction nibble
+; Moves the vine end (params+4 / +6) by the (x, y) step Brambler_VineSteps / Brambler_VineSteps+2 [direction nibble
 ; of the last tile], negated per axis by the tile's h-flip / v-flip bits. In: Y = address of the tile word.
 Brambler_StepVineEnd:
     lda a:$0000,y
@@ -501,9 +501,9 @@ Brambler_StepVineEnd:
     and #$000F
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1603,x
+    lda f:Brambler_VineSteps,x
     sta z:<setupScratch
-    lda f:ScriptedObj_ConstPool+1605,x
+    lda f:Brambler_VineSteps+2,x
     sta z:<(setupScratch+2)
     lda a:$0000,y
     bit #$4000
@@ -533,8 +533,8 @@ Brambler_StepVineEnd:
     rts
 
 ; Direction of the next segment, from the vine end to the target (Math_Direction8, Brambler_TurnToward), into
-; params+10. Out: setupScratch = tile word (bytes from ScriptedObj_ConstPool+$62B / +$63B [direction],
-; | $1C00), setupScratch+2 / +4 = the piece's x, y offset (ScriptedObj_ConstPool+$653 / +$655 [tile
+; params+10. Out: setupScratch = tile word (bytes from Brambler_VineTileByDirection / Brambler_VineAttrByDirection [direction],
+; | $1C00), setupScratch+2 / +4 = the piece's x, y offset (Brambler_VinePieceOffsets / Brambler_VinePieceOffsets+2 [tile
 ; nibble], mirrored as -16 - offset by the flips, plus the vine end). In: X = self.
 Brambler_AimVineSegment:
     lda a:SetupObject::mapX,x
@@ -562,9 +562,9 @@ Brambler_AimVineSegment:
     tax
     sep #$20
     .a8
-    lda f:ScriptedObj_ConstPool+1579,x
+    lda f:Brambler_VineTileByDirection,x
     sta z:<setupScratch
-    lda f:ScriptedObj_ConstPool+1595,x
+    lda f:Brambler_VineAttrByDirection,x
     sta z:<(setupScratch+1)
     lda z:<setupScratch
     and #$0F
@@ -572,9 +572,9 @@ Brambler_AimVineSegment:
     tax
     rep #$20
     .a16
-    lda f:ScriptedObj_ConstPool+1619,x
+    lda f:Brambler_VinePieceOffsets,x
     sta z:<(setupScratch+2)
-    lda f:ScriptedObj_ConstPool+1621,x
+    lda f:Brambler_VinePieceOffsets+2,x
     sta z:<(setupScratch+4)
     lda z:<setupScratch
     bit #$4000

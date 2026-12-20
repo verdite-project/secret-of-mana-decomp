@@ -25,7 +25,7 @@ ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools", "formats"))
 
 from setup import parts  # noqa: E402
-from setup.listing import ListingError, fa, range_bytes  # noqa: E402
+from setup.listing import ListingError, fa, mod_range_bytes, range_bytes  # noqa: E402
 
 ROM_SHA1 = "8133041a363e3cc68cedef40b49b6d20d03c505d"
 CODEC = "setup"
@@ -91,8 +91,17 @@ def cmd_build(args):
     try:
         rom = read_rom(args.rom)
         image, _ = parts.assemble(load_texts(args.src, rom, fill_missing=True))
+        mod = os.environ.get("SOM_MOD") == "1"
+        starts = {r[0] for r in parts.ranges()}
+        done = 0
         for s, e, name, _, _ in parts.ranges():
-            _write(os.path.join(args.build_dir, "assets", CODEC, name + ".bin"), range_bytes(image, s, e))
+            # tools/build.py --mod: a range may end early or run on past its end (a list or script
+            # that grew); otherwise every range is exactly its manifest size
+            data = mod_range_bytes(image, s, e, starts) if mod else range_bytes(image, s, e)
+            done += len(data)
+            _write(os.path.join(args.build_dir, "assets", CODEC, name + ".bin"), data)
+        if mod and done != len(image):
+            raise ListingError("%d byte(s) assembled outside every range" % (len(image) - done))
     except (ListingError, OSError) as e:
         sys.stderr.write("%s build: %s\n" % (CODEC, e))
         return 1

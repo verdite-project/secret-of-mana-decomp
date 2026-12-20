@@ -379,12 +379,12 @@ LIST_NAMES = {
     0xC2E85C: "DarkLich_IdleList08",               # DarkLich_ChooseIdleList
     0xC2E860: "DarkLich_IdleList09",               # DarkLich_ChooseIdleList
     0xC2E864: "DarkLich_IdleList10",               # DarkLich_ChooseIdleList
-    0xC2E866: "Unused_DarkLich_List01",            # no reader
+    0xC2E866: "DarkLich_IdleList15",               # DarkLich_IdleListsMode1 (pool, pool agent)
     0xC2E868: "DarkLich_IdleList11",               # DarkLich_ChooseIdleList
     0xC2E86A: "DarkLich_IdleList12",               # DarkLich_ChooseIdleList
-    0xC2E86C: "Unused_DarkLich_List02",            # no reader
+    0xC2E86C: "DarkLich_IdleList16",               # DarkLich_IdleListsMode1Bit15 (pool, pool agent)
     0xC2E86E: "DarkLich_IdleList13",               # DarkLich_ChooseIdleList
-    0xC2E870: "Unused_DarkLich_List03",            # no reader
+    0xC2E870: "DarkLich_IdleList17",               # DarkLich_IdleListsMode1 (pool, pool agent)
     0xC2E872: "DarkLich_IdleList14",               # DarkLich_ChooseIdleList
     0xC2E874: "DarkLich_AttackList01",             # DarkLich_ChooseAttack
     0xC2E876: "DarkLich_AttackList02",             # DarkLich_ChooseAttack
@@ -486,4 +486,15 @@ LIST_NAMES = {
     0xC2F0C1: "Dragon_ActionTail00",               # goto from actions 00
     0xC2F115: "Dragon_ActionTail04",               # goto from actions 04 06 08 0A 0B
     0xC2F130: "Dragon_ActionTail0D",               # goto from actions 0D 0E
+}
+
+# Names given out earlier and replaced (old -> new).  A text written with the old name is
+# translated by tools/formats/codeclabels.py.  The three Dark Lich lists were taken for unused
+# because the pool tables that hold them (DC:E479 / E481, DarkLich_ChooseIdleList) mix list
+# words with zeros, which the old run detection of the pool did not see as a list table; they
+# keep their place in ROM order but are numbered after the existing idle lists.
+LIST_RENAMES = {
+    "Unused_DarkLich_List01": "DarkLich_IdleList15",
+    "Unused_DarkLich_List02": "DarkLich_IdleList16",
+    "Unused_DarkLich_List03": "DarkLich_IdleList17",
 }

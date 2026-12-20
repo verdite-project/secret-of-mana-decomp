@@ -115,8 +115,8 @@ BitingLizard_IdleListMode0:
     rts
 
 ; Idle list in mode 1: targets the nearest character (SetupObj_TargetNearestDir4); closer than 3 tiles the
-; list for targetDir at ScriptedObj_ConstPool+$27A unless it equals params (the current list), then
-; the one at +$282; at 3 tiles the one at +$282; farther the one at +$28A. Out: A = list.
+; list for targetDir at BitingLizard_NearLists unless it equals params (the current list), then
+; the one at BitingLizard_IdleLists; at 3 tiles the one at BitingLizard_IdleLists; farther the one at BitingLizard_FarIdleLists. Out: A = list.
 BitingLizard_IdleListMode1:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir4
@@ -128,7 +128,7 @@ BitingLizard_IdleListMode1:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+634,x
+    lda f:BitingLizard_NearLists,x
     ldx z:<setupCurObject
     cmp a:SetupObject::params,x
     beq @secondList
@@ -140,22 +140,22 @@ BitingLizard_IdleListMode1:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+642,x
+    lda f:BitingLizard_IdleLists,x
     rts
 @farList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+650,x
+    lda f:BitingLizard_FarIdleLists,x
     rts
 
-; Unreferenced: returns the list for targetDir at ScriptedObj_ConstPool+$292, a fourth table after the three
+; Unreferenced: returns the list for targetDir at Unused_BitingLizard_IdleLists, a fourth table after the three
 ; that BitingLizard_IdleListMode1 reads; no table entry points at the routine.
 Unused_BitingLizard_IdleListByDir:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+658,x
+    lda f:Unused_BitingLizard_IdleLists,x
     rts
 
 ; Idle list in mode 2 (holding a target): BitingLizard_IdleList11.
@@ -185,9 +185,9 @@ BitingLizard_AttackMode0:
     rts
 
 ; Attack in mode 1: near (distance class < 2) one time in three the list for targetDir at
-; ScriptedObj_ConstPool+$27A. Otherwise, at distance class < 4, when SetupObj_TestAlignedWith returns
+; BitingLizard_NearLists. Otherwise, at distance class < 4, when SetupObj_TestAlignedWith returns
 ; carry clear, self is on screen (x $40-$BF, y $40-$9F), on the target's layer and the target is free
-; (no effect, no displayFlags, reaction not $24): mode 2 and the grab list for targetDir at +$29A.
+; (no effect, no displayFlags, reaction not $24): mode 2 and the grab list for targetDir at BitingLizard_GrabLists.
 ; Else at damage level >= 2 BitingLizard_AttackList06 (spawnParam 0) or BitingLizard_AttackList11 (1), carry clear; otherwise
 ; carry set (no attack).
 BitingLizard_AttackMode1:
@@ -205,7 +205,7 @@ BitingLizard_AttackMode1:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+634,x
+    lda f:BitingLizard_NearLists,x
     clc
     rts
 @notClose:
@@ -249,7 +249,7 @@ BitingLizard_AttackMode1:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+666,x
+    lda f:BitingLizard_GrabLists,x
     clc
     rts
 @noGrab:
@@ -276,12 +276,12 @@ BitingLizard_AttackMode2:
     clc
     rts
 
-; BitingLizard_Record ChooseHitList hook: the list for mode at ScriptedObj_ConstPool+$2A2.
+; BitingLizard_Record ChooseHitList hook: the list for mode at BitingLizard_HitListsByMode.
 BitingLizard_ChooseHitList:
     lda a:BossObject::mode,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+674,x
+    lda f:BitingLizard_HitListsByMode,x
     rts
 
 ; Record 5 OnDeath hook: lets a held target go.

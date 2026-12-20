@@ -91,8 +91,8 @@ MechRider_AttackRoutines:
     .addr .loword(MechRider_ChooseAttackSecond)
     .addr .loword(MechRider_ChooseAttackThird)
 
-; Attack for spawnParam 0: target 0-$1F above: list at ScriptedObj_ConstPool+$4F9 (target to the right) or
-; +$4FB; else, when self's Actor::buffs low byte is 0, MechRider_AttackList10, otherwise +$4FD / +$4FF by side.
+; Attack for spawnParam 0: target 0-$1F above: list at MechRider_FirstAttackLists (target to the right) or
+; MechRider_FirstAttackLists+2; else, when self's Actor::buffs low byte is 0, MechRider_AttackList10, otherwise MechRider_FirstAttackLists+4 / MechRider_FirstAttackLists+6 by side.
 ; In: Y = target actor. Carry clear.
 MechRider_ChooseAttackFirst:
     ldx z:<setupCurObject
@@ -106,11 +106,11 @@ MechRider_ChooseAttackFirst:
     lda a:SetupObject::mapX,x
     cmp a:Actor::xPos,y
     bcs @targetLeft
-    lda f:ScriptedObj_ConstPool+1273
+    lda f:MechRider_FirstAttackLists
     clc
     rts
 @targetLeft:
-    lda f:ScriptedObj_ConstPool+1275
+    lda f:MechRider_FirstAttackLists+2
     clc
     rts
 @notAbove:
@@ -124,17 +124,17 @@ MechRider_ChooseAttackFirst:
     lda a:SetupObject::mapX,x
     cmp a:Actor::xPos,y
     bcs @targetLeftBuffed
-    lda f:ScriptedObj_ConstPool+1277
+    lda f:MechRider_FirstAttackLists+4
     clc
     rts
 @targetLeftBuffed:
-    lda f:ScriptedObj_ConstPool+1279
+    lda f:MechRider_FirstAttackLists+6
     clc
     rts
 
-; Attack for spawnParam 1: target 0-$1F above: one of three lists by side (ScriptedObj_ConstPool+$501 target
-; to the right, +$507 left); else, when self's Actor::buffs low byte is 0, MechRider_AttackList10; otherwise by side
-; +$50D / +$511, choosing between two only at damage level >= 2. In: Y = target actor. Carry clear.
+; Attack for spawnParam 1: target 0-$1F above: one of three lists by side (MechRider_SecondAboveRightLists target
+; to the right, MechRider_SecondAboveLeftLists left); else, when self's Actor::buffs low byte is 0, MechRider_AttackList10; otherwise by side
+; MechRider_SecondRightLists / MechRider_SecondLeftLists, choosing between two only at damage level >= 2. In: Y = target actor. Carry clear.
 MechRider_ChooseAttackSecond:
     ldx z:<setupCurObject
     lda a:SetupObject::mapY,x
@@ -151,7 +151,7 @@ MechRider_ChooseAttackSecond:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1281,x
+    lda f:MechRider_SecondAboveRightLists,x
     clc
     rts
 @aboveLeft:
@@ -159,7 +159,7 @@ MechRider_ChooseAttackSecond:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1287,x
+    lda f:MechRider_SecondAboveLeftLists,x
     clc
     rts
 @notAbove:
@@ -180,11 +180,11 @@ MechRider_ChooseAttackSecond:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1293,x
+    lda f:MechRider_SecondRightLists,x
     clc
     rts
 @rightOneList:
-    lda f:ScriptedObj_ConstPool+1293
+    lda f:MechRider_SecondRightLists
     clc
     rts
 @targetLeft:
@@ -195,17 +195,17 @@ MechRider_ChooseAttackSecond:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1297,x
+    lda f:MechRider_SecondLeftLists,x
     clc
     rts
 @leftOneList:
-    lda f:ScriptedObj_ConstPool+1297
+    lda f:MechRider_SecondLeftLists
     clc
     rts
 
-; Attack for spawnParam 2: target 0-$1F above: one of two by side (ScriptedObj_ConstPool+$515 right / +$519
+; Attack for spawnParam 2: target 0-$1F above: one of two by side (MechRider_ThirdAboveRightLists right / MechRider_ThirdAboveLeftLists
 ; left); else without self's combatFlags bit 6 MechRider_AttackList11; when self's buffs low byte is 0 MechRider_AttackList10;
-; otherwise by side and damage level (< 2 / >= 2): right +$51D / +$51F, left +$521 / +$523.
+; otherwise by side and damage level (< 2 / >= 2): right MechRider_ThirdRightLists / MechRider_ThirdRightLists+2, left MechRider_ThirdLeftLists / MechRider_ThirdLeftLists+2.
 ; In: Y = target actor. Carry clear.
 MechRider_ChooseAttackThird:
     ldx z:<setupCurObject
@@ -223,7 +223,7 @@ MechRider_ChooseAttackThird:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1301,x
+    lda f:MechRider_ThirdAboveRightLists,x
     clc
     rts
 @aboveLeft:
@@ -231,7 +231,7 @@ MechRider_ChooseAttackThird:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1305,x
+    lda f:MechRider_ThirdAboveLeftLists,x
     clc
     rts
 @notAbove:
@@ -255,22 +255,22 @@ MechRider_ChooseAttackThird:
     jsr SetupObj_GetDamageLevel
     cmp #$0002
     bcc @rightLowDamage
-    lda f:ScriptedObj_ConstPool+1311
+    lda f:MechRider_ThirdRightLists+2
     clc
     rts
 @rightLowDamage:
-    lda f:ScriptedObj_ConstPool+1309
+    lda f:MechRider_ThirdRightLists
     clc
     rts
 @targetLeft:
     jsr SetupObj_GetDamageLevel
     cmp #$0002
     bcc @leftLowDamage
-    lda f:ScriptedObj_ConstPool+1315
+    lda f:MechRider_ThirdLeftLists+2
     clc
     rts
 @leftLowDamage:
-    lda f:ScriptedObj_ConstPool+1313
+    lda f:MechRider_ThirdLeftLists
     clc
     rts
     ; Lone RTS after the routine's last return; nothing branches, jumps or points here.
@@ -596,8 +596,8 @@ MechRiderShot_Start:
     clc
     rts
 
-; MechRiderShot state 1: accelerates toward the target (setupTemp 4, table ScriptedObj_ConstPool+$545);
-; animation and mirroring for the 8-way direction of its speed (Math_Direction8; +$525 / +$535); drawn
+; MechRiderShot state 1: accelerates toward the target (setupTemp 4, table MechRiderShot_AccelByDirection);
+; animation and mirroring for the 8-way direction of its speed (Math_Direction8; MechRiderShot_AnimByDirection / MechRiderShot_FlipByDirection); drawn
 ; at its map y; when SetupObj_TestShotDone says done: explosion animation $15C, unpacks entry $27 to
 ; RAM, state + 1, no action handler. Carry clear.
 MechRiderShot_Home:
@@ -609,9 +609,9 @@ MechRiderShot_Home:
     .a16
     lda #$0004
     sta z:<setupTemp
-    lda #$DC00
+    lda #.bankbyte(MechRiderShot_AccelByDirection) << 8
     sta z:<(setupCallVector+1)
-    lda #$E545
+    lda #.loword(MechRiderShot_AccelByDirection)
     sta z:<setupCallVector
     jsr SetupObj_AccelerateInDirection
     lda a:SetupObject::xSpeed,x
@@ -623,9 +623,9 @@ MechRiderShot_Home:
     jsr Math_Direction8
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1333,x
+    lda f:MechRiderShot_FlipByDirection,x
     sta z:<(setupScratch+2)
-    lda f:ScriptedObj_ConstPool+1317,x
+    lda f:MechRiderShot_AnimByDirection,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
     lda a:SetupObject::flags,x

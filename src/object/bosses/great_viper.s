@@ -120,9 +120,9 @@ GreatViper_Init:
     rts
 
 ; GreatViper_Record ChooseIdleList hook: one time in four the list for the current targetDir
-; (ScriptedObj_ConstPool+$56F); else targets the nearest character, takes its quadrant (mathQuadrant),
+; (GreatViper_StayIdleLists); else targets the nearest character, takes its quadrant (mathQuadrant),
 ; and when that is opposite to the current direction turns by one quadrant either way at random; list
-; for the new targetDir at +$567 (carry clear on this path only).
+; for the new targetDir at GreatViper_IdleListsByDirection (carry clear on this path only).
 GreatViper_ChooseIdleList:
     .a16
     lda #$0003
@@ -132,7 +132,7 @@ GreatViper_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1391,x
+    lda f:GreatViper_StayIdleLists,x
     rts
 @aimAtNearest:
     jsr SetupObj_FindNearestCharacter
@@ -169,14 +169,14 @@ GreatViper_ChooseIdleList:
     sta a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1383,x
+    lda f:GreatViper_IdleListsByDirection,x
     clc
     rts
 
 ; GreatViper_Record ChooseAttack hook: targets the nearest character, targetDir = its quadrant. spawnParam 0:
-; closer than 3 tiles the list for targetDir at ScriptedObj_ConstPool+$585; 6 tiles or more one time in
-; eight GreatViper_AttackList16; else the one at +$577. spawnParam non-zero: closer than 3 tiles the one at +$58D,
-; else one of three at +$57F. Carry clear.
+; closer than 3 tiles the list for targetDir at GreatViper_CloseAttackLists; 6 tiles or more one time in
+; eight GreatViper_AttackList16; else the one at GreatViper_AttackListsByDirection. spawnParam non-zero: closer than 3 tiles the one at GreatViper_CloseAttackListsParam1,
+; else one of three at GreatViper_AttackListsParam1. Carry clear.
 GreatViper_ChooseAttack:
     jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
@@ -195,7 +195,7 @@ GreatViper_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1413,x
+    lda f:GreatViper_CloseAttackLists,x
     clc
     rts
 @notNear:
@@ -212,7 +212,7 @@ GreatViper_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1399,x
+    lda f:GreatViper_AttackListsByDirection,x
     clc
     rts
 @dragonWorm:
@@ -223,7 +223,7 @@ GreatViper_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1421,x
+    lda f:GreatViper_CloseAttackListsParam1,x
     clc
     rts
 @randomList:
@@ -231,7 +231,7 @@ GreatViper_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1407,x
+    lda f:GreatViper_AttackListsParam1,x
     clc
     rts
 
@@ -243,9 +243,12 @@ GreatViper_ChooseHitList:
     lda f:GreatViper_HitLists,x
     rts
 
-; 4 words: action-list addresses (bank DC) of the hit list per quadrant.
+; 4 words: action-list addresses (bank C2) of the hit list per quadrant (targetDir 0-3).
 GreatViper_HitLists:
-    .word $ED25, $ED27, $ED2B, $ED29
+    .addr .loword(GreatViper_HitList)
+    .addr .loword(GreatViper_HitListDir1)
+    .addr .loword(GreatViper_HitListDir2)
+    .addr .loword(GreatViper_HitListDir3)
 
 ; Action step (op $03): when the target has no effect and no displayFlags puts it into reaction $24, hidden
 ; (displayFlags bit 7), status bit 0, flinchTimer $20. In: X = self.
@@ -526,7 +529,7 @@ GreatViperSegment_WaitBurstEnd:
     rts
 
 ; Sets self's flip bits (SETUPOBJ_HFLIP / VFLIP) from the direction 0-3 to the leader (Math_Direction4)
-; through the word table at ScriptedObj_ConstPool + $595. In: X = self.
+; through the word table at GreatViperSegment_FlipByDirection. In: X = self.
 GreatViperSegment_FaceLeader:
     ldy a:ViperSegment::leader,x
     lda a:SetupObject::mapX,x
@@ -541,7 +544,7 @@ GreatViperSegment_FaceLeader:
     lda z:<mathQuadrant
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1429,x
+    lda f:GreatViperSegment_FlipByDirection,x
     sta z:<setupScratch
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
@@ -552,7 +555,7 @@ GreatViperSegment_FaceLeader:
     rts
 
 ; Tail end: faceDir = direction 0-3 to the leader; flip bits from the word table at
-; ScriptedObj_ConstPool + $59D and sprite script from + $5A5 (end 0) or + $5AD (end 1), indexed by
+; GreatViperTail_FlipByDirection and sprite script from GreatViperTail_AnimByDirectionParam0 (end 0) or GreatViperTail_AnimByDirectionParam1 (end 1), indexed by
 ; faceDir. In: X = self.
 GreatViperTail_FaceLeader:
     ldy a:ViperSegment::leader,x
@@ -573,9 +576,9 @@ GreatViperTail_FaceLeader:
     lda a:ViperSegment::faceDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1437,x
+    lda f:GreatViperTail_FlipByDirection,x
     sta z:<setupScratch
-    lda f:ScriptedObj_ConstPool+1445,x
+    lda f:GreatViperTail_AnimByDirectionParam0,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
     bra @setFlip
@@ -583,9 +586,9 @@ GreatViperTail_FaceLeader:
     lda a:ViperSegment::faceDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1437,x
+    lda f:GreatViperTail_FlipByDirection,x
     sta z:<setupScratch
-    lda f:ScriptedObj_ConstPool+1453,x
+    lda f:GreatViperTail_AnimByDirectionParam1,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
 @setFlip:

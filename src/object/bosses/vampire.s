@@ -25,7 +25,7 @@ Vampire_Init:
     rts
 
 ; Vampire_Record ChooseIdleList hook: targets the nearest character (4 directions). Mode 0: two times in
-; three the list for targetDir at ScriptedObj_ConstPool+$3E0, else Vampire_IdleList05. Mode != 0: Vampire_IdleList06
+; three the list for targetDir at Vampire_IdleListsByDirection, else Vampire_IdleList05. Mode != 0: Vampire_IdleList06
 ; one time in four, else Vampire_IdleList07.
 Vampire_ChooseIdleList:
     jsr SetupObj_TargetNearestDir4
@@ -39,7 +39,7 @@ Vampire_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+992,x
+    lda f:Vampire_IdleListsByDirection,x
     rts
 @rareList:
     lda #.loword(Vampire_IdleList05)
@@ -55,8 +55,8 @@ Vampire_ChooseIdleList:
     rts
 
 ; Vampire_Record ChooseAttack hook: mode 0: closer than 4 tiles and not targetDir 3, the list for targetDir at
-; ScriptedObj_ConstPool+$3E8, else Vampire_AttackList09. Mode != 0: one of three lists at +$3EE (spawnParam
-; 0) or one of six at +$3F4 (spawnParam non-zero). Carry clear.
+; Vampire_AttackListsByDirection, else Vampire_AttackList09. Mode != 0: one of three lists at Vampire_AttackListsParam0 (spawnParam
+; 0) or one of six at Vampire_AttackListsParam1 (spawnParam non-zero). Carry clear.
 Vampire_ChooseAttack:
     jsr SetupObj_TargetNearestDir4
     lda a:BossObject::mode,x
@@ -71,7 +71,7 @@ Vampire_ChooseAttack:
     beq @farList
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1000,x
+    lda f:Vampire_AttackListsByDirection,x
     clc
     rts
 @farList:
@@ -85,7 +85,7 @@ Vampire_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1006,x
+    lda f:Vampire_AttackListsParam0,x
     clc
     rts
 @buffy:
@@ -93,7 +93,7 @@ Vampire_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1012,x
+    lda f:Vampire_AttackListsParam1,x
     clc
     rts
     ; Lone RTS after the routine's last return; nothing branches, jumps or points here.
@@ -105,7 +105,7 @@ Vampire_OnDeath:
     rts
 
 ; Action call (op $10): spawns a VampireShot (flags $A901) $20 above self (mapY - $20) with the speed for
-; targetDir (ScriptedObj_ConstPool+$440, x and y words), the same target slot and params = self.
+; targetDir (VampireShot_SpeedByDirection, x and y words), the same target slot and params = self.
 Vampire_SpawnShot:
     lda a:SetupObject::mapX,x
     sta z:<setupScratch
@@ -118,9 +118,9 @@ Vampire_SpawnShot:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1088,x
+    lda f:VampireShot_SpeedByDirection,x
     sta z:<(setupScratch+4)
-    lda f:ScriptedObj_ConstPool+1090,x
+    lda f:VampireShot_SpeedByDirection+2,x
     sta z:<(setupScratch+6)
     .i16
     ldy #$A901
@@ -287,7 +287,7 @@ Vampire_TestRisen:
     rts
 
 ; Action mover (op $02): targetDir = 4-way direction to the target; adds the acceleration for it
-; (ScriptedObj_ConstPool+$400, 4 words: x, y as 16.16) to the speeds and moves with collision.
+; (Vampire_AccelByDirection, 4 words: x, y as 16.16) to the speeds and moves with collision.
 Vampire_AccelerateTowardTarget:
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetDirection4ToTarget
@@ -297,13 +297,13 @@ Vampire_AccelerateTowardTarget:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1024,x
+    lda f:Vampire_AccelByDirection,x
     sta z:<setupScratch
-    lda f:ScriptedObj_ConstPool+1026,x
+    lda f:Vampire_AccelByDirection+2,x
     sta z:<(setupScratch+2)
-    lda f:ScriptedObj_ConstPool+1028,x
+    lda f:Vampire_AccelByDirection+4,x
     sta z:<(setupScratch+4)
-    lda f:ScriptedObj_ConstPool+1030,x
+    lda f:Vampire_AccelByDirection+6,x
     sta z:<(setupScratch+6)
     ldx z:<setupCurObject
     lda a:SetupObject::xSpeedSub,x
@@ -324,7 +324,7 @@ Vampire_AccelerateTowardTarget:
     rts
 
 ; Action mover (op $02): speed toward the target by its 8-way direction (Math_Direction8, from self to the
-; target) from ScriptedObj_ConstPool+$420; moves with collision.
+; target) from Vampire_SteerSpeeds; moves with collision.
 Vampire_SteerTowardTarget:
     lda a:BossObject::targetSlot,x
     xba
@@ -345,9 +345,9 @@ Vampire_SteerTowardTarget:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1056,x
+    lda f:Vampire_SteerSpeeds,x
     sta z:<setupScratch
-    lda f:ScriptedObj_ConstPool+1058,x
+    lda f:Vampire_SteerSpeeds+2,x
     sta z:<(setupScratch+2)
     ldx z:<setupCurObject
     lda z:<setupScratch
@@ -398,7 +398,7 @@ VampireShot_Start:
     sta a:SetupObject::actionHandler,x
 
 ; VampireShot state 1: re-aims at the target (targetSlot) with SetupObj_AccelerateInDirection (setupTemp 2,
-; table ScriptedObj_ConstPool+$440) every frame (the counter in params+2 is cleared each time it is
+; table VampireShot_SpeedByDirection) every frame (the counter in params+2 is cleared each time it is
 ; below 3, so it never reaches 3); draws at its map y; the carry of SetupObj_TestShotDone is returned
 ; (set = free).
 VampireShot_Home:
@@ -415,9 +415,9 @@ VampireShot_Home:
     sta a:BossObject::targetDir,x
     lda #$0002
     sta z:<setupTemp
-    lda #$DC00
+    lda #.bankbyte(VampireShot_SpeedByDirection) << 8
     sta z:<(setupCallVector+1)
-    lda #$E440
+    lda #.loword(VampireShot_SpeedByDirection)
     sta z:<setupCallVector
     jsr SetupObj_AccelerateInDirection
 @testDone:

@@ -6,6 +6,10 @@
 
 .segment "BANK_C2"
 
+.export ProjectileEffect_Update, ProjectileShot_Update, ProjectileColorCycle_Update
+.export ProjectileAllEffect_Update, ProjectileFlash_Update, ProjectilePull_Update
+.export ProjectileNoCellTiles_Update, ProjectileDrop_Update
+
 ; slotState 1, mapXSub / mapYSub / zSub / z 0, layer byte $0B = 1.
 Projectile_InitRecord:
     .a16
@@ -211,7 +215,7 @@ ProjectileDrop_States:
     .addr .loword(ProjectileDrop_WaitEnd)
 
 ; State 0: Stub_BattleMsg_QueueAttackName with A = kind, sprite script = word [kind] at
-; ScriptedObj_ConstPool + $6FF, start sound (Projectile_PlayStartSound), state 1, word $22 (Actor::screenY)
+; Projectile_StartAnims, start sound (Projectile_PlayStartSound), state 1, word $22 (Actor::screenY)
 ; = $07FF, Projectile_InitRecord. Carry clear.
 Projectile_Start:
     ldx z:<setupCurObject
@@ -221,7 +225,7 @@ Projectile_Start:
     lda a:Projectile::kind,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1791,x
+    lda f:Projectile_StartAnims,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
     jsr Projectile_PlayStartSound
@@ -233,13 +237,13 @@ Projectile_Start:
     clc
     rts
 
-; Plays the sound word [kind] at ScriptedObj_ConstPool + $77B (X = $0F) if it is not 0. In: X = self;
+; Plays the sound word [kind] at Projectile_StartSounds (X = $0F) if it is not 0. In: X = self;
 ; out: X = setupCurObject.
 Projectile_PlayStartSound:
     lda a:Projectile::kind,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1915,x
+    lda f:Projectile_StartSounds,x
     beq @done
     .i16
     ldx #$000F
@@ -317,14 +321,14 @@ Projectile_NextTarget:
     sec
     rts
 
-; Sprite script = word [kind] at ScriptedObj_ConstPool + $73D, hit sound, stands on the target,
+; Sprite script = word [kind] at Projectile_HitAnims, hit sound, stands on the target,
 ; flashColor = paletteId, reaction $19 on the target (Projectile_StartTargetReaction).
 Projectile_ShowOnTarget:
     ldx z:<setupCurObject
     lda a:Projectile::kind,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1853,x
+    lda f:Projectile_HitAnims,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
     jsr Projectile_PlayHitSound
@@ -335,13 +339,13 @@ Projectile_ShowOnTarget:
     ldx z:<setupCurObject
     rts
 
-; Plays the sound word [kind] at ScriptedObj_ConstPool + $7B9 (X = $0F) if it is not 0. In: X = self;
+; Plays the sound word [kind] at Projectile_HitSounds (X = $0F) if it is not 0. In: X = self;
 ; out: X = setupCurObject.
 Projectile_PlayHitSound:
     lda a:Projectile::kind,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1977,x
+    lda f:Projectile_HitSounds,x
     beq @done
     .i16
     ldx #$000F
@@ -653,7 +657,7 @@ Projectile_HoldAndFlash:
     rts
 
 ; Kind 28 state 0: pullSide = parent's WallFace::shotSide, sprite script = word [kind] at
-; ScriptedObj_ConstPool + $6FF, start sound, state 1, word $22 (Actor::screenY) = $07FF,
+; Projectile_StartAnims, start sound, state 1, word $22 (Actor::screenY) = $07FF,
 ; SETUPOBJ_CELL_TILES cleared, Projectile_InitRecord. Carry clear.
 ProjectilePull_Start:
     ldx z:<setupCurObject
@@ -663,7 +667,7 @@ ProjectilePull_Start:
     lda a:Projectile::kind,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1791,x
+    lda f:Projectile_StartAnims,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
     jsr Projectile_PlayStartSound
@@ -838,7 +842,7 @@ ProjectileNoCellTiles_Start:
     lda a:Projectile::kind,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1791,x
+    lda f:Projectile_StartAnims,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
     jsr Projectile_PlayStartSound

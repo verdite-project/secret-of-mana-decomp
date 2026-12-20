@@ -28,7 +28,7 @@ Hexas_Init:
     rts
 
 ; Hexas_Record ChooseIdleList hook: targets the nearest character (8 directions); closer than 6 tiles the
-; list for targetDir at ScriptedObj_ConstPool+$314, 8 or more at +$31C, else Hexas_IdleList05.
+; list for targetDir at Hexas_NearIdleLists, 8 or more at Hexas_FarIdleLists, else Hexas_IdleList05.
 Hexas_ChooseIdleList:
     jsr SetupObj_TargetNearestDir8
     lda a:BossObject::targetSlot,x
@@ -39,7 +39,7 @@ Hexas_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+788,x
+    lda f:Hexas_NearIdleLists,x
     rts
 @notNear:
     cmp #$0008
@@ -47,14 +47,14 @@ Hexas_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+796,x
+    lda f:Hexas_FarIdleLists,x
     rts
 @middleList:
     lda #.loword(Hexas_IdleList05)
     rts
 
 ; Hexas_Record ChooseAttack hook: targets the nearest character; one time in three, when mode bit 15 is
-; set, a random one of five lists (ScriptedObj_ConstPool+$324) unless its number equals the low byte of
+; set, a random one of five lists (Hexas_RandomAttackLists) unless its number equals the low byte of
 ; mode; otherwise by the low byte of mode (Hexas_AttackRoutines). Carry clear.
 Hexas_ChooseAttack:
     jsr SetupObj_TargetNearestDir8
@@ -76,7 +76,7 @@ Hexas_ChooseAttack:
     beq @byMode
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+804,x
+    lda f:Hexas_RandomAttackLists,x
     clc
     rts
 @byMode:
@@ -95,58 +95,58 @@ Hexas_AttackRoutines:
     .addr .loword(Hexas_AttackMode3)
     .addr .loword(Hexas_AttackMode4)
 
-; Attack in mode 0: one of two lists at ScriptedObj_ConstPool+$32E.
+; Attack in mode 0: one of two lists at Hexas_AttackListsMode0.
 Hexas_AttackMode0:
     .a16
     lda #$0001
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+814,x
+    lda f:Hexas_AttackListsMode0,x
     clc
     rts
 
-; Attack in mode 1: one of three lists at ScriptedObj_ConstPool+$332.
+; Attack in mode 1: one of three lists at Hexas_AttackListsMode1.
 Hexas_AttackMode1:
     .a16
     lda #$0002
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+818,x
+    lda f:Hexas_AttackListsMode1,x
     clc
     rts
 
-; Attack in mode 2: one of three lists at ScriptedObj_ConstPool+$338.
+; Attack in mode 2: one of three lists at Hexas_AttackListsMode2.
 Hexas_AttackMode2:
     .a16
     lda #$0002
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+824,x
+    lda f:Hexas_AttackListsMode2,x
     clc
     rts
 
-; Attack in mode 3: one of three lists at ScriptedObj_ConstPool+$33E.
+; Attack in mode 3: one of three lists at Hexas_AttackListsMode3.
 Hexas_AttackMode3:
     .a16
     lda #$0002
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+830,x
+    lda f:Hexas_AttackListsMode3,x
     clc
     rts
 
-; Attack in mode 4: one of three lists at ScriptedObj_ConstPool+$344.
+; Attack in mode 4: one of three lists at Hexas_AttackListsMode4.
 Hexas_AttackMode4:
     .a16
     lda #$0002
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+836,x
+    lda f:Hexas_AttackListsMode4,x
     clc
     rts
     ; CLC / RTS after the routine's return; nothing refers to it (an end test that never ends).
@@ -261,7 +261,7 @@ HexasPart_FollowParent:
     rts
 
 ; Looks the low byte of the parent's pieceXOffset (in setupScratch+4) up in the 4 bytes at
-; ScriptedObj_ConstPool+$34A; when found sets the animation from the word table at +$34E for that index
+; HexasPart_ParentOffsets; when found sets the animation from the word table at HexasPart_AnimByParentOffset for that index
 ; (carry clear, X = self), else carry set. Runs with 8-bit A and index inside.
 HexasPart_MatchParentFrame:
     sep #$30
@@ -269,7 +269,7 @@ HexasPart_MatchParentFrame:
     .i8
     ldx #$00
 @nextKey:
-    lda f:ScriptedObj_ConstPool+842,x
+    lda f:HexasPart_ParentOffsets,x
     cmp z:<(setupScratch+4)
     beq @found
     inx
@@ -286,7 +286,7 @@ HexasPart_MatchParentFrame:
     and #$00FF
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+846,x
+    lda f:HexasPart_AnimByParentOffset,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
     clc

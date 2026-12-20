@@ -65,7 +65,7 @@ TropicalloShot_Start:
     rts
 
 ; TropicalloShot state 1 (state table of TropicalloShot_Update, bosses): flies toward the shot's target
-; (targetSlot) with SetupObj_AccelerateInDirection (8 directions, table ScriptedObj_ConstPool+$663,
+; (targetSlot) with SetupObj_AccelerateInDirection (8 directions, table TropicalloShot_AccelByDirection,
 ; maximum speed 2) until it is within $20 of it (SetupObj_GetTargetDistance) and lower than $40 above
 ; the ground; then lands: state + 1, shadow, action handler, z and params+2 cleared, sprite script
 ; $170 (burst), palette row 15 = $48. Carry clear.
@@ -87,9 +87,9 @@ TropicalloShot_Chase:
     sta a:BossObject::targetDir,x
     lda #$0002
     sta z:<setupTemp
-    lda #$DC00
+    lda #.bankbyte(TropicalloShot_AccelByDirection) << 8
     sta z:<(setupCallVector+1)
-    lda #$E663
+    lda #.loword(TropicalloShot_AccelByDirection)
     sta z:<setupCallVector
     jsr SetupObj_AccelerateInDirection
     clc

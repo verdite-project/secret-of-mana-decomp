@@ -29,7 +29,7 @@ SpikeyTiger_Init:
     rts
 
 ; Spikey Tiger ChooseIdleList hook: targets the nearest character (4 directions); list for targetDir
-; from DC:E24E when closer than 3 tiles, else from DC:E256.
+; from SpikeyTiger_NearIdleLists when closer than 3 tiles, else from SpikeyTiger_FarIdleLists.
 SpikeyTiger_ChooseIdleList:
     jsr SetupObj_TargetNearestDir4
     lda a:BossObject::targetSlot,x
@@ -40,13 +40,13 @@ SpikeyTiger_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+590,x
+    lda f:SpikeyTiger_NearIdleLists,x
     rts
 @farList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+598,x
+    lda f:SpikeyTiger_FarIdleLists,x
     rts
 
 ; Spikey Tiger ChooseAttack hook: targets the nearest character, then by spawnParam
@@ -64,9 +64,9 @@ SpikeyTiger_AttackRoutines:
     .addr .loword(SpikeyTiger_ChooseAttackBlueSpike)
 
 ; Spikey Tiger attack choice. Mode 0: on a 1-in-4 chance clears hitReaction bits 4-7 and takes one of the two
-; words at ScriptedObj_ConstPool+$262; else, target distance < 3 and 8-way direction 0-2 or 7:
-; SpikeyTiger_AttackList07, otherwise one of the two words at +$25E. Mode non-zero: on a 2-in-3 chance, if hitReaction
-; bits 5-6 are clear, one of the three words at +$266; else clears hitReaction bits 4-7 and returns
+; words at SpikeyTiger_TigerChanceAttackLists; else, target distance < 3 and 8-way direction 0-2 or 7:
+; SpikeyTiger_AttackList07, otherwise one of the two words at SpikeyTiger_TigerAttackLists. Mode non-zero: on a 2-in-3 chance, if hitReaction
+; bits 5-6 are clear, one of the three words at SpikeyTiger_TigerModeAttackLists; else clears hitReaction bits 4-7 and returns
 ; SpikeyTiger_AttackList08. Out: carry clear, A = list.
 SpikeyTiger_ChooseAttackTiger:
     ldx z:<setupCurObject
@@ -84,7 +84,7 @@ SpikeyTiger_ChooseAttackTiger:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+610,x
+    lda f:SpikeyTiger_TigerChanceAttackLists,x
     clc
     rts
 @notRandomAttack:
@@ -109,7 +109,7 @@ SpikeyTiger_ChooseAttackTiger:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+606,x
+    lda f:SpikeyTiger_TigerAttackLists,x
     clc
     rts
 @airborne:
@@ -124,7 +124,7 @@ SpikeyTiger_ChooseAttackTiger:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+614,x
+    lda f:SpikeyTiger_TigerModeAttackLists,x
     clc
     rts
 @fallbackList:
@@ -138,7 +138,7 @@ SpikeyTiger_ChooseAttackTiger:
 
 ; Blue Spike attack choice: the first time its damage level reaches 3 (hp <= 1/3 of hpMax,
 ; SetupObj_GetDamageLevel) sets params+14 and returns SpikeyTiger_AttackList11; otherwise as the Tiger with the word
-; tables ScriptedObj_ConstPool+$270 / +$26C / +$274 and SpikeyTiger_AttackList15 in place of SpikeyTiger_AttackList08.
+; tables SpikeyTiger_BlueSpikeChanceAttackLists / SpikeyTiger_BlueSpikeAttackLists / SpikeyTiger_BlueSpikeModeAttackLists and SpikeyTiger_AttackList15 in place of SpikeyTiger_AttackList08.
 ; Out: carry clear, A = list.
 SpikeyTiger_ChooseAttackBlueSpike:
     ldx z:<setupCurObject
@@ -169,7 +169,7 @@ SpikeyTiger_ChooseAttackBlueSpike:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+624,x
+    lda f:SpikeyTiger_BlueSpikeChanceAttackLists,x
     clc
     rts
 @notRandomAttack:
@@ -194,7 +194,7 @@ SpikeyTiger_ChooseAttackBlueSpike:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+620,x
+    lda f:SpikeyTiger_BlueSpikeAttackLists,x
     clc
     rts
 @airborne:
@@ -209,7 +209,7 @@ SpikeyTiger_ChooseAttackBlueSpike:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+628,x
+    lda f:SpikeyTiger_BlueSpikeModeAttackLists,x
     clc
     rts
 @fallbackList:

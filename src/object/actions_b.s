@@ -68,16 +68,18 @@
 .export DarkLich_HitList, DarkLich_HitListMode1, DarkLich_IdleList01, DarkLich_IdleList02
 .export DarkLich_IdleList03, DarkLich_IdleList04, DarkLich_IdleList05, DarkLich_IdleList06
 .export DarkLich_IdleList07, DarkLich_IdleList08, DarkLich_IdleList09, DarkLich_IdleList10
-.export DarkLich_IdleList11, DarkLich_IdleList12, DarkLich_IdleList13, DarkLich_IdleList14
-.export DarkLich_AttackList01, DarkLich_AttackList02, DarkLich_AttackList03, DarkLich_AttackList04
-.export DarkLich_AttackList05, DarkLich_AttackList06, DarkLich_AttackList07, DarkLich_AttackList08
-.export DarkLich_AttackList09, DarkLich_AttackList10, DarkLich_AttackList11, DarkLich_AttackList12
-.export DarkLich_AttackList13, DarkLich_AttackList14, DarkLich_AttackList15, DarkLich_AttackList16
-.export DarkLich_AttackList17, MechRider_Record, MechRider_IdleList01, MechRider_IdleList02
-.export MechRider_IdleList03, MechRider_IdleList04, MechRider_AttackList01, MechRider_AttackList02
-.export MechRider_StartList, MechRider_AttackList03, MechRider_AttackList04, MechRider_AttackList05
+.export DarkLich_IdleList15, DarkLich_IdleList11, DarkLich_IdleList12, DarkLich_IdleList16
+.export DarkLich_IdleList13, DarkLich_IdleList17, DarkLich_IdleList14, DarkLich_AttackList01
+.export DarkLich_AttackList02, DarkLich_AttackList03, DarkLich_AttackList04, DarkLich_AttackList05
+.export DarkLich_AttackList06, DarkLich_AttackList07, DarkLich_AttackList08, DarkLich_AttackList09
+.export DarkLich_AttackList10, DarkLich_AttackList11, DarkLich_AttackList12, DarkLich_AttackList13
+.export DarkLich_AttackList14, DarkLich_AttackList15, DarkLich_AttackList16, DarkLich_AttackList17
+.export MechRider_Record, MechRider_IdleList01, MechRider_IdleList02, MechRider_IdleList03
+.export MechRider_IdleList04, MechRider_AttackList01, MechRider_AttackList02, MechRider_StartList
+.export MechRider_AttackList03, MechRider_AttackList04, MechRider_AttackList05
 .export MechRider_AttackList06, MechRider_AttackList07, MechRider_AttackList08
 .export MechRider_AttackList09, MechRider_AttackList10, MechRider_AttackList11, GreatViper_Record
+.export GreatViper_HitList, GreatViper_HitListDir1, GreatViper_HitListDir3, GreatViper_HitListDir2
 .export GreatViper_IdleList01, GreatViper_IdleList02, GreatViper_IdleList03, GreatViper_IdleList04
 .export GreatViper_IdleList05, GreatViper_IdleList06, GreatViper_IdleList07, GreatViper_IdleList08
 .export GreatViper_AttackList01, GreatViper_AttackList02, GreatViper_AttackList03
@@ -2812,7 +2814,7 @@ DarkLich_IdleList09:
 DarkLich_IdleList10:
     .incbin "assets/setup/actions_b.bin", $1413, $2
 
-Unused_DarkLich_List01:
+DarkLich_IdleList15:
     .incbin "assets/setup/actions_b.bin", $1415, $2
 
 DarkLich_IdleList11:
@@ -2821,13 +2823,13 @@ DarkLich_IdleList11:
 DarkLich_IdleList12:
     .incbin "assets/setup/actions_b.bin", $1419, $2
 
-Unused_DarkLich_List02:
+DarkLich_IdleList16:
     .incbin "assets/setup/actions_b.bin", $141B, $2
 
 DarkLich_IdleList13:
     .incbin "assets/setup/actions_b.bin", $141D, $2
 
-Unused_DarkLich_List03:
+DarkLich_IdleList17:
     .incbin "assets/setup/actions_b.bin", $141F, $2
 
 DarkLich_IdleList14:

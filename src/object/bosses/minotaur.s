@@ -16,8 +16,8 @@ Minotaur_Init:
     stz a:BossObject::mode,x
     rts
 
-; Minotaur idleRoutine: aims (dir 4); distance class < 2: word ScriptedObj_ConstPool+$166 (2/3) or +$16E
-; (1/3) [targetDir]; farther: +$176 [targetDir]. Out: A = list.
+; Minotaur idleRoutine: aims (dir 4); distance class < 2: word Minotaur_NearIdleLists1 (2/3) or Minotaur_NearIdleLists2
+; (1/3) [targetDir]; farther: Minotaur_FarIdleLists [targetDir]. Out: A = list.
 Minotaur_ChooseIdleList:
     jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
@@ -37,21 +37,21 @@ Minotaur_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+358,x
+    lda f:Minotaur_NearIdleLists1,x
     rts
 @farTarget:
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+374,x
+    lda f:Minotaur_FarIdleLists,x
     rts
 @nearOtherList:
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+366,x
+    lda f:Minotaur_NearIdleLists2,x
     rts
 
 ; When hp <= hpMax / 2: mode = 8, carry set. Carry clear otherwise. In: X = self.
@@ -67,10 +67,10 @@ Minotaur_CheckHalfHp:
 @done:
     rts
 
-; Minotaur decideRoutine. On first reaching half HP: list ScriptedObj_ConstPool+$17E[spawnParam]. Else aims
-; (dir 4), setupWorkA = spawnParam * 16 + mode, and by distance class: 0, on a coin flip: +$182
-; [spawnParam * 2 + random 0-1]; 0 or 1: +$18A or +$1AA (coin flip) [targetDir + setupWorkA / 2];
-; 2 and up: +$1CA [same index] when lined up (SetupObj_TestAlignedWith) and that entry is non-zero,
+; Minotaur decideRoutine. On first reaching half HP: list Minotaur_HalfHpAttackLists[spawnParam]. Else aims
+; (dir 4), setupWorkA = spawnParam * 16 + mode, and by distance class: 0, on a coin flip: Minotaur_CloseAttackLists
+; [spawnParam * 2 + random 0-1]; 0 or 1: Minotaur_NearAttackLists1 or Minotaur_NearAttackLists2 (coin flip) [targetDir + setupWorkA / 2];
+; 2 and up: Minotaur_AlignedAttackLists [same index] when lined up (SetupObj_TestAlignedWith) and that entry is non-zero,
 ; else on a 1-in-17 chance Minotaur_AttackList11 (1/3) or Minotaur_AttackList12 / Minotaur_AttackList27 (by spawnParam), else
 ; carry set (no attack). Out: carry clear, A = list. (Word tables; indices above are word indices.)
 Minotaur_ChooseAttack:
@@ -81,7 +81,7 @@ Minotaur_ChooseAttack:
     lda a:SetupObject::spawnParam,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+382,x
+    lda f:Minotaur_HalfHpAttackLists,x
     clc
     rts
 @notNewlyHalfHp:
@@ -117,7 +117,7 @@ Minotaur_ChooseAttack:
     clc
     adc z:<setupTemp
     tax
-    lda f:ScriptedObj_ConstPool+386,x
+    lda f:Minotaur_CloseAttackLists,x
     clc
     rts
 @notClosest:
@@ -132,7 +132,7 @@ Minotaur_ChooseAttack:
     clc
     adc a:setupWorkA
     tax
-    lda f:ScriptedObj_ConstPool+394,x
+    lda f:Minotaur_NearAttackLists1,x
     clc
     rts
 @otherMiddleList:
@@ -142,7 +142,7 @@ Minotaur_ChooseAttack:
     clc
     adc a:setupWorkA
     tax
-    lda f:ScriptedObj_ConstPool+426,x
+    lda f:Minotaur_NearAttackLists2,x
     clc
     rts
 @farTarget:
@@ -155,7 +155,7 @@ Minotaur_ChooseAttack:
     clc
     adc a:setupWorkA
     tax
-    lda f:ScriptedObj_ConstPool+458,x
+    lda f:Minotaur_AlignedAttackLists,x
     beq @tryRareList
     clc
     rts

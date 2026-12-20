@@ -104,7 +104,7 @@ Tropicallo_SpawnBlink:
     rts
 
 ; State 2: after 12 frames: if params+2 is set, faces the nearest character (flip bits from the word table
-; ScriptedObj_ConstPool+$5FB [dir 8]), sprite script $72, state 4; else state 3, params+10 = 0.
+; Tropicallo_FlipByDirection [dir 8]), sprite script $72, state 4; else state 3, params+10 = 0.
 Tropicallo_Ready:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
@@ -119,7 +119,7 @@ Tropicallo_Ready:
     jsr SetupObj_GetDirection8ToTarget
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1531,x
+    lda f:Tropicallo_FlipByDirection,x
     sta z:<setupScratch
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x

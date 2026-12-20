@@ -526,8 +526,8 @@ C2:3385 head   self's flags & 7 | $2800) placed at self, params+0 = setupCurObje
 C2:3385 head   (= setupCurObject). Out: X = shadow record, A = self. A failed allocation is not tested.
 C2:33BE head Spawns a projectile of kind A at self + (dx, dy) toward the character Y.
 C2:33BE head   In: A = kind, Y = target slot (low 2 bits), X = self, setupScratch+0 / +2 = dx, dy (dy is also raised
-C2:33BE head   by z / 2). Handler = word DC:E683[kind], flags = self's flags & 3 | $AA20; Projectile::parent = self,
-C2:33BE head   target = target actor record, targetSlot = Y, kind = A, paletteId = word DC:E6C1[kind] (struct
+C2:33BE head   by z / 2). Handler = word Projectile_HandlersByKind[kind], flags = self's flags & 3 | $AA20; Projectile::parent = self,
+C2:33BE head   target = target actor record, targetSlot = Y, kind = A, paletteId = word Projectile_PaletteIds[kind] (struct
 C2:33BE head   Projectile, object); loads the kind's graphics set (Setup_UnpackSetListToRam) and the palette into
 C2:33BE head   colour row 15. Out: carry set (from SetupObj_Allocate) if no record was free, else X = projectile.
 C2:3438 head Spawns a scripted object from record A of ScriptedObj_Records (13 words in bank $C2; set-up opcode
@@ -698,20 +698,20 @@ C2:5360 head   handler AegagropilonPart_FollowParent; part 1 gets SETUPOBJ_HFLIP
 C2:538B head AegagropilonPart state 1: follows the parent's current action (AegagropilonPart_MatchParentAction) until
 C2:538B head   the parent (params+0) reaches state 6 (its death fade), then frees itself (carry set).
 C2:539F head AegagropilonPart action handler: stays at the parent's map position, y + $28, z + $50.
-C2:53BD head Sets the part's sprite script from the parent's currentAction: word table ScriptedObj_ConstPool+$1EA for
-C2:53BD head   part 0, +$21C for part 1; only when it changed (params+4). In: X = part, Y = parent. Out: X = part.
+C2:53BD head Sets the part's sprite script from the parent's currentAction: word table AegagropilonPart_AnimByActionPart0 for
+C2:53BD head   part 0, AegagropilonPart_AnimByActionPart1 for part 1; only when it changed (params+4). In: X = part, Y = parent. Out: X = part.
 C2:52EF head Lone RTS after the routine's last return; nothing branches, jumps or points here.
 C2:99AD head Handler of kind 29: an effect on the target (start like Projectile_Start with SETUPOBJ_CELL_TILES cleared).
 C2:9A01 head State 0: Stub_BattleMsg_QueueAttackName with A = kind, sprite script = word [kind] at
-C2:9A01 head ScriptedObj_ConstPool + $6FF, start sound (Projectile_PlayStartSound), state 1, word $22 (Actor::screenY)
+C2:9A01 head Projectile_StartAnims, start sound (Projectile_PlayStartSound), state 1, word $22 (Actor::screenY)
 C2:9A01 head = $07FF, Projectile_InitRecord. Carry clear.
-C2:9A2B head Plays the sound word [kind] at ScriptedObj_ConstPool + $77B (X = $0F) if it is not 0. In: X = self;
+C2:9A2B head Plays the sound word [kind] at Projectile_StartSounds (X = $0F) if it is not 0. In: X = self;
 C2:9A2B head out: X = setupCurObject.
 C2:9A54 head State 2: holds the target; when the animation ends registers the hit and goes on to the next target
 C2:9A54 head (carry from Projectile_NextTarget: set = free when no target is left).
-C2:9AAF head Sprite script = word [kind] at ScriptedObj_ConstPool + $73D, hit sound, stands on the target,
+C2:9AAF head Sprite script = word [kind] at Projectile_HitAnims, hit sound, stands on the target,
 C2:9AAF head flashColor = paletteId, reaction $19 on the target (Projectile_StartTargetReaction).
-C2:9AD1 head Plays the sound word [kind] at ScriptedObj_ConstPool + $7B9 (X = $0F) if it is not 0. In: X = self;
+C2:9AD1 head Plays the sound word [kind] at Projectile_HitSounds (X = $0F) if it is not 0. In: X = self;
 C2:9AD1 head out: X = setupCurObject.
 C2:9C20 head Action handler (set by ProjectileShot_Aim): x, y += speeds (16.16: mapX.mapXSub += xSpeed.xSpeedSub, the
 C2:9C20 head same for y). In: X = self.
@@ -721,7 +721,7 @@ C2:9C55 head (Projectile_StartOnTarget). Carry clear.
 C2:9C74 head Kind 27 state 2: holds the target; after 12 frames registers the hit, actionHandler =
 C2:9C74 head Projectile_RotateColors, paletteTimer 0, next target (carry from Projectile_NextTarget; set = free).
 C2:9D93 head Kind 28 state 0: pullSide = parent's WallFace::shotSide, sprite script = word [kind] at
-C2:9D93 head ScriptedObj_ConstPool + $6FF, start sound, state 1, word $22 (Actor::screenY) = $07FF,
+C2:9D93 head Projectile_StartAnims, start sound, state 1, word $22 (Actor::screenY) = $07FF,
 C2:9D93 head SETUPOBJ_CELL_TILES cleared, Projectile_InitRecord. Carry clear.
 C2:9DDF head Kind 28 state 2: holds the target and steps it toward the pull point (ProjectilePull_StepTarget). Releases
 C2:9DDF head after 60 frames, or once target y < parent y + $28, or target x < parent x - $50 (pullSide 0) /

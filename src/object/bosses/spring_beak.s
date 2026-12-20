@@ -55,7 +55,7 @@ SpringBeak_IdleListRoutines:
     .addr .loword(SpringBeak_IdleListMode2)
 
 ; Idle list (mode bits 4-7 = 0): targets the nearest character (8 directions); one time in two the list for
-; targetDir at ScriptedObj_ConstPool+$356, else one of six at +$366.
+; targetDir at SpringBeak_IdleListsByDirection, else one of six at SpringBeak_RandomIdleLists.
 SpringBeak_IdleListMode0:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir8
@@ -67,7 +67,7 @@ SpringBeak_IdleListMode0:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+854,x
+    lda f:SpringBeak_IdleListsByDirection,x
     rts
 @randomList:
     ldx z:<setupCurObject
@@ -75,11 +75,11 @@ SpringBeak_IdleListMode0:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+870,x
+    lda f:SpringBeak_RandomIdleLists,x
     rts
 
 ; Idle list (mode bits 4-7 = 1): targets the nearest character; one time in two the list for targetDir
-; (ScriptedObj_ConstPool+$356), else the list for mode bits 0-3 at +$372.
+; (SpringBeak_IdleListsByDirection), else the list for mode bits 0-3 at SpringBeak_IdleListsByMode.
 SpringBeak_IdleListMode1:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir8
@@ -91,7 +91,7 @@ SpringBeak_IdleListMode1:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+854,x
+    lda f:SpringBeak_IdleListsByDirection,x
     rts
 @modeList:
     ldx z:<setupCurObject
@@ -99,12 +99,12 @@ SpringBeak_IdleListMode1:
     and #$000F
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+882,x
+    lda f:SpringBeak_IdleListsByMode,x
     ldx z:<setupCurObject
     rts
 
 ; Idle list (mode bits 4-7 = 2): targets the nearest character; one time in two the list for targetDir
-; (ScriptedObj_ConstPool+$356), else SpringBeak_IdleList15.
+; (SpringBeak_IdleListsByDirection), else SpringBeak_IdleList15.
 SpringBeak_IdleListMode2:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir8
@@ -116,7 +116,7 @@ SpringBeak_IdleListMode2:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+854,x
+    lda f:SpringBeak_IdleListsByDirection,x
     rts
 @fixedList:
     lda #.loword(SpringBeak_IdleList15)
@@ -137,7 +137,7 @@ SpringBeak_AttackRoutines:
     .addr .loword(SpringBeak_ChooseAttackAxe)
 
 ; Attack for spawnParam 0: one time in three, when the target's status word is clear, one of two lists at
-; ScriptedObj_ConstPool+$386; else one of four at +$37E. Carry clear.
+; SpringBeak_SpringStatusAttackLists; else one of four at SpringBeak_SpringAttackLists. Carry clear.
 SpringBeak_ChooseAttackSpring:
     .a16
     lda #$0002
@@ -156,7 +156,7 @@ SpringBeak_ChooseAttackSpring:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+902,x
+    lda f:SpringBeak_SpringStatusAttackLists,x
     clc
     rts
 @otherList:
@@ -164,18 +164,18 @@ SpringBeak_ChooseAttackSpring:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+894,x
+    lda f:SpringBeak_SpringAttackLists,x
     clc
     rts
 
-; Attack for spawnParam 1: one of seven lists at ScriptedObj_ConstPool+$38A. Carry clear.
+; Attack for spawnParam 1: one of seven lists at SpringBeak_AxeAttackLists. Carry clear.
 SpringBeak_ChooseAttackAxe:
     .a16
     lda #$0006
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+906,x
+    lda f:SpringBeak_AxeAttackLists,x
     clc
     rts
     ; Lone RTS after the routine's last return; nothing branches, jumps or points here.
@@ -227,15 +227,15 @@ SpringBeak_LeapPointRoutines:
     .addr .loword(SpringBeak_GetLeapPointSpring)
     .addr .loword(SpringBeak_GetLeapPointAxe)
 
-; Leap point for spawnParam 0: mode 0: the fixed point at ScriptedObj_ConstPool+$398 / +$39A; mode bit 5
-; clear: the point for mode bits 0-3 at +$3A0; set: at +$3D0. Out: setupScratch+8 / +12, X = self.
+; Leap point for spawnParam 0: mode 0: the fixed point at SpringBeak_SpringLeapPoint0 / SpringBeak_SpringLeapPoint0+2; mode bit 5
+; clear: the point for mode bits 0-3 at SpringBeak_SpringLeapPoints; set: at SpringBeak_SpringLeapPointsBit5. Out: setupScratch+8 / +12, X = self.
 SpringBeak_GetLeapPointSpring:
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
     bne @modeSet
-    lda f:ScriptedObj_ConstPool+920
+    lda f:SpringBeak_SpringLeapPoint0
     sta z:<(setupScratch+8)
-    lda f:ScriptedObj_ConstPool+922
+    lda f:SpringBeak_SpringLeapPoint0+2
     sta z:<(setupScratch+12)
     rts
 @modeSet:
@@ -246,9 +246,9 @@ SpringBeak_GetLeapPointSpring:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+928,x
+    lda f:SpringBeak_SpringLeapPoints,x
     sta z:<(setupScratch+8)
-    lda f:ScriptedObj_ConstPool+930,x
+    lda f:SpringBeak_SpringLeapPoints+2,x
     sta z:<(setupScratch+12)
     ldx z:<setupCurObject
     rts
@@ -257,21 +257,21 @@ SpringBeak_GetLeapPointSpring:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+976,x
+    lda f:SpringBeak_SpringLeapPointsBit5,x
     sta z:<(setupScratch+8)
-    lda f:ScriptedObj_ConstPool+978,x
+    lda f:SpringBeak_SpringLeapPointsBit5+2,x
     sta z:<(setupScratch+12)
     ldx z:<setupCurObject
     rts
 
-; Leap point for spawnParam 1: the same with ScriptedObj_ConstPool+$39C, +$3B8 and +$3D8.
+; Leap point for spawnParam 1: the same with SpringBeak_AxeLeapPoint0, SpringBeak_AxeLeapPoints and SpringBeak_AxeLeapPointsBit5.
 SpringBeak_GetLeapPointAxe:
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
     bne @modeSet
-    lda f:ScriptedObj_ConstPool+924
+    lda f:SpringBeak_AxeLeapPoint0
     sta z:<(setupScratch+8)
-    lda f:ScriptedObj_ConstPool+926
+    lda f:SpringBeak_AxeLeapPoint0+2
     sta z:<(setupScratch+12)
     rts
 @modeSet:
@@ -282,9 +282,9 @@ SpringBeak_GetLeapPointAxe:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+952,x
+    lda f:SpringBeak_AxeLeapPoints,x
     sta z:<(setupScratch+8)
-    lda f:ScriptedObj_ConstPool+954,x
+    lda f:SpringBeak_AxeLeapPoints+2,x
     sta z:<(setupScratch+12)
     ldx z:<setupCurObject
     rts
@@ -293,9 +293,9 @@ SpringBeak_GetLeapPointAxe:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+984,x
+    lda f:SpringBeak_AxeLeapPointsBit5,x
     sta z:<(setupScratch+8)
-    lda f:ScriptedObj_ConstPool+986,x
+    lda f:SpringBeak_AxeLeapPointsBit5+2,x
     sta z:<(setupScratch+12)
     ldx z:<setupCurObject
     rts
@@ -384,9 +384,9 @@ SpringBeak_SnapToLeapPointSpring:
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
     bne @modeSet
-    lda f:ScriptedObj_ConstPool+920
+    lda f:SpringBeak_SpringLeapPoint0
     sta a:SetupObject::mapX,x
-    lda f:ScriptedObj_ConstPool+922
+    lda f:SpringBeak_SpringLeapPoint0+2
     sta a:SetupObject::mapY,x
     rts
 @modeSet:
@@ -397,9 +397,9 @@ SpringBeak_SnapToLeapPointSpring:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+928,x
+    lda f:SpringBeak_SpringLeapPoints,x
     sta z:<setupScratch
-    lda f:ScriptedObj_ConstPool+930,x
+    lda f:SpringBeak_SpringLeapPoints+2,x
     sta z:<(setupScratch+2)
     ldx z:<setupCurObject
     lda z:<setupScratch
@@ -412,9 +412,9 @@ SpringBeak_SnapToLeapPointSpring:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+976,x
+    lda f:SpringBeak_SpringLeapPointsBit5,x
     sta z:<setupScratch
-    lda f:ScriptedObj_ConstPool+978,x
+    lda f:SpringBeak_SpringLeapPointsBit5+2,x
     sta z:<(setupScratch+2)
     ldx z:<setupCurObject
     lda z:<setupScratch
@@ -428,9 +428,9 @@ SpringBeak_SnapToLeapPointAxe:
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
     bne @modeSet
-    lda f:ScriptedObj_ConstPool+924
+    lda f:SpringBeak_AxeLeapPoint0
     sta a:SetupObject::mapX,x
-    lda f:ScriptedObj_ConstPool+926
+    lda f:SpringBeak_AxeLeapPoint0+2
     sta a:SetupObject::mapY,x
     rts
 @modeSet:
@@ -441,9 +441,9 @@ SpringBeak_SnapToLeapPointAxe:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+952,x
+    lda f:SpringBeak_AxeLeapPoints,x
     sta z:<setupScratch
-    lda f:ScriptedObj_ConstPool+954,x
+    lda f:SpringBeak_AxeLeapPoints+2,x
     sta z:<(setupScratch+2)
     ldx z:<setupCurObject
     lda z:<setupScratch
@@ -456,9 +456,9 @@ SpringBeak_SnapToLeapPointAxe:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+984,x
+    lda f:SpringBeak_AxeLeapPointsBit5,x
     sta z:<setupScratch
-    lda f:ScriptedObj_ConstPool+986,x
+    lda f:SpringBeak_AxeLeapPointsBit5+2,x
     sta z:<(setupScratch+2)
     ldx z:<setupCurObject
     lda z:<setupScratch

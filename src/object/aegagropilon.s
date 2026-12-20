@@ -396,15 +396,15 @@ AegagropilonPart_FollowParent:
     sta a:SetupObject::z,x
     rts
 
-; Sets the part's sprite script from the parent's currentAction: word table ScriptedObj_ConstPool+$1EA for
-; part 0, +$21C for part 1; only when it changed (params+4). In: X = part, Y = parent. Out: X = part.
+; Sets the part's sprite script from the parent's currentAction: word table AegagropilonPart_AnimByActionPart0 for
+; part 0, AegagropilonPart_AnimByActionPart1 for part 1; only when it changed (params+4). In: X = part, Y = parent. Out: X = part.
 AegagropilonPart_MatchParentAction:
     lda a:SetupObject::params+2,x
     bne @part1
     lda a:BossObject::currentAction,y
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+490,x
+    lda f:AegagropilonPart_AnimByActionPart0,x
     ldx z:<setupCurObject
     cmp a:SetupObject::params+4,x
     beq @done
@@ -415,7 +415,7 @@ AegagropilonPart_MatchParentAction:
     lda a:BossObject::currentAction,y
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+540,x
+    lda f:AegagropilonPart_AnimByActionPart1,x
     ldx z:<setupCurObject
     cmp a:SetupObject::params+4,x
     beq @done

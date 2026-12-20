@@ -27,7 +27,8 @@ What is published (counts in docs/handoff/data6.md):
   setup   per scripted object (boss, prefix = the name of its init routine): record, action
           table, extra-state table, action lists and shared script tails (named in the text,
           setup/listnames.py), action scripts (`<Boss>_ActionNN` by action number), list
-          tables; sprite scripts by index (`SetupAnim_ScriptNNN`), palettes by index
+          tables, the constant-pool tables (named by reader, setup/pooltables.py); sprite scripts by
+          index (`SetupAnim_ScriptNNN`), palettes by index
           (`SetupPal_NNN`).  Not: frames and BG blocks (only address names in the text).
   anim    the tables: animation / attack tables by type (the monster's name for a monster type
           with a unique name, tables/names.py type_label_names) or weapon, frame lists, piece
@@ -161,7 +162,8 @@ def setup_labels(rom, src=None):
                 best = n
         return boss.get(best)
 
-    from setup.listnames import LIST_NAMES
+    from setup.listnames import LIST_NAMES, LIST_RENAMES
+    from setup.pooltables import POOL_NAMES
     named = set(LIST_NAMES.values())
     out = []
     for name, a in labels.items():
@@ -169,10 +171,16 @@ def setup_labels(rom, src=None):
             continue
         new, kind = None, "data"
         # lists and script tails: the text label is the name (setup/listnames.py); an older text
-        # has `objN_list_XXXX` / `act_XXXX` (XXXX = the original address): translate it
+        # has `objN_list_XXXX` / `act_XXXX` (XXXX = the original address) or a name replaced
+        # since (LIST_RENAMES): translate it
         m = re.match(r"(?:obj\d+_list|act)_([0-9A-F]{4})$", name)
         if m and (BANK_C2 | int(m.group(1), 16)) in LIST_NAMES:
             name = LIST_NAMES[BANK_C2 | int(m.group(1), 16)]
+        name = LIST_RENAMES.get(name, name)
+        # the tables of the constant pool (setup/pooltables.py): the text label is the name
+        if name in POOL_NAMES:
+            out.append((a, "table", OVERRIDES.get(a, name), name))
+            continue
         if name in named:
             out.append((a, kind, OVERRIDES.get(a, name), name))
             continue

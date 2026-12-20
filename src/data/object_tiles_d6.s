@@ -35,7 +35,7 @@ Gfx_ObjTiles_Type96:
 Gfx_ObjTiles_Type97:
     .incbin "assets/gfx/sprites/D691C0.bin"
 
-Gfx_ObjTiles_Type99:
+Gfx_ObjTiles_ShopkeeperDoublePrice:
     .incbin "assets/gfx/sprites/D69540.bin"
 
 Gfx_ObjTiles_Type9A:
@@ -74,5 +74,5 @@ Gfx_ObjTiles_TypeA6:
 Gfx_ObjTiles_TypeA7:
     .incbin "assets/gfx/sprites/D6F300.bin"
 
-Gfx_ObjTiles_TypeCF:
+Gfx_ObjTiles_Shopkeeper:
     .incbin "assets/gfx/sprites/D6FA00.bin"

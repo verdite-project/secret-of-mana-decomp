@@ -24,6 +24,26 @@ import os
 
 from .listing import Expr, Format, ListingError, byte_val, fa, hx, num, raw_lines, word_bytes
 from .listnames import LIST_NAMES
+from .pooltables import spans as _pool_spans
+
+
+def pool_spans(s, e):
+    """The pool tables inside s..e (the whole pool range in the original layout)."""
+    return [t for t in _pool_spans() if s <= t[0] < e]
+
+
+def pool_list_targets(rom):
+    """Bank C2 addresses that the `lists` tables of the pool hold (they are list starts)."""
+    out = set()
+    for ts, te, _n, kind, _c in _pool_spans():
+        if kind != "lists":
+            continue
+        for q in range(ts, te - 1, 2):
+            o = off(q)
+            v = rom[o] | rom[o + 1] << 8
+            if v:
+                out.add(BANK << 16 | v)
+    return out
 
 RECORD_TABLE = 0xD0BC34
 RECORD_COUNT = 15
@@ -203,7 +223,8 @@ FILES = [
     # _v2 (codecnames): lists and script tails are labelled with names (listnames.py) instead of
     # objN_list_XXXX / act_XXXX, so a text of the older form is not picked up by name
     ("actions_v2.txt", [0xD0BC34, 0xC2D080, 0xC2D451, 0xC2F00C]),
-    ("boss_pool_v2.txt", [0xDCE000]),
+    # _v3 (pool): the pool is written table by table under the names of pooltables.py
+    ("boss_pool_v3.txt", [0xDCE000]),
 ]
 
 
@@ -512,50 +533,59 @@ class Writer:
         return L
 
     def section_pool(self, s, e):
-        """Words; a run of 2+ words that are list starts of the action data becomes labels."""
+        """The tables of pooltables.POOL_TABLES, each under its label: list and routine words as
+        names (pointer fields, bank C2), the rest as words or bytes."""
         m = self.m
         L = [".org %s" % fa(s)]
-        lists = self.list_addrs
-        p = s
-        while p < e:
-            run = 0
-            while p + 2 * run + 1 < e and (BANK << 16 | m.w(p + 2 * run)) in lists:
-                run += 1
-            if run >= 2:
+        for ts, te, name, kind, note in pool_spans(s, e):
+            L.append("")
+            if name:
+                L.append("%s:   ; %s" % (name, note))
+            else:
+                L.append("    ; %s" % note)
+            if kind in ("lists", "code", "words") and (te - ts) % 2 == 0:
                 toks = []
-                for k in range(run):
-                    q = p + 2 * k
-                    toks.append(self.data_word(q, m.w(q)))
-                for k in range(0, run, 4):
-                    L.append("    .word " + ", ".join(toks[k:k + 4]) + "   ; %s" % fa(p + 2 * k))
-                self.report["pool list addresses"] += run
-                p += 2 * run
+                for q in range(ts, te, 2):
+                    v = m.w(q)
+                    if kind == "lists":
+                        tok = self.data_word(q, v)
+                        if v and tok.startswith("$"):
+                            self.report["pool list words without a list label"] += 1
+                            self.m.issues.append("pool %s: $%04X is not a list start" % (fa(q), v))
+                        else:
+                            self.report["pool list addresses"] += bool(v)
+                    elif kind == "code":
+                        tok = self.code_word(q, v) if v else "0"
+                        self.report["pool routine addresses"] += bool(v)
+                    else:
+                        tok = hx(v, 4)
+                    toks.append(tok)
+                per = 4 if kind != "words" else 8
+                for k in range(0, len(toks), per):
+                    stmt = ".rword" if kind == "code" else ".word"
+                    L.append("    %s %s" % (stmt, ", ".join(toks[k:k + per])))
                 continue
-            # plain bytes up to the next run
-            q = p + 1
-            while q < e:
-                if q + 3 < e and (BANK << 16 | m.w(q)) in lists and (BANK << 16 | m.w(q + 2)) in lists:
-                    break
-                q += 1
-            for k in range(p, q, 16):
-                chunk = m.rom[off(k):off(min(q, k + 16))]
-                L.append("    .byte " + ", ".join(hx(v) for v in chunk) + "   ; %s" % fa(k))
-            p = q
+            if kind in ("lists", "code", "words"):
+                self.m.issues.append("pool %s %s: odd length %d" % (fa(ts), name, te - ts))
+            for k in range(ts, te, 16):
+                chunk = m.rom[off(k):off(min(te, k + 16))]
+                L.append("    .byte " + ", ".join(hx(v) for v in chunk))
         return L
 
 
 def extract(rom, immediates=None):
     m = Model(rom)
     _, by_addr = code_symbols()
-    w = Writer(m, by_addr, immediates or set())
+    w = Writer(m, by_addr, set(immediates or ()) | pool_list_targets(rom))
     texts = {}
     by_start = {r[0]: r for r in RANGES}
     for fname, starts in FILES:
         L = ["; Scripted objects (bank C2 bosses): records, action lists (`acts`, `end` = $FF),",
              "; action tables and action scripts.  Format: docs/formats/action-scripts.md"] \
             if fname == "actions_v2.txt" else \
-            ["; Constant pool of the boss routines (DC:E000-E7FF).  Runs of action-list addresses are",
-             "; written as labels; the rest as bytes.  Format: docs/formats/action-scripts.md"]
+            ["; Constant pool of the boss routines (DC:E000-E7FF), one label per table (named after the",
+             "; routine that reads it, tools/formats/setup/pooltables.py).  Action-list and routine words",
+             "; are written as names.  Format: docs/formats/action-scripts.md"]
         for st in starts:
             s, e, _, _, _, kind = by_start[st]
             L.append("")

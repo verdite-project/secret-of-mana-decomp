@@ -261,6 +261,20 @@ class Assembler:
         return image, labels, items
 
 
+def mod_range_bytes(image, start, end, starts):
+    """tools/build.py --mod (SOM_MOD=1): the bytes assembled from `start` on, up to `end` or past
+    it while they continue without a gap and do not reach another range start (`starts`); a range
+    that ends early must not leave assembled bytes behind a gap inside [start, end).  The same
+    rule as the animation codec (tools/formats/anim/cli.py mod_range_bytes)."""
+    a = start
+    while a in image and (a < end or a not in starts):
+        a += 1
+    stray = [x for x in range(a, end) if x in image]
+    if stray:
+        raise ListingError("%s-%s: gap at %s before assembled bytes at %s" % (fa(start), fa(end - 1), fa(a), fa(stray[0])))
+    return bytes(image[x] for x in range(start, a))
+
+
 def range_bytes(image, start, end):
     out = bytearray()
     for a in range(start, end):

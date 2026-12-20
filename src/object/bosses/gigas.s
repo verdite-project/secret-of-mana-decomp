@@ -62,9 +62,9 @@ Gigas_ChooseIdleList:
     rts
 
 ; Gigas_Record ChooseAttack hook: mode = $FFFF; targets the nearest character; at 4-way direction 1 and
-; distance class < 3: the list for spawnParam at ScriptedObj_ConstPool+$2BD. Else one time in three
-; the list for spawnParam at +$2B7; otherwise a random one of two lists for spawnParam 0 (+$2A9) or 1
-; (+$2AD), or for spawnParam 2 one of three at +$2B1, where Gigas_AttackList06 is only taken when the
+; distance class < 3: the list for spawnParam at Gigas_CloseAttackLists. Else one time in three
+; the list for spawnParam at Gigas_ChanceAttackLists; otherwise a random one of two lists for spawnParam 0 (Gigas_AttackListsParam0) or 1
+; (Gigas_AttackListsParam1), or for spawnParam 2 one of three at Gigas_AttackListsParam2, where Gigas_AttackList06 is only taken when the
 ; target's status word is clear (else mode 0 and carry set). Carry clear when a list is returned.
 Gigas_ChooseAttack:
     ldx z:<setupCurObject
@@ -86,7 +86,7 @@ Gigas_ChooseAttack:
     lda a:SetupObject::spawnParam,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+701,x
+    lda f:Gigas_CloseAttackLists,x
     clc
     rts
 @notNearFacingUp:
@@ -97,7 +97,7 @@ Gigas_ChooseAttack:
     lda a:SetupObject::spawnParam,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+695,x
+    lda f:Gigas_ChanceAttackLists,x
     clc
     rts
 @kindList:
@@ -108,7 +108,7 @@ Gigas_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+681,x
+    lda f:Gigas_AttackListsParam0,x
     clc
     rts
 @notFrost:
@@ -118,7 +118,7 @@ Gigas_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+685,x
+    lda f:Gigas_AttackListsParam1,x
     clc
     rts
 @thunder:
@@ -126,7 +126,7 @@ Gigas_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+689,x
+    lda f:Gigas_AttackListsParam2,x
     cmp #.loword(Gigas_AttackList06)
     bne @done
     ldx z:<setupCurObject
@@ -155,7 +155,7 @@ Gigas_OnDeath:
     rts
 
 ; Action step (op $03): targets the nearest character and accelerates toward it in its 8-way direction
-; (SetupObj_AccelerateInDirection, setupTemp 4, speed table ScriptedObj_ConstPool+$2F3), then steps
+; (SetupObj_AccelerateInDirection, setupTemp 4, speed table Gigas_ChaseAccelByDirection), then steps
 ; with slide (SetupObj_StepWithSlide, no speed).
 Gigas_ChaseTarget:
     jsr SetupObj_FindNearestCharacter
@@ -167,9 +167,9 @@ Gigas_ChaseTarget:
     .a16
     lda #$0004
     sta z:<setupTemp
-    lda #$DC00
+    lda #.bankbyte(Gigas_ChaseAccelByDirection) << 8
     sta z:<(setupCallVector+1)
-    lda #$E2F3
+    lda #.loword(Gigas_ChaseAccelByDirection)
     sta z:<setupCallVector
     jsr SetupObj_AccelerateInDirection
     lda z:<setupZero
@@ -177,8 +177,8 @@ Gigas_ChaseTarget:
     rts
 
 ; Action call (op $10): spawns up to 6 GigasOrb records (flags $A901; stops when no record is free): per
-; orb its centre offset (params+6 / +8, from ScriptedObj_ConstPool+$2C3), start angles (params /
-; params+2, from +$2DB / +$2E7) and params+10 = self.
+; orb its centre offset (params+6 / +8, from GigasOrb_CenterOffsets), start angles (params /
+; params+2, from GigasOrb_StartAnglesX / GigasOrb_StartAnglesY) and params+10 = self.
 Gigas_SpawnOrbs:
     lda z:<setupCurObject
     sta z:<setupScratch
@@ -196,16 +196,16 @@ Gigas_SpawnOrbs:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+707,x
+    lda f:GigasOrb_CenterOffsets,x
     sta a:SetupObject::params+6,y
-    lda f:ScriptedObj_ConstPool+709,x
+    lda f:GigasOrb_CenterOffsets+2,x
     sta a:SetupObject::params+8,y
     lda z:<setupTemp
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+731,x
+    lda f:GigasOrb_StartAnglesX,x
     sta a:SetupObject::params,y
-    lda f:ScriptedObj_ConstPool+743,x
+    lda f:GigasOrb_StartAnglesY,x
     sta a:SetupObject::params+2,y
     lda z:<setupScratch
     sta a:SetupObject::params+10,y

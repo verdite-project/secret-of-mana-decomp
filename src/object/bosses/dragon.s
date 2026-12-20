@@ -50,7 +50,7 @@ Dragon_IdleChoosers:
 
 ; Snow Dragon idle list: targets the nearest character; |dy| >= $50: list $F032; |dx| >= $20: $F034;
 ; else the turn list if the side changed (Dragon_TestTurn), else the word at ScriptedObj_ConstPool
-; + $5B5 [targetDir].
+; Dragon_IdleListsByDirection [targetDir].
 Dragon_ChooseIdleSnow:
     jsr SetupObj_FindNearestCharacter
     sta a:BossObject::targetSlot,x
@@ -89,7 +89,7 @@ Dragon_ChooseIdleSnow:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1461,x
+    lda f:Dragon_IdleListsByDirection,x
 @done:
     rts
 
@@ -133,12 +133,12 @@ Dragon_ChooseIdleRed:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1461,x
+    lda f:Dragon_IdleListsByDirection,x
 @done:
     rts
 
 ; Blue Dragon: distance >= 5: $F032; >= 2: $F038; else the turn list (Dragon_TestTurn) or the word at
-; ScriptedObj_ConstPool + $5B5 [targetDir].
+; Dragon_IdleListsByDirection [targetDir].
 Dragon_ChooseIdleBlue:
     jsr SetupObj_FindNearestCharacter
     sta a:BossObject::targetSlot,x
@@ -159,7 +159,7 @@ Dragon_ChooseIdleBlue:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1461,x
+    lda f:Dragon_IdleListsByDirection,x
 @done:
     rts
 
@@ -205,7 +205,7 @@ Dragon_AttackChoosers:
     .addr .loword(Dragon_ChooseAttackBlue)
 
 ; Snow Dragon: nearest target in 8 directions; within 6: direction 1-3 -> the word at
-; ScriptedObj_ConstPool + $5D7 [random 0-1], else + $5C5 [random 0-2]. Farther: carry set (idle).
+; Dragon_AttackListsDir1To3 [random 0-1], else Dragon_SnowAttackLists [random 0-2]. Farther: carry set (idle).
 Dragon_ChooseAttackSnow:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir8
@@ -223,7 +223,7 @@ Dragon_ChooseAttackSnow:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1495,x
+    lda f:Dragon_AttackListsDir1To3,x
     clc
     rts
 @otherDir:
@@ -231,15 +231,15 @@ Dragon_ChooseAttackSnow:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1477,x
+    lda f:Dragon_SnowAttackLists,x
     clc
     rts
 @tooFar:
     sec
     rts
 
-; Red Dragon: within 4: direction 1-3 -> with z below $80 the word at ScriptedObj_ConstPool + $5D7
-; [random 0-1], else $F052; other directions + $5CB [random 0-2]. Farther: carry set.
+; Red Dragon: within 4: direction 1-3 -> with z below $80 the word at Dragon_AttackListsDir1To3
+; [random 0-1], else $F052; other directions Dragon_RedAttackLists [random 0-2]. Farther: carry set.
 Dragon_ChooseAttackRed:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir8
@@ -260,7 +260,7 @@ Dragon_ChooseAttackRed:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1495,x
+    lda f:Dragon_AttackListsDir1To3,x
     clc
     rts
 @highUp:
@@ -272,14 +272,14 @@ Dragon_ChooseAttackRed:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1483,x
+    lda f:Dragon_RedAttackLists,x
     clc
     rts
 @tooFar:
     sec
     rts
 
-; Blue Dragon: as the Red Dragon's with ScriptedObj_ConstPool + $5D1 for the other directions.
+; Blue Dragon: as the Red Dragon's with Dragon_BlueAttackLists for the other directions.
 Dragon_ChooseAttackBlue:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir8
@@ -300,7 +300,7 @@ Dragon_ChooseAttackBlue:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1495,x
+    lda f:Dragon_AttackListsDir1To3,x
     clc
     rts
 @highUp:
@@ -312,7 +312,7 @@ Dragon_ChooseAttackBlue:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1489,x
+    lda f:Dragon_BlueAttackLists,x
     clc
     rts
 @tooFar:
@@ -352,16 +352,16 @@ Dragon_Hover:
     sta a:SetupObject::z,x
     rts
 
-; Move routine (op $02, Dragon_Action17): accelerates along the direction table at DC:E5DB
-; (ScriptedObj_ConstPool + $5DB, passed in setupCallVector) by targetDir (SetupObj_AccelerateInDirection,
+; Move routine (op $02, Dragon_Action17): accelerates along the direction table at Dragon_AccelByDirection
+; (passed in setupCallVector) by targetDir (SetupObj_AccelerateInDirection,
 ; max speed 2 in setupTemp), hovers (Dragon_Hover), moves (SetupObj_MoveAndTestMap).
 Dragon_MoveAccelerating:
     .a16
     lda #$0002
     sta z:<setupTemp
-    lda #$DC00
+    lda #.bankbyte(Dragon_AccelByDirection) << 8
     sta z:<(setupCallVector+1)
-    lda #$E5DB
+    lda #.loword(Dragon_AccelByDirection)
     sta z:<setupCallVector
     jsr SetupObj_AccelerateInDirection
     jsr Dragon_Hover

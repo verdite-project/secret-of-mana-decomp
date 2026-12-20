@@ -111,7 +111,14 @@ this kind: stats, colours, tiles, a word replaced by one of the same encoded len
      piece stream out anew and rewrites the piece table and the bank words. The ranges themselves
      keep their size (they are `fixed`), so a map edit only fails when the stale bytes behind the
      piece stream are used up (`piece area A: N bytes, room for M`).
-   - `tables`, `gfx` tiles and palettes, `setup`, `vm`, `misc`, `sound`: fixed-size records and
+   - `setup`: a range may grow or shrink (an action list or script made longer or shorter); the
+     build step writes each range from its start to where its assembled bytes end. Lists, scripts
+     and the records, action tables and constant-pool tables that point at them follow, because the
+     codec writes those words as labels and reports them as pointer fields. Tested: one Mantis list
+     one byte longer (`actions_a` +1, built, one padding byte of `BANK_02` taken, the pool and the
+     record table follow) and one byte shorter. The constant pool `DC:E000` and the record table
+     `D0:BC34` lie in `fixed` files, so their own size cannot change.
+   - `tables`, `gfx` tiles and palettes, `vm`, `misc`, `sound`: fixed-size records and
      blocks; their build steps refuse a size change.
    - The boot program (assembled from the database, compressed into `C7:7C00`): when it
      compresses to more bytes than its slot, the build starts again with the slot grown.
@@ -208,7 +215,7 @@ screen there.
   the 45 graphics entries at `D0:BC52` (bank byte at +0, source address at +2) are not pointer
   fields, so moving a blob in `DA`/`DB` (`DB:D846`, `DB:D989`, ...) leaves them pointing at the old
   place. Same-size edits are never affected.
-- Size changes only where the codec allows them (above). The `setup`, `vm`, `misc`, `sound` and
+- Size changes only where the codec allows them (above). The `vm`, `misc`, `sound` and
   `tables` codecs keep fixed sizes.
 - Growth needs free space in the same bank: almost none is free. Nothing is moved to another bank.
 - `--mod` does not go with `--shift`, `--write-src` or `--no-assets`.

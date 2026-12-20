@@ -24,10 +24,10 @@ DarkLich_Init:
     rts
 
 ; DarkLich_Record ChooseIdleList hook. Mode bit 0 clear: one time in five DarkLich_IdleList08, else targets the
-; nearest character and takes the list for its 4-way direction at ScriptedObj_ConstPool+$461 (closer
-; than 8 tiles) or +$469. Bit 0 set: targets the nearest character; bit 15 clear: one time in five
-; DarkLich_IdleList09, else the entry for targetDir at +$479 (an entry of 0 means one of two at +$471); bit 15
-; set: the entry at +$481 (0 means one of two at +$475).
+; nearest character and takes the list for its 4-way direction at DarkLich_NearIdleLists (closer
+; than 8 tiles) or DarkLich_FarIdleLists. Bit 0 set: targets the nearest character; bit 15 clear: one time in five
+; DarkLich_IdleList09, else the entry for targetDir at DarkLich_IdleListsMode1 (an entry of 0 means one of two at DarkLich_IdlePairMode1); bit 15
+; set: the entry at DarkLich_IdleListsMode1Bit15 (0 means one of two at DarkLich_IdlePairMode1Bit15).
 DarkLich_ChooseIdleList:
     lda a:BossObject::mode,x
     .a16
@@ -45,13 +45,13 @@ DarkLich_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1121,x
+    lda f:DarkLich_NearIdleLists,x
     rts
 @farList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1129,x
+    lda f:DarkLich_FarIdleLists,x
     rts
 @rareList:
     lda #.loword(DarkLich_IdleList08)
@@ -69,7 +69,7 @@ DarkLich_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1145,x
+    lda f:DarkLich_IdleListsMode1,x
     beq @randomPair
     rts
 @randomPair:
@@ -77,7 +77,7 @@ DarkLich_ChooseIdleList:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1137,x
+    lda f:DarkLich_IdlePairMode1,x
     rts
 @rareListBit0:
     lda #.loword(DarkLich_IdleList09)
@@ -87,7 +87,7 @@ DarkLich_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1153,x
+    lda f:DarkLich_IdleListsMode1Bit15,x
     beq @randomPairBit15
     rts
 @randomPairBit15:
@@ -95,11 +95,11 @@ DarkLich_ChooseIdleList:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1141,x
+    lda f:DarkLich_IdlePairMode1Bit15,x
     rts
 
 ; DarkLich_Record ChooseAttack hook. Mode bit 0 clear: toggles bit 15 and takes one of seven lists at
-; ScriptedObj_ConstPool+$489 (bit 15 now clear) or one of nine at +$497 (now set). Bit 0 set:
+; DarkLich_AttackLists1 (bit 15 now clear) or one of nine at DarkLich_AttackLists2 (now set). Bit 0 set:
 ; DarkLich_AttackList17 while bit 15 is clear, else carry set (no attack).
 DarkLich_ChooseAttack:
     lda a:BossObject::mode,x
@@ -113,7 +113,7 @@ DarkLich_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1161,x
+    lda f:DarkLich_AttackLists1,x
     clc
     rts
 @bit15Set:
@@ -121,7 +121,7 @@ DarkLich_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1175,x
+    lda f:DarkLich_AttackLists2,x
     clc
     rts
 @modeBit0:
@@ -331,13 +331,13 @@ DarkLichPart_End:
     sec
     rts
 
-; Sets the part's animation from the parent's currentAction (word table ScriptedObj_ConstPool+$4A9) when it
+; Sets the part's animation from the parent's currentAction (word table DarkLichPart_AnimByAction) when it
 ; differs from the last one (params+4). In: Y = parent.
 DarkLichPart_MatchParentAction:
     lda a:BossObject::currentAction,y
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1193,x
+    lda f:DarkLichPart_AnimByAction,x
     ldx z:<setupCurObject
     cmp a:SetupObject::params+4,x
     beq @done

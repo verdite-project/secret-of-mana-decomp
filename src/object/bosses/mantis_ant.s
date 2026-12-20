@@ -63,7 +63,7 @@ Mantis_AttackChoosers:
     .addr .loword(Mantis_ChooseAttackMetal)
 
 ; Mantis Ant attack choice: none (carry set) when targetDir = 6; distance class >= 4: Mantis_AttackList04 (2/3) or
-; Mantis_AttackList05 (1/3); class 3: Mantis_AttackList06; nearer: word ScriptedObj_ConstPool+16[targetDir].
+; Mantis_AttackList05 (1/3); class 3: Mantis_AttackList06; nearer: word Mantis_AttackListsByDirection[targetDir].
 ; Out: carry clear, A = list.
 Mantis_ChooseAttackAnt:
     ldx z:<setupCurObject
@@ -100,12 +100,12 @@ Mantis_ChooseAttackAnt:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+16,x
+    lda f:Mantis_AttackListsByDirection,x
     clc
     rts
 
-; Metal Mantis attack choice: distance class >= 3: Mantis_AttackList04 (2/3) or ScriptedObj_ConstPool+32[random 0-1]
-; (1/3); class 2: ScriptedObj_ConstPool+36[random 0-1]; nearer: ScriptedObj_ConstPool+16[targetDir].
+; Metal Mantis attack choice: distance class >= 3: Mantis_AttackList04 (2/3) or Mantis_MetalFarAttackLists[random 0-1]
+; (1/3); class 2: Mantis_MetalMidAttackLists[random 0-1]; nearer: Mantis_AttackListsByDirection[targetDir].
 ; Out: carry clear, A = list.
 Mantis_ChooseAttackMetal:
     ldx z:<setupCurObject
@@ -126,7 +126,7 @@ Mantis_ChooseAttackMetal:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+32,x
+    lda f:Mantis_MetalFarAttackLists,x
     clc
     rts
 @notFar:
@@ -136,7 +136,7 @@ Mantis_ChooseAttackMetal:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+36,x
+    lda f:Mantis_MetalMidAttackLists,x
     clc
     rts
 @nearTarget:
@@ -144,7 +144,7 @@ Mantis_ChooseAttackMetal:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+16,x
+    lda f:Mantis_AttackListsByDirection,x
     clc
     rts
     ; Lone RTS after the routine's last return; nothing branches, jumps or points here.
@@ -212,7 +212,7 @@ MantisProp_Idle:
     rts
 
 ; Spawns a homing shot (HomingShot_Update, flags $2801) at self + (-12, +4), speed = the (x, y) pair
-; ScriptedObj_ConstPool+40[targetDir], targetSlot copied, params+0 = self. Called from a Mantis action
+; Mantis_HomingShotSpeeds[targetDir], targetSlot copied, params+0 = self. Called from a Mantis action
 ; script (op $10, Mantis_Action10). In: X = self. Out: X = self.
 Mantis_SpawnHomingShot:
     lda a:SetupObject::mapX,x
@@ -226,9 +226,9 @@ Mantis_SpawnHomingShot:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+40,x
+    lda f:Mantis_HomingShotSpeeds,x
     sta z:<(setupScratch+4)
-    lda f:ScriptedObj_ConstPool+42,x
+    lda f:Mantis_HomingShotSpeeds+2,x
     sta z:<(setupScratch+6)
     .i16
     ldy #$2801
@@ -296,7 +296,7 @@ HomingShot_Start:
     sta a:SetupObject::actionHandler,x
 
 ; Shot state 1: every frame turns toward the target (dir 8) and accelerates (SetupObj_AccelerateInDirection,
-; table ScriptedObj_ConstPool+$48, maximum 4; the params+2 counter is reset each time and never reaches
+; table HomingShot_AccelByDirection, maximum 4; the params+2 counter is reset each time and never reaches
 ; 3); screenY = mapY; carry set (free) when SetupObj_TestShotDone.
 HomingShot_Home:
     ldx z:<setupCurObject
@@ -312,9 +312,9 @@ HomingShot_Home:
     sta a:BossObject::targetDir,x
     lda #$0004
     sta z:<setupTemp
-    lda #$DC00
+    lda #.bankbyte(HomingShot_AccelByDirection) << 8
     sta z:<(setupCallVector+1)
-    lda #$E048
+    lda #.loword(HomingShot_AccelByDirection)
     sta z:<setupCallVector
     jsr SetupObj_AccelerateInDirection
 @testDone:

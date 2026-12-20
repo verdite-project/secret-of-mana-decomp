@@ -27,7 +27,7 @@ Kilroy_Init:
     rts
 
 ; Kilroy idleRoutine: aims (dir 4); while mode is 0 checks for half HP (Kilroy_CheckHalfHp); list = word at
-; ScriptedObj_ConstPool+$68 + targetDir * 2 + mode. In: X = self. Out: A = list.
+; Kilroy_IdleListsByDirection + targetDir * 2 + mode. In: X = self. Out: A = list.
 Kilroy_ChooseIdleList:
     jsr SetupObj_FindNearestCharacter
     sta a:BossObject::targetSlot,x
@@ -42,7 +42,7 @@ Kilroy_ChooseIdleList:
     clc
     adc a:BossObject::mode,x
     tax
-    lda f:ScriptedObj_ConstPool+104,x
+    lda f:Kilroy_IdleListsByDirection,x
     rts
 
 ; When hp <= hpMax / 2: mode = 8, z = 32, carry set. Carry clear otherwise. In: X = self.
@@ -69,7 +69,7 @@ Kilroy_CheckHalfHp:
 
 ; Kilroy decideRoutine: aims (dir 4); target distance (SetupObj_GetTargetDistance16) >= 4: list Kilroy_AttackList10
 ; (Kilroy_AttackList20 at half HP) on a 1-in-256 chance, else carry set; nearer: one of three word tables
-; ScriptedObj_ConstPool+$78 / +$80 / +$88 (+$90 / +$98 / +$A0 at half HP) at random, by targetDir.
+; Kilroy_AttackLists1 / Kilroy_AttackLists2 / Kilroy_AttackLists3 (Kilroy_HalfHpAttackLists1 / Kilroy_HalfHpAttackLists2 / Kilroy_HalfHpAttackLists3 at half HP) at random, by targetDir.
 ; Out: carry clear, A = list.
 Kilroy_ChooseAttack:
     lda a:BossObject::mode,x
@@ -100,7 +100,7 @@ Kilroy_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+120,x
+    lda f:Kilroy_AttackLists1,x
     clc
     rts
 @notFirstList:
@@ -109,14 +109,14 @@ Kilroy_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+128,x
+    lda f:Kilroy_AttackLists2,x
     clc
     rts
 @thirdList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+136,x
+    lda f:Kilroy_AttackLists3,x
     clc
     rts
 @halfHp:
@@ -143,7 +143,7 @@ Kilroy_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+144,x
+    lda f:Kilroy_HalfHpAttackLists1,x
     clc
     rts
 @notFirstListHalfHp:
@@ -152,14 +152,14 @@ Kilroy_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+152,x
+    lda f:Kilroy_HalfHpAttackLists2,x
     clc
     rts
 @thirdListHalfHp:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+160,x
+    lda f:Kilroy_HalfHpAttackLists3,x
     clc
     rts
 
@@ -209,9 +209,9 @@ KilroyTop_Start:
     sta a:SetupObject::actionHandler,x
 
 ; State 1: frees itself when the parent's state is 6 or more; when the parent's currentAction or targetDir
-; changes, takes the byte for the parent's currentAction from ScriptedObj_ConstPool+$A8 (parent's
-; spawnParam 0) or +$D0: 0 = keep, $FF = hide (slotState 0), else the sprite script, with flip bits
-; (& $C0) from ScriptedObj_ConstPool+$103. Carry clear while kept.
+; changes, takes the byte for the parent's currentAction from KilroyTop_AnimByActionParam0 (parent's
+; spawnParam 0) or KilroyTop_AnimByActionParam1: 0 = keep, $FF = hide (slotState 0), else the sprite script, with flip bits
+; (& $C0) from KilroyTop_FlipByAction. Carry clear while kept.
 KilroyTop_MatchAction:
     ldx z:<setupCurObject
     ldy a:SetupObject::params,x
@@ -241,12 +241,12 @@ KilroyTop_MatchAction:
     bne @spawnParamSet
     lda a:SetupObject::params+2,x
     tax
-    lda f:ScriptedObj_ConstPool+168,x
+    lda f:KilroyTop_AnimByActionParam0,x
     bra @applyAnim
 @spawnParamSet:
     lda a:SetupObject::params+2,x
     tax
-    lda f:ScriptedObj_ConstPool+208,x
+    lda f:KilroyTop_AnimByActionParam1,x
 @applyAnim:
     and #$00FF
     beq @done
@@ -261,7 +261,7 @@ KilroyTop_MatchAction:
     jsr SetupObj_SetAnimation
     lda a:SetupObject::params+2,x
     tax
-    lda f:ScriptedObj_ConstPool+259,x
+    lda f:KilroyTop_FlipByAction,x
     and #$00C0
     sta z:<setupScratch
     ldx z:<setupCurObject

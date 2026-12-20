@@ -64,7 +64,7 @@ with a unique name in the game's string table (`AnimTable_MantisAnt`, `Gfx_ObjTi
 | Codec | Labels (named) | What |
 |---|---|---|
 | `misc` | 193 (193) | window, menu, Fx, ring menu, HUD, world map sub-tables; shop messages (`ShopMsg_*`), menu tile / widget lists by layout (`Menu_SaveWidgets`), widget tile blocks (`Menu_ControllerBlock`), Flammie frames by part and pose (`WorldMap_FlammiePart1TurnLeftFrame0`) |
-| `setup` | 1,297 (1,297) | per boss: record, action table, extra states, start / hit list, actions by number, action lists by role (`Kilroy_IdleList03`, `Kilroy_HitListHalfHp`, `Unused_KettleKin_List05`), shared script tails (`Hexas_ActionTail06`), list tables (`Aegagropilon_WalkLists`); sprite scripts and palettes by index |
+| `setup` | 1,430 (1,430) | per boss: record, action table, extra states, start / hit list, actions by number, action lists by role (`Kilroy_IdleList03`, `Kilroy_HitListHalfHp`, `Unused_KettleKin_List05`), shared script tails (`Hexas_ActionTail06`), list tables (`Aegagropilon_WalkLists`); the 133 constant-pool tables by reader (`Kilroy_AttackLists1`, `Projectile_HandlersByKind`); sprite scripts and palettes by index |
 | `anim` | 347 (347) | animation and attack tables by type (monster name where known) and weapon, frame lists, piece tables, weapon offset tables |
 | `tables`, `gfx` | 0 | every sub-table is a range of its own / no text labels |
 

@@ -24,7 +24,7 @@ KettleKin_Init:
     sta a:BossObject::actionList,x
     rts
 
-; Kettle Kin idleRoutine: as Kilroy's with the word table ScriptedObj_ConstPool+$136. Out: A = list.
+; Kettle Kin idleRoutine: as Kilroy's with the word table KettleKin_IdleListsByDirection. Out: A = list.
 KettleKin_ChooseIdleList:
     jsr SetupObj_FindNearestCharacter
     sta a:BossObject::targetSlot,x
@@ -39,12 +39,12 @@ KettleKin_ChooseIdleList:
     clc
     adc a:BossObject::mode,x
     tax
-    lda f:ScriptedObj_ConstPool+310,x
+    lda f:KettleKin_IdleListsByDirection,x
     rts
 
 ; Kettle Kin decideRoutine: as Kilroy's: far: KettleKin_AttackList06 (KettleKin_AttackList13 at half HP) on a 1-in-256 chance,
-; else carry set; near, at random: ScriptedObj_ConstPool+$146 / +$14E [targetDir] or KettleKin_AttackList07
-; (+$156 / +$15E or KettleKin_AttackList14 at half HP). Out: carry clear, A = list.
+; else carry set; near, at random: KettleKin_AttackLists1 / KettleKin_AttackLists2 [targetDir] or KettleKin_AttackList07
+; (KettleKin_HalfHpAttackLists1 / KettleKin_HalfHpAttackLists2 or KettleKin_AttackList14 at half HP). Out: carry clear, A = list.
 KettleKin_ChooseAttack:
     lda a:BossObject::mode,x
     bne @halfHp
@@ -74,7 +74,7 @@ KettleKin_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+326,x
+    lda f:KettleKin_AttackLists1,x
     clc
     rts
 @notFirstList:
@@ -83,7 +83,7 @@ KettleKin_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+334,x
+    lda f:KettleKin_AttackLists2,x
     clc
     rts
 @thirdList:
@@ -114,7 +114,7 @@ KettleKin_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+342,x
+    lda f:KettleKin_HalfHpAttackLists1,x
     clc
     rts
 @notFirstListHalfHp:
@@ -123,7 +123,7 @@ KettleKin_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+350,x
+    lda f:KettleKin_HalfHpAttackLists2,x
     clc
     rts
 @thirdListHalfHp:
