@@ -1154,7 +1154,7 @@ sub_C0BCCC:
     .a8
     lda f:eventFlags+247
     beq @loc_C0BCF2
-    jsl sub_C10034
+    jsl Fx_UpdateFieldEffectFar
 @loc_C0BCF2:
     rts
 
@@ -1286,7 +1286,7 @@ sub_C0BDB0:
     sep #$20
     .a8
     lda f:actors+384,x
-    jsl sub_C10020
+    jsl Ai_StartFar
     rts
 
 sub_C0BDBB:

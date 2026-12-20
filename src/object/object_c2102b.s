@@ -3371,7 +3371,7 @@ sub_C22614:
     lda #$007F
     sta z:$9E
     lda z:$9D
-    jsl sub_C10014
+    jsl Lz_DecompressFar
     sep #$20
     .a8
     lda #$7F
@@ -3409,7 +3409,7 @@ sub_C22660:
     lda #$007F
     sta z:$9E
     lda z:$9D
-    jsl sub_C10014
+    jsl Lz_DecompressFar
     sep #$20
     .a8
     lda #$7F

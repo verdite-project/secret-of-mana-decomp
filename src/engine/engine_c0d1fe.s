@@ -2067,7 +2067,7 @@ sub_C0DDE3:
     sep #$20
     .a8
     lda a:$E03D,x
-    jsl sub_C10020
+    jsl Ai_StartFar
     plx
     sec
     rts
@@ -2244,7 +2244,7 @@ sub_C0E038:
     sep #$20
     lda a:$E03D,x
     phx
-    jsl sub_C10020
+    jsl Ai_StartFar
     plx
     rts
 

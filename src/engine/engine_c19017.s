@@ -516,7 +516,7 @@ sub_C1939C:
     jsr sub_C194EA
     sep #$20
     lda a:$E180,x
-    jsl sub_C10020
+    jsl Ai_StartFar
     plx
     .i16
     cpx #$0600
@@ -664,7 +664,7 @@ sub_C1939C:
     stz a:$E007,x
     phx
     lda a:$E180,x
-    jsl sub_C10020
+    jsl Ai_StartFar
     plx
     rts
 @loc_C194B5:

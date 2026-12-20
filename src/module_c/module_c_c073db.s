@@ -82,7 +82,7 @@ sub_C073DB:
     and #$0600
     tax
     lda #$0000
-    jsl sub_C10024
+    jsl Ai_CallReactionFar
     lda #$01C0
     sta a:$19F0
     rts

@@ -1425,7 +1425,7 @@ Event_OpPartyAdd:
     lda #$FF
     sta a:.loword(actors+48),x
     lda a:.loword(actors+Actor::typeId),x
-    jsl sub_C10020
+    jsl Ai_StartFar
     jmp Hud_RebuildSynced
 
 ; Opcode $2C: removes a character from the party.

@@ -843,7 +843,7 @@ Ai_RunAndApplyAction:
     .a8
     phx
     stz a:$E064,x
-    jsl sub_C10028
+    jsl Ai_RunFar
     plx
     sep #$20
     lda a:.loword(actors+Actor::aiAction),x
@@ -1488,7 +1488,7 @@ Actor_StartAiIfUncontrolled:
     lda a:.loword(actors+Actor::controllerMask),x
     bne @loc_C1DE26
     lda a:.loword(actors+Actor::typeId),x
-    jsl sub_C10020
+    jsl Ai_StartFar
 @loc_C1DE26:
     rts
 

@@ -36,7 +36,7 @@ sub_CC091D:
     .i16
     ldx #$C1C0
     ldy #$9400
-    jsl sub_C10014
+    jsl Lz_DecompressFar
     rep #$20
     .a16
     lda #$4800
@@ -253,7 +253,7 @@ sub_CC0A85:
     rts
 
 sub_CC0AA1:
-    jsl sub_C10030
+    jsl Fx_InitFieldEffectFar
     stz a:$A161
     .i16
     ldx #$0000

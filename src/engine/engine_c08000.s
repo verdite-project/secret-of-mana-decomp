@@ -20,7 +20,7 @@ sub_C08004:
     sep #$30
     .a8
     .i8
-    jml sub_C10010
+    jml Boot_ResetFar
 
 sub_C0800C:
     rep #$30
