@@ -101,3 +101,36 @@ Current counts and what they are:
 
 None of the executed ones is a missing relocation as far as the runs show; the unexecuted
 ones are unproven.
+
+## Status (2026-12-20, branch reloc/stage2b)
+
+Full rotate build (`--shift rotate`, 849,647 bytes moved, static check OK), compared over all
+25,592 frames of play_sword:
+
+| Channel | Result |
+|---|---|
+| video | identical to frame 14,510 except frames 6,972-6,977 (timing, below); differs from 14,511 (3 frames), then from 14,996 on |
+| apu (writes to the SPC) | identical to frame 14,993; differs from 14,994 on |
+| spc (SPC RAM snapshot) | 14 scattered single frames 1,875-2,946 (timing), then from 14,994 on |
+| wram_safe | differs from frame 26: relocated pointer cells (see above); not yet separated automatically from real differences |
+
+The other input files, same build: attract (12,000 frames) identical in video, apu and spc.
+newgame (7,649), sword (13,592) and play_blind (19,649) were last run before the `$F9` fix and
+then diverged at frame 7,100 (fixed since; not re-run).
+
+**Timing differences, not relocation bugs.** Frames 6,972-6,977: with only bank C8 rotated,
+WRAM (both banks, 128 KiB dumps at 6,971 and 6,972) is identical except two palette-animation
+source pointers that hold the relocated value, yet for 6 frames the tile animation DMA
+(`tileAnimSource`, NMI at C0:C30A) uploads tiles from DC:CC00 that the original never reads;
+the picture then re-converges. The NMI lands at a different point of the map-load code
+because moved data changes page-crossing cycles. The SPC snapshots at 1,875-2,946 differ while
+the APU write stream is identical: the same effect on the SPC700 clock.
+
+**Open:** the divergence at 14,511 / 14,994. Next step: bisect by area with
+`--shift rotate,areas=...` to 15,100 frames, then trace both ROMs and diff their ROM reads
+through `shift-map.tsv`.
+
+Pad builds: only banks C1, CA, D2 and D9 have room for `pad=16,data=16` (with
+`cdl=merged.cdl`: 15 + 4 + 10 + 1 insertions of 16 bytes). That build over play_sword: apu
+and spc identical for all 25,592 frames, video differs from frame 15,023, close to the
+divergence of the rotate build, so the open bug is probably in one of those four banks.
