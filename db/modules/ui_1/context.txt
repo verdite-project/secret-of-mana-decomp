@@ -31,3 +31,12 @@ C0:272B-C0:2781 DB=$C7
 C0:27E0-C0:281E DB=$00
 C0:29D2-C0:29FC DB=$00
 C0:29FC-C0:2A34 DB=? D=?
+# Reads through a stream pointer whose bank was just pushed into DB (PLB of textStreamPtr+2 /
+# menuLayoutPtr bank): runtime DB was $C0/$C7/$C9/$CA/$D0 there, so the operand is not RAM.
+C0:01AD-C0:01B0 DB=?
+C0:0232-C0:0235 DB=?
+C0:071C-C0:071F DB=?
+C0:1AFD-C0:1B03 DB=?
+C0:2241-C0:2244 DB=?
+# Menu_UploadOam sets DB = $00 (C0:1F5C-1F5F) for the PPU/DMA registers; runtime DB $00.
+C0:1F60-C0:1F86 DB=$00

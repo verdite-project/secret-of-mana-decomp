@@ -1,7 +1,7 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
-C1:D922 ^data_C81000  # ptr24 bank byte of the pointer at C1:D928
-C1:D928 .loword(data_C81000)  # ptr24 base (+ADC offset) to C1:D928, used by [$000D]
+C1:D922 ^Pal_Sprites  # ptr24 bank byte of the pointer at C1:D928
+C1:D928 .loword(Pal_Sprites)  # ptr24 base (+ADC offset) to C1:D928, used by [$000D]
 C1:DC18 .loword(Gfx_WeaponTiles+10320)  # ptrarg Y of the call at C1:DC1E
 C1:DC1B ^(Gfx_WeaponTiles+10320)  # ptrarg bank of the call at C1:DC1E
 C1:DFE8 Ai_TypeTable  # banktable runtime reads D0:0000-D0:0F9E, inside the object at D0:0000

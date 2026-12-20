@@ -15,3 +15,6 @@ C0:E911-C0:E933 D=?
 C0:DCDC-C0:E1A2 DB=$7E
 C0:E1A8-C0:E2A8 DB=$7E
 C0:E2E1-C0:E324 DB=$7E
+# Runtime (emulator coverage): D is $0500/$0540 (the draw list being inserted into, set by the TCD at
+# C0:E911) through the whole insertion branch, C0:E936-E9F2, not only up to the PLD at C0:E933.
+C0:E933-C0:E9F4 D=?
