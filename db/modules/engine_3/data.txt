@@ -1,0 +1,2 @@
+# engine_3 tables (name-j).
+C0:FD22-C0:FF24 words               # SineQuarterTable: 257 words, sin(n * 90 / 256) * 256 for n = 0-256 (514 bytes: stays an .incbin)

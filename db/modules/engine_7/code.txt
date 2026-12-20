@@ -29,7 +29,6 @@ code C2:AA5F-C2:AA60 m8 x8 t1
 code C2:AA60-C2:AB30 m16 x8 t1
 code C2:AB30-C2:ABCA m16 x16 t1
 code C2:ABCA-C2:AD52 m8 x16 t1
-code C2:AD52-C2:AD53 m16 x16 t2
 code C2:ADAA-C2:ADEE m16 x8 t1
 code C2:ADEE-C2:AECC m8 x8 t1
 code C2:AEF4-C2:AF05 m8 x8 t1

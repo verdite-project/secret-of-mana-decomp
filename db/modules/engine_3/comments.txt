@@ -1,0 +1,150 @@
+# engine_3 comments (name-j). All routines run in mirror bank $00 with D = $0000 (context.txt).
+# --- object movement and ground effects
+C0:D1FE head Moves every map object: slots $0600-$17FF, or $0600-$0BFF when mapEntityMode bit 7.
+C0:D1FE head Does nothing while objectSetupMode bit 7 (the set-up interpreter moves them then).
+C0:D229 head Moves one object by its speeds: Actor_ApplyZSpeed, Actor_ApplyGroundEffects, then the
+C0:D229 head x/y step with tile collision (Actor_CheckTargetTile) and Actor_ApplyMove. In: X = actor.
+C0:D2C2 head Adds A (zSpeed) to height, clamped to 0-$7F; zSpeed is zeroed at either limit.
+C0:D2E0 head Applies the tile under the actor: forced-move bits in +$29 and the tile kind in +$48
+C0:D2E0 head (high nibble): $D0 starts the tile's event (Event_TriggerFar) when allowed, $30 pushes
+C0:D2E0 head like a conveyor, $40 plays an ambient sound (C1:D28F). In: X = actor.
+C0:D47A head Clears the forced-move byte +$29 (shared exit of Actor_SelectMoveAnimation).
+C0:D482 head Picks facing and animId from the speeds: 0 standing, 1 walking, 2 running, others for
+C0:D482 head special movement. In: X = actor.
+# --- party movement, collision, camera
+C0:D5C0 head Field step for all actors (Field_RunFrame): skipped while partyScriptControl bit 6;
+C0:D5C0 head sets DB = $7E, runs C1:CD4E, moves the three characters (Party_MoveCharacter) and the
+C0:D5C0 head objects (Object_MoveAll).
+C0:D5ED head Moves one character: speeds, z, ground effects, collision, screen limits. In: X = actor.
+C0:D65D head Moves a character with tile collision and records the tile under it (groundTile,
+C0:D65D head triggerTile) for the trigger test. In: X = actor.
+C0:D6C8 head Keeps a character inside the area the camera can follow (cancels the step otherwise).
+C0:D74F head Tests the tile the actor is about to enter: layer cells 7F:0000 / 7F:4000 and tile
+C0:D74F head properties 7F:B800 / 7F:BC00, then C1:B93E. Out: carry set = blocked.
+C0:D890 head Commits a step: stores the layer flags, wraps the position at the layer size and sets
+C0:D890 head cameraStepX / cameraStepY when the leader passes the scroll margins.
+C0:D962 head Tests whether the step would take the character off the horizontal screen window.
+C0:D9AE head Cancels the x step when another character would leave the screen because of it.
+C0:D9E8 head Vertical version of Move_TestLeaveScreenX.
+C0:DA34 head Vertical version of Move_CancelIfOtherLeavesX.
+C0:DA6E head Scrolls the camera after the party moved: applies cameraStepX / cameraStepY to each
+C0:DA6E head layer through Camera_ScaleStepForLayer and the Camera_ScrollLayer* routines.
+C0:DA81 head Entry used by engine_2 (C0:D1FB): apply the pending camera step.
+C0:DAEB head Scales a camera step by the layer's follow mode in layerScrollState: 0 locked,
+C0:DAEB head 1 half speed, 2 same speed, 3 double.
+C0:DB1E head Per-frame automatic layer scroll (layerScrollState modes): wave or constant speed.
+C0:DB48 head Automatic scroll with a sine wave (SineQuarterTable, multiplied with M7A/M7B).
+C0:DB9E head Automatic scroll at a constant speed.
+C0:DBBA head Adds the computed scroll step to the layer (shared tail of the two above).
+C0:DBDA head Scrolls layer 1 horizontally by A pixels: moves cameraX1 and requests a column redraw.
+C0:DC18 head Scrolls layer 1 vertically (row redraw).
+C0:DC56 head Scrolls layer 2 horizontally.
+C0:DC99 head Scrolls layer 2 vertically.
+# --- map entity list
+C0:DCDC head Loads the map's entity list after a map change: count from entityListCount into
+C0:DCDC head entityCount (hangs above 48), Object_ClearAll, Entity_CopyList, Entity_SpawnInitial.
+C0:DCFC head Copies the map's entity records into entityTable; when mapChangeFlags bit 7 the saved
+C0:DCFC head positions at 7E:CD70 replace the record positions (returning to a map).
+C0:DD55 head Copies one 8-byte entity record into entityTable and sets its flags.
+C0:DD8B head Spawns every entity inside the spawn window at map load (Entity_SetSpawnWindow).
+C0:DDBE head Scans entityTable from entityScanIndex for an entity that may spawn now.
+C0:DDE3 head Spawns one entity into a free object slot. Types $57-$7F are set-up objects: their
+C0:DDE3 head script runs through the interpreter at C2:0000 ($0300/$0302 = position, objectSetupMode
+C0:DDE3 head = $80). Others: Object_CheckFlagCondition, type record, frame bank $D2/$D3, palette,
+C0:DDE3 head monster stats and AI (Object_InitPaletteAndMonster).
+C0:DF48 head Actor_LoadPaletteFar + Object_InitMonster. Out: carry set.
+C0:DF55 head Sets the OAM priority bits (oamAttr bits 4-5) from the entity flags.
+C0:DF85 head Tests whether an entity's position lies inside the current spawn window. Out: carry.
+C0:DFD4 head Spawns the entities that scrolled into the window (Entity_SetScrollWindow), one scan step.
+C0:E00C head Removes an object (event VM, Event_RefreshObject): saves its position in entityTable,
+C0:E00C head frees the slot and rescans the whole list so a waiting entity can take it. RTL.
+C0:E038 head Monster set-up for a new object: Stub_Stats_InitMonster with its type, weapon graphics,
+C0:E038 head Ai_StartFar. In: X = actor.
+C0:E058 head Sets the spawn strip in the direction the leader (leaderActor) is moving.
+C0:E0EB head Sets the spawn window around the screen for the initial spawn.
+C0:E111 head Clamps the window to the map (shared tail).
+C0:E1A8 head Clears object slots 3-11 (7E:E600-F7FF) and entityTable, then gives each slot its VRAM
+C0:E1A8 head and tile-stream values (+$6E, +$8A). Reads entityListPointer first: the map header keeps
+C0:E1A8 head it in slot 4's space until here. Jumps to Party_SetPaletteOffsets.
+C0:E1B8 eol original: the same store twice
+C0:E2A8 head Sets paletteOffset / colorSetOffset of the three characters.
+C0:E2E1 head Saves an object's tile position (x / 16, y / 16 and the layer bit) back into its
+C0:E2E1 head entityTable record (+$0A) so it reappears there. In: X = actor.
+# --- sprite drawing (OAM)
+C0:E324 head Far entry of Oam_AddPieces (used by WeaponTrail_Draw and bank $C1 effects).
+C0:E32C head Draws all objects into OAM from sprite 64 on (oamIndex = $100), for the ring menu.
+C0:E355 head Hides every OAM entry and clears the high table, then sorts the draw lists.
+C0:E37B eol original: lda #$01 is unused; stz clears oamHighBit (an sta was probably meant)
+C0:E382 head Counts hideTimer down by 2. In: X = actor.
+C0:E38E head Draws all actors: HUD icons, drawListUpper then drawList (Object_Draw), and the set-up
+C0:E38E head interpreter's draw hook (C2:000C) while objectSetupMode bit 7.
+C0:E3CF head Draws one actor (set-up objects through C2:0006). In: X = actor.
+C0:E40E head Screen position from the camera of the actor's layer, hide timer, shake (displayFlags,
+C0:E40E head shakeTimer) and the weapon trail (WeaponTrail_DrawAll while weaponTrailActive).
+C0:E4C1 head Draws the actor's frame: placement mode from frameFlags, flip, shadow, pieces.
+C0:E5CE head Draws the pieces of the current frame.
+C0:E5F5 head Draws pieces at a screen position; flashes when +$0D is set.
+C0:E640 head Adds sprite pieces to OAM. In: X = pieces (4 bytes: y, x, tile, attributes), $02 =
+C0:E640 head count, $04/$06 = screen origin. Pieces off screen are skipped.
+C0:E6CF head Draws the pieces of a piece morph (Sprite_StepPieceMorph), mirrored copy included.
+C0:E760 head Draws the shadow sprite (size from shadowSize).
+C0:E807 head Adds one shadow piece to OAM.
+C0:E88A head Draws the weapon sprite pieces of a character (C1:9106 / C1:9017).
+C0:E8C6 head Common exit of the drawing routines.
+C0:E8D7 head Sorts the active actors by screenY into drawList / drawListUpper (layerFlags bit 0).
+C0:E8D7 head D points at the list while inserting.
+# --- weapon graphics, attack records, party frame update
+C0:E9F8 head Loads the weapon graphics of the three characters.
+C0:EA19 head Loads an actor's weapon graphics (C1:C599, C1:85E4). In: X = actor.
+C0:EA41 head Loads the attack record of the actor's weapon / attack (D0:1000, 12 bytes): colour set,
+C0:EA41 head trail kind (weaponTrails +$30), attackAnimTable, weaponPieceTable (D4:C002) and the frame
+C0:EA41 head list. In: X = actor.
+C0:EB02 head Far entry of Sprite_ParseFrame.
+C0:EB06 head Party part of the field frame: Party_UpdateCharacters, Party_FollowLeader, Object_UpdateAll.
+C0:EB18 head Gathers the party first when eventGatherPending, then updates the three characters.
+C0:EB36 head Updates one character: weapon trails, attack gauge, palette cycles, Effect_UpdateMotion.
+C0:EB36 head In: X = actor.
+C0:EBB6 head Updates the attack power gauge and its HUD percentage (colours from D2:7E00).
+C0:ECB1 head Converts the gauge value to two HUD digit tiles.
+C0:ECF1 head Divides A by 10. Out: quotient and remainder.
+C0:ED08 head Steps the first palette cycle (colorCycle; colours from C8:1000 + 30 * n, 15 colours).
+C0:EDA8 head Rotates a range of colours in spritePaletteShadow by one.
+C0:EDD7 head Steps the second palette cycle (colorCycle2; 5-colour set from D1:F600 + 10 * n, delay
+C0:EDD7 head from AnimScript $B9).
+# --- party following and gathering
+C0:EE8C head Makes the characters not driven by a controller follow the leader: picks leaderActor
+C0:EE8C head from the controller masks, then Party_ComputeFollowSpeed for each follower.
+C0:F025 head Walks the characters to the leader's spot before an event runs (eventGatherPending).
+C0:F025 head Returns early from its caller through the Gather_Require* checks until all stand there.
+C0:F0BE head If character 0 is present and not on character 1's spot, drops the caller's return
+C0:F0BE head (pla / pla) so the gather goes on. The five routines after it pair the other slots.
+C0:F124 head Speed for a follower: steps toward the position the leader had a few frames ago.
+# --- weapon pieces, animation, sprite frames
+C0:F1AE head Field phase task: weapon pieces of characters 1 and 2 (DB = $7E).
+C0:F1C7 head Weapon pieces of character 0.
+C0:F1CF head Builds the extra (weapon) sprite pieces of an actor from weaponPieceTable when the frame
+C0:F1CF head changed (frameChanged) or effectState asks for it; tiles go to VRAM $2000 + X * 8.
+C0:F4AB head Field phase task: animates character 0 (DB = $7E).
+C0:F4CB head Runs an actor's animation script one frame. Looks the script up again when facing /
+C0:F4CB head animId differ from animKey (see docs/formats/animation-scripts.md), else waits animDelay.
+C0:F52D head Reads script bytes from animScriptPos until a frame entry is shown.
+C0:F645 head Parses a sprite frame record into pieces for OAM and tile streaming (framePieceCount).
+C0:F8B3 head Runs the AI when the actor is idle at the end of an animation.
+C0:F8EE head Forces a new script lookup (animKey = $FF) and goes back to the lookup.
+C0:F90B head Animation-script command interpreter. In: A = command byte (>= $80), X = actor,
+C0:F90B head [$00] = script. $FB-$FF here, $80-$FA through the AnimScript_Cmd* handlers in engine_6.
+C0:F90B head Out: carry set = read the next byte, clear = stop for this frame.
+C0:F9F1 head Decodes a weapon piece list (2-byte coordinates, half scale unless $05 bit 6, mirrored
+C0:F9F1 head by the $02 flip bits) into the actor's piece buffer.
+C0:FB8F head Updates every object slot (Object_UpdateOne).
+C0:FBB0 head Updates one object: weapon trails, palette cycles, Effect_UpdateMotion, despawn test.
+C0:FBB0 head In: X = actor.
+C0:FC2E head Removes an object that went far off screen (+$32 set), else marks it on screen (+$43).
+C0:FC8C head Field phase task (DB = $7E): animates object slots 3-5; when mapEntityMode bit 7 (only
+C0:FC8C head slots 3-5 exist) just slot 3, through Object_AnimateOne.
+C0:FCB5 head Field phase task: slots 6-8, or slot 4 alone when mapEntityMode bit 7.
+C0:FCDE head Field phase task: slots 9-11, or slot 5 alone when mapEntityMode bit 7.
+C0:FD07 head Animates one object: set-up objects through C2:0003 when objectSetupMode bit 7.
+C0:FD1F head Jump to Actor_UpdateAnimation for the object animation tasks.
+C0:FD22 head Quarter sine wave: word n = sin(n * 90 / 256 degrees) * 256, n = 0-256. Callers mirror
+C0:FD22 head the index (eor #$01FE) for the cosine and the other quadrants.
