@@ -180,7 +180,7 @@ Setup_OpSpawnMain:
 Setup_InitMainObject:
     stx z:<setupCurObject
     ldy a:setupEntityOffset
-    lda a:.loword(entityTable+10),y
+    lda a:.loword(entityTable+EntityRecord::tileX),y
     .a16
     and #$007F
     asl a
@@ -188,14 +188,14 @@ Setup_InitMainObject:
     asl a
     asl a
     sta a:SetupObject::mapX,x
-    lda a:.loword(entityTable+11),y
+    lda a:.loword(entityTable+EntityRecord::tileY),y
     and #$007F
     asl a
     asl a
     asl a
     asl a
     sta a:SetupObject::mapY,x
-    lda a:.loword(entityTable+14),y
+    lda a:.loword(entityTable+EntityRecord::event),y
     and #$0FFF
     sta a:SetupObject::defeatEvent,x
     lda a:setupSpawnParam
@@ -244,7 +244,7 @@ Setup_LoadPaletteList:
     ldx z:<setupCurObject
     lda a:setupPaletteBase
     sta a:SetupObject::paletteBase,x
-    sta z:<(setupTemp+10)
+    sta z:<paletteRowBase
 @nextPair:
     lda [<setupScriptArg]
     inc z:<setupScriptArg
@@ -254,7 +254,7 @@ Setup_LoadPaletteList:
     sep #$20
     .a8
     clc
-    adc z:<(setupTemp+10)
+    adc z:<paletteRowBase
     sta a:SetupObject::paletteRows,x
     rep #$20
     .a16
@@ -434,9 +434,9 @@ Setup_UnpackSetListToRam:
     and #$00FF
     asl a
     asl a
-    sta z:<(setupWorkArea+10)
+    sta z:<setListEntry
 @nextEntry:
-    ldx z:<(setupWorkArea+10)
+    ldx z:<setListEntry
     lda f:SetupGfx_Sets+31,x
     and #$00FF
     cmp #$00FF
@@ -446,8 +446,8 @@ Setup_UnpackSetListToRam:
     lda f:SetupGfx_Sets+76,x
     sta z:<setupSrcPtr
     lda #$0400
-    sta z:<(setupWorkArea+44)
-    lda z:<(setupWorkArea+10)
+    sta z:<unpackSize
+    lda z:<setListEntry
     and #$0003
     xba
     asl a
@@ -463,10 +463,10 @@ Setup_UnpackSetListToRam:
     sta z:<(setupDestPtr+2)
     rep #$20
     .a16
-    stz z:<(setupWorkArea+46)
-    stz z:<(setupWorkArea+48)
+    stz z:<unpackLastByte
+    stz z:<unpackPrevByte
     jsr MaskHist_UnpackToRam
-    inc z:<(setupWorkArea+10)
+    inc z:<setListEntry
     bra @nextEntry
 @done:
     rts
@@ -491,44 +491,44 @@ Setup_UnpackEntryToRam:
     lda f:SetupGfx_Entries+4,x
     sta z:<setupDestPtr
     lda f:SetupGfx_Entries+6,x
-    sta z:<(setupWorkArea+44)
-    stz z:<(setupWorkArea+46)
-    stz z:<(setupWorkArea+48)
+    sta z:<unpackSize
+    stz z:<unpackLastByte
+    stz z:<unpackPrevByte
     jsr MaskHist_UnpackToRam
     rts
 
 ; Mask-and-history unpacker to RAM: per mask byte (MSB first) a set bit reads a literal, a
-; clear bit repeats the byte two back. In: setupSrcPtr, setupDestPtr, z:$68 = size; skips
+; clear bit repeats the byte two back. In: setupSrcPtr, setupDestPtr, unpackSize = size; skips
 ; 7F:4000-5FFF. 16-bit A, uses 8-bit X/Y internally.
 MaskHist_UnpackToRam:
     sep #$10
     .i8
     clc
-    lda z:<(setupWorkArea+44)
+    lda z:<unpackSize
     .a16
     adc #$0007
     lsr a
     lsr a
     lsr a
-    sta z:<(setupWorkArea+44)
+    sta z:<unpackSize
 @nextMask:
     lda [<setupSrcPtr]
     xba
-    sta z:<(setupWorkArea+50)
+    sta z:<unpackMask
     inc z:<setupSrcPtr
     ldx #$08
 @nextBit:
-    asl z:<(setupWorkArea+50)
+    asl z:<unpackMask
     bcc @repeatHistory
     lda [<setupSrcPtr]
     inc z:<setupSrcPtr
     bra @storeByte
 @repeatHistory:
-    lda z:<(setupWorkArea+48)
+    lda z:<unpackPrevByte
 @storeByte:
-    ldy z:<(setupWorkArea+46)
-    sty z:<(setupWorkArea+48)
-    sta z:<(setupWorkArea+46)
+    ldy z:<unpackLastByte
+    sty z:<unpackPrevByte
+    sta z:<unpackLastByte
     sta [<setupDestPtr]
     inc z:<setupDestPtr
     dex
@@ -540,7 +540,7 @@ MaskHist_UnpackToRam:
     adc #$2000
     sta z:<setupDestPtr
 @countGroup:
-    dec z:<(setupWorkArea+44)
+    dec z:<unpackSize
     bne @nextMask
     rep #$10
     .i16
@@ -563,14 +563,14 @@ Setup_UnpackEntryToVram:
     lda f:SetupGfx_Entries+4,x
     sta f:VMADDL
     lda f:SetupGfx_Entries+6,x
-    sta z:<(setupWorkArea+44)
-    stz z:<(setupWorkArea+46)
-    stz z:<(setupWorkArea+48)
+    sta z:<unpackSize
+    stz z:<unpackLastByte
+    stz z:<unpackPrevByte
     jsr MaskHist_UnpackToVram
     rts
 
 ; Mask-and-history unpacker to VRAM, alternating low and high bytes (VMDATAL first, then VMDATAH). Sets DB = $00
-; for the register stores and restores it. In: setupSrcPtr, z:$68 = size; VMADD already set.
+; for the register stores and restores it. In: setupSrcPtr, unpackSize = size; VMADD already set.
 MaskHist_UnpackToVram:
     sep #$10
     .i8
@@ -578,47 +578,47 @@ MaskHist_UnpackToVram:
     ldx #$00
     phx
     plb
-    stz z:<(setupWorkArea+52)
+    stz z:<vramHighToggle
     clc
-    lda z:<(setupWorkArea+44)
+    lda z:<unpackSize
     .a16
     adc #$0007
     lsr a
     lsr a
     lsr a
-    sta z:<(setupWorkArea+44)
+    sta z:<unpackSize
 @nextMask:
     lda [<setupSrcPtr]
     xba
-    sta z:<(setupWorkArea+50)
+    sta z:<unpackMask
     inc z:<setupSrcPtr
     ldx #$08
 @nextBit:
-    asl z:<(setupWorkArea+50)
+    asl z:<unpackMask
     bcc @repeatHistory
     lda [<setupSrcPtr]
     inc z:<setupSrcPtr
     bra @storeByte
 @repeatHistory:
-    lda z:<(setupWorkArea+48)
+    lda z:<unpackPrevByte
 @storeByte:
-    ldy z:<(setupWorkArea+46)
-    sty z:<(setupWorkArea+48)
-    sta z:<(setupWorkArea+46)
-    lda z:<(setupWorkArea+52)
+    ldy z:<unpackLastByte
+    sty z:<unpackPrevByte
+    sta z:<unpackLastByte
+    lda z:<vramHighToggle
     eor #$0001
-    sta z:<(setupWorkArea+52)
+    sta z:<vramHighToggle
     beq @highByte
-    ldy z:<(setupWorkArea+46)
+    ldy z:<unpackLastByte
     sty a:VMDATAL
     bra @countBit
 @highByte:
-    ldy z:<(setupWorkArea+46)
+    ldy z:<unpackLastByte
     sty a:VMDATAH
 @countBit:
     dex
     bne @nextBit
-    dec z:<(setupWorkArea+44)
+    dec z:<unpackSize
     bne @nextMask
     plb
     rep #$10
@@ -636,9 +636,9 @@ Setup_UnpackEntryToVramHigh:
     lda f:SetupGfx_Entries+2,x
     sta z:<setupSrcPtr
     lda f:SetupGfx_Entries+6,x
-    sta z:<(setupWorkArea+44)
-    stz z:<(setupWorkArea+46)
-    stz z:<(setupWorkArea+48)
+    sta z:<unpackSize
+    stz z:<unpackLastByte
+    stz z:<unpackPrevByte
     sep #$20
     .a8
     lda f:SetupGfx_Entries,x
@@ -657,36 +657,36 @@ MaskHist_UnpackToVramHigh:
     phx
     plb
     clc
-    lda z:<(setupWorkArea+44)
+    lda z:<unpackSize
     .a16
     adc #$0007
     lsr a
     lsr a
     lsr a
-    sta z:<(setupWorkArea+44)
+    sta z:<unpackSize
 @nextMask:
     lda [<setupSrcPtr]
     xba
-    sta z:<(setupWorkArea+50)
+    sta z:<unpackMask
     inc z:<setupSrcPtr
     ldx #$08
 @nextBit:
-    asl z:<(setupWorkArea+50)
+    asl z:<unpackMask
     bcc @repeatHistory
     lda [<setupSrcPtr]
     inc z:<setupSrcPtr
     bra @storeByte
 @repeatHistory:
-    lda z:<(setupWorkArea+48)
+    lda z:<unpackPrevByte
 @storeByte:
-    ldy z:<(setupWorkArea+46)
-    sty z:<(setupWorkArea+48)
-    sta z:<(setupWorkArea+46)
-    ldy z:<(setupWorkArea+46)
+    ldy z:<unpackLastByte
+    sty z:<unpackPrevByte
+    sta z:<unpackLastByte
+    ldy z:<unpackLastByte
     sty a:VMDATAH
     dex
     bne @nextBit
-    dec z:<(setupWorkArea+44)
+    dec z:<unpackSize
     bne @nextMask
     plb
     rep #$10
@@ -700,21 +700,21 @@ Setup_UnpackLzEntryToVram:
     asl a
     tax
     lda f:SetupGfx_Entries,x
-    sta z:<setupScratch
-    sta z:<(setupScratch+8)
+    sta z:<gfxEntrySourceBank
+    sta z:<lzBankPair
     lda f:SetupGfx_Entries+2,x
-    sta z:<(setupScratch+2)
+    sta z:<gfxEntrySource
     lda f:SetupGfx_Entries+4,x
-    sta z:<(setupScratch+4)
+    sta z:<gfxEntryVramAddr
     lda f:SetupGfx_Entries+6,x
-    sta z:<(setupScratch+6)
+    sta z:<gfxEntrySize
     .i16
     ldy #$6000
-    ldx z:<(setupScratch+2)
+    ldx z:<gfxEntrySource
     .a16
     lda #$007F
-    sta z:<(setupScratch+9)
-    lda z:<(setupScratch+8)
+    sta z:<(lzBankPair+1)
+    lda z:<lzBankPair
     jsl Lz_DecompressFar
     sep #$20
     .a8
@@ -724,12 +724,12 @@ Setup_UnpackLzEntryToVram:
     .a16
     lda #$6000
     sta z:<setupSrcPtr
-    lda z:<(setupScratch+4)
+    lda z:<gfxEntryVramAddr
     sta f:VMADDL
-    lda z:<(setupScratch+6)
-    sta z:<(setupWorkArea+44)
-    stz z:<(setupWorkArea+46)
-    stz z:<(setupWorkArea+48)
+    lda z:<gfxEntrySize
+    sta z:<unpackSize
+    stz z:<unpackLastByte
+    stz z:<unpackPrevByte
     jmp MaskHist_UnpackToVram
 
 ; LZ-decompresses entry A to 7F:6000, then MaskHist_UnpackToVramHigh.
@@ -739,21 +739,21 @@ Setup_UnpackLzEntryToVramHigh:
     asl a
     tax
     lda f:SetupGfx_Entries,x
-    sta z:<setupScratch
-    sta z:<(setupScratch+8)
+    sta z:<gfxEntrySourceBank
+    sta z:<lzBankPair
     lda f:SetupGfx_Entries+2,x
-    sta z:<(setupScratch+2)
+    sta z:<gfxEntrySource
     lda f:SetupGfx_Entries+4,x
-    sta z:<(setupScratch+4)
+    sta z:<gfxEntryVramAddr
     lda f:SetupGfx_Entries+6,x
-    sta z:<(setupScratch+6)
+    sta z:<gfxEntrySize
     .i16
     ldy #$6000
-    ldx z:<(setupScratch+2)
+    ldx z:<gfxEntrySource
     .a16
     lda #$007F
-    sta z:<(setupScratch+9)
-    lda z:<(setupScratch+8)
+    sta z:<(lzBankPair+1)
+    lda z:<lzBankPair
     jsl Lz_DecompressFar
     sep #$20
     .a8
@@ -763,12 +763,12 @@ Setup_UnpackLzEntryToVramHigh:
     .a16
     lda #$6000
     sta z:<setupSrcPtr
-    lda z:<(setupScratch+4)
+    lda z:<gfxEntryVramAddr
     sta f:VMADDL
-    lda z:<(setupScratch+6)
-    sta z:<(setupWorkArea+44)
-    stz z:<(setupWorkArea+46)
-    stz z:<(setupWorkArea+48)
+    lda z:<gfxEntrySize
+    sta z:<unpackSize
+    stz z:<unpackLastByte
+    stz z:<unpackPrevByte
     jmp MaskHist_UnpackToVramHigh
 
 ; Loads palette id A (address from SetupGfx_PaletteAddrs, 32 bytes in bank C2) into palette row X & $0F of
@@ -834,16 +834,16 @@ Setup_CopyPaletteRow:
     adc #$0600
     sta z:<setupSrcPtr
     lda #$C200
-    sta z:<(setupWorkPtr+1)
+    sta z:<(paletteCopySource+1)
     tya
     asl a
     tax
     lda f:SetupGfx_PaletteAddrs,x
-    sta z:<setupWorkPtr
+    sta z:<paletteCopySource
     .i16
     ldy #$0000
 @copyColor:
-    lda [<setupWorkPtr],y
+    lda [<paletteCopySource],y
     sta (<setupSrcPtr),y
     iny
     iny

@@ -321,22 +321,22 @@ BitingLizard_TestNearTarget:
     rts
 
 ; Action call (op $10): xSpeed and ySpeed each random -1, 0 or 1 (SetupRng_Range 2, minus 1). The local
-; randomYSpeed entry makes only the y part random and takes x from setupScratch. Executed (coverage).
+; randomYSpeed entry makes only the y part random and takes x from newXSpeed. Executed (coverage).
 SetupObj_SetRandomSpeed:
     .a16
     lda #$0002
     jsr SetupRng_Range
     dec a
-    sta z:<setupScratch
+    sta z:<newXSpeed
 @randomYSpeed:
     lda #$0002
     jsr SetupRng_Range
     dec a
-    sta z:<(setupScratch+2)
+    sta z:<newYSpeed
     ldx z:<setupCurObject
-    lda z:<setupScratch
+    lda z:<newXSpeed
     sta a:SetupObject::xSpeed,x
-    lda z:<(setupScratch+2)
+    lda z:<newYSpeed
     sta a:SetupObject::ySpeed,x
     rts
 

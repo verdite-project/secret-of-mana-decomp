@@ -4,7 +4,7 @@
 # --- window drawing work RAM (DB = $7E)
 7E:9000 $400 textGlyphRows        scope=dialogue note=1bpp glyph rows of the line being printed (32 chars x 12 bytes)
 7E:9C00 $500 windowTilemap        scope=dialogue note=tilemap of the window layer (32 entries per row)
-7E:A136 6 goldDigits              scope=dialogue note=decimal digits of the gold amount (C7:54DB)
+7E:A136 7 goldDigits              scope=dialogue note=7 decimal digits of the gold amount, most significant first (Gold_ToDecimal)
 7E:A15C 1 windowOpenStep
 7E:A15D 1 printStep
 7E:A15E 1 windowCloseStep
@@ -47,6 +47,7 @@
 7E:A171 1 swPlane1Mask            in=C0:02BD-C0:0515 note=sprite window: mask ANDed with plane 1 before it is ORed into plane 2 by SpriteWindow_ExpandTilePlain ($FF border tiles, 0 interior)
 7E:A171 2 windowSideTileOffset    in=Window_OpenDrawEdges,Window_OpenGrowHeight note=offset into the style's Window_SideTiles row, 0 after the edges are drawn, +2 per grow step
 7E:A171 1 copyBlockCount          in=Ui_CopyBlocks16,Print_CopyCharTiles,Print_QueueLineUpload note=16-byte blocks left to copy
+7E:A176 1 lineGlyphsLeft          in=Text_ConvertGlyphsTo2bpp,Text_AddOutline,Text_DrawLineGlyphs note=glyphs of the line left to process (32)
 7E:A198 1 bitReverseAcc           in=Ui_ReverseBits note=bits shifted in from the top while A is shifted out at the top
 7E:A173 2 windowTilesLeft         in=Window_LoadTileGraphics note=tiles left to copy (8 per set)
 7E:A173 2 textPairChars           in=C0:1717-C0:172B note=the two characters of a letter pair from Text_PairTable

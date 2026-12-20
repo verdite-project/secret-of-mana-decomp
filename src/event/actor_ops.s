@@ -123,7 +123,7 @@ Event_OpWalk:
     tax
 @haveActor:
     stz a:.loword(actors+Actor::actionKind),x
-    stz a:.loword(actors+19),x
+    stz a:.loword(actors+Actor::diagonalMove),x
     lda #$FF
     sta z:walkSpeedMask
     lda z:walkOperand
@@ -133,7 +133,7 @@ Event_OpWalk:
     lda #$01
 @storeMoveTimer:
     sta a:.loword(actors+Actor::moveTimer),x
-    stz a:.loword(actors+103),x
+    stz a:.loword(actors+Actor::aiMoveActive),x
     lda #$01
     sta a:.loword(actors+Actor::scriptedActionPending),x
     lda z:walkOperand
@@ -965,12 +965,12 @@ Event_ResetActorState:
     lda #$00
     sta a:.loword(actors+Actor::animStepActive),x
     sta a:.loword(actors+Actor::actionKind),x
-    sta a:.loword(actors+29),x
+    sta a:.loword(actors+Actor::padButtons),x
     sta a:.loword(actors+Actor::animId),x
-    sta a:.loword(actors+19),x
+    sta a:.loword(actors+Actor::diagonalMove),x
     lda #$FF
     sta a:.loword(actors+Actor::animKey),x
-    stz a:.loword(actors+99),x
+    stz a:.loword(actors+Actor::dashGaugeFlags),x
     rts
 
 ; Two HDMA tables, copied to 7E:05D0 by Field_CopyDialogueWindowHdma (the 40-byte copy takes 7 bytes

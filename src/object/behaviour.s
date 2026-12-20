@@ -52,22 +52,22 @@ SetupObj_ScrollBgToObject:
     sta a:bg1ScrollX,x
 @scrollY:
     lda a:cameraY1
-    sta z:<setupScratch
+    sta z:<bgCameraY
     lda a:layer1PixelHeight
     sec
     sbc #$00E0
-    cmp z:<setupScratch
+    cmp z:<bgCameraY
     bcs @haveCameraY
     lda a:cameraY1
     sec
     sbc a:layer1PixelHeight
-    sta z:<setupScratch
+    sta z:<bgCameraY
 @haveCameraY:
     lda a:setupBgOriginY
     clc
     adc a:setupBgFrameY
     sec
-    sbc z:<setupScratch
+    sbc z:<bgCameraY
     sta a:setupBgScreenY
     eor #$FFFF
     inc a
@@ -158,7 +158,7 @@ SetupObj_DoColorCommand:
 @loadColorSets:
     phy
     xba
-    sta z:<(setupWorkArea+10)
+    sta z:<colourSetId
 @colorSetLoop:
     lda a:SetupObject::paletteRows,x
     beq @colorSetsDone
@@ -173,17 +173,17 @@ SetupObj_DoColorCommand:
     ldx z:<setupCurObject
     rts
 
-; Copies colours 1-7 of colour set z:$46 (Pal_Sprites + 30 * set) to palette row A of bgPaletteShadow.
+; Copies colours 1-7 of colour set colourSetId (Pal_Sprites + 30 * set) to palette row A of bgPaletteShadow.
 ; 8-bit A in and out; X preserved.
 SetupObj_LoadColorSet:
     phx
-    sta z:<(setupWorkArea+18)
+    sta z:<colourSetRow
     .a8
     lda #$C8
-    sta z:<(setupWorkPtr+2)
+    sta z:<(colourSetPtr+2)
     rep #$20
     .a16
-    lda z:<(setupWorkArea+18)
+    lda z:<colourSetRow
     and #$00FF
     asl a
     asl a
@@ -191,21 +191,21 @@ SetupObj_LoadColorSet:
     asl a
     asl a
     tax
-    lda z:<(setupWorkArea+10)
+    lda z:<colourSetId
     and #$00FF
     asl a
-    sta z:<(setupWorkArea+18)
+    sta z:<colourSetX2
     asl a
     asl a
     asl a
     asl a
-    sbc z:<(setupWorkArea+18)
+    sbc z:<colourSetX2
     adc #.loword(Pal_Sprites)
-    sta z:<setupWorkPtr
+    sta z:<colourSetPtr
     .i16
     ldy #$0000
 @copyColor:
-    lda [<setupWorkPtr],y
+    lda [<colourSetPtr],y
     sta a:bgPaletteShadow+2,x
     inx
     inx
@@ -218,10 +218,10 @@ SetupObj_LoadColorSet:
     plx
     rts
 
-; Rotates the colour range z:$46 (high nibble = first, low = last colour) in each paletteRows row.
+; Rotates the colour range colourRange (high nibble = first, low = last colour) in each paletteRows row.
 SetupObj_RotateRowColors:
     xba
-    sta z:<(setupWorkArea+10)
+    sta z:<colourRange
 @nextRow:
     lda a:SetupObject::paletteRows,x
     beq @done
@@ -247,33 +247,33 @@ SetupObj_RotateColorRange:
     asl a
     asl a
     asl a
-    sta z:<(setupWorkArea+26)
-    lda z:<(setupWorkArea+10)
+    sta z:<rotateRowOffset
+    lda z:<colourRange
     and #$00F0
     lsr a
     lsr a
     lsr a
-    adc z:<(setupWorkArea+26)
-    sta z:<(setupWorkArea+34)
-    lda z:<(setupWorkArea+10)
+    adc z:<rotateRowOffset
+    sta z:<rotateFirstOffset
+    lda z:<colourRange
     and #$000F
     asl a
-    adc z:<(setupWorkArea+26)
+    adc z:<rotateRowOffset
     tay
     sec
     sbc #$0002
     tax
     lda a:bgPaletteShadow,y
-    sta z:<setupScratch
+    sta z:<wrappedColour
 @shiftColor:
     lda a:bgPaletteShadow,x
     sta a:bgPaletteShadow,y
     txy
     dex
     dex
-    cpy z:<(setupWorkArea+34)
+    cpy z:<rotateFirstOffset
     bne @shiftColor
-    lda z:<setupScratch
+    lda z:<wrappedColour
     sta a:bgPaletteShadow,y
     sep #$20
     .a8
@@ -315,7 +315,7 @@ SetupObj_EndFlash:
     sta a:Actor::colorCycle,x
     rts
 
-; Applies gravity (SETUPOBJ_DRAW_GRAVITY), then calls actionHandler through JMP (setupWorkPtr),
+; Applies gravity (SETUPOBJ_DRAW_GRAVITY), then calls actionHandler through JMP (handlerVector),
 ; unless event flag 255 bit 0, dialogueRequests bit 6, effectState $C0 or no handler.
 SetupObj_RunActionHandler:
     lda a:SetupObject::drawFlags,x
@@ -336,8 +336,8 @@ SetupObj_RunActionHandler:
     beq @done
     lda a:SetupObject::actionHandler,x
     beq @done
-    sta z:<setupWorkPtr
-    jmp (setupWorkPtr)
+    sta z:<handlerVector
+    jmp (handlerVector)
 @done:
     rts
 
@@ -572,7 +572,7 @@ SetupObj_UpdateAnimation:
     sep #$20
     .a8
     lda #$C1
-    sta z:<(setupWorkPtr+2)
+    sta z:<(spriteScriptPtr+2)
     lda a:SetupObject::animDelay,x
     beq @buildFrame
     dec a:SetupObject::animDelay,x
@@ -589,7 +589,7 @@ SetupObj_UpdateAnimation:
     sep #$20
     .a8
     lda #$C1
-    sta z:<(setupWorkPtr+2)
+    sta z:<(spriteScriptPtr+2)
     lda a:SetupObject::animDelay,x
     beq @done
     dec a:SetupObject::animDelay,x
@@ -603,7 +603,7 @@ SetupObj_UpdateAnimation:
     rts
 
 ; Runs commands (odd bytes, SetupObj_RunAnimCommand) up to the next frame entry: frame pointer (2 bytes, even
-; low byte) and delay; stores animPos. Scripts from SetupAnim_ScriptTable[animScript], bank C1 (setupWorkPtr+2).
+; low byte) and delay; stores animPos. Scripts from SetupAnim_ScriptTable[animScript], bank C1 (spriteScriptPtr+2).
 ; In: X = object, 8-bit A. Out: 16-bit A.
 SetupObj_StepAnimScript:
     rep #$20
@@ -612,14 +612,14 @@ SetupObj_StepAnimScript:
     asl a
     tax
     lda f:SetupAnim_ScriptTable,x
-    sta z:<setupWorkPtr
+    sta z:<spriteScriptPtr
     ldx z:<setupCurObject
     sep #$20
     .a8
     ldy a:SetupObject::animPos,x
 @nextByte:
-    lda [<setupWorkPtr],y
-    sta z:<(setupWorkArea+42)
+    lda [<spriteScriptPtr],y
+    sta z:<animScriptByte
     iny
     bit #$01
     beq @frameEntry
@@ -628,10 +628,10 @@ SetupObj_StepAnimScript:
     bra @nextByte
 @frameEntry:
     sta a:SetupObject::framePtr,x
-    lda [<setupWorkPtr],y
+    lda [<spriteScriptPtr],y
     sta a:SetupObject::framePtr+1,x
     iny
-    lda [<setupWorkPtr],y
+    lda [<spriteScriptPtr],y
     sta a:SetupObject::animDelay,x
     iny
     rep #$20
@@ -641,7 +641,7 @@ SetupObj_StepAnimScript:
     rts
 
 ; Runs sprite script command A (odd, $01-$33) through ObjAnim_CommandHandlers. In: Y = the
-; position after the command byte; commands read arguments with [setupWorkPtr],y.
+; position after the command byte; commands read arguments with [spriteScriptPtr],y.
 SetupObj_RunAnimCommand:
     rep #$20
     .a16

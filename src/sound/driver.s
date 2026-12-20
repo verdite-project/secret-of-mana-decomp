@@ -979,6 +979,9 @@ Sound_ExpandMacro:
 ; Sends the echo preset selected by soundOperands+1 (low nibble) from Sound_EchoPresets:
 ; delay, feedback, volume and FIR set. Changes the echo buffer start, and the
 ; sample slots that now overlap the buffer, when the delay differs from soundEchoDelay.
+; In: B (high byte of A) = next APUIO0 handshake value, sent with each of the two port writes;
+; returned advanced by 2 (caller sets it with inc a / xba). Out: X = preset index * 4; Y changed
+; when the delay changed; P (widths) restored.
 Sound_SendEchoPreset:
     php
     sep #$20

@@ -55,43 +55,43 @@ WallFace_Start:
     sta a:BossObject::targetSlot,x
     jsr ScriptedObj_SetThinkDelay
     lda a:SetupObject::spawnParam,x
-    sta z:<(setupScratch+4)
+    sta z:<wallSpawnParam
     .i16
     ldy #$1801
     ldx #.loword(WallFaceEye_UpdateLeft)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
     sta a:WallFaceEye::wall,x
-    lda z:<(setupScratch+4)
+    lda z:<wallSpawnParam
     sta a:SetupObject::spawnParam,x
     lda #$0001
     sta a:Actor::hp,x
-    stx z:<setupScratch
+    stx z:<leftEye
     ldy #$1801
     ldx #.loword(WallFaceEye_UpdateRight)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
     sta a:WallFaceEye::wall,x
-    lda z:<(setupScratch+4)
+    lda z:<wallSpawnParam
     sta a:SetupObject::spawnParam,x
     lda #$0001
     sta a:Actor::hp,x
-    stx z:<(setupScratch+2)
+    stx z:<rightEye
     ldy #$2A29
     ldx #.loword(WallFaceOverlay_UpdateLeft)
     jsr SetupObj_Allocate
-    lda z:<setupScratch
+    lda z:<leftEye
     sta a:WallFaceOverlay::eye,x
-    lda z:<(setupScratch+4)
+    lda z:<wallSpawnParam
     sta a:SetupObject::spawnParam,x
     lda z:<setupCurObject
     sta a:WallFaceOverlay::wall,x
     ldy #$2A29
     ldx #.loword(WallFaceOverlay_UpdateRight)
     jsr SetupObj_Allocate
-    lda z:<(setupScratch+2)
+    lda z:<rightEye
     sta a:WallFaceOverlay::eye,x
-    lda z:<(setupScratch+4)
+    lda z:<wallSpawnParam
     sta a:SetupObject::spawnParam,x
     lda z:<setupCurObject
     sta a:WallFaceOverlay::wall,x
@@ -272,7 +272,7 @@ WallFace_WallTurnWallFace:
     jsr SetupRng_Range
     bne @setAnim
     lda #$0005
-    sta z:<setupScratch
+    sta z:<reviveTarget
     jsr WallFace_ReviveEye
     bra @setAnim
 @checkRightEye:
@@ -282,7 +282,7 @@ WallFace_WallTurnWallFace:
     jsr SetupRng_Range
     bne @setAnim
     lda #$0006
-    sta z:<setupScratch
+    sta z:<reviveTarget
     jsr WallFace_ReviveEye
 @setAnim:
     ldx z:<setupCurObject
@@ -320,7 +320,7 @@ WallFace_WallTurnDoomsWall:
     jsr SetupRng_Range
     bne @setAnim
     lda #$0005
-    sta z:<setupScratch
+    sta z:<reviveTarget
     jsr WallFace_ReviveEye
     bra @setAnim
 @checkRightEye:
@@ -330,7 +330,7 @@ WallFace_WallTurnDoomsWall:
     jsr SetupRng_Range
     bne @setAnim
     lda #$0006
-    sta z:<setupScratch
+    sta z:<reviveTarget
     jsr WallFace_ReviveEye
 @setAnim:
     ldx z:<setupCurObject
@@ -361,8 +361,8 @@ DoomsWall_FireShot:
     jsr SetupObj_GetTargetDistance16
     cmp #$0008
     bcs @toggleSide
-    stz z:<setupScratch
-    stz z:<(setupScratch+2)
+    stz z:<shotX
+    stz z:<shotY
     ldy a:BossObject::targetSlot,x
     lda #$001C
     jsr SetupObj_SpawnProjectile
@@ -378,8 +378,8 @@ DoomsWall_FireShot:
 @fallingShot:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir8
-    stz z:<setupScratch
-    stz z:<(setupScratch+2)
+    stz z:<shotX
+    stz z:<shotY
     ldy a:BossObject::targetSlot,x
     lda #$001E
     jsr SetupObj_SpawnProjectile
@@ -390,7 +390,7 @@ DoomsWall_FireShot:
     rts
 
 ; Casts spell $21 (REVIVIFIER in the spell table, assets/tables/spells.tsv) from self on target
-; setupScratch (slot + 1): spellId, one target, spirit 0; Stub_Spell_BeginCast and, if it returns 0,
+; reviveTarget (slot + 1): spellId, one target, spirit 0; Stub_Spell_BeginCast and, if it returns 0,
 ; Stub_Spell_CastFar (X = self & $1FFF). M = 8 while the spell fields are written.
 WallFace_ReviveEye:
     ldx z:<setupCurObject
@@ -401,7 +401,7 @@ WallFace_ReviveEye:
     lda #$01
     sta a:Actor::spellTargetCount,x
     stz a:Actor::spellSpirit,x
-    lda z:<setupScratch
+    lda z:<reviveTarget
     sta a:Actor::spellTargets,x
     stz a:Actor::spellTargets+1,x
     stz a:Actor::spellTargets+2,x
@@ -466,23 +466,23 @@ WallFace_MoveDown:
 ; SetupObj_TestCharacterOverlap): Actor ySpeed and moveTimer = 5 (pushed down for 5 frames).
 ; Out: carry set if any was touched, X = self.
 WallFace_PushCharacters:
-    stz z:<(setupWorkArea+40)
+    stz z:<charsPushed
     lda a:SetupObject::mapX,x
-    sta z:<(setupWorkArea+10)
+    sta z:<bodyBoxX
     lda a:SetupObject::mapY,x
     clc
     adc a:SetupObject::groundOffset,x
-    sta z:<(setupWorkArea+18)
+    sta z:<bodyBoxY
     lda a:SetupObject::sizeIndex,x
     asl a
     tax
     lda f:SetupObj_BodyBoxes,x
     .a16
     and #$00FF
-    sta z:<(setupWorkArea+12)
+    sta z:<bodyBoxHalfWidth
     lda f:SetupObj_BodyBoxes+1,x
     and #$00FF
-    sta z:<(setupWorkArea+20)
+    sta z:<bodyBoxHalfHeight
     .i16
     ldy #$0000
 @nextCharacter:
@@ -496,9 +496,9 @@ WallFace_PushCharacters:
     cmp #$0001
     bne @skipCharacter
     lda a:Actor::xPos,x
-    sta z:<(setupWorkArea+26)
+    sta z:<charBoxX
     lda a:Actor::yPos,x
-    sta z:<(setupWorkArea+34)
+    sta z:<charBoxY
     lda a:Actor::shadowSize,x
     and #$0003
     inc a
@@ -506,10 +506,10 @@ WallFace_PushCharacters:
     tax
     lda f:SetupObj_BodyBoxes,x
     and #$00FF
-    sta z:<(setupWorkArea+28)
+    sta z:<charBoxHalfWidth
     lda f:SetupObj_BodyBoxes+1,x
     and #$00FF
-    sta z:<(setupWorkArea+36)
+    sta z:<charBoxHalfHeight
     jsr SetupObj_TestCharacterOverlap
     bcc @skipCharacter
     tya
@@ -525,13 +525,13 @@ WallFace_PushCharacters:
     sta a:Actor::moveTimer,x
     rep #$20
     .a16
-    sta z:<(setupWorkArea+40)
+    sta z:<charsPushed
 @skipCharacter:
     iny
     cpy #$0003
     bne @nextCharacter
     ldx z:<setupCurObject
-    lda z:<(setupWorkArea+40)
+    lda z:<charsPushed
     beq @untouched
     sec
     rts
@@ -579,18 +579,18 @@ WallFaceEye_StartLeft:
     rep #$20
     .a16
     lda a:WallFaceEye::wall,x
-    sta z:<setupScratch
+    sta z:<eyeWall
     lda a:SetupObject::spawnParam,x
-    sta z:<(setupScratch+2)
+    sta z:<eyeSpawnParam
     .i16
     ldy #$3901
     ldx #.loword(WallFaceCaster_UpdateLeft)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
     sta a:WallFaceCaster::eye,x
-    lda z:<setupScratch
+    lda z:<eyeWall
     sta a:WallFaceCaster::wall,x
-    lda z:<(setupScratch+2)
+    lda z:<eyeSpawnParam
     sta a:SetupObject::spawnParam,x
     ldx z:<setupCurObject
     ldy a:WallFaceEye::wall,x
@@ -761,18 +761,18 @@ WallFaceEye_StartRight:
     rep #$20
     .a16
     lda a:WallFaceEye::wall,x
-    sta z:<setupScratch
+    sta z:<eyeWall
     lda a:SetupObject::spawnParam,x
-    sta z:<(setupScratch+2)
+    sta z:<eyeSpawnParam
     .i16
     ldy #$3901
     ldx #.loword(WallFaceCaster_UpdateRight)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
     sta a:WallFaceCaster::eye,x
-    lda z:<setupScratch
+    lda z:<eyeWall
     sta a:WallFaceCaster::wall,x
-    lda z:<(setupScratch+2)
+    lda z:<eyeSpawnParam
     sta a:SetupObject::spawnParam,x
     ldx z:<setupCurObject
     ldy a:WallFaceEye::wall,x
@@ -954,13 +954,13 @@ WallFaceCaster_AttackLeft:
 ; Runs WallFaceCaster_LeftAttacks[spawnParam * 4 + attack] (A = attack). In: X = self.
 WallFaceCaster_RunAttackLeft:
     asl a
-    sta z:<setupScratch
+    sta z:<attackOffset
     lda a:SetupObject::spawnParam,x
     asl a
     asl a
     asl a
     clc
-    adc z:<setupScratch
+    adc z:<attackOffset
     tax
     jmp (.loword(WallFaceCaster_LeftAttacks),x)
 
@@ -968,8 +968,8 @@ WallFaceCaster_RunAttackLeft:
 WallFaceCaster_FireShot17:
     .a16
     lda #$0018
-    sta z:<setupScratch
-    stz z:<(setupScratch+2)
+    sta z:<shotX
+    stz z:<shotY
     lda #$0017
     jsr WallFaceCaster_FireShot
     rts
@@ -978,8 +978,8 @@ WallFaceCaster_FireShot17:
 WallFaceCaster_FireShot0A:
     .a16
     lda #$0018
-    sta z:<setupScratch
-    stz z:<(setupScratch+2)
+    sta z:<shotX
+    stz z:<shotY
     lda #$000A
     jsr WallFaceCaster_FireShot
     rts
@@ -988,7 +988,7 @@ WallFaceCaster_FireShot0A:
 WallFaceCaster_CureWall:
     ldx z:<setupCurObject
     lda a:WallFaceCaster::eye,x
-    sta z:<setupScratch
+    sta z:<casterEye
     tax
     sep #$20
     .a8
@@ -1006,7 +1006,7 @@ WallFaceCaster_CureWall:
     jsl Stub_Spell_BeginCast
     and #$00FF
     bne @done
-    lda z:<setupScratch
+    lda z:<casterEye
     and #$1FFF
     tax
     jsl Stub_Spell_CastFar
@@ -1017,8 +1017,8 @@ WallFaceCaster_CureWall:
 WallFaceCaster_FireShot10:
     .a16
     lda #$0018
-    sta z:<setupScratch
-    stz z:<(setupScratch+2)
+    sta z:<shotX
+    stz z:<shotY
     lda #$0010
     jsr WallFaceCaster_FireShot
     rts
@@ -1095,12 +1095,12 @@ WallFaceCaster_AttackRight:
 ; Runs WallFaceCaster_RightAttacks[spawnParam * 2 + attack] (A = attack, 0-1).
 WallFaceCaster_RunAttackRight:
     asl a
-    sta z:<setupScratch
+    sta z:<attackOffset
     lda a:SetupObject::spawnParam,x
     asl a
     asl a
     clc
-    adc z:<setupScratch
+    adc z:<attackOffset
     tax
     jmp (.loword(WallFaceCaster_RightAttacks),x)
 
@@ -1134,10 +1134,10 @@ WallFaceCaster_CastEnergyAbsorbDoom:
 
 ; Fires a projectile from the eye: clears self's struckMask, loads attack A for the eye
 ; (Stub_Stats_LoadAttackRecord), then SetupObj_SpawnProjectile of kind A from the eye at offset
-; (setupScratch, setupScratch + 2) toward self's targetSlot. In: A = kind (= attack), setupScratch /
-; + 2 = dx, dy.
+; (shotX, shotY) toward self's targetSlot. In: A = kind (= attack), shotX /
+; shotY = dx, dy.
 WallFaceCaster_FireShot:
-    sta z:<(setupWorkArea+10)
+    sta z:<eyeAttackKind
     ldx z:<setupCurObject
     sep #$20
     .a8
@@ -1146,13 +1146,13 @@ WallFaceCaster_FireShot:
     .a16
     lda a:WallFaceCaster::eye,x
     tax
-    lda z:<(setupWorkArea+10)
+    lda z:<eyeAttackKind
     jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
     ldy a:BossObject::targetSlot,x
     lda a:WallFaceCaster::eye,x
     tax
-    lda z:<(setupWorkArea+10)
+    lda z:<eyeAttackKind
     jsr SetupObj_SpawnProjectile
     rts
 
@@ -1160,14 +1160,14 @@ WallFaceCaster_FireShot:
 ; Stub_Spell_BeginCast and, if it returns 0, Stub_Spell_CastFar. M = 8 while the spell fields are
 ; written.
 WallFaceCaster_CastSpell:
-    sta z:<(setupScratch+2)
+    sta z:<casterSpellId
     ldx z:<setupCurObject
     lda a:WallFaceCaster::eye,x
-    sta z:<setupScratch
+    sta z:<casterEye
     tax
     sep #$20
     .a8
-    lda z:<(setupScratch+2)
+    lda z:<casterSpellId
     sta a:Actor::spellId,x
     lda #$01
     sta a:Actor::spellTargetCount,x
@@ -1180,11 +1180,11 @@ WallFaceCaster_CastSpell:
     stz a:Actor::spellTargets+2,x
     rep #$20
     .a16
-    ldx z:<setupScratch
+    ldx z:<casterEye
     jsl Stub_Spell_BeginCast
     and #$00FF
     bne @done
-    lda z:<setupScratch
+    lda z:<casterEye
     and #$1FFF
     tax
     jsl Stub_Spell_CastFar
@@ -1278,12 +1278,12 @@ WallFaceOverlay_FollowLeft:
 WallFaceOverlay_MatchEyeLeft:
     ldy a:WallFaceOverlay::eye,x
     lda a:SetupObject::framePtr,y
-    sta z:<setupScratch
+    sta z:<eyeFramePtr
     .i16
     ldx #$0000
 @nextFrame:
     lda f:WallFaceOverlay_LeftEyeFrames,x
-    cmp z:<setupScratch
+    cmp z:<eyeFramePtr
     beq @found
     inx
     inx
@@ -1356,12 +1356,12 @@ WallFaceOverlay_Free:
 WallFaceOverlay_MatchEyeRight:
     ldy a:WallFaceOverlay::eye,x
     lda a:SetupObject::framePtr,y
-    sta z:<setupScratch
+    sta z:<eyeFramePtr
     .i16
     ldx #$0000
 @nextFrame:
     lda f:WallFaceOverlay_RightEyeFrames,x
-    cmp z:<setupScratch
+    cmp z:<eyeFramePtr
     beq @found
     inx
     inx

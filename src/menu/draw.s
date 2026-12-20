@@ -191,7 +191,7 @@ Menu_ConvertGlyphsTo2bpp:
     ldy #$0000
     .a8
     lda #$20
-    sta a:.loword(uiLoopCount2)
+    sta a:.loword(glyphPairsLeft)
 @nextGlyph:
     jsr Menu_ConvertGlyphRows
     jsr Menu_ConvertGlyphRows
@@ -203,7 +203,7 @@ Menu_ConvertGlyphsTo2bpp:
     tax
     sep #$20
     .a8
-    dec a:.loword(uiLoopCount2)
+    dec a:.loword(glyphPairsLeft)
     bne @nextGlyph
     rts
 
@@ -704,7 +704,7 @@ Menu_WidgetControllerBlock:
     rts
 
 ; Widget 4: reads the tilemap position from the widget record at Y (Y += 2) and draws the 4x4 tile
-; block C7:76AF (Menu_DrawTileBlock). Used by the file, window-edit and controller screens.
+; block Menu_TileBlocks (Menu_DrawTileBlock). Used by the file, window-edit and controller screens.
 Menu_WidgetBlock4x4:
     ldx a:$0000,y
     iny
@@ -716,7 +716,7 @@ Menu_WidgetBlock4x4:
     ply
     rts
 
-; Widget 5: as Menu_WidgetBlock4x4 with the 4x2 tile block C7:76E3; only the magic levels screen's
+; Widget 5: as Menu_WidgetBlock4x4 with the 4x2 tile block Menu_MagicLevelsBlock; only the magic levels screen's
 ; widget list uses it.
 Menu_WidgetMagicLevelsBlock:
     ldx a:$0000,y
@@ -729,7 +729,7 @@ Menu_WidgetMagicLevelsBlock:
     ply
     rts
 
-; Widget 6: as Menu_WidgetBlock4x4 with the 4x2 tile block C7:76D1 (same tiles as C7:76E3); only the
+; Widget 6: as Menu_WidgetBlock4x4 with the 4x2 tile block Menu_WeaponLevelsBlock (same tiles as Menu_MagicLevelsBlock); only the
 ; weapon levels screen's widget list uses it.
 Menu_WidgetWeaponLevelsBlock:
     ldx a:$0000,y
@@ -755,7 +755,7 @@ Menu_WidgetOptionPicture:
     ply
     rts
 
-; Widget 8: as Menu_WidgetBlock4x4 with the 9x1 tile block C7:77D1 (end, ticks, centre mark, end);
+; Widget 8: as Menu_WidgetBlock4x4 with the 9x1 tile block Menu_SliderTrackBlock (end, ticks, centre mark, end);
 ; the window-edit screen draws it three times, rows 4, 6 and 8, beside its colour widgets.
 Menu_WidgetSliderTrack:
     ldx a:$0000,y
@@ -833,7 +833,7 @@ Menu_FillTileCell:
 @nextRow:
     phx
     lda #$04
-    sta a:.loword(uiLoopCount2)
+    sta a:.loword(cellColumnsLeft)
     lda #$26
 @putTile:
     sta a:.loword(menuTilemap),x
@@ -842,7 +842,7 @@ Menu_FillTileCell:
     sta a:.loword(menuTilemap),x
     xba
     inx
-    dec a:.loword(uiLoopCount2)
+    dec a:.loword(cellColumnsLeft)
     bne @putTile
     rep #$20
     .a16
@@ -866,7 +866,7 @@ Menu_DrawTileBlock:
     lda a:$0000,y
     sta f:blockWidth
     lda f:blockHeight
-    sta f:uiLoopCount2
+    sta f:blockRowsLeft
 @nextRow:
     phx
     lda f:blockWidth
@@ -893,9 +893,9 @@ Menu_DrawTileBlock:
     tax
     sep #$20
     .a8
-    lda f:uiLoopCount2
+    lda f:blockRowsLeft
     dec a
-    sta f:uiLoopCount2
+    sta f:blockRowsLeft
     bne @nextRow
     rts
 
@@ -905,7 +905,7 @@ Menu_ClearBuffers:
     ldx #$0000
     ldy #$0536
 @clearOam:
-    stz a:.loword(menuOam),x
+    stz a:.loword(menuOam+OamBuffer::entries+OamEntry::posX),x
     inx
     dey
     bne @clearOam

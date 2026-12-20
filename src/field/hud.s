@@ -583,7 +583,7 @@ AttackAnim_Choose:
     lda f:AttackAnim_ByMonsterType,x
     bra @done
 @character:
-    lda a:.loword(actors+104),y
+    lda a:.loword(actors+Actor::attackWeaponKind),y
     sta f:WRMPYA
     lda #$28
     sta f:WRMPYB
@@ -621,28 +621,28 @@ AttackAnim_GetTargetRange:
     bcs @attackerMonster
     cpx #$0000
     bne @attackerNotChar0
-    lda a:.loword(actors+80),y
+    lda a:.loword(actors+Actor::charOffsets),y
     bra @pickLarger
 @attackerNotChar0:
     cpx #$0200
     bne @attackerChar2
-    lda a:.loword(actors+83),y
+    lda a:.loword(actors+Actor::charOffsets+3),y
     bra @pickLarger
 @attackerChar2:
-    lda a:.loword(actors+86),y
+    lda a:.loword(actors+Actor::charOffsets+6),y
     bra @pickLarger
 @attackerMonster:
     cpy #$0000
     bne @targetNotChar0
-    lda a:.loword(actors+80),x
+    lda a:.loword(actors+Actor::charOffsets),x
     bra @pickLarger
 @targetNotChar0:
     cpy #$0200
     bne @targetIsChar2
-    lda a:.loword(actors+83),x
+    lda a:.loword(actors+Actor::charOffsets+3),x
     bra @pickLarger
 @targetIsChar2:
-    lda a:.loword(actors+86),x
+    lda a:.loword(actors+Actor::charOffsets+6),x
 @pickLarger:
     sep #$20
     .a8
@@ -729,10 +729,10 @@ AttackAnim_GetTargetRange:
     lda a:.loword(actors+Actor::slotState)
     beq @testChar1
     bmi @testChar1
-    lda a:.loword(actors+80),x
-    cmp a:.loword(actors+81),x
+    lda a:.loword(actors+Actor::charOffsets),x
+    cmp a:.loword(actors+Actor::charOffsets+1),x
     bcs @storeChar0
-    lda a:.loword(actors+81),x
+    lda a:.loword(actors+Actor::charOffsets+1),x
 @storeChar0:
     sta z:targetDistances
 @testChar1:
@@ -743,10 +743,10 @@ AttackAnim_GetTargetRange:
     lda a:.loword(actors+$200+Actor::slotState)
     beq @testChar2
     bmi @testChar2
-    lda a:.loword(actors+595),x
-    cmp a:.loword(actors+596),x
+    lda a:.loword(actors+$200+Actor::charOffsets+3),x
+    cmp a:.loword(actors+$200+Actor::charOffsets+4),x
     bcs @storeChar1
-    lda a:.loword(actors+596),x
+    lda a:.loword(actors+$200+Actor::charOffsets+4),x
 @storeChar1:
     sta z:targetDistances+1
 @testChar2:
@@ -757,10 +757,10 @@ AttackAnim_GetTargetRange:
     lda a:.loword(actors+$400+Actor::slotState)
     beq @pickNearestChar
     bmi @pickNearestChar
-    lda a:.loword(actors+1110),x
-    cmp a:.loword(actors+1111),x
+    lda a:.loword(actors+$400+Actor::charOffsets+6),x
+    cmp a:.loword(actors+$400+Actor::charOffsets+7),x
     bcs @storeChar2
-    lda a:.loword(actors+1111),x
+    lda a:.loword(actors+$400+Actor::charOffsets+7),x
 @storeChar2:
     sta z:targetDistances+2
 @pickNearestChar:

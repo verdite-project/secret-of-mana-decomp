@@ -133,3 +133,12 @@ C2:CF53 .loword(splitWindowValues)
 C2:CF62 .loword(splitWindowValues+2)
 # PaletteAnim_StepEntry rotates a colour range down: each colour comes from the one before it (ctx2-a).
 C2:BC53 bgPaletteShadow-2
+# Long reads of bank-$C8 tables with X = a full address inside them (struct2):
+# Field_UpdateMapChange: X = the map's trigger list (Map_TriggerPointers word) + offset
+C0:B66F ^Map_TriggerPointers << 16
+# TileAnim2_BuildFrames: X = a record of the set picked in TileAnim2_FramePtrs (C8:0400-0800 is a fixed area, docs/relocation.md)
+C1:B1D0 ^TileAnim2_FramePtrs << 16
+# PaletteAnim_StepEntry kind 5: X = PaletteAnimEntry::dataPtr (a PaletteAnim_Data row) + step * 2
+C2:BB66 ^PaletteAnim_Data << 16
+# (reloc5) Map_LoadBgPalettes: base of the 210-byte map palette sets, index (mapHeaderByte1 & $7F) >= 24 (db/seeds.txt)
+C1:F657 Pal_Maps-24*210

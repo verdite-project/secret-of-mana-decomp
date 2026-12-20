@@ -40,6 +40,7 @@ end
 # neck and head of a Jabberwocky head this way.
 struct PieceList size=$80
   $00 1 count                 # number of pieces
+  $01 $7C pieces  of=SpritePiece  # up to 31 pieces of 4 bytes (struct2: Tropicallo_LowerPieces / Brambler move single pieces through it)
 end
 struct SpritePiece size=4
   $00 1 offsetX               # signed x offset from the object
@@ -133,7 +134,7 @@ end
 
 # Dragon: the Snow / Red / Blue Dragon (scripted-object record 11).
 struct Dragon size=$200
-  $7E 2 side                  # 0 = target left of the dragon, 1 = right; a change returns the turn list (Dragon_TestTurn)
+  $7E 2 side                  # 1 = target left of the dragon (or same x), 0 = right; a change returns the turn list (Dragon_TestTurn)
 end
 
 # DragonPart: the two part records of the dragon (handlers DragonLowPart_Update, DragonOverlay_Update).

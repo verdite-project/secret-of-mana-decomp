@@ -58,13 +58,13 @@ Object_Move:
     rts
 @active:
     bmi @return
-    lda a:.loword(actors+54),x
+    lda a:.loword(actors+Actor::moveSkipDelay),x
     beq @applyZ
-    dec a:.loword(actors+55),x
+    dec a:.loword(actors+Actor::moveSkipTimer),x
     bmi @reloadSkip
     rts
 @reloadSkip:
-    sta a:.loword(actors+55),x
+    sta a:.loword(actors+Actor::moveSkipTimer),x
 @applyZ:
     lda a:.loword(actors+Actor::effectState),x
     bmi @loadSpeeds
@@ -158,8 +158,8 @@ Actor_ApplyZSpeed:
     rts
 
 ; Applies moveOverride and the ground tile to the move speeds of actor moveActor (X is reloaded
-; from it). moveOverride bits 0/1 zero moveSpeedX/Y, bits 2/3 force them from +$3A/+$3B; only bit 7
-; is kept. Unless the actor is busy (effectState, actionKind), the party is scripted or it is the
+; from it). moveOverride bits 0/1 zero moveSpeedX/Y (and cancel bit 2/3 for that axis), bits 2/3 force them
+; from +$3A/+$3B; only bit 7 is kept. Unless the actor is busy (effectState, actionKind), the party is scripted or it is the
 ; event's actor: a charge gauge of 2 or more slows both speeds to 1; groundEffect high nibble $D0
 ; triggers the tile's event (Event_TriggerFar; eventTriggerActor = +$5B, eventOtherActor = X) when
 ; typeRecord+1 bit 7 and no event runs; $20 deflects or stops the step by frame phase (sound $EF
@@ -187,14 +187,14 @@ Actor_ApplyGroundEffects:
     bit #$04
     beq @testForceY
     xba
-    lda a:.loword(actors+58),x
+    lda a:.loword(actors+Actor::pushSpeedX),x
     sta z:moveSpeedX
     xba
 @testForceY:
     bit #$08
     beq @keepOverrideFlag
     xba
-    lda a:.loword(actors+59),x
+    lda a:.loword(actors+Actor::pushSpeedY),x
     sta z:moveSpeedY
     xba
 @keepOverrideFlag:
@@ -393,7 +393,7 @@ Actor_ApplyGroundEffects:
     bne @noTrigger
     rep #$20
     .a16
-    lda a:.loword(actors+91),x
+    lda a:.loword(actors+Actor::pushedBy),x
     sta z:eventTriggerActor
     stx z:eventOtherActor
     stz z:moveSpeedX
@@ -428,8 +428,8 @@ Actor_ClearForcedMove:
 ; moveOverride cleared (Actor_ClearForcedMove). +$2F nonzero is used as the animId. Facing comes from
 ; xSpeed/ySpeed unless +$1D bits 4-5. animId: 0 standing, 1 walking (speed < 3), 2 running, 3
 ; standing ready in mapEntityMode bit 7, 4 charging there, 8 when moveOverride bit 7. Status $8404:
-; status bit 15 caps moveSpeedX/Y to 3 and status bit 2 / bit 10 caps them to 2 (unless
-; mapChangeState), with their own animIds (0/1, or 0/4).
+; status bit 15 turns a moveSpeedX/Y of 3+ into 2, status bit 2 / bit 10 turns 2+ into 1 (sign kept;
+; not while mapChangeState), with their own animIds (bit 15: 0/1; bit 10: always 4; bit 2 only: 0/4).
 Actor_SelectMoveAnimation:
     sep #$20
     .a8
@@ -441,9 +441,9 @@ Actor_SelectMoveAnimation:
     lda a:.loword(actors+Actor::actionKind),x
     ora a:.loword(actors+Actor::effectState),x
     bne Actor_ClearForcedMove
-    lda a:.loword(actors+47),x
+    lda a:.loword(actors+Actor::forcedAnimId),x
     bne @useFixedAnim
-    lda a:.loword(actors+103),x
+    lda a:.loword(actors+Actor::aiMoveActive),x
     bne Actor_ClearForcedMove
     rep #$20
     .a16
@@ -456,11 +456,11 @@ Actor_SelectMoveAnimation:
     beq @normalMove
     brl @statusMove
 @normalMove:
-    lda a:.loword(actors+29),x
+    lda a:.loword(actors+Actor::padButtons),x
     bit #$30
     beq @faceFromSpeed
     and #$80
-    sta a:.loword(actors+29),x
+    sta a:.loword(actors+Actor::padButtons),x
     bra @pickAnim
 @faceFromSpeed:
     lda a:.loword(actors+Actor::xSpeed),x
@@ -660,13 +660,13 @@ Party_MoveCharacter:
     lda a:.loword(actors+Actor::slotState),x
     beq @return
     bmi @return
-    lda a:.loword(actors+54),x
+    lda a:.loword(actors+Actor::moveSkipDelay),x
     beq @applyZ
-    dec a:.loword(actors+55),x
+    dec a:.loword(actors+Actor::moveSkipTimer),x
     bmi @reloadSkip
     rts
 @reloadSkip:
-    sta a:.loword(actors+55),x
+    sta a:.loword(actors+Actor::moveSkipTimer),x
 @applyZ:
     lda a:.loword(actors+Actor::effectState),x
     bmi @loadSpeeds
@@ -776,7 +776,9 @@ Party_MoveWithCollision:
 ; controlled one keeps it unless the camera scroll would push one of the other two characters out
 ; of the window (Move_CancelIfOtherLeavesX). The same for y. Out: carry is what the last test
 ; left: set when a step passed the margin, but the Move_CancelIfOtherLeaves* calls can leave
-; either value; Actor_CheckTargetTile cancels the step on carry set. Ends A 8-bit, X 16-bit.
+; either value; Actor_CheckTargetTile cancels the step on carry set. Widths at exit depend on the
+; path: X stays 8-bit when no margin test passed (mapChangeState, no step, carry clear), and the
+; Move_CancelIfOtherLeavesY tail exit leaves A 16-bit unless it cancelled.
 Party_LimitToScreen:
     sep #$30
     .a8
@@ -1083,7 +1085,7 @@ Actor_ApplyMove:
     sta a:.loword(actors+Actor::lastGroundEffect),x
     sta a:.loword(actors+Actor::groundEffect),x
     lda z:targetTileProps2+1
-    sta a:.loword(actors+73),x
+    sta a:.loword(actors+Actor::groundEventHigh),x
 @stepX:
     lda z:moveSpeedX
     sta z:cameraStepX

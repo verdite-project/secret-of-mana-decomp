@@ -61,3 +61,5 @@ C2:B073 .loword(actors+1*.sizeof(Actor)+Actor::xSpeed)
 C2:B076 .loword(actors+2*.sizeof(Actor)+Actor::xSpeed)
 C2:B07C .loword(actors+1*.sizeof(Actor)+Actor::zSpeed)
 C2:B07F .loword(actors+2*.sizeof(Actor)+Actor::zSpeed)
+# Trigger_SetupForMap: X = the map's trigger list (Map_TriggerPointers word, bank $C8) (struct2)
+C0:BEF0 ^Map_TriggerPointers << 16

@@ -36,8 +36,8 @@ C6:44DB head Sets the mode 7 matrix from sceneAngle and the scales: M7A = cos / 
 C6:44DB head   M7B = sin / sceneScaleA, M7C = -sin / sceneScaleD, M7D = cos / sceneScaleD (sine table
 C6:44DB head   Mode7Scene_Sine, 72 words, cosine = entry + $12).
 C6:4556 head Out: A = sceneMathValue (sine) divided by A (sign of the sine kept, positive results
-C6:4556 head   capped at $7FFF); 24-step long division of |sine| * $100 by A. sceneMathValue kept,
-C6:4556 head   X = 0. A 16-bit.
+C6:4556 head   capped at $7FFF); 24-step long division of |sine| * $80 by A (the 48-bit rol chain
+C6:4556 head   stops one shift short of * $100). sceneMathValue kept, X = 0. A 16-bit.
 C6:459C head Waits for the start of the next vblank (HVBJOY bit 7, DB = 0).
 C6:45A9 head Same as Mode7Scene_WaitVblank with long addressing (used while DB = $C6).
 C6:45BA head Fades the screen out: two frames, then INIDISP brightness $0F down to 0, one step a frame.
@@ -81,7 +81,7 @@ CC:0900 head   byte is $7D: sets DB = $7E (restored on exit), dialogueCode = $7D
 CC:0900 head   busy), dialogueDmaFlags = 1, and runs step creditsStep of Credits_StepHandlers. Ui_Init
 CC:0900 head   sets the step to 6 (Credits_LoadTiles), which falls back to 0; then LoadFont, ClearScreen,
 CC:0900 head   PrintLine, ScrollLine (back to PrintLine per row), ScrollOut, Finish. JSL, 8-bit A, 16-bit X.
-CC:091D head Step 0: decompresses the staff-roll font (TitleFont_Lz) to 7E:9400 (Lz_DecompressFar), queues
+CC:091D head Step 0: decompresses the staff-roll font (TitleFont_Lz) to uiTileStaging (Lz_DecompressFar), queues
 CC:091D head   it for VRAM $4800 ($400 bytes, tilemap $800 bytes, dialogueRequests bits 0-2), starts at
 CC:091D head   row offset 2 and copies the first text block (Credits_CopyBlock). Next step.
 CC:095C head Step 1: clears creditsTilemap, requests its upload (dialogueRequests bits 2 and 6), sets

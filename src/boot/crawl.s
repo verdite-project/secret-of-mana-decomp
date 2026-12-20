@@ -737,11 +737,11 @@ Crawl_StopHdma:
     .a8
     ldx a:.loword(crawlScrollHdma)
     jsr Dma_FreeRequest
-    ldx #$004A
+    ldx #.loword(titleGradientSlots+8)
     jsr Title_StopHdmaTable
-    ldx #$0046
+    ldx #.loword(titleGradientSlots+4)
     jsr Title_StopHdmaTable
-    ldx #$0042
+    ldx #.loword(titleGradientSlots)
     jsr Title_StopHdmaTable
     ldx a:.loword(titleCgaddHdma)
     jsr Dma_FreeRequest
@@ -875,11 +875,11 @@ Caption_StopHdma:
     .i16
     sep #$20
     .a8
-    ldx #$004A
+    ldx #.loword(titleGradientSlots+8)
     jsr Title_StopHdmaTable
-    ldx #$0046
+    ldx #.loword(titleGradientSlots+4)
     jsr Title_StopHdmaTable
-    ldx #$0042
+    ldx #.loword(titleGradientSlots)
     jsr Title_StopHdmaTable
     ldx a:.loword(titleCgaddHdma)
     jsr Dma_FreeRequest

@@ -243,13 +243,13 @@ ManaBeast_HitAllCharacters:
     .a8
     ldx z:<setupCurIndex
     lda f:SetupObj_BitMasks,x
-    sta z:<setupScratch
+    sta z:<selfHitBit
     ora a:.loword(actors+Actor::pendingHits)
     sta a:.loword(actors+Actor::pendingHits)
-    lda z:<setupScratch
+    lda z:<selfHitBit
     ora a:.loword(actors+$200+Actor::pendingHits)
     sta a:.loword(actors+$200+Actor::pendingHits)
-    lda z:<setupScratch
+    lda z:<selfHitBit
     ora a:.loword(actors+$400+Actor::pendingHits)
     sta a:.loword(actors+$400+Actor::pendingHits)
     ldx z:<setupCurObject
@@ -864,11 +864,11 @@ ManaBeast_QueueMapUpload:
     asl a
     asl a
     asl a
-    sta z:<setupScratch
+    sta z:<mapUploadOffset
     clc
     adc #$4000
     sta a:setupMapUploadSource
-    lda z:<setupScratch
+    lda z:<mapUploadOffset
     sta a:setupMapUploadDest
     rts
 
@@ -1114,44 +1114,44 @@ ManaBeast_TriggerDefeatEvent:
 ManaBeast_UpdateMatrix:
     ldx z:<setupCurObject
     lda a:ManaBeast::scale,x
-    sta z:<setupScratch
+    sta z:<matrixScale
     lda a:ManaBeast::angle,x
     jsr Math_Sin
-    sta z:<(setupScratch+2)
+    sta z:<matrixSin
     ldx z:<setupCurObject
     lda a:ManaBeast::angle,x
     jsr Math_Cos
-    sta z:<(setupScratch+4)
-    lda z:<(setupScratch+4)
+    sta z:<matrixCos
+    lda z:<matrixCos
     sta z:<mathOperandA
-    lda z:<setupScratch
+    lda z:<matrixScale
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
-    sta z:<(setupScratch+6)
-    lda z:<(setupScratch+2)
+    sta z:<matrixA
+    lda z:<matrixSin
     sta z:<mathOperandA
-    lda z:<setupScratch
+    lda z:<matrixScale
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
-    sta z:<(setupScratch+8)
-    lda z:<(setupScratch+2)
+    sta z:<matrixB
+    lda z:<matrixSin
     eor z:<setupAllOnes
     inc a
     sta z:<mathOperandA
-    lda z:<setupScratch
+    lda z:<matrixScale
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
-    sta z:<(setupScratch+10)
-    lda z:<(setupScratch+6)
+    sta z:<matrixC
+    lda z:<matrixA
     sta a:setupMode7Matrix
-    lda z:<(setupScratch+8)
+    lda z:<matrixB
     sta a:setupMode7Matrix+2
-    lda z:<(setupScratch+10)
+    lda z:<matrixC
     sta a:setupMode7Matrix+4
-    lda z:<(setupScratch+6)
+    lda z:<matrixA
     sta a:setupMode7Matrix+6
     rts
 
@@ -1160,52 +1160,52 @@ ManaBeast_UpdateMatrix:
 ManaBeast_UpdateMatrixXY:
     ldx z:<setupCurObject
     lda a:ManaBeast::scale,x
-    sta z:<setupScratch
+    sta z:<matrixScaleX
     lda a:ManaBeast::angle,x
-    sta z:<(setupScratch+2)
+    sta z:<matrixScaleY
     lda a:ManaBeast::spin,x
     jsr Math_Sin
-    sta z:<(setupScratch+4)
+    sta z:<xyMatrixSin
     ldx z:<setupCurObject
     lda a:ManaBeast::spin,x
     jsr Math_Cos
-    sta z:<(setupScratch+6)
+    sta z:<xyMatrixCos
     sta z:<mathOperandA
-    lda z:<setupScratch
+    lda z:<matrixScaleX
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
-    sta z:<(setupScratch+8)
-    lda z:<(setupScratch+4)
+    sta z:<xyMatrixA
+    lda z:<xyMatrixSin
     sta z:<mathOperandA
-    lda z:<setupScratch
+    lda z:<matrixScaleX
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
-    sta z:<(setupScratch+10)
-    lda z:<(setupScratch+4)
+    sta z:<xyMatrixB
+    lda z:<xyMatrixSin
     eor z:<setupAllOnes
     inc a
     sta z:<mathOperandA
-    lda z:<(setupScratch+2)
+    lda z:<matrixScaleY
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
-    sta z:<(setupScratch+12)
-    lda z:<(setupScratch+6)
+    sta z:<xyMatrixC
+    lda z:<xyMatrixCos
     sta z:<mathOperandA
-    lda z:<(setupScratch+2)
+    lda z:<matrixScaleY
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
-    sta z:<(setupScratch+14)
-    lda z:<(setupScratch+8)
+    sta z:<xyMatrixD
+    lda z:<xyMatrixA
     sta a:setupMode7Matrix
-    lda z:<(setupScratch+10)
+    lda z:<xyMatrixB
     sta a:setupMode7Matrix+2
-    lda z:<(setupScratch+12)
+    lda z:<xyMatrixC
     sta a:setupMode7Matrix+4
-    lda z:<(setupScratch+14)
+    lda z:<xyMatrixD
     sta a:setupMode7Matrix+6
     rts
 
@@ -1246,23 +1246,23 @@ ManaBeastGlow_Cycle:
 ; Rotates sprite colours 12-15 of sprite rows 5 and 6 one place (spritePaletteShadow).
 ManaBeastGlow_RotateColors:
     lda a:spritePaletteShadow+190
-    sta z:<setupScratch
+    sta z:<wrappedColour
     lda a:spritePaletteShadow+188
     sta a:spritePaletteShadow+190
     lda a:spritePaletteShadow+186
     sta a:spritePaletteShadow+188
     lda a:spritePaletteShadow+184
     sta a:spritePaletteShadow+186
-    lda z:<setupScratch
+    lda z:<wrappedColour
     sta a:spritePaletteShadow+184
     lda a:spritePaletteShadow+222
-    sta z:<setupScratch
+    sta z:<wrappedColour
     lda a:spritePaletteShadow+220
     sta a:spritePaletteShadow+222
     lda a:spritePaletteShadow+218
     sta a:spritePaletteShadow+220
     lda a:spritePaletteShadow+216
     sta a:spritePaletteShadow+218
-    lda z:<setupScratch
+    lda z:<wrappedColour
     sta a:spritePaletteShadow+216
     rts

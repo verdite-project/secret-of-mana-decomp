@@ -128,9 +128,9 @@ WeaponLevels_FillTopStrip:
 Menu_DrawCharacterName:
     .a8
     lda #$57
-    sta a:.loword(menuOam)
+    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::posX)
     lda f:menuCharacter
-    sta a:.loword(menuOam+1)
+    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::posY)
     .i16
     ldx #$0002
     phx

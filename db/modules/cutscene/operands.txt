@@ -54,3 +54,5 @@ C6:4281 $0009
 # ctx-c: X = $800..1 clears the tilemap from its first byte
 C9:FDDF .loword(creditsTilemap-1)
 CC:095F .loword(creditsTilemap-1)
+# Credits_LoadFont: Lz_DecompressFar destination (bank $7E from B)
+CC:0925 .loword(uiTileStaging)

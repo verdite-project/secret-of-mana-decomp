@@ -86,11 +86,11 @@ C2:07C7 head has the character's bit (the object already hit it).
 C2:0855 head Loads character Y's (0-2) weapon box to $56-$5C, centred on xPos, yPos (height * 2 to $64). Out: carry set
 C2:0855 head if the character's slotState is not 1, its struckMask already has this object's bit (it already struck the
 C2:0855 head object), or it has no weapon box.
-C2:08BC head Out: A = (|dx| + |dy| from the current object to actor slot A) / 16 - 1, clamped 0-4; z:$99 = the
+C2:08BC head Out: A = (|dx| + |dy| from the current object to actor slot A) / 16 - 1, clamped 0-4; targetDistance = the
 C2:08BC head distance; X = setupCurObject.
-C2:08D9 head Out: A = (distance to actor A) / 16; z:$99 = the distance.
+C2:08D9 head Out: A = (distance to actor A) / 16; targetDistance = the distance.
 C2:08E3 head Out: A = |dx| + |dy| from the current object to actor slot A (low byte).
-C2:08F1 head Out: A = |dx| + |dy| from the current object to actor X; z:$95 = |dx|, z:$97 = |dy|.
+C2:08F1 head Out: A = |dx| + |dy| from the current object to actor X; distanceX = |dx|, distanceY = |dy|.
 C2:091D head Out: A = the 4-way direction from the current object to actor slot A (Math_Direction4). X = setupCurObject.
 C2:0941 head Out: A = the 8-way direction from the current object to actor slot A (Math_Direction8). X = setupCurObject.
 C2:0965 head Out: A = the 256-step angle from the current object to actor slot A (Math_Angle256). X = setupCurObject.
@@ -101,7 +101,7 @@ C2:09B4 head capped at 4: 1 = more than half hp left, 2 = at most 1/2, 3 = at mo
 C2:09B4 head Bigger = more damaged. hp = 0 on a live object would leave mathResult unchanged (divide by zero).
 C2:09D6 head Unreferenced. Classifies the status word of actor slot A masked with Y: bit 15 -> 0, bit 9 -> 1,
 C2:09D6 head bits 0-6 -> 2, bits 7-8 -> 3, bits 10-12 -> 4, bits 13-14 -> 5 (first match), $FFFF if none or status = 0.
-C2:09D6 head In: A = slot (low byte), Y = mask (kept in setupScratch).
+C2:09D6 head In: A = slot (low byte), Y = mask (kept in statusMask).
 C2:0A25 head Unreferenced. A = 0 if actor slot A has a non-zero attackLevel, else $FFFF. In: A = slot (low byte).
 C2:0A47 head Steps the object by xSpeed then ySpeed; a step that hits the map or a character is undone,
 C2:0A47 head and unless A bit 0 is set the object is nudged along the other axis to slide round corners.
@@ -153,13 +153,13 @@ C2:0E9B head Stores, for each character 0-2, |dx| and |dy| (max $80) from the ob
 C2:0E9B head +2 of each triple has bit 7 if the character is right of it, bit 6 if below.
 C2:0F27 head Records strikes both ways, then runs the combat update (Stub_Combat_UpdateActor): result 1 shows the
 C2:0F27 head number (Actor_ShowNumberFar, X = the object's actor offset), 2 starts a hit reaction. In: none (uses setupCurObject).
-C2:0F59 head For a hit of kind 8 or 9 (high byte of z:$56): sets hitReaction bit 0 plus bits 5-7 from
+C2:0F59 head For a hit of kind 8 or 9 (high byte of combatResult): sets hitReaction bit 0 plus bits 5-7 from
 C2:0F59 head bits 4-6, and colorCycle = $C0.
-C2:0F83 head Calls the object's updateHandler through JMP (setupWorkPtr) after counting stateTimer and
+C2:0F83 head Calls the object's updateHandler through JMP (handlerVector) after counting stateTimer and
 C2:0F83 head frameCounter. The handler returns by RTS to SetupObj_UpdateAll with carry set to free the
 C2:0F83 head record. In: X = object, 16-bit A/X/Y.
 C2:0F91 head Draws one object. In: X = record offset from 7E:E000. Sets the current object, scrolls the BG
-C2:0F91 head for a SETUPOBJ_BG_FRAME object, skips non-LOW_CELLS objects while mapEntityMode bit 6, runs
+C2:0F91 head for a SETUPOBJ_BG_FRAME object, skips objects without SETUPOBJ_LOW_CELLS while mapEntityMode bit 6, runs
 C2:0F91 head the colour commands and the action handler, handles flicker (SETUPOBJ_DRAW_FLICKER: every
 C2:0F91 head other frame hidden), then emits the sprite pieces at oamIndex and sets setupDrawnFlag.
 C2:0FB9 eol mapEntityMode bit 6
@@ -171,14 +171,14 @@ C2:10D2 head Colour command A (8-bit), argument in B: $80 restores the rows from
 C2:10D2 head (SetupObj_LoadColorSet); both then clear the command byte at Y. $B4 rotates colours (SetupObj_RotateRowColors),
 C2:10D2 head $C0 flashes (SetupObj_FlashRows), $C1 ends the flash (SetupObj_EndFlash). Rows: paletteRows up to 4, ending
 C2:10D2 head at 0. In: X = object, Y = the command byte (colorCycle or colorCycle+2). Out: X = setupCurObject.
-C2:1135 head Copies colours 1-7 of colour set z:$46 (Pal_Sprites + 30 * set) to palette row A of bgPaletteShadow.
+C2:1135 head Copies colours 1-7 of colour set colourSetId (Pal_Sprites + 30 * set) to palette row A of bgPaletteShadow.
 C2:1135 head 8-bit A in and out; X preserved.
-C2:1171 head Rotates the colour range z:$46 (high nibble = first, low = last colour) in each paletteRows row.
+C2:1171 head Rotates the colour range colourRange (high nibble = first, low = last colour) in each paletteRows row.
 C2:1187 head Rotates colours first-last of palette row A one step up in bgPaletteShadow. 8-bit A in/out.
 C2:11C7 head Copies palette id 1 (Setup_CopyPaletteRow) over each paletteRows row (up to 4) and sets the command byte at
 C2:11C7 head Y to $C1, so the next frame ends the flash. Out: X = setupCurObject.
 C2:11EC head Sets colorCycle = $80, so the next frame restores the rows.
-C2:11F4 head Applies gravity (SETUPOBJ_DRAW_GRAVITY), then calls actionHandler through JMP (setupWorkPtr),
+C2:11F4 head Applies gravity (SETUPOBJ_DRAW_GRAVITY), then calls actionHandler through JMP (handlerVector),
 C2:11F4 head unless event flag 255 bit 0, dialogueRequests bit 6, effectState $C0 or no handler.
 C2:1226 head Adds zSpeed to z (clamped at 0, which also stops the fall) and setupGravity to zSpeed.
 C2:125B head For a SETUPOBJ_SOLID object below z $40 with a sizeIndex: tests each character against the object's box
@@ -196,10 +196,10 @@ C2:1394 head In: X = object, 16-bit A.
 C2:13AD head Counts animDelay down and steps the script at 0; SETUPOBJ_CELL_TILES objects allocate their
 C2:13AD head frame cells and rebuild the frame every frame, others only on a step.
 C2:13EB head Runs commands (odd bytes, SetupObj_RunAnimCommand) up to the next frame entry: frame pointer (2 bytes, even
-C2:13EB head low byte) and delay; stores animPos. Scripts from SetupAnim_ScriptTable[animScript], bank C1 (setupWorkPtr+2).
+C2:13EB head low byte) and delay; stores animPos. Scripts from SetupAnim_ScriptTable[animScript], bank C1 (spriteScriptPtr+2).
 C2:13EB head In: X = object, 8-bit A. Out: 16-bit A.
 C2:1425 head Runs sprite script command A (odd, $01-$33) through ObjAnim_CommandHandlers. In: Y = the
-C2:1425 head position after the command byte; commands read arguments with [setupWorkPtr],y.
+C2:1425 head position after the command byte; commands read arguments with [spriteScriptPtr],y.
 C2:142E head 26 command handlers for the sprite script, indexed by command byte & $FE.
 C2:1462 head Script command: flips the object horizontally (toggles SETUPOBJ_HFLIP).
 C2:146E head Script command: toggles SETUPOBJ_VFLIP.
@@ -217,12 +217,12 @@ C2:15B7 head points (x + w, y), (x - w, y), (x, y + h), (x, y - h) around (mapX,
 C2:15B7 head SetupObj_MapBoxSizes by sizeIndex (contact bits 1, 4, 2, 8). Also reads its ground layer. Collision map 7F:0000,
 C2:15B7 head tile attributes 7F:B800, each +$4000/+$400 for flag bit 1 and again for bit 15 of actor 0's layerFlags word.
 C2:15B7 head Out: X = setupCurObject (not on the off-map exit).
-C2:1683 head Stores the layer bits (0-1) of the tile under ($3C, $3E) in the object's layerFlags.
+C2:1683 head Stores the layer bits (0-1) of the tile under (footX, footY) in the object's layerFlags.
 # --- more sprite script commands
-C2:16B6 head Out: carry set if the tile at ($6C, $6E) is a wall for the object: (attribute bits 0-1 | layerFlags) = 3, or
-C2:16B6 head the high nibble of attribute byte 2 is 1; then contactBits |= z:$70, the direction is blocked
+C2:16B6 head Out: carry set if the tile at (probeX, probeY) is a wall for the object: (attribute bits 0-1 | layerFlags) = 3, or
+C2:16B6 head the high nibble of attribute byte 2 is 1; then contactBits |= probeDirBit, the direction is blocked
 C2:16B6 head (SetupObj_SetBlockedDir) and X = setupCurObject.
-C2:1706 head Records direction z:$70 (1 right, 2 down, 4 left, 8 up) in blockedDirs, clearing the opposite one
+C2:1706 head Records direction probeDirBit (1 right, 2 down, 4 left, 8 up) in blockedDirs, clearing the opposite one
 C2:1706 head (SetupObj_DirKeepMasks). Out: X = setupCurObject.
 C2:1723 head Out: carry set if the SETUPOBJ_SOLID object (z below $40; box SetupObj_BodyBoxes by sizeIndex at mapX,
 C2:1723 head mapY + groundOffset) overlaps a character with slotState 1 and status bit 15 clear. X = setupCurObject.
@@ -245,8 +245,8 @@ C2:1906 head Script command (x, y, n bytes): sets the linked actor's xSpeed, ySp
 C2:1933 head Script command (script word, dx, dy): spawns a child (SetupChild_Update, object; flags = parent flags & $88E7
 C2:1933 head | $0220) at the offset with sprite script n; params = parent record, dx, dy. The allocation's carry is not
 C2:1933 head checked: with no free record the fields are written at X = 9.
-C2:1978 head Reads a signed dx, dy (mirrored by the flip flags) and returns the child position in $9F/$A1,
-C2:1978 head z in $9D, the parent record in $A3.
+C2:1978 head Reads a signed dx, dy (mirrored by the flip flags) and returns the child position in childX / childY,
+C2:1978 head z in childZ, the parent record in childParent.
 C2:19CE head Script command: clears the frame map buffer 7F:BC00-BFFF by fixed-source DMA.
 C2:1A06 head Script command: sets SETUPOBJ_DRAW_FLICKER.
 C2:1A12 head Script command: clears SETUPOBJ_DRAW_FLICKER and SETUPOBJ_DRAW_HIDDEN.
@@ -265,13 +265,13 @@ C2:1A91 head full; X = setupCurObject, 16-bit A and index.
 C2:1ACA head As SetupObj_AllocateCellsLow for the high slots ($30-$4C).
 C2:1B03 head Finds the cell's slot or registers it in a free low slot. In: A = tile number.
 C2:1B18 head Finds the cell's slot or registers it in a free high slot. In: A = tile number.
-C2:1B2D head z:$68 = the 16x16 cell key of tile A ((A & $1E0) / 4 | (A & $0F) / 2); z:$6C = A.
-C2:1B41 head Out: carry clear if cell z:$68 is in a low slot (0 to cellLowNext - 1). 8-bit A.
-C2:1B53 head Out: carry clear if cell z:$68 is in a high slot ($30 to cellHighNext - 1). 8-bit A.
+C2:1B2D head cellKey = the 16x16 cell key of tile A ((A & $1E0) / 4 | (A & $0F) / 2); cellTile = A.
+C2:1B41 head Out: carry clear if cell cellKey is in a low slot (0 to cellLowNext - 1). 8-bit A.
+C2:1B53 head Out: carry clear if cell cellKey is in a high slot ($30 to cellHighNext - 1). 8-bit A.
 C2:1B65 head Out: A = the first low slot from cellLowNext that is free (bit 7 set, not $80/$FE), carry
 C2:1B65 head clear; carry set if none.
 C2:1B7F head Out: A = the first high slot from cellHighNext holding $80 (free), carry clear; else carry set.
-C2:1B93 head Registers cell z:$68 in low slot A (cellSlotOfTile, cellSlotTiles) and queues its upload: source 7F:2000 +
+C2:1B93 head Registers cell cellKey (tile cellTile) in low slot A (cellSlotOfTile, cellSlotTiles) and queues its upload: source 7F:2000 +
 C2:1B93 head tile * 32 (+$2000 more from tile $100), VRAM $6000 + SetupObj_CellVramTiles[slot] * 16; cellLowNext = slot + 1.
 C2:1B93 head Out: carry set, nothing queued and cellLowNext unchanged, if 22 uploads are already queued this frame.
 C2:1BE5 head As SetupObj_RegisterCellLow, for a high slot (advances cellHighNext).
@@ -280,7 +280,7 @@ C2:1C37 head Builds the current frame from framePtr. If bit 7 of the frame's sec
 C2:1C37 head count byte and the pieces become the piece list at setupCurPieces (SetupObj_BuildPieceList). Otherwise a
 C2:1C37 head BG frame: block count byte, setupBgFrameX/Y words, then the blocks (SetupObj_DrawBgFrameBlocks). Then the
 C2:1C37 head frame's boxes that follow (SetupObj_LoadFrameBoxes). In: X = object.
-C2:1CA4 head Draws z:$66 BG blocks (6 bytes each: column/row word, width/height word, data pointer in C1).
+C2:1CA4 head Draws bgBlockCount BG blocks (6 bytes each: column/row word, width/height word, data pointer in C1).
 C2:1CCF head Draws one BG block into the frame map 7F:BC00 ($40-byte rows): copied raw (first byte 0) or
 C2:1CCF head unpacked with the mask-and-history scheme; Mode 7 objects use 1-byte cells (upload mode 2),
 C2:1CCF head others 2-byte (mode 1). Also sets the BG scroll and screen position like SetupObj_ScrollBgToObject.
@@ -301,7 +301,7 @@ C2:1FB5 head uses the low-priority attribute. Off-screen pieces are dropped.
 C2:2005 head Copies mapX/mapY to xPos/yPos and computes screenX/screenY by subtracting the camera chosen
 C2:2005 head by SETUPOBJ_CAMERA_MASK (with vertical wrap); SETUPOBJ_FIXED_SCREEN_Y keeps screenY; height
 C2:2005 head = z / 2.
-C2:206D head Writes one piece to OAM slot z:$95. Out: carry set if it is off screen (not written).
+C2:206D head Writes one piece to OAM slot pieceOamSlot. Out: carry set if it is off screen (not written).
 C2:2081 head As SetupObj_EmitPiece with priority bit 13 cleared.
 C2:2095 head OAM x of the piece (signed byte + setupScreenX). Out: carry set (and setupPieceCount
 C2:2095 head decremented) if outside -32..255.
@@ -350,11 +350,11 @@ C2:2476 head for list position k (MaskHist_UnpackToRam). Called by SetupObj_Spaw
 C2:24C3 head Unpacks graphics entry A (8-byte records in SetupGfx_Entries: source bank, dest bank, source, dest, size)
 C2:24C3 head to RAM with the mask-and-history scheme (MaskHist_UnpackToRam).
 C2:24F1 head Mask-and-history unpacker to RAM: per mask byte (MSB first) a set bit reads a literal, a
-C2:24F1 head clear bit repeats the byte two back. In: setupSrcPtr, setupDestPtr, z:$68 = size; skips
+C2:24F1 head clear bit repeats the byte two back. In: setupSrcPtr, setupDestPtr, unpackSize = size; skips
 C2:24F1 head 7F:4000-5FFF. 16-bit A, uses 8-bit X/Y internally.
 C2:2534 head Unpacks graphics entry A to VRAM (dest word = VRAM address).
 C2:255E head Mask-and-history unpacker to VRAM, alternating low and high bytes (VMDATAL first, then VMDATAH). Sets DB = $00
-C2:255E head for the register stores and restores it. In: setupSrcPtr, z:$68 = size; VMADD already set.
+C2:255E head for the register stores and restores it. In: setupSrcPtr, unpackSize = size; VMADD already set.
 C2:25AD head Unpacks graphics entry A to the VRAM high bytes only.
 C2:25D7 head Mask-and-history unpacker writing only VMDATAH. Sets DB = $00 for the register stores and restores it.
 C2:2614 head LZ-decompresses entry A to 7F:6000 (Lz_DecompressFar), then MaskHist_UnpackToVram.
@@ -370,8 +370,8 @@ C2:272D head In: A = mode (0 = one-shot), X = palette id, Y = row and options. C
 C2:274C head Handler of the palette task: in one-shot mode copies one colour (option bit 15) or the whole
 C2:274C head palette id into the row and frees itself (carry set); otherwise runs the state routine for
 C2:274C head its state from SetupObj_PaletteTaskStates (or ...Alt when option bit 15 is set).
-C2:27CE head State routines of the palette task (they run on into object: C2:27F2 and up).
-C2:27E4 head State routines of the palette task with option bit 15 (C2:28FA and up).
+C2:27CE head State routines of the palette task (they run on into object: PaletteFade_StartRow and up).
+C2:27E4 head State routines of the palette task with option bit 15 (PaletteFade_StepsColors0To3 and up).
 C2:051C head Out: carry set if byte +$35 of the record (Actor: high byte of entityOffset; SetupObject: the byte
 C2:051C head after hitReaction) is non-zero, and the byte is cleared; carry clear otherwise. In: X = record.
 C2:051C head Used as an action end test (SetupObj_TestEntityOffsetHigh) and, ignoring the carry, by
@@ -388,14 +388,14 @@ C2:0A43 head Unreferenced: returns A = $FFFF (copy of Unused_SetupObj_ReturnMinu
 C2:27F2 head Palette task state 0 (SetupObj_PaletteTaskStates): prepares the fade of a whole palette row.
 C2:27F2 head   rowAddress = bgPaletteShadow row (7E:0600 + 32 * low byte of target); the row's 16 colours are split
 C2:27F2 head   into record + $100 (currentRgb), the 16 colours of paletteId (SetupGfx_PaletteAddrs, bank $C2, copied
-C2:27F2 head   to setupScratch first) into record + $160 (targetRgb). In: setupCurObject. Out: state = 1, carry clear.
+C2:27F2 head   to fadeTargetColours first) into record + $160 (targetRgb). In: setupCurObject. Out: state = 1, carry clear.
 C2:285B head Palette task state 0 with option bit 15 (SetupObj_PaletteTaskStatesAlt): the same for one colour (index
 C2:285B head   in bits 8-11 of target, row in bits 0-3): rowAddress points at that colour; it is split into
-C2:285B head   record + $30, the same colour of paletteId (one word, MVN to setupScratch) into record + $36.
+C2:285B head   record + $30, the same colour of paletteId (one word, MVN to fadeTargetColourCopy) into record + $36.
 C2:285B head   In: setupCurObject. Out: state + 1, carry clear.
 C2:28C6 head Splits BGR555 colours into three 8.8 words each, in the order blue, green, red (component << 8).
-C2:28C6 head   In: setupWorkPtr = source colours (not advanced), setupSrcPtr = destination (advanced by 6 per colour),
-C2:28C6 head   setupWorkArea+42 = source byte count (2 per colour). Switches to 8-bit index and back.
+C2:28C6 head   In: fadeColourPtr = source colours (not advanced), setupSrcPtr = destination (advanced by 6 per colour),
+C2:28C6 head   fadeByteCount = source byte count (2 per colour). Switches to 8-bit index and back.
 C2:28FA head Palette task state 1: per-step deltas of colours 0-3 (PaletteFade_ComputeSteps over 24 bytes). State + 1, carry clear.
 C2:2913 head Palette task state 2: per-step deltas of colours 4-7. State + 1, carry clear.
 C2:2934 head Palette task state 3: per-step deltas of colours 8-11. State + 1, carry clear.
@@ -403,21 +403,21 @@ C2:2955 head Palette task state 4: per-step deltas of colours 12-15. State + 1, 
 C2:2976 head Palette task state 1 (one colour): per-step deltas of its three components; state = 2, carry clear.
 C2:2992 head Palette task states 2-4 of the one-colour fade: nothing to do, state + 1, carry clear.
 C2:2999 head Replaces each target component word with (target - current) / stepsLeft (Math_DivideSigned16).
-C2:2999 head   In: X = task record (stepsLeft), setupWorkPtr = current components, setupSrcPtr = target components
-C2:2999 head   (overwritten with the deltas), setupWorkArea+42 = byte count. Uses setupWorkArea+44; 8-bit index inside.
+C2:2999 head   In: X = task record (stepsLeft), fadeColourPtr = current components, setupSrcPtr = target components
+C2:2999 head   (overwritten with the deltas), fadeByteCount = byte count. Uses fadeStepCount; 8-bit index inside.
 C2:29BD head Palette task state 5: adds the deltas to the 16 current colours and writes them joined
 C2:29BD head   (PaletteFade_JoinColors) to rowAddress; when stepsLeft counts down to 0, state + 1. Carry clear.
 C2:29EA head Palette task state 5 (one colour): the same for the one colour.
-C2:2A17 head Adds the words at (setupSrcPtr) to the words at (setupWorkPtr); setupWorkArea+42 = byte count.
-C2:2A27 head Joins 8.8 blue, green, red words at (setupWorkPtr) into BGR555 colours stored at (setupSrcPtr), which
-C2:2A27 head   is advanced by 2 per colour; setupWorkArea+42 = source byte count (6 per colour). Uses setupWorkArea+44.
+C2:2A17 head Adds the words at (setupSrcPtr) to the words at (fadeColourPtr); fadeByteCount = byte count.
+C2:2A27 head Joins 8.8 blue, green, red words at (fadeColourPtr) into BGR555 colours stored at (setupSrcPtr), which
+C2:2A27 head   is advanced by 2 per colour; fadeByteCount = source byte count (6 per colour). Uses joinedColour.
 C2:2A57 head Palette task state 6: the fade is done; carry set frees the record.
 C2:2A59 head Cosine of a 1024-step angle: adds $100 (a quarter turn, high byte incremented with M = 8) and falls
 C2:2A59 head   into Math_Sin. In: A = angle. Out: A = cos in 8.8, -$100..$100.
 C2:2A60 head Sine of a 1024-step angle. In: A = angle (bits 0-9 used). Out: A = sin in 8.8, -$100..$100; X clobbered.
 C2:2A67 head Sine for an angle 0-$3FF: the second half (>= $200) is the negated first half.
 C2:2A7B head Sine for an angle 0-$1FF: angles from $FF up are mirrored ($200 - A) onto the first quarter.
-C2:2A7B head   Uses setupWorkArea+42 as scratch.
+C2:2A7B head   Keeps the angle in mirroredAngle.
 C2:2A92 head Quarter-wave sine table lookup: A = angle 0-$FF; below $F6 the byte of Math_SineQuarterBytes at A,
 C2:2A92 head   else $100 (1.0). Out: A 16-bit, X = angle.
 C2:2AA6 head Unsigned 8 x 8 multiply with the CPU multiplier: mathResult (word) = mathOperandA * mathOperandB (low bytes).
@@ -450,7 +450,7 @@ C2:2D69 head Signed 16 / 16 divide: Math_Divide16 on the magnitudes, quotient ne
 C2:2D69 head   remainder takes the dividend's sign. Out: A = 0 (Z set), $FFFF on a zero divisor.
 C2:2DA5 head Signed 32 / 32 divide (Math_Divide32 on the magnitudes, signs as in Math_DivideSigned16).
 C2:2DF9 head Integer square root: mathOperandB (word) = floor(sqrt(mathOperandA, 32 bits)), two bits per step;
-C2:2DF9 head   setupWorkArea+14 holds the remainder. mathOperandA is consumed. Returns with 16-bit index.
+C2:2DF9 head   sqrtRemainder holds the remainder. mathOperandA is consumed. Returns with 16-bit index.
 C2:2E2A head Direction (0-3) from the point (mathResult, mathRemainder) to (mathOperandA, mathOperandB):
 C2:2E2A head   quadrant, then which axis is longer. Out: A = 0-3 (as SetupObj_GetDirection4ToTarget returns it).
 C2:2E50 head Direction (0-7) from (mathResult, mathRemainder) to (mathOperandA, mathOperandB): quadrant * 2 plus the
@@ -466,12 +466,12 @@ C2:2EF4 head   In: mathOperandA = |dx|, mathOperandB = |dy|. Uses mathResult and
 C2:2F1A head mathSector = an angle 0-$3E inside the quadrant: $1F - min(|dx| / |dy|, 31) when |dx| >= |dy|, else
 C2:2F1A head   $1F + min(|dy| / |dx|, 31) (Math_Divide16; |dx| = 0 counts as 31). In: mathOperandA = |dx|,
 C2:2F1A head   mathOperandB = |dy|. With |dy| = 0 the divide is refused and the stale mathResult (the origin x) is used.
-C2:2F61 head Unit vector from (setupScratch+0, +4) to (setupScratch+8, +12): dx / distance into setupScratch+16 (fraction)
-C2:2F61 head   and +18 (integer), dy / distance into +20 / +22 (16.16 fixed point, Math_DivideSigned32), distance into
-C2:2F61 head   +24 (Math_Distance). A vertical vector (dx = 0) gives 0 and +-1.0 directly. +8 / +12 are overwritten
+C2:2F61 head Unit vector from (vecFromX, vecFromY) to (vecToX, vecToY): dx / distance into unitX (fraction word
+C2:2F61 head   then integer word), dy / distance into unitY (16.16 fixed point, Math_DivideSigned32), distance into
+C2:2F61 head   vecLength (Math_Distance). A vertical vector (dx = 0) gives 0 and +-1.0 directly. vecToX / vecToY are overwritten
 C2:2F61 head   with dx, dy.
-C2:2FCC head setupScratch+24 = sqrt(dx^2 + dy^2) for dx = setupScratch+8, dy = setupScratch+12 (Math_MultiplySigned16,
-C2:2FCC head   Math_SquareRoot32); setupScratch+16 to +26 are used as scratch.
+C2:2FCC head vecLength = sqrt(dx^2 + dy^2) for dx = vecToX, dy = vecToY (Math_MultiplySigned16,
+C2:2FCC head   Math_SquareRoot32); squareSum and dxSquared (over unitX / unitY) are used as scratch.
 C2:300B head Random number in 0..A: SetupRng_NextByte * (A + 1) / 256; with A = 0 the byte itself (0-255).
 C2:300B head   In: A = range (low byte). Out: A = result; returns with 16-bit A and index, X clobbered.
 C2:300B head   Works with DB = $00 or $7E (setupRngTable is in the low 8 KB).
@@ -509,14 +509,14 @@ C2:31F7 head Child state 1: position = parent (params+0) mapX + params+2, mapY +
 C2:31F7 head   its sprite script has ended.
 C2:3224 head Nearest character: of slots 0-2 with slotState 1 and not STATUS_DEAD, the one with the smallest
 C2:3224 head   |dx| + |dy| to the current object (SetupObj_GetDistanceTo). Out: A = slot (0 if none),
-C2:3224 head   setupTemp = its distance ($7FFF if none), X = setupCurObject.
+C2:3224 head   bestDistance = its distance ($7FFF if none), bestSlot = A, X = setupCurObject.
 C2:325A head Farthest character (as SetupObj_FindNearestCharacter, largest distance). Out: A = slot (0 if none),
-C2:325A head   setupTemp = distance, X = setupCurObject.
+C2:325A head   bestDistance = distance, bestSlot = A, X = setupCurObject.
 C2:328D head First active, living character whose status has bit 1 or bit 4 set (part of STATUS_FLINCH, STATUS_UNCONSCIOUS).
 C2:328D head   Out: A = slot, or $FFFF. No static caller.
-C2:32BC head Adds an acceleration to xSpeed / ySpeed and clamps both to +-setupTemp.
+C2:32BC head Adds an acceleration to xSpeed / ySpeed and clamps both to +-maxAxisSpeed.
 C2:32BC head   In: X = self, setupCallVector = long pointer to a table of (x, y) word pairs indexed by targetDir,
-C2:32BC head   setupTemp = maximum speed. Uses setupTemp+2 and setupScratch+0/+2.
+C2:32BC head   maxAxisSpeed = maximum speed. Uses minAxisSpeed and accelX / accelY.
 C2:3313 head Aims the speed at the target character: xSpeed / ySpeed = unit vector (Math_UnitVector) from self's
 C2:3313 head   mapX / mapY to actor targetSlot's xPos / yPos, times A (Math_MultiplySigned32, integer part).
 C2:3313 head   In: A = speed, X = self (= setupCurObject). Out: X = self.
@@ -525,7 +525,7 @@ C2:3385 head Spawns the shadow of self: shadowSize = sizeIndex = A, allocates a 
 C2:3385 head   self's flags & 7 | $2800) placed at self, params+0 = setupCurObject. In: A = shadow size, X = self
 C2:3385 head   (= setupCurObject). Out: X = shadow record, A = self. A failed allocation is not tested.
 C2:33BE head Spawns a projectile of kind A at self + (dx, dy) toward the character Y.
-C2:33BE head   In: A = kind, Y = target slot (low 2 bits), X = self, setupScratch+0 / +2 = dx, dy (dy is also raised
+C2:33BE head   In: A = kind, Y = target slot (low 2 bits), X = self, shotX / shotY = dx, dy (dy is also raised
 C2:33BE head   by z / 2). Handler = word Projectile_HandlersByKind[kind], flags = self's flags & 3 | $AA20; Projectile::parent = self,
 C2:33BE head   target = target actor record, targetSlot = Y, kind = A, paletteId = word Projectile_PaletteIds[kind] (struct
 C2:33BE head   Projectile, object); loads the kind's graphics set (Setup_UnpackSetListToRam) and the palette into
@@ -641,7 +641,7 @@ C2:3B98 head   a of 0-$FF (a quarter turn of Math_Cos / Math_Sin's 1024 steps, s
 C2:3B98 head   r = cos(random 0-$FF) * $2C0 / 256 (Math_Multiply16, 8.8). DB = $7F around the stores.
 C2:3C0E head Sets one pixel of the 128 x 64 canvas at 7F:6000 (8 x 8 4bpp tiles, 16 tiles per row): planes 1-3 always,
 C2:3C0E head   plane 0 for odd particles, so the pixel takes colour 14 (even particle) or 15 (odd).
-C2:3C0E head   In: A = x | y << 8 (whole pixels), setupTemp = particle address (bit 3 = odd), DB = $7F.
+C2:3C0E head   In: A = x | y << 8 (whole pixels), particlePtr = particle address (bit 3 = odd), DB = $7F.
 C2:3C0E head   Uses setupCallVector as the byte pointer. Returns with 16-bit A and index.
 C2:3C70 head Bit of each pixel 0-7 in a tile row.
 C2:3C78 head Handler of the canvas clearer spawned with the death burst: SetupCanvas_States[state].
@@ -671,12 +671,12 @@ C2:51D8 head Word table: attack routines for mode 0 and 1.
 C2:51DC head Attack in mode 0: aims (dir 4); with mode bit 15 set, targetDir 1 and target distance
 C2:51DC head   (SetupObj_GetTargetDistance16) < 2: Aegagropilon_AttackList04; else when the 8-way direction to the target is 4 or
 C2:51DC head   more: Aegagropilon_AttackList02; else without Actor::combatFlags bit 6: Aegagropilon_AttackList01; else when the target's status
-C2:51DC head   is clear one of the two words at C2:DADA (ScriptedObj_Data_b+$689) at random, otherwise Aegagropilon_IdleList02.
+C2:51DC head   is clear one of the two words at C2:DADA (Aegagropilon_WalkLists+8) at random, otherwise Aegagropilon_IdleList02.
 C2:51DC head   Out: carry clear, A = list.
-C2:5248 head Attack in mode 1: the first time (sets mode bit 15) one of the four words at C2:DADE (ScriptedObj_Data_b
-C2:5248 head   +$68D) at random, carry clear; after that Aegagropilon_AttackList03 with the carry left by Aegagropilon_ChooseAttack
+C2:5248 head Attack in mode 1: the first time (sets mode bit 15) one of the four words at C2:DADE (Aegagropilon_WalkLists
+C2:5248 head   +$C) at random, carry clear; after that Aegagropilon_AttackList03 with the carry left by Aegagropilon_ChooseAttack
 C2:5248 head   (its asl of mode's low byte: clear for mode 1). Out: A = list.
-C2:526A head Aegagropilon hitRoutine: the word at C2:DAE6 (ScriptedObj_Data_b+$695) indexed by the low byte of mode.
+C2:526A head Aegagropilon hitRoutine: the word at C2:DAE6 (Aegagropilon_WalkLists+$14) indexed by the low byte of mode.
 C2:526A head   Out: A = list.
 C2:5277 head Aegagropilon OnDeath hook: nothing.
 C2:5278 head Aegagropilon move routine (op $02): z += zSpeed (16.16 with zSub), clamped at the ground (z, zSub and
@@ -747,6 +747,8 @@ C2:994D head Handler of kinds 0-2, 4-9, 16-20, 25, 26 (an effect shown on the ta
 C2:994D head   is dead, else ProjectileEffect_States[state].
 C2:995D head Handler of kinds 10-15: a shot that flies at the target (ProjectileShot_States).
 C2:996D head Handler of kind 27: an effect on the target with a rotating colour row.
+C2:996D head   In: X = self. Frees itself (Projectile_FreeOrphan) when the parent's status has STATUS_DEAD;
+C2:996D head   otherwise jumps to ProjectileColorCycle_States by state (X = state * 2 on the jump).
 C2:997D head Handler of kinds 21-24: an effect on one or all three characters at once.
 C2:998D head Handler of kind 3: an effect on the target with a flashing colour row.
 C2:999D head Handler of kind 28 (Doom's Wall): holds the target and pulls it beside the parent.
@@ -793,9 +795,9 @@ C2:D431 head State 2: at frame 6 fades the colour back to palette $16, state 1.
 
 # --- data
 C2:F00C head Scripted-object record 11 (13 words, docs/formats/action-scripts.md): the dragons. Its lists and action
-C2:F00C head   scripts follow (action table at C2:F056); left to the action-script codec.
-C2:F19C head Palette rows, 32 bytes each, addressed by the word table D0:BB24 (palette ids; reader C2:26C7 /
-C2:F19C head   C2:2720); 114 rows up to C2:FFDC. Graphics content: stays an .incbin.
+C2:F00C head   scripts follow (Dragon_ActionTable); left to the action-script codec.
+C2:F19C head Palette rows, 32 bytes each, addressed by the word table SetupGfx_PaletteAddrs (palette ids; readers
+C2:F19C head   Setup_LoadPaletteRow / Setup_CopyPaletteRow); 114 rows, up to Unused_GreyRampColours. Graphics content: stays an .incbin.
 C2:9FF8 head Repeats the last three instructions of the routine (sta struckMask,y / rep #$20 / rts); unreached.
 DB:F900 head Uploads the cell graphics of the set-up engine to VRAM (Setup_RunPhase2): for each of the
 DB:F900 head   $4D cellSlotTiles bytes without bit 7, Vram_UploadTileBlock with the byte as source cell

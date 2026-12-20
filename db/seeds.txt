@@ -205,7 +205,7 @@ ptrfield C8:0800 ptr16 bank=C8
 ptrimm C0:84E1 bank=C6
 ptrimm C0:8560 bank=C6
 # RingMenu_UploadFrameTiles (D0:CDF9): `clc / adc #$C680` (D0:CE08) gives the DMA source of block n
-# (n * $40 + base, through the stack into A1TL5), the bank is `lda #$00D2 / sta ringTemp` -> A1B5.
+# (n * $40 + base, through the stack into A1TL5), the bank is `lda #$00D2 / sta frameTilesBank` -> A1B5.
 # Runtime: play_sword DMAs D2:C680-C8FF. Found by the D2-rotated build (frame 15,023).
 ptrimm D0:CE08 bank=D2
 # RingMenu_PrintBankD0 (D0:D5B2): `lda #$00D0`, then RingMenu_SetTextStream points textStreamPtr at
@@ -306,3 +306,63 @@ seed C1:00E9 m8 x16 t2
 # Tile 0 begins on the last byte of Anim_Scripts ($FF at D1:F100), so that byte must stay $FF and
 # stay in front of D1:F101 (docs/relocation.md).
 unit D1:F101-D1:F5B0
+
+# (reloc5) Relocation gaps found by tools/unrefcheck.py (labels in movable files with no reference).
+# setupCellTableSource (7E:02CB) is written only by the set-up script opcode `poke $02CB, value`
+# (handler C2:225B, `sta ($33)` at C2:2269; emulator coverage: the only writer of 7E:02CB), and read
+# by SetupObj_LoadCellTable (C2:0E7D, `lda [setupWorkPtr],y` with bank #$C1 at C2:0E85; runtime reads
+# C1:651A-664D): the value words of those pokes are the addresses of Setup_CellTables/1/2/3.
+ptrfield C1:61BE ptr16 bank=C1
+ptrfield C1:6277 ptr16 bank=C1
+ptrfield C1:629A ptr16 bank=C1
+ptrfield C1:634F ptr16 bank=C1
+ptrfield C1:636D ptr16 bank=C1
+ptrfield C1:6439 ptr16 bank=C1
+ptrfield C1:645D ptr16 bank=C1
+ptrfield C1:6481 ptr16 bank=C1
+ptrfield C1:64F8 ptr16 bank=C1
+# Actor_LoadAttackRecord (C0:EAEF): typeRecord+14 of characters 1-2 = piece index * $100 (+$800 for
+# the actor at $400) + `adc #$1040`, i.e. Anim_WeaponOffsets; Actor_RunAnimScript reads it as
+# [animWeaponOffsetPtr] with bank `lda #$D1` (C0:F62D, runtime reads D1:1040-1F3F).
+ptrimm C0:EAEF bank=D1
+# AttackAnim_Choose (C1:E4A1 `lda f:AttackAnim_ByMonsterType,x`, X = typeId * 32 + choice) runs past
+# the 84-type table for higher type ids: the legit coverage has a read of D1:1720-1721 (inside
+# Anim_WeaponOffsets). The two tables keep their distance: one piece.
+unit D1:05C0-D1:2040
+# Map_LoadBgPalettes (C1:F657 `lda f:$CC8000,x`, X = (mapHeaderByte1 & $7F) * 210): the 210-byte map
+# palette sets; the lowest index read is 24 (Pal_Maps CC:93B0 = CC:8000 + 24 * 210, written as
+# Pal_Maps-24*210 in db/modules/field/operands.txt), index $7F runs into Map_TileGraphicsLists
+# (runtime reads up to CC:E8FE, legit set). The palettes and the lists move as one piece.
+unit CC:93B0-CC:F000
+# Event_Trigger (C1:E849/E863 `lda f:Map_SpotsD00,x`, X = (id & $7F) * 4): ids $D30-$D3F read the
+# 16 records after the 48 of Map_SpotsD00, which are the misc codec range Map_SpotsD00Tail (runtime
+# reads C6:7D78-7D7F). One piece. (Ids $D40-$D7F would read the fixed file at C6:7D80; none seen.)
+unit C6:7C80-C6:7D80
+# Tables codec (tools/formats/tables, no pointer feed): its text names these words by label.
+# Stats_Spells D0:2AA0, 42 x 64 bytes: +0 cast script (bank D1, Spell_StartEffect C1:8707); six
+# 8-byte blocks from +8: +2 piece table (bank D3, C1:87A8/885A), +4 missile script and +6 target
+# script (bank D1, C1:87AF, C1:8853). Items D0:4150, 12 x 16: +$A piece table (D3, C2:B4F6), +$C
+# effect script (D1, C2:B4EF). Spell_SpiritCasterTable D0:2A80, 8 x 4: +2 piece table (D0, C1:8707).
+# Runtime: C0:F232 / C2:A4D1 read the D3 piece tables at D3:6680-701A through these words.
+ptrfield D0:2AA0 ptr16 bank=D1 stride=$40 count=42
+ptrfield D0:2AAA ptr16 bank=D3 stride=$40 count=42
+ptrfield D0:2AB2 ptr16 bank=D3 stride=$40 count=42
+ptrfield D0:2ABA ptr16 bank=D3 stride=$40 count=42
+ptrfield D0:2AC2 ptr16 bank=D3 stride=$40 count=42
+ptrfield D0:2ACA ptr16 bank=D3 stride=$40 count=42
+ptrfield D0:2AD2 ptr16 bank=D3 stride=$40 count=42
+ptrfield D0:2AAC ptr16 bank=D1 stride=$40 count=42
+ptrfield D0:2AB4 ptr16 bank=D1 stride=$40 count=42
+ptrfield D0:2ABC ptr16 bank=D1 stride=$40 count=42
+ptrfield D0:2AC4 ptr16 bank=D1 stride=$40 count=42
+ptrfield D0:2ACC ptr16 bank=D1 stride=$40 count=42
+ptrfield D0:2AD4 ptr16 bank=D1 stride=$40 count=42
+ptrfield D0:2AAE ptr16 bank=D1 stride=$40 count=42
+ptrfield D0:2AB6 ptr16 bank=D1 stride=$40 count=42
+ptrfield D0:2ABE ptr16 bank=D1 stride=$40 count=42
+ptrfield D0:2AC6 ptr16 bank=D1 stride=$40 count=42
+ptrfield D0:2ACE ptr16 bank=D1 stride=$40 count=42
+ptrfield D0:2AD6 ptr16 bank=D1 stride=$40 count=42
+ptrfield D0:415A ptr16 bank=D3 stride=16 count=12
+ptrfield D0:415C ptr16 bank=D1 stride=16 count=12
+ptrfield D0:2A82 ptr16 bank=D0 stride=4 count=8

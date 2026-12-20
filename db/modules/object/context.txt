@@ -307,11 +307,11 @@ C2:2ECC-C2:2EE3 scope=setupMath  # Math_AbsDelta
 C2:2EE3-C2:2EF4 scope=setupMath  # Math_SplitQuadrant2
 C2:2EF4-C2:2F1A scope=setupMath  # Math_SplitQuadrant3
 C2:2F1A-C2:2F61 scope=setupMath  # Math_SplitQuadrant64
-C2:2F61-C2:2FCC scope=setupMath  # Math_UnitVector
-C2:2FCC-C2:300B scope=setupMath  # Math_Distance
+C2:2F61-C2:2FCC scope=setupMath,unitVector  # Math_UnitVector
+C2:2FCC-C2:300B scope=setupMath,unitVector  # Math_Distance
 C2:300B-C2:302C scope=setupMath  # SetupRng_Range
 C2:3057-C2:30C2 scope=setupMath  # SetupRng_Seed
-C2:3313-C2:3372 scope=setupMath  # SetupObj_AimVelocityAtTarget
+C2:3313-C2:3372 scope=setupMath,unitVector  # SetupObj_AimVelocityAtTarget
 C2:3B98-C2:3C0E scope=setupMath  # SetupBurst_InitParticles
 # ctx-b: burst particles, Y = $2000 + 8 * n with DB = $7F (C2:3B57, C2:3BEB)
 C2:3B59-C2:3B7C Y=BurstParticle
@@ -426,3 +426,7 @@ C2:9F0F-C2:9F21 X=Projectile|SetupObject|Actor
 DB:F900-DB:F9A8 DB=$00 scope=setupObj
 # (review-b) scope=setupObj: the routine is part of the set-up engine (caller C2:01DB) and reads its cell
 # tables: 7E:0F55 = cellSlotTiles, 7E:0E7D/0E7F = the first cellUploadQueue entry (source, VRAM address).
+
+# scratch2: scope unitVector (Math_UnitVector cells, object ram.txt) pushed onto the routines that fill or read them
+C2:9E6F-C2:9EDA scope=+unitVector  # ProjectilePull_StepTarget
+C2:3CE8-C2:3D34 scope=+setupHitBox  # SetupObj_RegisterHitForParent reads hitCharacter left by SetupObj_FindStruckCharacter

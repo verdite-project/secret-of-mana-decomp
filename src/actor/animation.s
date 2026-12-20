@@ -81,8 +81,8 @@ Actor_UpdateAnimation:
     ora a:.loword(actors+Actor::effectState),x
     bne Actor_RunAnimScript
     lda a:.loword(actors+Actor::moveTimer),x
-    ora a:.loword(actors+100),x
-    ora a:.loword(actors+98),x
+    ora a:.loword(actors+Actor::aiWaitAnimEnd),x
+    ora a:.loword(actors+Actor::aiMoveFrames),x
     bne Actor_RunAnimScript
     jsr Actor_RunAiIfIdle
 
@@ -106,14 +106,14 @@ Actor_RunAnimScript:
     .a8
     beq @sameKey
     stz a:.loword(actors+Actor::animCallActive),x
-    stz a:.loword(actors+54),x
+    stz a:.loword(actors+Actor::moveSkipDelay),x
     stz a:.loword(actors+Actor::struckMask),x
     and #$0F
     sta z:animFacingIndex
     stz z:animFacingIndex+1
     lda a:.loword(actors+Actor::actionKind),x
     beq @noAction
-    stz a:.loword(actors+19),x
+    stz a:.loword(actors+Actor::diagonalMove),x
     xba
     bpl @attackAnimTable
     rep #$20
@@ -270,7 +270,7 @@ Sprite_ParseFrame:
     sta z:spriteFramePtr
     lda a:.loword(actors+Actor::tileBase),x
     sta z:frameTileBase
-    ldy a:.loword(actors+110),x
+    ldy a:.loword(actors+Actor::frameStreamPtr),x
     sep #$20
     .a8
     stz z:pieceRaisePriority
@@ -685,7 +685,7 @@ Actor_RunAiIfIdle:
     bmi @done
     bit z:eventGatherPending
     bpl @runAi
-    stz a:.loword(actors+103),x
+    stz a:.loword(actors+Actor::aiMoveActive),x
     bra @done
 @object:
     lda a:.loword(actors+Actor::entityFlags),x
@@ -708,7 +708,7 @@ AnimScript_Restart:
     lda a:.loword(actors+Actor::controllerMask),x
     ora a:.loword(actors+Actor::effectState),x
     bne @lookup
-    lda a:.loword(actors+100),x
+    lda a:.loword(actors+Actor::aiWaitAnimEnd),x
     bpl @lookup
     jsr Actor_RunAiIfIdle
 @lookup:

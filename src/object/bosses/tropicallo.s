@@ -92,12 +92,12 @@ Tropicallo_WaitAppear:
 ; No reference found (no static caller, its address is not in the bank $C2 data). In: X = self.
 Tropicallo_SpawnBlink:
     lda a:SetupObject::spawnParam,x
-    sta z:<setupScratch
+    sta z:<blinkSpawnParam
     .i16
     ldy #$2000
     ldx #.loword(TropicalloBlink_Update)
     jsr SetupObj_Allocate
-    lda z:<setupScratch
+    lda z:<blinkSpawnParam
     sta a:SetupObject::spawnParam,x
     lda z:<setupCurObject
     sta a:SetupObject::params+4,x
@@ -120,11 +120,11 @@ Tropicallo_Ready:
     asl a
     tax
     lda f:Tropicallo_FlipByDirection,x
-    sta z:<setupScratch
+    sta z:<flipBits
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
     and #$FF3F
-    ora z:<setupScratch
+    ora z:<flipBits
     sta a:SetupObject::flags,x
     lda #$0004
     sta a:SetupObject::state,x
@@ -166,9 +166,9 @@ Tropicallo_SpawnBramblers:
     ldy #$1811
     ldx #.loword(Brambler_Update)
     jsr SetupObj_Allocate
-    lda z:<setupScratch
+    lda z:<bramblerSpotX
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+2)
+    lda z:<bramblerSpotY
     sta a:SetupObject::mapY,x
     stz a:BossObject::targetSlot,x
     lda z:<setupCurObject
@@ -186,9 +186,9 @@ Tropicallo_SpawnBramblers:
     ldy #$1911
     ldx #.loword(Brambler_Update)
     jsr SetupObj_Allocate
-    lda z:<setupScratch
+    lda z:<bramblerSpotX
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+2)
+    lda z:<bramblerSpotY
     sta a:SetupObject::mapY,x
     lda #$0001
     sta a:BossObject::targetSlot,x
@@ -206,21 +206,21 @@ Tropicallo_SpawnBramblers:
     clc
     rts
 
-; Brambler spot: setupScratch+0 / +2 = x, y at Tropicallo_BramblerSpots + spawnParam * 8 + A.
+; Brambler spot: bramblerSpotX / bramblerSpotY = x, y at Tropicallo_BramblerSpots + spawnParam * 8 + A.
 ; In: A = 0 or 4, X = Tropicallo record (spawnParam). Out: X = setupCurObject.
 Tropicallo_GetBramblerSpot:
-    sta z:<setupScratch
+    sta z:<bramblerSpotX
     lda a:SetupObject::spawnParam,x
     asl a
     asl a
     asl a
     clc
-    adc z:<setupScratch
+    adc z:<bramblerSpotX
     tax
     lda f:Tropicallo_BramblerSpots,x
-    sta z:<setupScratch
+    sta z:<bramblerSpotX
     lda f:Tropicallo_BramblerSpots+2,x
-    sta z:<(setupScratch+2)
+    sta z:<bramblerSpotY
     ldx z:<setupCurObject
     rts
 
@@ -238,9 +238,9 @@ Tropicallo_StartThrow:
     sep #$20
     .a8
     lda #$A0
-    sta a:.loword(setupPieceLists+18),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetY),y
     lda #$D0
-    sta a:.loword(setupPieceLists+14),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$C+SpritePiece::offsetY),y
     rep #$20
     .a16
     stz a:SetupObject::stateTimer,x
@@ -271,11 +271,11 @@ Tropicallo_ExtendPieces:
     sep #$20
     .a8
     lda #$C1
-    sta a:.loword(setupPieceLists+18),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetY),y
     lda #$DE
-    sta a:.loword(setupPieceLists+14),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$C+SpritePiece::offsetY),y
     lda #$40
-    sta a:.loword(setupPieceLists+19),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::tile),y
     rep #$20
     .a16
     clc
@@ -310,9 +310,9 @@ Tropicallo_MovePiecesOut:
     sep #$20
     .a8
     lda a:SetupObject::params+5,x
-    sta a:.loword(setupPieceLists+18),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetY),y
     lda a:SetupObject::params+7,x
-    sta a:.loword(setupPieceLists+14),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$C+SpritePiece::offsetY),y
     rep #$20
     .a16
     rts
@@ -336,11 +336,11 @@ Tropicallo_ReleaseShot:
     sep #$20
     .a8
     lda #$C1
-    sta a:.loword(setupPieceLists+18),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetY),y
     lda #$DE
-    sta a:.loword(setupPieceLists+14),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$C+SpritePiece::offsetY),y
     lda #$40
-    sta a:.loword(setupPieceLists+19),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::tile),y
     rep #$20
     .a16
 @exit:
@@ -356,11 +356,11 @@ Tropicallo_ReleaseShot:
     inc a:SetupObject::state,x
 @resetPieces:
     lda #$C1
-    sta a:.loword(setupPieceLists+18),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetY),y
     lda #$DE
-    sta a:.loword(setupPieceLists+14),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$C+SpritePiece::offsetY),y
     lda #$40
-    sta a:.loword(setupPieceLists+19),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::tile),y
     rep #$20
     .a16
 @checkRelease:
@@ -374,25 +374,25 @@ Tropicallo_ReleaseShot:
     jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
     lda a:BossObject::targetSlot,x
-    sta z:<(setupScratch+6)
+    sta z:<throwTargetSlot
     stz a:SetupObject::params+8,x
     lda a:SetupObject::mapX,x
-    sta z:<setupScratch
+    sta z:<spawnX
     lda a:SetupObject::mapY,x
-    sta z:<(setupScratch+2)
-    stx z:<(setupScratch+4)
+    sta z:<spawnY
+    stx z:<throwOwner
     .i16
     ldy #$A801
     ldx #.loword(TropicalloShot_Update)
     jsr SetupObj_Allocate
     bcs @done
-    lda z:<setupScratch
+    lda z:<spawnX
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+2)
+    lda z:<spawnY
     sta a:SetupObject::mapY,x
-    lda z:<(setupScratch+4)
+    lda z:<throwOwner
     sta a:SetupObject::params,x
-    lda z:<(setupScratch+6)
+    lda z:<throwTargetSlot
     sta a:BossObject::targetSlot,x
     lda #$003D
     ldx #$000F
@@ -407,17 +407,17 @@ Tropicallo_LowerPieces:
     ldx z:<setupCurObject
     sep #$20
     .a8
-    lda a:.loword(setupPieceLists+18),y
+    lda a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetY),y
     clc
     adc #$02
-    sta a:.loword(setupPieceLists+18),y
-    lda a:.loword(setupPieceLists+14),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetY),y
+    lda a:.loword(setupPieceLists+PieceList::pieces+$C+SpritePiece::offsetY),y
     clc
     adc #$01
-    sta a:.loword(setupPieceLists+14),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$C+SpritePiece::offsetY),y
     rep #$20
     .a16
-    lda a:.loword(setupPieceLists+17),y
+    lda a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetX),y
     cmp #$D800
     bcc @done
     lda #$0008
@@ -465,11 +465,11 @@ Tropicallo_SwingPiecesThenCast:
     sep #$20
     .a8
     lda a:BossObject::savedPiece4X,x
-    sta a:.loword(setupPieceLists+17),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetX),y
     lda a:BossObject::savedPiece3X,x
-    sta a:.loword(setupPieceLists+13),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$C+SpritePiece::offsetX),y
     lda #$40
-    sta a:.loword(setupPieceLists+19),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::tile),y
     rep #$20
     .a16
     clc
@@ -534,23 +534,23 @@ Tropicallo_SpellWords:
 Tropicallo_SwingPieces:
     .a16
     lda #$0014
-    sta z:<(setupScratch+4)
+    sta z:<piece4Shift
     lda a:SetupObject::flags,x
     bit #$0040
     beq @calcCircle
     lda #$000C
-    sta z:<(setupScratch+4)
+    sta z:<piece4Shift
 @calcCircle:
     lda a:SetupObject::params+4,x
     jsr Math_Sin
-    sta z:<setupScratch
+    sta z:<piece3OffsetX
     ldx z:<setupCurObject
     lda a:SetupObject::params+4,x
     clc
     adc #$0200
     jsr Math_Sin
-    sta z:<(setupScratch+2)
-    lda z:<setupScratch
+    sta z:<piece4OffsetX
+    lda z:<piece3OffsetX
     sta z:<mathOperandA
     lda #$0003
     sta z:<mathOperandB
@@ -558,16 +558,16 @@ Tropicallo_SwingPieces:
     lda z:<(mathResult+1)
     sec
     sbc #$0008
-    sta z:<setupScratch
-    lda z:<(setupScratch+2)
+    sta z:<piece3OffsetX
+    lda z:<piece4OffsetX
     sta z:<mathOperandA
     lda #$0002
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
     sec
-    sbc z:<(setupScratch+4)
-    sta z:<(setupScratch+2)
+    sbc z:<piece4Shift
+    sta z:<piece4OffsetX
     ldx z:<setupCurObject
     lda a:SetupObject::params+4,x
     clc
@@ -575,10 +575,10 @@ Tropicallo_SwingPieces:
     sta a:SetupObject::params+4,x
     sep #$20
     .a8
-    lda z:<(setupScratch+2)
-    sta a:.loword(setupPieceLists+17),y
-    lda z:<setupScratch
-    sta a:.loword(setupPieceLists+13),y
+    lda z:<piece4OffsetX
+    sta a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetX),y
+    lda z:<piece3OffsetX
+    sta a:.loword(setupPieceLists+PieceList::pieces+$C+SpritePiece::offsetX),y
     rep #$20
     .a16
     lda a:SetupObject::stateTimer,x
@@ -587,7 +587,7 @@ Tropicallo_SwingPieces:
     sep #$20
     .a8
     lda #$44
-    sta a:.loword(setupPieceLists+19),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::tile),y
     rep #$20
     .a16
 @flashEvery8:
@@ -597,7 +597,7 @@ Tropicallo_SwingPieces:
     sep #$20
     .a8
     lda #$44
-    sta a:.loword(setupPieceLists+19),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::tile),y
     rep #$20
     .a16
 @done:
@@ -608,7 +608,7 @@ Tropicallo_SwingPieces:
 ; Tropicallo_ReleaseShot), or state $0E (SetupObj_CheckDefeated) when dead. In: Y = piece-list offset.
 Tropicallo_PullPiecesBack:
     ldx z:<setupCurObject
-    lda a:.loword(setupPieceLists+17),y
+    lda a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetX),y
     .a16
     cmp #$C200
     bcc @movePieces
@@ -619,11 +619,11 @@ Tropicallo_PullPiecesBack:
     sep #$20
     .a8
     lda #$C1
-    sta a:.loword(setupPieceLists+18),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetY),y
     lda #$DE
-    sta a:.loword(setupPieceLists+14),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$C+SpritePiece::offsetY),y
     lda #$40
-    sta a:.loword(setupPieceLists+19),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::tile),y
     rep #$20
     .a16
     lda a:Actor::status,x
@@ -660,9 +660,9 @@ Tropicallo_MovePiecesFast:
     sep #$20
     .a8
     lda a:SetupObject::params+5,x
-    sta a:.loword(setupPieceLists+18),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetY),y
     lda a:SetupObject::params+7,x
-    sta a:.loword(setupPieceLists+14),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$C+SpritePiece::offsetY),y
     rep #$20
     .a16
     rts
@@ -701,11 +701,11 @@ Tropicallo_StartKnockback:
     sep #$20
     .a8
     lda #$C1
-    sta a:.loword(setupPieceLists+18),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetY),y
     lda #$DE
-    sta a:.loword(setupPieceLists+14),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$C+SpritePiece::offsetY),y
     lda #$80
-    sta a:.loword(setupPieceLists+19),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::tile),y
     rep #$20
     .a16
     sec
@@ -729,22 +729,22 @@ Tropicallo_Reappear:
     xba
     lsr a
     lsr a
-    sta z:<setupScratch
+    sta z:<spotTableOffset
     lda #$000B
     jsr SetupRng_Range
     asl a
     asl a
     clc
-    adc z:<setupScratch
+    adc z:<spotTableOffset
     tax
     lda f:Tropicallo_ReappearSpots,x
-    sta z:<setupScratch
+    sta z:<reappearX
     lda f:Tropicallo_ReappearSpots+2,x
-    sta z:<(setupScratch+2)
+    sta z:<reappearY
     ldx z:<setupCurObject
-    lda z:<setupScratch
+    lda z:<reappearX
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+2)
+    lda z:<reappearY
     sta a:SetupObject::mapY,x
 @done:
     clc
@@ -797,12 +797,12 @@ Tropicallo_Idle:
     tay
     sep #$20
     .a8
-    lda a:.loword(setupPieceLists+17),y
+    lda a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetX),y
     sta a:BossObject::savedPiece4X,x
-    lda a:.loword(setupPieceLists+13),y
+    lda a:.loword(setupPieceLists+PieceList::pieces+$C+SpritePiece::offsetX),y
     sta a:BossObject::savedPiece3X,x
     lda #$44
-    sta a:.loword(setupPieceLists+19),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::tile),y
     rep #$20
     .a16
     clc

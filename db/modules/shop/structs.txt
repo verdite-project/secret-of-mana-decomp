@@ -1,0 +1,8 @@
+# shop structs. Format: docs/database.md.
+
+# Price group, 6 bytes, in Shop_Data from Shop_Data+4 on (bank $D8): Shop_GetPrice walks the groups
+# with X = the group's address until A >= firstId, then reads the price table it points to. struct2.
+struct ShopPriceGroup size=6
+  $00 2 firstId               # lowest item id of the group; ids from here up use this group's price table
+  $04 2 priceTable            # address (bank $D8) of the group's price words, indexed by (id - firstId) * 2
+end

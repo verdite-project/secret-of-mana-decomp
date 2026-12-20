@@ -185,9 +185,9 @@ Menu_BlinkSprites:
     xba
     jsr Menu_GetCursorSprites
 @toggleSprite:
-    lda a:.loword(menuOam+3),x
+    lda a:.loword(menuOam+OamBuffer::entries+OamEntry::attr),x
     eor #$30
-    sta a:.loword(menuOam+3),x
+    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::attr),x
     inx
     inx
     inx
@@ -208,9 +208,9 @@ Menu_RaiseSpritePriority:
     xba
     jsr Menu_GetCursorSprites
 @raiseSprite:
-    lda a:.loword(menuOam+3),x
+    lda a:.loword(menuOam+OamBuffer::entries+OamEntry::attr),x
     ora #$30
-    sta a:.loword(menuOam+3),x
+    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::attr),x
     inx
     inx
     inx
@@ -252,10 +252,10 @@ Menu_HideAllSprites:
     .a16
     lda #$F8F8
 @hideSprite:
-    sta a:.loword(menuOam),x
+    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::posX),x
     inx
     inx
-    stz a:.loword(menuOam),x
+    stz a:.loword(menuOam+OamBuffer::entries+OamEntry::posX),x
     inx
     inx
     dey
@@ -264,7 +264,7 @@ Menu_HideAllSprites:
     .a8
     ldy #$0020
 @clearHighTable:
-    stz a:.loword(menuOam),x
+    stz a:.loword(menuOam+OamBuffer::entries+OamEntry::posX),x
     inx
     dey
     bne @clearHighTable
@@ -331,7 +331,7 @@ Menu_LoadGraphics:
     jsr Menu_DmaCgramFromRom
     ldy #$0000
     lda #$08
-    sta a:.loword(uiLoopCount2)
+    sta a:.loword(stripBandsLeft)
 @nextBand:
     lda #$08
     sta a:.loword(tileStripsLeft)
@@ -356,7 +356,7 @@ Menu_LoadGraphics:
     tay
     sep #$20
     .a8
-    dec a:.loword(uiLoopCount2)
+    dec a:.loword(stripBandsLeft)
     bne @nextBand
     rep #$20
     .a16
@@ -598,7 +598,7 @@ Menu_WidenTiles:
     ldy #$0000
     .a8
     lda #$1C
-    sta a:.loword(uiLoopCount2)
+    sta a:.loword(widenTilesLeft)
 @nextTile:
     lda #$10
     sta a:.loword(widenBytesLeft)
@@ -614,7 +614,7 @@ Menu_WidenTiles:
     tax
     sep #$20
     .a8
-    dec a:.loword(uiLoopCount2)
+    dec a:.loword(widenTilesLeft)
     bne @nextTile
     rts
 

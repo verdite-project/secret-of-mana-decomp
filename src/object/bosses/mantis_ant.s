@@ -216,41 +216,41 @@ MantisProp_Idle:
 ; script (op $10, Mantis_Action10). In: X = self. Out: X = self.
 Mantis_SpawnHomingShot:
     lda a:SetupObject::mapX,x
-    sta z:<setupScratch
+    sta z:<spawnX
     lda a:SetupObject::mapY,x
-    sta z:<(setupScratch+2)
+    sta z:<spawnY
     lda a:BossObject::targetSlot,x
-    sta z:<(setupScratch+8)
-    stx z:<(setupScratch+10)
+    sta z:<spawnTargetSlot
+    stx z:<spawnParent
     lda a:BossObject::targetDir,x
     asl a
     asl a
     tax
     lda f:Mantis_HomingShotSpeeds,x
-    sta z:<(setupScratch+4)
+    sta z:<spawnXSpeed
     lda f:Mantis_HomingShotSpeeds+2,x
-    sta z:<(setupScratch+6)
+    sta z:<spawnYSpeed
     .i16
     ldy #$2801
     ldx #.loword(HomingShot_Update)
     jsr SetupObj_Allocate
     bcs @done
-    lda z:<setupScratch
+    lda z:<spawnX
     sec
     .a16
     sbc #$000C
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+2)
+    lda z:<spawnY
     clc
     adc #$0004
     sta a:SetupObject::mapY,x
-    lda z:<(setupScratch+4)
+    lda z:<spawnXSpeed
     sta a:SetupObject::xSpeed,x
-    lda z:<(setupScratch+6)
+    lda z:<spawnYSpeed
     sta a:SetupObject::ySpeed,x
-    lda z:<(setupScratch+8)
+    lda z:<spawnTargetSlot
     sta a:BossObject::targetSlot,x
-    lda z:<(setupScratch+10)
+    lda z:<spawnParent
     sta a:SetupObject::params,x
 @done:
     ldx z:<setupCurObject
@@ -311,7 +311,7 @@ HomingShot_Home:
     ldx z:<setupCurObject
     sta a:BossObject::targetDir,x
     lda #$0004
-    sta z:<setupTemp
+    sta z:<maxAxisSpeed
     lda #.bankbyte(HomingShot_AccelByDirection) << 8
     sta z:<(setupCallVector+1)
     lda #.loword(HomingShot_AccelByDirection)

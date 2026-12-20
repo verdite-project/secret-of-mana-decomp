@@ -236,9 +236,9 @@ Brambler_RetractVine:
     bne @done
     sep #$20
     .a8
-    lda a:.loword(setupPieceLists+4),y
+    lda a:.loword(setupPieceLists+PieceList::pieces+SpritePiece::tile+1),y
     eor #$40
-    sta a:.loword(setupPieceLists+4),y
+    sta a:.loword(setupPieceLists+PieceList::pieces+SpritePiece::tile+1),y
     rep #$20
     .a16
     lda a:SetupObject::params+8,x
@@ -266,7 +266,7 @@ Brambler_RetractVine:
     xba
     lsr a
     tax
-    dec a:.loword(setupPieceLists),x
+    dec a:.loword(setupPieceLists+PieceList::count),x
 @done:
     clc
     rts
@@ -325,10 +325,10 @@ Brambler_Rest:
     bcs @done
     .a16
     lda #$0020
-    sta z:<setupScratch
+    sta z:<restFrames
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
-    cmp z:<setupScratch
+    cmp z:<restFrames
     bcc @done
     jsr Brambler_FindTarget
     ldx z:<setupCurObject
@@ -354,35 +354,35 @@ Brambler_Die:
     lda a:$0000,y
     and #$00FF
     beq @done
-    sta z:<setupScratch
+    sta z:<vinePieceCount
     tya
     clc
     adc #$0003
     tay
     phy
     lda f:Brambler_DeathTiles,x
-    sta z:<(setupScratch+2)
+    sta z:<deathTileWord
     sep #$10
     .i8
     and #$01FF
     jsr SetupObj_AllocateCellLow
     rep #$10
     .i16
-    lda z:<(setupScratch+2)
+    lda z:<deathTileWord
     and #$FE00
     ora #$000A
-    sta z:<(setupScratch+2)
+    sta z:<deathTileWord
     ply
     ldx z:<setupZero
 @nextSegment:
-    lda z:<(setupScratch+2)
+    lda z:<deathTileWord
     sta a:$0000,y
     tya
     clc
     adc #$0004
     tay
     inx
-    cpx z:<setupScratch
+    cpx z:<vinePieceCount
     bcc @nextSegment
 @done:
     clc
@@ -441,22 +441,22 @@ Brambler_AddVineSegment:
     xba
     lsr a
     tax
-    inc a:.loword(setupPieceLists),x
+    inc a:.loword(setupPieceLists+PieceList::count),x
     sep #$20
     .a8
-    lda a:.loword(setupPieceLists+4),x
+    lda a:.loword(setupPieceLists+PieceList::pieces+SpritePiece::tile+1),x
     eor #$40
-    sta a:.loword(setupPieceLists+4),x
-    lda z:<(setupScratch+2)
+    sta a:.loword(setupPieceLists+PieceList::pieces+SpritePiece::tile+1),x
+    lda z:<vinePieceX
     sta a:$0002,y
-    lda z:<(setupScratch+4)
+    lda z:<vinePieceY
     sta a:$0003,y
     ldx z:<setupCurObject
-    lda z:<(setupScratch+2)
+    lda z:<vinePieceX
     clc
     adc #$08
     sta a:SetupObject::weaponBoxOffset,x
-    lda z:<(setupScratch+4)
+    lda z:<vinePieceY
     clc
     adc #$08
     sta a:SetupObject::weaponBoxOffset+1,x
@@ -465,7 +465,7 @@ Brambler_AddVineSegment:
     sta a:SetupObject::weaponBoxSize+1,x
     rep #$20
     .a16
-    lda z:<setupScratch
+    lda z:<vineTileWord
     sta a:$0004,y
     tya
     clc
@@ -502,39 +502,39 @@ Brambler_StepVineEnd:
     asl a
     tax
     lda f:Brambler_VineSteps,x
-    sta z:<setupScratch
+    sta z:<vineStepX
     lda f:Brambler_VineSteps+2,x
-    sta z:<(setupScratch+2)
+    sta z:<vineStepY
     lda a:$0000,y
     bit #$4000
     beq @noHflip
-    lda z:<setupScratch
+    lda z:<vineStepX
     eor #$FFFF
     inc a
-    sta z:<setupScratch
+    sta z:<vineStepX
 @noHflip:
     lda a:$0000,y
     bit #$8000
     beq @addStep
-    lda z:<(setupScratch+2)
+    lda z:<vineStepY
     eor #$FFFF
     inc a
-    sta z:<(setupScratch+2)
+    sta z:<vineStepY
 @addStep:
     ldx z:<setupCurObject
     lda a:SetupObject::params+4,x
     clc
-    adc z:<setupScratch
+    adc z:<vineStepX
     sta a:SetupObject::params+4,x
     lda a:SetupObject::params+6,x
     clc
-    adc z:<(setupScratch+2)
+    adc z:<vineStepY
     sta a:SetupObject::params+6,x
     rts
 
 ; Direction of the next segment, from the vine end to the target (Math_Direction8, Brambler_TurnToward), into
-; params+10. Out: setupScratch = tile word (bytes from Brambler_VineTileByDirection / Brambler_VineAttrByDirection [direction],
-; | $1C00), setupScratch+2 / +4 = the piece's x, y offset (Brambler_VinePieceOffsets / Brambler_VinePieceOffsets+2 [tile
+; params+10. Out: vineTileWord = tile word (bytes from Brambler_VineTileByDirection / Brambler_VineAttrByDirection [direction],
+; | $1C00), vinePieceX / vinePieceY = the piece's x, y offset (Brambler_VinePieceOffsets / Brambler_VinePieceOffsets+2 [tile
 ; nibble], mirrored as -16 - offset by the flips, plus the vine end). In: X = self.
 Brambler_AimVineSegment:
     lda a:SetupObject::mapX,x
@@ -563,82 +563,82 @@ Brambler_AimVineSegment:
     sep #$20
     .a8
     lda f:Brambler_VineTileByDirection,x
-    sta z:<setupScratch
+    sta z:<vineTileWord
     lda f:Brambler_VineAttrByDirection,x
-    sta z:<(setupScratch+1)
-    lda z:<setupScratch
+    sta z:<(vineTileWord+1)
+    lda z:<vineTileWord
     and #$0F
     asl a
     tax
     rep #$20
     .a16
     lda f:Brambler_VinePieceOffsets,x
-    sta z:<(setupScratch+2)
+    sta z:<vinePieceX
     lda f:Brambler_VinePieceOffsets+2,x
-    sta z:<(setupScratch+4)
-    lda z:<setupScratch
+    sta z:<vinePieceY
+    lda z:<vineTileWord
     bit #$4000
     beq @noHflip
     lda #$FFF0
     sec
-    sbc z:<(setupScratch+2)
-    sta z:<(setupScratch+2)
+    sbc z:<vinePieceX
+    sta z:<vinePieceX
 @noHflip:
-    lda z:<setupScratch
+    lda z:<vineTileWord
     bit #$8000
     beq @addVineEnd
     lda #$FFF0
     sec
-    sbc z:<(setupScratch+4)
-    sta z:<(setupScratch+4)
+    sbc z:<vinePieceY
+    sta z:<vinePieceY
 @addVineEnd:
-    lda z:<setupScratch
+    lda z:<vineTileWord
     ora #$1C00
-    sta z:<setupScratch
+    sta z:<vineTileWord
     ldx z:<setupCurObject
-    lda z:<(setupScratch+2)
+    lda z:<vinePieceX
     clc
     adc a:SetupObject::params+4,x
-    sta z:<(setupScratch+2)
-    lda z:<(setupScratch+4)
+    sta z:<vinePieceX
+    lda z:<vinePieceY
     clc
     adc a:SetupObject::params+6,x
-    sta z:<(setupScratch+4)
+    sta z:<vinePieceY
     rts
 
 ; One step of the vine direction (params+10, 0-7) toward direction A, the shorter way round; at random
 ; when A is opposite. Out: A = the new direction (not stored), X = setupCurObject.
 Brambler_TurnToward:
     ldx z:<setupCurObject
-    sta z:<setupScratch
+    sta z:<wantedDirection
     lda a:SetupObject::params+10,x
-    sta z:<(setupScratch+2)
-    lda z:<setupScratch
+    sta z:<vineDirection
+    lda z:<wantedDirection
     sec
-    sbc z:<(setupScratch+2)
+    sbc z:<vineDirection
     beq @same
     bmi @negativeDiff
     .a16
     cmp #$0004
     beq @opposite
     bcc @compare
-    lda z:<(setupScratch+2)
+    lda z:<vineDirection
     clc
     adc #$0008
-    sta z:<(setupScratch+2)
+    sta z:<vineDirection
     bra @compare
 @negativeDiff:
     cmp #$FFFC
     beq @opposite
     bcs @compare
-    lda z:<setupScratch
+    lda z:<wantedDirection
     clc
     adc #$0008
-    sta z:<setupScratch
+    sta z:<wantedDirection
 @compare:
-    lda z:<setupScratch
+    lda z:<wantedDirection
     sec
-    sbc z:<(setupScratch+2)
+    sbc z:<vineDirection
     bmi @decDirection
     bra @incDirection
 @same:

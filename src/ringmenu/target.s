@@ -411,12 +411,12 @@ RingMenu_SetupSwapFlights:
     jsr RingMenu_SetFlightStart
     ldx #$1832
     lda a:swapFlightB
-    sta a:ringTemp+1
+    sta a:flightPartnerCoord
     lda a:swapFlightA
     jsr RingMenu_SetFlightVelocity
     ldx #$1836
     lda a:swapFlightB+1
-    sta a:ringTemp+1
+    sta a:flightPartnerCoord
     lda a:swapFlightA+1
     jsr RingMenu_SetFlightVelocity
     rep #$30
@@ -439,21 +439,21 @@ RingMenu_SetFlightSprite:
     rts
 
 ; Velocity of a flight on one axis: X = flight (velX) or flight + 4 (velY); A = own coordinate,
-; ringTemp+1 = the partner's. Velocity = distance * 256 / $33 (8.8, signed, toward the partner),
+; flightPartnerCoord = the partner's. Velocity = distance * 256 / $33 (8.8, signed, toward the partner),
 ; the partner (X + $10) gets the negative; both fraction bytes cleared. Entered with A 8-bit; P restored.
 RingMenu_SetFlightVelocity:
     sep #$20
     .a8
     php
-    sta a:ringTemp
+    sta a:flightOwnCoord
     .i16
     ldy #$FFFF
     sec
-    sbc a:ringTemp+1
+    sbc a:flightPartnerCoord
     bcs @divide
-    lda a:ringTemp+1
+    lda a:flightPartnerCoord
     sec
-    sbc a:ringTemp
+    sbc a:flightOwnCoord
     ldy #$0001
 @divide:
     rep #$20

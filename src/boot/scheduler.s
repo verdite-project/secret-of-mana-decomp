@@ -552,7 +552,7 @@ Task_Create:
     tcs
     ldx a:.loword(taskFreeHead)
     beq @return
-    stx z:$02
+    stx z:TaskCreateFrame::newTask
     ldy a:TaskBlock::link,x
     sty a:.loword(taskFreeHead)
     stz a:TaskBlock::link,x
@@ -563,7 +563,7 @@ Task_Create:
     beq @storeCreator
     lda a:TaskBlock::id,x
 @storeCreator:
-    ldx z:$02
+    ldx z:TaskCreateFrame::newTask
     sta a:TaskBlock::creatorId,x
     rep #$20
     .a16
@@ -575,7 +575,7 @@ Task_Create:
     .a8
     lda a:TaskBlock::creatorId,x
     jsr Task_AllocSlot
-    lda z:$07
+    lda z:TaskCreateFrame::descriptor+TaskRecord::priority
     sta a:TaskBlock::priority,x
     lda #$08
     sta a:TaskBlock::state,x
@@ -584,14 +584,14 @@ Task_Create:
     .a16
     jsr Timer_Alloc
     txa
-    ldx z:$02
+    ldx z:TaskCreateFrame::newTask
     sta a:TaskBlock::timer,x
-    ldx z:$0C
+    ldx z:TaskCreateFrame::descriptor+TaskRecord::privateSize
     beq @storeBlock
     jsr Mem_AllocFilled
 @storeBlock:
     txa
-    ldx z:$02
+    ldx z:TaskCreateFrame::newTask
     sta a:TaskBlock::privateBlock,x
 @return:
     tsc

@@ -10,3 +10,12 @@ C0:7DC7 inventoryHead-$24
 C0:7E15 inventoryHead-$24
 C0:7E1E inventoryHead-$25
 C0:7E26 inventoryHead-$25
+# Long reads of Shop_Data (bank $D8) with X = a full address inside it (shopListPtr + cursor, the
+# forge cost word, the price groups). Bank $D8 is inside the fixed area D5:0000-D9:FC00
+# (docs/relocation.md), so only the bank byte depends on the table (struct2)
+C0:7AE3 ^Shop_Data << 16
+C0:7BC2 ^Shop_Data << 16
+C0:7CAD ShopPriceGroup::firstId + (^Shop_Data << 16)
+C0:7CBC ShopPriceGroup::firstId + (^Shop_Data << 16)
+C0:7CC2 ShopPriceGroup::priceTable + (^Shop_Data << 16)
+C0:7CCB ^Shop_Data << 16

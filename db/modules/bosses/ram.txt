@@ -10,15 +10,154 @@
 7E:02C3 2 setupNoNudge scope=setupObj note=bit 0 set: a blocked step is undone without nudging round the corner; SetupObj_StepWithSlide stores $FFFF, SetupObj_StepSubpixel stores the caller A (ctx-b)
 # --- action lists
 7E:0236 2 actionListNext scope=setupObj note=ScriptedObj_RunNextAction: offset of the list byte after the action being started
-7E:F800 $480 setupPieceLists note=the 9 sprite piece lists of the set-up objects, $80 bytes each (PieceList: count byte, then 4-byte SpritePiece entries); setupCurPieces points into it; Tropicallo and Brambler index them with Y or X = $80 * n (ctx-b)
+7E:F800 $480 setupPieceLists of=PieceList note=the 9 sprite piece lists of the set-up objects, $80 bytes each (PieceList: count byte, then 4-byte SpritePiece entries); setupCurPieces points into it; Tropicallo and Brambler index them with Y or X = $80 * n (ctx-b)
 # bosses RAM (name-o). Format: docs/database.md. D = $0200 (scope setupObj, see context.txt).
 # Three shared scratch words of the set-up objects, used for different things by different creatures
 # (also by bosses at C2:8B05 and C2:8CFB). Only the generic name is safe; the uses are in the notes.
-7E:0358 2 setupWorkA note=set-up object scratch word: Minotaur action-list index, MechRider_Bob angle, GreatViper path origin x, Dragon hover base fraction
-7E:035A 2 setupWorkC note=set-up object scratch word: Dragon hover base height in pixels (setupWorkC.setupWorkA is 8.8; Dragon_Init, Dragon_Hover; review-c)
-7E:035C 2 setupWorkB note=set-up object scratch word: MechRider_Bob centre y, GreatViper path origin y, Dragon hover phase
-7E:0200 $0C bossTemp note=scratch words of the Jabberwocky, JabberHead and Hexas handlers: timers, neck-segment sums, sway target (meaning per routine; ctx-b)
+7E:0358 2 setupWorkA note=set-up object scratch word (every use has a routine-local name, scratch2): Minotaur action-list index, MechRider_Bob angle, GreatViper path origin x, Dragon hover base fraction
+7E:035A 2 setupWorkC note=set-up object scratch word (every use has a routine-local name, scratch2): Dragon hover base height in pixels (setupWorkC.setupWorkA is 8.8; Dragon_Init, Dragon_Hover; review-c)
+7E:035C 2 setupWorkB note=set-up object scratch word (every use has a routine-local name, scratch2): MechRider_Bob centre y, GreatViper path origin y, Dragon hover phase
+7E:0200 $0C bossTemp note=scratch words of the Jabberwocky, JabberHead and Hexas handlers: timers, neck-segment sums, sway target (every use has a routine-local name; ctx-b, scratch2)
 # ctx2-b: the Jabberwocky heads borrow 7E:F500 + $200 * headIndex (actor slot 10's upper half and up) for their
 # neck history: 16 entries of 4 joints, entry n of joint j at + 4 * n + $40 * j (x, y words). JabberHead_Start
 # clears 128 words of it; JabberHead_FollowNeck writes the current entry; JabberHead_BuildPieces reads it.
 7E:F500 $300 jabberNeckHistory in=JabberHead_Start,JabberHead_FollowNeck,JabberHead_BuildPieces note=neck joint history of the two heads, $100 bytes per head at + $200 * headIndex (head 0 F500-F5FF = upper half of actor slot 10, head 1 F700-F7FF = upper half of slot 11; this code does not touch F600-F6FF): 16 entries of 4 bytes (x, y words) per joint, $40 per joint. The same RAM holds irisRowHalfWidths and irisCircleTable while the iris effect runs (another scene) (tail)
+# scratch2-begin
+7E:0200 2 castSpellWord            in=Jabberwocky_CastSpell note=A on entry: spell word for SetupObj_SetSpellTargets
+7E:0200 2 facingEntry              in=Jabberwocky_FaceTarget note=Jabberwocky_FacingAnims[targetDir]: low nibble = sprite script - $18, high byte bits 6-7 = flip bits
+7E:0200 2 fireKind                 in=Jabberwocky_FireAtTarget note=A on entry: attack entry and projectile kind
+7E:0200 2 hydraShotChoice          in=Jabberwocky_Decide note=random 0-2 (0 casts a spell); the Hydra fires kind $00 for 2 and $1B for 1
+7E:0200 2 jointX                   in=JabberHead_FollowNeck note=x of the joint (head offset, or the previous entry's joint), then the new joint x
+7E:0200 1 modeListNumber           in=Hexas_ChooseAttack note=low byte of mode: the random list is not used when its number equals this
+7E:0200 2 newOffset                in=JabberHead_ApplyVelocity note=offset + velocity on the axis, stored only while |it| < $5000
+7E:0200 2 restOffsetY              in=JabberHead_Return note=JabberHead_RestOffsetY of the head
+7E:0200 2 swayAngle                in=C2:5DEF-C2:5E33 note=random -$40..$3F, then plus 4 * the angle toward the rest offset
+7E:0200 2 swaySine                 in=C2:5E33-C2:5E44 note=sin(swayAngle); targetY = it + random 0-$7F
+7E:0200 2 velocityStep             in=JabberHead_SteerToTarget note=(target - velocity) / 32 on the axis
+7E:0200 2 witherTile               in=JabberHead_Wither note=tile word $1AA4 + step for the next piece, 2 lower per piece
+7E:0202 2 flagsWithoutFlips        in=Jabberwocky_FaceTarget note=flags & $FF3F, before the flip bits of facingEntry are ORed in
+7E:0202 2 jointY                   in=JabberHead_FollowNeck note=y of the joint, then the new joint y
+7E:0202 2 lungeAngle               in=JabberHead_StartLunge note=Math_Angle256 * 4: angle of the lunge for Math_Cos / Math_Sin
+7E:0202 2 restOffsetX              in=JabberHead_Return note=JabberHead_RestOffsetX of the head
+7E:0202 2 spawnHeadIndex           in=Jabberwocky_Start note=headIndex of the head being spawned: 1, then 0
+7E:0204 2 entryOffset              in=JabberHead_BuildPieces note=historyIndex * 4: offset of the current entry
+7E:0204 2 jointOffset              in=JabberHead_FollowNeck note=joint * $40: offset of the joint in a head's history
+7E:0206 2 headHistoryBase          in=JabberHead_FollowNeck,JabberHead_BuildPieces note=headIndex * $200: offset of the head's history in jabberNeckHistory
+7E:0208 2 neckJoint                in=JabberHead_BuildPieces note=joint 3 down to 0 whose piece is written
+7E:0208 2 prevEntryOffset          in=JabberHead_FollowNeck note=(historyIndex - 1) * 4 (15 wraps): offset of the previous entry
+7E:020A 2 jointIndex               in=JabberHead_FollowNeck note=joint 0-3 being written
+7E:021A 2 closeListPick            in=Minotaur_ChooseAttack note=random 0 or 2: which of the spawnParam's two close attack lists
+7E:021A 4 leapSpeed                in=SpringBeak_ComputeLeapSpeeds note=length / 60 (16.16): pixels per frame of a 60-frame leap, multiplied by unitX and unitY
+7E:021A 2 orbIndex                 in=Gigas_SpawnOrbs note=orb 0-5 being spawned: index of the offset and angle tables
+7E:0246 2 eyeAttackKind            in=WallFaceCaster_FireShot note=A on entry: the attack loaded for the eye and the projectile kind
+7E:0264 2 charsPushed              in=WallFace_PushCharacters note=0, non-zero once a character has been pushed: the carry returned
+7E:0295 2 attackOffset             in=WallFaceCaster_RunAttackLeft,WallFaceCaster_RunAttackRight note=A * 2: word offset of the attack in the spawnParam's row of the attack table
+7E:0295 2 attackTargetActor        in=MechRider_ChooseAttack note=record of the target character (also in Y); the attack routines do not read it here
+7E:0295 2 blinkSpawnParam          in=Tropicallo_SpawnBlink note=spawnParam of self, copied to the blink object
+7E:0295 2 bramblerSpotX            in=Tropicallo_SpawnBramblers,Tropicallo_GetBramblerSpot note=A (spot offset 0 or 4) on entry to Tropicallo_GetBramblerSpot, then x of the spot (Tropicallo_BramblerSpots)
+7E:0295 2 casterEye                in=WallFaceCaster_CureWall,WallFaceCaster_CastSpell note=WallFaceCaster::eye: the actor that casts (X of Stub_Spell_BeginCast, & $1FFF for Stub_Spell_CastFar)
+7E:0295 1 counterSpellId           in=LimeSlime_TakeCounterSpell note=LimeSlime::counterSpell, looked up in LimeSlime_CounterSpells and returned in A
+7E:0295 2 eyeFramePtr              in=WallFaceOverlay_MatchEyeLeft,WallFaceOverlay_MatchEyeRight note=framePtr of the eye, looked up in the eye frame table
+7E:0295 2 eyeWall                  in=WallFaceEye_StartLeft,WallFaceEye_StartRight note=WallFaceEye::wall, given to the caster
+7E:0295 2 flipBits                 in=GreatViperSegment_FaceLeader,GreatViperTail_FaceLeader,Tropicallo_Ready,KilroyTop_MatchAction note=flip bits (bits 6-7) for the direction from the word table, ORed into flags
+7E:0295 2 leapPointX               in=SpringBeak_SnapToLeapPointSpring,SpringBeak_SnapToLeapPointAxe note=x of the leap point from the table
+7E:0295 2 leftEye                  in=WallFace_Start note=record of the left eye (WallFaceEye_UpdateLeft), the left overlay's eye
+7E:0295 2 mapUploadOffset          in=ManaBeast_QueueMapUpload note=(stateTimer - 1) * $800: destination, and source - $4000, of the map upload
+7E:0295 2 matrixScale              in=LimeSlimeBody_Follow,ManaBeast_UpdateMatrix note=scale (the body's scale plus the wobble)
+7E:0295 2 matrixScaleX             in=ManaBeast_UpdateMatrixXY note=ManaBeast::scale
+7E:0295 2 moveStepX                in=LimeSlime_MoveTowardTarget note=LimeSlime_StepOffsets x of targetDir, added to mapX
+7E:0295 2 newDirection             in=GreatViper_ChooseIdleList note=quadrant 0-3 to the nearest character, turned by one either way when opposite; becomes targetDir
+7E:0295 2 newXSpeed                in=SetupObj_SetRandomSpeed note=random -1, 0 or 1: the new xSpeed (the randomYSpeed entry keeps what is here)
+7E:0295 2 orbOwner                 in=Gigas_SpawnOrbs note=record of the Gigas: each orb's params+10
+7E:0295 2 orbSin                   in=GigasOrb_AdvanceAngles,GigasOrb_Place note=sin of the first angle (params): x factor of the radius
+7E:0295 2 parentMirrorBit          in=SpringBeakPart_Run note=the parent's flags & $0040 (h-flip), copied into the part's flags
+7E:0295 2 piece3OffsetX            in=Tropicallo_SwingPieces note=sin(angle), then 3 * sin - 8: x offset of piece 3
+7E:0295 2 prevPiece                in=GreatViper_Init note=record of the piece just spawned: the next piece's params (its leader)
+7E:0295 2 reappearX                in=C2:49DD-C2:49F3 note=x of the chosen spot
+7E:0295 2 restFrames               in=Brambler_Rest note=32: frames of rest before a new target
+7E:0295 2 reviveTarget             in=WallFace_WallTurnWallFace,WallFace_WallTurnDoomsWall,WallFace_ReviveEye note=spell target of WallFace_ReviveEye: slot + 1 of the dead eye (5 left, 6 right)
+7E:0295 2 rowY                     in=MechRider_TargetNearestRow note=mapY of self
+7E:0295 1 selfHitBit               in=ManaBeast_HitAllCharacters note=SetupObj_BitMasks[setupCurIndex], ORed into each character's pendingHits
+7E:0295 2 slimeScale               in=LimeSlime_GrowWithDamage,LimeSlime_ShrinkWithDamage note=targetScale given to the body (the shrink keeps the hp ratio here first)
+7E:0295 2 spawnX                   in=LimeSlime_Start,LimeSlime_ThrowBlob,MechRider_SpawnShot,Tropicallo_ReleaseShot,Vampire_SpawnShot,Vampire_SpawnEffect,Mantis_SpawnHomingShot note=mapX given to the record being allocated
+7E:0295 2 spotTableOffset          in=C2:49AF-C2:49DD note=spawnParam * $40: the row of Tropicallo_ReappearSpots
+7E:0295 2 steerSpeedX              in=Vampire_SteerTowardTarget,SetupObj_SteerTowardTarget note=Vampire_SteerSpeeds x of the direction: the new xSpeed
+7E:0295 2 targetCharX              in=MechRider_ChooseIdleList note=xPos of the target character
+7E:0295 4 vampAccelX               in=Vampire_AccelerateTowardTarget note=x acceleration of targetDir (16.16: fraction, integer), added to xSpeedSub / xSpeed
+7E:0295 2 vinePieceCount           in=Brambler_Die note=count byte of the piece list: pieces whose tile is replaced
+7E:0295 2 vineStepX                in=Brambler_StepVineEnd note=Brambler_VineSteps x of the last tile's direction, negated when it is h-flipped
+7E:0295 2 vineTileWord             in=Brambler_AimVineSegment,Brambler_AddVineSegment note=tile word of the new segment: tile (Brambler_VineTileByDirection) and attribute (Brambler_VineAttrByDirection) of the direction, | $1C00
+7E:0295 2 wantedDirection          in=Brambler_TurnToward note=A on entry: direction 0-7 to turn toward (+8 when that is the shorter way)
+7E:0297 2 bestRowDistance          in=MechRider_TargetNearestRow note=smallest |y - rowY| found so far ($7FF to start)
+7E:0297 2 bramblerSpotY            in=Tropicallo_SpawnBramblers,Tropicallo_GetBramblerSpot note=y of the spot
+7E:0297 2 casterSpellId            in=WallFaceCaster_CastSpell note=A on entry: spell id
+7E:0297 2 deathTileWord            in=Brambler_Die note=Brambler_DeathTiles[stateTimer], then & $FE00 | $0A after its cell is allocated: written into every piece
+7E:0297 2 eyeSpawnParam            in=WallFaceEye_StartLeft,WallFaceEye_StartRight note=spawnParam of the eye, given to the caster
+7E:0297 2 leapPointY               in=SpringBeak_SnapToLeapPointSpring,SpringBeak_SnapToLeapPointAxe note=y of the leap point from the table
+7E:0297 2 matrixScaleY             in=ManaBeast_UpdateMatrixXY note=ManaBeast::angle, used as the y scale
+7E:0297 2 matrixSin                in=LimeSlimeBody_Follow,ManaBeast_UpdateMatrix note=sin of the rotation angle
+7E:0297 2 moveStepY                in=LimeSlime_MoveTowardTarget note=y step, added to mapY
+7E:0297 2 newYSpeed                in=SetupObj_SetRandomSpeed note=random -1, 0 or 1: the new ySpeed
+7E:0297 2 orbCos                   in=GigasOrb_AdvanceAngles,GigasOrb_Place note=cos of the second angle (params+2): y factor of the radius
+7E:0297 2 piece4OffsetX            in=Tropicallo_SwingPieces note=sin(angle + $200), then 2 * it - piece4Shift: x offset of piece 4
+7E:0297 2 reappearY                in=Tropicallo_Reappear note=y of the chosen spot
+7E:0297 2 rightEye                 in=WallFace_Start note=record of the right eye, the right overlay's eye
+7E:0297 2 shotFlipBits             in=MechRiderShot_Home note=MechRiderShot_FlipByDirection of the speed's direction, ORed into flags
+7E:0297 2 spawnY                   in=LimeSlime_Start,LimeSlime_ThrowBlob,MechRider_SpawnShot,Tropicallo_ReleaseShot,Vampire_SpawnShot,Vampire_SpawnEffect,Mantis_SpawnHomingShot note=mapY given to the record being allocated
+7E:0297 2 steerSpeedY              in=Vampire_SteerTowardTarget,SetupObj_SteerTowardTarget note=the new ySpeed
+7E:0297 2 targetCharY              in=MechRider_ChooseIdleList note=yPos of the target character
+7E:0297 2 vineDirection            in=Brambler_TurnToward note=params+10: current direction (+8 when that is the shorter way)
+7E:0297 2 vinePieceX               in=Brambler_AimVineSegment,Brambler_AddVineSegment note=x offset of the new piece (Brambler_VinePieceOffsets, -16 - it when h-flipped) + the vine end x
+7E:0297 2 vineStepY                in=Brambler_StepVineEnd note=y step, negated when the tile is v-flipped
+7E:0299 2 bestRowSlot              in=MechRider_TargetNearestRow note=character slot with bestRowDistance; becomes targetSlot
+7E:0299 2 blobTargetSlot           in=LimeSlime_ThrowBlob note=targetSlot of the slime, copied to the blob
+7E:0299 2 bodySpawnParam           in=LimeSlime_Start note=spawnParam of the slime, copied to the body
+7E:0299 2 matrixCos                in=LimeSlimeBody_Follow,ManaBeast_UpdateMatrix note=cos of the rotation angle
+7E:0299 2 orbCentreX               in=GigasOrb_Place note=mapX of the Gigas
+7E:0299 1 parentPieceXOffset       in=HexasPart_FollowParent,HexasPart_MatchParentFrame note=low byte of the parent's pieceXOffset, looked up in HexasPart_ParentOffsets
+7E:0299 2 parentZ                  in=SpringBeakPart_FollowParent note=z of the parent
+7E:0299 2 piece4Shift              in=Tropicallo_SwingPieces note=20, or 12 when h-flipped
+7E:0299 2 riderShotDx              in=MechRider_SpawnShot note=x offset of the shot: 30, negated when mirrored
+7E:0299 2 spawnXSpeed              in=Vampire_SpawnShot,Mantis_SpawnHomingShot note=xSpeed for targetDir from the shot speed table (VampireShot_SpeedByDirection, Mantis_HomingShotSpeeds)
+7E:0299 2 spawnZ                   in=Vampire_SpawnEffect note=z of self, given to the effect
+7E:0299 2 targetRise               in=MechRider_ChooseIdleList note=mapY - the target's y: 0-$1F means the target is just above
+7E:0299 2 throwOwner               in=Tropicallo_ReleaseShot note=record of self: the shot's params
+7E:0299 4 vampAccelY               in=Vampire_AccelerateTowardTarget note=y acceleration (16.16)
+7E:0299 2 vinePieceY               in=Brambler_AimVineSegment,Brambler_AddVineSegment note=y offset of the new piece, -16 - it when v-flipped, + the vine end y
+7E:0299 2 wallSpawnParam           in=WallFace_Start note=spawnParam of the wall, given to the eyes and overlays
+7E:0299 2 xyMatrixSin              in=ManaBeast_UpdateMatrixXY note=sin(spin)
+7E:029B 2 blobTarget               in=LimeSlime_ThrowBlob note=record of that character (LimeSlimeBlob::target)
+7E:029B 2 bodySlime                in=LimeSlime_Start note=record of the slime (LimeSlimeBody::slime)
+7E:029B 2 effectParent             in=Vampire_SpawnEffect note=record of self: the effect's params
+7E:029B 2 matrixA                  in=LimeSlimeBody_Follow,ManaBeast_UpdateMatrix note=scale * cos: matrix A and D
+7E:029B 2 orbCentreY               in=GigasOrb_Place note=mapY of the Gigas
+7E:029B 2 parentFlipBits           in=HexasPart_FollowParent note=the parent's flags & $00C0, copied into the part's flags
+7E:029B 2 parentScreenY            in=SpringBeakPart_FollowParent note=screenY of the parent; the part's is 8 more (part 0) or less (part 1)
+7E:029B 2 riderShotDy              in=MechRider_SpawnShot note=y offset of the shot: -40
+7E:029B 2 spawnYSpeed              in=Vampire_SpawnShot,Mantis_SpawnHomingShot note=ySpeed for targetDir from the same table
+7E:029B 2 throwTargetSlot          in=Tropicallo_ReleaseShot note=targetSlot of self, copied to the shot
+7E:029B 2 xyMatrixCos              in=ManaBeast_UpdateMatrixXY note=cos(spin)
+7E:029D 2 matrixB                  in=LimeSlimeBody_Follow,ManaBeast_UpdateMatrix note=scale * sin: matrix B
+7E:029D 2 parentAction             in=KilroyTop_MatchAction note=currentAction of the parent, compared with and copied to params+2
+7E:029D 2 partOffsetX              in=SpringBeakPart_FollowParent note=x offset of the part (SpringBeakPart_Offsets), negated when the parent is mirrored
+7E:029D 2 spawnTargetSlot          in=MechRider_SpawnShot,Vampire_SpawnShot,Mantis_SpawnHomingShot note=targetSlot of self, copied to the shot
+7E:029D 2 xyMatrixA                in=ManaBeast_UpdateMatrixXY note=scale x * cos
+7E:029F 2 matrixC                  in=LimeSlimeBody_Follow,ManaBeast_UpdateMatrix note=-scale * sin: matrix C
+7E:029F 2 parentTargetDir          in=KilroyTop_MatchAction note=targetDir of the parent, compared with and copied to the own targetDir
+7E:029F 2 partOffsetY              in=SpringBeakPart_FollowParent note=y offset of the part (SpringBeakPart_OffsetsY)
+7E:029F 2 spawnParent              in=MechRider_SpawnShot,Vampire_SpawnShot,Mantis_SpawnHomingShot note=record of self: the shot's params
+7E:029F 2 xyMatrixB                in=ManaBeast_UpdateMatrixXY note=scale x * sin
+7E:02A1 2 parentPieceYOffset       in=SpringBeakPart_FollowParent note=pieceYOffset byte of the parent, zero-extended, added to y
+7E:02A1 2 riderShotXSpeed          in=MechRider_SpawnShot note=xSpeed of the shot: 4, negated when mirrored
+7E:02A1 2 xyMatrixC                in=ManaBeast_UpdateMatrixXY note=-scale y * sin
+7E:02A3 2 riderShotYSpeed          in=MechRider_SpawnShot note=ySpeed of the shot: -4
+7E:02A3 2 xyMatrixD                in=ManaBeast_UpdateMatrixXY note=scale y * cos
+7E:0358 2 attackListRow            in=Minotaur_ChooseAttack note=spawnParam * 16 + mode: row added to targetDir * 2 in the near and aligned attack-list tables
+7E:0358 2 bobAngle                 in=MechRider_StartBob,MechRider_Bob note=angle of the bob (+$20 per frame), 0 at the start
+7E:0358 2 hoverBaseZSub            in=Dragon_Init,Dragon_Hover note=fraction of the hover base height (0); added to the fraction of 16 * sin(phase) into zSub
+7E:0358 2 pathOriginX              in=GreatViper_Init,GreatViper_MovePathOrigin,GreatViper_SetXFromPath note=x of the head's path origin: own x at the start, + xSpeed each step; mapX = it + 8 * sin(mode)
+7E:035A 2 hoverBaseZ               in=Dragon_Init,Dragon_Hover note=hover base height in pixels ($60); z = it + 16 * sin(phase)
+7E:035C 2 bobCentreY               in=MechRider_StartBob,MechRider_Bob note=mapY when the bob started: y moves toward it + 32 * sin(bobAngle)
+7E:035C 2 hoverPhase               in=Dragon_Init,Dragon_Hover note=hover angle, + 8 per call
+7E:035C 2 pathOriginY              in=GreatViper_Init,GreatViper_MovePathOrigin,GreatViper_SetYFromPath,GreatViper_SetYFromPathMirrored note=y of the path origin; mapY = it +- 8 * sin(mode)
+# scratch2-end

@@ -5,7 +5,7 @@
 7E:001A 2 setupAllocClearedWord2 in=SetupObj_Allocate note=cleared by SetupObj_Allocate next to setupAllocClearedWord, also absolute; no reader found
 7E:0230 3 setupScriptPtr        note=position of the set-up script interpreter, bank $C1
 7E:0233 3 setupScriptArg        note=operand of poke (address) and run (routine, JMP ($0233)); Setup_LoadPaletteList uses it as a long pointer into bank $C1
-7E:0276 3 setupWorkPtr          note=SetupObj_CallHandler jumps through the low word (JMP ($0276)); otherwise a long pointer (sprite scripts, colour sets, the cell table copy)
+7E:0276 3 setupWorkPtr          note=SetupObj_CallHandler jumps through the low word (JMP ($0276)); otherwise a long pointer (sprite scripts, colour sets, the cell table copy); every use has a routine-local name (scratch2)
 7E:0279 3 setupSrcPtr           note=long pointer: frame data, unpacker source, piece list
 7E:027C 3 setupDestPtr          note=long pointer: piece list being written, unpacker destination
 7E:027F 2 setupOamSlot          note=next free OAM entry (oamIndex / 4) while set-up objects are drawn
@@ -49,7 +49,7 @@
 7E:0258 2 weaponBoxY           scope=setupHitBox
 7E:025A 2 weaponBoxHalfWidth   scope=setupHitBox
 7E:025C 2 weaponBoxHalfHeight  scope=setupHitBox
-7E:025E 4 boxScratch           scope=setupHitBox note=x, y origin while a box is loaded (position, y - z / 2); |delta| on the axis being tested
+7E:025E 4 boxScratch           scope=setupHitBox note=(every use now has a routine-local name: boxOriginX/Y, boxAxisDistance) x, y origin while a box is loaded (position, y - z / 2); |delta| on the axis being tested
 7E:0262 2 hurtBoxZ             scope=setupHitBox note=z of the record whose hurt box is loaded (SetupObj_CompareHeights)
 7E:0264 2 weaponBoxZ           scope=setupHitBox note=z of the record whose weapon box is loaded
 # --- ctx-b: the body collision of solid objects with the characters (SetupObj_MarkCharacterContacts,
@@ -89,3 +89,166 @@
 7E:0268 1 tileBlockSourceCell    scope=tileBlocks note=cell number in the bank-7F sheet (a cellSlotTiles byte)
 7E:026A 2 tileBlockDestSlot      scope=tileBlocks note=cell slot index (destination, D9:7F35[slot])
 7E:026C 2 tileBlockRowOffset     scope=tileBlocks note=scratch: (cell & $F8) * 4
+# scratch2-begin
+7E:021A 2 bestDistance             in=SetupObj_FindNearestCharacter,SetupObj_FindFarthestCharacter note=smallest (largest) |dx| + |dy| found so far; an output
+7E:021A 1 entityFlagValue          in=Setup_RunMapObjects note=eventFlags[entity byte 8] & 15
+7E:021A 2 particlePtr              in=SetupBurst_Step,SetupBurst_InitParticles,SetupBurst_PlotParticle note=address in bank 7F of the BurstParticle being handled (burstParticles + 8n); bit 3 = odd particle (SetupBurst_PlotParticle)
+7E:021A 2 rowColourOffset          in=C2:0C89-C2:0CC6 note=palette row * 32: offset of the row in bgPaletteShadow
+7E:021A 2 shiftStopOffset          in=C2:0CC6-C2:0CE0 note=row offset + 4 (colour 2): where the shift of colours 2-15 stops
+7E:021C 2 bestSlot                 in=SetupObj_FindNearestCharacter,SetupObj_FindFarthestCharacter note=character slot with bestDistance; returned in A
+7E:021C 1 entityFlagMin            in=Setup_RunMapObjects note=entity byte 9 >> 4: the lowest flag value that starts the object (byte 9 & 15 is the highest)
+7E:021C 2 minAxisSpeed             in=SetupObj_AccelerateInDirection note=-maxAxisSpeed
+7E:021C 2 particleEnd              in=SetupBurst_Step note=address after the last particle moved this frame: $2800 - 24 * stateTimer (fewer each frame)
+7E:021E 1 entityObjectType         in=Setup_RunMapObjects note=entity byte 13: object type $57-$7F, copied to setupObjectType
+7E:0224 2 paletteRowBase           in=Setup_LoadPaletteList note=setupPaletteBase, added to each row of the list
+7E:0224 1 spellTargetsFound        in=SetupObj_SetSpellTargets note=targets written so far: index into spellTargets, then spellTargetCount
+7E:0226 1 spellSlotTried           in=SetupObj_SetSpellTargets note=slot 0-2 being looked at (character, or object 3-5)
+7E:023C 2 aimSpeed                 in=SetupObj_AimVelocityAtTarget note=A on entry: speed the unit vector is multiplied by
+7E:023C 2 footX                    in=SetupObj_TestMapCollision,SetupObj_ReadGroundLayer note=mapX of the object (rejected when >= layer1PixelWidth): the x the map tests are centred on
+7E:023E 2 footY                    in=SetupObj_TestMapCollision,SetupObj_ReadGroundLayer note=mapY + groundOffset (rejected when >= layer1PixelHeight): the y the map tests are centred on
+7E:0240 2 mapBoxHalfWidth          in=SetupObj_TestMapCollision note=x reach of the map box (SetupObj_MapBoxSizes byte 0 by sizeIndex): probes at footX +- it
+7E:0242 2 mapBoxHalfHeight         in=SetupObj_TestMapCollision note=y reach of the map box (SetupObj_MapBoxSizes byte 1): probes at footY +- it
+7E:0246 1 colourRange              in=SetupObj_RotateRowColors,SetupObj_RotateColorRange note=colour range rotated in each paletteRows row: first colour in the high nibble, last in the low nibble
+7E:0246 1 colourSetId              in=SetupObj_DoColorCommand,SetupObj_LoadColorSet note=colour set loaded into each paletteRows row (the command's operand byte)
+7E:0246 2 numberColourSet          in=SetupObj_UpdateCombat note=X from Stub_Combat_UpdateActor: the colour set passed in A to Actor_ShowNumberFar
+7E:0246 1 rngEntryB                in=SetupRng_NextByte note=setupRngTable[setupRngIndexB], XORed into entry A
+7E:0246 2 selfMapX                 in=SetupObj_MeasureCharacterOffsets note=the object's mapX, measured against each character's xPos
+7E:0246 2 setListEntry             in=Setup_UnpackSetListToRam note=index of the set-list entry being unpacked (SetupGfx_Sets byte * 4 at the start); its low 2 bits pick the $400-byte slot at 7F:7000
+7E:024A 2 sqrtRemainder            in=Math_SquareRoot32 note=running remainder of the two-bits-per-step square root
+7E:024E 2 colourSetRow             in=C2:1135-C2:114F note=palette row A on entry; * 32 is the bgPaletteShadow offset
+7E:024E 2 colourSetX2              in=C2:114F-C2:1171 note=colourSetId * 2, for set * 30 = set * 32 - set * 2
+7E:024E 2 numberValue              in=SetupObj_UpdateCombat note=Y from Stub_Combat_UpdateActor (the number shown); saved here, Actor_ShowNumberFar takes it in Y
+7E:024E 2 selfMapY                 in=SetupObj_MeasureCharacterOffsets note=the object's mapY, measured against each character's yPos
+7E:0256 2 combatResult             in=SetupObj_UpdateCombat,SetupObj_StartHitReaction note=A from Stub_Combat_UpdateActor: low byte 1 = show a number, 2 = hit reaction; high byte = hit kind (8 and 9 start one)
+7E:0256 2 rotateRowOffset          in=SetupObj_RotateColorRange note=row A * 32: byte offset of the palette row in bgPaletteShadow
+7E:025E 2 boxAxisDistance          in=SetupObj_TestHurtBox,SetupObj_TestGuardBox,SetupObj_TestCharacterGuardBox note=|difference of the two centres| on the axis being tested, compared with the sum of the half sizes
+7E:025E 2 boxOriginX               in=SetupObj_LoadHurtBoxes,SetupObj_LoadWeaponBox,SetupObj_LoadCharacterHurtBoxes,SetupObj_LoadCharacterWeaponBox note=x of the record (mapX or xPos), added to the box offsets loaded
+7E:025E 2 rotateFirstOffset        in=SetupObj_RotateColorRange note=bgPaletteShadow offset of the first colour of the range; the shift stops there
+7E:0260 2 boxOriginY               in=SetupObj_LoadHurtBoxes,SetupObj_LoadWeaponBox,SetupObj_LoadCharacterHurtBoxes,SetupObj_LoadCharacterWeaponBox note=y of the record (mapY - z / 2 for an object, yPos for a character), added to the box offsets loaded
+7E:0266 2 allocHandler             in=SetupObj_Allocate note=X on entry: the updateHandler stored in the new record
+7E:0266 1 animScriptByte           in=SetupObj_StepAnimScript note=script byte just read: odd = a command (SetupObj_RunAnimCommand), even = the low byte of a frame pointer
+7E:0266 1 bgBlockCount             in=SetupObj_DrawBgFrameBlocks,C2:1C6F-C2:1CA4 note=number of 6-byte blocks in the frame entry
+7E:0266 2 fadeByteCount            in=PaletteFade_StartRow,PaletteFade_StartColor,PaletteFade_SplitColors,PaletteFade_StepsColors0To3,PaletteFade_StepsColors4To7,PaletteFade_StepsColors8To11,PaletteFade_StepsColors12To15,PaletteFade_StepsOneColor,PaletteFade_ComputeSteps,PaletteFade_StepRow,PaletteFade_StepColor,PaletteFade_AddSteps,PaletteFade_JoinColors note=bytes of colour words the fade helper handles (Y runs up to it): 2 or $20 source bytes for PaletteFade_SplitColors, 6 or $18 per step pass, $60 or 6 for PaletteFade_AddSteps / PaletteFade_JoinColors
+7E:0266 1 framePieceCount          in=SetupObj_AllocateCellsLow,SetupObj_AllocateCellsHigh note=pieces in the frame (its first byte); the loop ends when X reaches it
+7E:0266 2 mirroredAngle            in=Math_SinHalfTurn note=the angle ($FF-$1FF); $200 - it goes to Math_SinQuarterTurn
+7E:0266 1 pieceIndex               in=SetupObj_BuildPieceList,C2:1C37-C2:1C6F note=pieces converted so far (0 from SetupObj_BuildFrame); the list ends at setupPieceCount
+7E:0266 2 piecesEmitted            in=SetupObj_DrawPieces,SetupObj_EmitPieces note=pieces of the list looked at so far (the loop ends at setupPieceCount)
+7E:0266 2 taskColourOffset         in=SetupObj_PaletteTaskHandler note=byte offset of the one colour (animDelay bits 8-11, * 2) within the palette row and SetupGfx_PaletteAddrs entry
+7E:0268 2 allocFlags               in=SetupObj_Allocate note=Y on entry: the flags stored in the new record; bit 5 of the high byte (SETUPOBJ_UPPER_SLOT) limits the search to records 3-8
+7E:0268 2 cellKey                  in=SetupObj_GetCellKey,SetupObj_FindCellLow,SetupObj_FindCellHigh,C2:1B93-C2:1BA9,C2:1BE5-C2:1BFB note=16x16 cell key of the tile ((tile & $1E0) / 4 | (tile & $0F) / 2): the value kept in cellSlotTiles and the index of cellSlotOfTile
+7E:0268 2 cellQueueOffset          in=C2:1BA9-C2:1BE5,C2:1BFB-C2:1C37 note=byte offset of the new cellUploadQueue entry (cellUploadCount * 4)
+7E:0268 2 fadeColourOffset         in=PaletteFade_StartColor note=byte offset of the one colour (target bits 8-11, * 2) within the palette row and the paletteId palette
+7E:0268 2 fadeStepCount            in=PaletteFade_ComputeSteps note=stepsLeft: the (target - current) difference of each component is divided by it
+7E:0268 2 joinedColour             in=PaletteFade_JoinColors note=BGR555 colour being assembled from the blue, green and red 8.8 words
+7E:0268 2 moveDx                   in=ObjAnim_Move note=signed x step from the command (negated when h-flipped), sign-extended to 16 bits
+7E:0268 2 unpackSize               in=Setup_UnpackSetListToRam,Setup_UnpackEntryToRam,MaskHist_UnpackToRam,Setup_UnpackEntryToVram,MaskHist_UnpackToVram,Setup_UnpackEntryToVramHigh,MaskHist_UnpackToVramHigh,Setup_UnpackLzEntryToVram,Setup_UnpackLzEntryToVramHigh note=size in bytes of the packed data's output (SetupGfx_Entries+6, $400 per set-list entry); the unpacker turns it into the count of 8-byte groups left
+7E:026A 2 cellKeyColumn            in=SetupObj_GetCellKey,SetupObj_SetPieceAttr note=(tile & $0F) / 2: the column half of the cell key
+7E:026A 2 cellSlot                 in=SetupObj_RegisterCellLow,SetupObj_RegisterCellHigh note=the free slot found (A on entry); cellLowNext / cellHighNext become it + 1
+7E:026A 2 moveDy                   in=ObjAnim_Move note=signed y step (negated when v-flipped), sign-extended
+7E:026A 2 unpackLastByte           in=Setup_UnpackSetListToRam,Setup_UnpackEntryToRam,MaskHist_UnpackToRam,Setup_UnpackEntryToVram,MaskHist_UnpackToVram,Setup_UnpackEntryToVramHigh,MaskHist_UnpackToVramHigh,Setup_UnpackLzEntryToVram,Setup_UnpackLzEntryToVramHigh note=last byte written (0 at the start); moves to unpackPrevByte when the next one is written
+7E:026C 2 bgBlockPos               in=SetupObj_DrawBgFrameBlocks,SetupObj_DrawBgBlock note=block position in cells: column in the low byte, row in the high byte (frame entry +0)
+7E:026C 2 cellTile                 in=SetupObj_GetCellKey,SetupObj_RegisterCellLow,SetupObj_RegisterCellHigh note=the tile number (A of SetupObj_GetCellKey); * 32 gives the upload source offset in 7F:2000
+7E:026C 2 pieceAttrWord            in=SetupObj_SetPieceAttr note=tile and attribute word being built: the frame's word or the cell slot's VRAM tile with its attribute bits, + paletteBase * 2 in the palette bits
+7E:026C 1 pieceCoord               in=SetupObj_SetPieceX,SetupObj_SetPieceY note=frame x (y) + pieceXOffset (pieceYOffset), mirrored for a flipped object: the coordinate written to the piece list
+7E:026C 2 probeX                   in=SetupObj_TestMapCollision,SetupObj_TestTileAt note=x of the map point being tested
+7E:026C 2 unpackPrevByte           in=Setup_UnpackSetListToRam,Setup_UnpackEntryToRam,MaskHist_UnpackToRam,Setup_UnpackEntryToVram,MaskHist_UnpackToVram,Setup_UnpackEntryToVramHigh,MaskHist_UnpackToVramHigh,Setup_UnpackLzEntryToVram,Setup_UnpackLzEntryToVramHigh note=byte written two back (0 at the start): what a clear mask bit repeats
+7E:026E 2 bgBlockSize              in=SetupObj_DrawBgFrameBlocks,SetupObj_DrawBgBlock note=block size in cells: width in the low byte, height in the high byte (frame entry +2); the height is also stored in setupBgBlockRow
+7E:026E 3 frameDataPtr             in=SetupObj_AllocateCellsLow,SetupObj_AllocateCellsHigh note=long pointer to the frame (framePtr): the piece count byte, then 4-byte pieces whose tile number is at +3
+7E:026E 2 frameTileAttr            in=SetupObj_SetPieceAttr note=the frame piece's tile/attribute word; then only its attribute bits 9-15
+7E:026E 2 probeY                   in=SetupObj_TestMapCollision,SetupObj_TestTileAt note=y of the map point being tested
+7E:026E 2 unpackMask               in=MaskHist_UnpackToRam,MaskHist_UnpackToVram,MaskHist_UnpackToVramHigh note=mask byte of the current group in the high byte, shifted left once per output byte (set = literal)
+7E:0270 1 pieceSize                in=SetupObj_BuildPieceList,SetupObj_SetPieceX,SetupObj_SetPieceY note=piece width and height in pixels (SetupObj_PieceSizes by attribute bit 13, or 16): mirroring places the piece at -(coord + size)
+7E:0270 2 probeDirBit              in=SetupObj_TestMapCollision,SetupObj_TestTileAt,SetupObj_SetBlockedDir note=direction bit of the probe (1 right, 2 down, 4 left, 8 up): ORed into contactBits and blockedDirs when the tile is a wall
+7E:0270 2 vramHighToggle           in=MaskHist_UnpackToVram note=toggled before each byte: 1 = write it to VMDATAL, 0 = VMDATAH
+7E:0272 2 bgBlockRowBytes          in=C2:1CE3-C2:1E06 note=bytes per map row of the block: width * 2 (or width for Mode 7 cells)
+7E:0272 2 bgBlockRowOffset         in=C2:1CCF-C2:1CE3 note=(bgBlockPos high byte = row) * $40: offset of the block's first row in the frame map
+7E:0274 2 bgBlockBytesLeft         in=SetupObj_DrawBgBlock note=bytes still to write: width * height (* 2 for 2-byte cells)
+7E:0276 3 bgBlockDataPtr           in=SetupObj_DrawBgFrameBlocks,SetupObj_DrawBgBlock note=long pointer to the block's data in bank C1 (frame entry +4): raw cells after a 0 byte, or packed mask-and-history data
+7E:0276 3 cellTablePtr             in=SetupObj_LoadCellTable note=long pointer to the cell table being copied: C1:setupCellTableSource
+7E:0276 3 colourSetPtr             in=SetupObj_LoadColorSet note=long pointer to colour 1 of the colour set: C8:Pal_Sprites + 30 * set
+7E:0276 3 fadeColourPtr            in=PaletteFade_StartRow,PaletteFade_StartColor,PaletteFade_SplitColors,PaletteFade_StepsColors0To3,PaletteFade_StepsColors4To7,PaletteFade_StepsColors8To11,PaletteFade_StepsColors12To15,PaletteFade_StepsOneColor,PaletteFade_ComputeSteps,PaletteFade_StepRow,PaletteFade_StepColor,PaletteFade_AddSteps,PaletteFade_JoinColors note=colour words being read or updated: the palette row or colour (split source), the record's currentRgb (stepped, joined), a long pointer to the bank C2 palette while it is copied
+7E:0276 2 handlerVector            in=SetupObj_RunActionHandler,SetupObj_CallHandler note=address of the handler jumped to through JMP ($0276): actionHandler or updateHandler
+7E:0276 3 oneColourSource          in=C2:274C-C2:2790 note=long pointer to the one colour in bank C2: SetupGfx_PaletteAddrs[animPos] + the colour offset
+7E:0276 3 paletteCopySource        in=Setup_CopyPaletteRow note=long pointer to the palette (C2:SetupGfx_PaletteAddrs[id])
+7E:0276 2 rowCopyDest              in=C2:2790-C2:27C1 note=bgPaletteShadow row the palette is copied to (7E:0600 + 32 * row)
+7E:0276 3 spriteScriptPtr          in=ObjAnim_Move,ObjAnim_Jump,ObjAnim_SetParam,ObjAnim_StartScript,ObjAnim_Sound,ObjAnim_SetFrameBank,ObjAnim_SetLinkedReaction,ObjAnim_PlaceLinked,ObjAnim_SetLinkedAnimStep,ObjAnim_SetLinkedSpeed,ObjAnim_SpawnChild,SetupObj_GetChildPosition,ObjAnim_RunActorAnimCommand,ObjAnim_SetScreenY,ObjAnim_SetPieceOffset,ObjAnim_SpawnChildWithFlags,SetupObj_StepAnimScript,SetupObj_UpdateAnimation note=long pointer to the object's sprite script (SetupAnim_ScriptTable[animScript], bank C1 set by SetupObj_UpdateAnimation); read with Y = animPos, the commands read their operands through it
+7E:0295 2 accelX                   in=SetupObj_AccelerateInDirection note=x acceleration from the table at setupCallVector (targetDir * 4)
+7E:0295 2 actorX                   in=SetupObj_TestAlignedWith note=xPos of the character
+7E:0295 2 aimSpeedX                in=C2:334C-C2:3372 note=integer part of unitX * speed
+7E:0295 2 bgCameraY                in=SetupObj_ScrollBgToObject,C2:1D48-C2:1D75 note=cameraY1, less layer1PixelHeight when the camera is within $E0 of the layer bottom (wrapped); subtracted from the BG origin
+7E:0295 2 burstAngle               in=C2:3B98-C2:3BC4 note=random angle 0-$FF of the particle
+7E:0295 2 burstRadius              in=C2:3BC4-C2:3C0E note=cos(random) * $2C0 / 256: the particle's speed
+7E:0295 2 burstX                   in=SetupObj_StartDeathEffects note=mapX of self: x of the burst
+7E:0295 2 distanceX                in=SetupObj_GetDistanceTo note=the actor's xPos, then |dx| to the current object (an output)
+7E:0295 2 fadeTargetColourCopy     in=PaletteFade_StartColor note=the one colour of paletteId at the colour offset, copied here by MVN and split into the record's targetRgb through fadeColourPtr
+7E:0295 $20 fadeTargetColours        in=PaletteFade_StartRow note=the 16 colours of paletteId (SetupGfx_PaletteAddrs) copied here, then split into the record's targetRgb through fadeColourPtr
+7E:0295 2 flashColorLimit          in=Projectile_HoldAndFlash note=paletteId + 2: flashColor + 1 below it is kept, else it restarts at paletteId - 1
+7E:0295 2 gfxEntrySourceBank       in=Setup_UnpackLzEntryToVram,Setup_UnpackLzEntryToVramHigh note=SetupGfx_Entries word 0: bank of the compressed data (low byte)
+7E:0295 1 historyLast              in=C2:1D7A-C2:1E06 note=last byte written (copied raw first, or kept by the mask-and-history unpacker)
+7E:0295 2 newShadowSize            in=SetupObj_SpawnShadow note=A on entry: shadowSize of self, copied to the shadow record
+7E:0295 2 objectX                  in=ObjAnim_PlaceLinked,SetupObj_SpawnAtRandomOffset note=mapX of the current object
+7E:0295 2 pieceOamSlot             in=SetupObj_DrawPieces,SetupObj_EmitPieces,SetupObj_EmitPiece,SetupObj_EmitPieceLowPriority,SetupObj_SetOamAttr,SetupObj_SetOamAttrLowPriority note=OAM entry the next piece goes to (from setupOamSlot, +1 per piece written); * 4 is the oamBuffer offset, / 4 the high-table byte
+7E:0295 2 pixelXY                  in=SetupBurst_PlotParticle note=A on entry: x (low byte), y (high byte) of the pixel in the canvas
+7E:0295 2 selfAgility              in=ScriptedObj_SetThinkDelay note=Actor::agility of self (byte); thinkDelay = (100 - it) / 2
+7E:0295 2 shotDirection            in=ProjectileShot_Aim note=angle to the target / 16: direction 0-15, index of the ProjectileShot_Dir* tables
+7E:0295 2 spellWord                in=SetupObj_SetSpellTargets note=A on entry: spell id (low byte), target mode (high byte: bit 1 objects, bit 0 all)
+7E:0295 2 statusMask               in=SetupObj_ClassifySlotStatus note=Y on entry, then status & mask
+7E:0295 2 vecFromX                 scope=unitVector note=x of the start point
+7E:0296 1 historyPrev              in=C2:1D7A-C2:1E06 note=byte before historyLast: repeated for a clear mask bit
+7E:0297 2 accelY                   in=SetupObj_AccelerateInDirection note=y acceleration from the table
+7E:0297 2 actorY                   in=SetupObj_TestAlignedWith note=yPos of the character
+7E:0297 2 aimSpeedY                in=C2:334C-C2:3372 note=integer part of unitY * speed
+7E:0297 2 burstSpeedX              in=SetupBurst_InitParticles note=cos(burstAngle), then times burstRadius / 256: BurstParticle::xSpeed
+7E:0297 2 burstY                   in=SetupObj_StartDeathEffects note=mapY + centerYOffset of self: y of the burst
+7E:0297 2 canvasTileOffset         in=SetupBurst_PlotParticle note=offset of the 8x8 tile in the canvas: (y / 8) * $200 + (x / 8) * $20
+7E:0297 2 childScript              in=ObjAnim_SpawnChild,ObjAnim_SpawnChildWithFlags note=sprite script word of the child (command operand)
+7E:0297 2 distanceY                in=SetupObj_GetDistanceTo note=the actor's yPos, then |dy| to the current object (an output)
+7E:0297 2 gfxEntrySource           in=Setup_UnpackLzEntryToVram,Setup_UnpackLzEntryToVramHigh note=word 2: address of the compressed data (X of Lz_DecompressFar)
+7E:0297 2 lastPieceIndex           in=SetupObj_EmitPieces note=setupPieceCount - 1: the pieces are emitted last to first
+7E:0297 1 maskBits                 in=C2:1D7A-C2:1E06 note=mask byte being shifted out (bit set: a new byte follows, clear: repeat historyPrev)
+7E:0297 2 objectY                  in=ObjAnim_PlaceLinked,SetupObj_SpawnAtRandomOffset note=mapY of the current object
+7E:0297 2 pieceAttr                in=SetupObj_SetOamAttr,SetupObj_SetOamAttrLowPriority note=piece attribute word with the priority bit 13 set (or cleared), written to OAM
+7E:0297 2 pieceScreenPos           in=SetupObj_SetOamX,SetupObj_SetOamY note=signed piece offset + setupScreenX (or Y): tested against -32..255
+7E:0297 2 shadowX                  in=SetupObj_SpawnShadow note=mapX of self, the shadow's mapX
+7E:0297 2 shotDirAnim              in=ProjectileShot_Aim note=sprite script of the direction (ProjectileShot_DirAnims)
+7E:0298 1 maskBitsLeft             in=C2:1D7A-C2:1E06 note=bits of maskBits not yet used (8 down to 0)
+7E:0299 2 burstSpeedY              in=SetupBurst_InitParticles note=sin(burstAngle), then times burstRadius / 256: BurstParticle::ySpeed
+7E:0299 2 childDx                  in=ObjAnim_SpawnChild,ObjAnim_SpawnChildWithFlags,SetupObj_GetChildPosition note=signed x offset from the command, negated when the parent is h-flipped; child params+2
+7E:0299 2 gfxEntryVramAddr         in=Setup_UnpackLzEntryToVram,Setup_UnpackLzEntryToVramHigh note=word 4: VRAM word address (VMADD)
+7E:0299 2 linkDx                   in=ObjAnim_PlaceLinked note=signed x offset from the command, negated when h-flipped
+7E:0299 2 opShotKind               in=ActionOp_SpawnProjectile note=first operand byte: projectile kind, passed in A
+7E:0299 2 pieceOamX                in=SetupObj_SetOamX,SetupObj_SetOamAttr,SetupObj_SetOamAttrLowPriority note=OAM x written by SetupObj_SetOamX; its high byte (bit 8 of x) selects the high-table x bit
+7E:0299 1 pixelMask                in=SetupBurst_PlotParticle note=bit of the pixel in each plane byte (SetupBurst_PixelMasks[x & 7])
+7E:0299 2 randomDx                 in=SetupObj_SpawnAtRandomOffset note=random 0-$3F; the explosion's x is mapX - (randomDx - $20)
+7E:0299 2 shadowY                  in=SetupObj_SpawnShadow note=mapY of self, the shadow's mapY
+7E:0299 2 shotDirFlips             in=ProjectileShot_Aim note=flip bits of the direction (ProjectileShot_DirFlips), ORed into flags
+7E:0299 2 shotParent               in=SetupObj_SpawnProjectile note=self's z / 2, then self's record (Projectile::parent)
+7E:0299 2 targetDistance           in=SetupObj_GetTargetDistanceClass,SetupObj_GetTargetDistance16 note=|dx| + |dy| from SetupObj_GetTargetDistance, kept before it is divided; no caller reads it
+7E:0299 2 vecFromY                 scope=unitVector note=y of the start point
+7E:029B 2 childDy                  in=ObjAnim_SpawnChild,ObjAnim_SpawnChildWithFlags,SetupObj_GetChildPosition note=signed y offset, negated when v-flipped; child params+4
+7E:029B 2 gfxEntrySize             in=Setup_UnpackLzEntryToVram,Setup_UnpackLzEntryToVramHigh note=word 6: size given to the unpacker
+7E:029B 2 linkDy                   in=ObjAnim_PlaceLinked note=signed y offset from the command, negated when v-flipped
+7E:029B 2 pieceSourceAttr          in=SetupObj_SetOamAttr,SetupObj_SetOamAttrLowPriority note=attribute word of the piece as listed; bit 13 (bit 5 of the high byte) sets the size bit
+7E:029B 2 randomDy                 in=SetupObj_SpawnAtRandomOffset note=random 0-$3F; the explosion's y is mapY + randomDy - $40
+7E:029B 2 shotTarget               in=SetupObj_SpawnProjectile note=record of the target character (7E:E000 + $200 * (Y & 3))
+7E:029B 2 shotXSpeedSub            in=ProjectileShot_Aim note=ProjectileShot_DirSpeeds word 0
+7E:029D 2 childZ                   in=ObjAnim_SpawnChild,ObjAnim_SpawnChildWithFlags,SetupObj_GetChildPosition note=parent z
+7E:029D 2 lzBankPair               in=Setup_UnpackLzEntryToVram,Setup_UnpackLzEntryToVramHigh note=A of Lz_DecompressFar: source bank (low byte), destination bank $7F (high byte)
+7E:029D 2 shotKind                 in=SetupObj_SpawnProjectile note=A on entry: projectile kind (Projectile::kind, index of the handler, graphics and palette tables)
+7E:029D 2 shotXSpeed               in=ProjectileShot_Aim note=word 1
+7E:029D 2 vecToX                   scope=unitVector note=x of the end point; dx (end - start) after Math_UnitVector, the dx input of Math_Distance
+7E:029F 2 childX                   in=ObjAnim_SpawnChild,ObjAnim_SpawnChildWithFlags,SetupObj_GetChildPosition note=parent mapX + childDx
+7E:029F 2 shotTargetSlot           in=SetupObj_SpawnProjectile note=Y on entry: target slot (Projectile::targetSlot)
+7E:029F 2 shotYSpeedSub            in=ProjectileShot_Aim note=word 2
+7E:02A1 2 childY                   in=ObjAnim_SpawnChild,ObjAnim_SpawnChildWithFlags,SetupObj_GetChildPosition note=parent mapY + childDy
+7E:02A1 2 shotUnusedRead           in=SetupObj_SpawnProjectile note=loaded once after the allocation and overwritten at once; nothing stores it here
+7E:02A1 2 shotYSpeed               in=ProjectileShot_Aim note=word 3
+7E:02A1 2 vecToY                   scope=unitVector note=y of the end point; dy after Math_UnitVector, the dy input of Math_Distance
+7E:02A3 2 childParent              in=ObjAnim_SpawnChild,ObjAnim_SpawnChildWithFlags,SetupObj_GetChildPosition note=record of the spawning object (child params)
+7E:02A5 2 childFlags               in=ObjAnim_SpawnChildWithFlags note=flags word from the command, Y of SetupObj_Allocate
+7E:02A5 4 squareSum                in=Math_Distance note=dy^2, then dx^2 + dy^2 (32 bits), the input of Math_SquareRoot32
+7E:02A5 4 unitX                    scope=unitVector note=dx / length, 16.16 signed (fraction word, then integer word)
+7E:02A9 4 unitY                    scope=unitVector note=dy / length, 16.16 signed
+7E:02AD 4 dxSquared                in=C2:2FCC-C2:3006 note=dx^2 (32 bits); the low word is replaced by the length at the end
+7E:02AD 2 vecLength                scope=unitVector note=sqrt(dx^2 + dy^2) (Math_Distance); |dy| for a vertical vector
+# scratch2-end

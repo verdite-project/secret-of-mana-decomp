@@ -447,7 +447,7 @@ AnimScript_ExecCmd1Byte:
 @storeXSpeed:
     sta a:.loword(actors+Actor::xSpeed),x
     xba
-    lda a:.loword(actors+19),x
+    lda a:.loword(actors+Actor::diagonalMove),x
     beq @testTableY
     asl a
     xba
@@ -471,8 +471,8 @@ AnimScript_ExecCmd1Byte:
 @cmdABUp:
     sec
     sbc #$AB
-    sta a:.loword(actors+54),x
-    sta a:.loword(actors+55),x
+    sta a:.loword(actors+Actor::moveSkipDelay),x
+    sta a:.loword(actors+Actor::moveSkipTimer),x
     rtl
 
 ; Animation-script command with 1 operand byte ($B0-$EF): steps animScriptPtr by 2, the operand goes
@@ -800,7 +800,7 @@ AnimScript_ExecCmd2Byte:
     lda #$40
     sta a:.loword(actors+Actor::actionKind),y
     lda #$80
-    sta a:.loword(actors+100),y
+    sta a:.loword(actors+Actor::aiWaitAnimEnd),y
     lda #$FF
     sta a:.loword(actors+Actor::animKey),y
     rtl

@@ -75,12 +75,12 @@ Entity_CopyList:
     ldx #$0000
     txy
 @restoreLoop:
-    lda a:.loword(cameraSaveState+112),y
-    sta a:.loword(entityTable+10),x
+    lda a:.loword(cameraSaveState+CameraSaveState::entityPositions+SavedEntityPos::tileX),y
+    sta a:.loword(entityTable+EntityRecord::tileX),x
     sep #$20
     .a8
-    lda a:.loword(cameraSaveState+114),y
-    sta a:.loword(entityTable+12),x
+    lda a:.loword(cameraSaveState+CameraSaveState::entityPositions+SavedEntityPos::placement),y
+    sta a:.loword(entityTable+EntityRecord::placement),x
     rep #$20
     .a16
     txa
@@ -103,20 +103,20 @@ Entity_CopyRecord:
     rep #$20
     .a16
     lda [entityRecordPtr],y
-    sta a:.loword(entityTable+8),x
+    sta a:.loword(entityTable+EntityRecord::flagIndex),x
     iny
     iny
     lda [entityRecordPtr],y
-    sta a:.loword(entityTable+10),x
+    sta a:.loword(entityTable+EntityRecord::tileX),x
     pha
     iny
     iny
     lda [entityRecordPtr],y
-    sta a:.loword(entityTable+12),x
+    sta a:.loword(entityTable+EntityRecord::placement),x
     iny
     iny
     lda [entityRecordPtr],y
-    sta a:.loword(entityTable+14),x
+    sta a:.loword(entityTable+EntityRecord::event),x
     pla
     sep #$20
     .a8
@@ -126,9 +126,9 @@ Entity_CopyRecord:
     and #$80
     ora z:entityXFlagBit
     and #$C0
-    sta a:.loword(entityTable+7),x
+    sta a:.loword(entityTable+EntityRecord::flags),x
     lda #$01
-    sta a:.loword(entityTable),x
+    sta a:.loword(entityTable+EntityRecord::state),x
     rts
 
 ; Initial spawn at map load: for each object slot (3-11, or 3-5 in mapEntityMode bit 7) sets the
@@ -178,7 +178,7 @@ Entity_SpawnInitial:
 Entity_FindSpawnable:
     sep #$20
     .a8
-    lda a:.loword(entityTable),y
+    lda a:.loword(entityTable+EntityRecord::state),y
     beq @noneLeft
     bmi @nextEntity
     jsr Entity_TrySpawn
@@ -214,7 +214,7 @@ Entity_FindSpawnable:
 Entity_TrySpawn:
     sep #$20
     .a8
-    lda a:.loword(entityTable+7),y
+    lda a:.loword(entityTable+EntityRecord::flags),y
     and #$40
     beq @windowed
     jsl Object_CheckFlagCondition
@@ -229,7 +229,7 @@ Entity_TrySpawn:
     rts
 @spawn:
     sep #$20
-    lda a:.loword(entityTable+13),y
+    lda a:.loword(entityTable+EntityRecord::typeId),y
     cmp #$57
     bcc @normalObject
     cmp #$80
@@ -238,21 +238,21 @@ Entity_TrySpawn:
     sta z:objectSetupMode
     rep #$20
     .a16
-    lda a:.loword(entityTable+10),y
+    lda a:.loword(entityTable+EntityRecord::tileX),y
     and #$007F
     asl a
     asl a
     asl a
     asl a
     sta a:setupSpawnX
-    lda a:.loword(entityTable+11),y
+    lda a:.loword(entityTable+EntityRecord::tileY),y
     and #$007F
     asl a
     asl a
     asl a
     asl a
     sta a:setupSpawnY
-    lda a:.loword(entityTable+13),y
+    lda a:.loword(entityTable+EntityRecord::typeId),y
     and #$00FF
     jsl Setup_RunMapObjectsFar
     sep #$20
@@ -281,9 +281,9 @@ Entity_TrySpawn:
     bne @clearLoop
     ply
     plx
-    lda a:.loword(entityTable+14),y
+    lda a:.loword(entityTable+EntityRecord::event),y
     sta a:.loword(actors+Actor::objectEvent),x
-    lda a:.loword(entityTable+12),y
+    lda a:.loword(entityTable+EntityRecord::placement),y
     sta a:.loword(actors+Actor::spawnPlacement),x
     sep #$20
     .a8
@@ -309,7 +309,7 @@ Entity_TrySpawn:
     .a16
     lda f:Anim_FrameListPointers+32
     sta a:.loword(actors+Actor::animListPtr),x
-    lda a:.loword(entityTable+10),y
+    lda a:.loword(entityTable+EntityRecord::tileX),y
     and #$007F
     asl a
     sec
@@ -317,7 +317,7 @@ Entity_TrySpawn:
     asl a
     asl a
     sta a:.loword(actors+Actor::xPos),x
-    lda a:.loword(entityTable+11),y
+    lda a:.loword(entityTable+EntityRecord::tileY),y
     and #$007F
     asl a
     sec
@@ -328,13 +328,13 @@ Entity_TrySpawn:
     tya
     sta a:.loword(actors+Actor::entityOffset),x
     txa
-    sta a:.loword(entityTable+2),y
+    sta a:.loword(entityTable+EntityRecord::actorOffset),y
     sep #$20
     .a8
-    lda a:.loword(entityTable+7),y
+    lda a:.loword(entityTable+EntityRecord::flags),y
     sta a:.loword(actors+Actor::entityFlags),x
     lda #$81
-    sta a:.loword(entityTable),y
+    sta a:.loword(entityTable+EntityRecord::state),y
     lda a:.loword(actors+Actor::spawnPlacement),x
     pha
     asl a
@@ -456,10 +456,10 @@ Object_SetSpritePriority:
 Entity_IsInWindow:
     sep #$20
     .a8
-    lda a:.loword(entityTable+12),y
+    lda a:.loword(entityTable+EntityRecord::placement),y
     and #$08
     bne @layer2Window
-    lda a:.loword(entityTable+10),y
+    lda a:.loword(entityTable+EntityRecord::tileX),y
     and #$7F
     sec
     sbc z:spawnLeft1
@@ -468,7 +468,7 @@ Entity_IsInWindow:
 @testWidth:
     cmp z:spawnWidth
     bcs @outside
-    lda a:.loword(entityTable+11),y
+    lda a:.loword(entityTable+EntityRecord::tileY),y
     and #$7F
     sec
     sbc z:spawnTop1
@@ -483,7 +483,7 @@ Entity_IsInWindow:
     clc
     rts
 @layer2Window:
-    lda a:.loword(entityTable+10),y
+    lda a:.loword(entityTable+EntityRecord::tileX),y
     and #$7F
     sec
     sbc z:spawnLeft2
@@ -492,7 +492,7 @@ Entity_IsInWindow:
 @testWidth2:
     cmp z:spawnWidth
     bcs @outside
-    lda a:.loword(entityTable+11),y
+    lda a:.loword(entityTable+EntityRecord::tileY),y
     and #$7F
     sec
     sbc z:spawnTop2

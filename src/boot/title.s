@@ -655,7 +655,7 @@ Title_OnButtonPress:
     bne @return
     lda a:.loword(titleSoundReady)
     beq @startExitTask
-    lda #$80
+    lda #SOUND_CMD_MUSIC_VOLUME
     sta f:soundCommand
     lda #$20
     sta f:soundOperands

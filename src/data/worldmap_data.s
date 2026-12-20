@@ -28,7 +28,7 @@ Unused_WorldMap_Sky2ExtraColumns:
 
 ; Sky layer columns, 16 bytes each: WorldMap_ScrollSky sets skyColumnSource = this + skyColumnIndex
 ; * 16 (index 0-223, so C6:5700-64FF), WorldMap_UploadSkyColumns DMAs the column to VRAM. The second
-; sky layer is WorldMap_Sky2Columns (C6:4A00, sky2ColumnSource, index 0-159).
+; sky layer is WorldMap_Sky2Columns (sky2ColumnSource, index 0-159).
 WorldMap_SkyColumns:
     .incbin "assets/misc/world_sky_columns.bin"
 

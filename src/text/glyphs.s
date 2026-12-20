@@ -128,7 +128,7 @@ Text_ConvertGlyphsTo2bpp:
     ldy #$0000
     .a8
     lda #$20
-    sta a:.loword(uiLoopCount2)
+    sta a:.loword(lineGlyphsLeft)
 @nextGlyph:
     lda #$0C
 @copyGlyphRow:
@@ -150,12 +150,12 @@ Text_ConvertGlyphsTo2bpp:
     inx
     inx
     inx
-    dec a:.loword(uiLoopCount2)
+    dec a:.loword(lineGlyphsLeft)
     bne @nextGlyph
     ldx #$0000
     ldy #$0000
     lda #$20
-    sta a:.loword(uiLoopCount2)
+    sta a:.loword(lineGlyphsLeft)
 @nextCell:
     rep #$20
     .a16
@@ -189,7 +189,7 @@ Text_ConvertGlyphsTo2bpp:
     inx
     inx
     inx
-    dec a:.loword(uiLoopCount2)
+    dec a:.loword(lineGlyphsLeft)
     bne @nextCell
     rts
 
@@ -201,7 +201,7 @@ Text_AddOutline:
     ldy #$0000
     .a8
     lda #$20
-    sta a:.loword(uiLoopCount2)
+    sta a:.loword(lineGlyphsLeft)
 @nextGlyph:
     lda #$0C
 @outlineRow:
@@ -228,7 +228,7 @@ Text_AddOutline:
     inx
     inx
     inx
-    dec a:.loword(uiLoopCount2)
+    dec a:.loword(lineGlyphsLeft)
     bne @nextGlyph
     rts
 
@@ -253,7 +253,7 @@ Text_DrawLineGlyphs:
     bra @done
 @drawGlyphs:
     lda #$20
-    sta a:.loword(uiLoopCount2)
+    sta a:.loword(lineGlyphsLeft)
     .i16
     ldx #$0000
     txy
@@ -286,7 +286,7 @@ Text_DrawLineGlyphs:
     dec a
     bne @copyRow
     plx
-    dec a:.loword(uiLoopCount2)
+    dec a:.loword(lineGlyphsLeft)
     bne @nextChar
 @done:
     rts
@@ -674,7 +674,7 @@ Text_SetColumn:
     rts
 
 ; Redirects the stream to entry choiceSlotPtr + 2 * nn of the EventScripts_High pointer
-; table (CA:0000), saving the operand position in textSavedStream (Text_BuildLine resumes
+; table (bank $CA), saving the operand position in textSavedStream (Text_BuildLine resumes
 ; at +1). Out: Y = new offset, DB = $CA (textStreamPtr+2 is not changed).
 Text_EnterTableString:
     rep #$20
@@ -785,8 +785,8 @@ Text_BuildGoldString:
     sta f:textStreamPtr+2
     rts
 
-; Encodes the 6 goldDigits into goldText (leading zeros as spaces $80, at least one digit,
-; digits $B5+) and appends the zero-terminated suffix at Text_StatusScreen+798.
+; Encodes the 7 goldDigits into goldText (up to 6 leading zeros as spaces $80, the last digit
+; always printed, digits $B5+) and appends the zero-terminated suffix at Text_StatusScreen+798.
 Text_FormatGoldDigits:
     .i16
     ldy #$0000

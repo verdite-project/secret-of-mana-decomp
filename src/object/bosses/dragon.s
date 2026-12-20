@@ -11,15 +11,15 @@
 .export Dragon_HoverAndMove, Dragon_TestNearX, Dragon_TestNearY, Dragon_TestNear
 
 ; Init routine of record 11 (Dragon_Record; Snow / Red / Blue Dragon, types $73 / $75 / $77 =
-; spawnParam 0-2): z $60 (also setupWorkC, the hover base), setupWorkA and setupWorkB 0, side 0,
+; spawnParam 0-2): z $60 (also hoverBaseZ, the hover base), hoverBaseZSub and hoverPhase 0, side 0,
 ; groundOffset $20; allocates DragonLowPart_Update and DragonOverlay_Update (dragon = self).
 Dragon_Init:
     .a16
     lda #$0060
     sta a:SetupObject::z,x
-    sta a:setupWorkC
-    stz a:setupWorkA
-    stz a:setupWorkB
+    sta a:hoverBaseZ
+    stz a:hoverBaseZSub
+    stz a:hoverPhase
     stz a:Dragon::side,x
     lda #$0020
     sta a:SetupObject::groundOffset,x
@@ -163,7 +163,7 @@ Dragon_ChooseIdleBlue:
 @done:
     rts
 
-; side = 1 if the target is left of the dragon (or at the same x), else 0. Out: carry set and A = $F030 (turn list) when
+; side = 1 if the target is left of the dragon (or at the same x), else 0. Out: carry set and A = .loword(Dragon_TurnList) when
 ; side changed; carry clear otherwise.
 Dragon_TestTurn:
     lda a:BossObject::targetSlot,x
@@ -329,36 +329,36 @@ Dragon_OnDeath:
 
 ; Action-script move routine (op $02) of the dragon, from Dragon_ActionTable entries (Dragon_Action02,
 ; 03, 10, 16, 18 and others) and Dragon_MoveAccelerating / Dragon_HoverAndMove: hover phase
-; (setupWorkB) + 8; z.zSub = base (setupWorkC.setupWorkA) + 16 * sin(phase) (8.8).
+; (hoverPhase) + 8; z.zSub = base (hoverBaseZ.hoverBaseZSub) + 16 * sin(phase) (8.8).
 Dragon_Hover:
-    lda a:setupWorkB
+    lda a:hoverPhase
     clc
     .a16
     adc #$0008
-    sta a:setupWorkB
+    sta a:hoverPhase
     jsr Math_Sin
     sta z:<mathOperandA
     lda #$0010
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     ldx z:<setupCurObject
-    lda z:<(setupWorkArea+25)
+    lda z:<(mathResult-1)
     and #$FF00
     clc
-    adc a:setupWorkA
+    adc a:hoverBaseZSub
     sta a:SetupObject::zSub,x
     lda z:<(mathResult+1)
-    adc a:setupWorkC
+    adc a:hoverBaseZ
     sta a:SetupObject::z,x
     rts
 
 ; Move routine (op $02, Dragon_Action17): accelerates along the direction table at Dragon_AccelByDirection
 ; (passed in setupCallVector) by targetDir (SetupObj_AccelerateInDirection,
-; max speed 2 in setupTemp), hovers (Dragon_Hover), moves (SetupObj_MoveAndTestMap).
+; max speed 2 in maxAxisSpeed), hovers (Dragon_Hover), moves (SetupObj_MoveAndTestMap).
 Dragon_MoveAccelerating:
     .a16
     lda #$0002
-    sta z:<setupTemp
+    sta z:<maxAxisSpeed
     lda #.bankbyte(Dragon_AccelByDirection) << 8
     sta z:<(setupCallVector+1)
     lda #.loword(Dragon_AccelByDirection)

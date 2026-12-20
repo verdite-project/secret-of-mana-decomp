@@ -67,3 +67,6 @@ C2:8D33 .loword(Dragon_AccelByDirection)
 C2:4B4D Actor::framePieces+2
 C2:7EE3 Actor::framePieces+2
 C2:8029 Actor::framePieces+2
+C2:8739 SETUPOBJ_DRAW_GRAVITY
+# scratch2: Dragon_Hover takes the fraction byte of the 8.8 product (mathResult byte 0) into the high byte of zSub
+C2:8D14 <(mathResult-1)

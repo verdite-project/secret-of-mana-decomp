@@ -42,7 +42,6 @@
 7E:A170 1 dialogueCode            note=control code in progress (0 = fetch the next byte)
 7E:A173 2 uiScratch               note=generic name of the word; every use in the source now has a routine-local name (in=) that says what it holds there (tail)
 7E:A175 1 uiLoopCount
-7E:A176 1 uiLoopCount2
 7E:A17E 2 textNextTile            note=tile number of the next character cell
 7E:A180 1 textLine                note=text row of the window being printed
 7E:A181 1 textPlaceIndex          note=characters of the row placed in the window so far
@@ -179,7 +178,7 @@
 7E:005C 1 objectSetupMode     note=bit 7: map objects are run by the object set-up interpreter (C2:0000/0003/0006/000C) instead of the normal move/draw/animate path
 7E:00BA 2 leaderActor         note=actor offset of the character the others follow (Party_FollowLeader)
 7E:00BC 1 entityCount         note=entries in entityTable (Entity_LoadList; hangs above 48)
-7E:C800 $300 entityTable      note=16 bytes x 48 map entities: +0 state (1 listed, $81 spawned), +2 object offset, +7 flags, +8..+F the map record
+7E:C800 $300 entityTable      of=EntityRecord note=16 bytes x 48 map entities: +0 state (1 listed, $81 spawned), +2 object offset, +7 flags, +8..+F the map record
 7E:E802 3 entityListPointer   note=long address of the map's entity list
 # --- entity list copy (ctx4)
 7E:000D 3 entityRecordPtr        in=Entity_LoadList,Object_ClearAll,Entity_CopyList,Entity_CopyRecord note=long pointer to the next 8-byte record of the map's entity list (entityListPointer; bank stored by Entity_LoadList), +8 per record
@@ -203,7 +202,7 @@
 7E:0C00 $380 tileStreamList     note=per-frame tile sources the NMI streams to VRAM (Sprite_Stream*): 4 words per 16x16 piece; actor effect entries at Actor::effectStreamPtr
 7E:C000 $600 spritePieceBuffers note=$100 bytes per actor slot (offset = actor offset / 2): sprite pieces (4 bytes) built for OAM; missiles use +$60. Only slots 0-5 seen at run time (writes 7E:C000-C5xx); slots 6-11 would land on Palette_SaveSprites (7E:C600), animSpeedTable (7E:C700) and entityTable (7E:C800), so the symbol stops at C600 (review-a)
 # field RAM (see docs/modules/field.md)
-7E:CD00 $100 cameraSaveState note=camera/map state saved by Camera_BuildSavedState: +0 cameraX1, +2 cameraY1, +4 cameraX2, +6 cameraY2, +8 mapId; restored by Camera_RestoreSaved
+7E:CD00 $100 cameraSaveState of=CameraSaveState note=camera/map state saved by Camera_BuildSavedState: +0 cameraX1, +2 cameraY1, +4 cameraX2, +6 cameraY2, +8 mapId; restored by Camera_RestoreSaved
 7E:0006 1 contactObjectSideX     in=C1:CE59-C1:D14A,Combat_TestWeaponBoxes,Collision_TestBoxOverlap note=bit 7 set = the object lies to the right of the character (x distance negative, after wrapping at half the layer); Combat_TestWeaponBoxes flips bit 7 when it swaps the two actors' roles
 7E:0007 1 contactObjectSideY     in=C1:CE59-C1:D14A,Combat_TestWeaponBoxes,Collision_TestBoxOverlap note=bit 7 set = the object lies below the character
 7E:000A 1 contactDistX           in=C1:CE59-C1:D14A,Combat_TestWeaponBoxes,Collision_TestBoxOverlap note=x distance between the two actors (absolute, wrapped); Collision_TestBoxOverlap adds the box offsets to it
@@ -258,14 +257,14 @@
 #     each routine (handler, helper) uses them for its own values; the routine headers say what
 #     they hold there. Unscoped: only the set-up engine addresses them, and the routines with an
 #     own scope (setupMath, setupHitBox, setupBodyBox) must still see them.
-7E:021A $0E setupTemp          note=scratch words: a best distance and its slot (SetupObj_FindNearest/FarthestCharacter), loop counters, speeds, spell target counts
-7E:023C $3A setupWorkArea      note=work words of the map collision, cell allocation, unpackers, piece builder, palette fades; the maths routines keep their operands here (scope setupMath names)
-7E:0295 $1C setupScratch       note=14 scratch words of the object handlers and helpers (arguments, coordinates, loop counters); meaning per routine
+7E:021A $0E setupTemp          note=scratch words of the set-up object code; every use has a routine-local (in=) name saying what it holds (scratch2)
+7E:023C $3A setupWorkArea      note=work words of the map collision, cell allocation, unpackers, piece builder, palette fades; the maths routines keep their operands here (scope setupMath names); every other use has a routine-local name (scratch2)
+7E:0295 $1C setupScratch       note=scratch words of the object handlers and helpers; every use has a routine-local (in=) or unitVector-scoped name (scratch2)
 # --- actor animation commands run on behalf of set-up objects
 7E:0362 2 setupAnimCommandActor note=actor (offset from 7E:E000) that Setup_RunAnimCommand acts on; negative = off. 0 at map start (Setup_RunMapObjects); set to setupAllOnes by bosses/4 code (C2:66D5, C2:84AB)
 # field RAM symbols (name-j). Format: docs/database.md.
 7E:010A 2 tintColour          note=BGR555 offsets added to (or taken from) bgPaletteShadow by Palette_StepTint, stepped one unit a frame toward fadeTargetColour
-7E:D000 $200 weaponTrails     note=$40 per actor slot (actor offset / 8): three 16-byte trail records, +$30 = trail kind from attack record byte 3 (WeaponTrail_*)
+7E:D000 $200 weaponTrails     of=WeaponTrailSlot note=$40 per actor slot (actor offset / 8): three 16-byte trail records, +$30 = trail kind from attack record byte 3 (WeaponTrail_*)
 7E:011F 1 mapHeaderByte4         note=header byte 4 of the current map (Map_SetHeaderByte4; not while mapChangeFlags = $83); RingMenu_UseFieldItem allows item 7 only with bit 7 set and item 6 only with bit 6 set; $FF after Title_RunFileSelect, $FE after Save_LoadSlot
 7E:0020 1 mosaicShadow           in=Map_ApplyDisplaySettings,Screen_ReloadState,Screen_UpdateEffects note=the map's MOSAIC value (entry byte 0); written back when the mosaic effect ends
 7E:0027 2 backdropColour         in=Map_ApplyDisplaySettings,Screen_ReloadState note=entry word 7: colour 0, stored in bgPaletteShadow and bgPaletteCopy (again after a screen reload)
@@ -292,3 +291,12 @@
 # --- tail: partial product of a multiply by shifts (lda n / asl / sta cell / asl ... / adc|sbc cell),
 # routine-local in the text and menu routines that use 7E:A173 only for that.
 7E:A173 2 mulPartial              in=Window_InitColourTable,SpriteWindow_OpenStart,SpriteWindow_LoadColours,Window_LoadColours,Window_OpenDrawEdges,Menu_DrawHelpText,Menu_EnterState,Menu_ButtonHandlerIndex,SaveConfirm_PutCharacterLine,MenuText_PutSavedName,NameEntry_StoreName,NameEntry_CompareNames,MagicLevels_ShowDetail,Status_PutName,WindowEdit_CopyColourTriple,WindowEdit_DrawPreview note=n * 2 (or * 4), added to or subtracted from a further shifted copy of n: menu state * 6, button * 12, style * 6 or * 30, name * 12, colour set * 6
+# scratch2-begin
+7E:021A 2 maxAxisSpeed             in=SetupObj_AccelerateInDirection,MechRiderShot_Home,VampireShot_Home,Dragon_MoveAccelerating,Gigas_ChaseTarget,HomingShot_Home,TropicalloShot_Chase note=maximum |speed| on each axis (set by the caller)
+7E:0295 2 parentX                  in=SpringBeakPart_FollowParent,SetupChild_FollowParent,HexasPart_FollowParent note=mapX of the parent (params)
+7E:0295 2 selfObject               in=SpringBeak_Init,Aegagropilon_Init,DarkLich_Init note=record of the object being set up, given to the spawned parts as params
+7E:0295 2 shotX                    in=SetupObj_SpawnProjectile,ActionOp_SpawnProjectile,Jabberwocky_FireAtTarget,DoomsWall_FireShot,WallFaceCaster_FireShot,WallFaceCaster_FireShot17,WallFaceCaster_FireShot0A,WallFaceCaster_FireShot10 note=In: x offset from self (signed); SetupObj_SpawnProjectile turns it into the projectile's mapX
+7E:0295 2 wrappedColour            in=SpringBeak_RotateColors,Projectile_RotateColors,SetupObj_RotateColorRange,SetupObj_CyclePaletteRows,ManaBeastGlow_RotateColors,ColorRotateTask_Rotate note=colour taken from one end of the range while the others move one place, then stored at the other end
+7E:0297 2 parentY                  in=SpringBeakPart_FollowParent,SetupChild_FollowParent,HexasPart_FollowParent note=mapY of the parent
+7E:0297 2 shotY                    in=SetupObj_SpawnProjectile,ActionOp_SpawnProjectile,Jabberwocky_FireAtTarget,DoomsWall_FireShot,WallFaceCaster_FireShot,WallFaceCaster_FireShot17,WallFaceCaster_FireShot0A,WallFaceCaster_FireShot10 note=In: y offset from self (signed); SetupObj_SpawnProjectile turns it into mapY + offset - z / 2
+# scratch2-end

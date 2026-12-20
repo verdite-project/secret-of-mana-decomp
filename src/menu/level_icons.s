@@ -13,9 +13,9 @@ MagicLevels_DrawSprites:
     jsr LevelsPage_InitSprites
     .a8
     lda #$AA
-    sta a:.loword(menuOam+512)
+    sta a:.loword(menuOam+OamBuffer::highTable)
     lda #$2A
-    sta a:.loword(menuOam+513)
+    sta a:.loword(menuOam+OamBuffer::highTable+1)
     jsr MagicLevels_PutIcons
     jsr LevelsPage_FinishSprites
     jsl Menu_UploadOamFar
@@ -26,8 +26,8 @@ WeaponLevels_DrawSprites:
     jsr LevelsPage_InitSprites
     .a8
     lda #$AA
-    sta a:.loword(menuOam+512)
-    sta a:.loword(menuOam+513)
+    sta a:.loword(menuOam+OamBuffer::highTable)
+    sta a:.loword(menuOam+OamBuffer::highTable+1)
     jsr WeaponLevels_PutIcons
     jsr LevelsPage_FinishSprites
     jsl Menu_UploadOamFar
@@ -160,13 +160,13 @@ LevelsPage_PutIcon:
     asl a
     asl a
     asl a
-    sta a:.loword(menuOam),x
+    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::posX),x
     inx
     lda a:.loword(menuSpriteRow)
     asl a
     asl a
     asl a
-    sta a:.loword(menuOam),x
+    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::posX),x
     inx
     rep #$20
     .a16
@@ -175,7 +175,7 @@ LevelsPage_PutIcon:
     asl a
     adc #$0800
     ora a:.loword(levelsIconTile)
-    sta a:.loword(menuOam),x
+    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::posX),x
     inc a:.loword(levelsIconTile)
     inc a:.loword(levelsIconTile)
     inx

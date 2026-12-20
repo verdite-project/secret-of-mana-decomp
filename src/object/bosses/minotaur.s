@@ -68,8 +68,8 @@ Minotaur_CheckHalfHp:
     rts
 
 ; Minotaur decideRoutine. On first reaching half HP: list Minotaur_HalfHpAttackLists[spawnParam]. Else aims
-; (dir 4), setupWorkA = spawnParam * 16 + mode, and by distance class: 0, on a coin flip: Minotaur_CloseAttackLists
-; [spawnParam * 2 + random 0-1]; 0 or 1: Minotaur_NearAttackLists1 or Minotaur_NearAttackLists2 (coin flip) [targetDir + setupWorkA / 2];
+; (dir 4), attackListRow = spawnParam * 16 + mode, and by distance class: 0, on a coin flip: Minotaur_CloseAttackLists
+; [spawnParam * 2 + random 0-1]; 0 or 1: Minotaur_NearAttackLists1 or Minotaur_NearAttackLists2 (coin flip) [targetDir + attackListRow / 2];
 ; 2 and up: Minotaur_AlignedAttackLists [same index] when lined up (SetupObj_TestAlignedWith) and that entry is non-zero,
 ; else on a 1-in-17 chance Minotaur_AttackList11 (1/3) or Minotaur_AttackList12 / Minotaur_AttackList27 (by spawnParam), else
 ; carry set (no attack). Out: carry clear, A = list. (Word tables; indices above are word indices.)
@@ -92,7 +92,7 @@ Minotaur_ChooseAttack:
     asl a
     clc
     adc a:BossObject::mode,x
-    sta a:setupWorkA
+    sta a:attackListRow
     jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
     sta a:BossObject::targetSlot,x
@@ -109,13 +109,13 @@ Minotaur_ChooseAttack:
     lda #$0001
     jsr SetupRng_Range
     asl a
-    sta z:<setupTemp
+    sta z:<closeListPick
     ldx z:<setupCurObject
     lda a:SetupObject::spawnParam,x
     asl a
     asl a
     clc
-    adc z:<setupTemp
+    adc z:<closeListPick
     tax
     lda f:Minotaur_CloseAttackLists,x
     clc
@@ -130,7 +130,7 @@ Minotaur_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     clc
-    adc a:setupWorkA
+    adc a:attackListRow
     tax
     lda f:Minotaur_NearAttackLists1,x
     clc
@@ -140,7 +140,7 @@ Minotaur_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     clc
-    adc a:setupWorkA
+    adc a:attackListRow
     tax
     lda f:Minotaur_NearAttackLists2,x
     clc
@@ -153,7 +153,7 @@ Minotaur_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     clc
-    adc a:setupWorkA
+    adc a:attackListRow
     tax
     lda f:Minotaur_AlignedAttackLists,x
     beq @tryRareList

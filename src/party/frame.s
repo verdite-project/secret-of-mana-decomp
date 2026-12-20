@@ -107,17 +107,17 @@ Party_UpdateCharacter:
     sta a:.loword(actors+Actor::xSpeed),x
     sta a:.loword(actors+Actor::ySpeed),x
     sta a:.loword(actors+Actor::zSpeed),x
-    sta a:.loword(actors+100),x
-    sta a:.loword(actors+98),x
+    sta a:.loword(actors+Actor::aiWaitAnimEnd),x
+    sta a:.loword(actors+Actor::aiMoveFrames),x
 @return:
     rts
 @noMoveTimer:
-    lda a:.loword(actors+100),x
+    lda a:.loword(actors+Actor::aiWaitAnimEnd),x
     bmi @done
-    lda a:.loword(actors+98),x
+    lda a:.loword(actors+Actor::aiMoveFrames),x
     beq @done
     dec a
-    sta a:.loword(actors+98),x
+    sta a:.loword(actors+Actor::aiMoveFrames),x
 @done:
     rts
 
@@ -146,10 +146,10 @@ Party_UpdateAttackGauge:
     .a8
     pla
     bne @showPercent
-    lda a:.loword(actors+99),x
+    lda a:.loword(actors+Actor::dashGaugeFlags),x
     clc
     adc #$10
-    sta a:.loword(actors+99),x
+    sta a:.loword(actors+Actor::dashGaugeFlags),x
     and #$F0
     beq @clearDigits
     inc a:.loword(actors+Actor::attackRecoveryTimer),x

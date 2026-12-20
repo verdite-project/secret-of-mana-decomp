@@ -567,13 +567,13 @@ Combat_UpdateActor:
     lda a:.loword(actors+Actor::effectState),x
     cmp #$20
     bne @resetEffectCounter
-    inc a:.loword(actors+508),x
-    lda a:.loword(actors+508),x
+    inc a:.loword(actors+Actor::castPoseFrames),x
+    lda a:.loword(actors+Actor::castPoseFrames),x
     cmp #$40
     bne @checkCooldown
     stz a:.loword(actors+Actor::effectState),x
 @resetEffectCounter:
-    stz a:.loword(actors+508),x
+    stz a:.loword(actors+Actor::castPoseFrames),x
 @checkCooldown:
     lda a:.loword(actors+Actor::hitCooldown),x
     beq @noCooldown

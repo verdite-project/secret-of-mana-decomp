@@ -738,7 +738,7 @@ BattleMsg_PutActorName:
 
 ; Appends the zero-terminated string at C0:X to the record at battleMessages + Y.
 BattleMsg_PutString:
-    lda f:$C00000,x
+    lda f:^Text_BattleMessages << 16,x
     beq @done
     sta a:.loword(battleMessages),y
     iny

@@ -19,7 +19,7 @@
 7E:181C 2 ringCentreY
 7E:181E 2 ringRadius
 7E:181E 2 targetBlink             scope=target note=cursor blink phase 0/1 while 'all' is selected
-7E:1820 2 ringTemp                note=scratch used by most routines of the module
+7E:1820 2 ringTemp                note=scratch used by most routines of the module; every use has a routine-local name (scratch2)
 7E:1824 2 ringTurnSpeed           note=angle step per frame of a rotation ($12, less near the end)
 7E:1828 2 ringEntryGroup          note=address in bank D8 of the entry words of the ring being listed
 7E:182A 2 equipSlotPtr            note=address of the character's equipment field (actor + $1E0-$1E3)
@@ -78,3 +78,21 @@
 # inventory cells; nothing on the spell path reads them back (Target_*, RingMenu_WriteSpellCast).
 7E:182C 2 castMpFieldUnread       in=RingMenu_CastSpell note=X from RingMenu_CheckSpellCost: offset of the casting character's mp field ($0186 / $0386 from actors+$200); stored, never read on this path
 7E:185B 1 castMpLeftUnread        in=RingMenu_CastSpell note=A from RingMenu_CheckSpellCost: the caster's mp minus menuSpellCost; stored, never read on this path
+# scratch2: routine-local names for the uses of ringTemp (7E:1820), from what each routine keeps there
+7E:1820 1 newItemId               in=Inventory_AddEquippedItem,Inventory_AddItem,Inventory_StoreItem note=item code to store (A of Inventory_AddItem); Inventory_StoreItem rewrites it as the index inside its group (item - $40, weapon grade id mod 9)
+7E:1821 1 newItemOwner            in=Inventory_AddEquippedItem,Inventory_AddItem,Inventory_StoreItem note=owner character + 1 (X of Inventory_AddEquippedItem, 0 from Inventory_AddItem), shifted into bits 6-7 of the stored byte; cleared for items
+7E:1820 2 ringPaletteArg          in=RingMenu_Run,RingMenu_BeginSession,RingMenu_SetPaletteBank note=A of the session entry; 0 sets ringFlags bit 0 (second icon palette set) in RingMenu_SetPaletteBank
+7E:1820 1 slotsTried              in=RingMenu_NextCharacter note=character slots looked at; the search stops after 3
+7E:1820 1 shownCharacter          in=RingMenu_PickShownCharacter note=X on entry: character whose rings are shown, compared with the owner in Y
+7E:1820 2 charDeadBit             in=RingMenu_TestFreeCharacter note=Actor::status & $8000 of the tested character; its high byte (+1) is tested
+7E:1820 1 castTargetCount         in=RingMenu_WriteSpellCast note=targets written to spellTargets, copied to Actor::spellTargetCount
+7E:1820 2 inventoryListStart      in=RingMenu_SelectEquipment,RingMenu_GetInventoryEntry note=X of RingMenu_GetInventoryList (offset of the ring's inventory list), stored by RingMenu_SelectEquipment before its action runs; RingMenu_GetInventoryEntry adds the entry index to it
+7E:1820 1 clearOwnerBits          in=Inventory_FindOwnedEntry,Inventory_ClearOwnedEntry,RingMenu_SwapBetweenCharacters note=non-zero: Inventory_FindOwnedEntry clears the owner bits of the entry it finds (0 then 1 in the equipment swap)
+7E:1820 1 flightOwnCoord          in=RingMenu_SetFlightVelocity note=A on entry: the flight's own start coordinate on the axis
+7E:1821 1 flightPartnerCoord      in=RingMenu_SetupSwapFlights,RingMenu_SetFlightVelocity note=start coordinate of the partner flight on the same axis
+7E:1820 2 iconExpandDest          in=Icons_ExpandTile note=Y on entry: destination offset in 7E of the 4bpp tile
+7E:1820 2 entryFlagsPtr           in=RingMenu_BuildPalettes,RingMenu_CopyIconColour note=address of the ringEntryFlags word of the entry whose colours are copied (bit 14: disabled, grey)
+7E:1820 2 pulseColourIndex        in=RingMenu_SaveIconPalettes,RingMenu_PulseSpiritColours note=index 0-9 into RingMenu_SpiritPulseColours
+7E:1820 1 frameTilesBank          in=RingMenu_UploadFrameTiles note=bank $D2 of RingMenu_FrameTiles, written to A1B5 for each DMA
+7E:1820 2 wearerMarkerPos         in=Shop_ShowWearers,Shop_PlaceWearerMarker note=OAM x (low byte), y (high byte) of the next wearer marker; x + 10 per character
+7E:1820 2 ringCharStatus          in=RingMenu_DisableByStatus note=Actor::status of ringCharacter, tested against the ring's masks

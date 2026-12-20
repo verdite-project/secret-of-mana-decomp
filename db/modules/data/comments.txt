@@ -8,7 +8,7 @@ CC:0B61 head Credits_LoadTiles.
 CC:0B6F head Handlers of the text codes $7C-$7F and of a glyph (Credits_PrintLine).
 C6:5700 head Sky layer columns, 16 bytes each: WorldMap_ScrollSky sets skyColumnSource = this + skyColumnIndex
 C6:5700 head * 16 (index 0-223, so C6:5700-64FF), WorldMap_UploadSkyColumns DMAs the column to VRAM. The second
-C6:5700 head sky layer is WorldMap_Sky2Columns (C6:4A00, sky2ColumnSource, index 0-159).
+C6:5700 head sky layer is WorldMap_Sky2Columns (sky2ColumnSource, index 0-159).
 D8:FD60 head 8 words: offsets from here into the ring entry words, the last $FFFF (Icons_LoadEntryWords,
 D8:FD60 head RingMenu_LoadRingEntries, RingMenu_LoadSpiritEntries, RingMenu_LoadSettingEntries, RingMenu_AddEntry).
 D8:FD70 head 7 words: address of the 6-entry spell group of each spirit in the ring entry words (RingMenu_CollectEntries).
@@ -18,3 +18,5 @@ D0:3CD0 head 256 words rising from 0 to $FFFF (0, 1, 2, ... up to steps of about
 C7:C1C0 head LZ blob: 64 2bpp tiles, the text font of the title and of the staff roll (Credits_LoadFont).
 DC:E800 head LZ blob: 96 4bpp tiles of the title logo (title program).
 DC:F240 head LZ blob: 512 2bpp tiles of the title foliage overlay (title program).
+D1:4A34 head Shared animation table: 15 Ai_TypeTable records point their byte-5 word here (named after the lowest
+D1:4A34 head   type, Mushboom); each of those records keeps its own attack table (byte 7) and frame lists.
