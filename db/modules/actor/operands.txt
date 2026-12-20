@@ -66,3 +66,5 @@ C1:FCE3 .loword(worldPartyFramePieces)
 # the operand is the plain base address, not an Actor field (ctx-a).
 C2:ACDA .loword(actors)
 C2:ACE0 .loword(actors+2)
+# WeaponTrail_LoadTiles: X = .loword(WeaponTrail_TileRows + 8n); bank $D4 is the fixed area D4:0000-D5:0000 (struct2)
+C2:BFDB ^WeaponTrail_TileRows << 16

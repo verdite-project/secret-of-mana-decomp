@@ -111,7 +111,8 @@ C0:EE8C head follow gap ($40 on each axis, 0 on the axis the leader is not movin
 C0:EE8C head or with the leader's layerFlags bit 3). Each follower that is free (no controller, actionKind,
 C0:EE8C head effectState or +$67, unless partyScriptControl and eventGatherPending both have bit 7), active and
 C0:EE8C head with moveTimer 0 gets Party_ComputeFollowSpeed's speed; after 6 blocked frames (controllerMask+1)
-C0:EE8C head it steers instead (Actor_SteerAroundObstacle). The gap doubles for the second follower.
+C0:EE8C head it steers instead (Actor_SteerAroundObstacle). The gap doubles for the second follower only when the first
+C0:EE8C head follower passed those tests this frame (got a speed or steered); otherwise the second keeps the $40 gap.
 # --- weapon pieces, animation, sprite frames
 C0:F025 head Gathers the party on the trigger character (eventTriggerActor) before an event runs: clears
 C0:F025 head +$67 of the three characters, and for each other character that is uncontrolled (or always when
@@ -142,7 +143,7 @@ C0:F124 head Follow speed of one follower toward the leader's current position (
 C0:F124 head d = leader - follower, taken the short way round the layer; no step while 2|d| <= the follow gap;
 C0:F124 head else speed = |d| - gap / 2 when that is 1-3, otherwise the leader's speed on that axis (at least
 C0:F124 head 3), with the sign toward the leader. In: followerX/Y, followLeaderX/Y/Speed, followGapX/Y.
-C0:F124 head Out: followSpeed (x byte, y byte, sign-magnitude), carry set. Returns A/X 8-bit.
+C0:F124 head Out: followSpeed (x byte, y byte, sign-magnitude), carry set. X 8-bit; A 8-bit except on the zero y-step exit (A still 16-bit).
 C1:CD4E head Per-frame contact pass between the characters and the objects/map. Sets contactHalfWidth/Height
 C1:CD4E head to half of layer1PixelWidth/Height and clears contactEvent; returns at once during a map change
 C1:CD4E head (mapChangeState bit 7 or 6) or a party script (partyScriptControl bit 7); objectSetupMode bit 7

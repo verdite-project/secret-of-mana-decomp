@@ -52,6 +52,9 @@ C3:05F3 head Sound_CommandMacros for that id and dispatches it again.
 C3:060A head Sends the echo preset selected by soundOperands+1 (low nibble) from Sound_EchoPresets:
 C3:060A head delay, feedback, volume and FIR set. Changes the echo buffer start, and the
 C3:060A head sample slots that now overlap the buffer, when the delay differs from soundEchoDelay.
+C3:060A head   In: B (high byte of A) = next APUIO0 handshake value, sent with each of the two port writes;
+C3:060A head   returned advanced by 2 (caller sets it with inc a / xba). Out: X = preset index * 4; Y changed
+C3:060A head   when the delay changed; P (widths) restored.
 C3:067E head Uploads Sound_SfxSequenceBlock again to SOUND_ARAM_SFX_TABLE (a long song
 C3:067E head overwrote it).
 C3:05DF head Unreferenced: soundSrcPtr+1 += (soundSrcPtr+1 & $FF80) - soundPtrBias; keeps A and P. No caller in the ROM.

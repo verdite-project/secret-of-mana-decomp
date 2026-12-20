@@ -251,3 +251,18 @@ D0:D3CF .loword(ringHelpText)
 D0:DCF7 esPickedOwner
 D0:DD00 esCursorOwner
 D0:CBD8 spColour
+# Long reads of the bank-$D8 ring and shop tables with X = a full address inside them; bank $D8 is
+# in the fixed area D5:0000-D9:FC00 (docs/relocation.md) (struct2)
+C0:6AD6 ^Shop_Data << 16
+C0:7080 ^RingMenu_Angles << 16
+D0:CF76 ^Shop_Data << 16
+D0:D074 ^RingMenu_Entries << 16
+D0:D080 ^RingMenu_Entries << 16
+D0:D457 ^Shop_Data << 16
+D0:D90A ^Shop_Data << 16
+D0:D970 ^Shop_Data << 16
+D0:D9AB ^Shop_Data << 16
+# Icons_ExpandTile: X = offset of a 3bpp tile in Gfx_WeaponTiles, which starts the bank (D4:0000, fixed area D4:0000-D5:0000) (struct2)
+D0:CA28 Gfx_WeaponTiles
+D0:CA30 Gfx_WeaponTiles
+D0:CA38 Gfx_WeaponTiles

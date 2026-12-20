@@ -101,8 +101,9 @@ C0:8648 head flight). 16-bit A, 8-bit index; expects X = Y = 0 (the "no change" 
 C0:8658 head Entry: flightX/Y -= velocityX/Y (moveDirection without Down, i.e. forward), then falls into
 C0:8658 head WorldMap_RequestLineUploads. 16-bit A, 8-bit index, X = Y = 0.
 C0:8666 head Sets columnDrawRequest / rowDrawRequest when flightX / flightY & ~7 differ from lastCellX /
-C0:8666 head lastCellY (and updates those): 1 = the coordinate grew, 2 = it shrank (or the new cell is
-C0:8666 head negative). In: X = Y = 0 (stored unchanged when the cell is the same). Out: X = column request,
+C0:8666 head lastCellY (and updates those): 1 = the coordinate grew, 2 = it shrank, decided from the cmp: 2 when
+C0:8666 head new - last is negative as a signed 16-bit value; else 1 when new >= last unsigned or the new cell is 0;
+C0:8666 head else 2. In: X = Y = 0 (stored unchanged when the cell is the same). Out: X = column request,
 C0:8666 head Y = row request.
 C0:869B head Speed from Up/Down (pad high byte bits 2-3): speedDivisor goes down by 3 to the
 C0:869B head limit for the direction (faster) while held, up by 4 to $FF (stopped) when
@@ -498,7 +499,7 @@ C0:B00D head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 C1:F828 head Loads the world-map graphics: Mode 7 tiles (World_ExpandMode7Tiles, which also reads VRAM back), sprite
 C1:F828 head tiles, palette, World_LoadMarkerGraphics, uploads the palettes (Palette_Upload) and loads the BG tiles and
 C1:F828 head fills (World_LoadTiles). RTL.
-C1:F83C head Writes the 256 Mode 7 tiles to VRAM high bytes from word 0: 2 pixels per byte of C6:0000-C6:1FFF (low
+C1:F83C head Writes the 256 Mode 7 tiles to VRAM high bytes from word 0: 2 pixels per byte of Gfx_WorldMode7Tiles ($2000 bytes; low
 C1:F83C head nibble first), each ORed with its tile's colour base from WorldMap_TileHighNibbles (unpacked first into a
 C1:F83C head 256-byte table in bgPaletteShadow, used as scratch). Tail-jumps to World_ReadBackVram.
 C1:F8A7 head Loads the world-map sprite tiles: OBSEL = 3; when drawnX2 is non-zero and flightMode's low nibble is 0

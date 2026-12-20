@@ -13,7 +13,11 @@ C0:4116 HP_CHANGE_MP_GAINED
 C0:4150 HP_CHANGE_MP_LOST
 C0:4238 STATUS_DEAD
 C0:42AB COMBAT_FLAG_CHEST
+C0:4588 ACTOR_KIND_ORB_OR_CHEST|ACTOR_KIND_NONCOMBAT
 C0:4592 REFRESH_STATS
+C0:459A ACTOR_KIND_BOSS
+C0:45CA .hibyte(STATUS_MOOGLE|STATUS_PYGMY)
+C0:48AF ACTOR_KIND_BOSS
 C0:4813 ACTOR_KIND_SHADOW_X
 C0:4829 ACTOR_KIND_BOSS
 C0:4836 ACTOR_KIND_ORB_OR_CHEST
@@ -75,3 +79,16 @@ C8:E345 REFRESH_STATUS
 C8:E367 STATUS_DEAD
 C8:E378 STATUS_DEAD
 C8:E59D REFRESH_TYPE
+# Character_Init: X = address of the slot's Character_StartingEquipment entry (from
+# Character_StartingEquipmentTable), read with the table's bank as a long base (struct2)
+C0:4DC9 StartingEquipment::armor + (^Character_StartingEquipment << 16)
+C0:4DD0 StartingEquipment::armor + 1 + (^Character_StartingEquipment << 16)
+C0:4DD7 StartingEquipment::armor + 2 + (^Character_StartingEquipment << 16)
+C0:4DDE StartingEquipment::weapon + (^Character_StartingEquipment << 16)
+C0:4DEA StartingEquipment::armor + (^Character_StartingEquipment << 16)
+C0:4DF8 StartingEquipment::armor + 1 + (^Character_StartingEquipment << 16)
+C0:4E06 StartingEquipment::armor + 2 + (^Character_StartingEquipment << 16)
+C0:4E14 StartingEquipment::weapon + (^Character_StartingEquipment << 16)
+# BattleMsg_PutString: X = address of a zero-terminated string; every immediate its callers load
+# is Text_BattleMessages+n (bank $C0) (struct2)
+C0:5C2A ^Text_BattleMessages << 16

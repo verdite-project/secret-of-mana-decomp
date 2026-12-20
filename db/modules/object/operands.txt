@@ -43,6 +43,7 @@ C2:174F SetupObj_BodyBoxes+1
 C2:178F SetupObj_BodyBoxes+1
 C2:1899 SETUPOBJ_HFLIP
 C2:18A9 SETUPOBJ_VFLIP
+C2:18BF .loword(actors)
 C2:1998 SETUPOBJ_HFLIP
 C2:19A8 SETUPOBJ_VFLIP
 C2:19D5 .loword(Setup_ZeroByte)
@@ -88,3 +89,11 @@ DB:F962 <tileBlockDestSlot
 # tail: the set-up object init writes the OAM tile/attribute word of the first frame piece (priority bits
 # $3000; the effect pieces and number digits take their priority from framePieces+2, Actor field comment)
 C2:22DC Actor::framePieces+2
+# scratch2: PaletteFade_StartRow points setupWorkPtr at its copy of the target colours
+C2:2841 fadeTargetColours
+# PaletteFade_StartRow: row address = bgPaletteShadow + 32 * row (audit2)
+C2:2802 .loword(bgPaletteShadow)
+C2:28A1 fadeTargetColourCopy
+C2:28AC fadeTargetColourCopy
+# (reloc5) SetupObj_LoadCellTable: bank of the cell tables setupCellTableSource points at
+C2:0E6A ^Setup_CellTables

@@ -221,9 +221,11 @@ C1:1DD1 .loword(actors)
 C1:1DF8 AI_ACTION_DEACTIVATE
 C1:1E42 Stats_Spells+$3F
 C1:1E54 .lobyte(STATUS_CONFUSED)
-C1:1E58 $0060
+C1:1E58 Actor::effectState
+C1:1E5B EFFECT_MISSILES
 C1:1E5F AI_ACTION_CAST
-C1:1E9D $0060
+C1:1E9D Actor::effectState
+C1:1EA0 EFFECT_MISSILES
 C1:1EA7 .lobyte(STATUS_CONFUSED)
 C1:1EBE .loword(actors)
 C1:1ECC .loword(actors)+3*.sizeof(Actor)

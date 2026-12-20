@@ -192,3 +192,14 @@
 7E:8835 $0000
 7E:884B $0000
 7E:885D $0000
+# Crawl_StopHdma / Caption_StopHdma: X = the HdmaTableSlot (7F) handed to Title_StopHdmaTable (audit2)
+7E:8CB2 .loword(titleGradientSlots+8)
+7E:8CB8 .loword(titleGradientSlots+4)
+7E:8CBE .loword(titleGradientSlots)
+7E:8DB2 .loword(titleGradientSlots+8)
+7E:8DB8 .loword(titleGradientSlots+4)
+7E:8DBE .loword(titleGradientSlots)
+# Rng_Seed (DB = $7F): X walks rngState
+7E:C2F5 .loword(rngState)
+7E:C32D .loword(rngState)
+7E:D15C SOUND_CMD_MUSIC_VOLUME

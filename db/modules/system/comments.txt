@@ -49,9 +49,15 @@ C0:0075 head   and runs its second entry. Entered with JML from Event_OpSystem; 
 C0:0080 head Second stub table (C0:0080-00A4): JMPs to the bodies. Only the public table calls
 C0:0080 head   Jump_Ui_Init...Jump_Menu_RunScreen; the entries from Jump_Dialogue_UpdateSingleLine on are
 C0:0080 head   called directly from other banks.
+C0:0083 head -> Dialogue_Update (reached from Stub_Dialogue_Update).
+C0:0086 head -> Dialogue_UploadVram (reached from Stub_Dialogue_UploadVram).
+C0:0089 head -> Title_RunFileSelect (reached from Stub_Title_RunFileSelect).
+C0:008C head -> Menu_RunSaveScreen (reached from Stub_Menu_RunSaveScreen).
+C0:008F head -> Menu_RunScreen (reached from Stub_Menu_RunScreen).
 C0:0092 head -> Dialogue_UpdateSingleLine. Callers: BattleMsg_Update, Shop_ShowMessage and the ring menu.
 C0:0095 head -> Dialogue_ResetState.
 C0:0098 head -> Dialogue_Reset.
+C0:009B head -> Boot_ResetToAlternateFar by jml (reached from Stub_Boot_ReloadProgram); does not return.
 C0:009F head -> Dialogue_BindWindowObjectFar (DialogueAnchor_Update).
 C0:00A2 head -> Ui_NoOp. Called every frame by DialogueAnchor_Update (JSL); does nothing.
 C0:0078 head Lone RTL after the routine's last instruction; nothing branches, jumps or points here.
