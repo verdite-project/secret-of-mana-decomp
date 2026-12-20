@@ -272,7 +272,7 @@ Title_RunFileSelect:
     beq @restartTitle
     jsr Title_SendMusicVolume
     lda f:loadedSaveChecksum
-    jsl sub_C2000F
+    jsl Setup_InitGameFar
     lda f:menuEntrance
     plp
     jml Field_StartFromFileSelect

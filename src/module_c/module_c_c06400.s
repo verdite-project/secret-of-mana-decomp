@@ -356,7 +356,7 @@ RingMenu_Close:
     .a8
     lda a:shopMode
     bne @loc_C065C9
-    jsl sub_C20018
+    jsl Setup_FlagNumberObjectsFar
 @loc_C065C9:
     lda a:menuResultKind
     cmp #MENU_RESULT_SCREEN

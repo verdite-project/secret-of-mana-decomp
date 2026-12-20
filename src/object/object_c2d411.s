@@ -18,7 +18,7 @@ sub_C2D411:
     .i16
     ldx #$0019
     ldy #$8F0D
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     ldx z:$87
     inc a:$0094,x
     stz a:tileAnimVram,x
@@ -36,7 +36,7 @@ sub_C2D431:
     .i16
     ldx #$0016
     ldy #$8F0D
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     ldx z:$87
     dec a:$0094,x
     stz a:tileAnimVram,x

@@ -1972,7 +1972,7 @@ Entity_TrySpawn:
     sta a:$0302
     lda a:.loword(entityTable+13),y
     and #$00FF
-    jsl sub_C20000
+    jsl Setup_RunMapObjectsFar
     sep #$20
     .a8
     sec
