@@ -97,6 +97,13 @@ def run_trace(img, database, verbose=False, immslots=True):
             print("round %d: code bytes %d, tables %d" % (r, sum(1 for k in t.kind[:ROMSIZE] if k), len(t.tables)))
     bad_seeds = []
     for (a, m, x, tier, func, mod, path, line, _seq) in later:
+        off = to_off(a)
+        if off is not None and (t.kind[off] == 2 or (t.kind[off] == 0 and any(
+                t.kind[off + q] for q in range(1, oplen(img[off], m, x))))):
+            # the seed points into the operand of an instruction traced from a better seed: drop it
+            # (a discovered seed that runtime evidence has since disproved, e.g. C2:7F00)
+            bad_seeds.append((a, path, line))
+            continue
         d0 = len(t.badlog) + sum(len(t.diag[k]) for k in DAMAGE_KEYS)
         t.cur_tier = tier
         t.seed(a, m, x, as_func=func)

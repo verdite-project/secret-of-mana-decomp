@@ -101,3 +101,15 @@ ptrfield C1:64FD ptr16 bank=C2
 ptrfield C1:6501 ptr16 bank=C2
 # C1:F9E1 starts DMA channel 7 with X = source address; the bank was stored to A1B7 ($4374) before.
 ptrarg C1:F9E1 X bank=$4374
+
+# Code the emulator harness executed (build/emu/coverage/merged.cov.tsv, flags as observed) that the
+# static trace had as data or as other instructions.
+seed 01:CF61 m8 x16 t1 entry     # after jsr C1:D12C (C1:CF5E): executed as Mx, so the call returns
+seed 01:CFD0 m8 x16 t1 entry     # after the call at C1:CFCD, executed as Mx
+seed C2:0E21 m16 x16 t1 entry    # after jsr sub_C20F83 (C2:0E1E), executed 2,135 times as mx
+seed C2:7EC3 m16 x16 t1          # actor handler, executed as mx (the heuristic had m8)
+tablelen C2:7EC8 5               # observed targets C2:7ED5/7F3C/7F54; the code starts at C2:7ED5
+seed C2:89D1 m16 x16 t1          # actor handler, executed as mx
+tablelen C2:89D6 4               # observed targets C2:89E1/89F2/8A19/8A53; code starts at C2:89E1
+seed C2:8138 m16 x16 t1          # observed target of the handler jump at C2:0F8E (jmp ($0276))
+nobranch 01:CFD6                 # bne after rep #$20 would reach C1:D017 with 16-bit A; never taken in the harness runs (D017 only seen as Mx)
