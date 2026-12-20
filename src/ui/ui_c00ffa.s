@@ -32,17 +32,17 @@ Dialogue_RequestUpload:
     xba
     lda a:dialogueBgMode
     cmp #$07
-    beq @loc_C0101E
+    beq @setRequest
     lda f:dialogueWindowFlags
     bit #$01
-    bne @loc_C0101E
+    bne @setRequest
     lda f:windowKind
     cmp #WINDOW_KIND_SINGLE_LINE
-    beq @loc_C01022
-@loc_C0101E:
+    beq @done
+@setRequest:
     xba
     tsb a:dialogueRequests
-@loc_C01022:
+@done:
     plb
     rts
 
@@ -93,10 +93,10 @@ Dialogue_Reset:
     pha
     plb
     ldx #$0536
-@loc_C0107E:
+@clearTilemap:
     stz a:.loword(windowTilemap-1),x
     dex
-    bne @loc_C0107E
+    bne @clearTilemap
     lda f:dialogueRequests
     ora #$44
     sta f:dialogueRequests
@@ -187,21 +187,21 @@ Dialogue_CodePrint:
     lda f:dialogueFlags
     .a8
     and #$40
-    beq @loc_C01133
+    beq @runStep
     lda f:dialogueFlags
     and #$BF
     sta f:dialogueFlags
     lda #TEXT_CODE_CLEAR
     sta a:.loword(dialogueCode)
-    bra @loc_C0113E
-@loc_C01133:
+    bra @done
+@runStep:
     lda #$00
     xba
     lda a:.loword(printStep)
     asl a
     tax
     jsr (.loword(Print_Steps),x)
-@loc_C0113E:
+@done:
     rts
 
 ; Print step 0: builds the next row of text (Text_BuildLine); the engine owns the stream.
@@ -268,12 +268,12 @@ Print_RepeatPlaceLine:
 Print_PlaceWholeLine:
     jsr Print_QueueLineUpload
     inc a:.loword(printStep)
-@loc_C0119D:
+@placeChars:
     jsr Print_PlaceNextChar
     lda a:.loword(printStep)
     .a8
     cmp #$08
-    bne @loc_C0119D
+    bne @placeChars
     inc a:.loword(printStep)
 
 Print_RequestLineUploads:
@@ -281,7 +281,7 @@ Print_RequestLineUploads:
     lda #$66
     ora f:dialogueRequests
     sta f:dialogueRequests
-    bra loc_C011CA
+    bra Print_PlaceLineSpriteWindowDone
 
 Print_PlaceLineSpriteWindow:
     rep #$20
@@ -295,7 +295,7 @@ Print_PlaceLineSpriteWindow:
     lda #$57
     jsr Dialogue_RequestUpload
 
-loc_C011CA:
+Print_PlaceLineSpriteWindowDone:
     rts
 
 ; Sprite window: copies a quarter of the row's tiles and queues its upload
@@ -305,12 +305,12 @@ SpriteWindow_UploadTextPart:
     lda #$06
     xba
     lda a:.loword(textPlaceIndex)
-    beq @loc_C011DA
+    beq @storeRowCount
     cmp #$03
-    beq @loc_C011DA
+    beq @storeRowCount
     lda #$08
     xba
-@loc_C011DA:
+@storeRowCount:
     xba
     sta a:.loword(uiLoopCount)
     pha
@@ -347,18 +347,18 @@ SpriteWindow_UploadTextPart:
     inc a:.loword(textPlaceIndex)
     lda #$04
     cmp a:.loword(textPlaceIndex)
-    bne @loc_C01234
+    bne @done
     stz a:.loword(textPlaceIndex)
     inc a:.loword(printStep)
     inc a:.loword(printStep)
-@loc_C01234:
+@done:
     rts
 
 ; Copies uiLoopCount blocks of 16 bytes from Y to X, zeroing 16 bytes after each.
 SpriteWindow_CopyTextRows:
     .a8
     lda #$10
-@loc_C01237:
+@copyByte:
     xba
     lda a:$0000,y
     sta a:$0000,x
@@ -366,7 +366,7 @@ SpriteWindow_CopyTextRows:
     iny
     xba
     dec a
-    bne @loc_C01237
+    bne @copyByte
     jsr Ui_Clear16Bytes
     rep #$20
     .a16
@@ -407,9 +407,9 @@ Print_EndLine:
     lda f:dialogueFlags
     .a8
     bit #$80
-    bne @loc_C0129E
+    bne @endPage
     and #$01
-    beq @loc_C012A8
+    beq @fetchMore
     lda f:dialogueFlags
     and #$FE
     sta f:dialogueFlags
@@ -417,24 +417,24 @@ Print_EndLine:
     lsr a
     dec a
     cmp a:.loword(textLine)
-    bne @loc_C012A5
+    bne @nextLine
     sta a:.loword(textLine)
-@loc_C0129E:
+@endPage:
     lda #$09
     sta a:.loword(printStep)
-    bra @loc_C012BD
-@loc_C012A5:
+    bra @done
+@nextLine:
     inc a:.loword(textLine)
-@loc_C012A8:
+@fetchMore:
     stz a:.loword(dialogueCode)
     lda f:dialogueBgMode
     cmp #$07
-    bne @loc_C012BD
+    bne @done
     lda #$09
     sta a:.loword(printStep)
     lda #TEXT_CODE_PRINT
     sta a:.loword(dialogueCode)
-@loc_C012BD:
+@done:
     rts
 
 ; Print step 9: ends a page: the next text clears it (dialogueFlags bits 4/6). After [choose]
@@ -448,23 +448,23 @@ Print_EndPage:
     sta f:dialogueFlags
     lda f:dialogueFlags
     and #$80
-    beq @loc_C012EA
+    beq @restoreStream
     lda f:dialogueFlags
     and #$3F
     sta f:dialogueFlags
     lda #TEXT_CODE_CHOOSE_STEP
     sta a:.loword(dialogueCode)
     stz a:.loword(choiceStep)
-    bra @loc_C012F0
-@loc_C012EA:
+    bra @checkSpriteWindow
+@restoreStream:
     stz a:.loword(dialogueCode)
     jsr Dialogue_RestoreStream
-@loc_C012F0:
+@checkSpriteWindow:
     lda f:dialogueBgMode
     cmp #$07
-    bne @loc_C012FB
+    bne @done
     jsr SpriteWindow_Show
-@loc_C012FB:
+@done:
     stz a:.loword(printStep)
     rts
 
@@ -481,7 +481,7 @@ Dialogue_CodeClear:
     asl a
     tax
     jsr (.loword(Window_ClearSteps),x)
-    bra @loc_C01321
+    bra @done
 @spriteWindow:
     lda #$01
     sta a:.loword(spriteWindowClearing)
@@ -489,14 +489,14 @@ Dialogue_CodeClear:
     asl a
     tax
     jsr (.loword(SpriteWindow_ClearSteps),x)
-@loc_C01321:
+@done:
     rts
 
 ; Sprite window: shows the window object (byte 0 = 1) while Dialogue_Update runs,
 ; otherwise writes its sprites.
 SpriteWindow_Show:
     lda f:dialogueUpdating
-    beq @loc_C01338
+    beq @writeOam
     rep #$20
     .a16
     lda f:windowObjectPtr
@@ -505,10 +505,10 @@ SpriteWindow_Show:
     .a8
     lda #$01
     sta a:$0000,x
-    bra @loc_C0133B
-@loc_C01338:
+    bra @done
+@writeOam:
     jsr SpriteWindow_WriteOam
-@loc_C0133B:
+@done:
     rts
 
 ; Copies the 8 sprites of the window object (windowObjectSprites) to oamBuffer+$0C-$2B
@@ -520,7 +520,7 @@ SpriteWindow_WriteOam:
     tax
     lda a:$0000,x
     and #$00FF
-    bne @loc_C0139D
+    bne @done
     lda f:windowObjectSprites
     tay
     sep #$20
@@ -528,7 +528,7 @@ SpriteWindow_WriteOam:
     .i16
     ldx #$0028
     lda #$08
-@loc_C01357:
+@copySprite:
     xba
     lda a:$0001,y
     sec
@@ -550,7 +550,7 @@ SpriteWindow_WriteOam:
     dex
     xba
     dec a
-    bne @loc_C01357
+    bne @copySprite
     lda f:oamHighBuffer
     ora #$80
     sta f:oamHighBuffer
@@ -559,7 +559,7 @@ SpriteWindow_WriteOam:
     lda f:oamHighBuffer+2
     ora #$2A
     sta f:oamHighBuffer+2
-@loc_C0139D:
+@done:
     sep #$20
     rts
 
@@ -575,12 +575,12 @@ Print_PlaceNextChar:
     lda a:.loword(textColumn)
     .a8
     bit #$80
-    beq @loc_C013C1
+    beq @checkTextEnd
     and #$7F
     cmp a:.loword(textCharsPlaced)
     beq Print_NewLine
     bra Print_PlaceNextCharDone
-@loc_C013C1:
+@checkTextEnd:
     and #$7F
     cmp a:.loword(textCharsPlaced)
     bne Print_PlaceNextCharDone
@@ -713,12 +713,12 @@ Print_QueueLineUpload:
     lda a:.loword(windowKind)
     and #$00FF
     cmp #$0002
-    bne @loc_C014C0
+    bne @done
     ldx #$4F00
     stx a:dialogueTileVram
     lda #$0200
     jsr Window_SetUploadSize
-@loc_C014C0:
+@done:
     sep #$20
     .a8
     stz a:.loword(textPlaceIndex)
@@ -728,7 +728,7 @@ Print_QueueLineUpload:
 Ui_CopyBlocks16:
     .a8
     lda #$10
-@loc_C014C8:
+@copyByte:
     xba
     lda a:$0000,y
     sta a:$0000,x
@@ -736,7 +736,7 @@ Ui_CopyBlocks16:
     iny
     xba
     dec a
-    bne @loc_C014C8
+    bne @copyByte
     dec a:.loword(uiTemp)
     bne Ui_CopyBlocks16
     rts
@@ -746,12 +746,12 @@ Ui_Clear16Bytes:
     rep #$20
     .a16
     lda #$0008
-@loc_C014E0:
+@clearWord:
     stz a:$0000,x
     inx
     inx
     dec a
-    bne @loc_C014E0
+    bne @clearWord
     sep #$20
     .a8
     rts
@@ -762,22 +762,22 @@ Print_ApplyBackground:
     lda f:dialogueBgMode
     .a8
     cmp #$07
-    bne @loc_C014F9
+    bne @blend
     jsr Window_AdvanceOpenStep
     dec a:.loword(windowOpenStep)
-@loc_C014F9:
+@blend:
     jsr Text_GetPatternOffset
     jsr Text_BlendUpperTiles
     jsr Text_BlendLowerTiles
     inc a:.loword(printStep)
     lda a:.loword(windowKind)
     cmp #WINDOW_KIND_SINGLE_LINE
-    bne @loc_C01519
+    bne @done
     jsr Window_LoadColours
     lda f:dialogueRequests
     ora #$20
     sta f:dialogueRequests
-@loc_C01519:
+@done:
     rts
 
 ; Merges the upper tiles of the 28 character cells with the pattern (14 pairs).
@@ -818,7 +818,7 @@ Text_BlendTilePair:
     lda #$08
     sta a:.loword(uiLoopCount)
     ldx a:.loword(swInteriorIndex)
-@loc_C01541:
+@upperRows:
     lda #$FF
     sec
     sbc a:.loword(uiTileStaging),y
@@ -835,7 +835,7 @@ Text_BlendTilePair:
     inx
     iny
     dec a:.loword(uiLoopCount)
-    bne @loc_C01541
+    bne @upperRows
     lda #$08
     sta a:.loword(uiLoopCount)
     rep #$20
@@ -847,7 +847,7 @@ Text_BlendTilePair:
     sep #$20
     .a8
     ldx a:.loword(swInteriorIndex)
-@loc_C01578:
+@lowerRows:
     lda #$FF
     sec
     sbc a:.loword(uiTileStaging),y
@@ -864,7 +864,7 @@ Text_BlendTilePair:
     iny
     inx
     dec a:.loword(uiLoopCount)
-    bne @loc_C01578
+    bne @lowerRows
     rts
 
 ; 7E:A182 = windowPatterns[windowStyle] * $80 (offset of the pattern tiles).
@@ -896,9 +896,9 @@ Text_ConvertGlyphsTo2bpp:
     .a8
     lda #$20
     sta a:.loword(uiLoopCount2)
-@loc_C015C4:
+@nextGlyph:
     lda #$0C
-@loc_C015C6:
+@copyGlyphRow:
     xba
     lda a:.loword(textGlyphRows),y
     sta a:.loword(uiTileStaging+4),x
@@ -908,7 +908,7 @@ Text_ConvertGlyphsTo2bpp:
     iny
     xba
     dec a
-    bne @loc_C015C6
+    bne @copyGlyphRow
     inx
     inx
     inx
@@ -918,12 +918,12 @@ Text_ConvertGlyphsTo2bpp:
     inx
     inx
     dec a:.loword(uiLoopCount2)
-    bne @loc_C015C4
+    bne @nextGlyph
     ldx #$0000
     ldy #$0000
     lda #$20
     sta a:.loword(uiLoopCount2)
-@loc_C015EF:
+@nextCell:
     rep #$20
     .a16
     lda #$0000
@@ -934,7 +934,7 @@ Text_ConvertGlyphsTo2bpp:
     sep #$20
     .a8
     lda #$0C
-@loc_C01604:
+@orGlyphRow:
     xba
     lda a:.loword(textGlyphRows),y
     ora a:.loword(uiTileStaging+2),x
@@ -947,7 +947,7 @@ Text_ConvertGlyphsTo2bpp:
     iny
     xba
     dec a
-    bne @loc_C01604
+    bne @orGlyphRow
     inx
     inx
     inx
@@ -957,7 +957,7 @@ Text_ConvertGlyphsTo2bpp:
     inx
     inx
     dec a:.loword(uiLoopCount2)
-    bne @loc_C015EF
+    bne @nextCell
     rts
 
 ; Adds the glyph shifted one pixel left and right to plane 0 (with Text_ConvertGlyphsTo2bpp
@@ -969,9 +969,9 @@ Text_AddOutline:
     .a8
     lda #$20
     sta a:.loword(uiLoopCount2)
-@loc_C01637:
+@nextGlyph:
     lda #$0C
-@loc_C01639:
+@outlineRow:
     xba
     lda a:.loword(textGlyphRows),y
     rol a
@@ -986,7 +986,7 @@ Text_AddOutline:
     iny
     xba
     dec a
-    bne @loc_C01639
+    bne @outlineRow
     inx
     inx
     inx
@@ -996,7 +996,7 @@ Text_AddOutline:
     inx
     inx
     dec a:.loword(uiLoopCount2)
-    bne @loc_C01637
+    bne @nextGlyph
     rts
 
 ; RTS: does nothing. Used as print step 9 (Print_EmptyStep) and called by Menu_RenderTextLine.
@@ -1009,15 +1009,15 @@ Text_DrawLineGlyphs:
     lda a:.loword(textColumn)
     .a8
     and #$7F
-    bne @loc_C0167D
+    bne @drawGlyphs
     lda f:dialogueBgMode
     cmp #$05
-    beq @loc_C0167D
+    beq @drawGlyphs
     jsr Print_NewLine
     lda #$07
     sta a:.loword(printStep)
-    bra @loc_C016B7
-@loc_C0167D:
+    bra @done
+@drawGlyphs:
     lda #$20
     sta a:.loword(uiLoopCount2)
     .i16
@@ -1054,7 +1054,7 @@ Text_DrawLineGlyphs:
     plx
     dec a:.loword(uiLoopCount2)
     bne @nextChar
-@loc_C016B7:
+@done:
     rts
 
 ; Builds the next text row in textLineBuffer from the stream: characters, letter pairs
@@ -1067,11 +1067,11 @@ Text_BuildLine:
     ldx #$0000
     .a8
     lda #$80
-@loc_C016BD:
+@clearBuffer:
     sta a:.loword(textLineBuffer),x
     inx
     cpx #$0021
-    bne @loc_C016BD
+    bne @clearBuffer
     lda a:.loword(windowTextColumns)
     sec
     sbc a:.loword(textPlaceIndex)
@@ -1086,15 +1086,15 @@ Text_BuildLine:
 @nextByte:
     lda f:dialogueFlags
     and #$80
-    beq @loc_C016EA
+    beq @readByte
     brl Text_EndLineBreak
-@loc_C016EA:
+@readByte:
     lda a:$0000,y
     iny
     cmp #$7F
-    bne @loc_C016F5
+    bne @classifyByte
     brl Text_EndLineBreak
-@loc_C016F5:
+@classifyByte:
     cmp #$D3
     bcs @pairHigh
     cmp #$80
@@ -1140,11 +1140,11 @@ Text_BuildLine:
     bcs @endOfSubString
     pha
     cmp #$05
-    bcs @loc_C01754
+    bcs @runHandler
     lda f:dialogueFlags
     ora #$08
     sta f:dialogueFlags
-@loc_C01754:
+@runHandler:
     pla
     rep #$20
     .a16
@@ -1232,7 +1232,7 @@ Text_PutChar:
     dec a:.loword(textColumnsLeft)
     plb
     dec a
-    bne @loc_C01803
+    bne @done
     lda f:dialogueFlags
     bit #$08
     beq Text_LineFull
@@ -1249,7 +1249,7 @@ Text_PutChar:
     lda f:textSavedStream+2
     sta f:textStreamPtr+2
     bra Text_LineFull
-@loc_C01803:
+@done:
     rts
 
 ; Code $54 nn: prints string $8CF + nn of the string table (monster names; text.md).
@@ -1315,7 +1315,7 @@ Text_CodeName:
     lda #$0C
     .i16
     ldy #$0000
-@loc_C01865:
+@copyName:
     xba
     lda a:.loword(characterNames),x
     sta a:.loword(textNameCopy),y
@@ -1323,7 +1323,7 @@ Text_CodeName:
     iny
     xba
     dec a
-    bne @loc_C01865
+    bne @copyName
     sta a:.loword(textNameCopy),y
     ply
     rts
@@ -1401,13 +1401,13 @@ Text_CodeChoose:
     lda f:textLineBuffer,x
     and #$00FF
     cmp #$00CC
-    beq @loc_C018ED
+    beq @dropParen
     pla
-    bra @loc_C018EF
-@loc_C018ED:
+    bra @storeColumn
+@dropParen:
     pla
     dec a
-@loc_C018EF:
+@storeColumn:
     sep #$20
     .a8
     tyx
@@ -1474,20 +1474,20 @@ Print_ResetCursor:
     lda f:dialogueBgMode
     .a8
     cmp #$07
-    bne @loc_C01957
+    bne @setVramAddr
     ldx #$65A0
     lda a:.loword(windowKind)
     cmp #WINDOW_KIND_SINGLE_LINE
-    beq @loc_C01957
+    beq @setVramAddr
     ldx #$6590
-@loc_C01957:
+@setVramAddr:
     stx a:.loword(textVramAddr)
     ldx #$0122
     lda a:.loword(windowKind)
     cmp #WINDOW_KIND_GOLD
-    bne @loc_C01967
+    bne @setNextTile
     ldx #$01E0
-@loc_C01967:
+@setNextTile:
     stx a:.loword(textNextTile)
     lda a:.loword(windowOriginColumn)
     sta a:.loword(textCursorColumn)
@@ -1520,7 +1520,7 @@ Text_BuildGoldString:
     .a8
     lda #$04
     ldx #$0000
-@loc_C019A1:
+@copyGold:
     xba
     lda a:.loword(gold),x
     sta a:.loword(goldDigits),y
@@ -1528,7 +1528,7 @@ Text_BuildGoldString:
     iny
     xba
     dec a
-    bne @loc_C019A1
+    bne @copyGold
     jsl Gold_ToDecimal
     jsr Text_FormatGoldDigits
     rep #$20
@@ -1549,7 +1549,7 @@ Text_FormatGoldDigits:
     ldx #$0000
     .a8
     lda #$06
-@loc_C019CF:
+@skipLeadingZero:
     xba
     lda a:.loword(goldDigits),y
     iny
@@ -1560,14 +1560,14 @@ Text_FormatGoldDigits:
     inx
     xba
     dec a
-    bne @loc_C019CF
+    bne @skipLeadingZero
     iny
     xba
 @firstDigit:
     xba
     dey
     inc a
-@loc_C019E7:
+@putDigit:
     xba
     lda a:.loword(goldDigits),y
     iny
@@ -1577,7 +1577,7 @@ Text_FormatGoldDigits:
     inx
     xba
     dec a
-    bne @loc_C019E7
+    bne @putDigit
     stz a:.loword(goldText),x
     txy
     ldx #$0000
@@ -1638,15 +1638,15 @@ Dialogue_ChoiceStep:
 Choice_Init:
     .i16
     ldx #$0003
-@loc_C01A55:
+@findTrigger:
     lda z:controllerCharMask-1,x
     .a8
     and #$80
-    bne @loc_C01A5F
+    bne @storePad
     dex
-    bne @loc_C01A55
+    bne @findTrigger
     inx
-@loc_C01A5F:
+@storePad:
     dex
     lda #$00
     xba
@@ -1694,16 +1694,16 @@ Choice_ReadInput:
     .i16
     ldx a:.loword(swInteriorIndex)
     lda z:joypadHeld+1,x
-    bne @loc_C01AAC
+    bne @checkLatch
     .a8
     lda #$02
     trb a:.loword(dialogueWindowFlags)
-    bra @loc_C01ACE
-@loc_C01AAC:
+    bra @done
+@checkLatch:
     xba
     lda a:.loword(dialogueWindowFlags)
     bit #$02
-    bne @loc_C01ACE
+    bne @done
     xba
     cmp #$80
     jsr Choice_Confirm
@@ -1715,13 +1715,13 @@ Choice_ReadInput:
     jsr Choice_MoveRight
     lda #$02
     tsb a:.loword(dialogueWindowFlags)
-@loc_C01ACE:
+@done:
     rts
 
 ; Confirm (Z set on entry): choiceSlotPtr += 2 * (choice + 1), stream there, next step,
 ; confirm sound. A preserved.
 Choice_Confirm:
-    bne @loc_C01AF0
+    bne @done
     pha
     rep #$20
     .a16
@@ -1738,13 +1738,13 @@ Choice_Confirm:
     inc a:.loword(choiceStep)
     jsr Ui_PlayConfirmSound
     pla
-@loc_C01AF0:
+@done:
     rts
 
 ; Cancel (Z set on entry): if the slot after [choose] is not two zero bytes, continues there
 ; and goes to the next step with the cancel sound. A preserved.
 Choice_Cancel:
-    bne @loc_C01B1F
+    bne @done
     pha
     ldx a:.loword(choiceSlotPtr)
     phb
@@ -1753,7 +1753,7 @@ Choice_Cancel:
     plb
     lda a:$0000,x
     ora a:$0001,x
-    beq @loc_C01B1D
+    beq @restoreBank
     rep #$20
     .a16
     lda f:choiceSlotPtr
@@ -1764,49 +1764,49 @@ Choice_Cancel:
     inc a
     sta f:choiceStep
     jsr Ui_PlayCancelSound
-@loc_C01B1D:
+@restoreBank:
     plb
     pla
-@loc_C01B1F:
+@done:
     rts
 
 ; Left (Z set on entry): highlight the previous choice (wraps).
 Choice_MoveLeft:
-    bne @loc_C01B3A
+    bne @done
     pha
     jsr Choice_ToggleHighlight
     lda a:.loword(choiceHighlight)
     dec a
     .a8
     cmp #$FF
-    bne @loc_C01B32
+    bne @storeHighlight
     lda a:.loword(choiceCount)
     dec a
-@loc_C01B32:
+@storeHighlight:
     sta a:.loword(choiceHighlight)
     tay
     jsr Choice_ToggleHighlight
     pla
-@loc_C01B3A:
+@done:
     rts
 
 ; Right (Z set on entry): highlight the next choice (wraps).
 Choice_MoveRight:
-    bne @loc_C01B54
+    bne @done
     pha
     jsr Choice_ToggleHighlight
     lda a:.loword(choiceHighlight)
     inc a
     cmp a:.loword(choiceCount)
-    bcc @loc_C01B4C
+    bcc @storeHighlight
     .a8
     lda #$00
-@loc_C01B4C:
+@storeHighlight:
     sta a:.loword(choiceHighlight)
     tay
     jsr Choice_ToggleHighlight
     pla
-@loc_C01B54:
+@done:
     rts
 
 ; Toggles the highlight of choice choiceHighlight: flips palette bit $08 of the tilemap
@@ -1838,7 +1838,7 @@ Choice_ToggleHighlight:
     tax
     sep #$20
     .a8
-@loc_C01B85:
+@flipEntry:
     lda a:.loword(windowTilemap+1),x
     eor #$08
     sta a:.loword(windowTilemap+1),x
@@ -1848,7 +1848,7 @@ Choice_ToggleHighlight:
     inx
     inx
     dey
-    bne @loc_C01B85
+    bne @flipEntry
     lda f:dialogueRequests
     ora #$44
     sta f:dialogueRequests
@@ -1948,12 +1948,12 @@ Dialogue_UploadVram:
     jsr Dialogue_UploadTilemap
     lda a:dialogueBgMode
     cmp #$07
-    bne @loc_C01C12
+    bne @normalMode
     lda #$5A
-    bra @loc_C01C14
-@loc_C01C12:
+    bra @clearRequests
+@normalMode:
     lda #$5E
-@loc_C01C14:
+@clearRequests:
     trb a:dialogueRequests
     plb
     plp
@@ -1965,28 +1965,28 @@ Dialogue_UploadTilemap:
     lda a:dialogueBgMode
     .a8
     cmp #$07
-    beq @loc_C01C74
+    beq @done
     lda a:dialogueDmaFlags
     and #$08
-    beq @loc_C01C2B
+    beq @checkRequest
     jsr Dialogue_ClearTilemapVram
-@loc_C01C2B:
+@checkRequest:
     lda a:dialogueRequests
     and #$40
-    beq @loc_C01C74
+    beq @done
     .i16
     ldx #$5820
     lda a:dialogueDmaFlags
     and #$01
-    beq @loc_C01C47
+    beq @windowTilemap
     ldx #$5800
     stx a:VMADDL
     ldx #$9400
-    bra @loc_C01C4D
-@loc_C01C47:
+    bra @startDma
+@windowTilemap:
     stx a:VMADDL
     ldx #$9C00
-@loc_C01C4D:
+@startDma:
     stx a:A1TL7
     ldx a:dialogueTilemapSize
     stx a:DASL7
@@ -2002,7 +2002,7 @@ Dialogue_UploadTilemap:
     sta a:dialogueRequests
     lda #$80
     sta a:MDMAEN
-@loc_C01C74:
+@done:
     rts
 
 ; Clears the window tilemap in VRAM (fixed-source DMA of a zero word to $5820).
@@ -2010,10 +2010,10 @@ Dialogue_ClearTilemapVram:
     lda f:dialogueWindowFlags
     .a8
     and #$01
-    bne @loc_C01C82
+    bne @clearTilemap
     lda #$60
     trb a:dialogueRequests
-@loc_C01C82:
+@clearTilemap:
     lda #$40
     trb a:dialogueRequests
     lda #$08
@@ -2046,18 +2046,18 @@ Dialogue_UploadTiles:
     lda a:dialogueDmaFlags
     .a8
     and #$04
-    beq @loc_C01CC8
+    beq @checkTiles
     jsr Dialogue_UploadCreditsTiles
-@loc_C01CC8:
+@checkTiles:
     lda a:dialogueRequests
     and #$02
-    beq @loc_C01CDD
+    beq @done
     jsr Dialogue_UploadTileRowsMode7
     jsr Dialogue_UploadTileBlock
     lda a:dialogueRequests
     and #$F5
     sta a:dialogueRequests
-@loc_C01CDD:
+@done:
     rts
 
 ; BG mode 7 only: uploads two rows of dialogueTileSize bytes from uiTileStaging to
@@ -2066,12 +2066,12 @@ Dialogue_UploadTileRowsMode7:
     lda a:dialogueBgMode
     .a8
     cmp #$07
-    bne @loc_C01D23
+    bne @done
     .i16
     ldy #$9400
     ldx a:dialogueTileVram
     lda #$02
-@loc_C01CED:
+@uploadRow:
     pha
     phx
     stx a:VMADDL
@@ -2100,8 +2100,8 @@ Dialogue_UploadTileRowsMode7:
     .a8
     pla
     dec a
-    bne @loc_C01CED
-@loc_C01D23:
+    bne @uploadRow
+@done:
     rts
 
 ; Other BG modes: uploads dialogueTileSize bytes from uiTileStaging to dialogueTileVram.
@@ -2109,7 +2109,7 @@ Dialogue_UploadTileBlock:
     lda a:dialogueBgMode
     .a8
     cmp #$07
-    beq @loc_C01D51
+    beq @done
     ldx a:dialogueTileVram
     stx a:VMADDL
     ldx a:dialogueTileSize
@@ -2125,7 +2125,7 @@ Dialogue_UploadTileBlock:
     sta a:A1B7
     lda #$80
     sta a:MDMAEN
-@loc_C01D51:
+@done:
     rts
 
 ; Uploads the staff-roll text tiles (requested by CC:0900 via dialogueDmaFlags bit 2):
@@ -2249,12 +2249,12 @@ Menu_RunScreen:
     jsr Menu_FadeOut
     lda a:.loword(menuState)
     cmp #MENU_STATE_SAVE_CONFIRM
-    beq @loc_C01E43
+    beq @restoreScreen
     cmp #$03
-    beq @loc_C01E43
+    beq @restoreScreen
     lda #UI_SFX_CLOSE
     jsr Ui_PlaySoundEffect
-@loc_C01E43:
+@restoreScreen:
     lda #$80
     tsb a:.loword(menuFlags)
     jsr Menu_ClearBuffers
@@ -2280,9 +2280,9 @@ Menu_RunScreen:
     lda a:.loword(menuSavedCharacter)
     sta f:menuCharacter
     lda f:eventFlags+246
-    beq @loc_C01E90
+    beq @return
     jsl SetupFrames_C7+2827
-@loc_C01E90:
+@return:
     pld
     plb
     plp
@@ -2294,19 +2294,19 @@ Menu_UploadPending:
     .a8
     lda #$02
     bit a:.loword(menuFlags)
-    beq @loc_C01EAD
+    beq @checkOam
     lda a:.loword(menuState)
     cmp #MENU_STATE_WINDOW_EDIT
-    bne @loc_C01EAA
+    bne @uploadTilemap
     jsr Menu_UploadWindowPreview
     jsr Menu_UploadPreviewTilemap
-    bra @loc_C01EAD
-@loc_C01EAA:
+    bra @checkOam
+@uploadTilemap:
     jsr Menu_UploadTilemap
-@loc_C01EAD:
+@checkOam:
     lda #$04
     bit a:.loword(menuFlags)
-    beq @loc_C01ECB
+    beq @clearFlags
     jsr Menu_UploadOam
     lda #$1E
     sta f:CGADD
@@ -2314,7 +2314,7 @@ Menu_UploadPending:
     sta f:CGDATA
     lda a:.loword(windowPreviewColour+1)
     sta f:CGDATA
-@loc_C01ECB:
+@clearFlags:
     lda #$06
     trb a:.loword(menuFlags)
     rts
@@ -2325,13 +2325,13 @@ Menu_BlinkSprites:
     lda a:.loword(menuState)
     .a8
     cmp #MENU_STATE_ACTION_GRID
-    bne @loc_C01EFC
+    bne @done
     dec a:.loword(menuBlinkTimer)
-    bne @loc_C01EFC
+    bne @done
     lda #$00
     xba
     jsr Menu_GetCursorSprites
-@loc_C01EE3:
+@toggleSprite:
     lda a:.loword(menuOam+3),x
     eor #$30
     sta a:.loword(menuOam+3),x
@@ -2340,12 +2340,12 @@ Menu_BlinkSprites:
     inx
     inx
     dey
-    bne @loc_C01EE3
+    bne @toggleSprite
     lda #$0A
     sta a:.loword(menuBlinkTimer)
     lda #$04
     tsb a:.loword(menuFlags)
-@loc_C01EFC:
+@done:
     rts
 
 ; Sets the priority bits of the cursor sprites (ends the blinking).
@@ -2354,7 +2354,7 @@ Menu_RaiseSpritePriority:
     lda #$00
     xba
     jsr Menu_GetCursorSprites
-@loc_C01F03:
+@raiseSprite:
     lda a:.loword(menuOam+3),x
     ora #$30
     sta a:.loword(menuOam+3),x
@@ -2363,7 +2363,7 @@ Menu_RaiseSpritePriority:
     inx
     inx
     dey
-    bne @loc_C01F03
+    bne @raiseSprite
     lda #$04
     tsb a:.loword(menuFlags)
     rts
@@ -2374,12 +2374,12 @@ Menu_GetCursorSprites:
     lda a:.loword(menuModeFlags)
     .a8
     bit #$20
-    beq @loc_C01F23
+    beq @currentCharacter
     lda #$03
-    bra @loc_C01F27
-@loc_C01F23:
+    bra @lookUp
+@currentCharacter:
     lda f:menuCharacter
-@loc_C01F27:
+@lookUp:
     asl a
     tax
     lda f:Menu_CursorSprites,x
@@ -2398,7 +2398,7 @@ Menu_HideAllSprites:
     rep #$20
     .a16
     lda #$F8F8
-@loc_C01F41:
+@hideSprite:
     sta a:.loword(menuOam),x
     inx
     inx
@@ -2406,15 +2406,15 @@ Menu_HideAllSprites:
     inx
     inx
     dey
-    bne @loc_C01F41
+    bne @hideSprite
     sep #$20
     .a8
     ldy #$0020
-@loc_C01F53:
+@clearHighTable:
     stz a:.loword(menuOam),x
     inx
     dey
-    bne @loc_C01F53
+    bne @clearHighTable
     rts
 
 ; DMA menuOam ($220 bytes) to OAM.
@@ -2478,10 +2478,10 @@ Menu_LoadGraphics:
     ldy #$0000
     lda #$08
     sta a:.loword(uiLoopCount2)
-@loc_C01FCE:
+@nextBand:
     lda #$08
     sta a:.loword(uiTemp)
-@loc_C01FD3:
+@nextStrip:
     phy
     jsr Menu_CopyTileStrip
     rep #$20
@@ -2493,7 +2493,7 @@ Menu_LoadGraphics:
     sep #$20
     .a8
     dec a:.loword(uiTemp)
-    bne @loc_C01FD3
+    bne @nextStrip
     rep #$20
     .a16
     tya
@@ -2503,7 +2503,7 @@ Menu_LoadGraphics:
     sep #$20
     .a8
     dec a:.loword(uiLoopCount2)
-    bne @loc_C01FCE
+    bne @nextBand
     rep #$20
     .a16
     lda #$4800

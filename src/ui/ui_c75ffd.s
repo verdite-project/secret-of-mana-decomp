@@ -45,12 +45,12 @@ WindowEdit_SaveSettings:
     .i16
     ldx #$0000
     ldy #$0008
-@loc_C7603A:
+@copyPattern:
     lda a:.loword(windowPatterns),x
     sta a:.loword(windowPatternsBackup),x
     inx
     dey
-    bne @loc_C7603A
+    bne @copyPattern
     rts
 
 ; Copies windowColours (16 bytes) to windowColoursBackup.
@@ -59,14 +59,14 @@ WindowEdit_SaveColours:
     ldx #$0000
     .a8
     lda #$10
-@loc_C7604A:
+@copyByte:
     xba
     lda a:.loword(windowColours),x
     sta a:.loword(windowColoursBackup),x
     inx
     xba
     dec a
-    bne @loc_C7604A
+    bne @copyByte
     rts
 
 ; Puts the three slider sprites (tile $20) on rows y = $20, $30, $40.
@@ -77,7 +77,7 @@ WindowEdit_PlaceSliders:
     .i16
     ldx #$0001
     lda #$03
-@loc_C76061:
+@placeSlider:
     xba
     lda a:.loword(nameEntryCursor)
     sta a:.loword(menuOam),x
@@ -94,7 +94,7 @@ WindowEdit_PlaceSliders:
     inx
     xba
     dec a
-    bne @loc_C76061
+    bne @placeSlider
     rts
 
 ; Splits the colour of the selected style into red, green, blue (editColourRgb) and moves the
@@ -206,7 +206,7 @@ WindowEdit_CopyColourTriple:
     sep #$20
     .a8
     lda #$06
-@loc_C76116:
+@copyByte:
     xba
     lda f:data_D2DB80,x
     sta a:.loword(textLineBuffer+2),y
@@ -214,7 +214,7 @@ WindowEdit_CopyColourTriple:
     inx
     xba
     dec a
-    bne @loc_C76116
+    bne @copyByte
     rts
 
 ; Copies the 16 bytes of the selected style's background pattern (D2:D480) and its 8 border
@@ -236,7 +236,7 @@ WindowEdit_CopyPreviewTiles:
     sep #$20
     .a8
     lda #$10
-@loc_C7613F:
+@copyPattern:
     xba
     lda f:data_D2D480,x
     sta a:.loword(menuTilemap),y
@@ -244,7 +244,7 @@ WindowEdit_CopyPreviewTiles:
     iny
     xba
     dec a
-    bne @loc_C7613F
+    bne @copyPattern
     rep #$20
     .a16
     pla
@@ -255,9 +255,9 @@ WindowEdit_CopyPreviewTiles:
     .a8
     lda #$08
     sta a:.loword(uiLoopCount2)
-@loc_C7615A:
+@nextTile:
     lda #$10
-@loc_C7615C:
+@copyByte:
     xba
     lda f:data_D2D080,x
     sta a:.loword(menuTilemap),y
@@ -265,9 +265,9 @@ WindowEdit_CopyPreviewTiles:
     iny
     xba
     dec a
-    bne @loc_C7615C
+    bne @copyByte
     dec a:.loword(uiLoopCount2)
-    bne @loc_C7615A
+    bne @nextTile
     rts
 
 ; Draws the preview window of the selected style into menuTilemap: top and bottom rows from
@@ -294,7 +294,7 @@ WindowEdit_DrawPreview:
     .a8
     lda #$07
     sta a:.loword(uiTemp)
-@loc_C7618F:
+@leftHalf:
     lda f:Window_Tables+64,x
     sec
     sbc #$10
@@ -314,10 +314,10 @@ WindowEdit_DrawPreview:
     iny
     iny
     dec a:.loword(uiTemp)
-    bne @loc_C7618F
+    bne @leftHalf
     lda #$08
     sta a:.loword(uiTemp)
-@loc_C761BE:
+@rightHalf:
     lda f:Window_Tables+64,x
     sec
     sbc #$10
@@ -340,7 +340,7 @@ WindowEdit_DrawPreview:
     iny
     iny
     dec a:.loword(uiTemp)
-    bne @loc_C761BE
+    bne @rightHalf
     lda #$00
     xba
     lda a:.loword(windowStyle)
@@ -374,22 +374,22 @@ WindowEdit_DrawPreview:
     ldx #$01C4
     lda #$0002
     sta a:.loword(uiLoopCount)
-@loc_C76235:
+@nextRow:
     lda #$000D
     sta a:.loword(uiTemp)
-@loc_C7623B:
+@fillInterior:
     lda #$3C3E
     sta a:.loword(menuTilemap),x
     inx
     inx
     dec a:.loword(uiTemp)
-    bne @loc_C7623B
+    bne @fillInterior
     txa
     clc
     adc #$0026
     tax
     dec a:.loword(uiLoopCount)
-    bne @loc_C76235
+    bne @nextRow
     sep #$20
     .a8
     rtl
@@ -414,22 +414,22 @@ WindowEdit_RestoreSettings:
     ldx #$0000
     .a8
     lda #$10
-@loc_C76275:
+@copyColour:
     xba
     lda a:.loword(windowColoursBackup),x
     sta a:.loword(windowColours),x
     inx
     xba
     dec a
-    bne @loc_C76275
+    bne @copyColour
     ldx #$0000
     ldy #$0008
-@loc_C76287:
+@copyPattern:
     lda a:.loword(windowPatternsBackup),x
     sta a:.loword(windowPatterns),x
     inx
     dey
-    bne @loc_C76287
+    bne @copyPattern
     rtl
 
 ; Increases colour component Y (0-31) of the selected style, applies it, cursor sound. JSL.
@@ -438,11 +438,11 @@ WindowEdit_IncreaseComponent:
     inc a
     .a8
     cmp #$20
-    beq @loc_C762A4
+    beq @done
     sta a:.loword(editColourRgb),y
     jsr WindowEdit_ApplyColour
     jsl Ui_PlayCursorSoundFar
-@loc_C762A4:
+@done:
     rtl
 
 ; Decreases colour component Y (0-31) of the selected style, applies it, cursor sound. JSL.
@@ -451,11 +451,11 @@ WindowEdit_DecreaseComponent:
     dec a
     .a8
     cmp #$FF
-    beq @loc_C762B7
+    beq @done
     sta a:.loword(editColourRgb),y
     jsr WindowEdit_ApplyColour
     jsl Ui_PlayCursorSoundFar
-@loc_C762B7:
+@done:
     rtl
 
 ; Rebuilds the colour word of the selected style from editColourRgb (5 bits each), stores it
@@ -474,19 +474,19 @@ WindowEdit_ApplyColour:
     stz a:.loword(windowColours),x
     lda #$0003
     sta a:.loword(uiScratch)
-@loc_C762CE:
+@nextComponent:
     lda #$0005
     sta a:.loword(textColumn)
     lda a:.loword(editColourRgb),y
     and #$001F
-@loc_C762DA:
+@shiftBit:
     lsr a
     ror a:.loword(windowColours),x
     dec a:.loword(textColumn)
-    bne @loc_C762DA
+    bne @shiftBit
     iny
     dec a:.loword(uiScratch)
-    bne @loc_C762CE
+    bne @nextComponent
     lsr a:.loword(windowColours),x
     lda a:.loword(windowColours),x
     sta a:.loword(windowPreviewColour)
@@ -525,11 +525,11 @@ LevelsPage_InitBody:
     beq @weapons
     jsr MagicLevels_DrawSprites
     jsr MagicLevels_DrawList
-    bra @loc_C7632E
+    bra @redraw
 @weapons:
     jsr WeaponLevels_DrawSprites
     jsr WeaponLevels_DrawList
-@loc_C7632E:
+@redraw:
     jsl Menu_RedrawLayoutFar
     jsl Menu_ClearTimersFar
     lda #$08
@@ -575,11 +575,11 @@ Status_DrawFlagSprites:
     lda a:.loword(eventFlags+144),y
     beq @next
     dec a
-    bne @loc_C76390
+    bne @checkTwo
     stz a:.loword(textNextTile)
     jsr Status_DrawFlagSprite
     bra @next
-@loc_C76390:
+@checkTwo:
     dec a
     bne @next
     lda #$08
@@ -605,9 +605,9 @@ Status_DrawFlagSprite:
     sta a:.loword(textNextTile+1)
     tya
     and #$01
-    beq @loc_C763BA
+    beq @addTile
     lda #$04
-@loc_C763BA:
+@addTile:
     clc
     adc a:.loword(textNextTile)
     sta a:.loword(textNextTile)
@@ -653,12 +653,12 @@ LevelsPage_ShowDetail:
     lda a:.loword(menuState)
     .a8
     cmp #MENU_STATE_MAGIC_LEVELS
-    bne @loc_C7640D
+    bne @weapons
     jsr MagicLevels_ShowDetail
-    bra @loc_C76410
-@loc_C7640D:
+    bra @done
+@weapons:
     jsr WeaponLevels_ShowDetail
-@loc_C76410:
+@done:
     rtl
 
 ; Weapon detail of type menuCursor (when owned, weaponGrades not $FF): caption C7:7BA5, the
@@ -774,10 +774,10 @@ MagicLevels_ShowDetail:
     inx
     lda a:.loword(textCharsPlaced)
     cmp #$2A
-    bcc @loc_C764E0
+    bcc @putSpellIndex
     sec
     sbc #$06
-@loc_C764E0:
+@putSpellIndex:
     sta a:.loword(menuTextBuffer),x
     pha
     inx
@@ -1036,18 +1036,18 @@ Menu_PutSkillNibble:
     plp
     sep #$20
     .a8
-    bcc @loc_C766AA
+    bcc @highNibble
     lda a:.loword(actors)+$180,x
     and #$0F
-    bra @loc_C766B3
-@loc_C766AA:
+    bra @putDigit
+@highNibble:
     lda a:.loword(actors)+$180,x
     and #$F0
     lsr a
     lsr a
     lsr a
     lsr a
-@loc_C766B3:
+@putDigit:
     sta a:.loword(menuSpriteY)
     clc
     adc #$B5
@@ -1095,10 +1095,10 @@ Status_DrawAttributes:
     .a8
     lda #$05
     sta a:.loword(uiLoopCount3)
-@loc_C766FC:
+@copyAttributes:
     jsr Status_CopyByteValue
     dec a:.loword(uiLoopCount3)
-    bne @loc_C766FC
+    bne @copyAttributes
     rep #$20
     .a16
     tya
@@ -1148,16 +1148,16 @@ Status_DrawAttributes:
     lda a:.loword(uiLoopCount)
     and #$00FF
     cmp #$0002
-    bne @loc_C7676B
+    bne @checkHitValue
     lda #$A8A9
     sta a:.loword(menuTextBuffer-4),x
-    bra @loc_C76776
-@loc_C7676B:
+    bra @countValue
+@checkHitValue:
     cmp #$0003
-    bne @loc_C76776
+    bne @countValue
     lda #$9F9D
     sta a:.loword(menuTextBuffer-4),x
-@loc_C76776:
+@countValue:
     sep #$20
     .a8
     ply
@@ -1219,10 +1219,10 @@ Status_DrawAttributeBar:
     lda a:.loword(uiLoopCount)
     .a8
     cmp #$0A
-    bcs @loc_C767E5
+    bcs @done
     jsr Status_ScaleAttribute
     jsr Status_WriteAttributeBar
-@loc_C767E5:
+@done:
     rts
 
 ; Writes a bar of Y / 16 full tiles and one partial tile for the remainder to VRAM at 7E:A1C7
@@ -1266,14 +1266,14 @@ Status_WriteBarTiles:
     pha
     .i16
     cpy #$0000
-    beq @loc_C7682B
-@loc_C76825:
+    beq @partialTile
+@putFullTile:
     stx a:$2118
     dey
-    bne @loc_C76825
-@loc_C7682B:
+    bne @putFullTile
+@partialTile:
     pla
-    beq @loc_C7684C
+    beq @done
     asl a
     sta f:uiScratch
     lda a:$19FE
@@ -1289,7 +1289,7 @@ Status_WriteBarTiles:
     clc
     adc #$2030
     sta a:$2118
-@loc_C7684C:
+@done:
     rts
 
 ; Scales the bar value: value 5 (attack) * 10 / 16 through the mode-7 multiplier, values 7
@@ -1302,12 +1302,12 @@ Status_ScaleAttribute:
     plb
     lda f:uiLoopCount
     cmp #$05
-    beq @loc_C76872
+    beq @scaleAttack
     cmp #$07
-    beq @loc_C76862
+    beq @scaleDefense
     cmp #$09
-    bne @loc_C7688E
-@loc_C76862:
+    bne @done
+@scaleDefense:
     lda #$00
     pha
     plb
@@ -1321,8 +1321,8 @@ Status_ScaleAttribute:
     tay
     sep #$20
     .a8
-    bra @loc_C7688E
-@loc_C76872:
+    bra @done
+@scaleAttack:
     lda #$00
     pha
     plb
@@ -1336,7 +1336,7 @@ Status_ScaleAttribute:
     lda #$10
     sta a:M7B
     jsr Menu_Divide
-@loc_C7688E:
+@done:
     plb
     rts
 
@@ -1356,14 +1356,14 @@ Status_DrawVitals:
     jsr Status_GetAilments
     sep #$20
     .a8
-    bne @loc_C768B9
+    bne @ailments
     jsr Status_PutFlagCount
     jsr MenuText_EndRow
     jsr Status_PutGold
-    bra @loc_C768BC
-@loc_C768B9:
+    bra @render
+@ailments:
     jsr Status_PutAilments
-@loc_C768BC:
+@render:
     phx
     ldx #$6C20
     stx a:.loword(textVramAddr)
@@ -1379,10 +1379,10 @@ Status_DrawVitals:
     jsr Status_GetAilments
     sep #$20
     .a8
-    beq @loc_C768E3
+    beq @renderRows
     lda #$0A
     sta a:.loword(uiTemp)
-@loc_C768E3:
+@renderRows:
     jsr MenuText_Render
     rts
 
@@ -1395,10 +1395,10 @@ Status_PutAilments:
     .i16
     ldy #$0000
     sty a:.loword(windowTextRows)
-@loc_C768F5:
+@nextStatusBit:
     pha
     asl a:.loword(windowBottom)
-    bcc @loc_C76911
+    bcc @checkRowCount
     phy
     phx
     tya
@@ -1414,16 +1414,16 @@ Status_PutAilments:
     rep #$20
     .a16
     ply
-@loc_C76911:
+@checkRowCount:
     lda a:.loword(windowTextRows)
     cmp #$0004
-    beq @loc_C7692F
+    beq @done
     pla
     iny
     dec a
-    bne @loc_C768F5
+    bne @nextStatusBit
     ldy a:.loword(windowTextRows)
-@loc_C76921:
+@padRows:
     sep #$20
     .a8
     jsr MenuText_EndRow
@@ -1431,9 +1431,9 @@ Status_PutAilments:
     .a16
     iny
     cpy #$0004
-    bne @loc_C76921
+    bne @padRows
     pha
-@loc_C7692F:
+@done:
     pla
     sep #$20
     .a8
@@ -1449,7 +1449,7 @@ Status_PutExp:
     ldx #$0000
     .a8
     lda #$04
-@loc_C76942:
+@copyExp:
     xba
     lda a:.loword(actors)+Actor::exp,y
     sta a:.loword(menuDigits),x
@@ -1457,7 +1457,7 @@ Status_PutExp:
     iny
     xba
     dec a
-    bne @loc_C76942
+    bne @copyExp
     jsl Gold_ToDecimal
     plx
     jsr MenuText_PutDecimal
@@ -1469,7 +1469,7 @@ Status_PutExpToNext:
     lda a:.loword(statusLevelShown)
     .a8
     cmp #$63
-    beq @loc_C76974
+    beq @endRow
     .i16
     ldy #$7B41
     jsr MenuText_PutMenuString
@@ -1478,7 +1478,7 @@ Status_PutExpToNext:
     jsl Gold_ToDecimal
     plx
     jsr MenuText_PutDecimal
-@loc_C76974:
+@endRow:
     jsr MenuText_EndRow
     rts
 
@@ -1514,7 +1514,7 @@ Status_PutGold:
     .a8
     lda #$04
     ldx #$0000
-@loc_C769A6:
+@copyGold:
     xba
     lda a:.loword(gold),x
     sta a:.loword(menuDigits),y
@@ -1522,7 +1522,7 @@ Status_PutGold:
     iny
     xba
     dec a
-    bne @loc_C769A6
+    bne @copyGold
     jsl Gold_ToDecimal
     plx
     jsr MenuText_PutDecimal
@@ -1566,7 +1566,7 @@ Status_PutHp:
 ; For characters 1 and 2: column 8, caption C7:7B33 and MP / max MP.
 Status_PutMp:
     lda f:menuCharacter
-    beq @loc_C76A2B
+    beq @endRow
     .a8
     lda #$04
     jsr MenuText_PutColumn
@@ -1590,7 +1590,7 @@ Status_PutMp:
     lda a:.loword(actors)+Actor::mpMax,y
     tay
     jsr MenuText_PutNumber
-@loc_C76A2B:
+@endRow:
     jsr MenuText_EndRow
     rts
 
@@ -1629,17 +1629,17 @@ Status_PutName:
     adc a:.loword(uiScratch)
     tay
     lda #$0C
-@loc_C76A68:
+@copyName:
     xba
     lda a:.loword(characterNames),y
-    beq @loc_C76A77
+    beq @endRow
     sta a:.loword(menuTextBuffer),x
     inx
     iny
     xba
     dec a
-    bne @loc_C76A68
-@loc_C76A77:
+    bne @copyName
+@endRow:
     jsr MenuText_EndRow
     rts
 
@@ -1651,7 +1651,7 @@ Status_GetExpToNext:
     .i16
     ldx #$0000
     sec
-@loc_C76A84:
+@subtractByte:
     xba
     lda a:.loword(actors)+Actor::expNext,y
     sbc a:.loword(actors)+Actor::exp,y
@@ -1660,7 +1660,7 @@ Status_GetExpToNext:
     inx
     xba
     dec a
-    bne @loc_C76A84
+    bne @subtractByte
     rts
 
 ; Out: Y = menuCharacter * $200 (Actor offset).
@@ -1710,12 +1710,12 @@ MenuText_PutMenuString:
 ; Common copy loop; restores DB.
 MenuText_PutString:
     lda a:$0000,y
-    beq @loc_C76AD0
+    beq @done
     sta f:menuTextBuffer,x
     inx
     iny
     bra MenuText_PutString
-@loc_C76AD0:
+@done:
     plb
     rts
 
@@ -1744,7 +1744,7 @@ Status_MapTextAreas:
     ldy #$0002
     jsr Status_MapTextArea
     jsr Status_GetAilments
-    beq @loc_C76B1C
+    beq @upload
     ldx #$0402
     ldy #$000E
     lda a:.loword(menuTilemap),x
@@ -1756,7 +1756,7 @@ Status_MapTextAreas:
     lda #$6022
     sta a:.loword(menuTilemap+1310)
     sta a:.loword(menuTilemap+1374)
-@loc_C76B1C:
+@upload:
     sep #$20
     .a8
     jsl Menu_UploadTilemapFar
@@ -1767,7 +1767,7 @@ Status_MapAilmentArea:
     sty a:.loword(uiScratch)
     .i16
     ldy #$0004
-    bra loc_C76B31
+    bra Status_MapAreaRows
 
 ; Maps Y rows of 10 cells at menuTilemap + X from tile A (cells of 2x2 tiles).
 Status_MapTextArea:
@@ -1775,12 +1775,12 @@ Status_MapTextArea:
     .i16
     ldy #$000A
 
-loc_C76B31:
+Status_MapAreaRows:
     sty a:.loword(uiTemp)
-@loc_C76B34:
+@nextRow:
     ldy a:.loword(uiScratch)
     phx
-@loc_C76B38:
+@putCell:
     sta a:.loword(menuTilemap),x
     inc a
     inc a
@@ -1790,7 +1790,7 @@ loc_C76B31:
     inc a
     inc a
     dey
-    bne @loc_C76B38
+    bne @putCell
     tay
     pla
     clc
@@ -1799,7 +1799,7 @@ loc_C76B31:
     tax
     tya
     dec a:.loword(uiTemp)
-    bne @loc_C76B34
+    bne @nextRow
     rts
 
 ; Builds 16 partially filled bar tiles (one more column each) at uiTileStaging and uploads
@@ -1812,7 +1812,7 @@ Status_BuildBarTiles:
     ldx #$0000
     ldy #$0080
     sty a:.loword(uiTemp3)
-@loc_C76B63:
+@nextTile:
     lda a:.loword(uiTemp3)
     jsr Status_FillTileRows
     lda #$00
@@ -1825,7 +1825,7 @@ Status_BuildBarTiles:
     ror a:.loword(uiTemp3)
     ror a:.loword(uiTemp3+1)
     dec a:.loword(uiLoopCount)
-    bne @loc_C76B63
+    bne @nextTile
     ldx #$0200
     stx a:.loword(uiDmaSize)
     ldx #$6180
@@ -1837,13 +1837,13 @@ Status_BuildBarTiles:
 Status_FillTileRows:
     .i16
     ldy #$0004
-@loc_C76B99:
+@fillRow:
     sta a:.loword(menuTilemap+1024),x
     inx
     sta a:.loword(menuTilemap+1024),x
     inx
     dey
-    bne @loc_C76B99
+    bne @fillRow
     rts
 
 ; Out: Y = Y / A, remainder in RDMPY (hardware divider).
@@ -1880,9 +1880,9 @@ Menu_NextCharacterIndex:
     inc a
     .a8
     cmp #$03
-    bne @loc_C76BCE
+    bne @done
     lda #$00
-@loc_C76BCE:
+@done:
     rtl
 
 ; Starts the menu text with six $7F (empty rows).
@@ -1891,12 +1891,12 @@ Menu_ClearTextRows:
     ldx #$0000
     .a8
     lda #$06
-@loc_C76BD4:
+@endRow:
     xba
     jsr MenuText_EndRow
     xba
     dec a
-    bne @loc_C76BD4
+    bne @endRow
     rts
 
 ; Status pictures of characters 0-2.
@@ -2138,7 +2138,7 @@ ActionGrid_DrawCaption:
     .i16
     ldx #$0042
     pla
-@loc_C76D6C:
+@putCell:
     sta a:.loword(menuTilemap),x
     inc a
     inc a
@@ -2148,7 +2148,7 @@ ActionGrid_DrawCaption:
     inc a
     inc a
     dec a:.loword(uiTemp)
-    bne @loc_C76D6C
+    bne @putCell
     stz a:.loword(menuTilemap),x
     stz a:.loword(menuTilemap+64),x
     sep #$20
@@ -2185,19 +2185,19 @@ ControllerEdit_Init:
     ldx a:.loword(menuCharacterController)
     lda a:.loword(controllerConfigEdit),x
     and #$03
-    beq @loc_C76DDA
+    beq @upload
     jsl ControllerEdit_SwapOptionTiles
-@loc_C76DDA:
+@upload:
     jsl Menu_UploadTilemapFar
     stz a:.loword(menuCursor)
     stz a:.loword(textLine)
     jsl Menu_ClearTimersFar
     .i16
     ldx #$0006
-@loc_C76DEB:
+@clearState:
     stz a:.loword(menuState),x
     dex
-    bne @loc_C76DEB
+    bne @clearState
     lda #$04
     sta a:.loword(controllerEditPick+1)
     lda #$80
@@ -2211,11 +2211,11 @@ ControllerEdit_BuildOrder:
     lda #$03
     .i16
     ldx #$0004
-@loc_C76E01:
+@identityOrder:
     sta a:.loword(controllerOrderWork-1),x
     dec a
     dex
-    bne @loc_C76E01
+    bne @identityOrder
     ldx a:.loword(menuCharacterController)
     lda a:.loword(controllerConfigEdit),x
     lsr a
@@ -2239,9 +2239,9 @@ ControllerEdit_RedrawOption:
     ldx a:.loword(menuCharacterController)
     lda a:.loword(controllerConfigEdit),x
     and #$03
-    beq @loc_C76E35
+    beq @done
     jsl ControllerEdit_SwapOptionTiles
-@loc_C76E35:
+@done:
     rtl
 
 ; Draws the 4 button pictures (C7:6FE1 by controllerButtonOrder) into their frames
@@ -2276,7 +2276,7 @@ ControllerEdit_DrawButtons:
     sta a:.loword(uiScratch)
     pla
     ora a:.loword(uiScratch)
-@loc_C76E6E:
+@putTile:
     sta a:.loword(menuTilemap),x
     inc a
     inc a
@@ -2286,7 +2286,7 @@ ControllerEdit_DrawButtons:
     inx
     inx
     dey
-    bne @loc_C76E6E
+    bne @putTile
     inc a:.loword(uiTemp)
     lda #$0004
     cmp a:.loword(uiTemp)
@@ -2311,11 +2311,11 @@ ControllerEdit_Rotate:
     sta a:.loword(uiLoopCount)
     .i16
     ldx #$0004
-@loc_C76E97:
+@copyOrder:
     lda a:.loword(controllerButtonOrder+7),x
     sta a:.loword(controllerOrderWork+3),x
     dex
-    bne @loc_C76E97
+    bne @copyOrder
     .a8
     lda #$00
     xba
@@ -2329,10 +2329,10 @@ ControllerEdit_Rotate:
     pha
     txy
     ldx #$FFFF
-@loc_C76EB8:
+@findPicture:
     inx
     cmp a:.loword(controllerButtonOrder+4),x
-    bne @loc_C76EB8
+    bne @findPicture
     lda a:.loword(controllerButtonOrder+4),y
     sta a:.loword(controllerButtonOrder+4),x
     pla
@@ -2382,28 +2382,28 @@ ControllerEdit_CompareOrders:
     lda #$04
     .i16
     ldx #$0000
-@loc_C76F1A:
+@compareByte:
     xba
     lda a:.loword(controllerOrderWork),x
     cmp a:.loword(controllerButtonOrder+4),x
-    bne @loc_C76F28
+    bne @done
     inx
     xba
     dec a
-    bne @loc_C76F1A
-@loc_C76F28:
+    bne @compareByte
+@done:
     rts
 
 ; Copies controllerButtonOrder to +4 and +8. JSL.
 ControllerEdit_CopyOrder:
     .i16
     ldx #$0004
-@loc_C76F2C:
+@copyByte:
     lda a:.loword(controllerOrderWork-1),x
     sta a:.loword(controllerOrderWork+3),x
     sta a:.loword(controllerButtonOrder+7),x
     dex
-    bne @loc_C76F2C
+    bne @copyByte
     rtl
 
 ; Applies to controllerButtonOrder the swaps (C7:6FD5 pairs) selected by bits 0-6 of A.
@@ -2414,9 +2414,9 @@ ControllerEdit_ApplySwaps:
     .a8
     lda #$00
     xba
-@loc_C76F40:
+@nextSwap:
     lsr a
-    bcc @loc_C76F62
+    bcc @next
     pha
     phy
     tya
@@ -2434,10 +2434,10 @@ ControllerEdit_ApplySwaps:
     sta a:.loword(controllerOrderWork),y
     ply
     pla
-@loc_C76F62:
+@next:
     iny
     cpy #$0007
-    bne @loc_C76F40
+    bne @nextSwap
     rts
 
 ; Flips the option bits of the working config and mirrors the option picture. JSL.
@@ -2457,7 +2457,7 @@ ControllerEdit_SwapOptionTiles:
     .a16
     lda #$0003
     sta a:.loword(uiTemp)
-@loc_C76F82:
+@swapWord:
     lda a:.loword(menuTilemap),x
     pha
     lda a:.loword(menuTilemap),y
@@ -2471,7 +2471,7 @@ ControllerEdit_SwapOptionTiles:
     dey
     dey
     dec a:.loword(uiTemp)
-    bne @loc_C76F82
+    bne @swapWord
     sep #$20
     .a8
     lda #$02
@@ -2482,30 +2482,30 @@ ControllerEdit_SwapOptionTiles:
 Menu_StoreControllerConfig:
     .i16
     ldx #$0003
-@loc_C76FAA:
+@storeConfig:
     lda a:.loword(windowPreviewColour+1),x
     sta z:mapEntityMode,x
     sta f:gold+2,x
     dex
-    bne @loc_C76FAA
+    bne @storeConfig
     rtl
 
 ; Restores controllerConfig from the original copy (7E:A237-A239), then backs it up again.
 Menu_RevertControllerConfig:
     .i16
     ldx #$0003
-@loc_C76FBA:
+@restoreConfig:
     lda a:.loword(controllerConfigSaved-1),x
     sta z:controllerConfig-1,x
     dex
-    bne @loc_C76FBA
+    bne @restoreConfig
 
 ; Backs up controllerConfig to 7E:A22F and 7E:A237 and keeps only its option bits while the
 ; menu runs (default button layout). JSL.
 Menu_BackupControllerConfig:
     .i16
     ldx #$0003
-@loc_C76FC5:
+@backupConfig:
     lda z:controllerConfig-1,x
     sta a:.loword(controllerConfigEdit-1),x
     sta a:.loword(controllerConfigSaved-1),x
@@ -2513,7 +2513,7 @@ Menu_BackupControllerConfig:
     and #$03
     sta z:controllerConfig-1,x
     dex
-    bne @loc_C76FC5
+    bne @backupConfig
     rtl
 
 ; Position pairs swapped by bits 0-5 of the swap mask.
@@ -2598,10 +2598,10 @@ WeaponLevels_PutIcons:
     .i16
     ldx #$0008
     ldy #$0000
-@loc_C7706D:
+@nextType:
     lda a:.loword(weaponGrades),y
     inc a
-    beq @loc_C7708A
+    beq @nextPosition
     jsl Inventory_GetWeaponIdEntry
     clc
     .a8
@@ -2613,11 +2613,11 @@ WeaponLevels_PutIcons:
     stx a:.loword(uiTemp2)
     jsr LevelsPage_PutIcon
     plx
-@loc_C7708A:
+@nextPosition:
     jsr LevelsPage_NextIconPosition
     iny
     dex
-    bne @loc_C7706D
+    bne @nextType
     rts
 
 ; For each spirit with a known spell: icon number = spirit into the list, sprite.
@@ -2625,22 +2625,22 @@ MagicLevels_PutIcons:
     stz a:.loword(uiLoopCount)
     .i16
     ldy #$0008
-@loc_C77098:
+@nextSpirit:
     jsr MagicLevels_GetKnownSpells
     .a8
     and #$3F
-    beq @loc_C770B0
+    beq @nextPosition
     lda a:.loword(uiLoopCount)
     ldx a:.loword(uiTemp2)
     sta f:$000000,x
     inx
     stx a:.loword(uiTemp2)
     jsr LevelsPage_PutIcon
-@loc_C770B0:
+@nextPosition:
     jsr LevelsPage_NextIconPosition
     inc a:.loword(uiLoopCount)
     dey
-    bne @loc_C77098
+    bne @nextSpirit
     rts
 
 ; Next icon position: column $11, or 1 for every second icon (then row + 4).
@@ -2650,7 +2650,7 @@ LevelsPage_NextIconPosition:
     sta a:.loword(menuSpriteY)
     lda a:.loword(levelsIconStep)
     bit #$01
-    beq @loc_C770D5
+    beq @advance
     lda #$01
     sta a:.loword(menuSpriteY)
     lda a:.loword(nameEntryCursor)
@@ -2659,7 +2659,7 @@ LevelsPage_NextIconPosition:
     inc a
     inc a
     sta a:.loword(nameEntryCursor)
-@loc_C770D5:
+@advance:
     inc a:.loword(levelsIconStep)
     rts
 

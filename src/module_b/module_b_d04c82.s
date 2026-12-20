@@ -19,17 +19,17 @@ Spell_HitTarget:
     php
     jsl Combat_SetActorPairFar
     lda a:.loword(actors+Actor::kindFlags),x
-    bpl @loc_D04C9B
+    bpl @checkWall
     lda a:.loword(actors+Actor::status+1),x
-    bpl @loc_D04C9B
+    bpl @checkWall
     lda a:.loword(actors+Actor::combatFlags),x
     .a8
     ora #$08
     sta a:.loword(actors+Actor::combatFlags),x
-@loc_D04C9B:
+@checkWall:
     lda a:.loword(actors+Actor::combatFlags),x
     bit #COMBAT_FLAG_WALL
-    bne @loc_D04CB3
+    bne @hasWall
 @apply:
     ldy z:<subjectActor
     ldx z:<sourceActor
@@ -42,7 +42,7 @@ Spell_HitTarget:
     plb
     pld
     rtl
-@loc_D04CB3:
+@hasWall:
     lda a:.loword(actors+Actor::spellId),y
     cmp #$20
     beq @apply
@@ -53,12 +53,12 @@ Spell_HitTarget:
     ldx #$0003
     lda z:<subjectSlot
     inc a
-@loc_D04CC8:
+@findTarget:
     cmp a:.loword(actors+Actor::spellTargets),y
     beq @reflect
     iny
     dex
-    bne @loc_D04CC8
+    bne @findTarget
     bra @apply
 @reflect:
     ldy z:<subjectActor
@@ -66,18 +66,18 @@ Spell_HitTarget:
     lda a:.loword(actors+Actor::wallCharges),y
     dec a
     sta a:.loword(actors+Actor::wallCharges),y
-    bne @loc_D04CE8
+    bne @pickSide
     lda a:.loword(actors+Actor::combatFlags),y
     and #$FF ^ COMBAT_FLAG_WALL
     sta a:.loword(actors+Actor::combatFlags),y
-@loc_D04CE8:
+@pickSide:
     lda a:.loword(actors+Actor::kindFlags),y
-    bmi @loc_D04CF2
+    bmi @characterSide
     ldx #$0000
-    bra @loc_D04CF5
-@loc_D04CF2:
+    bra @searchBounceTarget
+@characterSide:
     ldx #$0600
-@loc_D04CF5:
+@searchBounceTarget:
     lda #$03
     sta z:<rtCandidatesLeft
     jsl Random_NextLong
@@ -121,18 +121,18 @@ Spell_HitTarget:
     lda a:.loword(actors+Actor::xPos),x
     sec
     sbc z:<rtSourceX
-    bpl @loc_D04D4A
+    bpl @haveDistX
     eor #$FFFF
     inc a
-@loc_D04D4A:
+@haveDistX:
     sta z:<rtDistX
     lda a:.loword(actors+Actor::yPos),x
     sec
     sbc z:<rtSourceY
-    bpl @loc_D04D58
+    bpl @haveDistY
     eor #$FFFF
     inc a
-@loc_D04D58:
+@haveDistY:
     sta z:<rtDistY
     clc
     adc z:<rtDistX
@@ -189,32 +189,32 @@ Spell_BeginCast:
 ; 7E:CFFC), "Magic Skill up", sound $CF. Y = caster.
 Spell_GainMagicExp:
     lda a:.loword(actors+Actor::kindFlags),y
-    bmi @loc_D04DD3
+    bmi @character
     rtl
-@loc_D04DD3:
+@character:
     jsr Spell_GetMagicLevel
     lda a:.loword(eventFlags+252)
     .a8
     cmp #$08
-    bne @loc_D04DDE
+    bne @storeCap
     inc a
-@loc_D04DDE:
+@storeCap:
     sta z:<mxLevelCap
     lda z:<skillLevel
     cmp z:<mxLevelCap
-    bcc @loc_D04DEC
+    bcc @addExp
     lda z:<skillExp
     sta z:<mxNewExp
     bra @storeExp
-@loc_D04DEC:
+@addExp:
     lda #$09
     sec
     sbc z:<skillLevel
     sta z:<mxGain
     lda a:mapEntityMode
-    bmi @loc_D04DFA
+    bmi @readExp
     lsr z:<mxGain
-@loc_D04DFA:
+@readExp:
     lda a:.loword(actors+Actor::spellSpirit),y
     sta z:<mxIndex
     ldy z:<mxIndex
@@ -237,7 +237,7 @@ Spell_GainMagicExp:
     ldy z:<sourceActor
     lda a:.loword(actors+Actor::spellSpirit),y
     bit #$01
-    bne @loc_D04E39
+    bne @oddSpirit
     lsr a
     sta z:<mxIndex
     ldy z:<mxIndex
@@ -245,15 +245,15 @@ Spell_GainMagicExp:
     clc
     adc #$10
     sta a:.loword(actors+Actor::magicLevels),y
-    bra @loc_D04E45
-@loc_D04E39:
+    bra @announceLevel
+@oddSpirit:
     lsr a
     sta z:<mxIndex
     ldy z:<mxIndex
     lda a:.loword(actors+Actor::magicLevels),y
     inc a
     sta a:.loword(actors+Actor::magicLevels),y
-@loc_D04E45:
+@announceLevel:
     lda z:<mxNewExp
     pha
     phx
@@ -281,13 +281,13 @@ Spell_GainMagicExp:
 ; spellSpirit (characters) or byte 0 of both (others).
 Spell_GetMagicLevel:
     lda a:.loword(actors+Actor::kindFlags),y
-    bmi @loc_D04E7E
+    bmi @character
     lda a:.loword(actors+Actor::magicLevels),y
     sta z:<skillLevel
     lda a:.loword(actors+Actor::magicExp),y
     sta z:<skillExp
     rts
-@loc_D04E7E:
+@character:
     ldy z:<sourceActor
     sty z:<mxIndex
     lda a:.loword(actors+Actor::spellSpirit),y
@@ -301,12 +301,12 @@ Spell_GetMagicLevel:
     lda a:.loword(actors+Actor::magicLevels),y
     sta z:<goldWork
     plp
-    bcs @loc_D04EA3
+    bcs @lowNibble
     lsr z:<goldWork
     lsr z:<goldWork
     lsr z:<goldWork
     lsr z:<goldWork
-@loc_D04EA3:
+@lowNibble:
     lda z:<goldWork
     .a8
     and #$0F
@@ -319,22 +319,22 @@ Spell_SetCastLevel:
     lda a:.loword(actors+Actor::kindFlags),x
     .a8
     bit #$C0
-    bne @loc_D04EB9
-@loc_D04EB3:
+    bne @characterOrBoss
+@storeLevel:
     lda z:<skillLevel
     sta a:.loword(actors+Actor::spellLevel),x
     rts
-@loc_D04EB9:
+@characterOrBoss:
     lda z:<skillLevel
     cmp #$08
-    bne @loc_D04ECC
+    bne @storeReduced
     jsl Random_NextLong
     lsr a
     inc a
     cmp z:<skillExp
-    bcc @loc_D04EB3
+    bcc @storeLevel
     lda z:<skillLevel
     dec a
-@loc_D04ECC:
+@storeReduced:
     sta a:.loword(actors+Actor::spellLevel),x
     rts

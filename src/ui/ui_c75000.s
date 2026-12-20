@@ -447,13 +447,13 @@ SaveConfirm_Init:
     sta a:.loword(saveSlotBits)
     lda a:.loword(menuCursor)
     sta a:.loword(fileListSlot)
-    beq @loc_C752D8
+    beq @drawLines
 @shiftStatus:
     lsr a:.loword(saveSlotBits)
     lsr a:.loword(saveSlotBits)
     dec a
     bne @shiftStatus
-@loc_C752D8:
+@drawLines:
     lda #$00
     sta a:.loword(uiLoopCount3)
     .i16
@@ -1073,7 +1073,7 @@ Save_WriteReturnDoor:
 Save_WriteBlock:
     .a8
     lda #$80
-@loc_C756E3:
+@copyByte:
     xba
     lda a:$0000,y
     sta f:SRAM_SLOTS,x
@@ -1082,7 +1082,7 @@ Save_WriteBlock:
     iny
     xba
     dec a
-    bne @loc_C756E3
+    bne @copyByte
     rts
 
 ; Packs the 256 event flags at Y (low nibbles) into 128 bytes at the slot (both copies).
@@ -1090,7 +1090,7 @@ Save_WritePackedFlags:
     .a8
     lda #$80
     sta a:.loword(uiLoopCount)
-@loc_C756FB:
+@packPair:
     lda a:$0000,y
     asl a
     asl a
@@ -1106,7 +1106,7 @@ Save_WritePackedFlags:
     iny
     inx
     dec a:.loword(uiLoopCount)
-    bne @loc_C756FB
+    bne @packPair
     rts
 
 ; Copies Actor bytes 0-5 of the three characters to the slot.
@@ -1130,7 +1130,7 @@ Save_WriteControllerConfig:
     lda #$03
     .i16
     ldy #$0000
-@loc_C7573B:
+@copyByte:
     xba
     lda a:controllerConfig,y
     sta f:SRAM_SLOTS,x
@@ -1139,7 +1139,7 @@ Save_WriteControllerConfig:
     iny
     xba
     dec a
-    bne @loc_C7573B
+    bne @copyByte
     plb
     rts
 
@@ -1171,7 +1171,7 @@ Save_WriteWindowColours:
     ldy #$0000
     .a8
     lda #$11
-@loc_C75774:
+@copyByte:
     xba
     lda a:.loword(windowColours),y
     sta f:SRAM_SLOTS,x
@@ -1180,7 +1180,7 @@ Save_WriteWindowColours:
     iny
     xba
     dec a
-    bne @loc_C75774
+    bne @copyByte
     rts
 
 ; Copies the 12 bytes from windowPatterns (patterns, actionGridCells and one more) to the slot;
@@ -1190,7 +1190,7 @@ Save_WriteWindowPatterns:
     ldy #$0000
     .a8
     lda #$0C
-@loc_C7578C:
+@copyByte:
     xba
     lda a:.loword(windowPatterns),y
     sta f:SRAM_SLOTS,x
@@ -1199,7 +1199,7 @@ Save_WriteWindowPatterns:
     iny
     xba
     dec a
-    bne @loc_C7578C
+    bne @copyByte
     rts
 
 ; Copies menuEntrance (2 bytes) to the slot.
@@ -1219,7 +1219,7 @@ Save_WriteEntrance:
 Save_WriteActorHead:
     .a8
     lda #$06
-@loc_C757B3:
+@copyByte:
     xba
     lda a:$0000,y
     sta f:SRAM_SLOTS,x
@@ -1228,7 +1228,7 @@ Save_WriteActorHead:
     inx
     xba
     dec a
-    bne @loc_C757B3
+    bne @copyByte
     rts
 
 ; Out: X = menuCursor * SAVE_SLOT_SIZE (offset of the cursor's slot).
@@ -1332,13 +1332,13 @@ Save_LocateCursorSlot:
     sep #$20
     .a8
     pla
-    beq @loc_C7585D
+    beq @checkStatus
 @shiftStatus:
     lsr a:.loword(saveSlotBits)
     lsr a:.loword(saveSlotBits)
     dec a
     bne @shiftStatus
-@loc_C7585D:
+@checkStatus:
     lda a:.loword(saveSlotBits)
     bit #$01
     beq @done
@@ -1363,7 +1363,7 @@ Save_LocateCursorSlot:
 Save_ReadBlock:
     .a8
     lda #$80
-@loc_C7587C:
+@copyByte:
     xba
     lda f:SRAM_SLOTS,x
     sta a:$0000,y
@@ -1371,14 +1371,14 @@ Save_ReadBlock:
     iny
     xba
     dec a
-    bne @loc_C7587C
+    bne @copyByte
     rts
 
 ; Unpacks 128 slot bytes into 256 event flags at 7E:Y (high nibble first).
 Save_ReadPackedFlags:
     .a8
     lda #$80
-@loc_C7588D:
+@unpackByte:
     xba
     lda f:SRAM_SLOTS,x
     pha
@@ -1395,7 +1395,7 @@ Save_ReadPackedFlags:
     inx
     xba
     dec a
-    bne @loc_C7588D
+    bne @unpackByte
     rts
 
 ; Copies the three saved Actor heads (6 bytes) back to the actor records.
@@ -1405,10 +1405,10 @@ Save_ReadActorHeads:
     .a8
     lda #$03
     sta a:.loword(uiLoopCount)
-@loc_C758B0:
+@nextActor:
     lda #$06
     phy
-@loc_C758B3:
+@copyByte:
     xba
     lda f:SRAM_SLOTS,x
     sta a:$0000,y
@@ -1416,7 +1416,7 @@ Save_ReadActorHeads:
     iny
     xba
     dec a
-    bne @loc_C758B3
+    bne @copyByte
     rep #$20
     .a16
     pla
@@ -1426,7 +1426,7 @@ Save_ReadActorHeads:
     sep #$20
     .a8
     dec a:.loword(uiLoopCount)
-    bne @loc_C758B0
+    bne @nextActor
     rts
 
 ; Copies the saved controllerConfig back. Sets DB = 0 for the copy.
@@ -1439,7 +1439,7 @@ Save_ReadControllerConfig:
     .i16
     ldy #$0000
     lda #$03
-@loc_C758DB:
+@copyByte:
     xba
     lda f:SRAM_SLOTS,x
     sta a:controllerConfig,y
@@ -1447,7 +1447,7 @@ Save_ReadControllerConfig:
     iny
     xba
     dec a
-    bne @loc_C758DB
+    bne @copyByte
     plb
     rts
 
@@ -1478,7 +1478,7 @@ Save_ReadWindowColours:
     ldy #$0000
     .a8
     lda #$11
-@loc_C7590B:
+@copyByte:
     xba
     lda f:SRAM_SLOTS,x
     sta a:.loword(windowColours),y
@@ -1486,7 +1486,7 @@ Save_ReadWindowColours:
     iny
     xba
     dec a
-    bne @loc_C7590B
+    bne @copyByte
     rts
 
 ; Restores the 8 windowPatterns.
@@ -1495,7 +1495,7 @@ Save_ReadWindowPatterns:
     ldy #$0000
     .a8
     lda #$08
-@loc_C7591F:
+@copyByte:
     xba
     lda f:SRAM_SLOTS,x
     sta a:.loword(windowPatterns),y
@@ -1503,7 +1503,7 @@ Save_ReadWindowPatterns:
     iny
     xba
     dec a
-    bne @loc_C7591F
+    bne @copyByte
     rts
 
 ; Restores menuEntrance.
@@ -1534,7 +1534,7 @@ Save_ReadActionGridCells:
     ldy #$0000
     .a8
     lda #$03
-@loc_C7594D:
+@copyByte:
     xba
     lda f:SRAM_SLOTS,x
     sta a:.loword(actionGridCells),y
@@ -1542,7 +1542,7 @@ Save_ReadActionGridCells:
     iny
     xba
     dec a
-    bne @loc_C7594D
+    bne @copyByte
     rts
 
 ; Loads 3 colours from D2:DBF0 into CGRAM 25-27 (palette 6, used for the highlight). JSL.
@@ -1555,14 +1555,14 @@ Menu_LoadHighlightColours:
     lda #$30
     tax
     lda #$06
-@loc_C7596A:
+@copyByte:
     xba
     lda f:data_D2DBC0,x
     sta f:CGDATA
     inx
     xba
     dec a
-    bne @loc_C7596A
+    bne @copyByte
     rtl
 
 ; Draws the four save slots of the file screens (called by Menu_DrawScreen): per slot the
@@ -1629,9 +1629,9 @@ FileMenu_PutSlotLevel:
     .a8
     and #$03
     cmp #$03
-    beq @loc_C759FB
+    beq @done
     jsr FileMenu_PutLevelMark
-@loc_C759FB:
+@done:
     rts
 
 ; For a usable slot: saved HP, "/", saved max HP of character 7E:A177 (3 digits each).
@@ -1640,7 +1640,7 @@ MenuText_PutSavedHp:
     .a8
     and #$03
     cmp #$03
-    beq @loc_C75A1D
+    beq @done
     jsr Save_GetSavedHp
     jsr Menu_FormatNumber
     jsr MenuText_PutThreeDigits
@@ -1650,21 +1650,21 @@ MenuText_PutSavedHp:
     jsr Save_GetSavedHpMax
     jsr Menu_FormatNumber
     jsr MenuText_PutThreeDigits
-@loc_C75A1D:
+@done:
     rts
 
 ; Appends the hundreds digit (space when 0) and then the last two digits of the number
 ; formatted by Menu_FormatNumber.
 MenuText_PutThreeDigits:
     lda a:.loword(textNameCopy+8)
-    bne @loc_C75A2A
+    bne @putHundreds
     .a8
     lda #$80
     sta a:.loword(menuTextBuffer),x
-    bra @loc_C75A2D
-@loc_C75A2A:
+    bra @putRest
+@putHundreds:
     sta a:.loword(menuTextBuffer),x
-@loc_C75A2D:
+@putRest:
     inx
     jsr MenuText_PutTwoDigits
     rts
@@ -1721,12 +1721,12 @@ SaveConfirm_PutLocation:
     inx
 @copyName:
     lda a:$0000,y
-    beq @loc_C75A85
+    beq @restoreBank
     sta f:menuTextBuffer,x
     inx
     iny
     bra @copyName
-@loc_C75A85:
+@restoreBank:
     plb
 
 ; Shared return.
@@ -1744,7 +1744,7 @@ FileMenu_PutSaveCount:
     .a8
     and #$03
     cmp #$03
-    beq @loc_C75AAA
+    beq @done
     phx
     rep #$20
     .a16
@@ -1757,7 +1757,7 @@ FileMenu_PutSaveCount:
     plx
     jsr MenuText_PutSpace
     jsr MenuText_PutNumber
-@loc_C75AAA:
+@done:
     rts
 
 ; Column 5 and the saved name of character 0, or the 5-byte empty-slot word at C7:7805.
@@ -1783,7 +1783,7 @@ FileMenu_PutSlotName:
     dec a
     bne @emptyWord
     tyx
-    bra @loc_C75AEC
+    bra @done
 @name:
     rep #$20
     .a16
@@ -1793,19 +1793,19 @@ FileMenu_PutSlotName:
     .a8
     ply
     lda #$0C
-@loc_C75ADB:
+@copyName:
     xba
     lda f:SRAM_SLOTS+SaveSlot::gameState,x
-    beq @loc_C75AEB
+    beq @nameEnd
     sta a:.loword(menuTextBuffer),y
     inx
     iny
     xba
     dec a
-    bne @loc_C75ADB
-@loc_C75AEB:
+    bne @copyName
+@nameEnd:
     tyx
-@loc_C75AEC:
+@done:
     rts
 
 ; Appends a space and the level mark, then the level of character 0 (7E:A177 = 0).
@@ -1828,14 +1828,14 @@ MenuText_PutNumber:
 ; Appends the tens digit (space when 0) and the units digit formatted by Menu_FormatNumber.
 MenuText_PutTwoDigits:
     lda a:.loword(textNameCopy+9)
-    bne @loc_C75B0B
+    bne @putTens
     .a8
     lda #$80
     sta a:.loword(menuTextBuffer),x
-    bra @loc_C75B0E
-@loc_C75B0B:
+    bra @putUnits
+@putTens:
     sta a:.loword(menuTextBuffer),x
-@loc_C75B0E:
+@putUnits:
     inx
     lda a:.loword(textNameCopy+10)
     sta a:.loword(menuTextBuffer),x
@@ -1980,7 +1980,7 @@ Save_CheckMarkers:
     sta a:.loword(uiLoopCount)
     .i16
     ldx #$0000
-@loc_C75BE2:
+@nextSlot:
     phx
     phx
     jsr Save_CheckMarker
@@ -2002,7 +2002,7 @@ Save_CheckMarkers:
     sep #$20
     .a8
     dec a:.loword(uiLoopCount)
-    bne @loc_C75BE2
+    bne @nextSlot
     rts
 
 ; Shifts 1 into saveSlotBits when the copy at X lacks the head or tail marker, else 0.
@@ -2013,15 +2013,15 @@ Save_CheckMarker:
     bne @bad
     lda f:SRAM_SLOTS+SaveSlot::tailMarker,x
     cmp #SAVE_TAIL_MARKER
-    beq @loc_C75C1A
+    beq @good
 @bad:
     sec
     ror a:.loword(saveSlotBits)
-    bra @loc_C75C1E
-@loc_C75C1A:
+    bra @done
+@good:
     clc
     ror a:.loword(saveSlotBits)
-@loc_C75C1E:
+@done:
     rts
 
 ; Runs Save_CheckSlotChecksums for the four slots.
@@ -2031,7 +2031,7 @@ Save_CheckChecksums:
     .a8
     lda #$04
     sta a:.loword(uiLoopCount)
-@loc_C75C27:
+@nextSlot:
     phx
     jsr Save_CheckSlotChecksums
     rep #$20
@@ -2043,7 +2043,7 @@ Save_CheckChecksums:
     sep #$20
     .a8
     dec a:.loword(uiLoopCount)
-    bne @loc_C75C27
+    bne @nextSlot
     rts
 
 ; For both copies of the slot at X: shifts 1 into saveSlotStatus when its marker is bad or its
@@ -2051,7 +2051,7 @@ Save_CheckChecksums:
 Save_CheckSlotChecksums:
     .a8
     lda #$02
-@loc_C75C3D:
+@nextCopy:
     pha
     ror a:.loword(saveSlotBits)
     bcs @bad
@@ -2063,15 +2063,15 @@ Save_CheckSlotChecksums:
     cmp f:SRAM_SLOTS+SaveSlot::checksum+1,x
     bne @bad
     clc
-    bra @loc_C75C61
+    bra @good
 @bad:
     sec
     ror a:.loword(saveSlotStatus)
-    bra @loc_C75C65
-@loc_C75C61:
+    bra @nextBackup
+@good:
     clc
     ror a:.loword(saveSlotStatus)
-@loc_C75C65:
+@nextBackup:
     rep #$20
     .a16
     txa
@@ -2082,7 +2082,7 @@ Save_CheckSlotChecksums:
     .a8
     pla
     dec a
-    bne @loc_C75C3D
+    bne @nextCopy
     rts
 
 ; Compares the two copies of each slot byte by byte up to the tail marker and shifts two bits
@@ -2100,11 +2100,11 @@ Save_CompareCopies:
     ldx #$0000
     lda #$04
     sta f:uiLoopCount
-@loc_C75C86:
+@nextSlot:
     phx
     lda f:saveSlotBits
     ror a
-    bcs @loc_C75CB0
+    bcs @primaryBad
     ror a
     sta f:saveSlotBits
     bcs @bad
@@ -2120,8 +2120,8 @@ Save_CompareCopies:
     ror a
     ror a
     sta f:saveSlotStatus
-    bra @loc_C75CC1
-@loc_C75CB0:
+    bra @next
+@primaryBad:
     ror a
     sta f:saveSlotBits
 @bad:
@@ -2131,7 +2131,7 @@ Save_CompareCopies:
     sec
     ror a
     sta f:saveSlotStatus
-@loc_C75CC1:
+@next:
     rep #$20
     .a16
     pla
@@ -2143,7 +2143,7 @@ Save_CompareCopies:
     lda f:uiLoopCount
     dec a
     sta f:uiLoopCount
-    bne @loc_C75C86
+    bne @nextSlot
     plb
     pla
     sta a:.loword(saveSlotBits)
@@ -2183,12 +2183,12 @@ Save_GetListSlotOffset:
     tax
     lda a:.loword(saveSlotBits)
     lsr a
-    bcc @loc_C75D16
+    bcc @done
     txa
     clc
     adc #SAVE_BACKUP_OFFSET
     tax
-@loc_C75D16:
+@done:
     rts
 
 ; Formats Y (0-65535) as decimal digit characters ($B5 + digit) into textNameCopy + 6-10,
@@ -2199,11 +2199,11 @@ Menu_FormatNumber:
     ldx #$0000
     .a8
     lda #$0D
-@loc_C75D1D:
+@clearDigits:
     stz a:.loword(textNameCopy),x
     inx
     dec a
-    bne @loc_C75D1D
+    bne @clearDigits
     phb
     lda #$00
     pha
@@ -2318,16 +2318,16 @@ MenuText_Render:
 Menu_SelectActiveController:
     .i16
     ldx #$0000
-@loc_C75DDF:
+@findController:
     .a8
     lda #$80
     and f:controllerCharMask,x
-    bne @loc_C75DF0
+    bne @store
     inx
     cpx #$0003
-    bne @loc_C75DDF
+    bne @findController
     ldx #$0000
-@loc_C75DF0:
+@store:
     txa
     sta a:.loword(menuCharacterController)
     sta f:menuController
@@ -2371,12 +2371,12 @@ Menu_LoadCharacterSprites:
     sta f:CGADD
     ldy #$0080
     ldx #$0000
-@loc_C75E53:
+@copyStatusColour:
     lda f:data_CCFD80,x
     sta f:CGDATA
     inx
     dey
-    bne @loc_C75E53
+    bne @copyStatusColour
 @loadPalettes:
     lda #$03
     sta a:.loword(uiLoopCount)
@@ -2387,20 +2387,20 @@ Menu_LoadCharacterSprites:
     lda #$C8
     pha
     plb
-@loc_C75E72:
+@nextPalette:
     ldy #$001E
     sta f:CGDATA
     sta f:CGDATA
-@loc_C75E7D:
+@copyColour:
     lda a:Pal_Sprites,x
     sta f:CGDATA
     inx
     dey
-    bne @loc_C75E7D
+    bne @copyColour
     lda f:uiLoopCount
     dec a
     sta f:uiLoopCount
-    bne @loc_C75E72
+    bne @nextPalette
     plb
     rts
 
@@ -2411,7 +2411,7 @@ SaveConfirm_DrawCharacterSprites:
     .a8
     and #$03
     eor #$03
-    beq @loc_C75EC7
+    beq @done
     rep #$20
     .a16
     jsr Save_GetListSlotOffset
@@ -2420,22 +2420,22 @@ SaveConfirm_DrawCharacterSprites:
     lda f:SRAM_SLOTS+SaveSlot::actorHead0,x
     phx
     dec a
-    bne @loc_C75EB0
+    bne @checkCharacter1
     jsr SaveConfirm_DrawCharacter0Sprite
-@loc_C75EB0:
+@checkCharacter1:
     plx
     lda f:SRAM_SLOTS+SaveSlot::actorHead1,x
     phx
     dec a
-    bne @loc_C75EBC
+    bne @checkCharacter2
     jsr SaveConfirm_DrawCharacter1Sprite
-@loc_C75EBC:
+@checkCharacter2:
     plx
     lda f:SRAM_SLOTS+SaveSlot::actorHead2,x
     dec a
-    bne @loc_C75EC7
+    bne @done
     jsr SaveConfirm_DrawCharacter2Sprite
-@loc_C75EC7:
+@done:
     rts
 
 ; Draws sprite picture 0 (character 0, naming screen and action grid).
@@ -2567,10 +2567,10 @@ FileMenu_StartOrContinue:
     lda f:SRAM_LAST_SLOT
     .a8
     cmp #SAVE_SLOT_COUNT
-    bcc @loc_C75F5B
+    bcc @checkNewGame
     lda #$00
     sta f:SRAM_LAST_SLOT
-@loc_C75F5B:
+@checkNewGame:
     lda #MENU_STATE_FILE_SUBMENU
     xba
     lda a:.loword(menuCursor)

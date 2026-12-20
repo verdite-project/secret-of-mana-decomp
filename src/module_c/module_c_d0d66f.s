@@ -21,14 +21,14 @@ RingMenu_AppendSpellCost:
     ldx #$19D6
     lda a:ringModeFlags
     and #$0080
-    beq @loc_D0D693
+    beq @appendMp
     rep #$20
     lda #$1359
     sta a:ringHelpText+4
     lda a:menuSpellCost
     and #$00FF
     jsr Text_AppendSmallNumber
-@loc_D0D693:
+@appendMp:
     rep #$20
     lda #$AAA7
     sta z:$00,x
@@ -36,16 +36,16 @@ RingMenu_AppendSpellCost:
     inx
     lda a:ringCharacter
     and #$0001
-    beq @loc_D0D6B1
+    beq @character2
     lda f:actors+.sizeof(Actor)+Actor::mp
     jsr Text_AppendNumberAndSeparator
     lda f:actors+.sizeof(Actor)+Actor::mpMax
-    bra @loc_D0D6BC
-@loc_D0D6B1:
+    bra @appendMax
+@character2:
     lda f:actors+2*.sizeof(Actor)+Actor::mp
     jsr Text_AppendNumberAndSeparator
     lda f:actors+2*.sizeof(Actor)+Actor::mpMax
-@loc_D0D6BC:
+@appendMax:
     jsr Text_AppendNumberAndEnd
 
 RingMenu_AppendNothing:
@@ -73,13 +73,13 @@ RingMenu_AppendWeaponAttack:
     .i8
     tay
     ldx #$54
-@loc_D0D6E7:
+@findWeapon:
     lda f:inventoryHead-$24,x
     inx
     cmp #$FF
-    beq @loc_D0D6E7
+    beq @findWeapon
     dey
-    bpl @loc_D0D6E7
+    bpl @findWeapon
     dex
     rep #$10
     .i16
@@ -137,12 +137,12 @@ RingMenu_AppendArmorDefense:
     plp
     plx
     and #$0001
-    beq @loc_D0D778
+    beq @cannotWear
     lda f:inventoryHead-$24,x
     jsr Armor_GetDefense
     plx
     bra Text_AppendNumberAndEnd
-@loc_D0D778:
+@cannotWear:
     plx
     rep #$30
     lda #$BFBF
@@ -151,7 +151,7 @@ RingMenu_AppendArmorDefense:
     inx
     inx
     inx
-    bra loc_D0D7B1
+    bra Text_AppendEnd
 
 ; Appends number A, then '/' on the magic ring or the arrow elsewhere.
 Text_AppendNumberAndSeparator:
@@ -163,18 +163,18 @@ Text_AppendNumberAndSeparator:
     .a8
     lda a:ringIndex
     cmp #$01
-    bne @loc_D0D7A0
+    bne @arrow
     lda #$C1
     sta z:$00,x
     inx
     rep #$20
     .a16
     rts
-@loc_D0D7A0:
+@arrow:
     rep #$20
     lda #$00D0
 
-loc_D0D7A5:
+Text_PutCharAndEnd:
     sta z:$00,x
     inx
     rts
@@ -186,11 +186,11 @@ Text_AppendNumberAndEnd:
     and #$00FF
     jsr Text_AppendSmallNumber
 
-loc_D0D7B1:
+Text_AppendEnd:
     rep #$20
     .a16
     lda #$0000
-    bra loc_D0D7A5
+    bra Text_PutCharAndEnd
 
 ; Appends A (0-999 on the magic ring, else 0-99) in decimal without leading zeros.
 Text_AppendSmallNumber:
@@ -201,12 +201,12 @@ Text_AppendSmallNumber:
     tsb a:ringFlags
     lda a:ringIndex
     cmp #$01
-    beq @loc_D0D7D1
+    beq @tens
     lda #$10
     trb a:ringFlags
     lda #$64
     jsr Text_AppendQuotientDigit
-@loc_D0D7D1:
+@tens:
     sep #$20
     lda #$0A
     jsr Text_AppendQuotientDigit
@@ -244,22 +244,22 @@ Text_AppendDigit:
     pha
     lda #$10
     bit a:ringFlags
-    bne @loc_D0D816
+    bne @putDigit
     lda $01,s
-    bne @loc_D0D811
+    bne @firstDigit
     lda #$80
     sta $01,s
-    bra @loc_D0D816
-@loc_D0D811:
+    bra @putDigit
+@firstDigit:
     lda #$10
     tsb a:ringFlags
-@loc_D0D816:
+@putDigit:
     pla
     bit #$80
-    bne @loc_D0D81E
+    bne @store
     clc
     adc #$B5
-@loc_D0D81E:
+@store:
     sta z:$00,x
     inx
     rts
@@ -276,7 +276,7 @@ Shop_AppendPrice:
     .a8
     lda a:shopMode
     cmp #$03
-    bne @loc_D0D87F
+    bne @priceDigits
     rep #$20
     .a16
     lda #$1059
@@ -292,7 +292,7 @@ Shop_AppendPrice:
     tax
     lda f:ringEntryFlags,x
     bit #$4000
-    bne @loc_D0D876
+    bne @appendPrice
     jsl Shop_GetForgeWeapon
     sep #$20
     .a8
@@ -305,11 +305,11 @@ Shop_AppendPrice:
     .a16
     lda #$8080
     sta a:ringHelpText+8
-@loc_D0D876:
+@appendPrice:
     lda #$1559
     sta a:ringHelpText+10
     ldx #$19DC
-@loc_D0D87F:
+@priceDigits:
     rep #$30
     lda #$0000
     sta z:$00,x
@@ -390,9 +390,9 @@ Shop_GetSelectedPrice:
     .a8
     lda a:shopMode
     dec a
-    beq @loc_D0D961
+    beq @buyPrice
     dec a
-    beq @loc_D0D90F
+    beq @sellPrice
     sep #$20
     jsl Shop_GetForgeWeapon
     lda a:menuTargeting
@@ -405,25 +405,25 @@ Shop_GetSelectedPrice:
     tax
     lda f:$D80000,x
     rts
-@loc_D0D90F:
+@sellPrice:
     sep #$20
     .a8
     lda a:ringIndex
     ldx #$0024
     ldy #$0012
     cmp #$04
-    beq @loc_D0D938
+    beq @haveList
     ldx #$0030
     ldy #$000C
     cmp #$05
-    beq @loc_D0D938
+    beq @haveList
     ldx #$003C
     ldy #$0006
     cmp #$06
-    beq @loc_D0D938
+    beq @haveList
     ldx #$0048
     ldy #$0000
-@loc_D0D938:
+@haveList:
     jsl RingMenu_GetSelectedIndex
     rep #$20
     .a16
@@ -437,14 +437,14 @@ Shop_GetSelectedPrice:
     and #$003F
     tyx
     cpy #$0000
-    bne @loc_D0D959
+    bne @armourIndex
     and #$001F
-    bra @loc_D0D9A4
-@loc_D0D959:
+    bra @readPrice
+@armourIndex:
     sec
     sbc f:Shop_Data+6,x
-    jmp @loc_D0D9A4
-@loc_D0D961:
+    jmp @readPrice
+@buyPrice:
     sep #$20
     .a8
     lda a:ringCursor
@@ -459,7 +459,7 @@ Shop_GetSelectedPrice:
     pha
     jsl RingMenu_HideMarkerSprites
     ldx #$FFFA
-@loc_D0D97F:
+@findGroup:
     inx
     inx
     inx
@@ -468,9 +468,9 @@ Shop_GetSelectedPrice:
     inx
     lda f:Shop_Data+4,x
     cmp $01,s
-    beq @loc_D0D98F
-    bcs @loc_D0D97F
-@loc_D0D98F:
+    beq @showWearers
+    bcs @findGroup
+@showWearers:
     ply
     pha
     tya
@@ -486,7 +486,7 @@ Shop_GetSelectedPrice:
     plx
     pla
     ply
-@loc_D0D9A4:
+@readPrice:
     asl a
     clc
     adc f:Shop_Data+8,x
@@ -599,15 +599,15 @@ Shop_ShowWearers:
 ; Places a marker (OAM at Y) at 7E:1820 when the test before was true and actor X is
 ; present; Y += 4, marker x + 10.
 Shop_PlaceWearerMarker:
-    beq @loc_D0DA51
+    beq @next
     lda f:$7E0000,x
     .a16
     and #$00FF
     cmp #$0001
-    bne @loc_D0DA51
+    bne @next
     lda a:ringTemp
     sta a:$0000,y
-@loc_D0DA51:
+@next:
     iny
     iny
     iny
@@ -630,15 +630,15 @@ Target_FindCandidates:
     ldx #$FFFF
     lda a:menuTargeting
     bit #$01
-    bne @loc_D0DA6F
+    bne @storeAllFlag
     dex
-@loc_D0DA6F:
+@storeAllFlag:
     stx a:targetCandidates+6
     ldx #$E000
     lda a:menuTargeting
-    bpl @loc_D0DA7D
+    bpl @collect
     ldx #$E600
-@loc_D0DA7D:
+@collect:
     rep #$20
     .a16
     stz a:targetCount
@@ -649,12 +649,12 @@ Target_FindCandidates:
     lda a:targetCount
     and #$00FF
     dec a
-    bne @loc_D0DA9F
+    bne @done
     pha
     lda #$FFFE
     sta a:targetCandidates+6
     pla
-@loc_D0DA9F:
+@done:
     inc a
     rtl
 
@@ -669,84 +669,84 @@ Target_CheckCandidate:
     sta a:$0000,y
     lda f:$7E0000+Actor::screenX,x
     cmp #$0008
-    bcc @loc_D0DAE9
+    bcc @toReject
     cmp #$00F8
-    bcs @loc_D0DAE9
+    bcs @toReject
     lda f:$7E0000+Actor::screenY,x
     cmp #$00D8
-    bcs @loc_D0DAE9
+    bcs @toReject
     sep #$20
     .a8
     lda f:$7E0000,x
     dec a
-    bne @loc_D0DAE9
+    bne @toReject
     cpx #$E600
-    bcc @loc_D0DAEB
+    bcc @ally
     lda a:menuTargeting
-    bpl @loc_D0DADA
+    bpl @checkMagicLock
     lda f:$7E0000+Actor::typeId,x
-    bpl @loc_D0DB32
-@loc_D0DADA:
+    bpl @checkAlive
+@checkMagicLock:
     lda #$20
     bit a:menuTargeting
-    beq @loc_D0DAE9
+    beq @toReject
     lda f:$7E0000+Actor::typeId,x
     cmp #$EA
-    beq @loc_D0DB44
-@loc_D0DAE9:
-    bra @loc_D0DB4D
-@loc_D0DAEB:
+    beq @accept
+@toReject:
+    bra @next
+@ally:
     lda #$40
     bit a:menuTargeting
-    beq @loc_D0DB01
+    beq @checkUse
     cpx #$E000
-    bne @loc_D0DB4D
+    bne @next
     lda f:weaponGrades+1
     and #$C0
     cmp #$40
-    bne @loc_D0DB4D
-@loc_D0DB01:
+    bne @next
+@checkUse:
     lda a:ringIndex
-    bne @loc_D0DB20
+    bne @magicRing
     lda a:menuResultId
     cmp #$04
-    beq @loc_D0DB11
+    beq @checkCurable
     cmp #$05
-    bra @loc_D0DB28
-@loc_D0DB11:
+    bra @checkRevive
+@checkCurable:
     rep #$20
     .a16
     lda f:$7E0000+Actor::status,x
     bit #$73FC
-    beq @loc_D0DB4D
+    beq @next
     sep #$20
     .a8
-    bra @loc_D0DB44
-@loc_D0DB20:
+    bra @accept
+@magicRing:
     dec a
-    bne @loc_D0DB32
+    bne @checkAlive
     lda a:ringSelectedId
     cmp #$21
-@loc_D0DB28:
-    bne @loc_D0DB32
+@checkRevive:
+    bne @checkAlive
     lda f:$7E0000+Actor::status+1,x
-    bpl @loc_D0DB4D
-    bra @loc_D0DB44
-@loc_D0DB32:
+    bpl @next
+    bra @accept
+@checkAlive:
     lda f:$7E0000+Actor::typeId,x
     cmp #$54
-    beq @loc_D0DB44
+    beq @accept
     cmp #$55
-    beq @loc_D0DB44
+    beq @accept
     lda f:$7E0000+Actor::status+1,x
-    bmi @loc_D0DB4D
-@loc_D0DB44:
+    bmi @next
+@accept:
     inc a:targetCount
     rep #$20
     .a16
     txa
     sta a:$0000,y
-@loc_D0DB4D:
+@next:
     rep #$20
     iny
     iny
@@ -766,7 +766,7 @@ Target_Choose:
     .a8
     .i8
     lda a:menuTargeting
-    bmi @loc_D0DB7A
+    bmi @firstCandidate
     lda a:ringCharacter
     asl a
     tax
@@ -779,17 +779,17 @@ Target_Choose:
     clc
     adc #$1812
     plp
-    bne @loc_D0DB8F
-@loc_D0DB7A:
+    bne @storeCursor
+@firstCandidate:
     rep #$30
     lda #$1812
     ldx a:targetCandidates
-    bne @loc_D0DB8F
+    bne @storeCursor
     lda #$1814
     ldx a:targetCandidates+2
-    bne @loc_D0DB8F
+    bne @storeCursor
     lda #$1816
-@loc_D0DB8F:
+@storeCursor:
     sta a:targetCursor
     sta a:ringArgX
     stz a:ringArgY
@@ -815,11 +815,11 @@ Target_ChooseLoop:
     .a8
     lda a:ringPad+1
     bit #$40
-    bne @loc_D0DBCB
+    bne @finish
     bit #$80
-    beq @loc_D0DBE0
+    beq @checkMove
     lda #$00
-@loc_D0DBCB:
+@finish:
     pha
     lda #$20
     trb a:ringModeFlags
@@ -833,18 +833,18 @@ Target_ChooseLoop:
     plp
 @done:
     rtl
-@loc_D0DBE0:
+@checkMove:
     sep #$20
     .a8
     lda a:ringPad+1
     .i16
     ldx #$FFFE
     bit #$0A
-    bne @loc_D0DBF3
+    bne @move
     ldx #$0002
     bit #$05
-    beq loc_D0DC12
-@loc_D0DBF3:
+    beq Target_WaitReleaseDone
+@move:
     jsl RingMenu_SoundCursor
     lda #$04
     tsb a:ringFlags
@@ -860,7 +860,7 @@ Target_WaitRelease:
     and #$8F
     bne Target_WaitRelease
 
-loc_D0DC12:
+Target_WaitReleaseDone:
     bra Target_ChooseLoop
 
 ; Moves the target cursor by 7E:1840 (+2 / -2) to the next non-empty candidate (wrapping).
@@ -873,20 +873,20 @@ Target_MoveCursor:
     adc a:targetCursor
     ldx #$1812
     cmp #$181A
-    bcs @loc_D0DC2E
+    bcs @storeCursor
     tax
     cmp #$1812
-    bcs @loc_D0DC2E
+    bcs @storeCursor
     ldx #$1818
-@loc_D0DC2E:
+@storeCursor:
     stx a:targetCursor
     lda z:$00,x
-    bne @loc_D0DC3F
+    bne @checkAllSlot
     lda a:targetCursor
     cmp a:ringArgX
     beq Target_WaitRelease
     bra Target_MoveCursor
-@loc_D0DC3F:
+@checkAllSlot:
     cmp #$FFFE
     beq Target_MoveCursor
 
@@ -899,20 +899,20 @@ Target_DrawCursors:
     ldx a:targetCursor
     lda z:$00,x
     inc a
-    bne @loc_D0DC70
+    bne @drawOne
     lda a:targetBlink
     inc a
     cmp #$0002
-    bcc @loc_D0DC62
+    bcc @storeBlink
     lda #$0000
-@loc_D0DC62:
+@storeBlink:
     sta a:targetBlink
     beq @done
     .i16
     ldx #$1812
     jsr Target_DrawCursor
     jsr Target_DrawCursor
-@loc_D0DC70:
+@drawOne:
     jsr Target_DrawCursor
 @done:
     rts
@@ -921,7 +921,7 @@ Target_DrawCursors:
 Target_DrawCursor:
     phx
     lda z:$00,x
-    beq @loc_D0DCBA
+    beq @next
     tax
     sep #$20
     .a8
@@ -937,11 +937,11 @@ Target_DrawCursor:
     clc
     adc #$04
     cmp #$F0
-    bcc @loc_D0DC9D
+    bcc @writeSprite
     sec
     sbc #$18
     ldy #$4120
-@loc_D0DC9D:
+@writeSprite:
     rep #$20
     .a16
     ldx a:ringOamPtr
@@ -958,7 +958,7 @@ Target_DrawCursor:
     inx
     inx
     stx a:ringOamPtr
-@loc_D0DCBA:
+@next:
     plx
     inx
     inx
@@ -1049,12 +1049,12 @@ RingMenu_SetFlightVelocity:
     ldy #$FFFF
     sec
     sbc a:ringTemp+1
-    bcs @loc_D0DD5D
+    bcs @divide
     lda a:ringTemp+1
     sec
     sbc a:ringTemp
     ldy #$0001
-@loc_D0DD5D:
+@divide:
     rep #$20
     .a16
     xba
@@ -1072,10 +1072,10 @@ RingMenu_SetFlightVelocity:
     plp
     ply
     cpy #$FFFF
-    bne @loc_D0DD7E
+    bne @storeVelocity
     eor #$FFFF
     inc a
-@loc_D0DD7E:
+@storeVelocity:
     sta z:$04,x
     eor #$FFFF
     inc a
@@ -1129,14 +1129,14 @@ RingMenu_StepFlight:
     lsr a
     lsr a
     bit #$10
-    beq @loc_D0DDD2
+    beq @addLift
     ora #$E0
-@loc_D0DDD2:
+@addLift:
     clc
     adc z:SwapFlight::height,x
     sta z:SwapFlight::height,x
     cmp #$E8
-    bcs @loc_D0DE1E
+    bcs @offScreen
     eor #$FF
     inc a
     pha
@@ -1157,9 +1157,9 @@ RingMenu_StepFlight:
     sta $01,s
     pla
     cmp #$F0
-    bcc @loc_D0DDFC
+    bcc @clampY
     lda #$E8
-@loc_D0DDFC:
+@clampY:
     xba
     rep #$20
     .a16
@@ -1182,7 +1182,7 @@ RingMenu_StepFlight:
     sta a:OamEntry::posX,y
     pla
     rts
-@loc_D0DE1E:
+@offScreen:
     sep #$20
     .a8
     inc a:ringRunning
