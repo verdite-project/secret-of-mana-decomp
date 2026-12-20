@@ -344,8 +344,8 @@
 7E:97F9 local   freeLoop
 7E:9816 local   objectLoop
 7E:9828 local   storeTile
-7E:9890 local   addXHigh
-7E:98A9 local   addYHigh
+7E:9890 local   addYPosHigh
+7E:98A9 local   addXPosHigh
 7E:98CE local   moveLoop
 7E:98EC local   storeFrame
 7E:98F0 local   checkAbove
@@ -473,7 +473,7 @@
 7E:A8F3 local   insert
 7E:A938 local   noMessages
 7E:A997 local   startEntry
-7E:A9A4 local   startFramed
+7E:A9A4 local   startExitRoutine
 7E:AA0C local   markFree
 7E:AA1A local   return
 7E:AA93 local   scanLoop

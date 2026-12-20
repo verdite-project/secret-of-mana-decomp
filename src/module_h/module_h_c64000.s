@@ -9,8 +9,8 @@
 .export Mode7Scene_Run
 
 ; Runs the scene: saves direct page 7E:0020-004F to sceneSavedDirectPage (MVN, which also
-; sets DB = 0), runs Mode7Scene_Main and restores it. JSL from C0:B5B3, which then sets
-; $E8 = $83 and continues at C0:B03F.
+; sets DB = 0), runs Mode7Scene_Main and restores it; P and DB restored. JSL from
+; Field_UpdateMapChange, which then sets mapChangeFlags and goes to Field_RunMainLoop.
 Mode7Scene_Run:
     php
     phb
@@ -325,10 +325,11 @@ Mode7Scene_WriteHdmaTables:
 @return:
     rts
 
-; Builds the sprites of the frame: clears the record count; while on screen, a 32x32 block
-; of four 16x16 sprites at x $B4 (tiles 0, 2, $22, $20); then the 8 entries of C7:FBA0
-; (x byte, y word: 32x8 strips of four 8x8 sprites from tile 4) and the 8 of C7:FBB8
-; (one 16x16 sprite, tile 8), each y relative to sceneCameraY; then Mode7Scene_BuildOam.
+; Builds the sprites of the frame: sceneCameraY = $320 - sceneScroll, clears the record
+; count; while on screen, a 32x32 block of four 16x16 sprites at x $B4 (tiles 0, 2, $22,
+; $20); then the 8 entries of Mode7Scene_StripSprites (x byte, y word: 32x8 strips of four
+; 8x8 sprites from tile 4) and the 8 at Mode7Scene_StripSprites+24 (one 16x16 sprite,
+; tile 8), each y relative to sceneCameraY; then Mode7Scene_BuildOam.
 Mode7Scene_BuildSprites:
     phb
     .a8
@@ -471,9 +472,11 @@ Mode7Scene_BuildSprites:
     rts
 
 ; Loads the scene graphics: mode 7 tilemap with tiles 1-16 in a 4x4 block at the top left
-; and 0 elsewhere; the 16 mode 7 tiles from C6:6A00 (two pixels per byte, low nibble first);
-; 16 colours from C6:75D0 (the first kept in sceneBackdropColour) and 8 sprite colours
-; from C6:75F0 (CGRAM $80); sprite tiles from C6:6700 to VRAM $4000-$4380.
+; and 0 elsewhere; tile 0 cleared and the 16 mode 7 tiles from Mode7Scene_Tiles (two
+; pixels per byte, low nibble first); 16 colours from Mode7Scene_Colours (the first kept in
+; sceneBackdropColour) and 8 from Mode7Scene_SpriteColours at CGRAM $80; sprite tiles from
+; Mode7Scene_SpriteTiles in six DMA pieces (VRAM $4000, $4100, $4200, $4300, $4040,
+; $4180).
 Mode7Scene_LoadGraphics:
     stz a:VMAIN
     stz a:VMADDL
@@ -619,7 +622,7 @@ Mode7Scene_LoadGraphics:
 
 ; Sets the mode 7 matrix from sceneAngle and the scales: M7A = cos / sceneScaleA,
 ; M7B = sin / sceneScaleA, M7C = -sin / sceneScaleD, M7D = cos / sceneScaleD (sine table
-; C6:46EA, 72 words, cosine = entry + $12).
+; Mode7Scene_Sine, 72 words, cosine = entry + $12).
 Mode7Scene_SetMatrix:
     phb
     .a8
@@ -687,8 +690,9 @@ Mode7Scene_SetMatrix:
     plb
     rts
 
-; Out: A = sine value z:$30 divided by A (sign of the sine kept, positive results capped at
-; $7FFF); 24-step long division of |sine| * $100 by A.
+; Out: A = sceneMathValue (sine) divided by A (sign of the sine kept, positive results
+; capped at $7FFF); 24-step long division of |sine| * $100 by A. sceneMathValue kept,
+; X = 0. A 16-bit.
 Mode7Scene_DivideSine:
     sta z:sdDivisor
     lda z:sceneMathValue
@@ -775,7 +779,8 @@ Mode7Scene_FadeOut:
     bpl @fadeLoop
     rts
 
-; Out: z:$30-$32 = the 16-bit z:$30 times the 8-bit z:$33 (hardware multiplier).
+; Out: sceneMathValue (low word) and smProductHigh = the 16-bit sceneMathValue times the
+; 8-bit smFactor (hardware multiplier). X preserved.
 Mode7Scene_Multiply:
     phx
     lda z:smFactor

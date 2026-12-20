@@ -45,10 +45,13 @@ Sound_TablePointers:
     .addr .loword(Sound_SampleTuning)
     .addr .loword(Sound_SongInstruments)
 
-; Body of Sound_Init. Sets DB = $00 and D = $1E00, waits for the IPL ready
-; signature $BBAA, then sends the six blocks of Sound_UploadSources with the
-; IPL protocol, starts the driver at SOUND_ARAM_DRIVER, clears the variables,
-; sets the sample base and the default echo, and returns through Sound_Exit.
+; Body of Sound_Init. Sets DB = $00 and D = $1E00 and waits up to $800 polls for the IPL
+; signature $BBAA. Without it, when soundSampleBase is set and equals soundSlotStart and
+; the last command was SOUND_CMD_STOP_ALL (driver still running), it clears the variables
+; and dispatches SOUND_CMD_STOP_ALL. Otherwise it sends the six blocks of
+; Sound_UploadSources with the IPL protocol, starts the driver at SOUND_ARAM_DRIVER,
+; clears soundCommand..$1EFF, sets the sample base and the default echo, and returns
+; through Sound_Exit.
 Sound_InitBody:
     phb
     phd
@@ -77,7 +80,7 @@ Sound_InitBody:
     bne @waitIplReady
 @warmStart:
     ; no IPL signature: driver already running if the sample base is intact and
-    ; the last command was STOP_ALL; then close the transfer and stop everything
+    ; the last command was SOUND_CMD_STOP_ALL; then close the transfer and stop everything
     ldy z:<soundSampleBase
     beq @uploadDriver
     cpy z:<soundSlotStart
@@ -281,13 +284,15 @@ Sound_Exit:
     plb
     rtl
 
-; PLAY_SONG: operand 1 = song, operand 2 = echo preset (low nibble) and fade
-; (high nibble), operand 3 = volume. Does nothing if the song is already playing.
-; Saves the current song as the previous one, sends the song number, sets the
-; echo, uploads the song data to SOUND_ARAM_SONG, then works out which of the
-; song's instruments are already in ARAM, frees the rest, packs the kept samples,
-; uploads the missing ones and their tuning, directory and ADSR entries.
-; Entered by branch from Sound_Dispatch (C3:0181); leaves through Sound_Exit.
+; SOUND_CMD_PLAY_SONG: operand 1 = song, operand 2 = echo preset (low nibble) and fade
+; (high nibble), operand 3 = volume. Does nothing when song and echo preset both equal
+; the current ones. Saves the current song as the previous one, sends the song number,
+; sets the echo, uploads the song data to SOUND_ARAM_SONG (and the sfx sequences again
+; when the last song overran them), then lists the song's 16 instruments, keeping the
+; slots already loaded. Only when the missing samples do not fit after the loaded ones
+; are the unkept slots dropped and the kept samples packed down (no second fit check).
+; Uploads the missing samples and their tuning, directory and ADSR entries.
+; Entered by branch from Sound_Dispatch; leaves through Sound_Exit.
 Sound_PlaySong:
     sep #$20
     .a8
@@ -901,8 +906,8 @@ Sound_PlaySong:
     jmp Sound_Exit
 
 ; Sends soundCommand and its three operands to the driver and waits for the echo.
-; STOP_ALL and STOP_MUSIC first save the current song as the previous one and
-; mark no song playing. Returns through Sound_Exit.
+; SOUND_CMD_STOP_ALL and SOUND_CMD_STOP_MUSIC first save the current song as the
+; previous one and mark no song playing. Returns through Sound_Exit.
 Sound_SendCommand:
     sep #$20
     .a8

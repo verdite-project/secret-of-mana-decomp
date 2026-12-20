@@ -14,6 +14,10 @@
 .export Timer_TickRemaining, Title_UpdatePauseMarker, Vram_Init, Vram_AllocUnits, Vram_FreeUnits
 .export Vram_GetOwner
 
+; Allocates ppuShadow (96 zeroed bytes; INIDISP $0F, CGWSEL $30, COLDATA $E0) and
+; ppuWritePool (64 nodes of 4 bytes); nodes 1-63 go on the free list (offset 0 means end
+; of list, so node 0 is never used). Both lists start empty, each tail pointing at its
+; list head word, which acts as a pseudo node.
 Ppu_InitQueue:
     phd
     php
@@ -77,6 +81,8 @@ Ppu_InitQueue:
     pld
     rts
 
+; Queues the 38 default register writes from the (register, value) byte pairs at
+; 7E:6072 (value high byte 0).
 Ppu_LoadDefaults:
     phd
     php
@@ -123,6 +129,7 @@ Ppu_LoadDefaults:
     pld
     rts
 
+; Out: X = ppuShadow.
 Ppu_GetShadow:
     phd
     php
@@ -141,6 +148,10 @@ Ppu_GetShadow:
     pld
     rts
 
+; Takes a free write node. In: A low = register ($21xx low byte). Out: X = Y = node with
+; register set and value preloaded from the shadow (at the register, or at the shadow
+; offset in 7E:603E for registers written twice), A = that value; X = 0 if the pool is
+; empty. The caller changes value and passes X to Ppu_QueueWrite.
 Ppu_BeginWrite:
     phd
     php
@@ -190,6 +201,8 @@ Ppu_BeginWrite:
     pld
     rts
 
+; Returns a write node to the free list without queueing it. In: X = node (0 ignored).
+; Unreferenced.
 Ppu_CancelWrite:
     phd
     php
@@ -218,6 +231,7 @@ Ppu_CancelWrite:
     pld
     rts
 
+; Appends a write node to ppuQueuedList. In: X = node (0 ignored). Y clobbered.
 Ppu_QueueWrite:
     phd
     php
@@ -253,6 +267,7 @@ Ppu_QueueWrite:
     pld
     rts
 
+; Out: A = X = number of nodes on ppuFlushList and ppuQueuedList.
 Ppu_CountQueued:
     phd
     php
@@ -296,6 +311,10 @@ Ppu_CountQueued:
     pld
     rts
 
+; Writes every node of ppuFlushList and then ppuQueuedList to $21xx: the low byte to the
+; register, then per 7E:603E nothing, the high byte to the next register (1) or the high
+; byte to the same register (write-twice registers). Lists are left as they are.
+; ppuFlushList is never filled in this program.
 Ppu_FlushQueue:
     phd
     php
@@ -392,6 +411,9 @@ Ppu_FlushQueue:
     pld
     rts
 
+; After Ppu_FlushQueue: copies every queued value into ppuShadow (same layout rules,
+; write-twice registers keep the whole word at their 7E:603E shadow offset), frees the
+; nodes of ppuQueuedList and empties it. X clobbered.
 Ppu_CommitShadow:
     phd
     php
@@ -521,6 +543,9 @@ Ppu_CommitShadow:
     pld
     rts
 
+; Lagged subtractive step over the 15 bytes of rngState: rngIndex moves to the next
+; byte (wrapping at 15), which becomes previous - itself. Out: A = that byte (high 0),
+; X = new index, Y = old index.
 Rng_Step:
     phd
     php
@@ -554,6 +579,8 @@ Rng_Step:
     pld
     rts
 
+; Random number below n. In: A low = n (0 means 256). Draws Rng_Step bytes masked to the
+; bit length of n - 1 until one is below n. Out: A = 0..n-1 (high byte 0).
 Rng_Below:
     phd
     php
@@ -615,6 +642,9 @@ Rng_Below:
     pld
     rts
 
+; Seeds the generator. In: X = seed ($7524 when 0). Fills rngState's 15 bytes from a
+; 16-bit LFSR (bit 0 xor bit 14 shifted in at the top; each byte waits for a set bit 0),
+; repeating the fill until every bit is set in some byte; rngIndex = 0.
 Rng_Seed:
     phd
     php
@@ -694,6 +724,7 @@ Rng_Seed:
     pld
     rts
 
+; In: A = n (low nibble). Out: A = X = 1 << n.
 Util_BitMask:
     phd
     php
@@ -715,6 +746,7 @@ Util_BitMask:
     pld
     rts
 
+; In: X = value. Out: A = number of its highest set bit (0-15), $FF if X = 0. X clobbered.
 Util_HighestBit:
     phd
     php
@@ -738,6 +770,9 @@ Util_HighestBit:
     pld
     rts
 
+; Fills memory in bank DB. In: A low = byte, X = address, Y = count (0 does nothing).
+; Over $80 bytes it stores the first byte and lets Util_Copy smear it forward one byte at
+; a time (relies on its forward MVN); shorter fills store words.
 Util_Fill:
     phd
     php
@@ -792,6 +827,10 @@ Util_Fill:
     pld
     rts
 
+; Copies A bytes from X to Y within bank DB, forward (lowest address first). 21 bytes or
+; more go through an MVN DB,DB + RTL built in the stack frame, at most 256 bytes per run
+; with interrupts off during each run; Util_CopyResume is where it returns. Out: X, Y
+; past the end; A clobbered.
 Util_Copy:
     phd
     php
@@ -904,6 +943,10 @@ Util_CopyDone:
     pld
     rts
 
+; Copies between any banks. Stack arguments (the caller pushes, then drops 8 bytes):
+; count word, source bank, source address, destination bank, destination address
+; (pushed in that order). Over 16 bytes it runs an MVN built in the stack frame in runs of
+; at most 256 bytes with interrupts off (returns at Util_CopyFarResume). A, X, Y clobbered.
 Util_CopyFar:
     phd
     php
@@ -1020,9 +1063,10 @@ Util_CopyFarDone:
     pld
     rts
 
-; In: X = source, Y = destination, A = bytes. Copies from the end backwards (safe for
-; overlapping blocks with the destination higher); $15 bytes or more through an MVP
-; built on the stack. Code after the stack call continues at 7E:C537.
+; In: X = source, Y = destination, A = bytes, bank DB. Copies from the end backwards
+; (safe for overlapping blocks with the destination higher); 21 bytes or more through an
+; MVP built in the stack frame, entered and left with RTS (returns at
+; Util_CopyBackwardResume). Out: X, Y at the block starts.
 Util_CopyBackward:
     phd
     php
@@ -1152,8 +1196,8 @@ Util_CopyBackwardDone:
     pld
     rts
 
-; In: X = sorted word array, A = count, Y = value. Binary search. Out: X = position of
-; the value or where it would go, Y = the value if found, else 0.
+; In: X = sorted word array, A = count, Y = value. Binary search (unsigned). Out: X =
+; position of the value or where it would be inserted, Y = the value if found, else 0.
 Util_SearchSorted:
     phd
     php
@@ -1214,7 +1258,8 @@ Util_SearchSorted:
     rts
 
 ; In: X = sorted word array, A = count, Y = value. Inserts the value in order, moving
-; the tail up one word (Util_CopyBackward). Unreferenced.
+; the tail up one word (Util_CopyBackward). Out: A = value, X = its position.
+; Unreferenced.
 Util_InsertSorted:
     phd
     php
@@ -1358,8 +1403,7 @@ Util_IntersectRects:
     pld
     rts
 
-; Allocates the 4 tilemap records (8 bytes each) into 7F:02F4: +0 VRAM unit, +1 size
-; code, +2 buffer, +4/+6 not used here.
+; Allocates tmapRecords: 4 zeroed records of 8 bytes, one per BG.
 Tmap_Init:
     phd
     php
@@ -1434,7 +1478,8 @@ Tmap_Shutdown:
     pld
     rts
 
-; In: A = layer code. Out: A = the tilemap record of its BG (bits 2-3).
+; In: A low = layer code. Out: A = tmapRecords + 8 * BG number (bits 2-3); uses the
+; hardware multiplier with interrupts off.
 Tmap_GetRecord:
     phd
     php
@@ -1657,7 +1702,9 @@ Tmap_Free:
     pld
     rts
 
-; In: A = layer code. Out: X = the BG's tilemap buffer. Unreferenced.
+; Meant to return the BG's tilemap buffer, but reads the record at X, not the record
+; Tmap_GetRecord returns in A. In: A = layer code. Out: X = buffer of record X.
+; Unreferenced.
 Tmap_GetBuffer:
     phd
     php
@@ -1680,7 +1727,8 @@ Tmap_GetBuffer:
     pld
     rts
 
-; In: X = buffer. Queues the DMA of a tilemap buffer to its VRAM units.
+; In: X = buffer. Queues the VRAM DMA (type 1) of a tilemap buffer to its VRAM units
+; (record size byte * $100 bytes).
 Tmap_Upload:
     phd
     php
@@ -1736,9 +1784,10 @@ Tmap_Upload:
     pld
     rts
 
-; Allocates the 32 deferred-write nodes of 8 bytes (7F:02F6, free list 7F:02F8) and
-; empties the two lists: persistent (head 7F:02FA) and one-shot (head 7F:02FE, tail
-; 7F:0300). Links are byte offsets into the node block.
+; Allocates deferPool (32 nodes of 8 bytes; nodes 1-31 go on deferFreeHead, offset 0
+; means end of list) and empties the persistent (deferPersistentHead) and one-shot
+; (deferOnceHead) lists, each tail pointing at its head word. Links are byte offsets into
+; the node block. Nothing in this program adds to the persistent list.
 Defer_Init:
     phd
     php
@@ -1788,7 +1837,7 @@ Defer_Init:
     pld
     rts
 
-; Out: X = a free node, 0 if none (bank byte +3 preset to $7F).
+; Out: X = a free node, 0 if none (dest bank preset to $7F and count to 0 = 256).
 Defer_AllocNode:
     phd
     php
@@ -1883,8 +1932,9 @@ Defer_Queue:
     pld
     rts
 
-; In: X = node: +1 24-bit destination, +4 count (0 = 256); up to 3 bytes are stored in
-; the node from +5, larger blocks are copied from the 24-bit source at +5.
+; In: X = node: +1 24-bit destination, +4 count (0 = 256); counts 1-3 store the bytes
+; held in the node from +5, larger counts copy from the 24-bit source at +5
+; (Util_CopyFar). A, X, Y clobbered.
 Defer_Apply:
     phd
     php
@@ -2051,8 +2101,10 @@ AltLayer_TaskExit:
     pld
     rtl
 
-; Loads the BG1 layer (layer codes $42 / $10: bits 2-3 = 0): $11 4bpp tiles from 7E:57C0 ($220 bytes), palette from 7E:51A0,
-; a 32x32 tilemap of which 29 rows come from the bytes at 7E:60C8 (tile numbers).
+; Loads the alternative scene's BG1 layer: a 4bpp tile area of 17 tiles from 7E:57C0
+; ($220 bytes), colours 1-15 of a BG palette from 7E:51A0, and a 32x32 tilemap whose
+; first 29 rows take their tile numbers from the bytes at 7E:60C8 (attribute =
+; palette, priority).
 AltLayer_Load:
     phd
     php
@@ -2195,6 +2247,7 @@ AltLayer_FadeInFromBlack:
     pld
     rts
 
+; Allocates timerPool: 32 zeroed TimerSlots.
 Timer_InitPool:
     phd
     php
@@ -2216,6 +2269,7 @@ Timer_InitPool:
     pld
     rts
 
+; Frees timerPool. Unreferenced.
 Timer_FreePool:
     phd
     php
@@ -2235,6 +2289,8 @@ Timer_FreePool:
     pld
     rts
 
+; Claims a free TimerSlot (state 0), with interrupts off. In: A low = owner task id.
+; Out: X = slot (owner set, state 1 = stopped), 0 if all are taken; A low = entry DB.
 Timer_Alloc:
     phd
     php
@@ -2288,6 +2344,7 @@ Timer_Alloc:
     pld
     rts
 
+; Frees a timer (state 0). In: X = slot.
 Timer_Free:
     phd
     php
@@ -2306,6 +2363,8 @@ Timer_Free:
     pld
     rts
 
+; Frees every timer owned by a task, with interrupts off. In: A low = task id.
+; A, X, Y clobbered.
 Timer_FreeOwnedBy:
     phd
     php
@@ -2354,6 +2413,8 @@ Timer_FreeOwnedBy:
     pld
     rts
 
+; Starts a timer. In: X = slot, Y = frames. State 2 (counting), or 1 at once when Y = 0
+; (no message is sent then). A clobbered.
 Timer_Start:
     phd
     php
@@ -2391,6 +2452,7 @@ Timer_Start:
     pld
     rts
 
+; Stops a timer (state 1). In: X = slot.
 Timer_Stop:
     phd
     php
@@ -2410,6 +2472,8 @@ Timer_Stop:
     pld
     rts
 
+; Restarts a stopped timer with the frames it has left: state 2, or 1 if none are left.
+; In: X = slot.
 Timer_Resume:
     phd
     php
@@ -2435,7 +2499,7 @@ Timer_Resume:
     pld
     rts
 
-; Same as Timer_Stop (stores 1 in +0 of the timer). Unreferenced.
+; Same as Timer_Stop (state 1). In: X = slot. Unreferenced.
 Timer_StopAlt:
     phd
     php
@@ -2455,6 +2519,9 @@ Timer_StopAlt:
     pld
     rts
 
+; A counting timer ran out: sends its owner a message of kind $FF carrying the slot
+; address at payload+1, and sets state 1. In: X = slot. Out: X preserved (the tick loops
+; rely on it).
 Timer_Expire:
     phd
     php
@@ -2484,6 +2551,9 @@ Timer_Expire:
     pld
     rts
 
+; Interrupt tick, first part: steps the 32 timers in order while the V counter (low byte)
+; is below $DE; counting timers lose a frame and expire at 0 (Timer_Expire). Leaves the
+; number of slots not reached in timerTickRemaining (0 when all were done).
 Timer_TickBeforeVblank:
     phd
     php
@@ -2536,6 +2606,8 @@ Timer_TickBeforeVblank:
     pld
     rts
 
+; Interrupt tick, second part: steps the last timerTickRemaining slots that
+; Timer_TickBeforeVblank did not reach (timerTickRemaining is not cleared).
 Timer_TickRemaining:
     phd
     php
@@ -2590,6 +2662,9 @@ Timer_TickRemaining:
     pld
     rts
 
+; Main of the title task: sprite system (Spr_Init with A = $0F01), view, graphics
+; (Title_LoadGraphics), becomes the tap-status receiver, runs Title_RunSequence, then
+; clears the receiver and returns (RTL), ending the task.
 Title_TaskMain:
     phd
     php
@@ -2620,6 +2695,8 @@ Title_TaskMain:
     pld
     rtl
 
+; Writes a text page into titleTilemap and uploads it: 29 rows of 32 tile numbers from
+; 7E:64A6 + X, attribute titleTextAttribute. In: X = offset of the page in that table.
 Title_DrawTextPage:
     phd
     php
@@ -2661,6 +2738,11 @@ Title_DrawTextPage:
     pld
     rts
 
+; Title graphics: a BG2 4bpp tile area of $80 tiles with 7E:4000-4FFF uploaded at its
+; first tile (titleGraphicsVram), titlePalette (colours 1-14 from 7E:5120;
+; titleTextAttribute = its palette, priority), a 32x32 BG2 tilemap (titleTilemap, rows 29 on
+; from Title_InitTilemapAndPalettes), TM |= BG2, BGMODE = 3, and the 9-byte zeroed
+; titleBandHdmaTable.
 Title_LoadGraphics:
     phd
     php
@@ -2755,9 +2837,10 @@ Title_EmptyHook:
     pld
     rts
 
-; In: X = band height, Y = centre / 2. Builds a TM HDMA table at 7F:030C through
-; deferred writes: BG1 and objects (TM bits $11) hidden above and below the band, shown
-; inside it; starts the HDMA channel once (7F:030E). Out: X = top line, Y = bottom.
+; In: X = band height, Y = centre line. Builds the TM HDMA table at titleBandHdmaTable
+; through deferred writes (applied at the next interrupt): BG1 and objects (TM bits $11)
+; off above and below the band, on inside it, and queues the matching TM write; starts the
+; HDMA channel (titleBandHdma) the first time. Out: X = top line, Y = bottom line.
 Title_SetLayerBand:
     phd
     php
@@ -2969,8 +3052,9 @@ Title_SetLayerBand:
     pld
     rts
 
-; Picture task message: types 1, 2, 4 are returned in A; type 3 (row request) is
-; answered (payload 1 for row 4) and A = 0.
+; Picture task message (X, freed here): types 1, 2 and 4 (payload byte 0) are returned in
+; A; any other type (3 = row request) is answered with a new message whose payload byte 0
+; is 1 when payload byte 1 was 4, else 0, and A = 0. X clobbered.
 Title_OnPictureMessage:
     phd
     php
@@ -3012,7 +3096,7 @@ Title_OnPictureMessage:
     pld
     rts
 
-; A flyer task ended: removes its id from the child list at 7F:0318.
+; A flyer task ended: frees message X and clears its sender's id in titleChildTasks.
 Title_OnFlyerDone:
     phd
     php
@@ -3047,7 +3131,8 @@ Title_OnFlyerDone:
     pld
     rts
 
-; Starts 10 flyer tasks (7E:5F1C) and enters their ids in free slots of 7F:0318.
+; Starts 10 flyer tasks (descriptor 7E:5F1C) and enters their ids in free slots of
+; titleChildTasks.
 Title_StartFlyers:
     phd
     php
@@ -3085,8 +3170,8 @@ Title_StartFlyers:
     pld
     rts
 
-; Caption task message: type 1 is answered with the title tilemap (7F:0306); any other
-; clears the caption task id (7F:0312).
+; Caption task message (X, freed here): payload type 1 is answered with titleTilemap at
+; payload+1; any other type clears titleCaptionTaskId.
 Title_OnCaptionMessage:
     phd
     php
@@ -3118,8 +3203,8 @@ Title_OnCaptionMessage:
     pld
     rts
 
-; The sound task is ready: claims the controllers (pad 5 = all), mask $F0F0, sets
-; titleSoundReady.
+; The sound task is ready: frees message X, claims all pads, press mask $F0F0 on them,
+; sets titleSoundReady.
 Title_OnSoundTaskReady:
     phd
     php
@@ -3140,9 +3225,10 @@ Title_OnSoundTaskReady:
     pld
     rts
 
-; Main of task record 7E:6492 (started on a button press): unless the title is up
-; (7F:0317), fades down, draws text page 0, fades up and waits 30 frames; then fades
-; out one step every 4 frames and tells its creator. RTL.
+; Main of the exit task (descriptor 7E:6492, started on a button press): unless titleShown,
+; lowers the brightness one step per frame, draws text page 0, raises it to 15 one step
+; per frame and waits 30 frames; then fades out one step every 4 frames, sends its creator
+; a message and ends (RTL).
 Title_ExitTaskMain:
     phd
     php
@@ -3209,8 +3295,8 @@ Title_ExitTaskMain:
     pld
     rtl
 
-; A button was pressed: once only (7F:0314 = exit task id), sound command $80 $20 if the
-; sound task is ready, starts task 7E:6492, releases the controllers.
+; A button was pressed: once only (titleExitTaskId), sound command $80 $20 when the sound
+; task is ready, starts the exit task (descriptor 7E:6492), releases the pads.
 Title_OnButtonPress:
     phd
     php
@@ -3240,6 +3326,10 @@ Title_OnButtonPress:
     pld
     rts
 
+; Waits X frames (Title_WaitForMessage), handling messages meanwhile: caption, sound and
+; flyer messages by their handlers, a button press by Title_OnButtonPress (the wait goes on).
+; Out: A = 1 when the frames ran out; A = 0 when the exit task reported (X = its message,
+; not freed, titleExitTaskId cleared); A = picture message type 1, 2 or 4 with X = 0.
 Title_WaitFrames:
     phd
     php
@@ -3293,6 +3383,8 @@ Title_WaitFrames:
     pld
     rts
 
+; Fades the brightness down one step every 4 frames (Title_WaitFrames), not while the
+; exit task runs. Out: A = 1 when at 0, A = 0 when the exit task's report ended it.
 Title_FadeOut:
     phd
     php
@@ -3327,6 +3419,8 @@ Title_FadeOut:
     pld
     rts
 
+; Fades the brightness up to 15 one step every 4 frames, not while the exit task runs.
+; Out: A nonzero when done, 0 when the exit task's report ended it.
 Title_FadeIn:
     phd
     php
@@ -3360,9 +3454,9 @@ Title_FadeIn:
     rts
 
 ; Stage 1: starts the picture task, draws text page $3A0, fades in, waits for the sound
-; task, sound command 01 2D 0B 0F, waits for the picture task's report, replies, waits
-; 270 frames, fades out, text page 0, sound command 01 2C 0F 0F, fades in, sets
-; 7F:0317 and starts the caption task. A = 0 if a button ended it.
+; task, sound command 01 2D 0B 0F, waits for the picture task's report and replies, waits
+; 270 frames, fades out, text page 0, waits 30 frames, sound command 01 2C 0F 0F, fades in,
+; sets titleShown and starts the caption task. Out: A = 0 when the exit task ended it.
 Title_ShowPicture:
     phd
     php
@@ -3446,8 +3540,9 @@ Title_ShowPicture:
     pld
     rts
 
-; Sets BG1VOFS to $2F, starts the crawl task, then opens the TM band (centre line $70)
-; from 2 to $40 lines, 2 lines every 3 frames.
+; Sets BG1VOFS to $2F, starts the crawl task (in titleCaptionTaskId), then opens the TM
+; band (centre line $70) from 2 to $40 lines, 2 lines every 3 frames. Out: A = 0 when the
+; exit task ended it.
 Title_OpenBand:
     phd
     php
@@ -3495,8 +3590,8 @@ Title_OpenBand:
     pld
     rts
 
-; Scrolls BG1 up one line every 8 frames until BG1VOFS = -16. Out: A = 0 if a button
-; ended it.
+; Scrolls BG1 up one line every 8 frames until BG1VOFS = -16. Out: A = 0 when the exit
+; task ended it.
 Title_ScrollBg1Up:
     phd
     php
@@ -3525,7 +3620,8 @@ Title_ScrollBg1Up:
     pld
     rts
 
-; Widens the band one line every 3 frames until its top is line $10.
+; Makes the band one line taller every 3 frames until its top is line $10. Out: A = 1
+; when done, 0 when the exit task ended it.
 Title_WidenBand:
     phd
     php
@@ -3562,8 +3658,8 @@ Title_WidenBand:
     pld
     rts
 
-; Frees the band's HDMA request, hides BG1 (TM bit 0) and kills the 20 child tasks of
-; 7F:0318.
+; Frees the band's HDMA request, hides BG1 (TM bit 0) and kills the tasks listed in
+; titleChildTasks, clearing the list.
 Title_StopChildren:
     phd
     php
@@ -3602,6 +3698,8 @@ Title_StopChildren:
     pld
     rts
 
+; Exit routine of the title task: Title_StopChildren if the band HDMA runs, kills the
+; caption/crawl and picture tasks. RTL.
 Title_TaskCleanup:
     phd
     php
@@ -3627,8 +3725,9 @@ Title_TaskCleanup:
     pld
     rtl
 
-; Stage 4: fades out, waits 4 frames, tells the picture task, clears the task ids,
-; Title_StopChildren, waits 180 frames.
+; Stage 4: fades out, waits 4 frames, tells the picture task, clears the caption and
+; picture task ids, Title_StopChildren, waits 180 frames. Out: A = 0 when the exit task
+; ended it.
 Title_EndRound:
     phd
     php
@@ -3662,6 +3761,8 @@ Title_EndRound:
     pld
     rts
 
+; On a PAL console (STAT78 bit 4): full brightness, Title_DrawRegionMessage into
+; titleTilemap, upload, and halts for ever. Otherwise returns.
 Title_CheckRegion:
     phd
     php
@@ -3690,6 +3791,12 @@ Title_CheckRegion:
     pld
     rts
 
+; The title sequence: starts the sound task (descriptor 7E:649C), Title_CheckRegion, then
+; repeats rounds (Title_ShowPicture, 1380 frames, Title_OpenBand, 240, Title_ScrollBg1Up,
+; 198, Title_WidenBand, 2 waves of 3 x (Title_StartFlyers, 300 frames) + 300 frames,
+; Title_EndRound) until a step returns 0 (the exit task reported). Then kills the sound task
+; if ready, fades out, waits until the sound task is ready, kills it and the picture and
+; caption tasks, Title_StopChildren.
 Title_RunSequence:
     phd
     php
@@ -3809,6 +3916,9 @@ Title_UpdatePauseMarker:
     pld
     rts
 
+; Main of the sound task (descriptor 7E:649C): Sound_Init with soundCommand $F0, tells its
+; creator (which sets titleSoundReady), waits for titlePalette, then for ever every 6 frames
+; queues the upload of its colours 8-11 to CGRAM colours 8-11 (assumes palette 0).
 Title_SoundTaskMain:
     phd
     php
@@ -3884,7 +3994,7 @@ Title_SoundTaskExit:
     pld
     rtl
 
-; Allocates the 32 owner bytes of the VRAM allocator (one per 1K-word unit, 7F:032C).
+; Allocates vramOwners: 32 zeroed owner bytes, one per 1K-word VRAM unit.
 Vram_Init:
     phd
     php
@@ -3926,8 +4036,9 @@ Vram_Shutdown:
     pld
     rts
 
-; In: A = units | owner << 8 (the owner's high nibble also sets the alignment). Finds
-; enough free consecutive units and marks them. Out: A = first unit, $FF if none.
+; In: A low = units, A high = owner (layer code; its high nibble is the alignment step in
+; units: 4 for BG, 8 for OBJ). Finds that many free consecutive units at an aligned start and
+; marks them with the owner. Out: A low = first unit, $FF if none.
 Vram_AllocUnits:
     phd
     php
@@ -4024,7 +4135,8 @@ Vram_AllocUnits:
     pld
     rts
 
-; In: A = unit. Frees every unit with the same owner byte.
+; In: A low = unit. Frees every unit whose owner byte equals that unit's (all VRAM of the
+; same layer code). A, X clobbered.
 Vram_FreeUnits:
     phd
     php
