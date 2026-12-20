@@ -130,7 +130,7 @@
 7E:03B4 2 luActor scope=levelUpMsgs note=the actor (X at entry); BattleMsg_PutLevelNumber reloads X from it
 7E:03A6 1 imItem scope=itemMsgs note=input: the item id
 7E:03A4 1 mlReaction scope=mpLossReaction note=reaction code: 8 characters, $0D monsters, +1 when more than a quarter of the MP was lost
-7E:03B4 2 ciEquipEntry scope=characterInit note=offset of the character's entry in Character_StartingEquipmentTable
+7E:03B4 2 ciEquipEntry scope=characterInit note=address (bank $C0) of the character's StartingEquipment entry, read from Character_StartingEquipmentTable
 7E:03AC 2 dsNewBits scope=statusChangeDetect note=status bits that are set now and were not seen
 7E:03A4 1 buBytesLeft scope=battleMsgUpdate note=bytes of the message still to copy
 7E:03A4 1 cmMpCost scope=mpCostCheck note=Stats_Spells +63 of the spell

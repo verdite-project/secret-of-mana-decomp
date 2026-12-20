@@ -100,7 +100,7 @@ C0:8B5E head in $7F-$81, returning with carry set after a move; bit 4 decrements
 C0:8B5E head frames and at 0 restores TS / CGADSUB from tsShadow / cgadsubShadow.
 C0:8B5E head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:939F head Joy_Poll with D = 0 and DB = 0, saving P, D and DB.
-C0:939F head Entered with A 16-bit, X/Y 16-bit (traced); falls through into the next routine.
+C0:939F head Entered with A 16-bit, X/Y 16-bit (traced); returns with rts (Joy_SoftReset after it does not return).
 C0:93B3 head Soft reset (L + R + Select + Start on any controller): jsl to the boot code.
 C0:93B9 head Reads the pads (Joy_ReadHardware) into joypadHeld; a pad word with any of bits
 C0:93B9 head 0-3 set (not a standard pad) is zeroed; L+R+Select+Start resets. Applies the
@@ -113,7 +113,7 @@ C0:9434 head Entered with A 16-bit, X/Y 16-bit (traced); returns with rts, 8-bit
 C0:9476 head Rearranges one pad word by its config byte. In: A = high byte (B Y Sel Start Up Down Left Right),
 C0:9476 head Y = low byte (A X L R), X = config: bits 6-7 exchange A/B and X/Y between the bytes, bit 5 B<->Y,
 C0:9476 head bit 4 A<->X, bit 3 X<->B, bit 2 Y<->A, bit 0 flips Left/Right, bit 1 Up/Down (when either is
-C0:9476 head down). Out: A = high, Y = low. Uses z:$02-$03.
+C0:9476 head down). Out: A = high, Y = low. Uses remapPadHigh and remapSwapMask (z:$02-$03).
 C0:951C head Reads the pads through Joy_ReadMultitap (multitap aware; A = 0 back means none). Without a
 C0:951C head multitap, a third controller that had characters is dropped: controllerCharMask+2 = 0, and
 C0:951C head controllerMask / heldControllerMask are cleared on the actor at X = (old mask & 6) << 8 (bit 1
@@ -170,8 +170,8 @@ C1:4CB4 head Return point of the decompressor: Lz_FetchToken's end path drops it
 C1:4CB4 head   RTL lands here; restores DB, P and D and returns (rts) to Lz_Decompress's caller.
 C1:4CC0 head Reads the next token byte at X (DB = source bank, D = Lz_Decompress's frame); JSL from the stack
 C1:4CC0 head   copy of the loop. Bit 7 clear: Z set, A = literal count - 1. Bit 7 set: also reads the next byte,
-C1:4CC0 head   z:$03 = offset + 1 (token bits under the type mask : that byte), A = token & $7F, Z clear.
-C1:4CC0 head   Once Y has reached the end (z:$05) it drops its return address and its RTL goes to Lz_Exit.
+C1:4CC0 head   backRefDistance = offset + 1 (token bits under distanceHighMask : that byte), A = token & $7F, Z clear.
+C1:4CC0 head   Once Y has reached the end (destinationEnd) it drops its return address and its RTL goes to Lz_Exit.
 C1:4CE5 head Reset path (Boot_ResetFar): S = $01FF, DB = 0, Boot_LoadProgram, then jumps to Boot_Main.
 C1:4CFA head As Boot_Reset (Boot_ResetToAlternateFar), but enters Boot_MainAlternate.
 C1:4D0F head Disables NMI, forces blank, sets the NMI/IRQ vector bytes to RTI ($40), clears $4200-$420D,
@@ -200,14 +200,14 @@ CF:FE34 pre  no multitap: the two auto-read pads, no third pad
 CF:FE47 eol  keep A through the epilogue
 CF:FE70 head Detects multitaps: waits for auto-read to end, then with the latch held high reads 8 bits of
 CF:FE70 head   data line 2 of each port, then 8 more with it released. A port whose first byte is $FF and
-CF:FE70 head   second is not is a multitap. Uses the caller's frame (D unchanged; z:$11-$14 scratch).
-CF:FE70 head   Out: caller's z:$01 bit 7 = multitap on port 1, bit 6 = on port 2.
+CF:FE70 head   second is not is a multitap. Uses the caller's frame (D unchanged; port1/port2 Latched/ReleasedBits at z:$11-$14 scratch).
+CF:FE70 head   Out: caller's multitapFlags bit 7 = multitap on port 1, bit 6 = on port 2.
 CF:FE7C eol  latch high
 CF:FE97 eol  latch low
 CF:FF2A head Reads five pads through a multitap on port 2: pad 1 = JOY1, pads 2 and 3 = JOY2 and
 CF:FF2A head JOY4 (data lines 1 and 2 of port 2), then with WRIO bit 7 low it clocks 16 bits of
 CF:FF2A head pads 4 and 5 serially. Uses the caller's frame (D unchanged).
-CF:FF2A head   Out: caller's z:$0A pad 1, z:$08 pad 2, z:$06 pad 3, z:$04 pad 4, z:$02 pad 5;
-CF:FF2A head   z:$0C-$10 the signature nibbles plus one more bit per pad.
+CF:FF2A head   Out: caller's pad1Buttons-pad5Buttons (z:$0A, $08, $06, $04, $02); pad1Signature-pad5Signature
+CF:FF2A head   (z:$10-$0C) the signature nibbles plus one more bit per pad; multitapFlags cleared.
 CF:FF6F eol  select the second pair of multitap pads
 CF:FF9B eol  select the first pair again

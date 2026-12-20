@@ -67,7 +67,7 @@
 7E:0014 2 triggerRowsLeft        scope=triggerTiles note=rows still to scan
 7E:0018 2 triggerCopyOffset      scope=triggerTiles note=4 * k for the k-th trigger tile of the layer: offset of its property copy past the first 192 records (metatile copy at twice that); the cell becomes $C0 + k
 # --- map header loading (scope=mapHeader: Map_LoadHeader, TileAnim_Setup, Tileset_Load; ctx-a)
-7E:001B 1 mapHeaderByte1         scope=mapHeader note=copy of header byte 1; bits 6 / 7 decide which metatile set goes to which layer (Tileset_Load, Tileset_UnpackMetatiles)
+7E:001B 1 mapHeaderByte1         scope=mapHeader note=copy of header byte 1; bits 0-6 = BG palette set (Map_LoadBgPalettes). Tileset_Load / Tileset_UnpackMetatiles read it with a 16-bit bit, so their N/V are bits 7/6 of the next byte, mapHeaderArg (header byte 2)
 7E:001C 1 mapHeaderArg           scope=mapHeader note=the header byte handed to the set-up routine being called: byte 0 (Map_LoadTileGraphics; TileAnim_Setup bit 7, TileAnim2_Setup bit 6), byte 1 (PaletteAnim_Setup), byte 2 (Tileset_Load: tileset number)
 7E:001D 3 mapHeaderPtr           scope=mapHeader note=long pointer to the map's 8-byte header in bank $C8 (Map_ObjectPointers); the entity list follows it
 # --- Map_DecodePieceTokens: routine-local temporaries (ctx2-a). C0:CDF3-CE02 briefly uses $00 for the
@@ -264,7 +264,7 @@
 # --- HUD icons (ctx4)
 7E:0000 2 hudIconVram            in=Hud_LoadIconTiles,Hud_LoadIconForType note=VRAM address of the next character's icon ($7E80, +$20 per icon; second tile row at +$100)
 7E:0002 1 bg3BlocksLeft          in=Bg3_LoadTiles note=16-byte blocks still to copy and expand into shifted copies (8)
-7E:0000 1 rotatedByte            in=Gfx_RotateBytesLeft note=copy of the source byte: lsr moves its bit 0 into carry, rol puts it at bit 0 of the original (rotate left by one bit)
+7E:0000 1 shiftBit0Copy          in=Gfx_ShiftBytesLeftKeepBit0 note=copy of the source byte: lsr moves its bit 0 into carry, rol shifts the original left with that bit at bit 0 (bit 7 is lost)
 7E:BE00 $200 tintedPalette    note=palette built by Palette_StepTint / saved by Palette_SaveForFade; Field_Nmi uploads it instead of bgPaletteShadow while paletteAltSource is set
 7E:D200 $100 paletteAnimEntries of=PaletteAnimEntry note=16-byte palette animation entries (PaletteAnim_Setup / PaletteAnim_Update)
 7E:C600 $100 spritePaletteSave  note=copy of spritePaletteShadow kept across the ring menu / shop (Palette_SaveSprites, Palette_RestoreSprites) (review-a)
