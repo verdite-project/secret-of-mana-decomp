@@ -199,6 +199,16 @@
                          .res 4
 .endstruct
 
+.struct RingEntrySprite
+    state                .res 2
+    screenX              .res 2
+    screenY              .res 2
+    tileAttr             .res 2
+    angle                .res 2
+    markerOam            .res 2
+                         .res 4
+.endstruct
+
 .struct SaveSlot
     headMarker           .res 1
     checksum             .res 2

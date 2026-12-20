@@ -99,6 +99,13 @@ MENU_MODE_NAMING             = $00
 MENU_MODE_FILE_SELECT        = $06
 MENU_MODE_SAVE               = $07
 
+; MenuResult
+MENU_RESULT_ITEM             = $00
+MENU_RESULT_SPELL            = $01
+MENU_RESULT_EQUIPMENT        = $02
+MENU_RESULT_NONE             = $80
+MENU_RESULT_SCREEN           = $C0
+
 ; MenuState
 MENU_STATE_FILE_SELECT       = $00
 MENU_STATE_SAVE              = $01
@@ -117,6 +124,30 @@ MENU_STATE_EXIT              = $FF
 REFRESH_TYPE                 = $01
 REFRESH_STATUS               = $02
 REFRESH_STATS                = $04
+
+; Ring
+RING_ITEMS                   = $00
+RING_MAGIC                   = $01
+RING_SETTINGS                = $02
+RING_WEAPONS                 = $03
+RING_HEAD                    = $04
+RING_BODY                    = $05
+RING_ACCESSORY               = $06
+
+; RingState
+RING_STATE_IDLE              = $00
+RING_STATE_GROW              = $01
+RING_STATE_FLY_OUT           = $02
+RING_STATE_FLY_IN            = $03
+RING_STATE_SHRINK            = $04
+RING_STATE_ENTER             = $05
+RING_STATE_EXIT              = $06
+
+; ShopMode
+SHOP_MODE_FIELD              = $00
+SHOP_MODE_BUY                = $01
+SHOP_MODE_SELL               = $02
+SHOP_MODE_FORGE              = $03
 
 ; SoundAram
 SOUND_ECHO_BUFFER_END_HI     = $FA

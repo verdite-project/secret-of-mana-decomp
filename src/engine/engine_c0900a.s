@@ -847,11 +847,11 @@ sub_C09550:
     lda a:$96E2,y
     sta z:$00
     ora #$80
-    sta a:$1833,x
+    sta a:ringOamPtr+1,x
     lda #$80
     sec
     sbc z:$00
-    sta a:$1832,x
+    sta a:ringOamPtr,x
     inx
     inx
     iny
@@ -888,10 +888,10 @@ sub_C095A0:
     ldx z:$2D
     bne @loc_C095A8
     lda #$1830
-    sta a:$1821
-    sta a:$1824
+    sta a:ringTemp+1
+    sta a:ringTurnSpeed
     lda #$1832
-    sta a:$1827
+    sta a:ringRunning+1
     lda #$96E2
     sta z:$12
     sep #$20
@@ -948,11 +948,11 @@ sub_C095A0:
     lda #$00
     sta z:$4F
     lda #$00
-    sta a:$1829
+    sta a:ringEntryGroup+1
     lda #$91
-    sta a:$1826
+    sta a:ringRunning
     lda #$7F
-    sta a:$1820
+    sta a:ringTemp
     lda z:$4E
     sec
     sbc #$8F
