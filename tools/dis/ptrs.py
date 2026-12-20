@@ -120,6 +120,7 @@ class Finder:
         self.ptrargs()
         self.mvn()
         self.ptr_cells()
+        self.xcells()
         if self.romread:
             self.banktables()
         return self.out
@@ -214,7 +215,8 @@ class Finder:
             if ins.op not in (0x20, 0x22) or ins.tgt not in decl:
                 continue
             reg, bank = decl[ins.tgt]
-            ldop = {"X": 0xA2, "Y": 0xA0, "A": 0xA9}[reg]
+            cellarg = int(reg[1:], 16) if reg.startswith("$") else None
+            ldop = {"X": 0xA2, "Y": 0xA0, "A": 0xA9}.get(reg)
             q = off
             src = None
             aimm = None
@@ -224,6 +226,19 @@ class Finder:
                     break
                 pi = p.insn[q]
                 mn = OPS[pi.op][0]
+                if cellarg is not None:
+                    # `ld? #imm / st? cell`, the last store to the cell before the call
+                    if src is None and ST_REG.get(pi.op) and self._cell(pi, q) == cellarg:
+                        ld = p.prev_insn(q)
+                        if ld is None or LD_IMM.get(ld.op) != ST_REG[pi.op] or ld.ln != 3:
+                            break
+                        src = ld
+                        if not bank.startswith("A."):
+                            break
+                        q = ld.off
+                    elif mn in STOP - {"REP", "SEP"}:
+                        break
+                    continue
                 if src is None and pi.op == ldop and pi.ln == 3:
                     src = pi
                 elif src is None and reg in ("X", "Y") and mn == "TA" + reg:
@@ -490,6 +505,64 @@ class Finder:
                     continue
                 self.add(off, ".loword(%s)" % E, "ptr16 stored to $%04X, used as (%s) at a known data bank" % (cell, "$%04X" % cell))
 
+    def xcells(self):
+        """RAM cells whose value is later loaded into X/Y (`ldx cell`, `lda cell / tax`) and used as the
+        index of a bank-start operand (`lda $0000,x` under DB=$C7): the cell holds a pointer into that
+        bank, so a 16-bit immediate stored to it (`lda #imm / sta cell`, `... adc #base / sta cell`) is a
+        pointer (C0:28D0 `adc #$780A / sta menuLayoutPtr`, read at C0:23DB/C0:244D)."""
+        p = self.p
+        LD_CELL = {0xAE: "X", 0xA6: "X", 0xAC: "Y", 0xA4: "Y", 0xAD: "A", 0xA5: "A", 0xAF: "A"}
+        cells = {}
+        for off in p.insn_offs:
+            ins = p.insn[off]
+            reg = LD_CELL.get(ins.op)
+            if reg is None or (ins.x if reg != "A" else ins.m):
+                continue
+            c = self._cell(ins, off)
+            if c is None:
+                continue
+            ib = self._index_base(off + ins.ln, reg, branches=False)
+            if ib is None:
+                continue
+            cells.setdefault(c, set()).add(ib)
+        for off in p.insn_offs:
+            if off in self.out:
+                continue
+            ins = p.insn[off]
+            if ins.ln != 3 or ins.val < 0x100:
+                continue
+            if ins.op in LD_IMM:
+                reg = LD_IMM[ins.op]
+            elif ins.op == 0x69 and not ins.m:
+                reg = "A"
+            else:
+                continue
+            if (ins.x if reg != "A" else ins.m):
+                continue
+            q = off + ins.ln
+            cell = None
+            for _ in range(4):
+                ni = p.insn.get(q)
+                if ni is None or p.kind[q] != 1:
+                    break
+                if ST_REG.get(ni.op) == reg:
+                    cell = self._cell(ni, q)
+                    break
+                if OPS[ni.op][0] in CHANGES[reg] or OPS[ni.op][0] in STOP:
+                    break
+                q += ni.ln
+            uses = cells.get(cell)
+            if not uses or len(set(b for (b, _s) in uses)) != 1:
+                continue
+            bank, site = sorted(uses)[0]
+            o = _is_rom_addr(p, (bank << 16) | ins.val)
+            if o is None or p.kind[o] != 0:
+                continue                  # the cell is read as data: a value pointing into code is not this
+            E, V = target_expr(p, o)
+            if E is None:
+                continue
+            self.add(off, ".loword(%s)" % E, "xcell stored to $%04X, which indexes %s" % (cell, fa(canon(site))))
+
     def _cell_bank(self, r, cell, kinds):
         """Bank a pointer in `cell` points into, from its uses in routine r, or None."""
         if ("l",) in kinds:
@@ -624,7 +697,7 @@ class Finder:
             q += ni.ln
         return None
 
-    def _index_base(self, q, reg):
+    def _index_base(self, q, reg, branches=True):
         """Follow a value in `reg` through TAX/TAY to an indexed load whose operand is a bank start
         (`lda f:$C80000,x`, `lda $0000,y` under DB=$C8): -> (bank, site) or None. Follows BRA/BRL and
         both edges of conditional branches (they do not change the register: C2:BF94 `ldx #$FFC8 /
@@ -653,10 +726,10 @@ class Finder:
                     called = True
                     q = tgt
                     continue
-                elif ni.op in (0x80, 0x82) and ni.tgt is not None:
+                elif branches and ni.op in (0x80, 0x82) and ni.tgt is not None:
                     q = ni.tgt
                     continue
-                elif mode == "r" and ni.tgt is not None:
+                elif branches and mode == "r" and ni.tgt is not None:
                     work.append((ni.tgt, reg, called, steps))
                 elif mn in ("PHX", "PHY", "PHA", "PHP", "CLC", "SEC", "REP", "SEP") and mn not in CHANGES.get(reg, ()):
                     pass

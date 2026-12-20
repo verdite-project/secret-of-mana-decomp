@@ -2,6 +2,7 @@
 # Words/longs inside data or codec ranges that the generator writes as label references.
 C3:3D39 +$C0 ptr24  # ptrfield, seeds.txt:126
 C3:3DF9 +$63 ptr24  # ptrfield, seeds.txt:127
+C7:780A +$42 ptr16 bank=C7  # ptrfield, seeds.txt:142
 C8:0600 +$82 ptr16 bank=C8  # loaded at C1:B1B3, used as the index of C1:B1D0
 C8:4000 +$400 ptr16 bank=C8  # loaded at C0:BEEB, used as the index of C0:BEF0
 C8:5000 +$400 ptr16 bank=C8  # loaded at C0:CB96 into pointer $0020

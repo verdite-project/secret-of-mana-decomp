@@ -136,3 +136,12 @@ ptrfield CD:0604 ptr16 bank=CC count=256
 # Tileset metatile pointers (CB:4000, 33 x 3 bytes, the bank byte lacks the $C0 bit; read by the
 # tileset loader C2:A069, docs/formats/maps.md): 0-29 into CB:4080-CC:08E3, 30-32 into C8:F000.
 ptrfield CB:4000 ptr24 count=33
+# Menu screen layouts (C7:780A, 11 records of 3 words, index menuState * 6, base set at C0:28D0):
+# +0 label text (Menu_DrawLabelText C0:2241), +2 widget list (C0:244D), +4 tile blocks (C0:23DB),
+# all read through X with DB = $C7. Found by the rotated build (frame 1104).
+ptrfield C7:780A ptr16 bank=C7 count=33
+# Menu_DmaVramFromRom / Menu_DmaCgramFromRom (C0:25C8 / C0:25F7): `lda #$C7`, then the DMA source
+# address is copied from uiDmaSource (7E:A194) into A1TL7 (C0:25DB, C0:2603). The menu graphics at
+# C7:FC00 / C7:FBE0 (Menu_LoadGraphics C0:1FA6 / C0:1FB7). Found by the rotated build (frame 1105).
+ptrarg C0:25C8 $A194 bank=C7
+ptrarg C0:25F7 $A194 bank=C7

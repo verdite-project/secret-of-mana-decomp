@@ -434,15 +434,16 @@ class DB:
                     self.immslots.append((rg[0], rg[1], slot, m, x))
             elif cmd == "ptrarg" and len(t) >= 4:
                 # ptrarg <routine> X|Y|A bank=A.lo|A.hi|BB: at a call of <routine> the register holds a
-                # data address whose bank is the low/high byte of A (or BB)
+                # data address whose bank is the low/high byte of A (or BB). `$cell` instead of a
+                # register: the last 16-bit immediate stored to that RAM cell before the call
                 a = self._addr(t[1], path, n)
                 reg = t[2].upper()
                 pos, kv = _kv(t[3:])
                 bank = kv.get("bank", "")
-                if a is None or reg not in ("A", "X", "Y") or pos or not (bank in ("A.lo", "A.hi") or
+                if a is None or not (reg in ("A", "X", "Y") or re.match(r"^\$[0-9A-F]{4}$", reg)) or pos or not (bank in ("A.lo", "A.hi") or
                                                                           re.match(r"^[0-9A-Fa-f]{2}$", bank) or
                                                                           re.match(r"^\$[0-9A-Fa-f]{4}$", bank)):
-                    self.problem("error", path, n, "want: ptrarg <routine> X|Y bank=A.lo|A.hi|BB|$addr")
+                    self.problem("error", path, n, "want: ptrarg <routine> X|Y|A|$cell bank=A.lo|A.hi|BB|$addr")
                     continue
                 self.ptrargs.append((a, reg, bank, path, n))
             elif cmd == "immarg" and len(t) >= 3:
