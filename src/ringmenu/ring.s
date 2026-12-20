@@ -455,8 +455,8 @@ RingMenu_DrawWithRepeatDelay:
 ; position updates ringCursor and plays the rotate sound. Converts angle and radius to a
 ; screen position (RingMenu_PolarToScreen; the buy ring is drawn turned by $200), hides
 ; it when off screen; an entry with state bit 7 blinks (entryBlinkTimer: hidden on counts
-; 5-8, tile + timer). Writes its OAM entry at ringOamPtr and, outside the buy shop, its owner
-; marker 5 pixels down-right (hidden with the entry or at X >= $FB).
+; 5-9, count 9 resets it; tile + timer). Writes its OAM entry at ringOamPtr and, outside the
+; buy shop, its owner marker 5 pixels down-right (hidden with the entry or at X >= $FB).
 RingMenu_DrawEntry:
     sep #$20
     .a8
@@ -1407,7 +1407,7 @@ RingMenu_WriteSpellCast:
     sta f:$7E0000+Actor::spellTargetCount-Actor::spellId,x
     rts
 
-; Out: carry set when the caster may cast: actor byte $60 is 0 or $40 and the mp of the
+; Out: carry set when the caster may cast: its effectState is 0 or $40 and the mp of the
 ; casting character (actor 1 for character 1, else actor 2) >= menuSpellCost. Far (RTL).
 RingMenu_CheckSpellCost:
     rep #$30

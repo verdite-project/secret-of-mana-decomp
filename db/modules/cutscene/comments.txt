@@ -24,7 +24,7 @@ C6:41F6 head   two entries when longer than $7F lines).
 C6:4285 head Builds the sprites of the frame: sceneCameraY = $320 - sceneScroll, clears the record
 C6:4285 head   count; while on screen, a 32x32 block of four 16x16 sprites at x $B4 (tiles 0, 2, $22,
 C6:4285 head   $20); then the 8 entries of Mode7Scene_StripSprites (x byte, y word: 32x8 strips of four
-C6:4285 head   8x8 sprites from tile 4) and the 8 at Mode7Scene_StripSprites+24 (one 16x16 sprite,
+C6:4285 head   8x8 sprites from tile 4) and the 8 of Mode7Scene_Sprites (one 16x16 sprite,
 C6:4285 head   tile 8), each y relative to sceneCameraY; then Mode7Scene_BuildOam.
 C6:438F head Loads the scene graphics: mode 7 tilemap with tiles 1-16 in a 4x4 block at the top left
 C6:438F head   and 0 elsewhere; tile 0 cleared and the 16 mode 7 tiles from Mode7Scene_Tiles (two
@@ -88,7 +88,7 @@ CC:095C head Step 1: clears creditsTilemap, requests its upload (dialogueRequest
 CC:095C head   bg3ScrollX = 0 and bg3ScrollY = $1C, and loads the 3 colours of Credits_Colours into
 CC:095C head   bgPaletteShadow + 2 (DB = 0 for those writes). Next step.
 CC:0997 head Step 2: clears the current row, then prints characters of the block from creditsTextPos in
-CC:0997 head   creditsText through Credits_CharHandlers ($7C-$7F by code, others as glyphs) until a
+CC:0997 head   creditsText through Credits_CharHandlers ($7C-$7F by code, bytes below $7C as glyphs) until a
 CC:0997 head   handler returns carry set ($7E or $7F); saves the position, requests the tilemap upload
 CC:0997 head   and sets menuNmiCount = 3 (frame toggle of the scroll steps). Next step (4 after $7E).
 CC:09CD head Character $7C nn: moves the glyph position to column nn of the current row. In: Y = offset

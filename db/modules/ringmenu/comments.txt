@@ -181,8 +181,8 @@ C0:6D74 head   (by ringRotateDir, or by the animation direction); when the turn 
 C0:6D74 head   position updates ringCursor and plays the rotate sound. Converts angle and radius to a
 C0:6D74 head   screen position (RingMenu_PolarToScreen; the buy ring is drawn turned by $200), hides
 C0:6D74 head   it when off screen; an entry with state bit 7 blinks (entryBlinkTimer: hidden on counts
-C0:6D74 head   5-8, tile + timer). Writes its OAM entry at ringOamPtr and, outside the buy shop, its owner
-C0:6D74 head   marker 5 pixels down-right (hidden with the entry or at X >= $FB).
+C0:6D74 head   5-9, count 9 resets it; tile + timer). Writes its OAM entry at ringOamPtr and, outside the
+C0:6D74 head   buy shop, its owner marker 5 pixels down-right (hidden with the entry or at X >= $FB).
 C0:6E8D head Out: carry set when the entry's screenX >= $100 or screenY >= $E8.
 C0:6E9F head When every entry left the screen (ringEntriesHidden): saves the cursor; state 3 then does
 C0:6E9F head   nothing more; state 6 hides the sprites, sets state 0 and jumps to RingMenu_WaitFrame (no
@@ -246,7 +246,7 @@ C0:72B3 head   RingMenu_WriteSpellCast and Stub_Spell_BeginCast with X = caster 
 C0:731F head Writes the cast into the caster's actor (ringCharRecord - $10 = actor + $170): spellId,
 C0:731F head   spellSpirit, spellTargetCount and spellTargets (slot + 1 of one target, or of every
 C0:731F head   candidate in targetCandidates, enemies + 3).
-C0:73AC head Out: carry set when the caster may cast: actor byte $60 is 0 or $40 and the mp of the
+C0:73AC head Out: carry set when the caster may cast: its effectState is 0 or $40 and the mp of the
 C0:73AC head   casting character (actor 1 for character 1, else actor 2) >= menuSpellCost. Far (RTL).
 C0:73DB head Settings ring (entry = the ringCursors+3 cursor): first stores ringController /
 C0:73DB head   ringCharacter / ringFlags in menuController / menuCharacter / the next byte. Entry 0 enters
