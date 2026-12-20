@@ -39,9 +39,8 @@
 ; Stale far stub (jsr $0040 / rtl), not reached: nothing jumps to C1:000C.
     .byte $20, $40, $00, $6B
 
-; Far entry of the reset path: jml Boot_Reset (decompresses the boot program to
-; 7E:8000 and runs it). Reached from the reset vector code (C0:8008), the soft
-; reset in the joypad reader and the return to the title (C0:010F). Does not return.
+; Far entry of the reset path: jml Boot_Reset (resets S and DB, loads the boot program and jumps to
+; Boot_Main). Reached from Reset_Entry, the soft reset in Joy_PollSaveRegs and Title_RunFileSelect. Does not return.
 Boot_ResetFar:
     jml Boot_Reset
 
@@ -50,8 +49,8 @@ Lz_DecompressFar:
     jsr Lz_Decompress
     rtl
 
-; Far entry: jml Boot_ResetToAlternate (decompresses the boot program and runs its
-; second entry). Reached from C0:009B. Does not return.
+; Far entry: jml Boot_ResetToAlternate (loads the boot program and runs its second entry). Reached
+; from Jump_Boot_ReloadProgram. Does not return.
 Boot_ResetToAlternateFar:
     jml Boot_ResetToAlternate
     .res 4, $00
@@ -93,9 +92,9 @@ Fx_RunSpellEffectFar:
 ; Unused_OldCopy_<original name> after the routine they copy.
     .incbin "rom/C1003C.bin"
 
-; C1:0080-00FF is an older copy of C1:0100-017F, byte for byte except the jsr operand ($26E0 instead of
-; $263C, the older address of Ai_Restart), reached by nothing. This label is 5 bytes into the copy of
-; Ai_OpEnd (the tracer started at the jsr).
+; C1:0080-00FF is an older copy of C1:0100-017F, byte for byte except the low byte of this jsr's operand
+; ($26E0, now Ai_CommitCallDepth, instead of Ai_Restart's $263C), reached by nothing. This label is 5 bytes
+; into the copy of Ai_OpEnd (the tracer started at the jsr).
 Unused_OldCopy_Ai_OpEnd:
     jsr Ai_CommitCallDepth
     ply
@@ -342,7 +341,8 @@ Ai_SetCounter0:
     pld
     rts
 
-; Sets counter c1 to A & 15 (the value is shifted into bits 4-7). In: Y = actor.
+; Sets counter c1 to A & 15 (shifted into bits 4-7). In: Y = actor. Out: A = the value << 4 (not
+; preserved). Saves P and D.
 Ai_SetCounter1:
     phd
     php
@@ -385,7 +385,8 @@ Ai_SetCounter2:
     pld
     rts
 
-; Sets counter c3 to A & 15 (the value is shifted into bits 4-7). In: Y = actor.
+; Sets counter c3 to A & 15 (shifted into bits 4-7). In: Y = actor. Out: A = the value << 4 (not
+; preserved). Saves P and D.
 Ai_SetCounter3:
     phd
     php
@@ -581,9 +582,9 @@ Ai_TakeBranchAt5:
     jsr Ai_TakeBranch
     rts
 
-; Opcode FF call L: pushes aiScriptPos + 3 on aiCallStack and continues at the
-; big-endian script address in the operand. On the 17th level (aiCallDepth would
-; reach 16) the script is restarted instead (Ai_OpEnd). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Opcode FF call L: pushes aiScriptPos + 3 on aiCallStack and continues at the big-endian script
+; address in the operand. When aiCallDepth would reach 16 (a call made at depth 15) the script is
+; restarted instead (Ai_OpEnd). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = $FF (continue) or 0 after a restart.
 Ai_OpCall:
     phd
@@ -700,11 +701,11 @@ Ai_GetOtherY:
     pld
     rts
 
-; Returns A = distance class between the records in X and Y from the squared
-; distance (x = screenX, y = Ai_GetSelfY), computed with the multiplier:
-; AI_DIST_WITHIN_16 / 32 / 48 / 64 / 96 or AI_DIST_FAR. An axis difference of
-; 256 or more gives AI_DIST_WITHIN_64 (original quirk). Stack frame of 4 bytes:
-; $01 = |d| then square, $03 = dx squared. Saves P and D; returns A 8-bit.
+; Returns A = distance class between the records in X and Y from the squared distance (x = screenX,
+; y = screenY - height), computed with the multiplier: AI_DIST_WITHIN_16 / 32 / 48 / 64 / 96 or
+; AI_DIST_FAR. An axis difference of 256 or more gives AI_DIST_WITHIN_64, and dx^2 + dy^2 is summed in
+; 16 bits, so a sum of 65536 or more wraps to a nearer class (original quirks). Stack frame of 4 bytes:
+; $01 = |dx|, then |dy|; $03 = dx squared. Saves P and D; returns the class in the low byte (high byte 0).
 Ai_GetDistanceClass:
     phd
     php
@@ -812,12 +813,12 @@ Ai_GetDistanceClass:
     pld
     rts
 
-; Classifies the position of the record in X relative to the record in Y.
-; Direction bits AI_DIR_RIGHT/LEFT/DOWN/UP. Returns A (16-bit): high byte bits 0-3
-; = main-axis direction (larger of |dx|, |dy|), bits 4-7 = offset along the other
-; axis / 16; low byte bits 0-3 = direction including the minor axis when
-; 0.75 * (major - minor) < minor, bits 4-7 = both sign bits. Differences of 256
-; or more are clamped. Stack frame of 14 bytes ($0B = sign bits). Saves P and D.
+; Classifies the position of the record in X relative to the record in Y. Direction bits
+; AI_DIR_RIGHT/LEFT/DOWN/UP. Returns A (16-bit): high byte bits 0-3 = main-axis direction (the larger
+; of |dx|, |dy|; horizontal on a tie), bits 4-7 = offset along the other axis rounded down to 16; low
+; byte bits 0-3 = direction including the minor axis when 0.75 * (major - minor) < minor, bits 4-7 =
+; the direction bits of both axes. An axis difference of 256 or more is replaced by 256 - its low byte
+; with that axis's direction flipped. Stack frame of 14 bytes ($0B = sign bits). Saves P and D.
 Ai_GetDirection:
     phd
     php
@@ -878,9 +879,9 @@ Ai_GetDirection:
     pla
 @compareAxes:
     cmp z:$01
-    beq @verticalMajor
-    bcs @horizontalMajor
-@verticalMajor:
+    beq @horizontalMajor
+    bcs @verticalMajor
+@horizontalMajor:
     sta z:$05
     lda z:$01
     sta z:$03
@@ -888,7 +889,7 @@ Ai_GetDirection:
     sta z:$09
     sta z:$07
     bra @classify
-@horizontalMajor:
+@verticalMajor:
     sta z:$03
     lda z:$01
     sta z:$05
@@ -1009,9 +1010,9 @@ Ai_FacingToDirection:
     pld
     rts
 
-; Tests the record in X: byte 0 = 1 (active), screenX < 256 and
-; screenY - height < 224. Returns A = 0 / Z set when all hold, A = $FF otherwise.
-; Enter with A 8-bit; returns A 8-bit.
+; Tests the record in X: byte 0 = 1 (active), screenX < 256 and screenY - height < 224.
+; Out: Z set (A = 0) when all hold; Z clear otherwise (A = $FF, or byte 0 itself when it is not 1).
+; X and Y preserved. Enter with A 8-bit; returns A 8-bit.
 Ai_IsActiveOnScreen:
     lda a:$0000,x
     .a8
@@ -1035,9 +1036,9 @@ Ai_IsActiveOnScreen:
 @return:
     rts
 
-; Like Ai_IsActiveOnScreen for the record in X, and also X is not the running
-; record (Y) and status has none of dead, barrel, petrified, frozen.
-; Returns A = 0 / Z set when valid, A = $FF otherwise.
+; Like Ai_IsActiveOnScreen for the record in X, and also X is not the running record (Y) and status
+; has none of dead, barrel, petrified, frozen. Out: Z set (A = 0) when valid; Z clear otherwise
+; (A = $FF, or byte 0 itself when it is not 1). Enter with A 8-bit.
 Ai_IsValidOther:
     lda a:$0000,x
     .a8
@@ -1110,9 +1111,9 @@ Ai_IsValidSpecial:
     clc
     rts
 
-; X = record of the slot in aiTargetA, then Ai_IsActiveOnScreen on it.
-; Returns Z set (A = 0) when the target is valid; A = $FF when aiTargetA is $FF
-; (X unchanged then) or the target is inactive/off screen.
+; X = record of the slot in aiTargetA, then Ai_IsActiveOnScreen on it. Out: Z set (A = 0) when the
+; target is valid; Z clear when aiTargetA is $FF (A = $FF, X unchanged) or the target is inactive or
+; off screen. In: Y = running record, A 8-bit.
 Ai_GetTargetA:
     lda a:Actor::aiTargetA,y
     .a8
@@ -1455,10 +1456,11 @@ Ai_OpJnfindPartyInRow:
 @return:
     rts
 
-; Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose Ai_GetDirection main axis vertical with an offset under 16 pixels
-; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
-; Original slip: the loop starts at actors + 6 instead of slot 3, so it tests records 0-2
-; (their byte 6 as the active byte) with the monster test; nothing in it can match a monster.
+; Meant to return the slot of the first monster (slots 3-5, Ai_IsValidMonster) whose Ai_GetDirection main
+; axis is vertical with an offset under 16 pixels relative to the actor, A = $FF when none. Original slip:
+; the loop starts at actors + 6 (not slot 3) and steps by $200, so it tests the addresses actors+6,
+; +$206, +$406 as records (byte 6 of slots 0-2 as the active byte) and a match would give slot 0-2.
+; In: Y = actor. Frame: $01 = loop count.
 Ai_FindMonsterInColumn:
     phd
     php
@@ -1516,10 +1518,11 @@ Ai_OpJnfindMonsterInColumn:
 @return:
     rts
 
-; Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose Ai_GetDirection main axis horizontal with an offset under 16 pixels
-; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
-; Original slip: the loop starts at actors + 6 instead of slot 3, so it tests records 0-2
-; (their byte 6 as the active byte) with the monster test; nothing in it can match a monster.
+; Meant to return the slot of the first monster (slots 3-5, Ai_IsValidMonster) whose Ai_GetDirection main
+; axis is horizontal with an offset under 16 pixels relative to the actor, A = $FF when none. Original slip:
+; the loop starts at actors + 6 (not slot 3) and steps by $200, so it tests the addresses actors+6,
+; +$206, +$406 as records (byte 6 of slots 0-2 as the active byte) and a match would give slot 0-2.
+; In: Y = actor. Frame: $01 = loop count.
 Ai_FindMonsterInRow:
     phd
     php
