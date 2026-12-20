@@ -1349,7 +1349,7 @@ Actor_LoadAttackRecord:
     asl a
     asl a
     tax
-    lda f:data_D4C000,x
+    lda f:Pieces_Weapons,x
     asl a
     asl a
     asl a
@@ -1386,7 +1386,7 @@ Actor_LoadAttackRecord:
     pla
     asl a
     tax
-    lda f:data_D0FFD0,x
+    lda f:Anim_FrameListPointers,x
 @loc_C0EAFC:
     tyx
     sta a:.loword(actors+Actor::animListPtr),x

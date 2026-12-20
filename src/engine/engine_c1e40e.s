@@ -79,7 +79,7 @@ sub_C1E40E:
     sta f:WRMPYB
     lda a:$E1E4,y
     asl a
-    lda f:data_D10240,x
+    lda f:AttackAnim_MonsterChoice,x
     rep #$20
     .a16
     and #$00FF
@@ -91,14 +91,14 @@ sub_C1E40E:
     tax
     sep #$20
     .a8
-    lda f:data_D105C0,x
+    lda f:AttackAnim_ByMonsterType,x
     bra @loc_C1E4C9
 @loc_C1E4A7:
     lda a:$E068,y
     sta f:WRMPYA
     lda #$28
     sta f:WRMPYB
-    lda f:data_D10000,x
+    lda f:AttackAnim_CharChoice,x
     rep #$20
     .a16
     and #$00FF
@@ -107,7 +107,7 @@ sub_C1E40E:
     tax
     sep #$20
     .a8
-    lda f:data_D10480,x
+    lda f:AttackAnim_ByWeaponType,x
 @loc_C1E4C9:
     tyx
     plb

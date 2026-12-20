@@ -1851,7 +1851,7 @@ Actor_LoadPalette:
     lda f:RDMPYL
     tax
 @loc_C1E05A:
-    lda f:data_C81000,x
+    lda f:Pal_Sprites,x
     sta a:spritePaletteShadow,y
     sta a:$DF00,y
     iny
