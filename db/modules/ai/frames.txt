@@ -1,0 +1,67 @@
+# Names of stack-frame locals and stack arguments (docs/database.md, "Frame locals").
+# <routine address | range>[,...]  <offset>  <size>  <name>  [# note, copied into the source]
+C1:0245  $01  2  operandEnd                 # script address after the operand (X at entry is the operand)
+C1:02B7  $01  2  stackSlot                  # Actor::aiCallStack + 2 * aiCallDepth (with Y = the actor)
+C1:02F8  $01  2  stackSlot                  # Actor::aiCallStack + 2 * the new aiCallDepth (with Y = the actor)
+C1:0358-C1:038F  $01  2  absDx
+C1:038F-C1:03A4  $01  2  selfY          # Ai_GetSelfY of the record in Y
+C1:03A4-C1:0404  $01  2  absDy
+C1:0358  $03  2  dxSquared
+C1:0404-C1:0493  $01  2  absDx          # 256 - the low byte when |dx| is 256 or more
+C1:0493-C1:04A2  $01  2  halfDifference # (major - minor) / 2
+C1:04A2-C1:04D3  $01  1  resultByte     # the result byte being built
+C1:0404  $03  2  major                      # the larger of absDx and |dy|
+C1:0404  $05  2  minor
+C1:0404  $07  2  majorMask                  # direction bits of the main axis: 3 horizontal, $C vertical
+C1:0404  $09  2  lowByteMask                # majorMask, or $F when the minor axis counts too
+C1:0404  $0B  2  signBits                   # AI_DIR_* bits of the record's side (eored with 5)
+C1:0404  $0D  2  selfY                      # Ai_GetSelfY of the record in Y
+C1:06C5  $01  1  recordsLeft                # records left to test
+C1:070D  $01  1  recordsLeft                # records left to test
+C1:0755  $01  1  recordsLeft                # records left to test
+C1:079D  $01  1  recordsLeft                # records left to test
+C1:07E5  $01  1  recordsLeft                # records left to test
+C1:082D  $01  1  recordsLeft                # records left to test
+C1:0875  $01  1  recordsLeft                # records left to test
+C1:08BC  $01  1  recordsLeft                # records left to test
+C1:0903  $01  1  recordsLeft                # records left to test
+C1:094A  $01  1  recordsLeft                # records left to test
+C1:0991  $01  1  recordsLeft                # records left to test
+C1:09C8  $01  1  recordsLeft                # records left to test
+C1:0A11  $01  1  recordsLeft                # records left to test
+C1:0A5A  $01  1  recordsLeft                # records left to test
+C1:0AA3  $01  1  recordsLeft                # records left to test
+C1:0AEC  $01  1  recordsLeft                # records left to test
+C1:0B33  $01  1  recordsLeft                # records left to test
+C1:0B7A  $01  1  recordsLeft                # records left to test
+C1:0BC1  $01  1  recordsLeft                # records left to test
+C1:0C08  $01  1  recordsLeft                # records left to test
+C1:0C51  $01  1  recordsLeft                # records left to test
+C1:0C9A  $01  1  recordsLeft                # records left to test
+C1:0CE3  $01  1  recordsLeft                # records left to test
+C1:0D7A  $01  1  recordsLeft                # records left to test
+C1:0DC1  $01  1  recordsLeft                # records left to test
+C1:0E08  $01  1  recordsLeft                # records left to test
+C1:0E4F  $01  1  recordsLeft                # records left to test
+C1:0E96  $01  1  recordsLeft                # records left to test
+C1:0EDF  $01  1  recordsLeft                # records left to test
+C1:0F28  $01  1  recordsLeft                # records left to test
+C1:0D33  $01  1  recordsLeft                # records left to test
+C1:0D33  $02  1  activeCount                # returned in A
+C1:16F4  $01  1  maximum                    # n: the operand's low nibble
+C1:1C24  $01  1  direction                  # AI_DIR_* bits from the speed signs
+C1:1C24  $80  1  staleStackByte             # whatever lies 124 bytes above the entry S: read by bit z:$80, meant as bit #$80
+C1:1CB0-C1:1CD5  $01  1  monstersLeft   # monster slots left to test
+C1:1CD5-C1:1CFF  $01  1  controllersLeft # 3 - it = the controller to test
+C1:1CFF-C1:1D26  $01  1  monstersLeft   # monster slots left to test
+C1:1D26-C1:1D52  $01  1  controllersLeft # 3 - it = the controller to test
+C1:1FEB  $01  2  offset                     # operand byte 2
+C1:2457-C1:2478  $01  2  charactersLeft # characters left whose status to test
+C1:2478-C1:24D7  $01  1  controllersLeft # 3 - it = the controller to test
+C1:24D7  $01  1  flipMask                   # direction bits to flip: $0C vertical, | $03 horizontal
+C1:2552  $01  1  stepsLeft                  # 0 = 256 steps
+C1:25B6  $01  2  aiType                     # A at entry
+C1:25B6  $03  2  actor                      # X at entry, as its $E000 record
+C1:263C  $01  2  aiType                     # A at entry
+C1:2698  $01  2  reaction                   # A at entry
+C1:2698  $03  2  stackSlot                  # $150 (Actor::aiCallStack) + 2 * aiCallDepth, with Y = the actor
