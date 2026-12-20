@@ -54,7 +54,8 @@ SetupBurst_Start:
 
 ; Burst state 1, 75 frames: moves the particles (fewer each frame: 256 - 3 * stateTimer) by their speeds
 ; and plots those that stay inside the 128 x 64 canvas (SetupBurst_PlotParticle; a particle that would
-; leave keeps its old position and is not plotted); requests the upload. DB = $7F during the loop. Then
+; leave is not plotted and does not move, except that a new x already stored stays when only y would
+; leave); requests the upload. DB = $7F during the loop. Then
 ; frees itself (carry set).
 SetupBurst_Step:
     ldx z:<setupCurObject

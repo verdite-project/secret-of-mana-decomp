@@ -321,12 +321,12 @@ Field_ApplyPads:
     rts
 
 ; Turns one pad into the walk of the lowest character in padCharacters (actor slot 0, 1 or 2;
-; padCharacters is shifted): clears actor byte $67; nothing more while actionKind, effectState or
+; padCharacters is shifted): clears aiMoveActive; nothing more while actionKind, effectState or
 ; moveTimer is set. Right / Left of padHigh give xSpeed $02 / $82, Down / Up give ySpeed $02 / $82
 ; (Right and Down win). Without B held, padLow bits 4-5 are cleared. padLow bit 7 held: stored in
-; actor byte $1D (nothing more when animId is 2), then bit 7 is dropped and, when actor byte $63
-; bit 0 is set, attackRecoveryTimer = (100 - agility) / 2 + 50; padLow bit 7 released with byte $1D
-; bit 7 still set also sets that timer. Then byte $1D = padLow and the speed word is stored.
+; padButtons (nothing more when animId is 2), then bit 7 is dropped and, when dashGaugeFlags
+; bit 0 is set, attackRecoveryTimer = (100 - agility) / 2 + 50; padLow bit 7 released with padButtons
+; bit 7 still set also sets that timer. Then padButtons = padLow and the speed word is stored.
 ; In: padLow, padHigh, padCharacters, DB = $7E, 8-bit A and index. Out: 16-bit index (A 16-bit
 ; after the speeds are stored).
 Field_PadToActor:
@@ -419,7 +419,7 @@ Field_PadToActor:
 ; controllerNewButtons bit 3 (cleared here) -> Field_TryTalk with A = the mask; else, with
 ; mapEntityMode bit 7, B held (joypadHeld high byte bit 7) -> Character_ChargeAttack, released ->
 ; Character_ReleaseCharge. Then, with mapEntityMode bit 7, actor slots 0-2 that have no
-; controllerMask but actor byte $85 set (the AI wants to charge) -> Character_ChargeAttackA8.
+; controllerMask but aiHoldCharge set (the AI wants to charge) -> Character_ChargeAttackA8.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Field_HandleActionButtons:
     jsl Party_HandleDashInput
@@ -521,12 +521,12 @@ Field_HandleActionButtons:
 
 ; Interaction button of the character with bit A (1, 2, 4; actor X): Party_ClearBarrelStatus, then
 ; looks through object slots (from $1600 in towns, from $0A00 / $0800 with mapEntityMode bit 7 /
-; objectSetupMode bit 7, down to $0600) for an idle one with actor byte $3D bit 7, a type (byte $3F
+; objectSetupMode bit 7, down to $0600) for an idle one with spawnTypeId bit 7, a type (objectEvent+1
 ; & $70) of $40 (reach 8) or $50 / $60 (reach $1C), within reach (1 across the facing, 3 for left /
-; right; distances in object bytes $50-$58 by party slot), on the same layer and height sum < 4.
+; right; distances in charOffsets ($50-$58) by party slot), on the same layer and height sum < 4.
 ; Type $60 must face the character; the others must be on the side it faces (side-flag byte bits
 ; 7 / 6) and, with no event running, stop and turn to face it. Then eventOtherActor = object,
-; eventTriggerActor = X, both stop, and Event_TriggerFar runs object word $3E & $FFF. When nothing
+; eventTriggerActor = X, both stop, and Event_TriggerFar runs objectEvent & $FFF. When nothing
 ; is found (or an event is running for the non-$60 types), brl Character_StartSwing with
 ; mapEntityMode bit 7, else rts. In: A = character bit, 8-bit A. Out: 16-bit index.
 Field_TryTalk:

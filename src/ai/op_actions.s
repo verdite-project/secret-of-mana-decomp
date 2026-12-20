@@ -546,8 +546,8 @@ Ai_OpStop:
     lda #$01
     jmp Ai_AdvanceAndYield
 
-; Opcode E8 act_02: unless field $01ED is set, attackLevel = weaponLevels byte 0
-; and aiAction = AI_ACTION_ATTACK (yields); with $01ED set it only continues.
+; Opcode E8 act_02: unless attackRecoveryTimer is set, attackLevel = weaponLevels byte 0
+; and aiAction = AI_ACTION_ATTACK (yields); with attackRecoveryTimer set it only continues.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 Ai_OpAttack:
     lda a:Actor::attackRecoveryTimer,y
@@ -562,7 +562,7 @@ Ai_OpAttack:
     lda #$01
     jmp Ai_AdvanceAndYield
 
-; Opcode DF act_02_clear: unless field $01ED is set, clears aiFlags bit 0
+; Opcode DF act_02_clear: unless attackRecoveryTimer is set, clears aiFlags bit 0
 ; and sets aiAction = AI_ACTION_ATTACK (yields); otherwise continues.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 Ai_OpAttackClearFlag:
@@ -579,7 +579,7 @@ Ai_OpAttackClearFlag:
     lda #$01
     jmp Ai_AdvanceAndYield
 
-; Opcode FA act_02 $v: unless field $01ED is set, attackLevel = v and
+; Opcode FA act_02 $v: unless attackRecoveryTimer is set, attackLevel = v and
 ; aiAction = AI_ACTION_ATTACK (yields); otherwise skips the operand and continues.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 Ai_OpAttackAtLevel:

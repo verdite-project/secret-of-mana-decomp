@@ -104,7 +104,7 @@ COMBAT_FLAG_WALL             = $40
 COMBAT_FLAG_CHEST            = $80
 
 ; DialogueDma
-DIALOGUE_DMA_TILEMAP         = $01
+DIALOGUE_DMA_STAGING_TILEMAP = $01
 DIALOGUE_DMA_CREDITS_TILES   = $04
 DIALOGUE_DMA_CLEAR_TILEMAP   = $08
 
@@ -208,12 +208,6 @@ FX_DMA_QUEUED                = $80
 
 ; Gold
 GOLD_SUBTRACT                = $37
-
-; GreatViperSegmentState
-GREATVIPERSEGMENT_WAIT_BURST_END = $07
-
-; GreatViperTailState
-GREATVIPERTAIL_WAIT_BURST_END = $07
 
 ; HpChange
 HP_CHANGE_HP_LOST            = $D0

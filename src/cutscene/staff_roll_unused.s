@@ -17,7 +17,7 @@ CreditsDup_Update:
     plb
     lda #TEXT_CODE_CREDITS
     sta a:.loword(dialogueCode)
-    lda #DIALOGUE_DMA_TILEMAP
+    lda #DIALOGUE_DMA_STAGING_TILEMAP
     sta f:dialogueDmaFlags
     lda #$00
     xba
@@ -296,7 +296,7 @@ CreditsDup_LoadTiles:
     dec a:.loword(uiLoopCount)
     bne @rowLoop
     sta a:.loword(creditsTilemap),y
-    lda #DIALOGUE_DMA_TILEMAP|DIALOGUE_DMA_CREDITS_TILES
+    lda #DIALOGUE_DMA_STAGING_TILEMAP|DIALOGUE_DMA_CREDITS_TILES
     sta a:dialogueDmaFlags
     lda f:dialogueRequests
     ora #$04

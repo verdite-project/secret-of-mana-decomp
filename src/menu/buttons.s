@@ -965,7 +965,7 @@ ControllerEdit_Release:
     lda a:.loword(menuPreviousPads),x
     ora a:.loword(menuPreviousPads+1),x
     .a8
-    and #JOY_X|JOY_A
+    and #$C0
     beq @done
     jsr Ui_PlayConfirmSound
     jsl Menu_UnhighlightItem

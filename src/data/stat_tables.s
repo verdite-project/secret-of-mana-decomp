@@ -731,7 +731,7 @@ Ai_TypeTable:
     .addr .loword(Anim_CharFrameLists)
     .addr .loword(Anim_CharFrameLists)
     .incbin "assets/vm/ai_types.bin", $82F, $3
-    .addr .loword(SpriteFrames_D2+1698)
+    .addr .loword(SpriteFrames_D3+1698)
     .incbin "assets/vm/ai_types.bin", $834, $1
     .addr .loword(AnimTable_Type54)
     .addr .loword(AnimTable_Type54)
@@ -1663,7 +1663,7 @@ Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $F84, $1
     .addr .loword(AnimTable_TypeE0)
     .incbin "assets/vm/ai_types.bin", $F87, $B
-    .addr .loword(SpriteFrames_D2+1520)
+    .addr .loword(SpriteFrames_D3+1520)
     .incbin "assets/vm/ai_types.bin", $F94, $1
     .addr .loword(AnimTable_TypeF9)
     .addr .loword(AnimTable_TypeF9)
@@ -1671,7 +1671,7 @@ Ai_TypeTable:
     .addr .loword(FrameList_TypeF9)
     .addr .loword(FrameList_TypeF9)
     .incbin "assets/vm/ai_types.bin", $F9F, $3
-    .addr .loword(SpriteFrames_D2+1544)
+    .addr .loword(SpriteFrames_D3+1544)
     .incbin "assets/vm/ai_types.bin", $FA4, $1
     .addr .loword(AnimTable_TypeFA)
     .addr .loword(AnimTable_TypeFA)
@@ -1679,7 +1679,7 @@ Ai_TypeTable:
     .addr .loword(FrameList_TypeF9)
     .addr .loword(FrameList_TypeF9)
     .incbin "assets/vm/ai_types.bin", $FAF, $3
-    .addr .loword(SpriteFrames_D2+1586)
+    .addr .loword(SpriteFrames_D3+1586)
     .incbin "assets/vm/ai_types.bin", $FB4, $1
     .addr .loword(AnimTable_TypeFB)
     .addr .loword(AnimTable_TypeFB)
@@ -1687,7 +1687,7 @@ Ai_TypeTable:
     .addr .loword(FrameList_TypeF9)
     .addr .loword(FrameList_TypeF9)
     .incbin "assets/vm/ai_types.bin", $FBF, $3
-    .addr .loword(SpriteFrames_D2+1606)
+    .addr .loword(SpriteFrames_D3+1606)
     .incbin "assets/vm/ai_types.bin", $FC4, $1
     .addr .loword(AnimTable_TypeFC)
     .addr .loword(AnimTable_TypeFC)
@@ -1695,7 +1695,7 @@ Ai_TypeTable:
     .addr .loword(FrameList_TypeF9)
     .addr .loword(FrameList_TypeF9)
     .incbin "assets/vm/ai_types.bin", $FCF, $3
-    .addr .loword(SpriteFrames_D2+1622)
+    .addr .loword(SpriteFrames_D3+1622)
     .incbin "assets/vm/ai_types.bin", $FD4, $1
     .addr .loword(AnimTable_TypeFD)
     .addr .loword(AnimTable_TypeFD)
@@ -1703,7 +1703,7 @@ Ai_TypeTable:
     .addr .loword(FrameList_TypeF9)
     .addr .loword(FrameList_TypeF9)
     .incbin "assets/vm/ai_types.bin", $FDF, $3
-    .addr .loword(SpriteFrames_D2+1658)
+    .addr .loword(SpriteFrames_D3+1658)
     .incbin "assets/vm/ai_types.bin", $FE4, $1
     .addr .loword(AnimTable_TypeFE)
     .addr .loword(AnimTable_TypeFE)
@@ -1711,7 +1711,7 @@ Ai_TypeTable:
     .addr .loword(FrameList_TypeF9)
     .addr .loword(FrameList_TypeF9)
     .incbin "assets/vm/ai_types.bin", $FEF, $3
-    .addr .loword(SpriteFrames_D2+1684)
+    .addr .loword(SpriteFrames_D3+1684)
     .incbin "assets/vm/ai_types.bin", $FF4, $1
     .addr .loword(AnimTable_TypeFF)
     .addr .loword(AnimTable_TypeFF)

@@ -355,9 +355,10 @@ Ai_CheckPartyControl:
     pld
     rts
 
-; Reverses the direction of a move/turn action ($C1 or $40) when the actor has
-; status bit 7 set: flips the horizontal (bits 0-1) and vertical (bits 2-3)
-; direction bits in aiActionArgs. In: Y = actor.
+; Reverses the direction of a move action ($C1) when the actor has STATUS_CONFUSED:
+; flips the horizontal (bits 0-1) and vertical (bits 2-3) direction bits in aiActionArgs,
+; each pair only when it is non-zero. Does the same to aiActionArgs of a $40 action, whose
+; byte is an animation number, not a direction. In: Y = actor.
 Ai_ReverseActionDirection:
 @flipMask = $01                         ; direction bits to flip: $0C vertical, | $03 horizontal
     phd
@@ -527,7 +528,7 @@ Ai_RecalculateCharacterStats:
     rts
 
 ; Starts an actor's AI script (far entry Ai_StartFar): aiScriptPos = word +9 of the 16-byte
-; Ai_TypeTable record A; aiTargetA word = $FFFF; clears aiCounters, aiFlags (word), byte $14E and
+; Ai_TypeTable record A; aiTargetA word = $FFFF; clears aiCounters, aiFlags (word), aiClearedByte and
 ; aiCallDepth. A character (types $80-$82) with a status bit of $5760 also enters reaction 1
 ; (Ai_CallReaction); then Ai_RecalculateCharacterStats. In: A = AI type, X = actor.
 Ai_Start:

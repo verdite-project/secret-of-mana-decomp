@@ -456,7 +456,7 @@ GreatViperSegment_Follow:
     ldy a:ViperSegment::leader,x
     lda a:SetupObject::state,y
     .a16
-    cmp #GREATVIPERSEGMENT_WAIT_BURST_END
+    cmp #$0007
     bcs @leaderDying
     jsr GreatViperSegment_FaceLeader
     ldx z:<setupCurObject
@@ -483,7 +483,7 @@ GreatViperTail_Follow:
     ldy a:ViperSegment::leader,x
     lda a:SetupObject::state,y
     .a16
-    cmp #GREATVIPERTAIL_WAIT_BURST_END
+    cmp #$0007
     bcs @leaderDying
     jsr GreatViperTail_FaceLeader
     ldx z:<setupCurObject

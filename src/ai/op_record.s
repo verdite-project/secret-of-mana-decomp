@@ -13,7 +13,7 @@
 ; Returns X = object + offset for the object selector (byte 1) and offset (byte 2) after the opcode:
 ; $80 = self, $81 / $82 = record of target A / B (not validated), $00-$7F = slot, $83-$FF = 7E:CA80 + c,
 ; c = bits 9-10 of the running record's address (0-3; the code adds c, not $100 * c). The byte is then
-; read as typeId,x. In: Y = running record; called with A 8- or 16-bit (saves P and D). Frame: $01 = offset.
+; read as statBlock,x. In: Y = running record; called with A 8- or 16-bit (saves P and D). Frame: $01 = offset.
 Ai_GetObjectOperand:
 @offset = $01                           ; operand byte 2
     phd
@@ -409,7 +409,8 @@ Ai_OpJonscreen:
 @return:
     rts
 
-; Opcode F2 op_F2 $v, L: compares aiChargeLevel of the actor's slot with
+; Opcode F2 op_F2 $v, L: compares aiChargeLevel indexed by bits 9-10 of the actor's record address
+; (the slot for slots 0-3; slots 4 and 5 read entries 0 and 1) with
 ; attackLevel: v = 0 branches when it is > attackLevel, v != 0 branches when it
 ; is <= attackLevel. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = $FFFF (continue with the next instruction this frame).

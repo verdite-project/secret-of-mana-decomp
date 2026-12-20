@@ -309,7 +309,7 @@ ColorRotateTask_Start:
     clc
     rts
 
-; State 1: every 2nd frame rotates sprite colours 12-15 of row 6 (spritePaletteShadow + $D8..$DE) up by one
+; State 1: on every update (stateTimer reads 1 each time, as it is reset to 0 after each rotation) rotates sprite colours 12-15 of row 6 (spritePaletteShadow + $D8..$DE) up by one
 ; (colour 15 moves to 12).
 ColorRotateTask_Rotate:
     ldx z:<setupCurObject

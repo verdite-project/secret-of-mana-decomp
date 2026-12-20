@@ -167,7 +167,8 @@ FlatMap_Run:
 ; Flat map input (Joy_PollForLeader). L: carry set, A = 1; B: carry set, A = 0. Otherwise carry
 ; clear, after Left/Right moving globeViewX by 4 and Up/Down globeViewY by 4 (& $1FC), switching
 ; to the lower half (FlatMap_ShowLowerHalf) going up past 0 or down to $180, and to the upper half
-; going down past $1FC or up to $80 (each only when the other half is shown).
+; going down past $1FC or up to $80 (at $180 and $80 only when the other half is shown; the
+; wraps past 0 / $1FC switch without that test).
 ; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 FlatMap_HandleInput:
     jsr Joy_PollForLeader
@@ -665,7 +666,7 @@ FlatMap_Build:
     rep #$20
     lda #$1000
 
-; Copies VRAM words $0000-$07FF ($1000 bytes, read through VMDATAHREAD by DMA channel 7) to
+; Copies VRAM words $0000-$07FF ($1000 bytes, read through VMDATALREAD/HREAD by DMA channel 7) to
 ; 7F:A, after waiting for the NMI (flatNmiWait = $80). In: A (16-bit) = destination address.
 ; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts, 8-bit A.
 FlatMap_SaveVram:

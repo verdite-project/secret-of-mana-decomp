@@ -461,7 +461,8 @@ WorldMap_CalcFlatScale:
 
 ; Rotation matrix for scale A (8-bit): m7Cos = 2 * (cosValue * A >> 8, or A when cosValue is
 ; 1.0), negated when matrixSigns bit 7; m7Sin the same from sinValue, negated when bit 6 is clear;
-; hdmaState = $80 (new data for the NMI). Expects matrixUnitTerm = 0 on entry. Y = A.
+; hdmaState = $80 (new data for the NMI). Expects matrixUnitTerm = 0 and B (high byte of A) = 0 on
+; entry (the products are moved with an 8-bit txa, then added 16-bit). Y = A.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_SetRotationMatrix:
     tay
