@@ -29,3 +29,9 @@
 7E:007C 2 oamIndex               note=offset of the next free entry in oamBuffer
 7E:0A50 $30 hudCharacters        note=3 records of 16 bytes: what the HUD last drew for each character
 7E:00EC 1 nmiRequest             note=set to 2 by Nmi_RequestAndWait; the NMI handler clears it
+# --- animation-script commands (scope=animScript, C1:D48D-D8F3; C0:F90B-F9F1 in engine_3; ctx-a)
+7E:0000 3 animScriptPtr          scope=animScript note=long pointer to the command being run (AnimScript_Run); the handlers advance it past their operands
+7E:000C 3 animCmdOperands        scope=animScript note=the command's operand bytes, copied from [animScriptPtr] + 1
+7E:000F 1 animFacingBit          scope=animScript note=facing & $80 of the actor: XORed into the x speeds the commands set
+# --- AttackAnim_GetTargetRange (scope=attackRange; ctx-a)
+7E:0000 3 targetDistances        scope=attackRange note=distance byte to each opposing slot (larger of the two distance fields), $FD / $FE / $FF when the slot is absent

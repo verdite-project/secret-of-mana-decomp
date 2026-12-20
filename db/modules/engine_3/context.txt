@@ -4,9 +4,6 @@
 # AI and menu code that engine_4/engine_5 give D = 0. They read eventState, mapEntityMode,
 # objectSetupMode, cameraX1 ... as z: operands next to a:$00xx uses of the same variables.
 C0:D1FE-C0:FFB0 D=$0000
-# Object_SortDrawLists points D at the draw list it inserts into (C0:E909-E911 lda #$0500 or
-# #$0540 / tcd) until the pld at C0:E933.
-C0:E911-C0:E933 D=?
 # Map entity list and object removal run with DB = $7E: Entity_LoadList sets it (C0:DCDF-DCE2
 # lda #$7E / pha / plb); Object_Remove is called from the event VM (DB = $7E, engine_6
 # contexts); Entity_SpawnScrolledIn from Actor_UpdateAnimation, whose callers set DB = $7E
@@ -15,3 +12,23 @@ C0:E911-C0:E933 D=?
 C0:DCDC-C0:E1A2 DB=$7E
 C0:E1A8-C0:E2A8 DB=$7E
 C0:E2E1-C0:E324 DB=$7E
+
+# Movement of one actor: Object_Move / Party_MoveCharacter load the actor's position, speeds,
+# footprint, layer and the map pointers into $0A-$1F; Actor_ApplyGroundEffects,
+# Actor_CheckTargetTile (-> C1:B93E collision, engine_5 scope actorMove), Party_LimitToScreen,
+# Actor_ApplyMove and the Move_* screen-edge tests use them (scope actorMove, names in
+# engine_5/ram.txt; ctx-a).
+C0:D229-C0:DA6E scope=actorMove
+# AnimScript_Run reads the script through [$00] like the command handlers C1:D48D-D8F3 (scope
+# animScript, names in engine_6/ram.txt; ctx-a).
+C0:F90B-C0:F9F1 scope=animScript
+# Object_SortDrawLists keeps D at the draw list from the tcd at C0:E911 through the insert code at
+# C0:E936-E9F3 (reached from the compare loop with D unchanged, back to @loc_C0E927); only the
+# early exit restores it (pld at C0:E933). REPLACES the line "C0:E911-C0:E933 D=?" (ctx-a).
+C0:E911-C0:E9F4 D=DrawList
+# Actor animation and sprite building: Actor_UpdateAnimation / Actor_BuildWeaponPieces store the actor
+# in $14 and the parsers read the frame data through [$10] (bank in $12 from frameBank); scope
+# spriteFrame, names in engine_3/ram.txt (ctx-a).
+C0:F1CF-C0:F8B3 scope=spriteFrame
+C0:F9F1-C0:FB8F scope=spriteFrame
+C0:FD07-C0:FD1F scope=spriteFrame

@@ -6,3 +6,12 @@ C1:E776-C1:E779 D=$0000 DB=$7E scope=eventVm
 C1:E77B-C1:F3F3 D=$0000 DB=$7E scope=eventVm
 # Sound pan helpers and the anim-script commands read the sound variables as absolute
 # addresses only; no D context needed.
+# Animation-script command handlers (AnimScript_Cmd4Byte .. AnimScript_ExecCmd2Byte): called by
+# AnimScript_Run (C0:F90B) with [$00] = the script position; they copy the command's operand bytes
+# to $0C-$0E and keep the facing bit in $0F for the mirrored speeds (scope animScript, ctx-a).
+C1:D48D-C1:D8F3 scope=animScript
+# AttackAnim_GetTargetRange keeps the distance to each of the three opposing slots in $00-$02 (ctx-a).
+C1:E4CC-C1:E61D scope=attackRange
+# Collision_TestBoxOverlap is called only by Combat_TestWeaponBoxes (C1:D14A), whose box variables it
+# reads (scope partyContact, names in engine_5/ram.txt; ctx-a).
+C1:D42A-C1:D48D scope=partyContact

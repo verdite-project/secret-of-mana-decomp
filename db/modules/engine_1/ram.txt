@@ -89,3 +89,6 @@
 7E:1830 34 shadowWindowLines     scope=worldMap note=WH0/WH1 pairs: $1830 = window off (1, 0), $1832-$184F the 15 shadow lines, $1850 off again
 7E:E800 1024 arrivalTiles        scope=worldMap note=tile bytes revealed one at a time by WorldMap_RevealArrivalByte while arriving from the field
 7E:EC00 1024 arrivalTilesShown   scope=worldMap note=copy that the NMI uploads (revealTileSource points into it)
+# --- Joy_RemapButtons (scope=joyRemap; ctx-a)
+7E:0002 1 remapPadHigh           scope=joyRemap note=high byte of the pad word being rearranged (A on entry; Y holds the low byte)
+7E:0003 1 remapSwapMask          scope=joyRemap note=bits that differ between the two buttons being swapped

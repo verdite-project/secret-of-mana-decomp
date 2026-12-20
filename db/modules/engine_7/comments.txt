@@ -4,7 +4,7 @@ C2:A000 head Loads the tileset of the current map: Tileset_UnpackMetatiles into 
 C2:A000 head then Tileset_ExpandProperties (DB = $7F).
 C2:A043 head Expands the tile property bytes into the 4-byte tables at 7F:B800 / 7F:BC00.
 C2:A069 head Unpacks a metatile stream (3-byte pointer from CB:4000) with the 2-bit code loop;
-C2:A069 head bits 6 / 7 of $1C choose the destination layer.
+C2:A069 head $1C = tileset number (header byte 2); bits 6 / 7 of $1B (header byte 1) choose the destination layer.
 C2:A15B head Adds a signed 6-bit delta (sign in $01) to the previous metatile word.
 C2:A17C head Same after Tileset_ReadAttributeBits changed the attribute bits.
 C2:A19D head Reads a raw 16-bit metatile word from the bit stream.
