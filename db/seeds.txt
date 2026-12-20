@@ -282,3 +282,27 @@ wramptr 7E:E05E ptr16 bank=D1 stride=$200 count=12
 # records, field D0:080D = .loword(Anim_CharFrameLists)); C0:EAF2 then overwrites +$7E-7F with
 # a 16-bit value, so only the low byte of the D1 address is left.
 wramptr 7E:E07D ptrlo bank=D1 stride=$200 count=12
+# z:$0D-$0F: Entity_LoadList (C0:DCEC/DCEF) and Object_ClearAll (C0:E1AA/E1AD) copy the map's entity
+# list pointer entityListPtr (7E:E802, bank at 7E:E804, a C8 address) there; the next frames reuse
+# $0E/$0F as scratch (C1:CD5A `stz $0E`, C0:E78F `stz $0E`, C0:E7A1 `sta $0F`), so only the low byte
+# of the C8 address is left (play_sword frames 1387 -> 1392: 08 90 C8 -> 08 00 20, traced).
+wramptr 7E:000D ptrlo bank=C8
+# The same cell is cycleColourSource of Actor_StepPaletteCycle2 (C0:EE65-EE73: `lda #^Anim_ColorSets /
+# sta $0F`, `lda #.loword(Anim_ColorSets) / clc / adc RDMPYL / sta $0D`, read as [$0D] and stepped by
+# `inc $0D`): after $0E/$0F are reused the low byte of that D1 address is left (play_sword 12096-).
+wramptr 7E:000D ptrlo bank=D1
+# z:$13: Tileset_UnpackMetatiles C2:A07E reads the bank byte of a CB:4000 tileset pointer with a 16-bit
+# `lda f:Tilesets_PropertiesAndData+16386,x / ora #$00C0 / sta z:$12`, so $13 receives the low byte of
+# the next entry's address (entries 30-32 point into C8:F000-; play_sword 2918-2923, traced).
+wramptr 7E:0013 ptrlo bank=C8
+
+# C1:0080-00FF is an older copy of C1:0100-017F (unreferenced). Its copy of Ai_GetCounter1 starts
+# at C1:00E9 (0B 08 C2 20 E2 20 B9 46 01 4A 4A 4A 4A 28 2B 60 = the bytes of C1:0169-0178); the
+# heuristic search had started it at C1:00F0, inside `lda $0146,y`. Widths as at C1:0169.
+seed C1:00E9 m8 x16 t2
+
+# The 50 tiles read from D1:F100 by the expanders C1:C5D1/C731/C8A9 (base loaded at C1:85FF, written
+# as Gfx_EffectDigitTiles-24): the bytes D1:F101-F117 and the tiles at F118 move only as one piece.
+# Tile 0 begins on the last byte of Anim_Scripts ($FF at D1:F100), so that byte must stay $FF and
+# stay in front of D1:F101 (docs/relocation.md).
+unit D1:F101-D1:F5B0

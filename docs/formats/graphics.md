@@ -279,7 +279,7 @@ neighbouring table reaches them; data4):
 
 | Range | Content |
 |---|---|
-| `D2:C680-C8FF` | five 16x16 4bpp sprites (tiles top-left, top-right, bottom-left, bottom-right; the first sprite includes the `$00` run `C6D6-C709`) |
+| `D2:C680-C8FF` | not unused: `RingMenu_FrameTiles`, the ring menu cursor and marker tiles, ten 64-byte blocks that `RingMenu_UploadFrameTiles` (D0:CDF9) DMAs to VRAM (drawn as five 16x16 4bpp sprites; the first includes the `$00` run `C6D6-C709`) |
 | `D2:DFE4-E535` | 12-pixel-wide 1bpp glyph rows (kana, Latin letters, digits, some kanji), two rows packed in three bytes (`bits width=12`) |
 | `D2:FDFE-FFFF` | more 12-pixel rows of the same form (kanji), cut after the title picture stream; the last row is 8 pixels short |
 | `C2:B8D6-BAD5` | 16 4bpp tiles forming 16x16 shapes (inside `engine_7`'s file between code) |
@@ -426,7 +426,7 @@ data, where one was found.
 | `D1:F101-F117` | 23 | the rest of tile 0 of the 50 row-interleaved 3bpp tiles at `D1:F100` (expanded by `C1:C5D1`/`C731`/`C8A9`, base `D1:F100` loaded at `C1:85FF`); its first byte is the last byte of the anim range. Tiles 1-49 `D1:F118-F5AF` are claimed above (data3) |
 | `D2:7D0C-7DFF` | | now typed (data5): 13 frame records in the `D2` format at `D2:7D38-7DFA` (piece counts 1, 2, ... 6, 6, 6, 5 ... 1; pieces rise frame by frame), reached by no pointer and read by nothing; kind `frames` with `table=$0 chain=$7D38` (option added to `frames.py`). The 44 bytes before them (piece-word-like `$78xx` words) and the 6 after (a record cut off: flags `$08`, one tile word) are `raw` blocks of that text |
 | `D2:8200-8399` | | now typed (data5, misc codec `leftovers.txt`): an older copy of `RingMenu_Entries` (`D8:FD7E`, tables codec), 205 entry words; 37 bytes differ from the table in use; no reader |
-| `D2:C600-D07F` | | now claimed: icon tile words `C600` (misc, data4), unused sprites `C680` (data4), ring menu icon colours `C900` (data3) |
+| `D2:C600-D07F` | | now claimed: icon tile words `C600` (misc, data4), ring menu frame tiles `C680` (data4, `RingMenu_FrameTiles`), ring menu icon colours `C900` (data3) |
 | `D2:DFE4-E535`, `D2:FDFE-FFFF` | | now typed (data4): 12-pixel 1bpp glyph rows, kind `bits`, no reader |
 | `D9:FF08-FFDE` | | now typed (data5): an 8x8 1bpp hex-digit font (reader: `Debug_UploadHexDigit` `D0:DE94`, glyph = nibble * 8, data6) (16 glyphs `0`-`F`, 8 bytes each) and a partial copy of glyphs `5`-`F` that starts 3 rows into glyph `5` (`D9:FF88`); kind `bits`, width 8. The one coverage read (`D9:FF16` by `C0:717B`) is `RingMenu_SetCentre` indexing `RingMenu_Angles` (`D8:FF18`) with X = `$FFFE` when the ring has no entries, not a reader. Correction (datanames): the font does have a reader, `Debug_UploadHexDigit` (`D0:DE82`, called by `Debug_ShowLeaderPosition`) copies glyph `nibble * 8` from `D9:FF08`; label `Gfx_DebugHexFont` |
 | `D3:EA04-FFFF` | | code of the same kind as the blocks below. (`D3:6668-E9FF` = effect piece lists, `D0:C0E6-C7FF` caster piece lists, `D4:3000-4D1B` and `D4:C000-FDB5` weapon piece lists: anim codec, `docs/formats/animation-scripts.md`) |

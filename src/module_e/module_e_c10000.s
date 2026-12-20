@@ -171,12 +171,16 @@ Unused_OldCopy_Ai_GetCounter0:
     plp
     pld
     rts
-    .byte $0B, $08, $C2, $20, $E2, $20, $B9
 
-; Unreachable bytes of the older copy of Ai_GetCounter1 (which begins at C1:00E9): decoded 7 bytes in,
-; off the instruction grid ($46 $01 is the operand of lda $0146,y).
-Unused_OldCopy_Ai_GetCounter1Part:
-    lsr z:$01
+; Older copy of Ai_GetCounter1 (C1:0080-00FF repeats C1:0100-017F); unreferenced.
+Unused_OldCopy_Ai_GetCounter1:
+    phd
+    php
+    rep #$20
+    .a16
+    sep #$20
+    .a8
+    lda a:Actor::aiCounters,y
     lsr a
     lsr a
     lsr a

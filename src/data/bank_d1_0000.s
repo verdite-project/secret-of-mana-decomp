@@ -44,8 +44,8 @@
 .export AttackTable_Type07, AttackTable_Type05, AttackTable_Type0D, AttackTable_Type2D
 .export AttackTable_Type48, AttackTable_Type32, AttackTable_Type33, AttackTable_Type3E
 .export AnimTable_TypeEA, AnimTable_TypeF9, AnimTable_TypeFA, AnimTable_TypeFB, AnimTable_TypeFC
-.export AnimTable_TypeFD, AnimTable_TypeFE, AnimTable_TypeFF, Anim_Scripts, Gfx_MirroredObjectTiles
-.export Anim_ColorSets
+.export AnimTable_TypeFD, AnimTable_TypeFE, AnimTable_TypeFF, Gfx_EffectDigitTiles
+.export Gfx_MirroredObjectTiles, Anim_ColorSets
 
 AttackAnim_CharChoice:
     .incbin "assets/anim/select_char.bin"

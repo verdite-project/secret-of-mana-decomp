@@ -873,7 +873,7 @@ C1:00AB routine Unused_OldCopy_Ai_Advance2
 C1:00BB routine Unused_OldCopy_Ai_Advance3
 C1:00CB routine Unused_OldCopy_Ai_Advance4
 C1:00DB routine Unused_OldCopy_Ai_GetCounter0
-C1:00F0 routine Unused_OldCopy_Ai_GetCounter1Part
+C1:00E9 routine Unused_OldCopy_Ai_GetCounter1
 C1:1945 routine Unused_Ai_OpJnotSlotOrDist1
 C1:1970 routine Unused_Ai_OpJnotSlotOrDist2
 C1:199B routine Unused_Ai_OpJnotSlotOrDist4

@@ -672,8 +672,7 @@ C1:00AB head Older copy of Ai_Advance2 (C1:0080-00FF repeats C1:0100-017F); unre
 C1:00BB head Older copy of Ai_Advance3 (C1:0080-00FF repeats C1:0100-017F); unreferenced.
 C1:00CB head Older copy of Ai_Advance4 (C1:0080-00FF repeats C1:0100-017F); unreferenced.
 C1:00DB head Older copy of Ai_GetCounter0 (C1:0080-00FF repeats C1:0100-017F); unreferenced.
-C1:00F0 head Unreachable bytes of the older copy of Ai_GetCounter1 (which begins at C1:00E9): decoded 7 bytes in,
-C1:00F0 head off the instruction grid ($46 $01 is the operand of lda $0146,y).
+C1:00E9 head Older copy of Ai_GetCounter1 (C1:0080-00FF repeats C1:0100-017F); unreferenced.
 C1:1945 head Unreferenced handler of the shape of Ai_OpJnotSlotDist1 with the distance test inverted: branches
 C1:1945 head when the slot is not active or its distance class IS AI_DIST_WITHIN_16. No opcode table entry uses it.
 C1:1970 head Unreferenced handler of the shape of Ai_OpJnotSlotDist2 with the distance test inverted: branches

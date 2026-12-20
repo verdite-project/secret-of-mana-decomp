@@ -1016,7 +1016,7 @@ RingMenu_UploadFrameTiles:
     pha
     phx
     clc
-    adc #.loword(Unused_Sprites16x16)
+    adc #.loword(RingMenu_FrameTiles)
     pha
     lda f:RingMenu_FrameTileSlots,x
     and #$00FF

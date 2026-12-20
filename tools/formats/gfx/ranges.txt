@@ -274,7 +274,7 @@ D2:7F00 D2:8200 tiles ui/bg3_tiles_D27F00 label=Gfx_Bg3Tiles fmt=2 note=48-tiles
 # Five 16x16 4bpp sprites (tiles in the order top-left, top-right, bottom-left, bottom-right) after the icon
 # tile table D2:C600 (misc codec); no reader found (no static reference, no coverage read, not inside the
 # reach of Hud_LoadIconForType, which only reads D2:C600-C67F).  The first sprite takes in the $00 run.
-D2:C680 D2:C900 tiles ui/unused_sprites_D2C680 label=Unused_Sprites16x16 fmt=4 cols=2 note=unused:-5-sprites-of-16x16,-no-reader
+D2:C680 D2:C900 tiles ui/ring_menu_frame_tiles_D2C680 label=RingMenu_FrameTiles fmt=4 cols=2 note=ring-menu-cursor-and-marker-tiles:-10-blocks-of-64-bytes-uploaded-by-RingMenu_UploadFrameTiles
 # 12-pixel-wide 1bpp glyphs (kana, Latin letters, digits, some kanji), rows packed two per three bytes;
 # no reader found.  D2:FDFE-FFFF holds more glyph rows of the same form (kanji), cut after the title
 # picture stream; its last row is 8 pixels short.
