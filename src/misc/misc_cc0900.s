@@ -8,7 +8,7 @@
 
 .export Credits_Update, Credits_LoadFont, Credits_ClearScreen, Credits_PrintLine, Credits_CharColumn
 .export Credits_CharSkip, Credits_CharEndBlock, Credits_CharEndRow, Credits_CharGlyph
-.export Credits_ScrollLine, Credits_ScrollOut, Credits_Finish, sub_CC0AA1
+.export Credits_ScrollLine, Credits_ScrollOut, Credits_Finish, Credits_LoadTiles
 
 ; Staff-roll frame update, called by Dialogue_Update every frame while the roll runs: sets
 ; DB = $7E, dialogueCode = $7D (keeps the text engine busy), dialogueDmaFlags = 1, and runs
@@ -29,7 +29,7 @@ Credits_Update:
     lda a:.loword(creditsStep)
     asl a
     tax
-    jsr (.loword(data_CC0B61),x)
+    jsr (.loword(Credits_StepHandlers),x)
     plb
     rtl
 
@@ -40,9 +40,9 @@ Credits_LoadFont:
     .a8
     lda #$7E
     xba
-    lda #^data_C7C1C0
+    lda #^TitleFont_Lz
     .i16
-    ldx #.loword(data_C7C1C0)
+    ldx #.loword(TitleFont_Lz)
     ldy #$9400
     jsl Lz_DecompressFar
     rep #$20
@@ -70,10 +70,10 @@ Credits_LoadFont:
 Credits_ClearScreen:
     .i16
     ldx #$0800
-@loc_CC095F:
+@clearLoop:
     stz a:.loword(creditsTilemap-1),x
     dex
-    bne @loc_CC095F
+    bne @clearLoop
     phb
     .a8
     lda #$00
@@ -91,15 +91,15 @@ Credits_ClearScreen:
     sep #$20
     .a8
     lda #$06
-@loc_CC0984:
+@colourLoop:
     xba
-    lda f:data_CC0B5B,x
+    lda f:Credits_Colours,x
     sta a:bgPaletteShadow+2,y
     inx
     iny
     xba
     dec a
-    bne @loc_CC0984
+    bne @colourLoop
     plb
     inc a:.loword(creditsStep)
     rts
@@ -112,20 +112,20 @@ Credits_PrintLine:
     ldx a:.loword(creditsRowOffset)
     stx a:.loword(creditsPutOffset)
     ldy a:.loword(uiScratch)
-@loc_CC09A3:
+@charLoop:
     .a8
     lda #$00
     xba
     lda a:.loword(creditsText),y
     sec
     sbc #$7C
-    bcs @loc_CC09B0
+    bcs @callHandler
     lda #$04
-@loc_CC09B0:
+@callHandler:
     asl a
     tax
-    jsr (.loword(data_CC0B6F),x)
-    bcc @loc_CC09A3
+    jsr (.loword(Credits_CharHandlers),x)
+    bcc @charLoop
     sty a:.loword(uiScratch)
     lda #$03
     sta a:.loword(menuNmiCount)
@@ -183,18 +183,18 @@ Credits_CharGlyph:
     iny
     .a8
     cmp #$20
-    beq @loc_CC0A0E
+    beq @space
     cmp #$2E
-    beq @loc_CC0A12
+    beq @fullStop
     sec
     sbc #$40
-    bra @loc_CC0A14
-@loc_CC0A0E:
+    bra @storeGlyph
+@space:
     lda #$00
-    bra @loc_CC0A14
-@loc_CC0A12:
+    bra @storeGlyph
+@fullStop:
     lda #$1B
-@loc_CC0A14:
+@storeGlyph:
     rep #$20
     .a16
     and #$00FF
@@ -241,7 +241,7 @@ Credits_ScrollOut:
     .a8
     and #$01
     sta a:.loword(menuNmiCount)
-    bne @loc_CC0A84
+    bne @return
     lda f:bg3ScrollY
     inc a
     sta f:bg3ScrollY
@@ -249,18 +249,18 @@ Credits_ScrollOut:
     lda a:.loword(creditsScrollCount)
     pha
     and #$0F
-    bne @loc_CC0A7C
+    bne @checkWrapped
     jsr Credits_ClearRow
     jsr Credits_NextRow
     lda f:dialogueRequests
     ora #$44
     sta f:dialogueRequests
-@loc_CC0A7C:
+@checkWrapped:
     pla
     cmp #$00
     bne Credits_Return
     inc a:.loword(creditsStep)
-@loc_CC0A84:
+@return:
     rts
 
 ; Step 5: ends the roll: dialogueCode = 0, creditsStep = 0, dialogueDmaFlags = 0, scroll
@@ -280,10 +280,10 @@ Credits_Finish:
     .a8
     rts
 
-; Step 6 (no code in this module sets it): calls C1:0030, resets creditsStep, builds 4 x
-; (32 bytes from DC:FF80 + 32 zero bytes) at 7E:9400 and queues it, skips 2 bytes of the
-; text stream and clears dialogueCode. Purpose not settled, left automatic.
-sub_CC0AA1:
+; Step 6 (no code in this module sets it): calls Fx_InitFieldEffectFar, resets creditsStep, builds 4 x
+; (32 bytes of Gfx_CreditsTiles + 32 zero bytes) at creditsTilemap (7E:9400) and queues the upload
+; (dialogueRequests bit 2), skips 2 bytes of the text stream and clears dialogueCode.
+Credits_LoadTiles:
     jsl Fx_InitFieldEffectFar
     stz a:.loword(creditsStep)
     .i16
@@ -292,28 +292,28 @@ sub_CC0AA1:
     .a8
     lda #$04
     sta a:.loword(uiLoopCount)
-@loc_CC0AB3:
+@rowLoop:
     lda #$20
-@loc_CC0AB5:
+@copyLoop:
     xba
-    lda f:data_DCFF80,x
+    lda f:Gfx_CreditsTiles,x
     sta a:.loword(creditsTilemap),y
     inx
     iny
     xba
     dec a
-    bne @loc_CC0AB5
+    bne @copyLoop
     phx
     lda #$00
     ldx #$0020
-@loc_CC0AC9:
+@zeroLoop:
     sta a:.loword(creditsTilemap),y
     iny
     dex
-    bne @loc_CC0AC9
+    bne @zeroLoop
     plx
     dec a:.loword(uiLoopCount)
-    bne @loc_CC0AB3
+    bne @rowLoop
     sta a:.loword(creditsTilemap),y
     lda #$05
     sta a:dialogueDmaFlags
@@ -350,13 +350,13 @@ Credits_CopyBlock:
     pha
     plb
     ldx #$0000
-@loc_CC0B19:
+@copyLoop:
     lda a:$0000,y
     sta f:creditsText,x
     inx
     iny
     cmp #$7E
-    bne @loc_CC0B19
+    bne @copyLoop
     lda #$00
     sta f:creditsText,x
     rep #$20
@@ -376,9 +376,9 @@ Credits_NextRow:
     clc
     adc #$0080
     cmp #$0800
-    bcc @loc_CC0B48
+    bcc @storeRow
     lda #$0002
-@loc_CC0B48:
+@storeRow:
     sta a:.loword(creditsRowOffset)
     sep #$20
     .a8
@@ -389,9 +389,9 @@ Credits_ClearRow:
     ldx a:.loword(creditsRowOffset)
     .a8
     lda #$40
-@loc_CC0B53:
+@clearLoop:
     stz a:.loword(creditsTilemap),x
     inx
     dec a
-    bne @loc_CC0B53
+    bne @clearLoop
     rts

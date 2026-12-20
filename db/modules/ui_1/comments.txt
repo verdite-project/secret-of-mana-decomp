@@ -21,12 +21,10 @@ C0:0027 head -> C0:380F -> BattleMsg_QueueAttackName (A = attack name number; pr
 C0:002A head -> C0:3812 -> Item_ApplyEffect.
 C0:002D head -> C0:3815 -> Combat_UpdateActor.
 C0:0030 head -> C0:3818 -> Party_InitNewGame.
-C0:0033 head -> C0:381B -> Combat_NoOp (a bare RTL); left automatic. Called by Effect_RestoreTargetState (C1:8202).
 C0:0036 head -> C0:381E -> Stats_Recalculate.
 C0:0039 head -> C0:3821 -> Character_Init.
 C0:003C head -> C0:3824 -> Stats_RecalculateMonster.
 C0:003F head -> C0:3827 -> Stats_InitActor (called Stats_InitMonster in docs/handoff/tables.md).
-C0:0042 head -> C0:382A -> Combat_NoOp (a bare RTL); left automatic.
 C0:0045 head -> C0:382D -> Combat_InitWorkArea.
 C0:0048 head -> C0:6411 -> Shop_OpenBuy (shopMode 1). Called by event op shop_buy (C1:EDE8);
 C0:0048 head   X = shopkeeper actor, Y = shop id.
@@ -40,7 +38,6 @@ C0:005D head -> C0:3845 -> BattleMsg_Update (Dialogue_RunFrame, when no text and
 C0:0060 head -> C0:3848 -> Combat_ClearTransientState.
 C0:0063 head -> C0:384B -> Stats_SkillExpPercent.
 C0:0066 head -> C0:384E -> JML C0:386A -> Treasure_Open (C8:E0B0).
-C0:0069 head -> C0:3851 -> Combat_NoOp (a bare RTL); left automatic.
 C0:006C head -> C0:3854 -> Stats_LoadAttackRecord (Stats_LoadSpecialAttack in docs/handoff/tables.md).
 C0:006F head -> C0:3857 -> Combat_KillMonster.
 C0:0072 head -> C0:385A -> Party_SaveTriggerPosition.
@@ -495,3 +492,18 @@ C0:2BD9 head Waits until the automatic joypad read is finished (HVBJOY bit 0), t
 C0:2BD9 head   (C0:8000, X 8-bit) into joypadHeld.
 C0:2EBC head File-screen state 2, B/Start (new press): C7:557A; then C7:5F4A with menuCursor = 0
 C0:2EBC head   when menuModeFlags bit 2 is set, otherwise leaves the state.
+C0:0033 head -> C0:381B -> Combat_NoOp (a bare RTL): a slot of the public table with no body. Called by
+C0:0033 head Effect_RestoreTargetState (C1:8202).
+C0:0042 head -> C0:382A -> Combat_NoOp (a bare RTL); unused slot, no caller.
+C0:0069 head -> C0:3851 -> Combat_NoOp (a bare RTL); unused slot, no caller.
+C0:266D head Widget 4: reads the tilemap position from the widget record at Y (Y += 2) and draws the 4x4 tile
+C0:266D head block C7:76AF (Menu_DrawTileBlock). Used by the file, window-edit and controller screens.
+C0:267B head Widget 5: as Menu_WidgetBlock4x4 with the 4x2 tile block C7:76E3; only the magic levels screen's
+C0:267B head widget list uses it.
+C0:2689 head Widget 6: as Menu_WidgetBlock4x4 with the 4x2 tile block C7:76D1 (same tiles as C7:76E3); only the
+C0:2689 head weapon levels screen's widget list uses it.
+C0:26A5 head Widget 8: as Menu_WidgetBlock4x4 with the 9x1 tile block C7:77D1 (end, ticks, centre mark, end);
+C0:26A5 head the window-edit screen draws it three times, rows 4, 6 and 8, beside its colour widgets.
+C0:2985 head From Menu_RedrawLayout: on the weapon levels screen (menuState 9) with menuCharacter 0, fills
+C0:2985 head two 10-word strips of menuTilemap (offset $68 and $A8, row 1-2 from column 20) with $1414.
+C0:0078 head Lone RTL after the routine's last instruction; nothing branches, jumps or points here.

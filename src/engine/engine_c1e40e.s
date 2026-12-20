@@ -7,7 +7,8 @@
 .segment "BANK_01"
 
 .export AttackAnim_Choose, Hud_DrawIconSpritesFar, Hud_LoadIconTilesSyncedFar, Hud_LoadIconTiles
-.export Event_TriggerFarResetDP, Event_TriggerFar, Event_UpdateFar, sub_C1F29C, Map_LoadTileGraphics
+.export Event_TriggerFarResetDP, Event_TriggerFar, Event_UpdateFar, Field_InitDialogueWindowHdma
+.export Map_LoadTileGraphics
 
 ; Chooses the animation of an attack: AttackAnim_GetTargetRange gives the target and a
 ; distance band (0-3); index = band * 144 + attackLevel * 16 + status kind (bit 0 / 1 / 4 of the
@@ -32,54 +33,54 @@ AttackAnim_Choose:
     asl a
     asl a
     asl a
-    sta z:ram_7E0000
-    stz z:ram_7E0001
+    sta z:attackAnimKey
+    stz z:attackAnimKey+1
     lda a:.loword(actors+Actor::slotState),y
-    beq @loc_C1E45C
-    bmi @loc_C1E45C
+    beq @addFrameBit
+    bmi @addFrameBit
     lda a:.loword(actors+Actor::status),y
     bit #$01
-    beq @loc_C1E43F
+    beq @testStatus2
     lda #$01
-    bra @loc_C1E44D
-@loc_C1E43F:
+    bra @addStatusKind
+@testStatus2:
     bit #$02
-    beq @loc_C1E447
+    beq @testStatus10
     lda #$02
-    bra @loc_C1E44D
-@loc_C1E447:
+    bra @addStatusKind
+@testStatus10:
     bit #$10
-    beq @loc_C1E453
+    beq @addCombatFlag
     lda #$03
-@loc_C1E44D:
+@addStatusKind:
     asl a
     asl a
-    ora z:ram_7E0000
-    sta z:ram_7E0000
-@loc_C1E453:
+    ora z:attackAnimKey
+    sta z:attackAnimKey
+@addCombatFlag:
     lda a:.loword(actors+Actor::combatFlags),y
     and #$02
-    ora z:ram_7E0000
-    sta z:ram_7E0000
-@loc_C1E45C:
+    ora z:attackAnimKey
+    sta z:attackAnimKey
+@addFrameBit:
     lda z:frameCounter
     and #$01
-    ora z:ram_7E0000
-    sta z:ram_7E0000
+    ora z:attackAnimKey
+    sta z:attackAnimKey
     rep #$20
     .a16
     tya
     sta a:.loword(actors+Actor::animReturnPos),x
     lda f:RDMPYL
     clc
-    adc z:ram_7E0000
+    adc z:attackAnimKey
     txy
     tax
     sep #$20
     .a8
     .i16
     cpy #$0600
-    bcc @loc_C1E4A7
+    bcc @character
     lda a:.loword(actors+Actor::typeId),y
     sta f:WRMPYA
     lda #$20
@@ -90,17 +91,17 @@ AttackAnim_Choose:
     rep #$20
     .a16
     and #$00FF
-    bcc @loc_C1E49A
+    bcc @addTypeBase
     clc
     adc #$0010
-@loc_C1E49A:
+@addTypeBase:
     adc f:RDMPYL
     tax
     sep #$20
     .a8
     lda f:AttackAnim_ByMonsterType,x
-    bra @loc_C1E4C9
-@loc_C1E4A7:
+    bra @done
+@character:
     lda a:.loword(actors+104),y
     sta f:WRMPYA
     lda #$28
@@ -115,7 +116,7 @@ AttackAnim_Choose:
     sep #$20
     .a8
     lda f:AttackAnim_ByWeaponType,x
-@loc_C1E4C9:
+@done:
     tyx
     plb
     rtl
@@ -126,7 +127,7 @@ AttackAnim_Choose:
 ; Distance = the larger of the two per-character distance bytes (+$50/+$53/+$56 of the object).
 ; Out: Y = target actor offset, A = distance / 16, capped at 3.
 AttackAnim_GetTargetRange:
-    bcc @loc_C1E51B
+    bcc @nearest
     lda a:.loword(actors+Actor::aiTargetA),x
     rep #$20
     .a16
@@ -136,177 +137,177 @@ AttackAnim_GetTargetRange:
     tay
     .i16
     cpx #$0600
-    bcs @loc_C1E4F7
+    bcs @attackerMonster
     cpx #$0000
-    bne @loc_C1E4E8
+    bne @attackerNotChar0
     lda a:.loword(actors+80),y
-    bra @loc_C1E50E
-@loc_C1E4E8:
+    bra @pickLarger
+@attackerNotChar0:
     cpx #$0200
-    bne @loc_C1E4F2
+    bne @attackerChar2
     lda a:.loword(actors+83),y
-    bra @loc_C1E50E
-@loc_C1E4F2:
+    bra @pickLarger
+@attackerChar2:
     lda a:.loword(actors+86),y
-    bra @loc_C1E50E
-@loc_C1E4F7:
+    bra @pickLarger
+@attackerMonster:
     cpy #$0000
-    bne @loc_C1E501
+    bne @targetNotChar0
     lda a:.loword(actors+80),x
-    bra @loc_C1E50E
-@loc_C1E501:
+    bra @pickLarger
+@targetNotChar0:
     cpy #$0200
-    bne @loc_C1E50B
+    bne @targetIsChar2
     lda a:.loword(actors+83),x
-    bra @loc_C1E50E
-@loc_C1E50B:
+    bra @pickLarger
+@targetIsChar2:
     lda a:.loword(actors+86),x
-@loc_C1E50E:
+@pickLarger:
     sep #$20
     .a8
     sta z:targetDistances
     xba
     cmp z:targetDistances
-    bcs @loc_C1E518
+    bcs @haveDistance
     xba
-@loc_C1E518:
-    brl @loc_C1E612
-@loc_C1E51B:
+@haveDistance:
+    brl @toBand
+@nearest:
     cpx #$0600
-    bcc @loc_C1E523
-    brl @loc_C1E5A5
-@loc_C1E523:
+    bcc @characterAttacker
+    brl @monsterNearest
+@characterAttacker:
     ldy #$0050
     cpx #$0000
-    beq @loc_C1E536
+    beq @haveDistanceField
     ldy #$0053
     cpx #$0200
-    beq @loc_C1E536
+    beq @haveDistanceField
     ldy #$0056
-@loc_C1E536:
+@haveDistanceField:
     lda #$FD
     sta z:targetDistances
     lda a:.loword(actors+$600+Actor::slotState)
-    beq @loc_C1E54E
-    bmi @loc_C1E54E
+    beq @testObject4
+    bmi @testObject4
     lda a:.loword(actors+$600),y
     cmp a:.loword(actors+$601),y
-    bcs @loc_C1E54C
+    bcs @storeObject3
     lda a:.loword(actors+$601),y
-@loc_C1E54C:
+@storeObject3:
     sta z:targetDistances
-@loc_C1E54E:
+@testObject4:
     lda #$FE
     sta z:targetDistances+1
     bit z:objectSetupMode
-    bmi @loc_C1E56A
+    bmi @testObject5
     lda a:.loword(actors+$800+Actor::slotState)
-    beq @loc_C1E56A
-    bmi @loc_C1E56A
+    beq @testObject5
+    bmi @testObject5
     lda a:.loword(actors+$800),y
     cmp a:.loword(actors+$801),y
-    bcs @loc_C1E568
+    bcs @storeObject4
     lda a:.loword(actors+$801),y
-@loc_C1E568:
+@storeObject4:
     sta z:targetDistances+1
-@loc_C1E56A:
+@testObject5:
     lda #$FF
     sta z:targetDistances+2
     bit z:objectSetupMode
-    bmi @loc_C1E586
+    bmi @pickNearestObject
     lda a:.loword(actors+$A00+Actor::slotState)
-    beq @loc_C1E586
-    bmi @loc_C1E586
+    beq @pickNearestObject
+    bmi @pickNearestObject
     lda a:.loword(actors+$A00),y
     cmp a:.loword(actors+$A01),y
-    bcs @loc_C1E584
+    bcs @storeObject5
     lda a:.loword(actors+$A01),y
-@loc_C1E584:
+@storeObject5:
     sta z:targetDistances+2
-@loc_C1E586:
+@pickNearestObject:
     lda z:targetDistances
     cmp z:targetDistances+1
-    bcc @loc_C1E597
+    bcc @object3Nearer
     lda z:targetDistances+1
     cmp z:targetDistances+2
-    bcs @loc_C1E59B
+    bcs @nearestObject5
     ldy #$0800
-    bra @loc_C1E612
-@loc_C1E597:
+    bra @toBand
+@object3Nearer:
     cmp z:targetDistances+2
-    bcc @loc_C1E5A0
-@loc_C1E59B:
+    bcc @nearestObject3
+@nearestObject5:
     ldy #$0A00
-    bra @loc_C1E612
-@loc_C1E5A0:
+    bra @toBand
+@nearestObject3:
     ldy #$0600
-    bra @loc_C1E612
-@loc_C1E5A5:
+    bra @toBand
+@monsterNearest:
     lda #$FD
     sta z:targetDistances
     lda a:.loword(actors+Actor::slotState)
-    beq @loc_C1E5BD
-    bmi @loc_C1E5BD
+    beq @testChar1
+    bmi @testChar1
     lda a:.loword(actors+80),x
     cmp a:.loword(actors+81),x
-    bcs @loc_C1E5BB
+    bcs @storeChar0
     lda a:.loword(actors+81),x
-@loc_C1E5BB:
+@storeChar0:
     sta z:targetDistances
-@loc_C1E5BD:
+@testChar1:
     lda #$FE
     sta z:targetDistances+1
     bit z:objectSetupMode
-    bmi @loc_C1E5D9
+    bmi @testChar2
     lda a:.loword(actors+$200+Actor::slotState)
-    beq @loc_C1E5D9
-    bmi @loc_C1E5D9
+    beq @testChar2
+    bmi @testChar2
     lda a:.loword(actors+595),x
     cmp a:.loword(actors+596),x
-    bcs @loc_C1E5D7
+    bcs @storeChar1
     lda a:.loword(actors+596),x
-@loc_C1E5D7:
+@storeChar1:
     sta z:targetDistances+1
-@loc_C1E5D9:
+@testChar2:
     lda #$FF
     sta z:targetDistances+2
     bit z:objectSetupMode
-    bmi @loc_C1E5F5
+    bmi @pickNearestChar
     lda a:.loword(actors+$400+Actor::slotState)
-    beq @loc_C1E5F5
-    bmi @loc_C1E5F5
+    beq @pickNearestChar
+    bmi @pickNearestChar
     lda a:.loword(actors+1110),x
     cmp a:.loword(actors+1111),x
-    bcs @loc_C1E5F3
+    bcs @storeChar2
     lda a:.loword(actors+1111),x
-@loc_C1E5F3:
+@storeChar2:
     sta z:targetDistances+2
-@loc_C1E5F5:
+@pickNearestChar:
     lda z:targetDistances
     cmp z:targetDistances+1
-    bcc @loc_C1E606
+    bcc @char0Nearer
     lda z:targetDistances+1
     cmp z:targetDistances+2
-    bcs @loc_C1E60A
+    bcs @nearestChar2
     ldy #$0200
-    bra @loc_C1E612
-@loc_C1E606:
+    bra @toBand
+@char0Nearer:
     cmp z:targetDistances+2
-    bcc @loc_C1E60F
-@loc_C1E60A:
+    bcc @nearestChar0
+@nearestChar2:
     ldy #$0400
-    bra @loc_C1E612
-@loc_C1E60F:
+    bra @toBand
+@nearestChar0:
     ldy #$0000
-@loc_C1E612:
+@toBand:
     lsr a
     lsr a
     lsr a
     lsr a
     cmp #$04
-    bcc @loc_C1E61C
+    bcc @done
     lda #$03
-@loc_C1E61C:
+@done:
     rts
 
 ; Far entry of Hud_DrawIconSprites.
@@ -319,40 +320,40 @@ Hud_DrawIconSprites:
     sep #$20
     .a8
     lda f:eventFlags
-    bne @loc_C1E62A
+    bne @enabled
     rts
-@loc_C1E62A:
+@enabled:
     rep #$10
     .i16
     lda z:bg3SceneState
-    beq @loc_C1E631
-@loc_C1E630:
+    beq @noScene
+@return:
     rts
-@loc_C1E631:
+@noScene:
     lda z:mapChangeFlags
     cmp #$03
-    beq @loc_C1E630
+    beq @return
     lda a:hudCharacters+5
-    beq @loc_C1E647
+    beq @testChar1
     xba
     ldy #$01E8
-    lda f:actors+147
+    lda f:actors+Actor::framePieces+3
     jsr Hud_AddIconSprite
-@loc_C1E647:
+@testChar1:
     lda a:hudCharacters+21
-    beq @loc_C1E657
+    beq @testChar2
     xba
     ldy #$01EA
-    lda f:actors+659
+    lda f:actors+$200+Actor::framePieces+3
     jsr Hud_AddIconSprite
-@loc_C1E657:
+@testChar2:
     lda a:hudCharacters+37
-    beq @loc_C1E667
+    beq @done
     xba
     ldy #$01EC
-    lda f:actors+1171
+    lda f:actors+$400+Actor::framePieces+3
     jsr Hud_AddIconSprite
-@loc_C1E667:
+@done:
     rts
 
 ; Adds one 16x16 HUD icon sprite at oamIndex (y = $C7, tiles $1E8/$1EA/$1EC,
@@ -390,10 +391,10 @@ Hud_AddIconSprite:
     lda z:oamHighBit
     asl a
     asl a
-    bcc @loc_C1E6A1
+    bcc @storeHighBit
     inc z:oamHighIndex
     lda #$01
-@loc_C1E6A1:
+@storeHighBit:
     sta z:oamHighBit
     rts
 
@@ -413,9 +414,9 @@ Hud_LoadIconTilesSynced:
     .a8
     lda #$02
     sta z:nmiRequest
-@loc_C1E6B2:
+@waitNmi:
     bit z:nmiRequest
-    bne @loc_C1E6B2
+    bne @waitNmi
 
 ; Loads the HUD icon tiles of the three characters to VRAM $7E80.
 Hud_LoadIconTiles:
@@ -439,13 +440,13 @@ Hud_LoadIconTiles:
 Hud_LoadIconForType:
     .a8
     cmp #$EC
-    bcs @loc_C1E6E2
+    bcs @highType
     and #$03
-    bra @loc_C1E6E5
-@loc_C1E6E2:
+    bra @haveIcon
+@highType:
     sec
     sbc #$E9
-@loc_C1E6E5:
+@haveIcon:
     rep #$20
     .a16
     and #$00FF
@@ -557,49 +558,49 @@ Event_Trigger:
     .i16
     phx
     cmp #EVENT_ID_DOOR
-    bcs @loc_C1E7C9
-    sta z:ram_7E0000
+    bcs @doorId
+    sta z:triggerEventId
     lda z:eventState
     and #$00FF
-    beq @loc_C1E794
+    beq @idle
     cmp #$00FF
-    beq @loc_C1E794
-    brl @loc_C1E881
-@loc_C1E794:
-    lda z:ram_7E0000
+    beq @idle
+    brl @finish
+@idle:
+    lda z:triggerEventId
     cmp #EVENT_ID_SECOND_BANK
     php
     and #$03FF
     asl a
     tax
     plp
-    bcs @loc_C1E7AE
+    bcs @secondBank
     lda f:EventScripts_Low,x
     sta z:eventScriptPtr
     sep #$20
     .a8
     lda #$C9
-    bra @loc_C1E7B8
-@loc_C1E7AE:
+    bra @storeBank
+@secondBank:
     lda f:EventScripts_High,x
     sta z:eventScriptPtr
     sep #$20
     lda #$CA
-@loc_C1E7B8:
+@storeBank:
     sta z:eventScriptPtr+2
     lda z:eventState
     cmp #EVENT_STATE_RUNNING
     lda #EVENT_STATE_RUNNING
     sta z:eventState
-    bcc @loc_C1E7C6
+    bcc @jumpStartScript
     plx
     rts
-@loc_C1E7C6:
-    brl @loc_C1E88D
-@loc_C1E7C9:
+@jumpStartScript:
+    brl @startScript
+@doorId:
     .a16
     cmp #$0C00
-    bcs @loc_C1E803
+    bcs @spotC00
     pha
     jsl Camera_SaveStateAndBackup
     rep #$20
@@ -623,25 +624,25 @@ Event_Trigger:
     lda #$40
     sta z:mapChangeState
     stz z:mapChangeFlags
-    brl @loc_C1E881
-@loc_C1E803:
+    brl @finish
+@spotC00:
     .a16
     cmp #$0D00
-    bcs @loc_C1E83A
+    bcs @spotD00
     bit z:flightSpin
-    bmi @loc_C1E837
+    bmi @spotC00Done
     and #$00FF
     asl a
     tax
     lda f:Map_SpotsC00,x
-    sta z:ram_7E0000
+    sta z:spotCellX
     and #$00FF
     asl a
     asl a
     asl a
     asl a
     sta z:flightX
-    lda z:ram_7E0001
+    lda z:spotCellY
     and #$00FF
     asl a
     asl a
@@ -654,27 +655,27 @@ Event_Trigger:
     lda #$04
     sta z:mapChangeFlags
     jsl Camera_SaveState
-@loc_C1E837:
-    brl @loc_C1E881
-@loc_C1E83A:
+@spotC00Done:
+    brl @finish
+@spotD00:
     .a16
     cmp #$0D80
-    bcs @loc_C1E871
+    bcs @idAboveD80
     bit z:flightSpin
-    bmi @loc_C1E86E
+    bmi @spotD00Done
     and #$007F
     asl a
     asl a
     tax
     lda f:Map_SpotsD00,x
-    sta z:ram_7E0000
+    sta z:spotCellX
     and #$00FF
     asl a
     asl a
     asl a
     asl a
     sta z:flightX
-    lda z:ram_7E0001
+    lda z:spotCellY
     and #$00FF
     asl a
     asl a
@@ -682,19 +683,19 @@ Event_Trigger:
     asl a
     sta z:flightY
     lda f:Map_SpotsD00+2,x
-    sta a:ram_7E0110
+    sta a:flightTargetCellX
     jsl Field_RequestWorldMapLanding
-@loc_C1E86E:
-    brl @loc_C1E881
-@loc_C1E871:
+@spotD00Done:
+    brl @finish
+@idAboveD80:
     cmp #$0E00
-    bcs @loc_C1E879
-    brl @loc_C1E881
-@loc_C1E879:
+    bcs @idAboveE00
+    brl @finish
+@idAboveE00:
     cmp #$0F00
-    bcs @loc_C1E881
-    brl @loc_C1E881
-@loc_C1E881:
+    bcs @finish
+    brl @finish
+@finish:
     rep #$10
     sep #$20
     .a8
@@ -703,7 +704,7 @@ Event_Trigger:
     stz z:controllerNewButtons+2
     plx
     rts
-@loc_C1E88D:
+@startScript:
     rep #$10
     sep #$20
     stz z:controllerNewButtons
@@ -713,26 +714,26 @@ Event_Trigger:
     ldy #$0000
     lda a:.loword(actors+Actor::controllerMask),x
     and #$07
-    beq @loc_C1E8B3
+    beq @testMapChange
     lsr a
-    beq @loc_C1E8AB
+    beq @markController
     iny
     lsr a
-    beq @loc_C1E8AB
+    beq @markController
     iny
-@loc_C1E8AB:
+@markController:
     lda a:controllerCharMask,y
     ora #$80
     sta a:controllerCharMask,y
-@loc_C1E8B3:
+@testMapChange:
     lda z:mapChangeState
-    bne @loc_C1E8C2
+    bne @resetState
     rep #$20
     .a16
     lda #$0000
     sta a:.loword(actors+Actor::xSpeed),x
     sta a:.loword(actors+Actor::zSpeed),x
-@loc_C1E8C2:
+@resetState:
     jsr Event_ResetActorState
     plx
     rts
@@ -761,10 +762,10 @@ Event_Update:
     and #$01
     ora z:mapChangeState
     ora z:bg3SceneState
-    beq @loc_C1E8E0
+    beq @active
 @done:
     rts
-@loc_C1E8E0:
+@active:
     lda z:mapChangeFlags
     and #$04
     bne @done
@@ -942,19 +943,19 @@ Event_OpGatherParty:
     .i16
     ldx #$0000
     cpx z:eventTriggerActor
-    beq @loc_C1EA0D
+    beq @testChar1
     jsr Actor_StopMotion
-@loc_C1EA0D:
+@testChar1:
     ldx #$0200
     cpx z:eventTriggerActor
-    beq @loc_C1EA17
+    beq @testChar2
     jsr Actor_StopMotion
-@loc_C1EA17:
+@testChar2:
     ldx #$0400
     cpx z:eventTriggerActor
-    beq @loc_C1EA21
+    beq @done
     jsr Actor_StopMotion
-@loc_C1EA21:
+@done:
     rep #$20
     .a16
     inc z:eventScriptPtr
@@ -1018,9 +1019,9 @@ Event_OpRefreshObjects:
     .i16
     ldx #$1600
     bit z:mapEntityMode
-    bpl @loc_C1EA6E
+    bpl @nextObject
     ldx #$0A00
-@loc_C1EA6E:
+@nextObject:
     stx z:ram_7E0010
     jsr Event_RefreshObject
     rep #$20
@@ -1030,7 +1031,7 @@ Event_OpRefreshObjects:
     sbc #$0200
     tax
     cmp #$0600
-    bcs @loc_C1EA6E
+    bcs @nextObject
     inc z:eventScriptPtr
     rts
 
@@ -1040,13 +1041,13 @@ Event_RefreshObject:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::slotState),x
-    beq @loc_C1EA94
+    beq @remove
     ldy a:.loword(actors+Actor::entityOffset),x
     jsl Object_CheckFlagCondition
-    bcs @loc_C1EA98
-@loc_C1EA94:
+    bcs @done
+@remove:
     jsl Object_Remove
-@loc_C1EA98:
+@done:
     rts
 
 ; Opcode $0A: Map_RefreshLayersFar with carry set (rebuilds every frame of the map and the trigger
@@ -1128,9 +1129,9 @@ Event_OpJump:
     sep #$20
     .a8
     lda z:eventState
-    bne @loc_C1EB04
+    bne @continue
     rts
-@loc_C1EB04:
+@continue:
     brl Event_Update
 
 ; Opcodes $18-$1B: change map (id $0800 + low bits and operand).
@@ -1173,9 +1174,9 @@ Event_OpTriggerWorldSpot:
     lda z:flightMode
     and #$F0
     bit z:eventOperand
-    bvc @loc_C1EB41
+    bvc @storeFlightMode
     ora #$01
-@loc_C1EB41:
+@storeFlightMode:
     sta z:flightMode
     rep #$20
     .a16
@@ -1207,17 +1208,17 @@ Event_OpSystem:
     .a8
     lda z:eventOperand
     cmp #$03
-    bcs @loc_C1EB7C
+    bcs @sub3Up
     tax
     lda #$00
     jsl Stub_Menu_RunScreen
     jsr Screen_RestoreAfterMenu
     rts
-@loc_C1EB7C:
+@sub3Up:
     cmp #$05
-    bcs @loc_C1EBAF
+    bcs @sub5Up
     cmp #$03
-    bne @loc_C1EB96
+    bne @sub4
     rep #$20
     .a16
     lda #$0D80
@@ -1227,8 +1228,8 @@ Event_OpSystem:
     sep #$20
     .a8
     lda #$02
-    bra @loc_C1EBA6
-@loc_C1EB96:
+    bra @startFlight
+@sub4:
     rep #$20
     .a16
     lda #$0D80
@@ -1238,34 +1239,34 @@ Event_OpSystem:
     sep #$20
     .a8
     lda #$84
-@loc_C1EBA6:
+@startFlight:
     sta z:flightMode
     jsl Field_RequestWorldMapLanding
     brl Event_OpEnd
-@loc_C1EBAF:
-    bne @loc_C1EBB2
+@sub5Up:
+    bne @sub6Up
     rts
-@loc_C1EBB2:
+@sub6Up:
     cmp #$06
-    bne @loc_C1EBC3
+    bne @sub7Up
     rep #$20
     .a16
     lda a:lastDoor
     jsl Stub_Menu_RunSaveScreen
     jsr Screen_RestoreAfterMenu
     rts
-@loc_C1EBC3:
+@sub7Up:
     .a8
     cmp #$07
-    bne @loc_C1EBCB
+    bne @sub8Up
     jml Reset_Entry
-@loc_C1EBCB:
+@sub8Up:
     cmp #$0C
-    bcs @loc_C1EBD4
+    bcs @sub12Up
     jsl Stub_Party_ReequipWeapons
     rts
-@loc_C1EBD4:
-    bne @loc_C1EBE1
+@sub12Up:
+    bne @sub13Up
     rep #$30
     .a16
     .i16
@@ -1273,16 +1274,16 @@ Event_OpSystem:
     ldx z:eventOtherActor
     jsl Stub_Treasure_Open
     rts
-@loc_C1EBE1:
+@sub13Up:
     .a8
     cmp #$10
-    bne @loc_C1EBEE
+    bne @reloadProgram
     rep #$30
     .a16
     lda z:eventTriggerActor
     jsl Stub_Party_SaveTriggerPosition
     rts
-@loc_C1EBEE:
+@reloadProgram:
     jml Stub_Boot_ReloadProgram
 
 ; Opcodes $20-$27: call a script and come back (one level; eventReturnPtr).
@@ -1307,15 +1308,15 @@ Event_OpCall:
     jsr Event_Trigger
     sep #$20
     lda z:eventState
-    bne @loc_C1EC17
+    bne @continue
     rts
-@loc_C1EC17:
+@continue:
     brl Event_Update
 
 ; Opcode $28: operand 0 waits for a button, otherwise waits that many frames.
 Event_OpWait:
     lda z:eventOperand
-    bne @loc_C1EC39
+    bne @timed
     .a8
     lda #EVENT_WAIT_BUTTON
     sta z:eventState
@@ -1325,19 +1326,19 @@ Event_OpWait:
     lda a:.loword(actors+Actor::controllerMask),x
     dec a
     cmp #$03
-    bne @loc_C1EC30
+    bne @haveController
     lda #$02
-@loc_C1EC30:
+@haveController:
     sep #$20
     tax
     lda #$00
     sta z:controllerNewButtons,x
-    bra @loc_C1EC3F
-@loc_C1EC39:
+    bra @advance
+@timed:
     sta z:eventWaitTimer
     lda #EVENT_WAIT_TIMER
     sta z:eventState
-@loc_C1EC3F:
+@advance:
     rep #$20
     .a16
     inc z:eventScriptPtr
@@ -1347,22 +1348,22 @@ Event_OpWait:
 ; Opcode $29: increments the 4-bit value of event flag n (stops at 15).
 Event_OpIncFlag:
     ldx z:eventOperand
-    beq @loc_C1EC58
+    beq @flag0
     lda a:.loword(eventFlags),x
-@loc_C1EC4D:
+@increment:
     inc a
     .a8
     and #$0F
-    bne @loc_C1EC54
+    bne @storeValue
     lda #$0F
-@loc_C1EC54:
+@storeValue:
     sta z:ram_7E0000
     bra Event_StoreFlagNibble
-@loc_C1EC58:
+@flag0:
     lda a:.loword(eventFlags),x
-    bne @loc_C1EC4D
+    bne @increment
     lda z:mapEntityMode
-    bmi @loc_C1EC6F
+    bmi @enableHud
     eor #$80
     sta z:mapEntityMode
     stz z:controllerNewButtons
@@ -1370,7 +1371,7 @@ Event_OpIncFlag:
     stz z:controllerNewButtons+2
     stz z:ram_7E0000
     bra Event_StoreFlagNibble
-@loc_C1EC6F:
+@enableHud:
     inc a:.loword(eventFlags),x
     rep #$20
     .a16
@@ -1386,9 +1387,9 @@ Event_OpDecFlag:
     .a8
     and #$0F
     dec a
-    bpl @loc_C1EC8B
+    bpl @storeValue
     lda #$00
-@loc_C1EC8B:
+@storeValue:
     sta z:ram_7E0000
 
 ; Stores the new value in the low nibble of eventFlags,x and continues.
@@ -1437,12 +1438,12 @@ Event_OpPartyAdd:
     sta a:.loword(actors+Actor::groundTile),x
     lda a:.loword(actors+Actor::facing),y
     cmp #$02
-    bcc @loc_C1ECED
+    bcc @oppositeVertical
     eor #$80
-    bra @loc_C1ECEF
-@loc_C1ECED:
+    bra @storeFacing
+@oppositeVertical:
     eor #$01
-@loc_C1ECEF:
+@storeFacing:
     sta a:.loword(actors+Actor::facing),x
     lda #$FF
     sta a:.loword(actors+Actor::animKey),x
@@ -1466,21 +1467,21 @@ Event_OpPartyRemove:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::controllerMask),x
-    beq @loc_C1ED32
+    beq @rebuildHud
     stz a:.loword(actors+Actor::controllerMask),x
     and #$0F
     dec a
     cmp #$03
-    bne @loc_C1ED27
+    bne @haveController
     lda #$02
-@loc_C1ED27:
+@haveController:
     sep #$10
     .i8
     tax
     lda #$00
     sta z:controllerCharMask,x
     jsl Controller_ToggleCharacterFar
-@loc_C1ED32:
+@rebuildHud:
     jmp Hud_RebuildSynced
 
 ; Opcode $2D: screen and palette functions by the operand: 0 start a flash (screenEffects bit 2),
@@ -1491,56 +1492,56 @@ Event_OpPartyRemove:
 ; (event-script.md, op_2D)
 Event_OpScreenEffect:
     lda z:eventOperand
-    bpl @loc_C1ED44
+    bpl @below80
     .a8
     cmp #$90
-    bcs @loc_C1ED41
+    bcs @jumpContinue
     and #$0F
-    bra @loc_C1ED8B
-@loc_C1ED41:
-    brl @loc_C1EDC9
-@loc_C1ED44:
-    bne @loc_C1ED56
+    bra @startTint
+@jumpContinue:
+    brl @continue
+@below80:
+    bne @notFlash
     lda #$00
     sta a:effectCounter
     lda z:brightness
     sta a:ram_7E1058
     lda #$04
     tsb z:screenEffects
-    bra @loc_C1EDC9
-@loc_C1ED56:
+    bra @continue
+@notFlash:
     cmp #$01
-    bne @loc_C1ED61
+    bne @notCounter
     lda #$01
     sta a:effectCounter
-    bra @loc_C1EDC9
-@loc_C1ED61:
+    bra @continue
+@notCounter:
     cmp #$02
-    bne @loc_C1ED6B
+    bne @notShakeE0
     lda #$E0
     sta z:screenShake
-    bra @loc_C1EDC9
-@loc_C1ED6B:
+    bra @continue
+@notShakeE0:
     cmp #$03
-    bne @loc_C1ED75
+    bne @notShake60
     lda #$60
     sta z:screenShake
-    bra @loc_C1EDC9
-@loc_C1ED75:
+    bra @continue
+@notShake60:
     cmp #$04
-    bne @loc_C1ED7D
+    bne @notStopShake
     stz z:screenShake
-    bra @loc_C1EDC9
-@loc_C1ED7D:
+    bra @continue
+@notStopShake:
     cmp #$05
-    bne @loc_C1ED85
+    bne @notTint20
     lda #$20
-    bra @loc_C1ED8B
-@loc_C1ED85:
+    bra @startTint
+@notTint20:
     cmp #$06
-    bne @loc_C1EDA8
+    bne @notTint60
     lda #$60
-@loc_C1ED8B:
+@startTint:
     pha
     jsl Palette_SaveForFade
     pla
@@ -1557,30 +1558,30 @@ Event_OpScreenEffect:
     adc #$0004
     sta z:eventScriptPtr
     rts
-@loc_C1EDA8:
+@notTint60:
     .a8
     cmp #$07
-    bne @loc_C1EDBB
+    bne @notTintBack
     lda z:paletteAltSource
-    beq @loc_C1EDC9
+    beq @continue
     ora #$80
     sta z:paletteAltSource
-@loc_C1EDB4:
+@endFrame:
     rep #$20
     .a16
     inc z:eventScriptPtr
     inc z:eventScriptPtr
     rts
-@loc_C1EDBB:
+@notTintBack:
     .a8
     cmp #$08
-    bne @loc_C1EDC9
+    bne @continue
     lda #$08
     tsb z:screenEffects
     lda #EVENT_WAIT_SCREEN
     sta z:eventState
-    bra @loc_C1EDB4
-@loc_C1EDC9:
+    bra @endFrame
+@continue:
     rep #$20
     .a16
     inc z:eventScriptPtr
@@ -1615,26 +1616,26 @@ Event_OpRestore:
     sty z:eventScriptPtr
     ldx z:eventTriggerActor
     lda z:eventOperand
-    bmi @loc_C1EE2F
+    bmi @mpBit
     .a8
     cmp #$40
-    bcs @loc_C1EE5A
+    bcs @statusBit
     and #$3F
-    beq @loc_C1EE0F
+    beq @restoreHp
     cmp #$04
-    bcs @loc_C1EE19
+    bcs @restoreAllHp
     dec a
     asl a
     xba
     lda #$00
     tax
-@loc_C1EE0F:
+@restoreHp:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::hpMax),x
     sta a:.loword(actors+Actor::hp),x
-    bra @loc_C1EE57
-@loc_C1EE19:
+    bra @continue
+@restoreAllHp:
     rep #$20
     lda a:.loword(actors+Actor::hpMax)
     sta a:.loword(actors+Actor::hp)
@@ -1642,45 +1643,45 @@ Event_OpRestore:
     sta a:.loword(actors+1*.sizeof(Actor)+Actor::hp)
     lda a:.loword(actors+2*.sizeof(Actor)+Actor::hpMax)
     sta a:.loword(actors+2*.sizeof(Actor)+Actor::hp)
-    bra @loc_C1EE57
-@loc_C1EE2F:
+    bra @continue
+@mpBit:
     .a8
     and #$7F
-    beq @loc_C1EE3D
+    beq @restoreMp
     cmp #$04
-    bcs @loc_C1EE45
+    bcs @restoreAllMp
     dec a
     asl a
     xba
     lda #$00
     tax
-@loc_C1EE3D:
+@restoreMp:
     lda a:.loword(actors+Actor::mpMax),x
     sta a:.loword(actors+Actor::mp),x
-    bra @loc_C1EE57
-@loc_C1EE45:
+    bra @continue
+@restoreAllMp:
     lda a:.loword(actors+Actor::mpMax)
     sta a:.loword(actors+Actor::mp)
     lda a:.loword(actors+1*.sizeof(Actor)+Actor::mpMax)
     sta a:.loword(actors+1*.sizeof(Actor)+Actor::mp)
     lda a:.loword(actors+2*.sizeof(Actor)+Actor::mpMax)
     sta a:.loword(actors+2*.sizeof(Actor)+Actor::mp)
-@loc_C1EE57:
+@continue:
     brl Event_Update
-@loc_C1EE5A:
+@statusBit:
     and #$3F
-    beq @loc_C1EE68
+    beq @restoreStatus
     cmp #$04
-    bcs @loc_C1EE6E
+    bcs @restoreAllStatus
     dec a
     asl a
     xba
     lda #$00
     tax
-@loc_C1EE68:
+@restoreStatus:
     jsr Event_RunCombatUpdate
     brl Event_Update
-@loc_C1EE6E:
+@restoreAllStatus:
     ldx #$0000
     jsr Event_RunCombatUpdate
     ldx #$0200
@@ -1741,15 +1742,15 @@ Event_StartActorAction:
     ldx z:eventTriggerActor
     lda z:eventOperand
     and #$00FF
-    beq @loc_C1EED2
+    beq @haveActor
     ldx z:eventOtherActor
     bit #$0080
-    bne @loc_C1EED2
+    bne @haveActor
     dec a
     asl a
     xba
     tax
-@loc_C1EED2:
+@haveActor:
     jsr Actor_StopMotion
     .a8
     lda #$40
@@ -1768,7 +1769,7 @@ Event_OpWalk:
     .i16
     ldy #$0002
     lda [eventScriptPtr],y
-    sta z:ram_7E0000
+    sta z:walkOperand
     ldy z:eventScriptPtr
     iny
     iny
@@ -1776,99 +1777,99 @@ Event_OpWalk:
     sty z:eventScriptPtr
     ldx z:eventTriggerActor
     lda z:eventOperand
-    beq @loc_C1EF0C
-    bpl @loc_C1EF06
+    beq @haveActor
+    bpl @partyMember
     ldx z:eventOtherActor
-    bra @loc_C1EF0C
-@loc_C1EF06:
+    bra @haveActor
+@partyMember:
     dec a
     asl a
     xba
     .a8
     lda #$00
     tax
-@loc_C1EF0C:
+@haveActor:
     stz a:.loword(actors+Actor::actionKind),x
     stz a:.loword(actors+19),x
     lda #$FF
-    sta z:ram_7E0001
-    lda z:ram_7E0000
+    sta z:walkSpeedMask
+    lda z:walkOperand
     and #$3F
-    bne @loc_C1EF20
-    stz z:ram_7E0001
+    bne @storeMoveTimer
+    stz z:walkSpeedMask
     lda #$01
-@loc_C1EF20:
+@storeMoveTimer:
     sta a:.loword(actors+Actor::moveTimer),x
     stz a:.loword(actors+103),x
     lda #$01
     sta a:.loword(actors+Actor::scriptedActionPending),x
-    lda z:ram_7E0000
+    lda z:walkOperand
     and #$C0
-    beq @loc_C1EF69
+    beq @walkUp
     cmp #$40
-    beq @loc_C1EF81
+    beq @walkDown
     cmp #$80
-    beq @loc_C1EF51
+    beq @walkRight
     lda #$82
-    and z:ram_7E0001
+    and z:walkSpeedMask
     sta a:.loword(actors+Actor::xSpeed),x
     lda #$00
     sta a:.loword(actors+Actor::ySpeed),x
     lda #$82
     sta a:.loword(actors+Actor::facing),x
     cpx #$0600
-    bcc @loc_C1EFB5
-    bra @loc_C1EF97
-@loc_C1EF51:
+    bcc @continue
+    bra @objectAnim
+@walkRight:
     lda #$02
-    and z:ram_7E0001
+    and z:walkSpeedMask
     sta a:.loword(actors+Actor::xSpeed),x
     lda #$00
     sta a:.loword(actors+Actor::ySpeed),x
     lda #$02
     sta a:.loword(actors+Actor::facing),x
     cpx #$0600
-    bcc @loc_C1EFB5
-    bra @loc_C1EF97
-@loc_C1EF69:
+    bcc @continue
+    bra @objectAnim
+@walkUp:
     lda #$00
     sta a:.loword(actors+Actor::xSpeed),x
     lda #$82
-    and z:ram_7E0001
+    and z:walkSpeedMask
     sta a:.loword(actors+Actor::ySpeed),x
     lda #$00
     sta a:.loword(actors+Actor::facing),x
     cpx #$0600
-    bcc @loc_C1EFB5
-    bra @loc_C1EF97
-@loc_C1EF81:
+    bcc @continue
+    bra @objectAnim
+@walkDown:
     lda #$00
     sta a:.loword(actors+Actor::xSpeed),x
     lda #$02
-    and z:ram_7E0001
+    and z:walkSpeedMask
     sta a:.loword(actors+Actor::ySpeed),x
     lda #$01
     sta a:.loword(actors+Actor::facing),x
     cpx #$0600
-    bcc @loc_C1EFB5
-@loc_C1EF97:
+    bcc @continue
+@objectAnim:
     lda #$FF
     sta a:.loword(actors+Actor::animKey),x
     lda a:.loword(actors+Actor::typeRecord+1),x
     and #$60
-    beq @loc_C1EFAE
+    beq @walkAnim
     and #$40
-    beq @loc_C1EFAA
+    beq @standAnim
     stz a:.loword(actors+Actor::facing),x
-@loc_C1EFAA:
+@standAnim:
     lda #$00
-    bra @loc_C1EFB2
-@loc_C1EFAE:
+    bra @storeAnim
+@walkAnim:
     lda #$01
-    and z:ram_7E0001
-@loc_C1EFB2:
+    and z:walkSpeedMask
+@storeAnim:
     sta a:.loword(actors+Actor::animId),x
-@loc_C1EFB5:
+@continue:
     brl Event_Update
 
 ; Opcode $33: sets the backdrop colour (bgPaletteShadow colour 0, fadeTargetColour).
@@ -1931,10 +1932,10 @@ Event_OpIfTrigger:
     lda z:eventTriggerActor+1
     lsr a
     cmp z:eventOperand
-    beq @loc_C1F00B
+    beq @storePtr
     iny
     iny
-@loc_C1F00B:
+@storePtr:
     sty z:eventScriptPtr
     brl Event_Update
 
@@ -1953,15 +1954,15 @@ Event_OpSetActorByte:
     ldx z:eventTriggerActor
     lda z:eventOperand
     and #$00FF
-    beq @loc_C1F035
+    beq @haveActor
     ldx z:eventOtherActor
     bit #$0080
-    bne @loc_C1F035
+    bne @haveActor
     dec a
     asl a
     xba
     tax
-@loc_C1F035:
+@haveActor:
     stx z:ram_7E0002
     lda z:ram_7E0000
     and #$00FF
@@ -1990,12 +1991,12 @@ Event_OpSetAnimStep:
     ldx z:eventTriggerActor
     lda z:eventOperand
     and #$00FF
-    beq @loc_C1F069
+    beq @haveActor
     dec a
     asl a
     xba
     tax
-@loc_C1F069:
+@haveActor:
     lda z:ram_7E0000
     sta a:.loword(actors+Actor::animStep),x
     rts
@@ -2006,57 +2007,57 @@ Event_OpIfController:
     .a8
     and #$0F
     cmp #$03
-    bne @loc_C1F079
+    bne @storeTestMask
     lda #$04
-@loc_C1F079:
+@storeTestMask:
     sta z:ram_7E0002
     lda z:eventOperand
     lsr a
     lsr a
     lsr a
     lsr a
-    bne @loc_C1F08F
+    bne @characterGiven
     lda z:controllerCharMask
-    bmi @loc_C1F079
+    bmi @storeTestMask
     lda z:controllerCharMask+1
-    bmi @loc_C1F079
+    bmi @storeTestMask
     lda z:controllerCharMask+2
-    bra @loc_C1F09F
-@loc_C1F08F:
+    bra @storeCharMask
+@characterGiven:
     dec a
-    bne @loc_C1F096
+    bne @notChar1
     lda z:controllerCharMask
-    bra @loc_C1F09F
-@loc_C1F096:
+    bra @storeCharMask
+@notChar1:
     dec a
-    bne @loc_C1F09D
+    bne @char2Mask
     lda z:controllerCharMask+1
-    bra @loc_C1F09F
-@loc_C1F09D:
+    bra @storeCharMask
+@char2Mask:
     lda z:controllerCharMask+2
-@loc_C1F09F:
+@storeCharMask:
     sta z:ram_7E0003
     lda z:ram_7E0002
-    beq @loc_C1F0AB
+    beq @testNone
     and z:ram_7E0003
-    bne @loc_C1F0B9
-    beq @loc_C1F0AF
-@loc_C1F0AB:
+    bne @matched
+    beq @notMatched
+@testNone:
     lda z:ram_7E0003
-    beq @loc_C1F0B9
-@loc_C1F0AF:
+    beq @matched
+@notMatched:
     rep #$20
     .a16
     lda z:eventScriptPtr
     clc
     adc #$0004
-    bra @loc_C1F0C1
-@loc_C1F0B9:
+    bra @storePtr
+@matched:
     rep #$20
     lda z:eventScriptPtr
     clc
     adc #$0002
-@loc_C1F0C1:
+@storePtr:
     sta z:eventScriptPtr
     brl Event_Update
 
@@ -2065,15 +2066,15 @@ Event_OpIfPlayerCount:
     .i8
     ldx #$00
     lda z:controllerCharMask
-    beq @loc_C1F0D7
+    beq @haveCount
     inx
     lda z:controllerCharMask+1
-    beq @loc_C1F0D7
+    beq @haveCount
     inx
     lda z:controllerCharMask+2
-    beq @loc_C1F0D7
+    beq @haveCount
     inx
-@loc_C1F0D7:
+@haveCount:
     txa
     rep #$10
     .i16
@@ -2081,10 +2082,10 @@ Event_OpIfPlayerCount:
     iny
     iny
     cmp z:eventOperand
-    beq @loc_C1F0E4
+    beq @storePtr
     iny
     iny
-@loc_C1F0E4:
+@storePtr:
     sty z:eventScriptPtr
     brl Event_Update
 
@@ -2147,9 +2148,9 @@ Event_OpDrawMapPiece:
     rep #$20
     .a16
     and #$7FFF
-    bcc @loc_C1F137
+    bcc @storeWord
     ora #$8000
-@loc_C1F137:
+@storeWord:
     lsr a
     sta z:ram_7E0012
     clc
@@ -2180,14 +2181,14 @@ Event_OpIfFlagInRange:
     iny
     lda a:.loword(eventFlags),x
     cmp z:ram_7E0001
-    bcc @loc_C1F168
+    bcc @outOfRange
     cmp z:ram_7E0000
-    beq @loc_C1F16A
-    bcc @loc_C1F16A
-@loc_C1F168:
+    beq @storePtr
+    bcc @storePtr
+@outOfRange:
     iny
     iny
-@loc_C1F16A:
+@storePtr:
     sty z:eventScriptPtr
     brl Event_Update
 
@@ -2213,46 +2214,46 @@ Event_CombineFlag:
     lsr a
     lsr a
     lsr a
-    bcs @loc_C1F199
+    bcs @opBit3Or
     lsr a
-    bcs @loc_C1F193
+    bcs @opBit4Or
     lsr a
-    bcc @loc_C1F1A1
+    bcc @testWrite
     lda z:eventOperand
     eor z:ram_7E0002
-    bra @loc_C1F19D
-@loc_C1F193:
+    bra @storeResult
+@opBit4Or:
     lda z:eventOperand
     ora z:ram_7E0002
-    bra @loc_C1F19D
-@loc_C1F199:
+    bra @storeResult
+@opBit3Or:
     lda z:eventOperand
     ora z:ram_7E0002
-@loc_C1F19D:
+@storeResult:
     and #$0F
     sta z:ram_7E0002
-@loc_C1F1A1:
+@testWrite:
     lda z:eventOperand
-    bpl @loc_C1F1AF
+    bpl @testResult
     lda a:.loword(eventFlags),x
     and #$F0
     ora z:ram_7E0002
     sta a:.loword(eventFlags),x
-@loc_C1F1AF:
+@testResult:
     lda z:ram_7E0002
-    beq @loc_C1F1BD
+    beq @done
     rep #$20
     .a16
     lda z:eventScriptPtr
     clc
     adc #$0003
     bra Event_StorePtrContinue
-@loc_C1F1BD:
+@done:
     rts
 
-; No static reference (tier 2): steps eventScriptPtr over a 5-byte instruction and continues;
-; left automatic (which jump opcode's fall-through it is was not found).
-sub_C1F1BE:
+; No static reference (tier 2): steps eventScriptPtr over a 5-byte instruction and continues into
+; Event_StorePtrContinue (which jump opcode's fall-through it was is not known).
+Unused_Event_SkipFiveBytes:
     rep #$20
     .a16
     lda z:eventScriptPtr
@@ -2314,15 +2315,15 @@ Event_OpIfActorByte:
     ldx z:eventTriggerActor
     lda z:eventOperand
     and #$00FF
-    beq @loc_C1F20F
+    beq @haveActor
     ldx z:eventOtherActor
     cmp #$0080
-    bcs @loc_C1F20F
+    bcs @haveActor
     dec a
     asl a
     xba
     tax
-@loc_C1F20F:
+@haveActor:
     txa
     ora #$0100
     sep #$20
@@ -2334,58 +2335,58 @@ Event_OpIfActorByte:
     lda z:eventOpcode
     and #$07
     dec a
-    beq @loc_C1F240
+    beq @opGreaterEqual
     dec a
-    beq @loc_C1F248
+    beq @opLessEqual
     dec a
-    beq @loc_C1F252
+    beq @opAnd
     dec a
-    beq @loc_C1F25A
+    beq @opOr
     dec a
-    beq @loc_C1F238
+    beq @opNotEqual
     lda z:ifFieldValue
     cmp z:ifCompareValue
-    beq @loc_C1F26C
-    bra @loc_C1F260
-@loc_C1F238:
+    beq @conditionTrue
+    bra @conditionFalse
+@opNotEqual:
     lda z:ifFieldValue
     eor z:ifCompareValue
-    bne @loc_C1F26C
-    beq @loc_C1F260
-@loc_C1F240:
+    bne @conditionTrue
+    beq @conditionFalse
+@opGreaterEqual:
     lda z:ifFieldValue
     cmp z:ifCompareValue
-    bcs @loc_C1F26C
-    bcc @loc_C1F260
-@loc_C1F248:
+    bcs @conditionTrue
+    bcc @conditionFalse
+@opLessEqual:
     lda z:ifFieldValue
     cmp z:ifCompareValue
-    beq @loc_C1F26C
-    bcs @loc_C1F260
-    bcc @loc_C1F26C
-@loc_C1F252:
+    beq @conditionTrue
+    bcs @conditionFalse
+    bcc @conditionTrue
+@opAnd:
     lda z:ifFieldValue
     and z:ifCompareValue
-    bne @loc_C1F26C
-    beq @loc_C1F260
-@loc_C1F25A:
+    bne @conditionTrue
+    beq @conditionFalse
+@opOr:
     lda z:ifFieldValue
     ora z:ifCompareValue
-    bne @loc_C1F26C
-@loc_C1F260:
+    bne @conditionTrue
+@conditionFalse:
     rep #$20
     .a16
     lda z:eventScriptPtr
     clc
     adc #$0006
     sta z:eventScriptPtr
-    bra @loc_C1F274
-@loc_C1F26C:
+    bra @storePtr
+@conditionTrue:
     rep #$20
     lda z:eventScriptPtr
     clc
     adc #$0004
-@loc_C1F274:
+@storePtr:
     sta z:eventScriptPtr
     brl Event_Update
 
@@ -2415,9 +2416,9 @@ Event_OpText:
     sta z:eventState
     rts
 
-; From Map_Load: clears screenEffects bit 4 (colour-math timer) and runs sub_C1F2AC with DB = $7E.
-; Left automatic: the use of the 7E:05D0 table it installs was not found. RTL.
-sub_C1F29C:
+; From Map_Load: clears screenEffects bit 4 (colour-math timer) and runs Field_CopyDialogueWindowHdma
+; with DB = $7E. Entered with jsl, returns with rtl.
+Field_InitDialogueWindowHdma:
     sep #$20
     .a8
     phb
@@ -2426,14 +2427,14 @@ sub_C1F29C:
     plb
     lda #$10
     trb z:screenEffects
-    jsr sub_C1F2AC
+    jsr Field_CopyDialogueWindowHdma
     plb
     rtl
 
-; Copies bgPaletteShadow colours 1-7 to bgPaletteCopy, then 40 bytes from data_C1F3C9 to 7E:05D0
-; (mvn; the data has the shape of an HDMA table: counts $7F/$8F with addresses in $06xx). The copy
-; runs past the table's typed end into the code after it. Left automatic: reader of 7E:05D0 not found.
-sub_C1F2AC:
+; Copies bgPaletteShadow colours 1-7 to bgPaletteCopy, then the HDMA tables Field_DialogueWindowHdma
+; to 7E:05D0 (mvn, 40 bytes; the copy runs 7 bytes past the tables into the code after them), the
+; tables Field_NmiDialogueWindow uses for the open dialogue window. Needs DB = $7E.
+Field_CopyDialogueWindowHdma:
     rep #$20
     .a16
     lda a:bgPaletteShadow+2
@@ -2453,19 +2454,19 @@ sub_C1F2AC:
     phb
     rep #$30
     .i16
-    ldx #.loword(data_C1F3C9)
+    ldx #.loword(Field_DialogueWindowHdma)
     ldy #$05D0
     lda #$0027
-    mvn data_C1F3C9,$7E0000
+    mvn Field_DialogueWindowHdma,$7E0000
     plb
     rts
 
 ; Wait $80: until the party has gathered.
 Event_WaitGather:
     lda z:eventGatherPending
-    beq @loc_C1F2EE
+    beq @gathered
     rts
-@loc_C1F2EE:
+@gathered:
     .a8
     lda #$01
     sta z:eventState
@@ -2474,9 +2475,9 @@ Event_WaitGather:
 ; Wait $81: until the text is printed; the script continues after it.
 Event_WaitText:
     lda z:textBusy
-    beq @loc_C1F2FA
+    beq @textDone
     rts
-@loc_C1F2FA:
+@textDone:
     lda a:textStreamPtr
     sta z:eventScriptPtr
     lda a:textStreamPtr+1
@@ -2491,9 +2492,9 @@ Event_WaitText:
 ; Wait $82: until eventWaitTimer runs out.
 Event_WaitTimer:
     dec z:eventWaitTimer
-    beq @loc_C1F315
+    beq @expired
     rts
-@loc_C1F315:
+@expired:
     .a8
     lda #$01
     sta z:eventState
@@ -2505,21 +2506,21 @@ Event_WaitButton:
     .i16
     ldx z:eventTriggerActor
     lda a:.loword(actors+Actor::controllerMask),x
-    beq @loc_C1F32C
+    beq @haveController
     dec a
     .a8
     cmp #$03
-    bne @loc_C1F32C
+    bne @haveController
     lda #$02
-@loc_C1F32C:
+@haveController:
     sep #$10
     .i8
     tax
     lda #$FC
     bit z:controllerNewButtons,x
-    bne @loc_C1F336
+    bne @pressed
     rts
-@loc_C1F336:
+@pressed:
     lda #$00
     sta z:controllerNewButtons,x
     lda #$01
@@ -2539,19 +2540,19 @@ Event_WaitMovesDone:
     .i16
     ldx #$1600
     bit z:mapEntityMode
-    bpl @loc_C1F35B
+    bpl @nextActor
     ldx #$0A00
     bit z:objectSetupMode
-    bpl @loc_C1F35B
+    bpl @nextActor
     ldx #$0400
-@loc_C1F35B:
+@nextActor:
     lda a:.loword(actors+Actor::slotState),x
-    beq @loc_C1F368
-    bmi @loc_C1F368
+    beq @actorDone
+    bmi @actorDone
     lda a:.loword(actors+Actor::scriptedActionPending),x
-    beq @loc_C1F368
+    beq @actorDone
     rts
-@loc_C1F368:
+@actorDone:
     rep #$20
     .a16
     txa
@@ -2560,7 +2561,7 @@ Event_WaitMovesDone:
     tax
     sep #$20
     .a8
-    bpl @loc_C1F35B
+    bpl @nextActor
     lda #$01
     sta z:eventState
     brl Event_Update
@@ -2570,9 +2571,9 @@ Event_WaitScreenRequest:
     lda z:screenEffects
     .a8
     bit #$08
-    beq @loc_C1F382
+    beq @served
     rts
-@loc_C1F382:
+@served:
     lda #$01
     sta z:eventState
     brl Event_Update
@@ -2615,7 +2616,11 @@ Event_ResetActorState:
     stz a:.loword(actors+99),x
     rts
 
-data_C1F3C9:
+; Two HDMA tables, copied to 7E:05D0 by Field_CopyDialogueWindowHdma (the 40-byte copy takes 7 bytes
+; of the code after them). Field_NmiDialogueWindow points channel 1 (indirect, two writes to CGDATA)
+; at 7E:05D0 and channel 0 (CGADD) at 7E:05DB while the dialogue window is open: the first table
+; reads $0620, $0620, then 15 lines from bgPaletteCopy+2; the second writes CGADD $10, $10, then 1-15.
+Field_DialogueWindowHdma:
     .byte $7F, $20, $06, $20, $20, $06, $8F, $02, $DE, $00, $00
     .byte $7F, $10, $20, $10, $8F, $01, $02, $03, $04, $05, $06
     .byte $07, $08, $09, $0A, $0B, $0C, $0D, $0E, $0F, $00, $00

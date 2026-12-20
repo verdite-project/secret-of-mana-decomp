@@ -267,3 +267,14 @@ C0:5D33 head Zeroes the 30-byte record at battleMessages + Y.
 C0:5D46 head Clears the battle message queue and, for the three characters, pending changes, hits
 C0:5D46 head and the flinch / unconscious / spaced-out / transformed statuses; characters no
 C0:5D46 head controller drives (or under $4160 statuses) get AI reaction 1. Far, also from C0:0060.
+C0:381B head -> Combat_NoOp (a bare RTL); reached from Stub_Combat_NoOp.
+C0:382A head -> Combat_NoOp; reached from Stub_Combat_NoOpB (no caller).
+C0:3830 head -> Combat_NoOp; no stub of the public table leads here.
+C0:3833 head -> Combat_NoOp; no stub of the public table leads here.
+C0:3836 head -> Combat_NoOp; no stub of the public table leads here.
+C0:3839 head -> Combat_NoOp; no stub of the public table leads here.
+C0:3851 head -> Combat_NoOp; reached from Stub_Combat_NoOpC (no caller).
+C0:3F27 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
+C0:4459 head REP #$10 falling into the next routine; nothing branches, jumps or points here.
+C0:457A head REP #$10 falling into the next routine; nothing branches, jumps or points here.
+C0:4BF7 head REP #$10 falling into the next routine; nothing branches, jumps or points here.

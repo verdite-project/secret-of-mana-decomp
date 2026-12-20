@@ -1046,9 +1046,8 @@ Mantis_ChooseAttackMetal:
     lda f:ScriptedObj_ConstPool+16,x
     clc
     rts
-
-; Stray RTS between Mantis_ChooseAttackMetal and MantisProp_Update; nothing refers to it.
-sub_C23E26:
+    ; Lone RTS after the routine's last return; nothing branches, jumps or points here.
+@unreachedRts:
     rts
 
 ; Handler of the object Mantis_Init spawns: MantisProp_States[state].
@@ -1932,9 +1931,8 @@ Minotaur_ChooseAttack:
 @noAttack:
     sec
     rts
-
-; Stray RTS before Minotaur_OnDeath; nothing refers to it.
-sub_C24411:
+    ; Lone RTS after the routine's last return; nothing branches, jumps or points here.
+@unreachedRts:
     rts
 
 ; Minotaur deathRoutine: nothing.
@@ -2679,7 +2677,7 @@ Tropicallo_TestDead:
 
 ; Carry set (knock-back started) on a hit (sub_C2051C, SetupObj_TakeHitReaction).
 Tropicallo_TestHit:
-    jsr sub_C2051C
+    jsr SetupObj_TakeEntityOffsetHigh
     jsr SetupObj_TakeHitReaction
     bcc Tropicallo_TestHitDone
 
@@ -2895,7 +2893,7 @@ Brambler_Start:
     sep #$20
     .a8
     stz a:$0046,x
-    stz a:$0047,x
+    stz a:Actor::colorCycle2Delay,x
     stz a:Actor::typeRecord+4,x
     lda #$01
     sta a:Actor::facing,x
@@ -3224,7 +3222,7 @@ Brambler_DeathTiles:
 
 ; Carry set (state 7) on a hit or when the parent is in state $0F.
 Brambler_TestHit:
-    jsr sub_C2051C
+    jsr SetupObj_TakeEntityOffsetHigh
     jsr SetupObj_TakeHitReaction
     bcs @hit
     lda a:SetupObject::params,x

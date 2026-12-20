@@ -499,3 +499,14 @@ C1:4B43 local   minusOne
 C1:4B52 local   zero
 C1:4B55 local   return
 # --- end of local labels (loc-b)
+C1:2728 local   unreachedRts
+C1:2729 routine Unused_OldCopy_Ai_HighestSetBit
+C1:275A routine Unused_OldCopy_Ai_Random
+C1:276F routine Unused_OldCopy2_Ai_HighestSetBit
+C1:2787 routine Unused_OldCopy_Ai_CommitCallDepth
+C1:279F routine Unused_OldCopy2_Ai_Random
+C1:27B4 routine Unused_OldCopy3_Ai_HighestSetBit
+C1:286C routine Unused_Fx_FindFreeDmaGroup
+C1:3312 routine Unused_Fx_DimRingMenuPalette
+C1:331F routine Unused_Fx_RestoreRingMenuPalette
+C1:479D routine Unused_Fx_CopyBytesLong

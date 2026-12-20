@@ -6,9 +6,9 @@
 
 .segment "BANK_DE"
 
-data_DE0000:
+Gfx_MapTiles4bppPart3:
     .incbin "assets/gfx/bg/DE0000.bin"
     .res 1024, $FF
 
-data_DE7460:
+Gfx_MapTiles4bppPart4:
     .incbin "assets/gfx/bg/DE7460.bin"

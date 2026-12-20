@@ -100,3 +100,8 @@
 7E:0012 2 boxASize               scope=partyContact note=half width, half height of the first box; Collision_TestBoxOverlap replaces it with (boxASize + boxBSize) / 2
 7E:0014 2 boxBOffset             scope=partyContact note=signed x, y offset of the second box
 7E:0016 2 boxBSize               scope=partyContact note=half width, half height of the second box
+# --- Camera_BuildSavedState (ctx3-a)
+7E:0000 2 centreShiftX1          in=Camera_BuildSavedState note=actor screenX - 128: how far layer 1 moves to centre the actor; 0 when layerScrollState (x) has no scroll mode
+7E:0002 2 centreShiftY1          in=Camera_BuildSavedState note=actor screenY - 112, for layer 1 y (layerScrollState+16)
+7E:0004 2 centreShiftX2          in=Camera_BuildSavedState note=the x shift for layer 2 (layerScrollState+32)
+7E:0006 2 centreShiftY2          in=Camera_BuildSavedState note=the y shift for layer 2 (layerScrollState+48)

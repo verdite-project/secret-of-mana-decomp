@@ -49,7 +49,7 @@ Pic_RequestRow:
     jsr Msg_Send
     jsr Msg_Receive
     lda a:MsgRecord::payload,x
-    beq @loc_7E9FFC
+    beq @freeReply
     phx
     jsr Pic_UploadPalette
     lda z:$03
@@ -70,7 +70,7 @@ Pic_RequestRow:
     tax
     jsr Pic_StartRowTiles
     plx
-@loc_7E9FFC:
+@freeReply:
     jsr Msg_Free
     plb
     sep #$20
@@ -117,21 +117,21 @@ Pic_Decode:
     stz a:$0114
     stz z:$03
     lda #$0000
-@loc_7EA039:
+@rowLoop:
     ldx z:$05
     jsr Pic_RequestRow
     lda #$0010
     sta z:$01
-@loc_7EA043:
+@macroblockLoop:
     jsr Pic_DecodeMacroblock
     jsr Pic_ConvertMacroblock
     dec z:$01
-    bne @loc_7EA043
+    bne @macroblockLoop
     lda z:$03
     inc a
     sta z:$03
     cmp #$000C
-    bne @loc_7EA039
+    bne @rowLoop
     plb
     tsc
     clc
@@ -226,7 +226,7 @@ Huff_BuildTree:
     clc
     adc #$03FC
     sta z:$0A
-@loc_7EA0C8:
+@nodeLoop:
     stx z:$08
     lda [$01],y
     iny
@@ -239,13 +239,13 @@ Huff_BuildTree:
     clc
     adc z:$08
     cmp z:$0A
-    bcc @loc_7EA0E4
+    bcc @storeZeroChild
     sec
     sbc z:$0A
     lsr a
     clc
     adc z:$0A
-@loc_7EA0E4:
+@storeZeroChild:
     sta a:HuffNode::zeroChild,x
     lda z:$0D
     and #$00FF
@@ -255,24 +255,24 @@ Huff_BuildTree:
     clc
     adc z:$08
     cmp z:$0A
-    bcc @loc_7EA0FD
+    bcc @storeOneChild
     sec
     sbc z:$0A
     lsr a
     clc
     adc z:$0A
-@loc_7EA0FD:
+@storeOneChild:
     sta a:HuffNode::oneChild,x
     clc
     txa
     adc #$0004
     tax
     dec z:$04
-    bne @loc_7EA0C8
+    bne @nodeLoop
     lda z:$06
     sta z:$04
     ldx z:$0A
-@loc_7EA110:
+@leafLoop:
     lda [$01],y
     iny
     and #$00FF
@@ -280,7 +280,7 @@ Huff_BuildTree:
     inx
     inx
     dec z:$04
-    bne @loc_7EA110
+    bne @leafLoop
     lda [$01]
     plb
     sta $0C,s
@@ -339,10 +339,10 @@ Huff_DecodeSymbol:
     lda a:HuffReader::pointer+2,x
     sta z:$03
     ldy a:.loword(huffTree)
-@loc_7EA166:
+@bitLoop:
     lda a:HuffReader::bitsLeft,x
     bit #$00FF
-    bne @loc_7EA17F
+    bne @takeBit
     clc
     adc #$0010
     sta a:HuffReader::bitsLeft,x
@@ -351,18 +351,18 @@ Huff_DecodeSymbol:
     sta a:HuffReader::bitBuffer,x
     inc z:$01
     inc z:$01
-@loc_7EA17F:
+@takeBit:
     dec a:HuffReader::bitsLeft,x
     asl a:HuffReader::bitBuffer,x
-    bcc @loc_7EA189
+    bcc @followChild
     iny
     iny
-@loc_7EA189:
+@followChild:
     lda a:$0000,y
     tay
     lda a:$0000,y
     bit #$FF00
-    bne @loc_7EA166
+    bne @bitLoop
     tay
     lda z:$01
     sta a:HuffReader::pointer,x
@@ -395,31 +395,31 @@ Huff_ReadValue:
     plb
     lda a:HuffReader::pendingRun,x
     bit #$80
-    bne @loc_7EA1BF
+    bne @checkRun
     jsr Huff_DecodeSymbol
     sta a:HuffReader::pendingRun,x
-@loc_7EA1BF:
+@checkRun:
     bit #$80
-    beq @loc_7EA1CE
+    beq @literal
     dec a
     sta a:HuffReader::pendingRun,x
     lda #$00
     xba
     lda #$00
-    bra @loc_7EA1DE
-@loc_7EA1CE:
+    bra @return
+@literal:
     bit #$40
-    beq @loc_7EA1DA
+    beq @positive
     ora #$80
     xba
     lda #$FF
     xba
-    bra @loc_7EA1DE
-@loc_7EA1DA:
+    bra @return
+@positive:
     xba
     lda #$00
     xba
-@loc_7EA1DE:
+@return:
     plb
     plp
     pld
@@ -456,14 +456,14 @@ Irq_Install:
     inc a:.loword(irqUseCount)
     lda f:TIMEUP
     lda f:RDNMI
-@loc_7EA221:
+@waitVblankEnd:
     lda f:HVBJOY
     bit #$80
-    bne @loc_7EA221
-@loc_7EA229:
+    bne @waitVblankEnd
+@waitVblank:
     lda f:HVBJOY
     bit #$80
-    beq @loc_7EA229
+    beq @waitVblank
     lda a:.loword(nmitimenShadow)
     ora #$20
     sta a:.loword(nmitimenShadow)
@@ -486,15 +486,15 @@ Irq_Release:
     pha
     plb
     lda a:.loword(irqUseCount)
-    beq @loc_7EA256
+    beq @disableIrq
     dec a:.loword(irqUseCount)
-    bne @loc_7EA262
-@loc_7EA256:
+    bne @return
+@disableIrq:
     lda a:.loword(nmitimenShadow)
     and #$DF
     sta a:.loword(nmitimenShadow)
     sta f:NMITIMEN
-@loc_7EA262:
+@return:
     plb
     plp
     pld
@@ -524,9 +524,9 @@ Irq_Handler:
     sep #$20
     .a8
     lda a:.loword(irqUseCount)
-    bne @loc_7EA286
-    jmp @loc_7EA2E2
-@loc_7EA286:
+    bne @serviceIrq
+    jmp @return
+@serviceIrq:
     lda z:<TIMEUP
     lda a:.loword(nmitimenShadow)
     ora #$80
@@ -537,10 +537,10 @@ Irq_Handler:
     jsr Ppu_CountQueued
     pha
     jsr Timer_TickBeforeVblank
-@loc_7EA29F:
+@waitNmi:
     lda z:<RDNMI
     and #$80
-    beq @loc_7EA29F
+    beq @waitNmi
     lda z:<RDNMI
     lda #$00
     xba
@@ -562,12 +562,12 @@ Irq_Handler:
     sta z:<NMITIMEN
     jsr Task_Preempt
     cpx #$0000
-    beq @loc_7EA2E2
+    beq @return
     phx
     jsr Task_GetCurrentId
     plx
     jsr Msg_SendFront
-@loc_7EA2E2:
+@return:
     rep #$20
     .a16
     ply
@@ -675,7 +675,7 @@ Joy_Claim:
     sta z:$02
     pla
     cmp #$05
-    bcs @loc_7EA385
+    bcs @claimAll
     rep #$20
     .a16
     and #$00FF
@@ -690,12 +690,12 @@ Joy_Claim:
     .a8
     lda z:$02
     sta a:JoyPadRecord::owner,x
-    bra @loc_7EA39F
-@loc_7EA385:
+    bra @return
+@claimAll:
     lda #$05
     sta z:$01
     ldx a:.loword(joyPads)
-@loc_7EA38C:
+@claimLoop:
     lda z:$02
     sta a:JoyPadRecord::owner,x
     clc
@@ -707,8 +707,8 @@ Joy_Claim:
     sep #$20
     .a8
     dec z:$01
-    bne @loc_7EA38C
-@loc_7EA39F:
+    bne @claimLoop
+@return:
     plb
     pla
     pla
@@ -740,7 +740,7 @@ Joy_Release:
     sta z:$02
     pla
     cmp #$05
-    bcs @loc_7EA3D7
+    bcs @releaseAll
     rep #$20
     .a16
     and #$00FF
@@ -754,17 +754,17 @@ Joy_Release:
     sep #$20
     .a8
     stz a:JoyPadRecord::owner,x
-    bra @loc_7EA3F6
-@loc_7EA3D7:
+    bra @return
+@releaseAll:
     lda #$05
     sta z:$01
     ldx a:.loword(joyPads)
-@loc_7EA3DE:
+@releaseLoop:
     lda z:$02
     cmp a:JoyPadRecord::owner,x
-    bne @loc_7EA3E8
+    bne @nextPad
     stz a:JoyPadRecord::owner,x
-@loc_7EA3E8:
+@nextPad:
     clc
     rep #$20
     .a16
@@ -774,8 +774,8 @@ Joy_Release:
     sep #$20
     .a8
     dec z:$01
-    bne @loc_7EA3DE
-@loc_7EA3F6:
+    bne @releaseLoop
+@return:
     plb
     pla
     pla
@@ -809,7 +809,7 @@ Joy_SetMask:
     stx z:$01
     and #$00FF
     cmp #$0005
-    bcs @loc_7EA42F
+    bcs @ownedPads
     asl a
     asl a
     asl a
@@ -819,28 +819,28 @@ Joy_SetMask:
     tax
     lda z:$01
     sta a:JoyPadRecord::pressMask,x
-    bra @loc_7EA455
-@loc_7EA42F:
+    bra @return
+@ownedPads:
     jsr Task_GetCurrentId
     and #$00FF
     sta z:$03
     ldy #$0005
     ldx a:.loword(joyPads)
-@loc_7EA43D:
+@padLoop:
     lda a:JoyPadRecord::owner,x
     and #$00FF
     cmp z:$03
-    bne @loc_7EA44C
+    bne @nextPad
     lda z:$01
     sta a:JoyPadRecord::pressMask,x
-@loc_7EA44C:
+@nextPad:
     clc
     txa
     adc #$0010
     tax
     dey
-    bne @loc_7EA43D
-@loc_7EA455:
+    bne @padLoop
+@return:
     plb
     sep #$20
     .a8
@@ -880,7 +880,7 @@ Joy_SetSecondMask:
     stx z:$01
     and #$00FF
     cmp #$0005
-    bcs @loc_7EA492
+    bcs @ownedPads
     asl a
     asl a
     asl a
@@ -890,28 +890,28 @@ Joy_SetSecondMask:
     tax
     lda z:$01
     sta a:JoyPadRecord::releaseMask,x
-    bra @loc_7EA4B8
-@loc_7EA492:
+    bra @return
+@ownedPads:
     jsr Task_GetCurrentId
     and #$00FF
     sta z:$03
     ldy #$0005
     ldx a:.loword(joyPads)
-@loc_7EA4A0:
+@padLoop:
     lda a:JoyPadRecord::owner,x
     and #$00FF
     cmp z:$03
-    bne @loc_7EA4AF
+    bne @nextPad
     lda z:$01
     sta a:JoyPadRecord::releaseMask,x
-@loc_7EA4AF:
+@nextPad:
     clc
     txa
     adc #$0010
     tax
     dey
-    bne @loc_7EA4A0
-@loc_7EA4B8:
+    bne @padLoop
+@return:
     plb
     sep #$20
     .a8
@@ -981,49 +981,49 @@ Joy_PollTapStatus:
     sta f:WRIO
     sta z:$16
     ldy #$0008
-@loc_7EA500:
+@pollPort1High:
     lda z:$16
     and #$02
-    beq @loc_7EA509
+    beq @port1HighDone
     dey
-    bne @loc_7EA500
-@loc_7EA509:
+    bne @pollPort1High
+@port1HighDone:
     pha
     ldy #$0008
-@loc_7EA50D:
+@pollPort2High:
     lda z:$17
     and #$02
-    beq @loc_7EA516
+    beq @combineHigh
     dey
-    bne @loc_7EA50D
-@loc_7EA516:
+    bne @pollPort2High
+@combineHigh:
     asl a
     ora $01,s
     sta $01,s
     stz z:$16
     ldy #$0008
-@loc_7EA520:
+@pollPort1Low:
     lda z:$16
     and #$02
-    beq @loc_7EA52F
+    beq @port1LowDone
     dey
-    bne @loc_7EA520
+    bne @pollPort1Low
     eor #$FF
     and $01,s
     sta $01,s
-@loc_7EA52F:
+@port1LowDone:
     ldy #$0008
-@loc_7EA532:
+@pollPort2Low:
     lda z:$17
     and #$02
-    beq @loc_7EA542
+    beq @storeStatus
     dey
-    bne @loc_7EA532
+    bne @pollPort2Low
     asl a
     eor #$FF
     and $01,s
     sta $01,s
-@loc_7EA542:
+@storeStatus:
     pla
     asl a
     asl a
@@ -1031,10 +1031,10 @@ Joy_PollTapStatus:
     asl a
     asl a
     cmp a:.loword(joyTapStatus)
-    beq @loc_7EA570
+    beq @return
     sta a:.loword(joyTapStatus)
     lda a:.loword(joyNotifyTask)
-    beq @loc_7EA570
+    beq @return
     jsr Msg_Alloc
     lda #$FE
     sta a:MsgRecord::kind,x
@@ -1045,7 +1045,7 @@ Joy_PollTapStatus:
     lda a:.loword(joyNotifyTask)
     jsr Msg_Send
     lda a:.loword(joyTapStatus)
-@loc_7EA570:
+@return:
     plp
     pld
     rts
@@ -1128,7 +1128,7 @@ Joy_ReadPort1Serial:
     sta f:WRIO
     lda #$10
     sta z:$01
-@loc_7EA5D6:
+@bitLoop:
     lda a:$4016
     ror a
     rep #$20
@@ -1139,7 +1139,7 @@ Joy_ReadPort1Serial:
     sep #$20
     .a8
     dec z:$01
-    bne @loc_7EA5D6
+    bne @bitLoop
     lda #$FF
     sta f:WRIO
     rep #$20
@@ -1170,7 +1170,8 @@ Joy_ReadPort1None:
     pld
     rts
 
-data_7EA60D:
+; Readers of port 1 by multitap mode (Joy_ReadPad): auto, data 2, serial, none.
+Joy_Port1ReadHandlers:
     .addr .loword(Joy_ReadPort1Auto)
     .addr .loword(Joy_ReadPort1Data2)
     .addr .loword(Joy_ReadPort1Serial)
@@ -1254,7 +1255,7 @@ Joy_ReadPort2Serial:
     sta f:WRIO
     lda #$10
     sta z:$01
-@loc_7EA678:
+@bitLoop:
     lda a:$4017
     ror a
     rep #$20
@@ -1265,7 +1266,7 @@ Joy_ReadPort2Serial:
     sep #$20
     .a8
     dec z:$01
-    bne @loc_7EA678
+    bne @bitLoop
     lda #$FF
     sta f:WRIO
     rep #$20
@@ -1296,7 +1297,8 @@ Joy_ReadPort2None:
     pld
     rts
 
-data_7EA6AF:
+; Readers of port 2 by multitap mode (Joy_ReadPad): auto, data 2, serial, none.
+Joy_Port2ReadHandlers:
     .addr .loword(Joy_ReadPort2Auto)
     .addr .loword(Joy_ReadPort2Data2)
     .addr .loword(Joy_ReadPort2Serial)
@@ -1312,12 +1314,12 @@ Joy_ReadPad:
     .a8
     lda a:.loword(joyTapStatus)
     bit #$40
-    beq @loc_7EA6D8
+    beq @checkPort2Tap
     cpx #$0008
-    bcs @loc_7EA6CE
-    jsr (.loword(data_7EA60D),x)
-    bra @loc_7EA6FC
-@loc_7EA6CE:
+    bcs @pastPort1Tap
+    jsr (.loword(Joy_Port1ReadHandlers),x)
+    bra @return
+@pastPort1Tap:
     sec
     rep #$20
     .a16
@@ -1326,30 +1328,30 @@ Joy_ReadPad:
     tax
     sep #$20
     .a8
-@loc_7EA6D8:
+@checkPort2Tap:
     cpx #$0000
-    beq @loc_7EA6E8
+    beq @plainPad
     bit #$80
-    beq @loc_7EA6E8
+    beq @plainPad
     dex
     dex
-    jsr (.loword(data_7EA6AF),x)
-    bra @loc_7EA6FC
-@loc_7EA6E8:
+    jsr (.loword(Joy_Port2ReadHandlers),x)
+    bra @return
+@plainPad:
     rep #$20
     .a16
     cpx #$0002
-    beq @loc_7EA6F1
-    bcs @loc_7EA6F7
-@loc_7EA6F1:
+    beq @readJoyRegister
+    bcs @noPad
+@readJoyRegister:
     lda f:JOY1L,x
-    bra @loc_7EA6FA
-@loc_7EA6F7:
+    bra @restoreWidth
+@noPad:
     lda #$0001
-@loc_7EA6FA:
+@restoreWidth:
     sep #$20
     .a8
-@loc_7EA6FC:
+@return:
     plp
     pld
     rts
@@ -1375,31 +1377,31 @@ Joy_Update:
     .a16
     lda a:.loword(nmitimenShadow)
     and #$0001
-    bne @loc_7EA71E
-    jmp @loc_7EA80A
-@loc_7EA71E:
+    bne @pollPads
+    jmp @return
+@pollPads:
     jsr Joy_PollTapStatus
     lda #$0005
     sta z:$01
     ldx #$0000
     ldy a:.loword(joyPads)
-@loc_7EA72C:
+@padLoop:
     stx z:$07
     sty z:$09
     jsr Joy_ReadPad
     cmp #$3030
-    beq @loc_7EA740
+    beq @softReset
     bit #$000F
-    beq @loc_7EA74B
-    jmp @loc_7EA7E9
-@loc_7EA740:
+    beq @padPresent
+    jmp @noPad
+@softReset:
     lda #$0000
     pha
-    lda f:data_C0FFFC
+    lda f:Header_ResetVector
     dec a
     pha
     rtl
-@loc_7EA74B:
+@padPresent:
     sta z:$05
     eor #$FFF0
     sta z:$03
@@ -1408,11 +1410,11 @@ Joy_Update:
     and z:$05
     sta a:JoyPadRecord::pressed,y
     and a:JoyPadRecord::pressMask,y
-    beq @loc_7EA798
+    beq @checkReleased
     lda a:JoyPadRecord::owner,y
     and #$00FF
     cmp #$0002
-    bcc @loc_7EA798
+    bcc @checkReleased
     jsr Msg_Alloc
     sep #$20
     .a8
@@ -1433,17 +1435,17 @@ Joy_Update:
     lda a:JoyPadRecord::owner,y
     jsr Msg_Send
     ldy z:$09
-@loc_7EA798:
+@checkReleased:
     lda a:JoyPadRecord::held,y
     eor z:$05
     and z:$03
     sta a:JoyPadRecord::released,y
     and a:JoyPadRecord::releaseMask,y
-    beq @loc_7EA7DE
+    beq @markConnected
     lda a:JoyPadRecord::owner,y
     and #$00FF
     cmp #$0002
-    bcc @loc_7EA7DE
+    bcc @markConnected
     jsr Msg_Alloc
     sep #$20
     .a8
@@ -1464,15 +1466,15 @@ Joy_Update:
     lda a:JoyPadRecord::owner,y
     jsr Msg_Send
     ldy z:$09
-@loc_7EA7DE:
+@markConnected:
     sep #$20
     .a8
     lda #$01
     sta a:JoyPadRecord::connected,y
     rep #$20
     .a16
-    bra @loc_7EA7F4
-@loc_7EA7E9:
+    bra @storeHeld
+@noPad:
     stz z:$05
     sep #$20
     .a8
@@ -1480,7 +1482,7 @@ Joy_Update:
     sta a:JoyPadRecord::connected,y
     rep #$20
     .a16
-@loc_7EA7F4:
+@storeHeld:
     lda z:$05
     sta a:JoyPadRecord::held,y
     ldx z:$07
@@ -1491,9 +1493,9 @@ Joy_Update:
     adc #$0010
     tay
     dec z:$01
-    beq @loc_7EA80A
-    jmp @loc_7EA72C
-@loc_7EA80A:
+    beq @return
+    jmp @padLoop
+@return:
     plb
     tsc
     clc
@@ -1545,14 +1547,14 @@ Task_InitPool:
     stx a:.loword(taskPool)
     stx a:.loword(taskFreeHead)
     ldy #$0013
-@loc_7EA848:
+@linkLoop:
     txa
     clc
     adc #$0010
     sta a:TaskBlock::link,x
     tax
     dey
-    bne @loc_7EA848
+    bne @linkLoop
     stz a:.loword(taskReadyHead)
     stz a:.loword(taskYieldedHead)
     stz a:.loword(taskSlotInUse)
@@ -1619,17 +1621,17 @@ Task_RunScheduler:
     .a16
     lda a:.loword(taskReadyHead)
     sta a:TaskBlock::link,x
-    jmp loc_7EA961
+    jmp Task_Resume
 
 Task_IdleMain:
     rep #$20
     .a16
-@loc_7EA8C0:
+@waitLoop:
     .i16
     ldx #$0000
     jsr Task_WaitMessage
     lda a:.loword(taskLiveCount)
-    bne @loc_7EA8C0
+    bne @waitLoop
     lda a:.loword(schedCallerStack)
     tcs
     jsr Irq_Release
@@ -1652,14 +1654,14 @@ Task_InsertReady:
     lda a:TaskBlock::priority,x
     phx
     ldx #$00A0
-@loc_7EA8E6:
+@findLoop:
     stx z:$01
     ldy a:TaskBlock::link,x
-    beq @loc_7EA8F3
+    beq @insert
     tyx
     cmp a:TaskBlock::priority,x
-    bcs @loc_7EA8E6
-@loc_7EA8F3:
+    bcs @findLoop
+@insert:
     rep #$20
     .a16
     ldx z:$01
@@ -1704,12 +1706,12 @@ Task_Yield:
     sep #$20
     .a8
     ldy a:TaskBlock::messageQueue,x
-    beq @loc_7EA938
+    beq @noMessages
     lda #$02
     sta a:TaskBlock::state,x
     jsr Task_InsertReady
-    bra loc_7EA948
-@loc_7EA938:
+    bra Task_SwitchNext
+@noMessages:
     lda #$04
     sta a:TaskBlock::state,x
     rep #$20
@@ -1718,11 +1720,11 @@ Task_Yield:
     sta a:TaskBlock::link,x
     stx a:.loword(taskYieldedHead)
 
-loc_7EA948:
+Task_SwitchNext:
     rep #$20
     .a16
     ldx a:.loword(taskReadyHead)
-    bne loc_7EA961
+    bne Task_Resume
     sep #$20
     .a8
     .i16
@@ -1734,7 +1736,7 @@ loc_7EA948:
     rep #$20
     .a16
 
-loc_7EA961:
+Task_Resume:
     lda a:TaskBlock::link,x
     sta a:.loword(taskReadyHead)
     stz a:TaskBlock::link,x
@@ -1745,9 +1747,9 @@ loc_7EA961:
     .a8
     lda a:TaskBlock::state,x
     cmp #$08
-    beq @loc_7EA997
+    beq @startEntry
     cmp #$10
-    beq @loc_7EA9A4
+    beq @startFramed
     lda #$01
     sta a:TaskBlock::state,x
     rep #$20
@@ -1762,7 +1764,7 @@ loc_7EA961:
     plp
     pld
     rts
-@loc_7EA997:
+@startEntry:
     .a8
     lda #$01
     sta a:TaskBlock::state,x
@@ -1770,7 +1772,7 @@ loc_7EA961:
     cli
     dec a:.loword(irqWindowCount)
     rtl
-@loc_7EA9A4:
+@startFramed:
     rep #$20
     .a16
     tsc
@@ -1810,7 +1812,7 @@ Task_ReapDead:
     rep #$20
     .a16
     ldx a:.loword(taskDeadHead)
-    beq @loc_7EAA1A
+    beq @return
     lda a:TaskBlock::link,x
     sta a:.loword(taskDeadHead)
     stx z:$01
@@ -1827,15 +1829,15 @@ Task_ReapDead:
     jsr Msg_FreeHeldBy
     ldy z:$01
     ldx a:TaskBlock::privateBlock,y
-    beq @loc_7EAA0C
+    beq @markFree
     jsr Mem_Free
-@loc_7EAA0C:
+@markFree:
     ldx z:$01
     lda #$0000
     sta a:TaskBlock::state,x
     stz a:TaskBlock::id,x
     jsr Task_FreeSlot
-@loc_7EAA1A:
+@return:
     plb
     sep #$20
     .a8
@@ -1861,7 +1863,7 @@ Task_ReturnTrampoline:
     sta a:TaskBlock::link,x
     stx a:.loword(taskDeadHead)
     dec a:.loword(taskLiveCount)
-    jmp loc_7EA948
+    jmp Task_SwitchNext
 
 Task_InitStack:
     phd
@@ -1917,15 +1919,15 @@ Task_AllocSlot:
     stx z:$02
     ldx #$00AA
     ldy #$0014
-@loc_7EAA93:
+@scanLoop:
     lda a:$0000,x
-    beq @loc_7EAAA1
+    beq @claimSlot
     inx
     dey
-    bne @loc_7EAA93
+    bne @scanLoop
     ldx #$0000
-    bra @loc_7EAACC
-@loc_7EAAA1:
+    bra @return
+@claimSlot:
     lda z:$01
     sta a:$0000,x
     tya
@@ -1950,7 +1952,7 @@ Task_AllocSlot:
     sep #$20
     .a8
     ldx z:$02
-@loc_7EAACC:
+@return:
     rep #$20
     .a16
     tsc
@@ -2021,7 +2023,7 @@ Task_Create:
     adc #$0008
     tcs
     ldx a:.loword(taskFreeHead)
-    beq @loc_7EAB7F
+    beq @return
     stx z:$02
     ldy a:TaskBlock::link,x
     sty a:.loword(taskFreeHead)
@@ -2030,9 +2032,9 @@ Task_Create:
     .a8
     lda #$01
     ldx a:.loword(taskCurrent)
-    beq @loc_7EAB45
+    beq @storeCreator
     lda a:TaskBlock::id,x
-@loc_7EAB45:
+@storeCreator:
     ldx z:$02
     sta a:TaskBlock::creatorId,x
     rep #$20
@@ -2057,13 +2059,13 @@ Task_Create:
     ldx z:$02
     sta a:TaskBlock::timer,x
     ldx z:$0C
-    beq @loc_7EAB79
+    beq @storeBlock
     jsr Mem_AllocFilled
-@loc_7EAB79:
+@storeBlock:
     txa
     ldx z:$02
     sta a:TaskBlock::privateBlock,x
-@loc_7EAB7F:
+@return:
     tsc
     clc
     adc #$000D
@@ -2092,11 +2094,11 @@ Task_Spawn:
     sei
     jsr Task_Create
     txa
-    beq @loc_7EABA8
+    beq @return
     jsr Task_InsertReady
     lda a:TaskBlock::id,x
     inc a:.loword(taskLiveCount)
-@loc_7EABA8:
+@return:
     plp
     plb
     plp
@@ -2128,14 +2130,14 @@ Task_WaitOnTimer:
     ldx a:TaskBlock::timer,y
     jsr Timer_Stop
     plx
-    beq loc_7EAC3F
+    beq Task_WaitMessageDone
     lda a:MsgRecord::kind,x
     and #$FF
     cmp #$FF
-    bne @loc_7EABE2
+    bne @return
     jsr Msg_Free
     ldx #$0000
-@loc_7EABE2:
+@return:
     plp
     plb
     plp
@@ -2159,38 +2161,38 @@ Task_WaitMessage:
     php
     sei
     txa
-    bne @loc_7EAC09
+    bne @startTimer
     ldx a:.loword(taskCurrent)
     lda a:TaskBlock::messageQueue,x
-    bne @loc_7EAC13
+    bne @yield
     lda #$FFFF
     sta a:TaskBlock::messageQueue,x
-    bra @loc_7EAC13
-@loc_7EAC09:
+    bra @yield
+@startTimer:
     ldy a:.loword(taskCurrent)
     ldx a:TaskBlock::timer,y
     tay
     jsr Timer_Start
-@loc_7EAC13:
+@yield:
     jsr Task_Yield
     phx
     ldy a:.loword(taskCurrent)
     ldx a:TaskBlock::timer,y
     jsr Timer_Stop
     plx
-    beq loc_7EAC3F
+    beq Task_WaitMessageDone
     lda a:MsgRecord::kind,x
     and #$00FF
     cmp #$00FF
-    bne loc_7EAC3F
+    bne Task_WaitMessageDone
     ldy a:.loword(taskCurrent)
     lda a:TaskBlock::timer,y
     cmp a:MsgRecord::payload+1,x
-    bne loc_7EAC3F
+    bne Task_WaitMessageDone
     jsr Msg_Free
     ldx #$0000
 
-loc_7EAC3F:
+Task_WaitMessageDone:
     plp
     plb
     plp
@@ -2215,10 +2217,10 @@ Task_Preempt:
     sei
     ldx a:.loword(taskCurrent)
     lda a:TaskBlock::messageQueue,x
-    bne @loc_7EAC61
+    bne @yield
     lda #$FFFF
     sta a:TaskBlock::messageQueue,x
-@loc_7EAC61:
+@yield:
     jsr Task_Yield
     plp
     plb
@@ -2240,24 +2242,24 @@ Task_MakeReady:
     plb
     lda a:TaskBlock::state,x
     cmp #$04
-    bne @loc_7EACA8
+    bne @return
     rep #$20
     .a16
     txa
     ldx #$00A2
-@loc_7EAC81:
+@findLoop:
     cmp a:TaskBlock::link,x
-    beq @loc_7EAC96
+    beq @unlink
     ldy a:TaskBlock::link,x
     tyx
-    bne @loc_7EAC81
+    bne @findLoop
     tax
     sep #$20
     .a8
     lda #$80
     sta a:TaskBlock::state,x
-    bra @loc_7EACA8
-@loc_7EAC96:
+    bra @return
+@unlink:
     tay
     lda a:TaskBlock::link,y
     sta a:TaskBlock::link,x
@@ -2266,7 +2268,7 @@ Task_MakeReady:
     sta a:TaskBlock::state,y
     tyx
     jsr Task_InsertReady
-@loc_7EACA8:
+@return:
     plb
     plp
     pld
@@ -2290,11 +2292,11 @@ Task_Kill:
     sei
     jsr Task_FindById
     cpx #$0000
-    beq @loc_7EACCB
+    beq @return
     jsr Task_MakeReady
     lda #$10
     sta a:TaskBlock::state,x
-@loc_7EACCB:
+@return:
     plp
     plb
     plp
@@ -2315,9 +2317,9 @@ Task_GetParentId:
     plb
     lda #$01
     ldx a:.loword(taskCurrent)
-    beq @loc_7EACE5
+    beq @return
     lda a:TaskBlock::creatorId,x
-@loc_7EACE5:
+@return:
     plb
     plp
     pld
@@ -2337,9 +2339,9 @@ Task_GetCurrentId:
     plb
     lda #$01
     ldx a:.loword(taskCurrent)
-    beq @loc_7EACFE
+    beq @return
     lda a:TaskBlock::id,x
-@loc_7EACFE:
+@return:
     plb
     plp
     pld
@@ -2367,24 +2369,24 @@ Task_FindById:
     rep #$20
     .a16
     and #$00FF
-    beq @loc_7EAD36
+    beq @notFound
     sta z:$01
     ldy #$0014
     ldx a:.loword(taskPool)
-@loc_7EAD23:
+@scanLoop:
     lda a:TaskBlock::id,x
     and #$00FF
     cmp z:$01
-    beq @loc_7EAD39
+    beq @return
     clc
     txa
     adc #$0010
     tax
     dey
-    bne @loc_7EAD23
-@loc_7EAD36:
+    bne @scanLoop
+@notFound:
     ldx #$0000
-@loc_7EAD39:
+@return:
     plb
     sep #$20
     .a8
@@ -2493,20 +2495,20 @@ Boot_Init:
     lda #$007E
     ldy #$2000
     xba
-    ora #^data_DCF240
-    ldx #.loword(data_DCF240)
+    ora #^TitleFoliage_Lz
+    ldx #.loword(TitleFoliage_Lz)
     jsl Lz_DecompressFar
     lda #$007E
     ldy #$4000
     xba
-    ora #^data_DCE800
-    ldx #.loword(data_DCE800)
+    ora #^TitleLogo_Lz
+    ldx #.loword(TitleLogo_Lz)
     jsl Lz_DecompressFar
     lda #$007E
     ldy #$4C00
     xba
-    ora #^data_C7C1C0
-    ldx #.loword(data_C7C1C0)
+    ora #^TitleFont_Lz
+    ldx #.loword(TitleFont_Lz)
     jsl Lz_DecompressFar
     lda #$0000
     jsr Ppu_BeginWrite
@@ -2555,11 +2557,11 @@ Title_HandlePause:
     phx
     jsr Joy_GetTapStatus
     and #$40
-    beq @loc_7EAEBD
+    beq @return
     jsr Ppu_GetShadow
     lda a:<INIDISP,x
     cmp #$0F
-    bne @loc_7EAEBD
+    bne @return
     lda #$F6
     sta f:soundCommand
     jsl Sound_Command
@@ -2568,48 +2570,48 @@ Title_HandlePause:
     stx z:$02
     lda #$FF
     sta z:$01
-@loc_7EAE69:
+@toggleMarker:
     lda z:$01
     jsr Title_UpdatePauseMarker
     ldy #$0030
     ldx z:$02
     jsr Timer_Start
-@loc_7EAE76:
+@waitLoop:
     jsr Joy_GetTapStatus
     and #$40
-    beq @loc_7EAEA5
+    beq @unpaused
     jsr Msg_Receive
     lda a:MsgRecord::kind,x
     cmp #$FF
-    beq @loc_7EAE9A
+    beq @timerExpired
     cmp #$FE
-    beq @loc_7EAE95
+    beq @dropPadMessage
     phx
     jsr Task_GetCurrentId
     plx
     jsr Msg_Send
-    bra @loc_7EAE76
-@loc_7EAE95:
+    bra @waitLoop
+@dropPadMessage:
     jsr Msg_Free
-    bra @loc_7EAE76
-@loc_7EAE9A:
+    bra @waitLoop
+@timerExpired:
     jsr Msg_Free
     lda z:$01
     eor #$FF
     sta z:$01
-    bra @loc_7EAE69
-@loc_7EAEA5:
+    bra @toggleMarker
+@unpaused:
     lda z:$01
-    beq @loc_7EAEAE
+    beq @freeTimer
     eor #$FF
     jsr Title_UpdatePauseMarker
-@loc_7EAEAE:
+@freeTimer:
     ldx z:$02
     jsr Timer_Free
     lda #$F7
     sta f:soundCommand
     jsl Sound_Command
-@loc_7EAEBD:
+@return:
     plx
     pla
     pla
@@ -2634,35 +2636,35 @@ Title_WaitForMessage:
     lda #$7F
     pha
     plb
-@loc_7EAECF:
+@waitLoop:
     jsr Title_HandlePause
     cpx #$0000
-    beq @loc_7EAEDC
+    beq @waitTimer
     jsr Task_WaitMessage
-    bra @loc_7EAEDF
-@loc_7EAEDC:
+    bra @checkMessage
+@waitTimer:
     jsr Task_WaitOnTimer
-@loc_7EAEDF:
+@checkMessage:
     cpx #$0000
-    beq @loc_7EAF05
+    beq @timedOut
     lda a:MsgRecord::kind,x
     sec
     sbc #$FE
-    bne @loc_7EAF07
+    bne @return
     lda a:MsgRecord::payload+1,x
     cmp #$01
-    beq @loc_7EAEFB
+    beq @buttonPressed
     jsr Msg_Free
     ldx #$0000
-    bra @loc_7EAECF
-@loc_7EAEFB:
+    bra @waitLoop
+@buttonPressed:
     jsr Msg_Free
     ldx #$0000
     lda #$00
-    bra @loc_7EAF07
-@loc_7EAF05:
+    bra @return
+@timedOut:
     lda #$01
-@loc_7EAF07:
+@return:
     plb
     plp
     pld

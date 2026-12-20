@@ -17,7 +17,8 @@
 .export SetupObj_FindFarthestCharacter, SetupObj_AccelerateInDirection, SetupObj_AimVelocityAtTarget
 .export ScriptedObj_SetThinkDelay, SetupObj_SpawnShadow, SetupObj_SpawnProjectile
 .export SetupObj_SpawnFromRecord, SetupObj_TestDead, SetupObj_TestHitDisplayDone
-.export SetupObj_MoveWithCollision, SetupObj_MoveSubpixelWithCollision, SetupObj_TestLanded
+.export SetupObj_TestEntityOffsetHigh, SetupObj_MoveWithCollision
+.export SetupObj_MoveSubpixelWithCollision, SetupObj_TestLanded
 
 ; Palette task state 0 (SetupObj_PaletteTaskStates): prepares a fade of a whole palette row.
 ; rowAddress = 7E:0600 + 32 * row (low byte of target); splits the row's current colours into
@@ -600,7 +601,7 @@ Math_MultiplySigned8:
     bpl @done
     lda z:<mathResult
     eor #$FF
-    sbc f:$7FFFFF & (data_D682C0+602),x
+    sbc f:$7FFFFF & (Gfx_ObjTiles_Type91+602),x
 @done:
     rts
 
@@ -2354,9 +2355,9 @@ ScriptedObj_CallRoutine:
     sta z:<setupScriptPtr
     jmp (setupScriptPtr)
 
-; Action end test (address in a script at C2:D81C): carry = sub_C2051C (Actor +$35 set, then cleared). Left automatic like sub_C2051C.
-sub_C236B8:
-    jsr sub_C2051C
+; Action end test (the `until` of the action script at C2:D81C): carry = SetupObj_TakeEntityOffsetHigh.
+SetupObj_TestEntityOffsetHigh:
+    jsr SetupObj_TakeEntityOffsetHigh
     rts
 
 ; Moves self by xSpeed / ySpeed (whole pixels): each axis is undone and nudged

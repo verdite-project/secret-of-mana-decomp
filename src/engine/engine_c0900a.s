@@ -24,34 +24,34 @@ WorldMap_AimAtTarget:
     lda z:flightHeading+1
     lsr a
     lda z:autoFlightY
-    bcc @loc_C0901B
+    bcc @setDenominator
     sta z:aimNumerator
     lda z:autoFlightX
-@loc_C0901B:
+@setDenominator:
     sta z:aimDenominator
     stz z:aimSwapped
-@loc_C0901F:
+@reduceLoop:
     lda z:aimNumerator
     cmp #$0100
-    bcs @loc_C0902D
+    bcs @halveBoth
     lda z:aimDenominator
     cmp #$0100
-    bcc @loc_C09033
-@loc_C0902D:
+    bcc @compare
+@halveBoth:
     lsr z:aimNumerator
     lsr z:aimDenominator
-    bra @loc_C0901F
-@loc_C09033:
+    bra @reduceLoop
+@compare:
     lda z:aimNumerator
     cmp z:aimDenominator
-    bcc @loc_C09043
+    bcc @divide
     pha
     lda z:aimDenominator
     sta z:aimNumerator
     pla
     sta z:aimDenominator
     dec z:aimSwapped
-@loc_C09043:
+@divide:
     lda z:aimNumerator
     asl a
     asl a
@@ -72,17 +72,17 @@ WorldMap_AimAtTarget:
     nop
     lda a:RDDIVL
     cmp #$11
-    bcc @loc_C09064
+    bcc @lookUp
     lda #$10
-@loc_C09064:
+@lookUp:
     sep #$10
     .i8
     tax
     lda f:WorldMap_ArctanTable,x
     bit z:aimSwapped
-    bpl @loc_C09071
+    bpl @storeHeading
     eor #$FF
-@loc_C09071:
+@storeHeading:
     sta z:autoFlightHeading
     sta z:flightHeading
     lda z:flightHeading+1
@@ -108,9 +108,9 @@ WorldMap_UpdateMode7:
     .a8
     .i8
     bit z:flightView
-    bpl @loc_C0909E
+    bpl @perspective
     jmp WorldMap_CalcFlatScale
-@loc_C0909E:
+@perspective:
     lda #$00
     sta a:WRDIVL
     lda #$0F
@@ -142,9 +142,9 @@ WorldMap_UpdateMode7:
     sta a:WRDIVB
     sec
     sbc #$18
-    bcs @loc_C090E1
+    bcs @storeLastLine
     lda #$00
-@loc_C090E1:
+@storeLastLine:
     sta z:perspLastLine
     ldy #$00
     ldx #$02
@@ -152,9 +152,9 @@ WorldMap_UpdateMode7:
     bit z:hdmaState
     rep #$20
     .a16
-    bne @loc_C090F2
+    bne @buffer0
     jmp WorldMap_FillPerspectiveTables1Done
-@loc_C090F2:
+@buffer0:
     jsr WorldMap_FillPerspectiveTables0
     ldx #$80
     stx z:hdmaState
@@ -165,16 +165,16 @@ WorldMap_UpdateMode7:
 ; $0C00-$0CC0. In: X = 2, $04-$08 line step, $10 = last line.
 WorldMap_FillPerspectiveTables0:
     lda z:perspLineRow+1
-    sta a:ram_7E1300
-@loc_C090FF:
+    sta a:perspRowLines0
+@upperLoop:
     lda z:perspRowStep
     adc z:perspLineRow
     sta z:perspLineRow
-    bcc @loc_C09109
+    bcc @upperRow
     inc z:perspLineRow+2
-@loc_C09109:
+@upperRow:
     lda z:perspLineRow+1
-    sta a:ram_7E1300,x
+    sta a:perspRowLines0,x
     ldy a:RDDIVL
     sty a:WRMPYA
     ldy z:cosScaled
@@ -189,12 +189,12 @@ WorldMap_FillPerspectiveTables0:
     lsr a
     lsr a
     lsr a
-    bit z:ram_7E004B
-    bpl @loc_C09130
+    bit z:matrixSigns-1
+    bpl @upperCos
     .a16
     eor #$FFFF
-@loc_C09130:
-    sta a:ram_7E1000,x
+@upperCos:
+    sta a:perspM7ALines0,x
     lda a:RDMPYL
     ldy z:perspLineDivisor
     sty a:WRDIVB
@@ -204,31 +204,31 @@ WorldMap_FillPerspectiveTables0:
     lsr a
     lsr a
     lsr a
-    bit z:ram_7E004B
-    bvc @loc_C09154
-    sta a:ram_7E1100,x
+    bit z:matrixSigns-1
+    bvc @upperSinFlip
+    sta a:perspM7BLines0,x
     eor #$FFFF
-    sta a:ram_7E1200,x
+    sta a:perspM7CLines0,x
     inx
     inx
-    bne @loc_C090FF
-    beq @loc_C09161
-@loc_C09154:
-    sta a:ram_7E1200,x
+    bne @upperLoop
+    beq @lowerLoop
+@upperSinFlip:
+    sta a:perspM7CLines0,x
     eor #$FFFF
-    sta a:ram_7E1100,x
+    sta a:perspM7BLines0,x
     inx
     inx
-    bne @loc_C090FF
-@loc_C09161:
+    bne @upperLoop
+@lowerLoop:
     lda z:perspRowStep
     adc z:perspLineRow
     sta z:perspLineRow
-    bcc @loc_C0916B
+    bcc @lowerRow
     inc z:perspLineRow+2
-@loc_C0916B:
+@lowerRow:
     lda z:perspLineRow+1
-    sta a:tileStreamList+192,x
+    sta a:perspRowTail0,x
     ldy a:RDDIVL
     sty a:WRMPYA
     ldy z:cosScaled
@@ -243,11 +243,11 @@ WorldMap_FillPerspectiveTables0:
     lsr a
     lsr a
     lsr a
-    bit z:ram_7E004B
-    bpl @loc_C09192
+    bit z:matrixSigns-1
+    bpl @lowerCos
     eor #$FFFF
-@loc_C09192:
-    sta a:tileStreamList,x
+@lowerCos:
+    sta a:perspM7ATail0,x
     lda a:RDMPYL
     ldy z:perspLineDivisor
     sty a:WRDIVB
@@ -257,24 +257,24 @@ WorldMap_FillPerspectiveTables0:
     lsr a
     lsr a
     lsr a
-    bit z:ram_7E004B
-    bvc @loc_C091B7
-    sta a:tileStreamList+64,x
+    bit z:matrixSigns-1
+    bvc @lowerSinFlip
+    sta a:perspM7BTail0,x
     eor #$FFFF
-    sta a:tileStreamList+128,x
+    sta a:perspM7CTail0,x
     inx
     inx
     cpx z:perspLastLine
-    bcc @loc_C09161
+    bcc @lowerLoop
     rts
-@loc_C091B7:
-    sta a:tileStreamList+128,x
+@lowerSinFlip:
+    sta a:perspM7CTail0,x
     eor #$FFFF
-    sta a:tileStreamList+64,x
+    sta a:perspM7BTail0,x
     inx
     inx
     cpx z:perspLastLine
-    bcc @loc_C09161
+    bcc @lowerLoop
     rts
 
 ; Fills buffer 1 and marks it ready (hdmaState = $84).
@@ -290,16 +290,16 @@ WorldMap_FillPerspectiveTables1Done:
 ; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_FillPerspectiveTables1:
     lda z:perspLineRow+1
-    sta a:ram_7E1700
-@loc_C091D4:
+    sta a:perspRowLines1
+@upperLoop:
     lda z:perspRowStep
     adc z:perspLineRow
     sta z:perspLineRow
-    bcc @loc_C091DE
+    bcc @upperRow
     inc z:perspLineRow+2
-@loc_C091DE:
+@upperRow:
     lda z:perspLineRow+1
-    sta a:ram_7E1700,x
+    sta a:perspRowLines1,x
     ldy a:RDDIVL
     sty a:WRMPYA
     ldy z:cosScaled
@@ -314,12 +314,12 @@ WorldMap_FillPerspectiveTables1:
     lsr a
     lsr a
     lsr a
-    bit z:ram_7E004B
-    bpl @loc_C09205
+    bit z:matrixSigns-1
+    bpl @upperCos
     .a16
     eor #$FFFF
-@loc_C09205:
-    sta a:ram_7E1400,x
+@upperCos:
+    sta a:perspM7ALines1,x
     lda a:RDMPYL
     ldy z:perspLineDivisor
     sty a:WRDIVB
@@ -329,31 +329,31 @@ WorldMap_FillPerspectiveTables1:
     lsr a
     lsr a
     lsr a
-    bit z:ram_7E004B
-    bvc @loc_C09229
-    sta a:ram_7E1500,x
+    bit z:matrixSigns-1
+    bvc @upperSinFlip
+    sta a:perspM7BLines1,x
     eor #$FFFF
-    sta a:ram_7E1600,x
+    sta a:perspM7CLines1,x
     inx
     inx
-    bne @loc_C091D4
-    beq @loc_C09236
-@loc_C09229:
-    sta a:ram_7E1600,x
+    bne @upperLoop
+    beq @lowerLoop
+@upperSinFlip:
+    sta a:perspM7CLines1,x
     eor #$FFFF
-    sta a:ram_7E1500,x
+    sta a:perspM7BLines1,x
     inx
     inx
-    bne @loc_C091D4
-@loc_C09236:
+    bne @upperLoop
+@lowerLoop:
     lda z:perspRowStep
     adc z:perspLineRow
     sta z:perspLineRow
-    bcc @loc_C09240
+    bcc @lowerRow
     inc z:perspLineRow+2
-@loc_C09240:
+@lowerRow:
     lda z:perspLineRow+1
-    sta a:tileStreamList+448,x
+    sta a:perspRowTail1,x
     ldy a:RDDIVL
     sty a:WRMPYA
     ldy z:cosScaled
@@ -368,11 +368,11 @@ WorldMap_FillPerspectiveTables1:
     lsr a
     lsr a
     lsr a
-    bit z:ram_7E004B
-    bpl @loc_C09267
+    bit z:matrixSigns-1
+    bpl @lowerCos
     eor #$FFFF
-@loc_C09267:
-    sta a:tileStreamList+256,x
+@lowerCos:
+    sta a:perspM7ATail1,x
     lda a:RDMPYL
     ldy z:perspLineDivisor
     sty a:WRDIVB
@@ -382,24 +382,24 @@ WorldMap_FillPerspectiveTables1:
     lsr a
     lsr a
     lsr a
-    bit z:ram_7E004B
-    bvc @loc_C0928C
-    sta a:tileStreamList+320,x
+    bit z:matrixSigns-1
+    bvc @lowerSinFlip
+    sta a:perspM7BTail1,x
     eor #$FFFF
-    sta a:tileStreamList+384,x
+    sta a:perspM7CTail1,x
     inx
     inx
     cpx z:perspLastLine
-    bcc @loc_C09236
+    bcc @lowerLoop
     rts
-@loc_C0928C:
-    sta a:tileStreamList+384,x
+@lowerSinFlip:
+    sta a:perspM7CTail1,x
     eor #$FFFF
-    sta a:tileStreamList+320,x
+    sta a:perspM7BTail1,x
     inx
     inx
     cpx z:perspLastLine
-    bcc @loc_C09236
+    bcc @lowerLoop
     rts
 
 ; Overhead view scale: during scripted flight from autoFlightScale (then x1.5),
@@ -414,10 +414,10 @@ WorldMap_CalcFlatScale:
     stz z:ram_7E0000
     stz z:ram_7E0001
     lda z:autoFlightActive
-    beq @loc_C092CB
+    beq @notTargetFlight
     lda z:flightMode
     bit #$06
-    bne @loc_C092CB
+    bne @notTargetFlight
     lda z:autoFlightScale
     jsr WorldMap_SetRotationMatrix
     rep #$20
@@ -433,16 +433,16 @@ WorldMap_CalcFlatScale:
     adc z:m7Sin
     sta z:m7Sin
     rts
-@loc_C092CB:
+@notTargetFlight:
     lda z:flightSpin
     .a8
     and #$3F
-    bne @loc_C092D8
+    bne @spinScale
     lda z:flightAltitude
     clc
     adc #$04
     bra WorldMap_SetRotationMatrix
-@loc_C092D8:
+@spinScale:
     eor #$3F
     bit z:flightSpin
     bvs WorldMap_SetRotationMatrix
@@ -464,9 +464,9 @@ WorldMap_SetRotationMatrix:
     stx a:WRMPYB
     nop
     ldx z:cosValue+1
-    beq @loc_C092F8
+    beq @readCos
     sty z:matrixUnitTerm
-@loc_C092F8:
+@readCos:
     ldx a:RDMPYH
     txa
     ldx z:sinValue
@@ -475,29 +475,29 @@ WorldMap_SetRotationMatrix:
     .a16
     clc
     adc z:matrixUnitTerm
-    bit z:ram_7E004B
-    bpl @loc_C0930E
+    bit z:matrixSigns-1
+    bpl @storeCos
     eor #$FFFF
     inc a
-@loc_C0930E:
+@storeCos:
     asl a
     sta z:m7Cos
     .i8
     ldx #$00
     stx z:matrixUnitTerm
     ldx z:sinValue+1
-    beq @loc_C0931B
+    beq @readSin
     sty z:matrixUnitTerm
-@loc_C0931B:
+@readSin:
     ldx a:RDMPYH
     txa
     clc
     adc z:matrixUnitTerm
-    bit z:ram_7E004B
-    bvs @loc_C0932A
+    bit z:matrixSigns-1
+    bvs @storeSin
     eor #$FFFF
     inc a
-@loc_C0932A:
+@storeSin:
     asl a
     sta z:m7Sin
     ldx #$80
@@ -512,31 +512,31 @@ WorldMap_SetQuadrantSigns:
     .i8
     lda #$02
     bit z:headingQuadrant
-    beq @loc_C09340
+    beq @quadrant0or1
     lsr z:headingQuadrant
-    bcc @loc_C09356
-    bcs @loc_C0935F
-@loc_C09340:
+    bcc @quadrant2
+    bcs @quadrant3
+@quadrant0or1:
     lsr z:headingQuadrant
-    bcs @loc_C0934D
+    bcs @quadrant1
     lda #$40
     sta z:matrixSigns
     lda #$00
     sta z:matrixSigns2
     rts
-@loc_C0934D:
+@quadrant1:
     lda #$C0
     sta z:matrixSigns
     lda #$80
     sta z:matrixSigns2
     rts
-@loc_C09356:
+@quadrant2:
     lda #$80
     sta z:matrixSigns
     lda #$C0
     sta z:matrixSigns2
     rts
-@loc_C0935F:
+@quadrant3:
     lda #$00
     sta z:matrixSigns
     lda #$40
@@ -560,12 +560,12 @@ WorldMap_LookupSinCos:
     tax
     lda #$0100
     bit z:sinCosAngle
-    beq @loc_C09382
+    beq @readTable
     phy
     phx
     ply
     plx
-@loc_C09382:
+@readTable:
     lda a:.loword(SineQuarterTable),y
     sta z:sinValue
     lsr a
@@ -625,23 +625,23 @@ Joy_Poll:
     .a16
     lda z:joypadHeld
     bit #$000F
-    beq @loc_C093C9
+    beq @checkReset1
     stz z:joypadHeld
-@loc_C093C9:
+@checkReset1:
     cmp #$3030
     beq Joy_SoftReset
     lda z:joypadHeld+2
     bit #$000F
-    beq @loc_C093D7
+    beq @checkReset2
     stz z:joypadHeld+2
-@loc_C093D7:
+@checkReset2:
     cmp #$3030
     beq Joy_SoftReset
     lda z:joypadHeld+4
     bit #$000F
-    beq @loc_C093E5
+    beq @checkReset3
     stz z:joypadHeld+4
-@loc_C093E5:
+@checkReset3:
     cmp #$3030
     beq Joy_SoftReset
     jsr Joy_ApplyButtonConfigs
@@ -695,38 +695,38 @@ Joy_ApplyButtonConfigs:
     .a8
     .i8
     ldx z:controllerConfig
-    beq @loc_C0944B
+    beq @pad2
     lda z:joypadHeld+1
     ora z:joypadHeld
-    beq @loc_C0944B
+    beq @pad2
     lda z:joypadHeld+1
     ldy z:joypadHeld
     jsr Joy_RemapButtons
     sta z:joypadHeld+1
     sty z:joypadHeld
-@loc_C0944B:
+@pad2:
     ldx z:controllerConfig+1
-    beq @loc_C09460
+    beq @pad3
     lda z:joypadHeld+3
     ora z:joypadHeld+2
-    beq @loc_C09460
+    beq @pad3
     lda z:joypadHeld+3
     ldy z:joypadHeld+2
     jsr Joy_RemapButtons
     sta z:joypadHeld+3
     sty z:joypadHeld+2
-@loc_C09460:
+@pad3:
     ldx z:controllerConfig+2
-    beq @loc_C09475
+    beq @done
     lda z:joypadHeld+5
     ora z:joypadHeld+4
-    beq @loc_C09475
+    beq @done
     lda z:joypadHeld+5
     ldy z:joypadHeld+4
     jsr Joy_RemapButtons
     sta z:joypadHeld+5
     sty z:joypadHeld+4
-@loc_C09475:
+@done:
     rts
 
 ; Rearranges one pad word by its config byte. In: A = high byte, Y = low byte,
@@ -736,7 +736,7 @@ Joy_RemapButtons:
     txa
     .a8
     and #$C0
-    beq @loc_C0948E
+    beq @bits4and5
     sta z:remapSwapMask
     tya
     eor z:remapPadHigh
@@ -747,97 +747,97 @@ Joy_RemapButtons:
     tya
     eor z:remapSwapMask
     tay
-@loc_C0948E:
+@bits4and5:
     txa
     and #$30
-    beq @loc_C094B9
+    beq @bits2and3
     bit #$20
-    beq @loc_C094AC
+    beq @exchangeLow67
     lda z:remapPadHigh
     and #$C0
-    beq @loc_C094A7
+    beq @testBit4
     cmp #$C0
-    beq @loc_C094A7
+    beq @testBit4
     lda z:remapPadHigh
     eor #$C0
     sta z:remapPadHigh
-@loc_C094A7:
+@testBit4:
     txa
     bit #$10
-    beq @loc_C094B9
-@loc_C094AC:
+    beq @bits2and3
+@exchangeLow67:
     tya
     and #$C0
-    beq @loc_C094B9
+    beq @bits2and3
     cmp #$C0
-    beq @loc_C094B9
+    beq @bits2and3
     tya
     eor #$C0
     tay
-@loc_C094B9:
+@bits2and3:
     txa
     and #$0C
-    beq @loc_C094F8
+    beq @bits0and1
     bit #$08
-    beq @loc_C094E0
+    beq @compareHigh6Low7
     tya
     bit #$40
-    beq @loc_C094CD
+    beq @lowBit6Clear
     bit z:remapPadHigh
-    bmi @loc_C094DB
-    bpl @loc_C094D1
-@loc_C094CD:
+    bmi @testBit2
+    bpl @swapLow6High7
+@lowBit6Clear:
     bit z:remapPadHigh
-    bpl @loc_C094DB
-@loc_C094D1:
+    bpl @testBit2
+@swapLow6High7:
     lda z:remapPadHigh
     eor #$80
     sta z:remapPadHigh
     tya
     eor #$40
     tay
-@loc_C094DB:
+@testBit2:
     txa
     bit #$04
-    beq @loc_C094F8
-@loc_C094E0:
+    beq @bits0and1
+@compareHigh6Low7:
     lda z:remapPadHigh
     bit #$40
-    beq @loc_C094EB
+    beq @highBit6Clear
     tya
-    bmi @loc_C094F8
-    bpl @loc_C094EE
-@loc_C094EB:
+    bmi @bits0and1
+    bpl @swapHigh6Low7
+@highBit6Clear:
     tya
-    bpl @loc_C094F8
-@loc_C094EE:
+    bpl @bits0and1
+@swapHigh6Low7:
     lda z:remapPadHigh
     eor #$40
     sta z:remapPadHigh
     tya
     eor #$80
     tay
-@loc_C094F8:
+@bits0and1:
     txa
     and #$03
-    beq @loc_C09519
+    beq @done
     lsr a
-    bcc @loc_C0950A
+    bcc @testBit1
     lda z:remapPadHigh
     bit #$03
-    beq @loc_C0950A
+    beq @testBit1
     eor #$03
     sta z:remapPadHigh
-@loc_C0950A:
+@testBit1:
     txa
     bit #$02
-    beq @loc_C09519
+    beq @done
     lda z:remapPadHigh
     bit #$0C
-    beq @loc_C09519
+    beq @done
     eor #$0C
     sta z:remapPadHigh
-@loc_C09519:
+@done:
     lda z:remapPadHigh
     rts
 
@@ -851,12 +851,12 @@ Joy_ReadHardware:
     plp
     .a8
     and #$FF
-    beq @loc_C09527
-@loc_C09526:
+    beq @noMultitap
+@return:
     rts
-@loc_C09527:
+@noMultitap:
     lda z:controllerCharMask+2
-    beq @loc_C09526
+    beq @return
     stz z:controllerCharMask+2
     and #$06
     xba
@@ -873,7 +873,7 @@ Joy_ReadHardware:
     plb
     lda z:controllerCharMask+1
     ora z:controllerCharMask
-    bne @loc_C09526
+    bne @return
     sep #$30
     .i8
     ldx #$00
@@ -892,7 +892,7 @@ WorldMap_InitShadowWindow:
     sta a:W12SEL
     ldx #$00
     ldy #$00
-@loc_C0955D:
+@lineLoop:
     lda a:.loword(WorldMap_ShadowScaleTables),y
     sta z:ram_7E0000
     ora #$80
@@ -905,7 +905,7 @@ WorldMap_InitShadowWindow:
     inx
     iny
     cpx #$20
-    bcc @loc_C0955D
+    bcc @lineLoop
     lda #$01
     sta a:shadowWindowLines
     sta a:shadowWindowLines+32
@@ -913,12 +913,12 @@ WorldMap_InitShadowWindow:
     sta a:shadowWindowLines+1
     sta a:shadowWindowLines+33
     ldx #$00
-@loc_C09588:
+@dmaParamLoop:
     lda a:.loword(WorldMap_ShadowHdmaParams),x
     sta a:DMAP7,x
     inx
     cpx #$08
-    bcc @loc_C09588
+    bcc @dmaParamLoop
     rts
 
 ; DMA channel 7 register values for the shadow window (8 bytes).
@@ -938,14 +938,14 @@ WorldMap_UpdateShadowWindow:
     rep #$20
     .a16
     ldx z:flightView
-    bpl @loc_C095A9
-@loc_C095A8:
+    bpl @perspective
+@return:
     rts
-@loc_C095A9:
+@perspective:
     lda z:autoFlightActive
-    bne @loc_C095A8
+    bne @return
     ldx z:shadowWindowState
-    bne @loc_C095A8
+    bne @return
     lda #shadowWindowLines
     sta a:shadowHdmaTable+1
     sta a:shadowHdmaTable+4
@@ -957,10 +957,10 @@ WorldMap_UpdateShadowWindow:
     .a8
     lda z:joypadHeld+1
     and #$03
-    bne @loc_C095E3
+    bne @checkAltitude
     lda z:joypadHeld+1
     and #$0C
-    beq @loc_C095E3
+    beq @checkAltitude
     rep #$20
     .a16
     lda z:frameCounter
@@ -972,27 +972,27 @@ WorldMap_UpdateShadowWindow:
     sta z:shadowScalePtr
     sep #$20
     .a8
-@loc_C095E3:
+@checkAltitude:
     lda z:flightAltitude
     cmp #$70
-    bcs @loc_C095A8
+    bcs @return
     lsr a
     lsr a
     sec
     sbc #$04
     tax
     cpx #$18
-    bcc @loc_C095F5
+    bcc @lineByAltitude
     ldx #$17
-@loc_C095F5:
+@lineByAltitude:
     lda a:.loword(WorldMap_ShadowLineByAltitude),x
     sta z:shadowLine
     txa
     cmp #$10
-    bcc @loc_C09602
+    bcc @widthTable
     lda #$0F
     tax
-@loc_C09602:
+@widthTable:
     asl a
     asl a
     asl a
@@ -1027,40 +1027,40 @@ WorldMap_UpdateShadowWindow:
     tax
     lda z:moveDirection
     cmp #$04
-    bne @loc_C0964E
+    bne @pickCentre
     rep #$20
     .a16
     lda z:shadowScalePtr
     clc
     adc #$0010
     sta z:shadowScalePtr
-@loc_C0964E:
+@pickCentre:
     rep #$20
     lda #.loword(WorldMap_ShadowCentreTables)
     cpx #$00
-    beq @loc_C09661
+    beq @storeCentre
     lda #.loword(WorldMap_ShadowCentreTables+$10)
     cpx #$02
-    beq @loc_C09661
+    beq @storeCentre
     lda #.loword(WorldMap_ShadowCentreTables+$20)
-@loc_C09661:
+@storeCentre:
     sta z:shadowCentrePtr
     lda #shadowWindowLines+2
     sta z:shadowLinePtr
     lda #$0001
     ldy #$20
-@loc_C0966D:
+@clearLoop:
     sta (shadowLinePtr),y
     dey
     dey
-    bpl @loc_C0966D
+    bpl @clearLoop
     stz z:shadowRow
     sep #$20
     .a8
-@loc_C09677:
+@rowLoop:
     ldy z:shadowRow
     lda (shadowWidthPtr),y
-    beq @loc_C096A9
+    beq @nextRow
     tax
     lda (shadowScalePtr),y
     sta a:WRMPYA
@@ -1088,11 +1088,11 @@ WorldMap_UpdateShadowWindow:
     .a8
     inc z:shadowLinePtr
     inc z:shadowLinePtr
-@loc_C096A9:
+@nextRow:
     inc z:shadowRow
     lda z:shadowRow
     cmp #$10
-    bcc @loc_C09677
+    bcc @rowLoop
     rts
 
 WorldMap_ShadowCentreTables:
@@ -1141,10 +1141,10 @@ WorldMap_NmiUploadLines:
     sep #$20
     .a8
     bit z:nmiRequest
-    bpl @loc_C0984C
+    bpl @return
     jsr WorldMap_UploadColumn
     jmp WorldMap_UploadRow
-@loc_C0984C:
+@return:
     rts
 
 ; Uploads the prepared column ($0B80, 128 bytes, VRAM increment 128) to
@@ -1156,9 +1156,9 @@ WorldMap_UploadColumn:
     rep #$20
     .a16
     ldx z:columnDrawRequest
-    bmi @loc_C09856
+    bmi @upload
     rts
-@loc_C09856:
+@upload:
     ldx #$00
     stx z:columnDrawRequest
     ldx #$03
@@ -1186,9 +1186,9 @@ WorldMap_UploadRow:
     rep #$20
     .a16
     ldx z:rowDrawRequest
-    bmi @loc_C0988A
+    bmi @upload
     rts
-@loc_C0988A:
+@upload:
     ldx #$00
     stx z:rowDrawRequest
     ldx #$00
@@ -1208,9 +1208,9 @@ WorldMap_UploadRow:
     ldx #$80
     stx a:MDMAEN
     cmp #$0080
-    bne @loc_C098BD
+    bne @wrapPart
     rts
-@loc_C098BD:
+@wrapPart:
     eor #$007F
     inc a
     sta a:DASL7
@@ -1220,38 +1220,38 @@ WorldMap_UploadRow:
     lda z:rowUploadSource
     and #$01FF
     cmp #$0180
-    bcc @loc_C098DE
+    bcc @startSecond
     lda z:rowUploadSource
     and #$FE00
     sta a:A1TL7
-@loc_C098DE:
+@startSecond:
     ldx #$80
     stx a:MDMAEN
     rts
 
 ; Row request 1/2: unpacks the world map row 63 below / 64 above the position
 ; into the ring at 7F:0000, sets rowUploadSource/Vram, rowDrawRequest = $FF.
-; Entered with A 16-bit, X/Y 8-bit (traced); ends with bra @loc_C098FC.
+; Entered with A 16-bit, X/Y 8-bit (traced); ends with bra @unpackRow.
 WorldMap_PrepareRow:
     sep #$10
     .i8
     rep #$20
     .a16
     ldx z:rowDrawRequest
-    bne @loc_C098ED
-@loc_C098EC:
+    bne @requested
+@return:
     rts
-@loc_C098ED:
-    bmi @loc_C098EC
+@requested:
+    bmi @return
     cpx #$01
-    bne @loc_C09931
+    bne @rowAbove
     lda z:flightY
     lsr a
     lsr a
     lsr a
     clc
     adc #$003F
-@loc_C098FC:
+@unpackRow:
     pha
     jsr WorldMap_UnpackRow
     rep #$20
@@ -1281,14 +1281,14 @@ WorldMap_PrepareRow:
     ldx #$FF
     stx z:rowDrawRequest
     rts
-@loc_C09931:
+@rowAbove:
     lda z:flightY
     lsr a
     lsr a
     lsr a
     sec
     sbc #$0040
-    bra @loc_C098FC
+    bra @unpackRow
 
 ; Column request 1/2: gathers the 128 tiles of the column 63 right / 64 left
 ; from the ring (stride $200) into $0B80, columnUploadVram, columnDrawRequest = $FF.
@@ -1299,28 +1299,28 @@ WorldMap_PrepareColumn:
     sep #$10
     .i8
     ldx z:columnDrawRequest
-    bne @loc_C09945
-@loc_C09944:
+    bne @requested
+@return:
     rts
-@loc_C09945:
-    bmi @loc_C09944
+@requested:
+    bmi @return
     cpx #$01
-    bne @loc_C09956
+    bne @columnLeft
     lda z:flightX
     lsr a
     lsr a
     lsr a
     clc
     adc #$003F
-    bra @loc_C0995F
-@loc_C09956:
+    bra @setColumn
+@columnLeft:
     lda z:flightX
     lsr a
     lsr a
     lsr a
     sec
     sbc #$0040
-@loc_C0995F:
+@setColumn:
     and #$01FF
     sta z:ram_7E0000
     and #$007F
@@ -1330,7 +1330,7 @@ WorldMap_PrepareColumn:
     lda #$7F
     sta z:ram_7E0002
     ldx #$00
-@loc_C09971:
+@gatherLoop:
     lda [ram_7E0000]
     sta a:ram_7E0B80,x
     lda z:ram_7E0001
@@ -1338,7 +1338,7 @@ WorldMap_PrepareColumn:
     adc #$02
     sta z:ram_7E0001
     inx
-    bpl @loc_C09971
+    bpl @gatherLoop
     ldx #$FF
     stx z:columnDrawRequest
     rts
@@ -1351,12 +1351,12 @@ WorldMap_InstallUnpacker:
     sep #$10
     .i8
     ldx #$3E
-@loc_C0998B:
+@copyLoop:
     lda a:.loword(WorldMap_RowUnpacker),x
     sta a:ram_7E0B00,x
     dex
     dex
-    bpl @loc_C0998B
+    bpl @copyLoop
     rts
 
 ; Draws the first view: installs the unpacker, unpacks and uploads 128 rows
@@ -1371,7 +1371,7 @@ WorldMap_DrawInitialView:
     ldx #$80
     lda z:flightY
     pha
-@loc_C099A2:
+@rowLoop:
     phx
     ldy #$02
     sty z:rowDrawRequest
@@ -1385,7 +1385,7 @@ WorldMap_DrawInitialView:
     adc #$0008
     sta z:flightY
     dex
-    bne @loc_C099A2
+    bne @rowLoop
     pla
     sta z:flightY
     lda z:flightHeading
@@ -1395,7 +1395,7 @@ WorldMap_DrawInitialView:
     sta z:flightHeading
     ldx #$40
     stx z:ram_7E0011
-@loc_C099CF:
+@skyLoop:
     rep #$20
     sep #$10
     lda #$0004
@@ -1412,7 +1412,7 @@ WorldMap_DrawInitialView:
     sep #$20
     .a8
     dec z:ram_7E0011
-    bne @loc_C099CF
+    bne @skyLoop
     rts
 
 ; Unpacks world map row A (9 bits) into the ring at 7F:(row & $7F) << 9 and
@@ -1464,16 +1464,16 @@ WorldMap_UnpackRowAt:
     tya
     and #$07
     tax
-    bne @loc_C09A37
+    bne @shiftBit
     lda z:<ram_7E0B3C
-    bra @loc_C09A3D
-@loc_C09A37:
+    bra @setBank
+@shiftBit:
     lda z:<ram_7E0B3C
-@loc_C09A39:
+@shiftLoop:
     lsr a
     dex
-    bne @loc_C09A39
-@loc_C09A3D:
+    bne @shiftLoop
+@setBank:
     and #$01
     ora #$C6
     sta z:<ram_7E0B3E
@@ -1504,13 +1504,13 @@ WorldMap_RowUnpacker:
     lda a:$8400,y
     .a8
     cmp #$C0
-    bcs @loc_C09A71
+    bcs @run
     sta f:WMDATA
     iny
     dex
     bpl WorldMap_RowUnpacker
-    bmi @loc_C09A90
-@loc_C09A71:
+    bmi @done
+@run:
     and #$3F
     sta z:$3A
     iny
@@ -1518,10 +1518,10 @@ WorldMap_RowUnpacker:
     iny
     phy
     ldy z:$3A
-@loc_C09A7D:
+@runLoop:
     sta f:WMDATA
     dey
-    bpl @loc_C09A7D
+    bpl @runLoop
     ply
     rep #$20
     .a16
@@ -1532,7 +1532,7 @@ WorldMap_RowUnpacker:
     sep #$20
     .a8
     bpl WorldMap_RowUnpacker
-@loc_C09A90:
+@done:
     rts
 
 ; DMA of the OAM buffer ($0800, 544 bytes) to OAM.
@@ -1566,56 +1566,56 @@ WorldMap_DrawFlammie:
     .a8
     .i8
     lda z:autoFlightActive
-    beq @loc_C09AD0
+    beq @notScripted
     lda z:flightMode
     bit #$06
-    bne @loc_C09AD0
+    bne @notScripted
     lsr a
-    bcs @loc_C09ACA
+    bcs @return
     jmp WorldMap_DrawPartyFlying
-@loc_C09ACA:
+@return:
     rts
-@loc_C09ACB:
+@hidden:
     stz z:oamIndex
     brl Oam_HideRest
-@loc_C09AD0:
+@notScripted:
     lda z:flightFrozen
-    bne @loc_C09ACB
+    bne @hidden
     ldx z:turnDirection
     cpx z:shownTurnDirection
-    beq @loc_C09AE1
+    beq @animate
     stx z:shownTurnDirection
     jsr WorldMap_SelectFlammiePose
-    bra @loc_C09AE4
-@loc_C09AE1:
+    bra @pickView
+@animate:
     jsr WorldMap_AnimateFlammie
-@loc_C09AE4:
+@pickView:
     lda z:flightView
-    bpl @loc_C09AEB
+    bpl @perspective
     jmp WorldMap_DrawFlammieOverhead
-@loc_C09AEB:
+@perspective:
     lda z:moveDirection
     and #$04
-    beq @loc_C09AF3
-    bra @loc_C09B27
-@loc_C09AF3:
+    beq @forward
+    bra @backward
+@forward:
     lda z:turnDirection
-    beq @loc_C09AFB
-    bpl @loc_C09B03
-    bmi @loc_C09AFF
-@loc_C09AFB:
+    beq @straight
+    bpl @turningRight
+    bmi @turningLeft
+@straight:
     lda #$00
-    bra @loc_C09B05
-@loc_C09AFF:
+    bra @storePose
+@turningLeft:
     lda #$02
-    bra @loc_C09B05
-@loc_C09B03:
+    bra @storePose
+@turningRight:
     lda #$04
-@loc_C09B05:
+@storePose:
     sta z:flammiePose
     lda z:frameCounter
     lsr a
-    bcs @loc_C09B1E
+    bcs @oddFrame
     lda #$00
     sta z:oamIndex
     sta z:oamIndex+1
@@ -1623,22 +1623,22 @@ WorldMap_DrawFlammie:
     jsr WorldMap_DrawFlammiePart4
     jsr WorldMap_DrawFlammiePart3
     jmp WorldMap_DrawFlammiePart2
-@loc_C09B1E:
+@oddFrame:
     jsr WorldMap_DrawFlammiePart1
     jsr WorldMap_DrawFlammiePart0
     jmp Oam_HideRest
-@loc_C09B27:
+@backward:
     lda #$06
     sta z:flammiePose
     lda z:frameCounter
     lsr a
-    bcc @loc_C09B3C
+    bcc @backEvenFrame
     lda #$00
     sta z:oamIndex
     sta z:oamIndex+1
     jsr WorldMap_DrawFlammiePart0
     jmp WorldMap_DrawFlammiePart1
-@loc_C09B3C:
+@backEvenFrame:
     jsr WorldMap_DrawFlammiePart2
     jsr WorldMap_DrawFlammiePart3
     jsr WorldMap_DrawFlammiePart4
@@ -1692,9 +1692,9 @@ WorldMap_DrawFlammiePart1:
     ldx z:moveDirection
     .i8
     cpx #$04
-    bne @loc_C09B89
+    bne @storeOffset
     lda #$F0F0
-@loc_C09B89:
+@storeOffset:
     sta z:spriteBlockX
     ldy z:flammiePose
     lda a:.loword(WorldMap_FlammieFramePtrs+$08),y
@@ -1755,14 +1755,14 @@ WorldMap_DrawFlammiePartAt:
     ldx z:moveDirection
     .i8
     cpx #$04
-    bne @loc_C09BE4
+    bne @addOffset
     sec
     sbc #$80
     cmp #$80
     ror a
     clc
     adc #$80
-@loc_C09BE4:
+@addOffset:
     clc
     adc z:spriteBlockX
     sta z:spriteBlockX
@@ -1785,12 +1785,12 @@ WorldMap_DrawFlammiePart5:
     lda #$F4FC
     .i8
     cpy #$00
-    beq @loc_C09C13
+    beq @storeOffset
     lda #$FCFC
     cpy #$02
-    beq @loc_C09C13
+    beq @storeOffset
     lda #$FCFC
-@loc_C09C13:
+@storeOffset:
     sta z:spriteBlockX
     lda (spriteBlockPtr),y
     ldy #$05
@@ -1818,7 +1818,7 @@ WorldMap_PutSpriteBlock:
     sta z:spriteBlockWidth
     sta z:spriteBlockColumnsLeft
     cmp #$04
-    bne @loc_C09C54
+    bne @rowCount
     lda z:spriteBlockSkew
     sta z:spriteBlockSkewStep
     asl a
@@ -1827,7 +1827,7 @@ WorldMap_PutSpriteBlock:
     adc z:spriteBlockY
     sta z:spriteBlockY
     sta z:spriteBlockRowY
-@loc_C09C54:
+@rowCount:
     pla
     lsr a
     lsr a
@@ -1836,7 +1836,7 @@ WorldMap_PutSpriteBlock:
     sta z:spriteBlockRowsLeft
     iny
     ldx z:oamIndex
-@loc_C09C5E:
+@spriteLoop:
     rep #$20
     .a16
     lda z:spriteBlockX
@@ -1856,20 +1856,20 @@ WorldMap_PutSpriteBlock:
     adc #$08
     sta z:spriteBlockX
     lda z:spriteBlockSkewStep
-    beq @loc_C09C8F
+    beq @nextColumn
     clc
     adc z:spriteBlockY
     sta z:spriteBlockY
     lda z:spriteBlockColumnsLeft
     cmp #$03
-    bne @loc_C09C8F
+    bne @nextColumn
     lda z:spriteBlockSkewStep
     clc
     adc z:spriteBlockY
     sta z:spriteBlockY
-@loc_C09C8F:
+@nextColumn:
     dec z:spriteBlockColumnsLeft
-    bne @loc_C09C5E
+    bne @spriteLoop
     lda z:spriteBlockRowX
     sta z:spriteBlockX
     lda z:spriteBlockWidth
@@ -1880,7 +1880,7 @@ WorldMap_PutSpriteBlock:
     sta z:spriteBlockRowY
     sta z:spriteBlockY
     dec z:spriteBlockRowsLeft
-    bne @loc_C09C5E
+    bne @spriteLoop
     stx z:oamIndex
     rts
 
@@ -1893,23 +1893,23 @@ Oam_ClearAndUpload:
     .i16
     ldx #$0000
     lda #$E0FF
-@loc_C09CB3:
+@hideLoop:
     sta a:oamBuffer,x
     inx
     inx
     inx
     inx
     cpx #$0200
-    bcc @loc_C09CB3
+    bcc @hideLoop
     sep #$30
     .a8
     .i8
     ldx #$3F
     lda #$00
-@loc_C09CC5:
+@clearHighLoop:
     sta a:oamHighBuffer,x
     dex
-    bpl @loc_C09CC5
+    bpl @clearHighLoop
     jsr Oam_UploadAll
     sep #$20
     lda #$00
@@ -1932,13 +1932,13 @@ WorldMap_InitFlammieSprite:
     rep #$20
     .a16
     ldx #$00
-@loc_C09CF8:
+@copyLoop:
     lda a:.loword(WorldMap_FlammieAnimStart),x
     sta a:flammieAnim,x
     inx
     inx
     cpx #$06
-    bcc @loc_C09CF8
+    bcc @copyLoop
     lda #$0000
     sta z:turnDirection
     rts
@@ -1956,47 +1956,47 @@ WorldMap_AnimateFlammie:
     ldx #$04
     lda z:joypadHeld+1
     and #$0C
-    bne @loc_C09D1E
+    bne @setDelay
     ldx #$06
-@loc_C09D1E:
+@setDelay:
     stx a:WRDIVB
     ldx #$05
-@loc_C09D23:
+@blockLoop:
     lda a:flammieOffset,x
     cmp a:flammieTarget,x
-    beq @loc_C09D46
-    bcc @loc_C09D39
+    beq @nextBlock
+    bcc @increase
     sbc #$02
     cmp a:flammieTarget,x
-    bcs @loc_C09D43
+    bcs @storeOffset
     lda a:flammieTarget,x
-    bra @loc_C09D43
-@loc_C09D39:
+    bra @storeOffset
+@increase:
     adc #$02
     cmp a:flammieTarget,x
-    bcc @loc_C09D43
+    bcc @storeOffset
     lda a:flammieTarget,x
-@loc_C09D43:
+@storeOffset:
     sta a:flammieOffset,x
-@loc_C09D46:
+@nextBlock:
     dex
-    bpl @loc_C09D23
+    bpl @blockLoop
     lda a:RDMPYL
-    beq @loc_C09D4F
+    beq @advanceAnim
     rts
-@loc_C09D4F:
+@advanceAnim:
     lda a:flammieAnim
     inc a
     and #$0F
     sta a:flammieAnim
     ldx #$05
-@loc_C09D5A:
+@animLoop:
     lda a:flammieAnim,x
     dec a
     and #$0F
     sta a:flammieAnim,x
     dex
-    bne @loc_C09D5A
+    bne @animLoop
     rts
 
 ; Selects the pose and puts the blocks there at once.
@@ -2007,65 +2007,65 @@ WorldMap_SetFlammiePoseNow:
     .a8
     .i8
     ldx #$05
-@loc_C09D6E:
+@copyLoop:
     lda a:flammieTarget,x
     sta a:flammieOffset,x
     dex
-    bpl @loc_C09D6E
+    bpl @copyLoop
     rts
 
 ; Selects the pose targets ($0A4C-$0A51) from the table at C0:9DC5 by view and
 ; turn direction (straight, left, right); the overhead view also moves the blocks.
-; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra @loc_C09D99.
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra @copyPose.
 WorldMap_SelectFlammiePose:
     sep #$30
     .a8
     .i8
     ldx z:shownTurnDirection
     cpx #$00
-    beq @loc_C09D8F
+    beq @straight
     lda z:moveDirection
     and #$04
     cmp #$04
     txa
-    bcc @loc_C09D8B
+    bcc @testSide
     eor #$FE
-@loc_C09D8B:
-    bmi @loc_C09DB9
-    bra @loc_C09DAD
-@loc_C09D8F:
+@testSide:
+    bmi @turnLeft
+    bra @turnRight
+@straight:
     sep #$30
     ldx #$05
     lda z:flightView
-    bpl @loc_C09D99
+    bpl @copyPose
     ldx #$17
-@loc_C09D99:
+@copyPose:
     ldy #$05
-@loc_C09D9B:
+@copyLoop:
     lda a:.loword(WorldMap_FlammiePoseTable),x
     sta a:flammieTarget,y
     bit z:flightView
-    bpl @loc_C09DA8
+    bpl @nextBlock
     sta a:flammieOffset,y
-@loc_C09DA8:
+@nextBlock:
     dex
     dey
-    bpl @loc_C09D9B
+    bpl @copyLoop
     rts
-@loc_C09DAD:
+@turnRight:
     sep #$30
     ldx #$0B
     lda z:flightView
-    bpl @loc_C09D99
+    bpl @copyPose
     ldx #$1D
-    bra @loc_C09D99
-@loc_C09DB9:
+    bra @copyPose
+@turnLeft:
     sep #$30
     ldx #$11
     lda z:flightView
-    bpl @loc_C09D99
+    bpl @copyPose
     ldx #$23
-    bra @loc_C09D99
+    bra @copyPose
 
 WorldMap_FlammiePoseTable:
     .byte $80, $80, $80, $80, $80, $80
@@ -2083,14 +2083,14 @@ Oam_HideRest:
     sep #$10
     .i8
     ldx z:oamIndex
-@loc_C09DEF:
+@hideLoop:
     lda #$E0FF
     sta a:oamBuffer,x
     inx
     inx
     inx
     inx
-    bne @loc_C09DEF
+    bne @hideLoop
     rts
 
 ; Flying to a target with the party drawn: advances the party frame every 4
@@ -2107,16 +2107,16 @@ WorldMap_DrawPartyFlying:
     plb
     lda z:frameCounter
     and #$03
-    bne @loc_C09E18
+    bne @draw
     lda z:partyFlyFrame
     clc
     adc #$30
     cmp #$C0
-    bcc @loc_C09E16
+    bcc @storeFrame
     lda #$00
-@loc_C09E16:
+@storeFrame:
     sta z:partyFlyFrame
-@loc_C09E18:
+@draw:
     lda #$E7
     sta z:$9D
     stz z:oamIndex
@@ -2130,56 +2130,56 @@ WorldMap_DrawPartyFlying:
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 WorldMap_DrawPartyMembers:
     lda a:.loword(actors+Actor::slotState)
-    beq @loc_C09E45
-    bmi @loc_C09E45
+    beq @no0
+    bmi @no0
     lda a:.loword(actors+$200+Actor::slotState)
-    beq @loc_C09E3C
-    bmi @loc_C09E3C
+    beq @no1
+    bmi @no1
     lda a:.loword(actors+$400+Actor::slotState)
-    beq @loc_C09E61
-    bmi @loc_C09E61
-    bra @loc_C09E76
-@loc_C09E3C:
+    beq @only0And1
+    bmi @only0And1
+    bra @allThree
+@no1:
     lda a:.loword(actors+$400+Actor::slotState)
-    beq @loc_C09E55
-    bmi @loc_C09E55
-    bra @loc_C09E68
-@loc_C09E45:
+    beq @only0
+    bmi @only0
+    bra @only0And2
+@no0:
     lda a:.loword(actors+$200+Actor::slotState)
-    beq @loc_C09E5D
-    bmi @loc_C09E5D
+    beq @only2
+    bmi @only2
     lda a:.loword(actors+$400+Actor::slotState)
-    beq @loc_C09E59
-    bmi @loc_C09E59
-    bra @loc_C09E6F
-@loc_C09E55:
+    beq @only1
+    bmi @only1
+    bra @only1And2
+@only0:
     .a8
     lda #$00
     bra WorldMap_DrawPartyMemberCentre
-@loc_C09E59:
+@only1:
     lda #$10
     bra WorldMap_DrawPartyMemberCentre
-@loc_C09E5D:
+@only2:
     lda #$20
     bra WorldMap_DrawPartyMemberCentre
-@loc_C09E61:
+@only0And1:
     lda #$10
     xba
     lda #$00
-    bra @loc_C09E78
-@loc_C09E68:
+    bra @drawPair
+@only0And2:
     lda #$20
     xba
     lda #$00
-    bra @loc_C09E78
-@loc_C09E6F:
+    bra @drawPair
+@only1And2:
     lda #$20
     xba
     lda #$10
-    bra @loc_C09E78
-@loc_C09E76:
+    bra @drawPair
+@allThree:
     bra WorldMap_DrawThreePartyMembers
-@loc_C09E78:
+@drawPair:
     rep #$20
     .a16
     pha
@@ -2263,7 +2263,7 @@ WorldMap_DrawPartySprite:
     jmp Oam_AddPieces
 
 ; Draws Flammie in the overhead view (6 sprite blocks, alternating frames).
-; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra @loc_C09F28.
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra @storePose.
 WorldMap_DrawFlammieOverhead:
     sep #$30
     .a8
@@ -2271,30 +2271,30 @@ WorldMap_DrawFlammieOverhead:
     stz z:spriteBlockSkew
     lda z:moveDirection
     and #$04
-    beq @loc_C09F0E
-    bra @loc_C09F4A
-@loc_C09F0E:
+    beq @forward
+    bra @backward
+@forward:
     lda z:turnDirection
-    beq @loc_C09F16
-    bpl @loc_C09F22
-    bmi @loc_C09F1A
-@loc_C09F16:
+    beq @straight
+    bpl @turningRight
+    bmi @turningLeft
+@straight:
     lda #$00
-    bra @loc_C09F28
-@loc_C09F1A:
+    bra @storePose
+@turningLeft:
     lda #$FF
     sta z:spriteBlockSkew
     lda #$02
-    bra @loc_C09F28
-@loc_C09F22:
+    bra @storePose
+@turningRight:
     lda #$01
     sta z:spriteBlockSkew
     lda #$04
-@loc_C09F28:
+@storePose:
     sta z:flammiePose
     lda z:frameCounter
     lsr a
-    bcs @loc_C09F41
+    bcs @oddFrame
     lda #$00
     sta z:oamIndex
     sta z:oamIndex+1
@@ -2302,13 +2302,13 @@ WorldMap_DrawFlammieOverhead:
     jsr WorldMap_DrawOverheadPart4
     jsr WorldMap_DrawOverheadPart3
     jmp WorldMap_DrawOverheadPart2
-@loc_C09F41:
+@oddFrame:
     jsr WorldMap_DrawOverheadPart1
     jsr WorldMap_DrawOverheadPart0
     jmp Oam_HideRest
-@loc_C09F4A:
+@backward:
     lda #$06
-    bra @loc_C09F28
+    bra @storePose
 
 ; Overhead Flammie block 0.
 ; Entered with A 8-bit, X/Y 8-bit (traced); ends with brl WorldMap_DrawOverheadPartAt.
@@ -2319,9 +2319,9 @@ WorldMap_DrawOverheadPart0:
     ldx z:moveDirection
     .i8
     cpx #$04
-    bne @loc_C09F5C
+    bne @storeOffset
     lda #$08F8
-@loc_C09F5C:
+@storeOffset:
     sta z:spriteBlockX
     ldy z:flammiePose
     lda a:.loword(WorldMap_OverheadFramePtrs),y
@@ -2337,9 +2337,9 @@ WorldMap_DrawOverheadPart3:
     ldx z:moveDirection
     .i8
     cpx #$04
-    bne @loc_C09F76
+    bne @storeOffset
     lda #$F0FC
-@loc_C09F76:
+@storeOffset:
     sta z:spriteBlockX
     ldy z:flammiePose
     lda a:.loword(WorldMap_OverheadFramePtrs+$18),y
@@ -2355,18 +2355,18 @@ WorldMap_DrawOverheadPart4:
     ldx z:moveDirection
     .i8
     cpx #$04
-    bne @loc_C09F91
+    bne @turnShift
     lda #$ECFC
-    bra @loc_C09F9B
-@loc_C09F91:
+    bra @storeOffset
+@turnShift:
     ldx z:turnDirection
-    beq @loc_C09F9B
-    bmi @loc_C09F9A
+    beq @storeOffset
+    bmi @shiftLeft
     inc a
-    bra @loc_C09F9B
-@loc_C09F9A:
+    bra @storeOffset
+@shiftLeft:
     dec a
-@loc_C09F9B:
+@storeOffset:
     sta z:spriteBlockX
     ldy z:flammiePose
     lda a:.loword(WorldMap_OverheadFramePtrs+$20),y
@@ -2382,16 +2382,16 @@ WorldMap_DrawOverheadPart1:
     ldx z:moveDirection
     .i8
     cpx #$04
-    beq @loc_C09FC2
+    beq @storeOffset
     lda #$F0F0
     ldx z:turnDirection
-    beq @loc_C09FC2
-    bmi @loc_C09FBF
+    beq @storeOffset
+    bmi @shiftLeft
     lda #$F0F1
-    bra @loc_C09FC2
-@loc_C09FBF:
+    bra @storeOffset
+@shiftLeft:
     lda #$F0EF
-@loc_C09FC2:
+@storeOffset:
     sta z:spriteBlockX
     ldy z:flammiePose
     lda a:.loword(WorldMap_OverheadFramePtrs+$08),y
@@ -2411,9 +2411,9 @@ WorldMap_DrawOverheadPart2:
     ldx z:moveDirection
     .i8
     cpx #$04
-    bne @loc_C09FE1
+    bne @storeOffset
     lda #$F4F0
-@loc_C09FE1:
+@storeOffset:
     sta z:spriteBlockX
     ldy z:flammiePose
     lda a:.loword(WorldMap_OverheadFramePtrs+$10),y
@@ -2449,13 +2449,13 @@ WorldMap_DrawOverheadPartAt:
     ldx z:moveDirection
     .i8
     cpx #$04
-    beq @loc_C0A018
+    beq @addOffset
     ldx z:turnDirection
-    beq @loc_C0A018
-    bpl @loc_C0A018
+    beq @addOffset
+    bpl @addOffset
     eor #$FF
     inc a
-@loc_C0A018:
+@addOffset:
     clc
     adc a:flammieOffset,y
     clc
@@ -2485,20 +2485,20 @@ WorldMap_DrawOverheadPart5:
     ldx z:moveDirection
     .i8
     cpx #$04
-    bne @loc_C0A04E
+    bne @turnShift
     lda #$E8FC
-    bra @loc_C0A05A
-@loc_C0A04E:
+    bra @storeOffset
+@turnShift:
     ldx z:turnDirection
-    beq @loc_C0A05A
-    bmi @loc_C0A058
+    beq @storeOffset
+    bmi @shiftLeft
     inc a
     inc a
-    bra @loc_C0A05A
-@loc_C0A058:
+    bra @storeOffset
+@shiftLeft:
     dec a
     dec a
-@loc_C0A05A:
+@storeOffset:
     sta z:spriteBlockX
     lda (spriteBlockPtr),y
     ldy #$05

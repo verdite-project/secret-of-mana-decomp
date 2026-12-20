@@ -954,8 +954,10 @@ Fx_CopyBytes:
     pld
     rts
 
-; Unreferenced; works in its caller's D frame. Left automatic.
-sub_C1479D:
+; Unreferenced: copies a count of bytes between two 24-bit addresses passed on the stack (destination
+; at S+$0C after the frame, source at +$0F, count at +$12): one byte first if the count is odd, then
+; words, through [dp],y. Own 6-byte frame; DB = 0.
+Unused_Fx_CopyBytesLong:
     phd
     php
     rep #$20

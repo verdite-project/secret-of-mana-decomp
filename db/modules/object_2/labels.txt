@@ -551,3 +551,6 @@ C2:4F61 local   opposite
 C2:4F69 local   decDirection
 C2:4F73 local   incDirection
 # --- end of local labels (loc-b)
+C2:36B8 routine SetupObj_TestEntityOffsetHigh
+C2:3E26 local   unreachedRts
+C2:4411 local   unreachedRts

@@ -34,12 +34,12 @@ Dma_AllocRequest:
     pha
     sep #$20
     .a8
-@loc_7E8FDE:
+@retry:
     ldx a:.loword(dmaRequestPool)
     ldy #$0020
-@loc_7E8FE4:
+@scanLoop:
     lda a:DmaRequest::type,x
-    beq @loc_7E900D
+    beq @claimRequest
     clc
     rep #$20
     .a16
@@ -49,20 +49,20 @@ Dma_AllocRequest:
     sep #$20
     .a8
     dey
-    bne @loc_7E8FE4
+    bne @scanLoop
     lda $02,s
     inc a
-    beq @loc_7E9006
+    beq @giveUp
     jsr Dma_Kick
     ldx #$0001
     jsr Task_WaitMessage
-    bra @loc_7E8FDE
-@loc_7E9006:
+    bra @retry
+@giveUp:
     ldx #$0000
     pla
     pla
-    bra @loc_7E9060
-@loc_7E900D:
+    bra @return
+@claimRequest:
     rep #$20
     .a16
     pla
@@ -73,11 +73,11 @@ Dma_AllocRequest:
     sta a:DmaRequest::group,x
     phx
     cmp #$00
-    beq @loc_7E9034
+    beq @setRegisters
     cmp #$20
-    beq @loc_7E9024
-    bcs @loc_7E9034
-@loc_7E9024:
+    beq @countGroup
+    bcs @setRegisters
+@countGroup:
     dec a
     rep #$20
     .a16
@@ -88,7 +88,7 @@ Dma_AllocRequest:
     sep #$20
     .a8
     inc a:$0000,x
-@loc_7E9034:
+@setRegisters:
     plx
     lda #$00
     xba
@@ -106,9 +106,9 @@ Dma_AllocRequest:
     tyx
     lda a:DmaRequest::type,x
     cmp #$05
-    bne @loc_7E9060
+    bne @return
     jsr Dma_AllocHdmaChannel
-@loc_7E9060:
+@return:
     plb
     pla
     pla
@@ -129,13 +129,13 @@ Dma_FreeRequest:
     pha
     plb
     cpx #$0000
-    beq @loc_7E90D6
+    beq @return
     lda a:DmaRequest::group,x
-    beq @loc_7E909D
+    beq @checkHdma
     cmp #$20
-    beq @loc_7E9081
-    bcs @loc_7E909D
-@loc_7E9081:
+    beq @uncountGroup
+    bcs @checkHdma
+@uncountGroup:
     dec a
     rep #$20
     .a16
@@ -148,16 +148,16 @@ Dma_FreeRequest:
     lda a:$0000,y
     dec a
     cmp #$01
-    beq @loc_7E9098
-    bcs @loc_7E909A
-@loc_7E9098:
+    beq @clearGroup
+    bcs @storeGroup
+@clearGroup:
     lda #$00
-@loc_7E909A:
+@storeGroup:
     sta a:$0000,y
-@loc_7E909D:
+@checkHdma:
     lda a:DmaRequest::type,x
     cmp #$05
-    bne @loc_7E90D3
+    bne @freeRequest
     lda a:DmaRequest::vmainOrChannel,x
     eor #$FF
     and a:.loword(hdmaEnableShadow)
@@ -177,12 +177,12 @@ Dma_FreeRequest:
     plx
     lda a:DmaRequest::vmainOrChannel,x
     cmp #$01
-    bne @loc_7E90D3
+    bne @freeRequest
     stz a:.loword(hdmaChannel0Request)
     stz a:.loword(hdmaChannel0Request+1)
-@loc_7E90D3:
+@freeRequest:
     stz a:DmaRequest::type,x
-@loc_7E90D6:
+@return:
     plb
     plp
     pld
@@ -204,13 +204,13 @@ Dma_Submit:
     pha
     plb
     cpx #$0000
-    bne @loc_7E90F0
-    jmp @loc_7E915E
-@loc_7E90F0:
+    bne @submit
+    jmp @return
+@submit:
     stx z:$01
     lda a:DmaRequest::type,x
     cmp #$05
-    beq @loc_7E9118
+    beq @startHdma
     ora #$80
     sta a:DmaRequest::type,x
     php
@@ -228,8 +228,8 @@ Dma_Submit:
     .a8
     inc a:.loword(dmaQueuedCount)
     plp
-    bra @loc_7E915E
-@loc_7E9118:
+    bra @return
+@startHdma:
     lda a:DmaRequest::vmainOrChannel,x
     rep #$20
     .a16
@@ -258,9 +258,9 @@ Dma_Submit:
     sta a:.loword(hdmaEnableShadow)
     lda a:DmaRequest::vmainOrChannel,y
     cmp #$01
-    bne @loc_7E915E
+    bne @return
     sty a:.loword(hdmaChannel0Request)
-@loc_7E915E:
+@return:
     plb
     pla
     pla
@@ -283,16 +283,16 @@ Dma_Kick:
     php
     sei
     ldx a:.loword(dmaRequestPool)
-    beq @loc_7E9188
+    beq @done
     lda a:.loword(dmaQueuedCount)
-    beq @loc_7E9188
+    beq @done
     lda a:.loword(dmaRunImmediately)
-    bne @loc_7E9185
+    bne @runNow
     jsr Dma_LatchQueue
-    bra @loc_7E9188
-@loc_7E9185:
+    bra @done
+@runNow:
     jsr Dma_RunQueueNow
-@loc_7E9188:
+@done:
     inc a:.loword(irqWindowCount)
     plp
     dec a:.loword(irqWindowCount)
@@ -352,9 +352,9 @@ Dma_RunQueue:
     .a16
     pha
     lda a:.loword(dmaActiveCount)
-    bne @loc_7E91D0
-    jmp @loc_7E92E4
-@loc_7E91D0:
+    bne @runQueue
+    jmp @return
+@runQueue:
     sep #$20
     .a8
     lda #$00
@@ -370,7 +370,7 @@ Dma_RunQueue:
     tcd
     lda a:.loword(dmaActiveCount)
     ldy a:.loword(dmaQueue)
-@loc_7E91ED:
+@requestLoop:
     pha
     phy
     ldx a:$0000,y
@@ -398,10 +398,10 @@ Dma_RunQueue:
     lsr a
     lsr a
     cmp $07,s
-    bcc @loc_7E921D
+    bcc @fitsInTime
     ply
-    jmp @loc_7E92C4
-@loc_7E921D:
+    jmp @outOfTime
+@fitsInTime:
     phx
     sep #$20
     .a8
@@ -427,38 +427,38 @@ Dma_RunQueue:
     lda a:DmaRequest::type,x
     and #$07
     dec a
-    beq @loc_7E9279
+    beq @destVram
     dec a
-    beq @loc_7E9272
+    beq @destCgram
     dec a
-    beq @loc_7E9261
+    beq @destWram
     rep #$20
     .a16
     lda a:DmaRequest::dest,x
     sta z:<OAMADDL
     sep #$20
     .a8
-    bra @loc_7E9282
-@loc_7E9261:
+    bra @startTransfer
+@destWram:
     lda a:DmaRequest::dest,x
     sta z:<WMADDL
     lda a:DmaRequest::dest+1,x
     sta z:<WMADDM
     lda a:DmaRequest::dest+2,x
     sta z:<WMADDH
-    bra @loc_7E9282
-@loc_7E9272:
+    bra @startTransfer
+@destCgram:
     lda a:DmaRequest::dest,x
     sta z:<CGADD
-    bra @loc_7E9282
-@loc_7E9279:
+    bra @startTransfer
+@destVram:
     rep #$20
     .a16
     lda a:DmaRequest::dest,x
     sta z:<VMADDL
     sep #$20
     .a8
-@loc_7E9282:
+@startTransfer:
     lda #$01
     sta f:MDMAEN
     nop
@@ -474,27 +474,27 @@ Dma_RunQueue:
     tcd
     lda f:HVBJOY
     bit #$0080
-    beq @loc_7E92C4
+    beq @outOfTime
     lda z:<DASL0
-    bne @loc_7E92C4
+    bne @outOfTime
     pla
     dec a
-    beq @loc_7E92A9
-    jmp @loc_7E91ED
-@loc_7E92A9:
+    beq @queueDone
+    jmp @requestLoop
+@queueDone:
     pld
     sep #$20
     .a8
     lda f:HVBJOY
     bit #$80
-    bne @loc_7E92D5
+    bne @resubmitHdma0
     lda a:.loword(dmaRunImmediately)
-    bne @loc_7E92D5
+    bne @resubmitHdma0
     dec a:.loword(dmaActiveCount)
     lda #$00
     sta f:MDMAEN
-    bra @loc_7E92D5
-@loc_7E92C4:
+    bra @resubmitHdma0
+@outOfTime:
     stz z:<DASL0
     pla
     sec
@@ -506,14 +506,14 @@ Dma_RunQueue:
     pld
     sep #$20
     .a8
-@loc_7E92D5:
+@resubmitHdma0:
     ldx a:.loword(hdmaChannel0Request)
-    beq @loc_7E92DD
+    beq @enableHdma
     jsr Dma_Submit
-@loc_7E92DD:
+@enableHdma:
     lda a:.loword(hdmaEnableShadow)
     sta f:HDMAEN
-@loc_7E92E4:
+@return:
     plx
     plb
     plp
@@ -538,28 +538,28 @@ Dma_ReleaseDone:
     rep #$20
     .a16
     lda a:.loword(dmaActiveCount)
-    beq @loc_7E9347
+    beq @done
     sta z:$01
     ldy a:.loword(dmaQueue)
-@loc_7E9303:
+@requestLoop:
     phy
     ldx a:$0000,y
     lda a:DmaRequest::type,x
     and #$0008
-    beq @loc_7E931B
+    beq @freeRequest
     ldy a:DmaRequest::source,x
     tyx
     jsr Mem_Free
     ply
     phy
     ldx a:$0000,y
-@loc_7E931B:
+@freeRequest:
     jsr Dma_FreeRequest
     ply
     iny
     iny
     dec z:$01
-    bne @loc_7E9303
+    bne @requestLoop
     lda a:.loword(dmaActiveCount)
     asl a
     rep #$20
@@ -575,7 +575,7 @@ Dma_ReleaseDone:
     ldy a:.loword(dmaQueue)
     jsr Util_Copy
     stz a:.loword(dmaActiveCount)
-@loc_7E9347:
+@done:
     plb
     sep #$20
     .a8
@@ -650,7 +650,7 @@ AltSeq_PlaceSceneSprites:
     asl a
     asl a
     sta z:$03
-@loc_7E9398:
+@spriteLoop:
     lda #$000B
     jsr Spr_Alloc
     txa
@@ -688,7 +688,7 @@ AltSeq_PlaceSceneSprites:
     rep #$20
     .a16
     dec z:$01
-    bne @loc_7E9398
+    bne @spriteLoop
     tsc
     clc
     adc #$0006
@@ -768,7 +768,7 @@ AltSeq_SpawnStars:
     tcs
     lda #$0010
     sta z:$01
-@loc_7E946D:
+@starLoop:
     lda #$000B
     jsr Spr_Alloc
     stx z:$03
@@ -799,7 +799,7 @@ AltSeq_SpawnStars:
     lda z:$03
     sta a:$0000,x
     dec z:$01
-    bne @loc_7E946D
+    bne @starLoop
     sep #$20
     .a8
     pla
@@ -840,7 +840,7 @@ AltSeq_StartGradientHdma:
     ldy #$0000
     lda #$10
     sta z:$01
-@loc_7E94ED:
+@tableLoop:
     lda [$05],y
     sta a:$0000,x
     rep #$20
@@ -855,7 +855,7 @@ AltSeq_StartGradientHdma:
     iny
     iny
     dec z:$01
-    bne @loc_7E94ED
+    bne @tableLoop
     lda #$00
     sta a:$0000,x
     lda #$00
@@ -958,22 +958,22 @@ AltSeq_FadeIn:
     .i16
     sep #$20
     .a8
-@loc_7E95C6:
+@stepLoop:
     ldx #$0004
     jsr Task_WaitMessage
     lda #$00
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     cmp #$0F
-    bcs @loc_7E95E5
+    bcs @done
     inc a
     sta a:PpuWriteNode::value,x
     pha
     jsr Ppu_QueueWrite
     pla
     cmp #$0F
-    bcc @loc_7E95C6
-@loc_7E95E5:
+    bcc @stepLoop
+@done:
     plp
     pld
     rts
@@ -995,21 +995,21 @@ AltSeq_TwinkleStars:
     jsr AltSeq_FadeIn
     stz z:$01
     stz z:$02
-@loc_7E95F8:
+@frameLoop:
     ldx #$0001
     jsr Task_WaitMessage
     ldx z:$01
-    beq @loc_7E960C
+    beq @pickStar
     stz a:SprObject::yPos+1,x
     jsr Spr_Update
     stz z:$01
     stz z:$02
-@loc_7E960C:
+@pickStar:
     lda #$00
     jsr Rng_Below
     cmp #$10
-    beq @loc_7E9633
-    bcs @loc_7E95F8
+    beq @maybeShootingStar
+    bcs @frameLoop
     asl a
     rep #$20
     .a16
@@ -1024,16 +1024,16 @@ AltSeq_TwinkleStars:
     lda #$01
     sta a:SprObject::yPos+1,x
     jsr Spr_Update
-    bra @loc_7E95F8
-@loc_7E9633:
+    bra @frameLoop
+@maybeShootingStar:
     lda #$08
     jsr Rng_Below
     cmp #$00
-    bne @loc_7E95F8
+    bne @frameLoop
     lda #$7E
     ldx #$6014
     jsr Task_Spawn
-    bra @loc_7E95F8
+    bra @frameLoop
 @unreachedExit:
     pla
     pla
@@ -1208,11 +1208,11 @@ Title_InitTilemapAndPalettes:
     .a8
     lda #$08
     sta z:$01
-@loc_7E9744:
+@paletteLoop:
     lda #$08
     jsr Pal_Alloc
     dec z:$01
-    bne @loc_7E9744
+    bne @paletteLoop
     phx
     lda #$7E
     ldy #$5140
@@ -1286,7 +1286,7 @@ Flyer_PlaceObjects:
     ldx #$0000
     lda #$0009
     sta z:$20
-@loc_7E97AA:
+@pieceLoop:
     stx z:$22
     lda z:$0C,x
     tyx
@@ -1320,7 +1320,7 @@ Flyer_PlaceObjects:
     inx
     inx
     dec z:$20
-    bne @loc_7E97AA
+    bne @pieceLoop
     plp
     rts
 
@@ -1333,7 +1333,7 @@ Flyer_FreeObjects:
     ldy #$0000
     lda #$09
     sta z:$01
-@loc_7E97F9:
+@freeLoop:
     phy
     ldx z:$0C,y
     jsr Spr_Free
@@ -1341,7 +1341,7 @@ Flyer_FreeObjects:
     iny
     iny
     dec z:$01
-    bne @loc_7E97F9
+    bne @freeLoop
     plp
     rts
 
@@ -1358,7 +1358,7 @@ Flyer_Init:
     sta z:$20
     lda #$F3
     sta z:$22
-@loc_7E9816:
+@objectLoop:
     phy
     lda #$01
     jsr Spr_Alloc
@@ -1366,9 +1366,9 @@ Flyer_Init:
     dec a
     sta a:SprObject::tile,x
     cmp #$F0
-    bne @loc_7E9828
+    bne @storeTile
     lda #$C0
-@loc_7E9828:
+@storeTile:
     sta z:$22
     lda #$07
     sta a:SprObject::palette,x
@@ -1377,7 +1377,7 @@ Flyer_Init:
     dey
     stx z:$0C,y
     dec z:$20
-    bne @loc_7E9816
+    bne @objectLoop
     stz z:$06
     stz z:$09
     stz z:$00
@@ -1424,9 +1424,9 @@ Flyer_Move:
     sta z:$07
     lda z:$03
     and #$80
-    beq @loc_7E9890
+    beq @addXHigh
     lda #$FF
-@loc_7E9890:
+@addXHigh:
     adc z:$08
     sta z:$08
     lda z:$04
@@ -1438,9 +1438,9 @@ Flyer_Move:
     sta z:$0A
     lda z:$05
     and #$80
-    beq @loc_7E98A9
+    beq @addYHigh
     lda #$FF
-@loc_7E98A9:
+@addYHigh:
     adc z:$0B
     sta z:$0B
     plp
@@ -1471,7 +1471,7 @@ Flyer_TaskMain:
     jsr Task_WaitMessage
     jsr Flyer_Init
     stz z:$1E
-@loc_7E98CE:
+@moveLoop:
     jsr Flyer_Move
     ldx #$0002
     jsr Task_WaitMessage
@@ -1479,24 +1479,24 @@ Flyer_TaskMain:
     inc a
     sta z:$1E
     and #$0003
-    bne @loc_7E98F0
+    bne @checkAbove
     sep #$20
     .a8
     lda z:$01
     inc a
     cmp #$0A
-    bcc @loc_7E98EC
+    bcc @storeFrame
     lda #$00
-@loc_7E98EC:
+@storeFrame:
     sta z:$01
     rep #$20
     .a16
-@loc_7E98F0:
+@checkAbove:
     lda z:$0A
     clc
     adc #$0028
     and #$8000
-    beq @loc_7E98CE
+    beq @moveLoop
     jsr Flyer_FreeObjects
     jsr Task_GetParentId
     pha
@@ -1731,9 +1731,9 @@ Pic_Dequantise:
     tcd
     sep #$20
     .a8
-@loc_7E9AB4:
+@valueLoop:
     lda a:$0000,y
-    beq @loc_7E9AD2
+    beq @tableEnd
     iny
     sta z:<M7A
     lda #$00
@@ -1747,8 +1747,8 @@ Pic_Dequantise:
     lda z:<MPYM
     sta z:<INIDISP,x
     inx
-    bra @loc_7E9AB4
-@loc_7E9AD2:
+    bra @valueLoop
+@tableEnd:
     pld
     rts
 
@@ -1758,7 +1758,7 @@ Pic_InverseTransform:
     .a16
     .i16
     ldx #$0000
-@loc_7E9AD9:
+@columnLoop:
     lda z:$00
     clc
     adc z:$10
@@ -1896,14 +1896,14 @@ Pic_InverseTransform:
     inc a
     tcd
     and #$000F
-    beq @loc_7E9BB3
-    jmp @loc_7E9AD9
-@loc_7E9BB3:
+    beq @rowPass
+    jmp @columnLoop
+@rowPass:
     tdc
     and #$FF00
     tcd
     ldx #$0000
-@loc_7E9BBB:
+@rowLoop:
     lda #$0004
     clc
     adc z:$80
@@ -1925,9 +1925,9 @@ Pic_InverseTransform:
     lsr a
     lsr a
     bit #$1000
-    beq @loc_7E9BE1
+    beq @storePixel0
     ora #$F000
-@loc_7E9BE1:
+@storePixel0:
     sta z:$00,x
     lda #$0004
     clc
@@ -1950,9 +1950,9 @@ Pic_InverseTransform:
     lsr a
     lsr a
     bit #$1000
-    beq @loc_7E9C09
+    beq @storePixel1
     ora #$F000
-@loc_7E9C09:
+@storePixel1:
     sta z:$02,x
     lda #$0004
     clc
@@ -1975,9 +1975,9 @@ Pic_InverseTransform:
     lsr a
     lsr a
     bit #$1000
-    beq @loc_7E9C31
+    beq @storePixel2
     ora #$F000
-@loc_7E9C31:
+@storePixel2:
     sta z:$04,x
     lda #$0004
     clc
@@ -2000,9 +2000,9 @@ Pic_InverseTransform:
     lsr a
     lsr a
     bit #$1000
-    beq @loc_7E9C59
+    beq @storePixel3
     ora #$F000
-@loc_7E9C59:
+@storePixel3:
     sta z:$06,x
     lda #$0004
     clc
@@ -2025,9 +2025,9 @@ Pic_InverseTransform:
     lsr a
     lsr a
     bit #$1000
-    beq @loc_7E9C81
+    beq @storePixel4
     ora #$F000
-@loc_7E9C81:
+@storePixel4:
     sta z:$08,x
     lda #$0004
     clc
@@ -2050,9 +2050,9 @@ Pic_InverseTransform:
     lsr a
     lsr a
     bit #$1000
-    beq @loc_7E9CA9
+    beq @storePixel5
     ora #$F000
-@loc_7E9CA9:
+@storePixel5:
     sta z:$0A,x
     lda #$0004
     clc
@@ -2075,9 +2075,9 @@ Pic_InverseTransform:
     lsr a
     lsr a
     bit #$1000
-    beq @loc_7E9CD1
+    beq @storePixel6
     ora #$F000
-@loc_7E9CD1:
+@storePixel6:
     sta z:$0C,x
     lda #$0004
     clc
@@ -2100,9 +2100,9 @@ Pic_InverseTransform:
     lsr a
     lsr a
     bit #$1000
-    beq @loc_7E9CF9
+    beq @storePixel7
     ora #$F000
-@loc_7E9CF9:
+@storePixel7:
     sta z:$0E,x
     txa
     clc
@@ -2113,9 +2113,9 @@ Pic_InverseTransform:
     inc a
     tcd
     and #$000F
-    beq @loc_7E9D0D
-    jmp @loc_7E9BBB
-@loc_7E9D0D:
+    beq @done
+    jmp @rowLoop
+@done:
     rts
 
 ; In: X = previous DC value, D = block. Reads, dequantises and transforms one block.
@@ -2149,7 +2149,7 @@ Pic_EmitBlockTiles:
     txy
     lda #$40
     sta z:$01
-@loc_7E9D32:
+@mapLoop:
     phx
     phy
     jsr Pic_MapColour
@@ -2166,37 +2166,37 @@ Pic_EmitBlockTiles:
     .a8
     iny
     dec z:$01
-    bne @loc_7E9D32
+    bne @mapLoop
     ldx z:$02
     txy
     lda #$08
     sta z:$09
-@loc_7E9D52:
+@rowLoop:
     stx z:$04
     sty z:$06
     lda #$04
     sta z:$08
-@loc_7E9D5A:
+@planePairLoop:
     ldx z:$04
     lda #$08
     sta z:$0A
-@loc_7E9D60:
+@lowPlaneLoop:
     lsr a:$0000,x
     rol a
     inx
     dec z:$0A
-    bne @loc_7E9D60
+    bne @lowPlaneLoop
     sta a:$00C0,y
     iny
     ldx z:$04
     lda #$08
     sta z:$0A
-@loc_7E9D73:
+@highPlaneLoop:
     lsr a:$0000,x
     rol a
     inx
     dec z:$0A
-    bne @loc_7E9D73
+    bne @highPlaneLoop
     sta a:$00C0,y
     clc
     rep #$20
@@ -2207,7 +2207,7 @@ Pic_EmitBlockTiles:
     sep #$20
     .a8
     dec z:$08
-    bne @loc_7E9D5A
+    bne @planePairLoop
     rep #$20
     .a16
     lda z:$04
@@ -2220,7 +2220,7 @@ Pic_EmitBlockTiles:
     sep #$20
     .a8
     dec z:$09
-    bne @loc_7E9D52
+    bne @rowLoop
     lda z:$02
     clc
     adc #$C0
@@ -2285,7 +2285,7 @@ Pic_ComputeColourOffsets:
     tyx
     lda #$0040
     sta z:$01
-@loc_7E9E09:
+@pixelLoop:
     lda a:picBlockCr,x
     lsr a
     sta a:picColourOffsets,y
@@ -2310,7 +2310,7 @@ Pic_ComputeColourOffsets:
     iny
     iny
     dec z:$01
-    bne @loc_7E9E09
+    bne @pixelLoop
     sep #$20
     .a8
     pla
@@ -2345,16 +2345,16 @@ Pic_ConvertBlockPixels:
     sta z:$08
     lda #$04
     sta z:$01
-@loc_7E9E5C:
+@blockRowLoop:
     lda #$02
     sta z:$02
-@loc_7E9E60:
+@blockHalfLoop:
     lda #$04
     sta z:$03
-@loc_7E9E64:
+@rowLoop:
     lda #$02
     sta z:$04
-@loc_7E9E68:
+@pixelLoop:
     rep #$20
     .a16
     lda a:$007E,x
@@ -2370,7 +2370,7 @@ Pic_ConvertBlockPixels:
     sta z:$05
     dec z:$08
     dey
-@loc_7E9E7E:
+@componentLoop:
     dec z:$08
     lda ($08)
     clc
@@ -2378,152 +2378,152 @@ Pic_ConvertBlockPixels:
     dey
     sta ($06),y
     bit #$80
-    beq @loc_7E9E98
+    beq @checkHigh
     cmp z:$0B
-    bmi @loc_7E9E94
-    bvc @loc_7E9E98
-    bra @loc_7E9E96
-@loc_7E9E94:
-    bvs @loc_7E9E98
-@loc_7E9E96:
+    bmi @lessThanExtreme
+    bvc @checkHigh
+    bra @newMinimum
+@lessThanExtreme:
+    bvs @checkHigh
+@newMinimum:
     sta z:$0B
-@loc_7E9E98:
+@checkHigh:
     cmp #$3F
-    beq @loc_7E9EB2
-    bmi @loc_7E9EA2
-    bvs @loc_7E9EB2
-    bra @loc_7E9EA4
-@loc_7E9EA2:
-    bvc @loc_7E9EB2
-@loc_7E9EA4:
+    beq @nextComponent
+    bmi @belowMax
+    bvs @nextComponent
+    bra @overMax
+@belowMax:
+    bvc @nextComponent
+@overMax:
     cmp z:$0B
-    beq @loc_7E9EB2
-    bmi @loc_7E9EAE
-    bvs @loc_7E9EB2
-    bra @loc_7E9EB0
-@loc_7E9EAE:
-    bvc @loc_7E9EB2
-@loc_7E9EB0:
+    beq @nextComponent
+    bmi @lessThanMaximum
+    bvs @nextComponent
+    bra @newMaximum
+@lessThanMaximum:
+    bvc @nextComponent
+@newMaximum:
     sta z:$0B
-@loc_7E9EB2:
+@nextComponent:
     dec z:$05
-    bne @loc_7E9E7E
+    bne @componentLoop
     iny
     iny
     iny
     lda #$03
     sta z:$05
     lda z:$0B
-    beq @loc_7E9F28
+    beq @halveLoop
     cmp #$3F
-    bmi @loc_7E9EC9
-    bvs @loc_7E9EFE
-    bra @loc_7E9ECB
-@loc_7E9EC9:
-    bvc @loc_7E9EFE
-@loc_7E9ECB:
+    bmi @extremeBelowMax
+    bvs @raiseLoop
+    bra @pullDown
+@extremeBelowMax:
+    bvc @raiseLoop
+@pullDown:
     sec
     sbc #$3F
     sta z:$0B
-@loc_7E9ED0:
+@pullDownLoop:
     dey
     lda ($06),y
     cmp #$3F
-    beq @loc_7E9EE4
-    bmi @loc_7E9EDD
-    bvs @loc_7E9EE4
-    bra @loc_7E9EDF
-@loc_7E9EDD:
-    bvc @loc_7E9EE4
-@loc_7E9EDF:
+    beq @addExcess
+    bmi @componentBelowMax
+    bvs @addExcess
+    bra @subtractExcess
+@componentBelowMax:
+    bvc @addExcess
+@subtractExcess:
     sec
     sbc z:$0B
-    bra @loc_7E9EF5
-@loc_7E9EE4:
+    bra @storeHalved
+@addExcess:
     clc
     adc z:$0B
     cmp #$3F
-    beq @loc_7E9EF5
-    bmi @loc_7E9EF1
-    bvs @loc_7E9EF5
-    bra @loc_7E9EF3
-@loc_7E9EF1:
-    bvc @loc_7E9EF5
-@loc_7E9EF3:
+    beq @storeHalved
+    bmi @sumBelowMax
+    bvs @storeHalved
+    bra @clampHigh
+@sumBelowMax:
+    bvc @storeHalved
+@clampHigh:
     lda #$3F
-@loc_7E9EF5:
+@storeHalved:
     lsr a
     sta ($06),y
     dec z:$05
-    bne @loc_7E9ED0
-    bra @loc_7E9F32
-@loc_7E9EFE:
+    bne @pullDownLoop
+    bra @nextPixel
+@raiseLoop:
     dey
     lda ($06),y
     cmp #$00
-    bmi @loc_7E9F09
-    bvc @loc_7E9F10
-    bra @loc_7E9F0B
-@loc_7E9F09:
-    bvs @loc_7E9F10
-@loc_7E9F0B:
+    bmi @componentNegative
+    bvc @addShortfall
+    bra @subtractShortfall
+@componentNegative:
+    bvs @addShortfall
+@subtractShortfall:
     sec
     sbc z:$0B
-    bra @loc_7E9F1F
-@loc_7E9F10:
+    bra @storeRaised
+@addShortfall:
     clc
     adc z:$0B
     cmp #$00
-    bmi @loc_7E9F1B
-    bvc @loc_7E9F1F
-    bra @loc_7E9F1D
-@loc_7E9F1B:
-    bvs @loc_7E9F1F
-@loc_7E9F1D:
+    bmi @sumNegative
+    bvc @storeRaised
+    bra @clampLow
+@sumNegative:
+    bvs @storeRaised
+@clampLow:
     lda #$00
-@loc_7E9F1F:
+@storeRaised:
     lsr a
     sta ($06),y
     dec z:$05
-    bne @loc_7E9EFE
-    bra @loc_7E9F32
-@loc_7E9F28:
+    bne @raiseLoop
+    bra @nextPixel
+@halveLoop:
     dey
     lda ($06),y
     lsr a
     sta ($06),y
     dec z:$05
-    bne @loc_7E9F28
-@loc_7E9F32:
+    bne @halveLoop
+@nextPixel:
     lda z:$08
     clc
     adc #$04
     sta z:$08
     dec z:$04
-    beq @loc_7E9F40
-    jmp @loc_7E9E68
-@loc_7E9F40:
+    beq @pixelsDone
+    jmp @pixelLoop
+@pixelsDone:
     sec
     sbc #$04
     sta z:$08
     dec z:$03
-    beq @loc_7E9F4C
-    jmp @loc_7E9E64
-@loc_7E9F4C:
+    beq @rowsDone
+    jmp @rowLoop
+@rowsDone:
     clc
     adc #$10
     sta z:$08
     dec z:$02
-    beq @loc_7E9F58
-    jmp @loc_7E9E60
-@loc_7E9F58:
+    beq @halvesDone
+    jmp @blockHalfLoop
+@halvesDone:
     sec
     sbc #$20
     sta z:$08
     dec z:$01
-    beq @loc_7E9F64
-    jmp @loc_7E9E5C
-@loc_7E9F64:
+    beq @emitTiles
+    jmp @blockRowLoop
+@emitTiles:
     ldx z:$06
     jsr Pic_EmitBlockTiles
     rep #$20

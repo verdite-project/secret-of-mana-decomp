@@ -8,7 +8,7 @@
 
 .export CreditsDup_LoadFont, CreditsDup_ClearScreen, CreditsDup_PrintLine, CreditsDup_CharColumn
 .export CreditsDup_CharSkip, CreditsDup_CharEndBlock, CreditsDup_CharEndRow, CreditsDup_CharGlyph
-.export CreditsDup_ScrollLine, CreditsDup_ScrollOut, CreditsDup_Finish, sub_C9FF21
+.export CreditsDup_ScrollLine, CreditsDup_ScrollOut, CreditsDup_Finish, CreditsDup_LoadTiles
 
 ; Dead duplicate of Credits_Update (CC:0900), relocated with its own tables at C9:FFE1 and
 ; C9:FFEF and colours at C9:FFDB; nothing in the ROM calls it.
@@ -27,7 +27,7 @@ CreditsDup_Update:
     lda a:.loword(creditsStep)
     asl a
     tax
-    jsr (.loword(data_C9FFE1),x)
+    jsr (.loword(CreditsDup_StepHandlers),x)
     plb
     rtl
 
@@ -36,9 +36,9 @@ CreditsDup_LoadFont:
     .a8
     lda #$7E
     xba
-    lda #^data_C7C1C0
+    lda #^TitleFont_Lz
     .i16
-    ldx #.loword(data_C7C1C0)
+    ldx #.loword(TitleFont_Lz)
     ldy #$9400
     jsl Lz_DecompressFar
     rep #$20
@@ -64,10 +64,10 @@ CreditsDup_LoadFont:
 CreditsDup_ClearScreen:
     .i16
     ldx #$0800
-@loc_C9FDDF:
+@clearLoop:
     stz a:.loword(creditsTilemap-1),x
     dex
-    bne @loc_C9FDDF
+    bne @clearLoop
     phb
     .a8
     lda #$00
@@ -85,15 +85,15 @@ CreditsDup_ClearScreen:
     sep #$20
     .a8
     lda #$06
-@loc_C9FE04:
+@colourLoop:
     xba
-    lda f:data_C9FFDB,x
+    lda f:CreditsDup_Colours,x
     sta a:bgPaletteShadow+2,y
     inx
     iny
     xba
     dec a
-    bne @loc_C9FE04
+    bne @colourLoop
     plb
     inc a:.loword(creditsStep)
     rts
@@ -104,20 +104,20 @@ CreditsDup_PrintLine:
     ldx a:.loword(creditsRowOffset)
     stx a:.loword(creditsPutOffset)
     ldy a:.loword(uiScratch)
-@loc_C9FE23:
+@charLoop:
     .a8
     lda #$00
     xba
     lda a:.loword(creditsText),y
     sec
     sbc #$7C
-    bcs @loc_C9FE30
+    bcs @callHandler
     lda #$04
-@loc_C9FE30:
+@callHandler:
     asl a
     tax
-    jsr (.loword(data_C9FFEF),x)
-    bcc @loc_C9FE23
+    jsr (.loword(CreditsDup_CharHandlers),x)
+    bcc @charLoop
     sty a:.loword(uiScratch)
     lda #$03
     sta a:.loword(menuNmiCount)
@@ -173,18 +173,18 @@ CreditsDup_CharGlyph:
     iny
     .a8
     cmp #$20
-    beq @loc_C9FE8E
+    beq @space
     cmp #$2E
-    beq @loc_C9FE92
+    beq @fullStop
     sec
     sbc #$40
-    bra @loc_C9FE94
-@loc_C9FE8E:
+    bra @storeGlyph
+@space:
     lda #$00
-    bra @loc_C9FE94
-@loc_C9FE92:
+    bra @storeGlyph
+@fullStop:
     lda #$1B
-@loc_C9FE94:
+@storeGlyph:
     rep #$20
     .a16
     and #$00FF
@@ -228,7 +228,7 @@ CreditsDup_ScrollOut:
     .a8
     and #$01
     sta a:.loword(menuNmiCount)
-    bne @loc_C9FF04
+    bne @return
     lda f:bg3ScrollY
     inc a
     sta f:bg3ScrollY
@@ -236,18 +236,18 @@ CreditsDup_ScrollOut:
     lda a:.loword(creditsScrollCount)
     pha
     and #$0F
-    bne @loc_C9FEFC
+    bne @checkWrapped
     jsr CreditsDup_ClearRow
     jsr CreditsDup_NextRow
     lda f:dialogueRequests
     ora #$44
     sta f:dialogueRequests
-@loc_C9FEFC:
+@checkWrapped:
     pla
     cmp #$00
     bne CreditsDup_Return
     inc a:.loword(creditsStep)
-@loc_C9FF04:
+@return:
     rts
 
 ; Dead duplicate of Credits_Finish.
@@ -266,8 +266,8 @@ CreditsDup_Finish:
     .a8
     rts
 
-; Dead duplicate of CC:0AA1 (left automatic like it).
-sub_C9FF21:
+; Dead duplicate of Credits_LoadTiles in the duplicate credits engine.
+CreditsDup_LoadTiles:
     jsl Fx_InitFieldEffectFar
     stz a:.loword(creditsStep)
     .i16
@@ -276,28 +276,28 @@ sub_C9FF21:
     .a8
     lda #$04
     sta a:.loword(uiLoopCount)
-@loc_C9FF33:
+@rowLoop:
     lda #$20
-@loc_C9FF35:
+@copyLoop:
     xba
-    lda f:data_DCFF80,x
+    lda f:Gfx_CreditsTiles,x
     sta a:.loword(creditsTilemap),y
     inx
     iny
     xba
     dec a
-    bne @loc_C9FF35
+    bne @copyLoop
     phx
     lda #$00
     ldx #$0020
-@loc_C9FF49:
+@zeroLoop:
     sta a:.loword(creditsTilemap),y
     iny
     dex
-    bne @loc_C9FF49
+    bne @zeroLoop
     plx
     dec a:.loword(uiLoopCount)
-    bne @loc_C9FF33
+    bne @rowLoop
     sta a:.loword(creditsTilemap),y
     lda #$05
     sta a:dialogueDmaFlags
@@ -333,13 +333,13 @@ CreditsDup_CopyBlock:
     pha
     plb
     ldx #$0000
-@loc_C9FF99:
+@copyLoop:
     lda a:$0000,y
     sta f:creditsText,x
     inx
     iny
     cmp #$7E
-    bne @loc_C9FF99
+    bne @copyLoop
     lda #$00
     sta f:creditsText,x
     rep #$20
@@ -359,9 +359,9 @@ CreditsDup_NextRow:
     clc
     adc #$0080
     cmp #$0800
-    bcc @loc_C9FFC8
+    bcc @storeRow
     lda #$0002
-@loc_C9FFC8:
+@storeRow:
     sta a:.loword(creditsRowOffset)
     sep #$20
     .a8
@@ -372,9 +372,9 @@ CreditsDup_ClearRow:
     ldx a:.loword(creditsRowOffset)
     .a8
     lda #$40
-@loc_C9FFD3:
+@clearLoop:
     stz a:.loword(creditsTilemap),x
     inx
     dec a
-    bne @loc_C9FFD3
+    bne @clearLoop
     rts

@@ -554,3 +554,11 @@ C2:76AD local   dragonWorm
 C2:76C3 local   randomList
 C2:7713 local   done
 # --- end of local labels (loc-b)
+C2:52EF local   unreachedRts
+C2:63AA local   unreachedRts
+C2:65DB local   unreachedRts
+C2:67AC local   unreachedRts
+C2:6BAC local   unreachedRts
+C2:7271 local   unreachedRts
+C2:65D9 local   unreachedClearCarry
+C2:60AD routine Unused_BitingLizard_IdleListByDir

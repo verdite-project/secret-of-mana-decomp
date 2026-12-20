@@ -8,37 +8,37 @@
 
 .export Math_SineQuarterBytes
 
-data_D90000:
+Gfx_ObjTiles_Type0D:
     .incbin "assets/gfx/sprites/D90000.bin"
 
-data_D90500:
+Gfx_ObjTiles_Type02:
     .incbin "assets/gfx/sprites/D90500.bin"
 
-data_D91740:
+Gfx_ObjTiles_Type2D:
     .incbin "assets/gfx/sprites/D91740.bin"
 
-data_D91DC0:
+Gfx_ObjTiles_Type16:
     .incbin "assets/gfx/sprites/D91DC0.bin"
 
-data_D93140:
+Gfx_ObjTiles_Type48:
     .incbin "assets/gfx/sprites/D93140.bin"
 
-data_D94D00:
+Gfx_ObjTiles_Type03:
     .incbin "assets/gfx/sprites/D94D00.bin"
 
-data_D95FC0:
+Gfx_ObjTiles_Type17:
     .incbin "assets/gfx/sprites/D95FC0.bin"
 
-data_D96540:
+Gfx_ObjTiles_Type00:
     .incbin "assets/gfx/sprites/D96540.bin"
 
-data_D96FC0:
+Gfx_ObjTiles_TypeFD:
     .incbin "assets/gfx/sprites/D96FC0.bin"
 
-data_D97400:
+Gfx_ObjTiles_TypeFE:
     .incbin "assets/gfx/sprites/D97400.bin"
 
-data_D97840:
+Gfx_ObjTiles_TypeFF:
     .incbin "assets/gfx/sprites/D97840.bin"
     .res 64, $00
 
@@ -46,36 +46,36 @@ Math_SineQuarterBytes:
     .incbin "assets/misc/setup_shapes.bin"
     .res 49, $00
 
-data_D98000:
+Gfx_ObjTiles_Type0C:
     .incbin "assets/gfx/sprites/D98000.bin"
 
-data_D98EC0:
+Gfx_ObjTiles_Type24:
     .incbin "assets/gfx/sprites/D98EC0.bin"
 
-data_D99B00:
+Gfx_ObjTiles_Type32:
     .incbin "assets/gfx/sprites/D99B00.bin"
 
-data_D99E80:
+Gfx_ObjTiles_Type37:
     .incbin "assets/gfx/sprites/D99E80.bin"
 
-data_D9A880:
+Gfx_ObjTiles_Type34:
     .incbin "assets/gfx/sprites/D9A880.bin"
 
-data_D9B480:
+Gfx_ObjTiles_Type19:
     .incbin "assets/gfx/sprites/D9B480.bin"
 
-data_D9B880:
+Gfx_ObjTiles_Type1F:
     .incbin "assets/gfx/sprites/D9B880.bin"
 
-data_D9D3C0:
+Gfx_ObjTiles_Type1B:
     .incbin "assets/gfx/sprites/D9D3C0.bin"
 
-data_D9E580:
+Gfx_ObjTiles_Type12:
     .incbin "assets/gfx/sprites/D9E580.bin"
 
-data_D9F680:
+Gfx_ObjTiles_Type55:
     .incbin "assets/gfx/sprites/D9F680.bin"
 
-data_D9F700:
+Gfx_ObjTiles_TypeF9:
     .incbin "assets/gfx/sprites/D9F700.bin"
     .res 96, $00

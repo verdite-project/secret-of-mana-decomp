@@ -34,20 +34,12 @@ C1:26E0 head it would reach 16. Needs the frame set up by Ai_CallReaction.
 C1:26FB head Returns a random byte (jsl C0:0018) with DB = $7E.
 C1:2710 head Returns in A the index (0-15) of the highest set bit of X, or $FF if X = 0.
 # --- Fx engine: DMA queue (32 FxDma descriptors, kinds FX_DMA_*)
-C1:2728 head Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
-C1:2729 head Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
-C1:275A head Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
-C1:276F head Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
-C1:2787 head Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
-C1:279F head Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
-C1:27B4 head Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
 C1:2800 head JSL D3:EA00 Fx_StartDarkForceFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 3.
 C1:2805 head JSL D3:ED09 Fx_StepDarkForceFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartDarkForce (D3:EA6F).
 C1:280A head JSL D3:EBFF Fx_FreeDarkForceFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartDarkForce (D3:EA75).
 C1:280F head Allocates the DMA descriptor array (32 x 16 bytes) on the Fx heap and resets
 C1:280F head the queue counters and HDMA channel use.
 C1:284B head Frees the DMA descriptor array.
-C1:286C head Unreferenced; its loop never advances X. Left automatic.
 C1:2896 head Returns a free DMA descriptor. Out: X = descriptor (kind 0 = free).
 C1:2923 head Releases a DMA descriptor; frees its source block when FX_DMA_FREE_SOURCE is set.
 C1:2923 head   In: X = descriptor.
@@ -124,8 +116,6 @@ C1:31E4 head Picks palette slots for any other target: allocates 8 slots, frees 
 C1:31E4 head (mask $E1 first when the argument is $C0 or more, then $1E, then $F0) and keeps one slot per target.
 C1:3297 head Captures the palettes the effect uses into palette slots (the slot selection
 C1:3297 head is done by Fx_PickSetupObjPalettes / Fx_PickActorPalettes).
-C1:3312 head Unreferenced: JSL RingMenu_DimPaletteEntry with 8-bit A, saving D and P. Left automatic (no caller).
-C1:331F head Unreferenced: JSL RingMenu_RestorePaletteEntry with 8-bit A, saving D and P. Left automatic (no caller).
 C1:332C head Starts a palette layer effect: allocates its record and sets its step handler
 C1:332C head from Fx_PaletteStepHandlers / Fx_ColourStepHandlers.
 C1:345A head Ends a palette layer effect: restores the saved palettes and frees the record.
@@ -226,7 +216,6 @@ C1:4708 head Returns 1 << A.
 C1:4720 head Returns the index of the highest set bit of A, or $FF if A = 0.
 C1:4738 head Fills memory. In: X = address, Y = count, A = byte.
 C1:4761 head Copies memory (MVN). In: source, destination and count on the stack.
-C1:479D head Unreferenced; works in its caller's D frame. Left automatic.
 C1:47EC head Sign-extends the byte in A to 16 bits.
 # --- field effect, sine/cosine
 C1:4801 head JSL D3:F831 Fx_StartLucentBeamFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 6.
@@ -259,3 +248,18 @@ C1:4CFA head As Boot_Reset (far entry C1:0018), but enters Boot_MainAlternate (7
 C1:4D0F head Disables NMI, forces blank, points the NMI/IRQ vector bytes at RTI ($40),
 C1:4D0F head clears $4200-$420D, sets WRIO and decompresses the boot program C7:7C00 to
 C1:4D0F head 7E:8000.
+C1:2728 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
+C1:2729 head Byte-identical copy of Ai_HighestSetBit (C1:2710); unreferenced.
+C1:275A head Byte-identical copy of Ai_Random (C1:26FB); unreferenced.
+C1:276F head Byte-identical copy of Ai_HighestSetBit (C1:2710); unreferenced.
+C1:2787 head Older copy of Ai_CommitCallDepth from its bcs (C1:26E3) on, byte for byte except the jsr operand
+C1:2787 head ($26E0 instead of $263C); unreferenced. C1:2741-2759 holds another copy (jsr $269B).
+C1:279F head Byte-identical copy of Ai_Random (C1:26FB); unreferenced.
+C1:27B4 head Byte-identical copy of Ai_HighestSetBit (C1:2710); unreferenced.
+C1:286C head Unreferenced: scans fxDmaGroupCounts for a group with no live descriptor (up to 32), counts it as
+C1:286C head used and returns its number in A. The loop never advances X, so only the first group is tested.
+C1:3312 head Unreferenced: JSL RingMenu_DimPaletteEntry with 8-bit A, saving D and P.
+C1:331F head Unreferenced: JSL RingMenu_RestorePaletteEntry with 8-bit A, saving D and P.
+C1:479D head Unreferenced: copies a count of bytes between two 24-bit addresses passed on the stack (destination
+C1:479D head at S+$0C after the frame, source at +$0F, count at +$12): one byte first if the count is odd, then
+C1:479D head words, through [dp],y. Own 6-byte frame; DB = 0.

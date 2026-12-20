@@ -36,7 +36,9 @@ C1:D942 head Runs the actor's AI routine (jsl C1:0028) and carries out the actio
 C1:D942 head in aiAction / aiActionArgs (move, attack, cast, sound effect, ...).
 C1:D942 head   In: X = actor. Entered with jsl; note the rts at C1:DADC on the $C0 path.
 C1:DADC eol  rts in a routine entered with jsl (retail bug or unreachable path)
-C1:DB27 head Converts the direction in A (0-7) to the actor's facing and sprite flip.
+C1:DB27 head Converts the direction bits in aiActionArgs to a facing in A: bit 0 -> 2, bit 1 -> $82, else
+C1:DB27 head bit 2 -> 1, bit 3 or none -> 0. With bit 0 or 1 plus bit 2 or 3 (a diagonal) it also sets +$13
+C1:DB27 head to 1 or $80.
 C1:DB6B head Applies the result of the ring menu (Menu_CallAndApply) from menuResultKind: 0 item
 C1:DB6B head (Menu_ApplyItemResult), 1 spell (Menu_ApplySpellResult), 2 equipment (Menu_ReloadCharacterWeapon
 C1:DB6B head for each character in menuResultCharacters), $C0 clears dialogueRequests and restores the screen
@@ -61,15 +63,17 @@ C1:DC8F head ground under them and starts the walk-in.
 C1:DD66 head Starts the entrance walk of the party in the entrance's direction.
 C1:DE00 head Starts the AI of every character no controller drives.
 C1:DE11 head Starts the actor's AI if controllerMask is 0. In: X = actor.
-C1:DE27 head Sets the party's entry direction from the entrance record and dispatches to
-C1:DE27 head Party_EnterFrom*.
+C1:DE27 head Walk-in modes 5 and up (from Party_StartEntryWalk; A = mode): sets the same xSpeed/ySpeed pair for
+C1:DE27 head all three characters ($0B up, $0C down, $0D left-down, $0E right-up, $0F right-down, any other
+C1:DE27 head left-up) and moveTimer = $0C. It does not go through Party_EnterFrom*.
 C1:DE69 head Entry from the top edge: puts the party on the top of the view, walking down.
 C1:DE87 head Entry from the bottom edge: puts the party at the view top + $E0, walking up.
 C1:DEAF head Entry from the left edge: puts the party on the left of the view, walking right.
 C1:DECD head Entry from the right edge: puts the party at the view left + $100, walking left.
 C1:DEF3 head Common tail of Party_EnterFrom*: stores the walk speeds for all three characters.
 C1:DF0A head Finds the controller that drives character A.
-C1:DF0A head   In: A = character bit. Out: X = controller (0-2), carry set if none.
+C1:DF0A head   In: A = character bit. Out: A = bit of the controller whose controllerCharMask byte has
+C1:DF0A head   it (1 / 2 / 4), 0 if none.
 C1:DF22 head Far entry of Actor_ReadGroundTile.
 C1:DF26 head Reads the ground tile under each of the three characters.
 C1:DF37 head Reads the map tile under the actor (7F:0000 / 7F:4000 tile maps, attributes
@@ -90,8 +94,6 @@ C1:E0F9 head Sets nmiRequest = 2 and waits until the NMI handler clears it.
 C1:E104 head Redraws the HUD: frames, numbers, icons.
 C1:E113 head Draws the HUD frames for the characters in the party.
 C1:E228 head Copies one HUD frame (tiles from D2:7E30) to VRAM. In: X = character.
-C1:E2BC head No caller found (tier 2): runs Hud_ClearTilemap once for each present character that no controller
-C1:E2BC head drives (X = actor, which Hud_ClearTilemap ignores). Left automatic: purpose unclear.
 C1:E2E5 head Clears the HUD tilemap ($60 words at VRAM $5B20).
 C1:E2FE head Clears hudCharacters so every HUD entry is redrawn.
 C1:E326 head Redraws the HUD numbers (far-callable through C1:80BA).
@@ -216,8 +218,6 @@ C1:F16F head Opcode $43: combines the 4-bit value of event flag n with the opera
 C1:F16F head eor per the operand bits), stores it when bit 7 is set, and jumps when the
 C1:F16F head result is not zero.
 C1:F175 head In: $04 = flag index, eventOperand = operation and value.
-C1:F1BE head No static reference (tier 2): steps eventScriptPtr over a 5-byte instruction and continues;
-C1:F1BE head left automatic (which jump opcode's fall-through it is was not found).
 C1:F1C6 head Stores A in eventScriptPtr and continues with the next opcode.
 C1:F1CB head Opcodes $44-$47: unused, rts without stepping.
 C1:F1CF head Opcode $48: as Event_OpCombineFlag with the value taken from a second flag.
@@ -225,11 +225,6 @@ C1:F1F1 head Opcodes $49-$4E: jump on a byte of an actor record.
 C1:F279 head Opcode $4F: unused, rts without stepping.
 C1:F27A head Opcodes $50 and up: text. Points textStreamPtr at the script, sets textBusy
 C1:F27A head and waits until the dialogue engine is done (EVENT_WAIT_TEXT).
-C1:F29C head From Map_Load: clears screenEffects bit 4 (colour-math timer) and runs sub_C1F2AC with DB = $7E.
-C1:F29C head Left automatic: the use of the 7E:05D0 table it installs was not found. RTL.
-C1:F2AC head Copies bgPaletteShadow colours 1-7 to bgPaletteCopy, then 40 bytes from data_C1F3C9 to 7E:05D0
-C1:F2AC head (mvn; the data has the shape of an HDMA table: counts $7F/$8F with addresses in $06xx). The copy
-C1:F2AC head runs past the table's typed end into the code after it. Left automatic: reader of 7E:05D0 not found.
 C1:F2E9 head Wait $80: until the party has gathered.
 C1:F2F5 head Wait $81: until the text is printed; the script continues after it.
 C1:F310 head Wait $82: until eventWaitTimer runs out.
@@ -273,9 +268,6 @@ C1:FA10 head Reads VRAM back into WRAM for the world map: $2C00 (4 KB, high byte
 C1:FA10 head $400-byte tile-number blocks at VRAM $2800 / $3C00 to arrivalTiles (7E:E800) and arrivalTilesShown
 C1:FA10 head (7E:EC00), order swapped by screenEffects bit 7; patches them (sub_C1FAAF), then writes 7E:EC00
 C1:FA10 head back to VRAM $2800 (high bytes). Entered with jmp from World_ExpandMode7Tiles.
-C1:FAAF head By flightMode ($E3): $80 / $40 copy the 64 bytes at 7E:EBC0 to 7E:EFC0, $02 the other way, $84
-C1:FAAF head swaps them; other values do nothing. Left automatic: what the last 64 bytes of each block hold was
-C1:FAAF head not established.
 C1:FB01 head Far entry of World_LoadPartySpriteTilesBody.
 C1:FB0D head Loads the sprite tiles of the three characters for the world map.
 C1:FB79 head Loads the tiles of the actor's next animation frame: frame id from
@@ -289,10 +281,27 @@ C1:FD10 head Loads one sprite palette row.
 C1:FD37 head Wraps the party's X positions around the world map.
 C1:FD4E head Far entry of Map_SetBgRegisters.
 C1:FD52 head Sets BGMODE, BG1SC-BG3SC (BG3 at $58 or $5C by $E8 bit 0) and BG12NBA for a map.
-C1:FDB8 head From WorldMap_Init: DMA of $A0 bytes from C7:FB00 to VRAM $7000 (VMAIN $80, both bytes). RTL.
-C1:FDB8 head Left automatic: what the bytes are was not identified.
 C1:FDE4 head Builds oamBuffer for the world map.
 C1:FE58 head Adds the sprites of the world-map objects (World_ObjectSpriteLists).
 C1:FEE2 pre  8 pointers to sprite lists
 C1:FF3A head Restores the screen after a menu.
 C1:FF6B head Reloads the screen state (graphics and registers).
+C1:FEF2 head Sprite lists of the world-map objects, addressed by World_ObjectSpriteLists (World_AddObjectSprites).
+C1:F3C9 head Two HDMA tables, copied to 7E:05D0 by Field_CopyDialogueWindowHdma (the 40-byte copy takes 7 bytes
+C1:F3C9 head of the code after them). Field_NmiDialogueWindow points channel 1 (indirect, two writes to CGDATA)
+C1:F3C9 head at 7E:05D0 and channel 0 (CGADD) at 7E:05DB while the dialogue window is open: the first table
+C1:F3C9 head reads $0620, $0620, then 15 lines from bgPaletteCopy+2; the second writes CGADD $10, $10, then 1-15.
+C1:F29C head From Map_Load: clears screenEffects bit 4 (colour-math timer) and runs Field_CopyDialogueWindowHdma
+C1:F29C head with DB = $7E. Entered with jsl, returns with rtl.
+C1:F2AC head Copies bgPaletteShadow colours 1-7 to bgPaletteCopy, then the HDMA tables Field_DialogueWindowHdma
+C1:F2AC head to 7E:05D0 (mvn, 40 bytes; the copy runs 7 bytes past the tables into the code after them), the
+C1:F2AC head tables Field_NmiDialogueWindow uses for the open dialogue window. Needs DB = $7E.
+C1:FDB8 head From WorldMap_Init: DMA of the $A0 bytes of Gfx_WorldMapCompassTiles to VRAM $7000 (VMAIN $80). RTL.
+C1:FAAF head By flightMode ($E3): $80 / $40 copy the last 64 bytes (two tile rows) of arrivalTiles to
+C1:FAAF head arrivalTilesShown, $02 copies them back, $84 swaps them; other values do nothing. Called by
+C1:FAAF head World_ReadBackVram before 7E:EC00 is written back.
+C1:DC37 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
+C1:E2BC head No caller found (tier 2): runs Hud_ClearTilemap once for each present character that no controller
+C1:E2BC head drives (X = actor, which Hud_ClearTilemap ignores).
+C1:F1BE head No static reference (tier 2): steps eventScriptPtr over a 5-byte instruction and continues into
+C1:F1BE head Event_StorePtrContinue (which jump opcode's fall-through it was is not known).

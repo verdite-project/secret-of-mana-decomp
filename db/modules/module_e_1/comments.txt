@@ -13,22 +13,6 @@ C1:0028 head Ai_RunAndApplyAction.
 C1:0030 head Far entry: jsr Fx_InitFieldEffect, rtl.
 C1:0034 head Far entry: jsr Fx_UpdateFieldEffect, rtl.
 C1:0038 head Far entry: jsr Fx_RunSpellEffect, rtl.
-C1:0085 head Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
-C1:0085 head the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
-C1:0091 head Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
-C1:0091 head the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
-C1:00A1 head Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
-C1:00A1 head the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
-C1:00AB head Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
-C1:00AB head the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
-C1:00BB head Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
-C1:00BB head the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
-C1:00CB head Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
-C1:00CB head the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
-C1:00DB head Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
-C1:00DB head the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
-C1:00F0 head Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
-C1:00F0 head the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
 C1:0100 head Restarts the script of the actor's type (Ai_Restart with typeId) and clears
 C1:0100 head aiAction. Opcode end (7D-9C, A2, A3, C2, C3, D9, DD, DE, F8); also used on call
 C1:0100 head stack overflow/underflow and by Ai_Run after 256 steps. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
@@ -648,13 +632,10 @@ C1:20F2 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_S
 C1:20F2 head Returns A = $FFFF (continue with the next instruction this frame).
 C1:210E head Opcode DA vor obj, $off, $v: byte |= v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:210E head Returns A = $FFFF (continue with the next instruction this frame).
-C1:2123 head Lone RTS before Ai_OpVand; nothing refers to it. Left automatic.
 C1:2124 head Opcode DB vand obj, $off, $v: byte &= v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:2124 head Returns A = $FFFF (continue with the next instruction this frame).
-C1:2139 head Lone RTS before Ai_OpVset; nothing refers to it. Left automatic.
 C1:213A head Opcode DC vset obj, $off, $v: byte = v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:213A head Returns A = $FFFF (continue with the next instruction this frame).
-C1:214C head Lone RTS before Ai_OpJstill; nothing refers to it. Left automatic.
 C1:214D head Opcode 9D jstill L: branches when screenX and Ai_GetSelfY equal the position
 C1:214D head remembered by Ai_OpMark. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:214D head Returns A = $FFFF (continue with the next instruction this frame).
@@ -682,5 +663,25 @@ C1:003C head repeats C1:0111-015A), reached by nothing. The tier 2/3 routines th
 C1:003C head their automatic names.
 C1:1C34 eol  bit z:$80 tests a stack-frame byte, not the sign of the speed (original slip)
 C1:1C47 eol  same slip for ySpeed
-C1:1945 head C1:1945-19F0: four handler-shaped routines (jnotslot with the distance test inverted) that no
-C1:1945 head opcode table entry uses; kept automatic.
+C1:0085 head C1:0080-00FF is an older copy of C1:0100-017F, byte for byte except the jsr operand ($26E0 instead of
+C1:0085 head $263C, the older address of Ai_Restart), reached by nothing. This label is 5 bytes into the copy of
+C1:0085 head Ai_OpEnd (the tracer started at the jsr).
+C1:0091 head Older copy of Ai_AdvanceAndYield (C1:0080-00FF repeats C1:0100-017F); unreferenced.
+C1:00A1 head Older copy of Ai_Advance1 (C1:0080-00FF repeats C1:0100-017F); unreferenced.
+C1:00AB head Older copy of Ai_Advance2 (C1:0080-00FF repeats C1:0100-017F); unreferenced.
+C1:00BB head Older copy of Ai_Advance3 (C1:0080-00FF repeats C1:0100-017F); unreferenced.
+C1:00CB head Older copy of Ai_Advance4 (C1:0080-00FF repeats C1:0100-017F); unreferenced.
+C1:00DB head Older copy of Ai_GetCounter0 (C1:0080-00FF repeats C1:0100-017F); unreferenced.
+C1:00F0 head Unreachable bytes of the older copy of Ai_GetCounter1 (which begins at C1:00E9): decoded 7 bytes in,
+C1:00F0 head off the instruction grid ($46 $01 is the operand of lda $0146,y).
+C1:1945 head Unreferenced handler of the shape of Ai_OpJnotSlotDist1 with the distance test inverted: branches
+C1:1945 head when the slot is not active or its distance class IS AI_DIST_WITHIN_16. No opcode table entry uses it.
+C1:1970 head Unreferenced handler of the shape of Ai_OpJnotSlotDist2 with the distance test inverted: branches
+C1:1970 head when the slot is not active or its distance class IS AI_DIST_WITHIN_32. No opcode table entry uses it.
+C1:199B head Unreferenced handler of the shape of Ai_OpJnotSlotDist4 with the distance test inverted: branches
+C1:199B head when the slot is not active or its distance class IS AI_DIST_WITHIN_48. No opcode table entry uses it.
+C1:19C6 head Unreferenced handler of the shape of Ai_OpJnotSlotDist8 with the distance test inverted: branches
+C1:19C6 head when the slot is not active or its distance class IS AI_DIST_WITHIN_64. No opcode table entry uses it.
+C1:2123 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
+C1:2139 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
+C1:214C head Lone RTS after the routine's last return; nothing branches, jumps or points here.

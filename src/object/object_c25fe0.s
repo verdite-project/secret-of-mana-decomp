@@ -159,9 +159,9 @@ BitingLizard_IdleListMode1:
     lda f:ScriptedObj_ConstPool+650,x
     rts
 
-; Unreferenced: returns the list for targetDir from DC:E292 (a fourth idle-list choice of record 5
-; that no table entry points at).
-sub_C260AD:
+; Unreferenced: returns the list for targetDir from DC:E292, a fourth list table after the three that
+; BitingLizard_IdleListMode1 reads (E27A, E282, E28A); no table entry points at the routine.
+Unused_BitingLizard_IdleListByDir:
     lda a:BossObject::targetDir,x
     asl a
     tax
@@ -634,9 +634,8 @@ Gigas_ChooseAttack:
     stz a:BossObject::mode,x
     sec
     rts
-
-; Lone RTS; nothing references it.
-sub_C263AA:
+    ; Lone RTS after the routine's last return; nothing branches, jumps or points here.
+@unreachedRts:
     rts
 
 ; Gigas OnDeath hook: nothing.
@@ -979,14 +978,12 @@ Hexas_AttackMode4:
     lda f:ScriptedObj_ConstPool+836,x
     clc
     rts
-
-; Unreferenced CLC / RTS (would act as an end test that never ends).
-sub_C265D9:
+    ; CLC / RTS after the routine's return; nothing refers to it (an end test that never ends).
+@unreachedClearCarry:
     clc
     rts
-
-; Lone RTS; nothing references it.
-sub_C265DB:
+    ; Lone RTS after the routine's last return; nothing branches, jumps or points here.
+@unreachedRts:
     rts
 
 ; Hexas OnDeath hook: nothing.
@@ -1291,9 +1288,8 @@ SpringBeak_ChooseAttackAxe:
     lda f:ScriptedObj_ConstPool+906,x
     clc
     rts
-
-; Lone RTS; nothing references it.
-sub_C267AC:
+    ; Lone RTS after the routine's last return; nothing branches, jumps or points here.
+@unreachedRts:
     rts
 
 ; Spring Beak OnDeath hook: nothing.
@@ -1872,9 +1868,8 @@ Vampire_ChooseAttack:
     lda f:ScriptedObj_ConstPool+1012,x
     clc
     rts
-
-; Lone RTS; nothing references it.
-sub_C26BAC:
+    ; Lone RTS after the routine's last return; nothing branches, jumps or points here.
+@unreachedRts:
     rts
 
 ; Vampire OnDeath hook: nothing.

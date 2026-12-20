@@ -6,70 +6,70 @@
 
 .segment "BANK_DC"
 
-.export data_DC0000, ScriptedObj_ConstPool, data_DCE800, data_DCF240, Fx_EffectData
+.export Gfx_ObjTiles_TypeDB, ScriptedObj_ConstPool, TitleLogo_Lz, TitleFoliage_Lz, Fx_EffectData
 
-data_DC0000:
+Gfx_ObjTiles_TypeDB:
     .incbin "assets/gfx/sprites/DC0000.bin"
     .res 128, $FF
 
-data_DC01C0:
+Gfx_ObjTiles_TypeD3:
     .incbin "assets/gfx/sprites/DC01C0.bin"
 
-data_DC04C0:
+Gfx_ObjTiles_TypeD2:
     .incbin "assets/gfx/sprites/DC04C0.bin"
     .res 960, $FF
 
-data_DC0900:
+Gfx_ObjTiles_TypeB9:
     .incbin "assets/gfx/sprites/DC0900.bin"
 
-data_DC1280:
+Gfx_ObjTiles_TypeBA:
     .incbin "assets/gfx/sprites/DC1280.bin"
 
-data_DC1880:
+Gfx_ObjTiles_TypeBC:
     .incbin "assets/gfx/sprites/DC1880.bin"
 
-data_DC2200:
+Gfx_ObjTiles_TypeBD:
     .incbin "assets/gfx/sprites/DC2200.bin"
 
-data_DC2C80:
+Gfx_ObjTiles_TypeBE:
     .incbin "assets/gfx/sprites/DC2C80.bin"
     .res 1120, $00
 
-data_DC3580:
+Gfx_ObjTiles_TypeB4:
     .incbin "assets/gfx/sprites/DC3580.bin"
 
-data_DC4700:
+Gfx_ObjTiles_TypeE0:
     .incbin "assets/gfx/sprites/DC4700.bin"
 
-data_DC4BC0:
+Gfx_ObjTiles_TypeE1:
     .incbin "assets/gfx/sprites/DC4BC0.bin"
 
-data_DC5240:
+Gfx_ObjTiles_TypeE2:
     .incbin "assets/gfx/sprites/DC5240.bin"
 
-data_DC5900:
+Gfx_ObjTiles_Type88:
     .incbin "assets/gfx/sprites/DC5900.bin"
 
-data_DC6100:
+Gfx_ObjTiles_TypeEC:
     .incbin "assets/gfx/sprites/DC6100.bin"
 
-data_DC6280:
+Gfx_ObjTiles_Type54:
     .incbin "assets/gfx/sprites/DC6280.bin"
 
-data_DC6640:
+Gfx_ObjTiles_TypeCC:
     .incbin "assets/gfx/sprites/DC6640.bin"
 
-data_DC69C0:
+Gfx_ObjTiles_TypeDF:
     .incbin "assets/gfx/sprites/DC69C0.bin"
 
-data_DC6BC0:
+Gfx_ObjTiles_TypeD4:
     .incbin "assets/gfx/sprites/DC6BC0.bin"
 
-data_DC7880:
+Gfx_ObjTiles_Type89:
     .incbin "assets/gfx/sprites/DC7880.bin"
     .res 416, $FF
 
-data_DC7E60:
+Gfx_MapTiles4bpp:
     .incbin "assets/gfx/bg/DC7E60.bin"
 
 ScriptedObj_ConstPool:
@@ -453,11 +453,13 @@ ScriptedObj_ConstPool:
     .addr .loword(Dragon_Record+72)
     .incbin "assets/setup/boss_pool.bin", $5DB, $225
 
-data_DCE800:
+; LZ blob: 96 4bpp tiles of the title logo (title program).
+TitleLogo_Lz:
     .incbin "assets/lz/lz_DCE800.lz"
     .incbin "rom/DCF02F.bin"
 
-data_DCF240:
+; LZ blob: 512 2bpp tiles of the title foliage overlay (title program).
+TitleFoliage_Lz:
     .incbin "assets/lz/lz_DCF240.lz"
     .incbin "rom/DCF7FA.bin"
 

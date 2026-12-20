@@ -44,55 +44,55 @@ Mem_AllocBlocks:
     sta z:$01
     lda z:$02
     sta z:$06
-@loc_7EAF8A:
+@scanLoop:
     lda a:.loword(heapBlockRun),x
-    bne @loc_7EAF95
+    bne @usedBlock
     dec z:$06
-    beq @loc_7EAFA5
-    bra @loc_7EAF9B
-@loc_7EAF95:
+    beq @runFound
+    bra @nextBlock
+@usedBlock:
     lda z:$02
     sta z:$06
     stx z:$04
-@loc_7EAF9B:
+@nextBlock:
     inx
     dec z:$01
-    bne @loc_7EAF8A
+    bne @scanLoop
     ldx #$0000
-    bra @loc_7EB003
-@loc_7EAFA5:
+    bra @return
+@runFound:
     lda #$00
     sec
     sbc z:$01
     cmp a:.loword(heapPeakBlocks)
-    beq @loc_7EAFB4
-    bcc @loc_7EAFB4
+    beq @checkFirstFree
+    bcc @checkFirstFree
     sta a:.loword(heapPeakBlocks)
-@loc_7EAFB4:
+@checkFirstFree:
     rep #$20
     .a16
     lda z:$04
     cmp a:.loword(heapFirstFree)
-    bne @loc_7EAFD8
+    bne @markRun
     clc
     adc z:$02
     tay
     sep #$20
     .a8
-@loc_7EAFC3:
+@findNextFree:
     lda a:.loword(heapBlockRun),y
-    beq @loc_7EAFD0
+    beq @storeFirstFree
     iny
     dec z:$01
-    bne @loc_7EAFC3
+    bne @findNextFree
     ldy #$0000
-@loc_7EAFD0:
+@storeFirstFree:
     sty a:.loword(heapFirstFree)
     rep #$20
     .a16
     lda z:$04
     dec a
-@loc_7EAFD8:
+@markRun:
     inc a
     tax
     sta z:$04
@@ -100,14 +100,14 @@ Mem_AllocBlocks:
     .a8
     lda z:$02
     sta z:$01
-@loc_7EAFE2:
+@markLoop:
     lda z:$01
     sta a:.loword(heapBlockRun),x
     lda z:$07
     sta a:.loword(heapBlockOwner),x
     inx
     dec z:$01
-    bne @loc_7EAFE2
+    bne @markLoop
     rep #$20
     .a16
     lda z:$04
@@ -123,7 +123,7 @@ Mem_AllocBlocks:
     tax
     sep #$20
     .a8
-@loc_7EB003:
+@return:
     plb
     rep #$20
     .a16
@@ -148,11 +148,11 @@ Mem_FreeBlocks:
     tcs
     stx z:$02
     txa
-    beq @loc_7EB078
+    beq @return
     sec
     sbc #$0000
     and #$007F
-    bne @loc_7EB078
+    bne @return
     lda z:$02
     sec
     sbc #$0000
@@ -174,36 +174,36 @@ Mem_FreeBlocks:
     .a8
     lda a:.loword(heapBlockRun),x
     sta z:$04
-    beq @loc_7EB076
+    beq @notAllocated
     lda a:.loword(heapBlockRun),x
     sta z:$06
     phx
-@loc_7EB04E:
+@clearLoop:
     stz a:.loword(heapBlockRun),x
     stz a:.loword(heapBlockOwner),x
     inx
     dec z:$06
-    bne @loc_7EB04E
+    bne @clearLoop
     plx
     lda z:$04
-@loc_7EB05C:
+@shortenLoop:
     dex
     lda a:.loword(heapBlockRun),x
     sec
     sbc z:$04
-    beq @loc_7EB06C
-    bcc @loc_7EB06C
+    beq @updateFirstFree
+    bcc @updateFirstFree
     sta a:.loword(heapBlockRun),x
-    bra @loc_7EB05C
-@loc_7EB06C:
+    bra @shortenLoop
+@updateFirstFree:
     lda z:$01
     cmp a:.loword(heapFirstFree)
-    bcs @loc_7EB076
+    bcs @notAllocated
     sta a:.loword(heapFirstFree)
-@loc_7EB076:
+@notAllocated:
     rep #$20
     .a16
-@loc_7EB078:
+@return:
     tsc
     clc
     adc #$0006
@@ -325,23 +325,23 @@ Mem_FreeOwnedBy:
     xba
     ldx #$0100
     txy
-@loc_7EB104:
+@scanLoop:
     dex
     cmp a:.loword(heapBlockOwner),x
-    bne @loc_7EB111
+    bne @nextBlock
     stz a:.loword(heapBlockRun),x
     stz a:.loword(heapBlockOwner),x
     txy
-@loc_7EB111:
+@nextBlock:
     dec z:$01
-    bne @loc_7EB104
+    bne @scanLoop
     cpy #$0100
-    beq @loc_7EB123
+    beq @return
     tya
     cmp a:.loword(heapFirstFree)
-    bcs @loc_7EB123
+    bcs @return
     sta a:.loword(heapFirstFree)
-@loc_7EB123:
+@return:
     plb
     pla
     pla
@@ -369,14 +369,14 @@ Msg_InitPool:
     ldy #$00FF
     rep #$20
     .a16
-@loc_7EB147:
+@linkLoop:
     txa
     clc
     adc #$0008
     sta a:MsgRecord::link,x
     tax
     dey
-    bne @loc_7EB147
+    bne @linkLoop
     stz a:MsgRecord::link,x
     plb
     plp
@@ -427,18 +427,18 @@ Msg_FreeHeldBy:
     sta z:$01
     ldy #$0100
     ldx a:.loword(msgPool)
-@loc_7EB18E:
+@scanLoop:
     lda a:MsgRecord::link,x
     cmp z:$01
-    bne @loc_7EB198
+    bne @nextRecord
     jsr Msg_Free
-@loc_7EB198:
+@nextRecord:
     clc
     txa
     adc #$0008
     tax
     dey
-    bne @loc_7EB18E
+    bne @scanLoop
     plb
     sep #$20
     .a8
@@ -501,9 +501,9 @@ Msg_Free:
     rep #$20
     .a16
     cpx #$0000
-    beq @loc_7EB207
+    beq @return
     cpx #$FFFF
-    beq @loc_7EB207
+    beq @return
     php
     sei
     lda a:.loword(msgFreeHead)
@@ -515,7 +515,7 @@ Msg_Free:
     .a16
     stx a:.loword(msgFreeHead)
     plp
-@loc_7EB207:
+@return:
     plb
     plp
     pld
@@ -536,9 +536,9 @@ Msg_Take:
     rep #$20
     .a16
     txa
-    beq @loc_7EB236
+    beq @return
     cpx #$FFFF
-    beq @loc_7EB232
+    beq @queueEmpty
     lda a:MsgRecord::link,x
     pha
     phx
@@ -547,11 +547,11 @@ Msg_Take:
     plx
     sta a:MsgRecord::link,x
     pla
-    bra @loc_7EB236
-@loc_7EB232:
+    bra @return
+@queueEmpty:
     ldx #$0000
     txa
-@loc_7EB236:
+@return:
     plb
     plp
     pld
@@ -573,12 +573,12 @@ Msg_FreeQueue:
     .a16
     php
     sei
-@loc_7EB249:
+@freeLoop:
     jsr Msg_Take
     pha
     jsr Msg_Free
     plx
-    bne @loc_7EB249
+    bne @freeLoop
     plp
     plb
     plp
@@ -612,27 +612,27 @@ Msg_Send:
     stx z:$01
     jsr Task_FindById
     txa
-    beq @loc_7EB2A0
+    beq @return
     ldy a:TaskBlock::messageQueue,x
-    beq @loc_7EB283
+    beq @firstInQueue
     cpy #$FFFF
-    bne @loc_7EB290
-@loc_7EB283:
+    bne @findTail
+@firstInQueue:
     lda z:$01
     sta a:TaskBlock::messageQueue,x
     jsr Task_MakeReady
     lda #$FFFF
-    bra @loc_7EB2A0
-@loc_7EB290:
+    bra @return
+@findTail:
     ldx a:MsgRecord::link,y
-    beq @loc_7EB298
+    beq @append
     txy
-    bra @loc_7EB290
-@loc_7EB298:
+    bra @findTail
+@append:
     lda z:$01
     sta a:MsgRecord::link,y
     lda #$FFFF
-@loc_7EB2A0:
+@return:
     plp
     plb
     sep #$20
@@ -671,25 +671,25 @@ Msg_SendFront:
     stx z:$01
     jsr Task_FindById
     txa
-    beq @loc_7EB2F0
+    beq @return
     ldy a:TaskBlock::messageQueue,x
-    beq @loc_7EB2D6
+    beq @firstInQueue
     cpy #$FFFF
-    bne @loc_7EB2E3
-@loc_7EB2D6:
+    bne @prepend
+@firstInQueue:
     lda z:$01
     sta a:TaskBlock::messageQueue,x
     jsr Task_MakeReady
     lda #$FFFF
-    bra @loc_7EB2F0
-@loc_7EB2E3:
+    bra @return
+@prepend:
     lda z:$01
     sta a:TaskBlock::messageQueue,x
     tax
     tya
     sta a:MsgRecord::link,x
     lda #$FFFF
-@loc_7EB2F0:
+@return:
     plp
     plb
     sep #$20
@@ -715,10 +715,10 @@ Msg_Receive:
     plb
     rep #$20
     .a16
-@loc_7EB308:
+@waitLoop:
     jsr Task_Yield
     txa
-    beq @loc_7EB308
+    beq @waitLoop
     plb
     plp
     pld
@@ -843,7 +843,7 @@ ShootStar_Run:
     sep #$20
     .a8
     stx z:$01
-@loc_7EB3B3:
+@frameLoop:
     ldy a:ShootStar::sprite,x
     tyx
     jsr Spr_Update
@@ -854,7 +854,7 @@ ShootStar_Run:
     ldx z:$01
     lda a:ShootStar::phase,x
     cmp #$0F
-    bcc @loc_7EB3B3
+    bcc @frameLoop
     pla
     pla
     plp
@@ -873,31 +873,31 @@ ShootStar_Step:
     .a8
     lda a:ShootStar::phase,x
     cmp #$07
-    bcc @loc_7EB3EE
-    beq @loc_7EB400
+    bcc @moveAndGrow
+    beq @hold
     inc a:ShootStar::phase,x
     txy
     ldx a:ShootStar::sprite,y
     dec a:SprObject::tile,x
-    bra @loc_7EB413
-@loc_7EB3EE:
+    bra @return
+@moveAndGrow:
     inc a:ShootStar::phase,x
     txy
     ldx a:ShootStar::sprite,y
     inc a:SprObject::yPos,x
     dec a:SprObject::xPos,x
     inc a:SprObject::tile,x
-    bra @loc_7EB413
-@loc_7EB400:
+    bra @return
+@hold:
     txy
     ldx a:ShootStar::sprite,y
     inc a:SprObject::yPos,x
     dec a:SprObject::xPos,x
     tyx
     dec a:ShootStar::holdCount,x
-    bne @loc_7EB413
+    bne @return
     inc a:ShootStar::phase,x
-@loc_7EB413:
+@return:
     plp
     pld
     rts
@@ -966,7 +966,7 @@ Spr_Init:
     ldx a:.loword(sprObjects)
     lda #$80
     sta z:$01
-@loc_7EB47C:
+@objectLoop:
     phx
     rep #$20
     .a16
@@ -995,14 +995,14 @@ Spr_Init:
     sep #$20
     .a8
     dec z:$01
-    bne @loc_7EB47C
+    bne @objectLoop
     ldx a:.loword(sprGroups)
     ldy a:.loword(sprObjects)
     rep #$20
     .a16
     lda #$0020
     sta z:$01
-@loc_7EB4BB:
+@groupLoop:
     tya
     sta a:SprGroup::objects,x
     tay
@@ -1052,7 +1052,7 @@ Spr_Init:
     adc #$0010
     tax
     dec z:$01
-    bne @loc_7EB4BB
+    bne @groupLoop
     plb
     sep #$20
     .a8
@@ -1119,24 +1119,24 @@ Spr_WriteOam:
     tax
     lda a:SprObject::inUse,y
     and #$00FF
-    beq @loc_7EB579
+    beq @hide
     lda a:SprObject::yPos,y
     clc
     adc #$0010
     cmp #$00F0
-    bcs @loc_7EB579
+    bcs @hide
     lda a:SprObject::xPos,y
     clc
     adc #$0010
     cmp #$0110
-    bcc @loc_7EB583
-@loc_7EB579:
+    bcc @visible
+@hide:
     sep #$20
     .a8
     lda #$F0
     sta a:OamEntry::posY,x
-    jmp @loc_7EB60C
-@loc_7EB583:
+    jmp @return
+@visible:
     sep #$20
     lda a:SprObject::kind,y
     and #$03
@@ -1164,7 +1164,7 @@ Spr_WriteOam:
     lda a:SprObject::xPos,y
     sta a:OamEntry::posX,x
     lda a:.loword(sprKeepHighTable)
-    bne @loc_7EB60B
+    bne @dropAttr
     lda a:SprObject::flags,y
     and #$02
     sta $01,s
@@ -1179,15 +1179,15 @@ Spr_WriteOam:
     lda #$03
     sta z:$03
     pla
-@loc_7EB5DE:
+@shiftLoop:
     dec z:$02
-    beq @loc_7EB5EA
+    beq @writeHighTable
     asl a
     asl a
     asl z:$03
     asl z:$03
-    bra @loc_7EB5DE
-@loc_7EB5EA:
+    bra @shiftLoop
+@writeHighTable:
     pha
     lda z:$03
     eor #$FF
@@ -1207,9 +1207,9 @@ Spr_WriteOam:
     and z:$03
     ora $01,s
     sta a:$0200,x
-@loc_7EB60B:
+@dropAttr:
     pla
-@loc_7EB60C:
+@return:
     pla
     pla
     pla
@@ -1234,7 +1234,7 @@ Spr_FindFreeObject:
     sep #$20
     .a8
     ldx a:.loword(sprObjects)
-    beq @loc_7EB66D
+    beq @return
     sta z:$01
     clc
     rep #$20
@@ -1245,7 +1245,7 @@ Spr_FindFreeObject:
     sep #$20
     .a8
     ldy #$0080
-@loc_7EB632:
+@sameKindLoop:
     sec
     rep #$20
     .a16
@@ -1255,13 +1255,13 @@ Spr_FindFreeObject:
     sep #$20
     .a8
     lda a:SprObject::inUse,x
-    bne @loc_7EB648
+    bne @nextSameKind
     lda a:SprObject::kind,x
     cmp z:$01
-    beq @loc_7EB66D
-@loc_7EB648:
+    beq @return
+@nextSameKind:
     dey
-    bne @loc_7EB632
+    bne @sameKindLoop
     clc
     rep #$20
     .a16
@@ -1271,7 +1271,7 @@ Spr_FindFreeObject:
     sep #$20
     .a8
     ldy #$0080
-@loc_7EB658:
+@anyFreeLoop:
     sec
     rep #$20
     .a16
@@ -1281,11 +1281,11 @@ Spr_FindFreeObject:
     sep #$20
     .a8
     lda a:SprObject::inUse,x
-    beq @loc_7EB66D
+    beq @return
     dey
-    bne @loc_7EB658
+    bne @anyFreeLoop
     ldx #$0000
-@loc_7EB66D:
+@return:
     pla
     plp
     pld
@@ -1307,7 +1307,7 @@ Spr_FindFreeGroup:
     sep #$20
     .a8
     ldx a:.loword(sprGroups)
-    beq @loc_7EB6CC
+    beq @return
     sta z:$01
     clc
     rep #$20
@@ -1318,7 +1318,7 @@ Spr_FindFreeGroup:
     sep #$20
     .a8
     ldy #$0020
-@loc_7EB691:
+@sameKindLoop:
     sec
     rep #$20
     .a16
@@ -1328,13 +1328,13 @@ Spr_FindFreeGroup:
     sep #$20
     .a8
     lda a:SprGroup::inUse,x
-    bne @loc_7EB6A7
+    bne @nextSameKind
     lda a:SprGroup::kind,x
     cmp z:$01
-    beq @loc_7EB6CC
-@loc_7EB6A7:
+    beq @return
+@nextSameKind:
     dey
-    bne @loc_7EB691
+    bne @sameKindLoop
     clc
     rep #$20
     .a16
@@ -1344,7 +1344,7 @@ Spr_FindFreeGroup:
     sep #$20
     .a8
     ldy #$0020
-@loc_7EB6B7:
+@anyFreeLoop:
     sec
     rep #$20
     .a16
@@ -1354,11 +1354,11 @@ Spr_FindFreeGroup:
     sep #$20
     .a8
     lda a:SprGroup::inUse,x
-    beq @loc_7EB6CC
+    beq @return
     dey
-    bne @loc_7EB6B7
+    bne @anyFreeLoop
     ldx #$0000
-@loc_7EB6CC:
+@return:
     pla
     plp
     pld
@@ -1387,28 +1387,28 @@ Spr_Alloc:
     pla
     sta z:$02
     lda a:.loword(sprSingleObjects)
-    beq @loc_7EB6FF
+    beq @allocGroup
     lda z:$02
     jsr Spr_FindFreeObject
     cpx #$0000
-    beq @loc_7EB72B
+    beq @return
     lda #$01
     sta a:SprObject::inUse,x
     lda z:$02
     sta a:SprObject::kind,x
-    bra @loc_7EB72B
-@loc_7EB6FF:
+    bra @return
+@allocGroup:
     lda z:$02
     jsr Spr_FindFreeGroup
     cpx #$0000
-    beq @loc_7EB72B
+    beq @return
     lda #$01
     sta a:SprGroup::inUse,x
     lda z:$02
     sta a:SprGroup::kind,x
     lda #$04
     sta z:$01
-@loc_7EB717:
+@objectLoop:
     ldy a:SprGroup::objects,x
     lda #$01
     sta a:SprObject::inUse,y
@@ -1417,9 +1417,9 @@ Spr_Alloc:
     inx
     inx
     dec z:$01
-    bne @loc_7EB717
+    bne @objectLoop
     plx
-@loc_7EB72B:
+@return:
     plb
     pla
     pla
@@ -1504,15 +1504,15 @@ Spr_Free:
     pha
     plb
     lda a:.loword(sprSingleObjects)
-    beq @loc_7EB79E
+    beq @freeGroup
     jsr Spr_ReleaseObject
-    bra @loc_7EB7B4
-@loc_7EB79E:
+    bra @return
+@freeGroup:
     stz a:SprGroup::inUse,x
     txy
     lda #$04
     sta z:$01
-@loc_7EB7A6:
+@objectLoop:
     phy
     ldx a:SprGroup::objects,y
     jsr Spr_ReleaseObject
@@ -1520,8 +1520,8 @@ Spr_Free:
     iny
     iny
     dec z:$01
-    bne @loc_7EB7A6
-@loc_7EB7B4:
+    bne @objectLoop
+@return:
     plb
     pla
     plp
@@ -1570,7 +1570,7 @@ Spr_SetGroupOrder:
     plb
     pla
     cmp a:SprGroup::kind,x
-    beq @loc_7EB7FF
+    beq @return
     sta a:SprGroup::kind,x
     xba
     lda #$04
@@ -1578,16 +1578,16 @@ Spr_SetGroupOrder:
     xba
     lsr a
     lsr a
-@loc_7EB7EE:
+@objectLoop:
     ldy a:SprGroup::objects,x
     sta a:SprObject::kind,y
     inx
     inx
     dec z:$01
-    bne @loc_7EB7EE
+    bne @objectLoop
     lda #$01
     sta a:.loword(sprOrderDirty)
-@loc_7EB7FF:
+@return:
     plb
     pla
     plp
@@ -1607,13 +1607,13 @@ Spr_QueueOamUpload:
     pha
     plb
     ldx a:.loword(sprOamBuffer)
-    beq @loc_7EB83C
+    beq @return
     lda #$FF
     xba
     lda #$04
     jsr Dma_AllocRequest
     cpx #$0000
-    beq @loc_7EB83C
+    beq @return
     lda #$7F
     sta a:DmaRequest::source+2,x
     rep #$20
@@ -1626,7 +1626,7 @@ Spr_QueueOamUpload:
     sep #$20
     .a8
     jsr Dma_Submit
-@loc_7EB83C:
+@return:
     plb
     plp
     pld
@@ -1650,7 +1650,7 @@ Spr_RebuildOam:
     ldx #$0220
     jsr Mem_Alloc
     cpx #$0000
-    beq @loc_7EB8C6
+    beq @return
     stx z:$05
     txy
     ldx a:.loword(sprOamBuffer)
@@ -1661,7 +1661,7 @@ Spr_RebuildOam:
     ldx a:.loword(sprGroups)
     lda #$0020
     sta z:$01
-@loc_7EB86E:
+@groupLoop:
     phx
     ldy a:SprGroup::objects,x
     lda a:SprObject::oamSlot,y
@@ -1685,7 +1685,7 @@ Spr_RebuildOam:
     tax
     lda #$0008
     sta z:$03
-@loc_7EB893:
+@copyLoop:
     lda a:$0000,y
     sta a:$0000,x
     inx
@@ -1693,7 +1693,7 @@ Spr_RebuildOam:
     iny
     iny
     dec z:$01
-    bne @loc_7EB893
+    bne @copyLoop
     pla
     clc
     adc a:.loword(sprOamBuffer)
@@ -1714,10 +1714,10 @@ Spr_RebuildOam:
     adc #$0010
     tax
     dec z:$01
-    bne @loc_7EB86E
+    bne @groupLoop
     ldx z:$05
     jsr Mem_Free
-@loc_7EB8C6:
+@return:
     tsc
     clc
     adc #$0008
@@ -1746,20 +1746,20 @@ Spr_ApplyOrder:
     pha
     plb
     lda a:.loword(sprOrderDirty)
-    beq @loc_7EB93D
+    beq @return
     stz a:.loword(sprOrderDirty)
     ldx #$0100
     lda #$00
     jsr Mem_AllocFilled
     cpx #$0000
-    beq @loc_7EB93D
+    beq @return
     stx z:$03
     rep #$20
     .a16
     lda #$0020
     sta z:$01
     ldx a:.loword(sprObjects)
-@loc_7EB902:
+@slotLoop:
     lda a:SprObject::oamSlot,x
     lsr a
     lsr a
@@ -1772,7 +1772,7 @@ Spr_ApplyOrder:
     adc #$0010
     tax
     dec z:$01
-    bne @loc_7EB902
+    bne @slotLoop
     sep #$20
     .a8
     ldx z:$03
@@ -1780,21 +1780,21 @@ Spr_ApplyOrder:
     dex
     lda #$80
     sta z:$01
-@loc_7EB922:
+@orderLoop:
     inx
     inx
     ldy a:$0000,x
-    beq @loc_7EB922
+    beq @orderLoop
     lda z:$01
     sec
     sbc #$04
     sta a:SprObject::order,y
     sta z:$01
-    bne @loc_7EB922
+    bne @orderLoop
     ldx z:$03
     jsr Mem_Free
     jsr Spr_RebuildOam
-@loc_7EB93D:
+@return:
     plb
     rep #$20
     .a16
@@ -1895,7 +1895,7 @@ AltScene_Create:
     sta z:$01
     stz z:$07
     stz z:$08
-@loc_7EB9B8:
+@spriteLoop:
     stx z:$09
     jsr Spr_Alloc
     lda z:$05
@@ -1925,7 +1925,7 @@ AltScene_Create:
     sep #$20
     .a8
     dec z:$01
-    bne @loc_7EB9B8
+    bne @spriteLoop
     ldx z:$03
     rep #$20
     .a16
@@ -1950,14 +1950,14 @@ AltScene_Run:
     sep #$20
     .a8
     stx z:$01
-@loc_7EBA0C:
+@frameLoop:
     ldx z:$01
     jsr AltScene_Animate
     ldx z:$01
     ldy a:AltScene::waitFrames,x
     tyx
     jsr Task_WaitMessage
-    bra @loc_7EBA0C
+    bra @frameLoop
 @unreachedExit:
     pla
     pla
@@ -1982,19 +1982,19 @@ AltScene_Animate:
     lda a:AltScene::frame,x
     inc a
     cmp #$0004
-    bcc @loc_7EBA4F
+    bcc @storeFrame
     lda #$0004
     jsr Rng_Below
     tax
-    beq @loc_7EBA43
+    beq @storeWait
     lda #$0008
-@loc_7EBA43:
+@storeWait:
     clc
     adc #$0008
     ldx z:$03
     sta a:AltScene::waitFrames,x
     lda #$0000
-@loc_7EBA4F:
+@storeFrame:
     sta a:AltScene::frame,x
     tax
     lda #$0009
@@ -2002,7 +2002,7 @@ AltScene_Animate:
     lda f:$7E603A,x
     and #$00FF
     ldx z:$03
-@loc_7EBA61:
+@spriteLoop:
     ldy a:AltScene::sprites,x
     sta a:SprObject::tile,y
     phx
@@ -2015,7 +2015,7 @@ AltScene_Animate:
     inx
     inx
     dec z:$01
-    bne @loc_7EBA61
+    bne @spriteLoop
     sep #$20
     .a8
     pla
@@ -2098,10 +2098,10 @@ AltScene_LoadBackground:
     stx z:$03
     lda #$000E
     sta z:$01
-@loc_7EBB0A:
+@rowLoop:
     ldy #$0010
     lda z:$05
-@loc_7EBB0F:
+@tileLoop:
     sta a:$0000,x
     eor #$0100
     sta a:$0020,x
@@ -2110,22 +2110,22 @@ AltScene_LoadBackground:
     inx
     inc a
     dey
-    bne @loc_7EBB0F
+    bne @tileLoop
     sta z:$05
     clc
     txa
     adc #$0020
     tax
     dec z:$01
-    bne @loc_7EBB0A
+    bne @rowLoop
     ldy #$0640
     lda #$210F
-@loc_7EBB33:
+@fillLoop:
     sta a:$0000,x
     inx
     inx
     dey
-    bne @loc_7EBB33
+    bne @fillLoop
     ldx z:$03
     jsr Tmap_Upload
     lda #$0012
@@ -2165,7 +2165,7 @@ Pal_Init:
     jsr Mem_AllocFilled
     stx a:.loword(palBuffers)
     ldy #$0010
-@loc_7EBB83:
+@markLoop:
     lda #$8000
     sta a:$0000,x
     clc
@@ -2173,7 +2173,7 @@ Pal_Init:
     adc #$0020
     tax
     dey
-    bne @loc_7EBB83
+    bne @markLoop
     plb
     plp
     pld
@@ -2224,21 +2224,21 @@ Pal_Alloc:
     adc a:.loword(palBuffers)
     tax
     ldy #$0008
-@loc_7EBBCA:
+@scanLoop:
     lda #$8000
     bit a:$0000,x
-    bne @loc_7EBBE0
+    bne @claim
     clc
     txa
     adc #$0020
     tax
     dey
-    bne @loc_7EBBCA
+    bne @scanLoop
     ldx #$0000
-    bra @loc_7EBBE3
-@loc_7EBBE0:
+    bra @return
+@claim:
     stz a:$0000,x
-@loc_7EBBE3:
+@return:
     plb
     plp
     pld
@@ -2412,7 +2412,7 @@ Pal_Load:
     inc a
     sta z:$01
     ldy #$0000
-@loc_7EBCD2:
+@copyLoop:
     lda [$03],y
     sta a:$0000,x
     iny
@@ -2420,7 +2420,7 @@ Pal_Load:
     inx
     inx
     dec z:$01
-    bne @loc_7EBCD2
+    bne @copyLoop
     plb
     tsc
     clc
@@ -2430,7 +2430,8 @@ Pal_Load:
     pld
     rts
 
-data_7EBCE9:
+; 16 colours (colour 1 white, the rest black), uploaded by the unreferenced Pal_UploadFixed.
+Pal_FixedColours:
     .word $0000, $7FFF, $0000, $0000, $0000, $0000, $0000, $0000
     .word $0000, $0000, $0000, $0000, $0000, $0000, $0000, $0000
 
@@ -2518,8 +2519,8 @@ Pal_RotateDown:
     and #$00FF
     sec
     sbc z:$03
-    beq @loc_7EBD9D
-    bcc @loc_7EBD9D
+    beq @return
+    bcc @return
     sta z:$05
     asl z:$03
     clc
@@ -2528,16 +2529,16 @@ Pal_RotateDown:
     tax
     lda a:$0000,x
     sta z:$03
-@loc_7EBD8C:
+@shiftLoop:
     lda a:$0002,x
     sta a:$0000,x
     inx
     inx
     dec z:$05
-    bne @loc_7EBD8C
+    bne @shiftLoop
     lda z:$03
     sta a:$0000,x
-@loc_7EBD9D:
+@return:
     plb
     tsc
     clc
@@ -2581,8 +2582,8 @@ Pal_RotateUp:
     sta z:$05
     sec
     sbc z:$03
-    beq @loc_7EBDF7
-    bcc @loc_7EBDF7
+    beq @return
+    bcc @return
     sta z:$03
     asl z:$05
     clc
@@ -2591,16 +2592,16 @@ Pal_RotateUp:
     tax
     lda a:$0000,x
     sta z:$05
-@loc_7EBDE6:
+@shiftLoop:
     dex
     dex
     lda a:$0000,x
     sta a:$0002,x
     dec z:$03
-    bne @loc_7EBDE6
+    bne @shiftLoop
     lda z:$05
     sta a:$0000,x
-@loc_7EBDF7:
+@return:
     plb
     tsc
     clc
@@ -2692,7 +2693,8 @@ Pal_RestoreCopy:
     pld
     rts
 
-data_7EBE5A:
+; One byte $07 after the palette helpers; no reader.
+Unused_PalTrailingByte:
     .byte $07
 
 ; Picture output set-up: BG1 tile area of $180 8bpp tiles, a tilemap (7F:02D4) whose 12
@@ -2731,7 +2733,7 @@ Pic_InitOutput:
     sta z:$03
     lda #$0000
     sta z:$07
-@loc_7EBE93:
+@blockRowLoop:
     lda #$0010
     sta z:$01
     sec
@@ -2740,7 +2742,7 @@ Pic_InitOutput:
     tax
     stx z:$09
     lda z:$07
-@loc_7EBEA2:
+@blockLoop:
     sta a:$0000,x
     inc a
     sta a:$0040,x
@@ -2754,11 +2756,11 @@ Pic_InitOutput:
     inx
     inx
     dec z:$01
-    bne @loc_7EBEA2
+    bne @blockLoop
     sta z:$07
     ldx z:$09
     dec z:$03
-    bne @loc_7EBE93
+    bne @blockRowLoop
     lda a:.loword(picTilemap)
     clc
     adc #$0600
@@ -2799,11 +2801,11 @@ Pic_StartRowTiles:
     lda #$0043
     ldx #$0300
     jsr Tile_AllocArea
-@loc_7EBEFE:
+@claimLoop:
     lda #$0043
     jsr Tile_AllocTile
     dec z:$01
-    bne @loc_7EBEFE
+    bne @claimLoop
     plb
     sep #$20
     .a8

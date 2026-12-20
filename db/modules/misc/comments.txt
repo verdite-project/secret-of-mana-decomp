@@ -31,9 +31,6 @@ CC:0A4D head Step 4: after the end of a block, keeps scrolling one pixel every s
 CC:0A4D head   a row every 16 pixels, until creditsScrollCount wraps to 0; then next step.
 CC:0A85 head Step 5: ends the roll: dialogueCode = 0, creditsStep = 0, dialogueDmaFlags = 0, scroll
 CC:0A85 head   shadow $40 = 0 and the tilemap upload size back to $536.
-CC:0AA1 head Step 6 (no code in this module sets it): calls C1:0030, resets creditsStep, builds 4 x
-CC:0AA1 head   (32 bytes from DC:FF80 + 32 zero bytes) at 7E:9400 and queues it, skips 2 bytes of the
-CC:0AA1 head   text stream and clears dialogueCode. Purpose not settled, left automatic.
 CC:0B00 head Copies the text stream up to and including $7E to 7E:9000 (zero-terminated), advances
 CC:0B00 head   textStreamPtr past it and resets the read offset 7E:A173.
 CC:0B37 head Next row: creditsRowOffset += $80, wrapping at $800 back to 2.
@@ -52,14 +49,17 @@ C9:FE7A head Dead duplicate of Credits_CharGlyph.
 C9:FEAB head Dead duplicate of Credits_ScrollLine.
 C9:FECD head Dead duplicate of Credits_ScrollOut.
 C9:FF05 head Dead duplicate of Credits_Finish.
-C9:FF21 head Dead duplicate of CC:0AA1 (left automatic like it).
 C9:FF80 head Dead duplicate of Credits_CopyBlock.
 C9:FFB7 head Dead duplicate of Credits_NextRow.
 C9:FFCE head Dead duplicate of Credits_ClearRow.
 # ---------------------------------------------------------------- DB:F900
-DB:F900 head Uploads 16x16 tile blocks to VRAM, called once by sub_C2019E (C2:01DB): for each of
+DB:F900 head Uploads 16x16 tile blocks to VRAM, called once by Setup_RunPhase2 (C2:01DB): for each of
 DB:F900 head   the $4D bytes of 7E:0F55 without bit 7, Vram_UploadTileBlock with the byte as source
 DB:F900 head   cell and its index as destination. DMA channels 6 and 7, DB = 0. JSL; returns 16-bit.
 DB:F936 head Uploads one 16x16 block: source = cell z:$68 of a sheet in bank 7F at $2000 (16 cells per
 DB:F936 head   $800, sheet rows of 8 cells, $2000-$3FFF skipped), destination VRAM word address $6000 +
 DB:F936 head   16 * D9:7F35[index A]; the two 64-byte rows go to dest and dest + $100. Uses 7E:0E7D/0E7F.
+CC:0AA1 head Step 6 (no code in this module sets it): calls Fx_InitFieldEffectFar, resets creditsStep, builds 4 x
+CC:0AA1 head (32 bytes of Gfx_CreditsTiles + 32 zero bytes) at creditsTilemap (7E:9400) and queues the upload
+CC:0AA1 head (dialogueRequests bit 2), skips 2 bytes of the text stream and clears dialogueCode.
+C9:FF21 head Dead duplicate of Credits_LoadTiles in the duplicate credits engine.

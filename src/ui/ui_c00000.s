@@ -10,7 +10,7 @@
 .export Stub_Menu_RunSaveScreen, Stub_Menu_RunScreen, Stub_RingMenu_Init, Stub_RingMenu_Run
 .export Stub_Random_Next, Stub_Spell_BeginCast, Stub_Spell_HandleOrbOrManaMagic
 .export Stub_Party_ResetCombatState, Stub_Treasure_TriggerTrap, Stub_BattleMsg_QueueAttackName
-.export Stub_Item_ApplyEffect, Stub_Combat_UpdateActor, Stub_Party_InitNewGame, sub_C00033
+.export Stub_Item_ApplyEffect, Stub_Combat_UpdateActor, Stub_Party_InitNewGame, Stub_Combat_NoOp
 .export Stub_Stats_Recalculate, Stub_Character_Init, Stub_Stats_RecalculateMonster
 .export Stub_Stats_InitActor, Stub_Combat_InitWorkArea, Stub_Shop_OpenBuy, Stub_Shop_OpenSell
 .export Stub_Shop_OpenForge, Stub_Inventory_AddItem, Stub_Spell_HitTarget, Stub_Gold_AddOrSubtract
@@ -99,9 +99,10 @@ Stub_Combat_UpdateActor:
 Stub_Party_InitNewGame:
     jmp Party_InitNewGameEntry
 
-; -> C0:381B -> Combat_NoOp (a bare RTL); left automatic. Called by Effect_RestoreTargetState (C1:8202).
-sub_C00033:
-    jmp sub_C0381B
+; -> C0:381B -> Combat_NoOp (a bare RTL): a slot of the public table with no body. Called by
+; Effect_RestoreTargetState (C1:8202).
+Stub_Combat_NoOp:
+    jmp Combat_NoOpEntry
 
 ; -> C0:381E -> Stats_Recalculate.
 Stub_Stats_Recalculate:
@@ -119,9 +120,9 @@ Stub_Stats_RecalculateMonster:
 Stub_Stats_InitActor:
     jmp Stats_InitActorEntry
 
-; -> C0:382A -> Combat_NoOp (a bare RTL); left automatic.
-sub_C00042:
-    jmp sub_C0382A
+; -> C0:382A -> Combat_NoOp (a bare RTL); unused slot, no caller.
+Stub_Combat_NoOpB:
+    jmp Combat_NoOpEntryB
 
 ; -> C0:382D -> Combat_InitWorkArea.
 Stub_Combat_InitWorkArea:
@@ -172,9 +173,9 @@ Stub_Stats_SkillExpPercent:
 Stub_Treasure_Open:
     jmp Treasure_OpenEntry
 
-; -> C0:3851 -> Combat_NoOp (a bare RTL); left automatic.
-sub_C00069:
-    jmp sub_C03851
+; -> C0:3851 -> Combat_NoOp (a bare RTL); unused slot, no caller.
+Stub_Combat_NoOpC:
+    jmp Combat_NoOpEntryG
 
 ; -> C0:3854 -> Stats_LoadAttackRecord (Stats_LoadSpecialAttack in docs/handoff/tables.md).
 Stub_Stats_LoadAttackRecord:
@@ -192,8 +193,8 @@ Stub_Party_SaveTriggerPosition:
 ; 7E:AF28 (docs/handoff/boot.md). Entered with JML from event op_1F; does not return.
 Stub_Boot_ReloadProgram:
     jmp Jump_Boot_ReloadProgram
-
-sub_C00078:
+    ; Lone RTL after the routine's last instruction; nothing branches, jumps or points here.
+@unreachedRtl:
     rtl
     .byte $FF, $FF, $FF, $FF, $FF, $FF, $FF
 
@@ -495,18 +496,18 @@ Dialogue_CodeOpen:
     cmp #$07
     beq @spriteWindow
     jsr (.loword(Window_OpenSteps),x)
-    bra @loc_C00260
+    bra @done
 @spriteWindow:
     lda a:.loword(windowKind)
-    bne @loc_C00255
+    bne @haveKind
     lda #WINDOW_KIND_SINGLE_LINE
     sta a:.loword(windowKind)
-@loc_C00255:
+@haveKind:
     stz a:.loword(spriteWindowClearing)
     jsr (.loword(SpriteWindow_OpenSteps),x)
     lda #$20
     jsr Dialogue_RequestUpload
-@loc_C00260:
+@done:
     rts
 
 ; Sprite window (BG mode 7) open, step 0: loads the geometry (Window_LoadGeometry), picks the
@@ -526,9 +527,9 @@ SpriteWindow_OpenStart:
     ldx #$6480
     lda a:.loword(spriteWindowClearing)
     and #$00FF
-    beq @loc_C0027F
+    beq @setVramAddr
     ldx #$6580
-@loc_C0027F:
+@setVramAddr:
     stx a:.loword(textVramAddr)
     lda a:.loword(windowStyle)
     and #$00FF
@@ -576,22 +577,22 @@ SpriteWindow_DrawEdgeRow:
     ldy #$0000
     lda a:.loword(windowKind)
     cmp #WINDOW_KIND_SINGLE_LINE
-    bne @loc_C002E4
+    bne @setRowFlag
     lda a:.loword(windowOpenStep)
     cmp #$05
-    bcs @loc_C002E4
+    bcs @setRowFlag
     jsr SpriteWindow_ClearTileBuffer
-@loc_C002E4:
+@setRowFlag:
     lda #$00
     xba
     lda a:.loword(windowOpenStep)
     cmp #$01
-    beq @loc_C002F5
+    beq @storeRowFlag
     cmp #$05
-    beq @loc_C002F5
+    beq @storeRowFlag
     lda #$02
     xba
-@loc_C002F5:
+@storeRowFlag:
     xba
     tsb a:.loword(swRowFlags)
     lda #$FF
@@ -599,10 +600,10 @@ SpriteWindow_DrawEdgeRow:
     jsr SpriteWindow_DrawBorderTiles
     lda a:.loword(windowOpenStep)
     cmp #$05
-    bcc @loc_C0030C
+    bcc @uploadRow
     tyx
     jsr SpriteWindow_ClearTileBuffer
-@loc_C0030C:
+@uploadRow:
     jsr Window_SetRowUploadSize
     rep #$20
     .a16
@@ -621,14 +622,14 @@ SpriteWindow_DrawEdgeRow:
     jsr Dialogue_RequestUpload
     lda a:.loword(windowOpenStep)
     cmp #$04
-    bne @loc_C00344
+    bne @nextStep
     ldx a:.loword(swPatternIndex)
     dex
     dex
     stx a:.loword(swPatternRow)
     lda #$01
     sta a:.loword(swRowFlags)
-@loc_C00344:
+@nextStep:
     inc a:.loword(windowOpenStep)
     rts
 
@@ -641,35 +642,35 @@ SpriteWindow_DrawInnerRow:
     lda a:.loword(windowKind)
     .a8
     cmp #WINDOW_KIND_SINGLE_LINE
-    bne @loc_C0036D
+    bne @leftSide
     lda a:.loword(spriteWindowClearing)
-    beq @loc_C00363
+    beq @openingRow
     lda a:.loword(windowOpenStep)
     cmp #$03
-    bcs @loc_C0036D
-    bra @loc_C0036A
-@loc_C00363:
+    bcs @leftSide
+    bra @clearBuffer
+@openingRow:
     lda a:.loword(windowOpenStep)
     cmp #$05
-    bcs @loc_C0036D
-@loc_C0036A:
+    bcs @leftSide
+@clearBuffer:
     jsr SpriteWindow_ClearTileBuffer
-@loc_C0036D:
+@leftSide:
     ldx a:.loword(swPatternIndex)
     phx
     lda a:.loword(spriteWindowClearing)
-    beq @loc_C0037F
+    beq @openingSide
     lda a:.loword(windowOpenStep)
     cmp #$03
-    bcs @loc_C00389
-    bra @loc_C00386
-@loc_C0037F:
+    bcs @interior
+    bra @drawLeftSide
+@openingSide:
     lda a:.loword(windowOpenStep)
     cmp #$05
-    bcs @loc_C00389
-@loc_C00386:
+    bcs @interior
+@drawLeftSide:
     jsr SpriteWindow_DrawSideTile
-@loc_C00389:
+@interior:
     lda a:.loword(windowWidth)
     lsr a
     adc #$00
@@ -680,20 +681,20 @@ SpriteWindow_DrawInnerRow:
     stz a:.loword(uiTemp)
     jsr SpriteWindow_DrawInteriorTiles
     lda a:.loword(spriteWindowClearing)
-    beq @loc_C003AF
+    beq @openingRightSide
     lda a:.loword(windowOpenStep)
     cmp #$03
-    bcc @loc_C003BD
-    bra @loc_C003B6
-@loc_C003AF:
+    bcc @uploadRow
+    bra @drawRightSide
+@openingRightSide:
     lda a:.loword(windowOpenStep)
     cmp #$05
-    bcc @loc_C003BD
-@loc_C003B6:
+    bcc @uploadRow
+@drawRightSide:
     jsr SpriteWindow_DrawSideTile
     tyx
     jsr SpriteWindow_ClearTileBuffer
-@loc_C003BD:
+@uploadRow:
     plx
     stx a:.loword(swPatternIndex)
     jsr Window_SetRowUploadSize
@@ -709,13 +710,13 @@ SpriteWindow_DrawInnerRow:
     sep #$20
     .a8
     lda a:.loword(spriteWindowClearing)
-    beq @loc_C00404
+    beq @requestUpload
     lda a:.loword(windowOpenStep)
     cmp #$02
-    bne @loc_C003EA
+    bne @clearingVramAddr
     lda #$01
     tsb a:.loword(swRowFlags)
-@loc_C003EA:
+@clearingVramAddr:
     rep #$20
     .a16
     lda a:.loword(windowOpenStep)
@@ -727,7 +728,7 @@ SpriteWindow_DrawInnerRow:
     sta f:dialogueTileVram
     lda #$0180
     sta f:dialogueTileRowStep
-@loc_C00404:
+@requestUpload:
     sep #$20
     .a8
     lda #$07
@@ -769,10 +770,10 @@ SpriteWindow_ClearTileBuffer:
     xba
     lda a:.loword(windowKind)
     cmp #$03
-    bne @loc_C00442
+    bne @haveCount
     lda #$60
     xba
-@loc_C00442:
+@haveCount:
     xba
 @clearLoop:
     stz a:.loword(uiTileStaging),x
@@ -797,7 +798,7 @@ SpriteWindow_DrawInteriorTiles:
     lda #$00
     xba
     dec a:.loword(loopColumns)
-    beq @loc_C00477
+    beq @done
     rep #$20
     .a16
     lda #$0400
@@ -809,7 +810,7 @@ SpriteWindow_DrawInteriorTiles:
     jsr SpriteWindow_ExpandTile
     dec a:.loword(loopColumns)
     bne SpriteWindow_DrawInteriorTiles
-@loc_C00477:
+@done:
     rts
 
 ; Sprite window: expands loopColumns border tiles listed in C7:7169 (tile, attribute pairs)
@@ -834,14 +835,14 @@ SpriteWindow_DrawBorderTiles:
     pha
     lda a:.loword(windowOpenStep)
     cmp #$05
-    bcs @loc_C004A4
+    bcs @backwards
     inx
     inx
-    bra @loc_C004A6
-@loc_C004A4:
+    bra @storeIndex
+@backwards:
     dex
     dex
-@loc_C004A6:
+@storeIndex:
     stx a:.loword(swPatternIndex)
     pla
     rep #$20
@@ -892,11 +893,11 @@ SpriteWindow_ExpandTilePlain:
     tax
     .a8
     lda #$08
-@loc_C004E5:
+@nextRow:
     xba
-    lda f:data_D2D080,x
+    lda f:Gfx_SpriteWindowTiles,x
     sta a:.loword(uiTileStaging),y
-    lda f:data_D2D080+1,x
+    lda f:Gfx_SpriteWindowTiles+1,x
     sta a:.loword(uiTileStaging+1),y
     and a:.loword(uiTemp)
     ora a:.loword(uiTileStaging),y
@@ -909,7 +910,7 @@ SpriteWindow_ExpandTilePlain:
     iny
     xba
     dec a
-    bne @loc_C004E5
+    bne @nextRow
     clc
     rep #$20
     .a16
@@ -930,11 +931,11 @@ SpriteWindow_ExpandTileVFlip:
     sep #$20
     .a8
     lda #$08
-@loc_C00520:
+@nextRow:
     xba
-    lda f:data_D2D080,x
+    lda f:Gfx_SpriteWindowTiles,x
     sta a:.loword(uiTileStaging),y
-    lda f:data_D2D080+1,x
+    lda f:Gfx_SpriteWindowTiles+1,x
     sta a:.loword(uiTileStaging+1),y
     ora a:.loword(uiTileStaging),y
     sta a:.loword(uiTileStaging+16),y
@@ -946,7 +947,7 @@ SpriteWindow_ExpandTileVFlip:
     iny
     xba
     dec a
-    bne @loc_C00520
+    bne @nextRow
     clc
     rep #$20
     .a16
@@ -962,12 +963,12 @@ SpriteWindow_ExpandTileHFlip:
     tax
     .a8
     lda #$08
-@loc_C00550:
+@nextRow:
     xba
-    lda f:data_D2D080,x
+    lda f:Gfx_SpriteWindowTiles,x
     jsr Ui_ReverseBits
     sta a:.loword(uiTileStaging),y
-    lda f:data_D2D080+1,x
+    lda f:Gfx_SpriteWindowTiles+1,x
     jsr Ui_ReverseBits
     sta a:.loword(uiTileStaging+1),y
     ora a:.loword(uiTileStaging),y
@@ -980,7 +981,7 @@ SpriteWindow_ExpandTileHFlip:
     iny
     xba
     dec a
-    bne @loc_C00550
+    bne @nextRow
     clc
     rep #$20
     .a16
@@ -1003,12 +1004,12 @@ SpriteWindow_ExpandTileHVFlip:
     sep #$20
     .a8
     lda #$08
-@loc_C00590:
+@nextRow:
     xba
-    lda f:data_D2D080,x
+    lda f:Gfx_SpriteWindowTiles,x
     jsr Ui_ReverseBits
     sta a:.loword(uiTileStaging),y
-    lda f:data_D2D080+1,x
+    lda f:Gfx_SpriteWindowTiles+1,x
     jsr Ui_ReverseBits
     sta a:.loword(uiTileStaging+1),y
     ora a:.loword(uiTileStaging),y
@@ -1021,7 +1022,7 @@ SpriteWindow_ExpandTileHVFlip:
     iny
     xba
     dec a
-    bne @loc_C00590
+    bne @nextRow
     clc
     rep #$20
     .a16
@@ -1094,12 +1095,12 @@ Dialogue_CodeClose:
     tax
     lda f:dialogueBgMode
     cmp #$07
-    beq @loc_C00626
+    beq @spriteWindow
     jsr (.loword(Window_CloseSteps),x)
-    bra @loc_C00629
-@loc_C00626:
+    bra @done
+@spriteWindow:
     jsr (.loword(SpriteWindow_CloseSteps),x)
-@loc_C00629:
+@done:
     rts
 
 ; Control code $52 [clear], step 0: blanks the text area from the window origin. Falls
@@ -1127,34 +1128,34 @@ Window_ClearRows:
 @nextRow:
     lda a:.loword(windowWidth)
     lsr a
-    bcc @loc_C00652
+    bcc @storeColumns
     inc a
-@loc_C00652:
+@storeColumns:
     sta a:.loword(loopColumns)
 @nextCell:
     .i16
     ldx #$0118
     lda a:.loword(eventFlags+248)
-    beq @loc_C00660
+    beq @putLeftTile
     ldx #$0000
-@loc_C00660:
+@putLeftTile:
     jsr Window_PutTile
     inc a:.loword(tileColumn)
     lda a:.loword(loopColumns)
     .a8
     cmp #$01
-    bne @loc_C00673
+    bne @secondTile
     lda a:.loword(windowWidth)
     lsr a
-    bcs @loc_C00681
-@loc_C00673:
+    bcs @nextColumn
+@secondTile:
     ldx #$0118
     lda a:.loword(eventFlags+248)
-    beq @loc_C0067E
+    beq @putRightTile
     ldx #$0000
-@loc_C0067E:
+@putRightTile:
     jsr Window_PutTile
-@loc_C00681:
+@nextColumn:
     iny
     inc a:.loword(tileColumn)
     dec a:.loword(loopColumns)
@@ -1182,7 +1183,7 @@ Window_FinishClear:
     lda f:dialogueFlags
     and #$10
     pha
-    bne @loc_C006C9
+    bne @clearFlags
     rep #$20
     .a16
     lda f:textStreamPtr
@@ -1190,7 +1191,7 @@ Window_FinishClear:
     sta f:textStreamPtr
     sep #$20
     .a8
-@loc_C006C9:
+@clearFlags:
     pla
     and #$EE
     sta f:dialogueFlags
@@ -1221,7 +1222,7 @@ Window_CloseCollapseRows:
     lda a:.loword(windowKind)
     .a8
     cmp #WINDOW_KIND_SINGLE_LINE
-    bne @loc_C00714
+    bne @loadGeometry
     lda f:dialogueDmaFlags
     ora #$08
     sta f:dialogueDmaFlags
@@ -1231,7 +1232,7 @@ Window_CloseCollapseRows:
     lda f:dialogueRequestLog
     and #$DF
     sta f:dialogueRequestLog
-@loc_C00714:
+@loadGeometry:
     lda f:textStreamPtr+2
     iny
     phb
@@ -1264,14 +1265,14 @@ Window_CloseCollapseRows:
     sta a:.loword(tileColumn)
     lda a:.loword(windowTop)
     sta a:.loword(tileRow)
-@loc_C0075A:
+@collapseTop:
     jsr Window_ClearTile
     inc a:.loword(tileRow)
     jsr Window_PutTile
     dec a:.loword(tileRow)
     inc a:.loword(tileColumn)
     dec a:.loword(loopColumns)
-    bne @loc_C0075A
+    bne @collapseTop
     lda a:.loword(windowWidth)
     sta a:.loword(loopColumns)
     dec a:.loword(loopRows)
@@ -1280,18 +1281,18 @@ Window_CloseCollapseRows:
     sta a:.loword(tileColumn)
     lda a:.loword(windowBottom)
     sta a:.loword(tileRow)
-@loc_C00785:
+@collapseBottom:
     jsr Window_ClearTile
     dec a:.loword(tileRow)
     jsr Window_PutTile
     inc a:.loword(tileRow)
     inc a:.loword(tileColumn)
     dec a:.loword(loopColumns)
-    bne @loc_C00785
+    bne @collapseBottom
     inc a:.loword(windowTop)
     dec a:.loword(windowBottom)
     dec a:.loword(loopRows)
-    bne @loc_C007DF
+    bne @done
 @collapsed:
     stz a:.loword(uiTileStaging)
     .i16
@@ -1318,14 +1319,14 @@ Window_CloseCollapseRows:
     dec a
     sta a:.loword(loopColumns)
     inc a:.loword(windowRight)
-@loc_C007DF:
+@done:
     rts
 
 ; Close step 1: draws the collapsed window as a two-row bar (tiles $0120/$8120). With event
 ; flag $F8 set, skips to step 4 and restores the style's pattern saved by Window_OpenStart.
 Window_CloseDrawBar:
     lda a:.loword(eventFlags+248)
-    beq @loc_C007F9
+    beq @drawBar
     .a8
     lda #$04
     sta a:.loword(windowCloseStep)
@@ -1335,8 +1336,8 @@ Window_CloseDrawBar:
     tax
     lda a:.loword(savedWindowPattern)
     sta a:.loword(windowPatterns),x
-    bra @loc_C00843
-@loc_C007F9:
+    bra @done
+@drawBar:
     lda a:.loword(windowLeft)
     sta a:.loword(tileColumn)
     pha
@@ -1345,7 +1346,7 @@ Window_CloseDrawBar:
     lda a:.loword(windowWidth)
     sta a:.loword(loopColumns)
     pha
-@loc_C0080D:
+@topRow:
     .i16
     ldx #$0120
     phx
@@ -1353,26 +1354,26 @@ Window_CloseDrawBar:
     plx
     inc a:.loword(tileColumn)
     dec a:.loword(loopColumns)
-    bne @loc_C0080D
+    bne @topRow
     pla
     sta a:.loword(loopColumns)
     pla
     sta a:.loword(tileColumn)
     inc a:.loword(tileRow)
-@loc_C00828:
+@bottomRow:
     ldx #$8120
     phx
     jsr Window_PutTile
     plx
     inc a:.loword(tileColumn)
     dec a:.loword(loopColumns)
-    bne @loc_C00828
+    bne @bottomRow
     inc a:.loword(windowCloseStep)
     lda a:.loword(windowWidth)
     dec a
     dec a
     sta a:.loword(loopColumns)
-@loc_C00843:
+@done:
     rts
 
 ; Close step 2: shortens the bar from both ends, four cells per frame.
@@ -1406,10 +1407,10 @@ Window_CloseShrinkBar:
     jsr Window_ShiftTileUp
     dec a:.loword(windowRight)
     dec a:.loword(loopColumns)
-    bne @loc_C0089D
+    bne @done
 @nextStep:
     inc a:.loword(windowCloseStep)
-@loc_C0089D:
+@done:
     rts
 
 ; Close step 3: blanks the last 2x2 cells.
@@ -1435,22 +1436,22 @@ Window_CloseFinish:
     lda a:.loword(windowKind)
     .a8
     cmp #WINDOW_KIND_GOLD
-    beq @loc_C008D7
+    beq @resetState
     .i16
     ldy #$002C
     ldx #$0000
-@loc_C008D0:
+@clearTilemap:
     stz a:.loword(windowTilemap),x
     inx
     dey
-    bne @loc_C008D0
-@loc_C008D7:
+    bne @clearTilemap
+@resetState:
     stz a:.loword(windowCloseStep)
     stz a:.loword(swTileFlags)
     stz a:.loword(dialogueCode)
     lda f:dialogueRequests
     bit #$80
-    bne @loc_C008F5
+    bne @markClosed
     rep #$20
     .a16
     lda f:textStreamPtr
@@ -1458,16 +1459,16 @@ Window_CloseFinish:
     sta f:textStreamPtr
     sep #$20
     .a8
-@loc_C008F5:
+@markClosed:
     lda f:dialogueFlags
     ora #$80
     sta f:dialogueFlags
     lda a:.loword(windowKind)
     cmp #WINDOW_KIND_GOLD
-    bne @loc_C0090B
+    bne @restoreStream
     lda #$01
     trb a:.loword(dialogueWindowFlags)
-@loc_C0090B:
+@restoreStream:
     jsr Dialogue_RestoreStream
     rts
 
@@ -1493,9 +1494,9 @@ Window_OpenStart:
     jsr Window_LoadTileGraphics
     lda a:.loword(windowKind)
     cmp #WINDOW_KIND_SINGLE_LINE
-    beq @loc_C0093A
+    beq @takeStream
     jsr Window_LoadColours
-@loc_C0093A:
+@takeStream:
     lda #$0F
     sta f:dialogueRequests
     inc a:.loword(windowOpenStep)
@@ -1582,13 +1583,13 @@ Window_LoadTileGraphics:
     xba
     lsr a
     clc
-    adc #.loword(data_D2D080)
+    adc #.loword(Gfx_SpriteWindowTiles)
     tax
     lda #$0008
     sta a:.loword(uiScratch)
 @copyBorderTiles:
     lda #$000F
-    mvn data_D2D080,$7E0000
+    mvn Gfx_SpriteWindowTiles,$7E0000
     tya
     clc
     adc a:.loword(textRowVramStep)
@@ -1609,13 +1610,13 @@ Window_LoadTileGraphics:
     xba
     lsr a
     clc
-    adc #.loword(data_D2D480)
+    adc #.loword(Gfx_TextBlendMasks)
     tax
     lda #$0008
     sta a:.loword(uiScratch)
 @copyPatternTiles:
     lda #$000F
-    mvn data_D2D480,$7E0000
+    mvn Gfx_TextBlendMasks,$7E0000
     tya
     clc
     adc a:.loword(textRowVramStep)
@@ -1665,7 +1666,7 @@ Window_OpenDrawSeed:
     lda a:.loword(windowKind)
     .a8
     cmp #WINDOW_KIND_SINGLE_LINE
-    bne @loc_C00A8C
+    bne @done
     lda #$03
     sta a:.loword(windowOpenStep)
     lda a:.loword(windowOriginRow)
@@ -1673,7 +1674,7 @@ Window_OpenDrawSeed:
     lda a:.loword(windowOriginColumn)
     dec a
     sta a:.loword(windowLeft)
-@loc_C00A8C:
+@done:
     rts
 
 ; Open step 2: moves the left and right edges outwards, up to four cells per frame.
@@ -1726,10 +1727,10 @@ Window_OpenWiden:
     lda a:.loword(tileColumn)
     sta a:.loword(windowRight)
     dec a:.loword(loopColumns)
-    bne @loc_C00B1C
+    bne @done
 @nextStep:
     inc a:.loword(windowOpenStep)
-@loc_C00B1C:
+@done:
     rts
 
 ; Moves the tile at (tileRow, tileColumn) one row up (Window_ClearTile + Window_PutTile).
@@ -1767,9 +1768,9 @@ Window_OpenDrawEdges:
     inc a
     inc a
     lsr a
-    bcc @loc_C00B64
+    bcc @leftHalfColumns
     inc a
-@loc_C00B64:
+@leftHalfColumns:
     sta a:.loword(loopColumns)
     .a8
     lda #$00
@@ -1789,7 +1790,7 @@ Window_OpenDrawEdges:
     sep #$20
     .a8
     phx
-@loc_C00B7F:
+@topLeftHalf:
     lda f:Window_Tables+64,x
     xba
     inx
@@ -1802,18 +1803,18 @@ Window_OpenDrawEdges:
     tyx
     inc a:.loword(tileColumn)
     dec a:.loword(loopColumns)
-    bne @loc_C00B7F
+    bne @topLeftHalf
     lda a:.loword(windowWidth)
     inc a
     inc a
     lsr a
     sta a:.loword(loopColumns)
-    bcc @loc_C00BA6
+    bcc @mirrorStart
     dex
     dex
-@loc_C00BA6:
+@mirrorStart:
     dex
-@loc_C00BA7:
+@topRightHalf:
     lda f:Window_Tables+64,x
     eor #$40
     xba
@@ -1826,14 +1827,14 @@ Window_OpenDrawEdges:
     tyx
     inc a:.loword(tileColumn)
     dec a:.loword(loopColumns)
-    bne @loc_C00BA7
+    bne @topRightHalf
     lda a:.loword(windowWidth)
     inc a
     inc a
     lsr a
-    bcc @loc_C00BCB
+    bcc @bottomColumns
     inc a
-@loc_C00BCB:
+@bottomColumns:
     sta a:.loword(loopColumns)
     inc a:.loword(tileRow)
     .i16
@@ -1841,7 +1842,7 @@ Window_OpenDrawEdges:
     lda a:.loword(windowLeft)
     sta a:.loword(tileColumn)
     plx
-@loc_C00BDB:
+@bottomLeftHalf:
     lda f:Window_Tables+64,x
     xba
     inx
@@ -1855,18 +1856,18 @@ Window_OpenDrawEdges:
     tyx
     inc a:.loword(tileColumn)
     dec a:.loword(loopColumns)
-    bne @loc_C00BDB
+    bne @bottomLeftHalf
     lda a:.loword(windowWidth)
     inc a
     inc a
     lsr a
     sta a:.loword(loopColumns)
-    bcc @loc_C00C04
+    bcc @bottomMirrorStart
     dex
     dex
-@loc_C00C04:
+@bottomMirrorStart:
     dex
-@loc_C00C05:
+@bottomRightHalf:
     lda f:Window_Tables+64,x
     eor #$C0
     xba
@@ -1879,7 +1880,7 @@ Window_OpenDrawEdges:
     tyx
     inc a:.loword(tileColumn)
     dec a:.loword(loopColumns)
-    bne @loc_C00C05
+    bne @bottomRightHalf
     stz a:.loword(uiTemp)
     stz a:.loword(uiTemp+1)
     inc a:.loword(windowOpenStep)
@@ -1890,9 +1891,9 @@ Window_OpenDrawEdges:
 Window_OpenGrowHeight:
     lda a:.loword(windowWidth)
     lsr a
-    bcc @loc_C00C31
+    bcc @topColumns
     inc a
-@loc_C00C31:
+@topColumns:
     sta a:.loword(loopColumns)
     lda a:.loword(windowLeft)
     sta a:.loword(tileColumn)
@@ -1924,7 +1925,7 @@ Window_OpenGrowHeight:
     jsr Window_PutTile
     inc a:.loword(tileColumn)
     inc a:.loword(tileRow)
-@loc_C00C6E:
+@topInterior:
     .i16
     ldx #$0118
     jsr Window_PutTile
@@ -1932,22 +1933,22 @@ Window_OpenGrowHeight:
     jsr Window_PutTile
     lda a:.loword(loopColumns)
     cmp #$01
-    bne @loc_C00C87
+    bne @topSecondCell
     lda a:.loword(windowWidth)
     lsr a
-    bcs @loc_C00C99
-@loc_C00C87:
+    bcs @topNextPair
+@topSecondCell:
     inc a:.loword(tileColumn)
     inc a:.loword(tileRow)
     ldx #$0118
     jsr Window_PutTile
     dec a:.loword(tileRow)
     jsr Window_PutTile
-@loc_C00C99:
+@topNextPair:
     inc a:.loword(tileColumn)
     inc a:.loword(tileRow)
     dec a:.loword(loopColumns)
-    bne @loc_C00C6E
+    bne @topInterior
     rep #$20
     .a16
     pla
@@ -1962,14 +1963,14 @@ Window_OpenGrowHeight:
     lda a:.loword(tileRow)
     sta a:.loword(windowTop)
     dec a:.loword(loopRows)
-    bne @loc_C00CC5
+    bne @growBottom
     brl @nextStep
-@loc_C00CC5:
+@growBottom:
     lda a:.loword(windowWidth)
     lsr a
-    bcc @loc_C00CCC
+    bcc @bottomColumnCount
     inc a
-@loc_C00CCC:
+@bottomColumnCount:
     sta a:.loword(loopColumns)
     lda a:.loword(windowBottom)
     sta a:.loword(tileRow)
@@ -1988,7 +1989,7 @@ Window_OpenGrowHeight:
     jsr Window_PutTile
     inc a:.loword(tileColumn)
     dec a:.loword(tileRow)
-@loc_C00CF4:
+@bottomInterior:
     ldx #$0118
     jsr Window_PutTile
     inc a:.loword(tileRow)
@@ -1997,20 +1998,20 @@ Window_OpenGrowHeight:
     dec a:.loword(tileRow)
     lda a:.loword(loopColumns)
     cmp #$01
-    bne @loc_C00D13
+    bne @bottomSecondCell
     lda a:.loword(windowWidth)
     lsr a
-    bcs @loc_C00D25
-@loc_C00D13:
+    bcs @bottomNextPair
+@bottomSecondCell:
     ldx #$0118
     jsr Window_PutTile
     inc a:.loword(tileRow)
     jsr Window_PutTile
     inc a:.loword(tileColumn)
     dec a:.loword(tileRow)
-@loc_C00D25:
+@bottomNextPair:
     dec a:.loword(loopColumns)
-    bne @loc_C00CF4
+    bne @bottomInterior
     rep #$20
     .a16
     pla
@@ -2024,10 +2025,10 @@ Window_OpenGrowHeight:
     lda a:.loword(tileRow)
     sta a:.loword(windowBottom)
     dec a:.loword(loopRows)
-    bne @loc_C00D4A
+    bne @nextSideTile
 @nextStep:
     inc a:.loword(windowOpenStep)
-@loc_C00D4A:
+@nextSideTile:
     inc a:.loword(uiTemp)
     inc a:.loword(uiTemp)
     rts
@@ -2090,14 +2091,14 @@ Window_LoadGeometry:
     sta f:dialogueTilemapSize+1
     lda f:windowKind
     cmp #WINDOW_KIND_GOLD
-    bne @loc_C00DC2
+    bne @checkClosing
     rep #$20
     .a16
     lda #$0500
     sta f:dialogueTilemapSize
     sep #$20
     .a8
-@loc_C00DC2:
+@checkClosing:
     lda f:dialogueCode
     cmp #TEXT_CODE_CLOSE
     beq @closePosition
@@ -2112,12 +2113,12 @@ Window_LoadGeometry:
     lda a:Window_Tables+12,x
     xba
     lda a:Window_Tables+13,x
-    bra @loc_C00DEC
+    bra @setSize
 @closePosition:
     lda a:Window_Tables+18,x
     xba
     lda a:Window_Tables+19,x
-@loc_C00DEC:
+@setSize:
     plb
     rep #$20
     .a16
@@ -2140,15 +2141,15 @@ Window_LoadPaletteColours:
     pha
     plb
     lda #$06
-@loc_C00E03:
+@copyColour:
     xba
-    lda a:data_D2DB80,y
+    lda a:Pal_WindowColourSets,y
     sta f:bgPaletteShadow+2,x
     xba
     inx
     iny
     dec a
-    bne @loc_C00E03
+    bne @copyColour
     plb
     rep #$20
     .a16
@@ -2170,13 +2171,13 @@ Ui_ReverseBits:
     stz a:.loword(uiTemp4)
     .a8
     lda #$08
-@loc_C00E31:
+@nextBit:
     xba
     asl a
     ror a:.loword(uiTemp4)
     xba
     dec a
-    bne @loc_C00E31
+    bne @nextBit
     pla
     xba
     lda a:.loword(uiTemp4)
@@ -2196,11 +2197,11 @@ Ui_Init:
     plb
     lda #$30
     lda #$00                            ; original bug: overwrites the count, so 256 bytes from $1D00+X are cleared
-@loc_C00E4E:
+@clearPage:
     stz a:dialogueFlags,x
     inx
     dec a
-    bne @loc_C00E4E
+    bne @clearPage
     lda #$01
     sta a:dialogueTilemapSize
     lda #$7E
@@ -2208,11 +2209,11 @@ Ui_Init:
     plb
     ldy #$1260
     ldx #$0000
-@loc_C00E64:
+@clearUiRam:
     stz a:.loword(textGlyphRows),x
     inx
     dey
-    bne @loc_C00E64
+    bne @clearUiRam
     jsr Window_InitColourTable
     ldx #$9C00
     stx a:.loword(windowTilemapPtr)
@@ -2222,11 +2223,11 @@ Ui_Init:
     sta a:.loword(ram_7EA161)
     ldx #$0008
     lda #$07
-@loc_C00E83:
+@setPattern:
     sta a:.loword(windowStyle),x
     dec a
     dex
-    bne @loc_C00E83
+    bne @setPattern
     plb
     plp
     rtl
@@ -2239,7 +2240,7 @@ Window_InitColourTable:
     .i16
     ldx #$0000
     ldy #$0000
-@loc_C00E98:
+@nextStyle:
     phx
     lda #$00
     xba
@@ -2252,7 +2253,7 @@ Window_InitColourTable:
     tax
     rep #$20
     .a16
-    lda f:data_D2DB80+2,x
+    lda f:Pal_WindowColourSets+2,x
     sta a:.loword(windowColours),y
     plx
     sep #$20
@@ -2261,7 +2262,7 @@ Window_InitColourTable:
     iny
     inx
     dec a:.loword(uiLoopCount)
-    bne @loc_C00E98
+    bne @nextStyle
     rts
 
 ; Resets the print state: cursor to the window origin, first text tile $122, all step
@@ -2307,7 +2308,7 @@ Dialogue_SaveStream:
     lda f:windowKind
     .a8
     cmp #WINDOW_KIND_GOLD
-    beq @loc_C00F2B
+    beq @done
     rep #$20
     .a16
     lda f:textStreamPtr
@@ -2319,7 +2320,7 @@ Dialogue_SaveStream:
     sta a:.loword(textSavedStream+2)
     lda f:windowKind
     sta f:savedWindowKind
-@loc_C00F2B:
+@done:
     rts
 
 ; If the gold window is current: restores windowKind and the stream saved by
@@ -2332,7 +2333,7 @@ Dialogue_RestoreStream:
     plb
     lda a:.loword(windowKind)
     cmp #WINDOW_KIND_GOLD
-    bne @loc_C00F57
+    bne @done
     lda a:.loword(savedWindowKind)
     sta f:windowKind
     jsr Window_LoadGeometry
@@ -2345,7 +2346,7 @@ Dialogue_RestoreStream:
     .a8
     lda a:.loword(textSavedStream+2)
     sta f:textStreamPtr+2
-@loc_C00F57:
+@done:
     plb
     rts
 
@@ -2406,26 +2407,26 @@ Dialogue_CodeGold:
 Title_ClearPartyRam:
     .i16
     ldx #$0000
-@loc_C00FAD:
+@clearDirectPage:
     stz z:$00,x
     inx
     cpx #$0100
-    bne @loc_C00FAD
+    bne @clearDirectPage
     phb
     .a8
     lda #$7E
     pha
     plb
     ldx #$0600
-@loc_C00FBD:
+@clearCharacters:
     stz a:.loword(actors-1),x
     dex
-    bne @loc_C00FBD
+    bne @clearCharacters
     ldx #$0080
-@loc_C00FC6:
+@clearNames:
     stz a:.loword(characterNames-1),x
     dex
-    bne @loc_C00FC6
+    bne @clearNames
     lda #$01
     sta z:$D9
     sta a:.loword(actors+Actor::slotState)

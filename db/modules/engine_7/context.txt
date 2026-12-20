@@ -68,3 +68,6 @@ C2:C47D-C2:C480 X=ptr
 C2:AA59-C2:AA5B scope=+worldMap
 # Field_ResetState sets the initial flight state (flightView, flightHeading, flightAltitude, flightX / flightY) - ctx2-a.
 C2:AA33-C2:AA4E scope=+worldMap
+# Actor_BuildSwingArc is reached by jsl from Actor_BuildWeaponPieces (C0:F37C) with the frame pointer
+# in $10 and the actor in $14 still set (scope spriteFrame, engine_3; ctx3-a).
+C2:ABCA-C2:ACAC scope=spriteFrame

@@ -58,11 +58,11 @@ frame without interior. Then the position word, then:
 | 1 | `Menu_WidgetFrame` `C0:248F` | height, width | a window frame |
 | 2 | `Menu_WidgetBlockWithAttr` `C0:2626` | attribute | tile block `C7:77C7` with the attribute or'ed in |
 | 3 | `Menu_WidgetControllerBlock` `C0:2642` | - | tile block `C7:7703`, or `C7:7765` when the controller of `menuCharacter` has a mode set |
-| 4 | `sub_C0266D` | - | tile block `C7:76AF` |
-| 5 | `sub_C0267B` | - | tile block `C7:76E3` |
-| 6 | `sub_C02689` | - | tile block `C7:76D1` |
+| 4 | `Menu_WidgetBlock4x4` `C0:266D` | - | tile block `C7:76AF` |
+| 5 | `Menu_WidgetMagicLevelsBlock` `C0:267B` | - | tile block `C7:76E3` |
+| 6 | `Menu_WidgetWeaponLevelsBlock` `C0:2689` | - | tile block `C7:76D1` |
 | 7 | `Menu_WidgetOptionPicture` `C0:2697` | - | tile block `C7:76F5` (also drawn alone from the record at `C7:75D2`) |
-| 8 | `sub_C026A5` | - | tile block `C7:77D1` |
+| 8 | `Menu_WidgetSliderTrack` `C0:26A5` | - | tile block `C7:77D1` |
 | 9 | `Menu_WidgetCheckerGrid` `C0:26B3` | - | a 4 x 4 grid of 4 x 4-tile cells (tile `$26`), alternating attributes |
 
 Text: `.widget K, R, C[, H, W | , ATTR]`, then `.end`.

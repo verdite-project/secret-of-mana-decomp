@@ -6,7 +6,7 @@
 
 .segment "BANK_DD"
 
-.export data_DD0000
+.export Gfx_MapTiles4bppPart2
 
-data_DD0000:
+Gfx_MapTiles4bppPart2:
     .incbin "assets/gfx/bg/DD0000.bin"

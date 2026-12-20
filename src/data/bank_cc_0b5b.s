@@ -6,22 +6,25 @@
 
 .segment "BANK_CC"
 
-.export data_CC0B5B, data_CC0B61, data_CC0B6F, MapPieces_Data_CC, Map_TileGraphicsLists
-.export MapPieces_Data_CC_Added, data_CCFD80
+.export Credits_Colours, Credits_StepHandlers, Credits_CharHandlers, MapPieces_Data_CC
+.export Map_TileGraphicsLists, MapPieces_Data_CC_Added, Pal_MenuCharacters
 
-data_CC0B5B:
+Credits_Colours:
     .incbin "assets/gfx/ui/credits_colours_CC0B5B.bin"
 
-data_CC0B61:
+; Step handlers by creditsStep (Credits_Update): font, clear, print, scroll, scroll out, finish,
+; Credits_LoadTiles.
+Credits_StepHandlers:
     .addr .loword(Credits_LoadFont)
     .addr .loword(Credits_ClearScreen)
     .addr .loword(Credits_PrintLine)
     .addr .loword(Credits_ScrollLine)
     .addr .loword(Credits_ScrollOut)
     .addr .loword(Credits_Finish)
-    .addr .loword(sub_CC0AA1)
+    .addr .loword(Credits_LoadTiles)
 
-data_CC0B6F:
+; Handlers of the text codes $7C-$7F and of a glyph (Credits_PrintLine).
+Credits_CharHandlers:
     .addr .loword(Credits_CharColumn)
     .addr .loword(Credits_CharSkip)
     .addr .loword(Credits_CharEndBlock)
@@ -39,10 +42,10 @@ Pal_Maps:
     .incbin "assets/gfx/bg/palettes_CC93B0.bin"
 
 Map_TileGraphicsLists:
-    .faraddr $3FFFFF & data_DFE7E0
-    .faraddr $3FFFFF & data_DF6000
-    .faraddr $3FFFFF & data_DC0000
-    .faraddr $3FFFFF & data_DD0000
+    .faraddr $3FFFFF & Gfx_MapTile2bpp
+    .faraddr $3FFFFF & Gfx_MapTiles3bpp
+    .faraddr $3FFFFF & Gfx_ObjTiles_TypeDB
+    .faraddr $3FFFFF & Gfx_MapTiles4bppPart2
     .incbin "assets/maps/tile_graphics.bin", $C, $2
     .addr .loword(Map_TileGraphicsLists+144)
     .addr .loword(Map_TileGraphicsLists+240)
@@ -114,5 +117,5 @@ Map_TileGraphicsLists:
 MapPieces_Data_CC_Added:
     .incbin "assets/maps/pieces_CC_high.bin"
 
-data_CCFD80:
+Pal_MenuCharacters:
     .incbin "assets/gfx/ui/menu_char_colours_CCFD80.bin"

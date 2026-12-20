@@ -1,6 +1,6 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
-C0:84E1 .loword(data_C65700)  # ptrimm, seeds.txt:193
+C0:84E1 .loword(WorldMap_SkyColumns)  # ptrimm, seeds.txt:193
 C0:8560 .loword(Unused_C6Map0)  # ptrimm, seeds.txt:194
 C0:8D5D .loword(SineQuarterTable)  # ptrimm, seeds.txt:178
 C0:8DCB .loword(SineQuarterTable)  # ptrimm, seeds.txt:179

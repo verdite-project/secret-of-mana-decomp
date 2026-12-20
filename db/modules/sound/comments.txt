@@ -41,7 +41,6 @@ C3:0527 pre  send the three staged tables (D = $1F00 while they are read)
 C3:059F head Sends soundCommand and its three operands to the driver and waits for the echo.
 C3:059F head STOP_ALL and STOP_MUSIC first save the current song as the previous one and
 C3:059F head mark no song playing. Returns through Sound_Exit.
-C3:05DF head Unreferenced: computes an offset from $1E15 and $1EFA. No caller in the ROM.
 C3:05F3 head Command $70-$7F: replaces the command and operand 2 with the pair stored in
 C3:05F3 head Sound_CommandMacros for that id and dispatches it again.
 C3:060A head Sends the echo preset selected by soundOperands+1 (low nibble) from Sound_EchoPresets:
@@ -50,3 +49,4 @@ C3:060A head sample slots that now overlap the buffer, when the delay differs fr
 C3:067E head Uploads Sound_SfxSequenceBlock again to SOUND_ARAM_SFX_TABLE (a long song
 C3:067E head overwrote it).
 C3:0198 head Entered by branch from Sound_Dispatch (C3:0181); leaves through Sound_Exit.
+C3:05DF head Unreferenced: soundSrcPtr+1 += (soundSrcPtr+1 & $FF80) - soundPtrBias; keeps A and P. No caller in the ROM.

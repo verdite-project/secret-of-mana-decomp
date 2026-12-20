@@ -513,12 +513,12 @@ C2:77D7 head   state + 1, action handler C2:7938 (object_4). Carry clear.
 
 # --- leftovers (no static or table references found; left with automatic names)
 C2:56A5 head The ySpeed words of SetupObj_SteerSpeeds (second word of each pair).
-C2:52EF head Lone RTS between two routines; nothing references it (likely an emptied hook).
-C2:60AD head Unreferenced: returns the list for targetDir from DC:E292 (a fourth idle-list choice of record 5
-C2:60AD head   that no table entry points at).
-C2:63AA head Lone RTS; nothing references it.
-C2:65D9 head Unreferenced CLC / RTS (would act as an end test that never ends).
-C2:65DB head Lone RTS; nothing references it.
-C2:67AC head Lone RTS; nothing references it.
-C2:6BAC head Lone RTS; nothing references it.
-C2:7271 head Lone RTS; nothing references it.
+C2:52EF head Lone RTS after the routine's last return; nothing branches, jumps or points here.
+C2:63AA head Lone RTS after the routine's last return; nothing branches, jumps or points here.
+C2:65DB head Lone RTS after the routine's last return; nothing branches, jumps or points here.
+C2:67AC head Lone RTS after the routine's last return; nothing branches, jumps or points here.
+C2:6BAC head Lone RTS after the routine's last return; nothing branches, jumps or points here.
+C2:7271 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
+C2:65D9 head CLC / RTS after the routine's return; nothing refers to it (an end test that never ends).
+C2:60AD head Unreferenced: returns the list for targetDir from DC:E292, a fourth list table after the three that
+C2:60AD head BitingLizard_IdleListMode1 reads (E27A, E282, E28A); no table entry points at the routine.

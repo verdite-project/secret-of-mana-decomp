@@ -6,20 +6,25 @@
 
 .segment "BANK_C6"
 
-.export Mode7Scene_Sine, data_C64840, Unused_C6Map0, data_C65700, Mode7Scene_SpriteTiles
-.export Mode7Scene_Tiles, data_C66C00, Bg3Scene_PictureTiles, data_C675B0, Mode7Scene_Colours
-.export Mode7Scene_SpriteColours, WorldMap_LandingBits, Map_SpotsC00, Map_SpotsD00
+.export Mode7Scene_Sine, Unused_ColourGradients, Unused_C6Map0, WorldMap_SkyColumns
+.export Mode7Scene_SpriteTiles, Mode7Scene_Tiles, Gfx_Bg3ExtraTiles, Bg3Scene_PictureTiles
+.export Pal_Bg3ExtraColours, Mode7Scene_Colours, Mode7Scene_SpriteColours, WorldMap_LandingBits
+.export Map_SpotsC00, Map_SpotsD00
 
 Mode7Scene_Sine:
     .incbin "assets/misc/mode7_tables.bin"
 
-data_C64840:
+Unused_ColourGradients:
     .incbin "assets/gfx/world/unused_colours_C64840.bin"
 
 Unused_C6Map0:
     .incbin "assets/misc/unused_c6_map0.bin"
 
-data_C65700:
+; Sky layer columns, 16 bytes each: WorldMap_ScrollSky sets skyColumnSource = this + skyColumnIndex
+; * 16 (index 0-223, so C6:5700-64FF), WorldMap_UploadSkyColumns DMAs the column to VRAM. The misc
+; range Unused_C6Map1 (C6:5723) begins inside these rows, and Unused_C6Map0 is the second sky layer
+; (sky2ColumnSource); see docs/handoff/datanames.md.
+WorldMap_SkyColumns:
     .res 35, $00
 
 Unused_C6Map1:
@@ -56,13 +61,13 @@ Mode7Scene_SpriteTiles:
 Mode7Scene_Tiles:
     .incbin "assets/gfx/world/scene_mode7_C66A00.bin"
 
-data_C66C00:
+Gfx_Bg3ExtraTiles:
     .incbin "assets/gfx/world/C66C00.bin"
 
 Bg3Scene_PictureTiles:
     .incbin "assets/misc/bg3_picture.bin"
 
-data_C675B0:
+Pal_Bg3ExtraColours:
     .incbin "assets/gfx/world/C675B0.bin"
 
 Mode7Scene_Colours:

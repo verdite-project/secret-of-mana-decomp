@@ -64,7 +64,6 @@ C1:B9EA head Tests a horizontal step against the tiles at the leading edge.
 C1:BAE2 head Tests a vertical step against the tiles at the leading edge.
 C1:BBE3 head Tests a step by both axes in turn.
 C1:BBFB head Tests a diagonal step.
-C1:BC2C head Not referenced: tests a horizontal then a vertical step (carry set = blocked).
 C1:BC37 head Tests a tile's collision shape (slopes, half tiles) for a vertical step.
 C1:BE15 head Tests a tile's collision shape for a horizontal step.
 # --- generated tile animation, per frame and the 16px (two-tile) modes
@@ -115,8 +114,6 @@ C1:CA6C head mode only clear $100/$104. (Name proposed by name-a.)
 C1:CAAC head Restores the actor's palette when $100 bit 7 is set and reloads its base colour
 C1:CAAC head set when $104 bit 7 is set (objects in the $5C bit 7 mode skipped).
 C1:CACD head Clears $1A/$1B and attackLevel, sets $1ED = (100 - agility) / 2 + 50, clears $63.
-C1:CAE7 head Not referenced: redraws objects for the menu, waits for NMI, runs a spell
-C1:CAE7 head effect (Fx_RunSpellEffectFar) and clears OAM. No name until a caller is found.
 C1:CB12 head Far (stub C1:8003): runs one animation-script command. In: A = command,
 C1:CB12 head stacked byte = z:$0C operand. Sets D = $0000, DB = $7E; commands < $B0 go to
 C1:CB12 head AnimScript_ExecCmd1Byte, the rest to AnimScript_ExecCmd2Byte.
@@ -161,3 +158,6 @@ C1:D285 head (queuedSound bit 7). Continues in Actor_ScreenXToPan.
 C1:D28F head Far: Field_QueueActorSoundIfIdle.
 C1:D293 head Strikes the map tile under the character's weapon box: picks the test offset
 C1:D293 head by fieldFramePhase and marks the row for redraw (pendingRowFlags/Offset).
+C1:BC2C head Not referenced: tests a horizontal then a vertical step (carry set = blocked).
+C1:CAE7 head Not referenced: redraws the objects for the menu (Oam_RedrawObjectsForMenuFar), waits for NMI, runs
+C1:CAE7 head a spell effect (Fx_RunSpellEffectFar with the caller's X and Y), clears OAM and waits for NMI again.

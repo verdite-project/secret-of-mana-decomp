@@ -34,6 +34,7 @@
 # --- the set-up engine's part of tileStreamList (engine_4's per-frame stream list is not used
 #     while objectSetupMode bit 7 is set); scoped so other code keeps tileStreamList
 7E:0E60 9 setupObjectBusy       scope=setupObj note=1 = record 7E:E600 + $200 * n in use (SetupObj_Allocate)
+7E:0E69 2 setupObjectClearedWord scope=setupObj note=cleared each frame by SetupObj_UpdateAll; no reader found
 7E:0E7D 88 cellUploadQueue      scope=setupObj note=22 entries of 4 bytes: source in 7F, VRAM word address; a 16x16 cell = 64 bytes at source and source + $200 (Setup_UploadVram)
 7E:0ED5 128 cellSlotOfTile      scope=setupObj note=cell slot holding each 16x16 tile key (SetupObj_RegisterCellLow / High)
 7E:0F55 77 cellSlotTiles        scope=setupObj note=tile key held by each cell slot; $80 = free (high slots), bit 7 set except $FE/$80 = free (low slots); initial contents from setupCellTableSource
