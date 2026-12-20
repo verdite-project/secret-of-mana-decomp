@@ -1,0 +1,4 @@
+# play_sword.inp -- sword.inp, then 12,000 frames of seeded blind play with the sword in hand
+# (swings, ring menu, the first enemies). Not reactive: the same pad log on every ROM.
+include sword.inp
+random 12000 seed=1 profile=blind
