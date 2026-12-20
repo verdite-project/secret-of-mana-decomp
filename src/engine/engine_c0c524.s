@@ -386,20 +386,22 @@ Map_BuildRequestedRows:
     .a8
     .i8
     lda z:rowDrawRequest
-    beq loc_C0C7CE
+    beq Map_BuildPendingRowIfAny
     cmp #$C0
-    bcc loc_C0C7D5
+    bcc Map_BuildRowsInBank7F
 
 ; The rts shared by Map_BuildRequestedRows and the request handlers after it.
 Map_BuildRowsDone:
     rts
 
-loc_C0C7CE:
+; No row requested: builds the pending row (Map_BuildPendingRow) when pendingRowFlags is nonzero.
+Map_BuildPendingRowIfAny:
     lda z:pendingRowFlags
     beq Map_BuildRowsDone
     brl Map_BuildPendingRow
 
-loc_C0C7D5:
+; A row is requested (rowDrawRequest < $C0): Map_BuildRows with DB = $7F, A = the request.
+Map_BuildRowsInBank7F:
     tax
     phb
     .a8
@@ -603,13 +605,14 @@ Map_BuildRequestedColumns:
     lda z:columnDrawRequest
     beq Map_BuildColumnsDone
     cmp #$C0
-    bcc loc_C0C8FA
+    bcc Map_BuildColumnsInBank7F
 
 ; The rts shared by Map_BuildRequestedColumns and the request handlers after it.
 Map_BuildColumnsDone:
     rts
 
-loc_C0C8FA:
+; A column is requested (columnDrawRequest < $C0): Map_BuildColumns with DB = $7F, A = the request.
+Map_BuildColumnsInBank7F:
     tax
     phb
     .a8
@@ -1077,14 +1080,14 @@ Map_LoadFrames:
     asl a
     tax
     lda f:Map_FramePointers,x
-    sta z:ram_7E0020
+    sta z:frameListPtr
     lda f:Map_FramePointers+2,x
-    sta z:ram_7E0024
+    sta z:frameListEnd
     sep #$30
     .a8
     .i8
     lda #$C8
-    sta z:tsShadow
+    sta z:frameListPtr+2
     phb
     lda #$7F
     pha
@@ -1094,11 +1097,11 @@ Map_LoadFrames:
     rep #$30
     .a16
     .i16
-    lda z:ram_7E0020
+    lda z:frameListPtr
     clc
     adc #$0005
-    sta z:ram_7E0020
-    cmp z:ram_7E0024
+    sta z:frameListPtr
+    cmp z:frameListEnd
     bcc @loc_C0CBAD
     sep #$30
     .a8
@@ -1132,21 +1135,21 @@ Map_LoadFrame:
     stz z:ram_7E0016
     stz z:ram_7E0017
     ldy #$00
-    lda [ram_7E0020],y
+    lda [frameListPtr],y
     cmp #$FE
     bcc @loc_C0CC2C
-    inc z:ram_7E0020
+    inc z:frameListPtr
     bne @loc_C0CBE8
-    inc z:tmShadow
+    inc z:frameListPtr+1
 @loc_C0CBE8:
     cmp #$FF
     beq @loc_C0CC08
     ldy #$03
-    lda [ram_7E0020],y
+    lda [frameListPtr],y
     lsr a
     sta z:ram_7E009E
     iny
-    lda [ram_7E0020],y
+    lda [frameListPtr],y
     lsr a
     sta z:ram_7E009F
     xba
@@ -1164,11 +1167,11 @@ Map_LoadFrame:
     lda #$40
     sta z:ram_7E0013
     ldy #$03
-    lda [ram_7E0020],y
+    lda [frameListPtr],y
     lsr a
     sta z:ram_7E00A2
     iny
-    lda [ram_7E0020],y
+    lda [frameListPtr],y
     lsr a
     sta z:ram_7E00A3
     ora #$80
@@ -1184,13 +1187,13 @@ Map_LoadFrame:
     inc z:layer2Present
 @loc_C0CC28:
     ldy #$00
-    lda [ram_7E0020],y
+    lda [frameListPtr],y
 @loc_C0CC2C:
     tax
     lda f:eventFlags,x
     sta z:ram_7E0000
     iny
-    lda [ram_7E0020],y
+    lda [frameListPtr],y
     pha
     and #$0F
     sta z:ram_7E0001
@@ -1214,16 +1217,16 @@ Map_LoadFrame:
     lda z:ram_7E0013
     and #$40
     sta z:ram_7E0013
-    lda [ram_7E0020],y
+    lda [frameListPtr],y
     sta z:ram_7E0000
     iny
-    lda [ram_7E0020],y
+    lda [frameListPtr],y
     lsr a
     ror z:ram_7E0001
     asl a
     sta z:ram_7E0012
     iny
-    lda [ram_7E0020],y
+    lda [frameListPtr],y
     lsr a
     rol z:ram_7E0001
     rol z:ram_7E0001
@@ -1372,9 +1375,9 @@ Map_DrawPiece:
 @noBankCarry:
     jsr Map_DecodePieceTokens
     sep #$30
-    stz z:ram_7E0026
+    stz z:stampIndex
 @stampLoop:
-    ldx z:ram_7E0026
+    ldx z:stampIndex
     lda a:.loword(ram_7FFF20),x
     bne @drawStamp
     rts
@@ -1408,10 +1411,10 @@ Map_DrawPiece:
     sta z:ram_7E001F
     jsr Map_DecodePieceTokens
     sep #$30
-    lda z:ram_7E0026
+    lda z:stampIndex
     clc
     adc #$04
-    sta z:ram_7E0026
+    sta z:stampIndex
     bra @stampLoop
 
 Map_UnreachedRts:

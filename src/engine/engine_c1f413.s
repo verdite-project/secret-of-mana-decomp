@@ -899,7 +899,10 @@ World_VramFills:
     .byte $08, $E0, $5C, $00, $01
     .byte $04, $60, $5D, $80, $01
 
-; Reads VRAM back into WRAM for the world map.
+; Reads VRAM back into WRAM for the world map: $2C00 (4 KB, high bytes) to 7E:F000, the two
+; $400-byte tile-number blocks at VRAM $2800 / $3C00 to arrivalTiles (7E:E800) and arrivalTilesShown
+; (7E:EC00), order swapped by screenEffects bit 7; patches them (sub_C1FAAF), then writes 7E:EC00
+; back to VRAM $2800 (high bytes). Entered with jmp from World_ExpandMode7Tiles.
 World_ReadBackVram:
     sep #$30
     .a8
@@ -974,6 +977,9 @@ World_ReadBackVram:
     sta a:MDMAEN
     rts
 
+; By flightMode ($E3): $80 / $40 copy the 64 bytes at 7E:EBC0 to 7E:EFC0, $02 the other way, $84
+; swaps them; other values do nothing. Left automatic: what the last 64 bytes of each block hold was
+; not established.
 sub_C1FAAF:
     lda z:ram_7E00E3
     .a8
@@ -1408,6 +1414,8 @@ Map_SetBgRegisters:
     cli
     rts
 
+; From WorldMap_Init: DMA of $A0 bytes from C7:FB00 to VRAM $7000 (VMAIN $80, both bytes). RTL.
+; Left automatic: what the bytes are was not identified.
 sub_C1FDB8:
     sep #$20
     .a8

@@ -1339,7 +1339,7 @@ Camera_ScrollWithParty:
     ora a:lastDoor+1
     beq @loc_C0DA74
     lda z:ram_7E001B
-    bmi loc_C0DAB6
+    bmi Camera_ApplyStepLayer2First     ; bit 7 of $1B: scroll layer 2 before layer 1
 
 ; Entry used by engine_2 (C0:D1FB): apply the pending camera step.
 Camera_ApplyStep:
@@ -1374,7 +1374,8 @@ Camera_ApplyStep:
 @loc_C0DAB5:
     rts
 
-loc_C0DAB6:
+; Same as Camera_ApplyStep but scrolls layer 2 before layer 1 (taken when $1B bit 7 is set).
+Camera_ApplyStepLayer2First:
     lda z:cameraStepX
     beq @loc_C0DABD
     jsr Camera_ScrollLayer2X

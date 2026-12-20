@@ -1302,10 +1302,10 @@ WorldMap_CalcVelocity:
     sta z:velocityX
     rts
 
-; Buttons in flight (controllerNewButtons): L or R toggles the view (unless
-; flightNoViewSwitch); Start blanks the screen (C0:A5CC), runs the ring menu
-; (C2:B091) and restarts the world map (WorldMap_Restart).
-; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
+; Buttons in flight (controllerNewButtons): L or R toggles the view (unless flightNoViewSwitch);
+; Select is cleared and ignored; Start opens the world overview (Globe_Show, which returns when the
+; player leaves it), pushes the roaming sprite (WorldMap_PushRoamingSprite) and restarts the world
+; map (WorldMap_Restart). Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_HandleButtons:
     sep #$30
     .a8

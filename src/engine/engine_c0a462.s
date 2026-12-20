@@ -2108,7 +2108,7 @@ Actor_StartAttack:
     sta f:actors+Actor::xSpeed,x
     sta f:actors+Actor::ySpeed,x
     asl z:ram_7E0000
-    jsl sub_C1E40E
+    jsl AttackAnim_Choose
     sep #$20
     sta f:actors+Actor::animId,x
     jsr Actor_SetPaletteCycleOn
@@ -2181,7 +2181,7 @@ Actor_StartSwing:
     bra @loc_C0B2E2
 @loc_C0B2DB:
     clc
-    jsl sub_C1E40E
+    jsl AttackAnim_Choose
     sep #$20
 @loc_C0B2E2:
     sta f:actors+Actor::animId,x
@@ -2237,7 +2237,7 @@ Party_ClearBarrelStatus:
     lda #$7E
     pha
     plb
-    jsl Party_ReloadWeaponsIfFlagged
+    jsl Party_ClearBarrelStatusFar
     plb
     rts
 

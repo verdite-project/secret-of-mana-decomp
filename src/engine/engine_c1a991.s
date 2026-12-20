@@ -1243,7 +1243,7 @@ TileAnim2_ShiftEvenRowsLeft:
     sta z:ram_7E0006
     rts
 
-; Shifts the odd pixel rows of a tile one pixel left.
+; Shifts the even pixel rows of a tile one pixel right (wraps around; lsr / ror).
 TileAnim2_ShiftEvenRowsRight:
     rep #$20
     .a16
@@ -1286,7 +1286,7 @@ TileAnim2_ShiftEvenRowsRight:
     sta z:ram_7E0006
     rts
 
-; Shifts the even pixel rows of a tile one pixel right.
+; Shifts the odd pixel rows of a tile one pixel left (wraps around; even rows copied).
 TileAnim2_ShiftOddRowsLeft:
     rep #$20
     .a16

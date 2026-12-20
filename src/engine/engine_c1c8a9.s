@@ -6,10 +6,11 @@
 
 .segment "BANK_01"
 
-.export Gfx_ExpandTilesColorSet2, sub_C1C9F1, Character_SetPaletteCycle, Actor_RestorePalettesOfY
-.export Actor_ResetAttackIfActive, Actor_StopMotion, AnimScript_ExecCmdFar, Menu_CallAndApply
-.export Oam_RemapSpritePalettes, Camera_SaveState, Camera_SaveStateAndBackup, Camera_RestoreBackup
-.export Camera_RestoreSaved, Party_UpdateObjectContacts, Field_QueueActorSoundIfIdleFar
+.export Gfx_ExpandTilesColorSet2, Character_LoadPalette8DIfCycling, Character_SetPaletteCycle
+.export Actor_RestorePalettesOfY, Actor_ResetAttackIfActive, Actor_StopMotion, AnimScript_ExecCmdFar
+.export Menu_CallAndApply, Oam_RemapSpritePalettes, Camera_SaveState, Camera_SaveStateAndBackup
+.export Camera_RestoreBackup, Camera_RestoreSaved, Party_UpdateObjectContacts
+.export Field_QueueActorSoundIfIdleFar
 
 ; Tile expander for colour set 2.
 Gfx_ExpandTilesColorSet2:
@@ -128,9 +129,10 @@ Gfx_ExpandTilesColorSet2:
 @loc_C1C9F0:
     rts
 
-; If palette cycle flag $100 bit 3 is set: loads palette $8D (z:$0C) and sets
-; $100 = 8 (continues in Character_SetPaletteCycle). Purpose not known; no name.
-sub_C1C9F1:
+; Called from Party_UpdateAttackGauge when the gauge step reaches $40: if the characters
+; palette cycle is running ($100 bit 3), loads palette $8D instead and sets $100 = 8 (through
+; Character_LoadCyclePalette). What palette $8D looks like on screen is not checked.
+Character_LoadPalette8DIfCycling:
     lda a:.loword(actors+256),x
     .a8
     bit #$08
@@ -141,7 +143,7 @@ sub_C1C9F1:
     sta z:ram_7E000C
     lda #$08
     sta a:.loword(actors+256),x
-    bra loc_C1CA49
+    bra Character_LoadCyclePalette
 
 ; Starts or stops a character's palette cycle. In: carry clear = start (palette
 ; $57/$5A/$5D for characters 0/1/2 via z:$0C); carry set = stop and restore the
@@ -188,7 +190,8 @@ Character_SetPaletteCycle:
     ora #$88
     sta a:.loword(actors+256),x
 
-loc_C1CA49:
+; Shared tail: Actor_LoadPaletteById with palette id z:$0C, rtl.
+Character_LoadCyclePalette:
     jsr Actor_LoadPaletteById
     sep #$20
     .a8
@@ -1230,8 +1233,10 @@ Party_TestObjectContactInRange:
     sta a:.loword(actors+91),y
     rts
 
-; Tests whether the actors face each other; falls into Party_LatchContactBit.
-; Pops its return address on one path (phx/pla/pla).
+; Tests whether character X faces object Y (facing +$10 against the signs of the
+; distances in $06/$07). Not facing: returns A = 1 (Z clear). Facing: sets carry and
+; falls into Party_LatchContactBit (latches the bit in the upper group, bits 3-5).
+; Returns normally on every path.
 Party_TestFacingContact:
     lda a:.loword(actors+Actor::facing),x
     bne @loc_C1D112
@@ -1259,9 +1264,12 @@ Party_TestFacingContact:
 @loc_C1D12B:
     sec
 
-; Latches a contact bit for the character. Pops the caller's return address on
-; one path, so the generated code after the jsr calls is mis-traced (see
-; docs/handoff/names-name-i.md).
+; Latches character X's contact bit in object Y's +$4E. The character bit comes from
+; X's high byte (phx / pla / pla with 8-bit A leaves A = X >> 8 = 0, 2, 4; 0 -> 1),
+; shifted left 3 when carry is set. Out: A = 0 (Z set) when the bit was newly set,
+; nonzero (Z clear) when it was already set. Returns normally: the phx / pla / pla
+; pair only reads X, it does not drop the return address (an earlier comment said
+; it did; corrected by review-a from the code and the relocation agent's runtime check).
 Party_LatchContactBit:
     phx
     pla

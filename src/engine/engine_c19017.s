@@ -148,7 +148,7 @@ Spell_OffsetTriplePiece:
     inx
     rts
 
-; Far: gets the sprite piece for one missile (C0:E88A).
+; Far: gets the sprite piece for one missile (Spell_DrawMissileSprites).
 Spell_GetMissileSprite:
     sep #$20
     .a8

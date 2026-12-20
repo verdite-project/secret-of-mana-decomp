@@ -819,7 +819,7 @@ Effect_BuildNumberTiles:
 
 ; Splits z:$1E into decimal digits with the divider (z:$00 = ones, z:$02 =
 ; tens, z:$04 = hundreds, $CB00 = blank). Exits through Effect_CenterOneDigit
-; or Effect_OffsetThreeDigits for 1 or 2 digit numbers.
+; or Effect_OffsetTwoDigits for 1 or 2 digit numbers.
 Effect_SplitNumberDigits:
     rep #$20
     .a16
@@ -839,7 +839,7 @@ Effect_SplitNumberDigits:
     sta z:ram_7E0002
     stz z:ram_7E0003
     lda f:RDDIVL
-    beq Effect_OffsetThreeDigits
+    beq Effect_OffsetTwoDigits
     sta z:ram_7E0004
     stz z:ram_7E0005
     rts
@@ -879,8 +879,8 @@ Effect_CenterOneDigit:
     sta z:ram_7E0000
     rts
 
-; Two digits: offsets them so they stay centred.
-Effect_OffsetThreeDigits:
+; Two digits: actor +$118 = -4 (shifts the pair so it stays centred).
+Effect_OffsetTwoDigits:
     rep #$20
     .a16
     lda #$FFFC
@@ -2085,7 +2085,7 @@ Spell_UpdateMissiles:
     cpx #$0600
     bcc Effect_RestoreActorGraphics
     bit z:mapEntityMode
-    bpl loc_C18DBE
+    bpl Effect_RestoreGraphicsDone
 
 ; Reloads the actor's normal graphics and colour set after an effect.
 Effect_RestoreActorGraphics:
@@ -2095,16 +2095,18 @@ Effect_RestoreActorGraphics:
     cpx #$0600
     bcc @loc_C18DB6
     bit z:objectSetupMode
-    bmi loc_C18DBF
+    bmi Effect_FlagSetupObjectRestore
 @loc_C18DB6:
     jsl Actor_LoadWeaponGraphicsFar
     rep #$10
     ldx z:ram_7E0014
 
-loc_C18DBE:
+Effect_RestoreGraphicsDone:
     rts
 
-loc_C18DBF:
+; Set-up interpreter objects (objectSetupMode bit 7, X >= $0600) skip the weapon-graphics reload;
+; instead byte +$01 = 2 (Effect_EndNumberPopup stores 1 there in the same mode).
+Effect_FlagSetupObjectRestore:
     .a8
     lda #$02
     sta a:.loword(actors+1),x
