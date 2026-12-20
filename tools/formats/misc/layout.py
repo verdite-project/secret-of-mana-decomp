@@ -41,6 +41,7 @@ No game data here: addresses, kinds and names only.
 from setup.listing import fa, hx, raw_lines
 
 from misc.statements import FX_FIELDS, FX_SIZE, WIDGET_EXTRA, decode_text, piece_text
+from misc.itemnames import item_label
 
 
 def off(a):
@@ -243,18 +244,18 @@ class TablePart:
                     a = s
                     for part, term in _strings(rom[off(s):off(s) + (e - s)]):
                         if a != s:
-                            labels.setdefault(a, "%s_%04X" % (label, a & 0xFFFF))
+                            labels.setdefault(a, item_label(label, a))
                         a += len(part) + term
                 if kind == "blocks":
                     items = sprite_blocks(rom, s, e, label)
                     blocks[s] = items
                     for it in items[1:]:
-                        labels.setdefault(it[0], "%s_%04X" % (label, it[0] & 0xFFFF))
+                        labels.setdefault(it[0], item_label(label, it[0]))
                 elif kind in ITEM_KINDS:
                     items = menu_items(rom, s, e, kind)
                     blocks[s] = items
                     for it in items[1:]:
-                        labels.setdefault(it[0], "%s_%04X" % (label, it[0] & 0xFFFF))
+                        labels.setdefault(it[0], item_label(label, it[0]))
         L = ["; " + self.heading]
         for s0, e0, _, _, note in self.RANGES:
             L += ["", "; " + note, ".org %s" % fa(s0)]

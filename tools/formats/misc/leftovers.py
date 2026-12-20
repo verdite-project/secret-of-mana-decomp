@@ -56,7 +56,8 @@ FX = TablePart("fx_effects.txt", "Effect definitions, VRAM block lists, sprite f
     ],
 })
 
-RING = TablePart("ring_messages.txt", "Ring menu tables and shop messages in bank D9 (tools/formats/misc/leftovers.py).  Format: docs/formats/text.md, docs/formats/tables.md.", [
+# ring_messages_v2.txt (codecnames): the items of the runs carry names (itemnames.py) instead of <table>_XXXX labels
+RING = TablePart("ring_messages_v2.txt", "Ring menu tables and shop messages in bank D9 (tools/formats/misc/leftovers.py).  Format: docs/formats/text.md, docs/formats/tables.md.", [
     (0xD9FE12, 0xD9FF08, "ring_messages", "RingMenu_SettingStatusMasks",
      "settings-ring status masks (RingMenu_DisableSettingsByStatus D9:FDE4, inside RingMenu_DisableByStatus), the shop messages (Shop_ShowMessage C0:7E95, X = address in bank D9), the spirit icon colour cycle (RingMenu_PulseSpiritColours D0:CC11)"),
 ], {

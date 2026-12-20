@@ -66,7 +66,16 @@ LABELS = {}
 
 
 def pool_label(a, sets):
-    return LABELS.get(a, "Gfx_ObjTiles_Type%02X" % min(sets[a]))
+    t = min(sets[a])
+    return LABELS.get(a, "Gfx_ObjTiles_%s" % MONSTERS.get(t, "Type%02X" % t))
+
+
+# codecnames: a pool whose lowest type is a monster type with a unique name is named after the
+# monster (`Gfx_ObjTiles_Type2E` -> `Gfx_ObjTiles_ShadowX1`); the names come from the ROM's
+# string table (tables/names.py type_label_names), the other types keep their number
+sys.path.insert(0, os.path.join(HERE, ".."))
+from tables.names import type_label_names  # noqa: E402
+MONSTERS = type_label_names(rom)
 
 
 def stream_label(a, ids=None, lst=None):

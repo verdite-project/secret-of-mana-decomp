@@ -21,16 +21,21 @@ under DIR/<codec>/ are assembled instead: the addresses of an edited (moved) lay
 input a generator needs to place the labels when a codec's built bytes differ from the ROM.
 
 What is published (counts in docs/handoff/data6.md):
-  misc    every label of the text (all are project-style names; items of a list/block run
-          are `<table>_<address>`), except the label at a range start (the manifest has it)
+  misc    every label of the text (all are project-style names; the items of a list/block run
+          are named in misc/itemnames.py, `<table>_<address>` without an entry), except the
+          label at a range start (the manifest has it)
   setup   per scripted object (boss, prefix = the name of its init routine): record, action
-          table, extra-state table, action lists (start/hit list by role from the record,
-          others `<Boss>_ActionList_<address>`), action scripts (`<Boss>_ActionNN` by action
-          number, unnumbered ones `<Boss>_ActionScript_<address>`), list tables; sprite
-          scripts by index (`SetupAnim_ScriptNNN`), palettes by index (`SetupPal_NNN`).
-          Not: frames and BG blocks (only address names in the text).
-  anim    the tables: animation / attack tables by type or weapon, frame lists, piece tables,
-          weapon offset tables.  Not: the scripts and piece records (`pc_`, dotted names).
+          table, extra-state table, action lists and shared script tails (named in the text,
+          setup/listnames.py), action scripts (`<Boss>_ActionNN` by action number), list
+          tables; sprite scripts by index (`SetupAnim_ScriptNNN`), palettes by index
+          (`SetupPal_NNN`).  Not: frames and BG blocks (only address names in the text).
+  anim    the tables: animation / attack tables by type (the monster's name for a monster type
+          with a unique name, tables/names.py type_label_names) or weapon, frame lists, piece
+          tables, weapon offset tables.  Not: the scripts and piece records (`pc_`, dotted names).
+
+Texts of an older form (labels `<table>_XXXX`, `objN_list_XXXX`, `act_XXXX`, XXXX = the original
+address) are translated through itemnames.py / listnames.py, so the providers give the same
+names (and the same codec text label, which tools/modbuild.py matches) for old and new texts.
   tables  none: every sub-table of the stat records is a manifest range of its own.
   gfx     none: the ranges are pictures and palettes; frame records carry no text labels.
   lz      none (one blob per range).
@@ -54,8 +59,9 @@ CODECS = ("misc", "setup", "anim", "tables", "gfx")
 IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 STYLE = re.compile(r"^[A-Z][A-Za-z0-9]*(_[A-Za-z0-9]+)*$")
 # tools/lint.py: a name that carries an address.  Such a codec label (an item of a list or block
-# run, `Menu_TileBlocks_76E3`, `Mantis_ActionList_D09A`) is published without a name: the label
-# exists (automatic name data_XXXXXX), the codec label is kept in the comment.
+# run that misc/itemnames.py or setup/listnames.py does not name, e.g. one an edit added) is
+# published without a name: the label exists (automatic name data_XXXXXX), the codec label is
+# kept in the comment.
 ADDR_IN_NAME_RE = re.compile(r"(?:^|_)(?:[CD][0-9A-F]|7[EF])[0-9A-F]{4}(?:_|$)|_[0-9A-Fa-f]{4,6}$")
 
 # names that the code proves better than the generated rule (address -> name), with evidence
@@ -105,16 +111,28 @@ def misc_labels(rom, src=None):
         for tabs in getattr(p, "LAYOUT", {}).values():
             for s, e, kind, cols, label, _c in tabs:
                 kinds[label] = "table" if kind == "p" else "data"
+    from misc.itemnames import ITEM_NAMES
+    tables = {}
+    for p in parts.PARTS:
+        for tabs in getattr(p, "LAYOUT", {}).values():
+            for s, e, kind, cols, label, _c in tabs:
+                tables[label] = s
     out = []
     for name, a in labels.items():
         if a in starts:
             continue
-        base = re.sub(r"_[0-9A-F]{4}$", "", name)
-        out.append((a, kinds.get(base, "data"), OVERRIDES.get(a, name), name))
+        # an item label of an older text (`<table>_XXXX`, XXXX = its original address): the name
+        m = re.match(r"^(.*)_([0-9A-F]{4})$", name)
+        if m and m.group(1) in tables:
+            name = ITEM_NAMES.get((tables[m.group(1)] & 0xFF0000) | int(m.group(2), 16), name)
+        out.append((a, kinds.get(name, "data"), OVERRIDES.get(a, name), name))
     return out
 
 
 # ---------------------------------------------------------------- setup
+BANK_C2 = 0xC20000
+
+
 def setup_labels(rom, src=None):
     from setup import parts
     texts = _texts(None, parts.extract, parts.file_names(), rom, src)
@@ -122,7 +140,7 @@ def setup_labels(rom, src=None):
     starts = {s for s, *_ in parts.ranges()}
     # boss prefix per object: the routine name of record word 2 (`Mantis_Init@3D48`)
     boss = {}
-    text = dict(texts).get("actions.txt", "")
+    text = dict(texts).get("actions_v2.txt", "")
     for m in re.finditer(r"^obj(\d+)_record:\n(?:.*\n){2}\s*\.rword\s+([A-Za-z0-9_]+)@", text, re.M):
         name = m.group(2)
         boss[int(m.group(1))] = name.split("_")[0] if "_" in name and not re.match(r"(sub|loc)_", name) \
@@ -143,11 +161,21 @@ def setup_labels(rom, src=None):
                 best = n
         return boss.get(best)
 
+    from setup.listnames import LIST_NAMES
+    named = set(LIST_NAMES.values())
     out = []
     for name, a in labels.items():
         if a in starts:
             continue
         new, kind = None, "data"
+        # lists and script tails: the text label is the name (setup/listnames.py); an older text
+        # has `objN_list_XXXX` / `act_XXXX` (XXXX = the original address): translate it
+        m = re.match(r"(?:obj\d+_list|act)_([0-9A-F]{4})$", name)
+        if m and (BANK_C2 | int(m.group(1), 16)) in LIST_NAMES:
+            name = LIST_NAMES[BANK_C2 | int(m.group(1), 16)]
+        if name in named:
+            out.append((a, kind, OVERRIDES.get(a, name), name))
+            continue
         m = re.match(r"obj(\d+)_(record|actions|extra_states|list_([0-9A-F]{4})|act_([0-9A-F]{2}))$", name)
         if m:
             b = boss[int(m.group(1))]
@@ -205,6 +233,7 @@ def anim_labels(rom, src=None):
             texts.append((f, open(p, encoding="utf-8").read() if os.path.exists(p) else gen[f]))
     labels = bank.assemble(texts)[1]
     starts = {s for s, *_ in bank.RANGES}
+    monsters = type_names(rom)
     out = []
     for name, a in labels.items():
         if a in starts:
@@ -213,17 +242,61 @@ def anim_labels(rom, src=None):
             m = re.match(pat, name)
             if m:
                 g = tuple(x[0].upper() + x[1:] for x in m.groups())
-                out.append((a, kind, OVERRIDES.get(a, fmt % g), name))
+                new = fmt % g
+                # a table named by the (lowest) object type that uses it: the monster's name
+                if "Type%s" in fmt and int(g[0], 16) in monsters:
+                    new = new.replace("Type" + g[0], monsters[int(g[0], 16)])
+                out.append((a, kind, OVERRIDES.get(a, new), name))
                 break
     return out
+
+
+def type_names(rom):
+    """{object type: monster name identifier} (tables/names.py type_label_names, from the ROM)."""
+    from tables import names
+    return names.type_label_names(rom)
 
 
 def none_labels(rom, src=None):
     return []
 
 
-PROVIDERS = {"misc": misc_labels, "setup": setup_labels, "anim": anim_labels,
-             "tables": none_labels, "gfx": none_labels}
+def _with_codec_packages(fn):
+    """Run a provider with the codec package tools/formats/setup importable as `setup`.
+
+    tools/build.py imports tools/setup.py (the cc65 fetcher) as `setup`; when tools/modbuild.py
+    then runs a provider in the same process, `from setup import parts` (setup codec) and
+    `from setup.listing import ...` (misc codec) found that module and failed (any --mod build
+    with an edited misc or setup text).  The wrapper puts the codec package under the name while
+    the provider runs and restores the other module afterwards."""
+    import functools
+
+    @functools.wraps(fn)
+    def run(*args, **kw):
+        cur = sys.modules.get("setup")
+        pkg = os.path.normcase(os.path.join(HERE, "setup"))
+        foreign = cur is not None and os.path.normcase(
+            os.path.dirname(os.path.abspath(getattr(cur, "__file__", None) or ""))) != pkg
+        if foreign:
+            del sys.modules["setup"]
+            mine = {k: v for k, v in _codec_cache.items()}
+            sys.modules.update(mine)
+        if sys.path[0] != HERE:
+            sys.path.insert(0, HERE)
+        try:
+            return fn(*args, **kw)
+        finally:
+            if foreign:
+                for k in [k for k in sys.modules if k == "setup" or k.startswith("setup.")]:
+                    _codec_cache[k] = sys.modules.pop(k)
+                sys.modules["setup"] = cur
+    return run
+
+
+_codec_cache = {}       # the codec's `setup` modules while another `setup` is installed
+
+PROVIDERS = {"misc": _with_codec_packages(misc_labels), "setup": _with_codec_packages(setup_labels),
+             "anim": _with_codec_packages(anim_labels), "tables": none_labels, "gfx": none_labels}
 
 
 # ---------------------------------------------------------------- checks and output

@@ -40,7 +40,7 @@ data. Inside the block of record 14 lie 29 bytes of unreferenced 65816 code (`C2
 and a table of 12 list addresses (`C2:DAD2`, read by `Aegagropilon_IdleListMode0` `C2:51C4`).
 
 Codec: `tools/formats/setup/actions.py` (part of the set-up codec, `db/assets/setup.txt`,
-text `assets/setup/actions.txt` and `boss_pool.txt`); see [Text form](#text-form-codec).
+text `assets/setup/actions_v2.txt` and `boss_pool_v2.txt`); see [Text form](#text-form-codec).
 
 ### The object record (13 words, read by `SetupObj_SpawnFromRecord`, `C2:3438`)
 
@@ -150,6 +150,27 @@ and script addresses in `goto` and the tables are data addresses in bank `$C2`.
 target of several pointers; an action may appear several times in a row (it then simply
 continues, see `ScriptedObj_RunAction`).
 
+**Names of the lists** (codecnames; table `tools/formats/setup/listnames.py`, used as the text
+labels and published by `codeclabels.py`). Owner = the boss whose block holds the list; role =
+the routine that hands it to `ScriptedObj_PickList`, from every reference in the generated
+source (an immediate `lda #list` in a routine, or a word of a constant-pool table that a
+routine reads with `lda f:ScriptedObj_ConstPool+N,x`):
+
+| Name | Reached from |
+|---|---|
+| `<Boss>_StartList`, `<Boss>_HitList` | record words 6 / 7 |
+| `<Boss>_IdleListNN` | the idle routine (record word 3) |
+| `<Boss>_AttackListNN` | the decide routine (record word 4) |
+| `<Boss>_HitListHalfHp` / `ModeN` / `DirN` | the hit routine (record word 5), with its condition; `GreatViper_HitListDir1-3` through `GreatViper_HitLists` (`C2:76DB`, by `targetDir`) |
+| `Aegagropilon_WalkListNN` | `Aegagropilon_WalkLists` (`C2:DAD2`) |
+| `Dragon_TurnList` | `Dragon_TestTurn` |
+| `Unused_<Boss>_ListNN` | nothing (no immediate, pool word, table word or raw word in the code; no read in the emulator coverage). 39 lists, mostly one-action lists (`acts N, end`) that sit between used ones: Kettle Kin has one per action, 25 of them unused |
+
+`NN` numbers the lists of one owner and role in ROM order: most lists are entries of pool
+tables indexed by `targetDir`, mode or a random number, so the number is an index, not a
+behaviour. The shared tails that scripts reach only by `goto` are `<Boss>_ActionTailNN`, `NN` =
+the lowest action number that jumps there.
+
 ## Facts about the data (measured; a codec must not depend on them)
 
 - 15 records, 15 action tables. A table is directly followed by its scripts; bounding each
@@ -165,9 +186,9 @@ continues, see `ScriptedObj_RunAction`).
 
 ## Text form (codec)
 
-`assets/setup/actions.txt` holds, per object: the record as 13 `.rword` lines (field names in
+`assets/setup/actions_v2.txt` holds, per object: the record as 13 `.rword` lines (field names in
 comments), the extra state table (`.rword` per state routine), the lists (`acts 14, 12, 15, end`,
-`end` = `$FF`; every list start is labelled `objN_list_XXXX`), the action table (`.word` of
+`end` = `$FF`; every list start is labelled), the action table (`.word` of
 script labels `objN_act_NN`) and the scripts in mnemonics. A routine word is written
 `NAME@XXXX` (e.g. `Mantis_Init@3D48`): the routine name from `db/modules/*/labels.txt` wins
 while it exists, the address is the fallback once a code owner renames the routine, so a rename
