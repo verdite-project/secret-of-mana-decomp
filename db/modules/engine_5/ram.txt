@@ -1,0 +1,3 @@
+# engine_5 RAM (see docs/modules/engine_5.md)
+7E:CD00 $100 cameraSaveState note=camera/map state saved by Camera_BuildSavedState: +0 cameraX1, +2 cameraY1, +4 cameraX2, +6 cameraY2, +8 mapId; restored by Camera_RestoreSaved
+7E:CE00 $100 cameraSaveBackup note=copy of cameraSaveState (Camera_SaveStateAndBackup), copied back by Camera_RestoreBackup

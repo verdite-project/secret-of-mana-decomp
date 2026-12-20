@@ -4,26 +4,67 @@
 
 # Actor record, $200 bytes, 7E:E000 + n * $200 (n = 0-2: the three characters).
 struct Actor size=$200
+  $00 1 slotState            # 0 = slot free; bit 7 = present but switched off (Object_FindFreeOrOffscreenSlot, Controller_CanTakeCharacter)
   $02 2 xPos
   $04 2 yPos
   $06 1 xSpeed               # signed, flipped with facing bit 7 (AnimScript $F8)
   $07 1 ySpeed
   $08 1 zSpeed
+  $0B 1 layerFlags           # bit 0 = drawn in the layer 2 draw list (Object_SortDrawLists); bit 7 = stands on layer 2 (Entity_SavePosition)
+  $0C 1 frameChanged         # counted up when the animation script shows a new frame; Actor_BuildWeaponPieces rebuilds and clears it
+  $0E 1 displayFlags         # bits 0-1 shake (AnimScript $84/$85), bit 5/6 set by $87/$86, high nibble cleared by $88 (Object_UpdateScreenPos)
+  $0F 1 hideTimer            # counts down by 2 a frame; the sprite is hidden while it runs (Object_TickHideTimer)
   $10 1 facing               # bit 7 = facing left
+  $11 1 animId               # animation number; with facing it selects the script (Actor_UpdateAnimation). Bit 7 with an action: use the type table
+  $12 1 animDelay            # frames left before the animation script reads its next byte (C0:F590, Effect_StepScript)
+  $16 2 animScriptPos        # position (bank $D1) of the next animation-script byte
+  $18 2 animScriptStart      # start of the current animation script; command $FF restarts from here in some actions
+  $1C 1 actionKind           # 0 = free movement; $20/$30/$40/negative = an action (attack, scripted) whose script end resets the actor (AnimScript_Run $FF)
   $20 2 screenX              # high nibble gives the sound pan
   $22 2 screenY              # screen y; screenY - height is the y the AI measures with (module_e_2 Fx_GetActorPosition)
+  $28 1 frameFlags           # frame entry byte 0 << 1: bit 6 h-flip, bit 7 v-flip, bits 4-5 placement (Object_DrawSprite)
   $2A 2 animListPtr          # list of frame ids, indexed by animStep
   $2C 2 controllerMask       # controllers that drive this actor
+  $30 2 animKey              # facing/animId word the script was looked up for; $FF forces a new lookup (AnimScript_Restart)
   $33 1 frameBank            # bank of the frame pointer tables
+  $34 2 entityOffset         # offset of the actor's record in entityTable (Entity_SavePosition)
+  $39 1 shakeTimer           # frames left of the displayFlags shake (AnimScript $84/$85 set 16)
   $40 1 animStep
+  $41 1 animStepActive       # nonzero: animStep replaces the frame index of every frame entry (Event_OpSetAnimStep)
   $42 1 scriptedActionPending # nonzero until an action started by a script finishes
+  $44 1 entityFlags          # entity record flags (bit 7 from record byte 3)
   $45 1 height               # subtracted from screenY for the AI and effect position (Fx_GetActorPosition)
+  $4B 1 triggerTile          # tile number under the actor, compared with firstTriggerTile for door/event triggers
   $4C 1 groundTile           # attribute of the tile under the actor
+  $4F 1 effectColorSet       # colour set (D1:F600 record) shown while an effect runs (Actor_LoadEffectColorSet)
   $59 1 pendingHits           # bit n: opposing slot n (0-2 of the other side) landed a weapon hit this frame (Combat_ResolvePendingHits)
+  $5D 1 animCallActive       # nonzero while an animation script runs a sub-script; command $FF then resumes at animReturnPos
+  $5E 2 animReturnPos        # script position to resume at when the sub-script ends
+  $60 1 effectState          # EFFECT_* (spell cast, spell effect, damage number); 0 = none (Effect_UpdateAnimation)
+  $61 1 weaponTrailActive    # nonzero while a weapon trail of this actor is drawn (Object_UpdateScreenPos -> WeaponTrail_DrawAll)
+  $65 2 attackAnimTable      # animation table used during actions (set from the attack record by Actor_LoadAttackRecord)
+  $69 1 baseColorSet         # colour set of the actor's own type (type record byte 4); restored after an effect
+  $6A 2 weaponPieceTable     # piece lists of the weapon sprite, bank $D4 (Actor_LoadAttackRecord; read by Actor_BuildWeaponPieces)
+  $6C 2 effectStreamPtr      # address of the actor's 16 effect-tile entries in tileStreamList (Effect_ClearStreamEntries)
   $70 16 typeRecord          # copy of the 16-byte type record (Ai_TypeTable + typeId * 16)
   $80 2 tileBase             # VRAM source offset from typeRecord
   $82 1 tileBank             # graphics bank from typeRecord ($D5 + n)
+  $83 1 framePieceCount      # 16x16 pieces of the current frame whose tiles the NMI streams (Sprite_Stream*)
+  $84 1 effectPieceCount     # effect pieces (spell graphics, damage digits) streamed from the effect tile buffer
+  $88 1 frameFlip            # flip bits (6-7) from the frame list entry (Actor_UpdateAnimation)
+  $89 1 shadowSize           # shadow sprite size 0-3 from a frame entry with delay >= 4 (Object_DrawShadow)
+  $8B 1 oamAttr              # OAM attribute byte: bits 1-3 palette, bits 4-5 priority (Object_SetSpritePriority)
   $F8 2 paletteOffset        # palette row offset into spritePaletteShadow
+  $FA 2 colorSetOffset       # offset in spritePaletteShadow of the 5 colours Actor_LoadColorSet writes
+  $FC 2 effectScriptPtr      # position (bank $D1) of the effect animation script (Effect_StepScript)
+  $FE 2 effectScriptStart    # start of the effect script; missile effects loop back to it
+  $100 4 colorCycle           # first palette cycle: range nibbles, delay, step (Actor_StepPaletteCycle; AnimScript $B0/$B4/$C8-$CF)
+  $104 4 colorCycle2          # second palette cycle over a D1:F600 colour set (Actor_StepPaletteCycle2; AnimScript $BA/$C0-$C7)
+  $108 1 pendingSpellHit     # bit 7: a spell landed on this actor and its effect is still to be shown (Spell_ApplyToTarget)
+  $109 1 pendingSpellKind    # caster's spell kind byte (spell record byte 1) for the effect on this actor
+  $10A 1 pendingSpellId      # spellId of the caster
+  $10B 1 pendingSpellFlags   # caster's spell flags (bit 7 several targets, low nibble level)
+  $10C 2 pendingSpellCaster  # actor offset of the caster
   $140 1 aiAction            # action returned by the AI routine
   $141 3 aiActionArgs
   $144 2 aiScriptPos         # script address (offset from Ai_Scripts) of the next AI instruction (Ai_Step)
@@ -111,6 +152,7 @@ struct Actor size=$200
   $1E8 1 weapon               # weapon record
   $1E9 1 weaponAlt            # weapon record used while weaponType bit 7 is set
   $1EC 1 lastHitBy            # slot of the last actor whose hit or spell landed
+  $1ED 1 attackRecoveryTimer  # set to 50 + (100 - agility) / 2 when an attack animation ends (AnimScript $FF); no dash until 0
   $1EE 2 statusApplied        # status as last applied by Combat_ApplyStatus
   $1F0 1 weaponHitBy          # slot of the actor whose weapon hit last; $FF = none
   $1F1 2 pendingDamage        # HP loss applied by Combat_ApplyPendingChanges

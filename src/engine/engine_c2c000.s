@@ -2012,7 +2012,7 @@ sub_C2CD70:
     .a8
     lda #$83
     sta a:$E04F,y
-    jsl sub_C1864D
+    jsl Effect_LoadCommonTilesFar
     rep #$20
     .a16
     lda a:spritePaletteShadow+140

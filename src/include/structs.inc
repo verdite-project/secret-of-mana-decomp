@@ -1,39 +1,91 @@
 ; Structures (db/**/structs.txt).
 
 .struct Actor
-                         .res 2
+    slotState            .res 1
+                         .res 1
     xPos                 .res 2
     yPos                 .res 2
     xSpeed               .res 1
     ySpeed               .res 1
     zSpeed               .res 1
-                         .res 7
+                         .res 2
+    layerFlags           .res 1
+    frameChanged         .res 1
+                         .res 1
+    displayFlags         .res 1
+    hideTimer            .res 1
     facing               .res 1
-                         .res 15
+    animId               .res 1
+    animDelay            .res 1
+                         .res 3
+    animScriptPos        .res 2
+    animScriptStart      .res 2
+                         .res 2
+    actionKind           .res 1
+                         .res 3
     screenX              .res 2
     screenY              .res 2
-                         .res 6
+                         .res 4
+    frameFlags           .res 1
+                         .res 1
     animListPtr          .res 2
     controllerMask       .res 2
-                         .res 5
-    frameBank            .res 1
-                         .res 12
-    animStep             .res 1
-                         .res 1
-    scriptedActionPending .res 1
                          .res 2
-    height               .res 1
+    animKey              .res 2
+                         .res 1
+    frameBank            .res 1
+    entityOffset         .res 2
+                         .res 3
+    shakeTimer           .res 1
                          .res 6
+    animStep             .res 1
+    animStepActive       .res 1
+    scriptedActionPending .res 1
+                         .res 1
+    entityFlags          .res 1
+    height               .res 1
+                         .res 5
+    triggerTile          .res 1
     groundTile           .res 1
-                         .res 12
+                         .res 2
+    effectColorSet       .res 1
+                         .res 9
     pendingHits          .res 1
-                         .res 22
+                         .res 3
+    animCallActive       .res 1
+    animReturnPos        .res 2
+    effectState          .res 1
+    weaponTrailActive    .res 1
+                         .res 3
+    attackAnimTable      .res 2
+                         .res 2
+    baseColorSet         .res 1
+    weaponPieceTable     .res 2
+    effectStreamPtr      .res 2
+                         .res 2
     typeRecord           .res 16
     tileBase             .res 2
     tileBank             .res 1
-                         .res 117
+    framePieceCount      .res 1
+    effectPieceCount     .res 1
+                         .res 3
+    frameFlip            .res 1
+    shadowSize           .res 1
+                         .res 1
+    oamAttr              .res 1
+                         .res 108
     paletteOffset        .res 2
-                         .res 70
+    colorSetOffset       .res 2
+    effectScriptPtr      .res 2
+    effectScriptStart    .res 2
+    colorCycle           .res 4
+    colorCycle2          .res 4
+    pendingSpellHit      .res 1
+    pendingSpellKind     .res 1
+    pendingSpellId       .res 1
+    pendingSpellFlags    .res 1
+    pendingSpellCaster   .res 2
+                         .res 50
     aiAction             .res 1
     aiActionArgs         .res 3
     aiScriptPos          .res 2
@@ -124,7 +176,7 @@
     weaponAlt            .res 1
                          .res 2
     lastHitBy            .res 1
-                         .res 1
+    attackRecoveryTimer  .res 1
     statusApplied        .res 2
     weaponHitBy          .res 1
     pendingDamage        .res 2

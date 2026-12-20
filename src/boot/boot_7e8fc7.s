@@ -96,11 +96,11 @@ Dma_AllocRequest:
     dec a
     txy
     tax
-    lda f:$7E5EB4,x
+    lda f:effectTileBuffer+16052,x
     sta a:$0000,y
-    lda f:$7E5EB9,x
+    lda f:effectTileBuffer+16057,x
     sta a:$0009,y
-    lda f:$7E5EBE,x
+    lda f:effectTileBuffer+16062,x
     sta a:$0001,y
     tyx
     lda a:$000F,x
@@ -657,18 +657,18 @@ sub_7E9373:
     ldx z:$03
     sep #$20
     .a8
-    lda f:$7E5EEE,x
+    lda f:effectTileBuffer+16110,x
     clc
     adc #$38
     sta a:$0002,y
     inx
-    lda f:$7E5EEE,x
+    lda f:effectTileBuffer+16110,x
     sta a:$0004,y
     inx
-    lda f:$7E5EEE,x
+    lda f:effectTileBuffer+16110,x
     and #$3F
     sta a:$0006,y
-    lda f:$7E5EEE,x
+    lda f:effectTileBuffer+16110,x
     and #$C0
     sta a:$0000,y
     inx
@@ -1243,7 +1243,7 @@ sub_7E9793:
     and #$00FF
     asl a
     tax
-    lda f:$7E5F26,x
+    lda f:effectTileBuffer+16166,x
     tay
     .i16
     ldx #$0000
@@ -1254,22 +1254,22 @@ sub_7E9793:
     lda z:$0C,x
     tyx
     tay
-    lda f:$7E5F26,x
+    lda f:effectTileBuffer+16166,x
     and #$003F
     clc
     adc z:$07
     sta a:$0002,y
     sep #$20
     .a8
-    lda f:$7E5F26,x
+    lda f:effectTileBuffer+16166,x
     inx
-    eor f:$7E5F26,x
+    eor f:effectTileBuffer+16166,x
     eor z:$00
     and #$C0
     sta a:$0000,y
     rep #$20
     .a16
-    lda f:$7E5F26,x
+    lda f:effectTileBuffer+16166,x
     inx
     and #$003F
     clc

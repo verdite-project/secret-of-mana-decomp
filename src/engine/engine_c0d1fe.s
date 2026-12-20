@@ -245,7 +245,7 @@ sub_C0D2E0:
     cmp z:$95
     beq @loc_C0D38E
     ora #$80
-    jsl sub_C1D28F
+    jsl Field_QueueActorSoundIfIdleFar
 @loc_C0D38E:
     brl sub_C0D482
 @loc_C0D391:
@@ -596,7 +596,7 @@ sub_C0D5C0:
     lda #$7E
     pha
     plb
-    jsl sub_C1CD4E
+    jsl Party_UpdateObjectContacts
     rep #$10
     .i16
     ldx #$0000
@@ -856,7 +856,7 @@ sub_C0D74F:
 @loc_C0D7A7:
     brl @loc_C0D7F3
 @loc_C0D7AA:
-    jsl sub_C1B93E
+    jsl Map_TestActorStep
     bcc @loc_C0D7B7
     rts
 @loc_C0D7B1:

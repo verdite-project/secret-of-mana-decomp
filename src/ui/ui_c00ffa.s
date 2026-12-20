@@ -2425,19 +2425,19 @@ Menu_UploadOam:
     plb
     .i16
     ldx #$0000
-    stx a:$2102
+    stx a:.loword(effectTileBuffer+258)
     lda #$00
-    sta a:$4370
+    sta a:.loword(effectTileBuffer+9072)
     lda #$04
-    sta a:$4371
+    sta a:.loword(effectTileBuffer+9073)
     ldx #$9C00
-    stx a:$4372
+    stx a:.loword(effectTileBuffer+9074)
     lda #$7E
-    sta a:$4374
+    sta a:.loword(effectTileBuffer+9076)
     ldx #$0220
-    stx a:$4375
+    stx a:.loword(effectTileBuffer+9077)
     lda #$80
-    sta a:$420B
+    sta a:.loword(effectTileBuffer+8715)
     plb
     rts
 

@@ -6,9 +6,12 @@
 
 .segment "BANK_01"
 
-.export sub_C19017, sub_C19106, sub_C191E1, sub_C1924C, sub_C1939C, sub_C1950D
+.export Spell_GetTripleSprite, Spell_GetMissileSprite, Effect_MoveOnTarget
+.export Sprite_BuildMirroredPieces, Actor_ApplyRefreshFlags, Sprite_StreamTiles
 
-sub_C19017:
+; Far: gets the sprite pieces for a three-part effect. Called by the missile
+; sprite drawer at C0:E88A.
+Spell_GetTripleSprite:
     sep #$20
     .a8
     ldx z:$14
@@ -32,7 +35,7 @@ sub_C19017:
     lda #$0000
     sep #$20
     .a8
-    lda a:$E010,x
+    lda a:.loword(actors+Actor::facing),x
     rep #$20
     .a16
     beq @loc_C1905E
@@ -56,18 +59,18 @@ sub_C19017:
     lda #$0000
 @loc_C19064:
     clc
-    adc a:$E020,x
+    adc a:.loword(actors+Actor::screenX),x
     sta z:$04
     sty z:$06
-    lda a:$E074,x
+    lda a:.loword(actors+Actor::typeRecord+4),x
     and #$007F
     clc
-    adc a:$E045,x
+    adc a:.loword(actors+Actor::height),x
     eor #$FFFF
     sec
     adc z:$06
     clc
-    adc a:$E022,x
+    adc a:.loword(actors+Actor::screenY),x
     sta z:$06
     rep #$20
     stz z:$02
@@ -76,17 +79,17 @@ sub_C19017:
     ora #$0060
     tax
     ldy z:$14
-    jsr sub_C190B7
+    jsr Spell_OffsetTriplePiece
     rep #$20
     lda z:$14
     ora #$0010
     tay
-    jsr sub_C190B7
+    jsr Spell_OffsetTriplePiece
     rep #$20
     lda z:$14
     ora #$0020
     tay
-    jsr sub_C190B7
+    jsr Spell_OffsetTriplePiece
     rep #$20
     lda z:$14
     lsr a
@@ -96,7 +99,8 @@ sub_C19017:
     cmp #$0001
     rtl
 
-sub_C190B7:
+; Offsets one piece of a three-part sprite.
+Spell_OffsetTriplePiece:
     sep #$20
     .a8
     lda a:$E114,y
@@ -144,7 +148,8 @@ sub_C190B7:
     inx
     rts
 
-sub_C19106:
+; Far: gets the sprite piece for one missile (C0:E88A).
+Spell_GetMissileSprite:
     sep #$20
     .a8
     lda a:$E110,y
@@ -160,21 +165,21 @@ sub_C19106:
     rep #$20
     .a16
     ldx z:$14
-    lda a:$E084,x
+    lda a:.loword(actors+Actor::effectPieceCount),x
     and #$000F
     sta z:$02
     lda a:$E118,y
     clc
-    adc a:$E020,x
+    adc a:.loword(actors+Actor::screenX),x
     sta z:$04
-    lda a:$E074,x
+    lda a:.loword(actors+Actor::typeRecord+4),x
     and #$007F
     clc
-    adc a:$E045,x
+    adc a:.loword(actors+Actor::height),x
     eor #$FFFF
     sec
     adc a:$E11A,y
-    adc a:$E022,x
+    adc a:.loword(actors+Actor::screenY),x
     sta z:$06
     lda z:$14
     lsr a
@@ -198,7 +203,7 @@ sub_C19106:
     lda #$03
     sta z:$02
     lda a:$E112,y
-    jsr sub_C1918A
+    jsr Spell_GetMissileFrameOffset
     sec
     rtl
 @loc_C1916B:
@@ -226,7 +231,8 @@ sub_C19106:
     clc
     rtl
 
-sub_C1918A:
+; Computes the frame offset of a missile sprite from its heading.
+Spell_GetMissileFrameOffset:
     .a8
     cmp #$10
     bcs @loc_C19190
@@ -291,7 +297,8 @@ sub_C1918A:
     tax
     rts
 
-sub_C191E1:
+; Moves the on-target effect with its target.
+Effect_MoveOnTarget:
     lda a:$E11E,x
     beq @loc_C191EE
     dec a:$E11F,x
@@ -354,7 +361,8 @@ sub_C191E1:
     jsl sub_C2ACA8
     rts
 
-sub_C1924C:
+; Builds mirrored sprite pieces in spritePieceBuffers for actor X. Entered with jsl.
+Sprite_BuildMirroredPieces:
     rep #$20
     .a16
     txa
@@ -506,16 +514,24 @@ sub_C1924C:
     sta a:$C046,x
     rtl
 
-sub_C1939C:
+; Applies the refresh flags returned by Combat_UpdateActor (code 4) to actor X:
+; bit 0 = type changed: restart AI (Ai_StartFar), HUD icons for characters,
+; palette and type record;
+; bit 2 = reload weapon/effect tiles (C0:E9F4) with baseColorSet 0;
+; bit 1 = status changed (Y high byte = status bits): on a downed status
+; drop controller ownership; when all three characters are down,
+; trigger event $7FF.
+; In: A = flags, X = actor, Y = status change.
+Actor_ApplyRefreshFlags:
     phy
     .a8
     bit #$01
-    beq @loc_C193D0
+    beq @notTypeChange
     pha
     phx
-    jsr sub_C194EA
+    jsr Actor_ClearActionState
     sep #$20
-    lda a:$E180,x
+    lda a:.loword(actors+Actor::typeId),x
     jsl Ai_StartFar
     plx
     .i16
@@ -536,13 +552,13 @@ sub_C1939C:
     jsl sub_C0EA3D
     sep #$20
     pla
-@loc_C193D0:
-    bit #$04
+@notTypeChange:
+    bit #$04                            ; bit 2: reload weapon tiles
     beq @loc_C193E4
     pha
     phx
-    stz a:$E069,x
-    jsr sub_C194EA
+    stz a:.loword(actors+Actor::baseColorSet),x
+    jsr Actor_ClearActionState
     jsl sub_C0E9F4
     sep #$20
     plx
@@ -550,33 +566,33 @@ sub_C1939C:
 @loc_C193E4:
     ply
     bit #$02
-    bne @loc_C193EA
+    bne @statusChange
 @loc_C193E9:
     rts
-@loc_C193EA:
-    rep #$20
+@statusChange:
+    rep #$20                            ; bit 1: status change
     .a16
     tya
     sep #$20
     .a8
     xba
-    bpl @loc_C19463
-    jsr sub_C194EA
+    bpl @otherStatusBits
+    jsr Actor_ClearActionState
     cpx #$0600
     bcs @loc_C193FE
     jsl sub_C2B01E
 @loc_C193FE:
-    lda a:$E191,x
-    bpl @loc_C1942F
+    lda a:.loword(actors+Actor::status+1),x
+    bpl @checkPartyWiped
     stz a:$E067,x
     cpx #$0600
     bcs @loc_C193E9
-    lda a:$E02C,x
+    lda a:.loword(actors+Actor::controllerMask),x
     bne @loc_C19415
     lda a:$E08C,x
-    beq @loc_C1942F
+    beq @checkPartyWiped
 @loc_C19415:
-    stz a:$E02C,x
+    stz a:.loword(actors+Actor::controllerMask),x
     stz a:$E08C,x
     phx
     sep #$10
@@ -587,16 +603,16 @@ sub_C1939C:
     lda #$02
 @loc_C19425:
     tax
-    stz z:$D9,x
+    stz z:controllerCharMask,x
     jsl Controller_ToggleCharacterFar
     rep #$10
     .i16
     plx
-@loc_C1942F:
-    lda a:$E000
+@checkPartyWiped:
+    lda a:$E000                         ; all three characters down or absent -> event $7FF
     beq @loc_C1943B
     bmi @loc_C1943B
-    lda a:$E191
+    lda a:.loword(actors+Actor::status+1)
     bpl @loc_C19462
 @loc_C1943B:
     lda a:$E200
@@ -614,14 +630,14 @@ sub_C1939C:
     phx
     rep #$20
     .a16
-    stz z:$D4
+    stz z:eventTriggerActor
     lda #$07FF
     jsl Event_TriggerFar
     rep #$10
     plx
 @loc_C19462:
     rts
-@loc_C19463:
+@otherStatusBits:
     .a8
     bit #$20
     beq @loc_C19472
@@ -642,28 +658,28 @@ sub_C1939C:
 @loc_C1947B:
     cpx #$0600
     bcs @loc_C19498
-    lda a:$E191,x
+    lda a:.loword(actors+Actor::status+1),x
     bit #$41
     bne @loc_C1948E
-    lda a:$E190,x
+    lda a:.loword(actors+Actor::status),x
     bit #$60
     beq @loc_C194B5
 @loc_C1948E:
     lda a:$E08C,x
     bne @loc_C19498
-    lda a:$E02C,x
+    lda a:.loword(actors+Actor::controllerMask),x
     bne @loc_C19499
 @loc_C19498:
     rts
 @loc_C19499:
     sta a:$E08C,x
-    stz a:$E02C,x
+    stz a:.loword(actors+Actor::controllerMask),x
     stz a:$E064,x
     stz a:$E062,x
-    stz a:$E006,x
-    stz a:$E007,x
+    stz a:.loword(actors+Actor::xSpeed),x
+    stz a:.loword(actors+Actor::ySpeed),x
     phx
-    lda a:$E180,x
+    lda a:.loword(actors+Actor::typeId),x
     jsl Ai_StartFar
     plx
     rts
@@ -675,7 +691,7 @@ sub_C1939C:
 @loc_C194BB:
     stz a:$E08C,x
     sta z:$00
-    lda a:$E02C,x
+    lda a:.loword(actors+Actor::controllerMask),x
     bne @loc_C194BA
     lda #$00
     xba
@@ -689,7 +705,7 @@ sub_C1939C:
     lda a:controllerCharMask,y
     beq @loc_C194BA
     lda z:$00
-    sta a:$E02C,x
+    sta a:.loword(actors+Actor::controllerMask),x
     stz a:$E013,x
     phx
     pla
@@ -701,24 +717,28 @@ sub_C1939C:
 @loc_C194E9:
     rts
 
-sub_C194EA:
-    jsr sub_C1CA6C
-    lda a:$E060,x
+; Stops actor X (Actor_StopMotion) and clears its action id ($11), action mode
+; ($1C), effect state and piece count, and $0A/$61/$62/$64.
+Actor_ClearActionState:
+    jsr Actor_StopMotion
+    lda a:.loword(actors+Actor::effectState),x
     beq @loc_C194F4
     sep #$20
     .a8
 @loc_C194F4:
     stz a:$E01C,x
     stz a:$E011,x
-    stz a:$E084,x
-    stz a:$E060,x
+    stz a:.loword(actors+Actor::effectPieceCount),x
+    stz a:.loword(actors+Actor::effectState),x
     stz a:$E061,x
     stz a:$E064,x
     stz a:$E062,x
     stz a:$E00A,x
     rts
 
-sub_C1950D:
+; Streams this frame's sprite tiles to VRAM through the handler table chosen by
+; mapEntityMode (3 objects, 3 objects alternate, 9 objects). Entered with jsl.
+Sprite_StreamTiles:
     rep #$20
     .a16
     sep #$10
@@ -727,15 +747,15 @@ sub_C1950D:
     lda #$4300
     tcd
     ldx #$00
-    stx z:$46
-    stx z:$56
-    stx z:$66
-    stx z:$76
+    stx z:<DASH4
+    stx z:<DASH5
+    stx z:<DASH6
+    stx z:<DASH7
     lda #$1801
-    sta z:$40
-    sta z:$50
-    sta z:$60
-    sta z:$70
+    sta z:<DMAP4
+    sta z:<DMAP5
+    sta z:<DMAP6
+    sta z:<DMAP7
     ldx #$80
     stx a:VMAIN
     lda a:fieldFramePhase
@@ -743,56 +763,63 @@ sub_C1950D:
     tax
     ldy a:mapEntityMode
     bne @loc_C1953D
-    jmp (.loword(data_C1955C),x)
+    jmp (.loword(Sprite_StreamHandlers9Objects),x)
 @loc_C1953D:
     ldy a:$005C
     bpl @loc_C19545
-    jmp (.loword(data_C19552),x)
+    jmp (.loword(Sprite_StreamHandlers3ObjectsAlt),x)
 @loc_C19545:
-    jmp (.loword(data_C19548),x)
+    jmp (.loword(Sprite_StreamHandlers3Objects),x)
 
-data_C19548:
-    .addr .loword(sub_C19D7F)
-    .addr .loword(sub_C1A185)
-    .addr .loword(sub_C1A58B)
-    .addr .loword(sub_C195BC)
-    .addr .loword(sub_C199CB)
+; Handlers for 3-object maps.
+Sprite_StreamHandlers3Objects:
+    .addr .loword(Sprite_StreamObject3Tiles)
+    .addr .loword(Sprite_StreamObject4Tiles)
+    .addr .loword(Sprite_StreamObject5Tiles)
+    .addr .loword(Sprite_StreamCharacterTiles)
+    .addr .loword(Sprite_StreamCharacterEffectTiles)
 
-data_C19552:
-    .addr .loword(sub_C19566)
-    .addr .loword(sub_C1956D)
-    .addr .loword(sub_C19574)
-    .addr .loword(sub_C195BC)
-    .addr .loword(sub_C199CB)
+; Handlers for 3-object maps, alternate mode ($5C bit 7).
+Sprite_StreamHandlers3ObjectsAlt:
+    .addr .loword(Sprite_StreamAltObject3)
+    .addr .loword(Sprite_StreamAltObject4)
+    .addr .loword(Sprite_StreamAltObject5)
+    .addr .loword(Sprite_StreamCharacterTiles)
+    .addr .loword(Sprite_StreamCharacterEffectTiles)
 
-data_C1955C:
-    .addr .loword(sub_C1A991)
-    .addr .loword(sub_C1ABC7)
-    .addr .loword(sub_C1ADFD)
-    .addr .loword(sub_C195BC)
-    .addr .loword(sub_C199CB)
+; Handlers for 9-object maps.
+Sprite_StreamHandlers9Objects:
+    .addr .loword(Sprite_StreamObjects3To5Tiles)
+    .addr .loword(Sprite_StreamObjects6To8Tiles)
+    .addr .loword(Sprite_StreamObjects9To11Tiles)
+    .addr .loword(Sprite_StreamCharacterTiles)
+    .addr .loword(Sprite_StreamCharacterEffectTiles)
 
-sub_C19566:
+; Alternate mode, object 3. Branches to Sprite_StreamAltObject.
+Sprite_StreamAltObject3:
     rep #$10
     .i16
     ldx #$0600
-    bra loc_C19579
+    bra Sprite_StreamAltObject
 
-sub_C1956D:
+; Alternate mode, object 4.
+Sprite_StreamAltObject4:
     rep #$10
     .i16
     ldx #$0800
-    bra loc_C19579
+    bra Sprite_StreamAltObject
 
-sub_C19574:
+; Alternate mode, object 5.
+Sprite_StreamAltObject5:
     rep #$10
     .i16
     ldx #$0A00
 
-loc_C19579:
+; Shared body: streams one object's tiles in alternate mode.
+Sprite_StreamAltObject:
     sep #$20
     .a8
-    lda f:actors+96,x
+    lda f:actors+Actor::effectState,x
     beq @loc_C195B4
     bmi @loc_C19595
     lda f:actors+97,x
@@ -812,15 +839,15 @@ loc_C19579:
     .a16
     sep #$10
     .i8
-    brl loc_C1A7B6
+    brl Sprite_StreamObject5EffectTiles
 @loc_C195A6:
     rep #$20
     sep #$10
-    brl loc_C1A3B0
+    brl Sprite_StreamObject4EffectTiles
 @loc_C195AD:
     rep #$20
     sep #$10
-    brl loc_C19FAA
+    brl Sprite_StreamObject3EffectTiles
 @loc_C195B4:
     pld
     rep #$30
@@ -828,8 +855,9 @@ loc_C19579:
     jsl sub_C20009
     rtl
 
-sub_C195BC:
-    lda f:actors+131
+; Streams the three characters' frame tiles (DMA, D = $4300).
+Sprite_StreamCharacterTiles:
+    lda f:actors+Actor::framePieceCount
     tax
     bne @loc_C195C6
     brl @loc_C19678
@@ -837,39 +865,39 @@ sub_C195BC:
     .a16
     lda #$7C00
     sta a:VMADDL
-    lda a:$0C00
-    sta z:$42
-    lda a:$0C02
-    sta z:$52
-    lda a:$0C08
-    sta z:$62
-    lda a:$0C0A
-    sta z:$72
-    lda f:actors+130
+    lda a:tileStreamList
+    sta z:<A1TL4
+    lda a:tileStreamList+2
+    sta z:<A1TL5
+    lda a:tileStreamList+8
+    sta z:<A1TL6
+    lda a:tileStreamList+10
+    sta z:<A1TL7
+    lda f:actors+Actor::tileBank
     and #$00FF
     ora #$2000
-    sta z:$44
-    sta z:$54
-    sta z:$64
-    sta z:$74
+    sta z:<A1B4
+    sta z:<A1B5
+    sta z:<A1B6
+    sta z:<A1B7
     .i8
     ldy #$F0
     sty a:MDMAEN
     lda #$7D00
     sta a:VMADDL
-    lda a:$0C04
-    sta z:$42
-    lda a:$0C06
-    sta z:$52
-    lda a:$0C0C
-    sta z:$62
-    lda a:$0C0E
-    sta z:$72
+    lda a:tileStreamList+4
+    sta z:<A1TL4
+    lda a:tileStreamList+6
+    sta z:<A1TL5
+    lda a:tileStreamList+12
+    sta z:<A1TL6
+    lda a:tileStreamList+14
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -878,78 +906,78 @@ sub_C195BC:
     beq @loc_C19678
     lda #$7C40
     sta a:VMADDL
-    lda a:$0C10
-    sta z:$42
-    lda a:$0C12
-    sta z:$52
-    lda a:$0C18
-    sta z:$62
-    lda a:$0C1A
-    sta z:$72
+    lda a:tileStreamList+16
+    sta z:<A1TL4
+    lda a:tileStreamList+18
+    sta z:<A1TL5
+    lda a:tileStreamList+24
+    sta z:<A1TL6
+    lda a:tileStreamList+26
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$7D40
     sta a:VMADDL
-    lda a:$0C14
-    sta z:$42
-    lda a:$0C16
-    sta z:$52
-    lda a:$0C1C
-    sta z:$62
-    lda a:$0C1E
-    sta z:$72
+    lda a:tileStreamList+20
+    sta z:<A1TL4
+    lda a:tileStreamList+22
+    sta z:<A1TL5
+    lda a:tileStreamList+28
+    sta z:<A1TL6
+    lda a:tileStreamList+30
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
 @loc_C19678:
-    lda f:actors+643
+    lda f:actors+1*.sizeof(Actor)+Actor::framePieceCount
     tax
     bne @loc_C19682
     brl @loc_C19734
 @loc_C19682:
     lda #$7C80
     sta a:VMADDL
-    lda a:$0C20
-    sta z:$42
-    lda a:$0C22
-    sta z:$52
-    lda a:$0C28
-    sta z:$62
-    lda a:$0C2A
-    sta z:$72
-    lda f:actors+642
+    lda a:tileStreamList+32
+    sta z:<A1TL4
+    lda a:tileStreamList+34
+    sta z:<A1TL5
+    lda a:tileStreamList+40
+    sta z:<A1TL6
+    lda a:tileStreamList+42
+    sta z:<A1TL7
+    lda f:actors+1*.sizeof(Actor)+Actor::tileBank
     and #$00FF
     ora #$2000
-    sta z:$44
-    sta z:$54
-    sta z:$64
-    sta z:$74
+    sta z:<A1B4
+    sta z:<A1B5
+    sta z:<A1B6
+    sta z:<A1B7
     ldy #$F0
     sty a:MDMAEN
     lda #$7D80
     sta a:VMADDL
-    lda a:$0C24
-    sta z:$42
-    lda a:$0C26
-    sta z:$52
-    lda a:$0C2C
-    sta z:$62
-    lda a:$0C2E
-    sta z:$72
+    lda a:tileStreamList+36
+    sta z:<A1TL4
+    lda a:tileStreamList+38
+    sta z:<A1TL5
+    lda a:tileStreamList+44
+    sta z:<A1TL6
+    lda a:tileStreamList+46
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -958,321 +986,321 @@ sub_C195BC:
     beq @loc_C19734
     lda #$7CC0
     sta a:VMADDL
-    lda a:$0C30
-    sta z:$42
-    lda a:$0C32
-    sta z:$52
-    lda a:$0C38
-    sta z:$62
-    lda a:$0C3A
-    sta z:$72
+    lda a:tileStreamList+48
+    sta z:<A1TL4
+    lda a:tileStreamList+50
+    sta z:<A1TL5
+    lda a:tileStreamList+56
+    sta z:<A1TL6
+    lda a:tileStreamList+58
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$7DC0
     sta a:VMADDL
-    lda a:$0C34
-    sta z:$42
-    lda a:$0C36
-    sta z:$52
-    lda a:$0C3C
-    sta z:$62
-    lda a:$0C3E
-    sta z:$72
+    lda a:tileStreamList+52
+    sta z:<A1TL4
+    lda a:tileStreamList+54
+    sta z:<A1TL5
+    lda a:tileStreamList+60
+    sta z:<A1TL6
+    lda a:tileStreamList+62
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
 @loc_C19734:
-    lda f:actors+1155
+    lda f:actors+2*.sizeof(Actor)+Actor::framePieceCount
     tax
     bne @loc_C1973E
-    brl @loc_C197F0
+    brl @character0Effect
 @loc_C1973E:
     lda #$7E00
     sta a:VMADDL
-    lda a:$0C40
-    sta z:$42
-    lda a:$0C42
-    sta z:$52
-    lda a:$0C48
-    sta z:$62
-    lda a:$0C4A
-    sta z:$72
-    lda f:actors+1154
+    lda a:tileStreamList+64
+    sta z:<A1TL4
+    lda a:tileStreamList+66
+    sta z:<A1TL5
+    lda a:tileStreamList+72
+    sta z:<A1TL6
+    lda a:tileStreamList+74
+    sta z:<A1TL7
+    lda f:actors+2*.sizeof(Actor)+Actor::tileBank
     and #$00FF
     ora #$2000
-    sta z:$44
-    sta z:$54
-    sta z:$64
-    sta z:$74
+    sta z:<A1B4
+    sta z:<A1B5
+    sta z:<A1B6
+    sta z:<A1B7
     ldy #$F0
     sty a:MDMAEN
     lda #$7F00
     sta a:VMADDL
-    lda a:$0C44
-    sta z:$42
-    lda a:$0C46
-    sta z:$52
-    lda a:$0C4C
-    sta z:$62
-    lda a:$0C4E
-    sta z:$72
+    lda a:tileStreamList+68
+    sta z:<A1TL4
+    lda a:tileStreamList+70
+    sta z:<A1TL5
+    lda a:tileStreamList+76
+    sta z:<A1TL6
+    lda a:tileStreamList+78
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
-    beq @loc_C197F0
+    beq @character0Effect
     dex
-    beq @loc_C197F0
+    beq @character0Effect
     lda #$7E40
     sta a:VMADDL
-    lda a:$0C50
-    sta z:$42
-    lda a:$0C52
-    sta z:$52
-    lda a:$0C58
-    sta z:$62
-    lda a:$0C5A
-    sta z:$72
+    lda a:tileStreamList+80
+    sta z:<A1TL4
+    lda a:tileStreamList+82
+    sta z:<A1TL5
+    lda a:tileStreamList+88
+    sta z:<A1TL6
+    lda a:tileStreamList+90
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$7F40
     sta a:VMADDL
-    lda a:$0C54
-    sta z:$42
-    lda a:$0C56
-    sta z:$52
-    lda a:$0C5C
-    sta z:$62
-    lda a:$0C5E
-    sta z:$72
+    lda a:tileStreamList+84
+    sta z:<A1TL4
+    lda a:tileStreamList+86
+    sta z:<A1TL5
+    lda a:tileStreamList+92
+    sta z:<A1TL6
+    lda a:tileStreamList+94
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
-@loc_C197F0:
-    lda f:actors+132
+@character0Effect:
+    lda f:actors+Actor::effectPieceCount
     tax
     bne @loc_C197FA
-    brl @loc_C199B6
+    brl @extraTiles
 @loc_C197FA:
     lda #$7440
     sta a:VMADDL
-    lda a:$0C60
-    sta z:$42
-    lda a:$0C62
-    sta z:$52
-    lda a:$0C68
-    sta z:$62
-    lda a:$0C6A
-    sta z:$72
+    lda a:tileStreamList+96
+    sta z:<A1TL4
+    lda a:tileStreamList+98
+    sta z:<A1TL5
+    lda a:tileStreamList+104
+    sta z:<A1TL6
+    lda a:tileStreamList+106
+    sta z:<A1TL7
     lda #$207E
-    sta z:$44
-    sta z:$54
-    sta z:$64
-    sta z:$74
+    sta z:<A1B4
+    sta z:<A1B5
+    sta z:<A1B6
+    sta z:<A1B7
     ldy #$F0
     sty a:MDMAEN
     lda #$7540
     sta a:VMADDL
-    lda a:$0C64
-    sta z:$42
-    lda a:$0C66
-    sta z:$52
-    lda a:$0C6C
-    sta z:$62
-    lda a:$0C6E
-    sta z:$72
+    lda a:tileStreamList+100
+    sta z:<A1TL4
+    lda a:tileStreamList+102
+    sta z:<A1TL5
+    lda a:tileStreamList+108
+    sta z:<A1TL6
+    lda a:tileStreamList+110
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
     bne @loc_C19853
 @loc_C19850:
-    brl @loc_C199B6
+    brl @extraTiles
 @loc_C19853:
     dex
     beq @loc_C19850
     lda #$7480
     sta a:VMADDL
-    lda a:$0C70
-    sta z:$42
-    lda a:$0C72
-    sta z:$52
-    lda a:$0C78
-    sta z:$62
-    lda a:$0C7A
-    sta z:$72
+    lda a:tileStreamList+112
+    sta z:<A1TL4
+    lda a:tileStreamList+114
+    sta z:<A1TL5
+    lda a:tileStreamList+120
+    sta z:<A1TL6
+    lda a:tileStreamList+122
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$7580
     sta a:VMADDL
-    lda a:$0C74
-    sta z:$42
-    lda a:$0C76
-    sta z:$52
-    lda a:$0C7C
-    sta z:$62
-    lda a:$0C7E
-    sta z:$72
+    lda a:tileStreamList+116
+    sta z:<A1TL4
+    lda a:tileStreamList+118
+    sta z:<A1TL5
+    lda a:tileStreamList+124
+    sta z:<A1TL6
+    lda a:tileStreamList+126
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
     bne @loc_C198AE
 @loc_C198AB:
-    brl @loc_C199B6
+    brl @extraTiles
 @loc_C198AE:
     dex
     beq @loc_C198AB
     lda #$74C0
     sta a:VMADDL
-    lda a:$0C80
-    sta z:$42
-    lda a:$0C82
-    sta z:$52
-    lda a:$0C88
-    sta z:$62
-    lda a:$0C8A
-    sta z:$72
+    lda a:tileStreamList+128
+    sta z:<A1TL4
+    lda a:tileStreamList+130
+    sta z:<A1TL5
+    lda a:tileStreamList+136
+    sta z:<A1TL6
+    lda a:tileStreamList+138
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$75C0
     sta a:VMADDL
-    lda a:$0C84
-    sta z:$42
-    lda a:$0C86
-    sta z:$52
-    lda a:$0C8C
-    sta z:$62
-    lda a:$0C8E
-    sta z:$72
+    lda a:tileStreamList+132
+    sta z:<A1TL4
+    lda a:tileStreamList+134
+    sta z:<A1TL5
+    lda a:tileStreamList+140
+    sta z:<A1TL6
+    lda a:tileStreamList+142
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
     bne @loc_C19909
 @loc_C19906:
-    brl @loc_C199B6
+    brl @extraTiles
 @loc_C19909:
     dex
     beq @loc_C19906
     lda #$7600
     sta a:VMADDL
-    lda a:$0C90
-    sta z:$42
-    lda a:$0C92
-    sta z:$52
-    lda a:$0C98
-    sta z:$62
-    lda a:$0C9A
-    sta z:$72
+    lda a:tileStreamList+144
+    sta z:<A1TL4
+    lda a:tileStreamList+146
+    sta z:<A1TL5
+    lda a:tileStreamList+152
+    sta z:<A1TL6
+    lda a:tileStreamList+154
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$7700
     sta a:VMADDL
-    lda a:$0C94
-    sta z:$42
-    lda a:$0C96
-    sta z:$52
-    lda a:$0C9C
-    sta z:$62
-    lda a:$0C9E
-    sta z:$72
+    lda a:tileStreamList+148
+    sta z:<A1TL4
+    lda a:tileStreamList+150
+    sta z:<A1TL5
+    lda a:tileStreamList+156
+    sta z:<A1TL6
+    lda a:tileStreamList+158
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
-    beq @loc_C199B6
+    beq @extraTiles
     dex
-    beq @loc_C199B6
+    beq @extraTiles
 @loc_C19964:
     lda #$7640
     sta a:VMADDL
-    lda a:$0CA0
-    sta z:$42
-    lda a:$0CA2
-    sta z:$52
-    lda a:$0CA8
-    sta z:$62
-    lda a:$0CAA
-    sta z:$72
+    lda a:tileStreamList+160
+    sta z:<A1TL4
+    lda a:tileStreamList+162
+    sta z:<A1TL5
+    lda a:tileStreamList+168
+    sta z:<A1TL6
+    lda a:tileStreamList+170
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$7740
     sta a:VMADDL
-    lda a:$0CA4
-    sta z:$42
-    lda a:$0CA6
-    sta z:$52
-    lda a:$0CAC
-    sta z:$62
-    lda a:$0CAE
-    sta z:$72
+    lda a:tileStreamList+164
+    sta z:<A1TL4
+    lda a:tileStreamList+166
+    sta z:<A1TL5
+    lda a:tileStreamList+172
+    sta z:<A1TL6
+    lda a:tileStreamList+174
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
-@loc_C199B6:
+@extraTiles:
     lda f:actors+141
     tax
     beq @loc_C199C9
@@ -1284,8 +1312,9 @@ sub_C195BC:
     pld
     rtl
 
-sub_C199CB:
-    lda f:actors+644
+; Streams the three characters' effect tiles.
+Sprite_StreamCharacterEffectTiles:
+    lda f:actors+1*.sizeof(Actor)+Actor::effectPieceCount
     tax
     bne @loc_C199D5
     brl @loc_C19B91
@@ -1293,37 +1322,37 @@ sub_C199CB:
     .a16
     lda #$7680
     sta a:VMADDL
-    lda a:$0CB0
-    sta z:$42
-    lda a:$0CB2
-    sta z:$52
-    lda a:$0CB8
-    sta z:$62
-    lda a:$0CBA
-    sta z:$72
+    lda a:tileStreamList+176
+    sta z:<A1TL4
+    lda a:tileStreamList+178
+    sta z:<A1TL5
+    lda a:tileStreamList+184
+    sta z:<A1TL6
+    lda a:tileStreamList+186
+    sta z:<A1TL7
     lda #$207E
-    sta z:$44
-    sta z:$54
-    sta z:$64
-    sta z:$74
+    sta z:<A1B4
+    sta z:<A1B5
+    sta z:<A1B6
+    sta z:<A1B7
     .i8
     ldy #$F0
     sty a:MDMAEN
     lda #$7780
     sta a:VMADDL
-    lda a:$0CB4
-    sta z:$42
-    lda a:$0CB6
-    sta z:$52
-    lda a:$0CBC
-    sta z:$62
-    lda a:$0CBE
-    sta z:$72
+    lda a:tileStreamList+180
+    sta z:<A1TL4
+    lda a:tileStreamList+182
+    sta z:<A1TL5
+    lda a:tileStreamList+188
+    sta z:<A1TL6
+    lda a:tileStreamList+190
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -1335,36 +1364,36 @@ sub_C199CB:
     beq @loc_C19A2B
     lda #$76C0
     sta a:VMADDL
-    lda a:$0CC0
-    sta z:$42
-    lda a:$0CC2
-    sta z:$52
-    lda a:$0CC8
-    sta z:$62
-    lda a:$0CCA
-    sta z:$72
+    lda a:tileStreamList+192
+    sta z:<A1TL4
+    lda a:tileStreamList+194
+    sta z:<A1TL5
+    lda a:tileStreamList+200
+    sta z:<A1TL6
+    lda a:tileStreamList+202
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$77C0
     sta a:VMADDL
-    lda a:$0CC4
-    sta z:$42
-    lda a:$0CC6
-    sta z:$52
-    lda a:$0CCC
-    sta z:$62
-    lda a:$0CCE
-    sta z:$72
+    lda a:tileStreamList+196
+    sta z:<A1TL4
+    lda a:tileStreamList+198
+    sta z:<A1TL5
+    lda a:tileStreamList+204
+    sta z:<A1TL6
+    lda a:tileStreamList+206
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -1376,36 +1405,36 @@ sub_C199CB:
     beq @loc_C19A86
     lda #$7800
     sta a:VMADDL
-    lda a:$0CD0
-    sta z:$42
-    lda a:$0CD2
-    sta z:$52
-    lda a:$0CD8
-    sta z:$62
-    lda a:$0CDA
-    sta z:$72
+    lda a:tileStreamList+208
+    sta z:<A1TL4
+    lda a:tileStreamList+210
+    sta z:<A1TL5
+    lda a:tileStreamList+216
+    sta z:<A1TL6
+    lda a:tileStreamList+218
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$7900
     sta a:VMADDL
-    lda a:$0CD4
-    sta z:$42
-    lda a:$0CD6
-    sta z:$52
-    lda a:$0CDC
-    sta z:$62
-    lda a:$0CDE
-    sta z:$72
+    lda a:tileStreamList+212
+    sta z:<A1TL4
+    lda a:tileStreamList+214
+    sta z:<A1TL5
+    lda a:tileStreamList+220
+    sta z:<A1TL6
+    lda a:tileStreamList+222
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -1417,36 +1446,36 @@ sub_C199CB:
     beq @loc_C19AE1
     lda #$7840
     sta a:VMADDL
-    lda a:$0CE0
-    sta z:$42
-    lda a:$0CE2
-    sta z:$52
-    lda a:$0CE8
-    sta z:$62
-    lda a:$0CEA
-    sta z:$72
+    lda a:tileStreamList+224
+    sta z:<A1TL4
+    lda a:tileStreamList+226
+    sta z:<A1TL5
+    lda a:tileStreamList+232
+    sta z:<A1TL6
+    lda a:tileStreamList+234
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$7940
     sta a:VMADDL
-    lda a:$0CE4
-    sta z:$42
-    lda a:$0CE6
-    sta z:$52
-    lda a:$0CEC
-    sta z:$62
-    lda a:$0CEE
-    sta z:$72
+    lda a:tileStreamList+228
+    sta z:<A1TL4
+    lda a:tileStreamList+230
+    sta z:<A1TL5
+    lda a:tileStreamList+236
+    sta z:<A1TL6
+    lda a:tileStreamList+238
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -1456,36 +1485,36 @@ sub_C199CB:
 @loc_C19B3F:
     lda #$7880
     sta a:VMADDL
-    lda a:$0CF0
-    sta z:$42
-    lda a:$0CF2
-    sta z:$52
-    lda a:$0CF8
-    sta z:$62
-    lda a:$0CFA
-    sta z:$72
+    lda a:tileStreamList+240
+    sta z:<A1TL4
+    lda a:tileStreamList+242
+    sta z:<A1TL5
+    lda a:tileStreamList+248
+    sta z:<A1TL6
+    lda a:tileStreamList+250
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$7980
     sta a:VMADDL
-    lda a:$0CF4
-    sta z:$42
-    lda a:$0CF6
-    sta z:$52
-    lda a:$0CFC
-    sta z:$62
-    lda a:$0CFE
-    sta z:$72
+    lda a:tileStreamList+244
+    sta z:<A1TL4
+    lda a:tileStreamList+246
+    sta z:<A1TL5
+    lda a:tileStreamList+252
+    sta z:<A1TL6
+    lda a:tileStreamList+254
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
 @loc_C19B91:
@@ -1497,43 +1526,43 @@ sub_C199CB:
     ldx #$04
     brl @loc_C19B3F
 @loc_C19BA4:
-    lda f:actors+1156
+    lda f:actors+2*.sizeof(Actor)+Actor::effectPieceCount
     tax
     bne @loc_C19BAE
     brl @loc_C19D6A
 @loc_C19BAE:
     lda #$78C0
     sta a:VMADDL
-    lda a:$0D00
-    sta z:$42
-    lda a:$0D02
-    sta z:$52
-    lda a:$0D08
-    sta z:$62
-    lda a:$0D0A
-    sta z:$72
+    lda a:tileStreamList+256
+    sta z:<A1TL4
+    lda a:tileStreamList+258
+    sta z:<A1TL5
+    lda a:tileStreamList+264
+    sta z:<A1TL6
+    lda a:tileStreamList+266
+    sta z:<A1TL7
     lda #$207E
-    sta z:$44
-    sta z:$54
-    sta z:$64
-    sta z:$74
+    sta z:<A1B4
+    sta z:<A1B5
+    sta z:<A1B6
+    sta z:<A1B7
     ldy #$F0
     sty a:MDMAEN
     lda #$79C0
     sta a:VMADDL
-    lda a:$0D04
-    sta z:$42
-    lda a:$0D06
-    sta z:$52
-    lda a:$0D0C
-    sta z:$62
-    lda a:$0D0E
-    sta z:$72
+    lda a:tileStreamList+260
+    sta z:<A1TL4
+    lda a:tileStreamList+262
+    sta z:<A1TL5
+    lda a:tileStreamList+268
+    sta z:<A1TL6
+    lda a:tileStreamList+270
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -1545,36 +1574,36 @@ sub_C199CB:
     beq @loc_C19C04
     lda #$7A00
     sta a:VMADDL
-    lda a:$0D10
-    sta z:$42
-    lda a:$0D12
-    sta z:$52
-    lda a:$0D18
-    sta z:$62
-    lda a:$0D1A
-    sta z:$72
+    lda a:tileStreamList+272
+    sta z:<A1TL4
+    lda a:tileStreamList+274
+    sta z:<A1TL5
+    lda a:tileStreamList+280
+    sta z:<A1TL6
+    lda a:tileStreamList+282
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$7B00
     sta a:VMADDL
-    lda a:$0D14
-    sta z:$42
-    lda a:$0D16
-    sta z:$52
-    lda a:$0D1C
-    sta z:$62
-    lda a:$0D1E
-    sta z:$72
+    lda a:tileStreamList+276
+    sta z:<A1TL4
+    lda a:tileStreamList+278
+    sta z:<A1TL5
+    lda a:tileStreamList+284
+    sta z:<A1TL6
+    lda a:tileStreamList+286
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -1586,36 +1615,36 @@ sub_C199CB:
     beq @loc_C19C5F
     lda #$7A40
     sta a:VMADDL
-    lda a:$0D20
-    sta z:$42
-    lda a:$0D22
-    sta z:$52
-    lda a:$0D28
-    sta z:$62
-    lda a:$0D2A
-    sta z:$72
+    lda a:tileStreamList+288
+    sta z:<A1TL4
+    lda a:tileStreamList+290
+    sta z:<A1TL5
+    lda a:tileStreamList+296
+    sta z:<A1TL6
+    lda a:tileStreamList+298
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$7B40
     sta a:VMADDL
-    lda a:$0D24
-    sta z:$42
-    lda a:$0D26
-    sta z:$52
-    lda a:$0D2C
-    sta z:$62
-    lda a:$0D2E
-    sta z:$72
+    lda a:tileStreamList+292
+    sta z:<A1TL4
+    lda a:tileStreamList+294
+    sta z:<A1TL5
+    lda a:tileStreamList+300
+    sta z:<A1TL6
+    lda a:tileStreamList+302
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -1627,36 +1656,36 @@ sub_C199CB:
     beq @loc_C19CBA
     lda #$7A80
     sta a:VMADDL
-    lda a:$0D30
-    sta z:$42
-    lda a:$0D32
-    sta z:$52
-    lda a:$0D38
-    sta z:$62
-    lda a:$0D3A
-    sta z:$72
+    lda a:tileStreamList+304
+    sta z:<A1TL4
+    lda a:tileStreamList+306
+    sta z:<A1TL5
+    lda a:tileStreamList+312
+    sta z:<A1TL6
+    lda a:tileStreamList+314
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$7B80
     sta a:VMADDL
-    lda a:$0D34
-    sta z:$42
-    lda a:$0D36
-    sta z:$52
-    lda a:$0D3C
-    sta z:$62
-    lda a:$0D3E
-    sta z:$72
+    lda a:tileStreamList+308
+    sta z:<A1TL4
+    lda a:tileStreamList+310
+    sta z:<A1TL5
+    lda a:tileStreamList+316
+    sta z:<A1TL6
+    lda a:tileStreamList+318
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -1666,36 +1695,36 @@ sub_C199CB:
 @loc_C19D18:
     lda #$7AC0
     sta a:VMADDL
-    lda a:$0D40
-    sta z:$42
-    lda a:$0D42
-    sta z:$52
-    lda a:$0D48
-    sta z:$62
-    lda a:$0D4A
-    sta z:$72
+    lda a:tileStreamList+320
+    sta z:<A1TL4
+    lda a:tileStreamList+322
+    sta z:<A1TL5
+    lda a:tileStreamList+328
+    sta z:<A1TL6
+    lda a:tileStreamList+330
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$7BC0
     sta a:VMADDL
-    lda a:$0D44
-    sta z:$42
-    lda a:$0D46
-    sta z:$52
-    lda a:$0D4C
-    sta z:$62
-    lda a:$0D4E
-    sta z:$72
+    lda a:tileStreamList+324
+    sta z:<A1TL4
+    lda a:tileStreamList+326
+    sta z:<A1TL5
+    lda a:tileStreamList+332
+    sta z:<A1TL6
+    lda a:tileStreamList+334
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
 @loc_C19D6A:
@@ -1710,258 +1739,259 @@ sub_C199CB:
     pld
     rtl
 
-sub_C19D7F:
-    lda f:actors+1667
+; Streams object 3's frame tiles; entry ...EffectTiles streams its effect tiles.
+Sprite_StreamObject3Tiles:
+    lda f:actors+3*.sizeof(Actor)+Actor::framePieceCount
     tax
     bne @loc_C19D89
-    brl loc_C19FAA
+    brl Sprite_StreamObject3EffectTiles
 @loc_C19D89:
     .a16
     lda #$6400
     sta a:VMADDL
-    lda a:$0E60
-    sta z:$42
-    lda a:$0E62
-    sta z:$52
-    lda a:$0E68
-    sta z:$62
-    lda a:$0E6A
-    sta z:$72
-    lda f:actors+1666
+    lda a:tileStreamList+608
+    sta z:<A1TL4
+    lda a:tileStreamList+610
+    sta z:<A1TL5
+    lda a:tileStreamList+616
+    sta z:<A1TL6
+    lda a:tileStreamList+618
+    sta z:<A1TL7
+    lda f:actors+3*.sizeof(Actor)+Actor::tileBank
     and #$00FF
     ora #$2000
-    sta z:$44
-    sta z:$54
-    sta z:$64
-    sta z:$74
+    sta z:<A1B4
+    sta z:<A1B5
+    sta z:<A1B6
+    sta z:<A1B7
     .i8
     ldy #$F0
     sty a:MDMAEN
     lda #$6500
     sta a:VMADDL
-    lda a:$0E64
-    sta z:$42
-    lda a:$0E66
-    sta z:$52
-    lda a:$0E6C
-    sta z:$62
-    lda a:$0E6E
-    sta z:$72
+    lda a:tileStreamList+612
+    sta z:<A1TL4
+    lda a:tileStreamList+614
+    sta z:<A1TL5
+    lda a:tileStreamList+620
+    sta z:<A1TL6
+    lda a:tileStreamList+622
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
     bne @loc_C19DE9
 @loc_C19DE6:
-    brl loc_C19FAA
+    brl Sprite_StreamObject3EffectTiles
 @loc_C19DE9:
     dex
     beq @loc_C19DE6
     lda #$6440
     sta a:VMADDL
-    lda a:$0E70
-    sta z:$42
-    lda a:$0E72
-    sta z:$52
-    lda a:$0E78
-    sta z:$62
-    lda a:$0E7A
-    sta z:$72
+    lda a:tileStreamList+624
+    sta z:<A1TL4
+    lda a:tileStreamList+626
+    sta z:<A1TL5
+    lda a:tileStreamList+632
+    sta z:<A1TL6
+    lda a:tileStreamList+634
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$6540
     sta a:VMADDL
-    lda a:$0E74
-    sta z:$42
-    lda a:$0E76
-    sta z:$52
-    lda a:$0E7C
-    sta z:$62
-    lda a:$0E7E
-    sta z:$72
+    lda a:tileStreamList+628
+    sta z:<A1TL4
+    lda a:tileStreamList+630
+    sta z:<A1TL5
+    lda a:tileStreamList+636
+    sta z:<A1TL6
+    lda a:tileStreamList+638
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
     bne @loc_C19E44
 @loc_C19E41:
-    brl loc_C19FAA
+    brl Sprite_StreamObject3EffectTiles
 @loc_C19E44:
     dex
     beq @loc_C19E41
     lda #$6480
     sta a:VMADDL
-    lda a:$0E80
-    sta z:$42
-    lda a:$0E82
-    sta z:$52
-    lda a:$0E88
-    sta z:$62
-    lda a:$0E8A
-    sta z:$72
+    lda a:tileStreamList+640
+    sta z:<A1TL4
+    lda a:tileStreamList+642
+    sta z:<A1TL5
+    lda a:tileStreamList+648
+    sta z:<A1TL6
+    lda a:tileStreamList+650
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$6580
     sta a:VMADDL
-    lda a:$0E84
-    sta z:$42
-    lda a:$0E86
-    sta z:$52
-    lda a:$0E8C
-    sta z:$62
-    lda a:$0E8E
-    sta z:$72
+    lda a:tileStreamList+644
+    sta z:<A1TL4
+    lda a:tileStreamList+646
+    sta z:<A1TL5
+    lda a:tileStreamList+652
+    sta z:<A1TL6
+    lda a:tileStreamList+654
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
     bne @loc_C19E9F
 @loc_C19E9C:
-    brl loc_C19FAA
+    brl Sprite_StreamObject3EffectTiles
 @loc_C19E9F:
     dex
     beq @loc_C19E9C
     lda #$64C0
     sta a:VMADDL
-    lda a:$0E90
-    sta z:$42
-    lda a:$0E92
-    sta z:$52
-    lda a:$0E98
-    sta z:$62
-    lda a:$0E9A
-    sta z:$72
+    lda a:tileStreamList+656
+    sta z:<A1TL4
+    lda a:tileStreamList+658
+    sta z:<A1TL5
+    lda a:tileStreamList+664
+    sta z:<A1TL6
+    lda a:tileStreamList+666
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$65C0
     sta a:VMADDL
-    lda a:$0E94
-    sta z:$42
-    lda a:$0E96
-    sta z:$52
-    lda a:$0E9C
-    sta z:$62
-    lda a:$0E9E
-    sta z:$72
+    lda a:tileStreamList+660
+    sta z:<A1TL4
+    lda a:tileStreamList+662
+    sta z:<A1TL5
+    lda a:tileStreamList+668
+    sta z:<A1TL6
+    lda a:tileStreamList+670
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
     bne @loc_C19EFA
 @loc_C19EF7:
-    brl loc_C19FAA
+    brl Sprite_StreamObject3EffectTiles
 @loc_C19EFA:
     dex
     beq @loc_C19EF7
     lda #$6600
     sta a:VMADDL
-    lda a:$0EA0
-    sta z:$42
-    lda a:$0EA2
-    sta z:$52
-    lda a:$0EA8
-    sta z:$62
-    lda a:$0EAA
-    sta z:$72
+    lda a:tileStreamList+672
+    sta z:<A1TL4
+    lda a:tileStreamList+674
+    sta z:<A1TL5
+    lda a:tileStreamList+680
+    sta z:<A1TL6
+    lda a:tileStreamList+682
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$6700
     sta a:VMADDL
-    lda a:$0EA4
-    sta z:$42
-    lda a:$0EA6
-    sta z:$52
-    lda a:$0EAC
-    sta z:$62
-    lda a:$0EAE
-    sta z:$72
+    lda a:tileStreamList+676
+    sta z:<A1TL4
+    lda a:tileStreamList+678
+    sta z:<A1TL5
+    lda a:tileStreamList+684
+    sta z:<A1TL6
+    lda a:tileStreamList+686
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
     bne @loc_C19F55
 @loc_C19F52:
-    brl loc_C19FAA
+    brl Sprite_StreamObject3EffectTiles
 @loc_C19F55:
     dex
     beq @loc_C19F52
     lda #$6640
     sta a:VMADDL
-    lda a:$0EB0
-    sta z:$42
-    lda a:$0EB2
-    sta z:$52
-    lda a:$0EB8
-    sta z:$62
-    lda a:$0EBA
-    sta z:$72
+    lda a:tileStreamList+688
+    sta z:<A1TL4
+    lda a:tileStreamList+690
+    sta z:<A1TL5
+    lda a:tileStreamList+696
+    sta z:<A1TL6
+    lda a:tileStreamList+698
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$6740
     sta a:VMADDL
-    lda a:$0EB4
-    sta z:$42
-    lda a:$0EB6
-    sta z:$52
-    lda a:$0EBC
-    sta z:$62
-    lda a:$0EBE
-    sta z:$72
+    lda a:tileStreamList+692
+    sta z:<A1TL4
+    lda a:tileStreamList+694
+    sta z:<A1TL5
+    lda a:tileStreamList+700
+    sta z:<A1TL6
+    lda a:tileStreamList+702
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
 
-loc_C19FAA:
-    lda f:actors+1668
+Sprite_StreamObject3EffectTiles:
+    lda f:actors+3*.sizeof(Actor)+Actor::effectPieceCount
     tax
     bne @loc_C19FB4
     brl @loc_C1A170
@@ -1969,37 +1999,37 @@ loc_C19FAA:
     .a16
     lda #$6C80
     sta a:VMADDL
-    lda a:$0D60
-    sta z:$42
-    lda a:$0D62
-    sta z:$52
-    lda a:$0D68
-    sta z:$62
-    lda a:$0D6A
-    sta z:$72
+    lda a:tileStreamList+352
+    sta z:<A1TL4
+    lda a:tileStreamList+354
+    sta z:<A1TL5
+    lda a:tileStreamList+360
+    sta z:<A1TL6
+    lda a:tileStreamList+362
+    sta z:<A1TL7
     lda #$207E
-    sta z:$44
-    sta z:$54
-    sta z:$64
-    sta z:$74
+    sta z:<A1B4
+    sta z:<A1B5
+    sta z:<A1B6
+    sta z:<A1B7
     .i8
     ldy #$F0
     sty a:MDMAEN
     lda #$6D80
     sta a:VMADDL
-    lda a:$0D64
-    sta z:$42
-    lda a:$0D66
-    sta z:$52
-    lda a:$0D6C
-    sta z:$62
-    lda a:$0D6E
-    sta z:$72
+    lda a:tileStreamList+356
+    sta z:<A1TL4
+    lda a:tileStreamList+358
+    sta z:<A1TL5
+    lda a:tileStreamList+364
+    sta z:<A1TL6
+    lda a:tileStreamList+366
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -2011,36 +2041,36 @@ loc_C19FAA:
     beq @loc_C1A00A
     lda #$6CC0
     sta a:VMADDL
-    lda a:$0D70
-    sta z:$42
-    lda a:$0D72
-    sta z:$52
-    lda a:$0D78
-    sta z:$62
-    lda a:$0D7A
-    sta z:$72
+    lda a:tileStreamList+368
+    sta z:<A1TL4
+    lda a:tileStreamList+370
+    sta z:<A1TL5
+    lda a:tileStreamList+376
+    sta z:<A1TL6
+    lda a:tileStreamList+378
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$6DC0
     sta a:VMADDL
-    lda a:$0D74
-    sta z:$42
-    lda a:$0D76
-    sta z:$52
-    lda a:$0D7C
-    sta z:$62
-    lda a:$0D7E
-    sta z:$72
+    lda a:tileStreamList+372
+    sta z:<A1TL4
+    lda a:tileStreamList+374
+    sta z:<A1TL5
+    lda a:tileStreamList+380
+    sta z:<A1TL6
+    lda a:tileStreamList+382
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -2052,36 +2082,36 @@ loc_C19FAA:
     beq @loc_C1A065
     lda #$6E00
     sta a:VMADDL
-    lda a:$0D80
-    sta z:$42
-    lda a:$0D82
-    sta z:$52
-    lda a:$0D88
-    sta z:$62
-    lda a:$0D8A
-    sta z:$72
+    lda a:tileStreamList+384
+    sta z:<A1TL4
+    lda a:tileStreamList+386
+    sta z:<A1TL5
+    lda a:tileStreamList+392
+    sta z:<A1TL6
+    lda a:tileStreamList+394
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$6F00
     sta a:VMADDL
-    lda a:$0D84
-    sta z:$42
-    lda a:$0D86
-    sta z:$52
-    lda a:$0D8C
-    sta z:$62
-    lda a:$0D8E
-    sta z:$72
+    lda a:tileStreamList+388
+    sta z:<A1TL4
+    lda a:tileStreamList+390
+    sta z:<A1TL5
+    lda a:tileStreamList+396
+    sta z:<A1TL6
+    lda a:tileStreamList+398
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -2093,36 +2123,36 @@ loc_C19FAA:
     beq @loc_C1A0C0
     lda #$6E40
     sta a:VMADDL
-    lda a:$0D90
-    sta z:$42
-    lda a:$0D92
-    sta z:$52
-    lda a:$0D98
-    sta z:$62
-    lda a:$0D9A
-    sta z:$72
+    lda a:tileStreamList+400
+    sta z:<A1TL4
+    lda a:tileStreamList+402
+    sta z:<A1TL5
+    lda a:tileStreamList+408
+    sta z:<A1TL6
+    lda a:tileStreamList+410
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$6F40
     sta a:VMADDL
-    lda a:$0D94
-    sta z:$42
-    lda a:$0D96
-    sta z:$52
-    lda a:$0D9C
-    sta z:$62
-    lda a:$0D9E
-    sta z:$72
+    lda a:tileStreamList+404
+    sta z:<A1TL4
+    lda a:tileStreamList+406
+    sta z:<A1TL5
+    lda a:tileStreamList+412
+    sta z:<A1TL6
+    lda a:tileStreamList+414
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -2132,36 +2162,36 @@ loc_C19FAA:
 @loc_C1A11E:
     lda #$6E80
     sta a:VMADDL
-    lda a:$0DA0
-    sta z:$42
-    lda a:$0DA2
-    sta z:$52
-    lda a:$0DA8
-    sta z:$62
-    lda a:$0DAA
-    sta z:$72
+    lda a:tileStreamList+416
+    sta z:<A1TL4
+    lda a:tileStreamList+418
+    sta z:<A1TL5
+    lda a:tileStreamList+424
+    sta z:<A1TL6
+    lda a:tileStreamList+426
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$6F80
     sta a:VMADDL
-    lda a:$0DA4
-    sta z:$42
-    lda a:$0DA6
-    sta z:$52
-    lda a:$0DAC
-    sta z:$62
-    lda a:$0DAE
-    sta z:$72
+    lda a:tileStreamList+420
+    sta z:<A1TL4
+    lda a:tileStreamList+422
+    sta z:<A1TL5
+    lda a:tileStreamList+428
+    sta z:<A1TL6
+    lda a:tileStreamList+430
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
 @loc_C1A170:

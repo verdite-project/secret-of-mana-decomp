@@ -1754,8 +1754,8 @@ Field_RunFrame:
     jsr sub_C0D5C0
     jsr Field_UpdateMapChange
     jsr Map_UpdateScrollRequests
-    jsl sub_C1B033
-    jsl sub_C1BFE0
+    jsl TileAnim_Update
+    jsl TileAnim2_Update
     jsl sub_C2BAD6
     jsr sub_C0EB06
     jsr Field_RunPhaseTask
@@ -2114,7 +2114,7 @@ sub_C0B313:
     pha
     plb
     sec
-    jsl sub_C1CA04
+    jsl Character_SetPaletteCycle
     plb
     rts
 

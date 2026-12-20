@@ -1,0 +1,10 @@
+# engine_4 contexts. Format: docs/database.md.
+# Field code runs with D = $0000 (see engine_2/context.txt): these routines are called from the
+# field object update (C0:F4CB, C0:F1CF, C0:EB36, C0:FBB0, C0:E88A), the event VM and the AI action
+# executor, all with D = 0; the far entries Actor_ShowNumberFar, Map_DrawScreenFarResetDP and
+# Spell_CastFar set D = 0 themselves. They read eventState, partyScriptControl, mapEntityMode,
+# eventTriggerActor as z: operands.
+C1:8015-C1:950D D=$0000
+# Sprite_StreamTiles points D at the DMA registers (C1:9512 lda #$4300 / tcd) and every handler it
+# jumps to runs with that D until the pld at its end.
+C1:9515-C1:A991 D=$4300

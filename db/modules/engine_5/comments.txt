@@ -1,0 +1,156 @@
+# engine_5 (C1:A991-D42A): sprite-tile streaming (cont.), map tile animation, actor
+# sidestepping and map collision, tile expansion, palettes, camera save, party contacts.
+# --- sprite-tile streaming (D = $4300, handlers of Sprite_StreamTiles)
+C1:A991 head Streams the frame and effect tiles of objects 3-5 (9-object maps).
+C1:A991 head Handler of Sprite_StreamTiles; D = $4300, returns with rtl.
+C1:ABC7 head Streams the frame and effect tiles of objects 6-8 (9-object maps).
+C1:ADFD head Streams the frame and effect tiles of objects 9-11 (9-object maps).
+# --- map tile animation, list mode (map header byte 0 bit 7, list at 7F:8000)
+C1:B033 head Per-frame map tile animation: steps every entry of the list at 7F:8000.
+C1:B033 head Entered with jsl (Field_RunFrame); D = $0000.
+C1:B052 head Steps one tile animation entry: counts down its delay, then copies the next
+C1:B052 head frame's tiles to the VRAM upload list.
+C1:B0EC head Sets up the list-mode tile animation for a new map (map header byte 0 bit 7).
+C1:B0EC head Entered with jsl (C0:C481).
+C1:B147 head Adds one entry to the tile animation list.
+C1:B137 eol next entry
+# --- generated tile animation (map header byte 0 bit 6; records 7F:8200, frames 7F:8400)
+C1:B17E head Sets up generated tile animations: reads the records (7F:8200) and builds every
+C1:B17E head frame into 7F:8400. Entered with jsl.
+C1:B1D0 head Builds the frames for one record. The mode (0-7 on 8px tiles, 8-15 on 16px
+C1:B1D0 head two-tile frames) picks a shift, wave or mirror generator.
+C1:B2F7 head Shifts the even pixel rows of a tile one pixel left (wraps around).
+C1:B32A head Shifts the odd pixel rows of a tile one pixel left.
+C1:B35F head Shifts the even pixel rows of a tile one pixel right.
+C1:B392 head Shifts the odd pixel rows of a tile one pixel right.
+C1:B3C7 head Shifts every row of a tile one pixel left.
+C1:B3E6 head Shifts every row of a tile one pixel right.
+C1:B406 head Advances the frame output pointer z:$06 by one 8px tile (32 bytes).
+C1:B411 head Shifts the odd pixel columns of a tile one pixel up.
+C1:B478 head Shifts the even pixel columns of a tile one pixel up.
+C1:B4DF head Shifts the odd pixel columns of a tile one pixel down.
+C1:B546 head Shifts the even pixel columns of a tile one pixel down.
+C1:B5AD head Builds vertical wave frames: transposes the tile, waves it, transposes back.
+C1:B5D4 head Transposes an 8x8 4bpp tile (rows <-> columns).
+C1:B609 head Transposes one bitplane pair of a tile.
+C1:B66E head Transposes one byte column of a bitplane.
+C1:B687 head Builds horizontal wave frames: each row rotated by its phase.
+C1:B6B4 head Waves one tile (both halves).
+C1:B6BF head Waves half a tile.
+C1:B6E9 head Rotates a row by the wave phase.
+# --- sidestepping around corners (C0:EE8C after 6 blocked frames)
+C1:B729 head Turns a blocked actor aside around an obstacle corner: tries the other axis
+C1:B729 head according to its direction. In: X = actor. Entered with jsl; D = $0000.
+C1:B78D head Sidesteps horizontally when the vertical move is blocked: tests the tiles to
+C1:B78D head the left and right and moves toward the free side.
+C1:B810 head Tests whether the tiles to the left are free. Branches to the shared test.
+C1:B81E head Tests whether the tiles to the right are free.
+C1:B82B head Shared: tests a column of tiles for the sidestep.
+C1:B83D head Shared: tests the tiles from the given position.
+C1:B84B head Tests whether the map tile at [$0A],y blocks the sidestep: looks up its
+C1:B84B head collision attributes in [$0D] (shape 3, shape 1/2 matching z:$04, or high
+C1:B84B head nibble $10 = solid). Out: carry set = solid.
+C1:B877 head Sidesteps vertically when the horizontal move is blocked.
+C1:B8F9 head Tests whether the tiles above are free.
+C1:B90A head Tests whether the tiles below are free.
+C1:B91A head Shared: tests a row of tiles for the sidestep.
+C1:B929 head Reverses the actor's vertical speed (bit 7 of ySpeed), clears controllerMask+1
+C1:B929 head and sets the sidestep timer $0A = $20.
+# --- map collision for a movement step (C0:D74F)
+C1:B93E head Tests whether actor X can make this frame's move against the map collision
+C1:B93E head layer; splits it into horizontal, vertical or diagonal tests.
+C1:B93E head   In: X = actor. Out: carry set = blocked. Entered with jsl; D = $0000.
+C1:B9EA head Tests a horizontal step against the tiles at the leading edge.
+C1:BAE2 head Tests a vertical step against the tiles at the leading edge.
+C1:BBE3 head Tests a step by both axes in turn.
+C1:BBFB head Tests a diagonal step.
+C1:BC2C head Not referenced: tests a horizontal then a vertical step (carry set = blocked).
+C1:BC37 head Tests a tile's collision shape (slopes, half tiles) for a vertical step.
+C1:BE15 head Tests a tile's collision shape for a horizontal step.
+# --- generated tile animation, per frame and the 16px (two-tile) modes
+C1:BFE0 head Per-frame update of the generated tile animations: steps each record (7F:8200).
+C1:BFE0 head Entered with jsl.
+C1:C026 head Steps one generated animation record: counts down, copies the next frame.
+C1:C162 head Wide frames: shift the rows left.
+C1:C175 head Wide frames: shift the rows right.
+C1:C188 head Wide frames: shift every row left.
+C1:C195 head Wide frames: shift every row right. Note: the loop (jsr C1:C357 / bne) has no
+C1:C195 head dex; the count must come from the called routine.
+C1:C1A1 head Builds the frames of a 16px (two-tile) generated animation.
+C1:C1EF head Wide: shifts the even rows left.
+C1:C23E head Wide: shifts the odd rows left.
+C1:C28B head Wide: shifts the even rows right.
+C1:C2DA head Wide: shifts the odd rows right.
+C1:C327 head Wide: shifts every row left.
+C1:C357 head Wide: shifts every row right.
+C1:C386 head Wide: mirrors the even rows.
+C1:C3D3 head Wide: mirrors the odd rows.
+C1:C420 head Wide: mirrors the frame.
+C1:C44F head Reverses the bits of a 16-bit word (for mirroring).
+C1:C486 head Advances the frame output pointer z:$06 by one two-tile frame (64 bytes).
+C1:C491 head Wide: shifts the columns up.
+C1:C50A head Wide: shifts the columns down.
+# --- tile expansion (also reached from the C1:3007 frame-macro code; D not fixed)
+C1:C583 head Far (stub C1:8009): expands packed tiles with a given colour set into
+C1:C583 head effectTileBuffer. Entered with jsl, returns with rtl.
+C1:C599 head Expands packed tiles for an actor into its effectTileBuffer slot ($1000 per
+C1:C599 head slot), choosing the expander by colour set 0/1/2. Entered with jsl.
+C1:C5D1 head Tile expander for colour set 0.
+C1:C731 head Tile expander for colour set 1.
+C1:C8A9 head Tile expander for colour set 2.
+# --- palettes and motion
+C1:C9F1 head If palette cycle flag $100 bit 3 is set: loads palette $8D (z:$0C) and sets
+C1:C9F1 head $100 = 8 (continues in Character_SetPaletteCycle). Purpose not known; no name.
+C1:CA04 head Starts or stops a character's palette cycle. In: carry clear = start (palette
+C1:CA04 head $57/$5A/$5D for characters 0/1/2 via z:$0C); carry set = stop and restore the
+C1:CA04 head palette if $100 bit 3 is set. Objects ($0600+) are ignored. Entered with jsl.
+C1:CA4F head Actor_RestorePalettes for actor Y (keeps X and Y).
+C1:CA58 head Resets the attack state when the action mode ($1C) bit 7 is set; skipped for
+C1:CA58 head objects in the $5C bit 7 mode.
+C1:CA6C head Stops actor X: resets an active attack, restores palettes, clears zSpeed,
+C1:CA6C head $41, xSpeed, ySpeed, $13, $67 and sets $30 = $FF. Objects in the $5C bit 7
+C1:CA6C head mode only clear $100/$104. (Name proposed by name-a.)
+C1:CAAC head Restores the actor's palette when $100 bit 7 is set and reloads its base colour
+C1:CAAC head set when $104 bit 7 is set (objects in the $5C bit 7 mode skipped).
+C1:CACD head Clears $1A/$1B and attackLevel, sets $1ED = (100 - agility) / 2 + 50, clears $63.
+C1:CAE7 head Not referenced: redraws objects for the menu, waits for NMI, runs a spell
+C1:CAE7 head effect (Fx_RunSpellEffectFar) and clears OAM. No name until a caller is found.
+C1:CB12 head Far (stub C1:8003): runs one animation-script command. In: A = command,
+C1:CB12 head stacked byte = z:$0C operand. Sets D = $0000, DB = $7E; commands < $B0 go to
+C1:CB12 head AnimScript_ExecCmd1Byte, the rest to AnimScript_ExecCmd2Byte.
+# --- menu call and camera save
+C1:CB38 head Opens a menu from the field: remaps sprite palettes, waits for NMI, calls the
+C1:CB38 head menu (C2:C7DD) with paletteAltSource cleared and applies the result.
+C1:CB38 head   In: X, Y = menu arguments (kept in z:$10/$12). Entered with jsl.
+C1:CB82 head Sets DB = $7E and falls into Oam_RemapSpritePalettes (restores DB on return).
+C1:CB88 head Remaps the palette bits of the sprites in the OAM buffer for the menu.
+C1:CBCB head Far: saves the camera state to cameraSaveState. Entered with jsl.
+C1:CBCF head Far: saves the camera state and copies it to cameraSaveBackup.
+C1:CBEA head Builds cameraSaveState from the event actor's screen position (centred:
+C1:CBEA head -$80, -$70), aligned by $0A80/$0A90, plus the map id.
+C1:CCBA head Stores an entity's tile position ($C80A,x) and facing from its actor ($C802,x).
+C1:CCF5 head Far: copies cameraSaveBackup back to cameraSaveState, sets mapId from it and
+C1:CCF5 head clears doorTargetY.
+C1:CD17 head Far: restores cameraX/Y and drawnX/Y from cameraSaveState.
+# --- party contacts and weapon hits
+C1:CD4E head Per-frame contact tests between the characters and the objects. Skipped
+C1:CD4E head during map changes and party scripts; the $5C bit 7 mode uses C2:0015.
+C1:CD4E head Entered with jsl (Field_MoveActors).
+C1:CDCD head Tests one character against the objects and the map (Party_StrikeMapTile).
+C1:CE59 head Tests a contact only when the actors are near each other. Falls into
+C1:CE59 head Party_TestObjectContact.
+C1:CE62 head Tests the contact between a character and an object: distance, facing,
+C1:CE62 head weapon boxes; latches the contact bits.
+C1:CE72 head Entry with the range already checked.
+C1:D107 head Tests whether the actors face each other; falls into Party_LatchContactBit.
+C1:D107 head Pops its return address on one path (phx/pla/pla).
+C1:D12C head Latches a contact bit for the character. Pops the caller's return address on
+C1:D12C head one path, so the generated code after the jsr calls is mis-traced (see
+C1:D12C head docs/handoff/names-name-i.md).
+C1:D14A head Tests actor X's weapon box ($C0/$C2) against actor Y's hurt box; on overlap
+C1:D14A head queues sound $80 and records the hit (pendingHits).
+C1:D285 head Queues sound A for the actor's screen position unless a sound is queued
+C1:D285 head (queuedSound bit 7). Continues in Actor_ScreenXToPan.
+C1:D28F head Far: Field_QueueActorSoundIfIdle.
+C1:D293 head Strikes the map tile under the character's weapon box: picks the test offset
+C1:D293 head by fieldFramePhase and marks the row for redraw (pendingRowFlags/Offset).

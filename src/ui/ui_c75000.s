@@ -2579,7 +2579,7 @@ FileMenu_StartOrContinue:
     ldx #$0100
     lda #$00
 @clearFlags:
-    sta a:$CEFF,x
+    sta a:.loword(cameraSaveBackup+255),x
     dex
     bne @clearFlags
     php

@@ -254,7 +254,7 @@ sub_C201F9:
     stz a:$0060,x
     and #$1FFF
     tax
-    jsl sub_C1800F
+    jsl Stub_Spell_CastFar
 @loc_C20233:
     stz a:$0360
 @loc_C20236:
@@ -336,12 +336,12 @@ sub_C20266:
     lda #$0040
     sta a:DASL6
     sta a:DASL7
-    lda f:$7E0E7D,x
+    lda f:$7E0000+tileStreamList+637,x
     sta a:A1TL6
     clc
     adc #$0200
     sta a:A1TL7
-    lda f:$7E0E7F,x
+    lda f:$7E0000+tileStreamList+639,x
     sta a:VMADDL
     ldx #$40
     stx a:MDMAEN
@@ -1717,7 +1717,7 @@ sub_C20C11:
     pha
     jsr sub_C20C1B
     pla
-    jsl sub_C18000
+    jsl Stub_Event_TriggerFarResetDP
     rts
 
 sub_C20C1B:
@@ -1906,7 +1906,7 @@ sub_C20D53:
     beq @loc_C20D65
     ldx #$0003
 @loc_C20D65:
-    lda a:$0E60,x
+    lda a:tileStreamList+608,x
     beq @loc_C20D74
     inx
     cpx #$0009
@@ -1918,7 +1918,7 @@ sub_C20D53:
 @loc_C20D74:
     .a8
     lda #$01
-    sta a:$0E60,x
+    sta a:tileStreamList+608,x
     rep #$20
     .a16
     txa
@@ -1948,7 +1948,7 @@ sub_C20D53:
     rts
 
 sub_C20DB2:
-    stz a:$0E69
+    stz a:tileStreamList+617
     sep #$20
     .a8
     lda a:fieldFramePhase
@@ -1961,7 +1961,7 @@ sub_C20DB2:
     ldx #$0000
 
 loc_C20DC7:
-    lda a:$0E60,x
+    lda a:tileStreamList+608,x
     beq loc_C20E39
     phx
     rep #$20
@@ -2180,7 +2180,7 @@ sub_C20F27:
     and #$1FFF
     tax
     lda z:$46
-    jsl sub_C18015
+    jsl Actor_ShowNumberFar
 @loc_C20F58:
     rts
 

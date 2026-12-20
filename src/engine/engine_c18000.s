@@ -6,32 +6,45 @@
 
 .segment "BANK_01"
 
-.export sub_C18000, sub_C18003, sub_C18009, sub_C1800F, sub_C18015, sub_C18089, sub_C180BA
-.export sub_C1818F, sub_C1833A, sub_C1859B, sub_C185D8, sub_C185E4, sub_C1864D, sub_C186C6
-.export sub_C18707, sub_C188C7
+.export Stub_Event_TriggerFarResetDP, Stub_AnimScript_ExecCmdFar, Stub_Gfx_ExpandTilesWithColorSet
+.export Stub_Spell_CastFar, Actor_ShowNumberFar, Actor_UpdateCombatIfActive, Actor_RunCombatUpdate
+.export Effect_UpdateAnimation, Effect_UpdateMotion, Actor_LoadColorSet, Actor_LoadEffectColorSet
+.export Actor_LoadBaseColorSetFar, Effect_LoadCommonTilesFar, Item_LoadEffectTiles
+.export Spell_StartEffect, Spell_StartCasting
 
-sub_C18000:
+; Stub: jmp Event_TriggerFarResetDP (C1:E753). Called by the orb/mana-magic
+; code and treasure code to start an event (A = event id).
+Stub_Event_TriggerFarResetDP:
     jmp Event_TriggerFarResetDP
 
-sub_C18003:
-    jmp sub_C1CB12
+; Stub: jmp AnimScript_ExecCmdFar.
+Stub_AnimScript_ExecCmdFar:
+    jmp AnimScript_ExecCmdFar
 
-sub_C18006:
-    jmp sub_C1C599
+; Stub: jmp Gfx_ExpandTilesForActor. No caller found in the ROM.
+Stub_Gfx_ExpandTilesForActor:
+    jmp Gfx_ExpandTilesForActor
 
-sub_C18009:
-    jmp sub_C1C583
+; Stub: jmp Gfx_ExpandTilesWithColorSet (module_e_1 / weapon tile code).
+Stub_Gfx_ExpandTilesWithColorSet:
+    jmp Gfx_ExpandTilesWithColorSet
 
-sub_C1800C:
-    jmp sub_C18052
+; Stub: jmp Actor_StartActionAnim. No direct jsl found; kept with the table.
+Stub_Actor_StartActionAnim:
+    jmp Actor_StartActionAnim
 
-sub_C1800F:
-    jmp sub_C1806F
+; Stub: jmp Spell_CastFar.
+Stub_Spell_CastFar:
+    jmp Spell_CastFar
 
-sub_C18012:
-    jmp sub_C1803D
+; Stub: jmp Map_DrawScreenFarResetDP. No direct jsl found; kept with the table.
+Stub_Map_DrawScreenFarResetDP:
+    jmp Map_DrawScreenFarResetDP
 
-sub_C18015:
+; Starts a damage/heal number pop-up over an actor, unless partyScriptControl
+; bit 7 is set. In: A = colour set, X = actor, Y = number. Entered with jsl;
+; sets D = $0000, DB = $7E and restores both. Sets $E061,x = 1.
+Actor_ShowNumberFar:
     jmp @loc_C18018
 @loc_C18018:
     php
@@ -44,24 +57,25 @@ sub_C18015:
     pha
     pha
     pld
-    bit z:$F1
+    bit z:partyScriptControl
     bmi @loc_C18039
     lda #$7E
     pha
     plb
     xba
-    sta a:$E04F,x
+    sta a:.loword(actors+Actor::effectColorSet),x
     lda #$01
     sta a:$E061,x
     sty z:$1E
-    jsr sub_C1810E
+    jsr Effect_StartNumberPopup
 @loc_C18039:
     plb
     pld
     plp
     rtl
 
-sub_C1803D:
+; Far wrapper (via the stub at C1:8012): D = $0000, then draws the map screen.
+Map_DrawScreenFarResetDP:
     php
     phb
     phd
@@ -79,15 +93,17 @@ sub_C1803D:
     plp
     rtl
 
-sub_C18052:
+; Far wrapper (via C1:800C): D = $0000, DB = $7E, then starts an action
+; animation for actor X.
+Actor_StartActionAnim:
     php
     phy
     sep #$20
     .a8
     sta a:$E011,x
-    stz a:$E006,x
-    stz a:$E007,x
-    jsr sub_C1CA6C
+    stz a:.loword(actors+Actor::xSpeed),x
+    stz a:.loword(actors+Actor::ySpeed),x
+    jsr Actor_StopMotion
     lda #$40
     sta a:$E01C,x
     lda #$80
@@ -96,7 +112,8 @@ sub_C18052:
     plp
     rtl
 
-sub_C1806F:
+; Far wrapper (via C1:800F): D = $0000, DB = $7E, then starts a spell cast.
+Spell_CastFar:
     php
     phb
     phd
@@ -109,37 +126,42 @@ sub_C1806F:
     .a16
     lda #$0000
     tcd
-    jsr sub_C188C7
-    jsl sub_C18707
+    jsr Spell_StartCasting
+    jsl Spell_StartEffect
     pld
     plb
     plp
     rtl
 
-sub_C18089:
+; Per-frame combat update gate, called from the actor animation update
+; (C0:F4CB). Returns at once while a map change, partyScriptControl bit 7,
+; mapChangeFlags bit 2 or $52 is active, and for the actors held by a running
+; event. Objects ($0600+) only run on 3-object battle maps (mapEntityMode bit 7).
+; In: X = actor, D = $0000. Falls through into Actor_RunCombatUpdate with A = 0.
+Actor_UpdateCombatIfActive:
     sep #$20
     .a8
     lda z:$52
-    ora z:$FF
+    ora z:mapChangeState
     bne @loc_C180B7
-    lda z:$F1
+    lda z:partyScriptControl
     bmi @loc_C180B7
-    lda z:$E8
+    lda z:mapChangeFlags
     and #$04
     bne @loc_C180B7
-    lda z:$D0
+    lda z:eventState
     beq @loc_C180AE
     .i16
     cpx #$0600
     bcc @loc_C180AA
-    cpx z:$3A
+    cpx z:eventOtherActor
     bne @loc_C180AE
     beq @loc_C180B7
 @loc_C180AA:
-    cpx z:$D4
+    cpx z:eventTriggerActor
     beq @loc_C180B7
 @loc_C180AE:
-    bit z:$ED
+    bit z:mapEntityMode
     bmi @loc_C180B8
     cpx #$0600
     bcc @loc_C180B8
@@ -148,80 +170,88 @@ sub_C18089:
 @loc_C180B8:
     lda #$00
 
-sub_C180BA:
+; Runs Combat_UpdateActor (C0:002D) for actor X and acts on its event code:
+; 0 = nothing; 1 = show a number (Y = value, X returned = colour set);
+; 2 = hit reaction: action id = B | $80, stop motion, $1C = $40, $30 = $FF;
+; 3 = redraw the HUD numbers; 4 = apply refresh flags (A bits 0-3).
+; In: X = actor. Entered with jsl; returns with rtl.
+Actor_RunCombatUpdate:
     phx
     jsl sub_C0002D
     sep #$20
     .a8
     cmp #$00
-    beq @loc_C1810C
+    beq @done
     cmp #$01
-    bne @loc_C180D4
+    bne @notNumber
     txa
     plx
-    sta a:$E04F,x
+    sta a:.loword(actors+Actor::effectColorSet),x
     sty z:$1E
-    jsr sub_C1810E
+    jsr Effect_StartNumberPopup
     rtl
-@loc_C180D4:
-    cmp #$02
-    bne @loc_C180F3
+@notNumber:
+    cmp #$02                            ; code 2: hit reaction
+    bne @notReaction
     plx
     xba
     ora #$80
     sta a:$E011,x
-    jsr sub_C1CA58
+    jsr Actor_ResetAttackIfActive
     lda #$40
     sta a:$E01C,x
-    stz a:$E006,x
-    stz a:$E007,x
+    stz a:.loword(actors+Actor::xSpeed),x
+    stz a:.loword(actors+Actor::ySpeed),x
     lda #$FF
     sta a:$E030,x
     rtl
-@loc_C180F3:
-    cmp #$03
-    bne @loc_C180FE
+@notReaction:
+    cmp #$03                            ; code 3: HUD numbers changed
+    bne @notHudChange
     jsr Hud_RedrawNumbers
     rep #$10
     .i16
     plx
 @loc_C180FD:
     rtl
-@loc_C180FE:
-    cmp #$04
-    bne @loc_C1810C
+@notHudChange:
+    cmp #$04                            ; code 4: refresh flags in the low nibble
+    bne @done
     txa
     plx
     bit #$0F
     beq @loc_C180FD
-    jsr sub_C1939C
+    jsr Actor_ApplyRefreshFlags
     rtl
-@loc_C1810C:
+@done:
     plx
     rtl
 
-sub_C1810E:
+; Starts the number pop-up effect (EFFECT_NUMBER) on actor X; loads the digit
+; tiles first if no effect was running, then builds the number tiles. Returns
+; at once if another effect is running. In: X = actor, z:$1E = number.
+Effect_StartNumberPopup:
     stx z:$14
     sep #$20
     .a8
-    lda a:$E060,x
+    lda a:.loword(actors+Actor::effectState),x
     beq @loc_C1811C
-    cmp #$40
+    cmp #EFFECT_NUMBER
     beq @loc_C1811F
     rts
 @loc_C1811C:
-    jsr sub_C185F1
+    jsr Effect_LoadDigitTiles
 @loc_C1811F:
     ldx z:$14
-    jsr sub_C185D8
+    jsr Actor_LoadEffectColorSet
     rep #$10
     .i16
     ldx z:$14
     sep #$20
     lda #$03
-    sta a:$E084,x
-    lda #$40
-    sta a:$E060,x
+    sta a:.loword(actors+Actor::effectPieceCount),x
+    lda #EFFECT_NUMBER
+    sta a:.loword(actors+Actor::effectState),x
     rep #$20
     .a16
     lda a:$E092,x
@@ -245,13 +275,13 @@ sub_C1810E:
     lda #$0004
     sta a:$E0D8,x
     stz a:$E118,x
-    lda a:$E074,x
+    lda a:.loword(actors+Actor::typeRecord+4),x
     and #$007F
     sta a:$E11A,x
     lda #$2808
     sta a:$E11C,x
     stz a:$E11E,x
-    jsr sub_C18425
+    jsr Effect_BuildNumberTiles
     cpx #$0600
     bcs @loc_C1818A
     jsr Hud_RedrawNumbers
@@ -260,29 +290,34 @@ sub_C1810E:
     ldx z:$14
     rts
 
-sub_C1818F:
+; Per-frame effect animation, chosen by effectState bits 5-7: casting
+; animation, missiles or effect on target. In: A = effectState, X = actor.
+; Entered with jsl (C0:F1EC).
+Effect_UpdateAnimation:
     sep #$20
     .a8
     stz a:$E00C,x
-    and #$E0
-    cmp #$80
+    and #EFFECT_STATE_MASK
+    cmp #EFFECT_CAST_ANIM
     bne @loc_C1819E
-    jsr sub_C18245
+    jsr Effect_AnimateCaster
     rtl
 @loc_C1819E:
-    cmp #$E0
+    cmp #EFFECT_MISSILES
     bne @loc_C181A6
-    jsr sub_C1824E
+    jsr Effect_AnimateMissiles
     rtl
 @loc_C181A6:
-    cmp #$C0
+    cmp #EFFECT_ON_TARGET
     bne @loc_C181AE
-    jsr sub_C181AF
+    jsr Effect_AnimateOnTarget
     rtl
 @loc_C181AE:
     rtl
 
-sub_C181AF:
+; Effect on target (EFFECT_ON_TARGET): steps the effect script, moves the
+; target, and when the script ends restores the target's saved state.
+Effect_AnimateOnTarget:
     lda a:$E110,x
     .a8
     cmp #$05
@@ -291,19 +326,19 @@ sub_C181AF:
     beq @loc_C181BC
     rts
 @loc_C181BC:
-    jsr sub_C18276
+    jsr Effect_StepScript
     bcs @loc_C181C2
     rts
 @loc_C181C2:
     sep #$20
     lda a:$E121,x
     pha
-    stz a:$E060,x
+    stz a:.loword(actors+Actor::effectState),x
     stz a:$E00C,x
-    stz a:$E084,x
+    stz a:.loword(actors+Actor::effectPieceCount),x
     txy
-    jsr sub_C181F2
-    jsr sub_C18DAB
+    jsr Effect_RestoreTargetState
+    jsr Effect_RestoreActorGraphics
     sep #$20
     pla
     cmp #$06
@@ -317,15 +352,17 @@ sub_C181AF:
 @loc_C181ED:
     sep #$20
     .a8
-    stz z:$E0
+    stz z:doorMode
 @loc_C181F1:
     rts
 
-sub_C181F2:
+; Ends the on-target effect: restores the actor fields saved at $121-$135,
+; graphics and colour set, and clears effectState.
+Effect_RestoreTargetState:
     phx
     phy
     tyx
-    ldy a:$E10C,x
+    ldy a:.loword(actors+Actor::pendingSpellCaster),x
     lda a:$E118,x
     .a8
     cmp #$01
@@ -339,13 +376,13 @@ sub_C181F2:
     ply
     plx
     sep #$20
-    jsr sub_C1CA4F
+    jsr Actor_RestorePalettesOfY
     lda a:$E128,y
     sta a:$E01C,y
     lda a:$E129,y
-    sta a:$E05D,y
+    sta a:.loword(actors+Actor::animCallActive),y
     lda #$FF
-    sta a:$E008,y
+    sta a:.loword(actors+Actor::zSpeed),y
     rep #$20
     .a16
     lda a:$E12E,y
@@ -353,85 +390,90 @@ sub_C181F2:
     lda a:$E124,y
     sta a:$E106,y
     lda a:$E134,y
-    sta a:$E006,y
+    sta a:.loword(actors+Actor::xSpeed),y
     lda a:$E122,y
-    sta a:$E008,y
+    sta a:.loword(actors+Actor::zSpeed),y
     lda a:$E12A,y
-    sta a:$E05E,y
+    sta a:.loword(actors+Actor::animReturnPos),y
     rts
 
-sub_C18245:
-    jsr sub_C18276
+; Character cast animation (EFFECT_CAST_ANIM): steps the effect script.
+Effect_AnimateCaster:
+    jsr Effect_StepScript
     bcs @loc_C1824B
     rts
 @loc_C1824B:
-    jmp sub_C18775
+    jmp Spell_LaunchMissiles
 
-sub_C1824E:
-    jsr sub_C18276
+; Missile effect (EFFECT_MISSILES): steps the script and updates the missiles.
+Effect_AnimateMissiles:
+    jsr Effect_StepScript
     bcs @loc_C1825E
     lda a:$E110,x
     .a8
     cmp #$04
     bne @loc_C1825D
-    brl sub_C18B26
+    brl Spell_RotateMissiles
 @loc_C1825D:
     rts
 @loc_C1825E:
     rep #$20
     .a16
-    lda a:$E0FE,x
-    sta a:$E0FC,x
+    lda a:.loword(actors+Actor::effectScriptStart),x
+    sta a:.loword(actors+Actor::effectScriptPtr),x
     sep #$20
     .a8
     lda a:$E110,x
     cmp #$04
-    bne sub_C1824E
-    jsr sub_C1894D
+    bne Effect_AnimateMissiles
+    jsr Spell_SteerMissiles
     sep #$20
-    bra sub_C1824E
+    bra Effect_AnimateMissiles
 
-sub_C18276:
+; Steps actor X's effect script (bank $D1, effectScriptPtr): waits animDelay
+; frames, reads a frame byte (< $F0) or runs a command byte. Out: carry set =
+; script ended.
+Effect_StepScript:
     .a8
     lda #$D1
     sta z:$02
-    lda a:$E012,x
+    lda a:.loword(actors+Actor::animDelay),x
     beq @loc_C18285
     dec a
-    sta a:$E012,x
+    sta a:.loword(actors+Actor::animDelay),x
     clc
     rts
 @loc_C18285:
     rep #$20
     .a16
-    lda a:$E0FC,x
+    lda a:.loword(actors+Actor::effectScriptPtr),x
     sta z:$00
-@loc_C1828C:
+@nextCommand:
     sep #$20
     .a8
     lda [$00]
     bpl @loc_C18297
-    jsr sub_C182F9
-    bcs @loc_C1828C
+    jsr Effect_ExecScriptCommand
+    bcs @nextCommand
 @loc_C18297:
     sep #$20
-    lda a:$E060,x
-    cmp #$C0
-    bne @loc_C182B4
+    lda a:.loword(actors+Actor::effectState),x
+    cmp #EFFECT_ON_TARGET
+    bne @frameByte
     rep #$20
     .a16
-    lda a:$E006,x
+    lda a:.loword(actors+Actor::xSpeed),x
     sta a:$E11C,x
     lda a:$E036,x
     sta a:$E11E,x
-    stz a:$E006,x
+    stz a:.loword(actors+Actor::xSpeed),x
     stz a:$E036,x
-@loc_C182B4:
+@frameByte:
     rep #$20
     lda z:$00
     inc a
     inc a
-    sta a:$E0FC,x
+    sta a:.loword(actors+Actor::effectScriptPtr),x
     sep #$20
     .a8
     inc a:$E00C,x
@@ -449,10 +491,10 @@ sub_C18276:
     bcc @loc_C182D6
     lda #$00
 @loc_C182D6:
-    sta a:$E012,x
+    sta a:.loword(actors+Actor::animDelay),x
     xba
     cmp #$FF
-    beq @loc_C182EE
+    beq @endFrame
     rep #$20
     .a16
     and #$00FF
@@ -463,35 +505,38 @@ sub_C18276:
     stz a:$E025,x
     clc
     rts
-@loc_C182EE:
+@endFrame:
     stz a:$E00C,x
-    stz a:$E084,x
+    stz a:.loword(actors+Actor::effectPieceCount),x
     clc
     rts
 
-sub_C182F6:
+; Exit for a finished effect script: sets carry and returns.
+Effect_ExitScriptEnded:
     ply
     sec
     rts
 
-sub_C182F9:
+; Runs an effect script command ($F0-$FF): loop start, loop back, sub-script
+; call/return (animCallActive, animReturnPos), end.
+Effect_ExecScriptCommand:
     .a8
     cmp #$FF
-    bne @loc_C18316
+    bne @notEnd
     lda #$00
-    sta a:$E012,x
-    lda a:$E05D,x
+    sta a:.loword(actors+Actor::animDelay),x
+    lda a:.loword(actors+Actor::animCallActive),x
     beq @loc_C18313
-    stz a:$E05D,x
+    stz a:.loword(actors+Actor::animCallActive),x
     rep #$20
     .a16
-    lda a:$E05E,x
+    lda a:.loword(actors+Actor::animReturnPos),x
     sta z:$00
     sec
     rts
 @loc_C18313:
-    brl sub_C182F6
-@loc_C18316:
+    brl Effect_ExitScriptEnded
+@notEnd:
     .a8
     cmp #$B0
     bcs @loc_C18320
@@ -515,49 +560,55 @@ sub_C182F9:
     sec
     rts
 
-sub_C1833A:
+; Per-frame motion of an actor's effect: number pop-up rise, missile or
+; on-target movement, chosen by effectState. In: X = actor. Entered with jsl.
+Effect_UpdateMotion:
     sep #$20
     .a8
-    lda a:$E060,x
-    and #$E0
-    cmp #$40
-    beq @loc_C18355
-    cmp #$E0
+    lda a:.loword(actors+Actor::effectState),x
+    and #EFFECT_STATE_MASK
+    cmp #EFFECT_NUMBER
+    beq @numberBounce
+    cmp #EFFECT_MISSILES
     bne @loc_C1834D
-    jsr sub_C18D80
+    jsr Spell_UpdateMissiles
     rtl
 @loc_C1834D:
-    cmp #$C0
+    cmp #EFFECT_ON_TARGET
     bne @loc_C18354
-    jsr sub_C191E1
+    jsr Effect_MoveOnTarget
 @loc_C18354:
     rtl
-@loc_C18355:
+@numberBounce:
     lda a:$E11F,x
     bne @loc_C18376
     lda a:$E11E,x
     clc
     adc a:$E11C,x
     sta a:$E11E,x
-    bne loc_C18381
+    bne Effect_PositionNumberPopup
     asl a:$E11C,x
     lda a:$E11D,x
     lsr a
     sta a:$E11D,x
     cmp #$02
-    bcs loc_C18381
+    bcs Effect_PositionNumberPopup
     lda #$FF
 @loc_C18376:
     sec
     sbc #$07
     sta a:$E11F,x
-    bcc loc_C183F9
-    bra sub_C183DB
+    bcc Effect_EndNumberPopup
+    bra Effect_CloseNumberDigits
 
+; Lone rtl; nothing branches or jumps here.
 sub_C18380:
     rtl
 
-loc_C18381:
+; Moves the number pop-up along an arc: offset = sine (C0:FD22, phase $11E) *
+; amplitude $11D, stored in $11A. Reached by jmp from Effect_UpdateMotion (jsl
+; frame), so it returns with rtl.
+Effect_PositionNumberPopup:
     lda a:$E11E,x
     bpl @loc_C18388
     .a8
@@ -593,7 +644,7 @@ loc_C18381:
     eor #$FFFF
     inc a
     sta a:$E11A,x
-    lda a:$E074,x
+    lda a:.loword(actors+Actor::typeRecord+4),x
     and #$007F
     clc
     adc a:$E11A,x
@@ -605,10 +656,12 @@ loc_C18381:
     sta a:$E0D1,x
     lsr a
     sta a:$E0D9,x
-    jsr sub_C18564
+    jsr Effect_LoadNumberColors
     rtl
 
-sub_C183DB:
+; Pop-up digit spacing: while A < $38, moves $D0 up and $D8 down toward $D4, then
+; reloads the number colours. Returns with rtl (Effect_UpdateMotion frame).
+Effect_CloseNumberDigits:
     .a8
     cmp #$38
     bcs @loc_C183F5
@@ -622,16 +675,19 @@ sub_C183DB:
     beq @loc_C183F5
     dec a:$E0D8,x
 @loc_C183F5:
-    jsr sub_C18564
+    jsr Effect_LoadNumberColors
     rtl
 
-loc_C183F9:
+; Ends the number pop-up: clears $0C, pendingHits, effectState and the piece
+; count. Objects in the $5C bit 7 mode get byte $01 = 1; others get $0C = 1,
+; their base colour set back and their stream entries cleared. Returns with rtl.
+Effect_EndNumberPopup:
     sep #$20
     .a8
     stz a:$E00C,x
-    stz a:$E059,x
-    stz a:$E060,x
-    stz a:$E084,x
+    stz a:.loword(actors+Actor::pendingHits),x
+    stz a:.loword(actors+Actor::effectState),x
+    stz a:.loword(actors+Actor::effectPieceCount),x
     bit z:$5C
     bpl @loc_C18416
     .i16
@@ -644,13 +700,15 @@ loc_C183F9:
     lda #$01
     sta a:$E00C,x
     stx z:$14
-    jsl sub_C185E4
-    jsr sub_C1852B
+    jsl Actor_LoadBaseColorSetFar
+    jsr Effect_ClearStreamEntries
     rtl
 
-sub_C18425:
-    jsr sub_C184C9
-    jsr sub_C1852B
+; Builds the tile stream entries for the digits of z:$1E. Numbers below 50 and
+; 200 select different digit styles. In: X = actor.
+Effect_BuildNumberTiles:
+    jsr Effect_SplitNumberDigits
+    jsr Effect_ClearStreamEntries
     rep #$30
     .a16
     .i16
@@ -664,7 +722,7 @@ sub_C18425:
     lda z:$1E
     cmp #$0032
     bcs @loc_C18440
-    bra @loc_C18493
+    bra @smallDigits
 @loc_C18440:
     cmp #$00C8
     bcs @loc_C1844D
@@ -719,7 +777,7 @@ sub_C18425:
     sta a:$0014,y
 @loc_C18492:
     rts
-@loc_C18493:
+@smallDigits:
     lda z:$08
     clc
     adc #$0500
@@ -759,7 +817,10 @@ sub_C18425:
 @loc_C184C8:
     rts
 
-sub_C184C9:
+; Splits z:$1E into decimal digits with the divider (z:$00 = ones, z:$02 =
+; tens, z:$04 = hundreds, $CB00 = blank). Exits through Effect_CenterOneDigit
+; or Effect_OffsetThreeDigits for 1 or 2 digit numbers.
+Effect_SplitNumberDigits:
     rep #$20
     .a16
     lda #$CB00
@@ -769,27 +830,31 @@ sub_C184C9:
     sta f:WRDIVL
     sep #$20
     .a8
-    jsr sub_C18503
+    jsr Math_DivideLoadedBy10
     sta z:$00
     stz z:$01
     lda f:RDDIVL
-    beq loc_C18516
-    jsr sub_C184F9
+    beq Effect_CenterOneDigit
+    jsr Math_DivideByteBy10
     sta z:$02
     stz z:$03
     lda f:RDDIVL
-    beq loc_C18522
+    beq Effect_OffsetThreeDigits
     sta z:$04
     stz z:$05
     rts
 
-sub_C184F9:
+; Divides the 8-bit quotient in RDDIVL by 10. Out: A = remainder. Falls into
+; Math_DivideLoadedBy10.
+Math_DivideByteBy10:
     sta f:WRDIVL
     .a8
     lda #$00
     sta f:WRDIVH
 
-sub_C18503:
+; Divides the dividend already in WRDIVL/H by 10 (hardware divider) and waits.
+; Out: A = remainder (RDMPYL), quotient in RDDIVL.
+Math_DivideLoadedBy10:
     .a8
     lda #$0A
     sta f:WRDIVB
@@ -804,7 +869,8 @@ sub_C18503:
     lda f:RDMPYL
     rts
 
-loc_C18516:
+; One digit: centres it in the pop-up.
+Effect_CenterOneDigit:
     rep #$20
     .a16
     lda z:$00
@@ -813,17 +879,19 @@ loc_C18516:
     sta z:$00
     rts
 
-loc_C18522:
+; Two digits: offsets them so they stay centred.
+Effect_OffsetThreeDigits:
     rep #$20
     .a16
     lda #$FFFC
     sta a:$E118,x
     rts
 
-sub_C1852B:
+; Clears actor X's effect entries in tileStreamList (effectStreamPtr).
+Effect_ClearStreamEntries:
     rep #$20
     .a16
-    ldy a:$E06C,x
+    ldy a:.loword(actors+Actor::effectStreamPtr),x
     lda #$CB00
     sta a:$0000,y
     sta a:$0002,y
@@ -843,7 +911,9 @@ sub_C1852B:
     sta a:$001E,y
     rts
 
-sub_C18564:
+; Loads the number colours into the actor's palette row. Falls into
+; Actor_LoadColorSet.
+Effect_LoadNumberColors:
     sep #$20
     .a8
     lda a:$E11F,x
@@ -876,15 +946,17 @@ sub_C18564:
 @loc_C18596:
     lda #$02
 @loc_C18598:
-    ora a:$E04F,x
+    ora a:.loword(actors+Actor::effectColorSet),x
 
-sub_C1859B:
+; Copies colour set A (D1:F600 + A * 10, 5 colours) into spritePaletteShadow at
+; the actor's colorSetOffset. In: A = colour set, X = actor.
+Actor_LoadColorSet:
     phx
     sta f:WRMPYA
     .a8
     lda #$0A
     sta f:WRMPYB
-    ldy a:$E0FA,x
+    ldy a:.loword(actors+Actor::colorSetOffset),x
     nop
     rep #$20
     .a16
@@ -905,26 +977,29 @@ sub_C1859B:
     .a8
     rts
 
-sub_C185D8:
+; Loads actor z:$14's effectColorSet. Jumps to Actor_LoadColorSet.
+Actor_LoadEffectColorSet:
     rep #$10
     .i16
     sep #$20
     .a8
     ldx z:$14
-    lda a:$E04F,x
-    jmp sub_C1859B
+    lda a:.loword(actors+Actor::effectColorSet),x
+    jmp Actor_LoadColorSet
 
-sub_C185E4:
+; Far: loads actor z:$14's baseColorSet. Entered with jsl.
+Actor_LoadBaseColorSetFar:
     rep #$10
     .i16
     sep #$20
     .a8
     ldx z:$14
-    lda a:$E069,x
-    jsr sub_C1859B
+    lda a:.loword(actors+Actor::baseColorSet),x
+    jsr Actor_LoadColorSet
     rtl
 
-sub_C185F1:
+; Loads the digit tiles for a number pop-up into effectTileBuffer.
+Effect_LoadDigitTiles:
     rep #$30
     .a16
     .i16
@@ -935,10 +1010,12 @@ sub_C185F1:
     sta z:$00
     ldy #$F100
     lda #$00D1
-    jsl sub_C1C599
+    jsl Gfx_ExpandTilesForActor
     rts
 
-sub_C1860A:
+; Loads the caster's spell-effect tiles (spellId and $111). Jumps on to the
+; common tiles.
+Spell_LoadCasterTiles:
     rep #$30
     .a16
     .i16
@@ -959,10 +1036,11 @@ sub_C1860A:
     lda #$0000
     sta z:$00
     lda #$00D0
-    jsl sub_C1C599
-    jmp sub_C185D8
+    jsl Gfx_ExpandTilesForActor
+    jmp Actor_LoadEffectColorSet
 
-sub_C18634:
+; Loads the effect tiles shared by all effects into the actor's tile block.
+Effect_LoadCommonTiles:
     rep #$30
     .a16
     .i16
@@ -973,15 +1051,18 @@ sub_C18634:
     sta z:$00
     ldy #$BA00
     lda #$00D4
-    jsl sub_C1C599
+    jsl Gfx_ExpandTilesForActor
     rts
 
-sub_C1864D:
-    jsr sub_C18634
-    jsr sub_C185D8
+; Far: Effect_LoadCommonTiles. Entered with jsl.
+Effect_LoadCommonTilesFar:
+    jsr Effect_LoadCommonTiles
+    jsr Actor_LoadEffectColorSet
     rtl
 
-sub_C18654:
+; Loads a block of effect tiles: A = tile index (bits 0-6, $40 bytes each),
+; B = source bank/offset selector. In: X = actor.
+Spell_LoadEffectTiles:
     stx z:$14
     rep #$20
     .a16
@@ -1019,7 +1100,8 @@ sub_C18654:
     tax
     lda f:Stats_Spells,x
 
-loc_C18686:
+; Second entry: loads tiles from a 16-bit word in A (C1:86C6).
+Gfx_LoadEffectTilesByWord:
     ldx z:$14
     pha
     .a16
@@ -1033,41 +1115,46 @@ loc_C18686:
     tay
     pla
     bit #$0800
-    bne @loc_C186AF
+    bne @withCommonTiles
     lda #$007F
     sta z:$08
     lda #$0000
     sta z:$00
     lda #$00D4
-    jsl sub_C1C599
+    jsl Gfx_ExpandTilesForActor
     ldx z:$14
     rts
-@loc_C186AF:
+@withCommonTiles:
     lda #$0040
     sta z:$08
     lda #$0000
     sta z:$00
     lda #$00D4
-    jsl sub_C1C599
-    jsr sub_C18634
+    jsl Gfx_ExpandTilesForActor
+    jsr Effect_LoadCommonTiles
     ldx z:$14
     rts
 
-sub_C186C6:
+; Loads an item's effect tiles: word from D0:4158 + X. In: Y = actor.
+Item_LoadEffectTiles:
     rep #$20
     .a16
     sty z:$14
     lda f:data_D04158,x
-    jmp loc_C18686
+    jmp Gfx_LoadEffectTilesByWord
 
-sub_C186D1:
+; Builds A = $111 (high) / spellId (low) for actor X. Falls into
+; Spell_GetEffectBlockOffset.
+Spell_GetCasterEffectBlock:
     sep #$20
     .a8
     lda a:$E111,x
     xba
-    lda a:$E170,x
+    lda a:.loword(actors+Actor::spellId),x
 
-sub_C186DA:
+; Converts an effect block number (A low = index, A high = kind) into a
+; tile offset in z:$18 and a bank selector.
+Spell_GetEffectBlockOffset:
     rep #$20
     .a16
     pha
@@ -1101,29 +1188,32 @@ sub_C186DA:
     ora z:$18
     rts
 
-sub_C18707:
+; Starts a spell's effect on the caster (EFFECT_CAST_ANIM) or straight on its
+; target(s): reads the spell record (Stats_Spells), loads effect tiles and
+; script. In: X = caster. Entered with jsl.
+Spell_StartEffect:
     sep #$20
     .a8
-    stz a:$E012,x
+    stz a:.loword(actors+Actor::animDelay),x
     stz a:$E025,x
-    stz a:$E084,x
-    bit z:$F1
+    stz a:.loword(actors+Actor::effectPieceCount),x
+    bit z:partyScriptControl
     bpl @loc_C1871A
-    stz a:$E060,x
+    stz a:.loword(actors+Actor::effectState),x
     rtl
 @loc_C1871A:
     .i16
     cpx #$0600
-    bcc @loc_C18723
-    jsr sub_C18775
+    bcc @character
+    jsr Spell_LaunchMissiles
     rtl
-@loc_C18723:
+@character:
     stx z:$14
-    jsr sub_C18898
+    jsr Spell_SetMissileStartOffset
     sep #$20
-    lda #$80
-    sta a:$E060,x
-    lda a:$E170,x
+    lda #EFFECT_CAST_ANIM
+    sta a:.loword(actors+Actor::effectState),x
+    lda a:.loword(actors+Actor::spellId),x
     txy
     rep #$20
     .a16
@@ -1137,8 +1227,8 @@ sub_C18707:
     tax
     rep #$20
     lda f:Stats_Spells,x
-    sta a:$E0FC,y
-    lda a:$E177,y
+    sta a:.loword(actors+Actor::effectScriptPtr),y
+    lda a:.loword(actors+Actor::spellSpirit),y
     and #$0007
     asl a
     asl a
@@ -1157,125 +1247,128 @@ sub_C18707:
     lsr a
 @loc_C18769:
     ora #$F0
-    sta a:$E04F,y
+    sta a:.loword(actors+Actor::effectColorSet),y
     tyx
     rep #$20
     .a16
-    jsr sub_C1860A
+    jsr Spell_LoadCasterTiles
     rtl
 
-sub_C18775:
+; Launches the missiles of a spell (EFFECT_MISSILES on the missile actor).
+Spell_LaunchMissiles:
     stx z:$14
     sep #$20
     .a8
-    stz a:$E012,x
-    stz a:$E084,x
-    jsr sub_C18B82
+    stz a:.loword(actors+Actor::animDelay),x
+    stz a:.loword(actors+Actor::effectPieceCount),x
+    jsr Spell_SetupMissiles
     bcs @loc_C18787
-    jmp sub_C18C96
+    jmp Spell_HitAllTargets
 @loc_C18787:
     sep #$20
     lda a:$E111,x
     xba
-    lda a:$E170,x
-    jsr sub_C18654
-    jsr sub_C186D1
+    lda a:.loword(actors+Actor::spellId),x
+    jsr Spell_LoadEffectTiles
+    jsr Spell_GetCasterEffectBlock
     txy
     tax
     sep #$20
     lda f:Stats_Spells,x
-    sta a:$E04F,y
-    lda #$E0
-    sta a:$E060,y
+    sta a:.loword(actors+Actor::effectColorSet),y
+    lda #EFFECT_MISSILES
+    sta a:.loword(actors+Actor::effectState),y
     rep #$20
     .a16
     lda f:data_D02AA2,x
     sta a:$E06A,y
     lda f:data_D02AA4,x
-    sta a:$E0FC,y
-    sta a:$E0FE,y
+    sta a:.loword(actors+Actor::effectScriptPtr),y
+    sta a:.loword(actors+Actor::effectScriptStart),y
     sep #$20
     .a8
-    lda a:$E04F,y
+    lda a:.loword(actors+Actor::effectColorSet),y
     tyx
-    jmp sub_C1859B
+    jmp Actor_LoadColorSet
 
-sub_C187C2:
+; Starts the effect on the target (EFFECT_ON_TARGET): saves target state at
+; $121-$135, $1C = $40, loads tiles and colour set. In: Y = target.
+Effect_StartOnTarget:
     sep #$20
     .a8
     lda #$00
     sta a:$E121,y
-    sta a:$E108,y
-    lda z:$F1
+    sta a:.loword(actors+Actor::pendingSpellHit),y
+    lda z:partyScriptControl
     bmi @loc_C187E3
-    lda z:$D0
-    beq @loc_C187E4
+    lda z:eventState
+    beq @start
     .i16
     cpy #$0600
     bcc @loc_C187DF
-    cpy z:$3A
-    bne @loc_C187E4
+    cpy z:eventOtherActor
+    bne @start
     beq @loc_C187E3
 @loc_C187DF:
-    cpy z:$D4
-    bne @loc_C187E4
+    cpy z:eventTriggerActor
+    bne @start
 @loc_C187E3:
     rts
-@loc_C187E4:
-    lda a:$E109,y
+@start:
+    lda a:.loword(actors+Actor::pendingSpellKind),y
     sta a:$E110,y
-    lda a:$E10B,y
+    lda a:.loword(actors+Actor::pendingSpellFlags),y
     xba
-    lda a:$E10A,y
+    lda a:.loword(actors+Actor::pendingSpellId),y
     rep #$20
     .a16
     pha
     tyx
-    jsr sub_C18654
+    jsr Spell_LoadEffectTiles
     txy
     rep #$20
     pla
-    jsr sub_C186DA
+    jsr Spell_GetEffectBlockOffset
     tax
     sep #$20
     .a8
     lda f:Stats_Spells,x
-    sta a:$E04F,y
-    lda #$C0
-    sta a:$E060,y
+    sta a:.loword(actors+Actor::effectColorSet),y
+    lda #EFFECT_ON_TARGET
+    sta a:.loword(actors+Actor::effectState),y
     lda a:$E01C,y
     sta a:$E128,y
-    lda a:$E05D,y
+    lda a:.loword(actors+Actor::animCallActive),y
     sta a:$E129,y
     lda #$40
     sta a:$E01C,y
     lda #$00
     sta a:$E114,y
-    sta a:$E05D,y
-    sta a:$E012,y
+    sta a:.loword(actors+Actor::animCallActive),y
+    sta a:.loword(actors+Actor::animDelay),y
     sta a:$E00C,y
     sta a:$E025,y
-    sta a:$E084,y
+    sta a:.loword(actors+Actor::effectPieceCount),y
     rep #$20
     .a16
     lda a:$E104,y
     sta a:$E12E,y
     lda a:$E106,y
     sta a:$E124,y
-    lda a:$E05E,y
+    lda a:.loword(actors+Actor::animReturnPos),y
     sta a:$E12A,y
-    lda a:$E006,y
+    lda a:.loword(actors+Actor::xSpeed),y
     sta a:$E134,y
-    lda a:$E008,y
+    lda a:.loword(actors+Actor::zSpeed),y
     sta a:$E122,y
     lda f:data_D02AA6,x
-    sta a:$E0FC,y
+    sta a:.loword(actors+Actor::effectScriptPtr),y
     lda f:data_D02AA2,x
     sta a:$E06A,y
     lda #$0000
     sta a:$E104,y
-    sta a:$E006,y
-    sta a:$E008,y
+    sta a:.loword(actors+Actor::xSpeed),y
+    sta a:.loword(actors+Actor::zSpeed),y
     sta a:$E118,y
     sta a:$E11A,y
     sta a:$E11C,y
@@ -1292,16 +1385,17 @@ sub_C187C2:
     lda #$FF
     sta a:$E11B,y
 @loc_C18891:
-    lda a:$E04F,y
+    lda a:.loword(actors+Actor::effectColorSet),y
     tyx
-    jmp sub_C1859B
+    jmp Actor_LoadColorSet
 
-sub_C18898:
+; Sets the missiles' starting offsets from the caster.
+Spell_SetMissileStartOffset:
     sep #$20
     .a8
     lda #$00
     xba
-    lda a:$E010,x
+    lda a:.loword(actors+Actor::facing),x
     rep #$20
     .a16
     beq @loc_C188BD
@@ -1326,79 +1420,83 @@ sub_C18898:
     stz a:$E118,x
     rts
 
-sub_C188C7:
+; Starts casting (EFFECT_CASTING) for actor X: the AI_ACTION_CAST path
+; (Ai_RunAndApplyAction) and the menu path both arrive here.
+Spell_StartCasting:
     sep #$20
     .a8
     stx z:$14
-    bit z:$F1
+    bit z:partyScriptControl
     bmi @loc_C188E3
-    lda z:$D0
+    lda z:eventState
     beq @loc_C188D7
-    cpx z:$D4
+    cpx z:eventTriggerActor
     beq @loc_C188E3
 @loc_C188D7:
     lda a:$E000,x
     beq @loc_C188E3
     bmi @loc_C188E3
-    lda a:$E060,x
+    lda a:.loword(actors+Actor::effectState),x
     beq @loc_C188E4
 @loc_C188E3:
     rts
 @loc_C188E4:
     stz a:$E111,x
-    lda a:$E179,x
-    ora a:$E17A,x
+    lda a:.loword(actors+Actor::spellTargets+1),x
+    ora a:.loword(actors+Actor::spellTargets+2),x
     and #$07
     beq @loc_C188F6
     lda #$80
     sta a:$E111,x
 @loc_C188F6:
-    lda a:$E171,x
+    lda a:.loword(actors+Actor::spellLevel),x
     and #$0F
     ora a:$E111,x
     sta a:$E111,x
-    stz a:$E108,x
+    stz a:.loword(actors+Actor::pendingSpellHit),x
     .i16
     cpx #$0600
-    bcc @loc_C18918
-    jsr sub_C18898
+    bcc @character
+    jsr Spell_SetMissileStartOffset
     sep #$20
-    lda #$20
-    sta a:$E060,x
+    lda #EFFECT_CASTING
+    sta a:.loword(actors+Actor::effectState),x
     rep #$10
     ldx z:$14
     rts
-@loc_C18918:
+@character:
     sep #$20
     lda #$CE
     cpx #$0400
     bcc @loc_C18922
     inc a
 @loc_C18922:
-    sta a:$E04F,x
+    sta a:.loword(actors+Actor::effectColorSet),x
     lda #$40
     sta a:$E01C,x
     lda #$FF
     sta a:$E030,x
     lda #$94
     sta a:$E011,x
-    stz a:$E006,x
-    stz a:$E007,x
-    stz a:$E008,x
-    lda #$20
-    sta a:$E060,x
-    jsr sub_C18634
-    jsr sub_C185D8
+    stz a:.loword(actors+Actor::xSpeed),x
+    stz a:.loword(actors+Actor::ySpeed),x
+    stz a:.loword(actors+Actor::zSpeed),x
+    lda #EFFECT_CASTING
+    sta a:.loword(actors+Actor::effectState),x
+    jsr Effect_LoadCommonTiles
+    jsr Actor_LoadEffectColorSet
     rep #$10
     ldx z:$14
     rts
 
-sub_C1894D:
+; Steers each missile toward its target for one frame.
+Spell_SteerMissiles:
     .a8
     lda #$05
     sta a:$E124,x
 
-loc_C18952:
+; Second entry: steers one missile (Y = missile record).
+Spell_SteerMissilesStep:
     lda a:$E11E,x
     sta z:$0E
     sec
@@ -1417,30 +1515,30 @@ loc_C18952:
     tay
     lda a:$E118,y
     clc
-    adc a:$E020,x
+    adc a:.loword(actors+Actor::screenX),x
     sta z:$04
-    lda a:$E074,x
+    lda a:.loword(actors+Actor::typeRecord+4),x
     and #$007F
     clc
-    adc a:$E045,x
+    adc a:.loword(actors+Actor::height),x
     eor #$FFFF
     sec
-    adc a:$E022,x
+    adc a:.loword(actors+Actor::screenY),x
     adc a:$E11A,y
     sta z:$06
     phy
     ldy a:$E116,x
-    lda a:$E074,y
+    lda a:.loword(actors+Actor::typeRecord+4),y
     and #$007F
     clc
-    adc a:$E045,y
+    adc a:.loword(actors+Actor::height),y
     eor #$FFFF
     sec
-    adc a:$E022,y
+    adc a:.loword(actors+Actor::screenY),y
     sec
     sbc z:$06
     sta z:$06
-    lda a:$E020,y
+    lda a:.loword(actors+Actor::screenX),y
     sec
     sbc z:$04
     sta z:$04
@@ -1513,7 +1611,7 @@ loc_C18952:
 @loc_C18A24:
     ldy a:$E116,x
     phx
-    jsr sub_C18D12
+    jsr Spell_RecordPendingHit
     plx
     stx z:$14
     bcs @loc_C18A51
@@ -1542,7 +1640,8 @@ loc_C18952:
     sta a:$E137,x
     rts
 
-sub_C18A61:
+; Sets up missiles that spread out from the caster.
+Spell_SetupSpreadMissiles:
     lda a:$E137,x
     cmp a:$E117,x
     bne @loc_C18A6C
@@ -1591,7 +1690,7 @@ sub_C18A61:
     .a8
     lda #$00
     xba
-    lda a:$E010,x
+    lda a:.loword(actors+Actor::facing),x
     rep #$20
     .a16
     beq @loc_C18B00
@@ -1636,7 +1735,8 @@ sub_C18A61:
     sec
     rts
 
-sub_C18B26:
+; Rotates the missiles around the caster.
+Spell_RotateMissiles:
     rep #$20
     .a16
     lda a:$E113,x
@@ -1678,9 +1778,10 @@ sub_C18B26:
 @loc_C18B7E:
     rts
 @loc_C18B7F:
-    brl loc_C18952
+    brl Spell_SteerMissilesStep
 
-sub_C18B82:
+; Sets up the three missile records at actor $110/$120/$130.
+Spell_SetupMissiles:
     rep #$20
     .a16
     lda a:$E118,x
@@ -1701,7 +1802,7 @@ sub_C18B82:
     sta a:$E11A,x
     stz a:$E11C,x
     txy
-    jsr sub_C186D1
+    jsr Spell_GetCasterEffectBlock
     tax
     sep #$20
     .a8
@@ -1716,31 +1817,31 @@ sub_C18B82:
     cmp #$08
     bne @loc_C18BD2
     lda #$40
-    tsb z:$F1
+    tsb z:partyScriptControl
 @loc_C18BD2:
-    lda a:$E179,x
+    lda a:.loword(actors+Actor::spellTargets+1),x
     bne @loc_C18BDD
-    lda a:$E178,x
-    sta a:$E179,x
+    lda a:.loword(actors+Actor::spellTargets),x
+    sta a:.loword(actors+Actor::spellTargets+1),x
 @loc_C18BDD:
-    lda a:$E17A,x
+    lda a:.loword(actors+Actor::spellTargets+2),x
     bne @loc_C18BE8
-    lda a:$E178,x
-    sta a:$E17A,x
+    lda a:.loword(actors+Actor::spellTargets),x
+    sta a:.loword(actors+Actor::spellTargets+2),x
 @loc_C18BE8:
-    lda a:$E178,x
+    lda a:.loword(actors+Actor::spellTargets),x
     and #$07
     dec a
     asl a
     sta a:$E117,x
     stz a:$E116,x
-    lda a:$E179,x
+    lda a:.loword(actors+Actor::spellTargets+1),x
     and #$07
     dec a
     asl a
     sta a:$E127,x
     stz a:$E126,x
-    lda a:$E17A,x
+    lda a:.loword(actors+Actor::spellTargets+2),x
     and #$07
     dec a
     asl a
@@ -1749,14 +1850,14 @@ sub_C18B82:
     pla
     bne @loc_C18C2E
 @loc_C18C12:
-    lda a:$E178,x
-    cmp a:$E17A,x
+    lda a:.loword(actors+Actor::spellTargets),x
+    cmp a:.loword(actors+Actor::spellTargets+2),x
     bne @loc_C18C1F
     lda #$80
     sta a:$E137,x
 @loc_C18C1F:
-    lda a:$E178,x
-    cmp a:$E179,x
+    lda a:.loword(actors+Actor::spellTargets),x
+    cmp a:.loword(actors+Actor::spellTargets+1),x
     bne @loc_C18C2C
     lda #$80
     sta a:$E127,x
@@ -1766,7 +1867,7 @@ sub_C18B82:
 @loc_C18C2E:
     cmp #$04
     bne @loc_C18C35
-    brl sub_C18A61
+    brl Spell_SetupSpreadMissiles
 @loc_C18C35:
     bcs @loc_C18C12
     lda #$05
@@ -1782,7 +1883,7 @@ sub_C18B82:
     stz a:$E113,x
     stz a:$E123,x
     stz a:$E133,x
-    lda a:$E010,x
+    lda a:.loword(actors+Actor::facing),x
     bmi @loc_C18C73
     beq @loc_C18C81
     cmp #$01
@@ -1815,7 +1916,10 @@ sub_C18B82:
     sec
     rts
 
-sub_C18C96:
+; Applies a spell to the targets in $116/$126/$136 (Y < 0 = none) once the
+; missiles have arrived; kinds $110 >= 8 first run Fx_RunSpellEffectFar.
+; In: z:$14 = caster.
+Spell_HitAllTargets:
     ldx z:$14
     sep #$20
     .a8
@@ -1834,73 +1938,76 @@ sub_C18C96:
     sep #$20
     ldx z:$14
 @loc_C18CB9:
-    stz a:$E060,x
+    stz a:.loword(actors+Actor::effectState),x
     ldy a:$E116,x
     phx
-    jsr sub_C18D12
+    jsr Spell_RecordPendingHit
     rep #$10
     .i16
     plx
     bcc @loc_C18CCB
-    jsr sub_C18D09
+    jsr Spell_HitTargetInA
 @loc_C18CCB:
     ldy a:$E126,x
     bmi @loc_C18CED
     phx
-    jsr sub_C18D12
+    jsr Spell_RecordPendingHit
     rep #$10
     plx
     bcc @loc_C18CDC
-    jsr sub_C18D09
+    jsr Spell_HitTargetInA
 @loc_C18CDC:
     ldy a:$E136,x
     bmi @loc_C18CED
     phx
-    jsr sub_C18D12
+    jsr Spell_RecordPendingHit
     rep #$10
     plx
     bcc @loc_C18CED
-    jsr sub_C18D09
+    jsr Spell_HitTargetInA
 @loc_C18CED:
     sep #$20
-    lda a:$E108,x
+    lda a:.loword(actors+Actor::pendingSpellHit),x
     bpl @loc_C18CF8
     txy
-    jmp sub_C187C2
+    jmp Effect_StartOnTarget
 @loc_C18CF8:
     cpx #$0600
     bcs @loc_C18D08
-    lda a:$E060,x
+    lda a:.loword(actors+Actor::effectState),x
     bne @loc_C18D08
     stz a:$E104,x
-    jmp sub_C18DAB
+    jmp Effect_RestoreActorGraphics
 @loc_C18D08:
     rts
 
-sub_C18D09:
+; Applies the spell to the target actor in A.
+Spell_HitTargetInA:
     tay
     phx
-    jsr sub_C18D12
+    jsr Spell_RecordPendingHit
     rep #$10
     .i16
     plx
     rts
 
-sub_C18D12:
+; Records a pending spell hit on target Y (pendingSpellHit, Kind, Id, Flags,
+; Caster) and starts its number or on-target effect.
+Spell_RecordPendingHit:
     sep #$20
     .a8
-    bit z:$ED
+    bit z:mapEntityMode
     bmi @loc_C18D1F
     .i16
     cpy #$0600
     bcc @loc_C18D1F
-@loc_C18D1D:
+@notHit:
     clc
     rts
 @loc_C18D1F:
     lda a:$E000,y
-    beq @loc_C18D1D
-    bmi @loc_C18D1D
+    beq @notHit
+    bmi @notHit
     rep #$20
     .a16
     lda a:$E116,x
@@ -1921,63 +2028,67 @@ sub_C18D12:
     sep #$20
     .a8
     lda #$80
-    sta a:$E108,y
-    lda a:$E170,x
-    sta a:$E10A,y
+    sta a:.loword(actors+Actor::pendingSpellHit),y
+    lda a:.loword(actors+Actor::spellId),x
+    sta a:.loword(actors+Actor::pendingSpellId),y
     lda a:$E110,x
-    sta a:$E109,y
+    sta a:.loword(actors+Actor::pendingSpellKind),y
     lda a:$E111,x
-    sta a:$E10B,y
+    sta a:.loword(actors+Actor::pendingSpellFlags),y
     phx
-    lda a:$E060,y
+    lda a:.loword(actors+Actor::effectState),y
     beq @loc_C18D75
-    cmp #$40
+    cmp #EFFECT_NUMBER
     beq @loc_C18D75
-    cmp #$C0
+    cmp #EFFECT_ON_TARGET
     bne @loc_C18D6D
-    jsr sub_C181F2
+    jsr Effect_RestoreTargetState
     bra @loc_C18D75
 @loc_C18D6D:
     rep #$20
     .a16
     pla
-    sta a:$E10C,y
+    sta a:.loword(actors+Actor::pendingSpellCaster),y
     clc
     rts
 @loc_C18D75:
     rep #$20
     pla
-    sta a:$E10C,y
-    jsr sub_C187C2
+    sta a:.loword(actors+Actor::pendingSpellCaster),y
+    jsr Effect_StartOnTarget
     clc
     rts
 
-sub_C18D80:
+; Updates actor X's missiles while any of $110/$120/$130 is set. When none is
+; left: a pending spell hit starts Effect_StartOnTarget; otherwise effectState
+; is cleared and the actor's graphics restored.
+Spell_UpdateMissiles:
     lda a:$E110,x
     ora a:$E120,x
     ora a:$E130,x
     beq @loc_C18D8D
-    bra sub_C18DC5
+    bra Spell_UpdateMissileSlots
 @loc_C18D8D:
     rep #$20
     .a16
     sep #$20
     .a8
     stz a:$E104,x
-    lda a:$E108,x
+    lda a:.loword(actors+Actor::pendingSpellHit),x
     bpl @loc_C18D9D
     txy
-    jmp sub_C187C2
+    jmp Effect_StartOnTarget
 @loc_C18D9D:
     sep #$20
-    stz a:$E060,x
+    stz a:.loword(actors+Actor::effectState),x
     .i16
     cpx #$0600
-    bcc sub_C18DAB
-    bit z:$ED
+    bcc Effect_RestoreActorGraphics
+    bit z:mapEntityMode
     bpl loc_C18DBE
 
-sub_C18DAB:
+; Reloads the actor's normal graphics and colour set after an effect.
+Effect_RestoreActorGraphics:
     sep #$20
     .a8
     .i16
@@ -1999,7 +2110,9 @@ loc_C18DBF:
     sta a:$E001,x
     rts
 
-sub_C18DC5:
+; Runs Spell_UpdateMissile for missile records Y = 0, $10, $20 (none when $110
+; = 4); the last call is a fallthrough into Spell_UpdateMissile.
+Spell_UpdateMissileSlots:
     sep #$20
     .a8
     lda a:$E110,x
@@ -2009,12 +2122,13 @@ sub_C18DC5:
 @loc_C18DCF:
     .i16
     ldy #$0000
-    jsr sub_C18DDE
+    jsr Spell_UpdateMissile
     ldy #$0010
-    jsr sub_C18DDE
+    jsr Spell_UpdateMissile
     ldy #$0020
 
-sub_C18DDE:
+; Moves one missile, tests arrival at its target.
+Spell_UpdateMissile:
     sty z:$00
     rep #$20
     .a16
@@ -2063,22 +2177,22 @@ sub_C18DDE:
     sta z:$0C
     lda a:$E118,y
     clc
-    adc a:$E020,x
+    adc a:.loword(actors+Actor::screenX),x
     sta z:$04
-    lda a:$E074,x
+    lda a:.loword(actors+Actor::typeRecord+4),x
     and #$007F
     clc
-    adc a:$E045,x
+    adc a:.loword(actors+Actor::height),x
     eor #$FFFF
     sec
-    adc a:$E022,x
+    adc a:.loword(actors+Actor::screenY),x
     clc
     adc a:$E11A,y
     sta z:$06
     lda a:$E116,y
     phy
     tay
-    jsr sub_C18E93
+    jsr Spell_SteerTowardTarget
     ply
     bcc @loc_C18E74
     rep #$20
@@ -2101,7 +2215,7 @@ sub_C18DDE:
     phy
     phx
     tay
-    jsr sub_C18D12
+    jsr Spell_RecordPendingHit
     bcs @loc_C18E8B
     plx
     ply
@@ -2118,22 +2232,23 @@ sub_C18DDE:
     sta a:$E116,y
     rts
 
-sub_C18E93:
+; Turns a missile's heading toward its target (angle from Math_AtanTable).
+Spell_SteerTowardTarget:
     sep #$20
     .a8
     rep #$20
     .a16
-    lda a:$E074,y
+    lda a:.loword(actors+Actor::typeRecord+4),y
     and #$007F
     clc
-    adc a:$E045,y
+    adc a:.loword(actors+Actor::height),y
     eor #$FFFF
     sec
-    adc a:$E022,y
+    adc a:.loword(actors+Actor::screenY),y
     sec
     sbc z:$06
     sta z:$08
-    lda a:$E020,y
+    lda a:.loword(actors+Actor::screenX),y
     sec
     sbc z:$04
     sta z:$0A
@@ -2221,7 +2336,7 @@ sub_C18E93:
     lda z:$03
     cmp #$20
     bcc @loc_C18F6B
-    lda f:data_C19006,x
+    lda f:Math_AtanTable,x
     bit z:$01
     bpl @loc_C18F4A
     eor #$3F
@@ -2347,5 +2462,8 @@ sub_C18E93:
     sec
     rts
 
-data_C19006:
-    .incbin "rom/C19006.bin"
+; Arctangent table: atan(i / 16) for i = 0..16 in 1/256 turns ($20 = 45 degrees);
+; used by Spell_SteerTowardTarget.
+Math_AtanTable:
+    .byte $00, $02, $05, $07, $0A, $0C, $0E, $10, $13, $15, $16, $18, $1A, $1B, $1D, $1E
+    .byte $20

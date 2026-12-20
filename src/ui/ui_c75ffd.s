@@ -1848,8 +1848,8 @@ Status_FillTileRows:
 
 ; Out: Y = Y / A, remainder in RDMPY (hardware divider).
 Menu_Divide:
-    sty a:$4204
-    sta a:$4206
+    sty a:.loword(effectTileBuffer+8708)
+    sta a:.loword(effectTileBuffer+8710)
     nop
     nop
     nop
@@ -1858,7 +1858,7 @@ Menu_Divide:
     nop
     nop
     nop
-    ldy a:$4214
+    ldy a:.loword(effectTileBuffer+8724)
     rts
 
 ; Out: A = Actor byte 0 of character A - 1; Z set when the character is present. JSL.

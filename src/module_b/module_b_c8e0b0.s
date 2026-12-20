@@ -369,7 +369,7 @@ Treasure_GiveWeaponOrb:
     lda #$05
     xba
     lda a:.loword(actors+Actor::reward+1),y
-    jsl sub_C18000
+    jsl Stub_Event_TriggerFarResetDP
     rts
 
 ; Applies inflictStatus (minus statusProtect) to actor X and settles the result:
