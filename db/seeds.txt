@@ -118,3 +118,10 @@ nobranch 01:CFD6                 # bne after rep #$20 would reach C1:D017 with 1
 ptrarg 01:C599 Y bank=A.lo       # Gfx_ExpandTilesForActor: phb / pha / plb, then lda $0001,y ...
 ptrarg 7E:A090 X bank=A.lo       # title picture stream: sta $03 / stx $01, read as [$01],y
 ptrarg 7E:A12E Y bank=A.lo       # stores Y/A as a long pointer into a 7F record (caller: adc #$E536 / tay)
+# Sound_UploadSources (C3:0008): 6 words, loaded byte by byte at C3:00A4/00AA into soundSrcPtr, bank
+# C3 from C3:00B0, read as [soundSrcPtr],y (the SPC700 upload blocks). Found by the rotated build.
+ptrfield C3:0008 ptr16 bank=C3 count=6
+# Sound_SongPointers / Sound_SamplePointers: 24-bit pointers, read byte by byte at C3:0230 / C3:0304
+# into soundSrcPtr and followed as [soundSrcPtr],y (C3:031C, C3:0489). Found by the rotated build.
+ptrfield C3:3D39 ptr24 count=64
+ptrfield C3:3DF9 ptr24 count=33

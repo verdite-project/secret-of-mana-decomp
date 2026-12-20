@@ -12,6 +12,8 @@
 #           lists address DC:0000 + index * 32 through banks DC-DF), C6:7D80-C7:5000 (world map: pointer
 #           words at C6:8000 with bank bits at C6:7FC0, read by RAM code copied from C0:9A60), C6:0000-4000
 #           (world map tiles, C1:F83C reads bank $C6 + computed offset)
+#           C3:06C8-C4:FFFF (one sound codec blob per bank; the last sample of bank C3 runs on into C4: the driver reads it
+#           as [soundSrcPtr],y and steps the bank at the wrap, C3:0489, so it must end at C3:FFFF)
 # run=BB  = bank the code executes in when that is not the bank of the range: the upper
 #           halves of $C0-$C2 run as $00-$02 (mirror banks)
 # image   = for programs that run from RAM (not part of the ROM layout)
@@ -65,8 +67,8 @@ C2:C000-C2:D3F9  engine_7    engine/engine_c2c000.s         run=02
 C2:D3F9-C2:EFBE  object_4    object/object_c2d3f9.s        
 C2:EFBE-C3:0000  object_4    object/object_c2efbe.s        
 C3:0000-C3:06C8  sound       sound/sound_c30000.s          
-C3:06C8-C4:0000  data        data/bank_c3_06c8.s           
-C4:0000-C5:0000  data        data/bank_c4_0000.s           
+C3:06C8-C4:0000  data        data/bank_c3_06c8.s            fixed
+C4:0000-C5:0000  data        data/bank_c4_0000.s            fixed           
 C5:0000-C6:0000  data        data/bank_c5_0000.s           
 C6:0000-C6:4000  data        data/bank_c6_0000.s            fixed
 C6:4000-C6:46EA  module_h    module_h/module_h_c64000.s    
