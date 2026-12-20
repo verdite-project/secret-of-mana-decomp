@@ -80,3 +80,12 @@
 7E:0A40 6 flammieAnim            scope=worldMap note=animation counter per sprite block
 7E:0A46 6 flammieOffset          scope=worldMap note=current offset per sprite block
 7E:0A4C 6 flammieTarget          scope=worldMap note=pose offset per sprite block
+# --- added by name-k (world map, scope worldMap; the field names at these addresses mean
+#     something else and must not show in the world-map code)
+7E:002D 1 shadowWindowState      scope=worldMap note=1 = new shadow shape (WorldMap_UpdateShadowWindow); the NMI turns window 1 on and makes it 2; even nonzero: the NMI turns it off and clears it
+7E:004D 1 matrixSigns2           scope=worldMap note=second sign byte written with matrixSigns by WorldMap_SetQuadrantSigns ($00/$40/$80/$C0)
+7E:004F 1 shadowLineHigh         scope=worldMap note=cleared with each shadowLine update; nothing in the world map reads it
+7E:1820 10 shadowHdmaTable       scope=worldMap note=indirect HDMA table of the shadow window (channel 7): $7F lines -> $1830, n lines -> $1830, $91 -> $1832 (one entry per line), 0
+7E:1830 34 shadowWindowLines     scope=worldMap note=WH0/WH1 pairs: $1830 = window off (1, 0), $1832-$184F the 15 shadow lines, $1850 off again
+7E:E800 1024 arrivalTiles        scope=worldMap note=tile bytes revealed one at a time by WorldMap_RevealArrivalByte while arriving from the field
+7E:EC00 1024 arrivalTilesShown   scope=worldMap note=copy that the NMI uploads (revealTileSource points into it)

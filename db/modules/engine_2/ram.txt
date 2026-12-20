@@ -63,3 +63,9 @@
 7E:009A 1 tileAnim2Count         note=bit 7 = upload; low nibble = records at 7F:8200
 7E:009B 1 paletteAnimCount
 7E:0095 1 queuedSound            note=sound effect played by Field_UpdateMapChange, panned by $0119
+# --- added by name-k
+7E:003E 1 bg3ScrollX             note=BG3HOFS written by Field_NmiSetScroll; stepped by the BG3 picture overlay
+7E:0040 1 bg3ScrollY             note=BG3VOFS written by Field_NmiSetScroll
+7E:0052 1 bg3SceneState          note=BG3 picture overlay state 0-4 (Field_UpdateBg3Scene), from mapChangeFlags & 3 at Map_Load; nonzero holds pads and AI
+7E:0074 2 bg3SceneVram           note=VRAM word address of the BG3 picture column at 7F:FF00 (Field_NmiUploadHudAndTiles)
+7E:00E1 1 doorWalkMode           note=doorMode & $1F of a door that walks the party (1-4, $0B-$1D); read by Party_StartEntryWalk; cleared by Door_FinishWalk
