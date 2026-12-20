@@ -553,6 +553,9 @@ class Generator:
             if o <= P < o + z and (best is None or o > best[0]):
                 best = (o, name)
         if best is None:
+            inc = getattr(st, "include", None)
+            if inc is not None and P < inc.size:
+                return Generator._field_expr(inc, P)
             return None
         k = P - best[0]
         return "%s::%s" % (st.name, best[1]) + ("+%d" % k if k else "")

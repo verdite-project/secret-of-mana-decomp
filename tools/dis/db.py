@@ -67,7 +67,9 @@ class RamSym:
 
 
 class Struct:
-    __slots__ = ("name", "size", "fields", "module", "file", "line")     # fields: [(offset, size, name)]
+    __slots__ = ("name", "size", "fields", "module", "file", "line", "include")
+    # fields: [(offset, size, name)]; include: Struct whose fields cover the offsets this one
+    # does not name (same record layout from offset 0), or None
 
 
 class Const:
@@ -237,6 +239,12 @@ class DB:
         self._load_ram(os.path.join(g, "ram.txt"), None)
         self._load_structs(os.path.join(g, "structs.txt"), None)
         self._load_consts(os.path.join(g, "consts.txt"), None)
+        for st in self.structs.values():         # resolve include=Struct
+            if isinstance(st.include, str):
+                inc = self.structs.get(st.include)
+                if inc is None or inc is st:
+                    self.problem("error", st.file, st.line, "struct %s: include=%s is not another struct" % (st.name, st.include))
+                st.include = inc
         for path in sorted(glob.glob(os.path.join(dbdir, "assets", "*.txt"))):
             self._load_assets(path)
         self.code.sort(key=lambda c: c.start)
@@ -706,6 +714,7 @@ class DB:
                     continue
                 cur = Struct()
                 cur.name, cur.fields = pos[0], []
+                cur.include = kv.get("include")
                 cur.module, cur.file, cur.line = mod, path, n
                 try:
                     cur.size = parse_num(kv["size"]) if "size" in kv else None
