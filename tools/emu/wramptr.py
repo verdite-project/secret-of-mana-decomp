@@ -237,12 +237,12 @@ def load_decl(path):
         c = line.rstrip("\n").split("\t")
         lines.append(c)
         k = len(lines) - 1
-        cell, size, bank = int(c[0], 16), int(c[1]), int(c[2], 16)
+        cell, size, bank = int(c[0], 16), int(c[1]), tuple(int(x, 16) for x in c[2].split(","))
         stride, count = int(c[3], 16), int(c[4])
         for i in range(count):
             o = cell + i * stride
             for j in range(size):
-                cover.setdefault(o + j, (o, size, bank, k))
+                cover.setdefault(o + j, []).append((o, size, bank, k))
     return cover, lines
 
 
@@ -255,12 +255,32 @@ def classify(args):
         excl[a:b + 1] = True
     wa = np.zeros(WRAM, dtype=np.uint8)
     wb = np.zeros(WRAM, dtype=np.uint8)
+
+    def word(w, o, n):
+        v = 0
+        for j in range(n):
+            v |= int(w[o + j]) << (8 * j)
+        return v
+
+    def check(cell, size, banks):
+        """Is the value of the cell in run B the layout image of its value in run A?"""
+        va, vb = word(wa, cell, size), word(wb, cell, size)
+        if va == vb:
+            return True
+        if size == 3:
+            n = sm.image(va)
+            return n is not None and to_off(vb) is not None and n == to_off(vb)
+        for bk in banks:
+            n = sm.image((bk << 16) | va)
+            if n is not None and (n & 0xFFFF) == vb and (n >> 16) == (to_off(bk << 16) >> 16):
+                return True
+        return False
+
     used = collections.Counter()
     bad_frames = []
     bad_cells = collections.Counter()
-    first_bad = {}
-    frames = 0
-    max_diff = 0
+    first = {}                       # offset -> (frame, word a, word b)
+    frames = max_diff = 0
     for (fa_, ra), (fb_, rb) in zip(read_stream(args.a), read_stream(args.b)):
         if fa_ != fb_:
             raise SystemExit("frame numbers out of step: %d / %d" % (fa_, fb_))
@@ -274,38 +294,27 @@ def classify(args):
             continue
         max_diff = max(max_diff, len(idx))
         nbad = 0
-        seen = set()
+        seen = {}
         for o in idx.tolist():
-            c = cover.get(o)
-            if c is None:
+            ok = False
+            for cell, size, banks, k in cover.get(o, ()):
+                key = (cell, size)
+                if key not in seen:
+                    seen[key] = check(cell, size, banks)
+                    if seen[key]:
+                        used[k] += 1
+                if seen[key]:
+                    ok = True
+                    break
+            if not ok:
                 nbad += 1
                 bad_cells[o] += 1
-                first_bad.setdefault(o, (fa_, int(wa[o]), int(wb[o])))
-                continue
-            cell, size, bank, k = c
-            if cell in seen:
-                continue
-            seen.add(cell)
-            va = int(wa[cell]) | int(wa[cell + 1]) << 8
-            vb = int(wb[cell]) | int(wb[cell + 1]) << 8
-            if size == 3:
-                va |= int(wa[cell + 2]) << 16
-                vb |= int(wb[cell + 2]) << 16
-                n = sm.image(va)
-                ok = n is not None and (n & 0x3FFFFF) == (to_off(vb) or -1)
-            else:
-                n = sm.image((bank << 16) | va)
-                ok = n is not None and (n & 0xFFFF) == vb and (n >> 16) == (to_off(bank << 16) >> 16)
-            if ok:
-                used[k] += 1
-            else:
-                for j in range(size):
-                    if wa[cell + j] != wb[cell + j]:
-                        nbad += 1
-                        bad_cells[cell + j] += 1
-                        first_bad.setdefault(cell + j, (fa_, va, vb))
+                if o not in first:
+                    o2 = min(o + 1, WRAM - 1)
+                    first[o] = (fa_, int(wa[o]) | int(wa[o2]) << 8, int(wb[o]) | int(wb[o2]) << 8)
         if nbad:
             bad_frames.append((fa_, nbad))
+
     print("frames %d; most differing bytes in one frame %d; declarations %d (%d used)" % (
         frames, max_diff, len(dlines), len(used)))
     print("frames with unexplained bytes: %d" % len(bad_frames))
@@ -317,12 +326,16 @@ def classify(args):
             else:
                 ws.append([f, f])
         print("  windows: " + " ".join("%d-%d" % (a, b) if b > a else str(a) for a, b in ws[:30]))
-        print("unexplained cells (WRAM offset: frames differing, first frame, value a -> b):")
-        for o, n in sorted(bad_cells.items(), key=lambda t: (first_bad[t[0]][0], t[0]))[:args.list]:
-            f, va, vb = first_bad[o]
-            print("  %05X  %6d  first %d  %X -> %X" % (o, n, f, va, vb))
+        print("unexplained bytes (WRAM offset: frames differing, first frame, word at the offset a -> b,"
+              " banks in which b is the layout image of a):")
+        for o, n in sorted(bad_cells.items(), key=lambda t: (first[t[0]][0], t[0]))[:args.list]:
+            f, w0, w1 = first[o]
+            banks = [b for b in range(0xC0, 0xE0)
+                     if (lambda n_: n_ is not None and (n_ & 0xFFFF) == w1)(sm.image((b << 16) | w0))]
+            print("  %05X  %6d  first %d  %04X -> %04X  %s" % (o, n, f, w0, w1,
+                                                          " ".join("%02X" % b for b in banks) or "-"))
     if args.used:
-        print("declarations that explained a difference:")
+        print("declarations that explained a difference (cell-frames):")
         for k, n in sorted(used.items()):
             print("  %6d  %s" % (n, "\t".join(dlines[k])))
     return 1 if bad_frames else 0
@@ -369,7 +382,7 @@ def derive(args):
     field_at = {}
     for o, (size, t, a24) in prog.ptr_fields.items():
         for j in range(size):
-            field_at[o + j] = (o, size, a24 >> 16)
+            field_at[o + j] = (o, size, prog.run_bank(t))
     for to, tab in prog.table_at.items():
         ents = getattr(tab, "entries", None) or []
         size = getattr(tab, "size", 2) or 2
@@ -382,6 +395,43 @@ def derive(args):
                 continue
             for j in range(size):
                 field_at.setdefault(o + j, (o, size, bank))
+
+    # runtime ROM reads of the original ROM (emulator coverage): a load whose every read lands on
+    # pointer fields of one bank loads a pointer of that bank, whatever its addressing mode
+    romread = {}
+    if args.romread and os.path.exists(args.romread):
+        for line in open(args.romread, encoding="utf-8"):
+            if line.startswith("#"):
+                continue
+            c = line.rstrip("\n").split("\t")
+            if len(c) != 3:
+                continue
+            o = to_off(int(c[0], 16))
+            if o is None:
+                continue
+            rs = []
+            for r in c[2].split(","):
+                lo, _, hi = r.partition("-")
+                rs.append((to_off(int(lo, 16)), to_off(int(hi or lo, 16))))
+            romread[o] = (int(c[1]), rs)
+
+    def romread_bank(site):
+        ent = romread.get(site)
+        if ent is None or ent[0] != 2:
+            return None
+        banks = set()
+        for lo, hi in ent[1]:
+            if lo is None or hi is None:
+                return None
+            f = field_at.get(lo)
+            if f is None or f[0] != lo or f[1] != 2:
+                return None
+            for b in range(lo, hi + 1):
+                g = field_at.get(b)
+                if g is None:
+                    return None
+                banks.add(g[2])
+        return banks.pop() if len(banks) == 1 else None
 
     LOADS = {0xA9: "A", 0xA2: "X", 0xA0: "Y"}               # immediates
     STORE_REG = {}
@@ -438,7 +488,10 @@ def derive(args):
             elif mn in ("LDA", "LDX", "LDY") and mn[2] == reg:
                 if mode in ("im", "ix", "i8"):
                     b = operand_bank(p)
-                    return ("imm", b, p) if b is not None else None
+                    return ("imm", b, p) if b is not None else ("raw", None, p)
+                rr = romread_bank(p)
+                if rr is not None:
+                    return ("field", rr, p)
                 a, _assumed = prog.mem_address(ins)
                 if a is None:
                     return None
@@ -452,7 +505,11 @@ def derive(args):
                     return ("field", f[2], p) if f is not None and f[0] == ro else None
                 k = analysis.Program.ram_key(a)
                 if k is not None and mode in ("a", "d", "al"):
-                    return ("cell", k - 0x7E0000, p)
+                    return ("cell", (k - 0x7E0000, 2, 0, 1), p)
+                if k is not None:
+                    rb = record_base(ins, k - 0x7E0000)
+                    if rb is not None:
+                        return ("cell", (rb[0] + rb[3], 2, rb[1], rb[2]), p)
                 return None
             elif mn.startswith("LD") or mn.startswith("PL") or (mn.startswith("T") and mn.endswith(reg) and len(mn) == 3):
                 if mn[-1] == reg or mn == "PL" + reg:
@@ -467,8 +524,69 @@ def derive(args):
             steps += 1
         return None
 
-    decls = {}                     # (cell, size, stride, count) -> (bank, evidence)
-    pending = []                   # (target decl key, source wram cell, site, evidence) for copies
+    def copy_loop(off, ins, rb):
+        """`lda f:T,x / sta a:D,y / inx / inx / iny / iny / dec counter / bne` (or the same with
+        X/Y swapped): a record of T copied into the struct array. Every pointer field of the ROM
+        table T at offset k (mod the copy length) declares D+k."""
+        o = off + ins.ln
+        incs = {"X": 0, "Y": 0}
+        back = None
+        for _ in range(8):
+            i2 = prog.insn.get(o)
+            if i2 is None:
+                return
+            mn2, mode2 = OPS[i2.op]
+            if mn2 in ("INX", "INY"):
+                incs[mn2[2]] += 1
+            elif mn2 in ("BNE", "BPL", "BCC") and mode2 == "r":
+                v = i2.val if i2.val < 0x80 else i2.val - 0x100
+                back = o + i2.ln + v
+                break
+            elif mn2 not in ("DEC", "DEX", "DEY", "CPX", "CPY", "CMP"):
+                return
+            o += i2.ln
+        if back is None or incs["X"] != incs["Y"] or incs["X"] not in (1, 2):
+            return
+        ld = prog.prev_insn(off)
+        if ld is None or ld.off != back or OPS[ld.op][0] != "LDA" or OPS[ld.op][1] not in ("alx", "ax"):
+            return
+        a, _ = prog.mem_address(ld)
+        t0 = to_off(a) if a is not None else None
+        if t0 is None:
+            return
+        # the copy length: `lda #n / sta z:c` before the loop, counted down by `dec z:c`
+        n = None
+        q = back
+        for _ in range(12):
+            pi = prog.prev_insn(q)
+            if pi is None:
+                break
+            if OPS[pi.op][0] == "LDA" and OPS[pi.op][1] in ("im", "ix", "i8"):
+                nxt = prog.insn.get(pi.off + pi.ln)
+                if nxt is not None and OPS[nxt.op][0] == "STA":
+                    n = pi.val
+                    break
+            q = pi.off
+        if not n:
+            return
+        length = n * incs["X"]
+        start, size_, count, field = rb
+        found = collections.defaultdict(collections.Counter)
+        for fo, (fsz, _t, a24) in prog.ptr_fields.items():
+            if fsz == 2 and t0 <= fo < t0 + 0x10000 and prog.region_of(fo) is prog.region_of(t0):
+                found[(fo - t0) % length][prog.run_bank(_t)] += 1
+        here = "%02X:%04X" % (prog.run_bank(off), off & 0xFFFF)
+        for k, banks in found.items():
+            for bank in banks:
+                decls.setdefault((start + field + k, 2, size_, count), {}).setdefault(bank, (
+                    "record copy at %s of %d bytes from %02X:%04X: pointer field at +$%X of the source records" % (
+                        here, length, prog.run_bank(t0), t0 & 0xFFFF, k)))
+
+    decls = collections.OrderedDict()   # (cell, size, stride, count) -> {bank: evidence}
+    dirty = set()                        # keys also stored from a plain number: scratch cells
+    stored = set()                       # every key stored to
+    bankstores = {}                      # key -> [(site, bank immediate)]
+    pending = []                         # (target key, source key, site) for copies
     for off in prog.insn_offs:
         ins = prog.insn[off]
         reg = STORE_REG.get(ins.op)
@@ -485,49 +603,74 @@ def derive(args):
             key = (w, 2, 0, 1)
         else:
             continue
+        if rb is not None and OPS[ins.op][1] == "ay" and reg == "A":
+            copy_loop(off, ins, rb)
+        stored.add(key)
+        pv = prog.prev_insn(off)
+        if pv is not None and OPS[pv.op][0] == "LD" + reg and OPS[pv.op][1] in ("im", "ix", "i8") and \
+                0xC0 <= pv.val < 0xE0 and off not in breaks:
+            bankstores.setdefault(key, []).append(("%02X:%04X" % (prog.run_bank(off), off & 0xFFFF), pv.val))
         s = source(off, reg)
         if s is None:
             continue
         here = "%02X:%04X" % (prog.run_bank(off), off & 0xFFFF)
         if s[0] in ("imm", "field"):
             ev = "%s store at %s of the %s loaded at %02X:%04X" % (
-                s[0], here, "immediate" if s[0] == "imm" else "pointer field", prog.run_bank(s[2]), s[2] & 0xFFFF)
-            decls.setdefault(key, (s[1], ev))
+                s[0], here, "immediate" if s[0] == "imm" else "pointer field" + (
+                    " (every runtime read)" if s[2] in romread and romread_bank(s[2]) is not None else ""),
+                prog.run_bank(s[2]), s[2] & 0xFFFF)
+            decls.setdefault(key, {}).setdefault(s[1], ev)
+        elif s[0] == "raw":
+            dirty.add(key)
         else:
             pending.append((key, s[1], here))
-    # copies, to a fixpoint
+
+    # long pointers: a cell whose byte +2 receives a ROM bank immediate (`lda #$BB / sta cell+2`) and
+    # whose low word is stored too is a 24-bit pointer; the check then reads the bank from the cell
+    for key, sites in bankstores.items():
+        c, _sz, stride, count = key
+        low = (c - 2, 2, stride, count)
+        if low in stored:
+            decls.setdefault((c - 2, 3, stride, count), {})[0] = "bank byte stored at %s (#$%02X)%s" % (
+                sites[0][0], sites[0][1], " and %d more" % (len(sites) - 1) if len(sites) > 1 else "")
+
+    # copies, to a fixpoint: the source is a declared cell (or the same field of a declared array)
+    # that only ever receives pointers of one bank (a scratch cell also used for numbers proves nothing)
+    def covers(k2, src):
+        c2, _sz, stride, count = k2
+        sc, _ssz, sstride, scount = src
+        if sstride:                                    # a struct field: the same field declared
+            return stride == sstride and c2 == sc
+        return any(c2 + i * max(stride, 1) == sc for i in range(count))
     changed = True
     while changed:
         changed = False
-        for key, src_cell, here in pending:
-            if key in decls:
-                continue
-            for k2, (bank, _ev) in list(decls.items()):
-                c2, sz, stride, count = k2
-                if any(c2 + i * max(stride, 1) == src_cell for i in range(count)):
-                    decls[key] = (bank, "copy store at %s of pointer cell %05X" % (here, src_cell))
-                    changed = True
-                    break
+        for key, src, here in pending:
+            for k2, banks in list(decls.items()):
+                if k2[1] != 2 or k2 in dirty or len(banks) != 1 or not covers(k2, src):
+                    continue
+                bank = next(iter(banks))
+                if bank in decls.get(key, {}):
+                    continue
+                decls.setdefault(key, {})[bank] = "copy store at %s of pointer cell %05X%s" % (
+                    here, src[0], " (field of a $%X-byte record array)" % src[2] if src[2] else "")
+                changed = True
     # seeds
-    for (a, size, bank, stride, count, file, line) in getattr(database, "wramptr_seeds", []):
-        decls[(analysis.Program.ram_key(a) - 0x7E0000, size, stride or 0, count or 1)] = (
-            bank, "seed %s:%d" % (os.path.basename(file), line))
-    seeds_path = os.path.join(ROOT, "db", "seeds.txt")
-    for n, line in enumerate(open(seeds_path, encoding="utf-8"), 1):
-        mo = re.match(r"\s*wramptr\s+([0-9A-Fa-f]{2}):?([0-9A-Fa-f]{4})\s+(ptr16|ptr24)\s+bank=([0-9A-Fa-f]{2})"
-                      r"(?:\s+stride=\$?([0-9A-Fa-f]+))?(?:\s+count=(\d+))?", line)
-        if mo:
-            a = int(mo.group(1) + mo.group(2), 16)
-            k = analysis.Program.ram_key(a) - 0x7E0000
-            decls[(k, 2 if mo.group(3) == "ptr16" else 3, int(mo.group(5) or "0", 16), int(mo.group(6) or 1))] = (
-                int(mo.group(4), 16), "seed seeds.txt:%d" % n)
+    for (a, size, bank, stride, count, file, line) in database.wramptr_seeds:
+        decls.setdefault((analysis.Program.ram_key(a) - 0x7E0000, size, stride or 0, count or 1), {})[bank] = \
+            "seed %s:%d" % (os.path.basename(file), line)
     rows = sorted(decls.items())
     with open(args.out, "w", encoding="utf-8", newline="\n") as f:
         f.write("# WRAM pointer cells derived by tools/emu/wramptr.py decl -- generated, do not edit.\n")
-        f.write("# cell(WRAM offset)\tsize\tbank\tstride\tcount\tevidence\n")
-        for (cell, size, stride, count), (bank, ev) in rows:
-            f.write("%05X\t%d\t%02X\t%X\t%d\t%s\n" % (cell, size, bank, stride, count, ev))
-    print("%d pointer cells declared -> %s" % (len(rows), args.out))
+        f.write("# cell(WRAM offset)\tsize\tbanks\tstride\tcount\tevidence (per bank; * = also stored from a"
+                " plain number)\n")
+        for key, banks in rows:
+            cell, size, stride, count = key
+            f.write("%05X\t%d\t%s\t%X\t%d\t%s%s\n" % (cell, size, ",".join("%02X" % b for b in sorted(banks)),
+                                                     stride, count, "* " if key in dirty else "",
+                                                     "; ".join("%02X: %s" % (b, e) for b, e in sorted(banks.items()))))
+    print("%d pointer cells declared (%d also hold plain numbers) -> %s" % (
+        len(rows), sum(1 for k in decls if k in dirty), args.out))
 
 
 def main(argv=None):
@@ -551,6 +694,8 @@ def main(argv=None):
     p.add_argument("--used", action="store_true", help="list the declarations that explained a difference")
     p = sub.add_parser("decl")
     p.add_argument("--out", required=True)
+    p.add_argument("--romread", default=os.path.join(ROOT, "build", "emu", "coverage", "merged.romread.tsv"),
+                   help="ROM reads of the original ROM (tools/emu/coverage.py merge); '' = static rules only")
     args = ap.parse_args(argv)
     if args.cmd == "record":
         record(args)

@@ -168,6 +168,8 @@ class DB:
         self.units = []             # (start, end, file, line): ranges that move only as one piece
         self.ptrargs = []           # (routine, register, bank spec, file, line): data pointers passed in a register
         self.ptrimms = []           # (site, bank, file, line): immediates that are addresses, by hand
+        self.wramptr_seeds = []     # (RAM address, size, bank, stride, count, file, line): pointer cells in
+                                    # WRAM by hand (tools/emu/wramptr.py decl; not used by the build)
         self.immargs = []           # (routine, register, slot, m, x): routines that store a register into a code slot
         self.ijumps = []            # (site, slot or None, [targets], file, line): indirect jump targets
         self.entries = []           # (addr, {"D": v, "DB": v}, file, line): asserted entry states
@@ -473,6 +475,22 @@ class DB:
                     self.problem("error", path, n, "want: ptrimm <site> bank=BB")
                     continue
                 self.ptrimms.append((a, int(bank, 16), path, n))
+            elif cmd == "wramptr" and len(t) >= 3:
+                # wramptr <RAM addr> ptr16|ptr24 bank=BB [stride=N count=K]: a WRAM cell that holds a ROM
+                # address in bank BB (for the WRAM check of shifted builds; the evidence goes in the comment)
+                a = self._addr(t[1], path, n)
+                pos, kv = _kv(t[3:])
+                bank = kv.get("bank", "")
+                try:
+                    stride = parse_num(kv["stride"]) if "stride" in kv else 0
+                    count = int(kv.get("count", "1"))
+                except ValueError:
+                    stride = count = None
+                if a is None or t[2] not in ("ptr16", "ptr24") or pos or not re.match(r"^[0-9A-Fa-f]{2}$", bank) or \
+                        count is None or (count > 1 and not stride):
+                    self.problem("error", path, n, "want: wramptr <ram addr> ptr16|ptr24 bank=BB [stride=N count=K]")
+                    continue
+                self.wramptr_seeds.append((a, 2 if t[2] == "ptr16" else 3, int(bank, 16), stride, count, path, n))
             elif cmd == "immarg" and len(t) >= 3:
                 # immarg <routine> A|X|Y [slot=<operand>] m16 x16: a 16-bit immediate in the register at
                 # a call of <routine> is the address of code in the caller's bank (the routine stores it
