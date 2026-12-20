@@ -1,0 +1,92 @@
+# object_3 trace seeds and overrides (name-o). Run addresses = canonical here (C2:0000-7FFF
+# runs in bank C2). All seeds are tier 2: the code is reached through handler addresses in
+# data (the 26-byte object records of D0:BC34, action scripts) that the tracer cannot follow,
+# and no coverage run has executed it yet.
+
+# The dispatch at C2:6050 (BitingLizard_ChooseIdleList) indexes a 3-entry table by aiMode 0-2;
+# the tracer read 2 entries and decoded the third ($60B7, BitingLizard_IdleListMode2) as code
+# at C2:6057 (a heuristic seed of seeds.auto.txt).
+tablelen C2:6050 3
+notcode C2:6057-C2:6059
+
+# Hook routines named in the object records (D0:BC34 -> C2:xxxx, record word +4 = init hook),
+# hidden behind small data tables: record 4 (types $62/$78) init at C2:6B1B after the 8-byte
+# table at C2:6B13; record 7 (types $60/$64/$72) init at C2:70B3 after the 16 bytes at C2:70A3.
+seed C2:6B1B m16 x16 t2
+seed C2:70B3 m16 x16 t2
+# Action-script frame routine (opcode 3, $48) of record 10's scripts, after the 4-word table
+# at C2:76DB.
+seed C2:76E3 m16 x16 t2
+
+# Object handlers allocated with LDX #$77A7 / #$77BF / JSR SetupObj_Allocate at C2:7517-75E5:
+# entered like every updateHandler with M = X = 16 bits (the heuristic seed has m8). Each
+# dispatches on state through an 8-entry table that follows it.
+seed C2:77A7 m16 x16 t2
+seed C2:77BF m16 x16 t2
+tablelen C2:77AC 8
+tablelen C2:77C4 8
+
+# C2:56C3: action-script done test (opcode 4, $4A) of record 12's action $11. Coverage
+# (build/emu/coverage/merged.cov.tsv) executed C2:56C3-56DA (12 and 10 times, m16 x16,
+# D = $0200, DB = $7E, returning to C2:3635 in the action interpreter); the tracer had it inside
+# the speed table at C2:56A3. A leaf routine (no calls), so tier 1 changes no other module.
+seed C2:56C3 m16 x16 t1
+
+# Runtime-proven entries (build/emu/coverage/merged.cov.tsv, 2026-12-20: each address executed with M = X = 16-bit,
+# D = $0200, DB = $7E; the handlers / hooks that reach them are installed through record words and state tables).
+seed C2:4FEB m16 x16 t1   # executed at run time (coverage)
+seed C2:5041 m16 x16 t1   # executed at run time (coverage)
+seed C2:507D m16 x16 t1   # executed at run time (coverage)
+seed C2:53F1 m16 x16 t1   # executed at run time (coverage)
+seed C2:540C m16 x16 t1   # executed at run time (coverage)
+seed C2:542E m16 x16 t1   # executed at run time (coverage)
+seed C2:54C7 m16 x16 t1   # executed at run time (coverage)
+seed C2:5663 m16 x16 t1   # executed at run time (coverage)
+seed C2:603B m16 x16 t1   # executed at run time (coverage)
+seed C2:604B m16 x16 t1   # executed at run time (coverage)
+seed C2:6059 m16 x16 t1   # executed at run time (coverage)
+seed C2:60BB m16 x16 t1   # executed at run time (coverage)
+seed C2:60C9 m16 x16 t1   # executed at run time (coverage)
+seed C2:619A m16 x16 t1   # executed at run time (coverage)
+seed C2:61B1 m16 x16 t1   # executed at run time (coverage)
+seed C2:66A0 m16 x16 t1   # executed at run time (coverage)
+seed C2:66D9 m16 x16 t1   # executed at run time (coverage)
+seed C2:66EB m16 x16 t1   # executed at run time (coverage)
+seed C2:6713 m16 x16 t1   # executed at run time (coverage)
+seed C2:673D m16 x16 t1   # executed at run time (coverage)
+seed C2:675A m16 x16 t1   # executed at run time (coverage)
+seed C2:6769 m16 x16 t1   # executed at run time (coverage)
+seed C2:67D1 m16 x16 t1   # executed at run time (coverage)
+seed C2:67E5 m16 x16 t1   # executed at run time (coverage)
+seed C2:67F1 m16 x16 t1   # executed at run time (coverage)
+seed C2:6877 m16 x16 t1   # executed at run time (coverage)
+seed C2:68FB m16 x16 t1   # executed at run time (coverage)
+seed C2:6907 m16 x16 t1   # executed at run time (coverage)
+seed C2:69B9 m16 x16 t1   # executed at run time (coverage)
+seed C2:69F7 m16 x16 t1   # executed at run time (coverage)
+seed C2:6A11 m16 x16 t1   # executed at run time (coverage)
+seed C2:6A1D m16 x16 t1   # executed at run time (coverage)
+seed C2:6A98 m16 x16 t1   # executed at run time (coverage)
+seed C2:6B1B m16 x16 t1   # executed at run time (coverage)
+seed C2:6B33 m16 x16 t1   # executed at run time (coverage)
+seed C2:6B63 m16 x16 t1   # executed at run time (coverage)
+seed C2:6CCB m16 x16 t1   # executed at run time (coverage)
+seed C2:6CE0 m16 x16 t1   # executed at run time (coverage)
+seed C2:70B3 m16 x16 t1   # executed at run time (coverage)
+seed C2:70C5 m16 x16 t1   # executed at run time (coverage)
+seed C2:7110 m16 x16 t1   # executed at run time (coverage)
+seed C2:712D m16 x16 t1   # executed at run time (coverage)
+seed C2:7303 m16 x16 t1   # executed at run time (coverage)
+seed C2:734B m16 x16 t1   # executed at run time (coverage)
+seed C2:73A7 m16 x16 t1   # executed at run time (coverage)
+seed C2:74F9 m16 x16 t1   # executed at run time (coverage)
+seed C2:7605 m16 x16 t1   # executed at run time (coverage)
+seed C2:7661 m16 x16 t1   # executed at run time (coverage)
+seed C2:76D1 m16 x16 t1   # executed at run time (coverage)
+seed C2:7716 m16 x16 t1   # executed at run time (coverage)
+seed C2:773E m16 x16 t1   # executed at run time (coverage)
+seed C2:7753 m16 x16 t1   # executed at run time (coverage)
+seed C2:776F m16 x16 t1   # executed at run time (coverage)
+seed C2:77A7 m16 x16 t1   # executed at run time (coverage)
+seed C2:77BF m16 x16 t1   # executed at run time (coverage)
+seed C2:77D7 m16 x16 t1   # executed at run time (coverage)
