@@ -1,0 +1,76 @@
+# Code map written by tools/dis/trace.py -- do not edit by hand.
+# Change the seeds (db/seeds.txt, trace.txt in this directory) and re-run the tracer.
+# code <range> <A width> <index width> <tier>   tier 1 = reached from a vector or a
+#   hand-verified seed, tier 2/3 = heuristic (see docs/database.md)
+# jumptable <range> ...  16-bit code pointers read by the dispatch at site=
+# immptr <site> <target>  the immediate at <site> is the low word of the code address <target>
+code C1:8000-C1:8003 m16 x16 t1
+code C1:8003-C1:8009 m16 x16 t2
+code C1:8009-C1:800C m8 x16 t1
+code C1:800C-C1:800F m8 x16 t2
+code C1:800F-C1:8012 m16 x16 t1
+code C1:8012-C1:8015 m16 x16 t2
+code C1:8015-C1:803C m16 x16 t1
+code C1:803C-C1:803D m16 x16 t1
+code C1:803D-C1:804E m16 x16 t2
+code C1:804E-C1:8051 m16 x8 t2
+code C1:8051-C1:8052 m16 x16 t2
+code C1:8052-C1:806F m8 x16 t2
+code C1:806F-C1:8081 m16 x16 t1
+code C1:8081-C1:8088 m8 x16 t1
+code C1:8088-C1:8089 m16 x16 t1
+code C1:8089-C1:818F m8 x16 t1
+code C1:818F-C1:81D5 m8 x16 t1
+code C1:81D5-C1:81D8 m16 x16 t1
+code C1:81D8-C1:8245 m8 x16 t1
+code C1:8245-C1:8313 m8 x16 t1
+code C1:8313-C1:8380 m8 x16 t1
+code C1:8380-C1:8381 m8 x16 t2
+code C1:8381-C1:8424 m8 x16 t1
+code C1:8424-C1:8522 m16 x16 t1
+code C1:8522-C1:8564 m8 x16 t1
+code C1:8564-C1:8609 m8 x16 t1
+code C1:8609-C1:860A m8 x16 t1
+code C1:860A-C1:8631 m16 x16 t1
+code C1:8631-C1:864C m8 x16 t1
+code C1:864C-C1:86AC m8 x16 t1
+code C1:86AC-C1:86AF m8 x16 t1
+code C1:86AF-C1:86C0 m16 x16 t1
+code C1:86C0-C1:86C6 m8 x16 t1
+code C1:86C6-C1:8728 m16 x16 t1
+code C1:8728-C1:8774 m16 x16 t1
+code C1:8774-C1:8796 m8 x16 t1
+code C1:8796-C1:87F8 m16 x16 t1
+code C1:87F8-C1:890C m8 x16 t1
+code C1:890C-C1:8B26 m16 x16 t1
+code C1:8B26-C1:8CB5 m8 x16 t1
+code C1:8CB5-C1:8D6B m16 x16 t1
+code C1:8D6B-C1:8D6D m16 x16 t1
+code C1:8D6D-C1:8D7E m8 x16 t1
+code C1:8D7E-C1:8FC1 m8 x16 t1
+code C1:8FC1-C1:8FF4 m8 x16 t1
+code C1:8FF4-C1:9006 m8 x16 t1
+code C1:9017-C1:9092 m16 x16 t1
+code C1:9092-C1:909D m8 x16 t1
+code C1:909D-C1:90A8 m8 x16 t1
+code C1:90A8-C1:9106 m8 x16 t1
+code C1:9106-C1:91E1 m16 x16 t1
+code C1:91E1-C1:939C m8 x16 t1
+code C1:939C-C1:93C6 m8 x16 t1
+code C1:93C6-C1:93C9 m16 x16 t1
+code C1:93C9-C1:93CD m8 x16 t1
+code C1:93CD-C1:945F m16 x16 t1
+code C1:945F-C1:946D m8 x16 t1
+code C1:946D-C1:950D m16 x16 t1
+code C1:950D-C1:9548 m8 x8 t1
+jumptable C1:9548-C1:9552 site=C1:9545 bank=01 m16 x8
+jumptable C1:9552-C1:955C site=C1:9542 bank=01 m16 x8
+jumptable C1:955C-C1:9566 site=C1:953A bank=01 m16 x8
+code C1:9566-C1:956D m16 x8 t1
+code C1:956D-C1:9574 m16 x8 t1
+code C1:9574-C1:95A6 m16 x8 t1
+code C1:95A6-C1:95AD m8 x16 t1
+code C1:95AD-C1:95B4 m8 x16 t1
+code C1:95B4-C1:95BC m8 x16 t1
+code C1:95BC-C1:A185 m16 x8 t1
+code C1:A185-C1:A991 m16 x8 t1

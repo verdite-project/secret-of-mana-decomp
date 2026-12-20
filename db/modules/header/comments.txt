@@ -1,0 +1,7 @@
+C0:FFE0 pre native-mode vectors: unused, unused, COP, BRK, ABORT
+C0:FFEA eol NMI: jump instruction in RAM
+C0:FFEC eol unused slot (holds the RESET address)
+C0:FFEE eol IRQ: jump instruction in RAM
+C0:FFF0 pre emulation-mode vectors: unused, unused, COP, unused, ABORT, NMI
+C0:FFFC eol RESET
+C0:FFFE eol IRQ/BRK

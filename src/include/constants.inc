@@ -1,0 +1,1 @@
+; Constants (db/**/consts.txt).

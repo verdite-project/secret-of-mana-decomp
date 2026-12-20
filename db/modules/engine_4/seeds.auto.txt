@@ -1,0 +1,11 @@
+# Heuristic trace seeds written by tools/dis/discover.py -- do not edit by hand.
+# t2 = code that directly follows traced code and decodes cleanly;
+# t3 = code inside a data gap, accepted on decode statistics.
+# n= is the order the seeds were accepted in; the tracer applies them in that order.
+# Neither is proven. To reject one, add `notcode <range>` to trace.txt in this directory;
+# to confirm one, add it to trace.txt as a t1 seed (see docs/database.md, "Tracing").
+seed 01:8003 m16 x16 t2 n=97
+seed 01:8006 m16 x16 t2 n=98
+seed 01:800C m8 x16 t2 n=99
+seed 01:8012 m16 x16 t2 n=100
+seed 01:8380 m8 x16 t2 n=101

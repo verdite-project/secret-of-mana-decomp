@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Check the database (db/) for problems.
+
+    python tools/lint.py                  everything
+    python tools/lint.py --module NAME    only problems in db/modules/NAME/
+    python tools/lint.py --errors         errors only (no style warnings)
+
+Reports: lines that cannot be parsed; duplicate or conflicting names; overlapping ranges;
+entries that point at addresses that do not exist or are not what the entry needs (a
+comment that is not on an instruction, a label inside an instruction, an operand override
+that does not evaluate to the bytes in the ROM); entries filed under the wrong module;
+name-style violations (CLAUDE.md, "Naming style").
+
+A database error never breaks the build: the generator ignores the entry and writes the raw
+form. Exit status is 1 when there are errors, 0 otherwise.
+"""
+import argparse
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(HERE, "dis"))
+
+import c816                            # noqa: E402
+from c816 import fa, canon, to_off     # noqa: E402
+import db as dbmod                     # noqa: E402
+from db import Problem                 # noqa: E402
+import trace as tracemod               # noqa: E402
+import analysis                        # noqa: E402
+import gen                             # noqa: E402
+
+ROUTINE_RE = re.compile(r"^[A-Z][A-Za-z0-9]*(_[A-Za-z0-9]+)+$")
+DATA_RE = re.compile(r"^[A-Z][A-Za-z0-9]*(_[A-Za-z0-9]+)*$")
+LOCAL_RE = re.compile(r"^[a-z][A-Za-z0-9_]*$")
+CAMEL_RE = re.compile(r"^[a-z][A-Za-z0-9]*$")
+PASCAL_RE = re.compile(r"^[A-Z][A-Za-z0-9]*$")
+CONST_RE = re.compile(r"^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$")
+ADDR_IN_NAME_RE = re.compile(r"(?:^|_)(?:[CD][0-9A-F]|7[EF])[0-9A-F]{4}(?:_|$)|_[0-9A-Fa-f]{4,6}$")
+
+
+def style_checks(database, prog, out):
+    def warn(obj, msg):
+        out.append(Problem("warning", obj.file, obj.line, msg))
+
+    for a, lb in database.labels.items():
+        if lb.name is None:
+            continue
+        if analysis.AUTO_RE.match(lb.name):
+            continue                    # reported by the generator
+        if ADDR_IN_NAME_RE.search(lb.name):
+            warn(lb, "label %s: no address in a name once the thing is understood" % lb.name)
+        if lb.kind in ("routine", "entry") and not ROUTINE_RE.match(lb.name):
+            warn(lb, "routine name %s: want Subsystem_VerbNoun" % lb.name)
+        elif lb.kind in ("data", "table") and not DATA_RE.match(lb.name):
+            warn(lb, "data label %s: want PascalCase, optionally Subsystem_Name" % lb.name)
+        elif lb.kind == "local" and not LOCAL_RE.match(lb.name):
+            warn(lb, "local label %s: want a lower-case name (written without the @)" % lb.name)
+    for r in database.ram:
+        if not CAMEL_RE.match(r.name) and not analysis.AUTO_RE.match(r.name):
+            warn(r, "RAM name %s: want lowerCamelCase" % r.name)
+        elif ADDR_IN_NAME_RE.search(r.name) and not analysis.AUTO_RE.match(r.name):
+            warn(r, "RAM name %s: no address in a name once the thing is understood" % r.name)
+    for st in database.structs.values():
+        if not PASCAL_RE.match(st.name):
+            warn(st, "struct name %s: want PascalCase" % st.name)
+        fields = sorted(st.fields)
+        seen = set()
+        for (o, z, name) in fields:
+            if not CAMEL_RE.match(name):
+                warn(st, "field %s::%s: want lowerCamelCase" % (st.name, name))
+            if name in seen:
+                out.append(Problem("error", st.file, st.line, "struct %s: field %s defined twice" % (st.name, name)))
+            seen.add(name)
+            if o + z > st.size:
+                out.append(Problem("error", st.file, st.line, "struct %s: field %s ends past size $%X" % (st.name, name, st.size)))
+    for c in database.consts.values():
+        if not CONST_RE.match(c.name):
+            warn(c, "constant %s: want UPPER_SNAKE" % c.name)
+
+
+def misfiled(database, out):
+    """Entries whose address belongs to another module than the directory they are in."""
+    def check(addr, obj_file, obj_line, what, mod):
+        if mod is None:
+            return
+        home = database.module_at(addr)
+        if home is not None and home != mod:
+            out.append(Problem("warning", obj_file, obj_line,
+                               "%s at %s belongs to module %s (move the line to db/modules/%s/)" % (what, fa(addr), home, home)))
+
+    for a, lb in database.labels.items():
+        check(a, lb.file, lb.line, "label", lb.module)
+    for d in database.data:
+        check(d.start, d.file, d.line, "data definition", d.module)
+    for c in database.contexts:
+        check(c.start, c.file, c.line, "context", c.module)
+    for a, (text, file, line) in database.operands.items():
+        mod = os.path.basename(os.path.dirname(file))
+        check(a, file, line, "operand override", mod)
+
+
+def ram_overlaps(prog, out):
+    for scope, lst in prog.ram_by_scope.items():
+        prev = None
+        for (s, e, sym) in lst:
+            if prev is not None and s < prev[1] and e > prev[1]:
+                out.append(Problem("warning", sym.file, sym.line, "RAM %s (%s, %d bytes) partly overlaps %s" % (
+                    sym.name, fa(s), e - s, prev[2].name)))
+            if prev is None or e > prev[1]:
+                prev = (s, e, sym)
+
+
+def code_overlaps(database, out):
+    prev = None
+    for c in database.code:
+        if prev is not None and c.start < prev.end:
+            out.append(Problem("error", None, 0, "code ranges %s-%s and %s-%s overlap (re-run tools/dis/trace.py)" % (
+                fa(prev.start), fa(prev.end), fa(c.start), fa(c.end))))
+        prev = c
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--module")
+    ap.add_argument("--errors", action="store_true")
+    args = ap.parse_args()
+    database = dbmod.DB()
+    img = tracemod.load_image(database)
+    prog = analysis.Program(img, database)
+    g = gen.Generator(prog, None)
+    g.generate()
+    extra = []
+    for msg in g.unused():
+        extra.append(Problem("warning", None, 0, msg))
+    style = []
+    if not args.errors:
+        style_checks(database, prog, style)
+        misfiled(database, style)
+        ram_overlaps(prog, style)
+    code_overlaps(database, extra)
+    problems = database.problems + prog.problems + extra + style
+    if args.module:
+        want = os.path.join(database.dir, "modules", args.module) + os.sep
+        also = set(os.path.abspath(x[0]) for x in database.extra.get(args.module, ()))
+        problems = [p for p in problems if p.file and (os.path.abspath(p.file).startswith(want)
+                                                       or os.path.abspath(p.file) in also)]
+    if args.errors:
+        problems = [p for p in problems if p.sev == "error"]
+    seen = set()
+    nerr = nwarn = 0
+    for sev in ("error", "warning"):
+        for p in problems:
+            if p.sev != sev:
+                continue
+            text = str(p)
+            if text in seen:
+                continue
+            seen.add(text)
+            print(text)
+            if sev == "error":
+                nerr += 1
+            else:
+                nwarn += 1
+    named = sum(1 for l in prog.labels.values() if not l.auto)
+    print("lint: %d error(s), %d warning(s); %d labels named of %d; %d RAM symbols, %d structs, %d constants" % (
+        nerr, nwarn, named, len(prog.labels), len(prog.ram_syms), len(database.structs), len(database.consts)))
+    return 1 if nerr else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

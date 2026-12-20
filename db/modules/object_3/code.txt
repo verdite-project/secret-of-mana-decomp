@@ -1,0 +1,118 @@
+# Code map written by tools/dis/trace.py -- do not edit by hand.
+# Change the seeds (db/seeds.txt, trace.txt in this directory) and re-run the tracer.
+# code <range> <A width> <index width> <tier>   tier 1 = reached from a vector or a
+#   hand-verified seed, tier 2/3 = heuristic (see docs/database.md)
+# jumptable <range> ...  16-bit code pointers read by the dispatch at site=
+# immptr <site> <target>  the immediate at <site> is the low word of the code address <target>
+code C2:4FEB-C2:50C2 m16 x16 t2
+jumptable C2:50C2-C2:50C8 site=C2:50BF bank=C2 m16 x16
+code C2:50C8-C2:519E m16 x16 t2
+jumptable C2:519E-C2:51A2 site=C2:519B bank=C2 m16 x16
+code C2:51A2-C2:51D8 m16 x16 t2
+jumptable C2:51D8-C2:51DC site=C2:51D5 bank=C2 m16 x16
+code C2:51DC-C2:535C m16 x16 t2
+jumptable C2:535C-C2:5360 site=C2:5359 bank=C2 m16 x16
+code C2:5360-C2:5439 m16 x16 t2
+immptr C2:5377 C2:539F
+jumptable C2:5439-C2:543D site=C2:5436 bank=C2 m16 x16
+code C2:543D-C2:56A3 m16 x16 t2
+code C2:56DB-C2:580D m16 x16 t3
+immptr C2:5763 C2:5775
+code C2:581D-C2:59DD m16 x16 t3
+immptr C2:59D3 C2:59DD
+code C2:59DD-C2:59E5 m16 x16 t2
+jumptable C2:59E5-C2:59F7 site=C2:59E2 bank=C2 m16 x16
+code C2:59F7-C2:5A39 m16 x16 t3
+immptr C2:5A18 C2:5CC8
+code C2:5A41-C2:5A60 m16 x16 t2
+immptr C2:5A4A C2:5A66
+code C2:5A60-C2:5CC8 m16 x16 t3
+immptr C2:5AA6 C2:5ACF
+immptr C2:5ADC C2:59F7
+immptr C2:5AFC C2:5B10
+immptr C2:5B05 C2:5B0E
+immptr C2:5B2F C2:5B86
+immptr C2:5B37 C2:5CC8
+immptr C2:5BF7 C2:5C0B
+immptr C2:5BFD C2:5C06
+immptr C2:5C54 C2:5C61
+immptr C2:5C61 C2:5C80
+immptr C2:5C67 C2:5C70
+immptr C2:5C78 C2:5CC8
+code C2:5CC8-C2:5CD9 m16 x16 t2
+immptr C2:5CCB C2:5CD9
+immptr C2:5CD1 C2:5CD7
+code C2:5CD9-C2:5DDF m16 x16 t3
+code C2:5DEF-C2:5FE0 m16 x16 t3
+code C2:5FE0-C2:604B m16 x16 t3
+code C2:604B-C2:6053 m16 x16 t2
+jumptable C2:6053-C2:6057 site=C2:6050 bank=C2 m16 x16
+code C2:6057-C2:60AD m16 x16 t3
+code C2:60AD-C2:60C3 m16 x16 t2
+jumptable C2:60C3-C2:60C9 site=C2:60C0 bank=C2 m16 x16
+code C2:60C9-C2:60CE m16 x16 t2
+code C2:60CE-C2:6170 m16 x16 t3
+code C2:6170-C2:617F m16 x16 t2
+code C2:617F-C2:61D0 m16 x16 t3
+code C2:61D0-C2:6202 m16 x16 t2
+code C2:6202-C2:642F m8 x16 t2
+jumptable C2:642F-C2:6437 site=C2:642A bank=C2 m16 x16
+code C2:6437-C2:6589 m16 x16 t2
+jumptable C2:6589-C2:6593 site=C2:6586 bank=C2 m16 x16
+code C2:6593-C2:6618 m16 x16 t2
+jumptable C2:6618-C2:661C site=C2:6615 bank=C2 m16 x16
+code C2:661C-C2:668D m16 x16 t2
+code C2:668D-C2:66E5 m8 x8 t2
+jumptable C2:66E5-C2:66EB site=C2:66E2 bank=C2 m16 x16
+code C2:66EB-C2:6765 m16 x16 t2
+jumptable C2:6765-C2:6769 site=C2:6762 bank=C2 m16 x16
+code C2:6769-C2:67ED m16 x16 t2
+jumptable C2:67ED-C2:67F1 site=C2:67EA bank=C2 m16 x16
+code C2:67F1-C2:6903 m16 x16 t2
+jumptable C2:6903-C2:6907 site=C2:6900 bank=C2 m16 x16
+code C2:6907-C2:6A19 m16 x16 t2
+jumptable C2:6A19-C2:6A1D site=C2:6A16 bank=C2 m16 x16
+code C2:6A1D-C2:6A8A m16 x16 t2
+immptr C2:6A31 C2:6A98
+code C2:6A98-C2:6B13 m16 x16 t2
+code C2:6B33-C2:6BAC m16 x16 t3
+code C2:6BAC-C2:6BAE m16 x16 t2
+code C2:6BAE-C2:6C9F m16 x16 t3
+code C2:6C9F-C2:6CA7 m16 x16 t2
+jumptable C2:6CA7-C2:6CAB site=C2:6CA4 bank=C2 m16 x16
+code C2:6CAB-C2:6CCB m16 x16 t2
+code C2:6CCB-C2:6CD9 m16 x16 t3
+code C2:6CD9-C2:6CE0 m16 x16 t2
+code C2:6CE0-C2:6D6F m16 x16 t3
+code C2:6D6F-C2:6D79 m16 x16 t2
+jumptable C2:6D79-C2:6D7D site=C2:6D76 bank=C2 m16 x16
+code C2:6D7D-C2:6DE7 m16 x16 t2
+immptr C2:6DA8 C2:3F4C
+code C2:6DE7-C2:6EBA m16 x16 t3
+code C2:6EBA-C2:6ECB m16 x16 t2
+code C2:6ECB-C2:6F9C m16 x16 t3
+code C2:6F9C-C2:6FA4 m16 x16 t2
+jumptable C2:6FA4-C2:6FAC site=C2:6FA1 bank=C2 m16 x16
+code C2:6FAC-C2:6FE9 m16 x16 t2
+code C2:6FE9-C2:7001 m16 x16 t3
+code C2:7001-C2:7003 m16 x16 t2
+code C2:7003-C2:703B m16 x16 t3
+jumptable C2:703B-C2:7041 site=C2:7037 bank=C2 m16 x16
+code C2:7041-C2:70A3 m16 x16 t3
+code C2:70C5-C2:7127 m16 x16 t3
+jumptable C2:7127-C2:712D site=C2:7124 bank=C2 m16 x16
+code C2:712D-C2:7271 m16 x16 t3
+code C2:7271-C2:7273 m16 x16 t2
+code C2:7273-C2:73AD m16 x16 t3
+code C2:73AD-C2:73B7 m16 x16 t2
+code C2:73B7-C2:7456 m16 x16 t3
+code C2:7456-C2:745E m16 x16 t2
+jumptable C2:745E-C2:7464 site=C2:745B bank=C2 m16 x16
+code C2:7464-C2:7480 m16 x16 t2
+immptr C2:7478 C2:3F4C
+code C2:7480-C2:74EE m16 x16 t3
+code C2:74EE-C2:74F9 m16 x16 t2
+code C2:74F9-C2:76D1 m16 x16 t3
+code C2:76D1-C2:76DB m16 x16 t2
+code C2:7716-C2:77A7 m16 x16 t3
+code C2:77A7-C2:77AF m8 x16 t2

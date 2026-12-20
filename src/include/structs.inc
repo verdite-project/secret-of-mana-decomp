@@ -1,0 +1,1 @@
+; Structures (db/**/structs.txt).
