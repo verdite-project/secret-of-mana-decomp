@@ -192,9 +192,9 @@ Ranges are code ranges; "vars" are the module's variables in bank `$7F`.
 
 ## Routines with proposed names
 
-Only routines whose behaviour was read from the code. Everything else keeps its
-automatic name (`sub_7Exxxx`). Full list with flags: `db/boot/routines.txt`; names in the
-database syntax: `db/boot/labels.txt`.
+The first names given in the boot analysis, each with its evidence. Every boot routine now has
+a name (see "Not done" below); the later names are in `db/modules/boot/labels.txt`. Full list
+with flags: `db/boot/routines.txt`; these names in the database syntax: `db/boot/labels.txt`.
 
 | Address | Name | In -> out, evidence |
 |---|---|---|

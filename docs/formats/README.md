@@ -25,8 +25,9 @@ UTF-8; pictures are indexed PNG (pixel indices only; the PNG palette is ignored)
 
 ## Codecs
 
-Byte counts are the ROM bytes claimed by each manifest (state of agent data6's pass; recount
-with `python tools/formats/gfx/cli.py list` or by summing the manifest).
+Byte counts are the ROM bytes claimed by each manifest (sum of the ranges in
+`db/assets/<codec>.txt`). The build's "... from codecs" figure for the same 377 ranges is about 46,000 bytes
+smaller: its counter does not count every claimed byte as a codec byte.
 
 | Codec (`tools/formats/`) | Manifest ranges / bytes | Covers (main ranges) | Assets (`assets/...`) | Format pages | Extra commands |
 |---|---|---|---|---|---|
@@ -58,7 +59,7 @@ that still carries an address (an item a later edit adds) would be published wit
 (`Menu_MagicLevelsBlock`, `obj0_list_D09A`) are translated through the same tables. The generator
 reads these files (`tools/dis/db.py` `_load_codec_labels`, gen2). Labels named after the lowest
 object type that uses a table or tile pool use the monster's name when the type is a monster
-with a unique name in the game's string table (`AnimTable_MantisAnt`, `Gfx_ObjTiles_ShadowX1`;
+with a unique name in the game's string table (`AnimTable_BuzzBee`, `Gfx_ObjTiles_ShadowX1`;
 `tables/names.py` `type_label_names`); other types keep the number (`AnimTable_Type90`).
 
 | Codec | Labels (named) | What |
@@ -90,18 +91,13 @@ with a unique name in the game's string table (`AnimTable_MantisAnt`, `Gfx_ObjTi
 ## What is still raw
 
 The build prints the number of bytes still cut straight from the ROM ("... incbin from the
-ROM"). After data5: **2,599 bytes** by the build's count (before data5: 6,913; before data4:
-21,935; before data3: 127,854). The `.incbin "rom/..."` statements of the generated source add
-up to 2,469 bytes in 27 pieces. The other **130 bytes** are not raw at all: they are the
-pointer table `C8:0600-0681` (65 `ptr16` words, `db/modules/data/data.auto.txt`), which the
-generator writes entirely as `.addr` lines but counts in full as incbin bytes, because
-`_emit_incbin` in `tools/dis/gen.py` adds `e - s` for the region even when every byte went out
-as a pointer field (it also writes an unused `rom/C80600.bin`). The same 130 bytes were the
-difference before data4 and data5.
+ROM"): **2,466 bytes** in the current tree. They are the 26 `.incbin "rom/..."` pieces of the
+generated source (files under `<build>/rom/`), listed below. The `--strict-assets` build
+reports 0 codec ranges falling back to the ROM, so nothing else is cut from the ROM.
 
-Since main moved the module boundaries (data5's pass), `C2:D077-D07F` (9 bytes, `00 00 00`
-then `F7 F7 94 94 94 94`, in `object`'s file before `ScriptedObj_Data`) and `D0:DEFB-DEFF`
-(5 bytes, `ringmenu`) are raw pieces of their own; `D0:DEEC-DEFA` is typed by `ringmenu`.
+`C2:D077-D07F` (9 bytes, in `object`'s file before `ScriptedObj_Data`) and `D0:DEFB-DEFF`
+(5 bytes, `ringmenu`) are raw pieces of their own because a module boundary falls next to them;
+`D0:DEEC-DEFA` is typed by `ringmenu`.
 
 | Range | Bytes | What it is / what was checked |
 |---|---|---|
@@ -115,7 +111,7 @@ then `F7 F7 94 94 94 94`, in `object`'s file before `ScriptedObj_Data`) and `D0:
 | `DC:FF2A-FF7F` | 86 | after `Fx_SineTable`: 10 words `$00FF`, then bytes; no reader |
 | `C0:37AD-37FF` | 83 | after the old status names: `$00`, two words, nine copies of the credits colour triple `$7FFF $7FFF $5694` (as at `C9:FFDB`), then 24 bytes of no known shape; no reader |
 | `C1:003C-0084`, `C1:2741-2759` | 98 | `$FF` padding around 65816 code with no caller (proposed as code, `data4.md`) |
-| `C0:FFB0-FFDF` | 48 | cartridge header area (header module) |
+| `C0:FFB0-FFDF` | 48 | cartridge header area (`system`, `src/system/header.s`) |
 | `CF:FFD3-FFFF` | 45 | after the last multitap signature; not text |
 | `C2:AECC-AEF3` | 40 | 1bpp-looking bytes, no reader |
 | `C7:B464-B47F` | 28 | between the boot program and boot data LZ blobs; one past-the-end `Lz_FetchToken` read; no LZ header, no copy elsewhere |
@@ -125,5 +121,5 @@ then `F7 F7 94 94 94 94`, in `object`'s file before `ScriptedObj_Data`) and `D0:
 | `C2:D077-D07F` | 9 | see above (module boundary change on main) |
 | `DC:F7FA-F7FF` | 6 | after the LZ blob `DC:F240`; one past-the-end `Lz_FetchToken` read; no layout |
 | `D0:DEFB-DEFF` | 5 | see above |
-| `DC:FA8F-FA90` | 2 | bytes 4-5 of the burst VRAM block list `DC:FA8B`, whose first 4 bytes are a `.byte` line in `fx/evil_gate.s`; claimable once the code map ends at `DC:FA8B` |
-| `C9:FFF9-FFFF`, `D0:4ED0-4ED2`, `C7:C1BD-C1BF`, `D8:FF16-FF17` | 15 | small gaps between claimed ranges |
+| `DC:FA8B-FA90` | 6 | the burst VRAM block list `DC:FA8B` (`src/fx/effect_data.s`); kept raw |
+| `D0:4ED0-4ED2`, `C7:C1BD-C1BF`, `D8:FF16-FF17` | 8 | small gaps between claimed ranges |

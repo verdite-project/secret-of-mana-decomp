@@ -214,11 +214,11 @@ a new block, relayout stops and names the address that needs a layout line.
 
 ```
 # <address> <kind> [name]
-C0:012C routine Dialogue_Run
-C0:0165 entry   Dialogue_RunBody
+C0:012C routine Dialogue_Update
+C0:0165 entry   Dialogue_UpdateBody
 C0:015F local   clearState
-C0:10DA table   Dialogue_ControlHandlers
-C3:0748 data    Sound_DriverSize
+C0:10DA table   Dialogue_CodeHandlers
+C3:0748 data    Sound_DriverBlock
 C0:2B9A routine
 ```
 
@@ -437,7 +437,7 @@ D + operand, so it keeps its RAM name.
 ```
 # <address of the instruction> <ca65 expression for the value of its operand>
 C0:0135 DIALOGUE_STATE_ACTIVE
-C0:0167 .loword(Dialogue_ControlHandlers)
+C0:0167 .loword(Dialogue_CodeHandlers)
 C0:0210 <Text_TitleHelp
 C0:0214 >Text_TitleHelp
 C0:0218 ^Text_TitleHelp
@@ -870,7 +870,7 @@ the copy: `SOM_DB=build/<agent>/db python tools/build.py --build-dir build/<agen
 
 ```
 python tools/show.py C0:012C            routine around the address: listing, callers, callees
-python tools/show.py Dialogue_Run -n 200   by name; -n = number of lines to print
+python tools/show.py Dialogue_Update -n 200   by name; -n = number of lines to print
 python tools/show.py C0:0165 --at       start exactly at the address
 python tools/show.py --refs C0:10DA     only the cross-references
 python tools/show.py 7E:1D01            RAM / hardware address or name: who reads, writes, modifies it
@@ -885,12 +885,12 @@ for tier 3 code (see [Tiers](#tiers); nothing for tier 1), A/index width in bits
 instruction bytes.
 
 ```
-; routine Dialogue_Run   C0:012C-C0:0229 (253 bytes, 113 instructions)   module text   file text/dialogue.s
+; routine Dialogue_Update   C0:012C-C0:0229 (253 bytes, 113 instructions)   module text   file text/dialogue.s
 ; referenced by 1 routine(s):
-;   sub_C00083                       C0:0083 jmp
-; calls/jumps to: sub_C00FE1, sub_CC0900
-; Dialogue_RunBody is entered from outside: C0:011E, C0:012A
-                                  Dialogue_Run:
+;   Jump_Dialogue_Update             C0:0083 jmp
+; calls/jumps to: Dialogue_ForceReopen, Credits_Update
+; Dialogue_UpdateBody is entered from outside: C0:011E, C0:012A
+                                  Dialogue_Update:
 C0:012C    8/16 08            php
 C0:012D    8/16 E220          sep #$20
                                       .a8
