@@ -1,0 +1,53 @@
+"""Names for informational columns, read from the string table of the event block `ca`.
+
+The string table is the part of the `$CA` script block reached by event ids `$800-$9FF`
+(pointer at CA:0000 + 2 * (id - $400), offset in bank $CA; docs/formats/event-script.md).
+Its groups mirror the stat tables (docs/formats/text.md, "Sub-strings"):
+
+    $800 + n  spell n (n < $2A), then the eight elemental spirits
+    $832 + n  weapon n (n < $48: 8 weapon types x 9)
+    $87A + n  armour n (n < $40: head, body, accessory, as in D0:3ED0)
+    $8BA + n  item n (n < $0C)
+    $8CF + n  monster / object type n (n < $80)
+"""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from event import text as T     # noqa: E402
+
+CA = 0x0A0000
+
+SPELL, WEAPON, ARMOR, ITEM, MONSTER = 0x800, 0x832, 0x87A, 0x8BA, 0x8CF
+
+_cache = {}
+
+
+def string(rom, sid):
+    """String `sid` ($800-$9FF) as plain text ('' when it does not decode as text)."""
+    key = (id(rom), sid)
+    if key in _cache:
+        return _cache[key]
+    p = CA + 2 * (sid - 0x400)
+    off = CA + (rom[p] | rom[p + 1] << 8)
+    end = off
+    while end < len(rom) and rom[end] != 0 and rom[end] >= 0x50:
+        end += T.token_length(rom, end)
+    res = ""
+    if rom[end] == 0:
+        try:
+            res = T.decode_tokens(rom[off:end])
+        except Exception:      # noqa: BLE001 - informational only
+            res = ""
+    res = res.replace("\t", " ").replace("\n", " ").strip()
+    _cache[key] = res
+    return res
+
+
+def group(base, count):
+    """-> fn(rom, i): name of entry i of a string-table group, '' past its end."""
+    def fn(rom, i):
+        return string(rom, base + i) if i < count else ""
+    return fn
