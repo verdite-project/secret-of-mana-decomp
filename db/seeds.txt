@@ -34,9 +34,32 @@ tablelen C0:1A4E 3
 tablelen C0:2BB5 11
 tablelen C7:5437 4
 tablelen D0:CFE9 7
+tablelen C2:D3FE 3               # C2:D3F9 handler: JMP ($D401,X) over D407, D411, D431 (vm hand-off)
 
 # Bank $C2 object engine: the object fields $8E and $90 hold handler addresses in bank $C2
 # (read back at C2:0F89 and C2:121B: LDA $008E,X / STA $76 / JMP ($0276)). A 16-bit
 # immediate stored to one of them is the address of code entered with 16-bit A and index.
 immslot C2:0000-C2:A000 $008E m16 x16
 immslot C2:0000-C2:A000 $0090 m16 x16
+# Object_Allocate (C2:0D53) stores X into the new record's $008E (vm hand-off; STA $008E,X at C2:0D9x):
+# LDX #handler / JSR $0D53 passes a handler address.
+immarg C2:0D53 X slot=$008E m16 x16
+
+# Indirect jumps whose targets are known (register contexts flow from the jump into the targets).
+# The object handlers stored in the fields $8E / $90 (see immslot above) are entered here.
+ijump C2:0F8E slot=$008E C2:415D C2:41A0 C2:44A8 C2:56DB C2:7AF4 C2:8455 C2:8F33 C2:D3F9   # LDA $008E,X / STA $76 / JMP ($0276); listed targets: handlers in the set-up scripts (spawn / spawn_main)
+ijump C2:1222 slot=$0090         # LDA $0090,X / STA $76 / JMP ($0276)
+ijump C2:2461 C2:8F20            # set-up script opcode `run`: STA $33 / JMP ($0233)
+
+# Object handlers and a `run` routine named by the set-up scripts (bank C1 script data, decoded by
+# tools/formats/vm; `python tools/formats/vm/cli.py seeds` lists each with the script that uses it).
+seed C2:415D m16 x16 t1          # spawn at C1:621E, C1:623C
+seed C2:41A0 m16 x16 t1          # spawn at C1:6219
+seed C2:44A8 m16 x16 t1          # spawn_main at C1:6279, C1:629C
+seed C2:56DB m16 x16 t1          # spawn_main at C1:61F4, C1:6205
+seed C2:7AF4 m16 x16 t1          # spawn_main at C1:6351, C1:636F
+seed C2:8455 m16 x16 t1          # spawn_main at C1:643B, C1:645F
+seed C2:8F33 m16 x16 t1          # spawn_main at C1:64FA
+seed C2:8F20 m16 x16 t1          # run at C1:6500 (called through JMP ($0233), returns with RTS)
+seed C2:D3F9 m16 x16 t1          # spawn at C1:6237; JMP ($D401,X) over 3 words; entered from bank C2
+                                 # code through JMP ($0276) and calls bank C2 code ($D411-: JSR into $5xxx)

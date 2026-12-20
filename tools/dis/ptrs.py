@@ -1,0 +1,306 @@
+"""Pointer immediates found by data flow (used by tools/dis/reloc.py -> operands.auto.txt).
+
+An immediate is taken to be an address only when the code shows what it is used for:
+
+  mvn      `ldx #imm` (straight-line, X not changed since) before an MVN/MVP whose source bank is
+           a ROM bank: X is the source address (MVP: the last source byte). The MVN source bank
+           byte is written from the same label.
+  ptr      `lda/ldx/ldy #imm` stored (straight-line) to a RAM cell that some instruction uses as
+           an indirect base -- `(dp)`, `(dp),y`, `[dp]`, `[dp],y`, `(dp,x)` under a known D, or
+           `jmp (abs)` / `jml [abs]` -- in the same routine. The bank is the stored bank byte for a
+           24-bit cell (`lda #bank / sta cell+2` within the same routine), the data bank at the uses
+           for a 16-bit cell, or the bank the runtime coverage saw the uses read from.
+  imm=     a routine that takes an address in A/X/Y (`immarg` in db/seeds.txt) -- already done by
+           the tracer (code.txt `immptr`), not repeated here.
+
+Each result is (site offset, expression, reason). Expressions use automatic label names
+(`data_C14C06`), which the generator retargets to whatever the label is called.
+"""
+import bisect
+import collections
+import os
+
+from c816 import OPS, to_off, canon, fa, ROMSIZE
+
+IND_SHORT = ("di", "diy", "dxi")
+IND_LONG = ("dil", "dily")
+LD_IMM = {0xA9: "A", 0xA2: "X", 0xA0: "Y"}
+ST_REG = {0x85: "A", 0x8D: "A", 0x8F: "A", 0x86: "X", 0x8E: "X", 0x84: "Y", 0x8C: "Y"}
+# instructions that change a register (for the straight-line walks)
+CHANGES = {
+    "A": {"LDA", "PLA", "TXA", "TYA", "TDC", "TSC", "XBA", "ADC", "SBC", "AND", "ORA", "EOR", "ASL", "LSR",
+          "ROL", "ROR", "INC", "DEC", "MVN", "MVP"},
+    "X": {"LDX", "PLX", "TAX", "TYX", "TSX", "INX", "DEX", "MVN", "MVP"},
+    "Y": {"LDY", "PLY", "TAY", "TXY", "INY", "DEY", "MVN", "MVP"},
+}
+STOP = {"JMP", "JML", "JSR", "JSL", "RTS", "RTL", "RTI", "BRA", "BRL", "BRK", "COP", "STP", "WAI",
+        "BCC", "BCS", "BEQ", "BNE", "BMI", "BPL", "BVC", "BVS", "PLP", "REP", "SEP"}
+
+
+def _auto_token(prog, o):
+    k = prog.kind[o]
+    if k == 1:
+        pre = "sub" if o in prog.routine_set else "loc"
+    else:
+        pre = "data"
+    return "%s_%06X" % (pre, canon(o))
+
+
+def target_expr(prog, o):
+    """Name+offset for image offset o: the anchor rules of analysis.anchor (instruction starts, the
+    start of a typed or codec range)."""
+    a, d = prog.anchor(o)
+    if prog.kind[a] == 2:
+        return None, None
+    lab = prog.labels.get(a)
+    name = lab.name if lab is not None and not lab.cheap else _auto_token(prog, a)
+    return (name if d == 0 else "%s+%d" % (name, d)), prog.value(a) + d
+
+
+def _is_rom_addr(prog, a24):
+    b = a24 >> 16
+    if b in (0x7E, 0x7F):
+        return None
+    if b < 0x40 or 0x80 <= b < 0xC0:
+        if (a24 & 0xFFFF) < 0x8000:
+            return None
+    o = to_off(a24)
+    if o is None or o >= ROMSIZE or prog.region_of(o) is None:
+        return None
+    return o
+
+
+def _bank_form(E, V, bank):
+    """Expression whose bank byte is `bank`, naming E (value V)."""
+    vb = (V >> 16) & 0xFF
+    if vb == bank:
+        return E
+    if (vb & 0x3F) == bank:
+        return "$3FFFFF & (%s)" % E
+    if (vb & 0x7F) == bank:
+        return "$7FFFFF & (%s)" % E
+    if (vb | 0xC0) == bank:
+        return "$C00000 | (%s)" % E
+    return None
+
+
+def _bank_byte_form(E, V, val):
+    vb = (V >> 16) & 0xFF
+    if vb == val:
+        return "^(%s)" % E if not E.replace("_", "").isalnum() else "^%s" % E
+    if (vb & 0x3F) == val:
+        return "^(%s) & $3F" % E
+    if (vb & 0x7F) == val:
+        return "^(%s) & $7F" % E
+    return None
+
+
+class Finder:
+    def __init__(self, prog, rc, cov=None):
+        self.p = prog
+        self.rc = rc
+        self.cov = cov
+        prog.routine_set = set(prog.routines)
+        self.out = {}            # site -> (expr, reason)
+        self.why = collections.Counter()
+
+    def prev(self, off):
+        q = self.p.prev_insn(off)
+        if q is None:
+            return None
+        if off in self.p.labels and self.p.labels[off].kind in ("routine", "entry"):
+            return None
+        return q.off
+
+    def run(self):
+        self.mvn()
+        self.ptr_cells()
+        return self.out
+
+    def add(self, site, expr, reason):
+        if site not in self.out:
+            self.out[site] = (expr, reason)
+            self.why[reason.split()[0]] += 1
+
+    # ---------------------------------------------------------------- MVN / MVP
+    def mvn(self):
+        p = self.p
+        for off in p.insn_offs:
+            ins = p.insn[off]
+            if ins.op not in (0x54, 0x44):
+                continue
+            src = ins.val >> 8
+            # find ldx #imm in straight line
+            q = off
+            x = None
+            for _ in range(16):
+                q = self.prev(q)
+                if q is None:
+                    break
+                pi = p.insn[q]
+                mn = OPS[pi.op][0]
+                if pi.op == 0xA2 and pi.ln == 3:
+                    x = pi
+                    break
+                if mn in CHANGES["X"] or mn in STOP:
+                    break
+            if x is None:
+                continue
+            a24 = (src << 16) | x.val
+            o = _is_rom_addr(p, a24)
+            if o is None:
+                continue
+            E, V = target_expr(p, o)
+            if E is None:
+                continue
+            what = "source" if ins.op == 0x54 else "source end"
+            self.add(x.off, ".loword(%s)" % E, "mvn %s of %s" % (what, fa(canon(off))))
+            bf = _bank_form(E, V, src)
+            if bf is not None:
+                self.add(off, "%s,$%02X0000" % (bf, ins.val & 0xFF), "mvn bank of %s" % fa(canon(off)))
+
+    # ---------------------------------------------------------------- stored pointers
+    def _cell(self, ins, off):
+        """RAM cell (16-bit address in bank 0/7E) an instruction stores to / uses, or None."""
+        mode = OPS[ins.op][1]
+        if mode in ("d",) + IND_SHORT + IND_LONG:
+            d = self.rc.d.get(off)
+            if d is None or d[0] != "const":
+                return None
+            return (d[1] + ins.val) & 0xFFFF
+        if mode in ("a", "ai", "ail"):
+            if mode == "a":
+                db = self.rc.db.get(off)
+                if db is None or db[0] != "const" or db[1] not in (0x00, 0x7E) and db[1] >= 0x40:
+                    return None
+                if ins.val >= 0x2000 and db[1] != 0x7E:
+                    return None
+                return ins.val if ins.val < 0x2000 or db[1] == 0x7E else None
+            return ins.val
+        if mode == "al":
+            b = ins.val >> 16
+            if b == 0x7E or (b < 0x40 and (ins.val & 0xFFFF) < 0x2000):
+                return ins.val & 0xFFFF
+        return None
+
+    def ptr_cells(self):
+        p = self.p
+        # uses of cells as indirect bases, per routine
+        uses = collections.defaultdict(lambda: collections.defaultdict(set))   # routine -> cell -> {("s", DB) | ("l",)}
+        for off in p.insn_offs:
+            ins = p.insn[off]
+            mode = OPS[ins.op][1]
+            if mode in IND_SHORT or mode in IND_LONG or ins.op in (0x6C, 0x7C, 0xDC, 0xFC):
+                if ins.op in (0x7C, 0xFC):
+                    continue                          # (abs,x): a table in the program bank
+                c = self._cell(ins, off)
+                if c is None:
+                    continue
+                r = p.routine_of(off)
+                if mode in IND_LONG or ins.op == 0xDC:
+                    uses[r][c].add(("l",))
+                elif ins.op == 0x6C:
+                    uses[r][c].add(("s", p.run_bank(off)))
+                else:
+                    db = self.rc.db.get(off)
+                    banks = set()
+                    if db is not None and db[0] == "const":
+                        banks.add(db[1])
+                    if self.cov is not None:
+                        for s in self.cov.at_rom(off):
+                            for e in (s.ea or ()):
+                                banks.add(e >> 16)
+                    uses[r][c].add(("s", tuple(sorted(banks))))
+        for off in p.insn_offs:
+            ins = p.insn[off]
+            reg = LD_IMM.get(ins.op)
+            if reg is None or ins.ln != 3:
+                continue
+            r = p.routine_of(off)
+            u = uses.get(r)
+            if not u:
+                continue
+            # forward straight-line walk to the store of that register
+            q = off + ins.ln
+            cell = None
+            for _ in range(10):
+                ni = p.insn.get(q)
+                if ni is None or p.kind[q] != 1:
+                    break
+                if q in p.labels and p.labels[q].kind in ("routine", "entry"):
+                    break
+                mn = OPS[ni.op][0]
+                if ST_REG.get(ni.op) == reg and ((reg == "A" and not ni.m) or (reg != "A" and not ni.x)):
+                    cell = self._cell(ni, q)
+                    break
+                if mn in CHANGES[reg] or mn in STOP:
+                    break
+                q += ni.ln
+            if cell is None or cell not in u:
+                continue
+            kinds = u[cell]
+            if ("l",) in kinds:
+                bank, bsite, bval = self._bank_store(r, cell + 2)
+                if bank is None:
+                    continue
+                a24 = (bank << 16) | ins.val
+                o = _is_rom_addr(p, a24)
+                if o is None:
+                    continue
+                E, V = target_expr(p, o)
+                if E is None:
+                    continue
+                self.add(off, ".loword(%s)" % E, "ptr24 low word to %s, used by [%s]" % (fa(canon(off)), "$%04X" % cell))
+                bf = _bank_byte_form(E, V, bval)
+                if bf is not None:
+                    self.add(bsite, bf, "ptr24 bank byte of the pointer at %s" % fa(canon(off)))
+            else:
+                banks = set()
+                for k in kinds:
+                    if k[0] == "s":
+                        banks.update(k[1] if isinstance(k[1], tuple) else (k[1],))
+                if len(banks) != 1:
+                    continue
+                a24 = (banks.pop() << 16) | ins.val
+                o = _is_rom_addr(p, a24)
+                if o is None:
+                    continue
+                E, V = target_expr(p, o)
+                if E is None:
+                    continue
+                self.add(off, ".loword(%s)" % E, "ptr16 stored to $%04X, used as (%s) at a known data bank" % (cell, "$%04X" % cell))
+
+    def _bank_store(self, r, cell):
+        """`lda #b / sta cell` in routine r: -> (bank, site of the immediate, immediate value)."""
+        p = self.p
+        i = bisect.bisect_left(p.insn_offs, r)
+        found = None
+        while i < len(p.insn_offs):
+            off = p.insn_offs[i]
+            if p.routine_of(off) != r:
+                break
+            ins = p.insn[off]
+            if ins.op in (0x85, 0x8D, 0x8F) and self._cell(ins, off) == cell:
+                qi = self.p.prev_insn(off)
+                q = qi.off if qi is not None else None
+                if q is not None and p.insn[q].op == 0xA9:
+                    v = p.insn[q].val
+                    b = v & 0xFF
+                    if found is not None and found[0] != b:
+                        return None, None, None
+                    found = (b, q, v)
+            i += 1
+        return found if found else (None, None, None)
+
+
+def load_coverage(root):
+    path = os.path.join(root, "build", "emu", "coverage", "merged.cov.tsv")
+    if not os.path.isfile(path):
+        return None
+    import sys
+    sys.path.insert(0, os.path.join(root, "tools", "emu"))
+    try:
+        import coverage
+        return coverage.load(path)
+    except Exception:
+        return None

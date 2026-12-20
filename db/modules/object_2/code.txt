@@ -4,22 +4,30 @@
 #   hand-verified seed, tier 2/3 = heuristic (see docs/database.md)
 # jumptable <range> ...  16-bit code pointers read by the dispatch at site=
 # immptr <site> <target>  the immediate at <site> is the low word of the code address <target>
-code C2:27F2-C2:2AA6 m16 x16 t2
-code C2:2AA6-C2:2AC3 m8 x16 t1
-code C2:2AC3-C2:2B67 m8 x16 t2
+code C2:27F2-C2:2A59 m16 x16 t2
+code C2:2A59-C2:2AA6 m16 x16 t1
+code C2:2AA6-C2:2B2F m8 x16 t1
+code C2:2B2F-C2:2B67 m16 x16 t2
 code C2:2B67-C2:2B68 m16 x16 t2
-code C2:2B94-C2:2C0A m16 x16 t2
+code C2:2B94-C2:2BC3 m16 x16 t1
+code C2:2BC3-C2:2C0A m16 x16 t2
 code C2:2C0A-C2:2C91 m8 x16 t2
 code C2:2C91-C2:2CBF m8 x16 t2
-code C2:2CBF-C2:2D2E m16 x16 t2
+code C2:2CBF-C2:2D2E m16 x16 t1
 code C2:2D2E-C2:2D69 m8 x16 t2
-code C2:2D69-C2:300B m16 x16 t2
+code C2:2D69-C2:2E50 m16 x16 t2
+code C2:2E50-C2:2EE3 m16 x16 t1
+code C2:2EE3-C2:2EF4 m16 x16 t2
+code C2:2EF4-C2:2F61 m16 x16 t1
+code C2:2F61-C2:300B m16 x16 t2
 code C2:300B-C2:3024 m16 x16 t1
 code C2:3024-C2:302C m8 x8 t1
 code C2:302C-C2:3057 m8 x8 t1
 code C2:3057-C2:308B m16 x16 t1
 code C2:30C2-C2:30FD m16 x16 t1
-code C2:30FD-C2:3125 m16 x16 t2
+code C2:30FD-C2:310A m16 x16 t2
+code C2:310A-C2:311D m16 x16 t1
+code C2:311D-C2:3125 m16 x16 t2
 jumptable C2:3125-C2:3129 site=C2:3122 bank=C2 m16 x16
 code C2:3129-C2:3172 m16 x16 t2
 immptr C2:314B C2:3182
@@ -27,44 +35,73 @@ code C2:3182-C2:319F m16 x16 t2
 jumptable C2:319F-C2:31A3 site=C2:319C bank=C2 m16 x16
 code C2:31A3-C2:31DC m16 x16 t2
 jumptable C2:31DC-C2:31E0 site=C2:31D9 bank=C2 m16 x16
-code C2:31E0-C2:3438 m16 x16 t2
-code C2:3438-C2:34B0 m16 x16 t1
-code C2:34B0-C2:3504 m16 x16 t2
+code C2:31E0-C2:3224 m16 x16 t2
+code C2:3224-C2:328D m16 x16 t1
+code C2:328D-C2:3372 m16 x16 t2
+code C2:3372-C2:3385 m16 x16 t1
+code C2:3385-C2:33BE m16 x16 t2
+immptr C2:33A1 C2:311D slot=$008E
+code C2:33BE-C2:34B9 m16 x16 t1
+immptr C2:344E C2:34D8 slot=$008E
+code C2:34B9-C2:3504 m16 x16 t2
 jumptable C2:3504-C2:3512 site=C2:3501 bank=C2 m16 x16
 code C2:3512-C2:3635 m16 x16 t2
 code C2:3638-C2:3660 m16 x16 t2
 code C2:3664-C2:37CC m16 x16 t2
 jumptable C2:37CC-C2:37F8 site=C2:37C9 bank=C2 m16 x16
 code C2:37F8-C2:3919 m16 x16 t2
-code C2:391D-C2:399B m16 x16 t2
-code C2:399B-C2:3AE3 m8 x16 t2
+code C2:391D-C2:3963 m16 x16 t2
+code C2:3963-C2:399B m16 x16 t1
+code C2:399B-C2:3A52 m8 x16 t1
+code C2:3A52-C2:3A9A m16 x16 t2
+code C2:3A9A-C2:3ADB m16 x16 t1
+immptr C2:3ABE C2:3ADB slot=$008E
+immptr C2:3AD1 C2:3C78 slot=$008E
+code C2:3ADB-C2:3AE3 m16 x16 t2
 jumptable C2:3AE3-C2:3AE7 site=C2:3AE0 bank=C2 m16 x16
 code C2:3AE7-C2:3C70 m16 x16 t2
+code C2:3C78-C2:3C80 m16 x16 t1
+jumptable C2:3C80-C2:3C84 site=C2:3C7D bank=C2 m16 x16
+code C2:3C84-C2:3CAB m16 x16 t1
 code C2:3CAB-C2:3CE8 m16 x16 t3
 code C2:3CE8-C2:3D94 m16 x16 t2
+immptr C2:3D50 C2:3E27 slot=$008E
 jumptable C2:3D94-C2:3D98 site=C2:3D91 bank=C2 m16 x16
 code C2:3D98-C2:3E2F m16 x16 t2
 jumptable C2:3E2F-C2:3E37 site=C2:3E2C bank=C2 m16 x16
 code C2:3E37-C2:3EE0 m16 x16 t2
+immptr C2:3EA5 C2:3ED6 slot=$008E
 jumptable C2:3EE0-C2:3EE4 site=C2:3EDD bank=C2 m16 x16
 code C2:3EE4-C2:3F4C m16 x16 t2
 immptr C2:3F0C C2:3F4C
 code C2:3F4C-C2:3F64 m16 x16 t3
 code C2:3F64-C2:4000 m16 x16 t2
+immptr C2:3F87 C2:4091 slot=$008E
 code C2:4000-C2:4033 m16 x16 t3
 code C2:4033-C2:4099 m16 x16 t2
 jumptable C2:4099-C2:409D site=C2:4096 bank=C2 m16 x16
-code C2:409D-C2:4165 m16 x16 t2
+code C2:409D-C2:415D m16 x16 t2
 immptr C2:40BD C2:4143
+code C2:415D-C2:4165 m16 x16 t1
 jumptable C2:4165-C2:4169 site=C2:4162 bank=C2 m16 x16
-code C2:4169-C2:41A8 m16 x16 t2
+code C2:4169-C2:41A8 m16 x16 t1
 jumptable C2:41A8-C2:41AE site=C2:41A5 bank=C2 m16 x16
-code C2:41AE-C2:44B7 m16 x16 t2
+code C2:41AE-C2:41F8 m16 x16 t1
+code C2:41F8-C2:44A8 m16 x16 t2
+immptr C2:4207 C2:4091 slot=$008E
+code C2:44A8-C2:44B7 m16 x16 t1
 jumptable C2:44B7-C2:44D9 site=C2:44B4 bank=C2 m16 x16
-code C2:44D9-C2:4643 m16 x16 t2
-code C2:4653-C2:485F m16 x16 t2
-code C2:4865-C2:49F3 m16 x16 t2
-code C2:4A63-C2:4B13 m16 x16 t2
+code C2:44D9-C2:4535 m16 x16 t1
+code C2:4535-C2:454E m16 x16 t2
+immptr C2:453D C2:50BA slot=$008E
+code C2:454E-C2:4643 m16 x16 t1
+immptr C2:45C1 C2:4AFB slot=$008E
+immptr C2:45F4 C2:4AFB slot=$008E
+code C2:4653-C2:485F m16 x16 t1
+immptr C2:4768 C2:4F7D slot=$008E
+code C2:4865-C2:49F3 m16 x16 t1
+code C2:4A63-C2:4AFB m16 x16 t1
+code C2:4AFB-C2:4B13 m16 x16 t2
 jumptable C2:4B13-C2:4B27 site=C2:4B10 bank=C2 m16 x16
 code C2:4B27-C2:4DAB m16 x16 t2
 code C2:4DB9-C2:4F8B m16 x16 t2

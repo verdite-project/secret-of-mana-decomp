@@ -1,0 +1,4 @@
+# Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
+# A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+C2:AEF7 .loword(data_C2AF05)  # mvn source of C2:AF00
+C2:AF00 data_C2AF05,$7E0000  # mvn bank of C2:AF00

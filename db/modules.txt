@@ -4,6 +4,7 @@
 #
 # module  = unit of work, and the directory under db/modules/ that holds the names for the range
 # file    = source file the range is generated into; its directory is the subsystem
+# fixed   = the file starts a memory area of its own and stays at its address (the header)
 # run=BB  = bank the code executes in when that is not the bank of the range: the upper
 #           halves of $C0-$C2 run as $00-$02 (mirror banks)
 # image   = for programs that run from RAM (not part of the ROM layout)
@@ -26,7 +27,7 @@ C0:C524-C0:D1FE  engine_2    engine/engine_c0c524.s         run=00
 C0:D1FE-C0:E1A8  engine_3    engine/engine_c0d1fe.s         run=00
 C0:E1A8-C0:F1AE  engine_3    engine/engine_c0e1a8.s         run=00
 C0:F1AE-C0:FFB0  engine_3    engine/engine_c0f1ae.s         run=00
-C0:FFB0-C1:0000  header      header/header_c0ffb0.s         run=00
+C0:FFB0-C1:0000  header      header/header_c0ffb0.s         run=00  fixed
 C1:0000-C1:100C  module_e_1  module_e/module_e_c10000.s    
 C1:100C-C1:2257  module_e_1  module_e/module_e_c1100c.s    
 C1:2257-C1:3297  module_e_2  module_e/module_e_c12257.s    
@@ -53,8 +54,8 @@ C2:7802-C2:8817  object_4    object/object_c27802.s
 C2:8817-C2:A000  object_4    object/object_c28817.s        
 C2:A000-C2:AFE3  engine_7    engine/engine_c2a000.s         run=02
 C2:AFE3-C2:C000  engine_7    engine/engine_c2afe3.s         run=02
-C2:C000-C2:D411  engine_7    engine/engine_c2c000.s         run=02
-C2:D411-C2:EFBE  object_4    object/object_c2d411.s        
+C2:C000-C2:D3F9  engine_7    engine/engine_c2c000.s         run=02
+C2:D3F9-C2:EFBE  object_4    object/object_c2d3f9.s        
 C2:EFBE-C3:0000  object_4    object/object_c2efbe.s        
 C3:0000-C3:06C8  sound       sound/sound_c30000.s          
 C3:06C8-C4:0000  data        data/bank_c3_06c8.s           

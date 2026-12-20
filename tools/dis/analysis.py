@@ -51,6 +51,7 @@ class Program:
         self.refs = {}                         # target off -> [(site off, kind)]
         self.table_at = {}                     # table start off -> Table (with .entries)
         self.immptr = {}                       # site off -> target off
+        self.immptr_slot = {}                  # site off -> slot operand the address is stored to (immarg)
         self._setup_regions()
         self._decode()
         self._contexts()
@@ -162,8 +163,9 @@ class Program:
     def _contexts(self):
         self.ctx = {"D": {}, "DB": {}, "X": {}, "Y": {}, "scope": {}}
         offs = self.insn_offs
-        # widest ranges first, so a narrower range overrides the range around it
-        for c in sorted(self.db.contexts, key=lambda c: -(c.end - c.start)):
+        # generated contexts (context.auto.txt) first, then the hand-written ones widest first,
+        # so a hand-written range always wins and a narrower range overrides the range around it
+        for c in sorted(self.db.contexts, key=lambda c: (not getattr(c, "auto", False), -(c.end - c.start))):
             o = to_off(c.start)
             if o is None:
                 self.problem("error", "context range %s is not in the image" % fa(c.start), c.file, c.line)
@@ -183,6 +185,13 @@ class Program:
             return ("unknown",)
         if key == "scope":
             return raw
+        if key == "D" and raw.startswith("frame"):
+            # D=frame / D=frame-$0D: the direct page is the routine's stack frame (D = S at entry + k)
+            try:
+                k = raw[5:]
+                return ("frame", -c816.parse_num(k[1:]) if k.startswith("-") else (c816.parse_num(k[1:]) if k else 0))
+            except ValueError:
+                pass
         if key in ("D", "DB"):
             try:
                 v = c816.parse_num(raw)
@@ -218,6 +227,7 @@ class Program:
         return key & 0xFFFF if key < 0x7E2000 else key
 
     def _ram_index(self):
+        self.auto_ram = set()         # RAM addresses written with an automatic name (gen.py)
         self.ram_by_scope = {}        # scope -> sorted [(start, end, RamSym)]
         self.ram_syms = []            # accepted symbols, for ram.inc
         seen_names = {}
@@ -241,6 +251,9 @@ class Program:
                 self.problem("error", "RAM %s already named %s (this line says %s)" % (fa(key), dup.name, r.name),
                              r.file, r.line)
                 continue
+            of = (r.args or {}).get("of")
+            if of is not None and of not in self.db.structs:
+                self.problem("error", "RAM symbol %s: of=%s is not a struct" % (r.name, of), r.file, r.line)
             r.addr = key
             seen_names[r.name] = r
             seen_addr.setdefault((key, r.scope), r)
@@ -250,6 +263,11 @@ class Program:
             lst.sort(key=lambda t: (t[0], -t[1]))
         self._ram_starts = {s: [t[0] for t in lst] for s, lst in self.ram_by_scope.items()}
         self.ram_syms.sort(key=lambda r: (r.addr, -r.size, r.name))
+
+    def auto_ram_name(self, key):
+        """Automatic symbol for a RAM address nobody named yet; recorded for ram.inc."""
+        self.auto_ram.add(key)
+        return "ram_%06X" % key
 
     def ram_lookup(self, key, scope):
         """-> (RamSym, offset inside it) for the innermost symbol containing `key`, or None."""
@@ -410,6 +428,8 @@ class Program:
                 self.problem("error", "immptr %s does not match the instruction" % fa(ip.site))
                 continue
             self.immptr[s] = t
+            if getattr(ip, "slot", None) is not None:
+                self.immptr_slot[s] = ip.slot
             self._add_ref(t, s, "ptr")
             if self.kind[t] == 1:
                 self.table_targets.add(t)
@@ -510,6 +530,10 @@ class Program:
             taken.append((o, e))
             self.assets.append((o, e, a))
         self.assets.sort(key=lambda t: t[0])
+        # typed ranges and codec ranges: a reference into the middle is written as start+offset
+        self._ranges = sorted([(d.args["_off"], d.args["_end"]) for d in self.datadefs] +
+                              [(o, e) for (o, e, _a) in self.assets])
+        self._range_starts = [t[0] for t in self._ranges]
 
     # ------------------------------------------------------------------ routines
     def falls_into(self, off):
@@ -596,6 +620,13 @@ class Program:
         if k == 2:
             s = self.insn_start(off)
             return s, off - s
+        rs = getattr(self, "_range_starts", None)
+        if rs and k == 0:
+            i = bisect.bisect_right(rs, off) - 1
+            if i >= 0:
+                s, e = self._ranges[i]
+                if s < off < e and canon(off) not in self.db.labels:
+                    return s, off - s
         return off, 0
 
     def _assign_labels(self):
@@ -746,6 +777,12 @@ class Program:
         v = self._ram_name.get(name)
         if v is not None:
             return v
+        m = AUTO_RE.match(name)
+        if m and m.group(1) == "ram":
+            key = self.ram_key(int(m.group(2), 16))
+            if key is not None and self.ram_lookup(key, None) is None:
+                self.auto_ram.add(key)
+                return self.ram_value(key)
         if name in hardware.BY_NAME:
             return hardware.BY_NAME[name]
         c = self.db.consts.get(name)

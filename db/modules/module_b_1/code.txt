@@ -18,9 +18,9 @@ code C0:3845-C0:3848 m8 x16 t1
 code C0:3848-C0:384B m8 x8 t1
 code C0:384B-C0:384E m8 x16 t1
 code C0:384E-C0:3851 m16 x16 t1
-code C0:3851-C0:3857 m8 x16 t2
-code C0:3857-C0:385A m16 x16 t2
-code C0:385A-C0:385D m16 x16 t1
+code C0:3851-C0:3854 m8 x16 t2
+code C0:3854-C0:3857 m8 x16 t1
+code C0:3857-C0:385D m16 x16 t1
 code C0:385D-C0:3866 m8 x16 t1
 code C0:3866-C0:386E m16 x16 t1
 code C0:386E-C0:38CB m8 x16 t1
@@ -45,9 +45,9 @@ code C0:3FBE-C0:4004 m8 x16 t1
 code C0:4004-C0:4053 m8 x16 t1
 code C0:4053-C0:40DE m16 x16 t1
 code C0:40DE-C0:4177 m16 x16 t1
-code C0:4177-C0:4180 m16 x16 t2
-code C0:4180-C0:4199 m8 x16 t2
-code C0:4199-C0:419C m16 x16 t2
+code C0:4177-C0:4180 m16 x16 t1
+code C0:4180-C0:4199 m8 x16 t1
+code C0:4199-C0:419C m16 x16 t1
 code C0:419C-C0:4203 m8 x16 t1
 code C0:4203-C0:430D m16 x16 t1
 code C0:4315-C0:43AC m8 x16 t1
@@ -55,9 +55,7 @@ code C0:43B7-C0:4459 m8 x16 t1
 code C0:4459-C0:445B m8 x16 t2
 code C0:445B-C0:457A m8 x16 t1
 code C0:457A-C0:457C m8 x16 t2
-code C0:457C-C0:45D6 m8 x16 t1
-code C0:45D6-C0:45E6 m8 x16 t2
-code C0:45E6-C0:473F m8 x16 t1
+code C0:457C-C0:473F m8 x16 t1
 code C0:474F-C0:47DD m8 x16 t1
 code C0:47DD-C0:4B79 m8 x16 t1
 code C0:4B7D-C0:4BF7 m8 x16 t1

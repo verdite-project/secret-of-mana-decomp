@@ -1,0 +1,4 @@
+# Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
+# A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+C0:95C0 .loword(data_C096E2)  # ptr16 stored to $0012, used as ($0012) at a known data bank
+C0:965E .loword(data_C096D2)  # ptr16 stored to $0010, used as ($0010) at a known data bank
