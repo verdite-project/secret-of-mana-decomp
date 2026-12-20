@@ -444,13 +444,13 @@ Irq_Install:
     sep #$20
     .a8
     lda #$5C
-    sta f:ram_7E0104
+    sta f:irqVector
     lda #$66
-    sta f:ram_7E0105
+    sta f:irqVector+1
     lda #$A2
-    sta f:ram_7E0106
+    sta f:irqVector+2
     lda #$7E
-    sta f:ram_7E0107
+    sta f:irqVector+3
     lda #$40
     sta f:nmiVector
     inc a:.loword(irqUseCount)

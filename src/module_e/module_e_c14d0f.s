@@ -18,14 +18,14 @@ Boot_LoadProgram:
     lda #$80
     sta a:INIDISP
     lda #$40
-    sta a:ram_7E0104
+    sta a:irqVector
     sta a:nmiVector
     .i16
     ldx #$4200
     ldy #$000E
     lda #$00
 @clearRegisters:
-    sta a:ram_7E0000,x
+    sta a:$0000,x
     inx
     dey
     bne @clearRegisters

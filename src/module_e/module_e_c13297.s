@@ -31,7 +31,7 @@ Fx_CapturePalettes:
     stx z:$02
     sty z:$04
     sta z:$01
-    lda a:ram_7E0000,y
+    lda a:FxSpellEffect::slots+FxEffectSlot::target,y
     rep #$20
     .a16
     and #$00FF
@@ -58,7 +58,7 @@ Fx_CapturePalettes:
     lda #$08
     sta z:$06
 @loop1:
-    ldx a:ram_7E0000,y
+    ldx a:$0000,y
     beq @loc_C132E6
     phy
     jsr Fx_ReadPaletteFromCgram
@@ -73,7 +73,7 @@ Fx_CapturePalettes:
     lda #$08
     sta z:$06
 @loop2:
-    ldx a:ram_7E0000,y
+    ldx a:$0000,y
     beq @loc_C132FF
     phy
     jsr Fx_SavePalette
@@ -134,14 +134,14 @@ Fx_StartPaletteLayer:
     tcs
     stx z:$05
     sty z:$07
-    lda a:ram_7E0026,y
+    lda a:FxSpellEffect::flags,y
     and #$0004
     asl a
     asl a
     asl a
     asl a
     sta z:$01
-    lda a:ram_7E0028,y
+    lda a:FxSpellEffect::caster,y
     and #$0600
     lsr a
     xba
@@ -169,31 +169,31 @@ Fx_StartPaletteLayer:
     sep #$20
     .a8
     lda f:data_DCF80B,x
-    sta a:ram_7E0024,y
+    sta a:FxPaletteLayer::colourMath,y
     beq @noColourMath
     and #$C0
     ora #$03
     sta z:$0E
-    lda a:ram_7E0024,y
+    lda a:FxPaletteLayer::colourMath,y
     ora #$E0
     sta z:$0D
     ldx z:$07
-    lda a:$002C,x
+    lda a:FxSpellEffect::repeat,x
     bne @noColourMath
     lda #$30
     jsr Fx_NewRegisterWrite
     lda #$00
-    sta a:ram_7E0002,x
+    sta a:FxRegWrite::value,x
     jsr Fx_SubmitRegisterWrite
     lda #$31
     jsr Fx_NewRegisterWrite
     lda z:$0E
-    sta a:ram_7E0002,x
+    sta a:FxRegWrite::value,x
     jsr Fx_SubmitRegisterWrite
     lda #$32
     jsr Fx_NewRegisterWrite
     lda z:$0D
-    sta a:ram_7E0002,x
+    sta a:FxRegWrite::value,x
     jsr Fx_SubmitRegisterWrite
 @noColourMath:
     jsr Fx_WaitFrame
@@ -207,14 +207,14 @@ Fx_StartPaletteLayer:
     lda f:data_DCF80C,x
     sta z:$0B
     ldx z:$07
-    lda a:ram_7E0027,x
+    lda a:FxSpellEffect::targetCount,x
     and #$00FF
     sta z:$09
     ldy z:$03
 @loop:
     iny
     iny
-    ldx a:ram_7E0000,y
+    ldx a:$0000,y
     beq @loc_C133F4
     phy
     ldy z:$0B
@@ -230,23 +230,23 @@ Fx_StartPaletteLayer:
     ldx z:$05
     lda f:data_DCF806,x
     and #$00FF
-    sta a:ram_7E0010,y
+    sta a:FxPaletteLayer::stepKinds,y
     lda f:data_DCF807,x
     and #$00FF
-    sta a:ram_7E0012,y
-    sta a:ram_7E0014,y
+    sta a:FxPaletteLayer::paletteTimer,y
+    sta a:FxPaletteLayer::paletteInterval,y
     lda f:data_DCF80A,x
     and #$00FF
-    sta a:ram_7E001E,y
-    sta a:ram_7E0020,y
+    sta a:FxPaletteLayer::colourTimer,y
+    sta a:FxPaletteLayer::colourInterval,y
     lda f:data_DCF808,x
-    sta a:ram_7E001A,y
+    sta a:FxPaletteLayer::frameColours,y
     lda z:$01
-    sta a:ram_7E0018,y
+    sta a:FxPaletteLayer::colourSelect,y
     and #$000F
     asl a
     clc
-    adc a:ram_7E0000,y
+    adc a:FxPaletteLayer::palettes,y
     tay
     lda f:data_DCF808,x
     tyx
@@ -254,13 +254,13 @@ Fx_StartPaletteLayer:
     lda #$D104
     jsr Fx_LoadColours
     ldy z:$03
-    ldx a:ram_7E0000,y
+    ldx a:FxPaletteLayer::palettes,y
     jsr Fx_UploadPalette
     ldx z:$03
     ldy z:$0B
     beq @loc_C13451
     lda #$0002
-    sta a:ram_7E0026,x
+    sta a:FxPaletteLayer::rotateTimer,x
 @loc_C13451:
     tsc
     clc
@@ -294,11 +294,11 @@ Fx_EndPaletteLayer:
     sta z:$01
 @loop:
     sty z:$02
-    ldx a:ram_7E0000,y
+    ldx a:$0000,y
     beq @loc_C1348F
     jsr Fx_RestorePalette
     ldy z:$02
-    ldx a:ram_7E0000,y
+    ldx a:$0000,y
     jsr Fx_UploadPalette
     ldy z:$02
     iny
@@ -307,25 +307,25 @@ Fx_EndPaletteLayer:
     bne @loop
 @loc_C1348F:
     ldx z:$04
-    lda a:ram_7E0024,x
+    lda a:FxPaletteLayer::colourMath,x
     beq @loc_C134C6
     ldx z:$06
-    lda a:$002C,x
+    lda a:FxSpellEffect::repeat,x
     bne @loc_C134C6
     lda #$30
     jsr Fx_NewRegisterWrite
     lda #$02
-    sta a:ram_7E0002,x
+    sta a:FxRegWrite::value,x
     jsr Fx_SubmitRegisterWrite
     lda #$31
     jsr Fx_NewRegisterWrite
     lda f:cgadsubShadow
-    sta a:ram_7E0002,x
+    sta a:FxRegWrite::value,x
     jsr Fx_SubmitRegisterWrite
     lda #$32
     jsr Fx_NewRegisterWrite
     lda #$E0
-    sta a:ram_7E0002,x
+    sta a:FxRegWrite::value,x
     jsr Fx_SubmitRegisterWrite
 @loc_C134C6:
     jsr Fx_WaitFrame
@@ -356,31 +356,31 @@ Fx_StepPaletteFrames5:
     tcd
     sty z:$01
     tyx
-    lda a:ram_7E0016,x
+    lda a:FxPaletteLayer::paletteFrame,x
     inc a
     cmp #$0005
     bcc @loc_C134F7
     lda #$0000
 @loc_C134F7:
-    sta a:ram_7E0016,x
+    sta a:FxPaletteLayer::paletteFrame,x
     asl a
     asl a
     clc
-    adc a:ram_7E0016,x
+    adc a:FxPaletteLayer::paletteFrame,x
     asl a
     clc
-    adc a:ram_7E001A,x
+    adc a:FxPaletteLayer::frameColours,x
     tay
-    lda a:ram_7E0018,x
+    lda a:FxPaletteLayer::colourSelect,x
     and #$000F
     asl a
     clc
-    adc a:ram_7E0000,x
+    adc a:FxPaletteLayer::palettes,x
     tax
     lda #$D104
     jsr Fx_LoadColours
     ldy z:$01
-    ldx a:ram_7E0000,y
+    ldx a:FxPaletteLayer::palettes,y
     jsr Fx_UploadPalette
     sep #$20
     .a8
@@ -401,31 +401,31 @@ Fx_StepPaletteFrames3:
     tcd
     sty z:$01
     tyx
-    lda a:ram_7E0016,x
+    lda a:FxPaletteLayer::paletteFrame,x
     inc a
     cmp #$0003
     bcc @loc_C1353D
     lda #$0000
 @loc_C1353D:
-    sta a:ram_7E0016,x
+    sta a:FxPaletteLayer::paletteFrame,x
     asl a
     asl a
     clc
-    adc a:ram_7E0016,x
+    adc a:FxPaletteLayer::paletteFrame,x
     asl a
     clc
-    adc a:ram_7E001A,x
+    adc a:FxPaletteLayer::frameColours,x
     tay
-    lda a:ram_7E0018,x
+    lda a:FxPaletteLayer::colourSelect,x
     and #$000F
     asl a
     clc
-    adc a:ram_7E0000,x
+    adc a:FxPaletteLayer::palettes,x
     tax
     lda #$D104
     jsr Fx_LoadColours
     ldy z:$01
-    ldx a:ram_7E0000,y
+    ldx a:FxPaletteLayer::palettes,y
     jsr Fx_UploadPalette
     sep #$20
     .a8
@@ -447,16 +447,16 @@ Fx_StepRotatePalette:
     sep #$20
     .a8
     sty z:$01
-    lda a:ram_7E0018,y
+    lda a:FxPaletteLayer::colourSelect,y
     and #$0F
     clc
     adc #$04
     xba
-    lda a:ram_7E0018,y
-    ldx a:ram_7E0000,y
+    lda a:FxPaletteLayer::colourSelect,y
+    ldx a:FxPaletteLayer::palettes,y
     jsr Fx_RotateColoursForward
     ldy z:$01
-    ldx a:ram_7E0000,y
+    ldx a:FxPaletteLayer::palettes,y
     jsr Fx_UploadPalette
     pla
     pla
@@ -479,13 +479,13 @@ Fx_StepPulseRed:
     lda #$32
     jsr Fx_NewRegisterWrite
     ldy z:$01
-    lda a:$0022,y
+    lda a:FxPaletteLayer::pulseStep,y
     inc a
     cmp #$0A
     bcc @loc_C135B3
     lda #$00
 @loc_C135B3:
-    sta a:$0022,y
+    sta a:FxPaletteLayer::pulseStep,y
     sec
     sbc #$05
     bcs @loc_C135BE
@@ -495,7 +495,7 @@ Fx_StepPulseRed:
     asl a
     asl a
     ora #$20
-    sta a:ram_7E0002,x
+    sta a:FxRegWrite::value,x
     jsr Fx_SubmitRegisterWrite
     pla
     pla
@@ -512,7 +512,7 @@ Fx_StepFadeInCyan:
     sep #$20
     .a8
     jsr Fx_GetRegisterShadows
-    lda a:ram_7E0032,x
+    lda a:FxRegShadows::coldata,x
     and #$1F
     cmp #$17
     bcs @return
@@ -522,7 +522,7 @@ Fx_StepFadeInCyan:
     lda #$32
     jsr Fx_NewRegisterWrite
     pla
-    sta a:ram_7E0002,x
+    sta a:FxRegWrite::value,x
     jsr Fx_SubmitRegisterWrite
 @return:
     plp
@@ -538,14 +538,14 @@ Fx_StepSetCyan:
     sep #$20
     .a8
     jsr Fx_GetRegisterShadows
-    lda a:ram_7E0032,x
+    lda a:FxRegShadows::coldata,x
     and #$1F
     cmp #$17
     bcs @return
     lda #$32
     jsr Fx_NewRegisterWrite
     lda #$D7
-    sta a:ram_7E0002,x
+    sta a:FxRegWrite::value,x
     jsr Fx_SubmitRegisterWrite
 @return:
     plp
@@ -561,7 +561,7 @@ Fx_StepFadeInWhite:
     sep #$20
     .a8
     jsr Fx_GetRegisterShadows
-    lda a:ram_7E0032,x
+    lda a:FxRegShadows::coldata,x
     ora #$E0
     cmp #$F7
     bcs @return
@@ -570,7 +570,7 @@ Fx_StepFadeInWhite:
     lda #$32
     jsr Fx_NewRegisterWrite
     pla
-    sta a:ram_7E0002,x
+    sta a:FxRegWrite::value,x
     jsr Fx_SubmitRegisterWrite
 @return:
     plp
@@ -588,16 +588,16 @@ Fx_StepFlashWhite:
     phy
     jsr Fx_GetRegisterShadows
     ply
-    lda a:ram_7E0032,x
+    lda a:FxRegShadows::coldata,x
     ora #$E0
     cmp #$F7
     bcc @loc_C1365C
     lda #$78
-    sta a:ram_7E001E,y
-    lda a:ram_7E0010,y
+    sta a:FxPaletteLayer::colourTimer,y
+    lda a:FxPaletteLayer::stepKinds,y
     and #$0F
     ora #$30
-    sta a:ram_7E0010,y
+    sta a:FxPaletteLayer::stepKinds,y
     bra @return
 @loc_C1365C:
     inc a
@@ -605,7 +605,7 @@ Fx_StepFlashWhite:
     lda #$32
     jsr Fx_NewRegisterWrite
     pla
-    sta a:ram_7E0002,x
+    sta a:FxRegWrite::value,x
     jsr Fx_SubmitRegisterWrite
 @return:
     plp
@@ -621,7 +621,7 @@ Fx_StepFadeInWhiteHalf:
     sep #$20
     .a8
     jsr Fx_GetRegisterShadows
-    lda a:ram_7E0032,x
+    lda a:FxRegShadows::coldata,x
     ora #$E0
     cmp #$EB
     bcs @return
@@ -630,7 +630,7 @@ Fx_StepFadeInWhiteHalf:
     lda #$32
     jsr Fx_NewRegisterWrite
     pla
-    sta a:ram_7E0002,x
+    sta a:FxRegWrite::value,x
     jsr Fx_SubmitRegisterWrite
 @return:
     plp
@@ -646,7 +646,7 @@ Fx_StepFadeOutWhite:
     sep #$20
     .a8
     jsr Fx_GetRegisterShadows
-    lda a:ram_7E0032,x
+    lda a:FxRegShadows::coldata,x
     ora #$E0
     cmp #$E0
     beq @return
@@ -655,7 +655,7 @@ Fx_StepFadeOutWhite:
     lda #$32
     jsr Fx_NewRegisterWrite
     pla
-    sta a:ram_7E0002,x
+    sta a:FxRegWrite::value,x
     jsr Fx_SubmitRegisterWrite
 @return:
     plp
@@ -704,7 +704,7 @@ Fx_RotateLayerPalettes:
     tcd
     tcs
     lda #$0002
-    sta a:ram_7E0026,x
+    sta a:FxPaletteLayer::rotateTimer,x
     txy
     lda #$0007
     sta z:$01
@@ -712,12 +712,12 @@ Fx_RotateLayerPalettes:
     iny
     iny
     sty z:$03
-    ldx a:ram_7E0000,y
+    ldx a:$0000,y
     beq @loc_C13708
     lda #$0F01
     jsr Fx_RotateColoursForward
     ldy z:$03
-    ldx a:ram_7E0000,y
+    ldx a:$0000,y
     jsr Fx_UploadPalette
     ldy z:$03
     dec z:$01
@@ -752,24 +752,24 @@ Fx_StepPaletteLayer:
     rep #$20
     .a16
     stx z:$01
-    dec a:ram_7E0012,x
+    dec a:FxPaletteLayer::paletteTimer,x
     bne @loc_C1373C
-    lda a:ram_7E0014,x
-    sta a:ram_7E0012,x
+    lda a:FxPaletteLayer::paletteInterval,x
+    sta a:FxPaletteLayer::paletteTimer,x
     txy
-    lda a:ram_7E0010,y
+    lda a:FxPaletteLayer::stepKinds,y
     and #$000F
     asl a
     tax
     jsr (.loword(Fx_PaletteStepHandlers),x)
     ldx z:$01
 @loc_C1373C:
-    dec a:ram_7E001E,x
+    dec a:FxPaletteLayer::colourTimer,x
     bne @loc_C13757
-    lda a:ram_7E0020,x
-    sta a:ram_7E001E,x
+    lda a:FxPaletteLayer::colourInterval,x
+    sta a:FxPaletteLayer::colourTimer,x
     txy
-    lda a:ram_7E0010,y
+    lda a:FxPaletteLayer::stepKinds,y
     and #$00F0
     lsr a
     lsr a
@@ -778,7 +778,7 @@ Fx_StepPaletteLayer:
     jsr (.loword(Fx_ColourStepHandlers),x)
     ldx z:$01
 @loc_C13757:
-    dec a:ram_7E0026,x
+    dec a:FxPaletteLayer::rotateTimer,x
     bne @loc_C1375F
     jsr Fx_RotateLayerPalettes
 @loc_C1375F:
@@ -864,18 +864,18 @@ Fx_PlayEffectSound:
     beq @loc_C137D9
     xba
     pha
-    lda a:ram_7E0000,x
+    lda a:FxSpellEffect::slots+FxEffectSlot::target,x
     asl a
     ora #$E0
     xba
     lda #$00
     tax
-    lda a:ram_7E0020,x
+    lda a:Actor::screenX,x
     xba
     pla
     bra @loc_C137DD
 @loc_C137D9:
-    lda a:$0022,x
+    lda a:FxSpellEffect::posX,x
     xba
 @loc_C137DD:
     jsr Fx_PlaySound
@@ -937,7 +937,7 @@ Fx_LoadEffect:
     sep #$20
     .a8
     ldx z:$01
-    lda a:bgModeShadow,x
+    lda a:FxSpellEffect::caster+1,x
     sec
     sbc #$E0
     lsr a
@@ -990,7 +990,7 @@ Fx_SetSpriteFromFrame:
     phx
     lda f:data_DCF800,x
     sta z:$01
-    ldx a:ram_7E0000,y
+    ldx a:$0000,y
     sep #$20
     .a8
     lda z:$01
@@ -1085,13 +1085,13 @@ Fx_GetActorPosition:
     and #$00FF
     sta z:$01
     lda f:actors+Actor::screenX,x
-    sta a:ram_7E0002,y
+    sta a:FxPosition::posX,y
     lda f:actors+Actor::screenY,x
     sec
     sbc z:$01
     sec
     sbc #$0008
-    sta a:ram_7E0000,y
+    sta a:FxPosition::posY,y
     plb
     sep #$20
     .a8
@@ -1129,7 +1129,7 @@ Fx_AllocSpriteList:
     .a16
     txa
     plx
-    sta a:ram_7E0000,x
+    sta a:$0000,x
     sep #$20
     .a8
     inx
@@ -1161,7 +1161,7 @@ Fx_FreeSpriteList:
     txy
 @loop:
     phy
-    ldx a:ram_7E0000,y
+    ldx a:$0000,y
     jsl Fx_FreeSpriteFar
     ply
     iny
@@ -2061,7 +2061,7 @@ Fx_WriteSpriteToOam:
     sep #$20
     .a8
     lda #$F0
-    sta a:ram_7E0001,x
+    sta a:OamEntry::posY,x
     jmp @done
 @loc_C13EE2:
     sep #$20
@@ -2083,13 +2083,13 @@ Fx_WriteSpriteToOam:
     lda a:FxSprite::flags,y
     and #$C0
     ora $01,s
-    sta a:ram_7E0003,x
+    sta a:OamEntry::attr,x
     lda a:FxSprite::tile,y
-    sta a:ram_7E0002,x
+    sta a:OamEntry::tile,x
     lda a:FxSprite::posY,y
-    sta a:ram_7E0001,x
+    sta a:OamEntry::posY,x
     lda a:FxSprite::posX,y
-    sta a:ram_7E0000,x
+    sta a:OamEntry::posX,x
     lda a:.loword(fxNoOamHighWrites)
     bne @loc_C13F6A
     lda a:FxSprite::flags,y
@@ -2130,10 +2130,10 @@ Fx_WriteSpriteToOam:
     tax
     sep #$20
     .a8
-    lda a:ram_7E0200,x
+    lda a:$0200,x
     and z:$03
     ora $01,s
-    sta a:ram_7E0200,x
+    sta a:$0200,x
 @loc_C13F6A:
     pla
 @done:
@@ -2379,7 +2379,7 @@ Fx_HideSprite:
     sep #$20
     .a8
     lda #$F0
-    sta a:ram_7E0001,x
+    sta a:OamEntry::posY,x
     plb
     plp
     pld
@@ -2405,7 +2405,7 @@ Fx_FreeSpriteEntry:
     sep #$20
     .a8
     lda #$F0
-    sta a:ram_7E0001,x
+    sta a:OamEntry::posY,x
     plp
     pld
     rts
@@ -2526,7 +2526,7 @@ Fx_InitPalettePool:
     ldy #$0010
 @loop:
     lda #$8000
-    sta a:ram_7E0000,x
+    sta a:FxPalette::colour0,x
     clc
     txa
     adc #$0020
@@ -2586,7 +2586,7 @@ Fx_AllocPalette:
     ldy #$0008
 @loop:
     lda #$8000
-    bit a:ram_7E0000,x
+    bit a:FxPalette::colour0,x
     bne @loc_C141DA
     clc
     txa
@@ -2597,7 +2597,7 @@ Fx_AllocPalette:
     ldx #$0000
     bra @return
 @loc_C141DA:
-    stz a:ram_7E0000,x
+    stz a:FxPalette::colour0,x
 @return:
     plb
     plp
@@ -2619,7 +2619,7 @@ Fx_FreePalette:
     rep #$20
     .a16
     lda #$8000
-    sta a:ram_7E0000,x
+    sta a:FxPalette::colour0,x
     plb
     plp
     pld
@@ -2643,7 +2643,7 @@ Fx_UploadPalette:
     rep #$20
     .a16
     stx z:$01
-    stz a:ram_7E0000,x
+    stz a:FxPalette::colour0,x
     lda #FX_DMA_CGRAM
     jsr Fx_AllocDmaDescriptor
     lda #$0020
@@ -2714,8 +2714,8 @@ Fx_ReadPaletteFromCgram:
     sta a:FxDma::bbad,x
     jsr Fx_SubmitDmaDescriptor
     ldx z:$01
-    stz a:ram_7E0000,x
-    stz a:ram_7E0001,x
+    stz a:FxPalette::colour0,x
+    stz a:FxPalette::colour0+1,x
     pla
     lsr a
     lsr a

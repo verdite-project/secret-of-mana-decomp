@@ -58,7 +58,7 @@ Fx_LoadColours:
     ldy #$0000
 @loop:
     lda [$03],y
-    sta a:ram_7E0000,x
+    sta a:$0000,x
     iny
     iny
     inx
@@ -115,17 +115,17 @@ Fx_RotateColoursBackward:
     txa
     adc z:$03
     tax
-    lda a:ram_7E0000,x
+    lda a:$0000,x
     sta z:$03
 @loop:
-    lda a:ram_7E0002,x
-    sta a:ram_7E0000,x
+    lda a:$0002,x
+    sta a:$0000,x
     inx
     inx
     dec z:$05
     bne @loop
     lda z:$03
-    sta a:ram_7E0000,x
+    sta a:$0000,x
 @loc_C14334:
     plb
     tsc
@@ -178,17 +178,17 @@ Fx_RotateColoursForward:
     txa
     adc z:$05
     tax
-    lda a:ram_7E0000,x
+    lda a:$0000,x
     sta z:$05
 @loop:
     dex
     dex
-    lda a:ram_7E0000,x
-    sta a:ram_7E0002,x
+    lda a:$0000,x
+    sta a:$0002,x
     dec z:$03
     bne @loop
     lda z:$05
-    sta a:ram_7E0000,x
+    sta a:$0000,x
 @loc_C1438E:
     plb
     tsc
@@ -303,11 +303,11 @@ Fx_InitRegisterWrites:
     sep #$20
     .a8
     lda #$0F
-    sta a:ram_7E0000,x
+    sta a:FxRegShadows::inidisp,x
     lda #$30
-    sta a:displaySettingByte,x
+    sta a:FxRegShadows::cgwsel,x
     lda #$E0
-    sta a:ram_7E0032,x
+    sta a:FxRegShadows::coldata,x
     ldx #$0100
     jsr Fx_Alloc
     rep #$20
@@ -322,11 +322,11 @@ Fx_InitRegisterWrites:
 @loop:
     clc
     adc #$0004
-    sta a:ram_7E0000,x
+    sta a:FxRegWrite::nextFree,x
     tax
     dey
     bne @loop
-    stz a:ram_7E0000,x
+    stz a:FxRegWrite::nextFree,x
     stz a:.loword(fxRegFrameList)
     lda #$842E
     sta a:.loword(fxRegFrameList+2)
@@ -371,8 +371,8 @@ Fx_WriteRegisterTable:
     jsr Fx_NewRegisterWrite
     ldy #$0001
     lda [$02],y
-    sta a:ram_7E0002,x
-    stz a:ram_7E0003,x
+    sta a:FxRegWrite::value,x
+    stz a:FxRegWrite::value+1,x
     jsr Fx_SubmitRegisterWrite
     ldx z:$02
     inx
@@ -428,10 +428,10 @@ Fx_NewRegisterWrite:
     beq @return
     and #$00FF
     pha
-    lda a:ram_7E0000,x
+    lda a:FxRegWrite::nextFree,x
     sta a:.loword(fxRegFreeList)
     pla
-    sta a:ram_7E0000,x
+    sta a:FxRegWrite::register,x
     txy
     tax
     lda f:data_DCFC8E,x
@@ -445,8 +445,8 @@ Fx_NewRegisterWrite:
     clc
     adc a:.loword(fxRegShadows)
     tax
-    lda a:ram_7E0000,x
-    sta a:ram_7E0002,y
+    lda a:$0000,x
+    sta a:FxRegWrite::value,y
     tyx
 @return:
     plb
@@ -471,7 +471,7 @@ Fx_FreeRegisterWrite:
     txa
     beq @return
     lda a:.loword(fxRegFreeList)
-    sta a:ram_7E0000,x
+    sta a:FxRegWrite::nextFree,x
     stx a:.loword(fxRegFreeList)
 @return:
     plb
@@ -500,8 +500,8 @@ Fx_SubmitRegisterWrite:
     sep #$20
     .a8
     ldy a:.loword(fxRegFrameList+2)
-    sta a:ram_7E0001,y
-    stz a:ram_7E0001,x
+    sta a:FxRegWrite::next,y
+    stz a:FxRegWrite::next,x
     rep #$20
     .a16
     stx a:.loword(fxRegFrameList+2)
@@ -538,23 +538,23 @@ Fx_WriteQueuedRegisters:
     .i16
     ldy #$842A
 @loop1:
-    lda a:ram_7E0001,y
+    lda a:FxRegWrite::next,y
     and #$00FF
     beq @loc_C14598
     clc
     adc a:.loword(fxRegNodes)
     tay
     pha
-    lda a:ram_7E0000,y
+    lda a:FxRegWrite::register,y
     and #$00FF
     tax
-    lda a:ram_7E0002,y
+    lda a:FxRegWrite::value,y
     sep #$20
     .a8
     txy
     bne @loc_C14583
     ldx a:.loword(fxRegShadows)
-    sta a:ram_7E0000,x
+    sta a:FxRegShadows::inidisp,x
     tyx
     ora #$80
 @loc_C14583:
@@ -575,23 +575,23 @@ Fx_WriteQueuedRegisters:
 @loc_C14598:
     ldy #$842E
 @loop2:
-    lda a:ram_7E0001,y
+    lda a:FxRegWrite::next,y
     and #$00FF
     beq @loc_C145D6
     clc
     adc a:.loword(fxRegNodes)
     tay
     pha
-    lda a:ram_7E0000,y
+    lda a:FxRegWrite::register,y
     and #$00FF
     tax
-    lda a:ram_7E0002,y
+    lda a:FxRegWrite::value,y
     sep #$20
     .a8
     txy
     bne @loc_C145C1
     ldx a:.loword(fxRegShadows)
-    sta a:ram_7E0000,x
+    sta a:FxRegShadows::inidisp,x
     tyx
     ora #$80
 @loc_C145C1:
@@ -643,17 +643,17 @@ Fx_CommitRegisterShadows:
     .i16
     ldy #$842A
 @loop1:
-    lda a:ram_7E0001,y
+    lda a:FxRegWrite::next,y
     and #$00FF
     beq @loc_C1463C
     clc
     adc a:.loword(fxRegNodes)
     tax
     pha
-    lda a:ram_7E0000,x
+    lda a:FxRegWrite::register,x
     and #$00FF
     tay
-    lda a:ram_7E0002,x
+    lda a:FxRegWrite::value,x
     sep #$20
     .a8
     sta ($01),y
@@ -686,7 +686,7 @@ Fx_CommitRegisterShadows:
 @loc_C1463C:
     ldy #$842E
 @loop2:
-    lda a:ram_7E0001,y
+    lda a:FxRegWrite::next,y
     and #$00FF
     beq @loc_C14691
     clc
@@ -696,13 +696,13 @@ Fx_CommitRegisterShadows:
     cpy #$842E
     beq @loc_C1465B
     lda a:.loword(fxRegFreeList)
-    sta a:ram_7E0000,y
+    sta a:FxRegWrite::nextFree,y
     sty a:.loword(fxRegFreeList)
 @loc_C1465B:
-    lda a:ram_7E0000,x
+    lda a:FxRegWrite::register,x
     and #$00FF
     tay
-    lda a:ram_7E0002,x
+    lda a:FxRegWrite::value,x
     sep #$20
     .a8
     sta ($01),y
@@ -736,7 +736,7 @@ Fx_CommitRegisterShadows:
     cpy #$842E
     beq @loc_C1469F
     lda a:.loword(fxRegFreeList)
-    sta a:ram_7E0000,y
+    sta a:FxRegWrite::nextFree,y
     sty a:.loword(fxRegFreeList)
 @loc_C1469F:
     stz a:.loword(fxRegFrameList)
@@ -877,7 +877,7 @@ Fx_FillBytes:
     sep #$20
     .a8
     pha
-    sta a:ram_7E0000,x
+    sta a:$0000,x
     tya
     and #$01
     beq @loc_C1474B
@@ -891,7 +891,7 @@ Fx_FillBytes:
     rep #$20
     .a16
 @loop:
-    sta a:ram_7E0000,x
+    sta a:$0000,x
     inx
     inx
     dey
@@ -924,8 +924,8 @@ Fx_CopyBytes:
     pha
     sep #$20
     .a8
-    lda a:ram_7E0000,x
-    sta a:ram_7E0000,y
+    lda a:$0000,x
+    sta a:$0000,y
     rep #$20
     .a16
     inx
@@ -937,8 +937,8 @@ Fx_CopyBytes:
     lsr a
     sta z:$01
 @loop:
-    lda a:ram_7E0000,x
-    sta a:ram_7E0000,y
+    lda a:$0000,x
+    sta a:$0000,y
     inx
     inx
     iny
@@ -1756,20 +1756,20 @@ Lz_Decompress:
     .a16
     lda $01,s
     tax
-    lda a:ram_7E0002,x
+    lda a:$0002,x
     xba
     clc
     adc $03,s
     sta z:$05
     sep #$20
     .a8
-    lda a:ram_7E0000,x
+    lda a:$0000,x
     clc
     adc z:$2A
     sta z:$2A
     lda #$00
     xba
-    lda a:ram_7E0000,x
+    lda a:$0000,x
     tax
     lda f:Lz_TypeMasks,x
     sta z:$07
@@ -1816,7 +1816,7 @@ Lz_Exit:
 
 ; Fetches the next token of the LZ stream.
 Lz_FetchToken:
-    lda a:ram_7E0000,x
+    lda a:$0000,x
     inx
     cpy z:$05
     bcs @finished
@@ -1827,7 +1827,7 @@ Lz_FetchToken:
     pha
     and z:$07
     xba
-    lda a:ram_7E0000,x
+    lda a:$0000,x
     inx
     rep #$20
     .a16

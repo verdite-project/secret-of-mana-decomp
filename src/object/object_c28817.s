@@ -154,45 +154,45 @@ LimeSlimeBody_Follow:
     lda z:<mathResult
     clc
     adc a:LimeSlimeBody::scale,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     ldx z:<setupCurObject
     lda a:LimeSlimeBody::rotation,x
     jsr Math_Sin
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     ldx z:<setupCurObject
     lda a:LimeSlimeBody::rotation,x
     jsr Math_Cos
-    sta z:<ram_7E0299
-    lda z:<ram_7E0299
+    sta z:<(setupScratch+4)
+    lda z:<(setupScratch+4)
     sta z:<mathOperandA
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
-    sta z:<ram_7E029B
-    lda z:<ram_7E0297
+    sta z:<(setupScratch+6)
+    lda z:<(setupScratch+2)
     sta z:<mathOperandA
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
-    sta z:<ram_7E029D
-    lda z:<ram_7E0297
+    sta z:<(setupScratch+8)
+    lda z:<(setupScratch+2)
     eor z:<setupAllOnes
     inc a
     sta z:<mathOperandA
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
-    sta z:<ram_7E029F
-    lda z:<ram_7E029B
+    sta z:<(setupScratch+10)
+    lda z:<(setupScratch+6)
     sta a:setupMode7Matrix
-    lda z:<ram_7E029D
+    lda z:<(setupScratch+8)
     sta a:setupMode7Matrix+2
-    lda z:<ram_7E029F
+    lda z:<(setupScratch+10)
     sta a:setupMode7Matrix+4
-    lda z:<ram_7E029B
+    lda z:<(setupScratch+6)
     sta a:setupMode7Matrix+6
     ldx z:<setupCurObject
     ldy a:LimeSlimeBody::slime,x
@@ -730,7 +730,7 @@ Dragon_Hover:
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     ldx z:<setupCurObject
-    lda z:<ram_7E0255
+    lda z:<(setupWorkArea+25)
     and #$FF00
     clc
     adc a:setupWorkA
@@ -745,7 +745,7 @@ Dragon_Hover:
 Dragon_MoveAccelerating:
     .a16
     lda #$0002
-    sta z:<ram_7E021A
+    sta z:<setupTemp
     lda #$DC00
     sta z:<(setupCallVector+1)
     lda #$E5DB
@@ -1232,13 +1232,13 @@ ManaBeast_HitAllCharacters:
     .a8
     ldx z:<setupCurIndex
     lda f:SetupObj_BitMasks,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     ora a:.loword(actors+Actor::pendingHits)
     sta a:.loword(actors+Actor::pendingHits)
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     ora a:.loword(actors+$200+Actor::pendingHits)
     sta a:.loword(actors+$200+Actor::pendingHits)
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     ora a:.loword(actors+$400+Actor::pendingHits)
     sta a:.loword(actors+$400+Actor::pendingHits)
     ldx z:<setupCurObject
@@ -1849,11 +1849,11 @@ ManaBeast_QueueMapUpload:
     asl a
     asl a
     asl a
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     clc
     adc #$4000
     sta a:setupMapUploadSource
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:setupMapUploadDest
     rts
 
@@ -2098,44 +2098,44 @@ ManaBeast_TriggerDefeatEvent:
 ManaBeast_UpdateMatrix:
     ldx z:<setupCurObject
     lda a:ManaBeast::scale,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:ManaBeast::angle,x
     jsr Math_Sin
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     ldx z:<setupCurObject
     lda a:ManaBeast::angle,x
     jsr Math_Cos
-    sta z:<ram_7E0299
-    lda z:<ram_7E0299
+    sta z:<(setupScratch+4)
+    lda z:<(setupScratch+4)
     sta z:<mathOperandA
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
-    sta z:<ram_7E029B
-    lda z:<ram_7E0297
+    sta z:<(setupScratch+6)
+    lda z:<(setupScratch+2)
     sta z:<mathOperandA
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
-    sta z:<ram_7E029D
-    lda z:<ram_7E0297
+    sta z:<(setupScratch+8)
+    lda z:<(setupScratch+2)
     eor z:<setupAllOnes
     inc a
     sta z:<mathOperandA
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
-    sta z:<ram_7E029F
-    lda z:<ram_7E029B
+    sta z:<(setupScratch+10)
+    lda z:<(setupScratch+6)
     sta a:setupMode7Matrix
-    lda z:<ram_7E029D
+    lda z:<(setupScratch+8)
     sta a:setupMode7Matrix+2
-    lda z:<ram_7E029F
+    lda z:<(setupScratch+10)
     sta a:setupMode7Matrix+4
-    lda z:<ram_7E029B
+    lda z:<(setupScratch+6)
     sta a:setupMode7Matrix+6
     rts
 
@@ -2143,52 +2143,52 @@ ManaBeast_UpdateMatrix:
 ManaBeast_UpdateMatrixXY:
     ldx z:<setupCurObject
     lda a:ManaBeast::scale,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:ManaBeast::angle,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     lda a:ManaBeast::spin,x
     jsr Math_Sin
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
     ldx z:<setupCurObject
     lda a:ManaBeast::spin,x
     jsr Math_Cos
-    sta z:<ram_7E029B
+    sta z:<(setupScratch+6)
     sta z:<mathOperandA
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
-    sta z:<ram_7E029D
-    lda z:<ram_7E0299
+    sta z:<(setupScratch+8)
+    lda z:<(setupScratch+4)
     sta z:<mathOperandA
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
-    sta z:<ram_7E029F
-    lda z:<ram_7E0299
+    sta z:<(setupScratch+10)
+    lda z:<(setupScratch+4)
     eor z:<setupAllOnes
     inc a
     sta z:<mathOperandA
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
-    sta z:<ram_7E02A1
-    lda z:<ram_7E029B
+    sta z:<(setupScratch+12)
+    lda z:<(setupScratch+6)
     sta z:<mathOperandA
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
-    sta z:<ram_7E02A3
-    lda z:<ram_7E029D
+    sta z:<(setupScratch+14)
+    lda z:<(setupScratch+8)
     sta a:setupMode7Matrix
-    lda z:<ram_7E029F
+    lda z:<(setupScratch+10)
     sta a:setupMode7Matrix+2
-    lda z:<ram_7E02A1
+    lda z:<(setupScratch+12)
     sta a:setupMode7Matrix+4
-    lda z:<ram_7E02A3
+    lda z:<(setupScratch+14)
     sta a:setupMode7Matrix+6
     rts
 
@@ -2228,24 +2228,24 @@ ManaBeastGlow_Cycle:
 ; Rotates sprite colours 12-15 of sprite rows 5 and 6 one place (spritePaletteShadow).
 ManaBeastGlow_RotateColors:
     lda a:spritePaletteShadow+190
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:spritePaletteShadow+188
     sta a:spritePaletteShadow+190
     lda a:spritePaletteShadow+186
     sta a:spritePaletteShadow+188
     lda a:spritePaletteShadow+184
     sta a:spritePaletteShadow+186
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:spritePaletteShadow+184
     lda a:spritePaletteShadow+222
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:spritePaletteShadow+220
     sta a:spritePaletteShadow+222
     lda a:spritePaletteShadow+218
     sta a:spritePaletteShadow+220
     lda a:spritePaletteShadow+216
     sta a:spritePaletteShadow+218
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:spritePaletteShadow+216
     rts
 
@@ -2609,40 +2609,40 @@ ProjectileShot_Aim:
     lsr a
     lsr a
     lsr a
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     asl a
     tax
     lda f:ProjectileShot_DirAnims,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     lda f:ProjectileShot_DirFlips,x
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
     txa
     asl a
     asl a
     tax
     lda f:ProjectileShot_DirSpeeds,x
-    sta z:<ram_7E029B
+    sta z:<(setupScratch+6)
     lda f:ProjectileShot_DirSpeeds+2,x
-    sta z:<ram_7E029D
+    sta z:<(setupScratch+8)
     lda f:ProjectileShot_DirSpeeds+4,x
-    sta z:<ram_7E029F
+    sta z:<(setupScratch+10)
     lda f:ProjectileShot_DirSpeeds+6,x
-    sta z:<ram_7E02A1
+    sta z:<(setupScratch+12)
     ldx z:<setupCurObject
-    lda z:<ram_7E029B
+    lda z:<(setupScratch+6)
     sta a:SetupObject::xSpeedSub,x
-    lda z:<ram_7E029D
+    lda z:<(setupScratch+8)
     sta a:SetupObject::xSpeed,x
-    lda z:<ram_7E029F
+    lda z:<(setupScratch+10)
     sta a:SetupObject::ySpeedSub,x
-    lda z:<ram_7E02A1
+    lda z:<(setupScratch+12)
     sta a:SetupObject::ySpeed,x
     lda a:SetupObject::flags,x
     .a16
     and #$FF3F
-    ora z:<ram_7E0299
+    ora z:<(setupScratch+4)
     sta a:SetupObject::flags,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     jsr SetupObj_SetAnimation
     lda #.loword(Projectile_Move)
     sta a:SetupObject::actionHandler,x
@@ -2749,7 +2749,7 @@ Projectile_RotateColors:
     bit #$0001
     bne @loc_C29CB5
     lda a:spritePaletteShadow+254
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     .i16
     ldx #$001C
 @loc_C29CA6:
@@ -2758,7 +2758,7 @@ Projectile_RotateColors:
     dex
     dex
     bne @loc_C29CA6
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:spritePaletteShadow+226
 @loc_C29CB5:
     rts
@@ -2871,10 +2871,10 @@ Projectile_HoldAndFlash:
     lda a:Projectile::paletteId,x
     inc a
     inc a
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:Projectile::flashColor,x
     inc a
-    cmp z:<ram_7E0295
+    cmp z:<setupScratch
     bcc @loc_C29D88
     lda a:Projectile::paletteId,x
     dec a
@@ -3012,9 +3012,9 @@ ProjectilePull_StepTarget:
     ldx z:<setupCurObject
     ldy a:Projectile::target,x
     lda a:Actor::xPos,y
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:Actor::yPos,y
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
     lda a:Projectile::pullSide,x
     bne @loc_C29E9A
     ldy a:Projectile::parent,x
@@ -3022,39 +3022,39 @@ ProjectilePull_StepTarget:
     sec
     .a16
     sbc #$0050
-    sta z:<ram_7E029D
+    sta z:<(setupScratch+8)
     lda a:SetupObject::mapY,y
     clc
     adc #$0028
-    sta z:<ram_7E02A1
+    sta z:<(setupScratch+12)
     bra @loc_C29EAF
 @loc_C29E9A:
     ldy a:Projectile::parent,x
     lda a:SetupObject::mapX,y
     clc
     adc #$0050
-    sta z:<ram_7E029D
+    sta z:<(setupScratch+8)
     lda a:SetupObject::mapY,y
     clc
     adc #$0028
-    sta z:<ram_7E02A1
+    sta z:<(setupScratch+12)
 @loc_C29EAF:
     jsr Math_UnitVector
-    asl z:<ram_7E02A5
-    rol z:<ram_7E02A7
-    asl z:<ram_7E02A5
-    rol z:<ram_7E02A7
-    asl z:<ram_7E02A9
-    rol z:<ram_7E02AB
-    asl z:<ram_7E02A9
-    rol z:<ram_7E02AB
+    asl z:<(setupScratch+16)
+    rol z:<(setupScratch+18)
+    asl z:<(setupScratch+16)
+    rol z:<(setupScratch+18)
+    asl z:<(setupScratch+20)
+    rol z:<(setupScratch+22)
+    asl z:<(setupScratch+20)
+    rol z:<(setupScratch+22)
     ldx z:<setupCurObject
     ldy a:Projectile::target,x
-    lda z:<ram_7E02A7
+    lda z:<(setupScratch+18)
     clc
     adc a:Actor::xPos,y
     sta a:Actor::xPos,y
-    lda z:<ram_7E02AB
+    lda z:<(setupScratch+22)
     clc
     adc a:Actor::yPos,y
     sta a:Actor::yPos,y

@@ -43,7 +43,7 @@ PaletteFade_StartRow:
     sta z:<setupSrcPtr
     sta a:PaletteTask::currentRgb,x
     lda #$0020
-    sta z:<ram_7E0266
+    sta z:<(setupWorkArea+42)
     jsr PaletteFade_SplitColors
     ldx z:<setupCurObject
     lda #$C200
@@ -57,7 +57,7 @@ PaletteFade_StartRow:
     txy
 @loc_C22832:
     lda [<setupWorkPtr],y
-    sta z:<ram_7E0295,x
+    sta z:<setupScratch,x
     iny
     iny
     inx
@@ -74,7 +74,7 @@ PaletteFade_StartRow:
     sta z:<setupSrcPtr
     sta a:PaletteTask::targetRgb,x
     lda #$0020
-    sta z:<ram_7E0266
+    sta z:<(setupWorkArea+42)
     jsr PaletteFade_SplitColors
     clc
     rts
@@ -90,7 +90,7 @@ PaletteFade_StartColor:
     and #$0F00
     xba
     asl a
-    sta z:<ram_7E0268
+    sta z:<(setupWorkArea+44)
     lda a:PaletteTask::target,x
     and #$000F
     xba
@@ -99,7 +99,7 @@ PaletteFade_StartColor:
     lsr a
     clc
     adc #$0600
-    adc z:<ram_7E0268
+    adc z:<(setupWorkArea+44)
     sta z:<setupWorkPtr
     sta a:PaletteTask::rowAddress,x
     lda z:<setupCurObject
@@ -108,13 +108,13 @@ PaletteFade_StartColor:
     sta z:<setupSrcPtr
     sta a:PaletteTask::currentRgb,x
     lda #$0002
-    sta z:<ram_7E0266
+    sta z:<(setupWorkArea+42)
     jsr PaletteFade_SplitColors
     ldx z:<setupCurObject
     lda a:PaletteTask::paletteId,x
     asl a
     tax
-    lda z:<ram_7E0268
+    lda z:<(setupWorkArea+44)
     clc
     adc f:SetupGfx_Sets+100,x
     tax
@@ -131,7 +131,7 @@ PaletteFade_StartColor:
     sta z:<setupSrcPtr
     sta a:PaletteTask::targetRgb,x
     lda #$0002
-    sta z:<ram_7E0266
+    sta z:<(setupWorkArea+42)
     jsr PaletteFade_SplitColors
     clc
     rts
@@ -167,7 +167,7 @@ PaletteFade_SplitColors:
     inc z:<setupSrcPtr
     iny
     iny
-    cpy z:<ram_7E0266
+    cpy z:<(setupWorkArea+42)
     bne @loc_C228CA
     rep #$10
     .i16
@@ -183,7 +183,7 @@ PaletteFade_StepsColors0To3:
     sta z:<setupSrcPtr
     .a16
     lda #$0018
-    sta z:<ram_7E0266
+    sta z:<(setupWorkArea+42)
     jsr PaletteFade_ComputeSteps
     clc
     rts
@@ -202,7 +202,7 @@ PaletteFade_StepsColors4To7:
     adc #$0018
     sta z:<setupSrcPtr
     lda #$0018
-    sta z:<ram_7E0266
+    sta z:<(setupWorkArea+42)
     jsr PaletteFade_ComputeSteps
     clc
     rts
@@ -221,7 +221,7 @@ PaletteFade_StepsColors8To11:
     adc #$0030
     sta z:<setupSrcPtr
     lda #$0018
-    sta z:<ram_7E0266
+    sta z:<(setupWorkArea+42)
     jsr PaletteFade_ComputeSteps
     clc
     rts
@@ -240,7 +240,7 @@ PaletteFade_StepsColors12To15:
     adc #$0048
     sta z:<setupSrcPtr
     lda #$0018
-    sta z:<ram_7E0266
+    sta z:<(setupWorkArea+42)
     jsr PaletteFade_ComputeSteps
     clc
     rts
@@ -256,7 +256,7 @@ PaletteFade_StepsOneColor:
     lda a:PaletteTask::targetRgb,x
     sta z:<setupSrcPtr
     lda #$0006
-    sta z:<ram_7E0266
+    sta z:<(setupWorkArea+42)
     jsr PaletteFade_ComputeSteps
     clc
     rts
@@ -272,7 +272,7 @@ PaletteFade_NextState:
 ; In: $0276 = current components, $0279 = target components (overwritten), $0266 = byte count.
 PaletteFade_ComputeSteps:
     lda a:PaletteTask::stepsLeft,x
-    sta z:<ram_7E0268
+    sta z:<(setupWorkArea+44)
     sep #$10
     .i8
     ldy z:<setupZero
@@ -281,14 +281,14 @@ PaletteFade_ComputeSteps:
     sec
     sbc (<setupWorkPtr),y
     sta z:<mathOperandA
-    lda z:<ram_7E0268
+    lda z:<(setupWorkArea+44)
     sta z:<mathOperandB
     jsr Math_DivideSigned16
     lda z:<mathResult
     sta (<setupSrcPtr),y
     iny
     iny
-    cpy z:<ram_7E0266
+    cpy z:<(setupWorkArea+42)
     bne @loc_C229A2
     rep #$10
     .i16
@@ -304,12 +304,12 @@ PaletteFade_StepRow:
     sta z:<setupSrcPtr
     .a16
     lda #$0060
-    sta z:<ram_7E0266
+    sta z:<(setupWorkArea+42)
     jsr PaletteFade_AddSteps
     lda a:PaletteTask::rowAddress,x
     sta z:<setupSrcPtr
     lda #$0060
-    sta z:<ram_7E0266
+    sta z:<(setupWorkArea+42)
     jsr PaletteFade_JoinColors
     ldx z:<setupCurObject
     dec a:PaletteTask::stepsLeft,x
@@ -328,12 +328,12 @@ PaletteFade_StepColor:
     sta z:<setupSrcPtr
     .a16
     lda #$0006
-    sta z:<ram_7E0266
+    sta z:<(setupWorkArea+42)
     jsr PaletteFade_AddSteps
     lda a:PaletteTask::rowAddress,x
     sta z:<setupSrcPtr
     lda #$0006
-    sta z:<ram_7E0266
+    sta z:<(setupWorkArea+42)
     jsr PaletteFade_JoinColors
     ldx z:<setupCurObject
     dec a:PaletteTask::stepsLeft,x
@@ -353,7 +353,7 @@ PaletteFade_AddSteps:
     sta (<setupWorkPtr),y
     iny
     iny
-    cpy z:<ram_7E0266
+    cpy z:<(setupWorkArea+42)
     bne @loc_C22A19
     rts
 
@@ -368,7 +368,7 @@ PaletteFade_JoinColors:
     and #$1F00
     asl a
     asl a
-    sta z:<ram_7E0268
+    sta z:<(setupWorkArea+44)
     lda (<setupWorkPtr),y
     iny
     iny
@@ -376,18 +376,18 @@ PaletteFade_JoinColors:
     lsr a
     lsr a
     lsr a
-    ora z:<ram_7E0268
-    sta z:<ram_7E0268
+    ora z:<(setupWorkArea+44)
+    sta z:<(setupWorkArea+44)
     lda (<setupWorkPtr),y
     iny
     iny
     and #$1F00
     xba
-    ora z:<ram_7E0268
+    ora z:<(setupWorkArea+44)
     sta (<setupSrcPtr)
     inc z:<setupSrcPtr
     inc z:<setupSrcPtr
-    cpy z:<ram_7E0266
+    cpy z:<(setupWorkArea+42)
     bne @loc_C22A29
     rts
 
@@ -437,10 +437,10 @@ Math_SinHalfTurn:
     jsr Math_SinQuarterTurn
     rts
 @loc_C22A84:
-    sta a:ram_7E0266
+    sta a:setupWorkArea+42
     lda #$0200
     sec
-    sbc a:ram_7E0266
+    sbc a:setupWorkArea+42
     jsr Math_SinQuarterTurn
     rts
 
@@ -1006,16 +1006,16 @@ Math_SquareRoot32:
     sep #$10
     .i8
     stz z:<mathOperandB
-    stz z:<ram_7E024A
+    stz z:<(setupWorkArea+14)
     ldx #$10
 @loc_C22E01:
     lda z:<(mathOperandA+2)
     .a16
     cmp #$4000
-    lda z:<ram_7E024A
+    lda z:<(setupWorkArea+14)
     sbc z:<mathOperandB
     bcc @loc_C22E16
-    sta z:<ram_7E024A
+    sta z:<(setupWorkArea+14)
     lda z:<(mathOperandA+2)
     sbc #$4000
     sta z:<(mathOperandA+2)
@@ -1024,10 +1024,10 @@ Math_SquareRoot32:
     rol z:<mathOperandB
     asl z:<mathOperandA
     rol z:<(mathOperandA+2)
-    rol z:<ram_7E024A
+    rol z:<(setupWorkArea+14)
     asl z:<mathOperandA
     rol z:<(mathOperandA+2)
-    rol z:<ram_7E024A
+    rol z:<(setupWorkArea+14)
     dex
     bne @loc_C22E01
     rep #$10
@@ -1252,96 +1252,96 @@ Math_SplitQuadrant64:
 ; 0 and +-1 directly. $029D / $02A1 are overwritten with dx, dy.
 Math_UnitVector:
     sec
-    lda z:<ram_7E02A1
-    sbc z:<ram_7E0299
-    sta z:<ram_7E02A1
+    lda z:<(setupScratch+12)
+    sbc z:<(setupScratch+4)
+    sta z:<(setupScratch+12)
     sec
-    lda z:<ram_7E029D
-    sbc z:<ram_7E0295
-    sta z:<ram_7E029D
-    lda z:<ram_7E029D
+    lda z:<(setupScratch+8)
+    sbc z:<setupScratch
+    sta z:<(setupScratch+8)
+    lda z:<(setupScratch+8)
     bne @notVertical
-    lda z:<ram_7E02A1
-    sta z:<ram_7E02AD
-    lda z:<ram_7E02AD
+    lda z:<(setupScratch+12)
+    sta z:<(setupScratch+24)
+    lda z:<(setupScratch+24)
     bpl @loc_C22F82
     sec
     lda z:<setupZero
-    sbc z:<ram_7E02AD
-    sta z:<ram_7E02AD
+    sbc z:<(setupScratch+24)
+    sta z:<(setupScratch+24)
 @loc_C22F82:
-    stz z:<ram_7E02A5
-    stz z:<ram_7E02A7
-    lda z:<ram_7E02A1
+    stz z:<(setupScratch+16)
+    stz z:<(setupScratch+18)
+    lda z:<(setupScratch+12)
     bmi @loc_C22F92
     .a16
     lda #$0001
-    sta z:<ram_7E02AB
-    stz z:<ram_7E02A9
+    sta z:<(setupScratch+22)
+    stz z:<(setupScratch+20)
     rts
 @loc_C22F92:
     lda #$FFFF
-    sta z:<ram_7E02AB
-    stz z:<ram_7E02A9
+    sta z:<(setupScratch+22)
+    stz z:<(setupScratch+20)
     rts
 @notVertical:
     jsr Math_Distance
     stz z:<mathOperandA
-    lda z:<ram_7E029D
+    lda z:<(setupScratch+8)
     sta z:<(mathOperandA+2)
     stz z:<(mathOperandB+2)
-    lda z:<ram_7E02AD
+    lda z:<(setupScratch+24)
     sta z:<mathOperandB
     jsr Math_DivideSigned32
     lda z:<mathResult
-    sta z:<ram_7E02A5
+    sta z:<(setupScratch+16)
     lda z:<(mathResult+2)
-    sta z:<ram_7E02A7
+    sta z:<(setupScratch+18)
     stz z:<mathOperandA
-    lda z:<ram_7E02A1
+    lda z:<(setupScratch+12)
     sta z:<(mathOperandA+2)
     stz z:<(mathOperandB+2)
-    lda z:<ram_7E02AD
+    lda z:<(setupScratch+24)
     sta z:<mathOperandB
     jsr Math_DivideSigned32
     lda z:<mathResult
-    sta z:<ram_7E02A9
+    sta z:<(setupScratch+20)
     lda z:<(mathResult+2)
-    sta z:<ram_7E02AB
+    sta z:<(setupScratch+22)
     rts
 
 ; $02AD = sqrt(dx^2 + dy^2) for dx = $029D, dy = $02A1 (Math_MultiplySigned16, Math_SquareRoot32).
 Math_Distance:
-    lda z:<ram_7E02A1
+    lda z:<(setupScratch+12)
     sta z:<mathOperandA
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<mathResult
-    sta z:<ram_7E02A5
+    sta z:<(setupScratch+16)
     lda z:<(mathResult+2)
-    sta z:<ram_7E02A7
-    lda z:<ram_7E029D
+    sta z:<(setupScratch+18)
+    lda z:<(setupScratch+8)
     sta z:<mathOperandA
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<mathResult
-    sta z:<ram_7E02AD
+    sta z:<(setupScratch+24)
     lda z:<(mathResult+2)
-    sta z:<ram_7E02AF
+    sta z:<(setupScratch+26)
     clc
-    lda z:<ram_7E02A5
-    adc z:<ram_7E02AD
-    sta z:<ram_7E02A5
-    lda z:<ram_7E02A7
-    adc z:<ram_7E02AF
-    sta z:<ram_7E02A7
-    lda z:<ram_7E02A5
+    lda z:<(setupScratch+16)
+    adc z:<(setupScratch+24)
+    sta z:<(setupScratch+16)
+    lda z:<(setupScratch+18)
+    adc z:<(setupScratch+26)
+    sta z:<(setupScratch+18)
+    lda z:<(setupScratch+16)
     sta z:<mathOperandA
-    lda z:<ram_7E02A7
+    lda z:<(setupScratch+18)
     sta z:<(mathOperandA+2)
     jsr Math_SquareRoot32
     lda z:<mathOperandB
-    sta z:<ram_7E02AD
+    sta z:<(setupScratch+24)
     rts
 
 ; Random number in 0..A: SetupRng_NextByte * (A + 1) / 256; with A = 0 the byte itself (0-255).
@@ -1379,10 +1379,10 @@ SetupRng_NextByte:
     jsr SetupRng_AdvanceIndex
     ldx a:setupRngIndexB
     lda a:setupRngTable,x
-    sta z:<mathOperandA
+    sta z:<(setupWorkArea+10)
     ldx a:setupRngIndexA
     lda a:setupRngTable,x
-    eor z:<mathOperandA
+    eor z:<(setupWorkArea+10)
     sta a:setupRngTable,x
     rts
 
@@ -1640,15 +1640,15 @@ SetupChild_FollowParent:
     lda a:SetupObject::params,x
     tax
     lda a:SetupObject::mapX,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:SetupObject::mapY,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     ldx z:<setupCurObject
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     clc
     adc a:SetupObject::params+2,x
     sta a:SetupObject::mapX,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     clc
     adc a:SetupObject::params+4,x
     sta a:SetupObject::mapY,x
@@ -1667,8 +1667,8 @@ SetupObj_FindNearestCharacter:
     ldy #$0000
     .a16
     lda #$7FFF
-    sta z:<ram_7E021A
-    stz z:<ram_7E021C
+    sta z:<setupTemp
+    stz z:<(setupTemp+2)
 @nextCharacter:
     tya
     xba
@@ -1683,23 +1683,23 @@ SetupObj_FindNearestCharacter:
     lda a:Actor::status,x
     bmi @loc_C23251
     jsr SetupObj_GetDistanceTo
-    cmp z:<ram_7E021A
+    cmp z:<setupTemp
     bcs @loc_C23251
-    sta z:<ram_7E021A
-    sty z:<ram_7E021C
+    sta z:<setupTemp
+    sty z:<(setupTemp+2)
 @loc_C23251:
     iny
     cpy #$0003
     bne @nextCharacter
-    lda z:<ram_7E021C
+    lda z:<(setupTemp+2)
     rts
 
 ; Farthest character (as SetupObj_FindNearestCharacter, largest distance). Out: A = slot, $021A = distance.
 SetupObj_FindFarthestCharacter:
     .i16
     ldy #$0000
-    stz z:<ram_7E021A
-    stz z:<ram_7E021C
+    stz z:<setupTemp
+    stz z:<(setupTemp+2)
 @nextCharacter:
     tya
     xba
@@ -1715,15 +1715,15 @@ SetupObj_FindFarthestCharacter:
     lda a:Actor::status,x
     bmi @loc_C23284
     jsr SetupObj_GetDistanceTo
-    cmp z:<ram_7E021A
+    cmp z:<setupTemp
     bcc @loc_C23284
-    sta z:<ram_7E021A
-    sty z:<ram_7E021C
+    sta z:<setupTemp
+    sty z:<(setupTemp+2)
 @loc_C23284:
     iny
     cpy #$0003
     bne @nextCharacter
-    lda z:<ram_7E021C
+    lda z:<(setupTemp+2)
     rts
 
 ; First active, living character whose status has bit 1 or bit 4 set (part of STATUS_FLINCH, STATUS_UNCONSCIOUS).
@@ -1760,51 +1760,51 @@ SetupObj_FindStunnedCharacter:
 ; Adds an acceleration to xSpeed / ySpeed and clamps both to +-$021A.
 ; In: [$020C] = table of (x, y) word pairs indexed by targetDir, $021A = maximum speed.
 SetupObj_AccelerateInDirection:
-    lda z:<ram_7E021A
+    lda z:<setupTemp
     .a16
     eor #$FFFF
     inc a
-    sta z:<ram_7E021C
+    sta z:<(setupTemp+2)
     lda a:BossObject::targetDir,x
     asl a
     asl a
     tay
     lda [<setupCallVector],y
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     iny
     iny
     lda [<setupCallVector],y
-    sta z:<ram_7E0297
-    lda z:<ram_7E0295
+    sta z:<(setupScratch+2)
+    lda z:<setupScratch
     clc
     adc a:SetupObject::xSpeed,x
     sta a:SetupObject::xSpeed,x
     bmi @loc_C232EA
-    cmp z:<ram_7E021A
+    cmp z:<setupTemp
     bcc @loc_C232F3
-    lda z:<ram_7E021A
+    lda z:<setupTemp
     sta a:SetupObject::xSpeed,x
     bra @loc_C232F3
 @loc_C232EA:
-    cmp z:<ram_7E021C
+    cmp z:<(setupTemp+2)
     bcs @loc_C232F3
-    lda z:<ram_7E021C
+    lda z:<(setupTemp+2)
     sta a:SetupObject::xSpeed,x
 @loc_C232F3:
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     clc
     adc a:SetupObject::ySpeed,x
     sta a:SetupObject::ySpeed,x
     bmi @loc_C23309
-    cmp z:<ram_7E021A
+    cmp z:<setupTemp
     bcc @loc_C23312
-    lda z:<ram_7E021A
+    lda z:<setupTemp
     sta a:SetupObject::ySpeed,x
     bra @loc_C23312
 @loc_C23309:
-    cmp z:<ram_7E021C
+    cmp z:<(setupTemp+2)
     bcs @loc_C23312
-    lda z:<ram_7E021C
+    lda z:<(setupTemp+2)
     sta a:SetupObject::ySpeed,x
 @loc_C23312:
     rts
@@ -1812,7 +1812,7 @@ SetupObj_AccelerateInDirection:
 ; Aims the speed at the target character: xSpeed / ySpeed = unit vector (Math_UnitVector) to actor
 ; targetSlot times A (Math_MultiplySigned32, integer part). In: A = speed, X = self.
 SetupObj_AimVelocityAtTarget:
-    sta z:<ram_7E023C
+    sta z:<setupWorkArea
     lda a:BossObject::targetSlot,x
     .a16
     and #$00FF
@@ -1822,39 +1822,39 @@ SetupObj_AimVelocityAtTarget:
     adc #$E000
     tax
     lda a:Actor::xPos,x
-    sta z:<ram_7E029D
+    sta z:<(setupScratch+8)
     lda a:Actor::yPos,x
-    sta z:<ram_7E02A1
+    sta z:<(setupScratch+12)
     ldx z:<setupCurObject
     lda a:SetupObject::mapX,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:SetupObject::mapY,x
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
     jsr Math_UnitVector
-    lda z:<ram_7E02A5
+    lda z:<(setupScratch+16)
     sta z:<mathOperandA
-    lda z:<ram_7E02A7
+    lda z:<(setupScratch+18)
     sta z:<(mathOperandA+2)
-    lda z:<ram_7E023C
+    lda z:<setupWorkArea
     sta z:<(mathOperandB+2)
     stz z:<mathOperandB
     jsr Math_MultiplySigned32
     lda z:<(mathResult+4)
-    sta z:<ram_7E0295
-    lda z:<ram_7E02A9
+    sta z:<setupScratch
+    lda z:<(setupScratch+20)
     sta z:<mathOperandA
-    lda z:<ram_7E02AB
+    lda z:<(setupScratch+22)
     sta z:<(mathOperandA+2)
-    lda z:<ram_7E023C
+    lda z:<setupWorkArea
     sta z:<(mathOperandB+2)
     stz z:<mathOperandB
     jsr Math_MultiplySigned32
     lda z:<(mathResult+4)
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     ldx z:<setupCurObject
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::xSpeed,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:SetupObject::ySpeed,x
     rts
 
@@ -1863,10 +1863,10 @@ ScriptedObj_SetThinkDelay:
     lda a:Actor::agility,x
     .a16
     and #$00FF
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda #$0064
     sec
-    sbc z:<ram_7E0295
+    sbc z:<setupScratch
     lsr a
     sta a:BossObject::thinkDelay,x
     rts
@@ -1876,11 +1876,11 @@ ScriptedObj_SetThinkDelay:
 SetupObj_SpawnShadow:
     sta a:SetupObject::shadowSize,x
     sta a:SetupObject::sizeIndex,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:SetupObject::mapX,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     lda a:SetupObject::mapY,x
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
     lda a:SetupObject::flags,x
     .a16
     and #$0007
@@ -1891,11 +1891,11 @@ SetupObj_SpawnShadow:
     jsr SetupObj_Allocate
     lda z:<setupCurObject
     sta a:BossObject::actionList,x
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::shadowSize,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:SetupObject::mapX,x
-    lda z:<ram_7E0299
+    lda z:<(setupScratch+4)
     sta a:SetupObject::mapY,x
     lda z:<setupCurObject
     rts
@@ -1906,22 +1906,22 @@ SetupObj_SpawnShadow:
 ; targetSlot = Y, kind = A, paletteId = DC:E6C1[kind] (struct Projectile, object_4); loads the kind's graphics set
 ; (Setup_UnpackSetListToRam) and colour row 15. Carry set (from SetupObj_Allocate) if no record.
 SetupObj_SpawnProjectile:
-    sta z:<ram_7E029D
-    sty z:<ram_7E029F
+    sta z:<(setupScratch+8)
+    sty z:<(setupScratch+10)
     lda a:SetupObject::mapX,x
     clc
-    adc z:<ram_7E0295
-    sta z:<ram_7E0295
+    adc z:<setupScratch
+    sta z:<setupScratch
     lda a:SetupObject::z,x
     lsr a
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
     lda a:SetupObject::mapY,x
     clc
-    adc z:<ram_7E0297
+    adc z:<(setupScratch+2)
     sec
-    sbc z:<ram_7E0299
-    sta z:<ram_7E0297
-    stx z:<ram_7E0299
+    sbc z:<(setupScratch+4)
+    sta z:<(setupScratch+2)
+    stx z:<(setupScratch+4)
     tya
     .a16
     and #$0003
@@ -1929,34 +1929,34 @@ SetupObj_SpawnProjectile:
     asl a
     clc
     adc #$E000
-    sta z:<ram_7E029B
+    sta z:<(setupScratch+6)
     lda a:SetupObject::flags,x
     and #$0003
     ora #$AA20
     tay
-    lda z:<ram_7E029D
+    lda z:<(setupScratch+8)
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1667,x
     tax
     jsr SetupObj_Allocate
     bcs @loc_C23437
-    lda z:<ram_7E02A1
-    lda z:<ram_7E0295
+    lda z:<(setupScratch+12)
+    lda z:<setupScratch
     sta a:SetupObject::mapX,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:SetupObject::mapY,x
-    lda z:<ram_7E0299
+    lda z:<(setupScratch+4)
     sta a:Projectile::parent,x
-    lda z:<ram_7E029B
+    lda z:<(setupScratch+6)
     sta a:Projectile::target,x
-    lda z:<ram_7E029F
+    lda z:<(setupScratch+10)
     sta a:Projectile::targetSlot,x
-    lda z:<ram_7E029D
+    lda z:<(setupScratch+8)
     sta a:Projectile::kind,x
     phx
     jsr Setup_UnpackSetListToRam
-    lda z:<ram_7E029D
+    lda z:<(setupScratch+8)
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1729,x
@@ -2086,7 +2086,7 @@ ScriptedObj_Update:
     beq @ownStates
     sta z:<setupCallVector
     lda #$00C2
-    sta z:<ram_7E020E
+    sta z:<setupCallVectorBank
     lda a:SetupObject::state,x
     sec
     sbc #$0004

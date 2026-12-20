@@ -186,24 +186,24 @@ ActionOp_SpawnProjectile:
     ldx z:<setupCurObject
     sep #$20
     .a8
-    stz z:<ram_7E0296
-    stz z:<ram_7E0298
-    stz z:<ram_7E029A
+    stz z:<(setupScratch+1)
+    stz z:<(setupScratch+3)
+    stz z:<(setupScratch+5)
     lda [<setupScriptPtr],y
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
     iny
     lda [<setupScriptPtr],y
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     bpl @loc_C238E4
     lda #$FF
-    sta z:<ram_7E0296
+    sta z:<(setupScratch+1)
 @loc_C238E4:
     iny
     lda [<setupScriptPtr],y
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     bpl @loc_C238EF
     lda #$FF
-    sta z:<ram_7E0298
+    sta z:<(setupScratch+3)
 @loc_C238EF:
     iny
     rep #$20
@@ -213,12 +213,12 @@ ActionOp_SpawnProjectile:
     lda a:SetupObject::flags,x
     bit #$0040
     beq @loc_C23906
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     eor #$FFFF
     inc a
-    sta z:<ram_7E0295
+    sta z:<setupScratch
 @loc_C23906:
-    lda z:<ram_7E0299
+    lda z:<(setupScratch+4)
     jsr SetupObj_SpawnProjectile
     ply
     ldx z:<setupCurObject
@@ -311,16 +311,16 @@ Setup_RunAnimCommand:
 ; set: every active living one), bit 1 set = set-up objects (bit 0 clear: self; set: every active one in
 ; slots 3-5). Targets are stored as slot + 1. In: A = spell word, X = self. M = 8 inside.
 SetupObj_SetSpellTargets:
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     sep #$20
     .a8
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:Actor::spellId,x
     stz a:Actor::spellSpirit,x
     stz a:Actor::spellTargets,x
     stz a:Actor::spellTargets+1,x
     stz a:Actor::spellTargets+2,x
-    lda z:<ram_7E0296
+    lda z:<(setupScratch+1)
     bit #$02
     bne @objects
     bit #$01
@@ -335,10 +335,10 @@ SetupObj_SetSpellTargets:
     rts
 @allCharacters:
     rep #$20
-    stz z:<ram_7E0224
-    stz z:<ram_7E0226
+    stz z:<(setupTemp+10)
+    stz z:<(setupTemp+12)
 @loc_C239A1:
-    lda z:<ram_7E0226
+    lda z:<(setupTemp+12)
     xba
     asl a
     adc #$E000
@@ -352,25 +352,25 @@ SetupObj_SetSpellTargets:
     bne @loc_C239D0
     lda z:<setupCurObject
     clc
-    adc z:<ram_7E0224
+    adc z:<(setupTemp+10)
     tax
     sep #$20
     .a8
-    lda z:<ram_7E0226
+    lda z:<(setupTemp+12)
     inc a
     sta a:Actor::spellTargets,x
     rep #$20
     .a16
-    inc z:<ram_7E0224
+    inc z:<(setupTemp+10)
     ldx z:<setupCurObject
 @loc_C239D0:
-    inc z:<ram_7E0226
-    lda z:<ram_7E0226
+    inc z:<(setupTemp+12)
+    lda z:<(setupTemp+12)
     cmp #$0003
     bcc @loc_C239A1
     sep #$20
     .a8
-    lda z:<ram_7E0224
+    lda z:<(setupTemp+10)
     sta a:Actor::spellTargetCount,x
     bra @loc_C23A3E
 @objects:
@@ -386,10 +386,10 @@ SetupObj_SetSpellTargets:
 @allObjects:
     rep #$20
     .a16
-    stz z:<ram_7E0224
-    stz z:<ram_7E0226
+    stz z:<(setupTemp+10)
+    stz z:<(setupTemp+12)
 @loc_C239FB:
-    lda z:<ram_7E0226
+    lda z:<(setupTemp+12)
     xba
     asl a
     adc #$E600
@@ -403,26 +403,26 @@ SetupObj_SetSpellTargets:
     bne @loc_C23A2C
     lda z:<setupCurObject
     clc
-    adc z:<ram_7E0224
+    adc z:<(setupTemp+10)
     tax
     sep #$20
     .a8
-    lda z:<ram_7E0226
+    lda z:<(setupTemp+12)
     clc
     adc #$04
     sta a:Actor::spellTargets,x
     rep #$20
     .a16
-    inc z:<ram_7E0224
+    inc z:<(setupTemp+10)
     ldx z:<setupCurObject
 @loc_C23A2C:
-    inc z:<ram_7E0226
-    lda z:<ram_7E0226
+    inc z:<(setupTemp+12)
+    lda z:<(setupTemp+12)
     cmp #$0003
     bcc @loc_C239FB
     sep #$20
     .a8
-    lda z:<ram_7E0224
+    lda z:<(setupTemp+10)
     sta a:Actor::spellTargetCount,x
     bra @loc_C23A3E
 @loc_C23A3E:
@@ -460,13 +460,13 @@ SetupObj_TestAlignedWith:
     adc #$E000
     tax
     lda a:Actor::xPos,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:Actor::yPos,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     ldx z:<setupCurObject
     lda a:SetupObject::mapX,x
     sec
-    sbc z:<ram_7E0295
+    sbc z:<setupScratch
     bpl @loc_C23A85
     eor #$FFFF
     inc a
@@ -475,7 +475,7 @@ SetupObj_TestAlignedWith:
     bcc @loc_C23A99
     lda a:SetupObject::mapY,x
     sec
-    sbc z:<ram_7E0297
+    sbc z:<(setupScratch+2)
     bpl @loc_C23A96
     eor #$FFFF
     inc a
@@ -500,18 +500,18 @@ SetupObj_StartDeathEffects:
     jsr SetupObj_SetAnimation
 @loc_C23AB0:
     lda a:SetupObject::mapX,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:SetupObject::mapY,x
     clc
     adc a:SetupObject::centerYOffset,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     .i16
     ldx #.loword(SetupBurst_Update)
     ldy #$2A21
     jsr SetupObj_Allocate
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::mapX,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:SetupObject::mapY,x
     ldx #.loword(SetupCanvas_Update)
     ldy #$2100
@@ -576,15 +576,15 @@ SetupBurst_Step:
     asl a
     asl a
     asl a
-    sta z:<ram_7E021C
+    sta z:<(setupTemp+2)
     asl a
     clc
-    adc z:<ram_7E021C
-    sta z:<ram_7E021C
+    adc z:<(setupTemp+2)
+    sta z:<(setupTemp+2)
     lda #$2800
     sec
-    sbc z:<ram_7E021C
-    sta z:<ram_7E021C
+    sbc z:<(setupTemp+2)
+    sta z:<(setupTemp+2)
     phb
     sep #$20
     .a8
@@ -594,33 +594,33 @@ SetupBurst_Step:
     rep #$20
     .a16
     lda #$2000
-    sta z:<ram_7E021A
+    sta z:<setupTemp
 @nextParticle:
-    ldy z:<ram_7E021A
-    lda a:.loword(ram_7F0004),y
+    ldy z:<setupTemp
+    lda a:BurstParticle::xSpeed,y
     clc
-    adc a:.loword(ram_7F0000),y
+    adc a:BurstParticle::posX,y
     cmp #$8000
     bcs @loc_C23B81
-    sta a:.loword(ram_7F0000),y
-    lda a:.loword(ram_7F0006),y
+    sta a:BurstParticle::posX,y
+    lda a:BurstParticle::ySpeed,y
     clc
-    adc a:.loword(ram_7F0002),y
+    adc a:BurstParticle::posY,y
     cmp #$4000
     bcs @loc_C23B81
-    sta a:.loword(ram_7F0002),y
+    sta a:BurstParticle::posY,y
     sep #$20
     .a8
-    lda a:.loword(ram_7F0001),y
+    lda a:BurstParticle::posX+1,y
     rep #$20
     .a16
     jsr SetupBurst_PlotParticle
 @loc_C23B81:
-    lda z:<ram_7E021A
+    lda z:<setupTemp
     clc
     adc #$0008
-    sta z:<ram_7E021A
-    cmp z:<ram_7E021C
+    sta z:<setupTemp
+    cmp z:<(setupTemp+2)
     bcc @nextParticle
     plb
     ldx z:<setupCurObject
@@ -634,16 +634,16 @@ SetupBurst_Step:
 SetupBurst_InitParticles:
     .a16
     lda #$2000
-    sta z:<ram_7E021A
+    sta z:<setupTemp
 @nextParticle:
     lda z:<setupZero
     jsr SetupRng_Range
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     jsr Math_Cos
-    sta z:<ram_7E0297
-    lda z:<ram_7E0295
+    sta z:<(setupScratch+2)
+    lda z:<setupScratch
     jsr Math_Sin
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
     lda z:<setupZero
     jsr SetupRng_Range
     jsr Math_Cos
@@ -652,20 +652,20 @@ SetupBurst_InitParticles:
     sta z:<mathOperandB
     jsr Math_Multiply16
     lda z:<(mathResult+1)
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     sta z:<mathOperandA
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta z:<mathOperandB
     jsr Math_Multiply16
     lda z:<(mathResult+1)
-    sta z:<ram_7E0297
-    lda z:<ram_7E0295
+    sta z:<(setupScratch+2)
+    lda z:<setupScratch
     sta z:<mathOperandA
-    lda z:<ram_7E0299
+    lda z:<(setupScratch+4)
     sta z:<mathOperandB
     jsr Math_Multiply16
     lda z:<(mathResult+1)
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
     sep #$20
     .a8
     phb
@@ -674,19 +674,19 @@ SetupBurst_InitParticles:
     plb
     rep #$20
     .a16
-    ldy z:<ram_7E021A
+    ldy z:<setupTemp
     lda z:<setupZero
-    sta a:.loword(ram_7F0000),y
-    sta a:.loword(ram_7F0002),y
-    lda z:<ram_7E0297
-    sta a:.loword(ram_7F0004),y
-    lda z:<ram_7E0299
-    sta a:.loword(ram_7F0006),y
+    sta a:BurstParticle::posX,y
+    sta a:BurstParticle::posY,y
+    lda z:<(setupScratch+2)
+    sta a:BurstParticle::xSpeed,y
+    lda z:<(setupScratch+4)
+    sta a:BurstParticle::ySpeed,y
     plb
-    lda z:<ram_7E021A
+    lda z:<setupTemp
     clc
     adc #$0008
-    sta z:<ram_7E021A
+    sta z:<setupTemp
     cmp #$2800
     bcc @nextParticle
     rts
@@ -694,7 +694,7 @@ SetupBurst_InitParticles:
 ; Sets one pixel of the canvas (setupGfxBuffer, 4bpp tiles in 16 x 16 cells) in plane 1, and in plane 0
 ; for particles in the second half of each 16-byte pair. In: A = x | y << 8 (whole pixels), $021A = particle.
 SetupBurst_PlotParticle:
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     .a16
     and #$FF00
     xba
@@ -703,8 +703,8 @@ SetupBurst_PlotParticle:
     lsr a
     xba
     asl a
-    sta z:<ram_7E0297
-    lda z:<ram_7E0295
+    sta z:<(setupScratch+2)
+    lda z:<setupScratch
     and #$00FF
     lsr a
     lsr a
@@ -714,41 +714,41 @@ SetupBurst_PlotParticle:
     lsr a
     lsr a
     clc
-    adc z:<ram_7E0297
-    sta z:<ram_7E0297
-    lda z:<ram_7E0296
+    adc z:<(setupScratch+2)
+    sta z:<(setupScratch+2)
+    lda z:<(setupScratch+1)
     and #$0007
     asl a
     clc
-    adc z:<ram_7E0297
+    adc z:<(setupScratch+2)
     adc #$6000
     sta z:<setupCallVector
     sep #$30
     .a8
     .i8
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     and #$07
     tax
     lda f:SetupBurst_PixelMasks,x
-    sta z:<ram_7E0299
-    lda z:<ram_7E021A
+    sta z:<(setupScratch+4)
+    lda z:<setupTemp
     bit #$08
     beq @loc_C23C55
     ldy #$00
-    lda z:<ram_7E0299
+    lda z:<(setupScratch+4)
     ora (<setupCallVector),y
     sta (<setupCallVector),y
 @loc_C23C55:
     ldy #$01
-    lda z:<ram_7E0299
+    lda z:<(setupScratch+4)
     ora (<setupCallVector),y
     sta (<setupCallVector),y
     ldy #$10
-    lda z:<ram_7E0299
+    lda z:<(setupScratch+4)
     ora (<setupCallVector),y
     sta (<setupCallVector),y
     ldy #$11
-    lda z:<ram_7E0299
+    lda z:<(setupScratch+4)
     ora (<setupCallVector),y
     sta (<setupCallVector),y
     rep #$30
@@ -855,7 +855,7 @@ SetupObj_RegisterHitForParent:
     ldy a:SetupObject::params,x
     sep #$20
     .a8
-    ldx z:<ram_7E0224
+    ldx z:<(setupTemp+10)
     lda f:SetupObj_BitMasks,x
     and a:Actor::struckMask,y
     bne @loc_C23D30
@@ -864,7 +864,7 @@ SetupObj_RegisterHitForParent:
     sta a:Actor::struckMask,y
     rep #$20
     .a16
-    lda z:<ram_7E0224
+    lda z:<(setupTemp+10)
     xba
     asl a
     clc
@@ -1107,41 +1107,41 @@ MantisProp_Idle:
 ; targetSlot copied, params+0 = self. Called from a Mantis action script (op $10).
 Mantis_SpawnHomingShot:
     lda a:SetupObject::mapX,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:SetupObject::mapY,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     lda a:BossObject::targetSlot,x
-    sta z:<ram_7E029D
-    stx z:<ram_7E029F
+    sta z:<(setupScratch+8)
+    stx z:<(setupScratch+10)
     lda a:BossObject::targetDir,x
     asl a
     asl a
     tax
     lda f:ScriptedObj_ConstPool+40,x
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
     lda f:ScriptedObj_ConstPool+42,x
-    sta z:<ram_7E029B
+    sta z:<(setupScratch+6)
     .i16
     ldy #$2801
     ldx #.loword(HomingShot_Update)
     jsr SetupObj_Allocate
     bcs @loc_C23ED3
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sec
     .a16
     sbc #$000C
     sta a:SetupObject::mapX,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     clc
     adc #$0004
     sta a:SetupObject::mapY,x
-    lda z:<ram_7E0299
+    lda z:<(setupScratch+4)
     sta a:SetupObject::xSpeed,x
-    lda z:<ram_7E029B
+    lda z:<(setupScratch+6)
     sta a:SetupObject::ySpeed,x
-    lda z:<ram_7E029D
+    lda z:<(setupScratch+8)
     sta a:BossObject::targetSlot,x
-    lda z:<ram_7E029F
+    lda z:<(setupScratch+10)
     sta a:SetupObject::params,x
 @loc_C23ED3:
     ldx z:<setupCurObject
@@ -1201,7 +1201,7 @@ HomingShot_Home:
     ldx z:<setupCurObject
     sta a:BossObject::targetDir,x
     lda #$0004
-    sta z:<ram_7E021A
+    sta z:<setupTemp
     lda #$DC00
     sta z:<(setupCallVector+1)
     lda #$E048
@@ -1453,19 +1453,19 @@ KilroyTop_MatchAction:
     rts
 @loc_C240D2:
     lda a:BossObject::currentAction,y
-    sta z:<ram_7E029D
+    sta z:<(setupScratch+8)
     lda a:BossObject::targetDir,y
-    sta z:<ram_7E029F
-    lda z:<ram_7E029D
+    sta z:<(setupScratch+10)
+    lda z:<(setupScratch+8)
     cmp a:SetupObject::params+2,x
     bne @loc_C240EA
-    lda z:<ram_7E029F
+    lda z:<(setupScratch+10)
     cmp a:BossObject::targetDir,x
     beq @loc_C24141
 @loc_C240EA:
-    lda z:<ram_7E029D
+    lda z:<(setupScratch+8)
     sta a:SetupObject::params+2,x
-    lda z:<ram_7E029F
+    lda z:<(setupScratch+10)
     sta a:BossObject::targetDir,x
     lda a:SetupObject::spawnParam,y
     bne @loc_C24103
@@ -1493,11 +1493,11 @@ KilroyTop_MatchAction:
     tax
     lda f:ScriptedObj_ConstPool+259,x
     and #$00C0
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
     and #$FF3F
-    ora z:<ram_7E0295
+    ora z:<setupScratch
     sta a:SetupObject::flags,x
     lda #$0001
     sta a:Actor::slotState,x
@@ -1547,14 +1547,14 @@ ColorRotateTask_Rotate:
     cmp #$0001
     bne @loc_C2419E
     lda a:spritePaletteShadow+216
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:spritePaletteShadow+222
     sta a:spritePaletteShadow+216
     lda a:spritePaletteShadow+220
     sta a:spritePaletteShadow+222
     lda a:spritePaletteShadow+218
     sta a:spritePaletteShadow+220
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:spritePaletteShadow+218
     ldx z:<setupCurObject
     stz a:SetupObject::stateTimer,x
@@ -1852,13 +1852,13 @@ Minotaur_ChooseAttack:
     lda #$0001
     jsr SetupRng_Range
     asl a
-    sta z:<ram_7E021A
+    sta z:<setupTemp
     ldx z:<setupCurObject
     lda a:SetupObject::spawnParam,x
     asl a
     asl a
     clc
-    adc z:<ram_7E021A
+    adc z:<setupTemp
     tax
     lda f:ScriptedObj_ConstPool+386,x
     clc
@@ -2110,12 +2110,12 @@ Tropicallo_WaitAppear:
 ; No reference found (no static caller, its address is not in the bank $C2 data); purpose of the child unknown.
 sub_C24535:
     lda a:SetupObject::spawnParam,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     .i16
     ldy #$2000
     ldx #.loword(TropicalloBlink_Update)
     jsr SetupObj_Allocate
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::spawnParam,x
     lda z:<setupCurObject
     sta a:SetupObject::params+4,x
@@ -2138,11 +2138,11 @@ Tropicallo_Ready:
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1531,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
     and #$FF3F
-    ora z:<ram_7E0295
+    ora z:<setupScratch
     sta a:SetupObject::flags,x
     lda #$0004
     sta a:SetupObject::state,x
@@ -2181,9 +2181,9 @@ Tropicallo_SpawnBramblers:
     ldy #$1811
     ldx #.loword(Brambler_Update)
     jsr SetupObj_Allocate
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::mapX,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:SetupObject::mapY,x
     stz a:BossObject::targetSlot,x
     lda z:<setupCurObject
@@ -2201,9 +2201,9 @@ Tropicallo_SpawnBramblers:
     ldy #$1911
     ldx #.loword(Brambler_Update)
     jsr SetupObj_Allocate
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::mapX,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:SetupObject::mapY,x
     lda #$0001
     sta a:BossObject::targetSlot,x
@@ -2223,18 +2223,18 @@ Tropicallo_SpawnBramblers:
 
 ; Out: $0295/$0297 = Brambler spot A (0 or 4) of spawnParam.
 Tropicallo_GetBramblerSpot:
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:SetupObject::spawnParam,x
     asl a
     asl a
     asl a
     clc
-    adc z:<ram_7E0295
+    adc z:<setupScratch
     tax
     lda f:Tropicallo_BramblerSpots,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda f:Tropicallo_BramblerSpots+2,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     ldx z:<setupCurObject
     rts
 
@@ -2251,9 +2251,9 @@ Tropicallo_StartThrow:
     sep #$20
     .a8
     lda #$A0
-    sta a:.loword(ram_7EF812),y
+    sta a:.loword(setupPieceLists+18),y
     lda #$D0
-    sta a:.loword(ram_7EF80E),y
+    sta a:.loword(setupPieceLists+14),y
     rep #$20
     .a16
     stz a:SetupObject::stateTimer,x
@@ -2282,11 +2282,11 @@ Tropicallo_ExtendPieces:
     sep #$20
     .a8
     lda #$C1
-    sta a:.loword(ram_7EF812),y
+    sta a:.loword(setupPieceLists+18),y
     lda #$DE
-    sta a:.loword(ram_7EF80E),y
+    sta a:.loword(setupPieceLists+14),y
     lda #$40
-    sta a:.loword(ram_7EF813),y
+    sta a:.loword(setupPieceLists+19),y
     rep #$20
     .a16
     clc
@@ -2319,9 +2319,9 @@ Tropicallo_MovePiecesOut:
     sep #$20
     .a8
     lda a:SetupObject::params+5,x
-    sta a:.loword(ram_7EF812),y
+    sta a:.loword(setupPieceLists+18),y
     lda a:SetupObject::params+7,x
-    sta a:.loword(ram_7EF80E),y
+    sta a:.loword(setupPieceLists+14),y
     rep #$20
     .a16
     rts
@@ -2342,11 +2342,11 @@ Tropicallo_ReleaseShot:
     sep #$20
     .a8
     lda #$C1
-    sta a:.loword(ram_7EF812),y
+    sta a:.loword(setupPieceLists+18),y
     lda #$DE
-    sta a:.loword(ram_7EF80E),y
+    sta a:.loword(setupPieceLists+14),y
     lda #$40
-    sta a:.loword(ram_7EF813),y
+    sta a:.loword(setupPieceLists+19),y
     rep #$20
     .a16
 @loc_C24717:
@@ -2362,11 +2362,11 @@ Tropicallo_ReleaseShot:
     inc a:SetupObject::state,x
 @loc_C24729:
     lda #$C1
-    sta a:.loword(ram_7EF812),y
+    sta a:.loword(setupPieceLists+18),y
     lda #$DE
-    sta a:.loword(ram_7EF80E),y
+    sta a:.loword(setupPieceLists+14),y
     lda #$40
-    sta a:.loword(ram_7EF813),y
+    sta a:.loword(setupPieceLists+19),y
     rep #$20
     .a16
 @loc_C2473A:
@@ -2380,25 +2380,25 @@ Tropicallo_ReleaseShot:
     jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
     lda a:BossObject::targetSlot,x
-    sta z:<ram_7E029B
+    sta z:<(setupScratch+6)
     stz a:SetupObject::params+8,x
     lda a:SetupObject::mapX,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:SetupObject::mapY,x
-    sta z:<ram_7E0297
-    stx z:<ram_7E0299
+    sta z:<(setupScratch+2)
+    stx z:<(setupScratch+4)
     .i16
     ldy #$A801
     ldx #.loword(TropicalloShot_Update)
     jsr SetupObj_Allocate
     bcs @loc_C2478D
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::mapX,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:SetupObject::mapY,x
-    lda z:<ram_7E0299
+    lda z:<(setupScratch+4)
     sta a:SetupObject::params,x
-    lda z:<ram_7E029B
+    lda z:<(setupScratch+6)
     sta a:BossObject::targetSlot,x
     lda #$003D
     ldx #$000F
@@ -2412,17 +2412,17 @@ Tropicallo_RaisePieces:
     ldx z:<setupCurObject
     sep #$20
     .a8
-    lda a:.loword(ram_7EF812),y
+    lda a:.loword(setupPieceLists+18),y
     clc
     adc #$02
-    sta a:.loword(ram_7EF812),y
-    lda a:.loword(ram_7EF80E),y
+    sta a:.loword(setupPieceLists+18),y
+    lda a:.loword(setupPieceLists+14),y
     clc
     adc #$01
-    sta a:.loword(ram_7EF80E),y
+    sta a:.loword(setupPieceLists+14),y
     rep #$20
     .a16
-    lda a:.loword(ram_7EF811),y
+    lda a:.loword(setupPieceLists+17),y
     cmp #$D800
     bcc @loc_C247BB
     lda #$0008
@@ -2468,11 +2468,11 @@ Tropicallo_CirclePiecesThenCast:
     sep #$20
     .a8
     lda a:ram_7E007A,x
-    sta a:.loword(ram_7EF811),y
+    sta a:.loword(setupPieceLists+17),y
     lda a:ram_7E007B,x
-    sta a:.loword(ram_7EF80D),y
+    sta a:.loword(setupPieceLists+13),y
     lda #$40
-    sta a:.loword(ram_7EF813),y
+    sta a:.loword(setupPieceLists+19),y
     rep #$20
     .a16
     clc
@@ -2532,23 +2532,23 @@ Tropicallo_SpellWords:
 Tropicallo_CirclePieces:
     .a16
     lda #$0014
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
     lda a:SetupObject::flags,x
     bit #$0040
     beq @loc_C24877
     lda #$000C
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
 @loc_C24877:
     lda a:SetupObject::params+4,x
     jsr Math_Sin
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     ldx z:<setupCurObject
     lda a:SetupObject::params+4,x
     clc
     adc #$0200
     jsr Math_Sin
-    sta z:<ram_7E0297
-    lda z:<ram_7E0295
+    sta z:<(setupScratch+2)
+    lda z:<setupScratch
     sta z:<mathOperandA
     lda #$0003
     sta z:<mathOperandB
@@ -2556,16 +2556,16 @@ Tropicallo_CirclePieces:
     lda z:<(mathResult+1)
     sec
     sbc #$0008
-    sta z:<ram_7E0295
-    lda z:<ram_7E0297
+    sta z:<setupScratch
+    lda z:<(setupScratch+2)
     sta z:<mathOperandA
     lda #$0002
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
     sec
-    sbc z:<ram_7E0299
-    sta z:<ram_7E0297
+    sbc z:<(setupScratch+4)
+    sta z:<(setupScratch+2)
     ldx z:<setupCurObject
     lda a:SetupObject::params+4,x
     clc
@@ -2573,10 +2573,10 @@ Tropicallo_CirclePieces:
     sta a:SetupObject::params+4,x
     sep #$20
     .a8
-    lda z:<ram_7E0297
-    sta a:.loword(ram_7EF811),y
-    lda z:<ram_7E0295
-    sta a:.loword(ram_7EF80D),y
+    lda z:<(setupScratch+2)
+    sta a:.loword(setupPieceLists+17),y
+    lda z:<setupScratch
+    sta a:.loword(setupPieceLists+13),y
     rep #$20
     .a16
     lda a:SetupObject::stateTimer,x
@@ -2585,7 +2585,7 @@ Tropicallo_CirclePieces:
     sep #$20
     .a8
     lda #$44
-    sta a:.loword(ram_7EF813),y
+    sta a:.loword(setupPieceLists+19),y
     rep #$20
     .a16
 @loc_C248DF:
@@ -2595,7 +2595,7 @@ Tropicallo_CirclePieces:
     sep #$20
     .a8
     lda #$44
-    sta a:.loword(ram_7EF813),y
+    sta a:.loword(setupPieceLists+19),y
     rep #$20
     .a16
 @loc_C248F0:
@@ -2604,7 +2604,7 @@ Tropicallo_CirclePieces:
 ; State $0A: pulls the limb back; at x >= $C2 resets it, state 7 (or $0E when dead).
 Tropicallo_PullPiecesBack:
     ldx z:<setupCurObject
-    lda a:.loword(ram_7EF811),y
+    lda a:.loword(setupPieceLists+17),y
     .a16
     cmp #$C200
     bcc @loc_C24927
@@ -2615,11 +2615,11 @@ Tropicallo_PullPiecesBack:
     sep #$20
     .a8
     lda #$C1
-    sta a:.loword(ram_7EF812),y
+    sta a:.loword(setupPieceLists+18),y
     lda #$DE
-    sta a:.loword(ram_7EF80E),y
+    sta a:.loword(setupPieceLists+14),y
     lda #$40
-    sta a:.loword(ram_7EF813),y
+    sta a:.loword(setupPieceLists+19),y
     rep #$20
     .a16
     lda a:Actor::status,x
@@ -2656,9 +2656,9 @@ Tropicallo_MovePiecesFast:
     sep #$20
     .a8
     lda a:SetupObject::params+5,x
-    sta a:.loword(ram_7EF812),y
+    sta a:.loword(setupPieceLists+18),y
     lda a:SetupObject::params+7,x
-    sta a:.loword(ram_7EF80E),y
+    sta a:.loword(setupPieceLists+14),y
     rep #$20
     .a16
     rts
@@ -2695,11 +2695,11 @@ Tropicallo_StartKnockback:
     sep #$20
     .a8
     lda #$C1
-    sta a:.loword(ram_7EF812),y
+    sta a:.loword(setupPieceLists+18),y
     lda #$DE
-    sta a:.loword(ram_7EF80E),y
+    sta a:.loword(setupPieceLists+14),y
     lda #$80
-    sta a:.loword(ram_7EF813),y
+    sta a:.loword(setupPieceLists+19),y
     rep #$20
     .a16
     sec
@@ -2722,22 +2722,22 @@ Tropicallo_Reappear:
     xba
     lsr a
     lsr a
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda #$000B
     jsr SetupRng_Range
     asl a
     asl a
     clc
-    adc z:<ram_7E0295
+    adc z:<setupScratch
     tax
     lda f:Tropicallo_ReappearSpots,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda f:Tropicallo_ReappearSpots+2,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     ldx z:<setupCurObject
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::mapX,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:SetupObject::mapY,x
 @loc_C249F1:
     clc
@@ -2788,12 +2788,12 @@ Tropicallo_Idle:
     tay
     sep #$20
     .a8
-    lda a:.loword(ram_7EF811),y
+    lda a:.loword(setupPieceLists+17),y
     sta a:ram_7E007A,x
-    lda a:.loword(ram_7EF80D),y
+    lda a:.loword(setupPieceLists+13),y
     sta a:ram_7E007B,x
     lda #$44
-    sta a:.loword(ram_7EF813),y
+    sta a:.loword(setupPieceLists+19),y
     rep #$20
     .a16
     clc
@@ -3053,9 +3053,9 @@ Brambler_RetractVine:
     bne @loc_C24CCF
     sep #$20
     .a8
-    lda a:.loword(ram_7EF804),y
+    lda a:.loword(setupPieceLists+4),y
     eor #$40
-    sta a:.loword(ram_7EF804),y
+    sta a:.loword(setupPieceLists+4),y
     rep #$20
     .a16
     lda a:SetupObject::params+8,x
@@ -3063,7 +3063,7 @@ Brambler_RetractVine:
     sbc #$0004
     sta a:SetupObject::params+8,x
     tay
-    lda a:ram_7E0000,y
+    lda a:$0000,y
     and #$000F
     sep #$20
     .a8
@@ -3072,7 +3072,7 @@ Brambler_RetractVine:
     lsr a
     tax
     lda f:ScriptedObj_ConstPool+1591,x
-    sta a:ram_7E0000,y
+    sta a:$0000,y
 @loc_C24CBD:
     rep #$20
     .a16
@@ -3083,7 +3083,7 @@ Brambler_RetractVine:
     xba
     lsr a
     tax
-    dec a:.loword(ram_7EF800),x
+    dec a:.loword(setupPieceLists),x
 @loc_C24CCF:
     clc
     rts
@@ -3139,10 +3139,10 @@ Brambler_Rest:
     bcs @loc_C24D4A
     .a16
     lda #$0020
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
-    cmp z:<ram_7E0295
+    cmp z:<setupScratch
     bcc @loc_C24D4A
     jsr Brambler_FindTarget
     ldx z:<setupCurObject
@@ -3164,38 +3164,38 @@ Brambler_Die:
     asl a
     tax
     ldy z:<setupCurPieces
-    lda a:ram_7E0000,y
+    lda a:$0000,y
     and #$00FF
     beq @loc_C24D98
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     tya
     clc
     adc #$0003
     tay
     phy
     lda f:Brambler_DeathTiles,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     sep #$10
     .i8
     and #$01FF
     jsr SetupObj_AllocateCellLow
     rep #$10
     .i16
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     and #$FE00
     ora #$000A
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     ply
     ldx z:<setupZero
 @loc_C24D88:
-    lda z:<ram_7E0297
-    sta a:ram_7E0000,y
+    lda z:<(setupScratch+2)
+    sta a:$0000,y
     tya
     clc
     adc #$0004
     tay
     inx
-    cpx z:<ram_7E0295
+    cpx z:<setupScratch
     bcc @loc_C24D88
 @loc_C24D98:
     clc
@@ -3251,22 +3251,22 @@ Brambler_AddVineSegment:
     xba
     lsr a
     tax
-    inc a:.loword(ram_7EF800),x
+    inc a:.loword(setupPieceLists),x
     sep #$20
     .a8
-    lda a:.loword(ram_7EF804),x
+    lda a:.loword(setupPieceLists+4),x
     eor #$40
-    sta a:.loword(ram_7EF804),x
-    lda z:<ram_7E0297
-    sta a:ram_7E0002,y
-    lda z:<ram_7E0299
-    sta a:ram_7E0003,y
+    sta a:.loword(setupPieceLists+4),x
+    lda z:<(setupScratch+2)
+    sta a:$0002,y
+    lda z:<(setupScratch+4)
+    sta a:$0003,y
     ldx z:<setupCurObject
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     clc
     adc #$08
     sta a:SetupObject::weaponBoxOffset,x
-    lda z:<ram_7E0299
+    lda z:<(setupScratch+4)
     clc
     adc #$08
     sta a:SetupObject::weaponBoxOffset+1,x
@@ -3275,8 +3275,8 @@ Brambler_AddVineSegment:
     sta a:SetupObject::weaponBoxSize+1,x
     rep #$20
     .a16
-    lda z:<ram_7E0295
-    sta a:ram_7E0004,y
+    lda z:<setupScratch
+    sta a:$0004,y
     tya
     clc
     adc #$0004
@@ -3290,12 +3290,12 @@ Brambler_BendLastSegment:
     beq @loc_C24E4E
     sep #$20
     .a8
-    lda a:ram_7E0000,y
+    lda a:$0000,y
     and #$0F
     lsr a
     tax
     lda f:ScriptedObj_ConstPool+1587,x
-    sta a:ram_7E0000,y
+    sta a:$0000,y
     rep #$20
     .a16
     ldx z:<setupCurObject
@@ -3304,39 +3304,39 @@ Brambler_BendLastSegment:
 
 ; Moves the vine end by DC:E643/E645[direction] with the flip signs.
 Brambler_StepVineEnd:
-    lda a:ram_7E0000,y
+    lda a:$0000,y
     .a16
     and #$000F
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1603,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda f:ScriptedObj_ConstPool+1605,x
-    sta z:<ram_7E0297
-    lda a:ram_7E0000,y
+    sta z:<(setupScratch+2)
+    lda a:$0000,y
     bit #$4000
     beq @loc_C24E73
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     eor #$FFFF
     inc a
-    sta z:<ram_7E0295
+    sta z:<setupScratch
 @loc_C24E73:
-    lda a:ram_7E0000,y
+    lda a:$0000,y
     bit #$8000
     beq @loc_C24E83
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     eor #$FFFF
     inc a
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
 @loc_C24E83:
     ldx z:<setupCurObject
     lda a:SetupObject::params+4,x
     clc
-    adc z:<ram_7E0295
+    adc z:<setupScratch
     sta a:SetupObject::params+4,x
     lda a:SetupObject::params+6,x
     clc
-    adc z:<ram_7E0297
+    adc z:<(setupScratch+2)
     sta a:SetupObject::params+6,x
     rts
 
@@ -3369,81 +3369,81 @@ Brambler_AimVineSegment:
     sep #$20
     .a8
     lda f:ScriptedObj_ConstPool+1579,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda f:ScriptedObj_ConstPool+1595,x
-    sta z:<ram_7E0296
-    lda z:<ram_7E0295
+    sta z:<(setupScratch+1)
+    lda z:<setupScratch
     and #$0F
     asl a
     tax
     rep #$20
     .a16
     lda f:ScriptedObj_ConstPool+1619,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     lda f:ScriptedObj_ConstPool+1621,x
-    sta z:<ram_7E0299
-    lda z:<ram_7E0295
+    sta z:<(setupScratch+4)
+    lda z:<setupScratch
     bit #$4000
     beq @loc_C24EF9
     lda #$FFF0
     sec
-    sbc z:<ram_7E0297
-    sta z:<ram_7E0297
+    sbc z:<(setupScratch+2)
+    sta z:<(setupScratch+2)
 @loc_C24EF9:
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     bit #$8000
     beq @loc_C24F08
     lda #$FFF0
     sec
-    sbc z:<ram_7E0299
-    sta z:<ram_7E0299
+    sbc z:<(setupScratch+4)
+    sta z:<(setupScratch+4)
 @loc_C24F08:
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     ora #$1C00
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     ldx z:<setupCurObject
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     clc
     adc a:SetupObject::params+4,x
-    sta z:<ram_7E0297
-    lda z:<ram_7E0299
+    sta z:<(setupScratch+2)
+    lda z:<(setupScratch+4)
     clc
     adc a:SetupObject::params+6,x
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
     rts
 
 ; Turns the vine direction (params+$0A, 0-7) one step toward direction A; random on an opposite direction.
 Brambler_TurnToward:
     ldx z:<setupCurObject
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:SetupObject::params+10,x
-    sta z:<ram_7E0297
-    lda z:<ram_7E0295
+    sta z:<(setupScratch+2)
+    lda z:<setupScratch
     sec
-    sbc z:<ram_7E0297
+    sbc z:<(setupScratch+2)
     beq @loc_C24F5D
     bmi @loc_C24F45
     .a16
     cmp #$0004
     beq @loc_C24F61
     bcc @loc_C24F54
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     clc
     adc #$0008
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     bra @loc_C24F54
 @loc_C24F45:
     cmp #$FFFC
     beq @loc_C24F61
     bcs @loc_C24F54
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     clc
     adc #$0008
-    sta z:<ram_7E0295
+    sta z:<setupScratch
 @loc_C24F54:
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sec
-    sbc z:<ram_7E0297
+    sbc z:<(setupScratch+2)
     bmi @loc_C24F69
     bra @loc_C24F73
 @loc_C24F5D:
