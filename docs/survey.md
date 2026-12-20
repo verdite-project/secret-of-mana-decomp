@@ -1,5 +1,25 @@
 # First-pass structural survey (2026-12-20)
 
+> **Historical note (added 2026-12-20).** This is the first survey of the ROM, written before
+> the code map, the names and the codecs existed. It is kept as it was written. It is not
+> maintained, and several of its estimates and open questions have since been settled. For
+> current facts use the top-level [README](../README.md), [layout.md](layout.md) and
+> [modules/](modules/) for the code, [formats/README.md](formats/README.md) for the data, and
+> [modding.md](modding.md) for free space. Where later work settled a point:
+>
+> | Survey statement | Current state |
+> |---|---|
+> | 190,114 bytes of code; estimate 3,000-3,500 routines | the database knows 190,890 code bytes and 3,648 routines ([README](../README.md#status)) |
+> | `C9:FD80-FFDA` looks like a dead duplicate of `CC:0900` | confirmed: an unused copy of the staff roll ([modules/cutscene.md](modules/cutscene.md)) |
+> | `D0:C68F-DEEB` listed as a code region | `D0:C68F-C7FF` is data (sprite piece streams, `anim` codec); the code starts at `D0:C800` ([modules/data.md](modules/data.md), [modules/ringmenu.md](modules/ringmenu.md)) |
+> | Module clusters A-H | replaced by the 20 subsystems ([layout.md](layout.md)) |
+> | 256-opcode VM at `C1:251A`, purpose unknown | the AI script interpreter ([modules/ai.md](modules/ai.md), [formats/ai-scripts.md](formats/ai-scripts.md)) |
+> | End of the `CA` event scripts not determined | settled by the `event` codec ([formats/event-script.md](formats/event-script.md), [formats/README.md](formats/README.md#codecs)) |
+> | Bank `C2` interpreter scripts probably at `C1:4D80-7FFF` | set-up object scripts and sprite scripts ([formats/object-scripts.md](formats/object-scripts.md), [formats/setup-sprites.md](formats/setup-sprites.md)) |
+> | Sound blocks "sound-effect sequences?", "sound-effect BRR?" | [formats/sound.md](formats/sound.md) |
+> | About 230 KB of dense data in formats not yet determined | every data range is decoded by a codec except 2,466 raw bytes ([formats/README.md](formats/README.md#what-is-still-raw)) |
+> | 39,586 bytes of `$FF`/`$00` padding | most of it lies in fixed areas or is not usable; usable free space is a few hundred bytes ([modding.md](modding.md#what-can-grow-and-what-cannot)) |
+
 Results of the static scoping survey done with `tools/survey/`. Numbers are measured by
 that tracer unless marked "estimate" or "inferred". Treat roles as hypotheses to verify.
 

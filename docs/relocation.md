@@ -147,8 +147,8 @@ unexplained bytes.
 
 | Edit | Result |
 |---|---|
-| shop message "Thank you!" -> "Thanks, friends!!" (+7), "Sorry, that's not enough." -> "Sorry, not enough." (same range, `RingMenu_SettingStatusMasks` D9:FE12 the same size); a run added to `Menu_FileSelectTiles` and a block of `Menu_SliderTrackBlock` cut from 9 to 7 words (`Menu_Layouts` the same size) | the immediates that address sub-tables follow: C0:7B0D `#$FE2D` -> `#$FE34`, C0:2673 `#$76AF` -> `#$76B3`, C0:2648 `#$7703` -> `#$7707`, C0:26AB `#$77D1` -> `#$77D5`, C0:2630 `#$77C7` -> `#$77CB`, C7:6E1F `#$75D2` -> `#$75D6`. In the emulator (event jobs of the coverage batch, party state) the shop shows the edited texts; against the base, video differs only while the text box is open (frames 268-306 and 401-441), apu identical. newgame (name entry uses the edited menu layout): video and apu identical for 7,649 frames. Negative control: the same ROM with C0:2674 patched back to `$76AF`: video differs from 1,105 |
-| event text `$400`: " strong..." -> " strong and proud..." (+10 bytes in bank CA) | newgame: video differs 1,548-1,804 (the longer line), then equals the original 10 frames later through the story (3,235 frames at lag 10; still screens equal at lag 0); scattered frames 4,600-5,180 and the bridge scene 5,808-6,934 differ (the script's presses land at other moments of the delayed scene); identical from 6,935 to 7,649. attract identical in all channels |
+| two shop messages, one +7 bytes and one -7 bytes (same range, `RingMenu_SettingStatusMasks` D9:FE12 the same size); a run added to `Menu_FileSelectTiles` and a block of `Menu_SliderTrackBlock` cut from 9 to 7 words (`Menu_Layouts` the same size) | the immediates that address sub-tables follow: C0:7B0D `#$FE2D` -> `#$FE34`, C0:2673 `#$76AF` -> `#$76B3`, C0:2648 `#$7703` -> `#$7707`, C0:26AB `#$77D1` -> `#$77D5`, C0:2630 `#$77C7` -> `#$77CB`, C7:6E1F `#$75D2` -> `#$75D6`. In the emulator (event jobs of the coverage batch, party state) the shop shows the edited texts; against the base, video differs only while the text box is open (frames 268-306 and 401-441), apu identical. newgame (name entry uses the edited menu layout): video and apu identical for 7,649 frames. Negative control: the same ROM with C0:2674 patched back to `$76AF`: video differs from 1,105 |
+| event text `$400`: two words inserted into one line (+10 bytes in bank CA) | newgame: video differs 1,548-1,804 (the longer line), then equals the original 10 frames later through the story (3,235 frames at lag 10; still screens equal at lag 0); scattered frames 4,600-5,180 and the bridge scene 5,808-6,934 differ (the script's presses land at other moments of the delayed scene); identical from 6,935 to 7,649. attract identical in all channels |
 
 ### Found and fixed (stage 2d)
 
@@ -310,8 +310,11 @@ Stage 2d classified the raw-ROM heuristics of the audit (docs/handoff/reloc4.md 
   of the boss records (`ScriptedObj_Records`, D0:BC34 -> e.g. `Minotaur_Record`), from typed
   tables (`JabberHead_CommandHandlers`) or from set-up script words (setup codec label words);
   every store of a handler field was listed (130): the non-immediate ones copy another field or
-  read those tables. Not proven store by store: the routine fields copied from object
-  parameters ($B4-$BA, shared with plain numbers).
+  read those tables. The routine fields at $B4-$BB (shared with plain numbers on other object
+  kinds) were then classified store by store: the only store on an object run by
+  `ScriptedObj_Update` is `SetupObj_SpawnFromRecord`, which copies words 2-5 of the
+  `ScriptedObj_Records` entry, and all 52 non-zero routine words of the 15 records are pointer
+  fields. Every other store is on an object kind that reads the cell as a number.
 - **Boot DB disagreement (7E:83E9 / 86FE)**: `Pic_GetLookupIndex` (7E:83E2) and the first part
   of `Pic_FindNearestColour` (7E:86F1-8712, 87BB-87DF) run with the caller's DB ($00 inside the
   picture decoder's stretch) while the hand context says $7F for the whole program. Their
@@ -327,6 +330,4 @@ Stage 2d classified the raw-ROM heuristics of the audit (docs/handoff/reloc4.md 
   and the pad builds have none): timing of the CC piece reader and the C8 tileset stream (see
   "Timing differences"). Proven by instruction traces for both windows; 7F:D018 (frame 2,927,
   full rotate build only) not traced byte by byte.
-- **Handler fields copied from object parameters** ($B4-$BA of the boss objects) are not
-  proven symbolic store by store (above).
 - **D1:F100**: tile 0 shares its first byte with the animation scripts (above).

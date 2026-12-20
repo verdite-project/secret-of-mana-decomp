@@ -54,7 +54,7 @@ text `assets/setup/actions_v2.txt` and `boss_pool_v3.txt`); see [Text form](#tex
 | 5 | `BossObject::hitRoutine` | code or 0: returns A = the hit-reaction list |
 | 6 | `BossObject::startList` | action list run first |
 | 7 | `BossObject::hitList` | action list used on a hit when word 5 is 0 |
-| 8 | `BossObject::actionTable` | action table |
+| 8 | `SetupObject::actionTable` | action table |
 | 9 | `SetupObject::shadowSize` | 0 = no shadow, else the shadow sprite (`SetupObj_SpawnShadow`) |
 | 10 | `SetupObject::deathRoutine` | code or 0: called during the death fade (object) |
 | 11 | `SetupObject::centerYOffset` | signed; `Actor::height` = its negation |

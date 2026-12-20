@@ -86,7 +86,7 @@ by the widget handler that loads it (`Menu_WeaponLevelsBlock`, `Menu_MagicLevels
 Lists, blocks and records are written under labels and the record words refer to the labels
 (`p` kind), so lists can grow or shrink as long as the range keeps its size (the misc codec
 rejects data that runs past a range). The code still loads several of these addresses as
-immediates (`ldy #$7703`, `ldy #$75D2`, `adc #$780A`, the `ldy #.loword(data_C776AF)` family);
+immediates (`ldy #$7703`, `ldy #$75D2`, `adc #$780A`, the `ldy #.loword(Menu_TileBlocks)` family);
 those must become label expressions in the `menu` / `menu` operand files before the tables can
 move.
 
