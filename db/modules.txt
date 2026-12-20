@@ -67,7 +67,8 @@ C2:7802-C2:8817  object_4    object/object_c27802.s
 C2:8817-C2:A000  object_4    object/object_c28817.s        
 C2:A000-C2:AFE3  engine_7    engine/engine_c2a000.s         run=02
 C2:AFE3-C2:C000  engine_7    engine/engine_c2afe3.s         run=02
-C2:C000-C2:D3F9  engine_7    engine/engine_c2c000.s         run=02
+C2:C000-C2:D057  engine_7    engine/engine_c2c000.s         run=02
+C2:D057-C2:D3F9  object_4    object/object_c2d057.s         run=02
 C2:D3F9-C2:EFBE  object_4    object/object_c2d3f9.s        
 C2:EFBE-C3:0000  object_4    object/object_c2efbe.s        
 C3:0000-C3:06C8  sound       sound/sound_c30000.s          
@@ -102,8 +103,8 @@ D0:0000-D0:4C82  data        data/bank_d0_0000.s
 D0:4C82-D0:4ED0  module_b_2  module_b/module_b_d04c82.s    
 D0:4ED0-D0:C68F  data        data/bank_d0_4ed0.s           
 D0:C68F-D0:D66F  module_c_2  module_c/module_c_d0c68f.s    
-D0:D66F-D0:DEEC  module_c_2  module_c/module_c_d0d66f.s    
-D0:DEEC-D1:0000  data        data/bank_d0_deec.s           
+D0:D66F-D0:DEFB  module_c_2  module_c/module_c_d0d66f.s    
+D0:DEFB-D1:0000  data        data/bank_d0_defb.s           
 D1:0000-D2:0000  data        data/bank_d1_0000.s           
 D2:0000-D3:0000  data        data/bank_d2_0000.s           
 D3:0000-D3:EA00  data        data/bank_d3_0000.s           

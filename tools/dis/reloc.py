@@ -151,7 +151,8 @@ def codec_pointer_fields(prog):
 
     Codecs that export `pointer_fields(texts) -> [(ROM address, target)]` (the listing decoded from
     the ROM, so this is a pure function of the ROM): anim (bank $D1 scripts and tables, sprite piece
-    lists in $D0/$D3/$D4); and columns of other codecs that hold anim labels (the vm type table)."""
+    lists in $D0/$D3/$D4); columns of other codecs that hold anim labels (the vm type table); the set-up object codec
+    (action scripts, sprite scripts and frames: its extractor's `*_ptrfields` report)."""
     sys.path.insert(0, os.path.join(ROOT, "tools", "formats"))
     from anim import bank as animbank            # noqa: E402
     with open(os.path.join(ROOT, "baserom.sfc"), "rb") as f:
@@ -169,6 +170,19 @@ def codec_pointer_fields(prog):
             v = rom[o] | (rom[o + 1] << 8)
             if (0xD10000 | v) in anim_addrs:
                 fields.append((a, 0xD10000 | v, "vm type table, anim label columns"))
+    # the set-up object codec (tools/formats/setup): every word its text writes from a label or a
+    # routine name (`NAME@XXXX`), as reported by its extractor (`cli.py ptrfields` prints the same list)
+    from setup import parts as setupparts       # noqa: E402
+    _, rep = setupparts.extract(rom)
+    seen = set(a for (a, _t, _w) in fields)
+    for k in sorted(rep):
+        if k.endswith("_ptrfields"):
+            for (a, bank) in sorted(rep[k]):
+                if a not in seen:
+                    seen.add(a)
+                    o = to_off(a)
+                    v = rom[o] | (rom[o + 1] << 8)
+                    fields.append((a, (bank << 16) | v, "setup codec label words"))
     runs = []
     for (a, t, why) in sorted(fields):
         o = to_off(a)
