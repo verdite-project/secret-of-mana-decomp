@@ -44,7 +44,8 @@ and why. So `MATCH` alone does not mean your entries were accepted; `lint.py` do
 
 ```
 db/
-  modules.txt                 module map: address range -> module, source file   (core/coordinator)
+  modules.txt                 module map: address range -> module, source file   (written by tools/dis/relayout.py)
+  layout.txt                  the source layout: first address, module, file      (coordinator)
   seeds.txt                   trace seeds and overrides for the whole ROM        (core/coordinator)
   global/
     ram.txt structs.txt consts.txt   symbols shared by every module             (coordinator)
@@ -93,18 +94,19 @@ owns the code they belong to, or ask the coordinator to move widely used ones to
 ## Module map: `db/modules.txt`
 
 ```
-# <range, end exclusive>  <module>  <source file under src/>  [run=BB] [image=NAME]
-C0:0000-C0:0FFA  ui_1        ui/ui_c00000.s
-C0:8000-C0:9000  engine_1    engine/engine_c08000.s          run=00
-7E:8000-7E:8FC7  boot        boot/boot_7e8000.s              image=boot
+# <range, end exclusive>  <module>  <source file under src/>  [run=BB] [image=NAME] [fixed]
+C0:00A5-C0:0261  text         text/dialogue.s
+C0:8038-C0:882B  worldmap     worldmap/main.s                    run=00
+C0:FFB0-C1:0000  system       system/header.s                    run=00  fixed
+7E:8000-7E:833E  boot         boot/tile_areas.s                  image=boot
 extra boot boot/trace.txt boot/labels.txt boot/data.txt boot/ram.txt
 ```
 
 - Every ROM byte belongs to exactly one line. A line is one **source file**; consecutive
   lines of one module make up the module. The directory part of the file is the subsystem.
-- `module` is the unit of work and the name of the directory under `db/modules/`. Several
-  modules can share a subsystem directory (`engine_1` ... `engine_7` all generate into
-  `src/engine/`).
+- `module` is the unit of work and the name of the directory under `db/modules/`. There is
+  one module per directory of `src/` (module `field` holds the names of every file under
+  `src/field/`; `src/object/bosses/` is module `bosses`). `docs/layout.md` lists them all.
 - `run=BB`: the bank the code executes in when it is not the bank of the range. The files
   are assembled with that bank, so `jsr`, `jmp` and absolute data references inside them
   resolve at the address the code runs at.
@@ -113,9 +115,100 @@ extra boot boot/trace.txt boot/labels.txt boot/data.txt boot/ram.txt
 - `extra <module> <file under db/> ...`: more database files of that module, kept outside
   its directory. The file name decides how a file is read (`trace.txt`, `labels.txt`, ...).
 - A range may not cross a bank. Files are split at routine starts that nothing falls into.
-- Names such as `module_b_1` or `ui/ui_c00000.s` are neutral placeholders. Renaming a
-  module, a subsystem or a file is done here (and by renaming the `db/modules/` directory);
-  it is the coordinator's job because it moves other people's files.
+- Do not edit the ranges, modules or files here: they are generated from `db/layout.txt` by
+  `tools/dis/relayout.py` (next section). The options (`run=`, `image=`, `fixed`, `extra`
+  lines) are kept from this file when it is regenerated, so an option may be edited here.
+
+### The layout: `db/layout.txt` and `tools/dis/relayout.py`
+
+Which file holds which part of the ROM, and which module owns it, is written once in
+`db/layout.txt`, as the **first address** of every source file:
+
+```
+# <start>  <module>  <file under src/>  [extra db/modules.txt options]  [# what the file holds]
+module text      The dialogue window engine: control codes, text printing and glyphs, ...
+C0:00A5  text      text/dialogue.s       # dialogue engine frame, control codes that open windows, ...
+C0:0261  text      text/sprite_window.s  # windows drawn with sprites: open, edges, interior tiles
+C0:8000  system    system/reset.s        # reset vector entry, start of the game from the file select
+7E:8000  boot      boot/tile_areas.s     # tile areas
+```
+
+A file runs from its start to the next line's start (or to the end of the block of the module
+map it starts in: the ROM, or the boot image). Comment lines above an entry are copied into
+`db/modules.txt` above the same file; the comment block at the top of the file is not. The
+comment after an entry says what the file holds and a `module <name> <text>` line describes a
+module: both are for `docs/layout.md`, which `python tools/dis/layoutdoc.py` writes from this
+file and `db/modules.txt` (`--check` tells whether it is up to date).
+
+`python tools/dis/relayout.py` combines `db/layout.txt` with the current `db/modules.txt` and
+re-partitions the database:
+
+1. **Module map.** Writes `db/modules.txt`: one line per layout entry; `run=`, `image=` and any
+   other option come from the old line the file starts in, `fixed` only when the file starts
+   exactly where a `fixed` line starts; options written on the layout line are added or
+   replace the inherited one. `extra` lines are kept, with the module of the old one's
+   successor. The header comment of the old file is kept.
+2. **Checks** (nothing is written when one fails, and the message says what to change):
+   every `fixed` line and the start of every block of the old map must start a file; a file
+   may not cross a bank or swallow a `fixed` area or join old lines with different options;
+   a file that starts where no old line started must start at a routine start that nothing
+   falls into, or in data outside every typed range, codec range, jump table and `unit`, and
+   no 8-bit branch may cross it.
+3. **Address-keyed files.** Every line of `labels`, `comments`, `data`, `operands`, `context`,
+   `trace`, `code.txt`, `seeds.auto.txt`, `*.auto.txt` (and any other `*.txt` of a module
+   directory whose lines start with an address) goes to the directory of the module that now
+   owns its address (`trace.txt` and `seeds.auto.txt` are read with run addresses). Comment
+   lines go with the entry below them, a file's trailing comments with its last entry; lines
+   from several old files are merged in address order, each keeping its own order. A range
+   (context, data) goes by its start. Generated files keep one copy of their header.
+4. **Symbols.** RAM symbols, structs and constants are placed by their users. A `scope=` name
+   goes to the module whose code declares the scope (the one with most of it, when the scope
+   spans modules); an `in=` name to the module of that code (`db/global/` when it names code
+   of two modules); every other name to the one module whose generated source uses it, to
+   `db/global/` when several do, and otherwise stays where it was (in the successor of its old
+   module). A constant group (third field) moves as one. Struct users also count through
+   `of=`, `include=`, `struct of=` data and `X=`/`Y=`/`D=` contexts. Identical duplicates
+   (same name and address for RAM, same name and value for constants) are unified; their
+   comments are kept. Names are never changed.
+5. **Docs and text are left alone**: they are the next step (below). The *successor* of an old
+   module, used there, is the new module that received most of its routines.
+6. **Proof.** The work is done on a copy in `build/relayout/db`; the copy is loaded and the
+   label list (name and address of every label, locals included) is compared with the one
+   before; the loader may report no error that was not there before. Only then is the copy
+   written back. The summary lists the lines moved per file kind and the modules created and
+   removed.
+
+```
+python tools/dis/relayout.py --check    # everything on the copy in build/relayout/, nothing written
+python tools/dis/relayout.py            # apply (refuses when db/, docs/ or CLAUDE.md has uncommitted changes)
+python tools/dis/relayout.py --force    # apply on a dirty tree
+python tools/dis/relayout.py --table    # old module -> successor, with the bytes each new module took
+```
+
+Running it again changes nothing. After it, when modules were renamed or removed:
+`python tools/dis/relayout_text.py --from HEAD` (HEAD = the commit before the relayout, which
+leaves its result uncommitted). It reads the old module map and the old `docs/modules/*.md` from
+that revision, cuts the old docs into sections (and, where a section's subject is split, into
+paragraphs, list items and table rows) and gives each to the new module whose code it names
+(addresses, routine and table names inside the old module's ranges); the new
+`docs/modules/<module>.md` gets a title, the description and file list from `db/layout.txt`, the
+moved paragraphs (each opening paragraph marked with the range it was about) and the moved sections
+in address order. Corrections (a forced target for a section, a paragraph to drop, text to cut)
+are in `tools/dis/relayout_docs.txt`. It then rewrites every mention of an old module or old source
+file in `db/`, `docs/` (not `docs/handoff/`), `tools/` and `CLAUDE.md` to the module or file that holds
+what the line talks about (the addresses and names on the line, then in its paragraph or
+database entry, then the module of the file the line is in, then the successor).
+
+Then `python tools/dis/trace.py`, `python tools/dis/reloc.py` (code and context ranges are cut
+at file boundaries, so both rewrite their files), the build with `--write-src`, `python
+tools/lint.py` and `python tools/dis/layoutdoc.py --from HEAD`. `python tools/dis/relayout_verify.py`
+proves that only the places changed (a snapshot before, a compare after: label list, label
+definitions and source text). The whole tested sequence, with what to do when a step stops, is
+`tools/dis/relayout_apply.md`.
+
+To change the layout (split a file that has grown, rename one, move a boundary), edit
+`db/layout.txt` and run the sequence above. When `db/modules.txt` gained a `fixed` line or
+a new block, relayout stops and names the address that needs a layout line.
 
 ## Labels: `labels.txt`
 
@@ -161,7 +254,7 @@ C0:2B9A routine
   a module label at such an address simply wins). They belong to no module (no filing check),
   their style and uniqueness are checked, and `lint.py` reports an error when a file is not what
   `codeclabels.py write` would write now (a codec change, or a module label added at one of their
-  addresses: rerun `write`). A line without a name gets the automatic name (`data_` and its address, e.g. `data_C21234`).
+  addresses: rerun `write`). A line without a name gets the automatic name (`data_D9FE2D`).
 
 ## Comments: `comments.txt`
 
@@ -726,7 +819,7 @@ order) and every reference the database knows follows it; references *into* a ch
 of `db/assets/labels/` are placed where the codec puts them in the edited tree (the label
 providers of `tools/formats/codeclabels.py` run on the edited texts). An operand that points into
 a codec range is written against the nearest label at or before its target inside the range
-(an interior codec label, `Menu_SliderTrackBlock+4`, not `Menu_Layouts+n`), so it follows that
+(an interior codec label, `Menu_TileBlocks_77D1+4`, not `Menu_Layouts+n`), so it follows that
 label; a reference whose bytes from the range start to the target are unchanged by the edit is
 remapped by that offset. A size change
 in a `fixed` file or inside a `unit`, or growth beyond the free space of the area (free space
@@ -781,9 +874,9 @@ python tools/show.py Dialogue_Run -n 200   by name; -n = number of lines to prin
 python tools/show.py C0:0165 --at       start exactly at the address
 python tools/show.py --refs C0:10DA     only the cross-references
 python tools/show.py 7E:1D01            RAM / hardware address or name: who reads, writes, modifies it
-python tools/show.py --dp 12 --module ui_1   direct-page operand $12 in a module
-python tools/show.py --list ui_1        routines of a module: address, size, callers, name
-python tools/show.py --unnamed ui_1     routines with automatic names, most-called first
+python tools/show.py --dp 12 --module text   direct-page operand $12 in a module
+python tools/show.py --list text        routines of a module: address, size, callers, name
+python tools/show.py --unnamed text     routines with automatic names, most-called first
 python tools/show.py --modules          modules: files, code bytes, heuristic bytes, routines, named, ranges
 ```
 
@@ -792,7 +885,7 @@ for tier 3 code (see [Tiers](#tiers); nothing for tier 1), A/index width in bits
 instruction bytes.
 
 ```
-; routine Dialogue_Run   C0:012C-C0:0229 (253 bytes, 113 instructions)   module ui_1   file ui/ui_c00000.s
+; routine Dialogue_Run   C0:012C-C0:0229 (253 bytes, 113 instructions)   module text   file text/dialogue.s
 ; referenced by 1 routine(s):
 ;   sub_C00083                       C0:0083 jmp
 ; calls/jumps to: sub_C00FE1, sub_CC0900
