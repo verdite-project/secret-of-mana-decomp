@@ -364,6 +364,9 @@ the preview for viewing).
 |---|---|---|---|---|
 | Object tile pools `D5:0000-DA:0D60`, `DC:0000-7CC0` | 123 | 355,392 | 4bpp | type records `D0:0000` |
 | Weapon tiles `D4:0000-2FD0` | 1 | 12,240 | 3bpp row-interleaved | `D0:2AA0` records, `C1:8654` |
+| More 3bpp tiles `D4:4D28-BFFF`, `D1:F118-F5AF`, `D0:DF00-FFCF` (data3) | 3 | 39,032 | 3bpp row-interleaved | `D4:C000` tile bases; `C1:85FF`; `Spell_LoadCasterTiles` `C1:860A` (`D0:DF00 + spell * 48`) |
+| Mode 7 scene `C6:6700-6BFF`, colours `C6:75D0-75FF` (data3) | 4 | 1,328 | 4bpp, n4, colours | `Mode7Scene_LoadGraphics` `C6:438F` |
+| Ring menu icon colours `D2:C900-D07F` (data3) | 1 | 1,920 | 192 x 5 colours | `RingMenu_CopyIconColour` `D0:CBA2` |
 | Map tile pools `DC:7E60-DF:FFFF` | 11 | 220,176 | 4bpp, 3bpp, 2bpp | run lists `CC:E300`, bases `CC:E270` |
 | World map tiles and `C6:6C00` | 4 | 18,432 | Mode 7 nibble form, 4bpp | `C1:F83C`, `C1:F8A7`, `C1:F96A`, `C1:F69B` |
 | Icons, window tiles, font | 5 | 20,388 | 3bpp row-interleaved, 2bpp, 1bpp 8x12 | `D0:CA6E`, `C0:04E2`, `C0:1548`, `C0:21BE`, `C0:16A4` |
@@ -383,21 +386,21 @@ data, where one was found.
 
 | Range | Bytes | Observation |
 |---|---|---|
-| `C6:4000-6BFF` | 11,264 | data of the scene module at `C6:438F`: sine table `C6:46EA`, 192-byte gradient table `C6:4780` (`C0:A841`), colour words `C6:4840`, scene data `C6:4A00-6BFF`; partly code |
+| `C6:4840-66FF` | ~7,900 | no reader found (zero runs between blocks). Claimed since (data3): sine table `C6:46EA` and gradient `C6:4780` (misc codec, `tables.md`), scene sprite tiles `C6:6700-69FF` and mode 7 tiles `C6:6A00-6BFF` (above) |
 | `C6:7400-75AF`, `C6:75D0-7DFF` | 2,528 | tables next to the world map data; `C6:7D80` = per-tile high nibbles (128 bytes) |
 | `C6:7FC0-C7:423D` | ~49,800 | world tile map chunks, byte-run packed (see [World map](#world-map-mode-7)); map codec |
-| `C7:C4F5-FFFF` | 15,115 | not traced; `C7:FB00-FFFF` is read by DMA in the new-game coverage run |
-| `CA:B57A-BDFF`, `CA:BE58-FF6F` | ~18,900 | lists of 4-byte sprite pieces (x, y, tile, attributes) behind a 16-bit count, some followed by 8 further bytes; both parts begin with the same lists; no reader found (no static reference, not reached in the coverage runs) |
+| `C7:FA22-FFFF` | 1,502 | high-entropy bytes, `$FF` run, small tables (`C7:FBA0`/`FBB8` strip and sprite positions of the mode 7 scene, `Mode7Scene_BuildSprites`); not decoded. (`C7:C4F5-FA21` = set-up object sprite frames, setup codec, [setup-sprites.md](setup-sprites.md)) |
+| `CA:B57A-BDFF`, `CA:BE58-FF6F` | | now claimed (data3): set-up object sprite frames, reader `SetupObj_BuildFrame` `C2:1C37` (coverage reads them); a frame is a count byte, a flags byte, 4-byte pieces, then optional box words (not a 16-bit count). `CA:B57C-BDFF` repeats parts of `CA:BE58` and is referenced by no script. Setup codec, [setup-sprites.md](setup-sprites.md) |
 | `CC:E270-EADA` | 2,154 | tileset graphics bases and run lists ([Map tileset graphics](#map-tileset-graphics)); map codec |
 | `D0:1000-4ED2` | 16,083 | holds 12-byte records per object type from `D0:1000` (`C0:EA5C`) and the 64-byte weapon records at `D0:2AA0` (`C1:8654`); extents not measured |
 | `D0:BAC0-BDBA` | 762 | lists of `C2:2476` and the 45 entries at `D0:BC52` |
-| `D1:F101-F5AF` | 1,199 | no reader found. (`D0:FFD0-FFFF` and `D1:0000-F100` are the animation data, `db/assets/anim.txt` and `docs/formats/animation-scripts.md`; `D1:F5B0-FFFF` is claimed above) |
+| `D1:F101-F117` | 23 | the rest of tile 0 of the 50 row-interleaved 3bpp tiles at `D1:F100` (expanded by `C1:C5D1`/`C731`/`C8A9`, base `D1:F100` loaded at `C1:85FF`); its first byte is the last byte of the anim range. Tiles 1-49 `D1:F118-F5AF` are claimed above (data3) |
 | `D2:7D0C-7DFF` | 244 | more frame records, reached by no pointer of the `D2` table |
 | `D2:7E00-83FF` | 1,536 | colour tables `7E00/7E28/7E30/7E70`, `$300` bytes of tiles at `7F00` (`C1:F767`); rest not traced |
 | `D2:C600-D07F` | 2,688 | follows the icons; not traced |
 | `D2:DFE4-E535`, `D2:FDFE-FFFF` | 1,876 | looks like 12-pixel-wide glyphs; reader not found |
 | `D3:EA04-FFFF` | | code of the same kind as the blocks below. (`D3:6668-E9FF` = effect piece lists, `D0:C0E6-C7FF` caster piece lists, `D4:3000-4D1B` and `D4:C000-FDB5` weapon piece lists: anim codec, `docs/formats/animation-scripts.md`) |
-| `D4:4D1C-BFFF` | ~29,400 | partly code (db/modules), the rest (about 27,000 bytes of `.incbin`) not traced |
+| `D4:4D1C-4D27` | 12 | the end of weapon tile `$336`, whose start overlaps the piece tables (anim codec). `D4:4D28-BFFF` = weapon tiles `$337-$7FF` on the `D4:0000` grid (tile bases `$0336-$067A` of `D4:C000`), claimed above (data3) |
 | `D8:FB80-FFCC`, `D9:7DE0-7FCF`, `DB:F79D-FFFF`, `DC:E000-E7FF`, `DC:F7FA-FFFF` | ~7,000 | tables followed by code at the ends of these banks (`D9:FC00`, `DB:F936`, `DC:F92B` are code that calls the `JSL` entries at `C1:2E78-2ED1`); the tables were not traced |
 | `DC:F02F-F23F` | 529 | dense data between two title LZ blobs; not traced |
 | filler | ~6,000 | `$FF`/`$00` runs between tile pools: `D8:7600-77DF`, `D8:7D22-7FFF`, `DA:0D60-0FFF`, `DC:0140-01BF`, `DC:0540-08FF`, `DC:3120-357F`, `DC:7CC0-7E5F`, `DE:7060-745F`, `DF:5F40-5FFF`, `DF:E720-E7DF` |

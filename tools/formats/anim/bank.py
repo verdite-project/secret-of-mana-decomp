@@ -2,7 +2,7 @@
 
 The bank is described by readers in the code (docs/formats/animation-scripts.md):
 
-    D1:0000-1040  attack animation choice (sub_C1E40E): four byte tables
+    D1:0000-1040  attack animation choice (AttackAnim_Choose): four byte tables
     D1:1040-2040  weapon offsets per frame of characters 1 and 2 (typeRecord+14 -> +$25)
     D1:2040-3040  character frame lists (D0:FFD0 words -> animListPtr)
     D1:3040-3F00  character attack tables, then the animation tables of other types
@@ -38,13 +38,13 @@ RANGES = [
     (0xD0FFD0, 0xD10000, "frame_list_ptrs", "Anim_FrameListPointers",
      "24 frame-list addresses: [0-7] = character weapon sets (Actor_LoadAttackRecord), [16] = default (Entity spawn)"),
     (0xD10000, 0xD10240, "select_char", "AttackAnim_CharChoice",
-     "4 x 9 x 16 bytes: attack animation choice of a character (sub_C1E40E)"),
+     "4 x 9 x 16 bytes: attack animation choice of a character (AttackAnim_Choose)"),
     (0xD10240, 0xD10480, "select_monster", "AttackAnim_MonsterChoice",
-     "4 x 9 x 16 bytes: attack animation choice of a monster (sub_C1E40E)"),
+     "4 x 9 x 16 bytes: attack animation choice of a monster (AttackAnim_Choose)"),
     (0xD10480, 0xD105C0, "by_weapon", "AttackAnim_ByWeaponType",
-     "8 x 40 bytes: animId by weapon type and choice (sub_C1E40E)"),
+     "8 x 40 bytes: animId by weapon type and choice (AttackAnim_Choose)"),
     (0xD105C0, 0xD11040, "by_monster", "AttackAnim_ByMonsterType",
-     "84 x 32 bytes: animId by monster type and choice (sub_C1E40E); types $54-$56 run on into D1:1040"),
+     "84 x 32 bytes: animId by monster type and choice (AttackAnim_Choose); types $54-$56 run on into D1:1040"),
     (0xD11040, 0xD12040, "weapon_offsets", "Anim_WeaponOffsets",
      "16 x 256 bytes: weapon piece offset per frame number, characters 1 and 2 (x / y nibbles)"),
     (0xD12040, 0xD13040, "frame_lists_char", "Anim_CharFrameLists",
@@ -437,9 +437,9 @@ HEADER = {
 # Lists are cut where the next list starts; a list may run on into the next one.
 """,
     "attack_choice.txt": """\
-# Attack animation choice (sub_C1E40E, called by Actor_StartAttack / Actor_StartSwing).
+# Attack animation choice (AttackAnim_Choose, called by Actor_StartAttack / Actor_StartSwing).
 # Index = choice * 144 + attackLevel * 16 + status kind * 4 + ($1B1 & 2) + ($F4 & 1);
-# choice comes from sub_C1E4CC.  Characters: attack_choice_char -> n, then
+# choice comes from AttackAnim_GetTargetRange.  Characters: attack_choice_char -> n, then
 # attack_anim_by_weapon[weapon type * 40 + n] = animId.  Monsters: attack_choice_monster
 # (+$10 when the far weapon is in use) -> n, then attack_anim_by_type[type * 32 + n].
 """,
