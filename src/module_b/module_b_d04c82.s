@@ -79,30 +79,30 @@ Spell_HitTarget:
     ldx #$0600
 @loc_D04CF5:
     lda #$03
-    sta z:<ram_7E03B2
+    sta z:<rtCandidatesLeft
     jsl Random_NextLong
     rep #$20
     .a16
-    stx z:<goldWork
+    stx z:<rtSideBase
     and #$0003
     asl a
     asl a
     asl a
-    sta z:<ram_7E03D4
+    sta z:<rtOffsetIndex
     lda a:.loword(actors+Actor::xPos),y
-    sta z:<ram_7E03AC
+    sta z:<rtSourceX
     lda a:.loword(actors+Actor::yPos),y
-    sta z:<ram_7E03AE
+    sta z:<rtSourceY
     sep #$20
     .a8
 @nextCandidate:
     rep #$20
     .a16
-    lda z:<ram_7E03D4
+    lda z:<rtOffsetIndex
     tax
     lda f:Spell_ReflectSlotOffsets,x
     clc
-    adc z:<goldWork
+    adc z:<rtSideBase
     tax
     sep #$20
     .a8
@@ -120,22 +120,22 @@ Spell_HitTarget:
     .a16
     lda a:.loword(actors+Actor::xPos),x
     sec
-    sbc z:<ram_7E03AC
+    sbc z:<rtSourceX
     bpl @loc_D04D4A
     eor #$FFFF
     inc a
 @loc_D04D4A:
-    sta z:<ram_7E03A8
+    sta z:<rtDistX
     lda a:.loword(actors+Actor::yPos),x
     sec
-    sbc z:<ram_7E03AE
+    sbc z:<rtSourceY
     bpl @loc_D04D58
     eor #$FFFF
     inc a
 @loc_D04D58:
-    sta z:<ram_7E03AA
+    sta z:<rtDistY
     clc
-    adc z:<ram_7E03A8
+    adc z:<rtDistX
     cmp #$00F0
     sep #$20
     .a8
@@ -146,11 +146,11 @@ Spell_HitTarget:
     lda #$FF
     jmp @return
 @skipCandidate:
-    inc z:<ram_7E03CD
-    inc z:<ram_7E03CD
-    inc z:<ram_7E03D4
-    inc z:<ram_7E03D4
-    dec z:<ram_7E03B2
+    inc z:<rtSkipCount
+    inc z:<rtSkipCount
+    inc z:<rtOffsetIndex
+    inc z:<rtOffsetIndex
+    dec z:<rtCandidatesLeft
     bne @nextCandidate
     jmp @apply
 
@@ -199,48 +199,48 @@ Spell_GainMagicExp:
     bne @loc_D04DDE
     inc a
 @loc_D04DDE:
-    sta z:<ram_7E03A6
+    sta z:<mxLevelCap
     lda z:<skillLevel
-    cmp z:<ram_7E03A6
+    cmp z:<mxLevelCap
     bcc @loc_D04DEC
     lda z:<skillExp
-    sta z:<ram_7E03A8
+    sta z:<mxNewExp
     bra @storeExp
 @loc_D04DEC:
     lda #$09
     sec
     sbc z:<skillLevel
-    sta z:<ram_7E03AC
+    sta z:<mxGain
     lda a:mapEntityMode
     bmi @loc_D04DFA
-    lsr z:<ram_7E03AC
+    lsr z:<mxGain
 @loc_D04DFA:
     lda a:.loword(actors+Actor::spellSpirit),y
-    sta z:<ram_7E03CC
-    ldy z:<ram_7E03CC
+    sta z:<mxIndex
+    ldy z:<mxIndex
     lda a:.loword(actors+Actor::magicExp),y
     sta z:<skillExp
     clc
-    adc z:<ram_7E03AC
-    sta z:<ram_7E03A8
+    adc z:<mxGain
+    sta z:<mxNewExp
     cmp #$64
     bcc @storeExp
     lda #$08
     cmp z:<skillLevel
     bne @levelUp
     lda #$63
-    sta z:<ram_7E03A8
+    sta z:<mxNewExp
     jmp @storeExp
 @levelUp:
-    stz z:<ram_7E03A8
+    stz z:<mxNewExp
     inc z:<skillLevel
     ldy z:<sourceActor
     lda a:.loword(actors+Actor::spellSpirit),y
     bit #$01
     bne @loc_D04E39
     lsr a
-    sta z:<ram_7E03CC
-    ldy z:<ram_7E03CC
+    sta z:<mxIndex
+    ldy z:<mxIndex
     lda a:.loword(actors+Actor::magicLevels),y
     clc
     adc #$10
@@ -248,13 +248,13 @@ Spell_GainMagicExp:
     bra @loc_D04E45
 @loc_D04E39:
     lsr a
-    sta z:<ram_7E03CC
-    ldy z:<ram_7E03CC
+    sta z:<mxIndex
+    ldy z:<mxIndex
     lda a:.loword(actors+Actor::magicLevels),y
     inc a
     sta a:.loword(actors+Actor::magicLevels),y
 @loc_D04E45:
-    lda z:<ram_7E03A8
+    lda z:<mxNewExp
     pha
     phx
     phy
@@ -263,16 +263,16 @@ Spell_GainMagicExp:
     lda #$CF
     jsl Combat_PlaySoundFar
     ply
-    sty z:<ram_7E03CC
+    sty z:<mxIndex
     plx
     pla
-    sta z:<ram_7E03A8
+    sta z:<mxNewExp
 @storeExp:
     ldy z:<sourceActor
     lda a:.loword(actors+Actor::spellSpirit),y
-    sta z:<ram_7E03CC
-    ldy z:<ram_7E03CC
-    lda z:<ram_7E03A8
+    sta z:<mxIndex
+    ldy z:<mxIndex
+    lda z:<mxNewExp
     sta a:.loword(actors+Actor::magicExp),y
     ldy z:<sourceActor
     rtl
@@ -289,15 +289,15 @@ Spell_GetMagicLevel:
     rts
 @loc_D04E7E:
     ldy z:<sourceActor
-    sty z:<ram_7E03CC
+    sty z:<mxIndex
     lda a:.loword(actors+Actor::spellSpirit),y
-    sta z:<ram_7E03CC
-    ldy z:<ram_7E03CC
+    sta z:<mxIndex
+    ldy z:<mxIndex
     lda a:.loword(actors+Actor::magicExp),y
     sta z:<skillExp
-    lsr z:<ram_7E03CC
+    lsr z:<mxIndex
     php
-    ldy z:<ram_7E03CC
+    ldy z:<mxIndex
     lda a:.loword(actors+Actor::magicLevels),y
     sta z:<goldWork
     plp

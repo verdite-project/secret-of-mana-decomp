@@ -56,13 +56,13 @@ Tile_FreeAreas:
     lda #$08
     sta z:$01
 @loc_7E8031:
-    ldx a:.loword(ram_7F0006),y
+    ldx a:TileArea::ownerMap,y
     beq @loc_7E803B
     phy
     jsr Mem_Free
     ply
 @loc_7E803B:
-    lda a:.loword(ram_7F0000),y
+    lda a:TileArea::vramUnit,y
     beq @loc_7E8045
     phy
     jsr Vram_FreeUnits
@@ -175,13 +175,13 @@ Tile_AllocArea:
     jsr Mem_AllocFilled
     txa
     ldx z:$04
-    sta a:.loword(ram_7F0006),x
-    sta a:.loword(ram_7F0004),x
+    sta a:TileArea::ownerMap,x
+    sta a:TileArea::nextTile,x
     sep #$20
     .a8
     lda z:$01
     and #$03
-    sta a:.loword(ram_7F0002),x
+    sta a:TileArea::depth,x
     dec a
     jsr Util_BitMask
     rep #$20
@@ -207,14 +207,14 @@ Tile_AllocArea:
     sep #$20
     .a8
     ldx z:$04
-    sta a:.loword(ram_7F0001),x
+    sta a:TileArea::unitCount,x
     xba
     lda z:$01
     and #$FC
     xba
     jsr Vram_AllocUnits
     ldx z:$04
-    sta a:.loword(ram_7F0000),x
+    sta a:TileArea::vramUnit,x
     lsr a
     lsr a
     sta z:$06
@@ -236,18 +236,18 @@ Tile_AllocArea:
     sta z:$06
     lda #$0C
     jsr Ppu_BeginWrite
-    lda a:.loword(ram_7F0002),x
+    lda a:PpuWriteNode::value,x
     and #$0F
     ora z:$06
-    sta a:.loword(ram_7F0002),x
+    sta a:PpuWriteNode::value,x
     bra @loc_7E818C
 @loc_7E813D:
     lda #$0C
     jsr Ppu_BeginWrite
-    lda a:.loword(ram_7F0002),x
+    lda a:PpuWriteNode::value,x
     and #$F0
     ora z:$06
-    sta a:.loword(ram_7F0002),x
+    sta a:PpuWriteNode::value,x
     bra @loc_7E818C
 @loc_7E814E:
     lda z:$06
@@ -258,18 +258,18 @@ Tile_AllocArea:
     sta z:$06
     lda #$0B
     jsr Ppu_BeginWrite
-    lda a:.loword(ram_7F0002),x
+    lda a:PpuWriteNode::value,x
     and #$0F
     ora z:$06
-    sta a:.loword(ram_7F0002),x
+    sta a:PpuWriteNode::value,x
     bra @loc_7E818C
 @loc_7E8167:
     lda #$0B
     jsr Ppu_BeginWrite
-    lda a:.loword(ram_7F0002),x
+    lda a:PpuWriteNode::value,x
     and #$F0
     ora z:$06
-    sta a:.loword(ram_7F0002),x
+    sta a:PpuWriteNode::value,x
     bra @loc_7E818C
 @loc_7E8178:
     lda z:$06
@@ -277,14 +277,14 @@ Tile_AllocArea:
     sta z:$06
     lda #$01
     jsr Ppu_BeginWrite
-    lda a:.loword(ram_7F0002),x
+    lda a:PpuWriteNode::value,x
     and #$F8
     ora z:$06
-    sta a:.loword(ram_7F0002),x
+    sta a:PpuWriteNode::value,x
 @loc_7E818C:
     jsr Ppu_QueueWrite
     ldx z:$04
-    lda a:.loword(ram_7F0000),x
+    lda a:TileArea::vramUnit,x
     asl a
     asl a
     xba
@@ -322,10 +322,10 @@ Tile_FreeArea:
     .a16
     jsr Tile_GetArea
     tax
-    ldy a:.loword(ram_7F0006),x
-    stz a:.loword(ram_7F0006),x
-    lda a:.loword(ram_7F0000),x
-    stz a:.loword(ram_7F0000),x
+    ldy a:TileArea::ownerMap,x
+    stz a:TileArea::ownerMap,x
+    lda a:TileArea::vramUnit,x
+    stz a:TileArea::vramUnit,x
     tyx
     pha
     jsr Mem_Free
@@ -365,14 +365,14 @@ Tile_AllocTile:
     jsr Tile_GetArea
     sta z:$08
     tax
-    lda a:.loword(ram_7F0004),x
+    lda a:TileArea::nextTile,x
     sta z:$04
-    lda a:.loword(ram_7F0006),x
+    lda a:TileArea::ownerMap,x
     sta z:$02
-    lda a:.loword(ram_7F0002),x
+    lda a:TileArea::depth,x
     and #$00FF
     tay
-    lda a:.loword(ram_7F0001),x
+    lda a:TileArea::unitCount,x
     and #$00FF
     xba
 @loc_7E820D:
@@ -386,7 +386,7 @@ Tile_AllocTile:
     sep #$20
     .a8
 @loc_7E821A:
-    lda a:.loword(ram_7F0000),x
+    lda a:$0000,x
     beq @loc_7E822F
     inx
     cpx z:$06
@@ -401,12 +401,12 @@ Tile_AllocTile:
     stx z:$04
     jsr Task_GetCurrentId
     ldy z:$04
-    sta a:.loword(ram_7F0000),y
+    sta a:$0000,y
     rep #$20
     .a16
     tya
     ldx z:$08
-    sta a:.loword(ram_7F0004),x
+    sta a:TileArea::nextTile,x
     sec
     sbc z:$02
     asl a
@@ -415,7 +415,7 @@ Tile_AllocTile:
     asl a
     asl a
     sta z:$04
-    lda a:.loword(ram_7F0002),x
+    lda a:TileArea::depth,x
     cmp #$0003
     beq @loc_7E825C
     lsr z:$04
@@ -423,7 +423,7 @@ Tile_AllocTile:
     beq @loc_7E825C
     lsr z:$04
 @loc_7E825C:
-    lda a:.loword(ram_7F0000),x
+    lda a:TileArea::vramUnit,x
     and #$00FF
     asl a
     asl a
@@ -471,10 +471,10 @@ Tile_FreeTile:
     jsr Tile_GetArea
     sta z:$01
     tax
-    lda a:.loword(ram_7F0002),x
+    lda a:TileArea::depth,x
     and #$0003
     sta z:$05
-    lda a:.loword(ram_7F0000),x
+    lda a:TileArea::vramUnit,x
     and #$00FF
     xba
     asl a
@@ -494,12 +494,12 @@ Tile_FreeTile:
     lsr a
 @loc_7E82BB:
     clc
-    adc a:.loword(ram_7F0006),x
-    sta a:.loword(ram_7F0004),x
+    adc a:TileArea::ownerMap,x
+    sta a:TileArea::nextTile,x
     tax
     sep #$20
     .a8
-    stz a:.loword(ram_7F0000),x
+    stz a:$0000,x
     plb
     rep #$20
     .a16
@@ -555,22 +555,22 @@ Tile_UploadTile:
     jsr Vram_GetOwner
     jsr Tile_GetArea
     tax
-    lda a:.loword(ram_7F0002),x
+    lda a:TileArea::depth,x
     jsr Util_BitMask
     txa
     asl a
     asl a
     asl a
     ldx z:$06
-    sta a:.loword(ram_7F0005),x
+    sta a:DmaRequest::byteCount,x
     lda z:$02
-    sta a:.loword(ram_7F000A),x
+    sta a:DmaRequest::dest,x
     lda z:$04
-    sta a:.loword(ram_7F0002),x
+    sta a:DmaRequest::source,x
     sep #$20
     .a8
     lda z:$01
-    sta a:.loword(ram_7F0004),x
+    sta a:DmaRequest::source+2,x
     jsr Dma_Submit
     plb
     rep #$20
@@ -656,7 +656,7 @@ Pic_ReadColourComponent:
     ply
     clc
     adc z:$02
-    sta a:.loword(ram_7F0000),y
+    sta a:$0000,y
     sta z:$02
     clc
     rep #$20
@@ -724,18 +724,18 @@ Pic_GetLookupIndex:
     phx
     tsc
     tcd
-    lda a:.loword(ram_7F0000),x
+    lda a:PicColour::red,x
     and #$001E
     lsr a
     sta z:$01
-    lda a:.loword(ram_7F0001),x
+    lda a:PicColour::green,x
     and #$001E
     asl a
     asl a
     asl a
     ora z:$01
     sta z:$01
-    lda a:.loword(ram_7F0002),x
+    lda a:PicColour::blue,x
     and #$001E
     xba
     lsr a
@@ -760,10 +760,10 @@ Pic_PackColour:
     phx
     tsc
     tcd
-    lda a:.loword(ram_7F0000),x
+    lda a:PicColour::red,x
     and #$001F
     sta z:$01
-    lda a:.loword(ram_7F0001),x
+    lda a:PicColour::green,x
     and #$001F
     asl a
     asl a
@@ -772,7 +772,7 @@ Pic_PackColour:
     asl a
     ora z:$01
     sta z:$01
-    lda a:.loword(ram_7F0002),x
+    lda a:PicColour::blue,x
     and #$001F
     xba
     asl a
@@ -827,12 +827,12 @@ Pic_SpreadOffset:
     bne @loc_7E8469
     ldx z:$04
     jsr Pic_GetLookupIndex
-    lda f:tileAnimEntries+TileAnimEntry::kind,x
+    lda f:picColourLookup,x
     bne @loc_7E848E
     lda #$F7
     sec
     sbc z:$01
-    sta f:tileAnimEntries+TileAnimEntry::kind,x
+    sta f:picColourLookup,x
     inc z:$02
 @loc_7E848E:
     rep #$20
@@ -875,15 +875,15 @@ Pic_FindOffset:
 @loc_7E84B9:
     cpy z:$01
     bcs @loc_7E84E2
-    lda a:.loword(ram_7F0000),y
-    cmp a:.loword(ram_7F0000),x
+    lda a:PicColour::red,y
+    cmp a:PicColour::red,x
     bne @loc_7E84D6
-    lda a:.loword(ram_7F0001),y
-    cmp a:.loword(ram_7F0001),x
+    lda a:PicColour::green,y
+    cmp a:PicColour::green,x
     bne @loc_7E84D6
-    lda a:.loword(ram_7F0002),y
+    lda a:PicColour::blue,y
     sec
-    sbc a:.loword(ram_7F0002),x
+    sbc a:PicColour::blue,x
     beq @loc_7E84E4
 @loc_7E84D6:
     clc
@@ -933,7 +933,7 @@ Pic_SpreadOffsetSigns:
     sta z:$01
     ldy z:$06
     xba
-    lda a:.loword(ram_7F0000),y
+    lda a:PicColour::red,y
     xba
     bit #$01
     beq @loc_7E851C
@@ -943,8 +943,8 @@ Pic_SpreadOffsetSigns:
     xba
 @loc_7E851C:
     xba
-    sta a:.loword(ram_7F0000),x
-    lda a:.loword(ram_7F0001),y
+    sta a:PicColour::red,x
+    lda a:PicColour::green,y
     xba
     bit #$02
     beq @loc_7E852D
@@ -954,8 +954,8 @@ Pic_SpreadOffsetSigns:
     xba
 @loc_7E852D:
     xba
-    sta a:.loword(ram_7F0001),x
-    lda a:.loword(ram_7F0002),y
+    sta a:PicColour::green,x
+    lda a:PicColour::blue,y
     xba
     bit #$04
     beq @loc_7E853E
@@ -965,7 +965,7 @@ Pic_SpreadOffsetSigns:
     xba
 @loc_7E853E:
     xba
-    sta a:.loword(ram_7F0002),x
+    sta a:PicColour::blue,x
     ldy z:$08
     jsr Pic_FindOffset
     cmp #$00
@@ -1024,12 +1024,12 @@ Pic_SpreadOffsetRotations:
     sta z:$08
     sep #$20
     .a8
-    lda a:.loword(ram_7F0000),y
-    sta a:.loword(ram_7F0000),x
+    lda a:PicColour::red,y
+    sta a:PicColour::red,x
     rep #$20
     .a16
-    lda a:.loword(ram_7F0001),y
-    sta a:.loword(ram_7F0001),x
+    lda a:PicColour::green,y
+    sta a:PicColour::green,x
     jsr Pic_SpreadOffsetSigns
     sta z:$02
     lda z:$04
@@ -1038,12 +1038,12 @@ Pic_SpreadOffsetRotations:
     sta z:$04
     tax
     ldy z:$06
-    lda a:.loword(ram_7F0000),y
-    sta a:.loword(ram_7F0001),x
+    lda a:PicColour::red,y
+    sta a:PicColour::green,x
     sep #$20
     .a8
-    lda a:.loword(ram_7F0002),y
-    sta a:.loword(ram_7F0000),x
+    lda a:PicColour::blue,y
+    sta a:PicColour::red,x
     ldy z:$08
     jsr Pic_FindOffset
     cmp #$00
@@ -1060,12 +1060,12 @@ Pic_SpreadOffsetRotations:
     sta z:$04
     tax
     ldy z:$06
-    lda a:.loword(ram_7F0001),y
-    sta a:.loword(ram_7F0000),x
+    lda a:PicColour::green,y
+    sta a:PicColour::red,x
     sep #$20
     .a8
-    lda a:.loword(ram_7F0000),y
-    sta a:.loword(ram_7F0002),x
+    lda a:PicColour::red,y
+    sta a:PicColour::blue,x
     rep #$20
     .a16
     jsr Pic_SpreadOffsetSigns
@@ -1145,9 +1145,9 @@ Pic_BuildLookup:
     stx z:$05
     ldy z:$07
     lda f:$7E59E0,x
-    sta a:.loword(ram_7F0000),y
+    sta a:PicColour::red,y
     lda f:$7E59E2,x
-    sta a:.loword(ram_7F0002),y
+    sta a:PicColour::blue,y
     tyx
     jsr Pic_SpreadOffsetRotations
     clc
@@ -1208,7 +1208,7 @@ Pic_UploadPalette:
     phy
     jsr Pic_PackColour
     ply
-    sta a:.loword(ram_7F0000),y
+    sta a:$0000,y
     iny
     iny
     pla
@@ -1220,15 +1220,15 @@ Pic_UploadPalette:
     lda #$000A
     jsr Dma_AllocRequest
     lda a:.loword(picPackedPalette)
-    sta a:.loword(ram_7F0002),x
+    sta a:DmaRequest::source,x
     lda #$01D0
-    sta a:.loword(ram_7F0005),x
+    sta a:DmaRequest::byteCount,x
     sep #$20
     .a8
     lda #$0F
-    sta a:.loword(ram_7F000A),x
+    sta a:DmaRequest::dest,x
     lda #$7F
-    sta a:.loword(ram_7F0004),x
+    sta a:DmaRequest::source+2,x
     jsr Dma_Submit
     plb
     rep #$20
@@ -1257,11 +1257,11 @@ Pic_FindNearestColour:
     tcs
     sep #$20
     .a8
-    lda a:.loword(ram_7F0000),y
+    lda a:PicColour::red,y
     sta z:$07
-    lda a:.loword(ram_7F0001),y
+    lda a:PicColour::green,y
     sta z:$08
-    lda a:.loword(ram_7F0002),y
+    lda a:PicColour::blue,y
     sta z:$09
     phb
     lda #$7F
@@ -1275,7 +1275,7 @@ Pic_FindNearestColour:
     sta z:$01
     ldy a:.loword(picPalette)
 @loc_7E8721:
-    lda a:.loword(ram_7F0000),y
+    lda a:PicColour::red,y
     sec
     sbc z:$07
     bcs @loc_7E872C
@@ -1301,7 +1301,7 @@ Pic_FindNearestColour:
     sta z:$0A
     sep #$20
     .a8
-    lda a:.loword(ram_7F0001),y
+    lda a:PicColour::green,y
     sec
     sbc z:$08
     bcs @loc_7E8753
@@ -1329,7 +1329,7 @@ Pic_FindNearestColour:
     sta z:$0A
     sep #$20
     .a8
-    lda a:.loword(ram_7F0002),y
+    lda a:PicColour::blue,y
     sec
     sbc z:$09
     bcs @loc_7E877D
@@ -1373,7 +1373,7 @@ Pic_FindNearestColour:
     lda #$F7
     sec
     sbc z:$04
-    sta f:tileAnimEntries+TileAnimEntry::kind,x
+    sta f:picColourLookup,x
     plb
     rep #$20
     .a16
@@ -1400,7 +1400,7 @@ Pic_MapColour:
     .a8
     txy
     jsr Pic_GetLookupIndex
-    lda f:tileAnimEntries+TileAnimEntry::kind,x
+    lda f:picColourLookup,x
     bne @loc_7E87DC
     jsr Pic_FindNearestColour
 @loc_7E87DC:
@@ -1473,7 +1473,7 @@ Title_DrawTextLine:
     sta z:$02
     lda #$60
 @loc_7E8835:
-    sta a:.loword(ram_7F0000),y
+    sta a:$0000,y
     iny
     iny
     dec z:$01
@@ -1486,7 +1486,7 @@ Title_DrawTextLine:
     bne @loc_7E884B
     lda #$60
 @loc_7E884B:
-    sta a:.loword(ram_7F0000),y
+    sta a:$0000,y
     iny
     iny
     inc z:$02
@@ -1498,7 +1498,7 @@ Title_DrawTextLine:
     cmp #$20
     bcs @loc_7E8869
     lda #$60
-    sta a:.loword(ram_7F0000),y
+    sta a:$0000,y
     iny
     iny
     inc z:$02
@@ -1553,19 +1553,19 @@ Crawl_StartColourHdma:
     rep #$20
     .a16
     lda z:$03
-    sta a:.loword(ram_7F0002),x
+    sta a:DmaRequest::source,x
     ldy z:$01
-    sta a:.loword(ram_7F0000),y
+    sta a:HdmaTableSlot::table,y
     txa
-    sta a:.loword(ram_7F0002),y
+    sta a:HdmaTableSlot::request,y
     sep #$20
     .a8
     lda #$7F
-    sta a:.loword(ram_7F0004),x
+    sta a:DmaRequest::source+2,x
     lda #$22
-    sta a:.loword(ram_7F0001),x
+    sta a:DmaRequest::bbad,x
     lda #$02
-    sta a:.loword(ram_7F0000),x
+    sta a:DmaRequest::dmap,x
     jsr Dma_Submit
     rep #$20
     .a16
@@ -1588,11 +1588,11 @@ Title_StopHdmaTable:
     sep #$20
     .a8
     phx
-    ldy a:.loword(ram_7F0002),x
+    ldy a:HdmaTableSlot::request,x
     tyx
     jsr Dma_FreeRequest
     ply
-    ldx a:.loword(ram_7F0000),y
+    ldx a:HdmaTableSlot::table,y
     jsr Mem_Free
     plp
     pld
@@ -1610,33 +1610,33 @@ Crawl_StartHdma:
     sep #$20
     .a8
     lda #$78
-    sta a:.loword(ram_7F0056)
+    sta a:.loword(crawlScrollTable)
     lda #$1F
-    sta a:.loword(ram_7F0059)
+    sta a:.loword(crawlScrollTable+3)
     lda #$38
-    sta a:.loword(ram_7F005C)
+    sta a:.loword(crawlScrollTable+6)
     lda #$01
-    sta a:.loword(ram_7F005F)
-    stz a:.loword(ram_7F0062)
+    sta a:.loword(crawlScrollTable+9)
+    stz a:.loword(crawlScrollTable+12)
     rep #$20
     .a16
-    stz a:.loword(ram_7F0057)
-    stz a:.loword(ram_7F005A)
-    stz a:.loword(ram_7F005D)
-    stz a:.loword(ram_7F0060)
+    stz a:.loword(crawlScrollTable+1)
+    stz a:.loword(crawlScrollTable+4)
+    stz a:.loword(crawlScrollFine)
+    stz a:.loword(crawlScrollTable+10)
     lda #$0005
     jsr Dma_AllocRequest
-    stx a:.loword(ram_7F003A)
+    stx a:.loword(crawlScrollHdma)
     lda #$0056
-    sta a:.loword(ram_7F0002),x
+    sta a:DmaRequest::source,x
     sep #$20
     .a8
     lda #$7F
-    sta a:.loword(ram_7F0004),x
+    sta a:DmaRequest::source+2,x
     lda #$10
-    sta a:.loword(ram_7F0001),x
+    sta a:DmaRequest::bbad,x
     lda #$02
-    sta a:.loword(ram_7F0000),x
+    sta a:DmaRequest::dmap,x
     jsr Dma_Submit
     php
     sei
@@ -1651,19 +1651,19 @@ Crawl_StartHdma:
     jsr Crawl_StartColourHdma
     lda #$05
     jsr Dma_AllocRequest
-    stx a:.loword(ram_7F0040)
+    stx a:.loword(titleCgaddHdma)
     rep #$20
     .a16
     lda #$5C75
-    sta a:.loword(ram_7F0002),x
+    sta a:DmaRequest::source,x
     sep #$20
     .a8
     lda #$7E
-    sta a:.loword(ram_7F0004),x
+    sta a:DmaRequest::source+2,x
     lda #$21
-    sta a:.loword(ram_7F0001),x
+    sta a:DmaRequest::bbad,x
     lda #$00
-    sta a:.loword(ram_7F0000),x
+    sta a:DmaRequest::dmap,x
     jsr Dma_Submit
     plp
     ldx #$0011
@@ -1673,7 +1673,7 @@ Crawl_StartHdma:
     ldy #$5C64
     phy
     jsr Mem_Alloc
-    stx a:.loword(ram_7F0054)
+    stx a:.loword(crawlSubScreenTable)
     lda #$7F
     pha
     phx
@@ -1688,19 +1688,19 @@ Crawl_StartHdma:
     .a8
     lda #$05
     jsr Dma_AllocRequest
-    stx a:.loword(ram_7F003E)
+    stx a:.loword(crawlSubScreenHdma)
     rep #$20
     .a16
-    lda a:.loword(ram_7F0054)
-    sta a:.loword(ram_7F0002),x
+    lda a:.loword(crawlSubScreenTable)
+    sta a:DmaRequest::source,x
     sep #$20
     .a8
     lda #$7F
-    sta a:.loword(ram_7F0004),x
+    sta a:DmaRequest::source+2,x
     lda #$2D
-    sta a:.loword(ram_7F0001),x
+    sta a:DmaRequest::bbad,x
     lda #$00
-    sta a:.loword(ram_7F0000),x
+    sta a:DmaRequest::dmap,x
     jsr Dma_Submit
     ldx #$0011
     phx
@@ -1709,7 +1709,7 @@ Crawl_StartHdma:
     ldy #$5C53
     phy
     jsr Mem_Alloc
-    stx a:.loword(ram_7F0052)
+    stx a:.loword(crawlWindowTable)
     lda #$7F
     pha
     phx
@@ -1724,49 +1724,49 @@ Crawl_StartHdma:
     .a8
     lda #$05
     jsr Dma_AllocRequest
-    stx a:.loword(ram_7F003C)
+    stx a:.loword(crawlWindowHdma)
     rep #$20
     .a16
-    lda a:.loword(ram_7F0052)
-    sta a:.loword(ram_7F0002),x
+    lda a:.loword(crawlWindowTable)
+    sta a:DmaRequest::source,x
     sep #$20
     .a8
     lda #$7F
-    sta a:.loword(ram_7F0004),x
+    sta a:DmaRequest::source+2,x
     lda #$27
-    sta a:.loword(ram_7F0001),x
+    sta a:DmaRequest::bbad,x
     lda #$00
-    sta a:.loword(ram_7F0000),x
+    sta a:DmaRequest::dmap,x
     jsr Dma_Submit
     lda #$26
     jsr Ppu_BeginWrite
     lda #$00
-    sta a:.loword(ram_7F0002),x
+    sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
     lda #$27
     jsr Ppu_BeginWrite
     lda #$FF
-    sta a:.loword(ram_7F0002),x
+    sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
     lda #$30
     jsr Ppu_BeginWrite
     lda #$02
-    sta a:.loword(ram_7F0002),x
+    sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
     lda #$31
     jsr Ppu_BeginWrite
     lda #$31
-    sta a:.loword(ram_7F0002),x
+    sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
     lda #$2E
     jsr Ppu_BeginWrite
     lda #$02
-    sta a:.loword(ram_7F0002),x
+    sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
     lda #$23
     jsr Ppu_BeginWrite
     lda #$30
-    sta a:.loword(ram_7F0002),x
+    sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
     plp
     pld
@@ -1811,19 +1811,19 @@ Caption_StartColourHdma:
     rep #$20
     .a16
     lda z:$03
-    sta a:.loword(ram_7F0002),x
+    sta a:DmaRequest::source,x
     ldy z:$01
-    sta a:.loword(ram_7F0000),y
+    sta a:HdmaTableSlot::table,y
     txa
-    sta a:.loword(ram_7F0002),y
+    sta a:HdmaTableSlot::request,y
     sep #$20
     .a8
     lda #$7F
-    sta a:.loword(ram_7F0004),x
+    sta a:DmaRequest::source+2,x
     lda #$22
-    sta a:.loword(ram_7F0001),x
+    sta a:DmaRequest::bbad,x
     lda #$02
-    sta a:.loword(ram_7F0000),x
+    sta a:DmaRequest::dmap,x
     jsr Dma_Submit
     rep #$20
     .a16
@@ -1858,19 +1858,19 @@ Caption_StartHdma:
     jsr Caption_StartColourHdma
     lda #$05
     jsr Dma_AllocRequest
-    stx a:.loword(ram_7F0040)
+    stx a:.loword(titleCgaddHdma)
     rep #$20
     .a16
     lda #$5D63
-    sta a:.loword(ram_7F0002),x
+    sta a:DmaRequest::source,x
     sep #$20
     .a8
     lda #$7E
-    sta a:.loword(ram_7F0004),x
+    sta a:DmaRequest::source+2,x
     lda #$21
-    sta a:.loword(ram_7F0001),x
+    sta a:DmaRequest::bbad,x
     lda #$00
-    sta a:.loword(ram_7F0000),x
+    sta a:DmaRequest::dmap,x
     jsr Dma_Submit
     plp
     plp
@@ -1911,27 +1911,27 @@ Crawl_SetColourStep:
     tcd
     stx z:$01
     lda f:$7E5DA0,x
-    ldx a:.loword(ram_7F0042)
+    ldx a:.loword(titleGradientSlots+HdmaTableSlot::table)
     beq @loc_7E8B2A
-    sta a:.loword(ram_7F0004),x
+    sta a:$0004,x
 @loc_7E8B2A:
     ldx z:$01
     lda f:$7E5DE0,x
-    ldx a:.loword(ram_7F0046)
+    ldx a:.loword(titleGradientSlots+$4+HdmaTableSlot::table)
     beq @loc_7E8B38
-    sta a:.loword(ram_7F0004),x
+    sta a:$0004,x
 @loc_7E8B38:
     ldx z:$01
     lda f:$7E5E20,x
-    ldx a:.loword(ram_7F004A)
+    ldx a:.loword(titleGradientSlots+$8+HdmaTableSlot::table)
     beq @loc_7E8B46
-    sta a:.loword(ram_7F0004),x
+    sta a:$0004,x
 @loc_7E8B46:
     ldx z:$01
     lda f:$7E5E60,x
-    ldx a:.loword(ram_7F004E)
+    ldx a:.loword(titleGradientSlots+$C+HdmaTableSlot::table)
     beq @loc_7E8B54
-    sta a:.loword(ram_7F0004),x
+    sta a:$0004,x
 @loc_7E8B54:
     ldx z:$01
     sep #$20
@@ -1954,27 +1954,27 @@ Caption_SetColourStep:
     tcd
     stx z:$01
     lda f:$7E5DA0,x
-    ldx a:.loword(ram_7F0042)
+    ldx a:.loword(titleGradientSlots+HdmaTableSlot::table)
     beq @loc_7E8B72
-    sta a:.loword(ram_7F0007),x
+    sta a:$0007,x
 @loc_7E8B72:
     ldx z:$01
     lda f:$7E5DE0,x
-    ldx a:.loword(ram_7F0046)
+    ldx a:.loword(titleGradientSlots+$4+HdmaTableSlot::table)
     beq @loc_7E8B80
-    sta a:.loword(ram_7F0007),x
+    sta a:$0007,x
 @loc_7E8B80:
     ldx z:$01
     lda f:$7E5E20,x
-    ldx a:.loword(ram_7F004A)
+    ldx a:.loword(titleGradientSlots+$8+HdmaTableSlot::table)
     beq @loc_7E8B8E
-    sta a:.loword(ram_7F0007),x
+    sta a:$0007,x
 @loc_7E8B8E:
     ldx z:$01
     lda f:$7E5E60,x
-    ldx a:.loword(ram_7F004E)
+    ldx a:.loword(titleGradientSlots+$C+HdmaTableSlot::table)
     beq @loc_7E8B9C
-    sta a:.loword(ram_7F0007),x
+    sta a:$0007,x
 @loc_7E8B9C:
     ldx z:$01
     sep #$20
@@ -2003,9 +2003,9 @@ Crawl_ScrollLine:
     sep #$20
     .a8
     stx z:$03
-    lda a:.loword(ram_7F0063)
+    lda a:.loword(crawlLineCount)
     inc a
-    sta a:.loword(ram_7F0063)
+    sta a:.loword(crawlLineCount)
     cmp #$26
     bcc @loc_7E8BD8
     cmp #$2B
@@ -2014,28 +2014,28 @@ Crawl_ScrollLine:
     jmp @loc_7E8C42
 @loc_7E8BC8:
     sep #$20
-    ldx a:.loword(ram_7F0052)
+    ldx a:.loword(crawlWindowTable)
     lda #$FF
-    sta a:.loword(ram_7F0003),x
-    ldx a:.loword(ram_7F0054)
-    stz a:.loword(ram_7F0003),x
+    sta a:$0003,x
+    ldx a:.loword(crawlSubScreenTable)
+    stz a:$0003,x
 @loc_7E8BD8:
     rep #$20
     .a16
     ldx #$0001
     jsr Title_WaitFramesWhilePaused
     lda #$FFF8
-    sta a:.loword(ram_7F005D)
+    sta a:.loword(crawlScrollFine)
 @loc_7E8BE6:
     ldx #$0008
     jsr Title_WaitFramesWhilePaused
-    inc a:.loword(ram_7F005D)
+    inc a:.loword(crawlScrollFine)
     bne @loc_7E8BE6
     jmp @loc_7E8C9D
 @loc_7E8BF4:
     rep #$20
-    ldx a:.loword(ram_7F0046)
-    lda a:.loword(ram_7F0004),x
+    ldx a:.loword(titleGradientSlots+$4+HdmaTableSlot::table)
+    lda a:$0004,x
     cmp f:$7E5E1E
     beq @loc_7E8BC8
     lda z:$03
@@ -2047,7 +2047,7 @@ Crawl_ScrollLine:
     ldx #$0001
     jsr Title_WaitFramesWhilePaused
     lda #$FFF8
-    sta a:.loword(ram_7F005D)
+    sta a:.loword(crawlScrollFine)
     lda #$0020
     sta z:$01
     stz z:$05
@@ -2063,28 +2063,28 @@ Crawl_ScrollLine:
     and #$0003
     dec a
     bne @loc_7E8C3C
-    inc a:.loword(ram_7F005D)
+    inc a:.loword(crawlScrollFine)
 @loc_7E8C3C:
     dec z:$01
     bne @loc_7E8C22
     bra @loc_7E8C9D
 @loc_7E8C42:
-    ldx a:.loword(ram_7F0052)
-    stz a:.loword(ram_7F0003),x
-    ldx a:.loword(ram_7F0054)
+    ldx a:.loword(crawlWindowTable)
+    stz a:$0003,x
+    ldx a:.loword(crawlSubScreenTable)
     .a8
     lda #$02
-    sta a:.loword(ram_7F0003),x
+    sta a:$0003,x
     rep #$20
     .a16
     ldx #$0001
     jsr Title_WaitFramesWhilePaused
     lda #$FFF8
-    sta a:.loword(ram_7F005D)
+    sta a:.loword(crawlScrollFine)
     ldx #$0001
     jsr Title_WaitFramesWhilePaused
     lda #$FFF8
-    sta a:.loword(ram_7F005D)
+    sta a:.loword(crawlScrollFine)
     lda #$0020
     sta z:$01
     asl a
@@ -2101,7 +2101,7 @@ Crawl_ScrollLine:
     and #$0003
     dec a
     bne @loc_7E8C8C
-    inc a:.loword(ram_7F005D)
+    inc a:.loword(crawlScrollFine)
 @loc_7E8C8C:
     dec z:$01
     bne @loc_7E8C72
@@ -2129,7 +2129,7 @@ Crawl_StopHdma:
     .i16
     sep #$20
     .a8
-    ldx a:.loword(ram_7F003A)
+    ldx a:.loword(crawlScrollHdma)
     jsr Dma_FreeRequest
     ldx #$004A
     jsr Title_StopHdmaTable
@@ -2137,36 +2137,36 @@ Crawl_StopHdma:
     jsr Title_StopHdmaTable
     ldx #$0042
     jsr Title_StopHdmaTable
-    ldx a:.loword(ram_7F0040)
+    ldx a:.loword(titleCgaddHdma)
     jsr Dma_FreeRequest
-    ldx a:.loword(ram_7F003E)
+    ldx a:.loword(crawlSubScreenHdma)
     jsr Dma_FreeRequest
-    ldx a:.loword(ram_7F003C)
+    ldx a:.loword(crawlWindowHdma)
     jsr Dma_FreeRequest
     lda #$26
     jsr Ppu_BeginWrite
     lda #$00
-    sta a:.loword(ram_7F0002),x
+    sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
     lda #$30
     jsr Ppu_BeginWrite
     lda #$30
-    sta a:.loword(ram_7F0002),x
+    sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
     lda #$31
     jsr Ppu_BeginWrite
     lda #$00
-    sta a:.loword(ram_7F0002),x
+    sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
     lda #$2E
     jsr Ppu_BeginWrite
     lda #$00
-    sta a:.loword(ram_7F0002),x
+    sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
     lda #$23
     jsr Ppu_BeginWrite
     lda #$00
-    sta a:.loword(ram_7F0002),x
+    sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
     plp
     pld
@@ -2189,18 +2189,18 @@ Crawl_TaskMain:
     tcs
     sep #$20
     .a8
-    stz a:.loword(ram_7F0063)
+    stz a:.loword(crawlLineCount)
     jsr Task_GetParentId
     sta z:$01
     jsr Msg_Alloc
     lda #$01
-    sta a:.loword(ram_7F0003),x
+    sta a:MsgRecord::payload,x
     lda z:$01
     jsr Msg_Send
     jsr Msg_Receive
     rep #$20
     .a16
-    lda a:.loword(ram_7F0004),x
+    lda a:MsgRecord::payload+1,x
     sta z:$02
     jsr Msg_Free
     jsr Crawl_StartHdma
@@ -2235,7 +2235,7 @@ Crawl_TaskMain:
     jsr Crawl_StopHdma
     jsr Msg_Alloc
     lda #$0002
-    sta a:.loword(ram_7F0003),x
+    sta a:MsgRecord::payload,x
     lda z:$01
     jsr Msg_Send
     tsc
@@ -2275,7 +2275,7 @@ Caption_StopHdma:
     jsr Title_StopHdmaTable
     ldx #$0042
     jsr Title_StopHdmaTable
-    ldx a:.loword(ram_7F0040)
+    ldx a:.loword(titleCgaddHdma)
     jsr Dma_FreeRequest
     plp
     pld
@@ -2301,13 +2301,13 @@ Caption_TaskMain:
     sta z:$01
     jsr Msg_Alloc
     lda #$01
-    sta a:.loword(ram_7F0003),x
+    sta a:MsgRecord::payload,x
     lda z:$01
     jsr Msg_Send
     jsr Msg_Receive
     rep #$20
     .a16
-    lda a:.loword(ram_7F0004),x
+    lda a:MsgRecord::payload+1,x
     sta z:$02
     clc
     adc #$0440
@@ -2378,7 +2378,7 @@ Caption_TaskMain:
     jsr Caption_StopHdma
     jsr Msg_Alloc
     lda #$02
-    sta a:.loword(ram_7F0003),x
+    sta a:MsgRecord::payload,x
     lda z:$01
     jsr Msg_Send
     rep #$20
@@ -2518,7 +2518,7 @@ Dma_Init:
     stx a:.loword(dmaGroups)
     ldx #$00C0
     jsr Mem_Alloc
-    stx a:.loword(ram_7F006A)
+    stx a:.loword(dmaUnusedBlock)
     stz a:.loword(dmaQueuedCount)
     plb
     plp
@@ -2541,7 +2541,7 @@ Dma_Shutdown:
     jsr Mem_Free
     ldx a:.loword(dmaQueue)
     jsr Mem_Free
-    ldx a:.loword(ram_7F006A)
+    ldx a:.loword(dmaUnusedBlock)
     jsr Mem_Free
     plb
     plp
@@ -2565,14 +2565,14 @@ Dma_AllocGroup:
     ldx a:.loword(dmaGroups)
     ldy #$0020
 @loc_7E8F76:
-    lda a:.loword(ram_7F0000),x
+    lda a:$0000,x
     beq @loc_7E8F7E
     dey
     bne @loc_7E8F76
 @loc_7E8F7E:
     tya
     beq @loc_7E8F84
-    inc a:.loword(ram_7F0000),x
+    inc a:$0000,x
 @loc_7E8F84:
     sec
     sbc #$20
@@ -2598,25 +2598,25 @@ Dma_AllocHdmaChannel:
     stx z:$01
     ldx #$0008
 @loc_7E8F9D:
-    lda a:.loword(ram_7F0071),x
+    lda a:.loword(hdmaChannelOwners-1),x
     beq @loc_7E8FAF
     dex
     bne @loc_7E8F9D
     ldx z:$01
-    stz a:.loword(ram_7F000F),x
+    stz a:DmaRequest::type,x
     ldx #$0000
     bra @loc_7E8FC2
 @loc_7E8FAF:
     phx
     jsr Task_GetCurrentId
     plx
-    sta a:.loword(ram_7F0071),x
+    sta a:.loword(hdmaChannelOwners-1),x
     txa
     dec a
     jsr Util_BitMask
     txa
     ldx z:$01
-    sta a:.loword(ram_7F0009),x
+    sta a:DmaRequest::vmainOrChannel,x
 @loc_7E8FC2:
     pla
     pla

@@ -214,6 +214,14 @@
     .endunion
 .endstruct
 
+.struct AltScene
+    sprites              .res 18
+    frame                .res 2
+    waitFrames           .res 2
+    palette              .res 1
+                         .res 1
+.endstruct
+
 .struct BossObject
                          .res 20
     actionDuration       .res 2
@@ -252,11 +260,26 @@
     ySpeed               .res 2
 .endstruct
 
-.struct DeferNode
-    link                 .res 1
+; DeferNode has overlapping fields: written as offsets
+.scope DeferNode
+    link                 = $00
+    freeLink             = $00
+    dest                 = $01
+    count                = $04
+    data                 = $05
+.endscope
+
+.struct DmaRequest
+    dmap                 .res 1
+    bbad                 .res 1
+    source               .res 3
+    byteCount            .res 2
+                         .res 2
+    vmainOrChannel       .res 1
     dest                 .res 3
-    count                .res 1
-    data                 .res 3
+    group                .res 1
+                         .res 1
+    type                 .res 1
 .endstruct
 
 .struct Dragon
@@ -556,6 +579,24 @@
     burstsLeft           .res 1
 .endstruct
 
+.struct HdmaTableSlot
+    table                .res 2
+    request              .res 2
+.endstruct
+
+.struct HuffNode
+    zeroChild            .res 2
+    oneChild             .res 2
+.endstruct
+
+.struct HuffReader
+    pointer              .res 3
+                         .res 1
+    bitBuffer            .res 2
+    bitsLeft             .res 1
+    pendingRun           .res 1
+.endstruct
+
 .struct IrisSparkle
     radius               .res 1
     pulsePhase           .res 1
@@ -600,6 +641,17 @@
     savedValue           .res 2
     hpThreshold          .res 2
                          .res 320
+.endstruct
+
+.struct JoyPadRecord
+    connected            .res 1
+    owner                .res 1
+    held                 .res 2
+    pressed              .res 2
+    released             .res 2
+    pressMask            .res 2
+    releaseMask          .res 2
+                         .res 4
 .endstruct
 
 .struct LimeSlime
@@ -677,10 +729,25 @@
                          .res 347
 .endstruct
 
+.struct PicColour
+    red                  .res 1
+    green                .res 1
+    blue                 .res 1
+                         .res 1
+.endstruct
+
 .struct PieceList
     count                .res 1
                          .res 127
 .endstruct
+
+; PpuWriteNode has overlapping fields: written as offsets
+.scope PpuWriteNode
+    register             = $00
+    freeLink             = $00
+    next                 = $01
+    value                = $02
+.endscope
 
 .struct Projectile
                          .res 176
@@ -693,6 +760,13 @@
     flashColor           .res 2
     pullSide             .res 2
                          .res 320
+.endstruct
+
+.struct Rect
+    left                 .res 2
+    top                  .res 2
+    right                .res 2
+    bottom               .res 2
 .endstruct
 
 .struct RingEntrySprite
@@ -726,6 +800,13 @@
     savedReturnDoor      .res 2
     tailMarker           .res 1
                          .res 324
+.endstruct
+
+.struct SceneSprite
+    highBits             .res 1
+    posX                 .res 1
+    posY                 .res 1
+    tile                 .res 2
 .endstruct
 
 .struct SetupObject
@@ -796,6 +877,23 @@
                          .res 304
 .endstruct
 
+.struct ShootStar
+    sprite               .res 2
+    phase                .res 1
+                         .res 1
+    holdCount            .res 1
+                         .res 1
+.endstruct
+
+.struct SprGroup
+    objects              .res 8
+    inUse                .res 1
+    order                .res 1
+    index                .res 1
+    kind                 .res 1
+                         .res 4
+.endstruct
+
 .struct SprObject
     flags                .res 1
     palette              .res 1
@@ -804,16 +902,32 @@
     tile                 .res 1
     tilePage             .res 1
     inUse                .res 1
-                         .res 1
+    order                .res 1
     oamSlot              .res 1
     kind                 .res 1
-                         .res 4
+    group                .res 2
+                         .res 2
 .endstruct
 
 .struct SpritePiece
     offsetX              .res 1
     offsetY              .res 1
     tile                 .res 2
+.endstruct
+
+.struct SwapFlight
+    posX                 .res 1
+    posY                 .res 1
+    height               .res 1
+    liftSpeed            .res 1
+    velX                 .res 2
+    fracX                .res 1
+                         .res 1
+    velY                 .res 2
+    fracY                .res 1
+                         .res 1
+    oamEntry             .res 2
+                         .res 2
 .endstruct
 
 .struct TaskBlock
@@ -880,11 +994,26 @@
     frameOffset          .res 2
 .endstruct
 
+.struct TileArea
+    vramUnit             .res 1
+    unitCount            .res 1
+    depth                .res 1
+                         .res 1
+    nextTile             .res 2
+    ownerMap             .res 2
+.endstruct
+
 .struct TilemapRecord
     vramUnit             .res 1
     sizeCode             .res 1
     buffer               .res 2
                          .res 4
+.endstruct
+
+.struct TimerSlot
+    state                .res 1
+    owner                .res 1
+    frames               .res 2
 .endstruct
 
 .struct ViperSegment
