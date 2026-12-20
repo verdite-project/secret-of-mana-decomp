@@ -752,24 +752,24 @@ Joy_ReadPort1Serial:
     lda #$10
     sta z:@bitsLeft
 @bitLoop:
-    lda a:$4016
+    lda a:JOYSER0
     ror a
     rep #$20
     .a16
-    rol z:@padWord
+    rol z:$02
     ror a
-    rol z:@line2Word
+    rol z:$04
     sep #$20
     .a8
-    dec z:@bitsLeft
+    dec z:$01
     bne @bitLoop
     lda #$FF
     sta f:WRIO
     rep #$20
     .a16
-    lda z:@line2Word
+    lda z:$04
     sta a:$0094
-    lda z:@padWord
+    lda z:$02
     plb
     sta $04,s
     tsc
@@ -890,24 +890,24 @@ Joy_ReadPort2Serial:
     lda #$10
     sta z:@bitsLeft
 @bitLoop:
-    lda a:$4017
+    lda a:JOYSER1
     ror a
     rep #$20
     .a16
-    rol z:@padWord
+    rol z:$02
     ror a
-    rol z:@line2Word
+    rol z:$04
     sep #$20
     .a8
-    dec z:@bitsLeft
+    dec z:$01
     bne @bitLoop
     lda #$FF
     sta f:WRIO
     rep #$20
     .a16
-    lda z:@line2Word
+    lda z:$04
     sta a:$0094
-    lda z:@padWord
+    lda z:$02
     plb
     sta $04,s
     tsc

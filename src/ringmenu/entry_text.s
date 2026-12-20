@@ -615,7 +615,7 @@ Shop_ShowWearers:
 ; non-zero and actor X is present (byte 0 = 1); Y += 4, wearerMarkerPos x + 10.
 Shop_PlaceWearerMarker:
     beq @next
-    lda f:$7E0000,x
+    lda f:$7E0000+Actor::slotState,x
     .a16
     and #$00FF
     cmp #$0001

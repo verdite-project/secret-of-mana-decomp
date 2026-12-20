@@ -1151,6 +1151,9 @@ Pic_RequestRow:
 ; (Pic_RequestRow). In: A = creator task, X = bit stream (kept in picBitReader). The high byte
 ; of A seeds picDcLuma; picDcCb and picDcCr start at 0. DB = 0 inside.
 Pic_Decode:
+@macroblocksLeft = $01                  ; of the 16 in the row
+@blockRow = $03
+@creatorTaskId = $05                    ; A at entry (low byte)
     phd
     php
     rep #$30
@@ -1173,28 +1176,28 @@ Pic_Decode:
     pla
     rep #$20
     .a16
-    sta z:$05
+    sta z:@creatorTaskId
     stx a:picBitReader
     xba
     and #$00FF
     sta a:picDcLuma
     stz a:picDcCb
     stz a:picDcCr
-    stz z:$03
+    stz z:@blockRow
     lda #$0000
 @rowLoop:
-    ldx z:$05
+    ldx z:@creatorTaskId
     jsr Pic_RequestRow
     lda #$0010
-    sta z:$01
+    sta z:@macroblocksLeft
 @macroblockLoop:
     jsr Pic_DecodeMacroblock
     jsr Pic_ConvertMacroblock
-    dec z:$01
+    dec z:@macroblocksLeft
     bne @macroblockLoop
-    lda z:$03
+    lda z:@blockRow
     inc a
-    sta z:$03
+    sta z:@blockRow
     cmp #$000C
     bne @rowLoop
     plb
