@@ -107,9 +107,10 @@ SetupObj_RunColorCommands:
     .a16
     rts
 
-; Colour command A (8-bit), argument in B: $80 restores the rows from paletteRowIds, $B0 loads
-; colour set B (SetupObj_LoadColorSet), $B4 rotates colours, $C0 flashes white, $C1 ends the
-; flash (sets $80). In: X = object, Y = the command's address.
+; Colour command A (8-bit), argument in B: $80 restores the rows from paletteRowIds, $B0 loads colour set B
+; (SetupObj_LoadColorSet); both then clear the command byte at Y. $B4 rotates colours (SetupObj_RotateRowColors),
+; $C0 flashes (SetupObj_FlashRows), $C1 ends the flash (SetupObj_EndFlash). Rows: paletteRows up to 4, ending
+; at 0. In: X = object, Y = the command byte (colorCycle or colorCycle+2). Out: X = setupCurObject.
 SetupObj_DoColorCommand:
     .a8
     cmp #$80
@@ -176,7 +177,8 @@ SetupObj_DoColorCommand:
     ldx z:<setupCurObject
     rts
 
-; Copies 7 colours (colours 1-7) of colour set z:$46 from C8:1000 + 30 * set to palette row A.
+; Copies colours 1-7 of colour set z:$46 (Pal_Sprites + 30 * set) to palette row A of bgPaletteShadow.
+; 8-bit A in and out; X preserved.
 SetupObj_LoadColorSet:
     phx
     sta z:<(setupWorkArea+18)
@@ -281,7 +283,8 @@ SetupObj_RotateColorRange:
     .a8
     rts
 
-; Copies palette row 1 (white) over each paletteRows row and sets colorCycle = $C1.
+; Copies palette id 1 (Setup_CopyPaletteRow) over each paletteRows row (up to 4) and sets the command byte at
+; Y to $C1, so the next frame ends the flash. Out: X = setupCurObject.
 SetupObj_FlashRows:
     phy
 @nextRow:
@@ -366,8 +369,8 @@ SetupObj_ApplyGravity:
     sta a:SetupObject::zSpeed,x
     rts
 
-; For a SETUPOBJ_SOLID object below z $40: tests each character against the object's size
-; (D9:7F09 by sizeIndex, at mapY + groundOffset) and sets its block bits. Out: carry clear.
+; For a SETUPOBJ_SOLID object below z $40 with a sizeIndex: tests each character against the object's box
+; (SetupObj_BodyBoxes by sizeIndex, at mapX, mapY + groundOffset) and sets its block bits. Out: carry clear.
 SetupObj_MarkCharacterContacts:
     lda a:SetupObject::flags,x
     .a16
@@ -389,7 +392,7 @@ SetupObj_MarkCharacterContacts:
     lda f:SetupObj_BodyBoxes,x
     and #$00FF
     sta z:<bodyBoxHalfWidth
-    lda f:Math_SineQuarterBytes+298,x
+    lda f:SetupObj_BodyBoxes+1,x
     and #$00FF
     sta z:<bodyBoxHalfHeight
     .i16
@@ -404,7 +407,8 @@ SetupObj_MarkCharacterContacts:
     clc
     rts
 
-; Character Y against the box in $46-$50: loads its position and size (D9:7F09 by shadowSize).
+; Character Y (0-2, skipped unless slotState 1) against the box in bodyBoxX..bodyBoxHalfHeight: loads its
+; xPos/yPos, xSpeed and box (SetupObj_BodyBoxes by (shadowSize & 3) + 1), then SetupObj_SetCharacterBlockBits.
 SetupObj_TestCharacterContact:
     tya
     xba
@@ -431,15 +435,16 @@ SetupObj_TestCharacterContact:
     lda f:SetupObj_BodyBoxes,x
     and #$00FF
     sta z:<charBoxHalfWidth
-    lda f:Math_SineQuarterBytes+298,x
+    lda f:SetupObj_BodyBoxes+1,x
     and #$00FF
     sta z:<charBoxHalfHeight
     jsr SetupObj_SetCharacterBlockBits
 @done:
     rts
 
-; If the boxes overlap, sets bit 0 (x) / bit 1 (y) in the character's moveOverride (+$29) when it moves
-; toward the object, so the character's movement code blocks that axis. In: z:$95 = character.
+; If the boxes overlap, ORs into the character's moveOverride bit 0 when it moves toward the object in x (bit 7
+; of the low byte of charSpeed) and bit 1 in y (bit 15 of charSpeed), so its movement code blocks that axis.
+; In: bodyContactActor = character.
 SetupObj_SetCharacterBlockBits:
     stz z:<blockBits
     lda z:<bodyBoxX
@@ -505,10 +510,10 @@ SetupObj_DrawSelfDrawn:
     lsr a
     sta z:<setupOamSlot
     lda a:oamHighBit
-    sta z:<ram_7E0281
+    sta z:<setupOamHighBitCopy
     .a16
     lda #$0080
-    sta z:<ram_7E0283
+    sta z:<setupOamHighInit
     .i16
     ldy #$0000
 @nextObject:
@@ -546,7 +551,8 @@ SetupObj_DrawSelfDrawn:
     sta a:setupDrawnFlag
     rts
 
-; Starts sprite script A: animScript = A, animPos = 0, animDelay = 1, frame bank $CA.
+; Starts sprite script A: animScript = A, animPos = 0, animDelay = 1, frame bank $CA; also clears struckMask.
+; In: X = object, 16-bit A.
 SetupObj_SetAnimation:
     sta a:SetupObject::animScript,x
     .a16
@@ -600,8 +606,9 @@ SetupObj_UpdateAnimation:
     rep #$20
     rts
 
-; Runs commands (odd bytes, SetupObj_RunAnimCommand) up to the next frame entry: frame pointer
-; (2 bytes, even low byte) and delay. Scripts at DB:F9A8[animScript], bank C1 (setupWorkPtr+2).
+; Runs commands (odd bytes, SetupObj_RunAnimCommand) up to the next frame entry: frame pointer (2 bytes, even
+; low byte) and delay; stores animPos. Scripts from SetupAnim_ScriptTable[animScript], bank C1 (setupWorkPtr+2).
+; In: X = object, 8-bit A. Out: 16-bit A.
 SetupObj_StepAnimScript:
     rep #$20
     .a16
@@ -881,9 +888,11 @@ SetupObj_NudgeHorizontal:
 @doneLeft:
     rts
 
-; Out: carry set if the object, with SETUPOBJ_MAP_COLLISION, hits a wall tile at one of its four
-; edges (box from D9:7EE5 by sizeIndex); also reads its ground layer. Collision map 7F:0000
-; (+$4000 for flag bit 1 or actors+11 bit 15), tile attributes 7F:B800 (+$400).
+; Out: carry set if the object is off the map, or, with SETUPOBJ_MAP_COLLISION, hits a wall tile at one of the
+; points (x + w, y), (x - w, y), (x, y + h), (x, y - h) around (mapX, mapY + groundOffset), w/h from
+; SetupObj_MapBoxSizes by sizeIndex (contact bits 1, 4, 2, 8). Also reads its ground layer. Collision map 7F:0000,
+; tile attributes 7F:B800, each +$4000/+$400 for flag bit 1 and again for bit 15 of actor 0's layerFlags word.
+; Out: X = setupCurObject (not on the off-map exit).
 SetupObj_TestMapCollision:
     lda a:SetupObject::flags,x
     sta z:<setupCurFlags
@@ -907,7 +916,7 @@ SetupObj_TestMapCollision:
     .a16
     and #$00FF
     sta z:<(setupWorkArea+4)
-    lda f:Math_SineQuarterBytes+262,x
+    lda f:SetupObj_MapBoxSizes+1,x
     and #$00FF
     sta z:<(setupWorkArea+6)
     lda #$7F00
@@ -1023,9 +1032,9 @@ SetupObj_ReadGroundLayer:
     .a16
     rts
 
-; Out: carry set if the tile at ($6C, $6E) is a wall for the object's layer (attribute bits 0-1
-; with layerFlags = 3, or high nibble 1); then contactBits |= z:$70 and the direction is
-; blocked (SetupObj_SetBlockedDir).
+; Out: carry set if the tile at ($6C, $6E) is a wall for the object: (attribute bits 0-1 | layerFlags) = 3, or
+; the high nibble of attribute byte 2 is 1; then contactBits |= z:$70, the direction is blocked
+; (SetupObj_SetBlockedDir) and X = setupCurObject.
 SetupObj_TestTileAt:
     lda z:<(setupWorkArea+50)
     lsr a
@@ -1076,8 +1085,8 @@ SetupObj_TestTileAt:
     sec
     rts
 
-; Records direction z:$70 (1 right, 2 down, 4 left, 8 up) in blockedDirs, clearing the opposite
-; one (mask D9:7EE0).
+; Records direction z:$70 (1 right, 2 down, 4 left, 8 up) in blockedDirs, clearing the opposite one
+; (SetupObj_DirKeepMasks). Out: X = setupCurObject.
 SetupObj_SetBlockedDir:
     sep #$20
     .a8
@@ -1095,7 +1104,8 @@ SetupObj_SetBlockedDir:
     sta a:SetupObject::blockedDirs,x
     rts
 
-; Out: carry set if the SETUPOBJ_SOLID object (z below $40) overlaps a live character.
+; Out: carry set if the SETUPOBJ_SOLID object (z below $40; box SetupObj_BodyBoxes by sizeIndex at mapX,
+; mapY + groundOffset) overlaps a character with slotState 1 and status bit 15 clear. X = setupCurObject.
 SetupObj_TestCharacterCollision:
     lda a:SetupObject::flags,x
     .a16
@@ -1116,7 +1126,7 @@ SetupObj_TestCharacterCollision:
     lda f:SetupObj_BodyBoxes,x
     and #$00FF
     sta z:<bodyBoxHalfWidth
-    lda f:Math_SineQuarterBytes+298,x
+    lda f:SetupObj_BodyBoxes+1,x
     and #$00FF
     sta z:<bodyBoxHalfHeight
     .i16
@@ -1146,7 +1156,7 @@ SetupObj_TestCharacterCollision:
     lda f:SetupObj_BodyBoxes,x
     and #$00FF
     sta z:<charBoxHalfWidth
-    lda f:Math_SineQuarterBytes+298,x
+    lda f:SetupObj_BodyBoxes+1,x
     and #$00FF
     sta z:<charBoxHalfHeight
     jsr SetupObj_TestCharacterOverlap
@@ -1162,8 +1172,8 @@ SetupObj_TestCharacterCollision:
     clc
     rts
 
-; Out: carry set if box $46/$48, $4E/$50 overlaps box $56/$58, $5E/$60; sets bit 4+Y of
-; contactBits for character Y.
+; Out: carry set if the bodyBox (bodyBoxX/Y, half sizes) overlaps the charBox; then ORs Y * $10 into
+; contactBits (character 1 bit 4, character 2 bit 5, character 0 nothing) and X = setupCurObject.
 SetupObj_TestCharacterOverlap:
     lda z:<bodyBoxX
     sec
@@ -1247,7 +1257,7 @@ ObjAnim_StartScript:
     ldx z:<setupCurObject
     rts
 
-; Script command (word): plays sound n (C2:30E3, X = $0F).
+; Script command (word): plays sound n (Setup_PlaySfx, X = $0F).
 ObjAnim_Sound:
     lda [<setupWorkPtr],y
     iny
@@ -1373,8 +1383,8 @@ ObjAnim_PlaceLinked:
     ldx z:<setupCurObject
     rts
 
-; Script command (step, active): sets the linked actor's animStep, animStepActive and moveTimer (+$0A),
-; and stops it.
+; Script command (step, active bytes): sets the linked actor's animStep and animStepActive, moveTimer =
+; 5 * active, and clears its xSpeed/ySpeed.
 ObjAnim_SetLinkedAnimStep:
     ldx z:<setupCurObject
     lda a:SetupObject::targetSlot,x
@@ -1405,7 +1415,7 @@ ObjAnim_SetLinkedAnimStep:
     ldx z:<setupCurObject
     rts
 
-; Script command (x, y, n bytes): sets the linked actor's xSpeed, ySpeed and moveTimer (+$0A: frames to keep moving).
+; Script command (x, y, n bytes): sets the linked actor's xSpeed, ySpeed and moveTimer = 5 * n.
 ObjAnim_SetLinkedSpeed:
     ldx z:<setupCurObject
     lda a:SetupObject::targetSlot,x
@@ -1436,8 +1446,9 @@ ObjAnim_SetLinkedSpeed:
     ldx z:<setupCurObject
     rts
 
-; Script command (script word, dx, dy): spawns child object $31D4 (object_2) at the offset with
-; sprite script n; params = parent record, dx, dy.
+; Script command (script word, dx, dy): spawns a child (SetupChild_Update, object_2; flags = parent flags & $88E7
+; | $0220) at the offset with sprite script n; params = parent record, dx, dy. The allocation's carry is not
+; checked: with no free record the fields are written at X = 9.
 ObjAnim_SpawnChild:
     stz z:<(setupScratch+5)
     stz z:<(setupScratch+7)
@@ -1531,7 +1542,7 @@ ObjAnim_ClearBgMap:
     .a16
     lda #$BC00
     sta f:WMADDL
-    lda #$0D52
+    lda #.loword(Setup_ZeroByte)
     sta f:A1TL7
     lda #$0400
     sta f:DASL7
@@ -1543,7 +1554,7 @@ ObjAnim_ClearBgMap:
     sta f:DMAP7
     lda #$80
     sta f:BBAD7
-    lda #$C2
+    lda #^Setup_ZeroByte
     sta f:A1B7
     lda #$80
     sta f:MDMAEN
@@ -1570,8 +1581,7 @@ ObjAnim_StopFlicker:
     rts
 
 ; Script command (word): Setup_RunAnimCommand (object_2) with it: engine_3 animation command (high byte) with
-; its operand (low byte) on actor setupAnimCommandActor. Was ObjAnim_RunAnimScriptCommand; the header said "third
-; interpreter", which is ScriptedObj_RunAction (C2:377A), not this (review-c).
+; its operand (low byte) on actor setupAnimCommandActor.
 ObjAnim_RunActorAnimCommand:
     lda [<setupWorkPtr],y
     iny
@@ -1600,7 +1610,8 @@ ObjAnim_SetPieceOffset:
     iny
     rts
 
-; Script command (script word, flags word, dx, dy): ObjAnim_SpawnChild with explicit flags.
+; Script command (script word, flags word, dx, dy): ObjAnim_SpawnChild with explicit flags (also no check for a
+; failed allocation).
 ObjAnim_SpawnChildWithFlags:
     stz z:<(setupScratch+5)
     stz z:<(setupScratch+7)
@@ -1649,8 +1660,9 @@ SetupObj_AllocateFrameCells:
     jsr SetupObj_AllocateCellsHigh
     rts
 
-; For each piece of the frame at framePtr (count byte, 4-byte pieces, tile = 9 bits), allocates
-; the cell in the low slots. Out: carry set if the upload queue is full.
+; For each piece of the frame at framePtr (count byte, 4-byte pieces, tile = 9 bits), allocates the cell in
+; the low slots. Out: carry set (and the rest skipped) if a cell found no free slot or the upload queue is
+; full; X = setupCurObject, 16-bit A and index.
 SetupObj_AllocateCellsLow:
     lda a:SetupObject::framePtr,x
     sta z:<(setupWorkArea+50)
@@ -1849,9 +1861,9 @@ SetupObj_FindFreeSlotHigh:
     sec
     rts
 
-; Registers cell z:$68 in low slot A (cellSlotOfTile, cellSlotTiles) and queues its upload
-; (cellUploadQueue: source 7F:2000+, VRAM address from D9:7F35); at most 22 uploads a frame
-; (carry set when full).
+; Registers cell z:$68 in low slot A (cellSlotOfTile, cellSlotTiles) and queues its upload: source 7F:2000 +
+; tile * 32 (+$2000 more from tile $100), VRAM $6000 + SetupObj_CellVramTiles[slot] * 16; cellLowNext = slot + 1.
+; Out: carry set, nothing queued and cellLowNext unchanged, if 22 uploads are already queued this frame.
 SetupObj_RegisterCellLow:
     ldx z:<(setupWorkArea+44)
     sta a:cellSlotOfTile,x
@@ -1959,9 +1971,10 @@ SetupObj_RegisterCellHigh:
     sec
     rts
 
-; Builds the current frame from framePtr: a sprite frame (count byte >= 0) becomes the piece
-; list at setupCurPieces (7E:F800 + $80 per object); a BG frame (bit 7) is drawn into the frame
-; map by SetupObj_DrawBgFrameBlocks. Then the frame's boxes (SetupObj_LoadFrameBoxes).
+; Builds the current frame from framePtr. If bit 7 of the frame's second byte is clear, a sprite frame: the
+; count byte and the pieces become the piece list at setupCurPieces (SetupObj_BuildPieceList). Otherwise a
+; BG frame: block count byte, setupBgFrameX/Y words, then the blocks (SetupObj_DrawBgFrameBlocks). Then the
+; frame's boxes that follow (SetupObj_LoadFrameBoxes). In: X = object.
 SetupObj_BuildFrame:
     lda a:SetupObject::framePtr,x
     sta z:<setupSrcPtr
@@ -2306,7 +2319,7 @@ SetupObj_LoadFrameBoxes:
     rts
 
 ; Converts setupPieceCount frame pieces to the piece list (x, y, tile, attr); piece size 8 or 16
-; from attribute bit 4, or always 16 for SETUPOBJ_CELL_TILES.
+; (SetupObj_PieceSizes) from bit 13 of the attribute word, or always 16 for SETUPOBJ_CELL_TILES.
 SetupObj_BuildPieceList:
     lda z:<setupCurFlags
     .a16
@@ -2419,9 +2432,10 @@ SetupObj_SetPieceY:
     sta (<setupDestPtr),y
     rts
 
-; Piece attribute word: the frame's tile/attr, or for SETUPOBJ_CELL_TILES the tile of the cell's
-; VRAM slot (cellSlotOfTile -> D9:7F35); plus paletteBase * 2 in the palette bits, flip bits
-; from the object flags. Enters with 8-bit A/X/Y, returns 8-bit A.
+; Piece attribute word: the frame's tile/attr, or for SETUPOBJ_CELL_TILES the tile of the cell's VRAM
+; slot (cellSlotOfTile -> SetupObj_CellVramTiles) with the attribute bits 9-15 kept; plus paletteBase * 2
+; in the palette bits; the object's flip flags are XORed into bits 14-15. Enters with 8-bit A/X/Y, returns
+; 8-bit A and index.
 SetupObj_SetPieceAttr:
     lda z:<(setupCurFlags+1)
     .a8
@@ -2873,7 +2887,7 @@ Setup_Dispatch:
     tax
     jmp (.loword(Setup_OpcodeHandlers),x)
 
-; 31 handler addresses for opcodes $00-$1E (23 distinct handlers).
+; 31 handler addresses for opcodes $00-$1E (20 distinct handlers).
 Setup_OpcodeHandlers:
     .addr .loword(Setup_OpLoadPalette)
     .addr .loword(Setup_OpLoadPalette)
@@ -2944,7 +2958,7 @@ Setup_OpNopAlt:
 Setup_OpClearObjects:
     jmp SetupObj_ClearAll
 
-; Opcode (word): sound command (C2:30C2).
+; Opcode (word): sound command (Setup_PlaySong).
 Setup_OpSound:
     lda [<setupScriptPtr]
     inc z:<setupScriptPtr
@@ -2992,7 +3006,7 @@ Setup_OpSkipWordAlt:
     jmp Setup_DoNothing
 
 ; Opcode (flags word, handler word): allocates the map entity's main object and initialises it
-; (Setup_InitMainObject).
+; (Setup_InitMainObject); a failed allocation is not checked.
 Setup_OpSpawnMain:
     lda [<setupScriptPtr]
     inc z:<setupScriptPtr
@@ -3137,12 +3151,13 @@ Setup_OpClearBgMap:
 @unreachedRts:
     rts
 
-; Opcode: clears records 7-11 (7E:EC00-FC7F) and the busy bytes (7E:0E60, $200 bytes).
+; Opcode: clears records 3-8 and all piece lists (7E:EC00-FC7F), then 7E:0E60-105F (setupObjectBusy of every
+; record, and the cell tables after it), by fixed-source WRAM DMA of Setup_ZeroByte.
 Setup_OpClearUpperObjects:
     .a16
     lda #$EC00
     sta f:WMADDL
-    lda #$0D52
+    lda #.loword(Setup_ZeroByte)
     sta f:A1TL7
     lda #$1080
     sta f:DASL7
@@ -3154,7 +3169,7 @@ Setup_OpClearUpperObjects:
     sta f:DMAP7
     lda #$80
     sta f:BBAD7
-    lda #$C2
+    lda #^Setup_ZeroByte
     sta f:A1B7
     lda #$80
     sta f:MDMAEN
@@ -3172,8 +3187,8 @@ Setup_OpClearUpperObjects:
     .a16
     rts
 
-; Opcode (record word): spawns the main object from an object record (C2:3438, object_2), then
-; Setup_InitMainObject.
+; Opcode (record word): spawns the main object from an object record (SetupObj_SpawnFromRecord, object_2),
+; then Setup_InitMainObject.
 Setup_OpSpawnMainRecord:
     lda [<setupScriptPtr]
     inc z:<setupScriptPtr
@@ -3189,12 +3204,13 @@ Setup_OpUnpackVramHigh:
     inc z:<setupScriptPtr
     jmp Setup_UnpackEntryToVramHigh
 
-; Opcode: clears the frame map 7F:BC00-BFFF and all of VRAM ($8000 words) by fixed-source DMA.
+; Opcode: clears the frame map 7F:BC00-BFFF and the first half of VRAM (word addresses $0000-$3FFF, $8000
+; bytes) by fixed-source DMA of Setup_ZeroByte.
 Setup_OpClearVram:
     .a16
     lda #$BC00
     sta f:WMADDL
-    lda #$0D52
+    lda #.loword(Setup_ZeroByte)
     sta f:A1TL7
     lda #$0400
     sta f:DASL7
@@ -3206,7 +3222,7 @@ Setup_OpClearVram:
     sta f:DMAP7
     lda #$80
     sta f:BBAD7
-    lda #$C2
+    lda #^Setup_ZeroByte
     sta f:A1B7
     lda #$80
     sta f:MDMAEN
@@ -3214,7 +3230,7 @@ Setup_OpClearVram:
     .a16
     lda #$0000
     sta f:VMADDL
-    lda #$0D52
+    lda #.loword(Setup_ZeroByte)
     sta f:A1TL7
     lda #$8000
     sta f:DASL7
@@ -3224,7 +3240,7 @@ Setup_OpClearVram:
     sta f:DMAP7
     lda #$18
     sta f:BBAD7
-    lda #$C2
+    lda #^Setup_ZeroByte
     sta f:A1B7
     lda #$80
     sta f:MDMAEN
@@ -3254,8 +3270,9 @@ Setup_OpUnpackLzVramHigh:
     inc z:<setupScriptPtr
     jmp Setup_UnpackLzEntryToVramHigh
 
-; Unpacks the graphics set A: for each entry of the list D0:BAC0[A] -> D0:BADF (to $FF), the
-; $400-byte block DB:(D0:BB0C[n]) into 7F:7000 + $400 * (index & 3). Called from C2:33BE (object_2).
+; Unpacks graphics set A: SetupGfx_Sets[A] * 4 selects a list of up to 4 entry bytes at D0:BADF (ending at
+; $FF); entry n gives a source word at D0:BB0C + 2n in bank DB, unpacked ($400 bytes) to 7F:7000 + $400 * k
+; for list position k (MaskHist_UnpackToRam). Called by SetupObj_SpawnProjectile (object_2).
 Setup_UnpackSetListToRam:
     tax
     lda f:SetupGfx_Sets,x
@@ -3300,8 +3317,8 @@ Setup_UnpackSetListToRam:
 @done:
     rts
 
-; Unpacks graphics entry A (8-byte records at D0:BC52: source bank, dest bank, source, dest,
-; size) to RAM with the mask-and-history scheme.
+; Unpacks graphics entry A (8-byte records in SetupGfx_Entries: source bank, dest bank, source, dest, size)
+; to RAM with the mask-and-history scheme (MaskHist_UnpackToRam).
 Setup_UnpackEntryToRam:
     asl a
     asl a
@@ -3398,7 +3415,8 @@ Setup_UnpackEntryToVram:
     jsr MaskHist_UnpackToVram
     rts
 
-; Mask-and-history unpacker to VRAM, alternating low and high bytes (VMDATAL/VMDATAH). DB = $00.
+; Mask-and-history unpacker to VRAM, alternating low and high bytes (VMDATAL first, then VMDATAH). Sets DB = $00
+; for the register stores and restores it. In: setupSrcPtr, z:$68 = size; VMADD already set.
 MaskHist_UnpackToVram:
     sep #$10
     .i8
@@ -3476,7 +3494,7 @@ Setup_UnpackEntryToVramHigh:
     jsr MaskHist_UnpackToVramHigh
     rts
 
-; Mask-and-history unpacker writing only VMDATAH. DB = $00.
+; Mask-and-history unpacker writing only VMDATAH. Sets DB = $00 for the register stores and restores it.
 MaskHist_UnpackToVramHigh:
     sep #$10
     .i8
@@ -3599,8 +3617,8 @@ Setup_UnpackLzEntryToVramHigh:
     stz z:<(setupWorkArea+48)
     jmp MaskHist_UnpackToVramHigh
 
-; Loads palette id A (D0:BB24 pointer table, 32 bytes in bank C2) into palette row X of
-; bgPaletteShadow (7E:0600) by WRAM DMA and records it in paletteRowIds.
+; Loads palette id A (address from SetupGfx_PaletteAddrs, 32 bytes in bank C2) into palette row X & $0F of
+; bgPaletteShadow by WRAM DMA and records it in paletteRowIds.
 Setup_LoadPaletteRow:
     sep #$20
     .a8
@@ -3683,8 +3701,8 @@ Setup_CopyPaletteRow:
 Setup_DoNothing:
     rts
 
-; Spawns the palette task object (handler $274C, flags $6000: upper slot, every frame).
-; In: A = mode (0 = one-shot), X = palette id, Y = row and options. Carry set if no record.
+; Spawns the palette task object (SetupObj_PaletteTaskHandler, flags $6000: upper slot, every frame).
+; In: A = mode (0 = one-shot), X = palette id, Y = row and options. Carry set if no record (A/X/Y popped).
 SetupObj_SpawnPaletteTask:
     pha
     phx
