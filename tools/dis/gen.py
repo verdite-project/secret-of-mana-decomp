@@ -504,6 +504,7 @@ class Generator:
                 if no_of is not None:
                     self.ctx_used.add(id(no_of))
                 st = None
+                E = sym.name + ("+$%X" % k if k else "")       # an offset into the array, written like of= offsets
             if st is not None and st.size:
                 # an array of records: name+n*.sizeof(Struct)+Struct::field
                 n, r = divmod(k, st.size)
