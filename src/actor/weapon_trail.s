@@ -9,9 +9,9 @@
 .export WeaponTrail_Start, WeaponTrail_UpdateAll, WeaponTrail_DrawAll
 
 ; Starts the weapon trail of an attack (AnimScript_Run) unless weaponTrailActive, when the actor's trail
-; kind (weaponTrails + X/8 + $30) is non-zero: Actor +$2E = 0, weaponTrailActive + 1, record 0 from
+; kind (weaponTrails + X/8 + $30) is non-zero: trailHitMask = 0, weaponTrailActive + 1, record 0 from
 ; WeaponTrail_InitRecord, copied to records 1-2; attackLevel 3-5 starts record 1 (kind | $50, 10 frames
-; later), 6+ also record 2 (kind | $A0); trail kind 2 gives records 1 / 2 speed +2 / +4. Then Actor +$8D
+; later), 6+ also record 2 (kind | $A0); trail kind 2 gives records 1 / 2 speed +2 / +4. Then trailRestream
 ; + 1 and WeaponTrail_LoadTiles. In: X = actor (16-bit). RTL.
 WeaponTrail_Start:
     sep #$20
@@ -765,8 +765,9 @@ WeaponTrail_DrawAll:
     rtl
 
 ; Draws one trail record (nothing while byte 0 = 0 or a start delay runs). Trail kind 2: two pieces built
-; at weaponTrails + (Y & $3C0) + $38 from the record's piece (+12..+15), the second 16 pixels behind
-; the facing and flipped. Other kinds: the record's piece itself; kinds 3+ that are not lingering
+; at weaponTrails + (Y & $3C0) + $38 from the record's piece (+12..+15), the second 16 pixels away
+; (y +16 / -16 for direction 0 / 1, x +16 / -16 for 2 / 3: behind when vertical, ahead when
+; horizontal) and flipped (v / h). Other kinds: the record's piece itself; kinds 3+ that are not lingering
 ; first get WeaponTrail_AnimateTile every 4 frames. WeaponTrail_ToScreen, then Oam_AddPiecesFar with
 ; drawPieceCount = 1 / 2. In: Y = record offset. RTS.
 WeaponTrail_Draw:
@@ -985,8 +986,8 @@ WeaponTrail_CheckHits:
     rts
 
 ; Tests the trail against the other side, first hit only: an object's trail tests characters 0-2, a
-; character's slots 3-5, skipping those whose bit (0-2) is set in the owner's Actor +$2E (targets already
-; hit). A hit sets the target's bit in owner +$2E and the owner's bit in the target's pendingHits
+; character's slots 3-5, skipping those whose bit (0-2) is set in the owner's trailHitMask (targets already
+; hit). A hit sets the target's bit in owner trailHitMask and the owner's bit in the target's pendingHits
 ; (WeaponTrail_TestHit). In: X = owner (kept in trailOwner, restored), Y = record. Out: carry set = hit. RTS.
 WeaponTrail_HitTargets:
     stx z:trailOwner
@@ -1053,8 +1054,9 @@ WeaponTrail_HitTargets:
     rts
 
 ; Box test of trail record Y against actor X: misses a free or switched-off slot, another layer (layerFlags
-; bit 7 against +1 bit 7) or hurtBoxSize 0; hit when twice |screenX - trailScreenX| and twice
-; |screenY - height - trailScreenY| (each under $60) are below hurtBoxSize + 16 (32 for kind 2). On a hit:
+; bit 7 against +1 bit 7) or hurtBoxSize (word) 0; hit when twice |screenX - trailScreenX| is below
+; hurtBoxSize low byte + 16 (32 for kind 2) and twice |screenY - height - trailScreenY| below the high
+; byte + 16 / 32 (+ carry; one 16-bit add into trailHitWidth / Height); each under $60. On a hit:
 ; target pendingHits |= owner bit (1 / 2 / 4 by slot mod 3; trailOwner). Out: carry set = hit,
 ; A = owner bit, B = target bit. 8-bit A. RTS.
 WeaponTrail_TestHit:

@@ -65,7 +65,7 @@ C0:3A3A head and Combat_DetectStatusChanges, and returns code 4 if refreshFlags 
 C0:3A79 head Per-frame combat update of one actor; returns one event for the caller to act on.
 C0:3A79 head   In: X = actor (masked to $1FFF), A low byte = $FF for the status-only path
 C0:3A79 head   (Combat_UpdateActorStatusOnly). RTL (jump-table slot Combat_UpdateActorEntry); D = $0300 inside.
-C0:3A79 head   While effectState = $20 it counts actors+$1FC to $40 and then clears effectState. Does nothing
+C0:3A79 head   While effectState = EFFECT_CASTING it counts castPoseFrames to $40 and then clears effectState. Does nothing
 C0:3A79 head   while hitCooldown runs (clears pendingHits when it ends). kindFlags & $36 set: only the
 C0:3A79 head   bit 1 / bit 2 checks of Combat_UpdateActorCheckKind (code 2 or 0). Otherwise
 C0:3A79 head   (Combat_UpdateActorFull) checks the trigger area, confusion, applies status, resolves
@@ -73,8 +73,9 @@ C0:3A79 head   weapon hits, ticks status timers, applies pending HP/MP changes a
 C0:3A79 head   Out: A = 0 nothing; 1 show an HP/MP change (X = hpChangeKind, Y = hpChangeValue);
 C0:3A79 head   2 start a reaction (A high byte = reaction, or a fixed $xx02 code); 3 the party
 C0:3A79 head   display changed (characters only); 4 refresh (X = old refreshFlags).
-C0:3AC8 head kindFlags bit 1 (cleared once effectState is $40 or has no bit of $E0 set) and bit 2 (cleared
-C0:3AC8 head   unless weaponHitBy is a live type-$EA actor): returns code 2 while the bit stays, else 0.
+C0:3AC8 head kindFlags bit 1: once effectState is $40 or has no bit of $E0 set, clears it and returns code 2.
+C0:3AC8 head   Otherwise (bit 1 clear or the effect still running) returns code 2 while weaponHitBy is a
+C0:3AC8 head   live type-$EA actor, else clears bit 2 and returns 0.
 C0:3B08 head Common exit of Combat_UpdateActor: restores P, DB, D and returns the code in A.
 C0:3B16 head Full update path of Combat_UpdateActor (see its header); ends at Combat_UpdateActorReturn.
 C0:3C19 head Ticks the status timers of the subject actor. Every frame: statusTickCounter counts down
@@ -100,9 +101,9 @@ C0:3D5F head   takes 1 HP and plays sound $39; clears both bits when the timer e
 C0:3D5F head   (HP never goes below 1).
 C0:3D91 head Ticks the four buff timers (defence, evade, hit, attack) and clears the matching
 C0:3D91 head BUFF pair when one runs out; queues "magic faded" when the last buff ends.
-C0:3DDC head If the subject has COMBAT_FLAG_WATCH_POSITION: when it is more than 12 pixels from
+C0:3DDC head If the subject has COMBAT_FLAG_WATCH_POSITION: when it leaves the box -12..+11 pixels around
 C0:3DDC head the point stored by Party_SaveTriggerPosition, clears event flag 3 and the flag.
-C0:3DDC head   In: X = subjectActor, subjectSlot = controller index.
+C0:3DDC head   In: X = subjectActor, subjectSlot = its slot (the triggerPositions index).
 C0:3E35 head For the controller whose controllerCharMask has bit 7 (the one that triggered the event),
 C0:3E35 head   turns the character bit in the mask's low nibble into a character index, sets
 C0:3E35 head   COMBAT_FLAG_WATCH_POSITION on that character and stores its position in triggerPositions.
@@ -126,7 +127,7 @@ C0:3F69 head   Out: A = $FF not enough MP, 0 otherwise.
 C0:3F94 head Called when a spell effect ends on its target (Effect_RestoreTargetState, through the jump
 C0:3F94 head   table). In: X = target, Y = caster (swapped by Combat_SetActorPair, so inside X = caster,
 C0:3F94 head   Y = target). Clears both hitCooldowns. An ACTOR_KIND_ORB_OR_CHEST target stores the caster's
-C0:3F94 head   spellId in its level byte and triggers the event in its field $3E & $FFF
+C0:3F94 head   spellId in its level byte and triggers the event in its objectEvent & $FFF
 C0:3F94 head   (Stub_Event_TriggerFarResetDP). A Mana Magic spell ($20, $23) with both Mana Magic timers
 C0:3F94 head   running gives character 0 the Mana Sword (WEAPON_MANA_SWORD, old weapon saved in
 C0:3F94 head   manaSwordSavedWeapon), reselects its attack record, recalculates and triggers event 8. RTL.
@@ -194,7 +195,7 @@ C0:464F head   of Stats_AllyAttributeBonus[aiGridCell[statsSlot]] (the action-gr
 C0:464F head   character) on strength, agility and constitution
 C0:464F head   (1 = +1, 2 = +2, 3 = -1). In: X = statsActor. Out: X = statsActor.
 C0:474F head Copies the combat fields of the monster record (Stats_Monsters, 29 bytes) of baseType, or of
-C0:474F head   typeId while STATUS_TRANSFORMED (unless typeId >= $80): the five attributes, evade, defences,
+C0:474F head   typeId while STATUS_TRANSFORMED (unless typeId >= $80): four attributes (not constitution), evade, defences,
 C0:474F head   absorbFlags/baseElements, spellPower, statusProtect, weapon / weaponAlt, and combatFlags bit 1
 C0:474F head   (cleared first) from record byte 25 bit 0. In/Out: X = statsActor.
 C0:47DD head Sets hitSound from the type record (Ai_TypeTable byte 15 of typeId) and rebuilds kindFlags
@@ -205,7 +206,7 @@ C0:4860 head Sets armorRecordPtrs to the three armour records and (not for bosse
 C0:4860 head weaponRecordPtr to weapon or weaponAlt; characters copy weapon byte 0 to weaponType.
 C0:48E6 head weaponLevel = the weaponLevels nibble of weaponType (characters) or of type 1 (others). For
 C0:48E6 head   actor slot 0 also clears manaSwordPower and, when both Mana Magic timers run and its
-C0:48E6 head   weaponType is 1, sets attackElement = $80 and manaSwordPower = (sum of the 8 weaponExp) / 100
+C0:48E6 head   weaponType is 1, sets attackElement = ELEMENT_TREE and manaSwordPower = (sum of the 8 weaponExp) / 100
 C0:48E6 head   + (sum of the 8 level nibbles) / 8. In: X = actor.
 C0:499A head Carry set when both Mana Magic timers are running.
 C0:49AA head hitRate = weapon byte 7 + agility / 4 (99 at most), attackPower = byte 8 + strength; when
@@ -241,7 +242,7 @@ C0:4D72 head   and MP, kindFlags = $80, refreshFlags = 7, starting equipment fro
 C0:4D72 head   Character_StartingEquipmentTable (the three armours and the weapon, each also added to the
 C0:4D72 head   inventory through Inventory_AddEquippedItemEntry, weapon as item + $80), then recalculates.
 C0:4D72 head   In: X = record. RTL (jump-table slot; caller NameEntry_StoreName).
-C0:4E31 head Zeroes record bytes $170-$1FF; lastHitBy = $0F, weaponHitBy / reaction / $1FC = $FF.
+C0:4E31 head Zeroes record bytes $170-$1FF; lastHitBy = $0F, weaponHitBy / reaction / castPoseFrames = $FF.
 C0:4E6B head JSL form of Combat_QueueMissReaction.
 C0:4E6F head Queues a random dodge reaction (0-2 + $0C; + $11 for characters and Shadow X) unless a
 C0:4E6F head   reaction or HP change is pending or a $C57D status is set. In: X = actor.

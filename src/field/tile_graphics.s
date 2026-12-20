@@ -599,8 +599,8 @@ Bg3_LoadTiles:
     rts
 
 ; Expands one 16-byte BG3 block (at stampTable+$10) into 9 blocks and DMAs them ($90 bytes from stampTable)
-; to VRAM at the current address: a copy rotated left by one bit at +$00, the source at +$10, then 7 blocks
-; each shifted right (arithmetic) one more bit at +$20..+$80. Needs DB = $7F and channel 7 as Bg3_LoadTiles
+; to VRAM at the current address: a copy shifted left by one bit (bit 0 kept) at +$00, the source
+; at +$10, then 7 blocks each shifted right (arithmetic) one more bit at +$20..+$80. Needs DB = $7F and channel 7 as Bg3_LoadTiles
 ; leaves it (bank $7F, high byte $FF, VRAM target). RTS.
 Bg3_ExpandShiftedTiles:
     sep #$20
@@ -626,8 +626,8 @@ Bg3_ExpandShiftedTiles:
     sta f:MDMAEN
     rts
 
-; Rotates bytes left by one bit (bit 7 into bit 0) from stampTable+X to stampTable+Y, until Y reaches a
-; multiple of 16. In: X = source offset, Y = destination offset, DB = $7F, 8-bit A/index. RTS.
+; Shifts bytes left by one bit, keeping bit 0 (bit 7 is lost: (b << 1) | (b & 1)), from
+; stampTable+X to stampTable+Y, until Y reaches a multiple of 16. In: X = source offset, Y = destination offset, DB = $7F, 8-bit A/index. RTS.
 Gfx_RotateBytesLeft:
     lda a:.loword(stampTable),x
     sta z:rotatedByte

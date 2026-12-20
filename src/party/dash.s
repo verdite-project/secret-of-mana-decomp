@@ -197,9 +197,9 @@ Party_HandleDashInput:
 
 ; Dash for one controller's character (Party_HandleDashInput). In: X = actor (16-bit), dashNewButtons,
 ; dashHeldButtons. Status & $C160 or effectState: all new buttons but bits 1 and 6 and all held buttons
-; cleared. attackRecoveryTimer, actionKind or moveTimer non-zero: Actor +$63 low nibble cleared and bit 7
+; cleared. attackRecoveryTimer, actionKind or moveTimer non-zero: dashGaugeFlags low nibble cleared and bit 7
 ; of the new and held buttons cleared. Otherwise, when new-button bit 7 was set (taken) and chargeGauge
-; = 0: Actor +$63 bit 0, animId = 2, and each non-zero speed byte becomes 3 with its sign; standing
+; = 0: dashGaugeFlags bit 0, animId = 2, and each non-zero speed byte becomes 3 with its sign; standing
 ; still, xSpeed / ySpeed from facing (0: y -3, 1: y +3, 2: x +3, 3: x -3). 8-bit A. RTS.
 Party_TryStartDash:
     rep #$20

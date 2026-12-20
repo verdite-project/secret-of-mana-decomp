@@ -211,7 +211,7 @@ Vampire_GrabTarget:
     rep #$20
     rts
 
-; Lets the grabbed target go: y + 2, reaction $0E unless it has an effect, flinchTimer 1.
+; Lets the grabbed target go: y + 2, reaction REACTION_RELEASED unless it has an effect, flinchTimer 1.
 Vampire_ReleaseTarget:
     lda a:BossObject::targetSlot,x
     xba

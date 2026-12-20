@@ -154,7 +154,7 @@ WorldMap_UploadCompassTiles:
 ; autoFlightActive, for each of the 8 World_ObjectSpriteLists entries (lists in bank $01) whose bearing is
 ; within -$80..$7F of flightHeading (wrapped at $400) it calls World_AddObjectSprites, then
 ; WorldMap_DrawRoamingSprite; the rest of entries 64-83 are hidden (y = $E0). Clears oamHighBuffer bytes
-; 16-19 and worldOamClearedWord. RTL.
+; 16-19 and worldOamClearedWord only when the objects are drawn (not in the skip case). RTL.
 World_BuildOam:
     rep #$30
     .a16

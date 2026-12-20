@@ -343,8 +343,8 @@ PaletteAnim_Setup:
 
 ; Sets up one palette animation entry from the byte A (X = its index in PaletteAnim_Entries, Y = entry
 ; offset): bit 7 = a second byte follows (X + 1), times $1E = table row offset; bits 0-2 * 32 = palette row
-; (+4); bits 3-4 = delay (+2, +3); bits 5-6 = kind (+0); +8 = row offset + the table base (first word of
-; PaletteAnim_Data; with bit 7 clear the multiplier still holds the previous product). Kinds 0-2:
+; (+4); bits 3-4 = delay (+2, +3); bits 5-7 = kind (+0; bit 7 adds 4, so kinds 4-7 always have
+; a table row); +8 = row offset + the table base (first word of PaletteAnim_Data; with bit 7 clear the multiplier still holds the previous product). Kinds 0-2:
 ; PaletteAnim_FindColourRange. 3 / 4: blend buffer (Palette_BuildBlendSteps for colours 1-15) toward the
 ; 15 words at 01:BEFD (kind 3; that address lies inside Map_TestTileShapeHorizontal) or the table row in
 ; bank $C8 (kind 4); +8 = the buffer, blendBufferNext + $1E0. RTS.

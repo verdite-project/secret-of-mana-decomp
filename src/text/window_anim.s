@@ -949,7 +949,7 @@ Window_LoadGeometry:
 
 ; Copies 3 colours (6 bytes) from Pal_WindowColourSets+Y to bgPaletteShadow+2+X and sets
 ; bgPaletteShadow entries 2 and 10 (fixed, not X-relative) to the colour of windowStyle.
-; In: X, Y byte offsets; DB = $7E. Out: X, Y advanced by 6.
+; In: X, Y byte offsets; DB = $7E. Out: Y advanced by 6, X = windowStyle * 2.
 Window_LoadPaletteColours:
     phb
     .a8

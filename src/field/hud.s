@@ -494,7 +494,7 @@ Math_DivideBy10:
 ; Chooses the animation of an attack: AttackAnim_GetTargetRange gives the target and a
 ; distance band (0-3); index = band * 144 + attackLevel * 16 + status kind (bit 0 / 1 / 4 of the
 ; target's status -> 1 / 2 / 3) * 4 + (target combatFlags & 2) + frameCounter bit 0 (status and combatFlags
-; only for a live target). Characters: AttackAnim_CharChoice then AttackAnim_ByWeaponType (Actor +$68 * 40);
+; only for a live target). Characters: AttackAnim_CharChoice then AttackAnim_ByWeaponType (attackWeaponKind * 40);
 ; monsters: AttackAnim_MonsterChoice (+$10 while weaponType bit 7) then AttackAnim_ByMonsterType (typeId * 32).
 ; In: X = attacker, carry as for AttackAnim_GetTargetRange. Out: A = animId, X preserved; the target actor
 ; is stored in the attacker's animReturnPos. DB = $7E inside. RTL. (format: animation-scripts.md)
@@ -605,8 +605,8 @@ AttackAnim_Choose:
 ; Finds the target of an attack and its distance band. Carry set: the target is the slot in aiTargetA's
 ; low nibble (* $200). Carry clear: the nearest present slot of the opposing three (objects 3-5 for a
 ; character, characters 0-2 for a monster; the second and third are skipped in objectSetupMode).
-; Distance = the larger of the two distance bytes the monster keeps per character (+$50/+$53/+$56 of the
-; monster, by character). In: X = attacker, carry. Out: Y = target actor, A = distance / 16, capped at 3. RTS.
+; Distance = the larger of the two distance bytes the monster keeps per character (charOffsets +0/+3/+6 of
+; the monster, by character). In: X = attacker, carry. Out: Y = target actor, A = distance / 16, capped at 3. RTS.
 AttackAnim_GetTargetRange:
     bcc @nearest
     lda a:.loword(actors+Actor::aiTargetA),x

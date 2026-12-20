@@ -374,7 +374,7 @@ GreatViperSegment_Update:
     jmp (.loword(GreatViperSegment_States),x)
 
 ; States of GreatViperSegment_Update: GreatViperSegment_Start, GreatViperSegment_Follow, five times
-; GreatViperSegment_StartBurst, GreatViperSegment_WaitBurstEnd (all but the first in bosses).
+; GreatViperSegment_StartBurst, GreatViperSegment_WaitBurstEnd (all in bosses).
 GreatViperSegment_States:
     .addr .loword(GreatViperSegment_Start)
     .addr .loword(GreatViperSegment_Follow)
@@ -503,7 +503,7 @@ GreatViperTail_Follow:
     rts
 
 ; States 2-6 of segments and tail ends: flags = $9811, sprite script $15C (burst), stateTimer = 0,
-; state + 1; five frames later state 7. Carry clear.
+; state + 1, so state 7 follows state 6 (the Follow states enter at 6: one frame). Carry clear.
 GreatViperSegment_StartBurst:
     ldx z:<setupCurObject
     inc a:SetupObject::state,x
@@ -528,7 +528,7 @@ GreatViperSegment_WaitBurstEnd:
     clc
     rts
 
-; Sets self's flip bits (SETUPOBJ_HFLIP / VFLIP) from the direction 0-3 to the leader (Math_Direction4)
+; Sets self's flip bits (SETUPOBJ_HFLIP / VFLIP) from the quadrant 0-3 of self as seen from the leader (mathQuadrant left by Math_Direction4, not its A)
 ; through the word table at GreatViperSegment_FlipByDirection. In: X = self.
 GreatViperSegment_FaceLeader:
     ldy a:ViperSegment::leader,x
@@ -554,7 +554,7 @@ GreatViperSegment_FaceLeader:
     sta a:SetupObject::flags,x
     rts
 
-; Tail end: faceDir = direction 0-3 to the leader; flip bits from the word table at
+; Tail end: faceDir = quadrant 0-3 of self as seen from the leader (mathQuadrant left by Math_Direction4); flip bits from the word table at
 ; GreatViperTail_FlipByDirection and sprite script from GreatViperTail_AnimByDirectionParam0 (end 0) or GreatViperTail_AnimByDirectionParam1 (end 1), indexed by
 ; faceDir. In: X = self.
 GreatViperTail_FaceLeader:
@@ -714,8 +714,8 @@ GreatViperTail_PassSignal:
     rts
 
 ; Action-script routine of the Great Viper, reached only through GreatViper_Action18
-; (GreatViper_ActionTable): lets the swallowed character targetSlot go: reaction $0E unless an effect
-; runs on it or self is dead (status bit 7), flinchTimer = 1, displayFlags bit 7 cleared, all on the
+; (GreatViper_ActionTable): lets the swallowed character targetSlot go: REACTION_RELEASED unless an effect
+; runs on it or self has status bit 7 (an 8-bit read: STATUS_CONFUSED, not STATUS_DEAD), flinchTimer = 1, displayFlags bit 7 cleared, all on the
 ; character. M = 8 inside, 16 on return.
 GreatViper_ReleaseTarget:
     ldx z:<setupCurObject

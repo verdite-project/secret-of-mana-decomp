@@ -415,7 +415,7 @@ Party_ReadGroundTiles:
 ; Reads the map tile under the actor: tile number from the layer tilemap at 7F:0000 (7F:4000 when
 ; layerFlags bit 7) at (xPos / 16, yPos / 16) in a 128-tile-wide map, then its 4-byte attribute entry
 ; at 7F:B800 (7F:BC00): ORs attribute bits 0-1 into layerFlags, stores attribute byte 1 & 7 in
-; Actor +$8E and the tile number in groundTile. In: X = actor. Y clobbered. RTS.
+; groundAttr and the tile number in groundTile. In: X = actor. Y clobbered. RTS.
 Actor_ReadGroundTile:
     rep #$30
     .a16
@@ -617,8 +617,8 @@ Actor_LoadPalette:
     rts
 
 ; Sets up one character for the new map: palette (Actor_LoadPalette), type record, Actor_ClearMotionState,
-; clears +$2F and attackLevel, facing from doorMode bits 5-6 (when doorMode bit 7; 3 = $82),
-; framePieceCount = 1, frameBank = $D2, layerFlags bit 7 from doorOnLayer2 (cameraSaveState+10 when
+; clears forcedAnimId and attackLevel, facing from doorMode bits 5-6 (when doorMode bit 7; 3 = $82),
+; framePieceCount = 1, frameBank = $D2, layerFlags bit 7 from doorOnLayer2 (cameraSaveState layerFlags when
 ; mapChangeFlags bit 7), and places it at the view's left + $80, top + $72 (wrapped). In: X = actor. RTS.
 Party_InitCharacter:
     jsr Actor_LoadPalette

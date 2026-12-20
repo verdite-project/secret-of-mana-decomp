@@ -41,7 +41,7 @@ Spell_CheckMpCost:
 ; Called when a spell effect ends on its target (Effect_RestoreTargetState, through the jump
 ; table). In: X = target, Y = caster (swapped by Combat_SetActorPair, so inside X = caster,
 ; Y = target). Clears both hitCooldowns. An ACTOR_KIND_ORB_OR_CHEST target stores the caster's
-; spellId in its level byte and triggers the event in its field $3E & $FFF
+; spellId in its level byte and triggers the event in its objectEvent & $FFF
 ; (Stub_Event_TriggerFarResetDP). A Mana Magic spell ($20, $23) with both Mana Magic timers
 ; running gives character 0 the Mana Sword (WEAPON_MANA_SWORD, old weapon saved in
 ; manaSwordSavedWeapon), reselects its attack record, recalculates and triggers event 8. RTL.

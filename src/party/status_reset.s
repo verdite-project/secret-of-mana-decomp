@@ -55,7 +55,7 @@ Actor_ClearBarrelStatus:
     plx
     rts
 
-; Ends an attack charge (Ai_RunAndApplyAction action 7, Actor_ApplyRefreshFlags): clears Actor +$85
+; Ends an attack charge (Ai_RunAndApplyAction action 7, Actor_ApplyRefreshFlags): clears aiHoldCharge
 ; (the AI hold-charge flag), chargeGauge and attackLevel; for a character with attackRecoveryTimer = 0
 ; also resets its hudCharacters entry (+0..+4 = 0, +6 = $2817). In: X = actor, 8-bit A,
 ; 16-bit X. Y preserved. RTL.
@@ -91,7 +91,7 @@ Actor_ResetAttackCharge:
     rtl
 
 ; Stops the party if all are idle. Out: carry set when any character is busy (effectState
-; nonzero); otherwise zeroes their speeds and +$1D. RTL.
+; nonzero); otherwise zeroes their speeds and padButtons. RTL.
 Party_StopIfIdle:
     rep #$10
     .i16

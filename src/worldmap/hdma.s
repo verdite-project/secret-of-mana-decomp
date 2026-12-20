@@ -45,7 +45,7 @@ WorldMap_InitHdma:
     plb
     rtl
 
-; Loads the globe / flat-map marker sprites during forced blank: four 4bpp tiles from Map_MarkerTileRows
+; Loads the globe / flat-map marker sprites during forced blank: five 4bpp tiles from Map_MarkerTileRows
 ; written straight to VRAM (word $7E00: plane-0 tile, plane-0 tile, plane-1 tile; word $7F00: two
 ; plane-0 tiles), then Oam_InitBuffers and Oam_DmaBuffer. Leaves 8-bit A/X. RTL.
 Map_InitMarkerSprites:

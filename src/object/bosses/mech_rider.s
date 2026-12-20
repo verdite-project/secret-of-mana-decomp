@@ -204,7 +204,7 @@ MechRider_ChooseAttackSecond:
     rts
 
 ; Attack for spawnParam 2: target 0-$1F above: one of two by side (MechRider_ThirdAboveRightLists right / MechRider_ThirdAboveLeftLists
-; left); else without self's combatFlags bit 6 MechRider_AttackList11; when self's buffs low byte is 0 MechRider_AttackList10;
+; left); else without self's COMBAT_FLAG_WALL MechRider_AttackList11; when self's buffs low byte is 0 MechRider_AttackList10;
 ; otherwise by side and damage level (< 2 / >= 2): right MechRider_ThirdRightLists / MechRider_ThirdRightLists+2, left MechRider_ThirdLeftLists / MechRider_ThirdLeftLists+2.
 ; In: Y = target actor. Carry clear.
 MechRider_ChooseAttackThird:

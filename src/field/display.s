@@ -118,7 +118,7 @@ Field_SelectNextCharacter:
     rtl
 
 ; Tests whether character X can be switched to: slotState non-zero and bit 7 clear, no controller on it
-; (controllerMask | heldControllerMask = 0) and no status bit of $C160. In: X = actor (16-bit), 8-bit A.
+; (controllerMask | heldControllerMask = 0) and no status bit of $C160 (frozen, petrified, spaced out, engulfed, dead). In: X = actor (16-bit), 8-bit A.
 ; Out: carry clear = available. RTS.
 Party_IsCharacterAvailable:
     lda f:actors+Actor::slotState,x

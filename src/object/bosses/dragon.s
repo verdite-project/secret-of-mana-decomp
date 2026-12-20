@@ -48,8 +48,8 @@ Dragon_IdleChoosers:
     .addr .loword(Dragon_ChooseIdleRed)
     .addr .loword(Dragon_ChooseIdleBlue)
 
-; Snow Dragon idle list: targets the nearest character; |dy| >= $50: list $F032; |dx| >= $20: $F034;
-; else the turn list if the side changed (Dragon_TestTurn), else the word at ScriptedObj_ConstPool
+; Snow Dragon idle list: targets the nearest character; |dy| >= $50: Dragon_IdleList03; |dx| >= $20: Dragon_IdleList04;
+; else the turn list if the side changed (Dragon_TestTurn), else the word at
 ; Dragon_IdleListsByDirection [targetDir].
 Dragon_ChooseIdleSnow:
     jsr SetupObj_FindNearestCharacter
@@ -93,7 +93,7 @@ Dragon_ChooseIdleSnow:
 @done:
     rts
 
-; Red Dragon: as the Snow Dragon's with x and y swapped ($F032, then $F036).
+; Red Dragon: as the Snow Dragon's with x and y swapped (Dragon_IdleList03, then Dragon_IdleList05).
 Dragon_ChooseIdleRed:
     jsr SetupObj_FindNearestCharacter
     sta a:BossObject::targetSlot,x
@@ -137,7 +137,7 @@ Dragon_ChooseIdleRed:
 @done:
     rts
 
-; Blue Dragon: distance >= 5: $F032; >= 2: $F038; else the turn list (Dragon_TestTurn) or the word at
+; Blue Dragon: distance >= 5: Dragon_IdleList03; >= 2: Dragon_IdleList06; else the turn list (Dragon_TestTurn) or the word at
 ; Dragon_IdleListsByDirection [targetDir].
 Dragon_ChooseIdleBlue:
     jsr SetupObj_FindNearestCharacter
@@ -239,7 +239,7 @@ Dragon_ChooseAttackSnow:
     rts
 
 ; Red Dragon: within 4: direction 1-3 -> with z below $80 the word at Dragon_AttackListsDir1To3
-; [random 0-1], else $F052; other directions Dragon_RedAttackLists [random 0-2]. Farther: carry set.
+; [random 0-1], else Dragon_AttackList10; other directions Dragon_RedAttackLists [random 0-2]. Farther: carry set.
 Dragon_ChooseAttackRed:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir8

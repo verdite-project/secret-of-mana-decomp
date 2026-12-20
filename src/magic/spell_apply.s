@@ -13,8 +13,8 @@
 ; spellRecordPtr = the spell record. On the first target of the cast (all spellHitSlots free)
 ; the caster gains magic experience and pays the MP cost (byte $3F, MP not below 0). A target
 ; already in spellHitSlots, or with no free slot left, is skipped; nothing for a dead caster;
-; dead targets only for spell $21 (Revivifier) or type $EA. Orbs and chests flag the caster's
-; controller (controllerCharMask bit 7) instead. Then lastHitBy / weaponHitBy are set, a boss
+; dead targets only for spell $21 (Revivifier), type $EA, orbs and chests. Then lastHitBy /
+; weaponHitBy are set; orbs and chests then only flag the caster's controller (controllerCharMask bit 7). Otherwise a boss
 ; gets moveTimer = spellId, character targets/casters have pendingDamage cleared, and (when
 ; spellTargetCount is nonzero) Spell_EffectHandlers[spellId] runs and newly set buffs are queued
 ; as messages. RTL.

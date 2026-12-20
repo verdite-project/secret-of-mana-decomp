@@ -11,9 +11,10 @@
 .export Actor_RestorePalette, Actor_LoadPaletteById
 
 ; Tests whether two boxes overlap (weapon / hurt / guard boxes, Combat_TestWeaponBoxes).
-; In: $0A/$0B = x/y distance between the actors with the direction signs in $06/$07 bit 7,
-; $10/$11 and $14/$15 = the two boxes' x/y offsets, $12/$13 and $16/$17 = their sizes (summed and
-; halved into $12/$13 here). Out: carry clear = overlap, carry set = apart. Leaves 8-bit A. RTS.
+; In: contactDistX/Y = x/y distance between the actors with the direction signs in
+; contactObjectSideX/Y bit 7, boxAOffset and boxBOffset = the two boxes' x/y offsets, boxASize and
+; boxBSize = their sizes (summed and halved into boxASize here). Out: carry clear = overlap,
+; carry set = apart. Leaves 8-bit A. RTS.
 Collision_TestBoxOverlap:
     sep #$20
     .a8
@@ -196,7 +197,8 @@ Actor_StorePan:
 
 ; Animation-script command with 2 operand bytes ($F0-$F7); steps animScriptPtr by 3, operands
 ; to animCmdOperands. In: A = command, X = actor. $F0: zSpeed from operand 2's low nibble, xSpeed
-; (mirrored by facing) and ySpeed from operand 1's low / high nibble (values 8-15 are negative).
+; (mirrored by facing) and ySpeed from operand 1's low / high nibble (values 9-15 are negative, 8
+; gives 0; zSpeed reads 9-15 as -1..-7, xSpeed/ySpeed as -7..-1).
 ; $F1: script call: animCallActive++, the return position goes to animReturnPos and the operand word
 ; becomes animScriptPtr. $F2-$F7: colour math: TS = tsShadow & $F8, CGADSUB = $23 | operand 2 bit 7,
 ; COLDATA = operand 1, colourMathTimer = (operand 2 & $7F) + 1, screenEffects bit 4. RTL.
@@ -310,8 +312,8 @@ AnimScript_Cmd1Byte:
 ; displayFlags bit 1/0 with shakeTimer = 16, $86/$87 set displayFlags bit 6/5, $88 clear its high nibble,
 ; $89 clear slotState and offscreen (frees the slot), $8A-$8C screenShake = 0 / $E0 / $60, $8D colorCycle2Delay = 0
 ; and command $C0 with baseColorSet (restarts colour cycle 2 on it), $8E nothing, $8F-$AA x/y/z speeds from
-; animSpeedTable (entry $80 = keep; with +$13 set the x value also gives a diagonal ySpeed), $AB-$AF
-; Actor +$36 and +$37 = command - $AB. RTL; A may come back 16-bit after the palette paths.
+; animSpeedTable (entry $80 = keep; with diagonalMove set the x value also gives a diagonal ySpeed), $AB-$AF
+; moveSkipDelay and moveSkipTimer = command - $AB. RTL; A may come back 16-bit after the palette paths.
 AnimScript_ExecCmd1Byte:
     .a8
     cmp #$8F

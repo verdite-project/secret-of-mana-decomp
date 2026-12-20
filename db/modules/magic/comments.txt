@@ -17,7 +17,7 @@ C1:8015 head restores P, D and DB. RTL.
 C1:803D head Far wrapper (via Stub_Map_DrawScreenFarResetDP): D = $0000 and DB = $00, then Map_DrawScreenFar;
 C1:803D head restores P, D and DB. RTL.
 C1:8052 head Far wrapper (via Stub_Actor_StartActionAnim): starts action animation A for actor X: animId = A,
-C1:8052 head xSpeed/ySpeed 0, Actor_StopMotion, actionKind = $40, +$64 = $80. Expects DB = $7E (it does not
+C1:8052 head xSpeed/ySpeed 0, Actor_StopMotion, actionKind = $40, aiWaitAnimEnd = $80. Expects DB = $7E (it does not
 C1:8052 head set D or DB). In: A low byte = animId, X = actor. Y and P preserved. RTL.
 C1:806F head Far wrapper (via Stub_Spell_CastFar): D = $0000, DB = $7E, then Spell_StartCasting and
 C1:806F head Spell_StartEffect; restores P, D and DB. RTL.
@@ -49,7 +49,7 @@ C1:81AF head Effect_RestoreActorGraphics; after item effect 6 it triggers event 
 C1:81AF head is set) and clears doorMode.
 C1:81F2 head Ends the on-target effect for actor Y: calls Stub_Combat_NoOp (A = effectItemId) when effectX = 1,
 C1:81F2 head else Stub_Spell_HandleOrbOrManaMagic (X = actor, Y = pendingSpellCaster); then restores the colour
-C1:81F2 head set (Actor_RestorePalettesOfY) and the fields saved at $121-$135 (actionKind, animCallActive,
+C1:81F2 head set (Actor_RestorePalettesOfY) and the fields saved at $122-$135 (actionKind, animCallActive,
 C1:81F2 head colorCycle2, speeds, zSpeed, animReturnPos). Does not clear effectState or reload graphics:
 C1:81F2 head Effect_AnimateOnTarget does that. In: Y = actor. X and Y preserved; ends A 16-bit.
 C1:8245 head Cast animation (EFFECT_CAST_ANIM) of actor X: steps the effect script; when it ends, tail-jumps to
@@ -60,7 +60,7 @@ C1:824E head (effectKind 4 also steers them, Spell_SteerMissiles) and steps agai
 C1:8276 head Steps actor X's effect script (effectScriptPtr, bank $D1): waits animDelay frames, runs command
 C1:8276 head bytes ($80+, Effect_ExecScriptCommand), then takes a 2-byte frame entry: frameFlags = byte 0 << 1,
 C1:8276 head animDelay = byte 0 & 7 (values 4-7 give 0), weaponPieceIndex = byte 1 * 2 with weaponOffset 0, or
-C1:8276 head no pieces for byte 1 = $FF. On a target (EFFECT_ON_TARGET) it moves the speeds and +$36 into
+C1:8276 head no pieces for byte 1 = $FF. On a target (EFFECT_ON_TARGET) it moves the speeds and moveSkipDelay into
 C1:8276 head effectSpeedX / effectMoveDelay and clears them. Out: carry set = script ended, clear otherwise.
 C1:82F6 head Exit for a finished effect script: pulls the return address into Effect_StepScript (ply) and
 C1:82F6 head returns with carry set to Effect_StepScript's caller.
@@ -75,7 +75,7 @@ C1:833A head Spell_UpdateMissiles, EFFECT_ON_TARGET -> Effect_MoveOnTarget, EFFE
 C1:833A head popupPhase += popupPhaseStep; each time the phase wraps to 0 the step doubles and popupAmplitude
 C1:833A head halves, and once the amplitude is below 2 the fade starts (popupFadeTimer from $F8, -7 a frame;
 C1:833A head Effect_CloseNumberDigits, then Effect_EndNumberPopup when it borrows); otherwise
-C1:833A head Effect_PositionNumberPopup. In: X = actor. A 8-bit on exit. Entered with jsl; RTL.
+C1:833A head Effect_PositionNumberPopup. In: X = actor. A width on exit depends on the path (16-bit after Effect_EndNumberPopup or a missile step). Entered with jsl; RTL.
 C1:8381 head Places the bouncing number: rise = hi(min(SineQuarterTable[|popupPhase| & $7F], $FF) *
 C1:8381 head popupAmplitude); effectY = (typeRecord+4 & $7F) - rise, effectPieces+1 = rise / 2, effectPieces+9 =
 C1:8381 head rise / 4; then Effect_LoadNumberColors. Reached by branch from Effect_UpdateMotion; RTL.
@@ -205,7 +205,7 @@ C1:8DAB head except for objects while objectSetupMode bit 7 (Effect_FlagSetupObj
 C1:8DAB head Out: X = effectActor, X 16-bit.
 C1:8DBE head rts shared with Spell_UpdateMissiles (objects outside mapEntityMode bit 7).
 C1:8DBF head Set-up interpreter objects (objectSetupMode bit 7, X >= $0600) skip the weapon-graphics reload;
-C1:8DBF head instead byte +$01 = 2 (Effect_EndNumberPopup stores 1 there in the same mode).
+C1:8DBF head instead slotState+1 = 2 (Effect_EndNumberPopup stores 1 there in the same mode).
 C1:8DC5 head Runs Spell_UpdateMissile for slots Y = 0, $10, $20 (the last by falling through); nothing when
 C1:8DC5 head effectKind = 4 (spread missiles move through Spell_SteerMissiles). In: X = caster.
 C1:8DDE head Moves missile slot Y of caster X: nothing while its kind is 0; counts its delay down first; then
@@ -215,7 +215,7 @@ C1:8DDE head advance; arrived -> Spell_RecordPendingHit (redirected: target = A;
 C1:8E93 head Steers a missile toward target Y. Measures from (missileScreenX, missileScreenY) to the target's
 C1:8E93 head top; when the larger leg's low byte is below $18 returns carry clear (arrived). Else, from speed
 C1:8E93 head $20 up, turns missileHeading toward the Math_AtanTable angle by max(3, (~leg) >> 5) (snaps when
-C1:8E93 head within 4), and computes missileStepX/Y = speed * SineQuarterTable / 2 >> 8 plus fraction
+C1:8E93 head the difference is -5..+4), and computes missileStepX/Y = speed * SineQuarterTable / 2 >> 8 plus fraction
 C1:8E93 head (missileFracX/Y), / 8, signed by quadrant. Out: carry set. In: X = caster, missileHeading/
 C1:8E93 head missileSpeed, missileFracX/Y.
 C1:9006 head Arctangent table: atan(i / 16) for i = 0..16 in 1/256 turns ($20 = 45 degrees);
@@ -246,8 +246,8 @@ C8:E6D4 head   Combat_SetActorPairFar, X = target and Y = caster). Both get hitC
 C8:E6D4 head   spellRecordPtr = the spell record. On the first target of the cast (all spellHitSlots free)
 C8:E6D4 head   the caster gains magic experience and pays the MP cost (byte $3F, MP not below 0). A target
 C8:E6D4 head   already in spellHitSlots, or with no free slot left, is skipped; nothing for a dead caster;
-C8:E6D4 head   dead targets only for spell $21 (Revivifier) or type $EA. Orbs and chests flag the caster's
-C8:E6D4 head   controller (controllerCharMask bit 7) instead. Then lastHitBy / weaponHitBy are set, a boss
+C8:E6D4 head   dead targets only for spell $21 (Revivifier), type $EA, orbs and chests. Then lastHitBy /
+C8:E6D4 head   weaponHitBy are set; orbs and chests then only flag the caster's controller (controllerCharMask bit 7). Otherwise a boss
 C8:E6D4 head   gets moveTimer = spellId, character targets/casters have pendingDamage cleared, and (when
 C8:E6D4 head   spellTargetCount is nonzero) Spell_EffectHandlers[spellId] runs and newly set buffs are queued
 C8:E6D4 head   as messages. RTL.

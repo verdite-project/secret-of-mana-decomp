@@ -182,7 +182,7 @@ DarkLich_RestoreLayers:
     .a16
     rts
 
-; Action call (op $10): palette rows 6 and 7 to palette 0 (paletteRowIds 0, two palette tasks of mode $36,
+; Action call (op $10): palette rows 6 and 7 to palette 0 (paletteRowIds 0, two palette tasks of $36 steps,
 ; SetupObj_SpawnPaletteTask).
 DarkLich_FadeRowsToZero:
     sep #$20
@@ -205,7 +205,7 @@ DarkLich_FadeRowsToZero:
     jsr SetupObj_SpawnPaletteTask
     rts
 
-; Action call (op $10): palette row 13 = $44; rows 6 and 7 to palettes $44 / $3F by palette tasks of mode $36
+; Action call (op $10): palette row 13 = $44; rows 6 and 7 to palettes $44 / $3F by palette tasks of $36 steps
 ; (paletteRowIds 6 and 7 are both set to $44); unpacks entry $25 to RAM (Setup_UnpackEntryToRam).
 DarkLich_FadeRowsToGlow:
     .a16
@@ -235,7 +235,7 @@ DarkLich_FadeRowsToGlow:
     jsr Setup_UnpackEntryToRam
     rts
 
-; Action call (op $10): palette row 13 = $3C; rows 6 and 7 to palettes $42 / $3F by palette tasks of mode $36.
+; Action call (op $10): palette row 13 = $3C; rows 6 and 7 to palettes $42 / $3F by palette tasks of $36 steps.
 DarkLich_FadeRowsToNormal:
     .a16
     lda #$003C

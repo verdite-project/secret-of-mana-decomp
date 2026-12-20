@@ -131,7 +131,7 @@ World_LoadPaletteFar:
 
 ; Loads the world-map palette: 15 colours a row for rows 0-14 from Pal_World (Pal_WorldAlt when
 ; screenEffects bit 6) into bgPaletteShadow, the same with the low 5 bits (red) cleared into bgPaletteCopy;
-; colour 0 = 0. Clears frameCounter bits 6-8; with drawnX2 set and flightMode low nibble 0 also
+; colour 0 of row 0 = 0 (the other rows' colour 0 is not written). Clears frameCounter bits 6-8; with drawnX2 set and flightMode low nibble 0 also
 ; World_LoadPartyPalettes. Does not upload (Palette_Upload does). DB = $7E inside. RTS.
 World_LoadPalette:
     sep #$20

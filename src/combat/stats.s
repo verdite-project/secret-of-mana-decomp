@@ -588,7 +588,7 @@ Stats_AllyAttributeBonus:
     .byte $35, $04, $04, $17, $32, $00, $00, $23, $32, $00, $00, $23, $35, $04, $04, $17
 
 ; Copies the combat fields of the monster record (Stats_Monsters, 29 bytes) of baseType, or of
-; typeId while STATUS_TRANSFORMED (unless typeId >= $80): the five attributes, evade, defences,
+; typeId while STATUS_TRANSFORMED (unless typeId >= $80): four attributes (not constitution), evade, defences,
 ; absorbFlags/baseElements, spellPower, statusProtect, weapon / weaponAlt, and combatFlags bit 1
 ; (cleared first) from record byte 25 bit 0. In/Out: X = statsActor.
 Stats_ReloadMonsterRecord:
@@ -800,7 +800,7 @@ Stats_SetEquipPointers:
 
 ; weaponLevel = the weaponLevels nibble of weaponType (characters) or of type 1 (others). For
 ; actor slot 0 also clears manaSwordPower and, when both Mana Magic timers run and its
-; weaponType is 1, sets attackElement = $80 and manaSwordPower = (sum of the 8 weaponExp) / 100
+; weaponType is 1, sets attackElement = ELEMENT_TREE and manaSwordPower = (sum of the 8 weaponExp) / 100
 ; + (sum of the 8 level nibbles) / 8. In: X = actor.
 Stats_GetWeaponLevel:
     .a8
