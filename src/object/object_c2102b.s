@@ -1277,11 +1277,11 @@ ObjAnim_Restart:
     ldy #$0000
     rts
 
-; Script command (byte): sets Actor::reaction of the linked actor (linkedSlot) unless it is disabled
+; Script command (byte): sets Actor::reaction of the linked actor (targetSlot) unless it is disabled
 ; (status & $C568) or has an effect running; the byte is skipped either way.
 ObjAnim_SetLinkedReaction:
     ldx z:<setupCurObject
-    lda a:SetupObject::linkedSlot,x
+    lda a:SetupObject::targetSlot,x
     .a16
     and #$00FF
     xba
@@ -1355,7 +1355,7 @@ ObjAnim_PlaceLinked:
     inc a
     sta z:<(setupScratch+6)
 @place:
-    lda a:SetupObject::linkedSlot,x
+    lda a:SetupObject::targetSlot,x
     and #$00FF
     xba
     asl a
@@ -1377,7 +1377,7 @@ ObjAnim_PlaceLinked:
 ; and stops it.
 ObjAnim_SetLinkedAnimStep:
     ldx z:<setupCurObject
-    lda a:SetupObject::linkedSlot,x
+    lda a:SetupObject::targetSlot,x
     .a16
     and #$00FF
     xba
@@ -1408,7 +1408,7 @@ ObjAnim_SetLinkedAnimStep:
 ; Script command (x, y, n bytes): sets the linked actor's xSpeed, ySpeed and moveTimer (+$0A: frames to keep moving).
 ObjAnim_SetLinkedSpeed:
     ldx z:<setupCurObject
-    lda a:SetupObject::linkedSlot,x
+    lda a:SetupObject::targetSlot,x
     .a16
     and #$00FF
     xba
@@ -3620,7 +3620,7 @@ Setup_LoadPaletteRow:
     tya
     asl a
     tax
-    lda f:SetupGfx_Sets+100,x
+    lda f:SetupGfx_PaletteAddrs,x
     sta f:A1TL7
     lda #$0020
     sta f:DASL7
@@ -3666,7 +3666,7 @@ Setup_CopyPaletteRow:
     tya
     asl a
     tax
-    lda f:SetupGfx_Sets+100,x
+    lda f:SetupGfx_PaletteAddrs,x
     sta z:<setupWorkPtr
     .i16
     ldy #$0000
@@ -3727,7 +3727,7 @@ SetupObj_PaletteTaskHandler:
     tax
     lda z:<(setupWorkArea+42)
     clc
-    adc f:SetupGfx_Sets+100,x
+    adc f:SetupGfx_PaletteAddrs,x
     sta z:<setupWorkPtr
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
@@ -3764,7 +3764,7 @@ SetupObj_PaletteTaskHandler:
     tax
     lda #$C200
     sta z:<(setupSrcPtr+1)
-    lda f:SetupGfx_Sets+100,x
+    lda f:SetupGfx_PaletteAddrs,x
     sta z:<setupSrcPtr
     .i16
     ldy #$0000

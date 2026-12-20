@@ -60,7 +60,7 @@ C0:DF85 head Tests whether an entity's position lies inside the current spawn wi
 C0:DFD4 head Spawns the entities that scrolled into the window (Entity_SetScrollWindow), one scan step.
 C0:E00C head Removes an object (event VM, Event_RefreshObject): saves its position in entityTable,
 C0:E00C head frees the slot and rescans the whole list so a waiting entity can take it. RTL.
-C0:E038 head Monster set-up for a new object: Stub_Stats_InitMonster with its type, weapon graphics,
+C0:E038 head Monster set-up for a new object: Stub_Stats_InitActor with its type, weapon graphics,
 C0:E038 head Ai_StartFar. In: X = actor.
 C0:E058 head Sets the spawn strip in the direction the leader (leaderActor) is moving.
 C0:E0EB head Sets the spawn window around the screen for the initial spawn.
@@ -97,6 +97,7 @@ C0:E88A head (Spell_GetTripleSprite) through Oam_AddPieces. Not the weapon trail
 C0:E8C6 head Common exit of the drawing routines.
 C0:E8D7 head Sorts the active actors by screenY into drawList / drawListUpper (layerFlags bit 0).
 C0:E8D7 head D points at the list while inserting.
+C0:E8D7 head M/X: @active (C0:E903) runs with 8-bit A (only reached from the bne at C0:E8FD; runtime agrees); the listing's 16-bit state comes from the fall-through of the beq at C0:E901, which never falls through.
 # --- weapon graphics, attack records, party frame update
 C0:E9F8 head Loads the weapon graphics of the three characters.
 C0:EA19 head Loads an actor's weapon graphics (C1:C599, C1:85E4). In: X = actor.

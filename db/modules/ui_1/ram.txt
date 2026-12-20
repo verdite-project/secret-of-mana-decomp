@@ -30,7 +30,7 @@
 7E:A136 1 actionGridCell          scope=menu note=cursor cell 0-15 of the 4x4 action grid
 7E:A156 1 tileRow                 note=row used by Window_PutTile (1-based)
 7E:A157 1 tileColumn              note=column used by Window_PutTile
-7E:A159 1 nameEntryCursor         note=x position of the naming-screen cursor ($13-$DB, steps of 8)
+7E:A159 1 menuSpriteX             note=x position used by the Menu_PutSprite* helpers (Menu_PutSprite8x8/16x16/16x32, Status_PutSprite16x16, LevelsPage_PutIcon); the naming screen keeps its cursor x here ($13-$DB, steps of 8)
 7E:A15C 1 windowOpenStep
 7E:A15D 1 printStep
 7E:A15E 1 windowCloseStep
@@ -116,7 +116,7 @@
 7E:A186 1 swRowFlags              scope=dialogue note=sprite window: flip bits of the current row (bit 1 = bottom edge); cleared by Print_ResetLine
 7E:A182 2 swInteriorIndex         scope=dialogue note=pattern offset: sprite-window interior (SpriteWindow_DrawInnerRow), glyph pattern (Text_GetPatternOffset/Text_BlendTilePair), joypad offset of the choice controller (Choice_*)
 7E:A217 2 labelTextPos            note=tile offset of the label or help-text line being drawn (Menu_DrawLabelText, Menu_DrawHelpText)
-7E:A15A 1 menuSpriteY             note=y position (in 8-pixel units for Menu_PutSprite8x8) used by the Menu_PutSprite* helpers; x is nameEntryCursor (7E:A159)
+7E:A15A 1 menuSpriteY             note=y position (in 8-pixel units for Menu_PutSprite8x8) used by the Menu_PutSprite* helpers; x is menuSpriteX (7E:A159)
 7E:A177 1 uiLoopCount3            note=third loop counter: character 0-2 of the save list (SaveConfirm_*, Save_GetSaved*), value counter in Status_DrawAttributes
 7E:A1C5 1 textLineUnused          note=only written: cleared before a text line is rendered (MenuText_Render, Menu_Draw*Text) and by Text_LineFull
 7E:A1C6 1 textLineFullEnds        note=non-zero: Text_LineFull goes to Text_EndLine; zero: it sets it and takes the line-break path (1 from Ui_Init)

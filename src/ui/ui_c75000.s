@@ -31,7 +31,7 @@ NameEntry_Init:
     jsl Menu_DrawArgumentCharacter
     .i16
     ldx #$6013
-    stx a:.loword(nameEntryCursor)
+    stx a:.loword(menuSpriteX)
     jsl NameEntry_DrawCursor
     jsl Menu_UploadOamFar
     jsl Menu_ClearTimersFar
@@ -45,10 +45,10 @@ NameEntry_Init:
     rtl
 
 ; Draws the naming cursor: four OAM entries (tile $21, flipped four ways) at the corners of
-; the box whose top left is (nameEntryCursor, 7E:A15A), 14 pixels wide and 8 high; requests
+; the box whose top left is (menuSpriteX, menuSpriteY), 14 pixels wide and 8 high; requests
 ; the OAM upload (menuFlags bit 2). JSL (also from the action grid). X = 16-bit.
 NameEntry_DrawCursor:
-    ldy a:.loword(nameEntryCursor)
+    ldy a:.loword(menuSpriteX)
     sty a:.loword(uiScratch)
     .i16
     ldx #$0000
@@ -162,7 +162,7 @@ NameEntry_GetCharUnderCursor:
     asl a
     asl a
     sta a:.loword(uiScratch)
-    lda a:.loword(nameEntryCursor)
+    lda a:.loword(menuSpriteX)
     and #$00FF
     sec
     sbc #$0010
@@ -175,10 +175,10 @@ NameEntry_GetCharUnderCursor:
     lda a:.loword(menuTilemap+582),x
     sec
     beq @done
-    sta a:.loword(uiTemp5)
+    sta a:.loword(pickedCharTopTile)
     inc a
     inc a
-    sta a:.loword(uiTemp6)
+    sta a:.loword(pickedCharBottomTile)
     clc
 @done:
     sep #$20
@@ -191,8 +191,8 @@ NameEntry_ErasePickedChar:
     rep #$20
     .a16
     lda #$0000
-    sta a:.loword(uiTemp5)
-    sta a:.loword(uiTemp6)
+    sta a:.loword(pickedCharTopTile)
+    sta a:.loword(pickedCharBottomTile)
 
 ; Writes the picked character (7E:A1A0 upper, 7E:A1A2 lower tile) into menuTilemap at
 ; tileRow (64 bytes per row) and tileColumn, and requests the tilemap upload. JSL.
@@ -207,9 +207,9 @@ NameEntry_PutPickedChar:
     clc
     adc a:.loword(tileColumn)
     tax
-    lda a:.loword(uiTemp5)
+    lda a:.loword(pickedCharTopTile)
     sta a:.loword(menuTilemap),x
-    lda a:.loword(uiTemp6)
+    lda a:.loword(pickedCharBottomTile)
     sta a:.loword(menuTilemap+64),x
     sep #$20
     .a8
@@ -311,9 +311,9 @@ NewGame_InitState:
     ldx #$0000
     ldy #$0180
 @clearStats:
-    stz a:.loword(actors)+$180,x
-    stz a:.loword(actors+$200+Actor::typeId),x
-    stz a:.loword(actors+$400+Actor::typeId),x
+    stz a:.loword(actors+$180),x
+    stz a:.loword(actors+$380),x
+    stz a:.loword(actors+$580),x
     inx
     dey
     bne @clearStats
@@ -455,14 +455,14 @@ SaveConfirm_Init:
     bne @shiftStatus
 @drawLines:
     lda #$00
-    sta a:.loword(uiLoopCount3)
+    sta a:.loword(savedCharIndex)
     .i16
     ldx #$0000
 @nextCharacter:
     jsr SaveConfirm_PutCharacterLine
-    inc a:.loword(uiLoopCount3)
+    inc a:.loword(savedCharIndex)
     lda #$03
-    cmp a:.loword(uiLoopCount3)
+    cmp a:.loword(savedCharIndex)
     bne @nextCharacter
     jsr SaveConfirm_RenderCharacterLines
     lda a:.loword(saveSlotBits)
@@ -478,7 +478,7 @@ SaveConfirm_Init:
     rtl
 
 ; Builds the text line of saved character 7E:A177 (0-2) of slot fileListSlot at X: when the
-; character is present (actorHead byte 0 = 1) and the slot usable: name, level, HP and
+; character is present (SaveSlot::actorHead0 byte 0 = 1) and the slot usable: name, level, HP and
 ; (not character 0) MP lines; otherwise three empty rows. In/out: X = buffer offset.
 SaveConfirm_PutCharacterLine:
     phx
@@ -486,7 +486,7 @@ SaveConfirm_PutCharacterLine:
     .a16
     jsr Save_GetListSlotOffset
     stx a:.loword(uiTemp)
-    lda a:.loword(uiLoopCount3)
+    lda a:.loword(savedCharIndex)
     and #$00FF
     asl a
     sta a:.loword(uiScratch)
@@ -570,7 +570,7 @@ MenuText_PutSavedName:
     .a16
     jsr Save_GetListSlotOffset
     stx a:.loword(uiTemp)
-    lda a:.loword(uiLoopCount3)
+    lda a:.loword(savedCharIndex)
     and #$00FF
     asl a
     asl a
@@ -626,7 +626,7 @@ MenuText_PutSavedHpLine:
 ; For characters 1 and 2 (7E:A177 not 0): appends "MP" ($A7 $AA), column 12, a space and the
 ; saved MP / max MP.
 MenuText_PutSavedMpLine:
-    lda a:.loword(uiLoopCount3)
+    lda a:.loword(savedCharIndex)
     beq @done
     .a8
     lda #$A7
@@ -923,7 +923,7 @@ Save_LoadSlot:
     phx
     jsl Stub_Party_ResetCombatState
     lda #$FE
-    sta f:ram_7E011F
+    sta f:mapHeaderByte4
     plx
     jsr Save_ReadChecksum
 @done:
@@ -1582,7 +1582,7 @@ FileMenu_DrawSlotList:
     jsr MenuText_EndRow
     jsr MenuText_PutTwoSpaces
     jsr MenuText_PutSpace
-    stz a:.loword(uiLoopCount3)
+    stz a:.loword(savedCharIndex)
     jsr MenuText_PutSavedHp
     .i16
     ldy #$0000
@@ -1814,7 +1814,7 @@ FileMenu_PutLevelMark:
     .a8
     lda #$A6
     sta a:.loword(menuTextBuffer),x
-    stz a:.loword(uiLoopCount3)
+    stz a:.loword(savedCharIndex)
 
 ; Skips one byte, then appends the 2-digit saved level of character 7E:A177.
 MenuText_PutSavedLevelValue:
@@ -1861,7 +1861,7 @@ Save_GetSavedLevel:
     phx
     jsr Save_GetListSlotOffset
     stx a:.loword(uiTemp)
-    lda a:.loword(uiLoopCount3)
+    lda a:.loword(savedCharIndex)
     and #$00FF
     xba
     lsr a
@@ -1884,7 +1884,7 @@ Save_GetSavedHp:
     phx
     jsr Save_GetListSlotOffset
     stx a:.loword(uiTemp)
-    lda a:.loword(uiLoopCount3)
+    lda a:.loword(savedCharIndex)
     and #$00FF
     xba
     lsr a
@@ -1905,7 +1905,7 @@ Save_GetSavedHpMax:
     phx
     jsr Save_GetListSlotOffset
     stx a:.loword(uiTemp)
-    lda a:.loword(uiLoopCount3)
+    lda a:.loword(savedCharIndex)
     and #$00FF
     xba
     lsr a
@@ -1926,7 +1926,7 @@ Save_GetSavedMp:
     phx
     jsr Save_GetListSlotOffset
     stx a:.loword(uiTemp)
-    lda a:.loword(uiLoopCount3)
+    lda a:.loword(savedCharIndex)
     and #$00FF
     xba
     lsr a
@@ -1948,7 +1948,7 @@ Save_GetSavedMpMax:
     phx
     jsr Save_GetListSlotOffset
     stx a:.loword(uiTemp)
-    lda a:.loword(uiLoopCount3)
+    lda a:.loword(savedCharIndex)
     and #$00FF
     xba
     lsr a
@@ -2405,7 +2405,7 @@ Menu_LoadCharacterSprites:
     rts
 
 ; For a usable slot: draws the pictures of the saved characters that are present
-; (actorHead byte 0 = 1): sprite pictures 4, 5, 6.
+; (SaveSlot::actorHead0 byte 0 = 1): sprite pictures 4, 5, 6.
 SaveConfirm_DrawCharacterSprites:
     lda a:.loword(saveSlotBits)
     .a8
@@ -2499,13 +2499,13 @@ SaveConfirm_DrawCharacter2Sprite:
 ; its 8x8 sprites (y = $F8).
 Menu_DrawWideCharacterSprite:
     jsr Menu_LocateCharacterSprite
-    lda a:.loword(nameEntryCursor)
+    lda a:.loword(menuSpriteX)
     pha
     .i16
     ldx #$5FC7
     jsr Menu_PutSprite16x32
     pla
-    sta a:.loword(nameEntryCursor)
+    sta a:.loword(menuSpriteX)
     inc a:.loword(menuSpriteY)
     jsr Menu_PutSprite16x32
     .a8
@@ -2520,7 +2520,7 @@ Menu_DrawWideCharacterSprite:
 ; 7E:A15A, row 7E:A159 (in 8-pixel units). In: X = tile list, Y = OAM offset.
 Menu_PutSprite16x32:
     jsr Menu_PutSprite16x16
-    inc a:.loword(nameEntryCursor)
+    inc a:.loword(menuSpriteX)
     dec a:.loword(menuSpriteY)
     jsr Menu_PutSprite16x16
     rts
@@ -2536,7 +2536,7 @@ Menu_LocateCharacterSprite:
     asl a
     tax
     lda f:Menu_SpritePositions,x
-    sta a:.loword(nameEntryCursor)
+    sta a:.loword(menuSpriteX)
     pla
     and #$0003
     asl a

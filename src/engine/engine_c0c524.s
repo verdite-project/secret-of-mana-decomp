@@ -1133,7 +1133,7 @@ Map_LoadFrame:
     .a8
     .i8
     stz z:stampPlaceCount
-    stz z:ram_7E0017
+    stz z:ram_7E0017                    ; 7E:0017: cleared here only; no reader found in any module
     ldy #$00
     lda [frameListPtr],y
     cmp #$FE

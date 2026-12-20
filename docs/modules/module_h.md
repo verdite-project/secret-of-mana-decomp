@@ -14,7 +14,7 @@ emulator (bit 2 of `$E8` triggers it; bit 0 of `$E8` is the world-map palette fl
 
 ## Entry point
 
-- `Mode7Scene_Run` (C6:4000), JSL from C0:B5B3 (`sub_C0B4FE`, engine_2). It saves the
+- `Mode7Scene_Run` (C6:4000), JSL from C0:B5B3 (`Field_UpdateMapChange`, engine_2). It saves the
   engine's direct page 7E:0020-004F to 7E:1040 with MVN (which leaves DB = $00) and puts it
   back at the end, so the scene can use $20-$4F freely.
 

@@ -4,7 +4,7 @@
 # (sep #$20, sign handling, jsr Math_Multiply8 at 2B85, bpl over the 8-byte negation to the rts).
 seed C2:2B68 m16 x16 t2
 
-# ScriptedObj_IsActionDone (C2:362D) and op $10 (C2:390F) call routines through JMP ($0230) /
+# ScriptedObj_TestActionDone (C2:362D) and op $10 (C2:390F) call routines through JMP ($0230) /
 # JMP ($0233) with JSR; the routines return with RTS (coverage: C2:3635 and C2:3919 follow
 # them). The tracer stopped after those JSRs, leaving the rest as bytes.
 seed C2:3635 m16 x16 t2 entry

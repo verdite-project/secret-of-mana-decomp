@@ -197,7 +197,9 @@ RingMenu_DisableEntries:
 RingMenu_DisableRules:
     .addr .loword(RingMenu_DisableByStatus)
 
-data_D9FD12:
+; Status-mask column of RingMenu_DisableRules (stride 4): RingMenu_DisableByStatus reads it with X = ring * 4.
+; (A label of its own: the jump table the tracer reads at D9:FD10 ends here and cuts the typed rows.)
+RingMenu_DisableRuleMasks:
     .word $C170
     .addr .loword(RingMenu_DisableSpellsByState)
     .word $D1F0
@@ -241,7 +243,7 @@ RingMenu_DisableByStatus:
     lda f:$7E0000+Actor::status-Actor::typeId,x
     sta a:ringTemp
     plx
-    lda f:RingMenu_DisableRules+2,x
+    lda f:RingMenu_DisableRuleMasks,x
     and a:ringTemp
     bne RingMenu_DisableStatusBlocked
     sep #$20

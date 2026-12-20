@@ -3,7 +3,7 @@
 # data (the 26-byte object records of D0:BC34, action scripts) that the tracer cannot follow,
 # and no coverage run has executed it yet.
 
-# The dispatch at C2:6050 (BitingLizard_ChooseIdleList) indexes a 3-entry table by aiMode 0-2;
+# The dispatch at C2:6050 (BitingLizard_ChooseIdleList) indexes a 3-entry table by BossObject::mode 0-2;
 # the tracer read 2 entries and decoded the third ($60B7, BitingLizard_IdleListMode2) as code
 # at C2:6057 (a heuristic seed of seeds.auto.txt).
 tablelen C2:6050 3

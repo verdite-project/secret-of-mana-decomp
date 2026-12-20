@@ -995,7 +995,7 @@ TileAnim2_Setup:
     and #$003F
     asl a
     tax
-    lda f:data_C80602,x
+    lda f:TileAnim2_FramePtrs+2,x
     sec
     sbc f:TileAnim2_FramePtrs,x
     lsr a

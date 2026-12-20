@@ -73,18 +73,18 @@ WindowEdit_SaveColours:
 WindowEdit_PlaceSliders:
     .a8
     lda #$20
-    sta a:.loword(nameEntryCursor)
+    sta a:.loword(menuSpriteX)
     .i16
     ldx #$0001
     lda #$03
 @placeSlider:
     xba
-    lda a:.loword(nameEntryCursor)
+    lda a:.loword(menuSpriteX)
     sta a:.loword(menuOam),x
     inx
     clc
     adc #$10
-    sta a:.loword(nameEntryCursor)
+    sta a:.loword(menuSpriteX)
     lda #$20
     sta a:.loword(menuOam),x
     inx
@@ -569,7 +569,7 @@ Status_DrawFlagSprites:
     lda #$90
     sta a:.loword(menuSpriteY)
     lda #$10
-    sta a:.loword(nameEntryCursor)
+    sta a:.loword(menuSpriteX)
     ldx #$0100
 @nextFlag:
     lda a:.loword(eventFlags+144),y
@@ -588,8 +588,8 @@ Status_DrawFlagSprites:
 @next:
     lda #$0C
     clc
-    adc a:.loword(nameEntryCursor)
-    sta a:.loword(nameEntryCursor)
+    adc a:.loword(menuSpriteX)
+    sta a:.loword(menuSpriteX)
     iny
     cpy #$0008
     bne @nextFlag
@@ -629,7 +629,7 @@ Status_PutSprite16x16:
     sta a:.loword(menuOam+10),x
     inc a
     sta a:.loword(menuOam+14),x
-    lda a:.loword(nameEntryCursor)
+    lda a:.loword(menuSpriteX)
     sta a:.loword(menuOam),x
     clc
     adc #$0008
@@ -1037,11 +1037,11 @@ Menu_PutSkillNibble:
     sep #$20
     .a8
     bcc @highNibble
-    lda a:.loword(actors)+$180,x
+    lda a:.loword(actors+$180),x
     and #$0F
     bra @putDigit
 @highNibble:
-    lda a:.loword(actors)+$180,x
+    lda a:.loword(actors+$180),x
     and #$F0
     lsr a
     lsr a
@@ -1194,7 +1194,7 @@ Status_SwapAttributeValues:
 
 ; Copies Actor byte $180 + Y to the value list at X as a word (high byte 0).
 Status_CopyByteValue:
-    lda a:.loword(actors)+$180,y
+    lda a:.loword(actors+$180),y
     sta a:.loword(statusValues),x
     inx
     stz a:.loword(statusValues),x
@@ -1208,7 +1208,7 @@ Status_CopyTwoBytes:
 
 ; Copies one Actor byte to the value list.
 Status_CopyByte:
-    lda a:.loword(actors)+$180,y
+    lda a:.loword(actors+$180),y
     sta a:.loword(statusValues),x
     inx
     iny
@@ -1959,7 +1959,7 @@ ActionGrid_PlaceLevelCursor:
     adc #$30
     sta a:.loword(menuSpriteY)
     lda #$E3
-    sta a:.loword(nameEntryCursor)
+    sta a:.loword(menuSpriteX)
     rtl
 
 ; Draws the level bar: its height (menuItemCount) is the weapon level + 1 of the equipped
@@ -2071,12 +2071,12 @@ ActionGrid_PlaceCharacterSprite:
     and #$FC
     clc
     adc #$06
-    sta a:.loword(nameEntryCursor)
+    sta a:.loword(menuSpriteX)
     lda a:.loword(menuArgument)
     cmp #$02
     bne @done
     dec a:.loword(menuSpriteY)
-    inc a:.loword(nameEntryCursor)
+    inc a:.loword(menuSpriteX)
 @done:
     rts
 
@@ -2086,7 +2086,7 @@ Menu_PutSprite16x16:
     inc a:.loword(menuSpriteY)
     jsr Menu_PutSprite8x8
     dec a:.loword(menuSpriteY)
-    inc a:.loword(nameEntryCursor)
+    inc a:.loword(menuSpriteX)
     jsr Menu_PutSprite8x8
     inc a:.loword(menuSpriteY)
     jsr Menu_PutSprite8x8
@@ -2101,7 +2101,7 @@ Menu_PutSprite8x8:
     asl a
     sta a:.loword(menuOam),y
     iny
-    lda a:.loword(nameEntryCursor)
+    lda a:.loword(menuSpriteX)
     asl a
     asl a
     asl a
@@ -2575,7 +2575,7 @@ LevelsPage_FinishSprites:
 LevelsPage_InitSprites:
     .a8
     lda #$04
-    sta a:.loword(nameEntryCursor)
+    sta a:.loword(menuSpriteX)
     lda #$01
     sta a:.loword(menuSpriteY)
     lda #$00
@@ -2653,12 +2653,12 @@ LevelsPage_NextIconPosition:
     beq @advance
     lda #$01
     sta a:.loword(menuSpriteY)
-    lda a:.loword(nameEntryCursor)
+    lda a:.loword(menuSpriteX)
     inc a
     inc a
     inc a
     inc a
-    sta a:.loword(nameEntryCursor)
+    sta a:.loword(menuSpriteX)
 @advance:
     inc a:.loword(levelsIconStep)
     rts
@@ -2684,7 +2684,7 @@ LevelsPage_PutIcon:
     asl a
     sta a:.loword(menuOam),x
     inx
-    lda a:.loword(nameEntryCursor)
+    lda a:.loword(menuSpriteX)
     asl a
     asl a
     asl a

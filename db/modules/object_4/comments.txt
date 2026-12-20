@@ -99,7 +99,7 @@ C2:7F54 head   stands at the wall - $40, + $10 and copies its targetSlot and tar
 C2:7F8A head State 3 (hit pause): after 24 frames back to state 2 with script $118 if alive, else state 4, script 0.
 C2:7FB5 head State 4 (dead eye): stands at its place; frees self when the wall is in state 6; goes back to
 C2:7FB5 head   state 1 when its status bit 15 clears (revived by the wall's spell $21).
-C2:7FE5 head On a hit (SetupObj_TakeHitReaction after sub_C2051C): state + 1, sprite script $12E, stateTimer 0,
+C2:7FE5 head On a hit (SetupObj_TakeHitReaction after SetupObj_TakeEntityOffsetHigh): state + 1, sprite script $12E, stateTimer 0,
 C2:7FE5 head   combatEvents bit 7 cleared. Out: carry set when hit.
 C2:8009 head Handler of the right eye: WallFaceEye_RightStates[state].
 C2:801B head State 0 of the right eye: as WallFaceEye_StartLeft, plus SETUPOBJ_HFLIP; caster WallFaceCaster_UpdateRight.
@@ -162,7 +162,7 @@ C2:8528 head Picks a new element 0-2 (random, must differ): Actor absorbFlags / 
 C2:8528 head   LimeSlime_Elements, paletteRowIds+7 and colour row 13 = palette $5B + element (with a 16-step fade
 C2:8528 head   task), sound $86.
 C2:8575 head Elements by LimeSlime::element: word stored at Actor::absorbFlags (absorbFlags, baseElements).
-C2:857D head On a hit (SetupObj_TakeHitReaction after sub_C2051C): state 3, hitFlag = $FFFF, stateTimer 0. Carry set then.
+C2:857D head On a hit (SetupObj_TakeHitReaction after SetupObj_TakeEntityOffsetHigh): state 3, hitFlag = $FFFF, stateTimer 0. Carry set then.
 C2:8597 head targetSlot = farthest character, direction 0-7 to it, mapX / mapY += LimeSlime_StepOffsets[dir].
 C2:85CB head Step per direction 0-7: x, y words (read as two interleaved word columns at +0 and +2).
 C2:85EB head State 2: new thinkDelay, targetSlot = farthest. Lime Slime: 1 in 4 casts one of LimeSlime_LimeSpells,

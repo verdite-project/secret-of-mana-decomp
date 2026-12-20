@@ -9,7 +9,7 @@ C7:5000 head   help text 3, draws the screen, loads the character sprites, draws
 C7:5000 head   character being named (menuArgument), puts the bracket cursor at x $13, y $60 and
 C7:5000 head   starts the name at tile row 3, column $12, with nameLength = 0. JSL.
 C7:503D head Draws the naming cursor: four OAM entries (tile $21, flipped four ways) at the corners of
-C7:503D head   the box whose top left is (nameEntryCursor, 7E:A15A), 14 pixels wide and 8 high; requests
+C7:503D head   the box whose top left is (menuSpriteX, menuSpriteY), 14 pixels wide and 8 high; requests
 C7:503D head   the OAM upload (menuFlags bit 2). JSL (also from the action grid). X = 16-bit.
 C7:507F head Stores the entered name: clears the 12-byte name record of menuArgument at 7E:CC00 + 12 * n,
 C7:507F head   then converts each of the nameLength tiles of the name row (menuTilemap + $D2) back to a
@@ -51,7 +51,7 @@ C7:52AF head   screen, maps the text area, loads the character sprites, fileList
 C7:52AF head   line per character and, for a usable slot, the summary (location, gold, save count, flag
 C7:52AF head   count) and the pictures of the characters saved in the slot being overwritten. JSL.
 C7:530C head Builds the text line of saved character 7E:A177 (0-2) of slot fileListSlot at X: when the
-C7:530C head   character is present (actorHead byte 0 = 1) and the slot usable: name, level, HP and
+C7:530C head   character is present (SaveSlot::actorHead0 byte 0 = 1) and the slot usable: name, level, HP and
 C7:530C head   (not character 0) MP lines; otherwise three empty rows. In/out: X = buffer offset.
 C7:5369 head Renders the 9 rows of character lines to VRAM $70C0 ($180 words per row).
 C7:5386 head Appends two spaces ($80) to the menu text at X.
@@ -173,7 +173,7 @@ C7:5DF9 head Loads the menu sprite graphics: three blocks from banks D5/D6 to VR
 C7:5DF9 head   screen also CC:FE00 and 128 bytes of colours from CC:FD80 (CGRAM $C0); then 3 palettes
 C7:5DF9 head   from C8:1F00 to CGRAM $90 (DB = $C8 for that copy).
 C7:5E95 head For a usable slot: draws the pictures of the saved characters that are present
-C7:5E95 head   (actorHead byte 0 = 1): sprite pictures 4, 5, 6.
+C7:5E95 head   (SaveSlot::actorHead0 byte 0 = 1): sprite pictures 4, 5, 6.
 C7:5EC8 head Draws sprite picture 0 (character 0, naming screen and action grid).
 C7:5ECC head Draws sprite picture 1 (character 1, naming screen and action grid).
 C7:5ED0 head Draws sprite picture 8 (character 0, status screen).

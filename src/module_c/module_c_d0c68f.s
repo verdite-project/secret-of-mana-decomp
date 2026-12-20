@@ -102,7 +102,7 @@ Icons_UploadListDone:
     rtl
 
 ; Turns the 12 ids at 7E:18C0 into entry words at ringEntryWords: D8:FD60 + word
-; D8:FD62 (second group of RingMenu_RingOffsets) + 2 * id; $FF gives $FFFF.
+; D8:FD62 (second group of RingMenu_EntryGroupOffsets) + 2 * id; $FF gives $FFFF.
 Icons_LoadEntryWords:
     sep #$20
     .a8
@@ -1152,6 +1152,7 @@ Spell_GetMenuInfo:
 
 ; Plays sound effect A (sound command 2, operands A, $0F, 0), then PLP / PLA / RTL: the
 ; tail of the RingMenu_Sound* entries, which push A and P first.
+; M/X: the closing pla runs with the caller's widths restored by plp (runtime: every combination).
 RingMenu_PlaySound:
     sep #$20
     .a8
@@ -1176,6 +1177,7 @@ RingMenu_SoundCursor:
     bra RingMenu_PlaySound
 
 ; Sound $0D (refused / cancel). Far; preserves A and P.
+; M/X: pha/php run with the caller's widths (runtime: 16- and 8-bit A); RingMenu_PlaySound undoes them.
 RingMenu_SoundRefuse:
     pha
     php
@@ -1185,6 +1187,7 @@ RingMenu_SoundRefuse:
     bra RingMenu_PlaySound
 
 ; Sound $0E (confirm). Far; preserves A and P.
+; M/X: pha/php run with the caller's widths (runtime: 16- and 8-bit A); RingMenu_PlaySound undoes them.
 RingMenu_SoundConfirm:
     pha
     php
@@ -1203,6 +1206,7 @@ RingMenu_SoundRotate:
     bra RingMenu_PlaySound
 
 ; Sound $2A, ring switch. Far.
+; M/X: pha/php run with the caller's widths (runtime: 16- and 8-bit A); RingMenu_PlaySound undoes them.
 RingMenu_SoundSwitchRing:
     pha
     php
@@ -1310,7 +1314,7 @@ RingMenu_LoadShopEntries:
     sta a:$0000,y
     jmp RingMenu_RotateToCursor
 
-; Ring entries: ringEntryGroup = RingMenu_RingOffsets[ringIndex], the ring's list
+; Ring entries: ringEntryGroup = RingMenu_EntryGroupOffsets[ringIndex], the ring's list
 ; (RingMenu_CollectEntries), $FFFF end, disabled entries marked, rotated to the cursor.
 RingMenu_LoadRingEntries:
     sep #$30
@@ -1371,7 +1375,7 @@ RingMenu_EntryLoaders:
 
 ; Spell list of the spirit under the cursor: the spirit's known-spell bits (7E:E3C8 +
 ; spirit bits 3-5 for character 1, 7E:E5C8 + spirit bits 0-2 for character 2), group
-; RingMenu_SpellGroups[spirit], three RingMenu_AddSpellEntry.
+; RingMenu_SpiritSpellGroups[spirit], three RingMenu_AddSpellEntry.
 RingMenu_LoadSpellEntries:
     lda a:ringCharacter
     .a16
@@ -1974,6 +1978,7 @@ RingMenu_RotateToCursor:
 ; Per frame: when ringFlags bit 2 asks for it (and no target is being chosen), builds the
 ; help line ringHelpText (line break, clear, name of the selected entry, details) and
 ; prints it in the one-line window. Far (RTL); preserves X, Y, P.
+; M/X: phx/phy and ply/plx run with the caller's index width (runtime: 8- and 16-bit).
 RingMenu_UpdateHelpText:
     phx
     phy
@@ -2026,6 +2031,7 @@ RingMenu_UpdateHelpText:
 ; Name code of the help line (ringHelpText+2 code, +3 index): a target's name while
 ; choosing ($57 character name, $54 monster name of its typeId, "All"), the shop item, or
 ; per ring the string of the item / spell / setting / weapon / armour (RingMenu_NameSources).
+; M/X: @storeIndex (D0:D4D9) is jumped to with 16-bit A (D0:D43F, D0:D469) and reached with 8-bit A (D0:D4BC), so ringHelpText+3 is stored as a word or a byte.
 RingMenu_SetNameCode:
     sep #$20
     .a8

@@ -1450,7 +1450,7 @@ Party_StartEntryWalk:
 @fromRight:
     brl Party_EnterFromRight
 @entryKind:
-    brl Party_SetEntryDirection
+    brl Party_SetEntryWalkSpeeds
 @flagEntry:
     and #$02
     bne @flag2
@@ -1520,7 +1520,7 @@ Actor_StartAiIfUncontrolled:
 ; Walk-in modes 5 and up (from Party_StartEntryWalk; A = mode): sets the same xSpeed/ySpeed pair for
 ; all three characters ($0B up, $0C down, $0D left-down, $0E right-up, $0F right-down, any other
 ; left-up) and moveTimer = $0C. It does not go through Party_EnterFrom*.
-Party_SetEntryDirection:
+Party_SetEntryWalkSpeeds:
     rep #$10
     .i16
     ldy #$8200

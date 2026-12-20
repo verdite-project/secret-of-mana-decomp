@@ -130,7 +130,7 @@ C1:CBEA head -$80, -$70), aligned by $0A80/$0A90, plus the map id.
 C1:CCBA head Stores an entity's tile position ($C80A,x) and facing from its actor ($C802,x).
 C1:CCF5 head Far: copies cameraSaveBackup back to cameraSaveState, sets mapId from it and
 C1:CCF5 head clears doorTargetY.
-C1:CD17 head Far: restores cameraX/Y and drawnX/Y from cameraSaveState.
+C1:CD17 head Far: restores cameraX1/Y1/X2/Y2 and drawnX1/Y1/X2/Y2 from cameraSaveState.
 # --- party contacts and weapon hits
 C1:CD4E head Per-frame contact tests between the characters and the objects. Skipped
 C1:CD4E head during map changes and party scripts; the $5C bit 7 mode uses C2:0015.

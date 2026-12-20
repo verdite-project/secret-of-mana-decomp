@@ -659,8 +659,8 @@ C1:2226 head Returns A = $FFFF (continue with the next instruction this frame).
 # data and stale code between the stubs
 C1:000C head Stale far stub (jsr $0040 / rtl), not reached: nothing jumps to C1:000C.
 C1:003C head C1:003C-00FF: stale copies of the handler helpers at C1:0100-01F0 (for example C1:0091-00DA
-C1:003C head repeats C1:0111-015A), reached by nothing. The tier 2/3 routines the tracer found in it keep
-C1:003C head their automatic names.
+C1:003C head repeats C1:0111-015A), reached by nothing. The tier 2/3 routines the tracer found in it are named
+C1:003C head Unused_OldCopy_<original name> after the routine they copy.
 C1:1C34 eol  bit z:$80 tests a stack-frame byte, not the sign of the speed (original slip)
 C1:1C47 eol  same slip for ySpeed
 C1:0085 head C1:0080-00FF is an older copy of C1:0100-017F, byte for byte except the jsr operand ($26E0 instead of

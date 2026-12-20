@@ -1113,7 +1113,7 @@ WallFaceEye_DeadLeft:
     sec
     rts
 
-; On a hit (SetupObj_TakeHitReaction after sub_C2051C): state + 1, sprite script $12E, stateTimer 0,
+; On a hit (SetupObj_TakeHitReaction after SetupObj_TakeEntityOffsetHigh): state + 1, sprite script $12E, stateTimer 0,
 ; combatEvents bit 7 cleared. Out: carry set when hit.
 WallFaceEye_TestHit:
     jsr SetupObj_TakeEntityOffsetHigh
@@ -1943,7 +1943,7 @@ LimeSlime_ChangeElement:
 LimeSlime_Elements:
     .word $0110, $0010, $0810, $0410
 
-; On a hit (SetupObj_TakeHitReaction after sub_C2051C): state 3, hitFlag = $FFFF, stateTimer 0. Carry set then.
+; On a hit (SetupObj_TakeHitReaction after SetupObj_TakeEntityOffsetHigh): state 3, hitFlag = $FFFF, stateTimer 0. Carry set then.
 LimeSlime_TestHit:
     jsr SetupObj_TakeEntityOffsetHigh
     jsr SetupObj_TakeHitReaction

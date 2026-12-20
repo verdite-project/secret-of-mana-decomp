@@ -2675,7 +2675,7 @@ Tropicallo_TestDead:
     clc
     rts
 
-; Carry set (knock-back started) on a hit (sub_C2051C, SetupObj_TakeHitReaction).
+; Carry set (knock-back started) on a hit (SetupObj_TakeEntityOffsetHigh, SetupObj_TakeHitReaction).
 Tropicallo_TestHit:
     jsr SetupObj_TakeEntityOffsetHigh
     jsr SetupObj_TakeHitReaction

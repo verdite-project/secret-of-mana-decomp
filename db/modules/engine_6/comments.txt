@@ -266,7 +266,7 @@ C1:F9E1 head Starts the DMA set up on channel 7.
 C1:F9F2 pre  6 entries: fill value, VRAM address, size
 C1:FA10 head Reads VRAM back into WRAM for the world map: $2C00 (4 KB, high bytes) to 7E:F000, the two
 C1:FA10 head $400-byte tile-number blocks at VRAM $2800 / $3C00 to arrivalTiles (7E:E800) and arrivalTilesShown
-C1:FA10 head (7E:EC00), order swapped by screenEffects bit 7; patches them (sub_C1FAAF), then writes 7E:EC00
+C1:FA10 head (7E:EC00), order swapped by screenEffects bit 7; patches them (World_SyncArrivalBottomRows), then writes 7E:EC00
 C1:FA10 head back to VRAM $2800 (high bytes). Entered with jmp from World_ExpandMode7Tiles.
 C1:FB01 head Far entry of World_LoadPartySpriteTilesBody.
 C1:FB0D head Loads the sprite tiles of the three characters for the world map.

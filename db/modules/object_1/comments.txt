@@ -79,7 +79,7 @@ C2:09B4 head capped at 4: 1 = more than half hp left, 2 = at most 1/2, 3 = at mo
 C2:09B4 head Bigger = more damaged. hp = 0 on a live object would leave mathResult unchanged (divide by zero).
 C2:09D6 head Unreferenced. Classifies the status word of actor slot A masked with Y: bit 15 -> 0, bit 9 -> 1,
 C2:09D6 head bits 0-6 -> 2, bits 7-8 -> 3, bits 10-12 -> 4, bits 13-14 -> 5 (first match), $FFFF if none or status = 0.
-C2:09D6 head In: A = slot (low byte), Y = mask (kept in ram_7E0295).
+C2:09D6 head In: A = slot (low byte), Y = mask (kept in setupScratch).
 C2:0A25 head Unreferenced. A = 0 if actor slot A has a non-zero attackLevel, else $FFFF. In: A = slot (low byte).
 C2:0A47 head Steps the object by xSpeed then ySpeed; a step that hits the map or a character is undone,
 C2:0A47 head and unless A bit 0 is set the object is nudged along the other axis to slide round corners.
@@ -197,7 +197,7 @@ C2:1802 head Script command (word): switches to sprite script n from its start.
 C2:181A head Script command (word): plays sound n (C2:30E3, X = $0F).
 C2:1827 head Script command (byte): sets the frame bank (framePtr+2).
 C2:1834 head Script command: restarts the script from position 0.
-C2:183A head Script command (byte): sets Actor::reaction of the linked actor (linkedSlot) unless it is disabled
+C2:183A head Script command (byte): sets Actor::reaction of the linked actor (targetSlot) unless it is disabled
 C2:183A head (status & $C568) or has an effect running; the byte is skipped either way.
 C2:186C head Script command (dx, dy signed bytes, mirrored by the flip flags): places the linked actor at
 C2:186C head the object's position plus the offset.

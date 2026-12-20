@@ -41,7 +41,7 @@ tablelen C2:D3FE 3               # C2:D3F9 handler: JMP ($D401,X) over D407, D41
 # immediate stored to one of them is the address of code entered with 16-bit A and index.
 immslot C2:0000-C2:A000 $008E m16 x16
 immslot C2:0000-C2:A000 $0090 m16 x16
-# Object_Allocate (C2:0D53) stores X into the new record's $008E (vm hand-off; STA $008E,X at C2:0D9x):
+# SetupObj_Allocate (C2:0D53) stores X into the new record's $008E (vm hand-off; STA $008E,X at C2:0D9x):
 # LDX #handler / JSR $0D53 passes a handler address.
 immarg C2:0D53 X slot=$008E m16 x16
 
@@ -106,7 +106,7 @@ ptrarg C1:F9E1 X bank=$4374
 # static trace had as data or as other instructions.
 seed 01:CF61 m8 x16 t1 entry     # after jsr C1:D12C (C1:CF5E): executed as Mx, so the call returns
 seed 01:CFD0 m8 x16 t1 entry     # after the call at C1:CFCD, executed as Mx
-seed C2:0E21 m16 x16 t1 entry    # after jsr sub_C20F83 (C2:0E1E), executed 2,135 times as mx
+seed C2:0E21 m16 x16 t1 entry    # after jsr SetupObj_CallHandler (C2:0E1E), executed 2,135 times as mx
 seed C2:7EC3 m16 x16 t1          # actor handler, executed as mx (the heuristic had m8)
 tablelen C2:7EC8 5               # observed targets C2:7ED5/7F3C/7F54; the code starts at C2:7ED5
 seed C2:89D1 m16 x16 t1          # actor handler, executed as mx
@@ -150,7 +150,7 @@ ptrarg C0:25F7 $A194 bank=C7
 # return, then indexes Menu_PutSprite8x8 C7:6D44/6D4D (lda f:$C70000,x; runtime reads C7:5FA7-5FB6).
 ptrimm C7:5F39 bank=C7
 # Fx_LoadEffectFar (C1:2E90 -> Fx_LoadEffect C1:37E7): X = entry address in the effect table at
-# DC:F800 (read as data_DCF800 + X - $F800, C1:3809-3810); entries after the code at DC:F927 move.
+# DC:F800 (read as Fx_EffectData + X - $F800, C1:3809-3810); entries after the code at DC:F927 move.
 ptrarg C1:2E90 X bank=DC
 # Setup_RunScript (C2:21B7): A = script address, bank C1 (`lda #$00C1 / sta setupScriptPtr+2`).
 ptrarg C2:21B7 A bank=C1

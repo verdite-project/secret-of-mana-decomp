@@ -11,7 +11,7 @@ D0:C856 head Uploads 12 icons and their palettes for another screen (status / fo
 D0:C856 head   bank C7, through C0:6409). In: X = VRAM word address, icon ids at ringEntrySprites
 D0:C856 head   (7E:18C0), $FF = blank. Far; saves P, DB, D.
 D0:C86C head Turns the 12 ids at 7E:18C0 into entry words at ringEntryWords: D8:FD60 + word
-D0:C86C head   D8:FD62 (second group of RingMenu_RingOffsets) + 2 * id; $FF gives $FFFF.
+D0:C86C head   D8:FD62 (second group of RingMenu_EntryGroupOffsets) + 2 * id; $FF gives $FFFF.
 D0:C8A3 head Uploads the 12 icons of ringEntryWords to iconVramAddr (8 on a row, then the next
 D0:C8A3 head   tile row), builds their palettes (Icons_BuildPalettes) and copies 128 bytes of
 D0:C8A3 head   spritePaletteShadow+$80 to CGRAM $C0 by DMA channel 5.
@@ -74,11 +74,15 @@ D0:CEBF head Spell record of A (64 bytes at D0:2AA0): menuSpellCost = byte $3F, 
 D0:CEBF head   byte $38. Out: A = ringSelectedId. Far (RTL).
 D0:CEDF head Plays sound effect A (sound command 2, operands A, $0F, 0), then PLP / PLA / RTL: the
 D0:CEDF head   tail of the RingMenu_Sound* entries, which push A and P first.
+D0:CEDF head M/X: the closing pla runs with the caller's widths restored by plp (runtime: every combination).
 D0:CEF8 head Sound $0C (cursor). Far; preserves A and P.
 D0:CF00 head Sound $0D (refused / cancel). Far; preserves A and P.
+D0:CF00 head M/X: pha/php run with the caller's widths (runtime: 16- and 8-bit A); RingMenu_PlaySound undoes them.
 D0:CF08 head Sound $0E (confirm). Far; preserves A and P.
+D0:CF08 head M/X: pha/php run with the caller's widths (runtime: 16- and 8-bit A); RingMenu_PlaySound undoes them.
 D0:CF10 head Sound $29, played at the end of each rotation step. Far.
 D0:CF18 head Sound $2A, ring switch. Far.
+D0:CF18 head M/X: pha/php run with the caller's widths (runtime: 16- and 8-bit A); RingMenu_PlaySound undoes them.
 D0:CF20 head Sound $2B, ring switch in state 3. Far.
 D0:CF28 head Sound $2C, paid in a shop. Far.
 D0:CF30 head Sound $4B, start of the equipment swap animation. Far.
@@ -88,14 +92,14 @@ D0:CF48 head Loads the entries of the current ring into ringEntryWords: cursor 0
 D0:CF48 head   the buy shop from the shop list, else per ring. Far (RTL).
 D0:CF61 head Buy shop entries: one RingMenu_Entries word per id of the shop list (at most 12,
 D0:CF61 head   $FF ends), then RingMenu_RotateToCursor.
-D0:CF9C head Ring entries: ringEntryGroup = RingMenu_RingOffsets[ringIndex], the ring's list
+D0:CF9C head Ring entries: ringEntryGroup = RingMenu_EntryGroupOffsets[ringIndex], the ring's list
 D0:CF9C head   (RingMenu_CollectEntries), $FFFF end, disabled entries marked, rotated to the cursor.
 D0:CFC1 head Builds the entry list of the ring through RingMenu_EntryLoaders, or the spell list of
 D0:CFC1 head   a spirit (ringModeFlags bit 7). The sell shop lists nothing on rings 1-3.
 D0:CFEC head Entry loaders per ring: items, spirits, settings, weapons, armour x3.
 D0:CFFA head Spell list of the spirit under the cursor: the spirit's known-spell bits (7E:E3C8 +
 D0:CFFA head   spirit bits 3-5 for character 1, 7E:E5C8 + spirit bits 0-2 for character 2), group
-D0:CFFA head   RingMenu_SpellGroups[spirit], three RingMenu_AddSpellEntry.
+D0:CFFA head   RingMenu_SpiritSpellGroups[spirit], three RingMenu_AddSpellEntry.
 D0:D058 head Adds spell entry X/2 of the group when bit 0 of A is set: entry word (bit 7 of the low
 D0:D058 head   byte moved to the flags high byte), disabled when RingMenu_CheckSpellCost fails.
 D0:D058 head   Out: A >> 1 (next bit), 7E:184F + 1.
@@ -123,9 +127,11 @@ D0:D319 head   the end.
 D0:D397 head Per frame: when ringFlags bit 2 asks for it (and no target is being chosen), builds the
 D0:D397 head   help line ringHelpText (line break, clear, name of the selected entry, details) and
 D0:D397 head   prints it in the one-line window. Far (RTL); preserves X, Y, P.
+D0:D397 head M/X: phx/phy and ply/plx run with the caller's index width (runtime: 8- and 16-bit).
 D0:D3F0 head Name code of the help line (ringHelpText+2 code, +3 index): a target's name while
 D0:D3F0 head   choosing ($57 character name, $54 monster name of its typeId, "All"), the shop item, or
 D0:D3F0 head   per ring the string of the item / spell / setting / weapon / armour (RingMenu_NameSources).
+D0:D3F0 head M/X: @storeIndex (D0:D4D9) is jumped to with 16-bit A (D0:D43F, D0:D469) and reached with 8-bit A (D0:D4BC), so ringHelpText+3 is stored as a word or a byte.
 D0:D530 head Adds the list position of the entry at the cursor (wrapping) to A.
 D0:D564 head Per ring: offset of its inventory list in 7E:CC00 and the string base of its names.
 D0:D576 head Opens the one-line text window (RingMenu_WindowCodes [open]) in the field menu after
@@ -205,6 +211,8 @@ D9:FCC1 head Marks unusable entries disabled (ringEntryFlags $4000): forge: weap
 D9:FCC1 head   their limit; field rings: all entries when the character's status matches the ring's
 D9:FCC1 head   mask (RingMenu_DisableRules), weapons, settings per entry (RingMenu_SettingStatusMasks).
 D9:FD10 head Per ring (X = ring * 4): handler, status mask.
+D9:FD12 head Status-mask column of RingMenu_DisableRules (stride 4): RingMenu_DisableByStatus reads it with X = ring * 4.
+D9:FD12 head (A label of its own: the jump table the tracer reads at D9:FD10 ends here and cuts the typed rows.)
 D9:FD2C head Magic ring: everything disabled when actor byte $60 has bits 5-7 set (other than $40).
 D9:FD46 head Disables all entries when the character's status & the ring's mask; else per ring.
 D9:FD82 head Weapon ring: disables weapons worn by another character that is busy (actor byte $1C)

@@ -38,7 +38,6 @@ D0:C98F MENU_RESULT_SCREEN
 # table columns
 D0:CECD Stats_Spells+$3F
 D0:CED4 Stats_Spells+$38
-D9:FD54 RingMenu_DisableRules+2
 # review-b: inventory offsets count from 7E:CC00 (start of the saved block); written relative to inventoryHead
 D0:D1DF inventoryHead-$24
 D0:D244 inventoryHead-$24

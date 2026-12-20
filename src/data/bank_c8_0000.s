@@ -7,7 +7,7 @@
 .segment "BANK_C8"
 
 .export Map_ScrollPresets, Map_DisplaySettings, SplitScreen_Tables, SplitScreen_Tiles, TileAnim_Sets
-.export TileAnim_Entries, TileAnim2_FramePtrs, data_C80602, PaletteAnim_Data, PaletteAnim_Offsets
+.export TileAnim_Entries, TileAnim2_FramePtrs, PaletteAnim_Data, PaletteAnim_Offsets
 .export PaletteAnim_Entries, Pal_Sprites, Map_NpcPaletteSets, Map_Doors, Map_TriggerPointers
 .export Map_FramePointers, Map_ObjectPointers
 
@@ -36,8 +36,6 @@ TileAnim_Entries:
 ; reads entry n and entry n + 1 (the second read names C8:0602 directly, hence data_C80602).
 TileAnim2_FramePtrs:
     .addr .loword(TileAnim2_Frames)
-
-data_C80602:
     .addr .loword(TileAnim2_Frames+6)
     .addr .loword(TileAnim2_Frames+10)
     .addr .loword(TileAnim2_Frames+18)

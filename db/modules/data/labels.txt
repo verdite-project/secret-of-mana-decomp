@@ -1,4 +1,5 @@
 # data: labels
+D0:BB24 table   SetupGfx_PaletteAddrs
 D8:FF16 data    RingMenu_DiscardEntryWord
 C8:0600 table   TileAnim2_FramePtrs
 C9:FFE1 table   CreditsDup_StepHandlers
