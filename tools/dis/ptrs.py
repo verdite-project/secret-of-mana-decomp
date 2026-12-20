@@ -226,6 +226,8 @@ class Finder:
                 mn = OPS[pi.op][0]
                 if src is None and pi.op == ldop and pi.ln == 3:
                     src = pi
+                elif src is None and reg in ("X", "Y") and mn == "TA" + reg:
+                    ldop = 0x69                        # `adc #base / tay`: the immediate is the base
                 elif aimm is None and pi.op in (0xA9, 0x09) and bank.startswith("A."):
                     aimm = pi
                 elif aimm is None and mn in CHANGES["A"] and mn != "XBA" and bank.startswith("A."):

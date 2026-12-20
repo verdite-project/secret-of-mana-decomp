@@ -113,3 +113,8 @@ seed C2:89D1 m16 x16 t1          # actor handler, executed as mx
 tablelen C2:89D6 4               # observed targets C2:89E1/89F2/8A19/8A53; code starts at C2:89E1
 seed C2:8138 m16 x16 t1          # observed target of the handler jump at C2:0F8E (jmp ($0276))
 nobranch 01:CFD6                 # bne after rep #$20 would reach C1:D017 with 16-bit A; never taken in the harness runs (D017 only seen as Mx)
+# Pointer arguments found by the argument scan (an address immediate in X/Y and a ROM bank in A
+# right before the call; the callee dereferences X/Y under DB = A or stores them as a pointer):
+ptrarg 01:C599 Y bank=A.lo       # Gfx_ExpandTilesForActor: phb / pha / plb, then lda $0001,y ...
+ptrarg 7E:A090 X bank=A.lo       # title picture stream: sta $03 / stx $01, read as [$01],y
+ptrarg 7E:A12E Y bank=A.lo       # stores Y/A as a long pointer into a 7F record (caller: adc #$E536 / tay)
