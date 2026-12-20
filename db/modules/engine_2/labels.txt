@@ -1,0 +1,122 @@
+# engine_2 (C0:A462-D1FE, runs in bank $00): the two world overview screens (globe and flat
+# map), the field main loop and its NMI/IRQ handlers, pad-to-party control, controller
+# character assignment, map loading, layer assembly and tilemap streaming.
+# Evidence: docs/modules/engine_2.md, docs/handoff/maps.md, docs/formats/maps.md.
+# --- world overview: globe (Mode 7)
+C0:A5CC routine Globe_Show
+C0:A615 routine Globe_ClearMap
+C0:A638 routine Globe_InstallNmi
+C0:A646 routine Globe_NmiTrampoline
+C0:A64A routine Globe_Nmi
+C0:A691 routine Globe_NmiSetMatrix
+C0:A6D4 routine Globe_NmiFade
+C0:A6F5 routine Globe_NmiUploadMap
+C0:A733 routine Globe_Run
+C0:A7D8 routine Globe_HandleInput
+C0:A841 routine Globe_InitPpu
+C0:A9E1 routine Globe_CalcMatrix
+C0:AA14 routine Globe_DrawMap
+C0:AAD2 routine Globe_BuildRowTables
+# --- world overview: flat map (BGMODE 3)
+C0:ABB3 routine FlatMap_Show
+C0:AC14 routine FlatMap_InstallNmi
+C0:AC22 routine FlatMap_NmiTrampoline
+C0:AC26 routine FlatMap_Nmi
+C0:AC49 routine FlatMap_NmiFade
+C0:AC5E routine FlatMap_Run
+C0:AC95 routine FlatMap_HandleInput
+C0:AD17 routine FlatMap_InitPpu
+C0:ADE3 routine FlatMap_ShowLowerHalf
+C0:ADF0 routine FlatMap_ShowUpperHalf
+C0:ADF9 entry   FlatMap_UploadHalf
+C0:AE35 routine FlatMap_RenderAll
+C0:AE43 entry   FlatMap_RenderRows
+C0:AE96 routine FlatMap_RenderBlockRow
+C0:AFA3 routine FlatMap_WaitNmi
+C0:AFAE routine FlatMap_Build
+C0:AFC4 routine FlatMap_SaveVram
+C0:AFF9 routine FlatMap_RenderTopRows
+C0:B00D routine FlatMap_ClearVram
+# --- field main loop
+C0:B03F routine Field_RunMainLoop
+C0:B08C routine Field_RunFrame
+C0:B0D3 routine Field_RunPhaseTask
+C0:B136 routine Field_HandleMenuButtons
+C0:B24A routine Actor_StartAttack
+C0:B287 routine Actor_StartAttackFar
+C0:B2F6 routine Hud_ClearCharacterRecord
+C0:B4FE routine Field_UpdateMapChange
+C0:B69C routine Field_ApplyPads
+C0:B710 routine Field_PadToActor
+C0:B799 routine Field_HandleActionButtons
+C0:B851 routine Field_TryTalk
+C0:B9C5 routine Door_StartTransition
+C0:BB11 routine Field_QueueActorSound
+C0:BC01 routine Map_RequestLoad
+C0:BC0B routine Map_Load
+C0:BC85 routine Map_InstallInterruptVectors
+C0:BC93 routine Field_NmiTrampoline
+C0:BC97 routine Field_IrqTrampoline
+C0:BC9B routine Field_ClearDirectPage
+C0:BCAB routine Oam_HideUnused
+C0:BCCC routine Oam_BeginFrame
+# --- controller / character assignment
+C0:BCF3 routine Controller_SwitchCharacter
+C0:BD3D routine Controller_TakeCharacter
+C0:BD7D entry   Controller_TakeCharacterFinish
+C0:BD91 routine Controller_ReleaseCharacter0
+C0:BD98 routine Controller_ReleaseCharacter1
+C0:BD9F routine Controller_ReleaseCharacter2
+C0:BDA4 entry   Controller_ReleaseActor
+C0:BDB0 routine Actor_RestartAi
+C0:BDBB routine Controller_ToggleCharacterFar
+C0:BDC5 routine Controller_ToggleCharacter
+C0:BDD0 routine Controller_ReassignCharacter
+C0:BEAA routine Trigger_SetupForMap
+C0:BEFC routine Field_OpenRingMenu
+C0:BF38 routine Hud_DrawControllerMarks
+C0:BF73 routine Hud_DrawControllerMark
+C0:BFA2 routine RingMenu_ScrollCamera
+C0:C037 routine Camera_StepAndRedraw
+# --- field NMI / IRQ
+C0:C0A8 routine Field_Nmi
+C0:C170 routine Field_NmiSetScroll
+C0:C1CF routine Field_Irq
+C0:C1E7 routine Field_NmiDialogueWindow
+C0:C238 routine Field_NmiUploadHudAndTiles
+C0:C42C routine Field_NmiRestoreBgPalette
+# --- map load
+C0:C45D routine Map_HeaderByte3Stub
+C0:C45E routine Map_ReloadTileGraphics
+C0:C481 routine Map_LoadHeader
+C0:C524 routine Map_LoadNpcPalettes
+C0:C568 routine Map_CopySpritePalette
+# --- tilemap streaming
+C0:C59F routine Map_UpdateScrollRequests
+C0:C692 routine Map_UploadTilemapStrips
+C0:C7C3 routine Map_BuildRequestedRows
+C0:C7CD entry   Map_BuildRowsDone
+C0:C7E3 routine Map_BuildRows
+C0:C820 routine Map_BuildPendingRow
+C0:C859 routine Map_BuildRowLayer1
+C0:C8EF routine Map_BuildRequestedColumns
+C0:C8F9 entry   Map_BuildColumnsDone
+C0:C908 routine Map_BuildColumns
+C0:C945 routine Map_BuildColumnLayer1
+C0:C9E6 routine Map_DrawFirstScreenFar
+C0:C9EA routine Map_BuildLayers
+C0:CA71 routine Map_DrawFirstScreen
+C0:CAC6 routine Map_AdvanceDrawRow
+C0:CAFF routine Map_RefreshLayersFar
+C0:CB27 routine Map_RefreshLayers
+C0:CB43 routine Map_DrawScreen
+C0:CB8C routine Map_DrawScreenFar
+C0:CB90 routine Map_LoadFrames
+C0:CBC2 routine Map_ClearStampTable
+C0:CBD1 routine Map_LoadFrame
+C0:CC72 routine Map_DrawPiece
+C0:CD93 routine Map_DecodePieceTokens
+C0:D037 routine Map_NumberTriggerTiles
+C0:D0C2 routine Map_BuildRowLayer2
+C0:D158 routine Map_BuildColumnLayer2
+C0:D1F9 routine Camera_Move

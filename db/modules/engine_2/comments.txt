@@ -1,0 +1,164 @@
+# engine_2 routine headers. Overview: docs/modules/engine_2.md; the frame model is in
+# docs/modules/engine_1.md.
+C0:A462 head Field overlay state machine on $52 (called every field frame from Field_RunFrame).
+C0:A462 head It scrolls BG3 ($3E/$40), builds a table at 7F:FF00 from C6:7400/C6:7520 that
+C0:A462 head Field_NmiUploadHudAndTiles uploads, and in state 5 sets mapChangeState = $80
+C0:A462 head (enter the world map) and fades out. Purpose of the sequence not settled.
+C0:A5CC head World overview, globe view (Start during flight). Forces blank, Globe_InitPpu
+C0:A5CC head (BGMODE 7), installs Globe_Nmi in place of the world-map NMI (the old vector
+C0:A5CC head is kept on the stack), draws the map and runs Globe_Run.
+C0:A615 head Clears the globe map buffer and recomputes the rotation matrix (Globe_CalcMatrix).
+C0:A638 head Copies the jml at Globe_NmiTrampoline to nmiVector ($0100).
+C0:A646 head Data: jml Globe_Nmi, copied to $0100 by Globe_InstallNmi; never executed here.
+C0:A64A head Globe NMI: Mode 7 matrix, fade, map upload, then C2:A801.
+C0:A691 head NMI part: writes M7A-M7D and the centre from the values of Globe_CalcMatrix.
+C0:A6D4 head NMI part: steps the INIDISP brightness towards the target (fade in / out).
+C0:A6F5 head NMI part: DMA of the rebuilt globe rows to VRAM.
+C0:A733 head Globe main loop: input, matrix, wait for NMI; L/R switches to FlatMap_Show, B
+C0:A733 head returns to the flight with the saved NMI vector.
+C0:A7D8 head Globe input: reads the pad and updates the globe angle used by Globe_CalcMatrix.
+C0:A841 head PPU set-up for the globe: BGMODE 7, Mode 7 tile data, palette, DMA channel 4
+C0:A841 head parameters from C0:A92A.
+C0:A9E1 head Rotation / scale matrix of the globe from the current angle.
+C0:AA14 head Draws the visible part of the world map onto the globe.
+C0:AAD2 head Builds the per-row lookup tables used by Globe_DrawMap.
+C0:ABB3 head World overview, flat map (BGMODE 3). Same shape as Globe_Show: blank, PPU set-up,
+C0:ABB3 head FlatMap_Nmi installed, map rendered to VRAM, FlatMap_Run.
+C0:AC14 head Copies the jml at FlatMap_NmiTrampoline to nmiVector ($0100).
+C0:AC22 head Data: jml FlatMap_Nmi, copied to $0100 by FlatMap_InstallNmi.
+C0:AC26 head Flat map NMI: fade step and the half-screen scroll.
+C0:AC49 head NMI part: brightness step towards the target.
+C0:AC5E head Flat map main loop; L/R switches to Globe_Show, B returns to the flight.
+C0:AC95 head Flat map input: chooses between the upper and the lower half of the map.
+C0:AD17 head PPU set-up for the flat map: BGMODE 3 (256-colour BG1).
+C0:ADE3 head Scrolls to the lower half of the map.
+C0:ADF0 head Scrolls to the upper half of the map.
+C0:AE35 head Renders the whole flat map into VRAM, a block row at a time.
+C0:AE96 head Renders one row of 8x8 blocks of the flat map from the world map rows.
+C0:AFA3 head Requests an NMI and waits for it.
+C0:AFAE head Builds the flat map: saves VRAM it overwrites, clears it, renders the rows.
+C0:AFC4 head Saves the VRAM area used by the flat map so the flight can be restored.
+C0:AFF9 head Renders the first block rows (shown while the rest is built).
+C0:B00D head Clears the VRAM area used by the flat map.
+C0:B03F head Field main loop (entered with jmp; never returns). S = $01FF, sei,
+C0:B03F head Screen_ForceBlank, Field_ClearDirectPage, Map_Load, C0:E9F8, Trigger_SetupForMap;
+C0:B03F head waits for vblank, NMITIMEN = $B1 (NMI + V/H IRQ + auto pad read), then per frame:
+C0:B03F head Field_RunFrame, nmiRequest bit 0 and wait for Field_Nmi to clear it, then
+C0:B03F head fieldFramePhase = (fieldFramePhase + 1) mod 5.
+C0:B08C head One field frame, in this order: C2:C786; Event_UpdateFar (when an event runs,
+C0:B08C head only in phase 3); Oam_BeginFrame; the $52 overlay (C0:A462);
+C0:B08C head Screen_UpdateEffects; C0:DB1E; Joy_Poll; Field_ApplyPads; C0:D5C0;
+C0:B08C head Field_UpdateMapChange; Map_UpdateScrollRequests; C1:B033; C1:BFE0; C2:BAD6;
+C0:B08C head C0:EB06; Field_RunPhaseTask; C0:E38E; Oam_HideUnused.
+C0:B0D3 head Spreads the slower jobs over the 5 phases: 0 C0:FC8C + C0:E8D7, 1 C0:B102 +
+C0:B0D3 head C0:FCB5, 2 C0:FCDE + Field_HandleMenuButtons, 3 C0:F4AB, 4 C2:C820 (when $2A)
+C0:B0D3 head then C0:F1AE.
+C0:B136 head Menu buttons of each controller, run in phase 2: opens the ring menu
+C0:B136 head (Field_OpenRingMenu) or changes the controller's character (Controller_ToggleCharacter).
+C0:B24A head Starts an attack for actor X when it is idle (+$60, +$61, +$1C all zero):
+C0:B24A head +$30 = $FF, +$1C = $80, stops it, direction from C1:E40E to +$11, then
+C0:B24A head C1:CA04 (through C0:B313).
+C0:B287 head Far entry (jml from Ai_RunAndApplyAction for AI_ACTION_ATTACK) with DB = 0.
+C0:B2F6 head Resets the HUD record of the character in X (hudCharacters + 16 * n).
+C0:B4FE head Per-frame map-change handling: debug ($2B), screen shake, queuedSound; then
+C0:B4FE head mapChangeFlags bit 2 (Mode 7 scene, then restart), mapChangeState bit 7 (to the
+C0:B4FE head world map), bit 6 (door: Door_StartTransition), bit 5 (C0:B9B6); then the
+C0:B4FE head party trigger tiles: tile under an actor >= firstTriggerTile runs the map's
+C0:B4FE head trigger word through Event_TriggerFar with eventTriggerActor = that actor.
+C0:B69C head Feeds each controller's pad to the actors it drives (controllerCharMask).
+C0:B710 head Converts one pad word to movement / facing of actor X.
+C0:B799 head Action buttons of each controller's character: C0:B330 / C0:B21C per button,
+C0:B799 head B (bit 3 of controllerNewButtons) interacts through Field_TryTalk.
+C0:B851 head Looks for an object in front of actor X and runs its interaction (map object
+C0:B851 head record bytes 6-7: action id and interaction type).
+C0:B9C5 head Door transition by doorMode & $1F: 0 immediate fade, $1F immediate restart,
+C0:B9C5 head 1-4 walk out in a direction, $1E special.
+C0:BB11 head Queues sound A in queuedSound with the pan ($0118/$0119) from the screen x of
+C0:BB11 head actor X.
+C0:BC01 head Fade_OutFast, then mapChangeState = $81 (load the map in mapId).
+C0:BC0B head Loads map mapId: Map_InstallInterruptVectors, Map_LoadHeader, Map_BuildLayers,
+C0:BC0B head C2:AA5C, C1:FD4E, C2:A6C5, C1:DC8F, C0:DCDC, C1:E0D7, C0:E355, then BG1 scroll and
+C0:BC0B head the IRQ line.
+C0:BC85 head Copies the two jml at Field_NmiTrampoline / Field_IrqTrampoline to nmiVector.
+C0:BC93 head Data: jml Field_Nmi, copied to $0100.
+C0:BC97 head Data: jml Field_Irq, copied to $0104.
+C0:BC9B head Clears direct page $02-$CF.
+C0:BCAB head Moves the OAM entries from oamIndex to the end of oamBuffer off screen.
+C0:BCCC head Starts the frame's sprite list: oamIndex = 0, clears oamHighBuffer, and runs
+C0:BCCC head Fx_UpdateFieldEffectFar when event flag $F7 is set.
+C0:BCF3 head Select on controller Y: gives the controller the next free character.
+C0:BD3D head Gives character X to controller Y if it is alive and free (status, +$2C, +$8C):
+C0:BD3D head sets controllerCharMask, actor controllerMask, takes it from the old controller,
+C0:BD3D head restarts the AI of a released actor, redraws the marks. Carry set on success.
+C0:BD7D head Shared tail (also jumped to from C2:8136).
+C0:BD91 head Releases character 0 from every controller and hands it back to its AI.
+C0:BD98 head Same for character 1.
+C0:BD9F head Same for character 2.
+C0:BDB0 head Restarts the AI of actor X for its typeId (Ai_StartFar).
+C0:BDBB head Far entry of Controller_ToggleCharacter (DB = 0). Called from Joy_ReadHardware
+C0:BDBB head (multitap change), C1:939C and Event_OpPartyRemove.
+C0:BDC5 head Controller X takes or drops a character (skipped while controllerCharMask,x is
+C0:BDC5 head negative), then Hud_DrawControllerMarks.
+C0:BDD0 head A = controller's character: drops it (if another controller still drives
+C0:BDD0 head someone), or, with none, takes the first character C2:B59D / C2:B5C9 allow.
+C0:BEAA head After a map load: firstTriggerTile = $C0 - (mapHeaderFlags & 3); runs the first
+C0:BEAA head trigger word of the map when mapHeaderFlags bit 2 is set.
+C0:BEFC head Opens the ring menu for actor Y: waits a frame, RingMenu_ScrollCamera (carry
+C0:BEFC head clear), C0:E32C, C1:CB38 (the menu), C0:E355, then scrolls back.
+C0:BF38 head Draws the controller number above each HUD record (BG3 tiles at $5Bxx).
+C0:BF73 head One HUD controller mark: tile $21-$23 for controller 1-3, $16 for none.
+C0:BFA2 head Carry clear: moves the camera down so no party member is above screen y $64
+C0:BFA2 head (room for the ring); carry set: moves it back by the saved amount ($1F).
+C0:C037 head One camera step of A pixels (cameraStepY), redraw of strips and sprites, NMI wait.
+C0:C059 head Runs when lastDoor = $80FF: Party_WrapX, then 128 frames of camera steps with
+C0:C059 head the party facing 8. Purpose not settled.
+C0:C0A8 head Field NMI (through $0100). INIDISP forced blank, HDMA off; BGMODE/TM from
+C0:C0A8 head bgModeShadow/tmShadow when bit 2 of bgModeShadow; CGRAM DMA when nmiRequest &
+C0:C0A8 head 5 or the dialogue path; OAM DMA when nmiRequest & 9; with bit 0: frameCounter++,
+C0:C0A8 head Map_UploadTilemapStrips, Field_NmiUploadHudAndTiles, C1:950D, Field_NmiSetScroll;
+C0:C0A8 head then Field_NmiDialogueWindow, HDMAEN, INIDISP = brightness, nmiRequest = 0.
+C0:C170 head Writes BG1-BG3 scroll registers from the scroll variables and the shake bits.
+C0:C1CF head Field IRQ (through $0104): at the IRQ line switches to BGMODE 9 (BG3 priority)
+C0:C1CF head and TM = $14, for the HUD / dialogue band.
+C0:C1E7 head Dialogue VRAM request (Stub_Dialogue_UploadVram), then sets up the HDMA window
+C0:C1E7 head channels 0/1 for the dialogue box when it opens.
+C0:C238 head NMI uploads: HUD character tiles, the $52 overlay table, animated tiles
+C0:C238 head (tileAnimFlags), the second tile animation list at 7F:8200.
+C0:C42C head Restores BG palette colours 1-7 from bgPaletteCopy.
+C0:C45D head Handler of map header byte 3 (empty).
+C0:C45E head Far: reloads the tile graphics of map mapId (Screen_ReloadState).
+C0:C481 head Reads the 8-byte header of map mapId from Map_ObjectPointers and runs each
+C0:C481 head byte's handler; stores the object list address and count in 7E:E802 / E800.
+C0:C524 head Header byte 7: mapEntityMode, then four NPC palettes from Map_NpcPaletteSets.
+C0:C568 head Copies sprite palette A (30 bytes from C8:1000) to spritePaletteShadow and
+C0:C568 head spritePaletteCopy at Y.
+C0:C59F head Compares the cameras with drawn* in 16-pixel steps and sets rowDrawRequest /
+C0:C59F head columnDrawRequest (bits 0-1 layer 1, 2-3 layer 2), then builds the strips.
+C0:C692 head NMI: DMA of the built strips: columns (VMAIN $81) from 7F:D200/D280, rows
+C0:C692 head (VMAIN $80, split at the 32-tile wrap) from 7F:D000/D100.
+C0:C7C3 head Builds the requested rows, or a pending row when none is requested.
+C0:C7E3 head Row requests: layer 1 row (Map_BuildRowLayer1), layer 2 row (Map_BuildRowLayer2).
+C0:C820 head Builds the row queued in pendingRowFlags / pendingRowOffset.
+C0:C859 head Builds one layer 1 row of tilemap words in 7F:D000 / D044 from the metatiles.
+C0:C8EF head Builds the requested columns.
+C0:C908 head Column requests: layer 1 and layer 2.
+C0:C945 head Builds one layer 1 column of tilemap words in 7F:D200.
+C0:C9E6 head Far entry of Map_DrawFirstScreen (Screen_ReloadState).
+C0:C9EA head Assembles the layers (Map_LoadFrames, Map_NumberTriggerTiles) and centres the
+C0:C9EA head camera on the door target (or C1:CD17 when mapChangeFlags bit 7).
+C0:CA71 head Draws the first 16 rows of both layers with the display off.
+C0:CAC6 head Moves the row being drawn 16 pixels down (both layers).
+C0:CAFF head Far (event ops $0A and $41): saves $20-$2F, Map_RefreshLayers, restores.
+C0:CB27 head Carry set: rebuilds the layers of the map; carry clear: draws one piece. Then
+C0:CB27 head Map_DrawScreen.
+C0:CB43 head Redraws the screen with the display on, a row per NMI.
+C0:CB8C head Far entry of Map_DrawScreen.
+C0:CB90 head Runs each 5-byte frame of map mapId from Map_FramePointers through Map_LoadFrame.
+C0:CBC2 head Zeroes the stamp table 7F:FF00-FFFF.
+C0:CBD1 head One frame: layer marker, event flag range test, destination, Map_DrawPiece.
+C0:CC72 head Draws piece A (10 bits) into the current layer; the first piece sets the size.
+C0:CD93 head Token decoder of the piece format (docs/formats/maps.md).
+C0:D037 head Gives every trigger metatile on both layers its own tile number from $C0 up.
+C0:D0C2 head Builds one layer 2 row in 7F:D100 / D144.
+C0:D158 head Builds one layer 2 column in 7F:D280.
+C0:D1F9 head Moves the camera by cameraStepX / cameraStepY (code at C0:DA81).
