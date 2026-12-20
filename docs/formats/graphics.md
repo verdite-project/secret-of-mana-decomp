@@ -87,6 +87,8 @@ every 16-bit value survives.
 | `C6:7E00-7FC0` | world map palette, 224 colours | `C1:F90A` |
 | `C6:75B0-75D0` | 16 colour words; the first 15 are copied to `7E:0602` when bit 0 of `$E8` is set | `C1:F62D` |
 | `D2:DB80-DBB0`, `D2:DBC0-DBF6` | menu/window colours | `C0:2010` reads `D2:DBC0` |
+| `C8:1000-2DFF` | 256 sprite palettes of 15 colours (`Pal_Sprites`, `sprites/palettes_C81000`) | `Actor_LoadPaletteById` (`C1:D90D`): `C8:1000 + 30 * n`; animation command `$B0`, palette cycles `$C8-$CF` |
+| `D1:F600-FFFF` | 256 colour sets of 5 colours (`Anim_ColorSets`, `sprites/colorsets_D1F600`) | `Actor_LoadColorSet` (`C1:859B`), `Actor_StepPaletteCycle2` (`C0:EDD7`): `D1:F600 + 10 * n`; weapon byte 4, spell/item colour bytes, animation commands `$81`, `$B1-$B3`, `$C0-$C7` |
 
 The map palette table is addressed from `CC:8000`, but numbers below 24 do not exist: the
 bytes up to `CC:93B0` are compressed map data (claimed by `db/assets/maps.txt`). About 7% of
@@ -224,7 +226,7 @@ Other map-load graphics steps:
   `C8:0441`; each entry byte names a `$200`-byte page in bank `DC` (`(b & $3F) * $200 +
   $8000`) from which `$80` bytes go to VRAM `$3600 + n * $40`.
 - `C1:F69B`: `C6:6C00`, `$800` bytes 4bpp, to VRAM `$4900` when bit 0 of `$E8` is set.
-- `C1:F702`: `D1:F5B0`, `$50` bytes expanded to VRAM `$6000` (not claimed).
+- `C1:F702` (`Obj_LoadMirroredTiles`): `D1:F5B0`, `$50` bytes = 10 1bpp tiles expanded to VRAM `$6000` (`Gfx_MirroredObjectTiles`, `sprites/D1F5B0`).
 - `C1:F767`: `D2:7F00`, `$300` bytes to VRAM `$4000` (not claimed).
 
 ## World map (Mode 7)
@@ -365,11 +367,12 @@ the preview for viewing).
 | Map tile pools `DC:7E60-DF:FFFF` | 11 | 220,176 | 4bpp, 3bpp, 2bpp | run lists `CC:E300`, bases `CC:E270` |
 | World map tiles and `C6:6C00` | 4 | 18,432 | Mode 7 nibble form, 4bpp | `C1:F83C`, `C1:F8A7`, `C1:F96A`, `C1:F69B` |
 | Icons, window tiles, font | 5 | 20,388 | 3bpp row-interleaved, 2bpp, 1bpp 8x12 | `D0:CA6E`, `C0:04E2`, `C0:1548`, `C0:21BE`, `C0:16A4` |
-| Palettes | 5 | 20,742 | colour words | `C1:F62D`, `C1:F90A`, `C0:2010` |
+| Palettes | 7 | 30,982 | colour words | `C1:F62D`, `C1:F90A`, `C0:2010`, `C1:D90D`, `C1:859B` |
+| Mirrored object tiles `D1:F5B0` | 1 | 80 | 1bpp | `C1:F702` |
 | Mask-and-history streams `DA:1000-FFA2`, `DB:0000-F79D` | 30 | 87,054 | packed 4bpp / Mode 7 | `D0:BC52`, `D0:BB0C` |
 | Sprite frame tables `D2:0000-7D0C`, `D3:0000-6668` | 2 | 58,228 | pointer table + records | type records, `C0:F645` |
 | Title picture stream `D2:E536-FDFE` | 1 | 6,344 | Huffman + Walsh transform | title task `7E:968D` |
-| **Total claimed** | **182** | **798,996** | | |
+| **Total claimed** | **185** | **809,316** | | |
 | Second stage of LZ blobs (`lz2`) | 17 | (39,027 in `lz.txt`) | LZ + mask-and-history 4bpp | `D0:BC52` |
 | Tiles in plain LZ blobs (`lz1`) | 3 | (4,382 in `lz.txt`) | LZ + 2bpp / 4bpp | title program |
 
@@ -388,15 +391,13 @@ data, where one was found.
 | `CC:E270-EADA` | 2,154 | tileset graphics bases and run lists ([Map tileset graphics](#map-tileset-graphics)); map codec |
 | `D0:1000-4ED2` | 16,083 | holds 12-byte records per object type from `D0:1000` (`C0:EA5C`) and the 64-byte weapon records at `D0:2AA0` (`C1:8654`); extents not measured |
 | `D0:BAC0-BDBA` | 762 | lists of `C2:2476` and the 45 entries at `D0:BC52` |
-| `D0:FFD0-FFFF` | 48 | words; reader not traced |
-| `D1:0000-FFFF` | 65,536 | animation tables and frame-index lists of the object types (bank fixed by the readers of record fields `+5`, `+$B`, `+$D`); `D1:F5B0` `$50` bytes of tile data (`C1:F702`). Format not decoded |
+| `D1:F101-F5AF` | 1,199 | no reader found. (`D0:FFD0-FFFF` and `D1:0000-F100` are the animation data, `db/assets/anim.txt` and `docs/formats/animation-scripts.md`; `D1:F5B0-FFFF` is claimed above) |
 | `D2:7D0C-7DFF` | 244 | more frame records, reached by no pointer of the `D2` table |
 | `D2:7E00-83FF` | 1,536 | colour tables `7E00/7E28/7E30/7E70`, `$300` bytes of tiles at `7F00` (`C1:F767`); rest not traced |
 | `D2:C600-D07F` | 2,688 | follows the icons; not traced |
 | `D2:DFE4-E535`, `D2:FDFE-FFFF` | 1,876 | looks like 12-pixel-wide glyphs; reader not found |
-| `D3:6668-E9FF` | ~33,600 | word table at `D3:6680` with records from `D3:701A`; not traced. `D3:EA04-FFFF` is code of the same kind as the blocks below |
-| `D4:3000-4B92` | 7,058 | word pointer table (default value `$FDAD`) |
-| `D4:4D1C-FDB6` | ~45,200 | variable-length records behind that table; `D4:C000` also read as 4-byte records per object type by `C0:EAB2` |
+| `D3:EA04-FFFF` | | code of the same kind as the blocks below. (`D3:6668-E9FF` = effect piece lists, `D0:C0E6-C7FF` caster piece lists, `D4:3000-4D1B` and `D4:C000-FDB5` weapon piece lists: anim codec, `docs/formats/animation-scripts.md`) |
+| `D4:4D1C-BFFF` | ~29,400 | partly code (db/modules), the rest (about 27,000 bytes of `.incbin`) not traced |
 | `D8:FB80-FFCC`, `D9:7DE0-7FCF`, `DB:F79D-FFFF`, `DC:E000-E7FF`, `DC:F7FA-FFFF` | ~7,000 | tables followed by code at the ends of these banks (`D9:FC00`, `DB:F936`, `DC:F92B` are code that calls the `JSL` entries at `C1:2E78-2ED1`); the tables were not traced |
 | `DC:F02F-F23F` | 529 | dense data between two title LZ blobs; not traced |
 | filler | ~6,000 | `$FF`/`$00` runs between tile pools: `D8:7600-77DF`, `D8:7D22-7FFF`, `DA:0D60-0FFF`, `DC:0140-01BF`, `DC:0540-08FF`, `DC:3120-357F`, `DC:7CC0-7E5F`, `DE:7060-745F`, `DF:5F40-5FFF`, `DF:E720-E7DF` |
