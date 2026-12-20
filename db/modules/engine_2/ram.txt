@@ -76,3 +76,41 @@
 7E:0020 3 frameListPtr           scope=mapFrames note=long pointer to the current 5-byte map frame (Map_LoadFrames, Map_LoadFrame)
 7E:0024 2 frameListEnd           scope=mapFrames note=end of the map's frame list (the next map's pointer)
 7E:0026 1 stampIndex             scope=mapFrames note=index into the stamp table 7F:FF00 (Map_DrawPiece)
+# --- frame / piece decoder working variables (scope=mapFrames, C0:CB90-D037; ctx-a)
+7E:0004 1 pieceColumn            scope=mapFrames note=column of the next cell in the current row (Map_DecodePieceTokens; Y while storing)
+7E:0012 2 pieceRowAddr           scope=mapFrames note=address in bank $7F of the current row's first cell: from the frame x / y and the layer bit ($40 in the high byte = layer 2, Map_LoadFrame) or a stamp placement; += $80 per row
+7E:0014 1 pieceWidth             scope=mapFrames note=cells per row of the piece or stamp being decoded
+7E:0015 1 pieceRowsLeft          scope=mapFrames note=rows still to decode; starts at the height
+7E:0016 1 stampPlaceCount        scope=mapFrames note=placements written to stampPlacements so far (token $F8-$FF; cleared by Map_LoadFrame)
+7E:001D 3 pieceDataPtr           scope=mapFrames note=long pointer to the next byte of the piece / stamp data (bank from the MapPieces bank words)
+7E:009E 1 layer1OriginCol        scope=mapFrames note=layer 1 marker frame x (cells); with layer1OriginRow gives layer1Origin
+7E:009F 1 layer1OriginRow        scope=mapFrames
+7E:00A2 1 layer2OriginCol        scope=mapFrames note=layer 2 marker frame x (cells); with layer2OriginRow gives layer2Origin
+7E:00A3 1 layer2OriginRow        scope=mapFrames
+7F:FF00 $20 stampTable           note=8 stamp definitions of the piece being drawn, 4 bytes each: size byte, 24-bit address of the stamp's token stream (Map_DrawPiece); zeroed per frame with stampPlacements
+7F:FF20 $E0 stampPlacements      note=4-byte entries: +0 = $80 | stamp number, +2 = cell address in bank $7F; 0 ends the list (Map_DecodePieceTokens writes, Map_DrawPiece draws)
+# --- bank $7F map buffers (ctx-a)
+7F:B800 $400 layer1TileProps     note=4-byte property record of each layer 1 metatile, 256 (192 from Tileset_ExpandProperties, $C0-$FF the per-map trigger copies of Map_AddTriggerTileLayer1); read by the collision (moveTileProps) and Map_NumberTriggerTiles
+7F:BC00 $400 layer2TileProps     note=same for layer 2
+7F:C000 $800 layer1Metatiles     note=256 metatiles of 8 bytes, four tilemap words (192 from Tileset_UnpackMetatiles, $C0-$FF copied by Map_AddTriggerTileLayer1); read by Map_BuildRowLayer1 / Map_BuildColumnLayer1
+7F:C800 $800 layer2Metatiles     note=same for layer 2 (Map_BuildRowLayer2 / Map_BuildColumnLayer2)
+7F:D000 $88 layer1RowTiles       note=tilemap words of one layer 1 metatile row: upper tile row at +0, lower at +$44 (Map_BuildRowLayer1); uploaded by the NMI
+7F:D100 $88 layer2RowTiles       note=same for layer 2 (Map_BuildRowLayer2)
+7F:D200 $80 layer1ColumnTiles    note=tilemap words of one layer 1 metatile column: left tile column at +0, right at +$40 (Map_BuildColumnLayer1)
+7F:D280 $80 layer2ColumnTiles    note=same for layer 2 (Map_BuildColumnLayer2)
+# --- flat world map lookup tables (scope=worldMap; Globe_BuildRowTables fills them, FlatMap_RenderBlockRow reads; ctx-a)
+7F:D800 $C1 flatMapBits012       scope=worldMap note=per source byte (0-$C0) its bits 0-2
+7F:D900 $C1 flatMapBits345       scope=worldMap note=per source byte its bits 3-5
+7F:DA00 $C1 flatMapBits67        scope=worldMap note=per source byte its bits 6-7, shifted right 2
+# --- tilemap row / column builders (scope=mapBuild; ctx-a)
+7E:0010 2 buildCellPtr           scope=mapBuild note=address in bank $7F of the layer cells being converted: the row start (row builders, indexed by column) or the current cell (column builders, += $80 per row)
+7E:001A 2 buildColumn            scope=mapBuild note=column of the column being built; the cell pointer restarts at layerNOrigin | buildColumn when the layer wraps vertically
+# --- trigger tile numbering (scope=triggerTiles: Map_NumberTriggerTiles, Map_AddTriggerTileLayer1/2; ctx-a)
+7E:0010 2 triggerRowPtr          scope=triggerTiles note=address in bank $7F of the row being scanned (layerNOrigin, += $80); Map_AddTriggerTileLayerN rewrites the cell at (triggerRowPtr),y
+7E:0012 2 triggerRowWidth        scope=triggerTiles note=layer width in cells
+7E:0014 2 triggerRowsLeft        scope=triggerTiles note=rows still to scan
+7E:0018 2 triggerCopyOffset      scope=triggerTiles note=4 * k for the k-th trigger tile of the layer: offset of its property copy past the first 192 records (metatile copy at twice that); the cell becomes $C0 + k
+# --- map header loading (scope=mapHeader: Map_LoadHeader, TileAnim_Setup, Tileset_Load; ctx-a)
+7E:001B 1 mapHeaderByte1         scope=mapHeader note=copy of header byte 1; bits 6 / 7 decide which metatile set goes to which layer (Tileset_Load, Tileset_UnpackMetatiles)
+7E:001C 1 mapHeaderArg           scope=mapHeader note=the header byte handed to the set-up routine being called: byte 0 (Map_LoadTileGraphics; TileAnim_Setup bit 7, TileAnim2_Setup bit 6), byte 1 (PaletteAnim_Setup), byte 2 (Tileset_Load: tileset number)
+7E:001D 3 mapHeaderPtr           scope=mapHeader note=long pointer to the map's 8-byte header in bank $C8 (Map_ObjectPointers); the entity list follows it

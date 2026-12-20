@@ -565,7 +565,7 @@ Bg3_LoadTiles:
     ldy #$00
 @loc_C1F7B5:
     lda f:data_D27E70,x
-    sta a:.loword(ram_7FFF10),y
+    sta a:.loword(stampTable+16),y
     inx
     inx
     iny
@@ -607,11 +607,11 @@ Bg3_ExpandShiftedTiles:
 
 ; Rotates a run of bytes left by one bit.
 Gfx_RotateBytesLeft:
-    lda a:.loword(ram_7FFF00),x
+    lda a:.loword(stampTable),x
     sta z:ram_7E0000
     lsr z:ram_7E0000
     rol a
-    sta a:.loword(ram_7FFF00),y
+    sta a:.loword(stampTable),y
     inx
     iny
     tya
@@ -622,11 +622,11 @@ Gfx_RotateBytesLeft:
 
 ; Shifts a run of bytes right by one bit, keeping the sign.
 Gfx_ShiftBytesRightSigned:
-    lda a:.loword(ram_7FFF00),x
+    lda a:.loword(stampTable),x
     .a8
     cmp #$80
     ror a
-    sta a:.loword(ram_7FFF00),y
+    sta a:.loword(stampTable),y
     inx
     iny
     tya
@@ -1226,21 +1226,21 @@ Dma_TileRowsTo8Channels:
     .i16
     lda z:ram_7E0000
     sta a:VMADDL
-    lda a:ram_7E0000,y
+    lda a:$0000,y
     sta a:A1TL0
-    lda a:ram_7E0002,y
+    lda a:$0002,y
     sta a:A1TL1
-    lda a:ram_7E0008,y
+    lda a:$0008,y
     sta a:A1TL2
-    lda a:ram_7E000A,y
+    lda a:$000A,y
     sta a:A1TL3
-    lda a:ram_7E0010,y
+    lda a:$0010,y
     sta a:A1TL4
-    lda a:ram_7E0012,y
+    lda a:$0012,y
     sta a:A1TL5
-    lda a:ram_7E0018,y
+    lda a:$0018,y
     sta a:A1TL6
-    lda a:ram_7E001A,y
+    lda a:$001A,y
     sta a:A1TL7
     lda #$0020
     sta a:DASL0

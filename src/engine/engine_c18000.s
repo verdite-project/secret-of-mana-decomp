@@ -741,10 +741,10 @@ Effect_BuildNumberTiles:
     asl a
     clc
     adc z:ram_7E0008
-    sta a:ram_7E0000,y
+    sta a:$0000,y
     clc
     adc #$0020
-    sta a:ram_7E0004,y
+    sta a:$0004,y
 @loc_C18464:
     lda z:ram_7E0002
     bmi @loc_C1847B
@@ -756,10 +756,10 @@ Effect_BuildNumberTiles:
     asl a
     clc
     adc z:ram_7E0008
-    sta a:ram_7E0008,y
+    sta a:$0008,y
     clc
     adc #$0020
-    sta a:ram_7E000C,y
+    sta a:$000C,y
 @loc_C1847B:
     lda z:ram_7E0000
     bmi @loc_C18492
@@ -771,10 +771,10 @@ Effect_BuildNumberTiles:
     asl a
     clc
     adc z:ram_7E0008
-    sta a:ram_7E0010,y
+    sta a:$0010,y
     clc
     adc #$0020
-    sta a:ram_7E0014,y
+    sta a:$0014,y
 @loc_C18492:
     rts
 @smallDigits:
@@ -791,7 +791,7 @@ Effect_BuildNumberTiles:
     asl a
     clc
     adc z:ram_7E0008
-    sta a:ram_7E0000,y
+    sta a:$0000,y
 @loc_C184AA:
     lda z:ram_7E0002
     bmi @loc_C184B9
@@ -802,7 +802,7 @@ Effect_BuildNumberTiles:
     asl a
     clc
     adc z:ram_7E0008
-    sta a:ram_7E0008,y
+    sta a:$0008,y
 @loc_C184B9:
     lda z:ram_7E0000
     bmi @loc_C184C8
@@ -813,7 +813,7 @@ Effect_BuildNumberTiles:
     asl a
     clc
     adc z:ram_7E0008
-    sta a:ram_7E0010,y
+    sta a:$0010,y
 @loc_C184C8:
     rts
 
@@ -893,22 +893,22 @@ Effect_ClearStreamEntries:
     .a16
     ldy a:.loword(actors+Actor::effectStreamPtr),x
     lda #$CB00
-    sta a:ram_7E0000,y
-    sta a:ram_7E0002,y
-    sta a:ram_7E0004,y
-    sta a:ram_7E0006,y
-    sta a:ram_7E0008,y
-    sta a:ram_7E000A,y
-    sta a:ram_7E000C,y
-    sta a:ram_7E000E,y
-    sta a:ram_7E0010,y
-    sta a:ram_7E0012,y
-    sta a:ram_7E0014,y
-    sta a:ram_7E0016,y
-    sta a:ram_7E0018,y
-    sta a:ram_7E001A,y
-    sta a:ram_7E001C,y
-    sta a:ram_7E001E,y
+    sta a:$0000,y
+    sta a:$0002,y
+    sta a:$0004,y
+    sta a:$0006,y
+    sta a:$0008,y
+    sta a:$000A,y
+    sta a:$000C,y
+    sta a:$000E,y
+    sta a:$0010,y
+    sta a:$0012,y
+    sta a:$0014,y
+    sta a:$0016,y
+    sta a:$0018,y
+    sta a:$001A,y
+    sta a:$001C,y
+    sta a:$001E,y
     rts
 
 ; Loads the number colours into the actor's palette row. Falls into

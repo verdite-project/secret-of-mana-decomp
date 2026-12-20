@@ -805,77 +805,77 @@ Item_BeginUseEffect:
 ; number $C0 + n (Map_NumberTriggerTiles). RTL.
 Map_AddTriggerTileLayer1:
     phy
-    ldy z:ram_7E0018
-    lda a:.loword(ram_7FB800),x
-    sta a:.loword(ram_7FBB00),y
-    lda a:.loword(ram_7FB802),x
-    sta a:.loword(ram_7FBB02),y
+    ldy z:triggerCopyOffset
+    lda a:.loword(layer1TileProps),x
+    sta a:.loword(layer1TileProps+768),y
+    lda a:.loword(layer1TileProps+2),x
+    sta a:.loword(layer1TileProps+770),y
     txa
     asl a
     tax
     tya
     asl a
     tay
-    lda a:.loword(ram_7FC000),x
-    sta a:.loword(ram_7FC600),y
-    lda a:.loword(ram_7FC002),x
-    sta a:.loword(ram_7FC602),y
-    lda a:.loword(ram_7FC004),x
-    sta a:.loword(ram_7FC604),y
-    lda a:.loword(ram_7FC006),x
-    sta a:.loword(ram_7FC606),y
+    lda a:.loword(layer1Metatiles),x
+    sta a:.loword(layer1Metatiles+1536),y
+    lda a:.loword(layer1Metatiles+2),x
+    sta a:.loword(layer1Metatiles+1538),y
+    lda a:.loword(layer1Metatiles+4),x
+    sta a:.loword(layer1Metatiles+1540),y
+    lda a:.loword(layer1Metatiles+6),x
+    sta a:.loword(layer1Metatiles+1542),y
     ply
     sep #$20
     .a8
-    lda z:ram_7E0018
+    lda z:triggerCopyOffset
     lsr a
     lsr a
     ora #$C0
-    sta (ram_7E0010),y
+    sta (triggerRowPtr),y
     rep #$20
     .a16
-    lda z:ram_7E0018
+    lda z:triggerCopyOffset
     clc
     adc #$0004
-    sta z:ram_7E0018
+    sta z:triggerCopyOffset
     rtl
 
 ; Layer 2 version (7F:BC00, 7F:C800).
 Map_AddTriggerTileLayer2:
     phy
-    ldy z:ram_7E0018
-    lda a:.loword(ram_7FBC00),x
-    sta a:.loword(ram_7FBF00),y
-    lda a:.loword(ram_7FBC02),x
-    sta a:.loword(ram_7FBF02),y
+    ldy z:triggerCopyOffset
+    lda a:.loword(layer2TileProps),x
+    sta a:.loword(layer2TileProps+768),y
+    lda a:.loword(layer2TileProps+2),x
+    sta a:.loword(layer2TileProps+770),y
     txa
     asl a
     tax
     tya
     asl a
     tay
-    lda a:.loword(ram_7FC800),x
-    sta a:.loword(ram_7FCE00),y
-    lda a:.loword(ram_7FC802),x
-    sta a:.loword(ram_7FCE02),y
-    lda a:.loword(ram_7FC804),x
-    sta a:.loword(ram_7FCE04),y
-    lda a:.loword(ram_7FC806),x
-    sta a:.loword(ram_7FCE06),y
+    lda a:.loword(layer2Metatiles),x
+    sta a:.loword(layer2Metatiles+1536),y
+    lda a:.loword(layer2Metatiles+2),x
+    sta a:.loword(layer2Metatiles+1538),y
+    lda a:.loword(layer2Metatiles+4),x
+    sta a:.loword(layer2Metatiles+1540),y
+    lda a:.loword(layer2Metatiles+6),x
+    sta a:.loword(layer2Metatiles+1542),y
     ply
     sep #$20
     .a8
-    lda z:ram_7E0018
+    lda z:triggerCopyOffset
     lsr a
     lsr a
     ora #$C0
-    sta (ram_7E0010),y
+    sta (triggerRowPtr),y
     rep #$20
     .a16
-    lda z:ram_7E0018
+    lda z:triggerCopyOffset
     clc
     adc #$0004
-    sta z:ram_7E0018
+    sta z:triggerCopyOffset
     rtl
 
 ; Tests whether a controller can take character A (actor offset high byte): present,
@@ -2067,7 +2067,7 @@ WeaponTrail_LoadTiles:
     asl a
     adc z:ram_7E000A
 @loc_C2BFF3:
-    sta a:ram_7E0000,y
+    sta a:$0000,y
     iny
     iny
     inx

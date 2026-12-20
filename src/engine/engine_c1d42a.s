@@ -20,33 +20,33 @@
 Collision_TestBoxOverlap:
     sep #$20
     .a8
-    lda z:ram_7E0012
+    lda z:boxASize
     clc
-    adc z:ram_7E0016
+    adc z:boxBSize
     lsr a
-    sta z:ram_7E0012
-    lda z:ram_7E0013
+    sta z:boxASize
+    lda z:boxASize+1
     clc
-    adc z:ram_7E0017
+    adc z:boxBSize+1
     lsr a
-    sta z:ram_7E0013
+    sta z:boxASize+1
     bit z:ram_7E0006
     bmi @loc_C1D449
-    lda z:ram_7E0010
+    lda z:boxAOffset
     eor #$FF
     sec
-    adc z:ram_7E0014
+    adc z:boxBOffset
     bra @loc_C1D450
 @loc_C1D449:
-    lda z:ram_7E0014
+    lda z:boxBOffset
     eor #$FF
     sec
-    adc z:ram_7E0010
+    adc z:boxAOffset
 @loc_C1D450:
     bmi @loc_C1D45A
     clc
     adc z:ram_7E000A
-    cmp z:ram_7E0012
+    cmp z:boxASize
     bcc @loc_C1D466
 @loc_C1D459:
     rts
@@ -57,26 +57,26 @@ Collision_TestBoxOverlap:
     eor #$FF
     inc a
 @loc_C1D462:
-    cmp z:ram_7E0012
+    cmp z:boxASize
     bcs @loc_C1D459
 @loc_C1D466:
     bit z:ram_7E0007
     bmi @loc_C1D473
-    lda z:ram_7E0011
+    lda z:boxAOffset+1
     eor #$FF
     sec
-    adc z:ram_7E0015
+    adc z:boxBOffset+1
     bra @loc_C1D47A
 @loc_C1D473:
-    lda z:ram_7E0015
+    lda z:boxBOffset+1
     eor #$FF
     sec
-    adc z:ram_7E0011
+    adc z:boxAOffset+1
 @loc_C1D47A:
     bmi @loc_C1D482
     clc
     adc z:ram_7E000B
-    cmp z:ram_7E0013
+    cmp z:boxASize+1
     rts
 @loc_C1D482:
     clc
@@ -85,7 +85,7 @@ Collision_TestBoxOverlap:
     eor #$FF
     inc a
 @loc_C1D48A:
-    cmp z:ram_7E0013
+    cmp z:boxASize+1
     rts
 
 ; Animation-script command with 3 operand bytes ($F8-$FF; the interpreter at
@@ -98,38 +98,38 @@ AnimScript_Cmd4Byte:
     .a16
     .i16
     ldy #$0001
-    lda [ram_7E0000],y
-    sta z:ram_7E000C
+    lda [animScriptPtr],y
+    sta z:animCmdOperands
     iny
-    lda [ram_7E0000],y
-    sta z:ram_7E000D
-    lda z:ram_7E0000
+    lda [animScriptPtr],y
+    sta z:animCmdOperands+1
+    lda z:animScriptPtr
     clc
     adc #$0004
-    sta z:ram_7E0000
+    sta z:animScriptPtr
     sep #$20
     .a8
     pla
     cmp #$F8
     bne @loc_C1D4DE
-    lda z:ram_7E000E
+    lda z:animCmdOperands+2
     sta a:.loword(actors+Actor::zSpeed),x
     lda a:.loword(actors+Actor::facing),x
     and #$80
-    sta z:ram_7E000F
-    lda z:ram_7E000D
+    sta z:animFacingBit
+    lda z:animCmdOperands+1
     bpl @loc_C1D4C0
     eor #$7F
     inc a
     ora #$80
 @loc_C1D4C0:
-    eor z:ram_7E000F
+    eor z:animFacingBit
     cmp #$80
     bne @loc_C1D4C8
     lda #$00
 @loc_C1D4C8:
     sta a:.loword(actors+Actor::xSpeed),x
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     bpl @loc_C1D4D4
     eor #$FF
     inc a
@@ -146,15 +146,15 @@ AnimScript_Cmd4Byte:
     bne @loc_C1D502
     lda #SOUND_CMD_PLAY_SFX
     sta a:soundCommand
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     sta a:soundOperands
-    lda z:ram_7E000D
+    lda z:animCmdOperands+1
     sta a:soundOperands+1
     jsr AnimScript_GetSoundPan
     sta a:soundOperands+2
     rep #$20
     .a16
-    dec z:ram_7E0000
+    dec z:animScriptPtr
     sep #$20
     .a8
     jsl Sound_Command
@@ -204,19 +204,19 @@ AnimScript_Cmd3Byte:
     .a16
     .i16
     ldy #$0001
-    lda [ram_7E0000],y
-    sta z:ram_7E000C
-    lda z:ram_7E0000
+    lda [animScriptPtr],y
+    sta z:animCmdOperands
+    lda z:animScriptPtr
     inc a
     inc a
     inc a
-    sta z:ram_7E0000
+    sta z:animScriptPtr
     sep #$20
     .a8
     pla
     cmp #$F0
     bne @loc_C1D588
-    lda z:ram_7E000D
+    lda z:animCmdOperands+1
     and #$0F
     cmp #$08
     bcc @loc_C1D54D
@@ -226,8 +226,8 @@ AnimScript_Cmd3Byte:
     sta a:.loword(actors+Actor::zSpeed),x
     lda a:.loword(actors+Actor::facing),x
     and #$80
-    sta z:ram_7E000F
-    lda z:ram_7E000C
+    sta z:animFacingBit
+    lda z:animCmdOperands
     and #$0F
     cmp #$08
     bcc @loc_C1D564
@@ -235,13 +235,13 @@ AnimScript_Cmd3Byte:
     inc a
     and #$87
 @loc_C1D564:
-    eor z:ram_7E000F
+    eor z:animFacingBit
     cmp #$80
     bne @loc_C1D56C
     lda #$00
 @loc_C1D56C:
     sta a:.loword(actors+Actor::xSpeed),x
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     lsr a
     lsr a
     lsr a
@@ -264,23 +264,23 @@ AnimScript_Cmd3Byte:
     inc a:.loword(actors+Actor::animCallActive),x
     rep #$20
     .a16
-    lda z:ram_7E0000
+    lda z:animScriptPtr
     sta a:.loword(actors+Actor::animReturnPos),x
-    lda z:ram_7E000C
-    sta z:ram_7E0000
+    lda z:animCmdOperands
+    sta z:animScriptPtr
     rtl
 @loc_C1D59B:
     lda z:tsShadow
     .a8
     and #$F8
     sta f:TS
-    lda z:ram_7E000D
+    lda z:animCmdOperands+1
     and #$80
     ora #$23
     sta f:CGADSUB
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     sta f:COLDATA
-    lda z:ram_7E000D
+    lda z:animCmdOperands+1
     and #$7F
     inc a
     sta a:colourMathTimer
@@ -295,9 +295,9 @@ AnimScript_Cmd1Byte:
     pha
     rep #$20
     .a16
-    lda z:ram_7E0000
+    lda z:animScriptPtr
     inc a
-    sta z:ram_7E0000
+    sta z:animScriptPtr
     sep #$20
     .a8
     pla
@@ -336,11 +336,11 @@ AnimScript_ExecCmd1Byte:
     and #$00FF
     asl a
     asl a
-    sta z:ram_7E000C
+    sta z:animCmdOperands
     asl a
     asl a
     sec
-    sbc z:ram_7E000C
+    sbc z:animCmdOperands
     tax
     sep #$20
     .a8
@@ -411,7 +411,7 @@ AnimScript_ExecCmd1Byte:
     bne @loc_C1D681
     stz a:.loword(actors+71),x
     lda a:.loword(actors+Actor::baseColorSet),x
-    sta z:ram_7E000C
+    sta z:animCmdOperands
     lda #$C0
     brl AnimScript_ExecCmd2Byte
 @loc_C1D681:
@@ -431,11 +431,11 @@ AnimScript_ExecCmd1Byte:
     .a8
     lda a:.loword(actors+Actor::facing),x
     and #$80
-    sta z:ram_7E000F
+    sta z:animFacingBit
     lda a:.loword(animSpeedTable),y
     cmp #$80
     beq @loc_C1D6BD
-    eor z:ram_7E000F
+    eor z:animFacingBit
     cmp #$80
     bne @loc_C1D6A9
     lda #$00
@@ -476,14 +476,14 @@ AnimScript_Cmd2Byte:
     pha
     .i16
     ldy #$0001
-    lda [ram_7E0000],y
-    sta z:ram_7E000C
+    lda [animScriptPtr],y
+    sta z:animCmdOperands
     rep #$20
     .a16
-    lda z:ram_7E0000
+    lda z:animScriptPtr
     inc a
     inc a
-    sta z:ram_7E0000
+    sta z:animScriptPtr
     sep #$20
     .a8
     pla
@@ -520,12 +520,12 @@ AnimScript_ExecCmd2Byte:
     bcc @loc_C1D73B
     sta a:.loword(actors+Actor::colorCycle),x
     sta a:.loword(actors+Actor::colorCycle+2),x
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     sta a:.loword(actors+Actor::colorCycle+1),x
     sta a:.loword(actors+Actor::colorCycle+3),x
     rtl
 @loc_C1D72F:
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     sta a:.loword(actors+Actor::baseColorSet),x
     stz a:.loword(actors+Actor::colorCycle2),x
     jsr Actor_LoadColorSet
@@ -536,14 +536,14 @@ AnimScript_ExecCmd2Byte:
     rtl
 @loc_C1D742:
     stz a:.loword(actors+Actor::colorCycle2),x
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     jsr Actor_LoadColorSet
     rtl
 @loc_C1D74B:
     beq @loc_C1D760
     cmp #$B6
     bcs @loc_C1D78D
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     sta a:effectCounter
     lda z:brightness
     sta a:ram_7E1058
@@ -555,12 +555,12 @@ AnimScript_ExecCmd2Byte:
     bpl @loc_C1D772
     cpx #$0600
     bcc @loc_C1D772
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     sta a:.loword(actors+Actor::colorCycle+1),x
     lda #$B4
     bra @loc_C1D789
 @loc_C1D772:
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     pha
     and #$0F
     sta a:.loword(actors+Actor::colorCycle+3),x
@@ -584,7 +584,7 @@ AnimScript_ExecCmd2Byte:
     lda #$0F
 @loc_C1D795:
     sta z:fadeTarget
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     sta z:fadeDelay
     sta z:fadeDelayReload
     lda #$01
@@ -599,7 +599,7 @@ AnimScript_ExecCmd2Byte:
     bcs @loc_C1D7D7
     cmp #$BA
     bcs @loc_C1D7B9
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     asl a
     asl a
     asl a
@@ -608,7 +608,7 @@ AnimScript_ExecCmd2Byte:
     rtl
 @loc_C1D7B9:
     bne @loc_C1D7D6
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     pha
     and #$0F
     dec a
@@ -628,7 +628,7 @@ AnimScript_ExecCmd2Byte:
     rtl
 @loc_C1D7D7:
     bne @loc_C1D7DE
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     sta z:screenShake
     rtl
 @loc_C1D7DE:
@@ -640,9 +640,9 @@ AnimScript_ExecCmd2Byte:
     and #$03
     inc a
     clc
-    adc z:ram_7E000C
+    adc z:animCmdOperands
     sta a:.loword(actors+Actor::colorCycle2+2),x
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     sta a:.loword(actors+Actor::colorCycle2+1),x
     inc a
     sta a:.loword(actors+Actor::colorCycle2+3),x
@@ -653,7 +653,7 @@ AnimScript_ExecCmd2Byte:
     ora #$80
     sta a:.loword(actors+Actor::colorCycle2),x
     stz a:.loword(actors+71),x
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     jsr Actor_LoadColorSet
     rtl
 @loc_C1D809:
@@ -662,7 +662,7 @@ AnimScript_ExecCmd2Byte:
     cpx #$0600
     bcc @loc_C1D81B
     sta a:.loword(actors+Actor::colorCycle),x
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     sta a:.loword(actors+Actor::colorCycle+1),x
     rtl
 @loc_C1D81B:
@@ -670,9 +670,9 @@ AnimScript_ExecCmd2Byte:
     and #$03
     inc a
     clc
-    adc z:ram_7E000C
+    adc z:animCmdOperands
     sta a:.loword(actors+Actor::colorCycle+2),x
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     sta a:.loword(actors+Actor::colorCycle+1),x
     inc a
     sta a:.loword(actors+Actor::colorCycle+3),x
@@ -689,8 +689,8 @@ AnimScript_ExecCmd2Byte:
     bne @loc_C1D878
     lda a:.loword(actors+Actor::facing),x
     and #$80
-    sta z:ram_7E000F
-    lda z:ram_7E000C
+    sta z:animFacingBit
+    lda z:animCmdOperands
     and #$0F
     cmp #$08
     bcc @loc_C1D854
@@ -698,13 +698,13 @@ AnimScript_ExecCmd2Byte:
     inc a
     and #$87
 @loc_C1D854:
-    eor z:ram_7E000F
+    eor z:animFacingBit
     cmp #$80
     bne @loc_C1D85C
     lda #$00
 @loc_C1D85C:
     sta a:.loword(actors+Actor::xSpeed),x
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     lsr a
     lsr a
     lsr a
@@ -728,10 +728,10 @@ AnimScript_ExecCmd2Byte:
     beq @loc_C1D8B2
     xba
     xba
-    bit z:ram_7E000C
+    bit z:animCmdOperands
     bpl @loc_C1D897
     xba
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     eor #$FF
     inc a
     ora #$80
@@ -739,18 +739,18 @@ AnimScript_ExecCmd2Byte:
     bne @loc_C1D894
     lda #$00
 @loc_C1D894:
-    sta z:ram_7E000C
+    sta z:animCmdOperands
     xba
 @loc_C1D897:
     cmp #$D1
     bne @loc_C1D8A1
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     sta a:.loword(actors+Actor::ySpeed),x
     rtl
 @loc_C1D8A1:
     lda a:.loword(actors+Actor::facing),x
     and #$80
-    eor z:ram_7E000C
+    eor z:animCmdOperands
     cmp #$80
     bne @loc_C1D8AE
     lda #$00
@@ -758,7 +758,7 @@ AnimScript_ExecCmd2Byte:
     sta a:.loword(actors+Actor::xSpeed),x
     rtl
 @loc_C1D8B2:
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     sta a:.loword(actors+Actor::zSpeed),x
     rtl
 @loc_C1D8B8:
@@ -779,7 +779,7 @@ AnimScript_ExecCmd2Byte:
     sta a:.loword(actors+Actor::xSpeed),y
     sep #$20
     .a8
-    lda z:ram_7E000C
+    lda z:animCmdOperands
     sta a:.loword(actors+Actor::animId),y
     lda #$40
     sta a:.loword(actors+Actor::actionKind),y
@@ -1344,22 +1344,22 @@ Party_InitForMap:
     lda #$0D00
     sta a:.loword(actors+$400+Actor::effectStreamPtr)
     lda #$23C0
-    eor z:ram_7E0098
+    eor z:spritePaletteShift
     sta a:.loword(actors+138)
     lda #$25C8
-    eor z:ram_7E0098
+    eor z:spritePaletteShift
     sta a:.loword(actors+650)
     lda #$27E0
-    eor z:ram_7E0098
+    eor z:spritePaletteShift
     sta a:.loword(actors+1162)
     lda #$0144
-    eor z:ram_7E0098
+    eor z:spritePaletteShift
     sta a:.loword(actors+134)
     lda #$0168
-    eor z:ram_7E0098
+    eor z:spritePaletteShift
     sta a:.loword(actors+646)
     lda #$018C
-    eor z:ram_7E0098
+    eor z:spritePaletteShift
     sta a:.loword(actors+1158)
     jsr Party_InitPaletteOffsets
     ldx #$0000
@@ -1754,7 +1754,7 @@ Party_InitPaletteOffsets:
     .a16
     .i16
     lda #$0022
-    ldy z:ram_7E0098
+    ldy z:spritePaletteShift
     beq @loc_C1DFA2
     eor #$0080
 @loc_C1DFA2:
@@ -1766,7 +1766,7 @@ Party_InitPaletteOffsets:
     adc #$0020
     sta a:.loword(actors+2*.sizeof(Actor)+Actor::paletteOffset)
     lda #$0002
-    ldy z:ram_7E0098
+    ldy z:spritePaletteShift
     beq @loc_C1DFBD
     eor #$0080
 @loc_C1DFBD:

@@ -827,12 +827,12 @@ Pic_SpreadOffset:
     bne @loc_7E8469
     ldx z:$04
     jsr Pic_GetLookupIndex
-    lda f:ram_7F8000,x
+    lda f:tileAnimEntries+TileAnimEntry::kind,x
     bne @loc_7E848E
     lda #$F7
     sec
     sbc z:$01
-    sta f:ram_7F8000,x
+    sta f:tileAnimEntries+TileAnimEntry::kind,x
     inc z:$02
 @loc_7E848E:
     rep #$20
@@ -1373,7 +1373,7 @@ Pic_FindNearestColour:
     lda #$F7
     sec
     sbc z:$04
-    sta f:ram_7F8000,x
+    sta f:tileAnimEntries+TileAnimEntry::kind,x
     plb
     rep #$20
     .a16
@@ -1400,7 +1400,7 @@ Pic_MapColour:
     .a8
     txy
     jsr Pic_GetLookupIndex
-    lda f:ram_7F8000,x
+    lda f:tileAnimEntries+TileAnimEntry::kind,x
     bne @loc_7E87DC
     jsr Pic_FindNearestColour
 @loc_7E87DC:

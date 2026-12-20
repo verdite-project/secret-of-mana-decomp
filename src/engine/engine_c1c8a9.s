@@ -14,102 +14,102 @@
 
 ; Tile expander for colour set 2.
 Gfx_ExpandTilesColorSet2:
-    lda a:ram_7E0001,y
-    and a:ram_7E0002,y
+    lda a:Tile3bpp::row0+1,y
+    and a:Tile3bpp::row0+2,y
     .a8
     eor #$FF
     sta f:effectTileBuffer+17,x
-    and a:ram_7E0000,y
+    and a:Tile3bpp::row0,y
     sta f:effectTileBuffer,x
-    lda a:ram_7E0001,y
+    lda a:Tile3bpp::row0+1,y
     eor #$FF
     sta f:effectTileBuffer+1,x
-    lda a:ram_7E0001,y
-    eor a:ram_7E0002,y
+    lda a:Tile3bpp::row0+1,y
+    eor a:Tile3bpp::row0+2,y
     sta f:effectTileBuffer+16,x
-    lda a:ram_7E0004,y
-    and a:ram_7E0005,y
+    lda a:Tile3bpp::row1+1,y
+    and a:Tile3bpp::row1+2,y
     eor #$FF
     sta f:effectTileBuffer+19,x
-    and a:ram_7E0003,y
+    and a:Tile3bpp::row1,y
     sta f:effectTileBuffer+2,x
-    lda a:ram_7E0004,y
+    lda a:Tile3bpp::row1+1,y
     eor #$FF
     sta f:effectTileBuffer+3,x
-    lda a:ram_7E0004,y
-    eor a:ram_7E0005,y
+    lda a:Tile3bpp::row1+1,y
+    eor a:Tile3bpp::row1+2,y
     sta f:effectTileBuffer+18,x
-    lda a:ram_7E0007,y
-    and a:ram_7E0008,y
+    lda a:Tile3bpp::row2+1,y
+    and a:Tile3bpp::row2+2,y
     eor #$FF
     sta f:effectTileBuffer+21,x
-    and a:ram_7E0006,y
+    and a:Tile3bpp::row2,y
     sta f:effectTileBuffer+4,x
-    lda a:ram_7E0007,y
+    lda a:Tile3bpp::row2+1,y
     eor #$FF
     sta f:effectTileBuffer+5,x
-    lda a:ram_7E0007,y
-    eor a:ram_7E0008,y
+    lda a:Tile3bpp::row2+1,y
+    eor a:Tile3bpp::row2+2,y
     sta f:effectTileBuffer+20,x
-    lda a:ram_7E000A,y
-    and a:ram_7E000B,y
+    lda a:Tile3bpp::row3+1,y
+    and a:Tile3bpp::row3+2,y
     eor #$FF
     sta f:effectTileBuffer+23,x
-    and a:ram_7E0009,y
+    and a:Tile3bpp::row3,y
     sta f:effectTileBuffer+6,x
-    lda a:ram_7E000A,y
+    lda a:Tile3bpp::row3+1,y
     eor #$FF
     sta f:effectTileBuffer+7,x
-    lda a:ram_7E000A,y
-    eor a:ram_7E000B,y
+    lda a:Tile3bpp::row3+1,y
+    eor a:Tile3bpp::row3+2,y
     sta f:effectTileBuffer+22,x
-    lda a:ram_7E000D,y
-    and a:ram_7E000E,y
+    lda a:Tile3bpp::row4+1,y
+    and a:Tile3bpp::row4+2,y
     eor #$FF
     sta f:effectTileBuffer+25,x
-    and a:ram_7E000C,y
+    and a:Tile3bpp::row4,y
     sta f:effectTileBuffer+8,x
-    lda a:ram_7E000D,y
+    lda a:Tile3bpp::row4+1,y
     eor #$FF
     sta f:effectTileBuffer+9,x
-    lda a:ram_7E000D,y
-    eor a:ram_7E000E,y
+    lda a:Tile3bpp::row4+1,y
+    eor a:Tile3bpp::row4+2,y
     sta f:effectTileBuffer+24,x
-    lda a:ram_7E0010,y
-    and a:ram_7E0011,y
+    lda a:Tile3bpp::row5+1,y
+    and a:Tile3bpp::row5+2,y
     eor #$FF
     sta f:effectTileBuffer+27,x
-    and a:ram_7E000F,y
+    and a:Tile3bpp::row5,y
     sta f:effectTileBuffer+10,x
-    lda a:ram_7E0010,y
+    lda a:Tile3bpp::row5+1,y
     eor #$FF
     sta f:effectTileBuffer+11,x
-    lda a:ram_7E0010,y
-    eor a:ram_7E0011,y
+    lda a:Tile3bpp::row5+1,y
+    eor a:Tile3bpp::row5+2,y
     sta f:effectTileBuffer+26,x
-    lda a:ram_7E0013,y
-    and a:ram_7E0014,y
+    lda a:Tile3bpp::row6+1,y
+    and a:Tile3bpp::row6+2,y
     eor #$FF
     sta f:effectTileBuffer+29,x
-    and a:ram_7E0012,y
+    and a:Tile3bpp::row6,y
     sta f:effectTileBuffer+12,x
-    lda a:ram_7E0013,y
+    lda a:Tile3bpp::row6+1,y
     eor #$FF
     sta f:effectTileBuffer+13,x
-    lda a:ram_7E0013,y
-    eor a:ram_7E0014,y
+    lda a:Tile3bpp::row6+1,y
+    eor a:Tile3bpp::row6+2,y
     sta f:effectTileBuffer+28,x
-    lda a:ram_7E0016,y
-    and a:ram_7E0017,y
+    lda a:Tile3bpp::row7+1,y
+    and a:Tile3bpp::row7+2,y
     eor #$FF
     sta f:effectTileBuffer+31,x
-    and a:ram_7E0015,y
+    and a:Tile3bpp::row7,y
     sta f:effectTileBuffer+14,x
-    lda a:ram_7E0016,y
+    lda a:Tile3bpp::row7+1,y
     eor #$FF
     sta f:effectTileBuffer+15,x
-    lda a:ram_7E0016,y
-    eor a:ram_7E0017,y
+    lda a:Tile3bpp::row7+1,y
+    eor a:Tile3bpp::row7+2,y
     sta f:effectTileBuffer+30,x
     rep #$20
     .a16
@@ -123,7 +123,7 @@ Gfx_ExpandTilesColorSet2:
     tay
     sep #$20
     .a8
-    dec z:ram_7E0008
+    dec z:expandTileCount
     beq @loc_C1C9F0
     brl Gfx_ExpandTilesColorSet2
 @loc_C1C9F0:
@@ -422,7 +422,7 @@ Oam_RemapSpritePalettes:
     .a16
     .i16
     ldy #$0100
-    lda z:ram_7E0098
+    lda z:spritePaletteShift
     asl a
     asl a
     asl a
@@ -711,11 +711,11 @@ Party_UpdateObjectContacts:
     .a16
     lda z:layer1PixelWidth
     lsr a
-    sta z:ram_7E0018
+    sta z:contactHalfWidth
     lda z:layer1PixelHeight
     lsr a
-    sta z:ram_7E001A
-    stz z:ram_7E000E
+    sta z:contactHalfHeight
+    stz z:contactEvent
     rep #$10
     .i16
     sep #$20
@@ -735,7 +735,7 @@ Party_UpdateObjectContacts:
     lsr a
     bcs @loc_C1CD72
     lda #$11
-    sta z:ram_7E0051
+    sta z:contactCharacterBit
     ldx #$0000
     jsr Party_CheckCharacterContacts
     ldx #$0200
@@ -745,11 +745,11 @@ Party_UpdateObjectContacts:
     sep #$20
     lda z:eventState
     bne @loc_C1CDCC
-    ldy z:ram_7E000E
+    ldy z:contactEvent
     beq @loc_C1CDCC
     cpy #$8000
-    ldx z:ram_7E001C
-    ldy z:ram_7E001E
+    ldx z:contactActor
+    ldy z:contactObject
     stx z:eventTriggerActor
     sty z:eventOtherActor
     bcs @loc_C1CDC1
@@ -769,7 +769,7 @@ Party_UpdateObjectContacts:
     sta a:.loword(actors+Actor::zSpeed),y
 @loc_C1CDC1:
     rep #$20
-    lda z:ram_7E000E
+    lda z:contactEvent
     and #$0FFF
     jsl Event_TriggerFar
 @loc_C1CDCC:
@@ -828,7 +828,7 @@ Party_CheckCharacterContacts:
     sep #$20
     .a8
     lda #$11
-    sta z:ram_7E0050
+    sta z:contactObjectBit
     ldy #$0600
 @loc_C1CE29:
     sep #$20
@@ -844,7 +844,7 @@ Party_CheckCharacterContacts:
     jsr Party_TestObjectContact
 @loc_C1CE43:
     sep #$20
-    asl z:ram_7E0050
+    asl z:contactObjectBit
     rep #$20
     .a16
     tya
@@ -855,7 +855,7 @@ Party_CheckCharacterContacts:
     bcc @loc_C1CE29
     sep #$20
     .a8
-    asl z:ram_7E0051
+    asl z:contactCharacterBit
     rts
 
 ; Tests a contact only when the actors are near each other. Falls into
@@ -894,7 +894,7 @@ Party_TestObjectContactInRange:
     inc a
     inc z:ram_7E0006
 @loc_C1CE85:
-    cmp z:ram_7E0018
+    cmp z:contactHalfWidth
     bcc @loc_C1CE91
     eor #$FFFF
     sec
@@ -921,7 +921,7 @@ Party_TestObjectContactInRange:
     inc a
     inc z:ram_7E0007
 @loc_C1CEB7:
-    cmp z:ram_7E001A
+    cmp z:contactHalfHeight
     bcc @loc_C1CEC3
     eor #$FFFF
     sec
@@ -1084,13 +1084,13 @@ Party_TestObjectContactInRange:
 @loc_C1CFD2:
     rep #$20
     .a16
-    lda z:ram_7E000E
+    lda z:contactEvent
     bne @loc_C1D017
     lda a:.loword(actors+62),y
     and #$0FFF
-    sta z:ram_7E000E
-    sty z:ram_7E001E
-    stx z:ram_7E001C
+    sta z:contactEvent
+    sty z:contactObject
+    stx z:contactActor
 @loc_C1CFE4:
     rts
 @loc_C1CFE5:
@@ -1302,12 +1302,12 @@ Combat_TestWeaponBoxes:
     bne @loc_C1D154
     brl @loc_C1D1F8
 @loc_C1D154:
-    sta z:ram_7E0016
+    sta z:boxBSize
     lda a:.loword(actors+Actor::weaponBoxOffset),x
-    sta z:ram_7E0014
+    sta z:boxBOffset
     sep #$20
     .a8
-    lda z:ram_7E0050
+    lda z:contactObjectBit
     and #$F0
     and a:.loword(actors+Actor::struckMask),x
     bne @loc_C1D18A
@@ -1315,22 +1315,22 @@ Combat_TestWeaponBoxes:
     .a16
     lda a:.loword(actors+Actor::weaponBoxSize),y
     beq @loc_C1D18A
-    sta z:ram_7E0012
+    sta z:boxASize
     lda a:.loword(actors+Actor::weaponBoxOffset),y
-    sta z:ram_7E0010
+    sta z:boxAOffset
     jsr Collision_TestBoxOverlap
     bcs @loc_C1D18A
     sep #$20
     .a8
     lda #$80
     jsr Field_QueueActorSoundIfIdle
-    lda z:ram_7E0050
+    lda z:contactObjectBit
     and #$F0
     ora a:.loword(actors+Actor::struckMask),x
     sta a:.loword(actors+Actor::struckMask),x
 @loc_C1D18A:
     sep #$20
-    lda z:ram_7E0050
+    lda z:contactObjectBit
     and #$0F
     and a:.loword(actors+Actor::struckMask),x
     bne @loc_C1D1C9
@@ -1338,9 +1338,9 @@ Combat_TestWeaponBoxes:
     .a16
     lda a:.loword(actors+Actor::hurtBoxSize),y
     beq @loc_C1D1C9
-    sta z:ram_7E0012
+    sta z:boxASize
     lda a:.loword(actors+Actor::hurtBoxOffset),y
-    sta z:ram_7E0010
+    sta z:boxAOffset
     jsr Collision_TestBoxOverlap
     bcs @loc_C1D1C9
     sep #$20
@@ -1356,13 +1356,13 @@ Combat_TestWeaponBoxes:
 @loc_C1D1B9:
     ora a:.loword(actors+Actor::pendingHits),y
     sta a:.loword(actors+Actor::pendingHits),y
-    lda z:ram_7E0050
+    lda z:contactObjectBit
     and #$0F
     ora a:.loword(actors+Actor::struckMask),x
     sta a:.loword(actors+Actor::struckMask),x
 @loc_C1D1C9:
     sep #$20
-    lda z:ram_7E0050
+    lda z:contactObjectBit
     and #$F0
     and a:.loword(actors+Actor::struckMask),x
     bne @loc_C1D1F8
@@ -1370,16 +1370,16 @@ Combat_TestWeaponBoxes:
     .a16
     lda a:.loword(actors+Actor::guardBoxSize),y
     beq @loc_C1D1F8
-    sta z:ram_7E0012
+    sta z:boxASize
     lda a:.loword(actors+Actor::guardBoxOffset),y
-    sta z:ram_7E0010
+    sta z:boxAOffset
     jsr Collision_TestBoxOverlap
     bcs @loc_C1D1F8
     sep #$20
     .a8
     lda #$81
     jsr Field_QueueActorSoundIfIdle
-    lda z:ram_7E0050
+    lda z:contactObjectBit
     and #$F0
     ora a:.loword(actors+Actor::struckMask),x
     sta a:.loword(actors+Actor::struckMask),x
@@ -1391,12 +1391,12 @@ Combat_TestWeaponBoxes:
     sta z:ram_7E0006
     lda a:.loword(actors+Actor::weaponBoxSize),y
     beq @loc_C1D27B
-    sta z:ram_7E0016
+    sta z:boxBSize
     lda a:.loword(actors+Actor::weaponBoxOffset),y
-    sta z:ram_7E0014
+    sta z:boxBOffset
     sep #$20
     .a8
-    lda z:ram_7E0051
+    lda z:contactCharacterBit
     and #$0F
     and a:.loword(actors+Actor::struckMask),y
     bne @loc_C1D24C
@@ -1404,9 +1404,9 @@ Combat_TestWeaponBoxes:
     .a16
     lda a:.loword(actors+Actor::hurtBoxSize),x
     beq @loc_C1D24C
-    sta z:ram_7E0012
+    sta z:boxASize
     lda a:.loword(actors+Actor::hurtBoxOffset),x
-    sta z:ram_7E0010
+    sta z:boxAOffset
     jsr Collision_TestBoxOverlap
     bcs @loc_C1D24C
     sep #$20
@@ -1421,13 +1421,13 @@ Combat_TestWeaponBoxes:
 @loc_C1D23C:
     ora a:.loword(actors+Actor::pendingHits),x
     sta a:.loword(actors+Actor::pendingHits),x
-    lda z:ram_7E0051
+    lda z:contactCharacterBit
     and #$0F
     ora a:.loword(actors+Actor::struckMask),y
     sta a:.loword(actors+Actor::struckMask),y
 @loc_C1D24C:
     sep #$20
-    lda z:ram_7E0051
+    lda z:contactCharacterBit
     and #$F0
     and a:.loword(actors+Actor::struckMask),y
     bne @loc_C1D27B
@@ -1435,16 +1435,16 @@ Combat_TestWeaponBoxes:
     .a16
     lda a:.loword(actors+Actor::guardBoxSize),x
     beq @loc_C1D27B
-    sta z:ram_7E0012
+    sta z:boxASize
     lda a:.loword(actors+Actor::guardBoxOffset),x
-    sta z:ram_7E0010
+    sta z:boxAOffset
     jsr Collision_TestBoxOverlap
     bcs @loc_C1D27B
     sep #$20
     .a8
     lda #$81
     jsr Field_QueueActorSoundIfIdle
-    lda z:ram_7E0051
+    lda z:contactCharacterBit
     and #$F0
     ora a:.loword(actors+Actor::struckMask),y
     sta a:.loword(actors+Actor::struckMask),y
@@ -1630,8 +1630,8 @@ Party_StrikeMapTile:
 @loc_C1D389:
     lda a:.loword(actors+Actor::controllerMask),x
     beq @loc_C1D386
-    lda z:ram_7E000E
-    ora z:ram_7E000F
+    lda z:contactEvent
+    ora z:contactEvent+1
     bne @loc_C1D386
     lda z:ram_7E000A
     asl a
@@ -1645,9 +1645,9 @@ Party_StrikeMapTile:
     lsr a
     lsr a
     ora #$8000
-    sta z:ram_7E000E
-    stx z:ram_7E001C
-    stz z:ram_7E001E
+    sta z:contactEvent
+    stx z:contactActor
+    stz z:contactObject
     bra @loc_C1D425
 @loc_C1D3AB:
     lda z:ram_7E000A

@@ -1,0 +1,9 @@
+# engine_3 structs. Format: docs/database.md.
+
+# Draw list, $40 bytes: drawList (7E:0500) and drawListUpper (7E:0540). Object_SortDrawLists points
+# D at one (lda #$0500 / #$0540, tcd) and inserts each present actor sorted by screenY. ctx-a.
+struct DrawList size=$40
+  $00 32 actors              # actor offsets in drawing order (2 bytes each); the last slot doubles as scratch for the insert position
+  $20 30 sortKeys            # screenY of each entry, same index as actors
+  $3E 2 entryBytes           # 2 * entries
+end
