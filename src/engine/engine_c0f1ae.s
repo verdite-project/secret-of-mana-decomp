@@ -50,7 +50,7 @@ sub_C0F1CF:
 @loc_C0F1E8:
     cmp #$20
     beq @loc_C0F21B
-    jsl sub_C1818F
+    jsl Effect_UpdateAnimation
     sep #$20
     lda #$D4
     sta z:$12
@@ -532,7 +532,7 @@ sub_C0F4CB:
     lda #$FF
     sta a:$E030,x
 @loc_C0F509:
-    jsl sub_C18089
+    jsl Actor_UpdateCombatIfActive
     sep #$20
     lda a:$E060,x
     bmi @loc_C0F4E2
@@ -1259,7 +1259,7 @@ sub_C0F90B:
     lda z:$00
     sta a:$E016,x
     pla
-    jsl sub_C18707
+    jsl Spell_StartEffect
     rts
 @loc_C0F9C6:
     .a8
@@ -1535,7 +1535,7 @@ sub_C0F9F1:
     .a8
     cmp #$01
     beq @loc_C0FB82
-    jsl sub_C1924C
+    jsl Sprite_BuildMirroredPieces
     rts
 @loc_C0FB8E:
     rts
@@ -1595,7 +1595,7 @@ sub_C0FBB0:
 @loc_C0FBE5:
     lda a:$E060,x
     beq @loc_C0FBEF
-    jsl sub_C1833A
+    jsl Effect_UpdateMotion
     rts
 @loc_C0FBEF:
     sep #$20

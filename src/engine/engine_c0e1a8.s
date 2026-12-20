@@ -984,7 +984,7 @@ sub_C0E88A:
     lda #$0000
     ora z:$14
     tay
-    jsl sub_C19106
+    jsl Spell_GetMissileSprite
     bcc @loc_C0E89B
     jsr sub_C0E640
 @loc_C0E89B:
@@ -992,7 +992,7 @@ sub_C0E88A:
     lda #$0010
     ora z:$14
     tay
-    jsl sub_C19106
+    jsl Spell_GetMissileSprite
     bcc @loc_C0E8AC
     jsr sub_C0E640
 @loc_C0E8AC:
@@ -1000,11 +1000,11 @@ sub_C0E88A:
     lda #$0020
     ora z:$14
     tay
-    jsl sub_C19106
+    jsl Spell_GetMissileSprite
     bcc @loc_C0E8BD
     jsr sub_C0E640
 @loc_C0E8BD:
-    jsl sub_C19017
+    jsl Spell_GetTripleSprite
     bcc loc_C0E8C6
     jsr sub_C0E640
 
@@ -1233,8 +1233,8 @@ sub_C0EA19:
     ldy z:$00
     stz z:$00
     lda #$00D4
-    jsl sub_C1C599
-    jsl sub_C185E4
+    jsl Gfx_ExpandTilesForActor
+    jsl Actor_LoadBaseColorSetFar
     rts
 
 sub_C0EA3D:
@@ -1431,7 +1431,7 @@ sub_C0EB36:
 @loc_C0EB78:
     lda a:$E060,x
     beq @loc_C0EB82
-    jsl sub_C1833A
+    jsl Effect_UpdateMotion
     rts
 @loc_C0EB82:
     bit z:$F1
@@ -1498,7 +1498,7 @@ sub_C0EBB6:
     sta a:hudCharacters+3,y
     sta a:hudCharacters+4,y
     sec
-    jsl sub_C1CA04
+    jsl Character_SetPaletteCycle
     lda a:$E02C,x
     bne @loc_C0EC02
     rts
@@ -1588,7 +1588,7 @@ sub_C0EBB6:
     lda a:$E100,x
     bmi @loc_C0ECB0
     clc
-    jsl sub_C1CA04
+    jsl Character_SetPaletteCycle
 @loc_C0ECB0:
     rts
 
@@ -2010,7 +2010,7 @@ sub_C0EE8C:
     bcc @loc_C0EFA8
     lda #$00
     sta a:$E02D,y
-    jsl sub_C1B729
+    jsl Actor_SteerAroundObstacle
     bra @loc_C0EFAF
 @loc_C0EFA8:
     rep #$20
@@ -2071,7 +2071,7 @@ sub_C0EE8C:
     bcc @loc_C0F01D
     lda #$00
     sta a:$E02D,y
-    jsl sub_C1B729
+    jsl Actor_SteerAroundObstacle
     rts
 @loc_C0F01D:
     rep #$20

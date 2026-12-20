@@ -588,7 +588,7 @@ Event_Trigger:
     cmp #$0C00
     bcs @loc_C1E803
     pha
-    jsl sub_C1CBCF
+    jsl Camera_SaveStateAndBackup
     rep #$20
     pla
     and #$03FF
@@ -640,7 +640,7 @@ Event_Trigger:
     .a8
     lda #$04
     sta z:mapChangeFlags
-    jsl sub_C1CBCB
+    jsl Camera_SaveState
 @loc_C1E837:
     brl @loc_C1E881
 @loc_C1E83A:
@@ -930,17 +930,17 @@ Event_OpGatherParty:
     ldx #$0000
     cpx z:eventTriggerActor
     beq @loc_C1EA0D
-    jsr sub_C1CA6C
+    jsr Actor_StopMotion
 @loc_C1EA0D:
     ldx #$0200
     cpx z:eventTriggerActor
     beq @loc_C1EA17
-    jsr sub_C1CA6C
+    jsr Actor_StopMotion
 @loc_C1EA17:
     ldx #$0400
     cpx z:eventTriggerActor
     beq @loc_C1EA21
-    jsr sub_C1CA6C
+    jsr Actor_StopMotion
 @loc_C1EA21:
     rep #$20
     .a16
@@ -1665,7 +1665,7 @@ sub_C1EE83:
     sep #$20
     .a8
     lda #$FF
-    jsl sub_C180BA
+    jsl Actor_RunCombatUpdate
     rts
 
 ; Opcode $30: sets event flag n to the 4-bit value in the operand.
@@ -1721,7 +1721,7 @@ Event_StartActorAction:
     xba
     tax
 @loc_C1EED2:
-    jsr sub_C1CA6C
+    jsr Actor_StopMotion
     .a8
     lda #$40
     sta a:.loword(actors+28),x
@@ -2595,7 +2595,7 @@ Event_BeginShopMenu:
     rep #$30
     .a16
     .i16
-    jsr sub_C1CB88
+    jsr Oam_RemapSpritePalettes
     rep #$30
     plx
     ply

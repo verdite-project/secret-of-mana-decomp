@@ -1291,7 +1291,7 @@ Spell_HandleOrbOrManaMagic:
     .a16
     lda a:$E03E,y
     and #$0FFF
-    jsl sub_C18000
+    jsl Stub_Event_TriggerFarResetDP
     bra Combat_RestoreAndReturnFar
 @loc_C03FBE:
     ldx z:$85
@@ -1325,7 +1325,7 @@ Spell_HandleOrbOrManaMagic:
     rep #$20
     .a16
     lda #$0008
-    jsl sub_C18000
+    jsl Stub_Event_TriggerFarResetDP
     bra Combat_RestoreAndReturnFar
 
 ; Shared epilogue: PLP / PLB / PLD / RTL.

@@ -168,7 +168,7 @@ Ppu_BeginWrite:
     sta a:$0000,x
     txy
     tax
-    lda f:$7E603E,x
+    lda f:effectTileBuffer+16446,x
     and #$00FF
     beq @loc_7EC065
     cmp #$0001
@@ -335,7 +335,7 @@ Ppu_FlushQueue:
     .a8
     txy
     sta [$01],y
-    lda f:$7E603E,x
+    lda f:effectTileBuffer+16446,x
     beq @loc_7EC149
     cmp #$01
     bne @loc_7EC146
@@ -366,7 +366,7 @@ Ppu_FlushQueue:
     .a8
     txy
     sta [$01],y
-    lda f:$7E603E,x
+    lda f:effectTileBuffer+16446,x
     beq @loc_7EC17C
     cmp #$01
     bne @loc_7EC179
@@ -427,7 +427,7 @@ Ppu_CommitShadow:
     .a8
     sta ($01),y
     tyx
-    lda f:$7E603E,x
+    lda f:effectTileBuffer+16446,x
     beq @loc_7EC1E2
     cmp #$01
     bne @loc_7EC1D0
@@ -440,7 +440,7 @@ Ppu_CommitShadow:
     rep #$20
     .a16
     pha
-    lda f:$7E603E,x
+    lda f:effectTileBuffer+16446,x
     and #$00FF
     tay
     pla
@@ -476,7 +476,7 @@ Ppu_CommitShadow:
     .a8
     sta ($01),y
     tyx
-    lda f:$7E603E,x
+    lda f:effectTileBuffer+16446,x
     beq @loc_7EC237
     cmp #$01
     bne @loc_7EC225
@@ -489,7 +489,7 @@ Ppu_CommitShadow:
     rep #$20
     .a16
     pha
-    lda f:$7E603E,x
+    lda f:effectTileBuffer+16446,x
     and #$00FF
     tay
     pla
@@ -2071,7 +2071,7 @@ sub_7ECA65:
     sta z:$09
     lda z:$05
 @loc_7ECAD1:
-    lda f:$7E60C8,x
+    lda f:effectTileBuffer+16584,x
     inx
     sta a:$0000,y
     iny
@@ -2597,7 +2597,7 @@ Title_DrawTextPage:
     lda #$20
     sta z:$01
 @loc_7ECD9C:
-    lda f:$7E64A6,x
+    lda f:effectTileBuffer+17574,x
     inx
     sta a:$0000,y
     iny

@@ -466,7 +466,7 @@ WorldMap_UpdateViewFade:
     clc
     adc z:$00
     adc #$08
-    sta a:$0F04
+    sta a:tileStreamList+772
     rts
 @fading:
     lsr a
@@ -1632,7 +1632,7 @@ WorldMap_NmiSetPpu:
     sta a:VTIMEL
     lda a:$0FD8
     and #$7F
-    sta a:$0F00
+    sta a:tileStreamList+768
     lda z:hdmaenShadow
     ora #$3F
     sta a:HDMAEN

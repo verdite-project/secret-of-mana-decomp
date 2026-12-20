@@ -1865,12 +1865,12 @@ sub_7EB97A:
     stz a:$0003,x
     txy
     ldx z:$07
-    lda f:$7E6028,x
+    lda f:effectTileBuffer+16424,x
     inx
     clc
     adc #$86
     sta a:$0002,y
-    lda f:$7E6028,x
+    lda f:effectTileBuffer+16424,x
     rep #$20
     .a16
     and #$00FF
@@ -1959,7 +1959,7 @@ sub_7EBA21:
     tax
     lda #$0009
     sta z:$01
-    lda f:$7E603A,x
+    lda f:effectTileBuffer+16442,x
     and #$00FF
     ldx z:$03
 @loc_7EBA61:

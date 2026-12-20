@@ -29,7 +29,7 @@ Vram_UploadTileBlocks:
     stx a:A1B7
     ldx #$00
 @loc_DBF920:
-    lda f:$7E0F55,x
+    lda f:$7E0000+tileStreamList+853,x
     bmi @loc_DBF92E
     sta z:$68
     txa
@@ -74,7 +74,7 @@ Vram_UploadTileBlock:
 @loc_DBF95A:
     clc
     adc #$2000
-    sta f:$7E0E7D
+    sta f:$7E0000+tileStreamList+637
     lda z:$6A
     asl a
     tax
@@ -85,16 +85,16 @@ Vram_UploadTileBlock:
     asl a
     clc
     adc #$6000
-    sta f:$7E0E7F
+    sta f:$7E0000+tileStreamList+639
     lda #$0040
     sta a:DASL6
     sta a:DASL7
-    lda f:$7E0E7D
+    lda f:$7E0000+tileStreamList+637
     sta a:A1TL6
     clc
     adc #$0200
     sta a:A1TL7
-    lda f:$7E0E7F
+    lda f:$7E0000+tileStreamList+639
     sta a:VMADDL
     .i8
     ldx #$40

@@ -268,7 +268,7 @@ sub_C2395C:
 sub_C23963:
     ldx a:$0362
     bmi @loc_C2396C
-    jsl sub_C18003
+    jsl Stub_AnimScript_ExecCmdFar
 @loc_C2396C:
     rts
 
@@ -2324,7 +2324,7 @@ sub_C24812:
     lda z:$87
     and #$1FFF
     tax
-    jsl sub_C1800F
+    jsl Stub_Spell_CastFar
 @loc_C2485E:
     rts
 

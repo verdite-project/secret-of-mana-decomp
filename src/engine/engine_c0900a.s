@@ -226,7 +226,7 @@ WorldMap_FillPerspectiveTables0:
     inc z:$08
 @loc_C0916B:
     lda z:$07
-    sta a:$0CC0,x
+    sta a:tileStreamList+192,x
     ldy a:RDDIVL
     sty a:WRMPYA
     ldy z:cosScaled
@@ -245,7 +245,7 @@ WorldMap_FillPerspectiveTables0:
     bpl @loc_C09192
     eor #$FFFF
 @loc_C09192:
-    sta a:$0C00,x
+    sta a:tileStreamList,x
     lda a:RDMPYL
     ldy z:$00
     sty a:WRDIVB
@@ -257,18 +257,18 @@ WorldMap_FillPerspectiveTables0:
     lsr a
     bit z:$4B
     bvc @loc_C091B7
-    sta a:$0C40,x
+    sta a:tileStreamList+64,x
     eor #$FFFF
-    sta a:$0C80,x
+    sta a:tileStreamList+128,x
     inx
     inx
     cpx z:$10
     bcc @loc_C09161
     rts
 @loc_C091B7:
-    sta a:$0C80,x
+    sta a:tileStreamList+128,x
     eor #$FFFF
-    sta a:$0C40,x
+    sta a:tileStreamList+64,x
     inx
     inx
     cpx z:$10
@@ -349,7 +349,7 @@ WorldMap_FillPerspectiveTables1:
     inc z:$08
 @loc_C09240:
     lda z:$07
-    sta a:$0DC0,x
+    sta a:tileStreamList+448,x
     ldy a:RDDIVL
     sty a:WRMPYA
     ldy z:cosScaled
@@ -368,7 +368,7 @@ WorldMap_FillPerspectiveTables1:
     bpl @loc_C09267
     eor #$FFFF
 @loc_C09267:
-    sta a:$0D00,x
+    sta a:tileStreamList+256,x
     lda a:RDMPYL
     ldy z:$00
     sty a:WRDIVB
@@ -380,18 +380,18 @@ WorldMap_FillPerspectiveTables1:
     lsr a
     bit z:$4B
     bvc @loc_C0928C
-    sta a:$0D40,x
+    sta a:tileStreamList+320,x
     eor #$FFFF
-    sta a:$0D80,x
+    sta a:tileStreamList+384,x
     inx
     inx
     cpx z:$10
     bcc @loc_C09236
     rts
 @loc_C0928C:
-    sta a:$0D80,x
+    sta a:tileStreamList+384,x
     eor #$FFFF
-    sta a:$0D40,x
+    sta a:tileStreamList+320,x
     inx
     inx
     cpx z:$10

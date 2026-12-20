@@ -33,7 +33,7 @@ Spell_HitTarget:
 @apply:
     ldy z:<subjectActor
     ldx z:<sourceActor
-    jsl Spell_ApplyToTarget
+    jsl sub_C8E6D4
     lda #$00
     .i16
     ldx #$0000

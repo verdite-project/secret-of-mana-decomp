@@ -763,7 +763,7 @@ sub_C27DB5:
     lda z:$87
     and #$1FFF
     tax
-    jsl sub_C1800F
+    jsl Stub_Spell_CastFar
 @loc_C27DE6:
     rts
 
@@ -1299,7 +1299,7 @@ sub_C281D5:
     lda z:$95
     and #$1FFF
     tax
-    jsl sub_C1800F
+    jsl Stub_Spell_CastFar
 @loc_C2820C:
     rts
 
@@ -1461,7 +1461,7 @@ sub_C28300:
     lda z:$95
     and #$1FFF
     tax
-    jsl sub_C1800F
+    jsl Stub_Spell_CastFar
 @loc_C28321:
     rts
 
@@ -1862,7 +1862,7 @@ sub_C285EB:
     lda z:$87
     and #$1FFF
     tax
-    jsl sub_C1800F
+    jsl Stub_Spell_CastFar
     bra @loc_C28673
 @loc_C28642:
     lda #$0001
@@ -1882,7 +1882,7 @@ sub_C285EB:
     lda z:$87
     and #$1FFF
     tax
-    jsl sub_C1800F
+    jsl Stub_Spell_CastFar
 @loc_C28673:
     ldx z:$87
     dec a:$0094,x
@@ -1943,7 +1943,7 @@ sub_C286B3:
     lda z:$87
     and #$1FFF
     tax
-    jsl sub_C1800F
+    jsl Stub_Spell_CastFar
 @loc_C286DC:
     rts
 

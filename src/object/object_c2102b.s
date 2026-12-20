@@ -1690,7 +1690,7 @@ sub_C21B41:
     ldx #$00
     lda z:$68
 @loc_C21B45:
-    cmp a:$0F55,x
+    cmp a:tileStreamList+853,x
     beq @loc_C21B51
     inx
     cpx a:$0FA8
@@ -1705,7 +1705,7 @@ sub_C21B53:
     ldx #$30
     lda z:$68
 @loc_C21B57:
-    cmp a:$0F55,x
+    cmp a:tileStreamList+853,x
     beq @loc_C21B63
     inx
     cpx a:$0FAA
@@ -1718,7 +1718,7 @@ sub_C21B53:
 sub_C21B65:
     ldx a:$0FA8
 @loc_C21B68:
-    lda a:$0F55,x
+    lda a:tileStreamList+853,x
     bpl @loc_C21B78
     .a8
     cmp #$FE
@@ -1739,7 +1739,7 @@ sub_C21B65:
 sub_C21B7F:
     ldx a:$0FAA
 @loc_C21B82:
-    lda a:$0F55,x
+    lda a:tileStreamList+853,x
     .a8
     cmp #$80
     bne @loc_C21B8C
@@ -1756,10 +1756,10 @@ sub_C21B7F:
 
 sub_C21B93:
     ldx z:$68
-    sta a:$0ED5,x
+    sta a:tileStreamList+725,x
     tax
     lda z:$68
-    sta a:$0F55,x
+    sta a:tileStreamList+853,x
     stx z:$6A
     lda z:$CA
     .a8
@@ -1788,7 +1788,7 @@ sub_C21B93:
 @loc_C21BC5:
     clc
     adc #$2000
-    sta a:$0E7D,x
+    sta a:tileStreamList+637,x
     lda z:$6A
     asl a
     tax
@@ -1800,7 +1800,7 @@ sub_C21B93:
     clc
     adc #$6000
     ldx z:$68
-    sta a:$0E7F,x
+    sta a:tileStreamList+639,x
     clc
     rts
 @loc_C21BE3:
@@ -1809,10 +1809,10 @@ sub_C21B93:
 
 sub_C21BE5:
     ldx z:$68
-    sta a:$0ED5,x
+    sta a:tileStreamList+725,x
     tax
     lda z:$68
-    sta a:$0F55,x
+    sta a:tileStreamList+853,x
     stx z:$6A
     lda z:$CA
     .a8
@@ -1841,7 +1841,7 @@ sub_C21BE5:
 @loc_C21C17:
     clc
     adc #$2000
-    sta a:$0E7D,x
+    sta a:tileStreamList+637,x
     lda z:$6A
     asl a
     tax
@@ -1853,7 +1853,7 @@ sub_C21BE5:
     clc
     adc #$6000
     ldx z:$68
-    sta a:$0E7F,x
+    sta a:tileStreamList+639,x
     clc
     rts
 @loc_C21C35:
@@ -2334,7 +2334,7 @@ sub_C21F25:
     lsr a
     ora z:$6A
     tax
-    lda a:$0ED5,x
+    lda a:tileStreamList+725,x
     asl a
     tax
     lda z:$6E

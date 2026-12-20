@@ -6,9 +6,13 @@
 
 .segment "BANK_01"
 
-.export sub_C1B93E, sub_C1BFE0, sub_C1C1A1, sub_C1C583, sub_C1C599
+.export Map_TestActorStep, TileAnim2_Update, TileAnim2_BuildWideFrames, Gfx_ExpandTilesWithColorSet
+.export Gfx_ExpandTilesForActor
 
-sub_C1B93E:
+; Tests whether actor X can make this frame's move against the map collision
+; layer; splits it into horizontal, vertical or diagonal tests.
+; In: X = actor. Out: carry set = blocked. Entered with jsl; D = $0000.
+Map_TestActorStep:
     sep #$20
     .a8
     rep #$10
@@ -21,9 +25,9 @@ sub_C1B93E:
     bcs @loc_C1B958
     clc
     adc z:$12
-    cmp z:$C0
+    cmp z:layer1PixelWidth
     bcc @loc_C1B963
-    sbc z:$C0
+    sbc z:layer1PixelWidth
     bra @loc_C1B963
 @loc_C1B958:
     eor #$FFFF
@@ -31,7 +35,7 @@ sub_C1B93E:
     adc z:$12
     bpl @loc_C1B963
     clc
-    adc z:$C0
+    adc z:layer1PixelWidth
 @loc_C1B963:
     lsr a
     lsr a
@@ -48,9 +52,9 @@ sub_C1B93E:
     bcs @loc_C1B981
     clc
     adc z:$14
-    cmp z:$C2
+    cmp z:layer1PixelHeight
     bcc @loc_C1B98C
-    sbc z:$C2
+    sbc z:layer1PixelHeight
     bra @loc_C1B98C
 @loc_C1B981:
     eor #$FFFF
@@ -58,7 +62,7 @@ sub_C1B93E:
     adc z:$14
     bpl @loc_C1B98C
     clc
-    adc z:$C2
+    adc z:layer1PixelHeight
 @loc_C1B98C:
     and #$0FF0
     asl a
@@ -76,26 +80,26 @@ sub_C1B93E:
     .a8
     ldx z:$10
     lda z:$00
-    cmp z:$4D
+    cmp z:firstTriggerTile
     bcc @loc_C1B9C9
     cpx #$0600
-    bcs @loc_C1B9BC
-    lda a:$E02C,x
+    bcs @blocked
+    lda a:.loword(actors+Actor::controllerMask),x
     bne @loc_C1B9BE
     rep #$20
     .a16
     lda [$0D],y
     bit #$4000
     bne @loc_C1B9C9
-@loc_C1B9BC:
+@blocked:
     sec
     rtl
 @loc_C1B9BE:
-    lda z:$FF
+    lda z:mapChangeState
     bne @loc_C1B9C9
-    lda z:$D0
+    lda z:eventState
     ora a:$E01C,x
-    bne @loc_C1B9BC
+    bne @blocked
 @loc_C1B9C9:
     rep #$20
     lda [$0D],y
@@ -104,20 +108,21 @@ sub_C1B93E:
     .a8
     beq @loc_C1B9E0
     cpx #$0600
-    bcs @loc_C1B9BC
-    lda z:$D0
+    bcs @blocked
+    lda z:eventState
     ora a:$E01C,x
-    bne @loc_C1B9BC
+    bne @blocked
 @loc_C1B9E0:
     and #$08
     beq @loc_C1B9E6
     clc
     rtl
 @loc_C1B9E6:
-    jsr sub_C1BBE3
+    jsr Map_TestStepByAxes
     rtl
 
-sub_C1B9EA:
+; Tests a horizontal step against the tiles at the leading edge.
+Map_TestHorizontalStep:
     php
     lda z:$1A
     lsr a
@@ -131,9 +136,9 @@ sub_C1B9EA:
     bcs @loc_C1BA05
     clc
     adc z:$12
-    cmp z:$C0
+    cmp z:layer1PixelWidth
     bcc @loc_C1BA10
-    sbc z:$C0
+    sbc z:layer1PixelWidth
     bra @loc_C1BA10
 @loc_C1BA05:
     eor #$FFFF
@@ -141,7 +146,7 @@ sub_C1B9EA:
     adc z:$12
     bpl @loc_C1BA10
     clc
-    adc z:$C0
+    adc z:layer1PixelWidth
 @loc_C1BA10:
     sta z:$04
     lsr a
@@ -164,9 +169,9 @@ sub_C1B9EA:
     and #$007F
     bcs @loc_C1BA37
     adc z:$14
-    cmp z:$C2
+    cmp z:layer1PixelHeight
     bcc @loc_C1BA42
-    sbc z:$C2
+    sbc z:layer1PixelHeight
     bra @loc_C1BA42
 @loc_C1BA37:
     eor #$FFFF
@@ -174,7 +179,7 @@ sub_C1B9EA:
     adc z:$14
     bpl @loc_C1BA42
     clc
-    adc z:$C2
+    adc z:layer1PixelHeight
 @loc_C1BA42:
     pha
     xba
@@ -211,7 +216,7 @@ sub_C1B9EA:
     beq @loc_C1BA77
     stz z:$06
 @loc_C1BA77:
-    jsr sub_C1BE15
+    jsr Map_TestTileShapeHorizontal
     bcs @loc_C1BA7F
     plp
     clc
@@ -239,7 +244,7 @@ sub_C1B9EA:
     stz z:$1E
     inc z:$1D
     sec
-    brl sub_C1BAE2
+    brl Map_TestVerticalStep
 @loc_C1BAA2:
     lda z:$1E
     bra @loc_C1BA98
@@ -251,7 +256,7 @@ sub_C1B9EA:
     lda z:$1E
     sta z:$1F
     inc z:$1D
-    brl sub_C1BBFB
+    brl Map_TestDiagonalStep
 @loc_C1BAB7:
     cmp #$07
     bne @loc_C1BA86
@@ -259,14 +264,14 @@ sub_C1B9EA:
     eor #$80
     sta z:$1F
     inc z:$1D
-    brl sub_C1BBFB
+    brl Map_TestDiagonalStep
 @loc_C1BAC6:
     cmp #$04
     bne @loc_C1BAD3
     lda z:$1E
     sta z:$1F
     inc z:$1D
-    brl sub_C1BBFB
+    brl Map_TestDiagonalStep
 @loc_C1BAD3:
     cmp #$06
     bne @loc_C1BA86
@@ -274,9 +279,10 @@ sub_C1B9EA:
     eor #$80
     sta z:$1F
     inc z:$1D
-    brl sub_C1BBFB
+    brl Map_TestDiagonalStep
 
-sub_C1BAE2:
+; Tests a vertical step against the tiles at the leading edge.
+Map_TestVerticalStep:
     php
     lda z:$1F
     clc
@@ -289,9 +295,9 @@ sub_C1BAE2:
     bcs @loc_C1BAFC
     clc
     adc z:$14
-    cmp z:$C2
+    cmp z:layer1PixelHeight
     bcc @loc_C1BB07
-    sbc z:$C2
+    sbc z:layer1PixelHeight
     bra @loc_C1BB07
 @loc_C1BAFC:
     eor #$FFFF
@@ -299,7 +305,7 @@ sub_C1BAE2:
     adc z:$14
     bpl @loc_C1BB07
     clc
-    adc z:$C2
+    adc z:layer1PixelHeight
 @loc_C1BB07:
     sta z:$04
     and #$0FF0
@@ -327,16 +333,16 @@ sub_C1BAE2:
     adc z:$12
     bpl @loc_C1BB41
     clc
-    adc z:$C0
+    adc z:layer1PixelWidth
     bra @loc_C1BB41
 @loc_C1BB33:
     rep #$20
     and #$007F
     clc
     adc z:$12
-    cmp z:$C0
+    cmp z:layer1PixelWidth
     bcc @loc_C1BB41
-    sbc z:$C0
+    sbc z:layer1PixelWidth
 @loc_C1BB41:
     pha
     xba
@@ -375,7 +381,7 @@ sub_C1BAE2:
     beq @loc_C1BB78
     stz z:$06
 @loc_C1BB78:
-    jsr sub_C1BC37
+    jsr Map_TestTileShapeVertical
     bcs @loc_C1BB80
     plp
     clc
@@ -403,7 +409,7 @@ sub_C1BAE2:
     stz z:$1F
     inc z:$1C
     sec
-    brl sub_C1B9EA
+    brl Map_TestHorizontalStep
 @loc_C1BBA3:
     lda z:$1F
     bra @loc_C1BB99
@@ -415,7 +421,7 @@ sub_C1BAE2:
     lda z:$1F
     sta z:$1E
     inc z:$1C
-    brl sub_C1BBFB
+    brl Map_TestDiagonalStep
 @loc_C1BBB8:
     cmp #$07
     bne @loc_C1BB87
@@ -423,14 +429,14 @@ sub_C1BAE2:
     eor #$80
     sta z:$1E
     inc z:$1C
-    brl sub_C1BBFB
+    brl Map_TestDiagonalStep
 @loc_C1BBC7:
     cmp #$05
     bne @loc_C1BBD4
     lda z:$1F
     sta z:$1E
     inc z:$1C
-    brl sub_C1BBFB
+    brl Map_TestDiagonalStep
 @loc_C1BBD4:
     cmp #$06
     bne @loc_C1BB87
@@ -438,9 +444,10 @@ sub_C1BAE2:
     eor #$80
     sta z:$1E
     inc z:$1C
-    brl sub_C1BBFB
+    brl Map_TestDiagonalStep
 
-sub_C1BBE3:
+; Tests a step by both axes in turn.
+Map_TestStepByAxes:
     sep #$20
     .a8
     lda z:$1E
@@ -448,22 +455,23 @@ sub_C1BBE3:
     lda z:$1F
     beq @loc_C1BBF1
     clc
-    brl sub_C1BAE2
+    brl Map_TestVerticalStep
 @loc_C1BBF1:
     sec
     rts
 @loc_C1BBF3:
     lda z:$1F
-    bne sub_C1BBFB
+    bne Map_TestDiagonalStep
     clc
-    brl sub_C1B9EA
+    brl Map_TestHorizontalStep
 
-sub_C1BBFB:
+; Tests a diagonal step.
+Map_TestDiagonalStep:
     sec
-    jsr sub_C1B9EA
+    jsr Map_TestHorizontalStep
     bcs @loc_C1BC08
     sec
-    jsr sub_C1BAE2
+    jsr Map_TestVerticalStep
     bcs @loc_C1BC08
     rts
 @loc_C1BC08:
@@ -471,7 +479,7 @@ sub_C1BBFB:
     pha
     stz z:$1F
     sec
-    jsr sub_C1B9EA
+    jsr Map_TestHorizontalStep
     bcs @loc_C1BC15
     pla
     rts
@@ -482,7 +490,7 @@ sub_C1BBFB:
     pha
     stz z:$1E
     sec
-    jsr sub_C1BAE2
+    jsr Map_TestVerticalStep
     bcs @loc_C1BC25
     pla
     rts
@@ -493,16 +501,18 @@ sub_C1BBFB:
     sec
     rts
 
+; Not referenced: tests a horizontal then a vertical step (carry set = blocked).
 sub_C1BC2C:
     sec
-    jsr sub_C1B9EA
+    jsr Map_TestHorizontalStep
     bcs @loc_C1BC36
     sec
-    jsr sub_C1BAE2
+    jsr Map_TestVerticalStep
 @loc_C1BC36:
     rts
 
-sub_C1BC37:
+; Tests a tile's collision shape (slopes, half tiles) for a vertical step.
+Map_TestTileShapeVertical:
     sep #$20
     .a8
     lda z:$1A
@@ -660,7 +670,7 @@ sub_C1BC37:
     and #$7F
     dec a
     bpl @loc_C1BD29
-    lda z:$9C
+    lda z:layer1Width
     dec a
 @loc_C1BD29:
     bit z:$08
@@ -820,7 +830,8 @@ sub_C1BC37:
     clc
     rts
 
-sub_C1BE15:
+; Tests a tile's collision shape for a horizontal step.
+Map_TestTileShapeHorizontal:
     sep #$20
     .a8
     lda #$08
@@ -983,7 +994,7 @@ sub_C1BE15:
     and #$7F
     dec a
     bpl @loc_C1BF0C
-    lda z:$9D
+    lda z:layer1Height
     dec a
 @loc_C1BF0C:
     lsr a
@@ -1128,11 +1139,13 @@ sub_C1BE15:
     clc
     rts
 
-sub_C1BFE0:
+; Per-frame update of the generated tile animations: steps each record (7F:8200).
+; Entered with jsl.
+TileAnim2_Update:
     sep #$30
     .a8
     .i8
-    lda z:$9A
+    lda z:tileAnim2Count
     bne @loc_C1BFE7
     rtl
 @loc_C1BFE7:
@@ -1155,7 +1168,7 @@ sub_C1BFE0:
     sta a:$8208,x
     inc a:$8200,x
     ldy a:$8201,x
-    jsr sub_C1C026
+    jsr TileAnim2_StepRecord
     sep #$30
 @loc_C1C013:
     lda z:$01
@@ -1165,12 +1178,13 @@ sub_C1BFE0:
     dec z:$00
     bne @loc_C1BFF4
     plb
-    lda z:$9A
+    lda z:tileAnim2Count
     ora #$80
-    sta z:$9A
+    sta z:tileAnim2Count
     rtl
 
-sub_C1C026:
+; Steps one generated animation record: counts down, copies the next frame.
+TileAnim2_StepRecord:
     rep #$20
     .a16
     .i8
@@ -1328,64 +1342,70 @@ sub_C1C026:
     and #$03C0
     jmp @loc_C1C0B4
 
-loc_C1C162:
+; Wide frames: shift the rows left.
+TileAnim2_BuildWideRowsLeft:
     sep #$30
     .a8
     .i8
     ldx #$0F
 @loc_C1C166:
-    jsr sub_C1C1EF
-    jsr sub_C1C28B
+    jsr TileAnim2_WideShiftEvenRowsLeft
+    jsr TileAnim2_WideShiftOddRowsLeft
     dex
     bne @loc_C1C166
-    jsr sub_C1C1EF
-    jmp sub_C1C486
+    jsr TileAnim2_WideShiftEvenRowsLeft
+    jmp TileAnim2_NextWideFrame
 
-loc_C1C175:
+; Wide frames: shift the rows right.
+TileAnim2_BuildWideRowsRight:
     sep #$30
     .a8
     .i8
     ldx #$0F
 @loc_C1C179:
-    jsr sub_C1C23E
-    jsr sub_C1C2DA
+    jsr TileAnim2_WideShiftEvenRowsRight
+    jsr TileAnim2_WideShiftOddRowsRight
     dex
     bne @loc_C1C179
-    jsr sub_C1C23E
-    jmp sub_C1C486
+    jsr TileAnim2_WideShiftEvenRowsRight
+    jmp TileAnim2_NextWideFrame
 
-loc_C1C188:
+; Wide frames: shift every row left.
+TileAnim2_BuildWideLeft:
     sep #$30
     .a8
     .i8
     ldx #$0F
 @loc_C1C18C:
-    jsr sub_C1C327
+    jsr TileAnim2_WideShiftLeft
     dex
     bne @loc_C1C18C
-    jmp sub_C1C486
+    jmp TileAnim2_NextWideFrame
 
-sub_C1C195:
+; Wide frames: shift every row right. Note: the loop (jsr C1:C357 / bne) has no
+; dex; the count must come from the called routine.
+TileAnim2_BuildWideRight:
     sep #$30
     .a8
     .i8
     ldx #$0F
 @loc_C1C199:
-    jsr sub_C1C357
+    jsr TileAnim2_WideShiftRight
     bne @loc_C1C199
-    jmp sub_C1C486
+    jmp TileAnim2_NextWideFrame
 
-sub_C1C1A1:
+; Builds the frames of a 16px (two-tile) generated animation.
+TileAnim2_BuildWideFrames:
     .a8
     cmp #$0C
     bcs @loc_C1C1B3
     cmp #$08
-    beq loc_C1C162
+    beq TileAnim2_BuildWideRowsLeft
     cmp #$09
-    beq loc_C1C175
+    beq TileAnim2_BuildWideRowsRight
     cmp #$0A
-    beq loc_C1C188
-    bra sub_C1C195
+    beq TileAnim2_BuildWideLeft
+    bra TileAnim2_BuildWideRight
 @loc_C1C1B3:
     beq @loc_C1C1BF
     cmp #$0D
@@ -1396,32 +1416,33 @@ sub_C1C1A1:
 @loc_C1C1BF:
     sep #$30
     .i8
-    jsr sub_C1C386
-    jsr sub_C1C3D3
-    jsr sub_C1C386
-    jmp sub_C1C486
+    jsr TileAnim2_MirrorWideEvenRows
+    jsr TileAnim2_MirrorWideOddRows
+    jsr TileAnim2_MirrorWideEvenRows
+    jmp TileAnim2_NextWideFrame
 @loc_C1C1CD:
     sep #$30
-    jsr sub_C1C420
-    jmp sub_C1C486
+    jsr TileAnim2_MirrorWide
+    jmp TileAnim2_NextWideFrame
 @loc_C1C1D5:
     sep #$30
     ldx #$0F
 @loc_C1C1D9:
-    jsr sub_C1C491
+    jsr TileAnim2_WideShiftColumnsUp
     dex
     bne @loc_C1C1D9
-    jmp sub_C1C486
+    jmp TileAnim2_NextWideFrame
 @loc_C1C1E2:
     sep #$30
     ldx #$0F
 @loc_C1C1E6:
-    jsr sub_C1C50A
+    jsr TileAnim2_WideShiftColumnsDown
     dex
     bne @loc_C1C1E6
-    jmp sub_C1C486
+    jmp TileAnim2_NextWideFrame
 
-sub_C1C1EF:
+; Wide: shifts the even rows left.
+TileAnim2_WideShiftEvenRowsLeft:
     rep #$20
     .a16
     lda z:$06
@@ -1473,7 +1494,8 @@ sub_C1C1EF:
     sta z:$06
     rts
 
-sub_C1C23E:
+; Wide: shifts the odd rows left.
+TileAnim2_WideShiftEvenRowsRight:
     rep #$20
     .a16
     lda z:$06
@@ -1527,7 +1549,8 @@ sub_C1C23E:
     sta z:$06
     rts
 
-sub_C1C28B:
+; Wide: shifts the even rows right.
+TileAnim2_WideShiftOddRowsLeft:
     rep #$20
     .a16
     lda z:$06
@@ -1579,7 +1602,8 @@ sub_C1C28B:
     sta z:$06
     rts
 
-sub_C1C2DA:
+; Wide: shifts the odd rows right.
+TileAnim2_WideShiftOddRowsRight:
     rep #$20
     .a16
     lda z:$06
@@ -1633,7 +1657,8 @@ sub_C1C2DA:
     sta z:$06
     rts
 
-sub_C1C327:
+; Wide: shifts every row left.
+TileAnim2_WideShiftLeft:
     rep #$20
     .a16
     lda z:$06
@@ -1665,7 +1690,8 @@ sub_C1C327:
     sta z:$06
     rts
 
-sub_C1C357:
+; Wide: shifts every row right.
+TileAnim2_WideShiftRight:
     rep #$20
     .a16
     lda z:$06
@@ -1698,7 +1724,8 @@ sub_C1C357:
     sta z:$06
     rts
 
-sub_C1C386:
+; Wide: mirrors the even rows.
+TileAnim2_MirrorWideEvenRows:
     rep #$20
     .a16
     lda z:$06
@@ -1717,7 +1744,7 @@ sub_C1C386:
     lda ($06),y
     xba
     lda ($0A),y
-    jsr sub_C1C44F
+    jsr TileAnim2_ReverseBits16
     sta ($0C),y
     xba
     sta ($08),y
@@ -1725,7 +1752,7 @@ sub_C1C386:
     lda ($06),y
     xba
     lda ($0A),y
-    jsr sub_C1C44F
+    jsr TileAnim2_ReverseBits16
     sta ($0C),y
     xba
     sta ($08),y
@@ -1748,7 +1775,8 @@ sub_C1C386:
     sta z:$06
     rts
 
-sub_C1C3D3:
+; Wide: mirrors the odd rows.
+TileAnim2_MirrorWideOddRows:
     rep #$20
     .a16
     lda z:$06
@@ -1777,7 +1805,7 @@ sub_C1C3D3:
     lda ($06),y
     xba
     lda ($0A),y
-    jsr sub_C1C44F
+    jsr TileAnim2_ReverseBits16
     sta ($0C),y
     xba
     sta ($08),y
@@ -1785,7 +1813,7 @@ sub_C1C3D3:
     lda ($06),y
     xba
     lda ($0A),y
-    jsr sub_C1C44F
+    jsr TileAnim2_ReverseBits16
     sta ($0C),y
     xba
     sta ($08),y
@@ -1798,7 +1826,8 @@ sub_C1C3D3:
     sta z:$06
     rts
 
-sub_C1C420:
+; Wide: mirrors the frame.
+TileAnim2_MirrorWide:
     rep #$20
     .a16
     lda z:$06
@@ -1817,7 +1846,7 @@ sub_C1C420:
     lda ($06),y
     xba
     lda ($0A),y
-    jsr sub_C1C44F
+    jsr TileAnim2_ReverseBits16
     sta ($0C),y
     xba
     sta ($08),y
@@ -1829,7 +1858,8 @@ sub_C1C420:
     sta z:$06
     rts
 
-sub_C1C44F:
+; Reverses the bits of a 16-bit word (for mirroring).
+TileAnim2_ReverseBits16:
     rep #$20
     .a16
     lsr a
@@ -1869,7 +1899,8 @@ sub_C1C44F:
     .a8
     rts
 
-sub_C1C486:
+; Advances the frame output pointer z:$06 by one two-tile frame (64 bytes).
+TileAnim2_NextWideFrame:
     rep #$20
     .a16
     lda z:$06
@@ -1878,7 +1909,8 @@ sub_C1C486:
     sta z:$06
     rts
 
-sub_C1C491:
+; Wide: shifts the columns up.
+TileAnim2_WideShiftColumnsUp:
     rep #$20
     .a16
     lda z:$06
@@ -1959,7 +1991,8 @@ sub_C1C491:
     sta z:$06
     rts
 
-sub_C1C50A:
+; Wide: shifts the columns down.
+TileAnim2_WideShiftColumnsDown:
     rep #$20
     .a16
     lda z:$06
@@ -2040,24 +2073,28 @@ sub_C1C50A:
     sta z:$06
     rts
 
-sub_C1C583:
+; Far (stub C1:8009): expands packed tiles with a given colour set into
+; effectTileBuffer. Entered with jsl, returns with rtl.
+Gfx_ExpandTilesWithColorSet:
     sep #$20
     .a8
     sta z:$08
     xba
     bne @loc_C1C58E
-    jsr sub_C1C5D1
+    jsr Gfx_ExpandTilesColorSet0
     rtl
 @loc_C1C58E:
     dec a
     bne @loc_C1C595
-    jsr sub_C1C731
+    jsr Gfx_ExpandTilesColorSet1
     rtl
 @loc_C1C595:
-    jsr sub_C1C8A9
+    jsr Gfx_ExpandTilesColorSet2
     rtl
 
-sub_C1C599:
+; Expands packed tiles for an actor into its effectTileBuffer slot ($1000 per
+; slot), choosing the expander by colour set 0/1/2. Entered with jsl.
+Gfx_ExpandTilesForActor:
     sep #$20
     .a8
     phb
@@ -2086,132 +2123,133 @@ sub_C1C599:
     beq @loc_C1C5CC
     dec a
     beq @loc_C1C5C7
-    jsr sub_C1C8A9
+    jsr Gfx_ExpandTilesColorSet2
     plb
     rtl
 @loc_C1C5C7:
-    jsr sub_C1C731
+    jsr Gfx_ExpandTilesColorSet1
     plb
     rtl
 @loc_C1C5CC:
-    jsr sub_C1C5D1
+    jsr Gfx_ExpandTilesColorSet0
     plb
     rtl
 
-sub_C1C5D1:
+; Tile expander for colour set 0.
+Gfx_ExpandTilesColorSet0:
     lda a:$0001,y
     and a:$0002,y
     .a8
     eor #$FF
     sta z:$00
     and a:$0000,y
-    sta f:$7E2000,x
+    sta f:effectTileBuffer,x
     lda a:$0001,y
     and z:$00
-    sta f:$7E2001,x
+    sta f:effectTileBuffer+1,x
     lda a:$0002,y
     and z:$00
-    sta f:$7E2010,x
+    sta f:effectTileBuffer+16,x
     lda #$00
-    sta f:$7E2011,x
+    sta f:effectTileBuffer+17,x
     lda a:$0004,y
     and a:$0005,y
     eor #$FF
     sta z:$00
     and a:$0003,y
-    sta f:$7E2002,x
+    sta f:effectTileBuffer+2,x
     lda a:$0004,y
     and z:$00
-    sta f:$7E2003,x
+    sta f:effectTileBuffer+3,x
     lda a:$0005,y
     and z:$00
-    sta f:$7E2012,x
+    sta f:effectTileBuffer+18,x
     lda #$00
-    sta f:$7E2013,x
+    sta f:effectTileBuffer+19,x
     lda a:$0007,y
     and a:$0008,y
     eor #$FF
     sta z:$00
     and a:$0006,y
-    sta f:$7E2004,x
+    sta f:effectTileBuffer+4,x
     lda a:$0007,y
     and z:$00
-    sta f:$7E2005,x
+    sta f:effectTileBuffer+5,x
     lda a:$0008,y
     and z:$00
-    sta f:$7E2014,x
+    sta f:effectTileBuffer+20,x
     lda #$00
-    sta f:$7E2015,x
+    sta f:effectTileBuffer+21,x
     lda a:$000A,y
     and a:$000B,y
     eor #$FF
     sta z:$00
     and a:$0009,y
-    sta f:$7E2006,x
+    sta f:effectTileBuffer+6,x
     lda a:$000A,y
     and z:$00
-    sta f:$7E2007,x
+    sta f:effectTileBuffer+7,x
     lda a:$000B,y
     and z:$00
-    sta f:$7E2016,x
+    sta f:effectTileBuffer+22,x
     lda #$00
-    sta f:$7E2017,x
+    sta f:effectTileBuffer+23,x
     lda a:$000D,y
     and a:$000E,y
     eor #$FF
     sta z:$00
     and a:$000C,y
-    sta f:$7E2008,x
+    sta f:effectTileBuffer+8,x
     lda a:$000D,y
     and z:$00
-    sta f:$7E2009,x
+    sta f:effectTileBuffer+9,x
     lda a:$000E,y
     and z:$00
-    sta f:$7E2018,x
+    sta f:effectTileBuffer+24,x
     lda #$00
-    sta f:$7E2019,x
+    sta f:effectTileBuffer+25,x
     lda a:$0010,y
     and a:$0011,y
     eor #$FF
     sta z:$00
     and a:$000F,y
-    sta f:$7E200A,x
+    sta f:effectTileBuffer+10,x
     lda a:$0010,y
     and z:$00
-    sta f:$7E200B,x
+    sta f:effectTileBuffer+11,x
     lda a:$0011,y
     and z:$00
-    sta f:$7E201A,x
+    sta f:effectTileBuffer+26,x
     lda #$00
-    sta f:$7E201B,x
+    sta f:effectTileBuffer+27,x
     lda a:$0013,y
     and a:$0014,y
     eor #$FF
     sta z:$00
     and a:$0012,y
-    sta f:$7E200C,x
+    sta f:effectTileBuffer+12,x
     lda a:$0013,y
     and z:$00
-    sta f:$7E200D,x
+    sta f:effectTileBuffer+13,x
     lda a:$0014,y
     and z:$00
-    sta f:$7E201C,x
+    sta f:effectTileBuffer+28,x
     lda #$00
-    sta f:$7E201D,x
+    sta f:effectTileBuffer+29,x
     lda a:$0016,y
     and a:$0017,y
     eor #$FF
     sta z:$00
     and a:$0015,y
-    sta f:$7E200E,x
+    sta f:effectTileBuffer+14,x
     lda a:$0016,y
     and z:$00
-    sta f:$7E200F,x
+    sta f:effectTileBuffer+15,x
     lda a:$0017,y
     and z:$00
-    sta f:$7E201E,x
+    sta f:effectTileBuffer+30,x
     lda #$00
-    sta f:$7E201F,x
+    sta f:effectTileBuffer+31,x
     rep #$20
     .a16
     txa
@@ -2226,124 +2264,125 @@ sub_C1C5D1:
     .a8
     dec z:$08
     beq @loc_C1C730
-    brl sub_C1C5D1
+    brl Gfx_ExpandTilesColorSet0
 @loc_C1C730:
     rts
 
-sub_C1C731:
+; Tile expander for colour set 1.
+Gfx_ExpandTilesColorSet1:
     lda a:$0000,y
     .a8
     eor #$FF
-    sta f:$7E2000,x
+    sta f:effectTileBuffer,x
     eor #$FF
     eor a:$0001,y
-    sta f:$7E2001,x
+    sta f:effectTileBuffer+1,x
     lda a:$0002,y
     eor #$FF
-    and f:$7E2001,x
-    sta f:$7E2010,x
+    and f:effectTileBuffer+1,x
+    sta f:effectTileBuffer+16,x
     lda a:$0000,y
     and a:$0001,y
     eor a:$0002,y
-    sta f:$7E2011,x
+    sta f:effectTileBuffer+17,x
     lda a:$0003,y
     eor #$FF
-    sta f:$7E2002,x
+    sta f:effectTileBuffer+2,x
     eor #$FF
     eor a:$0004,y
-    sta f:$7E2003,x
+    sta f:effectTileBuffer+3,x
     lda a:$0005,y
     eor #$FF
-    and f:$7E2003,x
-    sta f:$7E2012,x
+    and f:effectTileBuffer+3,x
+    sta f:effectTileBuffer+18,x
     lda a:$0003,y
     and a:$0004,y
     eor a:$0005,y
-    sta f:$7E2013,x
+    sta f:effectTileBuffer+19,x
     lda a:$0006,y
     eor #$FF
-    sta f:$7E2004,x
+    sta f:effectTileBuffer+4,x
     eor #$FF
     eor a:$0007,y
-    sta f:$7E2005,x
+    sta f:effectTileBuffer+5,x
     lda a:$0008,y
     eor #$FF
-    and f:$7E2005,x
-    sta f:$7E2014,x
+    and f:effectTileBuffer+5,x
+    sta f:effectTileBuffer+20,x
     lda a:$0006,y
     and a:$0007,y
     eor a:$0008,y
-    sta f:$7E2015,x
+    sta f:effectTileBuffer+21,x
     lda a:$0009,y
     eor #$FF
-    sta f:$7E2006,x
+    sta f:effectTileBuffer+6,x
     eor #$FF
     eor a:$000A,y
-    sta f:$7E2007,x
+    sta f:effectTileBuffer+7,x
     lda a:$000B,y
     eor #$FF
-    and f:$7E2007,x
-    sta f:$7E2016,x
+    and f:effectTileBuffer+7,x
+    sta f:effectTileBuffer+22,x
     lda a:$0009,y
     and a:$000A,y
     eor a:$000B,y
-    sta f:$7E2017,x
+    sta f:effectTileBuffer+23,x
     lda a:$000C,y
     eor #$FF
-    sta f:$7E2008,x
+    sta f:effectTileBuffer+8,x
     eor #$FF
     eor a:$000D,y
-    sta f:$7E2009,x
+    sta f:effectTileBuffer+9,x
     lda a:$000E,y
     eor #$FF
-    and f:$7E2009,x
-    sta f:$7E2018,x
+    and f:effectTileBuffer+9,x
+    sta f:effectTileBuffer+24,x
     lda a:$000C,y
     and a:$000D,y
     eor a:$000E,y
-    sta f:$7E2019,x
+    sta f:effectTileBuffer+25,x
     lda a:$000F,y
     eor #$FF
-    sta f:$7E200A,x
+    sta f:effectTileBuffer+10,x
     eor #$FF
     eor a:$0010,y
-    sta f:$7E200B,x
+    sta f:effectTileBuffer+11,x
     lda a:$0011,y
     eor #$FF
-    and f:$7E200B,x
-    sta f:$7E201A,x
+    and f:effectTileBuffer+11,x
+    sta f:effectTileBuffer+26,x
     lda a:$000F,y
     and a:$0010,y
     eor a:$0011,y
-    sta f:$7E201B,x
+    sta f:effectTileBuffer+27,x
     lda a:$0012,y
     eor #$FF
-    sta f:$7E200C,x
+    sta f:effectTileBuffer+12,x
     eor #$FF
     eor a:$0013,y
-    sta f:$7E200D,x
+    sta f:effectTileBuffer+13,x
     lda a:$0014,y
     eor #$FF
-    and f:$7E200D,x
-    sta f:$7E201C,x
+    and f:effectTileBuffer+13,x
+    sta f:effectTileBuffer+28,x
     lda a:$0012,y
     and a:$0013,y
     eor a:$0014,y
-    sta f:$7E201D,x
+    sta f:effectTileBuffer+29,x
     lda a:$0015,y
     eor #$FF
-    sta f:$7E200E,x
+    sta f:effectTileBuffer+14,x
     eor #$FF
     eor a:$0016,y
-    sta f:$7E200F,x
+    sta f:effectTileBuffer+15,x
     lda a:$0017,y
     eor #$FF
-    and f:$7E200F,x
-    sta f:$7E201E,x
+    and f:effectTileBuffer+15,x
+    sta f:effectTileBuffer+30,x
     lda a:$0015,y
     and a:$0016,y
     eor a:$0017,y
-    sta f:$7E201F,x
+    sta f:effectTileBuffer+31,x
     rep #$20
     .a16
     txa
@@ -2358,6 +2397,6 @@ sub_C1C731:
     .a8
     dec z:$08
     beq @loc_C1C8A8
-    brl sub_C1C731
+    brl Gfx_ExpandTilesColorSet1
 @loc_C1C8A8:
     rts

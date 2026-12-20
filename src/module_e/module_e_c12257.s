@@ -313,10 +313,10 @@ Ai_CheckPartyControl:
     jsr Ai_GetControllerCharacter
     cpx #$0000
     beq @loc_C12499
-    lda a:$0011,x
+    lda a:Actor::animId,x
     cmp #$02
     bne @loc_C12499
-    lda a:$001C,x
+    lda a:Actor::actionKind,x
     cmp #$00
     beq @restartForLeader
 @loc_C12499:
@@ -2309,7 +2309,7 @@ sub_C13007:
     pla
     sep #$20
     .a8
-    jsl sub_C18009
+    jsl Stub_Gfx_ExpandTilesWithColorSet
     plb
     plp
     pld

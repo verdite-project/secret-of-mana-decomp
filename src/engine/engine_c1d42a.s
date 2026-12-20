@@ -341,7 +341,7 @@ AnimScript_ExecCmd1Byte:
     plx
     sta a:$E069,x
     stz a:$E104,x
-    jsr sub_C1859B
+    jsr Actor_LoadColorSet
     rtl
 @loc_C1D613:
     jsr Actor_RestorePalette
@@ -349,7 +349,7 @@ AnimScript_ExecCmd1Byte:
 @loc_C1D617:
     stz a:$E104,x
     lda a:$E069,x
-    jsr sub_C1859B
+    jsr Actor_LoadColorSet
     rtl
 @loc_C1D621:
     cmp #$86
@@ -521,7 +521,7 @@ AnimScript_ExecCmd2Byte:
     lda z:$0C
     sta a:$E069,x
     stz a:$E104,x
-    jsr sub_C1859B
+    jsr Actor_LoadColorSet
     rtl
 @loc_C1D73B:
     stz a:$E100,x
@@ -530,7 +530,7 @@ AnimScript_ExecCmd2Byte:
 @loc_C1D742:
     stz a:$E104,x
     lda z:$0C
-    jsr sub_C1859B
+    jsr Actor_LoadColorSet
     rtl
 @loc_C1D74B:
     beq @loc_C1D760
@@ -647,7 +647,7 @@ AnimScript_ExecCmd2Byte:
     sta a:$E104,x
     stz a:$E047,x
     lda z:$0C
-    jsr sub_C1859B
+    jsr Actor_LoadColorSet
     rtl
 @loc_C1D809:
     bit z:$5C
@@ -944,7 +944,7 @@ Ai_RunAndApplyAction:
     stz a:.loword(actors+Actor::xSpeed),x
     stz a:.loword(actors+Actor::ySpeed),x
     stz a:.loword(actors+Actor::zSpeed),x
-    jsr sub_C188C7
+    jsr Spell_StartCasting
     rtl
 @loc_C1DA22:
     cmp #$40
@@ -1182,7 +1182,7 @@ sub_C1DBC6:
     lda #$00
     tax
     stx z:$14
-    jsr sub_C1CA6C
+    jsr Actor_StopMotion
     lda #$7F
     sta a:$E04F,x
     stz a:$E104,x
@@ -1200,7 +1200,7 @@ sub_C1DBC6:
     and #$1F
     ora #$20
     sta z:$F4
-    jsr sub_C185D8
+    jsr Actor_LoadEffectColorSet
     rep #$30
     .a16
     .i16
@@ -1210,7 +1210,7 @@ sub_C1DBC6:
     sta z:$00
     ldy #$2850
     lda #$00D4
-    jsl sub_C1C599
+    jsl Gfx_ExpandTilesForActor
     rep #$20
     lda z:$DC
     and #$00FF
@@ -1237,7 +1237,7 @@ sub_C1DC38:
     xba
     lda #$00
     tax
-    jmp sub_C188C7
+    jmp Spell_StartCasting
 
 sub_C1DC48:
     lda a:menuResultTarget
@@ -1274,11 +1274,11 @@ sub_C1DC48:
     tax
     phx
     phy
-    jsr sub_C186C6
+    jsr Item_LoadEffectTiles
     ply
     plx
     jsl sub_C2B49C
-    jmp sub_C185D8
+    jmp Actor_LoadEffectColorSet
 
 ; Places the party when a map is entered (from C0:BC20): positions the three
 ; characters at the entrance, loads their type records and palettes, reads the
@@ -1297,7 +1297,7 @@ Party_InitForMap:
     lda #$CB00
     ldx #$03FE
 @loc_C1DCA2:
-    sta a:$0C00,x
+    sta a:tileStreamList,x
     dex
     dex
     bpl @loc_C1DCA2
