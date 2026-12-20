@@ -1,6 +1,4 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
-C0:5A3D .loword(data_C05DDB)  # ptr24 low word to C0:5A3D, used by [$03B4]
-C0:5A4A ^data_C05DDB  # ptr24 bank byte of the pointer at C0:5A3D
-C0:5A91 .loword(data_C05DBB)  # ptr24 low word to C0:5A91, used by [$03B4]
-C0:5AB5 ^data_C05DBB  # ptr24 bank byte of the pointer at C0:5A91
+C0:5A4A ^BattleMsg_ElementWeaknessTexts  # ptr24 bank byte of the pointer at C0:5A3D
+C0:5AB5 ^BattleMsg_StatusTexts  # ptr24 bank byte of the pointer at C0:5A91

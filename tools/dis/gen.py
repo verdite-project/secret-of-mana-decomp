@@ -452,7 +452,7 @@ class Generator:
                 n, r = divmod(k, st.size)
                 f = self._field_expr(st, r)
                 if f is not None:
-                    E = sym.name + ("+%d*.sizeof(%s)" % (n, st.name) if n else "") + "+" + f
+                    E = sym.name + ("+$%X" % (n * st.size) if n else "") + "+" + f
             V = p.ram_value(sym.addr) + k
         if mode in ABS_MODES or mode in ("ai", "ail"):
             if V == P:
@@ -550,6 +550,11 @@ class Generator:
         digits = 2 if mode in DP_MODES or mode in ("sr", "sry") else (6 if mode in LONG_MODES else 4)
         if mode in ("sr", "sry", "bm"):
             return _hex(P, digits), False
+        if mode in ("dx", "dy", "ax", "ay", "alx") or (mode in DP_MODES and p.ctx["D"].get(ins.off, ("",))[0] == "struct"):
+            # a register that points at a record (context X=/Y=/D=Struct) wins over any address
+            e = self._struct_expr(ins, mode)
+            if e is not None:
+                return e, True
         if ins.tgt is not None:
             rt = p.ref_text(ins.tgt, ins.off)
             if rt is not None:

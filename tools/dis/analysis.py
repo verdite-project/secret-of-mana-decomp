@@ -12,6 +12,9 @@ used is recorded in `prog.problems` and the raw form is emitted instead.
 import bisect
 import re
 
+WORD_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+import re
+
 import c816
 from c816 import OPS, OPLEN, TERMINATORS, COND_BRANCH, to_off, canon, fa, ROMSIZE
 from db import Problem, IDENT_RE
@@ -762,6 +765,24 @@ class Program:
                 if not (reg.off <= site < reg.offend):
                     lab.exported = True
                     break
+
+        # labels named in operand overrides (by name or automatic name) from another file
+        for a, (text, _f, _l) in self.db.operands.items():
+            site = to_off(a)
+            if site is None or site >= self.n or self.region_of(site) is None:
+                continue
+            sreg = self.region_of(site)
+            for tok in WORD_RE.findall(text):
+                lab = self.label_by_name.get(tok)
+                if lab is None:
+                    m = AUTO_RE.match(tok)
+                    if m and m.group(1) != "ram":
+                        o = to_off(int(m.group(2), 16))
+                        lab = labs.get(o) if o is not None else None
+                if lab is None or lab.cheap or lab.exported:
+                    continue
+                if not (sreg.off <= lab.off < sreg.offend):
+                    lab.exported = True
 
     def scope_of(self, off):
         return bisect.bisect_right(self.scope_bounds, off)
