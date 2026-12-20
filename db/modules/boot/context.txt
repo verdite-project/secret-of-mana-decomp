@@ -331,6 +331,10 @@
 7E:C3F2-7E:C41E D=frame-$09
 7E:C486-7E:C4B3 D=frame-$07
 7E:C521-7E:C545 D=frame-$09
-# Joypad serial reads: both routines push and pull DB = 0 before the bit loop (struct2).
-7E:A5D6-7E:A5D9 DB=$00
-7E:A678-7E:A67B DB=$00
+# Joy_PollTapStatus: D = $4000 (lda #$40 / xba / lda #$00 / tcd) up to its pld, so z:$16 / z:$17
+# are JOYSER0 / JOYSER1 (struct2).
+7E:A4F5-7E:A571 D=$4000
+# Task_InitStack: X = the stack page, Y = the task descriptor (struct2).
+7E:AA52-7E:AA73 X=TaskStackPage Y=TaskRecord
+# Task_Yield, ending task: D = the task's stack page (S & $FF00) (struct2).
+7E:A9AA-7E:A9BA D=TaskStackPage

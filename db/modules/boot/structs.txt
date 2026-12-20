@@ -197,3 +197,11 @@ struct FlyerVars size=$24
   $20 2 piecesLeft         # loop count of Flyer_PlaceObjects / Flyer_Init
   $22 2 pieceIndexOrTile   # Flyer_PlaceObjects: saved piece index; Flyer_Init: tile of the next object
 end
+
+# Top of a task's stack page (page = id * $100; Task_InitStack builds it, S = page + $F6 so the
+# first RTL enters the task; struct2). Each slot is an RTL address (target - 1, then bank).
+struct TaskStackPage size=$100
+  $F7 3 entryReturn        # main routine - 1: Task_Yield / the scheduler RTL into it (Task_Yield copies exitReturn here to run the exit routine)
+  $FA 3 trampolineReturn   # Task_ReturnTrampoline - 1, bank $7E: where the main routine's RTL goes
+  $FD 3 exitReturn         # exit routine - 1, bank of the main routine
+end
