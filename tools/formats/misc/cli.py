@@ -22,7 +22,7 @@ from misc import parts  # noqa: E402
 
 common.parts = parts
 common.CODEC = "misc"
-common.ASSETS = os.path.join(common.ROOT, "assets", "misc")
+common.ASSETS = os.path.join(os.environ.get("SOM_ASSETS") or os.path.join(common.ROOT, "assets"), "misc")
 common.MANIFEST_HEAD = [
     "# db/assets/misc.txt -- small engine tables rebuilt by tools/formats/misc/ (format and readers in",
     "# docs/formats/tables.md, \"Engine tables\").  Source: assets/misc/*.txt (gitignored), written by",

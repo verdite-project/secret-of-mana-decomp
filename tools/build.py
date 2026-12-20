@@ -27,6 +27,12 @@
                       writes <build>/shift-report.txt and <build>/shift-map.tsv.
                       areas=A+B limits the changes to the named memory areas (BANK_C1+BANK_C6);
                       at=DF:6000+DF:67A0 limits padding to items starting at those addresses.
+    --mod             modified build (docs/modding.md): take the asset tree as it is, accept codec
+                      ranges that differ from the ROM in content and size (what follows moves, the
+                      references follow the link), fix the header checksum, print a report of what
+                      changed. Not compared with baserom.sfc. Fails, naming the range and the area,
+                      where a size change is not possible (`fixed` file, unit, no room).
+    --assets DIR      with --mod: the asset tree to build from (default assets/)
 
 Steps: load db/ -> analyse -> generate ca65 source under DIR/src -> cut the data slices from
 baserom.sfc into DIR/rom -> assemble the files that changed -> link DIR/som.sfc -> compare
@@ -56,6 +62,7 @@ import trace as tracemod           # noqa: E402
 import analysis                    # noqa: E402
 import gen                         # noqa: E402
 import shiftcheck                  # noqa: E402
+import modbuild                    # noqa: E402
 
 ROM_SHA1 = "8133041a363e3cc68cedef40b49b6d20d03c505d"
 INCBIN_RE = re.compile(r'^\s*\.incbin\s+"([^"]+)"', re.M)
@@ -97,7 +104,8 @@ def resolve_assets(prog, build_dir, args, quiet):
     for (codec, cmd, path, line) in database.asset_cmds:
         cmdline = cmd.replace("{build}", rel_build).replace("{python}", sys.executable.replace("\\", "/"))
         try:
-            r = subprocess.run(shlex.split(cmdline), cwd=ROOT, capture_output=True, text=True, timeout=600)
+            r = subprocess.run(shlex.split(cmdline), cwd=ROOT, capture_output=True, text=True, timeout=600,
+                               env=modbuild.default_env())
             if r.returncode != 0:
                 failed.add(codec)
                 warns.append("codec %s: build step failed (exit %d): %s" % (
@@ -187,11 +195,20 @@ def build(args):
     prog = analysis.Program(img, database)
     t1 = time.time()
 
-    asset_files, asset_warns = resolve_assets(prog, build_dir, args, quiet)
+    mod = None
+    if args.mod:
+        asset_files, mod = mod_resolve(prog, build_dir, args, quiet)
+        if mod is None:
+            return 1
+        asset_warns = []
+    else:
+        asset_files, asset_warns = resolve_assets(prog, build_dir, args, quiet)
     shift = parse_shift(args.shift) if args.shift else None
-    g = gen.Generator(prog, asset_files, shift=shift)
+    g = gen.Generator(prog, asset_files, shift=shift, mod=mod)
     files = g.generate()
     g.unused()
+    if mod is not None and mod.errors:
+        return mod_failed(mod)
     t2 = time.time()
 
     # sources
@@ -276,7 +293,7 @@ def build(args):
 
         # link (one run: the ROM and the RAM-resident programs)
         cmd = [ld65, "-C", os.path.join("src", "som.cfg"), "-o", "som.sfc"]
-        if args.map or shift:
+        if args.map or shift or mod is not None:
             cmd += ["-m", "som.map", "-Ln", "som.labels"]
         cmd += [os.path.relpath(o, build_dir) for (_r, o) in objs]
         r = subprocess.run(cmd, cwd=build_dir, capture_output=True, text=True)
@@ -289,7 +306,7 @@ def build(args):
     rc_ = assemble_and_link()
     if rc_ is not None:
         return rc_
-    boot_note, rc_ = boot_two_pass(prog, asset_files, build_dir, assemble_and_link)
+    boot_note, rc_ = boot_two_pass(prog, asset_files, build_dir, assemble_and_link, mod)
     if rc_ is not None:
         return rc_
     t3 = st_["t3"]
@@ -301,6 +318,8 @@ def build(args):
         built = f.read()
     if shift:
         return shift_report(prog, g, built, build_dir, quiet)
+    if mod is not None:
+        return mod_finish(prog, g, mod, built, build_dir, boot_note, quiet)
     ok = True
     lines = []
     if built != img[:ROMSIZE]:
@@ -409,7 +428,7 @@ def build(args):
     return 0 if ok else 1
 
 
-def boot_two_pass(prog, asset_files, build_dir, relink):
+def boot_two_pass(prog, asset_files, build_dir, relink, mod=None):
     """The boot program (7E:8000, image `boot`) is linked with everything else; its compressed
     form at C7:7C00 must come from those assembled bytes. Compress <build>/boot.bin, put the
     result where the ROM includes it, relink until it is stable. -> (note, exit code or None)"""
@@ -430,6 +449,11 @@ def boot_two_pass(prog, asset_files, build_dir, relink):
         except OSError:
             return "boot program: no boot.bin from the link", None
         z = somlz.compress(prog_bytes, False)
+        if mod is not None:
+            slot_size = os.path.getsize(path)
+            if len(z) > slot_size:
+                raise BootGrew(z)                    # --mod: a size change; build.py starts again
+            e = o + slot_size
         if len(z) > e - o:
             print("BUILD FAILED: the boot program compresses to %d bytes; its slot at C7:7C00 holds %d" % (len(z), e - o))
             return None, 2
@@ -448,6 +472,59 @@ def boot_two_pass(prog, asset_files, build_dir, relink):
 
 
 BOOT_LZ = 0xC77C00
+
+
+class BootGrew(Exception):
+    """--mod: the boot program compresses to more bytes than its slot holds."""
+
+
+def mod_resolve(prog, build_dir, args, quiet):
+    assets = os.path.abspath(args.assets or os.path.join(ROOT, "assets"))
+    if not os.path.isdir(assets):
+        print("MOD BUILD FAILED: no asset tree at %s" % assets)
+        return None, None
+    try:
+        files, plan = modbuild.resolve(prog, build_dir, assets, quiet, getattr(args, "boot_blob", None))
+    except modbuild.ModError as e:
+        print("error: %s" % e)
+        print("MOD BUILD FAILED: a codec could not build the asset tree %s" % assets)
+        return None, None
+    return files, plan
+
+
+def mod_failed(plan):
+    for w in plan.warns:
+        print("warning:", w)
+    for e in plan.errors:
+        print("error:", e)
+    print("MOD BUILD FAILED: %d problem(s); no ROM was written" % len(plan.errors))
+    return 1
+
+
+def mod_finish(prog, g, plan, built, build_dir, boot_note, quiet):
+    lines, errors = modbuild.report(plan, g, build_dir, built)
+    out_rom = os.path.join(build_dir, "som.sfc")
+    if errors or plan.errors:
+        plan.errors += errors
+        os.remove(out_rom)
+        return mod_failed(plan)
+    rom = bytearray(built)
+    old_sum, new_sum = modbuild.fix_checksum(rom)
+    with open(out_rom, "wb") as f:
+        f.write(rom)
+    for w in plan.warns:
+        print("warning:", w)
+    if not quiet:
+        for l in lines:
+            print(l)
+        if boot_note:
+            print(boot_note)
+        print("header checksum: $%04X -> $%04X (complement $%04X)" % (old_sum, new_sum, new_sum ^ 0xFFFF))
+    same = bytes(rom) == bytes(prog.img[:ROMSIZE])
+    print("MOD BUILD OK: %s, %d changed codec range(s), SHA-1 %s%s" % (
+        os.path.relpath(out_rom, ROOT).replace("\\", "/"), len(plan.changed), hashlib.sha1(rom).hexdigest(),
+        " (identical to baserom.sfc)" if same else ""))
+    return 0
 
 
 def parse_shift(spec):
@@ -530,7 +607,24 @@ def main():
     ap.add_argument("--map", action="store_true")
     ap.add_argument("-q", action="store_true")
     ap.add_argument("--shift", metavar="SPEC")
+    ap.add_argument("--mod", action="store_true")
+    ap.add_argument("--assets", metavar="DIR")
     args = ap.parse_args()
+    if args.assets and not args.mod:
+        ap.error("--assets needs --mod (the normal build always uses assets/)")
+    if args.mod and (args.shift or args.write_src or args.no_assets):
+        ap.error("--mod does not go with --shift, --write-src or --no-assets")
+    if args.mod:
+        args.boot_blob = None
+        for _ in range(4):
+            try:
+                return build(args)
+            except BootGrew as e:
+                print("boot program: compresses to %d bytes, more than its slot; building again with "
+                      "the slot grown" % len(e.args[0]))
+                args.boot_blob = e.args[0]
+        print("MOD BUILD FAILED: the boot program did not settle")
+        return 1
     return build(args)
 
 

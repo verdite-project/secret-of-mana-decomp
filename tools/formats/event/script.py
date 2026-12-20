@@ -14,6 +14,7 @@ scripts.  The source form is line oriented:
 See docs/formats/event-script.md for the full reference.
 """
 
+import os
 import re
 from collections import namedtuple
 
@@ -562,7 +563,9 @@ def encode_block(cfg, read_file):
         out += bytes([p & 0xFF, p >> 8])
     out += body
     size = cfg["size"]
-    if len(out) > size:
+    # tools/build.py --mod sets SOM_MOD=1: a block may then grow past its range (the build
+    # moves what follows and reports it); a shorter block is still padded to the range.
+    if len(out) > size and os.environ.get("SOM_MOD") != "1":
         raise ScriptError("block %s is %d bytes, %d more than the $%04X available"
                           % (cfg["block"], len(out), len(out) - size, size))
     if len(out) < size:

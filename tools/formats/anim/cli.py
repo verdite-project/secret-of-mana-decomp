@@ -25,7 +25,7 @@ from anim.bank import (FILES, RANGES, AnimError, assemble, check_coverage, extra
                        fa, off, range_bytes)
 
 ROM_SHA1 = "8133041a363e3cc68cedef40b49b6d20d03c505d"
-ASSETS = os.path.join(ROOT, "assets", "anim")
+ASSETS = os.path.join(os.environ.get("SOM_ASSETS") or os.path.join(ROOT, "assets"), "anim")
 
 
 def read_rom(path):
