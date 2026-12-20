@@ -1,0 +1,2262 @@
+; object/object_c25fe0.s
+; C2:5FE0-C2:6FE9
+; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
+
+.include "common.inc"
+
+.segment "BANK_C2"
+
+.export sub_C2620D
+
+sub_C25FE0:
+    ldx z:$87
+    .a16
+    lda #$00AE
+    jsr sub_C21394
+    inc a:$0094,x
+    stz a:$0096,x
+    jsr sub_C26273
+    ldx z:$87
+    lda a:$0096,x
+    cmp #$0024
+    bne @loc_C2600D
+    stz a:$0096,x
+    inc a:$0094,x
+    lda a:$0072,x
+    jsr sub_C20C11
+    ldx z:$87
+    jsl sub_C0006F
+@loc_C2600D:
+    clc
+    rts
+
+sub_C2600F:
+    ldx z:$87
+    lda a:$0096,x
+    .a16
+    cmp #$0018
+    bcc @loc_C2602B
+    stz a:$0096,x
+    inc a:$0094,x
+    lda a:$0070,x
+    ora #$0004
+    sta a:$0070,x
+    stz a:$00A7,x
+@loc_C2602B:
+    clc
+    rts
+
+sub_C2602D:
+    ldx z:$87
+    lda a:$0096,x
+    .a16
+    cmp #$0018
+    bcc @loc_C26039
+    sec
+    rts
+@loc_C26039:
+    clc
+    rts
+
+sub_C2603B:
+    jsr sub_C20CE0
+    lda a:$0042,x
+    sta a:$007E,x
+    .a16
+    lda #$0010
+    sta a:$001E,x
+    rts
+
+sub_C2604B:
+    lda a:$007E,x
+    asl a
+    tax
+    jmp (.loword(data_C26053),x)
+
+data_C26053:
+    .addr .loword(sub_C26059)
+    .addr .loword(sub_C26073)
+
+sub_C26057:
+    lda [$60],y
+
+sub_C26059:
+    ldx z:$87
+    jsr sub_C209B4
+    .a16
+    cmp #$0002
+    bcs @loc_C26067
+    lda #$DD60
+    rts
+@loc_C26067:
+    ldx z:$87
+    lda #$0001
+    sta a:$007E,x
+    lda #$DD63
+    rts
+
+sub_C26073:
+    ldx z:$87
+    jsr sub_C23A52
+    lda a:$00A9,x
+    jsr sub_C208D9
+    .a16
+    cmp #$0003
+    bcs @loc_C26094
+    lda a:$00AB,x
+    asl a
+    tax
+    lda f:data_DCE27A,x
+    ldx z:$87
+    cmp a:$00B0,x
+    beq @loc_C26099
+    rts
+@loc_C26094:
+    cmp #$0004
+    bcs @loc_C260A3
+@loc_C26099:
+    lda a:$00AB,x
+    asl a
+    tax
+    lda f:data_DCE282,x
+    rts
+@loc_C260A3:
+    lda a:$00AB,x
+    asl a
+    tax
+    lda f:data_DCE28A,x
+    rts
+
+sub_C260AD:
+    lda a:$00AB,x
+    asl a
+    tax
+    lda f:data_DCE292,x
+    rts
+
+sub_C260B7:
+    .a16
+    lda #$DD77
+    rts
+
+sub_C260BB:
+    lda a:$007E,x
+    asl a
+    tax
+    jmp (.loword(data_C260C3),x)
+
+data_C260C3:
+    .addr .loword(sub_C260C9)
+    .addr .loword(sub_C260CE)
+    .addr .loword(sub_C26170)
+
+sub_C260C9:
+    .a16
+    lda #$DD82
+    clc
+    rts
+
+sub_C260CE:
+    ldx z:$87
+    jsr sub_C23A52
+    lda a:$00A9,x
+    jsr sub_C208BC
+    .a16
+    cmp #$0002
+    bcs @loc_C260FB
+    lda #$0002
+    jsr sub_C2300B
+    bne @loc_C260F3
+    ldx z:$87
+    lda a:$00AB,x
+    asl a
+    tax
+    lda f:data_DCE27A,x
+    clc
+    rts
+@loc_C260F3:
+    ldx z:$87
+    lda a:$00A9,x
+    jsr sub_C208BC
+@loc_C260FB:
+    cmp #$0004
+    bcs @loc_C26157
+    lda a:$00A9,x
+    jsr sub_C23A63
+    bcs @loc_C26157
+    lda a:$0020,x
+    cmp #$0040
+    bcc @loc_C26157
+    cmp #$00C0
+    bcs @loc_C26157
+    lda a:$0022,x
+    cmp #$0040
+    bcc @loc_C26157
+    cmp #$00A0
+    bcs @loc_C26157
+    lda a:$00A9,x
+    xba
+    asl a
+    clc
+    adc #$E000
+    tay
+    lda a:$000B,y
+    cmp a:$000B,x
+    bne @loc_C26157
+    lda a:$0060,y
+    bne @loc_C26157
+    lda a:$000E,y
+    bne @loc_C26157
+    lda a:$01E5,y
+    cmp #$0024
+    beq @loc_C26157
+    lda #$0002
+    sta a:$007E,x
+    lda a:$00AB,x
+    asl a
+    tax
+    lda f:data_DCE29A,x
+    clc
+    rts
+@loc_C26157:
+    jsr sub_C209B4
+    cmp #$0002
+    bcc @loc_C2616E
+    lda a:$0042,x
+    bne @loc_C26169
+    lda #$DD84
+    clc
+    rts
+@loc_C26169:
+    lda #$DD92
+    clc
+    rts
+@loc_C2616E:
+    sec
+    rts
+
+sub_C26170:
+    .a16
+    lda #$DD60
+    clc
+    rts
+
+sub_C26175:
+    lda a:$007E,x
+    asl a
+    tax
+    lda f:data_DCE2A2,x
+    rts
+
+sub_C2617F:
+    jsr sub_C26273
+    rts
+
+sub_C26183:
+    ldx z:$87
+    lda a:$0042,x
+    bne @loc_C26192
+    .a16
+    lda #$0025
+    jsl sub_C0006C
+    rts
+@loc_C26192:
+    lda #$0026
+    jsl sub_C0006C
+    rts
+
+sub_C2619A:
+    lda a:$0042,x
+    bne @loc_C261AF
+    jsr sub_C23A52
+    lda a:$00A9,x
+    jsr sub_C208D9
+    .a16
+    cmp #$0004
+    bcc @loc_C261AF
+    clc
+    rts
+@loc_C261AF:
+    sec
+    rts
+
+sub_C261B1:
+    .a16
+    lda #$0002
+    jsr sub_C2300B
+    dec a
+    sta z:$95
+
+sub_C261BA:
+    .a16
+    lda #$0002
+    jsr sub_C2300B
+    dec a
+    sta z:$97
+    ldx z:$87
+    lda z:$95
+    sta a:$003C,x
+    lda z:$97
+    sta a:$0040,x
+    rts
+
+sub_C261D0:
+    lda a:$00A9,x
+    xba
+    asl a
+    clc
+    .a16
+    adc #$E000
+    tay
+    sep #$20
+    .a8
+    lda a:$0060,y
+    bne @loc_C26202
+    lda a:$000E,y
+    bne @loc_C26202
+    lda a:$01E5,y
+    cmp #$24
+    beq @loc_C26202
+    lda #$24
+    sta a:$01E5,y
+    lda #$01
+    ora a:$0190,y
+    sta a:$0190,y
+    lda #$20
+    sta a:$01B4,y
+    rep #$20
+    .a16
+    rts
+@loc_C26202:
+    rep #$20
+    inc z:$36
+    lda #$0001
+    sta a:$007E,x
+    rts
+
+sub_C2620D:
+    lda a:$00A9,x
+    xba
+    asl a
+    clc
+    .a16
+    adc #$E000
+    tay
+    sep #$20
+    .a8
+    lda a:$0060,y
+    bne @loc_C2623F
+    lda a:$0011,y
+    cmp #$A4
+    bne @loc_C2623F
+    lda a:$000E,y
+    bne @loc_C2623F
+    lda #$80
+    ora a:$000E,y
+    sta a:$000E,y
+    lda #$01
+    ora a:$0190,y
+    sta a:$0190,y
+    lda #$20
+    sta a:$01B4,y
+@loc_C2623F:
+    rep #$20
+    .a16
+    rts
+
+sub_C26242:
+    .a16
+    lda #$0001
+    sta a:$007E,x
+    lda a:$00A9,x
+    xba
+    asl a
+    clc
+    adc #$E000
+    tay
+    sep #$20
+    .a8
+    lda a:$0060,y
+    bne @loc_C26263
+    lda a:$0190,x
+    bmi @loc_C26263
+    lda #$0E
+    sta a:$01E5,y
+@loc_C26263:
+    lda #$01
+    sta a:$01B4,y
+    lda #$7F
+    and a:$000E,y
+    sta a:$000E,y
+    rep #$20
+    .a16
+    rts
+
+sub_C26273:
+    lda a:$00A9,x
+    xba
+    asl a
+    clc
+    .a16
+    adc #$E000
+    tay
+    sep #$20
+    .a8
+    lda #$01
+    sta a:$01B4,y
+    lda #$7F
+    and a:$000E,y
+    sta a:$000E,y
+    rep #$20
+    .a16
+    jsr sub_C2629C
+    rts
+
+sub_C26292:
+    ldx z:$87
+    .a16
+    lda #$007A
+    jsl sub_C0003F
+    rts
+
+sub_C2629C:
+    ldx z:$87
+    lda a:$0018,x
+    .a16
+    and #$00FF
+    tay
+    lda a:$0042,x
+    asl a
+    clc
+    adc #$0031
+    tyx
+    jsr sub_C226F9
+    lda #$0004
+    jsr sub_C230C2
+    rts
+
+sub_C262B8:
+    .a16
+    lda #$0001
+    sta a:$007A,x
+    stz a:$007E,x
+    rts
+
+sub_C262C2:
+    lda a:$007E,x
+    beq @loc_C262D2
+    stz a:$007E,x
+    .a16
+    lda #$0001
+    jsr sub_C2300B
+    beq @loc_C262DA
+@loc_C262D2:
+    lda #$0004
+    jsr sub_C2300B
+    bne @loc_C262E9
+@loc_C262DA:
+    lda #$0002
+    jsr sub_C2300B
+    ldx z:$87
+    sta a:$00A9,x
+    lda #$DFC2
+    rts
+@loc_C262E9:
+    ldx z:$87
+    jsr sub_C23224
+    ldx z:$87
+    sta a:$00A9,x
+    jsr sub_C2091D
+    sta a:$00AB,x
+    bit #$0001
+    beq @loc_C26302
+    lda #$DFBC
+    rts
+@loc_C26302:
+    bit #$0002
+    bne @loc_C2630B
+    lda #$DFBE
+    rts
+@loc_C2630B:
+    lda #$DFC0
+    rts
+
+sub_C2630F:
+    ldx z:$87
+    lda z:$C7
+    sta a:$007E,x
+    jsr sub_C23224
+    ldx z:$87
+    sta a:$00A9,x
+    jsr sub_C2091D
+    sta a:$00AB,x
+    .a16
+    cmp #$0001
+    bne @loc_C26341
+    lda a:$00A9,x
+    jsr sub_C208BC
+    cmp #$0003
+    bcs @loc_C26341
+    ldx z:$87
+    lda a:$0042,x
+    asl a
+    tax
+    lda f:data_DCE2BD,x
+    clc
+    rts
+@loc_C26341:
+    lda #$0002
+    jsr sub_C2300B
+    bne @loc_C26356
+    ldx z:$87
+    lda a:$0042,x
+    asl a
+    tax
+    lda f:data_DCE2B7,x
+    clc
+    rts
+@loc_C26356:
+    ldx z:$87
+    lda a:$0042,x
+    bne @loc_C2636B
+    lda #$0001
+    jsr sub_C2300B
+    asl a
+    tax
+    lda f:data_DCE2A9,x
+    clc
+    rts
+@loc_C2636B:
+    cmp #$0002
+    beq @loc_C2637E
+    lda #$0001
+    jsr sub_C2300B
+    asl a
+    tax
+    lda f:data_DCE2AD,x
+    clc
+    rts
+@loc_C2637E:
+    lda #$0002
+    jsr sub_C2300B
+    asl a
+    tax
+    lda f:data_DCE2B1,x
+    cmp #$DFD4
+    bne @loc_C263A3
+    ldx z:$87
+    lda a:$00A9,x
+    xba
+    asl a
+    clc
+    adc #$E000
+    tay
+    lda a:$0190,y
+    bne @loc_C263A5
+    lda #$DFD4
+@loc_C263A3:
+    clc
+    rts
+@loc_C263A5:
+    stz a:$007E,x
+    sec
+    rts
+
+sub_C263AA:
+    rts
+
+sub_C263AB:
+    rts
+
+sub_C263AC:
+    jsr sub_C23224
+    ldx z:$87
+    sta a:$00A9,x
+    jsr sub_C20941
+    ldx z:$87
+    sta a:$00AB,x
+    .a16
+    lda #$0004
+    sta z:$1A
+    lda #$DC00
+    sta z:$0D
+    lda #$E2F3
+    sta z:$0C
+    jsr sub_C232BC
+    lda z:$C5
+    jsr sub_C20A47
+    rts
+
+sub_C263D4:
+    lda z:$87
+    sta z:$95
+    .a16
+    lda #$0000
+    sta z:$1A
+@loc_C263DD:
+    .i16
+    ldy #$A901
+    ldx #$641D
+    jsr sub_C20D53
+    bcs @loc_C2641C
+    txy
+    lda z:$1A
+    asl a
+    asl a
+    tax
+    lda f:data_DCE2C3,x
+    sta a:$00B6,y
+    lda f:data_DCE2C5,x
+    sta a:$00B8,y
+    lda z:$1A
+    asl a
+    tax
+    lda f:data_DCE2DB,x
+    sta a:$00B0,y
+    lda f:data_DCE2E7,x
+    sta a:$00B2,y
+    lda z:$95
+    sta a:$00BA,y
+    inc z:$1A
+    lda z:$1A
+    cmp #$0006
+    bne @loc_C263DD
+@loc_C2641C:
+    rts
+
+sub_C2641D:
+    ldy a:$00BA,x
+    lda a:$0190,y
+    bmi @loc_C2642D
+    lda a:$0094,x
+    asl a
+    tax
+    jmp (.loword(data_C2642F),x)
+@loc_C2642D:
+    sec
+    rts
+
+data_C2642F:
+    .addr .loword(sub_C26437)
+    .addr .loword(sub_C2644B)
+    .addr .loword(sub_C2646C)
+    .addr .loword(sub_C26483)
+
+sub_C26437:
+    ldx z:$87
+    inc a:$0094,x
+    .a16
+    lda #$00C0
+    jsr sub_C21394
+    lda #$0001
+    sta a:$0000,x
+    sta a:$00B4,x
+
+sub_C2644B:
+    ldx z:$87
+    jsr sub_C2649D
+    ldx z:$87
+    lda a:$00B4,x
+    clc
+    .a16
+    adc #$0004
+    cmp #$0050
+    bcs @loc_C26466
+    sta a:$00B4,x
+    jsr sub_C264BE
+    clc
+    rts
+@loc_C26466:
+    inc a:$0094,x
+    stz a:$0096,x
+
+sub_C2646C:
+    ldx z:$87
+    lda a:$0096,x
+    .a16
+    cmp #$0050
+    bcs @loc_C26480
+    jsr sub_C2649D
+    ldx z:$87
+    jsr sub_C264BE
+    clc
+    rts
+@loc_C26480:
+    inc a:$0094,x
+
+sub_C26483:
+    ldx z:$87
+    jsr sub_C2649D
+    ldx z:$87
+    lda a:$00B4,x
+    sec
+    .a16
+    sbc #$0004
+    bmi @loc_C2649B
+    sta a:$00B4,x
+    jsr sub_C264BE
+    clc
+    rts
+@loc_C2649B:
+    sec
+    rts
+
+sub_C2649D:
+    lda a:$00B0,x
+    clc
+    .a16
+    adc #$002A
+    sta a:$00B0,x
+    jsr sub_C22A60
+    sta z:$95
+    ldx z:$87
+    lda a:$00B2,x
+    clc
+    adc #$0020
+    sta a:$00B2,x
+    jsr sub_C22A59
+    sta z:$97
+    rts
+
+sub_C264BE:
+    lda a:$00BA,x
+    tax
+    lda a:$002B,x
+    sta z:$99
+    lda a:$0032,x
+    sta z:$9B
+    ldx z:$87
+    lda a:$00B4,x
+    sta z:$46
+    lda z:$95
+    sta z:$4E
+    jsr sub_C22B94
+    lda z:$57
+    ldx z:$87
+    clc
+    adc a:$00B6,x
+    adc z:$99
+    sta a:$002B,x
+    lda a:$00B4,x
+    sta z:$46
+    lda z:$97
+    sta z:$4E
+    jsr sub_C22B94
+    lda z:$57
+    ldx z:$87
+    clc
+    adc a:$00B8,x
+    adc z:$9B
+    sta a:$0032,x
+    rts
+
+sub_C26501:
+    .a16
+    lda #$003F
+    sta a:$0066,x
+    .i16
+    ldy #$B901
+    ldx #$6610
+    jsr sub_C20D53
+    lda z:$87
+    sta a:$00B0,x
+    stz a:$007E,x
+    lda #$0064
+    jsl sub_C0006C
+    rts
+
+sub_C26520:
+    jsr sub_C23A41
+    lda a:$00A9,x
+    jsr sub_C208D9
+    .a16
+    cmp #$0006
+    bcs @loc_C26538
+    lda a:$00AB,x
+    asl a
+    tax
+    lda f:data_DCE314,x
+    rts
+@loc_C26538:
+    cmp #$0008
+    bcc @loc_C26547
+    lda a:$00AB,x
+    asl a
+    tax
+    lda f:data_DCE31C,x
+    rts
+@loc_C26547:
+    lda #$E146
+    rts
+
+sub_C2654B:
+    jsr sub_C23A41
+    .a16
+    lda #$0002
+    jsr sub_C2300B
+    bne @loc_C2657C
+    ldx z:$87
+    lda a:$007E,x
+    bit #$8000
+    beq @loc_C2657C
+    lda a:$007E,x
+    and #$00FF
+    sta z:$00
+    lda #$0004
+    jsr sub_C2300B
+    ldx z:$87
+    cmp z:$00
+    beq @loc_C2657C
+    asl a
+    tax
+    lda f:data_DCE324,x
+    clc
+    rts
+@loc_C2657C:
+    ldx z:$87
+    lda a:$007E,x
+    and #$00FF
+    asl a
+    tax
+    jmp (.loword(data_C26589),x)
+
+data_C26589:
+    .addr .loword(sub_C26593)
+    .addr .loword(sub_C265A1)
+    .addr .loword(sub_C265AF)
+    .addr .loword(sub_C265BD)
+    .addr .loword(sub_C265CB)
+
+sub_C26593:
+    .a16
+    lda #$0001
+    jsr sub_C2300B
+    asl a
+    tax
+    lda f:data_DCE32E,x
+    clc
+    rts
+
+sub_C265A1:
+    .a16
+    lda #$0002
+    jsr sub_C2300B
+    asl a
+    tax
+    lda f:data_DCE332,x
+    clc
+    rts
+
+sub_C265AF:
+    .a16
+    lda #$0002
+    jsr sub_C2300B
+    asl a
+    tax
+    lda f:data_DCE338,x
+    clc
+    rts
+
+sub_C265BD:
+    .a16
+    lda #$0002
+    jsr sub_C2300B
+    asl a
+    tax
+    lda f:data_DCE33E,x
+    clc
+    rts
+
+sub_C265CB:
+    .a16
+    lda #$0002
+    jsr sub_C2300B
+    asl a
+    tax
+    lda f:data_DCE344,x
+    clc
+    rts
+
+sub_C265D9:
+    clc
+    rts
+
+sub_C265DB:
+    rts
+
+sub_C265DC:
+    rts
+
+sub_C265DD:
+    .a16
+    lda #$0038
+    .i16
+    ldx #$000F
+    jsr sub_C226F9
+    rts
+
+sub_C265E7:
+    lda z:$C5
+    jsr sub_C20A47
+    rts
+
+sub_C265ED:
+    lda a:$007E,x
+    clc
+    .a16
+    adc #$0078
+    .i16
+    ldx #$000E
+    sep #$20
+    .a8
+    sta a:$033F,x
+    rep #$20
+    .a16
+    txy
+    tax
+    lda #$0020
+    jsr sub_C2272D
+    lda #$0086
+    ldx #$000F
+    jsr sub_C230E3
+    rts
+
+sub_C26610:
+    lda a:$0094,x
+    asl a
+    tax
+    jmp (.loword(data_C26618),x)
+
+data_C26618:
+    .addr .loword(sub_C2661C)
+    .addr .loword(sub_C26630)
+
+sub_C2661C:
+    ldx z:$87
+    .a16
+    lda #$0001
+    sta a:$0000,x
+    lda #$00C7
+    jsr sub_C21394
+    stz a:$0066,x
+    inc a:$0094,x
+
+sub_C26630:
+    ldx z:$87
+    jsr sub_C23CE8
+    ldx z:$87
+    lda a:$00B0,x
+    tax
+    lda a:$0094,x
+    .a16
+    cmp #$0006
+    bcs @loc_C26676
+    lda a:$002B,x
+    sta z:$95
+    lda a:$0032,x
+    sta z:$97
+    lda a:$0088,x
+    sta z:$99
+    lda a:$0098,x
+    and #$00C0
+    sta z:$9B
+    ldx z:$87
+    lda z:$95
+    sta a:$002B,x
+    lda z:$97
+    sta a:$0032,x
+    lda a:$0098,x
+    and #$FF3F
+    ora z:$9B
+    sta a:$0098,x
+    jsr sub_C26678
+    clc
+    rts
+@loc_C26676:
+    sec
+    rts
+
+sub_C26678:
+    sep #$30
+    .a8
+    .i8
+    ldx #$00
+@loc_C2667C:
+    lda f:data_DCE34A,x
+    cmp z:$99
+    beq @loc_C2668D
+    inx
+    cpx #$04
+    bne @loc_C2667C
+    rep #$30
+    .a16
+    .i16
+    sec
+    rts
+@loc_C2668D:
+    txa
+    rep #$30
+    and #$00FF
+    asl a
+    tax
+    lda f:data_DCE34E,x
+    ldx z:$87
+    jsr sub_C21394
+    clc
+    rts
+
+sub_C266A0:
+    jsr sub_C20CE0
+    .a16
+    lda #$0080
+    sta a:$0066,x
+    stz a:$007E,x
+    stx z:$95
+    .i16
+    ldy #$3821
+    ldx #$6A11
+    jsr sub_C20D53
+    lda z:$95
+    sta a:$00B0,x
+    stz a:$00B2,x
+    ldy #$3821
+    ldx #$6A11
+    jsr sub_C20D53
+    lda z:$95
+    sta a:$00B0,x
+    lda #$0001
+    sta a:$00B2,x
+    lda z:$C7
+    sta a:$0362
+    rts
+
+sub_C266D9:
+    lda a:$007E,x
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    asl a
+    tax
+    jmp (.loword(data_C266E5),x)
+
+data_C266E5:
+    .addr .loword(sub_C266EB)
+    .addr .loword(sub_C26713)
+    .addr .loword(sub_C2673D)
+
+sub_C266EB:
+    ldx z:$87
+    jsr sub_C23A41
+    .a16
+    lda #$0001
+    jsr sub_C2300B
+    bne @loc_C26704
+    ldx z:$87
+    lda a:$00AB,x
+    asl a
+    tax
+    lda f:data_DCE356,x
+    rts
+@loc_C26704:
+    ldx z:$87
+    lda #$0005
+    jsr sub_C2300B
+    asl a
+    tax
+    lda f:data_DCE366,x
+    rts
+
+sub_C26713:
+    ldx z:$87
+    jsr sub_C23A41
+    .a16
+    lda #$0001
+    jsr sub_C2300B
+    bne @loc_C2672C
+    ldx z:$87
+    lda a:$00AB,x
+    asl a
+    tax
+    lda f:data_DCE356,x
+    rts
+@loc_C2672C:
+    ldx z:$87
+    lda a:$007E,x
+    and #$000F
+    asl a
+    tax
+    lda f:data_DCE372,x
+    ldx z:$87
+    rts
+
+sub_C2673D:
+    ldx z:$87
+    jsr sub_C23A41
+    .a16
+    lda #$0001
+    jsr sub_C2300B
+    bne @loc_C26756
+    ldx z:$87
+    lda a:$00AB,x
+    asl a
+    tax
+    lda f:data_DCE356,x
+    rts
+@loc_C26756:
+    lda #$E347
+    rts
+
+sub_C2675A:
+    jsr sub_C23A41
+    lda a:$0042,x
+    asl a
+    tax
+    jmp (.loword(data_C26765),x)
+
+data_C26765:
+    .addr .loword(sub_C26769)
+    .addr .loword(sub_C2679E)
+
+sub_C26769:
+    .a16
+    lda #$0002
+    jsr sub_C2300B
+    bne @loc_C26790
+    ldx z:$87
+    lda a:$00A9,x
+    xba
+    asl a
+    clc
+    adc #$E000
+    tay
+    lda a:$0190,y
+    bne @loc_C26790
+    lda #$0001
+    jsr sub_C2300B
+    asl a
+    tax
+    lda f:data_DCE386,x
+    clc
+    rts
+@loc_C26790:
+    lda #$0003
+    jsr sub_C2300B
+    asl a
+    tax
+    lda f:data_DCE37E,x
+    clc
+    rts
+
+sub_C2679E:
+    .a16
+    lda #$0006
+    jsr sub_C2300B
+    asl a
+    tax
+    lda f:data_DCE38A,x
+    clc
+    rts
+
+sub_C267AC:
+    rts
+
+sub_C267AD:
+    rts
+
+sub_C267AE:
+    lda a:$07CE
+    sta z:$95
+    lda a:$07D0
+    sta a:$07CE
+    lda a:$07D2
+    sta a:$07D0
+    lda a:$07D4
+    sta a:$07D2
+    lda a:$07D6
+    sta a:$07D4
+    lda z:$95
+    sta a:$07D6
+    rts
+
+sub_C267D1:
+    lda a:$002B,x
+    sta z:$95
+    lda a:$0032,x
+    sta z:$99
+    jsr sub_C267E5
+    jsr sub_C22F61
+    jsr sub_C26877
+    rts
+
+sub_C267E5:
+    lda a:$0042,x
+    asl a
+    tax
+    jmp (.loword(data_C267ED),x)
+
+data_C267ED:
+    .addr .loword(sub_C267F1)
+    .addr .loword(sub_C26834)
+
+sub_C267F1:
+    ldx z:$87
+    lda a:$007E,x
+    bne @loc_C26805
+    lda f:data_DCE398
+    sta z:$9D
+    lda f:data_DCE39A
+    sta z:$A1
+    rts
+@loc_C26805:
+    .a16
+    bit #$0020
+    bne @loc_C2681F
+    and #$000F
+    asl a
+    asl a
+    tax
+    lda f:data_DCE3A0,x
+    sta z:$9D
+    lda f:data_DCE3A2,x
+    sta z:$A1
+    ldx z:$87
+    rts
+@loc_C2681F:
+    and #$000F
+    asl a
+    asl a
+    tax
+    lda f:data_DCE3D0,x
+    sta z:$9D
+    lda f:data_DCE3D2,x
+    sta z:$A1
+    ldx z:$87
+    rts
+
+sub_C26834:
+    ldx z:$87
+    lda a:$007E,x
+    bne @loc_C26848
+    lda f:data_DCE39C
+    sta z:$9D
+    lda f:data_DCE39E
+    sta z:$A1
+    rts
+@loc_C26848:
+    .a16
+    bit #$0020
+    bne @loc_C26862
+    and #$000F
+    asl a
+    asl a
+    tax
+    lda f:data_DCE3B8,x
+    sta z:$9D
+    lda f:data_DCE3BA,x
+    sta z:$A1
+    ldx z:$87
+    rts
+@loc_C26862:
+    and #$000F
+    asl a
+    asl a
+    tax
+    lda f:data_DCE3D8,x
+    sta z:$9D
+    lda f:data_DCE3DA,x
+    sta z:$A1
+    ldx z:$87
+    rts
+
+sub_C26877:
+    stz z:$46
+    lda z:$AD
+    sta z:$48
+    .a16
+    lda #$003C
+    sta z:$4E
+    stz z:$50
+    jsr sub_C22CE6
+    lda z:$56
+    sta z:$1A
+    sta z:$46
+    lda z:$58
+    sta z:$1C
+    sta z:$48
+    lda z:$A5
+    sta z:$4E
+    lda z:$A7
+    sta z:$50
+    jsr sub_C22BC3
+    ldx z:$87
+    lda z:$58
+    sta a:$003A,x
+    lda z:$5A
+    sta a:$003C,x
+    lda z:$1A
+    sta z:$46
+    lda z:$1C
+    sta z:$48
+    lda z:$A9
+    sta z:$4E
+    lda z:$AB
+    sta z:$50
+    jsr sub_C22BC3
+    ldx z:$87
+    lda z:$58
+    sta a:$003E,x
+    lda z:$5A
+    sta a:$0040,x
+    lda a:$0FC0
+    sta z:$46
+    lda a:$0FC2
+    sta z:$48
+    lda z:$48
+    bpl @loc_C268E4
+    sec
+    lda z:$C5
+    sbc z:$46
+    sta z:$46
+    lda z:$C5
+    sbc z:$48
+    sta z:$48
+@loc_C268E4:
+    lda #$001E
+    sta z:$4E
+    stz z:$50
+    jsr sub_C22B2F
+    ldx z:$87
+    lda z:$56
+    sta a:$00C4,x
+    lda z:$58
+    sta a:$00C6,x
+    rts
+
+sub_C268FB:
+    lda a:$0042,x
+    asl a
+    tax
+    jmp (.loword(data_C26903),x)
+
+data_C26903:
+    .addr .loword(sub_C26907)
+    .addr .loword(sub_C26960)
+
+sub_C26907:
+    ldx z:$87
+    lda a:$007E,x
+    bne @loc_C2691D
+    lda f:data_DCE398
+    sta a:$002B,x
+    lda f:data_DCE39A
+    sta a:$0032,x
+    rts
+@loc_C2691D:
+    .a16
+    bit #$0020
+    bne @loc_C26941
+    and #$000F
+    asl a
+    asl a
+    tax
+    lda f:data_DCE3A0,x
+    sta z:$95
+    lda f:data_DCE3A2,x
+    sta z:$97
+    ldx z:$87
+    lda z:$95
+    sta a:$002B,x
+    lda z:$97
+    sta a:$0032,x
+    rts
+@loc_C26941:
+    and #$000F
+    asl a
+    asl a
+    tax
+    lda f:data_DCE3D0,x
+    sta z:$95
+    lda f:data_DCE3D2,x
+    sta z:$97
+    ldx z:$87
+    lda z:$95
+    sta a:$002B,x
+    lda z:$97
+    sta a:$0032,x
+    rts
+
+sub_C26960:
+    ldx z:$87
+    lda a:$007E,x
+    bne @loc_C26976
+    lda f:data_DCE39C
+    sta a:$002B,x
+    lda f:data_DCE39E
+    sta a:$0032,x
+    rts
+@loc_C26976:
+    .a16
+    bit #$0020
+    bne @loc_C2699A
+    and #$000F
+    asl a
+    asl a
+    tax
+    lda f:data_DCE3B8,x
+    sta z:$95
+    lda f:data_DCE3BA,x
+    sta z:$97
+    ldx z:$87
+    lda z:$95
+    sta a:$002B,x
+    lda z:$97
+    sta a:$0032,x
+    rts
+@loc_C2699A:
+    and #$000F
+    asl a
+    asl a
+    tax
+    lda f:data_DCE3D8,x
+    sta z:$95
+    lda f:data_DCE3DA,x
+    sta z:$97
+    ldx z:$87
+    lda z:$95
+    sta a:$002B,x
+    lda z:$97
+    sta a:$0032,x
+    rts
+
+sub_C269B9:
+    lda a:$00C4,x
+    clc
+    adc a:$0064,x
+    sta a:$0064,x
+    lda a:$00C6,x
+    adc a:$0066,x
+    sta a:$0066,x
+    .a16
+    cmp #$0080
+    bcs @loc_C269E0
+    stz a:$0064,x
+    lda #$0080
+    sta a:$0066,x
+    stz a:$00C4,x
+    stz a:$00C6,x
+@loc_C269E0:
+    lda a:$00C4,x
+    clc
+    adc a:$0FC0
+    sta a:$00C4,x
+    lda a:$00C6,x
+    adc a:$0FC2
+    sta a:$00C6,x
+    jsr sub_C236FF
+    rts
+
+sub_C269F7:
+    lda a:$0066,x
+    bmi @loc_C26A01
+    .a16
+    cmp #$0081
+    bcs @loc_C26A0F
+@loc_C26A01:
+    stz a:$0090,x
+    stz a:$0064,x
+    lda #$0080
+    sta a:$0066,x
+    sec
+    rts
+@loc_C26A0F:
+    clc
+    rts
+
+sub_C26A11:
+    lda a:$0094,x
+    asl a
+    tax
+    jmp (.loword(data_C26A19),x)
+
+data_C26A19:
+    .addr .loword(sub_C26A1D)
+    .addr .loword(sub_C26A37)
+
+sub_C26A1D:
+    ldx z:$87
+    jsr sub_C20CE0
+    .a16
+    lda #$0001
+    sta a:$0000,x
+    inc a:$0094,x
+    lda #$014A
+    jsr sub_C21394
+    lda #.loword(sub_C26A98)
+    sta a:$0090,x
+
+sub_C26A37:
+    ldx z:$87
+    ldy a:$00B0,x
+    lda a:$0094,y
+    .a16
+    cmp #$0006
+    bcs @loc_C26A88
+    ldy a:$00B0,x
+    lda a:$0098,y
+    and #$0040
+    sta z:$95
+    lda a:$0098,x
+    and #$FFBF
+    ora z:$95
+    sta a:$0098,x
+    sep #$20
+    .a8
+    lda a:$0089,y
+    cmp a:$00B4,x
+    beq @loc_C26A84
+    sta a:$00B4,x
+    .i16
+    ldx #$0000
+@loc_C26A6A:
+    cmp f:data_C26A8A,x
+    beq @loc_C26A76
+    inx
+    cpx #$0004
+    bcc @loc_C26A6A
+@loc_C26A76:
+    rep #$20
+    .a16
+    txa
+    asl a
+    tax
+    lda f:data_C26A8E,x
+    ldx z:$87
+    jsr sub_C21394
+@loc_C26A84:
+    rep #$20
+    clc
+    rts
+@loc_C26A88:
+    sec
+    rts
+
+data_C26A8A:
+    .byte $00, $06, $0C, $12
+
+data_C26A8E:
+    .byte $50, $01, $4F, $01, $4E, $01, $4D, $01, $00, $00
+
+sub_C26A98:
+    ldx z:$87
+    ldy a:$00B0,x
+    lda a:$00B2,x
+    asl a
+    asl a
+    tax
+    lda a:$002B,y
+    sta z:$95
+    lda a:$0032,y
+    sta z:$97
+    lda a:$0066,y
+    sta z:$99
+    lda a:$0022,y
+    sta z:$9B
+    lda f:data_C26B13,x
+    sta z:$9D
+    lda f:data_C26B15,x
+    sta z:$9F
+    lda a:$0098,y
+    .a16
+    bit #$0040
+    beq @loc_C26AD2
+    lda z:$9D
+    eor z:$C7
+    inc a
+    sta z:$9D
+@loc_C26AD2:
+    ldx z:$87
+    sep #$20
+    .a8
+    stz z:$A2
+    lda a:$0089,y
+    sta z:$A1
+    rep #$20
+    .a16
+    lda z:$95
+    clc
+    adc z:$9D
+    sta a:$002B,x
+    lda z:$97
+    clc
+    adc z:$9F
+    adc z:$A1
+    sta a:$0032,x
+    lda z:$99
+    sta a:$0066,x
+    lda a:$000B,y
+    sta a:$000B,x
+    lda a:$00B2,x
+    bne @loc_C26B09
+    lda z:$9B
+    clc
+    adc #$0008
+    bra @loc_C26B0F
+@loc_C26B09:
+    lda z:$9B
+    sec
+    sbc #$0008
+@loc_C26B0F:
+    sta a:$0022,x
+    rts
+
+data_C26B13:
+    .incbin "rom/C26B13.bin", $0, $2
+
+data_C26B15:
+    .incbin "rom/C26B13.bin", $2, $1E
+
+sub_C26B33:
+    jsr sub_C23A52
+    lda a:$007E,x
+    bne @loc_C26B53
+    .a16
+    lda #$0002
+    jsr sub_C2300B
+    beq @loc_C26B4F
+    ldx z:$87
+    lda a:$00AB,x
+    asl a
+    tax
+    lda f:data_DCE3E0,x
+    rts
+@loc_C26B4F:
+    lda #$E5D6
+    rts
+@loc_C26B53:
+    lda #$0003
+    jsr sub_C2300B
+    beq @loc_C26B5F
+    lda #$E5DC
+    rts
+@loc_C26B5F:
+    lda #$E5D9
+    rts
+
+sub_C26B63:
+    jsr sub_C23A52
+    lda a:$007E,x
+    bne @loc_C26B8B
+    lda a:$00A9,x
+    jsr sub_C208D9
+    .a16
+    cmp #$0004
+    bcs @loc_C26B86
+    lda a:$00AB,x
+    cmp #$0003
+    beq @loc_C26B86
+    asl a
+    tax
+    lda f:data_DCE3E8,x
+    clc
+    rts
+@loc_C26B86:
+    lda #$E5F0
+    clc
+    rts
+@loc_C26B8B:
+    lda a:$0042,x
+    bne @loc_C26B9E
+    lda #$0002
+    jsr sub_C2300B
+    asl a
+    tax
+    lda f:data_DCE3EE,x
+    clc
+    rts
+@loc_C26B9E:
+    lda #$0005
+    jsr sub_C2300B
+    asl a
+    tax
+    lda f:data_DCE3F4,x
+    clc
+    rts
+
+sub_C26BAC:
+    rts
+
+sub_C26BAD:
+    rts
+
+sub_C26BAE:
+    lda a:$002B,x
+    sta z:$95
+    lda a:$0032,x
+    sta z:$97
+    lda a:$00A9,x
+    sta z:$9D
+    stx z:$9F
+    lda a:$00AB,x
+    asl a
+    asl a
+    tax
+    lda f:data_DCE440,x
+    sta z:$99
+    lda f:data_DCE442,x
+    sta z:$9B
+    .i16
+    ldy #$A901
+    ldx #$6D6F
+    jsr sub_C20D53
+    bcs @loc_C26BFE
+    lda z:$95
+    sta a:$002B,x
+    lda z:$97
+    sec
+    .a16
+    sbc #$0020
+    sta a:$0032,x
+    lda z:$99
+    sta a:$003C,x
+    lda z:$9B
+    sta a:$0040,x
+    lda z:$9D
+    sta a:$00A9,x
+    lda z:$9F
+    sta a:$00B0,x
+@loc_C26BFE:
+    rts
+
+sub_C26BFF:
+    lda a:$002B,x
+    sta z:$95
+    lda a:$0032,x
+    sta z:$97
+    lda a:$0066,x
+    sta z:$99
+    stx z:$9B
+    lda a:$0098,x
+    .a16
+    and #$0003
+    ora #$A920
+    tay
+    .i16
+    ldx #$6C9F
+    jsr sub_C20D53
+    lda z:$95
+    sta a:$002B,x
+    lda z:$97
+    sta a:$0032,x
+    lda z:$99
+    sta a:$0066,x
+    lda z:$9B
+    sta a:$00B0,x
+    rts
+
+sub_C26C35:
+    lda a:$00A9,x
+    xba
+    asl a
+    clc
+    .a16
+    adc #$E000
+    tay
+    lda a:$0190,y
+    and #$C568
+    bne @loc_C26C74
+    sep #$20
+    .a8
+    lda a:$0060,y
+    bne @loc_C26C74
+    lda #$19
+    sta a:$01E5,y
+    lda #$01
+    ora a:$0190,y
+    sta a:$0190,y
+    lda #$20
+    sta a:$01B4,y
+    lda #$18
+    sta a:$0045,y
+    rep #$20
+    .a16
+    lda a:$002B,x
+    sta a:$0002,y
+    lda a:$0032,x
+    inc a
+    sta a:$0004,y
+@loc_C26C74:
+    rep #$20
+    rts
+
+sub_C26C77:
+    lda a:$00A9,x
+    xba
+    asl a
+    clc
+    .a16
+    adc #$E000
+    tay
+    lda a:$0004,y
+    clc
+    adc #$0002
+    sta a:$0004,y
+    sep #$20
+    .a8
+    lda a:$0060,y
+    bne @loc_C26C97
+    lda #$0E
+    sta a:$01E5,y
+@loc_C26C97:
+    lda #$01
+    sta a:$01B4,y
+    rep #$20
+    .a16
+    rts
+
+sub_C26C9F:
+    lda a:$0094,x
+    asl a
+    tax
+    jmp (.loword(data_C26CA7),x)
+
+data_C26CA7:
+    .addr .loword(sub_C26CAB)
+    .addr .loword(sub_C26CC2)
+
+sub_C26CAB:
+    ldx z:$87
+    inc a:$0094,x
+    .a16
+    lda #$00D9
+    jsr sub_C21394
+    lda #$0001
+    sta a:$0000,x
+    lda #$07FF
+    sta a:$0022,x
+
+sub_C26CC2:
+    ldx z:$87
+    lda a:$0096,x
+    .a16
+    cmp #$0026
+    rts
+
+sub_C26CCB:
+    lda a:$00C6,x
+    clc
+    adc a:$0066,x
+    sta a:$0066,x
+    jsr sub_C236BC
+    rts
+
+sub_C26CD9:
+    lda a:$0066,x
+    .a16
+    cmp #$0060
+    rts
+
+sub_C26CE0:
+    lda a:$00A9,x
+    jsr sub_C2091D
+    ldx z:$87
+    sta a:$00AB,x
+    asl a
+    asl a
+    asl a
+    tax
+    lda f:data_DCE400,x
+    sta z:$95
+    lda f:data_DCE402,x
+    sta z:$97
+    lda f:data_DCE404,x
+    sta z:$99
+    lda f:data_DCE406,x
+    sta z:$9B
+    ldx z:$87
+    lda a:$003A,x
+    clc
+    adc z:$95
+    sta a:$003A,x
+    lda a:$003C,x
+    adc z:$97
+    sta a:$003C,x
+    lda a:$003E,x
+    clc
+    adc z:$99
+    sta a:$003E,x
+    lda a:$0040,x
+    adc z:$9B
+    sta a:$0040,x
+    jsr sub_C236BC
+    rts
+
+sub_C26D2F:
+    lda a:$00A9,x
+    xba
+    asl a
+    clc
+    .a16
+    adc #$E000
+    tay
+    lda a:$0002,y
+    sta z:$46
+    lda a:$0004,y
+    sta z:$4E
+    lda a:$002B,x
+    sta z:$56
+    lda a:$0032,x
+    sta z:$5E
+    jsr sub_C22E50
+    asl a
+    asl a
+    tax
+    lda f:data_DCE420,x
+    sta z:$95
+    lda f:data_DCE422,x
+    sta z:$97
+    ldx z:$87
+    lda z:$95
+    sta a:$003C,x
+    lda z:$97
+    sta a:$0040,x
+    jsr sub_C236BC
+    rts
+
+sub_C26D6F:
+    ldx z:$87
+    lda a:$0094,x
+    asl a
+    tax
+    jmp (.loword(data_C26D79),x)
+
+data_C26D79:
+    .addr .loword(sub_C26D7D)
+    .addr .loword(sub_C26DAE)
+
+sub_C26D7D:
+    ldx z:$87
+    inc a:$0094,x
+    .a16
+    lda #$00E5
+    jsr sub_C21394
+    stz a:$00B2,x
+    stz a:$0066,x
+    lda #$0001
+    sta a:$0000,x
+    lda a:$00A9,x
+    xba
+    asl a
+    clc
+    adc #$E000
+    tay
+    sep #$20
+    .a8
+    lda a:$000B,y
+    sta a:$000B,x
+    rep #$20
+    .a16
+    lda #.loword(sub_C23F4C)
+    sta a:$0090,x
+
+sub_C26DAE:
+    ldx z:$87
+    inc a:$00B2,x
+    lda a:$00B2,x
+    .a16
+    cmp #$0003
+    bcs @loc_C26DDB
+    stz a:$00B2,x
+    lda a:$00A9,x
+    jsr sub_C20941
+    ldx z:$87
+    sta a:$00AB,x
+    lda #$0002
+    sta z:$1A
+    lda #$DC00
+    sta z:$0D
+    lda #$E440
+    sta z:$0C
+    jsr sub_C232BC
+@loc_C26DDB:
+    lda a:$0032,x
+    sta a:$0022,x
+    jsr sub_C23F64
+    bcs @loc_C26DE6
+@loc_C26DE6:
+    rts
+
+sub_C26DE7:
+    stx z:$95
+    .i16
+    ldx #$6F9C
+    ldy #$2909
+    jsr sub_C20D53
+    lda z:$95
+    sta a:$00B0,x
+    stz a:$007E,x
+    rts
+
+sub_C26DFB:
+    lda a:$007E,x
+    .a16
+    bit #$0001
+    bne @loc_C26E33
+    lda #$0004
+    jsr sub_C2300B
+    beq @loc_C26E2F
+    ldx z:$87
+    jsr sub_C23A52
+    lda a:$00A9,x
+    jsr sub_C208D9
+    cmp #$0008
+    bcs @loc_C26E25
+    lda a:$00AB,x
+    asl a
+    tax
+    lda f:data_DCE461,x
+    rts
+@loc_C26E25:
+    lda a:$00AB,x
+    asl a
+    tax
+    lda f:data_DCE469,x
+    rts
+@loc_C26E2F:
+    lda #$E85C
+    rts
+@loc_C26E33:
+    ldx z:$87
+    jsr sub_C23A52
+    lda a:$007E,x
+    bit #$8000
+    bne @loc_C26E67
+    lda #$0004
+    jsr sub_C2300B
+    beq @loc_C26E63
+    ldx z:$87
+    lda a:$00AB,x
+    asl a
+    tax
+    lda f:data_DCE479,x
+    beq @loc_C26E56
+    rts
+@loc_C26E56:
+    lda #$0001
+    jsr sub_C2300B
+    asl a
+    tax
+    lda f:data_DCE471,x
+    rts
+@loc_C26E63:
+    lda #$E860
+    rts
+@loc_C26E67:
+    ldx z:$87
+    lda a:$00AB,x
+    asl a
+    tax
+    lda f:data_DCE481,x
+    beq @loc_C26E75
+    rts
+@loc_C26E75:
+    lda #$0001
+    jsr sub_C2300B
+    asl a
+    tax
+    lda f:data_DCE475,x
+    rts
+
+sub_C26E82:
+    lda a:$007E,x
+    .a16
+    bit #$0001
+    bne @loc_C26EAE
+    eor #$8000
+    sta a:$007E,x
+    bmi @loc_C26EA0
+    lda #$0006
+    jsr sub_C2300B
+    asl a
+    tax
+    lda f:data_DCE489,x
+    clc
+    rts
+@loc_C26EA0:
+    lda #$0008
+    jsr sub_C2300B
+    asl a
+    tax
+    lda f:data_DCE497,x
+    clc
+    rts
+@loc_C26EAE:
+    bit #$8000
+    bne @loc_C26EB8
+    lda #$E894
+    clc
+    rts
+@loc_C26EB8:
+    sec
+    rts
+
+sub_C26EBA:
+    lda a:$007E,x
+    .a16
+    bit #$0001
+    bne @loc_C26EC6
+    lda #$E84A
+    rts
+@loc_C26EC6:
+    lda #$E84C
+    rts
+
+sub_C26ECA:
+    rts
+
+sub_C26ECB:
+    sep #$20
+    .a8
+    lda a:$0021
+    and #$FD
+    sta f:TM
+    lda a:$0022
+    ora #$02
+    sta f:TS
+    lda a:$0023
+    ora #$01
+    sta f:CGADSUB
+    rep #$20
+    .a16
+    rts
+
+sub_C26EEB:
+    sep #$20
+    .a8
+    lda a:$0021
+    sta f:TM
+    lda a:$0022
+    sta f:TS
+    lda a:$0023
+    sta f:CGADSUB
+    rep #$20
+    .a16
+    rts
+
+sub_C26F05:
+    sep #$20
+    .a8
+    lda #$00
+    .i16
+    ldx #$0006
+    sta a:$033F,x
+    inx
+    sta a:$033F,x
+    rep #$20
+    .a16
+    ldx #$0000
+    ldy #$0006
+    lda #$0036
+    jsr sub_C2272D
+    ldx #$0000
+    ldy #$0007
+    lda #$0036
+    jsr sub_C2272D
+    rts
+
+sub_C26F2E:
+    .a16
+    lda #$0044
+    .i16
+    ldx #$000D
+    jsr sub_C226F9
+    sep #$20
+    .a8
+    lda #$44
+    ldx #$0006
+    sta a:$033F,x
+    lda #$44
+    inx
+    sta a:$033F,x
+    rep #$20
+    .a16
+    ldx #$0044
+    ldy #$0006
+    lda #$0036
+    jsr sub_C2272D
+    ldx #$003F
+    ldy #$0007
+    lda #$0036
+    jsr sub_C2272D
+    lda #$0025
+    jsr sub_C224C3
+    rts
+
+sub_C26F68:
+    .a16
+    lda #$003C
+    .i16
+    ldx #$000D
+    jsr sub_C226F9
+    sep #$20
+    .a8
+    lda #$42
+    ldx #$0006
+    sta a:$033F,x
+    lda #$3F
+    inx
+    sta a:$033F,x
+    rep #$20
+    .a16
+    ldx #$0042
+    ldy #$0006
+    lda #$0036
+    jsr sub_C2272D
+    ldx #$003F
+    ldy #$0007
+    lda #$0036
+    jsr sub_C2272D
+    rts
+
+sub_C26F9C:
+    lda a:$0094,x
+    asl a
+    tax
+    jmp (.loword(data_C26FA4),x)
+
+data_C26FA4:
+    .addr .loword(sub_C26FAC)
+    .addr .loword(sub_C26FC3)
+    .addr .loword(sub_C26FE9)
+    .addr .loword(sub_C27001)
+
+sub_C26FAC:
+    ldx z:$87
+    inc a:$0094,x
+    .a16
+    lda #$00FA
+    jsr sub_C21394
+    lda #$0001
+    sta a:$0000,x
+    stz a:$00B2,x
+    stz a:$00B4,x
+
+sub_C26FC3:
+    ldx z:$87
+    ldy a:$00B0,x
+    lda a:$0094,y
+    .a16
+    cmp #$0004
+    bcs @loc_C26FE4
+    lda a:$002B,y
+    sta a:$002B,x
+    lda a:$0032,y
+    sta a:$0032,x
+    jsr sub_C27003
+    jsr sub_C2701A
+    clc
+    rts
+@loc_C26FE4:
+    inc a:$0094,x
+    clc
+    rts

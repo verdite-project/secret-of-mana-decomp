@@ -1,0 +1,771 @@
+"""Program model built from the ROM image and the database.
+
+    prog = Program(img, database)
+
+decodes every instruction of the code map, resolves control-flow and data references to
+labels, finds routine boundaries, decides which labels can be cheap locals, assigns final
+names and builds the symbol table used to check database expressions.
+
+Everything here is deterministic and never raises on database content: whatever cannot be
+used is recorded in `prog.problems` and the raw form is emitted instead.
+"""
+import bisect
+import re
+
+import c816
+from c816 import OPS, OPLEN, TERMINATORS, COND_BRANCH, to_off, canon, fa, ROMSIZE
+from db import Problem, IDENT_RE
+import expr as exprmod
+import hardware
+
+AUTO_RE = re.compile(r"^(sub|loc|data|ram)_([0-9A-F]{6})$")
+AUTO_TOKEN_RE = re.compile(r"\b(sub|loc|data|ram)_([0-9A-F]{6})\b")
+DP_MODES = frozenset(("d", "dx", "dy", "di", "dxi", "diy", "dil", "dily"))
+ABS_MODES = frozenset(("a", "ax", "ay"))
+LONG_MODES = frozenset(("al", "alx"))
+GLOBAL_KINDS = ("routine", "entry", "data", "table")
+PREFIX = {"routine": "sub", "entry": "loc", "local": "loc", "data": "data", "table": "data"}
+
+
+class Insn:
+    __slots__ = ("off", "op", "ln", "m", "x", "val", "tier", "tgt")
+
+
+class Lab:
+    """A label at an image offset. `cheap` labels are emitted as @name."""
+    __slots__ = ("off", "name", "kind", "cheap", "auto", "exported")
+
+    @property
+    def text(self):
+        return "@" + self.name if self.cheap else self.name
+
+
+class Program:
+    def __init__(self, img, database):
+        self.img = img
+        self.db = database
+        self.problems = []
+        self.n = len(img) - 16
+        self.kind = bytearray(len(img))        # 0 data, 1 opcode, 2 operand byte
+        self.insn = {}                         # off -> Insn
+        self.refs = {}                         # target off -> [(site off, kind)]
+        self.table_at = {}                     # table start off -> Table (with .entries)
+        self.immptr = {}                       # site off -> target off
+        self._setup_regions()
+        self._decode()
+        self._contexts()
+        self._ram_index()
+        self._override_labels()
+        self._find_refs()
+        self._data_defs()
+        self._find_routines()
+        self._assign_labels()
+        self._symbols()
+
+    # ------------------------------------------------------------------ regions
+    def problem(self, sev, msg, file=None, line=0):
+        self.problems.append(Problem(sev, file, line, msg))
+
+    def _setup_regions(self):
+        regs = []
+        for r in self.db.regions:
+            o = to_off(r.start)
+            if o is None:
+                self.problem("error", "modules.txt: %s is not in the ROM or an overlay" % fa(r.start), None, r.line)
+                continue
+            r.off = o
+            r.offend = o + (r.end - r.start)
+            if o < ROMSIZE:
+                r.delta = ((r.run << 16) | (r.start & 0xFFFF)) - o
+            else:
+                r.delta = r.start - o
+            regs.append(r)
+        regs.sort(key=lambda r: r.off)
+        self.regions = regs
+        self._reg_offs = [r.off for r in regs]
+        # every ROM byte must belong to exactly one region
+        pos = 0
+        for r in regs:
+            if r.off >= ROMSIZE:
+                break
+            if r.off != pos:
+                self.problem("error", "modules.txt: ROM %s-%s is not covered by any range" % (fa(canon(pos)), fa(r.start)))
+            pos = r.offend
+        if pos != ROMSIZE:
+            self.problem("error", "modules.txt: ROM is not covered from %s" % fa(canon(pos)))
+
+    def region_of(self, off):
+        i = bisect.bisect_right(self._reg_offs, off) - 1
+        if i >= 0:
+            r = self.regions[i]
+            if off < r.offend:
+                return r
+        return None
+
+    def value(self, off):
+        """Run address of an image offset (the value a label there has)."""
+        r = self.region_of(off)
+        return off + r.delta if r else None
+
+    # ------------------------------------------------------------------ decode
+    def _decode(self):
+        img, kind, insn = self.img, self.kind, self.insn
+        for c in self.db.code:
+            off = to_off(c.start)
+            if off is None:
+                self.problem("error", "code range %s is not in the image" % fa(c.start))
+                continue
+            end = off + (c.end - c.start)
+            m, x = c.m, c.x
+            o = off
+            while o < end:
+                op = img[o]
+                ln = OPLEN[op][m * 2 + x]
+                if o + ln > end or any(kind[o + i] for i in range(ln)):
+                    self.problem("error", "code range %s-%s does not decode cleanly at %s" % (
+                        fa(c.start), fa(c.end), fa(canon(o))))
+                    break
+                ins = Insn()
+                ins.off, ins.op, ins.ln, ins.m, ins.x, ins.tier = o, op, ln, m, x, c.tier
+                ins.val = int.from_bytes(img[o + 1:o + ln], "little")
+                ins.tgt = None
+                insn[o] = ins
+                kind[o] = 1
+                for i in range(1, ln):
+                    kind[o + i] = 2
+                if op == 0xC2:
+                    if ins.val & 0x20: m = 0
+                    if ins.val & 0x10: x = 0
+                elif op == 0xE2:
+                    if ins.val & 0x20: m = 1
+                    if ins.val & 0x10: x = 1
+                o += ln
+        self.insn_offs = sorted(insn)
+
+    def insn_start(self, off):
+        """Offset of the instruction that contains `off`, or None."""
+        for back in range(4):
+            if off - back >= 0 and self.kind[off - back] == 1:
+                return off - back if off - back + self.insn[off - back].ln > off else None
+            if self.kind[off - back] == 0:
+                return None
+        return None
+
+    def prev_insn(self, off):
+        """The instruction that ends exactly at `off`, or None."""
+        if off == 0 or self.kind[off - 1] == 0:
+            return None
+        s = self.insn_start(off - 1)
+        return self.insn[s] if s is not None and s + self.insn[s].ln == off else None
+
+    # ------------------------------------------------------------------ register context
+    def _contexts(self):
+        self.ctx = {"D": {}, "DB": {}, "X": {}, "Y": {}, "scope": {}}
+        offs = self.insn_offs
+        # widest ranges first, so a narrower range overrides the range around it
+        for c in sorted(self.db.contexts, key=lambda c: -(c.end - c.start)):
+            o = to_off(c.start)
+            if o is None:
+                self.problem("error", "context range %s is not in the image" % fa(c.start), c.file, c.line)
+                continue
+            e = o + (c.end - c.start)
+            lo, hi = bisect.bisect_left(offs, o), bisect.bisect_left(offs, e)
+            for key, raw in c.regs.items():
+                val = self._ctx_value(key, raw, c)
+                if val is None:
+                    continue
+                tab = self.ctx[key]
+                for i in range(lo, hi):
+                    tab[offs[i]] = val
+
+    def _ctx_value(self, key, raw, c):
+        if raw in ("?", "none", "unknown"):
+            return ("unknown",)
+        if key == "scope":
+            return raw
+        if key in ("D", "DB"):
+            try:
+                v = c816.parse_num(raw)
+                if key == "DB" and not 0 <= v <= 0xFF:
+                    raise ValueError
+                if key == "D" and not 0 <= v <= 0xFFFF:
+                    raise ValueError
+                return ("const", v)
+            except ValueError:
+                pass
+        if IDENT_RE.match(raw) and key != "DB":
+            if raw not in self.db.structs:
+                self.problem("error", "context %s=%s: no such struct" % (key, raw), c.file, c.line)
+                return None
+            return ("struct", raw)
+        self.problem("error", "context %s=%s: bad value" % (key, raw), c.file, c.line)
+        return None
+
+    # ------------------------------------------------------------------ RAM symbols
+    @staticmethod
+    def ram_key(addr24):
+        """Normalise an address to its RAM identity ($7Exxxx / $7Fxxxx), or None if not RAM."""
+        b, a = addr24 >> 16, addr24 & 0xFFFF
+        if b in (0x7E, 0x7F):
+            return addr24
+        if (b & 0x7F) < 0x40 and a < 0x2000:
+            return 0x7E0000 | a
+        return None
+
+    @staticmethod
+    def ram_value(key):
+        """The value a RAM symbol is defined with: 16-bit for low RAM, 24-bit above $7E:2000."""
+        return key & 0xFFFF if key < 0x7E2000 else key
+
+    def _ram_index(self):
+        self.ram_by_scope = {}        # scope -> sorted [(start, end, RamSym)]
+        self.ram_syms = []            # accepted symbols, for ram.inc
+        seen_names = {}
+        seen_addr = {}
+        for r in self.db.ram:
+            key = self.ram_key(r.addr)
+            if key is None:
+                self.problem("error", "RAM symbol %s: %s is not a RAM address" % (r.name, fa(r.addr)), r.file, r.line)
+                continue
+            if r.size < 1:
+                self.problem("error", "RAM symbol %s: size must be at least 1" % r.name, r.file, r.line)
+                continue
+            if r.name in seen_names:
+                o = seen_names[r.name]
+                if o.addr == key and o.size == r.size and o.scope == r.scope:
+                    continue          # same definition repeated in another module: fine
+                self.problem("error", "RAM name %s is already used for %s" % (r.name, fa(o.addr)), r.file, r.line)
+                continue
+            dup = seen_addr.get((key, r.scope))
+            if dup is not None and dup.size == r.size:
+                self.problem("error", "RAM %s already named %s (this line says %s)" % (fa(key), dup.name, r.name),
+                             r.file, r.line)
+                continue
+            r.addr = key
+            seen_names[r.name] = r
+            seen_addr.setdefault((key, r.scope), r)
+            self.ram_syms.append(r)
+            self.ram_by_scope.setdefault(r.scope, []).append((key, key + r.size, r))
+        for lst in self.ram_by_scope.values():
+            lst.sort(key=lambda t: (t[0], -t[1]))
+        self._ram_starts = {s: [t[0] for t in lst] for s, lst in self.ram_by_scope.items()}
+        self.ram_syms.sort(key=lambda r: (r.addr, -r.size, r.name))
+
+    def ram_lookup(self, key, scope):
+        """-> (RamSym, offset inside it) for the innermost symbol containing `key`, or None."""
+        for sc in ((scope, None) if scope is not None else (None,)):
+            lst = self.ram_by_scope.get(sc)
+            if not lst:
+                continue
+            i = bisect.bisect_right(self._ram_starts[sc], key) - 1
+            n = 0
+            while i >= 0 and n < 16:
+                s, e, sym = lst[i]
+                if s <= key < e:
+                    return sym, key - s
+                i -= 1
+                n += 1
+        return None
+
+    def _override_labels(self):
+        """Automatic names used in operand overrides (`.loword(sub_C25775)`) ask for a label there."""
+        self.override_labels = {}
+        for a, (text, file, line) in self.db.operands.items():
+            for m in AUTO_TOKEN_RE.finditer(text):
+                if m.group(1) == "ram":
+                    continue
+                o = to_off(int(m.group(2), 16))
+                if o is not None and o < self.n and self.region_of(o) is not None and self.kind[o] != 2:
+                    self.override_labels.setdefault(o, m.group(1))
+
+    # ------------------------------------------------------------------ references
+    def run_bank(self, off):
+        r = self.region_of(off)
+        return (off + r.delta) >> 16
+
+    def mem_address(self, ins):
+        """Full 24-bit address a memory operand refers to, or None when it cannot be told.
+        Returns (address, assumed): `assumed` is True when no DB context was declared and the
+        operand was taken to be bank-0 I/O or low RAM."""
+        mode = OPS[ins.op][1]
+        P = ins.val
+        if mode in LONG_MODES:
+            return P, False
+        if mode in ("ai", "ail"):
+            return P, False                                  # pointer location is always in bank 0
+        if mode == "axi":
+            return (self.run_bank(ins.off) << 16) | P, False  # table in the program bank
+        if mode in ABS_MODES:
+            if ins.op in (0x20, 0x4C, 0xF4):
+                return None, False
+            db = self.ctx["DB"].get(ins.off)
+            if db is not None:
+                return ((db[1] << 16) | P, False) if db[0] == "const" else (None, False)
+            if P < 0x2000 or 0x2100 <= P < 0x4400:
+                return P, True
+            return None, False
+        if mode in DP_MODES:
+            d = self.ctx["D"].get(ins.off)
+            if d is not None and d[0] == "const":
+                return (d[1] + P) & 0xFFFF, False
+        return None, False
+
+    def _add_ref(self, target, site, kind):
+        self.refs.setdefault(target, []).append((site, kind))
+
+    def _find_refs(self):
+        img = self.img
+        n = self.n
+        self.calls = set()
+        self.jumps = []           # (site, target, unconditional)
+        for off in self.insn_offs:
+            ins = self.insn[off]
+            op = ins.op
+            mode = OPS[op][1]
+            if mode == "imp" or mode == "acc" or mode == "im" or mode == "ix" or mode == "i8":
+                continue
+            reg = self.region_of(off)
+            pc = off + reg.delta
+            t = None
+            if mode == "r":
+                v = ins.val
+                t = to_off((pc & 0xFF0000) | ((pc + 2 + (v - 256 if v > 127 else v)) & 0xFFFF))
+                kind = "jump" if op == 0x80 else "branch"
+            elif mode == "rl":
+                v = ins.val
+                t = to_off((pc & 0xFF0000) | ((pc + 3 + (v - 65536 if v > 32767 else v)) & 0xFFFF))
+                kind = "jump" if op == 0x82 else "data"
+            elif op == 0x20 or op == 0x4C:
+                t = to_off((pc & 0xFF0000) | ins.val)
+                kind = "call" if op == 0x20 else "jump"
+            elif op == 0x22 or op == 0x5C:
+                t = to_off(ins.val)
+                kind = "call" if op == 0x22 else "jump"
+            else:
+                addr, _assumed = self.mem_address(ins)
+                if addr is not None:
+                    t = to_off(addr)
+                    kind = "data"
+            if t is None or t >= n or self.region_of(t) is None:
+                continue
+            if t >= ROMSIZE and off < ROMSIZE and (kind == "data" or self.kind[t] != 1):
+                continue      # ROM code touching RAM that a RAM-resident program also occupies: plain RAM
+            ins.tgt = t
+            self._add_ref(t, off, kind)
+            if kind == "call":
+                self.calls.add(t)
+            elif kind == "jump":
+                self.jumps.append((off, t, True))
+            elif kind == "branch":
+                self.jumps.append((off, t, False))
+        # jump tables found by the tracer; tables that share a tail are merged into one run
+        self.table_targets = set()
+        self.table_starts = set()
+        merged = []
+        for tb in sorted(self.db.tables, key=lambda t: (to_off(t.start) or 0, -t.end)):
+            o = to_off(tb.start)
+            if o is None or (tb.end - tb.start) % 2:
+                self.problem("error", "bad jump table %s" % fa(tb.start))
+                continue
+            e = o + (tb.end - tb.start)
+            if any(self.kind[i] for i in range(o, e)):
+                self.problem("error", "jump table %s overlaps code" % fa(tb.start))
+                continue
+            if merged and o < merged[-1][1]:
+                m = merged[-1]
+                if (o - m[0]) % 2 or tb.bank != m[2].bank:
+                    self.problem("error", "jump table %s overlaps the one at %s out of step" % (fa(tb.start), fa(m[2].start)))
+                    continue
+                m[1] = max(m[1], e)
+                m[3] = m[3] or tb.call
+                self.table_starts.add(o)
+                continue
+            merged.append([o, e, tb, tb.call])
+            self.table_starts.add(o)
+        for (o, e, tb, call) in merged:
+            ents = []
+            for i in range(o, e, 2):
+                w = img[i] | (img[i + 1] << 8)
+                t = to_off((tb.bank << 16) | w)
+                if t is not None and (t >= n or self.region_of(t) is None):
+                    t = None
+                ents.append(t)
+                if t is not None:
+                    self._add_ref(t, i, "table")
+                    if self.kind[t] == 1:
+                        self.table_targets.add(t)
+                        if call:
+                            self.calls.add(t)
+            tb.entries = ents
+            tb.end = tb.start + (e - o)
+            self.table_at[o] = tb
+        # immediates that hold the low word of a code address (tracer)
+        for ip in self.db.immptrs:
+            s, t = to_off(ip.site), to_off(ip.target)
+            if s is None or t is None or s not in self.insn:
+                self.problem("error", "bad immptr %s" % fa(ip.site))
+                continue
+            ins = self.insn[s]
+            if OPS[ins.op][1] not in ("im", "ix") or ins.ln != 3 or ins.val != (self.value(t) & 0xFFFF):
+                self.problem("error", "immptr %s does not match the instruction" % fa(ip.site))
+                continue
+            self.immptr[s] = t
+            self._add_ref(t, s, "ptr")
+            if self.kind[t] == 1:
+                self.table_targets.add(t)
+
+    # ------------------------------------------------------------------ typed data and assets
+    ELEM = {"bytes": 1, "words": 2, "longs": 3, "ptr16": 2, "ptr24": 3, "text": 1, "asset": 1, "fill": 1}
+
+    def _data_defs(self):
+        kind = self.kind
+        self.datadefs = []            # accepted DataDef, with .off / .offend / .entries set as attributes in args
+        self.data_at = {}             # start off -> DataDef
+        taken = []                    # (off, end) of accepted ranges and tracer tables
+        for o, tb in self.table_at.items():
+            taken.append((o, o + (tb.end - tb.start)))
+        def clash(o, e):
+            for (a, b) in taken:
+                if o < b and a < e:
+                    return True
+            return False
+        for d in self.db.data:
+            o = to_off(d.start)
+            if o is None or o >= self.n:
+                self.problem("error", "data %s: not in the ROM or an overlay" % fa(d.start), d.file, d.line)
+                continue
+            e = o + (d.end - d.start)
+            reg = self.region_of(o)
+            if reg is None or e > reg.offend:
+                self.problem("error", "data %s-%s crosses a source-file boundary" % (fa(d.start), fa(d.end)), d.file, d.line)
+                continue
+            if any(kind[i] for i in range(o, e)):
+                self.problem("error", "data %s-%s overlaps traced code" % (fa(d.start), fa(d.end)), d.file, d.line)
+                continue
+            if d.type in ("ptr16", "ptr24"):
+                # a pointer table typed by hand replaces the jump tables the tracer found inside it
+                for to in [t for t in self.table_at if o <= t < e]:
+                    tb = self.table_at[to]
+                    if to + (tb.end - tb.start) <= e:
+                        taken.remove((to, to + (tb.end - tb.start)))
+                        del self.table_at[to]
+            if clash(o, e):
+                self.problem("error", "data %s-%s overlaps another data definition or a jump table" % (
+                    fa(d.start), fa(d.end)), d.file, d.line)
+                continue
+            if d.type == "struct":
+                st = self.db.structs.get(d.args.get("of", ""))
+                if st is None or st.size < 1:
+                    self.problem("error", "data %s: struct needs of=<StructName>" % fa(d.start), d.file, d.line)
+                    continue
+                size = st.size
+            else:
+                size = self.ELEM[d.type]
+            if (e - o) % size:
+                self.problem("error", "data %s-%s: length is not a multiple of %d" % (fa(d.start), fa(d.end), size),
+                             d.file, d.line)
+                continue
+            ents = None
+            if d.type in ("ptr16", "ptr24"):
+                try:
+                    bank = int(d.args["bank"], 16) if "bank" in d.args else (o + reg.delta) >> 16
+                except ValueError:
+                    self.problem("error", "data %s: bad bank" % fa(d.start), d.file, d.line)
+                    continue
+                code = d.args.get("to") == "code"
+                ents = []
+                for i in range(o, e, size):
+                    v = int.from_bytes(self.img[i:i + size], "little")
+                    t = to_off(v if size == 3 else (bank << 16) | v)
+                    if t is not None and (t >= self.n or self.region_of(t) is None):
+                        t = None
+                    ents.append(t)
+                    if t is not None:
+                        self._add_ref(t, i, "table" if code else "data")
+                        if code and kind[t] == 1:
+                            self.table_targets.add(t)
+            d.args["_off"], d.args["_end"], d.args["_size"], d.args["_ents"] = o, e, size, ents
+            taken.append((o, e))
+            self.datadefs.append(d)
+            self.data_at[o] = d
+        self.assets = []
+        for a in self.db.assets:
+            o = to_off(a.start)
+            if o is None or o >= ROMSIZE:
+                self.problem("error", "asset %s: not a ROM address" % fa(a.start), a.file, a.line)
+                continue
+            e = o + (a.end - a.start)
+            reg = self.region_of(o)
+            if reg is None or e > reg.offend:
+                self.problem("warning", "asset %s-%s crosses a source-file boundary of db/modules.txt; ignored" % (
+                    fa(a.start), fa(a.end)), a.file, a.line)
+                continue
+            if any(kind[i] for i in range(o, e)):
+                self.problem("error", "asset %s-%s overlaps traced code; ignored" % (fa(a.start), fa(a.end)), a.file, a.line)
+                continue
+            if clash(o, e):
+                self.problem("error", "asset %s-%s overlaps another asset, data definition or jump table; ignored" % (
+                    fa(a.start), fa(a.end)), a.file, a.line)
+                continue
+            taken.append((o, e))
+            self.assets.append((o, e, a))
+        self.assets.sort(key=lambda t: t[0])
+
+    # ------------------------------------------------------------------ routines
+    def falls_into(self, off):
+        """True when execution can reach `off` from the instruction before it."""
+        p = self.prev_insn(off)
+        return p is not None and p.op not in TERMINATORS
+
+    def _find_routines(self):
+        kind = self.kind
+        forced_not = set()
+        R = set(t for t in self.calls if kind[t] == 1)
+        R |= self.table_targets
+        for (a, m, x, tier, func, *_rest) in self.db.seeds:
+            o = to_off(a)
+            if func and o is not None and o < self.n and kind[o] == 1:
+                R.add(o)
+        for a, lb in self.db.labels.items():
+            o = to_off(a)
+            if o is None or o >= self.n:
+                continue
+            if lb.kind == "routine":
+                if kind[o] == 1:
+                    R.add(o)
+            elif lb.kind in ("entry", "local"):
+                forced_not.add(o)
+        # every block of code that nothing falls into and nothing references starts a routine
+        prev = None
+        for off in self.insn_offs:
+            ins = self.insn[off]
+            fall = prev is not None and prev.off + prev.ln == off and prev.op not in TERMINATORS
+            if not fall and off not in self.refs:
+                R.add(off)
+            prev = ins
+        for o, pfx in self.override_labels.items():
+            if pfx == "sub" and kind[o] == 1:
+                R.add(o)
+        R -= forced_not
+        # tail calls: an unconditional jump into another routine's extent, to a place nothing falls into
+        bounds = set(R) | set(self._reg_offs)
+        while True:
+            bs = sorted(bounds)
+            add = set()
+            for (site, t, uncond) in self.jumps:
+                if not uncond or t in R or t in forced_not or kind[t] != 1:
+                    continue
+                if bisect.bisect_right(bs, site) != bisect.bisect_right(bs, t) and not self.falls_into(t):
+                    add.add(t)
+            if not add:
+                break
+            R |= add
+            bounds |= add
+        self.routines = sorted(R)
+
+    def routine_of(self, off):
+        """Start offset of the routine whose extent contains `off` (None before the first one in a file)."""
+        i = bisect.bisect_right(self.routines, off) - 1
+        if i < 0:
+            return None
+        r = self.routines[i]
+        reg = self.region_of(off)
+        return r if reg is not None and r >= reg.off else None
+
+    def routine_end(self, start):
+        """End (exclusive) of the code that belongs to the routine at `start`: the next routine
+        start, or the end of the file."""
+        i = bisect.bisect_right(self.routines, start)
+        reg = self.region_of(start)
+        end = reg.offend
+        if i < len(self.routines) and self.routines[i] < end:
+            end = self.routines[i]
+        # trailing data is not part of the routine, except jump tables that follow it directly
+        e = end
+        while e > start + 1 and self.kind[e - 1] == 0:
+            e -= 1
+        while e < end and e in self.table_at:
+            tb = self.table_at[e]
+            e = min(end, e + (tb.end - tb.start))
+        return e
+
+    # ------------------------------------------------------------------ labels
+    def anchor(self, off):
+        """Labels sit on instruction starts and jump-table entries: -> (label offset, delta)."""
+        k = self.kind[off]
+        if k == 2:
+            s = self.insn_start(off)
+            return s, off - s
+        return off, 0
+
+    def _assign_labels(self):
+        kind = self.kind
+        dbl = {}
+        for a, lb in self.db.labels.items():
+            o = to_off(a)
+            if o is None or o >= self.n or self.region_of(o) is None:
+                self.problem("error", "label at %s: address is not in the ROM or an overlay" % fa(a), lb.file, lb.line)
+                continue
+            if kind[o] == 2:
+                self.problem("error", "label at %s is inside an instruction" % fa(a), lb.file, lb.line)
+                continue
+            dbl[o] = lb
+        want = {}                   # off -> kind
+        rset = set(self.routines)
+        for t, lst in self.refs.items():
+            o, _d = self.anchor(t)
+            if o in want:
+                continue
+            if kind[o] == 1:
+                want[o] = "routine" if o in rset else "local"
+            else:
+                want[o] = "table" if o in self.table_starts else "data"
+        for o in rset:
+            want[o] = "routine"
+        for o in self.table_starts:
+            want.setdefault(o, "table")
+        for o, pfx in self.override_labels.items():
+            if o not in want:
+                want[o] = ("routine" if o in rset else "local") if kind[o] == 1 else "data"
+        for (o, e, a) in self.assets:
+            want.setdefault(o, "data")
+        for o, lb in dbl.items():
+            want[o] = lb.kind
+        # which labels can be cheap locals: every reference must come from the same scope,
+        # a scope being the code between two consecutive global labels of one file
+        glob = set(o for o, k in want.items() if k != "local")
+        local = [o for o, k in want.items() if k == "local"]
+        regstarts = self._reg_offs
+        while True:
+            bs = sorted(glob | set(regstarts))
+            promote = []
+            for o in local:
+                if o in glob:
+                    continue
+                sc = bisect.bisect_right(bs, o)
+                for t in (o, o + 1, o + 2, o + 3):
+                    hit = False
+                    for (site, _k) in self.refs.get(t, ()):
+                        if self.anchor(t)[0] == o and bisect.bisect_right(bs, site) != sc:
+                            hit = True
+                            break
+                    if hit:
+                        promote.append(o)
+                        break
+            if not promote:
+                break
+            glob.update(promote)
+        self.scope_bounds = sorted(glob | set(regstarts))
+        # names
+        labs = {}
+        used = {}
+        for name in hardware.BY_NAME:
+            used[name] = None
+        for r in self.ram_syms:
+            used[r.name] = None
+        for name in self.db.consts:
+            used.setdefault(name, None)
+        for name in self.db.structs:
+            used.setdefault(name, None)
+        cheap_used = {}
+        asset_names = {o: a for (o, e, a) in self.assets if a.args.get("label")}
+        for o in sorted(want):
+            k = want[o]
+            lb = dbl.get(o)
+            lab = Lab()
+            lab.off = o
+            lab.kind = k
+            lab.exported = False
+            lab.cheap = (k == "local" and o not in glob)
+            if k == "local" and not lab.cheap:
+                lab.kind = "entry"
+                if lb is not None and lb.kind == "local" and lb.name:
+                    self.problem("warning", "label %s (%s) is referenced from outside its scope and cannot be a cheap "
+                                 "local; give it kind 'entry' and a global name" % (lb.name, fa(lb.addr)), lb.file, lb.line)
+                    lb = None
+            name = lb.name if lb is not None else None
+            if name is None and o in asset_names and not lab.cheap:
+                lb = asset_names[o]                      # label=Name of a codec manifest line
+                name = lb.args["label"]
+                if not IDENT_RE.match(name):
+                    self.problem("error", "asset label %r is not an identifier" % name, lb.file, lb.line)
+                    name = None
+            if name is not None:
+                m = AUTO_RE.match(name)
+                if m:
+                    self.problem("warning", "label %s at %s looks like an automatic name" % (name, fa(canon(o))),
+                                 lb.file, lb.line)
+                if lab.cheap:
+                    sc = bisect.bisect_right(self.scope_bounds, o)
+                    if (sc, name) in cheap_used:
+                        self.problem("error", "local label %s is used twice in the same routine (%s and %s)" % (
+                            name, fa(canon(cheap_used[(sc, name)])), fa(canon(o))), lb.file, lb.line)
+                        name = None
+                    else:
+                        cheap_used[(sc, name)] = o
+                elif name in used:
+                    self.problem("error", "name %s at %s is already used%s" % (
+                        name, fa(canon(o)), " at %s" % fa(canon(used[name])) if used[name] is not None else ""),
+                        lb.file, lb.line)
+                    name = None
+                else:
+                    used[name] = o
+            lab.auto = name is None
+            lab.name = name if name is not None else "%s_%06X" % (PREFIX[lab.kind], canon(o))
+            labs[o] = lab
+        self.labels = labs
+        self.label_by_name = {l.name: l for l in labs.values() if not l.cheap}
+        # exports: global labels referenced from another file
+        for t, lst in self.refs.items():
+            o, _d = self.anchor(t)
+            lab = labs.get(o)
+            if lab is None or lab.cheap or lab.exported:
+                continue
+            reg = self.region_of(o)
+            for (site, _k) in lst:
+                if not (reg.off <= site < reg.offend):
+                    lab.exported = True
+                    break
+
+    def scope_of(self, off):
+        return bisect.bisect_right(self.scope_bounds, off)
+
+    # ------------------------------------------------------------------ symbols
+    def _symbols(self):
+        self.struct_fields = {}
+        for st in self.db.structs.values():
+            for (o, z, name) in st.fields:
+                self.struct_fields["%s::%s" % (st.name, name)] = o
+        self._ram_name = {r.name: self.ram_value(r.addr) for r in self.ram_syms}
+
+    def lookup(self, name):
+        """Value of a global symbol as the assembler will see it, or None."""
+        lab = self.label_by_name.get(name)
+        if lab is not None:
+            return self.value(lab.off)
+        v = self._ram_name.get(name)
+        if v is not None:
+            return v
+        if name in hardware.BY_NAME:
+            return hardware.BY_NAME[name]
+        c = self.db.consts.get(name)
+        if c is not None:
+            return c.value
+        v = self.struct_fields.get(name)
+        if v is not None:
+            return v
+        if name.startswith(".sizeof("):
+            st = self.db.structs.get(name[8:-1])
+            return st.size if st else None
+        return None
+
+    def ref_text(self, target, site):
+        """Expression for a reference from `site` to image offset `target`: (text, value) or None."""
+        o, d = self.anchor(target)
+        lab = self.labels.get(o)
+        if lab is None:
+            return None
+        if lab.cheap and self.scope_of(site) != self.scope_of(o):
+            return None
+        text = lab.text if d == 0 else "%s+%d" % (lab.text, d)
+        return text, self.value(o) + d

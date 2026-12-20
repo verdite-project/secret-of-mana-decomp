@@ -1,0 +1,589 @@
+# The database (`db/`)
+
+Everything that is known about the ROM is kept in plain text under `db/`. The assembly
+source is *generated* from `baserom.sfc` plus this database: nobody edits `src/` by hand.
+To name a routine, add a comment or type a table you edit a file in `db/`, rebuild, and the
+change appears in the source. The build must still be byte-identical afterwards.
+
+Contents: [Quick start](#quick-start) · [Layout](#layout) · [Addresses](#addresses) ·
+[Module map](#module-map-dbmodulestxt) · [Labels](#labels-labelstxt) ·
+[Comments](#comments-commentstxt) · [RAM symbols](#ram-symbols-ramtxt) ·
+[Structs](#structs-structstxt) · [Constants](#constants-conststxt) ·
+[Register context](#register-context-contexttxt) ·
+[Operand overrides](#operand-overrides-operandstxt) · [Data](#data-datatxt) ·
+[Tracing](#tracing) · [Asset manifests](#asset-manifests-dbassetscodectxt) ·
+[Build and check](#build-and-check) ·
+[What the generated source looks like](#what-the-generated-source-looks-like) ·
+[Working in parallel](#working-in-parallel)
+
+## Quick start
+
+```
+python tools/setup.py                                   # once: builds ca65/ld65 into tools/ext/cc65
+python tools/build.py --build-dir build/<agent>         # generate + assemble + link + compare (about 2 s)
+python tools/show.py --unnamed <module>                 # what is left to name, most-called first
+python tools/show.py C0:012C                            # a routine as it will appear, callers, callees
+python tools/show.py 7E:1D01                            # who reads and writes a RAM address
+python tools/lint.py --module <module>                  # problems in your module's files
+```
+
+The loop for a naming agent:
+
+1. `show.py` the routine, read it, follow callers/callees and the RAM it touches.
+2. Write what you proved into your module's files (`db/modules/<module>/labels.txt`,
+   `comments.txt`, `ram.txt`, ...).
+3. `python tools/build.py --build-dir build/<agent>` must print `MATCH`.
+4. `python tools/lint.py --module <module>` must print `0 error(s)`.
+
+A mistake in the database never breaks the build: an entry that cannot be used (bad
+address, a name that already exists, an operand expression that does not give the bytes in
+the ROM) is skipped, the raw form is generated, and `lint.py` tells you what was skipped
+and why. So `MATCH` alone does not mean your entries were accepted; `lint.py` does.
+
+## Layout
+
+```
+db/
+  modules.txt                 module map: address range -> module, source file   (core/coordinator)
+  seeds.txt                   trace seeds and overrides for the whole ROM        (core/coordinator)
+  global/
+    ram.txt structs.txt consts.txt   symbols shared by every module             (coordinator)
+  modules/<module>/           one directory per unit of work; ONE agent edits it at a time
+    labels.txt                names and kinds of labels                          hand-written
+    comments.txt              routine headers and line comments                  hand-written
+    ram.txt                   RAM variables                                      hand-written
+    structs.txt               struct layouts                                     hand-written
+    consts.txt                named constants                                    hand-written
+    context.txt               register context (D, DB, X, Y) per code range      hand-written
+    operands.txt              per-instruction operand expressions                hand-written
+    data.txt                  types of data ranges                               hand-written
+    trace.txt                 extra trace seeds / overrides for this module      hand-written
+    code.txt                  code map (ranges, M/X, tier, jump tables)          written by tools/dis/trace.py
+    seeds.auto.txt            heuristic seeds                                    written by tools/dis/discover.py
+  assets/<codec>.txt          ROM ranges rebuilt by a data codec                 (codec agents)
+  boot/                       analysis of the boot/title program (docs/boot-program.md); four of
+                              its files are read as part of module `boot` (see `extra`)
+```
+
+Every file is optional; a missing file is an empty file. All files are UTF-8 text, one
+entry per line, fields separated by spaces or tabs. `#` starts a comment at the start of a
+line or after whitespace (in `comments.txt` only at the start of a line, so the text may
+contain `#`). Keep entries sorted by address; it keeps diffs and merges small.
+
+An entry belongs in the directory of the module that contains its address
+(`python tools/show.py <address>` prints the module). `lint.py` reports misfiled entries.
+RAM symbols, structs and constants have no address in the ROM: put them in the module that
+owns the code they belong to, or ask the coordinator to move widely used ones to
+`db/global/`.
+
+## Addresses
+
+- ROM addresses are **canonical**: bank `C0`-`DF`, written `C0:1234`, `C01234` or
+  `$C01234`. Code in the upper half of banks `C0`-`C2` runs through the mirror banks
+  `00`-`02`, but the database key is still `C0:8004`, not `00:8004`. The only exception is
+  the trace files, which use run addresses (see [Tracing](#tracing)).
+- The boot/title program runs from RAM at `7E:8000-7E:D6D2` (decompressed from `C7:7C00`).
+  Its code is addressed by its RAM address, `7E:AF0B`.
+- RAM addresses are `7E:xxxx` / `7F:xxxx`. `00:1D01` and `7E:1D01` are the same byte and
+  either spelling is accepted.
+- Ranges are `start-end` with `end` **exclusive**; the bank may be left out of the end
+  (`C0:0000-3297`); `start +len` is accepted too (`C0:3297 +$108`).
+- Numbers: `$1F`, `0x1F`, `%00011111` or decimal.
+
+## Module map: `db/modules.txt`
+
+```
+# <range, end exclusive>  <module>  <source file under src/>  [run=BB] [image=NAME]
+C0:0000-C0:0FFA  ui_1        ui/ui_c00000.s
+C0:8000-C0:9000  engine_1    engine/engine_c08000.s          run=00
+7E:8000-7E:8FC7  boot        boot/boot_7e8000.s              image=boot
+extra boot boot/trace.txt boot/labels.txt boot/data.txt boot/ram.txt
+```
+
+- Every ROM byte belongs to exactly one line. A line is one **source file**; consecutive
+  lines of one module make up the module. The directory part of the file is the subsystem.
+- `module` is the unit of work and the name of the directory under `db/modules/`. Several
+  modules can share a subsystem directory (`engine_1` ... `engine_7` all generate into
+  `src/engine/`).
+- `run=BB`: the bank the code executes in when it is not the bank of the range. The files
+  are assembled with that bank, so `jsr`, `jmp` and absolute data references inside them
+  resolve at the address the code runs at.
+- `image=NAME`: the range is not part of the ROM layout but of a program that runs from RAM
+  (linked into `<build>/NAME.bin` and compared with the decompressed blob).
+- `extra <module> <file under db/> ...`: more database files of that module, kept outside
+  its directory. The file name decides how a file is read (`trace.txt`, `labels.txt`, ...).
+- A range may not cross a bank. Files are split at routine starts that nothing falls into.
+- Names such as `module_b_1` or `ui/ui_c00000.s` are neutral placeholders. Renaming a
+  module, a subsystem or a file is done here (and by renaming the `db/modules/` directory);
+  it is the coordinator's job because it moves other people's files.
+
+## Labels: `labels.txt`
+
+```
+# <address> <kind> [name]
+C0:012C routine Dialogue_Run
+C0:0165 entry   Dialogue_RunBody
+C0:015F local   clearState
+C0:10DA table   Dialogue_ControlHandlers
+C3:0748 data    Sound_DriverSize
+C0:2B9A routine
+```
+
+| Kind | Meaning | Automatic name | Style |
+|---|---|---|---|
+| `routine` | start of a routine (callable; shown as a unit by `show.py`) | `sub_C0012C` | `Subsystem_VerbNoun` |
+| `entry` | a global label inside a routine: second entry point, jump target from another routine | `loc_C00165` | `Subsystem_VerbNoun` |
+| `local` | branch target inside one routine; becomes a ca65 cheap local `@name` | `@loc_C0015F` | lower case, written without the `@` |
+| `data` | start of a data item | `data_C30748` | `PascalCase`, optionally `Subsystem_Name` |
+| `table` | start of a pointer / jump table | `data_C010DA` | as `data` |
+
+- The generator creates a label for every branch, call and jump target, every jump-table
+  entry and every referenced data address without being asked. You only write a line to
+  give a label a **name**, to change its **kind**, or to create a label nothing refers to.
+- A line without a name sets only the kind. Use it to mark a routine start the analysis
+  missed, or (`entry`/`local`) to say that an address the analysis took for a routine start
+  is in fact inside the previous routine.
+- A name must be unique among all global labels, RAM symbols, constants, structs and
+  hardware register names. Local names must be unique between two global labels.
+- A `local` that is referenced from outside its routine cannot be a cheap local; `lint.py`
+  says so, and the fix is kind `entry` with a global name.
+- One line per address. The address must be the first byte of an instruction or lie in
+  data. A label in the middle of a pointer-table entry is written as `name = * + 1`.
+- Do not write automatic-looking names (`sub_C0012C`) into the file, and do not put the
+  address into a name once the thing is understood (CLAUDE.md, "Naming style").
+- Ranges rebuilt by a codec get their label from the manifest (`label=` in
+  `db/assets/<codec>.txt`); a line here overrides it.
+
+## Comments: `comments.txt`
+
+```
+# <address> head|pre|eol <text>
+C0:012C head Runs the dialogue engine for one frame.
+C0:012C head   In: A = window index. Out: carry set when the text is finished.
+C0:0131 eol  current engine state
+C0:0139 pre  not state 2: request it
+```
+
+| Tag | Where it goes |
+|---|---|
+| `head` | comment block above the label at the address (routine header). Several lines with the same address make a block, in file order. |
+| `pre` | a comment line of its own, directly above the instruction or data line. Several lines allowed. |
+| `eol` | at the end of the instruction or data line. One per address. |
+
+The address must be the start of an instruction, a pointer-table entry, or the start of a
+data line. `lint.py` lists comments that did not attach to anything (the usual cause: the
+address is inside an instruction, or in the middle of a data row).
+
+## RAM symbols: `ram.txt`
+
+```
+# <address> <size in bytes> <name> [scope=NAME] [note=free text]
+7E:1D01 3 textStreamPtr
+7E:A162 1 dialogueState
+7E:0006 2 tileCount        scope=mapLoader
+7F:0064 2 dmaRequestPool   note=32 requests of 16 bytes
+```
+
+- The symbol is used for every operand whose address is known to fall inside
+  `address ... address+size-1`: `lda a:textStreamPtr+2`, `sta f:dialogueState`.
+- Names are `lowerCamelCase` and unique in the whole database. The same address with the
+  same name in two files is fine; the same address with two names is an error: use the
+  name that is already there.
+- `scope=NAME` restricts a symbol to code ranges that declare `scope=NAME` in
+  `context.txt`. Use it for scratch locations that mean different things in different
+  routines (most of the low direct page). A scoped symbol wins over an unscoped one at the
+  same address inside its scope.
+- **When is an operand's address known?**
+  - Long operands (`lda f:$7EA162`): always.
+  - Absolute operands (`lda a:$1D01`): when the range has a `DB=` context. Without one the
+    operand is assumed to mean bank-0 low RAM (`$0000-$1FFF`) or a hardware register
+    (`$2100-$43FF`), which is what those addresses mean with every data bank below `$40`
+    and, for low RAM, with `$7E`. Other absolute operands stay raw until a `DB=` context
+    says which bank they are in.
+  - Direct-page operands (`lda z:$12`): only where the range has a `D=` context. The game
+    moves D constantly (object records, stack frames), so nothing is assumed.
+- Hardware registers have their standard names built in (`INIDISP`, `NMITIMEN`, `A1T0L`,
+  ...; `tools/dis/hardware.py`). Do not define them.
+- `python tools/show.py 7E:1D01` (or the name) lists every instruction that reads or writes
+  the address under those rules; `python tools/show.py --dp 12 --module <module>` lists
+  direct-page uses of `$12` regardless of context, to help find the context.
+
+In the generated `ram.inc` a symbol below `$7E:2000` has a 16-bit value (`$1D01`) and
+everything else a 24-bit value (`$7EA162`); the generator writes `.loword(name)`,
+`$7E0000+name` or `<name` where an instruction needs the other form.
+
+## Structs: `structs.txt`
+
+```
+struct Actor size=$E0
+  $00 2 xPos
+  $02 2 yPos
+  $8E 2 handler            # field lines: <offset> <size> <name>
+end
+```
+
+Generates `.struct Actor` in `structs.inc` (padding between fields is filled in; a struct
+with overlapping fields is written as a `.scope` of offsets instead). Field references are
+written `Actor::handler`. `size=` is optional (default: end of the last field). Struct
+names are `PascalCase`, fields `lowerCamelCase`. A struct is used through a register
+context (next section but one), a `struct` data definition, or an operand override.
+
+## Constants: `consts.txt`
+
+```
+# <NAME> <value> [group]
+DIALOGUE_STATE_ACTIVE $02 DialogueState
+JOY_START             $1000 Joypad
+```
+
+Generates `NAME = value` in `constants.inc`, grouped by the optional third field. A
+constant is never applied automatically (the same number means different things
+everywhere): it appears in the source where an operand override uses it.
+
+## Register context: `context.txt`
+
+```
+# <range> [D=..] [DB=..] [X=..] [Y=..] [scope=..]
+C0:012C-C0:0229 DB=$7E D=$0000 scope=dialogue
+C2:0F60-C2:1240 DB=$7E D=$0200
+C2:3000-C2:3040 X=Actor
+C0:0165-C0:0170 DB=?
+```
+
+What the code in the range runs with. This is what lets the generator turn `lda z:$29`
+into a name: it is the piece of information static analysis does not have.
+
+| Field | Value | Effect |
+|---|---|---|
+| `DB=` | `$7E`, `$00`, ... | absolute operands are RAM/ROM addresses in that bank |
+| `D=` | `$0000`, `$0200`, ... | direct-page operand `$nn` is the RAM address `D+$nn` |
+| `D=` | a struct name | direct-page operand `$nn` is `Struct::field` (D points at a record) |
+| `X=`, `Y=` | a struct name | `operand,x` / `operand,y` with an operand smaller than the struct is a field of the record X/Y points at |
+| `scope=` | a name | RAM symbols with the same `scope=` are visible here |
+| any | `?` | unknown: cancels a value inherited from a wider range |
+
+Ranges may nest; the narrowest range that sets a field wins. Give the range of a whole
+routine, and a narrower range where the routine changes the register (`phd / pea $0200 /
+pld ... pld`). Only write a context you have proved from the code (`lda #$7E / pha / plb`,
+the caller's state, or runtime evidence from the emulator harness).
+
+## Operand overrides: `operands.txt`
+
+```
+# <address of the instruction> <ca65 expression for the value of its operand>
+C0:0135 DIALOGUE_STATE_ACTIVE
+C0:0167 .loword(Dialogue_ControlHandlers)
+C0:0210 <Text_TitleHelp
+C0:0214 >Text_TitleHelp
+C0:0218 ^Text_TitleHelp
+C0:0230 Actor::handler
+C0:0240 .sizeof(Actor)
+C0:0250 JOY_START | JOY_SELECT
+C0:0260 sub_C25775-1
+```
+
+For the cases nothing else covers: this immediate is a constant, the low/high/bank byte of
+a label, a struct size, a pushed return address (`label-1`). The expression replaces only
+the **value**; the generator keeps the instruction, the addressing mode and its size
+prefix. Do not write `#`, `a:` or `,x`.
+
+- The generator evaluates the expression and uses it **only if it gives exactly the
+  operand bytes in the ROM**; otherwise `lint.py` reports
+  `operand override at C0:0147: X = $2 but the ROM has $0` and the raw operand is written.
+- Allowed: numbers, names of labels / RAM symbols / constants / hardware registers,
+  `Struct::field`, `.sizeof(Struct)`, unary `< > ^ - ~`, `.loword() .hiword() .lobyte()
+  .hibyte() .bankbyte()`, binary `+ - * / & | ^ << >>`, parentheses.
+- You may refer to a label by its automatic name (`sub_C25775`, `loc_...`, `data_...`):
+  a label is created there if needed, and the reference follows the label when it is named
+  later.
+- 16-bit immediates that the tracer proved to be code addresses (handler addresses stored
+  into object fields) are already written as `#.loword(label)`; no override needed.
+
+## Data: `data.txt`
+
+Everything that is not code is data. Untyped data is generated as `.incbin` of a slice cut
+from `baserom.sfc` at build time. A line in `data.txt` gives a range a type:
+
+```
+# <range | start +len> <type> [key=value ...]
+C0:3297-C0:339F ptr16 to=code
+C1:E000-C1:E090 ptr16 bank=C9
+C2:D440-C2:D446 ptr24
+C0:33C2-C0:33CA bytes cols=4
+C0:33CA +$10    words
+C8:E000 +$400   struct of=Actor
+C0:33E0-C0:33F0 fill
+D8:0000-D8:1000 text
+CA:1000-CA:1400 asset path={build}/assets/foo/bar.bin
+```
+
+| Type | Generated as | Options |
+|---|---|---|
+| `ptr16` | `.addr .loword(Label)` per entry; creates labels at the targets | `bank=BB` bank the pointers point into (default: the bank the table runs in); `to=code` targets are code (they become routine starts and count as callers in `show.py`) |
+| `ptr24` | `.faraddr Label` per entry | `to=code` |
+| `bytes` | `.byte` rows | `cols=N` values per line (default 16) |
+| `words` | `.word` rows | `cols=N` (default 8) |
+| `longs` | `.faraddr` rows of 24-bit values | `cols=N` (default 4) |
+| `struct` | one `.byte` row per record | `of=StructName` (required) |
+| `fill` | `.res N, $xx` (the bytes must all be equal) | |
+| `text` | `.incbin` (a marker for the text codec; text never goes into the source) | |
+| `asset` | `.incbin` of a built file, with the same checks as a manifest line | `path=` |
+
+- **No game content in git.** `bytes`, `words`, `longs` and `struct` are listed in the
+  source only for small tables next to code: at most 256 bytes per definition, in a file
+  that contains code. Anything larger stays an `.incbin` (the type is still recorded and
+  the labels and comments still apply). Pointer tables are layout, not content, and are
+  always written out.
+- A range must lie inside one source file, must not overlap code, and its length must be a
+  multiple of the element size. `ptr16`/`ptr24` over a jump table the tracer found replaces
+  it; other overlaps between definitions are errors.
+- A pointer whose target is not in the ROM or the boot program is written as a number.
+- Jump tables at `jmp (table,x)` / `jsr (table,x)` are found by the tracer and need no
+  line. If the tracer got the length wrong, fix it with `tablelen` (see [Tracing](#tracing)).
+- Rows break at labels, so to name or comment the third entry of a table put a label at
+  its address.
+- Whole formats (maps, graphics, scripts, sound) belong to a codec and its manifest, not
+  here.
+
+## Tracing
+
+Which bytes are code, and with which register widths they are decoded, is decided by the
+tracer (`tools/dis/trace.py`), a pure function of the ROM and the seed files. It follows
+control flow from the seeds, tracks the M and X flags through `REP`/`SEP`/`PHP`/`PLP` and
+across calls, and reads jump tables at indexed jumps. The result is
+`db/modules/<module>/code.txt`:
+
+```
+code C0:0000-C0:000C m8 x16 t1
+jumptable C0:3297-C0:32BB site=C0:2BA0 bank=C0 m8 x16 call
+immptr C2:1234 C2:59F7
+```
+
+`code.txt` and `seeds.auto.txt` are generated: never edit them. Change the inputs.
+
+### Tiers
+
+| Tier | Margin in `show.py` | Meaning |
+|---|---|---|
+| `t1` | (none) | reached from an interrupt vector or a hand-verified seed by static tracing |
+| `t2` | `?` | heuristic: follows traced code directly and decodes cleanly, or a hand seed without proof |
+| `t3` | `??` | heuristic: found inside a data gap by decode statistics |
+
+Tier 2/3 code is *probably* code. It builds byte-identically either way (an instruction
+and its bytes are the same thing), but its labels, widths and extents can be wrong. Bank
+`C2` is mostly tier 2/3: its routines are reached through handler addresses stored in
+object records and through script interpreters, which static tracing cannot follow.
+Runtime evidence from the emulator harness (`tools/emu/`) will confirm or reject it.
+
+### Seed files: `db/seeds.txt` and `db/modules/<module>/trace.txt`
+
+Addresses in these files are **run addresses**: the bank says where the code executes
+(`00:8004` for the reset vector target, `7E:AF0B` for the boot program).
+
+```
+seed 00:8004 m8 x8 t1 entry      # start tracing here with 8-bit A and index, tier 1
+seed C9:FD80 m8 x16 t3           # orphan code found by hand, not proven
+notcode C2:ED00-C2:EE00          # never decode these bytes as code
+tablelen C0:1763 10              # the jump table read at this dispatch site has 10 entries
+preserve C1:4C30                 # calls to this routine return with the caller's M/X
+skipcall C7:D000                 # do not trace into this call target; continue after the call
+nobranch 7E:B856                 # do not follow the taken edge of this conditional branch
+noexit 7E:A74A                   # this RTS/RTL is not a return of its routine
+immslot C2:0000-C2:A000 $008E m16 x16
+overlay 7E:8000 lz C7:7C00
+```
+
+| Line | Use |
+|---|---|
+| `seed <addr> m8\|m16 x8\|x16 tN [entry]` | Start of code. `entry` = not a routine start (a continuation). Use `t1` only with proof written in a comment on the line (a vector, an installed handler, a pointer you followed); otherwise `t2`. |
+| `notcode <range>` | The tracer and the heuristics stay out of the range. The way to reject wrong tier 2/3 code. |
+| `tablelen <site> <n>` | Fixes the length of the jump table used by the `jmp (abs,x)` / `jsr (abs,x)` at `site`. |
+| `preserve <addr>` | The routine leaves M/X as the caller had them (context switches, routines that return through several paths with different flags but restore P). |
+| `skipcall <addr>` | A call target that is data or outside the game; the call is treated as returning with unchanged flags. |
+| `nobranch <addr>` | The taken edge of this branch is not followed (an original bug that reaches code with the wrong register width). |
+| `noexit <addr>` | An `RTS`/`RTL` used as a jump to a pushed address: not a return, its flags do not count as the routine's exit state. |
+| `immslot <range> <operand> m16 x16` | Inside `range`, a 16-bit immediate that is stored to this operand (`lda #imm / sta $008E,x`) is the address of code in the same bank, entered with the given widths. Records that a variable holds handler addresses. |
+| `overlay <ram addr> lz <rom addr>` | A program decompressed to RAM (only in `db/seeds.txt`). |
+
+### Running the tracer
+
+```
+python tools/dis/trace.py --check            # retrace, say which modules would change, write nothing
+python tools/dis/trace.py --module <module>  # retrace, rewrite only that module's code.txt
+python tools/dis/trace.py                    # rewrite every module's code.txt   (coordinator)
+python tools/dis/discover.py                 # redo the heuristic search         (core/coordinator only, ~1 min)
+```
+
+A naming agent that adds a `seed`, `notcode` or `tablelen` line to its `trace.txt` runs
+`trace.py --module <module>` and then the build. If `--check` says that other modules
+change too (your seed reaches code in another module), say so in your report: the
+coordinator runs the full retrace. The tracer prints a summary line; `operand-width
+conflicts` must stay 0 (an instruction reached with two different immediate sizes), and it
+reports any instruction that overlaps another.
+
+`discover.py` finds tier 2/3 code and writes it as `seed ... n=<order>` lines into
+`seeds.auto.txt`. To **reject** one of its finds, add `notcode <range>` to `trace.txt`; to
+**confirm** one, add a `t1` seed with the evidence. Do not edit `seeds.auto.txt`.
+
+## Asset manifests: `db/assets/<codec>.txt`
+
+A codec that can rebuild a ROM range from files under `assets/` claims the range with a
+manifest. One manifest per codec, plain text, one range per line:
+
+```
+# db/assets/lz.txt
+# start    end(exclusive)  path of the built binary          optional key=value fields
+C7:7C00    C7:B464         {build}/assets/lz/C77C00.lz       label=BootProgram_Lz
+DB:8000    +$1A31          {build}/assets/lz/DB8000.lz       note=free text to the end of the line
+```
+
+- `start` and `end` are SNES addresses in the canonical ROM bank (`C0`-`DF`), written
+  `C7:7C00`, `C77C00` or `$C77C00`. `end` is exclusive. A range may not cross a bank or a
+  source-file boundary of `db/modules.txt`. `+len` is accepted in place of `end`.
+- `path` is the file `build.py` will `.incbin` in place of the ROM slice. `{build}` is
+  replaced by the active build directory (`build/<name>`), so concurrent builds do not
+  share outputs. A path without `{build}` is taken relative to the repository root
+  (use this for a binary that already sits under the gitignored `assets/`).
+  Never point at a file that is tracked by git.
+- Optional fields: `label=Name` gives the range a label (otherwise `data_C77C00`);
+  `note=...` is free text to the end of the line.
+- `#` starts a comment. Blank lines are ignored.
+
+Optional build step, at most one per manifest:
+
+```
+!build {python} tools/formats/lz/cli.py build --build-dir {build}
+```
+
+`build.py` runs the command from the repository root before assembling (`{python}` is the
+interpreter running the build, `{build}` the build directory). The command must create
+every `{build}` path listed in the manifest, must be quiet on success, must only write
+under `{build}` and must be safe to run at the same time as another build with a
+different `{build}`. If the binaries are produced some other way (already in `assets/`),
+leave the `!build` line out.
+
+What `build.py` does with a manifest line:
+
+1. If the file exists, its size equals `end - start` **and its bytes equal the ROM range**,
+   the range is assembled from the file.
+2. Otherwise (missing file, wrong size, different bytes, failed `!build`) the range falls
+   back to the ROM slice and the build prints a warning naming the manifest line and, for
+   different bytes, the first differing offset. The build still matches, so one codec's
+   regression does not stop everybody else; `--strict-assets` turns any fallback into a
+   failure, and the result line always says how many ranges fell back.
+3. Ranges may not overlap each other, typed data, or traced code; an overlapping line is
+   ignored and reported by `python tools/lint.py`.
+
+`--no-assets` ignores all manifests (every data range from the ROM): the quickest way to
+tell a codec problem from a database problem.
+
+## Build and check
+
+### `python tools/build.py [--build-dir build/<name>]`
+
+Loads the database, generates the source into `<build>/src`, cuts the data slices into
+`<build>/rom`, runs the codec build steps, assembles what changed (in parallel), links
+`<build>/som.sfc` (and `<build>/boot.bin`, the RAM program) and compares with
+`baserom.sfc`:
+
+```
+MATCH: build/core/som.sfc is byte-identical to baserom.sfc, SHA-1 8133041a... (226 codec range(s) used, 0 fell back to the ROM)
+```
+
+or `MISMATCH` followed by the first differing offsets, each with its SNES address, source
+file and nearest label. Exit status is 0 only on `MATCH`.
+
+| Option | |
+|---|---|
+| `--build-dir DIR` | where everything goes (default `build/default`). **Each agent uses its own** (`build/<agent>`); builds with different directories can run at the same time. |
+| `--clean` | delete the build directory first |
+| `--strict-assets` | a codec range that cannot be used is a failure |
+| `--no-assets` | ignore `db/assets/*.txt` |
+| `--map` | also write `som.map` and `som.labels` (ld65 map, VICE label file) |
+| `--jobs N` | assembler processes (default: CPU count) |
+| `-q` | print only the result line |
+| `--write-src` | also write the source tree to top-level `src/`. **Coordinator only**; a normal build never touches `src/`. |
+
+A build takes about 2 s (incremental; only files whose source changed are reassembled) and
+about 3-4 s from clean. If the assembler or linker reports an error the build prints it
+with the file and line of the generated source: that is a generator bug, tell the core
+agent (the generator is supposed to reject anything in the database that cannot assemble).
+
+To try database changes without touching the shared `db/`, copy it and point `SOM_DB` at
+the copy: `SOM_DB=build/<agent>/db python tools/build.py --build-dir build/<agent>`
+(all tools honour `SOM_DB`).
+
+### `python tools/show.py`
+
+```
+python tools/show.py C0:012C            routine around the address: listing, callers, callees
+python tools/show.py Dialogue_Run -n 200   by name; -n = number of lines to print
+python tools/show.py C0:0165 --at       start exactly at the address
+python tools/show.py --refs C0:10DA     only the cross-references
+python tools/show.py 7E:1D01            RAM / hardware address or name: who reads, writes, modifies it
+python tools/show.py --dp 12 --module ui_1   direct-page operand $12 in a module
+python tools/show.py --list ui_1        routines of a module: address, size, callers, name
+python tools/show.py --unnamed ui_1     routines with automatic names, most-called first
+python tools/show.py --modules          modules: files, code bytes, heuristic bytes, routines, named, ranges
+```
+
+The listing is the generated source with a margin: address, `?`/`??` for tier 2/3 code,
+A/index width in bits, the instruction bytes.
+
+```
+; routine Dialogue_Run   C0:012C-C0:0229 (253 bytes, 113 instructions)   module ui_1   file ui/ui_c00000.s
+; referenced by 1 routine(s):
+;   sub_C00083                       C0:0083 jmp
+; calls/jumps to: sub_C00FE1, sub_CC0900
+; Dialogue_RunBody is entered from outside: C0:011E, C0:012A
+                                  Dialogue_Run:
+C0:012C    8/16 08            php
+C0:012D    8/16 E220          sep #$20
+                                      .a8
+C0:0131    8/16 AF62A17E      lda f:dialogueState                 ; current engine state
+```
+
+"no static references" on a routine means it is reached through a pointer nobody typed
+yet (a handler address in RAM, a script opcode table) or not at all.
+
+### `python tools/lint.py [--module NAME] [--errors]`
+
+Prints every problem in the database as `file:line: error|warning: text` and a summary
+line. Errors: unparsable lines, duplicate or conflicting names, overlapping ranges, entries
+at addresses that do not exist or are not what the entry needs, operand overrides that do
+not evaluate to the ROM bytes. Warnings: style (CLAUDE.md, "Naming style"), entries filed
+under the wrong module, comments that did not attach. Exit status 1 when there are errors.
+`--module` limits the output to the files of one module.
+
+## What the generated source looks like
+
+- One file per line of `db/modules.txt`, starting with `.include "common.inc"`
+  (`.p816`, no `.smart`) and its segment. The widths are stated explicitly:
+  `.a8/.a16/.i8/.i16` appear after every `REP`/`SEP` and before any immediate whose width
+  the assembler could not know (after a global label the state is unknown until restated).
+- Every memory operand carries its size: `z:` direct page, `a:` absolute, `f:` long.
+- Labels are 24-bit values. A long reference to a `C0`-`C2` upper-half label through its
+  mirror is written `Label & $3FFFFF`; a `C0+` reference to code assembled in a mirror
+  bank is written `Label | $C00000`.
+- `BRK`, `COP` and `WDM` are written as `.byte` with the mnemonic in a comment; `MVN`/`MVP`
+  as `mvn $7E0000,$7F0000` (source, destination).
+- Includes generated from the database: `ram.inc`, `structs.inc`, `constants.inc`;
+  fixed: `common.inc`, `macros.inc`, `hardware.inc`. The linker configuration is
+  `som.cfg`.
+- Data: `.incbin "rom/C30748.bin"` for untyped ranges, `.incbin "assets/..."` for codec
+  ranges, `.res` for padding, `.addr .loword(Label)` for pointer tables.
+
+## Working in parallel
+
+- One agent per module directory. Do not edit another module's files, `db/modules.txt`,
+  `db/seeds.txt`, `db/global/` or `db/assets/`; put what you need there into your report.
+- Never edit `code.txt` or `seeds.auto.txt`, and never run `discover.py` or a full
+  `trace.py` while others are working: they rewrite files in every module.
+- Global names (labels, RAM symbols, constants, structs) share one namespace. Prefix
+  routine and data names with the subsystem. If `lint.py` says a name or a RAM address is
+  already taken, use the existing entry instead of adding yours.
+- A RAM variable used by several modules: define it once (whoever proves it first), and
+  ask the coordinator to move it to `db/global/ram.txt`.
+- Build in `build/<agent>/` only. The coordinator regenerates and commits `src/`.
+- Keep the evidence with the name: a `head` comment that says what the routine does and
+  how you know, in terms of the code (CLAUDE.md, "Evidence before names").

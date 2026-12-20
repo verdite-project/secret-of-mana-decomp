@@ -52,8 +52,36 @@ SHA-1 `8133041a363e3cc68cedef40b49b6d20d03c505d`. File offset = `(bank & $3F) <<
 End with a report the coordinator can act on: what was done, how it was verified (with
 numbers), what is not done, and any change you need in a file you do not own.
 
-## Survey tools
+## How the source is made
 
-`tools/survey/` holds the first-pass tracer from the scoping survey (see the docstrings).
-`python tools/survey/funcdis.py baserom.sfc C1E8D3 40` disassembles from an address with
-traced M/X flags. They are a starting point, not the final tooling.
+The assembly under `src/` is generated from the database in `db/` plus the ROM. Edit the
+database, never `src/` (the exception is `src/sound/spc/`, the hand-maintained SPC700
+driver). `docs/database.md` is the manual: file formats, how to add a name, a comment, a
+RAM symbol, a struct, a data type, a register context.
+
+```
+python tools/setup.py                              # once: fetch cc65 into tools/ext/
+python tools/build.py --build-dir build/<agent>    # generate, assemble, link, compare SHA-1
+python tools/show.py <address|name> [-n N]         # a routine as it will appear, callers, refs
+python tools/lint.py [--module M]                  # database problems; a bad entry is skipped
+                                                   # by the build, so always run this too
+```
+
+A database entry that is wrong is skipped by the generator and reported only by
+`tools/lint.py`: a change is not done until the build prints MATCH **and** lint is clean
+for your module.
+
+## What is already known
+
+Read before naming anything in an area: `docs/survey.md` (structure), `docs/formats/*.md`
+(event scripts, text, AI scripts, object set-up scripts, sound, LZ, and others as they
+land), `docs/boot-program.md`, and `docs/handoff/*.md` (names, RAM variables and record
+fields proposed by the data agents, with evidence). Hand-off names are proposals: apply
+one when the code you read agrees with it.
+
+Before naming a RAM address, search the whole database for an existing name for it
+(`python tools/show.py --refs <address>` and grep `db/`) and reuse it. The direct page
+and data bank are repointed constantly, so a RAM name needs its context.
+
+`tools/survey/` holds the first-pass tracer from the scoping survey; superseded by
+`tools/dis/`, kept for reference.

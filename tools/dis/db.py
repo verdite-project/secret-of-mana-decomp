@@ -1,0 +1,657 @@
+"""Loader for the plain-text database under db/ (see docs/database.md).
+
+The loader never raises on bad content: a line it cannot use is skipped and recorded in
+`DB.problems`, so one agent's typo cannot break another agent's build. `tools/lint.py`
+prints the problems.
+"""
+import bisect
+import glob
+import os
+import re
+
+from c816 import parse_addr, parse_num, parse_range, fa
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+DBDIR = os.environ.get("SOM_DB") or os.path.join(ROOT, "db")     # SOM_DB: try changes on a copy
+
+LABEL_KINDS = ("routine", "entry", "local", "data", "table")
+DATA_TYPES = ("bytes", "words", "longs", "ptr16", "ptr24", "struct", "text", "asset", "fill")
+COMMENT_TAGS = ("head", "pre", "eol")
+
+IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+# hand-written files of a module directory, in load order
+MODULE_FILES = ("trace.txt", "labels.txt", "comments.txt", "data.txt", "operands.txt", "context.txt",
+                "ram.txt", "structs.txt", "consts.txt")
+
+
+class Problem:
+    __slots__ = ("sev", "file", "line", "msg")
+
+    def __init__(self, sev, file, line, msg):
+        self.sev, self.file, self.line, self.msg = sev, file, line, msg
+
+    def __str__(self):
+        loc = os.path.relpath(self.file, ROOT).replace("\\", "/") if self.file else "db"
+        if self.line:
+            loc += ":%d" % self.line
+        return "%s: %s: %s" % (loc, self.sev, self.msg)
+
+
+class Region:
+    """One line of db/modules.txt: a contiguous range assembled into one source file."""
+    __slots__ = ("start", "end", "module", "path", "run", "image", "line", "off", "offend", "delta", "segment")
+
+    def __repr__(self):
+        return "Region(%s-%s %s %s run=%02X)" % (fa(self.start), fa(self.end), self.module, self.path, self.run)
+
+
+class Label:
+    __slots__ = ("addr", "kind", "name", "module", "file", "line")
+
+
+class DataDef:
+    __slots__ = ("start", "end", "type", "args", "module", "file", "line")
+
+
+class Context:
+    __slots__ = ("start", "end", "regs", "module", "file", "line")
+
+
+class RamSym:
+    __slots__ = ("addr", "size", "name", "args", "scope", "module", "file", "line")
+
+
+class Struct:
+    __slots__ = ("name", "size", "fields", "module", "file", "line")     # fields: [(offset, size, name)]
+
+
+class Const:
+    __slots__ = ("name", "value", "group", "module", "file", "line")
+
+
+class Asset:
+    __slots__ = ("start", "end", "path", "args", "codec", "file", "line")
+
+
+class CodeRange:
+    __slots__ = ("start", "end", "m", "x", "tier", "module")
+
+
+class Table:
+    __slots__ = ("start", "end", "site", "call", "module", "bank", "m", "x", "entries")
+
+
+class ImmPtr:
+    """An immediate operand that is the low word of a code address (found by the tracer)."""
+    __slots__ = ("site", "target", "module")
+
+
+def _lines(path, keep_hash=False):
+    """Yield (lineno, text) for non-blank, non-comment lines. A '#' starts a comment at the
+    start of a line or after whitespace (unless keep_hash, where only whole-line comments count)."""
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            raw = f.read().splitlines()
+    except OSError:
+        return
+    for n, line in enumerate(raw, 1):
+        s = line.strip()
+        if not s or s.startswith("#"):
+            continue
+        if not keep_hash:
+            i = s.find(" #")
+            j = s.find("\t#")
+            cut = min(k for k in (i, j, len(s)) if k >= 0)
+            s = s[:cut].rstrip()
+            if not s:
+                continue
+        yield n, s
+
+
+def _kv(tokens):
+    """Split tokens into (positional, {key: value})."""
+    pos, kv = [], {}
+    for t in tokens:
+        if "=" in t and not t.startswith("="):
+            k, v = t.split("=", 1)
+            kv[k] = v
+        else:
+            pos.append(t)
+    return pos, kv
+
+
+def parse_mx(tok):
+    """m8 / m16 / x8 / x16 -> ('m', 1) ..."""
+    t = tok.lower()
+    if t in ("m8", "a8"):
+        return "m", 1
+    if t in ("m16", "a16"):
+        return "m", 0
+    if t in ("x8", "i8"):
+        return "x", 1
+    if t in ("x16", "i16"):
+        return "x", 0
+    return None
+
+
+class DB:
+    def __init__(self, dbdir=DBDIR, load_code=True):
+        self.dir = dbdir
+        self.problems = []
+        self.regions = []
+        self.overlays = []          # (ram_start, codec, rom_addr)
+        self.seeds = []             # (addr, m, x, tier, as_func, module, file, line, order)
+        self.extra = {}             # module -> [(path, modules.txt path, line)]
+        self.nobranch = set()
+        self.noexit = set()
+        self.preserve = set()
+        self.skipcall = set()
+        self.tablelen = {}          # site addr -> count
+        self.notcode = []           # (start, end)
+        self.immslots = []          # (start, end, operand, m, x): stores of code addresses
+        self.code = []
+        self.tables = []
+        self.immptrs = []
+        self.labels = {}
+        self.comments = {}          # addr -> {tag: [lines]}
+        self.data = []
+        self.operands = {}          # addr -> (expr, file, line)
+        self.contexts = []
+        self.ram = []
+        self.structs = {}
+        self.consts = {}
+        self.assets = []
+        self.asset_cmds = []        # (codec, command, file, line)
+        self._load_modules()
+        self._load_trace_file(os.path.join(dbdir, "seeds.txt"), None)
+        loaders = {"trace.txt": self._load_trace_file, "labels.txt": self._load_labels,
+                   "comments.txt": self._load_comments, "data.txt": self._load_data,
+                   "operands.txt": self._load_operands, "context.txt": self._load_context,
+                   "ram.txt": self._load_ram, "structs.txt": self._load_structs,
+                   "consts.txt": self._load_consts}
+        assert set(loaders) == set(MODULE_FILES)
+        for mod in self.module_names():
+            d = os.path.join(dbdir, "modules", mod)
+            self._load_trace_file(os.path.join(d, "trace.txt"), mod)
+            self._load_trace_file(os.path.join(d, "seeds.auto.txt"), mod)
+            if load_code:
+                self._load_code(os.path.join(d, "code.txt"), mod)
+            for name in MODULE_FILES[1:]:
+                loaders[name](os.path.join(d, name), mod)
+            for (xpath, mpath, mline) in self.extra.get(mod, ()):
+                if not os.path.isfile(xpath):
+                    self.problem("warning", mpath, mline, "extra file %s does not exist" % os.path.relpath(
+                        xpath, self.dir).replace("\\", "/"))
+                    continue
+                loaders[os.path.basename(xpath)](xpath, mod)
+        for mod in self.extra:
+            if mod not in self.module_names():
+                self.problem("error", self.extra[mod][0][1], self.extra[mod][0][2], "extra: no module %r" % mod)
+        # database-wide symbol files (shared; coordinator-owned)
+        g = os.path.join(dbdir, "global")
+        self._load_ram(os.path.join(g, "ram.txt"), None)
+        self._load_structs(os.path.join(g, "structs.txt"), None)
+        self._load_consts(os.path.join(g, "consts.txt"), None)
+        for path in sorted(glob.glob(os.path.join(dbdir, "assets", "*.txt"))):
+            self._load_assets(path)
+        self.code.sort(key=lambda c: c.start)
+        self.tables.sort(key=lambda t: t.start)
+        self.data.sort(key=lambda d: d.start)
+        self._region_starts = [r.start for r in self.regions]
+
+    # ------------------------------------------------------------------ helpers
+    def problem(self, sev, file, line, msg):
+        self.problems.append(Problem(sev, file, line, msg))
+
+    def module_names(self):
+        seen = []
+        for r in self.regions:
+            if r.module not in seen:
+                seen.append(r.module)
+        extra = []
+        md = os.path.join(self.dir, "modules")
+        if os.path.isdir(md):
+            for n in sorted(os.listdir(md)):
+                if n not in seen and os.path.isdir(os.path.join(md, n)):
+                    extra.append(n)
+        return seen + extra
+
+    def region_at(self, addr):
+        i = bisect.bisect_right(self._region_starts, addr) - 1
+        if i >= 0 and self.regions[i].start <= addr < self.regions[i].end:
+            return self.regions[i]
+        return None
+
+    def module_at(self, addr):
+        r = self.region_at(addr)
+        return r.module if r else None
+
+    def _addr(self, tok, file, line):
+        try:
+            return parse_addr(tok)
+        except ValueError:
+            self.problem("error", file, line, "bad address %r" % tok)
+            return None
+
+    def _range(self, tok, file, line, nxt=None):
+        try:
+            s, e = parse_range(tok, nxt)
+        except ValueError:
+            self.problem("error", file, line, "bad range %r" % tok)
+            return None
+        if e <= s:
+            self.problem("error", file, line, "empty or reversed range %r" % tok)
+            return None
+        return s, e
+
+    # ------------------------------------------------------------------ files
+    def _load_modules(self):
+        path = os.path.join(self.dir, "modules.txt")
+        for n, s in _lines(path):
+            t = s.split()
+            if t[0] == "extra":
+                # extra <module> <file under db/> ...: more database files of that module
+                if len(t) < 3 or not IDENT_RE.match(t[1]):
+                    self.problem("error", path, n, "want: extra <module> <file under db/> ...")
+                    continue
+                for rel in t[2:]:
+                    if os.path.basename(rel) not in MODULE_FILES or ".." in rel.replace("\\", "/").split("/"):
+                        self.problem("error", path, n, "extra file %r: the file name must be one of %s" % (
+                            rel, ", ".join(sorted(MODULE_FILES))))
+                        continue
+                    self.extra.setdefault(t[1], []).append((os.path.join(self.dir, rel), path, n))
+                continue
+            if len(t) < 3:
+                self.problem("error", path, n, "want: <range> <module> <file> [run=BB]")
+                continue
+            rg = self._range(t[0], path, n)
+            if rg is None:
+                continue
+            pos, kv = _kv(t[1:])
+            if len(pos) != 2 or not IDENT_RE.match(pos[0]):
+                self.problem("error", path, n, "want: <range> <module> <file> [run=BB]")
+                continue
+            r = Region()
+            r.start, r.end = rg
+            r.module, r.path = pos
+            r.line = n
+            r.image = kv.get("image", "rom")
+            try:
+                r.run = int(kv["run"], 16) if "run" in kv else (r.start >> 16)
+            except ValueError:
+                self.problem("error", path, n, "bad run bank %r" % kv["run"])
+                continue
+            if (r.start >> 16) != ((r.end - 1) >> 16):
+                self.problem("error", path, n, "range crosses a bank")
+                continue
+            self.regions.append(r)
+        self.regions.sort(key=lambda r: r.start)
+        for a, b in zip(self.regions, self.regions[1:]):
+            if b.start < a.end:
+                self.problem("error", path, b.line, "range overlaps the one on line %d" % a.line)
+
+    def _load_trace_file(self, path, mod):
+        for n, s in _lines(path):
+            t = s.split()
+            cmd = t[0].lower()
+            if cmd == "seed" and len(t) >= 2:
+                a = self._addr(t[1], path, n)
+                if a is None:
+                    continue
+                m, x, tier, func = 1, 1, 1, True
+                ok = True
+                seq = 0
+                for tok in t[2:]:
+                    mx = parse_mx(tok)
+                    if tok.startswith("n=") and tok[2:].isdigit():
+                        seq = int(tok[2:])
+                        continue
+                    if mx:
+                        if mx[0] == "m":
+                            m = mx[1]
+                        else:
+                            x = mx[1]
+                    elif re.match(r"^t[0-9]$", tok.lower()):
+                        tier = int(tok[1])
+                    elif tok.lower() == "entry":
+                        func = False
+                    else:
+                        self.problem("error", path, n, "unknown seed field %r" % tok)
+                        ok = False
+                if ok:
+                    self.seeds.append((a, m, x, tier, func, mod, path, n, seq))
+            elif cmd == "preserve" and len(t) == 2:
+                a = self._addr(t[1], path, n)
+                if a is not None:
+                    self.preserve.add(a)
+            elif cmd in ("nobranch", "noexit") and len(t) == 2:
+                a = self._addr(t[1], path, n)
+                if a is not None:
+                    (self.nobranch if cmd == "nobranch" else self.noexit).add(a)
+            elif cmd == "skipcall" and len(t) == 2:
+                a = self._addr(t[1], path, n)
+                if a is not None:
+                    self.skipcall.add(a)
+            elif cmd == "tablelen" and len(t) == 3:
+                a = self._addr(t[1], path, n)
+                try:
+                    cnt = parse_num(t[2])
+                except ValueError:
+                    self.problem("error", path, n, "bad count %r" % t[2])
+                    continue
+                if a is not None:
+                    self.tablelen[a] = cnt
+            elif cmd == "notcode" and len(t) == 2:
+                rg = self._range(t[1], path, n)
+                if rg:
+                    self.notcode.append(rg)
+            elif cmd == "immslot" and len(t) >= 3:
+                rg = self._range(t[1], path, n)
+                try:
+                    slot = parse_num(t[2])
+                except ValueError:
+                    self.problem("error", path, n, "bad slot operand %r" % t[2])
+                    continue
+                m, x = 0, 0
+                for tok in t[3:]:
+                    mx = parse_mx(tok)
+                    if mx and mx[0] == "m":
+                        m = mx[1]
+                    elif mx:
+                        x = mx[1]
+                if rg:
+                    self.immslots.append((rg[0], rg[1], slot, m, x))
+            elif cmd == "overlay" and len(t) == 4:
+                a = self._addr(t[1], path, n)
+                b = self._addr(t[3], path, n)
+                if a is not None and b is not None:
+                    self.overlays.append((a, t[2], b))
+            else:
+                self.problem("error", path, n, "unknown trace line %r" % s)
+
+    def _load_code(self, path, mod):
+        for n, s in _lines(path):
+            t = s.split()
+            if t[0] == "code" and len(t) >= 4:
+                rg = self._range(t[1], path, n)
+                if rg is None:
+                    continue
+                c = CodeRange()
+                c.start, c.end = rg
+                c.m, c.x, c.tier, c.module = 1, 1, 1, mod
+                for tok in t[2:]:
+                    mx = parse_mx(tok)
+                    if mx and mx[0] == "m":
+                        c.m = mx[1]
+                    elif mx:
+                        c.x = mx[1]
+                    elif tok.startswith("t") and tok[1:].isdigit():
+                        c.tier = int(tok[1:])
+                self.code.append(c)
+            elif t[0] == "jumptable" and len(t) >= 2:
+                rg = self._range(t[1], path, n)
+                if rg is None:
+                    continue
+                pos, kv = _kv(t[2:])
+                tb = Table()
+                tb.start, tb.end = rg
+                tb.module = mod
+                tb.call = "call" in pos
+                try:
+                    tb.site = parse_addr(kv["site"]) if "site" in kv else None
+                    tb.bank = int(kv["bank"], 16) if "bank" in kv else (tb.start >> 16)
+                except ValueError:
+                    self.problem("error", path, n, "bad jumptable field")
+                    continue
+                self.tables.append(tb)
+            elif t[0] == "immptr" and len(t) >= 3:
+                a = self._addr(t[1], path, n)
+                b = self._addr(t[2], path, n)
+                if a is not None and b is not None:
+                    ip = ImmPtr()
+                    ip.site, ip.target, ip.module = a, b, mod
+                    self.immptrs.append(ip)
+            else:
+                self.problem("error", path, n, "unknown code line %r" % s)
+
+    def _load_labels(self, path, mod):
+        for n, s in _lines(path):
+            t = s.split()
+            if len(t) not in (2, 3):
+                self.problem("error", path, n, "want: <addr> <kind> [name]")
+                continue
+            a = self._addr(t[0], path, n)
+            if a is None:
+                continue
+            if t[1] not in LABEL_KINDS:
+                self.problem("error", path, n, "unknown label kind %r (one of %s)" % (t[1], ", ".join(LABEL_KINDS)))
+                continue
+            name = t[2] if len(t) == 3 else None
+            if name is not None and not IDENT_RE.match(name):
+                self.problem("error", path, n, "label name %r is not an identifier" % name)
+                continue
+            if a in self.labels:
+                o = self.labels[a]
+                self.problem("error", path, n, "address %s already labelled at %s:%d" % (
+                    fa(a), os.path.relpath(o.file, ROOT).replace("\\", "/"), o.line))
+                continue
+            lb = Label()
+            lb.addr, lb.kind, lb.name, lb.module, lb.file, lb.line = a, t[1], name, mod, path, n
+            self.labels[a] = lb
+
+    def _load_comments(self, path, mod):
+        for n, s in _lines(path, keep_hash=True):
+            t = s.split(None, 2)
+            if len(t) < 2:
+                self.problem("error", path, n, "want: <addr> head|pre|eol <text>")
+                continue
+            a = self._addr(t[0], path, n)
+            if a is None:
+                continue
+            if t[1] not in COMMENT_TAGS:
+                self.problem("error", path, n, "unknown comment tag %r (head, pre, eol)" % t[1])
+                continue
+            text = t[2] if len(t) == 3 else ""
+            ent = self.comments.setdefault(a, {})
+            if t[1] == "eol" and "eol" in ent:
+                self.problem("warning", path, n, "second eol comment for %s (joined)" % fa(a))
+            ent.setdefault(t[1], []).append(text)
+
+    def _load_data(self, path, mod):
+        for n, s in _lines(path):
+            t = s.split()
+            if len(t) < 2:
+                self.problem("error", path, n, "want: <range> <type> [key=value ...]")
+                continue
+            nxt = t[1] if len(t) > 2 and t[1].startswith("+") else None
+            rg = self._range(t[0], path, n, nxt)
+            if rg is None:
+                continue
+            rest = t[2:] if nxt else t[1:]
+            if not rest or rest[0] not in DATA_TYPES:
+                self.problem("error", path, n, "unknown data type %r (one of %s)" % (
+                    rest[0] if rest else "", ", ".join(DATA_TYPES)))
+                continue
+            pos, kv = _kv(rest[1:])
+            d = DataDef()
+            d.start, d.end = rg
+            d.type = rest[0]
+            d.args = kv
+            d.args["_pos"] = pos
+            d.module, d.file, d.line = mod, path, n
+            self.data.append(d)
+
+    def _load_operands(self, path, mod):
+        for n, s in _lines(path):
+            t = s.split(None, 1)
+            if len(t) != 2:
+                self.problem("error", path, n, "want: <addr> <expression>")
+                continue
+            a = self._addr(t[0], path, n)
+            if a is None:
+                continue
+            if a in self.operands:
+                self.problem("error", path, n, "second operand override for %s" % fa(a))
+                continue
+            self.operands[a] = (t[1].strip(), path, n)
+
+    def _load_context(self, path, mod):
+        for n, s in _lines(path):
+            t = s.split()
+            rg = self._range(t[0], path, n)
+            if rg is None:
+                continue
+            pos, kv = _kv(t[1:])
+            if pos or not kv:
+                self.problem("error", path, n, "want: <range> D=.. DB=.. X=.. Y=.. scope=..")
+                continue
+            bad = [k for k in kv if k not in ("D", "DB", "X", "Y", "scope")]
+            if bad:
+                self.problem("error", path, n, "unknown context register %r" % bad[0])
+                continue
+            c = Context()
+            c.start, c.end = rg
+            c.regs = kv
+            c.module, c.file, c.line = mod, path, n
+            self.contexts.append(c)
+
+    def _load_ram(self, path, mod):
+        for n, s in _lines(path):
+            t = s.split()
+            if len(t) < 3:
+                self.problem("error", path, n, "want: <addr> <size> <name> [key=value ...]")
+                continue
+            a = self._addr(t[0], path, n)
+            if a is None:
+                continue
+            try:
+                size = parse_num(t[1])
+            except ValueError:
+                self.problem("error", path, n, "bad size %r" % t[1])
+                continue
+            if not IDENT_RE.match(t[2]):
+                self.problem("error", path, n, "RAM name %r is not an identifier" % t[2])
+                continue
+            pos, kv = _kv(t[3:])
+            r = RamSym()
+            r.addr, r.size, r.name = a, size, t[2]
+            r.args = kv
+            r.scope = kv.get("scope")
+            r.module, r.file, r.line = mod, path, n
+            self.ram.append(r)
+
+    def _load_structs(self, path, mod):
+        cur = None
+        for n, s in _lines(path):
+            t = s.split()
+            if t[0] == "struct":
+                if cur is not None:
+                    self.problem("error", path, n, "struct %s not closed with 'end'" % cur.name)
+                pos, kv = _kv(t[1:])
+                if len(pos) != 1 or not IDENT_RE.match(pos[0]):
+                    self.problem("error", path, n, "want: struct <Name> [size=N]")
+                    cur = None
+                    continue
+                cur = Struct()
+                cur.name, cur.fields = pos[0], []
+                cur.module, cur.file, cur.line = mod, path, n
+                try:
+                    cur.size = parse_num(kv["size"]) if "size" in kv else None
+                except ValueError:
+                    self.problem("error", path, n, "bad struct size")
+                    cur.size = None
+            elif t[0] == "end":
+                if cur is None:
+                    self.problem("error", path, n, "'end' without struct")
+                    continue
+                if cur.name in self.structs:
+                    self.problem("error", path, n, "struct %s defined twice" % cur.name)
+                else:
+                    if cur.size is None:
+                        cur.size = max([o + z for (o, z, _) in cur.fields] or [0])
+                    self.structs[cur.name] = cur
+                cur = None
+            elif cur is not None:
+                if len(t) < 3:
+                    self.problem("error", path, n, "want: <offset> <size> <fieldName>")
+                    continue
+                try:
+                    off, size = parse_num(t[0]), parse_num(t[1])
+                except ValueError:
+                    self.problem("error", path, n, "bad field offset/size")
+                    continue
+                if not IDENT_RE.match(t[2]):
+                    self.problem("error", path, n, "field name %r is not an identifier" % t[2])
+                    continue
+                cur.fields.append((off, size, t[2]))
+            else:
+                self.problem("error", path, n, "field line outside struct")
+        if cur is not None:
+            self.problem("error", path, 0, "struct %s not closed with 'end'" % cur.name)
+
+    def _load_consts(self, path, mod):
+        for n, s in _lines(path):
+            t = s.split()
+            if len(t) < 2:
+                self.problem("error", path, n, "want: <NAME> <value> [group]")
+                continue
+            if not IDENT_RE.match(t[0]):
+                self.problem("error", path, n, "constant name %r is not an identifier" % t[0])
+                continue
+            try:
+                v = parse_num(t[1])
+            except ValueError:
+                self.problem("error", path, n, "bad constant value %r" % t[1])
+                continue
+            if t[0] in self.consts:
+                if self.consts[t[0]].value != v:
+                    self.problem("error", path, n, "constant %s already defined with another value" % t[0])
+                continue
+            c = Const()
+            c.name, c.value = t[0], v
+            c.group = t[2] if len(t) > 2 else None
+            c.module, c.file, c.line = mod, path, n
+            self.consts[t[0]] = c
+
+    def _load_assets(self, path):
+        codec = os.path.splitext(os.path.basename(path))[0]
+        for n, s in _lines(path):
+            if s.startswith("!build"):
+                self.asset_cmds.append((codec, s[len("!build"):].strip(), path, n))
+                continue
+            t = s.split()
+            if len(t) < 3:
+                self.problem("error", path, n, "want: <start> <end> <path> [label=Name]")
+                continue
+            try:
+                start = parse_addr(t[0])
+                if t[1].startswith("+"):
+                    end = start + parse_num(t[1][1:])
+                else:
+                    e = t[1].lstrip("$")
+                    end = parse_addr(e) if (":" in e or len(e) == 6) else ((start & 0xFF0000) | int(e, 16))
+                    if end <= start and (end & 0xFFFF) == 0:
+                        end += 0x10000
+            except ValueError:
+                self.problem("error", path, n, "bad asset range")
+                continue
+            if end <= start:
+                self.problem("error", path, n, "empty or reversed asset range")
+                continue
+            if (start >> 16) != ((end - 1) >> 16):
+                self.problem("error", path, n, "asset range crosses a bank")
+                continue
+            a = Asset()
+            a.start, a.end, a.path = start, end, t[2]
+            # key=value fields; note= runs to the end of the line
+            rest = s.split(None, 3)[3] if len(t) > 3 else ""
+            note = None
+            if "note=" in rest:
+                rest, note = rest.split("note=", 1)
+            _, kv = _kv(rest.split())
+            if note is not None:
+                kv["note"] = note.strip()
+            a.args = kv
+            a.codec, a.file, a.line = codec, path, n
+            self.assets.append(a)
+        self.assets.sort(key=lambda a: a.start)

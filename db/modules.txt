@@ -1,0 +1,124 @@
+# Module map: every ROM byte belongs to exactly one line (see docs/database.md, "Module map").
+#
+#   <range, end exclusive>  <module>  <source file under src/>  [run=BB] [image=NAME]
+#
+# module  = unit of work, and the directory under db/modules/ that holds the names for the range
+# file    = source file the range is generated into; its directory is the subsystem
+# run=BB  = bank the code executes in when that is not the bank of the range: the upper
+#           halves of $C0-$C2 run as $00-$02 (mirror banks)
+# image   = for programs that run from RAM (not part of the ROM layout)
+#
+# Files are split at routine boundaries. Names of the form subsystem_address are neutral
+# placeholders: rename a file or a module here when its role is understood.
+C0:0000-C0:0FFA  ui_1        ui/ui_c00000.s                
+C0:0FFA-C0:2010  ui_1        ui/ui_c00ffa.s                
+C0:2010-C0:3800  ui_1        ui/ui_c02010.s                
+C0:3800-C0:47DD  module_b_1  module_b/module_b_c03800.s    
+C0:47DD-C0:57C9  module_b_1  module_b/module_b_c047dd.s    
+C0:57C9-C0:6400  module_b_1  module_b/module_b_c057c9.s    
+C0:6400-C0:73DB  module_c_1  module_c/module_c_c06400.s    
+C0:73DB-C0:8000  module_c_1  module_c/module_c_c073db.s    
+C0:8000-C0:900A  engine_1    engine/engine_c08000.s         run=00
+C0:900A-C0:A462  engine_1    engine/engine_c0900a.s         run=00
+C0:A462-C0:B4FE  engine_2    engine/engine_c0a462.s         run=00
+C0:B4FE-C0:C524  engine_2    engine/engine_c0b4fe.s         run=00
+C0:C524-C0:D1FE  engine_2    engine/engine_c0c524.s         run=00
+C0:D1FE-C0:E1A8  engine_3    engine/engine_c0d1fe.s         run=00
+C0:E1A8-C0:F1AE  engine_3    engine/engine_c0e1a8.s         run=00
+C0:F1AE-C0:FFB0  engine_3    engine/engine_c0f1ae.s         run=00
+C0:FFB0-C1:0000  header      header/header_c0ffb0.s         run=00
+C1:0000-C1:100C  module_e_1  module_e/module_e_c10000.s    
+C1:100C-C1:2257  module_e_1  module_e/module_e_c1100c.s    
+C1:2257-C1:3297  module_e_2  module_e/module_e_c12257.s    
+C1:3297-C1:4297  module_e_2  module_e/module_e_c13297.s    
+C1:4297-C1:4D0F  module_e_2  module_e/module_e_c14297.s    
+C1:4D0F-C1:8000  module_e_2  module_e/module_e_c14d0f.s    
+C1:8000-C1:9017  engine_4    engine/engine_c18000.s         run=01
+C1:9017-C1:A185  engine_4    engine/engine_c19017.s         run=01
+C1:A185-C1:A991  engine_4    engine/engine_c1a185.s         run=01
+C1:A991-C1:B93E  engine_5    engine/engine_c1a991.s         run=01
+C1:B93E-C1:C8A9  engine_5    engine/engine_c1b93e.s         run=01
+C1:C8A9-C1:D42A  engine_5    engine/engine_c1c8a9.s         run=01
+C1:D42A-C1:E40E  engine_6    engine/engine_c1d42a.s         run=01
+C1:E40E-C1:F413  engine_6    engine/engine_c1e40e.s         run=01
+C1:F413-C2:0000  engine_6    engine/engine_c1f413.s         run=01
+C2:0000-C2:102B  object_1    object/object_c20000.s        
+C2:102B-C2:27F2  object_1    object/object_c2102b.s        
+C2:27F2-C2:37F8  object_2    object/object_c227f2.s        
+C2:37F8-C2:4FEB  object_2    object/object_c237f8.s        
+C2:4FEB-C2:5FE0  object_3    object/object_c24feb.s        
+C2:5FE0-C2:6FE9  object_3    object/object_c25fe0.s        
+C2:6FE9-C2:7802  object_3    object/object_c26fe9.s        
+C2:7802-C2:8817  object_4    object/object_c27802.s        
+C2:8817-C2:A000  object_4    object/object_c28817.s        
+C2:A000-C2:AFE3  engine_7    engine/engine_c2a000.s         run=02
+C2:AFE3-C2:C000  engine_7    engine/engine_c2afe3.s         run=02
+C2:C000-C2:D411  engine_7    engine/engine_c2c000.s         run=02
+C2:D411-C2:EFBE  object_4    object/object_c2d411.s        
+C2:EFBE-C3:0000  object_4    object/object_c2efbe.s        
+C3:0000-C3:06C8  sound       sound/sound_c30000.s          
+C3:06C8-C4:0000  data        data/bank_c3_06c8.s           
+C4:0000-C5:0000  data        data/bank_c4_0000.s           
+C5:0000-C6:0000  data        data/bank_c5_0000.s           
+C6:0000-C6:4000  data        data/bank_c6_0000.s           
+C6:4000-C6:46EA  module_h    module_h/module_h_c64000.s    
+C6:46EA-C7:0000  data        data/bank_c6_46ea.s           
+C7:0000-C7:5000  data        data/bank_c7_0000.s           
+C7:5000-C7:5FFD  ui_2        ui/ui_c75000.s                
+C7:5FFD-C7:7129  ui_2        ui/ui_c75ffd.s                
+C7:7129-C8:0000  data        data/bank_c7_7129.s           
+C8:0000-C8:E0B0  data        data/bank_c8_0000.s           
+C8:E0B0-C8:EFF0  module_b_2  module_b/module_b_c8e0b0.s    
+C8:EFF0-C9:0000  data        data/bank_c8_eff0.s           
+C9:0000-C9:FD80  data        data/bank_c9_0000.s           
+C9:FD80-C9:FFDB  misc        misc/misc_c9fd80.s            
+C9:FFDB-CA:0000  data        data/bank_c9_ffdb.s           
+CA:0000-CB:0000  data        data/bank_ca_0000.s           
+CB:0000-CC:0000  data        data/bank_cb_0000.s           
+CC:0000-CC:0900  data        data/bank_cc_0000.s           
+CC:0900-CC:0B5B  misc        misc/misc_cc0900.s            
+CC:0B5B-CD:0000  data        data/bank_cc_0b5b.s           
+CD:0000-CE:0000  data        data/bank_cd_0000.s           
+CE:0000-CF:0000  data        data/bank_ce_0000.s           
+CF:0000-CF:FE00  data        data/bank_cf_0000.s           
+CF:FE00-CF:FFA0  module_e_3  module_e/module_e_cffe00.s    
+CF:FFA0-D0:0000  data        data/bank_cf_ffa0.s           
+D0:0000-D0:4C82  data        data/bank_d0_0000.s           
+D0:4C82-D0:4ED0  module_b_2  module_b/module_b_d04c82.s    
+D0:4ED0-D0:C68F  data        data/bank_d0_4ed0.s           
+D0:C68F-D0:D66F  module_c_2  module_c/module_c_d0c68f.s    
+D0:D66F-D0:DEEC  module_c_2  module_c/module_c_d0d66f.s    
+D0:DEEC-D1:0000  data        data/bank_d0_deec.s           
+D1:0000-D2:0000  data        data/bank_d1_0000.s           
+D2:0000-D3:0000  data        data/bank_d2_0000.s           
+D3:0000-D3:EA00  data        data/bank_d3_0000.s           
+D3:EA00-D3:FFE0  module_e_3  module_e/module_e_d3ea00.s    
+D3:FFE0-D4:0000  data        data/bank_d3_ffe0.s           
+D4:0000-D5:0000  data        data/bank_d4_0000.s           
+D5:0000-D6:0000  data        data/bank_d5_0000.s           
+D6:0000-D7:0000  data        data/bank_d6_0000.s           
+D7:0000-D8:0000  data        data/bank_d7_0000.s           
+D8:0000-D9:0000  data        data/bank_d8_0000.s           
+D9:0000-D9:FC00  data        data/bank_d9_0000.s           
+D9:FC00-D9:FE12  module_c_2  module_c/module_c_d9fc00.s    
+D9:FE12-DA:0000  data        data/bank_d9_fe12.s           
+DA:0000-DB:0000  data        data/bank_da_0000.s           
+DB:0000-DB:F900  data        data/bank_db_0000.s           
+DB:F900-DB:F9A8  misc        misc/misc_dbf900.s            
+DB:F9A8-DC:0000  data        data/bank_db_f9a8.s           
+DC:0000-DC:F927  data        data/bank_dc_0000.s           
+DC:F927-DC:FA8F  module_e_3  module_e/module_e_dcf927.s    
+DC:FA8F-DD:0000  data        data/bank_dc_fa8f.s           
+DD:0000-DE:0000  data        data/bank_dd_0000.s           
+DE:0000-DF:0000  data        data/bank_de_0000.s           
+DF:0000-E0:0000  data        data/bank_df_0000.s           
+
+# The boot/title program: LZ blob at C7:7C00, runs from RAM at 7E:8000.
+# Its trace seeds, names, data types and variables are kept by the boot analysis in db/boot/
+# (see docs/boot-program.md); the files are read as part of this module.
+7E:8000-7E:8FC7  boot        boot/boot_7e8000.s             image=boot
+7E:8FC7-7E:9FA4  boot        boot/boot_7e8fc7.s             image=boot
+7E:9FA4-7E:AF59  boot        boot/boot_7e9fa4.s             image=boot
+7E:AF59-7E:BF6E  boot        boot/boot_7eaf59.s             image=boot
+7E:BF6E-7E:D6D3  boot        boot/boot_7ebf6e.s             image=boot
+extra boot boot/trace.txt boot/labels.txt boot/data.txt boot/ram.txt

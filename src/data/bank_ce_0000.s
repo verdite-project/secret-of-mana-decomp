@@ -1,0 +1,9 @@
+; data/bank_ce_0000.s
+; CE:0000-CF:0000
+; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
+
+.include "common.inc"
+
+.segment "BANK_CE"
+
+    .incbin "rom/CE0000.bin"

@@ -1,0 +1,2 @@
+# Hand-written trace seeds and overrides for this module (see docs/database.md, "Tracing").
+seed C9:FD80 m8 x16 t3      # orphan code island found by a linear sweep; no static reference

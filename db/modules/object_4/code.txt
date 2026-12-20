@@ -1,0 +1,99 @@
+# Code map written by tools/dis/trace.py -- do not edit by hand.
+# Change the seeds (db/seeds.txt, trace.txt in this directory) and re-run the tracer.
+# code <range> <A width> <index width> <tier>   tier 1 = reached from a vector or a
+#   hand-verified seed, tier 2/3 = heuristic (see docs/database.md)
+# jumptable <range> ...  16-bit code pointers read by the dispatch at site=
+# immptr <site> <target>  the immediate at <site> is the low word of the code address <target>
+code C2:7802-C2:7AF4 m16 x16 t3
+immptr C2:7829 C2:7938
+code C2:7AF4-C2:7B01 m16 x16 t2
+jumptable C2:7B01-C2:7B0F site=C2:7AFE bank=C2 m16 x16
+code C2:7B0F-C2:7BC0 m16 x16 t2
+code C2:7BC0-C2:7C67 m16 x16 t3
+jumptable C2:7C67-C2:7C6D site=C2:7C64 bank=C2 m16 x16
+code C2:7C6D-C2:7CA7 m16 x16 t3
+jumptable C2:7CA7-C2:7CAB site=C2:7CA4 bank=C2 m16 x16
+code C2:7CAB-C2:7EC3 m16 x16 t3
+code C2:7EC3-C2:7ECB m8 x16 t2
+code C2:7F00-C2:7F54 m16 x16 t3
+code C2:7F54-C2:8011 m16 x16 t2
+jumptable C2:8011-C2:801B site=C2:800E bank=C2 m16 x16
+code C2:801B-C2:8140 m16 x16 t2
+jumptable C2:8140-C2:8146 site=C2:813D bank=C2 m16 x16
+code C2:8146-C2:8223 m16 x16 t2
+jumptable C2:8223-C2:8229 site=C2:8220 bank=C2 m16 x16
+code C2:8229-C2:8300 m16 x16 t2
+code C2:8300-C2:8322 m8 x16 t3
+code C2:8322-C2:837C m16 x16 t2
+jumptable C2:837C-C2:8380 site=C2:8379 bank=C2 m16 x16
+code C2:8380-C2:83E0 m16 x16 t2
+jumptable C2:83E0-C2:83E6 site=C2:83DD bank=C2 m16 x16
+code C2:83E6-C2:8463 m16 x16 t2
+jumptable C2:8463-C2:8471 site=C2:8460 bank=C2 m16 x16
+code C2:8471-C2:8575 m16 x16 t2
+code C2:857D-C2:85CB m16 x16 t2
+code C2:85EB-C2:8696 m16 x16 t2
+code C2:8696-C2:86A5 m8 x8 t2
+code C2:86B3-C2:86DD m16 x16 t2
+code C2:86E4-C2:8746 m16 x16 t2
+code C2:874A-C2:8774 m16 x16 t2
+jumptable C2:8774-C2:8778 site=C2:8771 bank=C2 m16 x16
+code C2:8778-C2:8817 m16 x16 t2
+code C2:8817-C2:888B m16 x16 t2
+jumptable C2:888B-C2:8891 site=C2:8888 bank=C2 m16 x16
+code C2:8891-C2:89A1 m16 x16 t2
+jumptable C2:89A1-C2:89A5 site=C2:899E bank=C2 m16 x16
+code C2:89A5-C2:89D1 m16 x16 t2
+code C2:89D1-C2:89D9 m8 x16 t2
+code C2:8A00-C2:8A19 m16 x16 t3
+immptr C2:8A11 C2:3F4C
+code C2:8A19-C2:8A71 m16 x16 t2
+code C2:8B00-C2:8B31 m16 x16 t3
+code C2:8B31-C2:8B39 m16 x16 t2
+jumptable C2:8B39-C2:8B3F site=C2:8B36 bank=C2 m16 x16
+code C2:8B3F-C2:8C28 m16 x16 t2
+jumptable C2:8C28-C2:8C2E site=C2:8C25 bank=C2 m16 x16
+code C2:8C2E-C2:8DD2 m16 x16 t2
+jumptable C2:8DD2-C2:8DD6 site=C2:8DCF bank=C2 m16 x16
+code C2:8DD6-C2:8E40 m16 x16 t2
+immptr C2:8DE7 C2:8E1A
+jumptable C2:8E40-C2:8E46 site=C2:8E3D bank=C2 m16 x16
+code C2:8E46-C2:8EB0 m16 x16 t2
+immptr C2:8E57 C2:8E92
+code C2:8F2C-C2:8F51 m16 x16 t3
+jumptable C2:8F51-C2:8F7B site=C2:8F4E bank=C2 m16 x16
+code C2:8F7B-C2:9416 m16 x16 t3
+immptr C2:9288 C2:8FED
+immptr C2:9330 C2:9158
+jumptable C2:9416-C2:9424 site=C2:9413 bank=C2 m16 x16
+code C2:9424-C2:986D m16 x16 t3
+immptr C2:9554 C2:9224
+immptr C2:9685 C2:8FED
+code C2:986D-C2:9875 m16 x16 t2
+jumptable C2:9875-C2:9879 site=C2:9872 bank=C2 m16 x16
+code C2:9879-C2:98A1 m16 x16 t2
+code C2:98A1-C2:995D m16 x16 t3
+code C2:995D-C2:99CD m16 x16 t2
+code C2:99CD-C2:99CF m16 x16 t3
+jumptable C2:99CF-C2:9A01 site=C2:995A bank=C2 m16 x16
+jumptable C2:99D5-C2:9A01 site=C2:996A bank=C2 m16 x16
+jumptable C2:99DB-C2:9A01 site=C2:997A bank=C2 m16 x16
+jumptable C2:99E1-C2:9A01 site=C2:998A bank=C2 m16 x16
+jumptable C2:99E7-C2:9A01 site=C2:999A bank=C2 m16 x16
+jumptable C2:99ED-C2:9A01 site=C2:99AA bank=C2 m16 x16
+jumptable C2:99F5-C2:9A01 site=C2:99BA bank=C2 m16 x16
+jumptable C2:99FB-C2:9A01 site=C2:99CA bank=C2 m16 x16
+code C2:9A01-C2:9B60 m16 x16 t3
+immptr C2:9A49 C2:993D
+immptr C2:9B53 C2:9C20
+code C2:9C20-C2:9FF8 m16 x16 t3
+immptr C2:9C5D C2:9C93
+immptr C2:9C69 C2:993D
+immptr C2:9C86 C2:9C93
+immptr C2:9DD4 C2:993D
+immptr C2:9F1B C2:993D
+code C2:9FF8-C2:9FFE m16 x16 t2
+code C2:D411-C2:D451 m16 x16 t3
+code C2:EFBE-C2:EFDC m16 x16 t3
+jumptable C2:EFDC-C2:EFF4 site=C2:82A1 bank=C2 m16 x16
+jumptable C2:EFE4-C2:EFF4 site=C2:81B6 bank=C2 m16 x16

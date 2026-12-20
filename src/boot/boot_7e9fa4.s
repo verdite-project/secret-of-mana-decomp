@@ -1,0 +1,2674 @@
+; boot/boot_7e9fa4.s
+; 7E:9FA4-7E:AF59
+; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
+
+.include "common.inc"
+
+.segment "BOOT"
+
+.export sub_7EA009, sub_7EA061, sub_7EA07B, sub_7EA090, sub_7EA12E, sub_7EA1A7, Joy_Claim
+.export Joy_Release, Joy_SetMask, sub_7EA4C2, sub_7EA4D7, sub_7EA814, Task_Yield, Task_Spawn
+.export Task_WaitMessage, Task_MakeReady, Task_Kill, Task_GetParentId, Task_GetCurrentId
+.export Task_FindById, Task_SetDirectPage, sub_7EAEC4, Boot_Main, Boot_MainAlternate
+
+sub_7E9FA4:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    pha
+    tsc
+    sec
+    sbc #$0002
+    tcd
+    tcs
+    lda $03,s
+    sep #$20
+    .a8
+    phb
+    pha
+    lda #$7F
+    pha
+    plb
+    pla
+    rep #$20
+    .a16
+    sta z:$03
+    stx z:$01
+    jsr Msg_Alloc
+    lda #$0003
+    sta a:$0003,x
+    lda z:$03
+    sta a:$0004,x
+    lda z:$01
+    jsr Msg_Send
+    jsr Msg_Receive
+    lda a:$0003,x
+    beq @loc_7E9FFC
+    phx
+    jsr sub_7E8686
+    lda z:$03
+    asl a
+    php
+    sei
+    sep #$20
+    .a8
+    xba
+    lda #$20
+    rep #$20
+    .a16
+    sta f:WRMPYA
+    pha
+    pla
+    lda f:RDMPYL
+    plp
+    tax
+    jsr sub_7EBEDD
+    plx
+@loc_7E9FFC:
+    jsr Msg_Free
+    plb
+    sep #$20
+    .a8
+    pla
+    pla
+    pla
+    pla
+    plp
+    pld
+    rts
+
+sub_7EA009:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    pha
+    tsc
+    sec
+    sbc #$0004
+    tcd
+    tcs
+    lda $05,s
+    sep #$20
+    .a8
+    phb
+    pha
+    lda #$00
+    pha
+    plb
+    pla
+    rep #$20
+    .a16
+    sta z:$05
+    stx a:$0116
+    xba
+    and #$00FF
+    sta a:$0110
+    stz a:$0112
+    stz a:$0114
+    stz z:$03
+    lda #$0000
+@loc_7EA039:
+    ldx z:$05
+    jsr sub_7E9FA4
+    lda #$0010
+    sta z:$01
+@loc_7EA043:
+    jsr sub_7E9DB6
+    jsr sub_7E9F74
+    dec z:$01
+    bne @loc_7EA043
+    lda z:$03
+    inc a
+    sta z:$03
+    cmp #$000C
+    bne @loc_7EA039
+    plb
+    tsc
+    clc
+    adc #$0006
+    tcs
+    plp
+    pld
+    rts
+
+sub_7EA061:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    lda #$00
+    ldx #$0600
+    jsr Mem_AllocFilled
+    stx a:$008A
+    plb
+    plp
+    pld
+    rts
+
+sub_7EA07B:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    ldx a:$008A
+    jsr Mem_Free
+    plb
+    plp
+    pld
+    rts
+
+sub_7EA090:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    pha
+    tsc
+    sec
+    sbc #$000B
+    tcd
+    tcs
+    lda $0C,s
+    sep #$20
+    .a8
+    phb
+    pha
+    lda #$7F
+    pha
+    plb
+    pla
+    rep #$20
+    .a16
+    sta z:$03
+    stx z:$01
+    ldy #$0000
+    lda [$01],y
+    xba
+    and #$00FF
+    inc a
+    sta z:$06
+    dec a
+    sta z:$04
+    iny
+    iny
+    ldx a:$008A
+    txa
+    clc
+    adc #$03FC
+    sta z:$0A
+@loc_7EA0C8:
+    stx z:$08
+    lda [$01],y
+    iny
+    iny
+    sta z:$0C
+    and #$00FF
+    inc a
+    asl a
+    asl a
+    clc
+    adc z:$08
+    cmp z:$0A
+    bcc @loc_7EA0E4
+    sec
+    sbc z:$0A
+    lsr a
+    clc
+    adc z:$0A
+@loc_7EA0E4:
+    sta a:$0000,x
+    lda z:$0D
+    and #$00FF
+    inc a
+    asl a
+    asl a
+    clc
+    adc z:$08
+    cmp z:$0A
+    bcc @loc_7EA0FD
+    sec
+    sbc z:$0A
+    lsr a
+    clc
+    adc z:$0A
+@loc_7EA0FD:
+    sta a:$0002,x
+    clc
+    txa
+    adc #$0004
+    tax
+    dec z:$04
+    bne @loc_7EA0C8
+    lda z:$06
+    sta z:$04
+    ldx z:$0A
+@loc_7EA110:
+    lda [$01],y
+    iny
+    and #$00FF
+    sta a:$0000,x
+    inx
+    inx
+    dec z:$04
+    bne @loc_7EA110
+    lda [$01]
+    plb
+    sta $0C,s
+    tsc
+    clc
+    adc #$000B
+    tcs
+    pla
+    plp
+    pld
+    rts
+
+sub_7EA12E:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    pha
+    lda #$7F
+    pha
+    plb
+    pla
+    sta a:$0002,x
+    rep #$20
+    .a16
+    tya
+    sta a:$0000,x
+    stz a:$0004,x
+    stz a:$0006,x
+    plb
+    plp
+    pld
+    rts
+
+sub_7EA14E:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    tsc
+    sec
+    sbc #$0004
+    tcd
+    tcs
+    lda a:$0000,x
+    sta z:$01
+    lda a:$0002,x
+    sta z:$03
+    ldy a:$008A
+@loc_7EA166:
+    lda a:$0006,x
+    bit #$00FF
+    bne @loc_7EA17F
+    clc
+    adc #$0010
+    sta a:$0006,x
+    lda [$01]
+    xba
+    sta a:$0004,x
+    inc z:$01
+    inc z:$01
+@loc_7EA17F:
+    dec a:$0006,x
+    asl a:$0004,x
+    bcc @loc_7EA189
+    iny
+    iny
+@loc_7EA189:
+    lda a:$0000,y
+    tay
+    lda a:$0000,y
+    bit #$FF00
+    bne @loc_7EA166
+    tay
+    lda z:$01
+    sta a:$0000,x
+    tya
+    sep #$20
+    .a8
+    sta $04,s
+    pla
+    pla
+    pla
+    pla
+    plp
+    pld
+    rts
+
+sub_7EA1A7:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    lda a:$0007,x
+    bit #$80
+    bne @loc_7EA1BF
+    jsr sub_7EA14E
+    sta a:$0007,x
+@loc_7EA1BF:
+    bit #$80
+    beq @loc_7EA1CE
+    dec a
+    sta a:$0007,x
+    lda #$00
+    xba
+    lda #$00
+    bra @loc_7EA1DE
+@loc_7EA1CE:
+    bit #$40
+    beq @loc_7EA1DA
+    ora #$80
+    xba
+    lda #$FF
+    xba
+    bra @loc_7EA1DE
+@loc_7EA1DA:
+    xba
+    lda #$00
+    xba
+@loc_7EA1DE:
+    plb
+    plp
+    pld
+    rts
+
+Irq_Install:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    rep #$20
+    .a16
+    lda #$00C0
+    sta f:VTIMEL
+    sep #$20
+    .a8
+    lda #$5C
+    sta f:$000104
+    lda #$66
+    sta f:$000105
+    lda #$A2
+    sta f:$000106
+    lda #$7E
+    sta f:$000107
+    lda #$40
+    sta f:$000100
+    inc a:$008C
+    lda f:TIMEUP
+    lda f:RDNMI
+@loc_7EA221:
+    lda f:HVBJOY
+    bit #$80
+    bne @loc_7EA221
+@loc_7EA229:
+    lda f:HVBJOY
+    bit #$80
+    beq @loc_7EA229
+    lda a:$0090
+    ora #$20
+    sta a:$0090
+    sta f:NMITIMEN
+    plb
+    plp
+    pld
+    rts
+
+Irq_Release:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    lda a:$008C
+    beq @loc_7EA256
+    dec a:$008C
+    bne @loc_7EA262
+@loc_7EA256:
+    lda a:$0090
+    and #$DF
+    sta a:$0090
+    sta f:NMITIMEN
+@loc_7EA262:
+    plb
+    plp
+    pld
+    rts
+
+Irq_Handler:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    pha
+    lda #$7F
+    pha
+    plb
+    pla
+    rep #$20
+    .a16
+    pha
+    phx
+    phy
+    lda #$4200
+    tcd
+    sep #$20
+    .a8
+    lda a:$008C
+    bne @loc_7EA286
+    jmp @loc_7EA2E2
+@loc_7EA286:
+    lda z:$11
+    lda a:$0090
+    ora #$80
+    sta a:$0090
+    sta z:$00
+    jsr Spr_QueueOamUpload
+    jsr Dma_Kick
+    jsr Ppu_CountQueued
+    pha
+    jsr Timer_TickBeforeVblank
+@loc_7EA29F:
+    lda z:$10
+    and #$80
+    beq @loc_7EA29F
+    lda z:$10
+    lda #$00
+    xba
+    pla
+    asl a
+    jsr Dma_RunQueue
+    jsr Ppu_FlushQueue
+    jsr sub_7EC9E5
+    jsr Dma_ReleaseDone
+    jsr Ppu_CommitShadow
+    jsr Timer_TickRemaining
+    jsr Joy_Update
+    jsr Task_ReapDead
+    lda z:$10
+    lda z:$11
+    lda a:$0090
+    and #$7F
+    sta a:$0090
+    sta z:$00
+    jsr Task_Preempt
+    cpx #$0000
+    beq @loc_7EA2E2
+    phx
+    jsr Task_GetCurrentId
+    plx
+    jsr Msg_SendFront
+@loc_7EA2E2:
+    rep #$20
+    .a16
+    ply
+    plx
+    pla
+    plb
+    plp
+    pld
+    rti
+
+Joy_Init:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    lda #$00
+    ldx #$0050
+    jsr Mem_AllocFilled
+    stx a:$0092
+    jsr sub_7EA4E9
+    lda a:$0090
+    ora #$01
+    sta a:$0090
+    sta f:NMITIMEN
+    plb
+    plp
+    pld
+    rts
+
+Joy_Shutdown:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    ldx a:$0092
+    jsr Mem_Free
+    lda a:$0090
+    and #$FE
+    sta a:$0090
+    sta f:NMITIMEN
+    plb
+    plp
+    pld
+    rts
+
+sub_7EA335:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    and #$0007
+    asl a
+    asl a
+    asl a
+    asl a
+    clc
+    adc a:$0092
+    pha
+    sep #$20
+    .a8
+    jsr Task_GetCurrentId
+    plx
+    sta a:$0001,x
+    plp
+    pld
+    rts
+
+Joy_Claim:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    pha
+    tsc
+    tcd
+    pla
+    phx
+    sep #$20
+    .a8
+    phb
+    pha
+    lda #$7F
+    pha
+    plb
+    pla
+    pha
+    jsr Task_GetCurrentId
+    sta z:$02
+    pla
+    cmp #$05
+    bcs @loc_7EA385
+    rep #$20
+    .a16
+    and #$00FF
+    asl a
+    asl a
+    asl a
+    asl a
+    clc
+    adc a:$0092
+    tax
+    sep #$20
+    .a8
+    lda z:$02
+    sta a:$0001,x
+    bra @loc_7EA39F
+@loc_7EA385:
+    lda #$05
+    sta z:$01
+    ldx a:$0092
+@loc_7EA38C:
+    lda z:$02
+    sta a:$0001,x
+    clc
+    rep #$20
+    .a16
+    txa
+    adc #$0010
+    tax
+    sep #$20
+    .a8
+    dec z:$01
+    bne @loc_7EA38C
+@loc_7EA39F:
+    plb
+    pla
+    pla
+    plp
+    pld
+    rts
+
+Joy_Release:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    pha
+    tsc
+    tcd
+    pla
+    phx
+    sep #$20
+    .a8
+    phb
+    pha
+    lda #$7F
+    pha
+    plb
+    pla
+    pha
+    jsr Task_GetCurrentId
+    sta z:$02
+    pla
+    cmp #$05
+    bcs @loc_7EA3D7
+    rep #$20
+    .a16
+    and #$00FF
+    asl a
+    asl a
+    asl a
+    asl a
+    clc
+    adc a:$0092
+    tax
+    sep #$20
+    .a8
+    stz a:$0001,x
+    bra @loc_7EA3F6
+@loc_7EA3D7:
+    lda #$05
+    sta z:$01
+    ldx a:$0092
+@loc_7EA3DE:
+    lda z:$02
+    cmp a:$0001,x
+    bne @loc_7EA3E8
+    stz a:$0001,x
+@loc_7EA3E8:
+    clc
+    rep #$20
+    .a16
+    txa
+    adc #$0010
+    tax
+    sep #$20
+    .a8
+    dec z:$01
+    bne @loc_7EA3DE
+@loc_7EA3F6:
+    plb
+    pla
+    pla
+    plp
+    pld
+    rts
+
+Joy_SetMask:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    pha
+    tsc
+    sec
+    sbc #$0002
+    tcd
+    tcs
+    lda $03,s
+    sep #$20
+    .a8
+    phb
+    pha
+    lda #$7F
+    pha
+    plb
+    pla
+    rep #$20
+    .a16
+    stx z:$01
+    and #$00FF
+    cmp #$0005
+    bcs @loc_7EA42F
+    asl a
+    asl a
+    asl a
+    asl a
+    clc
+    adc a:$0092
+    tax
+    lda z:$01
+    sta a:$0008,x
+    bra @loc_7EA455
+@loc_7EA42F:
+    jsr Task_GetCurrentId
+    and #$00FF
+    sta z:$03
+    ldy #$0005
+    ldx a:$0092
+@loc_7EA43D:
+    lda a:$0001,x
+    and #$00FF
+    cmp z:$03
+    bne @loc_7EA44C
+    lda z:$01
+    sta a:$0008,x
+@loc_7EA44C:
+    clc
+    txa
+    adc #$0010
+    tax
+    dey
+    bne @loc_7EA43D
+@loc_7EA455:
+    plb
+    sep #$20
+    .a8
+    pla
+    pla
+    pla
+    pla
+    plp
+    pld
+    rts
+
+sub_7EA45F:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    pha
+    tsc
+    sec
+    sbc #$0002
+    tcd
+    tcs
+    lda $03,s
+    sep #$20
+    .a8
+    phb
+    pha
+    lda #$7F
+    pha
+    plb
+    pla
+    rep #$20
+    .a16
+    stx z:$01
+    and #$00FF
+    cmp #$0005
+    bcs @loc_7EA492
+    asl a
+    asl a
+    asl a
+    asl a
+    clc
+    adc a:$0092
+    tax
+    lda z:$01
+    sta a:$000A,x
+    bra @loc_7EA4B8
+@loc_7EA492:
+    jsr Task_GetCurrentId
+    and #$00FF
+    sta z:$03
+    ldy #$0005
+    ldx a:$0092
+@loc_7EA4A0:
+    lda a:$0001,x
+    and #$00FF
+    cmp z:$03
+    bne @loc_7EA4AF
+    lda z:$01
+    sta a:$000A,x
+@loc_7EA4AF:
+    clc
+    txa
+    adc #$0010
+    tax
+    dey
+    bne @loc_7EA4A0
+@loc_7EA4B8:
+    plb
+    sep #$20
+    .a8
+    pla
+    pla
+    pla
+    pla
+    plp
+    pld
+    rts
+
+sub_7EA4C2:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    jsr Task_GetCurrentId
+    sta a:$0097
+    plb
+    plp
+    pld
+    rts
+
+sub_7EA4D7:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    stz a:$0097
+    plb
+    plp
+    pld
+    rts
+
+sub_7EA4E9:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    lda #$40
+    xba
+    lda #$00
+    tcd
+    lda #$FF
+    sta f:WRIO
+    sta z:$16
+    ldy #$0008
+@loc_7EA500:
+    lda z:$16
+    and #$02
+    beq @loc_7EA509
+    dey
+    bne @loc_7EA500
+@loc_7EA509:
+    pha
+    ldy #$0008
+@loc_7EA50D:
+    lda z:$17
+    and #$02
+    beq @loc_7EA516
+    dey
+    bne @loc_7EA50D
+@loc_7EA516:
+    asl a
+    ora $01,s
+    sta $01,s
+    stz z:$16
+    ldy #$0008
+@loc_7EA520:
+    lda z:$16
+    and #$02
+    beq @loc_7EA52F
+    dey
+    bne @loc_7EA520
+    eor #$FF
+    and $01,s
+    sta $01,s
+@loc_7EA52F:
+    ldy #$0008
+@loc_7EA532:
+    lda z:$17
+    and #$02
+    beq @loc_7EA542
+    dey
+    bne @loc_7EA532
+    asl a
+    eor #$FF
+    and $01,s
+    sta $01,s
+@loc_7EA542:
+    pla
+    asl a
+    asl a
+    asl a
+    asl a
+    asl a
+    cmp a:$0096
+    beq @loc_7EA570
+    sta a:$0096
+    lda a:$0097
+    beq @loc_7EA570
+    jsr Msg_Alloc
+    lda #$FE
+    sta a:$0002,x
+    lda #$03
+    sta a:$0004,x
+    lda $01,s
+    sta a:$0005,x
+    lda a:$0097
+    jsr Msg_Send
+    lda a:$0096
+@loc_7EA570:
+    plp
+    pld
+    rts
+
+Joy_ReadPort1Auto:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    tsc
+    sec
+    sbc #$0004
+    tcd
+    tcs
+    sep #$20
+    .a8
+    phb
+    lda #$00
+    pha
+    plb
+    rep #$20
+    .a16
+    stz z:$02
+    stz z:$04
+    lda f:JOY1L
+    sta z:$02
+    lda z:$04
+    sta a:$0094
+    lda z:$02
+    plb
+    sep #$20
+    .a8
+    sta $04,s
+    pla
+    pla
+    pla
+    pla
+    plp
+    pld
+    rts
+
+sub_7EA5A4:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    lda f:JOY3L
+    ora a:$0094
+    plp
+    pld
+    rts
+
+Joy_ReadPort1Serial:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    tsc
+    sec
+    sbc #$0005
+    tcd
+    tcs
+    sep #$20
+    .a8
+    phb
+    lda #$00
+    pha
+    plb
+    rep #$20
+    .a16
+    stz z:$02
+    stz z:$04
+    sep #$20
+    .a8
+    lda #$BF
+    sta f:WRIO
+    lda #$10
+    sta z:$01
+@loc_7EA5D6:
+    lda a:JOYSER0
+    ror a
+    rep #$20
+    .a16
+    rol z:$02
+    ror a
+    rol z:$04
+    sep #$20
+    .a8
+    dec z:$01
+    bne @loc_7EA5D6
+    lda #$FF
+    sta f:WRIO
+    rep #$20
+    .a16
+    lda z:$04
+    sta a:$0094
+    lda z:$02
+    plb
+    sta $04,s
+    tsc
+    clc
+    adc #$0003
+    tcs
+    pla
+    plp
+    pld
+    rts
+
+sub_7EA603:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    lda a:$0094
+    plp
+    pld
+    rts
+
+data_7EA60D:
+    .addr .loword(Joy_ReadPort1Auto)
+    .addr .loword(sub_7EA5A4)
+    .addr .loword(Joy_ReadPort1Serial)
+    .addr .loword(sub_7EA603)
+
+Joy_ReadPort2Auto:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    tsc
+    sec
+    sbc #$0004
+    tcd
+    tcs
+    sep #$20
+    .a8
+    phb
+    lda #$00
+    pha
+    plb
+    rep #$20
+    .a16
+    stz z:$02
+    stz z:$04
+    lda f:JOY2L
+    sta z:$02
+    lda z:$04
+    sta a:$0094
+    lda z:$02
+    plb
+    sep #$20
+    .a8
+    sta $04,s
+    pla
+    pla
+    pla
+    pla
+    plp
+    pld
+    rts
+
+sub_7EA646:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    lda f:JOY4L
+    ora a:$0094
+    plp
+    pld
+    rts
+
+Joy_ReadPort2Serial:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    tsc
+    sec
+    sbc #$0005
+    tcd
+    tcs
+    sep #$20
+    .a8
+    phb
+    lda #$00
+    pha
+    plb
+    rep #$20
+    .a16
+    stz z:$02
+    stz z:$04
+    sep #$20
+    .a8
+    lda #$7F
+    sta f:WRIO
+    lda #$10
+    sta z:$01
+@loc_7EA678:
+    lda a:JOYSER1
+    ror a
+    rep #$20
+    .a16
+    rol z:$02
+    ror a
+    rol z:$04
+    sep #$20
+    .a8
+    dec z:$01
+    bne @loc_7EA678
+    lda #$FF
+    sta f:WRIO
+    rep #$20
+    .a16
+    lda z:$04
+    sta a:$0094
+    lda z:$02
+    plb
+    sta $04,s
+    tsc
+    clc
+    adc #$0003
+    tcs
+    pla
+    plp
+    pld
+    rts
+
+sub_7EA6A5:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    lda a:$0094
+    plp
+    pld
+    rts
+
+data_7EA6AF:
+    .addr .loword(Joy_ReadPort2Auto)
+    .addr .loword(sub_7EA646)
+    .addr .loword(Joy_ReadPort2Serial)
+    .addr .loword(sub_7EA6A5)
+
+Joy_ReadPad:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    lda a:$0096
+    bit #$40
+    beq @loc_7EA6D8
+    cpx #$0008
+    bcs @loc_7EA6CE
+    jsr (.loword(data_7EA60D),x)
+    bra @loc_7EA6FC
+@loc_7EA6CE:
+    sec
+    rep #$20
+    .a16
+    txa
+    sbc #$0006
+    tax
+    sep #$20
+    .a8
+@loc_7EA6D8:
+    cpx #$0000
+    beq @loc_7EA6E8
+    bit #$80
+    beq @loc_7EA6E8
+    dex
+    dex
+    jsr (.loword(data_7EA6AF),x)
+    bra @loc_7EA6FC
+@loc_7EA6E8:
+    rep #$20
+    .a16
+    cpx #$0002
+    beq @loc_7EA6F1
+    bcs @loc_7EA6F7
+@loc_7EA6F1:
+    lda f:JOY1L,x
+    bra @loc_7EA6FA
+@loc_7EA6F7:
+    lda #$0001
+@loc_7EA6FA:
+    sep #$20
+    .a8
+@loc_7EA6FC:
+    plp
+    pld
+    rts
+
+Joy_Update:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    tsc
+    sec
+    sbc #$000A
+    tcd
+    tcs
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    rep #$20
+    .a16
+    lda a:$0090
+    and #$0001
+    bne @loc_7EA71E
+    jmp @loc_7EA80A
+@loc_7EA71E:
+    jsr sub_7EA4E9
+    lda #$0005
+    sta z:$01
+    ldx #$0000
+    ldy a:$0092
+@loc_7EA72C:
+    stx z:$07
+    sty z:$09
+    jsr Joy_ReadPad
+    cmp #$3030
+    beq @loc_7EA740
+    bit #$000F
+    beq @loc_7EA74B
+    jmp @loc_7EA7E9
+@loc_7EA740:
+    lda #$0000
+    pha
+    lda f:data_C0FFFC
+    dec a
+    pha
+    rtl
+@loc_7EA74B:
+    sta z:$05
+    eor #$FFF0
+    sta z:$03
+    lda a:$0002,y
+    eor z:$05
+    and z:$05
+    sta a:$0004,y
+    and a:$0008,y
+    beq @loc_7EA798
+    lda a:$0001,y
+    and #$00FF
+    cmp #$0002
+    bcc @loc_7EA798
+    jsr Msg_Alloc
+    sep #$20
+    .a8
+    lda #$FE
+    sta a:$0002,x
+    lda #$01
+    sta a:$0004,x
+    lda #$05
+    sec
+    sbc z:$01
+    sta a:$0005,x
+    rep #$20
+    .a16
+    ldy z:$09
+    lda a:$0004,y
+    and a:$0008,y
+    sta a:$0006,x
+    lda a:$0001,y
+    jsr Msg_Send
+    ldy z:$09
+@loc_7EA798:
+    lda a:$0002,y
+    eor z:$05
+    and z:$03
+    sta a:$0006,y
+    and a:$000A,y
+    beq @loc_7EA7DE
+    lda a:$0001,y
+    and #$00FF
+    cmp #$0002
+    bcc @loc_7EA7DE
+    jsr Msg_Alloc
+    sep #$20
+    .a8
+    lda #$FE
+    sta a:$0002,x
+    lda #$02
+    sta a:$0004,x
+    lda #$05
+    sec
+    sbc z:$01
+    sta a:$0005,x
+    rep #$20
+    .a16
+    ldy z:$09
+    lda a:$0006,y
+    and a:$000A,y
+    sta a:$0006,x
+    lda a:$0001,y
+    jsr Msg_Send
+    ldy z:$09
+@loc_7EA7DE:
+    sep #$20
+    .a8
+    lda #$01
+    sta a:$0000,y
+    rep #$20
+    .a16
+    bra @loc_7EA7F4
+@loc_7EA7E9:
+    stz z:$05
+    sep #$20
+    .a8
+    lda #$00
+    sta a:$0000,y
+    rep #$20
+    .a16
+@loc_7EA7F4:
+    lda z:$05
+    sta a:$0002,y
+    ldx z:$07
+    inx
+    inx
+    clc
+    tya
+    adc #$0010
+    tay
+    dec z:$01
+    beq @loc_7EA80A
+    jmp @loc_7EA72C
+@loc_7EA80A:
+    plb
+    tsc
+    clc
+    adc #$000A
+    tcs
+    plp
+    pld
+    rts
+
+sub_7EA814:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    lda a:$0096
+    plb
+    plp
+    pld
+    rts
+
+Task_InitPool:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    phx
+    tsc
+    tcd
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    rep #$20
+    .a16
+    ldx #$0140
+    lda #$0000
+    jsr Mem_AllocFilled
+    stx a:$009C
+    stx a:$00A6
+    ldy #$0013
+@loc_7EA848:
+    txa
+    clc
+    adc #$0010
+    sta a:$0000,x
+    tax
+    dey
+    bne @loc_7EA848
+    stz a:$00A0
+    stz a:$00A2
+    stz a:$00AA
+    ldx #$00AA
+    ldy #$00AB
+    lda #$0013
+    jsr Util_Copy
+    stz a:$009E
+    stz a:$00A0
+    stz a:$00A2
+    plb
+    sep #$20
+    .a8
+    pla
+    pla
+    plp
+    pld
+    rts
+
+Task_FreePool:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    ldx a:$009C
+    jsr Mem_Free
+    plb
+    plp
+    pld
+    rts
+
+Task_RunScheduler:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    rep #$20
+    .a16
+    jsr Irq_Install
+    tsc
+    sta a:$0098
+    sep #$20
+    .a8
+    ldx #$600A
+    lda #$7E
+    jsr Task_Create
+    lda a:$0004,x
+    sta a:$00BE
+    rep #$20
+    .a16
+    lda a:$00A0
+    sta a:$0000,x
+    jmp loc_7EA961
+
+Task_IdleMain:
+    rep #$20
+    .a16
+@loc_7EA8C0:
+    .i16
+    ldx #$0000
+    jsr Task_WaitMessage
+    lda a:$009A
+    bne @loc_7EA8C0
+    lda a:$0098
+    tcs
+    jsr Irq_Release
+    plb
+    plp
+    pld
+    rts
+
+Task_InsertReady:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    phx
+    tsc
+    tcd
+    sep #$20
+    .a8
+    lda a:$0003,x
+    phx
+    ldx #$00A0
+@loc_7EA8E6:
+    stx z:$01
+    ldy a:$0000,x
+    beq @loc_7EA8F3
+    tyx
+    cmp a:$0003,x
+    bcs @loc_7EA8E6
+@loc_7EA8F3:
+    rep #$20
+    .a16
+    ldx z:$01
+    lda a:$0000,x
+    sta z:$01
+    pla
+    sta a:$0000,x
+    tax
+    lda z:$01
+    sta a:$0000,x
+    sep #$20
+    .a8
+    pla
+    pla
+    plp
+    pld
+    rts
+
+Task_YieldFar:
+    jsr Task_Yield
+    rtl
+
+Task_Yield:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    rep #$20
+    .a16
+    php
+    sei
+    ldx a:$009E
+    tsc
+    sta a:$0006,x
+    sep #$20
+    .a8
+    ldy a:$000A,x
+    beq @loc_7EA938
+    lda #$02
+    sta a:$0002,x
+    jsr Task_InsertReady
+    bra loc_7EA948
+@loc_7EA938:
+    lda #$04
+    sta a:$0002,x
+    rep #$20
+    .a16
+    lda a:$00A2
+    sta a:$0000,x
+    stx a:$00A2
+
+loc_7EA948:
+    rep #$20
+    .a16
+    ldx a:$00A0
+    bne loc_7EA961
+    sep #$20
+    .a8
+    .i16
+    ldx #$600A
+    lda #$7E
+    jsr Task_Create
+    lda a:$0004,x
+    sta a:$00BE
+    rep #$20
+    .a16
+
+loc_7EA961:
+    lda a:$0000,x
+    sta a:$00A0
+    stz a:$0000,x
+    stx a:$009E
+    lda a:$0006,x
+    tcs
+    sep #$20
+    .a8
+    lda a:$0002,x
+    cmp #$08
+    beq @loc_7EA997
+    cmp #$10
+    beq @loc_7EA9A4
+    lda #$01
+    sta a:$0002,x
+    rep #$20
+    .a16
+    ldy a:$000A,x
+    tyx
+    jsr Msg_Take
+    ldy a:$009E
+    sta a:$000A,y
+    plp
+    plb
+    plp
+    pld
+    rts
+@loc_7EA997:
+    .a8
+    lda #$01
+    sta a:$0002,x
+    inc a:$008E
+    cli
+    dec a:$008E
+    rtl
+@loc_7EA9A4:
+    rep #$20
+    .a16
+    tsc
+    and #$FF00
+    tcd
+    clc
+    adc #$00F6
+    tcs
+    lda z:$FD
+    sta z:$F7
+    sep #$20
+    .a8
+    lda z:$FF
+    sta z:$F9
+    lda #$01
+    sta a:$0002,x
+    inc a:$008E
+    cli
+    dec a:$008E
+    rtl
+
+Task_ReapDead:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    phx
+    tsc
+    tcd
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    rep #$20
+    .a16
+    ldx a:$00A4
+    beq @loc_7EAA1A
+    lda a:$0000,x
+    sta a:$00A4
+    stx z:$01
+    lda a:$0004,x
+    jsr Mem_FreeOwnedBy
+    ldx z:$01
+    lda a:$0004,x
+    jsr Timer_FreeOwnedBy
+    ldy z:$01
+    ldx a:$000A,y
+    jsr Msg_FreeQueue
+    ldx z:$01
+    lda a:$0004,x
+    jsr Msg_FreeHeldBy
+    ldy z:$01
+    ldx a:$0008,y
+    beq @loc_7EAA0C
+    jsr Mem_Free
+@loc_7EAA0C:
+    ldx z:$01
+    lda #$0000
+    sta a:$0002,x
+    stz a:$0004,x
+    jsr Task_FreeSlot
+@loc_7EAA1A:
+    plb
+    sep #$20
+    .a8
+    pla
+    pla
+    plp
+    pld
+    rts
+
+Task_ReturnTrampoline:
+    sep #$20
+    .a8
+    sei
+    lda #$7F
+    pha
+    plb
+    ldx a:$009E
+    lda #$10
+    sta a:$0002,x
+    rep #$20
+    .a16
+    lda a:$00A4
+    sta a:$0000,x
+    stx a:$00A4
+    dec a:$009A
+    jmp loc_7EA948
+
+Task_InitStack:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$00
+    pha
+    plb
+    rep #$20
+    .a16
+    lda #$AA21
+    sta a:$00FA,x
+    lda a:$0000,y
+    dec a
+    sta a:$00F7,x
+    lda a:$0004,y
+    dec a
+    sta a:$00FD,x
+    sep #$20
+    .a8
+    lda #$7E
+    sta a:$00FC,x
+    lda a:$0002,y
+    sta a:$00F9,x
+    sta a:$00FF,x
+    plb
+    plp
+    pld
+    rts
+
+Task_AllocSlot:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    pha
+    tsc
+    sec
+    sbc #$0003
+    tcd
+    tcs
+    lda $04,s
+    sep #$20
+    .a8
+    sty z:$04
+    sta z:$01
+    stx z:$02
+    ldx #$00AA
+    ldy #$0014
+@loc_7EAA93:
+    lda a:$0000,x
+    beq @loc_7EAAA1
+    inx
+    dey
+    bne @loc_7EAA93
+    ldx #$0000
+    bra @loc_7EAACC
+@loc_7EAAA1:
+    lda z:$01
+    sta a:$0000,x
+    tya
+    sec
+    sbc #$17
+    eor #$FF
+    ldx z:$02
+    sta a:$0004,x
+    dec a
+    xba
+    lda #$00
+    rep #$20
+    .a16
+    clc
+    adc #$01F6
+    sta a:$0006,x
+    sec
+    sbc #$00F6
+    tax
+    ldy z:$04
+    jsr Task_InitStack
+    sep #$20
+    .a8
+    ldx z:$02
+@loc_7EAACC:
+    rep #$20
+    .a16
+    tsc
+    clc
+    adc #$0005
+    tcs
+    plp
+    pld
+    rts
+
+Task_FreeSlot:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    txy
+    lda a:$0006,x
+    sec
+    sbc #$0200
+    and #$FF00
+    xba
+    clc
+    adc #$00AA
+    tax
+    sep #$20
+    .a8
+    stz a:$0000,x
+    rep #$20
+    .a16
+    lda a:$00A6
+    sta a:$0000,y
+    sty a:$00A6
+    plp
+    pld
+    rts
+
+Task_Create:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    pha
+    tsc
+    sec
+    sbc #$000B
+    tcd
+    tcs
+    lda $0C,s
+    sep #$20
+    .a8
+    ldy #$000A
+    phy
+    pha
+    phx
+    lda #$00
+    pha
+    rep #$20
+    .a16
+    tdc
+    clc
+    adc #$0004
+    pha
+    jsr Util_CopyFar
+    tsc
+    clc
+    adc #$0008
+    tcs
+    ldx a:$00A6
+    beq @loc_7EAB7F
+    stx z:$02
+    ldy a:$0000,x
+    sty a:$00A6
+    stz a:$0000,x
+    sep #$20
+    .a8
+    lda #$01
+    ldx a:$009E
+    beq @loc_7EAB45
+    lda a:$0004,x
+@loc_7EAB45:
+    ldx z:$02
+    sta a:$0005,x
+    rep #$20
+    .a16
+    tdc
+    clc
+    adc #$0004
+    tay
+    sep #$20
+    .a8
+    lda a:$0005,x
+    jsr Task_AllocSlot
+    lda z:$07
+    sta a:$0003,x
+    lda #$08
+    sta a:$0002,x
+    lda a:$0004,x
+    rep #$20
+    .a16
+    jsr Timer_Alloc
+    txa
+    ldx z:$02
+    sta a:$000C,x
+    ldx z:$0C
+    beq @loc_7EAB79
+    jsr Mem_AllocFilled
+@loc_7EAB79:
+    txa
+    ldx z:$02
+    sta a:$0008,x
+@loc_7EAB7F:
+    tsc
+    clc
+    adc #$000D
+    tcs
+    plp
+    pld
+    rts
+
+Task_Spawn:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    pha
+    lda #$7F
+    pha
+    plb
+    pla
+    rep #$20
+    .a16
+    php
+    sei
+    jsr Task_Create
+    txa
+    beq @loc_7EABA8
+    jsr Task_InsertReady
+    lda a:$0004,x
+    inc a:$009A
+@loc_7EABA8:
+    plp
+    plb
+    plp
+    pld
+    rts
+
+sub_7EABAD:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    php
+    sei
+    ldy a:$009E
+    ldx a:$000C,y
+    jsr Timer_Resume
+    jsr Task_Yield
+    phx
+    ldy a:$009E
+    ldx a:$000C,y
+    jsr Timer_Stop
+    plx
+    beq loc_7EAC3F
+    lda a:$0002,x
+    and #$FF
+    cmp #$FF
+    bne @loc_7EABE2
+    jsr Msg_Free
+    ldx #$0000
+@loc_7EABE2:
+    plp
+    plb
+    plp
+    pld
+    rts
+
+Task_WaitMessage:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    rep #$20
+    .a16
+    php
+    sei
+    txa
+    bne @loc_7EAC09
+    ldx a:$009E
+    lda a:$000A,x
+    bne @loc_7EAC13
+    lda #$FFFF
+    sta a:$000A,x
+    bra @loc_7EAC13
+@loc_7EAC09:
+    ldy a:$009E
+    ldx a:$000C,y
+    tay
+    jsr Timer_Start
+@loc_7EAC13:
+    jsr Task_Yield
+    phx
+    ldy a:$009E
+    ldx a:$000C,y
+    jsr Timer_Stop
+    plx
+    beq loc_7EAC3F
+    lda a:$0002,x
+    and #$00FF
+    cmp #$00FF
+    bne loc_7EAC3F
+    ldy a:$009E
+    lda a:$000C,y
+    cmp a:$0004,x
+    bne loc_7EAC3F
+    jsr Msg_Free
+    ldx #$0000
+
+loc_7EAC3F:
+    plp
+    plb
+    plp
+    pld
+    rts
+
+Task_Preempt:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    rep #$20
+    .a16
+    php
+    sei
+    ldx a:$009E
+    lda a:$000A,x
+    bne @loc_7EAC61
+    lda #$FFFF
+    sta a:$000A,x
+@loc_7EAC61:
+    jsr Task_Yield
+    plp
+    plb
+    plp
+    pld
+    rts
+
+Task_MakeReady:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    lda a:$0002,x
+    cmp #$04
+    bne @loc_7EACA8
+    rep #$20
+    .a16
+    txa
+    ldx #$00A2
+@loc_7EAC81:
+    cmp a:$0000,x
+    beq @loc_7EAC96
+    ldy a:$0000,x
+    tyx
+    bne @loc_7EAC81
+    tax
+    sep #$20
+    .a8
+    lda #$80
+    sta a:$0002,x
+    bra @loc_7EACA8
+@loc_7EAC96:
+    tay
+    lda a:$0000,y
+    sta a:$0000,x
+    sep #$20
+    lda #$02
+    sta a:$0002,y
+    tyx
+    jsr Task_InsertReady
+@loc_7EACA8:
+    plb
+    plp
+    pld
+    rts
+
+Task_Kill:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    pha
+    lda #$7F
+    pha
+    plb
+    pla
+    php
+    sei
+    jsr Task_FindById
+    cpx #$0000
+    beq @loc_7EACCB
+    jsr Task_MakeReady
+    lda #$10
+    sta a:$0002,x
+@loc_7EACCB:
+    plp
+    plb
+    plp
+    pld
+    rts
+
+Task_GetParentId:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    lda #$01
+    ldx a:$009E
+    beq @loc_7EACE5
+    lda a:$0005,x
+@loc_7EACE5:
+    plb
+    plp
+    pld
+    rts
+
+Task_GetCurrentId:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    lda #$01
+    ldx a:$009E
+    beq @loc_7EACFE
+    lda a:$0004,x
+@loc_7EACFE:
+    plb
+    plp
+    pld
+    rts
+
+Task_FindById:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    pha
+    tsc
+    tcd
+    pla
+    phx
+    sep #$20
+    .a8
+    phb
+    pha
+    lda #$7F
+    pha
+    plb
+    pla
+    rep #$20
+    .a16
+    and #$00FF
+    beq @loc_7EAD36
+    sta z:$01
+    ldy #$0014
+    ldx a:$009C
+@loc_7EAD23:
+    lda a:$0004,x
+    and #$00FF
+    cmp z:$01
+    beq @loc_7EAD39
+    clc
+    txa
+    adc #$0010
+    tax
+    dey
+    bne @loc_7EAD23
+@loc_7EAD36:
+    ldx #$0000
+@loc_7EAD39:
+    plb
+    sep #$20
+    .a8
+    pla
+    pla
+    plp
+    pld
+    rts
+
+Task_SetDirectPage:
+    php
+    rep #$20
+    .a16
+    tsc
+    and #$1F00
+    tcd
+    plp
+    rts
+
+sub_7EAD4B:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    ldy a:$009E
+    ldx a:$0008,y
+    plb
+    plp
+    pld
+    rts
+
+sub_7EAD60:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    ldy a:$009E
+    ldx a:$000C,y
+    plb
+    plp
+    pld
+    rts
+
+Boot_Init:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    rep #$20
+    .a16
+    lda #$032E
+    sec
+    sbc #$0000
+    tax
+    jsr Boot_ClearBss
+    lda #$007E
+    ldy #$5000
+    xba
+    ora #$00C7
+    ldx #$B480
+    jsl sub_C10014
+    jsr Ppu_InitQueue
+    jsr Ppu_LoadDefaults
+    jsr Ppu_FlushQueue
+    jsr Ppu_CommitShadow
+    jsr sub_7EC8C8
+    inc a:$0010
+    lda f:$306001
+    eor f:$306401
+    eor f:$306801
+    eor f:$306C01
+    tax
+    jsr Rng_Seed
+    jsr Task_InitPool
+    jsr Msg_InitPool
+    jsr Timer_InitPool
+    jsr Joy_Init
+    jsr Dma_Init
+    jsr sub_7ED5C4
+    jsr Pal_Init
+    jsr sub_7E8000
+    jsr sub_7EC6B1
+    lda #$007E
+    ldy #$2000
+    xba
+    ora #$00DC
+    ldx #$F240
+    jsl sub_C10014
+    lda #$007E
+    ldy #$4000
+    xba
+    ora #$00DC
+    ldx #$E800
+    jsl sub_C10014
+    lda #$007E
+    ldy #$4C00
+    xba
+    ora #$00C7
+    ldx #$C1C0
+    jsl sub_C10014
+    lda #$0000
+    jsr Ppu_BeginWrite
+    lda #$0000
+    sta a:$0002,x
+    jsr Ppu_QueueWrite
+    dec a:$0010
+    plb
+    plp
+    pld
+    rts
+
+sub_7EAE28:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    plb
+    plp
+    pld
+    rts
+
+sub_7EAE37:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    phb
+    phx
+    tsc
+    tcd
+    sep #$20
+    .a8
+    phx
+    jsr sub_7EA814
+    and #$40
+    beq @loc_7EAEBD
+    jsr Ppu_GetShadow
+    lda a:$0000,x
+    cmp #$0F
+    bne @loc_7EAEBD
+    lda #$F6
+    sta f:$001E00
+    jsl sub_C30004
+    jsr Task_GetCurrentId
+    jsr Timer_Alloc
+    stx z:$02
+    lda #$FF
+    sta z:$01
+@loc_7EAE69:
+    lda z:$01
+    jsr sub_7ED52F
+    ldy #$0030
+    ldx z:$02
+    jsr Timer_Start
+@loc_7EAE76:
+    jsr sub_7EA814
+    and #$40
+    beq @loc_7EAEA5
+    jsr Msg_Receive
+    lda a:$0002,x
+    cmp #$FF
+    beq @loc_7EAE9A
+    cmp #$FE
+    beq @loc_7EAE95
+    phx
+    jsr Task_GetCurrentId
+    plx
+    jsr Msg_Send
+    bra @loc_7EAE76
+@loc_7EAE95:
+    jsr Msg_Free
+    bra @loc_7EAE76
+@loc_7EAE9A:
+    jsr Msg_Free
+    lda z:$01
+    eor #$FF
+    sta z:$01
+    bra @loc_7EAE69
+@loc_7EAEA5:
+    lda z:$01
+    beq @loc_7EAEAE
+    eor #$FF
+    jsr sub_7ED52F
+@loc_7EAEAE:
+    ldx z:$02
+    jsr Timer_Free
+    lda #$F7
+    sta f:$001E00
+    jsl sub_C30004
+@loc_7EAEBD:
+    plx
+    pla
+    pla
+    pla
+    plp
+    pld
+    rts
+
+sub_7EAEC4:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+@loc_7EAECF:
+    jsr sub_7EAE37
+    cpx #$0000
+    beq @loc_7EAEDC
+    jsr Task_WaitMessage
+    bra @loc_7EAEDF
+@loc_7EAEDC:
+    jsr sub_7EABAD
+@loc_7EAEDF:
+    cpx #$0000
+    beq @loc_7EAF05
+    lda a:$0002,x
+    sec
+    sbc #$FE
+    bne @loc_7EAF07
+    lda a:$0004,x
+    cmp #$01
+    beq @loc_7EAEFB
+    jsr Msg_Free
+    ldx #$0000
+    bra @loc_7EAECF
+@loc_7EAEFB:
+    jsr Msg_Free
+    ldx #$0000
+    lda #$00
+    bra @loc_7EAF07
+@loc_7EAF05:
+    lda #$01
+@loc_7EAF07:
+    plb
+    plp
+    pld
+    rts
+
+Boot_Main:
+    jsr Boot_Init
+    .i16
+    ldx #$6488
+    .a8
+    lda #$7E
+    jsr Task_Spawn
+    jsr Task_RunScheduler
+    jsr sub_7EAE28
+    jsl sub_C00000
+    jsl sub_C00012
+    jml sub_C00009
+
+Boot_MainAlternate:
+    jsr Boot_Init
+    .i16
+    ldx #$5EC3
+    .a8
+    lda #$7E
+    jsr Task_Spawn
+    jsr Task_RunScheduler
+    jsr sub_7EAE28
+    jmp Boot_Main
+
+Boot_ClearBss:
+    phd
+    php
+    rep #$30
+    .a16
+    .i16
+    sep #$20
+    .a8
+    phb
+    lda #$7F
+    pha
+    plb
+    phx
+    txy
+    ldx #$0000
+    lda #$00
+    jsr Util_Fill
+    plx
+    jsr Mem_Alloc
+    plb
+    plp
+    pld
+    rts

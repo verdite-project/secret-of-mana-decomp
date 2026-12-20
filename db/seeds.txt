@@ -1,0 +1,42 @@
+# Trace configuration shared by the whole ROM (see docs/database.md, "Tracing").
+# Addresses in this file are run addresses: the bank says where the code executes.
+
+# The RAM program: LZ blob at C7:7C00, decompressed to 7E:8000 by the boot code at C1:4CE5.
+overlay 7E:8000 lz C7:7C00
+
+# Vectors and interrupt handlers (tier 1).
+seed 00:8004 m8 x8 t1 entry      # emulation-mode RESET vector
+seed 00:88CF m8 x8 t1            # NMI, installed from the table at C0:835E
+seed 00:8A4B m8 x8 t1            # IRQ, installed from the table at C0:835E
+seed 00:C0A8 m8 x8 t1            # NMI, table C0:BC93
+seed 00:C1CF m8 x8 t1            # IRQ, table C0:BC93
+seed 00:A64A m8 x8 t1            # NMI, table C0:A646
+seed 00:AC26 m8 x8 t1            # NMI, table C0:AC22
+seed C0:20A7 m8 x8 t1            # NMI, installed at C0:2893
+seed C1:2F5E m8 x8 t1            # NMI, installed at C1:2F12
+seed 7E:A266 m8 x16 t1           # IRQ, installed by the RAM program at 7E:A1FA
+
+# Code that is copied to RAM before it runs.
+seed 00:9A60 m8 x16 t1           # RLE unpacker copied to $0B00 by C0:9985 (JSR $0B00)
+seed C1:4CB4 m8 x16 t1 entry     # LZ decompressor pieces
+seed C1:4CC0 m8 x16 t1 entry
+seed C1:4C06 m8 x16 t1 entry     # 42-byte MVN loop run from the stack
+
+# The LZ decompressor returns with the caller's M/X whatever path it takes.
+preserve C1:4C30
+
+# JSL target that is data in this build (debug hook); do not trace into it.
+skipcall C7:D000
+
+# Jump-table lengths verified by hand (dispatch site -> number of entries).
+tablelen C0:1763 10
+tablelen C0:1A4E 3
+tablelen C0:2BB5 11
+tablelen C7:5437 4
+tablelen D0:CFE9 7
+
+# Bank $C2 object engine: the object fields $8E and $90 hold handler addresses in bank $C2
+# (read back at C2:0F89 and C2:121B: LDA $008E,X / STA $76 / JMP ($0276)). A 16-bit
+# immediate stored to one of them is the address of code entered with 16-bit A and index.
+immslot C2:0000-C2:A000 $008E m16 x16
+immslot C2:0000-C2:A000 $0090 m16 x16

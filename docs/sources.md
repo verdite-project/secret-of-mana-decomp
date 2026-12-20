@@ -24,3 +24,17 @@ Append; do not rewrite other entries.
 - Not used: vgmtrans source, wiki.superfamicom.org pages, and any Secret of Mana
   disassembly. The sequence command set, the 65816 - SPC700 protocol and all table layouts
   in `docs/formats/sound.md` were read out of `C3:0000-06C7` and the driver itself.
+
+## Disassembly core (agent `core`)
+
+- `https://github.com/cc65/cc65/archive/refs/tags/V2.19.tar.gz` (cc65 project, official
+  release tag). Taken: the assembler and linker themselves; `tools/setup.py` downloads the
+  tarball (SHA-256 pinned in the script), compiles `ca65` and `ld65` with the local gcc
+  into the gitignored `tools/ext/cc65`. Nothing of it is committed.
+- General 65816 / SNES knowledge used from memory, no page fetched: the 65816 instruction
+  set and addressing modes (`tools/dis/c816.py`), the HiROM address map and its mirrors,
+  the names of the PPU/CPU/DMA registers (`tools/dis/hardware.py`). Checked by this ROM:
+  the generated source reassembles to the identical 2,097,152 bytes.
+- Not used: any Secret of Mana disassembly, bank listing or symbol file. The code map comes
+  from `tools/dis/trace.py` and `tools/dis/discover.py` run on the ROM; the starting point
+  was the project's own scoping tracer in `tools/survey/`.
