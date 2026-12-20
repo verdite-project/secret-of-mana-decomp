@@ -921,7 +921,7 @@ RingMenu_NextFrameFar:
 RingMenu_NextFrame:
     jsr RingMenu_WaitFrame
 
-; Reads the pads (Joy_ReadPadsFar) and copies joypadHeld of ringController to ringPad.
+; Reads the pads (Joy_PollFar) and copies joypadHeld of ringController to ringPad.
 ; Out: A = X = ..., A 16-bit.
 RingMenu_ReadPad:
     rep #$30
@@ -2408,7 +2408,7 @@ RingMenu_UseFieldItem:
     beq @checkAllowed
     bra @allowed
 @checkAllowed:
-    bit a:ram_7E011F
+    bit a:mapHeaderByte4
     beq @notAllowed
 @allowed:
     jsl RingMenu_SoundConfirm

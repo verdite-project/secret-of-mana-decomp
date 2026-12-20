@@ -1068,11 +1068,11 @@ WorldMap_UpdateAltitude:
     rts
 @startViewFade:
     lda #$10
-    tsb z:ram_7E009E
+    tsb z:lowFlightViewSwitch
     jmp WorldMap_StartViewFade
 @highEnough:
     lda #$10
-    trb z:ram_7E009E
+    trb z:lowFlightViewSwitch
     beq @noRequeue
     ora z:controllerNewButtons
     sta z:controllerNewButtons

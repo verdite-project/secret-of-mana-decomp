@@ -12,7 +12,7 @@
 
 # --- Tropicallo shot and blinker
 C2:4FEB head TropicalloShot state 1 (state table of TropicalloShot_Update, object_2): flies toward the
-C2:4FEB head   Tropicallo shot's target (linkedSlot) with SetupObj_AccelerateInDirection (8 directions,
+C2:4FEB head   Tropicallo shot's target (targetSlot) with SetupObj_AccelerateInDirection (8 directions,
 C2:4FEB head   speed table DC:E663) until it is within $20 of it and lower than $40 above the ground; then
 C2:4FEB head   lands: state + 1, shadow and action handler off, burst animation $170, palette row 15 = $48.
 C2:5041 head TropicalloShot state 2: registers one hit for the parent (SetupObj_RegisterHitForParent, once:
@@ -118,7 +118,7 @@ C2:56DB head   animation $18, handler Jabberwocky_Update, state + 1, special att
 C2:5775 head Jabberwocky handler: faces the target; while neither head has a command pending decides an attack
 C2:5775 head   (Jabberwocky_Decide), then checks damage. Carry clear.
 C2:578A head Carry set when either head still has a command (JabberHead::command != 0).
-C2:579E head Targets the nearest character (linkedSlot). While self is hit / stunned (status bits $8003,
+C2:579E head Targets the nearest character (targetSlot). While self is hit / stunned (status bits $8003,
 C2:579E head   effectState bits 5-7) or the cooldown runs (decremented here), keeps the rest animation $18;
 C2:579E head   else sets targetDir = 8-way direction to the target and the facing animation $18 + low nibble of
 C2:579E head   Jabberwocky_FacingAnims[dir], whose high byte gives the flags bits 6-7 (mirroring).
@@ -130,7 +130,7 @@ C2:581D head   cooldown $20, both heads JABBERHEAD_RETURN; then two times in thr
 C2:581D head   (Jabberwocky_FireAtTarget: $09 for Jabberwocky; Hydra alternates $00 / $1B); otherwise casts
 C2:581D head   a spell: $0107 while hp > hpMax / 4, $020B when lower (Jabberwocky_CastSpell).
 C2:58EF head Loads special attack A and spawns its projectile (SetupObj_SpawnProjectile) at the target in
-C2:58EF head   linkedSlot with no offset ($0295 / $0297 = 0).
+C2:58EF head   targetSlot with no offset ($0295 / $0297 = 0).
 C2:5906 head Casts spell A (low byte = spell, high byte = target mode; SetupObj_SetSpellTargets) and marks self
 C2:5906 head   as the pending caster; with 0 MP it pulls the return address and so returns from its caller.
 C2:5920 head hpThreshold = hp - hpMax / 2 (Jabberwocky) or hp - hpMax / 6 (Hydra), at least 0, with the
@@ -167,7 +167,7 @@ C2:5B10 head   or idles. Meanwhile every 32 steps picks a new sway point as velo
 C2:5B10 head   the step (JabberHead_DirectionTiles), moves, updates the neck and opens the mouth.
 C2:5B74 head Command 4 (body dying): no action handler; frees the head (carry set) once the body reaches death
 C2:5B74 head   state 2.
-C2:5B86 head Command 3: aims a lunge at the target in linkedSlot from the head's position (body + offset high
+C2:5B86 head Command 3: aims a lunge at the target in targetSlot from the head's position (body + offset high
 C2:5B86 head   bytes, Math_Angle256): targetX/Y = 8 * cos / sin (the push), velocity = -4 * cos / sin (a
 C2:5B86 head   short pull-back first); action handler JabberHead_Lunge, handler JabberHead_LungeUpdate.
 C2:5C06 head Head handler during a lunge: keeps facing the target. Carry clear.
@@ -186,7 +186,7 @@ C2:5CF1 head   is in an effect (effectState bits 5-7, except exactly $40).
 C2:5D2D head Velocity += (target - velocity) / 32 on both axes, then JabberHead_ApplyVelocity.
 C2:5D5C head Puts the head record at the base of its neck: body x - 6 (head 0) or + 6 (head 1), body y - $20.
 C2:5D87 head Finds the nearest character from the head's real position (record + offset high bytes, restored
-C2:5D87 head   after): linkedSlot, targetDir, headTile = JabberHead_DirectionTiles[targetDir].
+C2:5D87 head   after): targetSlot, targetDir, headTile = JabberHead_DirectionTiles[targetDir].
 C2:5DDF head 8 words: head tile and attribute word for each 8-way direction.
 C2:5DEF head Picks a sway point: angle from the current offset toward the head's rest offset (Math_Angle256)
 C2:5DEF head   plus a random -$40..$3F; targetX = 2 * cos, targetY = sin + random 0-$7F.
@@ -392,7 +392,7 @@ C2:6D6F head Handler of the Vampire's shot: dispatches state (VampireShot_States
 C2:6D79 head States of VampireShot_Update: Start, Home.
 C2:6D7D head VampireShot state 0: animation $E5, z 0, slotState 1, the target's layer, action handler
 C2:6D7D head   SetupObj_MoveAndTestMap; falls into Home.
-C2:6DAE head VampireShot state 1: every third frame re-aims at the target (linkedSlot) with
+C2:6DAE head VampireShot state 1: every third frame re-aims at the target (targetSlot) with
 C2:6DAE head   SetupObj_AccelerateInDirection (step 2, table DC:E440); draws at its map y; the carry of
 C2:6DAE head   SetupObj_TestShotDone is returned (set = free).
 

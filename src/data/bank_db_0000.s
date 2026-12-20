@@ -12,8 +12,6 @@
 .export SetupGfx_Entry05, SetupGfx_Entry35, SetupGfx_Entry39, SetupGfx_Block00, SetupGfx_Block01
 .export SetupGfx_Block02, SetupGfx_Block03, SetupGfx_Block04, SetupGfx_Block05, SetupGfx_Block06
 .export SetupGfx_Block07, SetupGfx_Block08, SetupGfx_Block09, SetupGfx_Block10, SetupGfx_Block11
-.export data_DBF7BC, data_DBF7DC, data_DBF7FC, data_DBF81C, data_DBF83C, data_DBF85C, data_DBF87C
-.export data_DBF89C, data_DBF8BC, data_DBF8DC, data_DBF8FC
 
 SetupGfx_Entry26:
     .incbin "assets/lz/lz_DB0000.lz"
@@ -104,38 +102,5 @@ SetupGfx_Block10:
 
 SetupGfx_Block11:
     .incbin "assets/gfx/packed/mh_DBF5E8.bin"
-    .incbin "rom/DBF79D.bin", $0, $1F
-
-data_DBF7BC:
-    .incbin "rom/DBF79D.bin", $1F, $20
-
-data_DBF7DC:
-    .incbin "rom/DBF79D.bin", $3F, $20
-
-data_DBF7FC:
-    .incbin "rom/DBF79D.bin", $5F, $20
-
-data_DBF81C:
-    .incbin "rom/DBF79D.bin", $7F, $12
-    .res 14, $FF
-
-data_DBF83C:
-    .res 32, $FF
-
-data_DBF85C:
-    .res 32, $FF
-
-data_DBF87C:
-    .res 32, $FF
-
-data_DBF89C:
-    .res 32, $FF
-
-data_DBF8BC:
-    .res 32, $FF
-
-data_DBF8DC:
-    .res 32, $FF
-
-data_DBF8FC:
-    .res 4, $FF
+    .incbin "rom/DBF79D.bin"
+    .res 210, $FF

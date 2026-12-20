@@ -26,7 +26,7 @@ C0:3962 head   X = subject, Y = source. A 8-bit, index 16-bit on return.
 C0:3989 head JSL form of Combat_PlaySound.
 C0:398D head Plays a sound effect: sound command 2 with operand A, $0F, 0 (JSL Sound_Command).
 C0:398D head   In: A = sound effect number. Expects DB = $7E or $00.
-C0:39A4 head Clamps the 24-bit value at goldWork to 9,999,999 ($98967F). A 8-bit in and out.
+C0:39A4 head Clamps the 24-bit value at numberWork to 9,999,999 ($98967F). A 8-bit in and out.
 C0:39CF head Adds to or subtracts from the party's gold. Far (JSL), entry Gold_AddOrSubtractEntry.
 C0:39CF head   In: A (16-bit) = amount, X = GOLD_SUBTRACT ($37) to subtract, anything else adds.
 C0:39CF head   Adding clamps at 9,999,999. Subtracting more than the party has leaves gold alone,

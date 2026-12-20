@@ -18,7 +18,7 @@ DOOR_MODE_TILES_FIRST       $05 DoorMode        # 5-$0A: sound, walk up, Door_Re
 DOOR_MODE_DIAGONAL_FIRST    $0B DoorMode        # $0B-$1D: walk in one of six directions, fast fade
 DOOR_MODE_WAIT              $1E DoorMode        # wait for the actor's walk timer, then fade
 DOOR_MODE_RESTART           $1F DoorMode        # the fade is running / done: restart the field loop when it ends
-# actor actionState
+# Actor::actionKind
 ACTION_SWING                $20 ActionKind      # uncharged attack (Actor_StartSwing)
 ACTION_CHARGED_ATTACK       $80 ActionKind      # charged attack (Actor_StartAttack)
 # charge gauge (chargeGauge low byte)

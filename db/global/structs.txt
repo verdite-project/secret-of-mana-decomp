@@ -43,9 +43,11 @@ struct Actor size=$200
   $44 1 entityFlags          # entity record flags (bit 7 from record byte 3)
   $45 1 height               # subtracted from screenY for the AI and effect position (Fx_GetActorPosition)
   $47 1 colorCycle2Delay     # high nibble: frames between colorCycle2 steps (AnimScript $B9), low nibble: countdown reloaded from it (Actor_StepPaletteCycle2) (ctx3-a)
+  $48 1 groundEffect         # ground effect byte of the cell stepped on: Actor_ApplyMove latches 7E:0004 here (and 7E:0005 in +$49) when it differs from lastGroundEffect; Actor_ApplyGroundEffects reads the high nibble (effect kind) / low nibble (parameter) and clears it after an event trigger; Actor_ClearMotionState clears it (sweep)
   $4A 1 returnTileFlag         # bit 7: stepped on a tile with attribute bit 4 (Party_MoveWithCollision); Field_ReturnToSavedMap reloads the saved map
   $4B 1 triggerTile          # tile number under the actor, compared with firstTriggerTile for door/event triggers
   $4C 1 groundTile           # attribute of the tile under the actor
+  $4D 1 lastGroundEffect     # last value latched into groundEffect; Actor_ApplyMove latches again only when the new value differs (sweep)
   $4F 1 effectColorSet       # colour set (D1:F600 record) shown while an effect runs (Actor_LoadEffectColorSet)
   $59 1 pendingHits           # bit n: opposing slot n (0-2 of the other side) landed a weapon hit this frame (Combat_ResolvePendingHits)
   $5A 1 struckMask            # bit n: this actor's weapon box already touched opposing slot n; the hit is counted once (C1:D14A, C2:052E/058F)

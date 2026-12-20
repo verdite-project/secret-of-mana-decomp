@@ -1,5 +1,5 @@
 # Small tables next to code (layout; see docs/modules/engine_6.md)
-C1:F3C9-C1:F3EA bytes cols=11        # copied to 7E:05D0 by sub_C1F2AC (40 bytes: the copy runs 7 bytes into the code after it)
+C1:F3C9-C1:F3EA bytes cols=11        # copied to 7E:05D0 by Field_CopyDialogueWindowHdma (40 bytes: the copy runs 7 bytes into the code after it)
 C1:F8DE-C1:F8E5 bytes cols=7         # DMA channel 7 registers: mode, B bus ($18 = VMDATAL), source C6:3000, size $1000
 C1:F9F2-C1:FA10 bytes cols=5         # World_VramFills: fill byte, VRAM address word, size word
 C1:FEE2-C1:FEF2 ptr16                # World_ObjectSpriteLists

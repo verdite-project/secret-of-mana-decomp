@@ -45,7 +45,7 @@ struct SetupObject size=$200
   $A3 2 paletteBase           # first colour row of the object (setupPaletteBase at spawn); bits 9-11 of the OAM attribute
   $A5 2 groundOffset          # added to y for the map and character collision tests
   $A7 2 shadowSize            # (name-n) nonzero: a shadow child follows the object (SetupObj_SpawnShadow, C2:3385); value = shadow sprite / size index; the shadow frees itself when it becomes 0
-  $A9 1 linkedSlot           # actor slot the ObjAnim_*Linked commands act on
+  $A9 1 targetSlot           # actor slot the object acts on: the ObjAnim_*Linked commands (reaction, ...) and the bosses aiming at the nearest character (same byte as BossObject::targetSlot; was linkedSlot)
   $AD 2 frameCounter          # counted up every update frame from the allocation on
   $B0 16 params               # handler parameters; children made by ObjAnim_SpawnChild get +0 parent record, +2 dx, +4 dy; ObjAnim_SetParam writes words here
   $C0 2 weaponBoxOffset       # signed x, y bytes from mapX, mapY - z/2

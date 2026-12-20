@@ -158,7 +158,7 @@ C1:463C-C1:4662 Y=FxRegWrite
 C1:4655-C1:4658 Y=FxRegWrite:freeList
 C1:464C-C1:4669 X=FxRegWrite
 C1:4691-C1:469C Y=FxRegWrite:freeList
-# sub_C12787: unreferenced stale copy of AI code (tier 3) of the shape of Ai_CallReaction's tail,
+# Unused_OldCopy_Ai_CommitCallDepth (C1:2787): unreferenced stale copy of AI code (tier 3) of the shape of Ai_CallReaction's tail,
 # which runs with Y = the actor record.
 C1:2787-C1:2791 Y=Actor
 

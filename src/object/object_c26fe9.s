@@ -728,7 +728,7 @@ MechRiderShot_Start:
 ; no action handler.
 MechRiderShot_Home:
     ldx z:<setupCurObject
-    lda a:SetupObject::linkedSlot,x
+    lda a:SetupObject::targetSlot,x
     jsr SetupObj_GetDirection8ToTarget
     ldx z:<setupCurObject
     sta a:BossObject::targetDir,x

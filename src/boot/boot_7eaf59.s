@@ -1547,9 +1547,10 @@ Spr_Update:
     pld
     rts
 
-; In: A = order, X = group. Stores the order in the group (+B) and its four objects
-; (A / 4) and marks the OAM order dirty (7F:02D0). Unreferenced.
-Spr_SetGroupOrder:
+; In: A = value, X = group. When A differs from SprGroup::kind (+$0B): stores A there, A / 4 in
+; SprObject::kind (+$0B, bits 0-1 = OAM priority) of the group's four objects, and sets
+; sprOrderDirty (7F:02D0). The order fields (+$09) are not written here. Unreferenced.
+Spr_SetGroupKind:
     phd
     php
     rep #$30

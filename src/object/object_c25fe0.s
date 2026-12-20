@@ -2151,7 +2151,7 @@ VampireShot_Start:
     stz a:SetupObject::z,x
     lda #$0001
     sta a:Actor::slotState,x
-    lda a:SetupObject::linkedSlot,x
+    lda a:SetupObject::targetSlot,x
     xba
     asl a
     clc
@@ -2166,7 +2166,7 @@ VampireShot_Start:
     lda #.loword(SetupObj_MoveAndTestMap)
     sta a:SetupObject::actionHandler,x
 
-; VampireShot state 1: every third frame re-aims at the target (linkedSlot) with
+; VampireShot state 1: every third frame re-aims at the target (targetSlot) with
 ; SetupObj_AccelerateInDirection (step 2, table DC:E440); draws at its map y; the carry of
 ; SetupObj_TestShotDone is returned (set = free).
 VampireShot_Home:
@@ -2177,7 +2177,7 @@ VampireShot_Home:
     cmp #$0003
     bcs @testDone
     stz a:SetupObject::params+2,x
-    lda a:SetupObject::linkedSlot,x
+    lda a:SetupObject::targetSlot,x
     jsr SetupObj_GetDirection8ToTarget
     ldx z:<setupCurObject
     sta a:BossObject::targetDir,x

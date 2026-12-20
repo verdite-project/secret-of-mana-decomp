@@ -230,7 +230,7 @@ Actor_ApplyGroundEffects:
     ror a
     sta z:moveSpeedY
 @readTileKind:
-    lda a:.loword(actors+72),x
+    lda a:.loword(actors+Actor::groundEffect),x
     sta z:groundEffectCopy
     and #$F0
     beq @selectAnimation
@@ -389,8 +389,8 @@ Actor_ApplyGroundEffects:
     stx z:eventOtherActor
     stz z:moveSpeedX
     stz a:.loword(actors+Actor::xSpeed),x
-    lda a:.loword(actors+72),x
-    stz a:.loword(actors+72),x
+    lda a:.loword(actors+Actor::groundEffect),x
+    stz a:.loword(actors+Actor::groundEffect),x
     pha
     and #$000F
     sta z:groundEventLow
@@ -1042,10 +1042,10 @@ Actor_ApplyMove:
     lda z:moveLayerFlags
     sta a:.loword(actors+Actor::layerFlags),x
     lda z:ram_7E0004
-    cmp a:.loword(actors+77),x
+    cmp a:.loword(actors+Actor::lastGroundEffect),x
     beq @stepX
-    sta a:.loword(actors+77),x
-    sta a:.loword(actors+72),x
+    sta a:.loword(actors+Actor::lastGroundEffect),x
+    sta a:.loword(actors+Actor::groundEffect),x
     lda z:ram_7E0005
     sta a:.loword(actors+73),x
 @stepX:
@@ -2287,7 +2287,7 @@ Object_InitMonsterFar:
     jsr Object_InitMonster
     rtl
 
-; Monster set-up for a new object: Stub_Stats_InitMonster with its type, weapon graphics,
+; Monster set-up for a new object: Stub_Stats_InitActor with its type, weapon graphics,
 ; Ai_StartFar. In: X = actor.
 Object_InitMonster:
     sep #$20

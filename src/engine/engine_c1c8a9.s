@@ -670,7 +670,7 @@ Camera_RestoreBackup:
     plb
     rtl
 
-; Far: restores cameraX/Y and drawnX/Y from cameraSaveState.
+; Far: restores cameraX1/Y1/X2/Y2 and drawnX1/Y1/X2/Y2 from cameraSaveState.
 Camera_RestoreSaved:
     sep #$20
     .a8

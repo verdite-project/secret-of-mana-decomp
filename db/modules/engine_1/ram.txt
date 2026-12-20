@@ -147,7 +147,7 @@
 7E:006A 1 altitudeCoast          scope=worldMap note=WorldMap_UpdateAltitude: bits 0-1 = last altitude button (1 = A, climbing; 2 = B, descending); after release +4 per frame, and each time it reaches altitudeCoastMask the step shrinks
 7E:006B 1 altitudeCoastMask      scope=worldMap note=4 on a press; shifted left each time the coast counter reaches it (slows the climb / descent to a stop); 0 = no coasting
 # --- World map perspective HDMA (ctx3-a). WorldMap_InitHdma copies WorldMap_HdmaSetup to 7E:0FD8 and
-# programs channels 0-5 (data_C2AD7A): 0 M7A and 3 M7D from 7E:0FD8, 1 M7B from 0FE2, 2 M7C from
+# programs channels 0-5 (WorldMap_HdmaChannelRegs): 0 M7A and 3 M7D from 7E:0FD8, 1 M7B from 0FE2, 2 M7C from
 # 0FEC, 4 BG1VOFS from 0FF6 (indirect, two writes), 5 COLDATA from 7E:0F00 (indirect, one write). Each
 # indirect table: $60 lines from $1n00, $FF (127 lines) from $1n02, $A0 (32 lines) from $0C00 + 64 * k;
 # WorldMap_NmiSetPpu sets the first count (horizon) and, from hdmaState bit 2, page $10/$0C (buffer 0)
@@ -177,3 +177,5 @@
 7E:1700 $100 perspRowLines1     in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint
 7E:0110 1 flightTargetCellX      note=target cell of a flight (x16 = pixels; WorldMap_CalcTargetDistance); Event_Trigger stores the word from Map_SpotsD00 byte 2 before Field_RequestWorldMapLanding (ctx3-a)
 7E:0111 1 flightTargetCellY      note=target cell y (ctx3-a)
+# sweep (ctx3-a item 7E:009E bit 4): WorldMap_UpdateAltitude is the only world-map user of the byte
+7E:009E 1 lowFlightViewSwitch    in=WorldMap_UpdateAltitude note=bit 4 set when descending below $2B in the perspective view starts the switch to the overhead view (WorldMap_StartViewFade); when a climb reaches $32 the bit is cleared and $10 (R, the view-toggle button of WorldMap_HandleButtons) is re-queued into controllerNewButtons, switching back
