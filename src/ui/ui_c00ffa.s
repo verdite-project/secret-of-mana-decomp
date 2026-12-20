@@ -1521,7 +1521,7 @@ Text_BuildGoldString:
     ldx #$0000
 @loc_C019A1:
     xba
-    lda a:$CC6A,x
+    lda a:.loword(gold),x
     sta a:.loword(goldDigits),y
     inx
     iny

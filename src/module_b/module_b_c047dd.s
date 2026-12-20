@@ -6,13 +6,19 @@
 
 .segment "BANK_C0"
 
-.export sub_C047DD, sub_C04860, sub_C048E6, sub_C049AA, sub_C04A0C, sub_C04A2D, sub_C04A53
-.export sub_C04A75, sub_C04AFF, sub_C04B7D, sub_C04BBE, sub_C04BF9, sub_C04C28, sub_C04CB8
-.export sub_C04D72, sub_C04EBC, sub_C04F1E, sub_C04F4F, sub_C04F7B, sub_C05437, sub_C054B2
-.export sub_C054E7, sub_C055EC, sub_C05745
+.export Stats_ClassifyActor, Stats_SetEquipPointers, Stats_GetWeaponLevel, Stats_ApplyWeapon
+.export Stats_ComputeCritical, Stats_ApplyArmorElements, Stats_ApplyMonsterElements
+.export Stats_ApplyArmor, Stats_ApplyWeaponBonuses, Stats_ApplyArmorBonuses, Stats_ClampAttributes
+.export Stats_ClampDerived, Party_ResetCombatState, Party_ReequipWeapons, Character_Init
+.export Combat_QueueDamageReaction, Combat_QueueMpLossReaction, Combat_QueueHealReaction
+.export Combat_ResolvePendingHits, Math_MulPercentFar, Math_Mul8x16Far, Item_ApplyEffect
+.export Stats_InitActor, Party_InitNewGame
 
-sub_C047DD:
-    lda a:$E180,x
+; Sets hitSound from the type record and rebuilds kindFlags from baseType (see
+; ACTOR_KIND_*); damageBonus = 7E:CFFC for characters, 7E:CFFB for monsters; orbs and
+; chests also get STATUS_FROZEN.
+Stats_ClassifyActor:
+    lda a:.loword(actors+Actor::typeId),x
     rep #$20
     .a16
     and #$00FF
@@ -25,11 +31,11 @@ sub_C047DD:
     .a8
     lda f:data_D0000F,x
     ldx z:$BD
-    sta a:$E1AF,x
-    lda a:$E1FB,x
+    sta a:.loword(actors+Actor::hitSound),x
+    lda a:.loword(actors+Actor::kindFlags),x
     and #$0E
-    sta a:$E1FB,x
-    lda a:$E1E7,x
+    sta a:.loword(actors+Actor::kindFlags),x
+    lda a:.loword(actors+Actor::baseType),x
     bmi @loc_C04841
     cmp #$2E
     beq @loc_C04810
@@ -39,47 +45,49 @@ sub_C047DD:
     beq @loc_C04810
     bra @loc_C04819
 @loc_C04810:
-    lda a:$E1FB,x
-    ora #$01
-    sta a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
+    ora #ACTOR_KIND_SHADOW_X
+    sta a:.loword(actors+Actor::kindFlags),x
     rts
 @loc_C04819:
     lda a:$CFFB
-    sta a:$E1E6,x
-    lda a:$E1E7,x
+    sta a:.loword(actors+Actor::damageBonus),x
+    lda a:.loword(actors+Actor::baseType),x
     cmp #$57
     bcc @loc_C0482F
-    lda a:$E1FB,x
-    ora #$40
-    sta a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
+    ora #ACTOR_KIND_BOSS
+    sta a:.loword(actors+Actor::kindFlags),x
 @loc_C0482E:
     rts
 @loc_C0482F:
     cmp #$55
     bcc @loc_C0482E
-    lda a:$E1FB,x
-    ora #$10
-    sta a:$E1FB,x
-    lda #$20
-    sta a:$E190,x
+    lda a:.loword(actors+Actor::kindFlags),x
+    ora #ACTOR_KIND_ORB_OR_CHEST
+    sta a:.loword(actors+Actor::kindFlags),x
+    lda #STATUS_FROZEN
+    sta a:.loword(actors+Actor::status),x
     rts
 @loc_C04841:
-    lda a:$E1E7,x
+    lda a:.loword(actors+Actor::baseType),x
     cmp #$83
     bcs @loc_C04857
-    lda a:$E1FB,x
-    ora #$80
-    sta a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
+    ora #ACTOR_KIND_CHARACTER
+    sta a:.loword(actors+Actor::kindFlags),x
     lda a:$CFFC
-    sta a:$E1E6,x
+    sta a:.loword(actors+Actor::damageBonus),x
     rts
 @loc_C04857:
-    lda a:$E1FB,x
-    ora #$20
-    sta a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
+    ora #ACTOR_KIND_NONCOMBAT
+    sta a:.loword(actors+Actor::kindFlags),x
     rts
 
-sub_C04860:
+; Sets armorRecordPtrs to the three armour records and (not for bosses)
+; weaponRecordPtr to weapon or weaponAlt; characters copy weapon byte 0 to weaponType.
+Stats_SetEquipPointers:
     .a8
     lda #$D0
     sta z:$CB
@@ -88,7 +96,7 @@ sub_C04860:
     sta z:$C2
     lda #$0A
     sta f:WRMPYA
-    lda a:$E1E0,x
+    lda a:.loword(actors+Actor::armor),x
     sta f:WRMPYB
     rep #$20
     .a16
@@ -99,7 +107,7 @@ sub_C04860:
     sta z:$C9
     sep #$20
     .a8
-    lda a:$E1E1,x
+    lda a:.loword(actors+Actor::armor+1),x
     sta f:WRMPYB
     rep #$20
     .a16
@@ -110,7 +118,7 @@ sub_C04860:
     sta z:$C6
     sep #$20
     .a8
-    lda a:$E1E2,x
+    lda a:.loword(actors+Actor::armor+2),x
     sta f:WRMPYB
     rep #$20
     .a16
@@ -121,17 +129,17 @@ sub_C04860:
     sta z:$C3
     sep #$20
     .a8
-    lda a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
     bit #$40
     beq @loc_C048B4
     rts
 @loc_C048B4:
     ldy z:$BD
-    lda a:$E1E4,x
+    lda a:.loword(actors+Actor::weaponType),x
     bpl @loc_C048BC
     iny
 @loc_C048BC:
-    lda a:$E1E8,y
+    lda a:.loword(actors+Actor::weapon),y
     sta f:WRMPYA
     lda #$0C
     sta f:WRMPYB
@@ -144,25 +152,27 @@ sub_C04860:
     sta z:$C0
     sep #$20
     .a8
-    lda a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
     bpl @loc_C048E5
     phy
     .i16
     ldy #$1000
     lda [$C0],y
     ply
-    sta a:$E1E4,x
+    sta a:.loword(actors+Actor::weaponType),x
 @loc_C048E5:
     rts
 
-sub_C048E6:
+; weaponLevel = the weaponLevels nibble of weaponType (characters) or of type 1. For
+; character 0 also computes manaSwordPower while the Mana Sword is out.
+Stats_GetWeaponLevel:
     .a8
     lda #$00
     xba
     stx z:$D0
-    lda a:$E1E4,x
+    lda a:.loword(actors+Actor::weaponType),x
     sta z:$D8
-    lda a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
     bmi @loc_C048F9
     lda #$01
     sta z:$D8
@@ -171,7 +181,7 @@ sub_C048E6:
     lsr a
     sta z:$D0
     ldy z:$D0
-    lda a:$E1C0,y
+    lda a:.loword(actors+Actor::weaponLevels),y
     sta z:$D4
     lda #$01
     bit z:$D8
@@ -183,29 +193,29 @@ sub_C048E6:
 @loc_C04913:
     lda z:$D4
     and #$0F
-    sta a:$E19C,x
+    sta a:.loword(actors+Actor::weaponLevel),x
     lda z:$BA
     beq @loc_C0491F
 @loc_C0491E:
     rts
 @loc_C0491F:
     stz a:$CC76
-    jsr sub_C0499A
+    jsr Stats_CheckManaSwordTimers
     bcc @loc_C0491E
-    lda a:$E1E4
+    lda a:.loword(actors+Actor::weaponType)
     cmp #$01
-    beq @loc_C0492F
+    beq @computeManaPower
     rts
-@loc_C0492F:
+@computeManaPower:
     lda #$80
-    sta a:$E195,x
+    sta a:.loword(actors+Actor::attackElement),x
     rep #$20
     .a16
     stz z:$A4
     .i16
     ldy #$0007
 @loc_C0493B:
-    lda a:$E1D0,y
+    lda a:.loword(actors+Actor::weaponExp),y
     and #$00FF
     clc
     adc z:$A4
@@ -237,7 +247,7 @@ sub_C048E6:
     lsr a
     php
     tay
-    lda a:$E1C0,y
+    lda a:.loword(actors+Actor::weaponLevels),y
     sta z:$A8
     plp
     bcs @loc_C04981
@@ -262,7 +272,8 @@ sub_C048E6:
     sta a:$CC76
     rts
 
-sub_C0499A:
+; Carry set when both Mana Magic timers are running.
+Stats_CheckManaSwordTimers:
     lda a:$CC79
     bne @loc_C049A1
     clc
@@ -276,8 +287,11 @@ sub_C0499A:
     sec
     rts
 
-sub_C049AA:
-    lda a:$E189,x
+; hitRate = weapon byte 7 + agility / 4 (99 at most), attackPower = byte 8 + strength,
+; attackStatus = bytes 9-10 (unless a saber or the Mana Sword is active),
+; attackSpecies = byte 5. Out: A = weapon type | weaponType bit 7.
+Stats_ApplyWeapon:
+    lda a:.loword(actors+Actor::agility),x
     lsr a
     lsr a
     sta z:$A4
@@ -293,30 +307,30 @@ sub_C049AA:
     bcc @loc_C049C1
     lda #$63
 @loc_C049C1:
-    sta a:$E197,x
+    sta a:.loword(actors+Actor::hitRate),x
     phy
     ldy #$1008
     lda [$C0],y
     ply
     clc
-    adc a:$E188,x
-    sta a:$E198,x
+    adc a:.loword(actors+Actor::strength),x
+    sta a:.loword(actors+Actor::attackPower),x
     rep #$20
     .a16
     lda a:$CC78
     sep #$20
     .a8
     bne @loc_C049F1
-    lda a:$E19D,x
+    lda a:.loword(actors+Actor::saberHits),x
     bne @loc_C049F1
-    stz a:$E195,x
+    stz a:.loword(actors+Actor::attackElement),x
     rep #$20
     .a16
     phy
     ldy #$1009
     lda [$C0],y
     ply
-    sta a:$E199,x
+    sta a:.loword(actors+Actor::attackStatus),x
     sep #$20
     .a8
 @loc_C049F1:
@@ -324,22 +338,23 @@ sub_C049AA:
     ldy #$1005
     lda [$C0],y
     ply
-    sta a:$E194,x
+    sta a:.loword(actors+Actor::attackSpecies),x
     phy
     ldy #$1000
     lda [$C0],y
     ply
     sta z:$A4
-    lda a:$E1E4,x
+    lda a:.loword(actors+Actor::weaponType),x
     and #$80
     ora z:$A4
     rts
 
-sub_C04A0C:
-    lda a:$E19C,x
+; criticalRate = 3 * weaponLevel + weapon byte 6, halved for weapon types above 4.
+Stats_ComputeCritical:
+    lda a:.loword(actors+Actor::weaponLevel),x
     asl a
     clc
-    adc a:$E19C,x
+    adc a:.loword(actors+Actor::weaponLevel),x
     sta z:$A4
     .i16
     ldy #$1006
@@ -348,22 +363,24 @@ sub_C04A0C:
     sta z:$A4
     .a8
     lda #$04
-    cmp a:$E1E4,x
+    cmp a:.loword(actors+Actor::weaponType),x
     bcs @loc_C04A27
     lsr z:$A4
 @loc_C04A27:
     lda z:$A4
-    sta a:$E196,x
+    sta a:.loword(actors+Actor::criticalRate),x
     rts
 
-sub_C04A2D:
+; Elements of the three armour pieces (byte 6, OR) -> resistMask high byte; their
+; opposite elements (pairs swapped) -> weakMask high byte.
+Stats_ApplyArmorElements:
     .i16
     ldy #$3ED6
     lda [$C9],y
     ora [$C6],y
     ora [$C3],y
-    sta a:$E1A3,x
-    stz a:$E1A2,x
+    sta a:.loword(actors+Actor::resistMask+1),x
+    stz a:.loword(actors+Actor::resistMask),x
     sta z:$A6
     asl a
     .a8
@@ -374,16 +391,17 @@ sub_C04A2D:
     and #$15
     ora z:$A4
     and #$3F
-    sta a:$E1A1,x
-    stz a:$E1A0,x
+    sta a:.loword(actors+Actor::weakMask+1),x
+    stz a:.loword(actors+Actor::weakMask),x
     rts
 
-sub_C04A53:
-    lda a:$E193,x
+; The same from baseElements for monsters.
+Stats_ApplyMonsterElements:
+    lda a:.loword(actors+Actor::baseElements),x
     sta z:$A6
-    sta a:$E1A3,x
-    lda a:$E192,x
-    stz a:$E1A2,x
+    sta a:.loword(actors+Actor::resistMask+1),x
+    lda a:.loword(actors+Actor::absorbFlags),x
+    stz a:.loword(actors+Actor::resistMask),x
     lda z:$A6
     asl a
     .a8
@@ -394,13 +412,16 @@ sub_C04A53:
     and #$15
     ora z:$A4
     and #$3F
-    sta a:$E1A1,x
+    sta a:.loword(actors+Actor::weakMask+1),x
     rts
 
-sub_C04A75:
+; Evade = agility / 4 + armour byte 2, magic evade = wisdom / 4 + byte 4, defence =
+; constitution + byte 1, magic defence = wisdom + byte 3, status protection = OR of
+; bytes 7-8 | STATUS_TRANSFORMED.
+Stats_ApplyArmor:
     .i16
     ldy #$3ED2
-    lda a:$E189,x
+    lda a:.loword(actors+Actor::agility),x
     lsr a
     lsr a
     clc
@@ -409,8 +430,8 @@ sub_C04A75:
     adc [$C6],y
     clc
     adc [$C3],y
-    sta a:$E1A4,x
-    lda a:$E18C,x
+    sta a:.loword(actors+Actor::evade),x
+    lda a:.loword(actors+Actor::wisdom),x
     lsr a
     lsr a
     ldy #$3ED4
@@ -420,13 +441,13 @@ sub_C04A75:
     adc [$C6],y
     clc
     adc [$C3],y
-    sta a:$E1A7,x
+    sta a:.loword(actors+Actor::magicEvade),x
     .a8
     lda #$00
     sta z:$A5
     sta z:$A7
     sta z:$A9
-    lda a:$E18A,x
+    lda a:.loword(actors+Actor::constitution),x
     sta z:$A4
     ldy #$3ED1
     lda [$C9],y
@@ -443,10 +464,10 @@ sub_C04A75:
     adc z:$A6
     clc
     adc z:$A8
-    sta a:$E1A5,x
+    sta a:.loword(actors+Actor::defense),x
     sep #$20
     .a8
-    lda a:$E18C,x
+    lda a:.loword(actors+Actor::wisdom),x
     sta z:$A4
     ldy #$3ED3
     lda [$C9],y
@@ -463,18 +484,19 @@ sub_C04A75:
     adc z:$A6
     clc
     adc z:$A8
-    sta a:$E1A8,x
+    sta a:.loword(actors+Actor::magicDefense),x
     ldy #$3ED7
     lda [$C9],y
     ora [$C6],y
     ora [$C3],y
     ora #$0800
-    sta a:$E1AA,x
+    sta a:.loword(actors+Actor::statusProtect),x
     sep #$20
     .a8
     rts
 
-sub_C04AFF:
+; Adds the 2-bit bonus codes of weapon bytes 1-2 (Stats_BonusValues) to the attributes.
+Stats_ApplyWeaponBonuses:
     .a8
     lda #$00
     xba
@@ -486,10 +508,10 @@ sub_C04AFF:
     ply
     and #$03
     tax
-    lda f:data_C04B79,x
+    lda f:Stats_BonusValues,x
     clc
-    adc a:$E188,y
-    sta a:$E188,y
+    adc a:.loword(actors+Actor::strength),y
+    sta a:.loword(actors+Actor::strength),y
     phy
     ldy #$1001
     lda [$C0],y
@@ -501,10 +523,10 @@ sub_C04AFF:
     lsr a
     lsr a
     tax
-    lda f:data_C04B79,x
+    lda f:Stats_BonusValues,x
     clc
-    adc a:$E189,y
-    sta a:$E189,y
+    adc a:.loword(actors+Actor::agility),y
+    sta a:.loword(actors+Actor::agility),y
     phy
     ldy #$1001
     lda [$C0],y
@@ -515,10 +537,10 @@ sub_C04AFF:
     lsr a
     and #$03
     tax
-    lda f:data_C04B79,x
+    lda f:Stats_BonusValues,x
     clc
-    adc a:$E18A,y
-    sta a:$E18A,y
+    adc a:.loword(actors+Actor::constitution),y
+    sta a:.loword(actors+Actor::constitution),y
     phy
     ldy #$1001
     lda [$C0],y
@@ -527,38 +549,41 @@ sub_C04AFF:
     lsr a
     and #$03
     tax
-    lda f:data_C04B79,x
+    lda f:Stats_BonusValues,x
     clc
-    adc a:$E18B,y
-    sta a:$E18B,y
+    adc a:.loword(actors+Actor::intelligence),y
+    sta a:.loword(actors+Actor::intelligence),y
     phy
     ldy #$1001
     lda [$C0],y
     ply
     and #$03
     tax
-    lda f:data_C04B79,x
+    lda f:Stats_BonusValues,x
     clc
-    adc a:$E18C,y
-    sta a:$E18C,y
+    adc a:.loword(actors+Actor::wisdom),y
+    sta a:.loword(actors+Actor::wisdom),y
     ldx z:$BD
     rts
 
-data_C04B79:
+Stats_BonusValues:
     .byte $00, $01, $05, $FB
 
-sub_C04B7D:
+; Stats_AddArmorBonusBits for each of the three armour records (byte 0).
+Stats_ApplyArmorBonuses:
     .i16
     ldy #$3ED0
     lda [$C9],y
-    jsr sub_C04B90
+    jsr Stats_AddArmorBonusBits
     lda [$C6],y
-    jsr sub_C04B90
+    jsr Stats_AddArmorBonusBits
     lda [$C3],y
-    jsr sub_C04B90
+    jsr Stats_AddArmorBonusBits
     rts
 
-sub_C04B90:
+; Armour byte 0 bits 4-1: +5 to strength .. intelligence (-2 instead while RAM $0040
+; bit 6 is set). In: A = armour byte 0.
+Stats_AddArmorBonusBits:
     sta z:$A4
     .a8
     lda #$04
@@ -567,57 +592,58 @@ sub_C04B90:
     sta z:$AA
     lda z:$A4
     bit a:$0040
-    beq @loc_C04BA5
+    beq @nextAttribute
     lda #$FE
     sta z:$AA
-@loc_C04BA5:
+@nextAttribute:
     lda z:$A4
     bit #$10
     beq @loc_C04BB4
     lda z:$AA
     clc
-    adc a:$E188,x
-    sta a:$E188,x
+    adc a:.loword(actors+Actor::strength),x
+    sta a:.loword(actors+Actor::strength),x
 @loc_C04BB4:
     asl z:$A4
     inx
     dec z:$A6
-    bne @loc_C04BA5
+    bne @nextAttribute
     ldx z:$BD
     rts
 
-sub_C04BBE:
-    lda a:$E190,x
+; Agility - 1/16 under STATUS_IMMOBILE, then the five attributes to 1-99.
+Stats_ClampAttributes:
+    lda a:.loword(actors+Actor::status),x
     .a8
     bit #$08
     beq @loc_C04BD7
-    lda a:$E189,x
+    lda a:.loword(actors+Actor::agility),x
     lsr a
     lsr a
     lsr a
     lsr a
     sta z:$A4
-    lda a:$E189,x
+    lda a:.loword(actors+Actor::agility),x
     sec
     sbc z:$A4
-    sta a:$E189,x
+    sta a:.loword(actors+Actor::agility),x
 @loc_C04BD7:
     lda #$05
     sta z:$A4
-@loc_C04BDB:
+@nextAttribute:
     lda #$63
-    cmp a:$E188,x
+    cmp a:.loword(actors+Actor::strength),x
     bcs @loc_C04BE5
-    sta a:$E188,x
+    sta a:.loword(actors+Actor::strength),x
 @loc_C04BE5:
     lda #$01
-    cmp a:$E188,x
+    cmp a:.loword(actors+Actor::strength),x
     bcc @loc_C04BEF
-    sta a:$E188,x
+    sta a:.loword(actors+Actor::strength),x
 @loc_C04BEF:
     inx
     dec z:$A4
-    bne @loc_C04BDB
+    bne @nextAttribute
     ldx z:$BD
     rts
 
@@ -625,38 +651,42 @@ sub_C04BF7:
     rep #$10
     .i16
 
-sub_C04BF9:
+; Defence and magic defence to 999, evade and magic evade to 99.
+Stats_ClampDerived:
     rep #$20
     .a16
     lda #$03E7
-    cmp a:$E1A8,x
+    cmp a:.loword(actors+Actor::magicDefense),x
     bcs @loc_C04C06
-    sta a:$E1A8,x
+    sta a:.loword(actors+Actor::magicDefense),x
 @loc_C04C06:
     lda #$03E7
-    cmp a:$E1A5,x
+    cmp a:.loword(actors+Actor::defense),x
     bcs @loc_C04C11
-    sta a:$E1A5,x
+    sta a:.loword(actors+Actor::defense),x
 @loc_C04C11:
     sep #$20
     .a8
     lda #$63
-    cmp a:$E1A4,x
+    cmp a:.loword(actors+Actor::evade),x
     bcs @loc_C04C1D
-    sta a:$E1A4,x
+    sta a:.loword(actors+Actor::evade),x
 @loc_C04C1D:
     lda #$63
-    cmp a:$E1A7,x
+    cmp a:.loword(actors+Actor::magicEvade),x
     bcs @loc_C04C27
-    sta a:$E1A7,x
+    sta a:.loword(actors+Actor::magicEvade),x
 @loc_C04C27:
     rts
 
-sub_C04C28:
+; Resets the pending changes and reactions of the three characters, copies
+; $00EE-$00F0 back to 7E:CC6D, recalculates them and gives dead ones reaction $2F.
+; Far, entry Party_ResetCombatStateEntry (called from the menu code).
+Party_ResetCombatState:
     phd
     phb
     php
-    jsr sub_C04518
+    jsr Stats_SelectActor
     rep #$20
     .a16
     .i16
@@ -664,27 +694,27 @@ sub_C04C28:
     stx z:$B4
     lda #$0003
     sta z:$B2
-@loc_C04C3A:
+@clearCharacter:
     lda #$0000
-    sta a:$E1F1,x
-    sta a:$E1F3,x
-    sta a:$E1F5,x
+    sta a:.loword(actors+Actor::pendingDamage),x
+    sta a:.loword(actors+Actor::pendingHeal),x
+    sta a:.loword(actors+Actor::pendingMpLoss),x
     sta a:$CC78,x
     sep #$20
     .a8
-    sta a:$E1E5,x
-    sta a:$E19D,x
-    sta a:$E175,x
+    sta a:.loword(actors+Actor::reaction),x
+    sta a:.loword(actors+Actor::saberHits),x
+    sta a:.loword(actors+Actor::hpChangeKind),x
     lda #$FF
-    sta a:$E1E5,x
-    sta a:$E1F0,x
+    sta a:.loword(actors+Actor::reaction),x
+    sta a:.loword(actors+Actor::weaponHitBy),x
     rep #$20
     .a16
     inc z:$B5
     inc z:$B5
     ldx z:$B4
     dec z:$B2
-    bne @loc_C04C3A
+    bne @clearCharacter
     sep #$20
     .a8
     lda a:$00EE
@@ -694,34 +724,36 @@ sub_C04C28:
     lda a:$00F0
     sta a:$CC6F
     ldx #$0000
-    jsl sub_C04530
+    jsl Stats_Recalculate
     ldx #$0200
-    jsl sub_C04530
+    jsl Stats_Recalculate
     ldx #$0400
-    jsl sub_C04530
+    jsl Stats_Recalculate
     ldx #$0000
     stx z:$B4
     ldy #$0003
-@loc_C04C99:
-    lda a:$E191,x
+@markKnockedOut:
+    lda a:.loword(actors+Actor::status+1),x
     bpl @loc_C04CAB
     lda #$2F
-    sta a:$E1E5,x
-    lda a:$E1B1,x
+    sta a:.loword(actors+Actor::reaction),x
+    lda a:.loword(actors+Actor::combatFlags),x
     ora #$08
-    sta a:$E1B1,x
+    sta a:.loword(actors+Actor::combatFlags),x
 @loc_C04CAB:
     inc z:$B5
     inc z:$B5
     ldx z:$B4
     dey
-    bne @loc_C04C99
+    bne @markKnockedOut
     plp
     plb
     pld
     rtl
 
-sub_C04CB8:
+; For each character, equips the owned weapon (weaponGrades) of its weaponType and
+; recalculates the three. Far, called by the event VM (after a forge).
+Party_ReequipWeapons:
     phd
     phb
     php
@@ -740,12 +772,12 @@ sub_C04CB8:
     stz z:$D1
     lda #$03
     sta z:$B0
-@loc_C04CD2:
+@nextCharacter:
     lda #$07
     sta z:$D0
-    lda a:$E1E4,y
+    lda a:.loword(actors+Actor::weaponType),y
     sta z:$AC
-@loc_C04CDB:
+@nextWeaponType:
     ldx z:$D0
     lda a:$CC54,x
     cmp #$FF
@@ -779,49 +811,52 @@ sub_C04CB8:
     .a8
     lda f:Stats_Weapons,x
     cmp z:$AC
-    beq @loc_C04D27
+    beq @found
 @loc_C04D21:
     dec z:$D0
-    bpl @loc_C04CDB
-    bra @loc_C04D4C
-@loc_C04D27:
+    bpl @nextWeaponType
+    bra @next
+@found:
     ldx z:$D0
     lda z:$A8
-    sta a:$E1E8,y
+    sta a:.loword(actors+Actor::weapon),y
     sta z:$A6
-    lda a:$E1FA,y
-    ora #$04
-    sta a:$E1FA,y
+    lda a:.loword(actors+Actor::refreshFlags),y
+    ora #REFRESH_STATS
+    sta a:.loword(actors+Actor::refreshFlags),y
     rep #$20
     .a16
-    lda a:$E190,y
+    lda a:.loword(actors+Actor::status),y
     bit #$C760
     sep #$20
     .a8
-    bne @loc_C04D4C
+    bne @next
     lda z:$A6
-    sta a:$E1E3,y
-    sta a:$E1E8,y
-@loc_C04D4C:
+    sta a:.loword(actors+Actor::attackRecord),y
+    sta a:.loword(actors+Actor::weapon),y
+@next:
     inc z:$CD
     inc z:$CD
     ldy z:$CC
     dec z:$B0
     beq @loc_C04D59
-    jmp @loc_C04CD2
+    jmp @nextCharacter
 @loc_C04D59:
     ldx #$0000
-    jsl sub_C04530
+    jsl Stats_Recalculate
     ldx #$0200
-    jsl sub_C04530
+    jsl Stats_Recalculate
     ldx #$0400
-    jsl sub_C04530
+    jsl Stats_Recalculate
     plp
     plb
     pld
     rtl
 
-sub_C04D72:
+; Creates character slot X / $200: clears the stat fields, type $80 + slot, level row,
+; full HP and MP, starting equipment (also added to the inventory through C0:6423).
+; In: X = record. Far, entry Character_InitEntry.
+Character_Init:
     phd
     phb
     php
@@ -836,7 +871,7 @@ sub_C04D72:
     pha
     plb
     stx z:$BD
-    jsr sub_C04E31
+    jsr Stats_ClearCombatFields
     ldx z:$BD
     sep #$20
     lda z:$BE
@@ -844,42 +879,42 @@ sub_C04D72:
     sta z:$BA
     clc
     adc #$80
-    sta a:$E180,x
-    sta a:$E1E7,x
-    jsr sub_C0464F
+    sta a:.loword(actors+Actor::typeId),x
+    sta a:.loword(actors+Actor::baseType),x
+    jsr Stats_LoadCharacterLevel
     rep #$20
     .a16
-    lda a:$E184,x
-    sta a:$E182,x
+    lda a:.loword(actors+Actor::hpMax),x
+    sta a:.loword(actors+Actor::hp),x
     lda #$0000
     sep #$20
     .a8
-    lda a:$E187,x
-    sta a:$E186,x
-    lda #$07
-    sta a:$E1FA,x
+    lda a:.loword(actors+Actor::mpMax),x
+    sta a:.loword(actors+Actor::mp),x
+    lda #REFRESH_TYPE | REFRESH_STATUS | REFRESH_STATS
+    sta a:.loword(actors+Actor::refreshFlags),x
     lda z:$BA
     asl a
     tax
     rep #$20
     .a16
-    lda f:data_C04E2B,x
+    lda f:Character_StartingEquipmentTable,x
     sta z:$B4
     tax
     ldy z:$BD
     sep #$20
     .a8
     lda #$80
-    sta a:$E1FB,y
+    sta a:.loword(actors+Actor::kindFlags),y
     lda f:Stub_Ui_Init,x
-    sta a:$E1E0,y
+    sta a:.loword(actors+Actor::armor),y
     lda f:Stub_Ui_Init+1,x
-    sta a:$E1E1,y
+    sta a:.loword(actors+Actor::armor+1),y
     lda f:Stub_Ui_Init+2,x
-    sta a:$E1E2,y
+    sta a:.loword(actors+Actor::armor+2),y
     lda f:Stub_Dialogue_Update,x
-    sta a:$E1E3,y
-    sta a:$E1E8,y
+    sta a:.loword(actors+Actor::attackRecord),y
+    sta a:.loword(actors+Actor::weapon),y
     inc z:$BA
     lda f:Stub_Ui_Init,x
     beq @loc_C04DF6
@@ -905,16 +940,19 @@ sub_C04D72:
     ldx z:$BA
     jsl sub_C06423
     ldx z:$BD
-    jsl sub_C04530
+    jsl Stats_Recalculate
     plp
     plb
     pld
     rtl
 
-data_C04E2B:
-    .byte $BD, $57, $C1, $57, $C5, $57
+Character_StartingEquipmentTable:
+    .addr .loword(Character_StartingEquipment)
+    .addr .loword(data_C057C1)
+    .addr .loword(data_C057C5)
 
-sub_C04E31:
+; Zeroes record bytes $170-$1FF; lastHitBy = $0F, weaponHitBy / reaction / $1FC = $FF.
+Stats_ClearCombatFields:
     phx
     rep #$20
     .a16
@@ -922,14 +960,14 @@ sub_C04E31:
     .i16
     ldy #$0009
 @loc_C04E3A:
-    sta a:$E170,x
-    sta a:$E182,x
-    sta a:$E194,x
-    sta a:$E1A6,x
-    sta a:$E1B8,x
-    sta a:$E1CA,x
-    sta a:$E1DC,x
-    sta a:$E1EE,x
+    sta a:.loword(actors+Actor::spellId),x
+    sta a:.loword(actors+Actor::hp),x
+    sta a:.loword(actors+Actor::attackSpecies),x
+    sta a:.loword(actors+Actor::defense+1),x
+    sta a:.loword(actors+Actor::wallCharges),x
+    sta a:.loword(actors+Actor::deathInfo),x
+    sta a:.loword(actors+Actor::magicExp+4),x
+    sta a:.loword(actors+Actor::statusApplied),x
     inx
     inx
     dey
@@ -938,36 +976,39 @@ sub_C04E31:
     .a8
     plx
     lda #$0F
-    sta a:$E1EC,x
+    sta a:.loword(actors+Actor::lastHitBy),x
     lda #$FF
-    sta a:$E1F0,x
-    sta a:$E1E5,x
+    sta a:.loword(actors+Actor::weaponHitBy),x
+    sta a:.loword(actors+Actor::reaction),x
     sta a:$E1FC,x
     rts
 
-sub_C04E6B:
-    jsr sub_C04E6F
+; JSL form of Combat_QueueMissReaction.
+Combat_QueueMissReactionFar:
+    jsr Combat_QueueMissReaction
     rtl
 
-sub_C04E6F:
+; Queues a random dodge reaction (0-2 + $0C, $11 for characters and Shadow X) unless a
+; reaction or HP change is pending or a $C57D status is set.
+Combat_QueueMissReaction:
     rep #$20
     .a16
-    lda a:$E190,x
+    lda a:.loword(actors+Actor::status),x
     bit #$C57D
     sep #$20
     .a8
     bne @loc_C04EA8
-    lda a:$E1E5,x
+    lda a:.loword(actors+Actor::reaction),x
     bmi @loc_C04E81
     rts
 @loc_C04E81:
-    lda a:$E175,x
+    lda a:.loword(actors+Actor::hpChangeKind),x
     bne @loc_C04EA8
-    jsr sub_C038A0
+    jsr Random_Next
     sta f:WRMPYA
     lda #$03
     sta f:WRMPYB
-    lda a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
     bit #$81
     bne @loc_C04E9E
     lda #$0C
@@ -977,26 +1018,29 @@ sub_C04E6F:
 @loc_C04EA0:
     clc
     adc f:RDMPYH
-    sta a:$E1E5,x
+    sta a:.loword(actors+Actor::reaction),x
 @loc_C04EA8:
     rts
 
-loc_C04EA9:
+; HP reached 0: reaction + 1, STATUS_FLINCH bit 1, flinchTimer $20.
+Combat_QueueKnockOutReaction:
     sep #$20
     .a8
     lda z:$A4
     inc a
-    sta a:$E1E5,x
+    sta a:.loword(actors+Actor::reaction),x
     lda #$02
-    sta a:$E190,x
+    sta a:.loword(actors+Actor::status),x
     lda #$20
-    sta a:$E1B4,x
+    sta a:.loword(actors+Actor::flinchTimer),x
     rts
 
-sub_C04EBC:
+; After damage: reaction ($08 monsters, $0D others, + 1 for more than hpMax / 4) and
+; STATUS_FLINCH 1 or 2 with flinchTimer max(damage / 8, 6) (1 for characters).
+Combat_QueueDamageReaction:
     rep #$20
     .a16
-    lda a:$E190,x
+    lda a:.loword(actors+Actor::status),x
     bit #$C578
     sep #$20
     .a8
@@ -1005,7 +1049,7 @@ sub_C04EBC:
     sta z:$AC
     lda #$0D
     sta z:$A4
-    lda a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
     bit #$81
     bne @loc_C04EDB
     lda #$08
@@ -1013,9 +1057,9 @@ sub_C04EBC:
 @loc_C04EDB:
     rep #$20
     .a16
-    lda a:$E182,x
-    beq loc_C04EA9
-    lda a:$E184,x
+    lda a:.loword(actors+Actor::hp),x
+    beq Combat_QueueKnockOutReaction
+    lda a:.loword(actors+Actor::hpMax),x
     lsr a
     lsr a
     sta z:$A8
@@ -1036,39 +1080,40 @@ sub_C04EBC:
 @loc_C04EFE:
     sta z:$AA
     lda z:$A4
-    jsr sub_C04F6E
-    lda a:$E190,x
+    jsr Combat_SetReaction
+    lda a:.loword(actors+Actor::status),x
     and #$FC
     ora z:$AC
-    sta a:$E190,x
-    lda a:$E1FB,x
+    sta a:.loword(actors+Actor::status),x
+    lda a:.loword(actors+Actor::kindFlags),x
     bpl @loc_C04F18
     lda #$01
     bra @loc_C04F1A
 @loc_C04F18:
     lda z:$AA
 @loc_C04F1A:
-    sta a:$E1B4,x
+    sta a:.loword(actors+Actor::flinchTimer),x
 @loc_C04F1D:
     rts
 
-sub_C04F1E:
+; Reaction after an MP loss (+1 when more than mpMax / 4); flinchTimer 3.
+Combat_QueueMpLossReaction:
     rep #$20
     .a16
-    lda a:$E190,x
+    lda a:.loword(actors+Actor::status),x
     bit #$C578
     sep #$20
     .a8
     bne @loc_C04F4E
     lda #$08
     sta z:$A4
-    lda a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
     bit #$81
     beq @loc_C04F39
     lda #$0D
     sta z:$A4
 @loc_C04F39:
-    lda a:$E187,x
+    lda a:.loword(actors+Actor::mpMax),x
     lsr a
     lsr a
     cmp z:$89
@@ -1076,72 +1121,77 @@ sub_C04F1E:
     inc z:$A4
 @loc_C04F44:
     lda z:$A4
-    jsr sub_C04F6E
+    jsr Combat_SetReaction
     lda #$03
-    sta a:$E1B4,x
+    sta a:.loword(actors+Actor::flinchTimer),x
 @loc_C04F4E:
     rts
 
-sub_C04F4F:
+; Reaction after healing ($12 monsters, $2B characters).
+Combat_QueueHealReaction:
     rep #$20
     .a16
-    lda a:$E190,x
+    lda a:.loword(actors+Actor::status),x
     bit #$C578
     sep #$20
     .a8
     bne @loc_C04F67
-    lda a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
     bit #$81
     bne @loc_C04F68
     lda #$12
-    jsr sub_C04F6E
+    jsr Combat_SetReaction
 @loc_C04F67:
     rts
 @loc_C04F68:
     lda #$2B
-    jsr sub_C04F6E
+    jsr Combat_SetReaction
     rts
 
-sub_C04F6E:
+; reaction = A unless an HP change is still being shown.
+Combat_SetReaction:
     pha
-    lda a:$E175,x
+    lda a:.loword(actors+Actor::hpChangeKind),x
     beq @loc_C04F76
     pla
     rts
 @loc_C04F76:
     pla
-    sta a:$E1E5,x
+    sta a:.loword(actors+Actor::reaction),x
     rts
 
-sub_C04F7B:
-    lda a:$E191,x
+; Resolves the weapon hits recorded in pendingHits of the subject: for each opposing
+; slot whose bit is set and that is alive, rolls the hit; a hit computes the species
+; factor, the damage and the inflicted status; a miss queues a dodge reaction. Far.
+Combat_ResolvePendingHits:
+    lda a:.loword(actors+Actor::status+1),x
     .a8
     bit #$04
     bne @loc_C04F8C
-    ldy a:$E182,x
+    ldy a:.loword(actors+Actor::hp),x
     beq @loc_C04F8C
-    lda a:$E059,x
+    lda a:.loword(actors+Actor::pendingHits),x
     bne @loc_C04F90
 @loc_C04F8C:
-    stz a:$E059,x
+    stz a:.loword(actors+Actor::pendingHits),x
     rtl
 @loc_C04F90:
     sta z:$92
-    stz a:$E059,x
-    jsr sub_C04FED
+    stz a:.loword(actors+Actor::pendingHits),x
+    jsr Combat_GetDefense
     lda #$02
     sta z:$93
     stz z:$83
-@loc_C04F9E:
+@nextAttacker:
     lsr z:$92
     bcs @loc_C04FA9
     dec z:$93
-    bpl @loc_C04F9E
+    bpl @nextAttacker
     jmp @loc_C04FE8
 @loc_C04FA9:
     lda #$05
     sta z:$A4
-    lda a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
     bmi @loc_C04FB6
     lda #$02
     sta z:$A4
@@ -1155,34 +1205,36 @@ sub_C04F7B:
     ldy z:$83
     rep #$20
     .a16
-    lda a:$E182,y
+    lda a:.loword(actors+Actor::hp),y
     sep #$20
     .a8
-    beq @loc_C04FE4
-    jsr sub_C0505B
-    bcc @loc_C04FE0
+    beq @next
+    jsr Combat_RollHit
+    bcc @missed
     lda z:$82
-    sta a:$E1F0,x
-    jsr sub_C050CA
-    jsr sub_C0514B
-    jsr sub_C05119
-    bra @loc_C04FE4
-@loc_C04FE0:
-    jsl sub_C04E6B
-@loc_C04FE4:
+    sta a:.loword(actors+Actor::weaponHitBy),x
+    jsr Combat_CheckSpecies
+    jsr Combat_ComputeDamage
+    jsr Combat_RollStatus
+    bra @next
+@missed:
+    jsl Combat_QueueMissReactionFar
+@next:
     dec z:$93
-    bpl @loc_C04F9E
+    bpl @nextAttacker
 @loc_C04FE8:
-    jsl sub_C8E301
+    jsl Combat_ApplyStatus
     rtl
 
-sub_C04FED:
-    lda a:$E1A4,x
+; hitEvade = evade +/- 1/4 (BUFF_EVADE_*), at most 99; hitDefense = defence +/- 1/4
+; (BUFF_DEFENSE_*), / 4 under STATUS_PYGMY, at most 999. X = target.
+Combat_GetDefense:
+    lda a:.loword(actors+Actor::evade),x
     sta z:$8E
     lsr a
     lsr a
     sta z:$A6
-    lda a:$E1B0,x
+    lda a:.loword(actors+Actor::buffs),x
     .a8
     bit #$04
     beq @loc_C05006
@@ -1206,12 +1258,12 @@ sub_C04FED:
 @loc_C05019:
     rep #$20
     .a16
-    lda a:$E1A5,x
+    lda a:.loword(actors+Actor::defense),x
     sta z:$87
     lsr a
     lsr a
     sta z:$AE
-    lda a:$E1B0,x
+    lda a:.loword(actors+Actor::buffs),x
     bit #$0001
     beq @loc_C05035
     lda z:$87
@@ -1227,7 +1279,7 @@ sub_C04FED:
     sbc z:$AE
     sta z:$87
 @loc_C05041:
-    lda a:$E191,x
+    lda a:.loword(actors+Actor::status+1),x
     bit #$0002
     beq @loc_C0504F
     lda z:$87
@@ -1244,10 +1296,13 @@ sub_C04FED:
     .a8
     rts
 
-sub_C0505B:
-    lda a:$E197,y
+; Hit roll. hitChance = attacker's hitRate (- 1/16 under STATUS_TANGLED, +/- 1/4 by
+; BUFF_HIT_*, 99 at most, halved while field $1ED is set). Y = attacker.
+; Out: carry set (hit) when hitChance >= evade / 2 + random(evade / 2).
+Combat_RollHit:
+    lda a:.loword(actors+Actor::hitRate),y
     sta z:$8D
-    lda a:$E190,y
+    lda a:.loword(actors+Actor::status),y
     .a8
     bit #$04
     beq @loc_C05076
@@ -1265,7 +1320,7 @@ sub_C0505B:
     lsr a
     lsr a
     sta z:$A6
-    lda a:$E1B0,y
+    lda a:.loword(actors+Actor::buffs),y
     bit #$10
     beq @loc_C0508A
     lda z:$8D
@@ -1292,7 +1347,7 @@ sub_C0505B:
     lsr a
     sta z:$8D
 @loc_C050A7:
-    jsl sub_C0389C
+    jsl Random_NextLong
     sta f:WRMPYA
     lda z:$8E
     lsr a
@@ -1310,11 +1365,13 @@ sub_C0505B:
     cmp z:$A4
     rts
 
-sub_C050CA:
+; damageMultiplier from attackSpecies/attackElement against the target's resistMask (1)
+; and weakMask (4), else 2. Counts down the attacker's saberHits; at 0 removes the saber.
+Combat_CheckSpecies:
     rep #$20
     .a16
-    lda a:$E194,x
-    bit a:$E1A2,x
+    lda a:.loword(actors+Actor::attackSpecies),x
+    bit a:.loword(actors+Actor::resistMask),x
     beq @loc_C050DC
     sep #$20
     .a8
@@ -1322,7 +1379,7 @@ sub_C050CA:
     sta z:$8F
     bra @loc_C050EF
 @loc_C050DC:
-    bit a:$E1A0,x
+    bit a:.loword(actors+Actor::weakMask),x
     beq @loc_C050E9
     sep #$20
     lda #$04
@@ -1333,165 +1390,174 @@ sub_C050CA:
     lda #$02
     sta z:$8F
 @loc_C050EF:
-    lda a:$E19D,y
+    lda a:.loword(actors+Actor::saberHits),y
     beq @loc_C05118
     dec a
-    sta a:$E19D,y
+    sta a:.loword(actors+Actor::saberHits),y
     beq @loc_C050FB
     rts
 @loc_C050FB:
-    lda a:$E1AE,y
+    lda a:.loword(actors+Actor::saberPower),y
     and #$F0
-    sta a:$E1AE,y
+    sta a:.loword(actors+Actor::saberPower),y
     phy
     phx
     tyx
-    jsl sub_C04530
-    jsl sub_C058B9
+    jsl Stats_Recalculate
+    jsl BattleMsg_QueueMagicFaded
     plx
     ply
-    lda a:$E1FA,y
+    lda a:.loword(actors+Actor::refreshFlags),y
     ora #$04
-    sta a:$E1FA,y
+    sta a:.loword(actors+Actor::refreshFlags),y
 @loc_C05118:
     rts
 
-sub_C05119:
-    lda a:$E190,x
+; Wakes the target (STATUS_UNCONSCIOUS); if the attack's status is not in statusProtect,
+; random(100) < statusChance and damage is pending, sets inflictStatus.
+Combat_RollStatus:
+    lda a:.loword(actors+Actor::status),x
     .a8
     bit #$10
     beq @loc_C05125
     and #$EF
-    sta a:$E190,x
+    sta a:.loword(actors+Actor::status),x
 @loc_C05125:
     rep #$20
     .a16
-    lda a:$E199,y
-    bit a:$E1AA,x
+    lda a:.loword(actors+Actor::attackStatus),y
+    bit a:.loword(actors+Actor::statusProtect),x
     bne @loc_C05148
     sep #$20
     .a8
     lda #$64
-    jsl sub_C03884
-    cmp a:$E1F7,y
+    jsl Random_BelowFar
+    cmp a:.loword(actors+Actor::statusChance),y
     bcs @loc_C05148
     rep #$20
     .a16
-    lda a:$E1F1,x
+    lda a:.loword(actors+Actor::pendingDamage),x
     beq @loc_C05148
-    lda a:$E199,y
+    lda a:.loword(actors+Actor::attackStatus),y
     sta z:$9A
 @loc_C05148:
     sep #$20
     .a8
     rts
 
-sub_C0514B:
-    lda a:$E1BF,x
+; Damage of a weapon hit (X = target, Y = attacker): attack, defence roll, critical,
+; barrier; no damage gives a dodge reaction (and a "0" for monsters). A moon saber
+; moves the damage to the attacker's pendingHeal (reversed by absorbFlags bit 5).
+Combat_ComputeDamage:
+    lda a:.loword(actors+Actor::barrierReduction),x
     sta z:$90
     lda z:$82
-    sta a:$E1EC,x
+    sta a:.loword(actors+Actor::lastHitBy),x
     rep #$20
     .a16
     lda z:$87
     sta z:$94
     sep #$20
     .a8
-    jsr sub_C051E7
-    jsr sub_C052E7
-    jsr sub_C0532C
-    jsr sub_C0541B
+    jsr Combat_ComputeAttackDamage
+    jsr Combat_RollDefense
+    jsr Combat_ApplyCriticalOrCharge
+    jsr Combat_ApplyBarrier
     rep #$20
     .a16
     lda z:$89
     sec
     sbc z:$94
     beq @loc_C05174
-    bpl @loc_C0519A
+    bpl @dealDamage
 @loc_C05174:
     sep #$20
     .a8
-    jsl sub_C04E6B
-    lda a:$E1FB,x
+    jsl Combat_QueueMissReactionFar
+    lda a:.loword(actors+Actor::kindFlags),x
     bpl @loc_C05180
     rts
 @loc_C05180:
     rep #$20
     .a16
-    lda a:$E1F1,x
+    lda a:.loword(actors+Actor::pendingDamage),x
     sep #$20
     .a8
     bne @loc_C05199
-    lda a:$E175,x
+    lda a:.loword(actors+Actor::hpChangeKind),x
     bne @loc_C05199
-    stz a:$E17B,x
-    stz a:$E17C,x
-    lda #$D0
-    sta a:$E175,x
+    stz a:.loword(actors+Actor::hpChangeValue),x
+    stz a:.loword(actors+Actor::hpChangeValue+1),x
+    lda #HP_CHANGE_HP_LOST
+    sta a:.loword(actors+Actor::hpChangeKind),x
 @loc_C05199:
     rts
-@loc_C0519A:
+@dealDamage:
     sta z:$89
-    lda a:$E195,y
+    lda a:.loword(actors+Actor::attackElement),y
     .a16
     bit #$0040
-    beq @loc_C051DB
-    lda a:$E192,x
+    beq @plainDamage
+    lda a:.loword(actors+Actor::absorbFlags),x
     bit #$0020
     bne @loc_C051C0
     lda z:$89
     clc
-    adc a:$E1F1,x
-    sta a:$E1F1,x
+    adc a:.loword(actors+Actor::pendingDamage),x
+    sta a:.loword(actors+Actor::pendingDamage),x
     lda z:$89
     clc
-    adc a:$E1F3,y
-    sta a:$E1F3,y
+    adc a:.loword(actors+Actor::pendingHeal),y
+    sta a:.loword(actors+Actor::pendingHeal),y
     bra @loc_C051E4
 @loc_C051C0:
     lda z:$89
     clc
-    adc a:$E1F1,y
-    sta a:$E1F1,y
+    adc a:.loword(actors+Actor::pendingDamage),y
+    sta a:.loword(actors+Actor::pendingDamage),y
     lda z:$89
     clc
-    adc a:$E1F3,x
-    sta a:$E1F3,x
+    adc a:.loword(actors+Actor::pendingHeal),x
+    sta a:.loword(actors+Actor::pendingHeal),x
     sep #$20
     .a8
     lda z:$82
-    sta a:$E1EC,y
+    sta a:.loword(actors+Actor::lastHitBy),y
     bra @loc_C051E4
-@loc_C051DB:
+@plainDamage:
     lda z:$89
     clc
-    adc a:$E1F1,x
-    sta a:$E1F1,x
+    adc a:.loword(actors+Actor::pendingDamage),x
+    sta a:.loword(actors+Actor::pendingDamage),x
 @loc_C051E4:
     sep #$20
     rts
 
-sub_C051E7:
+; Raw damage: attackPower * (2 * attackLevel + 4) / 4 (manaSwordPower added for
+; character 0), +/- 1/4 by BUFF_ATTACK_*, saber bonus, * damageMultiplier / 2, 999 at
+; most (1 under STATUS_PYGMY); then a hit-rate roll adds damageBonus^2 + random or
+; scales by hitChance %.
+Combat_ComputeAttackDamage:
     lda z:$82
     bne @loc_C051F7
     lda a:$CC76
     beq @loc_C051F7
     clc
-    adc a:$E19B,y
-    sta a:$E19B,y
+    adc a:.loword(actors+Actor::attackLevel),y
+    sta a:.loword(actors+Actor::attackLevel),y
 @loc_C051F7:
-    lda a:$E198,y
+    lda a:.loword(actors+Actor::attackPower),y
     sta z:$D4
     stz z:$D5
     sep #$20
     .a8
-    lda a:$E19B,y
+    lda a:.loword(actors+Actor::attackLevel),y
     asl a
     sta z:$9D
     clc
     adc #$04
     sta z:$D0
-    jsr sub_C054B6
+    jsr Math_Mul8x16
     rep #$20
     .a16
     lda z:$CC
@@ -1502,7 +1568,7 @@ sub_C051E7:
     lsr a
     lsr a
     sta z:$AE
-    lda a:$E1B0,y
+    lda a:.loword(actors+Actor::buffs),y
     bit #$0080
     beq @loc_C0522F
     lda z:$89
@@ -1520,7 +1586,7 @@ sub_C051E7:
 @loc_C0523B:
     sep #$20
     .a8
-    lda a:$E1AE,y
+    lda a:.loword(actors+Actor::saberPower),y
     and #$0F
     beq @loc_C05261
     sta z:$A4
@@ -1558,7 +1624,7 @@ sub_C051E7:
     lda #$03E7
 @loc_C0527D:
     sta z:$89
-    lda a:$E191,y
+    lda a:.loword(actors+Actor::status+1),y
     bit #$0002
     beq @loc_C0528C
     lda #$0001
@@ -1567,10 +1633,10 @@ sub_C051E7:
     sep #$20
     .a8
     lda #$65
-    jsl sub_C03884
+    jsl Random_BelowFar
     cmp z:$8D
-    bcs @loc_C052C5
-    lda a:$E1E6,y
+    bcs @scaleByHitRate
+    lda a:.loword(actors+Actor::damageBonus),y
     sta f:WRMPYA
     sta f:WRMPYB
     nop
@@ -1588,14 +1654,14 @@ sub_C051E7:
     lsr a
     sep #$20
     .a8
-    jsl sub_C03884
+    jsl Random_BelowFar
     rep #$20
     .a16
     and #$00FF
     clc
     adc z:$89
     bra @loc_C052D8
-@loc_C052C5:
+@scaleByHitRate:
     lda z:$8D
     sta z:$A6
     rep #$20
@@ -1603,7 +1669,7 @@ sub_C051E7:
     sta z:$A8
     sep #$20
     .a8
-    jsr sub_C0543B
+    jsr Math_MulPercent
     rep #$20
     .a16
     lda z:$A4
@@ -1618,10 +1684,12 @@ sub_C051E7:
     .a8
     rts
 
-sub_C052E7:
+; Defence roll: random(100) < evade adds random(defence / 16), else defence * 5/4 *
+; evade %. Result in defenseRoll (999 at most).
+Combat_RollDefense:
     .a8
     lda #$64
-    jsl sub_C03884
+    jsl Random_BelowFar
     cmp z:$8E
     rep #$20
     .a16
@@ -1633,7 +1701,7 @@ sub_C052E7:
     lsr a
     sep #$20
     .a8
-    jsl sub_C03884
+    jsl Random_BelowFar
     rep #$20
     .a16
     and #$00FF
@@ -1651,7 +1719,7 @@ sub_C052E7:
     .a8
     lda z:$8E
     sta z:$A6
-    jsr sub_C0543B
+    jsr Math_MulPercent
     rep #$20
     .a16
     lda z:$A4
@@ -1665,21 +1733,24 @@ sub_C052E7:
     .a8
     rts
 
-sub_C0532C:
-    lda a:$E1AE,y
+; Critical: a guaranteed hit from saberPower's high nibble, or random < criticalRate
+; (doubled on an unconscious target, + 10 for character 1, + 5 for the others) doubles
+; damage and queues "gets whacked"; while field $1ED is set the charged formula is used.
+Combat_ApplyCriticalOrCharge:
+    lda a:.loword(actors+Actor::saberPower),y
     .a8
     bit #$F0
     bne @loc_C0536A
     lda a:$E1ED,y
-    bne @loc_C05381
-    lda a:$E196,y
+    bne @chargedAttack
+    lda a:.loword(actors+Actor::criticalRate),y
     sta z:$A4
-    lda a:$E190,x
+    lda a:.loword(actors+Actor::status),x
     bit #$10
     beq @loc_C05346
     asl z:$A4
 @loc_C05346:
-    lda a:$E1FB,y
+    lda a:.loword(actors+Actor::kindFlags),y
     bpl @loc_C05361
     lda z:$82
     cmp #$01
@@ -1695,17 +1766,17 @@ sub_C0532C:
     adc #$05
     sta z:$A4
 @loc_C05361:
-    jsl sub_C0389C
+    jsl Random_NextLong
     cmp z:$A4
-    bcc @loc_C05372
+    bcc @critical
     rts
 @loc_C0536A:
     sec
     sbc #$10
-    sta a:$E1AE,y
-    bra @loc_C05372
-@loc_C05372:
-    jsl sub_C05990
+    sta a:.loword(actors+Actor::saberPower),y
+    bra @critical
+@critical:
+    jsl BattleMsg_QueueCritical
     ldx z:$85
     ldy z:$83
     rep #$20
@@ -1714,7 +1785,7 @@ sub_C0532C:
     sep #$20
     .a8
     rts
-@loc_C05381:
+@chargedAttack:
     rep #$20
     .a16
     lsr z:$89
@@ -1724,7 +1795,7 @@ sub_C0532C:
     .a8
     stz z:$CE
     stz z:$DA
-    lda a:$E189,y
+    lda a:.loword(actors+Actor::agility),y
     sta z:$AC
     lda #$63
     sec
@@ -1806,10 +1877,11 @@ sub_C0532C:
     .a8
     rts
 
-sub_C0541B:
-    lda a:$E1B1,x
+; Under COMBAT_FLAG_BARRIER subtracts barrierCut from the damage, defence roll 0.
+Combat_ApplyBarrier:
+    lda a:.loword(actors+Actor::combatFlags),x
     .a8
-    bit #$10
+    bit #COMBAT_FLAG_BARRIER
     beq @loc_C05436
     rep #$20
     .a16
@@ -1826,11 +1898,13 @@ sub_C0541B:
 @loc_C05436:
     rts
 
-sub_C05437:
-    jsr sub_C0543B
+; JSL form of Math_MulPercent.
+Math_MulPercentFar:
+    jsr Math_MulPercent
     rtl
 
-sub_C0543B:
+; dA4 = dA6 (8-bit) * dA8 (16-bit) / 100.
+Math_MulPercent:
     stz z:$CE
     lda z:$A6
     sta f:WRMPYA
@@ -1901,11 +1975,13 @@ sub_C0543B:
     .a8
     rts
 
-sub_C054B2:
-    jsr sub_C054B6
+; JSL form of Math_Mul8x16.
+Math_Mul8x16Far:
+    jsr Math_Mul8x16
     rtl
 
-sub_C054B6:
+; dCC (24-bit) = dD0 (8-bit) * dD4 (16-bit).
+Math_Mul8x16:
     lda z:$D0
     sta f:WRMPYA
     lda z:$D4
@@ -1934,7 +2010,10 @@ sub_C054B6:
     .a8
     rts
 
-sub_C054E7:
+; Uses item A (0-12) on actor X: hitCooldown $10, combatEvents bit 6, clears pending
+; damage and hits, then jumps through Item_EffectHandlers with X = item * 16 (item
+; record D0:4150) and Y = actor. Far, entry Item_ApplyEffectEntry.
+Item_ApplyEffect:
     phd
     phb
     php
@@ -1953,144 +2032,156 @@ sub_C054E7:
     pha
     plb
     lda #$10
-    sta a:$E1F8,x
+    sta a:.loword(actors+Actor::hitCooldown),x
     lda z:$80
     ora #$40
     sta z:$80
     lda z:$AC
     asl a
     txy
-    stz a:$E1F1,x
-    stz a:$E1F2,x
-    stz a:$E059,x
+    stz a:.loword(actors+Actor::pendingDamage),x
+    stz a:.loword(actors+Actor::pendingDamage+1),x
+    stz a:.loword(actors+Actor::pendingHits),x
     tax
     asl a
     asl a
     asl a
-    jmp (.loword(data_C0551C),x)
+    jmp (.loword(Item_EffectHandlers),x)
 
-data_C0551C:
-    .addr .loword(sub_C05536)
-    .addr .loword(sub_C05536)
-    .addr .loword(sub_C05550)
-    .addr .loword(sub_C0555A)
-    .addr .loword(sub_C05573)
-    .addr .loword(sub_C05593)
-    .addr .loword(sub_C0554C)
-    .addr .loword(sub_C0554C)
-    .addr .loword(sub_C055B2)
-    .addr .loword(sub_C055CA)
-    .addr .loword(sub_C055E1)
-    .addr .loword(sub_C0554C)
-    .addr .loword(sub_C0554C)
+Item_EffectHandlers:
+    .addr .loword(Item_RestoreHp)
+    .addr .loword(Item_RestoreHp)
+    .addr .loword(Item_RestoreAllHp)
+    .addr .loword(Item_RestoreMp)
+    .addr .loword(Item_CureStatus)
+    .addr .loword(Item_Revive)
+    .addr .loword(Item_EffectDone)
+    .addr .loword(Item_EffectDone)
+    .addr .loword(Item_ToggleMoogle)
+    .addr .loword(Item_TogglePygmy)
+    .addr .loword(Item_SetBarrel)
+    .addr .loword(Item_EffectDone)
+    .addr .loword(Item_EffectDone)
 
-sub_C05536:
+; pendingHeal += item byte 2 (alive targets only).
+Item_RestoreHp:
     tax
     rep #$20
     .a16
-    lda a:$E182,y
-    beq sub_C0554C
+    lda a:.loword(actors+Actor::hp),y
+    beq Item_EffectDone
     lda f:data_D04152,x
     and #$00FF
     clc
-    adc a:$E1F3,y
-    sta a:$E1F3,y
+    adc a:.loword(actors+Actor::pendingHeal),y
+    sta a:.loword(actors+Actor::pendingHeal),y
 
-sub_C0554C:
+; Shared exit of the item handlers (also the handler of items with no effect here).
+Item_EffectDone:
     plp
     plb
     pld
     rtl
 
-sub_C05550:
+; pendingHeal = hpMax.
+Item_RestoreAllHp:
     rep #$20
     .a16
-    lda a:$E184,y
-    sta a:$E1F3,y
-    bra sub_C0554C
+    lda a:.loword(actors+Actor::hpMax),y
+    sta a:.loword(actors+Actor::pendingHeal),y
+    bra Item_EffectDone
 
-sub_C0555A:
+; pendingMpGain += item byte 2 (alive targets only).
+Item_RestoreMp:
     rep #$20
     .a16
     tax
-    lda a:$E182,y
-    beq sub_C0554C
+    lda a:.loword(actors+Actor::hp),y
+    beq Item_EffectDone
     sep #$20
     .a8
     lda f:data_D04152,x
     and #$FF
     clc
-    adc a:$E1F6,y
-    sta a:$E1F6,y
-    bra sub_C0554C
+    adc a:.loword(actors+Actor::pendingMpGain),y
+    sta a:.loword(actors+Actor::pendingMpGain),y
+    bra Item_EffectDone
 
-sub_C05573:
+; Ends every status timer (set to 1) and clears the status except STATUS_DEAD.
+Item_CureStatus:
     .a8
     lda #$01
-    sta a:$E1B2,y
-    sta a:$E1B3,y
-    sta a:$E1B4,y
-    sta a:$E1B5,y
-    sta a:$E1B6,y
+    sta a:.loword(actors+Actor::immobileTimer),y
+    sta a:.loword(actors+Actor::confusionTimer),y
+    sta a:.loword(actors+Actor::flinchTimer),y
+    sta a:.loword(actors+Actor::formTimer),y
+    sta a:.loword(actors+Actor::poisonTimer),y
     lda #$00
-    sta a:$E190,y
-    lda a:$E191,y
+    sta a:.loword(actors+Actor::status),y
+    lda a:.loword(actors+Actor::status+1),y
     and #$80
-    sta a:$E191,y
+    sta a:.loword(actors+Actor::status+1),y
 
 loc_C05591:
-    bra sub_C0554C
+    bra Item_EffectDone
 
-sub_C05593:
-    lda a:$E191,y
+; Clears STATUS_DEAD, HP = hpMax, clears the pending damage and MP loss.
+Item_Revive:
+    lda a:.loword(actors+Actor::status+1),y
     .a8
     and #$7F
-    sta a:$E191,y
+    sta a:.loword(actors+Actor::status+1),y
     rep #$20
     .a16
-    lda a:$E184,y
-    sta a:$E1F3,y
-    sta a:$E182,y
+    lda a:.loword(actors+Actor::hpMax),y
+    sta a:.loword(actors+Actor::pendingHeal),y
+    sta a:.loword(actors+Actor::hp),y
     lda #$0000
-    sta a:$E1F1,y
-    sta a:$E1F5,y
-    jmp sub_C0554C
+    sta a:.loword(actors+Actor::pendingDamage),y
+    sta a:.loword(actors+Actor::pendingMpLoss),y
+    jmp Item_EffectDone
 
-sub_C055B2:
+; Toggles STATUS_MOOGLE; formTimer $FF when set.
+Item_ToggleMoogle:
     .a8
-    lda #$10
-    eor a:$E191,y
-    sta a:$E191,y
-    lda a:$E191,y
-    bit #$10
+    lda #.hibyte(STATUS_MOOGLE)
+    eor a:.loword(actors+Actor::status+1),y
+    sta a:.loword(actors+Actor::status+1),y
+    lda a:.loword(actors+Actor::status+1),y
+    bit #.hibyte(STATUS_MOOGLE)
     beq loc_C05591
     lda #$FF
-    sta a:$E1B5,y
+    sta a:.loword(actors+Actor::formTimer),y
     plp
     plb
     pld
     rtl
 
-sub_C055CA:
+; Toggles STATUS_PYGMY; formTimer $FF when set.
+Item_TogglePygmy:
     .a8
-    lda #$02
-    eor a:$E191,y
-    sta a:$E191,y
-    lda a:$E191,y
-    bit #$02
+    lda #.hibyte(STATUS_PYGMY)
+    eor a:.loword(actors+Actor::status+1),y
+    sta a:.loword(actors+Actor::status+1),y
+    lda a:.loword(actors+Actor::status+1),y
+    bit #.hibyte(STATUS_PYGMY)
     beq loc_C05591
     lda #$FF
-    sta a:$E1B5,y
-    jmp sub_C0554C
+    sta a:.loword(actors+Actor::formTimer),y
+    jmp Item_EffectDone
 
-sub_C055E1:
+; Sets STATUS_BARREL.
+Item_SetBarrel:
     .a8
-    lda #$04
-    ora a:$E191,y
-    sta a:$E191,y
-    jmp sub_C0554C
+    lda #.hibyte(STATUS_BARREL)
+    ora a:.loword(actors+Actor::status+1),y
+    sta a:.loword(actors+Actor::status+1),y
+    jmp Item_EffectDone
 
-sub_C055EC:
+; Creates the combat state of actor X as object type A. Monsters (A < $80): clears the
+; stat fields, copies the monster record and chestChance, recalculates; Shadow X get
+; frameBank $D2. A >= $80: type only, status cleared, refresh. Far, Stats_InitActorEntry.
+Stats_InitActor:
     phd
     phb
     php
@@ -2114,57 +2205,57 @@ sub_C055EC:
     pla
     sta z:$B2
     bpl @loc_C0560F
-    jmp @loc_C05719
+    jmp @initNonMonster
 @loc_C0560F:
     sta f:WRMPYA
     lda #$1D
     sta f:WRMPYB
-    jsr sub_C04E31
+    jsr Stats_ClearCombatFields
     rep #$20
     .a16
     ldy z:$83
     lda f:RDMPYL
     tax
     lda f:data_D01C01,x
-    sta a:$E182,y
-    sta a:$E184,y
+    sta a:.loword(actors+Actor::hp),y
+    sta a:.loword(actors+Actor::hpMax),y
     lda f:data_D01C0E,x
-    sta a:$E192,y
+    sta a:.loword(actors+Actor::absorbFlags),y
     lda f:data_D01C09,x
-    sta a:$E1A5,y
+    sta a:.loword(actors+Actor::defense),y
     lda f:data_D01C0C,x
-    sta a:$E1A8,y
+    sta a:.loword(actors+Actor::magicDefense),y
     lda f:data_D01C14,x
-    sta a:$E1AA,y
+    sta a:.loword(actors+Actor::statusProtect),y
     lda f:data_D01C17,x
-    sta a:$E1E8,y
+    sta a:.loword(actors+Actor::weapon),y
     lda f:data_D01C04,x
-    sta a:$E188,y
+    sta a:.loword(actors+Actor::strength),y
     lda f:data_D01C06,x
-    sta a:$E18B,y
+    sta a:.loword(actors+Actor::intelligence),y
     lda f:data_D01C10,x
-    sta a:$E18D,y
+    sta a:.loword(actors+Actor::exp),y
     lda f:data_D01C1B,x
-    sta a:$E1C8,y
+    sta a:.loword(actors+Actor::reward),y
     sep #$20
     .a8
     lda z:$B2
-    sta a:$E180,y
-    sta a:$E1E7,y
+    sta a:.loword(actors+Actor::typeId),y
+    sta a:.loword(actors+Actor::baseType),y
     lda f:Stats_Monsters,x
-    sta a:$E181,y
+    sta a:.loword(actors+Actor::level),y
     lda f:data_D01C03,x
-    sta a:$E186,y
-    sta a:$E187,y
+    sta a:.loword(actors+Actor::mp),y
+    sta a:.loword(actors+Actor::mpMax),y
     lda f:data_D01C08,x
-    sta a:$E1A4,y
+    sta a:.loword(actors+Actor::evade),y
     lda f:data_D01C0B,x
-    sta a:$E1A7,y
+    sta a:.loword(actors+Actor::magicEvade),y
     lda f:data_D01C19,x
-    sta a:$E1CA,y
+    sta a:.loword(actors+Actor::deathInfo),y
     sta z:$A4
     and #$01
-    sta a:$E1B1,y
+    sta a:.loword(actors+Actor::combatFlags),y
     lda z:$A4
     and #$80
     lsr a
@@ -2173,30 +2264,30 @@ sub_C055EC:
     lsr a
     lsr a
     lsr a
-    ora a:$E1B1,y
-    sta a:$E1B1,y
+    ora a:.loword(actors+Actor::combatFlags),y
+    sta a:.loword(actors+Actor::combatFlags),y
     lda z:$A4
     and #$40
     lsr a
     lsr a
     lsr a
     lsr a
-    ora a:$E1B1,y
-    sta a:$E1B1,y
+    ora a:.loword(actors+Actor::combatFlags),y
+    sta a:.loword(actors+Actor::combatFlags),y
     lda f:data_D01C1A,x
     and #$0F
-    sta a:$E1C4,y
+    sta a:.loword(actors+Actor::magicLevels),y
     lda f:data_D01C1A,x
     lsr a
     lsr a
     lsr a
     lsr a
-    sta a:$E1C0,y
-    lda a:$E1E8,y
-    sta a:$E1E3,y
+    sta a:.loword(actors+Actor::weaponLevels),y
+    lda a:.loword(actors+Actor::weapon),y
+    sta a:.loword(actors+Actor::attackRecord),y
     ldx z:$83
-    jsl sub_C0457C
-    lda a:$E1E7,x
+    jsl Stats_RecalculateMonster
+    lda a:.loword(actors+Actor::baseType),x
     sta f:WRMPYA
     lda #$05
     sta f:WRMPYB
@@ -2211,9 +2302,9 @@ sub_C055EC:
     .a8
     ldy z:$83
     lda f:Stats_MonsterDrops,x
-    sta a:$E1CE,y
+    sta a:.loword(actors+Actor::chestChance),y
     ldx z:$83
-    lda a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
     bit #$01
     bne @loc_C05712
 @loc_C0570E:
@@ -2223,31 +2314,33 @@ sub_C055EC:
     rtl
 @loc_C05712:
     lda #$D2
-    sta a:$E033,x
+    sta a:.loword(actors+Actor::frameBank),x
     bra @loc_C0570E
-@loc_C05719:
-    sta a:$E180,y
-    sta a:$E1E7,y
+@initNonMonster:
+    sta a:.loword(actors+Actor::typeId),y
+    sta a:.loword(actors+Actor::baseType),y
     rep #$20
     .a16
-    stz a:$E190,x
-    stz a:$E1EE,x
-    stz a:$E19E,x
+    stz a:.loword(actors+Actor::status),x
+    stz a:.loword(actors+Actor::statusApplied),x
+    stz a:.loword(actors+Actor::statusSeen),x
     sep #$20
     .a8
-    stz a:$E1E3,x
-    stz a:$E1E9,x
-    stz a:$E1E8,x
-    stz a:$E1FB,x
-    lda #$07
-    sta a:$E1FA,x
-    jsl sub_C04530
+    stz a:.loword(actors+Actor::attackRecord),x
+    stz a:.loword(actors+Actor::weaponAlt),x
+    stz a:.loword(actors+Actor::weapon),x
+    stz a:.loword(actors+Actor::kindFlags),x
+    lda #REFRESH_TYPE | REFRESH_STATUS | REFRESH_STATS
+    sta a:.loword(actors+Actor::refreshFlags),x
+    jsl Stats_Recalculate
     plp
     plb
     pld
     rtl
 
-sub_C05745:
+; New game: fills the name and inventory block 7E:CC00-CC5B with $FF ($FE ends three
+; lists) and loads gold, 7E:CFFC, 7E:CC73, CC75 and CC7A-CC7C from Party_NewGameDefaults.
+Party_InitNewGame:
     phd
     phb
     php
@@ -2282,7 +2375,7 @@ sub_C05745:
     sta a:$CC47
     rep #$20
     .a16
-    lda f:data_C057B3
+    lda f:Party_NewGameDefaults
     sta a:$CC6A
     lda f:data_C057B5
     sta a:$CFFC
@@ -2303,23 +2396,32 @@ sub_C05745:
     pld
     rtl
 
-data_C057B3:
-    .incbin "rom/C057B3.bin", $0, $2
+Party_NewGameDefaults:
+    .byte $00, $00
 
 data_C057B5:
-    .incbin "rom/C057B3.bin", $2, $2
+    .byte $00, $00
 
 data_C057B7:
-    .incbin "rom/C057B3.bin", $4, $2
+    .byte $03, $03
 
 data_C057B9:
-    .incbin "rom/C057B3.bin", $6, $1
+    .byte $03
 
 data_C057BA:
-    .incbin "rom/C057B3.bin", $7, $1
+    .byte $0F
 
 data_C057BB:
-    .incbin "rom/C057B3.bin", $8, $1
+    .byte $0F
 
 data_C057BC:
-    .incbin "rom/C057B3.bin", $9, $D
+    .byte $0F
+
+Character_StartingEquipment:
+    .byte $00, $16, $00, $09
+
+data_C057C1:
+    .byte $00, $17, $00, $00
+
+data_C057C5:
+    .byte $00, $18, $00, $36

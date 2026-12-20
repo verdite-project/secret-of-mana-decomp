@@ -11,7 +11,8 @@
     facing               .res 1
                          .res 15
     screenX              .res 2
-                         .res 8
+    screenY              .res 2
+                         .res 6
     animListPtr          .res 2
     controllerMask       .res 2
                          .res 5
@@ -20,9 +21,13 @@
     animStep             .res 1
                          .res 1
     scriptedActionPending .res 1
-                         .res 9
+                         .res 2
+    height               .res 1
+                         .res 6
     groundTile           .res 1
-                         .res 35
+                         .res 12
+    pendingHits          .res 1
+                         .res 22
     typeRecord           .res 16
     tileBase             .res 2
     tileBank             .res 1
@@ -31,12 +36,106 @@
                          .res 70
     aiAction             .res 1
     aiActionArgs         .res 3
-                         .res 60
-    typeId               .res 1
+    aiScriptPos          .res 2
+    aiCounters           .res 2
+                         .res 4
+    aiFlags              .res 1
+    aiLastAction         .res 1
                          .res 1
+    aiCallDepth          .res 1
+    aiCallStack          .res 32
+    spellId              .res 1
+    spellLevel           .res 1
+    spellHitSlots        .res 3
+    hpChangeKind         .res 1
+    spellTargetCount     .res 1
+    spellSpirit          .res 1
+    spellTargets         .res 3
+    hpChangeValue        .res 2
+    expNext              .res 3
+    typeId               .res 1
+    level                .res 1
     hp                   .res 2
     hpMax                .res 2
     mp                   .res 1
     mpMax                .res 1
-                         .res 120
+    strength             .res 1
+    agility              .res 1
+    constitution         .res 1
+    intelligence         .res 1
+    wisdom               .res 1
+    exp                  .res 3
+    status               .res 2
+    absorbFlags          .res 1
+    baseElements         .res 1
+    attackSpecies        .res 1
+    attackElement        .res 1
+    criticalRate         .res 1
+    hitRate              .res 1
+    attackPower          .res 1
+    attackStatus         .res 2
+    attackLevel          .res 1
+    weaponLevel          .res 1
+    saberHits            .res 1
+    statusSeen           .res 2
+    weakMask             .res 2
+    resistMask           .res 2
+    evade                .res 1
+    defense              .res 2
+    magicEvade           .res 1
+    magicDefense         .res 2
+    statusProtect        .res 2
+    aiTargetA            .res 1
+    aiTargetB            .res 1
+    saberPower           .res 1
+    hitSound             .res 1
+    buffs                .res 1
+    combatFlags          .res 1
+    immobileTimer        .res 1
+    confusionTimer       .res 1
+    flinchTimer          .res 1
+    formTimer            .res 1
+    poisonTimer          .res 1
+    attackBuffTimer      .res 1
+    wallCharges          .res 1
+    statusTickCounter    .res 1
+    hitBuffTimer         .res 1
+    evadeBuffTimer       .res 1
+    defenseBuffTimer     .res 1
+    barrierHp            .res 2
+    barrierReduction     .res 1
+    weaponLevels         .res 4
+    magicLevels          .res 4
+    reward               .res 2
+    deathInfo            .res 1
+                         .res 3
+    chestChance          .res 1
+    fixedTrap            .res 1
+    weaponExp            .res 8
+    magicExp             .res 8
+    armor                .res 3
+    attackRecord         .res 1
+    weaponType           .res 1
+    reaction             .res 1
+    damageBonus          .res 1
+    baseType             .res 1
+    weapon               .res 1
+    weaponAlt            .res 1
+                         .res 2
+    lastHitBy            .res 1
+                         .res 1
+    statusApplied        .res 2
+    weaponHitBy          .res 1
+    pendingDamage        .res 2
+    pendingHeal          .res 2
+    pendingMpLoss        .res 1
+    pendingMpGain        .res 1
+    statusChance         .res 1
+    hitCooldown          .res 1
+                         .res 1
+    refreshFlags         .res 1
+    kindFlags            .res 1
+                         .res 1
+    spellPower           .res 2
+                         .res 1
 .endstruct
