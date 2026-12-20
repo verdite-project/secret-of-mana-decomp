@@ -6,6 +6,8 @@
 
 .segment "BANK_DF"
 
+.export data_DF6000, data_DFE7E0
+
 data_DF0000:
     .incbin "assets/gfx/bg/DF0000.bin"
     .res 192, $FF

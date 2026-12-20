@@ -98,7 +98,7 @@ sub_C10085:
     ply
     .a8
     lda #$00
-    sta a:$0140,y
+    sta a:ram_7E0140,y
     lda #$00
     rts
 
@@ -107,8 +107,8 @@ sub_C10091:
     .a16
     and #$00FF
     clc
-    adc a:$0144,y
-    sta a:$0144,y
+    adc a:ram_7E0144,y
+    sta a:ram_7E0144,y
     lda #$0000
     rts
 
@@ -116,37 +116,37 @@ sub_C100A1:
     rep #$20
     .a16
     tyx
-    inc a:$0144,x
+    inc a:ram_7E0144,x
     lda #$FFFF
     rts
 
 sub_C100AB:
     rep #$20
     .a16
-    lda a:$0144,y
+    lda a:ram_7E0144,y
     clc
     adc #$0002
-    sta a:$0144,y
+    sta a:ram_7E0144,y
     lda #$FFFF
     rts
 
 sub_C100BB:
     rep #$20
     .a16
-    lda a:$0144,y
+    lda a:ram_7E0144,y
     clc
     adc #$0003
-    sta a:$0144,y
+    sta a:ram_7E0144,y
     lda #$FFFF
     rts
 
 sub_C100CB:
     rep #$20
     .a16
-    lda a:$0144,y
+    lda a:ram_7E0144,y
     clc
     adc #$0004
-    sta a:$0144,y
+    sta a:ram_7E0144,y
     lda #$FFFF
     rts
 
@@ -157,7 +157,7 @@ sub_C100DB:
     .a16
     sep #$20
     .a8
-    lda a:$0146,y
+    lda a:ram_7E0146,y
     and #$0F
     plp
     pld

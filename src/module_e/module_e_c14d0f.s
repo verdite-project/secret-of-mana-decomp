@@ -18,14 +18,14 @@ Boot_LoadProgram:
     lda #$80
     sta a:INIDISP
     lda #$40
-    sta a:$0104
+    sta a:ram_7E0104
     sta a:nmiVector
     .i16
     ldx #$4200
     ldy #$000E
     lda #$00
 @clearRegisters:
-    sta a:$0000,x
+    sta a:ram_7E0000,x
     inx
     dey
     bne @clearRegisters
@@ -34,8 +34,8 @@ Boot_LoadProgram:
     lda #$7E
     ldy #$8000
     xba
-    lda #$C7
-    ldx #$7C00
+    lda #^BootProgram_Lz
+    ldx #.loword(BootProgram_Lz)
     jsr Lz_Decompress
     rts
     .res 60, $FF
@@ -51,6 +51,34 @@ Boot_LoadProgram:
     .res 127, $00
 
 Setup_Scripts:
-    .incbin "assets/vm/setup_scripts.bin"
+    .incbin "assets/vm/setup_scripts.bin", $0, $3D
+    .addr .loword(sub_C256DB)
+    .incbin "assets/vm/setup_scripts.bin", $3F, $F
+    .addr .loword(sub_C256DB)
+    .incbin "assets/vm/setup_scripts.bin", $50, $12
+    .addr .loword(sub_C241A0)
+    .incbin "assets/vm/setup_scripts.bin", $64, $3
+    .addr .loword(sub_C2415D)
+    .incbin "assets/vm/setup_scripts.bin", $69, $17
+    .addr .loword(sub_C2D3F9)
+    .incbin "assets/vm/setup_scripts.bin", $82, $3
+    .addr .loword(sub_C2415D)
+    .incbin "assets/vm/setup_scripts.bin", $87, $3B
+    .addr .loword(sub_C244A8)
+    .incbin "assets/vm/setup_scripts.bin", $C4, $21
+    .addr .loword(sub_C244A8)
+    .incbin "assets/vm/setup_scripts.bin", $E7, $B3
+    .addr .loword(sub_C27AF4)
+    .incbin "assets/vm/setup_scripts.bin", $19C, $1C
+    .addr .loword(sub_C27AF4)
+    .incbin "assets/vm/setup_scripts.bin", $1BA, $CA
+    .addr .loword(sub_C28455)
+    .incbin "assets/vm/setup_scripts.bin", $286, $22
+    .addr .loword(sub_C28455)
+    .incbin "assets/vm/setup_scripts.bin", $2AA, $99
+    .addr .loword(sub_C28F33)
+    .incbin "assets/vm/setup_scripts.bin", $345, $2
+    .addr .loword(sub_C28F20)
+    .incbin "assets/vm/setup_scripts.bin", $349, $17
     .res 47, $FF
     .incbin "rom/C16549.bin"

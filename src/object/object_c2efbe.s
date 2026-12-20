@@ -20,10 +20,10 @@ sub_C2EFBE:
     sep #$20
     .a8
     lda #$01
-    sta a:$01B4,y
+    sta a:ram_7E01B4,y
     lda #$7F
-    and a:$000E,y
-    sta a:$000E,y
+    and a:ram_7E000E,y
+    sta a:ram_7E000E,y
     rep #$20
     .a16
     rts

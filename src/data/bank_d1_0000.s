@@ -7,8 +7,7 @@
 .segment "BANK_D1"
 
 .export AttackAnim_CharChoice, AttackAnim_MonsterChoice, AttackAnim_ByWeaponType
-.export AttackAnim_ByMonsterType, Gfx_MirroredObjectTiles, Anim_ColorSets, data_D1F602, data_D1F604
-.export data_D1F606, data_D1F608
+.export AttackAnim_ByMonsterType, data_D1F100, Gfx_MirroredObjectTiles, Anim_ColorSets
 
 AttackAnim_CharChoice:
     .incbin "assets/anim/select_char.bin"
@@ -38,23 +37,14 @@ Anim_MonsterTables:
     .incbin "assets/anim/tables_b.bin"
 
 Anim_Scripts:
-    .incbin "assets/anim/scripts.bin"
+    .incbin "assets/anim/scripts.bin", $0, $9500
+
+data_D1F100:
+    .incbin "assets/anim/scripts.bin", $9500, $1
     .incbin "rom/D1F101.bin"
 
 Gfx_MirroredObjectTiles:
     .incbin "assets/gfx/sprites/D1F5B0.bin"
 
 Anim_ColorSets:
-    .incbin "assets/gfx/sprites/colorsets_D1F600.bin", $0, $2
-
-data_D1F602:
-    .incbin "assets/gfx/sprites/colorsets_D1F600.bin", $2, $2
-
-data_D1F604:
-    .incbin "assets/gfx/sprites/colorsets_D1F600.bin", $4, $2
-
-data_D1F606:
-    .incbin "assets/gfx/sprites/colorsets_D1F600.bin", $6, $2
-
-data_D1F608:
-    .incbin "assets/gfx/sprites/colorsets_D1F600.bin", $8, $9F8
+    .incbin "assets/gfx/sprites/colorsets_D1F600.bin"

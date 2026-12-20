@@ -69,7 +69,7 @@ RingMenu_HideSprites:
     .a8
     lda #$E8
 @loc_D0C848:
-    sta z:$00,x
+    sta z:ram_7E0000,x
     inx
     inx
     inx
@@ -113,7 +113,7 @@ Icons_LoadEntryWords:
 @loc_D0C876:
     pha
     phx
-    lda a:$0000,y
+    lda a:ram_7E0000,y
     iny
     cmp #$FF
     bne @loc_D0C887
@@ -126,12 +126,12 @@ Icons_LoadEntryWords:
     and #$00FF
     asl a
     clc
-    adc f:data_D8FD62
+    adc f:data_D8FD60+2
     tax
     lda f:data_D8FD60,x
 @loc_D0C897:
     plx
-    sta z:$00,x
+    sta z:ram_7E0000,x
     inx
     inx
     sep #$20
@@ -232,13 +232,13 @@ RingMenu_UploadSpiritIcon:
     phx
     dex
     dex
-    lda z:$00,x
+    lda z:ram_7E0000,x
     cmp #$FFFF
     beq @loc_D0C945
-    lda z:$20,x
+    lda z:ram_7E0020,x
     and #$FF00
     beq @loc_D0C945
-    lda z:$00,x
+    lda z:ram_7E0000,x
     inc a
     jsr Icons_Upload
 @loc_D0C945:
@@ -274,7 +274,7 @@ RingMenu_UploadNextIcon:
     jsr Icons_NextPaletteOffset
     sep #$20
     .a8
-    lda z:$00,x
+    lda z:ram_7E0000,x
     cmp #$FF
     bne Icons_Upload
     lda #$00
@@ -376,14 +376,14 @@ Icons_ExpandTile:
     lda #$08
 @loc_D0CA27:
     pha
-    lda f:Gfx_WeaponTiles,x
-    sta a:$0000,y
+    lda f:$D40000,x
+    sta a:ram_7E0000,y
     inx
-    lda f:Gfx_WeaponTiles,x
-    sta a:$0001,y
+    lda f:$D40000,x
+    sta a:ram_7E0001,y
     inx
-    lda f:Gfx_WeaponTiles,x
-    sta a:$0010,y
+    lda f:$D40000,x
+    sta a:ram_7E0010,y
     inx
     iny
     iny
@@ -398,8 +398,8 @@ Icons_ExpandTile:
     lda #$0010
 @loc_D0CA54:
     pha
-    lda a:$0000,y
-    sta f:$7E0000,x
+    lda a:ram_7E0000,y
+    sta f:$7E0000+ram_7E0000,x
     inx
     inx
     iny
@@ -451,13 +451,13 @@ Icons_ExpandIconTile:
 @loc_D0CA96:
     pha
     lda f:Gfx_MenuIcons,x
-    sta a:$0000,y
+    sta a:ram_7E0000,y
     inx
     lda f:Gfx_MenuIcons,x
-    sta a:$0001,y
+    sta a:ram_7E0001,y
     inx
     lda f:Gfx_MenuIcons,x
-    sta a:$0010,y
+    sta a:ram_7E0010,y
     inx
     iny
     iny
@@ -472,8 +472,8 @@ Icons_ExpandIconTile:
     lda #$0010
 @loc_D0CAC1:
     pha
-    lda z:$00,x
-    sta a:$0000,y
+    lda z:ram_7E0000,x
+    sta a:ram_7E0000,y
     inx
     inx
     iny
@@ -503,11 +503,11 @@ Icons_ConvertTile:
     lda #$00
     clc
     rol a
-    asl z:$10,x
+    asl z:ram_7E0010,x
     rol a
-    asl z:$01,x
+    asl z:ram_7E0001,x
     rol a
-    asl z:$00,x
+    asl z:ram_7E0000,x
     rol a
     cmp #$07
     bne @loc_D0CAF6
@@ -518,13 +518,13 @@ Icons_ConvertTile:
     adc a:iconPaletteOffset
 @loc_D0CAFA:
     lsr a
-    rol z:$20,x
+    rol z:ram_7E0020,x
     lsr a
-    rol z:$21,x
+    rol z:tmShadow,x
     lsr a
-    rol z:$30,x
+    rol z:displaySettingByte,x
     lsr a
-    rol z:$31,x
+    rol z:ram_7E0031,x
     pla
     dec a
     bne @loc_D0CAE0
@@ -567,7 +567,7 @@ RingMenu_BuildPalettesAt:
 
 loc_D0CB2F:
     txa
-    sta a:$1822
+    sta a:ram_7E1822
     .i16
     ldy #$0000
     lda a:ringEntryCount
@@ -583,7 +583,7 @@ loc_D0CB2F:
     clc
     adc #$0020
     sta a:ringTemp
-    lda z:$00,x
+    lda z:ram_7E0000,x
     cmp #$FFFF
     beq @loc_D0CB76
     xba
@@ -609,7 +609,7 @@ loc_D0CB2F:
 @loc_D0CB76:
     phx
     ldx a:ringTemp
-    lda z:$00,x
+    lda z:ram_7E0000,x
     and #$4000
     beq @loc_D0CB86
     lda #$0000
@@ -635,7 +635,7 @@ RingMenu_CopyIconColour:
     phx
     pha
     ldx a:ringTemp
-    lda z:$00,x
+    lda z:ram_7E0000,x
     .a16
     and #$4000
     beq @loc_D0CBBB
@@ -652,11 +652,11 @@ RingMenu_CopyIconColour:
 ; Writes colour A at 7E:1822 and advances it.
 RingMenu_StoreColour:
     phx
-    ldx a:$1822
-    sta z:$00,x
+    ldx a:ram_7E1822
+    sta z:ram_7E0000,x
     inx
     inx
-    stx a:$1822
+    stx a:ram_7E1822
     plx
     rts
 
@@ -668,14 +668,14 @@ RingMenu_DisabledColours:
 RingMenu_SaveIconPalettes:
     rep #$20
     .a16
-    stz a:$1810
+    stz a:ram_7E1810
     stz a:ringTemp
     jsr RingMenu_GetPaletteShadow
     tay
     .i16
     ldx #$0000
 @loc_D0CBE5:
-    lda a:$0000,y
+    lda a:ram_7E0000,y
     sta f:savedIconPalettes,x
     inx
     inx
@@ -730,7 +730,7 @@ RingMenu_PulseSpiritColours:
     asl a
     tax
     lda f:data_D9FEF4,x
-    sta a:$1810
+    sta a:ram_7E1810
     .i16
     ldx #$8100
     lda #$0003
@@ -738,10 +738,10 @@ RingMenu_PulseSpiritColours:
     pha
     inx
     inx
-    lda a:$1810
-    sta f:$7E0000,x
-    sta f:$7E000A,x
-    sta f:$7E0014,x
+    lda a:ram_7E1810
+    sta f:$7E0000+ram_7E0000,x
+    sta f:$7E0000+ram_7E000A,x
+    sta f:$7E0000+ram_7E0014,x
     txa
     clc
     adc #$001E
@@ -754,7 +754,7 @@ RingMenu_PulseSpiritColours:
     ldx #$0000
 @loc_D0CC65:
     lda f:savedIconPalettes,x
-    sta a:$0000,y
+    sta a:ram_7E0000,y
     inx
     inx
     iny
@@ -779,11 +779,11 @@ RingMenu_CycleSpellColours:
     .a16
     .i16
     ldx #$0000
-    lda a:$1822
+    lda a:ram_7E1822
     bne @loc_D0CC90
     ldx #$0020
 @loc_D0CC90:
-    stx a:$1822
+    stx a:ram_7E1822
     sep #$20
     .a8
     lda #$00
@@ -810,7 +810,7 @@ RingMenu_CycleSpellColours:
     ldx #$0000
 @loc_D0CCC3:
     lda f:savedIconPalettes,x
-    sta a:$0000,y
+    sta a:ram_7E0000,y
     inx
     inx
     iny
@@ -830,18 +830,18 @@ RingMenu_RotateIconColours:
     .a16
     and #$0080
     bne @loc_D0CD0D
-    lda f:$7E0000,x
+    lda f:$7E0000+ram_7E0000,x
     pha
-    lda f:$7E0002,x
-    sta f:$7E0000,x
-    lda f:$7E0004,x
-    sta f:$7E0002,x
-    lda f:$7E0006,x
-    sta f:$7E0004,x
-    lda f:$7E0008,x
-    sta f:$7E0006,x
+    lda f:$7E0000+ram_7E0002,x
+    sta f:$7E0000+ram_7E0000,x
+    lda f:$7E0000+ram_7E0004,x
+    sta f:$7E0000+ram_7E0002,x
+    lda f:$7E0000+ram_7E0006,x
+    sta f:$7E0000+ram_7E0004,x
+    lda f:$7E0000+ram_7E0008,x
+    sta f:$7E0000+ram_7E0006,x
     pla
-    sta f:$7E0008,x
+    sta f:$7E0000+ram_7E0008,x
 @loc_D0CD0D:
     plx
     txa
@@ -944,7 +944,7 @@ RingMenu_LoadSpritePalette:
     bne loc_D0CDB2
     ldx #$0000
 @loc_D0CD9B:
-    lda f:data_C81E6A,x
+    lda f:Pal_Sprites+3690,x
     sta a:spritePaletteShadow+2,x
     inx
     inx
@@ -1290,7 +1290,7 @@ RingMenu_LoadShopEntries:
     sbc a:shopListPtr
     cmp #$000C
     beq @loc_D0CF93
-    lda f:data_D80000,x
+    lda f:$D80000,x
     inx
     and #$00FF
     cmp #$00FF
@@ -1300,14 +1300,14 @@ RingMenu_LoadShopEntries:
     asl a
     tax
     lda f:RingMenu_Entries,x
-    sta a:$0000,y
+    sta a:ram_7E0000,y
     iny
     iny
     plx
     bra @loc_D0CF6C
 @loc_D0CF93:
     lda #$FFFF
-    sta a:$0000,y
+    sta a:ram_7E0000,y
     jmp RingMenu_RotateToCursor
 
 ; Ring entries: ringEntryGroup = RingMenu_RingOffsets[ringIndex], the ring's list
@@ -1328,7 +1328,7 @@ RingMenu_LoadRingEntries:
     jsr RingMenu_CollectEntries
     rep #$30
     lda #$FFFF
-    sta a:$0000,y
+    sta a:ram_7E0000,y
     jsl RingMenu_DisableEntriesFar
     jmp RingMenu_RotateToCursor
 
@@ -1416,7 +1416,7 @@ RingMenu_LoadSpellEntries:
     sta $01,s
 @loc_D0D040:
     pla
-    sta a:$184F
+    sta a:ram_7E184F
     txa
     asl a
     tax
@@ -1449,15 +1449,15 @@ RingMenu_AddSpellEntry:
     clc
     adc a:ringEntryGroup
     tax
-    lda f:data_D80000,x
+    lda f:$D80000,x
     and #$FF7F
-    sta a:$0000,y
+    sta a:ram_7E0000,y
     sep #$20
     .a8
-    lda f:data_D80000,x
+    lda f:$D80000,x
     and #$80
     sta a:.loword(ringEntryFlags-ringEntryWords+1),y
-    lda a:$184F
+    lda a:ram_7E184F
     jsl Spell_GetMenuInfo
     rep #$30
     .a16
@@ -1473,7 +1473,7 @@ RingMenu_AddSpellEntry:
     iny
     iny
 @loc_D0D0A7:
-    inc a:$184F
+    inc a:ram_7E184F
     plx
     inx
     inx
@@ -1621,7 +1621,7 @@ RingMenu_LoadSpiritEntries:
     dex
 @loc_D0D184:
     lda f:data_D8FD60,x
-    sta a:$0000,y
+    sta a:ram_7E0000,y
     iny
     iny
     plx
@@ -1653,7 +1653,7 @@ RingMenu_LoadSettingEntries:
 @loc_D0D1B5:
     pha
     lda f:data_D8FD60,x
-    sta a:$0000,y
+    sta a:ram_7E0000,y
     iny
     iny
     inx
@@ -1677,7 +1677,7 @@ RingMenu_LoadWeaponEntries:
     lda #$0008
 @loc_D0D1DE:
     pha
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     and #$00FF
     cmp #$00FF
     beq @loc_D0D1F5
@@ -1747,7 +1747,7 @@ RingMenu_LoadArmorEntries:
     lda #$000B
 @loc_D0D243:
     pha
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     and #$00FF
     cmp #$00FF
     beq @loc_D0D25D
@@ -1771,7 +1771,7 @@ RingMenu_AddEntry:
     adc a:ringEntryGroup
     tax
     lda f:data_D8FD60,x
-    sta a:$0000,y
+    sta a:ram_7E0000,y
     iny
     iny
     plx
@@ -1800,7 +1800,7 @@ RingMenu_SetEntryOwner:
     tay
     sep #$20
     .a8
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     pha
     tyx
     lda a:ringIndex
@@ -1816,7 +1816,7 @@ RingMenu_SetEntryOwner:
     beq @loc_D0D2B0
     sep #$20
     .a8
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     inx
     cmp #$FF
     beq @loc_D0D29B
@@ -2035,8 +2035,8 @@ RingMenu_SetNameCode:
     rep #$30
     .a16
     .i16
-    ldx a:$1822
-    lda z:$00,x
+    ldx a:ram_7E1822
+    lda z:ram_7E0000,x
     cmp #$FFFF
     bne @loc_D0D40C
     lda #$9C55
@@ -2080,7 +2080,7 @@ RingMenu_SetNameCode:
     clc
     adc a:shopListPtr
     tax
-    lda f:data_D80000,x
+    lda f:$D80000,x
     sep #$20
     .a8
     cmp #$BA
@@ -2104,7 +2104,7 @@ RingMenu_SetNameCode:
     tax
     sep #$20
     .a8
-    stx a:$1859
+    stx a:ram_7E1859
     lda a:ringIndex
     dec a
     beq @loc_D0D4DF
@@ -2126,7 +2126,7 @@ RingMenu_SetNameCode:
     jsr RingMenu_GetListPosition
 @loc_D0D4A4:
     tax
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     cmp #$FE
     bcc @loc_D0D4BE
     cmp #$FF
@@ -2149,7 +2149,7 @@ RingMenu_SetNameCode:
 @loc_D0D4CC:
     rep #$10
     .i16
-    ldx a:$1859
+    ldx a:ram_7E1859
     lda f:1+(RingMenu_NameSources & $FF0000),x
     clc
     adc a:ringHelpText+3
@@ -2192,7 +2192,7 @@ RingMenu_SetNameCode:
     tax
     ldy a:ringHelpText+3
 @loc_D0D51B:
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     inx
     cmp #$FF
     beq @loc_D0D51B
@@ -2403,7 +2403,7 @@ RingMenu_AppendItemCount:
     sta a:ringHelpText+4
     ldx #$19D6
     lda #$00CD
-    sta z:$00,x
+    sta z:ram_7E0000,x
     jsl RingMenu_GetSelectedIndex
     rep #$20
     and #$00FF
@@ -2418,6 +2418,6 @@ RingMenu_AppendItemCount:
     ldx #$19D7
     jsr Text_AppendDigit
     lda #$00
-    sta z:$01,x
+    sta z:ram_7E0001,x
 @loc_D0D66E:
     rts

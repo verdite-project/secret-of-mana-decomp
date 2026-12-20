@@ -16,4 +16,3 @@ data_D9FEF4:
 
 data_D9FF08:
     .incbin "rom/D9FE12.bin", $F6, $D7
-    .res 33, $00

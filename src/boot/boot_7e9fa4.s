@@ -42,13 +42,13 @@ Pic_RequestRow:
     stx z:$01
     jsr Msg_Alloc
     lda #$0003
-    sta a:$0003,x
+    sta a:.loword(ram_7F0003),x
     lda z:$03
-    sta a:$0004,x
+    sta a:.loword(ram_7F0004),x
     lda z:$01
     jsr Msg_Send
     jsr Msg_Receive
-    lda a:$0003,x
+    lda a:.loword(ram_7F0003),x
     beq @loc_7E9FFC
     phx
     jsr Pic_UploadPalette
@@ -246,7 +246,7 @@ Huff_BuildTree:
     clc
     adc z:$0A
 @loc_7EA0E4:
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     lda z:$0D
     and #$00FF
     inc a
@@ -262,7 +262,7 @@ Huff_BuildTree:
     clc
     adc z:$0A
 @loc_7EA0FD:
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
     clc
     txa
     adc #$0004
@@ -276,7 +276,7 @@ Huff_BuildTree:
     lda [$01],y
     iny
     and #$00FF
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     inx
     inx
     dec z:$04
@@ -309,13 +309,13 @@ Huff_InitStream:
     pha
     plb
     pla
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
     rep #$20
     .a16
     tya
-    sta a:$0000,x
-    stz a:$0004,x
-    stz a:$0006,x
+    sta a:.loword(ram_7F0000),x
+    stz a:.loword(ram_7F0004),x
+    stz a:.loword(ram_7F0006),x
     plb
     plp
     pld
@@ -334,38 +334,38 @@ Huff_DecodeSymbol:
     sbc #$0004
     tcd
     tcs
-    lda a:$0000,x
+    lda a:.loword(ram_7F0000),x
     sta z:$01
-    lda a:$0002,x
+    lda a:.loword(ram_7F0002),x
     sta z:$03
     ldy a:.loword(huffTree)
 @loc_7EA166:
-    lda a:$0006,x
+    lda a:.loword(ram_7F0006),x
     bit #$00FF
     bne @loc_7EA17F
     clc
     adc #$0010
-    sta a:$0006,x
+    sta a:.loword(ram_7F0006),x
     lda [$01]
     xba
-    sta a:$0004,x
+    sta a:.loword(ram_7F0004),x
     inc z:$01
     inc z:$01
 @loc_7EA17F:
-    dec a:$0006,x
-    asl a:$0004,x
+    dec a:.loword(ram_7F0006),x
+    asl a:.loword(ram_7F0004),x
     bcc @loc_7EA189
     iny
     iny
 @loc_7EA189:
-    lda a:$0000,y
+    lda a:.loword(ram_7F0000),y
     tay
-    lda a:$0000,y
+    lda a:.loword(ram_7F0000),y
     bit #$FF00
     bne @loc_7EA166
     tay
     lda z:$01
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     tya
     sep #$20
     .a8
@@ -393,16 +393,16 @@ Huff_ReadValue:
     lda #$7F
     pha
     plb
-    lda a:$0007,x
+    lda a:.loword(ram_7F0007),x
     bit #$80
     bne @loc_7EA1BF
     jsr Huff_DecodeSymbol
-    sta a:$0007,x
+    sta a:.loword(ram_7F0007),x
 @loc_7EA1BF:
     bit #$80
     beq @loc_7EA1CE
     dec a
-    sta a:$0007,x
+    sta a:.loword(ram_7F0007),x
     lda #$00
     xba
     lda #$00
@@ -444,13 +444,13 @@ Irq_Install:
     sep #$20
     .a8
     lda #$5C
-    sta f:$000104
+    sta f:ram_7E0104
     lda #$66
-    sta f:$000105
+    sta f:ram_7E0105
     lda #$A2
-    sta f:$000106
+    sta f:ram_7E0106
     lda #$7E
-    sta f:$000107
+    sta f:ram_7E0107
     lda #$40
     sta f:nmiVector
     inc a:.loword(irqUseCount)
@@ -527,21 +527,21 @@ Irq_Handler:
     bne @loc_7EA286
     jmp @loc_7EA2E2
 @loc_7EA286:
-    lda z:$11
+    lda z:<TIMEUP
     lda a:.loword(nmitimenShadow)
     ora #$80
     sta a:.loword(nmitimenShadow)
-    sta z:$00
+    sta z:<NMITIMEN
     jsr Spr_QueueOamUpload
     jsr Dma_Kick
     jsr Ppu_CountQueued
     pha
     jsr Timer_TickBeforeVblank
 @loc_7EA29F:
-    lda z:$10
+    lda z:<RDNMI
     and #$80
     beq @loc_7EA29F
-    lda z:$10
+    lda z:<RDNMI
     lda #$00
     xba
     pla
@@ -554,12 +554,12 @@ Irq_Handler:
     jsr Timer_TickRemaining
     jsr Joy_Update
     jsr Task_ReapDead
-    lda z:$10
-    lda z:$11
+    lda z:<RDNMI
+    lda z:<TIMEUP
     lda a:.loword(nmitimenShadow)
     and #$7F
     sta a:.loword(nmitimenShadow)
-    sta z:$00
+    sta z:<NMITIMEN
     jsr Task_Preempt
     cpx #$0000
     beq @loc_7EA2E2
@@ -646,7 +646,7 @@ Joy_SetPadOwner:
     .a8
     jsr Task_GetCurrentId
     plx
-    sta a:$0001,x
+    sta a:.loword(ram_7F0001),x
     plp
     pld
     rts
@@ -689,7 +689,7 @@ Joy_Claim:
     sep #$20
     .a8
     lda z:$02
-    sta a:$0001,x
+    sta a:.loword(ram_7F0001),x
     bra @loc_7EA39F
 @loc_7EA385:
     lda #$05
@@ -697,7 +697,7 @@ Joy_Claim:
     ldx a:.loword(joyPads)
 @loc_7EA38C:
     lda z:$02
-    sta a:$0001,x
+    sta a:.loword(ram_7F0001),x
     clc
     rep #$20
     .a16
@@ -753,7 +753,7 @@ Joy_Release:
     tax
     sep #$20
     .a8
-    stz a:$0001,x
+    stz a:.loword(ram_7F0001),x
     bra @loc_7EA3F6
 @loc_7EA3D7:
     lda #$05
@@ -761,9 +761,9 @@ Joy_Release:
     ldx a:.loword(joyPads)
 @loc_7EA3DE:
     lda z:$02
-    cmp a:$0001,x
+    cmp a:.loword(ram_7F0001),x
     bne @loc_7EA3E8
-    stz a:$0001,x
+    stz a:.loword(ram_7F0001),x
 @loc_7EA3E8:
     clc
     rep #$20
@@ -818,7 +818,7 @@ Joy_SetMask:
     adc a:.loword(joyPads)
     tax
     lda z:$01
-    sta a:$0008,x
+    sta a:.loword(ram_7F0008),x
     bra @loc_7EA455
 @loc_7EA42F:
     jsr Task_GetCurrentId
@@ -827,12 +827,12 @@ Joy_SetMask:
     ldy #$0005
     ldx a:.loword(joyPads)
 @loc_7EA43D:
-    lda a:$0001,x
+    lda a:.loword(ram_7F0001),x
     and #$00FF
     cmp z:$03
     bne @loc_7EA44C
     lda z:$01
-    sta a:$0008,x
+    sta a:.loword(ram_7F0008),x
 @loc_7EA44C:
     clc
     txa
@@ -889,7 +889,7 @@ Joy_SetSecondMask:
     adc a:.loword(joyPads)
     tax
     lda z:$01
-    sta a:$000A,x
+    sta a:.loword(ram_7F000A),x
     bra @loc_7EA4B8
 @loc_7EA492:
     jsr Task_GetCurrentId
@@ -898,12 +898,12 @@ Joy_SetSecondMask:
     ldy #$0005
     ldx a:.loword(joyPads)
 @loc_7EA4A0:
-    lda a:$0001,x
+    lda a:.loword(ram_7F0001),x
     and #$00FF
     cmp z:$03
     bne @loc_7EA4AF
     lda z:$01
-    sta a:$000A,x
+    sta a:.loword(ram_7F000A),x
 @loc_7EA4AF:
     clc
     txa
@@ -1037,11 +1037,11 @@ Joy_PollTapStatus:
     beq @loc_7EA570
     jsr Msg_Alloc
     lda #$FE
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
     lda #$03
-    sta a:$0004,x
+    sta a:.loword(ram_7F0004),x
     lda $01,s
-    sta a:$0005,x
+    sta a:.loword(ram_7F0005),x
     lda a:.loword(joyNotifyTask)
     jsr Msg_Send
     lda a:.loword(joyTapStatus)
@@ -1403,13 +1403,13 @@ Joy_Update:
     sta z:$05
     eor #$FFF0
     sta z:$03
-    lda a:$0002,y
+    lda a:.loword(ram_7F0002),y
     eor z:$05
     and z:$05
-    sta a:$0004,y
-    and a:$0008,y
+    sta a:.loword(ram_7F0004),y
+    and a:.loword(ram_7F0008),y
     beq @loc_7EA798
-    lda a:$0001,y
+    lda a:.loword(ram_7F0001),y
     and #$00FF
     cmp #$0002
     bcc @loc_7EA798
@@ -1417,30 +1417,30 @@ Joy_Update:
     sep #$20
     .a8
     lda #$FE
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
     lda #$01
-    sta a:$0004,x
+    sta a:.loword(ram_7F0004),x
     lda #$05
     sec
     sbc z:$01
-    sta a:$0005,x
+    sta a:.loword(ram_7F0005),x
     rep #$20
     .a16
     ldy z:$09
-    lda a:$0004,y
-    and a:$0008,y
-    sta a:$0006,x
-    lda a:$0001,y
+    lda a:.loword(ram_7F0004),y
+    and a:.loword(ram_7F0008),y
+    sta a:.loword(ram_7F0006),x
+    lda a:.loword(ram_7F0001),y
     jsr Msg_Send
     ldy z:$09
 @loc_7EA798:
-    lda a:$0002,y
+    lda a:.loword(ram_7F0002),y
     eor z:$05
     and z:$03
-    sta a:$0006,y
-    and a:$000A,y
+    sta a:.loword(ram_7F0006),y
+    and a:.loword(ram_7F000A),y
     beq @loc_7EA7DE
-    lda a:$0001,y
+    lda a:.loword(ram_7F0001),y
     and #$00FF
     cmp #$0002
     bcc @loc_7EA7DE
@@ -1448,27 +1448,27 @@ Joy_Update:
     sep #$20
     .a8
     lda #$FE
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
     lda #$02
-    sta a:$0004,x
+    sta a:.loword(ram_7F0004),x
     lda #$05
     sec
     sbc z:$01
-    sta a:$0005,x
+    sta a:.loword(ram_7F0005),x
     rep #$20
     .a16
     ldy z:$09
-    lda a:$0006,y
-    and a:$000A,y
-    sta a:$0006,x
-    lda a:$0001,y
+    lda a:.loword(ram_7F0006),y
+    and a:.loword(ram_7F000A),y
+    sta a:.loword(ram_7F0006),x
+    lda a:.loword(ram_7F0001),y
     jsr Msg_Send
     ldy z:$09
 @loc_7EA7DE:
     sep #$20
     .a8
     lda #$01
-    sta a:$0000,y
+    sta a:.loword(ram_7F0000),y
     rep #$20
     .a16
     bra @loc_7EA7F4
@@ -1477,12 +1477,12 @@ Joy_Update:
     sep #$20
     .a8
     lda #$00
-    sta a:$0000,y
+    sta a:.loword(ram_7F0000),y
     rep #$20
     .a16
 @loc_7EA7F4:
     lda z:$05
-    sta a:$0002,y
+    sta a:.loword(ram_7F0002),y
     ldx z:$07
     inx
     inx
@@ -1549,7 +1549,7 @@ Task_InitPool:
     txa
     clc
     adc #$0010
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     tax
     dey
     bne @loc_7EA848
@@ -1613,12 +1613,12 @@ Task_RunScheduler:
     ldx #$600A
     lda #$7E
     jsr Task_Create
-    lda a:$0004,x
+    lda a:.loword(ram_7F0004),x
     sta a:.loword(taskIdleId)
     rep #$20
     .a16
     lda a:.loword(taskReadyHead)
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     jmp loc_7EA961
 
 Task_IdleMain:
@@ -1649,27 +1649,27 @@ Task_InsertReady:
     tcd
     sep #$20
     .a8
-    lda a:$0003,x
+    lda a:.loword(ram_7F0003),x
     phx
     ldx #$00A0
 @loc_7EA8E6:
     stx z:$01
-    ldy a:$0000,x
+    ldy a:.loword(ram_7F0000),x
     beq @loc_7EA8F3
     tyx
-    cmp a:$0003,x
+    cmp a:.loword(ram_7F0003),x
     bcs @loc_7EA8E6
 @loc_7EA8F3:
     rep #$20
     .a16
     ldx z:$01
-    lda a:$0000,x
+    lda a:.loword(ram_7F0000),x
     sta z:$01
     pla
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     tax
     lda z:$01
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     sep #$20
     .a8
     pla
@@ -1700,22 +1700,22 @@ Task_Yield:
     sei
     ldx a:.loword(taskCurrent)
     tsc
-    sta a:$0006,x
+    sta a:.loword(ram_7F0006),x
     sep #$20
     .a8
-    ldy a:$000A,x
+    ldy a:.loword(ram_7F000A),x
     beq @loc_7EA938
     lda #$02
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
     jsr Task_InsertReady
     bra loc_7EA948
 @loc_7EA938:
     lda #$04
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
     rep #$20
     .a16
     lda a:.loword(taskYieldedHead)
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     stx a:.loword(taskYieldedHead)
 
 loc_7EA948:
@@ -1729,34 +1729,34 @@ loc_7EA948:
     ldx #$600A
     lda #$7E
     jsr Task_Create
-    lda a:$0004,x
+    lda a:.loword(ram_7F0004),x
     sta a:.loword(taskIdleId)
     rep #$20
     .a16
 
 loc_7EA961:
-    lda a:$0000,x
+    lda a:.loword(ram_7F0000),x
     sta a:.loword(taskReadyHead)
-    stz a:$0000,x
+    stz a:.loword(ram_7F0000),x
     stx a:.loword(taskCurrent)
-    lda a:$0006,x
+    lda a:.loword(ram_7F0006),x
     tcs
     sep #$20
     .a8
-    lda a:$0002,x
+    lda a:.loword(ram_7F0002),x
     cmp #$08
     beq @loc_7EA997
     cmp #$10
     beq @loc_7EA9A4
     lda #$01
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
     rep #$20
     .a16
-    ldy a:$000A,x
+    ldy a:.loword(ram_7F000A),x
     tyx
     jsr Msg_Take
     ldy a:.loword(taskCurrent)
-    sta a:$000A,y
+    sta a:.loword(ram_7F000A),y
     plp
     plb
     plp
@@ -1765,10 +1765,10 @@ loc_7EA961:
 @loc_7EA997:
     .a8
     lda #$01
-    sta a:$0002,x
-    inc a:$008E
+    sta a:.loword(ram_7F0002),x
+    inc a:.loword(ram_7F008E)
     cli
-    dec a:$008E
+    dec a:.loword(ram_7F008E)
     rtl
 @loc_7EA9A4:
     rep #$20
@@ -1786,10 +1786,10 @@ loc_7EA961:
     lda z:$FF
     sta z:$F9
     lda #$01
-    sta a:$0002,x
-    inc a:$008E
+    sta a:.loword(ram_7F0002),x
+    inc a:.loword(ram_7F008E)
     cli
-    dec a:$008E
+    dec a:.loword(ram_7F008E)
     rtl
 
 Task_ReapDead:
@@ -1811,29 +1811,29 @@ Task_ReapDead:
     .a16
     ldx a:.loword(taskDeadHead)
     beq @loc_7EAA1A
-    lda a:$0000,x
+    lda a:.loword(ram_7F0000),x
     sta a:.loword(taskDeadHead)
     stx z:$01
-    lda a:$0004,x
+    lda a:.loword(ram_7F0004),x
     jsr Mem_FreeOwnedBy
     ldx z:$01
-    lda a:$0004,x
+    lda a:.loword(ram_7F0004),x
     jsr Timer_FreeOwnedBy
     ldy z:$01
-    ldx a:$000A,y
+    ldx a:.loword(ram_7F000A),y
     jsr Msg_FreeQueue
     ldx z:$01
-    lda a:$0004,x
+    lda a:.loword(ram_7F0004),x
     jsr Msg_FreeHeldBy
     ldy z:$01
-    ldx a:$0008,y
+    ldx a:.loword(ram_7F0008),y
     beq @loc_7EAA0C
     jsr Mem_Free
 @loc_7EAA0C:
     ldx z:$01
     lda #$0000
-    sta a:$0002,x
-    stz a:$0004,x
+    sta a:.loword(ram_7F0002),x
+    stz a:.loword(ram_7F0004),x
     jsr Task_FreeSlot
 @loc_7EAA1A:
     plb
@@ -1854,11 +1854,11 @@ Task_ReturnTrampoline:
     plb
     ldx a:.loword(taskCurrent)
     lda #$10
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
     rep #$20
     .a16
     lda a:.loword(taskDeadHead)
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     stx a:.loword(taskDeadHead)
     dec a:.loword(taskLiveCount)
     jmp loc_7EA948
@@ -1918,7 +1918,7 @@ Task_AllocSlot:
     ldx #$00AA
     ldy #$0014
 @loc_7EAA93:
-    lda a:$0000,x
+    lda a:.loword(ram_7F0000),x
     beq @loc_7EAAA1
     inx
     dey
@@ -1927,13 +1927,13 @@ Task_AllocSlot:
     bra @loc_7EAACC
 @loc_7EAAA1:
     lda z:$01
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     tya
     sec
     sbc #$17
     eor #$FF
     ldx z:$02
-    sta a:$0004,x
+    sta a:.loword(ram_7F0004),x
     dec a
     xba
     lda #$00
@@ -1941,7 +1941,7 @@ Task_AllocSlot:
     .a16
     clc
     adc #$01F6
-    sta a:$0006,x
+    sta a:.loword(ram_7F0006),x
     sec
     sbc #$00F6
     tax
@@ -1968,7 +1968,7 @@ Task_FreeSlot:
     .a16
     .i16
     txy
-    lda a:$0006,x
+    lda a:.loword(ram_7F0006),x
     sec
     sbc #$0200
     and #$FF00
@@ -1978,11 +1978,11 @@ Task_FreeSlot:
     tax
     sep #$20
     .a8
-    stz a:$0000,x
+    stz a:.loword(ram_7F0000),x
     rep #$20
     .a16
     lda a:.loword(taskFreeHead)
-    sta a:$0000,y
+    sta a:.loword(ram_7F0000),y
     sty a:.loword(taskFreeHead)
     plp
     pld
@@ -2023,18 +2023,18 @@ Task_Create:
     ldx a:.loword(taskFreeHead)
     beq @loc_7EAB7F
     stx z:$02
-    ldy a:$0000,x
+    ldy a:.loword(ram_7F0000),x
     sty a:.loword(taskFreeHead)
-    stz a:$0000,x
+    stz a:.loword(ram_7F0000),x
     sep #$20
     .a8
     lda #$01
     ldx a:.loword(taskCurrent)
     beq @loc_7EAB45
-    lda a:$0004,x
+    lda a:.loword(ram_7F0004),x
 @loc_7EAB45:
     ldx z:$02
-    sta a:$0005,x
+    sta a:.loword(ram_7F0005),x
     rep #$20
     .a16
     tdc
@@ -2043,26 +2043,26 @@ Task_Create:
     tay
     sep #$20
     .a8
-    lda a:$0005,x
+    lda a:.loword(ram_7F0005),x
     jsr Task_AllocSlot
     lda z:$07
-    sta a:$0003,x
+    sta a:.loword(ram_7F0003),x
     lda #$08
-    sta a:$0002,x
-    lda a:$0004,x
+    sta a:.loword(ram_7F0002),x
+    lda a:.loword(ram_7F0004),x
     rep #$20
     .a16
     jsr Timer_Alloc
     txa
     ldx z:$02
-    sta a:$000C,x
+    sta a:.loword(ram_7F000C),x
     ldx z:$0C
     beq @loc_7EAB79
     jsr Mem_AllocFilled
 @loc_7EAB79:
     txa
     ldx z:$02
-    sta a:$0008,x
+    sta a:.loword(ram_7F0008),x
 @loc_7EAB7F:
     tsc
     clc
@@ -2094,7 +2094,7 @@ Task_Spawn:
     txa
     beq @loc_7EABA8
     jsr Task_InsertReady
-    lda a:$0004,x
+    lda a:.loword(ram_7F0004),x
     inc a:.loword(taskLiveCount)
 @loc_7EABA8:
     plp
@@ -2120,16 +2120,16 @@ Task_WaitOnTimer:
     php
     sei
     ldy a:.loword(taskCurrent)
-    ldx a:$000C,y
+    ldx a:.loword(ram_7F000C),y
     jsr Timer_Resume
     jsr Task_Yield
     phx
     ldy a:.loword(taskCurrent)
-    ldx a:$000C,y
+    ldx a:.loword(ram_7F000C),y
     jsr Timer_Stop
     plx
     beq loc_7EAC3F
-    lda a:$0002,x
+    lda a:.loword(ram_7F0002),x
     and #$FF
     cmp #$FF
     bne @loc_7EABE2
@@ -2161,31 +2161,31 @@ Task_WaitMessage:
     txa
     bne @loc_7EAC09
     ldx a:.loword(taskCurrent)
-    lda a:$000A,x
+    lda a:.loword(ram_7F000A),x
     bne @loc_7EAC13
     lda #$FFFF
-    sta a:$000A,x
+    sta a:.loword(ram_7F000A),x
     bra @loc_7EAC13
 @loc_7EAC09:
     ldy a:.loword(taskCurrent)
-    ldx a:$000C,y
+    ldx a:.loword(ram_7F000C),y
     tay
     jsr Timer_Start
 @loc_7EAC13:
     jsr Task_Yield
     phx
     ldy a:.loword(taskCurrent)
-    ldx a:$000C,y
+    ldx a:.loword(ram_7F000C),y
     jsr Timer_Stop
     plx
     beq loc_7EAC3F
-    lda a:$0002,x
+    lda a:.loword(ram_7F0002),x
     and #$00FF
     cmp #$00FF
     bne loc_7EAC3F
     ldy a:.loword(taskCurrent)
-    lda a:$000C,y
-    cmp a:$0004,x
+    lda a:.loword(ram_7F000C),y
+    cmp a:.loword(ram_7F0004),x
     bne loc_7EAC3F
     jsr Msg_Free
     ldx #$0000
@@ -2214,10 +2214,10 @@ Task_Preempt:
     php
     sei
     ldx a:.loword(taskCurrent)
-    lda a:$000A,x
+    lda a:.loword(ram_7F000A),x
     bne @loc_7EAC61
     lda #$FFFF
-    sta a:$000A,x
+    sta a:.loword(ram_7F000A),x
 @loc_7EAC61:
     jsr Task_Yield
     plp
@@ -2238,7 +2238,7 @@ Task_MakeReady:
     lda #$7F
     pha
     plb
-    lda a:$0002,x
+    lda a:.loword(ram_7F0002),x
     cmp #$04
     bne @loc_7EACA8
     rep #$20
@@ -2246,24 +2246,24 @@ Task_MakeReady:
     txa
     ldx #$00A2
 @loc_7EAC81:
-    cmp a:$0000,x
+    cmp a:.loword(ram_7F0000),x
     beq @loc_7EAC96
-    ldy a:$0000,x
+    ldy a:.loword(ram_7F0000),x
     tyx
     bne @loc_7EAC81
     tax
     sep #$20
     .a8
     lda #$80
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
     bra @loc_7EACA8
 @loc_7EAC96:
     tay
-    lda a:$0000,y
-    sta a:$0000,x
+    lda a:.loword(ram_7F0000),y
+    sta a:.loword(ram_7F0000),x
     sep #$20
     lda #$02
-    sta a:$0002,y
+    sta a:.loword(ram_7F0002),y
     tyx
     jsr Task_InsertReady
 @loc_7EACA8:
@@ -2293,7 +2293,7 @@ Task_Kill:
     beq @loc_7EACCB
     jsr Task_MakeReady
     lda #$10
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
 @loc_7EACCB:
     plp
     plb
@@ -2316,7 +2316,7 @@ Task_GetParentId:
     lda #$01
     ldx a:.loword(taskCurrent)
     beq @loc_7EACE5
-    lda a:$0005,x
+    lda a:.loword(ram_7F0005),x
 @loc_7EACE5:
     plb
     plp
@@ -2338,7 +2338,7 @@ Task_GetCurrentId:
     lda #$01
     ldx a:.loword(taskCurrent)
     beq @loc_7EACFE
-    lda a:$0004,x
+    lda a:.loword(ram_7F0004),x
 @loc_7EACFE:
     plb
     plp
@@ -2372,7 +2372,7 @@ Task_FindById:
     ldy #$0014
     ldx a:.loword(taskPool)
 @loc_7EAD23:
-    lda a:$0004,x
+    lda a:.loword(ram_7F0004),x
     and #$00FF
     cmp z:$01
     beq @loc_7EAD39
@@ -2418,7 +2418,7 @@ Task_GetPrivateBlock:
     pha
     plb
     ldy a:.loword(taskCurrent)
-    ldx a:$0008,y
+    ldx a:.loword(ram_7F0008),y
     plb
     plp
     pld
@@ -2438,7 +2438,7 @@ Task_GetTimer:
     pha
     plb
     ldy a:.loword(taskCurrent)
-    ldx a:$000C,y
+    ldx a:.loword(ram_7F000C),y
     plb
     plp
     pld
@@ -2466,15 +2466,15 @@ Boot_Init:
     lda #$007E
     ldy #$5000
     xba
-    ora #$00C7
-    ldx #$B480
+    ora #^BootData_Lz
+    ldx #.loword(BootData_Lz)
     jsl Lz_DecompressFar
     jsr Ppu_InitQueue
     jsr Ppu_LoadDefaults
     jsr Ppu_FlushQueue
     jsr Ppu_CommitShadow
     jsr Defer_Init
-    inc a:$0010
+    inc a:.loword(ram_7F0010)
     lda f:$306001
     eor f:$306401
     eor f:$306801
@@ -2493,27 +2493,27 @@ Boot_Init:
     lda #$007E
     ldy #$2000
     xba
-    ora #$00DC
-    ldx #$F240
+    ora #^data_DCF240
+    ldx #.loword(data_DCF240)
     jsl Lz_DecompressFar
     lda #$007E
     ldy #$4000
     xba
-    ora #$00DC
-    ldx #$E800
+    ora #^data_DCE800
+    ldx #.loword(data_DCE800)
     jsl Lz_DecompressFar
     lda #$007E
     ldy #$4C00
     xba
-    ora #$00C7
-    ldx #$C1C0
+    ora #^data_C7C1C0
+    ldx #.loword(data_C7C1C0)
     jsl Lz_DecompressFar
     lda #$0000
     jsr Ppu_BeginWrite
     lda #$0000
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
     jsr Ppu_QueueWrite
-    dec a:$0010
+    dec a:.loword(ram_7F0010)
     plb
     plp
     pld
@@ -2557,7 +2557,7 @@ Title_HandlePause:
     and #$40
     beq @loc_7EAEBD
     jsr Ppu_GetShadow
-    lda a:$0000,x
+    lda a:.loword(ram_7F0000),x
     cmp #$0F
     bne @loc_7EAEBD
     lda #$F6
@@ -2579,7 +2579,7 @@ Title_HandlePause:
     and #$40
     beq @loc_7EAEA5
     jsr Msg_Receive
-    lda a:$0002,x
+    lda a:.loword(ram_7F0002),x
     cmp #$FF
     beq @loc_7EAE9A
     cmp #$FE
@@ -2645,11 +2645,11 @@ Title_WaitForMessage:
 @loc_7EAEDF:
     cpx #$0000
     beq @loc_7EAF05
-    lda a:$0002,x
+    lda a:.loword(ram_7F0002),x
     sec
     sbc #$FE
     bne @loc_7EAF07
-    lda a:$0004,x
+    lda a:.loword(ram_7F0004),x
     cmp #$01
     beq @loc_7EAEFB
     jsr Msg_Free

@@ -4,7 +4,7 @@
 
 .include "common.inc"
 
-.segment "BANK_00"
+.segment "BANK_00_2"
 
 .export data_C0FFFC
 

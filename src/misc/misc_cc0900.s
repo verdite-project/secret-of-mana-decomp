@@ -8,7 +8,7 @@
 
 .export Credits_Update, Credits_LoadFont, Credits_ClearScreen, Credits_PrintLine, Credits_CharColumn
 .export Credits_CharSkip, Credits_CharEndBlock, Credits_CharEndRow, Credits_CharGlyph
-.export Credits_ScrollLine, Credits_ScrollOut, Credits_Finish, sub_CC0AA1
+.export Credits_ScrollLine, Credits_ScrollOut, Credits_Finish, sub_CC0AA1, loc_CC0AB6, loc_CC0ABD
 
 ; Staff-roll frame update, called by Dialogue_Update every frame while the roll runs: sets
 ; DB = $7E, dialogueCode = $7D (keeps the text engine busy), dialogueDmaFlags = 1, and runs
@@ -40,9 +40,9 @@ Credits_LoadFont:
     .a8
     lda #$7E
     xba
-    lda #$C7
+    lda #^data_C7C1C0
     .i16
-    ldx #$C1C0
+    ldx #.loword(data_C7C1C0)
     ldy #$9400
     jsl Lz_DecompressFar
     rep #$20
@@ -71,7 +71,7 @@ Credits_ClearScreen:
     .i16
     ldx #$0800
 @loc_CC095F:
-    stz a:$93FF,x
+    stz a:.loword(ram_7E93FF),x
     dex
     bne @loc_CC095F
     phb
@@ -116,7 +116,7 @@ Credits_PrintLine:
     .a8
     lda #$00
     xba
-    lda a:$9000,y
+    lda a:.loword(ram_7E9000),y
     sec
     sbc #$7C
     bcs @loc_CC09B0
@@ -140,7 +140,7 @@ Credits_CharColumn:
     iny
     rep #$20
     .a16
-    lda a:$9000,y
+    lda a:.loword(ram_7E9000),y
     iny
     and #$00FF
     asl a
@@ -179,7 +179,7 @@ Credits_CharEndRow:
 ; code - $40 (letters from 1); tilemap word $2100 + 2 * glyph. Carry clear.
 Credits_CharGlyph:
     ldx a:.loword(creditsPutOffset)
-    lda a:$9000,y
+    lda a:.loword(ram_7E9000),y
     iny
     .a8
     cmp #$20
@@ -292,19 +292,28 @@ sub_CC0AA1:
     .a8
     lda #$04
     sta a:.loword(uiLoopCount)
-@loc_CC0AB3:
+
+loc_CC0AB3:
+    .a8
     lda #$20
-@loc_CC0AB5:
+
+loc_CC0AB5:
     xba
+
+loc_CC0AB6:
     lda f:data_DCFF80,x
     sta a:.loword(uiTileStaging),y
+
+loc_CC0ABD:
     inx
     iny
     xba
     dec a
-    bne @loc_CC0AB5
+    bne loc_CC0AB5
     phx
+    .a8
     lda #$00
+    .i16
     ldx #$0020
 @loc_CC0AC9:
     sta a:.loword(uiTileStaging),y
@@ -313,7 +322,7 @@ sub_CC0AA1:
     bne @loc_CC0AC9
     plx
     dec a:.loword(uiLoopCount)
-    bne @loc_CC0AB3
+    bne loc_CC0AB3
     sta a:.loword(uiTileStaging),y
     lda #$05
     sta a:dialogueDmaFlags
@@ -352,13 +361,13 @@ Credits_CopyBlock:
     ldx #$0000
 @loc_CC0B19:
     lda a:$0000,y
-    sta f:$7E9000,x
+    sta f:ram_7E9000,x
     inx
     iny
     cmp #$7E
     bne @loc_CC0B19
     lda #$00
-    sta f:$7E9000,x
+    sta f:ram_7E9000,x
     rep #$20
     .a16
     tya

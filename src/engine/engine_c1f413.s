@@ -19,19 +19,19 @@ TileGfx_LoadList:
     lda #$80
     sta a:VMAIN
     lda #$CC
-    sta z:$12
-    lda z:$1C
+    sta z:ram_7E0012
+    lda z:ram_7E001C
     and #$3F
     asl a
     tax
     rep #$20
     .a16
-    lda f:data_CCE27E,x
-    sta z:$10
-    lda f:data_CCE280,x
+    lda f:Map_TileGraphicsLists+14,x
+    sta z:ram_7E0010
+    lda f:Map_TileGraphicsLists+16,x
     sec
-    sbc z:$10
-    sta z:$14
+    sbc z:ram_7E0010
+    sta z:ram_7E0014
     lda #$0000
     ldy #$00
     sta a:VMADDL
@@ -40,7 +40,7 @@ TileGfx_LoadList:
 @loc_C1F443:
     rep #$30
     .i16
-    lda [$10],y
+    lda [ram_7E0010],y
     iny
     iny
     phy
@@ -48,7 +48,7 @@ TileGfx_LoadList:
     rep #$30
     ply
     iny
-    cpy z:$14
+    cpy z:ram_7E0014
     bcc @loc_C1F443
     rts
 
@@ -58,14 +58,14 @@ TileGfx_LoadRun:
     pha
     sep #$20
     .a8
-    lda [$10],y
-    stz z:$09
+    lda [ram_7E0010],y
+    stz z:ram_7E0009
     inc a
-    sta z:$08
+    sta z:ram_7E0008
     bne @loc_C1F464
-    inc z:$09
+    inc z:ram_7E0009
 @loc_C1F464:
-    stz z:$04
+    stz z:ram_7E0004
     xba
     and #$E0
     .i16
@@ -77,13 +77,13 @@ TileGfx_LoadRun:
     beq @loc_C1F477
     lda #$FF
 @loc_C1F477:
-    sta z:$00
+    sta z:ram_7E0000
     pla
     and #$20
     beq @loc_C1F480
     lda #$FF
 @loc_C1F480:
-    sta z:$01
+    sta z:ram_7E0001
     bra @loc_C1F49F
 @loc_C1F484:
     cmp #$C0
@@ -92,7 +92,7 @@ TileGfx_LoadRun:
     beq @loc_C1F48E
     lda #$FF
 @loc_C1F48E:
-    sta z:$00
+    sta z:ram_7E0000
     ldx #$0003
     bra @loc_C1F49F
 @loc_C1F495:
@@ -108,13 +108,13 @@ TileGfx_LoadRun:
     and #$1FFF
     cpx #$0009
     bne @loc_C1F510
-    stz z:$03
+    stz z:ram_7E0003
     lsr a
-    ror z:$03
+    ror z:ram_7E0003
     lsr a
-    ror z:$03
-    sta z:$05
-    lda z:$08
+    ror z:ram_7E0003
+    sta z:ram_7E0005
+    lda z:ram_7E0008
     asl a
 @loc_C1F4B7:
     asl a
@@ -125,13 +125,13 @@ TileGfx_LoadRun:
     sta a:DASL7
     lda f:Map_TileGraphicsLists,x
     clc
-    adc z:$04
+    adc z:ram_7E0004
     sta a:A1TL7
     sep #$20
     .a8
-    lda f:data_CCE272,x
+    lda f:Map_TileGraphicsLists+2,x
     ora #$C0
-    adc z:$06
+    adc z:ram_7E0006
     sta a:A1B7
     rep #$20
     .a16
@@ -171,15 +171,15 @@ TileGfx_LoadRun:
 @loc_C1F510:
     cpx #$0006
     bne @loc_C1F526
-    stz z:$03
+    stz z:ram_7E0003
     lsr a
-    ror z:$03
+    ror z:ram_7E0003
     lsr a
-    ror z:$03
+    ror z:ram_7E0003
     lsr a
-    ror z:$03
-    sta z:$05
-    lda z:$08
+    ror z:ram_7E0003
+    sta z:ram_7E0005
+    lda z:ram_7E0008
     bra @loc_C1F4B7
 @loc_C1F526:
     cpx #$0000
@@ -191,105 +191,105 @@ TileGfx_LoadRun:
     php
     clc
     adc f:Map_TileGraphicsLists,x
-    stz z:$04
+    stz z:ram_7E0004
     tay
     plp
     sep #$20
-    lda f:data_CCE272,x
+    lda f:Map_TileGraphicsLists+2,x
     ora #$C0
     adc #$00
-    sta z:$06
+    sta z:ram_7E0006
     rep #$30
     .a16
 @loc_C1F547:
     ldx #$0008
 @loc_C1F54A:
-    lda [$04],y
+    lda [ram_7E0004],y
     sta a:VMDATAL
     iny
     bne @loc_C1F554
-    inc z:$06
+    inc z:ram_7E0006
 @loc_C1F554:
     iny
     bne @loc_C1F559
-    inc z:$06
+    inc z:ram_7E0006
 @loc_C1F559:
     dex
     bne @loc_C1F54A
     ldx #$0008
-    lda z:$00
+    lda z:ram_7E0000
 @loc_C1F561:
     sta a:VMDATAL
     dex
     bne @loc_C1F561
-    dec z:$08
+    dec z:ram_7E0008
     bne @loc_C1F547
     rts
 @loc_C1F56C:
     asl a
     asl a
     asl a
-    sta z:$04
+    sta z:ram_7E0004
     asl a
     pha
     sep #$20
     .a8
     lda #$00
     adc #$00
-    sta z:$06
+    sta z:ram_7E0006
     rep #$20
     .a16
     pla
     clc
-    adc z:$04
+    adc z:ram_7E0004
     bcc @loc_C1F586
-    inc z:$06
+    inc z:ram_7E0006
     clc
 @loc_C1F586:
     adc f:Map_TileGraphicsLists,x
-    stz z:$04
+    stz z:ram_7E0004
     tay
     sep #$20
     .a8
-    lda f:data_CCE272,x
+    lda f:Map_TileGraphicsLists+2,x
     ora #$C0
-    adc z:$06
-    sta z:$06
+    adc z:ram_7E0006
+    sta z:ram_7E0006
     rep #$30
     .a16
 @loc_C1F59B:
     ldx #$0008
 @loc_C1F59E:
-    lda [$04],y
+    lda [ram_7E0004],y
     sta a:VMDATAL
     iny
     bne @loc_C1F5A8
-    inc z:$06
+    inc z:ram_7E0006
 @loc_C1F5A8:
     iny
     bne @loc_C1F5AD
-    inc z:$06
+    inc z:ram_7E0006
 @loc_C1F5AD:
     dex
     bne @loc_C1F59E
     ldx #$0008
     sep #$20
     .a8
-    lda z:$00
+    lda z:ram_7E0000
     xba
 @loc_C1F5B8:
     sep #$20
-    lda [$04],y
+    lda [ram_7E0004],y
     rep #$20
     .a16
     sta a:VMDATAL
     iny
     bne @loc_C1F5C6
-    inc z:$06
+    inc z:ram_7E0006
 @loc_C1F5C6:
     dex
     bne @loc_C1F5B8
-    dec z:$08
+    dec z:ram_7E0008
     bne @loc_C1F59B
     rts
 
@@ -298,7 +298,7 @@ TileGfx_LoadAnimatedTiles:
     sep #$30
     .a8
     .i8
-    ldx z:$1C
+    ldx z:ram_7E001C
     lda f:data_C80400,x
     rep #$30
     .a16
@@ -309,7 +309,7 @@ TileGfx_LoadAnimatedTiles:
     sep #$20
     .a8
     lda #$00
-    sta z:$00
+    sta z:ram_7E0000
 @loc_C1F5E3:
     lda f:data_C80441,x
     and #$3F
@@ -328,7 +328,7 @@ TileGfx_LoadAnimatedTiles:
     sta a:DMAP7
     lda #$0080
     sta a:DASL7
-    lda z:$00
+    lda z:ram_7E0000
     and #$0007
     xba
     lsr a
@@ -342,8 +342,8 @@ TileGfx_LoadAnimatedTiles:
     lda #$80
     sta a:MDMAEN
     inx
-    inc z:$00
-    lda z:$00
+    inc z:ram_7E0000
+    lda z:ram_7E0000
     cmp #$08
     bcc @loc_C1F5E3
     rts
@@ -354,7 +354,7 @@ Map_LoadBgPalettes:
     sep #$30
     .a8
     .i8
-    lda z:$1B
+    lda z:ram_7E001B
     and #$7F
     sta a:WRMPYA
     lda #$D2
@@ -373,24 +373,24 @@ Map_LoadBgPalettes:
     .i16
     ldy #$0022
     lda #$000F
-    sta z:$00
+    sta z:ram_7E0000
     ldx a:RDMPYL
 @loc_C1F657:
-    lda f:data_CC8000,x
+    lda f:MapPieces_Data_CC+29696,x
     sta a:bgPaletteShadow,y
     inx
     inx
     iny
     iny
-    dec z:$00
+    dec z:ram_7E0000
     bne @loc_C1F657
     lda #$000F
-    sta z:$00
+    sta z:ram_7E0000
     iny
     iny
     cpy #$0100
     bcc @loc_C1F657
-    lda z:$E8
+    lda z:mapChangeFlags
     lsr a
     bcc @loc_C1F686
     ldx #$001E
@@ -424,7 +424,7 @@ Map_InitBg3:
     rep #$20
     .a16
     lda #$0000
-    sta z:$00
+    sta z:ram_7E0000
     lda #$0000
     sta a:A1TL7
     ldx #$00
@@ -442,7 +442,7 @@ Map_InitBg3:
     jsr Bg3_LoadTiles
     sep #$20
     .a8
-    lda z:$E8
+    lda z:mapChangeFlags
     lsr a
     bcs @loc_C1F6D6
     rts
@@ -450,13 +450,13 @@ Map_InitBg3:
     sep #$10
     rep #$20
     .a16
-    lda #$6C00
+    lda #.loword(data_C66C00)
     sta a:A1TL7
     lda #$1801
     sta a:DMAP7
     lda #$0800
     sta a:DASL7
-    ldx #$C6
+    ldx #^data_C66C00
     stx a:A1B7
     ldx #$80
     stx a:VMAIN
@@ -476,12 +476,12 @@ Obj_LoadMirroredTiles:
     rep #$20
     .a16
     lda #$6000
-    sta z:$02
+    sta z:ram_7E0002
     sep #$10
     ldx #$00
     txy
 @loc_C1F715:
-    lda z:$02
+    lda z:ram_7E0002
     sta a:VMADDL
     ldy #$08
 @loc_C1F71C:
@@ -497,7 +497,7 @@ Obj_LoadMirroredTiles:
     stz a:VMDATAL
     dey
     bne @loc_C1F72D
-    lda z:$02
+    lda z:ram_7E0002
     clc
     adc #$0100
     sta a:VMADDL
@@ -518,10 +518,10 @@ Obj_LoadMirroredTiles:
     clc
     adc #$0009
     tax
-    lda z:$02
+    lda z:ram_7E0002
     clc
     adc #$0010
-    sta z:$02
+    sta z:ram_7E0002
     cpx #$50
     bcc @loc_C1F715
     rts
@@ -538,11 +538,11 @@ Bg3_LoadTiles:
     sta a:VMADDL
     ldx #$80
     stx a:MDMAEN
-    lda #$7F00
+    lda #.loword(data_D27F00)
     sta a:A1TL7
     lda #$1801
     sta a:DMAP7
-    ldx #$D2
+    ldx #^data_D27F00
     stx a:A1B7
     ldx #$80
     stx a:VMAIN
@@ -558,14 +558,14 @@ Bg3_LoadTiles:
     phx
     plb
     ldy #$08
-    sty z:$02
+    sty z:ram_7E0002
     ldx #$00
 @loc_C1F7B1:
     rep #$20
     ldy #$00
 @loc_C1F7B5:
     lda f:data_D27E70,x
-    sta a:$FF10,y
+    sta a:.loword(ram_7FFF10),y
     inx
     inx
     iny
@@ -575,7 +575,7 @@ Bg3_LoadTiles:
     phx
     jsr Bg3_ExpandShiftedTiles
     plx
-    dec z:$02
+    dec z:ram_7E0002
     bne @loc_C1F7B1
     plb
     rts
@@ -607,11 +607,11 @@ Bg3_ExpandShiftedTiles:
 
 ; Rotates a run of bytes left by one bit.
 Gfx_RotateBytesLeft:
-    lda a:$FF00,x
-    sta z:$00
-    lsr z:$00
+    lda a:.loword(ram_7FFF00),x
+    sta z:ram_7E0000
+    lsr z:ram_7E0000
     rol a
-    sta a:$FF00,y
+    sta a:.loword(ram_7FFF00),y
     inx
     iny
     tya
@@ -622,11 +622,11 @@ Gfx_RotateBytesLeft:
 
 ; Shifts a run of bytes right by one bit, keeping the sign.
 Gfx_ShiftBytesRightSigned:
-    lda a:$FF00,x
+    lda a:.loword(ram_7FFF00),x
     .a8
     cmp #$80
     ror a
-    sta a:$FF00,y
+    sta a:.loword(ram_7FFF00),y
     inx
     iny
     tya
@@ -667,44 +667,44 @@ World_ExpandMode7Tiles:
     iny
     bne @loc_C1F841
     lda a:bgPaletteShadow
-    sta z:$04
+    sta z:ram_7E0004
     lda #$00
     tay
-    sta z:$03
-    sta z:$00
-    sta z:$01
+    sta z:ram_7E0003
+    sta z:ram_7E0000
+    sta z:ram_7E0001
     sta a:VMADDL
     sta a:VMADDH
     lda #$C6
-    sta z:$02
+    sta z:ram_7E0002
     lda #$80
     sta a:VMAIN
     ldx #$20
 @loc_C1F877:
-    lda [$00],y
+    lda [ram_7E0000],y
     pha
     and #$0F
-    ora z:$04
+    ora z:ram_7E0004
     sta a:VMDATAH
     pla
     lsr a
     lsr a
     lsr a
     lsr a
-    ora z:$04
+    ora z:ram_7E0004
     sta a:VMDATAH
     dex
     bne @loc_C1F899
-    inc z:$03
-    ldx z:$03
+    inc z:ram_7E0003
+    ldx z:ram_7E0003
     lda a:bgPaletteShadow,x
-    sta z:$04
+    sta z:ram_7E0004
     ldx #$20
 @loc_C1F899:
     iny
     bne @loc_C1F877
-    inc z:$01
-    lda z:$01
+    inc z:ram_7E0001
+    lda z:ram_7E0001
     cmp #$20
     bcc @loc_C1F877
     jmp World_ReadBackVram
@@ -716,9 +716,9 @@ World_LoadSpriteTiles:
     .i8
     lda #$03
     sta a:OBSEL
-    lda z:$8C
+    lda z:drawnX2
     beq @loc_C1F8BB
-    lda z:$E3
+    lda z:ram_7E00E3
     and #$0F
     bne @loc_C1F8BB
     jmp World_LoadPartySpriteTiles
@@ -761,28 +761,28 @@ World_LoadPalette:
     .a16
     .i16
     lda #$000F
-    sta z:$00
+    sta z:ram_7E0000
     ldx #$7E00
-    bit z:$E2
+    bit z:screenEffects
     bvc @loc_C1F901
-    ldx #$4840
+    ldx #.loword(data_C64840)
 @loc_C1F901:
     ldy #$0002
     stz a:bgPaletteShadow
-    stz a:$DE00
+    stz a:.loword(bgPaletteCopy)
 @loc_C1F90A:
-    lda f:Gfx_WorldMode7Tiles,x
+    lda f:$C60000,x
     sta a:bgPaletteShadow,y
     and #$FFE0
-    sta a:$DE00,y
+    sta a:.loword(bgPaletteCopy),y
     iny
     iny
-    dec z:$00
+    dec z:ram_7E0000
     bne @loc_C1F924
     iny
     iny
     lda #$000F
-    sta z:$00
+    sta z:ram_7E0000
 @loc_C1F924:
     inx
     inx
@@ -791,13 +791,13 @@ World_LoadPalette:
     sep #$20
     .a8
     lda #$01
-    trb z:$F5
+    trb z:frameCounter+1
     lda #$C0
-    trb z:$F4
+    trb z:frameCounter
     plb
-    lda z:$8C
+    lda z:drawnX2
     beq @loc_C1F943
-    lda z:$E3
+    lda z:ram_7E00E3
     and #$0F
     bne @loc_C1F943
     jsr World_LoadPartyPalettes
@@ -838,7 +838,7 @@ World_LoadTiles:
     sta a:A1TL7
     lda #$1809
     sta a:DMAP7
-    stz z:$00
+    stz z:ram_7E0000
     lda #$5000
     sta a:VMADDL
     lda #$1000
@@ -850,7 +850,7 @@ World_LoadTiles:
     ldx #$00
 @loc_C1F99F:
     lda f:World_VramFills,x
-    sta z:$00
+    sta z:ram_7E0000
     lda f:World_VramFills+1,x
     sta a:VMADDL
     lda f:World_VramFills+3,x
@@ -866,7 +866,7 @@ World_LoadTiles:
     .a8
     lda #$80
     sta a:VMAIN
-    lda #$C6
+    lda #^data_C62000
     sta a:A1B7
     rep #$30
     .a16
@@ -874,7 +874,7 @@ World_LoadTiles:
     lda #$4000
     sta a:VMADDL
     lda #$1801
-    ldx #$2000
+    ldx #.loword(data_C62000)
     ldy #$1000
     jsr Dma_StartChannel7
     rts
@@ -892,18 +892,12 @@ Dma_StartChannel7:
 
 World_VramFills:
     ; 6 entries: fill value, VRAM address, size
-    .byte $0C
-
-data_C1F9F3:
-    .byte $00, $58
-
-data_C1F9F5:
-    .byte $C0, $01, $08, $E0, $58
-    .byte $00, $01, $04, $60, $59
-    .byte $80, $01, $0C, $00, $5C
-    .byte $C0, $01, $08, $E0, $5C
-    .byte $00, $01, $04, $60, $5D
-    .byte $80, $01
+    .byte $0C, $00, $58, $C0, $01
+    .byte $08, $E0, $58, $00, $01
+    .byte $04, $60, $59, $80, $01
+    .byte $0C, $00, $5C, $C0, $01
+    .byte $08, $E0, $5C, $00, $01
+    .byte $04, $60, $5D, $80, $01
 
 ; Reads VRAM back into WRAM for the world map.
 World_ReadBackVram:
@@ -936,7 +930,7 @@ World_ReadBackVram:
     lda #$E800
     sta a:A1TL7
     lda #$3C00
-    bit z:$E2
+    bit z:screenEffects
     bpl @loc_C1FA58
     lda #$2800
 @loc_C1FA58:
@@ -953,7 +947,7 @@ World_ReadBackVram:
     lda #$EC00
     sta a:A1TL7
     lda #$2800
-    bit z:$E2
+    bit z:screenEffects
     bpl @loc_C1FA7D
     lda #$3C00
 @loc_C1FA7D:
@@ -981,7 +975,7 @@ World_ReadBackVram:
     rts
 
 sub_C1FAAF:
-    lda z:$E3
+    lda z:ram_7E00E3
     .a8
     cmp #$80
     beq @loc_C1FAC1
@@ -1045,7 +1039,7 @@ World_LoadPartySpriteTiles:
 World_LoadPartySpriteTilesBody:
     rep #$10
     .i16
-    lda z:$F4
+    lda z:frameCounter
     .a8
     and #$0F
 @loc_C1FB13:
@@ -1084,14 +1078,14 @@ World_LoadPartySpriteTilesBody:
     rep #$20
     .a16
     lda #$3A00
-    sta a:$E08A
+    sta a:.loword(actors+138)
     lda #$3C08
-    sta a:$E28A
+    sta a:.loword(actors+650)
     lda #$3E20
-    sta a:$E48A
+    sta a:.loword(actors+1162)
     lda #$0004
-    sta z:$1E
-    stz z:$1C
+    sta z:ram_7E001E
+    stz z:ram_7E001C
 @loc_C1FB60:
     ldx #$0000
     jsr Actor_LoadAnimFrameTiles
@@ -1101,7 +1095,7 @@ World_LoadPartySpriteTilesBody:
     jsr Actor_LoadAnimFrameTiles
     sep #$20
     .a8
-    dec z:$1E
+    dec z:ram_7E001E
     bne @loc_C1FB60
     rts
 
@@ -1112,55 +1106,55 @@ Actor_LoadAnimFrameTiles:
     sep #$20
     .a8
     lda #$0E
-    sta a:$E06F,x
-    stz a:$E08E,x
+    sta a:.loword(actors+111),x
+    stz a:.loword(actors+142),x
     lda #$D1
-    sta z:$02
+    sta z:ram_7E0002
     lda a:.loword(actors+Actor::animStep),x
     rep #$20
     .a16
     and #$00FF
     asl a
     adc a:.loword(actors+Actor::animListPtr),x
-    sta z:$00
-    lda [$00]
+    sta z:ram_7E0000
+    lda [ram_7E0000]
     pha
     xba
     and #$00FF
     asl a
-    sta z:$00
+    sta z:ram_7E0000
     pla
     sep #$20
     .a8
     and #$C0
-    sta a:$E088,x
+    sta a:.loword(actors+136),x
     lda a:.loword(actors+Actor::frameBank),x
-    sta z:$02
-    sta z:$12
+    sta z:ram_7E0002
+    sta z:ram_7E0012
     rep #$20
     .a16
     lda a:.loword(actors+Actor::typeRecord+2),x
     clc
-    adc z:$00
-    sta z:$00
-    lda [$00]
-    stx z:$14
+    adc z:ram_7E0000
+    sta z:ram_7E0000
+    lda [ram_7E0000]
+    stx z:ram_7E0014
     jsl Sprite_ParseFrameFar
     jsr Actor_DmaFrameTiles
     sep #$20
     .a8
     rep #$10
     .i16
-    ldx z:$14
+    ldx z:ram_7E0014
     inc a:.loword(actors+Actor::animStep),x
-    lda a:$E08A,x
+    lda a:.loword(actors+138),x
     clc
     adc #$28
     bit #$10
     beq @loc_C1FBD8
     adc #$10
 @loc_C1FBD8:
-    sta a:$E08A,x
+    sta a:.loword(actors+138),x
     rts
 
 ; DMAs the frame's tile rows to the actor's VRAM slot.
@@ -1168,9 +1162,9 @@ Actor_DmaFrameTiles:
     rep #$30
     .a16
     .i16
-    ldx z:$14
-    ldy a:$E06E,x
-    lda a:$E08A,x
+    ldx z:ram_7E0014
+    ldy a:.loword(actors+110),x
+    lda a:.loword(actors+138),x
     and #$01FF
     asl a
     asl a
@@ -1178,7 +1172,7 @@ Actor_DmaFrameTiles:
     asl a
     clc
     adc #$6000
-    sta z:$00
+    sta z:ram_7E0000
     lda a:.loword(actors+Actor::tileBank),x
     sep #$20
     .a8
@@ -1210,7 +1204,7 @@ Actor_DmaFrameTiles:
     sta a:DMAP6
     sta a:DMAP7
     jsr Dma_TileRowsTo8Channels
-    inc z:$01
+    inc z:ram_7E0001
     iny
     iny
     iny
@@ -1224,23 +1218,23 @@ Dma_TileRowsTo8Channels:
     rep #$30
     .a16
     .i16
-    lda z:$00
+    lda z:ram_7E0000
     sta a:VMADDL
-    lda a:$0000,y
+    lda a:ram_7E0000,y
     sta a:A1TL0
-    lda a:$0002,y
+    lda a:ram_7E0002,y
     sta a:A1TL1
-    lda a:$0008,y
+    lda a:ram_7E0008,y
     sta a:A1TL2
-    lda a:$000A,y
+    lda a:ram_7E000A,y
     sta a:A1TL3
-    lda a:$0010,y
+    lda a:ram_7E0010,y
     sta a:A1TL4
-    lda a:$0012,y
+    lda a:ram_7E0012,y
     sta a:A1TL5
-    lda a:$0018,y
+    lda a:ram_7E0018,y
     sta a:A1TL6
-    lda a:$001A,y
+    lda a:ram_7E001A,y
     sta a:A1TL7
     lda #$0020
     sta a:DASL0
@@ -1262,9 +1256,9 @@ Actor_CopyFramePieces:
     rep #$20
     .a16
     lda #$0008
-    sta z:$00
-    ldy z:$1C
-    lda a:$E083,x
+    sta z:ram_7E0000
+    ldy z:ram_7E001C
+    lda a:.loword(actors+131),x
     and #$000F
     cmp #$0004
     bcs @loc_C1FCE0
@@ -1273,31 +1267,31 @@ Actor_CopyFramePieces:
     cmp #$0002
     beq @loc_C1FCCF
     lda #$7F7F
-    sta a:$E094,x
-    sta a:$E098,x
-    sta a:$E09C,x
+    sta a:.loword(actors+148),x
+    sta a:.loword(actors+152),x
+    sta a:.loword(actors+156),x
     bra @loc_C1FCE0
 @loc_C1FCCF:
     lda #$7F7F
-    sta a:$E098,x
-    sta a:$E09C,x
+    sta a:.loword(actors+152),x
+    sta a:.loword(actors+156),x
     bra @loc_C1FCE0
 @loc_C1FCDA:
     lda #$7F7F
-    sta a:$E09C,x
+    sta a:.loword(actors+156),x
 @loc_C1FCE0:
-    lda a:$E090,x
-    sta a:$E700,y
+    lda a:.loword(actors+144),x
+    sta a:.loword(actors+1792),y
     inx
     inx
     iny
     iny
-    dec z:$00
+    dec z:ram_7E0000
     bne @loc_C1FCE0
-    lda z:$1C
+    lda z:ram_7E001C
     clc
     adc #$0010
-    sta z:$1C
+    sta z:ram_7E001C
     rts
 
 ; Loads the palettes of the three characters for the world map.
@@ -1323,8 +1317,8 @@ Palette_LoadSpriteRow:
     lda #$1E
     sta a:WRMPYB
     lda #$0F
-    sta z:$00
-    stz z:$01
+    sta z:ram_7E0000
+    stz z:ram_7E0001
     rep #$20
     .a16
     ldx a:RDMPYL
@@ -1335,7 +1329,7 @@ Palette_LoadSpriteRow:
     iny
     inx
     inx
-    dec z:$00
+    dec z:ram_7E0000
     bne @loc_C1FD25
     sep #$20
     .a8
@@ -1364,13 +1358,13 @@ Map_SetBgRegisters:
     .a8
     .i8
     lda #$09
-    sta z:$29
+    sta z:bgModeShadow
     sta a:BGMODE
     lda #$51
     sta a:BG1SC
     lda #$39
     sta a:BG2SC
-    lda z:$E8
+    lda z:mapChangeFlags
     lsr a
     lda #$58
     bcc @loc_C1FD6E
@@ -1380,12 +1374,12 @@ Map_SetBgRegisters:
     stz a:BG4SC
     lda #$00
     and #$F0
-    sta z:$02
+    sta z:ram_7E0002
     lsr a
     lsr a
     lsr a
     lsr a
-    ora z:$02
+    ora z:ram_7E0002
     sta a:BG12NBA
     lda #$40
     lsr a
@@ -1393,14 +1387,14 @@ Map_SetBgRegisters:
     lsr a
     lsr a
     sta a:BG34NBA
-    lda z:$B8
+    lda z:mapHeaderFlags
     and #$F8
     cmp #$F8
     beq @loc_C1FD95
     rts
 @loc_C1FD95:
     lda #$07
-    sta z:$29
+    sta z:bgModeShadow
     sta a:BGMODE
     lda #$01
     stz a:M7A
@@ -1425,9 +1419,9 @@ sub_C1FDB8:
     stx a:VMADDL
     ldx #$1801
     stx a:DMAP7
-    ldx #$FB00
+    ldx #.loword(data_C7FB00)
     stx a:A1TL7
-    lda #$C7
+    lda #^data_C7FB00
     sta a:A1B7
     ldx #$00A0
     stx a:DASL7
@@ -1441,23 +1435,23 @@ World_BuildOam:
     .a16
     .i16
     ldy #$0100
-    lda z:$F1
+    lda z:partyScriptControl
     bmi @loc_C1FE3D
-    lda z:$8C
+    lda z:drawnX2
     bne @loc_C1FE3D
-    stz z:$10
-    stz z:$12
+    stz z:ram_7E0010
+    stz z:ram_7E0012
     stz a:oamHighBuffer+16
     stz a:oamHighBuffer+18
-    ldx z:$12
+    ldx z:ram_7E0012
 @loc_C1FDFD:
     rep #$20
     lda f:World_ObjectSpriteLists,x
     tax
     lda f:$010000,x
-    sta z:$00
+    sta z:ram_7E0000
     sec
-    sbc z:$F6
+    sbc z:ram_7E00F6
     bcc @loc_C1FE19
     cmp #$0200
     bcc @loc_C1FE21
@@ -1475,10 +1469,10 @@ World_BuildOam:
 @loc_C1FE2B:
     jsr World_AddObjectSprites
 @loc_C1FE2E:
-    ldx z:$12
+    ldx z:ram_7E0012
     inx
     inx
-    stx z:$12
+    stx z:ram_7E0012
     cpx #$0010
     bcc @loc_C1FDFD
     jsl WorldMap_DrawRoamingSprite
@@ -1506,31 +1500,31 @@ World_BuildOam:
 World_AddObjectSprites:
     inx
     inx
-    sta z:$02
+    sta z:ram_7E0002
     .a16
     cmp #$8000
     ror a
     clc
-    adc z:$02
+    adc z:ram_7E0002
     eor #$FFFF
     sec
     adc #$0080
-    sta z:$02
+    sta z:ram_7E0002
     lda #$0080
-    bit z:$00
+    bit z:ram_7E0000
     beq @loc_C1FE7D
     lda #$0004
-    sta z:$04
+    sta z:ram_7E0004
     lda #$FFF0
     bra @loc_C1FE85
 @loc_C1FE7D:
     lda #$0003
-    sta z:$04
+    sta z:ram_7E0004
     lda #$FFF4
 @loc_C1FE85:
     clc
-    adc z:$02
-    sta z:$02
+    adc z:ram_7E0002
+    sta z:ram_7E0002
     cmp #$0100
     bcc @loc_C1FEC7
     cmp #$FFF8
@@ -1584,44 +1578,27 @@ World_AddObjectSprites:
     inx
     inx
     lda #$0008
-    dec z:$04
+    dec z:ram_7E0004
     bne @loc_C1FE85
     rts
 
 World_ObjectSpriteLists:
     ; 8 pointers to sprite lists
     .addr .loword(data_C1FEF2)
-    .addr .loword(data_C1FEFA)
-    .addr .loword(data_C1FF04)
-    .addr .loword(data_C1FF0C)
-    .addr .loword(data_C1FF16)
-    .addr .loword(data_C1FF1E)
-    .addr .loword(data_C1FF28)
-    .addr .loword(data_C1FF30)
+    .addr .loword(data_C1FEF2+8)
+    .addr .loword(data_C1FEF2+18)
+    .addr .loword(data_C1FEF2+26)
+    .addr .loword(data_C1FEF2+36)
+    .addr .loword(data_C1FEF2+44)
+    .addr .loword(data_C1FEF2+54)
+    .addr .loword(data_C1FEF2+62)
 
 data_C1FEF2:
-    .word $0000, $3104, $3100, $7104
-
-data_C1FEFA:
-    .word $0080, $3104, $3100, $3101, $7104
-
-data_C1FF04:
-    .word $0100, $3104, $3101, $7104
-
-data_C1FF0C:
-    .word $0180, $3104, $3102, $3101, $7104
-
-data_C1FF16:
-    .word $0200, $3104, $3102, $7104
-
-data_C1FF1E:
-    .word $0280, $3104, $3102, $3103, $7104
-
-data_C1FF28:
-    .word $0300, $3104, $3103, $7104
-
-data_C1FF30:
-    .word $0380, $3104, $3100, $3103, $7104
+    .word $0000, $3104, $3100, $7104, $0080, $3104, $3100, $3101
+    .word $7104, $0100, $3104, $3101, $7104, $0180, $3104, $3102
+    .word $3101, $7104, $0200, $3104, $3102, $7104, $0280, $3104
+    .word $3102, $3103, $7104, $0300, $3104, $3103, $7104, $0380
+    .word $3104, $3100, $3103, $7104
 
 ; Restores the screen after a menu.
 Screen_RestoreAfterMenu:
@@ -1634,46 +1611,46 @@ Screen_RestoreAfterMenu:
     stz a:NMITIMEN
     lda #$8F
     sta a:INIDISP
-    lda z:$1F
+    lda z:ram_7E001F
     pha
     jsr Screen_ReloadState
     rep #$20
     .a16
     lda #$0F00
-    sta z:$E6
+    sta z:brightness
     lda #$0101
-    sta z:$E4
+    sta z:fadeDelay
     sep #$20
     .a8
     lda #$01
-    tsb z:$E2
+    tsb z:screenEffects
     lda #$B1
     sta a:NMITIMEN
     pla
-    sta z:$1F
+    sta z:ram_7E001F
     plb
     rts
 
 ; Reloads the screen state (graphics and registers).
 Screen_ReloadState:
     stz a:HDMAEN
-    stz z:$2C
-    lda z:$20
+    stz z:hdmaenShadow
+    lda z:ram_7E0020
     sta a:MOSAIC
     stz a:W34SEL
     stz a:WOBJSEL
     stz a:WBGLOG
     stz a:WOBJLOG
-    lda z:$21
+    lda z:tmShadow
     sta a:TM
-    lda z:$22
+    lda z:tsShadow
     sta a:TS
     stz a:TMW
     stz a:TSW
     .a8
     lda #$02
     sta a:CGWSEL
-    lda z:$23
+    lda z:cgadsubShadow
     sta a:CGADSUB
     stz a:COLDATA
     lda #$00
@@ -1682,14 +1659,14 @@ Screen_ReloadState:
     lda #$FF
     sta a:WH1
     sta a:WH3
-    lda z:$91
+    lda z:ram_7E0091
     sta a:OBSEL
     lda #$0F
-    trb z:$E3
-    lda z:$B0
+    trb z:ram_7E00E3
+    lda z:bg1ScrollX
     sta a:BG1HOFS
     stz a:BG1HOFS
-    lda z:$B2
+    lda z:bg1ScrollY
     sta a:BG1VOFS
     stz a:BG1VOFS
     lda #$B8
@@ -1698,20 +1675,20 @@ Screen_ReloadState:
     lda #$C4
     sta a:VTIMEL
     stz a:VTIMEH
-    stz z:$E8
+    stz z:mapChangeFlags
     jsr Map_SetBgRegisters
     jsl Map_ReloadTileGraphics
     jsl Map_DrawFirstScreenFar
     jsl Hud_RebuildFar
     sep #$20
-    bit z:$5C
+    bit z:objectSetupMode
     bpl @loc_C1FFF4
     rep #$20
     .a16
     jsl Setup_RunPhase2Far
 @loc_C1FFF4:
     rep #$20
-    lda z:$27
+    lda z:ram_7E0027
     sta a:bgPaletteShadow
     sta f:bgPaletteCopy
     rts

@@ -8,11 +8,10 @@
 
 .export data_C77135, data_C77136, data_C7713B, data_C7713C, data_C77141, data_C77147, data_C77148
 .export data_C7714D, data_C77153, data_C77154, data_C77159, data_C77161, data_C77169, data_C7716A
-.export data_C77259, data_C7725A, data_C77299, data_C774B2, data_C777E5, data_C77805
-.export Text_StatusScreen, data_C778D4, data_C7795F, data_C77A28, data_C77A8E, data_C77A9A
-.export data_C77AA3, data_C77AAC, data_C77AB5, data_C77AC1, data_C77ACB, data_C77AD2, data_C77ADC
-.export data_C77AE2, data_C77AEC, data_C77AF3, data_C77AFC, data_C77B07, data_C77B13, data_C77B1B
-.export data_C77B6A, data_C77BB7, data_C7D000, data_C7FBE0, data_C7FBE1
+.export data_C77259, data_C7725A, data_C77299, Text_MenuLabels, data_C776AF, data_C776D1
+.export data_C776E3, data_C776F5, data_C77765, data_C777C7, data_C777D1, data_C777E5, data_C77805
+.export Text_StatusScreen, data_C77BB7, BootProgram_Lz, BootData_Lz, data_C7C1C0, data_C7D000
+.export data_C7FB00, data_C7FBA0, data_C7FBB8, data_C7FBE0, data_C7FBE1
 
     .incbin "rom/C77129.bin", $0, $C
 
@@ -68,11 +67,29 @@ data_C77299:
     .incbin "rom/C77129.bin", $170, $7A
 
 Text_MenuLabels:
-    .incbin "assets/event/menu_labels.bin", $0, $19F
+    .incbin "assets/event/menu_labels.bin"
+    .incbin "rom/C774EA.bin", $0, $1C5
 
-data_C774B2:
-    .incbin "assets/event/menu_labels.bin", $19F, $38
-    .incbin "rom/C774EA.bin", $0, $2FB
+data_C776AF:
+    .incbin "rom/C774EA.bin", $1C5, $22
+
+data_C776D1:
+    .incbin "rom/C774EA.bin", $1E7, $12
+
+data_C776E3:
+    .incbin "rom/C774EA.bin", $1F9, $12
+
+data_C776F5:
+    .incbin "rom/C774EA.bin", $20B, $70
+
+data_C77765:
+    .incbin "rom/C774EA.bin", $27B, $62
+
+data_C777C7:
+    .incbin "rom/C774EA.bin", $2DD, $A
+
+data_C777D1:
+    .incbin "rom/C774EA.bin", $2E7, $14
 
 data_C777E5:
     .incbin "rom/C774EA.bin", $2FB, $20
@@ -81,67 +98,7 @@ data_C77805:
     .incbin "rom/C774EA.bin", $31B, $47
 
 Text_StatusScreen:
-    .incbin "assets/event/status_text.bin", $0, $88
-
-data_C778D4:
-    .incbin "assets/event/status_text.bin", $88, $8B
-
-data_C7795F:
-    .incbin "assets/event/status_text.bin", $113, $C9
-
-data_C77A28:
-    .incbin "assets/event/status_text.bin", $1DC, $66
-
-data_C77A8E:
-    .incbin "assets/event/status_text.bin", $242, $C
-
-data_C77A9A:
-    .incbin "assets/event/status_text.bin", $24E, $9
-
-data_C77AA3:
-    .incbin "assets/event/status_text.bin", $257, $9
-
-data_C77AAC:
-    .incbin "assets/event/status_text.bin", $260, $9
-
-data_C77AB5:
-    .incbin "assets/event/status_text.bin", $269, $C
-
-data_C77AC1:
-    .incbin "assets/event/status_text.bin", $275, $A
-
-data_C77ACB:
-    .incbin "assets/event/status_text.bin", $27F, $7
-
-data_C77AD2:
-    .incbin "assets/event/status_text.bin", $286, $A
-
-data_C77ADC:
-    .incbin "assets/event/status_text.bin", $290, $6
-
-data_C77AE2:
-    .incbin "assets/event/status_text.bin", $296, $A
-
-data_C77AEC:
-    .incbin "assets/event/status_text.bin", $2A0, $7
-
-data_C77AF3:
-    .incbin "assets/event/status_text.bin", $2A7, $9
-
-data_C77AFC:
-    .incbin "assets/event/status_text.bin", $2B0, $B
-
-data_C77B07:
-    .incbin "assets/event/status_text.bin", $2BB, $C
-
-data_C77B13:
-    .incbin "assets/event/status_text.bin", $2C7, $8
-
-data_C77B1B:
-    .incbin "assets/event/status_text.bin", $2CF, $4F
-
-data_C77B6A:
-    .incbin "assets/event/status_text.bin", $31E, $4D
+    .incbin "assets/event/status_text.bin"
 
 data_C77BB7:
     .incbin "rom/C77BB7.bin"
@@ -159,7 +116,16 @@ data_C7C1C0:
     .incbin "rom/C7C4F5.bin", $0, $B0B
 
 data_C7D000:
-    .incbin "rom/C7C4F5.bin", $B0B, $2BE0
+    .incbin "rom/C7C4F5.bin", $B0B, $2B00
+
+data_C7FB00:
+    .incbin "rom/C7C4F5.bin", $360B, $A0
+
+data_C7FBA0:
+    .incbin "rom/C7C4F5.bin", $36AB, $18
+
+data_C7FBB8:
+    .incbin "rom/C7C4F5.bin", $36C3, $28
 
 data_C7FBE0:
     .incbin "rom/C7C4F5.bin", $36EB, $1

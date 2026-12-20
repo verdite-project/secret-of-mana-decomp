@@ -6,5 +6,7 @@
 
 .segment "BANK_CC"
 
+.export Tilesets_Data_CC
+
 Tilesets_Data_CC:
     .incbin "assets/maps/tilesets_CC.bin"

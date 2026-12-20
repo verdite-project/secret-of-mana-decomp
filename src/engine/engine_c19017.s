@@ -14,10 +14,10 @@
 Spell_GetTripleSprite:
     sep #$20
     .a8
-    ldx z:$14
-    lda a:$E110,x
-    ora a:$E120,x
-    ora a:$E130,x
+    ldx z:ram_7E0014
+    lda a:.loword(actors+272),x
+    ora a:.loword(actors+288),x
+    ora a:.loword(actors+304),x
     cmp #$03
     beq @loc_C1902A
     clc
@@ -28,10 +28,10 @@ Spell_GetTripleSprite:
     txa
     lsr a
     tay
-    lda a:$C06C,y
-    sta a:$C060,y
-    sta a:$C064,y
-    sta a:$C068,y
+    lda a:.loword(spritePieceBuffers+108),y
+    sta a:.loword(spritePieceBuffers+96),y
+    sta a:.loword(spritePieceBuffers+100),y
+    sta a:.loword(spritePieceBuffers+104),y
     lda #$0000
     sep #$20
     .a8
@@ -60,42 +60,42 @@ Spell_GetTripleSprite:
 @loc_C19064:
     clc
     adc a:.loword(actors+Actor::screenX),x
-    sta z:$04
-    sty z:$06
+    sta z:ram_7E0004
+    sty z:ram_7E0006
     lda a:.loword(actors+Actor::typeRecord+4),x
     and #$007F
     clc
     adc a:.loword(actors+Actor::height),x
     eor #$FFFF
     sec
-    adc z:$06
+    adc z:ram_7E0006
     clc
     adc a:.loword(actors+Actor::screenY),x
-    sta z:$06
+    sta z:ram_7E0006
     rep #$20
-    stz z:$02
-    lda z:$14
+    stz z:ram_7E0002
+    lda z:ram_7E0014
     lsr a
     ora #$0060
     tax
-    ldy z:$14
+    ldy z:ram_7E0014
     jsr Spell_OffsetTriplePiece
     rep #$20
-    lda z:$14
+    lda z:ram_7E0014
     ora #$0010
     tay
     jsr Spell_OffsetTriplePiece
     rep #$20
-    lda z:$14
+    lda z:ram_7E0014
     ora #$0020
     tay
     jsr Spell_OffsetTriplePiece
     rep #$20
-    lda z:$14
+    lda z:ram_7E0014
     lsr a
     ora #$C060
     tax
-    lda z:$02
+    lda z:ram_7E0002
     cmp #$0001
     rtl
 
@@ -103,45 +103,45 @@ Spell_GetTripleSprite:
 Spell_OffsetTriplePiece:
     sep #$20
     .a8
-    lda a:$E114,y
+    lda a:.loword(actors+276),y
     bne @loc_C190C5
-    lda a:$E110,y
+    lda a:.loword(actors+272),y
     cmp #$03
     beq @loc_C190C6
 @loc_C190C5:
     rts
 @loc_C190C6:
-    lda a:$E113,y
+    lda a:.loword(actors+275),y
     cmp #$50
     bcs @loc_C190C5
     tya
     beq @loc_C190F6
     cmp #$10
     beq @loc_C190E5
-    lda a:$C000,x
+    lda a:.loword(spritePieceBuffers),x
     sec
     sbc #$08
-    sta a:$C000,x
-    lda a:$C001,x
+    sta a:.loword(spritePieceBuffers),x
+    lda a:.loword(spritePieceBuffers+1),x
     clc
     adc #$08
     bra @loc_C190FC
 @loc_C190E5:
-    lda a:$C000,x
+    lda a:.loword(spritePieceBuffers),x
     clc
     adc #$08
-    sta a:$C000,x
-    lda a:$C001,x
+    sta a:.loword(spritePieceBuffers),x
+    lda a:.loword(spritePieceBuffers+1),x
     clc
     adc #$05
     bra @loc_C190FC
 @loc_C190F6:
-    lda a:$C001,x
+    lda a:.loword(spritePieceBuffers+1),x
     sec
     sbc #$08
 @loc_C190FC:
-    sta a:$C001,x
-    inc z:$02
+    sta a:.loword(spritePieceBuffers+1),x
+    inc z:ram_7E0002
     inx
     inx
     inx
@@ -152,11 +152,11 @@ Spell_OffsetTriplePiece:
 Spell_GetMissileSprite:
     sep #$20
     .a8
-    lda a:$E110,y
+    lda a:.loword(actors+272),y
     beq @loc_C19116
     cmp #$04
     bcs @loc_C19118
-    lda a:$E114,y
+    lda a:.loword(actors+276),y
     beq @loc_C19118
 @loc_C19116:
     clc
@@ -164,33 +164,33 @@ Spell_GetMissileSprite:
 @loc_C19118:
     rep #$20
     .a16
-    ldx z:$14
+    ldx z:ram_7E0014
     lda a:.loword(actors+Actor::effectPieceCount),x
     and #$000F
-    sta z:$02
-    lda a:$E118,y
+    sta z:ram_7E0002
+    lda a:.loword(actors+280),y
     clc
     adc a:.loword(actors+Actor::screenX),x
-    sta z:$04
+    sta z:ram_7E0004
     lda a:.loword(actors+Actor::typeRecord+4),x
     and #$007F
     clc
     adc a:.loword(actors+Actor::height),x
     eor #$FFFF
     sec
-    adc a:$E11A,y
+    adc a:.loword(actors+282),y
     adc a:.loword(actors+Actor::screenY),x
-    sta z:$06
-    lda z:$14
+    sta z:ram_7E0006
+    lda z:ram_7E0014
     lsr a
     ora #$C000
     tax
     sep #$20
     .a8
-    lda a:$E110,y
+    lda a:.loword(actors+272),y
     cmp #$01
     bne @loc_C1915B
-    lda z:$02
+    lda z:ram_7E0002
     beq @loc_C19159
     sec
     rtl
@@ -201,8 +201,8 @@ Spell_GetMissileSprite:
     cmp #$04
     bcs @loc_C1916B
     lda #$03
-    sta z:$02
-    lda a:$E112,y
+    sta z:ram_7E0002
+    lda a:.loword(actors+274),y
     jsr Spell_GetMissileFrameOffset
     sec
     rtl
@@ -210,17 +210,17 @@ Spell_GetMissileSprite:
     bne @loc_C19188
     rep #$20
     .a16
-    lda z:$14
+    lda z:ram_7E0014
     lsr a
-    ora a:$E11C,y
+    ora a:.loword(actors+284),y
     ora #$C000
     tax
     sep #$20
     .a8
-    lda a:$E113,y
+    lda a:.loword(actors+275),y
     lsr a
     lsr a
-    sta z:$02
+    sta z:ram_7E0002
     beq @loc_C19186
     sec
     rtl
@@ -291,21 +291,21 @@ Spell_GetMissileFrameOffset:
     rep #$20
     .a16
     and #$00FF
-    sta z:$00
+    sta z:ram_7E0000
     txa
-    ora z:$00
+    ora z:ram_7E0000
     tax
     rts
 
 ; Moves the on-target effect with its target.
 Effect_MoveOnTarget:
-    lda a:$E11E,x
+    lda a:.loword(actors+286),x
     beq @loc_C191EE
-    dec a:$E11F,x
+    dec a:.loword(actors+287),x
     bpl @loc_C1922C
-    sta a:$E11F,x
+    sta a:.loword(actors+287),x
 @loc_C191EE:
-    lda a:$E11C,x
+    lda a:.loword(actors+284),x
     beq @loc_C1920C
     .a8
     cmp #$80
@@ -320,12 +320,12 @@ Effect_MoveOnTarget:
     and #$007F
 @loc_C19205:
     clc
-    adc a:$E118,x
-    sta a:$E118,x
+    adc a:.loword(actors+280),x
+    sta a:.loword(actors+280),x
 @loc_C1920C:
     sep #$20
     .a8
-    lda a:$E11D,x
+    lda a:.loword(actors+285),x
     beq @loc_C1922C
     cmp #$80
     rep #$20
@@ -339,22 +339,22 @@ Effect_MoveOnTarget:
     and #$007F
 @loc_C19225:
     clc
-    adc a:$E11A,x
-    sta a:$E11A,x
+    adc a:.loword(actors+282),x
+    sta a:.loword(actors+282),x
 @loc_C1922C:
     sep #$20
     .a8
-    lda a:$E114,x
+    lda a:.loword(actors+276),x
     bpl @loc_C19238
     jsl Sprite_StepPieceMorph
     rts
 @loc_C19238:
     bit #$40
     beq @loc_C19246
-    lda a:$E110,x
+    lda a:.loword(actors+272),x
     cmp #$05
     beq @loc_C19247
-    inc a:$E116,x
+    inc a:.loword(actors+278),x
 @loc_C19246:
     rts
 @loc_C19247:
@@ -368,42 +368,42 @@ Sprite_BuildMirroredPieces:
     txa
     lsr a
     tax
-    lda a:$C026,x
-    sta a:$C062,x
-    sta a:$C066,x
-    sta a:$C06A,x
-    lda a:$C024,x
-    sta a:$C06C,x
-    lda a:$C000,x
+    lda a:.loword(spritePieceBuffers+38),x
+    sta a:.loword(spritePieceBuffers+98),x
+    sta a:.loword(spritePieceBuffers+102),x
+    sta a:.loword(spritePieceBuffers+106),x
+    lda a:.loword(spritePieceBuffers+36),x
+    sta a:.loword(spritePieceBuffers+108),x
+    lda a:.loword(spritePieceBuffers),x
     clc
     adc #$0F00
     eor #$FF00
-    sta a:$C024,x
-    lda a:$C002,x
+    sta a:.loword(spritePieceBuffers+36),x
+    lda a:.loword(spritePieceBuffers+2),x
     eor #$8000
-    sta a:$C026,x
-    lda a:$C004,x
+    sta a:.loword(spritePieceBuffers+38),x
+    lda a:.loword(spritePieceBuffers+4),x
     clc
     adc #$0F00
     eor #$FF00
-    sta a:$C028,x
-    lda a:$C006,x
+    sta a:.loword(spritePieceBuffers+40),x
+    lda a:.loword(spritePieceBuffers+6),x
     eor #$8000
-    sta a:$C02A,x
-    lda a:$C008,x
+    sta a:.loword(spritePieceBuffers+42),x
+    lda a:.loword(spritePieceBuffers+8),x
     clc
     adc #$0F00
     eor #$FF00
-    sta a:$C02C,x
-    lda a:$C00A,x
+    sta a:.loword(spritePieceBuffers+44),x
+    lda a:.loword(spritePieceBuffers+10),x
     eor #$8000
-    sta a:$C02E,x
-    lda a:$C00C,x
+    sta a:.loword(spritePieceBuffers+46),x
+    lda a:.loword(spritePieceBuffers+12),x
     pha
     clc
     adc #$0F00
     eor #$FF00
-    sta a:$C048,x
+    sta a:.loword(spritePieceBuffers+72),x
     pla
     sep #$20
     .a8
@@ -412,24 +412,24 @@ Sprite_BuildMirroredPieces:
     eor #$FF
     rep #$20
     .a16
-    sta a:$C030,x
+    sta a:.loword(spritePieceBuffers+48),x
     clc
     adc #$0F00
     eor #$FF00
-    sta a:$C054,x
-    lda a:$C00E,x
+    sta a:.loword(spritePieceBuffers+84),x
+    lda a:.loword(spritePieceBuffers+14),x
     eor #$4000
-    sta a:$C032,x
+    sta a:.loword(spritePieceBuffers+50),x
     eor #$C000
-    sta a:$C04A,x
+    sta a:.loword(spritePieceBuffers+74),x
     eor #$4000
-    sta a:$C056,x
-    lda a:$C010,x
+    sta a:.loword(spritePieceBuffers+86),x
+    lda a:.loword(spritePieceBuffers+16),x
     pha
     clc
     adc #$0F00
     eor #$FF00
-    sta a:$C04C,x
+    sta a:.loword(spritePieceBuffers+76),x
     pla
     sep #$20
     .a8
@@ -438,24 +438,24 @@ Sprite_BuildMirroredPieces:
     eor #$FF
     rep #$20
     .a16
-    sta a:$C034,x
+    sta a:.loword(spritePieceBuffers+52),x
     clc
     adc #$0F00
     eor #$FF00
-    sta a:$C058,x
-    lda a:$C012,x
+    sta a:.loword(spritePieceBuffers+88),x
+    lda a:.loword(spritePieceBuffers+18),x
     eor #$4000
-    sta a:$C036,x
+    sta a:.loword(spritePieceBuffers+54),x
     eor #$C000
-    sta a:$C04E,x
+    sta a:.loword(spritePieceBuffers+78),x
     eor #$4000
-    sta a:$C05A,x
-    lda a:$C014,x
+    sta a:.loword(spritePieceBuffers+90),x
+    lda a:.loword(spritePieceBuffers+20),x
     pha
     clc
     adc #$0F00
     eor #$FF00
-    sta a:$C050,x
+    sta a:.loword(spritePieceBuffers+80),x
     pla
     sep #$20
     .a8
@@ -464,19 +464,19 @@ Sprite_BuildMirroredPieces:
     eor #$FF
     rep #$20
     .a16
-    sta a:$C038,x
+    sta a:.loword(spritePieceBuffers+56),x
     clc
     adc #$0F00
     eor #$FF00
-    sta a:$C05C,x
-    lda a:$C016,x
+    sta a:.loword(spritePieceBuffers+92),x
+    lda a:.loword(spritePieceBuffers+22),x
     eor #$4000
-    sta a:$C03A,x
+    sta a:.loword(spritePieceBuffers+58),x
     eor #$C000
-    sta a:$C052,x
+    sta a:.loword(spritePieceBuffers+82),x
     eor #$4000
-    sta a:$C05E,x
-    lda a:$C018,x
+    sta a:.loword(spritePieceBuffers+94),x
+    lda a:.loword(spritePieceBuffers+24),x
     sep #$20
     .a8
     clc
@@ -484,11 +484,11 @@ Sprite_BuildMirroredPieces:
     eor #$FF
     rep #$20
     .a16
-    sta a:$C03C,x
-    lda a:$C01A,x
+    sta a:.loword(spritePieceBuffers+60),x
+    lda a:.loword(spritePieceBuffers+26),x
     eor #$4000
-    sta a:$C03E,x
-    lda a:$C01C,x
+    sta a:.loword(spritePieceBuffers+62),x
+    lda a:.loword(spritePieceBuffers+28),x
     sep #$20
     .a8
     clc
@@ -496,11 +496,11 @@ Sprite_BuildMirroredPieces:
     eor #$FF
     rep #$20
     .a16
-    sta a:$C040,x
-    lda a:$C01E,x
+    sta a:.loword(spritePieceBuffers+64),x
+    lda a:.loword(spritePieceBuffers+30),x
     eor #$4000
-    sta a:$C042,x
-    lda a:$C020,x
+    sta a:.loword(spritePieceBuffers+66),x
+    lda a:.loword(spritePieceBuffers+32),x
     sep #$20
     .a8
     clc
@@ -508,10 +508,10 @@ Sprite_BuildMirroredPieces:
     eor #$FF
     rep #$20
     .a16
-    sta a:$C044,x
-    lda a:$C022,x
+    sta a:.loword(spritePieceBuffers+68),x
+    lda a:.loword(spritePieceBuffers+34),x
     eor #$4000
-    sta a:$C046,x
+    sta a:.loword(spritePieceBuffers+70),x
     rtl
 
 ; Applies the refresh flags returned by Combat_UpdateActor (code 4) to actor X:
@@ -584,16 +584,16 @@ Actor_ApplyRefreshFlags:
 @loc_C193FE:
     lda a:.loword(actors+Actor::status+1),x
     bpl @checkPartyWiped
-    stz a:$E067,x
+    stz a:.loword(actors+103),x
     cpx #$0600
     bcs @loc_C193E9
     lda a:.loword(actors+Actor::controllerMask),x
     bne @loc_C19415
-    lda a:$E08C,x
+    lda a:.loword(actors+140),x
     beq @checkPartyWiped
 @loc_C19415:
     stz a:.loword(actors+Actor::controllerMask),x
-    stz a:$E08C,x
+    stz a:.loword(actors+140),x
     phx
     sep #$10
     .i8
@@ -609,22 +609,22 @@ Actor_ApplyRefreshFlags:
     .i16
     plx
 @checkPartyWiped:
-    lda a:$E000                         ; all three characters down or absent -> event $7FF
+    lda a:.loword(actors)               ; all three characters down or absent -> event $7FF
     beq @loc_C1943B
     bmi @loc_C1943B
     lda a:.loword(actors+Actor::status+1)
     bpl @loc_C19462
 @loc_C1943B:
-    lda a:$E200
+    lda a:.loword(actors+512)
     beq @loc_C19447
     bmi @loc_C19447
-    lda a:$E391
+    lda a:.loword(actors+913)
     bpl @loc_C19462
 @loc_C19447:
-    lda a:$E400
+    lda a:.loword(actors+1024)
     beq @loc_C19453
     bmi @loc_C19453
-    lda a:$E591
+    lda a:.loword(actors+1425)
     bpl @loc_C19462
 @loc_C19453:
     phx
@@ -665,17 +665,17 @@ Actor_ApplyRefreshFlags:
     bit #$60
     beq @loc_C194B5
 @loc_C1948E:
-    lda a:$E08C,x
+    lda a:.loword(actors+140),x
     bne @loc_C19498
     lda a:.loword(actors+Actor::controllerMask),x
     bne @loc_C19499
 @loc_C19498:
     rts
 @loc_C19499:
-    sta a:$E08C,x
+    sta a:.loword(actors+140),x
     stz a:.loword(actors+Actor::controllerMask),x
-    stz a:$E064,x
-    stz a:$E062,x
+    stz a:.loword(actors+100),x
+    stz a:.loword(actors+98),x
     stz a:.loword(actors+Actor::xSpeed),x
     stz a:.loword(actors+Actor::ySpeed),x
     phx
@@ -684,18 +684,18 @@ Actor_ApplyRefreshFlags:
     plx
     rts
 @loc_C194B5:
-    lda a:$E08C,x
+    lda a:.loword(actors+140),x
     bne @loc_C194BB
 @loc_C194BA:
     rts
 @loc_C194BB:
-    stz a:$E08C,x
-    sta z:$00
+    stz a:.loword(actors+140),x
+    sta z:ram_7E0000
     lda a:.loword(actors+Actor::controllerMask),x
     bne @loc_C194BA
     lda #$00
     xba
-    lda z:$00
+    lda z:ram_7E0000
     dec a
     cmp #$03
     bcc @loc_C194D1
@@ -704,9 +704,9 @@ Actor_ApplyRefreshFlags:
     tay
     lda a:controllerCharMask,y
     beq @loc_C194BA
-    lda z:$00
+    lda z:ram_7E0000
     sta a:.loword(actors+Actor::controllerMask),x
-    stz a:$E013,x
+    stz a:.loword(actors+19),x
     phx
     pla
     pla
@@ -726,14 +726,14 @@ Actor_ClearActionState:
     sep #$20
     .a8
 @loc_C194F4:
-    stz a:$E01C,x
-    stz a:$E011,x
+    stz a:.loword(actors+28),x
+    stz a:.loword(actors+17),x
     stz a:.loword(actors+Actor::effectPieceCount),x
     stz a:.loword(actors+Actor::effectState),x
-    stz a:$E061,x
-    stz a:$E064,x
-    stz a:$E062,x
-    stz a:$E00A,x
+    stz a:.loword(actors+97),x
+    stz a:.loword(actors+100),x
+    stz a:.loword(actors+98),x
+    stz a:.loword(actors+10),x
     rts
 
 ; Streams this frame's sprite tiles to VRAM through the handler table chosen by

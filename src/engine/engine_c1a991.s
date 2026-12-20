@@ -781,44 +781,44 @@ TileAnim_Update:
 ; Steps one tile animation entry: counts down its delay, then copies the next
 ; frame's tiles to the VRAM upload list.
 TileAnim_StepEntry:
-    lda a:$8003,x
+    lda a:.loword(ram_7F8003),x
     bmi @loc_C1B05C
     stz z:tileAnimSource
     stz z:tileAnimSource+1
     rts
 @loc_C1B05C:
-    lda a:$8000,x
+    lda a:.loword(ram_7F8000),x
     bmi @loc_C1B0A8
     asl a
     bmi @loc_C1B084
 @loc_C1B064:
     rep #$20
     .a16
-    lda a:$8006,x
+    lda a:.loword(ram_7F8006),x
     clc
     adc #$0080
 @loc_C1B06D:
     and #$01FF
-    sta a:$8006,x
+    sta a:.loword(ram_7F8006),x
 @loc_C1B073:
     clc
-    adc a:$8002,x
+    adc a:.loword(ram_7F8002),x
     sta z:tileAnimSource
-    lda a:$8004,x
+    lda a:.loword(ram_7F8004),x
     ora #$0000
     sta z:tileAnimVram
     sep #$20
     .a8
     rts
 @loc_C1B084:
-    lda a:$8001,x
+    lda a:.loword(ram_7F8001),x
     tay
     inc a
     cmp #$06
     bcc @loc_C1B08F
     lda #$00
 @loc_C1B08F:
-    sta a:$8001,x
+    sta a:.loword(ram_7F8001),x
     tya
     cmp #$04
     bcc @loc_C1B09F
@@ -837,7 +837,7 @@ TileAnim_StepEntry:
 @loc_C1B0A8:
     asl a
     bmi @loc_C1B0C8
-    lda a:$8001,x
+    lda a:.loword(ram_7F8001),x
     tay
     inc a
     .a8
@@ -845,32 +845,32 @@ TileAnim_StepEntry:
     bcc @loc_C1B0B6
     lda #$00
 @loc_C1B0B6:
-    sta a:$8001,x
+    sta a:.loword(ram_7F8001),x
     .i8
     cpy #$02
     bne @loc_C1B064
     rep #$20
     .a16
-    lda a:$8006,x
+    lda a:.loword(ram_7F8006),x
     sec
     sbc #$0080
     bra @loc_C1B06D
 @loc_C1B0C8:
     rep #$20
-    lda a:$8006,x
+    lda a:.loword(ram_7F8006),x
     bne @loc_C1B064
     sep #$20
     .a8
-    lda a:$8001,x
+    lda a:.loword(ram_7F8001),x
     bpl @loc_C1B0E1
     lda z:frameCounter
     adc z:frameCounter+1
     and #$7F
-    sta a:$8001,x
+    sta a:.loword(ram_7F8001),x
     bra @loc_C1B064
 @loc_C1B0E1:
     dec a
-    sta a:$8001,x
+    sta a:.loword(ram_7F8001),x
     rep #$20
     .a16
     lda #$0000
@@ -882,7 +882,7 @@ TileAnim_Setup:
     sep #$30
     .a8
     .i8
-    ldx z:$1C
+    ldx z:ram_7E001C
     txa
     bmi @loc_C1B0F6
     stz z:tileAnimFlags
@@ -900,8 +900,8 @@ TileAnim_Setup:
     bne @loc_C1B10C
     lda #$02
 @loc_C1B10C:
-    sta z:$01
-    stz z:$00
+    sta z:ram_7E0001
+    stz z:ram_7E0000
     lda f:data_C80400,x
     rep #$30
     .a16
@@ -916,30 +916,30 @@ TileAnim_Setup:
     lda #$7F
     pha
     plb
-    stz a:$8013
-    stz a:$801B
-    stz a:$8023
-    stz a:$802B
-    stz a:$8033
-    stz a:$803B
+    stz a:.loword(ram_7F8013)
+    stz a:.loword(ram_7F801B)
+    stz a:.loword(ram_7F8023)
+    stz a:.loword(ram_7F802B)
+    stz a:.loword(ram_7F8033)
+    stz a:.loword(ram_7F803B)
 @nextEntry:
     lda f:data_C80441,x                 ; next entry
     jsr TileAnim_AddEntry
     inx
-    inc z:$00
-    dec z:$01
+    inc z:ram_7E0000
+    dec z:ram_7E0001
     bne @nextEntry
     plb
     rtl
 
 ; Adds one entry to the tile animation list.
 TileAnim_AddEntry:
-    sta a:$8000,y
+    sta a:.loword(ram_7F8000),y
     iny
     pha
     .a8
     lda #$00
-    sta a:$8000,y
+    sta a:.loword(ram_7F8000),y
     pla
     iny
     and #$3F
@@ -949,21 +949,21 @@ TileAnim_AddEntry:
     lda #$00
     rep #$20
     .a16
-    sta a:$8000,y
+    sta a:.loword(ram_7F8000),y
     iny
     iny
-    lda z:$00
+    lda z:ram_7E0000
     and #$0007
     xba
     lsr a
     lsr a
     clc
     adc #$3600
-    sta a:$8000,y
+    sta a:.loword(ram_7F8000),y
     iny
     iny
     lda #$0000
-    sta a:$8000,y
+    sta a:.loword(ram_7F8000),y
     iny
     iny
     sep #$20
@@ -976,14 +976,14 @@ TileAnim2_Setup:
     sep #$30
     .a8
     .i8
-    ldx z:$1C
+    ldx z:ram_7E001C
     txa
     and #$40
     bne @loc_C1B18A
     stz z:tileAnim2Count
     rtl
 @loc_C1B18A:
-    stz z:$12
+    stz z:ram_7E0012
     phb
     lda #$7F
     pha
@@ -1003,7 +1003,7 @@ TileAnim2_Setup:
     bcc @loc_C1B1AB
     lda #$0010
 @loc_C1B1AB:
-    sta z:$10
+    sta z:ram_7E0010
     sep #$20
     .a8
     sta z:tileAnim2Count
@@ -1012,8 +1012,8 @@ TileAnim2_Setup:
     lda f:data_C80600,x
     tax
     lda #$8400
-    sta z:$06
-    stz z:$14
+    sta z:ram_7E0006
+    stz z:ram_7E0014
 @nextRecord:
     phx
     jsr TileAnim2_BuildFrames
@@ -1021,7 +1021,7 @@ TileAnim2_Setup:
     plx
     inx
     inx
-    dec z:$10
+    dec z:ram_7E0010
     bne @nextRecord
     sep #$30
     .a8
@@ -1032,9 +1032,9 @@ TileAnim2_Setup:
 ; Builds the frames for one record. The mode (0-7 on 8px tiles, 8-15 on 16px
 ; two-tile frames) picks a shift, wave or mirror generator.
 TileAnim2_BuildFrames:
-    lda f:Map_ScrollPresets,x
+    lda f:$C80000,x
     pha
-    ldx z:$14
+    ldx z:ram_7E0014
     .a16
     and #$03FF
     asl a
@@ -1042,7 +1042,7 @@ TileAnim2_BuildFrames:
     asl a
     asl a
     ora #$0000
-    sta a:$8206,x
+    sta a:.loword(ram_7F8206),x
     pla
     pha
     lsr a
@@ -1050,7 +1050,7 @@ TileAnim2_BuildFrames:
     lsr a
     lsr a
     and #$0F00
-    sta a:$8200,x
+    sta a:.loword(ram_7F8200),x
     pla
     lsr a
     lsr a
@@ -1060,7 +1060,7 @@ TileAnim2_BuildFrames:
     bne @loc_C1B203
     lda #$01
     xba
-    lda z:$12
+    lda z:ram_7E0012
     and #$01
     bra @loc_C1B218
 @loc_C1B203:
@@ -1070,29 +1070,29 @@ TileAnim2_BuildFrames:
     sec
     rol a
     xba
-    lda z:$12
+    lda z:ram_7E0012
     and #$07
     bra @loc_C1B218
 @loc_C1B211:
     sec
     rol a
     xba
-    lda z:$12
+    lda z:ram_7E0012
     and #$03
 @loc_C1B218:
-    inc z:$12
+    inc z:ram_7E0012
     rep #$20
     .a16
-    sta a:$8208,x
-    lda z:$06
-    sta a:$8202,x
+    sta a:.loword(ram_7F8208),x
+    lda z:ram_7E0006
+    sta a:.loword(ram_7F8202),x
     lda #$0000
-    sta a:$8204,x
-    lda z:$14
+    sta a:.loword(ram_7F8204),x
+    lda z:ram_7E0014
     clc
     adc #$0010
-    sta z:$14
-    lda a:$8206,x
+    sta z:ram_7E0014
+    lda a:.loword(ram_7F8206),x
     sep #$20
     .a8
     pha
@@ -1107,7 +1107,7 @@ TileAnim2_BuildFrames:
     sta a:VMADDL
     lda #$3981
     sta a:DMAP7
-    lda z:$06
+    lda z:ram_7E0006
     sta a:A1TL7
     lda #$00C0
     sta a:DASL7
@@ -1122,7 +1122,7 @@ TileAnim2_BuildFrames:
     lda #$7F
     pha
     plb
-    lda a:$8201,x
+    lda a:.loword(ram_7F8201),x
     cmp #$08
     bcc @loc_C1B275
     jmp TileAnim2_BuildWideFrames
@@ -1208,29 +1208,29 @@ TileAnim2_BuildFrames:
 TileAnim2_ShiftEvenRowsLeft:
     rep #$20
     .a16
-    lda z:$06
+    lda z:ram_7E0006
     clc
     adc #$0020
-    sta z:$08
+    sta z:ram_7E0008
     sep #$30
     .a8
     .i8
     ldy #$00
 @loc_C1B305:
-    lda ($06),y
+    lda (ram_7E0006),y
     cmp #$80
     rol a
-    sta ($08),y
+    sta (ram_7E0008),y
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     cmp #$80
     rol a
-    sta ($08),y
+    sta (ram_7E0008),y
     iny
     rep #$20
     .a16
-    lda ($06),y
-    sta ($08),y
+    lda (ram_7E0006),y
+    sta (ram_7E0008),y
     sep #$20
     .a8
     iny
@@ -1239,41 +1239,41 @@ TileAnim2_ShiftEvenRowsLeft:
     bcc @loc_C1B305
     rep #$20
     .a16
-    lda z:$08
-    sta z:$06
+    lda z:ram_7E0008
+    sta z:ram_7E0006
     rts
 
 ; Shifts the odd pixel rows of a tile one pixel left.
 TileAnim2_ShiftEvenRowsRight:
     rep #$20
     .a16
-    lda z:$06
+    lda z:ram_7E0006
     clc
     adc #$0020
-    sta z:$08
+    sta z:ram_7E0008
     sep #$30
     .a8
     .i8
     ldy #$00
 @loc_C1B338:
-    lda ($06),y
+    lda (ram_7E0006),y
     pha
     lsr a
     pla
     ror a
-    sta ($08),y
+    sta (ram_7E0008),y
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     pha
     lsr a
     pla
     ror a
-    sta ($08),y
+    sta (ram_7E0008),y
     iny
     rep #$20
     .a16
-    lda ($06),y
-    sta ($08),y
+    lda (ram_7E0006),y
+    sta (ram_7E0008),y
     sep #$20
     .a8
     iny
@@ -1282,18 +1282,18 @@ TileAnim2_ShiftEvenRowsRight:
     bcc @loc_C1B338
     rep #$20
     .a16
-    lda z:$08
-    sta z:$06
+    lda z:ram_7E0008
+    sta z:ram_7E0006
     rts
 
 ; Shifts the even pixel rows of a tile one pixel right.
 TileAnim2_ShiftOddRowsLeft:
     rep #$20
     .a16
-    lda z:$06
+    lda z:ram_7E0006
     clc
     adc #$0020
-    sta z:$08
+    sta z:ram_7E0008
     sep #$30
     .a8
     .i8
@@ -1301,38 +1301,38 @@ TileAnim2_ShiftOddRowsLeft:
 @loc_C1B36D:
     rep #$20
     .a16
-    lda ($06),y
-    sta ($08),y
+    lda (ram_7E0006),y
+    sta (ram_7E0008),y
     sep #$20
     .a8
     iny
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     cmp #$80
     rol a
-    sta ($08),y
+    sta (ram_7E0008),y
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     cmp #$80
     rol a
-    sta ($08),y
+    sta (ram_7E0008),y
     iny
     cpy #$20
     bcc @loc_C1B36D
     rep #$20
     .a16
-    lda z:$08
-    sta z:$06
+    lda z:ram_7E0008
+    sta z:ram_7E0006
     rts
 
 ; Shifts the odd pixel rows of a tile one pixel right.
 TileAnim2_ShiftOddRowsRight:
     rep #$20
     .a16
-    lda z:$06
+    lda z:ram_7E0006
     clc
     adc #$0020
-    sta z:$08
+    sta z:ram_7E0008
     sep #$30
     .a8
     .i8
@@ -1340,355 +1340,355 @@ TileAnim2_ShiftOddRowsRight:
 @loc_C1B3A0:
     rep #$20
     .a16
-    lda ($06),y
-    sta ($08),y
+    lda (ram_7E0006),y
+    sta (ram_7E0008),y
     sep #$20
     .a8
     iny
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     pha
     lsr a
     pla
     ror a
-    sta ($08),y
+    sta (ram_7E0008),y
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     pha
     lsr a
     pla
     ror a
-    sta ($08),y
+    sta (ram_7E0008),y
     iny
     cpy #$20
     bcc @loc_C1B3A0
     rep #$20
     .a16
-    lda z:$08
-    sta z:$06
+    lda z:ram_7E0008
+    sta z:ram_7E0006
     rts
 
 ; Shifts every row of a tile one pixel left.
 TileAnim2_ShiftLeft:
     rep #$20
     .a16
-    lda z:$06
+    lda z:ram_7E0006
     clc
     adc #$0020
-    sta z:$08
+    sta z:ram_7E0008
     sep #$30
     .a8
     .i8
     ldy #$1F
 @loc_C1B3D5:
-    lda ($06),y
+    lda (ram_7E0006),y
     cmp #$80
     rol a
-    sta ($08),y
+    sta (ram_7E0008),y
     dey
     bpl @loc_C1B3D5
     rep #$20
     .a16
-    lda z:$08
-    sta z:$06
+    lda z:ram_7E0008
+    sta z:ram_7E0006
     rts
 
 ; Shifts every row of a tile one pixel right.
 TileAnim2_ShiftRight:
     rep #$20
     .a16
-    lda z:$06
+    lda z:ram_7E0006
     clc
     adc #$0020
-    sta z:$08
+    sta z:ram_7E0008
     sep #$30
     .a8
     .i8
     ldy #$1F
 @loc_C1B3F4:
-    lda ($06),y
+    lda (ram_7E0006),y
     pha
     lsr a
     pla
     ror a
-    sta ($08),y
+    sta (ram_7E0008),y
     dey
     bpl @loc_C1B3F4
     rep #$20
     .a16
-    lda z:$08
-    sta z:$06
+    lda z:ram_7E0008
+    sta z:ram_7E0006
     rts
 
 ; Advances the frame output pointer z:$06 by one 8px tile (32 bytes).
 TileAnim2_NextFrame:
     rep #$20
     .a16
-    lda z:$06
+    lda z:ram_7E0006
     clc
     adc #$0020
-    sta z:$06
+    sta z:ram_7E0006
     rts
 
 ; Shifts the odd pixel columns of a tile one pixel up.
 TileAnim2_ShiftOddColumnsUp:
     rep #$20
     .a16
-    lda z:$06
+    lda z:ram_7E0006
     clc
     adc #$0020
-    sta z:$08
+    sta z:ram_7E0008
     .i8
     ldy #$00
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$5555
-    sta z:$0A
+    sta z:ram_7E000A
 @loc_C1B424:
     iny
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$5555
-    sta z:$0C
+    sta z:ram_7E000C
     dey
     dey
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$AAAA
-    ora z:$0C
-    sta ($08),y
+    ora z:ram_7E000C
+    sta (ram_7E0008),y
     iny
     iny
     cpy #$0E
     bcc @loc_C1B424
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$AAAA
-    ora z:$0A
-    sta ($08),y
+    ora z:ram_7E000A
+    sta (ram_7E0008),y
     iny
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$5555
-    sta z:$0A
+    sta z:ram_7E000A
 @loc_C1B450:
     iny
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$5555
-    sta z:$0C
+    sta z:ram_7E000C
     dey
     dey
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$AAAA
-    ora z:$0C
-    sta ($08),y
+    ora z:ram_7E000C
+    sta (ram_7E0008),y
     iny
     iny
     cpy #$1E
     bcc @loc_C1B450
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$AAAA
-    ora z:$0A
-    sta ($08),y
-    lda z:$08
-    sta z:$06
+    ora z:ram_7E000A
+    sta (ram_7E0008),y
+    lda z:ram_7E0008
+    sta z:ram_7E0006
     rts
 
 ; Shifts the even pixel columns of a tile one pixel up.
 TileAnim2_ShiftEvenColumnsUp:
     rep #$20
     .a16
-    lda z:$06
+    lda z:ram_7E0006
     clc
     adc #$0020
-    sta z:$08
+    sta z:ram_7E0008
     .i8
     ldy #$00
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$AAAA
-    sta z:$0A
+    sta z:ram_7E000A
 @loc_C1B48B:
     iny
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$AAAA
-    sta z:$0C
+    sta z:ram_7E000C
     dey
     dey
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$5555
-    ora z:$0C
-    sta ($08),y
+    ora z:ram_7E000C
+    sta (ram_7E0008),y
     iny
     iny
     cpy #$0E
     bcc @loc_C1B48B
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$5555
-    ora z:$0A
-    sta ($08),y
+    ora z:ram_7E000A
+    sta (ram_7E0008),y
     iny
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$AAAA
-    sta z:$0A
+    sta z:ram_7E000A
 @loc_C1B4B7:
     iny
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$AAAA
-    sta z:$0C
+    sta z:ram_7E000C
     dey
     dey
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$5555
-    ora z:$0C
-    sta ($08),y
+    ora z:ram_7E000C
+    sta (ram_7E0008),y
     iny
     iny
     cpy #$1E
     bcc @loc_C1B4B7
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$5555
-    ora z:$0A
-    sta ($08),y
-    lda z:$08
-    sta z:$06
+    ora z:ram_7E000A
+    sta (ram_7E0008),y
+    lda z:ram_7E0008
+    sta z:ram_7E0006
     rts
 
 ; Shifts the odd pixel columns of a tile one pixel down.
 TileAnim2_ShiftOddColumnsDown:
     rep #$20
     .a16
-    lda z:$06
+    lda z:ram_7E0006
     clc
     adc #$0020
-    sta z:$08
+    sta z:ram_7E0008
     .i8
     ldy #$1E
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$5555
-    sta z:$0A
+    sta z:ram_7E000A
 @loc_C1B4F2:
     dey
     dey
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$5555
-    sta z:$0C
+    sta z:ram_7E000C
     iny
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$AAAA
-    ora z:$0C
-    sta ($08),y
+    ora z:ram_7E000C
+    sta (ram_7E0008),y
     dey
     dey
     cpy #$12
     bcs @loc_C1B4F2
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$AAAA
-    ora z:$0A
-    sta ($08),y
+    ora z:ram_7E000A
+    sta (ram_7E0008),y
     dey
     dey
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$5555
-    sta z:$0A
+    sta z:ram_7E000A
 @loc_C1B51E:
     dey
     dey
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$5555
-    sta z:$0C
+    sta z:ram_7E000C
     iny
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$AAAA
-    ora z:$0C
-    sta ($08),y
+    ora z:ram_7E000C
+    sta (ram_7E0008),y
     dey
     dey
     cpy #$02
     bcs @loc_C1B51E
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$AAAA
-    ora z:$0A
-    sta ($08),y
-    lda z:$08
-    sta z:$06
+    ora z:ram_7E000A
+    sta (ram_7E0008),y
+    lda z:ram_7E0008
+    sta z:ram_7E0006
     rts
 
 ; Shifts the even pixel columns of a tile one pixel down.
 TileAnim2_ShiftEvenColumnsDown:
     rep #$20
     .a16
-    lda z:$06
+    lda z:ram_7E0006
     clc
     adc #$0020
-    sta z:$08
+    sta z:ram_7E0008
     .i8
     ldy #$1E
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$AAAA
-    sta z:$0A
+    sta z:ram_7E000A
 @loc_C1B559:
     dey
     dey
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$AAAA
-    sta z:$0C
+    sta z:ram_7E000C
     iny
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$5555
-    ora z:$0C
-    sta ($08),y
+    ora z:ram_7E000C
+    sta (ram_7E0008),y
     dey
     dey
     cpy #$12
     bcs @loc_C1B559
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$5555
-    ora z:$0A
-    sta ($08),y
+    ora z:ram_7E000A
+    sta (ram_7E0008),y
     dey
     dey
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$AAAA
-    sta z:$0A
+    sta z:ram_7E000A
 @loc_C1B585:
     dey
     dey
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$AAAA
-    sta z:$0C
+    sta z:ram_7E000C
     iny
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$5555
-    ora z:$0C
-    sta ($08),y
+    ora z:ram_7E000C
+    sta (ram_7E0008),y
     dey
     dey
     cpy #$02
     bcs @loc_C1B585
-    lda ($06),y
+    lda (ram_7E0006),y
     and #$5555
-    ora z:$0A
-    sta ($08),y
-    lda z:$08
-    sta z:$06
+    ora z:ram_7E000A
+    sta (ram_7E0008),y
+    lda z:ram_7E0008
+    sta z:ram_7E0006
     rts
 
 ; Builds vertical wave frames: transposes the tile, waves it, transposes back.
 TileAnim2_BuildVerticalWave:
     rep #$20
     .a16
-    lda z:$06
+    lda z:ram_7E0006
     pha
     jsr TileAnim2_TransposeTile
     jsr TileAnim2_BuildHorizontalWave
     rep #$20
     pla
-    sta z:$06
+    sta z:ram_7E0006
     sep #$30
     .a8
     .i8
@@ -1697,10 +1697,10 @@ TileAnim2_BuildVerticalWave:
     jsr TileAnim2_TransposeTile
     rep #$20
     .a16
-    lda z:$06
+    lda z:ram_7E0006
     clc
     adc #$0040
-    sta z:$06
+    sta z:ram_7E0006
     sep #$20
     .a8
     dex
@@ -1745,86 +1745,86 @@ TileAnim2_TransposeTile:
 
 ; Transposes one bitplane pair of a tile.
 TileAnim2_TransposePlane:
-    lda ($06),y
+    lda (ram_7E0006),y
     jsr TileAnim2_TransposeByte
     iny
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     jsr TileAnim2_TransposeByte
     iny
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     jsr TileAnim2_TransposeByte
     iny
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     jsr TileAnim2_TransposeByte
     iny
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     jsr TileAnim2_TransposeByte
     iny
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     jsr TileAnim2_TransposeByte
     iny
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     jsr TileAnim2_TransposeByte
     iny
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     jsr TileAnim2_TransposeByte
-    lda z:$0F
-    sta ($06),y
+    lda z:ram_7E000F
+    sta (ram_7E0006),y
     dey
     dey
-    lda z:$0E
-    sta ($06),y
+    lda z:ram_7E000E
+    sta (ram_7E0006),y
     dey
     dey
-    lda z:$0D
-    sta ($06),y
+    lda z:ram_7E000D
+    sta (ram_7E0006),y
     dey
     dey
-    lda z:$0C
-    sta ($06),y
+    lda z:ram_7E000C
+    sta (ram_7E0006),y
     dey
     dey
-    lda z:$0B
-    sta ($06),y
+    lda z:ram_7E000B
+    sta (ram_7E0006),y
     dey
     dey
-    lda z:$0A
-    sta ($06),y
+    lda z:ram_7E000A
+    sta (ram_7E0006),y
     dey
     dey
-    lda z:$09
-    sta ($06),y
+    lda z:ram_7E0009
+    sta (ram_7E0006),y
     dey
     dey
-    lda z:$08
-    sta ($06),y
+    lda z:ram_7E0008
+    sta (ram_7E0006),y
     rts
 
 ; Transposes one byte column of a bitplane.
 TileAnim2_TransposeByte:
     asl a
-    rol z:$08
+    rol z:ram_7E0008
     asl a
-    rol z:$09
+    rol z:ram_7E0009
     asl a
-    rol z:$0A
+    rol z:ram_7E000A
     asl a
-    rol z:$0B
+    rol z:ram_7E000B
     asl a
-    rol z:$0C
+    rol z:ram_7E000C
     asl a
-    rol z:$0D
+    rol z:ram_7E000D
     asl a
-    rol z:$0E
+    rol z:ram_7E000E
     asl a
-    rol z:$0F
+    rol z:ram_7E000F
     rts
 
 ; Builds horizontal wave frames: each row rotated by its phase.
@@ -1832,7 +1832,7 @@ TileAnim2_BuildHorizontalWave:
     rep #$30
     .a16
     .i16
-    lda z:$06
+    lda z:ram_7E0006
     tax
     clc
     adc #$0040
@@ -1876,13 +1876,13 @@ TileAnim2_WaveHalfTile:
     .i8
     ldy #$00
 @loc_C1B6C1:
-    lda ($06),y
+    lda (ram_7E0006),y
     jsr TileAnim2_RotateByPhase
-    sta ($06),y
+    sta (ram_7E0006),y
     iny
-    lda ($06),y
+    lda (ram_7E0006),y
     jsr TileAnim2_RotateByPhase
-    sta ($06),y
+    sta (ram_7E0006),y
     inx
     cpx #$10
     bcc @loc_C1B6D7
@@ -1893,17 +1893,17 @@ TileAnim2_WaveHalfTile:
     bcc @loc_C1B6C1
     rep #$20
     .a16
-    lda z:$06
+    lda z:ram_7E0006
     clc
     adc #$0010
-    sta z:$06
+    sta z:ram_7E0006
     sep #$20
     .a8
     rts
 
 ; Rotates a row by the wave phase.
 TileAnim2_RotateByPhase:
-    sta z:$00
+    sta z:ram_7E0000
     .i8
     cpx #$08
     bcs @loc_C1B70D
@@ -1912,7 +1912,7 @@ TileAnim2_RotateByPhase:
     cpx #$01
     bne @loc_C1B6FB
 @loc_C1B6F7:
-    lsr z:$00
+    lsr z:ram_7E0000
     ror a
     rts
 @loc_C1B6FB:
@@ -1920,12 +1920,12 @@ TileAnim2_RotateByPhase:
     beq @loc_C1B6F7
     cpx #$04
     bne @loc_C1B706
-    lsr z:$00
+    lsr z:ram_7E0000
     ror a
 @loc_C1B706:
-    lsr z:$00
+    lsr z:ram_7E0000
     ror a
-    lsr z:$00
+    lsr z:ram_7E0000
     ror a
 @loc_C1B70C:
     rts
@@ -1956,51 +1956,51 @@ TileAnim2_RotateByPhase:
 ; according to its direction. In: X = actor. Entered with jsl; D = $0000.
 Actor_SteerAroundObstacle:
     tyx
-    stx z:$10
+    stx z:ram_7E0010
     sep #$20
     .a8
-    lda a:$E00B,x
+    lda a:.loword(actors+11),x
     cmp #$80
     and #$03
-    sta z:$04
+    sta z:ram_7E0004
     rep #$20
     .a16
     bcs @loc_C1B747
     lda #$0000
-    sta z:$0A
+    sta z:ram_7E000A
     lda #$B800
-    sta z:$0D
+    sta z:ram_7E000D
     bra @loc_C1B751
 @loc_C1B747:
     lda #$4000
-    sta z:$0A
+    sta z:ram_7E000A
     lda #$BC00
-    sta z:$0D
+    sta z:ram_7E000D
 @loc_C1B751:
     lda a:.loword(actors+Actor::xSpeed),x
-    sta z:$06
+    sta z:ram_7E0006
     beq @loc_C1B780
     lda a:.loword(actors+Actor::xPos),x
     lsr a
     lsr a
     lsr a
     lsr a
-    sta z:$08
+    sta z:ram_7E0008
     lda a:.loword(actors+Actor::yPos),x
     and #$0FF0
     asl a
     asl a
     asl a
-    ora z:$08
-    sta z:$08
+    ora z:ram_7E0008
+    sta z:ram_7E0008
     sep #$20
     .a8
     lda #$7F
-    sta z:$0C
-    sta z:$0F
-    lda z:$06
+    sta z:ram_7E000C
+    sta z:ram_7E000F
+    lda z:ram_7E0006
     beq @loc_C1B785
-    lda z:$07
+    lda z:ram_7E0007
     beq @loc_C1B781
     bne @loc_C1B789
 @loc_C1B780:
@@ -2020,12 +2020,12 @@ Actor_SteerAroundObstacle:
 Actor_SidestepHorizontally:
     sep #$20
     .a8
-    lda z:$08
+    lda z:ram_7E0008
     asl a
-    sta z:$02
-    lda z:$09
+    sta z:ram_7E0002
+    lda z:ram_7E0009
     rol a
-    bit z:$07
+    bit z:ram_7E0007
     bmi @loc_C1B7A4
     inc a
     cmp z:layer1Height
@@ -2039,24 +2039,24 @@ Actor_SidestepHorizontally:
     adc z:layer1Height
 @loc_C1B7AA:
     lsr a
-    sta z:$03
-    ror z:$02
+    sta z:ram_7E0003
+    ror z:ram_7E0002
     lda #$01
-    sta z:$05
-    lda a:$E02E,x
+    sta z:ram_7E0005
+    lda a:.loword(actors+46),x
     eor #$01
-    sta a:$E02E,x
+    sta a:.loword(actors+46),x
     lsr a
     bcs @loc_C1B7DF
     jsr Map_TestSidestepRight
     bcc @loc_C1B7D9
-    inc z:$05
+    inc z:ram_7E0005
     jsr Map_TestSidestepRight
     bcc @loc_C1B7D9
-    inc z:$05
+    inc z:ram_7E0005
     jsr Map_TestSidestepRight
     bcc @loc_C1B7D9
-    inc z:$05
+    inc z:ram_7E0005
     jsr Map_TestSidestepRight
     bcc @loc_C1B7D9
     rts
@@ -2067,13 +2067,13 @@ Actor_SidestepHorizontally:
 @loc_C1B7DF:
     jsr Map_TestSidestepLeft
     bcc @loc_C1B7FA
-    inc z:$05
+    inc z:ram_7E0005
     jsr Map_TestSidestepLeft
     bcc @loc_C1B7FA
-    inc z:$05
+    inc z:ram_7E0005
     jsr Map_TestSidestepLeft
     bcc @loc_C1B7FA
-    inc z:$05
+    inc z:ram_7E0005
     jsr Map_TestSidestepLeft
     bcc @loc_C1B7FA
     rts
@@ -2082,21 +2082,21 @@ Actor_SidestepHorizontally:
     lda #$83
 @loc_C1B7FE:
     sta a:.loword(actors+Actor::xSpeed),x
-    lda z:$05
+    lda z:ram_7E0005
     asl a
-    sta z:$05
+    sta z:ram_7E0005
     asl a
-    adc z:$05
+    adc z:ram_7E0005
     clc
     adc #$02
-    sta a:$E00A,x
+    sta a:.loword(actors+10),x
     rts
 
 ; Tests whether the tiles to the left are free. Branches to the shared test.
 Map_TestSidestepLeft:
     sep #$20
     .a8
-    lda z:$08
+    lda z:ram_7E0008
     and #$7F
     dec a
     bpl Map_TestSidestepColumn
@@ -2108,7 +2108,7 @@ Map_TestSidestepLeft:
 Map_TestSidestepRight:
     sep #$20
     .a8
-    lda z:$08
+    lda z:ram_7E0008
     and #$7F
     inc a
     cmp z:layer1Width
@@ -2117,36 +2117,36 @@ Map_TestSidestepRight:
 
 ; Shared: tests a column of tiles for the sidestep.
 Map_TestSidestepColumn:
-    bit z:$08
+    bit z:ram_7E0008
     bpl @loc_C1B831
     .a8
     ora #$80
 @loc_C1B831:
-    sta z:$08
+    sta z:ram_7E0008
     and #$7F
-    bit z:$02
+    bit z:ram_7E0002
     bpl @loc_C1B83B
     ora #$80
 @loc_C1B83B:
-    sta z:$02
+    sta z:ram_7E0002
 
 ; Shared: tests the tiles from the given position.
 Map_TestSidestepTiles:
     rep #$20
     .a16
-    ldy z:$02
+    ldy z:ram_7E0002
     jsr Map_IsTileSolid
     bcc @loc_C1B847
     rts
 @loc_C1B847:
     rep #$20
-    ldy z:$08
+    ldy z:ram_7E0008
 
 ; Tests whether the map tile at [$0A],y blocks the sidestep: looks up its
 ; collision attributes in [$0D] (shape 3, shape 1/2 matching z:$04, or high
 ; nibble $10 = solid). Out: carry set = solid.
 Map_IsTileSolid:
-    lda [$0A],y
+    lda [ram_7E000A],y
     .a16
     and #$00FF
     asl a
@@ -2154,20 +2154,20 @@ Map_IsTileSolid:
     tay
     sep #$20
     .a8
-    lda [$0D],y
+    lda [ram_7E000D],y
     and #$07
     beq @loc_C1B869
     cmp #$04
     bcs @loc_C1B869
     cmp #$03
     beq @loc_C1B875
-    eor z:$04
+    eor z:ram_7E0004
     cmp #$03
     beq @loc_C1B875
 @loc_C1B869:
     iny
     iny
-    lda [$0D],y
+    lda [ram_7E000D],y
     and #$F0
     cmp #$10
     beq @loc_C1B875
@@ -2181,9 +2181,9 @@ Map_IsTileSolid:
 Actor_SidestepVertically:
     sep #$20
     .a8
-    lda z:$08
+    lda z:ram_7E0008
     and #$7F
-    bit z:$06
+    bit z:ram_7E0006
     bmi @loc_C1B88A
     inc a
     cmp z:layer1Width
@@ -2196,27 +2196,27 @@ Actor_SidestepVertically:
     clc
     adc z:layer1Width
 @loc_C1B890:
-    bit z:$08
+    bit z:ram_7E0008
     bpl @loc_C1B896
     ora #$80
 @loc_C1B896:
-    sta z:$02
+    sta z:ram_7E0002
     lda #$01
-    sta z:$05
-    lda a:$E02E,x
+    sta z:ram_7E0005
+    lda a:.loword(actors+46),x
     eor #$01
-    sta a:$E02E,x
+    sta a:.loword(actors+46),x
     lsr a
     bcs @loc_C1B8C8
     jsr Map_TestSidestepDown
     bcc @loc_C1B8C2
-    inc z:$05
+    inc z:ram_7E0005
     jsr Map_TestSidestepDown
     bcc @loc_C1B8C2
-    inc z:$05
+    inc z:ram_7E0005
     jsr Map_TestSidestepDown
     bcc @loc_C1B8C2
-    inc z:$05
+    inc z:ram_7E0005
     jsr Map_TestSidestepDown
     bcc @loc_C1B8C2
     rts
@@ -2227,13 +2227,13 @@ Actor_SidestepVertically:
 @loc_C1B8C8:
     jsr Map_TestSidestepUp
     bcc @loc_C1B8E3
-    inc z:$05
+    inc z:ram_7E0005
     jsr Map_TestSidestepUp
     bcc @loc_C1B8E3
-    inc z:$05
+    inc z:ram_7E0005
     jsr Map_TestSidestepUp
     bcc @loc_C1B8E3
-    inc z:$05
+    inc z:ram_7E0005
     jsr Map_TestSidestepUp
     bcc @loc_C1B8E3
     rts
@@ -2242,23 +2242,23 @@ Actor_SidestepVertically:
     lda #$83
 @loc_C1B8E7:
     sta a:.loword(actors+Actor::ySpeed),x
-    lda z:$05
+    lda z:ram_7E0005
     asl a
-    sta z:$05
+    sta z:ram_7E0005
     asl a
-    adc z:$05
+    adc z:ram_7E0005
     clc
     adc #$08
-    sta a:$E00A,x
+    sta a:.loword(actors+10),x
     rts
 
 ; Tests whether the tiles above are free.
 Map_TestSidestepUp:
     sep #$20
     .a8
-    asl z:$02
-    asl z:$08
-    lda z:$09
+    asl z:ram_7E0002
+    asl z:ram_7E0008
+    lda z:ram_7E0009
     rol a
     dec a
     bpl Map_TestSidestepRow
@@ -2270,9 +2270,9 @@ Map_TestSidestepUp:
 Map_TestSidestepDown:
     sep #$20
     .a8
-    asl z:$02
-    asl z:$08
-    lda z:$09
+    asl z:ram_7E0002
+    asl z:ram_7E0008
+    lda z:ram_7E0009
     rol a
     inc a
     cmp z:layer1Height
@@ -2282,12 +2282,12 @@ Map_TestSidestepDown:
 ; Shared: tests a row of tiles for the sidestep.
 Map_TestSidestepRow:
     lsr a
-    sta z:$09
-    sta z:$03
-    ror z:$08
-    lda z:$08
+    sta z:ram_7E0009
+    sta z:ram_7E0003
+    ror z:ram_7E0008
+    lda z:ram_7E0008
     asl a
-    ror z:$02
+    ror z:ram_7E0002
     brl Map_TestSidestepTiles
 
 ; Reverses the actor's vertical speed (bit 7 of ySpeed), clears controllerMask+1
@@ -2301,5 +2301,5 @@ Actor_ReverseVerticalSpeed:
     eor #$80
     sta a:.loword(actors+Actor::ySpeed),x
     lda #$20
-    sta a:$E00A,x
+    sta a:.loword(actors+10),x
     rts

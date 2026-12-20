@@ -153,7 +153,7 @@ Inventory_GetWeaponId:
     clc
     adc #$54
     tax
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     jsl RingMenu_GetEntryItemId
     pld
     plb
@@ -250,7 +250,7 @@ Inventory_StoreItem:
 @done:
     bra @success
 @findFreeArmorSlot:
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     cmp #$FF
     beq @storeNew
     inx
@@ -264,7 +264,7 @@ Inventory_StoreItem:
     bra @storeWithOwner
 @findItemSlot:
     stz a:ringTemp+1
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     cmp #$FF
     beq @newItemSlot
     and #$1F
@@ -282,7 +282,7 @@ Inventory_StoreItem:
     ora #$20
     bra @storeWithOwner
 @addToStack:
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     clc
     adc #$20
     cmp #$9F
@@ -298,7 +298,7 @@ Inventory_StoreItem:
     clc
     adc #$09
     sta a:ringTemp
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     cmp #$FF
     beq @storeNew
     and #$C0
@@ -315,7 +315,7 @@ Inventory_StoreItem:
     ora $01,s
     sta $01,s
     pla
-    sta f:$7ECC00,x
+    sta f:ram_7ECC00,x
 @success:
     lda #$00
 @setResult:
@@ -534,7 +534,7 @@ RingMenu_OpenScreen:
     sta a:ringAnimState
     lda #$FFFF
     sta a:ringAnimDir
-    stz a:$1830
+    stz a:ram_7E1830
     lda a:ringLastRing
     sta a:savedLastRings
     lda a:ringLastRing+2
@@ -977,7 +977,7 @@ RingMenu_NextCharacter:
     clc
     adc #$E000
     tax
-    lda f:$7E0000,x
+    lda f:$7E0000+ram_7E0000,x
     and #$00FF
     cmp #$0001
     bne @nextSlot
@@ -1069,7 +1069,7 @@ RingMenu_SetupCharacters:
     tax
     sep #$20
     .a8
-    lda z:$00,x
+    lda z:ram_7E0000,x
     sta a:ringIndex
 
 ; ringCharRecord = actor + $180 of ringCharacter. Out: A = status & $8000 (dead), 16-bit.
@@ -1179,7 +1179,7 @@ Shop_Setup:
     clc
     adc f:Shop_Data
     tax
-    lda f:data_D80000,x
+    lda f:$D80000,x
     sta a:shopListPtr
     rts
 
@@ -1204,7 +1204,7 @@ RingMenu_PickShownCharacter:
     inx
     jsr RingMenu_TestFreeCharacter
     bne @loc_C06AFE
-    lda f:data_C06B47,x
+    lda f:RingMenu_CharacterMasks+1,x
 @loc_C06AFE:
     lsr a
     sta a:ringCharacter
@@ -1236,7 +1236,7 @@ RingMenu_TestFreeCharacter:
     clc
     adc #$E000
     tax
-    lda f:$7E0000,x
+    lda f:$7E0000+ram_7E0000,x
     tay
     lda f:$7E0000+Actor::status,x
     and #$8000
@@ -1259,10 +1259,7 @@ RingMenu_TestFreeCharacter:
 
 ; Character bits 1, 2, 4, then 1, 2, 4 again (index 0-5, wraps the character order).
 RingMenu_CharacterMasks:
-    .byte $01
-
-data_C06B47:
-    .byte $02, $04, $01, $02, $04
+    .byte $01, $02, $04, $01, $02, $04
 
 ; Remembers the menu position: ringLastRing[ringCharacter] = ringIndex and, for rings 0-2,
 ; ringCursors[ring] = ringSelectedIndex (the magic ring per character; in a spell list
@@ -1285,7 +1282,7 @@ RingMenu_SaveCursor:
     jmp @loc_C06BD2
 @loc_C06B65:
     lda a:ringIndex
-    sta z:$00,x
+    sta z:ram_7E0000,x
     jsl RingMenu_GetSelectedIndex
     lda a:ringIndex
     cmp #$03
@@ -1338,7 +1335,7 @@ RingMenu_SaveCursor:
     bra @loc_C06BD2
 @loc_C06BCD:
     lda a:ringSelectedIndex
-    sta z:$00,x
+    sta z:ram_7E0000,x
 @loc_C06BD2:
     sep #$20
     lda a:ringCharacter
@@ -1486,18 +1483,18 @@ RingMenu_StateIdle:
 @loc_C06CA7:
     sec
     sbc #$08
-    sta z:$01,x
-    sta z:$05,x
+    sta z:ram_7E0001,x
+    sta z:ram_7E0005,x
     clc
     adc #$10
     bra @loc_C06CB9
 @cursorHidden:
     lda #$E8
-    sta z:$01,x
-    sta z:$05,x
+    sta z:ram_7E0001,x
+    sta z:ram_7E0005,x
 @loc_C06CB9:
-    sta z:$09,x
-    sta z:$0D,x
+    sta z:ram_7E0009,x
+    sta z:ram_7E000D,x
     sep #$30
     .i8
     lda a:ringAnimState
@@ -1723,13 +1720,13 @@ RingMenu_DrawEntry:
     .a8
     lda z:RingEntrySprite::state,x
     bpl @loc_C06E36
-    inc a:$1822
-    lda a:$1822
+    inc a:ram_7E1822
+    lda a:ram_7E1822
     cmp #$05
     bcc @loc_C06E36
     cmp #$09
     bcc @loc_C06E32
-    stz a:$1822
+    stz a:ram_7E1822
 @loc_C06E32:
     lda #$E8
     sta z:RingEntrySprite::screenY,x
@@ -1739,21 +1736,21 @@ RingMenu_DrawEntry:
     lda z:RingEntrySprite::screenX,x
     rep #$20
     .a16
-    sta a:$0000,y
+    sta a:ram_7E0000,y
     iny
     iny
-    lda a:$1822
+    lda a:ram_7E1822
     beq @loc_C06E53
     lda z:RingEntrySprite::state,x
     bpl @loc_C06E53
     lda z:RingEntrySprite::tileAttr,x
     clc
-    adc a:$1822
+    adc a:ram_7E1822
     bra @loc_C06E55
 @loc_C06E53:
     lda z:RingEntrySprite::tileAttr,x
 @loc_C06E55:
-    sta a:$0000,y
+    sta a:ram_7E0000,y
     iny
     iny
     sty a:ringOamPtr
@@ -1774,7 +1771,7 @@ RingMenu_DrawEntry:
     .a16
     clc
     adc #$0505
-    sta a:$0000,y
+    sta a:ram_7E0000,y
     lda z:RingEntrySprite::screenX,x
     cmp #$00FB
     bcc @loc_C06E8A
@@ -1782,7 +1779,7 @@ RingMenu_DrawEntry:
     sep #$20
     .a8
     lda #$E8
-    sta a:$0001,y
+    sta a:ram_7E0001,y
 @loc_C06E8A:
     rep #$30
     .a16
@@ -1969,49 +1966,49 @@ RingMenu_Layout:
 @loc_C06FAE:
     stx a:ringRadius
     sty a:ringRotation
-    stz a:$1822
+    stz a:ram_7E1822
     jsl RingMenu_HideMarkerSprites
     ldx #$082C
     lda #$0001
     jsr RingMenu_GetSpriteAttr
     clc
     adc #$010A
-    sta z:$02,x
+    sta z:ram_7E0002,x
     lda #$0002
     jsr RingMenu_GetSpriteAttr
     clc
     adc #$010C
-    sta z:$06,x
+    sta z:ram_7E0006,x
     lda #$0003
     jsr RingMenu_GetSpriteAttr
     clc
     adc #$010E
-    sta z:$0A,x
+    sta z:ram_7E000A,x
     ldx #$0838
     lda a:ringCentreX
     and #$00FF
     ora #$E800
     sec
     sbc #$0008
-    sta z:$00,x
-    sta z:$08,x
+    sta z:ram_7E0000,x
+    sta z:ram_7E0008,x
     clc
     adc #$0010
-    sta z:$04,x
-    sta z:$0C,x
+    sta z:ram_7E0004,x
+    sta z:ram_7E000C,x
     lda a:ringCharacter
     and #$00FF
     inc a
     jsr RingMenu_GetSpriteAttr
     clc
     adc #$0108
-    sta z:$02,x
+    sta z:ram_7E0002,x
     ora #$4000
-    sta z:$06,x
+    sta z:ram_7E0006,x
     ora #$8000
-    sta z:$0E,x
+    sta z:ram_7E000E,x
     and #$BFFF
-    sta z:$0A,x
+    sta z:ram_7E000A,x
     ldx #$18C0
     ldy #$0000
     lda a:ringEntryCount
@@ -2048,7 +2045,7 @@ RingMenu_Layout:
     cpy #$0009
     jsr RingMenu_NextPaletteIfCarry
     sta z:RingEntrySprite::tileAttr,x
-    lda a:$1810
+    lda a:ram_7E1810
     bpl @loc_C07077
     lda z:RingEntrySprite::state,x
     ora #$8000
@@ -2061,7 +2058,7 @@ RingMenu_Layout:
     adc a:ringAngleTable
     phx
     tax
-    lda f:data_D80000,x
+    lda f:$D80000,x
     plx
     clc
     adc a:ringRotation
@@ -2099,7 +2096,7 @@ RingMenu_SetOwnerMarker:
     asl a
     tax
     lda a:ringEntryFlags,x
-    sta a:$1810
+    sta a:ram_7E1810
     and #$0003
     plx
     ora #$0000
@@ -2364,8 +2361,8 @@ RingMenu_UseItem:
     rep #$30
     .a16
     .i16
-    ldx a:$1822
-    lda z:$00,x
+    ldx a:ram_7E1822
+    lda z:ram_7E0000,x
     and #$0E00
     tax
     lda a:menuResultId
@@ -2409,7 +2406,7 @@ RingMenu_UseFieldItem:
     beq @loc_C07291
     bra @loc_C07296
 @loc_C07291:
-    bit a:$011F
+    bit a:ram_7E011F
     beq @loc_C0729B
 @loc_C07296:
     jsl RingMenu_SoundConfirm
@@ -2423,7 +2420,7 @@ RingMenu_UseFieldItem:
     rep #$30
     .a16
     .i16
-    lda f:data_CA0B82,x
+    lda f:EventScripts_High+2946,x
     tax
     lda #$00CA
     jsl RingMenu_PrintText
@@ -2507,8 +2504,8 @@ RingMenu_WriteSpellCast:
     sta f:$7E0000+Actor::spellTargets+2-Actor::spellId,x
     sta a:ringTemp
     phx
-    ldx a:$1822
-    lda z:$01,x
+    ldx a:ram_7E1822
+    lda z:ram_7E0001,x
     plx
     cmp #$FF
     beq @loc_C07364
@@ -2569,7 +2566,7 @@ RingMenu_CheckSpellCost:
     tax
     sep #$20
     .a8
-    lda f:$7E0000,x
+    lda f:$7E0000+ram_7E0000,x
     beq @loc_C073C2
     cmp #$40
     bne @loc_C073D9

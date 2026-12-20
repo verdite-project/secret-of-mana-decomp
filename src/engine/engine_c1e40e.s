@@ -20,17 +20,17 @@ sub_C1E40E:
     sta f:WRMPYA
     lda #$90
     sta f:WRMPYB
-    lda a:$E19B,x
+    lda a:.loword(actors+411),x
     asl a
     asl a
     asl a
     asl a
-    sta z:$00
-    stz z:$01
-    lda a:$E000,y
+    sta z:ram_7E0000
+    stz z:ram_7E0001
+    lda a:.loword(actors),y
     beq @loc_C1E45C
     bmi @loc_C1E45C
-    lda a:$E190,y
+    lda a:.loword(actors+400),y
     bit #$01
     beq @loc_C1E43F
     lda #$01
@@ -47,25 +47,25 @@ sub_C1E40E:
 @loc_C1E44D:
     asl a
     asl a
-    ora z:$00
-    sta z:$00
+    ora z:ram_7E0000
+    sta z:ram_7E0000
 @loc_C1E453:
-    lda a:$E1B1,y
+    lda a:.loword(actors+433),y
     and #$02
-    ora z:$00
-    sta z:$00
+    ora z:ram_7E0000
+    sta z:ram_7E0000
 @loc_C1E45C:
-    lda z:$F4
+    lda z:frameCounter
     and #$01
-    ora z:$00
-    sta z:$00
+    ora z:ram_7E0000
+    sta z:ram_7E0000
     rep #$20
     .a16
     tya
-    sta a:$E05E,x
+    sta a:.loword(actors+94),x
     lda f:RDMPYL
     clc
-    adc z:$00
+    adc z:ram_7E0000
     txy
     tax
     sep #$20
@@ -77,7 +77,7 @@ sub_C1E40E:
     sta f:WRMPYA
     lda #$20
     sta f:WRMPYB
-    lda a:$E1E4,y
+    lda a:.loword(actors+484),y
     asl a
     lda f:AttackAnim_MonsterChoice,x
     rep #$20
@@ -94,7 +94,7 @@ sub_C1E40E:
     lda f:AttackAnim_ByMonsterType,x
     bra @loc_C1E4C9
 @loc_C1E4A7:
-    lda a:$E068,y
+    lda a:.loword(actors+104),y
     sta f:WRMPYA
     lda #$28
     sta f:WRMPYB
@@ -115,7 +115,7 @@ sub_C1E40E:
 
 sub_C1E4CC:
     bcc @loc_C1E51B
-    lda a:$E1AC,x
+    lda a:.loword(actors+428),x
     rep #$20
     .a16
     xba
@@ -127,34 +127,34 @@ sub_C1E4CC:
     bcs @loc_C1E4F7
     cpx #$0000
     bne @loc_C1E4E8
-    lda a:$E050,y
+    lda a:.loword(actors+80),y
     bra @loc_C1E50E
 @loc_C1E4E8:
     cpx #$0200
     bne @loc_C1E4F2
-    lda a:$E053,y
+    lda a:.loword(actors+83),y
     bra @loc_C1E50E
 @loc_C1E4F2:
-    lda a:$E056,y
+    lda a:.loword(actors+86),y
     bra @loc_C1E50E
 @loc_C1E4F7:
     cpy #$0000
     bne @loc_C1E501
-    lda a:$E050,x
+    lda a:.loword(actors+80),x
     bra @loc_C1E50E
 @loc_C1E501:
     cpy #$0200
     bne @loc_C1E50B
-    lda a:$E053,x
+    lda a:.loword(actors+83),x
     bra @loc_C1E50E
 @loc_C1E50B:
-    lda a:$E056,x
+    lda a:.loword(actors+86),x
 @loc_C1E50E:
     sep #$20
     .a8
-    sta z:$00
+    sta z:ram_7E0000
     xba
-    cmp z:$00
+    cmp z:ram_7E0000
     bcs @loc_C1E518
     xba
 @loc_C1E518:
@@ -173,55 +173,55 @@ sub_C1E4CC:
     ldy #$0056
 @loc_C1E536:
     lda #$FD
-    sta z:$00
-    lda a:$E600
+    sta z:ram_7E0000
+    lda a:.loword(actors+1536)
     beq @loc_C1E54E
     bmi @loc_C1E54E
-    lda a:$E600,y
-    cmp a:$E601,y
+    lda a:.loword(actors+1536),y
+    cmp a:.loword(actors+1537),y
     bcs @loc_C1E54C
-    lda a:$E601,y
+    lda a:.loword(actors+1537),y
 @loc_C1E54C:
-    sta z:$00
+    sta z:ram_7E0000
 @loc_C1E54E:
     lda #$FE
-    sta z:$01
-    bit z:$5C
+    sta z:ram_7E0001
+    bit z:objectSetupMode
     bmi @loc_C1E56A
-    lda a:$E800
+    lda a:.loword(entityListCount)
     beq @loc_C1E56A
     bmi @loc_C1E56A
-    lda a:$E800,y
-    cmp a:$E801,y
+    lda a:.loword(entityListCount),y
+    cmp a:.loword(entityListCount+1),y
     bcs @loc_C1E568
-    lda a:$E801,y
+    lda a:.loword(entityListCount+1),y
 @loc_C1E568:
-    sta z:$01
+    sta z:ram_7E0001
 @loc_C1E56A:
     lda #$FF
-    sta z:$02
-    bit z:$5C
+    sta z:ram_7E0002
+    bit z:objectSetupMode
     bmi @loc_C1E586
-    lda a:$EA00
+    lda a:.loword(actors+2560)
     beq @loc_C1E586
     bmi @loc_C1E586
-    lda a:$EA00,y
-    cmp a:$EA01,y
+    lda a:.loword(actors+2560),y
+    cmp a:.loword(actors+2561),y
     bcs @loc_C1E584
-    lda a:$EA01,y
+    lda a:.loword(actors+2561),y
 @loc_C1E584:
-    sta z:$02
+    sta z:ram_7E0002
 @loc_C1E586:
-    lda z:$00
-    cmp z:$01
+    lda z:ram_7E0000
+    cmp z:ram_7E0001
     bcc @loc_C1E597
-    lda z:$01
-    cmp z:$02
+    lda z:ram_7E0001
+    cmp z:ram_7E0002
     bcs @loc_C1E59B
     ldy #$0800
     bra @loc_C1E612
 @loc_C1E597:
-    cmp z:$02
+    cmp z:ram_7E0002
     bcc @loc_C1E5A0
 @loc_C1E59B:
     ldy #$0A00
@@ -231,55 +231,55 @@ sub_C1E4CC:
     bra @loc_C1E612
 @loc_C1E5A5:
     lda #$FD
-    sta z:$00
-    lda a:$E000
+    sta z:ram_7E0000
+    lda a:.loword(actors)
     beq @loc_C1E5BD
     bmi @loc_C1E5BD
-    lda a:$E050,x
-    cmp a:$E051,x
+    lda a:.loword(actors+80),x
+    cmp a:.loword(actors+81),x
     bcs @loc_C1E5BB
-    lda a:$E051,x
+    lda a:.loword(actors+81),x
 @loc_C1E5BB:
-    sta z:$00
+    sta z:ram_7E0000
 @loc_C1E5BD:
     lda #$FE
-    sta z:$01
-    bit z:$5C
+    sta z:ram_7E0001
+    bit z:objectSetupMode
     bmi @loc_C1E5D9
-    lda a:$E200
+    lda a:.loword(actors+512)
     beq @loc_C1E5D9
     bmi @loc_C1E5D9
-    lda a:$E253,x
-    cmp a:$E254,x
+    lda a:.loword(actors+595),x
+    cmp a:.loword(actors+596),x
     bcs @loc_C1E5D7
-    lda a:$E254,x
+    lda a:.loword(actors+596),x
 @loc_C1E5D7:
-    sta z:$01
+    sta z:ram_7E0001
 @loc_C1E5D9:
     lda #$FF
-    sta z:$02
-    bit z:$5C
+    sta z:ram_7E0002
+    bit z:objectSetupMode
     bmi @loc_C1E5F5
-    lda a:$E400
+    lda a:.loword(actors+1024)
     beq @loc_C1E5F5
     bmi @loc_C1E5F5
-    lda a:$E456,x
-    cmp a:$E457,x
+    lda a:.loword(actors+1110),x
+    cmp a:.loword(actors+1111),x
     bcs @loc_C1E5F3
-    lda a:$E457,x
+    lda a:.loword(actors+1111),x
 @loc_C1E5F3:
-    sta z:$02
+    sta z:ram_7E0002
 @loc_C1E5F5:
-    lda z:$00
-    cmp z:$01
+    lda z:ram_7E0000
+    cmp z:ram_7E0001
     bcc @loc_C1E606
-    lda z:$01
-    cmp z:$02
+    lda z:ram_7E0001
+    cmp z:ram_7E0002
     bcs @loc_C1E60A
     ldy #$0200
     bra @loc_C1E612
 @loc_C1E606:
-    cmp z:$02
+    cmp z:ram_7E0002
     bcc @loc_C1E60F
 @loc_C1E60A:
     ldy #$0400
@@ -312,12 +312,12 @@ Hud_DrawIconSprites:
 @loc_C1E62A:
     rep #$10
     .i16
-    lda z:$52
+    lda z:bg3SceneState
     beq @loc_C1E631
 @loc_C1E630:
     rts
 @loc_C1E631:
-    lda z:$E8
+    lda z:mapChangeFlags
     cmp #$03
     beq @loc_C1E630
     lda a:hudCharacters+5
@@ -354,35 +354,35 @@ Hud_AddIconSprite:
     asl a
     asl a
     asl a
-    sta z:$02
+    sta z:ram_7E0002
     lda #$C7
-    sta z:$03
+    sta z:ram_7E0003
     rep #$20
     .a16
     and #$0E00
     ora #$3000
-    sta z:$00
+    sta z:ram_7E0000
     tya
-    ldy z:$7C
-    ora z:$00
+    ldy z:oamIndex
+    ora z:ram_7E0000
     sta a:oamBuffer+2,y
-    lda z:$02
+    lda z:ram_7E0002
     sta a:oamBuffer,y
     tya
     clc
     adc #$0004
     tay
-    sty z:$7C
+    sty z:oamIndex
     sep #$20
     .a8
-    lda z:$59
+    lda z:oamHighBit
     asl a
     asl a
     bcc @loc_C1E6A1
-    inc z:$5A
+    inc z:oamHighIndex
     lda #$01
 @loc_C1E6A1:
-    sta z:$59
+    sta z:oamHighBit
     rts
 
 sub_C1E6A4:
@@ -399,9 +399,9 @@ Hud_LoadIconTilesSynced:
     sep #$20
     .a8
     lda #$02
-    sta z:$EC
+    sta z:nmiRequest
 @loc_C1E6B2:
-    bit z:$EC
+    bit z:nmiRequest
     bne @loc_C1E6B2
 
 ; Loads the HUD icon tiles of the three characters to VRAM $7E80.
@@ -413,7 +413,7 @@ Hud_LoadIconTiles:
     lda #$80
     sta a:VMAIN
     ldy #$7E80
-    sty z:$00
+    sty z:ram_7E0000
     lda f:actors+Actor::typeId
     jsr Hud_LoadIconForType
     lda f:actors+1*.sizeof(Actor)+Actor::typeId
@@ -440,13 +440,13 @@ Hud_LoadIconForType:
     asl a
     asl a
     tax
-    lda z:$00
+    lda z:ram_7E0000
     sta a:VMADDL
     lda f:data_D2C600,x
     jsr Hud_DmaTile
     lda f:data_D2C602,x
     jsr Hud_DmaTile
-    lda z:$00
+    lda z:ram_7E0000
     clc
     adc #$0100
     sta a:VMADDL
@@ -454,10 +454,10 @@ Hud_LoadIconForType:
     jsr Hud_DmaTile
     lda f:data_D2C606,x
     jsr Hud_DmaTile
-    lda z:$00
+    lda z:ram_7E0000
     clc
     adc #$0020
-    sta z:$00
+    sta z:ram_7E0000
     sep #$20
     .a8
     rts
@@ -545,7 +545,7 @@ Event_Trigger:
     phx
     cmp #EVENT_ID_DOOR
     bcs @loc_C1E7C9
-    sta z:$00
+    sta z:ram_7E0000
     lda z:eventState
     and #$00FF
     beq @loc_C1E794
@@ -553,7 +553,7 @@ Event_Trigger:
     beq @loc_C1E794
     brl @loc_C1E881
 @loc_C1E794:
-    lda z:$00
+    lda z:ram_7E0000
     cmp #EVENT_ID_SECOND_BANK
     php
     and #$03FF
@@ -599,11 +599,11 @@ Event_Trigger:
     lda f:Map_Doors,x
     and #$01FF
     sta z:mapId
-    lda f:data_C83001,x
+    lda f:Map_Doors+1,x
     and #$00FF
     lsr a
     sta z:doorTargetX
-    lda f:data_C83002,x
+    lda f:Map_Doors+2,x
     sta z:doorTargetY
     sep #$20
     .a8
@@ -615,27 +615,27 @@ Event_Trigger:
     .a16
     cmp #$0D00
     bcs @loc_C1E83A
-    bit z:$FE
+    bit z:ram_7E00FE
     bmi @loc_C1E837
     and #$00FF
     asl a
     tax
     lda f:Map_SpotsC00,x
-    sta z:$00
+    sta z:ram_7E0000
     and #$00FF
     asl a
     asl a
     asl a
     asl a
-    sta z:$FA
-    lda z:$01
+    sta z:ram_7E00FA
+    lda z:ram_7E0001
     and #$00FF
     asl a
     asl a
     asl a
     asl a
-    sta z:$FC
-    stz z:$F6
+    sta z:ram_7E00FC
+    stz z:ram_7E00F6
     sep #$20
     .a8
     lda #$04
@@ -647,29 +647,29 @@ Event_Trigger:
     .a16
     cmp #$0D80
     bcs @loc_C1E871
-    bit z:$FE
+    bit z:ram_7E00FE
     bmi @loc_C1E86E
     and #$007F
     asl a
     asl a
     tax
     lda f:Map_SpotsD00,x
-    sta z:$00
+    sta z:ram_7E0000
     and #$00FF
     asl a
     asl a
     asl a
     asl a
-    sta z:$FA
-    lda z:$01
+    sta z:ram_7E00FA
+    lda z:ram_7E0001
     and #$00FF
     asl a
     asl a
     asl a
     asl a
-    sta z:$FC
-    lda f:data_C67C82,x
-    sta a:$0110
+    sta z:ram_7E00FC
+    lda f:Map_SpotsD00+2,x
+    sta a:ram_7E0110
     jsl Map_RequestLoad
 @loc_C1E86E:
     brl @loc_C1E881
@@ -1006,11 +1006,11 @@ Event_OpRefreshObjects:
     bpl @loc_C1EA6E
     ldx #$0A00
 @loc_C1EA6E:
-    stx z:$10
+    stx z:ram_7E0010
     jsr Event_RefreshObject
     rep #$20
     .a16
-    lda z:$10
+    lda z:ram_7E0010
     sec
     sbc #$0200
     tax
@@ -1074,7 +1074,7 @@ Event_OpShopSell:
     inc z:eventScriptPtr
     ldx z:eventOtherActor
     jsr Event_BeginShopMenu
-    lda z:$99
+    lda z:ram_7E0099
     and #$00FF
     jsl Stub_Shop_Sell
     brl Event_EndShopMenu
@@ -1087,7 +1087,7 @@ Event_OpShopForge:
     inc z:eventScriptPtr
     ldx z:eventOtherActor
     jsr Event_BeginShopMenu
-    lda z:$99
+    lda z:ram_7E0099
     and #$00FF
     jsl Stub_Shop_Forge
     brl Event_EndShopMenu
@@ -1148,13 +1148,13 @@ sub_C1EB2F:
     inc z:eventScriptPtr
     sep #$20
     .a8
-    lda z:$E3
+    lda z:ram_7E00E3
     and #$F0
     bit z:eventOperand
     bvc @loc_C1EB41
     ora #$01
 @loc_C1EB41:
-    sta z:$E3
+    sta z:ram_7E00E3
     rep #$20
     .a16
     lda z:eventOperand
@@ -1199,9 +1199,9 @@ Event_OpSystem:
     rep #$20
     .a16
     lda #$0D80
-    sta z:$FA
+    sta z:ram_7E00FA
     lda #$0D80
-    sta z:$FC
+    sta z:ram_7E00FC
     sep #$20
     .a8
     lda #$02
@@ -1210,14 +1210,14 @@ Event_OpSystem:
     rep #$20
     .a16
     lda #$0D80
-    sta z:$FA
+    sta z:ram_7E00FA
     lda #$0D80
-    sta z:$FC
+    sta z:ram_7E00FC
     sep #$20
     .a8
     lda #$84
 @loc_C1EBA6:
-    sta z:$E3
+    sta z:ram_7E00E3
     jsl Map_RequestLoad
     brl Event_OpEnd
 @loc_C1EBAF:
@@ -1334,7 +1334,7 @@ Event_OpIncFlag:
     bne @loc_C1EC54
     lda #$0F
 @loc_C1EC54:
-    sta z:$00
+    sta z:ram_7E0000
     bra Event_StoreFlagNibble
 @loc_C1EC58:
     lda a:.loword(eventFlags),x
@@ -1346,7 +1346,7 @@ Event_OpIncFlag:
     stz z:controllerNewButtons
     stz z:controllerNewButtons+1
     stz z:controllerNewButtons+2
-    stz z:$00
+    stz z:ram_7E0000
     bra Event_StoreFlagNibble
 @loc_C1EC6F:
     inc a:.loword(eventFlags),x
@@ -1367,14 +1367,14 @@ Event_OpDecFlag:
     bpl @loc_C1EC8B
     lda #$00
 @loc_C1EC8B:
-    sta z:$00
+    sta z:ram_7E0000
 
 ; Stores the new value in the low nibble of eventFlags,x and continues.
 Event_StoreFlagNibble:
     lda a:.loword(eventFlags),x
     .a8
     and #$F0
-    ora z:$00
+    ora z:ram_7E0000
     sta a:.loword(eventFlags),x
     rep #$20
     .a16
@@ -1476,7 +1476,7 @@ sub_C1ED35:
     lda #$00
     sta a:effectCounter
     lda z:brightness
-    sta a:$1058
+    sta a:ram_7E1058
     lda #$04
     tsb z:screenEffects
     bra @loc_C1EDC9
@@ -1490,18 +1490,18 @@ sub_C1ED35:
     cmp #$02
     bne @loc_C1ED6B
     lda #$E0
-    sta z:$49
+    sta z:ram_7E0049
     bra @loc_C1EDC9
 @loc_C1ED6B:
     cmp #$03
     bne @loc_C1ED75
     lda #$60
-    sta z:$49
+    sta z:ram_7E0049
     bra @loc_C1EDC9
 @loc_C1ED75:
     cmp #$04
     bne @loc_C1ED7D
-    stz z:$49
+    stz z:ram_7E0049
     bra @loc_C1EDC9
 @loc_C1ED7D:
     cmp #$05
@@ -1571,7 +1571,7 @@ Event_OpShopBuy:
     tay
     ldx z:eventOtherActor
     jsr Event_BeginShopMenu
-    lda z:$99
+    lda z:ram_7E0099
     and #$00FF
     jsl Stub_Shop_Buy
     brl Event_EndShopMenu
@@ -1673,12 +1673,12 @@ Event_OpSetFlag:
     .i8
     ldy #$02
     lda [eventScriptPtr],y
-    sta z:$00
+    sta z:ram_7E0000
     ldx z:eventOperand
     lda a:.loword(eventFlags),x
     .a8
     and #$F0
-    ora z:$00
+    ora z:ram_7E0000
     sta a:.loword(eventFlags),x
     rep #$20
     .a16
@@ -1700,7 +1700,7 @@ Event_StartActorAction:
     .i8
     ldy #$02
     lda [eventScriptPtr],y
-    sta z:$02
+    sta z:ram_7E0002
     rep #$30
     .a16
     .i16
@@ -1725,7 +1725,7 @@ Event_StartActorAction:
     .a8
     lda #$40
     sta a:.loword(actors+28),x
-    lda z:$02
+    lda z:ram_7E0002
     sta a:.loword(actors+17),x
     lda #$FF
     sta a:.loword(actors+48),x
@@ -1739,7 +1739,7 @@ Event_OpWalk:
     .i16
     ldy #$0002
     lda [eventScriptPtr],y
-    sta z:$00
+    sta z:ram_7E0000
     ldy z:eventScriptPtr
     iny
     iny
@@ -1762,18 +1762,18 @@ Event_OpWalk:
     stz a:.loword(actors+28),x
     stz a:.loword(actors+19),x
     lda #$FF
-    sta z:$01
-    lda z:$00
+    sta z:ram_7E0001
+    lda z:ram_7E0000
     and #$3F
     bne @loc_C1EF20
-    stz z:$01
+    stz z:ram_7E0001
     lda #$01
 @loc_C1EF20:
     sta a:.loword(actors+10),x
     stz a:.loword(actors+103),x
     lda #$01
     sta a:.loword(actors+Actor::scriptedActionPending),x
-    lda z:$00
+    lda z:ram_7E0000
     and #$C0
     beq @loc_C1EF69
     cmp #$40
@@ -1781,7 +1781,7 @@ Event_OpWalk:
     cmp #$80
     beq @loc_C1EF51
     lda #$82
-    and z:$01
+    and z:ram_7E0001
     sta a:.loword(actors+Actor::xSpeed),x
     lda #$00
     sta a:.loword(actors+Actor::ySpeed),x
@@ -1792,7 +1792,7 @@ Event_OpWalk:
     bra @loc_C1EF97
 @loc_C1EF51:
     lda #$02
-    and z:$01
+    and z:ram_7E0001
     sta a:.loword(actors+Actor::xSpeed),x
     lda #$00
     sta a:.loword(actors+Actor::ySpeed),x
@@ -1805,7 +1805,7 @@ Event_OpWalk:
     lda #$00
     sta a:.loword(actors+Actor::xSpeed),x
     lda #$82
-    and z:$01
+    and z:ram_7E0001
     sta a:.loword(actors+Actor::ySpeed),x
     lda #$00
     sta a:.loword(actors+Actor::facing),x
@@ -1816,7 +1816,7 @@ Event_OpWalk:
     lda #$00
     sta a:.loword(actors+Actor::xSpeed),x
     lda #$02
-    and z:$01
+    and z:ram_7E0001
     sta a:.loword(actors+Actor::ySpeed),x
     lda #$01
     sta a:.loword(actors+Actor::facing),x
@@ -1836,7 +1836,7 @@ Event_OpWalk:
     bra @loc_C1EFB2
 @loc_C1EFAE:
     lda #$01
-    and z:$01
+    and z:ram_7E0001
 @loc_C1EFB2:
     sta a:.loword(actors+17),x
 @loc_C1EFB5:
@@ -1895,7 +1895,7 @@ Event_OpAddSubGold:
 Event_OpIfTrigger:
     rep #$10
     .i16
-    sta z:$00
+    sta z:ram_7E0000
     ldy z:eventScriptPtr
     iny
     iny
@@ -1916,7 +1916,7 @@ Event_OpSetActorByte:
     .i16
     ldy #$0002
     lda [eventScriptPtr],y
-    sta z:$00
+    sta z:ram_7E0000
     lda z:eventScriptPtr
     clc
     adc #$0004
@@ -1933,16 +1933,16 @@ Event_OpSetActorByte:
     xba
     tax
 @loc_C1F035:
-    stx z:$02
-    lda z:$00
+    stx z:ram_7E0002
+    lda z:ram_7E0000
     and #$00FF
     clc
     adc #$0100
-    ora z:$02
+    ora z:ram_7E0002
     tax
     sep #$20
     .a8
-    lda z:$01
+    lda z:ram_7E0001
     sta a:.loword(actors),x
     rts
 
@@ -1953,7 +1953,7 @@ Event_OpSetAnimStep:
     .i16
     ldy #$0002
     lda [eventScriptPtr],y
-    sta z:$00
+    sta z:ram_7E0000
     lda z:eventScriptPtr
     clc
     adc #$0004
@@ -1967,7 +1967,7 @@ Event_OpSetAnimStep:
     xba
     tax
 @loc_C1F069:
-    lda z:$00
+    lda z:ram_7E0000
     sta a:.loword(actors+Actor::animStep),x
     rts
 
@@ -1980,7 +1980,7 @@ Event_OpIfController:
     bne @loc_C1F079
     lda #$04
 @loc_C1F079:
-    sta z:$02
+    sta z:ram_7E0002
     lda z:eventOperand
     lsr a
     lsr a
@@ -2006,14 +2006,14 @@ Event_OpIfController:
 @loc_C1F09D:
     lda z:controllerCharMask+2
 @loc_C1F09F:
-    sta z:$03
-    lda z:$02
+    sta z:ram_7E0003
+    lda z:ram_7E0002
     beq @loc_C1F0AB
-    and z:$03
+    and z:ram_7E0003
     bne @loc_C1F0B9
     beq @loc_C1F0AF
 @loc_C1F0AB:
-    lda z:$03
+    lda z:ram_7E0003
     beq @loc_C1F0B9
 @loc_C1F0AF:
     rep #$20
@@ -2093,21 +2093,21 @@ Event_OpSound:
 
 sub_C1F10E:
     lda z:eventOperand
-    sta z:$00
+    sta z:ram_7E0000
     .i8
     ldy #$02
     lda [eventScriptPtr],y
-    sta z:$01
+    sta z:ram_7E0001
     iny
     rep #$20
     .a16
     lda [eventScriptPtr],y
-    sta z:$02
+    sta z:ram_7E0002
     lda z:eventScriptPtr
     clc
     adc #$0005
     sta z:eventScriptPtr
-    lda z:$02
+    lda z:ram_7E0002
     sep #$20
     .a8
     xba
@@ -2119,7 +2119,7 @@ sub_C1F10E:
     ora #$8000
 @loc_C1F137:
     lsr a
-    sta z:$12
+    sta z:ram_7E0012
     clc
     jsl Map_RefreshLayersFar
     rts
@@ -2129,16 +2129,16 @@ Event_OpIfFlagInRange:
     .i8
     ldy #$02
     lda [eventScriptPtr],y
-    sta z:$01
+    sta z:ram_7E0001
     .a8
     and #$0F
-    sta z:$00
-    lda z:$01
+    sta z:ram_7E0000
+    lda z:ram_7E0001
     lsr a
     lsr a
     lsr a
     lsr a
-    sta z:$01
+    sta z:ram_7E0001
     ldx z:eventOperand
     rep #$10
     .i16
@@ -2147,9 +2147,9 @@ Event_OpIfFlagInRange:
     iny
     iny
     lda a:.loword(eventFlags),x
-    cmp z:$01
+    cmp z:ram_7E0001
     bcc @loc_C1F168
-    cmp z:$00
+    cmp z:ram_7E0000
     beq @loc_C1F16A
     bcc @loc_C1F16A
 @loc_C1F168:
@@ -2174,7 +2174,7 @@ Event_CombineFlag:
     lda a:.loword(eventFlags),x
     .a8
     and #$0F
-    sta z:$02
+    sta z:ram_7E0002
     lda z:eventOperand
     lsr a
     lsr a
@@ -2187,27 +2187,27 @@ Event_CombineFlag:
     lsr a
     bcc @loc_C1F1A1
     lda z:eventOperand
-    eor z:$02
+    eor z:ram_7E0002
     bra @loc_C1F19D
 @loc_C1F193:
     lda z:eventOperand
-    ora z:$02
+    ora z:ram_7E0002
     bra @loc_C1F19D
 @loc_C1F199:
     lda z:eventOperand
-    ora z:$02
+    ora z:ram_7E0002
 @loc_C1F19D:
     and #$0F
-    sta z:$02
+    sta z:ram_7E0002
 @loc_C1F1A1:
     lda z:eventOperand
     bpl @loc_C1F1AF
     lda a:.loword(eventFlags),x
     and #$F0
-    ora z:$02
+    ora z:ram_7E0002
     sta a:.loword(eventFlags),x
 @loc_C1F1AF:
-    lda z:$02
+    lda z:ram_7E0002
     beq @loc_C1F1BD
     rep #$20
     .a16
@@ -2274,7 +2274,7 @@ Event_OpIfActorByte:
     rep #$20
     .a16
     lda [eventScriptPtr],y
-    sta z:$02
+    sta z:ram_7E0002
     rep #$10
     .i16
     ldx z:eventTriggerActor
@@ -2293,10 +2293,10 @@ Event_OpIfActorByte:
     ora #$0100
     sep #$20
     .a8
-    lda z:$02
+    lda z:ram_7E0002
     tax
     lda a:.loword(actors),x
-    sta z:$02
+    sta z:ram_7E0002
     lda z:eventOpcode
     and #$07
     dec a
@@ -2309,34 +2309,34 @@ Event_OpIfActorByte:
     beq @loc_C1F25A
     dec a
     beq @loc_C1F238
-    lda z:$02
-    cmp z:$03
+    lda z:ram_7E0002
+    cmp z:ram_7E0003
     beq @loc_C1F26C
     bra @loc_C1F260
 @loc_C1F238:
-    lda z:$02
-    eor z:$03
+    lda z:ram_7E0002
+    eor z:ram_7E0003
     bne @loc_C1F26C
     beq @loc_C1F260
 @loc_C1F240:
-    lda z:$02
-    cmp z:$03
+    lda z:ram_7E0002
+    cmp z:ram_7E0003
     bcs @loc_C1F26C
     bcc @loc_C1F260
 @loc_C1F248:
-    lda z:$02
-    cmp z:$03
+    lda z:ram_7E0002
+    cmp z:ram_7E0003
     beq @loc_C1F26C
     bcs @loc_C1F260
     bcc @loc_C1F26C
 @loc_C1F252:
-    lda z:$02
-    and z:$03
+    lda z:ram_7E0002
+    and z:ram_7E0003
     bne @loc_C1F26C
     beq @loc_C1F260
 @loc_C1F25A:
-    lda z:$02
-    ora z:$03
+    lda z:ram_7E0002
+    ora z:ram_7E0003
     bne @loc_C1F26C
 @loc_C1F260:
     rep #$20
@@ -2417,7 +2417,7 @@ sub_C1F2AC:
     ldx #.loword(data_C1F3C9)
     ldy #$05D0
     lda #$0027
-    mvn $010000,$7E0000
+    mvn data_C1F3C9,$7E0000
     plb
     rts
 

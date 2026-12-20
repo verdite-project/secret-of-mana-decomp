@@ -20,39 +20,39 @@ WorldMap_AimAtTarget:
     rep #$20
     .a16
     lda z:autoFlightX
-    sta z:$00
+    sta z:ram_7E0000
     lda z:flightHeading+1
     lsr a
     lda z:autoFlightY
     bcc @loc_C0901B
-    sta z:$00
+    sta z:ram_7E0000
     lda z:autoFlightX
 @loc_C0901B:
-    sta z:$02
-    stz z:$04
+    sta z:ram_7E0002
+    stz z:ram_7E0004
 @loc_C0901F:
-    lda z:$00
+    lda z:ram_7E0000
     cmp #$0100
     bcs @loc_C0902D
-    lda z:$02
+    lda z:ram_7E0002
     cmp #$0100
     bcc @loc_C09033
 @loc_C0902D:
-    lsr z:$00
-    lsr z:$02
+    lsr z:ram_7E0000
+    lsr z:ram_7E0002
     bra @loc_C0901F
 @loc_C09033:
-    lda z:$00
-    cmp z:$02
+    lda z:ram_7E0000
+    cmp z:ram_7E0002
     bcc @loc_C09043
     pha
-    lda z:$02
-    sta z:$00
+    lda z:ram_7E0002
+    sta z:ram_7E0000
     pla
-    sta z:$02
-    dec z:$04
+    sta z:ram_7E0002
+    dec z:ram_7E0004
 @loc_C09043:
-    lda z:$00
+    lda z:ram_7E0000
     asl a
     asl a
     asl a
@@ -60,7 +60,7 @@ WorldMap_AimAtTarget:
     sta a:WRDIVL
     sep #$20
     .a8
-    lda z:$02
+    lda z:ram_7E0002
     sta a:WRDIVB
     nop
     nop
@@ -79,7 +79,7 @@ WorldMap_AimAtTarget:
     .i8
     tax
     lda f:WorldMap_ArctanTable,x
-    bit z:$04
+    bit z:ram_7E0004
     bpl @loc_C09071
     eor #$FF
 @loc_C09071:
@@ -119,33 +119,33 @@ WorldMap_UpdateMode7:
     lsr a
     lsr a
     sta a:WRDIVB
-    stz z:$06
+    stz z:ram_7E0006
     lda z:flightY
     sec
     sbc #$28
-    sta z:$07
+    sta z:ram_7E0007
     lda z:flightY+1
     and #$03
     sbc #$01
-    sta z:$08
+    sta z:ram_7E0008
     lda a:RDDIVL
-    sta z:$04
+    sta z:ram_7E0004
     lda a:RDDIVH
-    sta z:$05
+    sta z:ram_7E0005
     lda z:flightAltitude
     lsr a
     lsr a
     stz a:WRDIVL
     sta a:WRDIVH
     inc a
-    sta z:$00
+    sta z:ram_7E0000
     sta a:WRDIVB
     sec
     sbc #$18
     bcs @loc_C090E1
     lda #$00
 @loc_C090E1:
-    sta z:$10
+    sta z:ram_7E0010
     ldy #$00
     ldx #$02
     lda #$04
@@ -164,22 +164,22 @@ WorldMap_UpdateMode7:
 ; (sin/cos scaled by 1 / distance from the hardware divider) at $1000-$1300 and
 ; $0C00-$0CC0. In: X = 2, $04-$08 line step, $10 = last line.
 WorldMap_FillPerspectiveTables0:
-    lda z:$07
-    sta a:$1300
+    lda z:ram_7E0007
+    sta a:ram_7E1300
 @loc_C090FF:
-    lda z:$04
-    adc z:$06
-    sta z:$06
+    lda z:ram_7E0004
+    adc z:ram_7E0006
+    sta z:ram_7E0006
     bcc @loc_C09109
-    inc z:$08
+    inc z:ram_7E0008
 @loc_C09109:
-    lda z:$07
-    sta a:$1300,x
+    lda z:ram_7E0007
+    sta a:ram_7E1300,x
     ldy a:RDDIVL
     sty a:WRMPYA
     ldy z:cosScaled
     sty a:WRMPYB
-    inc z:$00
+    inc z:ram_7E0000
     ldy z:sinScaled
     lda a:RDMPYL
     sty a:WRMPYB
@@ -189,14 +189,14 @@ WorldMap_FillPerspectiveTables0:
     lsr a
     lsr a
     lsr a
-    bit z:$4B
+    bit z:ram_7E004B
     bpl @loc_C09130
     .a16
     eor #$FFFF
 @loc_C09130:
-    sta a:$1000,x
+    sta a:ram_7E1000,x
     lda a:RDMPYL
-    ldy z:$00
+    ldy z:ram_7E0000
     sty a:WRDIVB
     lsr a
     lsr a
@@ -204,36 +204,36 @@ WorldMap_FillPerspectiveTables0:
     lsr a
     lsr a
     lsr a
-    bit z:$4B
+    bit z:ram_7E004B
     bvc @loc_C09154
-    sta a:$1100,x
+    sta a:ram_7E1100,x
     eor #$FFFF
-    sta a:$1200,x
+    sta a:ram_7E1200,x
     inx
     inx
     bne @loc_C090FF
     beq @loc_C09161
 @loc_C09154:
-    sta a:$1200,x
+    sta a:ram_7E1200,x
     eor #$FFFF
-    sta a:$1100,x
+    sta a:ram_7E1100,x
     inx
     inx
     bne @loc_C090FF
 @loc_C09161:
-    lda z:$04
-    adc z:$06
-    sta z:$06
+    lda z:ram_7E0004
+    adc z:ram_7E0006
+    sta z:ram_7E0006
     bcc @loc_C0916B
-    inc z:$08
+    inc z:ram_7E0008
 @loc_C0916B:
-    lda z:$07
+    lda z:ram_7E0007
     sta a:tileStreamList+192,x
     ldy a:RDDIVL
     sty a:WRMPYA
     ldy z:cosScaled
     sty a:WRMPYB
-    inc z:$00
+    inc z:ram_7E0000
     ldy z:sinScaled
     lda a:RDMPYL
     sty a:WRMPYB
@@ -243,13 +243,13 @@ WorldMap_FillPerspectiveTables0:
     lsr a
     lsr a
     lsr a
-    bit z:$4B
+    bit z:ram_7E004B
     bpl @loc_C09192
     eor #$FFFF
 @loc_C09192:
     sta a:tileStreamList,x
     lda a:RDMPYL
-    ldy z:$00
+    ldy z:ram_7E0000
     sty a:WRDIVB
     lsr a
     lsr a
@@ -257,14 +257,14 @@ WorldMap_FillPerspectiveTables0:
     lsr a
     lsr a
     lsr a
-    bit z:$4B
+    bit z:ram_7E004B
     bvc @loc_C091B7
     sta a:tileStreamList+64,x
     eor #$FFFF
     sta a:tileStreamList+128,x
     inx
     inx
-    cpx z:$10
+    cpx z:ram_7E0010
     bcc @loc_C09161
     rts
 @loc_C091B7:
@@ -273,7 +273,7 @@ WorldMap_FillPerspectiveTables0:
     sta a:tileStreamList+64,x
     inx
     inx
-    cpx z:$10
+    cpx z:ram_7E0010
     bcc @loc_C09161
     rts
 
@@ -289,22 +289,22 @@ WorldMap_FillPerspectiveTables1Done:
 ; Fills perspective HDMA buffer 1 ($1400-$1700, $0D00-$0DC0); see buffer 0.
 ; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_FillPerspectiveTables1:
-    lda z:$07
-    sta a:$1700
+    lda z:ram_7E0007
+    sta a:ram_7E1700
 @loc_C091D4:
-    lda z:$04
-    adc z:$06
-    sta z:$06
+    lda z:ram_7E0004
+    adc z:ram_7E0006
+    sta z:ram_7E0006
     bcc @loc_C091DE
-    inc z:$08
+    inc z:ram_7E0008
 @loc_C091DE:
-    lda z:$07
-    sta a:$1700,x
+    lda z:ram_7E0007
+    sta a:ram_7E1700,x
     ldy a:RDDIVL
     sty a:WRMPYA
     ldy z:cosScaled
     sty a:WRMPYB
-    inc z:$00
+    inc z:ram_7E0000
     ldy z:sinScaled
     lda a:RDMPYL
     sty a:WRMPYB
@@ -314,14 +314,14 @@ WorldMap_FillPerspectiveTables1:
     lsr a
     lsr a
     lsr a
-    bit z:$4B
+    bit z:ram_7E004B
     bpl @loc_C09205
     .a16
     eor #$FFFF
 @loc_C09205:
-    sta a:$1400,x
+    sta a:ram_7E1400,x
     lda a:RDMPYL
-    ldy z:$00
+    ldy z:ram_7E0000
     sty a:WRDIVB
     lsr a
     lsr a
@@ -329,36 +329,36 @@ WorldMap_FillPerspectiveTables1:
     lsr a
     lsr a
     lsr a
-    bit z:$4B
+    bit z:ram_7E004B
     bvc @loc_C09229
-    sta a:$1500,x
+    sta a:ram_7E1500,x
     eor #$FFFF
-    sta a:$1600,x
+    sta a:ram_7E1600,x
     inx
     inx
     bne @loc_C091D4
     beq @loc_C09236
 @loc_C09229:
-    sta a:$1600,x
+    sta a:ram_7E1600,x
     eor #$FFFF
-    sta a:$1500,x
+    sta a:ram_7E1500,x
     inx
     inx
     bne @loc_C091D4
 @loc_C09236:
-    lda z:$04
-    adc z:$06
-    sta z:$06
+    lda z:ram_7E0004
+    adc z:ram_7E0006
+    sta z:ram_7E0006
     bcc @loc_C09240
-    inc z:$08
+    inc z:ram_7E0008
 @loc_C09240:
-    lda z:$07
+    lda z:ram_7E0007
     sta a:tileStreamList+448,x
     ldy a:RDDIVL
     sty a:WRMPYA
     ldy z:cosScaled
     sty a:WRMPYB
-    inc z:$00
+    inc z:ram_7E0000
     ldy z:sinScaled
     lda a:RDMPYL
     sty a:WRMPYB
@@ -368,13 +368,13 @@ WorldMap_FillPerspectiveTables1:
     lsr a
     lsr a
     lsr a
-    bit z:$4B
+    bit z:ram_7E004B
     bpl @loc_C09267
     eor #$FFFF
 @loc_C09267:
     sta a:tileStreamList+256,x
     lda a:RDMPYL
-    ldy z:$00
+    ldy z:ram_7E0000
     sty a:WRDIVB
     lsr a
     lsr a
@@ -382,14 +382,14 @@ WorldMap_FillPerspectiveTables1:
     lsr a
     lsr a
     lsr a
-    bit z:$4B
+    bit z:ram_7E004B
     bvc @loc_C0928C
     sta a:tileStreamList+320,x
     eor #$FFFF
     sta a:tileStreamList+384,x
     inx
     inx
-    cpx z:$10
+    cpx z:ram_7E0010
     bcc @loc_C09236
     rts
 @loc_C0928C:
@@ -398,7 +398,7 @@ WorldMap_FillPerspectiveTables1:
     sta a:tileStreamList+320,x
     inx
     inx
-    cpx z:$10
+    cpx z:ram_7E0010
     bcc @loc_C09236
     rts
 
@@ -411,8 +411,8 @@ WorldMap_CalcFlatScale:
     .i8
     lda #$00
     xba
-    stz z:$00
-    stz z:$01
+    stz z:ram_7E0000
+    stz z:ram_7E0001
     lda z:autoFlightActive
     beq @loc_C092CB
     lda z:flightMode
@@ -448,10 +448,10 @@ WorldMap_CalcFlatScale:
     bvs WorldMap_SetRotationMatrix
     lsr a
     lsr a
-    sta z:$02
+    sta z:ram_7E0002
     lsr a
     sec
-    adc z:$02
+    adc z:ram_7E0002
     bra WorldMap_SetRotationMatrix
 
 ; Rotation matrix for scale A: m7Cos = cos * A, m7Sin = sin * A (8x8 multiply,
@@ -465,7 +465,7 @@ WorldMap_SetRotationMatrix:
     nop
     ldx z:cosValue+1
     beq @loc_C092F8
-    sty z:$00
+    sty z:ram_7E0000
 @loc_C092F8:
     ldx a:RDMPYH
     txa
@@ -474,8 +474,8 @@ WorldMap_SetRotationMatrix:
     rep #$20
     .a16
     clc
-    adc z:$00
-    bit z:$4B
+    adc z:ram_7E0000
+    bit z:ram_7E004B
     bpl @loc_C0930E
     eor #$FFFF
     inc a
@@ -484,16 +484,16 @@ WorldMap_SetRotationMatrix:
     sta z:m7Cos
     .i8
     ldx #$00
-    stx z:$00
+    stx z:ram_7E0000
     ldx z:sinValue+1
     beq @loc_C0931B
-    sty z:$00
+    sty z:ram_7E0000
 @loc_C0931B:
     ldx a:RDMPYH
     txa
     clc
-    adc z:$00
-    bit z:$4B
+    adc z:ram_7E0000
+    bit z:ram_7E004B
     bvs @loc_C0932A
     eor #$FFFF
     inc a
@@ -511,13 +511,13 @@ WorldMap_SetQuadrantSigns:
     .a8
     .i8
     lda #$02
-    bit z:$01
+    bit z:ram_7E0001
     beq @loc_C09340
-    lsr z:$01
+    lsr z:ram_7E0001
     bcc @loc_C09356
     bcs @loc_C0935F
 @loc_C09340:
-    lsr z:$01
+    lsr z:ram_7E0001
     bcs @loc_C0934D
     lda #$40
     sta z:matrixSigns
@@ -550,7 +550,7 @@ WorldMap_LookupSinCos:
     rep #$30
     .a16
     .i16
-    sta z:$00
+    sta z:ram_7E0000
     and #$00FF
     asl a
     tay
@@ -559,7 +559,7 @@ WorldMap_LookupSinCos:
     inc a
     tax
     lda #$0100
-    bit z:$00
+    bit z:ram_7E0000
     beq @loc_C09382
     phy
     phx
@@ -651,40 +651,40 @@ Joy_Poll:
     lsr a
     lsr a
     ora z:joypadHeld+4
-    sta z:$02
+    sta z:ram_7E0002
     lda z:joypadHeld+3
     lsr a
     lsr a
     lsr a
     lsr a
     ora z:joypadHeld+2
-    sta z:$01
+    sta z:ram_7E0001
     lda z:joypadHeld+1
     lsr a
     lsr a
     lsr a
     lsr a
     ora z:joypadHeld
-    sta z:$00
+    sta z:ram_7E0000
     eor z:joypadPrevious
-    and z:$00
+    and z:ram_7E0000
     ora z:controllerNewButtons
     sta z:controllerNewButtons
-    lda z:$01
+    lda z:ram_7E0001
     eor z:joypadPrevious+1
-    and z:$01
+    and z:ram_7E0001
     ora z:controllerNewButtons+1
     sta z:controllerNewButtons+1
-    lda z:$02
+    lda z:ram_7E0002
     eor z:joypadPrevious+2
-    and z:$02
+    and z:ram_7E0002
     ora z:controllerNewButtons+2
     sta z:controllerNewButtons+2
-    lda z:$00
+    lda z:ram_7E0000
     sta z:joypadPrevious
-    lda z:$01
+    lda z:ram_7E0001
     sta z:joypadPrevious+1
-    lda z:$02
+    lda z:ram_7E0002
     sta z:joypadPrevious+2
     rts
 
@@ -732,20 +732,20 @@ Joy_ApplyButtonConfigs:
 ; Rearranges one pad word by its config byte. In: A = high byte, Y = low byte,
 ; X = config (bits 6-7, 4-5, 2-3, 0-1 each select a swap). Out: A = high, Y = low.
 Joy_RemapButtons:
-    sta z:$02
+    sta z:ram_7E0002
     txa
     .a8
     and #$C0
     beq @loc_C0948E
-    sta z:$03
+    sta z:ram_7E0003
     tya
-    eor z:$02
-    and z:$03
-    sta z:$03
-    eor z:$02
-    sta z:$02
+    eor z:ram_7E0002
+    and z:ram_7E0003
+    sta z:ram_7E0003
+    eor z:ram_7E0002
+    sta z:ram_7E0002
     tya
-    eor z:$03
+    eor z:ram_7E0003
     tay
 @loc_C0948E:
     txa
@@ -753,14 +753,14 @@ Joy_RemapButtons:
     beq @loc_C094B9
     bit #$20
     beq @loc_C094AC
-    lda z:$02
+    lda z:ram_7E0002
     and #$C0
     beq @loc_C094A7
     cmp #$C0
     beq @loc_C094A7
-    lda z:$02
+    lda z:ram_7E0002
     eor #$C0
-    sta z:$02
+    sta z:ram_7E0002
 @loc_C094A7:
     txa
     bit #$10
@@ -783,16 +783,16 @@ Joy_RemapButtons:
     tya
     bit #$40
     beq @loc_C094CD
-    bit z:$02
+    bit z:ram_7E0002
     bmi @loc_C094DB
     bpl @loc_C094D1
 @loc_C094CD:
-    bit z:$02
+    bit z:ram_7E0002
     bpl @loc_C094DB
 @loc_C094D1:
-    lda z:$02
+    lda z:ram_7E0002
     eor #$80
-    sta z:$02
+    sta z:ram_7E0002
     tya
     eor #$40
     tay
@@ -801,7 +801,7 @@ Joy_RemapButtons:
     bit #$04
     beq @loc_C094F8
 @loc_C094E0:
-    lda z:$02
+    lda z:ram_7E0002
     bit #$40
     beq @loc_C094EB
     tya
@@ -811,9 +811,9 @@ Joy_RemapButtons:
     tya
     bpl @loc_C094F8
 @loc_C094EE:
-    lda z:$02
+    lda z:ram_7E0002
     eor #$40
-    sta z:$02
+    sta z:ram_7E0002
     tya
     eor #$80
     tay
@@ -823,22 +823,22 @@ Joy_RemapButtons:
     beq @loc_C09519
     lsr a
     bcc @loc_C0950A
-    lda z:$02
+    lda z:ram_7E0002
     bit #$03
     beq @loc_C0950A
     eor #$03
-    sta z:$02
+    sta z:ram_7E0002
 @loc_C0950A:
     txa
     bit #$02
     beq @loc_C09519
-    lda z:$02
+    lda z:ram_7E0002
     bit #$0C
     beq @loc_C09519
     eor #$0C
-    sta z:$02
+    sta z:ram_7E0002
 @loc_C09519:
-    lda z:$02
+    lda z:ram_7E0002
     rts
 
 ; Reads the pads through CF:FE00 (multitap aware). Without a multitap, a third
@@ -894,12 +894,12 @@ WorldMap_InitShadowWindow:
     ldy #$00
 @loc_C0955D:
     lda a:.loword(WorldMap_ShadowScaleTables),y
-    sta z:$00
+    sta z:ram_7E0000
     ora #$80
     sta a:shadowWindowLines+3,x
     lda #$80
     sec
-    sbc z:$00
+    sbc z:ram_7E0000
     sta a:shadowWindowLines+2,x
     inx
     inx
@@ -952,7 +952,7 @@ WorldMap_UpdateShadowWindow:
     lda #shadowWindowLines+2
     sta a:shadowHdmaTable+7
     lda #.loword(WorldMap_ShadowScaleTables)
-    sta z:$12
+    sta z:ram_7E0012
     sep #$20
     .a8
     lda z:joypadHeld+1
@@ -968,8 +968,8 @@ WorldMap_UpdateShadowWindow:
     asl a
     and #$0020
     clc
-    adc z:$12
-    sta z:$12
+    adc z:ram_7E0012
+    sta z:ram_7E0012
     sep #$20
     .a8
 @loc_C095E3:
@@ -1001,7 +1001,7 @@ WorldMap_UpdateShadowWindow:
     .a16
     and #$00FF
     adc #.loword(WorldMap_ShadowWidthTables)
-    sta z:$0E
+    sta z:ram_7E000E
     sep #$20
     .a8
     lda #$00
@@ -1030,10 +1030,10 @@ WorldMap_UpdateShadowWindow:
     bne @loc_C0964E
     rep #$20
     .a16
-    lda z:$12
+    lda z:ram_7E0012
     clc
     adc #$0010
-    sta z:$12
+    sta z:ram_7E0012
 @loc_C0964E:
     rep #$20
     lda #.loword(WorldMap_ShadowCentreTables)
@@ -1044,25 +1044,25 @@ WorldMap_UpdateShadowWindow:
     beq @loc_C09661
     lda #.loword(WorldMap_ShadowCentreTables+$20)
 @loc_C09661:
-    sta z:$10
+    sta z:ram_7E0010
     lda #shadowWindowLines+2
-    sta z:$0C
+    sta z:ram_7E000C
     lda #$0001
     ldy #$20
 @loc_C0966D:
-    sta ($0C),y
+    sta (ram_7E000C),y
     dey
     dey
     bpl @loc_C0966D
-    stz z:$06
+    stz z:ram_7E0006
     sep #$20
     .a8
 @loc_C09677:
-    ldy z:$06
-    lda ($0E),y
+    ldy z:ram_7E0006
+    lda (ram_7E000E),y
     beq @loc_C096A9
     tax
-    lda ($12),y
+    lda (ram_7E0012),y
     sta a:WRMPYA
     stx a:WRMPYB
     nop
@@ -1073,24 +1073,24 @@ WorldMap_UpdateShadowWindow:
     asl a
     lda a:RDMPYH
     rol a
-    sta z:$00
+    sta z:ram_7E0000
     clc
-    adc ($10),y
+    adc (ram_7E0010),y
     xba
-    lda ($10),y
+    lda (ram_7E0010),y
     sec
-    sbc z:$00
+    sbc z:ram_7E0000
     rep #$20
     .a16
     ldy #$00
-    sta ($0C),y
+    sta (ram_7E000C),y
     sep #$20
     .a8
-    inc z:$0C
-    inc z:$0C
+    inc z:ram_7E000C
+    inc z:ram_7E000C
 @loc_C096A9:
-    inc z:$06
-    lda z:$06
+    inc z:ram_7E0006
+    lda z:ram_7E0006
     cmp #$10
     bcc @loc_C09677
     rts
@@ -1322,21 +1322,21 @@ WorldMap_PrepareColumn:
     sbc #$0040
 @loc_C0995F:
     and #$01FF
-    sta z:$00
+    sta z:ram_7E0000
     and #$007F
     sta z:columnUploadVram
     sep #$30
     .a8
     lda #$7F
-    sta z:$02
+    sta z:ram_7E0002
     ldx #$00
 @loc_C09971:
-    lda [$00]
-    sta a:$0B80,x
-    lda z:$01
+    lda [ram_7E0000]
+    sta a:ram_7E0B80,x
+    lda z:ram_7E0001
     clc
     adc #$02
-    sta z:$01
+    sta z:ram_7E0001
     inx
     bpl @loc_C09971
     ldx #$FF
@@ -1353,7 +1353,7 @@ WorldMap_InstallUnpacker:
     ldx #$3E
 @loc_C0998B:
     lda a:.loword(WorldMap_RowUnpacker),x
-    sta a:$0B00,x
+    sta a:ram_7E0B00,x
     dex
     dex
     bpl @loc_C0998B
@@ -1394,7 +1394,7 @@ WorldMap_DrawInitialView:
     and #$03FF
     sta z:flightHeading
     ldx #$40
-    stx z:$11
+    stx z:ram_7E0011
 @loc_C099CF:
     rep #$20
     sep #$10
@@ -1411,7 +1411,7 @@ WorldMap_DrawInitialView:
     jsr WorldMap_UploadSkyColumns
     sep #$20
     .a8
-    dec z:$11
+    dec z:ram_7E0011
     bne @loc_C099CF
     rts
 
@@ -1444,11 +1444,11 @@ WorldMap_UnpackRowAt:
     tax
     .a16
     and #$FF00
-    sta z:$01
-    sta z:$17
+    sta z:<ram_7E0B01
+    sta z:<ram_7E0B17
     txa
     and #$00FF
-    sta z:$3A
+    sta z:<ram_7E0B3A
     tya
     lsr a
     lsr a
@@ -1460,15 +1460,15 @@ WorldMap_UnpackRowAt:
     lda #$01
     sta a:WMADDH
     lda f:WorldMap_RowBanks,x
-    sta z:$3C
+    sta z:<ram_7E0B3C
     tya
     and #$07
     tax
     bne @loc_C09A37
-    lda z:$3C
+    lda z:<ram_7E0B3C
     bra @loc_C09A3D
 @loc_C09A37:
-    lda z:$3C
+    lda z:<ram_7E0B3C
 @loc_C09A39:
     lsr a
     dex
@@ -1476,17 +1476,17 @@ WorldMap_UnpackRowAt:
 @loc_C09A3D:
     and #$01
     ora #$C6
-    sta z:$3E
+    sta z:<ram_7E0B3E
     sep #$30
-    lda z:$3E
+    lda z:<ram_7E0B3E
     phb
     pha
     plb
     rep #$10
     .i16
-    ldy z:$3A
+    ldy z:<ram_7E0B3A
     ldx #$01FF
-    stz z:$3B
+    stz z:<ram_7E0B3B
     jsr $0B00
     sep #$20
     plb
@@ -1612,7 +1612,7 @@ WorldMap_DrawFlammie:
 @loc_C09B03:
     lda #$04
 @loc_C09B05:
-    sta z:$10
+    sta z:ram_7E0010
     lda z:frameCounter
     lsr a
     bcs @loc_C09B1E
@@ -1629,7 +1629,7 @@ WorldMap_DrawFlammie:
     jmp Oam_HideRest
 @loc_C09B27:
     lda #$06
-    sta z:$10
+    sta z:ram_7E0010
     lda z:frameCounter
     lsr a
     bcc @loc_C09B3C
@@ -1650,8 +1650,8 @@ WorldMap_DrawFlammiePart0:
     rep #$20
     .a16
     lda #$F0F4
-    sta z:$08
-    ldy z:$10
+    sta z:ram_7E0008
+    ldy z:ram_7E0010
     lda a:.loword(WorldMap_FlammieFramePtrs),y
     .i8
     ldy #$00
@@ -1663,8 +1663,8 @@ WorldMap_DrawFlammiePart3:
     rep #$20
     .a16
     lda #$F8F8
-    sta z:$08
-    ldy z:$10
+    sta z:ram_7E0008
+    ldy z:ram_7E0010
     lda a:.loword(WorldMap_FlammieFramePtrs+$18),y
     .i8
     ldy #$03
@@ -1676,8 +1676,8 @@ WorldMap_DrawFlammiePart4:
     rep #$20
     .a16
     lda #$F8F8
-    sta z:$08
-    ldy z:$10
+    sta z:ram_7E0008
+    ldy z:ram_7E0010
     lda a:.loword(WorldMap_FlammieFramePtrs+$20),y
     .i8
     ldy #$04
@@ -1695,11 +1695,11 @@ WorldMap_DrawFlammiePart1:
     bne @loc_C09B89
     lda #$F0F0
 @loc_C09B89:
-    sta z:$08
-    ldy z:$10
+    sta z:ram_7E0008
+    ldy z:ram_7E0010
     lda a:.loword(WorldMap_FlammieFramePtrs+$08),y
     ldx #$01
-    sta z:$00
+    sta z:ram_7E0000
     lda z:frameCounter
     lsr a
     lsr a
@@ -1711,12 +1711,12 @@ WorldMap_DrawFlammiePart2:
     rep #$20
     .a16
     lda #$F0F0
-    sta z:$08
-    ldy z:$10
+    sta z:ram_7E0008
+    ldy z:ram_7E0010
     lda a:.loword(WorldMap_FlammieFramePtrs+$10),y
     .i8
     ldx #$02
-    sta z:$00
+    sta z:ram_7E0000
     txy
     lda z:joypadHeld+1
     and #$000C
@@ -1731,13 +1731,13 @@ loc_C09BB6:
     tay
 
 loc_C09BBA:
-    lda ($00),y
+    lda (ram_7E0000),y
     txy
 
 ; Common tail: position from the slot's frame (C0:9CD9) and offset ($0A46+Y),
 ; then WorldMap_PutSpriteBlock. In: A = frame data pointer, Y = slot.
 WorldMap_DrawFlammiePartAt:
-    sta z:$00
+    sta z:ram_7E0000
     sep #$20
     .a8
     ldx a:flammieAnim,y
@@ -1747,8 +1747,8 @@ WorldMap_DrawFlammiePartAt:
     sec
     sbc z:roamerContact
     clc
-    adc z:$09
-    sta z:$09
+    adc z:ram_7E0009
+    sta z:ram_7E0009
     lda a:flammieOffset,y
     ldx z:moveDirection
     .i8
@@ -1762,9 +1762,9 @@ WorldMap_DrawFlammiePartAt:
     adc #$80
 @loc_C09BE4:
     clc
-    adc z:$08
-    sta z:$08
-    stz z:$12
+    adc z:ram_7E0008
+    sta z:ram_7E0008
+    stz z:ram_7E0012
     jmp WorldMap_PutSpriteBlock
 
 ; Flammie sprite block 5 (frame chosen by the slot-5 counter, table C0:9C1B).
@@ -1772,9 +1772,9 @@ WorldMap_DrawFlammiePartAt:
 WorldMap_DrawFlammiePart5:
     rep #$20
     .a16
-    ldy z:$10
+    ldy z:ram_7E0010
     lda a:.loword(WorldMap_FlammieFramePtrs+$28),y
-    sta z:$00
+    sta z:ram_7E0000
     ldx a:flammieAnim+5
     lda a:.loword(WorldMap_FlammiePart5Frames),x
     asl a
@@ -1789,8 +1789,8 @@ WorldMap_DrawFlammiePart5:
     beq @loc_C09C13
     lda #$FCFC
 @loc_C09C13:
-    sta z:$08
-    lda ($00),y
+    sta z:ram_7E0008
+    lda (ram_7E0000),y
     ldy #$05
     bra WorldMap_DrawFlammiePartAt
 
@@ -1804,42 +1804,42 @@ WorldMap_PutSpriteBlock:
     sep #$30
     .a8
     .i8
-    stz z:$13
+    stz z:ram_7E0013
     ldy #$00
-    lda z:$08
-    sta z:$0D
-    lda z:$09
-    sta z:$0E
-    lda ($00),y
+    lda z:ram_7E0008
+    sta z:ram_7E000D
+    lda z:ram_7E0009
+    sta z:ram_7E000E
+    lda (ram_7E0000),y
     pha
     and #$0F
-    sta z:$0A
-    sta z:$0C
+    sta z:ram_7E000A
+    sta z:ram_7E000C
     cmp #$04
     bne @loc_C09C54
-    lda z:$12
-    sta z:$13
+    lda z:ram_7E0012
+    sta z:ram_7E0013
     asl a
     eor #$FF
     sec
-    adc z:$09
-    sta z:$09
-    sta z:$0E
+    adc z:ram_7E0009
+    sta z:ram_7E0009
+    sta z:ram_7E000E
 @loc_C09C54:
     pla
     lsr a
     lsr a
     lsr a
     lsr a
-    sta z:$0B
+    sta z:ram_7E000B
     iny
     ldx z:oamIndex
 @loc_C09C5E:
     rep #$20
     .a16
-    lda z:$08
+    lda z:ram_7E0008
     sta a:oamBuffer,x
-    lda ($00),y
+    lda (ram_7E0000),y
     sta a:oamBuffer+2,x
     inx
     inx
@@ -1849,35 +1849,35 @@ WorldMap_PutSpriteBlock:
     .a8
     iny
     iny
-    lda z:$08
+    lda z:ram_7E0008
     clc
     adc #$08
-    sta z:$08
-    lda z:$13
+    sta z:ram_7E0008
+    lda z:ram_7E0013
     beq @loc_C09C8F
     clc
-    adc z:$09
-    sta z:$09
-    lda z:$0C
+    adc z:ram_7E0009
+    sta z:ram_7E0009
+    lda z:ram_7E000C
     cmp #$03
     bne @loc_C09C8F
-    lda z:$13
+    lda z:ram_7E0013
     clc
-    adc z:$09
-    sta z:$09
+    adc z:ram_7E0009
+    sta z:ram_7E0009
 @loc_C09C8F:
-    dec z:$0C
+    dec z:ram_7E000C
     bne @loc_C09C5E
-    lda z:$0D
-    sta z:$08
-    lda z:$0A
-    sta z:$0C
-    lda z:$0E
+    lda z:ram_7E000D
+    sta z:ram_7E0008
+    lda z:ram_7E000A
+    sta z:ram_7E000C
+    lda z:ram_7E000E
     clc
     adc #$08
-    sta z:$0E
-    sta z:$09
-    dec z:$0B
+    sta z:ram_7E000E
+    sta z:ram_7E0009
+    dec z:ram_7E000B
     bne @loc_C09C5E
     stx z:oamIndex
     rts
@@ -2127,26 +2127,26 @@ WorldMap_DrawPartyFlying:
 ; screen centre: one centred, two side by side, or three.
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 WorldMap_DrawPartyMembers:
-    lda a:$E000
+    lda a:.loword(actors)
     beq @loc_C09E45
     bmi @loc_C09E45
-    lda a:$E200
+    lda a:.loword(actors+512)
     beq @loc_C09E3C
     bmi @loc_C09E3C
-    lda a:$E400
+    lda a:.loword(actors+1024)
     beq @loc_C09E61
     bmi @loc_C09E61
     bra @loc_C09E76
 @loc_C09E3C:
-    lda a:$E400
+    lda a:.loword(actors+1024)
     beq @loc_C09E55
     bmi @loc_C09E55
     bra @loc_C09E68
 @loc_C09E45:
-    lda a:$E200
+    lda a:.loword(actors+512)
     beq @loc_C09E5D
     bmi @loc_C09E5D
-    lda a:$E400
+    lda a:.loword(actors+1024)
     beq @loc_C09E59
     bmi @loc_C09E59
     bra @loc_C09E6F
@@ -2252,12 +2252,12 @@ WorldMap_DrawThreePartyMembers:
 ; Draws a 4-tile party sprite at X, Y with frame A (C0:E640).
 ; Entered with A 16-bit, X/Y 16-bit (traced); ends with jmp Oam_AddPieces.
 WorldMap_DrawPartySprite:
-    stx z:$04
-    sty z:$06
+    stx z:ram_7E0004
+    sty z:ram_7E0006
     tax
     .a16
     lda #$0004
-    sta z:$02
+    sta z:ram_7E0002
     jmp Oam_AddPieces
 
 ; Draws Flammie in the overhead view (6 sprite blocks, alternating frames).
@@ -2266,7 +2266,7 @@ WorldMap_DrawFlammieOverhead:
     sep #$30
     .a8
     .i8
-    stz z:$12
+    stz z:ram_7E0012
     lda z:moveDirection
     and #$04
     beq @loc_C09F0E
@@ -2281,15 +2281,15 @@ WorldMap_DrawFlammieOverhead:
     bra @loc_C09F28
 @loc_C09F1A:
     lda #$FF
-    sta z:$12
+    sta z:ram_7E0012
     lda #$02
     bra @loc_C09F28
 @loc_C09F22:
     lda #$01
-    sta z:$12
+    sta z:ram_7E0012
     lda #$04
 @loc_C09F28:
-    sta z:$10
+    sta z:ram_7E0010
     lda z:frameCounter
     lsr a
     bcs @loc_C09F41
@@ -2320,8 +2320,8 @@ WorldMap_DrawOverheadPart0:
     bne @loc_C09F5C
     lda #$08F8
 @loc_C09F5C:
-    sta z:$08
-    ldy z:$10
+    sta z:ram_7E0008
+    ldy z:ram_7E0010
     lda a:.loword(WorldMap_OverheadFramePtrs),y
     ldy #$00
     brl WorldMap_DrawOverheadPartAt
@@ -2338,8 +2338,8 @@ WorldMap_DrawOverheadPart3:
     bne @loc_C09F76
     lda #$F0FC
 @loc_C09F76:
-    sta z:$08
-    ldy z:$10
+    sta z:ram_7E0008
+    ldy z:ram_7E0010
     lda a:.loword(WorldMap_OverheadFramePtrs+$18),y
     ldy #$03
     bra WorldMap_DrawOverheadPartAt
@@ -2365,8 +2365,8 @@ WorldMap_DrawOverheadPart4:
 @loc_C09F9A:
     dec a
 @loc_C09F9B:
-    sta z:$08
-    ldy z:$10
+    sta z:ram_7E0008
+    ldy z:ram_7E0010
     lda a:.loword(WorldMap_OverheadFramePtrs+$20),y
     ldy #$04
     bra WorldMap_DrawOverheadPartAt
@@ -2390,11 +2390,11 @@ WorldMap_DrawOverheadPart1:
 @loc_C09FBF:
     lda #$F0EF
 @loc_C09FC2:
-    sta z:$08
-    ldy z:$10
+    sta z:ram_7E0008
+    ldy z:ram_7E0010
     lda a:.loword(WorldMap_OverheadFramePtrs+$08),y
     ldx #$01
-    sta z:$00
+    sta z:ram_7E0000
     lda z:frameCounter
     lsr a
     lsr a
@@ -2412,11 +2412,11 @@ WorldMap_DrawOverheadPart2:
     bne @loc_C09FE1
     lda #$F4F0
 @loc_C09FE1:
-    sta z:$08
-    ldy z:$10
+    sta z:ram_7E0008
+    ldy z:ram_7E0010
     lda a:.loword(WorldMap_OverheadFramePtrs+$10),y
     ldx #$02
-    sta z:$00
+    sta z:ram_7E0000
     txy
     lda z:joypadHeld+1
     and #$000C
@@ -2431,13 +2431,13 @@ loc_C09FF8:
     tay
 
 loc_C09FFC:
-    lda ($00),y
+    lda (ram_7E0000),y
     txy
 
 ; Common tail: position from the slot's frame (C0:A072), mirrored for a left turn,
 ; plus the offset, then WorldMap_PutSpriteBlock.
 WorldMap_DrawOverheadPartAt:
-    sta z:$00
+    sta z:ram_7E0000
     sep #$20
     .a8
     ldx a:flammieAnim,y
@@ -2455,12 +2455,12 @@ WorldMap_DrawOverheadPartAt:
     clc
     adc a:flammieOffset,y
     clc
-    adc z:$08
-    sta z:$08
+    adc z:ram_7E0008
+    sta z:ram_7E0008
     lda #$70
     clc
-    adc z:$09
-    sta z:$09
+    adc z:ram_7E0009
+    sta z:ram_7E0009
     clc
     jmp WorldMap_PutSpriteBlock
 
@@ -2469,9 +2469,9 @@ WorldMap_DrawOverheadPartAt:
 WorldMap_DrawOverheadPart5:
     rep #$20
     .a16
-    ldy z:$10
+    ldy z:ram_7E0010
     lda a:.loword(WorldMap_OverheadFramePtrs+$28),y
-    sta z:$00
+    sta z:ram_7E0000
     ldx a:flammieAnim+5
     lda a:.loword(WorldMap_OverheadPart5Frames),x
     asl a
@@ -2495,8 +2495,8 @@ WorldMap_DrawOverheadPart5:
     dec a
     dec a
 @loc_C0A05A:
-    sta z:$08
-    lda ($00),y
+    sta z:ram_7E0008
+    lda (ram_7E0000),y
     ldy #$05
     bra WorldMap_DrawOverheadPartAt
 

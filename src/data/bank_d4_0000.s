@@ -6,7 +6,7 @@
 
 .segment "BANK_D4"
 
-.export Gfx_WeaponTiles, Pieces_Weapons, data_D4C002
+.export Gfx_WeaponTiles, data_D4BA00, Pieces_Weapons
 
 Gfx_WeaponTiles:
     .incbin "assets/gfx/sprites/weapons_D40000.bin"
@@ -24,14 +24,14 @@ Pieces_WeaponTables:
     .res 32, $FF
     .incbin "rom/D4B34D.bin"
     .res 37, $FF
-    .incbin "rom/D4B7EE.bin"
+    .incbin "rom/D4B7EE.bin", $0, $212
+
+data_D4BA00:
+    .incbin "rom/D4B7EE.bin", $212, $3F5
     .res 36, $FF
     .incbin "rom/D4BE19.bin"
 
 Pieces_Weapons:
-    .incbin "assets/anim/pieces_d4.bin", $0, $2
-
-data_D4C002:
-    .incbin "assets/anim/pieces_d4.bin", $2, $3DB4
+    .incbin "assets/anim/pieces_d4.bin"
     .res 532, $FF
     .incbin "rom/D4FFCA.bin"

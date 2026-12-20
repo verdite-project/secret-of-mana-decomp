@@ -10,44 +10,45 @@
 .export sub_C22992, sub_C229BD, sub_C229EA, sub_C22A57, sub_C22A59, sub_C22A60, sub_C22AA6
 .export sub_C22AC3, sub_C22B2F, sub_C22B94, sub_C22BC3, sub_C22CBF, sub_C22CE6, sub_C22D69
 .export sub_C22E2A, sub_C22E50, sub_C22E77, sub_C22F61, sub_C2300B, sub_C23057, sub_C230C2
-.export sub_C230E3, sub_C2310A, sub_C23224, sub_C2325A, sub_C232BC, sub_C23313, sub_C23372
-.export sub_C23385, sub_C233BE, sub_C23438, sub_C234B0, sub_C234B9, sub_C236BC, sub_C236FF
+.export sub_C230E3, sub_C2310A, sub_C2311D, sub_C23197, sub_C231D4, sub_C23224, sub_C2325A
+.export sub_C232BC, sub_C23313, sub_C23372, sub_C23385, sub_C233BE, sub_C23438, sub_C234B0
+.export sub_C234B9, sub_C236BC, sub_C236FF
 
 sub_C227F2:
-    ldx z:$87
+    ldx z:<setupCurObject
     .a16
     lda #$0001
-    sta a:$0094,x
-    lda a:$009E,x
+    sta a:ram_7E0094,x
+    lda a:ram_7E009E,x
     xba
     lsr a
     lsr a
     lsr a
     clc
     adc #$0600
-    sta z:$76
+    sta z:<setupWorkPtr
     sta a:bgModeShadow,x
-    lda z:$87
+    lda z:<setupCurObject
     clc
     adc #$0100
-    sta z:$79
+    sta z:<setupSrcPtr
     sta a:layer2Width,x
     lda #$0020
-    sta z:$66
+    sta z:<ram_7E0266
     jsr sub_C228C6
-    ldx z:$87
+    ldx z:<setupCurObject
     lda #$C200
-    sta z:$77
+    sta z:<(setupWorkPtr+1)
     lda a:layer1Width,x
     asl a
     tax
     lda f:data_D0BB24,x
-    sta z:$76
-    ldx z:$C5
+    sta z:<setupWorkPtr
+    ldx z:<setupZero
     txy
 @loc_C22832:
-    lda [$76],y
-    sta z:$95,x
+    lda [<setupWorkPtr],y
+    sta z:<ram_7E0295,x
     iny
     iny
     inx
@@ -55,30 +56,30 @@ sub_C227F2:
     .i16
     cpx #$0020
     bcc @loc_C22832
-    ldx z:$87
+    ldx z:<setupCurObject
     lda #$0295
-    sta z:$76
-    lda z:$87
+    sta z:<setupWorkPtr
+    lda z:<setupCurObject
     clc
     adc #$0160
-    sta z:$79
-    sta a:$00A3,x
+    sta z:<setupSrcPtr
+    sta a:ram_7E00A3,x
     lda #$0020
-    sta z:$66
+    sta z:<ram_7E0266
     jsr sub_C228C6
     clc
     rts
 
 sub_C2285B:
-    ldx z:$87
-    inc a:$0094,x
-    lda a:$009E,x
+    ldx z:<setupCurObject
+    inc a:ram_7E0094,x
+    lda a:ram_7E009E,x
     .a16
     and #$0F00
     xba
     asl a
-    sta z:$68
-    lda a:$009E,x
+    sta z:<ram_7E0268
+    lda a:ram_7E009E,x
     and #$000F
     xba
     lsr a
@@ -86,22 +87,22 @@ sub_C2285B:
     lsr a
     clc
     adc #$0600
-    adc z:$68
-    sta z:$76
+    adc z:<ram_7E0268
+    sta z:<setupWorkPtr
     sta a:bgModeShadow,x
-    lda z:$87
+    lda z:<setupCurObject
     clc
     adc #$0030
-    sta z:$79
+    sta z:<setupSrcPtr
     sta a:layer2Width,x
     lda #$0002
-    sta z:$66
+    sta z:<ram_7E0266
     jsr sub_C228C6
-    ldx z:$87
+    ldx z:<setupCurObject
     lda a:layer1Width,x
     asl a
     tax
-    lda z:$68
+    lda z:<ram_7E0268
     clc
     adc f:data_D0BB24,x
     tax
@@ -109,16 +110,16 @@ sub_C2285B:
     ldy #$0295
     lda #$0001
     mvn $C20000,$7E0000
-    ldx z:$87
+    ldx z:<setupCurObject
     lda #$0295
-    sta z:$76
-    lda z:$87
+    sta z:<setupWorkPtr
+    lda z:<setupCurObject
     clc
     adc #$0036
-    sta z:$79
-    sta a:$00A3,x
+    sta z:<setupSrcPtr
+    sta a:ram_7E00A3,x
     lda #$0002
-    sta z:$66
+    sta z:<ram_7E0266
     jsr sub_C228C6
     clc
     rts
@@ -126,240 +127,240 @@ sub_C2285B:
 sub_C228C6:
     sep #$10
     .i8
-    ldy z:$C5
+    ldy z:<setupZero
 @loc_C228CA:
     .a16
     lda #$7C00
-    and ($76),y
+    and (<setupWorkPtr),y
     lsr a
     lsr a
-    sta ($79)
-    inc z:$79
-    inc z:$79
+    sta (<setupSrcPtr)
+    inc z:<setupSrcPtr
+    inc z:<setupSrcPtr
     lda #$03E0
-    and ($76),y
+    and (<setupWorkPtr),y
     asl a
     asl a
     asl a
-    sta ($79)
-    inc z:$79
-    inc z:$79
+    sta (<setupSrcPtr)
+    inc z:<setupSrcPtr
+    inc z:<setupSrcPtr
     lda #$001F
-    and ($76),y
+    and (<setupWorkPtr),y
     xba
-    sta ($79)
-    inc z:$79
-    inc z:$79
+    sta (<setupSrcPtr)
+    inc z:<setupSrcPtr
+    inc z:<setupSrcPtr
     iny
     iny
-    cpy z:$66
+    cpy z:<ram_7E0266
     bne @loc_C228CA
     rep #$10
     .i16
     rts
 
 sub_C228FA:
-    ldx z:$87
-    inc a:$0094,x
+    ldx z:<setupCurObject
+    inc a:ram_7E0094,x
     lda a:layer2Width,x
-    sta z:$76
-    lda a:$00A3,x
-    sta z:$79
+    sta z:<setupWorkPtr
+    lda a:ram_7E00A3,x
+    sta z:<setupSrcPtr
     .a16
     lda #$0018
-    sta z:$66
+    sta z:<ram_7E0266
     jsr sub_C22999
     clc
     rts
 
 sub_C22913:
-    ldx z:$87
-    inc a:$0094,x
+    ldx z:<setupCurObject
+    inc a:ram_7E0094,x
     lda a:layer2Width,x
     clc
     .a16
     adc #$0018
-    sta z:$76
-    lda a:$00A3,x
+    sta z:<setupWorkPtr
+    lda a:ram_7E00A3,x
     clc
     adc #$0018
-    sta z:$79
+    sta z:<setupSrcPtr
     lda #$0018
-    sta z:$66
+    sta z:<ram_7E0266
     jsr sub_C22999
     clc
     rts
 
 sub_C22934:
-    ldx z:$87
-    inc a:$0094,x
+    ldx z:<setupCurObject
+    inc a:ram_7E0094,x
     lda a:layer2Width,x
     clc
     .a16
     adc #$0030
-    sta z:$76
-    lda a:$00A3,x
+    sta z:<setupWorkPtr
+    lda a:ram_7E00A3,x
     clc
     adc #$0030
-    sta z:$79
+    sta z:<setupSrcPtr
     lda #$0018
-    sta z:$66
+    sta z:<ram_7E0266
     jsr sub_C22999
     clc
     rts
 
 sub_C22955:
-    ldx z:$87
-    inc a:$0094,x
+    ldx z:<setupCurObject
+    inc a:ram_7E0094,x
     lda a:layer2Width,x
     clc
     .a16
     adc #$0048
-    sta z:$76
-    lda a:$00A3,x
+    sta z:<setupWorkPtr
+    lda a:ram_7E00A3,x
     clc
     adc #$0048
-    sta z:$79
+    sta z:<setupSrcPtr
     lda #$0018
-    sta z:$66
+    sta z:<ram_7E0266
     jsr sub_C22999
     clc
     rts
 
 sub_C22976:
-    ldx z:$87
+    ldx z:<setupCurObject
     .a16
     lda #$0002
-    sta a:$0094,x
+    sta a:ram_7E0094,x
     lda a:layer2Width,x
-    sta z:$76
-    lda a:$00A3,x
-    sta z:$79
+    sta z:<setupWorkPtr
+    lda a:ram_7E00A3,x
+    sta z:<setupSrcPtr
     lda #$0006
-    sta z:$66
+    sta z:<ram_7E0266
     jsr sub_C22999
     clc
     rts
 
 sub_C22992:
-    ldx z:$87
-    inc a:$0094,x
+    ldx z:<setupCurObject
+    inc a:ram_7E0094,x
     clc
     rts
 
 sub_C22999:
     lda a:tileAnim2Count,x
-    sta z:$68
+    sta z:<ram_7E0268
     sep #$10
     .i8
-    ldy z:$C5
+    ldy z:<setupZero
 @loc_C229A2:
-    lda ($79),y
+    lda (<setupSrcPtr),y
     sec
-    sbc ($76),y
-    sta z:$46
-    lda z:$68
-    sta z:$4E
+    sbc (<setupWorkPtr),y
+    sta z:<ram_7E0246
+    lda z:<ram_7E0268
+    sta z:<ram_7E024E
     jsr sub_C22D69
-    lda z:$56
-    sta ($79),y
+    lda z:<ram_7E0256
+    sta (<setupSrcPtr),y
     iny
     iny
-    cpy z:$66
+    cpy z:<ram_7E0266
     bne @loc_C229A2
     rep #$10
     .i16
     rts
 
 sub_C229BD:
-    ldx z:$87
+    ldx z:<setupCurObject
     lda a:layer2Width,x
-    sta z:$76
-    lda a:$00A3,x
-    sta z:$79
+    sta z:<setupWorkPtr
+    lda a:ram_7E00A3,x
+    sta z:<setupSrcPtr
     .a16
     lda #$0060
-    sta z:$66
+    sta z:<ram_7E0266
     jsr sub_C22A17
     lda a:bgModeShadow,x
-    sta z:$79
+    sta z:<setupSrcPtr
     lda #$0060
-    sta z:$66
+    sta z:<ram_7E0266
     jsr sub_C22A27
-    ldx z:$87
+    ldx z:<setupCurObject
     dec a:tileAnim2Count,x
     bne @loc_C229E8
-    inc a:$0094,x
+    inc a:ram_7E0094,x
 @loc_C229E8:
     clc
     rts
 
 sub_C229EA:
-    ldx z:$87
+    ldx z:<setupCurObject
     lda a:layer2Width,x
-    sta z:$76
-    lda a:$00A3,x
-    sta z:$79
+    sta z:<setupWorkPtr
+    lda a:ram_7E00A3,x
+    sta z:<setupSrcPtr
     .a16
     lda #$0006
-    sta z:$66
+    sta z:<ram_7E0266
     jsr sub_C22A17
     lda a:bgModeShadow,x
-    sta z:$79
+    sta z:<setupSrcPtr
     lda #$0006
-    sta z:$66
+    sta z:<ram_7E0266
     jsr sub_C22A27
-    ldx z:$87
+    ldx z:<setupCurObject
     dec a:tileAnim2Count,x
     bne @loc_C22A15
-    inc a:$0094,x
+    inc a:ram_7E0094,x
 @loc_C22A15:
     clc
     rts
 
 sub_C22A17:
-    ldy z:$C5
+    ldy z:<setupZero
 @loc_C22A19:
     clc
-    lda ($76),y
-    adc ($79),y
-    sta ($76),y
+    lda (<setupWorkPtr),y
+    adc (<setupSrcPtr),y
+    sta (<setupWorkPtr),y
     iny
     iny
-    cpy z:$66
+    cpy z:<ram_7E0266
     bne @loc_C22A19
     rts
 
 sub_C22A27:
-    ldy z:$C5
+    ldy z:<setupZero
 @loc_C22A29:
-    lda ($76),y
+    lda (<setupWorkPtr),y
     iny
     iny
     .a16
     and #$1F00
     asl a
     asl a
-    sta z:$68
-    lda ($76),y
+    sta z:<ram_7E0268
+    lda (<setupWorkPtr),y
     iny
     iny
     and #$1F00
     lsr a
     lsr a
     lsr a
-    ora z:$68
-    sta z:$68
-    lda ($76),y
+    ora z:<ram_7E0268
+    sta z:<ram_7E0268
+    lda (<setupWorkPtr),y
     iny
     iny
     and #$1F00
     xba
-    ora z:$68
-    sta ($79)
-    inc z:$79
-    inc z:$79
-    cpy z:$66
+    ora z:<ram_7E0268
+    sta (<setupSrcPtr)
+    inc z:<setupSrcPtr
+    inc z:<setupSrcPtr
+    cpy z:<ram_7E0266
     bne @loc_C22A29
     rts
 
@@ -402,10 +403,10 @@ sub_C22A7B:
     jsr sub_C22A92
     rts
 @loc_C22A84:
-    sta a:$0266
+    sta a:ram_7E0266
     lda #$0200
     sec
-    sbc a:$0266
+    sbc a:ram_7E0266
     jsr sub_C22A92
     rts
 
@@ -812,39 +813,39 @@ sub_C22D2E:
     rts
 
 sub_C22D69:
-    lda z:$46
+    lda z:<ram_7E0246
     pha
-    eor z:$4E
+    eor z:<ram_7E024E
     pha
-    lda z:$46
+    lda z:<ram_7E0246
     bpl @loc_C22D7A
     sec
-    lda z:$C5
-    sbc z:$46
-    sta z:$46
+    lda z:<setupZero
+    sbc z:<ram_7E0246
+    sta z:<ram_7E0246
 @loc_C22D7A:
-    lda z:$4E
+    lda z:<ram_7E024E
     bpl @loc_C22D85
     sec
-    lda z:$C5
-    sbc z:$4E
-    sta z:$4E
+    lda z:<setupZero
+    sbc z:<ram_7E024E
+    sta z:<ram_7E024E
 @loc_C22D85:
     jsr sub_C22CBF
     bne @loc_C22D9F
     pla
     bpl @loc_C22D94
     sec
-    lda z:$C5
-    sbc z:$56
-    sta z:$56
+    lda z:<setupZero
+    sbc z:<ram_7E0256
+    sta z:<ram_7E0256
 @loc_C22D94:
     pla
     bpl @loc_C22D9E
     sec
-    lda z:$C5
-    sbc z:$5E
-    sta z:$5E
+    lda z:<setupZero
+    sbc z:<ram_7E025E
+    sta z:<ram_7E025E
 @loc_C22D9E:
     rts
 @loc_C22D9F:
@@ -969,22 +970,22 @@ sub_C22E50:
     jsr sub_C22EAF
     jsr sub_C22ECC
     jsr sub_C22EF4
-    lda z:$6A
+    lda z:<ram_7E026A
     lsr a
     bcs @loc_C22E69
     .a16
     lda #$0002
     sec
-    sbc z:$6C
-    sta z:$6C
+    sbc z:<ram_7E026C
+    sta z:<ram_7E026C
 @loc_C22E69:
-    lda z:$6A
+    lda z:<ram_7E026A
     asl a
     clc
-    adc z:$6C
+    adc z:<ram_7E026C
     cmp #$0008
     bne @loc_C22E76
-    lda z:$C5
+    lda z:<setupZero
 @loc_C22E76:
     rts
 
@@ -1079,25 +1080,25 @@ sub_C22EE3:
 sub_C22EF4:
     .a16
     lda #$0002
-    sta z:$6C
-    lda z:$4E
-    sta z:$5E
-    lsr z:$5E
+    sta z:<ram_7E026C
+    lda z:<ram_7E024E
+    sta z:<ram_7E025E
+    lsr z:<ram_7E025E
     sec
-    lda z:$5E
-    sbc z:$46
+    lda z:<ram_7E025E
+    sbc z:<ram_7E0246
     bcc @loc_C22F0A
-    stz z:$6C
+    stz z:<ram_7E026C
     bra @loc_C22F19
 @loc_C22F0A:
-    lda z:$46
-    sta z:$56
-    lsr z:$56
+    lda z:<ram_7E0246
+    sta z:<ram_7E0256
+    lsr z:<ram_7E0256
     sec
-    lda z:$56
-    sbc z:$4E
+    lda z:<ram_7E0256
+    sbc z:<ram_7E024E
     bcs @loc_C22F19
-    dec z:$6C
+    dec z:<ram_7E026C
 @loc_C22F19:
     rts
 
@@ -1264,22 +1265,22 @@ sub_C2302C:
     ldx #$00
     jsr sub_C23048
     jsr sub_C23048
-    ldx a:$033E
-    lda a:$0306,x
+    ldx a:ram_7E033E
+    lda a:ram_7E0306,x
     sta z:$46
-    ldx a:$033D
-    lda a:$0306,x
+    ldx a:ram_7E033D
+    lda a:ram_7E0306,x
     eor z:$46
-    sta a:$0306,x
+    sta a:ram_7E0306,x
     rts
 
 sub_C23048:
-    inc a:$033D,x
-    lda a:$033D,x
+    inc a:ram_7E033D,x
+    lda a:ram_7E033D,x
     .a8
     cmp #$37
     bne @loc_C23055
-    stz a:$033D,x
+    stz a:ram_7E033D,x
 @loc_C23055:
     inx
     rts
@@ -1288,21 +1289,21 @@ sub_C23057:
     sep #$30
     .a8
     .i8
-    sta a:$033D
+    sta a:ram_7E033D
     ldx #$00
 @loc_C2305E:
     lda f:data_C2308B,x
-    sta a:$0306,x
+    sta a:ram_7E0306,x
     inx
     cpx #$37
     bne @loc_C2305E
-    lda a:$033D
-    sta z:$46
+    lda a:ram_7E033D
+    sta z:<ram_7E0246
     lda #$37
-    sta z:$4E
+    sta z:<ram_7E024E
     jsr sub_C22AA6
-    lda z:$57
-    sta a:$033D
+    lda z:<ram_7E0257
+    sta a:ram_7E033D
     clc
     adc #$1F
     cmp #$37
@@ -1310,7 +1311,7 @@ sub_C23057:
     sec
     sbc #$37
 @loc_C23085:
-    sta a:$033E
+    sta a:ram_7E033E
     rep #$30
     .a16
     .i16
@@ -1372,7 +1373,7 @@ sub_C2310A:
     rts
 
 sub_C2311D:
-    lda a:$0094,x
+    lda a:ram_7E0094,x
     asl a
     tax
     jmp (.loword(data_C23125),x)
@@ -1382,11 +1383,11 @@ data_C23125:
     .addr .loword(sub_C23151)
 
 sub_C23129:
-    ldx z:$87
-    inc a:$0094,x
+    ldx z:<setupCurObject
+    inc a:ram_7E0094,x
     stz a:bgModeShadow,x
     stz a:displaySettingByte,x
-    stz a:$0066,x
+    stz a:ram_7E0066,x
     .a16
     lda #$0001
     sta a:drawnX2,x
@@ -1394,13 +1395,13 @@ sub_C23129:
     asl a
     tax
     lda f:data_C23172,x
-    ldx z:$87
+    ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
     lda #.loword(sub_C23182)
     sta a:tileAnimFlags,x
 
 sub_C23151:
-    ldx z:$87
+    ldx z:<setupCurObject
     ldy a:bg1ScrollX,x
     lda a:column2Vram+1,y
     beq @loc_C23170
@@ -1410,7 +1411,7 @@ sub_C23151:
     asl a
     tax
     lda f:data_C23172,x
-    ldx z:$87
+    ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
 @loc_C2316E:
     clc
@@ -1425,16 +1426,16 @@ data_C23172:
 sub_C23182:
     lda a:bg1ScrollX,x
     tay
-    lda a:$002B,y
-    sta a:$002B,x
-    lda a:$0032,y
+    lda a:ram_7E002B,y
+    sta a:ram_7E002B,x
+    lda a:ram_7E0032,y
     clc
     adc a:row2Vram+1,y
-    sta a:$0032,x
+    sta a:ram_7E0032,x
     rts
 
 sub_C23197:
-    lda a:$0094,x
+    lda a:ram_7E0094,x
     asl a
     tax
     jmp (.loword(data_C2319F),x)
@@ -1444,24 +1445,24 @@ data_C2319F:
     .addr .loword(sub_C231C9)
 
 sub_C231A3:
-    ldx z:$87
-    inc a:$0094,x
+    ldx z:<setupCurObject
+    inc a:ram_7E0094,x
     .a16
     lda #$7FFF
     sta a:tsShadow,x
     lda #$0001
-    sta a:$000B,x
+    sta a:ram_7E000B,x
     stz a:bgModeShadow,x
     stz a:displaySettingByte,x
-    stz a:$0066,x
+    stz a:ram_7E0066,x
     lda #$0001
-    sta a:$0000,x
+    sta a:ram_7E0000,x
     lda #$015C
     jsr SetupObj_SetAnimation
 
 sub_C231C9:
-    ldx z:$87
-    lda a:$009E,x
+    ldx z:<setupCurObject
+    lda a:ram_7E009E,x
     beq @loc_C231D2
     clc
     rts
@@ -1470,7 +1471,7 @@ sub_C231C9:
     rts
 
 sub_C231D4:
-    lda a:$0094,x
+    lda a:ram_7E0094,x
     asl a
     tax
     jmp (.loword(data_C231DC),x)
@@ -1480,34 +1481,34 @@ data_C231DC:
     .addr .loword(sub_C231F7)
 
 sub_C231E0:
-    ldx z:$87
-    inc a:$0094,x
+    ldx z:<setupCurObject
+    inc a:ram_7E0094,x
     .a16
     lda #$0001
-    sta a:$0000,x
+    sta a:ram_7E0000,x
     lda #$07FF
     sta a:tsShadow,x
     lda a:tileAnim2Count,x
     jsr SetupObj_SetAnimation
 
 sub_C231F7:
-    ldx z:$87
+    ldx z:<setupCurObject
     lda a:bg1ScrollX,x
     tax
-    lda a:$002B,x
-    sta z:$95
-    lda a:$0032,x
-    sta z:$97
-    ldx z:$87
-    lda z:$95
+    lda a:ram_7E002B,x
+    sta z:<ram_7E0295
+    lda a:ram_7E0032,x
+    sta z:<ram_7E0297
+    ldx z:<setupCurObject
+    lda z:<ram_7E0295
     clc
     adc a:bg1ScrollY,x
-    sta a:$002B,x
-    lda z:$97
+    sta a:ram_7E002B,x
+    lda z:<ram_7E0297
     clc
     adc a:bg2ScrollX,x
-    sta a:$0032,x
-    lda a:$009E,x
+    sta a:ram_7E0032,x
+    lda a:ram_7E009E,x
     bne @loc_C23222
     sec
     rts
@@ -1529,11 +1530,11 @@ sub_C23224:
     clc
     adc #$E000
     tax
-    lda a:$0000,x
+    lda a:ram_7E0000,x
     and #$00FF
     cmp #$0001
     bne @loc_C23251
-    lda a:$0190,x
+    lda a:ram_7E0190,x
     bmi @loc_C23251
     jsr SetupObj_GetDistanceTo
     cmp z:$1A
@@ -1550,8 +1551,8 @@ sub_C23224:
 sub_C2325A:
     .i16
     ldy #$0000
-    stz z:$1A
-    stz z:$1C
+    stz z:<ram_7E021A
+    stz z:<ram_7E021C
 @loc_C23261:
     tya
     xba
@@ -1560,22 +1561,22 @@ sub_C2325A:
     .a16
     adc #$E000
     tax
-    lda a:$0000,x
+    lda a:ram_7E0000,x
     and #$00FF
     cmp #$0001
     bne @loc_C23284
-    lda a:$0190,x
+    lda a:ram_7E0190,x
     bmi @loc_C23284
     jsr SetupObj_GetDistanceTo
-    cmp z:$1A
+    cmp z:<ram_7E021A
     bcc @loc_C23284
-    sta z:$1A
-    sty z:$1C
+    sta z:<ram_7E021A
+    sty z:<ram_7E021C
 @loc_C23284:
     iny
     cpy #$0003
     bne @loc_C23261
-    lda z:$1C
+    lda z:<ram_7E021C
     rts
 
 sub_C2328D:
@@ -1589,13 +1590,13 @@ sub_C2328D:
     .a16
     adc #$E000
     tax
-    lda a:$0000,x
+    lda a:ram_7E0000,x
     and #$00FF
     cmp #$0001
     bne @loc_C232B2
-    lda a:$0190,x
+    lda a:ram_7E0190,x
     bmi @loc_C232B2
-    lda a:$0190,x
+    lda a:ram_7E0190,x
     bit #$0012
     beq @loc_C232B2
     tya
@@ -1608,51 +1609,51 @@ sub_C2328D:
     rts
 
 sub_C232BC:
-    lda z:$1A
+    lda z:<ram_7E021A
     .a16
     eor #$FFFF
     inc a
-    sta z:$1C
+    sta z:<ram_7E021C
     lda a:cameraY1+1,x
     asl a
     asl a
     tay
-    lda [$0C],y
-    sta z:$95
+    lda [<setupCallVector],y
+    sta z:<ram_7E0295
     iny
     iny
-    lda [$0C],y
-    sta z:$97
-    lda z:$95
+    lda [<setupCallVector],y
+    sta z:<ram_7E0297
+    lda z:<ram_7E0295
     clc
-    adc a:$003C,x
-    sta a:$003C,x
+    adc a:ram_7E003C,x
+    sta a:ram_7E003C,x
     bmi @loc_C232EA
-    cmp z:$1A
+    cmp z:<ram_7E021A
     bcc @loc_C232F3
-    lda z:$1A
-    sta a:$003C,x
+    lda z:<ram_7E021A
+    sta a:ram_7E003C,x
     bra @loc_C232F3
 @loc_C232EA:
-    cmp z:$1C
+    cmp z:<ram_7E021C
     bcs @loc_C232F3
-    lda z:$1C
-    sta a:$003C,x
+    lda z:<ram_7E021C
+    sta a:ram_7E003C,x
 @loc_C232F3:
-    lda z:$97
+    lda z:<ram_7E0297
     clc
     adc a:bg3ScrollY,x
     sta a:bg3ScrollY,x
     bmi @loc_C23309
-    cmp z:$1A
+    cmp z:<ram_7E021A
     bcc @loc_C23312
-    lda z:$1A
+    lda z:<ram_7E021A
     sta a:bg3ScrollY,x
     bra @loc_C23312
 @loc_C23309:
-    cmp z:$1C
+    cmp z:<ram_7E021C
     bcs @loc_C23312
-    lda z:$1C
+    lda z:<ram_7E021C
     sta a:bg3ScrollY,x
 @loc_C23312:
     rts
@@ -1667,14 +1668,14 @@ sub_C23313:
     clc
     adc #$E000
     tax
-    lda a:$0002,x
+    lda a:ram_7E0002,x
     sta z:$9D
-    lda a:$0004,x
+    lda a:ram_7E0004,x
     sta z:$A1
     ldx z:$87
-    lda a:$002B,x
+    lda a:ram_7E002B,x
     sta z:$95
-    lda a:$0032,x
+    lda a:ram_7E0032,x
     sta z:$99
     jsr sub_C22F61
     lda z:$A5
@@ -1699,67 +1700,67 @@ sub_C23313:
     sta z:$97
     ldx z:$87
     lda z:$95
-    sta a:$003C,x
+    sta a:ram_7E003C,x
     lda z:$97
     sta a:bg3ScrollY,x
     rts
 
 sub_C23372:
-    lda a:$0189,x
+    lda a:ram_7E0189,x
     .a16
     and #$00FF
-    sta z:$95
+    sta z:<ram_7E0295
     lda #$0064
     sec
-    sbc z:$95
+    sbc z:<ram_7E0295
     lsr a
-    sta a:$002D,x
+    sta a:ram_7E002D,x
     rts
 
 sub_C23385:
     sta a:column2Vram+1,x
-    sta a:$001E,x
-    sta z:$95
-    lda a:$002B,x
-    sta z:$97
-    lda a:$0032,x
-    sta z:$99
-    lda a:$0098,x
+    sta a:ram_7E001E,x
+    sta z:<ram_7E0295
+    lda a:ram_7E002B,x
+    sta z:<ram_7E0297
+    lda a:ram_7E0032,x
+    sta z:<ram_7E0299
+    lda a:ram_7E0098,x
     .a16
     and #$0007
     ora #$2800
     tay
     .i16
-    ldx #$311D
+    ldx #.loword(sub_C2311D)
     jsr SetupObj_Allocate
-    lda z:$87
+    lda z:<setupCurObject
     sta a:bg1ScrollX,x
-    lda z:$95
+    lda z:<ram_7E0295
     sta a:column2Vram+1,x
-    lda z:$97
-    sta a:$002B,x
-    lda z:$99
-    sta a:$0032,x
-    lda z:$87
+    lda z:<ram_7E0297
+    sta a:ram_7E002B,x
+    lda z:<ram_7E0299
+    sta a:ram_7E0032,x
+    lda z:<setupCurObject
     rts
 
 sub_C233BE:
-    sta z:$9D
-    sty z:$9F
-    lda a:$002B,x
+    sta z:<ram_7E029D
+    sty z:<ram_7E029F
+    lda a:ram_7E002B,x
     clc
-    adc z:$95
-    sta z:$95
-    lda a:$0066,x
+    adc z:<ram_7E0295
+    sta z:<ram_7E0295
+    lda a:ram_7E0066,x
     lsr a
-    sta z:$99
-    lda a:$0032,x
+    sta z:<ram_7E0299
+    lda a:ram_7E0032,x
     clc
-    adc z:$97
+    adc z:<ram_7E0297
     sec
-    sbc z:$99
-    sta z:$97
-    stx z:$99
+    sbc z:<ram_7E0299
+    sta z:<ram_7E0297
+    stx z:<ram_7E0299
     tya
     .a16
     and #$0003
@@ -1767,34 +1768,34 @@ sub_C233BE:
     asl a
     clc
     adc #$E000
-    sta z:$9B
-    lda a:$0098,x
+    sta z:<ram_7E029B
+    lda a:ram_7E0098,x
     and #$0003
     ora #$AA20
     tay
-    lda z:$9D
+    lda z:<ram_7E029D
     asl a
     tax
     lda f:data_DCE683,x
     tax
     jsr SetupObj_Allocate
     bcs @loc_C23437
-    lda z:$A1
-    lda z:$95
-    sta a:$002B,x
-    lda z:$97
-    sta a:$0032,x
-    lda z:$99
+    lda z:<ram_7E02A1
+    lda z:<ram_7E0295
+    sta a:ram_7E002B,x
+    lda z:<ram_7E0297
+    sta a:ram_7E0032,x
+    lda z:<ram_7E0299
     sta a:bg1ScrollX,x
-    lda z:$9B
+    lda z:<ram_7E029B
     sta a:bg1ScrollY,x
-    lda z:$9F
+    lda z:<ram_7E029F
     sta a:mapHeaderFlags,x
-    lda z:$9D
+    lda z:<ram_7E029D
     sta a:bg2ScrollX,x
     phx
     jsr Setup_UnpackSetListToRam
-    lda z:$9D
+    lda z:<ram_7E029D
     asl a
     tax
     lda f:data_DCE6C1,x
@@ -1811,74 +1812,74 @@ sub_C23438:
     tax
     .a16
     lda #$C200
-    sta z:$0D
+    sta z:<(setupCallVector+1)
     lda f:data_D0BC34,x
-    sta z:$0C
+    sta z:<setupCallVector
     .i16
     ldy #$0000
-    lda [$0C],y
+    lda [<setupCallVector],y
     iny
     iny
     phy
     tay
-    ldx #$34D8
+    ldx #.loword(sub_C234D8)
     jsr SetupObj_Allocate
     ply
-    lda [$0C],y
-    sta a:$0070,x
+    lda [<setupCallVector],y
+    sta a:ram_7E0070,x
     iny
     iny
-    lda [$0C],y
+    lda [<setupCallVector],y
     sta a:bg2ScrollX,x
     iny
     iny
-    lda [$0C],y
+    lda [<setupCallVector],y
     sta a:bg2ScrollY,x
     iny
     iny
-    lda [$0C],y
+    lda [<setupCallVector],y
     sta a:mapHeaderFlags,x
     iny
     iny
-    lda [$0C],y
+    lda [<setupCallVector],y
     sta a:leaderActor,x
     iny
     iny
-    lda [$0C],y
+    lda [<setupCallVector],y
     sta a:entityCount,x
     iny
     iny
-    lda [$0C],y
-    sta a:$00BE,x
+    lda [<setupCallVector],y
+    sta a:ram_7E00BE,x
     iny
     iny
-    lda [$0C],y
+    lda [<setupCallVector],y
     sta a:row1Vram,x
     iny
     iny
-    lda [$0C],y
+    lda [<setupCallVector],y
     sta a:column2Vram+1,x
     iny
     iny
-    lda [$0C],y
+    lda [<setupCallVector],y
     sta a:column1Vram,x
     iny
     iny
-    lda [$0C],y
-    sta a:$0062,x
-    eor z:$C7
+    lda [<setupCallVector],y
+    sta a:ram_7E0062,x
+    eor z:<setupAllOnes
     inc a
     sta a:joypadHeld+3,x
     iny
     iny
-    lda [$0C],y
-    sta a:$004C,x
+    lda [<setupCallVector],y
+    sta a:ram_7E004C,x
     iny
     iny
     rts
 
 sub_C234B0:
-    lda a:$0190,x
+    lda a:ram_7E0190,x
     bmi @loc_C234B7
     clc
     rts
@@ -1891,10 +1892,10 @@ sub_C234B9:
     .a16
     cmp #$003C
     bcs @loc_C234D4
-    lda a:$0175,x
+    lda a:ram_7E0175,x
     and #$00FF
     bne @loc_C234D6
-    lda a:$0060,x
+    lda a:ram_7E0060,x
     and #$00FF
     cmp #$0040
     beq @loc_C234D6
@@ -1906,25 +1907,25 @@ sub_C234B9:
     rts
 
 sub_C234D8:
-    lda a:$0094,x
+    lda a:ram_7E0094,x
     .a16
     cmp #$0004
     bcc @loc_C234FC
-    lda a:$004C,x
+    lda a:ram_7E004C,x
     beq @loc_C234FC
-    sta z:$0C
+    sta z:<setupCallVector
     lda #$00C2
-    sta z:$0E
-    lda a:$0094,x
+    sta z:<ram_7E020E
+    lda a:ram_7E0094,x
     sec
     sbc #$0004
     asl a
     tay
-    lda [$0C],y
-    sta z:$0C
+    lda [<setupCallVector],y
+    sta z:<setupCallVector
     jmp (setupCallVector)
 @loc_C234FC:
-    lda a:$0094,x
+    lda a:ram_7E0094,x
     asl a
     tax
     jmp (.loword(data_C23504),x)
@@ -1939,94 +1940,94 @@ data_C23504:
     .addr .loword(SetupObj_DeathFadeWithCall)
 
 sub_C23512:
-    ldx z:$87
+    ldx z:<setupCurObject
     jsr sub_C23372
     stz a:cameraX2+1,x
     .a16
     lda #$00FF
-    sta a:$007A,x
+    sta a:ram_7E007A,x
     lda a:column2Vram+1,x
     beq @loc_C23528
     jsr sub_C23385
 @loc_C23528:
     jsr sub_C235BF
-    ldx z:$87
+    ldx z:<setupCurObject
     lda a:entityCount,x
     sta a:bg1ScrollX,x
     stz a:bg1ScrollY,x
     lda #$0002
-    sta a:$0094,x
+    sta a:ram_7E0094,x
     stz a:scrollPreset,x
-    stz a:$0014,x
+    stz a:ram_7E0014,x
     stz a:textBusy,x
-    stz a:$004A,x
+    stz a:ram_7E004A,x
     lda #$0001
     sta a:pendingRowFlags,x
     jmp sub_C23561
 
 sub_C23551:
-    ldx z:$87
+    ldx z:<setupCurObject
     jsr sub_C235CC
-    ldx z:$87
+    ldx z:<setupCurObject
     sta a:bg1ScrollX,x
     stz a:bg1ScrollY,x
-    inc a:$0094,x
+    inc a:ram_7E0094,x
 
 sub_C23561:
-    ldx z:$87
+    ldx z:<setupCurObject
     .a16
     lda #$C200
-    sta z:$31
+    sta z:<(setupScriptPtr+1)
     lda a:bg1ScrollX,x
-    sta z:$30
+    sta z:<setupScriptPtr
     ldy a:bg1ScrollY,x
-    lda [$30],y
+    lda [<setupScriptPtr],y
     and #$00FF
     cmp #$00FF
     beq @loc_C2358E
     iny
-    sty z:$36
+    sty z:<ram_7E0236
     jsr sub_C2377A
-    lda z:$36
+    lda z:<ram_7E0236
     sta a:bg1ScrollY,x
     stz a:tileAnimVram,x
-    inc a:$0094,x
+    inc a:ram_7E0094,x
     jmp sub_C23594
 @loc_C2358E:
-    dec a:$0094,x
+    dec a:ram_7E0094,x
     jmp sub_C23551
 
 sub_C23594:
-    ldx z:$87
+    ldx z:<setupCurObject
     lda a:textBusy,x
     beq @loc_C2359E
     jsr sub_C236B3
 @loc_C2359E:
-    ldx z:$87
+    ldx z:<setupCurObject
     jsr sub_C2362D
     bcc @loc_C235B7
-    ldx z:$87
+    ldx z:<setupCurObject
     lda a:scrollPreset,x
     beq @loc_C235B4
     jsr sub_C235B9
-    ldx z:$87
+    ldx z:<setupCurObject
     stz a:scrollPreset,x
 @loc_C235B4:
-    dec a:$0094,x
+    dec a:ram_7E0094,x
 @loc_C235B7:
     clc
     rts
 
 sub_C235B9:
-    lda z:$87
+    lda z:<setupCurObject
     sta a:setupPendingCaster
     rts
 
 sub_C235BF:
-    ldx z:$87
+    ldx z:<setupCurObject
     lda a:bg2ScrollX,x
     beq @loc_C235CB
-    sta z:$0C
+    sta z:<setupCallVector
     jmp (setupCallVector)
 @loc_C235CB:
     rts
@@ -2039,23 +2040,23 @@ sub_C235CC:
     jsr sub_C234B0
     bcc @loc_C235E3
     lda #$0004
-    sta a:$0094,x
+    sta a:ram_7E0094,x
     pla
     jmp SetupObj_CheckDefeated
 @loc_C235E3:
-    ldx z:$87
+    ldx z:<setupCurObject
     lda a:pendingRowFlags,x
     bne @loc_C235F0
     jsr sub_C23372
     stz a:cameraX2+1,x
 @loc_C235F0:
     lda a:cameraX2+1,x
-    cmp a:$002D,x
+    cmp a:ram_7E002D,x
     bcc @loc_C23602
     stz a:pendingRowFlags,x
     jsr sub_C23617
     bcc @loc_C2360B
-    ldx z:$87
+    ldx z:<setupCurObject
 @loc_C23602:
     lda #$0001
     sta a:pendingRowFlags,x
@@ -2065,7 +2066,7 @@ sub_C235CC:
 @loc_C2360C:
     lda a:bg2ScrollY,x
     beq @loc_C23616
-    sta z:$0C
+    sta z:<setupCallVector
     jmp (setupCallVector)
 @loc_C23616:
     rts
@@ -2073,7 +2074,7 @@ sub_C235CC:
 sub_C23617:
     lda a:mapHeaderFlags,x
     beq @loc_C23621
-    sta z:$0C
+    sta z:<setupCallVector
     jmp (setupCallVector)
 @loc_C23621:
     rts
@@ -2087,7 +2088,7 @@ sub_C23622:
     rts
 
 sub_C2362D:
-    lda a:$004A,x
+    lda a:ram_7E004A,x
     beq @loc_C23638
     jsr sub_C236B3
     .byte $90, $01, $60
@@ -2105,13 +2106,13 @@ sub_C2362D:
 @loc_C2364F:
     lda #$0002
     sta a:pendingRowFlags,x
-    stz a:$002D,x
+    stz a:ram_7E002D,x
     lda a:leaderActor,x
     beq @loc_C23664
     jsr sub_C236B3
     .byte $A6, $87, $80, $03
 @loc_C23664:
-    lda a:$00BE,x
+    lda a:ram_7E00BE,x
     sta a:bg1ScrollX,x
     stz a:bg1ScrollY,x
     sec
@@ -2120,18 +2121,18 @@ sub_C2362D:
     jsr sub_C234B0
     bcc @loc_C2367C
     lda #$0004
-    sta a:$0094,x
+    sta a:ram_7E0094,x
     clc
     rts
 @loc_C2367C:
-    lda a:$0014,x
+    lda a:ram_7E0014,x
     beq @loc_C2368A
     lda a:tileAnimVram,x
-    cmp a:$0014,x
+    cmp a:ram_7E0014,x
     bcc @loc_C2368A
     rts
 @loc_C2368A:
-    lda a:$004A,x
+    lda a:ram_7E004A,x
     bne @loc_C236B1
     lda a:pendingRowFlags,x
     beq @loc_C236A5
@@ -2139,13 +2140,13 @@ sub_C2362D:
     bit #$0001
     bne @loc_C236A5
     lda a:cameraX2+1,x
-    cmp a:$002D,x
+    cmp a:ram_7E002D,x
     bcc @loc_C236A5
     rts
 @loc_C236A5:
-    lda a:$0014,x
+    lda a:ram_7E0014,x
     bne @loc_C236B1
-    lda a:$009E,x
+    lda a:ram_7E009E,x
     bne @loc_C236B1
     sec
     rts
@@ -2154,7 +2155,7 @@ sub_C2362D:
     rts
 
 sub_C236B3:
-    sta z:$30
+    sta z:<setupScriptPtr
     jmp (setupScriptPtr)
 
 sub_C236B8:
@@ -2162,34 +2163,34 @@ sub_C236B8:
     rts
 
 sub_C236BC:
-    lda a:$002B,x
+    lda a:ram_7E002B,x
     clc
-    adc a:$003C,x
-    sta a:$002B,x
+    adc a:ram_7E003C,x
+    sta a:ram_7E002B,x
     jsr SetupObj_TestMapCollision
     bcs @loc_C236D0
     jsr SetupObj_TestCharacterCollision
     bcc @loc_C236DD
 @loc_C236D0:
-    lda a:$002B,x
+    lda a:ram_7E002B,x
     sec
-    sbc a:$003C,x
-    sta a:$002B,x
+    sbc a:ram_7E003C,x
+    sta a:ram_7E002B,x
     jsr SetupObj_NudgeVertical
 @loc_C236DD:
-    lda a:$0032,x
+    lda a:ram_7E0032,x
     clc
     adc a:bg3ScrollY,x
-    sta a:$0032,x
+    sta a:ram_7E0032,x
     jsr SetupObj_TestMapCollision
     bcs @loc_C236F1
     jsr SetupObj_TestCharacterCollision
     bcc @loc_C236FE
 @loc_C236F1:
-    lda a:$0032,x
+    lda a:ram_7E0032,x
     sec
     sbc a:bg3ScrollY,x
-    sta a:$0032,x
+    sta a:ram_7E0032,x
     jsr SetupObj_NudgeHorizontal
 @loc_C236FE:
     rts
@@ -2199,9 +2200,9 @@ sub_C236FF:
     clc
     adc a:eventOtherActor,x
     sta a:bgModeShadow,x
-    lda a:$002B,x
-    adc a:$003C,x
-    sta a:$002B,x
+    lda a:ram_7E002B,x
+    adc a:ram_7E003C,x
+    sta a:ram_7E002B,x
     jsr SetupObj_TestMapCollision
     bcs @loc_C2371C
     jsr SetupObj_TestCharacterCollision
@@ -2211,18 +2212,18 @@ sub_C236FF:
     sec
     sbc a:eventOtherActor,x
     sta a:bgModeShadow,x
-    lda a:$002B,x
-    sbc a:$003C,x
-    sta a:$002B,x
+    lda a:ram_7E002B,x
+    sbc a:ram_7E003C,x
+    sta a:ram_7E002B,x
     jsr SetupObj_NudgeVertical
 @loc_C23732:
     lda a:displaySettingByte,x
     clc
     adc a:bg3ScrollX,x
     sta a:displaySettingByte,x
-    lda a:$0032,x
+    lda a:ram_7E0032,x
     adc a:bg3ScrollY,x
-    sta a:$0032,x
+    sta a:ram_7E0032,x
     jsr SetupObj_TestMapCollision
     bcs @loc_C2374F
     jsr SetupObj_TestCharacterCollision
@@ -2232,20 +2233,20 @@ sub_C236FF:
     sec
     sbc a:bg3ScrollX,x
     sta a:displaySettingByte,x
-    lda a:$0032,x
+    lda a:ram_7E0032,x
     sbc a:bg3ScrollY,x
-    sta a:$0032,x
+    sta a:ram_7E0032,x
     jsr SetupObj_NudgeHorizontal
 @loc_C23765:
     rts
 
 sub_C23766:
-    lda a:$0066,x
+    lda a:ram_7E0066,x
     beq @loc_C2376D
     bpl @loc_C23778
 @loc_C2376D:
-    stz a:$0064,x
-    stz a:$0066,x
+    stz a:ram_7E0064,x
+    stz a:ram_7E0066,x
     stz a:tileAnimFlags,x
     sec
     rts
@@ -2254,33 +2255,33 @@ sub_C23766:
     rts
 
 sub_C2377A:
-    cmp a:$007A,x
+    cmp a:ram_7E007A,x
     beq @loc_C237C6
-    sta a:$007A,x
+    sta a:ram_7E007A,x
     asl a
     tay
     .a16
     lda #$C200
-    sta z:$31
+    sta z:<(setupScriptPtr+1)
     lda a:row1Vram,x
-    sta z:$30
-    lda [$30],y
-    sta z:$30
+    sta z:<setupScriptPtr
+    lda [<setupScriptPtr],y
+    sta z:<setupScriptPtr
     stz a:tileAnimFlags,x
     stz a:eventOtherActor,x
-    stz a:$003C,x
+    stz a:ram_7E003C,x
     stz a:bg3ScrollX,x
     stz a:bg3ScrollY,x
     stz a:layer2PixelWidth,x
     stz a:layer2PixelHeight,x
-    stz a:$0014,x
+    stz a:ram_7E0014,x
     stz a:textBusy,x
-    stz a:$004A,x
+    stz a:ram_7E004A,x
     stz a:oamIndex,x
     .i16
     ldy #$0000
 @loc_C237B6:
-    lda [$30],y
+    lda [<setupScriptPtr],y
     and #$00FF
     cmp #$00FF
     beq @loc_C237C6
