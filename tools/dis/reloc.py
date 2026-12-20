@@ -226,8 +226,17 @@ def render_tables(database, prog, tables, tables24, extra=()):
     rows += [(to, "%s +$%X ptr16 bank=%02X  # %s\n" % (fa(canon(to)), 2 * n, bank, why)) for (to, n, bank, why) in extra]
     rows += [(to, "%s +$%X ptr24  # %s\n" % (fa(canon(to)), 3 * n, why)) for to, (n, why) in tables24.items()]
     runs = []                     # consecutive fields of one seed line become one row
+    rom = None
     for (a, size, bank, file, line) in database.ptrfield_seeds:
         to = to_off(a)
+        if isinstance(bank, tuple):                 # bankat=+N: the entry's own bank byte
+            if rom is None:
+                with open(os.path.join(ROOT, "baserom.sfc"), "rb") as f:
+                    rom = f.read()
+            bo = to_off(a + bank[1])
+            bank = rom[bo] if bo is not None else None
+            if bank is None or bank < 0xC0 and not 0x40 <= bank < 0x7E:
+                continue
         if to is None or prog.region_of(to) is None:
             continue
         if runs and runs[-1][1:5] == [size, bank, file, line] and runs[-1][0] + runs[-1][5] == to and \

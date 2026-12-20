@@ -408,10 +408,16 @@ class DB:
                     stride = parse_num(kv.get("stride", "0"))
                     count = parse_num(kv.get("count", "1"))
                     bank = int(kv["bank"], 16) if "bank" in kv else None
+                    if "bankat" in kv:
+                        # bankat=+N / -N: the bank is the byte at field + N (an entry's own bank byte);
+                        # tools/dis/reloc.py reads it from the ROM when it writes data.auto.txt
+                        bank = ("at", int(kv["bankat"].replace("$", ""), 0) if kv["bankat"][-1:].isdigit() else None)
+                        if bank[1] is None or "bank" in kv:
+                            raise ValueError
                 except ValueError:
                     a = None
                 if a is None or pos not in (["ptr16"], ["ptr24"]):
-                    self.problem("error", path, n, "want: ptrfield <addr> ptr16|ptr24 [bank=BB] [stride=N count=K]")
+                    self.problem("error", path, n, "want: ptrfield <addr> ptr16|ptr24 [bank=BB|bankat=+N] [stride=N count=K]")
                     continue
                 size = 2 if pos[0] == "ptr16" else 3
                 for i in range(count):
