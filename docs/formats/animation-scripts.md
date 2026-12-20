@@ -123,11 +123,12 @@ After a frame entry the script stops for this frame; `frameChanged` (`+$0C`) cou
 | `$80-$AF` | 1 | 1 |
 | `$B0-$EF` | 2 | 2 |
 | `$F0-$F7` | 3 | 3 |
-| `$F8-$FA` | 4 | 4 |
+| `$F8`, `$FA` | 4 | 4 |
+| `$F9` | 3 | 3 (`AnimScript_Cmd4Byte` steps 4, then backs up one byte for `$F9`: `dec animScriptPtr` at `C1:D4F9`) |
 | `$FB-$FE` | 1 (own handlers in `AnimScript_Run`) | 4 (to `AnimScript_Cmd4Byte`, no effect) |
 | `$FF` | 1 | 1 |
 
-`AnimScript_SkipCommand` uses the effect lengths; its only caller (`Sprite_SetupPieceMorph`)
+`AnimScript_SkipCommand` uses the effect lengths, except that it counts 4 for `$F9`; its only caller (`Sprite_SetupPieceMorph`)
 scans effect scripts, so the two readers do not disagree in practice.
 
 ## Commands
@@ -174,7 +175,7 @@ round trip (`$83` = `$82`, `$B3` = `$B2`, `$F3-$F7` = `$F2`).
 | `$F1` | 3 | **call LABEL**: sub-script (`animCallActive = 1`, `animReturnPos` = next command); one level only |
 | `$F2-$F7` | 3 | colour math: `TS = tsShadow & $F8`, `CGADSUB = (b & $80) \| cgadsubShadow`, `COLDATA = a`, `colourMathTimer = (b & $7F) + 1`, `screenEffects \|= $10` |
 | `$F8` | 4 | x (mirrored), y, z speeds, sign-magnitude |
-| `$F9` | 4 | **sound a b c**: sound effect a, volume b, panned by `screenX`; c unused but consumed |
+| `$F9` | 3 | **sound a b**: sound effect a, volume b, panned by `screenX` (the handler reads a third byte into `animCmdOperands+2` but steps back over it) |
 | `$FA` | 4 | nothing |
 
 Corrections to the previous version of this page: `$8A-$8C` and `$BC` write RAM `$0049`,
@@ -222,7 +223,7 @@ current frame to actor `+$25` (slots 1 and 2; slot 0 gets 0), and `Actor_BuildWe
 ## Text form
 
 Five files under `assets/anim/`: `frame_lists.txt`, `attack_choice.txt`,
-`weapon_offsets.txt`, `tables.txt`, `scripts.txt`. One assembler-like grammar:
+`weapon_offsets.txt`, `tables.txt`, `scripts_v2.txt` (renamed from `scripts.txt` by data5 when `$F9` became three bytes, so older asset trees keep building). One assembler-like grammar:
 
 ```
 .org D1:5C00                 segment start (ROM address); segments are the manifest ranges
@@ -288,11 +289,17 @@ decode (`D4:CFF1`, `D4:D000`, `D4:D00E`, 2 bytes each; `D4:FDB3-FDB5`), 24 bytes
 
 ## Oddities in the data
 
-- **`$F9` reads four bytes, but four places are laid out as if it took three.** Another
-  script starts at the fourth byte of a `sound` command at `D1:5C39`, `D1:8467`, `D1:85C9`
-  and `D1:86E5`. The script with the sound goes on one byte late: e.g. `spell06.cast` (the
-  cast script of spells `$06-$0B`) reads as frames 0 with odd delays rather than a run of
-  frames. The text writes the second script as `NAME = OTHER + 3`.
+- **`$F9` is three bytes, but `AnimScript_SkipCommand` counts four.** The interpreters
+  step over `sound` with `AnimScript_Cmd4Byte`, which adds 4 to the script pointer and
+  then, for `$F9` only, takes one back (`C1:D4F9`); an emulator trace agrees (`$F9` at
+  `D1:5E92`, next command read at `D1:5E95`). Until data5 the codec decoded `$F9` as four
+  bytes: it read the following command's first byte as a third operand, so the scripts
+  that start right after a `sound` (`D1:5C39`, `D1:8467`, `D1:85C9`, `D1:86E5`) looked as
+  if they began inside it, and the `$F1` calls that follow a `sound` (68 places) were never
+  seen as calls. The text form is now `sound A B` and those calls are labelled calls.
+  `AnimScript_SkipCommand` (`C2:A69C`, used by `Sprite_SetupPieceMorph` to scan a script)
+  still counts 4 for `$F9`, so that scan goes wrong after a `sound`; a game quirk, not a
+  data question.
 - Types `$F6-$F8` point `+7` at `D1:2B90` (inside the character frame lists) and `+$B` /
   `+$D` at `D1:0640` (inside the monster choice table): not followed; they stay numbers in
   `types.txt`.

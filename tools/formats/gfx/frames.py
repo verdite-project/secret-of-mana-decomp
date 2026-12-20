@@ -30,6 +30,9 @@ Text form, one record per `frame` block:
     raw 0102...                       bytes no pointer leads to, kept as they are
     frame F0EEF flags=02 overlap=2    starts 2 bytes before the end of the record above
 
+Option `chain=$ADDR` (data5) adds records that no pointer reaches: records laid back to back
+from ADDR, as long as they fit in the range (the D2 records at D2:7D38).
+
 Labels are only names: on the way back records are laid out in the order written and the
 pointer table is filled with the addresses that result, so records can be added, removed
 or resized.
@@ -82,7 +85,17 @@ def to_text(rom, r):
     first = r.start & 0xFFFF
     end = (r.end - 1 & 0xFFFF) + 1
     ptrs = [rom[base + i] | rom[base + i + 1] << 8 for i in range(0, tlen, 2)]
-    starts = sorted({p for p in ptrs if first + tlen <= p < end})
+    starts = {p for p in ptrs if first + tlen <= p < end}
+    if "chain" in r.opts:
+        # records no pointer reaches, laid back to back from this address (data5: D2:7D38)
+        p = int(r.opts["chain"].replace("$", ""), 16) & 0xFFFF
+        while p < end:
+            ln = _parse(rom, bank_off + p)[4]
+            if p + ln > end:
+                break
+            starts.add(p)
+            p += ln
+    starts = sorted(starts)
     lines = ["# sprite frames %02X:%04X-%04X: %d pointers, %d records" % (
         r.start >> 16, first, end, len(ptrs), len(starts)), "pointers"]
     row = []

@@ -29,6 +29,11 @@ def cmd_len(c, effect):
         return 1
     if c >= 0xFB and not effect:
         return 1
+    if c == 0xF9:
+        # AnimScript_Cmd4Byte (C1:D48D) steps 4 and then backs up one byte for $F9 (dec at
+        # C1:D4F9): sound takes two operands in both dialects.  AnimScript_SkipCommand
+        # (C2:A69C) counts 4 for it all the same (data5).
+        return 3
     return 4
 
 
@@ -67,7 +72,7 @@ NAMES = {
     0xF1: "call",               # sub-script at the word operand, returns at $FF
     0xF2: "colormath",          # TS, CGADSUB, COLDATA = op1, timer op2 & $7F ($F3-$F7 the same)
     0xF8: "speed3",             # x (mirrored), y, z
-    0xF9: "sound",              # sound effect op1, volume op2, panned by screenX; op3 unused
+    0xF9: "sound",              # sound effect op1, volume op2, panned by screenX (3 bytes)
     0xFF: "end",
 }
 ACTOR_NAMES = {

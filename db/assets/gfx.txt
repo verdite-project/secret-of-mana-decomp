@@ -31,6 +31,7 @@ D1:F118    +$498    {build}/assets/gfx/sprites/D1F118.bin
 D1:F5B0    +$50     {build}/assets/gfx/sprites/D1F5B0.bin  label=Gfx_MirroredObjectTiles
 D1:F600    +$A00    {build}/assets/gfx/sprites/colorsets_D1F600.bin  label=Anim_ColorSets
 D2:0000    +$7D0C   {build}/assets/gfx/frames/D20000.bin  label=SpriteFrames_D2
+D2:7D0C    +$F4     {build}/assets/gfx/frames/D27D0C.bin
 D2:7E00    +$30     {build}/assets/gfx/ui/hud_colours_D27E00.bin
 D2:7E70    +$90     {build}/assets/gfx/ui/bg3_shift_tiles_D27E70.bin
 D2:7F00    +$300    {build}/assets/gfx/ui/bg3_tiles_D27F00.bin
@@ -150,6 +151,7 @@ D9:D3C0    +$11C0   {build}/assets/gfx/sprites/D9D3C0.bin
 D9:E580    +$1100   {build}/assets/gfx/sprites/D9E580.bin
 D9:F680    +$80     {build}/assets/gfx/sprites/D9F680.bin
 D9:F700    +$4A0    {build}/assets/gfx/sprites/D9F700.bin
+D9:FF08    +$D7     {build}/assets/gfx/ui/unused_hexfont_D9FF08.bin
 DA:0000    +$600    {build}/assets/gfx/sprites/DA0000.bin
 DA:0600    +$300    {build}/assets/gfx/sprites/DA0600.bin
 DA:0900    +$460    {build}/assets/gfx/sprites/DA0900.bin

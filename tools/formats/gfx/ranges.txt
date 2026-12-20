@@ -299,3 +299,12 @@ C9:FFDB C9:FFE1 pal ui/credits_colours_C9FFDB cols=3 note=3-colours-(the-duplica
 DC:FF80 DD:0000 tiles ui/credits_tiles_DCFF80 fmt=4 cols=4 note=4-tiles-copied-by-CC:0AA1-(and-its-copy-C9:FF21)
 # Unused colours in bank C6 before the unused 16-column maps (misc codec): 210 colours, then 14 zero words.
 C6:4840 C6:4A00 pal world/unused_colours_C64840 cols=16 note=unused:-224-colour-words-(gradients),-no-reader
+# --- data5 ---
+# D2:7D38-7DFA: 13 frame records in the D2 sprite frame format (piece counts 1-6-1), reached by no pointer of
+# the D2 table and read by nothing (coverage); before them 44 bytes and after them 6 bytes kept as `raw`
+# blocks (piece-word-like fragments, see graphics.md "Not identified").
+D2:7D0C D2:7E00 frames frames/D27D0C table=$0 chain=$7D38 note=unused:-13-frame-records-no-pointer-reaches,-raw-fragments-around-them
+# An 8x8 1bpp hex-digit font 0-9 A-F (16 glyphs, 8 bytes each), then a copy of glyphs 5-F that starts 3 rows
+# into glyph 5 (D9:FF88); no reader (the only coverage read, D9:FF16 by C0:717B, is RingMenu_SetCentre indexing
+# RingMenu_Angles D8:FF18 with X = $FFFE when the ring has no entries).
+D9:FF08 D9:FFDF bits ui/unused_hexfont_D9FF08 width=8 rows=8 note=unused:-8x8-1bpp-hex-digits,-then-a-shifted-partial-copy
