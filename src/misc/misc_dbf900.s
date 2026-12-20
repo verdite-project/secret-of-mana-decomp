@@ -8,9 +8,10 @@
 
 .export Vram_UploadTileBlocks
 
-; Uploads 16x16 tile blocks to VRAM, called once by Setup_RunPhase2 (C2:01DB): for each of
-; the $4D bytes of 7E:0F55 without bit 7, Vram_UploadTileBlock with the byte as source
-; cell and its index as destination. DMA channels 6 and 7, DB = 0. JSL; returns 16-bit.
+; Uploads the cell graphics of the set-up engine to VRAM (Setup_RunPhase2): for each of the
+; $4D cellSlotTiles bytes without bit 7, Vram_UploadTileBlock with the byte as source cell
+; and its index as destination slot. Programs DMA channels 6 and 7 (bank $7F source).
+; JSL from any width; returns with A/X 16-bit and DB = 0 (set, not restored). D = $0200.
 Vram_UploadTileBlocks:
     sep #$30
     .a8
@@ -45,9 +46,12 @@ Vram_UploadTileBlocks:
     .i16
     rtl
 
-; Uploads one 16x16 block: source = cell z:$68 of a sheet in bank 7F at $2000 (16 cells per
-; $800, sheet rows of 8 cells, $2000-$3FFF skipped), destination VRAM word address $6000 +
-; 16 * D9:7F35[index A]; the two 64-byte rows go to dest and dest + $100. Uses 7E:0E7D/0E7F.
+; Uploads one 16x16 block by DMA: source cell tileBlockSourceCell of the sheet in bank $7F
+; (8 cells per row of $400 bytes from 7F:2000, offsets from $2000 moved up by $2000 so
+; 7F:4000-5FFF is skipped); destination VRAM word address $6000 + 16 *
+; SetupObj_CellVramTiles[slot]. Channel 6 copies the top 64 bytes to dest, channel 7 the
+; bytes at source + $200 to dest + $100. Leaves source and dest in cellUploadQueue.
+; In: A (8-bit) = destination slot; X 8-bit; DB = 0; DMA channels set up by the caller.
 Vram_UploadTileBlock:
     sta z:<tileBlockDestSlot
     rep #$20

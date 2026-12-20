@@ -114,8 +114,8 @@ C0:0A08 local   copyPatternTiles
 C0:0A34 routine Window_OpenDrawSeed
 C0:0A8D routine Window_OpenWiden
 C0:0B19 local   nextStep
-C0:0B1D routine Window_ShiftTileUp
-C0:0B36 routine Window_ShiftTileDown
+C0:0B1D routine Window_ShiftCellsLeft
+C0:0B36 routine Window_ShiftCellsRight
 C0:0B4F routine Window_OpenDrawEdges
 C0:0C2A routine Window_OpenGrowHeight
 C0:0D47 local   nextStep

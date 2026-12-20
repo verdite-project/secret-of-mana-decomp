@@ -140,3 +140,28 @@
 7E:A1CB 1 uiOrBits                note=byte ORed into a value: tile palette bits (Menu_SetItemPalette, $18 = highlight), option mask (ControllerEdit_FindConfig), high nibble (Save_WritePackedFlags)
 7E:A21B 1 savedWindowPattern      scope=dialogue note=windowPatterns entry of the style, kept while Window_OpenStart uses pattern 4; Window_CloseDrawBar puts it back
 7E:A193 1 printWidthUnused        scope=dialogue note=only written (windowWidth, by Print_ResetLine); nothing reads it
+# --- hdr-b: routine-local names for the generic uiScratch/uiTemp* cells (in=, docs/database.md)
+7E:A171 1 swPlane1Mask            in=C0:02BD-C0:0515 note=sprite window: mask ANDed with plane 1 before it is ORed into plane 2 by SpriteWindow_ExpandTilePlain ($FF border tiles, 0 interior)
+7E:A171 2 windowSideTileOffset    in=Window_OpenDrawEdges,Window_OpenGrowHeight note=offset into the style's Window_SideTiles row, 0 after the edges are drawn, +2 per grow step
+7E:A171 1 copyBlockCount          in=Ui_CopyBlocks16,Print_CopyCharTiles,Print_QueueLineUpload note=16-byte blocks left to copy
+7E:A198 1 bitReverseAcc           in=Ui_ReverseBits note=bits shifted in from the top while A is shifted out at the top
+7E:A173 2 windowTilesLeft         in=Window_LoadTileGraphics note=tiles left to copy (8 per set)
+7E:A173 2 textPairChars           in=C0:1717-C0:172B note=the two characters of a letter pair from Text_PairTable
+7E:A173 2 textBufferPos           in=C0:1755-C0:176F,Text_CodeColumn,Text_SetColumn note=textLineBuffer index (X) kept across a code handler; [col] codes set it to the new column
+7E:A173 2 choiceStartColumn       in=Choice_ToggleHighlight note=start column of the choice (high byte cleared), added twice for the tilemap offset
+7E:A171 1 tileStripsLeft          in=Menu_LoadGraphics note=strips left in the current band of 8
+7E:A171 1 paletteSetsLeft         in=Menu_LoadPalette note=colour sets left to copy (10)
+7E:A171 1 widenBytesLeft          in=Menu_WidenTiles note=bytes left in the current tile (16)
+7E:A171 1 frameTilesLeft          in=Menu_CopyFrameTiles note=tiles left to copy ($1C)
+7E:A198 1 menuBlockAttr           in=Menu_DrawScreen,Menu_WidgetBlockWithAttr,Menu_DrawTileBlock note=attribute byte ORed into every tile of a Menu_DrawTileBlock block; 0 except for widget 2
+7E:A1C7 2 menuWidgetTileBase      in=Menu_RedrawLayout,Menu_DrawLayoutTiles,Menu_FillFrameInterior note=tile word of the next frame-interior tile (attribute $20 in the high byte), set after the layout tiles
+7E:A1A0 2 helpLineCount           in=Menu_DrawHelpText note=help lines drawn; its parity picks the next line position
+7E:A173 2 labelTextWidth          in=Menu_DrawLabelText note=textColumn of the row just built; labelTextPos moves on by twice this
+7E:A171 1 gridCellsLeft           in=Menu_WidgetCheckerGrid note=cells left in the current row (4)
+7E:A178 1 gridRowsLeft            in=Menu_WidgetCheckerGrid note=cell rows left (4)
+7E:A173 1 blockWidth              in=Menu_DrawTileBlock note=tile columns of the block (first byte of the block)
+7E:A174 1 blockHeight             in=Menu_DrawTileBlock note=tile rows of the block (second byte)
+7E:A171 1 blockColumnsLeft        in=Menu_DrawTileBlock note=columns left in the current row
+7E:A173 2 previewVramAddr         in=Menu_UploadPreviewTilemap note=VRAM address of the next preview row ($58C1, +$20 per row)
+7E:A173 1 targetCharMask          in=Menu_FindCharacterController note=bit of menuCharacter (1, 2 or 4) looked for in controllerCharMask
+7E:A171 1 nameCheckResult         in=NameEntry_Finish note=result left by NameEntry_CheckDuplicate; 0 = name rejected

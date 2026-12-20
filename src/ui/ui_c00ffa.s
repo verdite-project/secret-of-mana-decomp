@@ -46,8 +46,9 @@ Dialogue_RequestUpload:
     plb
     rts
 
-; Takes the object record at $0287 as the sprite window object: stores it in
-; windowObjectPtr ($0289 in windowObjectSprites) and initialises its fields. DB = $7E.
+; Takes the current set-up object (setupCurObject) as the sprite window object: clears its
+; byte 0, stores it in windowObjectPtr (setupCurPieces in windowObjectSprites) and
+; initialises its fields. DB = $7E, X 16-bit.
 Dialogue_BindWindowObject:
     sep #$20
     .a8
@@ -76,8 +77,9 @@ Dialogue_BindWindowObject:
     sta a:$00A2,x
     rts
 
-; Clears the window: dialogueRequests/Flags/RequestLog = 0, windowTilemap cleared, tilemap
-; upload requested, gold window closed, Dialogue_ResetState. JSL, returns RTL.
+; Clears the window: dialogueRequests/Flags/RequestLog = 0 (stored with the caller's A
+; width), windowTilemap cleared ($536 bytes), tilemap upload requested ($44), gold window
+; closed, Dialogue_ResetState. JSL, returns RTL; P and DB preserved.
 Dialogue_Reset:
     .a8
     lda #$00
@@ -232,7 +234,8 @@ Print_ConvertGlyphs:
     inc a:.loword(printStep)
     rts
 
-; Print step 4: adds the outline and resets the placing counters.
+; Print step 4: adds the outline and clears uiDmaSize and uiScratch (Text_BuildLine sets uiScratch
+; again before reading it).
 Print_OutlineGlyphs:
     jsr Text_AddOutline
     .i16
@@ -243,8 +246,9 @@ Print_OutlineGlyphs:
     rts
 
 ; Print step 6: places the row's characters in the window and queues their tiles.
-; Dialogue window: one character per frame (Print_QueueCharUpload); other windows the
-; whole row at once; sprite window: SpriteWindow_UploadTextPart.
+; Dialogue window: one character per frame (Print_QueueCharUpload, Print_PlaceNextChar),
+; then falls through into Print_RepeatPlaceLine; other windows: Print_PlaceWholeLine; sprite
+; window: Print_PlaceLineSpriteWindow.
 Print_PlaceLine:
     lda f:dialogueBgMode
     .a8
@@ -256,7 +260,10 @@ Print_PlaceLine:
     jsr Print_PlaceNextChar
     inc a:.loword(printStep)
 
-; Print step 7: goes back to step 6 until the row is placed (printStep reaches 8).
+; Print step 7: goes back to step 6 until the row is placed (printStep reaches 8), and
+; requests uploads $66. Print_PlaceWholeLine queues the whole row (Print_QueueLineUpload)
+; and places all characters; Print_PlaceLineSpriteWindow hides the window object, uploads
+; the next part (SpriteWindow_UploadTextPart) and requests $57.
 Print_RepeatPlaceLine:
     lda a:.loword(printStep)
     .a8
@@ -354,7 +361,8 @@ SpriteWindow_UploadTextPart:
 @done:
     rts
 
-; Copies uiLoopCount blocks of 16 bytes from Y to X, zeroing 16 bytes after each.
+; Copies uiLoopCount blocks of 16 bytes from Y to X; after each block zeroes the next 16
+; bytes at X (Ui_Clear16Bytes) and skips 16 source bytes. Out: X, Y advanced.
 SpriteWindow_CopyTextRows:
     .a8
     lda #$10
@@ -396,8 +404,10 @@ SpriteWindow_AdvanceTextSource:
     .a8
     rts
 
-; Print step 8: ends a row. Goes to step 9 when the page ended or the last row of the
-; window is full; otherwise moves to the next row and fetches more text.
+; Print step 8: ends a row (printStep, swTileFlags = 0, textTileSource = textGlyphRows).
+; Goes to step 9 when the page ended (dialogueFlags bit 7) or the row was full on the last
+; text row of the window; otherwise moves to the next row when it was full and fetches
+; more text (dialogueCode = 0). Sprite window: step 9 with dialogueCode = $53.
 Print_EndLine:
     stz a:.loword(printStep)
     stz a:.loword(swTileFlags)
@@ -437,8 +447,10 @@ Print_EndLine:
 @done:
     rts
 
-; Print step 9: ends a page: the next text clears it (dialogueFlags bits 4/6). After [choose]
-; continues with the choice (dialogueCode = $5A); otherwise returns from the gold window.
+; Print step 9: ends a page: sets dialogueFlags bits 4 and 6 (the next text clears it).
+; After [choose] (bit 7) clears bits 6-7 and continues with the choice (dialogueCode = $5A,
+; choiceStep = 0); otherwise ends the code and returns from the gold window
+; (Dialogue_RestoreStream). Sprite window: SpriteWindow_Show. printStep = 0.
 Print_EndPage:
     stz a:.loword(windowClearStep)
     stz a:.loword(windowCloseStep)
@@ -468,8 +480,9 @@ Print_EndPage:
     stz a:.loword(printStep)
     rts
 
-; Control code $52 [clear]: runs one step (windowClearStep) of Window_ClearSteps, or
-; SpriteWindow_ClearSteps (windowOpenStep) in BG mode 7.
+; Control code $52 [clear] (also print step 10): runs one step (windowClearStep) of
+; Window_ClearSteps, or in BG mode 7 sets spriteWindowClearing and runs SpriteWindow_ClearSteps
+; by windowOpenStep.
 Dialogue_CodeClear:
     .a8
     lda #$00
@@ -588,7 +601,8 @@ Print_PlaceNextChar:
     bra Print_PlaceNextCharDone
 
 ; Moves the text cursor to the start of the next line (two tile rows down), marks the row
-; full (dialogueFlags bit 0) and resets the per-line state.
+; full (dialogueFlags bit 0), advances printStep, sets textVramAddr = $4000 + 8 *
+; textNextTile and resets the per-line state (Print_ResetLine).
 Print_NewLine:
     lda f:dialogueFlags
     .a8
@@ -660,7 +674,7 @@ Print_QueueCharUpload:
     .a8
     rts
 
-; textTileSource += $20; dialogueTileSize = $20.
+; textTileSource += $20; dialogueTileSize = $20; printTileCount = $10.
 Print_AdvanceCharSource:
     rep #$20
     .a16
@@ -680,22 +694,23 @@ Print_AdvanceCharSource:
 Print_CopyCharTiles:
     .a8
     lda #$02
-    sta a:.loword(uiTemp)
+    sta a:.loword(copyBlockCount)
     ldy a:.loword(textTileSource)
     .i16
     ldx #$9400
     jsr Ui_CopyBlocks16
     rts
 
-; Copies the whole row ($380 bytes) to uiTileStaging and queues it for VRAM $4910 ($4F00,
-; $200 bytes, for the gold window).
+; Copies the whole row ($380 bytes of textGlyphRows) to uiTileStaging and queues it for VRAM
+; $4910 ($4F00, $200 bytes, for the gold window); sets textVramAddr = $4AD0,
+; printTileCount = 0, textTileSource = textGlyphRows and textPlaceIndex = 0.
 Print_QueueLineUpload:
     .a8
     lda #$38
-    sta a:.loword(uiTemp)
+    sta a:.loword(copyBlockCount)
     .i16
-    ldy #$9000
-    ldx #$9400
+    ldy #.loword(textGlyphRows)
+    ldx #.loword(uiTileStaging)
     jsr Ui_CopyBlocks16
     rep #$20
     .a16
@@ -708,7 +723,7 @@ Print_QueueLineUpload:
     sta a:.loword(printTileCount)
     lda #$0380
     jsr Window_SetUploadSize
-    lda #$9000
+    lda #.loword(textGlyphRows)
     sta a:.loword(textTileSource)
     lda a:.loword(windowKind)
     and #$00FF
@@ -724,7 +739,7 @@ Print_QueueLineUpload:
     stz a:.loword(textPlaceIndex)
     rts
 
-; Copies 7E:A171 blocks of 16 bytes from Y to X. DB = $7E.
+; Copies copyBlockCount blocks of 16 bytes from Y to X. DB = $7E. Out: X, Y advanced.
 Ui_CopyBlocks16:
     .a8
     lda #$10
@@ -737,7 +752,7 @@ Ui_CopyBlocks16:
     xba
     dec a
     bne @copyByte
-    dec a:.loword(uiTemp)
+    dec a:.loword(copyBlockCount)
     bne Ui_CopyBlocks16
     rts
 
@@ -757,7 +772,7 @@ Ui_Clear16Bytes:
     rts
 
 ; Print step 5: merges the row's tiles with the window background pattern. One-line
-; window: also loads the colours.
+; window: also loads the colours and requests upload bit 5.
 Print_ApplyBackground:
     lda f:dialogueBgMode
     .a8
@@ -780,7 +795,8 @@ Print_ApplyBackground:
 @done:
     rts
 
-; Merges the upper tiles of the 28 character cells with the pattern (14 pairs).
+; Merges the upper tiles of the 28 character cells with the pattern (14 calls of
+; Text_BlendTilePair from Y = 0); branches into Text_BlendTileRow.
 Text_BlendUpperTiles:
     .i16
     ldy #$0000
@@ -788,7 +804,7 @@ Text_BlendUpperTiles:
     lda #$0E
     bra Text_BlendTileRow
 
-; Merges the lower tiles of the 28 character cells with the pattern.
+; Merges the lower tiles of the 28 character cells with the pattern (from Y = $10).
 Text_BlendLowerTiles:
     .i16
     ldy #$0010
@@ -811,8 +827,9 @@ Text_BlendTileRow:
     bne Text_BlendTileRow
     rts
 
-; Merges two text tiles at uiTileStaging+Y with the pattern at D2:D480+7E:A182:
-; result (into textGlyphRows) = (pattern & ~text) | text. Out: Y advanced 4 tiles.
+; Merges two text tiles (at uiTileStaging+Y and +Y+$20) with the pattern tile at
+; Gfx_TextBlendMasks + swInteriorIndex into textGlyphRows: plane 0 = (pattern & ~text0) |
+; text0, plane 1 = (pattern & ~text0) | text1. Out: Y += $30, X clobbered.
 Text_BlendTilePair:
     .a8
     lda #$08
@@ -867,7 +884,7 @@ Text_BlendTilePair:
     bne @lowerRows
     rts
 
-; 7E:A182 = windowPatterns[windowStyle] * $80 (offset of the pattern tiles).
+; swInteriorIndex = windowPatterns[windowStyle] * $80 (offset of the pattern tiles); Y = $9400.
 Text_GetPatternOffset:
     .i16
     ldy #$9400
@@ -999,12 +1016,13 @@ Text_AddOutline:
     bne @nextGlyph
     rts
 
-; RTS: does nothing. Used as print step 9 (Print_EmptyStep) and called by Menu_RenderTextLine.
+; RTS: does nothing. Called by print step 2 (Print_EmptyStep) and by Menu_RenderTextLine.
 Print_NoOp:
     rts
 
-; Draws the 32 characters of textLineBuffer as 12-byte glyphs from Gfx_DialogueFont into
-; textGlyphRows. An empty row (outside BG mode 5) starts a new line instead (printStep 7).
+; Draws the 32 characters of textLineBuffer as 12-byte glyphs from Gfx_DialogueFont (code -
+; $80) into textGlyphRows. An empty row (outside BG mode 5) starts a new line instead
+; (Print_NewLine, then printStep = 7).
 Text_DrawLineGlyphs:
     lda a:.loword(textColumn)
     .a8
@@ -1057,11 +1075,14 @@ Text_DrawLineGlyphs:
 @done:
     rts
 
-; Builds the next text row in textLineBuffer from the stream: characters, letter pairs
-; (Text_PairTable), $7F line break, codes $53-$5C through Text_CodeHandlers; a sub-string
-; end returns to the saved position. Stops at the end of the row, at a line break, at a
-; page end, or before a byte that is not text. Out: textStreamPtr advanced.
-; DB = the stream bank while reading.
+; Builds the next text row in textLineBuffer (filled with $80 first) from the stream:
+; characters $80-$D2, letter pairs $5F-$7E and $D3-$FF (Text_PairTable), $7F line break,
+; codes $53-$5C through Text_CodeHandlers (X, the buffer position, is kept in textBufferPos
+; so a handler can move it; $53-$57 set dialogueFlags bit 3). Any other code sets
+; menuModeFlags bit 0 and ends a sub-string (back to textSavedStream + 1) or stops before
+; the byte. Also stops at the end of the row (Text_PutChar), at a line break or when the
+; page ended. Out: textStreamPtr advanced, textCharsPlaced = 0. DB = the stream bank while
+; reading, restored at the end.
 Text_BuildLine:
     .i16
     ldx #$0000
@@ -1118,12 +1139,12 @@ Text_BuildLine:
     asl a
     tax
     lda f:Text_PairTable,x
-    sta f:uiScratch
+    sta f:textPairChars
     plx
     sep #$20
     .a8
     jsr Text_PutChar
-    lda f:uiScratch+1
+    lda f:textPairChars+1
 @putChar:
     jsr Text_PutChar
     bra @nextByte
@@ -1150,14 +1171,14 @@ Text_BuildLine:
     .a16
     pha
     txa
-    sta f:uiScratch
+    sta f:textBufferPos
     pla
     and #$00FF
     asl a
     tax
     jsr (.loword(Text_CodeHandlers),x)
     rep #$20
-    lda f:uiScratch
+    lda f:textBufferPos
     tax
     sep #$20
     .a8
@@ -1209,14 +1230,16 @@ Text_EndLine:
     rep #$20
     .a16
     tya
-    sta a:$1D01
+    sta a:textStreamPtr
     sep #$20
     .a8
-    stz a:$A1D0
+    stz a:.loword(textCharsPlaced)
     rts
 
 ; Stores character A at textLineBuffer+X and counts the column. When the row is full,
-; ends it (pops the return address of the caller, Text_BuildLine).
+; branches to Text_LineFull, which drops Text_PutChar's return address so Text_BuildLine
+; ends the row; inside a sub-string it first marks the row full and returns to the saved
+; stream position (textSavedStream + 1).
 Text_PutChar:
     phb
     pha
@@ -1279,8 +1302,9 @@ Text_CodeSpellName:
     jsr Text_EnterTableString
     rts
 
-; Code $57 nn: prints the 12-byte name record nn (7E:CC00 + 12 * nn) through a copy in
-; textNameCopy, saving the stream position. Out: Y = start of the copy, DB = $7E.
+; Code $57 nn: prints the 12-byte name record nn (characterNames + 12 * nn) through a copy in
+; textNameCopy (zero-terminated), saving the stream position in textSavedStream.
+; Out: Y = textStreamPtr = start of the copy, DB = $7E. Uses textRowVramStep as scratch.
 Text_CodeName:
     rep #$20
     .a16
@@ -1342,14 +1366,15 @@ Text_CodeOptions:
     .a16
     rts
 
-; Code $59 nn [col]: continues at column nn of the row. A 16-bit.
+; Code $59 nn [col]: continues at column nn of the row (textColumn and textBufferPos, the
+; buffer position Text_BuildLine reloads into X). A 16-bit.
 Text_CodeColumn:
     lda a:$0000,y
     iny
     .a16
     and #$00FF
     sta f:textColumn
-    sta f:uiScratch
+    sta f:textBufferPos
     rts
 
 ; Code $5C nn [col_b]: as $59 (Text_SetColumn).
@@ -1418,7 +1443,7 @@ Text_CodeChoose:
     plx
     rts
 
-; textColumn = A (the column to continue at). DB saved.
+; textColumn = textBufferPos = A (the column to continue at). DB saved.
 Text_SetColumn:
     phb
     pha
@@ -1428,12 +1453,13 @@ Text_SetColumn:
     plb
     pla
     sta a:.loword(textColumn)
-    sta a:.loword(uiScratch)
+    sta a:.loword(textBufferPos)
     plb
     rts
 
-; Redirects the stream to entry choiceSlotPtr + 2 * nn of the CA:0000 pointer table,
-; saving the position after the operand in textSavedStream. Out: Y = new offset, DB = $CA.
+; Redirects the stream to entry choiceSlotPtr + 2 * nn of the EventScripts_High pointer
+; table (CA:0000), saving the operand position in textSavedStream (Text_BuildLine resumes
+; at +1). Out: Y = new offset, DB = $CA (textStreamPtr+2 is not changed).
 Text_EnterTableString:
     rep #$20
     .a16
@@ -1466,8 +1492,9 @@ Window_SetUploadSize:
     plp
     rts
 
-; Resets the print cursor: textVramAddr = $4910 (sprite window $65A0/$6590), textNextTile
-; = $122 ($1E0 for the gold window), cursor = window origin, textLine = 0, printStep = 0.
+; Resets the print cursor: textVramAddr = $4910 (sprite window $65A0 one-line / $6590),
+; textNextTile = $122 ($1E0 for the gold window), cursor = window origin, textLine = 0,
+; printStep = 0; falls through into Print_ResetLine.
 Print_ResetCursor:
     .i16
     ldx #$4910
@@ -1496,7 +1523,8 @@ Print_ResetCursor:
     stz a:.loword(textLine)
     stz a:.loword(printStep)
 
-; Resets the per-line state (textPlaceIndex, textTileSource = $9000, ...).
+; Resets the per-line state: textPlaceIndex and swRowFlags = 0, textTileSource =
+; textGlyphRows, and the write-only cells printWidthUnused, printUnusedA/B.
 Print_ResetLine:
     stz a:.loword(textPlaceIndex)
     stz a:.loword(swRowFlags)
@@ -1512,8 +1540,8 @@ Print_ResetLine:
     sta a:.loword(printUnusedA)
     rts
 
-; Converts the gold (7E:CC6A, 4 bytes) to decimal (C7:54DB) and points the stream at the
-; encoded string in goldText.
+; Copies the 4 bytes of gold to goldDigits, converts them to decimal (Gold_ToDecimal),
+; encodes the digits (Text_FormatGoldDigits) and points textStreamPtr at goldText (bank $7E).
 Text_BuildGoldString:
     .i16
     ldy #$0000
@@ -1541,8 +1569,8 @@ Text_BuildGoldString:
     sta f:textStreamPtr+2
     rts
 
-; Encodes the 6 goldDigits into goldText (leading zeros as spaces, digits $B5+) and appends
-; the zero-terminated suffix at C7:7B6A.
+; Encodes the 6 goldDigits into goldText (leading zeros as spaces $80, at least one digit,
+; digits $B5+) and appends the zero-terminated suffix at Text_StatusScreen+798.
 Text_FormatGoldDigits:
     .i16
     ldy #$0000
@@ -1633,8 +1661,9 @@ Dialogue_ChoiceStep:
     jsr (.loword(Choice_Steps),x)
     rts
 
-; Choice step 0: finds the controller that triggered the event (bit 7 of controllerCharMask,
-; controller 0 if none), stores its pad offset in 7E:A182, highlights choice 0.
+; Choice step 0: finds the controller that triggered the event (the highest of the three
+; controllerCharMask bytes with bit 7, controller 0 if none), stores its joypad offset
+; (2 * controller) in swInteriorIndex, highlights choice 0 and clears menuPollTimer.
 Choice_Init:
     .i16
     ldx #$0003
@@ -1656,7 +1685,7 @@ Choice_Init:
     stx a:.loword(swInteriorIndex)
     stz a:.loword(choiceHighlight)
     jsr Choice_ToggleHighlight
-    stz a:.loword(ram_7EA201)
+    stz a:.loword(menuPollTimer)
     inc a:.loword(choiceStep)
     rts
 
@@ -1665,8 +1694,9 @@ Choice_Wait:
     jsr Choice_ReadInput
     rts
 
-; Choice step 2: sets dialogueRequests bit 7 (the stream continues at choiceSlotPtr), ends
-; the choice and closes the window (dialogueCode = [close]).
+; Choice step 2: sets dialogueRequests bit 7 (the stream continues at choiceSlotPtr), clears
+; the input latch (dialogueWindowFlags bit 1), ends the choice and closes the window
+; (dialogueCode = [close]).
 Choice_Finish:
     phb
     .a8
@@ -1684,8 +1714,9 @@ Choice_Finish:
     sta a:.loword(dialogueCode)
     rts
 
-; Reads the triggering controller's pad (high byte, once per press, latched in
-; dialogueWindowFlags bit 1): exactly B = confirm, Y = cancel, Left / Right = move.
+; Reads the triggering controller's pad (high byte of joypadHeld, once per press, latched in
+; dialogueWindowFlags bit 1): exactly B = confirm, Y = cancel, Left / Right = move. Each
+; handler is called with the Z flag of its compare and keeps A.
 Choice_ReadInput:
     sep #$10
     .i8
@@ -1809,8 +1840,9 @@ Choice_MoveRight:
 @done:
     rts
 
-; Toggles the highlight of choice choiceHighlight: flips palette bit $08 of the tilemap
-; entries between its start and end column on both rows of textLine; cursor sound.
+; Toggles the highlight of choice choiceHighlight: flips bit 3 of the high byte (palette) of the
+; windowTilemap entries from its start column (choiceStartColumn) to its end column on both
+; tile rows of textLine; requests the tilemap upload ($44); cursor sound.
 Choice_ToggleHighlight:
     jsr Ui_PlayCursorSound
     .a8
@@ -1819,12 +1851,12 @@ Choice_ToggleHighlight:
     lda a:.loword(choiceHighlight)
     tax
     lda a:.loword(choiceColumns),x
-    sta a:.loword(uiScratch)
+    sta a:.loword(choiceStartColumn)
     lda a:.loword(choiceColumns+1),x
     sec
-    sbc a:.loword(uiScratch)
+    sbc a:.loword(choiceStartColumn)
     tay
-    stz a:.loword(uiScratch+1)
+    stz a:.loword(choiceStartColumn+1)
     lda a:.loword(textLine)
     rep #$20
     .a16
@@ -1833,8 +1865,8 @@ Choice_ToggleHighlight:
     clc
     adc #$0044
     clc
-    adc a:.loword(uiScratch)
-    adc a:.loword(uiScratch)
+    adc a:.loword(choiceStartColumn)
+    adc a:.loword(choiceStartColumn)
     tax
     sep #$20
     .a8
@@ -1933,7 +1965,8 @@ Window_PutTile:
     rts
 
 ; Vblank part of the dialogue engine: uploads pending tiles and the window tilemap
-; (DMA channel 7) and clears their request bits. JSL, returns RTL; DB = 0.
+; (DMA channel 7), then clears dialogueRequests bits 1-4 and 6 (bits 1, 3, 4, 6 in BG
+; mode 7). JSL, returns RTL; DB = 0 inside, P and DB preserved.
 Dialogue_UploadVram:
     php
     sep #$20
@@ -1959,8 +1992,10 @@ Dialogue_UploadVram:
     plp
     rtl
 
-; Uploads the window tilemap when requested (dialogueRequests bit 6): windowTilemap to
-; VRAM $5820, or uiTileStaging to $5800 (dialogueDmaFlags bit 0), dialogueTilemapSize bytes.
+; Uploads the window tilemap (not in BG mode 7): first clears it in VRAM when dialogueDmaFlags
+; bit 3 (Dialogue_ClearTilemapVram); then, when dialogueRequests bit 6, DMAs
+; dialogueTilemapSize bytes of windowTilemap to VRAM $5820, or of uiTileStaging to $5800
+; (dialogueDmaFlags bit 0), and clears request bits 1 and 6. DB = 0.
 Dialogue_UploadTilemap:
     lda a:dialogueBgMode
     .a8
@@ -1981,11 +2016,11 @@ Dialogue_UploadTilemap:
     beq @windowTilemap
     ldx #$5800
     stx a:VMADDL
-    ldx #$9400
+    ldx #.loword(uiTileStaging)
     bra @startDma
 @windowTilemap:
     stx a:VMADDL
-    ldx #$9C00
+    ldx #.loword(windowTilemap)
 @startDma:
     stx a:A1TL7
     ldx a:dialogueTilemapSize
@@ -2005,7 +2040,9 @@ Dialogue_UploadTilemap:
 @done:
     rts
 
-; Clears the window tilemap in VRAM (fixed-source DMA of a zero word to $5820).
+; Clears the window tilemap in VRAM (fixed-source DMA of the zero word stored at
+; textGlyphRows, dialogueTilemapSize bytes to $5820); clears request bit 6 (and bit 5 unless
+; the gold window is open) and dialogueDmaFlags bit 3. DB = 0.
 Dialogue_ClearTilemapVram:
     lda f:dialogueWindowFlags
     .a8
@@ -2025,7 +2062,7 @@ Dialogue_ClearTilemapVram:
     stx a:VMADDL
     lda #$0000
     sta f:textGlyphRows
-    lda #$9000
+    lda #.loword(textGlyphRows)
     sta a:A1TL7
     lda a:dialogueTilemapSize
     sta a:DASL7
@@ -2041,7 +2078,8 @@ Dialogue_ClearTilemapVram:
     sta a:MDMAEN
     rts
 
-; Uploads pending tiles (dialogueRequests bit 1) and the credits tiles (dialogueDmaFlags bit 2).
+; Uploads the credits tiles (dialogueDmaFlags bit 2) and the pending tiles (dialogueRequests
+; bit 1, then clears request bits 1 and 3). DB = 0.
 Dialogue_UploadTiles:
     lda a:dialogueDmaFlags
     .a8
@@ -2068,7 +2106,7 @@ Dialogue_UploadTileRowsMode7:
     cmp #$07
     bne @done
     .i16
-    ldy #$9400
+    ldy #.loword(uiTileStaging)
     ldx a:dialogueTileVram
     lda #$02
 @uploadRow:
@@ -2119,7 +2157,7 @@ Dialogue_UploadTileBlock:
     lda #$18
     sta a:BBAD7
     .i16
-    ldx #$9400
+    ldx #.loword(uiTileStaging)
     stx a:A1TL7
     lda #$7E
     sta a:A1B7
@@ -2128,8 +2166,9 @@ Dialogue_UploadTileBlock:
 @done:
     rts
 
-; Uploads the staff-roll text tiles (requested by CC:0900 via dialogueDmaFlags bit 2):
-; $100 bytes to VRAM $7440 and a fixed fill of $100 bytes to $7540.
+; Uploads the staff-roll tiles staged by Credits_LoadTiles (dialogueDmaFlags bit 2, cleared
+; here): $100 bytes of uiTileStaging to VRAM $7440, then a fixed-source fill of $100 bytes
+; from 7E:9500 to $7540; falls through into Ui_StartVramDma256 for the second DMA. DB = 0.
 Dialogue_UploadCreditsTiles:
     lda f:dialogueDmaFlags
     .a8
@@ -2140,7 +2179,7 @@ Dialogue_UploadCreditsTiles:
     stx a:VMADDL
     lda #$01
     sta a:DMAP7
-    ldx #$9400
+    ldx #.loword(uiTileStaging)
     stx a:A1TL7
     jsr Ui_StartVramDma256
     ldx #$7540
@@ -2164,12 +2203,16 @@ Ui_StartVramDma256:
     sta a:MDMAEN
     rts
 
-; Runs a full-screen menu (BG mode 5) until it is left. JSL, returns RTL.
+; Runs a full-screen menu (BG mode 5) until it is left. JSL, returns RTL; P, DB, D preserved.
 ; In: A = menu mode (Menu_ModeStates: 0 naming, 6 file screen, 7 save, 1-5 from the ring
-; menu), X = argument (character to name) -> menuArgument. Installs Menu_Nmi, polls the
-; buttons every 4 frames (Menu_DispatchButtons) and changes state when a handler sets
-; menuFlags bit 0 (menuNextState, $FF = leave). Restores the NMI vector, dialogueBgMode = 1 and
-; menuCharacter on exit. D = 0.
+; menu), X (16-bit) = argument (character to name) -> menuArgument. Per state: fade out,
+; Menu_EnterState and the state's Menu_StateInits routine, NMI on, fade in; then each frame
+; the vblank uploads, idle counter and blinking, and every 4 frames (menuPollTimer) the
+; buttons (Menu_DispatchButtons). Changes state when a handler sets menuFlags bit 0
+; (menuNextState, $FF = leave). On leaving: close sound (not after save-confirm or naming),
+; tilemap cleared, NMI vector restored, dialogueBgMode = 1, windowKind, dialogueRequests and
+; dialogueFlags = 0, menuCharacter restored; with eventFlags+246 set also calls C7:D000
+; (SetupFrames_C7+2827). D = 0 inside.
 Menu_RunScreen:
     php
     phb
@@ -2250,7 +2293,7 @@ Menu_RunScreen:
     lda a:.loword(menuState)
     cmp #MENU_STATE_SAVE_CONFIRM
     beq @restoreScreen
-    cmp #$03
+    cmp #MENU_STATE_NAMING
     beq @restoreScreen
     lda #UI_SFX_CLOSE
     jsr Ui_PlaySoundEffect
@@ -2274,7 +2317,7 @@ Menu_RunScreen:
     lda #$01
     sta f:dialogueBgMode
     lda #WINDOW_KIND_DIALOGUE
-    sta f:fileListSlot
+    sta f:windowKind
     sta f:dialogueRequests
     sta f:dialogueFlags
     lda a:.loword(menuSavedCharacter)
@@ -2289,7 +2332,8 @@ Menu_RunScreen:
     rtl
 
 ; Vblank uploads of the menu: tilemap (or the window preview in the window-edit state)
-; when menuFlags bit 1, OAM and CGRAM colour $1E when bit 2.
+; when menuFlags bit 1; OAM and CGRAM colour $1E (windowPreviewColour) when bit 2. Clears
+; both bits.
 Menu_UploadPending:
     .a8
     lda #$02
@@ -2453,8 +2497,9 @@ Menu_ClearTimers:
     stz a:.loword(menuPollTimer)
     rts
 
-; Loads the menu graphics: $400 bytes C7:FC00 -> VRAM $4000, 32 colours C7:FBE0 -> CGRAM
-; $20, and $800 bytes built from C7:77E5 -> VRAM $4800.
+; Loads the menu graphics: $400 bytes Gfx_MenuBgTiles -> VRAM $4000, $20 bytes (16
+; colours) Pal_Menu -> CGRAM colour $20, and $800 bytes built in menuTilemap from 8 x 8
+; copies of Menu_FileTileStrip (Menu_CopyTileStrip) -> VRAM $4800.
 Menu_LoadGraphics:
     rep #$20
     .a16
@@ -2480,7 +2525,7 @@ Menu_LoadGraphics:
     sta a:.loword(uiLoopCount2)
 @nextBand:
     lda #$08
-    sta a:.loword(uiTemp)
+    sta a:.loword(tileStripsLeft)
 @nextStrip:
     phy
     jsr Menu_CopyTileStrip
@@ -2492,7 +2537,7 @@ Menu_LoadGraphics:
     tay
     sep #$20
     .a8
-    dec a:.loword(uiTemp)
+    dec a:.loword(tileStripsLeft)
     bne @nextStrip
     rep #$20
     .a16
@@ -2510,7 +2555,7 @@ Menu_LoadGraphics:
     sta f:VMADDL
     lda #$0800
     sta a:.loword(uiDmaSize)
-    lda #$9000
+    lda #.loword(menuTilemap)
     sta a:.loword(uiDmaSource)
     sep #$20
     .a8
