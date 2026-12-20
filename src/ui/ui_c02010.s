@@ -1004,7 +1004,7 @@ Menu_DmaCgram:
     sta f:MDMAEN
     rts
 
-; Widget 2: tile block data_C777C7 at the record's position word with the record's third byte
+; Widget 2: tile block Menu_AttrBlock at the record's position word with the record's third byte
 ; as menuBlockAttr (cleared afterwards). Y += 3.
 Menu_WidgetBlockWithAttr:
     ldx a:$0000,y
@@ -1014,7 +1014,7 @@ Menu_WidgetBlockWithAttr:
     iny
     phy
     .i16
-    ldy #.loword(data_C777C7)
+    ldy #.loword(Menu_AttrBlock)
     sta f:menuBlockAttr
     jsr Menu_DrawTileBlock
     .a8
@@ -1023,7 +1023,7 @@ Menu_WidgetBlockWithAttr:
     ply
     rts
 
-; Widget 3: tile block data_C77703, or data_C77765 when the controller whose
+; Widget 3: tile block Menu_ControllerBlock, or Menu_ControllerModeBlock when the controller whose
 ; controllerCharMask equals menuCharacter + 1 has controllerConfig bits 0-1 set. Y += 2.
 Menu_WidgetControllerBlock:
     ldx a:$0000,y
@@ -1031,7 +1031,7 @@ Menu_WidgetControllerBlock:
     iny
     phy
     .i16
-    ldy #.loword(data_C77703)
+    ldy #.loword(Menu_ControllerBlock)
     phx
     lda f:menuCharacter
     inc a
@@ -1047,7 +1047,7 @@ Menu_WidgetControllerBlock:
     .a8
     and #$03
     beq @drawBlock
-    ldy #.loword(data_C77765)
+    ldy #.loword(Menu_ControllerModeBlock)
 @drawBlock:
     plx
     jsr Menu_DrawTileBlock
@@ -1075,7 +1075,7 @@ Menu_WidgetMagicLevelsBlock:
     iny
     phy
     .i16
-    ldy #.loword(data_C776E3)
+    ldy #.loword(Menu_MagicLevelsBlock)
     jsr Menu_DrawTileBlock
     ply
     rts
@@ -1088,12 +1088,12 @@ Menu_WidgetWeaponLevelsBlock:
     iny
     phy
     .i16
-    ldy #.loword(data_C776D1)
+    ldy #.loword(Menu_WeaponLevelsBlock)
     jsr Menu_DrawTileBlock
     ply
     rts
 
-; Widget 7: the option picture of the controller screen: tile block data_C776F5 at the record's
+; Widget 7: the option picture of the controller screen: tile block Menu_OptionPictureBlock at the record's
 ; position word (Y += 2); also called by Menu_DrawOptionPictureFar.
 Menu_WidgetOptionPicture:
     ldx a:$0000,y
@@ -1101,7 +1101,7 @@ Menu_WidgetOptionPicture:
     iny
     phy
     .i16
-    ldy #.loword(data_C776F5)
+    ldy #.loword(Menu_OptionPictureBlock)
     jsr Menu_DrawTileBlock
     ply
     rts
@@ -1114,7 +1114,7 @@ Menu_WidgetSliderTrack:
     iny
     phy
     .i16
-    ldy #.loword(data_C777D1)
+    ldy #.loword(Menu_SliderTrackBlock)
     jsr Menu_DrawTileBlock
     ply
     rts

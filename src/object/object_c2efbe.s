@@ -8,10 +8,11 @@
 
 .export GreatViper_ReleaseTargetQuiet, WallFaceCaster_RightAttacks, WallFaceCaster_LeftAttacks
 .export WallFaceOverlay_LeftEyeFrames, WallFaceOverlay_LeftAnims, WallFaceOverlay_RightEyeFrames
-.export WallFaceOverlay_RightAnims, Dragon_Record, data_C2F02C, data_C2F02E, data_C2F030
-.export data_C2F032, data_C2F034, data_C2F036, data_C2F038, data_C2F03A, data_C2F03D, data_C2F040
-.export data_C2F043, data_C2F046, data_C2F049, data_C2F04C, data_C2F04E, data_C2F050, data_C2F052
-.export data_C2F054, Setup_PaletteRowData
+.export WallFaceOverlay_RightAnims, Dragon_Record, Dragon_IdleList01, Dragon_IdleList02
+.export Dragon_TurnList, Dragon_IdleList03, Dragon_IdleList04, Dragon_IdleList05, Dragon_IdleList06
+.export Dragon_AttackList01, Dragon_AttackList02, Dragon_AttackList03, Dragon_AttackList04
+.export Dragon_AttackList05, Dragon_AttackList06, Dragon_AttackList07, Dragon_AttackList08
+.export Dragon_AttackList09, Dragon_AttackList10, Dragon_AttackList11, Setup_PaletteRowData
 
 ; Lets the swallowed character targetSlot go without a reaction: flinchTimer = 1, displayFlags bit 7
 ; cleared (the tail of GreatViper_ReleaseTarget). M = 8 inside, 16 on return.
@@ -81,7 +82,7 @@ Dragon_Record:
     .addr .loword(Dragon_OnDeath)
     .incbin "assets/setup/actions_c.bin", $16, $4
 
-data_C2F026:
+Unused_Dragon_List01:
     .incbin "assets/setup/actions_c.bin", $1A, $2
 
 Dragon_StartList:
@@ -90,58 +91,58 @@ Dragon_StartList:
 Dragon_HitList:
     .incbin "assets/setup/actions_c.bin", $1E, $2
 
-data_C2F02C:
+Dragon_IdleList01:
     .incbin "assets/setup/actions_c.bin", $20, $2
 
-data_C2F02E:
+Dragon_IdleList02:
     .incbin "assets/setup/actions_c.bin", $22, $2
 
-data_C2F030:
+Dragon_TurnList:
     .incbin "assets/setup/actions_c.bin", $24, $2
 
-data_C2F032:
+Dragon_IdleList03:
     .incbin "assets/setup/actions_c.bin", $26, $2
 
-data_C2F034:
+Dragon_IdleList04:
     .incbin "assets/setup/actions_c.bin", $28, $2
 
-data_C2F036:
+Dragon_IdleList05:
     .incbin "assets/setup/actions_c.bin", $2A, $2
 
-data_C2F038:
+Dragon_IdleList06:
     .incbin "assets/setup/actions_c.bin", $2C, $2
 
-data_C2F03A:
+Dragon_AttackList01:
     .incbin "assets/setup/actions_c.bin", $2E, $3
 
-data_C2F03D:
+Dragon_AttackList02:
     .incbin "assets/setup/actions_c.bin", $31, $3
 
-data_C2F040:
+Dragon_AttackList03:
     .incbin "assets/setup/actions_c.bin", $34, $3
 
-data_C2F043:
+Dragon_AttackList04:
     .incbin "assets/setup/actions_c.bin", $37, $3
 
-data_C2F046:
+Dragon_AttackList05:
     .incbin "assets/setup/actions_c.bin", $3A, $3
 
-data_C2F049:
+Dragon_AttackList06:
     .incbin "assets/setup/actions_c.bin", $3D, $3
 
-data_C2F04C:
+Dragon_AttackList07:
     .incbin "assets/setup/actions_c.bin", $40, $2
 
-data_C2F04E:
+Dragon_AttackList08:
     .incbin "assets/setup/actions_c.bin", $42, $2
 
-data_C2F050:
+Dragon_AttackList09:
     .incbin "assets/setup/actions_c.bin", $44, $2
 
-data_C2F052:
+Dragon_AttackList10:
     .incbin "assets/setup/actions_c.bin", $46, $2
 
-data_C2F054:
+Dragon_AttackList11:
     .incbin "assets/setup/actions_c.bin", $48, $2
 
 Dragon_ActionTable:
@@ -196,12 +197,12 @@ Dragon_ActionTable:
 
 Dragon_Action00:
     .incbin "assets/setup/actions_c.bin", $AA, $5
-    .addr .loword(data_C2F0C1)
+    .addr .loword(Dragon_ActionTail00)
 
 Dragon_Action01:
     .incbin "assets/setup/actions_c.bin", $B1, $4
 
-data_C2F0C1:
+Dragon_ActionTail00:
     .incbin "assets/setup/actions_c.bin", $B5, $4
     .addr .loword(Dragon_Hover)
     .incbin "assets/setup/actions_c.bin", $BB, $1
@@ -220,44 +221,44 @@ Dragon_Action03:
 
 Dragon_Action04:
     .incbin "assets/setup/actions_c.bin", $D0, $8
-    .addr .loword(data_C2F115)
+    .addr .loword(Dragon_ActionTail04)
 
 Dragon_Action06:
     .incbin "assets/setup/actions_c.bin", $DA, $8
-    .addr .loword(data_C2F115)
+    .addr .loword(Dragon_ActionTail04)
 
 Dragon_Action08:
     .incbin "assets/setup/actions_c.bin", $E4, $8
-    .addr .loword(data_C2F115)
+    .addr .loword(Dragon_ActionTail04)
 
 Dragon_Action0A:
     .incbin "assets/setup/actions_c.bin", $EE, $8
-    .addr .loword(data_C2F115)
+    .addr .loword(Dragon_ActionTail04)
 
 Dragon_Action0B:
     .incbin "assets/setup/actions_c.bin", $F8, $8
-    .addr .loword(data_C2F115)
+    .addr .loword(Dragon_ActionTail04)
 
 Dragon_Action0C:
     .incbin "assets/setup/actions_c.bin", $102, $7
 
-data_C2F115:
+Dragon_ActionTail04:
     .incbin "assets/setup/actions_c.bin", $109, $9
     .addr .loword(Dragon_Hover)
     .incbin "assets/setup/actions_c.bin", $114, $1
 
 Dragon_Action0D:
     .incbin "assets/setup/actions_c.bin", $115, $4
-    .addr .loword(data_C2F130)
+    .addr .loword(Dragon_ActionTail0D)
 
 Dragon_Action0E:
     .incbin "assets/setup/actions_c.bin", $11B, $4
-    .addr .loword(data_C2F130)
+    .addr .loword(Dragon_ActionTail0D)
 
 Dragon_Action0F:
     .incbin "assets/setup/actions_c.bin", $121, $3
 
-data_C2F130:
+Dragon_ActionTail0D:
     .incbin "assets/setup/actions_c.bin", $124, $4
     .addr .loword(Dragon_Hover)
     .incbin "assets/setup/actions_c.bin", $12A, $4

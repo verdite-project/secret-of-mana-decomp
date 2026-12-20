@@ -10,39 +10,42 @@
 .export AttackAnim_ByMonsterType, Anim_CharFrameLists, FrameList_Set1, FrameList_Set2
 .export FrameList_Set3, FrameList_Set4, FrameList_Set5, FrameList_Set6, FrameList_Set7
 .export Anim_CharAttackTables, AttackTable_Sword, AttackTable_Boomerang, AttackTable_TypeE0
-.export AnimTable_Type20, AnimTable_TypeE0, AnimTable_Type90, AnimTable_Type91, AnimTable_Type92
+.export AnimTable_ShadowX3, AnimTable_TypeE0, AnimTable_Type90, AnimTable_Type91, AnimTable_Type92
 .export AnimTable_Type93, AnimTable_Type94, AnimTable_Type95, AnimTable_Type96, AnimTable_Type97
-.export AnimTable_TypeD8, AnimTable_TypeDB, AnimTable_TypeDF, AnimTable_Type55, AnimTable_TypeD0
+.export AnimTable_TypeD8, AnimTable_TypeDB, AnimTable_TypeDF, AnimTable_CrystalOrb, AnimTable_TypeD0
 .export AnimTable_Type54, AnimTable_TypeBE, AnimTable_TypeD9, AnimTable_TypeDA, AnimTable_TypeD4
 .export AnimTable_TypeD5, AnimTable_TypeD6, AnimTable_TypeD3, AnimTable_Type98, AnimTable_TypeF0
 .export AnimTable_Type88, AnimTable_TypeF3, AnimTable_Type84, AnimTable_Type9B, AnimTable_TypeA8
 .export AnimTable_TypeB0, AnimTable_TypeA7, AnimTable_TypeB1, AnimTable_Type99, AnimTable_Type9D
 .export AnimTable_TypeA2, AnimTable_TypeA3, AnimTable_TypeCE, AnimTable_TypeCF, AnimTable_TypeAD
 .export AnimTable_TypeB4, AnimTable_TypeBA, AnimTable_TypeCC, AnimTable_TypeB5, AnimTable_TypeA4
-.export AnimTable_TypeC4, AnimTable_Type9E, AnimTable_Type89, Anim_FrameLists, FrameList_Type04
-.export FrameList_Type33, FrameList_Type45, FrameList_Type0A, FrameList_Type01, FrameList_Type28
-.export FrameList_Type25, FrameList_Type18, FrameList_Type3A, FrameList_Type22, FrameList_Type21
-.export FrameList_Type07, FrameList_Type13, FrameList_Type0F, FrameList_Type05, FrameList_Type09
-.export FrameList_Type08, FrameList_Type06, FrameList_Type39, FrameList_Type3B, FrameList_Type26
-.export FrameList_Type3E, FrameList_Type10, FrameList_Type23, FrameList_Type0D, FrameList_Type02
-.export FrameList_Type2D, FrameList_Type16, FrameList_Type48, FrameList_Type03, FrameList_Type17
-.export FrameList_Type00, FrameList_Type0C, FrameList_Type24, FrameList_Type32, FrameList_Type37
-.export FrameList_Type34, FrameList_Type19, FrameList_Type1F, FrameList_Type1B, FrameList_Type12
-.export FrameList_TypeEA, FrameList_TypeF9, Anim_MonsterTables, AnimTable_Type02, AnimTable_Type04
-.export AnimTable_Type0A, AnimTable_Type39, AnimTable_Type05, AnimTable_Type00, AnimTable_Type24
-.export AnimTable_Type26, AnimTable_Type21, AnimTable_Type0F, AnimTable_Type17, AnimTable_Type18
-.export AnimTable_Type10, AnimTable_Type07, AnimTable_Type01, AnimTable_Type09, AnimTable_Type1B
-.export AnimTable_Type0D, AnimTable_Type37, AnimTable_Type16, AttackTable_Type00, AttackTable_Type02
-.export AttackTable_Type08, AttackTable_Type3B, AttackTable_Type03, AttackTable_Type0C
-.export AttackTable_Type21, AttackTable_Type34, AttackTable_Type04, AttackTable_Type10
-.export AttackTable_Type45, AttackTable_Type12, AttackTable_Type19, AttackTable_Type26
-.export AttackTable_Type23, AttackTable_Type01, AttackTable_Type15, AttackTable_Type0A
-.export AttackTable_Type18, AttackTable_Type1B, AttackTable_Type17, AttackTable_Type3A
-.export AttackTable_Type22, AttackTable_Type13, AttackTable_Type09, AttackTable_Type39
-.export AttackTable_Type16, AttackTable_Type28, AttackTable_Type25, AttackTable_Type0F
-.export AttackTable_Type06, AttackTable_Type24, AttackTable_Type37, AttackTable_Type1F
-.export AttackTable_Type07, AttackTable_Type05, AttackTable_Type0D, AttackTable_Type2D
-.export AttackTable_Type48, AttackTable_Type32, AttackTable_Type33, AttackTable_Type3E
+.export AnimTable_TypeC4, AnimTable_Type9E, AnimTable_Type89, Anim_FrameLists, FrameList_Lullabud
+.export FrameList_WeepyEye, FrameList_Basilisk, FrameList_Blat, FrameList_BuzzBee
+.export FrameList_Eggatrice, FrameList_MadMallard, FrameList_SteamedCrab, FrameList_FierceHead
+.export FrameList_TomatoMan, FrameList_EvilSword, FrameList_EyeSpy, FrameList_KimonoBird
+.export FrameList_DarkFunk, FrameList_Iffish, FrameList_Specter, FrameList_GreenDrop
+.export FrameList_KidGoblin, FrameList_Marmablue, FrameList_GriffinHand, FrameList_Emberman
+.export FrameList_ArmoredMan, FrameList_Crawler, FrameList_MysticBook, FrameList_PolterChair
+.export FrameList_Mushboom, FrameList_MimicBox, FrameList_Pebbler, FrameList_DarkNinja
+.export FrameList_ChobinHood, FrameList_PumpkinBomb, FrameList_Rabite, FrameList_WaterThug
+.export FrameList_SandStinger, FrameList_SpiderLegs, FrameList_Imp, FrameList_Shellblast
+.export FrameList_ChessKnight, FrameList_Werewolf, FrameList_Howler, FrameList_Zombie
+.export FrameList_TypeEA, FrameList_TypeF9, Anim_MonsterTables, AnimTable_Mushboom
+.export AnimTable_Lullabud, AnimTable_Blat, AnimTable_Marmablue, AnimTable_Iffish, AnimTable_Rabite
+.export AnimTable_SandStinger, AnimTable_Emberman, AnimTable_EvilSword, AnimTable_DarkFunk
+.export AnimTable_PumpkinBomb, AnimTable_SteamedCrab, AnimTable_Crawler, AnimTable_EyeSpy
+.export AnimTable_BuzzBee, AnimTable_Specter, AnimTable_Howler, AnimTable_PolterChair, AnimTable_Imp
+.export AnimTable_Pebbler, AttackTable_Rabite, AttackTable_Mushboom, AttackTable_GreenDrop
+.export AttackTable_GriffinHand, AttackTable_ChobinHood, AttackTable_WaterThug
+.export AttackTable_EvilSword, AttackTable_Shellblast, AttackTable_Lullabud, AttackTable_Crawler
+.export AttackTable_Basilisk, AttackTable_Zombie, AttackTable_ChessKnight, AttackTable_Emberman
+.export AttackTable_MysticBook, AttackTable_BuzzBee, AttackTable_NemesisOwl, AttackTable_Blat
+.export AttackTable_SteamedCrab, AttackTable_Howler, AttackTable_PumpkinBomb, AttackTable_FierceHead
+.export AttackTable_TomatoMan, AttackTable_KimonoBird, AttackTable_Specter, AttackTable_Marmablue
+.export AttackTable_Pebbler, AttackTable_Eggatrice, AttackTable_MadMallard, AttackTable_DarkFunk
+.export AttackTable_KidGoblin, AttackTable_SandStinger, AttackTable_Imp, AttackTable_Werewolf
+.export AttackTable_EyeSpy, AttackTable_Iffish, AttackTable_PolterChair, AttackTable_MimicBox
+.export AttackTable_DarkNinja, AttackTable_SpiderLegs, AttackTable_WeepyEye, AttackTable_ArmoredMan
 .export AnimTable_TypeEA, AnimTable_TypeF9, AnimTable_TypeFA, AnimTable_TypeFB, AnimTable_TypeFC
 .export AnimTable_TypeFD, AnimTable_TypeFE, AnimTable_TypeFF, Gfx_EffectDigitTiles
 .export Gfx_MirroredObjectTiles, Anim_ColorSets
@@ -1115,7 +1118,7 @@ AttackTable_TypeE0:
     .addr .loword(Anim_Scripts+1538)
     .addr .loword(Anim_Scripts+1547)
 
-AnimTable_Type20:
+AnimTable_ShadowX3:
     .addr .loword(Anim_Scripts+2)
     .addr .loword(Anim_Scripts+15)
     .addr .loword(Anim_Scripts+28)
@@ -1473,7 +1476,7 @@ AnimTable_TypeDF:
     .addr .loword(Anim_Scripts+10073)
     .addr .loword(Anim_Scripts+10064)
 
-AnimTable_Type55:
+AnimTable_CrystalOrb:
     .addr .loword(Anim_Scripts+10129)
     .addr .loword(Anim_Scripts+10129)
     .addr .loword(Anim_Scripts+10129)
@@ -2100,127 +2103,127 @@ AnimTable_Type89:
 Anim_FrameLists:
     .incbin "assets/anim/frame_lists.bin", $0, $1C
 
-FrameList_Type04:
+FrameList_Lullabud:
     .incbin "assets/anim/frame_lists.bin", $1C, $32
 
-FrameList_Type33:
+FrameList_WeepyEye:
     .incbin "assets/anim/frame_lists.bin", $4E, $66
 
-FrameList_Type45:
+FrameList_Basilisk:
     .incbin "assets/anim/frame_lists.bin", $B4, $22
 
-FrameList_Type0A:
+FrameList_Blat:
     .incbin "assets/anim/frame_lists.bin", $D6, $1A
 
-FrameList_Type01:
+FrameList_BuzzBee:
     .incbin "assets/anim/frame_lists.bin", $F0, $34
 
-FrameList_Type28:
+FrameList_Eggatrice:
     .incbin "assets/anim/frame_lists.bin", $124, $22
 
-FrameList_Type25:
+FrameList_MadMallard:
     .incbin "assets/anim/frame_lists.bin", $146, $76
 
-FrameList_Type18:
+FrameList_SteamedCrab:
     .incbin "assets/anim/frame_lists.bin", $1BC, $58
 
-FrameList_Type3A:
+FrameList_FierceHead:
     .incbin "assets/anim/frame_lists.bin", $214, $46
 
-FrameList_Type22:
+FrameList_TomatoMan:
     .incbin "assets/anim/frame_lists.bin", $25A, $24
 
-FrameList_Type21:
+FrameList_EvilSword:
     .incbin "assets/anim/frame_lists.bin", $27E, $1A
 
-FrameList_Type07:
+FrameList_EyeSpy:
     .incbin "assets/anim/frame_lists.bin", $298, $58
 
-FrameList_Type13:
+FrameList_KimonoBird:
     .incbin "assets/anim/frame_lists.bin", $2F0, $24
 
-FrameList_Type0F:
+FrameList_DarkFunk:
     .incbin "assets/anim/frame_lists.bin", $314, $3E
 
-FrameList_Type05:
+FrameList_Iffish:
     .incbin "assets/anim/frame_lists.bin", $352, $9C
 
-FrameList_Type09:
+FrameList_Specter:
     .incbin "assets/anim/frame_lists.bin", $3EE, $1C
 
-FrameList_Type08:
+FrameList_GreenDrop:
     .incbin "assets/anim/frame_lists.bin", $40A, $40
 
-FrameList_Type06:
+FrameList_KidGoblin:
     .incbin "assets/anim/frame_lists.bin", $44A, $5C
 
-FrameList_Type39:
+FrameList_Marmablue:
     .incbin "assets/anim/frame_lists.bin", $4A6, $24
 
-FrameList_Type3B:
+FrameList_GriffinHand:
     .incbin "assets/anim/frame_lists.bin", $4CA, $1C
 
-FrameList_Type26:
+FrameList_Emberman:
     .incbin "assets/anim/frame_lists.bin", $4E6, $2E
 
-FrameList_Type3E:
+FrameList_ArmoredMan:
     .incbin "assets/anim/frame_lists.bin", $514, $56
 
-FrameList_Type10:
+FrameList_Crawler:
     .incbin "assets/anim/frame_lists.bin", $56A, $5C
 
-FrameList_Type23:
+FrameList_MysticBook:
     .incbin "assets/anim/frame_lists.bin", $5C6, $30
 
-FrameList_Type0D:
+FrameList_PolterChair:
     .incbin "assets/anim/frame_lists.bin", $5F6, $26
 
-FrameList_Type02:
+FrameList_Mushboom:
     .incbin "assets/anim/frame_lists.bin", $61C, $4A
 
-FrameList_Type2D:
+FrameList_MimicBox:
     .incbin "assets/anim/frame_lists.bin", $666, $26
 
-FrameList_Type16:
+FrameList_Pebbler:
     .incbin "assets/anim/frame_lists.bin", $68C, $70
 
-FrameList_Type48:
+FrameList_DarkNinja:
     .incbin "assets/anim/frame_lists.bin", $6FC, $5C
 
-FrameList_Type03:
+FrameList_ChobinHood:
     .incbin "assets/anim/frame_lists.bin", $758, $3A
 
-FrameList_Type17:
+FrameList_PumpkinBomb:
     .incbin "assets/anim/frame_lists.bin", $792, $1A
 
-FrameList_Type00:
+FrameList_Rabite:
     .incbin "assets/anim/frame_lists.bin", $7AC, $24
 
-FrameList_Type0C:
+FrameList_WaterThug:
     .incbin "assets/anim/frame_lists.bin", $7D0, $4C
 
-FrameList_Type24:
+FrameList_SandStinger:
     .incbin "assets/anim/frame_lists.bin", $81C, $46
 
-FrameList_Type32:
+FrameList_SpiderLegs:
     .incbin "assets/anim/frame_lists.bin", $862, $1E
 
-FrameList_Type37:
+FrameList_Imp:
     .incbin "assets/anim/frame_lists.bin", $880, $40
 
-FrameList_Type34:
+FrameList_Shellblast:
     .incbin "assets/anim/frame_lists.bin", $8C0, $4C
 
-FrameList_Type19:
+FrameList_ChessKnight:
     .incbin "assets/anim/frame_lists.bin", $90C, $28
 
-FrameList_Type1F:
+FrameList_Werewolf:
     .incbin "assets/anim/frame_lists.bin", $934, $5E
 
-FrameList_Type1B:
+FrameList_Howler:
     .incbin "assets/anim/frame_lists.bin", $992, $34
 
-FrameList_Type12:
+FrameList_Zombie:
     .incbin "assets/anim/frame_lists.bin", $9C6, $58
 
 FrameList_TypeEA:
@@ -2294,7 +2297,7 @@ Anim_MonsterTables:
     .addr .loword(Anim_Scripts+16249)
     .addr .loword(Anim_Scripts+16253)
 
-AnimTable_Type02:
+AnimTable_Mushboom:
     .addr .loword(Anim_Scripts+16257)
     .addr .loword(Anim_Scripts+16264)
     .addr .loword(Anim_Scripts+16271)
@@ -2359,7 +2362,7 @@ AnimTable_Type02:
     .addr .loword(Anim_Scripts+17019)
     .addr .loword(Anim_Scripts+17023)
 
-AnimTable_Type04:
+AnimTable_Lullabud:
     .addr .loword(Anim_Scripts+17027)
     .addr .loword(Anim_Scripts+17038)
     .addr .loword(Anim_Scripts+17049)
@@ -2424,7 +2427,7 @@ AnimTable_Type04:
     .addr .loword(Anim_Scripts+17786)
     .addr .loword(Anim_Scripts+17790)
 
-AnimTable_Type0A:
+AnimTable_Blat:
     .addr .loword(Anim_Scripts+17794)
     .addr .loword(Anim_Scripts+17794)
     .addr .loword(Anim_Scripts+17794)
@@ -2489,7 +2492,7 @@ AnimTable_Type0A:
     .addr .loword(Anim_Scripts+18355)
     .addr .loword(Anim_Scripts+18355)
 
-AnimTable_Type39:
+AnimTable_Marmablue:
     .addr .loword(Anim_Scripts+18360)
     .addr .loword(Anim_Scripts+18360)
     .addr .loword(Anim_Scripts+18360)
@@ -2554,7 +2557,7 @@ AnimTable_Type39:
     .addr .loword(Anim_Scripts+18784)
     .addr .loword(Anim_Scripts+18784)
 
-AnimTable_Type05:
+AnimTable_Iffish:
     .addr .loword(Anim_Scripts+18789)
     .addr .loword(Anim_Scripts+18800)
     .addr .loword(Anim_Scripts+18811)
@@ -2619,7 +2622,7 @@ AnimTable_Type05:
     .addr .loword(Anim_Scripts+19455)
     .addr .loword(Anim_Scripts+19455)
 
-AnimTable_Type00:
+AnimTable_Rabite:
     .addr .loword(Anim_Scripts+19460)
     .addr .loword(Anim_Scripts+19460)
     .addr .loword(Anim_Scripts+19460)
@@ -2684,7 +2687,7 @@ AnimTable_Type00:
     .addr .loword(Anim_Scripts+20240)
     .addr .loword(Anim_Scripts+20240)
 
-AnimTable_Type24:
+AnimTable_SandStinger:
     .addr .loword(Anim_Scripts+20245)
     .addr .loword(Anim_Scripts+20245)
     .addr .loword(Anim_Scripts+20245)
@@ -2749,7 +2752,7 @@ AnimTable_Type24:
     .addr .loword(Anim_Scripts+20722)
     .addr .loword(Anim_Scripts+20722)
 
-AnimTable_Type26:
+AnimTable_Emberman:
     .addr .loword(Anim_Scripts+20726)
     .addr .loword(Anim_Scripts+20741)
     .addr .loword(Anim_Scripts+20741)
@@ -2814,7 +2817,7 @@ AnimTable_Type26:
     .addr .loword(Anim_Scripts+21168)
     .addr .loword(Anim_Scripts+21168)
 
-AnimTable_Type21:
+AnimTable_EvilSword:
     .addr .loword(Anim_Scripts+21172)
     .addr .loword(Anim_Scripts+21176)
     .addr .loword(Anim_Scripts+21180)
@@ -2879,7 +2882,7 @@ AnimTable_Type21:
     .addr .loword(Anim_Scripts+21605)
     .addr .loword(Anim_Scripts+21605)
 
-AnimTable_Type0F:
+AnimTable_DarkFunk:
     .addr .loword(Anim_Scripts+21610)
     .addr .loword(Anim_Scripts+21610)
     .addr .loword(Anim_Scripts+21622)
@@ -2944,7 +2947,7 @@ AnimTable_Type0F:
     .addr .loword(Anim_Scripts+22054)
     .addr .loword(Anim_Scripts+22054)
 
-AnimTable_Type17:
+AnimTable_PumpkinBomb:
     .addr .loword(Anim_Scripts+22059)
     .addr .loword(Anim_Scripts+22059)
     .addr .loword(Anim_Scripts+22059)
@@ -3009,7 +3012,7 @@ AnimTable_Type17:
     .addr .loword(Anim_Scripts+22518)
     .addr .loword(Anim_Scripts+22518)
 
-AnimTable_Type18:
+AnimTable_SteamedCrab:
     .addr .loword(Anim_Scripts+22522)
     .addr .loword(Anim_Scripts+22522)
     .addr .loword(Anim_Scripts+22522)
@@ -3074,7 +3077,7 @@ AnimTable_Type18:
     .addr .loword(Anim_Scripts+22930)
     .addr .loword(Anim_Scripts+22930)
 
-AnimTable_Type10:
+AnimTable_Crawler:
     .addr .loword(Anim_Scripts+22934)
     .addr .loword(Anim_Scripts+22941)
     .addr .loword(Anim_Scripts+22948)
@@ -3139,7 +3142,7 @@ AnimTable_Type10:
     .addr .loword(Anim_Scripts+23597)
     .addr .loword(Anim_Scripts+23601)
 
-AnimTable_Type07:
+AnimTable_EyeSpy:
     .addr .loword(Anim_Scripts+23605)
     .addr .loword(Anim_Scripts+23612)
     .addr .loword(Anim_Scripts+23619)
@@ -3204,7 +3207,7 @@ AnimTable_Type07:
     .addr .loword(Anim_Scripts+23854)
     .addr .loword(Anim_Scripts+23858)
 
-AnimTable_Type01:
+AnimTable_BuzzBee:
     .addr .loword(Anim_Scripts+23862)
     .addr .loword(Anim_Scripts+23862)
     .addr .loword(Anim_Scripts+23868)
@@ -3269,7 +3272,7 @@ AnimTable_Type01:
     .addr .loword(Anim_Scripts+24301)
     .addr .loword(Anim_Scripts+24301)
 
-AnimTable_Type09:
+AnimTable_Specter:
     .addr .loword(Anim_Scripts+24306)
     .addr .loword(Anim_Scripts+24306)
     .addr .loword(Anim_Scripts+24306)
@@ -3334,7 +3337,7 @@ AnimTable_Type09:
     .addr .loword(Anim_Scripts+24701)
     .addr .loword(Anim_Scripts+24701)
 
-AnimTable_Type1B:
+AnimTable_Howler:
     .addr .loword(Anim_Scripts+24706)
     .addr .loword(Anim_Scripts+24713)
     .addr .loword(Anim_Scripts+24720)
@@ -3399,7 +3402,7 @@ AnimTable_Type1B:
     .addr .loword(Anim_Scripts+25399)
     .addr .loword(Anim_Scripts+25403)
 
-AnimTable_Type0D:
+AnimTable_PolterChair:
     .addr .loword(Anim_Scripts+25407)
     .addr .loword(Anim_Scripts+25414)
     .addr .loword(Anim_Scripts+25421)
@@ -3464,7 +3467,7 @@ AnimTable_Type0D:
     .addr .loword(Anim_Scripts+26194)
     .addr .loword(Anim_Scripts+26198)
 
-AnimTable_Type37:
+AnimTable_Imp:
     .addr .loword(Anim_Scripts+26202)
     .addr .loword(Anim_Scripts+26202)
     .addr .loword(Anim_Scripts+26202)
@@ -3529,7 +3532,7 @@ AnimTable_Type37:
     .addr .loword(Anim_Scripts+26668)
     .addr .loword(Anim_Scripts+26668)
 
-AnimTable_Type16:
+AnimTable_Pebbler:
     .addr .loword(Anim_Scripts+26673)
     .addr .loword(Anim_Scripts+26680)
     .addr .loword(Anim_Scripts+26687)
@@ -3594,7 +3597,7 @@ AnimTable_Type16:
     .addr .loword(Anim_Scripts+27350)
     .addr .loword(Anim_Scripts+27354)
 
-AttackTable_Type00:
+AttackTable_Rabite:
     .addr .loword(Anim_Scripts+27358)
     .addr .loword(Anim_Scripts+27358)
     .addr .loword(Anim_Scripts+27358)
@@ -3620,7 +3623,7 @@ AttackTable_Type00:
     .addr .loword(Anim_Scripts+27588)
     .addr .loword(Anim_Scripts+27588)
 
-AttackTable_Type02:
+AttackTable_Mushboom:
     .addr .loword(Anim_Scripts+27603)
     .addr .loword(Anim_Scripts+27603)
     .addr .loword(Anim_Scripts+27603)
@@ -3646,7 +3649,7 @@ AttackTable_Type02:
     .addr .loword(Anim_Scripts+27634)
     .addr .loword(Anim_Scripts+27634)
 
-AttackTable_Type08:
+AttackTable_GreenDrop:
     .addr .loword(Anim_Scripts+27999)
     .addr .loword(Anim_Scripts+27999)
     .addr .loword(Anim_Scripts+27999)
@@ -3678,7 +3681,7 @@ AttackTable_Type08:
     .addr .loword(Anim_Scripts+28135)
     .addr .loword(Anim_Scripts+28135)
 
-AttackTable_Type3B:
+AttackTable_GriffinHand:
     .addr .loword(Anim_Scripts+28141)
     .addr .loword(Anim_Scripts+28141)
     .addr .loword(Anim_Scripts+28141)
@@ -3704,7 +3707,7 @@ AttackTable_Type3B:
     .addr .loword(Anim_Scripts+28542)
     .addr .loword(Anim_Scripts+28542)
 
-AttackTable_Type03:
+AttackTable_ChobinHood:
     .addr .loword(Anim_Scripts+28557)
     .addr .loword(Anim_Scripts+28583)
     .addr .loword(Anim_Scripts+28609)
@@ -3721,7 +3724,7 @@ AttackTable_Type03:
     .addr .loword(Anim_Scripts+28783)
     .addr .loword(Anim_Scripts+28783)
 
-AttackTable_Type0C:
+AttackTable_WaterThug:
     .addr .loword(Anim_Scripts+28792)
     .addr .loword(Anim_Scripts+28796)
     .addr .loword(Anim_Scripts+28800)
@@ -3744,7 +3747,7 @@ AttackTable_Type0C:
     .addr .loword(Anim_Scripts+28943)
     .addr .loword(Anim_Scripts+28943)
 
-AttackTable_Type21:
+AttackTable_EvilSword:
     .addr .loword(Anim_Scripts+28968)
     .addr .loword(Anim_Scripts+28979)
     .addr .loword(Anim_Scripts+28990)
@@ -3785,7 +3788,7 @@ AttackTable_Type21:
     .addr .loword(Anim_Scripts+29522)
     .addr .loword(Anim_Scripts+29527)
 
-AttackTable_Type34:
+AttackTable_Shellblast:
     .addr .loword(Anim_Scripts+29532)
     .addr .loword(Anim_Scripts+29549)
     .addr .loword(Anim_Scripts+29566)
@@ -3814,7 +3817,7 @@ AttackTable_Type34:
     .addr .loword(Anim_Scripts+29832)
     .addr .loword(Anim_Scripts+29832)
 
-AttackTable_Type04:
+AttackTable_Lullabud:
     .addr .loword(Anim_Scripts+29869)
     .addr .loword(Anim_Scripts+29869)
     .addr .loword(Anim_Scripts+29869)
@@ -3840,7 +3843,7 @@ AttackTable_Type04:
     .addr .loword(Anim_Scripts+29976)
     .addr .loword(Anim_Scripts+29976)
 
-AttackTable_Type10:
+AttackTable_Crawler:
     .addr .loword(Anim_Scripts+29981)
     .addr .loword(Anim_Scripts+29994)
     .addr .loword(Anim_Scripts+30007)
@@ -3866,7 +3869,7 @@ AttackTable_Type10:
     .addr .loword(Anim_Scripts+30302)
     .addr .loword(Anim_Scripts+30302)
 
-AttackTable_Type45:
+AttackTable_Basilisk:
     .addr .loword(Anim_Scripts+30327)
     .addr .loword(Anim_Scripts+30327)
     .addr .loword(Anim_Scripts+30327)
@@ -3886,7 +3889,7 @@ AttackTable_Type45:
     .addr .loword(Anim_Scripts+30514)
     .addr .loword(Anim_Scripts+30514)
 
-AttackTable_Type12:
+AttackTable_Zombie:
     .addr .loword(Anim_Scripts+30539)
     .addr .loword(Anim_Scripts+30549)
     .addr .loword(Anim_Scripts+30557)
@@ -3912,7 +3915,7 @@ AttackTable_Type12:
     .addr .loword(Anim_Scripts+30904)
     .addr .loword(Anim_Scripts+30904)
 
-AttackTable_Type19:
+AttackTable_ChessKnight:
     .addr .loword(Anim_Scripts+30929)
     .addr .loword(Anim_Scripts+30929)
     .addr .loword(Anim_Scripts+30929)
@@ -3926,7 +3929,7 @@ AttackTable_Type19:
     .addr .loword(Anim_Scripts+31057)
     .addr .loword(Anim_Scripts+31057)
 
-AttackTable_Type26:
+AttackTable_Emberman:
     .addr .loword(Anim_Scripts+31090)
     .addr .loword(Anim_Scripts+31090)
     .addr .loword(Anim_Scripts+31090)
@@ -3955,7 +3958,7 @@ AttackTable_Type26:
     .addr .loword(Anim_Scripts+31285)
     .addr .loword(Anim_Scripts+31285)
 
-AttackTable_Type23:
+AttackTable_MysticBook:
     .addr .loword(Anim_Scripts+31297)
     .addr .loword(Anim_Scripts+31297)
     .addr .loword(Anim_Scripts+31297)
@@ -3990,7 +3993,7 @@ AttackTable_Type23:
     .addr .loword(Anim_Scripts+31503)
     .addr .loword(Anim_Scripts+31503)
 
-AttackTable_Type01:
+AttackTable_BuzzBee:
     .addr .loword(Anim_Scripts+31528)
     .addr .loword(Anim_Scripts+31528)
     .addr .loword(Anim_Scripts+31528)
@@ -4007,7 +4010,7 @@ AttackTable_Type01:
     .addr .loword(Anim_Scripts+31634)
     .addr .loword(Anim_Scripts+31634)
 
-AttackTable_Type15:
+AttackTable_NemesisOwl:
     .addr .loword(Anim_Scripts+31672)
     .addr .loword(Anim_Scripts+31672)
     .addr .loword(Anim_Scripts+31672)
@@ -4021,7 +4024,7 @@ AttackTable_Type15:
     .addr .loword(Anim_Scripts+31737)
     .addr .loword(Anim_Scripts+31737)
 
-AttackTable_Type0A:
+AttackTable_Blat:
     .addr .loword(Anim_Scripts+31747)
     .addr .loword(Anim_Scripts+31747)
     .addr .loword(Anim_Scripts+31747)
@@ -4038,7 +4041,7 @@ AttackTable_Type0A:
     .addr .loword(Anim_Scripts+31897)
     .addr .loword(Anim_Scripts+31897)
 
-AttackTable_Type18:
+AttackTable_SteamedCrab:
     .addr .loword(Anim_Scripts+31905)
     .addr .loword(Anim_Scripts+31905)
     .addr .loword(Anim_Scripts+31905)
@@ -4061,7 +4064,7 @@ AttackTable_Type18:
     .addr .loword(Anim_Scripts+32058)
     .addr .loword(Anim_Scripts+32058)
 
-AttackTable_Type1B:
+AttackTable_Howler:
     .addr .loword(Anim_Scripts+32083)
     .addr .loword(Anim_Scripts+32089)
     .addr .loword(Anim_Scripts+32095)
@@ -4084,7 +4087,7 @@ AttackTable_Type1B:
     .addr .loword(Anim_Scripts+32252)
     .addr .loword(Anim_Scripts+32252)
 
-AttackTable_Type17:
+AttackTable_PumpkinBomb:
     .addr .loword(Anim_Scripts+32277)
     .addr .loword(Anim_Scripts+32277)
     .addr .loword(Anim_Scripts+32277)
@@ -4104,7 +4107,7 @@ AttackTable_Type17:
     .addr .loword(Anim_Scripts+32365)
     .addr .loword(Anim_Scripts+32365)
 
-AttackTable_Type3A:
+AttackTable_FierceHead:
     .addr .loword(Anim_Scripts+32390)
     .addr .loword(Anim_Scripts+32390)
     .addr .loword(Anim_Scripts+32390)
@@ -4121,7 +4124,7 @@ AttackTable_Type3A:
     .addr .loword(Anim_Scripts+32519)
     .addr .loword(Anim_Scripts+32519)
 
-AttackTable_Type22:
+AttackTable_TomatoMan:
     .addr .loword(Anim_Scripts+32537)
     .addr .loword(Anim_Scripts+32537)
     .addr .loword(Anim_Scripts+32537)
@@ -4135,7 +4138,7 @@ AttackTable_Type22:
     .addr .loword(Anim_Scripts+32621)
     .addr .loword(Anim_Scripts+32621)
 
-AttackTable_Type13:
+AttackTable_KimonoBird:
     .addr .loword(Anim_Scripts+32640)
     .addr .loword(Anim_Scripts+32640)
     .addr .loword(Anim_Scripts+32640)
@@ -4149,7 +4152,7 @@ AttackTable_Type13:
     .addr .loword(Anim_Scripts+32698)
     .addr .loword(Anim_Scripts+32698)
 
-AttackTable_Type09:
+AttackTable_Specter:
     .addr .loword(Anim_Scripts+32717)
     .addr .loword(Anim_Scripts+32717)
     .addr .loword(Anim_Scripts+32717)
@@ -4166,7 +4169,7 @@ AttackTable_Type09:
     .addr .loword(Anim_Scripts+32805)
     .addr .loword(Anim_Scripts+32805)
 
-AttackTable_Type39:
+AttackTable_Marmablue:
     .addr .loword(Anim_Scripts+32813)
     .addr .loword(Anim_Scripts+32813)
     .addr .loword(Anim_Scripts+32813)
@@ -4186,7 +4189,7 @@ AttackTable_Type39:
     .addr .loword(Anim_Scripts+32944)
     .addr .loword(Anim_Scripts+32944)
 
-AttackTable_Type16:
+AttackTable_Pebbler:
     .addr .loword(Anim_Scripts+32960)
     .addr .loword(Anim_Scripts+32970)
     .addr .loword(Anim_Scripts+32980)
@@ -4218,7 +4221,7 @@ AttackTable_Type16:
     .addr .loword(Anim_Scripts+33527)
     .addr .loword(Anim_Scripts+33527)
 
-AttackTable_Type28:
+AttackTable_Eggatrice:
     .addr .loword(Anim_Scripts+33552)
     .addr .loword(Anim_Scripts+33552)
     .addr .loword(Anim_Scripts+33552)
@@ -4241,7 +4244,7 @@ AttackTable_Type28:
     .addr .loword(Anim_Scripts+33656)
     .addr .loword(Anim_Scripts+33656)
 
-AttackTable_Type25:
+AttackTable_MadMallard:
     .addr .loword(Anim_Scripts+33664)
     .addr .loword(Anim_Scripts+33664)
     .addr .loword(Anim_Scripts+33664)
@@ -4267,7 +4270,7 @@ AttackTable_Type25:
     .addr .loword(Anim_Scripts+33905)
     .addr .loword(Anim_Scripts+33905)
 
-AttackTable_Type0F:
+AttackTable_DarkFunk:
     .addr .loword(Anim_Scripts+33919)
     .addr .loword(Anim_Scripts+33919)
     .addr .loword(Anim_Scripts+33919)
@@ -4287,7 +4290,7 @@ AttackTable_Type0F:
     .addr .loword(Anim_Scripts+34032)
     .addr .loword(Anim_Scripts+34032)
 
-AttackTable_Type06:
+AttackTable_KidGoblin:
     .addr .loword(Anim_Scripts+34051)
     .addr .loword(Anim_Scripts+34051)
     .addr .loword(Anim_Scripts+34051)
@@ -4313,7 +4316,7 @@ AttackTable_Type06:
     .addr .loword(Anim_Scripts+34273)
     .addr .loword(Anim_Scripts+34300)
 
-AttackTable_Type24:
+AttackTable_SandStinger:
     .addr .loword(Anim_Scripts+34327)
     .addr .loword(Anim_Scripts+34327)
     .addr .loword(Anim_Scripts+34327)
@@ -4336,7 +4339,7 @@ AttackTable_Type24:
     .addr .loword(Anim_Scripts+34551)
     .addr .loword(Anim_Scripts+34551)
 
-AttackTable_Type37:
+AttackTable_Imp:
     .addr .loword(Anim_Scripts+34576)
     .addr .loword(Anim_Scripts+34576)
     .addr .loword(Anim_Scripts+34576)
@@ -4356,7 +4359,7 @@ AttackTable_Type37:
     .addr .loword(Anim_Scripts+34669)
     .addr .loword(Anim_Scripts+34669)
 
-AttackTable_Type1F:
+AttackTable_Werewolf:
     .addr .loword(Anim_Scripts+34709)
     .addr .loword(Anim_Scripts+34713)
     .addr .loword(Anim_Scripts+34717)
@@ -4385,7 +4388,7 @@ AttackTable_Type1F:
     .addr .loword(Anim_Scripts+35046)
     .addr .loword(Anim_Scripts+35046)
 
-AttackTable_Type07:
+AttackTable_EyeSpy:
     .addr .loword(Anim_Scripts+35067)
     .addr .loword(Anim_Scripts+35067)
     .addr .loword(Anim_Scripts+35067)
@@ -4402,7 +4405,7 @@ AttackTable_Type07:
     .addr .loword(Anim_Scripts+35270)
     .addr .loword(Anim_Scripts+35270)
 
-AttackTable_Type05:
+AttackTable_Iffish:
     .addr .loword(Anim_Scripts+35278)
     .addr .loword(Anim_Scripts+35285)
     .addr .loword(Anim_Scripts+35292)
@@ -4431,7 +4434,7 @@ AttackTable_Type05:
     .addr .loword(Anim_Scripts+35664)
     .addr .loword(Anim_Scripts+35664)
 
-AttackTable_Type0D:
+AttackTable_PolterChair:
     .addr .loword(Anim_Scripts+35673)
     .addr .loword(Anim_Scripts+35676)
     .addr .loword(Anim_Scripts+35679)
@@ -4445,7 +4448,7 @@ AttackTable_Type0D:
     .addr .loword(Anim_Scripts+35799)
     .addr .loword(Anim_Scripts+35799)
 
-AttackTable_Type2D:
+AttackTable_MimicBox:
     .addr .loword(Anim_Scripts+35824)
     .addr .loword(Anim_Scripts+35824)
     .addr .loword(Anim_Scripts+35824)
@@ -4468,7 +4471,7 @@ AttackTable_Type2D:
     .addr .loword(Anim_Scripts+35928)
     .addr .loword(Anim_Scripts+35928)
 
-AttackTable_Type48:
+AttackTable_DarkNinja:
     .addr .loword(Anim_Scripts+35943)
     .addr .loword(Anim_Scripts+35970)
     .addr .loword(Anim_Scripts+35997)
@@ -4509,7 +4512,7 @@ AttackTable_Type48:
     .addr .loword(Anim_Scripts+36365)
     .addr .loword(Anim_Scripts+36365)
 
-AttackTable_Type32:
+AttackTable_SpiderLegs:
     .addr .loword(Anim_Scripts+36390)
     .addr .loword(Anim_Scripts+36390)
     .addr .loword(Anim_Scripts+36390)
@@ -4520,7 +4523,7 @@ AttackTable_Type32:
     .addr .loword(Anim_Scripts+36427)
     .addr .loword(Anim_Scripts+36427)
 
-AttackTable_Type33:
+AttackTable_WeepyEye:
     .addr .loword(Anim_Scripts+36487)
     .addr .loword(Anim_Scripts+36487)
     .addr .loword(Anim_Scripts+36487)
@@ -4537,7 +4540,7 @@ AttackTable_Type33:
     .addr .loword(Anim_Scripts+36670)
     .addr .loword(Anim_Scripts+36670)
 
-AttackTable_Type3E:
+AttackTable_ArmoredMan:
     .addr .loword(Anim_Scripts+36698)
     .addr .loword(Anim_Scripts+36702)
     .addr .loword(Anim_Scripts+36706)

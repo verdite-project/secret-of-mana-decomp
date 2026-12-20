@@ -2555,372 +2555,372 @@ WorldMap_OverheadSwayTable:
 
 WorldMap_FlammieFramePtrs:
     .addr .loword(WorldMap_FlammieFrames)
-    .addr .loword(data_C0A1B0)
-    .addr .loword(data_C0A146)
-    .addr .loword(data_C0A21A)
-    .addr .loword(data_C0A0C5)
-    .addr .loword(data_C0A1C3)
-    .addr .loword(data_C0A159)
-    .addr .loword(data_C0A22D)
-    .addr .loword(data_C0A0EB)
-    .addr .loword(data_C0A1D8)
-    .addr .loword(data_C0A16E)
-    .addr .loword(data_C0A263)
-    .addr .loword(data_C0A121)
-    .addr .loword(data_C0A1F5)
-    .addr .loword(data_C0A18B)
-    .addr .loword(data_C0A299)
-    .addr .loword(data_C0A12A)
-    .addr .loword(data_C0A1FE)
-    .addr .loword(data_C0A194)
-    .addr .loword(data_C0A2A2)
-    .addr .loword(data_C0A133)
-    .addr .loword(data_C0A207)
-    .addr .loword(data_C0A19D)
-    .addr .loword(data_C0A2AB)
+    .addr .loword(WorldMap_FlammiePart0TurnLeft)
+    .addr .loword(WorldMap_FlammiePart0TurnRight)
+    .addr .loword(WorldMap_FlammiePart0Backward)
+    .addr .loword(WorldMap_FlammiePart1Straight)
+    .addr .loword(WorldMap_FlammiePart1TurnLeft)
+    .addr .loword(WorldMap_FlammiePart1TurnRight)
+    .addr .loword(WorldMap_FlammiePart1Backward)
+    .addr .loword(WorldMap_FlammiePart2Straight)
+    .addr .loword(WorldMap_FlammiePart2TurnLeft)
+    .addr .loword(WorldMap_FlammiePart2TurnRight)
+    .addr .loword(WorldMap_FlammiePart2Backward)
+    .addr .loword(WorldMap_FlammiePart3Straight)
+    .addr .loword(WorldMap_FlammiePart3TurnLeft)
+    .addr .loword(WorldMap_FlammiePart3TurnRight)
+    .addr .loword(WorldMap_FlammiePart3Backward)
+    .addr .loword(WorldMap_FlammiePart4Straight)
+    .addr .loword(WorldMap_FlammiePart4TurnLeft)
+    .addr .loword(WorldMap_FlammiePart4TurnRight)
+    .addr .loword(WorldMap_FlammiePart4Backward)
+    .addr .loword(WorldMap_FlammiePart5Straight)
+    .addr .loword(WorldMap_FlammiePart5TurnLeft)
+    .addr .loword(WorldMap_FlammiePart5TurnRight)
+    .addr .loword(WorldMap_FlammiePart5Backward)
 
 WorldMap_FlammieFrames:
     .incbin "assets/misc/flammie_blocks.bin", $0, $13
 
-data_C0A0C5:
-    .addr .loword(data_C0A0C9)
-    .addr .loword(data_C0A0DA)
+WorldMap_FlammiePart1Straight:
+    .addr .loword(WorldMap_FlammiePart1StraightFrame0)
+    .addr .loword(WorldMap_FlammiePart1StraightFrame1)
 
-data_C0A0C9:
+WorldMap_FlammiePart1StraightFrame0:
     .incbin "assets/misc/flammie_blocks.bin", $17, $11
 
-data_C0A0DA:
+WorldMap_FlammiePart1StraightFrame1:
     .incbin "assets/misc/flammie_blocks.bin", $28, $11
 
-data_C0A0EB:
-    .addr .loword(data_C0A0EF)
-    .addr .loword(data_C0A108)
+WorldMap_FlammiePart2Straight:
+    .addr .loword(WorldMap_FlammiePart2StraightFrame0)
+    .addr .loword(WorldMap_FlammiePart2StraightFrame1)
 
-data_C0A0EF:
+WorldMap_FlammiePart2StraightFrame0:
     .incbin "assets/misc/flammie_blocks.bin", $3D, $19
 
-data_C0A108:
+WorldMap_FlammiePart2StraightFrame1:
     .incbin "assets/misc/flammie_blocks.bin", $56, $19
 
-data_C0A121:
+WorldMap_FlammiePart3Straight:
     .incbin "assets/misc/flammie_blocks.bin", $6F, $9
 
-data_C0A12A:
+WorldMap_FlammiePart4Straight:
     .incbin "assets/misc/flammie_blocks.bin", $78, $9
 
-data_C0A133:
-    .addr .loword(data_C0A139)
-    .addr .loword(data_C0A13E)
-    .addr .loword(data_C0A141)
+WorldMap_FlammiePart5Straight:
+    .addr .loword(WorldMap_FlammiePart5StraightFrame0)
+    .addr .loword(WorldMap_FlammiePart5StraightFrame1)
+    .addr .loword(WorldMap_FlammiePart5StraightFrame2)
 
-data_C0A139:
+WorldMap_FlammiePart5StraightFrame0:
     .incbin "assets/misc/flammie_blocks.bin", $87, $5
 
-data_C0A13E:
+WorldMap_FlammiePart5StraightFrame1:
     .incbin "assets/misc/flammie_blocks.bin", $8C, $3
 
-data_C0A141:
+WorldMap_FlammiePart5StraightFrame2:
     .incbin "assets/misc/flammie_blocks.bin", $8F, $5
 
-data_C0A146:
+WorldMap_FlammiePart0TurnRight:
     .incbin "assets/misc/flammie_blocks.bin", $94, $13
 
-data_C0A159:
-    .addr .loword(data_C0A15D)
-    .addr .loword(data_C0A15D)
+WorldMap_FlammiePart1TurnRight:
+    .addr .loword(WorldMap_FlammiePart1TurnRightFrame0)
+    .addr .loword(WorldMap_FlammiePart1TurnRightFrame0)
 
-data_C0A15D:
+WorldMap_FlammiePart1TurnRightFrame0:
     .incbin "assets/misc/flammie_blocks.bin", $AB, $11
 
-data_C0A16E:
-    .addr .loword(data_C0A172)
-    .addr .loword(data_C0A172)
+WorldMap_FlammiePart2TurnRight:
+    .addr .loword(WorldMap_FlammiePart2TurnRightFrame0)
+    .addr .loword(WorldMap_FlammiePart2TurnRightFrame0)
 
-data_C0A172:
+WorldMap_FlammiePart2TurnRightFrame0:
     .incbin "assets/misc/flammie_blocks.bin", $C0, $19
 
-data_C0A18B:
+WorldMap_FlammiePart3TurnRight:
     .incbin "assets/misc/flammie_blocks.bin", $D9, $9
 
-data_C0A194:
+WorldMap_FlammiePart4TurnRight:
     .incbin "assets/misc/flammie_blocks.bin", $E2, $9
 
-data_C0A19D:
-    .addr .loword(data_C0A1A3)
-    .addr .loword(data_C0A1A8)
-    .addr .loword(data_C0A1AB)
+WorldMap_FlammiePart5TurnRight:
+    .addr .loword(WorldMap_FlammiePart5TurnRightFrame0)
+    .addr .loword(WorldMap_FlammiePart5TurnRightFrame1)
+    .addr .loword(WorldMap_FlammiePart5TurnRightFrame2)
 
-data_C0A1A3:
+WorldMap_FlammiePart5TurnRightFrame0:
     .incbin "assets/misc/flammie_blocks.bin", $F1, $5
 
-data_C0A1A8:
+WorldMap_FlammiePart5TurnRightFrame1:
     .incbin "assets/misc/flammie_blocks.bin", $F6, $3
 
-data_C0A1AB:
+WorldMap_FlammiePart5TurnRightFrame2:
     .incbin "assets/misc/flammie_blocks.bin", $F9, $5
 
-data_C0A1B0:
+WorldMap_FlammiePart0TurnLeft:
     .incbin "assets/misc/flammie_blocks.bin", $FE, $13
 
-data_C0A1C3:
-    .addr .loword(data_C0A1C7)
-    .addr .loword(data_C0A1C7)
+WorldMap_FlammiePart1TurnLeft:
+    .addr .loword(WorldMap_FlammiePart1TurnLeftFrame0)
+    .addr .loword(WorldMap_FlammiePart1TurnLeftFrame0)
 
-data_C0A1C7:
+WorldMap_FlammiePart1TurnLeftFrame0:
     .incbin "assets/misc/flammie_blocks.bin", $115, $11
 
-data_C0A1D8:
-    .addr .loword(data_C0A1DC)
-    .addr .loword(data_C0A1DC)
+WorldMap_FlammiePart2TurnLeft:
+    .addr .loword(WorldMap_FlammiePart2TurnLeftFrame0)
+    .addr .loword(WorldMap_FlammiePart2TurnLeftFrame0)
 
-data_C0A1DC:
+WorldMap_FlammiePart2TurnLeftFrame0:
     .incbin "assets/misc/flammie_blocks.bin", $12A, $19
 
-data_C0A1F5:
+WorldMap_FlammiePart3TurnLeft:
     .incbin "assets/misc/flammie_blocks.bin", $143, $9
 
-data_C0A1FE:
+WorldMap_FlammiePart4TurnLeft:
     .incbin "assets/misc/flammie_blocks.bin", $14C, $9
 
-data_C0A207:
-    .addr .loword(data_C0A20D)
-    .addr .loword(data_C0A212)
-    .addr .loword(data_C0A215)
+WorldMap_FlammiePart5TurnLeft:
+    .addr .loword(WorldMap_FlammiePart5TurnLeftFrame0)
+    .addr .loword(WorldMap_FlammiePart5TurnLeftFrame1)
+    .addr .loword(WorldMap_FlammiePart5TurnLeftFrame2)
 
-data_C0A20D:
+WorldMap_FlammiePart5TurnLeftFrame0:
     .incbin "assets/misc/flammie_blocks.bin", $15B, $5
 
-data_C0A212:
+WorldMap_FlammiePart5TurnLeftFrame1:
     .incbin "assets/misc/flammie_blocks.bin", $160, $3
 
-data_C0A215:
+WorldMap_FlammiePart5TurnLeftFrame2:
     .incbin "assets/misc/flammie_blocks.bin", $163, $5
 
-data_C0A21A:
+WorldMap_FlammiePart0Backward:
     .incbin "assets/misc/flammie_blocks.bin", $168, $13
 
-data_C0A22D:
-    .addr .loword(data_C0A231)
-    .addr .loword(data_C0A24A)
+WorldMap_FlammiePart1Backward:
+    .addr .loword(WorldMap_FlammiePart1BackwardFrame0)
+    .addr .loword(WorldMap_FlammiePart1BackwardFrame1)
 
-data_C0A231:
+WorldMap_FlammiePart1BackwardFrame0:
     .incbin "assets/misc/flammie_blocks.bin", $17F, $19
 
-data_C0A24A:
+WorldMap_FlammiePart1BackwardFrame1:
     .incbin "assets/misc/flammie_blocks.bin", $198, $19
 
-data_C0A263:
-    .addr .loword(data_C0A267)
-    .addr .loword(data_C0A280)
+WorldMap_FlammiePart2Backward:
+    .addr .loword(WorldMap_FlammiePart2BackwardFrame0)
+    .addr .loword(WorldMap_FlammiePart2BackwardFrame1)
 
-data_C0A267:
+WorldMap_FlammiePart2BackwardFrame0:
     .incbin "assets/misc/flammie_blocks.bin", $1B5, $19
 
-data_C0A280:
+WorldMap_FlammiePart2BackwardFrame1:
     .incbin "assets/misc/flammie_blocks.bin", $1CE, $19
 
-data_C0A299:
+WorldMap_FlammiePart3Backward:
     .incbin "assets/misc/flammie_blocks.bin", $1E7, $9
 
-data_C0A2A2:
+WorldMap_FlammiePart4Backward:
     .incbin "assets/misc/flammie_blocks.bin", $1F0, $9
 
-data_C0A2AB:
-    .addr .loword(data_C0A2B1)
-    .addr .loword(data_C0A2B6)
-    .addr .loword(data_C0A2B9)
+WorldMap_FlammiePart5Backward:
+    .addr .loword(WorldMap_FlammiePart5BackwardFrame0)
+    .addr .loword(WorldMap_FlammiePart5BackwardFrame1)
+    .addr .loword(WorldMap_FlammiePart5BackwardFrame2)
 
-data_C0A2B1:
+WorldMap_FlammiePart5BackwardFrame0:
     .incbin "assets/misc/flammie_blocks.bin", $1FF, $5
 
-data_C0A2B6:
+WorldMap_FlammiePart5BackwardFrame1:
     .incbin "assets/misc/flammie_blocks.bin", $204, $3
 
-data_C0A2B9:
+WorldMap_FlammiePart5BackwardFrame2:
     .incbin "assets/misc/flammie_blocks.bin", $207, $5
 
 WorldMap_OverheadFramePtrs:
     .addr .loword(WorldMap_OverheadFrames)
-    .addr .loword(data_C0A3A8)
-    .addr .loword(data_C0A35C)
-    .addr .loword(data_C0A3F4)
-    .addr .loword(data_C0A2FB)
-    .addr .loword(data_C0A3B5)
-    .addr .loword(data_C0A369)
-    .addr .loword(data_C0A401)
-    .addr .loword(data_C0A321)
-    .addr .loword(data_C0A3CA)
-    .addr .loword(data_C0A37E)
-    .addr .loword(data_C0A427)
-    .addr .loword(data_C0A347)
-    .addr .loword(data_C0A3DF)
-    .addr .loword(data_C0A393)
-    .addr .loword(data_C0A44D)
-    .addr .loword(data_C0A34A)
-    .addr .loword(data_C0A3E2)
-    .addr .loword(data_C0A396)
-    .addr .loword(data_C0A450)
-    .addr .loword(data_C0A34D)
-    .addr .loword(data_C0A3E5)
-    .addr .loword(data_C0A399)
-    .addr .loword(data_C0A453)
+    .addr .loword(WorldMap_OverheadPart0TurnLeft)
+    .addr .loword(WorldMap_OverheadPart0TurnRight)
+    .addr .loword(WorldMap_OverheadPart0Backward)
+    .addr .loword(WorldMap_OverheadPart1Straight)
+    .addr .loword(WorldMap_OverheadPart1TurnLeft)
+    .addr .loword(WorldMap_OverheadPart1TurnRight)
+    .addr .loword(WorldMap_OverheadPart1Backward)
+    .addr .loword(WorldMap_OverheadPart2Straight)
+    .addr .loword(WorldMap_OverheadPart2TurnLeft)
+    .addr .loword(WorldMap_OverheadPart2TurnRight)
+    .addr .loword(WorldMap_OverheadPart2Backward)
+    .addr .loword(WorldMap_OverheadPart3Straight)
+    .addr .loword(WorldMap_OverheadPart3TurnLeft)
+    .addr .loword(WorldMap_OverheadPart3TurnRight)
+    .addr .loword(WorldMap_OverheadPart3Backward)
+    .addr .loword(WorldMap_OverheadPart4Straight)
+    .addr .loword(WorldMap_OverheadPart4TurnLeft)
+    .addr .loword(WorldMap_OverheadPart4TurnRight)
+    .addr .loword(WorldMap_OverheadPart4Backward)
+    .addr .loword(WorldMap_OverheadPart5Straight)
+    .addr .loword(WorldMap_OverheadPart5TurnLeft)
+    .addr .loword(WorldMap_OverheadPart5TurnRight)
+    .addr .loword(WorldMap_OverheadPart5Backward)
 
 WorldMap_OverheadFrames:
     .incbin "assets/misc/overhead_blocks.bin", $0, $D
 
-data_C0A2FB:
-    .addr .loword(data_C0A2FF)
-    .addr .loword(data_C0A310)
+WorldMap_OverheadPart1Straight:
+    .addr .loword(WorldMap_OverheadPart1StraightFrame0)
+    .addr .loword(WorldMap_OverheadPart1StraightFrame1)
 
-data_C0A2FF:
+WorldMap_OverheadPart1StraightFrame0:
     .incbin "assets/misc/overhead_blocks.bin", $11, $11
 
-data_C0A310:
+WorldMap_OverheadPart1StraightFrame1:
     .incbin "assets/misc/overhead_blocks.bin", $22, $11
 
-data_C0A321:
-    .addr .loword(data_C0A325)
-    .addr .loword(data_C0A336)
+WorldMap_OverheadPart2Straight:
+    .addr .loword(WorldMap_OverheadPart2StraightFrame0)
+    .addr .loword(WorldMap_OverheadPart2StraightFrame1)
 
-data_C0A325:
+WorldMap_OverheadPart2StraightFrame0:
     .incbin "assets/misc/overhead_blocks.bin", $37, $11
 
-data_C0A336:
+WorldMap_OverheadPart2StraightFrame1:
     .incbin "assets/misc/overhead_blocks.bin", $48, $11
 
-data_C0A347:
+WorldMap_OverheadPart3Straight:
     .incbin "assets/misc/overhead_blocks.bin", $59, $3
 
-data_C0A34A:
+WorldMap_OverheadPart4Straight:
     .incbin "assets/misc/overhead_blocks.bin", $5C, $3
 
-data_C0A34D:
-    .addr .loword(data_C0A353)
-    .addr .loword(data_C0A356)
-    .addr .loword(data_C0A359)
+WorldMap_OverheadPart5Straight:
+    .addr .loword(WorldMap_OverheadPart5StraightFrame0)
+    .addr .loword(WorldMap_OverheadPart5StraightFrame1)
+    .addr .loword(WorldMap_OverheadPart5StraightFrame2)
 
-data_C0A353:
+WorldMap_OverheadPart5StraightFrame0:
     .incbin "assets/misc/overhead_blocks.bin", $65, $3
 
-data_C0A356:
+WorldMap_OverheadPart5StraightFrame1:
     .incbin "assets/misc/overhead_blocks.bin", $68, $3
 
-data_C0A359:
+WorldMap_OverheadPart5StraightFrame2:
     .incbin "assets/misc/overhead_blocks.bin", $6B, $3
 
-data_C0A35C:
+WorldMap_OverheadPart0TurnRight:
     .incbin "assets/misc/overhead_blocks.bin", $6E, $D
 
-data_C0A369:
-    .addr .loword(data_C0A36D)
-    .addr .loword(data_C0A36D)
+WorldMap_OverheadPart1TurnRight:
+    .addr .loword(WorldMap_OverheadPart1TurnRightFrame0)
+    .addr .loword(WorldMap_OverheadPart1TurnRightFrame0)
 
-data_C0A36D:
+WorldMap_OverheadPart1TurnRightFrame0:
     .incbin "assets/misc/overhead_blocks.bin", $7F, $11
 
-data_C0A37E:
-    .addr .loword(data_C0A382)
-    .addr .loword(data_C0A382)
+WorldMap_OverheadPart2TurnRight:
+    .addr .loword(WorldMap_OverheadPart2TurnRightFrame0)
+    .addr .loword(WorldMap_OverheadPart2TurnRightFrame0)
 
-data_C0A382:
+WorldMap_OverheadPart2TurnRightFrame0:
     .incbin "assets/misc/overhead_blocks.bin", $94, $11
 
-data_C0A393:
+WorldMap_OverheadPart3TurnRight:
     .incbin "assets/misc/overhead_blocks.bin", $A5, $3
 
-data_C0A396:
+WorldMap_OverheadPart4TurnRight:
     .incbin "assets/misc/overhead_blocks.bin", $A8, $3
 
-data_C0A399:
-    .addr .loword(data_C0A39F)
-    .addr .loword(data_C0A3A2)
-    .addr .loword(data_C0A3A5)
+WorldMap_OverheadPart5TurnRight:
+    .addr .loword(WorldMap_OverheadPart5TurnRightFrame0)
+    .addr .loword(WorldMap_OverheadPart5TurnRightFrame1)
+    .addr .loword(WorldMap_OverheadPart5TurnRightFrame2)
 
-data_C0A39F:
+WorldMap_OverheadPart5TurnRightFrame0:
     .incbin "assets/misc/overhead_blocks.bin", $B1, $3
 
-data_C0A3A2:
+WorldMap_OverheadPart5TurnRightFrame1:
     .incbin "assets/misc/overhead_blocks.bin", $B4, $3
 
-data_C0A3A5:
+WorldMap_OverheadPart5TurnRightFrame2:
     .incbin "assets/misc/overhead_blocks.bin", $B7, $3
 
-data_C0A3A8:
+WorldMap_OverheadPart0TurnLeft:
     .incbin "assets/misc/overhead_blocks.bin", $BA, $D
 
-data_C0A3B5:
-    .addr .loword(data_C0A3B9)
-    .addr .loword(data_C0A3B9)
+WorldMap_OverheadPart1TurnLeft:
+    .addr .loword(WorldMap_OverheadPart1TurnLeftFrame0)
+    .addr .loword(WorldMap_OverheadPart1TurnLeftFrame0)
 
-data_C0A3B9:
+WorldMap_OverheadPart1TurnLeftFrame0:
     .incbin "assets/misc/overhead_blocks.bin", $CB, $11
 
-data_C0A3CA:
-    .addr .loword(data_C0A3CE)
-    .addr .loword(data_C0A3CE)
+WorldMap_OverheadPart2TurnLeft:
+    .addr .loword(WorldMap_OverheadPart2TurnLeftFrame0)
+    .addr .loword(WorldMap_OverheadPart2TurnLeftFrame0)
 
-data_C0A3CE:
+WorldMap_OverheadPart2TurnLeftFrame0:
     .incbin "assets/misc/overhead_blocks.bin", $E0, $11
 
-data_C0A3DF:
+WorldMap_OverheadPart3TurnLeft:
     .incbin "assets/misc/overhead_blocks.bin", $F1, $3
 
-data_C0A3E2:
+WorldMap_OverheadPart4TurnLeft:
     .incbin "assets/misc/overhead_blocks.bin", $F4, $3
 
-data_C0A3E5:
-    .addr .loword(data_C0A3EB)
-    .addr .loword(data_C0A3EE)
-    .addr .loword(data_C0A3F1)
+WorldMap_OverheadPart5TurnLeft:
+    .addr .loword(WorldMap_OverheadPart5TurnLeftFrame0)
+    .addr .loword(WorldMap_OverheadPart5TurnLeftFrame1)
+    .addr .loword(WorldMap_OverheadPart5TurnLeftFrame2)
 
-data_C0A3EB:
+WorldMap_OverheadPart5TurnLeftFrame0:
     .incbin "assets/misc/overhead_blocks.bin", $FD, $3
 
-data_C0A3EE:
+WorldMap_OverheadPart5TurnLeftFrame1:
     .incbin "assets/misc/overhead_blocks.bin", $100, $3
 
-data_C0A3F1:
+WorldMap_OverheadPart5TurnLeftFrame2:
     .incbin "assets/misc/overhead_blocks.bin", $103, $3
 
-data_C0A3F4:
+WorldMap_OverheadPart0Backward:
     .incbin "assets/misc/overhead_blocks.bin", $106, $D
 
-data_C0A401:
-    .addr .loword(data_C0A405)
-    .addr .loword(data_C0A416)
+WorldMap_OverheadPart1Backward:
+    .addr .loword(WorldMap_OverheadPart1BackwardFrame0)
+    .addr .loword(WorldMap_OverheadPart1BackwardFrame1)
 
-data_C0A405:
+WorldMap_OverheadPart1BackwardFrame0:
     .incbin "assets/misc/overhead_blocks.bin", $117, $11
 
-data_C0A416:
+WorldMap_OverheadPart1BackwardFrame1:
     .incbin "assets/misc/overhead_blocks.bin", $128, $11
 
-data_C0A427:
-    .addr .loword(data_C0A42B)
-    .addr .loword(data_C0A43C)
+WorldMap_OverheadPart2Backward:
+    .addr .loword(WorldMap_OverheadPart2BackwardFrame0)
+    .addr .loword(WorldMap_OverheadPart2BackwardFrame1)
 
-data_C0A42B:
+WorldMap_OverheadPart2BackwardFrame0:
     .incbin "assets/misc/overhead_blocks.bin", $13D, $11
 
-data_C0A43C:
+WorldMap_OverheadPart2BackwardFrame1:
     .incbin "assets/misc/overhead_blocks.bin", $14E, $11
 
-data_C0A44D:
+WorldMap_OverheadPart3Backward:
     .incbin "assets/misc/overhead_blocks.bin", $15F, $3
 
-data_C0A450:
+WorldMap_OverheadPart4Backward:
     .incbin "assets/misc/overhead_blocks.bin", $162, $3
 
-data_C0A453:
-    .addr .loword(data_C0A459)
-    .addr .loword(data_C0A45C)
-    .addr .loword(data_C0A45F)
+WorldMap_OverheadPart5Backward:
+    .addr .loword(WorldMap_OverheadPart5BackwardFrame0)
+    .addr .loword(WorldMap_OverheadPart5BackwardFrame1)
+    .addr .loword(WorldMap_OverheadPart5BackwardFrame2)
 
-data_C0A459:
+WorldMap_OverheadPart5BackwardFrame0:
     .incbin "assets/misc/overhead_blocks.bin", $16B, $3
 
-data_C0A45C:
+WorldMap_OverheadPart5BackwardFrame1:
     .incbin "assets/misc/overhead_blocks.bin", $16E, $3
 
-data_C0A45F:
+WorldMap_OverheadPart5BackwardFrame2:
     .incbin "assets/misc/overhead_blocks.bin", $171, $3

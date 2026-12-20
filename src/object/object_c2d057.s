@@ -6,14 +6,19 @@
 
 .segment "BANK_02"
 
-.export Field_FlashTileGraphics, ScriptedObj_Data, data_C2D09E, data_C2D0A0, data_C2D0A2
-.export data_C2D0A4, data_C2D0A6, data_C2D0AA, data_C2D0AC, data_C2D0B0, data_C2D0B4, data_C2D0B6
-.export data_C2D0B8, data_C2D0BA, data_C2D0BD, data_C2D0BF, data_C2D0C3, data_C2D0C5, data_C2D0C7
-.export Kilroy_Record, Kilroy_HitList, data_C2D228, data_C2D232, data_C2D234, data_C2D236
-.export data_C2D238, data_C2D242, data_C2D244, data_C2D246, data_C2D248, data_C2D24A, data_C2D24C
-.export data_C2D24E, data_C2D250, data_C2D252, data_C2D254, data_C2D256, data_C2D258, data_C2D25A
-.export data_C2D25C, data_C2D25E, data_C2D260, data_C2D262, data_C2D264, data_C2D266, data_C2D268
-.export data_C2D26A, data_C2D26C, data_C2D26E, data_C2D270
+.export Field_FlashTileGraphics, ScriptedObj_Data, Mantis_IdleList01, Mantis_IdleList02
+.export Mantis_IdleList03, Mantis_IdleList04, Mantis_IdleList05, Mantis_IdleList06
+.export Mantis_IdleList07, Mantis_IdleList08, Mantis_AttackList01, Mantis_AttackList02
+.export Mantis_AttackList03, Mantis_AttackList04, Mantis_AttackList05, Mantis_AttackList06
+.export Mantis_AttackList07, Mantis_AttackList08, Mantis_AttackList09, Kilroy_Record, Kilroy_HitList
+.export Kilroy_HitListHalfHp, Kilroy_IdleList01, Kilroy_IdleList02, Kilroy_IdleList03
+.export Kilroy_IdleList04, Kilroy_IdleList05, Kilroy_IdleList06, Kilroy_IdleList07
+.export Kilroy_IdleList08, Kilroy_AttackList01, Kilroy_AttackList02, Kilroy_AttackList03
+.export Kilroy_AttackList04, Kilroy_AttackList05, Kilroy_AttackList06, Kilroy_AttackList07
+.export Kilroy_AttackList08, Kilroy_AttackList09, Kilroy_AttackList10, Kilroy_AttackList11
+.export Kilroy_AttackList12, Kilroy_AttackList13, Kilroy_AttackList14, Kilroy_AttackList15
+.export Kilroy_AttackList16, Kilroy_AttackList17, Kilroy_AttackList18, Kilroy_AttackList19
+.export Kilroy_AttackList20
 
 Field_FlashTileGraphics:
     .incbin "assets/gfx/ui/field_flash_tiles.bin"
@@ -36,58 +41,58 @@ Mantis_StartList:
 Mantis_HitList:
     .incbin "assets/setup/actions_a.bin", $1C, $2
 
-data_C2D09E:
+Mantis_IdleList01:
     .incbin "assets/setup/actions_a.bin", $1E, $2
 
-data_C2D0A0:
+Mantis_IdleList02:
     .incbin "assets/setup/actions_a.bin", $20, $2
 
-data_C2D0A2:
+Mantis_IdleList03:
     .incbin "assets/setup/actions_a.bin", $22, $2
 
-data_C2D0A4:
+Mantis_IdleList04:
     .incbin "assets/setup/actions_a.bin", $24, $2
 
-data_C2D0A6:
+Mantis_IdleList05:
     .incbin "assets/setup/actions_a.bin", $26, $4
 
-data_C2D0AA:
+Mantis_IdleList06:
     .incbin "assets/setup/actions_a.bin", $2A, $2
 
-data_C2D0AC:
+Mantis_IdleList07:
     .incbin "assets/setup/actions_a.bin", $2C, $4
 
-data_C2D0B0:
+Mantis_IdleList08:
     .incbin "assets/setup/actions_a.bin", $30, $4
 
-data_C2D0B4:
+Mantis_AttackList01:
     .incbin "assets/setup/actions_a.bin", $34, $2
 
-data_C2D0B6:
+Mantis_AttackList02:
     .incbin "assets/setup/actions_a.bin", $36, $2
 
-data_C2D0B8:
+Mantis_AttackList03:
     .incbin "assets/setup/actions_a.bin", $38, $2
 
-data_C2D0BA:
+Mantis_AttackList04:
     .incbin "assets/setup/actions_a.bin", $3A, $3
 
-data_C2D0BD:
+Mantis_AttackList05:
     .incbin "assets/setup/actions_a.bin", $3D, $2
 
-data_C2D0BF:
+Mantis_AttackList06:
     .incbin "assets/setup/actions_a.bin", $3F, $2
 
-data_C2D0C1:
+Unused_Mantis_List01:
     .incbin "assets/setup/actions_a.bin", $41, $2
 
-data_C2D0C3:
+Mantis_AttackList07:
     .incbin "assets/setup/actions_a.bin", $43, $2
 
-data_C2D0C5:
+Mantis_AttackList08:
     .incbin "assets/setup/actions_a.bin", $45, $2
 
-data_C2D0C7:
+Mantis_AttackList09:
     .incbin "assets/setup/actions_a.bin", $47, $2
 
 Mantis_ActionTable:
@@ -164,7 +169,7 @@ Mantis_Action0B:
 
 Mantis_Action0C:
     .incbin "assets/setup/actions_a.bin", $E1, $11
-    .addr .loword(data_C2D1BA)
+    .addr .loword(Mantis_ActionTail0C)
 
 Mantis_Action0D:
     .incbin "assets/setup/actions_a.bin", $F4, $7
@@ -182,12 +187,12 @@ Mantis_Action10:
 
 Mantis_Action11:
     .incbin "assets/setup/actions_a.bin", $117, $11
-    .addr .loword(data_C2D1BA)
+    .addr .loword(Mantis_ActionTail0C)
 
 Mantis_Action12:
     .incbin "assets/setup/actions_a.bin", $12A, $10
 
-data_C2D1BA:
+Mantis_ActionTail0C:
     .incbin "assets/setup/actions_a.bin", $13A, $B
     .addr .loword(SetupObj_MoveWithCollision)
     .incbin "assets/setup/actions_a.bin", $147, $1
@@ -231,115 +236,115 @@ Kilroy_StartList:
 Kilroy_HitList:
     .incbin "assets/setup/actions_a.bin", $1A6, $2
 
-data_C2D228:
+Kilroy_HitListHalfHp:
     .incbin "assets/setup/actions_a.bin", $1A8, $2
 
-data_C2D22A:
+Unused_Kilroy_List01:
     .incbin "assets/setup/actions_a.bin", $1AA, $2
 
-data_C2D22C:
+Unused_Kilroy_List02:
     .incbin "assets/setup/actions_a.bin", $1AC, $2
 
-data_C2D22E:
+Unused_Kilroy_List03:
     .incbin "assets/setup/actions_a.bin", $1AE, $2
 
-data_C2D230:
+Unused_Kilroy_List04:
     .incbin "assets/setup/actions_a.bin", $1B0, $2
 
-data_C2D232:
+Kilroy_IdleList01:
     .incbin "assets/setup/actions_a.bin", $1B2, $2
 
-data_C2D234:
+Kilroy_IdleList02:
     .incbin "assets/setup/actions_a.bin", $1B4, $2
 
-data_C2D236:
+Kilroy_IdleList03:
     .incbin "assets/setup/actions_a.bin", $1B6, $2
 
-data_C2D238:
+Kilroy_IdleList04:
     .incbin "assets/setup/actions_a.bin", $1B8, $2
 
-data_C2D23A:
+Unused_Kilroy_List05:
     .incbin "assets/setup/actions_a.bin", $1BA, $2
 
-data_C2D23C:
+Unused_Kilroy_List06:
     .incbin "assets/setup/actions_a.bin", $1BC, $2
 
-data_C2D23E:
+Unused_Kilroy_List07:
     .incbin "assets/setup/actions_a.bin", $1BE, $2
 
-data_C2D240:
+Unused_Kilroy_List08:
     .incbin "assets/setup/actions_a.bin", $1C0, $2
 
-data_C2D242:
+Kilroy_IdleList05:
     .incbin "assets/setup/actions_a.bin", $1C2, $2
 
-data_C2D244:
+Kilroy_IdleList06:
     .incbin "assets/setup/actions_a.bin", $1C4, $2
 
-data_C2D246:
+Kilroy_IdleList07:
     .incbin "assets/setup/actions_a.bin", $1C6, $2
 
-data_C2D248:
+Kilroy_IdleList08:
     .incbin "assets/setup/actions_a.bin", $1C8, $2
 
-data_C2D24A:
+Kilroy_AttackList01:
     .incbin "assets/setup/actions_a.bin", $1CA, $2
 
-data_C2D24C:
+Kilroy_AttackList02:
     .incbin "assets/setup/actions_a.bin", $1CC, $2
 
-data_C2D24E:
+Kilroy_AttackList03:
     .incbin "assets/setup/actions_a.bin", $1CE, $2
 
-data_C2D250:
+Kilroy_AttackList04:
     .incbin "assets/setup/actions_a.bin", $1D0, $2
 
-data_C2D252:
+Kilroy_AttackList05:
     .incbin "assets/setup/actions_a.bin", $1D2, $2
 
-data_C2D254:
+Kilroy_AttackList06:
     .incbin "assets/setup/actions_a.bin", $1D4, $2
 
-data_C2D256:
+Kilroy_AttackList07:
     .incbin "assets/setup/actions_a.bin", $1D6, $2
 
-data_C2D258:
+Kilroy_AttackList08:
     .incbin "assets/setup/actions_a.bin", $1D8, $2
 
-data_C2D25A:
+Kilroy_AttackList09:
     .incbin "assets/setup/actions_a.bin", $1DA, $2
 
-data_C2D25C:
+Kilroy_AttackList10:
     .incbin "assets/setup/actions_a.bin", $1DC, $2
 
-data_C2D25E:
+Kilroy_AttackList11:
     .incbin "assets/setup/actions_a.bin", $1DE, $2
 
-data_C2D260:
+Kilroy_AttackList12:
     .incbin "assets/setup/actions_a.bin", $1E0, $2
 
-data_C2D262:
+Kilroy_AttackList13:
     .incbin "assets/setup/actions_a.bin", $1E2, $2
 
-data_C2D264:
+Kilroy_AttackList14:
     .incbin "assets/setup/actions_a.bin", $1E4, $2
 
-data_C2D266:
+Kilroy_AttackList15:
     .incbin "assets/setup/actions_a.bin", $1E6, $2
 
-data_C2D268:
+Kilroy_AttackList16:
     .incbin "assets/setup/actions_a.bin", $1E8, $2
 
-data_C2D26A:
+Kilroy_AttackList17:
     .incbin "assets/setup/actions_a.bin", $1EA, $2
 
-data_C2D26C:
+Kilroy_AttackList18:
     .incbin "assets/setup/actions_a.bin", $1EC, $2
 
-data_C2D26E:
+Kilroy_AttackList19:
     .incbin "assets/setup/actions_a.bin", $1EE, $2
 
-data_C2D270:
+Kilroy_AttackList20:
     .incbin "assets/setup/actions_a.bin", $1F0, $2
 
 Kilroy_ActionTable:

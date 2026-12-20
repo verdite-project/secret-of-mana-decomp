@@ -936,8 +936,8 @@ Mantis_Init:
 @done:
     rts
 
-; Mantis idleRoutine: aims (dir 8); near (distance class < 2) and on a 1-in-3 chance list data_C2D0AA (2/3)
-; or data_C2D09E (1/3), else the walk list ScriptedObj_ConstPool[targetDir]. In: X = self. Out: A = list.
+; Mantis idleRoutine: aims (dir 8); near (distance class < 2) and on a 1-in-3 chance list Mantis_IdleList06 (2/3)
+; or Mantis_IdleList01 (1/3), else the walk list ScriptedObj_ConstPool[targetDir]. In: X = self. Out: A = list.
 Mantis_ChooseIdleList:
     jsr SetupObj_TargetNearestDir8
     lda a:BossObject::targetSlot,x
@@ -951,10 +951,10 @@ Mantis_ChooseIdleList:
     lda #$0002
     jsr SetupRng_Range
     beq @rareList
-    lda #.loword(data_C2D0AA)
+    lda #.loword(Mantis_IdleList06)
     rts
 @rareList:
-    lda #.loword(data_C2D09E)
+    lda #.loword(Mantis_IdleList01)
     rts
 @walkList:
     ldx z:<setupCurObject
@@ -976,8 +976,8 @@ Mantis_AttackChoosers:
     .addr .loword(Mantis_ChooseAttackAnt)
     .addr .loword(Mantis_ChooseAttackMetal)
 
-; Mantis Ant attack choice: none (carry set) when targetDir = 6; distance class >= 4: data_C2D0BA (2/3) or
-; data_C2D0BD (1/3); class 3: data_C2D0BF; nearer: word ScriptedObj_ConstPool+16[targetDir].
+; Mantis Ant attack choice: none (carry set) when targetDir = 6; distance class >= 4: Mantis_AttackList04 (2/3) or
+; Mantis_AttackList05 (1/3); class 3: Mantis_AttackList06; nearer: word ScriptedObj_ConstPool+16[targetDir].
 ; Out: carry clear, A = list.
 Mantis_ChooseAttackAnt:
     ldx z:<setupCurObject
@@ -996,17 +996,17 @@ Mantis_ChooseAttackAnt:
     lda #$0002
     jsr SetupRng_Range
     beq @farListB
-    lda #.loword(data_C2D0BA)
+    lda #.loword(Mantis_AttackList04)
     clc
     rts
 @farListB:
-    lda #.loword(data_C2D0BD)
+    lda #.loword(Mantis_AttackList05)
     clc
     rts
 @notFar:
     cmp #$0003
     bcc @nearTarget
-    lda #.loword(data_C2D0BF)
+    lda #.loword(Mantis_AttackList06)
     clc
     rts
 @nearTarget:
@@ -1018,7 +1018,7 @@ Mantis_ChooseAttackAnt:
     clc
     rts
 
-; Metal Mantis attack choice: distance class >= 3: data_C2D0BA (2/3) or ScriptedObj_ConstPool+32[random 0-1]
+; Metal Mantis attack choice: distance class >= 3: Mantis_AttackList04 (2/3) or ScriptedObj_ConstPool+32[random 0-1]
 ; (1/3); class 2: ScriptedObj_ConstPool+36[random 0-1]; nearer: ScriptedObj_ConstPool+16[targetDir].
 ; Out: carry clear, A = list.
 Mantis_ChooseAttackMetal:
@@ -1032,7 +1032,7 @@ Mantis_ChooseAttackMetal:
     lda #$0002
     jsr SetupRng_Range
     beq @farRandomList
-    lda #.loword(data_C2D0BA)
+    lda #.loword(Mantis_AttackList04)
     clc
     rts
 @farRandomList:
@@ -1326,8 +1326,8 @@ Kilroy_CheckHalfHp:
 @done:
     rts
 
-; Kilroy decideRoutine: aims (dir 4); target distance (SetupObj_GetTargetDistance16) >= 4: list data_C2D25C
-; (data_C2D270 at half HP) on a 1-in-256 chance, else carry set; nearer: one of three word tables
+; Kilroy decideRoutine: aims (dir 4); target distance (SetupObj_GetTargetDistance16) >= 4: list Kilroy_AttackList10
+; (Kilroy_AttackList20 at half HP) on a 1-in-256 chance, else carry set; nearer: one of three word tables
 ; ScriptedObj_ConstPool+$78 / +$80 / +$88 (+$90 / +$98 / +$A0 at half HP) at random, by targetDir.
 ; Out: carry clear, A = list.
 Kilroy_ChooseAttack:
@@ -1344,7 +1344,7 @@ Kilroy_ChooseAttack:
     lda #$0000
     jsr SetupRng_Range
     bne @noAttack
-    lda #.loword(data_C2D25C)
+    lda #.loword(Kilroy_AttackList10)
     clc
     rts
 @noAttack:
@@ -1387,7 +1387,7 @@ Kilroy_ChooseAttack:
     lda #$0000
     jsr SetupRng_Range
     bne @noAttackHalfHp
-    lda #.loword(data_C2D270)
+    lda #.loword(Kilroy_AttackList20)
     clc
     rts
 @noAttackHalfHp:
@@ -1422,7 +1422,7 @@ Kilroy_ChooseAttack:
     clc
     rts
 
-; Kilroy hitRoutine: Kilroy_HitList, or data_C2D228 at half HP (mode set). Out: A = list.
+; Kilroy hitRoutine: Kilroy_HitList, or Kilroy_HitListHalfHp at half HP (mode set). Out: A = list.
 Kilroy_ChooseHitList:
     lda a:BossObject::mode,x
     bne @halfHp
@@ -1430,7 +1430,7 @@ Kilroy_ChooseHitList:
     lda #.loword(Kilroy_HitList)
     rts
 @halfHp:
-    lda #.loword(data_C2D228)
+    lda #.loword(Kilroy_HitListHalfHp)
     rts
 
 ; Kilroy deathRoutine: nothing.
@@ -1685,9 +1685,9 @@ KettleKin_ChooseIdleList:
     lda f:ScriptedObj_ConstPool+310,x
     rts
 
-; Kettle Kin decideRoutine: as Kilroy's: far: data_C2D4B3 (data_C2D4CB at half HP) on a 1-in-256 chance,
-; else carry set; near, at random: ScriptedObj_ConstPool+$146 / +$14E [targetDir] or data_C2D4B5
-; (+$156 / +$15E or data_C2D4CD at half HP). Out: carry clear, A = list.
+; Kettle Kin decideRoutine: as Kilroy's: far: KettleKin_AttackList06 (KettleKin_AttackList13 at half HP) on a 1-in-256 chance,
+; else carry set; near, at random: ScriptedObj_ConstPool+$146 / +$14E [targetDir] or KettleKin_AttackList07
+; (+$156 / +$15E or KettleKin_AttackList14 at half HP). Out: carry clear, A = list.
 KettleKin_ChooseAttack:
     lda a:BossObject::mode,x
     bne @halfHp
@@ -1702,7 +1702,7 @@ KettleKin_ChooseAttack:
     lda #$0000
     jsr SetupRng_Range
     bne @noAttack
-    lda #.loword(data_C2D4B3)
+    lda #.loword(KettleKin_AttackList06)
     clc
     rts
 @noAttack:
@@ -1730,7 +1730,7 @@ KettleKin_ChooseAttack:
     clc
     rts
 @thirdList:
-    lda #.loword(data_C2D4B5)
+    lda #.loword(KettleKin_AttackList07)
     clc
     rts
 @halfHp:
@@ -1742,7 +1742,7 @@ KettleKin_ChooseAttack:
     lda #$0000
     jsr SetupRng_Range
     bne @noAttackHalfHp
-    lda #.loword(data_C2D4CB)
+    lda #.loword(KettleKin_AttackList13)
     clc
     rts
 @noAttackHalfHp:
@@ -1770,11 +1770,11 @@ KettleKin_ChooseAttack:
     clc
     rts
 @thirdListHalfHp:
-    lda #.loword(data_C2D4CD)
+    lda #.loword(KettleKin_AttackList14)
     clc
     rts
 
-; Kettle Kin hitRoutine: KettleKin_HitList, or data_C2D46F at half HP (mode set). Out: A = list.
+; Kettle Kin hitRoutine: KettleKin_HitList, or KettleKin_HitListHalfHp at half HP (mode set). Out: A = list.
 KettleKin_ChooseHitList:
     lda a:BossObject::mode,x
     bne @halfHp
@@ -1782,7 +1782,7 @@ KettleKin_ChooseHitList:
     lda #.loword(KettleKin_HitList)
     rts
 @halfHp:
-    lda #.loword(data_C2D46F)
+    lda #.loword(KettleKin_HitListHalfHp)
     rts
 
 ; Kettle Kin deathRoutine: nothing.
@@ -1850,7 +1850,7 @@ Minotaur_CheckHalfHp:
 ; (dir 4), setupWorkA = spawnParam * 16 + mode, and by distance class: 0, on a coin flip: +$182
 ; [spawnParam * 2 + random 0-1]; 0 or 1: +$18A or +$1AA (coin flip) [targetDir + setupWorkA / 2];
 ; 2 and up: +$1CA [same index] when lined up (SetupObj_TestAlignedWith) and that entry is non-zero,
-; else on a 1-in-17 chance data_C2D6A3 (1/3) or data_C2D6A5 / data_C2D6C8 (by spawnParam), else
+; else on a 1-in-17 chance Minotaur_AttackList11 (1/3) or Minotaur_AttackList12 / Minotaur_AttackList27 (by spawnParam), else
 ; carry set (no attack). Out: carry clear, A = list. (Word tables; indices above are word indices.)
 Minotaur_ChooseAttack:
     lda a:BossObject::mode,x
@@ -1945,18 +1945,18 @@ Minotaur_ChooseAttack:
     lda #$0002
     jsr SetupRng_Range
     bne @notRareA
-    lda #.loword(data_C2D6A3)
+    lda #.loword(Minotaur_AttackList11)
     clc
     rts
 @notRareA:
     ldx z:<setupCurObject
     lda a:SetupObject::spawnParam,x
     bne @spawnParamSet
-    lda #.loword(data_C2D6A5)
+    lda #.loword(Minotaur_AttackList12)
     clc
     rts
 @spawnParamSet:
-    lda #.loword(data_C2D6C8)
+    lda #.loword(Minotaur_AttackList27)
     clc
     rts
 @noAttack:
@@ -2058,7 +2058,7 @@ SetupObj_FadeToNormalPalettes:
     jsr SetupObj_SpawnPaletteTask
     rts
 
-; SetupObj_StepWithSlide with A = 0 (action move routine, op $02 of data_C2D86E).
+; SetupObj_StepWithSlide with A = 0 (action move routine, op $02 of Minotaur_ActionTail21).
 SetupObj_StepWithSlideZero:
     lda z:<setupZero
     jsr SetupObj_StepWithSlide

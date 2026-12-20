@@ -6,50 +6,86 @@
 
 .segment "BANK_C2_2"
 
-.export ColorPulseTask_Update, ScriptedObj_Data_b, KettleKin_HitList, data_C2D46F, data_C2D479
-.export data_C2D47B, data_C2D47D, data_C2D47F, data_C2D489, data_C2D48B, data_C2D48D, data_C2D48F
-.export data_C2D4A1, data_C2D4A3, data_C2D4A5, data_C2D4A7, data_C2D4B1, data_C2D4B3, data_C2D4B5
-.export data_C2D4B9, data_C2D4BB, data_C2D4BD, data_C2D4BF, data_C2D4C9, data_C2D4CB, data_C2D4CD
-.export Minotaur_Record, data_C2D674, data_C2D676, data_C2D678, data_C2D67A, data_C2D67C
-.export data_C2D67E, data_C2D680, data_C2D682, data_C2D684, data_C2D686, data_C2D688, data_C2D68A
-.export data_C2D68C, data_C2D68E, data_C2D693, data_C2D695, data_C2D697, data_C2D699, data_C2D69B
-.export data_C2D69D, data_C2D69F, data_C2D6A1, data_C2D6A3, data_C2D6A5, data_C2D6A7, data_C2D6A9
-.export data_C2D6AB, data_C2D6AD, data_C2D6AF, data_C2D6B1, data_C2D6B3, data_C2D6B5, data_C2D6B7
-.export data_C2D6BA, data_C2D6BD, data_C2D6C0, data_C2D6C3, data_C2D6C5, data_C2D6C8
-.export Aegagropilon_Record, data_C2D900, data_C2D902, data_C2D906, data_C2D908, data_C2D911
-.export data_C2D916, Aegagropilon_WalkLists, SpikeyTiger_Record, data_C2DB08, data_C2DB0A
-.export data_C2DB0C, data_C2DB0E, data_C2DB10, data_C2DB12, data_C2DB14, data_C2DB16, data_C2DB19
-.export data_C2DB1C, data_C2DB22, data_C2DB26, data_C2DB29, data_C2DB2E, data_C2DB33, data_C2DB38
-.export data_C2DB3B, data_C2DB3E, data_C2DB43, data_C2DB48, BitingLizard_Record
-.export BitingLizard_HitList, data_C2DD5C, data_C2DD5E, data_C2DD60, data_C2DD63, data_C2DD67
-.export data_C2DD69, data_C2DD6B, data_C2DD6D, data_C2DD6F, data_C2DD71, data_C2DD73, data_C2DD75
-.export data_C2DD77, data_C2DD7A, data_C2DD7C, data_C2DD7E, data_C2DD80, data_C2DD82, data_C2DD84
-.export data_C2DD86, data_C2DD89, data_C2DD8C, data_C2DD8F, data_C2DD92, Gigas_Record, data_C2DFBC
-.export data_C2DFBE, data_C2DFC0, data_C2DFC2, data_C2DFCA, data_C2DFCC, data_C2DFCE, data_C2DFD0
-.export data_C2DFD2, data_C2DFD4, data_C2DFD6, data_C2DFD9, data_C2DFDC, data_C2DFDF, data_C2DFE1
-.export data_C2DFE3, data_C2DFE5, Hexas_Record, data_C2E13E, data_C2E140, data_C2E142, data_C2E144
-.export data_C2E146, data_C2E148, data_C2E14A, data_C2E14C, data_C2E14E, data_C2E150, data_C2E152
-.export data_C2E154, data_C2E156, data_C2E158, data_C2E15A, data_C2E15C, data_C2E15E, data_C2E160
-.export data_C2E162, data_C2E164, data_C2E167, data_C2E16A, data_C2E16D, data_C2E170
-.export SpringBeak_Record, data_C2E313, data_C2E315, data_C2E317, data_C2E31B, data_C2E31F
-.export data_C2E323, data_C2E327, data_C2E32B, data_C2E32F, data_C2E333, data_C2E337, data_C2E33B
-.export data_C2E33F, data_C2E343, data_C2E347, data_C2E34B, data_C2E34D, data_C2E34F, data_C2E351
-.export data_C2E353, data_C2E355, data_C2E357, data_C2E359, data_C2E35B, data_C2E35D, data_C2E365
-.export data_C2E36D, data_C2E375, Vampire_Record, data_C2E5CA, data_C2E5CD, data_C2E5D0, data_C2E5D3
-.export data_C2E5D6, data_C2E5D9, data_C2E5DC, data_C2E5DE, data_C2E5E0, data_C2E5E2, data_C2E5E4
-.export data_C2E5E6, data_C2E5E8, data_C2E5EA, data_C2E5EC, data_C2E5F0, data_C2E5F5, data_C2E5F7
-.export data_C2E5F9, DarkLich_Record, DarkLich_HitList, data_C2E84C, data_C2E84E, data_C2E850
-.export data_C2E852, data_C2E854, data_C2E856, data_C2E858, data_C2E85A, data_C2E85C, data_C2E860
-.export data_C2E864, data_C2E868, data_C2E86A, data_C2E86E, data_C2E872, data_C2E874, data_C2E876
-.export data_C2E878, data_C2E87A, data_C2E87C, data_C2E87E, data_C2E880, data_C2E882, data_C2E884
-.export data_C2E886, data_C2E888, data_C2E88A, data_C2E88C, data_C2E88E, data_C2E890, data_C2E892
-.export data_C2E894, MechRider_Record, data_C2EB6D, data_C2EB6F, data_C2EB71, data_C2EB73
-.export data_C2EB75, data_C2EB78, MechRider_StartList, data_C2EB7E, data_C2EB81, data_C2EB88
-.export data_C2EB8F, data_C2EB91, data_C2EB93, data_C2EB96, data_C2EB99, data_C2EB9B
-.export GreatViper_Record, data_C2ED2D, data_C2ED2F, data_C2ED31, data_C2ED33, data_C2ED35
-.export data_C2ED37, data_C2ED39, data_C2ED3B, data_C2ED3D, data_C2ED3F, data_C2ED41, data_C2ED43
-.export data_C2ED45, data_C2ED47, data_C2ED49, data_C2ED4B, data_C2ED4E, data_C2ED51, data_C2ED54
-.export data_C2ED57, data_C2ED5A, data_C2ED5D, data_C2ED60, data_C2ED63
+.export ColorPulseTask_Update, ScriptedObj_Data_b, KettleKin_HitList, KettleKin_HitListHalfHp
+.export KettleKin_IdleList01, KettleKin_IdleList02, KettleKin_IdleList03, KettleKin_IdleList04
+.export KettleKin_IdleList05, KettleKin_IdleList06, KettleKin_IdleList07, KettleKin_IdleList08
+.export KettleKin_AttackList01, KettleKin_AttackList02, KettleKin_AttackList03
+.export KettleKin_AttackList04, KettleKin_AttackList05, KettleKin_AttackList06
+.export KettleKin_AttackList07, KettleKin_AttackList08, KettleKin_AttackList09
+.export KettleKin_AttackList10, KettleKin_AttackList11, KettleKin_AttackList12
+.export KettleKin_AttackList13, KettleKin_AttackList14, Minotaur_Record, Minotaur_IdleList01
+.export Minotaur_IdleList02, Minotaur_IdleList03, Minotaur_IdleList04, Minotaur_IdleList05
+.export Minotaur_IdleList06, Minotaur_IdleList07, Minotaur_IdleList08, Minotaur_IdleList09
+.export Minotaur_IdleList10, Minotaur_IdleList11, Minotaur_IdleList12, Minotaur_AttackList01
+.export Minotaur_AttackList02, Minotaur_AttackList03, Minotaur_AttackList04, Minotaur_AttackList05
+.export Minotaur_AttackList06, Minotaur_AttackList07, Minotaur_AttackList08, Minotaur_AttackList09
+.export Minotaur_AttackList10, Minotaur_AttackList11, Minotaur_AttackList12, Minotaur_AttackList13
+.export Minotaur_AttackList14, Minotaur_AttackList15, Minotaur_AttackList16, Minotaur_AttackList17
+.export Minotaur_AttackList18, Minotaur_AttackList19, Minotaur_AttackList20, Minotaur_AttackList21
+.export Minotaur_AttackList22, Minotaur_AttackList23, Minotaur_AttackList24, Minotaur_AttackList25
+.export Minotaur_AttackList26, Minotaur_AttackList27, Aegagropilon_Record, Aegagropilon_IdleList01
+.export Aegagropilon_IdleList02, Aegagropilon_AttackList01, Aegagropilon_AttackList02
+.export Aegagropilon_AttackList03, Aegagropilon_AttackList04, Aegagropilon_WalkLists
+.export SpikeyTiger_Record, SpikeyTiger_HitList, SpikeyTiger_IdleList01, SpikeyTiger_IdleList02
+.export SpikeyTiger_IdleList03, SpikeyTiger_IdleList04, SpikeyTiger_AttackList01
+.export SpikeyTiger_AttackList02, SpikeyTiger_AttackList03, SpikeyTiger_AttackList04
+.export SpikeyTiger_AttackList05, SpikeyTiger_AttackList06, SpikeyTiger_AttackList07
+.export SpikeyTiger_AttackList08, SpikeyTiger_AttackList09, SpikeyTiger_AttackList10
+.export SpikeyTiger_AttackList11, SpikeyTiger_AttackList12, SpikeyTiger_AttackList13
+.export SpikeyTiger_AttackList14, SpikeyTiger_AttackList15, BitingLizard_Record
+.export BitingLizard_HitList, BitingLizard_HitListMode1, BitingLizard_HitListMode2
+.export BitingLizard_IdleList01, BitingLizard_IdleList02, BitingLizard_IdleList03
+.export BitingLizard_IdleList04, BitingLizard_IdleList05, BitingLizard_IdleList06
+.export BitingLizard_IdleList07, BitingLizard_IdleList08, BitingLizard_IdleList09
+.export BitingLizard_IdleList10, BitingLizard_IdleList11, BitingLizard_AttackList01
+.export BitingLizard_AttackList02, BitingLizard_AttackList03, BitingLizard_AttackList04
+.export BitingLizard_AttackList05, BitingLizard_AttackList06, BitingLizard_AttackList07
+.export BitingLizard_AttackList08, BitingLizard_AttackList09, BitingLizard_AttackList10
+.export BitingLizard_AttackList11, Gigas_Record, Gigas_IdleList01, Gigas_IdleList02
+.export Gigas_IdleList03, Gigas_IdleList04, Gigas_AttackList01, Gigas_AttackList02
+.export Gigas_AttackList03, Gigas_AttackList04, Gigas_AttackList05, Gigas_AttackList06
+.export Gigas_AttackList07, Gigas_AttackList08, Gigas_AttackList09, Gigas_AttackList10
+.export Gigas_AttackList11, Gigas_AttackList12, Gigas_AttackList13, Hexas_Record, Hexas_IdleList01
+.export Hexas_IdleList02, Hexas_IdleList03, Hexas_IdleList04, Hexas_IdleList05, Hexas_AttackList01
+.export Hexas_AttackList02, Hexas_AttackList03, Hexas_AttackList04, Hexas_AttackList05
+.export Hexas_AttackList06, Hexas_AttackList07, Hexas_AttackList08, Hexas_AttackList09
+.export Hexas_AttackList10, Hexas_AttackList11, Hexas_AttackList12, Hexas_AttackList13
+.export Hexas_AttackList14, Hexas_AttackList15, Hexas_AttackList16, Hexas_AttackList17
+.export Hexas_AttackList18, Hexas_AttackList19, SpringBeak_Record, SpringBeak_IdleList01
+.export SpringBeak_IdleList02, SpringBeak_IdleList03, SpringBeak_IdleList04, SpringBeak_IdleList05
+.export SpringBeak_IdleList06, SpringBeak_IdleList07, SpringBeak_IdleList08, SpringBeak_IdleList09
+.export SpringBeak_IdleList10, SpringBeak_IdleList11, SpringBeak_IdleList12, SpringBeak_IdleList13
+.export SpringBeak_IdleList14, SpringBeak_IdleList15, SpringBeak_AttackList01
+.export SpringBeak_AttackList02, SpringBeak_AttackList03, SpringBeak_AttackList04
+.export SpringBeak_AttackList05, SpringBeak_AttackList06, SpringBeak_AttackList07
+.export SpringBeak_AttackList08, SpringBeak_AttackList09, SpringBeak_AttackList10
+.export SpringBeak_AttackList11, SpringBeak_AttackList12, SpringBeak_AttackList13, Vampire_Record
+.export Vampire_IdleList01, Vampire_IdleList02, Vampire_IdleList03, Vampire_IdleList04
+.export Vampire_IdleList05, Vampire_IdleList06, Vampire_IdleList07, Vampire_AttackList01
+.export Vampire_AttackList02, Vampire_AttackList03, Vampire_AttackList04, Vampire_AttackList05
+.export Vampire_AttackList06, Vampire_AttackList07, Vampire_AttackList08, Vampire_AttackList09
+.export Vampire_AttackList10, Vampire_AttackList11, Vampire_AttackList12, DarkLich_Record
+.export DarkLich_HitList, DarkLich_HitListMode1, DarkLich_IdleList01, DarkLich_IdleList02
+.export DarkLich_IdleList03, DarkLich_IdleList04, DarkLich_IdleList05, DarkLich_IdleList06
+.export DarkLich_IdleList07, DarkLich_IdleList08, DarkLich_IdleList09, DarkLich_IdleList10
+.export DarkLich_IdleList11, DarkLich_IdleList12, DarkLich_IdleList13, DarkLich_IdleList14
+.export DarkLich_AttackList01, DarkLich_AttackList02, DarkLich_AttackList03, DarkLich_AttackList04
+.export DarkLich_AttackList05, DarkLich_AttackList06, DarkLich_AttackList07, DarkLich_AttackList08
+.export DarkLich_AttackList09, DarkLich_AttackList10, DarkLich_AttackList11, DarkLich_AttackList12
+.export DarkLich_AttackList13, DarkLich_AttackList14, DarkLich_AttackList15, DarkLich_AttackList16
+.export DarkLich_AttackList17, MechRider_Record, MechRider_IdleList01, MechRider_IdleList02
+.export MechRider_IdleList03, MechRider_IdleList04, MechRider_AttackList01, MechRider_AttackList02
+.export MechRider_StartList, MechRider_AttackList03, MechRider_AttackList04, MechRider_AttackList05
+.export MechRider_AttackList06, MechRider_AttackList07, MechRider_AttackList08
+.export MechRider_AttackList09, MechRider_AttackList10, MechRider_AttackList11, GreatViper_Record
+.export GreatViper_IdleList01, GreatViper_IdleList02, GreatViper_IdleList03, GreatViper_IdleList04
+.export GreatViper_IdleList05, GreatViper_IdleList06, GreatViper_IdleList07, GreatViper_IdleList08
+.export GreatViper_AttackList01, GreatViper_AttackList02, GreatViper_AttackList03
+.export GreatViper_AttackList04, GreatViper_AttackList05, GreatViper_AttackList06
+.export GreatViper_AttackList07, GreatViper_AttackList08, GreatViper_AttackList09
+.export GreatViper_AttackList10, GreatViper_AttackList11, GreatViper_AttackList12
+.export GreatViper_AttackList13, GreatViper_AttackList14, GreatViper_AttackList15
+.export GreatViper_AttackList16
 
 ; Handler spawned by the set-up script of type $70 (Kettle Kin, `spawn $2000, code:C2D3F9`):
 ; ColorPulseTask_States[state].
@@ -130,148 +166,148 @@ KettleKin_StartList:
 KettleKin_HitList:
     .incbin "assets/setup/actions_b.bin", $1C, $2
 
-data_C2D46F:
+KettleKin_HitListHalfHp:
     .incbin "assets/setup/actions_b.bin", $1E, $2
 
-data_C2D471:
+Unused_KettleKin_List01:
     .incbin "assets/setup/actions_b.bin", $20, $2
 
-data_C2D473:
+Unused_KettleKin_List02:
     .incbin "assets/setup/actions_b.bin", $22, $2
 
-data_C2D475:
+Unused_KettleKin_List03:
     .incbin "assets/setup/actions_b.bin", $24, $2
 
-data_C2D477:
+Unused_KettleKin_List04:
     .incbin "assets/setup/actions_b.bin", $26, $2
 
-data_C2D479:
+KettleKin_IdleList01:
     .incbin "assets/setup/actions_b.bin", $28, $2
 
-data_C2D47B:
+KettleKin_IdleList02:
     .incbin "assets/setup/actions_b.bin", $2A, $2
 
-data_C2D47D:
+KettleKin_IdleList03:
     .incbin "assets/setup/actions_b.bin", $2C, $2
 
-data_C2D47F:
+KettleKin_IdleList04:
     .incbin "assets/setup/actions_b.bin", $2E, $2
 
-data_C2D481:
+Unused_KettleKin_List05:
     .incbin "assets/setup/actions_b.bin", $30, $2
 
-data_C2D483:
+Unused_KettleKin_List06:
     .incbin "assets/setup/actions_b.bin", $32, $2
 
-data_C2D485:
+Unused_KettleKin_List07:
     .incbin "assets/setup/actions_b.bin", $34, $2
 
-data_C2D487:
+Unused_KettleKin_List08:
     .incbin "assets/setup/actions_b.bin", $36, $2
 
-data_C2D489:
+KettleKin_IdleList05:
     .incbin "assets/setup/actions_b.bin", $38, $2
 
-data_C2D48B:
+KettleKin_IdleList06:
     .incbin "assets/setup/actions_b.bin", $3A, $2
 
-data_C2D48D:
+KettleKin_IdleList07:
     .incbin "assets/setup/actions_b.bin", $3C, $2
 
-data_C2D48F:
+KettleKin_IdleList08:
     .incbin "assets/setup/actions_b.bin", $3E, $2
 
-data_C2D491:
+Unused_KettleKin_List09:
     .incbin "assets/setup/actions_b.bin", $40, $2
 
-data_C2D493:
+Unused_KettleKin_List10:
     .incbin "assets/setup/actions_b.bin", $42, $2
 
-data_C2D495:
+Unused_KettleKin_List11:
     .incbin "assets/setup/actions_b.bin", $44, $2
 
-data_C2D497:
+Unused_KettleKin_List12:
     .incbin "assets/setup/actions_b.bin", $46, $2
 
-data_C2D499:
+Unused_KettleKin_List13:
     .incbin "assets/setup/actions_b.bin", $48, $2
 
-data_C2D49B:
+Unused_KettleKin_List14:
     .incbin "assets/setup/actions_b.bin", $4A, $2
 
-data_C2D49D:
+Unused_KettleKin_List15:
     .incbin "assets/setup/actions_b.bin", $4C, $2
 
-data_C2D49F:
+Unused_KettleKin_List16:
     .incbin "assets/setup/actions_b.bin", $4E, $2
 
-data_C2D4A1:
+KettleKin_AttackList01:
     .incbin "assets/setup/actions_b.bin", $50, $2
 
-data_C2D4A3:
+KettleKin_AttackList02:
     .incbin "assets/setup/actions_b.bin", $52, $2
 
-data_C2D4A5:
+KettleKin_AttackList03:
     .incbin "assets/setup/actions_b.bin", $54, $2
 
-data_C2D4A7:
+KettleKin_AttackList04:
     .incbin "assets/setup/actions_b.bin", $56, $2
 
-data_C2D4A9:
+Unused_KettleKin_List17:
     .incbin "assets/setup/actions_b.bin", $58, $2
 
-data_C2D4AB:
+Unused_KettleKin_List18:
     .incbin "assets/setup/actions_b.bin", $5A, $2
 
-data_C2D4AD:
+Unused_KettleKin_List19:
     .incbin "assets/setup/actions_b.bin", $5C, $2
 
-data_C2D4AF:
+Unused_KettleKin_List20:
     .incbin "assets/setup/actions_b.bin", $5E, $2
 
-data_C2D4B1:
+KettleKin_AttackList05:
     .incbin "assets/setup/actions_b.bin", $60, $2
 
-data_C2D4B3:
+KettleKin_AttackList06:
     .incbin "assets/setup/actions_b.bin", $62, $2
 
-data_C2D4B5:
+KettleKin_AttackList07:
     .incbin "assets/setup/actions_b.bin", $64, $2
 
-data_C2D4B7:
+Unused_KettleKin_List21:
     .incbin "assets/setup/actions_b.bin", $66, $2
 
-data_C2D4B9:
+KettleKin_AttackList08:
     .incbin "assets/setup/actions_b.bin", $68, $2
 
-data_C2D4BB:
+KettleKin_AttackList09:
     .incbin "assets/setup/actions_b.bin", $6A, $2
 
-data_C2D4BD:
+KettleKin_AttackList10:
     .incbin "assets/setup/actions_b.bin", $6C, $2
 
-data_C2D4BF:
+KettleKin_AttackList11:
     .incbin "assets/setup/actions_b.bin", $6E, $2
 
-data_C2D4C1:
+Unused_KettleKin_List22:
     .incbin "assets/setup/actions_b.bin", $70, $2
 
-data_C2D4C3:
+Unused_KettleKin_List23:
     .incbin "assets/setup/actions_b.bin", $72, $2
 
-data_C2D4C5:
+Unused_KettleKin_List24:
     .incbin "assets/setup/actions_b.bin", $74, $2
 
-data_C2D4C7:
+Unused_KettleKin_List25:
     .incbin "assets/setup/actions_b.bin", $76, $2
 
-data_C2D4C9:
+KettleKin_AttackList12:
     .incbin "assets/setup/actions_b.bin", $78, $2
 
-data_C2D4CB:
+KettleKin_AttackList13:
     .incbin "assets/setup/actions_b.bin", $7A, $2
 
-data_C2D4CD:
+KettleKin_AttackList14:
     .incbin "assets/setup/actions_b.bin", $7C, $2
 
 KettleKin_ActionTable:
@@ -462,124 +498,124 @@ Minotaur_Record:
 Minotaur_HitList:
     .incbin "assets/setup/actions_b.bin", $221, $2
 
-data_C2D674:
+Minotaur_IdleList01:
     .incbin "assets/setup/actions_b.bin", $223, $2
 
-data_C2D676:
+Minotaur_IdleList02:
     .incbin "assets/setup/actions_b.bin", $225, $2
 
-data_C2D678:
+Minotaur_IdleList03:
     .incbin "assets/setup/actions_b.bin", $227, $2
 
-data_C2D67A:
+Minotaur_IdleList04:
     .incbin "assets/setup/actions_b.bin", $229, $2
 
-data_C2D67C:
+Minotaur_IdleList05:
     .incbin "assets/setup/actions_b.bin", $22B, $2
 
-data_C2D67E:
+Minotaur_IdleList06:
     .incbin "assets/setup/actions_b.bin", $22D, $2
 
-data_C2D680:
+Minotaur_IdleList07:
     .incbin "assets/setup/actions_b.bin", $22F, $2
 
-data_C2D682:
+Minotaur_IdleList08:
     .incbin "assets/setup/actions_b.bin", $231, $2
 
-data_C2D684:
+Minotaur_IdleList09:
     .incbin "assets/setup/actions_b.bin", $233, $2
 
-data_C2D686:
+Minotaur_IdleList10:
     .incbin "assets/setup/actions_b.bin", $235, $2
 
-data_C2D688:
+Minotaur_IdleList11:
     .incbin "assets/setup/actions_b.bin", $237, $2
 
-data_C2D68A:
+Minotaur_IdleList12:
     .incbin "assets/setup/actions_b.bin", $239, $2
 
-data_C2D68C:
+Minotaur_AttackList01:
     .incbin "assets/setup/actions_b.bin", $23B, $2
 
-data_C2D68E:
+Minotaur_AttackList02:
     .incbin "assets/setup/actions_b.bin", $23D, $2
 
 Minotaur_StartList:
     .incbin "assets/setup/actions_b.bin", $23F, $3
 
-data_C2D693:
+Minotaur_AttackList03:
     .incbin "assets/setup/actions_b.bin", $242, $2
 
-data_C2D695:
+Minotaur_AttackList04:
     .incbin "assets/setup/actions_b.bin", $244, $2
 
-data_C2D697:
+Minotaur_AttackList05:
     .incbin "assets/setup/actions_b.bin", $246, $2
 
-data_C2D699:
+Minotaur_AttackList06:
     .incbin "assets/setup/actions_b.bin", $248, $2
 
-data_C2D69B:
+Minotaur_AttackList07:
     .incbin "assets/setup/actions_b.bin", $24A, $2
 
-data_C2D69D:
+Minotaur_AttackList08:
     .incbin "assets/setup/actions_b.bin", $24C, $2
 
-data_C2D69F:
+Minotaur_AttackList09:
     .incbin "assets/setup/actions_b.bin", $24E, $2
 
-data_C2D6A1:
+Minotaur_AttackList10:
     .incbin "assets/setup/actions_b.bin", $250, $2
 
-data_C2D6A3:
+Minotaur_AttackList11:
     .incbin "assets/setup/actions_b.bin", $252, $2
 
-data_C2D6A5:
+Minotaur_AttackList12:
     .incbin "assets/setup/actions_b.bin", $254, $2
 
-data_C2D6A7:
+Minotaur_AttackList13:
     .incbin "assets/setup/actions_b.bin", $256, $2
 
-data_C2D6A9:
+Minotaur_AttackList14:
     .incbin "assets/setup/actions_b.bin", $258, $2
 
-data_C2D6AB:
+Minotaur_AttackList15:
     .incbin "assets/setup/actions_b.bin", $25A, $2
 
-data_C2D6AD:
+Minotaur_AttackList16:
     .incbin "assets/setup/actions_b.bin", $25C, $2
 
-data_C2D6AF:
+Minotaur_AttackList17:
     .incbin "assets/setup/actions_b.bin", $25E, $2
 
-data_C2D6B1:
+Minotaur_AttackList18:
     .incbin "assets/setup/actions_b.bin", $260, $2
 
-data_C2D6B3:
+Minotaur_AttackList19:
     .incbin "assets/setup/actions_b.bin", $262, $2
 
-data_C2D6B5:
+Minotaur_AttackList20:
     .incbin "assets/setup/actions_b.bin", $264, $2
 
-data_C2D6B7:
+Minotaur_AttackList21:
     .incbin "assets/setup/actions_b.bin", $266, $3
 
-data_C2D6BA:
+Minotaur_AttackList22:
     .incbin "assets/setup/actions_b.bin", $269, $3
 
-data_C2D6BD:
+Minotaur_AttackList23:
     .incbin "assets/setup/actions_b.bin", $26C, $3
 
-data_C2D6C0:
+Minotaur_AttackList24:
     .incbin "assets/setup/actions_b.bin", $26F, $3
 
-data_C2D6C3:
+Minotaur_AttackList25:
     .incbin "assets/setup/actions_b.bin", $272, $2
 
-data_C2D6C5:
+Minotaur_AttackList26:
     .incbin "assets/setup/actions_b.bin", $274, $3
 
-data_C2D6C8:
+Minotaur_AttackList27:
     .incbin "assets/setup/actions_b.bin", $277, $2
 
 Minotaur_ActionTable:
@@ -722,20 +758,20 @@ Minotaur_Action1B:
 
 Minotaur_Action1C:
     .incbin "assets/setup/actions_b.bin", $3AD, $4
-    .addr .loword(data_C2D815)
+    .addr .loword(Minotaur_ActionTail1C)
 
 Minotaur_Action1D:
     .incbin "assets/setup/actions_b.bin", $3B3, $4
-    .addr .loword(data_C2D815)
+    .addr .loword(Minotaur_ActionTail1C)
 
 Minotaur_Action1E:
     .incbin "assets/setup/actions_b.bin", $3B9, $5
-    .addr .loword(data_C2D815)
+    .addr .loword(Minotaur_ActionTail1C)
 
 Minotaur_Action1F:
     .incbin "assets/setup/actions_b.bin", $3C0, $4
 
-data_C2D815:
+Minotaur_ActionTail1C:
     .incbin "assets/setup/actions_b.bin", $3C4, $7
     .addr .loword(SetupObj_TestEntityOffsetHigh)
     .incbin "assets/setup/actions_b.bin", $3CD, $1
@@ -745,21 +781,21 @@ Minotaur_Action20:
 
 Minotaur_Action21:
     .incbin "assets/setup/actions_b.bin", $3D2, $E
-    .addr .loword(data_C2D86E)
+    .addr .loword(Minotaur_ActionTail21)
 
 Minotaur_Action22:
     .incbin "assets/setup/actions_b.bin", $3E2, $4
 
 Minotaur_Action23:
     .incbin "assets/setup/actions_b.bin", $3E6, $E
-    .addr .loword(data_C2D86E)
+    .addr .loword(Minotaur_ActionTail21)
 
 Minotaur_Action24:
     .incbin "assets/setup/actions_b.bin", $3F6, $5
 
 Minotaur_Action25:
     .incbin "assets/setup/actions_b.bin", $3FB, $E
-    .addr .loword(data_C2D86E)
+    .addr .loword(Minotaur_ActionTail21)
 
 Minotaur_Action26:
     .incbin "assets/setup/actions_b.bin", $40B, $5
@@ -767,7 +803,7 @@ Minotaur_Action26:
 Minotaur_Action27:
     .incbin "assets/setup/actions_b.bin", $410, $D
 
-data_C2D86E:
+Minotaur_ActionTail21:
     .incbin "assets/setup/actions_b.bin", $41D, $9
     .addr .loword(SetupObj_StepWithSlideZero)
     .incbin "assets/setup/actions_b.bin", $428, $1
@@ -849,46 +885,46 @@ Aegagropilon_StartList:
 Aegagropilon_HitList:
     .incbin "assets/setup/actions_b.bin", $4A3, $2
 
-data_C2D8F6:
+Aegagropilon_WalkList01:
     .incbin "assets/setup/actions_b.bin", $4A5, $2
 
-data_C2D8F8:
+Aegagropilon_WalkList02:
     .incbin "assets/setup/actions_b.bin", $4A7, $2
 
-data_C2D8FA:
+Aegagropilon_WalkList03:
     .incbin "assets/setup/actions_b.bin", $4A9, $2
 
-data_C2D8FC:
+Aegagropilon_WalkList04:
     .incbin "assets/setup/actions_b.bin", $4AB, $2
 
-data_C2D8FE:
+Aegagropilon_WalkList05:
     .incbin "assets/setup/actions_b.bin", $4AD, $2
 
-data_C2D900:
+Aegagropilon_IdleList01:
     .incbin "assets/setup/actions_b.bin", $4AF, $2
 
-data_C2D902:
+Aegagropilon_IdleList02:
     .incbin "assets/setup/actions_b.bin", $4B1, $2
 
-data_C2D904:
+Aegagropilon_WalkList06:
     .incbin "assets/setup/actions_b.bin", $4B3, $2
 
-data_C2D906:
+Aegagropilon_AttackList01:
     .incbin "assets/setup/actions_b.bin", $4B5, $2
 
-data_C2D908:
+Aegagropilon_AttackList02:
     .incbin "assets/setup/actions_b.bin", $4B7, $5
 
-data_C2D90D:
+Aegagropilon_WalkList07:
     .incbin "assets/setup/actions_b.bin", $4BC, $2
 
-data_C2D90F:
+Aegagropilon_WalkList08:
     .incbin "assets/setup/actions_b.bin", $4BE, $2
 
-data_C2D911:
+Aegagropilon_AttackList03:
     .incbin "assets/setup/actions_b.bin", $4C0, $5
 
-data_C2D916:
+Aegagropilon_AttackList04:
     .incbin "assets/setup/actions_b.bin", $4C5, $4
 
 Aegagropilon_ActionTable:
@@ -951,16 +987,16 @@ Aegagropilon_Action04:
 
 Aegagropilon_Action05:
     .incbin "assets/setup/actions_b.bin", $537, $4
-    .addr .loword(data_C2D997)
+    .addr .loword(Aegagropilon_ActionTail05)
 
 Aegagropilon_Action06:
     .incbin "assets/setup/actions_b.bin", $53D, $4
-    .addr .loword(data_C2D997)
+    .addr .loword(Aegagropilon_ActionTail05)
 
 Aegagropilon_Action07:
     .incbin "assets/setup/actions_b.bin", $543, $3
 
-data_C2D997:
+Aegagropilon_ActionTail05:
     .incbin "assets/setup/actions_b.bin", $546, $7
 
 Aegagropilon_Action08:
@@ -1056,18 +1092,18 @@ Aegagropilon_Action19:
     .incbin "assets/setup/actions_b.bin", $663, $1E
 
 Aegagropilon_WalkLists:
-    .addr .loword(data_C2D8FE)
-    .addr .loword(data_C2D8F8)
-    .addr .loword(data_C2D8FC)
-    .addr .loword(data_C2D8FA)
-    .addr .loword(data_C2D902)
-    .addr .loword(data_C2D904)
-    .addr .loword(data_C2D90D)
-    .addr .loword(data_C2D90F)
-    .addr .loword(data_C2D911)
-    .addr .loword(data_C2D911)
+    .addr .loword(Aegagropilon_WalkList05)
+    .addr .loword(Aegagropilon_WalkList02)
+    .addr .loword(Aegagropilon_WalkList04)
+    .addr .loword(Aegagropilon_WalkList03)
+    .addr .loword(Aegagropilon_IdleList02)
+    .addr .loword(Aegagropilon_WalkList06)
+    .addr .loword(Aegagropilon_WalkList07)
+    .addr .loword(Aegagropilon_WalkList08)
+    .addr .loword(Aegagropilon_AttackList03)
+    .addr .loword(Aegagropilon_AttackList03)
     .addr .loword(Aegagropilon_HitList)
-    .addr .loword(data_C2D8F6)
+    .addr .loword(Aegagropilon_WalkList01)
 
 SpikeyTiger_Record:
     .incbin "assets/setup/actions_b.bin", $699, $4
@@ -1085,64 +1121,64 @@ SpikeyTiger_Record:
 SpikeyTiger_StartList:
     .incbin "assets/setup/actions_b.bin", $6B3, $4
 
-data_C2DB08:
+SpikeyTiger_HitList:
     .incbin "assets/setup/actions_b.bin", $6B7, $2
 
-data_C2DB0A:
+SpikeyTiger_IdleList01:
     .incbin "assets/setup/actions_b.bin", $6B9, $2
 
-data_C2DB0C:
+SpikeyTiger_IdleList02:
     .incbin "assets/setup/actions_b.bin", $6BB, $2
 
-data_C2DB0E:
+SpikeyTiger_IdleList03:
     .incbin "assets/setup/actions_b.bin", $6BD, $2
 
-data_C2DB10:
+SpikeyTiger_IdleList04:
     .incbin "assets/setup/actions_b.bin", $6BF, $2
 
-data_C2DB12:
+SpikeyTiger_AttackList01:
     .incbin "assets/setup/actions_b.bin", $6C1, $2
 
-data_C2DB14:
+SpikeyTiger_AttackList02:
     .incbin "assets/setup/actions_b.bin", $6C3, $2
 
-data_C2DB16:
+SpikeyTiger_AttackList03:
     .incbin "assets/setup/actions_b.bin", $6C5, $3
 
-data_C2DB19:
+SpikeyTiger_AttackList04:
     .incbin "assets/setup/actions_b.bin", $6C8, $3
 
-data_C2DB1C:
+SpikeyTiger_AttackList05:
     .incbin "assets/setup/actions_b.bin", $6CB, $6
 
-data_C2DB22:
+SpikeyTiger_AttackList06:
     .incbin "assets/setup/actions_b.bin", $6D1, $4
 
-data_C2DB26:
+SpikeyTiger_AttackList07:
     .incbin "assets/setup/actions_b.bin", $6D5, $3
 
-data_C2DB29:
+SpikeyTiger_AttackList08:
     .incbin "assets/setup/actions_b.bin", $6D8, $5
 
-data_C2DB2E:
+SpikeyTiger_AttackList09:
     .incbin "assets/setup/actions_b.bin", $6DD, $5
 
-data_C2DB33:
+SpikeyTiger_AttackList10:
     .incbin "assets/setup/actions_b.bin", $6E2, $5
 
-data_C2DB38:
+SpikeyTiger_AttackList11:
     .incbin "assets/setup/actions_b.bin", $6E7, $3
 
-data_C2DB3B:
+SpikeyTiger_AttackList12:
     .incbin "assets/setup/actions_b.bin", $6EA, $3
 
-data_C2DB3E:
+SpikeyTiger_AttackList13:
     .incbin "assets/setup/actions_b.bin", $6ED, $5
 
-data_C2DB43:
+SpikeyTiger_AttackList14:
     .incbin "assets/setup/actions_b.bin", $6F2, $5
 
-data_C2DB48:
+SpikeyTiger_AttackList15:
     .incbin "assets/setup/actions_b.bin", $6F7, $5
 
 SpikeyTiger_ActionTable:
@@ -1340,76 +1376,76 @@ BitingLizard_StartList:
 BitingLizard_HitList:
     .incbin "assets/setup/actions_b.bin", $909, $2
 
-data_C2DD5C:
+BitingLizard_HitListMode1:
     .incbin "assets/setup/actions_b.bin", $90B, $2
 
-data_C2DD5E:
+BitingLizard_HitListMode2:
     .incbin "assets/setup/actions_b.bin", $90D, $2
 
-data_C2DD60:
+BitingLizard_IdleList01:
     .incbin "assets/setup/actions_b.bin", $90F, $3
 
-data_C2DD63:
+BitingLizard_IdleList02:
     .incbin "assets/setup/actions_b.bin", $912, $4
 
-data_C2DD67:
+BitingLizard_IdleList03:
     .incbin "assets/setup/actions_b.bin", $916, $2
 
-data_C2DD69:
+BitingLizard_IdleList04:
     .incbin "assets/setup/actions_b.bin", $918, $2
 
-data_C2DD6B:
+BitingLizard_IdleList05:
     .incbin "assets/setup/actions_b.bin", $91A, $2
 
-data_C2DD6D:
+BitingLizard_IdleList06:
     .incbin "assets/setup/actions_b.bin", $91C, $2
 
-data_C2DD6F:
+BitingLizard_IdleList07:
     .incbin "assets/setup/actions_b.bin", $91E, $2
 
-data_C2DD71:
+BitingLizard_IdleList08:
     .incbin "assets/setup/actions_b.bin", $920, $2
 
-data_C2DD73:
+BitingLizard_IdleList09:
     .incbin "assets/setup/actions_b.bin", $922, $2
 
-data_C2DD75:
+BitingLizard_IdleList10:
     .incbin "assets/setup/actions_b.bin", $924, $2
 
-data_C2DD77:
+BitingLizard_IdleList11:
     .incbin "assets/setup/actions_b.bin", $926, $3
 
-data_C2DD7A:
+BitingLizard_AttackList01:
     .incbin "assets/setup/actions_b.bin", $929, $2
 
-data_C2DD7C:
+BitingLizard_AttackList02:
     .incbin "assets/setup/actions_b.bin", $92B, $2
 
-data_C2DD7E:
+BitingLizard_AttackList03:
     .incbin "assets/setup/actions_b.bin", $92D, $2
 
-data_C2DD80:
+BitingLizard_AttackList04:
     .incbin "assets/setup/actions_b.bin", $92F, $2
 
-data_C2DD82:
+BitingLizard_AttackList05:
     .incbin "assets/setup/actions_b.bin", $931, $2
 
-data_C2DD84:
+BitingLizard_AttackList06:
     .incbin "assets/setup/actions_b.bin", $933, $2
 
-data_C2DD86:
+BitingLizard_AttackList07:
     .incbin "assets/setup/actions_b.bin", $935, $3
 
-data_C2DD89:
+BitingLizard_AttackList08:
     .incbin "assets/setup/actions_b.bin", $938, $3
 
-data_C2DD8C:
+BitingLizard_AttackList09:
     .incbin "assets/setup/actions_b.bin", $93B, $3
 
-data_C2DD8F:
+BitingLizard_AttackList10:
     .incbin "assets/setup/actions_b.bin", $93E, $3
 
-data_C2DD92:
+BitingLizard_AttackList11:
     .incbin "assets/setup/actions_b.bin", $941, $2
 
 BitingLizard_ActionTable:
@@ -1610,20 +1646,20 @@ BitingLizard_Action25:
 
 BitingLizard_Action26:
     .incbin "assets/setup/actions_b.bin", $AD5, $11
-    .addr .loword(data_C2DF71)
+    .addr .loword(BitingLizard_ActionTail26)
 
 BitingLizard_Action27:
     .incbin "assets/setup/actions_b.bin", $AE8, $11
-    .addr .loword(data_C2DF71)
+    .addr .loword(BitingLizard_ActionTail26)
 
 BitingLizard_Action28:
     .incbin "assets/setup/actions_b.bin", $AFB, $12
-    .addr .loword(data_C2DF71)
+    .addr .loword(BitingLizard_ActionTail26)
 
 BitingLizard_Action29:
     .incbin "assets/setup/actions_b.bin", $B0F, $11
 
-data_C2DF71:
+BitingLizard_ActionTail26:
     .incbin "assets/setup/actions_b.bin", $B20, $B
     .addr .loword(SetupObj_MoveWithCollision)
     .incbin "assets/setup/actions_b.bin", $B2D, $1
@@ -1662,58 +1698,58 @@ Gigas_StartList:
 Gigas_HitList:
     .incbin "assets/setup/actions_b.bin", $B69, $2
 
-data_C2DFBC:
+Gigas_IdleList01:
     .incbin "assets/setup/actions_b.bin", $B6B, $2
 
-data_C2DFBE:
+Gigas_IdleList02:
     .incbin "assets/setup/actions_b.bin", $B6D, $2
 
-data_C2DFC0:
+Gigas_IdleList03:
     .incbin "assets/setup/actions_b.bin", $B6F, $2
 
-data_C2DFC2:
+Gigas_IdleList04:
     .incbin "assets/setup/actions_b.bin", $B71, $6
 
-data_C2DFC8:
+Unused_Gigas_List01:
     .incbin "assets/setup/actions_b.bin", $B77, $2
 
-data_C2DFCA:
+Gigas_AttackList01:
     .incbin "assets/setup/actions_b.bin", $B79, $2
 
-data_C2DFCC:
+Gigas_AttackList02:
     .incbin "assets/setup/actions_b.bin", $B7B, $2
 
-data_C2DFCE:
+Gigas_AttackList03:
     .incbin "assets/setup/actions_b.bin", $B7D, $2
 
-data_C2DFD0:
+Gigas_AttackList04:
     .incbin "assets/setup/actions_b.bin", $B7F, $2
 
-data_C2DFD2:
+Gigas_AttackList05:
     .incbin "assets/setup/actions_b.bin", $B81, $2
 
-data_C2DFD4:
+Gigas_AttackList06:
     .incbin "assets/setup/actions_b.bin", $B83, $2
 
-data_C2DFD6:
+Gigas_AttackList07:
     .incbin "assets/setup/actions_b.bin", $B85, $3
 
-data_C2DFD9:
+Gigas_AttackList08:
     .incbin "assets/setup/actions_b.bin", $B88, $3
 
-data_C2DFDC:
+Gigas_AttackList09:
     .incbin "assets/setup/actions_b.bin", $B8B, $3
 
-data_C2DFDF:
+Gigas_AttackList10:
     .incbin "assets/setup/actions_b.bin", $B8E, $2
 
-data_C2DFE1:
+Gigas_AttackList11:
     .incbin "assets/setup/actions_b.bin", $B90, $2
 
-data_C2DFE3:
+Gigas_AttackList12:
     .incbin "assets/setup/actions_b.bin", $B92, $2
 
-data_C2DFE5:
+Gigas_AttackList13:
     .incbin "assets/setup/actions_b.bin", $B94, $2
 
 Gigas_ActionTable:
@@ -1768,22 +1804,22 @@ Gigas_ActionTable:
 
 Gigas_Action14:
     .incbin "assets/setup/actions_b.bin", $BF6, $2
-    .addr .loword(data_C2E04C)
+    .addr .loword(Gigas_ActionTail14)
 
 Gigas_Action00:
     .incbin "assets/setup/actions_b.bin", $BFA, $1
 
-data_C2E04C:
+Gigas_ActionTail14:
     .incbin "assets/setup/actions_b.bin", $BFB, $7
 
 Gigas_Action01:
     .incbin "assets/setup/actions_b.bin", $C02, $2
-    .addr .loword(data_C2E058)
+    .addr .loword(Gigas_ActionTail01)
 
 Gigas_Action02:
     .incbin "assets/setup/actions_b.bin", $C06, $1
 
-data_C2E058:
+Gigas_ActionTail01:
     .incbin "assets/setup/actions_b.bin", $C07, $7
 
 Gigas_Action03:
@@ -1845,16 +1881,16 @@ Gigas_Action19:
 
 Gigas_Action1A:
     .incbin "assets/setup/actions_b.bin", $CB1, $4
-    .addr .loword(data_C2E111)
+    .addr .loword(Gigas_ActionTail1A)
 
 Gigas_Action1B:
     .incbin "assets/setup/actions_b.bin", $CB7, $4
-    .addr .loword(data_C2E111)
+    .addr .loword(Gigas_ActionTail1A)
 
 Gigas_Action1C:
     .incbin "assets/setup/actions_b.bin", $CBD, $3
 
-data_C2E111:
+Gigas_ActionTail1A:
     .incbin "assets/setup/actions_b.bin", $CC0, $7
 
 Gigas_Action1D:
@@ -1882,76 +1918,76 @@ Hexas_StartList:
 Hexas_HitList:
     .incbin "assets/setup/actions_b.bin", $CEB, $2
 
-data_C2E13E:
+Hexas_IdleList01:
     .incbin "assets/setup/actions_b.bin", $CED, $2
 
-data_C2E140:
+Hexas_IdleList02:
     .incbin "assets/setup/actions_b.bin", $CEF, $2
 
-data_C2E142:
+Hexas_IdleList03:
     .incbin "assets/setup/actions_b.bin", $CF1, $2
 
-data_C2E144:
+Hexas_IdleList04:
     .incbin "assets/setup/actions_b.bin", $CF3, $2
 
-data_C2E146:
+Hexas_IdleList05:
     .incbin "assets/setup/actions_b.bin", $CF5, $2
 
-data_C2E148:
+Hexas_AttackList01:
     .incbin "assets/setup/actions_b.bin", $CF7, $2
 
-data_C2E14A:
+Hexas_AttackList02:
     .incbin "assets/setup/actions_b.bin", $CF9, $2
 
-data_C2E14C:
+Hexas_AttackList03:
     .incbin "assets/setup/actions_b.bin", $CFB, $2
 
-data_C2E14E:
+Hexas_AttackList04:
     .incbin "assets/setup/actions_b.bin", $CFD, $2
 
-data_C2E150:
+Hexas_AttackList05:
     .incbin "assets/setup/actions_b.bin", $CFF, $2
 
-data_C2E152:
+Hexas_AttackList06:
     .incbin "assets/setup/actions_b.bin", $D01, $2
 
-data_C2E154:
+Hexas_AttackList07:
     .incbin "assets/setup/actions_b.bin", $D03, $2
 
-data_C2E156:
+Hexas_AttackList08:
     .incbin "assets/setup/actions_b.bin", $D05, $2
 
-data_C2E158:
+Hexas_AttackList09:
     .incbin "assets/setup/actions_b.bin", $D07, $2
 
-data_C2E15A:
+Hexas_AttackList10:
     .incbin "assets/setup/actions_b.bin", $D09, $2
 
-data_C2E15C:
+Hexas_AttackList11:
     .incbin "assets/setup/actions_b.bin", $D0B, $2
 
-data_C2E15E:
+Hexas_AttackList12:
     .incbin "assets/setup/actions_b.bin", $D0D, $2
 
-data_C2E160:
+Hexas_AttackList13:
     .incbin "assets/setup/actions_b.bin", $D0F, $2
 
-data_C2E162:
+Hexas_AttackList14:
     .incbin "assets/setup/actions_b.bin", $D11, $2
 
-data_C2E164:
+Hexas_AttackList15:
     .incbin "assets/setup/actions_b.bin", $D13, $3
 
-data_C2E167:
+Hexas_AttackList16:
     .incbin "assets/setup/actions_b.bin", $D16, $3
 
-data_C2E16A:
+Hexas_AttackList17:
     .incbin "assets/setup/actions_b.bin", $D19, $3
 
-data_C2E16D:
+Hexas_AttackList18:
     .incbin "assets/setup/actions_b.bin", $D1C, $3
 
-data_C2E170:
+Hexas_AttackList19:
     .incbin "assets/setup/actions_b.bin", $D1F, $3
 
 Hexas_ActionTable:
@@ -2009,21 +2045,21 @@ Hexas_Action00:
 
 Hexas_Action01:
     .incbin "assets/setup/actions_b.bin", $D89, $E
-    .addr .loword(data_C2E21C)
+    .addr .loword(Hexas_ActionTail01)
 
 Hexas_Action02:
     .incbin "assets/setup/actions_b.bin", $D99, $E
-    .addr .loword(data_C2E21C)
+    .addr .loword(Hexas_ActionTail01)
     .incbin "assets/setup/actions_b.bin", $DA9, $3
 
 Hexas_Action03:
     .incbin "assets/setup/actions_b.bin", $DAC, $F
-    .addr .loword(data_C2E21C)
+    .addr .loword(Hexas_ActionTail01)
 
 Hexas_Action04:
     .incbin "assets/setup/actions_b.bin", $DBD, $E
 
-data_C2E21C:
+Hexas_ActionTail01:
     .incbin "assets/setup/actions_b.bin", $DCB, $4
     .addr .loword(Hexas_StepWithSlide)
     .incbin "assets/setup/actions_b.bin", $DD1, $4
@@ -2035,102 +2071,102 @@ Hexas_Action05:
 
 Hexas_Action06:
     .incbin "assets/setup/actions_b.bin", $DDC, $B
-    .addr .loword(data_C2E26B)
+    .addr .loword(Hexas_ActionTail06)
 
 Hexas_Action07:
     .incbin "assets/setup/actions_b.bin", $DE9, $B
-    .addr .loword(data_C2E26B)
+    .addr .loword(Hexas_ActionTail06)
 
 Hexas_Action08:
     .incbin "assets/setup/actions_b.bin", $DF6, $B
-    .addr .loword(data_C2E26B)
+    .addr .loword(Hexas_ActionTail06)
 
 Hexas_Action09:
     .incbin "assets/setup/actions_b.bin", $E03, $B
-    .addr .loword(data_C2E26B)
+    .addr .loword(Hexas_ActionTail06)
 
 Hexas_Action0A:
     .incbin "assets/setup/actions_b.bin", $E10, $A
 
-data_C2E26B:
+Hexas_ActionTail06:
     .incbin "assets/setup/actions_b.bin", $E1A, $1
     .addr .loword(Hexas_StartRowFade)
     .incbin "assets/setup/actions_b.bin", $E1D, $4
 
 Hexas_Action0B:
     .incbin "assets/setup/actions_b.bin", $E21, $4
-    .addr .loword(data_C2E28D)
+    .addr .loword(Hexas_ActionTail0B)
 
 Hexas_Action0C:
     .incbin "assets/setup/actions_b.bin", $E27, $4
-    .addr .loword(data_C2E28D)
+    .addr .loword(Hexas_ActionTail0B)
 
 Hexas_Action0D:
     .incbin "assets/setup/actions_b.bin", $E2D, $4
-    .addr .loword(data_C2E28D)
+    .addr .loword(Hexas_ActionTail0B)
 
 Hexas_Action0E:
     .incbin "assets/setup/actions_b.bin", $E33, $4
-    .addr .loword(data_C2E28D)
+    .addr .loword(Hexas_ActionTail0B)
 
 Hexas_Action0F:
     .incbin "assets/setup/actions_b.bin", $E39, $3
 
-data_C2E28D:
+Hexas_ActionTail0B:
     .incbin "assets/setup/actions_b.bin", $E3C, $4
 
 Hexas_Action10:
     .incbin "assets/setup/actions_b.bin", $E40, $4
-    .addr .loword(data_C2E2A6)
+    .addr .loword(Hexas_ActionTail10)
 
 Hexas_Action11:
     .incbin "assets/setup/actions_b.bin", $E46, $4
-    .addr .loword(data_C2E2A6)
+    .addr .loword(Hexas_ActionTail10)
 
 Hexas_Action12:
     .incbin "assets/setup/actions_b.bin", $E4C, $4
-    .addr .loword(data_C2E2A6)
+    .addr .loword(Hexas_ActionTail10)
 
 Hexas_Action13:
     .incbin "assets/setup/actions_b.bin", $E52, $3
 
-data_C2E2A6:
+Hexas_ActionTail10:
     .incbin "assets/setup/actions_b.bin", $E55, $4
 
 Hexas_Action14:
     .incbin "assets/setup/actions_b.bin", $E59, $4
-    .addr .loword(data_C2E2BF)
+    .addr .loword(Hexas_ActionTail14)
 
 Hexas_Action15:
     .incbin "assets/setup/actions_b.bin", $E5F, $4
-    .addr .loword(data_C2E2BF)
+    .addr .loword(Hexas_ActionTail14)
 
 Hexas_Action16:
     .incbin "assets/setup/actions_b.bin", $E65, $4
-    .addr .loword(data_C2E2BF)
+    .addr .loword(Hexas_ActionTail14)
 
 Hexas_Action17:
     .incbin "assets/setup/actions_b.bin", $E6B, $3
 
-data_C2E2BF:
+Hexas_ActionTail14:
     .incbin "assets/setup/actions_b.bin", $E6E, $4
 
 Hexas_Action18:
     .incbin "assets/setup/actions_b.bin", $E72, $4
-    .addr .loword(data_C2E2D8)
+    .addr .loword(Hexas_ActionTail18)
 
 Hexas_Action19:
     .incbin "assets/setup/actions_b.bin", $E78, $4
-    .addr .loword(data_C2E2D8)
+    .addr .loword(Hexas_ActionTail18)
 
 Hexas_Action1A:
     .incbin "assets/setup/actions_b.bin", $E7E, $4
-    .addr .loword(data_C2E2D8)
+    .addr .loword(Hexas_ActionTail18)
 
 Hexas_Action1B:
     .incbin "assets/setup/actions_b.bin", $E84, $3
 
-data_C2E2D8:
+Hexas_ActionTail18:
     .incbin "assets/setup/actions_b.bin", $E87, $4
 
 Hexas_Action1C:
@@ -2163,88 +2199,88 @@ SpringBeak_StartList:
 SpringBeak_HitList:
     .incbin "assets/setup/actions_b.bin", $EC0, $2
 
-data_C2E313:
+SpringBeak_IdleList01:
     .incbin "assets/setup/actions_b.bin", $EC2, $2
 
-data_C2E315:
+SpringBeak_IdleList02:
     .incbin "assets/setup/actions_b.bin", $EC4, $2
 
-data_C2E317:
+SpringBeak_IdleList03:
     .incbin "assets/setup/actions_b.bin", $EC6, $4
 
-data_C2E31B:
+SpringBeak_IdleList04:
     .incbin "assets/setup/actions_b.bin", $ECA, $4
 
-data_C2E31F:
+SpringBeak_IdleList05:
     .incbin "assets/setup/actions_b.bin", $ECE, $4
 
-data_C2E323:
+SpringBeak_IdleList06:
     .incbin "assets/setup/actions_b.bin", $ED2, $4
 
-data_C2E327:
+SpringBeak_IdleList07:
     .incbin "assets/setup/actions_b.bin", $ED6, $4
 
-data_C2E32B:
+SpringBeak_IdleList08:
     .incbin "assets/setup/actions_b.bin", $EDA, $4
 
-data_C2E32F:
+SpringBeak_IdleList09:
     .incbin "assets/setup/actions_b.bin", $EDE, $4
 
-data_C2E333:
+SpringBeak_IdleList10:
     .incbin "assets/setup/actions_b.bin", $EE2, $4
 
-data_C2E337:
+SpringBeak_IdleList11:
     .incbin "assets/setup/actions_b.bin", $EE6, $4
 
-data_C2E33B:
+SpringBeak_IdleList12:
     .incbin "assets/setup/actions_b.bin", $EEA, $4
 
-data_C2E33F:
+SpringBeak_IdleList13:
     .incbin "assets/setup/actions_b.bin", $EEE, $4
 
-data_C2E343:
+SpringBeak_IdleList14:
     .incbin "assets/setup/actions_b.bin", $EF2, $4
 
-data_C2E347:
+SpringBeak_IdleList15:
     .incbin "assets/setup/actions_b.bin", $EF6, $4
 
-data_C2E34B:
+SpringBeak_AttackList01:
     .incbin "assets/setup/actions_b.bin", $EFA, $2
 
-data_C2E34D:
+SpringBeak_AttackList02:
     .incbin "assets/setup/actions_b.bin", $EFC, $2
 
-data_C2E34F:
+SpringBeak_AttackList03:
     .incbin "assets/setup/actions_b.bin", $EFE, $2
 
-data_C2E351:
+SpringBeak_AttackList04:
     .incbin "assets/setup/actions_b.bin", $F00, $2
 
-data_C2E353:
+SpringBeak_AttackList05:
     .incbin "assets/setup/actions_b.bin", $F02, $2
 
-data_C2E355:
+SpringBeak_AttackList06:
     .incbin "assets/setup/actions_b.bin", $F04, $2
 
-data_C2E357:
+SpringBeak_AttackList07:
     .incbin "assets/setup/actions_b.bin", $F06, $2
 
-data_C2E359:
+SpringBeak_AttackList08:
     .incbin "assets/setup/actions_b.bin", $F08, $2
 
-data_C2E35B:
+SpringBeak_AttackList09:
     .incbin "assets/setup/actions_b.bin", $F0A, $2
 
-data_C2E35D:
+SpringBeak_AttackList10:
     .incbin "assets/setup/actions_b.bin", $F0C, $8
 
-data_C2E365:
+SpringBeak_AttackList11:
     .incbin "assets/setup/actions_b.bin", $F14, $8
 
-data_C2E36D:
+SpringBeak_AttackList12:
     .incbin "assets/setup/actions_b.bin", $F1C, $8
 
-data_C2E375:
+SpringBeak_AttackList13:
     .incbin "assets/setup/actions_b.bin", $F24, $8
 
 SpringBeak_ActionTable:
@@ -2311,47 +2347,47 @@ SpringBeak_Action03:
 
 SpringBeak_Action04:
     .incbin "assets/setup/actions_b.bin", $FB8, $4
-    .addr .loword(data_C2E43D)
+    .addr .loword(SpringBeak_ActionTail04)
 
 SpringBeak_Action05:
     .incbin "assets/setup/actions_b.bin", $FBE, $4
-    .addr .loword(data_C2E43D)
+    .addr .loword(SpringBeak_ActionTail04)
 
 SpringBeak_Action06:
     .incbin "assets/setup/actions_b.bin", $FC4, $4
-    .addr .loword(data_C2E43D)
+    .addr .loword(SpringBeak_ActionTail04)
 
 SpringBeak_Action07:
     .incbin "assets/setup/actions_b.bin", $FCA, $4
-    .addr .loword(data_C2E430)
+    .addr .loword(SpringBeak_ActionTail07)
 
 SpringBeak_Action08:
     .incbin "assets/setup/actions_b.bin", $FD0, $4
-    .addr .loword(data_C2E43D)
+    .addr .loword(SpringBeak_ActionTail04)
 
 SpringBeak_Action09:
     .incbin "assets/setup/actions_b.bin", $FD6, $4
-    .addr .loword(data_C2E43D)
+    .addr .loword(SpringBeak_ActionTail04)
 
 SpringBeak_Action0A:
     .incbin "assets/setup/actions_b.bin", $FDC, $3
 
-data_C2E430:
+SpringBeak_ActionTail07:
     .incbin "assets/setup/actions_b.bin", $FDF, $7
     .addr .loword(SpringBeak_RotateColors)
     .incbin "assets/setup/actions_b.bin", $FE8, $4
 
-data_C2E43D:
+SpringBeak_ActionTail04:
     .incbin "assets/setup/actions_b.bin", $FEC, $A
 
 SpringBeak_Action0B:
     .incbin "assets/setup/actions_b.bin", $FF6, $8
-    .addr .loword(data_C2E458)
+    .addr .loword(SpringBeak_ActionTail0B)
 
 SpringBeak_Action0C:
     .incbin "assets/setup/actions_b.bin", $1000, $7
 
-data_C2E458:
+SpringBeak_ActionTail0B:
     .incbin "assets/setup/actions_b.bin", $1007, $A
 
 SpringBeak_Action0D:
@@ -2361,28 +2397,28 @@ SpringBeak_Action0D:
 
 SpringBeak_Action0E:
     .incbin "assets/setup/actions_b.bin", $1018, $6
-    .addr .loword(data_C2E496)
+    .addr .loword(SpringBeak_ActionTail0E)
 
 SpringBeak_Action0F:
     .incbin "assets/setup/actions_b.bin", $1020, $6
-    .addr .loword(data_C2E496)
+    .addr .loword(SpringBeak_ActionTail0E)
 
 SpringBeak_Action10:
     .incbin "assets/setup/actions_b.bin", $1028, $6
-    .addr .loword(data_C2E496)
+    .addr .loword(SpringBeak_ActionTail0E)
 
 SpringBeak_Action11:
     .incbin "assets/setup/actions_b.bin", $1030, $6
-    .addr .loword(data_C2E496)
+    .addr .loword(SpringBeak_ActionTail0E)
 
 SpringBeak_Action12:
     .incbin "assets/setup/actions_b.bin", $1038, $6
-    .addr .loword(data_C2E496)
+    .addr .loword(SpringBeak_ActionTail0E)
 
 SpringBeak_Action13:
     .incbin "assets/setup/actions_b.bin", $1040, $5
 
-data_C2E496:
+SpringBeak_ActionTail0E:
     .incbin "assets/setup/actions_b.bin", $1045, $4
     .addr .loword(SpringBeak_StartLeap)
     .incbin "assets/setup/actions_b.bin", $104B, $1
@@ -2446,11 +2482,11 @@ SpringBeak_Action21:
 
 SpringBeak_Action22:
     .incbin "assets/setup/actions_b.bin", $114B, $6
-    .addr .loword(data_C2E496)
+    .addr .loword(SpringBeak_ActionTail0E)
 
 SpringBeak_Action23:
     .incbin "assets/setup/actions_b.bin", $1153, $6
-    .addr .loword(data_C2E496)
+    .addr .loword(SpringBeak_ActionTail0E)
 
 SpringBeak_Action24:
     .incbin "assets/setup/actions_b.bin", $115B, $1
@@ -2474,61 +2510,61 @@ Vampire_StartList:
 Vampire_HitList:
     .incbin "assets/setup/actions_b.bin", $1177, $2
 
-data_C2E5CA:
+Vampire_IdleList01:
     .incbin "assets/setup/actions_b.bin", $1179, $3
 
-data_C2E5CD:
+Vampire_IdleList02:
     .incbin "assets/setup/actions_b.bin", $117C, $3
 
-data_C2E5D0:
+Vampire_IdleList03:
     .incbin "assets/setup/actions_b.bin", $117F, $3
 
-data_C2E5D3:
+Vampire_IdleList04:
     .incbin "assets/setup/actions_b.bin", $1182, $3
 
-data_C2E5D6:
+Vampire_IdleList05:
     .incbin "assets/setup/actions_b.bin", $1185, $3
 
-data_C2E5D9:
+Vampire_IdleList06:
     .incbin "assets/setup/actions_b.bin", $1188, $3
 
-data_C2E5DC:
+Vampire_IdleList07:
     .incbin "assets/setup/actions_b.bin", $118B, $2
 
-data_C2E5DE:
+Vampire_AttackList01:
     .incbin "assets/setup/actions_b.bin", $118D, $2
 
-data_C2E5E0:
+Vampire_AttackList02:
     .incbin "assets/setup/actions_b.bin", $118F, $2
 
-data_C2E5E2:
+Vampire_AttackList03:
     .incbin "assets/setup/actions_b.bin", $1191, $2
 
-data_C2E5E4:
+Vampire_AttackList04:
     .incbin "assets/setup/actions_b.bin", $1193, $2
 
-data_C2E5E6:
+Vampire_AttackList05:
     .incbin "assets/setup/actions_b.bin", $1195, $2
 
-data_C2E5E8:
+Vampire_AttackList06:
     .incbin "assets/setup/actions_b.bin", $1197, $2
 
-data_C2E5EA:
+Vampire_AttackList07:
     .incbin "assets/setup/actions_b.bin", $1199, $2
 
-data_C2E5EC:
+Vampire_AttackList08:
     .incbin "assets/setup/actions_b.bin", $119B, $4
 
-data_C2E5F0:
+Vampire_AttackList09:
     .incbin "assets/setup/actions_b.bin", $119F, $5
 
-data_C2E5F5:
+Vampire_AttackList10:
     .incbin "assets/setup/actions_b.bin", $11A4, $2
 
-data_C2E5F7:
+Vampire_AttackList11:
     .incbin "assets/setup/actions_b.bin", $11A6, $2
 
-data_C2E5F9:
+Vampire_AttackList12:
     .incbin "assets/setup/actions_b.bin", $11A8, $3
 
 Vampire_ActionTable:
@@ -2583,16 +2619,16 @@ Vampire_ActionTable:
 
 Vampire_Action00:
     .incbin "assets/setup/actions_b.bin", $120B, $11
-    .addr .loword(data_C2E692)
+    .addr .loword(Vampire_ActionTail00)
 
 Vampire_Action01:
     .incbin "assets/setup/actions_b.bin", $121E, $11
-    .addr .loword(data_C2E692)
+    .addr .loword(Vampire_ActionTail00)
 
 Vampire_Action02:
     .incbin "assets/setup/actions_b.bin", $1231, $10
 
-data_C2E692:
+Vampire_ActionTail00:
     .incbin "assets/setup/actions_b.bin", $1241, $B
     .addr .loword(SetupObj_MoveWithCollision)
     .incbin "assets/setup/actions_b.bin", $124E, $1
@@ -2621,12 +2657,12 @@ Vampire_Action06:
 
 Vampire_Action07:
     .incbin "assets/setup/actions_b.bin", $12BC, $2
-    .addr .loword(data_C2E712)
+    .addr .loword(Vampire_ActionTail07)
 
 Vampire_Action08:
     .incbin "assets/setup/actions_b.bin", $12C0, $1
 
-data_C2E712:
+Vampire_ActionTail07:
     .incbin "assets/setup/actions_b.bin", $12C1, $7
 
 Vampire_Action09:
@@ -2743,109 +2779,109 @@ DarkLich_StartList:
 DarkLich_HitList:
     .incbin "assets/setup/actions_b.bin", $13F9, $2
 
-data_C2E84C:
+DarkLich_HitListMode1:
     .incbin "assets/setup/actions_b.bin", $13FB, $2
 
-data_C2E84E:
+DarkLich_IdleList01:
     .incbin "assets/setup/actions_b.bin", $13FD, $2
 
-data_C2E850:
+DarkLich_IdleList02:
     .incbin "assets/setup/actions_b.bin", $13FF, $2
 
-data_C2E852:
+DarkLich_IdleList03:
     .incbin "assets/setup/actions_b.bin", $1401, $2
 
-data_C2E854:
+DarkLich_IdleList04:
     .incbin "assets/setup/actions_b.bin", $1403, $2
 
-data_C2E856:
+DarkLich_IdleList05:
     .incbin "assets/setup/actions_b.bin", $1405, $2
 
-data_C2E858:
+DarkLich_IdleList06:
     .incbin "assets/setup/actions_b.bin", $1407, $2
 
-data_C2E85A:
+DarkLich_IdleList07:
     .incbin "assets/setup/actions_b.bin", $1409, $2
 
-data_C2E85C:
+DarkLich_IdleList08:
     .incbin "assets/setup/actions_b.bin", $140B, $4
 
-data_C2E860:
+DarkLich_IdleList09:
     .incbin "assets/setup/actions_b.bin", $140F, $4
 
-data_C2E864:
+DarkLich_IdleList10:
     .incbin "assets/setup/actions_b.bin", $1413, $2
 
-data_C2E866:
+Unused_DarkLich_List01:
     .incbin "assets/setup/actions_b.bin", $1415, $2
 
-data_C2E868:
+DarkLich_IdleList11:
     .incbin "assets/setup/actions_b.bin", $1417, $2
 
-data_C2E86A:
+DarkLich_IdleList12:
     .incbin "assets/setup/actions_b.bin", $1419, $2
 
-data_C2E86C:
+Unused_DarkLich_List02:
     .incbin "assets/setup/actions_b.bin", $141B, $2
 
-data_C2E86E:
+DarkLich_IdleList13:
     .incbin "assets/setup/actions_b.bin", $141D, $2
 
-data_C2E870:
+Unused_DarkLich_List03:
     .incbin "assets/setup/actions_b.bin", $141F, $2
 
-data_C2E872:
+DarkLich_IdleList14:
     .incbin "assets/setup/actions_b.bin", $1421, $2
 
-data_C2E874:
+DarkLich_AttackList01:
     .incbin "assets/setup/actions_b.bin", $1423, $2
 
-data_C2E876:
+DarkLich_AttackList02:
     .incbin "assets/setup/actions_b.bin", $1425, $2
 
-data_C2E878:
+DarkLich_AttackList03:
     .incbin "assets/setup/actions_b.bin", $1427, $2
 
-data_C2E87A:
+DarkLich_AttackList04:
     .incbin "assets/setup/actions_b.bin", $1429, $2
 
-data_C2E87C:
+DarkLich_AttackList05:
     .incbin "assets/setup/actions_b.bin", $142B, $2
 
-data_C2E87E:
+DarkLich_AttackList06:
     .incbin "assets/setup/actions_b.bin", $142D, $2
 
-data_C2E880:
+DarkLich_AttackList07:
     .incbin "assets/setup/actions_b.bin", $142F, $2
 
-data_C2E882:
+DarkLich_AttackList08:
     .incbin "assets/setup/actions_b.bin", $1431, $2
 
-data_C2E884:
+DarkLich_AttackList09:
     .incbin "assets/setup/actions_b.bin", $1433, $2
 
-data_C2E886:
+DarkLich_AttackList10:
     .incbin "assets/setup/actions_b.bin", $1435, $2
 
-data_C2E888:
+DarkLich_AttackList11:
     .incbin "assets/setup/actions_b.bin", $1437, $2
 
-data_C2E88A:
+DarkLich_AttackList12:
     .incbin "assets/setup/actions_b.bin", $1439, $2
 
-data_C2E88C:
+DarkLich_AttackList13:
     .incbin "assets/setup/actions_b.bin", $143B, $2
 
-data_C2E88E:
+DarkLich_AttackList14:
     .incbin "assets/setup/actions_b.bin", $143D, $2
 
-data_C2E890:
+DarkLich_AttackList15:
     .incbin "assets/setup/actions_b.bin", $143F, $2
 
-data_C2E892:
+DarkLich_AttackList16:
     .incbin "assets/setup/actions_b.bin", $1441, $2
 
-data_C2E894:
+DarkLich_AttackList17:
     .incbin "assets/setup/actions_b.bin", $1443, $2
 
 DarkLich_ActionTable:
@@ -3084,52 +3120,52 @@ MechRider_ExtraStates:
 MechRider_HitList:
     .incbin "assets/setup/actions_b.bin", $171A, $2
 
-data_C2EB6D:
+MechRider_IdleList01:
     .incbin "assets/setup/actions_b.bin", $171C, $2
 
-data_C2EB6F:
+MechRider_IdleList02:
     .incbin "assets/setup/actions_b.bin", $171E, $2
 
-data_C2EB71:
+MechRider_IdleList03:
     .incbin "assets/setup/actions_b.bin", $1720, $2
 
-data_C2EB73:
+MechRider_IdleList04:
     .incbin "assets/setup/actions_b.bin", $1722, $2
 
-data_C2EB75:
+MechRider_AttackList01:
     .incbin "assets/setup/actions_b.bin", $1724, $3
 
-data_C2EB78:
+MechRider_AttackList02:
     .incbin "assets/setup/actions_b.bin", $1727, $3
 
 MechRider_StartList:
     .incbin "assets/setup/actions_b.bin", $172A, $3
 
-data_C2EB7E:
+MechRider_AttackList03:
     .incbin "assets/setup/actions_b.bin", $172D, $3
 
-data_C2EB81:
+MechRider_AttackList04:
     .incbin "assets/setup/actions_b.bin", $1730, $7
 
-data_C2EB88:
+MechRider_AttackList05:
     .incbin "assets/setup/actions_b.bin", $1737, $7
 
-data_C2EB8F:
+MechRider_AttackList06:
     .incbin "assets/setup/actions_b.bin", $173E, $2
 
-data_C2EB91:
+MechRider_AttackList07:
     .incbin "assets/setup/actions_b.bin", $1740, $2
 
-data_C2EB93:
+MechRider_AttackList08:
     .incbin "assets/setup/actions_b.bin", $1742, $3
 
-data_C2EB96:
+MechRider_AttackList09:
     .incbin "assets/setup/actions_b.bin", $1745, $3
 
-data_C2EB99:
+MechRider_AttackList10:
     .incbin "assets/setup/actions_b.bin", $1748, $2
 
-data_C2EB9B:
+MechRider_AttackList11:
     .incbin "assets/setup/actions_b.bin", $174A, $2
 
 MechRider_ActionTable:
@@ -3184,22 +3220,22 @@ MechRider_ActionTable:
 
 MechRider_Action00:
     .incbin "assets/setup/actions_b.bin", $17AC, $2
-    .addr .loword(data_C2EC02)
+    .addr .loword(MechRider_ActionTail00)
 
 MechRider_Action01:
     .incbin "assets/setup/actions_b.bin", $17B0, $1
 
-data_C2EC02:
+MechRider_ActionTail00:
     .incbin "assets/setup/actions_b.bin", $17B1, $7
 
 MechRider_Action02:
     .incbin "assets/setup/actions_b.bin", $17B8, $C
-    .addr .loword(data_C2EC22)
+    .addr .loword(MechRider_ActionTail02)
 
 MechRider_Action03:
     .incbin "assets/setup/actions_b.bin", $17C6, $B
 
-data_C2EC22:
+MechRider_ActionTail02:
     .incbin "assets/setup/actions_b.bin", $17D1, $7
     .addr .loword(MechRider_StepWithSlide)
     .incbin "assets/setup/actions_b.bin", $17DA, $4
@@ -3212,34 +3248,34 @@ MechRider_Action05:
 
 MechRider_Action06:
     .incbin "assets/setup/actions_b.bin", $17E8, $7
-    .addr .loword(data_C2EC48)
+    .addr .loword(MechRider_ActionTail06)
 
 MechRider_Action07:
     .incbin "assets/setup/actions_b.bin", $17F1, $6
 
-data_C2EC48:
+MechRider_ActionTail06:
     .incbin "assets/setup/actions_b.bin", $17F7, $4
     .addr .loword(MechRider_StepWithSlide)
     .incbin "assets/setup/actions_b.bin", $17FD, $7
 
 MechRider_Action08:
     .incbin "assets/setup/actions_b.bin", $1804, $4
-    .addr .loword(data_C2EC5E)
+    .addr .loword(MechRider_ActionTail08)
 
 MechRider_Action09:
     .incbin "assets/setup/actions_b.bin", $180A, $3
 
-data_C2EC5E:
+MechRider_ActionTail08:
     .incbin "assets/setup/actions_b.bin", $180D, $7
 
 MechRider_Action0A:
     .incbin "assets/setup/actions_b.bin", $1814, $8
-    .addr .loword(data_C2EC7B)
+    .addr .loword(MechRider_ActionTail0A)
 
 MechRider_Action0B:
     .incbin "assets/setup/actions_b.bin", $181E, $C
 
-data_C2EC7B:
+MechRider_ActionTail0A:
     .incbin "assets/setup/actions_b.bin", $182A, $7
 
 MechRider_Action0C:
@@ -3247,12 +3283,12 @@ MechRider_Action0C:
 
 MechRider_Action0E:
     .incbin "assets/setup/actions_b.bin", $1838, $2
-    .addr .loword(data_C2EC8E)
+    .addr .loword(MechRider_ActionTail0E)
 
 MechRider_Action0F:
     .incbin "assets/setup/actions_b.bin", $183C, $1
 
-data_C2EC8E:
+MechRider_ActionTail0E:
     .incbin "assets/setup/actions_b.bin", $183D, $4
     .addr .loword(MechRider_AlignWithTargetRow)
     .incbin "assets/setup/actions_b.bin", $1843, $1
@@ -3267,12 +3303,12 @@ MechRider_Action12:
 
 MechRider_Action13:
     .incbin "assets/setup/actions_b.bin", $1852, $C
-    .addr .loword(data_C2ECBC)
+    .addr .loword(MechRider_ActionTail13)
 
 MechRider_Action14:
     .incbin "assets/setup/actions_b.bin", $1860, $B
 
-data_C2ECBC:
+MechRider_ActionTail13:
     .incbin "assets/setup/actions_b.bin", $186B, $4
     .addr .loword(MechRider_TestNearTargetX)
     .incbin "assets/setup/actions_b.bin", $1871, $4
@@ -3281,12 +3317,12 @@ data_C2ECBC:
 
 MechRider_Action15:
     .incbin "assets/setup/actions_b.bin", $187B, $C
-    .addr .loword(data_C2ECE5)
+    .addr .loword(MechRider_ActionTail15)
 
 MechRider_Action16:
     .incbin "assets/setup/actions_b.bin", $1889, $B
 
-data_C2ECE5:
+MechRider_ActionTail15:
     .incbin "assets/setup/actions_b.bin", $1894, $4
     .addr .loword(MechRider_StartBob)
     .incbin "assets/setup/actions_b.bin", $189A, $4
@@ -3327,85 +3363,85 @@ GreatViper_StartList:
 GreatViper_HitList:
     .incbin "assets/setup/actions_b.bin", $18D4, $2
 
-data_C2ED27:
+GreatViper_HitListDir1:
     .incbin "assets/setup/actions_b.bin", $18D6, $2
 
-data_C2ED29:
+GreatViper_HitListDir3:
     .incbin "assets/setup/actions_b.bin", $18D8, $2
 
-data_C2ED2B:
+GreatViper_HitListDir2:
     .incbin "assets/setup/actions_b.bin", $18DA, $2
 
-data_C2ED2D:
+GreatViper_IdleList01:
     .incbin "assets/setup/actions_b.bin", $18DC, $2
 
-data_C2ED2F:
+GreatViper_IdleList02:
     .incbin "assets/setup/actions_b.bin", $18DE, $2
 
-data_C2ED31:
+GreatViper_IdleList03:
     .incbin "assets/setup/actions_b.bin", $18E0, $2
 
-data_C2ED33:
+GreatViper_IdleList04:
     .incbin "assets/setup/actions_b.bin", $18E2, $2
 
-data_C2ED35:
+GreatViper_IdleList05:
     .incbin "assets/setup/actions_b.bin", $18E4, $2
 
-data_C2ED37:
+GreatViper_IdleList06:
     .incbin "assets/setup/actions_b.bin", $18E6, $2
 
-data_C2ED39:
+GreatViper_IdleList07:
     .incbin "assets/setup/actions_b.bin", $18E8, $2
 
-data_C2ED3B:
+GreatViper_IdleList08:
     .incbin "assets/setup/actions_b.bin", $18EA, $2
 
-data_C2ED3D:
+GreatViper_AttackList01:
     .incbin "assets/setup/actions_b.bin", $18EC, $2
 
-data_C2ED3F:
+GreatViper_AttackList02:
     .incbin "assets/setup/actions_b.bin", $18EE, $2
 
-data_C2ED41:
+GreatViper_AttackList03:
     .incbin "assets/setup/actions_b.bin", $18F0, $2
 
-data_C2ED43:
+GreatViper_AttackList04:
     .incbin "assets/setup/actions_b.bin", $18F2, $2
 
-data_C2ED45:
+GreatViper_AttackList05:
     .incbin "assets/setup/actions_b.bin", $18F4, $2
 
-data_C2ED47:
+GreatViper_AttackList06:
     .incbin "assets/setup/actions_b.bin", $18F6, $2
 
-data_C2ED49:
+GreatViper_AttackList07:
     .incbin "assets/setup/actions_b.bin", $18F8, $2
 
-data_C2ED4B:
+GreatViper_AttackList08:
     .incbin "assets/setup/actions_b.bin", $18FA, $3
 
-data_C2ED4E:
+GreatViper_AttackList09:
     .incbin "assets/setup/actions_b.bin", $18FD, $3
 
-data_C2ED51:
+GreatViper_AttackList10:
     .incbin "assets/setup/actions_b.bin", $1900, $3
 
-data_C2ED54:
+GreatViper_AttackList11:
     .incbin "assets/setup/actions_b.bin", $1903, $3
 
-data_C2ED57:
+GreatViper_AttackList12:
     .incbin "assets/setup/actions_b.bin", $1906, $3
 
-data_C2ED5A:
+GreatViper_AttackList13:
     .incbin "assets/setup/actions_b.bin", $1909, $3
 
-data_C2ED5D:
+GreatViper_AttackList14:
     .incbin "assets/setup/actions_b.bin", $190C, $3
 
-data_C2ED60:
+GreatViper_AttackList15:
     .incbin "assets/setup/actions_b.bin", $190F, $3
 
-data_C2ED63:
+GreatViper_AttackList16:
     .incbin "assets/setup/actions_b.bin", $1912, $2
 
 GreatViper_ActionTable:
@@ -3480,20 +3516,20 @@ GreatViper_Action03:
 
 GreatViper_Action04:
     .incbin "assets/setup/actions_b.bin", $19F4, $5
-    .addr .loword(data_C2EE5E)
+    .addr .loword(GreatViper_ActionTail04)
 
 GreatViper_Action05:
     .incbin "assets/setup/actions_b.bin", $19FB, $5
-    .addr .loword(data_C2EE5E)
+    .addr .loword(GreatViper_ActionTail04)
 
 GreatViper_Action07:
     .incbin "assets/setup/actions_b.bin", $1A02, $5
-    .addr .loword(data_C2EE5E)
+    .addr .loword(GreatViper_ActionTail04)
 
 GreatViper_Action08:
     .incbin "assets/setup/actions_b.bin", $1A09, $4
 
-data_C2EE5E:
+GreatViper_ActionTail04:
     .incbin "assets/setup/actions_b.bin", $1A0D, $A
 
 GreatViper_Action09:
@@ -3548,7 +3584,7 @@ GreatViper_Action13:
 GreatViper_Action14:
     .incbin "assets/setup/actions_b.bin", $1AB4, $3
 
-data_C2EF08:
+GreatViper_ActionTail19:
     .incbin "assets/setup/actions_b.bin", $1AB7, $17
     .addr .loword(GreatViper_MoveWeavingMirrored)
     .incbin "assets/setup/actions_b.bin", $1AD0, $1
@@ -3558,7 +3594,7 @@ data_C2EF08:
 GreatViper_Action15:
     .incbin "assets/setup/actions_b.bin", $1AD7, $3
 
-data_C2EF2B:
+GreatViper_ActionTail1A:
     .incbin "assets/setup/actions_b.bin", $1ADA, $17
     .addr .loword(GreatViper_MoveWeaving)
     .incbin "assets/setup/actions_b.bin", $1AF3, $1
@@ -3568,7 +3604,7 @@ data_C2EF2B:
 GreatViper_Action16:
     .incbin "assets/setup/actions_b.bin", $1AFA, $3
 
-data_C2EF4E:
+GreatViper_ActionTail1B:
     .incbin "assets/setup/actions_b.bin", $1AFD, $17
     .addr .loword(GreatViper_MoveWeavingMirrored)
     .incbin "assets/setup/actions_b.bin", $1B16, $1
@@ -3578,7 +3614,7 @@ data_C2EF4E:
 GreatViper_Action17:
     .incbin "assets/setup/actions_b.bin", $1B1D, $3
 
-data_C2EF71:
+GreatViper_ActionTail1C:
     .incbin "assets/setup/actions_b.bin", $1B20, $17
     .addr .loword(GreatViper_MoveWeaving)
     .incbin "assets/setup/actions_b.bin", $1B39, $1
@@ -3594,19 +3630,19 @@ GreatViper_Action18:
 
 GreatViper_Action19:
     .incbin "assets/setup/actions_b.bin", $1B4D, $4
-    .addr .loword(data_C2EF08)
+    .addr .loword(GreatViper_ActionTail19)
 
 GreatViper_Action1A:
     .incbin "assets/setup/actions_b.bin", $1B53, $4
-    .addr .loword(data_C2EF2B)
+    .addr .loword(GreatViper_ActionTail1A)
 
 GreatViper_Action1B:
     .incbin "assets/setup/actions_b.bin", $1B59, $4
-    .addr .loword(data_C2EF4E)
+    .addr .loword(GreatViper_ActionTail1B)
 
 GreatViper_Action1C:
     .incbin "assets/setup/actions_b.bin", $1B5F, $4
-    .addr .loword(data_C2EF71)
+    .addr .loword(GreatViper_ActionTail1C)
 
 GreatViper_Action1D:
     .incbin "assets/setup/actions_b.bin", $1B65, $7

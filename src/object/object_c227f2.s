@@ -2383,7 +2383,7 @@ ScriptedObj_CallRoutine:
     sta z:<setupScriptPtr
     jmp (setupScriptPtr)
 
-; Action end test (op $04 of the action script data_C2D815): carry = SetupObj_TakeEntityOffsetHigh.
+; Action end test (op $04 of the action script Minotaur_ActionTail1C): carry = SetupObj_TakeEntityOffsetHigh.
 SetupObj_TestEntityOffsetHigh:
     jsr SetupObj_TakeEntityOffsetHigh
     rts

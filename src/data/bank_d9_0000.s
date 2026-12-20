@@ -9,28 +9,28 @@
 .export Math_SineQuarterBytes, SetupObj_DirKeepMasks, SetupObj_MapBoxSizes, SetupObj_BodyBoxes
 .export SetupObj_OamHighBitA, SetupObj_OamHighBitB, SetupObj_CellVramTiles
 
-Gfx_ObjTiles_Type0D:
+Gfx_ObjTiles_PolterChair:
     .incbin "assets/gfx/sprites/D90000.bin"
 
-Gfx_ObjTiles_Type02:
+Gfx_ObjTiles_Mushboom:
     .incbin "assets/gfx/sprites/D90500.bin"
 
-Gfx_ObjTiles_Type2D:
+Gfx_ObjTiles_MimicBox:
     .incbin "assets/gfx/sprites/D91740.bin"
 
-Gfx_ObjTiles_Type16:
+Gfx_ObjTiles_Pebbler:
     .incbin "assets/gfx/sprites/D91DC0.bin"
 
-Gfx_ObjTiles_Type48:
+Gfx_ObjTiles_DarkNinja:
     .incbin "assets/gfx/sprites/D93140.bin"
 
-Gfx_ObjTiles_Type03:
+Gfx_ObjTiles_ChobinHood:
     .incbin "assets/gfx/sprites/D94D00.bin"
 
-Gfx_ObjTiles_Type17:
+Gfx_ObjTiles_PumpkinBomb:
     .incbin "assets/gfx/sprites/D95FC0.bin"
 
-Gfx_ObjTiles_Type00:
+Gfx_ObjTiles_Rabite:
     .incbin "assets/gfx/sprites/D96540.bin"
 
 Gfx_ObjTiles_TypeFD:
@@ -65,34 +65,34 @@ SetupObj_CellVramTiles:
     .incbin "assets/misc/setup_shapes.bin", $155, $9A
     .res 49, $00
 
-Gfx_ObjTiles_Type0C:
+Gfx_ObjTiles_WaterThug:
     .incbin "assets/gfx/sprites/D98000.bin"
 
-Gfx_ObjTiles_Type24:
+Gfx_ObjTiles_SandStinger:
     .incbin "assets/gfx/sprites/D98EC0.bin"
 
-Gfx_ObjTiles_Type32:
+Gfx_ObjTiles_SpiderLegs:
     .incbin "assets/gfx/sprites/D99B00.bin"
 
-Gfx_ObjTiles_Type37:
+Gfx_ObjTiles_Imp:
     .incbin "assets/gfx/sprites/D99E80.bin"
 
-Gfx_ObjTiles_Type34:
+Gfx_ObjTiles_Shellblast:
     .incbin "assets/gfx/sprites/D9A880.bin"
 
-Gfx_ObjTiles_Type19:
+Gfx_ObjTiles_ChessKnight:
     .incbin "assets/gfx/sprites/D9B480.bin"
 
-Gfx_ObjTiles_Type1F:
+Gfx_ObjTiles_Werewolf:
     .incbin "assets/gfx/sprites/D9B880.bin"
 
-Gfx_ObjTiles_Type1B:
+Gfx_ObjTiles_Howler:
     .incbin "assets/gfx/sprites/D9D3C0.bin"
 
-Gfx_ObjTiles_Type12:
+Gfx_ObjTiles_Zombie:
     .incbin "assets/gfx/sprites/D9E580.bin"
 
-Gfx_ObjTiles_Type55:
+Gfx_ObjTiles_CrystalOrb:
     .incbin "assets/gfx/sprites/D9F680.bin"
 
 Gfx_ObjTiles_TypeF9:

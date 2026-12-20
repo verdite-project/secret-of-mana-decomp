@@ -108,7 +108,7 @@ BitingLizard_IdleListRoutines:
     .addr .loword(BitingLizard_IdleListMode1)
     .addr .loword(BitingLizard_IdleListMode2)
 
-; Idle list in mode 0: data_C2DD60 while damage level < 2; at half hp mode 1 and data_C2DD63 (the change
+; Idle list in mode 0: BitingLizard_IdleList01 while damage level < 2; at half hp mode 1 and BitingLizard_IdleList02 (the change
 ; into the lizard form; its stats come from BitingLizard_LoadLizardStats).
 BitingLizard_IdleListMode0:
     ldx z:<setupCurObject
@@ -116,13 +116,13 @@ BitingLizard_IdleListMode0:
     .a16
     cmp #$0002
     bcs @halfHp
-    lda #.loword(data_C2DD60)
+    lda #.loword(BitingLizard_IdleList01)
     rts
 @halfHp:
     ldx z:<setupCurObject
     lda #$0001
     sta a:BossObject::mode,x
-    lda #.loword(data_C2DD63)
+    lda #.loword(BitingLizard_IdleList02)
     rts
 
 ; Idle list in mode 1: targets the nearest character (SetupObj_TargetNearestDir4); closer than 3 tiles the
@@ -169,10 +169,10 @@ Unused_BitingLizard_IdleListByDir:
     lda f:ScriptedObj_ConstPool+658,x
     rts
 
-; Idle list in mode 2 (holding a target): data_C2DD77.
+; Idle list in mode 2 (holding a target): BitingLizard_IdleList11.
 BitingLizard_IdleListMode2:
     .a16
-    lda #.loword(data_C2DD77)
+    lda #.loword(BitingLizard_IdleList11)
     rts
 
 ; Record 5 ChooseAttack hook: by mode (BitingLizard_AttackRoutines). Executed (coverage).
@@ -188,10 +188,10 @@ BitingLizard_AttackRoutines:
     .addr .loword(BitingLizard_AttackMode1)
     .addr .loword(BitingLizard_AttackMode2)
 
-; Attack in mode 0: list data_C2DD82, carry clear.
+; Attack in mode 0: list BitingLizard_AttackList05, carry clear.
 BitingLizard_AttackMode0:
     .a16
-    lda #.loword(data_C2DD82)
+    lda #.loword(BitingLizard_AttackList05)
     clc
     rts
 
@@ -199,7 +199,7 @@ BitingLizard_AttackMode0:
 ; ScriptedObj_ConstPool+$27A. Otherwise, at distance class < 4, when SetupObj_TestAlignedWith returns
 ; carry clear, self is on screen (x $40-$BF, y $40-$9F), on the target's layer and the target is free
 ; (no effect, no displayFlags, reaction not $24): mode 2 and the grab list for targetDir at +$29A.
-; Else at damage level >= 2 data_C2DD84 (spawnParam 0) or data_C2DD92 (1), carry clear; otherwise
+; Else at damage level >= 2 BitingLizard_AttackList06 (spawnParam 0) or BitingLizard_AttackList11 (1), carry clear; otherwise
 ; carry set (no attack).
 BitingLizard_AttackMode1:
     ldx z:<setupCurObject
@@ -269,21 +269,21 @@ BitingLizard_AttackMode1:
     bcc @noAttack
     lda a:SetupObject::spawnParam,x
     bne @spawnParam1
-    lda #.loword(data_C2DD84)
+    lda #.loword(BitingLizard_AttackList06)
     clc
     rts
 @spawnParam1:
-    lda #.loword(data_C2DD92)
+    lda #.loword(BitingLizard_AttackList11)
     clc
     rts
 @noAttack:
     sec
     rts
 
-; Attack in mode 2: list data_C2DD60, carry clear.
+; Attack in mode 2: list BitingLizard_IdleList01, carry clear.
 BitingLizard_AttackMode2:
     .a16
-    lda #.loword(data_C2DD60)
+    lda #.loword(BitingLizard_IdleList01)
     clc
     rts
 
@@ -510,8 +510,8 @@ Gigas_Init:
 
 ; Gigas_Record ChooseIdleList hook: right after an attack (mode != 0, cleared here) a 1-in-2 roll, then
 ; (also when that fails, or not after an attack) a 1-in-5 roll; either success picks a random
-; character slot 0-2 as target and returns data_C2DFC2. Otherwise targets the nearest character and
-; returns the list for its 4-way direction (data_C2DFBC for odd directions, data_C2DFBE / data_C2DFC0
+; character slot 0-2 as target and returns Gigas_IdleList04. Otherwise targets the nearest character and
+; returns the list for its 4-way direction (Gigas_IdleList01 for odd directions, Gigas_IdleList02 / Gigas_IdleList03
 ; by bit 1).
 Gigas_ChooseIdleList:
     lda a:BossObject::mode,x
@@ -530,7 +530,7 @@ Gigas_ChooseIdleList:
     jsr SetupRng_Range
     ldx z:<setupCurObject
     sta a:BossObject::targetSlot,x
-    lda #.loword(data_C2DFC2)
+    lda #.loword(Gigas_IdleList04)
     rts
 @nearestTarget:
     ldx z:<setupCurObject
@@ -541,21 +541,21 @@ Gigas_ChooseIdleList:
     sta a:BossObject::targetDir,x
     bit #$0001
     beq @evenDir
-    lda #.loword(data_C2DFBC)
+    lda #.loword(Gigas_IdleList01)
     rts
 @evenDir:
     bit #$0002
     bne @dirBit1
-    lda #.loword(data_C2DFBE)
+    lda #.loword(Gigas_IdleList02)
     rts
 @dirBit1:
-    lda #.loword(data_C2DFC0)
+    lda #.loword(Gigas_IdleList03)
     rts
 
 ; Gigas_Record ChooseAttack hook: mode = $FFFF; targets the nearest character; at 4-way direction 1 and
 ; distance class < 3: the list for spawnParam at ScriptedObj_ConstPool+$2BD. Else one time in three
 ; the list for spawnParam at +$2B7; otherwise a random one of two lists for spawnParam 0 (+$2A9) or 1
-; (+$2AD), or for spawnParam 2 one of three at +$2B1, where data_C2DFD4 is only taken when the
+; (+$2AD), or for spawnParam 2 one of three at +$2B1, where Gigas_AttackList06 is only taken when the
 ; target's status word is clear (else mode 0 and carry set). Carry clear when a list is returned.
 Gigas_ChooseAttack:
     ldx z:<setupCurObject
@@ -618,7 +618,7 @@ Gigas_ChooseAttack:
     asl a
     tax
     lda f:ScriptedObj_ConstPool+689,x
-    cmp #.loword(data_C2DFD4)
+    cmp #.loword(Gigas_AttackList06)
     bne @done
     ldx z:<setupCurObject
     lda a:BossObject::targetSlot,x
@@ -629,7 +629,7 @@ Gigas_ChooseAttack:
     tay
     lda a:Actor::status,y
     bne @targetHasStatus
-    lda #.loword(data_C2DFD4)
+    lda #.loword(Gigas_AttackList06)
 @done:
     clc
     rts
@@ -866,7 +866,7 @@ Hexas_Init:
     rts
 
 ; Hexas_Record ChooseIdleList hook: targets the nearest character (8 directions); closer than 6 tiles the
-; list for targetDir at ScriptedObj_ConstPool+$314, 8 or more at +$31C, else data_C2E146.
+; list for targetDir at ScriptedObj_ConstPool+$314, 8 or more at +$31C, else Hexas_IdleList05.
 Hexas_ChooseIdleList:
     jsr SetupObj_TargetNearestDir8
     lda a:BossObject::targetSlot,x
@@ -888,7 +888,7 @@ Hexas_ChooseIdleList:
     lda f:ScriptedObj_ConstPool+796,x
     rts
 @middleList:
-    lda #.loword(data_C2E146)
+    lda #.loword(Hexas_IdleList05)
     rts
 
 ; Hexas_Record ChooseAttack hook: targets the nearest character; one time in three, when mode bit 15 is
@@ -1224,7 +1224,7 @@ SpringBeak_IdleListMode1:
     rts
 
 ; Idle list (mode bits 4-7 = 2): targets the nearest character; one time in two the list for targetDir
-; (ScriptedObj_ConstPool+$356), else data_C2E347.
+; (ScriptedObj_ConstPool+$356), else SpringBeak_IdleList15.
 SpringBeak_IdleListMode2:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir8
@@ -1239,7 +1239,7 @@ SpringBeak_IdleListMode2:
     lda f:ScriptedObj_ConstPool+854,x
     rts
 @fixedList:
-    lda #.loword(data_C2E347)
+    lda #.loword(SpringBeak_IdleList15)
     rts
 
 ; Spring Beak ChooseAttack hook: targets the nearest character, then by spawnParam
@@ -1809,8 +1809,8 @@ Vampire_Init:
     rts
 
 ; Vampire_Record ChooseIdleList hook: targets the nearest character (4 directions). Mode 0: two times in
-; three the list for targetDir at ScriptedObj_ConstPool+$3E0, else data_C2E5D6. Mode != 0: data_C2E5D9
-; one time in four, else data_C2E5DC.
+; three the list for targetDir at ScriptedObj_ConstPool+$3E0, else Vampire_IdleList05. Mode != 0: Vampire_IdleList06
+; one time in four, else Vampire_IdleList07.
 Vampire_ChooseIdleList:
     jsr SetupObj_TargetNearestDir4
     lda a:BossObject::mode,x
@@ -1826,20 +1826,20 @@ Vampire_ChooseIdleList:
     lda f:ScriptedObj_ConstPool+992,x
     rts
 @rareList:
-    lda #.loword(data_C2E5D6)
+    lda #.loword(Vampire_IdleList05)
     rts
 @modeSet:
     lda #$0003
     jsr SetupRng_Range
     beq @rareModeList
-    lda #.loword(data_C2E5DC)
+    lda #.loword(Vampire_IdleList07)
     rts
 @rareModeList:
-    lda #.loword(data_C2E5D9)
+    lda #.loword(Vampire_IdleList06)
     rts
 
 ; Vampire_Record ChooseAttack hook: mode 0: closer than 4 tiles and not targetDir 3, the list for targetDir at
-; ScriptedObj_ConstPool+$3E8, else data_C2E5F0. Mode != 0: one of three lists at +$3EE (spawnParam
+; ScriptedObj_ConstPool+$3E8, else Vampire_AttackList09. Mode != 0: one of three lists at +$3EE (spawnParam
 ; 0) or one of six at +$3F4 (spawnParam non-zero). Carry clear.
 Vampire_ChooseAttack:
     jsr SetupObj_TargetNearestDir4
@@ -1859,7 +1859,7 @@ Vampire_ChooseAttack:
     clc
     rts
 @farList:
-    lda #.loword(data_C2E5F0)
+    lda #.loword(Vampire_AttackList09)
     clc
     rts
 @modeSet:
@@ -2225,10 +2225,10 @@ DarkLich_Init:
     stz a:BossObject::mode,x
     rts
 
-; DarkLich_Record ChooseIdleList hook. Mode bit 0 clear: one time in five data_C2E85C, else targets the
+; DarkLich_Record ChooseIdleList hook. Mode bit 0 clear: one time in five DarkLich_IdleList08, else targets the
 ; nearest character and takes the list for its 4-way direction at ScriptedObj_ConstPool+$461 (closer
 ; than 8 tiles) or +$469. Bit 0 set: targets the nearest character; bit 15 clear: one time in five
-; data_C2E860, else the entry for targetDir at +$479 (an entry of 0 means one of two at +$471); bit 15
+; DarkLich_IdleList09, else the entry for targetDir at +$479 (an entry of 0 means one of two at +$471); bit 15
 ; set: the entry at +$481 (0 means one of two at +$475).
 DarkLich_ChooseIdleList:
     lda a:BossObject::mode,x
@@ -2256,7 +2256,7 @@ DarkLich_ChooseIdleList:
     lda f:ScriptedObj_ConstPool+1129,x
     rts
 @rareList:
-    lda #.loword(data_C2E85C)
+    lda #.loword(DarkLich_IdleList08)
     rts
 @modeBit0:
     ldx z:<setupCurObject
@@ -2282,7 +2282,7 @@ DarkLich_ChooseIdleList:
     lda f:ScriptedObj_ConstPool+1137,x
     rts
 @rareListBit0:
-    lda #.loword(data_C2E860)
+    lda #.loword(DarkLich_IdleList09)
     rts
 @modeBit15:
     ldx z:<setupCurObject
@@ -2302,7 +2302,7 @@ DarkLich_ChooseIdleList:
 
 ; DarkLich_Record ChooseAttack hook. Mode bit 0 clear: toggles bit 15 and takes one of seven lists at
 ; ScriptedObj_ConstPool+$489 (bit 15 now clear) or one of nine at +$497 (now set). Bit 0 set:
-; data_C2E894 while bit 15 is clear, else carry set (no attack).
+; DarkLich_AttackList17 while bit 15 is clear, else carry set (no attack).
 DarkLich_ChooseAttack:
     lda a:BossObject::mode,x
     .a16
@@ -2329,14 +2329,14 @@ DarkLich_ChooseAttack:
 @modeBit0:
     bit #$8000
     bne @noAttack
-    lda #.loword(data_C2E894)
+    lda #.loword(DarkLich_AttackList17)
     clc
     rts
 @noAttack:
     sec
     rts
 
-; DarkLich_Record ChooseHitList hook: DarkLich_HitList (mode bit 0 clear) or data_C2E84C (set).
+; DarkLich_Record ChooseHitList hook: DarkLich_HitList (mode bit 0 clear) or DarkLich_HitListMode1 (set).
 DarkLich_ChooseHitList:
     lda a:BossObject::mode,x
     .a16
@@ -2345,7 +2345,7 @@ DarkLich_ChooseHitList:
     lda #.loword(DarkLich_HitList)
     rts
 @modeBit0:
-    lda #.loword(data_C2E84C)
+    lda #.loword(DarkLich_HitListMode1)
     rts
 
 ; Dark Lich OnDeath hook: nothing.
