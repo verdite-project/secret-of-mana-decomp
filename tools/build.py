@@ -458,13 +458,17 @@ def parse_shift(spec):
             out["rotate"] = True
         elif part.startswith("at="):
             out["at"] = set(c816.parse_addr(x) for x in part[3:].split("+"))
+        elif part.startswith("cdl="):
+            # free space for the padding may also come from fill runs this emulator CDL never saw read
+            with open(part[4:], "rb") as f:
+                out["cdl_bytes"] = f.read()
         elif part.startswith("areas="):
             out["areas"] = set(part[6:].split("+"))
         elif part.startswith(("pad=", "data=")):
             k, v = part.split("=", 1)
             out[k] = int(v, 0)
         elif part:
-            raise SystemExit("--shift: unknown part %r (want pad=N, data=N, rotate)" % part)
+            raise SystemExit("--shift: unknown part %r (want pad=N, data=N, rotate, areas=A+B, at=ADDR+ADDR, cdl=FILE)" % part)
     return out
 
 

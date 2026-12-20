@@ -180,8 +180,17 @@ class Generator:
                     for r in regs:
                         if getattr(r, "fixed", False):
                             continue
+                        stop = self.stop.get(r.off, r.offend)
                         for (fo, fe) in self._fill_runs(r):
-                            fills.append((fe - fo, fo))
+                            # only padding: a run that ends its file or is followed by code. A run
+                            # inside a data blob may be part of a table read by computed offsets
+                            # (C6:65B7, inside the grid at C6:46EA+).
+                            # With cdl=FILE (an emulator CDL of the base ROM) a run inside data that was
+                            # never read in those runs counts too.
+                            cdl = shift.get("cdl_bytes")
+                            if fe == stop or self.p.kind[fe] != 0 or (
+                                    cdl is not None and fe <= len(cdl) and not any(cdl[fo:fe])):
+                                fills.append((fe - fo, fo))
                     for (ln, fo) in sorted(fills, reverse=True):
                         if budget >= need:
                             break

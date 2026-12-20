@@ -345,6 +345,111 @@ CA:1000-CA:1400 asset path={build}/assets/foo/bar.bin
 - Whole formats (maps, graphics, scripts, sound) belong to a codec and its manifest, not
   here.
 
+## Relocation: generated contexts, operands and pointer fields
+
+The source is relocatable: operands and data words that are addresses are written as
+label / RAM-symbol references, so code and data can move. Most of that is derived
+automatically by `python tools/dis/reloc.py` (run after the tracer; it is the owner of
+the files below) into three **generated** files per module. Never edit them; a
+hand-written line always wins over a generated one.
+
+| Generated file | Hand-written counterpart | Written by |
+|---|---|---|
+| `context.auto.txt` | `context.txt` | `tools/dis/regs.py`: static propagation of D and DB |
+| `operands.auto.txt` | `operands.txt` | `tools/dis/ptrs.py`: pointer immediates, with the evidence after `#` |
+| `data.auto.txt` | `data.txt` | `tools/dis/ptrs.py`: pointer tables inside data / codec ranges |
+
+```
+python tools/dis/reloc.py            # regenerate the three files in every module
+python tools/dis/reloc.py --stats    # also print D/DB known / conflicting / unknown counts
+python tools/dis/reloc.py --cov      # use build/emu/coverage/merged.cov.tsv (runtime states) as extra evidence
+```
+
+### Contexts (`context.auto.txt`)
+
+Same format as `context.txt`. `regs.py` follows `PHK/PLB`, `LDA #imm/PHA/PLB`,
+`PEA/PLB/PLB`, `PHB..PLB`, `LDA #imm/TCD`, `PHD..PLD`, `TDC/TCD` copies, the frame prologue
+and entry states that all callers agree on. Extra value:
+
+- `D=frame-$0D`: the direct page is the routine's stack frame (D = S at entry - `$0D`, from
+  `PHD / TSC / SEC / SBC #n / TCD / TCS`). Direct-page operands there are frame locals and
+  are written as `z:$nn` with no RAM symbol (never `ram_` names).
+
+Where a hand-written context and the runtime disagree, the hand-written one is wrong
+(the generator follows it anyway). The emulator harness's coverage file
+(`tools/emu/coverage.py`) gives the runtime D/DB per executed instruction to check against.
+
+**Struct binding.** `X=Struct` / `Y=Struct` / `D=Struct` in `context.txt` make
+`lda a:$0010,x` (operand smaller than the struct) `Actor::field`; struct contexts win over
+RAM symbols for indexed operands. A RAM symbol with `of=Struct` in `ram.txt`
+(`7E:E000 $1600 actors of=Actor`) makes every operand inside it `actors+$N+Actor::field`
+(`$N` = record start), so fixed-slot references need no per-operand override.
+
+**Unnamed RAM.** An operand whose RAM address is known but has no symbol in any `ram.txt`
+is written with an automatic name `ram_7E1234` (defined in `ram.inc`); it becomes the
+real name when somebody adds a `ram.txt` line. Field and RAM names that ca65 reserves
+(`a`, `x`, `y`, `s`, `z`, `f`, ...) are rejected by lint.
+
+### Pointer immediates (`operands.auto.txt`)
+
+Same format as `operands.txt`. Each line was proven by data flow (the rule is named after
+`#`): `retaddr` (`PEA`/`LDA #/PHA` of a return address, `label-1`), `ptrarg` (routine
+arguments, below), `mvn` (MVN source bank + `LDX #` source), `ptr24` (`LDA #lo / STA cell`
+with `LDA #bank / STA cell+2` where `cell` is dereferenced as `[cell]`), `xptr`
+(`LDX/LDY #addr` used as the index of a bank-start operand `lda f:$C20000,x`). An immediate
+that only *looks* like an address is left alone. To mark one by hand, write an
+`operands.txt` line (`.loword(Label)`, `^Label`).
+
+### Pointer fields (`data.auto.txt`)
+
+```
+C8:4000 +$400 ptr16 bank=C8  # loaded at C0:BEEB, used as the index of C0:BEF0
+CC:E270 +$C ptr24            # loaded at C1:F586/C1:F58F as address and bank
+```
+
+Words / longs inside **untyped data or codec (asset) ranges** that are pointers. Unlike
+`data.txt` types they do not change how the range is generated: the generator splices
+`.addr .loword(Label)` / `.faraddr Label` into the middle of the `.incbin`, so a codec range
+can hold pointers into code that follow the link (the object set-up scripts' handler
+words at `C1:61F7...` are done this way). Zero / out-of-ROM values stay raw.
+
+### Directives in `db/seeds.txt` / `trace.txt` used by relocation
+
+| Line | Use |
+|---|---|
+| `ptrarg <routine> X\|Y\|A bank=A.lo\|A.hi\|BB\|$addr` | the routine takes a ROM pointer in that register; the immediate loaded into it before each call is a pointer, the bank comes from A's low/high byte, a constant bank or the last store to `$addr` |
+| `ptrfield <addr> ptr16\|ptr24 [bank=BB] [stride=N count=K]` | pointer fields found by hand (written to `data.auto.txt`) |
+| `entry <addr> [D=..] [DB=..]` | documented entry convention (interrupts, VM handlers) |
+| `ijump <site> [slot=$off] <targets...>` | known targets of a `JMP (abs)` through RAM |
+| `immarg <routine> X slot=$off m16 x16` | immediates passed in X are handler addresses |
+| `unit <range>` | addressed by computed arithmetic (index * size): the shift test inserts nothing inside |
+
+### Layout
+
+Each bank is one memory area; the files of a bank follow each other with no fixed start,
+and the free space at the end of the bank (and long fill runs) absorbs growth. A line in
+`db/modules.txt` with `fixed` starts an area of its own at its address (the header, and the
+graphics/tile pools that are addressed by bank + computed offset; the reasons are in the
+comment at the top of `db/modules.txt`).
+
+### Shifted builds
+
+```
+python tools/build.py --build-dir build/<agent>-shift --shift pad=16            # 16 bytes before the first routine of every code region
+python tools/build.py --build-dir build/<agent>-shift --shift pad=16,data=16    # also between data ranges
+python tools/build.py ... --shift pad=16,areas=BANK_C1+BANK_C2      # only these areas (names from shift-report.txt)
+python tools/build.py ... --shift pad=16,at=C6:4000                 # only before these addresses
+python tools/build.py ... --shift rotate                            # move the first file of each area to its end
+```
+
+A shifted build is checked statically (`<build>/shift-report.txt`: every byte that differs
+from the original must be the operand of a symbolic reference; `SHIFTED BUILD OK`) and can
+be run against the original with `tools/emu/compare.py`. A raw operand that breaks a
+shifted build is a missing context, override or pointer field.
+
+The boot program is built in two passes: the assembled program (`<build>/boot.bin`) is
+LZ-compressed into the slot at `C7:7C00`, so changes to the boot module reach the ROM.
+
 ## Tracing
 
 Which bytes are code, and with which register widths they are decoded, is decided by the
