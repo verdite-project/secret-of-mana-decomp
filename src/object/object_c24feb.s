@@ -888,7 +888,7 @@ sub_C25612:
 @loc_C2563A:
     lda a:$0032,x
     clc
-    adc a:$0040,x
+    adc a:bg3ScrollY,x
     sta a:$0032,x
     jsr sub_C215B7
     bcs @loc_C2564E
@@ -897,12 +897,12 @@ sub_C25612:
 @loc_C2564E:
     lda a:$0032,x
     sec
-    sbc a:$0040,x
+    sbc a:bg3ScrollY,x
     sta a:$0032,x
-    lda a:$0040,x
+    lda a:bg3ScrollY,x
     eor #$FFFF
     inc a
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
 @loc_C25662:
     rts
 
@@ -934,7 +934,7 @@ sub_C25663:
     lda z:$95
     sta a:$003C,x
     lda z:$97
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     jsr sub_C236BC
     rts
 

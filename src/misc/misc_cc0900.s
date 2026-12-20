@@ -83,9 +83,9 @@ Credits_ClearScreen:
     tsb a:dialogueRequests
     rep #$20
     .a16
-    stz a:$003E
+    stz a:bg3ScrollX
     lda #$001C
-    sta a:$0040
+    sta a:bg3ScrollY
     ldy #$0000
     ldx #$0000
     sep #$20
@@ -220,9 +220,9 @@ Credits_ScrollLine:
     and #$01
     sta a:.loword(menuNmiCount)
     bne Credits_Return
-    lda f:$000040
+    lda f:bg3ScrollY
     inc a
-    sta f:$000040
+    sta f:bg3ScrollY
     inc a:.loword(creditsScrollCount)
     lda a:.loword(creditsScrollCount)
     and #$0F
@@ -242,9 +242,9 @@ Credits_ScrollOut:
     and #$01
     sta a:.loword(menuNmiCount)
     bne @loc_CC0A84
-    lda f:$000040
+    lda f:bg3ScrollY
     inc a
-    sta f:$000040
+    sta f:bg3ScrollY
     inc a:.loword(creditsScrollCount)
     lda a:.loword(creditsScrollCount)
     pha
@@ -271,7 +271,7 @@ Credits_Finish:
     .a8
     lda #$00
     sta f:dialogueDmaFlags
-    sta f:$000040
+    sta f:bg3ScrollY
     rep #$20
     .a16
     lda #$0536

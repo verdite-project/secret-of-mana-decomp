@@ -861,7 +861,7 @@ Actor_CheckTargetTile:
     lda z:mapChangeState
     bit #$20
     beq @loc_C0D792
-    lda z:$E1
+    lda z:doorWalkMode
     cmp #$05
     bcc @loc_C0D7A7
 @loc_C0D792:
@@ -2222,7 +2222,7 @@ Entity_SpawnScrolledIn:
     sep #$20
     .a8
     lda z:mapChangeState
-    ora z:$52
+    ora z:bg3SceneState
     bne @loc_C0DFE6
     lda z:mapChangeFlags
     and #$04

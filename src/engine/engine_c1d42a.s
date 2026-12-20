@@ -931,7 +931,7 @@ Ai_RunAndApplyAction:
     lda #$80
     sta a:$E064,x
     sta a:$E085,x
-    jml sub_C0B295
+    jml Actor_StartSwingFar
 @loc_C1DA00:
     lda a:.loword(actors+Actor::aiActionArgs),x
     sta a:$E011,x

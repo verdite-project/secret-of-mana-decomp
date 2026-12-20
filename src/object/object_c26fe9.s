@@ -502,15 +502,15 @@ sub_C2734B:
     sbc a:$0032,x
     bmi @loc_C27376
     lda #$0002
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     bra @loc_C2737C
 @loc_C27376:
     lda #$FFFE
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
 @loc_C2737C:
     lda z:$C5
     jsr sub_C20A47
-    stz a:$0040,x
+    stz a:bg3ScrollY,x
     clc
     rts
 @loc_C27386:
@@ -565,7 +565,7 @@ sub_C273B7:
     adc a:$035C
     sec
     sbc a:$0032,x
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     lda z:$C5
     jsr sub_C20A47
     lda a:$0358
@@ -621,7 +621,7 @@ sub_C273E6:
     lda z:$A1
     sta a:$003C,x
     lda z:$A3
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     lda z:$9F
     sta a:bg1ScrollX,x
     jsr sub_C27273
@@ -670,7 +670,7 @@ sub_C27480:
     jsr sub_C232BC
     lda a:$003C,x
     sta z:$46
-    lda a:$0040,x
+    lda a:bg3ScrollY,x
     sta z:$4E
     stz z:$56
     stz z:$5E
@@ -960,7 +960,7 @@ sub_C2773E:
     sta a:$0358
     lda a:$035C
     clc
-    adc a:$0040,x
+    adc a:bg3ScrollY,x
     sta a:$035C
     rts
 

@@ -1112,11 +1112,11 @@ Object_SortDrawLists:
     plb
     rts
 @loc_C0E936:
-    cpx z:$3E
+    cpx z:bg3ScrollX
     beq @loc_C0E923
     stx z:$1E
     pha
-    lda z:$3E
+    lda z:bg3ScrollX
     sec
     sbc z:$1E
     lsr a

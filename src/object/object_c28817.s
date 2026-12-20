@@ -667,11 +667,11 @@ sub_C28D62:
     cmp a:$0004,y
     bcc @loc_C28D7B
     lda #$FFFE
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     rts
 @loc_C28D7B:
     lda #$0002
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     rts
 
 sub_C28D82:
@@ -967,19 +967,19 @@ sub_C28FED:
     sta a:$002B,x
     lda a:displaySettingByte,x
     clc
-    adc a:$003E,x
+    adc a:bg3ScrollX,x
     sta a:displaySettingByte,x
     lda a:$0032,x
-    adc a:$0040,x
+    adc a:bg3ScrollY,x
     sta a:$0032,x
-    lda a:$003E,x
+    lda a:bg3ScrollX,x
     sec
     .a16
     sbc #$0100
-    sta a:$003E,x
-    lda a:$0040,x
+    sta a:bg3ScrollX,x
+    lda a:bg3ScrollY,x
     sbc #$0000
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     rts
 
 sub_C29027:
@@ -1122,19 +1122,19 @@ sub_C2910E:
 sub_C29158:
     lda a:displaySettingByte,x
     clc
-    adc a:$003E,x
+    adc a:bg3ScrollX,x
     sta a:displaySettingByte,x
     lda a:$0032,x
-    adc a:$0040,x
+    adc a:bg3ScrollY,x
     sta a:$0032,x
-    lda a:$003E,x
+    lda a:bg3ScrollX,x
     sec
     .a16
     sbc #$0100
-    sta a:$003E,x
-    lda a:$0040,x
+    sta a:bg3ScrollX,x
+    lda a:bg3ScrollY,x
     sbc #$0000
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     rts
 
 sub_C2917F:
@@ -1225,10 +1225,10 @@ sub_C29224:
     sta a:$002B,x
     lda a:displaySettingByte,x
     clc
-    adc a:$003E,x
+    adc a:bg3ScrollX,x
     sta a:displaySettingByte,x
     lda a:$0032,x
-    adc a:$0040,x
+    adc a:bg3ScrollY,x
     sta a:$0032,x
     rts
 
@@ -1253,8 +1253,8 @@ sub_C2924B:
     sta a:eventOtherActor,x
     stz a:$003C,x
     lda #$8000
-    sta a:$003E,x
-    stz a:$0040,x
+    sta a:bg3ScrollX,x
+    stz a:bg3ScrollY,x
     lda #.loword(sub_C28FED)
     sta a:tileAnimFlags,x
     lda #$0030
@@ -1322,8 +1322,8 @@ sub_C292F6:
     stz a:eventOtherActor,x
     stz a:$003C,x
     lda #$C000
-    sta a:$003E,x
-    stz a:$0040,x
+    sta a:bg3ScrollX,x
+    stz a:bg3ScrollY,x
     lda #.loword(sub_C29158)
     sta a:tileAnimFlags,x
     lda #$0030
@@ -1621,8 +1621,8 @@ sub_C29539:
     lda #$FFF8
     sta a:$003C,x
     stz a:eventOtherActor,x
-    stz a:$0040,x
-    stz a:$003E,x
+    stz a:bg3ScrollY,x
+    stz a:bg3ScrollX,x
     lda #$0038
     sta a:$02D5
     lda #$0020
@@ -1740,8 +1740,8 @@ sub_C2964B:
     sta a:eventOtherActor,x
     stz a:$003C,x
     lda #$8000
-    sta a:$003E,x
-    stz a:$0040,x
+    sta a:bg3ScrollX,x
+    stz a:bg3ScrollY,x
     lda #.loword(sub_C28FED)
     sta a:tileAnimFlags,x
     jsr sub_C291F3
@@ -2385,9 +2385,9 @@ sub_C29AF7:
     lda z:$9D
     sta a:$003C,x
     lda z:$9F
-    sta a:$003E,x
+    sta a:bg3ScrollX,x
     lda z:$A1
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     lda a:$0098,x
     .a16
     and #$FF3F
@@ -2429,10 +2429,10 @@ sub_C29C20:
     sta a:$002B,x
     lda a:displaySettingByte,x
     clc
-    adc a:$003E,x
+    adc a:bg3ScrollX,x
     sta a:displaySettingByte,x
     lda a:$0032,x
-    adc a:$0040,x
+    adc a:bg3ScrollY,x
     sta a:$0032,x
     rts
 

@@ -141,7 +141,7 @@ Spell_CastFar:
 Actor_UpdateCombatIfActive:
     sep #$20
     .a8
-    lda z:$52
+    lda z:bg3SceneState
     ora z:mapChangeState
     bne @loc_C180B7
     lda z:partyScriptControl

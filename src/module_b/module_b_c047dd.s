@@ -591,7 +591,7 @@ Stats_AddArmorBonusBits:
     lda #$05
     sta z:$AA
     lda z:$A4
-    bit a:$0040
+    bit a:bg3ScrollY
     beq @nextAttribute
     lda #$FE
     sta z:$AA

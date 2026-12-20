@@ -11,6 +11,7 @@
 .export Camera_Move
 
 ; Header byte 7: mapEntityMode, then four NPC palettes from Map_NpcPaletteSets.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Map_LoadNpcPalettes:
     sep #$20
     .a8
@@ -50,6 +51,7 @@ Map_LoadNpcPalettes:
 
 ; Copies sprite palette A (30 bytes from C8:1000) to spritePaletteShadow and
 ; spritePaletteCopy at Y.
+; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
 Map_CopySpritePalette:
     phx
     sep #$20
@@ -85,6 +87,7 @@ Map_CopySpritePalette:
 
 ; Compares the cameras with drawn* in 16-pixel steps and sets rowDrawRequest /
 ; columnDrawRequest (bits 0-1 layer 1, 2-3 layer 2), then builds the strips.
+; Entered with A 16-bit, X/Y 16-bit (traced); ends with jmp Map_BuildRequestedColumns.
 Map_UpdateScrollRequests:
     sep #$10
     .i8
@@ -235,6 +238,7 @@ Map_UpdateScrollRequests:
 
 ; NMI: DMA of the built strips: columns (VMAIN $81) from 7F:D200/D280, rows
 ; (VMAIN $80, split at the 32-tile wrap) from 7F:D000/D100.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Map_UploadTilemapStrips:
     sep #$20
     .a8
@@ -376,6 +380,7 @@ Map_UploadTilemapStrips:
     rts
 
 ; Builds the requested rows, or a pending row when none is requested.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 Map_BuildRequestedRows:
     sep #$30
     .a8
@@ -385,6 +390,7 @@ Map_BuildRequestedRows:
     cmp #$C0
     bcc loc_C0C7D5
 
+; The rts shared by Map_BuildRequestedRows and the request handlers after it.
 Map_BuildRowsDone:
     rts
 
@@ -407,6 +413,7 @@ loc_C0C7D5:
     rts
 
 ; Row requests: layer 1 row (Map_BuildRowLayer1), layer 2 row (Map_BuildRowLayer2).
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Map_BuildRows:
     .a8
     and #$03
@@ -448,6 +455,7 @@ Map_BuildRows:
     rts
 
 ; Builds the row queued in pendingRowFlags / pendingRowOffset.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Map_BuildPendingRow:
     phb
     .a8
@@ -488,6 +496,7 @@ Map_BuildPendingRow:
     rts
 
 ; Builds one layer 1 row of tilemap words in 7F:D000 / D044 from the metatiles.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 Map_BuildRowLayer1:
     sep #$10
     .i8
@@ -497,9 +506,9 @@ Map_BuildRowLayer1:
     clc
     adc z:$00
     cmp z:layer1PixelHeight
-    bcc @loc_C0C868
+    bcc @rowWrapped
     sbc z:layer1PixelHeight
-@loc_C0C868:
+@rowWrapped:
     and #$07F0
     asl a
     asl a
@@ -544,22 +553,22 @@ Map_BuildRowLayer1:
     inc a
     sta z:row1LengthA
     xba
-    beq @loc_C0C8B0
+    beq @startRow
     lda #$04
     tsb z:row1Vram+1
-@loc_C0C8B0:
+@startRow:
     ldx #$00
-@loc_C0C8B2:
+@cellLoop:
     sep #$30
     ldy z:$04
     tya
     inc a
     sta z:$04
     cmp z:layer1Width
-    bcc @loc_C0C8C2
+    bcc @columnWrapped
     sbc z:layer1Width
     sta z:$04
-@loc_C0C8C2:
+@columnWrapped:
     lda ($10),y
     rep #$30
     .a16
@@ -582,10 +591,11 @@ Map_BuildRowLayer1:
     inx
     inx
     cpx #$0044
-    bcc @loc_C0C8B2
+    bcc @cellLoop
     rts
 
 ; Builds the requested columns.
+; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 Map_BuildRequestedColumns:
     sep #$30
     .a8
@@ -595,6 +605,7 @@ Map_BuildRequestedColumns:
     cmp #$C0
     bcc loc_C0C8FA
 
+; The rts shared by Map_BuildRequestedColumns and the request handlers after it.
 Map_BuildColumnsDone:
     rts
 
@@ -612,6 +623,7 @@ loc_C0C8FA:
     rts
 
 ; Column requests: layer 1 and layer 2.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Map_BuildColumns:
     .a8
     and #$03
@@ -653,6 +665,7 @@ Map_BuildColumns:
     rts
 
 ; Builds one layer 1 column of tilemap words in 7F:D200.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 Map_BuildColumnLayer1:
     sep #$30
     .a8
@@ -759,12 +772,14 @@ Map_BuildColumnLayer1:
     rts
 
 ; Far entry of Map_DrawFirstScreen (Screen_ReloadState).
+; Entered with A 16-bit, X/Y 16-bit (traced); returns with rtl.
 Map_DrawFirstScreenFar:
     jsr Map_DrawFirstScreen
     rtl
 
 ; Assembles the layers (Map_LoadFrames, Map_NumberTriggerTiles) and centres the
 ; camera on the door target (or C1:CD17 when mapChangeFlags bit 7).
+; Entered with A 16-bit, X/Y 16-bit (traced); falls through into the next routine.
 Map_BuildLayers:
     sep #$20
     .a8
@@ -849,6 +864,7 @@ Map_BuildLayers:
     sta z:drawnY2
 
 ; Draws the first 16 rows of both layers with the display off.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 Map_DrawFirstScreen:
     rep #$20
     .a16
@@ -901,6 +917,7 @@ Map_DrawFirstScreen:
     rts
 
 ; Moves the row being drawn 16 pixels down (both layers).
+; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 Map_AdvanceDrawRow:
     sep #$10
     .i8
@@ -940,6 +957,7 @@ Map_AdvanceDrawRow:
     rts
 
 ; Far (event ops $0A and $41): saves $20-$2F, Map_RefreshLayers, restores.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rtl.
 Map_RefreshLayersFar:
     sep #$20
     .a8
@@ -971,6 +989,7 @@ Map_RefreshLayersFar:
 
 ; Carry set: rebuilds the layers of the map; carry clear: draws one piece. Then
 ; Map_DrawScreen.
+; Entered with A 16-bit, X/Y 16-bit (traced); falls through into the next routine.
 Map_RefreshLayers:
     sep #$20
     .a8
@@ -991,6 +1010,7 @@ Map_RefreshLayers:
     plb
 
 ; Redraws the screen with the display on, a row per NMI.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Map_DrawScreen:
     sep #$10
     .i8
@@ -1018,7 +1038,7 @@ Map_DrawScreen:
     jsr Map_BuildRequestedRows
     sep #$20
     .a8
-    lda #$02
+    lda #NMI_REQUEST_WAIT
     tsb z:nmiRequest
 @loc_C0CB6D:
     bit z:nmiRequest
@@ -1042,11 +1062,13 @@ Map_DrawScreen:
     rts
 
 ; Far entry of Map_DrawScreen.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rtl.
 Map_DrawScreenFar:
     jsr Map_DrawScreen
     rtl
 
 ; Runs each 5-byte frame of map mapId from Map_FramePointers through Map_LoadFrame.
+; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 Map_LoadFrames:
     rep #$30
     .a16
@@ -1085,6 +1107,7 @@ Map_LoadFrames:
     rts
 
 ; Zeroes the stamp table 7F:FF00-FFFF.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Map_ClearStampTable:
     rep #$20
     .a16
@@ -1100,6 +1123,7 @@ Map_ClearStampTable:
     rts
 
 ; One frame: layer marker, event flag range test, destination, Map_DrawPiece.
+; Entered with A 16-bit, X/Y 16-bit (traced); falls through into the next routine.
 Map_LoadFrame:
     jsr Map_ClearStampTable
     sep #$30
@@ -1209,6 +1233,7 @@ Map_LoadFrame:
     ror z:$12
 
 ; Draws piece A (10 bits) into the current layer; the first piece sets the size.
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra @loc_C0CD4D.
 Map_DrawPiece:
     rep #$20
     .a16
@@ -1217,15 +1242,15 @@ Map_DrawPiece:
     .i8
     ldx #$CD
     cmp f:MapPieces_TableAndData
-    bcc @loc_C0CC91
+    bcc @haveBank
     inx
     cmp f:data_CD0002
-    bcc @loc_C0CC91
+    bcc @haveBank
     inx
     cmp f:data_CD0004
-    bcc @loc_C0CC91
+    bcc @haveBank
     ldx #$CC
-@loc_C0CC91:
+@haveBank:
     stx z:$1F
     rep #$10
     .i16
@@ -1251,9 +1276,9 @@ Map_DrawPiece:
     inc a
     sta z:$15
     lda z:layer2Present
-    bne @loc_C0CCDF
+    bne @layer2Size
     lda z:layer1Width
-    bne @loc_C0CD03
+    bne @sizeSet
     lda z:$14
     sta z:layer1Width
     lda z:$15
@@ -1275,10 +1300,10 @@ Map_DrawPiece:
     sta z:layer1PixelWidth
     sep #$20
     .a8
-    bra @loc_C0CD03
-@loc_C0CCDF:
+    bra @sizeSet
+@layer2Size:
     lda z:layer2Width
-    bne @loc_C0CD03
+    bne @sizeSet
     lda z:$14
     sta z:layer2Width
     lda z:$15
@@ -1300,14 +1325,14 @@ Map_DrawPiece:
     sta z:layer2PixelWidth
     sep #$20
     .a8
-@loc_C0CD03:
+@sizeSet:
     rep #$10
     .i16
     lda z:$00
     and #$03
-    beq @loc_C0CD38
+    beq @decodePiece
     ldx #$0000
-@loc_C0CD0E:
+@stampHeader:
     lda [$1D],y
     sta a:$FF00,x
     iny
@@ -1325,14 +1350,14 @@ Map_DrawPiece:
     adc #$00
     sta a:$FF00,x
     inx
-@loc_C0CD2D:
+@skipStampTokens:
     lda [$1D],y
     iny
     cmp #$F8
-    bcc @loc_C0CD2D
+    bcc @skipStampTokens
     cmp #$FF
-    bne @loc_C0CD0E
-@loc_C0CD38:
+    bne @stampHeader
+@decodePiece:
     rep #$20
     .a16
     tya
@@ -1342,18 +1367,18 @@ Map_DrawPiece:
     sep #$30
     .a8
     .i8
-    bcc @loc_C0CD46
+    bcc @noBankCarry
     inc z:$1F
-@loc_C0CD46:
+@noBankCarry:
     jsr Map_DecodePieceTokens
     sep #$30
     stz z:$26
-@loc_C0CD4D:
+@stampLoop:
     ldx z:$26
     lda a:$FF20,x
-    bne @loc_C0CD55
+    bne @drawStamp
     rts
-@loc_C0CD55:
+@drawStamp:
     pha
     lda a:$FF22,x
     sta z:$12
@@ -1387,37 +1412,38 @@ Map_DrawPiece:
     clc
     adc #$04
     sta z:$26
-    bra @loc_C0CD4D
+    bra @stampLoop
 
-sub_C0CD92:
-    rts
+Map_UnreachedRts:
+    .byte $60
 
 ; Token decoder of the piece format (docs/formats/maps.md).
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp @loc_C0CD9B.
 Map_DecodePieceTokens:
     sep #$30
     .a8
     .i8
     lda #$00
     sta z:$04
-@loc_C0CD99:
+@rowStart:
     ldy z:$04
-@loc_C0CD9B:
+@nextToken:
     lda [$1D]
     inc z:$1D
-    bne @loc_C0CDA7
+    bne @haveToken
     inc z:$1E
-    bne @loc_C0CDA7
+    bne @haveToken
     inc z:$1F
-@loc_C0CDA7:
+@haveToken:
     ldy z:$04
     cmp #$C0
-    bcs @loc_C0CDCC
+    bcs @tokenRepeat
     sta ($12),y
-@loc_C0CDAF:
+@nextCell:
     iny
     sty z:$04
     cpy z:$14
-    bcc @loc_C0CD9B
+    bcc @nextToken
     tya
     sbc z:$14
     sta z:$04
@@ -1430,11 +1456,11 @@ Map_DecodePieceTokens:
     sep #$20
     .a8
     dec z:$15
-    bne @loc_C0CD99
+    bne @rowStart
     rts
-@loc_C0CDCC:
+@tokenRepeat:
     cmp #$E0
-    bcs @loc_C0CDE0
+    bcs @tokenE0
     pha
     and #$07
     tax
@@ -1445,9 +1471,9 @@ Map_DecodePieceTokens:
     and #$03
     inc a
     sta z:$02
-    jmp @loc_C0CFF1
-@loc_C0CDE0:
-    bne @loc_C0CE0C
+    jmp @repeatBack
+@tokenE0:
+    bne @tokenCopyAbove
     lda [$1D]
     inc z:$1D
     bne @loc_C0CDEE
@@ -1472,10 +1498,10 @@ Map_DecodePieceTokens:
     sta z:$00
     sep #$20
     .a8
-    jmp @loc_C0CF05
-@loc_C0CE0C:
+    jmp @copyFromAbove
+@tokenCopyAbove:
     cmp #$E8
-    bcs @loc_C0CE22
+    bcs @tokenCopyBack
     and #$07
     tax
     rep #$20
@@ -1486,10 +1512,10 @@ Map_DecodePieceTokens:
     sta z:$00
     sep #$20
     .a8
-    jmp @loc_C0CF05
-@loc_C0CE22:
+    jmp @copyFromAbove
+@tokenCopyBack:
     cmp #$F0
-    bcs @loc_C0CE4C
+    bcs @tokenF0
     and #$07
     sta z:$02
     lda [$1D]
@@ -1509,9 +1535,9 @@ Map_DecodePieceTokens:
     sta z:$00
     lda z:$13
     sta z:$01
-    jmp @loc_C0CF94
-@loc_C0CE4C:
-    bne @loc_C0CE63
+    jmp @copyBack
+@tokenF0:
+    bne @tokenCountUp
     lda [$1D]
     inc z:$1D
     bne @loc_C0CE5A
@@ -1523,15 +1549,15 @@ Map_DecodePieceTokens:
     cmp #$80
     php
     and #$7F
-    bra @loc_C0CE93
-@loc_C0CE63:
+    bra @countingRun
+@tokenCountUp:
     cmp #$F8
-    bcs @loc_C0CE6D
+    bcs @tokenStamp
     and #$07
     clc
     php
-    bra @loc_C0CE93
-@loc_C0CE6D:
+    bra @countingRun
+@tokenStamp:
     and #$07
     pha
     asl a
@@ -1552,8 +1578,8 @@ Map_DecodePieceTokens:
     pla
     ora #$80
     sta a:$FF20,x
-    jmp @loc_C0CDAF
-@loc_C0CE93:
+    jmp @nextCell
+@countingRun:
     tax
     dey
     lda ($12),y
@@ -1603,7 +1629,7 @@ Map_DecodePieceTokens:
     dex
     bpl @loc_C0CEB3
     sty z:$04
-    jmp @loc_C0CD9B
+    jmp @nextToken
 @loc_C0CEDC:
     dec a
     sta ($12),y
@@ -1631,8 +1657,8 @@ Map_DecodePieceTokens:
     dex
     bpl @loc_C0CEDC
     sty z:$04
-    jmp @loc_C0CD9B
-@loc_C0CF05:
+    jmp @nextToken
+@copyFromAbove:
     txa
     stx z:$02
     sec
@@ -1658,7 +1684,7 @@ Map_DecodePieceTokens:
     .a8
     .i8
     ldy z:$04
-    jmp @loc_C0CD9B
+    jmp @nextToken
 @loc_C0CF2C:
     sbc z:$14
     sta z:$04
@@ -1726,8 +1752,8 @@ Map_DecodePieceTokens:
     .i8
     ldy z:$04
 @loc_C0CF91:
-    jmp @loc_C0CD9B
-@loc_C0CF94:
+    jmp @nextToken
+@copyBack:
     lda z:$04
     sec
     sbc z:$02
@@ -1785,8 +1811,8 @@ Map_DecodePieceTokens:
 @loc_C0CFEB:
     dex
     bpl @loc_C0CFAD
-    jmp @loc_C0CD9B
-@loc_C0CFF1:
+    jmp @nextToken
+@repeatBack:
     lda z:$04
     sec
     sbc z:$02
@@ -1833,9 +1859,10 @@ Map_DecodePieceTokens:
     dex
     bpl @loc_C0D011
     sty z:$04
-    jmp @loc_C0CD9B
+    jmp @nextToken
 
 ; Gives every trigger metatile on both layers its own tile number from $C0 up.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Map_NumberTriggerTiles:
     sep #$30
     .a8
@@ -1925,6 +1952,7 @@ Map_NumberTriggerTiles:
     rts
 
 ; Builds one layer 2 row in 7F:D100 / D144.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Map_BuildRowLayer2:
     sep #$10
     .i8
@@ -2023,6 +2051,7 @@ Map_BuildRowLayer2:
     rts
 
 ; Builds one layer 2 column in 7F:D280.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 Map_BuildColumnLayer2:
     sep #$30
     .a8
@@ -2129,6 +2158,7 @@ Map_BuildColumnLayer2:
     rts
 
 ; Moves the camera by cameraStepX / cameraStepY (code at C0:DA81).
+; Entered with A 8-bit, X/Y 16-bit (traced); ends with jmp Camera_ApplyStep.
 Camera_Move:
     sep #$30
     .a8

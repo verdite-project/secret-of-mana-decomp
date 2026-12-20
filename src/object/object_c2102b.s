@@ -1321,7 +1321,7 @@ sub_C218D6:
     .a8
     lda [$76],y
     iny
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     lda [$76],y
     sta a:$0041,x
     asl a
@@ -2898,7 +2898,7 @@ sub_C22293:
     .a8
     stz a:joypadHeld+4,x
     stz a:joypadHeld+5,x
-    stz a:$0074,x
+    stz a:bg3SceneVram,x
     lda #$01
     sta a:$0010,x
     rep #$20

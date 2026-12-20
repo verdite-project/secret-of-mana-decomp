@@ -1,5 +1,9 @@
 ; Constants (db/**/consts.txt).
 
+; ActionKind
+ACTION_SWING                 = $20
+ACTION_CHARGED_ATTACK        = $80
+
 ; ActorKind
 ACTOR_KIND_SHADOW_X          = $01
 ACTOR_KIND_ORB_OR_CHEST      = $10
@@ -33,6 +37,10 @@ AI_DIST_FAR                  = $30
 ; AiType
 AI_TYPE_FIRST_CHARACTER      = $80
 
+; Bg3Scene
+BG3_SCENE_SCROLL_OUT         = $03
+BG3_SCENE_SHOWN_SCROLL       = $C0
+
 ; Buff
 BUFF_DEFENSE_UP              = $01
 BUFF_DEFENSE_DOWN            = $02
@@ -43,11 +51,21 @@ BUFF_HIT_DOWN                = $20
 BUFF_ATTACK_UP               = $40
 BUFF_ATTACK_DOWN             = $80
 
+; ChargeGauge
+CHARGE_GAUGE_MAX             = $2C
+
 ; CombatFlag
 COMBAT_FLAG_BARRIER          = $10
 COMBAT_FLAG_WATCH_POSITION   = $20
 COMBAT_FLAG_WALL             = $40
 COMBAT_FLAG_CHEST            = $80
+
+; DoorMode
+DOOR_MODE_TILES_FIRST        = $05
+DOOR_MODE_DIAGONAL_FIRST     = $0B
+DOOR_MODE_WAIT               = $1E
+DOOR_MODE_MASK               = $1F
+DOOR_MODE_RESTART            = $1F
 
 ; EffectState
 EFFECT_CASTING               = $20
@@ -84,6 +102,10 @@ EVENT_WAIT_MOVES             = $85
 EVENT_WAIT_SCREEN            = $86
 EVENT_STATE_IN_CALL          = $FF
 
+; FieldPhase
+FIELD_PHASE_EVENT            = $03
+FIELD_PHASE_COUNT            = $05
+
 ; FxDmaKind
 FX_DMA_VRAM                  = $01
 FX_DMA_CGRAM                 = $02
@@ -101,6 +123,20 @@ HP_CHANGE_HP_LOST            = $D0
 HP_CHANGE_HP_GAINED          = $D8
 HP_CHANGE_MP_LOST            = $E0
 HP_CHANGE_MP_GAINED          = $E8
+
+; Interrupts
+NMITIMEN_GAME                = $B1
+
+; MapChangeFlags
+MAP_CHANGE_BG3_SCENE         = $03
+MAP_CHANGE_MODE7_SCENE       = $04
+MAP_CHANGE_KEEP_CAMERA       = $80
+
+; MapChangeState
+MAP_STATE_FLIGHT_LANDING     = $01
+MAP_STATE_DOOR_WALK          = $20
+MAP_STATE_DOOR               = $40
+MAP_STATE_FLIGHT             = $80
 
 ; MenuMode
 MENU_MODE_NAMING             = $00
@@ -128,6 +164,12 @@ MENU_STATE_PAGE_L            = $09
 MENU_STATE_SAVE_CONFIRM      = $0A
 MENU_STATE_EXIT              = $FF
 
+; NmiRequest
+NMI_REQUEST_FRAME            = $01
+NMI_REQUEST_WAIT             = $02
+NMI_REQUEST_PALETTE          = $04
+NMI_REQUEST_OAM              = $08
+
 ; Refresh
 REFRESH_TYPE                 = $01
 REFRESH_STATUS               = $02
@@ -151,11 +193,22 @@ RING_STATE_SHRINK            = $04
 RING_STATE_ENTER             = $05
 RING_STATE_EXIT              = $06
 
+; ScreenEffects
+SCREEN_FX_FADE               = $01
+SCREEN_FX_MOSAIC             = $02
+SCREEN_FX_FLASH              = $04
+SCREEN_FX_RECENTRE           = $08
+SCREEN_FX_COLOUR_MATH_TIMER  = $10
+
 ; ShopMode
 SHOP_MODE_FIELD              = $00
 SHOP_MODE_BUY                = $01
 SHOP_MODE_SELL               = $02
 SHOP_MODE_FORGE              = $03
+
+; Sound
+SFX_CHARGE_TICK              = $A7
+SFX_CHARGE_LEVEL             = $A8
 
 ; SoundAram
 SOUND_ECHO_BUFFER_END_HI     = $FA

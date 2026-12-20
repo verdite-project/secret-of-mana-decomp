@@ -31,11 +31,11 @@ sub_C23802:
     iny
     iny
     lda [$30],y
-    sta a:$003E,x
+    sta a:bg3ScrollX,x
     iny
     iny
     lda [$30],y
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     iny
     iny
     lda [$30],y
@@ -1012,7 +1012,7 @@ sub_C23E7F:
     lda z:$99
     sta a:$003C,x
     lda z:$9B
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     lda z:$9D
     sta a:cameraX1+1,x
     lda z:$9F
@@ -1091,7 +1091,7 @@ sub_C23F4C:
     sta a:$002B,x
     lda a:$0032,x
     clc
-    adc a:$0040,x
+    adc a:bg3ScrollY,x
     sta a:$0032,x
     jsr sub_C215B7
     rts
@@ -2070,7 +2070,7 @@ sub_C24653:
     .a16
     stz a:tileAnimVram,x
     stz a:$003C,x
-    stz a:$0040,x
+    stz a:bg3ScrollY,x
     lda #$A000
     sta a:bg2ScrollX,x
     lda #$D000
@@ -2114,17 +2114,17 @@ sub_C246B4:
     .a16
     adc #$02C0
     sta a:$003C,x
-    lda a:$0040,x
+    lda a:bg3ScrollY,x
     clc
     adc #$0160
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     lda a:bg2ScrollX,x
     clc
     adc a:$003C,x
     sta a:bg2ScrollX,x
     lda a:bg2ScrollY,x
     clc
-    adc a:$0040,x
+    adc a:bg3ScrollY,x
     sta a:bg2ScrollY,x
     sep #$20
     .a8
@@ -2441,17 +2441,17 @@ sub_C2492C:
     .a16
     adc #$0600
     sta a:$003C,x
-    lda a:$0040,x
+    lda a:bg3ScrollY,x
     clc
     adc #$0400
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     lda a:bg2ScrollX,x
     clc
     adc a:$003C,x
     sta a:bg2ScrollX,x
     lda a:bg2ScrollY,x
     clc
-    adc a:$0040,x
+    adc a:bg3ScrollY,x
     sta a:bg2ScrollY,x
     sep #$20
     .a8
@@ -2484,7 +2484,7 @@ loc_C24974:
     lda #$EB00
     sta a:$003C,x
     lda #$F200
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     lda #$C100
     sta a:bg2ScrollX,x
     lda #$DE00
@@ -2668,12 +2668,12 @@ sub_C24B27:
     sta a:tileAnimSource,x
     stz a:$0066,x
     stz a:$003C,x
-    stz a:$0040,x
+    stz a:bg3ScrollY,x
     sep #$20
     .a8
     stz a:joypadHeld+4,x
     stz a:joypadHeld+5,x
-    stz a:$0074,x
+    stz a:bg3SceneVram,x
     lda #$01
     sta a:$0010,x
     rep #$20
@@ -2730,7 +2730,7 @@ sub_C24BC5:
     inc a:$0094,x
     stz a:tileAnimVram,x
     stz a:$003C,x
-    stz a:$0040,x
+    stz a:bg3ScrollY,x
     .a16
     lda #$0000
     jsr sub_C21394
@@ -3261,8 +3261,8 @@ sub_C24F91:
     sta a:tileAnimFlags,x
     stz a:eventOtherActor,x
     stz a:$003C,x
-    stz a:$003E,x
-    stz a:$0040,x
+    stz a:bg3ScrollX,x
+    stz a:bg3ScrollY,x
     stz a:layer2PixelWidth,x
     lda #$0010
     sta a:layer2PixelHeight,x
