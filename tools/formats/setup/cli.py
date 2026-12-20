@@ -28,7 +28,7 @@ from setup.listing import ListingError, fa, range_bytes  # noqa: E402
 
 ROM_SHA1 = "8133041a363e3cc68cedef40b49b6d20d03c505d"
 CODEC = "setup"
-ASSETS = os.path.join(ROOT, "assets", CODEC)
+ASSETS = os.path.join(os.environ.get("SOM_ASSETS") or os.path.join(ROOT, "assets"), CODEC)
 
 
 def off(a):

@@ -52,12 +52,15 @@ def _hex(v, digits):
 
 
 class Generator:
-    def __init__(self, prog, asset_files=None, shift=None):
+    def __init__(self, prog, asset_files=None, shift=None, mod=None):
         """asset_files: {(start off, end off): include path} for asset ranges whose built file
         is usable; ranges missing from it fall back to the ROM slice. None = trust every manifest.
-        shift: layout changes for a shifted test build (see plan_layout), None for the real layout."""
+        shift: layout changes for a shifted test build (see plan_layout), None for the real layout.
+        mod: a tools/modbuild.py ModPlan for a modified build (codec ranges that differ from the
+        ROM in content or size), None for the normal build."""
         self.p = prog
         self.shift_spec = shift
+        self.mod = mod
         self.db = prog.db
         self.asset_files = asset_files
         self.slices = {}
@@ -472,6 +475,8 @@ class Generator:
             p.problem("error", "operand override at %s: %s = $%X but the ROM has $%X" % (fa(addr), text, val, want),
                       ent[1], ent[2])
             return None
+        if self.mod is not None:
+            return self.mod.remap_expr(text, ins.off)       # Label+N into a changed codec range
         return text
 
     def _ram_expr(self, ins, mode, addr, no_of=False):
@@ -960,6 +965,11 @@ class Generator:
         if inc is None:
             self._emit_slice(s, e, s, e, out, state)
             return
+        if self.mod is not None:
+            out.append((None, self.mod.marker(s)))           # where the range ends up, for the report
+            if (s, e) in self.mod.changed:
+                self.mod.emit_asset(self, s, e, inc, out, state)
+                return
         o = s
         while o < e:
             self._data_label(o, out, state)
@@ -1075,6 +1085,8 @@ class Generator:
             i = bisect.bisect_left(p.insn_offs, r.off)
             self._reg_has_code[r.off] = i < len(p.insn_offs) and p.insn_offs[i] < r.offend
         self.plan_layout(self.shift_spec)
+        if self.mod is not None:
+            self.mod.plan(self)
 
     def _item_start(self, o, out):
         """Hooks before the item at `o`: padding of a shifted build, and the switch back to the main

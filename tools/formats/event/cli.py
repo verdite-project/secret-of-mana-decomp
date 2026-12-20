@@ -118,7 +118,7 @@ def cmd_build(args):
     try:
         for off, size, path, kind, obj in outputs(args.build_dir):
             data = _build_block_from_dir(src, obj) if kind == "block" else _build_table_from_dir(src, obj)
-            if len(data) != size:
+            if len(data) != size and not (os.environ.get("SOM_MOD") == "1" and len(data) > size):
                 raise S.ScriptError("%s: built %d bytes, the range is %d" % (path, len(data), size))
             _write(path, data, binary=True)
     except (S.ScriptError, TB.TableError, OSError) as e:
@@ -174,9 +174,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["extract", "build", "verify"])
     ap.add_argument("--rom", default=os.path.join(ROOT, "baserom.sfc"))
-    ap.add_argument("--out", default=os.path.join(ROOT, "assets", "event"),
+    ap.add_argument("--out", default=os.path.join(os.environ.get("SOM_ASSETS") or os.path.join(ROOT, "assets"), "event"),
                     help="extract: destination directory")
-    ap.add_argument("--src", default=os.path.join(ROOT, "assets", "event"),
+    ap.add_argument("--src", default=os.path.join(os.environ.get("SOM_ASSETS") or os.path.join(ROOT, "assets"), "event"),
                     help="build/verify: directory holding the extracted source")
     ap.add_argument("--build-dir", default=os.path.join(ROOT, "build", "event"))
     args = ap.parse_args()

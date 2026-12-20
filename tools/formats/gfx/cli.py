@@ -37,7 +37,7 @@ import bitmap     # noqa: E402
 import somlz      # noqa: E402
 
 ROM = os.path.join(ROOT, "baserom.sfc")
-ASSETS = os.path.join(ROOT, "assets", "gfx")
+ASSETS = os.path.join(os.environ.get("SOM_ASSETS") or os.path.join(ROOT, "assets"), "gfx")
 MANIFEST = os.path.join(ROOT, "db", "assets", "gfx.txt")
 RANGES = os.path.join(HERE, "ranges.txt")
 

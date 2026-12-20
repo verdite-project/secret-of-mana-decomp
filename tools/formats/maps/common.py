@@ -4,7 +4,7 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 ROM_PATH = os.path.join(ROOT, "baserom.sfc")
-ASSETS = os.path.join(ROOT, "assets", "maps")
+ASSETS = os.path.join(os.environ.get("SOM_ASSETS") or os.path.join(ROOT, "assets"), "maps")
 
 
 def read_rom():
