@@ -98,7 +98,7 @@ NameEntry_StoreName:
     .a8
     lda #$0C
 @clearName:
-    stz a:.loword(ram_7ECC00),x
+    stz a:.loword(characterNames),x
     inx
     dec a
     bne @clearName
@@ -118,7 +118,7 @@ NameEntry_StoreName:
     sep #$20
     .a8
     lda f:Text_MenuLabels+415,x
-    sta a:.loword(ram_7ECC00),y
+    sta a:.loword(characterNames),y
     rep #$20
     .a16
     iny
@@ -286,8 +286,8 @@ NameEntry_CompareNames:
     lda #$0C
     sta a:.loword(textCharsPlaced)
 @nextByte:
-    lda a:.loword(ram_7ECC00),y
-    cmp a:.loword(ram_7ECC00),x
+    lda a:.loword(characterNames),y
+    cmp a:.loword(characterNames),x
     beq @same
     lda #$01
     sta a:.loword(ram_7EA171)

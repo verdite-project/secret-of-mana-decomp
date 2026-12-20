@@ -408,7 +408,7 @@ Dragon_Init:
     .a16
     lda #$0060
     sta a:SetupObject::z,x
-    sta a:ram_7E035A
+    sta a:setupWorkC
     stz a:setupWorkA
     stz a:setupWorkB
     stz a:Dragon::side,x
@@ -736,7 +736,7 @@ Dragon_Hover:
     adc a:setupWorkA
     sta a:SetupObject::zSub,x
     lda z:<(mathResult+1)
-    adc a:ram_7E035A
+    adc a:setupWorkC
     sta a:SetupObject::z,x
     rts
 
@@ -1568,30 +1568,32 @@ ManaBeast_Hover:
     clc
     rts
 
-; targetSlot = nearest (8 directions); without COMBAT_FLAG_WALL on self casts spell 0, with it the wall
-; branch (ManaBeast_ChooseSpellWall).
+; targetSlot = nearest (8 directions); without COMBAT_FLAG_WALL on self casts Wall on itself (index 0), with it the attack
+; branch (ManaBeast_ChooseAttackSpell).
 ManaBeast_ChooseSpell:
     jsr SetupObj_TargetNearestDir8
     ldx z:<setupCurObject
     lda a:Actor::combatFlags,x
     .a16
     bit #$0040
-    bne ManaBeast_ChooseSpellWall
+    bne ManaBeast_ChooseAttackSpell
     lda #$0000
-    bra ManaBeast_CastSpellIndex
+    bra ManaBeast_CastSpellByIndex
 
-; Not referenced: with buffs set the wall branch, else spell 1-3 at random.
+; Not referenced: with buffs set the attack branch, else a random one of indexes 1-4 (Defender, Lunar Boost, Speed Up, Lucid Barrier on itself).
 ManaBeast_ChooseSpellByBuffs:
     lda a:Actor::buffs,x
     .a16
     and #$00FF
-    bne ManaBeast_ChooseSpellWall
+    bne ManaBeast_ChooseAttackSpell
     lda #$0003
     jsr SetupRng_Range
     inc a
-    bra ManaBeast_CastSpellIndex
+    bra ManaBeast_CastSpellByIndex
 
-ManaBeast_ChooseSpellWall:
+; Attack spells, used once self has Wall: when the target character has COMBAT_FLAG_WALL, Dispel Magic (index 5);
+; else one time in three Lucent Beam (index 6), otherwise nothing. In: X = self.
+ManaBeast_ChooseAttackSpell:
     ; wall branch: target has COMBAT_FLAG_WALL -> spell 5; else 1 in 3 spell 6, otherwise nothing
     lda a:BossObject::targetSlot,x
     xba
@@ -1609,11 +1611,12 @@ ManaBeast_ChooseSpellWall:
     rts
 @loc_C29409:
     lda #$0006
-    bra ManaBeast_CastSpellIndex
+    bra ManaBeast_CastSpellByIndex
 @loc_C2940E:
     lda #$0005
 
-ManaBeast_CastSpellIndex:
+; Jumps to ManaBeast_SpellRoutines[A]: the spell word for index A, then ManaBeast_CastSpell.
+ManaBeast_CastSpellByIndex:
     ; A = index into ManaBeast_SpellRoutines
     asl a
     tax
@@ -1621,48 +1624,57 @@ ManaBeast_CastSpellIndex:
 
 ; Each entry loads a spell word (SetupObj_SetSpellTargets) and casts it (ManaBeast_CastSpell).
 ManaBeast_SpellRoutines:
-    .addr .loword(ManaBeast_Spell0)
-    .addr .loword(ManaBeast_Spell1)
-    .addr .loword(ManaBeast_Spell2)
-    .addr .loword(ManaBeast_Spell3)
-    .addr .loword(ManaBeast_Spell4)
-    .addr .loword(ManaBeast_Spell5)
-    .addr .loword(ManaBeast_Spell6)
+    .addr .loword(ManaBeast_CastWallOnSelf)
+    .addr .loword(ManaBeast_CastDefenderOnSelf)
+    .addr .loword(ManaBeast_CastLunarBoostOnSelf)
+    .addr .loword(ManaBeast_CastSpeedUpOnSelf)
+    .addr .loword(ManaBeast_CastLucidBarrierOnSelf)
+    .addr .loword(ManaBeast_CastDispelMagic)
+    .addr .loword(ManaBeast_CastLucentBeam)
 
-ManaBeast_Spell0:
+; Spell word $0222: spell $22 (WALL in assets/tables/spells.tsv) on itself (high byte 2 = set-up objects, bit 0 clear = self).
+ManaBeast_CastWallOnSelf:
     .a16
     lda #$0222
     bra ManaBeast_CastSpell
 
-ManaBeast_Spell1:
+; Spell word $0205: spell $05 (DEFENDER) on itself.
+ManaBeast_CastDefenderOnSelf:
     .a16
     lda #$0205
     bra ManaBeast_CastSpell
 
-ManaBeast_Spell2:
+; Spell word $021C: spell $1C (LUNAR BOOST) on itself.
+ManaBeast_CastLunarBoostOnSelf:
     .a16
     lda #$021C
     bra ManaBeast_CastSpell
 
-ManaBeast_Spell3:
+; Spell word $0204: spell $04 (SPEED UP) on itself.
+ManaBeast_CastSpeedUpOnSelf:
     .a16
     lda #$0204
     bra ManaBeast_CastSpell
 
-ManaBeast_Spell4:
+; Spell word $0229: spell $29 (LUCID BARRIER) on itself.
+ManaBeast_CastLucidBarrierOnSelf:
     .a16
     lda #$0229
     bra ManaBeast_CastSpell
 
-ManaBeast_Spell5:
+; Spell word $0026: spell $26 (DISPEL MAGIC) on the target character.
+ManaBeast_CastDispelMagic:
     .a16
     lda #$0026
     bra ManaBeast_CastSpell
 
-ManaBeast_Spell6:
+; Spell word $0028: spell $28 (LUCENT BEAM) on the target character; runs on into ManaBeast_CastSpell.
+ManaBeast_CastLucentBeam:
     .a16
     lda #$0028
 
+; Prepares spell word A for self (SetupObj_SetSpellTargets) and starts it (C0:001B; when that returns 0,
+; effectState = 0 and Stub_Spell_CastFar).
 ManaBeast_CastSpell:
     ; prepare the spell word in A; if Spell_BeginCastFar returns 0, effectState 0 and Stub_Spell_CastFar
     ldx z:<setupCurObject
@@ -2336,14 +2348,14 @@ ProjectileShot_Update:
     jmp (.loword(ProjectileShot_States),x)
 
 ; Handler of kind 27: an effect on the target with a rotating colour row.
-ProjectileRainbow_Update:
+ProjectileColorCycle_Update:
     ldy a:Projectile::parent,x
     lda a:Actor::status,y
     bmi Projectile_FreeOrphan
     lda a:SetupObject::state,x
     asl a
     tax
-    jmp (.loword(ProjectileRainbow_States),x)
+    jmp (.loword(ProjectileColorCycle_States),x)
 
 ; Handler of kinds 21-24: an effect on one or all three characters at once.
 ProjectileAllEffect_Update:
@@ -2375,15 +2387,15 @@ ProjectilePull_Update:
     tax
     jmp (.loword(ProjectilePull_States),x)
 
-; Handler of kind 29: an effect on the target (start like Projectile_Start with SETUPOBJ_CELL_TILES cleared).
-ProjectileTouch_Update:
+; Handler of kind 29: an effect on the target (start like Projectile_Start with SETUPOBJ_CELL_TILES cleared). Was ProjectileTouch (review-c: behaviour name).
+ProjectileNoCellTiles_Update:
     ldy a:Projectile::parent,x
     lda a:Actor::status,y
     bmi Projectile_FreeOrphan
     lda a:SetupObject::state,x
     asl a
     tax
-    jmp (.loword(ProjectileTouch_States),x)
+    jmp (.loword(ProjectileNoCellTiles_States),x)
 
 ; Handler of kind 30 (Doom's Wall): an object that drops onto the target.
 ProjectileDrop_Update:
@@ -2410,10 +2422,10 @@ ProjectileShot_States:
     .addr .loword(ProjectileShot_WaitStartAnim)
     .addr .loword(ProjectileShot_Fly)
 
-ProjectileRainbow_States:
+ProjectileColorCycle_States:
     .addr .loword(Projectile_Start)
-    .addr .loword(ProjectileRainbow_Begin)
-    .addr .loword(ProjectileRainbow_Hold)
+    .addr .loword(ProjectileColorCycle_Begin)
+    .addr .loword(ProjectileColorCycle_Hold)
 
 ProjectileAllEffect_States:
     .addr .loword(Projectile_Start)
@@ -2431,10 +2443,10 @@ ProjectilePull_States:
     .addr .loword(ProjectilePull_Pull)
     .addr .loword(ProjectilePull_WaitEnd)
 
-ProjectileTouch_States:
-    .addr .loword(ProjectileTouch_Start)
-    .addr .loword(ProjectileTouch_Begin)
-    .addr .loword(ProjectileTouch_Hold)
+ProjectileNoCellTiles_States:
+    .addr .loword(ProjectileNoCellTiles_Start)
+    .addr .loword(ProjectileNoCellTiles_Begin)
+    .addr .loword(ProjectileNoCellTiles_Hold)
 
 ProjectileDrop_States:
     .addr .loword(ProjectileDrop_Start)
@@ -2697,7 +2709,7 @@ ProjectileShot_Fly:
     rts
 
 ; Kind 27 state 1: state 2, stateTimer 0, paletteTimer 0, paletteRows 0, sticks to the target, first target.
-ProjectileRainbow_Begin:
+ProjectileColorCycle_Begin:
     ldx z:<setupCurObject
     inc a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
@@ -2713,7 +2725,7 @@ ProjectileRainbow_Begin:
     rts
 
 ; Kind 27 state 2: holds the target 12 frames, registers the hit, rotates the colours, next target.
-ProjectileRainbow_Hold:
+ProjectileColorCycle_Hold:
     ldx z:<setupCurObject
     jsr Projectile_HoldTarget
     lda a:SetupObject::stateTimer,x
@@ -3049,7 +3061,7 @@ ProjectilePull_StepTarget:
     rts
 
 ; Kind 29 state 0: like Projectile_Start with SETUPOBJ_CELL_TILES cleared.
-ProjectileTouch_Start:
+ProjectileNoCellTiles_Start:
     ldx z:<setupCurObject
     lda a:Projectile::kind,x
     jsl sub_C00027
@@ -3073,7 +3085,7 @@ ProjectileTouch_Start:
     rts
 
 ; Kind 29 state 1: state 2, sticks to the target, first target.
-ProjectileTouch_Begin:
+ProjectileNoCellTiles_Begin:
     ldx z:<setupCurObject
     inc a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
@@ -3087,7 +3099,7 @@ ProjectileTouch_Begin:
     rts
 
 ; Kind 29 state 2: holds; at the end of the animation registers the hit and goes on to the next target.
-ProjectileTouch_Hold:
+ProjectileNoCellTiles_Hold:
     ldx z:<setupCurObject
     jsr Projectile_HoldTarget
     lda a:SetupObject::animDelay,x

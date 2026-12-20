@@ -34,20 +34,20 @@ GreatViper_ReleaseTargetQuiet:
 
 ; Attack routines of WallFaceCaster_UpdateRight: 2 per spawnParam (Wall Face, Doom's Wall).
 WallFaceCaster_RightAttacks:
-    .addr .loword(WallFaceCaster_CastSpell8)
-    .addr .loword(WallFaceCaster_CastSpell6)
-    .addr .loword(WallFaceCaster_CastSpell19)
-    .addr .loword(WallFaceCaster_CastSpell8Doom)
+    .addr .loword(WallFaceCaster_CastEnergyAbsorb)
+    .addr .loword(WallFaceCaster_CastFreeze)
+    .addr .loword(WallFaceCaster_CastThunderbolt)
+    .addr .loword(WallFaceCaster_CastEnergyAbsorbDoom)
 
 ; Attack routines of WallFaceCaster_UpdateLeft: 4 per spawnParam; the 4th entry (0) is never used (attack 0-2).
 WallFaceCaster_LeftAttacks:
-    .addr .loword(WallFaceCaster_Shot23)
-    .addr .loword(WallFaceCaster_Shot10)
-    .addr .loword(WallFaceCaster_CastOnWall)
+    .addr .loword(WallFaceCaster_FireShot17)
+    .addr .loword(WallFaceCaster_FireShot0A)
+    .addr .loword(WallFaceCaster_CureWall)
     .addr .loword(Setup_RunMapObjectsFar)
-    .addr .loword(WallFaceCaster_Shot23)
-    .addr .loword(WallFaceCaster_Shot16)
-    .addr .loword(WallFaceCaster_CastOnWall)
+    .addr .loword(WallFaceCaster_FireShot17)
+    .addr .loword(WallFaceCaster_FireShot10)
+    .addr .loword(WallFaceCaster_CureWall)
     .addr .loword(Setup_RunMapObjectsFar)
 
 ; Eye frame pointers (words) the left overlay looks for; WallFaceOverlay_LeftAnims holds the matching scripts.

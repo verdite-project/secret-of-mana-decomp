@@ -438,7 +438,7 @@ SetupObj_TestCharacterContact:
 @loc_C212E1:
     rts
 
-; If the boxes overlap, sets bit 0 (x) / bit 1 (y) in the character's byte +$29 when it moves
+; If the boxes overlap, sets bit 0 (x) / bit 1 (y) in the character's moveOverride (+$29) when it moves
 ; toward the object, so the character's movement code blocks that axis. In: z:$95 = character.
 SetupObj_SetCharacterBlockBits:
     stz z:<ram_7E024A
@@ -491,8 +491,8 @@ SetupObj_SetCharacterBlockBits:
     .a8
     ldx z:<ram_7E0295
     lda z:<ram_7E024A
-    ora a:bgModeShadow,x
-    sta a:bgModeShadow,x
+    ora a:Actor::moveOverride,x
+    sta a:Actor::moveOverride,x
     rep #$20
     .a16
     rts
@@ -662,7 +662,7 @@ ObjAnim_CommandHandlers:
     .addr .loword(ObjAnim_Sound)
     .addr .loword(ObjAnim_SetFrameBank)
     .addr .loword(ObjAnim_Restart)
-    .addr .loword(ObjAnim_SetLinkedByte)
+    .addr .loword(ObjAnim_SetLinkedReaction)
     .addr .loword(ObjAnim_PlaceLinked)
     .addr .loword(ObjAnim_SetLinkedAnimStep)
     .addr .loword(ObjAnim_SetLinkedSpeed)
@@ -670,7 +670,7 @@ ObjAnim_CommandHandlers:
     .addr .loword(ObjAnim_ClearBgMap)
     .addr .loword(ObjAnim_StartFlicker)
     .addr .loword(ObjAnim_StopFlicker)
-    .addr .loword(ObjAnim_RunAnimScriptCommand)
+    .addr .loword(ObjAnim_RunActorAnimCommand)
     .addr .loword(ObjAnim_SetScreenY)
     .addr .loword(ObjAnim_SetPieceOffset)
     .addr .loword(ObjAnim_SpawnChildWithFlags)
@@ -1277,9 +1277,9 @@ ObjAnim_Restart:
     ldy #$0000
     rts
 
-; Script command (byte): sets the reaction byte of the linked actor (linkedSlot) unless it is
-; disabled (status & $C568) or has an effect running.
-ObjAnim_SetLinkedByte:
+; Script command (byte): sets Actor::reaction of the linked actor (linkedSlot) unless it is disabled
+; (status & $C568) or has an effect running; the byte is skipped either way.
+ObjAnim_SetLinkedReaction:
     ldx z:<setupCurObject
     lda a:SetupObject::linkedSlot,x
     .a16
@@ -1373,7 +1373,7 @@ ObjAnim_PlaceLinked:
     ldx z:<setupCurObject
     rts
 
-; Script command (step, active): sets the linked actor's animStep, animStepActive and byte +$0A,
+; Script command (step, active): sets the linked actor's animStep, animStepActive and moveTimer (+$0A),
 ; and stops it.
 ObjAnim_SetLinkedAnimStep:
     ldx z:<setupCurObject
@@ -1397,7 +1397,7 @@ ObjAnim_SetLinkedAnimStep:
     clc
     adc [<setupWorkPtr],y
     iny
-    sta a:ram_7E000A,x
+    sta a:Actor::moveTimer,x
     stz a:Actor::xSpeed,x
     stz a:Actor::ySpeed,x
     rep #$20
@@ -1405,7 +1405,7 @@ ObjAnim_SetLinkedAnimStep:
     ldx z:<setupCurObject
     rts
 
-; Script command (x, y, n bytes): sets the linked actor's xSpeed, ySpeed and byte +$0A.
+; Script command (x, y, n bytes): sets the linked actor's xSpeed, ySpeed and moveTimer (+$0A: frames to keep moving).
 ObjAnim_SetLinkedSpeed:
     ldx z:<setupCurObject
     lda a:SetupObject::linkedSlot,x
@@ -1430,7 +1430,7 @@ ObjAnim_SetLinkedSpeed:
     clc
     adc [<setupWorkPtr],y
     iny
-    sta a:ram_7E000A,x
+    sta a:Actor::moveTimer,x
     rep #$20
     .a16
     ldx z:<setupCurObject
@@ -1569,8 +1569,10 @@ ObjAnim_StopFlicker:
     sta a:SetupObject::drawFlags,x
     rts
 
-; Script command (word): runs C2:3963 with it (the third interpreter's action, object_2).
-ObjAnim_RunAnimScriptCommand:
+; Script command (word): Setup_RunAnimCommand (object_2) with it: engine_3 animation command (high byte) with
+; its operand (low byte) on actor setupAnimCommandActor. Was ObjAnim_RunAnimScriptCommand; the header said "third
+; interpreter", which is ScriptedObj_RunAction (C2:377A), not this (review-c).
+ObjAnim_RunActorAnimCommand:
     lda [<setupWorkPtr],y
     iny
     iny
@@ -3039,12 +3041,12 @@ Setup_InitMainObject:
     sta a:Actor::screenY,x
     stz a:SetupObject::hitReaction,x
     lda #$3000
-    sta a:tileAnimSource,x
+    sta a:$0092,x
     stz a:Actor::effectState,x
     sep #$20
     .a8
-    stz a:joypadHeld+4,x
-    stz a:joypadHeld+5,x
+    stz a:$0046,x
+    stz a:$0047,x
     stz a:Actor::typeRecord+4,x
     lda #$01
     sta a:Actor::facing,x

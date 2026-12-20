@@ -424,7 +424,7 @@ MechRider_DeathStart:
     inc a:SetupObject::state,x
     lda #$010A
     jsr SetupObj_SetAnimation
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     bne @loc_C272A0
     lda a:SetupObject::flags,x
     and #$FB3F
@@ -1049,11 +1049,11 @@ GreatViper_SwallowTarget:
 ; sets x = origin x + 8 * sin, y = origin y + 8 * sin (a diagonal weave).
 GreatViper_MoveWeaving:
     jsr GreatViper_MovePathOrigin
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     clc
     .a16
     adc #$0020
-    sta a:BossVars::mode,x
+    sta a:BossObject::mode,x
     jsr GreatViper_SetXFromPath
     jsr GreatViper_SetYFromPath
     rts
@@ -1061,11 +1061,11 @@ GreatViper_MoveWeaving:
 ; The same weave mirrored in y (y = origin y - 8 * sin).
 GreatViper_MoveWeavingMirrored:
     jsr GreatViper_MovePathOrigin
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     clc
     .a16
     adc #$0020
-    sta a:BossVars::mode,x
+    sta a:BossObject::mode,x
     jsr GreatViper_SetXFromPath
     jsr GreatViper_SetYFromPathMirrored
     rts
@@ -1084,7 +1084,7 @@ GreatViper_MovePathOrigin:
 
 ; mapX = setupWorkA + 8 * sin(mode) (8.8 product, Math_MultiplySigned16).
 GreatViper_SetXFromPath:
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     jsr Math_Sin
     sta z:<mathOperandA
     .a16
@@ -1100,7 +1100,7 @@ GreatViper_SetXFromPath:
 
 ; mapY = setupWorkB + 8 * sin(mode).
 GreatViper_SetYFromPath:
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     jsr Math_Sin
     sta z:<mathOperandA
     .a16
@@ -1116,7 +1116,7 @@ GreatViper_SetYFromPath:
 
 ; mapY = setupWorkB - 8 * sin(mode).
 GreatViper_SetYFromPathMirrored:
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     jsr Math_Sin
     sta z:<mathOperandA
     .a16

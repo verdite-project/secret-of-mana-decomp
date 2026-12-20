@@ -251,7 +251,7 @@ Aegagropilon_Init:
 
 ; Aegagropilon ChooseIdleList hook: by the low byte of mode (Aegagropilon_IdleListRoutines).
 Aegagropilon_ChooseIdleList:
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     .a16
     and #$00FF
     asl a
@@ -267,7 +267,7 @@ Aegagropilon_IdleListRoutines:
 ; or one time in three list $D902, else the walk list for targetDir (table DC:DAD2).
 Aegagropilon_IdleListMode0:
     jsr SetupObj_TargetNearestDir4
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     .a16
     bit #$8000
     beq @loc_C251B1
@@ -295,7 +295,7 @@ Aegagropilon_IdleListMode1:
 
 ; Aegagropilon ChooseAttack hook: by the low byte of mode (Aegagropilon_AttackRoutines).
 Aegagropilon_ChooseAttack:
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     .a16
     and #$00FF
     asl a
@@ -313,7 +313,7 @@ Aegagropilon_AttackRoutines:
 ; Always carry clear.
 Aegagropilon_AttackMode0:
     jsr SetupObj_TargetNearestDir4
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     .a16
     bit #$8000
     beq @loc_C251FF
@@ -372,7 +372,7 @@ Aegagropilon_AttackMode0:
 ; that $D911 with carry unchanged.
 Aegagropilon_AttackMode1:
     ldx z:<setupCurObject
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     .a16
     bit #$8000
     beq @loc_C25256
@@ -380,7 +380,7 @@ Aegagropilon_AttackMode1:
     rts
 @loc_C25256:
     ora #$8000
-    sta a:BossVars::mode,x
+    sta a:BossObject::mode,x
     lda #$0003
     jsr SetupRng_Range
     asl a
@@ -391,7 +391,7 @@ Aegagropilon_AttackMode1:
 
 ; Aegagropilon ChooseHitList hook: list for the low byte of mode (table DC:DAE6).
 Aegagropilon_ChooseHitList:
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     .a16
     and #$00FF
     asl a
@@ -633,7 +633,7 @@ AegagropilonPart_MatchParentAction:
 ; the air), shadowSize 5.
 SpikeyTiger_Init:
     jsr SetupObj_SelectFrameBankC7
-    stz a:BossVars::mode,x
+    stz a:BossObject::mode,x
     stz a:SetupObject::params+14,x
     .a16
     lda #$0400
@@ -687,7 +687,7 @@ SpikeyTiger_AttackRoutines:
 ; bits 4-7 and returns $DB29. Carry clear.
 SpikeyTiger_ChooseAttackTiger:
     ldx z:<setupCurObject
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     bne @loc_C25497
     .a16
     lda #$0003
@@ -772,7 +772,7 @@ SpikeyTiger_ChooseAttackBlueSpike:
     rts
 @loc_C254E3:
     ldx z:<setupCurObject
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     bne @loc_C2553D
     lda #$0003
     jsr SetupRng_Range

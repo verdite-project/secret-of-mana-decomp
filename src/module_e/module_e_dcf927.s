@@ -53,9 +53,9 @@ Fx_StartEvilGate:
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
     lda #$010E
     sta a:FxSpellEffect::frameLimit,x
-    lda #$3711
+    lda #.loword(Fx_StepPaletteLayer)
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::stepHandler,x
-    lda #$345A
+    lda #.loword(Fx_EndPaletteLayer)
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::endHandler,x
     sep #$20
     .a8
@@ -71,9 +71,9 @@ Fx_StartEvilGate:
     txa
     ldx z:$04
     sta a:FxEffectSlot::arg,x
-    lda #$2C01
+    lda #.loword(Fx_StepEvilGateThunk)
     sta a:FxEffectSlot::stepHandler,x
-    lda #$2BFC
+    lda #.loword(Fx_FreeEvilGateThunk)
     sta a:FxEffectSlot::endHandler,x
     clc
     txa

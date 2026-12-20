@@ -9,9 +9,10 @@
 .export Fx_LoadColours, Fx_RotateColoursForward, Fx_SavePalette, Fx_RestorePalette
 .export Fx_InitRegisterWrites, Fx_GetRegisterShadows, Fx_NewRegisterWrite, Fx_SubmitRegisterWrite
 .export Fx_WriteQueuedRegisters, Fx_CommitRegisterShadows, Fx_RandomBelow, Fx_HighestSetBit
-.export Fx_FillBytes, Fx_CopyBytes, sub_C14801, Fx_InitFieldEffect, Fx_UpdateFieldEffect
-.export Fx_ScaleByteBySine, Fx_ScaleByteByCosine, Fx_ScaleBySine, Fx_ScaleByCosine, Lz_Decompress
-.export Boot_Reset, Boot_ResetToAlternate
+.export Fx_FillBytes, Fx_CopyBytes, Fx_StartLucentBeamThunk, Fx_FreeLucentBeamThunk
+.export Fx_StepLucentBeamThunk, Fx_FreeStreaksThunk, Fx_StepStreaksThunk, Fx_InitFieldEffect
+.export Fx_UpdateFieldEffect, Fx_ScaleByteBySine, Fx_ScaleByteByCosine, Fx_ScaleBySine
+.export Fx_ScaleByCosine, Lz_Decompress, Boot_Reset, Boot_ResetToAlternate
 
 ; Copies colours into a palette slot.
 Fx_LoadColours:
@@ -953,6 +954,7 @@ Fx_CopyBytes:
     pld
     rts
 
+; Unreferenced; works in its caller's D frame. Left automatic.
 sub_C1479D:
     phd
     php
@@ -1033,27 +1035,33 @@ Fx_SignExtendByte:
     pld
     rts
 
-sub_C14801:
+; JSL D3:F831 Fx_StartLucentBeamFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 6.
+Fx_StartLucentBeamThunk:
     jsl Fx_StartLucentBeamFar
     rts
 
-sub_C14806:
+; JSL D3:F97F Fx_FreeLucentBeamFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartLucentBeam (D3:F8A4).
+Fx_FreeLucentBeamThunk:
     jsl Fx_FreeLucentBeamFar
     rts
 
-sub_C1480B:
+; JSL D3:FD0D Fx_StepLucentBeamFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartLucentBeam (D3:F89E).
+Fx_StepLucentBeamThunk:
     jsl Fx_StepLucentBeamFar
     rts
 
-sub_C14810:
+; JSL D3:FD3F Fx_StartStreaksFar, RTS. Unreferenced: Fx_StartEvilGate calls Fx_StartStreaksFar directly.
+Fx_StartStreaksThunk:
     jsl Fx_StartStreaksFar
     rts
 
-sub_C14815:
+; JSL D3:FE39 Fx_FreeStreaksFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartStreaks (D3:FD9F).
+Fx_FreeStreaksThunk:
     jsl Fx_FreeStreaksFar
     rts
 
-sub_C1481A:
+; JSL D3:FFB9 Fx_StepStreaksFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartStreaks (D3:FD99).
+Fx_StepStreaksThunk:
     jsl Fx_StepStreaksFar
     rts
 

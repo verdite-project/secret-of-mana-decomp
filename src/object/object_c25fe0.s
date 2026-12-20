@@ -72,7 +72,7 @@ BitingLizard_DeathEnd:
 BitingLizard_Init:
     jsr SetupObj_SelectFrameBankC7
     lda a:SetupObject::spawnParam,x
-    sta a:BossVars::mode,x
+    sta a:BossObject::mode,x
     .a16
     lda #$0010
     sta a:SetupObject::sizeIndex,x
@@ -80,7 +80,7 @@ BitingLizard_Init:
 
 ; Record 5 ChooseIdleList hook: by mode (BitingLizard_IdleListRoutines). Executed (coverage).
 BitingLizard_ChooseIdleList:
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     asl a
     tax
     jmp (.loword(BitingLizard_IdleListRoutines),x)
@@ -104,7 +104,7 @@ BitingLizard_IdleListMode0:
 @loc_C26067:
     ldx z:<setupCurObject
     lda #$0001
-    sta a:BossVars::mode,x
+    sta a:BossObject::mode,x
     lda #$DD63
     rts
 
@@ -160,7 +160,7 @@ BitingLizard_IdleListMode2:
 
 ; Record 5 ChooseAttack hook: by mode (BitingLizard_AttackRoutines). Executed (coverage).
 BitingLizard_ChooseAttack:
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     asl a
     tax
     jmp (.loword(BitingLizard_AttackRoutines),x)
@@ -238,7 +238,7 @@ BitingLizard_AttackMode1:
     cmp #$0024
     beq @loc_C26157
     lda #$0002
-    sta a:BossVars::mode,x
+    sta a:BossObject::mode,x
     lda a:BossObject::targetDir,x
     asl a
     tax
@@ -271,7 +271,7 @@ BitingLizard_AttackMode2:
 
 ; Record 5 ChooseHitList hook: list for mode from DC:E2A2.
 BitingLizard_ChooseHitList:
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+674,x
@@ -367,7 +367,7 @@ BitingLizard_GrabTarget:
     rep #$20
     inc z:<actionListNext
     lda #$0001
-    sta a:BossVars::mode,x
+    sta a:BossObject::mode,x
     rts
 
 ; Swallow step shared with Aegagropilon: when the target shows animation $A4 (grabbed) and has no
@@ -408,7 +408,7 @@ SetupObj_SwallowTarget:
 BitingLizard_SpitTarget:
     .a16
     lda #$0001
-    sta a:BossVars::mode,x
+    sta a:BossObject::mode,x
     lda a:BossObject::targetSlot,x
     xba
     asl a
@@ -487,7 +487,7 @@ Gigas_Init:
     .a16
     lda #$0001
     sta a:BossObject::currentAction,x
-    stz a:BossVars::mode,x
+    stz a:BossObject::mode,x
     rts
 
 ; Gigas ChooseIdleList hook: right after an attack (mode != 0, cleared here) one time in two, else one
@@ -495,9 +495,9 @@ Gigas_Init:
 ; the nearest character and returns the list for its 4-way direction ($DFBC for odd directions,
 ; $DFBE / $DFC0 by bit 1).
 Gigas_ChooseIdleList:
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     beq @loc_C262D2
-    stz a:BossVars::mode,x
+    stz a:BossObject::mode,x
     .a16
     lda #$0001
     jsr SetupRng_Range
@@ -541,7 +541,7 @@ Gigas_ChooseIdleList:
 Gigas_ChooseAttack:
     ldx z:<setupCurObject
     lda z:<setupAllOnes
-    sta a:BossVars::mode,x
+    sta a:BossObject::mode,x
     jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
     sta a:BossObject::targetSlot,x
@@ -615,7 +615,7 @@ Gigas_ChooseAttack:
     clc
     rts
 @loc_C263A5:
-    stz a:BossVars::mode,x
+    stz a:BossObject::mode,x
     sec
     rts
 
@@ -836,7 +836,7 @@ Hexas_Init:
     jsr SetupObj_Allocate
     lda z:<setupCurObject
     sta a:SetupObject::params,x
-    stz a:BossVars::mode,x
+    stz a:BossObject::mode,x
     lda #$0064
     jsl Stub_Stats_LoadSpecialAttack
     rts
@@ -877,10 +877,10 @@ Hexas_ChooseAttack:
     jsr SetupRng_Range
     bne @loc_C2657C
     ldx z:<setupCurObject
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     bit #$8000
     beq @loc_C2657C
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     and #$00FF
     sta z:<ram_7E0200
     lda #$0004
@@ -895,7 +895,7 @@ Hexas_ChooseAttack:
     rts
 @loc_C2657C:
     ldx z:<setupCurObject
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     and #$00FF
     asl a
     tax
@@ -995,7 +995,7 @@ Hexas_StepWithSlide:
 ; Action call: palette row 14 fades to palette $78 + mode (paletteRowIds[14] set, SetupObj_SpawnPaletteTask
 ; over $20 steps); sound $86.
 Hexas_StartRowFade:
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     clc
     .a16
     adc #$0078
@@ -1115,7 +1115,7 @@ SpringBeak_Init:
     .a16
     lda #$0080
     sta a:SetupObject::z,x
-    stz a:BossVars::mode,x
+    stz a:BossObject::mode,x
     stx z:<ram_7E0295
     .i16
     ldy #$3821
@@ -1137,7 +1137,7 @@ SpringBeak_Init:
 
 ; Spring Beak ChooseIdleList hook: by mode bits 4-7 (SpringBeak_IdleListRoutines).
 SpringBeak_ChooseIdleList:
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     lsr a
     lsr a
     lsr a
@@ -1193,7 +1193,7 @@ SpringBeak_IdleListMode1:
     rts
 @loc_C2672C:
     ldx z:<setupCurObject
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     and #$000F
     asl a
     tax
@@ -1328,7 +1328,7 @@ SpringBeak_LeapPointRoutines:
 ; from DC:E3A0; set: from DC:E3D0.
 SpringBeak_GetLeapPointSpring:
     ldx z:<setupCurObject
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     bne @loc_C26805
     lda f:ScriptedObj_ConstPool+920
     sta z:<ram_7E029D
@@ -1364,7 +1364,7 @@ SpringBeak_GetLeapPointSpring:
 ; Axe Beak leap point: the same with DC:E39C, DC:E3B8 and DC:E3D8.
 SpringBeak_GetLeapPointAxe:
     ldx z:<setupCurObject
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     bne @loc_C26848
     lda f:ScriptedObj_ConstPool+924
     sta z:<ram_7E029D
@@ -1479,7 +1479,7 @@ SpringBeak_SnapRoutines:
 ; Spring Beak: map position = its leap point (same choice as SpringBeak_GetLeapPointSpring).
 SpringBeak_SnapToLeapPointSpring:
     ldx z:<setupCurObject
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     bne @loc_C2691D
     lda f:ScriptedObj_ConstPool+920
     sta a:SetupObject::mapX,x
@@ -1523,7 +1523,7 @@ SpringBeak_SnapToLeapPointSpring:
 ; Axe Beak: map position = its leap point (same choice as SpringBeak_GetLeapPointAxe).
 SpringBeak_SnapToLeapPointAxe:
     ldx z:<setupCurObject
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     bne @loc_C26976
     lda f:ScriptedObj_ConstPool+924
     sta a:SetupObject::mapX,x
@@ -1789,7 +1789,7 @@ Vampire_Init:
 ; the list for targetDir from DC:E3E0, else $E5D6. Mode != 0: $E5D9 one time in four, else $E5DC.
 Vampire_ChooseIdleList:
     jsr SetupObj_TargetNearestDir4
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     bne @loc_C26B53
     .a16
     lda #$0002
@@ -1819,7 +1819,7 @@ Vampire_ChooseIdleList:
 ; (Buffy). Carry clear.
 Vampire_ChooseAttack:
     jsr SetupObj_TargetNearestDir4
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     bne @loc_C26B8B
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistance16
@@ -2195,7 +2195,7 @@ DarkLich_Init:
     jsr SetupObj_Allocate
     lda z:<ram_7E0295
     sta a:SetupObject::params,x
-    stz a:BossVars::mode,x
+    stz a:BossObject::mode,x
     rts
 
 ; Dark Lich ChooseIdleList hook. Mode bit 0 clear: one time in five $E85C, else the list for the
@@ -2203,7 +2203,7 @@ DarkLich_Init:
 ; nearest character; bit 15 clear: one time in five $E860, else DC:E479 for targetDir (0 = one of
 ; two at DC:E471); bit 15 set: DC:E481 for targetDir (0 = one of two at DC:E475).
 DarkLich_ChooseIdleList:
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     .a16
     bit #$0001
     bne @loc_C26E33
@@ -2233,7 +2233,7 @@ DarkLich_ChooseIdleList:
 @loc_C26E33:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir4
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     bit #$8000
     bne @loc_C26E67
     lda #$0004
@@ -2276,12 +2276,12 @@ DarkLich_ChooseIdleList:
 ; (bit 15 now clear) or one of nine at DC:E497 (now set). Bit 0 set: $E894 while bit 15 is clear,
 ; else carry set (idle list).
 DarkLich_ChooseAttack:
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     .a16
     bit #$0001
     bne @loc_C26EAE
     eor #$8000
-    sta a:BossVars::mode,x
+    sta a:BossObject::mode,x
     bmi @loc_C26EA0
     lda #$0006
     jsr SetupRng_Range
@@ -2310,7 +2310,7 @@ DarkLich_ChooseAttack:
 
 ; Dark Lich ChooseHitList hook: $E84A (mode bit 0 clear) or $E84C (set).
 DarkLich_ChooseHitList:
-    lda a:BossVars::mode,x
+    lda a:BossObject::mode,x
     .a16
     bit #$0001
     bne @loc_C26EC6

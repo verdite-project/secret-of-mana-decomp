@@ -60,9 +60,9 @@ Fx_StartDarkForce:
     sta a:FxSpellEffect::repeat,x
     lda #$0000
     sta a:FxSpellEffect::frameLimit,x
-    lda #$3711
+    lda #.loword(Fx_StepPaletteLayer)
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::stepHandler,x
-    lda #$345A
+    lda #.loword(Fx_EndPaletteLayer)
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::endHandler,x
     sep #$20
     .a8
@@ -80,9 +80,9 @@ Fx_StartDarkForce:
     txa
     ldx z:$04
     sta a:FxEffectSlot::arg,x
-    lda #$2805
+    lda #.loword(Fx_StepDarkForceThunk)
     sta a:FxEffectSlot::stepHandler,x
-    lda #$280A
+    lda #.loword(Fx_FreeDarkForceThunk)
     sta a:FxEffectSlot::endHandler,x
     clc
     txa
@@ -715,7 +715,7 @@ Fx_StartFireballFar:
 
 ; Starts Fireball (kind 0, spell $0C): loads effect DC:F8A3 into slot 3 with the
 ; palette layer, frame limit $F0, and launches one fireball per target from the
-; caster, headings flipBits+$C0, +$100, +$140, ... Slots 1 and 2 get a fireball
+; caster, headings heading+$C0, +$100, +$140, ... Slots 1 and 2 get a fireball
 ; (aimed at the slot's target) even when the cast had fewer targets, so there are
 ; always three; their phase counters start at 2, 3 and 6 to stagger them.
 ; In: Y = FxSpellEffect.
@@ -748,9 +748,9 @@ Fx_StartFireball:
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
     lda #$00F0
     sta a:FxSpellEffect::frameLimit,x
-    lda #$3711
+    lda #.loword(Fx_StepPaletteLayer)
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::stepHandler,x
-    lda #$345A
+    lda #.loword(Fx_EndPaletteLayer)
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::endHandler,x
     sep #$20
     .a8
@@ -771,7 +771,7 @@ Fx_StartFireball:
     lda a:FxEffectSlot::target,x
     xba
     ldx z:$02
-    lda a:FxSpellEffect::flipBits,x
+    lda a:FxSpellEffect::heading,x
     clc
     adc z:$06
     tay
@@ -787,9 +787,9 @@ Fx_StartFireball:
     txa
     ldx z:$04
     sta a:FxEffectSlot::arg,x
-    lda #$2BED
+    lda #.loword(Fx_StepFireballThunk)
     sta a:FxEffectSlot::stepHandler,x
-    lda #$2BF2
+    lda #.loword(Fx_FreeFireballThunk)
     sta a:FxEffectSlot::endHandler,x
     clc
     txa
@@ -815,7 +815,7 @@ Fx_StartFireball:
     tay
     lda a:FxSpellEffect::slots+1*.sizeof(FxEffectSlot)+FxEffectSlot::target,x
     xba
-    lda a:FxSpellEffect::flipBits,x
+    lda a:FxSpellEffect::heading,x
     tyx
     jsr Fx_AllocFireball
     rep #$20
@@ -824,9 +824,9 @@ Fx_StartFireball:
     ldx z:$02
     sta a:FxSpellEffect::slots+1*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
     tay
-    lda #$2BED
+    lda #.loword(Fx_StepFireballThunk)
     sta a:FxSpellEffect::slots+1*.sizeof(FxEffectSlot)+FxEffectSlot::stepHandler,x
-    lda #$2BF2
+    lda #.loword(Fx_FreeFireballThunk)
     sta a:FxSpellEffect::slots+1*.sizeof(FxEffectSlot)+FxEffectSlot::endHandler,x
     sep #$20
     .a8
@@ -841,7 +841,7 @@ Fx_StartFireball:
     tay
     lda a:FxSpellEffect::slots+2*.sizeof(FxEffectSlot)+FxEffectSlot::target,x
     xba
-    lda a:FxSpellEffect::flipBits,x
+    lda a:FxSpellEffect::heading,x
     clc
     adc #$40
     tyx
@@ -852,9 +852,9 @@ Fx_StartFireball:
     ldx z:$02
     sta a:FxSpellEffect::slots+2*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
     tay
-    lda #$2BED
+    lda #.loword(Fx_StepFireballThunk)
     sta a:FxSpellEffect::slots+2*.sizeof(FxEffectSlot)+FxEffectSlot::stepHandler,x
-    lda #$2BF2
+    lda #.loword(Fx_FreeFireballThunk)
     sta a:FxSpellEffect::slots+2*.sizeof(FxEffectSlot)+FxEffectSlot::endHandler,x
     sep #$20
     .a8
@@ -1358,9 +1358,9 @@ Fx_StartFireBouquet:
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
     lda #$00EB
     sta a:FxSpellEffect::frameLimit,x
-    lda #$3711
+    lda #.loword(Fx_StepPaletteLayer)
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::stepHandler,x
-    lda #$345A
+    lda #.loword(Fx_EndPaletteLayer)
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::endHandler,x
     lda a:FxSpellEffect::slots+FxEffectSlot::target,x
     ldx z:$03
@@ -1368,9 +1368,9 @@ Fx_StartFireBouquet:
     txa
     ldx z:$01
     sta a:FxSpellEffect::slots+FxEffectSlot::arg,x
-    lda #$2EE7
+    lda #.loword(Fx_StepFireBouquetThunk)
     sta a:FxSpellEffect::slots+FxEffectSlot::stepHandler,x
-    lda #$2EE2
+    lda #.loword(Fx_FreeFireBouquetThunk)
     sta a:FxSpellEffect::slots+FxEffectSlot::endHandler,x
     plb
     sep #$20
@@ -2300,7 +2300,7 @@ Fx_StartLucentBeamFar:
 
 ; Starts Lucent Beam (kind 6, spell $28): loads effect DC:FD4A into slot 3 with the
 ; palette layer, and gives every target slot a beam that starts at the caster,
-; first direction from flipBits + $40 per target, with the step / end thunks
+; first direction from heading + $40 per target, with the step / end thunks
 ; C1:480B / C1:4806. In: Y = FxSpellEffect.
 Fx_StartLucentBeam:
     phd
@@ -2330,15 +2330,15 @@ Fx_StartLucentBeam:
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
     lda #$0000
     sta a:FxSpellEffect::frameLimit,x
-    lda #$3711
+    lda #.loword(Fx_StepPaletteLayer)
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::stepHandler,x
-    lda #$345A
+    lda #.loword(Fx_EndPaletteLayer)
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::endHandler,x
     sep #$20
     .a8
     lda a:FxSpellEffect::targetCount,x
     sta z:$01
-    lda a:FxSpellEffect::flipBits,x
+    lda a:FxSpellEffect::heading,x
     sta z:$06
     lda a:FxSpellEffect::posX,x
     sta z:$09
@@ -2360,9 +2360,9 @@ Fx_StartLucentBeam:
     txa
     ldx z:$04
     sta a:FxEffectSlot::arg,x
-    lda #$480B
+    lda #.loword(Fx_StepLucentBeamThunk)
     sta a:FxEffectSlot::stepHandler,x
-    lda #$4806
+    lda #.loword(Fx_FreeLucentBeamThunk)
     sta a:FxEffectSlot::endHandler,x
     clc
     txa
@@ -3102,7 +3102,7 @@ Fx_StepLucentBeam:
     rts
 
 ; Far wrapper of Fx_StartStreaks (from Fx_StartEvilGate, and the unreferenced thunk
-; C1:4810).
+; Fx_StartStreaksThunk, C1:4810).
 Fx_StartStreaksFar:
     jsr Fx_StartStreaks
     rtl
@@ -3141,9 +3141,9 @@ Fx_StartStreaks:
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
     lda #$0000
     sta a:FxSpellEffect::frameLimit,x
-    lda #$3711
+    lda #.loword(Fx_StepPaletteLayer)
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::stepHandler,x
-    lda #$345A
+    lda #.loword(Fx_EndPaletteLayer)
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::endHandler,x
     sep #$20
     .a8
@@ -3159,9 +3159,9 @@ Fx_StartStreaks:
     txa
     ldx z:$04
     sta a:FxEffectSlot::arg,x
-    lda #$481A
+    lda #.loword(Fx_StepStreaksThunk)
     sta a:FxEffectSlot::stepHandler,x
-    lda #$4815
+    lda #.loword(Fx_FreeStreaksThunk)
     sta a:FxEffectSlot::endHandler,x
     clc
     txa

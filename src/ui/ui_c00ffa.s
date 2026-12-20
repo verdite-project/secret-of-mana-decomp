@@ -1316,7 +1316,7 @@ Text_CodeName:
     ldy #$0000
 @loc_C01865:
     xba
-    lda a:.loword(ram_7ECC00),x
+    lda a:.loword(characterNames),x
     sta a:.loword(textNameCopy),y
     inx
     iny

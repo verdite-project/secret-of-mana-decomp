@@ -1677,7 +1677,7 @@ RingMenu_LoadWeaponEntries:
     lda #$0008
 @loc_D0D1DE:
     pha
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     and #$00FF
     cmp #$00FF
     beq @loc_D0D1F5
@@ -1747,7 +1747,7 @@ RingMenu_LoadArmorEntries:
     lda #$000B
 @loc_D0D243:
     pha
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     and #$00FF
     cmp #$00FF
     beq @loc_D0D25D
@@ -1800,7 +1800,7 @@ RingMenu_SetEntryOwner:
     tay
     sep #$20
     .a8
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     pha
     tyx
     lda a:ringIndex
@@ -1816,7 +1816,7 @@ RingMenu_SetEntryOwner:
     beq @loc_D0D2B0
     sep #$20
     .a8
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     inx
     cmp #$FF
     beq @loc_D0D29B
@@ -2126,7 +2126,7 @@ RingMenu_SetNameCode:
     jsr RingMenu_GetListPosition
 @loc_D0D4A4:
     tax
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     cmp #$FE
     bcc @loc_D0D4BE
     cmp #$FF
@@ -2192,7 +2192,7 @@ RingMenu_SetNameCode:
     tax
     ldy a:ringHelpText+3
 @loc_D0D51B:
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     inx
     cmp #$FF
     beq @loc_D0D51B
