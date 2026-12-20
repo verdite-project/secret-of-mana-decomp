@@ -9,9 +9,12 @@
 .export Map_TestActorStep, TileAnim2_Update, TileAnim2_BuildWideFrames, Gfx_ExpandTilesWithColorSet
 .export Gfx_ExpandTilesForActor
 
-; Tests whether actor X can make this frame's move against the map collision
-; layer; splits it into horizontal, vertical or diagonal tests.
-; In: X = actor. Out: carry set = blocked. Entered with jsl; D = $0000.
+; Tests the move in moveX/moveY by moveSpeedX/Y (sign-magnitude, low nibble) against
+; [moveLayerCells]/[moveTileProps] for actor moveActor. Destination tile at or above
+; firstTriggerTile: blocks objects, AI-driven characters unless its properties bit 14, and
+; player-driven ones while eventState or actionKind (not during mapChangeState). Property bit 12
+; blocks objects and busy characters too; bit 3 = free; else Map_TestStepByAxes.
+; Out: carry set = blocked; X = moveActor. Entered with jsl (Actor_CheckTargetTile); D = $0000.
 Map_TestActorStep:
     sep #$20
     .a8
@@ -121,7 +124,13 @@ Map_TestActorStep:
     jsr Map_TestStepByAxes
     rtl
 
-; Tests a horizontal step against the tiles at the leading edge.
+; Tests the horizontal part of the move: probe point x = moveX + moveSpeedX + half moveFootprint
+; ahead, y = moveY + 4 + y speed; Map_TestTileShapeHorizontal on that tile (stepTileX,
+; stepCellProps, stepCellSubShape). Free: carry clear. Blocked on a retry (carry set on entry): carry
+; set. Else by stepBlockShape: 0 or unknown -> moveSpeedX = 0; 8/9 -> slides along y (moveSpeedY =
+; moveSpeedX, sign flipped for 9; moveSpeedX = 0) and retries Map_TestVerticalStep; slopes 5/7
+; (moving right) or 4/6 (moving left) -> moveSpeedY = moveSpeedX (flipped for 6/7) and
+; Map_TestDiagonalStep. Each deflection increments moveDeflectedX. Out: carry set = blocked; M/X widths restored (php/plp).
 Map_TestHorizontalStep:
     php
     lda z:moveFootprint
@@ -281,7 +290,13 @@ Map_TestHorizontalStep:
     inc z:moveDeflectedX
     brl Map_TestDiagonalStep
 
-; Tests a vertical step against the tiles at the leading edge.
+; Tests the vertical part of the move: probe y = moveY + moveSpeedY + 4 ahead, x = moveX + half
+; moveFootprint + x speed; Map_TestTileShapeVertical on that tile. Free: carry clear. Blocked on a
+; retry (carry set on entry): carry set. Else by stepBlockShape: 0 or unknown -> moveSpeedY = 0;
+; 8/9 -> slides along x (moveSpeedX = moveSpeedY, flipped for 9) and retries
+; Map_TestHorizontalStep; slopes 4/7 (moving down) or 5/6 (moving up) -> moveSpeedX = moveSpeedY
+; (flipped for 6/7) and Map_TestDiagonalStep. Each deflection increments moveDeflectedY.
+; Out: carry set = blocked; M/X widths restored (php/plp).
 Map_TestVerticalStep:
     php
     lda z:moveSpeedY
@@ -446,7 +461,9 @@ Map_TestVerticalStep:
     inc z:moveDeflectedY
     brl Map_TestDiagonalStep
 
-; Tests a step by both axes in turn.
+; Dispatches the map test by moveSpeedX/Y: none -> carry set (treated as blocked); only y ->
+; Map_TestVerticalStep; only x -> Map_TestHorizontalStep (both entered with carry clear, so they may
+; deflect); both -> falls into Map_TestDiagonalStep.
 Map_TestStepByAxes:
     sep #$20
     .a8
@@ -465,7 +482,9 @@ Map_TestStepByAxes:
     clc
     brl Map_TestHorizontalStep
 
-; Tests a diagonal step.
+; Diagonal move: horizontal then vertical test (carry set: no deflection); both free -> carry
+; clear. Else tries x alone (moveSpeedY = 0) and then y alone (moveSpeedX = 0); the first that is free
+; returns carry clear with the other speed left at 0. Both blocked: both speeds 0, carry set.
 Map_TestDiagonalStep:
     sec
     jsr Map_TestHorizontalStep
@@ -501,7 +520,8 @@ Map_TestDiagonalStep:
     sec
     rts
 
-; Not referenced: tests a horizontal then a vertical step (carry set = blocked).
+; Not referenced: horizontal then vertical test without deflection (carry set on entry).
+; Out: carry set = blocked.
 Unused_Map_TestStepBothAxes:
     sec
     jsr Map_TestHorizontalStep
@@ -511,7 +531,12 @@ Unused_Map_TestStepBothAxes:
 @done:
     rts
 
-; Tests a tile's collision shape (slopes, half tiles) for a vertical step.
+; Collision shape test for a vertical step (from Map_TestVerticalStep): checks the probe tile
+; (stepTileX/Y, stepCellProps, stepCellSubShape) and, while the moveFootprint span reaches past
+; its left edge, the cells to the left. Layer walls (shape 3, or 1/2 opposite moveLayerFlags) block;
+; moving straight up/down near a wall corner (x < 8 here, >= 8 in the left cell) gives
+; stepBlockShape 8/9 for a slide; slope sub-shapes 4-7 block by comparing x and y in the tile and
+; set stepBlockShape = the shape. Out: carry set = blocked, stepBlockShape (0 = plain stop).
 Map_TestTileShapeVertical:
     sep #$20
     .a8
@@ -830,7 +855,10 @@ Map_TestTileShapeVertical:
     clc
     rts
 
-; Tests a tile's collision shape for a horizontal step.
+; Collision shape test for a horizontal step (from Map_TestHorizontalStep): as
+; Map_TestTileShapeVertical with the axes swapped: an 8-pixel span checked upward from stepTileY
+; into the cells above; wall corners give stepBlockShape 8/9, slopes 4-7 their shape.
+; Out: carry set = blocked, stepBlockShape (0 = plain stop).
 Map_TestTileShapeHorizontal:
     sep #$20
     .a8
@@ -1139,8 +1167,11 @@ Map_TestTileShapeHorizontal:
     clc
     rts
 
-; Per-frame update of the generated tile animations: steps each record (7F:8200).
-; Entered with jsl.
+; Per-frame update of the generated tile animations (nothing while tileAnim2Count is 0): with DB =
+; $7F, for each of the first (tileAnim2Count & $0F) tileAnim2Records: uploadPending = 0, delayCounter
+; counts down; when it passes 0 it is reloaded from delay, uploadPending = 1 and
+; TileAnim2_StepRecord runs (Y = mode). Then tileAnim2Count bit 7 is set. Entered with jsl
+; (Field_RunFrame); RTL.
 TileAnim2_Update:
     sep #$30
     .a8
@@ -1153,7 +1184,7 @@ TileAnim2_Update:
     sta z:tileAnimUpdateLeft
     phb
     lda #$7F
-    sta z:ram_7E0004
+    sta z:tileAnimBankUnread
     pha
     plb
     stz z:tileAnimUpdateRecord
@@ -1183,7 +1214,11 @@ TileAnim2_Update:
     sta z:tileAnim2Count
     rtl
 
-; Steps one generated animation record: counts down, copies the next frame.
+; Advances record X to its next frame and fills its upload fields, by mode Y: 0-1, 6-7 = next of 16
+; one-tile frames ($20); 4-5, 14-15 = next of 16 two-tile frames ($40); 8-9 = next of 32 two-tile
+; frames; 12 = next of 4 (uploadSource = framesAddr + frameOffset, uploadVram = vramAddr). Modes 2-3,
+; 10-11 and 13 instead step one pixel row and put its words (planes 0-1 and 2-3, of one or two
+; tiles) with their VRAM addresses into tileAnim2WordUploads. In: X = record offset, DB = $7F.
 TileAnim2_StepRecord:
     rep #$20
     .a16
@@ -1342,7 +1377,8 @@ TileAnim2_StepRecord:
     and #$03C0
     jmp @storeWideOffset
 
-; Wide frames: shift the rows left.
+; Wide mode 8: builds 31 more frames (32 with the first), alternately rotating the even and the odd pixel rows of the
+; 16-pixel-wide two-tile frame one pixel left, then TileAnim2_NextWideFrame.
 TileAnim2_BuildWideRowsLeft:
     sep #$30
     .a8
@@ -1356,7 +1392,7 @@ TileAnim2_BuildWideRowsLeft:
     jsr TileAnim2_WideShiftEvenRowsLeft
     jmp TileAnim2_NextWideFrame
 
-; Wide frames: shift the rows right.
+; Wide mode 9: as TileAnim2_BuildWideRowsLeft, rotating right.
 TileAnim2_BuildWideRowsRight:
     sep #$30
     .a8
@@ -1370,7 +1406,8 @@ TileAnim2_BuildWideRowsRight:
     jsr TileAnim2_WideShiftEvenRowsRight
     jmp TileAnim2_NextWideFrame
 
-; Wide frames: shift every row left.
+; Wide mode 10: builds 15 more frames, each rotated one more pixel left (16-pixel rows), then
+; TileAnim2_NextWideFrame.
 TileAnim2_BuildWideLeft:
     sep #$30
     .a8
@@ -1382,8 +1419,9 @@ TileAnim2_BuildWideLeft:
     bne @shiftLoop
     jmp TileAnim2_NextWideFrame
 
-; Wide frames: shift every row right. Note: the loop (jsr C1:C357 / bne) has no
-; dex; the count must come from the called routine.
+; Wide mode 11: meant to build frames rotated right, but the loop has no dex and tests the Z flag
+; left by TileAnim2_WideShiftRight (its final lda of the new frame address), so it only ends when that
+; address wraps to $0000, overwriting bank $7F up to $FFFF; then TileAnim2_NextWideFrame.
 TileAnim2_BuildWideRight:
     sep #$30
     .a8
@@ -1394,7 +1432,10 @@ TileAnim2_BuildWideRight:
     bne @shiftLoop
     jmp TileAnim2_NextWideFrame
 
-; Builds the frames of a 16px (two-tile) generated animation.
+; Builds the frames of a two-tile record by mode A (8-15): 8/9 rows left/right
+; (TileAnim2_BuildWideRowsLeft/Right), 10/11 rotate left/right, 12 = mirror even rows, odd rows,
+; even rows (3 more frames), 13 = one mirrored frame, 14/15 = 15 more frames scrolled up/down
+; (TileAnim2_WideShiftColumnsUp/Down); each ends with TileAnim2_NextWideFrame.
 TileAnim2_BuildWideFrames:
     .a8
     cmp #$0C
@@ -1441,7 +1482,8 @@ TileAnim2_BuildWideFrames:
     bne @shiftDownLoop
     jmp TileAnim2_NextWideFrame
 
-; Wide: shifts the even rows left.
+; Builds the next two-tile frame (+$40): even pixel rows of the 16-pixel row (left tile | right
+; tile) rotated one pixel left, odd rows copied; then tileAnimSrcFrame = the new frame.
 TileAnim2_WideShiftEvenRowsLeft:
     rep #$20
     .a16
@@ -1494,7 +1536,8 @@ TileAnim2_WideShiftEvenRowsLeft:
     sta z:tileAnimSrcFrame
     rts
 
-; Wide: shifts the even rows of a two-tile frame one pixel right (carry passes between the tiles).
+; Builds the next two-tile frame (+$40): even pixel rows rotated one pixel right across both tiles,
+; odd rows copied; then tileAnimSrcFrame = the new frame.
 TileAnim2_WideShiftEvenRowsRight:
     rep #$20
     .a16
@@ -1549,7 +1592,8 @@ TileAnim2_WideShiftEvenRowsRight:
     sta z:tileAnimSrcFrame
     rts
 
-; Wide: shifts the odd rows left (even rows copied).
+; Builds the next two-tile frame (+$40): odd pixel rows rotated one pixel left across both tiles,
+; even rows copied; then tileAnimSrcFrame = the new frame.
 TileAnim2_WideShiftOddRowsLeft:
     rep #$20
     .a16
@@ -1602,7 +1646,8 @@ TileAnim2_WideShiftOddRowsLeft:
     sta z:tileAnimSrcFrame
     rts
 
-; Wide: shifts the odd rows right.
+; Builds the next two-tile frame (+$40): odd pixel rows rotated one pixel right across both tiles,
+; even rows copied; then tileAnimSrcFrame = the new frame.
 TileAnim2_WideShiftOddRowsRight:
     rep #$20
     .a16
@@ -1657,7 +1702,8 @@ TileAnim2_WideShiftOddRowsRight:
     sta z:tileAnimSrcFrame
     rts
 
-; Wide: shifts every row left.
+; Builds the next two-tile frame (+$40) with every 16-pixel row rotated one pixel left; then
+; tileAnimSrcFrame = the new frame.
 TileAnim2_WideShiftLeft:
     rep #$20
     .a16
@@ -1690,7 +1736,8 @@ TileAnim2_WideShiftLeft:
     sta z:tileAnimSrcFrame
     rts
 
-; Wide: shifts every row right.
+; Builds the next two-tile frame (+$40) with every 16-pixel row rotated one pixel right; then
+; tileAnimSrcFrame = the new frame (A = its address, Z clear unless it wrapped to 0).
 TileAnim2_WideShiftRight:
     rep #$20
     .a16
@@ -1724,7 +1771,8 @@ TileAnim2_WideShiftRight:
     sta z:tileAnimSrcFrame
     rts
 
-; Wide: mirrors the even rows.
+; Builds the next two-tile frame (+$40): even pixel rows mirrored across the 16-pixel width
+; (TileAnim2_ReverseBits16), odd rows copied; then tileAnimSrcFrame = the new frame.
 TileAnim2_MirrorWideEvenRows:
     rep #$20
     .a16
@@ -1775,7 +1823,8 @@ TileAnim2_MirrorWideEvenRows:
     sta z:tileAnimSrcFrame
     rts
 
-; Wide: mirrors the odd rows.
+; Builds the next two-tile frame (+$40): odd pixel rows mirrored across the 16-pixel width, even
+; rows copied; then tileAnimSrcFrame = the new frame.
 TileAnim2_MirrorWideOddRows:
     rep #$20
     .a16
@@ -1826,7 +1875,8 @@ TileAnim2_MirrorWideOddRows:
     sta z:tileAnimSrcFrame
     rts
 
-; Wide: mirrors the frame.
+; Builds the next two-tile frame (+$40) with every row mirrored across the 16-pixel width; then
+; tileAnimSrcFrame = the new frame.
 TileAnim2_MirrorWide:
     rep #$20
     .a16
@@ -1858,7 +1908,8 @@ TileAnim2_MirrorWide:
     sta z:tileAnimSrcFrame
     rts
 
-; Reverses the bits of a 16-bit word (for mirroring).
+; Reverses the 16 bits of A (through reversedBits). In: A = left byte (high) / right byte (low).
+; Out: A low = the left byte mirrored, high = the right byte mirrored; A 8-bit on exit.
 TileAnim2_ReverseBits16:
     rep #$20
     .a16
@@ -1899,7 +1950,7 @@ TileAnim2_ReverseBits16:
     .a8
     rts
 
-; Advances the frame output pointer z:$06 by one two-tile frame (64 bytes).
+; Advances tileAnimSrcFrame by one two-tile frame ($40 bytes).
 TileAnim2_NextWideFrame:
     rep #$20
     .a16
@@ -1909,7 +1960,8 @@ TileAnim2_NextWideFrame:
     sta z:tileAnimSrcFrame
     rts
 
-; Wide: shifts the columns up.
+; Builds the next two-tile frame (+$40) scrolled up one pixel row, the two tiles taken as one 8x16
+; column (first tile on top; the top row wraps to the bottom); then tileAnimSrcFrame = the new frame.
 TileAnim2_WideShiftColumnsUp:
     rep #$20
     .a16
@@ -1991,7 +2043,8 @@ TileAnim2_WideShiftColumnsUp:
     sta z:tileAnimSrcFrame
     rts
 
-; Wide: shifts the columns down.
+; Builds the next two-tile frame (+$40) scrolled down one pixel row (8x16 column, first tile on top,
+; the bottom row wraps to the top); then tileAnimSrcFrame = the new frame.
 TileAnim2_WideShiftColumnsDown:
     rep #$20
     .a16
@@ -2073,8 +2126,8 @@ TileAnim2_WideShiftColumnsDown:
     sta z:tileAnimSrcFrame
     rts
 
-; Far (stub C1:8009): expands packed tiles with a given colour set into
-; effectTileBuffer. Entered with jsl, returns with rtl.
+; Far (Stub_Gfx_ExpandTilesWithColorSet): expandTileCount = A low; expands with expander A high (0,
+; 1, else 2) from DB:Y into effectTileBuffer + X. RTL.
 Gfx_ExpandTilesWithColorSet:
     sep #$20
     .a8
@@ -2092,8 +2145,9 @@ Gfx_ExpandTilesWithColorSet:
     jsr Gfx_ExpandTilesColorSet2
     rtl
 
-; Expands packed tiles for an actor into its effectTileBuffer slot ($1000 per
-; slot), choosing the expander by colour set 0/1/2. Entered with jsl.
+; Far: expands expandTileCount packed 3bpp tiles from bank A (-> DB), offset Y, into actor X's
+; effectTileBuffer slot at expandDestOffset + slot * $1000. The expander goes by slot: 0/3 ->
+; Gfx_ExpandTilesColorSet0, 1/4 -> ...Set1, others -> ...Set2. Restores DB; RTL.
 Gfx_ExpandTilesForActor:
     sep #$20
     .a8
@@ -2135,7 +2189,8 @@ Gfx_ExpandTilesForActor:
     plb
     rtl
 
-; Tile expander for colour set 0.
+; Expands expandTileCount 3bpp tiles (24 bytes at DB:Y) to 4bpp (32 bytes at effectTileBuffer + X),
+; pixel values 6-7 becoming 0, plane 3 clear. X/Y advance per tile.
 Gfx_ExpandTilesColorSet0:
     lda a:Tile3bpp::row0+1,y
     and a:Tile3bpp::row0+2,y
@@ -2268,7 +2323,8 @@ Gfx_ExpandTilesColorSet0:
 @done:
     rts
 
-; Tile expander for colour set 1.
+; Expands expandTileCount 3bpp tiles (DB:Y) to 4bpp at effectTileBuffer + X with colour-set-1 bit
+; mapping (all four planes formed from the three). X/Y advance per tile.
 Gfx_ExpandTilesColorSet1:
     lda a:Tile3bpp::row0,y
     .a8

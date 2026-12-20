@@ -918,7 +918,7 @@ Ai_RunAndApplyAction:
     bcc @done
     phx
     jsl Object_CloneActor
-    jsl Party_SetPaletteOffsetsFar
+    jsl Object_SetPaletteOffsets3To5Far
     jsr Actor_LoadPalette
     sep #$20
     lda #$01
@@ -992,7 +992,7 @@ Ai_RunAndApplyAction:
     sta a:.loword(actors+Actor::slotState),x
     lda #$00
     sta a:.loword(actors+Actor::offscreen),x
-    jsl Party_SetPaletteOffsetsFar
+    jsl Object_SetPaletteOffsets3To5Far
     jsr Object_LoadTypeRecord
     jsl Object_InitPaletteAndMonsterFar
     plx

@@ -10,7 +10,8 @@
 .export Field_AnimateObjectsGroup1, Field_AnimateObjectsGroup2, Field_AnimateObjectsGroup3
 .export SineQuarterTable
 
-; Field phase task: weapon pieces of characters 1 and 2 (DB = $7E).
+; Field phase task (Field_RunPhaseTask, jmp): weapon pieces of characters 1 and 2
+; (Actor_BuildWeaponPieces), DB = $7E.
 Party_BuildWeaponPiecesSlots12:
     sep #$20
     .a8
@@ -28,7 +29,7 @@ Party_BuildWeaponPiecesSlots12:
     plb
     rts
 
-; Weapon pieces of character 0.
+; Weapon pieces of character 0: tail-jumps to Actor_BuildWeaponPieces with X = 0.
 Party_BuildWeaponPiecesSlot0:
     rep #$30
     .a16
@@ -36,8 +37,18 @@ Party_BuildWeaponPiecesSlot0:
     ldx #$0000
     jmp Actor_BuildWeaponPieces
 
-; Builds the extra (weapon) sprite pieces of an actor from weaponPieceTable when the frame
-; changed (frameChanged) or effectState asks for it; tiles go to VRAM $2000 + X * 8.
+; Rebuilds actor X's weapon/effect pieces when frameChanged (always cleared here). Rebuilt for +$2F,
+; status+1 & $C5 or mapEntityMode bit 7 (frame data bank $D4), and for an effectState (objects only
+; in mapEntityMode bit 7; except $20, Effect_UpdateAnimation first and bank $D4 / $D0 for $80-$BF /
+; $D3 for $C0+). The frame [weaponPieceTable + weaponPieceIndex] gives weaponPieceHeader (count in
+; the low nibble -> effectPieceCount, 11+ cancels), count * 4 tile-stream words at
+; effectStreamPtr (tile n -> actor * 8 + $2000 + n * 32, $7F -> $CB00 blank, runs), then the
+; pieces into effectPieces: y and x bytes (bit 7 = flip, offset halved unless header bit 4) plus
+; weaponOffset, mirrored with frameFlags, tiles from effectTileWord in steps of 2. effectState $E0
+; ends in Actor_DecodeWeaponPieces (brl); $C0 with header bit 5 and effectKind 5 in
+; Actor_BuildSwingArc; other $C0 frames clear pieceAnimFlags and start Sprite_StartPieceMorph when
+; header bit 5. Without an effectState, header bit 6 gives the weapon hit box (weaponBoxOffset,
+; weaponBoxSize; explicit bytes when header bit 4, else packed nibbles * 4); otherwise it is cleared.
 Actor_BuildWeaponPieces:
     sep #$20
     .a8
@@ -216,7 +227,7 @@ Actor_BuildWeaponPieces:
     lda a:.loword(actors+Actor::effectPieceCount),x
     and #$000F
     tay
-    sta z:ram_7E0006
+    sta z:pieceCountUnread
     lda a:.loword(actors+Actor::frameFlags),x
     and #$00C0
     sta z:frameFlipBits
@@ -481,7 +492,8 @@ Actor_BuildWeaponPieces:
     sta a:.loword(actors+Actor::weaponBoxSize+1),x
     rts
 
-; Field phase task: animates character 0 (DB = $7E).
+; Field phase task (Field_RunPhaseTask, jmp): Actor_UpdateAnimation for the three characters, then
+; the weapon pieces of character 0 (Party_BuildWeaponPiecesSlot0). DB = $7E.
 Field_AnimateParty:
     sep #$20
     .a8
@@ -501,8 +513,12 @@ Field_AnimateParty:
     plb
     rts
 
-; Runs an actor's animation script one frame. Looks the script up again when facing /
-; animId differ from animKey (see docs/formats/animation-scripts.md), else waits animDelay.
+; One animation frame of actor X (stored in spriteActor); nothing while partyScriptControl bit 6.
+; A free object slot instead runs scroll spawning into it (jmp Entity_SpawnScrolledIn); an active
+; offscreen object runs it too (a new entity may take the slot; then it returns). Counts
+; animStepActive down (forcing a new lookup), runs Actor_UpdateCombatIfActive, returns on
+; effectState bit 7, runs the AI (Actor_RunAiIfIdle) when the actor has no controller, action,
+; effectState, moveTimer, +$62 or +$64, and falls into Actor_RunAnimScript.
 Actor_UpdateAnimation:
     rep #$10
     .i16
@@ -554,7 +570,14 @@ Actor_UpdateAnimation:
     bne Actor_RunAnimScript
     jsr Actor_RunAiIfIdle
 
-; Reads script bytes from animScriptPos until a frame entry is shown.
+; Runs actor X's animation script up to the next frame entry (format: docs/formats/
+; animation-scripts.md). When facing/animId differ from animKey: new lookup (clears animCallActive,
+; +$36, struckMask), script = entry (animId * 3 + facing) of attackAnimTable while actionKind and
+; animId bit 7 clear, else of typeRecord+5 (bank $D1). Same key: waits animDelay, then resumes at
+; animScriptPos. Command bytes ($80+) go to AnimScript_Run. A frame entry sets animScriptPos,
+; frameChanged, frameFlags (h-flipped for facing bit 7), animDelay (or shadowSize for values 4-7),
+; weaponPieceIndex, frameFlip and weaponOffset (characters 1-2 only), then loads the frame record
+; pointer from typeRecord+2 (bank frameBank) and falls through into Sprite_ParseFrame.
 Actor_RunAnimScript:
     rep #$20
     .a16
@@ -716,7 +739,14 @@ Actor_RunAnimScript:
     sta z:animFrameEntry
     lda [animFrameEntry]
 
-; Parses a sprite frame record into pieces for OAM and tile streaming (framePieceCount).
+; Parses frame record A of actor spriteActor (bank in spriteFramePtr+2). Header low nibble = piece
+; count (0 means 1) -> framePieceCount; count * 4 tile-stream words go to the actor's stream at
+; +$6E (tile words (w & $3FF0) * 2 + tileBase, or runs of up to 16, same tile or stepping $20);
+; then the pieces into framePieces: y and x as 7-bit signed offsets mirrored by frameFlip, x
+; byte bit 7 = h-flip, y byte bit 7 = one priority level up when +$8E is 1-3, tiles from frameTile
+; in steps of 2, priority bits changed by +$8E (1, 3: eor $30; 4-7: from its low bits). In
+; mapEntityMode bit 7 it also reads the hurt box (header bit 6) and guard box (bit 5): explicit
+; y/x/size bytes when bit 4, else packed nibbles * 4, y relative to the height; absent ones cleared.
 Sprite_ParseFrame:
     rep #$20
     .a16
@@ -799,7 +829,7 @@ Sprite_ParseFrame:
     lda a:.loword(actors+Actor::framePieceCount),x
     and #$000F
     tay
-    sta z:ram_7E0006
+    sta z:pieceCountUnread
     lda a:.loword(actors+Actor::frameTile),x
     sta z:framePieceTile
     sep #$20
@@ -808,21 +838,21 @@ Sprite_ParseFrame:
     lda a:.loword(actors+142),x
     beq @flipAndHeight
     cmp #$04
-    bcs @paletteFromTile
+    bcs @priorityFromValue
     sec
     ror z:pieceRaisePriority
     cmp #$02
     beq @flipAndHeight
     lda #$30
-    bra @applyPalette
-@paletteFromTile:
+    bra @applyPriority
+@priorityFromValue:
     and #$03
     asl a
     asl a
     asl a
     asl a
     eor #$20
-@applyPalette:
+@applyPriority:
     eor z:framePieceTile+1
     sta z:framePieceTile+1
 @flipAndHeight:
@@ -1114,7 +1144,10 @@ Sprite_ParseFrame:
     sta a:.loword(actors+Actor::guardBoxSize+1),x
     rts
 
-; Runs the AI when the actor is idle at the end of an animation.
+; Runs actor X's AI (Ai_RunAndApplyAction) unless a scene, map change, scripted party or
+; mapChangeFlags bit 2 is active or slotState is negative. Characters also need hideTimer 0 and
+; status bit 15 clear (while eventGatherPending bit 7 they get +$67 cleared instead); objects need
+; entityFlags bit 7 clear and must not be eventOtherActor.
 Actor_RunAiIfIdle:
     sep #$20
     .a8
@@ -1148,7 +1181,9 @@ Actor_RunAiIfIdle:
 @done:
     rts
 
-; Forces a new script lookup (animKey = $FF) and goes back to the lookup.
+; Script end for AnimScript_Run (beq/brl): forces a new lookup (animKey = $FF), runs
+; Actor_RunAiIfIdle when the actor has no controller or effectState and +$64 bit 7, pulls the
+; return address of the jsr AnimScript_Run and jumps back to Actor_RunAnimScript.
 AnimScript_Restart:
     sep #$20
     .a8
@@ -1166,9 +1201,16 @@ AnimScript_Restart:
     pla
     jmp Actor_RunAnimScript
 
-; Animation-script command interpreter. In: A = command byte (>= $80), X = actor,
-; [$00] = script. $FB-$FF here, $80-$FA through the AnimScript_Cmd* handlers in engine_6.
-; Out: carry set = read the next byte, clear = stop for this frame.
+; Animation-script command interpreter. In: A (8-bit) = command byte ($80+), X = actor,
+; animScriptPtr = the script. $FB-$FF are handled here, $80-$FA by AnimScript_Cmd1Byte ($80-$AF),
+; Cmd2Byte ($B0-$EF), Cmd3Byte ($F0-$F7) and Cmd4Byte ($F8-$FA) in engine_6. $FF ends the script:
+; returns from a call (animReturnPos), or ends the action (attacks also clear chargeGauge,
+; attackLevel and set attackRecoveryTimer = 50 + (100 - agility) / 2 unless a weapon trail runs;
+; action $30 during an event restarts its script) and goes to AnimScript_Restart. $FE holds while
+; status & $7B, $FC while effectState bit 6 or status & 3, $FD while an effectState other than $20
+; ($20: Spell_StartEffect); $FB starts the weapon trail. Out: carry set = read the next byte.
+; To stop for this frame it saves animScriptPos and pulls its return address (16-bit pla), so the
+; rts goes to Actor_UpdateAnimation's caller; also after a 1-byte command that freed the slot.
 AnimScript_Run:
     .a8
     cmp #$FF
@@ -1303,8 +1345,14 @@ AnimScript_Run:
     sec
     rts
 
-; Decodes a weapon piece list (2-byte coordinates, half scale unless $05 bit 6, mirrored
-; by the $02 flip bits) into the actor's piece buffer.
+; Decodes Y weapon pieces from [spriteFramePtr] into spritePieceBuffers at X (same coding as
+; Actor_BuildWeaponPieces: offsets halved unless weaponHeaderFlags bit 6, plus weaponOffsetX/Y,
+; mirrored by frameFlipBits), looping by brl. Then for effectKind 4 (three missiles) it records
+; this frame's byte count in missileSlots[0].trailBytes, saves this frame's tile-stream words
+; (effectStreamPtr) at spritePieceBuffers+$60 + trail offset, appends the saved words of missiles
+; 2 and 3, sets effectPieceCount to the total and renumbers the tiles of their pieces to follow
+; the first's. effectKind 0, 2, 3: Sprite_BuildMirroredPieces; 1 and 5+: nothing more.
+; In: X = actor / 2 (| trail offset), spriteActor.
 Actor_DecodeWeaponPieces:
     rep #$20
     .a16
@@ -1557,7 +1605,8 @@ Actor_DecodeWeaponPieces:
 @modeAbove4:
     rts
 
-; Updates every object slot (Object_UpdateOne).
+; Per-frame update of the object slots (Object_UpdateOne), slot 11 down to 3 (5 down to 3 in
+; mapEntityMode bit 7).
 Object_UpdateAll:
     rep #$10
     .i16
@@ -1580,11 +1629,15 @@ Object_UpdateAll:
     cpx #$0600
     bcs @slotLoop
 
+; Shared rts (Object_UpdateOne's early exits).
 Object_UpdateAllDone:
     rts
 
-; Updates one object: weapon trails, palette cycles, Effect_UpdateMotion, despawn test.
-; In: X = actor.
+; Per-frame update of object X (skipped unless slotState is positive). In mapEntityMode bit 7 it
+; first runs weapon trails, the attackRecoveryTimer count-down and colour cycle 1 (not while
+; objectSetupMode bit 7), colour cycle 2, and Effect_UpdateMotion when effectState (then returns).
+; Otherwise, unless partyScriptControl bit 6 or objectSetupMode bit 7: Object_DespawnIfOffscreen,
+; then the moveTimer / +$62 count-downs as in Party_UpdateCharacter.
 Object_UpdateOne:
     sep #$20
     .a8
@@ -1649,9 +1702,10 @@ Object_UpdateOne:
 @done:
     rts
 
-; When the map has many entities (10+, or 4+ when mapEntityMode bit 7) and no event holds the
-; object: clears +$43, and if the object is more than 64 px off screen frees it when +$32 is
-; set, else sets +$43 = 1 (off screen, kept).
+; Off-screen handling of object X on a map with many entities (10+, or 4+ in mapEntityMode bit 7),
+; unless entityFlags bit 6, an event runs or it is eventOtherActor: clears offscreen, then when it
+; is more than 64 px outside the screen frees the slot if removeWhenOffscreen (and clears it),
+; else sets offscreen = 1.
 Object_DespawnIfOffscreen:
     sep #$20
     .a8
@@ -1710,8 +1764,8 @@ Object_DespawnIfOffscreen:
     sta a:.loword(actors+Actor::offscreen),x
     rts
 
-; Field phase task (DB = $7E): animates object slots 3-5; when mapEntityMode bit 7 (only
-; slots 3-5 exist) just slot 3, through Object_AnimateOne.
+; Field phase task (DB = $7E): object slots 3-5 through Object_UpdateAnimation; in mapEntityMode
+; bit 7 only slot 3, through Object_AnimateOne.
 Field_AnimateObjectsGroup1:
     rep #$10
     .i16
@@ -1737,7 +1791,8 @@ Field_AnimateObjectsGroup1:
     plb
     rts
 
-; Field phase task: slots 6-8, or slot 4 alone when mapEntityMode bit 7.
+; Field phase task (jmp from Field_RunPhaseTask, DB = $7E): slots 6-8 through
+; Object_UpdateAnimation; in mapEntityMode bit 7 only slot 4, through Object_AnimateOne.
 Field_AnimateObjectsGroup2:
     rep #$10
     .i16
@@ -1763,7 +1818,8 @@ Field_AnimateObjectsGroup2:
     plb
     rts
 
-; Field phase task: slots 9-11, or slot 5 alone when mapEntityMode bit 7.
+; Field phase task (DB = $7E): slots 9-11 through Object_UpdateAnimation; in mapEntityMode bit 7
+; only slot 5, through Object_AnimateOne.
 Field_AnimateObjectsGroup3:
     rep #$10
     .i16
@@ -1789,7 +1845,9 @@ Field_AnimateObjectsGroup3:
     plb
     rts
 
-; Animates one object: set-up objects through C2:0003 when objectSetupMode bit 7.
+; Animates object X in mapEntityMode bit 7: while objectSetupMode bit 7 it runs
+; Setup_UpdateObjectsFar (A 16-bit) unless effectState bit 7; otherwise Actor_UpdateAnimation. Both
+; the effectState path and the normal one end in Actor_BuildWeaponPieces (jmp).
 Object_AnimateOne:
     bit z:objectSetupMode
     bpl @normal
@@ -1805,7 +1863,7 @@ Object_AnimateOne:
 @buildPieces:
     jmp Actor_BuildWeaponPieces
 
-; Jump to Actor_UpdateAnimation for the object animation tasks.
+; Tail-jumps to Actor_UpdateAnimation (the Field_AnimateObjectsGroup* tasks).
 Object_UpdateAnimation:
     jmp Actor_UpdateAnimation
     ; words, 514 bytes: not listed (see docs/database.md, "Data")

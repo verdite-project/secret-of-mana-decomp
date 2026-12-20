@@ -6,15 +6,17 @@
 
 .segment "BANK_00"
 
-.export Object_ClearAll, Party_SetPaletteOffsets, Entity_SavePosition, Oam_AddPiecesFar
+.export Object_ClearAll, Object_SetPaletteOffsets3To5, Entity_SavePosition, Oam_AddPiecesFar
 .export Oam_RedrawObjectsForMenuFar, Oam_RedrawObjectsForMenu, Oam_ClearFar, Oam_Clear
 .export Object_DrawAll, Oam_AddPieces, Object_SortDrawLists, Actor_LoadWeaponGraphicsFar
 .export Party_LoadWeaponGraphics, Actor_LoadWeaponGraphics, Actor_LoadAttackRecordFar
 .export Sprite_ParseFrameFar, Party_UpdateFrame, Actor_StepPaletteCycle, Actor_StepPaletteCycle2
 
-; Clears object slots 3-11 (7E:E600-F7FF) and entityTable, then gives each slot its VRAM
-; and tile-stream values (+$6E, +$8A). Reads entityListPointer first: the map header keeps
-; it in slot 4's space until here. Jumps to Party_SetPaletteOffsets.
+; Clears object slots 3-11 (7E:E600-F7FF), entityTable (48 entries) and mapLoadClearedBlock, then
+; gives each slot its +$6E word and frameTile. entityListPointer is read first into
+; entityRecordPtr because it lies in slot 4's space. In mapEntityMode bit 7 only slots 3-5 are set
+; (also effectStreamPtr and effectTileWord) and it jumps to Object_SetPaletteOffsets3To5; the
+; normal path returns without it.
 Object_ClearAll:
     rep #$30
     .a16
@@ -39,7 +41,7 @@ Object_ClearAll:
     bpl @clearEntities
     ldx #$003E
 @clearWords:
-    sta a:.loword(ram_7ECB00),x
+    sta a:.loword(mapLoadClearedBlock),x
     dex
     dex
     bpl @clearWords
@@ -79,7 +81,7 @@ Object_ClearAll:
     lda #$0920
     eor z:spritePaletteShift
     sta a:.loword(actors+$A00+Actor::effectTileWord)
-    jmp Party_SetPaletteOffsets
+    jmp Object_SetPaletteOffsets3To5
 @normalSlots:
     lda #$0E60
     sta a:.loword(actors+1646)
@@ -121,8 +123,9 @@ Object_ClearAll:
     sta a:.loword(actors+$1600+Actor::frameTile)
     rts
 
-; Sets paletteOffset / colorSetOffset of the three characters.
-Party_SetPaletteOffsets:
+; Sets paletteOffset ($A2, $C2, $E2) and colorSetOffset ($82, $8C, $96) of object slots 3-5, each
+; eor $80 when spritePaletteShift is nonzero. A/X/Y 16-bit inside.
+Object_SetPaletteOffsets3To5:
     rep #$30
     .a16
     .i16
@@ -152,8 +155,9 @@ Party_SetPaletteOffsets:
     sta a:.loword(actors+$A00+Actor::colorSetOffset)
     rts
 
-; Saves an object's tile position (x / 16, y / 16 and the layer bit) back into its
-; entityTable record (+$0A) so it reappears there. In: X = actor.
+; Saves object X's tile position (x / 16, y / 16) and layer (layerFlags bit 7 -> +12 bit 3) into
+; its entityTable entry (entityOffset) and clears the entry's spawned bit (+0 bit 7) so it can
+; spawn again. Y preserved.
 Entity_SavePosition:
     rep #$20
     .a16
@@ -194,16 +198,19 @@ Entity_SavePosition:
     ply
     rts
 
-; Far entry of Oam_AddPieces (used by WeaponTrail_Draw and bank $C1 effects).
+; Far entry of Oam_AddPieces (WeaponTrail_Draw). RTL.
 Oam_AddPiecesFar:
     jsr Oam_AddPieces
     rtl
 
+; Far entry of Oam_RedrawObjectsForMenu. RTL.
 Oam_RedrawObjectsForMenuFar:
     jsr Oam_RedrawObjectsForMenu
     rtl
 
-; Draws all objects into OAM from sprite 64 on (oamIndex = $100), for the ring menu.
+; Redraws all objects into OAM from sprite 64 on, for the ring menu: Oam_Clear, then oamIndex = $100,
+; oamHighIndex = $10, oamHighBit = 1 and Object_DrawAll, with mapEntityMode = $40 for the
+; duration (restored after).
 Oam_RedrawObjectsForMenu:
     sep #$20
     .a8
@@ -226,11 +233,13 @@ Oam_RedrawObjectsForMenu:
     sta z:mapEntityMode
     rts
 
+; Far entry of Oam_Clear. RTL.
 Oam_ClearFar:
     jsr Oam_Clear
     rtl
 
-; Hides every OAM entry and clears the high table, then sorts the draw lists.
+; Hides all 128 OAM entries (x $FF, y $E0), clears $40 bytes of oamHighBuffer, resets oamIndex,
+; oamHighIndex and oamHighBit (to 0, see the inline note) and tail-jumps to Object_SortDrawLists.
 Oam_Clear:
     rep #$30
     .a16
@@ -261,7 +270,8 @@ Oam_Clear:
     stz z:oamHighBit
     jmp Object_SortDrawLists
 
-; Counts hideTimer down by 2. In: X = actor.
+; Counts actor X's hideTimer down by 2. In: A (8-bit) = hideTimer. Out: carry set = still hidden
+; (new value 1 or more), clear = expired (0 or below).
 Object_TickHideTimer:
     dec a
     dec a
@@ -274,8 +284,9 @@ Object_TickHideTimer:
     clc
     rts
 
-; Draws all actors: HUD icons, drawListUpper then drawList (Object_Draw), and the set-up
-; interpreter's draw hook (C2:000C) while objectSetupMode bit 7.
+; Draws all actors into OAM: Hud_DrawIconSpritesFar, then Object_Draw for each actor of drawListUpper
+; and then drawList (each list from its last entry to its first), then Setup_DrawAllFar while
+; objectSetupMode bit 7. DB = $7E for the duration.
 Object_DrawAll:
     jsl Hud_DrawIconSpritesFar
     sep #$20
@@ -322,7 +333,10 @@ Object_DrawAll:
     plb
     rts
 
-; Draws one actor (set-up objects through C2:0006). In: X = actor.
+; Draws actor X (stored in drawActor). While objectSetupMode bit 7, an active object slot is drawn
+; by Setup_DrawObjectFar with A = slot - 3 (slots 3-5 with an effectState also get
+; Object_DrawSprite first). Otherwise an active actor (slotState positive) gets
+; Object_UpdateScreenPos and then Object_DrawShadow (brl).
 Object_Draw:
     sep #$20
     .a8
@@ -363,8 +377,12 @@ Object_Draw:
     plx
     brl Object_DrawShadow
 
-; Screen position from the camera of the actor's layer, hide timer, shake (displayFlags,
-; shakeTimer) and the weapon trail (WeaponTrail_DrawAll while weaponTrailActive).
+; Sets actor X's screenX/screenY from its position and the camera of its layer (cameraX2/Y2 when
+; layerFlags bit 7; a negative result is wrapped by layer1PixelWidth/Height when that stays below
+; $180/$140). Returns without drawing while hideTimer runs (Object_TickHideTimer) or displayFlags
+; bit 7. displayFlags bits 1-2 shake the sprite by 1 pixel on even frames until shakeTimer runs out
+; (then the low nibble is cleared). Draws the weapon trail (WeaponTrail_DrawAll) while
+; weaponTrailActive, except in mapEntityMode bit 6, and falls through into Object_DrawSprite.
 Object_UpdateScreenPos:
     sep #$20
     .a8
@@ -457,7 +475,16 @@ Object_UpdateScreenPos:
     bvs Object_DrawSprite
     jsl WeaponTrail_DrawAll
 
-; Draws the actor's frame: placement mode from frameFlags, flip, shadow, pieces.
+; Draws actor drawActor's sprite: the effect pieces (effectPieceCount, at +$D0) where they apply,
+; and the frame pieces. Without effect pieces to draw it only draws the frame pieces
+; (Object_DrawSpriteDone). Effect pieces apply in normal mode to characters with +$2F, status+1
+; & $C5 (both lists) or an effectState; in mapEntityMode bit 7 to any actor (effectState 0 = both
+; lists); in bit 6 alone to none. effectState $E0: Spell_DrawMissileSprites; $20: both lists
+; (frame pieces first unless weaponPieceHeader bit 7); $40/$80: effect pieces at the actor +
+; effectX/Y; others blink with displayFlags bit 5, use Object_DrawMorphPieces for effectKind 5+
+; with pieceAnimFlags bit 6, and place the effect pieces by frameFlags: bits 5+4 at the
+; pendingSpellCaster actor, bit 5 alone at screen ($80,$70), else at the actor (all + effectX/Y).
+; In: X = drawActor.
 Object_DrawSprite:
     sep #$20
     .a8
@@ -594,7 +621,9 @@ Object_DrawSprite:
     jsr Oam_AddPieces
     brl Object_DrawSpriteDone
 
-; Draws the pieces of the current frame.
+; Draws actor drawActor's frame pieces (framePieceCount, at +$90): skipped on odd frames while
+; displayFlags bit 6 (blink) and when there are none. Falls through into Object_DrawPiecesAt with
+; Y = the piece list.
 Object_DrawFramePieces:
     sep #$20
     .a8
@@ -620,7 +649,10 @@ Object_DrawFramePieces:
     ora #$E000
     tay
 
-; Draws pieces at a screen position; flashes when +$0D is set.
+; Draws drawPieceCount pieces from Y at actor drawActor's screen position, raised by
+; typeRecord+4 & $7F + height. Actor +$0D jitters the origin by 2 pixels on odd frames (bit 0 x,
+; bit 1 y) while its high nibble counts down by one per draw. Falls through into Oam_AddPieces
+; (X = Y). In: A 16-bit.
 Object_DrawPiecesAt:
     ldx z:drawActor
     lda a:.loword(actors+Actor::screenX),x
@@ -666,8 +698,11 @@ Object_DrawPiecesAt:
 @noFlash:
     tyx
 
-; Adds sprite pieces to OAM. In: X = pieces (4 bytes: y, x, tile, attributes), $02 =
-; count, $04/$06 = screen origin. Pieces off screen are skipped.
+; Adds drawPieceCount sprite pieces to OAM at oamIndex. In: X = piece list in the current data
+; bank (4 bytes each: signed x, signed y, tile, attributes), drawOriginX/drawOriginY = screen
+; origin, drawPieceCount 1 or more. Pieces outside x -16..255 or y -16..$DF are skipped; a
+; negative x sets the sprite's high-table x bit (oamHighBuffer / oamHighIndex / oamHighBit).
+; Stops when OAM is full (oamIndex $200). Out: oamIndex and the high-table position advanced.
 Oam_AddPieces:
     sep #$20
     .a8
@@ -761,7 +796,11 @@ Oam_AddPieces:
 @done:
     rts
 
-; Draws the pieces of a piece morph (Sprite_StepPieceMorph), mirrored copy included.
+; Draws actor drawActor's piece-animation pieces (from +$D0, count pieceAnimCount & $0F) for
+; Object_DrawSprite. effectKind 5: drawn as they are, origin raised by $60 more. Other kinds: at
+; most 5 pieces, the last five when there are 6 or more, at the pendingSpellCaster actor when
+; frameFlags bits 4-5 are both set, with a mirrored copy (Sprite_AddMirroredPieces). Ends in
+; Object_DrawSpriteDone (brl). In: A (8-bit) = effectKind.
 Object_DrawMorphPieces:
     .a8
     cmp #$05
@@ -834,7 +873,11 @@ Object_DrawMorphPieces:
     jsr Oam_AddPieces
     brl Object_DrawSpriteDone
 
-; Draws the shadow sprite (size from shadowSize).
+; Draws actor X's ground shadow (shadowSize & 3: 1, 2, 2 or 3 pieces of shadow tiles, the right
+; half mirrored), 8 pixels above its screen position, with the priority from +$8E (when nonzero)
+; or oamAttr. None while hideTimer runs, with displayFlags bit 7 or typeRecord+4 bit 7 clear, for
+; the eventTriggerActor when eventFlags+1 bit 2, or for characters when only bit 1. The last case
+; falls through into Oam_AddShadowPiece.
 Object_DrawShadow:
     sep #$20
     .a8
@@ -921,7 +964,10 @@ Object_DrawShadow:
     lda #$4206
     ldy #$0008
 
-; Adds one shadow piece to OAM.
+; Adds one shadow piece to OAM for actor X. In: A (16-bit) = tile | attributes << 8 (ORed with
+; spritePaletteShift and shadowPriority), Y = x offset, shadowOffsetY. Off-screen pieces are
+; skipped (after one wrap by the layer size); a negative x sets the high-table bit. Nothing when
+; OAM is full.
 Oam_AddShadowPiece:
     ora z:spritePaletteShift
     sty z:shadowPieceX
@@ -1003,9 +1049,10 @@ Oam_AddShadowPiece:
     sta z:oamHighBit
     rts
 
-; Taken from Object_DrawSprite only when effectState = EFFECT_MISSILES: draws the three missile
-; records (actor +$110/+$120/+$130, Spell_GetMissileSprite) and the three-part sprite
-; (Spell_GetTripleSprite) through Oam_AddPieces. Not the weapon trail (that is WeaponTrail_Draw).
+; Taken from Object_DrawSprite when effectState = EFFECT_MISSILES: for the three missile records
+; (Y = drawActor + 0, $10, $20) Spell_GetMissileSprite and, on carry set, Oam_AddPieces; then the
+; three-part sprite (Spell_GetTripleSprite). Falls into Object_DrawSpriteDone, so the frame
+; pieces follow. Not the weapon trail (that is WeaponTrail_Draw).
 Spell_DrawMissileSprites:
     rep #$20
     .a16
@@ -1036,7 +1083,8 @@ Spell_DrawMissileSprites:
     bcc Object_DrawSpriteDone
     jsr Oam_AddPieces
 
-; Common exit of the drawing routines.
+; Common exit of the sprite drawing: draws actor drawActor's frame pieces (Object_DrawFramePieces,
+; brl), except for objects while objectSetupMode bit 7.
 Object_DrawSpriteDone:
     sep #$20
     .a8
@@ -1051,8 +1099,10 @@ Object_DrawSpriteDone:
 @return:
     rts
 
-; Sorts the active actors by screenY into drawList / drawListUpper (layerFlags bit 0).
-; D points at the list while inserting.
+; Rebuilds the draw lists: every actor with a nonzero slotState, from slot 11 down (slot 5 in
+; mapEntityMode bit 7 without objectSetupMode bit 7), is insertion-sorted by screenY into drawList,
+; or drawListUpper when layerFlags bit 0. DB = $7E and D = the list while inserting; both are
+; restored on exit.
 ; M/X: @active (C0:E903) runs with 8-bit A (only reached from the bne at C0:E8FD; runtime agrees): the beq at C0:E901 never falls through, so its 16-bit state is not propagated (`setmx` in engine_3/trace.txt).
 Object_SortDrawLists:
     rep #$10
@@ -1227,11 +1277,12 @@ Object_SortDrawLists:
     sty z:DrawList::actors,x
     brl @countEntry
 
+; Far entry of Actor_LoadWeaponGraphics. RTL.
 Actor_LoadWeaponGraphicsFar:
     jsr Actor_LoadWeaponGraphics
     rtl
 
-; Loads the weapon graphics of the three characters.
+; Loads the weapon graphics of the three characters (Actor_LoadWeaponGraphics), DB = $7E.
 Party_LoadWeaponGraphics:
     sep #$20
     .a8
@@ -1252,7 +1303,10 @@ Party_LoadWeaponGraphics:
     plb
     rts
 
-; Loads an actor's weapon graphics (C1:C599, C1:85E4). In: X = actor.
+; Loads actor X's weapon/attack graphics: clears effectPieceCount and frameChanged, loads the attack
+; record (Actor_LoadAttackRecord), expands $40 tiles from weaponTileSource
+; (Gfx_ExpandTilesForActor, A = $D4, destination offset 0) and loads the base colour set
+; (Actor_LoadBaseColorSetFar). In: X = actor. Out: effectActor = the actor (X is not kept).
 Actor_LoadWeaponGraphics:
     stx z:effectActor
     sep #$20
@@ -1271,13 +1325,18 @@ Actor_LoadWeaponGraphics:
     jsl Actor_LoadBaseColorSetFar
     rts
 
+; Far entry of Actor_LoadAttackRecord. RTL.
 Actor_LoadAttackRecordFar:
     jsr Actor_LoadAttackRecord
     rtl
 
-; Loads the attack record of the actor's weapon / attack (D0:1000, 12 bytes): colour set,
-; trail kind (weaponTrails +$30), attackAnimTable, weaponPieceTable (D4:C002) and the frame
-; list. In: X = actor.
+; Loads actor X's attack record (Stats_Weapons, 12 bytes, index attackRecord & $FF): baseColorSet
+; from +4 when it is 0, +$68 from +0, the trail kind +3 into weaponTrails+$30 (indexed by actor / 8),
+; the Pieces_Weapons entry (+0, or trail kind + $12 when the kind is 4 or more): weaponTileSource
+; = word 0 * 24 and weaponPieceTable = word 2. Characters also get attackAnimTable = typeRecord+7
+; + (+$68) * 240, typeRecord+14 = tile base and animListPtr from Anim_FrameListPointers; objects
+; take animListPtr from typeRecord+11 (or +13 when attackRecord bit 15). Y preserved; returns
+; X = actor, A 16-bit.
 Actor_LoadAttackRecord:
     phy
     txy
@@ -1401,7 +1460,8 @@ Sprite_ParseFrameFar:
     jsr Sprite_ParseFrame
     rtl
 
-; Party part of the field frame: Party_UpdateCharacters, Party_FollowLeader, Object_UpdateAll.
+; Actor part of the field frame (Field_RunFrame), DB = $7E: Party_UpdateCharacters,
+; Party_FollowLeader, Object_UpdateAll.
 Party_UpdateFrame:
     sep #$30
     .a8
@@ -1416,7 +1476,8 @@ Party_UpdateFrame:
     plb
     rts
 
-; Gathers the party first when eventGatherPending, then updates the three characters.
+; Runs Party_GatherToTrigger when eventGatherPending, then Party_UpdateCharacter for the three
+; characters.
 Party_UpdateCharacters:
     rep #$10
     .i16
@@ -1433,11 +1494,16 @@ Party_UpdateCharacters:
     ldx #$0400
     jsr Party_UpdateCharacter
 
+; Shared rts (Party_UpdateCharacter's early exits).
 Party_UpdateCharactersDone:
     rts
 
-; Updates one character: weapon trails, attack gauge, palette cycles, Effect_UpdateMotion.
-; In: X = actor.
+; Per-frame update of character X (skipped while hidden or inactive): weapon trails
+; (WeaponTrail_UpdateAll), attackRecoveryTimer count-down with Party_UpdateAttackGauge (not while
+; actionKind & $A0), palette cycles (colorCycle / colorCycle2 bit 7), then Effect_UpdateMotion
+; when effectState. Otherwise, unless partyScriptControl bit 6: moveTimer counts down and at 0
+; clears animId, scriptedActionPending, the speeds, +$62 and +$64; with moveTimer 0, +$62 counts
+; down while +$64 bit 7 is clear.
 Party_UpdateCharacter:
     sep #$20
     .a8
@@ -1502,7 +1568,15 @@ Party_UpdateCharacter:
 @done:
     rts
 
-; Updates the attack power gauge and its HUD percentage (colours from D2:7E00).
+; Attack gauge of character X and its HUD percentage (hudCharacters entry slot * 16, whose +6 is
+; set to $2817). In: A (8-bit) = the new attackRecoveryTimer. A = 0 (charged): +$63 counts up by
+; $10 per frame while the timer is held at 1 and 100% shows (at $40 Character_LoadPalette8DIfCycling);
+; when it wraps the digits are blanked, Character_SetPaletteCycle runs with carry set and a
+; controlled character queues sound $A6 (jmp Field_QueueActorSound). Otherwise, on the frame
+; where frameCounter & 3 = the slot: percent = 101 - A * 100 / (50 + (100 - agility) / 2), at most
+; 100 (Hud_ConvertPercentDigits), the two Pal_HudColours colours into the slot's background
+; palette row (bgPaletteCopy instead when dialogueRequests bit 5), and for a controlled character
+; with a timer of 2 or more and no colour cycle, Character_SetPaletteCycle with carry clear.
 Party_UpdateAttackGauge:
     pha
     rep #$20
@@ -1527,11 +1601,11 @@ Party_UpdateAttackGauge:
     beq @clearDigits
     inc a:.loword(actors+Actor::attackRecoveryTimer),x
     cmp #$40
-    bne @showZero
+    bne @showFull
     phy
     jsl Character_LoadPalette8DIfCycling
     ply
-@showZero:
+@showFull:
     lda #$00
     bra @showPercent
 @clearDigits:
@@ -1635,7 +1709,9 @@ Party_UpdateAttackGauge:
 @done:
     rts
 
-; Converts the gauge value to two HUD digit tiles.
+; Converts the gauge quotient into the HUD percentage digits: percent = 101 - RDDIVL (the divider
+; result left by the caller), values over 100 (also from underflow) shown as 100. Out: percentOnes,
+; percentTens, percentHundreds = digits, unused leading places $0B (blank). Uses Hud_DivideBy10.
 Hud_ConvertPercentDigits:
     .a8
     lda #$0B
@@ -1670,7 +1746,8 @@ Hud_ConvertPercentDigits:
     sta z:percentHundreds
     rts
 
-; Divides A by 10. Out: quotient and remainder.
+; Starts the hardware division A / 10 and waits for it. In: A (8-bit) = dividend.
+; Out: RDDIVL = quotient, RDMPYL = remainder.
 Hud_DivideBy10:
     sta f:WRDIVL
     .a8
@@ -1686,7 +1763,11 @@ Hud_DivideBy10:
     nop
     rts
 
-; Steps the first palette cycle (colorCycle; colours from C8:1000 + 30 * n, 15 colours).
+; Steps actor X's first palette cycle every 4th frame. In: A (8-bit) = colorCycle (bit 7 set).
+; Bit 5: rotates colours +1..+3 of the actor's palette row (Palette_RotateColours, brl). Otherwise
+; the index +3 moves between +1 and +2, bit 6 = counting down; at the top, control bit 0 turns it
+; round, else it restarts at +1. Then copies 15 colours from Pal_Sprites + 30 * index to
+; spritePaletteShadow at paletteOffset.
 Actor_StepPaletteCycle:
     sep #$20
     .a8
@@ -1775,7 +1856,8 @@ Actor_StepPaletteCycle:
     .a8
     rts
 
-; Rotates a range of colours in spritePaletteShadow by one.
+; Rotates a range of colours in spritePaletteShadow left by one (the first colour moves to the
+; end). In: A low nibble = first colour, B low nibble = last colour, Y = row offset. Returns A 8-bit.
 Palette_RotateColours:
     sty z:rotateRowBase
     rep #$20
@@ -1808,8 +1890,11 @@ Palette_RotateColours:
     .a8
     rts
 
-; Steps the second palette cycle (colorCycle2; 5-colour set from D1:F600 + 10 * n, delay
-; from AnimScript $B9).
+; Steps actor X's second palette cycle. In: A (8-bit) = colorCycle2 (bit 7 set). colorCycle2Delay:
+; high nibble = reload (set by AnimScript command $B9), low nibble = count; no delay when the
+; high nibble is 0. Bit 5: rotates colours +1..+3 at colorSetOffset (Palette_RotateColours, brl).
+; Otherwise the same up/down stepping as Actor_StepPaletteCycle, copying 5 colours from
+; Anim_ColorSets + 10 * index to spritePaletteShadow at colorSetOffset.
 Actor_StepPaletteCycle2:
     sep #$20
     .a8
@@ -1911,8 +1996,14 @@ Actor_StepPaletteCycle2:
     .a8
     rts
 
-; Makes the characters not driven by a controller follow the leader: picks leaderActor
-; from the controller masks, then Party_ComputeFollowSpeed for each follower.
+; Makes the two followers walk after the leader. The leader is the trigger character while
+; eventGatherPending, else (only when partyScriptControl is 0) the first character in the masks of
+; controllerCharMask bytes 0-2; none: no-op. Sets leaderActor, followLeaderX/Y/Speed and the
+; follow gap ($40 on each axis, 0 on the axis the leader is not moving along, none while gathering
+; or with the leader's layerFlags bit 3). Each follower that is free (no controller, actionKind,
+; effectState or +$67, unless partyScriptControl and eventGatherPending both have bit 7), active and
+; with moveTimer 0 gets Party_ComputeFollowSpeed's speed; after 6 blocked frames (controllerMask+1)
+; it steers instead (Actor_SteerAroundObstacle). The gap doubles for the second follower.
 Party_FollowLeader:
     sep #$20
     .a8
@@ -1984,7 +2075,7 @@ Party_FollowLeader:
     lda #$0400
 @setLeader:
     sta z:leaderActor
-    stx z:ram_7E0012
+    stx z:followLeaderUnread
     lda a:.loword(actors+Actor::xPos),x
     sta z:followLeaderX
     lda a:.loword(actors+Actor::yPos),x
@@ -2132,8 +2223,13 @@ Party_FollowLeader:
 @done:
     rts
 
-; Walks the characters to the leader's spot before an event runs (eventGatherPending).
-; Returns early from its caller through the Gather_Require* checks until all stand there.
+; Gathers the party on the trigger character (eventTriggerActor) before an event runs: clears
+; +$67 of the three characters, and for each other character that is uncontrolled (or always when
+; partyScriptControl bit 7) calls a Gather_Require* check, which returns straight to
+; Party_UpdateCharacters (pops this routine's return) while that character is not yet on the
+; trigger character's spot. Once all are there: clears eventGatherPending, copies the trigger
+; character's facing, layerFlags and +$8E to all three and, outside a map change, zeroes their
+; speeds. A 8-bit.
 Party_GatherToTrigger:
     stz a:.loword(actors+103)
     stz a:.loword(actors+615)
@@ -2216,8 +2312,8 @@ Party_GatherToTrigger:
 @return:
     rts
 
-; If character 0 is present and not on character 1's spot, drops the caller's return
-; (pla / pla) so the gather goes on. The five routines after it pair the other slots.
+; Gather check: if character 0 is active, tests it against character 1's spot
+; (Gather_ComparePosSlots0And1, bpl into the next routine); absent: plain rts.
 Gather_RequireSlot0WithSlot1:
     lda a:.loword(actors+Actor::slotState)
     beq @absent
@@ -2225,11 +2321,14 @@ Gather_RequireSlot0WithSlot1:
 @absent:
     rts
 
+; Gather check: if character 1 is active, tests whether characters 0 and 1 stand on the same spot.
 Gather_RequireSlot1WithSlot0:
     lda a:.loword(actors+1*.sizeof(Actor)+Actor::slotState)
     beq Gather_Slots0And1Done
     bmi Gather_Slots0And1Done
 
+; Compares characters 0 and 1: when xPos or yPos differ (low bytes only, A is 8-bit) it pulls two
+; bytes (the return into Party_GatherToTrigger), so the rts goes to that routine's caller.
 Gather_ComparePosSlots0And1:
     lda a:.loword(actors+Actor::xPos)
     cmp a:.loword(actors+1*.sizeof(Actor)+Actor::xPos)
@@ -2241,9 +2340,12 @@ Gather_ComparePosSlots0And1:
     pla
     pla
 
+; Shared rts of the slot 0/1 gather checks.
 Gather_Slots0And1Done:
     rts
 
+; Gather check: if character 0 is active, tests it against character 2's spot
+; (Gather_ComparePosSlots0And2, bpl into the next routine).
 Gather_RequireSlot0WithSlot2:
     lda a:.loword(actors+Actor::slotState)
     beq @absent
@@ -2251,11 +2353,14 @@ Gather_RequireSlot0WithSlot2:
 @absent:
     rts
 
+; Gather check: if character 2 is active, tests whether characters 0 and 2 stand on the same spot.
 Gather_RequireSlot2WithSlot0:
     lda a:.loword(actors+2*.sizeof(Actor)+Actor::slotState)
     beq Gather_Slots0And2Done
     bmi Gather_Slots0And2Done
 
+; Compares characters 0 and 2 (low bytes of xPos, yPos): when they differ, pops the return into
+; Party_GatherToTrigger, as Gather_ComparePosSlots0And1.
 Gather_ComparePosSlots0And2:
     lda a:.loword(actors+Actor::xPos)
     cmp a:.loword(actors+2*.sizeof(Actor)+Actor::xPos)
@@ -2267,9 +2372,12 @@ Gather_ComparePosSlots0And2:
     pla
     pla
 
+; Shared rts of the slot 0/2 gather checks.
 Gather_Slots0And2Done:
     rts
 
+; Gather check: if character 1 is active, tests it against character 2's spot
+; (Gather_ComparePosSlots1And2, bpl into the next routine).
 Gather_RequireSlot1WithSlot2:
     lda a:.loword(actors+1*.sizeof(Actor)+Actor::slotState)
     beq @absent
@@ -2277,11 +2385,14 @@ Gather_RequireSlot1WithSlot2:
 @absent:
     rts
 
+; Gather check: if character 2 is active, tests whether characters 1 and 2 stand on the same spot.
 Gather_RequireSlot2WithSlot1:
     lda a:.loword(actors+2*.sizeof(Actor)+Actor::slotState)
     beq Gather_Slots1And2Done
     bmi Gather_Slots1And2Done
 
+; Compares characters 1 and 2 (low bytes of xPos, yPos): when they differ, pops the return into
+; Party_GatherToTrigger, as Gather_ComparePosSlots0And1.
 Gather_ComparePosSlots1And2:
     lda a:.loword(actors+1*.sizeof(Actor)+Actor::xPos)
     cmp a:.loword(actors+2*.sizeof(Actor)+Actor::xPos)
@@ -2293,10 +2404,15 @@ Gather_ComparePosSlots1And2:
     pla
     pla
 
+; Shared rts of the slot 1/2 gather checks.
 Gather_Slots1And2Done:
     rts
 
-; Speed for a follower: steps toward the position the leader had a few frames ago.
+; Follow speed of one follower toward the leader's current position (followLeaderX/Y), per axis:
+; d = leader - follower, taken the short way round the layer; no step while 2|d| <= the follow gap;
+; else speed = |d| - gap / 2 when that is 1-3, otherwise the leader's speed on that axis (at least
+; 3), with the sign toward the leader. In: followerX/Y, followLeaderX/Y/Speed, followGapX/Y.
+; Out: followSpeed (x byte, y byte, sign-magnitude), carry set. Returns A/X 8-bit.
 Party_ComputeFollowSpeed:
     sep #$10
     .i8

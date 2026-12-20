@@ -9,7 +9,8 @@
 .export Sprite_StreamObject4Tiles, Sprite_StreamObject4EffectTiles, Sprite_StreamObject5Tiles
 .export Sprite_StreamObject5EffectTiles
 
-; Streams object 4's frame tiles.
+; Streams object 4's frame tiles (up to 12 pieces) to VRAM $6680-$68C0, then falls into
+; Sprite_StreamObject4EffectTiles. Same scheme as Sprite_StreamObject3Tiles.
 Sprite_StreamObject4Tiles:
     lda f:actors+4*.sizeof(Actor)+Actor::framePieceCount
     tax
@@ -260,6 +261,8 @@ Sprite_StreamObject4Tiles:
     ldy #$F0
     sty a:MDMAEN
 
+; Object 4's effect tiles (up to 10 pieces) to VRAM $6EC0-$70C0, with the actors+$8D repeat.
+; Restores D. RTL. Also reached by brl from Sprite_StreamAltObject.
 Sprite_StreamObject4EffectTiles:
     lda f:actors+4*.sizeof(Actor)+Actor::effectPieceCount
     tax
@@ -476,7 +479,8 @@ Sprite_StreamObject4EffectTiles:
     pld
     rtl
 
-; Streams object 5's frame tiles.
+; Streams object 5's frame tiles (up to 12 pieces) to VRAM $6A00-$6C40, then falls into
+; Sprite_StreamObject5EffectTiles. Same scheme as Sprite_StreamObject3Tiles.
 Sprite_StreamObject5Tiles:
     lda f:actors+5*.sizeof(Actor)+Actor::framePieceCount
     tax
@@ -727,6 +731,8 @@ Sprite_StreamObject5Tiles:
     ldy #$F0
     sty a:MDMAEN
 
+; Object 5's effect tiles (up to 10 pieces) to VRAM $7200-$7400, with the actors+$8D repeat.
+; Restores D. RTL. Also reached by brl from Sprite_StreamAltObject.
 Sprite_StreamObject5EffectTiles:
     lda f:actors+5*.sizeof(Actor)+Actor::effectPieceCount
     tax

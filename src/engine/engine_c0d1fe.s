@@ -8,10 +8,10 @@
 
 .export Field_MoveActors, Camera_ApplyStep, Layer_AutoScroll, Entity_LoadList
 .export Object_InitPaletteAndMonsterFar, Entity_SpawnScrolledIn, Object_Remove
-.export Object_InitMonsterFar, Party_SetPaletteOffsetsFar
+.export Object_InitMonsterFar, Object_SetPaletteOffsets3To5Far
 
-; Moves every map object: slots $0600-$17FF, or $0600-$0BFF when mapEntityMode bit 7.
-; Does nothing while objectSetupMode bit 7 (the set-up interpreter moves them then).
+; Moves every map object for this frame (Object_Move on actor slots 3-11, or slots 3-5 when
+; mapEntityMode bit 7). Does nothing while objectSetupMode bit 7. In: D = $0000, DB = $7E.
 Object_MoveAll:
     rep #$10
     .i16
@@ -44,8 +44,12 @@ Object_MoveAll:
     bcc @nextObject
     rts
 
-; Moves one object by its speeds: Actor_ApplyZSpeed, Actor_ApplyGroundEffects, then the
-; x/y step with tile collision (Actor_CheckTargetTile) and Actor_ApplyMove. In: X = actor.
+; Moves one map object for this frame. Honours the frame-skip counter (+$36 reload, +$37 count),
+; applies zSpeed (Actor_ApplyZSpeed) unless effectState bit 7, fills the move scratch (speeds,
+; camera of its layer, footprint from shadowSize), applies ground effects and, when it moves, tests
+; the target tile (Actor_CheckTargetTile; in mapEntityMode bit 7 only for objects with
+; typeRecord+4 bit 7), stores the tile's props+1 bits 0-2 in +$8E and commits the step
+; (Actor_ApplyMove). A blocked step is dropped. In: X = actor (16-bit index); stored in moveActor.
 Object_Move:
     sep #$20
     .a8
@@ -134,7 +138,8 @@ Object_Move:
 @done:
     rts
 
-; Adds A (zSpeed) to height, clamped to 0-$7F; zSpeed is zeroed at either limit.
+; Adds A (zSpeed) to the actor's height, clamping to 0-$7F; zSpeed is zeroed when it clamps.
+; In: A (8-bit) = zSpeed with N set from it (the caller's lda), X = actor.
 Actor_ApplyZSpeed:
     bmi @falling
     clc
@@ -154,9 +159,15 @@ Actor_ApplyZSpeed:
     sta a:.loword(actors+Actor::height),x
     rts
 
-; Applies the tile under the actor: forced-move bits in +$29 and the tile kind in +$48
-; (high nibble): $D0 starts the tile's event (Event_TriggerFar) when allowed, $30 pushes
-; like a conveyor, $40 plays an ambient sound (C1:D28F). In: X = actor.
+; Applies moveOverride and the ground tile to the move speeds of actor moveActor (X is reloaded
+; from it). moveOverride bits 0/1 zero moveSpeedX/Y, bits 2/3 force them from +$3A/+$3B; only bit 7
+; is kept. Unless the actor is busy (effectState, actionKind), the party is scripted or it is the
+; event's actor: a charge gauge of 2 or more slows both speeds to 1; groundEffect high nibble $D0
+; triggers the tile's event (Event_TriggerFar; eventTriggerActor = +$5B, eventOtherActor = X) when
+; typeRecord+1 bit 7 and no event runs; $20 deflects or stops the step by frame phase (sound $EF
+; for a controlled character); $30 is a conveyor (step (n >> 2) + 1 in direction n & 3, low
+; nibble n); $40 queues ambient sound $70 | n (Field_QueueActorSoundIfIdleFar). Most paths end in
+; Actor_SelectMoveAnimation (brl); the conveyor calls it first. Out: moveSpeedX/Y adjusted.
 Actor_ApplyGroundEffects:
     sep #$20
     .a8
@@ -405,7 +416,8 @@ Actor_ApplyGroundEffects:
 @noTrigger:
     rts
 
-; Clears the forced-move byte +$29 (shared exit of Actor_SelectMoveAnimation).
+; Clears the actor's moveOverride (the exit Actor_SelectMoveAnimation takes when it picks no
+; animation). In: X = actor.
 Actor_ClearForcedMove:
     sep #$20
     .a8
@@ -413,8 +425,13 @@ Actor_ClearForcedMove:
     sta a:.loword(actors+Actor::moveOverride),x
     rts
 
-; Picks facing and animId from the speeds: 0 standing, 1 walking, 2 running, others for
-; special movement. In: X = actor.
+; Picks a character's facing and animId from its movement (actor moveActor; X is reloaded from
+; it). Objects (slot 3+), busy actors (actionKind, effectState, +$67, status & $4160) only get
+; moveOverride cleared (Actor_ClearForcedMove). +$2F nonzero is used as the animId. Facing comes from
+; xSpeed/ySpeed unless +$1D bits 4-5. animId: 0 standing, 1 walking (speed < 3), 2 running, 3
+; standing ready in mapEntityMode bit 7, 4 charging there, 8 when moveOverride bit 7. Status $8404:
+; status bit 15 caps moveSpeedX/Y to 3 and status bit 2 / bit 10 caps them to 2 (unless
+; mapChangeState), with their own animIds (0/1, or 0/4).
 Actor_SelectMoveAnimation:
     sep #$20
     .a8
@@ -597,9 +614,9 @@ Actor_SelectMoveAnimation:
 @statusStoreAnim:
     brl @storeAnim
 
-; Field step for all actors (Field_RunFrame): skipped while partyScriptControl bit 6;
-; sets DB = $7E, runs C1:CD4E, moves the three characters (Party_MoveCharacter) and the
-; objects (Object_MoveAll).
+; Field step for all actors (Field_RunFrame): skipped while partyScriptControl bit 6. Sets DB = $7E
+; (restored on exit), runs Party_UpdateObjectContacts, moves the three characters
+; (Party_MoveCharacter) and the objects (Object_MoveAll).
 Field_MoveActors:
     sep #$20
     .a8
@@ -626,7 +643,10 @@ Field_MoveActors:
     plb
     rts
 
-; Moves one character: speeds, z, ground effects, collision, screen limits. In: X = actor.
+; Moves one character for this frame: skips it while hideTimer is positive or its slot is not
+; active, honours the frame-skip counter (+$36/+$37), applies zSpeed, fills the move scratch
+; (footprint 12), applies ground effects and, when it still moves, Party_MoveWithCollision.
+; In: X = actor (16-bit index); stored in moveActor.
 Party_MoveCharacter:
     sep #$20
     .a8
@@ -690,8 +710,12 @@ Party_MoveCharacter:
 @done:
     rts
 
-; Moves a character with tile collision and records the tile under it (groundTile,
-; triggerTile) for the trigger test. In: X = actor.
+; Moves character moveActor with the screen limits (Party_LimitToScreen) and tile collision
+; (Actor_CheckTargetTile), then commits the step and scrolls the camera. A controlled character,
+; outside map changes and events, records a new tile in groundTile and triggerTile and, on a tile
+; with props+1 bit 4, sets eventTriggerActor and returnTileFlag. Clears controllerMask+1 when it
+; moves; a blocked step increments it for an uncontrolled character with moveTimer 0.
+; Out: carry clear = moved, set = blocked.
 Party_MoveWithCollision:
     jsr Party_LimitToScreen
     jsr Actor_CheckTargetTile
@@ -749,7 +773,12 @@ Party_MoveWithCollision:
     sec
     rts
 
-; Keeps a character inside the area the camera can follow (cancels the step otherwise).
+; Screen limits for the step of character moveActor (no-op while mapChangeState). When the x step
+; passes the scroll margin (Move_TestLeaveScreenX): an uncontrolled character loses moveSpeedX; a
+; controlled one keeps it unless the camera scroll would push one of the other two characters out
+; of the window (Move_CancelIfOtherLeavesX). The same for y. Out: carry is what the last test
+; left: set when a step passed the margin, but the Move_CancelIfOtherLeaves* calls can leave
+; either value; Actor_CheckTargetTile cancels the step on carry set. Ends A 8-bit, X 16-bit.
 Party_LimitToScreen:
     sep #$30
     .a8
@@ -826,8 +855,13 @@ Party_LimitToScreen:
     stz z:moveSpeedY
     rts
 
-; Tests the tile the actor is about to enter: layer cells 7F:0000 / 7F:4000 and tile
-; properties 7F:B800 / 7F:BC00, then Map_TestActorStep. Out: carry set = blocked.
+; Collision test for the step of actor moveActor. Runs Map_TestActorStep (for a character not
+; when eventFlags+1 bit 0, a door walk below mode 5, partyScriptControl / eventGatherPending bit 7,
+; or an event while a character has displayFlags bit 7); for a character whose step was deflected
+; (moveDeflectedX/Y) it re-runs Party_LimitToScreen on the single-axis step. Then reads the target
+; cell from the layer map (7F:0000, or 7F:4000 for moveLayerFlags bit 7) and its 4 property bytes
+; (7F:B800 / 7F:BC00), and updates moveLayerFlags (props bit 3: layer switch, bits 0-2: level).
+; Out: carry set = blocked; clear = targetCellIndex, targetTileNumber, targetTileProps(2) set.
 Actor_CheckTargetTile:
     sep #$20
     .a8
@@ -1018,8 +1052,12 @@ Actor_CheckTargetTile:
     clc
     rts
 
-; Commits a step: stores the layer flags, wraps the position at the layer size and sets
-; cameraStepX / cameraStepY when the leader passes the scroll margins.
+; Commits the step of actor X: stores moveLayerFlags in layerFlags (an uncontrolled character on a
+; bit-3 tile takes bit 7 from the leader's), records a changed ground effect (targetTileProps2 into
+; lastGroundEffect, groundEffect, +$49), and adds the sign-magnitude speeds to xPos/yPos wrapped
+; at the layer size. For a character (slot 0-2) cameraStepX/Y = the speed when the new screen
+; position is past the scroll margin in the move direction (x $38/$C8, y $48/$B0), else 0; for an
+; object they are 0. In: X = actor, move scratch.
 Actor_ApplyMove:
     sep #$20
     .a8
@@ -1080,7 +1118,7 @@ Actor_ApplyMove:
     bcs @testMarginX
     adc z:layer1PixelWidth
 @testMarginX:
-    bit z:moveDeflectedX
+    bit z:moveDeflectedX                ; 16-bit bit of $1D-$1E: N = moveSpeedX sign
     bpl @movingRight
     cmp #$0038
     bcs @noScrollX
@@ -1125,7 +1163,7 @@ Actor_ApplyMove:
     bcs @testMarginY
     adc z:layer1PixelHeight
 @testMarginY:
-    bit z:moveSpeedX
+    bit z:moveSpeedX                    ; 16-bit bit of $1E-$1F: N = moveSpeedY sign
     bpl @movingDown
     cmp #$0048
     bcs @noScrollY
@@ -1140,7 +1178,10 @@ Actor_ApplyMove:
 @done:
     rts
 
-; Tests whether the step would take the character off the horizontal screen window.
+; Tests whether the x step takes the moving character past the scroll margin: new screen x >= $C8
+; moving right, < $38 moving left (screen x = moveX + step - moveCameraX, wrapped).
+; Out: carry set = past it, leaveStepX = minus the signed step; clear = not, leaveStepX = the step.
+; Ends A 16-bit, X 8-bit.
 Move_TestLeaveScreenX:
     sep #$30
     .a8
@@ -1172,7 +1213,7 @@ Move_TestLeaveScreenX:
     bcs @testMargin
     adc z:layer1PixelWidth
 @testMargin:
-    bit z:moveDeflectedX
+    bit z:moveDeflectedX                ; 16-bit bit of $1D-$1E: N = moveSpeedX sign
     bmi @movingLeft
     cmp #$00C8
     bcs @leaves
@@ -1192,7 +1233,8 @@ Move_TestLeaveScreenX:
     sec
     rts
 
-; Cancels the x step when another character would leave the screen because of it.
+; Zeroes moveSpeedX when shifting party character X by leaveStepX would put it outside screen x
+; $38-$C7 (relative to moveCameraX). Inactive slots are skipped. In: X = actor (16-bit index).
 Move_CancelIfOtherLeavesX:
     sep #$20
     .a8
@@ -1232,7 +1274,7 @@ Move_CancelIfOtherLeavesX:
     stz z:moveSpeedX
     rts
 
-; Vertical version of Move_TestLeaveScreenX.
+; Y version of Move_TestLeaveScreenX: margins $B0 moving down, $48 moving up; result in leaveStepY.
 Move_TestLeaveScreenY:
     sep #$30
     .a8
@@ -1264,7 +1306,7 @@ Move_TestLeaveScreenY:
     bcs @testMargin
     adc z:layer1PixelHeight
 @testMargin:
-    bit z:moveSpeedX
+    bit z:moveSpeedX                    ; 16-bit bit of $1E-$1F: N = moveSpeedY sign
     bmi @movingUp
     cmp #$00B0
     bcs @leaves
@@ -1284,7 +1326,7 @@ Move_TestLeaveScreenY:
     sec
     rts
 
-; Vertical version of Move_CancelIfOtherLeavesX.
+; Y version of Move_CancelIfOtherLeavesX: zeroes moveSpeedY outside screen y $48-$AF.
 Move_CancelIfOtherLeavesY:
     sep #$20
     .a8
@@ -1324,8 +1366,8 @@ Move_CancelIfOtherLeavesY:
     stz z:moveSpeedY
     rts
 
-; Scrolls the camera after the party moved: applies cameraStepX / cameraStepY to each
-; layer through Camera_ScaleStepForLayer and the Camera_ScrollLayer* routines.
+; Scrolls the camera after a character's step (not during a map change, nor while lastDoor is 0).
+; Falls into Camera_ApplyStep, or takes Camera_ApplyStepLayer2First when moveLayerFlags bit 7.
 Camera_ScrollWithParty:
     sep #$30
     .a8
@@ -1339,9 +1381,11 @@ Camera_ScrollWithParty:
     ora a:lastDoor+1
     beq @return
     lda z:moveLayerFlags
-    bmi Camera_ApplyStepLayer2First     ; bit 7 of $1B: scroll layer 2 before layer 1
+    bmi Camera_ApplyStepLayer2First     ; moveLayerFlags bit 7: scroll layer 2 before layer 1
 
-; Entry used by engine_2 (C0:D1FB): apply the pending camera step.
+; Applies cameraStepX / cameraStepY: layer 1 by the full step (Camera_ScrollLayer1X/Y), layer 2 by
+; the step scaled through Camera_ScaleStepForLayer (skipped when it returns carry set; the scaled step is written back to cameraStepX/Y).
+; Also reached by jmp from Camera_Move. In: A/X/Y 8-bit inside.
 Camera_ApplyStep:
     lda z:cameraStepX
     beq @layer1Y
@@ -1374,7 +1418,8 @@ Camera_ApplyStep:
 @done:
     rts
 
-; Same as Camera_ApplyStep but scrolls layer 2 before layer 1 (taken when $1B bit 7 is set).
+; Same as Camera_ApplyStep with the layers swapped: layer 2 by the full step first, then layer 1
+; scaled.
 Camera_ApplyStepLayer2First:
     lda z:cameraStepX
     beq @layer2Y
@@ -1407,8 +1452,10 @@ Camera_ApplyStepLayer2First:
 @done:
     rts
 
-; Scales a camera step by the layer's follow mode in layerScrollState: 0 locked,
-; 1 half speed, 2 same speed, 3 double.
+; Scales a sign-magnitude camera step by a layer's follow mode (layerScrollState+0,x): 0 locked,
+; 1 half (a step of 1 alternates 0/1 by the counter at +1,x), 2 same, other values double.
+; In: A (8-bit) = step, X = layerScrollState offset ($00/$10 layer 1 x/y, $20/$30 layer 2 x/y).
+; Out: carry set = locked (no step); clear = A = scaled step.
 Camera_ScaleStepForLayer:
     sta z:layerStepIn
     lda a:layerScrollState,x
@@ -1447,7 +1494,9 @@ Camera_ScaleStepForLayer:
     clc
     rts
 
-; Per-frame automatic layer scroll (layerScrollState modes): wave or constant speed.
+; Per-frame automatic layer scroll: for each of the 4 layerScrollState entries (layer 1 x/y,
+; layer 2 x/y) mode byte +2: 0 none, 2 constant speed (Layer_AutoScrollConstant), any other
+; value sine wave (Layer_AutoScrollWave).
 Layer_AutoScroll:
     sep #$30
     .a8
@@ -1477,7 +1526,10 @@ Layer_AutoScroll:
     bcc @nextLayer
     rts
 
-; Automatic scroll with a sine wave (SineQuarterTable, multiplied with M7A/M7B).
+; Sine-wave auto scroll of entry X: phase (+10) += speed (+14) mod $400; the quarter-wave sample
+; (SineQuarterTable, mirrored by phase bit 8, negative for bit 9) times amplitude +12 through the
+; M7A/M7B multiplier; the fraction accumulates in +6, the whole part (at most 8) becomes the step,
+; applied by Layer_AddAutoScroll (bra). No step: plain rts. In: X = layerScrollState offset.
 Layer_AutoScrollWave:
     rep #$30
     .a16
@@ -1528,7 +1580,9 @@ Layer_AutoScrollWave:
 @noStep:
     rts
 
-; Automatic scroll at a constant speed.
+; Constant-speed auto scroll of entry X: adds speed word +6 to the fraction byte +4; the carry
+; into the high byte is the step, negative when +5 bit 7. Falls into Layer_AddAutoScroll.
+; In: X = layerScrollState offset, A/X 8-bit.
 Layer_AutoScrollConstant:
     lda a:layerScrollState+4,x
     rep #$20
@@ -1547,7 +1601,8 @@ Layer_AutoScrollConstant:
 @positive:
     xba
 
-; Adds the computed scroll step to the layer (shared tail of the two above).
+; Applies auto-scroll step A to the layer of entry X: stores it in cameraStepX (X = $00, $20) or
+; cameraStepY ($10, $30) and tail-jumps to Camera_ScrollLayer1X/1Y/2X/2Y.
 Layer_AddAutoScroll:
     .i8
     cpx #$00
@@ -1568,7 +1623,8 @@ Layer_AddAutoScroll:
     sta z:cameraStepY
     jmp Camera_ScrollLayer2Y
 
-; Scrolls layer 1 horizontally by A pixels: moves cameraX1 and requests a column redraw.
+; Scrolls layer 1 horizontally by cameraStepX (sign-magnitude; right at most 15, left at most
+; 127): cameraX1 wrapped at layer1PixelWidth, bg1ScrollX mod 512. Draws nothing itself.
 Camera_ScrollLayer1X:
     sep #$30
     .a8
@@ -1610,7 +1666,8 @@ Camera_ScrollLayer1X:
     sta z:cameraX1
     rts
 
-; Scrolls layer 1 vertically (row redraw).
+; Scrolls layer 1 vertically by cameraStepY (sign-magnitude, at most 15 either way): cameraY1
+; wrapped at layer1PixelHeight, bg1ScrollY mod 512. Draws nothing itself.
 Camera_ScrollLayer1Y:
     sep #$30
     .a8
@@ -1652,7 +1709,8 @@ Camera_ScrollLayer1Y:
     sta z:cameraY1
     rts
 
-; Scrolls layer 2 horizontally.
+; Scrolls layer 2 horizontally by cameraStepX (sign-magnitude, at most 15): cameraX2 wrapped at
+; layer2PixelWidth, bg2ScrollX mod 512. Does nothing while layer2Present is 0.
 Camera_ScrollLayer2X:
     sep #$30
     .a8
@@ -1698,7 +1756,8 @@ Camera_ScrollLayer2X:
     sta z:cameraX2
     rts
 
-; Scrolls layer 2 vertically.
+; Scrolls layer 2 vertically by cameraStepY (at most 15): cameraY2 wrapped at layer2PixelHeight,
+; bg2ScrollY mod 512. Does nothing while layer2Present is 0.
 Camera_ScrollLayer2Y:
     sep #$30
     .a8
@@ -1744,8 +1803,9 @@ Camera_ScrollLayer2Y:
     sta z:cameraY2
     rts
 
-; Loads the map's entity list after a map change: count from entityListCount into
-; entityCount (hangs above 48), Object_ClearAll, Entity_CopyList, Entity_SpawnInitial.
+; Loads the map's entity list (Map_Load): entityCount = entityListCount (hangs for ever when it
+; is 49 or more), record bank from entityListPointer+2, then Object_ClearAll, Entity_CopyList and
+; Entity_SpawnInitial. Sets DB = $7E for the duration.
 Entity_LoadList:
     sep #$20
     .a8
@@ -1766,8 +1826,10 @@ Entity_LoadList:
     plb
     rts
 
-; Copies the map's entity records into entityTable; when mapChangeFlags bit 7 the saved
-; positions at 7E:CD70 replace the record positions (returning to a map).
+; Copies entityCount 8-byte entity records (entityRecordPtr, set by Object_ClearAll) into the
+; 16-byte entityTable entries (Entity_CopyRecord). When mapChangeFlags bit 7 was set (it is
+; cleared here) the positions saved at cameraSaveState+$70 (3 bytes per entity, all 48) replace
+; entityTable +10/+11/+12.
 Entity_CopyList:
     rep #$10
     .i16
@@ -1826,7 +1888,9 @@ Entity_CopyList:
     bcc @restoreLoop
     rts
 
-; Copies one 8-byte entity record into entityTable and sets its flags.
+; Copies one 8-byte record from [entityRecordPtr] into entityTable+8..+15 at X, sets +7 = bit 7
+; of the record's y byte | (bit 7 of its x byte) >> 1, and +0 = 1 (present, not spawned).
+; In: X = entityTable offset. A 16-bit inside.
 Entity_CopyRecord:
     .i16
     ldy #$0000
@@ -1861,7 +1925,9 @@ Entity_CopyRecord:
     sta a:.loword(entityTable),x
     rts
 
-; Spawns every entity inside the spawn window at map load (Entity_SetSpawnWindow).
+; Initial spawn at map load: for each object slot (3-11, or 3-5 in mapEntityMode bit 7) sets the
+; spawn window (Entity_SetSpawnWindow) and scans the whole list from entry 0 for an entity to put
+; in it (Entity_FindSpawnable). Stops early once objectSetupMode bit 7 (a set-up object ran).
 Entity_SpawnInitial:
     sep #$20
     .a8
@@ -1899,7 +1965,10 @@ Entity_SpawnInitial:
 @done:
     rts
 
-; Scans entityTable from entityScanIndex for an entity that may spawn now.
+; Scans entityTable from entry Y for an entity that may spawn into actor slot X: stops at an empty
+; entry (+0 = 0), skips spawned ones (+0 bit 7), tries the rest (Entity_TrySpawn), at most
+; entityScanLeft entries and not past entry 48. In: X = actor slot, Y = entityTable offset.
+; Out: carry set = spawned (Y = its entry), clear = none; running off entry 48 also returns set.
 Entity_FindSpawnable:
     sep #$20
     .a8
@@ -1926,12 +1995,16 @@ Entity_FindSpawnable:
     bcc Entity_FindSpawnable
     rts
 
-; Spawns one entity into a free object slot. Types $57-$7F are set-up objects: their
-; script runs through the interpreter at C2:0000 ($0300/$0302 = position, objectSetupMode
-; = $80). Others: Object_CheckFlagCondition, type record, frame bank $D2/$D3, palette,
-; monster stats and AI (Object_InitPaletteAndMonster).
-; Out: carry set = spawned, clear = not. The path at C0:DF45 (no AI start) falls through into
-; Object_InitPaletteAndMonster.
+; Tries to spawn entity Y into actor slot X. The entity's flag condition must hold
+; (Object_CheckFlagCondition) and, unless entityTable+7 bit 6, it must be inside the spawn window
+; (Entity_IsInWindow). Types $57-$7F are set-up objects: objectSetupMode = $80, setupSpawnX/Y =
+; tile x/y * 16, Setup_RunMapObjectsFar runs the type's script. Other types fill actor X:
+; slotState 1, a previous offscreen occupant's position saved (Entity_SavePosition), fields
+; +$02-$61 cleared, +$3C-$3F = entityTable+12-15, typeId, frameBank ($D2 when type bit 7, else
+; $D3), type record, position tile * 16 + 8, facing and layer from +$3C, entity links (entityOffset,
+; entityTable+2, +0 = $81). Normally it then sets palette bits from +$3C, Object_SetSpritePriority and
+; Ai_StartFar; in mapEntityMode bit 7 it calls Object_SetSpritePriority and falls through into
+; Object_InitPaletteAndMonster (palette, monster stats, AI). Out: carry set = spawned, clear = not.
 Entity_TrySpawn:
     sep #$20
     .a8
@@ -2093,7 +2166,7 @@ Entity_TrySpawn:
     pla
     bit z:mapEntityMode
     bpl @setPalette
-    brl @entityModeSkipAi
+    brl @initPaletteAndMonster
 @setPalette:
     and #$30
     lsr a
@@ -2125,21 +2198,24 @@ Entity_TrySpawn:
     plx
     sec
     rts
-@entityModeSkipAi:
+@initPaletteAndMonster:
     jsr Object_SetSpritePriority
 
-; Actor_LoadPaletteFar + Object_InitMonster. Out: carry set.
+; Actor_LoadPaletteFar, then Object_InitMonster (stats, weapon graphics, AI) for actor X.
+; Out: carry set; X = effectActor (see Object_InitMonster).
 Object_InitPaletteAndMonster:
     jsl Actor_LoadPaletteFar
     jsr Object_InitMonster
     sec
     rts
 
+; Far entry of Object_InitPaletteAndMonster. RTL.
 Object_InitPaletteAndMonsterFar:
     jsr Object_InitPaletteAndMonster
     rtl
 
-; Sets the OAM priority bits (oamAttr bits 4-5) from the entity flags.
+; Sets the OAM priority bits (oamAttr bits 4-5) of actor X from +$3C bits 0-2: values 4-7 give
+; priority (value & 3); values 0-3 give priority 2, then Actor_ReadGroundTileFar.
 Object_SetSpritePriority:
     sep #$20
     .a8
@@ -2168,7 +2244,9 @@ Object_SetSpritePriority:
     sta a:.loword(actors+Actor::oamAttr),x
     rts
 
-; Tests whether an entity's position lies inside the current spawn window. Out: carry.
+; Tests whether entity Y's tile position lies in the spawn window: spawnLeft1/spawnTop1, or
+; spawnLeft2/spawnTop2 when entityTable+12 bit 3, with size spawnWidth x spawnHeight. Both wrap
+; with layer1Width/Height. Out: carry set = inside.
 Entity_IsInWindow:
     sep #$20
     .a8
@@ -2220,7 +2298,10 @@ Entity_IsInWindow:
     sec
     rts
 
-; Spawns the entities that scrolled into the window (Entity_SetScrollWindow), one scan step.
+; Scroll spawning (Actor_UpdateAnimation): unless a map change, bg3SceneState, mapChangeFlags bit 2
+; or no entities, sets the strip window (Entity_SetScrollWindow), advances entityScanIndex by
+; n = entityCount / 8 + 1 (mod entityCount) and tail-jumps to Entity_FindSpawnable for n entries
+; from there. In: X = the actor slot to fill. Out: Entity_FindSpawnable's carry.
 Entity_SpawnScrolledIn:
     sep #$20
     .a8
@@ -2260,8 +2341,9 @@ Entity_SpawnScrolledIn:
     tay
     jmp Entity_FindSpawnable
 
-; Removes an object (event VM, Event_RefreshObject): saves its position in entityTable,
-; frees the slot and rescans the whole list so a waiting entity can take it. RTL.
+; Removes object X (Event_RefreshObject): when its slot is active, frees it and saves its position
+; (Entity_SavePosition); clears offscreen; then rescans the whole entity list with a whole-map
+; window so a waiting entity can take slot X. RTL.
 Object_Remove:
     sep #$20
     .a8
@@ -2285,12 +2367,13 @@ Object_Remove:
     jsr Entity_FindSpawnable
     rtl
 
+; Far entry of Object_InitMonster. RTL.
 Object_InitMonsterFar:
     jsr Object_InitMonster
     rtl
 
-; Monster set-up for a new object: Stub_Stats_InitActor with its type, weapon graphics,
-; Ai_StartFar. In: X = actor.
+; Monster set-up of object X: Stub_Stats_InitActor with A = type (+$3D), Actor_LoadWeaponGraphics,
+; then Ai_StartFar with A = +$3D of the actor in effectActor. Out: X = effectActor.
 Object_InitMonster:
     sep #$20
     .a8
@@ -2310,7 +2393,10 @@ Object_InitMonster:
     plx
     rts
 
-; Sets the spawn strip in the direction the leader (leaderActor) is moving.
+; Sets the spawn strip for scroll spawning on the side the leader (leaderActor) is moving to
+; (8 directions, from its xSpeed/ySpeed); a standing leader cycles left/right/up/down every 4
+; frames. Each case branches to Entity_PositionSpawnWindow with A = height << 8 | y offset and
+; spawnOffsetX = width << 8 | x offset (tiles).
 Entity_SetScrollWindow:
     rep #$30
     .a16
@@ -2353,51 +2439,53 @@ Entity_SetScrollWindow:
     lda #$0612
     sta z:spawnOffsetX
     lda #$1008
-    bra Entity_ClampSpawnWindow
+    bra Entity_PositionSpawnWindow
 @downLeft:
     rep #$20
     lda #$06F8
     sta z:spawnOffsetX
     lda #$1008
-    bra Entity_ClampSpawnWindow
+    bra Entity_PositionSpawnWindow
 @upRight:
     rep #$20
     lda #$0612
     sta z:spawnOffsetX
     lda #$10F8
-    bra Entity_ClampSpawnWindow
+    bra Entity_PositionSpawnWindow
 @upLeft:
     rep #$20
     lda #$06F8
     sta z:spawnOffsetX
     lda #$10F8
-    bra Entity_ClampSpawnWindow
+    bra Entity_PositionSpawnWindow
 @up:
     rep #$20
     lda #$14FE
     sta z:spawnOffsetX
     lda #$06F8
-    bra Entity_ClampSpawnWindow
+    bra Entity_PositionSpawnWindow
 @down:
     rep #$20
     lda #$14FE
     sta z:spawnOffsetX
     lda #$0612
-    bra Entity_ClampSpawnWindow
+    bra Entity_PositionSpawnWindow
 @right:
     rep #$20
     lda #$0612
     sta z:spawnOffsetX
     lda #$12FE
-    bra Entity_ClampSpawnWindow
+    bra Entity_PositionSpawnWindow
 @left:
     rep #$20
     lda #$06F8
     sta z:spawnOffsetX
     lda #$12FE
-    bra Entity_ClampSpawnWindow
+    bra Entity_PositionSpawnWindow
 
-; Sets the spawn window around the screen for the initial spawn.
+; Sets the spawn window for the initial spawn: the whole map (spawnLeft/Top = 0, size $FF) when
+; there are fewer than 10 entities (4 in mapEntityMode bit 7), else 32 x 32 tiles starting 8 tiles
+; left of and above the camera (falls into Entity_PositionSpawnWindow).
 Entity_SetSpawnWindow:
     sep #$20
     .a8
@@ -2425,8 +2513,10 @@ Entity_SetSpawnWindow:
     sta z:spawnOffsetX
     lda #$20F8
 
-; Clamps the window to the map (shared tail).
-Entity_ClampSpawnWindow:
+; Stores the window size (spawnWidth, spawnHeight) and places the window: spawnLeft1/spawnTop1 =
+; layer 1 camera tile + offset, spawnLeft2/spawnTop2 likewise for layer 2, each wrapped at the
+; layer's size. In: A = height << 8 | y offset, spawnOffsetX = width << 8 | x offset.
+Entity_PositionSpawnWindow:
     sep #$20
     .a8
     xba
@@ -2529,8 +2619,9 @@ Entity_ClampSpawnWindow:
     sta z:spawnTop2
     rts
 
-Party_SetPaletteOffsetsFar:
+; Far entry of Object_SetPaletteOffsets3To5 (sets A 16-bit). RTL.
+Object_SetPaletteOffsets3To5Far:
     rep #$20
     .a16
-    jsr Party_SetPaletteOffsets
+    jsr Object_SetPaletteOffsets3To5
     rtl

@@ -12,7 +12,8 @@
 .export Camera_RestoreBackup, Camera_RestoreSaved, Party_UpdateObjectContacts
 .export Field_QueueActorSoundIfIdleFar
 
-; Tile expander for colour set 2.
+; Expands expandTileCount 3bpp tiles (DB:Y) to 4bpp at effectTileBuffer + X with colour-set-2 bit
+; mapping. X/Y advance per tile.
 Gfx_ExpandTilesColorSet2:
     lda a:Tile3bpp::row0+1,y
     and a:Tile3bpp::row0+2,y
@@ -129,9 +130,10 @@ Gfx_ExpandTilesColorSet2:
 @done:
     rts
 
-; Called from Party_UpdateAttackGauge when the gauge step reaches $40: if the characters
-; palette cycle is running ($100 bit 3), loads palette $8D instead and sets $100 = 8 (through
-; Character_LoadCyclePalette). What palette $8D looks like on screen is not checked.
+; Called from Party_UpdateAttackGauge when the gauge step reaches $40: if the character's palette
+; cycle runs (colorCycle bit 3), colorCycle = 8 and palette $8D is loaded through
+; Character_LoadCyclePalette (bra); otherwise nothing. What palette $8D looks like is not checked.
+; In: X = actor. RTL.
 Character_LoadPalette8DIfCycling:
     lda a:.loword(actors+Actor::colorCycle),x
     .a8
@@ -145,9 +147,10 @@ Character_LoadPalette8DIfCycling:
     sta a:.loword(actors+Actor::colorCycle),x
     bra Character_LoadCyclePalette
 
-; Starts or stops a character's palette cycle. In: carry clear = start (palette
-; $57/$5A/$5D for characters 0/1/2 via z:$0C); carry set = stop and restore the
-; palette if $100 bit 3 is set. Objects ($0600+) are ignored. Entered with jsl.
+; Starts or stops a character's palette cycle. Carry clear = start: palette $57/$5A/$5D for X =
+; $0000/$0200/other (no object check here) into paletteLoadId and colorCycle+1..+3 (base, base+1,
+; base+2), colorCycle = $89, then Actor_LoadPaletteById. Carry set = stop: for characters only,
+; Actor_RestorePalette when colorCycle bit 3. In: X = actor. Entered with jsl; RTL.
 Character_SetPaletteCycle:
     bcc @start
     .i16
@@ -190,7 +193,7 @@ Character_SetPaletteCycle:
     ora #$88
     sta a:.loword(actors+Actor::colorCycle),x
 
-; Shared tail: Actor_LoadPaletteById with palette id z:$0C, rtl.
+; Shared tail: Actor_LoadPaletteById with paletteLoadId; RTL.
 Character_LoadCyclePalette:
     jsr Actor_LoadPaletteById
     sep #$20
@@ -207,8 +210,8 @@ Actor_RestorePalettesOfY:
     ply
     rts
 
-; Resets the attack state when the action mode ($1C) bit 7 is set; skipped for
-; objects in the $5C bit 7 mode.
+; Actor_ResetAttackState when actionKind bit 7 is set; skipped for objects (X >= $0600) while
+; objectSetupMode bit 7. In: X = actor.
 Actor_ResetAttackIfActive:
     sep #$20
     .a8
@@ -224,9 +227,10 @@ Actor_ResetAttackIfActive:
 @done:
     rts
 
-; Stops actor X: resets an active attack, restores palettes, clears zSpeed,
-; $41, xSpeed, ySpeed, $13, $67 and sets $30 = $FF. Objects in the $5C bit 7
-; mode only clear $100/$104. (Name proposed by name-a.)
+; Stops actor X: Actor_ResetAttackState when actionKind bit 7 or chargeGauge is nonzero,
+; Actor_RestorePalettes, clears zSpeed, animStepActive, xSpeed, ySpeed, actors+19 and actors+103 and
+; sets animKey = $FF. Objects while objectSetupMode bit 7 only get colorCycle and colorCycle2
+; cleared. A 8-bit on exit.
 Actor_StopMotion:
     sep #$20
     .a8
@@ -259,8 +263,9 @@ Actor_StopMotion:
     sta a:.loword(actors+Actor::animKey),x
     rts
 
-; Restores the actor's palette when $100 bit 7 is set and reloads its base colour
-; set when $104 bit 7 is set (objects in the $5C bit 7 mode skipped).
+; Ends actor X's colour effects: Actor_RestorePalette when colorCycle bit 7 (not for objects while
+; objectSetupMode bit 7), and baseColorSet reloaded (Actor_LoadColorSet) when colorCycle2 bit 7.
+; Expects A 8-bit.
 Actor_RestorePalettes:
     bit z:objectSetupMode
     bpl @testCycle
@@ -282,7 +287,8 @@ Actor_RestorePalettes:
 @done:
     rts
 
-; Clears $1A/$1B and attackLevel, sets $1ED = (100 - agility) / 2 + 50, clears $63.
+; Clears chargeGauge and attackLevel and actors+99; attackRecoveryTimer = (100 - agility) / 2 + 50.
+; In: X = actor, A 8-bit.
 Actor_ResetAttackState:
     stz a:.loword(actors+Actor::chargeGauge),x
     stz a:.loword(actors+Actor::chargeGauge+1),x
@@ -330,9 +336,9 @@ Unused_Spell_RunEffectOverMenu:
     bne @waitClearNmi
     rts
 
-; Far (stub C1:8003): runs one animation-script command. In: A = command,
-; stacked byte = operand, put in animCmdOperands. Sets D = $0000, DB = $7E; commands < $B0 go to
-; AnimScript_ExecCmd1Byte, the rest to AnimScript_ExecCmd2Byte.
+; Far (Stub_AnimScript_ExecCmdFar): runs one animation-script command. In: A high byte = command, A
+; low byte = its operand (-> animCmdOperands). Sets D = $0000, DB = $7E; commands below $B0 go to
+; AnimScript_ExecCmd1Byte, the rest to AnimScript_ExecCmd2Byte. Restores P, D and DB; RTL.
 AnimScript_ExecCmdFar:
     php
     phd
@@ -362,9 +368,10 @@ AnimScript_ExecCmdFar:
     plp
     rtl
 
-; Opens a menu from the field: remaps sprite palettes, waits for NMI, calls the
-; menu (C2:C7DD) with paletteAltSource cleared and applies the result.
-; In: X, Y = menu arguments (kept in menuArgX / menuArgY). Entered with jsl.
+; Opens the ring menu from the field: menuArgX/menuArgY = X/Y, Menu_RemapSpritePalettes, waits for
+; NMI, swaps the palette fade copy with paletteAltSource cleared, runs Stub_RingMenu_Run (X, Y, A =
+; mapHeaderBit8), then restores paletteAltSource, the fade copy and the sprite palettes,
+; Menu_ApplyResult and waits for NMI request 6. Restores DB. Entered with jsl (Field_OpenRingMenu).
 Menu_CallAndApply:
     rep #$20
     .a16
@@ -407,7 +414,8 @@ Menu_CallAndApply:
     bne @waitResultNmi
     rtl
 
-; Sets DB = $7E and falls into Oam_RemapSpritePalettes (restores DB on return).
+; Sets DB = $7E (not restored here; Menu_CallAndApply saved it) and falls into
+; Oam_RemapSpritePalettes.
 Menu_RemapSpritePalettes:
     sep #$20
     .a8
@@ -415,7 +423,9 @@ Menu_RemapSpritePalettes:
     pha
     plb
 
-; Remaps the palette bits of the sprites in the OAM buffer for the menu.
+; Palette_SaveSprites, then moves the sprites of OAM entries 64-127 (oamBuffer+$100-$1FF) to the
+; menu's palettes: bit 15 of spritePaletteShift * 16 set -> palettes 0-3 become 4; clear -> palettes
+; 4-7 become 0. Expects DB = $7E. A/X/Y 16-bit on exit.
 Oam_RemapSpritePalettes:
     jsl Palette_SaveSprites
     rep #$30
@@ -460,7 +470,7 @@ Camera_SaveState:
     jsr Camera_BuildSavedState
     rtl
 
-; Far: saves the camera state and copies it to cameraSaveBackup.
+; Far: Camera_BuildSavedState, then copies its $100 bytes to cameraSaveBackup. RTL.
 Camera_SaveStateAndBackup:
     jsr Camera_BuildSavedState
     sep #$20
@@ -482,8 +492,10 @@ Camera_SaveStateAndBackup:
     plb
     rtl
 
-; Builds cameraSaveState from the event actor's screen position (centred:
-; -$80, -$70), aligned by $0A80/$0A90, plus the map id.
+; Builds cameraSaveState: cameraX1/Y1/X2/Y2 moved to centre eventTriggerActor (screen position
+; - $80/$70; an axis whose layerScrollState low nibble is 0 is not moved), wrapped at the layer
+; sizes; +8 = mapId, +10 = the actor's layerFlags; then for each of the 48 entityTable entries
+; (Entity_StorePosition for those with bit 7) its word +10 and byte +12 at +$70 + 3n. Restores DB.
 Camera_BuildSavedState:
     sep #$20
     .a8
@@ -606,7 +618,8 @@ Camera_BuildSavedState:
     plb
     rts
 
-; Stores an entity's tile position ($C80A,x) and facing from its actor ($C802,x).
+; Stores entity X's position from its actor (entityTable+2): word +10 = cell x (xPos / 16 & $7F)
+; | cell y << 8, and bit 3 of byte +12 = the actor's layerFlags bit 7. Y preserved.
 Entity_StorePosition:
     phy
     ldy a:.loword(entityTable+2),x
@@ -644,8 +657,8 @@ Entity_StorePosition:
     ply
     rts
 
-; Far: copies cameraSaveBackup back to cameraSaveState, sets mapId from it and
-; clears doorTargetY.
+; Far: copies the $100 bytes of cameraSaveBackup back to cameraSaveState, sets mapId from it and
+; clears doorTargetY (word). RTL.
 Camera_RestoreBackup:
     sep #$20
     .a8
@@ -670,7 +683,8 @@ Camera_RestoreBackup:
     plb
     rtl
 
-; Far: restores cameraX1/Y1/X2/Y2 and drawnX1/Y1/X2/Y2 from cameraSaveState.
+; Far: restores cameraX1/Y1/X2/Y2 from cameraSaveState and sets drawnX1/Y1/X2/Y2 to them rounded
+; down to 16. RTL.
 Camera_RestoreSaved:
     sep #$20
     .a8
@@ -703,9 +717,15 @@ Camera_RestoreSaved:
     plb
     rtl
 
-; Per-frame contact tests between the characters and the objects. Skipped
-; during map changes and party scripts; the $5C bit 7 mode uses C2:0015.
-; Entered with jsl (Field_MoveActors).
+; Per-frame contact pass between the characters and the objects/map. Sets contactHalfWidth/Height
+; to half of layer1PixelWidth/Height and clears contactEvent; returns at once during a map change
+; (mapChangeState bit 7 or 6) or a party script (partyScriptControl bit 7); objectSetupMode bit 7
+; hands over to Setup_UpdateContactsFar; eventFlags+1 bit 0 set also returns. Otherwise runs
+; Party_CheckCharacterContacts for X = 0, $200, $400 (contactCharacterBit starts at $11). If
+; eventState is 0 and a contact was recorded: eventTriggerActor = contactActor, eventOtherActor =
+; contactObject; for an object event (contactEvent < $8000) the object turns to face the character
+; and its x/y and z speeds are cleared; then Event_TriggerFar(contactEvent & $0FFF).
+; In: nothing (sets its own widths). Called with jsl (Field_MoveActors); RTL.
 Party_UpdateObjectContacts:
     rep #$20
     .a16
@@ -775,7 +795,12 @@ Party_UpdateObjectContacts:
 @done:
     rtl
 
-; Tests one character against the objects and the map (Party_StrikeMapTile).
+; Contact tests for character X. Skips a slot with slotState 0 or negative, displayFlags bit 7 or
+; status+1 bit 7. Normal map (mapEntityMode bit 7 clear): only a controlled character, tested with
+; Party_TestObjectContactNear against every active object in slots 3-11 on the same layer. Battle
+; map (bit 7 set): Party_StrikeMapTile when pendingRowFlags is 0 and the weapon box is nonzero,
+; then Party_TestObjectContact against objects 3-5 on the same layer (contactObjectBit = $11 shifted
+; per object). Ends by shifting contactCharacterBit left one. In: X = character slot offset; RTS.
 Party_CheckCharacterContacts:
     sep #$20
     .a8
@@ -858,8 +883,8 @@ Party_CheckCharacterContacts:
     asl z:contactCharacterBit
     rts
 
-; Tests a contact only when the actors are near each other. Falls into
-; Party_TestObjectContact.
+; Sets contactRange = 10 and branches to Party_TestObjectContactInRange (fixed range, normal map).
+; In: X = character, Y = object.
 Party_TestObjectContactNear:
     rep #$20
     .a16
@@ -867,8 +892,8 @@ Party_TestObjectContactNear:
     sta z:contactRange
     bra Party_TestObjectContactInRange
 
-; Tests the contact between a character and an object: distance, facing,
-; weapon boxes; latches the contact bits.
+; Contact test between character X and object Y: contactRange = (object shadowSize & 3) * 4 + 10,
+; then continues in Party_TestObjectContactInRange.
 Party_TestObjectContact:
     sep #$20
     .a8
@@ -881,7 +906,19 @@ Party_TestObjectContact:
     sta z:contactRange
     stz z:contactRange+1
 
-; Entry with the range already checked.
+; Measures the wrapped x/y distance (contactDistX/Y, side bits contactObjectSideX/Y) and the gaps
+; beyond the range (contactGapX = dx - contactRange, contactGapY = dy - 8, 0 when inside, capped at $80);
+; stores the side bits and gapX in the object at actors+80/82 (character 0), +83/85 (1), +86/88 (2).
+; A gap of $80 (or $18+ after the tests) clears the character's two bits in the object's actors+78.
+; Battle map: Combat_TestWeaponBoxes. Within $18: contact kind = object actors+63 bits 4-6:
+; $10 records the object event once when a controlled character comes near (Party_LatchContactBit,
+; low bit); touching (gaps < 8, aligned on the facing axis within 3) $20 records it once (high bit),
+; $30 when the two face each other and Party_TestFacingContact latches. A recorded event (contactEvent
+; = actors+62 & $0FFF, contactObject = Y, contactActor = X, only when none yet) returns; otherwise a
+; solid object (typeRecord+4 bit 7, both heights < $18) blocks the movement towards it in
+; moveOverride, or is pushed when actors+63 bit 7 allows it (not eventOtherActor, effectState bit 7
+; clear): both get the push direction in actors+58/59 and the object stores X in actors+91.
+; In: X = character, Y = object, contactRange; exits with A 8- or 16-bit; RTS.
 Party_TestObjectContactInRange:
     rep #$20
     .a16
@@ -1233,10 +1270,9 @@ Party_TestObjectContactInRange:
     sta a:.loword(actors+91),y
     rts
 
-; Tests whether character X faces object Y (facing +$10 against the signs of the
-; distances in $06/$07). Not facing: returns A = 1 (Z clear). Facing: sets carry and
-; falls into Party_LatchContactBit (latches the bit in the upper group, bits 3-5).
-; Returns normally on every path.
+; Tests whether character X faces object Y (facing against the signs in contactObjectSideX/Y).
+; Not facing: A = 1 (Z clear), RTS. Facing: sets carry and falls into Party_LatchContactBit
+; (latches the high bit of the pair, bits 3-5).
 Party_TestFacingContact:
     lda a:.loword(actors+Actor::facing),x
     bne @notFacing0
@@ -1264,12 +1300,10 @@ Party_TestFacingContact:
 @facing:
     sec
 
-; Latches character X's contact bit in object Y's +$4E. The character bit comes from
-; X's high byte (phx / pla / pla with 8-bit A leaves A = X >> 8 = 0, 2, 4; 0 -> 1),
-; shifted left 3 when carry is set. Out: A = 0 (Z set) when the bit was newly set,
-; nonzero (Z clear) when it was already set. Returns normally: the phx / pla / pla
-; pair only reads X, it does not drop the return address (an earlier comment said
-; it did; corrected by review-a from the code and the relocation agent's runtime check).
+; Latches character X's contact bit in object Y's actors+78: bit = X >> 8 (0, 2, 4; 0 becomes 1),
+; shifted left 3 when carry is set; also left in contactBitMask. phx / pla / pla only reads X's high
+; byte (stack balanced). Out: A = 0, Z set when the bit was newly set; A nonzero, Z clear when it was
+; already set. A 8-bit; RTS.
 Party_LatchContactBit:
     phx
     pla
@@ -1293,8 +1327,13 @@ Party_LatchContactBit:
 @done:
     rts
 
-; Tests actor X's weapon box ($C0/$C2) against actor Y's hurt box; on overlap
-; queues sound $80 and records the hit (pendingHits).
+; Battle-map weapon tests between character X and object Y (Collision_TestBoxOverlap, carry clear =
+; overlap), each at most once per strike via actors+90 (struckMask). Character's weapon box against
+; the object's weapon box: sound $80 (clash); against its hurt box: object pendingHits |= 1/2/4 for
+; character 0/1/2; against its guard box: sound $81. Then the object's weapon box against the
+; character's hurt box (character pendingHits |= 1/2/4 for object slot 3/4/5) and guard box (sound
+; $81), with contactObjectSideX/Y inverted meanwhile. Masks: contactObjectBit / contactCharacterBit,
+; low nibble for hits, high nibble for clash/guard. In: X = character, Y = object; RTS.
 Combat_TestWeaponBoxes:
     rep #$20
     .a16
@@ -1456,8 +1495,8 @@ Combat_TestWeaponBoxes:
     sta z:contactObjectSideX
     rts
 
-; Queues sound A for the actor's screen position unless a sound is queued
-; (queuedSound bit 7). Continues in Actor_ScreenXToPan.
+; Queues sound A unless one is already queued (queuedSound bit 7); when queued, tail-jumps (brl) to
+; Actor_ScreenXToPan for actor X. In: A 8-bit = sound id, X = actor; RTS.
 Field_QueueActorSoundIfIdle:
     bit z:queuedSound
     bmi @busy
@@ -1466,13 +1505,20 @@ Field_QueueActorSoundIfIdle:
 @busy:
     rts
 
-; Far: Field_QueueActorSoundIfIdle.
+; Far: Field_QueueActorSoundIfIdle. In: A = sound id, X = actor; RTL.
 Field_QueueActorSoundIfIdleFar:
     jsr Field_QueueActorSoundIfIdle
     rtl
 
-; Strikes the map tile under the character's weapon box: picks the test offset
-; by fieldFramePhase and marks the row for redraw (pendingRowFlags/Offset).
+; Strikes the map cell at one corner of character X's weapon box (actors+192 x/y offset bytes, +-8):
+; the corner follows fieldFramePhase & $0F (0: -8,-8; 1: +8,-8; 2: -8,+8; 3: no test, returns;
+; 4+: +8,+8). Layer from layerFlags bit 7 (map 7F:0000 / 7F:4000, tile data 7F:B800 / 7F:BC00,
+; pendingRowFlags = 1 / $80). Tile data byte 2 high nibble $C: breakable when its low nibble matches
+; the character's actors+104 (0-7 exact, 8: 1-2, 9: 3-4, A: 5+, B: 0-2); the cell becomes tile data
+; byte 3, pendingRowOffset = row y minus the layer's camera y, and sound $D8 + low nibble unless the
+; new tile is $C1. High nibble $F on a controlled character with no event yet: contactEvent = $8000 |
+; byte 3 << 4 | low nibble, contactActor = X, contactObject = 0. No break: pendingRowFlags = 0.
+; In: X = character; RTS.
 Party_StrikeMapTile:
     rep #$30
     .a16
