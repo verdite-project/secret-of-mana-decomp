@@ -234,3 +234,17 @@ ptrimm D3:FBED bank=DC
 # Fx register init table (C1:446F `ldx #imm / stx $02`, `lda #$DC / sta $04`, read as [$02] and
 # [$02],y at C1:447C-4484; tier-3 code, so the ptr24 rule does not see it).
 ptrimm C1:446F bank=DC
+# Shop_ShowMessage (C0:7E95): `lda #$D9 / sta textStreamPtr+2 / stx textStreamPtr`: X is a message
+# address in bank D9 (the shop messages D9:FE20-FEEC; data5 hand-off).
+ptrarg C0:7E95 X bank=D9
+# The other shop messages reach Shop_ShowMessage through `jmp`/`bra` chains the ptrarg walk does not
+# follow (C0:7AFA jmp; C0:7B0D/7B12/7B84/7B8B/7B90 bra to C0:7B7D -> jmp; C0:7B7A across the jsl to
+# D0:CF00, which keeps X; C0:7E43 jsr C0:7B81 = jmp Shop_ShowMessage).
+ptrimm C0:7AFA bank=D9
+ptrimm C0:7B0D bank=D9
+ptrimm C0:7B12 bank=D9
+ptrimm C0:7B7A bank=D9
+ptrimm C0:7B84 bank=D9
+ptrimm C0:7B8B bank=D9
+ptrimm C0:7B90 bank=D9
+ptrimm C0:7E43 bank=D9

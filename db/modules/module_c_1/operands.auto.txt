@@ -1,3 +1,12 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+C0:7AFA .loword(RingMenu_SettingStatusMasks+14)  # ptrimm, seeds.txt:243
+C0:7B0D .loword(RingMenu_SettingStatusMasks+27)  # ptrimm, seeds.txt:244
+C0:7B12 .loword(RingMenu_SettingStatusMasks+55)  # ptrimm, seeds.txt:245
+C0:7B7A .loword(RingMenu_SettingStatusMasks+83)  # ptrimm, seeds.txt:246
+C0:7B84 .loword(RingMenu_SettingStatusMasks+132)  # ptrimm, seeds.txt:247
+C0:7B8B .loword(RingMenu_SettingStatusMasks+163)  # ptrimm, seeds.txt:248
+C0:7B90 .loword(RingMenu_SettingStatusMasks+191)  # ptrimm, seeds.txt:249
+C0:7C37 .loword(RingMenu_SettingStatusMasks+108)  # ptrarg X of the call at C0:7C3A
 C0:7CAA .loword(Shop_Data+4)  # xptr X holds the address, used as the index of C0:7CAD
+C0:7E43 .loword(RingMenu_SettingStatusMasks+218)  # ptrimm, seeds.txt:250
