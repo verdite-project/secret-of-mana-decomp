@@ -69,6 +69,7 @@ struct Actor size=$200
   $CA 2 hurtBoxSize
   $CC 2 guardBoxOffset       # second body box: a weapon touching it does not hit (C2:0690, C2:062D)
   $CE 2 guardBoxSize
+  $D0 $28 effectPieces       # up to 10 sprite pieces of 4 bytes: x offset, y offset, OAM tile/attribute word; weapon pieces (Actor_BuildWeaponPieces, at most 10), damage digits (Effect_StartNumberPopup, 3), moved by Sprite_StepPieceMorph and Actor_StepSwingArc; drawn with X = actor | $E0D0 (Oam_AddPieces). Count in effectPieceCount (ctx2-a)
   $F8 2 paletteOffset        # palette row offset into spritePaletteShadow
   $FA 2 colorSetOffset       # offset in spritePaletteShadow of the 5 colours Actor_LoadColorSet writes
   $FC 2 effectScriptPtr      # position (bank $D1) of the effect animation script (Effect_StepScript)

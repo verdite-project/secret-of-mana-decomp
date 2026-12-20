@@ -81,13 +81,3 @@ C1:E581 .loword(actors+$A01)
 # of the record's second half, so the operand is the plain table base (ctx-a).
 C1:F047 .loword(actors)
 C1:F218 .loword(actors)
-# The index register holds a pointer here (a piece buffer, a tile stream entry, a DMA list), so
-# the operand is a plain offset, not a low-RAM variable (ctx-a).
-C1:FC50 $0000
-C1:FC56 $0002
-C1:FC5C $0008
-C1:FC62 $000A
-C1:FC68 $0010
-C1:FC6E $0012
-C1:FC74 $0018
-C1:FC7A $001A

@@ -32,3 +32,20 @@ C0:E911-C0:E9F4 D=DrawList
 C0:F1CF-C0:F8B3 scope=spriteFrame
 C0:F9F1-C0:FB8F scope=spriteFrame
 C0:FD07-C0:FD1F scope=spriteFrame
+# Actor_UpdateAnimation reads the animation script through the same [$00] pointer AnimScript_Run uses
+# (animScriptPtr, scope animScript) - ctx2-a.
+C0:F589-C0:F5F1 scope=animScript
+# The index register holds a pointer here (a piece buffer, a tile stream entry, a DMA list or a
+# bank-$7F buffer), so the operands are plain offsets (replaces ctx-a's numeric overrides; ctx2-a).
+C0:E64C-C0:E64F X=ptr
+C0:E670-C0:E673 X=ptr
+C0:E6A5-C0:E6A8 X=ptr
+C0:F29E-C0:F2A1 Y=ptr
+C0:F2C0-C0:F2C3 Y=ptr
+C0:F2EB-C0:F2EE Y=ptr
+C0:F67C-C0:F67F Y=ptr
+C0:F69A-C0:F69D Y=ptr
+C0:F6B2-C0:F6B5 Y=ptr
+C0:FAA5-C0:FAA8 Y=ptr
+C0:FAC7-C0:FACA Y=ptr
+C0:FAE6-C0:FAE9 Y=ptr

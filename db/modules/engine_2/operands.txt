@@ -20,9 +20,6 @@ C0:AAE5 .loword(Globe_ArcsinSineIndex)
 C0:AB44 .loword(Globe_ArcsinTable)
 C0:AB51 .loword(Globe_ArcsinTable)
 C0:AC18 .loword(FlatMap_NmiTrampoline)
-C0:AF56 $0021
-C0:AF5A $0030
-C0:AF5E $0031
 C0:AFA5 NMI_REQUEST_FRAME
 C0:B05F NMITIMEN_GAME
 C0:B064 NMI_REQUEST_WAIT

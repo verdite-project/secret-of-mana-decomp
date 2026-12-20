@@ -43,3 +43,28 @@ C2:B517-C2:B59D scope=triggerTiles
 # Tileset_Load is called from Map_LoadHeader with header byte 2 in $1C and byte 1 in $1B (scope
 # mapHeader, ctx-a).
 C2:A000-C2:A069 scope=mapHeader
+# Sprite_StartPieceMorph / Sprite_SetupPieceMorph are called from Actor_BuildWeaponPieces (C0:F41D) with
+# the actor in $14 and the weapon piece pointer in $10-$12 (scope spriteFrame, engine_3; ctx2-a).
+C2:A480-C2:A631 scope=spriteFrame
+# PaletteAnim_Setup is called from Map_LoadHeader (C0:C4BE) with header byte 1 in $1C (scope mapHeader,
+# engine_2; ctx2-a).
+C2:BC7E-C2:BCD9 scope=mapHeader
+# The index register holds a pointer here (a piece buffer, a tile stream entry, a DMA list or a
+# bank-$7F buffer), so the operands are plain offsets (replaces ctx-a's numeric overrides; ctx2-a).
+C2:ABB1-C2:ABB4 Y=ptr
+C2:ABB7-C2:ABBA Y=ptr
+C2:BFF3-C2:BFF6 Y=ptr
+C2:C42E-C2:C434 X=ptr
+C2:C437-C2:C43D X=ptr
+C2:C44C-C2:C44F X=ptr
+C2:C454-C2:C457 X=ptr
+C2:C45A-C2:C460 X=ptr
+C2:C462-C2:C465 X=ptr
+C2:C467-C2:C46A X=ptr
+C2:C46F-C2:C472 X=ptr
+C2:C475-C2:C47B X=ptr
+C2:C47D-C2:C480 X=ptr
+# Field_ResetState writes flightMode (7E:00E3, scope worldMap) - ctx2-a.
+C2:AA59-C2:AA5B scope=+worldMap
+# Field_ResetState sets the initial flight state (flightView, flightHeading, flightAltitude, flightX / flightY) - ctx2-a.
+C2:AA33-C2:AA4E scope=+worldMap
