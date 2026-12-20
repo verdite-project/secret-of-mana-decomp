@@ -652,7 +652,7 @@ World_ExpandMode7Tiles:
     ldx #$00
     txy
 @loc_C1F841:
-    lda f:data_C67D80,x
+    lda f:WorldMap_TileHighNibbles,x
     pha
     asl a
     asl a

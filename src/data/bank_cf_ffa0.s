@@ -6,4 +6,6 @@
 
 .segment "BANK_CF"
 
-    .incbin "rom/CFFFA0.bin"
+Multitap_Signature2:
+    .incbin "assets/misc/multitap_str2.bin"
+    .incbin "rom/CFFFD3.bin"

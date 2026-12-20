@@ -21,5 +21,7 @@ Gfx_WeaponTiles2:
 
 Pieces_Weapons:
     .incbin "assets/anim/pieces_d4.bin"
-    .res 532, $FF
-    .incbin "rom/D4FFCA.bin"
+    .res 530, $FF
+
+WeaponTrail_TileRows:
+    .incbin "assets/misc/weapon_trail_rows.bin"

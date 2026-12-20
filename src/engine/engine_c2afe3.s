@@ -1258,7 +1258,7 @@ data_C2B7DA:
     .byte $F8, $00, $8F, $FF
 
 World_MarkerTiles:
-    .incbin "rom/C2B8D6.bin"
+    .incbin "assets/gfx/sprites/unused_C2B8D6.bin"
 
 ; Steps the map palette animations every other frame (paletteAnimCount entries at
 ; 7E:D200, 16 bytes each). RTL.

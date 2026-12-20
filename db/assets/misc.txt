@@ -11,3 +11,27 @@ C8:0682    +$0040      {build}/assets/misc/tile_anim2_frames.bin  label=TileAnim
 C8:0800    +$04FE      {build}/assets/misc/palette_anim.bin       label=PaletteAnim_Data         note=palette animation: colour base, offsets by map, entry bytes, colour rows (PaletteAnim_Setup C2:BC7E)
 C6:46EA    +$0156      {build}/assets/misc/mode7_tables.bin       label=Mode7Scene_Sine          note=mode 7 scene sine table, 72 words + 3 (Mode7Scene_SetMatrix C6:44DB); globe gradient 192 bytes (C0:A841)
 C6:7600    +$0480      {build}/assets/misc/world_landing.bin      label=WorldMap_LandingBits     note=world map: landing bits, 1 per tile (WorldMap_TryLand C0:81B8); 256 destination records of 3 bytes (WorldMap_SetDestination C0:8223)
+D2:7E30    +$0040      {build}/assets/misc/hud_frame.bin          label=Hud_FrameRows            note=HUD frame: 3 rows of 10 tilemap words (Hud_DrawFrame C1:E228 copies each row), then 4 bytes nothing reads
+D2:C600    +$0080      {build}/assets/misc/hud_icon_tiles.bin     label=Hud_IconTiles            note=HUD icon tiles: 4 tile words per icon type (Hud_LoadIconForType C1:E6DA: index = type & 3, or type - $E9 for types >= $EC)
+C6:7400    +$01B0      {build}/assets/misc/bg3_picture.bin        label=Bg3Scene_PictureTiles    note=BG3 picture (Field_DrawBg3SceneColumn C0:A4EE): 12 rows of 24 tile bytes ($20 added, >= $80 = blank tile $20), 12 rows of 12 attribute bytes (two nibbles each)
+C0:907A    +$0011      {build}/assets/misc/world_arctan.bin       label=WorldMap_ArctanTable     note=17 heading bytes for slopes 0-16/16 (WorldMap_ArctanTable, read at C0:9067)
+C0:A0B2    +$020C      {build}/assets/misc/flammie_blocks.bin     label=WorldMap_FlammieFrames   note=Flammie sprite blocks and frame lists (WorldMap_FlammieFramePtrs C0:A082, WorldMap_PutSpriteBlock C0:9C2B)
+C0:A2EE    +$0174      {build}/assets/misc/overhead_blocks.bin    label=WorldMap_OverheadFrames  note=Flammie overhead view sprite blocks and frame lists (WorldMap_OverheadFramePtrs C0:A2BE)
+C6:7D40    +$0040      {build}/assets/misc/world_spots_tail.bin   label=Map_SpotsD00Tail         note=records 48-63 of Map_SpotsD00 (maps codec, C6:7C80): x, y, value word; Event_Trigger C1:E849 reads them for ids $D30-$D3F
+C6:7D80    +$0080      {build}/assets/misc/world_tile_nibbles.bin label=WorldMap_TileHighNibbles note=256 nibbles, one per mode 7 world tile, added as the high nibble of every pixel (C1:F83C)
+C7:FBA0    +$0030      {build}/assets/misc/mode7_scene_sprites.bin label=Mode7Scene_StripSprites  note=mode 7 scene sprites (Mode7Scene_BuildSprites C6:4285): 8 strips and 8 sprites, x byte + y word each
+D9:7DE0    +$01EF      {build}/assets/misc/setup_shapes.bin       label=Math_SineQuarterBytes    note=quarter-wave sine bytes, set-up object direction masks, collision boxes, OAM high-table bits, cell VRAM tiles
+DC:FE8A    +$00A0      {build}/assets/misc/fx_tables.bin          label=Fx_FieldSpawnIntervals   note=field particle spawn intervals (C1:48AD, by eventFlags+$F7 & 15, minus 1) and the 65-word quarter sine of Fx_Sine (C1:48D9)
+C2:8A71    +$0020      {build}/assets/misc/unused_dir_vectors.bin label=Unused_DirectionVectors  note=unused: 8 (dx, dy) word pairs, the 8 directions from +x turning toward +y (screen axes); no reader (object_4 file)
+C6:4A00    +$0D00      {build}/assets/misc/unused_c6_map0.bin     label=Unused_C6Map0            note=unused: 208 rows of 16 bytes, tile-map-like (every row ends in $51); no reader, no static reference, no coverage read
+C6:5723    +$03D0      {build}/assets/misc/unused_c6_map1.bin     label=Unused_C6Map1            note=unused: rows of 16 bytes, tile numbers counting down the columns ($10+row, $20+row, ...); no reader
+C6:5B41    +$01A4      {build}/assets/misc/unused_c6_map2.bin     label=Unused_C6Map2            note=unused: rows of 16 bytes, same form; no reader
+C6:5E00    +$00F1      {build}/assets/misc/unused_c6_map3.bin     label=Unused_C6Map3            note=unused: rows of 16 bytes, same form; no reader
+C6:5F70    +$00F1      {build}/assets/misc/unused_c6_map4.bin     label=Unused_C6Map4            note=unused: rows of 16 bytes, same form; no reader
+C6:6166    +$00F1      {build}/assets/misc/unused_c6_map5.bin     label=Unused_C6Map5            note=unused: rows of 16 bytes, same form; no reader
+C6:6356    +$00D1      {build}/assets/misc/unused_c6_map6.bin     label=Unused_C6Map6            note=unused: rows of 16 bytes, same form; no reader
+C6:65C7    +$00F1      {build}/assets/misc/unused_c6_map7.bin     label=Unused_C6Map7            note=unused: rows of 16 bytes, same form; no reader
+CF:FE53    +$001D      {build}/assets/misc/multitap_str0.bin      label=Multitap_Signature0      note=ASCII signature inside the multitap library (module_e_3), read by nothing
+CF:FED1    +$0059      {build}/assets/misc/multitap_str1.bin      label=Multitap_Signature1      note=ASCII signature inside the multitap library, read by nothing
+CF:FFA0    +$0033      {build}/assets/misc/multitap_str2.bin      label=Multitap_Signature2      note=ASCII signature at the end of bank CF, read by nothing
+D4:FFC8    +$0038      {build}/assets/misc/weapon_trail_rows.bin  label=WeaponTrail_TileRows     note=weapon trail tiles (WeaponTrail_LoadTiles C2:BF83): 7 rows of 8 tile bytes, row by trail kind and facing ($FFC8 + 8 * n)

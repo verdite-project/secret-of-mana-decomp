@@ -2320,9 +2320,9 @@ Field_UploadMarkerTiles:
     bcs @loc_C2D029
     ldy #$40B8
     sty a:VMADDL
-    ldy #.loword(data_D27FF0)
+    ldy #.loword(data_D27F00+240)
     sty a:A1TL7
-    lda #^data_D27FF0
+    lda #^(data_D27F00+240)
     sta a:A1B7
     ldy #$0010
     sty a:DASL7
@@ -2330,7 +2330,7 @@ Field_UploadMarkerTiles:
     sta a:MDMAEN
     ldy #$4140
     sty a:VMADDL
-    ldy #.loword(data_D28100)
+    ldy #.loword(data_D27F00+512)
     sty a:A1TL7
     ldy #$0010
     sty a:DASL7
@@ -2357,7 +2357,8 @@ Field_UploadMarkerTiles:
     rts
 
 Field_FlashTileGraphics:
-    .incbin "rom/C2D057.bin"
+    .incbin "assets/gfx/ui/field_flash_tiles.bin"
+    .byte $00, $00, $00, $F7, $F7, $94, $94, $94, $94
 
 ScriptedObj_Data:
     .incbin "assets/setup/actions_a.bin"

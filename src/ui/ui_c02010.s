@@ -157,7 +157,7 @@ Menu_LoadPalette:
     pha
     lda f:data_C7FBE0
     sta a:.loword(menuTilemap)
-    lda f:data_C7FBE1
+    lda f:data_C7FBE0+1
     sta a:.loword(menuTilemap+1)
     .i16
     ldx #$0000

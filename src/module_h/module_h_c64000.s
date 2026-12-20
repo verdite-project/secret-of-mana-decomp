@@ -384,7 +384,7 @@ Mode7Scene_BuildSprites:
     rep #$20
     .a16
 @loc_C642EA:
-    ldy #.loword(data_C7FBA0)
+    ldy #.loword(Mode7Scene_StripSprites)
     lda #$0008
     sta z:ram_7E0028
 @loc_C642F2:
@@ -433,7 +433,7 @@ Mode7Scene_BuildSprites:
     iny
     dec z:ram_7E0028
     bne @loc_C642F2
-    ldy #.loword(data_C7FBB8)
+    ldy #.loword(Mode7Scene_StripSprites+24)
     lda #$0008
     sta z:ram_7E0028
 @loc_C64354:

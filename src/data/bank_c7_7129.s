@@ -11,7 +11,7 @@
 .export data_C77259, data_C7725A, data_C77299, Text_MenuLabels, data_C776AF, data_C776D1
 .export data_C776E3, data_C776F5, data_C77765, data_C777C7, data_C777D1, data_C777E5, data_C77805
 .export Text_StatusScreen, data_C77BB7, BootProgram_Lz, BootData_Lz, data_C7C1C0, SetupFrames_C7
-.export data_C7FB00, data_C7FBA0, data_C7FBB8, data_C7FBE0, data_C7FBE1
+.export data_C7FB00, Mode7Scene_StripSprites, data_C7FBE0
 
     .incbin "rom/C77129.bin", $0, $C
 
@@ -116,19 +116,17 @@ data_C7C1C0:
 
 SetupFrames_C7:
     .incbin "assets/setup/frames_c7.bin"
-    .incbin "rom/C7FA22.bin", $0, $DE
+    .incbin "rom/C7FA22.bin"
 
 data_C7FB00:
-    .incbin "rom/C7FA22.bin", $DE, $A0
+    .incbin "assets/gfx/world/compass_tiles_C7FB00.bin"
 
-data_C7FBA0:
-    .incbin "rom/C7FA22.bin", $17E, $18
-
-data_C7FBB8:
-    .incbin "rom/C7FA22.bin", $196, $28
+Mode7Scene_StripSprites:
+    .incbin "assets/misc/mode7_scene_sprites.bin"
+    .incbin "rom/C7FBD0.bin"
 
 data_C7FBE0:
-    .incbin "rom/C7FA22.bin", $1BE, $1
+    .incbin "assets/gfx/ui/menu_colours_C7FBE0.bin"
 
-data_C7FBE1:
-    .incbin "rom/C7FA22.bin", $1BF, $41F
+data_C7FC00:
+    .incbin "assets/gfx/ui/menu_bg_C7FC00.bin"

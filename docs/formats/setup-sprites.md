@@ -61,7 +61,7 @@ script: bytes are read from `C1:(DB:F9A8[animScript]) + animPos`.
 | `17` | `sound n` | word | `ObjAnim_Sound` |
 | `19` | `bank b` | byte: frame bank | `ObjAnim_SetFrameBank` |
 | `1B` | `restart` | - | `ObjAnim_Restart` |
-| `1D` | `link_byte b` | byte | `ObjAnim_SetLinkedByte` |
+| `1D` | `link_byte b` | byte | `ObjAnim_SetLinkedReaction` |
 | `1F` | `link_place dx, dy` | 2 signed bytes | `ObjAnim_PlaceLinked` |
 | `21` | `link_step a, b` | 2 bytes | `ObjAnim_SetLinkedAnimStep` |
 | `23` | `link_speed x, y, n` | 3 bytes | `ObjAnim_SetLinkedSpeed` |
@@ -69,7 +69,7 @@ script: bytes are read from `C1:(DB:F9A8[animScript]) + animPos`.
 | `27` | `clear_bg` | - | `ObjAnim_ClearBgMap` |
 | `29` | `flicker` | - | `ObjAnim_StartFlicker` |
 | `2B` | `no_flicker` | - | `ObjAnim_StopFlicker` |
-| `2D` | `anim_cmd w` | word | `ObjAnim_RunAnimScriptCommand` |
+| `2D` | `anim_cmd w` | word | `ObjAnim_RunActorAnimCommand` |
 | `2F` | `screen_y w` | word | `ObjAnim_SetScreenY` |
 | `31` | `piece_offset w` | word | `ObjAnim_SetPieceOffset` |
 | `33` | `child_flags n, f, dx, dy` | 2 words, 2 signed bytes | `ObjAnim_SpawnChildWithFlags` |

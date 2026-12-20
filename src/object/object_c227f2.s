@@ -451,7 +451,7 @@ Math_SinQuarterTurn:
     .a16
     cmp #$00F6
     bcs @loc_C22AA2
-    lda f:data_D97DE0,x
+    lda f:Math_SineQuarterBytes,x
     rep #$20
     and #$00FF
     rts

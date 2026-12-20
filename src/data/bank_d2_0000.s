@@ -6,10 +6,9 @@
 
 .segment "BANK_D2"
 
-.export SpriteFrames_D2, data_D27E00, data_D27E02, data_D27E04, data_D27E06, data_D27E28
-.export data_D27E2A, data_D27E30, data_D27E70, data_D27F00, data_D27FF0, data_D28100, Gfx_MenuIcons
-.export data_D2C600, data_D2C602, data_D2C604, data_D2C606, RingMenu_IconColours, data_D2D080
-.export data_D2D480, data_D2D880, data_D2DB80, data_D2DBC0, Gfx_DialogueFont, Gfx_TitlePictureStream
+.export SpriteFrames_D2, data_D27E00, Hud_FrameRows, data_D27E70, data_D27F00, Gfx_MenuIcons
+.export Hud_IconTiles, RingMenu_IconColours, data_D2D080, data_D2D480, data_D2D880, data_D2DB80
+.export data_D2DBC0, Gfx_DialogueFont, Gfx_TitlePictureStream
 
 SpriteFrames_D2:
     .addr .loword(SpriteFrames_D2+2682)
@@ -261,13 +260,13 @@ SpriteFrames_D2:
     .addr .loword(SpriteFrames_D2+18436)
     .addr .loword(SpriteFrames_D2+18436)
     .addr .loword(SpriteFrames_D2+18436)
-    .addr .loword(data_D2FFFF)
-    .addr .loword(data_D2FFFF)
-    .addr .loword(data_D2FFFF)
-    .addr .loword(data_D2FFFF)
-    .addr .loword(data_D2FFFF)
-    .addr .loword(data_D2FFFF)
-    .addr .loword(data_D2FFFF)
+    .addr .loword(data_D2FDFE+513)
+    .addr .loword(data_D2FDFE+513)
+    .addr .loword(data_D2FDFE+513)
+    .addr .loword(data_D2FDFE+513)
+    .addr .loword(data_D2FDFE+513)
+    .addr .loword(data_D2FDFE+513)
+    .addr .loword(data_D2FDFE+513)
     .addr .loword(SpriteFrames_D2+7196)
     .addr .loword(SpriteFrames_D2+7223)
     .addr .loword(SpriteFrames_D2+7248)
@@ -517,13 +516,13 @@ SpriteFrames_D2:
     .addr .loword(SpriteFrames_D2+18602)
     .addr .loword(SpriteFrames_D2+18615)
     .addr .loword(SpriteFrames_D2+18622)
-    .addr .loword(data_D2FFFF)
-    .addr .loword(data_D2FFFF)
-    .addr .loword(data_D2FFFF)
-    .addr .loword(data_D2FFFF)
-    .addr .loword(data_D2FFFF)
-    .addr .loword(data_D2FFFF)
-    .addr .loword(data_D2FFFF)
+    .addr .loword(data_D2FDFE+513)
+    .addr .loword(data_D2FDFE+513)
+    .addr .loword(data_D2FDFE+513)
+    .addr .loword(data_D2FDFE+513)
+    .addr .loword(data_D2FDFE+513)
+    .addr .loword(data_D2FDFE+513)
+    .addr .loword(data_D2FDFE+513)
     .addr .loword(SpriteFrames_D2+12182)
     .addr .loword(SpriteFrames_D2+12203)
     .addr .loword(SpriteFrames_D2+12236)
@@ -773,13 +772,13 @@ SpriteFrames_D2:
     .addr .loword(SpriteFrames_D2+18786)
     .addr .loword(SpriteFrames_D2+18795)
     .addr .loword(SpriteFrames_D2+18802)
-    .addr .loword(data_D2FFFF)
-    .addr .loword(data_D2FFFF)
-    .addr .loword(data_D2FFFF)
-    .addr .loword(data_D2FFFF)
-    .addr .loword(data_D2FFFF)
-    .addr .loword(data_D2FFFF)
-    .addr .loword(data_D2FFFF)
+    .addr .loword(data_D2FDFE+513)
+    .addr .loword(data_D2FDFE+513)
+    .addr .loword(data_D2FDFE+513)
+    .addr .loword(data_D2FDFE+513)
+    .addr .loword(data_D2FDFE+513)
+    .addr .loword(data_D2FDFE+513)
+    .addr .loword(data_D2FDFE+513)
     .addr .loword(SpriteFrames_D2+18917)
     .addr .loword(SpriteFrames_D2+18942)
     .addr .loword(SpriteFrames_D2+18969)
@@ -1354,58 +1353,30 @@ SpriteFrames_D2:
     .addr .loword(SpriteFrames_D2+31891)
     .addr .loword(SpriteFrames_D2+31952)
     .incbin "assets/gfx/frames/D20000.bin", $A7A, $7292
-    .incbin "rom/D27D0C.bin", $0, $F4
+    .incbin "rom/D27D0C.bin"
 
 data_D27E00:
-    .incbin "rom/D27D0C.bin", $F4, $2
+    .incbin "assets/gfx/ui/hud_colours_D27E00.bin"
 
-data_D27E02:
-    .incbin "rom/D27D0C.bin", $F6, $2
-
-data_D27E04:
-    .incbin "rom/D27D0C.bin", $F8, $2
-
-data_D27E06:
-    .incbin "rom/D27D0C.bin", $FA, $22
-
-data_D27E28:
-    .incbin "rom/D27D0C.bin", $11C, $2
-
-data_D27E2A:
-    .incbin "rom/D27D0C.bin", $11E, $6
-
-data_D27E30:
-    .incbin "rom/D27D0C.bin", $124, $40
+Hud_FrameRows:
+    .incbin "assets/misc/hud_frame.bin"
 
 data_D27E70:
-    .incbin "rom/D27D0C.bin", $164, $90
+    .incbin "assets/gfx/ui/bg3_shift_tiles_D27E70.bin"
 
 data_D27F00:
-    .incbin "rom/D27D0C.bin", $1F4, $F0
-
-data_D27FF0:
-    .incbin "rom/D27D0C.bin", $2E4, $110
-
-data_D28100:
-    .incbin "rom/D27D0C.bin", $3F4, $29A
+    .incbin "assets/gfx/ui/bg3_tiles_D27F00.bin"
+    .incbin "rom/D28200.bin"
     .res 102, $FF
 
 Gfx_MenuIcons:
     .incbin "assets/gfx/ui/icons.bin"
 
-data_D2C600:
-    .incbin "rom/D2C600.bin", $0, $2
+Hud_IconTiles:
+    .incbin "assets/misc/hud_icon_tiles.bin"
 
-data_D2C602:
-    .incbin "rom/D2C600.bin", $2, $2
-
-data_D2C604:
-    .incbin "rom/D2C600.bin", $4, $2
-
-data_D2C606:
-    .incbin "rom/D2C600.bin", $6, $D0
-    .res 52, $00
-    .incbin "rom/D2C70A.bin"
+data_D2C680:
+    .incbin "assets/gfx/ui/unused_sprites_D2C680.bin"
 
 RingMenu_IconColours:
     .incbin "assets/gfx/ui/icon_colours_D2C900.bin"
@@ -1417,9 +1388,8 @@ data_D2D480:
     .incbin "assets/gfx/ui/D2D480_2bpp.bin"
 
 data_D2D880:
-    .incbin "assets/gfx/ui/D2D880_2bpp.bin"
-    .incbin "rom/D2DA40.bin"
-    .res 49, $00
+    .incbin "assets/gfx/ui/menu_tiles_D2D880.bin"
+    .res 48, $00
     .res 256, $FF
 
 data_D2DB80:
@@ -1432,11 +1402,12 @@ data_D2DBC0:
 
 Gfx_DialogueFont:
     .incbin "assets/gfx/ui/font_dialogue.bin"
-    .incbin "rom/D2DFE4.bin"
+
+data_D2DFE4:
+    .incbin "assets/gfx/ui/unused_font12_D2DFE4.bin"
 
 Gfx_TitlePictureStream:
     .incbin "assets/gfx/title/picture_stream.bin"
-    .incbin "rom/D2FDFE.bin", $0, $201
 
-data_D2FFFF:
-    .incbin "rom/D2FDFE.bin", $201, $1
+data_D2FDFE:
+    .incbin "assets/gfx/ui/unused_font12_D2FDFE.bin"

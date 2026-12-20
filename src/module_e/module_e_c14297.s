@@ -1159,7 +1159,7 @@ Fx_UpdateFieldEffect:
     dec a
     asl a
     tax
-    lda f:data_DCFE8A,x
+    lda f:Fx_FieldSpawnIntervals,x
     ldx a:.loword(fxFieldEffect)
     sta a:$010E,x
     cmp a:$010C,x
@@ -1220,7 +1220,7 @@ Fx_Sine:
 @loc_C1490C:
     asl a
     tax
-    lda f:data_DCFEA8,x
+    lda f:Fx_FieldSpawnIntervals+30,x
     asl z:$01
     bcc @loc_C14919
     ora #$FF00

@@ -131,7 +131,7 @@ not occur in the data (checked over every table entry of the 15 records, below).
 | `10` | `ActionOp_Call` | code | calls the routine (bank `$C2`) at once; it returns with `RTS` (e.g. `Mantis_SpawnHomingShot` `C2:3E7F`) |
 | `11` | `ActionOp_PokeField` | o, v | word at record + o = v (o is a record offset: a field such as `actionFlags`) |
 | `12` | `ActionOp_AnimCommand` | w | engine_3 animation command w >> 8 with operand w & `$FF` on actor `setupAnimCommandActor` (`Setup_RunAnimCommand`, nothing when that is negative) |
-| `13` | `ActionOp_LoadAttack` | w | attack entry w for the object (`Stub_Stats_LoadSpecialAttack`) |
+| `13` | `ActionOp_LoadAttack` | w | attack entry w for the object (`Stub_Stats_LoadAttackRecord`) |
 | `14` | `ActionOp_PlaySfx` | w | sound effect w (`Setup_PlaySfx`, X = `$0F`) |
 | `15` | `ActionOp_Goto` | addr | continue at addr (bank `$C2`); a shared tail of several scripts |
 | `FF` | - | - | end of the script |

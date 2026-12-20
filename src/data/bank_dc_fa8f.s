@@ -6,7 +6,7 @@
 
 .segment "BANK_DC"
 
-.export data_DCFC8E, data_DCFE8A, data_DCFEA8, data_DCFF80
+.export data_DCFC8E, Fx_FieldSpawnIntervals, data_DCFF80
 
     .incbin "rom/DCFA8F.bin"
     .res 36, $FF
@@ -15,11 +15,9 @@
 data_DCFC8E:
     .incbin "rom/DCFC05.bin", $89, $1FC
 
-data_DCFE8A:
-    .incbin "rom/DCFC05.bin", $285, $1E
-
-data_DCFEA8:
-    .incbin "rom/DCFC05.bin", $2A3, $D8
+Fx_FieldSpawnIntervals:
+    .incbin "assets/misc/fx_tables.bin"
+    .incbin "rom/DCFF2A.bin"
 
 data_DCFF80:
-    .incbin "rom/DCFC05.bin", $37B, $80
+    .incbin "assets/gfx/ui/credits_tiles_DCFF80.bin"

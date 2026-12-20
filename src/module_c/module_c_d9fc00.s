@@ -90,7 +90,7 @@ RingMenu_SineTerm:
 loc_D9FC74:
     sep #$20
     .a8
-    lda f:data_D97DE0,x
+    lda f:Math_SineQuarterBytes,x
     sta a:WRMPYA
     lda a:polarRadius
     sta a:WRMPYB

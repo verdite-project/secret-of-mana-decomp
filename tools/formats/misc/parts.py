@@ -2,9 +2,9 @@
 
 from setup.listing import Assembler
 
-from . import tables
+from . import screens, tables
 
-PARTS = [tables]
+PARTS = [tables] + screens.PARTS
 
 
 def file_names():

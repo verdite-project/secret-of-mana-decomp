@@ -7,11 +7,10 @@
 .segment "BANK_CC"
 
 .export data_CC0B5B, data_CC0B61, data_CC0B66, data_CC0B6F, MapPieces_Data_CC, Pal_Maps
-.export Map_TileGraphicsLists, MapPieces_Data_CC_Added, data_CCFD80, data_CCFD99, data_CCFF1A
-.export data_CCFFFF
+.export Map_TileGraphicsLists, MapPieces_Data_CC_Added, data_CCFD80
 
 data_CC0B5B:
-    .incbin "rom/CC0B5B.bin"
+    .incbin "assets/gfx/ui/credits_colours_CC0B5B.bin"
 
 data_CC0B61:
     .addr .loword(Credits_LoadFont)
@@ -114,13 +113,4 @@ MapPieces_Data_CC_Added:
     .incbin "assets/maps/pieces_CC_high.bin"
 
 data_CCFD80:
-    .incbin "rom/CCFD80.bin", $0, $19
-
-data_CCFD99:
-    .incbin "rom/CCFD80.bin", $19, $181
-
-data_CCFF1A:
-    .incbin "rom/CCFD80.bin", $19A, $E5
-
-data_CCFFFF:
-    .incbin "rom/CCFD80.bin", $27F, $1
+    .incbin "assets/gfx/ui/menu_char_colours_CCFD80.bin"
