@@ -6,23 +6,23 @@
 # start    end(exclusive)  path of the built binary
 C7:7C00    C7:B464         {build}/assets/lz/boot_program.lz  label=BootProgram_Lz
 C7:B480    C7:C1BD         {build}/assets/lz/boot_data.lz  label=BootData_Lz
-C7:C1C0    C7:C4F5         {build}/assets/lz/lz_C7C1C0.lz
-D8:77E0    D8:7D22         {build}/assets/lz/lz_D877E0.lz
-DA:B63A    DA:BC9C         {build}/assets/lz/lz_DAB63A.lz
-DA:BC9C    DA:C294         {build}/assets/lz/lz_DABC9C.lz
-DA:C294    DA:CEF6         {build}/assets/lz/lz_DAC294.lz
-DA:CEF6    DA:DA27         {build}/assets/lz/lz_DACEF6.lz
-DA:DA27    DA:E598         {build}/assets/lz/lz_DADA27.lz
-DA:E598    DA:F3C7         {build}/assets/lz/lz_DAE598.lz
-DB:0000    DB:0BE4         {build}/assets/lz/lz_DB0000.lz
-DB:8E86    DB:9B69         {build}/assets/lz/lz_DB8E86.lz
-DB:9B69    DB:A467         {build}/assets/lz/lz_DB9B69.lz
-DB:A467    DB:A683         {build}/assets/lz/lz_DBA467.lz
-DB:A683    DB:ADA1         {build}/assets/lz/lz_DBA683.lz
-DB:ADA1    DB:B31C         {build}/assets/lz/lz_DBADA1.lz
-DB:B31C    DB:BC2C         {build}/assets/lz/lz_DBB31C.lz
-DB:BC2C    DB:C64A         {build}/assets/lz/lz_DBBC2C.lz
-DB:C64A    DB:D1FA         {build}/assets/lz/lz_DBC64A.lz
-DB:D1FA    DB:D846         {build}/assets/lz/lz_DBD1FA.lz
-DC:E800    DC:F02F         {build}/assets/lz/lz_DCE800.lz
-DC:F240    DC:F7FA         {build}/assets/lz/lz_DCF240.lz
+C7:C1C0    C7:C4F5         {build}/assets/lz/lz_C7C1C0.lz  label=TitleFont_Lz
+D8:77E0    D8:7D22         {build}/assets/lz/lz_D877E0.lz  label=SetupGfx_Entry36
+DA:B63A    DA:BC9C         {build}/assets/lz/lz_DAB63A.lz  label=SetupGfx_Entry03
+DA:BC9C    DA:C294         {build}/assets/lz/lz_DABC9C.lz  label=SetupGfx_Entry04
+DA:C294    DA:CEF6         {build}/assets/lz/lz_DAC294.lz  label=SetupGfx_Entry01
+DA:CEF6    DA:DA27         {build}/assets/lz/lz_DACEF6.lz  label=SetupGfx_Entry02
+DA:DA27    DA:E598         {build}/assets/lz/lz_DADA27.lz  label=SetupGfx_Entry11
+DA:E598    DA:F3C7         {build}/assets/lz/lz_DAE598.lz  label=SetupGfx_Entry00
+DB:0000    DB:0BE4         {build}/assets/lz/lz_DB0000.lz  label=SetupGfx_Entry26
+DB:8E86    DB:9B69         {build}/assets/lz/lz_DB8E86.lz  label=SetupGfx_Entry07
+DB:9B69    DB:A467         {build}/assets/lz/lz_DB9B69.lz  label=SetupGfx_Entry06
+DB:A467    DB:A683         {build}/assets/lz/lz_DBA467.lz  label=SetupGfx_Entry09
+DB:A683    DB:ADA1         {build}/assets/lz/lz_DBA683.lz  label=SetupGfx_Entry10
+DB:ADA1    DB:B31C         {build}/assets/lz/lz_DBADA1.lz  label=SetupGfx_Entry28
+DB:B31C    DB:BC2C         {build}/assets/lz/lz_DBB31C.lz  label=SetupGfx_Entry29
+DB:BC2C    DB:C64A         {build}/assets/lz/lz_DBBC2C.lz  label=SetupGfx_Entry20
+DB:C64A    DB:D1FA         {build}/assets/lz/lz_DBC64A.lz  label=SetupGfx_Entry23
+DB:D1FA    DB:D846         {build}/assets/lz/lz_DBD1FA.lz  label=SetupGfx_Entry05
+DC:E800    DC:F02F         {build}/assets/lz/lz_DCE800.lz  label=TitleLogo_Lz
+DC:F240    DC:F7FA         {build}/assets/lz/lz_DCF240.lz  label=TitleFoliage_Lz

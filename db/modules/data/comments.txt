@@ -9,9 +9,8 @@ CC:0B61 head Step handlers by creditsStep (Credits_Update): font, clear, print, 
 CC:0B61 head Credits_LoadTiles.
 CC:0B6F head Handlers of the text codes $7C-$7F and of a glyph (Credits_PrintLine).
 C6:5700 head Sky layer columns, 16 bytes each: WorldMap_ScrollSky sets skyColumnSource = this + skyColumnIndex
-C6:5700 head * 16 (index 0-223, so C6:5700-64FF), WorldMap_UploadSkyColumns DMAs the column to VRAM. The misc
-C6:5700 head range Unused_C6Map1 (C6:5723) begins inside these rows, and Unused_C6Map0 is the second sky layer
-C6:5700 head (sky2ColumnSource); see docs/handoff/datanames.md.
+C6:5700 head * 16 (index 0-223, so C6:5700-64FF), WorldMap_UploadSkyColumns DMAs the column to VRAM. The second
+C6:5700 head sky layer is WorldMap_Sky2Columns (C6:4A00, sky2ColumnSource, index 0-159).
 D8:FD60 head 8 words: offsets from here into the ring entry words, the last $FFFF (Icons_LoadEntryWords,
 D8:FD60 head RingMenu_LoadRingEntries, RingMenu_LoadSpiritEntries, RingMenu_LoadSettingEntries, RingMenu_AddEntry).
 D8:FD70 head 7 words: address of the 6-entry spell group of each spirit in the ring entry words (RingMenu_CollectEntries).

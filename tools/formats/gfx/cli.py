@@ -8,6 +8,7 @@
                                           MATCH/MISMATCH per kind, and per range on failure
     python tools/formats/gfx/cli.py manifest   rewrite db/assets/gfx.txt
     python tools/formats/gfx/cli.py list       the range table with sizes
+    python tools/formats/gfx/cli.py labels     interior labels (none: tools/formats/codeclabels.py)
     python tools/formats/gfx/cli.py picture [OUT.png] [--gain N]
                                           decode the title picture (lossy, view only; N
                                           multiplies the brightness of the preview)
@@ -378,9 +379,15 @@ def cmd_picture(argv):
     return 0
 
 
+def cmd_labels(_argv):
+    sys.path.insert(0, os.path.dirname(HERE))
+    import codeclabels
+    return codeclabels.cli_labels("gfx")
+
+
 def main(argv):
     cmds = {"extract": cmd_extract, "build": cmd_build, "verify": cmd_verify, "manifest": cmd_manifest,
-            "list": cmd_list, "picture": cmd_picture}
+            "list": cmd_list, "picture": cmd_picture, "labels": cmd_labels}
     if len(argv) < 2 or argv[1] not in cmds:
         sys.stderr.write(__doc__)
         return 2

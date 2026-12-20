@@ -317,14 +317,27 @@ tables at `C0:A082` / `C0:A2BE` belong to `engine_1` and address the items by th
 offsets (written `WorldMap_FlammieFrames+N` by the generator), so moving an item that one of
 them names needs those tables to follow (not automatic yet).
 
+**World map sky layers** (`world_sky.txt`, data6; data4 had typed them as eight unused 16-column
+maps by shape). `WorldMap_ScrollSky` keeps one column index per layer and, when a new BG column
+comes into view, sets `skyColumnSource = C6:5700 + skyColumnIndex * 16` (index wraps at `$E0`)
+and `sky2ColumnSource = C6:4A00 + sky2ColumnIndex * 16` (wraps at `$A0`; `WorldMap_InitSkyColumns`
+starts both from the heading); `WorldMap_UploadSkyColumns` DMAs 16 bytes per column from bank
+`C6` with VRAM increment 32, so a row of the table is one column of 8 tilemap words, top to
+bottom.
+
+| Range | Label | Content |
+|---|---|---|
+| `C6:4A00-53FF` | `WorldMap_Sky2Columns` | second layer, 160 columns (every column ends in tile `$51`) |
+| `C6:5400-56FF` | `Unused_WorldMap_Sky2ExtraColumns` | 48 more columns of the same shape; past the wrap at `$A0`, read by nothing |
+| `C6:5700-64FF` | `WorldMap_SkyColumns` | first layer, 224 columns: clouds whose tile numbers count down the columns (`$10+row`, `$20+row`, ...), `$00` columns between them |
+| `C6:6500-66FF` | `Unused_WorldMap_SkyExtraColumns` | 32 more columns of clouds; past the wrap at `$E0`, read by nothing |
+
 **Unused, typed by shape** (no static reference, no coverage read, no computed index reaches
-them; `unused.txt`):
+them; `unused_v2.txt`, renamed from `unused.txt` when the sky layers left it):
 
 | Range | Label | Shape |
 |---|---|---|
 | `C2:8A71-8A90` | `Unused_DirectionVectors` | 8 (dx, dy) signed word pairs: (1,0) (1,1) (0,1) (-1,1) (-1,0) (-1,-1) (0,-1) (1,-1) (object_4's file; object_4 found no reader either) |
-| `C6:4A00-56FF` | `Unused_C6Map0` | 208 rows of 16 bytes, every row ending in `$51`: a tile map |
-| `C6:5723-5AF2`, `5B41-5CE4`, `5E00-5EF0`, `5F70-6060`, `6166-6256`, `6356-6426`, `65C7-66B7` | `Unused_C6Map1` ... `7` | rows of 16 bytes whose tile numbers count down the columns (`$10+row`, `$20+row`, ...): tile maps of column-ordered pictures; the `$00` runs between them stay generated fill |
 | `CF:FE53-FE6F`, `CF:FED1-FF29`, `CF:FFA0-FFD2` | `Multitap_Signature0-2` | ASCII signatures of the multitap (MULTI5) library in `module_e_3`; written as bytes with the text in a comment |
 
 ### Engine tables and text added by data5

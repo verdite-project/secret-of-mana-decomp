@@ -22,15 +22,11 @@ C6:7D80    +$0080      {build}/assets/misc/world_tile_nibbles.bin label=WorldMap
 C7:FBA0    +$0030      {build}/assets/misc/mode7_scene_sprites.bin label=Mode7Scene_StripSprites  note=mode 7 scene sprites (Mode7Scene_BuildSprites C6:4285): 8 strips and 8 sprites, x byte + y word each
 D9:7DE0    +$01EF      {build}/assets/misc/setup_shapes.bin       label=Math_SineQuarterBytes    note=quarter-wave sine bytes, set-up object direction masks, collision boxes, OAM high-table bits, cell VRAM tiles
 DC:FE8A    +$00A0      {build}/assets/misc/fx_tables.bin          label=Fx_FieldSpawnIntervals   note=field particle spawn intervals (C1:48AD, by eventFlags+$F7 & 15, minus 1) and the 65-word quarter sine of Fx_Sine (C1:48D9)
+C6:4A00    +$0A00      {build}/assets/misc/world_sky2_columns.bin label=WorldMap_Sky2Columns     note=second sky layer: 160 columns of 16 bytes (WorldMap_ScrollSky C0:8557: sky2ColumnSource = C6:4A00 + sky2ColumnIndex * 16, index 0-$9F; WorldMap_UploadSkyColumns C0:88B7 DMAs 16 bytes from bank C6 to VRAM, increment 32)
+C6:5400    +$0300      {build}/assets/misc/unused_sky2_columns.bin label=Unused_WorldMap_Sky2ExtraColumns note=unused: 48 more columns of the second sky layer's shape after column $9F; sky2ColumnIndex wraps at $A0 (WorldMap_ScrollSky, WorldMap_InitSkyColumns), so nothing reads them
+C6:5700    +$0E00      {build}/assets/misc/world_sky_columns.bin  label=WorldMap_SkyColumns      note=first sky layer: 224 columns of 16 bytes (WorldMap_ScrollSky C0:84D8: skyColumnSource = C6:5700 + skyColumnIndex * 16, index 0-$DF; WorldMap_UploadSkyColumns C0:88A0)
+C6:6500    +$0200      {build}/assets/misc/unused_sky_columns.bin label=Unused_WorldMap_SkyExtraColumns note=unused: 32 more columns of the first sky layer's shape after column $DF; skyColumnIndex wraps at $E0, so nothing reads them
 C2:8A71    +$0020      {build}/assets/misc/unused_dir_vectors.bin label=Unused_DirectionVectors  note=unused: 8 (dx, dy) word pairs, the 8 directions from +x turning toward +y (screen axes); no reader (object_4 file)
-C6:4A00    +$0D00      {build}/assets/misc/unused_c6_map0.bin     label=Unused_C6Map0            note=unused: 208 rows of 16 bytes, tile-map-like (every row ends in $51); no reader, no static reference, no coverage read
-C6:5723    +$03D0      {build}/assets/misc/unused_c6_map1.bin     label=Unused_C6Map1            note=unused: rows of 16 bytes, tile numbers counting down the columns ($10+row, $20+row, ...); no reader
-C6:5B41    +$01A4      {build}/assets/misc/unused_c6_map2.bin     label=Unused_C6Map2            note=unused: rows of 16 bytes, same form; no reader
-C6:5E00    +$00F1      {build}/assets/misc/unused_c6_map3.bin     label=Unused_C6Map3            note=unused: rows of 16 bytes, same form; no reader
-C6:5F70    +$00F1      {build}/assets/misc/unused_c6_map4.bin     label=Unused_C6Map4            note=unused: rows of 16 bytes, same form; no reader
-C6:6166    +$00F1      {build}/assets/misc/unused_c6_map5.bin     label=Unused_C6Map5            note=unused: rows of 16 bytes, same form; no reader
-C6:6356    +$00D1      {build}/assets/misc/unused_c6_map6.bin     label=Unused_C6Map6            note=unused: rows of 16 bytes, same form; no reader
-C6:65C7    +$00F1      {build}/assets/misc/unused_c6_map7.bin     label=Unused_C6Map7            note=unused: rows of 16 bytes, same form; no reader
 CF:FE53    +$001D      {build}/assets/misc/multitap_str0.bin      label=Multitap_Signature0      note=ASCII signature inside the multitap library (module_e_3), read by nothing
 CF:FED1    +$0059      {build}/assets/misc/multitap_str1.bin      label=Multitap_Signature1      note=ASCII signature inside the multitap library, read by nothing
 CF:FFA0    +$0033      {build}/assets/misc/multitap_str2.bin      label=Multitap_Signature2      note=ASCII signature at the end of bank CF, read by nothing

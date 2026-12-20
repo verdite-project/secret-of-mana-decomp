@@ -62,7 +62,7 @@ RING = TablePart("ring_messages.txt", "Ring menu tables and shop messages in ban
 ], {
     0xD9FE12: [
         (0xD9FE12, 0xD9FE20, "w", 7, "RingMenu_SettingStatusMasks", "by settings entry 0-6: status bits that disable it"),
-        (0xD9FE20, 0xD9FEF4, "tz", 0, "Shop_Messages", "9 messages, each address loaded as an immediate (ldx #$FExx) in module_c_1 before Shop_ShowMessage / Shop_ShowMessageNear"),
+        (0xD9FE20, 0xD9FEF4, "tz", 1, "Shop_Messages", "9 messages, each address loaded as an immediate (ldx #$FExx) in module_c_1 before Shop_ShowMessage / Shop_ShowMessageNear"),
         (0xD9FEF4, 0xD9FF08, "w", 10, "RingMenu_SpiritPulseColours", "10 colours (BGR555), one every third frame"),
     ],
 })

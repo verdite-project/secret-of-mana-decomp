@@ -78,6 +78,11 @@ class Writer:
         while a + 8 <= e:
             L.append("    .byte %s, %s   ; entry %d" % (hx(self.b(a)), hx(self.b(a + 1)), n))
             L.append("    .word %s, %s, %s" % (hx(self.w(a + 2), 4), hx(self.w(a + 4), 4), hx(self.w(a + 6), 4)))
+            # the source word points into a graphics blob (lz / gfx codec) in the bank of byte +0:
+            # reported as a pointer field so that it follows the blob when it moves or grows
+            # (the bank byte itself is not; a blob that changes bank needs it written by hand)
+            if self.w(a + 6) and 0xC0 <= self.b(a) <= 0xDF:
+                self.ptrfields.append((a + 2, self.b(a)))
             a += 8
             n += 1
         if a < e:
