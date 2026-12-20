@@ -65,8 +65,8 @@ Dialogue_BindWindowObject:
     sta a:$002B,x
     stz a:$0032,x
     lda #$017A
-    sta a:$009A,x
-    stz a:$009C,x
+    sta a:tileAnim2Count,x
+    stz a:layer1Width,x
     lda #$0001
     sta a:$009E,x
     sep #$20
@@ -1688,7 +1688,7 @@ Choice_Finish:
 Choice_ReadInput:
     sep #$10
     .i8
-    jsl sub_C08000
+    jsl Joy_PollFar
     rep #$10
     .i16
     ldx a:$A182

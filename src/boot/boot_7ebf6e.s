@@ -39,7 +39,7 @@ Ppu_InitQueue:
     lda #$0F
     sta a:$0000,x
     lda #$30
-    sta a:$0030,x
+    sta a:displaySettingByte,x
     lda #$E0
     sta a:$0032,x
     ldx #$0100

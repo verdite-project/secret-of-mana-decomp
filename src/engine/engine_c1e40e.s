@@ -598,18 +598,18 @@ Event_Trigger:
     tax
     lda f:Map_Doors,x
     and #$01FF
-    sta z:$DC
+    sta z:mapId
     lda f:data_C83001,x
     and #$00FF
     lsr a
-    sta z:$DE
+    sta z:doorTargetX
     lda f:data_C83002,x
-    sta z:$DF
+    sta z:doorTargetY
     sep #$20
     .a8
     lda #$40
     sta z:mapChangeState
-    stz z:$E8
+    stz z:mapChangeFlags
     brl @loc_C1E881
 @loc_C1E803:
     .a16
@@ -639,7 +639,7 @@ Event_Trigger:
     sep #$20
     .a8
     lda #$04
-    sta z:$E8
+    sta z:mapChangeFlags
     jsl sub_C1CBCB
 @loc_C1E837:
     brl @loc_C1E881
@@ -670,7 +670,7 @@ Event_Trigger:
     sta z:$FC
     lda f:data_C67C82,x
     sta a:$0110
-    jsl sub_C0BC01
+    jsl Map_RequestLoad
 @loc_C1E86E:
     brl @loc_C1E881
 @loc_C1E871:
@@ -744,7 +744,7 @@ Event_Update:
     sep #$30
     .a8
     .i8
-    lda z:$E2
+    lda z:screenEffects
     and #$01
     ora z:mapChangeState
     ora z:$52
@@ -752,7 +752,7 @@ Event_Update:
 @done:
     rts
 @loc_C1E8E0:
-    lda z:$E8
+    lda z:mapChangeFlags
     and #$04
     bne @done
     lda z:eventState
@@ -1002,7 +1002,7 @@ Event_OpRefreshObjects:
     rep #$10
     .i16
     ldx #$1600
-    bit z:$ED
+    bit z:mapEntityMode
     bpl @loc_C1EA6E
     ldx #$0A00
 @loc_C1EA6E:
@@ -1039,7 +1039,7 @@ sub_C1EA99:
     .a16
     inc z:eventScriptPtr
     sec
-    jsl sub_C0CAFF
+    jsl Map_RefreshLayersFar
     rts
 
 ; Opcode $0B: stores lastDoor in returnDoor.
@@ -1218,7 +1218,7 @@ Event_OpSystem:
     lda #$84
 @loc_C1EBA6:
     sta z:$E3
-    jsl sub_C0BC01
+    jsl Map_RequestLoad
     brl Event_OpEnd
 @loc_C1EBAF:
     bne @loc_C1EBB2
@@ -1236,7 +1236,7 @@ Event_OpSystem:
     .a8
     cmp #$07
     bne @loc_C1EBCB
-    jml sub_C08004
+    jml Reset_Entry
 @loc_C1EBCB:
     cmp #$0C
     bcs @loc_C1EBD4
@@ -1339,10 +1339,10 @@ Event_OpIncFlag:
 @loc_C1EC58:
     lda a:.loword(eventFlags),x
     bne @loc_C1EC4D
-    lda z:$ED
+    lda z:mapEntityMode
     bmi @loc_C1EC6F
     eor #$80
-    sta z:$ED
+    sta z:mapEntityMode
     stz z:controllerNewButtons
     stz z:controllerNewButtons+1
     stz z:controllerNewButtons+2
@@ -1457,7 +1457,7 @@ Event_OpPartyRemove:
     tax
     lda #$00
     sta z:controllerCharMask,x
-    jsl sub_C0BDBB
+    jsl Controller_ToggleCharacterFar
 @loc_C1ED32:
     jmp Hud_RebuildSynced
 
@@ -1474,17 +1474,17 @@ sub_C1ED35:
 @loc_C1ED44:
     bne @loc_C1ED56
     lda #$00
-    sta a:$1057
-    lda z:$E6
+    sta a:effectCounter
+    lda z:brightness
     sta a:$1058
     lda #$04
-    tsb z:$E2
+    tsb z:screenEffects
     bra @loc_C1EDC9
 @loc_C1ED56:
     cmp #$01
     bne @loc_C1ED61
     lda #$01
-    sta a:$1057
+    sta a:effectCounter
     bra @loc_C1EDC9
 @loc_C1ED61:
     cmp #$02
@@ -1516,7 +1516,7 @@ sub_C1ED35:
     pha
     jsl sub_C2C806
     pla
-    sta z:$2A
+    sta z:paletteAltSource
     rep #$20
     .a16
     .i8
@@ -1533,10 +1533,10 @@ sub_C1ED35:
     .a8
     cmp #$07
     bne @loc_C1EDBB
-    lda z:$2A
+    lda z:paletteAltSource
     beq @loc_C1EDC9
     ora #$80
-    sta z:$2A
+    sta z:paletteAltSource
 @loc_C1EDB4:
     rep #$20
     .a16
@@ -1548,7 +1548,7 @@ sub_C1ED35:
     cmp #$08
     bne @loc_C1EDC9
     lda #$08
-    tsb z:$E2
+    tsb z:screenEffects
     lda #EVENT_WAIT_SCREEN
     sta z:eventState
     bra @loc_C1EDB4
@@ -2121,7 +2121,7 @@ sub_C1F10E:
     lsr a
     sta z:$12
     clc
-    jsl sub_C0CAFF
+    jsl Map_RefreshLayersFar
     rts
 
 ; Opcode $42: jumps if event flag n is in a range.
@@ -2368,7 +2368,7 @@ Event_OpText:
     sta a:textStreamPtr+1
     lda z:eventScriptPtr+2
     sta a:textStreamPtr+2
-    lda z:$B8
+    lda z:mapHeaderFlags
     asl a
     rol a
     rol a
@@ -2389,7 +2389,7 @@ sub_C1F29C:
     pha
     plb
     lda #$10
-    trb z:$E2
+    trb z:screenEffects
     jsr sub_C1F2AC
     plb
     rtl
@@ -2499,7 +2499,7 @@ Event_WaitMovesDone:
     rep #$10
     .i16
     ldx #$1600
-    bit z:$ED
+    bit z:mapEntityMode
     bpl @loc_C1F35B
     ldx #$0A00
     bit z:$5C
@@ -2528,7 +2528,7 @@ Event_WaitMovesDone:
 
 ; Wait $86: until the screen request ($E2 bit 3) is served.
 Event_WaitScreenRequest:
-    lda z:$E2
+    lda z:screenEffects
     .a8
     bit #$08
     beq @loc_C1F382

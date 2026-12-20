@@ -925,7 +925,7 @@ RingMenu_ReadPad:
     rep #$30
     .a16
     .i16
-    jsl sub_C08000
+    jsl Joy_PollFar
     lda a:ringController
     and #$00FF
     asl a

@@ -1387,7 +1387,7 @@ sub_7E87DF:
     stz a:$0034
     ldx #$0020
     jsr Mem_Alloc
-    stx a:$0030
+    stx a:displaySettingByte
     plb
     plp
     pld
@@ -1539,13 +1539,13 @@ sub_7E88E7:
     sep #$20
     .a8
     lda #$78
-    sta a:$0056
+    sta a:fieldFramePhase
     lda #$1F
     sta a:$0059
     lda #$38
     sta a:$005C
     lda #$01
-    sta a:$005F
+    sta a:shakeOffsetY
     stz a:$0062
     rep #$20
     .a16
@@ -2421,7 +2421,7 @@ Dma_Init:
     ldx #$00C0
     jsr Mem_Alloc
     stx a:$006A
-    stz a:$006C
+    stz a:row1LengthA
     plb
     plp
     pld

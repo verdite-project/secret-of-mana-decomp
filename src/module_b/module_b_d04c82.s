@@ -114,7 +114,7 @@ Spell_HitTarget:
     lda a:.loword(actors+Actor::kindFlags),x
     bit #$30
     bne @skipCandidate
-    lda a:$00ED
+    lda a:mapEntityMode
     bpl @skipCandidate
     rep #$20
     .a16
@@ -211,7 +211,7 @@ Spell_GainMagicExp:
     sec
     sbc z:<skillLevel
     sta z:$AC
-    lda a:$00ED
+    lda a:mapEntityMode
     bmi @loc_D04DFA
     lsr z:$AC
 @loc_D04DFA:

@@ -216,7 +216,7 @@ Dma_Submit:
     sei
     rep #$20
     .a16
-    lda a:$006C
+    lda a:row1LengthA
     asl a
     clc
     adc a:$0066
@@ -225,7 +225,7 @@ Dma_Submit:
     sta a:$0000,x
     sep #$20
     .a8
-    inc a:$006C
+    inc a:row1LengthA
     plp
     bra @loc_7E915E
 @loc_7E9118:
@@ -283,7 +283,7 @@ Dma_Kick:
     sei
     ldx a:$0064
     beq @loc_7E9188
-    lda a:$006C
+    lda a:row1LengthA
     beq @loc_7E9188
     lda a:$0010
     bne @loc_7E9185
@@ -292,9 +292,9 @@ Dma_Kick:
 @loc_7E9185:
     jsr sub_7E91A2
 @loc_7E9188:
-    inc a:$008E
+    inc a:drawnY2
     plp
-    dec a:$008E
+    dec a:drawnY2
     plb
     plp
     pld
@@ -308,8 +308,8 @@ sub_7E9193:
     .i16
     sep #$20
     .a8
-    lda a:$006C
-    sta a:$006E
+    lda a:row1LengthA
+    sta a:row2LengthA
     plp
     pld
     rts
@@ -320,8 +320,8 @@ sub_7E91A2:
     rep #$30
     .a16
     .i16
-    lda a:$006C
-    sta a:$006E
+    lda a:row1LengthA
+    sta a:row2LengthA
     lda #$0107
     jsr Dma_RunQueue
     jsr Dma_ReleaseDone
@@ -346,7 +346,7 @@ Dma_RunQueue:
     rep #$20
     .a16
     pha
-    lda a:$006E
+    lda a:row2LengthA
     bne @loc_7E91D0
     jmp @loc_7E92E4
 @loc_7E91D0:
@@ -363,7 +363,7 @@ Dma_RunQueue:
     phd
     lda #$4300
     tcd
-    lda a:$006E
+    lda a:row2LengthA
     ldy a:$0066
 @loc_7E91ED:
     pha
@@ -485,7 +485,7 @@ Dma_RunQueue:
     bne @loc_7E92D5
     lda a:$0010
     bne @loc_7E92D5
-    dec a:$006E
+    dec a:row2LengthA
     lda #$00
     sta f:MDMAEN
     bra @loc_7E92D5
@@ -493,11 +493,11 @@ Dma_RunQueue:
     stz z:$05
     pla
     sec
-    sbc a:$006E
+    sbc a:row2LengthA
     .a16
     eor #$FFFF
     inc a
-    sta a:$006E
+    sta a:row2LengthA
     pld
     sep #$20
     .a8
@@ -532,7 +532,7 @@ Dma_ReleaseDone:
     plb
     rep #$20
     .a16
-    lda a:$006E
+    lda a:row2LengthA
     beq @loc_7E9347
     sta z:$01
     ldy a:$0066
@@ -555,21 +555,21 @@ Dma_ReleaseDone:
     iny
     dec z:$01
     bne @loc_7E9303
-    lda a:$006E
+    lda a:row2LengthA
     asl a
     rep #$20
     and #$00FF
     clc
     adc a:$0066
     tax
-    lda a:$006C
+    lda a:row1LengthA
     sec
-    sbc a:$006E
-    sta a:$006C
+    sbc a:row2LengthA
+    sta a:row1LengthA
     asl a
     ldy a:$0066
     jsr Util_Copy
-    stz a:$006E
+    stz a:row2LengthA
 @loc_7E9347:
     plb
     sep #$20
@@ -2128,7 +2128,7 @@ sub_7E9D1E:
     inx
     dec z:$0A
     bne @loc_7E9D60
-    sta a:$00C0,y
+    sta a:layer1PixelWidth,y
     iny
     ldx z:$04
     lda #$08
@@ -2139,7 +2139,7 @@ sub_7E9D1E:
     inx
     dec z:$0A
     bne @loc_7E9D73
-    sta a:$00C0,y
+    sta a:layer1PixelWidth,y
     clc
     rep #$20
     .a16

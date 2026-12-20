@@ -1676,7 +1676,7 @@ Fx_StartTargetBursts:
     ldx z:$02
     sta a:$001A,x
     lda #$0000
-    sta a:$002A,x
+    sta a:paletteAltSource,x
     lda #$3711
     sta a:$001C,x
     lda #$345A

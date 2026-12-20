@@ -2484,7 +2484,7 @@ Menu_StoreControllerConfig:
     ldx #$0003
 @loc_C76FAA:
     lda a:.loword(windowPreviewColour+1),x
-    sta z:$ED,x
+    sta z:mapEntityMode,x
     sta f:gold+2,x
     dex
     bne @loc_C76FAA
@@ -2496,7 +2496,7 @@ Menu_RevertControllerConfig:
     ldx #$0003
 @loc_C76FBA:
     lda a:.loword(textNameCopy+7),x
-    sta z:$ED,x
+    sta z:mapEntityMode,x
     dex
     bne @loc_C76FBA
 
@@ -2506,12 +2506,12 @@ Menu_BackupControllerConfig:
     .i16
     ldx #$0003
 @loc_C76FC5:
-    lda z:$ED,x
+    lda z:mapEntityMode,x
     sta a:.loword(windowPreviewColour+1),x
     sta a:.loword(textNameCopy+7),x
     .a8
     and #$03
-    sta z:$ED,x
+    sta z:mapEntityMode,x
     dex
     bne @loc_C76FC5
     rtl

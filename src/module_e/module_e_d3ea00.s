@@ -32,12 +32,12 @@ sub_D3EA04:
     plb
     rep #$20
     .a16
-    lda a:$002C,y
+    lda a:hdmaenShadow,y
     beq @loc_D3EA28
     phy
     jsl Fx_StartTargetBurstsFar
     plx
-    stz a:$002C,x
+    stz a:hdmaenShadow,x
     bra @loc_D3EA87
 @loc_D3EA28:
     sty z:$02
@@ -49,9 +49,9 @@ sub_D3EA04:
     ldx z:$02
     sta a:$001A,x
     lda #$0001
-    sta a:$002C,x
+    sta a:hdmaenShadow,x
     lda #$0000
-    sta a:$002A,x
+    sta a:paletteAltSource,x
     lda #$3711
     sta a:$001C,x
     lda #$345A
@@ -66,7 +66,7 @@ sub_D3EA04:
     ldx z:$06
     jsr sub_D3EB83
     lda z:$01
-    sta a:$0056,x
+    sta a:fieldFramePhase,x
     rep #$20
     .a16
     txa
@@ -706,7 +706,7 @@ sub_D3EE60:
     ldx z:$02
     sta a:$001A,x
     lda #$00F0
-    sta a:$002A,x
+    sta a:paletteAltSource,x
     lda #$3711
     sta a:$001C,x
     lda #$345A
@@ -1292,7 +1292,7 @@ sub_D3F22C:
     ldx z:$01
     sta a:$001A,x
     lda #$00EB
-    sta a:$002A,x
+    sta a:paletteAltSource,x
     lda #$3711
     sta a:$001C,x
     lda #$345A
@@ -1386,9 +1386,9 @@ sub_D3F287:
     bne @loc_D3F2C8
     ldx z:$05
     lda #$0001
-    sta a:$00E8,x
+    sta a:mapChangeFlags,x
     lda #$0010
-    sta a:$00E6,x
+    sta a:brightness,x
     tsc
     clc
     adc #$0008
@@ -1514,8 +1514,8 @@ sub_D3F398:
     tcs
     stx z:$07
     lda #$0005
-    sta a:$00E8,x
-    lda a:$00EA,x
+    sta a:mapChangeFlags,x
+    lda a:joypadPrevious+1,x
     sta z:$03
     inc a
     cmp #$0008
@@ -1526,36 +1526,36 @@ sub_D3F398:
     bcc @loc_D3F3DC
     sep #$20
     .a8
-    lda a:$00E2,x
+    lda a:screenEffects,x
     xba
     lda #$49
     rep #$20
     .a16
     jsl Fx_PlaySoundFar
     ldx z:$07
-    lda a:$00E6,x
+    lda a:brightness,x
     eor #$FFFF
     inc a
-    sta a:$00E6,x
+    sta a:brightness,x
     lda #$0000
 @loc_D3F3DC:
     sta a:nmiRequest,x
     lda #$0000
 @loc_D3F3E2:
-    sta a:$00EA,x
+    sta a:joypadPrevious+1,x
     lda a:nmiRequest,x
     cmp #$0002
     bcc @loc_D3F3F0
     jmp @loc_D3F473
 @loc_D3F3F0:
-    lda a:$00E4,x
+    lda a:fadeDelay,x
     sta z:$09
     clc
-    adc a:$00E6,x
-    sta a:$00E4,x
-    lda a:$00E0,x
+    adc a:brightness,x
+    sta a:fadeDelay,x
+    lda a:doorMode,x
     sta z:$0D
-    lda a:$00E2,x
+    lda a:screenEffects,x
     sta z:$0B
     lda #$001C
     sep #$20
@@ -1670,7 +1670,7 @@ sub_D3F4B3:
     tcd
     tcs
     stx z:$03
-    dec a:$00E8,x
+    dec a:mapChangeFlags,x
     bne @loc_D3F4C8
     jsr sub_D3F398
 @loc_D3F4C8:
@@ -2217,7 +2217,7 @@ sub_D3F835:
     ldx z:$02
     sta a:$001A,x
     lda #$0000
-    sta a:$002A,x
+    sta a:paletteAltSource,x
     lda #$3711
     sta a:$001C,x
     lda #$345A
@@ -2985,7 +2985,7 @@ sub_D3FD43:
     ldx z:$02
     sta a:$001A,x
     lda #$0000
-    sta a:$002A,x
+    sta a:paletteAltSource,x
     lda #$3711
     sta a:$001C,x
     lda #$345A

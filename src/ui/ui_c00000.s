@@ -275,7 +275,7 @@ Title_RunFileSelect:
     jsl sub_C2000F
     lda f:menuEntrance
     plp
-    jml sub_C0800C
+    jml Field_StartFromFileSelect
 @restartTitle:
     ; idle timeout: back to the title program
     plp

@@ -14,13 +14,13 @@ sub_C25FE0:
     lda #$00AE
     jsr sub_C21394
     inc a:$0094,x
-    stz a:$0096,x
+    stz a:tileAnimVram,x
     jsr sub_C26273
     ldx z:$87
-    lda a:$0096,x
+    lda a:tileAnimVram,x
     cmp #$0024
     bne @loc_C2600D
-    stz a:$0096,x
+    stz a:tileAnimVram,x
     inc a:$0094,x
     lda a:$0072,x
     jsr sub_C20C11
@@ -32,23 +32,23 @@ sub_C25FE0:
 
 sub_C2600F:
     ldx z:$87
-    lda a:$0096,x
+    lda a:tileAnimVram,x
     .a16
     cmp #$0018
     bcc @loc_C2602B
-    stz a:$0096,x
+    stz a:tileAnimVram,x
     inc a:$0094,x
     lda a:$0070,x
     ora #$0004
     sta a:$0070,x
-    stz a:$00A7,x
+    stz a:column2Vram+1,x
 @loc_C2602B:
     clc
     rts
 
 sub_C2602D:
     ldx z:$87
-    lda a:$0096,x
+    lda a:tileAnimVram,x
     .a16
     cmp #$0018
     bcc @loc_C26039
@@ -98,37 +98,37 @@ sub_C26059:
 sub_C26073:
     ldx z:$87
     jsr sub_C23A52
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     jsr sub_C208D9
     .a16
     cmp #$0003
     bcs @loc_C26094
-    lda a:$00AB,x
+    lda a:cameraY1+1,x
     asl a
     tax
     lda f:data_DCE27A,x
     ldx z:$87
-    cmp a:$00B0,x
+    cmp a:bg1ScrollX,x
     beq @loc_C26099
     rts
 @loc_C26094:
     cmp #$0004
     bcs @loc_C260A3
 @loc_C26099:
-    lda a:$00AB,x
+    lda a:cameraY1+1,x
     asl a
     tax
     lda f:data_DCE282,x
     rts
 @loc_C260A3:
-    lda a:$00AB,x
+    lda a:cameraY1+1,x
     asl a
     tax
     lda f:data_DCE28A,x
     rts
 
 sub_C260AD:
-    lda a:$00AB,x
+    lda a:cameraY1+1,x
     asl a
     tax
     lda f:data_DCE292,x
@@ -159,7 +159,7 @@ sub_C260C9:
 sub_C260CE:
     ldx z:$87
     jsr sub_C23A52
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     jsr sub_C208BC
     .a16
     cmp #$0002
@@ -168,7 +168,7 @@ sub_C260CE:
     jsr sub_C2300B
     bne @loc_C260F3
     ldx z:$87
-    lda a:$00AB,x
+    lda a:cameraY1+1,x
     asl a
     tax
     lda f:data_DCE27A,x
@@ -176,12 +176,12 @@ sub_C260CE:
     rts
 @loc_C260F3:
     ldx z:$87
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     jsr sub_C208BC
 @loc_C260FB:
     cmp #$0004
     bcs @loc_C26157
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     jsr sub_C23A63
     bcs @loc_C26157
     lda a:$0020,x
@@ -194,7 +194,7 @@ sub_C260CE:
     bcc @loc_C26157
     cmp #$00A0
     bcs @loc_C26157
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     xba
     asl a
     clc
@@ -212,7 +212,7 @@ sub_C260CE:
     beq @loc_C26157
     lda #$0002
     sta a:$007E,x
-    lda a:$00AB,x
+    lda a:cameraY1+1,x
     asl a
     tax
     lda f:data_DCE29A,x
@@ -269,7 +269,7 @@ sub_C2619A:
     lda a:joypadHeld,x
     bne @loc_C261AF
     jsr sub_C23A52
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     jsr sub_C208D9
     .a16
     cmp #$0004
@@ -301,7 +301,7 @@ sub_C261BA:
     rts
 
 sub_C261D0:
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     xba
     asl a
     clc
@@ -335,7 +335,7 @@ sub_C261D0:
     rts
 
 sub_C2620D:
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     xba
     asl a
     clc
@@ -368,7 +368,7 @@ sub_C26242:
     .a16
     lda #$0001
     sta a:$007E,x
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     xba
     asl a
     clc
@@ -393,7 +393,7 @@ sub_C26242:
     rts
 
 sub_C26273:
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     xba
     asl a
     clc
@@ -458,16 +458,16 @@ sub_C262C2:
     lda #$0002
     jsr sub_C2300B
     ldx z:$87
-    sta a:$00A9,x
+    sta a:cameraX1+1,x
     lda #$DFC2
     rts
 @loc_C262E9:
     ldx z:$87
     jsr sub_C23224
     ldx z:$87
-    sta a:$00A9,x
+    sta a:cameraX1+1,x
     jsr sub_C2091D
-    sta a:$00AB,x
+    sta a:cameraY1+1,x
     bit #$0001
     beq @loc_C26302
     lda #$DFBC
@@ -487,13 +487,13 @@ sub_C2630F:
     sta a:$007E,x
     jsr sub_C23224
     ldx z:$87
-    sta a:$00A9,x
+    sta a:cameraX1+1,x
     jsr sub_C2091D
-    sta a:$00AB,x
+    sta a:cameraY1+1,x
     .a16
     cmp #$0001
     bne @loc_C26341
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     jsr sub_C208BC
     cmp #$0003
     bcs @loc_C26341
@@ -545,7 +545,7 @@ sub_C2630F:
     cmp #$DFD4
     bne @loc_C263A3
     ldx z:$87
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     xba
     asl a
     clc
@@ -571,10 +571,10 @@ sub_C263AB:
 sub_C263AC:
     jsr sub_C23224
     ldx z:$87
-    sta a:$00A9,x
+    sta a:cameraX1+1,x
     jsr sub_C20941
     ldx z:$87
-    sta a:$00AB,x
+    sta a:cameraY1+1,x
     .a16
     lda #$0004
     sta z:$1A
@@ -605,16 +605,16 @@ sub_C263D4:
     asl a
     tax
     lda f:data_DCE2C3,x
-    sta a:$00B6,y
+    sta a:bg2ScrollY,y
     lda f:data_DCE2C5,x
-    sta a:$00B8,y
+    sta a:mapHeaderFlags,y
     lda z:$1A
     asl a
     tax
     lda f:data_DCE2DB,x
-    sta a:$00B0,y
+    sta a:bg1ScrollX,y
     lda f:data_DCE2E7,x
-    sta a:$00B2,y
+    sta a:bg1ScrollY,y
     lda z:$95
     sta a:$00BA,y
     inc z:$1A
@@ -650,29 +650,29 @@ sub_C26437:
     jsr sub_C21394
     lda #$0001
     sta a:$0000,x
-    sta a:$00B4,x
+    sta a:bg2ScrollX,x
 
 sub_C2644B:
     ldx z:$87
     jsr sub_C2649D
     ldx z:$87
-    lda a:$00B4,x
+    lda a:bg2ScrollX,x
     clc
     .a16
     adc #$0004
     cmp #$0050
     bcs @loc_C26466
-    sta a:$00B4,x
+    sta a:bg2ScrollX,x
     jsr sub_C264BE
     clc
     rts
 @loc_C26466:
     inc a:$0094,x
-    stz a:$0096,x
+    stz a:tileAnimVram,x
 
 sub_C2646C:
     ldx z:$87
-    lda a:$0096,x
+    lda a:tileAnimVram,x
     .a16
     cmp #$0050
     bcs @loc_C26480
@@ -688,12 +688,12 @@ sub_C26483:
     ldx z:$87
     jsr sub_C2649D
     ldx z:$87
-    lda a:$00B4,x
+    lda a:bg2ScrollX,x
     sec
     .a16
     sbc #$0004
     bmi @loc_C2649B
-    sta a:$00B4,x
+    sta a:bg2ScrollX,x
     jsr sub_C264BE
     clc
     rts
@@ -702,18 +702,18 @@ sub_C26483:
     rts
 
 sub_C2649D:
-    lda a:$00B0,x
+    lda a:bg1ScrollX,x
     clc
     .a16
     adc #$002A
-    sta a:$00B0,x
+    sta a:bg1ScrollX,x
     jsr sub_C22A60
     sta z:$95
     ldx z:$87
-    lda a:$00B2,x
+    lda a:bg1ScrollY,x
     clc
     adc #$0020
-    sta a:$00B2,x
+    sta a:bg1ScrollY,x
     jsr sub_C22A59
     sta z:$97
     rts
@@ -726,7 +726,7 @@ sub_C264BE:
     lda a:$0032,x
     sta z:$9B
     ldx z:$87
-    lda a:$00B4,x
+    lda a:bg2ScrollX,x
     sta z:$46
     lda z:$95
     sta z:$4E
@@ -734,10 +734,10 @@ sub_C264BE:
     lda z:$57
     ldx z:$87
     clc
-    adc a:$00B6,x
+    adc a:bg2ScrollY,x
     adc z:$99
     sta a:$002B,x
-    lda a:$00B4,x
+    lda a:bg2ScrollX,x
     sta z:$46
     lda z:$97
     sta z:$4E
@@ -745,7 +745,7 @@ sub_C264BE:
     lda z:$57
     ldx z:$87
     clc
-    adc a:$00B8,x
+    adc a:mapHeaderFlags,x
     adc z:$9B
     sta a:$0032,x
     rts
@@ -759,7 +759,7 @@ sub_C26501:
     ldx #$6610
     jsr sub_C20D53
     lda z:$87
-    sta a:$00B0,x
+    sta a:bg1ScrollX,x
     stz a:$007E,x
     lda #$0064
     jsl Stub_Stats_LoadSpecialAttack
@@ -767,12 +767,12 @@ sub_C26501:
 
 sub_C26520:
     jsr sub_C23A41
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     jsr sub_C208D9
     .a16
     cmp #$0006
     bcs @loc_C26538
-    lda a:$00AB,x
+    lda a:cameraY1+1,x
     asl a
     tax
     lda f:data_DCE314,x
@@ -780,7 +780,7 @@ sub_C26520:
 @loc_C26538:
     cmp #$0008
     bcc @loc_C26547
-    lda a:$00AB,x
+    lda a:cameraY1+1,x
     asl a
     tax
     lda f:data_DCE31C,x
@@ -945,7 +945,7 @@ sub_C26630:
     ldx z:$87
     jsr sub_C23CE8
     ldx z:$87
-    lda a:$00B0,x
+    lda a:bg1ScrollX,x
     tax
     lda a:$0094,x
     .a16
@@ -955,7 +955,7 @@ sub_C26630:
     sta z:$95
     lda a:$0032,x
     sta z:$97
-    lda a:$0088,x
+    lda a:drawnX1,x
     sta z:$99
     lda a:$0098,x
     and #$00C0
@@ -1017,15 +1017,15 @@ sub_C266A0:
     ldx #$6A11
     jsr sub_C20D53
     lda z:$95
-    sta a:$00B0,x
-    stz a:$00B2,x
+    sta a:bg1ScrollX,x
+    stz a:bg1ScrollY,x
     ldy #$3821
     ldx #$6A11
     jsr sub_C20D53
     lda z:$95
-    sta a:$00B0,x
+    sta a:bg1ScrollX,x
     lda #$0001
-    sta a:$00B2,x
+    sta a:bg1ScrollY,x
     lda z:$C7
     sta a:$0362
     rts
@@ -1053,7 +1053,7 @@ sub_C266EB:
     jsr sub_C2300B
     bne @loc_C26704
     ldx z:$87
-    lda a:$00AB,x
+    lda a:cameraY1+1,x
     asl a
     tax
     lda f:data_DCE356,x
@@ -1075,7 +1075,7 @@ sub_C26713:
     jsr sub_C2300B
     bne @loc_C2672C
     ldx z:$87
-    lda a:$00AB,x
+    lda a:cameraY1+1,x
     asl a
     tax
     lda f:data_DCE356,x
@@ -1098,7 +1098,7 @@ sub_C2673D:
     jsr sub_C2300B
     bne @loc_C26756
     ldx z:$87
-    lda a:$00AB,x
+    lda a:cameraY1+1,x
     asl a
     tax
     lda f:data_DCE356,x
@@ -1124,7 +1124,7 @@ sub_C26769:
     jsr sub_C2300B
     bne @loc_C26790
     ldx z:$87
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     xba
     asl a
     clc
@@ -1328,9 +1328,9 @@ sub_C26877:
     jsr sub_C22B2F
     ldx z:$87
     lda z:$56
-    sta a:$00C4,x
+    sta a:layer2PixelWidth,x
     lda z:$58
-    sta a:$00C6,x
+    sta a:layer2PixelHeight,x
     rts
 
 sub_C268FB:
@@ -1430,11 +1430,11 @@ sub_C26960:
     rts
 
 sub_C269B9:
-    lda a:$00C4,x
+    lda a:layer2PixelWidth,x
     clc
     adc a:$0064,x
     sta a:$0064,x
-    lda a:$00C6,x
+    lda a:layer2PixelHeight,x
     adc a:$0066,x
     sta a:$0066,x
     .a16
@@ -1443,16 +1443,16 @@ sub_C269B9:
     stz a:$0064,x
     lda #$0080
     sta a:$0066,x
-    stz a:$00C4,x
-    stz a:$00C6,x
+    stz a:layer2PixelWidth,x
+    stz a:layer2PixelHeight,x
 @loc_C269E0:
-    lda a:$00C4,x
+    lda a:layer2PixelWidth,x
     clc
     adc a:$0FC0
-    sta a:$00C4,x
-    lda a:$00C6,x
+    sta a:layer2PixelWidth,x
+    lda a:layer2PixelHeight,x
     adc a:$0FC2
-    sta a:$00C6,x
+    sta a:layer2PixelHeight,x
     jsr sub_C236FF
     rts
 
@@ -1463,7 +1463,7 @@ sub_C269F7:
     cmp #$0081
     bcs @loc_C26A0F
 @loc_C26A01:
-    stz a:$0090,x
+    stz a:tileAnimFlags,x
     stz a:$0064,x
     lda #$0080
     sta a:$0066,x
@@ -1493,16 +1493,16 @@ sub_C26A1D:
     lda #$014A
     jsr sub_C21394
     lda #.loword(sub_C26A98)
-    sta a:$0090,x
+    sta a:tileAnimFlags,x
 
 sub_C26A37:
     ldx z:$87
-    ldy a:$00B0,x
+    ldy a:bg1ScrollX,x
     lda a:$0094,y
     .a16
     cmp #$0006
     bcs @loc_C26A88
-    ldy a:$00B0,x
+    ldy a:bg1ScrollX,x
     lda a:$0098,y
     and #$0040
     sta z:$95
@@ -1512,10 +1512,10 @@ sub_C26A37:
     sta a:$0098,x
     sep #$20
     .a8
-    lda a:$0089,y
-    cmp a:$00B4,x
+    lda a:drawnX1+1,y
+    cmp a:bg2ScrollX,x
     beq @loc_C26A84
-    sta a:$00B4,x
+    sta a:bg2ScrollX,x
     .i16
     ldx #$0000
 @loc_C26A6A:
@@ -1549,8 +1549,8 @@ data_C26A8E:
 
 sub_C26A98:
     ldx z:$87
-    ldy a:$00B0,x
-    lda a:$00B2,x
+    ldy a:bg1ScrollX,x
+    lda a:bg1ScrollY,x
     asl a
     asl a
     tax
@@ -1579,7 +1579,7 @@ sub_C26A98:
     sep #$20
     .a8
     stz z:$A2
-    lda a:$0089,y
+    lda a:drawnX1+1,y
     sta z:$A1
     rep #$20
     .a16
@@ -1596,7 +1596,7 @@ sub_C26A98:
     sta a:$0066,x
     lda a:$000B,y
     sta a:$000B,x
-    lda a:$00B2,x
+    lda a:bg1ScrollY,x
     bne @loc_C26B09
     lda z:$9B
     clc
@@ -1625,7 +1625,7 @@ sub_C26B33:
     jsr sub_C2300B
     beq @loc_C26B4F
     ldx z:$87
-    lda a:$00AB,x
+    lda a:cameraY1+1,x
     asl a
     tax
     lda f:data_DCE3E0,x
@@ -1647,12 +1647,12 @@ sub_C26B63:
     jsr sub_C23A52
     lda a:$007E,x
     bne @loc_C26B8B
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     jsr sub_C208D9
     .a16
     cmp #$0004
     bcs @loc_C26B86
-    lda a:$00AB,x
+    lda a:cameraY1+1,x
     cmp #$0003
     beq @loc_C26B86
     asl a
@@ -1694,10 +1694,10 @@ sub_C26BAE:
     sta z:$95
     lda a:$0032,x
     sta z:$97
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     sta z:$9D
     stx z:$9F
-    lda a:$00AB,x
+    lda a:cameraY1+1,x
     asl a
     asl a
     tax
@@ -1722,9 +1722,9 @@ sub_C26BAE:
     lda z:$9B
     sta a:$0040,x
     lda z:$9D
-    sta a:$00A9,x
+    sta a:cameraX1+1,x
     lda z:$9F
-    sta a:$00B0,x
+    sta a:bg1ScrollX,x
 @loc_C26BFE:
     rts
 
@@ -1751,11 +1751,11 @@ sub_C26BFF:
     lda z:$99
     sta a:$0066,x
     lda z:$9B
-    sta a:$00B0,x
+    sta a:bg1ScrollX,x
     rts
 
 sub_C26C35:
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     xba
     asl a
     clc
@@ -1790,7 +1790,7 @@ sub_C26C35:
     rts
 
 sub_C26C77:
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     xba
     asl a
     clc
@@ -1837,13 +1837,13 @@ sub_C26CAB:
 
 sub_C26CC2:
     ldx z:$87
-    lda a:$0096,x
+    lda a:tileAnimVram,x
     .a16
     cmp #$0026
     rts
 
 sub_C26CCB:
-    lda a:$00C6,x
+    lda a:layer2PixelHeight,x
     clc
     adc a:$0066,x
     sta a:$0066,x
@@ -1857,10 +1857,10 @@ sub_C26CD9:
     rts
 
 sub_C26CE0:
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     jsr sub_C2091D
     ldx z:$87
-    sta a:$00AB,x
+    sta a:cameraY1+1,x
     asl a
     asl a
     asl a
@@ -1892,7 +1892,7 @@ sub_C26CE0:
     rts
 
 sub_C26D2F:
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     xba
     asl a
     clc
@@ -1940,11 +1940,11 @@ sub_C26D7D:
     .a16
     lda #$00E5
     jsr sub_C21394
-    stz a:$00B2,x
+    stz a:bg1ScrollY,x
     stz a:$0066,x
     lda #$0001
     sta a:$0000,x
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     xba
     asl a
     clc
@@ -1957,20 +1957,20 @@ sub_C26D7D:
     rep #$20
     .a16
     lda #.loword(sub_C23F4C)
-    sta a:$0090,x
+    sta a:tileAnimFlags,x
 
 sub_C26DAE:
     ldx z:$87
-    inc a:$00B2,x
-    lda a:$00B2,x
+    inc a:bg1ScrollY,x
+    lda a:bg1ScrollY,x
     .a16
     cmp #$0003
     bcs @loc_C26DDB
-    stz a:$00B2,x
-    lda a:$00A9,x
+    stz a:bg1ScrollY,x
+    lda a:cameraX1+1,x
     jsr sub_C20941
     ldx z:$87
-    sta a:$00AB,x
+    sta a:cameraY1+1,x
     lda #$0002
     sta z:$1A
     lda #$DC00
@@ -1993,7 +1993,7 @@ sub_C26DE7:
     ldy #$2909
     jsr sub_C20D53
     lda z:$95
-    sta a:$00B0,x
+    sta a:bg1ScrollX,x
     stz a:$007E,x
     rts
 
@@ -2007,17 +2007,17 @@ sub_C26DFB:
     beq @loc_C26E2F
     ldx z:$87
     jsr sub_C23A52
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     jsr sub_C208D9
     cmp #$0008
     bcs @loc_C26E25
-    lda a:$00AB,x
+    lda a:cameraY1+1,x
     asl a
     tax
     lda f:data_DCE461,x
     rts
 @loc_C26E25:
-    lda a:$00AB,x
+    lda a:cameraY1+1,x
     asl a
     tax
     lda f:data_DCE469,x
@@ -2035,7 +2035,7 @@ sub_C26DFB:
     jsr sub_C2300B
     beq @loc_C26E63
     ldx z:$87
-    lda a:$00AB,x
+    lda a:cameraY1+1,x
     asl a
     tax
     lda f:data_DCE479,x
@@ -2053,7 +2053,7 @@ sub_C26DFB:
     rts
 @loc_C26E67:
     ldx z:$87
-    lda a:$00AB,x
+    lda a:cameraY1+1,x
     asl a
     tax
     lda f:data_DCE481,x
@@ -2238,12 +2238,12 @@ sub_C26FAC:
     jsr sub_C21394
     lda #$0001
     sta a:$0000,x
-    stz a:$00B2,x
-    stz a:$00B4,x
+    stz a:bg1ScrollY,x
+    stz a:bg2ScrollX,x
 
 sub_C26FC3:
     ldx z:$87
-    ldy a:$00B0,x
+    ldy a:bg1ScrollX,x
     lda a:$0094,y
     .a16
     cmp #$0004

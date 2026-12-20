@@ -1700,8 +1700,8 @@ Screen_ReloadState:
     stz a:VTIMEH
     stz z:$E8
     jsr Map_SetBgRegisters
-    jsl sub_C0C45E
-    jsl sub_C0C9E6
+    jsl Map_ReloadTileGraphics
+    jsl Map_DrawFirstScreenFar
     jsl Hud_RebuildFar
     sep #$20
     bit z:$5C

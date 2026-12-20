@@ -281,7 +281,7 @@ AnimScript_Cmd3Byte:
     lda z:$0D
     and #$7F
     inc a
-    sta a:$105A
+    sta a:colourMathTimer
     lda #$10
     tsb z:$E2
     rtl
@@ -537,7 +537,7 @@ AnimScript_ExecCmd2Byte:
     cmp #$B6
     bcs @loc_C1D78D
     lda z:$0C
-    sta a:$1057
+    sta a:effectCounter
     lda z:$E6
     sta a:$1058
     lda #$04
@@ -892,7 +892,7 @@ Ai_RunAndApplyAction:
     lda #$80
     sta a:$E064,x
     stz a:$E085,x
-    jml sub_C0B287
+    jml Actor_StartAttackFar
 @loc_C1D9A7:
     lda a:$E067,x
     beq @loc_C1D9C3
