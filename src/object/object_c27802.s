@@ -20,7 +20,7 @@ sub_C27802:
     .a16
     lda #$0140
     clc
-    adc a:$0042,x
+    adc a:joypadHeld,x
     jsr sub_C21394
     lda #$0001
     sta a:$0000,x
@@ -64,7 +64,7 @@ sub_C2785D:
     bcs @loc_C2787E
     jsr sub_C278DC
     ldx z:$87
-    lda a:$0042,x
+    lda a:joypadHeld,x
     bne @loc_C27879
     jsr sub_C279E3
     bra @loc_C2787C
@@ -140,7 +140,7 @@ sub_C278DC:
     lda z:$6A
     ldx z:$87
     sta a:$00AB,x
-    lda a:$0042,x
+    lda a:joypadHeld,x
     bne @loc_C27918
     lda a:$00AB,x
     asl a
@@ -380,7 +380,7 @@ sub_C27AD0:
     .a16
     bit #$0080
     bne @loc_C27AF2
-    lda a:$1D04
+    lda a:dialogueRequests
     bit #$0020
     bne @loc_C27AF2
     lda a:$0072,x
@@ -429,7 +429,7 @@ sub_C27B0F:
     ldx z:$87
     sta a:$00A9,x
     jsr sub_C23372
-    lda a:$0042,x
+    lda a:joypadHeld,x
     sta z:$99
     .i16
     ldy #$1801
@@ -438,7 +438,7 @@ sub_C27B0F:
     lda z:$87
     sta a:$00B0,x
     lda z:$99
-    sta a:$0042,x
+    sta a:joypadHeld,x
     lda #$0001
     sta a:$0182,x
     stx z:$95
@@ -448,7 +448,7 @@ sub_C27B0F:
     lda z:$87
     sta a:$00B0,x
     lda z:$99
-    sta a:$0042,x
+    sta a:joypadHeld,x
     lda #$0001
     sta a:$0182,x
     stx z:$97
@@ -458,7 +458,7 @@ sub_C27B0F:
     lda z:$95
     sta a:$00B0,x
     lda z:$99
-    sta a:$0042,x
+    sta a:joypadHeld,x
     lda z:$87
     sta a:$00B2,x
     ldy #$2A29
@@ -467,7 +467,7 @@ sub_C27B0F:
     lda z:$97
     sta a:$00B0,x
     lda z:$99
-    sta a:$0042,x
+    sta a:joypadHeld,x
     lda z:$87
     sta a:$00B2,x
 
@@ -609,7 +609,7 @@ sub_C27C85:
 
 sub_C27C9D:
     ldx z:$87
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     tax
     jmp (.loword(data_C27CA7),x)
@@ -721,7 +721,7 @@ sub_C27D5B:
     jsr sub_C233BE
     lda #$002E
     ldx z:$87
-    jsl sub_C0006C
+    jsl Stub_Stats_LoadSpecialAttack
 @loc_C27D8B:
     ldx z:$87
     lda #$0001
@@ -738,7 +738,7 @@ sub_C27D5B:
     jsr sub_C233BE
     lda #$002E
     ldx z:$87
-    jsl sub_C0006C
+    jsl Stub_Stats_LoadSpecialAttack
     ldx z:$87
     rts
 
@@ -897,7 +897,7 @@ sub_C27F00:
     .a16
     lda a:$00B0,x
     sta z:$95
-    lda a:$0042,x
+    lda a:joypadHeld,x
     sta z:$97
     .i16
     ldy #$3901
@@ -908,15 +908,15 @@ sub_C27F00:
     lda z:$95
     sta a:$00B2,x
     lda z:$97
-    sta a:$0042,x
+    sta a:joypadHeld,x
     ldx z:$87
     ldy a:$00B0,x
-    lda a:$0042,y
+    lda a:joypadHeld,y
     tax
     lda f:sub_C28136,x
     and #$00FF
     ldx z:$87
-    jsl sub_C0003F
+    jsl Stub_Stats_InitMonster
     ldx z:$87
     lda a:$0096,x
     cmp #$003C
@@ -1057,8 +1057,8 @@ sub_C2801B:
     inc a:$0094,x
     sep #$20
     .a8
-    stz a:$0046,x
-    stz a:$0047,x
+    stz a:joypadHeld+4,x
+    stz a:joypadHeld+5,x
     stz a:$0074,x
     lda #$01
     sta a:$0010,x
@@ -1066,7 +1066,7 @@ sub_C2801B:
     .a16
     lda a:$00B0,x
     sta z:$95
-    lda a:$0042,x
+    lda a:joypadHeld,x
     sta z:$97
     .i16
     ldy #$3901
@@ -1077,15 +1077,15 @@ sub_C2801B:
     lda z:$95
     sta a:$00B2,x
     lda z:$97
-    sta a:$0042,x
+    sta a:joypadHeld,x
     ldx z:$87
     ldy a:$00B0,x
-    lda a:$0042,y
+    lda a:joypadHeld,y
     tax
     lda f:sub_C28136,x
     and #$00FF
     ldx z:$87
-    jsl sub_C0003F
+    jsl Stub_Stats_InitMonster
 
 sub_C2808B:
     ldx z:$87
@@ -1248,7 +1248,7 @@ sub_C28191:
 sub_C281A9:
     asl a
     sta z:$95
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     asl a
     asl a
@@ -1380,7 +1380,7 @@ sub_C2827D:
 sub_C28295:
     asl a
     sta z:$95
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     asl a
     clc
@@ -1423,7 +1423,7 @@ sub_C282C0:
     lda a:$00B0,x
     tax
     lda z:$46
-    jsl sub_C0006C
+    jsl Stub_Stats_LoadSpecialAttack
     ldx z:$87
     ldy a:$00A9,x
     lda a:$00B0,x
@@ -1677,7 +1677,7 @@ sub_C28471:
     sta a:$0062,x
     eor z:$C7
     inc a
-    sta a:$0045,x
+    sta a:joypadHeld+3,x
     lda z:$C7
     sta a:$0362
     lda a:$002B,x
@@ -1686,7 +1686,7 @@ sub_C28471:
     sec
     sbc #$0010
     sta z:$97
-    lda a:$0042,x
+    lda a:joypadHeld,x
     sta z:$99
     txa
     sta z:$9B
@@ -1699,7 +1699,7 @@ sub_C28471:
     lda z:$97
     sta a:$0032,x
     lda z:$99
-    sta a:$0042,x
+    sta a:joypadHeld,x
     lda z:$9B
     sta a:$00B6,x
     txa
@@ -1724,7 +1724,7 @@ sub_C284FC:
     clc
     rts
 @loc_C28510:
-    lda a:$0042,x
+    lda a:joypadHeld,x
     bne @loc_C28523
     lda a:$00B6,x
     .a16
@@ -1832,7 +1832,7 @@ sub_C285EB:
     jsr sub_C2325A
     ldx z:$87
     sta a:$00A9,x
-    lda a:$0042,x
+    lda a:joypadHeld,x
     bne @loc_C2861F
     .a16
     lda #$0003
@@ -1962,7 +1962,7 @@ sub_C286E4:
     lda f:data_C28746,x
     and #$00FF
     ldx z:$87
-    jsl sub_C0006C
+    jsl Stub_Stats_LoadSpecialAttack
     ldx z:$87
     lda a:$002B,x
     sta z:$95
@@ -2019,7 +2019,7 @@ sub_C2874A:
     rts
 
 sub_C2876C:
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     tax
     jmp (.loword(data_C28774),x)

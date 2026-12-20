@@ -2688,7 +2688,7 @@ sub_7EBE5B:
     inc a
     sta a:$0040,x
     inc a
-    sta a:$0042,x
+    sta a:joypadHeld,x
     inc a
     sta a:$0002,x
     inc a

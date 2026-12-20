@@ -525,7 +525,7 @@ sub_C08350:
     ldx #$07
 @loc_C08354:
     lda a:$835E,x
-    sta a:$0100,x
+    sta a:nmiVector,x
     dex
     bpl @loc_C08354
     rts

@@ -871,35 +871,35 @@ sub_C04D72:
     .a8
     lda #$80
     sta a:$E1FB,y
-    lda f:sub_C00000,x
+    lda f:Stub_Ui_Init,x
     sta a:$E1E0,y
-    lda f:sub_C00000+1,x
+    lda f:Stub_Ui_Init+1,x
     sta a:$E1E1,y
-    lda f:sub_C00000+2,x
+    lda f:Stub_Ui_Init+2,x
     sta a:$E1E2,y
-    lda f:sub_C00003,x
+    lda f:Stub_Dialogue_Update,x
     sta a:$E1E3,y
     sta a:$E1E8,y
     inc z:$BA
-    lda f:sub_C00000,x
+    lda f:Stub_Ui_Init,x
     beq @loc_C04DF6
     ldx z:$BA
     jsl sub_C06423
 @loc_C04DF6:
     ldx z:$B4
-    lda f:sub_C00000+1,x
+    lda f:Stub_Ui_Init+1,x
     beq @loc_C04E04
     ldx z:$BA
     jsl sub_C06423
 @loc_C04E04:
     ldx z:$B4
-    lda f:sub_C00000+2,x
+    lda f:Stub_Ui_Init+2,x
     beq @loc_C04E12
     ldx z:$BA
     jsl sub_C06423
 @loc_C04E12:
     ldx z:$B4
-    lda f:sub_C00003,x
+    lda f:Stub_Dialogue_Update,x
     clc
     adc #$80
     ldx z:$BA

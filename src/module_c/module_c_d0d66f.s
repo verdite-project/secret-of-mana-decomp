@@ -890,7 +890,7 @@ sub_D0DC74:
     sec
     sbc #$16
     sec
-    sbc f:$7E0045,x
+    sbc f:$7E0000+joypadHeld+3,x
     xba
     .i16
     ldy #$0120

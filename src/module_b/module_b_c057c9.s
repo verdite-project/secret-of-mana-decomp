@@ -14,8 +14,8 @@ sub_C057C9:
     sep #$20
     .a8
     lda #$01
-    sta a:$1D13
-    jsl sub_C00092
+    sta a:dialogueUpdating
+    jsl Jump_Dialogue_UpdateSingleLine
     phd
     phb
     php
@@ -32,7 +32,7 @@ sub_C057C9:
     jsr sub_C038A0
     lda z:$80
     bmi @loc_C057FA
-    lda a:$1D04
+    lda a:dialogueRequests
     bit #$01
     beq @loc_C057F4
     jmp @loc_C05828
@@ -63,7 +63,7 @@ sub_C057C9:
     bne @loc_C0581E
     jmp @loc_C058A1
 @loc_C0581E:
-    lda a:$1D12
+    lda a:dialogueRequestLog
     bit #$20
     bne @loc_C0582C
     jsr sub_C05BEA
@@ -136,7 +136,7 @@ sub_C057C9:
     pld
     rtl
 @loc_C058A1:
-    lda a:$1D12
+    lda a:dialogueRequestLog
     bit #$20
     beq @loc_C058AB
     jsr sub_C05BF8
@@ -692,7 +692,7 @@ sub_C05C06:
     rts
 
 sub_C05C2A:
-    lda f:sub_C00000,x
+    lda f:Stub_Ui_Init,x
     beq @loc_C05C37
     sta a:$FE00,y
     iny
@@ -940,7 +940,7 @@ sub_C05D46:
     sta z:$A2
     sta z:$A1
     sta z:$A3
-    jsl sub_C00098
+    jsl Jump_Dialogue_Reset
     plp
     plb
     pld

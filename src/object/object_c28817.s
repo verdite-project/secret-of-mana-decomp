@@ -55,7 +55,7 @@ sub_C2885F:
     .a16
     bit #$0080
     bne @loc_C28881
-    lda a:$1D04
+    lda a:dialogueRequests
     bit #$0020
     bne @loc_C28881
     ldx z:$87
@@ -202,7 +202,7 @@ sub_C28997:
     rts
 
 sub_C28999:
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     tax
     jmp (.loword(data_C289A1),x)
@@ -328,7 +328,7 @@ sub_C28B00:
     rts
 
 sub_C28B31:
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     tax
     jmp (.loword(data_C28B39),x)
@@ -475,7 +475,7 @@ sub_C28BF7:
     rts
 
 sub_C28C20:
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     tax
     jmp (.loword(data_C28C28),x)
@@ -1058,7 +1058,7 @@ sub_C290AC:
     stz a:$0096,x
     stz a:$00B0,x
     lda #$0072
-    jsl sub_C0006C
+    jsl Stub_Stats_LoadSpecialAttack
     ldx z:$87
     jsr sub_C290E4
 @loc_C290DF:
@@ -1110,7 +1110,7 @@ sub_C2910E:
     sta a:$00B6,x
     lda #$0071
     ldx z:$87
-    jsl sub_C0006C
+    jsl Stub_Stats_LoadSpecialAttack
     ldx z:$87
     jsr sub_C290E4
     ldx z:$87
@@ -1177,7 +1177,7 @@ sub_C291A4:
     rep #$20
     .a16
     lda #$006F
-    jsl sub_C0006C
+    jsl Stub_Stats_LoadSpecialAttack
     ldx z:$87
 @loc_C291D4:
     lda #$0028
@@ -1866,7 +1866,7 @@ sub_C2977B:
     .a16
     bit #$0080
     bne @loc_C2979D
-    lda a:$1D04
+    lda a:dialogueRequests
     bit #$0020
     bne @loc_C2979D
     ldx z:$87

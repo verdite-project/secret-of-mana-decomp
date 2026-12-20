@@ -727,7 +727,7 @@ sub_C126FB:
     pha
     plb
     pla
-    jsl sub_C00018
+    jsl Stub_Random_Next
     plb
     plp
     pld
@@ -797,7 +797,7 @@ sub_C1275A:
     pha
     plb
     pla
-    jsl sub_C00018
+    jsl Stub_Random_Next
     plb
     plp
     pld
@@ -859,7 +859,7 @@ sub_C1279F:
     pha
     plb
     pla
-    jsl sub_C00018
+    jsl Stub_Random_Next
     plb
     plp
     pld
@@ -2071,20 +2071,20 @@ sub_C12EEC:
     .a16
     lda #$00C0
     sta f:VTIMEL
-    lda f:$000100
+    lda f:nmiVector
     sta a:$822C
-    lda f:$000102
+    lda f:nmiVector+2
     sta a:$822E
     sep #$20
     .a8
     lda #$5C
-    sta f:$000100
+    sta f:nmiVector
     lda #$5E
-    sta f:$000101
+    sta f:nmiVector+1
     lda #$2F
-    sta f:$000102
+    sta f:nmiVector+2
     lda #$C1
-    sta f:$000103
+    sta f:nmiVector+3
     inc a:$822A
     lda f:RDNMI
     plb
@@ -2111,9 +2111,9 @@ sub_C12F33:
     rep #$20
     .a16
     lda a:$822C
-    sta f:$000100
+    sta f:nmiVector
     lda a:$822E
-    sta f:$000102
+    sta f:nmiVector+2
     sep #$20
     .a8
 @loc_C12F5A:

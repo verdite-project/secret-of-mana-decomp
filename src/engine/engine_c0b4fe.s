@@ -1051,7 +1051,7 @@ sub_C0BC0B:
     jsl sub_C1F29C
     sep #$20
     .a8
-    stz a:$1D04
+    stz a:dialogueRequests
     sep #$30
     .i8
     lda #$0F
@@ -1086,7 +1086,7 @@ sub_C0BC85:
     ldx #$07
 @loc_C0BC89:
     lda a:$BC93,x
-    sta a:$0100,x
+    sta a:nmiVector,x
     dex
     bpl @loc_C0BC89
     rts
@@ -1752,7 +1752,7 @@ sub_C0C0A8:
     lda z:$21
     sta a:TM
 @loc_C0C0D0:
-    lda a:$1D04
+    lda a:dialogueRequests
     bit #$20
     bne @loc_C0C0F0
     lda a:lastDoor
@@ -1897,12 +1897,12 @@ sub_C0C1E7:
     sep #$20
     .a8
     lda #$04
-    bit a:$1D04
+    bit a:dialogueRequests
     beq @loc_C0C1F4
-    jsl sub_C00006
+    jsl Stub_Dialogue_UploadVram
 @loc_C0C1F4:
     sep #$20
-    lda a:$1D04
+    lda a:dialogueRequests
     and #$20
     bne @loc_C0C1FE
 @loc_C0C1FD:

@@ -578,7 +578,7 @@ sub_C1032E:
     php
     rep #$20
     .a16
-    lda a:$0045,y
+    lda a:joypadHeld+3,y
     and #$00FF
     eor #$FFFF
     inc a
@@ -593,7 +593,7 @@ sub_C10343:
     php
     rep #$20
     .a16
-    lda a:$0045,x
+    lda a:joypadHeld+3,x
     and #$00FF
     eor #$FFFF
     inc a

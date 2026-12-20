@@ -18,7 +18,7 @@ sub_C9FD80:
     lda #$7D
     sta a:$A170
     lda #$01
-    sta f:$001D11
+    sta f:dialogueDmaFlags
     lda #$00
     xba
     lda a:$A161
@@ -40,16 +40,16 @@ sub_C9FD9D:
     rep #$20
     .a16
     lda #$4800
-    sta f:$001D06
+    sta f:dialogueTileVram
     lda #$0400
-    sta f:$001D08
+    sta f:dialogueTileSize
     lda #$0800
-    sta f:$001D1A
+    sta f:dialogueTilemapSize
     sep #$20
     .a8
-    lda f:$001D04
+    lda f:dialogueRequests
     ora #$07
-    sta f:$001D04
+    sta f:dialogueRequests
     ldx #$0002
     stx a:$A18F
     jsr sub_C9FF80
@@ -69,7 +69,7 @@ sub_C9FDDC:
     pha
     plb
     lda #$44
-    tsb a:$1D04
+    tsb a:dialogueRequests
     rep #$20
     .a16
     stz a:$003E
@@ -115,9 +115,9 @@ sub_C9FE17:
     sty a:$A173
     lda #$03
     sta a:$A20C
-    lda f:$001D04
+    lda f:dialogueRequests
     ora #$44
-    sta f:$001D04
+    sta f:dialogueRequests
     inc a:$A161
     rts
 
@@ -226,9 +226,9 @@ sub_C9FECD:
     bne @loc_C9FEFC
     jsr sub_C9FFCE
     jsr sub_C9FFB7
-    lda f:$001D04
+    lda f:dialogueRequests
     ora #$44
-    sta f:$001D04
+    sta f:dialogueRequests
 @loc_C9FEFC:
     pla
     cmp #$00
@@ -242,12 +242,12 @@ sub_C9FF05:
     stz a:$A161
     .a8
     lda #$00
-    sta f:$001D11
+    sta f:dialogueDmaFlags
     sta f:$000040
     rep #$20
     .a16
     lda #$0536
-    sta f:$001D1A
+    sta f:dialogueTilemapSize
     sep #$20
     .a8
     rts
@@ -285,10 +285,10 @@ sub_C9FF21:
     bne @loc_C9FF33
     sta a:$9400,y
     lda #$05
-    sta a:$1D11
-    lda f:$001D04
+    sta a:dialogueDmaFlags
+    lda f:dialogueRequests
     ora #$04
-    sta f:$001D04
+    sta f:dialogueRequests
     rep #$20
     .a16
     lda f:textStreamPtr
@@ -299,7 +299,7 @@ sub_C9FF21:
     .a8
     stz a:$A170
     lda #$04
-    sta f:$001D11
+    sta f:dialogueDmaFlags
     rts
 
 sub_C9FF80:

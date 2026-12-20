@@ -1561,7 +1561,7 @@ sub_C0EBB6:
     tya
     lsr a
     tay
-    lda f:$001D04
+    lda f:dialogueRequests
     bit #$0020
     bne @loc_C0EC85
     lda f:data_D27E00

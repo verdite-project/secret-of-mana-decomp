@@ -2234,7 +2234,7 @@ sub_C0E038:
     .a8
     phx
     lda a:$E03D,x
-    jsl sub_C0003F
+    jsl Stub_Stats_InitMonster
     rep #$10
     .i16
     plx

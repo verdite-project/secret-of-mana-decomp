@@ -393,7 +393,7 @@ sub_C20266:
 @loc_C2031F:
     ldx a:$0351
     beq @loc_C20357
-    lda a:$1D04
+    lda a:dialogueRequests
     bit #$0040
     bne @loc_C20357
     ldx #$01
@@ -1097,7 +1097,7 @@ sub_C207C7:
     sta z:$5E
     lda a:$0004,y
     sta z:$60
-    lda a:$0045,y
+    lda a:joypadHeld+3,y
     asl a
     sta z:$62
     phy
@@ -1187,7 +1187,7 @@ sub_C20855:
     sta z:$5E
     lda a:$0004,y
     sta z:$60
-    lda a:$0045,y
+    lda a:joypadHeld+3,y
     asl a
     sta z:$64
     sep #$20
@@ -1627,7 +1627,7 @@ sub_C20B50:
     ora a:controllerCharMask+2
     bit #$0080
     bne @loc_C20B89
-    lda a:$1D04
+    lda a:dialogueRequests
     bit #$0020
     bne @loc_C20B89
     ldx z:$87
@@ -1699,7 +1699,7 @@ sub_C20BCE:
     ora a:controllerCharMask+2
     bit #$0080
     bne @loc_C20C0F
-    lda a:$1D04
+    lda a:dialogueRequests
     bit #$0020
     bne @loc_C20C0F
     ldx z:$87
@@ -1996,7 +1996,7 @@ loc_C20DC7:
     lda f:eventFlags+255
     bit #$0001
     bne loc_C20E36
-    lda a:$1D04
+    lda a:dialogueRequests
     bit #$0040
     bne loc_C20E36
 @loc_C20E16:
@@ -2204,7 +2204,7 @@ sub_C20F59:
     ora a:$0034,x
     sta a:$0034,x
     lda #$C0
-    sta a:$0100,x
+    sta a:nmiVector,x
     rep #$20
     .a16
 @loc_C20F82:

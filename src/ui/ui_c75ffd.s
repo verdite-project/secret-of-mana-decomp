@@ -18,14 +18,14 @@ sub_C75FFD:
     sta a:$A20F
     jsl sub_C76FC2
     jsl sub_C76170
-    jsl sub_C02ACB
+    jsl Menu_DrawScreenFar
     jsr sub_C760C7
-    jsl sub_C02AFA
-    jsl sub_C02ACF
+    jsl Menu_UploadWindowPreviewFar
+    jsl Menu_HideAllSpritesFar
     jsr sub_C76081
     jsr sub_C76057
-    jsl sub_C02AD3
-    jsl sub_C02AC7
+    jsl Menu_UploadOamFar
+    jsl Menu_ClearTimersFar
     jsr sub_C7602B
     rtl
 
@@ -138,7 +138,7 @@ sub_C760BA:
 
 sub_C760C7:
     jsr sub_C76125
-    jsl sub_C02AFE
+    jsl Menu_WidenTilesFar
     jsr sub_C760D7
     .a8
     lda #$80
@@ -378,7 +378,7 @@ sub_C76256:
     .a8
     lda #$06
     tsb a:$A20A
-    jsl sub_C02AF2
+    jsl Ui_PlayCursorSoundFar
     rtl
 
 sub_C7626A:
@@ -414,7 +414,7 @@ sub_C76292:
     beq @loc_C762A4
     sta a:$A1D1,y
     jsr sub_C762B8
-    jsl sub_C02AF2
+    jsl Ui_PlayCursorSoundFar
 @loc_C762A4:
     rtl
 
@@ -426,7 +426,7 @@ sub_C762A5:
     beq @loc_C762B7
     sta a:$A1D1,y
     jsr sub_C762B8
-    jsl sub_C02AF2
+    jsl Ui_PlayCursorSoundFar
 @loc_C762B7:
     rtl
 
@@ -479,9 +479,9 @@ sub_C76304:
     sta a:$A20F
 
 loc_C76309:
-    jsl sub_C02ACB
-    jsl sub_C029A5
-    jsl sub_C02ACF
+    jsl Menu_DrawScreenFar
+    jsl Menu_DrawCharacterName
+    jsl Menu_HideAllSpritesFar
     jsl sub_C7595C
     lda a:$A20F
     .a8
@@ -494,8 +494,8 @@ loc_C76309:
     jsr sub_C77019
     jsr sub_C765B4
 @loc_C7632E:
-    jsl sub_C02AE3
-    jsl sub_C02AC7
+    jsl Menu_RedrawLayoutFar
+    jsl Menu_ClearTimersFar
     lda #$08
     trb a:$A212
     rtl
@@ -505,16 +505,16 @@ sub_C7633C:
     lda #$08
     sta a:$A20F
     jsr sub_C76B55
-    jsl sub_C02ACB
+    jsl Menu_DrawScreenFar
     jsr sub_C75DF9
     jsr sub_C76ADF
     jsr sub_C766E1
     jsr sub_C76890
-    jsl sub_C02ACF
+    jsl Menu_HideAllSpritesFar
     jsr sub_C76AD2
     jsr sub_C76367
-    jsl sub_C02AD3
-    jsl sub_C02AC7
+    jsl Menu_UploadOamFar
+    jsl Menu_ClearTimersFar
     rtl
 
 sub_C76367:
@@ -775,7 +775,7 @@ sub_C76512:
     sta a:$A171
     plx
     jsr sub_C75D9A
-    jsl sub_C02AE3
+    jsl Menu_RedrawLayoutFar
     lda a:$A202
     pha
     lda #$06
@@ -898,7 +898,7 @@ sub_C76619:
     pha
     rep #$20
     .a16
-    lda f:$0019FE
+    lda f:menuCharacter
     and #$00FF
     xba
     asl a
@@ -956,7 +956,7 @@ sub_C76679:
     stx a:$A171
 
 loc_C76680:
-    lda f:$0019FE
+    lda f:menuCharacter
     rep #$20
     .a16
     xba
@@ -997,7 +997,7 @@ loc_C76680:
 sub_C766BF:
     rep #$20
     .a16
-    lda f:$0019FE
+    lda f:menuCharacter
     and #$00FF
     xba
     asl a
@@ -1167,7 +1167,7 @@ sub_C767E6:
     lda f:$7EA1C7
     pha
     sta a:VMADDL
-    lda a:$19FE
+    lda a:menuCharacter
     and #$00FF
     clc
     adc #$0003
@@ -1201,8 +1201,8 @@ sub_C7681F:
     pla
     beq @loc_C7684C
     asl a
-    sta f:$7EA173
-    lda a:$19FE
+    sta f:uiScratch
+    lda a:menuCharacter
     .a16
     and #$00FF
     clc
@@ -1211,7 +1211,7 @@ sub_C7681F:
     asl a
     asl a
     clc
-    adc f:$7EA173
+    adc f:uiScratch
     clc
     adc #$2030
     sta a:VMDATAL
@@ -1224,7 +1224,7 @@ sub_C7684D:
     lda #$00
     pha
     plb
-    lda f:$7EA175
+    lda f:uiLoopCount
     cmp #$05
     beq @loc_C76872
     cmp #$07
@@ -1325,7 +1325,7 @@ sub_C768E7:
     tya
     asl a
     tax
-    lda f:data_C033D0,x
+    lda f:Menu_StatusTextPointers,x
     tay
     plx
     sep #$20
@@ -1405,7 +1405,7 @@ sub_C76978:
     .i16
     ldy #$7B53
     jsr sub_C76ABE
-    jsl sub_C029FC
+    jsl Event_CountFlagsEqualOne
     jsr sub_C76986
     rts
 
@@ -1479,7 +1479,7 @@ sub_C769C2:
     rts
 
 sub_C769F8:
-    lda f:$0019FE
+    lda f:menuCharacter
     beq @loc_C76A2B
     .a8
     lda #$04
@@ -1532,7 +1532,7 @@ sub_C76A4F:
     jsr sub_C759E0
     lda #$00
     xba
-    lda f:$0019FE
+    lda f:menuCharacter
     asl a
     asl a
     sta a:$A173
@@ -1577,7 +1577,7 @@ sub_C76A7B:
 sub_C76A95:
     rep #$20
     .a16
-    lda f:$0019FE
+    lda f:menuCharacter
     and #$00FF
     xba
     asl a
@@ -1588,7 +1588,7 @@ sub_C76A95:
 
 sub_C76AA4:
     phx
-    lda f:$0019FE
+    lda f:menuCharacter
     xba
     .a16
     and #$FF00
@@ -1629,7 +1629,7 @@ sub_C76AD2:
     .a8
     lda #$00
     xba
-    lda f:$0019FE
+    lda f:menuCharacter
     asl a
     tax
     jsr (.loword(data_C76BDD),x)
@@ -1662,7 +1662,7 @@ sub_C76ADF:
 @loc_C76B1C:
     sep #$20
     .a8
-    jsl sub_C02AD7
+    jsl Menu_UploadTilemapFar
     rts
 
 sub_C76B23:
@@ -1729,7 +1729,7 @@ sub_C76B55:
     stx a:$A191
     ldx #$6180
     stx a:$A18C
-    jsl sub_C02ADF
+    jsl Menu_UploadTilesFar
     rts
 
 sub_C76B96:
@@ -1804,15 +1804,15 @@ sub_C76BE3:
     sta a:$A20F
     lda #$00
     xba
-    lda f:$0019FE
+    lda f:menuCharacter
     sta a:$A22B
     tax
     lda a:$A257,x
     sta a:$A136
-    jsl sub_C02ACB
+    jsl Menu_DrawScreenFar
     jsr sub_C76C58
-    jsl sub_C02AD7
-    jsl sub_C02ACF
+    jsl Menu_UploadTilemapFar
+    jsl Menu_HideAllSpritesFar
     jsr sub_C75DF9
     lda a:$A15A
     sta a:$A175
@@ -1829,8 +1829,8 @@ sub_C76BE3:
     jsl sub_C76C45
     jsl sub_C7503D
     jsl sub_C75217
-    jsl sub_C02AD3
-    jsl sub_C02AC7
+    jsl Menu_UploadOamFar
+    jsl Menu_ClearTimersFar
     lda #$0A
     sta a:$A19F
     lda #$20
@@ -1885,7 +1885,7 @@ sub_C76C58:
     rts
 
 sub_C76C92:
-    lda f:$0019FE
+    lda f:menuCharacter
     rep #$20
     .a16
     xba
@@ -2043,9 +2043,9 @@ sub_C76DAB:
     lda #$07
     sta a:$A20F
     jsl sub_C76FC2
-    jsl sub_C02ACB
-    jsl sub_C02ACF
-    jsl sub_C02AD3
+    jsl Menu_DrawScreenFar
+    jsl Menu_HideAllSpritesFar
+    jsl Menu_UploadOamFar
     jsl sub_C7595C
     jsl sub_C76DFC
     jsl sub_C76F29
@@ -2055,10 +2055,10 @@ sub_C76DAB:
     beq @loc_C76DDA
     jsl sub_C76F74
 @loc_C76DDA:
-    jsl sub_C02AD7
+    jsl Menu_UploadTilemapFar
     stz a:$A211
     stz a:$A180
-    jsl sub_C02AC7
+    jsl Menu_ClearTimersFar
     .i16
     ldx #$0006
 @loc_C76DEB:
@@ -2385,7 +2385,7 @@ sub_C77001:
     sta a:$9E01
     jsr sub_C77092
     jsr sub_C7702F
-    jsl sub_C02AD3
+    jsl Menu_UploadOamFar
     rts
 
 sub_C77019:
@@ -2396,7 +2396,7 @@ sub_C77019:
     sta a:$9E01
     jsr sub_C77067
     jsr sub_C7702F
-    jsl sub_C02AD3
+    jsl Menu_UploadOamFar
     rts
 
 sub_C7702F:

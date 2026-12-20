@@ -6,35 +6,50 @@
 
 .segment "BANK_C0"
 
-.export sub_C00000, sub_C00003, sub_C00006, sub_C00009, sub_C0000C, sub_C0000F, sub_C00012
-.export sub_C00015, sub_C00018, sub_C0001B, sub_C0001E, sub_C00021, sub_C00024, sub_C00027
-.export sub_C0002A, sub_C0002D, sub_C00030, sub_C00033, sub_C00036, sub_C00039, sub_C0003C
-.export sub_C0003F, sub_C00045, sub_C00048, sub_C0004B, sub_C0004E, sub_C00051, sub_C00054
-.export sub_C00057, sub_C0005A, sub_C0005D, sub_C00060, sub_C00063, sub_C00066, sub_C0006C
-.export sub_C0006F, sub_C00072, sub_C00075, sub_C00092, sub_C00095, sub_C00098, sub_C0009F
-.export sub_C000A2, sub_C00229, sub_C00261, sub_C002BD, sub_C00348, sub_C0040F, sub_C004E2
-.export sub_C00515, sub_C0054D, sub_C00583, sub_C00611, sub_C0062A, sub_C00638, sub_C006A8
-.export sub_C006DA, sub_C006EA, sub_C007E0, sub_C00844, sub_C0089E, sub_C008C3, sub_C0090F
-.export sub_C00968, sub_C00A34, sub_C00A8D, sub_C00B4F, sub_C00C2A, sub_C00D51, sub_C00EBF
-.export sub_C00F2C, sub_C00F59, sub_C00F6C, sub_C00F87
+.export Stub_Ui_Init, Stub_Dialogue_Update, Stub_Dialogue_UploadVram, Stub_Title_RunFileSelect
+.export Stub_Menu_RunSaveScreen, Stub_Menu_RunScreen, sub_C00012, sub_C00015, Stub_Random_Next
+.export sub_C0001B, sub_C0001E, sub_C00021, sub_C00024, sub_C00027, sub_C0002A, sub_C0002D
+.export sub_C00030, sub_C00033, sub_C00036, sub_C00039, sub_C0003C, Stub_Stats_InitMonster
+.export sub_C00045, Stub_Shop_Buy, Stub_Shop_Sell, Stub_Shop_Forge, Stub_Item_Give, sub_C00054
+.export Stub_Gold_AddOrSubtract, sub_C0005A, sub_C0005D, sub_C00060, sub_C00063, sub_C00066
+.export Stub_Stats_LoadSpecialAttack, sub_C0006F, sub_C00072, Stub_Boot_ReloadProgram
+.export Jump_Dialogue_UpdateSingleLine, Jump_Dialogue_ResetState, Jump_Dialogue_Reset
+.export Jump_Dialogue_BindWindowObjectFar, sub_C000A2, Dialogue_CodeOpen, SpriteWindow_OpenStart
+.export SpriteWindow_DrawEdgeRow, SpriteWindow_DrawInnerRow, Window_AdvanceOpenStep
+.export SpriteWindow_ExpandTilePlain, SpriteWindow_ExpandTileVFlip, SpriteWindow_ExpandTileHFlip
+.export SpriteWindow_ExpandTileHVFlip, Dialogue_CodeClose, Window_ClearFromOrigin
+.export Window_ClearFromCursor, Window_FinishClear, SpriteWindow_Close, Window_CloseCollapseRows
+.export Window_CloseDrawBar, Window_CloseShrinkBar, Window_CloseClearCenter, Window_CloseFinish
+.export Window_OpenStart, Window_LoadColours, Window_OpenDrawSeed, Window_OpenWiden
+.export Window_OpenDrawEdges, Window_OpenGrowHeight, Window_OpenFinish, Dialogue_ResetState
+.export Dialogue_RestoreStream, Dialogue_CodeCloseGold, Dialogue_CodeOpenGold, Dialogue_CodeGold
 
-sub_C00000:
-    jmp sub_C00080
+; Public JMP stub table of bank C0 (C0:0000-0077). Each entry is reached with JSL; the
+; final target returns with RTL. Entries C0:0012-0072 lead through the stub tables of
+; module_b_1 (C0:3800) and module_c_1 (C0:6400); see docs/modules/ui_1.md.
+; -> Jump_Ui_Init -> Ui_Init. Called once by the boot program (7E:AF1C).
+Stub_Ui_Init:
+    jmp Jump_Ui_Init
 
-sub_C00003:
-    jmp sub_C00083
+; -> Jump_Dialogue_Update -> Dialogue_Update (one frame of the dialogue engine).
+Stub_Dialogue_Update:
+    jmp Jump_Dialogue_Update
 
-sub_C00006:
-    jmp sub_C00086
+; -> Jump_Dialogue_UploadVram -> Dialogue_UploadVram (vblank uploads; called from C0:C1F0).
+Stub_Dialogue_UploadVram:
+    jmp Jump_Dialogue_UploadVram
 
-sub_C00009:
-    jmp sub_C00089
+; -> Jump_Title_RunFileSelect -> Title_RunFileSelect. Entered with JML by the boot program (7E:AF24).
+Stub_Title_RunFileSelect:
+    jmp Jump_Title_RunFileSelect
 
-sub_C0000C:
-    jmp sub_C0008C
+; -> Jump_Menu_RunSaveScreen -> Menu_RunSaveScreen. A = entrance number (event op_1F $06).
+Stub_Menu_RunSaveScreen:
+    jmp Jump_Menu_RunSaveScreen
 
-sub_C0000F:
-    jmp sub_C0008F
+; -> Jump_Menu_RunScreen -> Menu_RunScreen. A = menu mode, X = argument.
+Stub_Menu_RunScreen:
+    jmp Jump_Menu_RunScreen
 
 sub_C00012:
     jmp sub_C06400
@@ -42,7 +57,8 @@ sub_C00012:
 sub_C00015:
     jmp sub_C06403
 
-sub_C00018:
+; -> C0:3800 -> C0:3872: random number (C0:38A0 with D = $0300). Callers in the AI VM.
+Stub_Random_Next:
     jmp sub_C03800
 
 sub_C0001B:
@@ -81,7 +97,8 @@ sub_C00039:
 sub_C0003C:
     jmp sub_C03824
 
-sub_C0003F:
+; -> C0:3827 -> C0:55EC (Stats_InitMonster in docs/handoff/tables.md).
+Stub_Stats_InitMonster:
     jmp sub_C03827
 
 sub_C00042:
@@ -90,22 +107,28 @@ sub_C00042:
 sub_C00045:
     jmp sub_C0382D
 
-sub_C00048:
+; -> C0:6411 -> C0:6617: shop screen in mode 1 ($1847 = 1). Called by event op shop_buy
+; (C1:EDE8); the shop kind is taken from the dialogue around the op (docs/handoff/event.md).
+Stub_Shop_Buy:
     jmp sub_C06411
 
-sub_C0004B:
+; -> C0:6414 -> C0:663E: shop screen in mode 2. Called by event op shop_sell (C1:EACF).
+Stub_Shop_Sell:
     jmp sub_C06414
 
-sub_C0004E:
+; -> C0:6417 -> C0:6653: shop screen in mode 3. Called by event op shop_forge (C1:EAE4).
+Stub_Shop_Forge:
     jmp sub_C06417
 
-sub_C00051:
+; -> C0:6420 -> C0:64BD: gives item A (event op give_item, C1:EB5C).
+Stub_Item_Give:
     jmp sub_C06420
 
 sub_C00054:
     jmp sub_C0383C
 
-sub_C00057:
+; -> C0:383F -> C0:39CF: adds or subtracts gold (event op add_gold, C1:EFF5).
+Stub_Gold_AddOrSubtract:
     jmp sub_C0383F
 
 sub_C0005A:
@@ -126,7 +149,8 @@ sub_C00066:
 sub_C00069:
     jmp sub_C03851
 
-sub_C0006C:
+; -> C0:3854 -> C0:45D6 (Stats_LoadSpecialAttack in docs/handoff/tables.md).
+Stub_Stats_LoadSpecialAttack:
     jmp sub_C03854
 
 sub_C0006F:
@@ -135,50 +159,59 @@ sub_C0006F:
 sub_C00072:
     jmp sub_C0385A
 
-sub_C00075:
-    jmp sub_C0009B
+; -> C0:009B -> JML C1:0018: decompresses the boot program again and enters it at
+; 7E:AF28 (docs/handoff/boot.md). Entered with JML from event op_1F; does not return.
+Stub_Boot_ReloadProgram:
+    jmp Jump_Boot_ReloadProgram
 
 sub_C00078:
     rtl
     .byte $FF, $FF, $FF, $FF, $FF, $FF, $FF
 
-sub_C00080:
-    jmp sub_C00E40
+; Second stub table (C0:0080-00A4): JMPs to the bodies. Only the public table calls
+; 0080-008F; 0092-009F are called directly from other banks.
+Jump_Ui_Init:
+    jmp Ui_Init
 
-sub_C00083:
-    jmp sub_C0012C
+Jump_Dialogue_Update:
+    jmp Dialogue_Update
 
-sub_C00086:
-    jmp sub_C01BF7
+Jump_Dialogue_UploadVram:
+    jmp Dialogue_UploadVram
 
-sub_C00089:
-    jmp sub_C000C9
+Jump_Title_RunFileSelect:
+    jmp Title_RunFileSelect
 
-sub_C0008C:
-    jmp sub_C000BA
+Jump_Menu_RunSaveScreen:
+    jmp Menu_RunSaveScreen
 
-sub_C0008F:
-    jmp sub_C01D97
+Jump_Menu_RunScreen:
+    jmp Menu_RunScreen
 
-sub_C00092:
-    jmp sub_C00113
+; -> Dialogue_UpdateSingleLine. Callers: battle code (C0:57D0, C0:7EAE) and D0:D3E8/D5BD.
+Jump_Dialogue_UpdateSingleLine:
+    jmp Dialogue_UpdateSingleLine
 
-sub_C00095:
-    jmp sub_C00EBF
+; -> Dialogue_ResetState.
+Jump_Dialogue_ResetState:
+    jmp Dialogue_ResetState
 
-sub_C00098:
-    jmp sub_C01063
+; -> Dialogue_Reset.
+Jump_Dialogue_Reset:
+    jmp Dialogue_Reset
 
-sub_C0009B:
+Jump_Boot_ReloadProgram:
     jml sub_C10018
 
-sub_C0009F:
-    jmp sub_C000A5
+; -> Dialogue_BindWindowObjectFar (called from the object engine, C2:3D3C).
+Jump_Dialogue_BindWindowObjectFar:
+    jmp Dialogue_BindWindowObjectFar
 
 sub_C000A2:
     jmp sub_C000B9
 
-sub_C000A5:
+; Far wrapper of Dialogue_BindWindowObject: saves B, X, A, P, sets DB = $7E, X = 16-bit.
+Dialogue_BindWindowObjectFar:
     phb
     phx
     pha
@@ -190,7 +223,7 @@ sub_C000A5:
     lda #$7E
     pha
     plb
-    jsr sub_C01024
+    jsr Dialogue_BindWindowObject
     plp
     pla
     plx
@@ -200,88 +233,109 @@ sub_C000A5:
 sub_C000B9:
     rtl
 
-sub_C000BA:
+; Runs the save screen: stores A (16-bit, the current entrance) in menuEntrance and
+; enters Menu_RunScreen in mode 7 (MENU_MODE_SAVE). Ends with JML; returns RTL from there.
+Menu_RunSaveScreen:
     php
     rep #$20
     .a16
-    sta f:$7EA25A
+    sta f:menuEntrance
     lda #$0007
     plp
-    jml sub_C01D97
+    jml Menu_RunScreen
 
-sub_C000C9:
+; Title hand-off: runs the file screen (Menu_RunScreen mode 6) after clearing the party
+; RAM, then starts the game. Entered by JML from the boot program; never returns.
+; If the screen was left by the idle timeout (titleIdleFrames = $0707 after the exit)
+; it restarts the title (JML C1:0010); otherwise it sets the music volume, calls
+; C2:000F with A = 7E:A23C and jumps to C0:800C with A = menuEntrance.
+Title_RunFileSelect:
     php
     sep #$20
     .a8
     lda #$00
-    sta f:$0019FD
+    sta f:menuController
     sta f:eventFlags+246
-    lda f:$7EA212
+    lda f:menuModeFlags
     ora #$10
-    sta f:$7EA212
-    jsr sub_C00FAA
+    sta f:menuModeFlags
+    jsr Title_ClearPartyRam
     lda #$FF
     sta f:$00011F
+    ; file screen
     lda #$06
-    jsl sub_C01D97
+    jsl Menu_RunScreen
     rep #$20
     .a16
-    lda f:$7EA213
+    lda f:titleIdleFrames
     cmp #$0707
-    beq @loc_C0010E
-    jsr sub_C00FD5
+    beq @restartTitle
+    jsr Title_SendMusicVolume
     lda f:$7EA23C
     jsl sub_C2000F
-    lda f:$7EA25A
+    lda f:menuEntrance
     plp
     jml sub_C0800C
-@loc_C0010E:
+@restartTitle:
+    ; idle timeout: back to the title program
     plp
     jml sub_C10010
 
-sub_C00113:
+; Dialogue_Update for the one-line window: unless the gold window is current, selects
+; WINDOW_KIND_SINGLE_LINE and sets bit 0 of $1D10, then runs Dialogue_UpdateBody.
+; JSL (via Jump_Dialogue_UpdateSingleLine); returns RTL. Used by the battle message code.
+Dialogue_UpdateSingleLine:
     php
     sep #$20
     .a8
     rep #$10
     .i16
-    lda f:$7EA162
-    cmp #$02
-    beq loc_C00165
-    lda #$01
-    sta f:$7EA162
+    lda f:windowKind
+    cmp #WINDOW_KIND_GOLD
+    beq Dialogue_UpdateBody
+    lda #WINDOW_KIND_SINGLE_LINE
+    sta f:windowKind
     sta f:$001D10
-    bra loc_C00165
+    bra Dialogue_UpdateBody
 
-sub_C0012C:
+; Runs the dialogue engine for one frame (JSL, returns RTL; any M/X).
+; Fetches the byte at textStreamPtr, or continues the control code in progress
+; (dialogueCode), and dispatches codes $50-$5F through Dialogue_CodeHandlers; bytes
+; $60+ are printed as code $53 (Dialogue_CodePrint). $7D runs the staff-roll renderer
+; (CC:0900). A byte below $50 ends the text: the engine gives the stream back
+; (clears bit 0 of dialogueRequests); if a choice was made the stream continues at
+; choiceSlotPtr. Sets D = 0 and DB = 0/$7E itself; dialogueBgMode = $29 & 7, and BG
+; mode 7 forces the one-line window.
+Dialogue_Update:
     php
     sep #$20
     .a8
     rep #$10
     .i16
-    lda f:$7EA162
-    cmp #$02
-    beq loc_C00165
+    lda f:windowKind
+    cmp #WINDOW_KIND_GOLD
+    beq Dialogue_UpdateBody
     lda #$02
-    sta f:$001D13
+    sta f:dialogueUpdating
     lda f:$001D10
     bit #$01
-    beq @loc_C0015F
+    beq @clearKind
     lda #$00
     sta f:$001D10
-    lda f:$7EA170
-    cmp #$51
-    beq @loc_C0015C
+    lda f:dialogueCode
+    cmp #TEXT_CODE_CLOSE
+    beq @forceReopen
     lda a:$1D12
     bit #$20
-    beq @loc_C0015F
-@loc_C0015C:
-    jsr sub_C00FE1
-@loc_C0015F:
-    lda #$00
-    sta f:$7EA162
+    beq @clearKind
+@forceReopen:
+    jsr Dialogue_ForceReopen
+@clearKind:
+    lda #WINDOW_KIND_DIALOGUE
+    sta f:windowKind
 
-loc_C00165:
+; Common body of Dialogue_Update and Dialogue_UpdateSingleLine (A 8-bit, X 16-bit).
+Dialogue_UpdateBody:
     phb
     phd
     .i16
@@ -294,45 +348,46 @@ loc_C00165:
     plb
     lda z:$29
     and #$07
-    sta a:$1D05
+    sta a:dialogueBgMode
     cmp #$07
-    bne @loc_C00181
-    lda #$01
-    sta f:$7EA162
-@loc_C00181:
+    bne @checkStreamOwner
+    lda #WINDOW_KIND_SINGLE_LINE
+    sta f:windowKind
+@checkStreamOwner:
     lda #$00
     xba
-    lda a:$1D04
+    lda a:dialogueRequests
     and #$02
-    beq @loc_C0018E
-    brl @loc_C0021F
-@loc_C0018E:
+    beq @fetchByte
+    brl @done
+@fetchByte:
     lda #$01
-    tsb a:$1D04
+    tsb a:dialogueRequests
     lda a:textStreamPtr+2
     ldy a:textStreamPtr
     pha
     plb
-    lda f:$7EA170
+    lda f:dialogueCode
     cmp #$7D
-    bne @loc_C001A9
-    jsl sub_CC0900
-    bra @loc_C0021F
-@loc_C001A9:
+    bne @checkPending
+    jsl sub_CC0900                      ; continue a staff-roll block
+    bra @done
+@checkPending:
     cmp #$00
-    bne @loc_C001C4
+    bne @runCode
     lda a:$0000,y
     cmp #$7D
-    bne @loc_C001BA
+    bne @classifyByte
     jsl sub_CC0900
-    bra @loc_C0021F
-@loc_C001BA:
+    bra @done
+@classifyByte:
     cmp #$50
-    bcc @loc_C001D7
+    bcc @endOfText
     cmp #$60
-    bcc @loc_C001C4
+    bcc @runCode
+    ; $60+ is text: print it
     lda #$53
-@loc_C001C4:
+@runCode:
     pha
     sec
     sbc #$50
@@ -342,51 +397,55 @@ loc_C00165:
     pha
     plb
     pla
-    sta a:$A170
-    jsr (.loword(data_C010DA),x)
-    bra @loc_C0021F
-@loc_C001D7:
+    sta a:.loword(dialogueCode)
+    jsr (.loword(Dialogue_CodeHandlers),x)
+    bra @done
+@endOfText:
     lda #$00
     pha
     plb
-    lda a:$1D04
+    lda a:dialogueRequests
     and #$80
-    beq @loc_C001ED
+    beq @releaseStream
+    ; a choice was made: continue at its slot
     rep #$20
     .a16
-    lda f:$7EA1D5
+    lda f:choiceSlotPtr
     sta a:textStreamPtr
     sep #$20
     .a8
-@loc_C001ED:
+@releaseStream:
     lda #$00
-    sta f:$7EA15D
+    sta f:printStep
     lda #$01
-    trb a:$1D04
+    trb a:dialogueRequests
     lda #$04
-    trb a:$1D00
+    trb a:dialogueFlags
     lda #$80
-    bit a:$1D00
-    beq @loc_C0021F
-    trb a:$1D00
-    trb a:$1D04
-    lda f:$7EA187
+    bit a:dialogueFlags
+    beq @done
+    trb a:dialogueFlags
+    trb a:dialogueRequests
+    lda f:dialogueWindowFlags
     bit #$01
-    bne @loc_C0021F
+    bne @done
     lda #$20
-    trb a:$1D04
-    trb a:$1D12
+    trb a:dialogueRequests
+    trb a:dialogueRequestLog
     lda #$01
     trb a:$1D10
-@loc_C0021F:
+@done:
     lda #$00
-    sta f:$001D13
+    sta f:dialogueUpdating
     pld
     plb
     plp
     rtl
 
-sub_C00229:
+; Control code $50 [open]: runs one step (windowOpenStep) of the window-open sequence
+; per frame: Window_OpenSteps, or SpriteWindow_OpenSteps in BG mode 7 (one-line window).
+; In: Y = stream offset of the code. DB = $7E.
+Dialogue_CodeOpen:
     tyx
     inx
     lda f:textStreamPtr+2
@@ -398,29 +457,33 @@ sub_C00229:
     .a8
     lda #$00
     xba
-    lda a:$A15C
+    lda a:.loword(windowOpenStep)
     asl a
     tax
-    lda f:$001D05
+    lda f:dialogueBgMode
     cmp #$07
-    beq @loc_C0024B
-    jsr (.loword(data_C010C4),x)
+    beq @spriteWindow
+    jsr (.loword(Window_OpenSteps),x)
     bra @loc_C00260
-@loc_C0024B:
-    lda a:$A162
+@spriteWindow:
+    lda a:.loword(windowKind)
     bne @loc_C00255
-    lda #$01
-    sta a:$A162
+    lda #WINDOW_KIND_SINGLE_LINE
+    sta a:.loword(windowKind)
 @loc_C00255:
-    stz a:$A16F
-    jsr (.loword(data_C010A8),x)
+    stz a:.loword(spriteWindowClearing)
+    jsr (.loword(SpriteWindow_OpenSteps),x)
     lda #$20
-    jsr sub_C00FFA
+    jsr Dialogue_RequestUpload
 @loc_C00260:
     rts
 
-sub_C00261:
-    jsr sub_C00D8B
+; Sprite window (BG mode 7) open, step 0: loads the geometry (Window_LoadGeometry), picks the
+; VRAM destination ($6480, or $6580 while clearing), the border-tile offset of windowStyle
+; (30 bytes per style in C7:7169) and the pattern offset, loads the colours and requests
+; uploads $49. Advances windowOpenStep.
+SpriteWindow_OpenStart:
+    jsr Window_LoadGeometry
     .a8
     lda #$04
     sta a:$A16E
@@ -430,64 +493,67 @@ sub_C00261:
     sta a:$A18E
     .i16
     ldx #$6480
-    lda a:$A16F
+    lda a:.loword(spriteWindowClearing)
     and #$00FF
     beq @loc_C0027F
     ldx #$6580
 @loc_C0027F:
-    stx a:$A18C
-    lda a:$A24E
+    stx a:.loword(textVramAddr)
+    lda a:.loword(windowStyle)
     and #$00FF
     asl a
-    sta a:$A173
+    sta a:.loword(uiScratch)
     asl a
     asl a
     asl a
     asl a
     sec
-    sbc a:$A173
+    sbc a:.loword(uiScratch)
     sta a:$A1A2
-    lda a:$A24E
+    lda a:.loword(windowStyle)
     and #$00FF
     tax
-    lda a:$A24F,x
+    lda a:.loword(windowPatterns),x
     and #$00FF
     xba
     lsr a
     sta a:$A178
     sep #$20
     .a8
-    jsr sub_C005C3
+    jsr SpriteWindow_LoadColours
     lda #$49
-    jsr sub_C00FFA
+    jsr Dialogue_RequestUpload
     stz a:$A186
     stz a:$A16D
-    inc a:$A15C
+    inc a:.loword(windowOpenStep)
     rts
 
-sub_C002BD:
-    lda a:$A16C
+; Sprite window: draws one top/bottom edge row of the window into uiTileStaging
+; (SpriteWindow_DrawBorderTiles) and queues its upload to SpriteWindow_RowVramAddrs[step-1].
+; Advances windowOpenStep.
+SpriteWindow_DrawEdgeRow:
+    lda a:.loword(windowWidth)
     lsr a
     .a8
     adc #$00
     inc a
-    sta a:$A164
+    sta a:.loword(loopColumns)
     ldx a:$A1A2
     stx a:$A1A0
     .i16
     ldx #$0000
     ldy #$0000
-    lda a:$A162
-    cmp #$01
+    lda a:.loword(windowKind)
+    cmp #WINDOW_KIND_SINGLE_LINE
     bne @loc_C002E4
-    lda a:$A15C
+    lda a:.loword(windowOpenStep)
     cmp #$05
     bcs @loc_C002E4
-    jsr sub_C00435
+    jsr SpriteWindow_ClearTileBuffer
 @loc_C002E4:
     lda #$00
     xba
-    lda a:$A15C
+    lda a:.loword(windowOpenStep)
     cmp #$01
     beq @loc_C002F5
     cmp #$05
@@ -499,30 +565,30 @@ sub_C002BD:
     tsb a:$A186
     lda #$FF
     sta a:$A171
-    jsr sub_C00478
-    lda a:$A15C
+    jsr SpriteWindow_DrawBorderTiles
+    lda a:.loword(windowOpenStep)
     cmp #$05
     bcc @loc_C0030C
     tyx
-    jsr sub_C00435
+    jsr SpriteWindow_ClearTileBuffer
 @loc_C0030C:
-    jsr sub_C00D7F
+    jsr Window_SetRowUploadSize
     rep #$20
     .a16
     lda #$0180
-    sta f:$001D18
-    lda a:$A15C
+    sta f:dialogueTileRowStep
+    lda a:.loword(windowOpenStep)
     and #$00FF
     dec a
     asl a
     tax
-    lda f:data_C01102,x
-    sta f:$001D06
+    lda f:SpriteWindow_RowVramAddrs,x
+    sta f:dialogueTileVram
     sep #$20
     .a8
     lda #$07
-    jsr sub_C00FFA
-    lda a:$A15C
+    jsr Dialogue_RequestUpload
+    lda a:.loword(windowOpenStep)
     cmp #$04
     bne @loc_C00344
     ldx a:$A1A0
@@ -532,86 +598,88 @@ sub_C002BD:
     lda #$01
     sta a:$A186
 @loc_C00344:
-    inc a:$A15C
+    inc a:.loword(windowOpenStep)
     rts
 
-sub_C00348:
+; Sprite window: draws one inner row (side tile, interior pattern, side tile) and queues its
+; upload like SpriteWindow_DrawEdgeRow. While clearing, uses SpriteWindow_ClearRowVramAddrs.
+SpriteWindow_DrawInnerRow:
     .i16
     ldx #$0000
     ldy #$0000
-    lda a:$A162
+    lda a:.loword(windowKind)
     .a8
-    cmp #$01
+    cmp #WINDOW_KIND_SINGLE_LINE
     bne @loc_C0036D
-    lda a:$A16F
+    lda a:.loword(spriteWindowClearing)
     beq @loc_C00363
-    lda a:$A15C
+    lda a:.loword(windowOpenStep)
     cmp #$03
     bcs @loc_C0036D
     bra @loc_C0036A
 @loc_C00363:
-    lda a:$A15C
+    lda a:.loword(windowOpenStep)
     cmp #$05
     bcs @loc_C0036D
 @loc_C0036A:
-    jsr sub_C00435
+    jsr SpriteWindow_ClearTileBuffer
 @loc_C0036D:
     ldx a:$A1A0
     phx
-    lda a:$A16F
+    lda a:.loword(spriteWindowClearing)
     beq @loc_C0037F
-    lda a:$A15C
+    lda a:.loword(windowOpenStep)
     cmp #$03
     bcs @loc_C00389
     bra @loc_C00386
 @loc_C0037F:
-    lda a:$A15C
+    lda a:.loword(windowOpenStep)
     cmp #$05
     bcs @loc_C00389
 @loc_C00386:
-    jsr sub_C00413
+    jsr SpriteWindow_DrawSideTile
 @loc_C00389:
-    lda a:$A16C
+    lda a:.loword(windowWidth)
     lsr a
     adc #$00
-    sta a:$A164
+    sta a:.loword(loopColumns)
     ldx a:$A182
     stx a:$A1A0
     stz a:$A16D
     stz a:$A171
-    jsr sub_C0044C
-    lda a:$A16F
+    jsr SpriteWindow_DrawInteriorTiles
+    lda a:.loword(spriteWindowClearing)
     beq @loc_C003AF
-    lda a:$A15C
+    lda a:.loword(windowOpenStep)
     cmp #$03
     bcc @loc_C003BD
     bra @loc_C003B6
 @loc_C003AF:
-    lda a:$A15C
+    lda a:.loword(windowOpenStep)
     cmp #$05
     bcc @loc_C003BD
 @loc_C003B6:
-    jsr sub_C00413
+    jsr SpriteWindow_DrawSideTile
     tyx
-    jsr sub_C00435
+    jsr SpriteWindow_ClearTileBuffer
 @loc_C003BD:
     plx
     stx a:$A1A0
-    jsr sub_C00D7F
+    jsr Window_SetRowUploadSize
     rep #$20
     .a16
-    lda a:$A15C
+    lda a:.loword(windowOpenStep)
     and #$00FF
     dec a
     asl a
     tax
-    lda f:data_C01102,x
-    sta f:$001D06
+    lda f:SpriteWindow_RowVramAddrs,x
+    sta f:dialogueTileVram
     sep #$20
     .a8
-    lda a:$A16F
+    lda a:.loword(spriteWindowClearing)
     beq @loc_C00404
-    lda a:$A15C
+    lda a:.loword(windowOpenStep)
     cmp #$02
     bne @loc_C003EA
     lda #$01
@@ -619,31 +687,34 @@ sub_C00348:
 @loc_C003EA:
     rep #$20
     .a16
-    lda a:$A15C
+    lda a:.loword(windowOpenStep)
     and #$00FF
     dec a
     asl a
     tax
-    lda f:data_C01112,x
-    sta f:$001D06
+    lda f:SpriteWindow_ClearRowVramAddrs,x
+    sta f:dialogueTileVram
     lda #$0180
-    sta f:$001D18
+    sta f:dialogueTileRowStep
 @loc_C00404:
     sep #$20
     .a8
     lda #$07
-    jsr sub_C00FFA
-    inc a:$A15C
+    jsr Dialogue_RequestUpload
+    inc a:.loword(windowOpenStep)
     rts
 
-sub_C0040F:
-    inc a:$A15C
+; Advances windowOpenStep (an open step that does nothing else).
+Window_AdvanceOpenStep:
+    inc a:.loword(windowOpenStep)
     rts
 
-sub_C00413:
+; Sprite window: expands the side-edge tile of windowStyle (tile $F0 + 8 * style of the
+; C7:7169 set) with no mask. Out: Y advanced past the tile.
+SpriteWindow_DrawSideTile:
     rep #$20
     .a16
-    lda a:$A24E
+    lda a:.loword(windowStyle)
     and #$00FF
     asl a
     asl a
@@ -656,30 +727,33 @@ sub_C00413:
     lda #$FF
     sta a:$A171
     lda #$01
-    sta a:$A164
-    jsr sub_C00478
+    sta a:.loword(loopColumns)
+    jsr SpriteWindow_DrawBorderTiles
     rts
 
-sub_C00435:
+; Sprite window: zeroes $20 bytes of uiTileStaging at X ($60 for window kind 3). Out: Y = end.
+SpriteWindow_ClearTileBuffer:
     .a8
     lda #$20
     xba
-    lda a:$A162
+    lda a:.loword(windowKind)
     cmp #$03
     bne @loc_C00442
     lda #$60
     xba
 @loc_C00442:
     xba
-@loc_C00443:
-    stz a:$9400,x
+@clearLoop:
+    stz a:.loword(uiTileStaging),x
     inx
     dec a
-    bne @loc_C00443
+    bne @clearLoop
     txy
     rts
 
-sub_C0044C:
+; Sprite window: expands loopColumns interior tiles of the selected background pattern
+; (offset $0400 + pattern * $80), two per pass.
+SpriteWindow_DrawInteriorTiles:
     rep #$20
     .a16
     lda #$0400
@@ -688,10 +762,10 @@ sub_C0044C:
     tax
     sep #$20
     .a8
-    jsr sub_C004D0
+    jsr SpriteWindow_ExpandTile
     lda #$00
     xba
-    dec a:$A164
+    dec a:.loword(loopColumns)
     beq @loc_C00477
     rep #$20
     .a16
@@ -701,13 +775,16 @@ sub_C0044C:
     tax
     sep #$20
     .a8
-    jsr sub_C004D0
-    dec a:$A164
-    bne sub_C0044C
+    jsr SpriteWindow_ExpandTile
+    dec a:.loword(loopColumns)
+    bne SpriteWindow_DrawInteriorTiles
 @loc_C00477:
     rts
 
-sub_C00478:
+; Sprite window: expands loopColumns border tiles listed in C7:7169 (tile, attribute pairs)
+; starting at entry 7E:A1A0, forwards before step 5 and backwards after; attribute bits
+; 6-7 choose the flip.
+SpriteWindow_DrawBorderTiles:
     lda a:$A186
     sta a:$A16D
     ldx a:$A1A0
@@ -724,7 +801,7 @@ sub_C00478:
     xba
     lda f:data_C77169,x
     pha
-    lda a:$A15C
+    lda a:.loword(windowOpenStep)
     cmp #$05
     bcs @loc_C004A4
     inx
@@ -740,14 +817,14 @@ sub_C00478:
     .a16
     sec
     sbc #$0010
-    sta a:$A173
-    lda a:$A24E
+    sta a:.loword(uiScratch)
+    lda a:.loword(windowStyle)
     and #$00FF
     asl a
     asl a
     asl a
     clc
-    adc a:$A173
+    adc a:.loword(uiScratch)
     asl a
     asl a
     asl a
@@ -755,12 +832,14 @@ sub_C00478:
     tax
     sep #$20
     .a8
-    jsr sub_C004D0
-    dec a:$A164
-    bne sub_C00478
+    jsr SpriteWindow_ExpandTile
+    dec a:.loword(loopColumns)
+    bne SpriteWindow_DrawBorderTiles
     rts
 
-sub_C004D0:
+; Expands one 2bpp window tile (X = source offset in D2:D080) to a 4bpp tile at uiTileStaging+Y
+; through SpriteWindow_TileExpanders, index = flip bits in 7E:A16D (0 none, 1 H, 2 V, 3 both).
+SpriteWindow_ExpandTile:
     .a8
     lda #$00
     xba
@@ -773,24 +852,26 @@ sub_C004D0:
     pla
     sep #$20
     .a8
-    jsr (.loword(data_C010FA),x)
+    jsr (.loword(SpriteWindow_TileExpanders),x)
     rts
 
-sub_C004E2:
+; Expands one 2bpp tile from D2:D080+X to 4bpp at uiTileStaging+Y: planes 0/1 copied, plane 2 =
+; plane 0 | (plane 1 & 7E:A171), plane 3 = 0. Out: Y += $20. A 8-bit, X/Y 16-bit.
+SpriteWindow_ExpandTilePlain:
     tax
     .a8
     lda #$08
 @loc_C004E5:
     xba
     lda f:data_D2D080,x
-    sta a:$9400,y
+    sta a:.loword(uiTileStaging),y
     lda f:data_D2D081,x
-    sta a:$9401,y
+    sta a:.loword(uiTileStaging+1),y
     and a:$A171
-    ora a:$9400,y
-    sta a:$9410,y
+    ora a:.loword(uiTileStaging),y
+    sta a:.loword(uiTileStaging+16),y
     lda #$00
-    sta a:$9411,y
+    sta a:.loword(uiTileStaging+17),y
     inx
     inx
     iny
@@ -808,7 +889,8 @@ sub_C004E2:
     .a8
     rts
 
-sub_C00515:
+; As SpriteWindow_ExpandTilePlain, rows taken bottom to top (vertical flip).
+SpriteWindow_ExpandTileVFlip:
     rep #$20
     .a16
     clc
@@ -820,13 +902,13 @@ sub_C00515:
 @loc_C00520:
     xba
     lda f:data_D2D080,x
-    sta a:$9400,y
+    sta a:.loword(uiTileStaging),y
     lda f:data_D2D081,x
-    sta a:$9401,y
-    ora a:$9400,y
-    sta a:$9410,y
+    sta a:.loword(uiTileStaging+1),y
+    ora a:.loword(uiTileStaging),y
+    sta a:.loword(uiTileStaging+16),y
     lda #$00
-    sta a:$9411,y
+    sta a:.loword(uiTileStaging+17),y
     dex
     dex
     iny
@@ -844,22 +926,23 @@ sub_C00515:
     .a8
     rts
 
-sub_C0054D:
+; As SpriteWindow_ExpandTilePlain, every byte bit-reversed by Ui_ReverseBits (horizontal flip).
+SpriteWindow_ExpandTileHFlip:
     tax
     .a8
     lda #$08
 @loc_C00550:
     xba
     lda f:data_D2D080,x
-    jsr sub_C00E2A
-    sta a:$9400,y
+    jsr Ui_ReverseBits
+    sta a:.loword(uiTileStaging),y
     lda f:data_D2D081,x
-    jsr sub_C00E2A
-    sta a:$9401,y
-    ora a:$9400,y
-    sta a:$9410,y
+    jsr Ui_ReverseBits
+    sta a:.loword(uiTileStaging+1),y
+    ora a:.loword(uiTileStaging),y
+    sta a:.loword(uiTileStaging+16),y
     lda #$00
-    sta a:$9411,y
+    sta a:.loword(uiTileStaging+17),y
     inx
     inx
     iny
@@ -877,7 +960,8 @@ sub_C0054D:
     .a8
     rts
 
-sub_C00583:
+; As SpriteWindow_ExpandTilePlain with both flips.
+SpriteWindow_ExpandTileHVFlip:
     tax
     rep #$20
     .a16
@@ -891,15 +975,15 @@ sub_C00583:
 @loc_C00590:
     xba
     lda f:data_D2D080,x
-    jsr sub_C00E2A
-    sta a:$9400,y
+    jsr Ui_ReverseBits
+    sta a:.loword(uiTileStaging),y
     lda f:data_D2D081,x
-    jsr sub_C00E2A
-    sta a:$9401,y
-    ora a:$9400,y
-    sta a:$9410,y
+    jsr Ui_ReverseBits
+    sta a:.loword(uiTileStaging+1),y
+    ora a:.loword(uiTileStaging),y
+    sta a:.loword(uiTileStaging+16),y
     lda #$00
-    sta a:$9411,y
+    sta a:.loword(uiTileStaging+17),y
     dex
     dex
     iny
@@ -917,143 +1001,154 @@ sub_C00583:
     .a8
     rts
 
-sub_C005C3:
+; Sprite window: loads the two colour sets of windowStyle (C7:7161 / C7:7159 index into
+; D2:DB80) into paletteBuffer+$1E0 and +$1E8 and the style colour into paletteBuffer+$1E4.
+SpriteWindow_LoadColours:
     .a8
     lda #$00
     xba
-    lda a:$A24E
+    lda a:.loword(windowStyle)
     tax
     phx
     lda f:data_C77161,x
     rep #$20
     .a16
     asl a
-    sta a:$A173
+    sta a:.loword(uiScratch)
     asl a
     clc
-    adc a:$A173
+    adc a:.loword(uiScratch)
     tay
     .i16
     ldx #$01E0
     sep #$20
     .a8
-    jsr sub_C00DFC
+    jsr Window_LoadPaletteColours
     lda #$00
     xba
-    lda a:$A24E
+    lda a:.loword(windowStyle)
     tax
     lda f:data_C77159,x
     rep #$20
     .a16
     asl a
-    sta a:$A173
+    sta a:.loword(uiScratch)
     asl a
     clc
-    adc a:$A173
+    adc a:.loword(uiScratch)
     tay
     ldx #$01E8
     sep #$20
     .a8
-    jsr sub_C00DFC
+    jsr Window_LoadPaletteColours
     rep #$20
     .a16
     pla
     asl a
     tax
-    lda a:$A23E,x
+    lda a:.loword(windowColours),x
     sta f:spritePaletteShadow+228
     sep #$20
     .a8
     rts
 
-sub_C00611:
+; Control code $51 [close]: runs one step (windowCloseStep) of the close sequence per frame:
+; Window_CloseSteps, or SpriteWindow_CloseSteps in BG mode 7.
+Dialogue_CodeClose:
     .a8
     lda #$00
     xba
-    lda a:$A15E
+    lda a:.loword(windowCloseStep)
     asl a
     tax
-    lda f:$001D05
+    lda f:dialogueBgMode
     cmp #$07
     beq @loc_C00626
-    jsr (.loword(data_C010D0),x)
+    jsr (.loword(Window_CloseSteps),x)
     bra @loc_C00629
 @loc_C00626:
-    jsr (.loword(data_C010A4),x)
+    jsr (.loword(SpriteWindow_CloseSteps),x)
 @loc_C00629:
     rts
 
-sub_C0062A:
-    lda a:$A197
-    sta a:$A157
-    lda a:$A196
-    sta a:$A156
-    bra loc_C00644
+; Control code $52 [clear], step 0: blanks the text area from the window origin. Falls
+; through to Window_ClearRows.
+Window_ClearFromOrigin:
+    lda a:.loword(windowOriginColumn)
+    sta a:.loword(tileColumn)
+    lda a:.loword(windowOriginRow)
+    sta a:.loword(tileRow)
+    bra Window_ClearRows
 
-sub_C00638:
-    lda a:$A17D
-    sta a:$A157
-    lda a:$A17C
-    sta a:$A156
+; [clear] step 1: blanks the rest of the text area from where step 0 stopped.
+Window_ClearFromCursor:
+    lda a:.loword(textCursorColumn)
+    sta a:.loword(tileColumn)
+    lda a:.loword(textCursorRow)
+    sta a:.loword(tileRow)
 
-loc_C00644:
-    lda a:$A16B
+; Blanks windowHeight/2 rows of the text area with tile $0118 (0 when event flag $F8 is
+; set), saves the position in textCursorRow/Column and advances windowClearStep.
+Window_ClearRows:
+    lda a:.loword(windowHeight)
     lsr a
-    sta a:$A163
-@loc_C0064B:
-    lda a:$A16C
+    sta a:.loword(loopRows)
+@nextRow:
+    lda a:.loword(windowWidth)
     lsr a
     bcc @loc_C00652
     inc a
 @loc_C00652:
-    sta a:$A164
-@loc_C00655:
+    sta a:.loword(loopColumns)
+@nextCell:
     .i16
     ldx #$0118
-    lda a:$CFF8
+    lda a:.loword(eventFlags+248)
     beq @loc_C00660
     ldx #$0000
 @loc_C00660:
-    jsr sub_C01BC0
-    inc a:$A157
-    lda a:$A164
+    jsr Window_PutTile
+    inc a:.loword(tileColumn)
+    lda a:.loword(loopColumns)
     .a8
     cmp #$01
     bne @loc_C00673
-    lda a:$A16C
+    lda a:.loword(windowWidth)
     lsr a
     bcs @loc_C00681
 @loc_C00673:
     ldx #$0118
-    lda a:$CFF8
+    lda a:.loword(eventFlags+248)
     beq @loc_C0067E
     ldx #$0000
 @loc_C0067E:
-    jsr sub_C01BC0
+    jsr Window_PutTile
 @loc_C00681:
     iny
-    inc a:$A157
-    dec a:$A164
-    bne @loc_C00655
-    lda a:$A197
-    sta a:$A157
-    inc a:$A156
-    dec a:$A163
-    bne @loc_C0064B
-    lda a:$A157
-    sta a:$A17D
-    lda a:$A156
-    sta a:$A17C
-    inc a:$A15F
+    inc a:.loword(tileColumn)
+    dec a:.loword(loopColumns)
+    bne @nextCell
+    lda a:.loword(windowOriginColumn)
+    sta a:.loword(tileColumn)
+    inc a:.loword(tileRow)
+    dec a:.loword(loopRows)
+    bne @nextRow
+    lda a:.loword(tileColumn)
+    sta a:.loword(textCursorColumn)
+    lda a:.loword(tileRow)
+    sta a:.loword(textCursorRow)
+    inc a:.loword(windowClearStep)
     rts
 
-sub_C006A8:
-    jsr sub_C0193F
-    stz a:$A15F
+; [clear] last step: resets the print cursor, ends the code and steps the stream past it
+; (unless dialogueFlags bit 4), clears dialogueFlags bits 0 and 4.
+Window_FinishClear:
+    jsr Print_ResetCursor
+    stz a:.loword(windowClearStep)
     .a8
     lda #$00
-    stz a:$A170
-    lda f:$001D00
+    stz a:.loword(dialogueCode)
+    lda f:dialogueFlags
     and #$10
     pha
     bne @loc_C006C9
@@ -1067,39 +1162,44 @@ sub_C006A8:
 @loc_C006C9:
     pla
     and #$EE
-    sta f:$001D00
-    stz a:$A15F
-    stz a:$A15C
-    stz a:$A16F
+    sta f:dialogueFlags
+    stz a:.loword(windowClearStep)
+    stz a:.loword(windowOpenStep)
+    stz a:.loword(spriteWindowClearing)
     rts
 
-sub_C006DA:
+; Sprite window close: removes the window object (byte 0 of windowObjectPtr = 0).
+SpriteWindow_Close:
     rep #$20
     .a16
-    lda f:$001D14
+    lda f:windowObjectPtr
     tax
     sep #$20
     .a8
     stz a:$0000,x
-    inc a:$A15E
+    inc a:.loword(windowCloseStep)
     rts
 
-sub_C006EA:
+; Close step 0: on the first call reads the window rectangle (Window_LoadGeometry); every
+; call moves the top and bottom rows one row towards the centre (Window_PutTile returns
+; the tile it replaced). When the rows meet, blanks the first staged tile, uploads it to
+; VRAM $4900 and advances windowCloseStep. One-line window: also sets dialogueDmaFlags bit 3.
+Window_CloseCollapseRows:
     lda a:$A16D
-    bne @loc_C00748
-    lda a:$A162
+    bne @collapse
+    lda a:.loword(windowKind)
     .a8
-    cmp #$01
+    cmp #WINDOW_KIND_SINGLE_LINE
     bne @loc_C00714
-    lda f:$001D11
+    lda f:dialogueDmaFlags
     ora #$08
-    sta f:$001D11
-    lda f:$001D04
+    sta f:dialogueDmaFlags
+    lda f:dialogueRequests
     ora #$05
-    sta f:$001D04
-    lda f:$001D12
+    sta f:dialogueRequests
+    lda f:dialogueRequestLog
     and #$DF
-    sta f:$001D12
+    sta f:dialogueRequestLog
 @loc_C00714:
     lda f:textStreamPtr+2
     iny
@@ -1109,60 +1209,60 @@ sub_C006EA:
     lda a:$0000,y
     plb
     sep #$20
-    jsr sub_C00D8B
+    jsr Window_LoadGeometry
     pha
     lda #$01
     sta a:$A16D
     pla
-    sta a:$A166
+    sta a:.loword(windowLeft)
     clc
-    adc a:$A164
-    sta a:$A168
+    adc a:.loword(loopColumns)
+    sta a:.loword(windowRight)
     xba
-    sta a:$A165
+    sta a:.loword(windowTop)
     clc
-    adc a:$A163
+    adc a:.loword(loopRows)
     inc a
-    sta a:$A167
-    inc a:$A16C
-    inc a:$A16C
-@loc_C00748:
-    lda a:$A16C
-    sta a:$A164
-    lda a:$A166
-    sta a:$A157
-    lda a:$A165
-    sta a:$A156
+    sta a:.loword(windowBottom)
+    inc a:.loword(windowWidth)
+    inc a:.loword(windowWidth)
+@collapse:
+    lda a:.loword(windowWidth)
+    sta a:.loword(loopColumns)
+    lda a:.loword(windowLeft)
+    sta a:.loword(tileColumn)
+    lda a:.loword(windowTop)
+    sta a:.loword(tileRow)
 @loc_C0075A:
-    jsr sub_C01BBD
-    inc a:$A156
-    jsr sub_C01BC0
-    dec a:$A156
-    inc a:$A157
-    dec a:$A164
+    jsr Window_ClearTile
+    inc a:.loword(tileRow)
+    jsr Window_PutTile
+    dec a:.loword(tileRow)
+    inc a:.loword(tileColumn)
+    dec a:.loword(loopColumns)
     bne @loc_C0075A
-    lda a:$A16C
-    sta a:$A164
-    dec a:$A163
-    beq @loc_C007A4
-    lda a:$A166
-    sta a:$A157
-    lda a:$A167
-    sta a:$A156
+    lda a:.loword(windowWidth)
+    sta a:.loword(loopColumns)
+    dec a:.loword(loopRows)
+    beq @collapsed
+    lda a:.loword(windowLeft)
+    sta a:.loword(tileColumn)
+    lda a:.loword(windowBottom)
+    sta a:.loword(tileRow)
 @loc_C00785:
-    jsr sub_C01BBD
-    dec a:$A156
-    jsr sub_C01BC0
-    inc a:$A156
-    inc a:$A157
-    dec a:$A164
+    jsr Window_ClearTile
+    dec a:.loword(tileRow)
+    jsr Window_PutTile
+    inc a:.loword(tileRow)
+    inc a:.loword(tileColumn)
+    dec a:.loword(loopColumns)
     bne @loc_C00785
-    inc a:$A165
-    dec a:$A167
-    dec a:$A163
+    inc a:.loword(windowTop)
+    dec a:.loword(windowBottom)
+    dec a:.loword(loopRows)
     bne @loc_C007DF
-@loc_C007A4:
-    stz a:$9400
+@collapsed:
+    stz a:.loword(uiTileStaging)
     .i16
     ldx #$9400
     ldy #$9401
@@ -1171,146 +1271,153 @@ sub_C006EA:
     lda #$001F
     mvn $7E0000,$7E0000
     lda #$00FF
-    sta a:$940E
+    sta a:.loword(uiTileStaging+14)
     ldx #$4900
     txa
-    sta f:$001D06
+    sta f:dialogueTileVram
     lda #$0020
-    sta f:$001D08
+    sta f:dialogueTileSize
     sep #$20
     .a8
     lda #$07
-    jsr sub_C00FFA
-    inc a:$A15E
-    lda a:$A16C
+    jsr Dialogue_RequestUpload
+    inc a:.loword(windowCloseStep)
+    lda a:.loword(windowWidth)
     dec a
     dec a
-    sta a:$A164
-    inc a:$A168
+    sta a:.loword(loopColumns)
+    inc a:.loword(windowRight)
 @loc_C007DF:
     rts
 
-sub_C007E0:
-    lda a:$CFF8
+; Close step 1: draws the collapsed window as a two-row bar (tiles $0120/$8120). With event
+; flag $F8 set, skips to step 4 and restores the style's pattern saved by Window_OpenStart.
+Window_CloseDrawBar:
+    lda a:.loword(eventFlags+248)
     beq @loc_C007F9
     .a8
     lda #$04
-    sta a:$A15E
+    sta a:.loword(windowCloseStep)
     lda #$00
     xba
-    lda a:$A24E
+    lda a:.loword(windowStyle)
     tax
     lda a:$A21B
-    sta a:$A24F,x
+    sta a:.loword(windowPatterns),x
     bra @loc_C00843
 @loc_C007F9:
-    lda a:$A166
-    sta a:$A157
+    lda a:.loword(windowLeft)
+    sta a:.loword(tileColumn)
     pha
-    lda a:$A165
-    sta a:$A156
-    lda a:$A16C
-    sta a:$A164
+    lda a:.loword(windowTop)
+    sta a:.loword(tileRow)
+    lda a:.loword(windowWidth)
+    sta a:.loword(loopColumns)
     pha
 @loc_C0080D:
     .i16
     ldx #$0120
     phx
-    jsr sub_C01BC0
+    jsr Window_PutTile
     plx
-    inc a:$A157
-    dec a:$A164
+    inc a:.loword(tileColumn)
+    dec a:.loword(loopColumns)
     bne @loc_C0080D
     pla
-    sta a:$A164
+    sta a:.loword(loopColumns)
     pla
-    sta a:$A157
-    inc a:$A156
+    sta a:.loword(tileColumn)
+    inc a:.loword(tileRow)
 @loc_C00828:
     ldx #$8120
     phx
-    jsr sub_C01BC0
+    jsr Window_PutTile
     plx
-    inc a:$A157
-    dec a:$A164
+    inc a:.loword(tileColumn)
+    dec a:.loword(loopColumns)
     bne @loc_C00828
-    inc a:$A15E
-    lda a:$A16C
+    inc a:.loword(windowCloseStep)
+    lda a:.loword(windowWidth)
     dec a
     dec a
-    sta a:$A164
+    sta a:.loword(loopColumns)
 @loc_C00843:
     rts
 
-sub_C00844:
-    lda a:$A166
-    sta a:$A157
-    lda a:$A165
-    sta a:$A156
-    jsr sub_C00B36
-    inc a:$A166
-    dec a:$A164
-    beq @loc_C0089A
-    lda a:$A168
-    sta a:$A157
-    dec a:$A156
-    jsr sub_C00B1D
-    dec a:$A168
-    dec a:$A164
-    beq @loc_C0089A
-    lda a:$A166
-    sta a:$A157
-    lda a:$A165
-    sta a:$A156
-    jsr sub_C00B36
-    inc a:$A166
-    dec a:$A164
-    beq @loc_C0089A
-    lda a:$A168
-    sta a:$A157
-    dec a:$A156
-    jsr sub_C00B1D
-    dec a:$A168
-    dec a:$A164
+; Close step 2: shortens the bar from both ends, four cells per frame.
+Window_CloseShrinkBar:
+    lda a:.loword(windowLeft)
+    sta a:.loword(tileColumn)
+    lda a:.loword(windowTop)
+    sta a:.loword(tileRow)
+    jsr Window_ShiftTileDown
+    inc a:.loword(windowLeft)
+    dec a:.loword(loopColumns)
+    beq @nextStep
+    lda a:.loword(windowRight)
+    sta a:.loword(tileColumn)
+    dec a:.loword(tileRow)
+    jsr Window_ShiftTileUp
+    dec a:.loword(windowRight)
+    dec a:.loword(loopColumns)
+    beq @nextStep
+    lda a:.loword(windowLeft)
+    sta a:.loword(tileColumn)
+    lda a:.loword(windowTop)
+    sta a:.loword(tileRow)
+    jsr Window_ShiftTileDown
+    inc a:.loword(windowLeft)
+    dec a:.loword(loopColumns)
+    beq @nextStep
+    lda a:.loword(windowRight)
+    sta a:.loword(tileColumn)
+    dec a:.loword(tileRow)
+    jsr Window_ShiftTileUp
+    dec a:.loword(windowRight)
+    dec a:.loword(loopColumns)
     bne @loc_C0089D
-@loc_C0089A:
-    inc a:$A15E
+@nextStep:
+    inc a:.loword(windowCloseStep)
 @loc_C0089D:
     rts
 
-sub_C0089E:
-    lda a:$A166
-    sta a:$A157
-    lda a:$A165
-    sta a:$A156
-    jsr sub_C01BBD
-    inc a:$A156
-    jsr sub_C01BBD
-    inc a:$A157
-    jsr sub_C01BBD
-    dec a:$A156
-    jsr sub_C01BBD
-    inc a:$A15E
+; Close step 3: blanks the last 2x2 cells.
+Window_CloseClearCenter:
+    lda a:.loword(windowLeft)
+    sta a:.loword(tileColumn)
+    lda a:.loword(windowTop)
+    sta a:.loword(tileRow)
+    jsr Window_ClearTile
+    inc a:.loword(tileRow)
+    jsr Window_ClearTile
+    inc a:.loword(tileColumn)
+    jsr Window_ClearTile
+    dec a:.loword(tileRow)
+    jsr Window_ClearTile
+    inc a:.loword(windowCloseStep)
     rts
 
-sub_C008C3:
-    lda a:$A162
+; Close step 4: clears the tilemap head (not for the gold window), resets the close state,
+; steps the stream past the code (unless a choice jumped), sets dialogueFlags bit 7 and,
+; for the gold window, clears dialogueWindowFlags bit 0 and returns to the saved stream.
+Window_CloseFinish:
+    lda a:.loword(windowKind)
     .a8
-    cmp #$02
+    cmp #WINDOW_KIND_GOLD
     beq @loc_C008D7
     .i16
     ldy #$002C
     ldx #$0000
 @loc_C008D0:
-    stz a:$9C00,x
+    stz a:.loword(windowTilemap),x
     inx
     dey
     bne @loc_C008D0
 @loc_C008D7:
-    stz a:$A15E
+    stz a:.loword(windowCloseStep)
     stz a:$A16D
-    stz a:$A170
-    lda f:$001D04
+    stz a:.loword(dialogueCode)
+    lda f:dialogueRequests
     bit #$80
     bne @loc_C008F5
     rep #$20
@@ -1321,26 +1428,29 @@ sub_C008C3:
     sep #$20
     .a8
 @loc_C008F5:
-    lda f:$001D00
+    lda f:dialogueFlags
     ora #$80
-    sta f:$001D00
-    lda a:$A162
-    cmp #$02
+    sta f:dialogueFlags
+    lda a:.loword(windowKind)
+    cmp #WINDOW_KIND_GOLD
     bne @loc_C0090B
     lda #$01
-    trb a:$A187
+    trb a:.loword(dialogueWindowFlags)
 @loc_C0090B:
-    jsr sub_C00F2C
+    jsr Dialogue_RestoreStream
     rts
 
-sub_C0090F:
+; Open step 0: clears uiTileStaging, loads the window tiles and colours, takes over the
+; stream (dialogueRequests = $0F). With event flag $F8 set, forces pattern 4 for the
+; style (old value kept in 7E:A21B) and jumps to step 5 (no opening animation).
+Window_OpenStart:
     .a8
     lda #$02
     sta a:$A16E
     .i16
     ldx #$9C00
     stx a:$A19B
-    stz a:$9400
+    stz a:.loword(uiTileStaging)
     rep #$20
     .a16
     lda #$06FF
@@ -1349,74 +1459,76 @@ sub_C0090F:
     mvn $7E0000,$7E0000
     sep #$20
     .a8
-    jsr sub_C009BA
-    lda a:$A162
-    cmp #$01
+    jsr Window_LoadTileGraphics
+    lda a:.loword(windowKind)
+    cmp #WINDOW_KIND_SINGLE_LINE
     beq @loc_C0093A
-    jsr sub_C00968
+    jsr Window_LoadColours
 @loc_C0093A:
     lda #$0F
-    sta f:$001D04
-    inc a:$A15C
-    lda a:$CFF8
-    beq @loc_C00962
+    sta f:dialogueRequests
+    inc a:.loword(windowOpenStep)
+    lda a:.loword(eventFlags+248)
+    beq @requestUpload
     lda #$00
     xba
-    lda a:$A24E
+    lda a:.loword(windowStyle)
     tax
-    lda a:$A24F,x
+    lda a:.loword(windowPatterns),x
     sta a:$A21B
     lda #$04
-    sta a:$A24F,x
+    sta a:.loword(windowPatterns),x
     lda #$05
-    sta a:$A15C
-    jsr sub_C00D8B
-@loc_C00962:
+    sta a:.loword(windowOpenStep)
+    jsr Window_LoadGeometry
+@requestUpload:
     lda #$20
-    jsr sub_C00FFA
+    jsr Dialogue_RequestUpload
     rts
 
-sub_C00968:
+; Loads the colours of windowStyle into paletteBuffer entries 1-3, 5-7 and 9-11 and sets
+; paletteBuffer+$16 = $7C1F.
+Window_LoadColours:
     .a8
     lda #$00
     xba
-    lda a:$A24E
+    lda a:.loword(windowStyle)
     tax
     lda f:data_C77161,x
     rep #$20
     .a16
     asl a
-    sta a:$A173
+    sta a:.loword(uiScratch)
     asl a
     clc
-    adc a:$A173
+    adc a:.loword(uiScratch)
     tay
     sep #$20
     .a8
     .i16
     ldx #$0000
     phy
-    jsr sub_C00DFC
+    jsr Window_LoadPaletteColours
     lda #$00
     xba
-    lda a:$A24E
+    lda a:.loword(windowStyle)
     tax
     lda f:data_C77159,x
     rep #$20
     .a16
     asl a
-    sta a:$A173
+    sta a:.loword(uiScratch)
     asl a
     clc
-    adc a:$A173
+    adc a:.loword(uiScratch)
     tay
     ldx #$0008
     sep #$20
     .a8
-    jsr sub_C00DFC
+    jsr Window_LoadPaletteColours
     ply
     ldx #$0010
-    jsr sub_C00DFC
+    jsr Window_LoadPaletteColours
     rep #$20
     .a16
     lda #$7C1F
@@ -1425,14 +1537,16 @@ sub_C00968:
     .a8
     rts
 
-sub_C009BA:
+; Copies the 8 border tiles of windowStyle (D2:D080 + style * $80) and the 8 tiles of its
+; pattern (D2:D480 + pattern * $80) to uiTileStaging and queues the upload to VRAM $4880.
+Window_LoadTileGraphics:
     .i16
     ldy #$0000
     sty a:$A199
     ldy #$9400
     rep #$20
     .a16
-    lda a:$A24E
+    lda a:.loword(windowStyle)
     and #$00FF
     xba
     lsr a
@@ -1440,25 +1554,25 @@ sub_C009BA:
     adc #$D080
     tax
     lda #$0008
-    sta a:$A173
-@loc_C009D8:
+    sta a:.loword(uiScratch)
+@copyBorderTiles:
     lda #$000F
     mvn $D20000,$7E0000
     tya
     clc
     adc a:$A199
     tay
-    lda a:$A173
+    lda a:.loword(uiScratch)
     dec a
-    sta a:$A173
-    bne @loc_C009D8
+    sta a:.loword(uiScratch)
+    bne @copyBorderTiles
     sep #$20
     .a8
     lda #$00
     xba
-    lda a:$A24E
+    lda a:.loword(windowStyle)
     tax
-    lda a:$A24F,x
+    lda a:.loword(windowPatterns),x
     rep #$20
     .a16
     xba
@@ -1467,172 +1581,179 @@ sub_C009BA:
     adc #$D480
     tax
     lda #$0008
-    sta a:$A173
-@loc_C00A08:
+    sta a:.loword(uiScratch)
+@copyPatternTiles:
     lda #$000F
     mvn $D20000,$7E0000
     tya
     clc
     adc a:$A199
     tay
-    lda a:$A173
+    lda a:.loword(uiScratch)
     dec a
-    sta a:$A173
-    bne @loc_C00A08
+    sta a:.loword(uiScratch)
+    bne @copyPatternTiles
     tyx
     lda #$00FF
     sta a:$000E,x
     lda #$4880
-    sta f:$001D06
+    sta f:dialogueTileVram
     lda #$0110
-    jsr sub_C01936
+    jsr Window_SetUploadSize
     sep #$20
     .a8
     rts
 
-sub_C00A34:
-    jsr sub_C00D8B
-    sta a:$A157
-    sta a:$A166
+; Open step 1: draws the 2x2 seed of the window (four corner tiles) at its centre.
+; The one-line window skips to step 3 with the rectangle at the text origin.
+Window_OpenDrawSeed:
+    jsr Window_LoadGeometry
+    sta a:.loword(tileColumn)
+    sta a:.loword(windowLeft)
     inc a
-    sta a:$A168
+    sta a:.loword(windowRight)
     xba
-    sta a:$A156
-    sta a:$A165
+    sta a:.loword(tileRow)
+    sta a:.loword(windowTop)
     inc a
-    sta a:$A167
+    sta a:.loword(windowBottom)
     .i16
     ldx #$0120
-    jsr sub_C01BC0
-    inc a:$A156
+    jsr Window_PutTile
+    inc a:.loword(tileRow)
     ldx #$8120
-    jsr sub_C01BC0
-    dec a:$A156
-    inc a:$A157
+    jsr Window_PutTile
+    dec a:.loword(tileRow)
+    inc a:.loword(tileColumn)
     ldx #$4120
-    jsr sub_C01BC0
-    inc a:$A156
+    jsr Window_PutTile
+    inc a:.loword(tileRow)
     ldx #$C120
-    jsr sub_C01BC0
-    inc a:$A15C
-    lda a:$A162
+    jsr Window_PutTile
+    inc a:.loword(windowOpenStep)
+    lda a:.loword(windowKind)
     .a8
-    cmp #$01
+    cmp #WINDOW_KIND_SINGLE_LINE
     bne @loc_C00A8C
     lda #$03
-    sta a:$A15C
-    lda a:$A196
-    sta a:$A165
-    lda a:$A197
+    sta a:.loword(windowOpenStep)
+    lda a:.loword(windowOriginRow)
+    sta a:.loword(windowTop)
+    lda a:.loword(windowOriginColumn)
     dec a
-    sta a:$A166
+    sta a:.loword(windowLeft)
 @loc_C00A8C:
     rts
 
-sub_C00A8D:
-    lda a:$A165
-    sta a:$A156
-    lda a:$A166
-    sta a:$A157
+; Open step 2: moves the left and right edges outwards, up to four cells per frame.
+Window_OpenWiden:
+    lda a:.loword(windowTop)
+    sta a:.loword(tileRow)
+    lda a:.loword(windowLeft)
+    sta a:.loword(tileColumn)
     .i16
     ldx #$0120
-    jsr sub_C01BC0
-    inc a:$A156
+    jsr Window_PutTile
+    inc a:.loword(tileRow)
     ldx #$8120
-    jsr sub_C01BC0
-    dec a:$A157
-    lda a:$A157
-    sta a:$A166
-    dec a:$A164
-    beq @loc_C00B19
+    jsr Window_PutTile
+    dec a:.loword(tileColumn)
+    lda a:.loword(tileColumn)
+    sta a:.loword(windowLeft)
+    dec a:.loword(loopColumns)
+    beq @nextStep
     ldx #$8120
-    jsr sub_C01BC0
-    dec a:$A156
+    jsr Window_PutTile
+    dec a:.loword(tileRow)
     ldx #$0120
-    jsr sub_C01BC0
-    dec a:$A157
-    lda a:$A157
-    sta a:$A166
-    dec a:$A164
-    beq @loc_C00B19
-    lda a:$A165
-    sta a:$A156
-    lda a:$A168
-    sta a:$A157
+    jsr Window_PutTile
+    dec a:.loword(tileColumn)
+    lda a:.loword(tileColumn)
+    sta a:.loword(windowLeft)
+    dec a:.loword(loopColumns)
+    beq @nextStep
+    lda a:.loword(windowTop)
+    sta a:.loword(tileRow)
+    lda a:.loword(windowRight)
+    sta a:.loword(tileColumn)
     ldx #$0120
-    jsr sub_C01BC0
-    inc a:$A156
+    jsr Window_PutTile
+    inc a:.loword(tileRow)
     ldx #$8120
-    jsr sub_C01BC0
-    inc a:$A157
-    lda a:$A157
-    sta a:$A168
-    dec a:$A164
-    beq @loc_C00B19
+    jsr Window_PutTile
+    inc a:.loword(tileColumn)
+    lda a:.loword(tileColumn)
+    sta a:.loword(windowRight)
+    dec a:.loword(loopColumns)
+    beq @nextStep
     ldx #$8120
-    jsr sub_C01BC0
-    dec a:$A156
+    jsr Window_PutTile
+    dec a:.loword(tileRow)
     ldx #$0120
-    jsr sub_C01BC0
-    inc a:$A157
-    lda a:$A157
-    sta a:$A168
-    dec a:$A164
+    jsr Window_PutTile
+    inc a:.loword(tileColumn)
+    lda a:.loword(tileColumn)
+    sta a:.loword(windowRight)
+    dec a:.loword(loopColumns)
     bne @loc_C00B1C
-@loc_C00B19:
-    inc a:$A15C
+@nextStep:
+    inc a:.loword(windowOpenStep)
 @loc_C00B1C:
     rts
 
-sub_C00B1D:
-    jsr sub_C01BBD
-    dec a:$A157
-    jsr sub_C01BC0
-    inc a:$A157
-    inc a:$A156
-    jsr sub_C01BBD
-    dec a:$A157
-    jsr sub_C01BC0
+; Moves the tile at (tileRow, tileColumn) one row up (Window_ClearTile + Window_PutTile).
+Window_ShiftTileUp:
+    jsr Window_ClearTile
+    dec a:.loword(tileColumn)
+    jsr Window_PutTile
+    inc a:.loword(tileColumn)
+    inc a:.loword(tileRow)
+    jsr Window_ClearTile
+    dec a:.loword(tileColumn)
+    jsr Window_PutTile
     rts
 
-sub_C00B36:
-    jsr sub_C01BBD
-    inc a:$A157
-    jsr sub_C01BC0
-    dec a:$A157
-    inc a:$A156
-    jsr sub_C01BBD
-    inc a:$A157
-    jsr sub_C01BC0
+; Moves the tile at (tileRow, tileColumn) one row down.
+Window_ShiftTileDown:
+    jsr Window_ClearTile
+    inc a:.loword(tileColumn)
+    jsr Window_PutTile
+    dec a:.loword(tileColumn)
+    inc a:.loword(tileRow)
+    jsr Window_ClearTile
+    inc a:.loword(tileColumn)
+    jsr Window_PutTile
     rts
 
-sub_C00B4F:
-    lda a:$A166
-    sta a:$A157
-    lda a:$A165
-    sta a:$A156
-    lda a:$A16C
+; Open step 3: draws the full-width top and bottom edges as two adjacent rows from the
+; style's edge tiles in C7:7169 (mirrored for the right half and the bottom row).
+Window_OpenDrawEdges:
+    lda a:.loword(windowLeft)
+    sta a:.loword(tileColumn)
+    lda a:.loword(windowTop)
+    sta a:.loword(tileRow)
+    lda a:.loword(windowWidth)
     inc a
     inc a
     lsr a
     bcc @loc_C00B64
     inc a
 @loc_C00B64:
-    sta a:$A164
+    sta a:.loword(loopColumns)
     .a8
     lda #$00
     xba
-    lda a:$A24E
+    lda a:.loword(windowStyle)
     rep #$20
     .a16
     asl a
-    sta a:$A173
+    sta a:.loword(uiScratch)
     asl a
     asl a
     asl a
     asl a
     sec
-    sbc a:$A173
+    sbc a:.loword(uiScratch)
     tax
     sep #$20
     .a8
@@ -1646,16 +1767,16 @@ sub_C00B4F:
     xba
     txy
     tax
-    jsr sub_C01BC0
+    jsr Window_PutTile
     tyx
-    inc a:$A157
-    dec a:$A164
+    inc a:.loword(tileColumn)
+    dec a:.loword(loopColumns)
     bne @loc_C00B7F
-    lda a:$A16C
+    lda a:.loword(windowWidth)
     inc a
     inc a
     lsr a
-    sta a:$A164
+    sta a:.loword(loopColumns)
     bcc @loc_C00BA6
     dex
     dex
@@ -1670,24 +1791,24 @@ sub_C00B4F:
     dex
     txy
     tax
-    jsr sub_C01BC0
+    jsr Window_PutTile
     tyx
-    inc a:$A157
-    dec a:$A164
+    inc a:.loword(tileColumn)
+    dec a:.loword(loopColumns)
     bne @loc_C00BA7
-    lda a:$A16C
+    lda a:.loword(windowWidth)
     inc a
     inc a
     lsr a
     bcc @loc_C00BCB
     inc a
 @loc_C00BCB:
-    sta a:$A164
-    inc a:$A156
+    sta a:.loword(loopColumns)
+    inc a:.loword(tileRow)
     .i16
     ldx #$0000
-    lda a:$A166
-    sta a:$A157
+    lda a:.loword(windowLeft)
+    sta a:.loword(tileColumn)
     plx
 @loc_C00BDB:
     lda f:data_C77169,x
@@ -1699,16 +1820,16 @@ sub_C00B4F:
     txy
     xba
     tax
-    jsr sub_C01BC0
+    jsr Window_PutTile
     tyx
-    inc a:$A157
-    dec a:$A164
+    inc a:.loword(tileColumn)
+    dec a:.loword(loopColumns)
     bne @loc_C00BDB
-    lda a:$A16C
+    lda a:.loword(windowWidth)
     inc a
     inc a
     lsr a
-    sta a:$A164
+    sta a:.loword(loopColumns)
     bcc @loc_C00C04
     dex
     dex
@@ -1723,31 +1844,33 @@ sub_C00B4F:
     dex
     txy
     tax
-    jsr sub_C01BC0
+    jsr Window_PutTile
     tyx
-    inc a:$A157
-    dec a:$A164
+    inc a:.loword(tileColumn)
+    dec a:.loword(loopColumns)
     bne @loc_C00C05
     stz a:$A171
     stz a:$A172
-    inc a:$A15C
+    inc a:.loword(windowOpenStep)
     rts
 
-sub_C00C2A:
-    lda a:$A16C
+; Open step 4: moves the top edge up and the bottom edge down by one row per frame,
+; filling the side tiles (C7:7259) and the interior.
+Window_OpenGrowHeight:
+    lda a:.loword(windowWidth)
     lsr a
     bcc @loc_C00C31
     inc a
 @loc_C00C31:
-    sta a:$A164
-    lda a:$A166
-    sta a:$A157
-    lda a:$A165
-    sta a:$A156
+    sta a:.loword(loopColumns)
+    lda a:.loword(windowLeft)
+    sta a:.loword(tileColumn)
+    lda a:.loword(windowTop)
+    sta a:.loword(tileRow)
     .a8
     lda #$00
     xba
-    lda a:$A24E
+    lda a:.loword(windowStyle)
     rep #$20
     .a16
     asl a
@@ -1765,34 +1888,34 @@ sub_C00C2A:
     xba
     tax
     phx
-    jsr sub_C01BC0
-    dec a:$A156
-    jsr sub_C01BC0
-    inc a:$A157
-    inc a:$A156
+    jsr Window_PutTile
+    dec a:.loword(tileRow)
+    jsr Window_PutTile
+    inc a:.loword(tileColumn)
+    inc a:.loword(tileRow)
 @loc_C00C6E:
     .i16
     ldx #$0118
-    jsr sub_C01BC0
-    dec a:$A156
-    jsr sub_C01BC0
-    lda a:$A164
+    jsr Window_PutTile
+    dec a:.loword(tileRow)
+    jsr Window_PutTile
+    lda a:.loword(loopColumns)
     cmp #$01
     bne @loc_C00C87
-    lda a:$A16C
+    lda a:.loword(windowWidth)
     lsr a
     bcs @loc_C00C99
 @loc_C00C87:
-    inc a:$A157
-    inc a:$A156
+    inc a:.loword(tileColumn)
+    inc a:.loword(tileRow)
     ldx #$0118
-    jsr sub_C01BC0
-    dec a:$A156
-    jsr sub_C01BC0
+    jsr Window_PutTile
+    dec a:.loword(tileRow)
+    jsr Window_PutTile
 @loc_C00C99:
-    inc a:$A157
-    inc a:$A156
-    dec a:$A164
+    inc a:.loword(tileColumn)
+    inc a:.loword(tileRow)
+    dec a:.loword(loopColumns)
     bne @loc_C00C6E
     rep #$20
     .a16
@@ -1802,25 +1925,25 @@ sub_C00C2A:
     tax
     sep #$20
     .a8
-    jsr sub_C01BC0
-    dec a:$A156
-    jsr sub_C01BC0
-    lda a:$A156
-    sta a:$A165
-    dec a:$A163
+    jsr Window_PutTile
+    dec a:.loword(tileRow)
+    jsr Window_PutTile
+    lda a:.loword(tileRow)
+    sta a:.loword(windowTop)
+    dec a:.loword(loopRows)
     bne @loc_C00CC5
-    brl @loc_C00D47
+    brl @nextStep
 @loc_C00CC5:
-    lda a:$A16C
+    lda a:.loword(windowWidth)
     lsr a
     bcc @loc_C00CCC
     inc a
 @loc_C00CCC:
-    sta a:$A164
-    lda a:$A167
-    sta a:$A156
-    lda a:$A166
-    sta a:$A157
+    sta a:.loword(loopColumns)
+    lda a:.loword(windowBottom)
+    sta a:.loword(tileRow)
+    lda a:.loword(windowLeft)
+    sta a:.loword(tileColumn)
     rep #$20
     .a16
     pla
@@ -1829,33 +1952,33 @@ sub_C00C2A:
     phx
     sep #$20
     .a8
-    jsr sub_C01BC0
-    inc a:$A156
-    jsr sub_C01BC0
-    inc a:$A157
-    dec a:$A156
+    jsr Window_PutTile
+    inc a:.loword(tileRow)
+    jsr Window_PutTile
+    inc a:.loword(tileColumn)
+    dec a:.loword(tileRow)
 @loc_C00CF4:
     ldx #$0118
-    jsr sub_C01BC0
-    inc a:$A156
-    jsr sub_C01BC0
-    inc a:$A157
-    dec a:$A156
-    lda a:$A164
+    jsr Window_PutTile
+    inc a:.loword(tileRow)
+    jsr Window_PutTile
+    inc a:.loword(tileColumn)
+    dec a:.loword(tileRow)
+    lda a:.loword(loopColumns)
     cmp #$01
     bne @loc_C00D13
-    lda a:$A16C
+    lda a:.loword(windowWidth)
     lsr a
     bcs @loc_C00D25
 @loc_C00D13:
     ldx #$0118
-    jsr sub_C01BC0
-    inc a:$A156
-    jsr sub_C01BC0
-    inc a:$A157
-    dec a:$A156
+    jsr Window_PutTile
+    inc a:.loword(tileRow)
+    jsr Window_PutTile
+    inc a:.loword(tileColumn)
+    dec a:.loword(tileRow)
 @loc_C00D25:
-    dec a:$A164
+    dec a:.loword(loopColumns)
     bne @loc_C00CF4
     rep #$20
     .a16
@@ -1864,28 +1987,29 @@ sub_C00C2A:
     tax
     sep #$20
     .a8
-    jsr sub_C01BC0
-    inc a:$A156
-    jsr sub_C01BC0
-    lda a:$A156
-    sta a:$A167
-    dec a:$A163
+    jsr Window_PutTile
+    inc a:.loword(tileRow)
+    jsr Window_PutTile
+    lda a:.loword(tileRow)
+    sta a:.loword(windowBottom)
+    dec a:.loword(loopRows)
     bne @loc_C00D4A
-@loc_C00D47:
-    inc a:$A15C
+@nextStep:
+    inc a:.loword(windowOpenStep)
 @loc_C00D4A:
     inc a:$A171
     inc a:$A171
     rts
 
-sub_C00D51:
-    stz a:$A15C
-    jsr sub_C0193F
-    stz a:$A170
-    lda f:$001D00
+; Open last step: resets the print cursor, ends the code, steps the stream past it.
+Window_OpenFinish:
+    stz a:.loword(windowOpenStep)
+    jsr Print_ResetCursor
+    stz a:.loword(dialogueCode)
+    lda f:dialogueFlags
     .a8
     and #$FA
-    sta f:$001D00
+    sta f:dialogueFlags
     lda f:$001D10
     and #$FC
     sta f:$001D10
@@ -1896,19 +2020,25 @@ sub_C00D51:
     sta f:textStreamPtr
     sep #$20
     .a8
-    jsr sub_C00F2C
+    jsr Dialogue_RestoreStream
     rts
 
-sub_C00D7F:
+; dialogueTileSize = $0100.
+Window_SetRowUploadSize:
     rep #$20
     .a16
     lda #$0100
-    sta f:$001D08
+    sta f:dialogueTileSize
     sep #$20
     .a8
     rts
 
-sub_C00D8B:
+; Loads the geometry of windowKind from the C7:7135 tables: windowHeight/Width (and
+; loopRows/Columns), dialogueTilemapSize ($0500 for the gold window), and unless closing
+; windowTextRows/Columns and windowOriginRow/Column.
+; Out: A = left column, B = top row of the window (of the closed position for [close]).
+; Switches DB to $C7 while reading.
+Window_LoadGeometry:
     phb
     .a8
     lda #$C7
@@ -1916,46 +2046,46 @@ sub_C00D8B:
     plb
     lda #$00
     xba
-    lda f:$7EA162
+    lda f:windowKind
     asl a
     tax
-    lda a:$7147,x
+    lda a:data_C77147,x
     xba
-    lda a:$7148,x
+    lda a:data_C77148,x
     tay
-    lda a:$7153,x
-    sta f:$001D1A
-    lda a:$7154,x
-    sta f:$001D1B
-    lda f:$7EA162
-    cmp #$02
+    lda a:data_C77153,x
+    sta f:dialogueTilemapSize
+    lda a:data_C77154,x
+    sta f:dialogueTilemapSize+1
+    lda f:windowKind
+    cmp #WINDOW_KIND_GOLD
     bne @loc_C00DC2
     rep #$20
     .a16
     lda #$0500
-    sta f:$001D1A
+    sta f:dialogueTilemapSize
     sep #$20
     .a8
 @loc_C00DC2:
-    lda f:$7EA170
-    cmp #$51
-    beq @loc_C00DE5
+    lda f:dialogueCode
+    cmp #TEXT_CODE_CLOSE
+    beq @closePosition
     rep #$20
     .a16
-    lda a:$714D,x
-    sta f:$7EA169
-    lda a:$7141,x
-    sta f:$7EA196
+    lda a:data_C7714D,x
+    sta f:windowTextRows
+    lda a:data_C77141,x
+    sta f:windowOriginRow
     sep #$20
     .a8
-    lda a:$7135,x
+    lda a:data_C77135,x
     xba
-    lda a:$7136,x
+    lda a:data_C77136,x
     bra @loc_C00DEC
-@loc_C00DE5:
-    lda a:$713B,x
+@closePosition:
+    lda a:data_C7713B,x
     xba
-    lda a:$713C,x
+    lda a:data_C7713C,x
 @loc_C00DEC:
     plb
     rep #$20
@@ -1963,14 +2093,16 @@ sub_C00D8B:
     pha
     tya
     xba
-    sta a:$A163
-    sta a:$A16B
+    sta a:.loword(loopRows)
+    sta a:.loword(windowHeight)
     pla
     sep #$20
     .a8
     rts
 
-sub_C00DFC:
+; Copies 3 colours (6 bytes) from D2:DB80+Y to paletteBuffer+2+X and sets paletteBuffer
+; entries 2 and 10 to the colour of windowStyle.
+Window_LoadPaletteColours:
     phb
     .a8
     lda #$D2
@@ -1979,7 +2111,7 @@ sub_C00DFC:
     lda #$06
 @loc_C00E03:
     xba
-    lda a:$DB80,y
+    lda a:data_D2DB80,y
     sta f:bgPaletteShadow+2,x
     xba
     inx
@@ -1989,18 +2121,19 @@ sub_C00DFC:
     plb
     rep #$20
     .a16
-    lda a:$A24E
+    lda a:.loword(windowStyle)
     and #$00FF
     asl a
     tax
-    lda a:$A23E,x
+    lda a:.loword(windowColours),x
     sta f:bgPaletteShadow+4
     sta f:bgPaletteShadow+20
     sep #$20
     .a8
     rts
 
-sub_C00E2A:
+; Reverses the bit order of A (8-bit). B preserved.
+Ui_ReverseBits:
     xba
     pha
     stz a:$A198
@@ -2018,7 +2151,9 @@ sub_C00E2A:
     lda a:$A198
     rts
 
-sub_C00E40:
+; Initialises the UI: clears page $1D, 7E:9000-A25F, builds windowColours, sets the window
+; styles' patterns to 0-7. JSL, returns RTL.
+Ui_Init:
     php
     sep #$20
     .a8
@@ -2029,25 +2164,25 @@ sub_C00E40:
     pha
     plb
     lda #$30
-    lda #$00
+    lda #$00                            ; original bug: overwrites the count, so 256 bytes from $1D00+X are cleared
 @loc_C00E4E:
-    stz a:$1D00,x
+    stz a:dialogueFlags,x
     inx
     dec a
     bne @loc_C00E4E
     lda #$01
-    sta a:$1D1A
+    sta a:dialogueTilemapSize
     lda #$7E
     pha
     plb
     ldy #$1260
     ldx #$0000
 @loc_C00E64:
-    stz a:$9000,x
+    stz a:.loword(textGlyphRows),x
     inx
     dey
     bne @loc_C00E64
-    jsr sub_C00E8D
+    jsr Window_InitColourTable
     ldx #$9C00
     stx a:$A19B
     lda #$01
@@ -2057,7 +2192,7 @@ sub_C00E40:
     ldx #$0008
     lda #$07
 @loc_C00E83:
-    sta a:$A24E,x
+    sta a:.loword(windowStyle),x
     dec a
     dex
     bne @loc_C00E83
@@ -2065,10 +2200,11 @@ sub_C00E40:
     plp
     rtl
 
-sub_C00E8D:
+; Builds windowColours: for each of the 8 styles the colour at D2:DB82 + 6 * C7:7161[style].
+Window_InitColourTable:
     .a8
     lda #$08
-    sta a:$A175
+    sta a:.loword(uiLoopCount)
     .i16
     ldx #$0000
     ldy #$0000
@@ -2078,26 +2214,28 @@ sub_C00E8D:
     xba
     lda f:data_C77161,x
     asl a
-    sta a:$A173
+    sta a:.loword(uiScratch)
     asl a
     clc
-    adc a:$A173
+    adc a:.loword(uiScratch)
     tax
     rep #$20
     .a16
     lda f:data_D2DB82,x
-    sta a:$A23E,y
+    sta a:.loword(windowColours),y
     plx
     sep #$20
     .a8
     iny
     iny
     inx
-    dec a:$A175
+    dec a:.loword(uiLoopCount)
     bne @loc_C00E98
     rts
 
-sub_C00EBF:
+; Resets the print state: cursor to the window origin, first text tile $122, all step
+; counters and dialogueCode to 0, clears bit 0 of $1D10. JSL, returns RTL; A preserved.
+Dialogue_ResetState:
     pha
     phb
     php
@@ -2108,22 +2246,22 @@ sub_C00EBF:
     lda #$7E
     pha
     plb
-    lda a:$A196
-    sta a:$A17C
-    lda a:$A197
-    sta a:$A17D
+    lda a:.loword(windowOriginRow)
+    sta a:.loword(textCursorRow)
+    lda a:.loword(windowOriginColumn)
+    sta a:.loword(textCursorColumn)
     ldx #$0122
-    stx a:$A17E
-    stz a:$A15C
-    stz a:$A15D
-    stz a:$A15E
-    stz a:$A15F
+    stx a:.loword(textNextTile)
+    stz a:.loword(windowOpenStep)
+    stz a:.loword(printStep)
+    stz a:.loword(windowCloseStep)
+    stz a:.loword(windowClearStep)
     stz a:$A16D
-    stz a:$A160
-    stz a:$A170
-    stz a:$A181
-    stz a:$A1D0
-    stz a:$A1A4
+    stz a:.loword(choiceStep)
+    stz a:.loword(dialogueCode)
+    stz a:.loword(textPlaceIndex)
+    stz a:.loword(textCharsPlaced)
+    stz a:.loword(textLineBuffer)
     lda f:$001D10
     and #$FE
     sta f:$001D10
@@ -2132,97 +2270,109 @@ sub_C00EBF:
     pla
     rtl
 
-sub_C00F08:
-    lda f:$7EA162
+; Saves textStreamPtr+1 in textSavedStream and windowKind in savedWindowKind, unless the
+; gold window is already the current one.
+Dialogue_SaveStream:
+    lda f:windowKind
     .a8
-    cmp #$02
+    cmp #WINDOW_KIND_GOLD
     beq @loc_C00F2B
     rep #$20
     .a16
     lda f:textStreamPtr
     inc a
-    sta a:$A1D1
+    sta a:.loword(textSavedStream)
     sep #$20
     .a8
     lda f:textStreamPtr+2
-    sta a:$A1D3
-    lda f:$7EA162
-    sta f:$7EA188
+    sta a:.loword(textSavedStream+2)
+    lda f:windowKind
+    sta f:savedWindowKind
 @loc_C00F2B:
     rts
 
-sub_C00F2C:
+; If the gold window is current: restores windowKind and the stream saved by
+; Dialogue_SaveStream and reloads the geometry and print cursor.
+Dialogue_RestoreStream:
     phb
     .a8
     lda #$7E
     pha
     plb
-    lda a:$A162
-    cmp #$02
+    lda a:.loword(windowKind)
+    cmp #WINDOW_KIND_GOLD
     bne @loc_C00F57
-    lda a:$A188
-    sta f:$7EA162
-    jsr sub_C00D8B
-    jsr sub_C0193F
+    lda a:.loword(savedWindowKind)
+    sta f:windowKind
+    jsr Window_LoadGeometry
+    jsr Print_ResetCursor
     rep #$20
     .a16
-    lda a:$A1D1
+    lda a:.loword(textSavedStream)
     sta f:textStreamPtr
     sep #$20
     .a8
-    lda a:$A1D3
+    lda a:.loword(textSavedStream+2)
     sta f:textStreamPtr+2
 @loc_C00F57:
     plb
     rts
 
-sub_C00F59:
+; Control code $5E [close_gold]: if the gold window is open, switches to it (saving the
+; stream) and lets the close sequence run on it; otherwise jumps to close step 4.
+Dialogue_CodeCloseGold:
     .a8
-    lda #$51
-    sta a:$A170
-    lda a:$A187
+    lda #TEXT_CODE_CLOSE
+    sta a:.loword(dialogueCode)
+    lda a:.loword(dialogueWindowFlags)
     and #$01
-    bne loc_C00F7D
+    bne Dialogue_SwitchToGoldWindow
     lda #$04
-    sta a:$A15E
-    bra loc_C00F86
+    sta a:.loword(windowCloseStep)
+    bra Dialogue_GoldCodeDone
 
-sub_C00F6C:
+; Control code $5D [open_gold]: unless already open, marks the gold window open and switches
+; to it, so the open sequence draws it.
+Dialogue_CodeOpenGold:
     .a8
-    lda #$50
-    sta a:$A170
-    lda a:$A187
+    lda #TEXT_CODE_OPEN
+    sta a:.loword(dialogueCode)
+    lda a:.loword(dialogueWindowFlags)
     and #$01
-    bne loc_C00F86
+    bne Dialogue_GoldCodeDone
     lda #$01
-    tsb a:$A187
+    tsb a:.loword(dialogueWindowFlags)
 
-loc_C00F7D:
-    jsr sub_C00F08
+Dialogue_SwitchToGoldWindow:
+    jsr Dialogue_SaveStream
     .a8
-    lda #$02
-    sta f:$7EA162
+    lda #WINDOW_KIND_GOLD
+    sta f:windowKind
 
-loc_C00F86:
+Dialogue_GoldCodeDone:
     rts
 
-sub_C00F87:
-    jsr sub_C00F08
+; Control code $5F [gold]: switches to the gold window, builds the gold string and prints it
+; (dialogueCode = $53).
+Dialogue_CodeGold:
+    jsr Dialogue_SaveStream
     .a8
-    lda #$02
-    sta a:$A162
-    jsr sub_C01999
-    jsr sub_C00D8B
-    jsr sub_C0193F
-    lda #$53
-    sta a:$A170
-    lda f:$001D00
+    lda #WINDOW_KIND_GOLD
+    sta a:.loword(windowKind)
+    jsr Text_BuildGoldString
+    jsr Window_LoadGeometry
+    jsr Print_ResetCursor
+    lda #TEXT_CODE_PRINT
+    sta a:.loword(dialogueCode)
+    lda f:dialogueFlags
     ora #$04
     and #$BF
-    sta f:$001D00
+    sta f:dialogueFlags
     rts
 
-sub_C00FAA:
+; Clears the direct page, the three character records (actors 0-2) and 7E:CC00-CC7F, then
+; gives controller 1 character 0 (controllerCharMask = 1) and marks character 0 active.
+Title_ClearPartyRam:
     .i16
     ldx #$0000
 @loc_C00FAD:
@@ -2237,7 +2387,7 @@ sub_C00FAA:
     plb
     ldx #$0600
 @loc_C00FBD:
-    stz a:$DFFF,x
+    stz a:.loword(spritePaletteCopy+255),x
     dex
     bne @loc_C00FBD
     ldx #$0080
@@ -2247,28 +2397,31 @@ sub_C00FAA:
     bne @loc_C00FC6
     lda #$01
     sta z:$D9
-    sta a:$E000
+    sta a:.loword(actors)
     plb
     rts
 
-sub_C00FD5:
+; Sends sound command $80 (music volume) with operand $20.
+Title_SendMusicVolume:
     .a16
     lda #$2080
     sta f:soundCommand
     jsl Sound_Command
     rts
 
-sub_C00FE1:
+; Restarts the window: resets the print state, window kind 0, dialogueCode = [open], and
+; clears the window (Dialogue_Reset).
+Dialogue_ForceReopen:
     phb
     .a8
     lda #$7E
     pha
     plb
-    jsl sub_C00EBF
-    lda #$00
-    sta a:$A162
-    lda #$50
-    sta a:$A170
-    jsl sub_C01063
+    jsl Dialogue_ResetState
+    lda #WINDOW_KIND_DIALOGUE
+    sta a:.loword(windowKind)
+    lda #TEXT_CODE_OPEN
+    sta a:.loword(dialogueCode)
+    jsl Dialogue_Reset
     plb
     rts

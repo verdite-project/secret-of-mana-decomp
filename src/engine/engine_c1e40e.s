@@ -1076,7 +1076,7 @@ Event_OpShopSell:
     jsr Event_BeginShopMenu
     lda z:$99
     and #$00FF
-    jsl sub_C0004B
+    jsl Stub_Shop_Sell
     brl Event_EndShopMenu
 
 ; Opcode $0F: opens the forge menu (C0:004E).
@@ -1089,7 +1089,7 @@ Event_OpShopForge:
     jsr Event_BeginShopMenu
     lda z:$99
     and #$00FF
-    jsl sub_C0004E
+    jsl Stub_Shop_Forge
     brl Event_EndShopMenu
 
 ; Steps over the opcode and ends the frame.
@@ -1172,7 +1172,7 @@ Event_OpGiveItem:
     stx z:eventScriptPtr
     ldx z:eventTriggerActor
     lda z:eventOperand
-    jsl sub_C00051
+    jsl Stub_Item_Give
     brl Event_Update
 
 ; Opcode $1F: system sub-commands selected by the operand.
@@ -1188,7 +1188,7 @@ Event_OpSystem:
     bcs @loc_C1EB7C
     tax
     lda #$00
-    jsl sub_C0000F
+    jsl Stub_Menu_RunScreen
     jsr Screen_RestoreAfterMenu
     rts
 @loc_C1EB7C:
@@ -1229,7 +1229,7 @@ Event_OpSystem:
     rep #$20
     .a16
     lda a:lastDoor
-    jsl sub_C0000C
+    jsl Stub_Menu_RunSaveScreen
     jsr Screen_RestoreAfterMenu
     rts
 @loc_C1EBC3:
@@ -1261,7 +1261,7 @@ Event_OpSystem:
     jsl sub_C00072
     rts
 @loc_C1EBEE:
-    jml sub_C00075
+    jml Stub_Boot_ReloadProgram
 
 ; Opcodes $20-$27: call a script and come back (one level; eventReturnPtr).
 Event_OpCall:
@@ -1573,7 +1573,7 @@ Event_OpShopBuy:
     jsr Event_BeginShopMenu
     lda z:$99
     and #$00FF
-    jsl sub_C00048
+    jsl Stub_Shop_Buy
     brl Event_EndShopMenu
 
 ; Opcode $2F: restores the party: bit 0 HP (hp = hpMax), bit 7 MP
@@ -1888,7 +1888,7 @@ Event_OpAddSubGold:
     inc z:eventScriptPtr
     inc z:eventScriptPtr
     ldx z:eventOpcode
-    jsl sub_C00057
+    jsl Stub_Gold_AddOrSubtract
     rts
 
 ; Opcode $38: jumps if the script was started by a given trigger.
@@ -2374,7 +2374,7 @@ Event_OpText:
     rol a
     .a8
     and #$03
-    sta a:$1D05
+    sta a:dialogueBgMode
     lda #$01
     sta z:textBusy
     lda #EVENT_WAIT_TEXT
