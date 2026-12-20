@@ -97,7 +97,7 @@ sub_C26059:
 
 sub_C26073:
     ldx z:$87
-    jsr sub_C23A52
+    jsr SetupObj_TargetNearestDir4
     lda a:cameraX1+1,x
     jsr SetupObj_GetTargetDistance16
     .a16
@@ -158,14 +158,14 @@ sub_C260C9:
 
 sub_C260CE:
     ldx z:$87
-    jsr sub_C23A52
+    jsr SetupObj_TargetNearestDir4
     lda a:cameraX1+1,x
     jsr SetupObj_GetTargetDistanceClass
     .a16
     cmp #$0002
     bcs @loc_C260FB
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C260F3
     ldx z:$87
     lda a:cameraY1+1,x
@@ -182,7 +182,7 @@ sub_C260CE:
     cmp #$0004
     bcs @loc_C26157
     lda a:cameraX1+1,x
-    jsr sub_C23A63
+    jsr SetupObj_TestAlignedWith
     bcs @loc_C26157
     lda a:ram_7E0020,x
     cmp #$0040
@@ -268,7 +268,7 @@ sub_C26183:
 sub_C2619A:
     lda a:joypadHeld,x
     bne @loc_C261AF
-    jsr sub_C23A52
+    jsr SetupObj_TargetNearestDir4
     lda a:cameraX1+1,x
     jsr SetupObj_GetTargetDistance16
     .a16
@@ -283,14 +283,14 @@ sub_C2619A:
 sub_C261B1:
     .a16
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     dec a
     sta z:$95
 
 sub_C261BA:
     .a16
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     dec a
     sta z:$97
     ldx z:$87
@@ -432,7 +432,7 @@ sub_C2629C:
     tyx
     jsr Setup_SetPaletteRow
     lda #$0004
-    jsr sub_C230C2
+    jsr Setup_PlaySong
     rts
 
 sub_C262B8:
@@ -448,22 +448,22 @@ sub_C262C2:
     stz a:ram_7E007E,x
     .a16
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     beq @loc_C262DA
 @loc_C262D2:
     lda #$0004
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C262E9
 @loc_C262DA:
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     ldx z:$87
     sta a:cameraX1+1,x
     lda #$DFC2
     rts
 @loc_C262E9:
     ldx z:$87
-    jsr sub_C23224
+    jsr SetupObj_FindNearestCharacter
     ldx z:$87
     sta a:cameraX1+1,x
     jsr SetupObj_GetDirection4ToTarget
@@ -485,7 +485,7 @@ sub_C2630F:
     ldx z:$87
     lda z:$C7
     sta a:ram_7E007E,x
-    jsr sub_C23224
+    jsr SetupObj_FindNearestCharacter
     ldx z:$87
     sta a:cameraX1+1,x
     jsr SetupObj_GetDirection4ToTarget
@@ -506,7 +506,7 @@ sub_C2630F:
     rts
 @loc_C26341:
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C26356
     ldx z:$87
     lda a:joypadHeld,x
@@ -520,7 +520,7 @@ sub_C2630F:
     lda a:joypadHeld,x
     bne @loc_C2636B
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE2A9,x
@@ -530,7 +530,7 @@ sub_C2630F:
     cmp #$0002
     beq @loc_C2637E
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE2AD,x
@@ -538,7 +538,7 @@ sub_C2630F:
     rts
 @loc_C2637E:
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE2B1,x
@@ -569,7 +569,7 @@ sub_C263AB:
     rts
 
 sub_C263AC:
-    jsr sub_C23224
+    jsr SetupObj_FindNearestCharacter
     ldx z:$87
     sta a:cameraX1+1,x
     jsr SetupObj_GetDirection8ToTarget
@@ -582,7 +582,7 @@ sub_C263AC:
     sta z:$0D
     lda #$E2F3
     sta z:$0C
-    jsr sub_C232BC
+    jsr SetupObj_AccelerateInDirection
     lda z:$C5
     jsr SetupObj_StepWithSlide
     rts
@@ -707,14 +707,14 @@ sub_C2649D:
     .a16
     adc #$002A
     sta a:bg1ScrollX,x
-    jsr sub_C22A60
+    jsr Math_Sin
     sta z:<ram_7E0295
     ldx z:<setupCurObject
     lda a:bg1ScrollY,x
     clc
     adc #$0020
     sta a:bg1ScrollY,x
-    jsr sub_C22A59
+    jsr Math_Cos
     sta z:<ram_7E0297
     rts
 
@@ -730,7 +730,7 @@ sub_C264BE:
     sta z:<ram_7E0246
     lda z:<ram_7E0295
     sta z:<ram_7E024E
-    jsr sub_C22B94
+    jsr Math_MultiplySigned16
     lda z:<ram_7E0257
     ldx z:<setupCurObject
     clc
@@ -741,7 +741,7 @@ sub_C264BE:
     sta z:<ram_7E0246
     lda z:<ram_7E0297
     sta z:<ram_7E024E
-    jsr sub_C22B94
+    jsr Math_MultiplySigned16
     lda z:<ram_7E0257
     ldx z:<setupCurObject
     clc
@@ -766,7 +766,7 @@ sub_C26501:
     rts
 
 sub_C26520:
-    jsr sub_C23A41
+    jsr SetupObj_TargetNearestDir8
     lda a:cameraX1+1,x
     jsr SetupObj_GetTargetDistance16
     .a16
@@ -790,10 +790,10 @@ sub_C26520:
     rts
 
 sub_C2654B:
-    jsr sub_C23A41
+    jsr SetupObj_TargetNearestDir8
     .a16
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C2657C
     ldx z:$87
     lda a:ram_7E007E,x
@@ -803,7 +803,7 @@ sub_C2654B:
     and #$00FF
     sta z:$00
     lda #$0004
-    jsr sub_C2300B
+    jsr SetupRng_Range
     ldx z:$87
     cmp z:$00
     beq @loc_C2657C
@@ -830,7 +830,7 @@ data_C26589:
 sub_C26593:
     .a16
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE32E,x
@@ -840,7 +840,7 @@ sub_C26593:
 sub_C265A1:
     .a16
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE332,x
@@ -850,7 +850,7 @@ sub_C265A1:
 sub_C265AF:
     .a16
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE338,x
@@ -860,7 +860,7 @@ sub_C265AF:
 sub_C265BD:
     .a16
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE33E,x
@@ -870,7 +870,7 @@ sub_C265BD:
 sub_C265CB:
     .a16
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE344,x
@@ -918,7 +918,7 @@ sub_C265ED:
     jsr SetupObj_SpawnPaletteTask
     lda #$0086
     ldx #$000F
-    jsr sub_C230E3
+    jsr Setup_PlaySfx
     rts
 
 sub_C26610:
@@ -943,7 +943,7 @@ sub_C2661C:
 
 sub_C26630:
     ldx z:<setupCurObject
-    jsr sub_C23CE8
+    jsr SetupObj_RegisterHitForParent
     ldx z:<setupCurObject
     lda a:bg1ScrollX,x
     tax
@@ -1027,7 +1027,7 @@ sub_C266A0:
     lda #$0001
     sta a:bg1ScrollY,x
     lda z:$C7
-    sta a:ram_7E0362
+    sta a:setupAnimCommandActor
     rts
 
 sub_C266D9:
@@ -1047,10 +1047,10 @@ data_C266E5:
 
 sub_C266EB:
     ldx z:$87
-    jsr sub_C23A41
+    jsr SetupObj_TargetNearestDir8
     .a16
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C26704
     ldx z:$87
     lda a:cameraY1+1,x
@@ -1061,7 +1061,7 @@ sub_C266EB:
 @loc_C26704:
     ldx z:$87
     lda #$0005
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE366,x
@@ -1069,10 +1069,10 @@ sub_C266EB:
 
 sub_C26713:
     ldx z:$87
-    jsr sub_C23A41
+    jsr SetupObj_TargetNearestDir8
     .a16
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C2672C
     ldx z:$87
     lda a:cameraY1+1,x
@@ -1092,10 +1092,10 @@ sub_C26713:
 
 sub_C2673D:
     ldx z:$87
-    jsr sub_C23A41
+    jsr SetupObj_TargetNearestDir8
     .a16
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C26756
     ldx z:$87
     lda a:cameraY1+1,x
@@ -1108,7 +1108,7 @@ sub_C2673D:
     rts
 
 sub_C2675A:
-    jsr sub_C23A41
+    jsr SetupObj_TargetNearestDir8
     lda a:joypadHeld,x
     asl a
     tax
@@ -1121,7 +1121,7 @@ data_C26765:
 sub_C26769:
     .a16
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C26790
     ldx z:$87
     lda a:cameraX1+1,x
@@ -1133,7 +1133,7 @@ sub_C26769:
     lda a:ram_7E0190,y
     bne @loc_C26790
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE386,x
@@ -1141,7 +1141,7 @@ sub_C26769:
     rts
 @loc_C26790:
     lda #$0003
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE37E,x
@@ -1151,7 +1151,7 @@ sub_C26769:
 sub_C2679E:
     .a16
     lda #$0006
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE38A,x
@@ -1185,7 +1185,7 @@ sub_C267D1:
     lda a:ram_7E0032,x
     sta z:$99
     jsr sub_C267E5
-    jsr sub_C22F61
+    jsr Math_UnitVector
     jsr sub_C26877
     rts
 
@@ -1277,7 +1277,7 @@ sub_C26877:
     lda #$003C
     sta z:$4E
     stz z:$50
-    jsr sub_C22CE6
+    jsr Math_Divide32
     lda z:$56
     sta z:$1A
     sta z:$46
@@ -1288,7 +1288,7 @@ sub_C26877:
     sta z:$4E
     lda z:$A7
     sta z:$50
-    jsr sub_C22BC3
+    jsr Math_MultiplySigned32
     ldx z:$87
     lda z:$58
     sta a:eventOtherActor,x
@@ -1302,7 +1302,7 @@ sub_C26877:
     sta z:$4E
     lda z:$AB
     sta z:$50
-    jsr sub_C22BC3
+    jsr Math_MultiplySigned32
     ldx z:$87
     lda z:$58
     sta a:bg3ScrollX,x
@@ -1325,7 +1325,7 @@ sub_C26877:
     lda #$001E
     sta z:$4E
     stz z:$50
-    jsr sub_C22B2F
+    jsr Math_Multiply32
     ldx z:$87
     lda z:$56
     sta a:layer2PixelWidth,x
@@ -1453,7 +1453,7 @@ sub_C269B9:
     lda a:layer2PixelHeight,x
     adc a:setupGravity+2
     sta a:layer2PixelHeight,x
-    jsr sub_C236FF
+    jsr SetupObj_MoveSubpixelWithCollision
     rts
 
 sub_C269F7:
@@ -1617,12 +1617,12 @@ data_C26B15:
     .incbin "rom/C26B13.bin", $2, $1E
 
 sub_C26B33:
-    jsr sub_C23A52
+    jsr SetupObj_TargetNearestDir4
     lda a:ram_7E007E,x
     bne @loc_C26B53
     .a16
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     beq @loc_C26B4F
     ldx z:$87
     lda a:cameraY1+1,x
@@ -1635,7 +1635,7 @@ sub_C26B33:
     rts
 @loc_C26B53:
     lda #$0003
-    jsr sub_C2300B
+    jsr SetupRng_Range
     beq @loc_C26B5F
     lda #$E5DC
     rts
@@ -1644,7 +1644,7 @@ sub_C26B33:
     rts
 
 sub_C26B63:
-    jsr sub_C23A52
+    jsr SetupObj_TargetNearestDir4
     lda a:ram_7E007E,x
     bne @loc_C26B8B
     lda a:cameraX1+1,x
@@ -1668,7 +1668,7 @@ sub_C26B63:
     lda a:joypadHeld,x
     bne @loc_C26B9E
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE3EE,x
@@ -1676,7 +1676,7 @@ sub_C26B63:
     rts
 @loc_C26B9E:
     lda #$0005
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE3F4,x
@@ -1847,7 +1847,7 @@ sub_C26CCB:
     clc
     adc a:ram_7E0066,x
     sta a:ram_7E0066,x
-    jsr sub_C236BC
+    jsr SetupObj_MoveWithCollision
     rts
 
 sub_C26CD9:
@@ -1888,7 +1888,7 @@ sub_C26CE0:
     lda a:bg3ScrollY,x
     adc z:$9B
     sta a:bg3ScrollY,x
-    jsr sub_C236BC
+    jsr SetupObj_MoveWithCollision
     rts
 
 sub_C26D2F:
@@ -1907,7 +1907,7 @@ sub_C26D2F:
     sta z:$56
     lda a:ram_7E0032,x
     sta z:$5E
-    jsr sub_C22E50
+    jsr Math_Direction8
     asl a
     asl a
     tax
@@ -1920,7 +1920,7 @@ sub_C26D2F:
     sta a:ram_7E003C,x
     lda z:$97
     sta a:bg3ScrollY,x
-    jsr sub_C236BC
+    jsr SetupObj_MoveWithCollision
     rts
 
 sub_C26D6F:
@@ -1956,7 +1956,7 @@ sub_C26D7D:
     sta a:ram_7E000B,x
     rep #$20
     .a16
-    lda #.loword(sub_C23F4C)
+    lda #.loword(SetupObj_MoveAndTestMap)
     sta a:tileAnimFlags,x
 
 sub_C26DAE:
@@ -1977,11 +1977,11 @@ sub_C26DAE:
     sta z:<(setupCallVector+1)
     lda #$E440
     sta z:<setupCallVector
-    jsr sub_C232BC
+    jsr SetupObj_AccelerateInDirection
 @loc_C26DDB:
     lda a:ram_7E0032,x
     sta a:tsShadow,x
-    jsr sub_C23F64
+    jsr SetupObj_TestShotDone
     bcs @loc_C26DE6
 @loc_C26DE6:
     rts
@@ -2003,10 +2003,10 @@ sub_C26DFB:
     bit #$0001
     bne @loc_C26E33
     lda #$0004
-    jsr sub_C2300B
+    jsr SetupRng_Range
     beq @loc_C26E2F
     ldx z:$87
-    jsr sub_C23A52
+    jsr SetupObj_TargetNearestDir4
     lda a:cameraX1+1,x
     jsr SetupObj_GetTargetDistance16
     cmp #$0008
@@ -2027,12 +2027,12 @@ sub_C26DFB:
     rts
 @loc_C26E33:
     ldx z:$87
-    jsr sub_C23A52
+    jsr SetupObj_TargetNearestDir4
     lda a:ram_7E007E,x
     bit #$8000
     bne @loc_C26E67
     lda #$0004
-    jsr sub_C2300B
+    jsr SetupRng_Range
     beq @loc_C26E63
     ldx z:$87
     lda a:cameraY1+1,x
@@ -2043,7 +2043,7 @@ sub_C26DFB:
     rts
 @loc_C26E56:
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE471,x
@@ -2061,7 +2061,7 @@ sub_C26DFB:
     rts
 @loc_C26E75:
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE475,x
@@ -2076,7 +2076,7 @@ sub_C26E82:
     sta a:ram_7E007E,x
     bmi @loc_C26EA0
     lda #$0006
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE489,x
@@ -2084,7 +2084,7 @@ sub_C26E82:
     rts
 @loc_C26EA0:
     lda #$0008
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
     lda f:data_DCE497,x

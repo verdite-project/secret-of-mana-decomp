@@ -204,6 +204,37 @@
                          .res 1
 .endstruct
 
+.struct BossObject
+                         .res 20
+    actionDuration       .res 2
+                         .res 23
+    thinkDelay           .res 2
+                         .res 25
+    actionStepRoutine    .res 2
+    actionEndTest        .res 2
+    extraStates          .res 2
+                         .res 44
+    currentAction        .res 2
+    actionFlags          .res 2
+    phaseOffset          .res 2
+    castPending          .res 2
+    listKind             .res 2
+                         .res 37
+    targetSlot           .res 1
+                         .res 1
+    targetDir            .res 1
+                         .res 4
+    actionList           .res 2
+    actionListPos        .res 2
+    initRoutine          .res 2
+    idleRoutine          .res 2
+    decideRoutine        .res 2
+    hitRoutine           .res 2
+    startList            .res 2
+    hitList              .res 2
+                         .res 320
+.endstruct
+
 .struct FxBeamSegment
     sprite               .res 2
     posY                 .res 2
@@ -412,6 +443,21 @@
     spawnTimer           .res 2
 .endstruct
 
+.struct PaletteTask
+                         .res 41
+    rowAddress           .res 2
+                         .res 105
+    state                .res 2
+                         .res 4
+    stepsLeft            .res 2
+    paletteId            .res 2
+    target               .res 2
+    currentRgb           .res 2
+                         .res 1
+    targetRgb            .res 2
+                         .res 347
+.endstruct
+
 .struct RingEntrySprite
     state                .res 2
     screenX              .res 2
@@ -469,7 +515,8 @@
     charOffsets          .res 9
                          .res 2
     contactBits          .res 1
-                         .res 8
+                         .res 6
+    centerYOffset        .res 2
     zSub                 .res 2
     z                    .res 2
                          .res 8
@@ -495,7 +542,7 @@
     framePtr             .res 3
     paletteBase          .res 2
     groundOffset         .res 2
-                         .res 2
+    shadowSize           .res 2
     linkedSlot           .res 1
                          .res 3
     frameCounter         .res 2

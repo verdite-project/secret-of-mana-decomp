@@ -1,0 +1,19 @@
+# object_2 RAM (name-n). Format: docs/database.md. D = $0200 (scope setupObj, see context.txt).
+# --- maths scratch of the set-up engine (Math_*): operands, results
+7E:0246 4 mathOperandA   scope=setupObj note=first operand (dividend, multiplicand, x of the target point); 32-bit routines use all four bytes
+7E:024E 4 mathOperandB   scope=setupObj note=second operand (divisor, multiplier, y of the target point); Math_SquareRoot32 returns the root in the low word
+7E:0256 8 mathResult     scope=setupObj note=product (up to 64 bits) or quotient; x of the origin point for Math_Direction*
+7E:025E 4 mathRemainder  scope=setupObj note=remainder of the divisions; y of the origin point for Math_Direction*
+7E:026A 2 mathQuadrant   scope=setupObj note=quadrant 0-3 of the vector (Math_GetQuadrant): 0 = +x +y, 1 = -x +y, 2 = -x -y, 3 = +x -y (counter-clockwise on screen)
+7E:026C 2 mathSector     scope=setupObj note=sector inside the quadrant (Math_Split*): 0-1, 0-2 or 0-$3F
+# --- action lists
+7E:0236 2 actionListNext scope=setupObj note=ScriptedObj_RunNextAction: offset of the list byte after the action being started
+# --- random numbers of the set-up engine (a 55-entry XOR lagged-Fibonacci generator)
+7E:0306 55 setupRngTable note=55 bytes, initialised from SetupRng_SeedTable by SetupRng_Seed
+7E:033D 1 setupRngIndexA note=index 0-54 of the entry that is replaced (SetupRng_NextByte)
+7E:033E 1 setupRngIndexB note=index 0-54 of the entry XORed into it; stays 31 entries ahead of setupRngIndexA
+# --- engine_3 animation commands run on behalf of set-up objects
+7E:0362 2 setupAnimCommandActor note=actor (offset from 7E:E000) that Setup_RunAnimCommand acts on; negative = off. 0 at map start (Setup_RunMapObjects); set to setupAllOnes by object_3/4 code (C2:66D5, C2:84AB)
+# --- bank $7F work areas of the death burst
+7F:2000 $800 burstParticles note=256 particles of 8 bytes: x, y (8.8 pixels in the burst canvas), x speed, y speed (SetupBurst_InitParticles / SetupBurst_Step)
+7F:6000 $2000 setupGfxBuffer note=graphics staging of the set-up engine: LZ output of Setup_UnpackLzEntryToVram, the burst canvas (4bpp tiles, SetupBurst_PlotParticle, cleared by SetupCanvas_Clear); Setup_UploadVram copies $800 bytes of it to VRAM $6200 when setupGfxUploadPending is set

@@ -23,6 +23,7 @@ struct SetupObject size=$200
   $4E 1 blockedDirs           # last map-blocked direction: 1 right, 2 down, 4 left, 8 up (SetupObj_SetBlockedDir)
   $50 9 charOffsets           # per character 0-2, 3 bytes: |dx| and |dy| to the object clamped to $80, then bit 7 = character left of it, bit 6 = above it
   $5B 1 contactBits           # bits 0-3: map directions that blocked a move; bits 4-6: characters 0-2 touched (SetupObj_TestCharacterCollision)
+  $62 2 centerYOffset         # (name-n) signed y offset of the body centre from the ground point; set from the scripted-object record (C2:3438), Actor::height = -centerYOffset; the death burst (C2:3A9A) starts there
   $64 2 zSub
   $66 2 z                     # height above the ground in pixels; screen y and the boxes are raised by z / 2, Actor::height = z / 2
   $70 2 drawFlags             # SETUPOBJ_DRAW_* bits
@@ -43,7 +44,8 @@ struct SetupObject size=$200
   $A0 3 framePtr              # long pointer to the current frame data; bank byte set by SetupObj_SetAnimation ($CA) or SetupObj_SelectFrameBankC7
   $A3 2 paletteBase           # first colour row of the object (setupPaletteBase at spawn); bits 9-11 of the OAM attribute
   $A5 2 groundOffset          # added to y for the map and character collision tests
-  $A9 1 linkedSlot            # actor slot the ObjAnim_*Linked commands act on
+  $A7 2 shadowSize            # (name-n) nonzero: a shadow child follows the object (SetupObj_SpawnShadow, C2:3385); value = shadow sprite / size index; the shadow frees itself when it becomes 0
+  $A9 1 linkedSlot           # actor slot the ObjAnim_*Linked commands act on
   $AD 2 frameCounter          # counted up every update frame from the allocation on
   $B0 16 params               # handler parameters; children made by ObjAnim_SpawnChild get +0 parent record, +2 dx, +4 dy; ObjAnim_SetParam writes words here
   $C0 2 weaponBoxOffset       # signed x, y bytes from mapX, mapY - z/2

@@ -6,6 +6,8 @@
 
 .segment "BANK_D6"
 
+.export data_D682C0
+
 data_D60000:
     .incbin "assets/gfx/sprites/D60000.bin"
 

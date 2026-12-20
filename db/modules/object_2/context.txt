@@ -1,0 +1,14 @@
+# object_2 contexts (name-n). Format: docs/database.md.
+# Every routine here is reached from the set-up engine (object_1): object handlers through
+# SetupObj_CallHandler / SetupObj_RunActionHandler, palette-task states, helpers called by
+# them, all under the far entries of C2:0000 that set D = $0200 and DB = $7E. Coverage: every
+# executed instruction of C2:27F2-4FEB ran with D = $0200 (1,393 addresses); DB was $7E,
+# or $00 for the helpers also called from Setup_UploadVram (Math_Multiply8, SetupRng_*),
+# where only low RAM (same in bank $00) and I/O are addressed.
+C2:27F2-C2:4FEB D=$0200 DB=$7E scope=setupObj
+# Math_Multiply16 switches DB to $00 for the multiplier registers.
+C2:2AC9-C2:2B22 DB=$00
+# The death burst works on its particle list and bitmap in bank $7F (lda #$7F / pha / plb).
+C2:3B50-C2:3B8E DB=$7F
+C2:3BE9-C2:3C00 DB=$7F
+C2:3C99-C2:3CA7 DB=$7F

@@ -1,0 +1,18 @@
+# object_2 trace overrides (name-n). Run addresses = canonical here (C2:0000-7FFF runs in bank C2).
+
+# Math_MultiplySigned8: unreferenced, but clean code between Math_Multiply32 and Math_MultiplySigned16
+# (sep #$20, sign handling, jsr Math_Multiply8 at 2B85, bpl over the 8-byte negation to the rts).
+seed C2:2B68 m16 x16 t2
+
+# ScriptedObj_IsActionDone (C2:362D) and op $10 (C2:390F) call routines through JMP ($0230) /
+# JMP ($0233) with JSR; the routines return with RTS (coverage: C2:3635 and C2:3919 follow
+# them). The tracer stopped after those JSRs, leaving the rest as bytes.
+seed C2:3635 m16 x16 t2 entry
+seed C2:3660 m16 x16 t2 entry
+seed C2:3919 m16 x16 t2 entry
+
+# C2:3C70-3C77 is the 8-byte pixel mask table of SetupBurst_PlotParticle (lda f:$C23C70,x, x = 0-7);
+# C2:3C78 is the handler SetupObj_StartDeathEffects allocates (ldx #$3C78 at C2:3AC8):
+# lda state / jmp (table,x) with its 2-entry table at C2:3C80.
+notcode C2:3C70-C2:3C78
+seed C2:3C78 m16 x16 t2
