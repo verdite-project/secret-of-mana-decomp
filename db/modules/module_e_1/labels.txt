@@ -55,7 +55,7 @@ C1:03F1 local   within96
 C1:03F6 local   far
 C1:03F9 local   store
 C1:0404 routine Ai_GetDirection
-C1:0480 local   horizontalMajor
+C1:0480 local   verticalMajor
 C1:048D local   classify
 C1:04A2 local   buildResult
 C1:04D3 routine Ai_GetControllerCharacter
@@ -762,7 +762,7 @@ C1:0425 local   clampDx
 C1:043A local   storeDx
 C1:0456 local   clampDy
 C1:046B local   compareAxes
-C1:0471 local   verticalMajor
+C1:0471 local   horizontalMajor
 C1:0519 local   facingUp
 C1:051D local   facingDown
 C1:0521 local   facingRight

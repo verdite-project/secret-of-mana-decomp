@@ -121,7 +121,7 @@ lines for the filler.
 | `cN` | in the opcode | counter 0-3 (4 bits; `inc`/`dec` wrap) |
 | byte `$XX` | 1 | |
 | word `$XXXX` | 2 | little endian |
-| object `obj` | 1 | `self` (`$80`), `ta` (`$81`, the record in target A), `tb` (`$82`), `$00-$7F` slot number, `$83-$FF` the block `7E:CA80 + $100 * c`, c = character index of the running record (bits 9-10 of its address) |
+| object `obj` | 1 | `self` (`$80`), `ta` (`$81`, the record in target A), `tb` (`$82`), `$00-$7F` slot number, `$83-$FF` the block `7E:CA80 + c` (the code adds c, not `$100 * c`), c = character index of the running record (bits 9-10 of its address) |
 | call target | 2 | **big endian** absolute script address |
 | branch | 1-2 | see above |
 
