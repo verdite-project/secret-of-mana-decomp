@@ -2099,17 +2099,17 @@ sub_C0B330:
 @loc_C0B35C:
     cpx #$0000
     bne @loc_C0B369
-    lda f:$7ECC7D
+    lda f:aiChargeLevel
     beq @loc_C0B37C
     bne @loc_C0B381
 @loc_C0B369:
     cpx #$0200
     bne @loc_C0B376
-    lda f:$7ECC7E
+    lda f:aiChargeLevel+1
     beq @loc_C0B37C
     bne @loc_C0B381
 @loc_C0B376:
-    lda f:$7ECC7F
+    lda f:aiChargeLevel+2
     bne @loc_C0B381
 @loc_C0B37C:
     sta f:actors+133,x

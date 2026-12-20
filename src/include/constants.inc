@@ -7,6 +7,29 @@ ACTOR_KIND_NONCOMBAT         = $20
 ACTOR_KIND_BOSS              = $40
 ACTOR_KIND_CHARACTER         = $80
 
+; AiAction
+AI_ACTION_STOP               = $01
+AI_ACTION_ATTACK             = $02
+AI_ACTION_DEACTIVATE         = $04
+AI_ACTION_CAST               = $44
+AI_ACTION_CHANGE_TYPE        = $81
+AI_ACTION_SOUND              = $C0
+AI_ACTION_MOVE               = $C1
+
+; AiDirection
+AI_DIR_RIGHT                 = $01
+AI_DIR_LEFT                  = $02
+AI_DIR_DOWN                  = $04
+AI_DIR_UP                    = $08
+
+; AiDistance
+AI_DIST_WITHIN_16            = $01
+AI_DIST_WITHIN_32            = $02
+AI_DIST_WITHIN_48            = $04
+AI_DIST_WITHIN_64            = $08
+AI_DIST_WITHIN_96            = $10
+AI_DIST_FAR                  = $30
+
 ; AiType
 AI_TYPE_FIRST_CHARACTER      = $80
 

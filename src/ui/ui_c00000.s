@@ -201,7 +201,7 @@ Jump_Dialogue_Reset:
     jmp Dialogue_Reset
 
 Jump_Boot_ReloadProgram:
-    jml sub_C10018
+    jml Boot_ResetToAlternateFar
 
 ; -> Dialogue_BindWindowObjectFar (called from the object engine, C2:3D3C).
 Jump_Dialogue_BindWindowObjectFar:
@@ -279,7 +279,7 @@ Title_RunFileSelect:
 @restartTitle:
     ; idle timeout: back to the title program
     plp
-    jml sub_C10010
+    jml Boot_ResetFar
 
 ; Dialogue_Update for the one-line window: unless the gold window is current, selects
 ; WINDOW_KIND_SINGLE_LINE and sets bit 0 of $1D10, then runs Dialogue_UpdateBody.

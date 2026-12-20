@@ -38,7 +38,8 @@
     aiActionArgs         .res 3
     aiScriptPos          .res 2
     aiCounters           .res 2
-                         .res 4
+    aiMarkX              .res 2
+    aiMarkY              .res 2
     aiFlags              .res 1
     aiLastAction         .res 1
                          .res 1

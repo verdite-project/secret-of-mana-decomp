@@ -296,7 +296,7 @@ sub_C1CAE7:
     plx
     ply
     phx
-    jsl sub_C10038
+    jsl Fx_RunSpellEffectFar
     plx
     jsl sub_C0E351
     plb

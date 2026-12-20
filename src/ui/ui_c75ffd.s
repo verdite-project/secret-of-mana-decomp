@@ -1932,7 +1932,7 @@ sub_C76CA7:
     .a8
     clc
     adc #$80
-    jsl sub_C10020
+    jsl Ai_StartFar
     rtl
 
 sub_C76CEB:

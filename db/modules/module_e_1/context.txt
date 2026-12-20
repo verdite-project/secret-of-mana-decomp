@@ -1,0 +1,5 @@
+# Register context of module_e_1 (name-f). Format: docs/database.md.
+# The opcode handlers and helpers run under Ai_Step with DB = $7E (Ai_Run sets it) and
+# Y = the running actor record. Actor fields are bound in operands.txt, because struct
+# contexts do not apply to absolute operands below $2000.
+C1:0100-C1:2257 DB=$7E

@@ -1190,7 +1190,7 @@ Combat_SendStatusReaction:
     bmi @loc_C03F1E
     inc a
 @loc_C03F1E:
-    jsl sub_C10024
+    jsl Ai_CallReactionFar
     ldx z:$85
 @done:
     sep #$20

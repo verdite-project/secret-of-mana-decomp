@@ -225,6 +225,7 @@ manaSwordPower               = $7ECC76
 manaSwordSavedWeapon         = $7ECC77
 manaMagicTimerA              = $7ECC78
 manaMagicTimerB              = $7ECC79
+aiChargeLevel                = $7ECC7D    ; 3 bytes
 eventFlags                   = $7ECF00    ; 256 bytes
 bgPaletteCopy                = $7EDE00    ; 256 bytes
 spritePaletteCopy            = $7EDF00    ; 256 bytes

@@ -6,1092 +6,1309 @@
 
 .segment "BANK_C1"
 
-.export sub_C1100C, sub_C1102B, sub_C1104A, sub_C11069, sub_C11088, sub_C110A7, sub_C110C6
-.export sub_C110E5, sub_C110FB, sub_C11111, sub_C11127, sub_C1113D, sub_C11153, sub_C11169
-.export sub_C1117F, sub_C11195, sub_C111AA, sub_C111BF, sub_C111D4, sub_C111E9, sub_C11200
-.export sub_C11217, sub_C1122E, sub_C11245, sub_C1125A, sub_C11271, sub_C11286, sub_C1129B
-.export sub_C112B0, sub_C112C5, sub_C112DA, sub_C112F1, sub_C11308, sub_C1131F, sub_C11331
-.export sub_C11343, sub_C11355, sub_C11367, sub_C11379, sub_C1138B, sub_C1139D, sub_C113AF
-.export sub_C113C1, sub_C113D3, sub_C113E5, sub_C113F7, sub_C11409, sub_C1141B, sub_C1142D
-.export sub_C1143F, sub_C11451, sub_C11463, sub_C11475, sub_C11487, sub_C11499, sub_C114AB
-.export sub_C114BC, sub_C114C5, sub_C114CD, sub_C114DF, sub_C114F1, sub_C11503, sub_C11515
-.export sub_C11527, sub_C11539, sub_C1154B, sub_C1155D, sub_C1156F, sub_C11581, sub_C11593
-.export sub_C115A5, sub_C115B7, sub_C115C9, sub_C115DB, sub_C115ED, sub_C115FF, sub_C11611
-.export sub_C11623, sub_C11635, sub_C11646, sub_C1164F, sub_C11657, sub_C11673, sub_C116B8
-.export sub_C116C7, sub_C116D6, sub_C116E5, sub_C1171D, sub_C11726, sub_C1172F, sub_C11738
-.export sub_C11741, sub_C11756, sub_C1176B, sub_C11780, sub_C11795, sub_C117AA, sub_C117BF
-.export sub_C117D4, sub_C117E9, sub_C11800, sub_C11817, sub_C1182E, sub_C11845, sub_C1185A
-.export sub_C1186F, sub_C11884, sub_C11899, sub_C118C4, sub_C118EF, sub_C1191A, sub_C119F1
-.export sub_C119FE, sub_C11A40, sub_C11A82, sub_C11AC8, sub_C11B0E, sub_C11B51, sub_C11B98
-.export sub_C11BDC, sub_C11C24, sub_C11C8E, sub_C11CB0, sub_C11CFF, sub_C11D52, sub_C11D5C
-.export sub_C11D74, sub_C11D8E, sub_C11DAA, sub_C11DB4, sub_C11DCD, sub_C11DF8, sub_C11E02
-.export sub_C11E47, sub_C11E98, sub_C11F37, sub_C11F4B, sub_C11F66, sub_C11F98, sub_C11FC8
-.export sub_C11FD1, sub_C11FDE, sub_C12042, sub_C1205A, sub_C12072, sub_C1208A, sub_C120A4
-.export sub_C120BE, sub_C120D8, sub_C120F2, sub_C1210E, sub_C12124, sub_C1213A, sub_C1214D
-.export sub_C12168, sub_C12183, sub_C12194, sub_C121DD, sub_C12226
+.export Ai_OpJnotTargetAInRowDistLe30, Ai_OpJnotTargetBInColumnDistLe8
+.export Ai_OpJnotTargetBInColumnDistLe4, Ai_OpJnotTargetBInColumnDistLe30
+.export Ai_OpJnotTargetBInRowDistLe8, Ai_OpJnotTargetBInRowDistLe4, Ai_OpJnotTargetBInRowDistLe30
+.export Ai_OpJnotTargetAUp, Ai_OpJnotTargetADown, Ai_OpJnotTargetALeft, Ai_OpJnotTargetARight
+.export Ai_OpJnotTargetBHorizontal, Ai_OpJnotTargetBHorizontalB, Ai_OpJnotTargetBHorizontalC
+.export Ai_OpJnotTargetBHorizontalD, Ai_OpJnotTargetADist1, Ai_OpJnotTargetADist2
+.export Ai_OpJnotTargetADist4, Ai_OpJnotTargetADist8, Ai_OpJnotTargetADistLe2
+.export Ai_OpJnotTargetADistLe4, Ai_OpJnotTargetADistLe8, Ai_OpJnotTargetADistLe30
+.export Ai_OpJnotTargetADistGe10, Ai_OpJnotTargetBDistLe30, Ai_OpJnotTargetBDistGe10
+.export Ai_OpJnotTargetBDist1, Ai_OpJnotTargetBDist2, Ai_OpJnotTargetBDist4, Ai_OpJnotTargetBDist8
+.export Ai_OpJnotTargetBDistLe2, Ai_OpJnotTargetBDistLe4, Ai_OpJnotTargetBDistLe8
+.export Ai_OpSetTargetAPartyDist1, Ai_OpSetTargetAPartyDist2, Ai_OpSetTargetAPartyDist4
+.export Ai_OpSetTargetAPartyDist8, Ai_OpSetTargetAPartyDistGe10, Ai_OpSetTargetAPartyDistLe2
+.export Ai_OpSetTargetAPartyDistLe4, Ai_OpSetTargetAPartyDistLe8, Ai_OpSetTargetAMonsterDist1
+.export Ai_OpSetTargetAMonsterDist2, Ai_OpSetTargetAMonsterDist4, Ai_OpSetTargetAMonsterDist8
+.export Ai_OpSetTargetAMonsterDistLe2, Ai_OpSetTargetAMonsterDistLe4, Ai_OpSetTargetAMonsterDistLe8
+.export Ai_OpSetTargetASpecialDist1, Ai_OpSetTargetASpecialDist2, Ai_OpSetTargetASpecialDist4
+.export Ai_OpSetTargetASpecialDist8, Ai_OpSetTargetASpecialDistLe2, Ai_OpSetTargetASpecialDistLe4
+.export Ai_OpSetTargetASpecialDistLe8, Ai_OpSetTargetASelf, Ai_OpSetTargetAFromB, Ai_OpClearTargetA
+.export Ai_OpSetTargetBPartyDist1, Ai_OpSetTargetBPartyDist2, Ai_OpSetTargetBPartyDist4
+.export Ai_OpSetTargetBPartyDist8, Ai_OpSetTargetBPartyDistGe10, Ai_OpSetTargetBPartyDistLe2
+.export Ai_OpSetTargetBPartyDistLe4, Ai_OpSetTargetBPartyDistLe8, Ai_OpSetTargetBMonsterDist1
+.export Ai_OpSetTargetBMonsterDist2, Ai_OpSetTargetBMonsterDist4, Ai_OpSetTargetBMonsterDist8
+.export Ai_OpSetTargetBMonsterDistLe2, Ai_OpSetTargetBMonsterDistLe4, Ai_OpSetTargetBMonsterDistLe8
+.export Ai_OpSetTargetBSpecialDist1, Ai_OpSetTargetBSpecialDist2, Ai_OpSetTargetBSpecialDist4
+.export Ai_OpSetTargetBSpecialDist8, Ai_OpSetTargetBSpecialDistLe2, Ai_OpSetTargetBSelf
+.export Ai_OpSetTargetBFromA, Ai_OpClearTargetB, Ai_OpSetAttackLevelC0, Ai_OpToggleWeapon
+.export Ai_OpSetC0, Ai_OpSetC1, Ai_OpSetC2, Ai_OpSetC3, Ai_OpRandC0, Ai_OpRandC1, Ai_OpRandC2
+.export Ai_OpRandC3, Ai_OpJneC0, Ai_OpJneC1, Ai_OpJneC2, Ai_OpJneC3, Ai_OpJeqC0, Ai_OpJeqC1
+.export Ai_OpJeqC2, Ai_OpJeqC3, Ai_OpJgtC0, Ai_OpJgtC1, Ai_OpJgtC2, Ai_OpJgtC3, Ai_OpJltC0
+.export Ai_OpJltC1, Ai_OpJltC2, Ai_OpJltC3, Ai_OpJnotSlotDist1, Ai_OpJnotSlotDist2
+.export Ai_OpJnotSlotDist4, Ai_OpJnotSlotDist8, Ai_OpSetAttackLevel, Ai_OpMoveToTargetA
+.export Ai_OpMoveToTargetB, Ai_OpMoveFromTargetA, Ai_OpMoveFromTargetB, Ai_OpMoveToTargetAMainAxis
+.export Ai_OpMoveFromTargetAMainAxis, Ai_OpMoveToTargetASigns, Ai_OpMoveFromTargetASigns
+.export Ai_OpMoveAlongVelocity, Ai_OpMove, Ai_OpJmonsterAndPartyNear, Ai_OpJnoMonsterOrPartyFar
+.export Ai_OpStop, Ai_OpAttack, Ai_OpAttackClearFlag, Ai_OpAttackAtLevel, Ai_OpAct03, Ai_OpAct07
+.export Ai_OpAct06, Ai_OpDeactivate, Ai_OpAct40, Ai_OpCastSpell, Ai_OpCastSpellOnGroup, Ai_OpAct43
+.export Ai_OpChangeType, Ai_OpPlaySound, Ai_OpAct82, Ai_OpTriggerTrapOnTargetA, Ai_OpSetTargetASlot
+.export Ai_OpSetTargetBSlot, Ai_OpJvset, Ai_OpJvclr, Ai_OpJvlt, Ai_OpJvgt, Ai_OpJvset16
+.export Ai_OpJvclr16, Ai_OpJvlt16, Ai_OpJvgt16, Ai_OpVor, Ai_OpVand, Ai_OpVset, Ai_OpJstill
+.export Ai_OpJmoved, Ai_OpMark, Ai_OpJoffscreen, Ai_OpJonscreen, Ai_OpJchargeLevel
 
-sub_C1100C:
-    jsr sub_C105A5
-    bne @loc_C11022
-    jsr sub_C10404
+; jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+; Ai_GetDirection main axis horizontal with an offset under 16 pixels and distance class AI_DIST_FAR (any) or nearer.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetAInRowDistLe30:
+    jsr Ai_GetTargetA
+    bne @takeBranch
+    jsr Ai_GetDirection
     xba
     .a8
-    bit #$FC
-    bne @loc_C11022
-    jsr sub_C10358
-    cmp #$30
-    beq @loc_C11027
-    bcc @loc_C11027
-@loc_C11022:
-    jsr sub_C10285
-    bra @loc_C1102A
-@loc_C11027:
-    jsr sub_C10213
-@loc_C1102A:
+    bit #$F0 | AI_DIR_UP | AI_DIR_DOWN
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
+    cmp #AI_DIST_FAR
+    beq @skipBranch
+    bcc @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C1102B:
-    jsr sub_C105BA
-    bne @loc_C11041
-    jsr sub_C10404
+; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+; Ai_GetDirection main axis vertical with an offset under 16 pixels and distance class AI_DIST_WITHIN_64 or nearer.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetBInColumnDistLe8:
+    jsr Ai_GetTargetB
+    bne @takeBranch
+    jsr Ai_GetDirection
     xba
     .a8
-    bit #$F3
-    bne @loc_C11041
-    jsr sub_C10358
-    cmp #$08
-    beq @loc_C11046
-    bcc @loc_C11046
-@loc_C11041:
-    jsr sub_C10285
-    bra @loc_C11049
-@loc_C11046:
-    jsr sub_C10213
-@loc_C11049:
+    bit #$F0 | AI_DIR_LEFT | AI_DIR_RIGHT
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
+    cmp #AI_DIST_WITHIN_64
+    beq @skipBranch
+    bcc @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C1104A:
-    jsr sub_C105BA
-    bne @loc_C11060
-    jsr sub_C10404
+; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+; Ai_GetDirection main axis vertical with an offset under 16 pixels and distance class AI_DIST_WITHIN_48 or nearer.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetBInColumnDistLe4:
+    jsr Ai_GetTargetB
+    bne @takeBranch
+    jsr Ai_GetDirection
     xba
     .a8
-    bit #$F3
-    bne @loc_C11060
-    jsr sub_C10358
-    cmp #$04
-    beq @loc_C11065
-    bcc @loc_C11065
-@loc_C11060:
-    jsr sub_C10285
-    bra @loc_C11068
-@loc_C11065:
-    jsr sub_C10213
-@loc_C11068:
+    bit #$F0 | AI_DIR_LEFT | AI_DIR_RIGHT
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
+    cmp #AI_DIST_WITHIN_48
+    beq @skipBranch
+    bcc @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C11069:
-    jsr sub_C105BA
-    bne @loc_C1107F
-    jsr sub_C10404
+; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+; Ai_GetDirection main axis vertical with an offset under 16 pixels and distance class AI_DIST_FAR (any) or nearer.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetBInColumnDistLe30:
+    jsr Ai_GetTargetB
+    bne @takeBranch
+    jsr Ai_GetDirection
     xba
     .a8
-    bit #$F3
-    bne @loc_C1107F
-    jsr sub_C10358
-    cmp #$30
-    beq @loc_C11084
-    bcc @loc_C11084
-@loc_C1107F:
-    jsr sub_C10285
-    bra @loc_C11087
-@loc_C11084:
-    jsr sub_C10213
-@loc_C11087:
+    bit #$F0 | AI_DIR_LEFT | AI_DIR_RIGHT
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
+    cmp #AI_DIST_FAR
+    beq @skipBranch
+    bcc @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C11088:
-    jsr sub_C105BA
-    bne @loc_C1109E
-    jsr sub_C10404
+; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+; Ai_GetDirection main axis horizontal with an offset under 16 pixels and distance class AI_DIST_WITHIN_64 or nearer.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetBInRowDistLe8:
+    jsr Ai_GetTargetB
+    bne @takeBranch
+    jsr Ai_GetDirection
     xba
     .a8
-    bit #$FC
-    bne @loc_C1109E
-    jsr sub_C10358
-    cmp #$08
-    beq @loc_C110A3
-    bcc @loc_C110A3
-@loc_C1109E:
-    jsr sub_C10285
-    bra @loc_C110A6
-@loc_C110A3:
-    jsr sub_C10213
-@loc_C110A6:
+    bit #$F0 | AI_DIR_UP | AI_DIR_DOWN
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
+    cmp #AI_DIST_WITHIN_64
+    beq @skipBranch
+    bcc @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C110A7:
-    jsr sub_C105BA
-    bne @loc_C110BD
-    jsr sub_C10404
+; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+; Ai_GetDirection main axis horizontal with an offset under 16 pixels and distance class AI_DIST_WITHIN_48 or nearer.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetBInRowDistLe4:
+    jsr Ai_GetTargetB
+    bne @takeBranch
+    jsr Ai_GetDirection
     xba
     .a8
-    bit #$FC
-    bne @loc_C110BD
-    jsr sub_C10358
-    cmp #$04
-    beq @loc_C110C2
-    bcc @loc_C110C2
-@loc_C110BD:
-    jsr sub_C10285
-    bra @loc_C110C5
-@loc_C110C2:
-    jsr sub_C10213
-@loc_C110C5:
+    bit #$F0 | AI_DIR_UP | AI_DIR_DOWN
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
+    cmp #AI_DIST_WITHIN_48
+    beq @skipBranch
+    bcc @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C110C6:
-    jsr sub_C105BA
-    bne @loc_C110DC
-    jsr sub_C10404
+; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+; Ai_GetDirection main axis horizontal with an offset under 16 pixels and distance class AI_DIST_FAR (any) or nearer.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetBInRowDistLe30:
+    jsr Ai_GetTargetB
+    bne @takeBranch
+    jsr Ai_GetDirection
     xba
     .a8
-    bit #$FC
-    bne @loc_C110DC
-    jsr sub_C10358
-    cmp #$30
-    beq @loc_C110E1
-    bcc @loc_C110E1
-@loc_C110DC:
-    jsr sub_C10285
-    bra @loc_C110E4
-@loc_C110E1:
-    jsr sub_C10213
-@loc_C110E4:
+    bit #$F0 | AI_DIR_UP | AI_DIR_DOWN
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
+    cmp #AI_DIST_FAR
+    beq @skipBranch
+    bcc @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C110E5:
-    jsr sub_C105A5
-    bne @loc_C110F2
-    jsr sub_C10404
+; jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+; Ai_GetDirection main axis direction AI_DIR_UP.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetAUp:
+    jsr Ai_GetTargetA
+    bne @takeBranch
+    jsr Ai_GetDirection
     xba
     .a8
-    bit #$08
-    bne @loc_C110F7
-@loc_C110F2:
-    jsr sub_C10285
-    bra @loc_C110FA
-@loc_C110F7:
-    jsr sub_C10213
-@loc_C110FA:
+    bit #AI_DIR_UP
+    bne @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C110FB:
-    jsr sub_C105A5
-    bne @loc_C11108
-    jsr sub_C10404
+; jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+; Ai_GetDirection main axis direction AI_DIR_DOWN.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetADown:
+    jsr Ai_GetTargetA
+    bne @takeBranch
+    jsr Ai_GetDirection
     xba
     .a8
-    bit #$04
-    bne @loc_C1110D
-@loc_C11108:
-    jsr sub_C10285
-    bra @loc_C11110
-@loc_C1110D:
-    jsr sub_C10213
-@loc_C11110:
+    bit #AI_DIR_DOWN
+    bne @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C11111:
-    jsr sub_C105A5
-    bne @loc_C1111E
-    jsr sub_C10404
+; jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+; Ai_GetDirection main axis direction AI_DIR_LEFT.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetALeft:
+    jsr Ai_GetTargetA
+    bne @takeBranch
+    jsr Ai_GetDirection
     xba
     .a8
-    bit #$02
-    bne @loc_C11123
-@loc_C1111E:
-    jsr sub_C10285
-    bra @loc_C11126
-@loc_C11123:
-    jsr sub_C10213
-@loc_C11126:
+    bit #AI_DIR_LEFT
+    bne @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C11127:
-    jsr sub_C105A5
-    bne @loc_C11134
-    jsr sub_C10404
+; jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+; Ai_GetDirection main axis direction AI_DIR_RIGHT.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetARight:
+    jsr Ai_GetTargetA
+    bne @takeBranch
+    jsr Ai_GetDirection
     xba
     .a8
-    bit #$01
-    bne @loc_C11139
-@loc_C11134:
-    jsr sub_C10285
-    bra @loc_C1113C
-@loc_C11139:
-    jsr sub_C10213
-@loc_C1113C:
+    bit #AI_DIR_RIGHT
+    bne @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C1113D:
-    jsr sub_C105BA
-    bne @loc_C1114A
-    jsr sub_C10404
+; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+; Ai_GetDirection main axis horizontal.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetBHorizontal:
+    jsr Ai_GetTargetB
+    bne @takeBranch
+    jsr Ai_GetDirection
     xba
     .a8
-    bit #$03
-    bne @loc_C1114F
-@loc_C1114A:
-    jsr sub_C10285
-    bra @loc_C11152
-@loc_C1114F:
-    jsr sub_C10213
-@loc_C11152:
+    bit #AI_DIR_LEFT | AI_DIR_RIGHT
+    bne @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C11153:
-    jsr sub_C105BA
-    bne @loc_C11160
-    jsr sub_C10404
+; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+; Ai_GetDirection main axis horizontal (identical copy of Ai_OpJnotTargetBHorizontal; the opcode table pairs it with an up/down/left/right test of target A).
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetBHorizontalB:
+    jsr Ai_GetTargetB
+    bne @takeBranch
+    jsr Ai_GetDirection
     xba
     .a8
-    bit #$03
-    bne @loc_C11165
-@loc_C11160:
-    jsr sub_C10285
-    bra @loc_C11168
-@loc_C11165:
-    jsr sub_C10213
-@loc_C11168:
+    bit #AI_DIR_LEFT | AI_DIR_RIGHT
+    bne @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C11169:
-    jsr sub_C105BA
-    bne @loc_C11176
-    jsr sub_C10404
+; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+; Ai_GetDirection main axis horizontal (identical copy of Ai_OpJnotTargetBHorizontal; the opcode table pairs it with an up/down/left/right test of target A).
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetBHorizontalC:
+    jsr Ai_GetTargetB
+    bne @takeBranch
+    jsr Ai_GetDirection
     xba
     .a8
-    bit #$03
-    bne @loc_C1117B
-@loc_C11176:
-    jsr sub_C10285
-    bra @loc_C1117E
-@loc_C1117B:
-    jsr sub_C10213
-@loc_C1117E:
+    bit #AI_DIR_LEFT | AI_DIR_RIGHT
+    bne @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C1117F:
-    jsr sub_C105BA
-    bne @loc_C1118C
-    jsr sub_C10404
+; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+; Ai_GetDirection main axis horizontal (identical copy of Ai_OpJnotTargetBHorizontal; the opcode table pairs it with an up/down/left/right test of target A).
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetBHorizontalD:
+    jsr Ai_GetTargetB
+    bne @takeBranch
+    jsr Ai_GetDirection
     xba
     .a8
-    bit #$03
-    bne @loc_C11191
-@loc_C1118C:
-    jsr sub_C10285
-    bra @loc_C11194
-@loc_C11191:
-    jsr sub_C10213
-@loc_C11194:
+    bit #AI_DIR_LEFT | AI_DIR_RIGHT
+    bne @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C11195:
-    jsr sub_C105A5
-    bne @loc_C111A1
-    jsr sub_C10358
+; jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+; distance class AI_DIST_WITHIN_16.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetADist1:
+    jsr Ai_GetTargetA
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
     .a8
-    cmp #$01
-    beq @loc_C111A6
-@loc_C111A1:
-    jsr sub_C10285
-    bra @loc_C111A9
-@loc_C111A6:
-    jsr sub_C10213
-@loc_C111A9:
+    cmp #AI_DIST_WITHIN_16
+    beq @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C111AA:
-    jsr sub_C105A5
-    bne @loc_C111B6
-    jsr sub_C10358
+; jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+; distance class AI_DIST_WITHIN_32.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetADist2:
+    jsr Ai_GetTargetA
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
     .a8
-    cmp #$02
-    beq @loc_C111BB
-@loc_C111B6:
-    jsr sub_C10285
-    bra @loc_C111BE
-@loc_C111BB:
-    jsr sub_C10213
-@loc_C111BE:
+    cmp #AI_DIST_WITHIN_32
+    beq @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C111BF:
-    jsr sub_C105A5
-    bne @loc_C111CB
-    jsr sub_C10358
+; jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+; distance class AI_DIST_WITHIN_48.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetADist4:
+    jsr Ai_GetTargetA
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
     .a8
-    cmp #$04
-    beq @loc_C111D0
-@loc_C111CB:
-    jsr sub_C10285
-    bra @loc_C111D3
-@loc_C111D0:
-    jsr sub_C10213
-@loc_C111D3:
+    cmp #AI_DIST_WITHIN_48
+    beq @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C111D4:
-    jsr sub_C105A5
-    bne @loc_C111E0
-    jsr sub_C10358
+; jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+; distance class AI_DIST_WITHIN_64.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetADist8:
+    jsr Ai_GetTargetA
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
     .a8
-    cmp #$08
-    beq @loc_C111E5
-@loc_C111E0:
-    jsr sub_C10285
-    bra @loc_C111E8
-@loc_C111E5:
-    jsr sub_C10213
-@loc_C111E8:
+    cmp #AI_DIST_WITHIN_64
+    beq @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C111E9:
-    jsr sub_C105A5
-    bne @loc_C111F7
-    jsr sub_C10358
+; jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+; distance class AI_DIST_WITHIN_32 or nearer.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetADistLe2:
+    jsr Ai_GetTargetA
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
     .a8
-    cmp #$02
-    beq @loc_C111FC
-    bcc @loc_C111FC
-@loc_C111F7:
-    jsr sub_C10285
-    bra @loc_C111FF
-@loc_C111FC:
-    jsr sub_C10213
-@loc_C111FF:
+    cmp #AI_DIST_WITHIN_32
+    beq @skipBranch
+    bcc @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C11200:
-    jsr sub_C105A5
-    bne @loc_C1120E
-    jsr sub_C10358
+; jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+; distance class AI_DIST_WITHIN_48 or nearer.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetADistLe4:
+    jsr Ai_GetTargetA
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
     .a8
-    cmp #$04
-    beq @loc_C11213
-    bcc @loc_C11213
-@loc_C1120E:
-    jsr sub_C10285
-    bra @loc_C11216
-@loc_C11213:
-    jsr sub_C10213
-@loc_C11216:
+    cmp #AI_DIST_WITHIN_48
+    beq @skipBranch
+    bcc @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C11217:
-    jsr sub_C105A5
-    bne @loc_C11225
-    jsr sub_C10358
+; jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+; distance class AI_DIST_WITHIN_64 or nearer.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetADistLe8:
+    jsr Ai_GetTargetA
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
     .a8
-    cmp #$08
-    beq @loc_C1122A
-    bcc @loc_C1122A
-@loc_C11225:
-    jsr sub_C10285
-    bra @loc_C1122D
-@loc_C1122A:
-    jsr sub_C10213
-@loc_C1122D:
+    cmp #AI_DIST_WITHIN_64
+    beq @skipBranch
+    bcc @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C1122E:
-    jsr sub_C105A5
-    bne @loc_C1123C
-    jsr sub_C10358
+; jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+; distance class AI_DIST_FAR (any) or nearer.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetADistLe30:
+    jsr Ai_GetTargetA
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
     .a8
-    cmp #$30
-    beq @loc_C11241
-    bcc @loc_C11241
-@loc_C1123C:
-    jsr sub_C10285
-    bra @loc_C11244
-@loc_C11241:
-    jsr sub_C10213
-@loc_C11244:
+    cmp #AI_DIST_FAR
+    beq @skipBranch
+    bcc @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C11245:
-    jsr sub_C105A5
-    bne @loc_C11251
-    jsr sub_C10358
+; jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+; distance class AI_DIST_WITHIN_96 or AI_DIST_FAR.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetADistGe10:
+    jsr Ai_GetTargetA
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
     .a8
-    bit #$10
-    bne @loc_C11256
-@loc_C11251:
-    jsr sub_C10285
-    bra @loc_C11259
-@loc_C11256:
-    jsr sub_C10213
-@loc_C11259:
+    bit #AI_DIST_WITHIN_96
+    bne @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C1125A:
-    jsr sub_C105BA
-    bne @loc_C11268
-    jsr sub_C10358
+; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+; distance class AI_DIST_FAR (any) or nearer.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetBDistLe30:
+    jsr Ai_GetTargetB
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
     .a8
-    cmp #$30
-    beq @loc_C1126D
-    bcc @loc_C1126D
-@loc_C11268:
-    jsr sub_C10285
-    bra @loc_C11270
-@loc_C1126D:
-    jsr sub_C10213
-@loc_C11270:
+    cmp #AI_DIST_FAR
+    beq @skipBranch
+    bcc @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C11271:
-    jsr sub_C105BA
-    bne @loc_C1127D
-    jsr sub_C10358
+; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+; distance class AI_DIST_WITHIN_96 or AI_DIST_FAR.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetBDistGe10:
+    jsr Ai_GetTargetB
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
     .a8
-    bit #$10
-    bne @loc_C11282
-@loc_C1127D:
-    jsr sub_C10285
-    bra @loc_C11285
-@loc_C11282:
-    jsr sub_C10213
-@loc_C11285:
+    bit #AI_DIST_WITHIN_96
+    bne @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C11286:
-    jsr sub_C105BA
-    bne @loc_C11292
-    jsr sub_C10358
+; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+; distance class AI_DIST_WITHIN_16.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetBDist1:
+    jsr Ai_GetTargetB
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
     .a8
-    cmp #$01
-    beq @loc_C11297
-@loc_C11292:
-    jsr sub_C10285
-    bra @loc_C1129A
-@loc_C11297:
-    jsr sub_C10213
-@loc_C1129A:
+    cmp #AI_DIST_WITHIN_16
+    beq @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C1129B:
-    jsr sub_C105BA
-    bne @loc_C112A7
-    jsr sub_C10358
+; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+; distance class AI_DIST_WITHIN_32.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetBDist2:
+    jsr Ai_GetTargetB
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
     .a8
-    cmp #$02
-    beq @loc_C112AC
-@loc_C112A7:
-    jsr sub_C10285
-    bra @loc_C112AF
-@loc_C112AC:
-    jsr sub_C10213
-@loc_C112AF:
+    cmp #AI_DIST_WITHIN_32
+    beq @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C112B0:
-    jsr sub_C105BA
-    bne @loc_C112BC
-    jsr sub_C10358
+; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+; distance class AI_DIST_WITHIN_48.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetBDist4:
+    jsr Ai_GetTargetB
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
     .a8
-    cmp #$04
-    beq @loc_C112C1
-@loc_C112BC:
-    jsr sub_C10285
-    bra @loc_C112C4
-@loc_C112C1:
-    jsr sub_C10213
-@loc_C112C4:
+    cmp #AI_DIST_WITHIN_48
+    beq @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C112C5:
-    jsr sub_C105BA
-    bne @loc_C112D1
-    jsr sub_C10358
+; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+; distance class AI_DIST_WITHIN_64.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetBDist8:
+    jsr Ai_GetTargetB
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
     .a8
-    cmp #$08
-    beq @loc_C112D6
-@loc_C112D1:
-    jsr sub_C10285
-    bra @loc_C112D9
-@loc_C112D6:
-    jsr sub_C10213
-@loc_C112D9:
+    cmp #AI_DIST_WITHIN_64
+    beq @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C112DA:
-    jsr sub_C105BA
-    bne @loc_C112E8
-    jsr sub_C10358
+; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+; distance class AI_DIST_WITHIN_32 or nearer.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetBDistLe2:
+    jsr Ai_GetTargetB
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
     .a8
-    cmp #$02
-    beq @loc_C112ED
-    bcc @loc_C112ED
-@loc_C112E8:
-    jsr sub_C10285
-    bra @loc_C112F0
-@loc_C112ED:
-    jsr sub_C10213
-@loc_C112F0:
+    cmp #AI_DIST_WITHIN_32
+    beq @skipBranch
+    bcc @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C112F1:
-    jsr sub_C105BA
-    bne @loc_C112FF
-    jsr sub_C10358
+; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+; distance class AI_DIST_WITHIN_48 or nearer.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetBDistLe4:
+    jsr Ai_GetTargetB
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
     .a8
-    cmp #$04
-    beq @loc_C11304
-    bcc @loc_C11304
-@loc_C112FF:
-    jsr sub_C10285
-    bra @loc_C11307
-@loc_C11304:
-    jsr sub_C10213
-@loc_C11307:
+    cmp #AI_DIST_WITHIN_48
+    beq @skipBranch
+    bcc @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C11308:
-    jsr sub_C105BA
-    bne @loc_C11316
-    jsr sub_C10358
+; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+; distance class AI_DIST_WITHIN_64 or nearer.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotTargetBDistLe8:
+    jsr Ai_GetTargetB
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
     .a8
-    cmp #$08
-    beq @loc_C1131B
-    bcc @loc_C1131B
-@loc_C11316:
-    jsr sub_C10285
-    bra @loc_C1131E
-@loc_C1131B:
-    jsr sub_C10213
-@loc_C1131E:
+    cmp #AI_DIST_WITHIN_64
+    beq @skipBranch
+    bcc @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C1131F:
+; seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_16 (Ai_FindPartyDist1), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetAPartyDist1:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jsr sub_C10875
+    sta a:Actor::aiTargetA,y
+    jsr Ai_FindPartyDist1
     cmp #$FF
     beq @loc_C1132E
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
 @loc_C1132E:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C11331:
+; seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_32 (Ai_FindPartyDist2), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetAPartyDist2:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jsr sub_C108BC
+    sta a:Actor::aiTargetA,y
+    jsr Ai_FindPartyDist2
     cmp #$FF
     beq @loc_C11340
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
 @loc_C11340:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C11343:
+; seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_48 (Ai_FindPartyDist4), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetAPartyDist4:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jsr sub_C10903
+    sta a:Actor::aiTargetA,y
+    jsr Ai_FindPartyDist4
     cmp #$FF
     beq @loc_C11352
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
 @loc_C11352:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C11355:
+; seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_64 (Ai_FindPartyDist8), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetAPartyDist8:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jsr sub_C1094A
+    sta a:Actor::aiTargetA,y
+    jsr Ai_FindPartyDist8
     cmp #$FF
     beq @loc_C11364
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
 @loc_C11364:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C11367:
+; seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_96 or AI_DIST_FAR (Ai_FindPartyDistGe10), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetAPartyDistGe10:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jsr sub_C10991
+    sta a:Actor::aiTargetA,y
+    jsr Ai_FindPartyDistGe10
     cmp #$FF
     beq @loc_C11376
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
 @loc_C11376:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C11379:
+; seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_32 or nearer (Ai_FindPartyDistLe2), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetAPartyDistLe2:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jsr sub_C109C8
+    sta a:Actor::aiTargetA,y
+    jsr Ai_FindPartyDistLe2
     cmp #$FF
     beq @loc_C11388
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
 @loc_C11388:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C1138B:
+; seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_48 or nearer (Ai_FindPartyDistLe4), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetAPartyDistLe4:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jsr sub_C10A11
+    sta a:Actor::aiTargetA,y
+    jsr Ai_FindPartyDistLe4
     cmp #$FF
     beq @loc_C1139A
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
 @loc_C1139A:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C1139D:
+; seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_64 or nearer (Ai_FindPartyDistLe8), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetAPartyDistLe8:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jsr sub_C10A5A
+    sta a:Actor::aiTargetA,y
+    jsr Ai_FindPartyDistLe8
     cmp #$FF
     beq @loc_C113AC
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
 @loc_C113AC:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C113AF:
+; seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_16 (Ai_FindMonsterDist1), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetAMonsterDist1:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jsr sub_C10AEC
+    sta a:Actor::aiTargetA,y
+    jsr Ai_FindMonsterDist1
     cmp #$FF
     beq @loc_C113BE
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
 @loc_C113BE:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C113C1:
+; seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_32 (Ai_FindMonsterDist2), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetAMonsterDist2:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jsr sub_C10B33
+    sta a:Actor::aiTargetA,y
+    jsr Ai_FindMonsterDist2
     cmp #$FF
     beq @loc_C113D0
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
 @loc_C113D0:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C113D3:
+; seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_48 (Ai_FindMonsterDist4), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetAMonsterDist4:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jsr sub_C10B7A
+    sta a:Actor::aiTargetA,y
+    jsr Ai_FindMonsterDist4
     cmp #$FF
     beq @loc_C113E2
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
 @loc_C113E2:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C113E5:
+; seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_64 (Ai_FindMonsterDist8), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetAMonsterDist8:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jsr sub_C10BC1
+    sta a:Actor::aiTargetA,y
+    jsr Ai_FindMonsterDist8
     cmp #$FF
     beq @loc_C113F4
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
 @loc_C113F4:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C113F7:
+; seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_32 or nearer (Ai_FindMonsterDistLe2), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetAMonsterDistLe2:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jsr sub_C10C08
+    sta a:Actor::aiTargetA,y
+    jsr Ai_FindMonsterDistLe2
     cmp #$FF
     beq @loc_C11406
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
 @loc_C11406:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C11409:
+; seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_48 or nearer (Ai_FindMonsterDistLe4), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetAMonsterDistLe4:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jsr sub_C10C51
+    sta a:Actor::aiTargetA,y
+    jsr Ai_FindMonsterDistLe4
     cmp #$FF
     beq @loc_C11418
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
 @loc_C11418:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C1141B:
+; seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_64 or nearer (Ai_FindMonsterDistLe8), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetAMonsterDistLe8:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jsr sub_C10C9A
+    sta a:Actor::aiTargetA,y
+    jsr Ai_FindMonsterDistLe8
     cmp #$FF
     beq @loc_C1142A
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
 @loc_C1142A:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C1142D:
+; seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_16 (Ai_FindSpecialDist1), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetASpecialDist1:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jsr sub_C10D7A
+    sta a:Actor::aiTargetA,y
+    jsr Ai_FindSpecialDist1
     cmp #$FF
     beq @loc_C1143C
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
 @loc_C1143C:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C1143F:
+; seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_32 (Ai_FindSpecialDist2), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetASpecialDist2:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jsr sub_C10DC1
+    sta a:Actor::aiTargetA,y
+    jsr Ai_FindSpecialDist2
     cmp #$FF
     beq @loc_C1144E
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
 @loc_C1144E:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C11451:
+; seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_48 (Ai_FindSpecialDist4), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetASpecialDist4:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jsr sub_C10E08
+    sta a:Actor::aiTargetA,y
+    jsr Ai_FindSpecialDist4
     cmp #$FF
     beq @loc_C11460
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
 @loc_C11460:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C11463:
+; seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_64 (Ai_FindSpecialDist8), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetASpecialDist8:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jsr sub_C10E4F
+    sta a:Actor::aiTargetA,y
+    jsr Ai_FindSpecialDist8
     cmp #$FF
     beq @loc_C11472
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
 @loc_C11472:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C11475:
+; seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_32 or nearer (Ai_FindSpecialDistLe2), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetASpecialDistLe2:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jsr sub_C10E96
+    sta a:Actor::aiTargetA,y
+    jsr Ai_FindSpecialDistLe2
     cmp #$FF
     beq @loc_C11484
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
 @loc_C11484:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C11487:
+; seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_48 or nearer (Ai_FindSpecialDistLe4), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetASpecialDistLe4:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jsr sub_C10EDF
+    sta a:Actor::aiTargetA,y
+    jsr Ai_FindSpecialDistLe4
     cmp #$FF
     beq @loc_C11496
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
 @loc_C11496:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C11499:
+; seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_64 or nearer (Ai_FindSpecialDistLe8), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetASpecialDistLe8:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jsr sub_C10F28
+    sta a:Actor::aiTargetA,y
+    jsr Ai_FindSpecialDistLe8
     cmp #$FF
     beq @loc_C114A8
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
 @loc_C114A8:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C114AB:
+; Opcode A4 seta self: aiTargetA = the actor's own slot. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetASelf:
     rep #$20
     .a16
     tya
     sec
-    sbc #$E000
+    sbc #.loword(actors)
     sep #$20
     .a8
     xba
     lsr a
-    sta a:$01AC,y
-    jmp sub_C10121
+    sta a:Actor::aiTargetA,y
+    jmp Ai_Advance1
 
-sub_C114BC:
-    lda a:$01AD,y
-    sta a:$01AC,y
-    jmp sub_C10121
+; Opcode A1 seta tb: aiTargetA = aiTargetB. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetAFromB:
+    lda a:Actor::aiTargetB,y
+    sta a:Actor::aiTargetA,y
+    jmp Ai_Advance1
 
-sub_C114C5:
+; Opcode A0 seta none: aiTargetA = $FF. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpClearTargetA:
     .a8
     lda #$FF
-    sta a:$01AC,y
-    jmp sub_C10121
+    sta a:Actor::aiTargetA,y
+    jmp Ai_Advance1
 
-sub_C114CD:
+; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_16 (Ai_FindPartyDist1), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBPartyDist1:
     .a8
     lda #$FF
-    sta a:$01AD,y
-    jsr sub_C10875
+    sta a:Actor::aiTargetB,y
+    jsr Ai_FindPartyDist1
     cmp #$FF
     beq @loc_C114DC
-    sta a:$01AD,y
+    sta a:Actor::aiTargetB,y
 @loc_C114DC:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C114DF:
+; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_32 (Ai_FindPartyDist2), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBPartyDist2:
     .a8
     lda #$FF
-    sta a:$01AD,y
-    jsr sub_C108BC
+    sta a:Actor::aiTargetB,y
+    jsr Ai_FindPartyDist2
     cmp #$FF
     beq @loc_C114EE
-    sta a:$01AD,y
+    sta a:Actor::aiTargetB,y
 @loc_C114EE:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C114F1:
+; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_48 (Ai_FindPartyDist4), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBPartyDist4:
     .a8
     lda #$FF
-    sta a:$01AD,y
-    jsr sub_C10903
+    sta a:Actor::aiTargetB,y
+    jsr Ai_FindPartyDist4
     cmp #$FF
     beq @loc_C11500
-    sta a:$01AD,y
+    sta a:Actor::aiTargetB,y
 @loc_C11500:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C11503:
+; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_64 (Ai_FindPartyDist8), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBPartyDist8:
     .a8
     lda #$FF
-    sta a:$01AD,y
-    jsr sub_C1094A
+    sta a:Actor::aiTargetB,y
+    jsr Ai_FindPartyDist8
     cmp #$FF
     beq @loc_C11512
-    sta a:$01AD,y
+    sta a:Actor::aiTargetB,y
 @loc_C11512:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C11515:
+; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_96 or AI_DIST_FAR (Ai_FindPartyDistGe10), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBPartyDistGe10:
     .a8
     lda #$FF
-    sta a:$01AD,y
-    jsr sub_C10991
+    sta a:Actor::aiTargetB,y
+    jsr Ai_FindPartyDistGe10
     cmp #$FF
     beq @loc_C11524
-    sta a:$01AD,y
+    sta a:Actor::aiTargetB,y
 @loc_C11524:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C11527:
+; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_32 or nearer (Ai_FindPartyDistLe2), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBPartyDistLe2:
     .a8
     lda #$FF
-    sta a:$01AD,y
-    jsr sub_C109C8
+    sta a:Actor::aiTargetB,y
+    jsr Ai_FindPartyDistLe2
     cmp #$FF
     beq @loc_C11536
-    sta a:$01AD,y
+    sta a:Actor::aiTargetB,y
 @loc_C11536:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C11539:
+; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_48 or nearer (Ai_FindPartyDistLe4), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBPartyDistLe4:
     .a8
     lda #$FF
-    sta a:$01AD,y
-    jsr sub_C10A11
+    sta a:Actor::aiTargetB,y
+    jsr Ai_FindPartyDistLe4
     cmp #$FF
     beq @loc_C11548
-    sta a:$01AD,y
+    sta a:Actor::aiTargetB,y
 @loc_C11548:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C1154B:
+; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_64 or nearer (Ai_FindPartyDistLe8), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBPartyDistLe8:
     .a8
     lda #$FF
-    sta a:$01AD,y
-    jsr sub_C10A5A
+    sta a:Actor::aiTargetB,y
+    jsr Ai_FindPartyDistLe8
     cmp #$FF
     beq @loc_C1155A
-    sta a:$01AD,y
+    sta a:Actor::aiTargetB,y
 @loc_C1155A:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C1155D:
+; setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_16 (Ai_FindMonsterDist1), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBMonsterDist1:
     .a8
     lda #$FF
-    sta a:$01AD,y
-    jsr sub_C10AEC
+    sta a:Actor::aiTargetB,y
+    jsr Ai_FindMonsterDist1
     cmp #$FF
     beq @loc_C1156C
-    sta a:$01AD,y
+    sta a:Actor::aiTargetB,y
 @loc_C1156C:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C1156F:
+; setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_32 (Ai_FindMonsterDist2), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBMonsterDist2:
     .a8
     lda #$FF
-    sta a:$01AD,y
-    jsr sub_C10B33
+    sta a:Actor::aiTargetB,y
+    jsr Ai_FindMonsterDist2
     cmp #$FF
     beq @loc_C1157E
-    sta a:$01AD,y
+    sta a:Actor::aiTargetB,y
 @loc_C1157E:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C11581:
+; setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_48 (Ai_FindMonsterDist4), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBMonsterDist4:
     .a8
     lda #$FF
-    sta a:$01AD,y
-    jsr sub_C10B7A
+    sta a:Actor::aiTargetB,y
+    jsr Ai_FindMonsterDist4
     cmp #$FF
     beq @loc_C11590
-    sta a:$01AD,y
+    sta a:Actor::aiTargetB,y
 @loc_C11590:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C11593:
+; setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_64 (Ai_FindMonsterDist8), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBMonsterDist8:
     .a8
     lda #$FF
-    sta a:$01AD,y
-    jsr sub_C10BC1
+    sta a:Actor::aiTargetB,y
+    jsr Ai_FindMonsterDist8
     cmp #$FF
     beq @loc_C115A2
-    sta a:$01AD,y
+    sta a:Actor::aiTargetB,y
 @loc_C115A2:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C115A5:
+; setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_32 or nearer (Ai_FindMonsterDistLe2), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBMonsterDistLe2:
     .a8
     lda #$FF
-    sta a:$01AD,y
-    jsr sub_C10C08
+    sta a:Actor::aiTargetB,y
+    jsr Ai_FindMonsterDistLe2
     cmp #$FF
     beq @loc_C115B4
-    sta a:$01AD,y
+    sta a:Actor::aiTargetB,y
 @loc_C115B4:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C115B7:
+; setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_48 or nearer (Ai_FindMonsterDistLe4), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBMonsterDistLe4:
     .a8
     lda #$FF
-    sta a:$01AD,y
-    jsr sub_C10C51
+    sta a:Actor::aiTargetB,y
+    jsr Ai_FindMonsterDistLe4
     cmp #$FF
     beq @loc_C115C6
-    sta a:$01AD,y
+    sta a:Actor::aiTargetB,y
 @loc_C115C6:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C115C9:
+; setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_64 or nearer (Ai_FindMonsterDistLe8), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBMonsterDistLe8:
     .a8
     lda #$FF
-    sta a:$01AD,y
-    jsr sub_C10C9A
+    sta a:Actor::aiTargetB,y
+    jsr Ai_FindMonsterDistLe8
     cmp #$FF
     beq @loc_C115D8
-    sta a:$01AD,y
+    sta a:Actor::aiTargetB,y
 @loc_C115D8:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C115DB:
+; setb special: aiTargetB = slot of the first special with distance class AI_DIST_WITHIN_16 (Ai_FindSpecialDist1), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBSpecialDist1:
     .a8
     lda #$FF
-    sta a:$01AD,y
-    jsr sub_C10D7A
+    sta a:Actor::aiTargetB,y
+    jsr Ai_FindSpecialDist1
     cmp #$FF
     beq @loc_C115EA
-    sta a:$01AD,y
+    sta a:Actor::aiTargetB,y
 @loc_C115EA:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C115ED:
+; setb special: aiTargetB = slot of the first special with distance class AI_DIST_WITHIN_32 (Ai_FindSpecialDist2), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBSpecialDist2:
     .a8
     lda #$FF
-    sta a:$01AD,y
-    jsr sub_C10DC1
+    sta a:Actor::aiTargetB,y
+    jsr Ai_FindSpecialDist2
     cmp #$FF
     beq @loc_C115FC
-    sta a:$01AD,y
+    sta a:Actor::aiTargetB,y
 @loc_C115FC:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C115FF:
+; setb special: aiTargetB = slot of the first special with distance class AI_DIST_WITHIN_48 (Ai_FindSpecialDist4), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBSpecialDist4:
     .a8
     lda #$FF
-    sta a:$01AD,y
-    jsr sub_C10E08
+    sta a:Actor::aiTargetB,y
+    jsr Ai_FindSpecialDist4
     cmp #$FF
     beq @loc_C1160E
-    sta a:$01AD,y
+    sta a:Actor::aiTargetB,y
 @loc_C1160E:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C11611:
+; setb special: aiTargetB = slot of the first special with distance class AI_DIST_WITHIN_64 (Ai_FindSpecialDist8), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBSpecialDist8:
     .a8
     lda #$FF
-    sta a:$01AD,y
-    jsr sub_C10E4F
+    sta a:Actor::aiTargetB,y
+    jsr Ai_FindSpecialDist8
     cmp #$FF
     beq @loc_C11620
-    sta a:$01AD,y
+    sta a:Actor::aiTargetB,y
 @loc_C11620:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C11623:
+; setb special: aiTargetB = slot of the first special with distance class AI_DIST_WITHIN_32 or nearer (Ai_FindSpecialDistLe2), $FF when none.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBSpecialDistLe2:
     .a8
     lda #$FF
-    sta a:$01AD,y
-    jsr sub_C10E96
+    sta a:Actor::aiTargetB,y
+    jsr Ai_FindSpecialDistLe2
     cmp #$FF
     beq @loc_C11632
-    sta a:$01AD,y
+    sta a:Actor::aiTargetB,y
 @loc_C11632:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C11635:
+; Opcode C4 setb self: aiTargetB = the actor's own slot. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBSelf:
     rep #$20
     .a16
     tya
     sec
-    sbc #$E000
+    sbc #.loword(actors)
     sep #$20
     .a8
     xba
     lsr a
-    sta a:$01AD,y
-    jmp sub_C10121
+    sta a:Actor::aiTargetB,y
+    jmp Ai_Advance1
 
-sub_C11646:
-    lda a:$01AC,y
-    sta a:$01AD,y
-    jmp sub_C10121
+; Opcode C1 setb ta: aiTargetB = aiTargetA. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBFromA:
+    lda a:Actor::aiTargetA,y
+    sta a:Actor::aiTargetB,y
+    jmp Ai_Advance1
 
-sub_C1164F:
+; Opcode C0 setb none: aiTargetB = $FF. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpClearTargetB:
     .a8
     lda #$FF
-    sta a:$01AD,y
-    jmp sub_C10121
+    sta a:Actor::aiTargetB,y
+    jmp Ai_Advance1
 
-sub_C11657:
-    jsr sub_C1015B
-    sta a:$019B,y
-    jmp sub_C10121
+; Opcode FB set_19b c0: attackLevel = counter c0. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetAttackLevelC0:
+    jsr Ai_GetCounter0
+    sta a:Actor::attackLevel,y
+    jmp Ai_Advance1
 
-sub_C11660:
+; jsl Stats_RecalculateMonster (C0:003C) with DB = $7E for the record in X.
+; Saves P, D and DB.
+Ai_RecalculateMonsterStats:
     phd
     php
     rep #$20
@@ -1108,21 +1325,26 @@ sub_C11660:
     pld
     rts
 
-sub_C11673:
-    lda a:$0191,y
+; Opcode FC: unless status has any bit other than poisoned in its high byte,
+; toggles weaponType bit 7, sets attackRecord to weaponAlt (bit now set) or
+; weapon, ORs byte 0 of that Stats_Weapons record into weaponType and
+; recalculates the stats (Ai_RecalculateMonsterStats). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpToggleWeapon:
+    lda a:Actor::status+1,y
     .a8
-    and #$DF
+    and #.hibyte(~STATUS_POISONED)
     bne @loc_C116B5
-    lda a:$01E9,y
-    sta a:$01E3,y
+    lda a:Actor::weaponAlt,y
+    sta a:Actor::attackRecord,y
     xba
-    lda a:$01E4,y
+    lda a:Actor::weaponType,y
     and #$80
     eor #$80
-    sta a:$01E4,y
+    sta a:Actor::weaponType,y
     bne @loc_C11694
-    lda a:$01E8,y
-    sta a:$01E3,y
+    lda a:Actor::weapon,y
+    sta a:Actor::attackRecord,y
     xba
 @loc_C11694:
     lda #$0C
@@ -1136,48 +1358,54 @@ sub_C11673:
     .a8
     tax
     lda f:Stats_Weapons,x
-    ora a:$01E4,y
-    sta a:$01E4,y
+    ora a:Actor::weaponType,y
+    sta a:Actor::weaponType,y
     tyx
     phy
-    jsr sub_C11660
+    jsr Ai_RecalculateMonsterStats
     ply
 @loc_C116B5:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C116B8:
-    ldx a:$0144,y
-    lda f:data_D04F16,x
+; Opcode 25 set c0, $v: counter c0 = v & 15. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetC0:
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
     .a8
     and #$0F
-    jsr sub_C10197
-    jmp sub_C1012B
+    jsr Ai_SetCounter0
+    jmp Ai_Advance2
 
-sub_C116C7:
-    ldx a:$0144,y
-    lda f:data_D04F16,x
+; Opcode 26 set c1, $v: counter c1 = v & 15. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetC1:
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
     .a8
     and #$0F
-    jsr sub_C101AE
-    jmp sub_C1012B
+    jsr Ai_SetCounter1
+    jmp Ai_Advance2
 
-sub_C116D6:
-    ldx a:$0144,y
-    lda f:data_D04F16,x
+; Opcode 27 set c2, $v: counter c2 = v & 15. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetC2:
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
     .a8
     and #$0F
-    jsr sub_C101C7
-    jmp sub_C1012B
+    jsr Ai_SetCounter2
+    jmp Ai_Advance2
 
-sub_C116E5:
-    ldx a:$0144,y
-    lda f:data_D04F16,x
+; Opcode 28 set c3, $v: counter c3 = v & 15. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetC3:
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
     .a8
     and #$0F
-    jsr sub_C101DE
-    jmp sub_C1012B
+    jsr Ai_SetCounter3
+    jmp Ai_Advance2
 
-sub_C116F4:
+; Returns A = random number 0..n, n = low nibble of the byte after the opcode
+; (draws Ai_Random & 15 until it is <= n; 0 when n = 0). Y is preserved.
+Ai_RandomUpToOperand:
     phd
     php
     rep #$20
@@ -1188,17 +1416,17 @@ sub_C116F4:
     sep #$20
     .a8
     phy
-    ldx a:$0144,y
-    lda f:data_D04F16,x
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
     and #$0F
     beq @loc_C11716
     sta z:$01
-@loc_C1170B:
+@retry:
     jsr Ai_Random
     and #$0F
     cmp z:$01
     beq @loc_C11716
-    bcs @loc_C1170B
+    bcs @retry
 @loc_C11716:
     ply
     sta $01,s
@@ -1207,229 +1435,251 @@ sub_C116F4:
     pld
     rts
 
-sub_C1171D:
-    jsr sub_C116F4
-    jsr sub_C10197
-    jmp sub_C1012B
+; Opcode 29 rand c0, $v: counter c0 = random 0..v (Ai_RandomUpToOperand). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpRandC0:
+    jsr Ai_RandomUpToOperand
+    jsr Ai_SetCounter0
+    jmp Ai_Advance2
 
-sub_C11726:
-    jsr sub_C116F4
-    jsr sub_C101AE
-    jmp sub_C1012B
+; Opcode 2A rand c1, $v: counter c1 = random 0..v (Ai_RandomUpToOperand). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpRandC1:
+    jsr Ai_RandomUpToOperand
+    jsr Ai_SetCounter1
+    jmp Ai_Advance2
 
-sub_C1172F:
-    jsr sub_C116F4
-    jsr sub_C101C7
-    jmp sub_C1012B
+; Opcode 2B rand c2, $v: counter c2 = random 0..v (Ai_RandomUpToOperand). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpRandC2:
+    jsr Ai_RandomUpToOperand
+    jsr Ai_SetCounter2
+    jmp Ai_Advance2
 
-sub_C11738:
-    jsr sub_C116F4
-    jsr sub_C101DE
-    jmp sub_C1012B
+; Opcode 2C rand c3, $v: counter c3 = random 0..v (Ai_RandomUpToOperand). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpRandC3:
+    jsr Ai_RandomUpToOperand
+    jsr Ai_SetCounter3
+    jmp Ai_Advance2
 
-sub_C11741:
-    jsr sub_C1015B
-    ldx a:$0144,y
-    cmp f:data_D04F16,x
-    bne @loc_C11752
-    jsr sub_C1021B
-    bra @loc_C11755
-@loc_C11752:
-    jsr sub_C1028D
-@loc_C11755:
+; Opcode 0A jne c0, $v, L: branches when c0 != v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJneC0:
+    jsr Ai_GetCounter0
+    ldx a:Actor::aiScriptPos,y
+    cmp f:Ai_Scripts+1,x
+    bne @takeBranch
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
-sub_C11756:
-    jsr sub_C10169
-    ldx a:$0144,y
-    cmp f:data_D04F16,x
-    bne @loc_C11767
-    jsr sub_C1021B
-    bra @loc_C1176A
-@loc_C11767:
-    jsr sub_C1028D
-@loc_C1176A:
+; Opcode 0B jne c1, $v, L: branches when c1 != v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJneC1:
+    jsr Ai_GetCounter1
+    ldx a:Actor::aiScriptPos,y
+    cmp f:Ai_Scripts+1,x
+    bne @takeBranch
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
-sub_C1176B:
-    jsr sub_C10179
-    ldx a:$0144,y
-    cmp f:data_D04F16,x
-    bne @loc_C1177C
-    jsr sub_C1021B
-    bra @loc_C1177F
-@loc_C1177C:
-    jsr sub_C1028D
-@loc_C1177F:
+; Opcode 0C jne c2, $v, L: branches when c2 != v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJneC2:
+    jsr Ai_GetCounter2
+    ldx a:Actor::aiScriptPos,y
+    cmp f:Ai_Scripts+1,x
+    bne @takeBranch
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
-sub_C11780:
-    jsr sub_C10187
-    ldx a:$0144,y
-    cmp f:data_D04F16,x
-    bne @loc_C11791
-    jsr sub_C1021B
-    bra @loc_C11794
-@loc_C11791:
-    jsr sub_C1028D
-@loc_C11794:
+; Opcode 0D jne c3, $v, L: branches when c3 != v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJneC3:
+    jsr Ai_GetCounter3
+    ldx a:Actor::aiScriptPos,y
+    cmp f:Ai_Scripts+1,x
+    bne @takeBranch
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
-sub_C11795:
-    jsr sub_C1015B
-    ldx a:$0144,y
-    cmp f:data_D04F16,x
-    beq @loc_C117A6
-    jsr sub_C1021B
-    bra @loc_C117A9
-@loc_C117A6:
-    jsr sub_C1028D
-@loc_C117A9:
+; Opcode 0E jeq c0, $v, L: branches when c0 == v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJeqC0:
+    jsr Ai_GetCounter0
+    ldx a:Actor::aiScriptPos,y
+    cmp f:Ai_Scripts+1,x
+    beq @takeBranch
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
-sub_C117AA:
-    jsr sub_C10169
-    ldx a:$0144,y
-    cmp f:data_D04F16,x
-    beq @loc_C117BB
-    jsr sub_C1021B
-    bra @loc_C117BE
-@loc_C117BB:
-    jsr sub_C1028D
-@loc_C117BE:
+; Opcode 0F jeq c1, $v, L: branches when c1 == v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJeqC1:
+    jsr Ai_GetCounter1
+    ldx a:Actor::aiScriptPos,y
+    cmp f:Ai_Scripts+1,x
+    beq @takeBranch
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
-sub_C117BF:
-    jsr sub_C10179
-    ldx a:$0144,y
-    cmp f:data_D04F16,x
-    beq @loc_C117D0
-    jsr sub_C1021B
-    bra @loc_C117D3
-@loc_C117D0:
-    jsr sub_C1028D
-@loc_C117D3:
+; Opcode 10 jeq c2, $v, L: branches when c2 == v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJeqC2:
+    jsr Ai_GetCounter2
+    ldx a:Actor::aiScriptPos,y
+    cmp f:Ai_Scripts+1,x
+    beq @takeBranch
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
-sub_C117D4:
-    jsr sub_C10187
-    ldx a:$0144,y
-    cmp f:data_D04F16,x
-    beq @loc_C117E5
-    jsr sub_C1021B
-    bra @loc_C117E8
-@loc_C117E5:
-    jsr sub_C1028D
-@loc_C117E8:
+; Opcode 11 jeq c3, $v, L: branches when c3 == v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJeqC3:
+    jsr Ai_GetCounter3
+    ldx a:Actor::aiScriptPos,y
+    cmp f:Ai_Scripts+1,x
+    beq @takeBranch
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
-sub_C117E9:
-    jsr sub_C1015B
-    ldx a:$0144,y
-    cmp f:data_D04F16,x
-    beq @loc_C117F7
-    bcs @loc_C117FC
-@loc_C117F7:
-    jsr sub_C1021B
-    bra @loc_C117FF
-@loc_C117FC:
-    jsr sub_C1028D
-@loc_C117FF:
+; Opcode 12 jgt c0, $v, L: branches when c0 > v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJgtC0:
+    jsr Ai_GetCounter0
+    ldx a:Actor::aiScriptPos,y
+    cmp f:Ai_Scripts+1,x
+    beq @skipBranch
+    bcs @takeBranch
+@skipBranch:
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
-sub_C11800:
-    jsr sub_C10169
-    ldx a:$0144,y
-    cmp f:data_D04F16,x
-    beq @loc_C1180E
-    bcs @loc_C11813
-@loc_C1180E:
-    jsr sub_C1021B
-    bra @loc_C11816
-@loc_C11813:
-    jsr sub_C1028D
-@loc_C11816:
+; Opcode 13 jgt c1, $v, L: branches when c1 > v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJgtC1:
+    jsr Ai_GetCounter1
+    ldx a:Actor::aiScriptPos,y
+    cmp f:Ai_Scripts+1,x
+    beq @skipBranch
+    bcs @takeBranch
+@skipBranch:
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
-sub_C11817:
-    jsr sub_C10179
-    ldx a:$0144,y
-    cmp f:data_D04F16,x
-    beq @loc_C11825
-    bcs @loc_C1182A
-@loc_C11825:
-    jsr sub_C1021B
-    bra @loc_C1182D
-@loc_C1182A:
-    jsr sub_C1028D
-@loc_C1182D:
+; Opcode 14 jgt c2, $v, L: branches when c2 > v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJgtC2:
+    jsr Ai_GetCounter2
+    ldx a:Actor::aiScriptPos,y
+    cmp f:Ai_Scripts+1,x
+    beq @skipBranch
+    bcs @takeBranch
+@skipBranch:
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
-sub_C1182E:
-    jsr sub_C10187
-    ldx a:$0144,y
-    cmp f:data_D04F16,x
-    beq @loc_C1183C
-    bcs @loc_C11841
-@loc_C1183C:
-    jsr sub_C1021B
-    bra @loc_C11844
-@loc_C11841:
-    jsr sub_C1028D
-@loc_C11844:
+; Opcode 15 jgt c3, $v, L: branches when c3 > v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJgtC3:
+    jsr Ai_GetCounter3
+    ldx a:Actor::aiScriptPos,y
+    cmp f:Ai_Scripts+1,x
+    beq @skipBranch
+    bcs @takeBranch
+@skipBranch:
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
-sub_C11845:
-    jsr sub_C1015B
-    ldx a:$0144,y
-    cmp f:data_D04F16,x
-    bcc @loc_C11856
-    jsr sub_C1021B
-    bra @loc_C11859
-@loc_C11856:
-    jsr sub_C1028D
-@loc_C11859:
+; Opcode 16 jlt c0, $v, L: branches when c0 < v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJltC0:
+    jsr Ai_GetCounter0
+    ldx a:Actor::aiScriptPos,y
+    cmp f:Ai_Scripts+1,x
+    bcc @takeBranch
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
-sub_C1185A:
-    jsr sub_C10169
-    ldx a:$0144,y
-    cmp f:data_D04F16,x
-    bcc @loc_C1186B
-    jsr sub_C1021B
-    bra @loc_C1186E
-@loc_C1186B:
-    jsr sub_C1028D
-@loc_C1186E:
+; Opcode 17 jlt c1, $v, L: branches when c1 < v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJltC1:
+    jsr Ai_GetCounter1
+    ldx a:Actor::aiScriptPos,y
+    cmp f:Ai_Scripts+1,x
+    bcc @takeBranch
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
-sub_C1186F:
-    jsr sub_C10179
-    ldx a:$0144,y
-    cmp f:data_D04F16,x
-    bcc @loc_C11880
-    jsr sub_C1021B
-    bra @loc_C11883
-@loc_C11880:
-    jsr sub_C1028D
-@loc_C11883:
+; Opcode 18 jlt c2, $v, L: branches when c2 < v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJltC2:
+    jsr Ai_GetCounter2
+    ldx a:Actor::aiScriptPos,y
+    cmp f:Ai_Scripts+1,x
+    bcc @takeBranch
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
-sub_C11884:
-    jsr sub_C10187
-    ldx a:$0144,y
-    cmp f:data_D04F16,x
-    bcc @loc_C11895
-    jsr sub_C1021B
-    bra @loc_C11898
-@loc_C11895:
-    jsr sub_C1028D
-@loc_C11898:
+; Opcode 19 jlt c3, $v, L: branches when c3 < v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJltC3:
+    jsr Ai_GetCounter3
+    ldx a:Actor::aiScriptPos,y
+    cmp f:Ai_Scripts+1,x
+    bcc @takeBranch
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
-sub_C11899:
-    ldx a:$0144,y
-    lda f:data_D04F16,x
+; Opcode 36 jnotslot $s, d==1, L: branches when slot s is not active (byte 0 != 1) or its
+; distance class from the actor is not AI_DIST_WITHIN_16. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotSlotDist1:
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
     asl a
     xba
     .a8
@@ -1437,26 +1687,28 @@ sub_C11899:
     rep #$20
     .a16
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     sep #$20
     .a8
     lda a:$0000,x
     cmp #$01
-    bne @loc_C118C0
-    jsr sub_C10358
-    cmp #$01
-    bne @loc_C118C0
-    jsr sub_C1021B
-    bra @loc_C118C3
-@loc_C118C0:
-    jsr sub_C1028D
-@loc_C118C3:
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
+    cmp #AI_DIST_WITHIN_16
+    bne @takeBranch
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
-sub_C118C4:
-    ldx a:$0144,y
-    lda f:data_D04F16,x
+; Opcode 3C jnotslot $s, d==2, L: branches when slot s is not active (byte 0 != 1) or its
+; distance class from the actor is not AI_DIST_WITHIN_32. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotSlotDist2:
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
     asl a
     xba
     .a8
@@ -1464,26 +1716,28 @@ sub_C118C4:
     rep #$20
     .a16
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     sep #$20
     .a8
     lda a:$0000,x
     cmp #$01
-    bne @loc_C118EB
-    jsr sub_C10358
-    cmp #$02
-    bne @loc_C118EB
-    jsr sub_C1021B
-    bra @loc_C118EE
-@loc_C118EB:
-    jsr sub_C1028D
-@loc_C118EE:
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
+    cmp #AI_DIST_WITHIN_32
+    bne @takeBranch
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
-sub_C118EF:
-    ldx a:$0144,y
-    lda f:data_D04F16,x
+; Opcode 42 jnotslot $s, d==4, L: branches when slot s is not active (byte 0 != 1) or its
+; distance class from the actor is not AI_DIST_WITHIN_48. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotSlotDist4:
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
     asl a
     xba
     .a8
@@ -1491,26 +1745,28 @@ sub_C118EF:
     rep #$20
     .a16
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     sep #$20
     .a8
     lda a:$0000,x
     cmp #$01
-    bne @loc_C11916
-    jsr sub_C10358
-    cmp #$04
-    bne @loc_C11916
-    jsr sub_C1021B
-    bra @loc_C11919
-@loc_C11916:
-    jsr sub_C1028D
-@loc_C11919:
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
+    cmp #AI_DIST_WITHIN_48
+    bne @takeBranch
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
-sub_C1191A:
-    ldx a:$0144,y
-    lda f:data_D04F16,x
+; Opcode 48 jnotslot $s, d==8, L: branches when slot s is not active (byte 0 != 1) or its
+; distance class from the actor is not AI_DIST_WITHIN_64. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnotSlotDist8:
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
     asl a
     xba
     .a8
@@ -1518,26 +1774,28 @@ sub_C1191A:
     rep #$20
     .a16
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     sep #$20
     .a8
     lda a:$0000,x
     cmp #$01
-    bne @loc_C11941
-    jsr sub_C10358
-    cmp #$08
-    bne @loc_C11941
-    jsr sub_C1021B
-    bra @loc_C11944
-@loc_C11941:
-    jsr sub_C1028D
-@loc_C11944:
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
+    cmp #AI_DIST_WITHIN_64
+    bne @takeBranch
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
+; C1:1945-19F0: four handler-shaped routines (jnotslot with the distance test inverted) that no
+; opcode table entry uses; kept automatic.
 sub_C11945:
-    ldx a:$0144,y
-    lda f:data_D04F16,x
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
     asl a
     xba
     .a8
@@ -1545,26 +1803,26 @@ sub_C11945:
     rep #$20
     .a16
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     sep #$20
     .a8
     lda a:$0000,x
     cmp #$01
-    bne @loc_C1196C
-    jsr sub_C10358
-    cmp #$01
-    beq @loc_C1196C
-    jsr sub_C1021B
-    bra @loc_C1196F
-@loc_C1196C:
-    jsr sub_C1028D
-@loc_C1196F:
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
+    cmp #AI_DIST_WITHIN_16
+    beq @takeBranch
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
 sub_C11970:
-    ldx a:$0144,y
-    lda f:data_D04F16,x
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
     asl a
     xba
     .a8
@@ -1572,26 +1830,26 @@ sub_C11970:
     rep #$20
     .a16
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     sep #$20
     .a8
     lda a:$0000,x
     cmp #$01
-    bne @loc_C11997
-    jsr sub_C10358
-    cmp #$02
-    beq @loc_C11997
-    jsr sub_C1021B
-    bra @loc_C1199A
-@loc_C11997:
-    jsr sub_C1028D
-@loc_C1199A:
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
+    cmp #AI_DIST_WITHIN_32
+    beq @takeBranch
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
 sub_C1199B:
-    ldx a:$0144,y
-    lda f:data_D04F16,x
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
     asl a
     xba
     .a8
@@ -1599,26 +1857,26 @@ sub_C1199B:
     rep #$20
     .a16
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     sep #$20
     .a8
     lda a:$0000,x
     cmp #$01
-    bne @loc_C119C2
-    jsr sub_C10358
-    cmp #$04
-    beq @loc_C119C2
-    jsr sub_C1021B
-    bra @loc_C119C5
-@loc_C119C2:
-    jsr sub_C1028D
-@loc_C119C5:
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
+    cmp #AI_DIST_WITHIN_48
+    beq @takeBranch
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
 sub_C119C6:
-    ldx a:$0144,y
-    lda f:data_D04F16,x
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
     asl a
     xba
     .a8
@@ -1626,310 +1884,341 @@ sub_C119C6:
     rep #$20
     .a16
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     sep #$20
     .a8
     lda a:$0000,x
     cmp #$01
-    bne @loc_C119ED
-    jsr sub_C10358
-    cmp #$08
-    beq @loc_C119ED
-    jsr sub_C1021B
-    bra @loc_C119F0
-@loc_C119ED:
-    jsr sub_C1028D
-@loc_C119F0:
+    bne @takeBranch
+    jsr Ai_GetDistanceClass
+    cmp #AI_DIST_WITHIN_64
+    beq @takeBranch
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
-sub_C119F1:
-    ldx a:$0144,y
-    lda f:data_D04F16,x
-    sta a:$019B,y
-    jmp sub_C1012B
+; Opcode F9 set_19b $v: attackLevel = v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetAttackLevel:
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
+    sta a:Actor::attackLevel,y
+    jmp Ai_Advance2
 
-sub_C119FE:
-    jsr sub_C105A5
+; Opcode E4 act_c1 to_ta, $p, $q: when target A is valid, aiAction = AI_ACTION_MOVE and aiActionArgs =
+; direction to target A (Ai_GetDirection low byte, diagonal-aware), p, q (yields); otherwise skips the operands and continues.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+Ai_OpMoveToTargetA:
+    jsr Ai_GetTargetA
     bne @loc_C11A30
-    jsr sub_C10404
+    jsr Ai_GetDirection
     .a8
     and #$0F
-    sta a:$0141,y
-    lda #$C1
-    sta a:$0140,y
-    ldx a:$0144,y
-    lda f:data_D04F16,x
-    sta a:$0142,y
-    lda f:data_D04F17,x
-    sta a:$0143,y
+    sta a:Actor::aiActionArgs,y
+    lda #AI_ACTION_MOVE
+    sta a:Actor::aiAction,y
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
+    sta a:Actor::aiActionArgs+1,y
+    lda f:Ai_Scripts+2,x
+    sta a:Actor::aiActionArgs+2,y
     rep #$20
     .a16
     txa
     clc
     adc #$0003
-    sta a:$0144,y
+    sta a:Actor::aiScriptPos,y
     lda #$0000
-    bra @loc_C11A3F
+    bra @return
 @loc_C11A30:
     rep #$20
-    lda a:$0144,y
+    lda a:Actor::aiScriptPos,y
     clc
     adc #$0003
-    sta a:$0144,y
+    sta a:Actor::aiScriptPos,y
     lda #$FFFF
-@loc_C11A3F:
+@return:
     rts
 
-sub_C11A40:
-    jsr sub_C105BA
+; Opcode E5 act_c1 to_tb, $p, $q: when target B is valid, aiAction = AI_ACTION_MOVE and aiActionArgs =
+; direction to target B, p, q (yields); otherwise skips the operands and continues.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+Ai_OpMoveToTargetB:
+    jsr Ai_GetTargetB
     bne @loc_C11A72
-    jsr sub_C10404
+    jsr Ai_GetDirection
     .a8
     and #$0F
-    sta a:$0141,y
-    lda #$C1
-    sta a:$0140,y
-    ldx a:$0144,y
-    lda f:data_D04F16,x
-    sta a:$0142,y
-    lda f:data_D04F17,x
-    sta a:$0143,y
+    sta a:Actor::aiActionArgs,y
+    lda #AI_ACTION_MOVE
+    sta a:Actor::aiAction,y
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
+    sta a:Actor::aiActionArgs+1,y
+    lda f:Ai_Scripts+2,x
+    sta a:Actor::aiActionArgs+2,y
     rep #$20
     .a16
     txa
     clc
     adc #$0003
-    sta a:$0144,y
+    sta a:Actor::aiScriptPos,y
     lda #$0000
-    bra @loc_C11A81
+    bra @return
 @loc_C11A72:
     rep #$20
-    lda a:$0144,y
+    lda a:Actor::aiScriptPos,y
     clc
     adc #$0003
-    sta a:$0144,y
+    sta a:Actor::aiScriptPos,y
     lda #$FFFF
-@loc_C11A81:
+@return:
     rts
 
-sub_C11A82:
-    jsr sub_C105A5
+; Opcode E6 act_c1 from_ta, $p, $q: when target A is valid, aiAction = AI_ACTION_MOVE and aiActionArgs =
+; direction from target A to the actor, p, q (yields); otherwise skips the operands and continues.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+Ai_OpMoveFromTargetA:
+    jsr Ai_GetTargetA
     bne @loc_C11AB8
     phx
     tyx
     ply
-    jsr sub_C10404
+    jsr Ai_GetDirection
     .a8
     and #$0F
     txy
-    sta a:$0141,y
-    lda #$C1
-    sta a:$0140,y
-    ldx a:$0144,y
-    lda f:data_D04F16,x
-    sta a:$0142,y
-    lda f:data_D04F17,x
-    sta a:$0143,y
+    sta a:Actor::aiActionArgs,y
+    lda #AI_ACTION_MOVE
+    sta a:Actor::aiAction,y
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
+    sta a:Actor::aiActionArgs+1,y
+    lda f:Ai_Scripts+2,x
+    sta a:Actor::aiActionArgs+2,y
     rep #$20
     .a16
     txa
     clc
     adc #$0003
-    sta a:$0144,y
+    sta a:Actor::aiScriptPos,y
     lda #$0000
-    bra @loc_C11AC7
+    bra @return
 @loc_C11AB8:
     rep #$20
-    lda a:$0144,y
+    lda a:Actor::aiScriptPos,y
     clc
     adc #$0003
-    sta a:$0144,y
+    sta a:Actor::aiScriptPos,y
     lda #$FFFF
-@loc_C11AC7:
+@return:
     rts
 
-sub_C11AC8:
-    jsr sub_C105BA
+; Opcode E7 act_c1 from_tb, $p, $q: when target B is valid, aiAction = AI_ACTION_MOVE and aiActionArgs =
+; direction from target B to the actor, p, q (yields); otherwise skips the operands and continues.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+Ai_OpMoveFromTargetB:
+    jsr Ai_GetTargetB
     bne @loc_C11AFE
     phx
     tyx
     ply
-    jsr sub_C10404
+    jsr Ai_GetDirection
     .a8
     and #$0F
     txy
-    sta a:$0141,y
-    lda #$C1
-    sta a:$0140,y
-    ldx a:$0144,y
-    lda f:data_D04F16,x
-    sta a:$0142,y
-    lda f:data_D04F17,x
-    sta a:$0143,y
+    sta a:Actor::aiActionArgs,y
+    lda #AI_ACTION_MOVE
+    sta a:Actor::aiAction,y
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
+    sta a:Actor::aiActionArgs+1,y
+    lda f:Ai_Scripts+2,x
+    sta a:Actor::aiActionArgs+2,y
     rep #$20
     .a16
     txa
     clc
     adc #$0003
-    sta a:$0144,y
+    sta a:Actor::aiScriptPos,y
     lda #$0000
-    bra @loc_C11B0D
+    bra @return
 @loc_C11AFE:
     rep #$20
-    lda a:$0144,y
+    lda a:Actor::aiScriptPos,y
     clc
     adc #$0003
-    sta a:$0144,y
+    sta a:Actor::aiScriptPos,y
     lda #$FFFF
-@loc_C11B0D:
+@return:
     rts
 
-sub_C11B0E:
-    jsr sub_C105A5
+; Opcode BE act_c1 to_ta4, $p, $q: when target A is valid, aiAction = AI_ACTION_MOVE and aiActionArgs =
+; main-axis direction to target A (high byte), p, q (yields); otherwise skips the operands and continues.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+Ai_OpMoveToTargetAMainAxis:
+    jsr Ai_GetTargetA
     bne @loc_C11B41
-    jsr sub_C10404
+    jsr Ai_GetDirection
     xba
     .a8
     and #$0F
-    sta a:$0141,y
-    lda #$C1
-    sta a:$0140,y
-    ldx a:$0144,y
-    lda f:data_D04F16,x
-    sta a:$0142,y
-    lda f:data_D04F17,x
-    sta a:$0143,y
+    sta a:Actor::aiActionArgs,y
+    lda #AI_ACTION_MOVE
+    sta a:Actor::aiAction,y
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
+    sta a:Actor::aiActionArgs+1,y
+    lda f:Ai_Scripts+2,x
+    sta a:Actor::aiActionArgs+2,y
     rep #$20
     .a16
     txa
     clc
     adc #$0003
-    sta a:$0144,y
+    sta a:Actor::aiScriptPos,y
     lda #$0000
-    bra @loc_C11B50
+    bra @return
 @loc_C11B41:
     rep #$20
-    lda a:$0144,y
+    lda a:Actor::aiScriptPos,y
     clc
     adc #$0003
-    sta a:$0144,y
+    sta a:Actor::aiScriptPos,y
     lda #$FFFF
-@loc_C11B50:
+@return:
     rts
 
-sub_C11B51:
-    jsr sub_C105A5
+; Opcode BF act_c1 from_ta4, $p, $q: when target A is valid, aiAction = AI_ACTION_MOVE and aiActionArgs =
+; main-axis direction from target A, p, q (yields); otherwise skips the operands and continues.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+Ai_OpMoveFromTargetAMainAxis:
+    jsr Ai_GetTargetA
     bne @loc_C11B88
     phx
     tyx
     ply
-    jsr sub_C10404
+    jsr Ai_GetDirection
     txy
     xba
     .a8
     and #$0F
-    sta a:$0141,y
-    lda #$C1
-    sta a:$0140,y
-    ldx a:$0144,y
-    lda f:data_D04F16,x
-    sta a:$0142,y
-    lda f:data_D04F17,x
-    sta a:$0143,y
+    sta a:Actor::aiActionArgs,y
+    lda #AI_ACTION_MOVE
+    sta a:Actor::aiAction,y
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
+    sta a:Actor::aiActionArgs+1,y
+    lda f:Ai_Scripts+2,x
+    sta a:Actor::aiActionArgs+2,y
     rep #$20
     .a16
     txa
     clc
     adc #$0003
-    sta a:$0144,y
+    sta a:Actor::aiScriptPos,y
     lda #$0000
-    bra @loc_C11B97
+    bra @return
 @loc_C11B88:
     rep #$20
-    lda a:$0144,y
+    lda a:Actor::aiScriptPos,y
     clc
     adc #$0003
-    sta a:$0144,y
+    sta a:Actor::aiScriptPos,y
     lda #$FFFF
-@loc_C11B97:
+@return:
     rts
 
-sub_C11B98:
-    jsr sub_C105A5
+; Opcode FD act_c1 to_ta_sign, $p, $q: when target A is valid, aiAction = AI_ACTION_MOVE and aiActionArgs =
+; both sign bits of the offset to target A, p, q (yields); otherwise skips the operands and continues.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+Ai_OpMoveToTargetASigns:
+    jsr Ai_GetTargetA
     bne @loc_C11BCC
-    jsr sub_C10404
+    jsr Ai_GetDirection
     lsr a
     lsr a
     lsr a
     lsr a
-    sta a:$0141,y
+    sta a:Actor::aiActionArgs,y
     .a8
-    lda #$C1
-    sta a:$0140,y
-    ldx a:$0144,y
-    lda f:data_D04F16,x
-    sta a:$0142,y
-    lda f:data_D04F17,x
-    sta a:$0143,y
+    lda #AI_ACTION_MOVE
+    sta a:Actor::aiAction,y
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
+    sta a:Actor::aiActionArgs+1,y
+    lda f:Ai_Scripts+2,x
+    sta a:Actor::aiActionArgs+2,y
     rep #$20
     .a16
     txa
     clc
     adc #$0003
-    sta a:$0144,y
+    sta a:Actor::aiScriptPos,y
     lda #$0000
-    bra @loc_C11BDB
+    bra @return
 @loc_C11BCC:
     rep #$20
-    lda a:$0144,y
+    lda a:Actor::aiScriptPos,y
     clc
     adc #$0003
-    sta a:$0144,y
+    sta a:Actor::aiScriptPos,y
     lda #$FFFF
-@loc_C11BDB:
+@return:
     rts
 
-sub_C11BDC:
-    jsr sub_C105A5
+; Opcode FE act_c1 from_ta_sign, $p, $q: when target A is valid, aiAction = AI_ACTION_MOVE and aiActionArgs =
+; both sign bits of the offset from target A, p, q (yields); otherwise skips the operands and continues.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+Ai_OpMoveFromTargetASigns:
+    jsr Ai_GetTargetA
     bne @loc_C11C14
     phx
     tyx
     ply
-    jsr sub_C10404
+    jsr Ai_GetDirection
     lsr a
     lsr a
     lsr a
     lsr a
     txy
-    sta a:$0141,y
+    sta a:Actor::aiActionArgs,y
     .a8
-    lda #$C1
-    sta a:$0140,y
-    ldx a:$0144,y
-    lda f:data_D04F16,x
-    sta a:$0142,y
-    lda f:data_D04F17,x
-    sta a:$0143,y
+    lda #AI_ACTION_MOVE
+    sta a:Actor::aiAction,y
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
+    sta a:Actor::aiActionArgs+1,y
+    lda f:Ai_Scripts+2,x
+    sta a:Actor::aiActionArgs+2,y
     rep #$20
     .a16
     txa
     clc
     adc #$0003
-    sta a:$0144,y
+    sta a:Actor::aiScriptPos,y
     lda #$0000
-    bra @loc_C11C23
+    bra @return
 @loc_C11C14:
     rep #$20
-    lda a:$0144,y
+    lda a:Actor::aiScriptPos,y
     clc
     adc #$0003
-    sta a:$0144,y
+    sta a:Actor::aiScriptPos,y
     lda #$FFFF
-@loc_C11C23:
+@return:
     rts
 
-sub_C11C24:
+; Opcode E3 act_c1 moving, $p, $q: AI_ACTION_MOVE in the direction of the
+; actor's xSpeed/ySpeed signs, or of its facing (Ai_FacingToDirection) when
+; both are 0; aiActionArgs = direction, p, q. The sign tests are bit z:$80 (a
+; byte of the stack frame), not bit #$80: an original slip. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = 0 (the script yields until the next frame).
+Ai_OpMoveAlongVelocity:
     phd
     php
     rep #$20
@@ -1940,9 +2229,9 @@ sub_C11C24:
     sep #$20
     .a8
     stz z:$01
-    lda a:$0006,y
+    lda a:Actor::xSpeed,y
     beq @loc_C11C42
-    bit z:$80
+    bit z:$80                           ; bit z:$80 tests a stack-frame byte, not the sign of the speed (original slip)
     beq @loc_C11C3E
     lda #$02
     sta z:$01
@@ -1951,9 +2240,9 @@ sub_C11C24:
     lda #$01
     sta z:$01
 @loc_C11C42:
-    lda a:$0007,y
+    lda a:Actor::ySpeed,y
     beq @loc_C11C59
-    bit z:$80
+    bit z:$80                           ; same slip for ySpeed
     beq @loc_C11C53
     lda z:$01
     ora #$08
@@ -1966,22 +2255,22 @@ sub_C11C24:
 @loc_C11C59:
     lda z:$01
     bne @loc_C11C60
-    jsr sub_C10502
+    jsr Ai_FacingToDirection
 @loc_C11C60:
-    sta a:$0141,y
-    lda #$C1
-    sta a:$0140,y
-    ldx a:$0144,y
-    lda f:data_D04F16,x
-    sta a:$0142,y
-    lda f:data_D04F17,x
-    sta a:$0143,y
+    sta a:Actor::aiActionArgs,y
+    lda #AI_ACTION_MOVE
+    sta a:Actor::aiAction,y
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
+    sta a:Actor::aiActionArgs+1,y
+    lda f:Ai_Scripts+2,x
+    sta a:Actor::aiActionArgs+2,y
     rep #$20
     .a16
     txa
     clc
     adc #$0003
-    sta a:$0144,y
+    sta a:Actor::aiScriptPos,y
     lda #$0000
     sep #$20
     .a8
@@ -1991,21 +2280,28 @@ sub_C11C24:
     pld
     rts
 
-sub_C11C8E:
+; Opcode E0 act_c1 $d, $p, $q: aiAction = AI_ACTION_MOVE, aiActionArgs = d, p, q.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = 0 (the script yields until the next frame).
+Ai_OpMove:
     .a8
-    lda #$C1
-    sta a:$0140,y
-    ldx a:$0144,y
-    lda f:data_D04F16,x
-    sta a:$0141,y
-    lda f:data_D04F17,x
-    sta a:$0142,y
-    lda f:data_D04F18,x
-    sta a:$0143,y
+    lda #AI_ACTION_MOVE
+    sta a:Actor::aiAction,y
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
+    sta a:Actor::aiActionArgs,y
+    lda f:Ai_Scripts+2,x
+    sta a:Actor::aiActionArgs+1,y
+    lda f:Ai_Scripts+3,x
+    sta a:Actor::aiActionArgs+2,y
     lda #$04
-    jmp sub_C10111
+    jmp Ai_AdvanceAndYield
 
-sub_C11CB0:
+; Opcode 62 op_62 L: branches when some monster (slots 3-5) is valid
+; (Ai_IsValidMonster) and no controller-driven character is at distance
+; AI_DIST_FAR from the actor. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJmonsterAndPartyNear:
     phd
     php
     rep #$20
@@ -2018,49 +2314,52 @@ sub_C11CB0:
     lda #$03
     sta z:$01
     .i16
-    ldx #$E600
-@loc_C11CC0:
-    jsr sub_C1058B
-    bcc @loc_C11CD5
+    ldx #.loword(actors)+3*.sizeof(Actor)
+@loop:
+    jsr Ai_IsValidMonster
+    bcc @checkParty
     clc
     rep #$20
     .a16
     txa
-    adc #$0200
+    adc #.sizeof(Actor)
     tax
     sep #$20
     .a8
     dec z:$01
-    bne @loc_C11CC0
-    bra @loc_C11CF6
-@loc_C11CD5:
+    bne @loop
+    bra @skipBranch
+@checkParty:
     lda #$03
     sta z:$01
-@loc_C11CD9:
+@partyLoop:
     lda #$03
     sec
     sbc z:$01
-    jsr sub_C104D3
+    jsr Ai_GetControllerCharacter
     cpx #$0000
     beq @loc_C11CED
-    jsr sub_C10358
-    bit #$20
-    bne @loc_C11CF6
+    jsr Ai_GetDistanceClass
+    bit #AI_DIST_FAR ^ AI_DIST_WITHIN_96
+    bne @skipBranch
 @loc_C11CED:
     dec z:$01
-    bne @loc_C11CD9
-    jsr sub_C10285
-    bra @loc_C11CF9
-@loc_C11CF6:
-    jsr sub_C10213
-@loc_C11CF9:
+    bne @partyLoop
+    jsr Ai_TakeBranchAt1
+    bra @exit
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@exit:
     sta $01,s
     pla
     plp
     pld
     rts
 
-sub_C11CFF:
+; Opcode F6 op_F6 L: branches when no monster (slots 3-5) is valid, or
+; no controller-driven character is nearer than AI_DIST_FAR. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJnoMonsterOrPartyFar:
     phd
     php
     rep #$20
@@ -2073,163 +2372,188 @@ sub_C11CFF:
     lda #$03
     sta z:$01
     .i16
-    ldx #$E600
-@loc_C11D0F:
-    jsr sub_C1058B
-    bcc @loc_C11D26
+    ldx #.loword(actors)+3*.sizeof(Actor)
+@loop:
+    jsr Ai_IsValidMonster
+    bcc @checkParty
     clc
     rep #$20
     .a16
     txa
-    adc #$0200
+    adc #.sizeof(Actor)
     tax
     sep #$20
     .a8
     sep #$20
     dec z:$01
-    bne @loc_C11D0F
-    bra @loc_C11D44
-@loc_C11D26:
+    bne @loop
+    bra @takeBranch
+@checkParty:
     sep #$20
     lda #$03
     sta z:$01
-@loc_C11D2C:
+@partyLoop:
     lda #$03
     sec
     sbc z:$01
-    jsr sub_C104D3
+    jsr Ai_GetControllerCharacter
     cpx #$0000
     beq @loc_C11D40
-    jsr sub_C10358
-    bit #$20
-    beq @loc_C11D49
+    jsr Ai_GetDistanceClass
+    bit #AI_DIST_FAR ^ AI_DIST_WITHIN_96
+    beq @skipBranch
 @loc_C11D40:
     dec z:$01
-    bne @loc_C11D2C
-@loc_C11D44:
-    jsr sub_C10285
-    bra @loc_C11D4C
-@loc_C11D49:
-    jsr sub_C10213
-@loc_C11D4C:
+    bne @partyLoop
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+    bra @exit
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@exit:
     sta $01,s
     pla
     plp
     pld
     rts
 
-sub_C11D52:
+; Opcode E1 act_01: aiAction = AI_ACTION_STOP. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = 0 (the script yields until the next frame).
+Ai_OpStop:
     .a8
+    lda #AI_ACTION_STOP
+    sta a:Actor::aiAction,y
     lda #$01
-    sta a:$0140,y
-    lda #$01
-    jmp sub_C10111
+    jmp Ai_AdvanceAndYield
 
-sub_C11D5C:
+; Opcode E8 act_02: unless field $01ED is set, attackLevel = weaponLevels byte 0
+; and aiAction = AI_ACTION_ATTACK (yields); with $01ED set it only continues.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+Ai_OpAttack:
     lda a:$01ED,y
     beq @loc_C11D64
-    jmp sub_C10121
+    jmp Ai_Advance1
 @loc_C11D64:
-    lda a:$01C0,y
-    sta a:$019B,y
+    lda a:Actor::weaponLevels,y
+    sta a:Actor::attackLevel,y
     .a8
-    lda #$02
-    sta a:$0140,y
+    lda #AI_ACTION_ATTACK
+    sta a:Actor::aiAction,y
     lda #$01
-    jmp sub_C10111
+    jmp Ai_AdvanceAndYield
 
-sub_C11D74:
+; Opcode DF act_02_clear: unless field $01ED is set, clears aiFlags bit 0
+; and sets aiAction = AI_ACTION_ATTACK (yields); otherwise continues.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+Ai_OpAttackClearFlag:
     lda a:$01ED,y
     beq @loc_C11D7C
-    jmp sub_C10121
+    jmp Ai_Advance1
 @loc_C11D7C:
-    lda a:$014C,y
+    lda a:Actor::aiFlags,y
     .a8
     and #$FE
-    sta a:$014C,y
-    lda #$02
-    sta a:$0140,y
+    sta a:Actor::aiFlags,y
+    lda #AI_ACTION_ATTACK
+    sta a:Actor::aiAction,y
     lda #$01
-    jmp sub_C10111
+    jmp Ai_AdvanceAndYield
 
-sub_C11D8E:
+; Opcode FA act_02 $v: unless field $01ED is set, attackLevel = v and
+; aiAction = AI_ACTION_ATTACK (yields); otherwise skips the operand and continues.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+Ai_OpAttackAtLevel:
     lda a:$01ED,y
     beq @loc_C11D96
-    jmp sub_C1012B
+    jmp Ai_Advance2
 @loc_C11D96:
-    ldx a:$0144,y
-    lda f:data_D04F16,x
-    sta a:$019B,y
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
+    sta a:Actor::attackLevel,y
     .a8
+    lda #AI_ACTION_ATTACK
+    sta a:Actor::aiAction,y
     lda #$02
-    sta a:$0140,y
-    lda #$02
-    jmp sub_C10111
+    jmp Ai_AdvanceAndYield
 
-sub_C11DAA:
+; Opcode EC act_03: aiAction = 3 (carried out by Ai_RunAndApplyAction for characters
+; only). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = 0 (the script yields until the next frame).
+Ai_OpAct03:
     .a8
     lda #$03
-    sta a:$0140,y
+    sta a:Actor::aiAction,y
     lda #$01
-    jmp sub_C10111
+    jmp Ai_AdvanceAndYield
 
-sub_C11DB4:
-    lda a:$014C,y
+; Opcode F4 act_07: if aiFlags bit 0 is set, clears it and sets aiAction = 7
+; (yields); otherwise continues. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+Ai_OpAct07:
+    lda a:Actor::aiFlags,y
     .a8
     bit #$01
     beq @loc_C11DCA
     and #$FE
-    sta a:$014C,y
+    sta a:Actor::aiFlags,y
     lda #$07
-    sta a:$0140,y
+    sta a:Actor::aiAction,y
     lda #$01
-    jmp sub_C10111
+    jmp Ai_AdvanceAndYield
 @loc_C11DCA:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C11DCD:
+; Opcode F3 act_06: if aiChargeLevel of the actor's slot is non-zero and aiFlags
+; bit 0 is clear, sets the bit and aiAction = 6 (yields); otherwise continues.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+Ai_OpAct06:
     rep #$20
     .a16
     tya
     sec
-    sbc #$E000
+    sbc #.loword(actors)
     lsr a
     xba
     tax
     sep #$20
     .a8
-    lda f:$7ECC7D,x
+    lda f:aiChargeLevel,x
     beq @loc_C11DF5
-    lda a:$014C,y
+    lda a:Actor::aiFlags,y
     bit #$01
     bne @loc_C11DF5
     ora #$01
-    sta a:$014C,y
+    sta a:Actor::aiFlags,y
     lda #$06
-    sta a:$0140,y
+    sta a:Actor::aiAction,y
     lda #$01
-    jmp sub_C10111
+    jmp Ai_AdvanceAndYield
 @loc_C11DF5:
-    jmp sub_C10121
+    jmp Ai_Advance1
 
-sub_C11DF8:
+; Opcode EE act_04: aiAction = AI_ACTION_DEACTIVATE. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = 0 (the script yields until the next frame).
+Ai_OpDeactivate:
     .a8
-    lda #$04
-    sta a:$0140,y
+    lda #AI_ACTION_DEACTIVATE
+    sta a:Actor::aiAction,y
     lda #$01
-    jmp sub_C10111
+    jmp Ai_AdvanceAndYield
 
-sub_C11E02:
+; Opcode E2 act_40 $v: aiAction = $40, aiActionArgs = v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = 0 (the script yields until the next frame).
+Ai_OpAct40:
     .a8
     lda #$40
-    sta a:$0140,y
-    ldx a:$0144,y
-    lda f:data_D04F16,x
-    sta a:$0141,y
+    sta a:Actor::aiAction,y
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
+    sta a:Actor::aiActionArgs,y
     lda #$02
-    jmp sub_C10111
+    jmp Ai_AdvanceAndYield
 
-sub_C11E16:
+; jsl Spell_BeginCast (C0:001B) with X = the running actor (Y) and DB = $7E.
+; Saves P, D, DB and Y.
+Ai_BeginSpellCast:
     phd
     php
     rep #$20
@@ -2249,9 +2573,11 @@ sub_C11E16:
     pld
     rts
 
-sub_C11E2C:
-    ldx a:$0144,y
-    lda f:data_D04F17,x
+; Compares the actor's mp with the MP cost (Stats_Spells byte $3F) of the spell
+; in the second operand byte. Returns carry set when mp >= cost.
+Ai_CheckSpellMp:
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+2,x
     rep #$20
     .a16
     and #$00FF
@@ -2261,166 +2587,188 @@ sub_C11E2C:
     tax
     sep #$20
     .a8
-    lda a:$0186,y
+    lda a:Actor::mp,y
     sec
-    sbc f:data_D02ADF,x
+    sbc f:Stats_Spells+$3F,x
     rts
 
-sub_C11E47:
-    jsr sub_C105BA
-    bne @loc_C11E90
-    jsr sub_C11E2C
-    bcc @loc_C11E90
-    lda a:$0190,y
+; Opcode E9 act_44 $a, $s: if target B is valid, mp covers spell s, the actor is
+; not confused and field $0060 is not $E0: aiAction = AI_ACTION_CAST, aiActionArgs
+; = a, spellId = s, one target (aiTargetB + 1), Ai_BeginSpellCast; otherwise
+; Ai_SetFacingMoveAction. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = 0 (the script yields until the next frame).
+Ai_OpCastSpell:
+    jsr Ai_GetTargetB
+    bne @fail
+    jsr Ai_CheckSpellMp
+    bcc @fail
+    lda a:Actor::status,y
     .a8
-    and #$80
-    bne @loc_C11E90
+    and #.lobyte(STATUS_CONFUSED)
+    bne @fail
     lda a:$0060,y
     cmp #$E0
-    beq @loc_C11E90
-    lda #$44
-    sta a:$0140,y
-    ldx a:$0144,y
-    lda f:data_D04F16,x
-    sta a:$0141,y
-    lda f:data_D04F17,x
-    sta a:$0170,y
+    beq @fail
+    lda #AI_ACTION_CAST
+    sta a:Actor::aiAction,y
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
+    sta a:Actor::aiActionArgs,y
+    lda f:Ai_Scripts+2,x
+    sta a:Actor::spellId,y
     tyx
-    stz a:$0177,x
-    lda a:$01AD,x
+    stz a:Actor::spellSpirit,x
+    lda a:Actor::aiTargetB,x
     inc a
-    sta a:$0178,x
-    stz a:$0179,x
-    stz a:$017A,x
+    sta a:Actor::spellTargets,x
+    stz a:Actor::spellTargets+1,x
+    stz a:Actor::spellTargets+2,x
     lda #$01
-    sta a:$0176,x
-    jsr sub_C11E16
+    sta a:Actor::spellTargetCount,x
+    jsr Ai_BeginSpellCast
     bra @loc_C11E93
-@loc_C11E90:
+@fail:
     jsr Ai_SetFacingMoveAction
 @loc_C11E93:
     lda #$03
-    jmp sub_C10111
+    jmp Ai_AdvanceAndYield
 
-sub_C11E98:
-    jsr sub_C11E2C
+; Opcode EA act_44_all $a, $s: as Ai_OpCastSpell with target B's group
+; (slots 0-2 when aiTargetB < 3, else 3-5) as targets. Original slips: with
+; enough MP the confusion / $0060 tests are skipped, without enough MP the cast
+; still goes ahead unless one of them fails; and the target loop never advances
+; X, so it tests the group's first record three times (all three targets or
+; none). Needs no valid target B. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = 0 (the script yields until the next frame).
+Ai_OpCastSpellOnGroup:
+    jsr Ai_CheckSpellMp
     bcs @loc_C11EAE
     lda a:$0060,y
     .a8
     cmp #$E0
     beq @loc_C11EAB
-    lda a:$0190,y
-    and #$80
+    lda a:Actor::status,y
+    and #.lobyte(STATUS_CONFUSED)
     beq @loc_C11EAE
 @loc_C11EAB:
-    jmp @loc_C11F2F
+    jmp @fail
 @loc_C11EAE:
     tyx
-    stz a:$0176,x
-    stz a:$0177,x
-    stz a:$0178,x
-    stz a:$0179,x
-    stz a:$017A,x
+    stz a:Actor::spellTargetCount,x
+    stz a:Actor::spellSpirit,x
+    stz a:Actor::spellTargets,x
+    stz a:Actor::spellTargets+1,x
+    stz a:Actor::spellTargets+2,x
     .i16
-    ldx #$E000
+    ldx #.loword(actors)
     phy
     lda #$03
     pha
-    cmp a:$01AD,y
-    beq @loc_C11ECC
-    bcs @loc_C11EE6
-@loc_C11ECC:
-    ldx #$E600
-@loc_C11ECF:
-    jsr sub_C1058B
+    cmp a:Actor::aiTargetB,y
+    beq @monsterGroup
+    bcs @partyLoop
+@monsterGroup:
+    ldx #.loword(actors)+3*.sizeof(Actor)
+@monsterLoop:
+    jsr Ai_IsValidMonster
     bcs @loc_C11EDD
     lda #$07
     sec
     sbc $01,s
-    sta a:$0178,y
+    sta a:Actor::spellTargets,y
     iny
 @loc_C11EDD:
     pla
     dec a
     pha
-    bne @loc_C11ECF
+    bne @monsterLoop
     pla
     ply
-    bra @loc_C11EFB
-@loc_C11EE6:
-    jsr sub_C1054A
+    bra @countTargets
+@partyLoop:
+    jsr Ai_IsValidOther
     bne @loc_C11EF4
     lda #$04
     sec
     sbc $01,s
-    sta a:$0178,y
+    sta a:Actor::spellTargets,y
     iny
 @loc_C11EF4:
     pla
     dec a
     pha
-    bne @loc_C11EE6
+    bne @partyLoop
     pla
     ply
-@loc_C11EFB:
-    lda a:$0178,y
-    beq @loc_C11F2F
+@countTargets:
+    lda a:Actor::spellTargets,y
+    beq @fail
     tyx
-    inc a:$0176,x
-    lda a:$0179,y
-    beq @loc_C11F14
-    inc a:$0176,x
-    lda a:$017A,y
-    beq @loc_C11F14
-    inc a:$0176,x
-@loc_C11F14:
-    lda #$44
-    sta a:$0140,y
-    ldx a:$0144,y
-    lda f:data_D04F16,x
-    sta a:$0141,y
-    lda f:data_D04F17,x
-    sta a:$0170,y
-    jsr sub_C11E16
+    inc a:Actor::spellTargetCount,x
+    lda a:Actor::spellTargets+1,y
+    beq @setAction
+    inc a:Actor::spellTargetCount,x
+    lda a:Actor::spellTargets+2,y
+    beq @setAction
+    inc a:Actor::spellTargetCount,x
+@setAction:
+    lda #AI_ACTION_CAST
+    sta a:Actor::aiAction,y
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
+    sta a:Actor::aiActionArgs,y
+    lda f:Ai_Scripts+2,x
+    sta a:Actor::spellId,y
+    jsr Ai_BeginSpellCast
     bra @loc_C11F32
-@loc_C11F2F:
+@fail:
     jsr Ai_SetFacingMoveAction
 @loc_C11F32:
     lda #$03
-    jmp sub_C10111
+    jmp Ai_AdvanceAndYield
 
-sub_C11F37:
+; Opcode ED act_43 $v: aiAction = $43, aiActionArgs = v (Ai_RunAndApplyAction makes
+; v the actor's typeId and reactivates it). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = 0 (the script yields until the next frame).
+Ai_OpAct43:
     .a8
     lda #$43
-    sta a:$0140,y
-    ldx a:$0144,y
-    lda f:data_D04F16,x
-    sta a:$0141,y
+    sta a:Actor::aiAction,y
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
+    sta a:Actor::aiActionArgs,y
     lda #$02
-    jmp sub_C10111
+    jmp Ai_AdvanceAndYield
 
-sub_C11F4B:
+; Opcode EF act_81 $a, $t: aiAction = AI_ACTION_CHANGE_TYPE, aiActionArgs = a, t
+; (Ai_RunAndApplyAction makes t the actor's typeId). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = 0 (the script yields until the next frame).
+Ai_OpChangeType:
     .a8
-    lda #$81
-    sta a:$0140,y
-    ldx a:$0144,y
-    lda f:data_D04F16,x
-    sta a:$0141,y
-    lda f:data_D04F17,x
-    sta a:$0142,y
+    lda #AI_ACTION_CHANGE_TYPE
+    sta a:Actor::aiAction,y
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
+    sta a:Actor::aiActionArgs,y
+    lda f:Ai_Scripts+2,x
+    sta a:Actor::aiActionArgs+1,y
     lda #$03
-    jmp sub_C10111
+    jmp Ai_AdvanceAndYield
 
-sub_C11F66:
+; Opcode EB act_c0 $a, $b: aiAction = AI_ACTION_SOUND, aiActionArgs = a, b and a
+; pan clamp((screenX / 2 + 4) / 8, 1, 15) (Ai_RunAndApplyAction sends them as
+; soundCommand / soundOperands). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = 0 (the script yields until the next frame).
+Ai_OpPlaySound:
     .a8
-    lda #$C0
-    sta a:$0140,y
-    ldx a:$0144,y
-    lda f:data_D04F16,x
-    sta a:$0141,y
-    lda f:data_D04F17,x
-    sta a:$0142,y
-    lda a:$0020,y
+    lda #AI_ACTION_SOUND
+    sta a:Actor::aiAction,y
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
+    sta a:Actor::aiActionArgs,y
+    lda f:Ai_Scripts+2,x
+    sta a:Actor::aiActionArgs+1,y
+    lda a:Actor::screenX,y
     lsr a
     clc
     adc #$04
@@ -2434,23 +2782,27 @@ sub_C11F66:
     bcc @loc_C11F90
     lda #$0F
 @loc_C11F90:
-    sta a:$0143,y
+    sta a:Actor::aiActionArgs+2,y
     lda #$03
-    jmp sub_C10111
+    jmp Ai_AdvanceAndYield
 
-sub_C11F98:
+; Opcode F7 act_82 $a, $b: aiAction = $82, aiActionArgs = a, b. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = 0 (the script yields until the next frame).
+Ai_OpAct82:
     .a8
     lda #$82
-    sta a:$0140,y
-    ldx a:$0144,y
-    lda f:data_D04F16,x
-    sta a:$0141,y
-    lda f:data_D04F17,x
-    sta a:$0142,y
+    sta a:Actor::aiAction,y
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
+    sta a:Actor::aiActionArgs,y
+    lda f:Ai_Scripts+2,x
+    sta a:Actor::aiActionArgs+1,y
     lda #$03
-    jmp sub_C10111
+    jmp Ai_AdvanceAndYield
 
-sub_C11FB3:
+; jsl Treasure_TriggerTrap (C0:0024) with DB = $7E, X as given, Y preserved.
+; Saves P, D and DB.
+Ai_ApplyTreasureTrap:
     phd
     php
     rep #$20
@@ -2469,24 +2821,35 @@ sub_C11FB3:
     pld
     rts
 
-sub_C11FC8:
-    jsr sub_C105A5
-    jsr sub_C11FB3
-    jmp sub_C10121
+; Opcode 61 op_61: Ai_GetTargetA, then Ai_ApplyTreasureTrap with X = that
+; record (not checked for validity) and Y = the actor. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpTriggerTrapOnTargetA:
+    jsr Ai_GetTargetA
+    jsr Ai_ApplyTreasureTrap
+    jmp Ai_Advance1
 
-sub_C11FD1:
-    ldx a:$0144,y
-    lda f:data_D04F16,x
-    sta a:$01AC,y
-    jmp sub_C1012B
+; Opcode F0 seta $s: aiTargetA = s. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetASlot:
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
+    sta a:Actor::aiTargetA,y
+    jmp Ai_Advance2
 
-sub_C11FDE:
-    ldx a:$0144,y
-    lda f:data_D04F16,x
-    sta a:$01AD,y
-    jmp sub_C1012B
+; Opcode F1 setb $s: aiTargetB = s. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpSetTargetBSlot:
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
+    sta a:Actor::aiTargetB,y
+    jmp Ai_Advance2
 
-sub_C11FEB:
+; Returns X = object + offset for the object selector (byte 1) and offset
+; (byte 2) after the opcode: $80 = self, $81 / $82 = record of target A / B
+; (not validated), $00-$7F = slot, $83-$FF = 7E:CA80 + $100 * character index
+; of the running record. The byte is then read as typeId,x. Frame: $01 = offset.
+Ai_GetObjectOperand:
     phd
     php
     rep #$20
@@ -2494,13 +2857,13 @@ sub_C11FEB:
     phx
     tsc
     tcd
-    ldx a:$0144,y
-    lda f:data_D04F17,x
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+2,x
     and #$00FF
     sta z:$01
     sep #$20
     .a8
-    lda f:data_D04F16,x
+    lda f:Ai_Scripts+1,x
     cmp #$80
     bcc @loc_C12026
     beq @loc_C12032
@@ -2517,10 +2880,10 @@ sub_C11FEB:
     adc #$CA80
     bra @loc_C12035
 @loc_C1201E:
-    lda a:$01AD,y
+    lda a:Actor::aiTargetB,y
     bra @loc_C12026
 @loc_C12023:
-    lda a:$01AC,y
+    lda a:Actor::aiTargetA,y
 @loc_C12026:
     asl a
     xba
@@ -2529,7 +2892,7 @@ sub_C11FEB:
     rep #$20
     .a16
     clc
-    adc #$E000
+    adc #.loword(actors)
     bra @loc_C12035
 @loc_C12032:
     rep #$20
@@ -2547,294 +2910,344 @@ sub_C11FEB:
     pld
     rts
 
-sub_C12042:
-    jsr sub_C11FEB
-    lda a:$0180,x
-    ldx a:$0144,y
-    and f:data_D04F18,x
-    bne @loc_C12056
-    jsr sub_C1022E
-    bra @loc_C12059
-@loc_C12056:
-    jsr sub_C102A0
-@loc_C12059:
+; Opcode 2D jvset obj, $off, $mask, L: branches when the byte & mask is not 0.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJvset:
+    jsr Ai_GetObjectOperand
+    lda a:Actor::typeId,x
+    ldx a:Actor::aiScriptPos,y
+    and f:Ai_Scripts+3,x
+    bne @takeBranch
+    jsr Ai_SkipBranchAt4
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt4
+@return:
     rts
 
-sub_C1205A:
-    jsr sub_C11FEB
-    lda a:$0180,x
-    ldx a:$0144,y
-    and f:data_D04F18,x
-    beq @loc_C1206E
-    jsr sub_C1022E
-    bra @loc_C12071
-@loc_C1206E:
-    jsr sub_C102A0
-@loc_C12071:
+; Opcode 2E jvclr obj, $off, $mask, L: branches when the byte & mask is 0.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJvclr:
+    jsr Ai_GetObjectOperand
+    lda a:Actor::typeId,x
+    ldx a:Actor::aiScriptPos,y
+    and f:Ai_Scripts+3,x
+    beq @takeBranch
+    jsr Ai_SkipBranchAt4
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt4
+@return:
     rts
 
-sub_C12072:
-    jsr sub_C11FEB
-    lda a:$0180,x
-    ldx a:$0144,y
-    cmp f:data_D04F18,x
-    bcc @loc_C12086
-    jsr sub_C1022E
-    bra @loc_C12089
-@loc_C12086:
-    jsr sub_C102A0
-@loc_C12089:
+; Opcode 2F jvlt obj, $off, $v, L: branches when the byte < v.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJvlt:
+    jsr Ai_GetObjectOperand
+    lda a:Actor::typeId,x
+    ldx a:Actor::aiScriptPos,y
+    cmp f:Ai_Scripts+3,x
+    bcc @takeBranch
+    jsr Ai_SkipBranchAt4
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt4
+@return:
     rts
 
-sub_C1208A:
-    jsr sub_C11FEB
-    lda a:$0180,x
-    ldx a:$0144,y
-    cmp f:data_D04F18,x
-    beq @loc_C1209B
-    bcs @loc_C120A0
-@loc_C1209B:
-    jsr sub_C1022E
-    bra @loc_C120A3
-@loc_C120A0:
-    jsr sub_C102A0
-@loc_C120A3:
+; Opcode 30 jvgt obj, $off, $v, L: branches when the byte > v.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJvgt:
+    jsr Ai_GetObjectOperand
+    lda a:Actor::typeId,x
+    ldx a:Actor::aiScriptPos,y
+    cmp f:Ai_Scripts+3,x
+    beq @skipBranch
+    bcs @takeBranch
+@skipBranch:
+    jsr Ai_SkipBranchAt4
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt4
+@return:
     rts
 
-sub_C120A4:
+; Opcode BA jvset16 obj, $off, $mask, L: branches when the word & mask is not 0.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJvset16:
     rep #$20
     .a16
-    jsr sub_C11FEB
-    lda a:$0180,x
-    ldx a:$0144,y
-    and f:data_D04F18,x
-    bne @loc_C120BA
-    jsr sub_C10239
-    bra @loc_C120BD
-@loc_C120BA:
-    jsr sub_C102AB
-@loc_C120BD:
+    jsr Ai_GetObjectOperand
+    lda a:Actor::typeId,x
+    ldx a:Actor::aiScriptPos,y
+    and f:Ai_Scripts+3,x
+    bne @takeBranch
+    jsr Ai_SkipBranchAt5
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt5
+@return:
     rts
 
-sub_C120BE:
+; Opcode BB jvclr16 obj, $off, $mask, L: branches when the word & mask is 0.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJvclr16:
     rep #$20
     .a16
-    jsr sub_C11FEB
-    lda a:$0180,x
-    ldx a:$0144,y
-    and f:data_D04F18,x
-    beq @loc_C120D4
-    jsr sub_C10239
-    bra @loc_C120D7
-@loc_C120D4:
-    jsr sub_C102AB
-@loc_C120D7:
+    jsr Ai_GetObjectOperand
+    lda a:Actor::typeId,x
+    ldx a:Actor::aiScriptPos,y
+    and f:Ai_Scripts+3,x
+    beq @takeBranch
+    jsr Ai_SkipBranchAt5
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt5
+@return:
     rts
 
-sub_C120D8:
+; Opcode BC jvlt16 obj, $off, $v, L: branches when the word < v.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJvlt16:
     rep #$20
     .a16
-    jsr sub_C11FEB
-    lda a:$0180,x
-    ldx a:$0144,y
-    cmp f:data_D04F18,x
-    bcc @loc_C120EE
-    jsr sub_C10239
-    bra @loc_C120F1
-@loc_C120EE:
-    jsr sub_C102AB
-@loc_C120F1:
+    jsr Ai_GetObjectOperand
+    lda a:Actor::typeId,x
+    ldx a:Actor::aiScriptPos,y
+    cmp f:Ai_Scripts+3,x
+    bcc @takeBranch
+    jsr Ai_SkipBranchAt5
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt5
+@return:
     rts
 
-sub_C120F2:
+; Opcode BD jvgt16 obj, $off, $v, L: branches when the word > v.
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJvgt16:
     rep #$20
     .a16
-    jsr sub_C11FEB
-    lda a:$0180,x
-    ldx a:$0144,y
-    cmp f:data_D04F18,x
-    beq @loc_C12105
-    bcs @loc_C1210A
-@loc_C12105:
-    jsr sub_C10239
-    bra @loc_C1210D
-@loc_C1210A:
-    jsr sub_C102AB
-@loc_C1210D:
+    jsr Ai_GetObjectOperand
+    lda a:Actor::typeId,x
+    ldx a:Actor::aiScriptPos,y
+    cmp f:Ai_Scripts+3,x
+    beq @skipBranch
+    bcs @takeBranch
+@skipBranch:
+    jsr Ai_SkipBranchAt5
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt5
+@return:
     rts
 
-sub_C1210E:
-    jsr sub_C11FEB
+; Opcode DA vor obj, $off, $v: byte |= v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpVor:
+    jsr Ai_GetObjectOperand
     phx
-    lda a:$0180,x
-    ldx a:$0144,y
-    ora f:data_D04F18,x
+    lda a:Actor::typeId,x
+    ldx a:Actor::aiScriptPos,y
+    ora f:Ai_Scripts+3,x
     plx
-    sta a:$0180,x
-    jmp sub_C1014B
+    sta a:Actor::typeId,x
+    jmp Ai_Advance4
 
 sub_C12123:
     rts
 
-sub_C12124:
-    jsr sub_C11FEB
+; Opcode DB vand obj, $off, $v: byte &= v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpVand:
+    jsr Ai_GetObjectOperand
     phx
-    lda a:$0180,x
-    ldx a:$0144,y
-    and f:data_D04F18,x
+    lda a:Actor::typeId,x
+    ldx a:Actor::aiScriptPos,y
+    and f:Ai_Scripts+3,x
     plx
-    sta a:$0180,x
-    jmp sub_C1014B
+    sta a:Actor::typeId,x
+    jmp Ai_Advance4
 
 sub_C12139:
     rts
 
-sub_C1213A:
-    jsr sub_C11FEB
+; Opcode DC vset obj, $off, $v: byte = v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpVset:
+    jsr Ai_GetObjectOperand
     phx
-    ldx a:$0144,y
-    lda f:data_D04F18,x
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+3,x
     plx
-    sta a:$0180,x
-    jmp sub_C1014B
+    sta a:Actor::typeId,x
+    jmp Ai_Advance4
 
 sub_C1214C:
     rts
 
-sub_C1214D:
+; Opcode 9D jstill L: branches when screenX and Ai_GetSelfY equal the position
+; remembered by Ai_OpMark. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJstill:
     rep #$20
     .a16
-    lda a:$0020,y
-    cmp a:$0148,y
-    bne @loc_C12164
-    jsr sub_C1032E
-    cmp a:$014A,y
-    bne @loc_C12164
-    jsr sub_C10285
-    bra @loc_C12167
-@loc_C12164:
-    jsr sub_C10213
-@loc_C12167:
+    lda a:Actor::screenX,y
+    cmp a:Actor::aiMarkX,y
+    bne @skipBranch
+    jsr Ai_GetSelfY
+    cmp a:Actor::aiMarkY,y
+    bne @skipBranch
+    jsr Ai_TakeBranchAt1
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt1
+@return:
     rts
 
-sub_C12168:
+; Opcode 9E jmoved L: branches when the position differs from the one remembered
+; by Ai_OpMark. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJmoved:
     rep #$20
     .a16
-    lda a:$0020,y
-    cmp a:$0148,y
-    bne @loc_C1217F
-    jsr sub_C1032E
-    cmp a:$014A,y
-    bne @loc_C1217F
-    jsr sub_C10213
-    bra @loc_C12182
-@loc_C1217F:
-    jsr sub_C10285
-@loc_C12182:
+    lda a:Actor::screenX,y
+    cmp a:Actor::aiMarkX,y
+    bne @takeBranch
+    jsr Ai_GetSelfY
+    cmp a:Actor::aiMarkY,y
+    bne @takeBranch
+    jsr Ai_SkipBranchAt1
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt1
+@return:
     rts
 
-sub_C12183:
+; Opcode 9F mark: aiMarkX = screenX, aiMarkY = Ai_GetSelfY. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpMark:
     rep #$20
     .a16
-    lda a:$0020,y
-    sta a:$0148,y
-    jsr sub_C1032E
-    sta a:$014A,y
-    jmp sub_C10121
+    lda a:Actor::screenX,y
+    sta a:Actor::aiMarkX,y
+    jsr Ai_GetSelfY
+    sta a:Actor::aiMarkY,y
+    jmp Ai_Advance1
 
-sub_C12194:
+; Opcode 5F joffscreen obj, L: branches when the object's record is outside
+; x 8..248 or y - height 8..216 (signed tests). The selector comes from
+; Ai_GetObjectOperand (whose offset, the branch byte, is discarded by & $FE00).
+; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJoffscreen:
     rep #$20
     .a16
-    jsr sub_C11FEB
+    jsr Ai_GetObjectOperand
     txa
     and #$FE00
     tax
-    lda a:$0020,x
+    lda a:Actor::screenX,x
     cmp #$0008
     bmi @loc_C121AA
-    bvs @loc_C121D9
+    bvs @takeBranch
     bra @loc_C121AC
 @loc_C121AA:
-    bvc @loc_C121D9
+    bvc @takeBranch
 @loc_C121AC:
     cmp #$00F8
     beq @loc_C121B9
     bmi @loc_C121B7
-    bvc @loc_C121D9
+    bvc @takeBranch
     bra @loc_C121B9
 @loc_C121B7:
-    bvs @loc_C121D9
+    bvs @takeBranch
 @loc_C121B9:
-    jsr sub_C10343
+    jsr Ai_GetOtherY
     cmp #$0008
     bmi @loc_C121C5
-    bvs @loc_C121D9
+    bvs @takeBranch
     bra @loc_C121C7
 @loc_C121C5:
-    bvc @loc_C121D9
+    bvc @takeBranch
 @loc_C121C7:
     cmp #$00D8
-    beq @loc_C121D4
+    beq @skipBranch
     bmi @loc_C121D2
-    bvc @loc_C121D9
-    bra @loc_C121D4
+    bvc @takeBranch
+    bra @skipBranch
 @loc_C121D2:
-    bvs @loc_C121D9
-@loc_C121D4:
-    jsr sub_C1021B
-    bra @loc_C121DC
-@loc_C121D9:
-    jsr sub_C1028D
-@loc_C121DC:
+    bvs @takeBranch
+@skipBranch:
+    jsr Ai_SkipBranchAt2
+    bra @return
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts
 
-sub_C121DD:
+; Opcode 60 jonscreen obj, L: branches when the object's record is inside
+; x 8..248 or y - height 8..216. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJonscreen:
     rep #$20
     .a16
-    jsr sub_C11FEB
+    jsr Ai_GetObjectOperand
     txa
     and #$FE00
     tax
-    lda a:$0020,x
+    lda a:Actor::screenX,x
     cmp #$0008
     bmi @loc_C121F3
-    bvs @loc_C12222
+    bvs @skipBranch
     bra @loc_C121F5
 @loc_C121F3:
-    bvc @loc_C12222
+    bvc @skipBranch
 @loc_C121F5:
     cmp #$00F8
     beq @loc_C12202
     bmi @loc_C12200
-    bvc @loc_C12222
+    bvc @skipBranch
     bra @loc_C12202
 @loc_C12200:
-    bvs @loc_C12222
+    bvs @skipBranch
 @loc_C12202:
-    jsr sub_C10343
+    jsr Ai_GetOtherY
     cmp #$0008
     bmi @loc_C1220E
-    bvs @loc_C12222
+    bvs @skipBranch
     bra @loc_C12210
 @loc_C1220E:
-    bvc @loc_C12222
+    bvc @skipBranch
 @loc_C12210:
     cmp #$00D8
-    beq @loc_C1221D
+    beq @takeBranch
     bmi @loc_C1221B
-    bvc @loc_C12222
-    bra @loc_C1221D
+    bvc @skipBranch
+    bra @takeBranch
 @loc_C1221B:
-    bvs @loc_C12222
-@loc_C1221D:
-    jsr sub_C1028D
-    bra @loc_C12225
-@loc_C12222:
-    jsr sub_C1021B
-@loc_C12225:
+    bvs @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+    bra @return
+@skipBranch:
+    jsr Ai_SkipBranchAt2
+@return:
     rts
 
-sub_C12226:
+; Opcode F2 op_F2 $v, L: compares aiChargeLevel of the actor's slot with
+; attackLevel: v = 0 branches when it is > attackLevel, v != 0 branches when it
+; is <= attackLevel. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Returns A = $FFFF (continue with the next instruction this frame).
+Ai_OpJchargeLevel:
     rep #$20
     .a16
     tya
@@ -2844,24 +3257,24 @@ sub_C12226:
     tax
     sep #$20
     .a8
-    lda a:$CC7D,x
+    lda a:.loword(aiChargeLevel),x
     xba
-    ldx a:$0144,y
-    lda f:data_D04F16,x
+    ldx a:Actor::aiScriptPos,y
+    lda f:Ai_Scripts+1,x
     beq @loc_C1224B
     xba
-    cmp a:$019B,y
-    beq @loc_C12253
-    bcc @loc_C12253
-@loc_C12246:
-    jsr sub_C1021B
-    bra @loc_C12256
+    cmp a:Actor::attackLevel,y
+    beq @takeBranch
+    bcc @takeBranch
+@skipBranch:
+    jsr Ai_SkipBranchAt2
+    bra @return
 @loc_C1224B:
     xba
-    cmp a:$019B,y
-    beq @loc_C12246
-    bcc @loc_C12246
-@loc_C12253:
-    jsr sub_C1028D
-@loc_C12256:
+    cmp a:Actor::attackLevel,y
+    beq @skipBranch
+    bcc @skipBranch
+@takeBranch:
+    jsr Ai_TakeBranchAt2
+@return:
     rts

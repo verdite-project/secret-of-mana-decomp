@@ -578,7 +578,7 @@ Combat_OnRevive:
     lda z:<subjectSlot
     clc
     adc #$80
-    jsl sub_C10020
+    jsl Ai_StartFar
     ldx z:<subjectActor
 @loc_C8E486:
     rts

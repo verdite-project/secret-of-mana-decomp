@@ -2433,7 +2433,7 @@ Boot_Init:
     xba
     ora #$00C7
     ldx #$B480
-    jsl sub_C10014
+    jsl Lz_DecompressFar
     jsr Ppu_InitQueue
     jsr Ppu_LoadDefaults
     jsr Ppu_FlushQueue
@@ -2460,19 +2460,19 @@ Boot_Init:
     xba
     ora #$00DC
     ldx #$F240
-    jsl sub_C10014
+    jsl Lz_DecompressFar
     lda #$007E
     ldy #$4000
     xba
     ora #$00DC
     ldx #$E800
-    jsl sub_C10014
+    jsl Lz_DecompressFar
     lda #$007E
     ldy #$4C00
     xba
     ora #$00C7
     ldx #$C1C0
-    jsl sub_C10014
+    jsl Lz_DecompressFar
     lda #$0000
     jsr Ppu_BeginWrite
     lda #$0000

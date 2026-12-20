@@ -576,7 +576,7 @@ sub_C0939F:
 
 loc_C093B3:
     clc
-    jsl sub_C10010
+    jsl Boot_ResetFar
     .byte $60
 
 sub_C093B9:
