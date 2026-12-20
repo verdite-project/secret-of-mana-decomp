@@ -4,14 +4,14 @@
 # Util_Copy / Util_CopyFar / Util_CopyBackward: the four bytes at $01-$04 are the stub the long
 # path runs (MVN or MVP with both banks, then RTL or RTS); the count's low byte is the stub's
 # length - 1 and its high byte + 1 the number of runs.
-7E:C3BF,7E:C4DC          $01  1  stubOpcode   # MVN ($54; MVP $44 in Util_CopyBackward)
-7E:C44E                  $01  1  stubOpcode   # MVN ($54; MVP $44 in Util_CopyBackward)
-7E:C3BF,7E:C4DC          $02  1  stubDestBank
-7E:C44E                  $02  1  stubDestBank
-7E:C3BF,7E:C4DC          $03  1  stubSourceBank
-7E:C44E                  $03  1  stubSourceBank
-7E:C3BF,7E:C4DC          $04  1  stubReturn   # RTL ($6B; RTS $60 in Util_CopyBackward)
-7E:C44E                  $04  1  stubReturn   # RTL ($6B; RTS $60 in Util_CopyBackward)
+7E:C3BF                  $01  1  stubOpcode   # MVN ($54)
+7E:C4DC                  $01  1  stubOpcode   # MVP ($44)
+7E:C44E                  $01  1  stubOpcode   # MVN ($54)
+7E:C3BF,7E:C44E,7E:C4DC  $02  1  stubDestBank
+7E:C3BF,7E:C44E,7E:C4DC  $03  1  stubSourceBank
+7E:C3BF                  $04  1  stubReturn   # RTL ($6B)
+7E:C4DC                  $04  1  stubReturn   # RTS ($60)
+7E:C44E                  $04  1  stubReturn   # RTL ($6B)
 7E:C3BF-7E:C41E  $05  2  byteCount            # A at entry, then count - 1: low byte = run length - 1, high byte + 1 = runs left
 7E:C41E-7E:C445  $05  2  wordsLeft
 7E:C44E  $0A  3  argDestination
