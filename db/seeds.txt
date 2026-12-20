@@ -166,3 +166,9 @@ ptrimm C2:75AA bank=C2
 # Fx_StepPaletteLayer (C1:3711) and Fx_EndPaletteLayer (C1:345A), called through these fields.
 ptrimm C1:2C78 bank=C1
 ptrimm C1:2C7E bank=C1
+# Set-up script tables, 44 words each (index object type - $54): Setup_StartScripts C2:00EE and
+# Setup_Phase2Scripts C2:0146 are passed in A to Setup_RunScript (bank C1); Setup_PaletteLists
+# CA:BE00 is loaded into setupScriptArg with bank C1 (C2:230F-2318). All point into C1:61BA-651A.
+ptrfield C2:00EE ptr16 bank=C1 count=44
+ptrfield C2:0146 ptr16 bank=C1 count=44
+ptrfield CA:BE00 ptr16 bank=C1 count=44

@@ -9,6 +9,7 @@ C8:5000 +$400 ptr16 bank=C8  # loaded at C0:CB96 into pointer $0020
 C8:7000 +$400 ptr16 bank=C8  # loaded at C0:C464 into pointer $001D
 C9:0000 +$800 ptr16 bank=C9  # loaded at C1:E7A2 into pointer $00D1
 CA:0000 +$C02 ptr16 bank=CA  # loaded at C1:E7AE into pointer $00D1
+CA:BE00 +$58 ptr16 bank=C1  # ptrfield, seeds.txt:174
 CB:4000 +$63 ptr24  # ptrfield, seeds.txt:138
 CC:E270 +$C ptr24  # loaded at C1:F586/C1:F58F as address and bank
 CC:E27E +$82 ptr16 bank=CC  # loaded at C1:F426 into pointer $0010
