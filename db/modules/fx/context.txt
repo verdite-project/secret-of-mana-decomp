@@ -171,7 +171,7 @@ C1:36D4-C1:3711 Y=ptr
 C1:386F-C1:38EA Y=ptr
 C1:392B-C1:395B X=ptr
 C1:395B-C1:397D Y=ptr
-C1:3E9C-C1:3F71 X=ptr
+# C1:3E9C-C1:3F71 X=ptr removed (struct2): its only raw operands, the OAM high-table reads, are written in operands.txt
 C1:4297-C1:42E6 X=ptr
 C1:42E6-C1:433E X=ptr
 C1:433E-C1:4398 X=ptr
@@ -179,7 +179,8 @@ C1:44DB-C1:44F7 X=ptr
 C1:4738-C1:4761 X=ptr
 C1:4761-C1:479D X=ptr
 C1:4761-C1:479D Y=ptr
-C1:48B1-C1:48D9 X=ptr
+# Fx_UpdateFieldEffect: X = fxFieldEffect, the FxFieldParticles record (struct2; was X=ptr)
+C1:48B1-C1:48D9 X=FxFieldParticles
 # Register contexts of fx. Format: docs/database.md.
 # Struct bindings: each range runs from one load of the index register to the next and names the
 # record the index points at there (the spell-effect record, an effect slot, a particle), as the
