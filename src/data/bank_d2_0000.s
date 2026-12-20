@@ -6,9 +6,10 @@
 
 .segment "BANK_D2"
 
-.export SpriteFrames_D2, data_D27E00, Hud_FrameRows, data_D27E70, data_D27F00, Gfx_MenuIcons
-.export Hud_IconTiles, RingMenu_IconColours, data_D2D080, data_D2D480, data_D2D880, data_D2DB80
-.export data_D2DBC0, Gfx_DialogueFont, Gfx_TitlePictureStream
+.export SpriteFrames_D2, Pal_HudColours, Hud_FrameRows, Gfx_Bg3ShiftTiles, Gfx_Bg3Tiles
+.export Gfx_MenuIcons, Hud_IconTiles, RingMenu_IconColours, Gfx_SpriteWindowTiles
+.export Gfx_TextBlendMasks, Gfx_MenuFrameTiles, Pal_WindowColourSets, Pal_MenuColourSets
+.export Gfx_DialogueFont, Gfx_TitlePictureStream
 
 SpriteFrames_D2:
     .addr .loword(SpriteFrames_D2+2682)
@@ -1336,19 +1337,19 @@ SpriteFrames_D2:
     .addr .loword(SpriteFrames_D2+31952)
     .incbin "assets/gfx/frames/D20000.bin", $A7A, $7292
 
-data_D27D0C:
+Unused_SpriteFrameRecords:
     .incbin "assets/gfx/frames/D27D0C.bin"
 
-data_D27E00:
+Pal_HudColours:
     .incbin "assets/gfx/ui/hud_colours_D27E00.bin"
 
 Hud_FrameRows:
     .incbin "assets/misc/hud_frame.bin"
 
-data_D27E70:
+Gfx_Bg3ShiftTiles:
     .incbin "assets/gfx/ui/bg3_shift_tiles_D27E70.bin"
 
-data_D27F00:
+Gfx_Bg3Tiles:
     .incbin "assets/gfx/ui/bg3_tiles_D27F00.bin"
 
 Unused_OldRingEntries:
@@ -1361,39 +1362,39 @@ Gfx_MenuIcons:
 Hud_IconTiles:
     .incbin "assets/misc/hud_icon_tiles.bin"
 
-data_D2C680:
+Unused_Sprites16x16:
     .incbin "assets/gfx/ui/unused_sprites_D2C680.bin"
 
 RingMenu_IconColours:
     .incbin "assets/gfx/ui/icon_colours_D2C900.bin"
 
-data_D2D080:
+Gfx_SpriteWindowTiles:
     .incbin "assets/gfx/ui/D2D080_2bpp.bin"
 
-data_D2D480:
+Gfx_TextBlendMasks:
     .incbin "assets/gfx/ui/D2D480_2bpp.bin"
 
-data_D2D880:
+Gfx_MenuFrameTiles:
     .incbin "assets/gfx/ui/menu_tiles_D2D880.bin"
     .res 48, $00
     .res 256, $FF
 
-data_D2DB80:
+Pal_WindowColourSets:
     .incbin "assets/gfx/ui/D2DB80.bin"
     .res 16, $FF
 
-data_D2DBC0:
+Pal_MenuColourSets:
     .incbin "assets/gfx/ui/D2DBC0.bin"
     .res 10, $FF
 
 Gfx_DialogueFont:
     .incbin "assets/gfx/ui/font_dialogue.bin"
 
-data_D2DFE4:
+Unused_Glyphs12:
     .incbin "assets/gfx/ui/unused_font12_D2DFE4.bin"
 
 Gfx_TitlePictureStream:
     .incbin "assets/gfx/title/picture_stream.bin"
 
-data_D2FDFE:
+Unused_Glyphs12Kanji:
     .incbin "assets/gfx/ui/unused_font12_D2FDFE.bin"

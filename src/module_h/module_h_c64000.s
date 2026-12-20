@@ -139,12 +139,12 @@ Mode7Scene_Main:
     sta z:sceneStepFrames
     ldx #$0010
     stx z:sceneScrollSpeed
-    bra @loc_C64122
+    bra @uploadOam
 @slowLoop:
     ; Phase 2: slowing scroll.
     jsr Mode7Scene_BuildSprites
     jsr Mode7Scene_WaitVblank
-@loc_C64122:
+@uploadOam:
     jsl Mode7Scene_UploadOam
     rep #$20
     .a16
@@ -211,10 +211,10 @@ Mode7Scene_Main:
     stz a:M7Y
     jsr Mode7Scene_SetMatrix
     dec z:sceneAngle
-    bpl @loc_C641BA
+    bpl @scaleZoom
     lda #$47
     sta z:sceneAngle
-@loc_C641BA:
+@scaleZoom:
     ldx z:sceneZoomStep
     stx z:sceneMathValue
     lda z:sceneZoomPhase
@@ -240,11 +240,11 @@ Mode7Scene_Main:
     inc z:sceneZoomPhase
     lda z:sceneZoomPhase
     cmp #$04
-    bcc @loc_C641EE
+    bcc @checkZoomDone
     asl z:sceneZoomStep
     rol z:sceneZoomStep+1
     stz z:sceneZoomPhase
-@loc_C641EE:
+@checkZoomDone:
     ldx z:sceneZoomStep
     bne @zoomLoop
     jsr Mode7Scene_FadeOut
@@ -260,7 +260,7 @@ Mode7Scene_WriteHdmaTables:
     lda z:sceneScroll
     .a8
     cmp #$80
-    bcs @loc_C64215
+    bcs @longTopBand
     sta z:$00,x
     sta a:$0000,y
     stz z:$01,x
@@ -268,8 +268,8 @@ Mode7Scene_WriteHdmaTables:
     sta a:$0001,y
     lda z:sceneBackdropColour+1
     sta a:$0002,y
-    bra @loc_C6423C
-@loc_C64215:
+    bra @blackBand
+@longTopBand:
     sbc #$7F
     sta z:$00,x
     sta a:$0000,y
@@ -289,12 +289,12 @@ Mode7Scene_WriteHdmaTables:
     iny
     iny
     iny
-@loc_C6423C:
+@blackBand:
     lda #$E0
     sec
     sbc z:sceneScroll
     cmp #$80
-    bcs @loc_C6425D
+    bcs @longBlackBand
     sta z:$02,x
     sta a:$0003,y
     stz z:$03,x
@@ -304,8 +304,8 @@ Mode7Scene_WriteHdmaTables:
     stz z:$04,x
     lda #$00
     sta a:$0006,y
-    bra @loc_C64284
-@loc_C6425D:
+    bra @return
+@longBlackBand:
     sbc #$7F
     sta z:$02,x
     sta a:$0003,y
@@ -322,7 +322,7 @@ Mode7Scene_WriteHdmaTables:
     stz z:$06,x
     lda #$00
     sta a:$0009,y
-@loc_C64284:
+@return:
     rts
 
 ; Builds the sprites of the frame: clears the record count; while on screen, a 32x32 block
@@ -345,10 +345,10 @@ Mode7Scene_BuildSprites:
     lda #$00F0
     sec
     sbc z:sceneCameraY
-    bcc @loc_C642EA
+    bcc @stripSprites
     sbc #$0020
     cmp #$00E0
-    bcs @loc_C642EA
+    bcs @stripSprites
     sep #$20
     .a8
     sta z:sceneSpriteY
@@ -383,20 +383,20 @@ Mode7Scene_BuildSprites:
     jsl Mode7Scene_AddSprite
     rep #$20
     .a16
-@loc_C642EA:
+@stripSprites:
     ldy #.loword(Mode7Scene_StripSprites)
     lda #$0008
     sta z:sceneStripCount
-@loc_C642F2:
+@stripLoop:
     lda a:$0001,y
     clc
     adc #$0010
     sec
     sbc z:sceneCameraY
-    bcc @loc_C64345
+    bcc @nextStrip
     sbc #$0010
     cmp #$00E0
-    bcs @loc_C64345
+    bcs @nextStrip
     sep #$20
     .a8
     sta z:sceneSpriteY
@@ -427,25 +427,25 @@ Mode7Scene_BuildSprites:
     jsl Mode7Scene_AddSprite
     rep #$20
     .a16
-@loc_C64345:
+@nextStrip:
     iny
     iny
     iny
     dec z:sceneStripCount
-    bne @loc_C642F2
+    bne @stripLoop
     ldy #.loword(Mode7Scene_StripSprites+24)
     lda #$0008
     sta z:sceneStripCount
-@loc_C64354:
+@singleLoop:
     lda a:$0001,y
     clc
     adc #$0020
     sec
     sbc z:sceneCameraY
-    bcc @loc_C64380
+    bcc @nextSingle
     sbc #$0020
     cmp #$00E0
-    bcs @loc_C64380
+    bcs @nextSingle
     sep #$20
     .a8
     sta z:sceneSpriteY
@@ -458,12 +458,12 @@ Mode7Scene_BuildSprites:
     jsl Mode7Scene_AddSprite
     rep #$20
     .a16
-@loc_C64380:
+@nextSingle:
     iny
     iny
     iny
     dec z:sceneStripCount
-    bne @loc_C64354
+    bne @singleLoop
     sep #$20
     .a8
     plb
@@ -491,20 +491,20 @@ Mode7Scene_LoadGraphics:
     stx a:A1TL0
     stz a:A1B0
     ldy #$0004
-@loc_C643B4:
+@rowLoop:
     ldx #$0004
-@loc_C643B7:
+@tileLoop:
     lda z:sceneSpriteX
     sta a:VMDATAL
     inc z:sceneSpriteX
     dex
-    bne @loc_C643B7
+    bne @tileLoop
     ldx #$007C
     stx a:DASL0
     lda #$01
     sta a:MDMAEN
     dey
-    bne @loc_C643B4
+    bne @rowLoop
     ldx #$3E00
     stx a:DASL0
     lda #$01
@@ -514,18 +514,18 @@ Mode7Scene_LoadGraphics:
     stz a:VMADDL
     stz a:VMADDH
     ldx #$0020
-@loc_C643E8:
+@clearTileLoop:
     stz a:VMDATAH
     stz a:VMDATAH
     dex
-    bne @loc_C643E8
+    bne @clearTileLoop
     phb
     lda #$C6
     pha
     plb
     ldx #.loword(Mode7Scene_Tiles)
     ldy #$0200
-@loc_C643FC:
+@pixelLoop:
     lda a:$0000,x
     pha
     and #$0F
@@ -538,7 +538,7 @@ Mode7Scene_LoadGraphics:
     sta f:VMDATAH
     inx
     dey
-    bne @loc_C643FC
+    bne @pixelLoop
     jsr Mode7Scene_WaitVblankLong
     ldx #.loword(Mode7Scene_Colours)
     lda #$00
@@ -548,7 +548,7 @@ Mode7Scene_LoadGraphics:
     lda a:$0001,x
     sta z:sceneBackdropColour+1
     ldy #$0010
-@loc_C6442C:
+@colourLoop:
     lda a:$0000,x
     sta f:CGDATA
     lda a:$0001,x
@@ -556,12 +556,12 @@ Mode7Scene_LoadGraphics:
     inx
     inx
     dey
-    bne @loc_C6442C
+    bne @colourLoop
     lda #$80
     sta f:CGADD
     ldx #.loword(Mode7Scene_SpriteColours)
     ldy #$0008
-@loc_C6444B:
+@spriteColourLoop:
     lda a:$0000,x
     sta f:CGDATA
     lda a:$0001,x
@@ -569,7 +569,7 @@ Mode7Scene_LoadGraphics:
     inx
     inx
     dey
-    bne @loc_C6444B
+    bne @spriteColourLoop
     plb
     ldx #$4000
     stx a:VMADDL
@@ -633,9 +633,9 @@ Mode7Scene_SetMatrix:
     clc
     adc #$0012
     cmp #$0048
-    bcc @loc_C644F3
+    bcc @readCosine
     sbc #$0048
-@loc_C644F3:
+@readCosine:
     asl a
     tax
     lda a:Mode7Scene_Sine,x
@@ -692,58 +692,58 @@ Mode7Scene_SetMatrix:
 Mode7Scene_DivideSine:
     sta z:sdDivisor
     lda z:sceneMathValue
-    bpl @loc_C64560
+    bpl @storeDividend
     .a16
     eor #$FFFF
     inc a
-@loc_C64560:
+@storeDividend:
     sta z:sdDividend
     stz z:sdQuotient
     .i16
     ldx #$0018
     stz z:sdRemainder
-@loc_C64569:
+@divideLoop:
     rol z:sdQuotient
     rol z:sdDividend
     rol z:sdRemainder
     lda z:sdRemainder
-    bcc @loc_C6457A
+    bcc @compare
     sbc z:sdDivisor
     sta z:sdRemainder
     sec
-    bra @loc_C64582
-@loc_C6457A:
+    bra @nextBit
+@compare:
     cmp z:sdDivisor
-    bcc @loc_C64582
+    bcc @nextBit
     sbc z:sdDivisor
     sta z:sdRemainder
-@loc_C64582:
+@nextBit:
     dex
-    bne @loc_C64569
+    bne @divideLoop
     lda z:sceneMathValue
-    bpl @loc_C64591
+    bpl @positive
     lda z:sdQuotient
     eor #$FFFF
     inc a
-    bra @loc_C6459B
-@loc_C64591:
+    bra @return
+@positive:
     lda z:sdQuotient
     cmp #$8000
-    bcc @loc_C6459B
+    bcc @return
     lda #$7FFF
-@loc_C6459B:
+@return:
     rts
 
 ; Waits for the start of the next vblank (HVBJOY bit 7, DB = 0).
 Mode7Scene_WaitVblank:
     .a8
     lda #$80
-@loc_C6459E:
+@waitVblankEnd:
     bit a:HVBJOY
-    bne @loc_C6459E
-@loc_C645A3:
+    bne @waitVblankEnd
+@waitVblankStart:
     bit a:HVBJOY
-    beq @loc_C645A3
+    beq @waitVblankStart
     rts
 
 ; Same as Mode7Scene_WaitVblank with long addressing (used while DB = $C6).
@@ -752,10 +752,10 @@ Mode7Scene_WaitVblankLong:
     .a8
     bit #$80
     bne Mode7Scene_WaitVblankLong
-@loc_C645B1:
+@waitVblankStart:
     lda f:HVBJOY
     bit #$80
-    beq @loc_C645B1
+    beq @waitVblankStart
     rts
 
 ; Fades the screen out: two frames, then INIDISP brightness $0F down to 0, one step a frame.
@@ -766,13 +766,13 @@ Mode7Scene_FadeOut:
     lda #$0F
     sta a:INIDISP
     lda #$0E
-@loc_C645C7:
+@fadeLoop:
     pha
     jsr Mode7Scene_WaitVblank
     pla
     sta a:INIDISP
     dec a
-    bpl @loc_C645C7
+    bpl @fadeLoop
     rts
 
 ; Out: z:$30-$32 = the 16-bit z:$30 times the 8-bit z:$33 (hardware multiplier).
@@ -844,7 +844,7 @@ Mode7Scene_BuildOam:
     ldx #sceneOam
     ldy #$0080
     lda #$E000
-@loc_C64636:
+@hideLoop:
     sta a:OamEntry::posX,x
     stz a:OamEntry::tile,x
     inx
@@ -852,9 +852,9 @@ Mode7Scene_BuildOam:
     inx
     inx
     dey
-    bne @loc_C64636
+    bne @hideLoop
     ldy #$0008
-@loc_C64646:
+@clearHighLoop:
     stz a:OamEntry::posX,x
     stz a:OamEntry::tile,x
     inx
@@ -862,16 +862,16 @@ Mode7Scene_BuildOam:
     inx
     inx
     dey
-    bne @loc_C64646
+    bne @clearHighLoop
     lda z:sceneSpriteCount
-    beq @loc_C646C2
+    beq @return
     sta z:sceneMathValue
     ldy #sceneSprites
     ldx #sceneOam
     lda #sceneOam+$200
     sta z:sceneHighTablePtr
     stz z:sceneHighSlot
-@loc_C64666:
+@spriteLoop:
     lda a:SceneSprite::posX,y
     sta z:OamEntry::posX,x
     lda a:SceneSprite::tile,y
@@ -881,11 +881,11 @@ Mode7Scene_BuildOam:
     phx
     ldx z:sceneHighTablePtr
     lda z:sceneHighSlot
-    beq @loc_C646A8
+    beq @firstOfFour
     cmp #$01
-    beq @loc_C6469F
+    beq @secondOfFour
     cmp #$02
-    beq @loc_C64694
+    beq @thirdOfFour
     lda a:SceneSprite::highBits,y
     ror a
     ror a
@@ -896,27 +896,27 @@ Mode7Scene_BuildOam:
     inx
     stx z:sceneHighTablePtr
     stz z:sceneHighSlot
-    bra @loc_C646AF
-@loc_C64694:
+    bra @nextSprite
+@thirdOfFour:
     lda a:SceneSprite::highBits,y
     asl a
     asl a
     asl a
     asl a
     ora z:$00,x
-    bra @loc_C646AB
-@loc_C6469F:
+    bra @storeHighBits
+@secondOfFour:
     lda a:SceneSprite::highBits,y
     asl a
     asl a
     ora z:$00,x
-    bra @loc_C646AB
-@loc_C646A8:
+    bra @storeHighBits
+@firstOfFour:
     lda a:SceneSprite::highBits,y
-@loc_C646AB:
+@storeHighBits:
     sta z:$00,x
     inc z:sceneHighSlot
-@loc_C646AF:
+@nextSprite:
     plx
     rep #$20
     .a16
@@ -929,8 +929,8 @@ Mode7Scene_BuildOam:
     adc #$0005
     tay
     dec z:sceneMathValue
-    bne @loc_C64666
-@loc_C646C2:
+    bne @spriteLoop
+@return:
     sep #$20
     .a8
     rtl

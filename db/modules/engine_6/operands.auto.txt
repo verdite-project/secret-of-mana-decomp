@@ -8,14 +8,14 @@ C1:DFE8 Ai_TypeTable  # banktable runtime reads D0:0000-D0:0F9E, inside the obje
 C1:E4B4 data_D10000  # banktable runtime reads D1:0000-D1:01B8, inside the object at D1:0000
 C1:E7A2 EventScripts_Low  # banktable runtime reads C9:0000-C9:07A8, inside the object at C9:0000
 C1:E7AE EventScripts_High  # banktable runtime reads CA:0000-CA:07FE, inside the object at CA:0000
-C1:F2E4 data_C1F3C9,$7E0000  # mvn bank of C1:F2E4
-C1:F6DA .loword(data_C66C00)  # ptr24 low word to C1:F6DA, used by [$4372]
-C1:F6EC ^data_C66C00  # ptr24 bank byte of the pointer at C1:F6DA
-C1:F77C .loword(data_D27F00)  # ptr24 low word to C1:F77C, used by [$4372]
-C1:F788 ^data_D27F00  # ptr24 bank byte of the pointer at C1:F77C
+C1:F2E4 Field_DialogueWindowHdma,$7E0000  # mvn bank of C1:F2E4
+C1:F6DA .loword(Gfx_Bg3ExtraTiles)  # ptr24 low word to C1:F6DA, used by [$4372]
+C1:F6EC ^Gfx_Bg3ExtraTiles  # ptr24 bank byte of the pointer at C1:F6DA
+C1:F77C .loword(Gfx_Bg3Tiles)  # ptr24 low word to C1:F77C, used by [$4372]
+C1:F788 ^Gfx_Bg3Tiles  # ptr24 bank byte of the pointer at C1:F77C
 C1:F8F7 .loword(Pal_World)  # xptr X holds the address, used as the index of C1:F90A
-C1:F8FE .loword(data_C64840)  # xptr X holds the address, used as the index of C1:F90A
-C1:F9C7 ^data_C62000  # ptrarg bank (DMA source bank register) of the call at C1:F9DD
-C1:F9D7 .loword(data_C62000)  # ptrarg X of the call at C1:F9DD
-C1:FDCD .loword(data_C7FB00)  # ptr24 low word to C1:FDCD, used by [$4372]
-C1:FDD3 ^data_C7FB00  # ptr24 bank byte of the pointer at C1:FDCD
+C1:F8FE .loword(Unused_ColourGradients)  # xptr X holds the address, used as the index of C1:F90A
+C1:F9C7 ^Gfx_WorldBgTiles  # ptrarg bank (DMA source bank register) of the call at C1:F9DD
+C1:F9D7 .loword(Gfx_WorldBgTiles)  # ptrarg X of the call at C1:F9DD
+C1:FDCD .loword(Gfx_WorldMapCompassTiles)  # ptr24 low word to C1:FDCD, used by [$4372]
+C1:FDD3 ^Gfx_WorldMapCompassTiles  # ptr24 bank byte of the pointer at C1:FDCD

@@ -47,7 +47,7 @@ RingMenu_SelectSetting:
     jmp RingMenu_ReturnFar
 @equipment:
     jsl Inventory_HasEntries
-    beq @loc_C07450
+    beq @refuse
     jsl RingMenu_SoundConfirm
     jsl RingMenu_HideSprites
     jsr RingMenu_ResetResult
@@ -66,13 +66,13 @@ RingMenu_SelectSetting:
     lda #$80
     sta a:menuTargeting
     jsl Target_FindCandidates
-    beq @loc_C07450
+    beq @refuse
     jsl Target_Choose
-    beq @loc_C07453
+    beq @setTarget
     jmp RingMenu_CancelSelection
-@loc_C07450:
+@refuse:
     jmp RingMenu_Refuse
-@loc_C07453:
+@setTarget:
     jsl RingMenu_SoundAccept
     rep #$30
     .a16
@@ -156,12 +156,12 @@ RingMenu_ClassifyOwner:
     .i8
     tay
     bit #$80
-    bne @loc_C074E1
+    bne @done
     lda #$00
     cpy a:ringCharacter
-    beq @loc_C074E1
+    beq @done
     inc a
-@loc_C074E1:
+@done:
     inc a
     inc a
     rts
@@ -305,10 +305,10 @@ RingMenu_Discard:
     jsr RingMenu_GetInventoryEntry
     jsr RingMenu_MarkSelectedEntry
     cmp #$FE
-    bne @loc_C075D0
+    bne @removeEntry
     lda a:pickedCursor
     jsr RingMenu_GetInventoryEntry
-@loc_C075D0:
+@removeEntry:
     ldx a:inventoryEntry
     rep #$20
     .a16
@@ -336,9 +336,9 @@ RingMenu_ApplyEquipChange:
     .a8
     lda a:ringCharacter
     asl a
-    bne @loc_C075FE
+    bne @storeCharacters
     inc a
-@loc_C075FE:
+@storeCharacters:
     sta a:menuResultCharacters
 
 RingMenu_EndEquipAction:
@@ -346,12 +346,12 @@ RingMenu_EndEquipAction:
     .a8
     lda a:menuResultKind
     cmp #$02
-    beq loc_C0760D
+    beq RingMenu_EndEquipClearPick
 
 RingMenu_EndEquipAndReset:
     jsr RingMenu_ResetResult
 
-loc_C0760D:
+RingMenu_EndEquipClearPick:
     sep #$20
     .a8
     lda #$40
@@ -387,18 +387,18 @@ RingMenu_GetInventoryEntry:
     adc a:ringFirstEntry
     tax
     cmp a:ringEntryCount
-    bcc @loc_C07651
+    bcc @checkWeaponRing
     sec
     sbc a:ringEntryCount
     tax
     lda a:ringIndex
     cmp #$04
-    bcc @loc_C07651
+    bcc @checkWeaponRing
     inx
-@loc_C07651:
+@checkWeaponRing:
     lda a:ringIndex
     cmp #$03
-    bne @loc_C0767C
+    bne @checkEquipRing
     phx
     sep #$10
     .i8
@@ -406,13 +406,13 @@ RingMenu_GetInventoryEntry:
     rep #$10
     .i16
     ldx a:equipListEntry
-@loc_C07661:
+@countOwned:
     lda f:inventoryHead-$24,x
     inx
     cmp #$FF
-    beq @loc_C07661
+    beq @countOwned
     dey
-    bpl @loc_C07661
+    bpl @countOwned
     dex
     rep #$20
     .a16
@@ -423,16 +423,16 @@ RingMenu_GetInventoryEntry:
     sep #$20
     .a8
     plx
-    bra @loc_C0768A
-@loc_C0767C:
+    bra @storeEntry
+@checkEquipRing:
     cmp #$04
-    bcc @loc_C0768A
+    bcc @storeEntry
     txa
     inc a
     cmp a:ringEntryCount
-    bne @loc_C0768A
+    bne @storeEntry
     ldx #$0000
-@loc_C0768A:
+@storeEntry:
     txa
     rep #$30
     .a16
@@ -484,7 +484,7 @@ Inventory_FindOwnedEntry:
     sep #$30
     .a8
     .i8
-    bra loc_C076D5
+    bra Inventory_FindOwnedEntryBody
 
 ; As Inventory_FindOwnedEntry with ringTemp = 1 (always clears the owner).
 Inventory_ClearOwnedEntry:
@@ -495,7 +495,7 @@ Inventory_ClearOwnedEntry:
     stz a:ringTemp
     inc a:ringTemp
 
-loc_C076D5:
+Inventory_FindOwnedEntryBody:
     inc a
     rep #$20
     .a16
@@ -511,27 +511,27 @@ loc_C076D5:
     ldy #$0B
     lda a:ringIndex
     cmp #$03
-    bne @loc_C076EF
+    bne @nextEntry
     ldy #$08
-@loc_C076EF:
+@nextEntry:
     lda f:inventoryHead-$24,x
     cmp #$FF
-    beq @loc_C076FD
+    beq @next
     and #$C0
     cmp $01,s
-    beq @loc_C07703
-@loc_C076FD:
+    beq @found
+@next:
     inx
     dey
-    bne @loc_C076EF
-    bra @loc_C07712
-@loc_C07703:
+    bne @nextEntry
+    bra @done
+@found:
     lda a:ringTemp
-    beq @loc_C07712
+    beq @done
     lda f:inventoryHead-$24,x
     and #$3F
     sta f:inventoryHead-$24,x
-@loc_C07712:
+@done:
     pla
     plp
     rts
@@ -544,23 +544,23 @@ RingMenu_SwapWithOwnEntry:
     .i8
     lda a:pickedCursor
     cmp a:ringCursor
-    bne loc_C0777D
+    bne RingMenu_SwapBlocked
     ldy a:ringEntryCount
     ldx #$00
     lda a:ringCharacter
     inc a
-@loc_C07728:
+@findOwnEntry:
     cmp a:ringEntryFlags,x
-    beq loc_C07735
+    beq RingMenu_SwapPickOwnEntry
     inx
     inx
     dey
-    bne @loc_C07728
+    bne @findOwnEntry
 
-loc_C07732:
+RingMenu_SwapCancel:
     jmp RingMenu_CancelEquip
 
-loc_C07735:
+RingMenu_SwapPickOwnEntry:
     txa
     lsr a
     sta a:pickedCursor
@@ -591,17 +591,17 @@ RingMenu_SwapBetweenCharacters:
     .a8
     lda a:menuResultKind
     cmp #$02
-    bne loc_C0777F
+    bne RingMenu_SwapExchange
     lda f:actors+Actor::actionKind,x
-    bne loc_C0777D
+    bne RingMenu_SwapBlocked
     ldx a:esPickedOwner
     lda f:actors+Actor::actionKind,x
-    beq loc_C0777F
+    beq RingMenu_SwapExchange
 
-loc_C0777D:
-    bra loc_C07732
+RingMenu_SwapBlocked:
+    bra RingMenu_SwapCancel
 
-loc_C0777F:
+RingMenu_SwapExchange:
     rep #$30
     .a16
     .i16
@@ -639,14 +639,14 @@ loc_C0777F:
     sep #$20
     .a8
     lda a:esPickedOwner+1
-    bne @loc_C077D2
+    bne @storePickedBit
     inc a
-@loc_C077D2:
+@storePickedBit:
     sta a:menuResultCharacters
     lda a:esCursorOwner+1
-    bne @loc_C077DB
+    bne @addCursorBit
     inc a
-@loc_C077DB:
+@addCursorBit:
     ora a:menuResultCharacters
     sta a:menuResultCharacters
     jsr RingMenu_RefreshAfterEquip
@@ -667,11 +667,11 @@ Inventory_SetOwner:
     tyx
     ply
     cmp #$15
-    bne @loc_C07801
+    bne @writeOwner
     lda a:ringIndex
     cmp #$03
-    bne @loc_C0781B
-@loc_C07801:
+    bne @done
+@writeOwner:
     lda f:inventoryHead-$24,x
     pha
     rep #$20
@@ -688,7 +688,7 @@ Inventory_SetOwner:
     sta $01,s
     pla
     sta f:inventoryHead-$24,x
-@loc_C0781B:
+@done:
     rep #$30
     .a16
     rts
@@ -708,17 +708,17 @@ Equip_StoreForCharacter:
     tay
     pla
     jsl Equip_CanCharacterUse
-    bne @loc_C0783E
+    bne @storeItem
     sep #$20
     .a8
     lda a:ringIndex
     cmp #$03
-    beq @loc_C0783E
+    beq @storeItem
     rep #$30
     .a16
     lda #$0015
     sta $01,s
-@loc_C0783E:
+@storeItem:
     rep #$30
     pla
     plx
@@ -729,14 +729,14 @@ Equip_StoreForCharacter:
     phx
     lda a:ringIndex
     cmp #$03
-    bne @loc_C0785B
+    bne @recalculate
     rep #$20
     .a16
     txa
     ora #$E180
     tax
     jsr Equip_ApplyWeaponType
-@loc_C0785B:
+@recalculate:
     rep #$30
     pla
     and #$0600
@@ -773,7 +773,7 @@ RingMenu_GetTargetResult:
     ldx a:targetCursor
     lda z:$00,x
     cmp #$FFFF
-    beq @loc_C07897
+    beq @allTargets
     and #$0E00
     xba
     lsr a
@@ -783,30 +783,30 @@ RingMenu_GetTargetResult:
     rep #$20
     .a16
     rts
-@loc_C07897:
+@allTargets:
     sep #$20
     .a8
     lda #$00
     ldx a:targetCandidates
-    beq @loc_C078A2
+    beq @checkSecond
     ora #$01
-@loc_C078A2:
+@checkSecond:
     ldx a:targetCandidates+2
-    beq @loc_C078A9
+    beq @checkThird
     ora #$02
-@loc_C078A9:
+@checkThird:
     ldx a:targetCandidates+4
-    beq @loc_C078B0
+    beq @markAll
     ora #$04
-@loc_C078B0:
+@markAll:
     ora #$20
     tax
     lda a:menuTargeting
-    bpl @loc_C078BD
+    bpl @store
     txa
     and #$07
     ora #$40
-@loc_C078BD:
+@store:
     sta a:menuResultTarget
     rep #$20
     .a16
@@ -822,9 +822,9 @@ Inventory_AdjustItemCount:
     .i8
     ldy #$20
     ora #$00
-    bpl @loc_C078CE
+    bpl @adjustCount
     ldy #$E0
-@loc_C078CE:
+@adjustCount:
     phy
     lda f:inventoryItems,x
     tay
@@ -837,21 +837,21 @@ Inventory_AdjustItemCount:
     ora $01,s
     sta f:inventoryItems,x
     and #$E0
-    bne @loc_C07905
+    bne @done
 @removeSlot:
     cpx #$0B
-    bcs @loc_C078F7
+    bcs @clearLast
     lda f:inventoryItems+1,x
     sta f:inventoryItems,x
     inx
     bra @removeSlot
-@loc_C078F7:
+@clearLast:
     lda #$FF
     sta f:inventoryItems,x
     dec a:ringCursors
-    bpl @loc_C07905
+    bpl @done
     stz a:ringCursors
-@loc_C07905:
+@done:
     ply
     plp
     rtl
@@ -862,7 +862,7 @@ RingMenu_ClearHighlight:
     .a16
     .i16
     ldx #$0000
-@loc_C0790D:
+@clearEntry:
     lda a:ringEntrySprites,x
     and #$FF7F
     sta a:ringEntrySprites,x
@@ -871,7 +871,7 @@ RingMenu_ClearHighlight:
     adc #$0010
     tax
     cpx #$00C0
-    bcc @loc_C0790D
+    bcc @clearEntry
     rts
 
 ; Clears the first two entry records and hides the marker sprites.
@@ -880,7 +880,7 @@ RingMenu_ClearMarkers:
     .a16
     .i16
     ldx #$0000
-@loc_C07927:
+@clearRecord:
     lda #$0000
     sta a:ringEntrySprites,x
     txa
@@ -888,7 +888,7 @@ RingMenu_ClearMarkers:
     adc #$0010
     tax
     cpx #$001C
-    bcc @loc_C07927
+    bcc @clearRecord
     jsl RingMenu_HideMarkerSprites
     rts
 
@@ -923,10 +923,10 @@ RingMenu_MarkSelectedEntry:
     dec a
     tay
     lda a:ringEntryWords,x
-    cmp f:data_D8FF16
-    bne @loc_C0796F
+    cmp f:RingMenu_DiscardEntryWord
+    bne @done
     ldy #$FE
-@loc_C0796F:
+@done:
     tya
     rts
 
@@ -949,21 +949,21 @@ RingMenu_RefreshOwners:
     lda a:ringEntryCount
     and #$00FF
     cpy #$0003
-    beq @loc_C07999
+    beq @nextOwner
     dec a
-@loc_C07999:
+@nextOwner:
     pha
     lda f:inventoryHead-$24,x
     jsl RingMenu_SetEntryOwnerFar
     inx
     pla
     dec a
-    bne @loc_C07999
+    bne @nextOwner
     ldx #$18C0
     ldy #$0000
     lda a:ringEntryCount
     and #$00FF
-@loc_C079B3:
+@nextMarker:
     pha
     jsr RingMenu_SetOwnerMarker
     txa
@@ -973,7 +973,7 @@ RingMenu_RefreshOwners:
     pla
     iny
     dec a
-    bne @loc_C079B3
+    bne @nextMarker
     pla
     sta a:equipSlotPtr
     rts
@@ -986,21 +986,21 @@ Equip_CanCharacterUse:
     .i8
     ldx a:ringIndex
     cpx #$03
-    beq @loc_C079E3
+    beq @weaponRing
     jsl Armor_GetEquipFlags
     dey
-    bmi @loc_C079DC
+    bmi @testWearer
     asl a
     dey
-    bmi @loc_C079DC
+    bmi @testWearer
     asl a
-@loc_C079DC:
+@testWearer:
     bit #$40
-    bne @loc_C079F6
-@loc_C079E0:
+    bne @canUse
+@cannotUse:
     lda #$00
     rtl
-@loc_C079E3:
+@weaponRing:
     rep #$30
     .a16
     .i16
@@ -1011,8 +1011,8 @@ Equip_CanCharacterUse:
     .a8
     lda f:$7E0000+Actor::status+1,x
     and #$C7
-    bne @loc_C079E0
-@loc_C079F6:
+    bne @cannotUse
+@canUse:
     lda #$01
     rtl
 
@@ -1082,10 +1082,10 @@ Equip_RecalculateStats:
     .a8
     lda a:.loword(aiChargeLevel),y
     cmp f:actors+Actor::weaponLevel,x
-    bcc @loc_C07A51
+    bcc @done
     lda f:actors+Actor::weaponLevel,x
     sta a:.loword(aiChargeLevel),y
-@loc_C07A51:
+@done:
     plb
     plp
     rts
@@ -1104,15 +1104,15 @@ Equip_GetSlotItem:
     sep #$20
     .a8
     cmp #$63
-    bne @loc_C07A71
+    bne @readArmor
     lda f:actors+Actor::armor-$60,x
     cmp #$F1
-    bcc @loc_C07A75
+    bcc @done
     lda f:actors+Actor::weapon-$63,x
-    bra @loc_C07A75
-@loc_C07A71:
+    bra @done
+@readArmor:
     lda f:actors+Actor::armor-$60,x
-@loc_C07A75:
+@done:
     rep #$20
     .a16
     and #$00FF
@@ -1135,22 +1135,22 @@ Equip_SetSlotItem:
     sep #$20
     .a8
     cmp #$63
-    bne @loc_C07AA9
+    bne @writeArmor
     lda f:actors+Actor::armor-$60,x
     cmp #$F1
-    bcc @loc_C07A9D
+    bcc @writeBoth
     lda $01,s
     sta f:actors+Actor::weapon-$63,x
-    bra @loc_C07AAF
-@loc_C07A9D:
+    bra @done
+@writeBoth:
     lda $01,s
     sta f:actors+Actor::armor-$60,x
     sta f:actors+Actor::weapon-$63,x
-    bra @loc_C07AAF
-@loc_C07AA9:
+    bra @done
+@writeArmor:
     lda $01,s
     sta f:actors+Actor::armor-$60,x
-@loc_C07AAF:
+@done:
     rep #$30
     .a16
     pla
@@ -1185,7 +1185,7 @@ Shop_ConfirmHandlers:
 ; item ("can't carry any more"), pays, plays the paid sound and says "Thank you".
 Shop_Buy:
     jsr Shop_AskConfirm
-    bne loc_C07B0C
+    bne Shop_PlayPaidSoundDone
     rep #$30
     .a16
     .i16
@@ -1214,7 +1214,7 @@ Shop_PlayPaidSound:
     jsl RingMenu_ShowGold
     jsl RingMenu_ShowGold
 
-loc_C07B0C:
+Shop_PlayPaidSoundDone:
     rts
 
 Shop_RefuseNoGold:
@@ -1232,15 +1232,15 @@ Shop_RefuseNoRoom:
 ; gold, and closes the shop when nothing is left to sell.
 Shop_Sell:
     jsr Shop_AskConfirm
-    bne loc_C07B0C
+    bne Shop_PlayPaidSoundDone
     jsl RingMenu_GetInventoryList
     rep #$30
     .a16
     .i16
     cpx #$0054
-    bne @loc_C07B2A
+    bne @storeList
     ldx #$0048
-@loc_C07B2A:
+@storeList:
     stx a:ringArgY
     sty a:irListOffset
     phx
@@ -1259,27 +1259,27 @@ Shop_Sell:
     clc
     adc #$7B
     cpx #$0048
-    bcc @loc_C07B5B
+    bcc @priceItem
     lda f:inventoryHead-$24,x
     and #$1F
     clc
     adc #$BA
-@loc_C07B5B:
+@priceItem:
     rep #$30
     .a16
     jsr Shop_GetPrice
     cmp #$FFFF
-    beq @loc_C07B7A
+    beq @notInterested
     jsr Shop_RemoveSoldItem
-    bne @loc_C07B7A
+    bne @notInterested
     jsr Gold_AddPrice
     jsl Inventory_HasEntries
-    beq @loc_C07B76
+    beq @closeShop
     jmp Shop_FinishDeal
-@loc_C07B76:
+@closeShop:
     stz a:ringRunning
     rts
-@loc_C07B7A:
+@notInterested:
     ldx #$FE65
 
 Shop_RefuseWithMessage:
@@ -1312,9 +1312,9 @@ Shop_RefuseForgeMaxed:
 ; and the grade in weaponGrades, refits the owner's weapon, pays, "Let's forge it".
 Shop_Forge:
     jsr Shop_AskConfirm
-    beq @loc_C07B9B
+    beq @checkLevel
     rts
-@loc_C07B9B:
+@checkLevel:
     rep #$30
     .a16
     .i16
@@ -1358,7 +1358,7 @@ Shop_Forge:
     inc a
     sta f:inventoryHead-$24,x
     bit #$C0
-    beq @loc_C07C28
+    beq @pay
     rep #$20
     .a16
     and #$00C0
@@ -1382,7 +1382,7 @@ Shop_Forge:
     lda a:ringSelectedId
     sta f:actors+Actor::weapon,x
     jsl Stub_Stats_Recalculate
-@loc_C07C28:
+@pay:
     jsr Gold_SubtractPrice
     jsr Shop_PlayPaidSound
     sep #$20
@@ -1411,13 +1411,13 @@ Shop_GetForgeWeapon:
     ldx #$0054
     sep #$20
     .a8
-@loc_C07C5B:
+@countOwned:
     lda f:inventoryHead-$24,x
     inx
     cmp #$FF
-    beq @loc_C07C5B
+    beq @countOwned
     dey
-    bpl @loc_C07C5B
+    bpl @countOwned
     dex
     stx a:ringArgX
     sep #$30
@@ -1452,15 +1452,15 @@ Shop_CheckGold:
     lda f:gold
     sec
     sbc $01,s
-    bcs @loc_C07CA1
+    bcs @done
     sep #$20
     .a8
     lda f:gold+2
     dec a
     cmp #$FF
-    bne @loc_C07CA1
+    bne @done
     inx
-@loc_C07CA1:
+@done:
     rep #$30
     .a16
     pla
@@ -1474,17 +1474,17 @@ Shop_GetPrice:
     .i16
     and #$00FF
     ldx #.loword(Shop_Data+4)
-@loc_C07CAD:
+@findGroup:
     cmp f:$D80000,x
-    bcs @loc_C07CBB
+    bcs @readPrice
     inx
     inx
     inx
     inx
     inx
     inx
-    bra @loc_C07CAD
-@loc_C07CBB:
+    bra @findGroup
+@readPrice:
     sec
     sbc f:$D80000,x
     asl a
@@ -1505,24 +1505,24 @@ Shop_AdjustPrice:
     tay
     .a16
     cmp #$FFFF
-    beq @loc_C07D07
+    beq @done
     sep #$20
     .a8
     lda a:shopMode
     dec a
-    bne @loc_C07CF3
+    bne @checkSell
     lda #$99
     cmp a:shopkeeperType
-    bne @loc_C07D07
+    bne @done
     rep #$20
     .a16
     asl a:spPrice
-    bra @loc_C07D07
-@loc_C07CF3:
+    bra @done
+@checkSell:
     sep #$20
     .a8
     dec a
-    bne @loc_C07D07
+    bne @done
     lda #$03
     jsl Math_Divide
     rep #$20
@@ -1530,7 +1530,7 @@ Shop_AdjustPrice:
     lda a:RDDIVL
     asl a
     sta a:spPrice
-@loc_C07D07:
+@done:
     rep #$20
     lda a:spPrice
     rtl
@@ -1549,13 +1549,13 @@ Gold_SubtractPrice:
     php
     sta f:gold
     plp
-    bcs @loc_C07D30
+    bcs @done
     sep #$20
     .a8
     lda f:gold+2
     dec a
     sta f:gold+2
-@loc_C07D30:
+@done:
     rep #$30
     .a16
     pla
@@ -1575,24 +1575,24 @@ Gold_AddPrice:
     php
     sta f:gold
     plp
-    bcc @loc_C07D57
+    bcc @clampGold
     sep #$20
     .a8
     lda f:gold+2
     inc a
     sta f:gold+2
-@loc_C07D57:
+@clampGold:
     sep #$20
     lda f:gold+2
     cmp #$98
-    bcc @loc_C07D7F
-    bne @loc_C07D6E
+    bcc @done
+    bne @setMax
     rep #$20
     .a16
     lda f:gold
     cmp #$967F
-    bcc @loc_C07D7F
-@loc_C07D6E:
+    bcc @done
+@setMax:
     sep #$20
     .a8
     lda #$98
@@ -1601,7 +1601,7 @@ Gold_AddPrice:
     .a16
     lda #$967F
     sta f:gold
-@loc_C07D7F:
+@done:
     rep #$30
     pla
     rts
@@ -1616,12 +1616,12 @@ Shop_GiveItem:
     sec
     sbc #$007B
     cmp #$003F
-    bcc @loc_C07D99
+    bcc @addItem
     sec
     sbc #$003F
     clc
     adc #$0040
-@loc_C07D99:
+@addItem:
     jsl Stub_Inventory_AddItem
     sep #$20
     .a8
@@ -1645,7 +1645,7 @@ Shop_RemoveSoldItem:
     ldx a:ringArgX
     lda f:inventoryHead-$24,x
     cpx #$0048
-    bcc @loc_C07DD4
+    bcc @armour
     sep #$20
     .a8
     sec
@@ -1654,11 +1654,11 @@ Shop_RemoveSoldItem:
     and #$F0
     bne Inventory_ReturnZero
     ldy #$000C
-    bra @loc_C07E01
-@loc_C07DD4:
+    bra @setEnd
+@armour:
     sep #$20
     bit #$C0
-    beq @loc_C07E01
+    beq @setEnd
     sec
     sbc #$40
     rep #$20
@@ -1684,7 +1684,7 @@ Shop_RemoveSoldItem:
     jsl Stub_Stats_Recalculate
     ply
     plx
-@loc_C07E01:
+@setEnd:
     sep #$20
     .a8
     lda #$40
@@ -1703,10 +1703,10 @@ Inventory_RemoveEntry:
     inx
     lda f:inventoryHead-$24,x
     cpx a:irEndOffset
-    beq @loc_C07E24
+    beq @storeEnd
     sta f:inventoryHead-$25,x
     bra Inventory_RemoveEntry
-@loc_C07E24:
+@storeEnd:
     lda #$FF
     sta f:inventoryHead-$25,x
 
@@ -1735,23 +1735,23 @@ Shop_AskConfirm:
     .a8
     lda #$80
     trb a:ringResultFlags
-@loc_C07E50:
+@waitButton:
     sep #$20
     lda a:ringPad+1
     cmp #$80
-    beq @loc_C07E70
+    beq @finish
     cmp #$40
-    beq @loc_C07E62
+    beq @answerNo
     jsr Shop_NextFrame
-    bra @loc_C07E50
-@loc_C07E62:
+    bra @waitButton
+@answerNo:
     sep #$20
     lda #$02
     tsb a:ringModeFlags
     jsr RingMenu_RequestTextRedraw
     sep #$20
     lda #$01
-@loc_C07E70:
+@finish:
     php
     jsr RingMenu_ClearHighlight
     jsr Shop_NextFrame
@@ -1768,9 +1768,9 @@ Shop_NextFrame:
     .a8
     lda #$40
     bit a:ringModeFlags
-    beq @loc_C07E8F
+    beq @readPad
     jsr RingMenu_Animate
-@loc_C07E8F:
+@readPad:
     rep #$20
     .a16
     lda a:ringPad
@@ -1786,32 +1786,32 @@ Shop_ShowMessage:
     .a8
     lda #$01
     bit a:dialogueRequests
-    beq @loc_C07EA6
+    beq @showMessage
     phx
     jsl Jump_Dialogue_ResetState
     plx
-@loc_C07EA6:
+@showMessage:
     lda #$D9
     sta a:textStreamPtr+2
     stx a:textStreamPtr
     jsl Jump_Dialogue_UpdateSingleLine
     jsl RingMenu_WaitDialogue
-@loc_C07EB6:
+@waitRelease:
     rep #$30
     .a16
     jsl RingMenu_WaitDialogue
     jsr Shop_NextFrame
     bit #$CFC0
-    bne @loc_C07EB6
-@loc_C07EC4:
+    bne @waitRelease
+@waitPress:
     jsr Shop_NextFrame
     bit #$CFC0
-    beq @loc_C07EC4
+    beq @waitPress
     sep #$20
     .a8
     lda #$80
     bit a:ringResultFlags
-    bne loc_C07EDE
+    bne RingMenu_RequestTextRedrawDone
 
 ; Requests a help line redraw (ringFlags bit 2) and waits for the dialogue engine.
 RingMenu_RequestTextRedraw:
@@ -1820,7 +1820,7 @@ RingMenu_RequestTextRedraw:
     tsb a:ringFlags
     jsl RingMenu_WaitDialogue
 
-loc_C07EDE:
+RingMenu_RequestTextRedrawDone:
     rts
     ; C0:7EDF-8000: unreachable leftovers (fragments of Shop_RemoveSoldItem / Shop_ShowMessage).
     .incbin "rom/C07EDF.bin"

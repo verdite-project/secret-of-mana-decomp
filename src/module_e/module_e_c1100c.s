@@ -1791,9 +1791,9 @@ Ai_OpJnotSlotDist8:
 @return:
     rts
 
-; C1:1945-19F0: four handler-shaped routines (jnotslot with the distance test inverted) that no
-; opcode table entry uses; kept automatic.
-sub_C11945:
+; Unreferenced handler of the shape of Ai_OpJnotSlotDist1 with the distance test inverted: branches
+; when the slot is not active or its distance class IS AI_DIST_WITHIN_16. No opcode table entry uses it.
+Unused_Ai_OpJnotSlotOrDist1:
     ldx a:Actor::aiScriptPos,y
     lda f:Ai_Scripts+1,x
     asl a
@@ -1820,7 +1820,9 @@ sub_C11945:
 @return:
     rts
 
-sub_C11970:
+; Unreferenced handler of the shape of Ai_OpJnotSlotDist2 with the distance test inverted: branches
+; when the slot is not active or its distance class IS AI_DIST_WITHIN_32. No opcode table entry uses it.
+Unused_Ai_OpJnotSlotOrDist2:
     ldx a:Actor::aiScriptPos,y
     lda f:Ai_Scripts+1,x
     asl a
@@ -1847,7 +1849,9 @@ sub_C11970:
 @return:
     rts
 
-sub_C1199B:
+; Unreferenced handler of the shape of Ai_OpJnotSlotDist4 with the distance test inverted: branches
+; when the slot is not active or its distance class IS AI_DIST_WITHIN_48. No opcode table entry uses it.
+Unused_Ai_OpJnotSlotOrDist4:
     ldx a:Actor::aiScriptPos,y
     lda f:Ai_Scripts+1,x
     asl a
@@ -1874,7 +1878,9 @@ sub_C1199B:
 @return:
     rts
 
-sub_C119C6:
+; Unreferenced handler of the shape of Ai_OpJnotSlotDist8 with the distance test inverted: branches
+; when the slot is not active or its distance class IS AI_DIST_WITHIN_64. No opcode table entry uses it.
+Unused_Ai_OpJnotSlotOrDist8:
     ldx a:Actor::aiScriptPos,y
     lda f:Ai_Scripts+1,x
     asl a
@@ -3061,9 +3067,8 @@ Ai_OpVor:
     plx
     sta a:Actor::statBlock,x
     jmp Ai_Advance4
-
-; Lone RTS before Ai_OpVand; nothing refers to it. Left automatic.
-sub_C12123:
+    ; Lone RTS after the routine's last return; nothing branches, jumps or points here.
+@unreachedRts:
     rts
 
 ; Opcode DB vand obj, $off, $v: byte &= v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
@@ -3077,9 +3082,8 @@ Ai_OpVand:
     plx
     sta a:Actor::statBlock,x
     jmp Ai_Advance4
-
-; Lone RTS before Ai_OpVset; nothing refers to it. Left automatic.
-sub_C12139:
+    ; Lone RTS after the routine's last return; nothing branches, jumps or points here.
+@unreachedRts:
     rts
 
 ; Opcode DC vset obj, $off, $v: byte = v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
@@ -3092,9 +3096,8 @@ Ai_OpVset:
     plx
     sta a:Actor::statBlock,x
     jmp Ai_Advance4
-
-; Lone RTS before Ai_OpJstill; nothing refers to it. Left automatic.
-sub_C1214C:
+    ; Lone RTS after the routine's last return; nothing branches, jumps or points here.
+@unreachedRts:
     rts
 
 ; Opcode 9D jstill L: branches when screenX and Ai_GetSelfY equal the position

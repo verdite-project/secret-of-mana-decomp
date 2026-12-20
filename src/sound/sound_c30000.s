@@ -13,8 +13,7 @@
 ; Called with jsl; preserves all registers.
 Sound_Init:
     jmp Sound_InitBody
-
-sub_C30003:
+@vectorPadding:
     nop                                 ; filler between the two entry vectors
 
 ; Runs the host command in soundCommand with operands soundOperands..+2.
@@ -114,9 +113,9 @@ Sound_InitBody:
     lda #$CC
     sta a:APUIO1
     sta a:APUIO0
-@loc_C3009C:
+@waitHandshake:
     cmp a:APUIO0
-    bne @loc_C3009C
+    bne @waitHandshake
 @nextBlock:
     lda #$00
     xba
@@ -141,9 +140,9 @@ Sound_InitBody:
     sta a:APUIO1
     xba
     sta a:APUIO0
-@loc_C300CF:
+@waitByteAck:
     cmp a:APUIO0
-    bne @loc_C300CF
+    bne @waitByteAck
     inc a
     xba
     iny
@@ -153,9 +152,9 @@ Sound_InitBody:
     inc a
     inc a
     inc a
-    bne @loc_C300E2
+    bne @nextTarget
     inc a
-@loc_C300E2:
+@nextTarget:
     inx
     inx
     cpx #$000C
@@ -168,9 +167,9 @@ Sound_InitBody:
     xba
     sta a:APUIO1
     sta a:APUIO0
-@loc_C300FF:
+@waitBlockAck:
     cmp a:APUIO0
-    bne @loc_C300FF
+    bne @waitBlockAck
     bra @nextBlock
 @startDriver:
     ; all blocks sent: jump to the driver
@@ -181,9 +180,9 @@ Sound_InitBody:
     sta a:APUIO1
     xba
     sta a:APUIO0
-@loc_C30116:
+@waitStartAck:
     cmp a:APUIO0
-    bne @loc_C30116
+    bne @waitStartAck
     xba
     sta a:APUIO0
     ldx #$0100
@@ -202,9 +201,9 @@ Sound_InitBody:
     sta z:<soundSampleBase
     sta z:<soundSlotStart
     ldx #$0800
-@loc_C3013D:
+@settleDelay:
     dex
-    bne @loc_C3013D
+    bne @settleDelay
     sep #$20
     .a8
     lda #$00
@@ -214,9 +213,9 @@ Sound_InitBody:
     ; default echo delay 2; buffer start = end - delay * $800
     lda #$02
     sta z:<soundEchoDelay
-    bne @loc_C30151
+    bne @echoStart
     inc a
-@loc_C30151:
+@echoStart:
     asl a
     asl a
     asl a
@@ -309,22 +308,22 @@ Sound_PlaySong:
     beq @saveCurrentSong
     sta a:APUIO1
     lda #SOUND_CMD_MUSIC_FADE_REPORT
-@loc_C301B8:
+@waitPortFree:
     cmp a:APUIO0
-    beq @loc_C301B8
+    beq @waitPortFree
     sta a:APUIO0
-@loc_C301C0:
+@waitFadeAck:
     cmp a:APUIO0
-    bne @loc_C301C0
+    bne @waitFadeAck
     lda #$00
     sta a:APUIO0
 @saveCurrentSong:
     lda z:<soundCurrentSong
-    bmi @loc_C301D4
+    bmi @sendSong
     sta z:<soundPreviousSong
     ldx z:<soundCurrentEcho
     stx z:<(soundPreviousSong+1)
-@loc_C301D4:
+@sendSong:
     lda z:<soundOperands
     sta a:APUIO1
     sta z:<soundCurrentSong
@@ -335,34 +334,34 @@ Sound_PlaySong:
     lda z:<(soundOperands+2)
     sta a:APUIO3
     sta z:<soundCurrentVolume
-@loc_C301EB:
+@waitDriverIdle:
     lda a:APUIO1
-    bne @loc_C301EB
+    bne @waitDriverIdle
     xba
-@loc_C301F1:
+@waitPortChange:
     cmp a:APUIO0
-    beq @loc_C301F1
+    beq @waitPortChange
     sta a:APUIO0
-@loc_C301F9:
+@waitSongAck:
     cmp a:APUIO0
-    bne @loc_C301F9
+    bne @waitSongAck
     inc a
     xba
     jsr Sound_SendEchoPreset
     lda #$02
     sta a:APUIO1
     lda z:<soundSfxOverwritten
-    beq @loc_C3020F
+    beq @startSongUpload
     jsr Sound_ReuploadSfxSequences      ; last song overwrote the sfx sequences: send them again
-@loc_C3020F:
+@startSongUpload:
     .i16
     ldx #SOUND_ARAM_SONG
     stx a:APUIO2
     xba
     sta a:APUIO0
-@loc_C30219:
+@waitUploadAck:
     cmp a:APUIO0
-    bne @loc_C30219
+    bne @waitUploadAck
     rep #$20
     .a16
     lda z:<soundCurrentSong
@@ -388,48 +387,48 @@ Sound_PlaySong:
     lda [<soundSrcPtr],y
     xba
     iny
-    bne @loc_C30250
+    bne @readSizeHigh
     inc z:<(soundSrcPtr+2)
-@loc_C30250:
+@readSizeHigh:
     lda [<soundSrcPtr],y
     pha
     iny
-    bne @loc_C30258
+    bne @checkSize
     inc z:<(soundSrcPtr+2)
-@loc_C30258:
+@checkSize:
     xba
     pha
     plx
     stz z:<soundSfxOverwritten
     ; a song this long overruns the sfx sequences at SOUND_ARAM_SFX_TABLE
     cpx #SOUND_SONG_SIZE_LIMIT
-    bcc @loc_C30264
+    bcc @startCounter
     inc z:<soundSfxOverwritten
-@loc_C30264:
+@startCounter:
     lda #$80
     xba
 @sendSongWord:
     lda [<soundSrcPtr],y
     sta a:APUIO2
     iny
-    bne @loc_C30271
+    bne @readHighByte
     inc z:<(soundSrcPtr+2)
-@loc_C30271:
+@readHighByte:
     lda [<soundSrcPtr],y
     sta a:APUIO3
     iny
-    bne @loc_C3027B
+    bne @sendWord
     inc z:<(soundSrcPtr+2)
-@loc_C3027B:
+@sendWord:
     xba
     sta a:APUIO0
-@loc_C3027F:
+@waitWordAck:
     cmp a:APUIO0
-    bne @loc_C3027F
+    bne @waitWordAck
     inc a
-    bne @loc_C30288
+    bne @nextWord
     inc a
-@loc_C30288:
+@nextWord:
     xba
     dex
     dex
@@ -464,35 +463,35 @@ Sound_PlaySong:
     inc z:<soundWantedPtr
     inc z:<soundWantedPtr
     ldy #$0000
-@loc_C302C3:
+@findLoadedLoop:
     cmp a:soundSlotInstrument,y
-    beq @loc_C302D7
+    beq @keepSlot
     iny
     iny
     cpy #$0020
-    bne @loc_C302C3
+    bne @findLoadedLoop
     sta (<soundLoadPtr)
     inc z:<soundLoadPtr
     inc z:<soundLoadPtr
-    bra @loc_C302DA
-@loc_C302D7:
+    bra @nextInstrument
+@keepSlot:
     sta a:soundSlotKeep,y
-@loc_C302DA:
+@nextInstrument:
     inx
     inx
     cpx z:<soundListEnd
     bne @nextWantedInstrument
     lda z:<soundLoadList
-    bne @loc_C302E7
+    bne @sumSizes
     jmp @stageTables
-@loc_C302E7:
+@sumSizes:
     stz z:<soundBytesNeeded
     sep #$20
     .a8
     ldx #$0000
-@loc_C302EE:
+@sizeLoop:
     lda z:<soundLoadList,x
-    beq @loc_C30333
+    beq @findFreeSlot
     phx
     dec a
     rep #$20
@@ -521,61 +520,61 @@ Sound_PlaySong:
     adc z:<soundBytesNeeded
     sta z:<soundBytesNeeded
     iny
-    bne @loc_C30328
+    bne @addHighByte
     inc z:<(soundSrcPtr+2)
-@loc_C30328:
+@addHighByte:
     lda [<soundSrcPtr],y
     adc z:<(soundBytesNeeded+1)
     sta z:<(soundBytesNeeded+1)
     plx
     inx
     inx
-    bra @loc_C302EE
-@loc_C30333:
+    bra @sizeLoop
+@findFreeSlot:
     ldx #$0000
     rep #$20
     .a16
-@loc_C30338:
+@freeSlotLoop:
     lda z:<soundSlotInstrument,x
-    beq @loc_C30340
+    beq @checkFits
     inx
     inx
-    bra @loc_C30338
-@loc_C30340:
+    bra @freeSlotLoop
+@checkFits:
     lda z:<soundSlotStart,x
     clc
     adc z:<soundBytesNeeded
-    bcs @loc_C3034E
+    bcs @noRoom
     cmp z:<soundEchoBufferStart
-    bcs @loc_C3034E
+    bcs @noRoom
     jmp @uploadMissingSamples
-@loc_C3034E:
+@noRoom:
     ldx #$001E
-@loc_C30351:
+@lastUsedLoop:
     lda z:<(soundSlotLength+30),x
-    bne @loc_C30359
+    bne @storeLastSlot
     dex
     dex
-    bne @loc_C30351
-@loc_C30359:
+    bne @lastUsedLoop
+@storeLastSlot:
     stx z:<soundSlotIndex
     ldx #$0000
-@loc_C3035E:
+@firstGapLoop:
     lda z:<soundSlotKeep,x
-    beq @loc_C30369
+    beq @checkGap
     inx
     inx
     cpx #$0020
-    bne @loc_C3035E
-@loc_C30369:
+    bne @firstGapLoop
+@checkGap:
     cpx z:<soundSlotIndex
     bne @packKeptSamples
-@loc_C3036D:
+@clearTailLoop:
     stz z:<soundSlotInstrument,x
     inx
     inx
     cpx #$0020
-    bne @loc_C3036D
+    bne @clearTailLoop
     jmp @uploadMissingSamples
 @packKeptSamples:
     ; move the kept samples down to close the gaps
@@ -587,28 +586,28 @@ Sound_PlaySong:
     ldy #$0000
     rep #$20
     .a16
-@loc_C30387:
+@packLoop:
     lda a:soundSlotKeep,y
-    beq @loc_C30394
-@loc_C3038C:
+    beq @gapFound
+@nextPackSlot:
     iny
     iny
     cpy z:<soundSlotIndex
-    bne @loc_C30387
-    bra @loc_C303F6
-@loc_C30394:
+    bne @packLoop
+    bra @packDone
+@gapFound:
     tyx
-    bra @loc_C3039B
-@loc_C30397:
+    bra @nextKept
+@findKeptLoop:
     lda z:<soundSlotKeep,x
-    bne @loc_C303A3
-@loc_C3039B:
+    bne @moveSample
+@nextKept:
     inx
     inx
     cpx z:<soundSlotIndex
-    bne @loc_C30397
-    bra @loc_C303F6
-@loc_C303A3:
+    bne @findKeptLoop
+    bra @packDone
+@moveSample:
     stz z:<soundSlotInstrument,x
     stz z:<soundSlotKeep,x
     sta a:soundSlotInstrument,y
@@ -618,9 +617,9 @@ Sound_PlaySong:
     .a8
     lda z:<soundXferCounter
     sta a:APUIO0
-@loc_C303B6:
+@waitSourceAck:
     cmp a:APUIO0
-    bne @loc_C303B6
+    bne @waitSourceAck
     inc z:<soundXferCounter
     rep #$20
     .a16
@@ -630,9 +629,9 @@ Sound_PlaySong:
     .a8
     lda z:<soundXferCounter
     sta a:APUIO0
-@loc_C303CC:
+@waitDestAck:
     cmp a:APUIO0
-    bne @loc_C303CC
+    bne @waitDestAck
     inc z:<soundXferCounter
     rep #$20
     .a16
@@ -646,21 +645,21 @@ Sound_PlaySong:
     .a8
     lda z:<soundXferCounter
     sta a:APUIO0
-@loc_C303EB:
+@waitLengthAck:
     cmp a:APUIO0
-    bne @loc_C303EB
+    bne @waitLengthAck
     inc z:<soundXferCounter
     rep #$20
     .a16
-    bra @loc_C3038C
-@loc_C303F6:
+    bra @nextPackSlot
+@packDone:
     tyx
-@loc_C303F7:
+@clearRestLoop:
     stz z:<soundSlotInstrument,x
     inx
     inx
     cpx #$0020
-    bne @loc_C303F7
+    bne @clearRestLoop
 @uploadMissingSamples:
     ; upload the missing samples after the last kept one
     sep #$20
@@ -668,13 +667,13 @@ Sound_PlaySong:
     lda #$03
     sta a:APUIO1
     ldx #$0000
-@loc_C3040A:
+@findEndLoop:
     lda z:<soundSlotInstrument,x
-    beq @loc_C30412
+    beq @startUpload
     inx
     inx
-    bra @loc_C3040A
-@loc_C30412:
+    bra @findEndLoop
+@startUpload:
     stx z:<soundSlotIndex
     lda z:<soundSlotStart,x
     sta a:APUIO2
@@ -682,18 +681,18 @@ Sound_PlaySong:
     sta a:APUIO3
     lda #$00
     sta a:APUIO0
-@loc_C30423:
+@waitUploadStartAck:
     cmp a:APUIO0
-    bne @loc_C30423
+    bne @waitUploadStartAck
     inc a
     sta z:<soundXferCounter
     ldx #$0000
-@loc_C3042E:
+@sampleLoop:
     sep #$20
     lda z:<soundLoadList,x
-    bne @loc_C30437
+    bne @uploadSample
     jmp @stageTables
-@loc_C30437:
+@uploadSample:
     ldy z:<soundSlotIndex
     sta a:soundSlotInstrument,y
     phx
@@ -722,14 +721,14 @@ Sound_PlaySong:
     lda [<soundSrcPtr],y
     xba
     iny
-    bne @loc_C3046E
+    bne @readLengthHigh
     inc z:<(soundSrcPtr+2)
-@loc_C3046E:
+@readLengthHigh:
     lda [<soundSrcPtr],y
     iny
-    bne @loc_C30475
+    bne @recordSlot
     inc z:<(soundSrcPtr+2)
-@loc_C30475:
+@recordSlot:
     xba
     rep #$20
     .a16
@@ -749,30 +748,30 @@ Sound_PlaySong:
     lda [<soundSrcPtr],y
     sta a:APUIO1
     iny
-    bne @loc_C30493
+    bne @secondByte
     inc z:<(soundSrcPtr+2)
-@loc_C30493:
+@secondByte:
     lda [<soundSrcPtr],y
     sta a:APUIO2
     iny
-    bne @loc_C3049D
+    bne @thirdByte
     inc z:<(soundSrcPtr+2)
-@loc_C3049D:
+@thirdByte:
     lda [<soundSrcPtr],y
     sta a:APUIO3
     iny
-    bne @loc_C304A7
+    bne @sendTriple
     inc z:<(soundSrcPtr+2)
-@loc_C304A7:
+@sendTriple:
     lda z:<soundXferCounter
     sta a:APUIO0
-@loc_C304AC:
+@waitTripleAck:
     cmp a:APUIO0
-    bne @loc_C304AC
+    bne @waitTripleAck
     inc z:<soundXferCounter
-    bne @loc_C304B7
+    bne @nextTriple
     inc z:<soundXferCounter
-@loc_C304B7:
+@nextTriple:
     dex
     dex
     dex
@@ -780,15 +779,15 @@ Sound_PlaySong:
     plx
     inx
     inx
-    brl @loc_C3042E
+    brl @sampleLoop
 @stageTables:
     ; stage tuning, directory and ADSR entries for the song's instruments
     rep #$20
     .a16
     lda z:<soundWantedInstruments
-    bne @loc_C304CB
-    jmp @loc_C30592
-@loc_C304CB:
+    bne @stageEntries
+    jmp @finish
+@stageEntries:
     lda #.loword(soundWantedInstruments)
     sta z:<soundListPtr
     lda #.loword(soundTuningBuffer)
@@ -797,19 +796,19 @@ Sound_PlaySong:
     sta z:<soundDirectoryPtr
     lda #.loword(soundAdsrBuffer)
     sta z:<soundAdsrPtr
-@loc_C304DF:
+@stageLoop:
     lda (<soundListPtr)
-    beq @loc_C30520
+    beq @sendTables
     inc z:<soundListPtr
     inc z:<soundListPtr
     ldy #$0000
-@loc_C304EA:
+@findSlotLoop:
     cmp a:soundSlotInstrument,y
-    beq @loc_C304F3
+    beq @stageEntry
     iny
     iny
-    bra @loc_C304EA
-@loc_C304F3:
+    bra @findSlotLoop
+@stageEntry:
     dec a
     asl a
     tax
@@ -830,8 +829,8 @@ Sound_PlaySong:
     sta (<soundAdsrPtr)
     inc z:<soundAdsrPtr
     inc z:<soundAdsrPtr
-    bra @loc_C304DF
-@loc_C30520:
+    bra @stageLoop
+@sendTables:
     sep #$20
     .a8
     lda #$02
@@ -844,57 +843,57 @@ Sound_PlaySong:
     stx a:APUIO2
     lda #$00
     ldx #$FFFE
-    bra @loc_C3053E
-@loc_C30539:
+    bra @sendTuningWord
+@tuningLoop:
     ldy z:<soundTuningBuffer,x
     sty a:APUIO2
-@loc_C3053E:
+@sendTuningWord:
     sta a:APUIO0
-@loc_C30541:
+@waitTuningAck:
     cmp a:APUIO0
-    bne @loc_C30541
+    bne @waitTuningAck
     inc a
     inx
     inx
     cpx #$0040
-    bne @loc_C30539
+    bne @tuningLoop
     ldx #SOUND_ARAM_SONG_DIRECTORY
     stx a:APUIO2
     lda #$00
     ldx #$FFFE
-    bra @loc_C30560
-@loc_C3055B:
+    bra @sendDirectoryWord
+@directoryLoop:
     ldy z:<soundDirectoryBuffer,x
     sty a:APUIO2
-@loc_C30560:
+@sendDirectoryWord:
     sta a:APUIO0
-@loc_C30563:
+@waitDirectoryAck:
     cmp a:APUIO0
-    bne @loc_C30563
+    bne @waitDirectoryAck
     inc a
     inx
     inx
     cpx #$0080
-    bne @loc_C3055B
+    bne @directoryLoop
     ldx #SOUND_ARAM_SONG_ADSR
     stx a:APUIO2
     lda #$00
     ldx #$FFFE
-    bra @loc_C30582
-@loc_C3057D:
+    bra @sendAdsrWord
+@adsrLoop:
     ldy z:<soundAdsrBuffer,x
     sty a:APUIO2
-@loc_C30582:
+@sendAdsrWord:
     sta a:APUIO0
-@loc_C30585:
+@waitAdsrAck:
     cmp a:APUIO0
-    bne @loc_C30585
+    bne @waitAdsrAck
     inc a
     inx
     inx
     cpx #$0040
-    bne @loc_C3057D
-@loc_C30592:
+    bne @adsrLoop
+@finish:
     sep #$20
     lda #$00
     sta a:APUIO1
@@ -915,9 +914,9 @@ Sound_SendCommand:
     lda z:<soundOperands
     sta a:APUIO1
     xba
-@loc_C305B2:
+@waitPortChange:
     cmp a:APUIO0
-    beq @loc_C305B2
+    beq @waitPortChange
     sta a:APUIO0
     cmp #SOUND_CMD_STOP_ALL
     bcc @waitEcho
@@ -925,11 +924,11 @@ Sound_SendCommand:
     bcs @waitEcho
     xba
     lda z:<soundCurrentSong
-    bmi @loc_C305CD
+    bmi @markNoSong
     sta z:<soundPreviousSong
     ldx z:<soundCurrentEcho
     stx z:<(soundPreviousSong+1)
-@loc_C305CD:
+@markNoSong:
     lda #$FF
     sta z:<soundCurrentSong
     xba
@@ -940,8 +939,8 @@ Sound_SendCommand:
     sta a:APUIO0
     jmp Sound_Exit
 
-; Unreferenced: computes an offset from $1E15 and $1EFA. No caller in the ROM.
-sub_C305DF:
+; Unreferenced: soundSrcPtr+1 += (soundSrcPtr+1 & $FF80) - soundPtrBias; keeps A and P. No caller in the ROM.
+Unused_Sound_RebaseSrcPtr:
     php
     rep #$20
     .a16
@@ -990,12 +989,12 @@ Sound_SendEchoPreset:
     lda f:Sound_EchoPresets,x
     sta a:APUIO2
     cmp z:<soundEchoDelay
-    beq @loc_C30651
+    beq @sendPreset
     sta z:<soundEchoDelay
     lda z:<soundEchoDelay
-    bne @loc_C3062A
+    bne @computeStart
     inc a
-@loc_C3062A:
+@computeStart:
     asl a
     asl a
     asl a
@@ -1007,30 +1006,30 @@ Sound_SendEchoPreset:
     txy
     .i16
     ldx #$0000
-@loc_C30639:
+@overlapLoop:
     lda z:<(soundSlotStart+3),x
     cmp z:<(soundEchoBufferStart+1)
-    bcs @loc_C30648
+    bcs @dropLoop
     inx
     inx
     cpx #$0020
-    bne @loc_C30639
-    bra @loc_C30650
-@loc_C30648:
+    bne @overlapLoop
+    bra @restoreIndex
+@dropLoop:
     stz z:<soundSlotInstrument,x
     inx
     cpx #$0020
-    bne @loc_C30648
-@loc_C30650:
+    bne @dropLoop
+@restoreIndex:
     tyx
-@loc_C30651:
+@sendPreset:
     lda f:Sound_EchoPresets+1,x
     sta a:APUIO3
     xba
     sta a:APUIO0
-@loc_C3065C:
+@waitFirstAck:
     cmp a:APUIO0
-    bne @loc_C3065C
+    bne @waitFirstAck
     inc a
     xba
     lda f:Sound_EchoPresets+2,x
@@ -1039,9 +1038,9 @@ Sound_SendEchoPreset:
     sta a:APUIO3
     xba
     sta a:APUIO0
-@loc_C30675:
+@waitSecondAck:
     cmp a:APUIO0
-    bne @loc_C30675
+    bne @waitSecondAck
     inc a
     xba
     plp
@@ -1058,9 +1057,9 @@ Sound_ReuploadSfxSequences:
     stx a:APUIO2
     xba
     sta a:APUIO0
-@loc_C3068B:
+@waitStartAck:
     cmp a:APUIO0
-    bne @loc_C3068B
+    bne @waitStartAck
     inc a
     xba
     ldx #$0000
@@ -1068,7 +1067,7 @@ Sound_ReuploadSfxSequences:
     sta z:<soundBlockEnd
     lda f:Sound_SfxSequenceBlock+1
     sta z:<(soundBlockEnd+1)
-@loc_C306A1:
+@wordLoop:
     lda f:Sound_SfxSequenceBlock+2,x
     sta a:APUIO2
     lda f:Sound_SfxSequenceBlock+3,x
@@ -1077,16 +1076,16 @@ Sound_ReuploadSfxSequences:
     inx
     xba
     sta a:APUIO0
-@loc_C306B5:
+@waitWordAck:
     cmp a:APUIO0
-    bne @loc_C306B5
+    bne @waitWordAck
     inc a
-    bne @loc_C306BE
+    bne @nextWord
     inc a
-@loc_C306BE:
+@nextWord:
     xba
     cpx z:<soundBlockEnd
-    bne @loc_C306A1
+    bne @wordLoop
     lda #$00
     xba
     plp

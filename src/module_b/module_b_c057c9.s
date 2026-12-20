@@ -39,16 +39,16 @@ BattleMsg_Update:
     plb
     jsr Random_Next
     lda z:<combatEvents
-    bmi @loc_C057FA
+    bmi @exit
     lda a:dialogueRequests
     bit #$01
-    beq @loc_C057F4
-    jmp @loc_C05828
-@loc_C057F4:
+    beq @checkDelay
+    jmp @waitWindow
+@checkDelay:
     lda z:<battleMsgDelay
     beq @showNext
     dec z:<battleMsgDelay
-@loc_C057FA:
+@exit:
     plp
     plb
     pld
@@ -68,14 +68,14 @@ BattleMsg_Update:
     sep #$20
     .a8
     lda a:.loword(battleMessages),y
-    bne @loc_C0581E
+    bne @checkWindow
     jmp @queueEmpty
-@loc_C0581E:
+@checkWindow:
     lda a:dialogueRequestLog
     bit #$20
     bne @advance
     jsr BattleMsg_OpenWindow
-@loc_C05828:
+@waitWindow:
     plp
     plb
     pld
@@ -84,15 +84,15 @@ BattleMsg_Update:
     inc z:<battleMsgHead
     lda z:<battleMsgHead
     cmp #$0C
-    bne @loc_C05836
+    bne @checkStatusMessage
     stz z:<battleMsgHead
-@loc_C05836:
+@checkStatusMessage:
     lda a:.loword(battleMessages),y
-    bpl @loc_C05859
+    bpl @copyText
     lda #$60
     sta a:.loword(battleMessages),y
     lda z:<battleMsgShown
-    beq @loc_C05859
+    beq @copyText
     rep #$20
     .a16
     lda a:.loword(battleMessages+16),y
@@ -101,10 +101,10 @@ BattleMsg_Update:
     bit a:.loword(actors+Actor::status),x
     sep #$20
     .a8
-    bne @loc_C05859
+    bne @copyText
     lda #$00
     sta a:.loword(battleMessages+1),y
-@loc_C05859:
+@copyText:
     inc z:<battleMsgShown
     sep #$20
     lda #$7E
@@ -114,13 +114,13 @@ BattleMsg_Update:
     phy
     lda #$1E
     sta z:<buBytesLeft
-@loc_C0586D:
+@copyByte:
     lda a:.loword(battleMessages+1),y
     sta a:$0000,x
     iny
     inx
     dec z:<buBytesLeft
-    bne @loc_C0586D
+    bne @copyByte
     ply
     dec z:<battleMsgCount
     lda z:<battleMsgCount
@@ -146,9 +146,9 @@ BattleMsg_Update:
 @queueEmpty:
     lda a:dialogueRequestLog
     bit #$20
-    beq @loc_C058AB
+    beq @closed
     jsr BattleMsg_CloseWindow
-@loc_C058AB:
+@closed:
     plp
     plb
     pld
@@ -241,22 +241,22 @@ BattleMsg_QueueBuffChanges:
     lda a:.loword(actors+Actor::baseType),x
     .a8
     cmp #$83
-    bcc @loc_C05929
+    bcc @queueBuffs
     rtl
-@loc_C05929:
+@queueBuffs:
     sty z:<bcChangedBuffs
     lda #$07
     sta z:<bcBuffIndex
     stz z:<(bcBuffIndex+1)
-@loc_C05931:
+@nextBit:
     clc
     rol z:<bcChangedBuffs
-    bcs @loc_C0593B
-@loc_C05936:
+    bcs @queueBuff
+@next:
     dec z:<bcBuffIndex
-    bpl @loc_C05931
+    bpl @nextBit
     rtl
-@loc_C0593B:
+@queueBuff:
     rep #$20
     .a16
     lda z:<bcBuffIndex
@@ -276,7 +276,7 @@ BattleMsg_QueueBuffChanges:
     jsr BattleMsg_PutActorName
     plx
     jsr BattleMsg_PutString
-    bra @loc_C05936
+    bra @next
 
 ; Queues "Repelled the magic" unless such a message is already waiting.
 BattleMsg_QueueMagicRepelled:
@@ -285,7 +285,7 @@ BattleMsg_QueueMagicRepelled:
     .a8
     lda #$0B
     sta z:<mrRecordsLeft
-@loc_C05966:
+@nextRecord:
     rep #$20
     .a16
     txa
@@ -295,14 +295,14 @@ BattleMsg_QueueMagicRepelled:
     sep #$20
     .a8
     lda a:.loword(battleMessages),x
-    beq @loc_C0597D
+    beq @skipRecord
     lda a:.loword(battleMessages+29),x
     cmp #$01
-    bne @loc_C0597D
+    bne @skipRecord
     rtl
-@loc_C0597D:
+@skipRecord:
     dec z:<mrRecordsLeft
-    bne @loc_C05966
+    bne @nextRecord
     jsr BattleMsg_NewAtHead
     lda #$01
     sta a:.loword(battleMessages+28),y
@@ -325,9 +325,9 @@ BattleMsg_QueueAnalysis:
     lda a:.loword(actors+Actor::baseType),x
     .a8
     cmp #$83
-    bcc @loc_C059A5
+    bcc @queueAnalysis
     rtl
-@loc_C059A5:
+@queueAnalysis:
     phy
     phx
     jsr BattleMsg_NewAtTail
@@ -372,7 +372,7 @@ BattleMsg_QueueAnalysis:
     sta z:<anNumber
     jsr BattleMsg_PutNumber8
     plp
-    bmi @loc_C05A36
+    bmi @weaknesses
     jsr BattleMsg_NewAtTail
     jsr BattleMsg_ShortenDuration
     ldx #.loword(Text_BattleMessages+$467)
@@ -397,7 +397,7 @@ BattleMsg_QueueAnalysis:
     jsr BattleMsg_PutNumber16
     ldx #.loword(Text_BattleMessages+$46C)
     jsr BattleMsg_PutString
-@loc_C05A36:
+@weaknesses:
     ldx z:<subjectActor
     lda a:.loword(actors+Actor::weakMask+1),x
     sta z:<anWeakBits
@@ -409,18 +409,18 @@ BattleMsg_QueueAnalysis:
     sta z:<anBitMask
     lda #^BattleMsg_ElementWeaknessTexts
     sta z:<(anTextPtr+2)
-@loc_C05A4E:
+@nextBit:
     lda z:<anBitMask
     bit z:<anWeakBits
-    bne @loc_C05A5D
-@loc_C05A54:
+    bne @queueWeakness
+@next:
     dec z:<anNumber
     lsr z:<anBitMask
-    bne @loc_C05A4E
+    bne @nextBit
     ply
     plx
     rtl
-@loc_C05A5D:
+@queueWeakness:
     lda #$00
     xba
     lda z:<anNumber
@@ -441,7 +441,7 @@ BattleMsg_QueueAnalysis:
     jsr BattleMsg_PutActorName
     plx
     jsr BattleMsg_PutString
-    bra @loc_C05A54
+    bra @next
 
 ; Gives the record being written the short duration $30.
 BattleMsg_ShortenDuration:
@@ -458,9 +458,9 @@ BattleMsg_QueueStatusChanges:
     lda a:.loword(actors+Actor::baseType),x
     .a8
     cmp #$83
-    bcc @loc_C05A8F
+    bcc @queueStatus
     rtl
-@loc_C05A8F:
+@queueStatus:
     phx
     phy
     .i16
@@ -470,11 +470,11 @@ BattleMsg_QueueStatusChanges:
     sty z:<scChangedBits
     sep #$20
     lda a:.loword(actors+Actor::kindFlags),x
-    bmi @loc_C05AA7
+    bmi @scanBits
     lda z:<(scChangedBits+1)
     and #$7F
     sta z:<(scChangedBits+1)
-@loc_C05AA7:
+@scanBits:
     rep #$20
     .a16
     lda #$000F
@@ -487,20 +487,20 @@ BattleMsg_QueueStatusChanges:
     sta z:<(scTextPtr+2)
     rep #$20
     .a16
-@loc_C05ABB:
+@nextBit:
     lda z:<scBitMask
     bit z:<scChangedBits
-    bne @loc_C05ACC
-@loc_C05AC1:
+    bne @queueStatusMessage
+@next:
     dec z:<scBitIndex
     lsr z:<scBitMask
-    bne @loc_C05ABB
+    bne @nextBit
     ply
     plx
     sep #$20
     .a8
     rtl
-@loc_C05ACC:
+@queueStatusMessage:
     lda z:<scBitIndex
     asl a
     phy
@@ -529,7 +529,7 @@ BattleMsg_QueueStatusChanges:
     jsr BattleMsg_PutString
     rep #$20
     .a16
-    bra @loc_C05AC1
+    bra @next
 
 ; Queues "<spell> Lv<skillLevel>" for the source actor's spellId.
 BattleMsg_QueueSpellLevel:
@@ -707,7 +707,7 @@ BattleMsg_CloseWindow:
 ; Appends the name code of actor X: $57 + character slot, or $54 + monster type.
 BattleMsg_PutActorName:
     lda a:.loword(actors+Actor::kindFlags),x
-    bmi @loc_C05C19
+    bmi @character
     .a8
     lda #$54
     sta a:.loword(battleMessages),y
@@ -716,7 +716,7 @@ BattleMsg_PutActorName:
     sta a:.loword(battleMessages),y
     iny
     rts
-@loc_C05C19:
+@character:
     lda #$57
     sta a:.loword(battleMessages),y
     iny
@@ -743,32 +743,32 @@ BattleMsg_PutNumber8:
     sta z:<pn8Value
     stz z:<pn8Tens
     stz z:<pn8Ones
-@loc_C05C3E:
+@countTens:
     sec
     .a8
     sbc #$0A
-    bmi @loc_C05C47
+    bmi @restoreRemainder
     inc z:<pn8Tens
-    bra @loc_C05C3E
-@loc_C05C47:
+    bra @countTens
+@restoreRemainder:
     clc
     adc #$0A
-@loc_C05C4A:
+@countOnes:
     dec a
-    bmi @loc_C05C51
+    bmi @putTens
     inc z:<pn8Ones
-    bra @loc_C05C4A
-@loc_C05C51:
+    bra @countOnes
+@putTens:
     lda z:<pn8Tens
     clc
     adc #$B5
     cmp #$B5
-    beq @loc_C05C62
+    beq @putOnes
     sta z:<pn8Tens
     lda z:<pn8Tens
     sta a:.loword(battleMessages),y
     iny
-@loc_C05C62:
+@putOnes:
     lda z:<pn8Ones
     clc
     adc #$B5
@@ -791,19 +791,19 @@ BattleMsg_PutNumber16:
     ldx #$0000
     lda #$0005
     sta z:<pnDigitsLeft
-@loc_C05C81:
+@nextPower:
     lda [<pnPowersPtr],y
     sta z:<pnPowerOfTen
     lda #$00B5
     sta z:<pnDigits,x
     lda z:<pnValue
-@loc_C05C8C:
+@countDigit:
     sec
     sbc z:<pnPowerOfTen
-    bmi @loc_C05C95
+    bmi @storeRemainder
     inc z:<pnDigits,x
-    bra @loc_C05C8C
-@loc_C05C95:
+    bra @countDigit
+@storeRemainder:
     clc
     adc z:<pnPowerOfTen
     sta z:<pnValue
@@ -811,29 +811,29 @@ BattleMsg_PutNumber16:
     iny
     inx
     dec z:<pnDigitsLeft
-    bne @loc_C05C81
+    bne @nextPower
     sep #$20
     .a8
     lda #$04
     sta z:<pnTilesLeft
     ldx #$0000
-@loc_C05CAA:
+@skipZero:
     lda z:<pnDigits,x
     cmp #$B5
-    bne @loc_C05CB5
+    bne @putDigits
     inx
     dec z:<pnTilesLeft
-    bne @loc_C05CAA
-@loc_C05CB5:
+    bne @skipZero
+@putDigits:
     inc z:<pnTilesLeft
     ply
-@loc_C05CB8:
+@putDigit:
     lda z:<pnDigits,x
     sta a:.loword(battleMessages),y
     iny
     inx
     dec z:<pnTilesLeft
-    bne @loc_C05CB8
+    bne @putDigit
     plx
     rts
 
@@ -846,10 +846,10 @@ BattleMsg_NewAtTail:
     lda z:<battleMsgCount
     .a8
     cmp #$0C
-    bne @loc_C05CD8
+    bne @newRecord
     .i16
     ldy #$0186
-@loc_C05CD8:
+@newRecord:
     lda z:<battleMsgTail
     sta f:WRMPYA
     lda #$1E
@@ -871,20 +871,20 @@ BattleMsg_NewAtTail:
     inc z:<battleMsgTail
     lda z:<battleMsgTail
     cmp #$0C
-    bne @loc_C05D07
+    bne @done
     lda #$00
     sta z:<battleMsgTail
-@loc_C05D07:
+@done:
     rts
 
 ; Starts a new record in front of battleMsgHead (shown next); battleMsgCount + 1.
 BattleMsg_NewAtHead:
     lda z:<battleMsgHead
     dec a
-    bpl @loc_C05D0F
+    bpl @storeHead
     .a8
     lda #$0B
-@loc_C05D0F:
+@storeHead:
     sta z:<battleMsgHead
     sta f:WRMPYA
     lda #$1E
@@ -913,12 +913,12 @@ BattleMsg_ClearRecord:
     ldx #$000F
     .a16
     lda #$0000
-@loc_C05D3B:
+@clearWord:
     sta a:.loword(battleMessages),y
     iny
     iny
     dex
-    bne @loc_C05D3B
+    bne @clearWord
     ply
     plx
     rts
@@ -945,12 +945,12 @@ Combat_ClearTransientState:
     ldx #$FE00
     lda #$0000
     ldy #$0100
-@loc_C05D60:
+@clearMessages:
     sta a:$0000,x
     inx
     inx
     dey
-    bne @loc_C05D60
+    bne @clearMessages
     lda #$0400
     sta z:<ctActor
 @nextCharacter:
@@ -966,19 +966,19 @@ Combat_ClearTransientState:
     .a8
     stz a:.loword(actors+Actor::pendingHits),x
     lda a:.loword(actors+Actor::controllerMask),x
-    beq @loc_C05D9B
+    beq @callReaction
     rep #$20
     .a16
     lda a:.loword(actors+Actor::status),x
     bit #$4160
     sep #$20
     .a8
-    bne @loc_C05D9B
-    bra @loc_C05DA1
-@loc_C05D9B:
+    bne @callReaction
+    bra @next
+@callReaction:
     lda #$01
     jsl Ai_CallReactionFar
-@loc_C05DA1:
+@next:
     dec z:<(ctActor+1)
     dec z:<(ctActor+1)
     bpl @nextCharacter

@@ -12,3 +12,7 @@ C1:9515-C1:A991 D=$4300
 # holds the entry's address: the ,y operands are offsets inside the entry (Y=ptr; gen).
 C1:8425-C1:84C9 Y=ptr
 C1:852B-C1:8564 Y=ptr
+# Spell_GetTripleSprite / Spell_OffsetTriplePiece / Spell_GetMissileSprite are called by
+# Spell_DrawMissileSprites with the actor in $14 and return the Oam_AddPieces arguments in $02/$04/$06
+# (scope pieceDraw, engine_3; ctx3-a).
+C1:9017-C1:918A scope=+pieceDraw

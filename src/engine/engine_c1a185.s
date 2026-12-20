@@ -13,9 +13,9 @@
 Sprite_StreamObject4Tiles:
     lda f:actors+4*.sizeof(Actor)+Actor::framePieceCount
     tax
-    bne @loc_C1A18F
+    bne @stream
     brl Sprite_StreamObject4EffectTiles
-@loc_C1A18F:
+@stream:
     .a16
     lda #$6680
     sta a:VMADDL
@@ -55,12 +55,12 @@ Sprite_StreamObject4Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C1A1EF
-@loc_C1A1EC:
+    bne @pieces3To4
+@toEffect2:
     brl Sprite_StreamObject4EffectTiles
-@loc_C1A1EF:
+@pieces3To4:
     dex
-    beq @loc_C1A1EC
+    beq @toEffect2
     lda #$66C0
     sta a:VMADDL
     lda a:tileStreamList+720
@@ -96,12 +96,12 @@ Sprite_StreamObject4Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C1A24A
-@loc_C1A247:
+    bne @pieces5To6
+@toEffect4:
     brl Sprite_StreamObject4EffectTiles
-@loc_C1A24A:
+@pieces5To6:
     dex
-    beq @loc_C1A247
+    beq @toEffect4
     lda #$6800
     sta a:VMADDL
     lda a:tileStreamList+736
@@ -137,12 +137,12 @@ Sprite_StreamObject4Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C1A2A5
-@loc_C1A2A2:
+    bne @pieces7To8
+@toEffect6:
     brl Sprite_StreamObject4EffectTiles
-@loc_C1A2A5:
+@pieces7To8:
     dex
-    beq @loc_C1A2A2
+    beq @toEffect6
     lda #$6840
     sta a:VMADDL
     lda a:tileStreamList+752
@@ -178,12 +178,12 @@ Sprite_StreamObject4Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C1A300
-@loc_C1A2FD:
+    bne @pieces9To10
+@toEffect8:
     brl Sprite_StreamObject4EffectTiles
-@loc_C1A300:
+@pieces9To10:
     dex
-    beq @loc_C1A2FD
+    beq @toEffect8
     lda #$6880
     sta a:VMADDL
     lda a:tileStreamList+768
@@ -219,12 +219,12 @@ Sprite_StreamObject4Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C1A35B
-@loc_C1A358:
+    bne @pieces11To12
+@toEffect10:
     brl Sprite_StreamObject4EffectTiles
-@loc_C1A35B:
+@pieces11To12:
     dex
-    beq @loc_C1A358
+    beq @toEffect10
     lda #$68C0
     sta a:VMADDL
     lda a:tileStreamList+784
@@ -263,9 +263,9 @@ Sprite_StreamObject4Tiles:
 Sprite_StreamObject4EffectTiles:
     lda f:actors+4*.sizeof(Actor)+Actor::effectPieceCount
     tax
-    bne @loc_C1A3BA
-    brl @loc_C1A576
-@loc_C1A3BA:
+    bne @stream
+    brl @extraTiles
+@stream:
     .a16
     lda #$6EC0
     sta a:VMADDL
@@ -303,12 +303,12 @@ Sprite_StreamObject4EffectTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C1A413
-@loc_C1A410:
-    brl @loc_C1A576
-@loc_C1A413:
+    bne @pieces3To4
+@toExtra2:
+    brl @extraTiles
+@pieces3To4:
     dex
-    beq @loc_C1A410
+    beq @toExtra2
     lda #$7000
     sta a:VMADDL
     lda a:tileStreamList+448
@@ -344,12 +344,12 @@ Sprite_StreamObject4EffectTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C1A46E
-@loc_C1A46B:
-    brl @loc_C1A576
-@loc_C1A46E:
+    bne @pieces5To6
+@toExtra4:
+    brl @extraTiles
+@pieces5To6:
     dex
-    beq @loc_C1A46B
+    beq @toExtra4
     lda #$7040
     sta a:VMADDL
     lda a:tileStreamList+464
@@ -385,12 +385,12 @@ Sprite_StreamObject4EffectTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C1A4C9
-@loc_C1A4C6:
-    brl @loc_C1A576
-@loc_C1A4C9:
+    bne @pieces7To8
+@toExtra6:
+    brl @extraTiles
+@pieces7To8:
     dex
-    beq @loc_C1A4C6
+    beq @toExtra6
     lda #$7080
     sta a:VMADDL
     lda a:tileStreamList+480
@@ -426,10 +426,10 @@ Sprite_StreamObject4EffectTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    beq @loc_C1A576
+    beq @extraTiles
     dex
-    beq @loc_C1A576
-@loc_C1A524:
+    beq @extraTiles
+@lastPiecePair:
     lda #$70C0
     sta a:VMADDL
     lda a:tileStreamList+496
@@ -464,15 +464,15 @@ Sprite_StreamObject4EffectTiles:
     sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
-@loc_C1A576:
+@extraTiles:
     lda f:actors+2189
     tax
-    beq @loc_C1A589
+    beq @done
     and #$FF00
     sta f:actors+2189
     ldx #$04
-    brl @loc_C1A524
-@loc_C1A589:
+    brl @lastPiecePair
+@done:
     pld
     rtl
 
@@ -480,9 +480,9 @@ Sprite_StreamObject4EffectTiles:
 Sprite_StreamObject5Tiles:
     lda f:actors+5*.sizeof(Actor)+Actor::framePieceCount
     tax
-    bne @loc_C1A595
+    bne @stream
     brl Sprite_StreamObject5EffectTiles
-@loc_C1A595:
+@stream:
     .a16
     lda #$6A00
     sta a:VMADDL
@@ -522,12 +522,12 @@ Sprite_StreamObject5Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C1A5F5
-@loc_C1A5F2:
+    bne @pieces3To4
+@toEffect2:
     brl Sprite_StreamObject5EffectTiles
-@loc_C1A5F5:
+@pieces3To4:
     dex
-    beq @loc_C1A5F2
+    beq @toEffect2
     lda #$6A40
     sta a:VMADDL
     lda a:tileStreamList+816
@@ -563,12 +563,12 @@ Sprite_StreamObject5Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C1A650
-@loc_C1A64D:
+    bne @pieces5To6
+@toEffect4:
     brl Sprite_StreamObject5EffectTiles
-@loc_C1A650:
+@pieces5To6:
     dex
-    beq @loc_C1A64D
+    beq @toEffect4
     lda #$6A80
     sta a:VMADDL
     lda a:tileStreamList+832
@@ -604,12 +604,12 @@ Sprite_StreamObject5Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C1A6AB
-@loc_C1A6A8:
+    bne @pieces7To8
+@toEffect6:
     brl Sprite_StreamObject5EffectTiles
-@loc_C1A6AB:
+@pieces7To8:
     dex
-    beq @loc_C1A6A8
+    beq @toEffect6
     lda #$6AC0
     sta a:VMADDL
     lda a:tileStreamList+848
@@ -645,12 +645,12 @@ Sprite_StreamObject5Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C1A706
-@loc_C1A703:
+    bne @pieces9To10
+@toEffect8:
     brl Sprite_StreamObject5EffectTiles
-@loc_C1A706:
+@pieces9To10:
     dex
-    beq @loc_C1A703
+    beq @toEffect8
     lda #$6C00
     sta a:VMADDL
     lda a:tileStreamList+864
@@ -686,12 +686,12 @@ Sprite_StreamObject5Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C1A761
-@loc_C1A75E:
+    bne @pieces11To12
+@toEffect10:
     brl Sprite_StreamObject5EffectTiles
-@loc_C1A761:
+@pieces11To12:
     dex
-    beq @loc_C1A75E
+    beq @toEffect10
     lda #$6C40
     sta a:VMADDL
     lda a:tileStreamList+880
@@ -730,9 +730,9 @@ Sprite_StreamObject5Tiles:
 Sprite_StreamObject5EffectTiles:
     lda f:actors+5*.sizeof(Actor)+Actor::effectPieceCount
     tax
-    bne @loc_C1A7C0
-    brl @loc_C1A97C
-@loc_C1A7C0:
+    bne @stream
+    brl @extraTiles
+@stream:
     .a16
     lda #$7200
     sta a:VMADDL
@@ -770,12 +770,12 @@ Sprite_StreamObject5EffectTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C1A819
-@loc_C1A816:
-    brl @loc_C1A97C
-@loc_C1A819:
+    bne @pieces3To4
+@toExtra2:
+    brl @extraTiles
+@pieces3To4:
     dex
-    beq @loc_C1A816
+    beq @toExtra2
     lda #$7240
     sta a:VMADDL
     lda a:tileStreamList+528
@@ -811,12 +811,12 @@ Sprite_StreamObject5EffectTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C1A874
-@loc_C1A871:
-    brl @loc_C1A97C
-@loc_C1A874:
+    bne @pieces5To6
+@toExtra4:
+    brl @extraTiles
+@pieces5To6:
     dex
-    beq @loc_C1A871
+    beq @toExtra4
     lda #$7280
     sta a:VMADDL
     lda a:tileStreamList+544
@@ -852,12 +852,12 @@ Sprite_StreamObject5EffectTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C1A8CF
-@loc_C1A8CC:
-    brl @loc_C1A97C
-@loc_C1A8CF:
+    bne @pieces7To8
+@toExtra6:
+    brl @extraTiles
+@pieces7To8:
     dex
-    beq @loc_C1A8CC
+    beq @toExtra6
     lda #$72C0
     sta a:VMADDL
     lda a:tileStreamList+560
@@ -893,10 +893,10 @@ Sprite_StreamObject5EffectTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    beq @loc_C1A97C
+    beq @extraTiles
     dex
-    beq @loc_C1A97C
-@loc_C1A92A:
+    beq @extraTiles
+@lastPiecePair:
     lda #$7400
     sta a:VMADDL
     lda a:tileStreamList+576
@@ -931,14 +931,14 @@ Sprite_StreamObject5EffectTiles:
     sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
-@loc_C1A97C:
+@extraTiles:
     lda f:actors+2701
     tax
-    beq @loc_C1A98F
+    beq @done
     and #$FF00
     sta f:actors+2701
     ldx #$04
-    brl @loc_C1A92A
-@loc_C1A98F:
+    brl @lastPiecePair
+@done:
     pld
     rtl

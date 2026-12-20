@@ -35,7 +35,11 @@
     controllerMask       .res 2
                          .res 2
     animKey              .res 2
-                         .res 1
+    .union
+        .struct    ; view aiSpawn
+            removeWhenOffscreen  .res 1
+        .endstruct
+    .endunion
     frameBank            .res 1
     entityOffset         .res 2
                          .res 3
@@ -44,10 +48,12 @@
     animStep             .res 1
     animStepActive       .res 1
     scriptedActionPending .res 1
-                         .res 1
+    offscreen            .res 1
     entityFlags          .res 1
     height               .res 1
-                         .res 4
+                         .res 1
+    colorCycle2Delay     .res 1
+                         .res 2
     returnTileFlag       .res 1
     triggerTile          .res 1
     groundTile           .res 1
@@ -73,13 +79,20 @@
     tileBank             .res 1
     framePieceCount      .res 1
     effectPieceCount     .res 1
-                         .res 3
+                         .res 1
+    effectTileWord       .res 2
     frameFlip            .res 1
     shadowSize           .res 1
-                         .res 1
+    frameTile            .res 1
     oamAttr              .res 1
     heldControllerMask   .res 1
-                         .res 51
+                         .res 3
+    .union
+        .struct    ; view frame
+            framePieces          .res 16
+        .endstruct
+    .endunion
+                         .res 32
     weaponBoxOffset      .res 2
     weaponBoxSize        .res 2
                          .res 4
@@ -99,7 +112,64 @@
     pendingSpellId       .res 1
     pendingSpellFlags    .res 1
     pendingSpellCaster   .res 2
-                         .res 50
+                         .res 2
+    .union
+        .struct
+            effectKind           .res 1
+            castFlags            .res 1
+                                 .res 6
+            effectX              .res 2
+            effectY              .res 2
+                                 .res 36
+        .endstruct
+        .struct
+            effectWork           .res 48
+        .endstruct
+        .struct    ; view missileChain
+                                 .res 14
+            chainSlot            .res 1
+                                 .res 5
+            chainStepTimer       .res 1
+        .endstruct
+        .struct    ; view missiles
+            missileSlots         .res 48
+        .endstruct
+        .struct    ; view numberPopup
+                                 .res 12
+            popupPhaseStep       .res 1
+            popupAmplitude       .res 1
+            popupPhase           .res 1
+            popupFadeTimer       .res 1
+        .endstruct
+        .struct    ; view onTarget
+                                 .res 12
+            effectSpeedX         .res 1
+            effectSpeedY         .res 1
+            effectMoveDelay      .res 1
+            effectMoveTimer      .res 1
+                                 .res 1
+            effectItemId         .res 1
+            savedZSpeed          .res 2
+            savedColorCycle2Hi   .res 2
+                                 .res 2
+            savedActionKind      .res 1
+            savedAnimCallActive  .res 1
+            savedAnimReturnPos   .res 2
+                                 .res 2
+            savedColorCycle2     .res 2
+                                 .res 4
+            savedSpeeds          .res 2
+        .endstruct
+        .struct    ; view pieceAnim
+                                 .res 4
+            pieceAnimFlags       .res 1
+            arcSourceOffset      .res 1
+            pieceAnimCount       .res 1
+            arcPiecesToAdd       .res 1
+                                 .res 14
+            arcRingIndex         .res 1
+        .endstruct
+    .endunion
     aiAction             .res 1
     aiActionArgs         .res 3
     aiScriptPos          .res 2
@@ -707,6 +777,42 @@
     scaleYStep           .res 2
     spinStep             .res 2
                          .res 322
+.endstruct
+
+.struct MissileSlot
+    kind                 .res 1
+                         .res 1
+    .union
+        .struct
+            heading              .res 1
+        .endstruct
+        .struct    ; view trail
+            trailBytesDelay      .res 1
+        .endstruct
+    .endunion
+    .union
+        .struct
+            speed                .res 1
+        .endstruct
+        .struct    ; view trail
+            trailBytes           .res 1
+        .endstruct
+    .endunion
+    delay                .res 1
+    maxSpeed             .res 1
+    target               .res 2
+    posX                 .res 2
+    posY                 .res 2
+    .union
+        .struct
+            fracX                .res 1
+            fracY                .res 1
+        .endstruct
+        .struct    ; view trail
+            trailOffset          .res 2
+        .endstruct
+    .endunion
+                         .res 2
 .endstruct
 
 .struct MsgRecord

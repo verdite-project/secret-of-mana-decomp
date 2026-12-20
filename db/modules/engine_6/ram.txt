@@ -51,3 +51,27 @@
 7E:0002 1 hudDigitTens         in=Hud_DrawNumber note=tens digit
 7E:0008 1 hudLeftAlign         in=Hud_DrawHpPair,Hud_DrawNumber note=bit 7: skip leading blanks and write them after the number instead (second number of the pair)
 7E:0009 1 hudBlanksSkipped     in=Hud_DrawHpPair,Hud_DrawNumber note=leading blanks skipped in left-align mode, written after the digits
+# --- Actor_ReadGroundTile (ctx3-a)
+7E:0000 2 groundColumn           in=C1:DF40-C1:DF4D note=xPos / 16, or-ed with the row offset into the tile map index
+7E:0000 2 groundTileNumber       in=C1:DF76-C1:DF96 note=tile number read from the layer's tile map; stored as groundTile
+7E:0004 3 groundMapPtr           in=Actor_ReadGroundTile note=long pointer to the layer's tile map (7F:0000 layer 1, 7F:4000 layer 2 from layerFlags bit 7)
+7E:0007 3 groundPropsPtr         in=Actor_ReadGroundTile note=long pointer to the layer's tile properties (layer1TileProps 7F:B800 / layer2TileProps 7F:BC00), 4 bytes per tile
+# --- Actor_LoadPaletteById (ctx3-a)
+7E:000C 1 paletteLoadId          in=Actor_LoadPaletteById note=palette number read at entry (C8:1000 + id * 30)
+7E:000A 2 paletteColoursLeft     in=Actor_LoadPaletteById note=colours left to copy (15)
+7E:000D 3 paletteSourcePtr       in=Actor_LoadPaletteById note=long pointer into Pal_Sprites for the copy
+# --- World_ExpandMode7Tiles (ctx3-a)
+7E:0000 3 m7PixelSource          in=World_ExpandMode7Tiles note=long pointer to the packed pixels (two 4-bit pixels a byte, bank $C6 from $0000); the page byte runs up to $20
+7E:0003 1 m7TileIndex            in=World_ExpandMode7Tiles note=tile being expanded (every 32 bytes): index of its colour offset in bgPaletteShadow
+7E:0004 1 m7TileColourBase       in=World_ExpandMode7Tiles note=colour offset of the tile (bgPaletteShadow byte), or-ed into each pixel written to VMDATAH
+# --- Event_Trigger (ctx3-a)
+7E:0000 2 triggerEventId         in=C1:E783-C1:E797 note=event number (below EVENT_ID_DOOR), tested against EVENT_ID_SECOND_BANK
+7E:0000 1 spotCellX              in=C1:E815-C1:E823,C1:E84D-C1:E85B note=x cell of the world-map spot (Map_SpotsC00 / Map_SpotsD00 byte 0); x16 = flightX
+7E:0001 1 spotCellY              in=C1:E815-C1:E823,C1:E84D-C1:E85B note=y cell of the spot (byte 1); x16 = flightY
+# --- Event_OpWalk (ctx3-a)
+7E:0000 1 walkOperand            in=Event_OpWalk note=script byte 2: bits 6-7 direction (0 up, $40 down, $80 right, $C0 left), bits 0-5 frames to walk (moveTimer); 0 frames = turn only
+7E:0001 1 walkSpeedMask          in=Event_OpWalk note=$FF, or 0 when the frame count is 0: and-ed into the speeds and the walk animation
+# --- Actor_LoadAnimFrameTiles (ctx3-a)
+7E:0000 3 animStepFramePtr       in=Actor_LoadAnimFrameTiles note=long pointer to the animList entry of animStep (bank $D1), then to the frame's entry in the type's frame table (bank frameBank)
+# --- AttackAnim_Choose (ctx3-a)
+7E:0000 2 attackAnimKey          in=C1:E429-C1:E471 note=offset added to the attack-animation record: target bits << 4, status kind << 2, the target's combatFlags bit 1, frameCounter bit 0

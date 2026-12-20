@@ -6,7 +6,9 @@ cut from the ROM as raw `.incbin` (the last table on this page). A codec claims 
 manifest `db/assets/<codec>.txt`; `python tools/build.py` runs each manifest's `!build` step,
 uses a built file only when its bytes equal the ROM range, and falls back to the ROM slice
 otherwise (`--strict-assets` makes a fallback an error). How manifests work:
-[docs/database.md](../database.md#asset-manifests-dbassetscodectxt).
+[docs/database.md](../database.md#asset-manifests-dbassetscodectxt). To build a game from
+*edited* assets (content and size may change) use `python tools/build.py --mod`:
+[docs/modding.md](../modding.md).
 
 Common commands (every codec has them; extra commands are listed per codec):
 

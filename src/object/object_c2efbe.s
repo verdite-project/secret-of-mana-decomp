@@ -188,5 +188,5 @@ Dragon_Record:
 Setup_PaletteRowData:
     .incbin "assets/setup/palettes.bin"
 
-data_C2FFDC:
+Unused_GreyRampColours:
     .incbin "assets/gfx/sprites/unused_colours_C2FFDC.bin"

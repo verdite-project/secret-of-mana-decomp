@@ -1,0 +1,6 @@
+# On the save screen (event op_1F $06): B saves into the slot under the cursor (slot 1 on an
+# empty battery), then the field comes back. Presses are held 6+ frames: the menu does not
+# see 3-frame presses.
+wait 60
+press B 8 120
+wait 200

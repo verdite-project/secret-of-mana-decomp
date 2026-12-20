@@ -143,7 +143,9 @@ C0:F9F1 head by the $02 flip bits) into the actor's piece buffer.
 C0:FB8F head Updates every object slot (Object_UpdateOne).
 C0:FBB0 head Updates one object: weapon trails, palette cycles, Effect_UpdateMotion, despawn test.
 C0:FBB0 head In: X = actor.
-C0:FC2E head Removes an object that went far off screen (+$32 set), else marks it on screen (+$43).
+C0:FC2E head When the map has many entities (10+, or 4+ when mapEntityMode bit 7) and no event holds the
+C0:FC2E head object: clears +$43, and if the object is more than 64 px off screen frees it when +$32 is
+C0:FC2E head set, else sets +$43 = 1 (off screen, kept).
 C0:FC8C head Field phase task (DB = $7E): animates object slots 3-5; when mapEntityMode bit 7 (only
 C0:FC8C head slots 3-5 exist) just slot 3, through Object_AnimateOne.
 C0:FCB5 head Field phase task: slots 6-8, or slot 4 alone when mapEntityMode bit 7.

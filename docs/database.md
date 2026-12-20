@@ -680,6 +680,26 @@ What `build.py` does with a manifest line:
 `--no-assets` ignores all manifests (every data range from the ROM): the quickest way to
 tell a codec problem from a database problem.
 
+### Modified builds: `--mod`
+
+```
+python tools/build.py --build-dir build/<agent>-mod --mod [--assets DIR]
+```
+
+The opposite of rule 1 above: the codec build steps run on the asset tree as it is (`assets/`,
+or `DIR`; the codecs read `SOM_ASSETS` and accept size changes under `SOM_MOD=1`, which
+`--mod` sets), every built file is used even when its content or size differs from the ROM,
+the SHA-1 is not compared, the SNES header checksum is recomputed, and a report lists the
+ranges that changed, their size change, where they ended up and the free space of each area
+touched. What follows a range that grew or shrank moves (the linker lays out each area in
+order) and every reference the database knows follows it; references *into* a changed range
+(`Label+N`, pointer fields, labels inside it) are written with the new offset. A size change
+in a `fixed` file or inside a `unit`, or growth beyond the free space of the area (free space
+at its end, then `$00`/`$FF` padding runs inside it), stops the build with a message naming
+the range, the area and the byte counts; no ROM is written then. A normal build (no `--mod`)
+never sees `SOM_ASSETS`/`SOM_MOD` and behaves as described above. The manual for modders,
+with what can grow and what cannot: [modding.md](modding.md).
+
 ## Build and check
 
 ### `python tools/build.py [--build-dir build/<name>]`
@@ -706,6 +726,8 @@ file and nearest label. Exit status is 0 only on `MATCH`.
 | `--jobs N` | assembler processes (default: CPU count) |
 | `-q` | print only the result line |
 | `--write-src` | also write the source tree to top-level `src/`. **Coordinator only**; a normal build never touches `src/`. |
+| `--mod` | modified build from the asset tree as it is, not compared with `baserom.sfc` ([Modified builds](#modified-builds---mod), [modding.md](modding.md)) |
+| `--assets DIR` | with `--mod`: the asset tree to build from (default `assets/`) |
 
 A build takes about 2 s (incremental; only files whose source changed are reassembled) and
 about 3-4 s from clean. If the assembler or linker reports an error the build prints it

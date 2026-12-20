@@ -52,22 +52,22 @@ Tile_FreeAreas:
     pha
     plb
     ldy a:.loword(tileAreas)
-    beq @loc_7E8059
+    beq @noAreas
     lda #$08
     sta z:$01
-@loc_7E8031:
+@areaLoop:
     ldx a:TileArea::ownerMap,y
-    beq @loc_7E803B
+    beq @freeVram
     phy
     jsr Mem_Free
     ply
-@loc_7E803B:
+@freeVram:
     lda a:TileArea::vramUnit,y
-    beq @loc_7E8045
+    beq @nextArea
     phy
     jsr Vram_FreeUnits
     ply
-@loc_7E8045:
+@nextArea:
     clc
     rep #$20
     .a16
@@ -77,10 +77,10 @@ Tile_FreeAreas:
     sep #$20
     .a8
     dec z:$01
-    bne @loc_7E8031
+    bne @areaLoop
     ldx a:.loword(tileAreas)
     jsr Mem_Free
-@loc_7E8059:
+@noAreas:
     plb
     pla
     pla
@@ -187,12 +187,12 @@ Tile_AllocArea:
     rep #$20
     .a16
     txa
-@loc_7E80E0:
+@sizeLoop:
     lsr a
-    bcs @loc_7E80E7
+    bcs @tilesSized
     asl z:$02
-    bra @loc_7E80E0
-@loc_7E80E7:
+    bra @sizeLoop
+@tilesSized:
     lda z:$02
     clc
     adc #$007F
@@ -221,13 +221,13 @@ Tile_AllocArea:
     lda z:$01
     and #$FC
     cmp #$80
-    beq @loc_7E8178
+    beq @layerObj
     cmp #$40
-    beq @loc_7E8167
+    beq @layerBg1
     cmp #$44
-    beq @loc_7E814E
+    beq @layerBg2
     cmp #$48
-    beq @loc_7E813D
+    beq @layerBg3
     lda z:$06
     asl a
     asl a
@@ -240,16 +240,16 @@ Tile_AllocArea:
     and #$0F
     ora z:$06
     sta a:PpuWriteNode::value,x
-    bra @loc_7E818C
-@loc_7E813D:
+    bra @queueRegister
+@layerBg3:
     lda #$0C
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     and #$F0
     ora z:$06
     sta a:PpuWriteNode::value,x
-    bra @loc_7E818C
-@loc_7E814E:
+    bra @queueRegister
+@layerBg2:
     lda z:$06
     asl a
     asl a
@@ -262,16 +262,16 @@ Tile_AllocArea:
     and #$0F
     ora z:$06
     sta a:PpuWriteNode::value,x
-    bra @loc_7E818C
-@loc_7E8167:
+    bra @queueRegister
+@layerBg1:
     lda #$0B
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     and #$F0
     ora z:$06
     sta a:PpuWriteNode::value,x
-    bra @loc_7E818C
-@loc_7E8178:
+    bra @queueRegister
+@layerObj:
     lda z:$06
     lsr a
     sta z:$06
@@ -281,7 +281,7 @@ Tile_AllocArea:
     and #$F8
     ora z:$06
     sta a:PpuWriteNode::value,x
-@loc_7E818C:
+@queueRegister:
     jsr Ppu_QueueWrite
     ldx z:$04
     lda a:TileArea::vramUnit,x
@@ -375,29 +375,29 @@ Tile_AllocTile:
     lda a:TileArea::unitCount,x
     and #$00FF
     xba
-@loc_7E820D:
+@shiftByDepth:
     lsr a
     dey
-    bne @loc_7E820D
+    bne @shiftByDepth
     clc
     adc z:$02
     sta z:$06
     ldx z:$04
     sep #$20
     .a8
-@loc_7E821A:
+@searchLoop:
     lda a:$0000,x
-    beq @loc_7E822F
+    beq @found
     inx
     cpx z:$06
-    bcc @loc_7E8226
+    bcc @checkWrapped
     ldx z:$02
-@loc_7E8226:
+@checkWrapped:
     cpx z:$04
-    bne @loc_7E821A
+    bne @searchLoop
     ldx #$FFFF
-    bra @loc_7E826B
-@loc_7E822F:
+    bra @return
+@found:
     stx z:$04
     jsr Task_GetCurrentId
     ldy z:$04
@@ -417,12 +417,12 @@ Tile_AllocTile:
     sta z:$04
     lda a:TileArea::depth,x
     cmp #$0003
-    beq @loc_7E825C
+    beq @addUnitBase
     lsr z:$04
     cmp #$0002
-    beq @loc_7E825C
+    beq @addUnitBase
     lsr z:$04
-@loc_7E825C:
+@addUnitBase:
     lda a:TileArea::vramUnit,x
     and #$00FF
     asl a
@@ -433,7 +433,7 @@ Tile_AllocTile:
     tax
     sep #$20
     .a8
-@loc_7E826B:
+@return:
     plb
     rep #$20
     .a16
@@ -487,12 +487,12 @@ Tile_FreeTile:
     lsr a
     lsr a
     dec z:$05
-    beq @loc_7E82BB
+    beq @addOwnerMap
     lsr a
     dec z:$05
-    beq @loc_7E82BB
+    beq @addOwnerMap
     lsr a
-@loc_7E82BB:
+@addOwnerMap:
     clc
     adc a:TileArea::ownerMap,x
     sta a:TileArea::nextTile,x
@@ -543,12 +543,12 @@ Tile_UploadTile:
     rep #$20
     .a16
     bit #$00FF
-    bne @loc_7E82FE
+    bne @typeNine
     lda #$0001
-    bra @loc_7E8301
-@loc_7E82FE:
+    bra @allocRequest
+@typeNine:
     lda #$0009
-@loc_7E8301:
+@allocRequest:
     jsr Dma_AllocRequest
     stx z:$06
     ldx z:$02
@@ -650,7 +650,7 @@ Pic_ReadColourComponent:
     .a8
     sta z:$01
     stz z:$02
-@loc_7E838D:
+@readLoop:
     phy
     jsr Huff_ReadValue
     ply
@@ -667,7 +667,7 @@ Pic_ReadColourComponent:
     sep #$20
     .a8
     dec z:$01
-    bne @loc_7E838D
+    bne @readLoop
     pla
     pla
     plp
@@ -812,29 +812,29 @@ Pic_SpreadOffset:
     .a8
     lda #$E8
     sta z:$01
-@loc_7E8463:
+@colourLoop:
     ldy #$0000
     ldx #$0003
-@loc_7E8469:
+@componentLoop:
     lda ($08),y
     clc
     adc ($06),y
     bit #$E0
-    bne @loc_7E848E
+    bne @nextColour
     sta ($04),y
     iny
     dex
-    bne @loc_7E8469
+    bne @componentLoop
     ldx z:$04
     jsr Pic_GetLookupIndex
     lda f:picColourLookup,x
-    bne @loc_7E848E
+    bne @nextColour
     lda #$F7
     sec
     sbc z:$01
     sta f:picColourLookup,x
     inc z:$02
-@loc_7E848E:
+@nextColour:
     rep #$20
     .a16
     lda z:$08
@@ -844,7 +844,7 @@ Pic_SpreadOffset:
     sep #$20
     .a8
     dec z:$01
-    bne @loc_7E8463
+    bne @colourLoop
     rep #$20
     .a16
     lda z:$02
@@ -872,20 +872,20 @@ Pic_FindOffset:
     sep #$20
     .a8
     stx z:$01
-@loc_7E84B9:
+@scanLoop:
     cpy z:$01
-    bcs @loc_7E84E2
+    bcs @notFound
     lda a:PicColour::red,y
     cmp a:PicColour::red,x
-    bne @loc_7E84D6
+    bne @nextEntry
     lda a:PicColour::green,y
     cmp a:PicColour::green,x
-    bne @loc_7E84D6
+    bne @nextEntry
     lda a:PicColour::blue,y
     sec
     sbc a:PicColour::blue,x
-    beq @loc_7E84E4
-@loc_7E84D6:
+    beq @storeResult
+@nextEntry:
     clc
     rep #$20
     .a16
@@ -894,10 +894,10 @@ Pic_FindOffset:
     tay
     sep #$20
     .a8
-    bra @loc_7E84B9
-@loc_7E84E2:
+    bra @scanLoop
+@notFound:
     lda #$01
-@loc_7E84E4:
+@storeResult:
     sta $02,s
     pla
     pla
@@ -929,47 +929,47 @@ Pic_SpreadOffsetSigns:
     sep #$20
     .a8
     lda #$00
-@loc_7E850A:
+@signLoop:
     sta z:$01
     ldy z:$06
     xba
     lda a:PicColour::red,y
     xba
     bit #$01
-    beq @loc_7E851C
+    beq @storeRed
     xba
     eor #$FF
     inc a
     xba
-@loc_7E851C:
+@storeRed:
     xba
     sta a:PicColour::red,x
     lda a:PicColour::green,y
     xba
     bit #$02
-    beq @loc_7E852D
+    beq @storeGreen
     xba
     eor #$FF
     inc a
     xba
-@loc_7E852D:
+@storeGreen:
     xba
     sta a:PicColour::green,x
     lda a:PicColour::blue,y
     xba
     bit #$04
-    beq @loc_7E853E
+    beq @storeBlue
     xba
     eor #$FF
     inc a
     xba
-@loc_7E853E:
+@storeBlue:
     xba
     sta a:PicColour::blue,x
     ldy z:$08
     jsr Pic_FindOffset
     cmp #$00
-    beq @loc_7E8560
+    beq @nextSign
     jsr Pic_SpreadOffset
     rep #$20
     .a16
@@ -983,11 +983,11 @@ Pic_SpreadOffsetSigns:
     tax
     sep #$20
     .a8
-@loc_7E8560:
+@nextSign:
     lda z:$01
     inc a
     cmp #$08
-    bcc @loc_7E850A
+    bcc @signLoop
     rep #$20
     .a16
     lda z:$02
@@ -1047,7 +1047,7 @@ Pic_SpreadOffsetRotations:
     ldy z:$08
     jsr Pic_FindOffset
     cmp #$00
-    beq @loc_7E85F7
+    beq @return
     jsr Pic_SpreadOffsetSigns
     rep #$20
     .a16
@@ -1074,7 +1074,7 @@ Pic_SpreadOffsetRotations:
     sta z:$02
     sep #$20
     .a8
-@loc_7E85F7:
+@return:
     rep #$20
     .a16
     lda z:$02
@@ -1141,7 +1141,7 @@ Pic_BuildLookup:
     sta z:$01
     ldx #$0000
     stz z:$03
-@loc_7E864B:
+@offsetLoop:
     stx z:$05
     ldy z:$07
     lda f:$7E59E0,x
@@ -1154,15 +1154,15 @@ Pic_BuildLookup:
     adc z:$03
     sta z:$03
     cmp #$8000
-    bcs @loc_7E8679
+    bcs @done
     lda z:$05
     clc
     adc #$0003
     tax
     dec z:$01
-    bne @loc_7E864B
+    bne @offsetLoop
     lda #$0000
-@loc_7E8679:
+@done:
     plb
     sta $07,s
     tsc
@@ -1203,7 +1203,7 @@ Pic_UploadPalette:
     lda #$00E8
     sta z:$01
     ldx a:.loword(picPalette)
-@loc_7E86AF:
+@packLoop:
     phx
     phy
     jsr Pic_PackColour
@@ -1216,7 +1216,7 @@ Pic_UploadPalette:
     adc #$0004
     tax
     dec z:$01
-    bne @loc_7E86AF
+    bne @packLoop
     lda #$000A
     jsr Dma_AllocRequest
     lda a:.loword(picPackedPalette)
@@ -1274,14 +1274,14 @@ Pic_FindNearestColour:
     lda #$E8
     sta z:$01
     ldy a:.loword(picPalette)
-@loc_7E8721:
+@colourLoop:
     lda a:PicColour::red,y
     sec
     sbc z:$07
-    bcs @loc_7E872C
+    bcs @squareRed
     eor #$FF
     inc a
-@loc_7E872C:
+@squareRed:
     sta z:$06
     rep #$20
     .a16
@@ -1304,10 +1304,10 @@ Pic_FindNearestColour:
     lda a:PicColour::green,y
     sec
     sbc z:$08
-    bcs @loc_7E8753
+    bcs @squareGreen
     eor #$FF
     inc a
-@loc_7E8753:
+@squareGreen:
     sta z:$06
     rep #$20
     .a16
@@ -1332,10 +1332,10 @@ Pic_FindNearestColour:
     lda a:PicColour::blue,y
     sec
     sbc z:$09
-    bcs @loc_7E877D
+    bcs @squareBlue
     eor #$FF
     inc a
-@loc_7E877D:
+@squareBlue:
     sta z:$06
     rep #$20
     .a16
@@ -1355,11 +1355,11 @@ Pic_FindNearestColour:
     clc
     adc z:$0A
     cmp z:$02
-    bcs @loc_7E87A2
+    bcs @nextColour
     sta z:$02
     lda z:$01
     sta z:$04
-@loc_7E87A2:
+@nextColour:
     clc
     tya
     adc #$0004
@@ -1367,9 +1367,9 @@ Pic_FindNearestColour:
     sep #$20
     .a8
     dec z:$01
-    beq @loc_7E87B1
-    jmp @loc_7E8721
-@loc_7E87B1:
+    beq @storeNearest
+    jmp @colourLoop
+@storeNearest:
     lda #$F7
     sec
     sbc z:$04
@@ -1401,9 +1401,9 @@ Pic_MapColour:
     txy
     jsr Pic_GetLookupIndex
     lda f:picColourLookup,x
-    bne @loc_7E87DC
+    bne @done
     jsr Pic_FindNearestColour
-@loc_7E87DC:
+@done:
     plp
     pld
     rts
@@ -1429,16 +1429,16 @@ View_Init:
     sta a:.loword(ram_7F0020)
     stz a:.loword(ram_7F0021)
     and #$80
-    beq @loc_7E87F9
+    beq @storeSecond
     dec a:.loword(ram_7F0021)
-@loc_7E87F9:
+@storeSecond:
     xba
     sta a:.loword(ram_7F001E)
     stz a:.loword(ram_7F001F)
     and #$80
-    beq @loc_7E8807
+    beq @storeSize
     dec a:.loword(ram_7F001F)
-@loc_7E8807:
+@storeSize:
     stx a:.loword(ram_7F0024)
     sty a:.loword(ram_7F0022)
     stz a:.loword(ram_7F0026)
@@ -1468,44 +1468,44 @@ Title_DrawTextLine:
     sep #$20
     .a8
     lda f:$7E59F8,x
-    beq @loc_7E8866
+    beq @listEnded
     sta z:$01
     sta z:$02
     lda #$60
-@loc_7E8835:
+@indentLoop:
     sta a:$0000,y
     iny
     iny
     dec z:$01
-    bne @loc_7E8835
-@loc_7E883E:
+    bne @indentLoop
+@charLoop:
     inx
     lda f:$7E59F8,x
-    beq @loc_7E8854
+    beq @lineEnded
     cmp #$20
-    bne @loc_7E884B
+    bne @putChar
     lda #$60
-@loc_7E884B:
+@putChar:
     sta a:$0000,y
     iny
     iny
     inc z:$02
-    bra @loc_7E883E
-@loc_7E8854:
+    bra @charLoop
+@lineEnded:
     inx
-@loc_7E8855:
+@padLoop:
     lda z:$02
     cmp #$20
-    bcs @loc_7E8869
+    bcs @return
     lda #$60
     sta a:$0000,y
     iny
     iny
     inc z:$02
-    bra @loc_7E8855
-@loc_7E8866:
+    bra @padLoop
+@listEnded:
     ldx #$0000
-@loc_7E8869:
+@return:
     pla
     pla
     plp
@@ -1888,10 +1888,10 @@ Title_WaitFramesWhilePaused:
     sep #$20
     .a8
     phx
-@loc_7E8B07:
+@waitUnpaused:
     jsr Joy_GetTapStatus
     and #$40
-    bne @loc_7E8B07
+    bne @waitUnpaused
     plx
     jsr Task_WaitMessage
     plp
@@ -1912,27 +1912,27 @@ Crawl_SetColourStep:
     stx z:$01
     lda f:$7E5DA0,x
     ldx a:.loword(titleGradientSlots+HdmaTableSlot::table)
-    beq @loc_7E8B2A
+    beq @secondTable
     sta a:$0004,x
-@loc_7E8B2A:
+@secondTable:
     ldx z:$01
     lda f:$7E5DE0,x
     ldx a:.loword(titleGradientSlots+$4+HdmaTableSlot::table)
-    beq @loc_7E8B38
+    beq @thirdTable
     sta a:$0004,x
-@loc_7E8B38:
+@thirdTable:
     ldx z:$01
     lda f:$7E5E20,x
     ldx a:.loword(titleGradientSlots+$8+HdmaTableSlot::table)
-    beq @loc_7E8B46
+    beq @fourthTable
     sta a:$0004,x
-@loc_7E8B46:
+@fourthTable:
     ldx z:$01
     lda f:$7E5E60,x
     ldx a:.loword(titleGradientSlots+$C+HdmaTableSlot::table)
-    beq @loc_7E8B54
+    beq @done
     sta a:$0004,x
-@loc_7E8B54:
+@done:
     ldx z:$01
     sep #$20
     .a8
@@ -1955,27 +1955,27 @@ Caption_SetColourStep:
     stx z:$01
     lda f:$7E5DA0,x
     ldx a:.loword(titleGradientSlots+HdmaTableSlot::table)
-    beq @loc_7E8B72
+    beq @secondTable
     sta a:$0007,x
-@loc_7E8B72:
+@secondTable:
     ldx z:$01
     lda f:$7E5DE0,x
     ldx a:.loword(titleGradientSlots+$4+HdmaTableSlot::table)
-    beq @loc_7E8B80
+    beq @thirdTable
     sta a:$0007,x
-@loc_7E8B80:
+@thirdTable:
     ldx z:$01
     lda f:$7E5E20,x
     ldx a:.loword(titleGradientSlots+$8+HdmaTableSlot::table)
-    beq @loc_7E8B8E
+    beq @fourthTable
     sta a:$0007,x
-@loc_7E8B8E:
+@fourthTable:
     ldx z:$01
     lda f:$7E5E60,x
     ldx a:.loword(titleGradientSlots+$C+HdmaTableSlot::table)
-    beq @loc_7E8B9C
+    beq @done
     sta a:$0007,x
-@loc_7E8B9C:
+@done:
     ldx z:$01
     sep #$20
     .a8
@@ -2007,37 +2007,37 @@ Crawl_ScrollLine:
     inc a
     sta a:.loword(crawlLineCount)
     cmp #$26
-    bcc @loc_7E8BD8
+    bcc @normalLine
     cmp #$2B
-    bcc @loc_7E8BF4
-    bne @loc_7E8BD8
-    jmp @loc_7E8C42
-@loc_7E8BC8:
+    bcc @fadeInLines
+    bne @normalLine
+    jmp @lastLine
+@openWindow:
     sep #$20
     ldx a:.loword(crawlWindowTable)
     lda #$FF
     sta a:$0003,x
     ldx a:.loword(crawlSubScreenTable)
     stz a:$0003,x
-@loc_7E8BD8:
+@normalLine:
     rep #$20
     .a16
     ldx #$0001
     jsr Title_WaitFramesWhilePaused
     lda #$FFF8
     sta a:.loword(crawlScrollFine)
-@loc_7E8BE6:
+@scrollLoop:
     ldx #$0008
     jsr Title_WaitFramesWhilePaused
     inc a:.loword(crawlScrollFine)
-    bne @loc_7E8BE6
-    jmp @loc_7E8C9D
-@loc_7E8BF4:
+    bne @scrollLoop
+    jmp @return
+@fadeInLines:
     rep #$20
     ldx a:.loword(titleGradientSlots+$4+HdmaTableSlot::table)
     lda a:$0004,x
     cmp f:$7E5E1E
-    beq @loc_7E8BC8
+    beq @openWindow
     lda z:$03
     clc
     adc #$0080
@@ -2051,7 +2051,7 @@ Crawl_ScrollLine:
     lda #$0020
     sta z:$01
     stz z:$05
-@loc_7E8C22:
+@fadeInLoop:
     ldx #$0002
     jsr Title_WaitFramesWhilePaused
     ldx z:$05
@@ -2062,13 +2062,13 @@ Crawl_ScrollLine:
     lda z:$01
     and #$0003
     dec a
-    bne @loc_7E8C3C
+    bne @nextFadeInStep
     inc a:.loword(crawlScrollFine)
-@loc_7E8C3C:
+@nextFadeInStep:
     dec z:$01
-    bne @loc_7E8C22
-    bra @loc_7E8C9D
-@loc_7E8C42:
+    bne @fadeInLoop
+    bra @return
+@lastLine:
     ldx a:.loword(crawlWindowTable)
     stz a:$0003,x
     ldx a:.loword(crawlSubScreenTable)
@@ -2089,7 +2089,7 @@ Crawl_ScrollLine:
     sta z:$01
     asl a
     sta z:$05
-@loc_7E8C72:
+@fadeOutLoop:
     ldx #$0002
     jsr Title_WaitFramesWhilePaused
     ldx z:$05
@@ -2100,18 +2100,18 @@ Crawl_ScrollLine:
     lda z:$01
     and #$0003
     dec a
-    bne @loc_7E8C8C
+    bne @nextFadeOutStep
     inc a:.loword(crawlScrollFine)
-@loc_7E8C8C:
+@nextFadeOutStep:
     dec z:$01
-    bne @loc_7E8C72
+    bne @fadeOutLoop
     lda z:$03
     clc
     adc #$0080
     tay
     ldx #$019E
     jsr Title_DrawTextLine
-@loc_7E8C9D:
+@return:
     tsc
     clc
     adc #$0006
@@ -2206,7 +2206,7 @@ Crawl_TaskMain:
     jsr Crawl_StartHdma
     ldx #$0000
     stx z:$04
-@loc_7E8D51:
+@lineLoop:
     lda z:$02
     clc
     adc #$0480
@@ -2229,7 +2229,7 @@ Crawl_TaskMain:
     ldx z:$02
     jsr Crawl_ScrollLine
     lda z:$04
-    bne @loc_7E8D51
+    bne @lineLoop
     ldx z:$02
     jsr Tmap_Upload
     jsr Crawl_StopHdma
@@ -2320,17 +2320,17 @@ Caption_TaskMain:
     .a8
     ldx #$01BE
     stx z:$08
-@loc_7E8E0F:
+@captionLoop:
     ldy z:$04
     jsr Title_DrawTextLine
     cpx #$0000
-    beq @loc_7E8E66
+    beq @finished
     stx z:$08
     ldx z:$02
     jsr Tmap_Upload
     lda #$1F
     sta z:$06
-@loc_7E8E24:
+@fadeInLoop:
     ldx #$0001
     jsr Title_WaitFramesWhilePaused
     lda #$20
@@ -2345,12 +2345,12 @@ Caption_TaskMain:
     sep #$20
     .a8
     dec z:$06
-    bne @loc_7E8E24
+    bne @fadeInLoop
     ldx #$00F0
     jsr Title_WaitFramesWhilePaused
     lda #$1F
     sta z:$06
-@loc_7E8E49:
+@fadeOutLoop:
     ldx #$0001
     jsr Title_WaitFramesWhilePaused
     lda z:$06
@@ -2364,10 +2364,10 @@ Caption_TaskMain:
     sep #$20
     .a8
     dec z:$06
-    bne @loc_7E8E49
+    bne @fadeOutLoop
     ldx z:$08
-    bne @loc_7E8E0F
-@loc_7E8E66:
+    bne @captionLoop
+@finished:
     ldx #$019E
     ldy z:$04
     jsr Title_DrawTextLine
@@ -2476,9 +2476,9 @@ Title_DrawPauseMarker:
     txy
     ldx #$01A2
     and #$00FF
-    bne @loc_7E8EFB
+    bne @drawLine
     ldx #$019E
-@loc_7E8EFB:
+@drawLine:
     clc
     tya
     adc #$03C0
@@ -2564,16 +2564,16 @@ Dma_AllocGroup:
     plb
     ldx a:.loword(dmaGroups)
     ldy #$0020
-@loc_7E8F76:
+@scanLoop:
     lda a:$0000,x
-    beq @loc_7E8F7E
+    beq @scanned
     dey
-    bne @loc_7E8F76
-@loc_7E8F7E:
+    bne @scanLoop
+@scanned:
     tya
-    beq @loc_7E8F84
+    beq @toGroupNumber
     inc a:$0000,x
-@loc_7E8F84:
+@toGroupNumber:
     sec
     sbc #$20
     eor #$FF
@@ -2597,16 +2597,16 @@ Dma_AllocHdmaChannel:
     .a8
     stx z:$01
     ldx #$0008
-@loc_7E8F9D:
+@scanLoop:
     lda a:.loword(hdmaChannelOwners-1),x
-    beq @loc_7E8FAF
+    beq @claimChannel
     dex
-    bne @loc_7E8F9D
+    bne @scanLoop
     ldx z:$01
     stz a:DmaRequest::type,x
     ldx #$0000
-    bra @loc_7E8FC2
-@loc_7E8FAF:
+    bra @return
+@claimChannel:
     phx
     jsr Task_GetCurrentId
     plx
@@ -2617,7 +2617,7 @@ Dma_AllocHdmaChannel:
     txa
     ldx z:$01
     sta a:DmaRequest::vmainOrChannel,x
-@loc_7E8FC2:
+@return:
     pla
     pla
     plp

@@ -22,7 +22,7 @@ sys.path.insert(0, HERE)
 import somlz  # noqa: E402
 
 ROM = os.path.join(ROOT, "baserom.sfc")
-ASSETS = os.path.join(ROOT, "assets", "lz")
+ASSETS = os.path.join(os.environ.get("SOM_ASSETS") or os.path.join(ROOT, "assets"), "lz")
 MANIFEST = os.path.join(ROOT, "db", "assets", "lz.txt")
 LABELS = {"boot_program": "BootProgram_Lz", "boot_data": "BootData_Lz"}
 

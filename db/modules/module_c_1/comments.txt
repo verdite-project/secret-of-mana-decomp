@@ -293,3 +293,5 @@ C0:7E95 head Shows message X (bank D9) in the one-line window and waits for the 
 C0:7E95 head   released and pressed again; then redraws the help line unless ringResultFlags bit 7.
 C0:7ED5 head Requests a help line redraw (ringFlags bit 2) and waits for the dialogue engine.
 C0:7EDF pre  C0:7EDF-8000: unreachable leftovers (fragments of Shop_RemoveSoldItem / Shop_ShowMessage).
+C0:640C head Word $18C0, the address of ringEntrySprites; LevelsPage_InitSprites loads it as its sprite list
+C0:640C head pointer (uiTemp2).

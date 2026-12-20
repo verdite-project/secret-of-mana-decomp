@@ -65,14 +65,14 @@ Map_CopySpritePalette:
     rep #$20
     .a16
     lda z:spritePaletteShift
-    beq @loc_C0C586
+    beq @setSource
     tya
     eor #$0080
     tay
-@loc_C0C586:
+@setSource:
     lda f:RDMPYL
     tax
-@loc_C0C58B:
+@copyLoop:
     lda f:Pal_Sprites,x
     sta a:spritePaletteShadow,y
     sta a:.loword(spritePaletteCopy),y
@@ -81,7 +81,7 @@ Map_CopySpritePalette:
     inx
     inx
     dec z:ram_7E0000
-    bne @loc_C0C58B
+    bne @copyLoop
     plx
     rts
 
@@ -96,132 +96,132 @@ Map_UpdateScrollRequests:
     ldx #$00
     txy
     lda z:drawnX1
-    bne @loc_C0C5BA
+    bne @x1Drawn
     lda z:cameraX1
     and #$FFF0
-    beq @loc_C0C5D6
+    beq @y1
     sta z:drawnX1
     cmp #$0010
-    beq @loc_C0C5D5
-    bne @loc_C0C5D4
-@loc_C0C5BA:
+    beq @x1Forward
+    bne @x1Back
+@x1Drawn:
     lda z:cameraX1
     and #$FFF0
-    bne @loc_C0C5CC
+    bne @x1Compare
     lda z:drawnX1
     stz z:drawnX1
     cmp #$0010
-    beq @loc_C0C5D4
-    bne @loc_C0C5D5
-@loc_C0C5CC:
+    beq @x1Back
+    bne @x1Forward
+@x1Compare:
     cmp z:drawnX1
-    beq @loc_C0C5D6
+    beq @y1
     sta z:drawnX1
-    bpl @loc_C0C5D5
-@loc_C0C5D4:
+    bpl @x1Forward
+@x1Back:
     inx
-@loc_C0C5D5:
+@x1Forward:
     inx
-@loc_C0C5D6:
+@y1:
     lda z:drawnY1
-    bne @loc_C0C5EA
+    bne @y1Drawn
     lda z:cameraY1
     and #$FFF0
-    beq @loc_C0C606
+    beq @layer2
     sta z:drawnY1
     cmp #$0010
-    beq @loc_C0C605
-    bne @loc_C0C604
-@loc_C0C5EA:
+    beq @y1Forward
+    bne @y1Back
+@y1Drawn:
     lda z:cameraY1
     and #$FFF0
-    bne @loc_C0C5FC
+    bne @y1Compare
     lda z:drawnY1
     stz z:drawnY1
     cmp #$0010
-    beq @loc_C0C604
-    bne @loc_C0C605
-@loc_C0C5FC:
+    beq @y1Back
+    bne @y1Forward
+@y1Compare:
     cmp z:drawnY1
-    beq @loc_C0C606
+    beq @layer2
     sta z:drawnY1
-    bpl @loc_C0C605
-@loc_C0C604:
+    bpl @y1Forward
+@y1Back:
     iny
-@loc_C0C605:
+@y1Forward:
     iny
-@loc_C0C606:
+@layer2:
     stx z:columnDrawRequest
     sty z:rowDrawRequest
     ldx z:layer2Present
-    beq @loc_C0C68C
+    beq @buildStrips
     ldx #$00
     txy
     lda z:drawnX2
-    bne @loc_C0C625
+    bne @x2Drawn
     lda z:cameraX2
     and #$FFF0
-    beq @loc_C0C641
+    beq @y2
     sta z:drawnX2
     cmp #$0010
-    beq @loc_C0C640
-    bne @loc_C0C63F
-@loc_C0C625:
+    beq @x2Forward
+    bne @x2Back
+@x2Drawn:
     lda z:cameraX2
     and #$FFF0
-    bne @loc_C0C637
+    bne @x2Compare
     lda z:drawnX2
     stz z:drawnX2
     cmp #$0010
-    beq @loc_C0C63F
-    bne @loc_C0C640
-@loc_C0C637:
+    beq @x2Back
+    bne @x2Forward
+@x2Compare:
     cmp z:drawnX2
-    beq @loc_C0C641
+    beq @y2
     sta z:drawnX2
-    bpl @loc_C0C640
-@loc_C0C63F:
+    bpl @x2Forward
+@x2Back:
     inx
-@loc_C0C640:
+@x2Forward:
     inx
-@loc_C0C641:
+@y2:
     lda z:drawnY2
-    bne @loc_C0C655
+    bne @y2Drawn
     lda z:cameraY2
     and #$FFF0
-    beq @loc_C0C671
+    beq @mergeLayer2
     sta z:drawnY2
     cmp #$0010
-    beq @loc_C0C670
-    bne @loc_C0C66F
-@loc_C0C655:
+    beq @y2Forward
+    bne @y2Back
+@y2Drawn:
     lda z:cameraY2
     and #$FFF0
-    bne @loc_C0C667
+    bne @y2Compare
     lda z:drawnY2
     stz z:drawnY2
     cmp #$0010
-    beq @loc_C0C66F
-    bne @loc_C0C670
-@loc_C0C667:
+    beq @y2Back
+    bne @y2Forward
+@y2Compare:
     cmp z:drawnY2
-    beq @loc_C0C671
+    beq @mergeLayer2
     sta z:drawnY2
-    bpl @loc_C0C670
-@loc_C0C66F:
+    bpl @y2Forward
+@y2Back:
     iny
-@loc_C0C670:
+@y2Forward:
     iny
-@loc_C0C671:
+@mergeLayer2:
     sep #$20
     .a8
     lda z:bgModeShadow
     bit #$04
-    beq @loc_C0C67E
+    beq @storeLayer2
     stz z:columnDrawRequest
     stz z:rowDrawRequest
     rts
-@loc_C0C67E:
+@storeLayer2:
     txa
     asl a
     asl a
@@ -232,7 +232,7 @@ Map_UpdateScrollRequests:
     asl a
     ora z:rowDrawRequest
     sta z:rowDrawRequest
-@loc_C0C68C:
+@buildStrips:
     jsr Map_BuildRequestedRows
     jmp Map_BuildRequestedColumns
 
@@ -252,7 +252,7 @@ Map_UploadTilemapStrips:
     lda #$81
     sta a:VMAIN
     lda z:columnDrawRequest
-    bpl @loc_C0C6D2
+    bpl @column2
     ldx #$D200
     stx a:A1TL7
     ldx z:column1Vram
@@ -268,9 +268,9 @@ Map_UploadTilemapStrips:
     sta a:DASL7
     lda #$80
     sta a:MDMAEN
-@loc_C0C6D2:
+@column2:
     bit z:columnDrawRequest
-    bvc @loc_C0C6FB
+    bvc @rows
     ldx #$D280
     stx a:A1TL7
     ldx z:column2Vram
@@ -286,12 +286,12 @@ Map_UploadTilemapStrips:
     sta a:DASL7
     lda #$80
     sta a:MDMAEN
-@loc_C0C6FB:
+@rows:
     stz z:columnDrawRequest
     lda #$80
     sta a:VMAIN
     lda z:rowDrawRequest
-    bpl @loc_C0C761
+    bpl @row2
     ldx #$D000
     stx a:A1TL7
     ldx z:row1Vram
@@ -332,9 +332,9 @@ Map_UploadTilemapStrips:
     .a8
     lda #$80
     sta a:MDMAEN
-@loc_C0C761:
+@row2:
     bit z:rowDrawRequest
-    bvc @loc_C0C7C0
+    bvc @done
     ldx #$D100
     stx a:A1TL7
     ldx z:row2Vram
@@ -375,7 +375,7 @@ Map_UploadTilemapStrips:
     .a8
     lda #$80
     sta a:MDMAEN
-@loc_C0C7C0:
+@done:
     stz z:rowDrawRequest
     rts
 
@@ -419,21 +419,21 @@ Map_BuildRowsInBank7F:
 Map_BuildRows:
     .a8
     and #$03
-    beq @loc_C0C7FE
+    beq @layer2
     cmp #$02
     rep #$20
     .a16
     lda #$0000
-    bcs @loc_C0C7F3
+    bcs @setOffset
     lda #$00F0
-@loc_C0C7F3:
+@setOffset:
     sta z:ram_7E0000
     jsr Map_BuildRowLayer1
     sep #$20
     .a8
     lda #$80
     tsb z:rowDrawRequest
-@loc_C0C7FE:
+@layer2:
     sep #$30
     .i8
     lda z:rowDrawRequest
@@ -445,9 +445,9 @@ Map_BuildRows:
     rep #$20
     .a16
     lda #$0000
-    bcs @loc_C0C814
+    bcs @setOffset2
     lda #$00F0
-@loc_C0C814:
+@setOffset2:
     sta z:ram_7E0000
     jsr Map_BuildRowLayer2
     sep #$20
@@ -476,23 +476,23 @@ Map_BuildPendingRow:
     sta z:pendingRowOffset
     bit z:pendingRowFlags
     lda z:pendingRowFlags
-    bvc @loc_C0C841
+    bvc @clearFlags
     eor #$40
     sta z:pendingRowFlags
-    bra @loc_C0C843
-@loc_C0C841:
+    bra @pickLayer
+@clearFlags:
     stz z:pendingRowFlags
-@loc_C0C843:
-    bmi @loc_C0C84E
+@pickLayer:
+    bmi @layer2
     lda #$80
     sta z:rowDrawRequest
     jsr Map_BuildRowLayer1
-    bra @loc_C0C855
-@loc_C0C84E:
+    bra @done
+@layer2:
     lda #$40
     sta z:rowDrawRequest
     jsr Map_BuildRowLayer2
-@loc_C0C855:
+@done:
     sep #$20
     plb
     rts
@@ -630,21 +630,21 @@ Map_BuildColumnsInBank7F:
 Map_BuildColumns:
     .a8
     and #$03
-    beq @loc_C0C923
+    beq @layer2
     cmp #$02
     rep #$20
     .a16
     lda #$0000
-    bcs @loc_C0C918
+    bcs @setOffset
     lda #$0100
-@loc_C0C918:
+@setOffset:
     sta z:ram_7E0000
     jsr Map_BuildColumnLayer1
     sep #$20
     .a8
     lda #$80
     tsb z:columnDrawRequest
-@loc_C0C923:
+@layer2:
     sep #$30
     .i8
     lda z:columnDrawRequest
@@ -656,9 +656,9 @@ Map_BuildColumns:
     rep #$20
     .a16
     lda #$0000
-    bcs @loc_C0C939
+    bcs @setOffset2
     lda #$0100
-@loc_C0C939:
+@setOffset2:
     sta z:ram_7E0000
     jsr Map_BuildColumnLayer2
     sep #$20
@@ -695,9 +695,9 @@ Map_BuildColumnLayer1:
     clc
     adc z:ram_7E0000
     cmp z:layer1PixelWidth
-    bcc @loc_C0C96D
+    bcc @columnIndex
     sbc z:layer1PixelWidth
-@loc_C0C96D:
+@columnIndex:
     lsr a
     lsr a
     lsr a
@@ -722,9 +722,9 @@ Map_BuildColumnLayer1:
     xba
     lsr a
     lda #$50
-    bcc @loc_C0C991
+    bcc @storeVramHigh
     lda #$54
-@loc_C0C991:
+@storeVramHigh:
     sta z:column1Vram+1
     lda #$10
     sta z:ram_7E0000
@@ -737,7 +737,7 @@ Map_BuildColumnLayer1:
     rep #$30
     .a16
     .i16
-@loc_C0C9A2:
+@cellLoop:
     lda (buildCellPtr)
     and #$00FF
     asl a
@@ -749,11 +749,11 @@ Map_BuildColumnLayer1:
     adc #$0080
     sta z:buildCellPtr
     dec z:ram_7E0004
-    bne @loc_C0C9BD
+    bne @copyMetatile
     lda z:layer1Origin
     ora z:buildColumn
     sta z:buildCellPtr
-@loc_C0C9BD:
+@copyMetatile:
     lda a:.loword(layer1Metatiles),y
     sta a:.loword(layer1ColumnTiles),x
     lda a:.loword(layer1Metatiles+2),y
@@ -767,11 +767,11 @@ Map_BuildColumnLayer1:
     inx
     inx
     cpx #$0040
-    bcc @loc_C0C9E1
+    bcc @nextCell
     ldx #$0000
-@loc_C0C9E1:
+@nextCell:
     dec z:ram_7E0000
-    bne @loc_C0C9A2
+    bne @cellLoop
     rts
 
 ; Far entry of Map_DrawFirstScreen (Screen_ReloadState).
@@ -800,10 +800,10 @@ Map_BuildLayers:
     lda #$4000
     sta z:layer2Origin
     ldx z:mapChangeFlags
-    bpl @loc_C0CA10
+    bpl @centreOnDoor
     jsl Camera_RestoreSaved
     bra Map_DrawFirstScreen
-@loc_C0CA10:
+@centreOnDoor:
     lda z:doorTargetX
     and #$007F
     asl a
@@ -812,26 +812,26 @@ Map_BuildLayers:
     asl a
     sec
     sbc #$0078
-    bpl @loc_C0CA21
+    bpl @storeCameraX
     adc z:layer1PixelWidth
-@loc_C0CA21:
+@storeCameraX:
     sta z:cameraX1
     pha
     and #$FFF0
     sta z:drawnX1
     pla
     ldx z:layer2Present
-    beq @loc_C0CA3D
-@loc_C0CA2E:
+    beq @cameraY
+@wrapX2:
     cmp z:layer2PixelWidth
-    bcc @loc_C0CA36
+    bcc @storeCameraX2
     sbc z:layer2PixelWidth
-    bra @loc_C0CA2E
-@loc_C0CA36:
+    bra @wrapX2
+@storeCameraX2:
     sta z:cameraX2
     and #$FFF0
     sta z:drawnX2
-@loc_C0CA3D:
+@cameraY:
     sep #$20
     .a8
     lda z:doorTargetY
@@ -846,9 +846,9 @@ Map_BuildLayers:
     asl a
     sec
     sbc #$0068
-    bpl @loc_C0CA55
+    bpl @storeCameraY
     adc z:layer1PixelHeight
-@loc_C0CA55:
+@storeCameraY:
     sta z:cameraY1
     pha
     and #$FFF0
@@ -856,12 +856,12 @@ Map_BuildLayers:
     pla
     ldx z:layer2Present
     beq Map_DrawFirstScreen
-@loc_C0CA62:
+@wrapY2:
     cmp z:layer2PixelHeight
-    bcc @loc_C0CA6A
+    bcc @storeCameraY2
     sbc z:layer2PixelHeight
-    bra @loc_C0CA62
-@loc_C0CA6A:
+    bra @wrapY2
+@storeCameraY2:
     sta z:cameraY2
     and #$FFF0
     sta z:drawnY2
@@ -890,13 +890,13 @@ Map_DrawFirstScreen:
     sta z:bg2ScrollY
     pha
     ldx #$10
-@loc_C0CA97:
+@rowLoop:
     phx
     ldx #$02
     ldy z:layer2Present
-    beq @loc_C0CAA0
+    beq @requestRows
     ldx #$0A
-@loc_C0CAA0:
+@requestRows:
     stx z:rowDrawRequest
     ldx #$00
     stx z:columnDrawRequest
@@ -906,7 +906,7 @@ Map_DrawFirstScreen:
     sep #$10
     plx
     dex
-    bne @loc_C0CA97
+    bne @rowLoop
     rep #$20
     sep #$10
     pla
@@ -930,9 +930,9 @@ Map_AdvanceDrawRow:
     clc
     adc #$0010
     cmp z:layer1PixelHeight
-    bcc @loc_C0CAD6
+    bcc @storeY1
     sbc z:layer1PixelHeight
-@loc_C0CAD6:
+@storeY1:
     sta z:cameraY1
     lda z:bg1ScrollY
     clc
@@ -941,22 +941,22 @@ Map_AdvanceDrawRow:
     sep #$20
     .a8
     lda z:layer2Present
-    beq @loc_C0CAFE
+    beq @done
     rep #$20
     .a16
     lda z:cameraY2
     clc
     adc #$0010
     cmp z:layer2PixelHeight
-    bcc @loc_C0CAF4
+    bcc @storeY2
     sbc z:layer2PixelHeight
-@loc_C0CAF4:
+@storeY2:
     sta z:cameraY2
     lda z:bg2ScrollY
     clc
     adc #$0010
     sta z:bg2ScrollY
-@loc_C0CAFE:
+@done:
     rts
 
 ; Far (event ops $0A and $41): saves $20-$2F, Map_RefreshLayers, restores.
@@ -972,22 +972,22 @@ Map_RefreshLayersFar:
     .i16
     php
     ldx #$000E
-@loc_C0CB0B:
+@saveLoop:
     lda z:ram_7E0020,x
     sta a:ram_7E05F0,x
     dex
     dex
-    bpl @loc_C0CB0B
+    bpl @saveLoop
     plp
     jsr Map_RefreshLayers
     rep #$30
     ldx #$000E
-@loc_C0CB1D:
+@restoreLoop:
     lda a:ram_7E05F0,x
     sta z:ram_7E0020,x
     dex
     dex
-    bpl @loc_C0CB1D
+    bpl @restoreLoop
     rtl
 
 ; Carry set: rebuilds the layers of the map; carry clear: draws one piece. Then
@@ -996,11 +996,11 @@ Map_RefreshLayersFar:
 Map_RefreshLayers:
     sep #$20
     .a8
-    bcc @loc_C0CB33
+    bcc @onePiece
     jsr Map_LoadFrames
     jsr Map_NumberTriggerTiles
     bra Map_DrawScreen
-@loc_C0CB33:
+@onePiece:
     phb
     lda #$7F
     pha
@@ -1028,13 +1028,13 @@ Map_DrawScreen:
     lda z:bg2ScrollY
     pha
     ldx #$10
-@loc_C0CB55:
+@rowLoop:
     phx
     ldx #$02
     ldy z:layer2Present
-    beq @loc_C0CB5E
+    beq @requestRows
     ldx #$0A
-@loc_C0CB5E:
+@requestRows:
     stx z:rowDrawRequest
     ldx #$00
     stx z:columnDrawRequest
@@ -1043,15 +1043,15 @@ Map_DrawScreen:
     .a8
     lda #NMI_REQUEST_WAIT
     tsb z:nmiRequest
-@loc_C0CB6D:
+@waitNmi:
     bit z:nmiRequest
-    bne @loc_C0CB6D
+    bne @waitNmi
     jsr Map_UploadTilemapStrips
     jsr Map_AdvanceDrawRow
     sep #$10
     plx
     dex
-    bne @loc_C0CB55
+    bne @rowLoop
     rep #$20
     .a16
     pla
@@ -1092,7 +1092,7 @@ Map_LoadFrames:
     lda #$7F
     pha
     plb
-@loc_C0CBAD:
+@frameLoop:
     jsr Map_LoadFrame
     rep #$30
     .a16
@@ -1102,7 +1102,7 @@ Map_LoadFrames:
     adc #$0005
     sta z:frameListPtr
     cmp z:frameListEnd
-    bcc @loc_C0CBAD
+    bcc @frameLoop
     sep #$30
     .a8
     .i8
@@ -1118,11 +1118,11 @@ Map_ClearStampTable:
     .i8
     ldx #$00
     txa
-@loc_C0CBC9:
+@clearLoop:
     sta a:.loword(stampTable),x
     inx
     inx
-    bne @loc_C0CBC9
+    bne @clearLoop
     rts
 
 ; One frame: layer marker, event flag range test, destination, Map_DrawPiece.
@@ -1137,13 +1137,13 @@ Map_LoadFrame:
     ldy #$00
     lda [frameListPtr],y
     cmp #$FE
-    bcc @loc_C0CC2C
+    bcc @frame
     inc z:frameListPtr
-    bne @loc_C0CBE8
+    bne @layerMarker
     inc z:frameListPtr+1
-@loc_C0CBE8:
+@layerMarker:
     cmp #$FF
-    beq @loc_C0CC08
+    beq @layer2Marker
     ldy #$03
     lda [frameListPtr],y
     lsr a
@@ -1162,8 +1162,8 @@ Map_LoadFrame:
     sep #$20
     .a8
     stz z:pieceRowAddr+1
-    bra @loc_C0CC28
-@loc_C0CC08:
+    bra @readFlag
+@layer2Marker:
     lda #$40
     sta z:pieceRowAddr+1
     ldy #$03
@@ -1185,34 +1185,34 @@ Map_LoadFrame:
     sep #$20
     .a8
     inc z:layer2Present
-@loc_C0CC28:
+@readFlag:
     ldy #$00
     lda [frameListPtr],y
-@loc_C0CC2C:
+@frame:
     tax
     lda f:eventFlags,x
-    sta z:ram_7E0000
+    sta z:frameFlagValue
     iny
     lda [frameListPtr],y
     pha
     and #$0F
-    sta z:ram_7E0001
+    sta z:frameFlagMax
     pla
     lsr a
     lsr a
     lsr a
     lsr a
-    sta z:ram_7E0002
-    lda z:ram_7E0000
-    cmp z:ram_7E0002
-    bcs @loc_C0CC49
-@loc_C0CC48:
+    sta z:frameFlagMin
+    lda z:frameFlagValue
+    cmp z:frameFlagMin
+    bcs @testMax
+@outOfRange:
     rts
-@loc_C0CC49:
-    cmp z:ram_7E0001
-    beq @loc_C0CC4F
-    bcs @loc_C0CC48
-@loc_C0CC4F:
+@testMax:
+    cmp z:frameFlagMax
+    beq @inRange
+    bcs @outOfRange
+@inRange:
     iny
     lda z:pieceRowAddr+1
     and #$40
@@ -1236,7 +1236,7 @@ Map_LoadFrame:
     ror z:pieceRowAddr
 
 ; Draws piece A (10 bits) into the current layer; the first piece sets the size.
-; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra @loc_C0CD4D.
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra @stampLoop.
 Map_DrawPiece:
     rep #$20
     .a16
@@ -1421,7 +1421,7 @@ Map_UnreachedRts:
     .byte $60
 
 ; Token decoder of the piece format (docs/formats/maps.md).
-; Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp @loc_C0CD9B.
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp @nextToken.
 Map_DecodePieceTokens:
     sep #$30
     .a8
@@ -1479,11 +1479,11 @@ Map_DecodePieceTokens:
     bne @tokenCopyAbove
     lda [pieceDataPtr]
     inc z:pieceDataPtr
-    bne @loc_C0CDEE
+    bne @haveCopyArg
     inc z:pieceDataPtr+1
-    bne @loc_C0CDEE
+    bne @haveCopyArg
     inc z:pieceDataPtr+2
-@loc_C0CDEE:
+@haveCopyArg:
     ldy z:pieceColumn
     pha
     and #$80
@@ -1523,11 +1523,11 @@ Map_DecodePieceTokens:
     sta z:pieceCopyDistance
     lda [pieceDataPtr]
     inc z:pieceDataPtr
-    bne @loc_C0CE36
+    bne @haveBackArg
     inc z:pieceDataPtr+1
-    bne @loc_C0CE36
+    bne @haveBackArg
     inc z:pieceDataPtr+2
-@loc_C0CE36:
+@haveBackArg:
     ldy z:pieceColumn
     cmp #$80
     rol z:pieceCopyDistance
@@ -1543,11 +1543,11 @@ Map_DecodePieceTokens:
     bne @tokenCountUp
     lda [pieceDataPtr]
     inc z:pieceDataPtr
-    bne @loc_C0CE5A
+    bne @haveCountArg
     inc z:pieceDataPtr+1
-    bne @loc_C0CE5A
+    bne @haveCountArg
     inc z:pieceDataPtr+2
-@loc_C0CE5A:
+@haveCountArg:
     ldy z:pieceColumn
     cmp #$80
     php
@@ -1587,7 +1587,7 @@ Map_DecodePieceTokens:
     dey
     lda (pieceRowAddr),y
     cpy #$80
-    bcc @loc_C0CEAE
+    bcc @haveRunStart
     tya
     clc
     adc z:pieceWidth
@@ -1601,16 +1601,16 @@ Map_DecodePieceTokens:
     sep #$20
     .a8
     lda (pieceSourceRow),y
-@loc_C0CEAE:
+@haveRunStart:
     ldy z:pieceColumn
     plp
-    bcs @loc_C0CEDC
-@loc_C0CEB3:
+    bcs @countDownLoop
+@countUpLoop:
     inc a
     sta (pieceRowAddr),y
     iny
     cpy z:pieceWidth
-    bcc @loc_C0CED4
+    bcc @nextCountUp
     pha
     tya
     sbc z:pieceWidth
@@ -1626,19 +1626,19 @@ Map_DecodePieceTokens:
     .a8
     pla
     dec z:pieceRowsLeft
-    bne @loc_C0CED4
+    bne @nextCountUp
     rts
-@loc_C0CED4:
+@nextCountUp:
     dex
-    bpl @loc_C0CEB3
+    bpl @countUpLoop
     sty z:pieceColumn
     jmp @nextToken
-@loc_C0CEDC:
+@countDownLoop:
     dec a
     sta (pieceRowAddr),y
     iny
     cpy z:pieceWidth
-    bcc @loc_C0CEFD
+    bcc @nextCountDown
     pha
     tya
     sbc z:pieceWidth
@@ -1654,11 +1654,11 @@ Map_DecodePieceTokens:
     .a8
     pla
     dec z:pieceRowsLeft
-    bne @loc_C0CEFD
+    bne @nextCountDown
     rts
-@loc_C0CEFD:
+@nextCountDown:
     dex
-    bpl @loc_C0CEDC
+    bpl @countDownLoop
     sty z:pieceColumn
     jmp @nextToken
 @copyFromAbove:
@@ -1667,7 +1667,7 @@ Map_DecodePieceTokens:
     sec
     adc z:pieceColumn
     cmp z:pieceWidth
-    bcs @loc_C0CF2C
+    bcs @copyWraps
     sta z:pieceColumn
     rep #$30
     .a16
@@ -1688,7 +1688,7 @@ Map_DecodePieceTokens:
     .i8
     ldy z:pieceColumn
     jmp @nextToken
-@loc_C0CF2C:
+@copyWraps:
     sbc z:pieceWidth
     sta z:pieceColumn
     eor #$FF
@@ -1709,7 +1709,7 @@ Map_DecodePieceTokens:
     tay
     lda z:pieceCopyCount
     and #$007F
-@loc_C0CF49:
+@copyRowLoop:
     mvn $7F0000,$7F0000
     lda z:pieceSourceRow
     clc
@@ -1723,14 +1723,14 @@ Map_DecodePieceTokens:
     .a8
     .i8
     dec z:pieceRowsLeft
-    bne @loc_C0CF63
+    bne @nextCopyRow
     rts
-@loc_C0CF63:
+@nextCopyRow:
     ldy z:pieceColumn
-    beq @loc_C0CF91
+    beq @copyDone
     tya
     cmp z:pieceWidth
-    bcc @loc_C0CF7E
+    bcc @copyRowTail
     sbc z:pieceWidth
     sta z:pieceColumn
     rep #$30
@@ -1741,8 +1741,8 @@ Map_DecodePieceTokens:
     lda z:pieceWidth
     and #$007F
     dec a
-    bra @loc_C0CF49
-@loc_C0CF7E:
+    bra @copyRowLoop
+@copyRowTail:
     rep #$30
     ldx z:pieceSourceRow
     ldy z:pieceRowAddr
@@ -1754,14 +1754,14 @@ Map_DecodePieceTokens:
     .a8
     .i8
     ldy z:pieceColumn
-@loc_C0CF91:
+@copyDone:
     jmp @nextToken
 @copyBack:
     lda z:pieceColumn
     sec
     sbc z:pieceCopyDistance
     sta z:pieceSourceColumn
-    bcs @loc_C0CFAD
+    bcs @copyBackLoop
     adc z:pieceWidth
     sta z:pieceSourceColumn
     rep #$20
@@ -1772,7 +1772,7 @@ Map_DecodePieceTokens:
     sta z:pieceSourceRow
     sep #$20
     .a8
-@loc_C0CFAD:
+@copyBackLoop:
     ldy z:pieceSourceColumn
     lda (pieceSourceRow),y
     ldy z:pieceColumn
@@ -1780,7 +1780,7 @@ Map_DecodePieceTokens:
     inc z:pieceSourceColumn
     lda z:pieceSourceColumn
     cmp z:pieceWidth
-    bcc @loc_C0CFCD
+    bcc @storeBackCell
     sbc z:pieceWidth
     sta z:pieceSourceColumn
     rep #$20
@@ -1791,11 +1791,11 @@ Map_DecodePieceTokens:
     sta z:pieceSourceRow
     sep #$20
     .a8
-@loc_C0CFCD:
+@storeBackCell:
     iny
     sty z:pieceColumn
     cpy z:pieceWidth
-    bcc @loc_C0CFEB
+    bcc @nextBackCell
     tya
     sbc z:pieceWidth
     tay
@@ -1809,11 +1809,11 @@ Map_DecodePieceTokens:
     sep #$20
     .a8
     dec z:pieceRowsLeft
-    bne @loc_C0CFEB
+    bne @nextBackCell
     rts
-@loc_C0CFEB:
+@nextBackCell:
     dex
-    bpl @loc_C0CFAD
+    bpl @copyBackLoop
     jmp @nextToken
 @repeatBack:
     lda z:pieceColumn
@@ -1821,7 +1821,7 @@ Map_DecodePieceTokens:
     sbc z:pieceCopyDistance
     tay
     lda (pieceRowAddr),y
-    bcs @loc_C0D00D
+    bcs @haveRepeatTile
     tya
     adc z:pieceWidth
     tay
@@ -1834,14 +1834,14 @@ Map_DecodePieceTokens:
     sep #$20
     .a8
     lda (pieceSourceRow),y
-@loc_C0D00D:
+@haveRepeatTile:
     sta z:pieceRepeatTile
     ldy z:pieceColumn
-@loc_C0D011:
+@repeatLoop:
     sta (pieceRowAddr),y
     iny
     cpy z:pieceWidth
-    bcc @loc_C0D02F
+    bcc @nextRepeat
     tya
     sbc z:pieceWidth
     tay
@@ -1854,13 +1854,13 @@ Map_DecodePieceTokens:
     sep #$20
     .a8
     dec z:pieceRowsLeft
-    bne @loc_C0D02D
+    bne @reloadRepeatTile
     rts
-@loc_C0D02D:
+@reloadRepeatTile:
     lda z:pieceRepeatTile
-@loc_C0D02F:
+@nextRepeat:
     dex
-    bpl @loc_C0D011
+    bpl @repeatLoop
     sty z:pieceColumn
     jmp @nextToken
 
@@ -1888,31 +1888,31 @@ Map_NumberTriggerTiles:
     ldx #$0000
     stx z:triggerCopyOffset
     txy
-@loc_C0D056:
+@layer1Cell:
     lda (triggerRowPtr),y
     and #$00FF
     asl a
     asl a
     tax
     lda a:.loword(layer1TileProps),x
-    bpl @loc_C0D067
+    bpl @nextLayer1Cell
     jsl Map_AddTriggerTileLayer1
-@loc_C0D067:
+@nextLayer1Cell:
     iny
     cpy z:triggerRowWidth
-    bcc @loc_C0D056
+    bcc @layer1Cell
     lda z:triggerRowPtr
     clc
     adc #$0080
     sta z:triggerRowPtr
     ldy #$0000
     dec z:triggerRowsLeft
-    bne @loc_C0D056
+    bne @layer1Cell
     sep #$30
     .a8
     .i8
     lda z:layer2Width
-    beq @loc_C0D0BE
+    beq @done
     lda z:layer2Width
     sta z:triggerRowWidth
     lda z:layer2Height
@@ -1927,27 +1927,27 @@ Map_NumberTriggerTiles:
     ldx #$0000
     stx z:triggerCopyOffset
     txy
-@loc_C0D099:
+@layer2Cell:
     lda (triggerRowPtr),y
     and #$00FF
     asl a
     asl a
     tax
     lda a:.loword(layer2TileProps),x
-    bpl @loc_C0D0AA
+    bpl @nextLayer2Cell
     jsl Map_AddTriggerTileLayer2
-@loc_C0D0AA:
+@nextLayer2Cell:
     iny
     cpy z:triggerRowWidth
-    bcc @loc_C0D099
+    bcc @layer2Cell
     lda z:triggerRowPtr
     clc
     adc #$0080
     sta z:triggerRowPtr
     ldy #$0000
     dec z:triggerRowsLeft
-    bne @loc_C0D099
-@loc_C0D0BE:
+    bne @layer2Cell
+@done:
     sep #$30
     .a8
     .i8
@@ -1965,9 +1965,9 @@ Map_BuildRowLayer2:
     clc
     adc z:ram_7E0000
     cmp z:layer2PixelHeight
-    bcc @loc_C0D0D1
+    bcc @rowAddress
     sbc z:layer2PixelHeight
-@loc_C0D0D1:
+@rowAddress:
     and #$07F0
     asl a
     asl a
@@ -2012,22 +2012,22 @@ Map_BuildRowLayer2:
     inc a
     sta z:row2LengthA
     xba
-    beq @loc_C0D119
+    beq @startRow
     lda #$04
     tsb z:row2Vram+1
-@loc_C0D119:
+@startRow:
     ldx #$00
-@loc_C0D11B:
+@cellLoop:
     sep #$30
     ldy z:ram_7E0004
     tya
     inc a
     sta z:ram_7E0004
     cmp z:layer2Width
-    bcc @loc_C0D12B
+    bcc @copyMetatile
     sbc z:layer2Width
     sta z:ram_7E0004
-@loc_C0D12B:
+@copyMetatile:
     lda (buildCellPtr),y
     rep #$30
     .a16
@@ -2050,7 +2050,7 @@ Map_BuildRowLayer2:
     inx
     inx
     cpx #$0044
-    bcc @loc_C0D11B
+    bcc @cellLoop
     rts
 
 ; Builds one layer 2 column in 7F:D280.
@@ -2081,9 +2081,9 @@ Map_BuildColumnLayer2:
     clc
     adc z:ram_7E0000
     cmp z:layer2PixelWidth
-    bcc @loc_C0D180
+    bcc @columnIndex
     sbc z:layer2PixelWidth
-@loc_C0D180:
+@columnIndex:
     lsr a
     lsr a
     lsr a
@@ -2108,9 +2108,9 @@ Map_BuildColumnLayer2:
     xba
     lsr a
     lda #$38
-    bcc @loc_C0D1A4
+    bcc @storeVramHigh
     lda #$3C
-@loc_C0D1A4:
+@storeVramHigh:
     sta z:column2Vram+1
     lda #$10
     sta z:ram_7E0000
@@ -2123,7 +2123,7 @@ Map_BuildColumnLayer2:
     rep #$30
     .a16
     .i16
-@loc_C0D1B5:
+@cellLoop:
     lda (buildCellPtr)
     and #$00FF
     asl a
@@ -2135,11 +2135,11 @@ Map_BuildColumnLayer2:
     adc #$0080
     sta z:buildCellPtr
     dec z:ram_7E0004
-    bne @loc_C0D1D0
+    bne @copyMetatile
     lda z:layer2Origin
     ora z:buildColumn
     sta z:buildCellPtr
-@loc_C0D1D0:
+@copyMetatile:
     lda a:.loword(layer2Metatiles),y
     sta a:.loword(layer2ColumnTiles),x
     lda a:.loword(layer2Metatiles+2),y
@@ -2153,11 +2153,11 @@ Map_BuildColumnLayer2:
     inx
     inx
     cpx #$0040
-    bcc @loc_C0D1F4
+    bcc @nextCell
     ldx #$0000
-@loc_C0D1F4:
+@nextCell:
     dec z:ram_7E0000
-    bne @loc_C0D1B5
+    bne @cellLoop
     rts
 
 ; Moves the camera by cameraStepX / cameraStepY (code at C0:DA81).

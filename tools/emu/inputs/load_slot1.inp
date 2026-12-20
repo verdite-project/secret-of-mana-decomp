@@ -1,0 +1,9 @@
+# Power-on with a battery file -> title -> Game Select -> "Game File" -> slot 1 -> the saved game.
+# On the Game Select screen the Select button (not the d-pad) moves between "New Game" and
+# "Game File"; B confirms. Use with run.py --sram FILE.srm or a jobs.py job with "sram".
+wait 1000            # logo, title
+press Start 6 400    # title -> Game Select
+press Select 10 80   # "New Game" -> "Game File"
+press B 8 200        # -> the slot list (slot 1 under the cursor)
+press B 8 200        # load slot 1
+wait 400             # the saved map fades in, party under control

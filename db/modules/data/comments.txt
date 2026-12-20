@@ -1,0 +1,23 @@
+# data: comments
+D8:FF16 head The discard entry's ring entry word, the word after RingMenu_Entries: appended to field armour
+D8:FF16 head rings by RingMenu_RotateToCursor, compared by RingMenu_SetCentre and RingMenu_MarkSelectedEntry.
+C8:0600 head 65 words: start of each generated tile animation's frames in TileAnim2_Frames. TileAnim2_Setup
+C8:0600 head reads entry n and entry n + 1 (the second read names C8:0602 directly, hence data_C80602).
+C9:FFE1 head Step handlers by creditsStep of the duplicate credits engine (CreditsDup_Update).
+C9:FFEF head Text code handlers of the duplicate credits engine (CreditsDup_PrintLine).
+CC:0B61 head Step handlers by creditsStep (Credits_Update): font, clear, print, scroll, scroll out, finish,
+CC:0B61 head Credits_LoadTiles.
+CC:0B6F head Handlers of the text codes $7C-$7F and of a glyph (Credits_PrintLine).
+C6:5700 head Sky layer columns, 16 bytes each: WorldMap_ScrollSky sets skyColumnSource = this + skyColumnIndex
+C6:5700 head * 16 (index 0-223, so C6:5700-64FF), WorldMap_UploadSkyColumns DMAs the column to VRAM. The misc
+C6:5700 head range Unused_C6Map1 (C6:5723) begins inside these rows, and Unused_C6Map0 is the second sky layer
+C6:5700 head (sky2ColumnSource); see docs/handoff/datanames.md.
+D8:FD60 head 8 words: offsets from here into the ring entry words, the last $FFFF (Icons_LoadEntryWords,
+D8:FD60 head RingMenu_LoadRingEntries, RingMenu_LoadSpiritEntries, RingMenu_LoadSettingEntries, RingMenu_AddEntry).
+D8:FD70 head 7 words: address of the 6-entry spell group of each spirit in the ring entry words (RingMenu_CollectEntries).
+D0:2A80 head 8 records of 4 bytes by spellSpirit: caster colour-set nibbles and piece table (Spell_StartEffect).
+D0:3A30 head 16 words, mostly 0 with single bits set, between the spell filler and Stats_MonsterDrops; no reader.
+D0:3CD0 head 256 words rising from 0 to $FFFF (0, 1, 2, ... up to steps of about 500); no reader.
+C7:C1C0 head LZ blob: 64 2bpp tiles, the text font of the title and of the staff roll (Credits_LoadFont).
+DC:E800 head LZ blob: 96 4bpp tiles of the title logo (title program).
+DC:F240 head LZ blob: 512 2bpp tiles of the title foliage overlay (title program).

@@ -8,7 +8,7 @@
 
 .export Setup_RunMapObjectsFar, Setup_UpdateObjectsFar, Setup_DrawObjectFar, Setup_UploadVramFar
 .export Setup_DrawAllFar, Setup_InitGameFar, Setup_RunPhase2Far, Setup_UpdateContactsFar
-.export Setup_FlagNumberObjectsFar, SetupObj_TakeHitReaction, sub_C2051C
+.export Setup_FlagNumberObjectsFar, SetupObj_TakeHitReaction, SetupObj_TakeEntityOffsetHigh
 .export SetupObj_FindStruckCharacter, SetupObj_BitMasks, SetupObj_GetTargetDistanceClass
 .export SetupObj_GetTargetDistance16, SetupObj_GetTargetDistance, SetupObj_GetDistanceTo
 .export SetupObj_GetDirection4ToTarget, SetupObj_GetDirection8ToTarget, SetupObj_GetAngleToTarget
@@ -768,12 +768,14 @@ SetupObj_TakeHitReaction:
     clc
     rts
 
-; Out: carry set if Actor byte +$35 (high byte of entityOffset) is non-zero, and the byte is cleared; carry clear
-; otherwise. In: X = record. No writer of the byte was found in the generated source (an entityOffset word store
-; sets it). The carry is used only by the action end test C2:36B8; Tropicallo_TestHit, Brambler_TestHit,
-; WallFaceEye_TestHit and LimeSlime_TestHit call it only to clear the byte (they ignore the carry and call
-; SetupObj_TakeHitReaction next). Left automatic: what sets the byte is not known (review-c).
-sub_C2051C:
+; Out: carry set if byte +$35 of the record (Actor: high byte of entityOffset; SetupObject: the byte
+; after hitReaction) is non-zero, and the byte is cleared; carry clear otherwise. In: X = record.
+; Used as an action end test (SetupObj_TestEntityOffsetHigh) and, ignoring the carry, by
+; Tropicallo_TestHit, Brambler_TestHit, WallFaceEye_TestHit and LimeSlime_TestHit before
+; SetupObj_TakeHitReaction. Named for the mechanism: no code sets the byte non-zero for a set-up object
+; (Setup init clears $34-$35 with a 16-bit stz; the only other writes are 8-bit hitReaction updates and
+; 16-bit read-modify-writes that keep it; no action script pokes $34/$35), so what it would signal is open.
+SetupObj_TakeEntityOffsetHigh:
     sep #$20
     .a8
     lda a:Actor::entityOffset+1,x
@@ -1639,14 +1641,14 @@ SetupObj_TestSlotAttackLevel:
     lda #$FFFF
     rts
 
-; Unreferenced: returns A = $FFFF (one of two identical stubs, C2:0A43). Left automatic: nothing to name.
-sub_C20A3F:
+; Unreferenced: returns A = $FFFF.
+Unused_SetupObj_ReturnMinusOne:
     .a16
     lda #$FFFF
     rts
 
-; Unreferenced: returns A = $FFFF (copy of C2:0A3F). Left automatic.
-sub_C20A43:
+; Unreferenced: returns A = $FFFF (copy of Unused_SetupObj_ReturnMinusOne).
+Unused_SetupObj_ReturnMinusOneB:
     .a16
     lda #$FFFF
     rts
@@ -2163,7 +2165,7 @@ SetupObj_Allocate:
 ; dialogue; then character offsets, combat, and the handler (SetupObj_CallHandler). Carry set
 ; from the handler frees the record, else SetupObj_PostUpdate.
 SetupObj_UpdateAll:
-    stz a:tileStreamList+617
+    stz a:setupObjectClearedWord
     sep #$20
     .a8
     lda a:fieldFramePhase

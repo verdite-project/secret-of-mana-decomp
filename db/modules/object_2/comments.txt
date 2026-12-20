@@ -358,9 +358,9 @@ C2:4F7D head Handler of Tropicallo's shot: screenY = mapY, TropicalloShot_States
 C2:4F8B head States of Tropicallo's shot.
 C2:4F91 head State 0: z = $80, slotState 1, sprite script $75, actionHandler C2:507D, speeds cleared, zSpeed $10,
 C2:4F91 head   shadow size 1, colour row 15 from the parent's spawnParam ($22 + 3n).
-C2:36B8 head Action end test (address in a script at C2:D81C): carry = sub_C2051C (Actor +$35 set, then cleared). Left automatic like sub_C2051C.
-C2:3E26 head Stray RTS between Mantis_ChooseAttackMetal and MantisProp_Update; nothing refers to it.
-C2:4411 head Stray RTS before Minotaur_OnDeath; nothing refers to it.
 C2:4535 head Spawns an object with handler C2:50BA (object_3, flags $2000) carrying self's spawnParam, params+4 = self.
 C2:4535 head   The child is the palette blinker TropicalloBlink_Update. No reference found (no static caller, its
 C2:4535 head   address is not in the bank $C2 data).
+C2:36B8 head Action end test (the `until` of the action script at C2:D81C): carry = SetupObj_TakeEntityOffsetHigh.
+C2:3E26 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
+C2:4411 head Lone RTS after the routine's last return; nothing branches, jumps or points here.

@@ -26,6 +26,7 @@ C2:D6CA +$80 ptr16 bank=C2  # setup codec label words
 C2:D802 +$2 ptr16 bank=C2  # setup codec label words
 C2:D808 +$2 ptr16 bank=C2  # setup codec label words
 C2:D80F +$2 ptr16 bank=C2  # setup codec label words
+C2:D81C +$2 ptr16 bank=C2  # setup codec label words
 C2:D831 +$2 ptr16 bank=C2  # setup codec label words
 C2:D845 +$2 ptr16 bank=C2  # setup codec label words
 C2:D85A +$2 ptr16 bank=C2  # setup codec label words

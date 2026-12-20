@@ -40,11 +40,6 @@ C2:0439 head VMAIN = 0) from 7F:BC00. 8-bit X/Y, DB = $00.
 # --- hits
 C2:0501 head Out: carry set if the object is dead (status bit 15) or a pending hit reaction (hitReaction
 C2:0501 head bit 0) was taken now (the bit is cleared). In: X = object.
-C2:051C head Out: carry set if Actor byte +$35 (high byte of entityOffset) is non-zero, and the byte is cleared; carry clear
-C2:051C head otherwise. In: X = record. No writer of the byte was found in the generated source (an entityOffset word store
-C2:051C head sets it). The carry is used only by the action end test C2:36B8; Tropicallo_TestHit, Brambler_TestHit,
-C2:051C head WallFaceEye_TestHit and LimeSlime_TestHit call it only to clear the byte (they ignore the carry and call
-C2:051C head SetupObj_TakeHitReaction next). Left automatic: what sets the byte is not known (review-c).
 C2:052E head If a character's weapon box hits the current object (SetupObj_FindCharacterStrike), marks the
 C2:052E head object in the character's struckMask and the character in the object's pendingHits; carry set.
 C2:055E head Out: carry set and z:$24 = the first character (0-2) whose weapon box overlaps the current
@@ -86,8 +81,6 @@ C2:09D6 head Unreferenced. Classifies the status word of actor slot A masked wit
 C2:09D6 head bits 0-6 -> 2, bits 7-8 -> 3, bits 10-12 -> 4, bits 13-14 -> 5 (first match), $FFFF if none or status = 0.
 C2:09D6 head In: A = slot (low byte), Y = mask (kept in ram_7E0295).
 C2:0A25 head Unreferenced. A = 0 if actor slot A has a non-zero attackLevel, else $FFFF. In: A = slot (low byte).
-C2:0A3F head Unreferenced: returns A = $FFFF (one of two identical stubs, C2:0A43). Left automatic: nothing to name.
-C2:0A43 head Unreferenced: returns A = $FFFF (copy of C2:0A3F). Left automatic.
 C2:0A47 head Steps the object by xSpeed then ySpeed; a step that hits the map or a character is undone,
 C2:0A47 head and unless A bit 0 is set the object is nudged along the other axis to slide round corners.
 C2:0A47 head In: X = object, A = flags (bit 0 = no slide).
@@ -298,7 +291,6 @@ C2:2293 head setupObjectType (Stub_Stats_InitActor), its palettes; then a map co
 C2:2309 head Loads the palette list Setup_PaletteLists[type - $54] ((row, id) byte pairs to $FF): row +
 C2:2309 head setupPaletteBase goes to the object's paletteRows. In: A = object type, X = object.
 C2:234B head Opcode: fills the frame map 7F:BC00 with $0300 words and BG2 map VRAM $3800 ($800 words).
-C2:2389 head Unreferenced RTS.
 C2:238A head Opcode: clears records 7-11 (7E:EC00-FC7F) and the busy bytes (7E:0E60, $200 bytes).
 C2:23DA head Opcode (record word): spawns the main object from an object record (C2:3438, object_2), then
 C2:23DA head Setup_InitMainObject.
@@ -334,3 +326,13 @@ C2:274C head palette id into the row and frees itself (carry set); otherwise run
 C2:274C head its state from SetupObj_PaletteTaskStates (or ...Alt when option bit 15 is set).
 C2:27CE head State routines of the palette task (they run on into object_2: C2:27F2 and up).
 C2:27E4 head State routines of the palette task with option bit 15 (C2:28FA and up).
+C2:051C head Out: carry set if byte +$35 of the record (Actor: high byte of entityOffset; SetupObject: the byte
+C2:051C head after hitReaction) is non-zero, and the byte is cleared; carry clear otherwise. In: X = record.
+C2:051C head Used as an action end test (SetupObj_TestEntityOffsetHigh) and, ignoring the carry, by
+C2:051C head Tropicallo_TestHit, Brambler_TestHit, WallFaceEye_TestHit and LimeSlime_TestHit before
+C2:051C head SetupObj_TakeHitReaction. Named for the mechanism: no code sets the byte non-zero for a set-up object
+C2:051C head (Setup init clears $34-$35 with a 16-bit stz; the only other writes are 8-bit hitReaction updates and
+C2:051C head 16-bit read-modify-writes that keep it; no action script pokes $34/$35), so what it would signal is open.
+C2:2389 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
+C2:0A3F head Unreferenced: returns A = $FFFF.
+C2:0A43 head Unreferenced: returns A = $FFFF (copy of Unused_SetupObj_ReturnMinusOne).

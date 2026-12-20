@@ -6,7 +6,7 @@
 
 .segment "BANK_00_2"
 
-.export data_C0FFFC
+.export Header_ResetVector
 
     .incbin "rom/C0FFB0.bin"
     ; native-mode vectors: unused, unused, COP, BRK, ABORT
@@ -17,6 +17,7 @@
     ; emulation-mode vectors: unused, unused, COP, unused, ABORT, NMI
     .res 12, $00
 
-data_C0FFFC:
+; Emulation-mode RESET vector. Joy_Update's soft reset pushes it minus 1 and returns into it with RTL.
+Header_ResetVector:
     .addr .loword(Reset_Entry)          ; RESET
     .res 2, $FF                         ; IRQ/BRK

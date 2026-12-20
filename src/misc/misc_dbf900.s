@@ -8,7 +8,7 @@
 
 .export Vram_UploadTileBlocks, loc_DBF91B, loc_DBF93C, loc_DBF95B, loc_DBF97C, loc_DBF99A
 
-; Uploads 16x16 tile blocks to VRAM, called once by sub_C2019E (C2:01DB): for each of
+; Uploads 16x16 tile blocks to VRAM, called once by Setup_RunPhase2 (C2:01DB): for each of
 ; the $4D bytes of 7E:0F55 without bit 7, Vram_UploadTileBlock with the byte as source
 ; cell and its index as destination. DMA channels 6 and 7, DB = 0. JSL; returns 16-bit.
 Vram_UploadTileBlocks:
@@ -31,18 +31,18 @@ loc_DBF91B:
     stx a:A1B7
     .i8
     ldx #$00
-@loc_DBF920:
+@cellLoop:
     lda f:$7E0000+cellSlotTiles,x
-    bmi @loc_DBF92E
+    bmi @nextCell
     sta z:<tileBlockSourceCell
     txa
     phx
     jsr Vram_UploadTileBlock
     plx
-@loc_DBF92E:
+@nextCell:
     inx
     cpx #$4D
-    bne @loc_DBF920
+    bne @cellLoop
     rep #$30
     .a16
     .i16
@@ -74,10 +74,10 @@ loc_DBF93C:
     asl a
     asl a
     cmp #$2000
-    bcc @loc_DBF95A
+    bcc @addSheetBase
     clc
     adc #$2000
-@loc_DBF95A:
+@addSheetBase:
     clc
 
 loc_DBF95B:

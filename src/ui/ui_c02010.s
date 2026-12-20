@@ -32,36 +32,36 @@ Menu_LoadSpriteTiles:
     .a16
     ldx #$0000
     ldy #$0002
-@loc_C02023:
+@nextTile:
     phy
     ldy #$0008
-@loc_C02027:
-    lda f:data_D2D880+432,x
+@copyPlanes:
+    lda f:Gfx_MenuFrameTiles+432,x
     sta a:VMDATAL
     inx
     inx
     dey
-    bne @loc_C02027
+    bne @copyPlanes
     ldy #$0008
-@loc_C02036:
+@zeroPlanes:
     stz a:VMDATAL
     dey
-    bne @loc_C02036
+    bne @zeroPlanes
     ply
     dey
-    bne @loc_C02023
+    bne @nextTile
     sep #$20
     .a8
     lda #$81
     sta a:CGADD
     ldy #$0006
     ldx #$0030
-@loc_C0204D:
-    lda f:data_D2DBC0,x
+@copyColour:
+    lda f:Pal_MenuColourSets,x
     sta a:CGDATA
     inx
     dey
-    bne @loc_C0204D
+    bne @copyColour
     plb
     rts
 
@@ -72,9 +72,9 @@ Menu_CopyTileStrip:
     .a8
     lda #$04
     sta a:.loword(uiLoopCount)
-@loc_C02062:
+@nextRow:
     lda #$08
-@loc_C02064:
+@copyByte:
     xba
     lda f:Menu_Layouts+763,x
     sta a:.loword(menuTilemap),y
@@ -82,7 +82,7 @@ Menu_CopyTileStrip:
     iny
     xba
     dec a
-    bne @loc_C02064
+    bne @copyByte
     rep #$20
     .a16
     tya
@@ -92,7 +92,7 @@ Menu_CopyTileStrip:
     sep #$20
     .a8
     dec a:.loword(uiLoopCount)
-    bne @loc_C02062
+    bne @nextRow
     rts
 
 ; Window-edit state: uploads the preview window tiles ($120 bytes to VRAM $61F0) and its
@@ -131,7 +131,7 @@ Menu_Nmi:
     inc a
     sta a:.loword(menuNmiCount)
     and #$03
-    bne @loc_C020DE
+    bne @return
     lda a:.loword(menuScroll)
     inc a
     sta a:.loword(menuScroll)
@@ -143,7 +143,7 @@ Menu_Nmi:
     sta f:BG1VOFS
     lda #$00
     sta f:BG1VOFS
-@loc_C020DE:
+@return:
     plp
     pla
     plb
@@ -155,9 +155,9 @@ Menu_Nmi:
 ; extra colours of modes 4/5 (A = menu mode), then DMAs 64 colours to CGRAM 0.
 Menu_LoadPalette:
     pha
-    lda f:data_C7FBE0
+    lda f:Pal_Menu
     sta a:.loword(menuTilemap)
-    lda f:data_C7FBE0+1
+    lda f:Pal_Menu+1
     sta a:.loword(menuTilemap+1)
     .i16
     ldx #$0000
@@ -165,21 +165,21 @@ Menu_LoadPalette:
     .a8
     lda #$0A
     sta a:.loword(uiTemp)
-@loc_C020FE:
+@nextSet:
     lda #$06
-@loc_C02100:
+@copyByte:
     xba
-    lda f:data_D2DBC0,x
+    lda f:Pal_MenuColourSets,x
     sta a:.loword(menuTilemap),y
     inx
     iny
     xba
     dec a
-    bne @loc_C02100
+    bne @copyByte
     iny
     iny
     dec a:.loword(uiTemp)
-    bne @loc_C020FE
+    bne @nextSet
     pla
     jsr Menu_LoadModeColours
     lda #$00
@@ -195,39 +195,39 @@ Menu_LoadPalette:
 Menu_LoadModeColours:
     .a8
     cmp #$04
-    beq @loc_C02137
+    beq @copySets
     cmp #$05
-    bne @loc_C02168
-@loc_C02137:
+    bne @done
+@copySets:
     .i16
     ldx #$000C
     ldy #$0002
     lda #$06
     phy
-@loc_C02140:
+@copyFirstSet:
     xba
-    lda f:data_D2DBC0,x
+    lda f:Pal_MenuColourSets,x
     sta a:.loword(menuTilemap+24),y
     sta a:.loword(menuTilemap+40),y
     inx
     iny
     xba
     dec a
-    bne @loc_C02140
+    bne @copyFirstSet
     ply
     ldx #$0024
     lda #$06
-@loc_C02157:
+@copySecondSet:
     xba
-    lda f:data_D2DBC0,x
+    lda f:Pal_MenuColourSets,x
     sta a:.loword(menuTilemap+16),y
     sta a:.loword(menuTilemap+32),y
     inx
     iny
     xba
     dec a
-    bne @loc_C02157
-@loc_C02168:
+    bne @copySecondSet
+@done:
     rts
 
 ; Widens the $1C x 16 bytes at menuTilemap into uiTileStaging, every pixel doubled
@@ -239,13 +239,13 @@ Menu_WidenTiles:
     .a8
     lda #$1C
     sta a:.loword(uiLoopCount2)
-@loc_C02174:
+@nextTile:
     lda #$10
     sta a:.loword(uiTemp)
-@loc_C02179:
+@nextByte:
     jsr Menu_WidenByte
     dec a:.loword(uiTemp)
-    bne @loc_C02179
+    bne @nextByte
     rep #$20
     .a16
     txa
@@ -255,7 +255,7 @@ Menu_WidenTiles:
     sep #$20
     .a8
     dec a:.loword(uiLoopCount2)
-    bne @loc_C02174
+    bne @nextTile
     rts
 
 ; Widens one byte (Menu_WidenTiles). Out: X += 1, Y += 1.
@@ -267,7 +267,7 @@ Menu_WidenByte:
     xba
     .a8
     lda #$04
-@loc_C0219E:
+@widenHigh:
     xba
     lsr a
     php
@@ -276,9 +276,9 @@ Menu_WidenByte:
     ror a:.loword(menuTilemap+1040),x
     xba
     dec a
-    bne @loc_C0219E
+    bne @widenHigh
     lda #$04
-@loc_C021AE:
+@widenLow:
     xba
     lsr a
     php
@@ -287,7 +287,7 @@ Menu_WidenByte:
     ror a:.loword(menuTilemap+1024),x
     xba
     dec a
-    bne @loc_C021AE
+    bne @widenLow
     inx
     rts
 
@@ -298,18 +298,18 @@ Menu_CopyFrameTiles:
     .a8
     lda #$1C
     sta a:.loword(uiTemp)
-@loc_C021C6:
+@nextTile:
     lda #$10
-@loc_C021C8:
+@copyByte:
     xba
-    lda f:data_D2D880,x
+    lda f:Gfx_MenuFrameTiles,x
     sta a:.loword(menuTilemap),x
     inx
     xba
     dec a
-    bne @loc_C021C8
+    bne @copyByte
     dec a:.loword(uiTemp)
-    bne @loc_C021C6
+    bne @nextTile
     rts
 
 ; Draws the whole screen of menuState: label text, help text, layout, uploads it.
@@ -319,8 +319,8 @@ Menu_DrawScreen:
     lda a:.loword(menuState)
     .a8
     cmp #MENU_STATE_NAMING
-    bne @loc_C021E8
-@loc_C021E8:
+    bne @drawHelp
+@drawHelp:
     jsr Menu_DrawHelpText
     lda #$02
     bit a:.loword(menuModeFlags)
@@ -335,21 +335,21 @@ Menu_RedrawLayout:
     lda a:.loword(menuState)
     .a8
     cmp #MENU_STATE_WINDOW_EDIT
-    bne @loc_C02207
+    bne @drawTiles
     jsl WindowEdit_DrawPreview
-@loc_C02207:
+@drawTiles:
     .i16
     ldx #$2050
     stx a:.loword(uiTemp3)
     jsr Menu_DrawLayoutTiles
     lda a:.loword(menuState)
     cmp #MENU_STATE_STATUS
-    bne @loc_C0221D
+    bne @drawWidgets
     ldx #$2184
     stx a:.loword(uiTemp3)
-@loc_C0221D:
+@drawWidgets:
     jsr Menu_DrawLayoutWidgets
-    jsr sub_C02985
+    jsr WeaponLevels_FillTopStrip
     jsr Menu_UploadTilemap
     rts
 
@@ -423,9 +423,9 @@ Menu_DrawHelpText:
     lda a:.loword(menuHelpText)
     and #$00FF
     cmp #$00FF
-    bne @loc_C022AF
+    bne @loadText
     jmp @done
-@loc_C022AF:
+@loadText:
     sta a:.loword(uiScratch)
     asl a
     clc
@@ -496,10 +496,10 @@ Menu_DrawHelpText:
     inc a:.loword(loopRows)
     lda a:.loword(loopRows)
     cmp #$10
-    bne @loc_C0234A
+    bne @checkEnd
     lda #$10
     trb a:.loword(menuFlags)
-@loc_C0234A:
+@checkEnd:
     lda a:.loword(menuModeFlags)
     bit #$01
     beq @nextLine
@@ -526,7 +526,7 @@ Menu_ConvertGlyphsTo2bpp:
     .a8
     lda #$20
     sta a:.loword(uiLoopCount2)
-@loc_C02371:
+@nextGlyph:
     jsr Menu_ConvertGlyphRows
     jsr Menu_ConvertGlyphRows
     rep #$20
@@ -538,7 +538,7 @@ Menu_ConvertGlyphsTo2bpp:
     sep #$20
     .a8
     dec a:.loword(uiLoopCount2)
-    bne @loc_C02371
+    bne @nextGlyph
     rts
 
 ; Converts 6 glyph rows at Y to the two tiles of a cell at X.
@@ -546,7 +546,7 @@ Menu_ConvertGlyphRows:
     jsr Menu_ClearGlyphPadding
     .a8
     lda #$06
-@loc_C0238C:
+@copyRow:
     xba
     lda a:.loword(menuTilemap),y
     sta a:.loword(menuTilemap+1024),x
@@ -559,7 +559,7 @@ Menu_ConvertGlyphRows:
     inx
     xba
     dec a
-    bne @loc_C0238C
+    bne @copyRow
     iny
     iny
     iny
@@ -572,12 +572,12 @@ Menu_ConvertGlyphRows:
 Menu_ClearGlyphPadding:
     .a8
     lda #$04
-@loc_C023AF:
+@clearByte:
     stz a:.loword(menuTilemap+1024),x
     stz a:.loword(menuTilemap+1068),x
     inx
     dec a
-    bne @loc_C023AF
+    bne @clearByte
     rts
 
 ; DMA uiTileStaging -> VRAM textVramAddr, uiDmaSize bytes.
@@ -611,7 +611,7 @@ Menu_DrawLayoutTiles:
     lda #$20
     xba
     lda a:$0000,y
-    beq @loc_C02401
+    beq @runs
     iny
     ldx a:$0000,y
     iny
@@ -624,11 +624,11 @@ Menu_DrawLayoutTiles:
     sta f:menuTilemap+1,x
     sta f:menuTilemap+65,x
     bra @nextSingle
-@loc_C02401:
+@runs:
     iny
 @nextRun:
     lda a:$0000,y
-    beq @loc_C02434
+    beq @setWidgetBase
     iny
     xba
     lda a:$0000,y
@@ -637,7 +637,7 @@ Menu_DrawLayoutTiles:
     iny
     iny
     xba
-@loc_C02413:
+@putRunTile:
     xba
     sta f:menuTilemap,x
     inc a
@@ -654,16 +654,16 @@ Menu_DrawLayoutTiles:
     inx
     xba
     dec a
-    bne @loc_C02413
+    bne @putRunTile
     bra @nextRun
-@loc_C02434:
+@setWidgetBase:
     plb
     ora #$20
     xba
     cmp #$20
-    bne @loc_C0243E
+    bne @storeBase
     lda #$50
-@loc_C0243E:
+@storeBase:
     tax
     stx a:.loword(uiTemp3)
     rts
@@ -687,31 +687,31 @@ Menu_DrawLayoutWidgets:
     lda #$00
     xba
     lda a:$0000,y
-    beq @loc_C0248D
+    beq @done
     iny
     pha
     and #$80
-    beq @loc_C02472
+    beq @checkRecord
     lda #$18
     ora f:menuFlags
     sta f:menuFlags
-@loc_C02472:
+@checkRecord:
     pla
     bit #$40
-    beq @loc_C02483
+    beq @callHandler
     pha
     lda #$20
     ora f:menuFlags
     sta f:menuFlags
     pla
-@loc_C02483:
+@callHandler:
     and #$1F
     dec a
     asl a
     tax
     jsr (.loword(Menu_WidgetHandlers),x)
     bra @nextWidget
-@loc_C0248D:
+@done:
     plb
     rts
 
@@ -738,7 +738,7 @@ Menu_WidgetFrame:
     sty a:.loword(windowHeight)
     lda a:.loword(menuFlags)
     bit #$20
-    beq @loc_C024D0
+    beq @drawFrame
     rep #$20
     .a16
     lda a:.loword(menuItemCount)
@@ -755,7 +755,7 @@ Menu_WidgetFrame:
     inc a:.loword(menuItemCount)
     lda #$20
     trb a:.loword(menuFlags)
-@loc_C024D0:
+@drawFrame:
     phx
     jsr Menu_DrawFrameTop
     jsr Menu_DrawFrameMiddle
@@ -779,12 +779,12 @@ Menu_DrawFrameMiddle:
     inx
     lda a:.loword(menuFlags)
     and #$0008
-    bne @loc_C024FE
+    bne @skipInterior
     jsr Menu_FillFrameInterior
-    bra @loc_C02501
-@loc_C024FE:
+    bra @rightEdge
+@skipInterior:
     jsr Menu_SkipFrameInterior
-@loc_C02501:
+@rightEdge:
     lda a:.loword(windowWidth)
     sta a:.loword(loopColumns)
     rep #$20
@@ -817,7 +817,7 @@ Menu_SkipFrameInterior:
 ; Fills the interior of a frame row with consecutive tiles from 7E:A1C7.
 Menu_FillFrameInterior:
     lda a:.loword(uiTemp3)
-@loc_C02536:
+@putTile:
     rep #$20
     .a16
     sta a:.loword(menuTilemap),x
@@ -831,7 +831,7 @@ Menu_FillFrameInterior:
     sep #$20
     .a8
     dec a:.loword(loopColumns)
-    bne @loc_C02536
+    bne @putTile
     rep #$20
     .a16
     ora #$2000
@@ -1004,25 +1004,27 @@ Menu_WidgetControllerBlock:
     lda f:menuCharacter
     inc a
     ldx #$FFFF
-@loc_C02654:
+@findController:
     inx
     cpx #$0003
-    beq @loc_C0265E
+    beq @checkMode
     cmp z:controllerCharMask,x
-    bne @loc_C02654
-@loc_C0265E:
+    bne @findController
+@checkMode:
     lda z:controllerConfig,x
     .a8
     and #$03
-    beq @loc_C02667
+    beq @drawBlock
     ldy #.loword(Menu_Layouts+635)
-@loc_C02667:
+@drawBlock:
     plx
     jsr Menu_DrawTileBlock
     ply
     rts
 
-sub_C0266D:
+; Widget 4: reads the tilemap position from the widget record at Y (Y += 2) and draws the 4x4 tile
+; block C7:76AF (Menu_DrawTileBlock). Used by the file, window-edit and controller screens.
+Menu_WidgetBlock4x4:
     ldx a:$0000,y
     iny
     iny
@@ -1033,7 +1035,9 @@ sub_C0266D:
     ply
     rts
 
-sub_C0267B:
+; Widget 5: as Menu_WidgetBlock4x4 with the 4x2 tile block C7:76E3; only the magic levels screen's
+; widget list uses it.
+Menu_WidgetMagicLevelsBlock:
     ldx a:$0000,y
     iny
     iny
@@ -1044,7 +1048,9 @@ sub_C0267B:
     ply
     rts
 
-sub_C02689:
+; Widget 6: as Menu_WidgetBlock4x4 with the 4x2 tile block C7:76D1 (same tiles as C7:76E3); only the
+; weapon levels screen's widget list uses it.
+Menu_WidgetWeaponLevelsBlock:
     ldx a:$0000,y
     iny
     iny
@@ -1069,7 +1075,9 @@ Menu_WidgetOptionPicture:
     ply
     rts
 
-sub_C026A5:
+; Widget 8: as Menu_WidgetBlock4x4 with the 9x1 tile block C7:77D1 (end, ticks, centre mark, end);
+; the window-edit screen draws it three times, rows 4, 6 and 8, beside its colour widgets.
+Menu_WidgetSliderTrack:
     ldx a:$0000,y
     iny
     iny
@@ -1095,11 +1103,11 @@ Menu_WidgetCheckerGrid:
     ldy #$0038
     lda #$04
     sta a:.loword(uiTemp2)
-@loc_C026C6:
+@nextRow:
     phx
     lda #$04
     sta a:.loword(uiTemp)
-@loc_C026CC:
+@nextCell:
     phx
     tya
     phy
@@ -1117,7 +1125,7 @@ Menu_WidgetCheckerGrid:
     eor #$04
     tay
     dec a:.loword(uiTemp)
-    bne @loc_C026CC
+    bne @nextCell
     rep #$20
     .a16
     pla
@@ -1130,7 +1138,7 @@ Menu_WidgetCheckerGrid:
     eor #$04
     tay
     dec a:.loword(uiTemp2)
-    bne @loc_C026C6
+    bne @nextRow
     ply
     plb
     rts
@@ -1141,12 +1149,12 @@ Menu_FillTileCell:
     .a8
     lda #$04
     sta a:.loword(uiLoopCount)
-@loc_C02702:
+@nextRow:
     phx
     lda #$04
     sta a:.loword(uiLoopCount2)
     lda #$26
-@loc_C0270A:
+@putTile:
     sta a:.loword(menuTilemap),x
     inx
     xba
@@ -1154,7 +1162,7 @@ Menu_FillTileCell:
     xba
     inx
     dec a:.loword(uiLoopCount2)
-    bne @loc_C0270A
+    bne @putTile
     rep #$20
     .a16
     tay
@@ -1166,7 +1174,7 @@ Menu_FillTileCell:
     sep #$20
     .a8
     dec a:.loword(uiLoopCount)
-    bne @loc_C02702
+    bne @nextRow
     rts
 
 ; Draws a tile block (C7: width, height, tile words) at menuTilemap+X, attribute byte
@@ -1178,11 +1186,11 @@ Menu_DrawTileBlock:
     sta f:uiScratch
     lda f:uiScratch+1
     sta f:uiLoopCount2
-@loc_C02741:
+@nextRow:
     phx
     lda f:uiScratch
     sta f:uiTemp
-@loc_C0274A:
+@putTile:
     lda a:$0002,y
     sta f:menuTilemap,x
     lda a:$0003,y
@@ -1195,7 +1203,7 @@ Menu_DrawTileBlock:
     lda f:uiTemp
     dec a
     sta f:uiTemp
-    bne @loc_C0274A
+    bne @putTile
     rep #$20
     .a16
     pla
@@ -1207,7 +1215,7 @@ Menu_DrawTileBlock:
     lda f:uiLoopCount2
     dec a
     sta f:uiLoopCount2
-    bne @loc_C02741
+    bne @nextRow
     rts
 
 ; Clears $536 bytes at 7E:9C00 (menuOam) and menuTilemap.
@@ -1215,20 +1223,20 @@ Menu_ClearBuffers:
     .i16
     ldx #$0000
     ldy #$0536
-@loc_C02787:
+@clearOam:
     stz a:.loword(menuOam),x
     inx
     dey
-    bne @loc_C02787
+    bne @clearOam
     ldx #$0800
     ldy #$0000
     .a8
     lda #$00
-@loc_C02796:
+@clearTilemap:
     sta a:.loword(menuTilemap),y
     iny
     dex
-    bne @loc_C02796
+    bne @clearTilemap
     rts
 
 ; Uploads the 4 tilemap rows of the window preview to VRAM $58C1.
@@ -1241,7 +1249,7 @@ Menu_UploadPreviewTilemap:
     sty a:.loword(uiScratch)
     ldy #$9182
     sty a:.loword(uiDmaSource)
-@loc_C027AF:
+@nextRow:
     rep #$20
     .a16
     lda a:.loword(uiScratch)
@@ -1265,7 +1273,7 @@ Menu_UploadPreviewTilemap:
     sep #$20
     .a8
     dec a:.loword(uiLoopCount)
-    bne @loc_C027AF
+    bne @nextRow
     rts
 
 ; Sets up the PPU for menus: BG mode 5, BG1 map $4800, BG2 map $5800, tiles $4000/$6000,
@@ -1389,23 +1397,23 @@ Menu_CountIdleFrames:
     lda a:.loword(menuState)
     .a8
     cmp #MENU_STATE_FILE_SELECT
-    bne @loc_C028FE
+    bne @done
     lda a:.loword(menuPreviousPads)
     ora a:.loword(menuPreviousPads+1)
-    bne @loc_C028F8
+    bne @buttonHeld
     ldy a:.loword(titleIdleFrames)
     iny
     .i16
     cpy #$0708
-    bne @loc_C028FB
+    bne @storeIdle
     lda #$01
     tsb a:.loword(menuFlags)
-    bra @loc_C028FE
-@loc_C028F8:
+    bra @done
+@buttonHeld:
     ldy #$0000
-@loc_C028FB:
+@storeIdle:
     sty a:.loword(titleIdleFrames)
-@loc_C028FE:
+@done:
     rts
 
 ; Waits for the start of the next vblank (HVBJOY bit 7).
@@ -1414,10 +1422,10 @@ Ui_WaitForVblank:
     .a8
     and #$80
     bne Ui_WaitForVblank
-@loc_C02907:
+@waitStart:
     lda f:HVBJOY
     and #$80
-    beq @loc_C02907
+    beq @waitStart
     rts
 
 ; Fades the screen out over 8 frames (skipped when menuModeFlags bit 4).
@@ -1425,9 +1433,9 @@ Menu_FadeOut:
     lda f:menuModeFlags
     .a8
     bit #$10
-    bne @loc_C0292F
+    bne @done
     lda #$0F
-@loc_C0291A:
+@fadeStep:
     pha
     jsr Ui_WaitForVblank
     pla
@@ -1435,22 +1443,22 @@ Menu_FadeOut:
     dec a
     dec a
     cmp #$FF
-    bne @loc_C0291A
+    bne @fadeStep
     lda #$00
     sta f:INIDISP
-@loc_C0292F:
+@done:
     rts
 
 ; Plays the open sound (except on the file screen) and fades the screen in.
 Menu_FadeIn:
     lda a:.loword(menuState)
-    beq @loc_C0293A
+    beq @fadeIn
     .a8
     lda #UI_SFX_OPEN
     jsr Ui_PlaySoundEffect
-@loc_C0293A:
+@fadeIn:
     lda #$00
-@loc_C0293C:
+@fadeStep:
     pha
     jsr Ui_WaitForVblank
     pla
@@ -1458,7 +1466,7 @@ Menu_FadeIn:
     inc a
     inc a
     cmp #$0F
-    bcc @loc_C0293C
+    bcc @fadeStep
     jsr Ui_WaitForVblank
     lda #$0F
     sta f:INIDISP
@@ -1474,22 +1482,22 @@ Menu_FindCharacterController:
     plb
     lda f:menuCharacter
     asl a
-    bne @loc_C02962
+    bne @findController
     inc a
-@loc_C02962:
+@findController:
     .i16
     ldx #$0000
     sta a:.loword(uiScratch)
-@loc_C02968:
+@nextController:
     lda z:controllerCharMask,x
     and #$7F
     cmp a:.loword(uiScratch)
-    beq @loc_C0297A
+    beq @store
     inx
     cpx #$0003
-    bne @loc_C02968
+    bne @nextController
     ldx #$0000
-@loc_C0297A:
+@store:
     txa
     sta a:.loword(menuCharacterController)
     lda #$00
@@ -1497,24 +1505,26 @@ Menu_FindCharacterController:
     plb
     rts
 
-sub_C02985:
+; From Menu_RedrawLayout: on the weapon levels screen (menuState 9) with menuCharacter 0, fills
+; two 10-word strips of menuTilemap (offset $68 and $A8, row 1-2 from column 20) with $1414.
+WeaponLevels_FillTopStrip:
     lda a:.loword(menuState)
     .a8
     cmp #MENU_STATE_WEAPON_LEVELS
-    bne @loc_C029A4
+    bne @done
     lda f:menuCharacter
-    bne @loc_C029A4
+    bne @done
     .i16
     ldx #$0068
     ldy #$0014
     lda #$14
-@loc_C0299A:
+@fillRow:
     sta a:.loword(menuTilemap),x
     sta a:.loword(menuTilemap+64),x
     inx
     dey
-    bne @loc_C0299A
-@loc_C029A4:
+    bne @fillRow
+@done:
     rts
 
 ; Writes "[name menuCharacter]" to 7E:9C00 and draws it with C7:5D96 (VRAM $6360).
@@ -1561,7 +1571,7 @@ Ui_PlaySoundEffect:
     .i16
     ldy #$0000
     lda #$04
-@loc_C029E8:
+@copyByte:
     xba
     lda f:Ui_SoundCommands,x
     sta a:soundCommand,y
@@ -1569,7 +1579,7 @@ Ui_PlaySoundEffect:
     iny
     xba
     dec a
-    bne @loc_C029E8
+    bne @copyByte
     plb
     jsl Sound_Command
     rts
@@ -1580,16 +1590,16 @@ Event_CountFlagsEqualOne:
     .i16
     ldx #$0000
     ldy #$0000
-@loc_C02A03:
+@nextFlag:
     lda a:$CF90,x
     inx
     .a8
     cmp #$01
-    bne @loc_C02A0C
+    bne @next
     iny
-@loc_C02A0C:
+@next:
     cpx #$0008
-    bne @loc_C02A03
+    bne @nextFlag
     tya
     plx
     rtl
@@ -1602,25 +1612,25 @@ Save_CountSlotFlags:
     ldy #$0000
     .a8
     lda #$04
-@loc_C02A19:
+@nextByte:
     xba
     lda f:$3060CB,x
     pha
     and #$0F
     cmp #$01
-    bne @loc_C02A26
+    bne @checkHighNibble
     iny
-@loc_C02A26:
+@checkHighNibble:
     pla
     and #$F0
     cmp #$10
-    bne @loc_C02A2E
+    bne @next
     iny
-@loc_C02A2E:
+@next:
     inx
     xba
     dec a
-    bne @loc_C02A19
+    bne @nextByte
     rtl
 
 ; UI sound commands, 4 bytes each (soundCommand + 3 operands): 0-7 sound effects
@@ -1651,11 +1661,11 @@ Menu_WidgetHandlers:
     .addr .loword(Menu_WidgetFrame)
     .addr .loword(Menu_WidgetBlockWithAttr)
     .addr .loword(Menu_WidgetControllerBlock)
-    .addr .loword(sub_C0266D)
-    .addr .loword(sub_C0267B)
-    .addr .loword(sub_C02689)
+    .addr .loword(Menu_WidgetBlock4x4)
+    .addr .loword(Menu_WidgetMagicLevelsBlock)
+    .addr .loword(Menu_WidgetWeaponLevelsBlock)
     .addr .loword(Menu_WidgetOptionPicture)
-    .addr .loword(sub_C026A5)
+    .addr .loword(Menu_WidgetSliderTrack)
     .addr .loword(Menu_WidgetCheckerGrid)
 
 ; Set-up routine of each menuState (JSL into bank C7).
@@ -1851,24 +1861,24 @@ Menu_DispatchButtons:
     lda #$06
     .i16
     ldx #$0000
-@loc_C02B8E:
+@savePads:
     xba
     lda z:joypadHeld,x
     sta a:.loword(menuPreviousPads),x
     inx
     xba
     dec a
-    bne @loc_C02B8E
+    bne @savePads
     rts
 
 ; If A (the masked button bit) is nonzero, calls Menu_ButtonHandlers[menuButtonIndex * 11
 ; + menuState].
 Menu_CallButtonHandler:
     phx
-    beq @loc_C02BA3
+    beq @done
     jsr Menu_ButtonHandlerIndex
     jsr (.loword(Menu_ButtonHandlers),x)
-@loc_C02BA3:
+@done:
     plx
     rts
 
@@ -1877,7 +1887,7 @@ Menu_CallIdleHandler:
     phx
     lda z:joypadHeld,x
     ora z:joypadHeld+1,x
-    bne @loc_C02BB8
+    bne @done
     .a8
     lda #$00
     xba
@@ -1885,7 +1895,7 @@ Menu_CallIdleHandler:
     asl a
     tax
     jsr (.loword(Menu_IdleHandlers),x)
-@loc_C02BB8:
+@done:
     plx
     rts
 
@@ -1896,17 +1906,17 @@ WindowEdit_AdjustColour:
     lda z:joypadHeld+1,x
     .a8
     and #$02
-    beq @loc_C02BC8
+    beq @checkRight
     jsl WindowEdit_DecreaseComponent
-@loc_C02BC8:
+@checkRight:
     plx
     lda z:joypadHeld+1,x
     and #$01
-    beq @loc_C02BD8
+    beq @done
     jsl WindowEdit_IncreaseComponent
     lda #$80
     tsb a:.loword(menuModeFlags)
-@loc_C02BD8:
+@done:
     rts
 
 ; Waits until the automatic joypad read is finished (HVBJOY bit 0), then reads the pads
@@ -1927,20 +1937,20 @@ Menu_ReadPads:
 WindowEdit_AdjustWithA:
     .i16
     ldy #$0000
-    bra loc_C02BF7
+    bra WindowEdit_AdjustComponent
 
 ; Window edit, X held: adjust component 2.
 WindowEdit_AdjustWithX:
     .i16
     ldy #$0002
-    bra loc_C02BF7
+    bra WindowEdit_AdjustComponent
 
 ; Window edit, Y held: adjust component 1.
 WindowEdit_AdjustWithY:
     .i16
     ldy #$0001
 
-loc_C02BF7:
+WindowEdit_AdjustComponent:
     jsr WindowEdit_AdjustColour
     rts
 
@@ -1949,12 +1959,12 @@ WindowEdit_Accept:
     jsr Menu_GetPadOffset
     lda z:joypadHeld+1,x
     cmp a:.loword(menuPreviousPads+1),x
-    beq @loc_C02C0E
+    beq @done
     jsl Menu_StoreControllerConfig
     .a8
     lda #$01
     tsb a:.loword(menuFlags)
-@loc_C02C0E:
+@done:
     rts
 
 ; Window edit, Select pressed: C7:626A; undoes the change if one is pending, else leaves.
@@ -1962,22 +1972,22 @@ WindowEdit_Revert:
     jsr Menu_GetPadOffset
     lda z:joypadHeld+1,x
     cmp a:.loword(menuPreviousPads+1),x
-    beq @loc_C02C3B
+    beq @done
     jsl WindowEdit_RestoreSettings
     .a8
     lda #$80
     bit a:.loword(menuModeFlags)
-    beq @loc_C02C32
+    beq @leave
     jsr Ui_PlayCancelSound
     jsl WindowEdit_RedrawPreview
     lda #$80
     trb a:.loword(menuModeFlags)
-    bra @loc_C02C3B
-@loc_C02C32:
+    bra @done
+@leave:
     lda #$01
     tsb a:.loword(menuFlags)
     jsl Menu_StoreControllerConfig
-@loc_C02C3B:
+@done:
     rts
 
 ; Window edit, Up (no A/X/Y): next windowStyle.
@@ -1986,16 +1996,16 @@ WindowEdit_NextStyle:
     lda z:joypadHeld,x
     .a8
     bit #$C0
-    bne @loc_C02C58
+    bne @done
     lda z:joypadHeld+1,x
     bit #$40
-    bne @loc_C02C58
+    bne @done
     lda a:.loword(windowStyle)
     inc a
     and #$07
     sta a:.loword(windowStyle)
     jsl WindowEdit_RedrawPreview
-@loc_C02C58:
+@done:
     rts
 
 ; Window edit, Down: previous windowStyle.
@@ -2004,16 +2014,16 @@ WindowEdit_PrevStyle:
     lda z:joypadHeld,x
     .a8
     bit #$C0
-    bne @loc_C02C75
+    bne @done
     lda z:joypadHeld+1,x
     bit #$40
-    bne @loc_C02C75
+    bne @done
     lda a:.loword(windowStyle)
     dec a
     and #$07
     sta a:.loword(windowStyle)
     jsl WindowEdit_RedrawPreview
-@loc_C02C75:
+@done:
     rts
 
 ; Window edit, Left: previous pattern of the style.
@@ -2022,10 +2032,10 @@ WindowEdit_PrevPattern:
     lda z:joypadHeld,x
     .a8
     bit #$C0
-    bne @loc_C02C99
+    bne @done
     lda z:joypadHeld+1,x
     bit #$40
-    bne @loc_C02C99
+    bne @done
     lda #$00
     xba
     lda a:.loword(windowStyle)
@@ -2035,7 +2045,7 @@ WindowEdit_PrevPattern:
     and #$07
     sta a:.loword(windowPatterns),x
     jsl WindowEdit_RedrawPreview
-@loc_C02C99:
+@done:
     rts
 
 ; Window edit, Right: next pattern of the style.
@@ -2044,10 +2054,10 @@ WindowEdit_NextPattern:
     lda z:joypadHeld,x
     .a8
     bit #$C0
-    bne @loc_C02CBD
+    bne @done
     lda z:joypadHeld+1,x
     bit #$40
-    bne @loc_C02CBD
+    bne @done
     lda #$00
     xba
     lda a:.loword(windowStyle)
@@ -2057,7 +2067,7 @@ WindowEdit_NextPattern:
     and #$07
     sta a:.loword(windowPatterns),x
     jsl WindowEdit_RedrawPreview
-@loc_C02CBD:
+@done:
     rts
 
 ; File/save screens, Up/Select pressed alone: menuCursor - 1 (wraps), redrawing the cursor.
@@ -2071,19 +2081,19 @@ FileMenu_CursorUp:
     bne FileMenu_CursorDone
     lda f:menuState
     cmp #MENU_STATE_FILE_SELECT
-    bne @loc_C02CDB
+    bne @moveUp
     lda f:saveSlotStatus
     inc a
     beq FileMenu_CursorDone
-@loc_C02CDB:
+@moveUp:
     jsl Menu_UnhighlightItem
     lda a:.loword(menuCursor)
     dec a
     cmp #$FF
-    bne @loc_C02CEB
+    bne @storeCursor
     lda a:.loword(menuItemCount)
     dec a
-@loc_C02CEB:
+@storeCursor:
     sta a:.loword(menuCursor)
     jsl Menu_HighlightItem
 
@@ -2095,43 +2105,43 @@ FileMenu_CursorDown:
     jsr Menu_GetPadOffset
     lda z:joypadHeld+1,x
     cmp a:.loword(menuPreviousPads+1),x
-    beq @loc_C02D26
+    beq @done
     .a8
     and #$F0
     bne FileMenu_CursorDone
     lda f:menuState
     cmp #MENU_STATE_FILE_SELECT
-    bne @loc_C02D10
+    bne @moveDown
     lda f:saveSlotStatus
     inc a
-    beq @loc_C02D26
-@loc_C02D10:
+    beq @done
+@moveDown:
     jsl Menu_UnhighlightItem
     lda a:.loword(menuCursor)
     inc a
     cmp a:.loword(menuItemCount)
-    bne @loc_C02D1F
+    bne @storeCursor
     lda #$00
-@loc_C02D1F:
+@storeCursor:
     sta a:.loword(menuCursor)
     jsl Menu_HighlightItem
-@loc_C02D26:
+@done:
     rts
 
 ; File screen, B/Start pressed (controller 0): confirm sound, C7:5F4A.
 FileMenu_Confirm:
     lda z:joypadHeld+1
     cmp a:.loword(menuPreviousPads+1)
-    beq @loc_C02D35
+    beq @done
     jsr Ui_PlayConfirmSound
     jsl FileMenu_StartOrContinue
-@loc_C02D35:
+@done:
     rts
 
 ; Level pages, R: to the magic-level page, state 8 (not for character 0), keeping each page's cursor.
 Menu_PageToMagicLevels:
     lda f:menuCharacter
-    beq @loc_C02D4F
+    beq @done
     .a8
     lda #MENU_STATE_MAGIC_LEVELS
     sta a:.loword(menuNextState)
@@ -2140,7 +2150,7 @@ Menu_PageToMagicLevels:
     lda a:.loword(savedMagicCursor)
     sta a:.loword(menuCursor)
     bra Menu_SwitchPage
-@loc_C02D4F:
+@done:
     rts
 
 ; Level pages, L: to the weapon-level page, state 9.
@@ -2167,15 +2177,15 @@ Menu_SelectOrConfirmItem:
     jsr Menu_GetPadOffset
     lda z:joypadHeld+1,x
     cmp a:.loword(menuPreviousPads+1),x
-    beq @loc_C02DAC
+    beq @done
     .a8
     lda #$08
     bit a:.loword(menuModeFlags)
-    bne @loc_C02DA5
+    bne @confirmItem
     tsb a:.loword(menuModeFlags)
     lda #$40
     and a:.loword(menuFlags)
-    bne @loc_C02DAC
+    bne @done
     lda a:.loword(menuState)
     pha
     lda #MENU_STATE_CONTROLLER
@@ -2186,11 +2196,11 @@ Menu_SelectOrConfirmItem:
     sta a:.loword(menuState)
     lda #$40
     tsb a:.loword(menuFlags)
-    bra @loc_C02DAC
-@loc_C02DA5:
+    bra @done
+@confirmItem:
     jsr Ui_PlayConfirmSound
     jsl LevelsPage_ShowDetail
-@loc_C02DAC:
+@done:
     rts
 
 ; Two-column item cursor up (menuCursor - 2, wraps). Only while the cursor is shown.
@@ -2198,31 +2208,31 @@ Menu_TwoColumnCursorUp:
     lda a:.loword(menuFlags)
     .a8
     bit #$40
-    beq @loc_C02DE1
+    beq @done
     jsr Menu_GetPadOffset
     lda z:joypadHeld+1,x
     cmp a:.loword(menuPreviousPads+1),x
-    beq @loc_C02DE1
+    beq @done
     jsl Menu_UnhighlightItem
     lda a:.loword(menuCursor)
-    beq @loc_C02DD6
+    beq @wrapFromColumn0
     cmp #$01
-    beq @loc_C02DCF
+    beq @wrapFromColumn1
     dec a
     dec a
-    bra @loc_C02DDA
-@loc_C02DCF:
+    bra @storeCursor
+@wrapFromColumn1:
     lda a:.loword(menuItemCount)
     dec a
     dec a
-    bra @loc_C02DDA
-@loc_C02DD6:
+    bra @storeCursor
+@wrapFromColumn0:
     lda a:.loword(menuItemCount)
     dec a
-@loc_C02DDA:
+@storeCursor:
     sta a:.loword(menuCursor)
     jsl Menu_HighlightItem
-@loc_C02DE1:
+@done:
     rts
 
 ; Two-column item cursor down (menuCursor + 2, wraps for 8 items).
@@ -2230,29 +2240,29 @@ Menu_TwoColumnCursorDown:
     lda a:.loword(menuFlags)
     .a8
     bit #$40
-    beq @loc_C02E13
+    beq @done
     jsr Menu_GetPadOffset
     lda z:joypadHeld+1,x
     cmp a:.loword(menuPreviousPads+1),x
-    beq loc_C02E3C
+    beq Menu_TwoColumnCursorLeftDone
     jsl Menu_UnhighlightItem
     lda a:.loword(menuCursor)
     cmp #$06
-    beq @loc_C02E06
+    beq @wrapToColumn1
     cmp #$07
-    beq @loc_C02E0A
+    beq @wrapToColumn0
     inc a
     inc a
-    bra @loc_C02E0C
-@loc_C02E06:
+    bra @storeCursor
+@wrapToColumn1:
     lda #$01
-    bra @loc_C02E0C
-@loc_C02E0A:
+    bra @storeCursor
+@wrapToColumn0:
     lda #$00
-@loc_C02E0C:
+@storeCursor:
     sta a:.loword(menuCursor)
     jsl Menu_HighlightItem
-@loc_C02E13:
+@done:
     rts
 
 ; Item cursor left (menuCursor - 1, wraps).
@@ -2260,23 +2270,23 @@ Menu_TwoColumnCursorLeft:
     lda a:.loword(menuFlags)
     .a8
     bit #$40
-    beq loc_C02E3C
+    beq Menu_TwoColumnCursorLeftDone
     jsr Menu_GetPadOffset
     lda z:joypadHeld+1,x
     cmp a:.loword(menuPreviousPads+1),x
-    beq loc_C02E3C
+    beq Menu_TwoColumnCursorLeftDone
     jsl Menu_UnhighlightItem
     lda a:.loword(menuCursor)
     dec a
     cmp #$FF
-    bne @loc_C02E35
+    bne @storeCursor
     lda a:.loword(menuItemCount)
     dec a
-@loc_C02E35:
+@storeCursor:
     sta a:.loword(menuCursor)
     jsl Menu_HighlightItem
 
-loc_C02E3C:
+Menu_TwoColumnCursorLeftDone:
     rts
 
 ; Item cursor right (menuCursor + 1, wraps).
@@ -2284,27 +2294,27 @@ Menu_TwoColumnCursorRight:
     lda a:.loword(menuFlags)
     .a8
     bit #$40
-    beq @loc_C02E64
+    beq @done
     jsr Menu_GetPadOffset
     lda z:joypadHeld+1,x
     cmp a:.loword(menuPreviousPads+1),x
-    beq @loc_C02E64
+    beq @done
     jsl Menu_UnhighlightItem
     lda a:.loword(menuCursor)
     inc a
     cmp a:.loword(menuItemCount)
-    bne @loc_C02E5D
+    bne @storeCursor
     lda #$00
-@loc_C02E5D:
+@storeCursor:
     sta a:.loword(menuCursor)
     jsl Menu_HighlightItem
-@loc_C02E64:
+@done:
     rts
 
 ; Save screen, B/Start: to the confirmation (state $0A), confirm sound.
 SaveMenu_SelectSlot:
     jsr Menu_ComparePadHigh
-    beq @loc_C02E7C
+    beq @done
     .a8
     lda #MENU_STATE_SAVE_CONFIRM
     sta a:.loword(menuNextState)
@@ -2313,7 +2323,7 @@ SaveMenu_SelectSlot:
     lda #$20
     trb a:.loword(menuModeFlags)
     jsr Ui_PlayConfirmSound
-@loc_C02E7C:
+@done:
     rts
 
 ; Save confirmation, B/Start (new press): saves (C7:55D6), stores the slot in SRAM $307FFF,
@@ -2323,7 +2333,7 @@ SaveMenu_ConfirmSave:
     lda a:.loword(menuPreviousPads+1),x
     .a8
     bit #$80
-    bne @loc_C02EA1
+    bne @done
     jsl Save_WriteSlot
     lda a:.loword(menuCursor)
     sta f:$307FFF
@@ -2333,13 +2343,13 @@ SaveMenu_ConfirmSave:
     trb a:.loword(menuModeFlags)
     lda #UI_SFX_SAVED
     jsr Ui_PlaySoundEffect
-@loc_C02EA1:
+@done:
     rts
 
 ; Save confirmation, Y/Select: back to the save screen, cancel sound.
 SaveMenu_CancelConfirm:
     jsr Menu_ComparePadHigh
-    beq @loc_C02EBB
+    beq @done
     .a8
     lda #MENU_STATE_SAVE
     sta a:.loword(menuNextState)
@@ -2348,26 +2358,26 @@ SaveMenu_CancelConfirm:
     lda #$01
     tsb a:.loword(menuFlags)
     jsr Ui_PlayCancelSound
-@loc_C02EBB:
+@done:
     rts
 
 ; File-screen state 2, B/Start (new press): C7:557A; then C7:5F4A with menuCursor = 0
 ; when menuModeFlags bit 2 is set, otherwise leaves the state.
 FileSubmenu_Confirm:
     jsr Menu_ComparePadHigh
-    beq @loc_C02EDA
+    beq @clearFlag
     jsl Save_LoadSlot
     lda a:.loword(menuModeFlags)
     .a8
     bit #$04
-    beq @loc_C02ED5
+    beq @leaveState
     stz a:.loword(menuCursor)
     jsl FileMenu_StartOrContinue
-    bra @loc_C02EDA
-@loc_C02ED5:
+    bra @clearFlag
+@leaveState:
     lda #$01
     tsb a:.loword(menuFlags)
-@loc_C02EDA:
+@clearFlag:
     lda #$04
     trb a:.loword(menuModeFlags)
     rts
@@ -2376,18 +2386,18 @@ FileSubmenu_Confirm:
 Status_NextCharacter:
     phy
     jsr Menu_ComparePadHigh
-    beq @loc_C02F13
+    beq @done
     lda f:menuCharacter
     jsl Menu_NextCharacterIndex
     tay
     jsl Menu_TestCharacterPresent
-    beq @loc_C02F01
+    beq @selectCharacter
     tya
     jsl Menu_NextCharacterIndex
     tay
     jsl Menu_TestCharacterPresent
-    bne @loc_C02F13
-@loc_C02F01:
+    bne @done
+@selectCharacter:
     tya
     sta f:menuCharacter
     .a8
@@ -2396,116 +2406,116 @@ Status_NextCharacter:
     jsr Ui_PlayConfirmSound
     lda #$01
     tsb a:.loword(menuFlags)
-@loc_C02F13:
+@done:
     ply
     rts
 
 ; Action grid, B/Start: starts editing (cursor stops blinking), or ends it and leaves.
 ActionGrid_ToggleEdit:
     jsr Menu_ComparePadHigh
-    beq @loc_C02F40
+    beq @done
     lda a:.loword(menuModeFlags)
     .a8
     bit #$20
-    bne @loc_C02F32
+    bne @endEdit
     jsr Ui_PlayConfirmSound
     jsr Menu_RaiseSpritePriority
     jsl ActionGrid_DrawCaptionEdit
     lda #$20
     tsb a:.loword(menuModeFlags)
-    bra @loc_C02F40
-@loc_C02F32:
+    bra @done
+@endEdit:
     jsl ActionGrid_Apply
     lda #$01
     tsb a:.loword(menuFlags)
     lda #$20
     trb a:.loword(menuModeFlags)
-@loc_C02F40:
+@done:
     rts
 
 ; Action grid, Up: cell - 4 (or previous choice while editing).
 ActionGrid_Up:
     jsr Menu_ComparePadHigh
-    beq @loc_C02F82
+    beq @done
     jsr Ui_PlayCursorSound
     lda a:.loword(menuModeFlags)
     .a8
     bit #$20
-    bne @loc_C02F6B
+    bne @previousChoice
     lda a:.loword(actionGridCell)
-    beq @loc_C02F5A
+    beq @wrapUp
     sec
     sbc #$04
-    bcs @loc_C02F5B
-@loc_C02F5A:
+    bcs @storeCell
+@wrapUp:
     dec a
-@loc_C02F5B:
+@storeCell:
     and #$0F
     sta a:.loword(actionGridCell)
     jsl Menu_DrawArgumentCharacter
     lda #$04
     tsb a:.loword(menuFlags)
-    bra @loc_C02F82
-@loc_C02F6B:
+    bra @done
+@previousChoice:
     lda a:.loword(menuCursor)
     dec a
     cmp #$FF
-    bne @loc_C02F77
+    bne @storeChoice
     lda a:.loword(menuItemCount)
     dec a
-@loc_C02F77:
+@storeChoice:
     sta a:.loword(menuCursor)
     jsl ActionGrid_PlaceLevelCursor
     jsl NameEntry_DrawCursor
-@loc_C02F82:
+@done:
     rts
 
 ; Action grid, Down: cell + 4 (or next choice while editing).
 ActionGrid_Down:
     jsr Menu_ComparePadHigh
-    beq @loc_C02FC7
+    beq @done
     jsr Ui_PlayCursorSound
     lda a:.loword(menuModeFlags)
     .a8
     bit #$20
-    bne @loc_C02FB1
+    bne @nextChoice
     lda a:.loword(actionGridCell)
     cmp #$0F
-    beq @loc_C02FA0
+    beq @wrapDown
     clc
     adc #$04
     cmp #$10
-    bcc @loc_C02FA1
-@loc_C02FA0:
+    bcc @storeCell
+@wrapDown:
     inc a
-@loc_C02FA1:
+@storeCell:
     and #$0F
     sta a:.loword(actionGridCell)
     jsl Menu_DrawArgumentCharacter
     lda #$04
     tsb a:.loword(menuFlags)
-    bra @loc_C02FC7
-@loc_C02FB1:
+    bra @done
+@nextChoice:
     lda a:.loword(menuCursor)
     inc a
     cmp a:.loword(menuItemCount)
-    bne @loc_C02FBC
+    bne @storeChoice
     lda #$00
-@loc_C02FBC:
+@storeChoice:
     sta a:.loword(menuCursor)
     jsl ActionGrid_PlaceLevelCursor
     jsl NameEntry_DrawCursor
-@loc_C02FC7:
+@done:
     rts
 
 ; Action grid, Left: cell - 1.
 ActionGrid_Left:
     jsr Menu_ComparePadHigh
-    beq @loc_C02FE9
+    beq @done
     lda a:.loword(menuModeFlags)
     .a8
     bit #$20
-    bne @loc_C02FE9
+    bne @done
     lda a:.loword(actionGridCell)
     dec a
     and #$0F
@@ -2514,17 +2524,17 @@ ActionGrid_Left:
     lda #$04
     tsb a:.loword(menuFlags)
     jsr Ui_PlayCursorSound
-@loc_C02FE9:
+@done:
     rts
 
 ; Action grid, Right: cell + 1.
 ActionGrid_Right:
     jsr Menu_ComparePadHigh
-    beq @loc_C0300B
+    beq @done
     lda a:.loword(menuModeFlags)
     .a8
     bit #$20
-    bne @loc_C0300B
+    bne @done
     lda a:.loword(actionGridCell)
     inc a
     and #$0F
@@ -2533,7 +2543,7 @@ ActionGrid_Right:
     lda #$04
     tsb a:.loword(menuFlags)
     jsr Ui_PlayCursorSound
-@loc_C0300B:
+@done:
     rts
 
 ; Controller edit, Select: undoes a pending change (C7:6FB7 ...), else leaves.
@@ -2556,13 +2566,13 @@ ControllerEdit_Revert:
 ControllerEdit_Exit:
     jsl Menu_StoreControllerConfig
     jsr Menu_ComparePadHigh
-    beq @loc_C03042
+    beq @done
     .a8
     lda #$01
     tsb a:.loword(menuFlags)
     lda #$20
     trb a:.loword(menuModeFlags)
-@loc_C03042:
+@done:
     rts
 
 ; Action grid, Y/Select: stops editing (C7:6D57), or leaves.
@@ -2582,13 +2592,13 @@ ActionGrid_CancelOrExit:
 ; Leaves the state on a new press of the high pad byte (menuFlags bit 0).
 Menu_ExitOnPress:
     jsr Menu_ComparePadHigh
-    beq @loc_C03069
+    beq @done
     .a8
     lda #$01
     tsb a:.loword(menuFlags)
     lda #$20
     trb a:.loword(menuModeFlags)
-@loc_C03069:
+@done:
     rts
 
 ; Back to the file screen (state 0), cancel sound.
@@ -2663,10 +2673,10 @@ ControllerEdit_PickButton:
     lda a:.loword(controllerEditPick+1)
     .a8
     cmp #$04
-    bne @loc_C030D7
+    bne @storePick
     xba
     sta a:.loword(controllerEditPick+1)
-@loc_C030D7:
+@storePick:
     pla
     sta a:.loword(controllerEditPick)
     cmp a:.loword(controllerEditPick+1)
@@ -2675,13 +2685,13 @@ ControllerEdit_PickButton:
     pha
     lda #$40
     bit a:.loword(menuModeFlags)
-    bne @loc_C030F6
+    bne @highlight
     tsb a:.loword(menuModeFlags)
     jsr Ui_PlayCursorSound
     pla
     sta a:.loword(menuCursor)
     pha
-@loc_C030F6:
+@highlight:
     pla
     jsl Menu_HighlightItem
     jsr ControllerEdit_HandleDpad
@@ -2694,12 +2704,12 @@ ControllerEdit_Release:
     jsr Menu_GetPadOffset
     lda z:joypadHeld,x
     ora z:joypadHeld+1,x
-    bne @loc_C03133
+    bne @done
     lda a:.loword(menuPreviousPads),x
     ora a:.loword(menuPreviousPads+1),x
     .a8
     and #$C0
-    beq @loc_C03133
+    beq @done
     jsr Ui_PlayConfirmSound
     jsl Menu_UnhighlightItem
     jsl ControllerEdit_FindConfig
@@ -2711,7 +2721,7 @@ ControllerEdit_Release:
     tsb a:.loword(menuFlags)
     lda #$40
     trb a:.loword(menuModeFlags)
-@loc_C03133:
+@done:
     rts
 
 ; Controller edit, L/R pressed: confirm sound, C7:6F69, change pending.
@@ -2719,13 +2729,13 @@ ControllerEdit_ToggleOption:
     jsr Menu_GetPadOffset
     lda z:joypadHeld,x
     cmp a:.loword(menuPreviousPads),x
-    beq @loc_C0314A
+    beq @done
     jsr Ui_PlayConfirmSound
     jsl ControllerEdit_FlipOption
     .a8
     lda #$80
     tsb a:.loword(menuModeFlags)
-@loc_C0314A:
+@done:
     rts
 
 ; Controller edit, Right / Left pressed with a face button: C7:6E8B / C7:6E8F.
@@ -2734,26 +2744,26 @@ ControllerEdit_HandleDpad:
     phx
     lda z:joypadHeld+1,x
     cmp a:.loword(menuPreviousPads+1),x
-    beq @loc_C0317C
+    beq @done
     ora z:joypadHeld,x
     .a8
     and #$C0
-    beq @loc_C0317C
+    beq @done
     lda z:joypadHeld+1,x
     bit #$01
-    beq @loc_C03169
+    beq @checkLeft
     jsl ControllerEdit_RotateNext
     jsr Ui_PlayCursorSound
-@loc_C03169:
+@checkLeft:
     plx
     lda z:joypadHeld+1,x
     cmp a:.loword(menuPreviousPads+1),x
-    beq @loc_C0317C
+    beq @done
     bit #$02
-    beq @loc_C0317C
+    beq @done
     jsl ControllerEdit_RotatePrevious
     jsr Ui_PlayCursorSound
-@loc_C0317C:
+@done:
     plx
     rts
 
@@ -2824,22 +2834,22 @@ NameEntry_Finish:
     lda a:.loword(menuPreviousPads+1),x
     .a8
     and #$10
-    bne @loc_C0320F
+    bne @done
     lda a:.loword(nameLength)
-    beq @loc_C0320A
+    beq @rejectName
     jsl NameEntry_StoreName
     jsl NameEntry_CheckDuplicate
     lda a:.loword(uiTemp)
-    beq @loc_C0320A
+    beq @rejectName
     lda #UI_SFX_NAME_DONE
     jsr Ui_PlaySoundEffect
     lda #$01
     tsb a:.loword(menuFlags)
-    bra @loc_C0320F
-@loc_C0320A:
+    bra @done
+@rejectName:
     lda #UI_SFX_ERROR
     jsr Ui_PlaySoundEffect
-@loc_C0320F:
+@done:
     rts
 
 ; Naming, Left: cursor 8 pixels left (wraps from $13 to $DB).
@@ -2872,9 +2882,9 @@ NameEntry_StoreCursor:
     lda z:joypadHeld+1,x
     .a8
     and #$0C
-    bne @loc_C03243
+    bne @done
     jsr Ui_PlayCursorSound
-@loc_C03243:
+@done:
     rts
 
 ; Naming, nothing held: menuPollTimer = 3 (react on the next frame).
@@ -2890,10 +2900,10 @@ Menu_StartRepeatDelay:
     lda a:.loword(menuPreviousPads+1),x
     .a8
     and #$0F
-    bne @loc_C03259
+    bne @done
     lda #$F2
     sta a:.loword(menuPollTimer)
-@loc_C03259:
+@done:
     rts
 
 ; X = pad offset of menuController. Out: Z set when the pad's high byte equals the

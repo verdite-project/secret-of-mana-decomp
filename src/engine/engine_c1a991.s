@@ -14,9 +14,9 @@
 Sprite_StreamObjects3To5Tiles:
     lda f:actors+3*.sizeof(Actor)+Actor::framePieceCount
     tax
-    bne @loc_C1A99B
-    brl @loc_C1AA4D
-@loc_C1A99B:
+    bne @streamObject3
+    brl @testObject4
+@streamObject3:
     .a16
     lda #$6400
     sta a:VMADDL
@@ -56,9 +56,9 @@ Sprite_StreamObjects3To5Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    beq @loc_C1AA4D
+    beq @testObject4
     dex
-    beq @loc_C1AA4D
+    beq @testObject4
     lda #$6440
     sta a:VMADDL
     lda a:tileStreamList+624
@@ -93,12 +93,12 @@ Sprite_StreamObjects3To5Tiles:
     sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
-@loc_C1AA4D:
+@testObject4:
     lda f:actors+4*.sizeof(Actor)+Actor::framePieceCount
     tax
-    bne @loc_C1AA57
-    brl @loc_C1AB09
-@loc_C1AA57:
+    bne @streamObject4
+    brl @testObject5
+@streamObject4:
     lda #$6480
     sta a:VMADDL
     lda a:tileStreamList+640
@@ -136,9 +136,9 @@ Sprite_StreamObjects3To5Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    beq @loc_C1AB09
+    beq @testObject5
     dex
-    beq @loc_C1AB09
+    beq @testObject5
     lda #$64C0
     sta a:VMADDL
     lda a:tileStreamList+656
@@ -173,12 +173,12 @@ Sprite_StreamObjects3To5Tiles:
     sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
-@loc_C1AB09:
+@testObject5:
     lda f:actors+5*.sizeof(Actor)+Actor::framePieceCount
     tax
-    bne @loc_C1AB13
-    brl @loc_C1ABC5
-@loc_C1AB13:
+    bne @streamObject5
+    brl @done
+@streamObject5:
     lda #$6600
     sta a:VMADDL
     lda a:tileStreamList+672
@@ -216,9 +216,9 @@ Sprite_StreamObjects3To5Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    beq @loc_C1ABC5
+    beq @done
     dex
-    beq @loc_C1ABC5
+    beq @done
     lda #$6640
     sta a:VMADDL
     lda a:tileStreamList+688
@@ -253,7 +253,7 @@ Sprite_StreamObjects3To5Tiles:
     sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
-@loc_C1ABC5:
+@done:
     pld
     rtl
 
@@ -261,9 +261,9 @@ Sprite_StreamObjects3To5Tiles:
 Sprite_StreamObjects6To8Tiles:
     lda f:actors+6*.sizeof(Actor)+Actor::framePieceCount
     tax
-    bne @loc_C1ABD1
-    brl @loc_C1AC83
-@loc_C1ABD1:
+    bne @streamObject6
+    brl @testObject7
+@streamObject6:
     .a16
     lda #$6680
     sta a:VMADDL
@@ -303,9 +303,9 @@ Sprite_StreamObjects6To8Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    beq @loc_C1AC83
+    beq @testObject7
     dex
-    beq @loc_C1AC83
+    beq @testObject7
     lda #$66C0
     sta a:VMADDL
     lda a:tileStreamList+720
@@ -340,12 +340,12 @@ Sprite_StreamObjects6To8Tiles:
     sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
-@loc_C1AC83:
+@testObject7:
     lda f:actors+7*.sizeof(Actor)+Actor::framePieceCount
     tax
-    bne @loc_C1AC8D
-    brl @loc_C1AD3F
-@loc_C1AC8D:
+    bne @streamObject7
+    brl @testObject8
+@streamObject7:
     lda #$6800
     sta a:VMADDL
     lda a:tileStreamList+736
@@ -383,9 +383,9 @@ Sprite_StreamObjects6To8Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    beq @loc_C1AD3F
+    beq @testObject8
     dex
-    beq @loc_C1AD3F
+    beq @testObject8
     lda #$6840
     sta a:VMADDL
     lda a:tileStreamList+752
@@ -420,12 +420,12 @@ Sprite_StreamObjects6To8Tiles:
     sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
-@loc_C1AD3F:
+@testObject8:
     lda f:actors+8*.sizeof(Actor)+Actor::framePieceCount
     tax
-    bne @loc_C1AD49
-    brl @loc_C1ADFB
-@loc_C1AD49:
+    bne @streamObject8
+    brl @done
+@streamObject8:
     lda #$6880
     sta a:VMADDL
     lda a:tileStreamList+768
@@ -463,9 +463,9 @@ Sprite_StreamObjects6To8Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    beq @loc_C1ADFB
+    beq @done
     dex
-    beq @loc_C1ADFB
+    beq @done
     lda #$68C0
     sta a:VMADDL
     lda a:tileStreamList+784
@@ -500,7 +500,7 @@ Sprite_StreamObjects6To8Tiles:
     sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
-@loc_C1ADFB:
+@done:
     pld
     rtl
 
@@ -508,9 +508,9 @@ Sprite_StreamObjects6To8Tiles:
 Sprite_StreamObjects9To11Tiles:
     lda f:actors+9*.sizeof(Actor)+Actor::framePieceCount
     tax
-    bne @loc_C1AE07
-    brl @loc_C1AEB9
-@loc_C1AE07:
+    bne @streamObject9
+    brl @testObject10
+@streamObject9:
     .a16
     lda #$6A00
     sta a:VMADDL
@@ -550,9 +550,9 @@ Sprite_StreamObjects9To11Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    beq @loc_C1AEB9
+    beq @testObject10
     dex
-    beq @loc_C1AEB9
+    beq @testObject10
     lda #$6A40
     sta a:VMADDL
     lda a:tileStreamList+816
@@ -587,12 +587,12 @@ Sprite_StreamObjects9To11Tiles:
     sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
-@loc_C1AEB9:
+@testObject10:
     lda f:actors+10*.sizeof(Actor)+Actor::framePieceCount
     tax
-    bne @loc_C1AEC3
-    brl @loc_C1AF75
-@loc_C1AEC3:
+    bne @streamObject10
+    brl @testObject11
+@streamObject10:
     lda #$6A80
     sta a:VMADDL
     lda a:tileStreamList+832
@@ -630,9 +630,9 @@ Sprite_StreamObjects9To11Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    beq @loc_C1AF75
+    beq @testObject11
     dex
-    beq @loc_C1AF75
+    beq @testObject11
     lda #$6AC0
     sta a:VMADDL
     lda a:tileStreamList+848
@@ -667,12 +667,12 @@ Sprite_StreamObjects9To11Tiles:
     sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
-@loc_C1AF75:
+@testObject11:
     lda f:actors+11*.sizeof(Actor)+Actor::framePieceCount
     tax
-    bne @loc_C1AF7F
-    brl @loc_C1B031
-@loc_C1AF7F:
+    bne @streamObject11
+    brl @done
+@streamObject11:
     lda #$6C00
     sta a:VMADDL
     lda a:tileStreamList+864
@@ -710,9 +710,9 @@ Sprite_StreamObjects9To11Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    beq @loc_C1B031
+    beq @done
     dex
-    beq @loc_C1B031
+    beq @done
     lda #$6C40
     sta a:VMADDL
     lda a:tileStreamList+880
@@ -747,7 +747,7 @@ Sprite_StreamObjects9To11Tiles:
     sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
-@loc_C1B031:
+@done:
     pld
     rtl
 
@@ -758,9 +758,9 @@ TileAnim_Update:
     .a8
     .i8
     bit z:tileAnimFlags
-    bvs @loc_C1B03A
+    bvs @enabled
     rtl
-@loc_C1B03A:
+@enabled:
     lda z:frameCounter
     and #$07
     asl a
@@ -782,25 +782,25 @@ TileAnim_Update:
 ; frame's tiles to the VRAM upload list.
 TileAnim_StepEntry:
     lda a:.loword(tileAnimEntries+TileAnimEntry::framesAddr+1),x
-    bmi @loc_C1B05C
+    bmi @active
     stz z:tileAnimSource
     stz z:tileAnimSource+1
     rts
-@loc_C1B05C:
+@active:
     lda a:.loword(tileAnimEntries+TileAnimEntry::kind),x
-    bmi @loc_C1B0A8
+    bmi @twoForwardOneBack
     asl a
-    bmi @loc_C1B084
-@loc_C1B064:
+    bmi @pingPong
+@advanceFrame:
     rep #$20
     .a16
     lda a:.loword(tileAnimEntries+TileAnimEntry::frameOffset),x
     clc
     adc #$0080
-@loc_C1B06D:
+@storeFrameOffset:
     and #$01FF
     sta a:.loword(tileAnimEntries+TileAnimEntry::frameOffset),x
-@loc_C1B073:
+@setSource:
     clc
     adc a:.loword(tileAnimEntries+TileAnimEntry::framesAddr),x
     sta z:tileAnimSource
@@ -810,71 +810,71 @@ TileAnim_StepEntry:
     sep #$20
     .a8
     rts
-@loc_C1B084:
+@pingPong:
     lda a:.loword(tileAnimEntries+TileAnimEntry::phase),x
     tay
     inc a
     cmp #$06
-    bcc @loc_C1B08F
+    bcc @storePingPongPhase
     lda #$00
-@loc_C1B08F:
+@storePingPongPhase:
     sta a:.loword(tileAnimEntries+TileAnimEntry::phase),x
     tya
     cmp #$04
-    bcc @loc_C1B09F
-    bne @loc_C1B09D
+    bcc @phaseToOffset
+    bne @backToFrame1
     lda #$02
-    bra @loc_C1B09F
-@loc_C1B09D:
+    bra @phaseToOffset
+@backToFrame1:
     lda #$01
-@loc_C1B09F:
+@phaseToOffset:
     rep #$20
     .a16
     and #$0003
     xba
     lsr a
-    bra @loc_C1B073
-@loc_C1B0A8:
+    bra @setSource
+@twoForwardOneBack:
     asl a
-    bmi @loc_C1B0C8
+    bmi @pauseOnFirstFrame
     lda a:.loword(tileAnimEntries+TileAnimEntry::phase),x
     tay
     inc a
     .a8
     cmp #$03
-    bcc @loc_C1B0B6
+    bcc @storeStepPhase
     lda #$00
-@loc_C1B0B6:
+@storeStepPhase:
     sta a:.loword(tileAnimEntries+TileAnimEntry::phase),x
     .i8
     cpy #$02
-    bne @loc_C1B064
+    bne @advanceFrame
     rep #$20
     .a16
     lda a:.loword(tileAnimEntries+TileAnimEntry::frameOffset),x
     sec
     sbc #$0080
-    bra @loc_C1B06D
-@loc_C1B0C8:
+    bra @storeFrameOffset
+@pauseOnFirstFrame:
     rep #$20
     lda a:.loword(tileAnimEntries+TileAnimEntry::frameOffset),x
-    bne @loc_C1B064
+    bne @advanceFrame
     sep #$20
     .a8
     lda a:.loword(tileAnimEntries+TileAnimEntry::phase),x
-    bpl @loc_C1B0E1
+    bpl @countPause
     lda z:frameCounter
     adc z:frameCounter+1
     and #$7F
     sta a:.loword(tileAnimEntries+TileAnimEntry::phase),x
-    bra @loc_C1B064
-@loc_C1B0E1:
+    bra @advanceFrame
+@countPause:
     dec a
     sta a:.loword(tileAnimEntries+TileAnimEntry::phase),x
     rep #$20
     .a16
     lda #$0000
-    bra @loc_C1B073
+    bra @setSource
 
 ; Sets up the list-mode tile animation for a new map (map header byte 0 bit 7).
 ; Entered with jsl (C0:C481).
@@ -884,10 +884,10 @@ TileAnim_Setup:
     .i8
     ldx z:mapHeaderArg
     txa
-    bmi @loc_C1B0F6
+    bmi @enabled
     stz z:tileAnimFlags
     rtl
-@loc_C1B0F6:
+@enabled:
     lda #$40
     sta z:tileAnimFlags
     txa
@@ -897,9 +897,9 @@ TileAnim_Setup:
     sec
     sbc f:TileAnim_Sets,x
     asl a
-    bne @loc_C1B10C
+    bne @storeCount
     lda #$02
-@loc_C1B10C:
+@storeCount:
     sta z:ram_7E0001
     stz z:ram_7E0000
     lda f:TileAnim_Sets,x
@@ -979,10 +979,10 @@ TileAnim2_Setup:
     ldx z:mapHeaderArg
     txa
     and #$40
-    bne @loc_C1B18A
+    bne @enabled
     stz z:tileAnim2Count
     rtl
-@loc_C1B18A:
+@enabled:
     stz z:tileAnimRecordIndex
     phb
     lda #$7F
@@ -997,19 +997,19 @@ TileAnim2_Setup:
     tax
     lda f:data_C80602,x
     sec
-    sbc f:data_C80600,x
+    sbc f:TileAnim2_FramePtrs,x
     lsr a
     cmp #$0011
-    bcc @loc_C1B1AB
+    bcc @storeCount
     lda #$0010
-@loc_C1B1AB:
+@storeCount:
     sta z:tileAnimRecordsLeft
     sep #$20
     .a8
     sta z:tileAnim2Count
     rep #$20
     .a16
-    lda f:data_C80600,x
+    lda f:TileAnim2_FramePtrs,x
     tax
     lda #$8400
     sta z:tileAnimSrcFrame
@@ -1057,29 +1057,29 @@ TileAnim2_BuildFrames:
     and #$0300
     sep #$20
     .a8
-    bne @loc_C1B203
+    bne @delayNotOne
     lda #$01
     xba
     lda z:tileAnimRecordIndex
     and #$01
-    bra @loc_C1B218
-@loc_C1B203:
+    bra @storeDelay
+@delayNotOne:
     xba
     cmp #$03
-    bne @loc_C1B211
+    bne @delayMask3
     sec
     rol a
     xba
     lda z:tileAnimRecordIndex
     and #$07
-    bra @loc_C1B218
-@loc_C1B211:
+    bra @storeDelay
+@delayMask3:
     sec
     rol a
     xba
     lda z:tileAnimRecordIndex
     and #$03
-@loc_C1B218:
+@storeDelay:
     inc z:tileAnimRecordIndex
     rep #$20
     .a16
@@ -1124,47 +1124,47 @@ TileAnim2_BuildFrames:
     plb
     lda a:.loword(tileAnim2Records+TileAnim2Record::mode),x
     cmp #$08
-    bcc @loc_C1B275
+    bcc @narrowMode
     jmp TileAnim2_BuildWideFrames
-@loc_C1B275:
+@narrowMode:
     bra @selectMode
 @mode0:
     sep #$30
     ldx #$08
-@loc_C1B27B:
+@mode0Loop:
     jsr TileAnim2_ShiftEvenRowsLeft
     jsr TileAnim2_ShiftOddRowsLeft
     dex
-    bne @loc_C1B27B
+    bne @mode0Loop
     rts
 @mode1:
     sep #$30
     ldx #$08
-@loc_C1B289:
+@mode1Loop:
     jsr TileAnim2_ShiftEvenRowsRight
     jsr TileAnim2_ShiftOddRowsRight
     dex
-    bne @loc_C1B289
+    bne @mode1Loop
     rts
 @mode2:
     sep #$30
     ldx #$07
-@loc_C1B297:
+@mode2Loop:
     jsr TileAnim2_ShiftLeft
     dex
-    bne @loc_C1B297
+    bne @mode2Loop
     jmp TileAnim2_NextFrame
 @mode3:
     sep #$30
     ldx #$07
-@loc_C1B2A4:
+@mode3Loop:
     jsr TileAnim2_ShiftRight
     dex
-    bne @loc_C1B2A4
+    bne @mode3Loop
     jmp TileAnim2_NextFrame
 @selectMode:
     cmp #$04
-    bcs @loc_C1B2BF
+    bcs @modeAbove3
     cmp #$00
     beq @mode0
     cmp #$01
@@ -1172,35 +1172,35 @@ TileAnim2_BuildFrames:
     cmp #$02
     beq @mode2
     bra @mode3
-@loc_C1B2BF:
-    beq @loc_C1B2CB
+@modeAbove3:
+    beq @mode4
     cmp #$05
-    beq @loc_C1B2CE
+    beq @mode5
     cmp #$06
     beq @mode6
     bra @mode7
-@loc_C1B2CB:
+@mode4:
     jmp TileAnim2_BuildHorizontalWave
-@loc_C1B2CE:
+@mode5:
     jmp TileAnim2_BuildVerticalWave
 @mode6:
     sep #$30
     ldx #$07
-@loc_C1B2D5:
+@mode6Loop:
     jsr TileAnim2_ShiftOddColumnsUp
     jsr TileAnim2_ShiftEvenColumnsUp
     dex
-    bne @loc_C1B2D5
+    bne @mode6Loop
     jsr TileAnim2_ShiftOddColumnsUp
     jmp TileAnim2_NextFrame
 @mode7:
     sep #$30
     ldx #$07
-@loc_C1B2E8:
+@mode7Loop:
     jsr TileAnim2_ShiftOddColumnsDown
     jsr TileAnim2_ShiftEvenColumnsDown
     dex
-    bne @loc_C1B2E8
+    bne @mode7Loop
     jsr TileAnim2_ShiftOddColumnsDown
     jmp TileAnim2_NextFrame
 
@@ -1216,7 +1216,7 @@ TileAnim2_ShiftEvenRowsLeft:
     .a8
     .i8
     ldy #$00
-@loc_C1B305:
+@rowPairLoop:
     lda (tileAnimSrcFrame),y
     cmp #$80
     rol a
@@ -1236,7 +1236,7 @@ TileAnim2_ShiftEvenRowsLeft:
     iny
     iny
     cpy #$20
-    bcc @loc_C1B305
+    bcc @rowPairLoop
     rep #$20
     .a16
     lda z:tileAnimDstFrame
@@ -1255,7 +1255,7 @@ TileAnim2_ShiftEvenRowsRight:
     .a8
     .i8
     ldy #$00
-@loc_C1B338:
+@rowPairLoop:
     lda (tileAnimSrcFrame),y
     pha
     lsr a
@@ -1279,7 +1279,7 @@ TileAnim2_ShiftEvenRowsRight:
     iny
     iny
     cpy #$20
-    bcc @loc_C1B338
+    bcc @rowPairLoop
     rep #$20
     .a16
     lda z:tileAnimDstFrame
@@ -1298,7 +1298,7 @@ TileAnim2_ShiftOddRowsLeft:
     .a8
     .i8
     ldy #$00
-@loc_C1B36D:
+@rowPairLoop:
     rep #$20
     .a16
     lda (tileAnimSrcFrame),y
@@ -1318,7 +1318,7 @@ TileAnim2_ShiftOddRowsLeft:
     sta (tileAnimDstFrame),y
     iny
     cpy #$20
-    bcc @loc_C1B36D
+    bcc @rowPairLoop
     rep #$20
     .a16
     lda z:tileAnimDstFrame
@@ -1337,7 +1337,7 @@ TileAnim2_ShiftOddRowsRight:
     .a8
     .i8
     ldy #$00
-@loc_C1B3A0:
+@rowPairLoop:
     rep #$20
     .a16
     lda (tileAnimSrcFrame),y
@@ -1361,7 +1361,7 @@ TileAnim2_ShiftOddRowsRight:
     sta (tileAnimDstFrame),y
     iny
     cpy #$20
-    bcc @loc_C1B3A0
+    bcc @rowPairLoop
     rep #$20
     .a16
     lda z:tileAnimDstFrame
@@ -1380,13 +1380,13 @@ TileAnim2_ShiftLeft:
     .a8
     .i8
     ldy #$1F
-@loc_C1B3D5:
+@byteLoop:
     lda (tileAnimSrcFrame),y
     cmp #$80
     rol a
     sta (tileAnimDstFrame),y
     dey
-    bpl @loc_C1B3D5
+    bpl @byteLoop
     rep #$20
     .a16
     lda z:tileAnimDstFrame
@@ -1405,7 +1405,7 @@ TileAnim2_ShiftRight:
     .a8
     .i8
     ldy #$1F
-@loc_C1B3F4:
+@byteLoop:
     lda (tileAnimSrcFrame),y
     pha
     lsr a
@@ -1413,7 +1413,7 @@ TileAnim2_ShiftRight:
     ror a
     sta (tileAnimDstFrame),y
     dey
-    bpl @loc_C1B3F4
+    bpl @byteLoop
     rep #$20
     .a16
     lda z:tileAnimDstFrame
@@ -1443,7 +1443,7 @@ TileAnim2_ShiftOddColumnsUp:
     lda (tileAnimSrcFrame),y
     and #$5555
     sta z:shiftWrapBits
-@loc_C1B424:
+@planes01Loop:
     iny
     iny
     lda (tileAnimSrcFrame),y
@@ -1458,7 +1458,7 @@ TileAnim2_ShiftOddColumnsUp:
     iny
     iny
     cpy #$0E
-    bcc @loc_C1B424
+    bcc @planes01Loop
     lda (tileAnimSrcFrame),y
     and #$AAAA
     ora z:shiftWrapBits
@@ -1468,7 +1468,7 @@ TileAnim2_ShiftOddColumnsUp:
     lda (tileAnimSrcFrame),y
     and #$5555
     sta z:shiftWrapBits
-@loc_C1B450:
+@planes23Loop:
     iny
     iny
     lda (tileAnimSrcFrame),y
@@ -1483,7 +1483,7 @@ TileAnim2_ShiftOddColumnsUp:
     iny
     iny
     cpy #$1E
-    bcc @loc_C1B450
+    bcc @planes23Loop
     lda (tileAnimSrcFrame),y
     and #$AAAA
     ora z:shiftWrapBits
@@ -1505,7 +1505,7 @@ TileAnim2_ShiftEvenColumnsUp:
     lda (tileAnimSrcFrame),y
     and #$AAAA
     sta z:shiftWrapBits
-@loc_C1B48B:
+@planes01Loop:
     iny
     iny
     lda (tileAnimSrcFrame),y
@@ -1520,7 +1520,7 @@ TileAnim2_ShiftEvenColumnsUp:
     iny
     iny
     cpy #$0E
-    bcc @loc_C1B48B
+    bcc @planes01Loop
     lda (tileAnimSrcFrame),y
     and #$5555
     ora z:shiftWrapBits
@@ -1530,7 +1530,7 @@ TileAnim2_ShiftEvenColumnsUp:
     lda (tileAnimSrcFrame),y
     and #$AAAA
     sta z:shiftWrapBits
-@loc_C1B4B7:
+@planes23Loop:
     iny
     iny
     lda (tileAnimSrcFrame),y
@@ -1545,7 +1545,7 @@ TileAnim2_ShiftEvenColumnsUp:
     iny
     iny
     cpy #$1E
-    bcc @loc_C1B4B7
+    bcc @planes23Loop
     lda (tileAnimSrcFrame),y
     and #$5555
     ora z:shiftWrapBits
@@ -1567,7 +1567,7 @@ TileAnim2_ShiftOddColumnsDown:
     lda (tileAnimSrcFrame),y
     and #$5555
     sta z:shiftWrapBits
-@loc_C1B4F2:
+@planes23Loop:
     dey
     dey
     lda (tileAnimSrcFrame),y
@@ -1582,7 +1582,7 @@ TileAnim2_ShiftOddColumnsDown:
     dey
     dey
     cpy #$12
-    bcs @loc_C1B4F2
+    bcs @planes23Loop
     lda (tileAnimSrcFrame),y
     and #$AAAA
     ora z:shiftWrapBits
@@ -1592,7 +1592,7 @@ TileAnim2_ShiftOddColumnsDown:
     lda (tileAnimSrcFrame),y
     and #$5555
     sta z:shiftWrapBits
-@loc_C1B51E:
+@planes01Loop:
     dey
     dey
     lda (tileAnimSrcFrame),y
@@ -1607,7 +1607,7 @@ TileAnim2_ShiftOddColumnsDown:
     dey
     dey
     cpy #$02
-    bcs @loc_C1B51E
+    bcs @planes01Loop
     lda (tileAnimSrcFrame),y
     and #$AAAA
     ora z:shiftWrapBits
@@ -1629,7 +1629,7 @@ TileAnim2_ShiftEvenColumnsDown:
     lda (tileAnimSrcFrame),y
     and #$AAAA
     sta z:shiftWrapBits
-@loc_C1B559:
+@planes23Loop:
     dey
     dey
     lda (tileAnimSrcFrame),y
@@ -1644,7 +1644,7 @@ TileAnim2_ShiftEvenColumnsDown:
     dey
     dey
     cpy #$12
-    bcs @loc_C1B559
+    bcs @planes23Loop
     lda (tileAnimSrcFrame),y
     and #$5555
     ora z:shiftWrapBits
@@ -1654,7 +1654,7 @@ TileAnim2_ShiftEvenColumnsDown:
     lda (tileAnimSrcFrame),y
     and #$AAAA
     sta z:shiftWrapBits
-@loc_C1B585:
+@planes01Loop:
     dey
     dey
     lda (tileAnimSrcFrame),y
@@ -1669,7 +1669,7 @@ TileAnim2_ShiftEvenColumnsDown:
     dey
     dey
     cpy #$02
-    bcs @loc_C1B585
+    bcs @planes01Loop
     lda (tileAnimSrcFrame),y
     and #$5555
     ora z:shiftWrapBits
@@ -1693,7 +1693,7 @@ TileAnim2_BuildVerticalWave:
     .a8
     .i8
     ldx #$10
-@loc_C1B5C1:
+@transposeLoop:
     jsr TileAnim2_TransposeTile
     rep #$20
     .a16
@@ -1704,7 +1704,7 @@ TileAnim2_BuildVerticalWave:
     sep #$20
     .a8
     dex
-    bne @loc_C1B5C1
+    bne @transposeLoop
     rts
 
 ; Transposes an 8x8 4bpp tile (rows <-> columns).
@@ -1843,22 +1843,22 @@ TileAnim2_BuildHorizontalWave:
     .a8
     .i8
     ldx #$00
-@loc_C1B69B:
+@tileLoop:
     jsr TileAnim2_WaveTile
     phx
     txa
     clc
     adc #$08
     cmp #$10
-    bcc @loc_C1B6A9
+    bcc @havePairPhase
     and #$0F
-@loc_C1B6A9:
+@havePairPhase:
     tax
     jsr TileAnim2_WaveTile
     plx
     inx
     cpx #$10
-    bcc @loc_C1B69B
+    bcc @tileLoop
     rts
 
 ; Waves one tile (both halves).
@@ -1875,7 +1875,7 @@ TileAnim2_WaveTile:
 TileAnim2_WaveHalfTile:
     .i8
     ldy #$00
-@loc_C1B6C1:
+@rowLoop:
     lda (tileAnimSrcFrame),y
     jsr TileAnim2_RotateByPhase
     sta (tileAnimSrcFrame),y
@@ -1885,12 +1885,12 @@ TileAnim2_WaveHalfTile:
     sta (tileAnimSrcFrame),y
     inx
     cpx #$10
-    bcc @loc_C1B6D7
+    bcc @phaseWrapped
     ldx #$00
-@loc_C1B6D7:
+@phaseWrapped:
     iny
     cpy #$10
-    bcc @loc_C1B6C1
+    bcc @rowLoop
     rep #$20
     .a16
     lda z:tileAnimSrcFrame
@@ -1906,46 +1906,46 @@ TileAnim2_RotateByPhase:
     sta z:rotateRowCopy
     .i8
     cpx #$08
-    bcs @loc_C1B70D
+    bcs @leftPhases
     cpx #$00
-    beq @loc_C1B70C
+    beq @done
     cpx #$01
-    bne @loc_C1B6FB
-@loc_C1B6F7:
+    bne @testPhase7
+@rotateRight1:
     lsr z:rotateRowCopy
     ror a
     rts
-@loc_C1B6FB:
+@testPhase7:
     cpx #$07
-    beq @loc_C1B6F7
+    beq @rotateRight1
     cpx #$04
-    bne @loc_C1B706
+    bne @rotateRight2
     lsr z:rotateRowCopy
     ror a
-@loc_C1B706:
+@rotateRight2:
     lsr z:rotateRowCopy
     ror a
     lsr z:rotateRowCopy
     ror a
-@loc_C1B70C:
+@done:
     rts
-@loc_C1B70D:
-    beq @loc_C1B70C
+@leftPhases:
+    beq @done
     cpx #$09
-    bne @loc_C1B717
-@loc_C1B713:
+    bne @testPhase15
+@rotateLeft1:
     .a8
     cmp #$80
     rol a
     rts
-@loc_C1B717:
+@testPhase15:
     cpx #$0F
-    beq @loc_C1B713
+    beq @rotateLeft1
     cpx #$0C
-    bne @loc_C1B722
+    bne @rotateLeft2
     cmp #$80
     rol a
-@loc_C1B722:
+@rotateLeft2:
     cmp #$80
     rol a
     cmp #$80
@@ -1965,21 +1965,21 @@ Actor_SteerAroundObstacle:
     sta z:sidestepLayerBits
     rep #$20
     .a16
-    bcs @loc_C1B747
+    bcs @layer2
     lda #$0000
     sta z:moveLayerCells
     lda #$B800
     sta z:moveTileProps
-    bra @loc_C1B751
-@loc_C1B747:
+    bra @haveLayer
+@layer2:
     lda #$4000
     sta z:moveLayerCells
     lda #$BC00
     sta z:moveTileProps
-@loc_C1B751:
+@haveLayer:
     lda a:.loword(actors+Actor::xSpeed),x
     sta z:sidestepSpeedX
-    beq @loc_C1B780
+    beq @notMoving
     lda a:.loword(actors+Actor::xPos),x
     lsr a
     lsr a
@@ -1999,19 +1999,19 @@ Actor_SteerAroundObstacle:
     sta z:moveLayerCells+2
     sta z:moveTileProps+2
     lda z:sidestepSpeedX
-    beq @loc_C1B785
+    beq @onlyVertical
     lda z:sidestepSpeedY
-    beq @loc_C1B781
-    bne @loc_C1B789
-@loc_C1B780:
+    beq @onlyHorizontal
+    bne @diagonal
+@notMoving:
     rtl
-@loc_C1B781:
+@onlyHorizontal:
     jsr Actor_SidestepVertically
     rtl
-@loc_C1B785:
+@onlyVertical:
     jsr Actor_SidestepHorizontally
     rtl
-@loc_C1B789:
+@diagonal:
     jsr Actor_ReverseVerticalSpeed
     rtl
 
@@ -2026,18 +2026,18 @@ Actor_SidestepHorizontally:
     lda z:sidestepCell+1
     rol a
     bit z:sidestepSpeedY
-    bmi @loc_C1B7A4
+    bmi @rowAbove
     inc a
     cmp z:layer1Height
-    bcc @loc_C1B7AA
+    bcc @haveSideRow
     sbc z:layer1Height
-    bra @loc_C1B7AA
-@loc_C1B7A4:
+    bra @haveSideRow
+@rowAbove:
     dec a
-    bpl @loc_C1B7AA
+    bpl @haveSideRow
     clc
     adc z:layer1Height
-@loc_C1B7AA:
+@haveSideRow:
     lsr a
     sta z:sidestepSideCell+1
     ror z:sidestepSideCell
@@ -2047,40 +2047,40 @@ Actor_SidestepHorizontally:
     eor #$01
     sta a:.loword(actors+46),x
     lsr a
-    bcs @loc_C1B7DF
+    bcs @tryLeft
     jsr Map_TestSidestepRight
-    bcc @loc_C1B7D9
+    bcc @rightFree
     inc z:sidestepTiles
     jsr Map_TestSidestepRight
-    bcc @loc_C1B7D9
+    bcc @rightFree
     inc z:sidestepTiles
     jsr Map_TestSidestepRight
-    bcc @loc_C1B7D9
+    bcc @rightFree
     inc z:sidestepTiles
     jsr Map_TestSidestepRight
-    bcc @loc_C1B7D9
+    bcc @rightFree
     rts
-@loc_C1B7D9:
+@rightFree:
     sep #$20
     lda #$03
-    bra @loc_C1B7FE
-@loc_C1B7DF:
+    bra @setSpeed
+@tryLeft:
     jsr Map_TestSidestepLeft
-    bcc @loc_C1B7FA
+    bcc @leftFree
     inc z:sidestepTiles
     jsr Map_TestSidestepLeft
-    bcc @loc_C1B7FA
+    bcc @leftFree
     inc z:sidestepTiles
     jsr Map_TestSidestepLeft
-    bcc @loc_C1B7FA
+    bcc @leftFree
     inc z:sidestepTiles
     jsr Map_TestSidestepLeft
-    bcc @loc_C1B7FA
+    bcc @leftFree
     rts
-@loc_C1B7FA:
+@leftFree:
     sep #$20
     lda #$83
-@loc_C1B7FE:
+@setSpeed:
     sta a:.loword(actors+Actor::xSpeed),x
     lda z:sidestepTiles
     asl a
@@ -2118,16 +2118,16 @@ Map_TestSidestepRight:
 ; Shared: tests a column of tiles for the sidestep.
 Map_TestSidestepColumn:
     bit z:sidestepCell
-    bpl @loc_C1B831
+    bpl @storeCell
     .a8
     ora #$80
-@loc_C1B831:
+@storeCell:
     sta z:sidestepCell
     and #$7F
     bit z:sidestepSideCell
-    bpl @loc_C1B83B
+    bpl @storeSideCell
     ora #$80
-@loc_C1B83B:
+@storeSideCell:
     sta z:sidestepSideCell
 
 ; Shared: tests the tiles from the given position.
@@ -2136,9 +2136,9 @@ Map_TestSidestepTiles:
     .a16
     ldy z:sidestepSideCell
     jsr Map_IsTileSolid
-    bcc @loc_C1B847
+    bcc @sideFree
     rts
-@loc_C1B847:
+@sideFree:
     rep #$20
     ldy z:sidestepCell
 
@@ -2156,24 +2156,24 @@ Map_IsTileSolid:
     .a8
     lda [moveTileProps],y
     and #$07
-    beq @loc_C1B869
+    beq @testSolidNibble
     cmp #$04
-    bcs @loc_C1B869
+    bcs @testSolidNibble
     cmp #$03
-    beq @loc_C1B875
+    beq @solid
     eor z:sidestepLayerBits
     cmp #$03
-    beq @loc_C1B875
-@loc_C1B869:
+    beq @solid
+@testSolidNibble:
     iny
     iny
     lda [moveTileProps],y
     and #$F0
     cmp #$10
-    beq @loc_C1B875
+    beq @solid
     clc
     rts
-@loc_C1B875:
+@solid:
     sec
     rts
 
@@ -2184,22 +2184,22 @@ Actor_SidestepVertically:
     lda z:sidestepCell
     and #$7F
     bit z:sidestepSpeedX
-    bmi @loc_C1B88A
+    bmi @columnLeft
     inc a
     cmp z:layer1Width
-    bcc @loc_C1B890
+    bcc @haveSideColumn
     sbc z:layer1Width
-    bra @loc_C1B890
-@loc_C1B88A:
+    bra @haveSideColumn
+@columnLeft:
     dec a
-    bpl @loc_C1B890
+    bpl @haveSideColumn
     clc
     adc z:layer1Width
-@loc_C1B890:
+@haveSideColumn:
     bit z:sidestepCell
-    bpl @loc_C1B896
+    bpl @storeSideCell
     ora #$80
-@loc_C1B896:
+@storeSideCell:
     sta z:sidestepSideCell
     lda #$01
     sta z:sidestepTiles
@@ -2207,40 +2207,40 @@ Actor_SidestepVertically:
     eor #$01
     sta a:.loword(actors+46),x
     lsr a
-    bcs @loc_C1B8C8
+    bcs @tryUp
     jsr Map_TestSidestepDown
-    bcc @loc_C1B8C2
+    bcc @downFree
     inc z:sidestepTiles
     jsr Map_TestSidestepDown
-    bcc @loc_C1B8C2
+    bcc @downFree
     inc z:sidestepTiles
     jsr Map_TestSidestepDown
-    bcc @loc_C1B8C2
+    bcc @downFree
     inc z:sidestepTiles
     jsr Map_TestSidestepDown
-    bcc @loc_C1B8C2
+    bcc @downFree
     rts
-@loc_C1B8C2:
+@downFree:
     sep #$20
     lda #$03
-    bra @loc_C1B8E7
-@loc_C1B8C8:
+    bra @setSpeed
+@tryUp:
     jsr Map_TestSidestepUp
-    bcc @loc_C1B8E3
+    bcc @upFree
     inc z:sidestepTiles
     jsr Map_TestSidestepUp
-    bcc @loc_C1B8E3
+    bcc @upFree
     inc z:sidestepTiles
     jsr Map_TestSidestepUp
-    bcc @loc_C1B8E3
+    bcc @upFree
     inc z:sidestepTiles
     jsr Map_TestSidestepUp
-    bcc @loc_C1B8E3
+    bcc @upFree
     rts
-@loc_C1B8E3:
+@upFree:
     sep #$20
     lda #$83
-@loc_C1B8E7:
+@setSpeed:
     sta a:.loword(actors+Actor::ySpeed),x
     lda z:sidestepTiles
     asl a

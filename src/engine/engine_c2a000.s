@@ -42,17 +42,17 @@ Tileset_Load:
     lda #$B800
     sta z:ram_7E0014
     bit z:mapHeaderByte1
-    bvc @loc_C2A029
+    bvc @expandFirst
     ldx z:ram_7E0012
-@loc_C2A029:
+@expandFirst:
     jsr Tileset_ExpandProperties
     lda #$BC00
     sta z:ram_7E0014
     ldx z:ram_7E0012
     bit z:mapHeaderByte1
-    bmi @loc_C2A039
+    bmi @expandSecond
     ldx z:ram_7E0010
-@loc_C2A039:
+@expandSecond:
     jsr Tileset_ExpandProperties
     jsr Tileset_UnpackMetatiles
     sep #$30
@@ -65,7 +65,7 @@ Tileset_Load:
 Tileset_ExpandProperties:
     .i16
     ldy #$0000
-@loc_C2A046:
+@nextTile:
     lda f:Tilesets_PropertiesAndData+1024,x
     .a16
     and #$00FF
@@ -84,7 +84,7 @@ Tileset_ExpandProperties:
     iny
     plx
     cpy #$0300
-    bcc @loc_C2A046
+    bcc @nextTile
     rts
 
 ; Unpacks a metatile stream (3-byte pointer from CB:4000) with the 2-bit code loop;
@@ -120,118 +120,118 @@ Tileset_UnpackMetatiles:
     lda [tilesetStreamPtr],y
     sta z:tilesetCodeBits
     ldx #$04
-@loc_C2A0A2:
+@nextCode:
     sep #$20
     asl z:tilesetCodeBits
     rol a
     asl z:tilesetCodeBits
     rol a
     dex
-    bne @loc_C2A0BF
+    bne @decodeCode
     ldx #$04
     inc z:tilesetStreamPtr
-    bne @loc_C2A0B9
+    bne @refillBits
     inc z:tilesetStreamPtr+1
-    bne @loc_C2A0B9
+    bne @refillBits
     inc z:tilesetStreamPtr+2
-@loc_C2A0B9:
+@refillBits:
     pha
     lda [tilesetStreamPtr],y
     sta z:tilesetCodeBits
     pla
-@loc_C2A0BF:
+@decodeCode:
     and #$03
-    beq @loc_C2A0D1
+    beq @storeWord
     cmp #$03
-    beq @loc_C2A11B
+    beq @extendedCode
     cmp #$01
-    bne @loc_C2A0CF
+    bne @decrement
     inc z:tilesetPrevWord
-    bra @loc_C2A0D1
-@loc_C2A0CF:
+    bra @storeWord
+@decrement:
     dec z:tilesetPrevWord
-@loc_C2A0D1:
+@storeWord:
     rep #$20
     .a16
     lda z:tilesetPrevWord
     bit z:ram_7E001B
-    bpl @loc_C2A0FF
-    bvc @loc_C2A0F3
+    bpl @layerBit7Clear
+    bvc @firstUntilSplit
     dec z:tilesetWordsBeforeSplit
-    bpl @loc_C2A0A2
-@loc_C2A0DF:
+    bpl @nextCode
+@storeBoth:
     sta (tilesetDestFirst),y
     inc z:tilesetDestFirst
     inc z:tilesetDestFirst
-@loc_C2A0E5:
+@storeSecond:
     sta (tilesetDestSecond),y
     lda z:tilesetDestSecond
     inc a
     inc a
     sta z:tilesetDestSecond
     cmp #$CE00
-    bcc @loc_C2A0A2
+    bcc @nextCode
     rts
-@loc_C2A0F3:
+@firstUntilSplit:
     dec z:tilesetWordsBeforeSplit
-    bmi @loc_C2A0E5
+    bmi @storeSecond
     sta (tilesetDestFirst),y
     inc z:tilesetDestFirst
     inc z:tilesetDestFirst
-    bra @loc_C2A0A2
-@loc_C2A0FF:
-    bvc @loc_C2A0DF
+    bra @nextCode
+@layerBit7Clear:
+    bvc @storeBoth
     dec z:tilesetWordsBeforeSplit
-    bmi @loc_C2A10D
+    bmi @storeFirst
     sta (tilesetDestSecond),y
     inc z:tilesetDestSecond
     inc z:tilesetDestSecond
-    bra @loc_C2A0A2
-@loc_C2A10D:
+    bra @nextCode
+@storeFirst:
     sta (tilesetDestFirst),y
     lda z:tilesetDestFirst
     inc a
     inc a
     sta z:tilesetDestFirst
     cmp #$C600
-    bcc @loc_C2A0A2
+    bcc @nextCode
     rts
-@loc_C2A11B:
+@extendedCode:
     asl z:tilesetCodeBits
     rol a
     asl z:tilesetCodeBits
     rol a
     dex
-    bne @loc_C2A136
+    bne @decodeExtended
     ldx #$04
     inc z:tilesetStreamPtr
-    bne @loc_C2A130
+    bne @refillExtended
     inc z:tilesetStreamPtr+1
-    bne @loc_C2A130
+    bne @refillExtended
     inc z:tilesetStreamPtr+2
-@loc_C2A130:
+@refillExtended:
     pha
     lda [tilesetStreamPtr],y
     sta z:tilesetCodeBits
     pla
-@loc_C2A136:
+@decodeExtended:
     .a8
     and #$03
     cmp #$02
-    bcs @loc_C2A147
+    bcs @extendedCode2Up
     sta z:ram_7E0001
     jsr Tileset_ReadDelta
     jsr Tileset_AddDelta
-    jmp @loc_C2A0D1
-@loc_C2A147:
-    bne @loc_C2A155
+    jmp @storeWord
+@extendedCode2Up:
+    bne @rawWord
     jsr Tileset_ReadAttributeBits
     jsr Tileset_ReadDelta
     jsr Tileset_AddDeltaWithAttributes
-    jmp @loc_C2A0D1
-@loc_C2A155:
+    jmp @storeWord
+@rawWord:
     jsr Tileset_ReadRawWord
-    jmp @loc_C2A0D1
+    jmp @storeWord
 
 ; Adds a signed 6-bit delta (sign in $01) to the previous metatile word.
 Tileset_AddDelta:
@@ -239,15 +239,15 @@ Tileset_AddDelta:
     .a8
     .i8
     lsr z:ram_7E0001
-    bcs @loc_C2A16B
+    bcs @subtract
     clc
     adc z:tilesetPrevWord
     sta z:tilesetPrevWord
-    bcc @loc_C2A16A
+    bcc @done
     inc z:tilesetPrevWord+1
-@loc_C2A16A:
+@done:
     rts
-@loc_C2A16B:
+@subtract:
     eor #$3F
     inc a
     sta z:ram_7E0001
@@ -255,9 +255,9 @@ Tileset_AddDelta:
     sec
     sbc z:ram_7E0001
     sta z:tilesetPrevWord
-    bcs @loc_C2A17B
+    bcs @subDone
     dec z:tilesetPrevWord+1
-@loc_C2A17B:
+@subDone:
     rts
 
 ; Same after Tileset_ReadAttributeBits changed the attribute bits.
@@ -266,15 +266,15 @@ Tileset_AddDeltaWithAttributes:
     .a8
     .i8
     cmp #$20
-    bcs @loc_C2A18C
+    bcs @subtract
     clc
     adc z:tilesetPrevWord
     sta z:tilesetPrevWord
-    bcc @loc_C2A18B
+    bcc @done
     inc z:tilesetPrevWord+1
-@loc_C2A18B:
+@done:
     rts
-@loc_C2A18C:
+@subtract:
     eor #$3F
     inc a
     sta z:ram_7E0001
@@ -282,9 +282,9 @@ Tileset_AddDeltaWithAttributes:
     sec
     sbc z:ram_7E0001
     sta z:tilesetPrevWord
-    bcs @loc_C2A19C
+    bcs @subDone
     dec z:tilesetPrevWord+1
-@loc_C2A19C:
+@subDone:
     rts
 
 ; Reads a raw 16-bit metatile word from the bit stream.
@@ -302,18 +302,18 @@ Tileset_ReadRawWord:
     clc
     adc #$0002
     sta z:tilesetStreamPtr
-    bcc @loc_C2A1B6
+    bcc @storeWord
     inc z:tilesetStreamPtr+2
-@loc_C2A1B6:
+@storeWord:
     lda z:ram_7E0001
     sta z:tilesetPrevWord
     .i8
     cpx #$04
-    bne @loc_C2A1BF
+    bne @testThreeLeft
     rts
-@loc_C2A1BF:
+@testThreeLeft:
     cpx #$03
-    bne @loc_C2A1DE
+    bne @testTwoLeft
     sep #$20
     .a8
     xba
@@ -335,9 +335,9 @@ Tileset_ReadRawWord:
     ora z:tilesetPrevWord
     sta z:tilesetPrevWord
     rts
-@loc_C2A1DE:
+@testTwoLeft:
     cpx #$02
-    bne @loc_C2A204
+    bne @oneLeft
     sep #$20
     xba
     lsr a
@@ -365,7 +365,7 @@ Tileset_ReadRawWord:
     ora z:tilesetPrevWord
     sta z:tilesetPrevWord
     rts
-@loc_C2A204:
+@oneLeft:
     sep #$20
     xba
     asl a
@@ -399,7 +399,7 @@ Tileset_ReadRawWord:
 Tileset_ReadDelta:
     .i8
     cpx #$03
-    bcc @loc_C2A24C
+    bcc @fewBitsLeft
     lda z:tilesetCodeBits
     pha
     lsr a
@@ -409,56 +409,56 @@ Tileset_ReadDelta:
     dex
     dex
     dex
-    bne @loc_C2A248
+    bne @haveDelta
     ldx #$04
     inc z:tilesetStreamPtr
-    bne @loc_C2A244
+    bne @refillBits
     inc z:tilesetStreamPtr+1
-    bne @loc_C2A244
+    bne @refillBits
     inc z:tilesetStreamPtr+2
-@loc_C2A244:
+@refillBits:
     lda [tilesetStreamPtr],y
     sta z:tilesetCodeBits
-@loc_C2A248:
+@haveDelta:
     pla
     lsr a
     lsr a
     rts
-@loc_C2A24C:
+@fewBitsLeft:
     lda z:tilesetCodeBits
     lsr a
     lsr a
     .a8
     and #$3C
     cpx #$02
-    beq @loc_C2A258
+    beq @storeHighBits
     and #$30
-@loc_C2A258:
+@storeHighBits:
     sta z:ram_7E0002
     inc z:tilesetStreamPtr
-    bne @loc_C2A264
+    bne @readNextByte
     inc z:tilesetStreamPtr+1
-    bne @loc_C2A264
+    bne @readNextByte
     inc z:tilesetStreamPtr+2
-@loc_C2A264:
+@readNextByte:
     lda [tilesetStreamPtr],y
     asl a
     rol a
     sta z:tilesetCodeBits
     rol a
     cpx #$02
-    bne @loc_C2A275
+    bne @onePairLeft
     and #$03
     ldx #$03
-    bra @loc_C2A27F
-@loc_C2A275:
+    bra @combine
+@onePairLeft:
     asl z:tilesetCodeBits
     rol a
     asl z:tilesetCodeBits
     rol a
     and #$0F
     ldx #$02
-@loc_C2A27F:
+@combine:
     ora z:ram_7E0002
     rts
 
@@ -466,7 +466,7 @@ Tileset_ReadDelta:
 Tileset_ReadAttributeBits:
     .i8
     cpx #$02
-    bcc @loc_C2A2C6
+    bcc @onePairLeft
     lda z:tilesetCodeBits
     asl a
     rol a
@@ -477,32 +477,32 @@ Tileset_ReadAttributeBits:
     pha
     dex
     dex
-    bne @loc_C2A2A4
+    bne @haveBits
     ldx #$04
     inc z:tilesetStreamPtr
-    bne @loc_C2A2A0
+    bne @refillBits
     inc z:tilesetStreamPtr+1
-    bne @loc_C2A2A0
+    bne @refillBits
     inc z:tilesetStreamPtr+2
-@loc_C2A2A0:
+@refillBits:
     lda [tilesetStreamPtr],y
     sta z:tilesetCodeBits
-@loc_C2A2A4:
+@haveBits:
     pla
-@loc_C2A2A5:
+@applyBits:
     .a8
     and #$0F
     asl a
     asl a
     cmp #$20
-    bcs @loc_C2A2B8
+    bcs @highAttribute
     sta z:ram_7E0001
     lda z:tilesetPrevWord+1
     and #$E3
     ora z:ram_7E0001
     sta z:tilesetPrevWord+1
     rts
-@loc_C2A2B8:
+@highAttribute:
     asl a
     asl a
     asl a
@@ -512,7 +512,7 @@ Tileset_ReadAttributeBits:
     ora z:ram_7E0001
     sta z:tilesetPrevWord+1
     rts
-@loc_C2A2C6:
+@onePairLeft:
     lda z:tilesetCodeBits
     asl a
     rol a
@@ -521,11 +521,11 @@ Tileset_ReadAttributeBits:
     asl a
     sta z:ram_7E0001
     inc z:tilesetStreamPtr
-    bne @loc_C2A2D9
+    bne @readNextByte
     inc z:tilesetStreamPtr+1
-    bne @loc_C2A2D9
+    bne @readNextByte
     inc z:tilesetStreamPtr+2
-@loc_C2A2D9:
+@readNextByte:
     lda [tilesetStreamPtr],y
     asl a
     rol a
@@ -534,7 +534,7 @@ Tileset_ReadAttributeBits:
     and #$03
     ldx #$03
     ora z:ram_7E0001
-    bra @loc_C2A2A5
+    bra @applyBits
 
 ; Clears an actor's motion, animation and display state (Party_InitCharacter); animKey =
 ; $FF so the next frame looks its script up. In: X = actor. RTL.
@@ -588,29 +588,29 @@ Actor_ClearMotionState:
 Object_FindFreeOrOffscreenSlot:
     clc
     bit z:mapEntityMode
-    bpl @loc_C2A39C
+    bpl @notFound
     .i16
     ldy #$0A00
-@loc_C2A368:
+@nextSlot:
     lda a:.loword(actors+Actor::slotState),y
-    beq @loc_C2A39D
+    beq @found
     rep #$20
     .a16
     stx z:ram_7E0000
     cpy z:ram_7E0000
-    beq @loc_C2A38F
+    beq @skipSlot
     lda a:.loword(actors+Actor::screenX),y
     cmp #$0120
-    bcc @loc_C2A382
+    bcc @testY
     cmp #$FFE0
-    bcc @loc_C2A39D
-@loc_C2A382:
+    bcc @found
+@testY:
     lda a:.loword(actors+Actor::screenY),y
     cmp #$0100
-    bcc @loc_C2A38F
+    bcc @skipSlot
     cmp #$FFE0
-    bcc @loc_C2A39D
-@loc_C2A38F:
+    bcc @found
+@skipSlot:
     tya
     sec
     sbc #$0200
@@ -618,10 +618,10 @@ Object_FindFreeOrOffscreenSlot:
     sep #$20
     .a8
     cpy #$0600
-    bcs @loc_C2A368
-@loc_C2A39C:
+    bcs @nextSlot
+@notFound:
     rtl
-@loc_C2A39D:
+@found:
     sec
     rtl
 
@@ -697,10 +697,10 @@ Sprite_StepPieceMorph:
     sep #$20
     .a8
     lda z:morphPiecesLeft
-    bne @loc_C2A41A
+    bne @nextPiece
     plx
     rtl
-@loc_C2A41A:
+@nextPiece:
     lda a:.loword(spritePieceBuffers),y
     clc
     adc a:.loword(actors+Actor::effectPieces),x
@@ -713,36 +713,36 @@ Sprite_StepPieceMorph:
     clc
     adc a:.loword(spritePieceBuffers+50),y
     cmp z:morphStepModulus
-    bcc @loc_C2A44D
+    bcc @storeFractionX
     sbc z:morphStepModulus
     sta a:.loword(spritePieceBuffers+2),y
     lda a:.loword(spritePieceBuffers+48),y
-    bmi @loc_C2A448
+    bmi @stepLeft
     inc a:.loword(actors+Actor::effectPieces),x
-    bra @loc_C2A450
-@loc_C2A448:
+    bra @stepY
+@stepLeft:
     dec a:.loword(actors+Actor::effectPieces),x
-    bra @loc_C2A450
-@loc_C2A44D:
+    bra @stepY
+@storeFractionX:
     sta a:.loword(spritePieceBuffers+2),y
-@loc_C2A450:
+@stepY:
     lda a:.loword(spritePieceBuffers+3),y
     clc
     adc a:.loword(spritePieceBuffers+51),y
     cmp z:morphStepModulus
-    bcc @loc_C2A46F
+    bcc @storeFractionY
     sbc z:morphStepModulus
     sta a:.loword(spritePieceBuffers+3),y
     lda a:.loword(spritePieceBuffers+49),y
-    bmi @loc_C2A46A
+    bmi @stepUp
     inc a:.loword(actors+Actor::effectPieces+1),x
-    bra @loc_C2A472
-@loc_C2A46A:
+    bra @advance
+@stepUp:
     dec a:.loword(actors+Actor::effectPieces+1),x
-    bra @loc_C2A472
-@loc_C2A46F:
+    bra @advance
+@storeFractionY:
     sta a:.loword(spritePieceBuffers+3),y
-@loc_C2A472:
+@advance:
     inx
     inx
     inx
@@ -752,31 +752,31 @@ Sprite_StepPieceMorph:
     iny
     iny
     dec z:morphPiecesLeft
-    bne @loc_C2A41A
+    bne @nextPiece
     plx
     rtl
 
 ; Starts a piece morph (C1:9233, Actor_BuildWeaponPieces).
 Sprite_StartPieceMorph:
     ldx z:spriteActor
-    lda a:.loword(actors+272),x
+    lda a:.loword(actors+Actor::effectKind),x
     .a8
     cmp #$05
-    bcs @loc_C2A48F
+    bcs @kind5Up
     jsr Sprite_SetupPieceMorph
     ldx z:spriteActor
     rtl
-@loc_C2A48F:
+@kind5Up:
     stz a:.loword(actors+Actor::animDelay),x
     lda #$40
-    sta a:.loword(actors+276),x
+    sta a:.loword(actors+Actor::pieceAnimFlags),x
     lda a:.loword(actors+Actor::effectPieceCount),x
     sec
     sbc #$04
-    bpl @loc_C2A4A1
+    bpl @storeCount
     lda #$00
-@loc_C2A4A1:
-    sta a:.loword(actors+278),x
+@storeCount:
+    sta a:.loword(actors+Actor::pieceAnimCount),x
     rtl
 
 ; Sets up the start and target pieces and the per-piece steps of a morph.
@@ -787,14 +787,14 @@ Sprite_SetupPieceMorph:
     sta z:morphScriptPtr+2
     lda a:.loword(actors+Actor::effectScriptPtr),x
     sta z:morphScriptPtr
-@loc_C2A4B1:
+@skipCommands:
     sep #$20
     .a8
     lda [morphScriptPtr]
-    bpl @loc_C2A4BC
+    bpl @frameByte
     jsr AnimScript_SkipCommand
-    bra @loc_C2A4B1
-@loc_C2A4BC:
+    bra @skipCommands
+@frameByte:
     rep #$20
     .a16
     lda [morphScriptPtr]
@@ -822,9 +822,9 @@ Sprite_SetupPieceMorph:
     lda z:morphListHeader
     and #$0F
     sta z:morphTargetCount
-    bne @loc_C2A4EA
+    bne @scanTargets
     rts
-@loc_C2A4EA:
+@scanTargets:
     asl a
     asl a
     rep #$20
@@ -832,37 +832,37 @@ Sprite_SetupPieceMorph:
     and #$00FF
     tax
     inc z:spriteFramePtr
-@loc_C2A4F4:
+@scanEntry:
     lda [spriteFramePtr]
     bit #$0080
-    bne @loc_C2A502
+    bne @runEntry
     inc z:spriteFramePtr
     dex
-    bne @loc_C2A4F4
-    beq @loc_C2A523
-@loc_C2A502:
+    bne @scanEntry
+    beq @listStart
+@runEntry:
     inc z:spriteFramePtr
     inc z:spriteFramePtr
     bit #$0040
-    beq @loc_C2A517
+    beq @plainRun
     and #$003F
     tay
-@loc_C2A50F:
+@countFlaggedRun:
     dex
-    beq @loc_C2A523
+    beq @listStart
     dey
-    bmi @loc_C2A4F4
-    bra @loc_C2A50F
-@loc_C2A517:
+    bmi @scanEntry
+    bra @countFlaggedRun
+@plainRun:
     and #$003F
     tay
-@loc_C2A51B:
+@countPlainRun:
     dex
-    beq @loc_C2A523
+    beq @listStart
     dey
-    bpl @loc_C2A51B
-    bmi @loc_C2A4F4
-@loc_C2A523:
+    bpl @countPlainRun
+    bmi @scanEntry
+@listStart:
     rep #$30
     .i16
     ldx z:spriteActor
@@ -883,17 +883,17 @@ Sprite_SetupPieceMorph:
     sep #$20
     .a8
     cmp z:morphTargetCount
-    beq @loc_C2A552
-    bcc @loc_C2A552
+    beq @nextTargetPiece
+    bcc @nextTargetPiece
     sbc z:morphTargetCount
-@loc_C2A54B:
+@skipExtra:
     inx
     inx
     inx
     inx
     dec a
-    bne @loc_C2A54B
-@loc_C2A552:
+    bne @skipExtra
+@nextTargetPiece:
     rep #$20
     .a16
     lda [spriteFramePtr]
@@ -908,52 +908,52 @@ Sprite_SetupPieceMorph:
     asl a
     ror z:morphOffsetSigns
     cmp #$80
-    bcc @loc_C2A574
+    bcc @positiveX
     bit z:morphListFlags
-    bvs @loc_C2A56D
+    bvs @negativeXScaled
     ror a
-@loc_C2A56D:
+@negativeXScaled:
     clc
     bit z:morphFlipFlags
-    bmi @loc_C2A57E
-    bpl @loc_C2A583
-@loc_C2A574:
+    bmi @mirrorX
+    bpl @decodeY
+@positiveX:
     bit z:morphListFlags
-    bvs @loc_C2A579
+    bvs @positiveXScaled
     lsr a
-@loc_C2A579:
+@positiveXScaled:
     clc
     bit z:morphFlipFlags
-    bpl @loc_C2A583
-@loc_C2A57E:
+    bpl @decodeY
+@mirrorX:
     clc
     adc #$0F
     eor #$FF
-@loc_C2A583:
+@decodeY:
     xba
-    bpl @loc_C2A593
+    bpl @positiveY
     bit z:morphListFlags
-    bvs @loc_C2A58C
+    bvs @negativeYScaled
     sec
     ror a
-@loc_C2A58C:
+@negativeYScaled:
     clc
     bit z:morphFlipFlags
-    bvs @loc_C2A59D
-    bvc @loc_C2A5A2
-@loc_C2A593:
+    bvs @mirrorY
+    bvc @storePiece
+@positiveY:
     bit z:morphListFlags
-    bvs @loc_C2A598
+    bvs @positiveYScaled
     lsr a
-@loc_C2A598:
+@positiveYScaled:
     clc
     bit z:morphFlipFlags
-    bvc @loc_C2A5A2
-@loc_C2A59D:
+    bvc @storePiece
+@mirrorY:
     clc
     adc #$0F
     eor #$FF
-@loc_C2A5A2:
+@storePiece:
     rep #$20
     .a16
     sta a:.loword(spritePieceBuffers),x
@@ -962,7 +962,7 @@ Sprite_SetupPieceMorph:
     inx
     inx
     dey
-    bne @loc_C2A552
+    bne @nextTargetPiece
     ldx z:spriteActor
     txa
     lsr a
@@ -972,10 +972,10 @@ Sprite_SetupPieceMorph:
     lda a:.loword(actors+Actor::effectPieceCount),x
     and #$0F
     cmp z:morphTargetCount
-    beq @loc_C2A5C2
-    bcs @loc_C2A5C2
+    beq @storeTargetCount
+    bcs @storeTargetCount
     sta z:morphTargetCount
-@loc_C2A5C2:
+@storeTargetCount:
     sta a:.loword(spritePieceBuffers+96),y
     lda a:.loword(actors+Actor::animDelay),x
     sta z:ram_7E0000
@@ -986,16 +986,16 @@ Sprite_SetupPieceMorph:
     sta z:morphStepDivisor
     sta a:.loword(spritePieceBuffers+97),y
     lda #$80
-    sta a:.loword(actors+276),x
+    sta a:.loword(actors+Actor::pieceAnimFlags),x
     lda a:.loword(spritePieceBuffers+96),y
     cmp z:morphTargetCount
-    beq @loc_C2A603
-    bcc @loc_C2A603
+    beq @nextStep
+    bcc @nextStep
     sbc z:morphTargetCount
     sta z:morphExtraPieces
     phx
     phy
-@loc_C2A5E9:
+@copyExtraPiece:
     lda a:.loword(actors+Actor::effectPieces),x
     sta a:.loword(spritePieceBuffers),y
     lda a:.loword(actors+Actor::effectPieces+1),x
@@ -1009,10 +1009,10 @@ Sprite_SetupPieceMorph:
     iny
     iny
     dec z:morphExtraPieces
-    bne @loc_C2A5E9
+    bne @copyExtraPiece
     ply
     plx
-@loc_C2A603:
+@nextStep:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::effectPieces),x
@@ -1037,7 +1037,7 @@ Sprite_SetupPieceMorph:
     inx
     inx
     dec z:morphTargetCount
-    bne @loc_C2A603
+    bne @nextStep
     rts
 
 ; Computes one piece's step from the start / target distance.
@@ -1047,10 +1047,10 @@ Sprite_ComputePieceStep:
     sec
     sbc z:morphDelta
     sta z:morphDelta
-    bpl @loc_C2A63D
+    bpl @divideX
     eor #$FF
     inc a
-@loc_C2A63D:
+@divideX:
     sta f:WRDIVL
     lda #$00
     sta f:WRDIVH
@@ -1060,10 +1060,10 @@ Sprite_ComputePieceStep:
     sec
     sbc z:morphDelta+1
     sta z:morphDelta+1
-    bpl @loc_C2A658
+    bpl @divideY
     eor #$FF
     inc a
-@loc_C2A658:
+@divideY:
     pha
     nop
     nop
@@ -1079,10 +1079,10 @@ Sprite_ComputePieceStep:
     sta f:WRDIVB
     lda z:morphStepX
     bit z:morphDelta
-    bpl @loc_C2A681
+    bpl @haveStepX
     eor #$FF
     inc a
-@loc_C2A681:
+@haveStepX:
     xba
     nop
     nop
@@ -1092,10 +1092,10 @@ Sprite_ComputePieceStep:
     sta z:morphStepFraction+1
     lda f:RDDIVL
     bit z:morphDelta+1
-    bpl @loc_C2A697
+    bpl @haveStepY
     eor #$FF
     inc a
-@loc_C2A697:
+@haveStepY:
     xba
     rts
 
@@ -1113,22 +1113,22 @@ AnimScript_SkipCommand:
     cmp #$FF
     beq AnimScript_DropCaller
     cmp #$B0
-    bcs @loc_C2A6A8
+    bcs @notOneByte
     lda #$01
-    bra @loc_C2A6BA
-@loc_C2A6A8:
+    bra @advance
+@notOneByte:
     cmp #$F0
-    bcs @loc_C2A6B0
+    bcs @notTwoByte
     lda #$02
-    bra @loc_C2A6BA
-@loc_C2A6B0:
+    bra @advance
+@notTwoByte:
     cmp #$F8
-    bcs @loc_C2A6B8
+    bcs @fourBytes
     lda #$03
-    bra @loc_C2A6BA
-@loc_C2A6B8:
+    bra @advance
+@fourBytes:
     lda #$04
-@loc_C2A6BA:
+@advance:
     rep #$20
     .a16
     and #$0007
@@ -1149,24 +1149,24 @@ Map_ApplyScrollPreset:
     .i8
     lda #$00
     tax
-@loc_C2A6CE:
+@clearState:
     sta a:layerScrollState,x
     inx
     cpx #$40
-    bcc @loc_C2A6CE
+    bcc @clearState
     lda z:scrollPreset
     asl a
     asl a
     tax
     lda f:Map_ScrollPresets,x
     ldy z:layer1Width
-    bne @loc_C2A6E5
+    bne @testLayer2
     and #$F0
-@loc_C2A6E5:
+@testLayer2:
     ldy z:layer2Width
-    bne @loc_C2A6EB
+    bne @storePreset
     and #$0F
-@loc_C2A6EB:
+@storePreset:
     sta z:scrollPreset
     and #$03
     sta a:layerScrollState
@@ -1190,13 +1190,13 @@ Map_ApplyScrollPreset:
     sta a:layerScrollState+48
     ldy #$00
     lda z:layer1Width
-    beq @loc_C2A739
+    beq @layer2
     lda f:Map_ScrollPresets+3,x
     and #$0F
-    beq @loc_C2A723
+    beq @layer1Modes
     jsr Layer_SetWaveFromTable
-    bra @loc_C2A739
-@loc_C2A723:
+    bra @layer2
+@layer1Modes:
     lda f:Map_ScrollPresets+1,x
     and #$0F
     jsr Layer_SetScrollMode
@@ -1207,19 +1207,19 @@ Map_ApplyScrollPreset:
     lsr a
     lsr a
     jsr Layer_SetScrollMode
-@loc_C2A739:
+@layer2:
     ldy #$20
     lda z:layer2Width
-    beq @loc_C2A764
+    beq @done
     lda f:Map_ScrollPresets+3,x
     lsr a
     lsr a
     lsr a
     lsr a
-    beq @loc_C2A74E
+    beq @layer2Modes
     jsr Layer_SetWaveFromTable
-    bra @loc_C2A764
-@loc_C2A74E:
+    bra @done
+@layer2Modes:
     lda f:Map_ScrollPresets+2,x
     and #$0F
     jsr Layer_SetScrollMode
@@ -1230,46 +1230,46 @@ Map_ApplyScrollPreset:
     lsr a
     lsr a
     jsr Layer_SetScrollMode
-@loc_C2A764:
+@done:
     rts
 
 ; Sets one layer axis's scroll mode and speed.
 Layer_SetScrollMode:
     .a8
     and #$0F
-    beq @loc_C2A799
+    beq @done
     cmp #$08
-    beq @loc_C2A79A
-    bcc @loc_C2A776
+    beq @mode8Wave
+    bcc @setAutoScroll
     pha
     lda #$80
     sta a:layerScrollState+5,y
     pla
-@loc_C2A776:
+@setAutoScroll:
     pha
     lda #$02
     sta a:layerScrollState+2,y
     pla
     and #$07
     dec a
-    bne @loc_C2A788
+    bne @notSpeed1
     lda #$55
     sta a:layerScrollState+6,y
     rts
-@loc_C2A788:
+@notSpeed1:
     dec a
-    bne @loc_C2A790
+    bne @testSpeed5
     lda #$80
     sta a:layerScrollState+6,y
-@loc_C2A790:
+@testSpeed5:
     cmp #$05
-    bne @loc_C2A796
+    bne @storeSpeed
     lda #$08
-@loc_C2A796:
+@storeSpeed:
     sta a:layerScrollState+7,y
-@loc_C2A799:
+@done:
     rts
-@loc_C2A79A:
+@mode8Wave:
     lda #$01
     sta a:layerScrollState+2,y
     sep #$10
@@ -1343,14 +1343,14 @@ Layer_SetWaveParams:
 Globe_UploadMarkerOam:
     .a16
     bit #$0010
-    beq @loc_C2A817
+    beq @showMarker
     lda #$E0FF
     sta a:oamBuffer
     sta a:oamBuffer+4
     sta a:oamBuffer+8
     sta a:oamBuffer+16
-    bra @loc_C2A82C
-@loc_C2A817:
+    bra @storeLast
+@showMarker:
     lda #$6070
     sta a:oamBuffer
     lda #$6080
@@ -1358,7 +1358,7 @@ Globe_UploadMarkerOam:
     lda #$7070
     sta a:oamBuffer+8
     lda #$7080
-@loc_C2A82C:
+@storeLast:
     sta a:oamBuffer+12
     lda #$0000
     sta a:OAMADDL
@@ -1383,22 +1383,22 @@ FlatMap_UploadMarkerOam:
     .i8
     lda z:$F4
     bit #$0008
-    bne @loc_C2A862
+    bne @altTile
     lda #$3FE1
-    bra @loc_C2A865
-@loc_C2A862:
+    bra @storeTile
+@altTile:
     lda #$3FE2
-@loc_C2A865:
+@storeTile:
     sta a:oamBuffer+18
     lda z:$F4
     bit #$0010
-    beq @loc_C2A87D
+    beq @showMarker
     lda #$E0FF
     sta a:oamBuffer
     sta a:oamBuffer+4
     sta a:oamBuffer+8
-    bra @loc_C2A8A2
-@loc_C2A87D:
+    bra @storeLast
+@showMarker:
     jsr FlatMap_GetMarkerPosition
     sta a:oamBuffer
     sep #$20
@@ -1425,7 +1425,7 @@ FlatMap_UploadMarkerOam:
     adc #$10
     rep #$20
     .a16
-@loc_C2A8A2:
+@storeLast:
     sta a:oamBuffer+12
     lda #$0000
     sta a:OAMADDL
@@ -1446,12 +1446,12 @@ FlatMap_GetMarkerPosition:
     sep #$20
     .a8
     lda z:$15
-    beq @loc_C2A8D0
+    beq @storeOffset
     lda #$20
-@loc_C2A8D0:
+@storeOffset:
     sta z:$02
     bit z:$E3
-    bvc @loc_C2A8F7
+    bvc @worldPosition
     rep #$20
     .a16
     lda a:ram_7E0128
@@ -1473,7 +1473,7 @@ FlatMap_GetMarkerPosition:
     sta a:oamBuffer+17
     lda z:$00
     sta a:oamBuffer+16
-@loc_C2A8F7:
+@worldPosition:
     lda z:$09
     lsr a
     lda z:$08
@@ -1499,27 +1499,27 @@ WorldMap_PlayMusic:
     sep #$20
     .a8
     lda z:autoFlightActive
-    bne @loc_C2A942
+    bne @done
     rep #$10
     .i16
     bit z:flightMode
-    bmi @loc_C2A932
-    bvs @loc_C2A92A
+    bmi @flightBit7Music
+    bvs @flightBit6Music
     ldx #$0101
     ldy #$FF09
-    bra @loc_C2A938
-@loc_C2A92A:
+    bra @playMusic
+@flightBit6Music:
     ldx #$0301
     ldy #$FF0B
-    bra @loc_C2A938
-@loc_C2A932:
+    bra @playMusic
+@flightBit7Music:
     ldx #$0201
     ldy #$FF0D
-@loc_C2A938:
+@playMusic:
     stx a:soundCommand
     sty a:soundOperands+1
     jsl Sound_Command
-@loc_C2A942:
+@done:
     rtl
 
 ; Picks the next character a controller can switch to (Field_HandleActionButtons).
@@ -1534,94 +1534,94 @@ Field_SelectNextCharacter:
     .i16
     tay
     cpy #$0000
-    beq @loc_C2A9B7
+    beq @fromChar0
     cpy #$0200
-    beq @loc_C2A986
+    beq @fromChar1
     stz z:otherCharactersFree
     ldx #$0000
     jsr Party_IsCharacterAvailable
-    bcs @loc_C2A963
+    bcs @char2TestChar1
     inc z:otherCharactersFree
-@loc_C2A963:
+@char2TestChar1:
     ldx #$0200
     jsr Party_IsCharacterAvailable
-    bcs @loc_C2A96F
+    bcs @pickFromChar2
     inc z:otherCharactersFree
     inc z:otherCharactersFree
-@loc_C2A96F:
+@pickFromChar2:
     lda z:otherCharactersFree
-    beq @loc_C2A9B5
+    beq @noneFree
     cmp #$01
-    beq @loc_C2A9EC
+    beq @selectChar0
     cmp #$02
-    beq @loc_C2A9E8
+    beq @selectChar1
     lda z:characterSwitchToggle
     eor #$01
     sta z:characterSwitchToggle
     lsr a
-    bcs @loc_C2A9EC
-    bcc @loc_C2A9E8
-@loc_C2A986:
+    bcs @selectChar0
+    bcc @selectChar1
+@fromChar1:
     stz z:otherCharactersFree
     ldx #$0000
     jsr Party_IsCharacterAvailable
-    bcs @loc_C2A992
+    bcs @char1TestChar2
     inc z:otherCharactersFree
-@loc_C2A992:
+@char1TestChar2:
     ldx #$0400
     jsr Party_IsCharacterAvailable
-    bcs @loc_C2A99E
+    bcs @pickFromChar1
     inc z:otherCharactersFree
     inc z:otherCharactersFree
-@loc_C2A99E:
+@pickFromChar1:
     lda z:otherCharactersFree
-    beq @loc_C2A9B5
+    beq @noneFree
     cmp #$01
-    beq @loc_C2A9EC
+    beq @selectChar0
     cmp #$02
-    beq @loc_C2A9E4
+    beq @selectChar2
     lda z:characterSwitchToggle
     eor #$01
     sta z:characterSwitchToggle
     lsr a
-    bcs @loc_C2A9EC
-    bcc @loc_C2A9E4
-@loc_C2A9B5:
+    bcs @selectChar0
+    bcc @selectChar2
+@noneFree:
     sec
     rtl
-@loc_C2A9B7:
+@fromChar0:
     stz z:otherCharactersFree
     ldx #$0200
     jsr Party_IsCharacterAvailable
-    bcs @loc_C2A9C3
+    bcs @char0TestChar2
     inc z:otherCharactersFree
-@loc_C2A9C3:
+@char0TestChar2:
     ldx #$0400
     jsr Party_IsCharacterAvailable
-    bcs @loc_C2A9CF
+    bcs @pickFromChar0
     inc z:otherCharactersFree
     inc z:otherCharactersFree
-@loc_C2A9CF:
+@pickFromChar0:
     lda z:otherCharactersFree
-    beq @loc_C2A9B5
+    beq @noneFree
     cmp #$01
-    beq @loc_C2A9E8
+    beq @selectChar1
     cmp #$02
-    beq @loc_C2A9E4
+    beq @selectChar2
     lda z:characterSwitchToggle
     eor #$01
     sta z:characterSwitchToggle
     lsr a
-    bcs @loc_C2A9E8
-@loc_C2A9E4:
+    bcs @selectChar1
+@selectChar2:
     lda #$04
-    bra @loc_C2A9EE
-@loc_C2A9E8:
+    bra @returnActor
+@selectChar1:
     lda #$02
-    bra @loc_C2A9EE
-@loc_C2A9EC:
+    bra @returnActor
+@selectChar0:
     lda #$00
-@loc_C2A9EE:
+@returnActor:
     xba
     lda #$00
     tax
@@ -1631,21 +1631,21 @@ Field_SelectNextCharacter:
 ; Tests whether a character can be selected (present, not switched off, no blocking status).
 Party_IsCharacterAvailable:
     lda f:actors+Actor::slotState,x
-    beq @loc_C2AA15
-    bmi @loc_C2AA15
+    beq @unavailable
+    bmi @unavailable
     lda f:actors+Actor::controllerMask,x
     ora f:actors+Actor::heldControllerMask,x
-    bne @loc_C2AA15
+    bne @unavailable
     rep #$20
     .a16
     lda f:actors+Actor::status,x
     bit #$C160
     sep #$20
     .a8
-    bne @loc_C2AA15
+    bne @unavailable
     clc
     rts
-@loc_C2AA15:
+@unavailable:
     sec
     rts
 
@@ -1776,21 +1776,21 @@ Map_SetHeaderByte4:
     xba
     lda z:mapChangeFlags
     cmp #$83
-    beq @loc_C2AB2D
+    beq @done
     lda a:ram_7E011F
     rep #$20
     .a16
     sta a:ram_7E011E
     and #$2020
-    beq @loc_C2AB2D
+    beq @done
     cmp #$2020
-    beq @loc_C2AB2D
+    beq @done
     eor #$0020
-    beq @loc_C2AB2A
+    beq @storeReturnDoor
     lda a:lastDoor
-@loc_C2AB2A:
+@storeReturnDoor:
     sta a:returnDoor
-@loc_C2AB2D:
+@done:
     sep #$20
     .a8
     rtl
@@ -1802,12 +1802,12 @@ Palette_RestoreSprites:
     .i16
     phy
     ldy #$00FE
-@loc_C2AB36:
+@copyLoop:
     lda a:.loword(spritePaletteSave),y
     sta a:spritePaletteShadow,y
     dey
     dey
-    bpl @loc_C2AB36
+    bpl @copyLoop
     ply
     rtl
 
@@ -1818,12 +1818,12 @@ Palette_SaveSprites:
     .i16
     phy
     ldy #$00FE
-@loc_C2AB48:
+@copyLoop:
     lda a:spritePaletteShadow,y
     sta a:.loword(spritePaletteSave),y
     dey
     dey
-    bpl @loc_C2AB48
+    bpl @copyLoop
     ply
     rtl
 
@@ -1847,24 +1847,24 @@ Sprite_AddMirroredPieces:
     .a8
     lda z:ram_7E0002
     asl z:ram_7E0002
-@loc_C2AB6A:
+@nextPiece:
     pha
     lda a:.loword(spritePieceBuffers),x
-    bmi @loc_C2AB76
+    bmi @mirrorX
     cmp #$71
-    bcc @loc_C2AB76
+    bcc @mirrorX
     lda #$70
-@loc_C2AB76:
+@mirrorX:
     clc
     adc #$0F
     eor #$FF
     sta a:.loword(spritePieceBuffers),x
     lda a:.loword(spritePieceBuffers+1),x
-    bmi @loc_C2AB89
+    bmi @mirrorY
     cmp #$71
-    bcc @loc_C2AB89
+    bcc @mirrorY
     lda #$70
-@loc_C2AB89:
+@mirrorY:
     clc
     adc #$0F
     eor #$FF
@@ -1878,7 +1878,7 @@ Sprite_AddMirroredPieces:
     inx
     pla
     dec a
-    bne @loc_C2AB6A
+    bne @nextPiece
     rep #$20
     .a16
     pla
@@ -1892,7 +1892,7 @@ Sprite_CopyPiecesToBuffer:
     .a16
     lda z:ram_7E0002
     and #$00FF
-@loc_C2ABB0:
+@copyLoop:
     pha
     lda a:$0000,y
     sta a:.loword(spritePieceBuffers),x
@@ -1908,7 +1908,7 @@ Sprite_CopyPiecesToBuffer:
     iny
     pla
     dec a
-    bne @loc_C2ABB0
+    bne @copyLoop
     rts
 
 ; Builds a swing arc: decodes a piece list from [$10] (like Actor_DecodeWeaponPieces) into
@@ -1917,141 +1917,141 @@ Actor_BuildSwingArc:
     sep #$20
     .a8
     lda #$0A
-    sta z:ram_7E0004
+    sta z:arcRowPiecesLeft
     rep #$20
     .a16
-    lda [ram_7E0010]
-    inc z:ram_7E0010
+    lda [spriteFramePtr]
+    inc z:spriteFramePtr
     and #$003F
-    sta a:.loword(actors+276),x
+    sta a:.loword(actors+Actor::pieceAnimFlags),x
     tay
     txa
     lsr a
     tax
-@loc_C2ABE0:
+@nextPiece:
     rep #$20
-    lda [ram_7E0010]
-    inc z:ram_7E0010
-    inc z:ram_7E0010
+    lda [spriteFramePtr]
+    inc z:spriteFramePtr
+    inc z:spriteFramePtr
     sep #$20
     .a8
     xba
     asl a
-    ror z:ram_7E0001
+    ror z:weaponOffsetSigns
     xba
     asl a
-    ror z:ram_7E0001
+    ror z:weaponOffsetSigns
     cmp #$80
-    bcc @loc_C2AC04
-    bit z:ram_7E0005
-    bvs @loc_C2ABFB
+    bcc @positiveY
+    bit z:weaponHeaderFlags
+    bvs @negativeYScaled
     ror a
-@loc_C2ABFB:
+@negativeYScaled:
     clc
-    adc z:ram_7E000B
-    bit z:ram_7E0002
-    bmi @loc_C2AC10
-    bpl @loc_C2AC15
-@loc_C2AC04:
-    bit z:ram_7E0005
-    bvs @loc_C2AC09
+    adc z:weaponOffsetY
+    bit z:frameFlipBits
+    bmi @mirrorY
+    bpl @decodeX
+@positiveY:
+    bit z:weaponHeaderFlags
+    bvs @positiveYScaled
     lsr a
-@loc_C2AC09:
+@positiveYScaled:
     clc
-    adc z:ram_7E000B
-    bit z:ram_7E0002
-    bpl @loc_C2AC15
-@loc_C2AC10:
+    adc z:weaponOffsetY
+    bit z:frameFlipBits
+    bpl @decodeX
+@mirrorY:
     clc
     adc #$0F
     eor #$FF
-@loc_C2AC15:
+@decodeX:
     xba
-    bpl @loc_C2AC27
-    bit z:ram_7E0005
-    bvs @loc_C2AC1E
+    bpl @positiveX
+    bit z:weaponHeaderFlags
+    bvs @negativeXScaled
     sec
     ror a
-@loc_C2AC1E:
+@negativeXScaled:
     clc
-    adc z:ram_7E000A
-    bit z:ram_7E0002
-    bvs @loc_C2AC33
-    bvc @loc_C2AC38
-@loc_C2AC27:
-    bit z:ram_7E0005
-    bvs @loc_C2AC2C
+    adc z:weaponOffsetX
+    bit z:frameFlipBits
+    bvs @mirrorX
+    bvc @storePiece
+@positiveX:
+    bit z:weaponHeaderFlags
+    bvs @positiveXScaled
     lsr a
-@loc_C2AC2C:
+@positiveXScaled:
     clc
-    adc z:ram_7E000A
-    bit z:ram_7E0002
-    bvc @loc_C2AC38
-@loc_C2AC33:
+    adc z:weaponOffsetX
+    bit z:frameFlipBits
+    bvc @storePiece
+@mirrorX:
     clc
     adc #$0F
     eor #$FF
-@loc_C2AC38:
+@storePiece:
     rep #$20
     .a16
     sta a:.loword(spritePieceBuffers),x
     sep #$20
     .a8
-    lda z:ram_7E0001
-    eor z:ram_7E0002
+    lda z:weaponOffsetSigns
+    eor z:frameFlipBits
     and #$C0
-    ora z:ram_7E000D
+    ora z:framePieceTile+1
     sta a:.loword(spritePieceBuffers+3),x
-    lda z:ram_7E000C
+    lda z:framePieceTile
     sta a:.loword(spritePieceBuffers+2),x
     clc
     adc #$02
     bit #$10
-    beq @loc_C2AC5C
+    beq @storeTile
     adc #$10
-    bcc @loc_C2AC5C
-    inc z:ram_7E000D
-@loc_C2AC5C:
-    sta z:ram_7E000C
-    dec z:ram_7E0004
-    bne @loc_C2AC7A
+    bcc @storeTile
+    inc z:framePieceTile+1
+@storeTile:
+    sta z:framePieceTile
+    dec z:arcRowPiecesLeft
+    bne @advance
     lda #$0A
-    sta z:ram_7E0004
+    sta z:arcRowPiecesLeft
     rep #$20
     .a16
-    lda z:ram_7E000C
+    lda z:framePieceTile
     sec
     sbc #$0024
     bit #$0010
-    beq @loc_C2AC76
+    beq @storeRowTile
     sbc #$0010
-@loc_C2AC76:
-    sta z:ram_7E000C
+@storeRowTile:
+    sta z:framePieceTile
     sep #$20
     .a8
-@loc_C2AC7A:
+@advance:
     inx
     inx
     inx
     inx
     dey
-    beq @loc_C2AC84
-    brl @loc_C2ABE0
-@loc_C2AC84:
-    ldx z:ram_7E0014
+    beq @start
+    brl @nextPiece
+@start:
+    ldx z:spriteActor
     rep #$20
     .a16
     sep #$20
     .a8
     stz a:.loword(actors+Actor::weaponBoxSize),x
     stz a:.loword(actors+Actor::weaponBoxSize+1),x
-    lda a:.loword(actors+276),x
-    sta a:.loword(actors+279),x
-    stz a:.loword(actors+277),x
-    stz a:.loword(actors+278),x
-    stz a:.loword(actors+294),x
+    lda a:.loword(actors+Actor::pieceAnimFlags),x
+    sta a:.loword(actors+Actor::arcPiecesToAdd),x
+    stz a:.loword(actors+Actor::arcSourceOffset),x
+    stz a:.loword(actors+Actor::pieceAnimCount),x
+    stz a:.loword(actors+Actor::arcRingIndex),x
     lda #$40
-    sta a:.loword(actors+276),x
+    sta a:.loword(actors+Actor::pieceAnimFlags),x
     jsr Actor_StepSwingArc
     rtl
 
@@ -2064,28 +2064,28 @@ Actor_StepSwingArcFar:
 Actor_StepSwingArc:
     sep #$20
     .a8
-    lda a:.loword(actors+279),x
-    bne @loc_C2ACB6
-    brl @loc_C2AD0D
-@loc_C2ACB6:
+    lda a:.loword(actors+Actor::arcPiecesToAdd),x
+    bne @addPiece
+    brl @removePiece
+@addPiece:
     rep #$20
     .a16
     txa
     lsr a
-    sta z:ram_7E0000
-    lda a:.loword(actors+277),x
+    sta z:arcAddSource
+    lda a:.loword(actors+Actor::arcSourceOffset),x
     and #$00FF
-    ora z:ram_7E0000
+    ora z:arcAddSource
     tay
     phx
-    stx z:ram_7E0000
-    lda a:.loword(actors+294),x
+    stx z:arcActor
+    lda a:.loword(actors+Actor::arcRingIndex),x
     and #$00FF
     asl a
     asl a
     clc
     adc #$00D0
-    ora z:ram_7E0000
+    ora z:arcActor
     tax
     lda a:.loword(spritePieceBuffers),y
     sta a:.loword(actors),x
@@ -2094,52 +2094,52 @@ Actor_StepSwingArc:
     plx
     sep #$20
     .a8
-    lda a:.loword(actors+277),x
+    lda a:.loword(actors+Actor::arcSourceOffset),x
     clc
     adc #$04
-    sta a:.loword(actors+277),x
-    lda a:.loword(actors+294),x
+    sta a:.loword(actors+Actor::arcSourceOffset),x
+    lda a:.loword(actors+Actor::arcRingIndex),x
     inc a
     cmp #$0A
-    bcc @loc_C2ACF9
+    bcc @storeRingIndex
     lda #$00
-@loc_C2ACF9:
-    sta a:.loword(actors+294),x
-    lda a:.loword(actors+278),x
+@storeRingIndex:
+    sta a:.loword(actors+Actor::arcRingIndex),x
+    lda a:.loword(actors+Actor::pieceAnimCount),x
     inc a
     cmp #$0B
-    bcc @loc_C2AD06
+    bcc @storeCount
     lda #$0A
-@loc_C2AD06:
-    sta a:.loword(actors+278),x
-    dec a:.loword(actors+279),x
+@storeCount:
+    sta a:.loword(actors+Actor::pieceAnimCount),x
+    dec a:.loword(actors+Actor::arcPiecesToAdd),x
     rts
-@loc_C2AD0D:
-    lda a:.loword(actors+278),x
+@removePiece:
+    lda a:.loword(actors+Actor::pieceAnimCount),x
     dec a
-    sta a:.loword(actors+278),x
-    bne @loc_C2AD1D
-    stz a:.loword(actors+276),x
+    sta a:.loword(actors+Actor::pieceAnimCount),x
+    bne @copyRing
+    stz a:.loword(actors+Actor::pieceAnimFlags),x
     stz a:.loword(actors+Actor::effectPieceCount),x
     rts
-@loc_C2AD1D:
+@copyRing:
     pha
-    stx z:ram_7E0000
+    stx z:arcCopySource
     asl a
     asl a
-    sta z:ram_7E0000
-    lda a:.loword(actors+277),x
+    sta z:arcCopySource
+    lda a:.loword(actors+Actor::arcSourceOffset),x
     sec
-    sbc z:ram_7E0000
-    sta z:ram_7E0000
-    lsr z:ram_7E0001
-    ldy z:ram_7E0000
+    sbc z:arcCopySource
+    sta z:arcCopySource
+    lsr z:arcCopySource+1
+    ldy z:arcCopySource
     pla
     rep #$20
     .a16
     and #$00FF
     phx
-@loc_C2AD37:
+@copyLoop:
     pha
     lda a:.loword(spritePieceBuffers),y
     sta a:.loword(actors+Actor::effectPieces),x
@@ -2155,7 +2155,7 @@ Actor_StepSwingArc:
     iny
     pla
     dec a
-    bne @loc_C2AD37
+    bne @copyLoop
     plx
     rts
 
@@ -2166,7 +2166,8 @@ WorldMap_HdmaSetup:
     .byte $02, $12, $A0, $80, $0C, $00, $60, $00
     .byte $13, $FF, $02, $13, $A0, $C0, $0C, $00
 
-data_C2AD7A:
+; Register blocks of DMA channels 0-5 (8 bytes each, DMAPn..), copied by WorldMap_InitHdma.
+WorldMap_HdmaChannelRegs:
     .byte $42, $1B, $D8, $0F, $00, $00, $00, $00
     .byte $42, $1C, $E2, $0F, $00, $00, $00, $00
     .byte $42, $1D, $EC, $0F, $00, $00, $00, $00
@@ -2182,29 +2183,29 @@ WorldMap_InitHdma:
     phx
     plb
     ldx #$26
-@loc_C2ADB1:
+@copySetup:
     lda f:WorldMap_HdmaSetup,x
-    sta a:ram_7E0FD8,x
+    sta a:perspM7AdHdma,x
     dex
     dex
-    bpl @loc_C2ADB1
+    bpl @copySetup
     ldx #$06
-@loc_C2ADBE:
-    lda f:data_C2AD7A,x
+@copyChannels:
+    lda f:WorldMap_HdmaChannelRegs,x
     sta a:DMAP0,x
-    lda f:data_C2AD7A+8,x
+    lda f:WorldMap_HdmaChannelRegs+8,x
     sta a:DMAP1,x
-    lda f:data_C2AD7A+16,x
+    lda f:WorldMap_HdmaChannelRegs+16,x
     sta a:DMAP2,x
-    lda f:data_C2AD7A+24,x
+    lda f:WorldMap_HdmaChannelRegs+24,x
     sta a:DMAP3,x
-    lda f:data_C2AD7A+32,x
+    lda f:WorldMap_HdmaChannelRegs+32,x
     sta a:DMAP4,x
-    lda f:data_C2AD7A+40,x
+    lda f:WorldMap_HdmaChannelRegs+40,x
     sta a:DMAP5,x
     dex
     dex
-    bpl @loc_C2ADBE
+    bpl @copyChannels
     plb
     rtl
 
@@ -2235,38 +2236,38 @@ Map_InitMarkerSprites:
 Map_UploadMarkerTilesTop:
     .i8
     ldy #$00
-@loc_C2AE1F:
+@rowLoop:
     lda f:Map_MarkerTileRows,x
     sta a:VMDATAL
     stz a:VMDATAH
     inx
     iny
     cpy #$08
-    bcc @loc_C2AE1F
-@loc_C2AE2F:
+    bcc @rowLoop
+@clearLoop:
     stz a:VMDATAL
     stz a:VMDATAH
     dey
-    bne @loc_C2AE2F
+    bne @clearLoop
     rts
 
 ; Uploads the lower marker tile rows.
 Map_UploadMarkerTilesBottom:
     .i8
     ldy #$00
-@loc_C2AE3B:
+@rowLoop:
     stz a:VMDATAL
     lda f:Map_MarkerTileRows,x
     sta a:VMDATAH
     inx
     iny
     cpy #$08
-    bcc @loc_C2AE3B
-@loc_C2AE4B:
+    bcc @rowLoop
+@clearLoop:
     stz a:VMDATAL
     stz a:VMDATAH
     dey
-    bne @loc_C2AE4B
+    bne @clearLoop
     rts
 
 ; Hides every sprite in oamBuffer ($E0FF) and clears oamHighBuffer.
@@ -2276,19 +2277,19 @@ Oam_InitBuffers:
     .i16
     ldx #$0000
     lda #$E0FF
-@loc_C2AE5D:
+@hideLoop:
     sta a:oamBuffer,x
     inx
     inx
     inx
     inx
     cpx #$0200
-    bcc @loc_C2AE5D
-@loc_C2AE69:
+    bcc @hideLoop
+@clearHighLoop:
     stz a:oamBuffer,x
     inx
     cpx #$0220
-    bcc @loc_C2AE69
+    bcc @clearHighLoop
     lda #$00AA
     sta a:oamHighBuffer
     lda #$3FE0
@@ -2389,28 +2390,28 @@ WorldMap_BuildHorizonHdma:
     .a8
     .i8
     ldx #$07
-@loc_C2AF81:
+@copyHead:
     lda f:WorldMap_HorizonHdmaHead,x
-    sta a:tileStreamList+768,x
+    sta a:horizonFadeHdma,x
     dex
-    bpl @loc_C2AF81
+    bpl @copyHead
     ldx #$00
-@loc_C2AF8D:
+@curveLoop:
     txa
     eor #$3F
     inc a
     jsr Math_SquareDiv144
     ora #$E0
-    sta a:tileStreamList+776,x
+    sta a:horizonFadeLevels,x
     inx
     cpx #$40
-    bcc @loc_C2AF8D
+    bcc @curveLoop
     lda #$E0
-@loc_C2AFA0:
-    sta a:tileStreamList+776,x
+@fillLoop:
+    sta a:horizonFadeLevels,x
     inx
     cpx #$98
-    bcc @loc_C2AFA0
+    bcc @fillLoop
     rtl
 
 ; A * A / $90. In/out: A (8-bit).

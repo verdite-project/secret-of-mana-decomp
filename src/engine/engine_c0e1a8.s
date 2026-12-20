@@ -23,32 +23,32 @@ Object_ClearAll:
     sta z:ram_7E000D
     lda #$0000
     ldx #$11FE
-@loc_C0E1B5:
+@clearSlots:
     sta a:.loword(actors+$600+Actor::slotState),x
     sta a:.loword(actors+$600+Actor::slotState),x ; original: the same store twice
     dex
     dex
-    bpl @loc_C0E1B5
+    bpl @clearSlots
     ldx #$00FE
-@loc_C0E1C2:
+@clearEntities:
     sta a:.loword(entityTable),x
     sta a:.loword(entityTable+256),x
     sta a:.loword(entityTable+512),x
     dex
     dex
-    bpl @loc_C0E1C2
+    bpl @clearEntities
     ldx #$003E
-@loc_C0E1D2:
+@clearWords:
     sta a:.loword(ram_7ECB00),x
     dex
     dex
-    bpl @loc_C0E1D2
+    bpl @clearWords
     sep #$20
     .a8
     bit z:mapEntityMode
     rep #$20
     .a16
-    bpl @loc_C0E238
+    bpl @normalSlots
     lda #$0E60
     sta a:.loword(actors+1646)
     lda #$0EC0
@@ -63,24 +63,24 @@ Object_ClearAll:
     sta a:.loword(actors+$A00+Actor::effectStreamPtr)
     lda #$0A40
     eor z:spritePaletteShift
-    sta a:.loword(actors+1674)
+    sta a:.loword(actors+$600+Actor::frameTile)
     lda #$08C8
     eor z:spritePaletteShift
-    sta a:.loword(actors+1670)
+    sta a:.loword(actors+$600+Actor::effectTileWord)
     lda #$0C68
     eor z:spritePaletteShift
-    sta a:.loword(actors+2186)
+    sta a:.loword(actors+$800+Actor::frameTile)
     lda #$08EC
     eor z:spritePaletteShift
-    sta a:.loword(actors+2182)
+    sta a:.loword(actors+$800+Actor::effectTileWord)
     lda #$0EA0
     eor z:spritePaletteShift
-    sta a:.loword(actors+2698)
+    sta a:.loword(actors+$A00+Actor::frameTile)
     lda #$0920
     eor z:spritePaletteShift
-    sta a:.loword(actors+2694)
+    sta a:.loword(actors+$A00+Actor::effectTileWord)
     jmp Party_SetPaletteOffsets
-@loc_C0E238:
+@normalSlots:
     lda #$0E60
     sta a:.loword(actors+1646)
     lda #$0E80
@@ -101,24 +101,24 @@ Object_ClearAll:
     sta a:.loword(actors+5742)
     lda #$0840
     eor z:spritePaletteShift
-    sta a:.loword(actors+1674)
+    sta a:.loword(actors+$600+Actor::frameTile)
     clc
     adc #$0008
-    sta a:.loword(actors+2186)
+    sta a:.loword(actors+$800+Actor::frameTile)
     adc #$0018
-    sta a:.loword(actors+2698)
+    sta a:.loword(actors+$A00+Actor::frameTile)
     adc #$0008
-    sta a:.loword(actors+3210)
+    sta a:.loword(actors+$C00+Actor::frameTile)
     adc #$0018
-    sta a:.loword(actors+3722)
+    sta a:.loword(actors+$E00+Actor::frameTile)
     adc #$0008
-    sta a:.loword(actors+4234)
+    sta a:.loword(actors+$1000+Actor::frameTile)
     adc #$0018
-    sta a:.loword(actors+4746)
+    sta a:.loword(actors+$1200+Actor::frameTile)
     adc #$0008
-    sta a:.loword(actors+5258)
+    sta a:.loword(actors+$1400+Actor::frameTile)
     adc #$0018
-    sta a:.loword(actors+5770)
+    sta a:.loword(actors+$1600+Actor::frameTile)
     rts
 
 ; Sets paletteOffset / colorSetOffset of the three characters.
@@ -128,9 +128,9 @@ Party_SetPaletteOffsets:
     .i16
     lda #$00A2
     ldy z:spritePaletteShift
-    beq @loc_C0E2B4
+    beq @storePalettes
     eor #$0080
-@loc_C0E2B4:
+@storePalettes:
     sta a:.loword(actors+$600+Actor::paletteOffset)
     clc
     adc #$0020
@@ -140,9 +140,9 @@ Party_SetPaletteOffsets:
     sta a:.loword(actors+$A00+Actor::paletteOffset)
     lda #$0082
     ldy z:spritePaletteShift
-    beq @loc_C0E2CF
+    beq @storeColorSets
     eor #$0080
-@loc_C0E2CF:
+@storeColorSets:
     sta a:.loword(actors+$600+Actor::colorSetOffset)
     clc
     adc #$000A
@@ -237,23 +237,23 @@ Oam_Clear:
     .i16
     ldx #$0000
     lda #$E0FF
-@loc_C0E35D:
+@hideLoop:
     sta a:oamBuffer,x
     inx
     inx
     inx
     inx
     cpx #$0200
-    bcc @loc_C0E35D
+    bcc @hideLoop
     sep #$30
     .a8
     .i8
     ldx #$3F
     lda #$00
-@loc_C0E36F:
+@clearHighLoop:
     sta a:oamHighBuffer,x
     dex
-    bpl @loc_C0E36F
+    bpl @clearHighLoop
     stz z:oamIndex
     stz z:oamIndex+1
     stz z:oamHighIndex
@@ -266,11 +266,11 @@ Object_TickHideTimer:
     dec a
     dec a
     sta a:.loword(actors+Actor::hideTimer),x
-    bmi @loc_C0E38C
+    bmi @expired
     .a8
     cmp #$01
     rts
-@loc_C0E38C:
+@expired:
     clc
     rts
 
@@ -287,38 +287,38 @@ Object_DrawAll:
     rep #$10
     .i16
     ldy a:drawListUpper+DrawList::entryBytes
-    beq @loc_C0E3AE
+    beq @lowerList
     dey
     dey
-@loc_C0E3A2:
+@upperLoop:
     ldx a:drawListUpper+DrawList::actors,y
     phy
     jsr Object_Draw
     ply
     dey
     dey
-    bpl @loc_C0E3A2
-@loc_C0E3AE:
+    bpl @upperLoop
+@lowerList:
     ldy a:drawList+DrawList::entryBytes
-    beq @loc_C0E3C1
+    beq @setupHook
     dey
     dey
-@loc_C0E3B5:
+@lowerLoop:
     ldx a:drawList+DrawList::actors,y
     phy
     jsr Object_Draw
     ply
     dey
     dey
-    bpl @loc_C0E3B5
-@loc_C0E3C1:
+    bpl @lowerLoop
+@setupHook:
     sep #$20
     bit z:objectSetupMode
-    bpl @loc_C0E3CD
+    bpl @done
     rep #$20
     .a16
     jsl Setup_DrawAllFar
-@loc_C0E3CD:
+@done:
     plb
     rts
 
@@ -326,22 +326,22 @@ Object_DrawAll:
 Object_Draw:
     sep #$20
     .a8
-    stx z:ram_7E0014
+    stx z:drawActor
     .i16
     cpx #$0600
-    bcc @loc_C0E3FE
+    bcc @normal
     bit z:objectSetupMode
-    bpl @loc_C0E3FE
+    bpl @normal
     lda a:.loword(actors+Actor::slotState),x
-    beq @loc_C0E403
+    beq @return
     cpx #$0C00
-    bcs @loc_C0E3F0
+    bcs @setupDraw
     lda a:.loword(actors+Actor::effectState),x
-    beq @loc_C0E3F0
+    beq @setupDraw
     phx
     jsr Object_DrawSprite
     plx
-@loc_C0E3F0:
+@setupDraw:
     rep #$20
     .a16
     txa
@@ -351,13 +351,13 @@ Object_Draw:
     xba
     jsl Setup_DrawObjectFar
     rts
-@loc_C0E3FE:
+@normal:
     lda a:.loword(actors+Actor::slotState),x
-    bne @loc_C0E404
-@loc_C0E403:
+    bne @active
+@return:
     rts
-@loc_C0E404:
-    bmi @loc_C0E403
+@active:
+    bmi @return
     phx
     jsr Object_UpdateScreenPos
     plx
@@ -369,76 +369,76 @@ Object_UpdateScreenPos:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::layerFlags),x
-    bpl @loc_C0E443
+    bpl @layer1
     rep #$20
     .a16
     lda a:.loword(actors+Actor::xPos),x
     sec
     sbc z:cameraX2
     sta a:.loword(actors+Actor::screenX),x
-    bcs @loc_C0E42C
+    bcs @layer2Y
     adc z:layer1PixelWidth
     cmp #$0180
-    bcs @loc_C0E42C
+    bcs @layer2Y
     sta a:.loword(actors+Actor::screenX),x
-@loc_C0E42C:
+@layer2Y:
     lda a:.loword(actors+Actor::yPos),x
     sec
     sbc z:cameraY2
     sta a:.loword(actors+Actor::screenY),x
-    bcs @loc_C0E46F
+    bcs @hideAndShake
     adc z:layer1PixelHeight
     cmp #$0140
-    bcs @loc_C0E46F
+    bcs @hideAndShake
     sta a:.loword(actors+Actor::screenY),x
-    bra @loc_C0E46F
-@loc_C0E443:
+    bra @hideAndShake
+@layer1:
     rep #$20
     lda a:.loword(actors+Actor::xPos),x
     sec
     sbc z:cameraX1
     sta a:.loword(actors+Actor::screenX),x
-    bcs @loc_C0E45A
+    bcs @layer1Y
     adc z:layer1PixelWidth
     cmp #$0180
-    bcs @loc_C0E45A
+    bcs @layer1Y
     sta a:.loword(actors+Actor::screenX),x
-@loc_C0E45A:
+@layer1Y:
     lda a:.loword(actors+Actor::yPos),x
     sec
     sbc z:cameraY1
     sta a:.loword(actors+Actor::screenY),x
-    bcs @loc_C0E46F
+    bcs @hideAndShake
     adc z:layer1PixelHeight
     cmp #$0140
-    bcs @loc_C0E46F
+    bcs @hideAndShake
     sta a:.loword(actors+Actor::screenY),x
-@loc_C0E46F:
+@hideAndShake:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::hideTimer),x
-    beq @loc_C0E47C
+    beq @shake
     jsr Object_TickHideTimer
-    bcc @loc_C0E47C
-@loc_C0E47B:
+    bcc @shake
+@return:
     rts
-@loc_C0E47C:
+@shake:
     lda a:.loword(actors+Actor::displayFlags),x
-    beq @loc_C0E4B2
+    beq @weaponTrail
     asl a
-    bcs @loc_C0E47B
+    bcs @return
     and #$06
-    beq @loc_C0E4B2
+    beq @weaponTrail
     dec a:.loword(actors+Actor::shakeTimer),x
-    bne @loc_C0E497
+    bne @shakeFrame
     lda a:.loword(actors+Actor::displayFlags),x
     and #$F0
     sta a:.loword(actors+Actor::displayFlags),x
-    bra @loc_C0E4B2
-@loc_C0E497:
+    bra @weaponTrail
+@shakeFrame:
     lda z:frameCounter
     lsr a
-    bcs @loc_C0E4B2
+    bcs @weaponTrail
     lda a:.loword(actors+Actor::displayFlags),x
     pha
     and #$01
@@ -449,7 +449,7 @@ Object_UpdateScreenPos:
     lsr a
     eor a:.loword(actors+Actor::screenY),x
     sta a:.loword(actors+Actor::screenY),x
-@loc_C0E4B2:
+@weaponTrail:
     sep #$20
     lda a:.loword(actors+Actor::weaponTrailActive),x
     beq Object_DrawSprite
@@ -463,131 +463,131 @@ Object_DrawSprite:
     .a8
     lda a:.loword(actors+Actor::effectPieceCount),x
     and #$0F
-    sta z:ram_7E0002
-    beq @loc_C0E4E8
+    sta z:drawPieceCount
+    beq @done
     bit z:mapEntityMode
-    bmi @loc_C0E4EB
-    bvs @loc_C0E4E8
+    bmi @entityMode
+    bvs @done
     .i16
     cpx #$0600
-    bcs @loc_C0E4E8
+    bcs @done
     lda a:.loword(actors+47),x
-    bne @loc_C0E553
+    bne @drawBoth
     lda a:.loword(actors+Actor::effectState),x
-    bne @loc_C0E4F0
+    bne @byEffectState
     lda a:.loword(actors+Actor::status+1),x
     bit #$C5
-    bne @loc_C0E553
-@loc_C0E4E8:
+    bne @drawBoth
+@done:
     brl Object_DrawSpriteDone
-@loc_C0E4EB:
+@entityMode:
     lda a:.loword(actors+Actor::effectState),x
-    beq @loc_C0E553
-@loc_C0E4F0:
+    beq @drawBoth
+@byEffectState:
     cmp #$E0
-    bne @loc_C0E4F7
+    bne @notMissile
     jmp Spell_DrawMissileSprites
-@loc_C0E4F7:
+@notMissile:
     cmp #$20
-    beq @loc_C0E553
+    beq @drawBoth
     cmp #$40
-    beq @loc_C0E527
+    beq @placeAtActor
     cmp #$80
-    beq @loc_C0E527
+    beq @placeAtActor
     lda a:.loword(actors+Actor::displayFlags),x
     bit #$20
-    beq @loc_C0E511
+    beq @checkMorph
     lda z:frameCounter
     lsr a
-    bcc @loc_C0E511
-    bcs @loc_C0E4E8
-@loc_C0E511:
-    lda a:.loword(actors+272),x
+    bcc @checkMorph
+    bcs @done
+@checkMorph:
+    lda a:.loword(actors+Actor::effectKind),x
     cmp #$05
-    bcc @loc_C0E520
-    bit a:.loword(actors+276),x
-    bvc @loc_C0E520
+    bcc @checkPlacement
+    bit a:.loword(actors+Actor::pieceAnimFlags),x
+    bvc @checkPlacement
     brl Object_DrawMorphPieces
-@loc_C0E520:
+@checkPlacement:
     lda a:.loword(actors+Actor::frameFlags),x
     bit #$20
-    bne @loc_C0E57C
-@loc_C0E527:
+    bne @altPlacement
+@placeAtActor:
     rep #$20
     .a16
-    lda a:.loword(actors+280),x
+    lda a:.loword(actors+Actor::effectX),x
     clc
     adc a:.loword(actors+Actor::screenX),x
-    sta z:ram_7E0004
+    sta z:drawOriginX
     lda a:.loword(actors+Actor::typeRecord+4),x
     and #$007F
     clc
     adc a:.loword(actors+Actor::height),x
     eor #$FFFF
     sec
-    adc a:.loword(actors+282),x
+    adc a:.loword(actors+Actor::effectY),x
     adc a:.loword(actors+Actor::screenY),x
-    sta z:ram_7E0006
+    sta z:drawOriginY
     txa
     ora #$E0D0
     tax
     jsr Oam_AddPieces
     brl Object_DrawSpriteDone
-@loc_C0E553:
+@drawBoth:
     lda a:.loword(actors+Actor::weaponPieceHeader),x
-    bpl @loc_C0E565
+    bpl @framesFirst
     rep #$20
     txa
     ora #$E0D0
     tay
     jsr Object_DrawPiecesAt
     brl Object_DrawFramePieces
-@loc_C0E565:
+@framesFirst:
     jsr Object_DrawFramePieces
     rep #$20
-    ldx z:ram_7E0014
+    ldx z:drawActor
     lda a:.loword(actors+Actor::effectPieceCount),x
     and #$000F
-    sta z:ram_7E0002
+    sta z:drawPieceCount
     txa
     ora #$E0D0
     tay
     brl Object_DrawPiecesAt
-@loc_C0E57C:
+@altPlacement:
     .a8
     bit #$10
-    beq @loc_C0E5AF
+    beq @placeAtScreenCentre
     rep #$20
     .a16
     ldy a:.loword(actors+Actor::pendingSpellCaster),x
-    lda a:.loword(actors+280),x
+    lda a:.loword(actors+Actor::effectX),x
     clc
     adc a:.loword(actors+Actor::screenX),y
-    sta z:ram_7E0004
+    sta z:drawOriginX
     lda a:.loword(actors+Actor::typeRecord+4),y
     and #$007F
     clc
     adc a:.loword(actors+Actor::height),y
     eor #$FFFF
     sec
-    adc a:.loword(actors+282),x
+    adc a:.loword(actors+Actor::effectY),x
     adc a:.loword(actors+Actor::screenY),y
-    sta z:ram_7E0006
+    sta z:drawOriginY
     txa
     ora #$E0D0
     tax
     jsr Oam_AddPieces
     brl Object_DrawSpriteDone
-@loc_C0E5AF:
+@placeAtScreenCentre:
     rep #$20
-    lda a:.loword(actors+280),x
+    lda a:.loword(actors+Actor::effectX),x
     clc
     adc #$0080
-    sta z:ram_7E0004
-    lda a:.loword(actors+282),x
+    sta z:drawOriginX
+    lda a:.loword(actors+Actor::effectY),x
     clc
     adc #$0070
-    sta z:ram_7E0006
+    sta z:drawOriginY
     txa
     ora #$E0D0
     tax
@@ -598,33 +598,33 @@ Object_DrawSprite:
 Object_DrawFramePieces:
     sep #$20
     .a8
-    ldx z:ram_7E0014
+    ldx z:drawActor
     lda a:.loword(actors+Actor::displayFlags),x
-    beq @loc_C0E5E0
+    beq @draw
     asl a
-    bpl @loc_C0E5E0
+    bpl @draw
     lda z:frameCounter
     lsr a
-    bcc @loc_C0E5E0
-@loc_C0E5DF:
+    bcc @draw
+@return:
     rts
-@loc_C0E5E0:
+@draw:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::framePieceCount),x
     and #$000F
-    sta z:ram_7E0002
-    beq @loc_C0E5DF
-    lda z:ram_7E0014
+    sta z:drawPieceCount
+    beq @return
+    lda z:drawActor
     ora #$0090
     ora #$E000
     tay
 
 ; Draws pieces at a screen position; flashes when +$0D is set.
 Object_DrawPiecesAt:
-    ldx z:ram_7E0014
+    ldx z:drawActor
     lda a:.loword(actors+Actor::screenX),x
-    sta z:ram_7E0004
+    sta z:drawOriginX
     lda a:.loword(actors+Actor::typeRecord+4),x
     .a16
     and #$007F
@@ -633,37 +633,37 @@ Object_DrawPiecesAt:
     eor #$FFFF
     sec
     adc a:.loword(actors+Actor::screenY),x
-    sta z:ram_7E0006
+    sta z:drawOriginY
     sep #$20
     .a8
     lda a:.loword(actors+13),x
-    beq @loc_C0E63F
+    beq @noFlash
     sec
     sbc #$10
     sta a:.loword(actors+13),x
-    bcs @loc_C0E625
+    bcs @flashX
     lda #$00
     sta a:.loword(actors+13),x
-    bra @loc_C0E63F
-@loc_C0E625:
+    bra @noFlash
+@flashX:
     lsr a
-    bcc @loc_C0E633
+    bcc @flashY
     pha
     lda z:frameCounter
     and #$01
     asl a
-    eor z:ram_7E0004
-    sta z:ram_7E0004
+    eor z:drawOriginX
+    sta z:drawOriginX
     pla
-@loc_C0E633:
+@flashY:
     lsr a
-    bcc @loc_C0E63F
+    bcc @noFlash
     lda z:frameCounter
     and #$01
     asl a
-    eor z:ram_7E0006
-    sta z:ram_7E0006
-@loc_C0E63F:
+    eor z:drawOriginY
+    sta z:drawOriginY
+@noFlash:
     tyx
 
 ; Adds sprite pieces to OAM. In: X = pieces (4 bytes: y, x, tile, attributes), $02 =
@@ -674,27 +674,27 @@ Oam_AddPieces:
     ldy z:oamIndex
     .i16
     cpy #$0200
-    bcs @loc_C0E662
+    bcs @oamFull
     lda #$00
     xba
     lda a:$0001,x
     rep #$20
     .a16
-    bpl @loc_C0E656
+    bpl @addOriginY
     ora #$FF00
-@loc_C0E656:
+@addOriginY:
     clc
-    adc z:ram_7E0006
-    bmi @loc_C0E663
+    adc z:drawOriginY
+    bmi @aboveScreen
     cmp #$00E0
-    bcc @loc_C0E668
-    bcs @loc_C0E6C1
-@loc_C0E662:
+    bcc @storeY
+    bcs @nextPiece
+@oamFull:
     rts
-@loc_C0E663:
+@aboveScreen:
     cmp #$FFF0
-    bcc @loc_C0E6C1
-@loc_C0E668:
+    bcc @nextPiece
+@storeY:
     sep #$20
     .a8
     sta a:oamBuffer+1,y
@@ -703,24 +703,24 @@ Oam_AddPieces:
     lda a:$0000,x
     rep #$20
     .a16
-    bpl @loc_C0E67A
+    bpl @addOriginX
     ora #$FF00
-@loc_C0E67A:
+@addOriginX:
     clc
-    adc z:ram_7E0004
-    bmi @loc_C0E686
+    adc z:drawOriginX
+    bmi @leftOfScreen
     cmp #$0100
-    bcc @loc_C0E68B
-    bcs @loc_C0E6C1
-@loc_C0E686:
+    bcc @storeX
+    bcs @nextPiece
+@leftOfScreen:
     cmp #$FFF0
-    bcc @loc_C0E6C1
-@loc_C0E68B:
+    bcc @nextPiece
+@storeX:
     sep #$20
     .a8
     sta a:oamBuffer,y
     xba
-    beq @loc_C0E6A3
+    beq @storeTileAttr
     lda #$00
     xba
     lda z:oamHighIndex
@@ -729,7 +729,7 @@ Oam_AddPieces:
     eor z:oamHighBit
     sta a:oamHighBuffer,y
     ldy z:oamIndex
-@loc_C0E6A3:
+@storeTileAttr:
     rep #$20
     .a16
     lda a:$0002,x
@@ -744,36 +744,36 @@ Oam_AddPieces:
     lda z:oamHighBit
     asl a
     asl a
-    bcc @loc_C0E6BF
+    bcc @storeHighBit
     inc z:oamHighIndex
     lda #$01
-@loc_C0E6BF:
+@storeHighBit:
     sta z:oamHighBit
-@loc_C0E6C1:
+@nextPiece:
     sep #$20
-    dec z:ram_7E0002
-    beq @loc_C0E6CE
+    dec z:drawPieceCount
+    beq @done
     inx
     inx
     inx
     inx
     brl Oam_AddPieces
-@loc_C0E6CE:
+@done:
     rts
 
 ; Draws the pieces of a piece morph (Sprite_StepPieceMorph), mirrored copy included.
 Object_DrawMorphPieces:
     .a8
     cmp #$05
-    bne @loc_C0E704
-    ldx z:ram_7E0014
-    lda a:.loword(actors+278),x
+    bne @otherMode
+    ldx z:drawActor
+    lda a:.loword(actors+Actor::pieceAnimCount),x
     and #$0F
-    sta z:ram_7E0002
+    sta z:drawPieceCount
     rep #$20
     .a16
     lda a:.loword(actors+Actor::screenX),x
-    sta z:ram_7E0004
+    sta z:drawOriginX
     lda a:.loword(actors+Actor::typeRecord+4),x
     and #$007F
     clc
@@ -781,55 +781,55 @@ Object_DrawMorphPieces:
     adc a:.loword(actors+Actor::height),x
     eor #$FFFF
     adc a:.loword(actors+Actor::screenY),x
-    sta z:ram_7E0006
-    lda z:ram_7E0014
+    sta z:drawOriginY
+    lda z:drawActor
     ora #$E0D0
     tax
     jsr Oam_AddPieces
     brl Object_DrawSpriteDone
-@loc_C0E704:
-    lda a:.loword(actors+278),x
+@otherMode:
+    lda a:.loword(actors+Actor::pieceAnimCount),x
     pha
     .a8
     and #$0F
     cmp #$06
-    bcc @loc_C0E710
+    bcc @storeCount
     lda #$05
-@loc_C0E710:
-    sta z:ram_7E0002
+@storeCount:
+    sta z:drawPieceCount
     pla
     rep #$20
     .a16
-    bcc @loc_C0E724
+    bcc @firstPieces
     and #$000F
     sbc #$0005
     asl a
     asl a
     adc #$00D0
-    bra @loc_C0E727
-@loc_C0E724:
+    bra @pieceAddress
+@firstPieces:
     lda #$00D0
-@loc_C0E727:
-    ora z:ram_7E0014
+@pieceAddress:
+    ora z:drawActor
     ora #$E000
     tay
     lda a:.loword(actors+Actor::frameFlags),x
     and #$0030
     cmp #$0030
-    bne @loc_C0E73E
+    bne @placeAtActor
     rep #$20
     lda a:.loword(actors+Actor::pendingSpellCaster),x
     tax
-@loc_C0E73E:
+@placeAtActor:
     lda a:.loword(actors+Actor::screenX),x
-    sta z:ram_7E0004
+    sta z:drawOriginX
     lda a:.loword(actors+Actor::typeRecord+4),x
     and #$007F
     adc a:.loword(actors+Actor::height),x
     eor #$FFFF
     adc a:.loword(actors+Actor::screenY),x
-    sta z:ram_7E0006
-    ldx z:ram_7E0014
+    sta z:drawOriginY
+    ldx z:drawActor
     jsl Sprite_AddMirroredPieces
     jsr Oam_AddPieces
     brl Object_DrawSpriteDone
@@ -842,55 +842,55 @@ Object_DrawShadow:
     ldy #$FFF8
     sty z:ram_7E0004
     lda a:.loword(actors+Actor::hideTimer),x
-    beq @loc_C0E76D
-@loc_C0E76C:
+    beq @visible
+@return:
     rts
-@loc_C0E76D:
+@visible:
     sep #$20
     lda a:.loword(eventFlags+1)
     bit #$06
-    beq @loc_C0E785
+    beq @checkFlags
     bit #$04
-    beq @loc_C0E780
+    beq @partyHidden
     cpx z:eventTriggerActor
-    beq @loc_C0E76C
-    bne @loc_C0E785
-@loc_C0E780:
+    beq @return
+    bne @checkFlags
+@partyHidden:
     cpx #$0600
-    bcc @loc_C0E76C
-@loc_C0E785:
+    bcc @return
+@checkFlags:
     lda a:.loword(actors+Actor::displayFlags),x
-    bmi @loc_C0E76C
+    bmi @return
     lda a:.loword(actors+Actor::typeRecord+4),x
-    bpl @loc_C0E76C
+    bpl @return
     stz z:ram_7E000E
     lda a:.loword(actors+142),x
-    beq @loc_C0E79C
+    beq @useOamPriority
     asl a
     asl a
     asl a
     asl a
-    bra @loc_C0E79F
-@loc_C0E79C:
+    bra @storePriority
+@useOamPriority:
     lda a:.loword(actors+Actor::oamAttr),x
-@loc_C0E79F:
+@storePriority:
     and #$30
     sta z:ram_7E000F
     lda a:.loword(actors+Actor::shadowSize),x
     and #$03
-    beq @loc_C0E7B2
+    beq @sizeSmall
     dec a
-    beq @loc_C0E7BD
+    beq @sizeMedium
     dec a
-    beq @loc_C0E7D3
-    bra @loc_C0E7E9
-@loc_C0E7B2:
+    beq @sizeLarge
+    bra @sizeHuge
+@sizeSmall:
     rep #$20
     .a16
     lda #$0200
     ldy #$FFF8
     brl Oam_AddShadowPiece
-@loc_C0E7BD:
+@sizeMedium:
     rep #$20
     lda #$0202
     ldy #$FFF0
@@ -899,7 +899,7 @@ Object_DrawShadow:
     lda #$4202
     ldy #$0000
     brl Oam_AddShadowPiece
-@loc_C0E7D3:
+@sizeLarge:
     rep #$20
     lda #$0204
     ldy #$FFF0
@@ -908,7 +908,7 @@ Object_DrawShadow:
     lda #$4204
     ldy #$0000
     brl Oam_AddShadowPiece
-@loc_C0E7E9:
+@sizeHuge:
     rep #$20
     lda #$0206
     ldy #$FFE8
@@ -930,19 +930,19 @@ Oam_AddShadowPiece:
     lda z:ram_7E0004
     clc
     adc a:.loword(actors+Actor::screenY),x
-    bmi @loc_C0E81D
+    bmi @aboveScreen
     .a16
     cmp #$00E0
-    bcc @loc_C0E829
-@loc_C0E81C:
+    bcc @storeY
+@offScreen:
     rts
-@loc_C0E81D:
+@aboveScreen:
     cmp #$FFF0
-    bcs @loc_C0E829
+    bcs @storeY
     adc z:layer1PixelHeight
     cmp #$00E0
-    bcs @loc_C0E81C
-@loc_C0E829:
+    bcs @offScreen
+@storeY:
     sep #$20
     .a8
     sta z:ram_7E0008
@@ -951,29 +951,29 @@ Oam_AddShadowPiece:
     lda z:ram_7E0002
     clc
     adc a:.loword(actors+Actor::screenX),x
-    bmi @loc_C0E83D
+    bmi @leftOfScreen
     cmp #$0100
-    bcc @loc_C0E849
-@loc_C0E83C:
+    bcc @storeX
+@offScreenX:
     rts
-@loc_C0E83D:
+@leftOfScreen:
     cmp #$FFE0
-    bcs @loc_C0E849
+    bcs @storeX
     adc z:layer1PixelWidth
     cmp #$0100
-    bcs @loc_C0E83C
-@loc_C0E849:
+    bcs @offScreenX
+@storeX:
     sep #$20
     .a8
     ldy z:oamIndex
     .i16
     cpy #$0200
-    bcs @loc_C0E83C
+    bcs @offScreenX
     sta a:oamBuffer,y
     lda z:ram_7E0008
     sta a:oamBuffer+1,y
     xba
-    beq @loc_C0E86D
+    beq @storeTileAttr
     lda #$00
     xba
     lda z:oamHighIndex
@@ -982,7 +982,7 @@ Oam_AddShadowPiece:
     eor z:oamHighBit
     sta a:oamHighBuffer,y
     ldy z:oamIndex
-@loc_C0E86D:
+@storeTileAttr:
     rep #$20
     .a16
     lda z:ram_7E0000
@@ -996,10 +996,10 @@ Oam_AddShadowPiece:
     lda z:oamHighBit
     asl a
     asl a
-    bcc @loc_C0E887
+    bcc @storeHighBit
     inc z:oamHighIndex
     lda #$01
-@loc_C0E887:
+@storeHighBit:
     sta z:oamHighBit
     rts
 
@@ -1010,28 +1010,28 @@ Spell_DrawMissileSprites:
     rep #$20
     .a16
     lda #$0000
-    ora z:ram_7E0014
+    ora z:drawActor
     tay
     jsl Spell_GetMissileSprite
-    bcc @loc_C0E89B
+    bcc @missile2
     jsr Oam_AddPieces
-@loc_C0E89B:
+@missile2:
     rep #$20
     lda #$0010
-    ora z:ram_7E0014
+    ora z:drawActor
     tay
     jsl Spell_GetMissileSprite
-    bcc @loc_C0E8AC
+    bcc @missile3
     jsr Oam_AddPieces
-@loc_C0E8AC:
+@missile3:
     rep #$20
     lda #$0020
-    ora z:ram_7E0014
+    ora z:drawActor
     tay
     jsl Spell_GetMissileSprite
-    bcc @loc_C0E8BD
+    bcc @tripleSprite
     jsr Oam_AddPieces
-@loc_C0E8BD:
+@tripleSprite:
     jsl Spell_GetTripleSprite
     bcc Object_DrawSpriteDone
     jsr Oam_AddPieces
@@ -1040,15 +1040,15 @@ Spell_DrawMissileSprites:
 Object_DrawSpriteDone:
     sep #$20
     .a8
-    ldx z:ram_7E0014
+    ldx z:drawActor
     .i16
     cpx #$0600
-    bcc @loc_C0E8D3
+    bcc @framePieces
     bit z:objectSetupMode
-    bmi @loc_C0E8D6
-@loc_C0E8D3:
+    bmi @return
+@framePieces:
     brl Object_DrawFramePieces
-@loc_C0E8D6:
+@return:
     rts
 
 ; Sorts the active actors by screenY into drawList / drawListUpper (layerFlags bit 0).
@@ -1068,54 +1068,54 @@ Object_SortDrawLists:
     sty a:drawListUpper+DrawList::entryBytes
     ldy #$1600
     bit z:mapEntityMode
-    bpl @loc_C0E8F8
+    bpl @actorLoop
     bit z:objectSetupMode
-    bmi @loc_C0E8F8
+    bmi @actorLoop
     ldy #$0A00
-@loc_C0E8F8:
+@actorLoop:
     sep #$20
     lda a:.loword(actors+Actor::slotState),y
-    bne @loc_C0E903
+    bne @active
     rep #$20
     .a16
-    beq @loc_C0E92B
-@loc_C0E903:
+    beq @nextActor
+@active:
     lda a:.loword(actors+Actor::layerFlags),y
     lsr a
     rep #$20
     lda #.loword(drawList)
-    bcc @loc_C0E911
+    bcc @setList
     lda #.loword(drawListUpper)
-@loc_C0E911:
+@setList:
     tcd
     lda a:.loword(actors+Actor::screenY),y
     ldx z:DrawList::entryBytes
-    beq @loc_C0E923
-@loc_C0E919:
+    beq @insertAt
+@findPlace:
     cmp z:DrawList::actors+30,x
-    bcs @loc_C0E936
+    bcs @shiftUp
     dex
     dex
-    bne @loc_C0E919
-    beq @loc_C0E936
-@loc_C0E923:
+    bne @findPlace
+    beq @shiftUp
+@insertAt:
     sta z:DrawList::sortKeys,x
     sty z:DrawList::actors,x
-@loc_C0E927:
+@countEntry:
     inc z:DrawList::entryBytes
     inc z:DrawList::entryBytes
-@loc_C0E92B:
+@nextActor:
     tya
     sec
     sbc #$0200
     tay
-    bpl @loc_C0E8F8
+    bpl @actorLoop
     pld
     plb
     rts
-@loc_C0E936:
+@shiftUp:
     cpx z:DrawList::entryBytes
-    beq @loc_C0E923
+    beq @insertAt
     stx z:DrawList::actors+30
     pha
     lda z:DrawList::entryBytes
@@ -1123,100 +1123,100 @@ Object_SortDrawLists:
     sbc z:DrawList::actors+30
     lsr a
     dec a
-    beq @loc_C0E958
+    beq @farMove1
     cmp #$0008
-    bcs @loc_C0E96A
+    bcs @dispatch8to13
     cmp #$0004
-    bcs @loc_C0E95F
+    bcs @dispatch4to7
     cmp #$0002
-    bcs @loc_C0E95B
-    brl @loc_C0E9DC
-@loc_C0E958:
-    brl @loc_C0E9E4
-@loc_C0E95B:
-    beq @loc_C0E9D4
-    bra @loc_C0E9CC
-@loc_C0E95F:
-    beq @loc_C0E9C4
+    bcs @dispatch2to3
+    brl @move2
+@farMove1:
+    brl @move1
+@dispatch2to3:
+    beq @move3
+    bra @move4
+@dispatch4to7:
+    beq @move5
     cmp #$0006
-    bcc @loc_C0E9BC
-    beq @loc_C0E9B4
-    bra @loc_C0E9AC
-@loc_C0E96A:
-    beq @loc_C0E9A4
+    bcc @move6
+    beq @move7
+    bra @move8
+@dispatch8to13:
+    beq @move9
     cmp #$000C
-    bcs @loc_C0E97A
+    bcs @move13or14
     cmp #$000A
-    bcc @loc_C0E99C
-    beq @loc_C0E994
-    bra @loc_C0E98C
-@loc_C0E97A:
-    beq @loc_C0E984
+    bcc @move10
+    beq @move11
+    bra @move12
+@move13or14:
+    beq @move13
     lda z:DrawList::actors+26,x
     sta z:DrawList::actors+28,x
     lda z:DrawList::sortKeys+26,x
     sta z:DrawList::sortKeys+28,x
-@loc_C0E984:
+@move13:
     lda z:DrawList::actors+24,x
     sta z:DrawList::actors+26,x
     lda z:DrawList::sortKeys+24,x
     sta z:DrawList::sortKeys+26,x
-@loc_C0E98C:
+@move12:
     lda z:DrawList::actors+22,x
     sta z:DrawList::actors+24,x
     lda z:DrawList::sortKeys+22,x
     sta z:DrawList::sortKeys+24,x
-@loc_C0E994:
+@move11:
     lda z:DrawList::actors+20,x
     sta z:DrawList::actors+22,x
     lda z:DrawList::sortKeys+20,x
     sta z:DrawList::sortKeys+22,x
-@loc_C0E99C:
+@move10:
     lda z:DrawList::actors+18,x
     sta z:DrawList::actors+20,x
     lda z:DrawList::sortKeys+18,x
     sta z:DrawList::sortKeys+20,x
-@loc_C0E9A4:
+@move9:
     lda z:DrawList::actors+16,x
     sta z:DrawList::actors+18,x
     lda z:DrawList::sortKeys+16,x
     sta z:DrawList::sortKeys+18,x
-@loc_C0E9AC:
+@move8:
     lda z:DrawList::actors+14,x
     sta z:DrawList::actors+16,x
     lda z:DrawList::sortKeys+14,x
     sta z:DrawList::sortKeys+16,x
-@loc_C0E9B4:
+@move7:
     lda z:DrawList::actors+12,x
     sta z:DrawList::actors+14,x
     lda z:DrawList::sortKeys+12,x
     sta z:DrawList::sortKeys+14,x
-@loc_C0E9BC:
+@move6:
     lda z:DrawList::actors+10,x
     sta z:DrawList::actors+12,x
     lda z:DrawList::sortKeys+10,x
     sta z:DrawList::sortKeys+12,x
-@loc_C0E9C4:
+@move5:
     lda z:DrawList::actors+8,x
     sta z:DrawList::actors+10,x
     lda z:DrawList::sortKeys+8,x
     sta z:DrawList::sortKeys+10,x
-@loc_C0E9CC:
+@move4:
     lda z:DrawList::actors+6,x
     sta z:DrawList::actors+8,x
     lda z:DrawList::sortKeys+6,x
     sta z:DrawList::sortKeys+8,x
-@loc_C0E9D4:
+@move3:
     lda z:DrawList::actors+4,x
     sta z:DrawList::actors+6,x
     lda z:DrawList::sortKeys+4,x
     sta z:DrawList::sortKeys+6,x
-@loc_C0E9DC:
+@move2:
     lda z:DrawList::actors+2,x
     sta z:DrawList::actors+4,x
     lda z:DrawList::sortKeys+2,x
     sta z:DrawList::sortKeys+4,x
-@loc_C0E9E4:
+@move1:
     lda z:DrawList::actors,x
     sta z:DrawList::actors+2,x
     lda z:DrawList::sortKeys,x
@@ -1224,7 +1224,7 @@ Object_SortDrawLists:
     pla
     sta z:DrawList::sortKeys,x
     sty z:DrawList::actors,x
-    brl @loc_C0E927
+    brl @countEntry
 
 Actor_LoadWeaponGraphicsFar:
     jsr Actor_LoadWeaponGraphics
@@ -1295,10 +1295,10 @@ Actor_LoadAttackRecord:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::baseColorSet),y
-    bne @loc_C0EA63
+    bne @haveColorSet
     lda f:Stats_Weapons+4,x
     sta a:.loword(actors+Actor::baseColorSet),y
-@loc_C0EA63:
+@haveColorSet:
     lda f:Stats_Weapons,x
     sta a:.loword(actors+104),y
     xba
@@ -1316,18 +1316,18 @@ Actor_LoadAttackRecord:
     .a8
     sta a:.loword(weaponTrails+48),x
     cmp #$04
-    bcc @loc_C0EA85
+    bcc @pickPieceIndex
     clc
     adc #$12
     xba
-@loc_C0EA85:
+@pickPieceIndex:
     xba
     rep #$20
     .a16
     and #$00FF
     .i16
     cpy #$0600
-    bcs @loc_C0EAAE
+    bcs @loadPieces
     pha
     lda a:.loword(actors+104),y
     xba
@@ -1346,7 +1346,7 @@ Actor_LoadAttackRecord:
     adc a:.loword(actors+Actor::typeRecord+7),y
     sta a:.loword(actors+Actor::attackAnimTable),y
     pla
-@loc_C0EAAE:
+@loadPieces:
     pha
     asl a
     asl a
@@ -1364,32 +1364,32 @@ Actor_LoadAttackRecord:
     sta a:.loword(actors+Actor::weaponPieceTable),y
     pla
     cpy #$0600
-    bcc @loc_C0EADC
+    bcc @characterFrames
     lda a:.loword(actors+Actor::attackRecord),y
     asl a
     lda a:.loword(actors+Actor::typeRecord+11),y
-    bcc @loc_C0EAFC
+    bcc @storeFrameList
     lda a:.loword(actors+Actor::typeRecord+13),y
-    bra @loc_C0EAFC
-@loc_C0EADC:
+    bra @storeFrameList
+@characterFrames:
     pha
     cmp #$0008
-    bcc @loc_C0EAE5
+    bcc @setTileBase
     lda #$0000
-@loc_C0EAE5:
+@setTileBase:
     xba
     cpy #$0400
-    bcc @loc_C0EAEF
+    bcc @addTileBase
     clc
     adc #$0800
-@loc_C0EAEF:
+@addTileBase:
     adc #$1040
     sta a:.loword(actors+Actor::typeRecord+14),y
     pla
     asl a
     tax
     lda f:Anim_FrameListPointers,x
-@loc_C0EAFC:
+@storeFrameList:
     tyx
     sta a:.loword(actors+Actor::animListPtr),x
     ply
@@ -1422,9 +1422,9 @@ Party_UpdateCharacters:
     sep #$20
     .a8
     lda z:eventGatherPending
-    beq @loc_C0EB23
+    beq @updateAll
     jsr Party_GatherToTrigger
-@loc_C0EB23:
+@updateAll:
     ldx #$0000
     jsr Party_UpdateCharacter
     ldx #$0200
@@ -1446,42 +1446,42 @@ Party_UpdateCharacter:
     beq Party_UpdateCharactersDone
     bmi Party_UpdateCharactersDone
     lda a:.loword(actors+Actor::weaponTrailActive),x
-    beq @loc_C0EB4D
+    beq @attackGauge
     jsl WeaponTrail_UpdateAll
-@loc_C0EB4D:
+@attackGauge:
     sep #$20
     lda a:.loword(actors+Actor::attackRecoveryTimer),x
-    beq @loc_C0EB68
+    beq @paletteCycle
     sta z:ram_7E0000
     lda a:.loword(actors+Actor::actionKind),x
     bit #$A0
-    bne @loc_C0EB68
+    bne @paletteCycle
     lda z:ram_7E0000
     dec a
     sta a:.loword(actors+Actor::attackRecoveryTimer),x
     jsr Party_UpdateAttackGauge
     sep #$20
-@loc_C0EB68:
+@paletteCycle:
     lda a:.loword(actors+Actor::colorCycle),x
-    bpl @loc_C0EB70
+    bpl @paletteCycle2
     jsr Actor_StepPaletteCycle
-@loc_C0EB70:
+@paletteCycle2:
     lda a:.loword(actors+Actor::colorCycle2),x
-    bpl @loc_C0EB78
+    bpl @motion
     jsr Actor_StepPaletteCycle2
-@loc_C0EB78:
+@motion:
     lda a:.loword(actors+Actor::effectState),x
-    beq @loc_C0EB82
+    beq @moveTimer
     jsl Effect_UpdateMotion
     rts
-@loc_C0EB82:
+@moveTimer:
     bit z:partyScriptControl
-    bvs @loc_C0EBA6
+    bvs @return
     lda a:.loword(actors+Actor::moveTimer),x
-    beq @loc_C0EBA7
+    beq @noMoveTimer
     dec a
     sta a:.loword(actors+Actor::moveTimer),x
-    bne @loc_C0EBA6
+    bne @return
     sta a:.loword(actors+Actor::animId),x
     sta a:.loword(actors+Actor::scriptedActionPending),x
     sta a:.loword(actors+Actor::xSpeed),x
@@ -1489,16 +1489,16 @@ Party_UpdateCharacter:
     sta a:.loword(actors+Actor::zSpeed),x
     sta a:.loword(actors+100),x
     sta a:.loword(actors+98),x
-@loc_C0EBA6:
+@return:
     rts
-@loc_C0EBA7:
+@noMoveTimer:
     lda a:.loword(actors+100),x
-    bmi @loc_C0EBB5
+    bmi @done
     lda a:.loword(actors+98),x
-    beq @loc_C0EBB5
+    beq @done
     dec a
     sta a:.loword(actors+98),x
-@loc_C0EBB5:
+@done:
     rts
 
 ; Updates the attack power gauge and its HUD percentage (colours from D2:7E00).
@@ -1517,23 +1517,23 @@ Party_UpdateAttackGauge:
     sep #$20
     .a8
     pla
-    bne @loc_C0EC07
+    bne @showPercent
     lda a:.loword(actors+99),x
     clc
     adc #$10
     sta a:.loword(actors+99),x
     and #$F0
-    beq @loc_C0EBE8
+    beq @clearDigits
     inc a:.loword(actors+Actor::attackRecoveryTimer),x
     cmp #$40
-    bne @loc_C0EBE4
+    bne @showZero
     phy
     jsl Character_LoadPalette8DIfCycling
     ply
-@loc_C0EBE4:
+@showZero:
     lda #$00
-    bra @loc_C0EC07
-@loc_C0EBE8:
+    bra @showPercent
+@clearDigits:
     sta a:hudCharacters,y
     sta a:hudCharacters+1,y
     sta a:hudCharacters+2,y
@@ -1542,12 +1542,12 @@ Party_UpdateAttackGauge:
     sec
     jsl Character_SetPaletteCycle
     lda a:.loword(actors+Actor::controllerMask),x
-    bne @loc_C0EC02
+    bne @playSound
     rts
-@loc_C0EC02:
+@playSound:
     lda #$A6
     jmp Field_QueueActorSound
-@loc_C0EC07:
+@showPercent:
     sta f:WRMPYA
     lda #$64
     sta f:WRMPYB
@@ -1562,9 +1562,9 @@ Party_UpdateAttackGauge:
     lda z:frameCounter
     and #$03
     cmp z:ram_7E0000
-    beq @loc_C0EC23
+    beq @slotFrame
     rts
-@loc_C0EC23:
+@slotFrame:
     lda #$64
     sec
     sbc a:.loword(actors+Actor::agility),x
@@ -1605,33 +1605,33 @@ Party_UpdateAttackGauge:
     tay
     lda f:dialogueRequests
     bit #$0020
-    bne @loc_C0EC85
-    lda f:data_D27E00
+    bne @paletteCopy
+    lda f:Pal_HudColours
     sta a:bgPaletteShadow+12,y
-    lda f:data_D27E00+2
+    lda f:Pal_HudColours+2
     sta a:bgPaletteShadow+14,y
-    bra @loc_C0EC93
-@loc_C0EC85:
-    lda f:data_D27E00
+    bra @checkCycle
+@paletteCopy:
+    lda f:Pal_HudColours
     sta a:.loword(bgPaletteCopy+12),y
-    lda f:data_D27E00+2
+    lda f:Pal_HudColours+2
     sta a:.loword(bgPaletteCopy+14),y
-@loc_C0EC93:
+@checkCycle:
     sep #$20
     .a8
     .i16
     cpx #$0600
-    bcs @loc_C0ECB0
+    bcs @done
     lda a:.loword(actors+Actor::controllerMask),x
-    beq @loc_C0ECB0
+    beq @done
     lda a:.loword(actors+Actor::attackRecoveryTimer),x
     cmp #$02
-    bcc @loc_C0ECB0
+    bcc @done
     lda a:.loword(actors+Actor::colorCycle),x
-    bmi @loc_C0ECB0
+    bmi @done
     clc
     jsl Character_SetPaletteCycle
-@loc_C0ECB0:
+@done:
     rts
 
 ; Converts the gauge value to two HUD digit tiles.
@@ -1645,23 +1645,23 @@ Hud_ConvertPercentDigits:
     sec
     sbc f:RDDIVL
     cmp #$65
-    bcc @loc_C0ECC6
+    bcc @clamped
     lda #$64
-@loc_C0ECC6:
+@clamped:
     cmp #$0A
-    bcs @loc_C0ECCD
+    bcs @twoDigits
     sta z:ram_7E0000
     rts
-@loc_C0ECCD:
+@twoDigits:
     jsr Hud_DivideBy10
     lda f:RDMPYL
     sta z:ram_7E0000
     lda f:RDDIVL
     cmp #$0A
-    bcs @loc_C0ECE1
+    bcs @threeDigits
     sta z:ram_7E0001
     rts
-@loc_C0ECE1:
+@threeDigits:
     jsr Hud_DivideBy10
     lda f:RDMPYL
     sta z:ram_7E0001
@@ -1689,15 +1689,15 @@ Hud_DivideBy10:
 Actor_StepPaletteCycle:
     sep #$20
     .a8
-    sta z:ram_7E0000
+    sta z:cycleControl
     lda z:frameCounter
     and #$03
-    beq @loc_C0ED13
+    beq @step
     rts
-@loc_C0ED13:
-    lda z:ram_7E0000
+@step:
+    lda z:cycleControl
     bit #$20
-    beq @loc_C0ED28
+    beq @notRotate
     lda a:.loword(actors+Actor::colorCycle+3),x
     xba
     lda a:.loword(actors+Actor::colorCycle+1),x
@@ -1705,18 +1705,18 @@ Actor_StepPaletteCycle:
     dey
     dey
     brl Palette_RotateColours
-@loc_C0ED28:
+@notRotate:
     bit #$40
-    bne @loc_C0ED56
+    bne @countingDown
     lda a:.loword(actors+Actor::colorCycle+3),x
     cmp a:.loword(actors+Actor::colorCycle+2),x
-    bcc @loc_C0ED50
-    lsr z:ram_7E0000
-    bcs @loc_C0ED40
+    bcc @stepUp
+    lsr z:cycleControl
+    bcs @turnDown
     lda a:.loword(actors+Actor::colorCycle+1),x
     sta a:.loword(actors+Actor::colorCycle+3),x
-    bra @loc_C0ED74
-@loc_C0ED40:
+    bra @loadColours
+@turnDown:
     dec a
     sta a:.loword(actors+Actor::colorCycle+3),x
     pha
@@ -1724,17 +1724,17 @@ Actor_StepPaletteCycle:
     eor #$40
     sta a:.loword(actors+Actor::colorCycle),x
     pla
-    bra @loc_C0ED74
-@loc_C0ED50:
+    bra @loadColours
+@stepUp:
     inc a
     sta a:.loword(actors+Actor::colorCycle+3),x
-    bra @loc_C0ED74
-@loc_C0ED56:
+    bra @loadColours
+@countingDown:
     lda a:.loword(actors+Actor::colorCycle+3),x
     cmp a:.loword(actors+Actor::colorCycle+1),x
-    beq @loc_C0ED60
-    bcs @loc_C0ED70
-@loc_C0ED60:
+    beq @turnUp
+    bcs @stepDown
+@turnUp:
     inc a
     sta a:.loword(actors+Actor::colorCycle+3),x
     pha
@@ -1742,34 +1742,34 @@ Actor_StepPaletteCycle:
     eor #$40
     sta a:.loword(actors+Actor::colorCycle),x
     pla
-    bra @loc_C0ED74
-@loc_C0ED70:
+    bra @loadColours
+@stepDown:
     dec a
     sta a:.loword(actors+Actor::colorCycle+3),x
-@loc_C0ED74:
+@loadColours:
     ldy a:.loword(actors+Actor::paletteOffset),x
     sta f:WRMPYA
     lda #$1E
     sta f:WRMPYB
     lda #^Pal_Sprites
-    sta z:ram_7E000F
+    sta z:cycleColourSource+2
     rep #$20
     .a16
     lda #.loword(Pal_Sprites)
     clc
     adc f:RDMPYL
-    sta z:ram_7E000D
+    sta z:cycleColourSource
     lda #$000F
-    sta z:ram_7E000A
-@loc_C0ED96:
-    lda [ram_7E000D]
+    sta z:cycleColoursLeft
+@copyLoop:
+    lda [cycleColourSource]
     sta a:spritePaletteShadow,y
-    inc z:ram_7E000D
-    inc z:ram_7E000D
+    inc z:cycleColourSource
+    inc z:cycleColourSource
     iny
     iny
-    dec z:ram_7E000A
-    bne @loc_C0ED96
+    dec z:cycleColoursLeft
+    bne @copyLoop
     sep #$20
     .a8
     rts
@@ -1794,13 +1794,13 @@ Palette_RotateColours:
     sta z:ram_7E000E
     lda a:spritePaletteShadow,y
     pha
-@loc_C0EDC4:
+@shiftLoop:
     lda a:spritePaletteShadow+2,y
     sta a:spritePaletteShadow,y
     iny
     iny
     cpy z:ram_7E000E
-    bcc @loc_C0EDC4
+    bcc @shiftLoop
     pla
     sta a:spritePaletteShadow,y
     sep #$20
@@ -1812,47 +1812,47 @@ Palette_RotateColours:
 Actor_StepPaletteCycle2:
     sep #$20
     .a8
-    sta z:ram_7E0000
-    lda a:.loword(actors+71),x
+    sta z:cycleControl
+    lda a:.loword(actors+Actor::colorCycle2Delay),x
     bit #$F0
-    beq @loc_C0EDF9
+    beq @step
     pha
     and #$0F
     dec a
-    bmi @loc_C0EDEE
+    bmi @reloadDelay
     pla
     dec a
-    sta a:.loword(actors+71),x
+    sta a:.loword(actors+Actor::colorCycle2Delay),x
     rts
-@loc_C0EDEE:
+@reloadDelay:
     pla
     lsr a
     lsr a
     lsr a
     lsr a
-    ora a:.loword(actors+71),x
-    sta a:.loword(actors+71),x
-@loc_C0EDF9:
-    lda z:ram_7E0000
+    ora a:.loword(actors+Actor::colorCycle2Delay),x
+    sta a:.loword(actors+Actor::colorCycle2Delay),x
+@step:
+    lda z:cycleControl
     bit #$20
-    beq @loc_C0EE0C
+    beq @notRotate
     lda a:.loword(actors+Actor::colorCycle2+3),x
     xba
     lda a:.loword(actors+Actor::colorCycle2+1),x
     ldy a:.loword(actors+Actor::colorSetOffset),x
     brl Palette_RotateColours
-@loc_C0EE0C:
+@notRotate:
     bit #$40
-    bne @loc_C0EE3A
+    bne @countingDown
     lda a:.loword(actors+Actor::colorCycle2+3),x
     cmp a:.loword(actors+Actor::colorCycle2+2),x
-    bcc @loc_C0EE34
-    lsr z:ram_7E0000
-    bcs @loc_C0EE24
+    bcc @stepUp
+    lsr z:cycleControl
+    bcs @turnDown
     lda a:.loword(actors+Actor::colorCycle2+1),x
     sta a:.loword(actors+Actor::colorCycle2+3),x
-    bra @loc_C0EE58
-@loc_C0EE24:
+    bra @loadColours
+@turnDown:
     dec a
     sta a:.loword(actors+Actor::colorCycle2+3),x
     pha
@@ -1860,17 +1860,17 @@ Actor_StepPaletteCycle2:
     eor #$40
     sta a:.loword(actors+Actor::colorCycle2),x
     pla
-    bra @loc_C0EE58
-@loc_C0EE34:
+    bra @loadColours
+@stepUp:
     inc a
     sta a:.loword(actors+Actor::colorCycle2+3),x
-    bra @loc_C0EE58
-@loc_C0EE3A:
+    bra @loadColours
+@countingDown:
     lda a:.loword(actors+Actor::colorCycle2+3),x
     cmp a:.loword(actors+Actor::colorCycle2+1),x
-    beq @loc_C0EE44
-    bcs @loc_C0EE54
-@loc_C0EE44:
+    beq @turnUp
+    bcs @stepDown
+@turnUp:
     inc a
     sta a:.loword(actors+Actor::colorCycle2+3),x
     pha
@@ -1878,34 +1878,34 @@ Actor_StepPaletteCycle2:
     eor #$40
     sta a:.loword(actors+Actor::colorCycle2),x
     pla
-    bra @loc_C0EE58
-@loc_C0EE54:
+    bra @loadColours
+@stepDown:
     dec a
     sta a:.loword(actors+Actor::colorCycle2+3),x
-@loc_C0EE58:
+@loadColours:
     ldy a:.loword(actors+Actor::colorSetOffset),x
     sta f:WRMPYA
     lda #$0A
     sta f:WRMPYB
     lda #^Anim_ColorSets
-    sta z:ram_7E000F
+    sta z:cycleColourSource+2
     rep #$20
     .a16
     lda #.loword(Anim_ColorSets)
     clc
     adc f:RDMPYL
-    sta z:ram_7E000D
+    sta z:cycleColourSource
     lda #$0005
-    sta z:ram_7E000A
-@loc_C0EE7A:
-    lda [ram_7E000D]
+    sta z:cycleColoursLeft
+@copyLoop:
+    lda [cycleColourSource]
     sta a:spritePaletteShadow,y
-    inc z:ram_7E000D
-    inc z:ram_7E000D
+    inc z:cycleColourSource
+    inc z:cycleColourSource
     iny
     iny
-    dec z:ram_7E000A
-    bne @loc_C0EE7A
+    dec z:cycleColoursLeft
+    bne @copyLoop
     sep #$20
     .a8
     rts
@@ -1916,47 +1916,47 @@ Party_FollowLeader:
     sep #$20
     .a8
     lda z:eventGatherPending
-    beq @loc_C0EE9E
+    beq @notGathering
     lda z:eventTriggerActor+1
     and #$07
-    beq @loc_C0EECE
+    beq @leader0
     cmp #$02
-    beq @loc_C0EEE0
-    bra @loc_C0EEF2
-@loc_C0EE9E:
+    beq @leader1
+    bra @leader2
+@notGathering:
     lda z:partyScriptControl
-    beq @loc_C0EEA3
+    beq @controller1
     rts
-@loc_C0EEA3:
+@controller1:
     lda z:controllerCharMask
     and #$0F
-    beq @loc_C0EEB1
+    beq @controller2
     lsr a
-    bcs @loc_C0EECE
+    bcs @leader0
     lsr a
-    bcs @loc_C0EEE0
-    bra @loc_C0EEF2
-@loc_C0EEB1:
+    bcs @leader1
+    bra @leader2
+@controller2:
     lda z:controllerCharMask+1
     and #$0F
-    beq @loc_C0EEBF
+    beq @controller3
     lsr a
-    bcs @loc_C0EECE
+    bcs @leader0
     lsr a
-    bcs @loc_C0EEE0
-    bra @loc_C0EEF2
-@loc_C0EEBF:
+    bcs @leader1
+    bra @leader2
+@controller3:
     lda z:controllerCharMask+2
     and #$0F
-    beq @loc_C0EECD
+    beq @noController
     lsr a
-    bcs @loc_C0EECE
+    bcs @leader0
     lsr a
-    bcs @loc_C0EEE0
-    bra @loc_C0EEF2
-@loc_C0EECD:
+    bcs @leader1
+    bra @leader2
+@noController:
     rts
-@loc_C0EECE:
+@leader0:
     rep #$30
     .a16
     .i16
@@ -1965,23 +1965,23 @@ Party_FollowLeader:
     sty z:followSecondActor
     ldy #$0400
     lda #$0000
-    bra @loc_C0EF02
-@loc_C0EEE0:
+    bra @setLeader
+@leader1:
     rep #$30
     ldx #$0200
     ldy #$0400
     sty z:followSecondActor
     ldy #$0000
     lda #$0200
-    bra @loc_C0EF02
-@loc_C0EEF2:
+    bra @setLeader
+@leader2:
     rep #$30
     ldx #$0400
     ldy #$0200
     sty z:followSecondActor
     ldy #$0000
     lda #$0400
-@loc_C0EF02:
+@setLeader:
     sta z:leaderActor
     stx z:ram_7E0012
     lda a:.loword(actors+Actor::xPos),x
@@ -1992,50 +1992,50 @@ Party_FollowLeader:
     and #$7F7F
     sta z:followLeaderSpeed
     lda z:eventGatherPending
-    bne @loc_C0EF24
+    bne @noGap
     lda a:.loword(actors+Actor::layerFlags),x
     and #$0008
-    beq @loc_C0EF2A
-@loc_C0EF24:
+    beq @setGap
+@noGap:
     stz z:followGapX
     stz z:followGapY
-    bra @loc_C0EF51
-@loc_C0EF2A:
+    bra @firstFollower
+@setGap:
     lda #$0040
     sta z:followGapX
     lda #$0040
     sta z:followGapY
     lda z:followLeaderSpeed
-    beq @loc_C0EF51
+    beq @firstFollower
     and #$007F
-    beq @loc_C0EF48
+    beq @leaderNotMovingX
     lda z:followLeaderSpeed
     and #$7F00
-    bne @loc_C0EF51
+    bne @firstFollower
     stz z:followGapY
-    bra @loc_C0EF51
-@loc_C0EF48:
+    bra @firstFollower
+@leaderNotMovingX:
     lda z:followLeaderSpeed
     and #$7F00
-    beq @loc_C0EF51
+    beq @firstFollower
     stz z:followGapX
-@loc_C0EF51:
+@firstFollower:
     sep #$20
     .a8
     lda z:partyScriptControl
     and z:eventGatherPending
-    bmi @loc_C0EF67
+    bmi @firstSlotCheck
     lda a:.loword(actors+Actor::controllerMask),y
     ora a:.loword(actors+Actor::actionKind),y
     ora a:.loword(actors+Actor::effectState),y
     ora a:.loword(actors+103),y
-    bne @loc_C0EFC3
-@loc_C0EF67:
+    bne @secondFollower
+@firstSlotCheck:
     lda a:.loword(actors+Actor::slotState),y
-    beq @loc_C0EFC3
-    bmi @loc_C0EFC3
+    beq @secondFollower
+    bmi @secondFollower
     lda a:.loword(actors+Actor::moveTimer),y
-    bne @loc_C0EFC3
+    bne @secondFollower
     rep #$20
     .a16
     lda a:.loword(actors+Actor::xPos),y
@@ -2047,56 +2047,56 @@ Party_FollowLeader:
     rep #$30
     ply
     lda z:followSpeed
-    bne @loc_C0EF94
+    bne @firstMoving
     sta a:.loword(actors+Actor::xSpeed),y
     sep #$20
     .a8
     sta a:.loword(actors+Actor::controllerMask+1),y
-    bra @loc_C0EFAF
-@loc_C0EF94:
+    bra @widenGap
+@firstMoving:
     sep #$20
     lda a:.loword(actors+Actor::controllerMask+1),y
     cmp #$06
-    bcc @loc_C0EFA8
+    bcc @firstSetSpeed
     lda #$00
     sta a:.loword(actors+Actor::controllerMask+1),y
     jsl Actor_SteerAroundObstacle
-    bra @loc_C0EFAF
-@loc_C0EFA8:
+    bra @widenGap
+@firstSetSpeed:
     rep #$20
     .a16
     lda z:followSpeed
     sta a:.loword(actors+Actor::xSpeed),y
-@loc_C0EFAF:
+@widenGap:
     rep #$20
     lda z:followGapX
-    beq @loc_C0EFBA
+    beq @widenGapY
     lda #$0080
     sta z:followGapX
-@loc_C0EFBA:
+@widenGapY:
     lda z:followGapY
-    beq @loc_C0EFC3
+    beq @secondFollower
     lda #$0080
     sta z:followGapY
-@loc_C0EFC3:
+@secondFollower:
     rep #$30
     ldy z:followSecondActor
     sep #$20
     .a8
     lda z:partyScriptControl
     and z:eventGatherPending
-    bmi @loc_C0EFDD
+    bmi @secondSlotCheck
     lda a:.loword(actors+Actor::controllerMask),y
     ora a:.loword(actors+Actor::actionKind),y
     ora a:.loword(actors+Actor::effectState),y
     ora a:.loword(actors+103),y
-    bne @loc_C0F024
-@loc_C0EFDD:
+    bne @done
+@secondSlotCheck:
     lda a:.loword(actors+Actor::slotState),y
-    beq @loc_C0F024
-    bmi @loc_C0F024
+    beq @done
+    bmi @done
     lda a:.loword(actors+Actor::moveTimer),y
-    bne @loc_C0F024
+    bne @done
     rep #$20
     .a16
     lda a:.loword(actors+Actor::xPos),y
@@ -2108,27 +2108,27 @@ Party_FollowLeader:
     rep #$30
     ply
     lda z:followSpeed
-    bne @loc_C0F00A
+    bne @secondMoving
     sta a:.loword(actors+Actor::xSpeed),y
     sep #$20
     .a8
     sta a:.loword(actors+Actor::controllerMask+1),y
-    bra @loc_C0F024
-@loc_C0F00A:
+    bra @done
+@secondMoving:
     sep #$20
     lda a:.loword(actors+Actor::controllerMask+1),y
     cmp #$06
-    bcc @loc_C0F01D
+    bcc @secondSetSpeed
     lda #$00
     sta a:.loword(actors+Actor::controllerMask+1),y
     jsl Actor_SteerAroundObstacle
     rts
-@loc_C0F01D:
+@secondSetSpeed:
     rep #$20
     .a16
     lda z:followSpeed
     sta a:.loword(actors+Actor::xSpeed),y
-@loc_C0F024:
+@done:
     rts
 
 ; Walks the characters to the leader's spot before an event runs (eventGatherPending).
@@ -2138,60 +2138,60 @@ Party_GatherToTrigger:
     stz a:.loword(actors+615)
     stz a:.loword(actors+1127)
     lda z:eventTriggerActor+1
-    bne @loc_C0F04E
+    bne @triggerNotSlot0
     bit z:partyScriptControl
-    bmi @loc_C0F03B
+    bmi @gather1To0
     lda a:.loword(actors+1*.sizeof(Actor)+Actor::controllerMask)
-    bne @loc_C0F03E
-@loc_C0F03B:
+    bne @check2To0
+@gather1To0:
     jsr Gather_RequireSlot1WithSlot0
-@loc_C0F03E:
+@check2To0:
     bit z:partyScriptControl
-    bmi @loc_C0F047
+    bmi @gather2To0
     lda a:.loword(actors+2*.sizeof(Actor)+Actor::controllerMask)
-    bne @loc_C0F04A
-@loc_C0F047:
+    bne @gatheredTo0
+@gather2To0:
     jsr Gather_RequireSlot2WithSlot0
-@loc_C0F04A:
+@gatheredTo0:
     stz z:eventGatherPending
-    bra @loc_C0F088
-@loc_C0F04E:
+    bra @copyTriggerState
+@triggerNotSlot0:
     .a8
     cmp #$02
-    bne @loc_C0F06E
+    bne @trigger2
     bit z:partyScriptControl
-    bmi @loc_C0F05B
+    bmi @gather0To1
     lda a:.loword(actors+Actor::controllerMask)
-    bne @loc_C0F05E
-@loc_C0F05B:
+    bne @check2To1
+@gather0To1:
     jsr Gather_RequireSlot0WithSlot1
-@loc_C0F05E:
+@check2To1:
     bit z:partyScriptControl
-    bmi @loc_C0F067
+    bmi @gather2To1
     lda a:.loword(actors+2*.sizeof(Actor)+Actor::controllerMask)
-    bne @loc_C0F06A
-@loc_C0F067:
+    bne @gatheredTo1
+@gather2To1:
     jsr Gather_RequireSlot2WithSlot1
-@loc_C0F06A:
+@gatheredTo1:
     stz z:eventGatherPending
-    bra @loc_C0F088
-@loc_C0F06E:
+    bra @copyTriggerState
+@trigger2:
     bit z:partyScriptControl
-    bmi @loc_C0F077
+    bmi @gather0To2
     lda a:.loword(actors+Actor::controllerMask)
-    bne @loc_C0F07A
-@loc_C0F077:
+    bne @check1To2
+@gather0To2:
     jsr Gather_RequireSlot0WithSlot2
-@loc_C0F07A:
+@check1To2:
     bit z:partyScriptControl
-    bmi @loc_C0F083
+    bmi @gather1To2
     lda a:.loword(actors+1*.sizeof(Actor)+Actor::controllerMask)
-    bne @loc_C0F086
-@loc_C0F083:
+    bne @gatheredTo2
+@gather1To2:
     jsr Gather_RequireSlot1WithSlot2
-@loc_C0F086:
+@gatheredTo2:
     stz z:eventGatherPending
-@loc_C0F088:
+@copyTriggerState:
     ldx z:eventTriggerActor
     lda a:.loword(actors+Actor::facing),x
     sta a:.loword(actors+Actor::facing)
@@ -2206,22 +2206,22 @@ Party_GatherToTrigger:
     sta a:.loword(actors+654)
     sta a:.loword(actors+1166)
     lda z:mapChangeState
-    bne @loc_C0F0BD
+    bne @return
     rep #$20
     .a16
     stz a:.loword(actors+2*.sizeof(Actor)+Actor::xSpeed)
     stz a:.loword(actors+1*.sizeof(Actor)+Actor::xSpeed)
     stz a:.loword(actors+Actor::xSpeed)
-@loc_C0F0BD:
+@return:
     rts
 
 ; If character 0 is present and not on character 1's spot, drops the caller's return
 ; (pla / pla) so the gather goes on. The five routines after it pair the other slots.
 Gather_RequireSlot0WithSlot1:
     lda a:.loword(actors+Actor::slotState)
-    beq @loc_C0F0C5
+    beq @absent
     bpl Gather_ComparePosSlots0And1
-@loc_C0F0C5:
+@absent:
     rts
 
 Gather_RequireSlot1WithSlot0:
@@ -2232,11 +2232,11 @@ Gather_RequireSlot1WithSlot0:
 Gather_ComparePosSlots0And1:
     lda a:.loword(actors+Actor::xPos)
     cmp a:.loword(actors+1*.sizeof(Actor)+Actor::xPos)
-    bne @loc_C0F0DD
+    bne @notThere
     lda a:.loword(actors+Actor::yPos)
     cmp a:.loword(actors+1*.sizeof(Actor)+Actor::yPos)
     beq Gather_Slots0And1Done
-@loc_C0F0DD:
+@notThere:
     pla
     pla
 
@@ -2245,9 +2245,9 @@ Gather_Slots0And1Done:
 
 Gather_RequireSlot0WithSlot2:
     lda a:.loword(actors+Actor::slotState)
-    beq @loc_C0F0E7
+    beq @absent
     bpl Gather_ComparePosSlots0And2
-@loc_C0F0E7:
+@absent:
     rts
 
 Gather_RequireSlot2WithSlot0:
@@ -2258,11 +2258,11 @@ Gather_RequireSlot2WithSlot0:
 Gather_ComparePosSlots0And2:
     lda a:.loword(actors+Actor::xPos)
     cmp a:.loword(actors+2*.sizeof(Actor)+Actor::xPos)
-    bne @loc_C0F0FF
+    bne @notThere
     lda a:.loword(actors+Actor::yPos)
     cmp a:.loword(actors+2*.sizeof(Actor)+Actor::yPos)
     beq Gather_Slots0And2Done
-@loc_C0F0FF:
+@notThere:
     pla
     pla
 
@@ -2271,9 +2271,9 @@ Gather_Slots0And2Done:
 
 Gather_RequireSlot1WithSlot2:
     lda a:.loword(actors+1*.sizeof(Actor)+Actor::slotState)
-    beq @loc_C0F109
+    beq @absent
     bpl Gather_ComparePosSlots1And2
-@loc_C0F109:
+@absent:
     rts
 
 Gather_RequireSlot2WithSlot1:
@@ -2284,11 +2284,11 @@ Gather_RequireSlot2WithSlot1:
 Gather_ComparePosSlots1And2:
     lda a:.loword(actors+1*.sizeof(Actor)+Actor::xPos)
     cmp a:.loword(actors+2*.sizeof(Actor)+Actor::xPos)
-    bne @loc_C0F121
+    bne @notThere
     lda a:.loword(actors+1*.sizeof(Actor)+Actor::yPos)
     cmp a:.loword(actors+2*.sizeof(Actor)+Actor::yPos)
     beq Gather_Slots1And2Done
-@loc_C0F121:
+@notThere:
     pla
     pla
 
@@ -2306,14 +2306,14 @@ Party_ComputeFollowSpeed:
     lda z:followLeaderX
     sec
     sbc z:followerX
-    bpl @loc_C0F139
+    bpl @checkWrapX
     ldx #$80
     eor #$FFFF
     inc a
-@loc_C0F139:
+@checkWrapX:
     asl a
     cmp z:layer1PixelWidth
-    bcc @loc_C0F14B
+    bcc @subtractGapX
     sta z:ram_7E0000
     txa
     eor #$0080
@@ -2322,41 +2322,41 @@ Party_ComputeFollowSpeed:
     asl a
     sec
     sbc z:ram_7E0000
-@loc_C0F14B:
+@subtractGapX:
     sec
     sbc z:followGapX
-    bmi @loc_C0F16A
-    beq @loc_C0F16A
+    bmi @yAxis
+    beq @yAxis
     lsr a
     cmp #$0004
     sep #$20
     .a8
-    bcc @loc_C0F162
+    bcc @setSignX
     lda z:followLeaderSpeed
     cmp #$03
-    bcs @loc_C0F162
+    bcs @setSignX
     lda #$03
-@loc_C0F162:
+@setSignX:
     cpx #$80
-    bcc @loc_C0F168
+    bcc @storeX
     ora #$80
-@loc_C0F168:
+@storeX:
     sta z:followSpeed
-@loc_C0F16A:
+@yAxis:
     rep #$20
     .a16
     ldx #$00
     lda z:followLeaderY
     sec
     sbc z:followerY
-    bpl @loc_C0F17B
+    bpl @checkWrapY
     ldx #$80
     eor #$FFFF
     inc a
-@loc_C0F17B:
+@checkWrapY:
     asl a
     cmp z:layer1PixelHeight
-    bcc @loc_C0F18D
+    bcc @subtractGapY
     sta z:ram_7E0000
     txa
     eor #$0080
@@ -2365,26 +2365,26 @@ Party_ComputeFollowSpeed:
     asl a
     sec
     sbc z:ram_7E0000
-@loc_C0F18D:
+@subtractGapY:
     sec
     sbc z:followGapY
-    bmi @loc_C0F1AC
-    beq @loc_C0F1AC
+    bmi @done
+    beq @done
     lsr a
     cmp #$0004
     sep #$20
     .a8
-    bcc @loc_C0F1A4
+    bcc @setSignY
     lda z:followLeaderSpeed+1
     cmp #$03
-    bcs @loc_C0F1A4
+    bcs @setSignY
     lda #$03
-@loc_C0F1A4:
+@setSignY:
     cpx #$80
-    bcc @loc_C0F1AA
+    bcc @storeY
     ora #$80
-@loc_C0F1AA:
+@storeY:
     sta z:followSpeed+1
-@loc_C0F1AC:
+@done:
     sec
     rts

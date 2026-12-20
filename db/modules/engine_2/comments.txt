@@ -91,7 +91,7 @@ C0:B03F head Screen_ForceBlank, Field_ClearDirectPage, Map_Load, C0:E9F8, Trigge
 C0:B03F head waits for vblank, NMITIMEN = $B1 (NMI + V/H IRQ + auto pad read), then per frame:
 C0:B03F head Field_RunFrame, nmiRequest bit 0 and wait for Field_Nmi to clear it, then
 C0:B03F head fieldFramePhase = (fieldFramePhase + 1) mod 5.
-C0:B03F head Entered with A 8-bit, X/Y 16-bit (traced); ends with bra @loc_C0B070.
+C0:B03F head Entered with A 8-bit, X/Y 16-bit (traced); ends with bra @frameLoop.
 C0:B08C head One field frame, in this order: Dialogue_RunFrame; Event_UpdateFar (while eventState is
 C0:B08C head nonzero, only in FIELD_PHASE_EVENT); Oam_BeginFrame; Field_UpdateBg3Scene;
 C0:B08C head Screen_UpdateEffects; Layer_AutoScroll; Joy_Poll; Field_ApplyPads; Field_MoveActors;
@@ -290,7 +290,7 @@ C0:C1E7 head channels 0/1 for the dialogue box when it opens.
 C0:C1E7 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:C238 head NMI uploads: HUD character tiles, the BG3 picture column (Field_DrawBg3SceneColumn), animated tiles
 C0:C238 head (tileAnimFlags), the second tile animation list at 7F:8200.
-C0:C238 head Entered with A 8-bit, X/Y 16-bit (traced); ends with jmp @loc_C0C35F.
+C0:C238 head Entered with A 8-bit, X/Y 16-bit (traced); ends with jmp @nextRecord.
 C0:C42C head Restores BG palette colours 1-7 from bgPaletteCopy.
 C0:C42C head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 C0:C45D head Handler of map header byte 3 (empty).
@@ -355,9 +355,9 @@ C0:CBC2 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:CBD1 head One frame: layer marker, event flag range test, destination, Map_DrawPiece.
 C0:CBD1 head Entered with A 16-bit, X/Y 16-bit (traced); falls through into the next routine.
 C0:CC72 head Draws piece A (10 bits) into the current layer; the first piece sets the size.
-C0:CC72 head Entered with A 8-bit, X/Y 8-bit (traced); ends with bra @loc_C0CD4D.
+C0:CC72 head Entered with A 8-bit, X/Y 8-bit (traced); ends with bra @stampLoop.
 C0:CD93 head Token decoder of the piece format (docs/formats/maps.md).
-C0:CD93 head Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp @loc_C0CD9B.
+C0:CD93 head Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp @nextToken.
 C0:D037 head Gives every trigger metatile on both layers its own tile number from $C0 up.
 C0:D037 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:D0C2 head Builds one layer 2 row in 7F:D100 / D144.

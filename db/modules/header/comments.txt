@@ -5,3 +5,4 @@ C0:FFEE eol IRQ: jump instruction in RAM
 C0:FFF0 pre emulation-mode vectors: unused, unused, COP, unused, ABORT, NMI
 C0:FFFC eol RESET
 C0:FFFE eol IRQ/BRK
+C0:FFFC head Emulation-mode RESET vector. Joy_Update's soft reset pushes it minus 1 and returns into it with RTL.

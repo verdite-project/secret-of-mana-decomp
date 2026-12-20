@@ -95,7 +95,7 @@ Icons_UploadList:
     jsr Icons_LoadEntryWords
     jsr Icons_UploadAll
 
-loc_D0C868:
+Icons_UploadListDone:
     pld
     plb
     plp
@@ -116,19 +116,19 @@ Icons_LoadEntryWords:
     lda a:$0000,y
     iny
     cmp #$FF
-    bne @loc_D0C887
+    bne @lookUpWord
     rep #$20
     .a16
     lda #$FFFF
     bra @storeWord
-@loc_D0C887:
+@lookUpWord:
     rep #$20
     and #$00FF
     asl a
     clc
-    adc f:data_D8FD60+2
+    adc f:RingMenu_EntryGroupOffsets+2
     tax
-    lda f:data_D8FD60,x
+    lda f:RingMenu_EntryGroupOffsets,x
 @storeWord:
     plx
     sta z:$00,x
@@ -158,7 +158,7 @@ Icons_UploadAll:
     sep #$20
     pla
     cmp #$05
-    bne @loc_D0C8CA
+    bne @countDown
     pha
     rep #$20
     .a16
@@ -169,7 +169,7 @@ Icons_UploadAll:
     sep #$20
     .a8
     pla
-@loc_D0C8CA:
+@countDown:
     dec a
     bne @nextIcon
     jsl Icons_BuildPalettes
@@ -234,14 +234,14 @@ RingMenu_UploadSpiritIcon:
     dex
     lda z:$00,x
     cmp #$FFFF
-    beq @loc_D0C945
+    beq @restoreAddr
     lda z:$20,x
     and #$FF00
-    beq @loc_D0C945
+    beq @restoreAddr
     lda z:$00,x
     inc a
     jsr Icons_Upload
-@loc_D0C945:
+@restoreAddr:
     plx
     pla
     sta a:iconVramAddr
@@ -289,11 +289,11 @@ Icons_Upload:
     .a8
     lda a:menuResultKind
     cmp #MENU_RESULT_SCREEN
-    beq @loc_D0C998
+    beq @upload
 @waitVblank:
     lda a:HVBJOY
     bpl @waitVblank
-@loc_D0C998:
+@upload:
     rep #$20
     .a16
     sep #$10
@@ -412,7 +412,7 @@ Icons_ExpandTile:
     clc
     adc #$0018
     tax
-    jmp loc_D0C868
+    jmp Icons_UploadListDone
 
 ; Builds icon A (8-bit) into iconBuffer: the four 24-byte tiles at Gfx_MenuIcons + A * 96.
 Icons_Build:
@@ -510,13 +510,13 @@ Icons_ConvertTile:
     asl z:$00,x
     rol a
     cmp #$07
-    bne @loc_D0CAF6
+    bne @addPaletteOffset
     lda #$00
-    bra @loc_D0CAFA
-@loc_D0CAF6:
+    bra @storePixel
+@addPaletteOffset:
     clc
     adc a:iconPaletteOffset
-@loc_D0CAFA:
+@storePixel:
     lsr a
     rol z:$20,x
     lsr a
@@ -559,13 +559,13 @@ RingMenu_BuildPalettes:
     ldx #$0702
     lda a:ringFlags
     and #$0001
-    beq loc_D0CB2F
+    beq RingMenu_BuildPalettesFrom
 
 RingMenu_BuildPalettesAt:
     .i16
     ldx #$0782
 
-loc_D0CB2F:
+RingMenu_BuildPalettesFrom:
     txa
     sta a:pbWritePtr
     .i16
@@ -585,7 +585,7 @@ loc_D0CB2F:
     sta a:ringTemp
     lda z:$00,x
     cmp #$FFFF
-    beq @loc_D0CB76
+    beq @checkDisabled
     xba
     and #$00FF
     pha
@@ -598,23 +598,23 @@ loc_D0CB2F:
     pla
     rep #$20
     cpy #$0003
-    beq @loc_D0CB70
+    beq @clearFirstColour
     cpy #$0006
-    beq @loc_D0CB70
+    beq @clearFirstColour
     cpy #$0009
-    bne @loc_D0CB76
-@loc_D0CB70:
+    bne @checkDisabled
+@clearFirstColour:
     lda #$0000
     jsr RingMenu_StoreColour
-@loc_D0CB76:
+@checkDisabled:
     phx
     ldx a:ringTemp
     lda z:$00,x
     and #$4000
-    beq @loc_D0CB86
+    beq @copyColours
     lda #$0000
     sta $01,s
-@loc_D0CB86:
+@copyColours:
     plx
     jsr RingMenu_CopyIconColour
     jsr RingMenu_CopyIconColour
@@ -638,12 +638,12 @@ RingMenu_CopyIconColour:
     lda z:$00,x
     .a16
     and #$4000
-    beq @loc_D0CBBB
+    beq @storeColour
     lda $03,s
     tax
     lda f:RingMenu_DisabledColours,x
     sta $01,s
-@loc_D0CBBB:
+@storeColour:
     pla
     plx
     inx
@@ -697,10 +697,10 @@ RingMenu_AnimatePalettes:
     bne @done
     lda a:ringModeFlags
     and #$0080
-    beq @loc_D0CC0D
+    beq @pulse
     jsr RingMenu_CycleSpellColours
     rtl
-@loc_D0CC0D:
+@pulse:
     jsr RingMenu_PulseSpiritColours
 @done:
     rtl
@@ -713,19 +713,19 @@ RingMenu_PulseSpiritColours:
     lda a:paletteAnimTimer
     inc a
     cmp #$03
-    bcc @loc_D0CC1D
+    bcc @storeTimer
     lda #$00
-@loc_D0CC1D:
+@storeTimer:
     sta a:paletteAnimTimer
     rep #$20
     .a16
-    bne loc_D0CC78
+    bne RingMenu_PulseSpiritColoursDone
     lda a:ringTemp
     inc a
     cmp #$000A
-    bcc @loc_D0CC30
+    bcc @storeColourIndex
     lda #$0000
-@loc_D0CC30:
+@storeColourIndex:
     sta a:ringTemp
     asl a
     tax
@@ -734,7 +734,7 @@ RingMenu_PulseSpiritColours:
     .i16
     ldx #$8100
     lda #$0003
-@loc_D0CC42:
+@setRowColours:
     pha
     inx
     inx
@@ -748,7 +748,7 @@ RingMenu_PulseSpiritColours:
     tax
     pla
     dec a
-    bne @loc_D0CC42
+    bne @setRowColours
     jsr RingMenu_GetPaletteShadow
     tay
     ldx #$0000
@@ -763,7 +763,7 @@ RingMenu_PulseSpiritColours:
     bcc @copyLoop
     jsr Palette_RequestUpload
 
-loc_D0CC78:
+RingMenu_PulseSpiritColoursDone:
     rts
 
 ; Every sixth frame rotates the five colours of each spell icon (not for entries with
@@ -774,31 +774,31 @@ RingMenu_CycleSpellColours:
     lda a:paletteAnimTimer2
     inc a
     cmp #$0C
-    bcc @loc_D0CC97
+    bcc @storeTimer2
     rep #$20
     .a16
     .i16
     ldx #$0000
     lda a:scPhase
-    bne @loc_D0CC90
+    bne @storePhase
     ldx #$0020
-@loc_D0CC90:
+@storePhase:
     stx a:scPhase
     sep #$20
     .a8
     lda #$00
-@loc_D0CC97:
+@storeTimer2:
     sta a:paletteAnimTimer2
     lda a:paletteAnimTimer
     inc a
     cmp #$06
-    bcc @loc_D0CCA4
+    bcc @storeTimer
     lda #$00
-@loc_D0CCA4:
+@storeTimer:
     sta a:paletteAnimTimer
     rep #$20
     .a16
-    bne loc_D0CC78
+    bne RingMenu_PulseSpiritColoursDone
     lda #$0000
     ldx #$8102
     jsr RingMenu_RotateIconColours
@@ -829,7 +829,7 @@ RingMenu_RotateIconColours:
     plx
     .a16
     and #$0080
-    bne @loc_D0CD0D
+    bne @next
     lda f:$7E0000,x
     pha
     lda f:$7E0002,x
@@ -842,7 +842,7 @@ RingMenu_RotateIconColours:
     sta f:$7E0006,x
     pla
     sta f:$7E0008,x
-@loc_D0CD0D:
+@next:
     plx
     txa
     clc
@@ -941,7 +941,7 @@ RingMenu_LoadSpritePalette:
     .i16
     lda a:shopMode
     and #$00FF
-    bne loc_D0CDB2
+    bne RingMenu_LoadShopkeeperPalette
     ldx #$0000
 @copyLoop:
     lda f:Pal_Sprites+3690,x
@@ -961,7 +961,7 @@ Palette_RequestUpload:
     .a16
     rts
 
-loc_D0CDB2:
+RingMenu_LoadShopkeeperPalette:
     rep #$30
     .a16
     .i16
@@ -1070,7 +1070,7 @@ RingMenu_GetSelectedSpell:
     .a8
     lda a:ringCharacter
     and #$01
-    beq @loc_D0CE92
+    beq @character2
     jsl Magic_FindSpiritOfSlot1
     rep #$20
     .a16
@@ -1085,10 +1085,10 @@ RingMenu_GetSelectedSpell:
     clc
     adc $01,s
     cmp #$2A
-    bcc @loc_D0CE82
+    bcc @storeSpellBase
     sec
     sbc #$06
-@loc_D0CE82:
+@storeSpellBase:
     sta $01,s
     lda a:spellCursors,x
     lsr a
@@ -1098,8 +1098,8 @@ RingMenu_GetSelectedSpell:
     and #$03
     clc
     adc #$03
-    bra @loc_D0CEAC
-@loc_D0CE92:
+    bra @addIndex
+@character2:
     jsl Magic_FindSpiritOfSlot2
     rep #$20
     .a16
@@ -1116,7 +1116,7 @@ RingMenu_GetSelectedSpell:
     sta $01,s
     lda a:spellCursors,x
     and #$03
-@loc_D0CEAC:
+@addIndex:
     clc
     adc $01,s
     sta $01,s
@@ -1268,10 +1268,10 @@ RingMenu_LoadEntries:
     stz a:ringCursor
     lda a:shopMode
     cmp #$01
-    beq @loc_D0CF5D
+    beq @shopEntries
     jsr RingMenu_LoadRingEntries
     rtl
-@loc_D0CF5D:
+@shopEntries:
     jsr RingMenu_LoadShopEntries
     rtl
 
@@ -1322,7 +1322,7 @@ RingMenu_LoadRingEntries:
     rep #$30
     .a16
     .i16
-    lda f:data_D8FD60,x
+    lda f:RingMenu_EntryGroupOffsets,x
     sta a:ringEntryGroup
     ldy #$1880
     jsr RingMenu_CollectEntries
@@ -1339,13 +1339,13 @@ RingMenu_CollectEntries:
     .a8
     lda a:shopMode
     cmp #$02
-    bne @loc_D0CFD4
+    bne @collect
     lda a:ringIndex
-    beq @loc_D0CFD4
+    beq @collect
     cmp #$04
-    bcs @loc_D0CFD4
+    bcs @collect
     rts
-@loc_D0CFD4:
+@collect:
     jsr RingMenu_ClearEntryFlags
     rep #$30
     .a16
@@ -1377,7 +1377,7 @@ RingMenu_LoadSpellEntries:
     .a16
     and #$00FF
     dec a
-    bne @loc_D0D014
+    bne @character2
     jsl Magic_FindSpiritOfSlot1
     pha
     lda a:spellCursors,x
@@ -1386,19 +1386,19 @@ RingMenu_LoadSpellEntries:
     lsr a
     lsr a
     lsr a
-    bra @loc_D0D01F
-@loc_D0D014:
+    bra @storeFirst
+@character2:
     jsl Magic_FindSpiritOfSlot2
     pha
     lda a:spellCursors,x
     and #$000F
-@loc_D0D01F:
+@storeFirst:
     sta a:ringFirstEntry
     .i16
     cpx #$0007
-    bne @loc_D0D028
+    bne @spellBase
     dex
-@loc_D0D028:
+@spellBase:
     txa
     asl a
     pha
@@ -1408,19 +1408,19 @@ RingMenu_LoadSpellEntries:
     sta $01,s
     lda a:ringCharacter
     bit #$0001
-    beq @loc_D0D040
+    beq @storeSpellId
     lda $01,s
     inc a
     inc a
     inc a
     sta $01,s
-@loc_D0D040:
+@storeSpellId:
     pla
     sta a:slSpellId
     txa
     asl a
     tax
-    lda f:data_D8FD70,x
+    lda f:RingMenu_SpiritSpellGroups,x
     sta a:ringEntryGroup
     pla
     ldx #$0000
@@ -1435,16 +1435,16 @@ RingMenu_AddSpellEntry:
     phx
     .a16
     and #$0001
-    beq @loc_D0D0A7
+    beq @nextBit
     lda a:ringCharacter
     and #$00FF
     dec a
-    bne @loc_D0D06E
+    bne @addEntry
     txa
     clc
     adc #$0006
     tax
-@loc_D0D06E:
+@addEntry:
     txa
     clc
     adc a:ringEntryGroup
@@ -1463,16 +1463,16 @@ RingMenu_AddSpellEntry:
     .a16
     .i16
     jsl RingMenu_CheckSpellCost
-    bcs @loc_D0D0A3
+    bcs @nextEntry
     rep #$30
     lda a:.loword(ringEntryFlags-ringEntryWords),y
     ora #$4000
     sta a:.loword(ringEntryFlags-ringEntryWords),y
-@loc_D0D0A3:
+@nextEntry:
     rep #$30
     iny
     iny
-@loc_D0D0A7:
+@nextBit:
     inc a:slSpellId
     plx
     inx
@@ -1563,7 +1563,7 @@ RingMenu_LoadItemEntries:
     and #$00FF
     sta a:ringFirstEntry
 
-loc_D0D127:
+RingMenu_LoadItemEntriesDone:
     rts
 
 ; Magic ring of character 1 or 2 (none for character 0): one entry per spirit with known
@@ -1573,7 +1573,7 @@ RingMenu_LoadSpiritEntries:
     .a16
     and #$00FF
     ora #$0000
-    beq loc_D0D127
+    beq RingMenu_LoadItemEntriesDone
     .i16
     ldx #$0000
     lda #$0007
@@ -1583,20 +1583,20 @@ RingMenu_LoadSpiritEntries:
     .a8
     lda a:ringCharacter
     dec a
-    bne @loc_D0D151
+    bne @character2
     lda f:actors+.sizeof(Actor)+$1C8,x
     cpx #$0006
-    bne @loc_D0D155
+    bne @checkKnown
     lda f:actors+.sizeof(Actor)+$1C9,x
-    bra @loc_D0D155
-@loc_D0D151:
+    bra @checkKnown
+@character2:
     lda f:actors+2*.sizeof(Actor)+$1C8,x
-@loc_D0D155:
+@checkKnown:
     inx
     rep #$20
     .a16
     and #$00FF
-    beq @loc_D0D18F
+    beq @next
     phx
     txa
     dec a
@@ -1607,26 +1607,26 @@ RingMenu_LoadSpiritEntries:
     tax
     lda $01,s
     cmp #$0006
-    bcc @loc_D0D184
+    bcc @storeEntry
     inx
     inx
     lda a:ringCharacter
     and #$00FF
     cmp #$0002
-    bne @loc_D0D184
+    bne @storeEntry
     lda $01,s
     cmp #$0006
-    bne @loc_D0D184
+    bne @storeEntry
     dex
     dex
-@loc_D0D184:
-    lda f:data_D8FD60,x
+@storeEntry:
+    lda f:RingMenu_EntryGroupOffsets,x
     sta a:$0000,y
     iny
     iny
     plx
     plx
-@loc_D0D18F:
+@next:
     pla
     dec a
     bne @nextSpirit
@@ -1635,10 +1635,10 @@ RingMenu_LoadSpiritEntries:
     lda a:ringCharacter
     and #$00FF
     cmp #$0001
-    beq @loc_D0D1A6
+    beq @storeCursor
     lda a:ringCursors+2
     tax
-@loc_D0D1A6:
+@storeCursor:
     txa
     and #$00FF
     sta a:ringFirstEntry
@@ -1652,7 +1652,7 @@ RingMenu_LoadSettingEntries:
     lda #$0007
 @copyLoop:
     pha
-    lda f:data_D8FD60,x
+    lda f:RingMenu_EntryGroupOffsets,x
     sta a:$0000,y
     iny
     iny
@@ -1704,7 +1704,7 @@ RingMenu_GetEntryItemId:
     lda a:ringIndex
     and #$00FF
     cmp #$0003
-    bne @loc_D0D22B
+    bne @done
     pla
     pha
     txa
@@ -1726,7 +1726,7 @@ RingMenu_GetEntryItemId:
     clc
     adc $01,s
     sta $01,s
-@loc_D0D22B:
+@done:
     pla
     plx
     plp
@@ -1770,7 +1770,7 @@ RingMenu_AddEntry:
     clc
     adc a:ringEntryGroup
     tax
-    lda f:data_D8FD60,x
+    lda f:RingMenu_EntryGroupOffsets,x
     sta a:$0000,y
     iny
     iny
@@ -1805,36 +1805,36 @@ RingMenu_SetEntryOwner:
     tyx
     lda a:ringIndex
     cmp #$03
-    bne @loc_D0D2B5
+    bne @readOwner
     ldx a:inventoryEntry
     ldy #$0000
-@loc_D0D29B:
+@countOwned:
     rep #$20
     .a16
     txa
     cmp $02,s
-    beq @loc_D0D2B0
+    beq @haveIndex
     sep #$20
     .a8
     lda f:inventoryHead-$24,x
     inx
     cmp #$FF
-    beq @loc_D0D29B
+    beq @countOwned
     iny
-    bra @loc_D0D29B
-@loc_D0D2B0:
+    bra @countOwned
+@haveIndex:
     rep #$30
     .a16
     tya
     asl a
     tax
-@loc_D0D2B5:
+@readOwner:
     sep #$20
     .a8
     pla
     ldy #$0000
     and #$C0
-    beq @loc_D0D2E0
+    beq @checkRelative
     rep #$20
     .a16
     and #$00C0
@@ -1846,37 +1846,37 @@ RingMenu_SetEntryOwner:
     .a8
     dec a
     cmp a:ringCharacter
-    bne @loc_D0D2E0
+    bne @checkRelative
     lda #$02
     bit a:ringModeFlags
-    bne @loc_D0D2E0
+    bne @checkRelative
     rep #$30
     .a16
     txa
     lsr a
     sta a:ringFirstEntry
-    bra @loc_D0D2FD
-@loc_D0D2E0:
+    bra @storeFlags
+@checkRelative:
     sep #$20
     .a8
     lda #$02
     bit a:ringModeFlags
-    beq @loc_D0D2FD
+    beq @storeFlags
     txa
     lsr a
     sec
     sbc a:ringFirstEntry
-    bpl @loc_D0D2F6
+    bpl @storeIndex
     clc
     adc a:ringEntryCount
     dec a
-@loc_D0D2F6:
+@storeIndex:
     rep #$30
     .a16
     and #$00FF
     asl a
     tax
-@loc_D0D2FD:
+@storeFlags:
     rep #$30
     tya
     sta a:ringEntryFlags,x
@@ -1909,17 +1909,17 @@ RingMenu_RotateToCursor:
     .a8
     lda a:shopMode
     cmp #$03
-    bne @loc_D0D32D
+    bne @checkFirst
     lda a:ringSubIndex
     rep #$30
     .a16
     .i16
     and #$00FF
     sta a:ringFirstEntry
-@loc_D0D32D:
+@checkFirst:
     rep #$30
     lda a:ringFirstEntry
-    beq @loc_D0D364
+    beq @checkDiscard
     lda a:ringFirstEntry
 @rotateLoop:
     pha
@@ -1931,14 +1931,14 @@ RingMenu_RotateToCursor:
 @shiftLoop:
     lda a:ringEntryWords+2,x
     cmp #$FFFF
-    beq @loc_D0D358
+    beq @moveFirstToEnd
     sta a:ringEntryWords,x
     lda a:ringEntryFlags+2,x
     sta a:ringEntryFlags,x
     inx
     inx
     bra @shiftLoop
-@loc_D0D358:
+@moveFirstToEnd:
     pla
     sta a:ringEntryFlags,x
     pla
@@ -1946,7 +1946,7 @@ RingMenu_RotateToCursor:
     pla
     dec a
     bne @rotateLoop
-@loc_D0D364:
+@checkDiscard:
     lda a:ringIndex
     and #$00FF
     cmp #$0004
@@ -1964,7 +1964,7 @@ RingMenu_RotateToCursor:
     bra @findEnd
 @addDiscard:
     sta a:ringEntryWords+2,x
-    lda f:data_D8FF16
+    lda f:RingMenu_DiscardEntryWord
     sta a:ringEntryWords,x
     lda #$FFFF
     sta a:ringEntryWords+2,x
@@ -1982,11 +1982,11 @@ RingMenu_UpdateHelpText:
     .a8
     lda #$04
     bit a:ringFlags
-    beq @loc_D0D3DA
+    beq @checkDialogue
     trb a:ringFlags
     lda a:ringModeFlags
     bit #$10
-    bne @loc_D0D3DA
+    bne @checkDialogue
     rep #$30
     .a16
     .i16
@@ -2006,18 +2006,18 @@ RingMenu_UpdateHelpText:
     ldx #$19D0
     lda #$0000
     jsr RingMenu_SetTextStream
-    bra @loc_D0D3E3
-@loc_D0D3DA:
+    bra @printLine
+@checkDialogue:
     sep #$20
     .a8
     lda #$01
     bit a:dialogueRequests
-    beq @loc_D0D3EC
-@loc_D0D3E3:
+    beq @done
+@printLine:
     sep #$20
     stz a:dialogueUpdating
     jsl Jump_Dialogue_UpdateSingleLine
-@loc_D0D3EC:
+@done:
     plp
     ply
     plx
@@ -2031,48 +2031,48 @@ RingMenu_SetNameCode:
     .a8
     lda a:ringModeFlags
     bit #$20
-    beq @loc_D0D442
+    beq @checkShop
     rep #$30
     .a16
     .i16
     ldx a:targetCursor
     lda z:$00,x
     cmp #$FFFF
-    bne @loc_D0D40C
+    bne @checkCharacter
     lda #$9C55
     sta a:ringHelpText+2
     rts
-@loc_D0D40C:
+@checkCharacter:
     cmp #$E600
-    bcs @loc_D0D41E
+    bcs @monster
     ldx #$0057
     stx a:ringHelpText+2
     xba
     lsr a
     and #$0003
-    bra @loc_D0D43F
-@loc_D0D41E:
+    bra @toStore
+@monster:
     ldx #$0054
     stx a:ringHelpText+2
     tax
     lda f:$7E0000+Actor::typeId,x
     and #$00FF
     cmp #$00EA
-    bne @loc_D0D43B
+    bne @monsterName
     lda #$5654
     sta a:ringHelpText+2
     stz a:ringHelpText+4
     rts
-@loc_D0D43B:
+@monsterName:
     lda f:$7E0000+Actor::typeId,x
-@loc_D0D43F:
+@toStore:
     jmp @storeIndex
-@loc_D0D442:
+@checkShop:
     sep #$20
     .a8
     lda a:shopMode
     dec a
-    bne @loc_D0D46C
+    bne @perRing
     rep #$30
     .a16
     lda a:ringHelpText+3
@@ -2084,16 +2084,16 @@ RingMenu_SetNameCode:
     sep #$20
     .a8
     cmp #$BA
-    bcs @loc_D0D466
+    bcs @itemCode
     clc
     adc #$CD
-    bra @loc_D0D469
-@loc_D0D466:
+    bra @toStoreShop
+@itemCode:
     sec
     sbc #$32
-@loc_D0D469:
+@toStoreShop:
     jmp @storeIndex
-@loc_D0D46C:
+@perRing:
     rep #$30
     .a16
     lda a:ringIndex
@@ -2107,46 +2107,46 @@ RingMenu_SetNameCode:
     stx a:ncSourcePtr
     lda a:ringIndex
     dec a
-    beq @loc_D0D4DF
+    beq @magicRing
     dec a
-    beq @loc_D0D4CC
+    beq @addSourceBase
     dec a
-    bne @loc_D0D48E
-    jmp @loc_D0D511
-@loc_D0D48E:
+    bne @inventoryRing
+    jmp @weaponRing
+@inventoryRing:
     lda f:RingMenu_NameSources & $FF0000,x
     sep #$30
     .i8
     clc
     adc a:ringHelpText+3
     ldx a:ringIndex
-    beq @loc_D0D4A4
+    beq @readEntry
     sec
     sbc a:ringHelpText+3
     jsr RingMenu_GetListPosition
-@loc_D0D4A4:
+@readEntry:
     tax
     lda f:inventoryHead-$24,x
     cmp #$FE
-    bcc @loc_D0D4BE
+    bcc @itemIndex
     cmp #$FF
-    bne @loc_D0D4BA
+    bne @noneName
     lda a:shopMode
-    beq @loc_D0D4BA
+    beq @noneName
     stz a:ringHelpText+2
     rts
-@loc_D0D4BA:
+@noneName:
     lda #$9B
     bra @storeIndex
-@loc_D0D4BE:
+@itemIndex:
     and #$3F
     ldy a:ringIndex
-    bne @loc_D0D4C7
+    bne @storeIndexByte
     and #$1F
-@loc_D0D4C7:
+@storeIndexByte:
     sep #$20
     sta a:ringHelpText+3
-@loc_D0D4CC:
+@addSourceBase:
     rep #$10
     .i16
     ldx a:ncSourcePtr
@@ -2158,50 +2158,50 @@ RingMenu_SetNameCode:
     rep #$30
     .a16
     rts
-@loc_D0D4DF:
+@magicRing:
     rep #$20
     lda #$0056
     sta a:ringHelpText+2
     lda a:ringModeFlags
     and #$0080
-    bne @loc_D0D509
+    bne @spellName
     lda a:ringCharacter
     and #$0001
-    beq @loc_D0D4FD
+    beq @character2Spirit
     jsl Magic_FindSpiritOfSlot1
-    bra @loc_D0D501
-@loc_D0D4FD:
+    bra @spiritName
+@character2Spirit:
     jsl Magic_FindSpiritOfSlot2
-@loc_D0D501:
+@spiritName:
     txa
     sep #$20
     .a8
     clc
     adc #$2A
     bra @storeIndex
-@loc_D0D509:
+@spellName:
     rep #$20
     .a16
     jsl RingMenu_GetSelectedSpell
     bra @storeIndex
-@loc_D0D511:
+@weaponRing:
     lda f:RingMenu_NameSources & $FF0000,x
     sep #$30
     .a8
     .i8
     tax
     ldy a:ringHelpText+3
-@loc_D0D51B:
+@findWeapon:
     lda f:inventoryHead-$24,x
     inx
     cmp #$FF
-    beq @loc_D0D51B
+    beq @findWeapon
     dey
-    bpl @loc_D0D51B
+    bpl @findWeapon
     and #$3F
     dex
     jsl RingMenu_GetEntryItemId
-    bra @loc_D0D4C7
+    bra @storeIndexByte
 
 ; Adds the list position of the entry at the cursor (wrapping) to A.
 RingMenu_GetListPosition:
@@ -2211,27 +2211,27 @@ RingMenu_GetListPosition:
     pha
     lda a:shopMode
     cmp #$02
-    bne @loc_D0D540
+    bne @cursorPosition
     jsl RingMenu_GetSelectedIndex
-    bra @loc_D0D55D
-@loc_D0D540:
+    bra @addToA
+@cursorPosition:
     lda a:ringCursor
     clc
     adc a:ringFirstEntry
     tax
     inc a
     cmp a:ringEntryCount
-    bcc @loc_D0D55C
+    bcc @addPosition
     sec
     sbc a:ringEntryCount
     tax
     cmp a:ringFirstEntry
-    bne @loc_D0D55C
+    bne @addPosition
     ldx a:ringEntryCount
     dex
-@loc_D0D55C:
+@addPosition:
     txa
-@loc_D0D55D:
+@addToA:
     clc
     adc $01,s
     sta $01,s
@@ -2258,17 +2258,17 @@ RingMenu_OpenTextWindow:
     sep #$20
     .a8
     lda a:shopMode
-    bne @loc_D0D592
+    bne @openWindow
     lda a:dialogueRequests
     bit #$01
     bne RingMenu_WaitDialogueThenOpen
     lda a:dialogueRequestLog
     bit #$20
-    beq @loc_D0D592
+    beq @openWindow
     lda #$01
     tsb a:ringModeFlags
     bra RingMenu_TextReturn
-@loc_D0D592:
+@openWindow:
     rep #$30
     .a16
     .i16
@@ -2338,9 +2338,9 @@ RingMenu_SetTextStream:
     phx
     lda #$01
     bit a:dialogueRequests
-    beq @loc_D0D5E8
+    beq @setStream
     jsl Jump_Dialogue_ResetState
-@loc_D0D5E8:
+@setStream:
     plx
     pla
     sta a:textStreamPtr+2
@@ -2356,18 +2356,18 @@ RingMenu_AppendDetails:
     .a8
     .i8
     lda a:shopMode
-    beq @loc_D0D5FD
+    beq @fieldDetails
     jmp Shop_AppendPrice
-@loc_D0D5FD:
+@fieldDetails:
     lda #$20
     bit a:ringModeFlags
     bne @done
     lda a:ringHelpText+3
     cmp #$9B
-    bne @loc_D0D60C
+    bne @callHandler
 @done:
     rts
-@loc_D0D60C:
+@callHandler:
     lda a:ringIndex
     asl a
     tax
@@ -2395,10 +2395,10 @@ RingMenu_AppendItemCount:
     jsr Inventory_GetItemSlot
     and #$001F
     cmp #$0006
-    bcc @loc_D0D63D
+    bcc @appendCount
     cmp #$000A
     bcc @done
-@loc_D0D63D:
+@appendCount:
     lda #$1A59
     sta a:ringHelpText+4
     ldx #$19D6

@@ -110,7 +110,7 @@
 7E:D445 routine Title_CheckRegion
 7E:D473 routine Title_RunSequence
 7E:D54C routine Title_SoundTaskMain
-7E:A60D table
-7E:A6AF table
-7E:BCE9 data
-7E:BE5A data
+7E:A60D table   Joy_Port1ReadHandlers
+7E:A6AF table   Joy_Port2ReadHandlers
+7E:BCE9 data    Pal_FixedColours
+7E:BE5A data    Unused_PalTrailingByte

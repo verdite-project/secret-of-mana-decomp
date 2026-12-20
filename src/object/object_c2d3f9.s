@@ -229,7 +229,9 @@ ScriptedObj_Data_b:
     .addr .loword(ScriptedObj_Data_b+964)
     .incbin "assets/setup/actions_b.bin", $3B9, $5
     .addr .loword(ScriptedObj_Data_b+964)
-    .incbin "assets/setup/actions_b.bin", $3C0, $20
+    .incbin "assets/setup/actions_b.bin", $3C0, $B
+    .addr .loword(SetupObj_TestEntityOffsetHigh)
+    .incbin "assets/setup/actions_b.bin", $3CD, $13
     .addr .loword(ScriptedObj_Data_b+1053)
     .incbin "assets/setup/actions_b.bin", $3E2, $12
     .addr .loword(ScriptedObj_Data_b+1053)

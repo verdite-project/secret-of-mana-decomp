@@ -646,7 +646,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["extract", "build", "verify", "gen-driver"])
     ap.add_argument("--rom", default=os.path.join(ROOT, "baserom.sfc"))
-    ap.add_argument("--assets", default=os.path.join(ROOT, "assets", "sound"))
+    ap.add_argument("--assets", default=os.path.join(os.environ.get("SOM_ASSETS") or os.path.join(ROOT, "assets"), "sound"))
     ap.add_argument("--build-dir", default=os.path.join(ROOT, "build", "sound"))
     ap.add_argument("--driver", default=DRIVER_SOURCE, help="top-level driver source file")
     ap.add_argument("--no-wav", action="store_true", help="extract: skip the .wav previews")
