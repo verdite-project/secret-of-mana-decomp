@@ -1,0 +1,348 @@
+# Routine headers of the boot program added by name-l. Most routines use the frame prologue
+# (PHD / PHP / REP / TSC / SEC / SBC #n / TCD / TCS): direct-page operands are stack locals.
+# DB = $7F throughout (context.txt) unless a header says otherwise.
+7E:8000 head Allocates the table of the 8 tile-memory areas (8 bytes each, zero-filled) and
+7E:8000 head keeps it in 7F:0016. Area: +0 first VRAM allocator unit, +1 units, +2 depth
+7E:8000 head (1 = 2bpp, 2 = 4bpp, 3 = 8bpp), +4 next tile to try, +6 tile owner map.
+7E:801A head Frees every area's owner map and VRAM units, then the area table. Unreferenced.
+7E:805F head Returns the area record for a layer code. In: A = layer code ($80 objects, $40/$44/
+7E:805F head $48/$4C BG1-BG4; bits 0-1 ignored). Out: A = record address. No locals (D = S+1).
+7E:809B head Allocates a tile area: an owner map of one byte per tile, enough VRAM units of
+7E:809B head 1K words (Vram_AllocUnits) for the tiles at that depth, and queues the matching
+7E:809B head base-address register (OBSEL size bits, BG12NBA or BG34NBA nibble).
+7E:809B head   In: A = layer code | depth (1-3), X = number of tiles. Out: X = VRAM word address.
+7E:81AA head Frees a tile area: its owner map and its VRAM units. In: A = layer code.
+7E:81D6 head Hands out one tile of an area: searches the owner map from the last position for
+7E:81D6 head a free byte and marks it with the current task id.
+7E:81D6 head   In: A = layer code. Out: X = VRAM word address of the tile, $FFFF if full.
+7E:8277 head Gives a tile back: clears its owner byte and restarts the search there. Unreferenced.
+7E:8277 head   In: X = VRAM word address of the tile.
+7E:82D4 head Queues a VRAM DMA of one tile (size from the depth of the area that owns the
+7E:82D4 head address, Vram_GetOwner).
+7E:82D4 head   In: A low = source bank, A high nonzero = request type 9 instead of 1,
+7E:82D4 head   X = VRAM word address, Y = source address.
+7E:833E head Allocates the picture colour buffers: a $34-byte list of search offsets (7F:0018)
+7E:833E head and the 232-entry palette, 4 bytes per colour (7F:001A).
+7E:8363 head Frees the two picture colour buffers.
+7E:837E head Reads one colour component of the picture palette: A values from the Huffman
+7E:837E head stream (Huff_ReadValue), each added to the previous, stored every 4 bytes.
+7E:837E head   In: A = count, Y = destination. Stack frame without locals.
+7E:83AD head Reads the 232-colour palette at the start of the picture stream: three passes,
+7E:83AD head one per component, into the palette buffer (7F:001A).
+7E:83E2 head Turns a colour (3 bytes, components 0-31) into its index in the colour lookup
+7E:83E2 head table at 7F:8000: the top 4 bits of each component. In: X = colour. Out: X = index.
+7E:8411 head Packs a colour (3 bytes, components 0-31) into a BGR555 word.
+7E:8411 head   In: X = colour. Out: A = colour word.
+7E:8444 head Marks the lookup entries at one offset from every palette colour: entries still
+7E:8444 head 0 get that palette colour's number ($0F + index). Components that leave 0-31 are
+7E:8444 head skipped. In: X = offset (3 signed bytes). Out: A = number of entries filled.
+7E:84AE head Checks whether an offset is already in a list. In: X = offset, Y = list start
+7E:84AE head (scanned up to X, 4 bytes per entry). Out: A = 0 if found.
+7E:84EB head Spreads an offset with every combination of component signs (8 variants), skipping
+7E:84EB head variants already used. In: X = offset. Out: A = entries filled.
+7E:8577 head Spreads an offset and its two rotations (components shifted by one and two places),
+7E:8577 head each with all signs. In: X = offset. Out: A = entries filled.
+7E:8607 head Clears the colour lookup table (7F:8000, $8000 bytes).
+7E:8621 head Builds the colour lookup table: clears it, then spreads the 8 offsets listed at
+7E:8621 head 7E:59E0 from every palette colour, nearest first, until all $8000 entries are set.
+7E:8621 head   Out: A = 0 when the offsets ran out first, else the count.
+7E:8686 head Packs the 232 palette colours into a buffer (7F:001C) and queues a CGRAM DMA of
+7E:8686 head it to colours $0F-$F6.
+7E:86F1 head Finds the palette colour nearest to a colour (sum of squared component distances)
+7E:86F1 head and stores its number in the lookup table. In: X = lookup index, Y = colour.
+7E:86F1 head   Out: A = colour number.
+7E:87C9 head Maps a decoded colour to a palette colour number through the lookup table,
+7E:87C9 head computing the nearest colour when the entry is still empty.
+7E:87C9 head   In: X = colour (3 bytes). Out: A = colour number.
+7E:8820 head Writes one line of text from the string list at 7E:59F8 into a tilemap row: the
+7E:8820 head first byte is the indent, then characters (space -> tile $60) up to a 0, then
+7E:8820 head blanks to 32 tiles; low bytes only (Y += 2 per tile).
+7E:8820 head   In: X = offset in the list, Y = row address. Out: X = offset of the next line,
+7E:8820 head   0 when the list has ended (first byte 0). Stack frame without locals.
+7E:886E head Copies a 52-byte HDMA table from the data section to a new heap block and starts an
+7E:886E head HDMA channel writing it to CGDATA (mode 2). In: X = 7F variable pair to receive
+7E:886E head the block and the request, Y = source in bank 7E.
+7E:88CF head Stops one HDMA table: frees its DMA request and its heap block.
+7E:88CF head   In: X = 7F variable pair (block, request). No frame.
+7E:88E7 head Sets up the text crawl's raster effects: an HDMA of BG2VOFS from 7F:0056, three
+7E:88E7 head CGDATA gradients (7E:5C93/5CC7/5CFB) with their CGADD table (7E:5C75), TS
+7E:88E7 head (7E:5C64) and window (7E:5C53) tables, and window / colour math registers.
+7E:8A54 head As Crawl_StartColourHdma for a 13-byte table (the captions).
+7E:8AB5 head Sets up the captions' CGDATA gradients (7E:5D6C/5D79/5D86) and CGADD table
+7E:8AB5 head (7E:5D63), with interrupts disabled.
+7E:8B00 head Waits X frames (Task_WaitMessage); first waits while bit 6 of the controller
+7E:8B00 head status (Joy_GetTapStatus) is set, which is the pause.
+7E:8B15 head Sets the colour of the crawl's three gradients and window table for one step:
+7E:8B15 head word +4 of each table from four tables at 7E:5DA0-5E1F. In: X = step * 2.
+7E:8B5D head The same for the captions (word +7 of each table). In: X = step * 2.
+7E:8BA5 head Scrolls the crawl by one text line: BG2 scroll steps of 8 pixels with frame waits,
+7E:8BA5 head fading the bottom gradient in and out (Crawl_SetColourStep); special handling at
+7E:8BA5 head lines $26-$2B (last line) and a closing line from string $19E/$1A0.
+7E:8BA5 head   In: X = tilemap buffer.
+7E:8CA6 head Stops the crawl's HDMA channels and resets the window and colour math registers.
+7E:8D1A head Main routine of the text crawl task (descriptor 7E:5EA0). Reports to its creator
+7E:8D1A head (message type 1), receives the tilemap buffer in its first message, sets up the
+7E:8D1A head raster effects and scrolls in line after line until the string list ends, then
+7E:8D1A head stops them and reports again (type 2). Ends with RTL.
+7E:8DA0 head Exit routine of the text crawl task: stops the HDMA.
+7E:8DAC head Stops the captions' HDMA channels.
+7E:8DCD head Main routine of the caption task (descriptor 7E:5EAA). Like Crawl_TaskMain, but
+7E:8DCD head shows one line at a time from string $1BE on: fades it in over 31 steps, holds 240
+7E:8DCD head frames, fades out; ends with string $19E. Ends with RTL.
+7E:8E94 head Exit routine of the caption task: stops the HDMA (sets DB itself).
+7E:8EA6 head Draws the 50 Hz warning: three text lines from string $215 on into rows 30, 34
+7E:8EA6 head and 38 of a tilemap buffer. In: X = buffer.
+7E:8EE0 head Draws or clears the pause marker: string $1A2 (A nonzero) or the blank line $19E
+7E:8EE0 head into row 30 of a tilemap buffer. In: A = shown, X = buffer.
+7E:8F65 head Allocates a DMA group: the first free byte of the 32-byte table at 7F:0068.
+7E:8F65 head   Out: A = group number. Unreferenced.
+7E:9193 head Latches the number of queued DMA requests for the frame (dmaQueuedCount ->
+7E:9193 head dmaActiveCount), 8-bit.
+7E:91A2 head Latches the queue and runs it at once (Dma_RunQueue with A = $0107), then frees the
+7E:91A2 head finished requests.
+7E:934F head Main of the second sequence's task (record 7E:5EC3, started by Boot_MainAlternate):
+7E:934F head AltSeq_Init, then AltSeq_TwinkleStars, which never returns.
+7E:9364 head Exit routine of the second sequence's task. RTL.
+7E:9373 head Places 4 sprite objects (type $0B, list in 7F:007E) from one of three 12-byte sets of
+7E:9373 head the table at 7E:5EEE chosen by Rng_Below(3), and shows them (Spr_Update).
+7E:93F4 head Allocates $2E object tiles and queues the DMA of 7E:5200 ($5C0 bytes) to them, loads a
+7E:93F4 head palette from 7E:5160 and allocates the two object lists 7F:007C (16) and 7F:007E (4).
+7E:945D head Creates 16 small sprite objects of type $0B (stars): x random 0-255, y $38-$9F, tile
+7E:945D head $1C-$1F at random; keeps them in the list at 7F:007C.
+7E:94BF head Builds a 16-line HDMA table from the counts at 7E:5ECD and the colours at 7E:51C0
+7E:94BF head and starts two HDMA channels: CGDATA from that table (mode 2) and CGADD from 7E:5ECD.
+7E:94BF head The result is a per-band background colour.
+7E:9558 head Set-up of the second sequence: Spr_Init, View_Init (X=$100, Y=$E0), the gradient,
+7E:9558 head sprite graphics, 16 random sprites, the scene sprites; starts tasks 7E:601E and,
+7E:9558 head one frame later, 7E:60BE; queues PPU writes to registers $05 (=$09) and $2C (=$15).
+7E:95C0 head Raises the brightness (INIDISP shadow) by one every 4 frames up to $0F.
+7E:95E8 head Endless loop, once a frame: puts back the star hidden last frame and hides one of the
+7E:95E8 head 16 at random (Rng_Below(0) < $10) by setting the high byte of its y (+3); on value
+7E:95E8 head $10, one time in 8 starts a shooting star (task 7E:6014).
+7E:964B head Picture task set-up: output tile area and tilemap (Pic_InitOutput), Huffman tree
+7E:964B head memory, colour lookup (Pic_InitColours) and the quantisation table.
+7E:9660 head Picture task clean-up, the reverse of Pic_BeginDecode.
+7E:9675 head Exit routine of the picture task (record 7E:5F12): waits one frame, Pic_EndDecode. RTL.
+7E:968D head Main of the picture task: builds the Huffman tree from D2:E536, opens the bit stream
+7E:968D head after it, reads the 232-colour palette, builds the nearest-colour lookup and uploads
+7E:968D head the palette, tells its creator (message type 2) and waits for the reply, decodes the
+7E:968D head picture (Pic_Decode), reports again (type 4) and cleans up.
+7E:9716 head In: X = tilemap. Copies $C0 bytes from 7E:5000 into the tilemap, allocates 8
+7E:9716 head palettes and loads the last one from 7E:5140. Called by Title_LoadGraphics.
+7E:9763 head In: X = address in bank $7F. Copies the $100 bytes at 7E:50C0 there (the bottom rows of
+7E:9763 head the picture's tilemap).
+7E:9793 head Positions the group's 9 sprite objects: frame (local $01) selects a 9-entry list of
+7E:9793 head 2-byte pieces at 7E:5F26 (6-bit x/y offset plus flip bits) added to the group's x/y.
+7E:97EF head Frees the group's 9 sprite objects (locals $0C-$1D).
+7E:9808 head Creates the 9 sprite objects of a group (type 1) and starts it below the screen
+7E:9808 head (y $100, x $20-$5F) with a random velocity: x -0.5..0, y -4..-2 pixels per frame
+7E:9808 head (8.8 fixed point in locals $02-$05).
+7E:9875 head Moves the group by its velocity (24-bit positions in locals $06-$0B) and places it.
+7E:98AF head Main of task record 7E:5F1C (ten at a time from Title_StartFlyers): waits a random
+7E:98AF head number of frames, creates a 9-piece sprite group and moves it up every other frame,
+7E:98AF head stepping its frame 0-9 every 4 moves, until it is above the screen; then frees it and
+7E:98AF head tells its creator.
+7E:990D head Exit routine of task 7E:5F1C: frees the sprite group. RTL.
+7E:991C head Copies the 64-byte quantisation table from 7E:5FCA to 00:1D00 (decoder DB = 0) and
+7E:991C head clears 00:1D40.
+7E:994D head Pushes the data bank, sets it to 0 and pulls the old one again: no net effect.
+7E:995C head In: A = previous DC value, X = bit stream, D = 64-byte block. Reads 64 values with
+7E:995C head Huff_ReadValue in zigzag order into the block; the first is added to A (DC delta).
+7E:9AA4 head Multiplies every value of the block (D) by the quantisation table byte at its position.
+7E:9AD4 head 8x8 inverse Walsh-Hadamard transform of the block at D, in place.
+7E:9D0E head In: X = previous DC value, D = block. Reads, dequantises and transforms one block.
+7E:9D0E head Out: X = the block's DC value (the next block's base).
+7E:9D1E head In: X = 64 pixels of 4 bytes. Maps every pixel to a palette index (Pic_MapColour),
+7E:9D1E head turns the 8x8 indices into 8bpp tile planes and uploads them (Pic_UploadBlockTiles).
+7E:9DB6 head Decodes one macroblock: four luminance blocks into 00:1600-19FF (DC chain in 00:0110)
+7E:9DB6 head and two colour blocks into 00:1A00 and 00:1B00 (DC chains in 00:0112, 00:0114).
+7E:9DF5 head Turns the two colour blocks into per-pixel red/green/blue offsets.
+7E:9E3D head In: X = luminance block, Y = output. Adds the colour offsets to luminance / 4 and
+7E:9E3D head clamps to 6-bit components, then emits the 8x8 tile (Pic_EmitBlockTiles).
+7E:9F74 head Converts the decoded macroblock to pixels: colour offsets, then the four luminance
+7E:9F74 head blocks into the 16x16 pixel buffer at 00:1C00.
+7E:9FA4 head In: A = block row, X = task to ask. Sends message type 3 with the row and waits for
+7E:9FA4 head the reply; if its payload is non-zero, re-uploads the palette and restarts the output
+7E:9FA4 head tiles for row * $20 tiles.
+7E:A009 head In: A = creator task, X = bit stream. Decodes 12 rows of 16 macroblocks (DB = 0); the
+7E:A009 head high byte of the creator word seeds the luminance DC (00:0110). Stream in 00:0116.
+7E:A061 head Allocates $600 bytes for the Huffman tree (7F:008A).
+7E:A07B head Frees the Huffman tree.
+7E:A090 head In: A = bank, X = address of the tree description. Reads a node count and, per node,
+7E:A090 head two child bytes, turned into pointers into the node table (values past the node
+7E:A090 head range become leaf slots); then the leaf values. Out: A = first word of the stream.
+7E:A12E head In: A = bank, Y = address, X = 8-byte reader. Opens a bit stream: +0 address, +2 bank,
+7E:A12E head +4 bit buffer, +6 bits left.
+7E:A14E head In: X = bit reader. Walks the Huffman tree from the root one bit at a time (refilling
+7E:A14E head 16 bits at a time) until a leaf. Out: A = leaf value.
+7E:A1A7 head In: X = bit reader. Returns the next coefficient: a pending zero run (+7 of the reader,
+7E:A1A7 head bit 7 set) gives 0; otherwise decodes a symbol: bit 7 set = run of (n & $7F) + 1 zeros,
+7E:A1A7 head else a 7-bit signed value (sign in bit 6).
+7E:BE5B head Picture output set-up: BG1 tile area of $180 8bpp tiles, a tilemap (7F:02D4) whose 12
+7E:BE5B head block rows of 16 entries count up from the bottom, the 7E:50C0 rows below it, uploaded.
+7E:BEDD head In: X = tiles. Frees and re-allocates the picture's tile area and claims X tiles.
+7E:BF10 head Frees the picture's tilemap and tile area.
+7E:BF2A head In: A:X = 64-byte tile. Copies it to the heap, claims a picture tile and uploads it.
+7E:B312 head Main of task record 7E:6014 (started by AltSeq_TwinkleStars): creates a sprite,
+7E:B312 head runs it to the end and frees it. RTL.
+7E:B333 head Exit routine of task 7E:6014: does nothing. RTL.
+7E:B342 head Allocates the 6-byte star record (+0 sprite object, +2 phase, +4 hold counter) and a
+7E:B342 head sprite object of type $0B: palette 4, tile $20, y $38-$67, x $80-$EF, hold 1-16.
+7E:B3A8 head In: X = star record. Once a frame: Spr_Update, ShootStar_Step, until phase $0F.
+7E:B3D3 head One step of the star: phases 0-6 move it down-left by one pixel and advance its tile;
+7E:B3D3 head phase 7 keeps moving until the hold counter runs out; phases 8-$0E step the tile back.
+7E:B416 head Frees the star's sprite object and record.
+7E:B51C head Frees the three sprite pools (objects, groups, OAM buffer). Unreferenced.
+7E:B53D head In: X = sprite object. Writes it to its OAM buffer entry (+A = slot): y, x, tile and
+7E:B53D head attributes from the record (+0 bits 6-7 flip, +1 palette, +7 bit 0 tile page, +B bits
+7E:B53D head 0-1 priority); hidden (y $F0) if not in use or off screen. Unless 7F:02CF is set, also
+7E:B53D head updates the entry's two bits in the high table (+0 bit 1 size, +5 bit 0 x bit 8).
+7E:B53D head Object record (16 bytes): +0 flags, +1 palette, +2 y, +4 x, +6 tile, +8 in use,
+7E:B53D head +A OAM slot, +B type.
+7E:B612 head In: A = type. Returns a free sprite object, preferring one last used with that type;
+7E:B612 head X = 0 if none of the 128 is free.
+7E:B671 head As Spr_FindFreeObject for the 32 groups of four objects.
+7E:B6D0 head In: A = type. Allocates a sprite object (7F:02CE set) or a group of four objects
+7E:B6D0 head and marks it in use with that type. Out: X = record, 0 if none.
+7E:B731 head Hides a sprite object (y -16, x 0, OAM y $F0) without freeing it. Unreferenced.
+7E:B75F head Hides a sprite object and marks it free.
+7E:B786 head Frees a sprite object or, in group mode, a group and its four objects.
+7E:B7B9 head In: X = sprite object. Writes it to the OAM buffer (Spr_WriteOam) with DB = $7F.
+7E:B7CB head In: A = order, X = group. Stores the order in the group (+B) and its four objects
+7E:B7CB head (A / 4) and marks the OAM order dirty (7F:02D0). Unreferenced.
+7E:B840 head Rewrites the OAM buffer in group order: copies it, then moves each group's four
+7E:B840 head entries and high-table byte to the slot given by the group's +9.
+7E:B8CF head If the order is dirty, gives the groups consecutive slots by their order values and
+7E:B8CF head rebuilds the OAM buffer (Spr_RebuildOam). Unreferenced.
+7E:B949 head Main of task record 7E:601E (started by AltSeq_Init): builds the scene and animates
+7E:B949 head it for ever (AltScene_Run does not return).
+7E:B96B head Exit routine of task 7E:601E: does nothing. RTL.
+7E:B97A head Loads the background (AltScene_LoadBackground), allocates the 24-byte scene record
+7E:B97A head (+0 nine sprite objects, +$12 frame, +$14 frames to wait, +$16 palette) and creates
+7E:B97A head its 9 sprite objects with the palette from 7E:5180 at the positions of the table at
+7E:B97A head 7E:6028 (y + $86, x + $60). Out: X = record.
+7E:BA01 head In: X = scene record. Endless: AltScene_Animate, then wait +$14 frames.
+7E:BA21 head Steps the scene's frame 0-3; after the last it goes back to 0 and picks a wait of 8
+7E:BA21 head (one time in 4) or 16 frames. Sets the 9 objects' tiles from the table at 7E:603A.
+7E:BA7F head Allocates a BG3 tile area of $200 tiles and queues 7E:2000-3FFF to it, loads a
+7E:BA7F head palette from 7E:5150, fills a tilemap: 14 rows of 16 tiles counting up (each row
+7E:BA7F head doubled below with the other tile page), the rest $210F; uploads it and queues PPU
+7E:BA7F head writes $12 = $FFC8 and $11 = 0 (BG3 scroll).
+7E:BBE7 head Marks a palette buffer free (first word $8000). Unreferenced.
+7E:BC43 head In: X = palette buffer. Queues a DMA that reads the buffer's 16 colours back from
+7E:BC43 head CGRAM, marks the buffer used. Out: A = palette number. Unreferenced.
+7E:BD09 head As Pal_ReadBack, but writes the 16 colours at 7E:BCE9 to the buffer's CGRAM slot.
+7E:BD09 head Unreferenced.
+7E:BD4F head In: X = palette buffer, A = first | last << 8. Rotates the colours first..last down
+7E:BD4F head by one place (the first moves to the last). Unreferenced.
+7E:BDA7 head As Pal_RotateDown in the other direction. Unreferenced.
+7E:BE01 head In: X = palette buffer. Out: A = its number 0-7. Unreferenced.
+7E:BE1F head Copies the 32 bytes of the palette buffer at X to X + $200. Unreferenced.
+7E:BE3C head Copies X + $200 back to the palette buffer at X. Unreferenced.
+7E:87DF head In: A = two signed bytes (low -> 7F:0020/21, high -> 7F:001E/1F), X -> 7F:0024,
+7E:87DF head Y -> 7F:0026; clears 7F:0034 and allocates a 32-byte block into 7F:0032. Called with
+7E:87DF head A = 0, X = $100, Y = $E0 (screen size) by both sequences; nothing else in the program
+7E:87DF head reads these variables.
+7E:A335 head In: A = pad (0-7). Makes the current task the pad's owner (+1). Unreferenced.
+7E:A45F head As Joy_SetMask for the pad record's second mask (+$A): A = pad 0-4, or 5 = every pad
+7E:A45F head owned by the current task; X = mask. Unreferenced.
+7E:A4C2 head Makes the current task the receiver of tap-status messages (7F:0097).
+7E:A4D7 head Clears the receiver of tap-status messages.
+7E:A4E9 head Polls the multitap detection lines: with WRIO = $FF and = $00, reads bit 1 of JOYSER0
+7E:A4E9 head and JOYSER1 up to 8 times each; the result (bits 5 and 6) goes to 7F:0096. When it
+7E:A4E9 head changes, sends message type $FE, payload 3 and the status to the task in 7F:0097.
+7E:A5A4 head Port-1 reader for the second pad of the port: JOY3 | 7F:0094. Table 7E:A60D.
+7E:A603 head Port-1 reader for no pad: returns 7F:0094. Table 7E:A60D.
+7E:A646 head Port-2 reader for the second pad of the port: JOY4 | 7F:0094. Table 7E:A6AF.
+7E:A6A5 head Port-2 reader for no pad: returns 7F:0094. Table 7E:A6AF.
+7E:A814 head Out: A = the tap status (7F:0096; bit 6 is the pause condition, see Title_HandlePause).
+7E:ABAD head Waits for a message with the current task's timer running (resume, yield, stop). A
+7E:ABAD head timer message (type $FF) is freed and X = 0 returned; else X = the message.
+7E:AD4B head Out: X = the current task's private block (+8). Unreferenced.
+7E:AD60 head Out: X = the current task's timer (+$C). Unreferenced.
+7E:AE28 head Sets and restores the data bank: no net effect. Called after the scheduler returns.
+7E:AE37 head In: X = frames. If tap-status bit 6 is set while the screen is at full brightness:
+7E:AE37 head sound command $F6, then toggles the pause marker every $30 frames, passing other
+7E:AE37 head messages back to itself, until the bit clears; removes the marker, sound command $F7.
+7E:AEC4 head In: X = frames (0 = use the task's timer). Waits for a message after pause handling.
+7E:AEC4 head A controller message ($FE) with payload 1 (button) returns A = 0, X = 0; other
+7E:AEC4 head controller messages are dropped and the wait repeats. Out: X = message, or 0 with
+7E:AEC4 head A = 1 on timeout.
+7E:C4DC head In: X = source, Y = destination, A = bytes. Copies from the end backwards (safe for
+7E:C4DC head overlapping blocks with the destination higher); $15 bytes or more through an MVP
+7E:C4DC head built on the stack. Code after the stack call continues at 7E:C537.
+7E:C583 head In: X = sorted word array, A = count, Y = value. Binary search. Out: X = position of
+7E:C583 head the value or where it would go, Y = the value if found, else 0.
+7E:C5D1 head In: X = sorted word array, A = count, Y = value. Inserts the value in order, moving
+7E:C5D1 head the tail up one word (Util_CopyBackward). Unreferenced.
+7E:C621 head In: X, Y = rectangles (+0 left, +2 top, +4 right, +6 bottom), A = result. Writes
+7E:C621 head their intersection and returns 1, or zeroes and 0 when they do not overlap. Unreferenced.
+7E:C6B1 head Allocates the 4 tilemap records (8 bytes each) into 7F:02F4: +0 VRAM unit, +1 size
+7E:C6B1 head code, +2 buffer, +4/+6 not used here.
+7E:C6CB head Frees every tilemap buffer and its VRAM units, then the records. Unreferenced.
+7E:C710 head In: A = layer code. Out: A = the tilemap record of its BG (bits 2-3).
+7E:C73B head In: X = buffer. Out: X = the tilemap record using it, 0 if none.
+7E:C76D head In: A = layer code | size (bits 0-1: 0 = 32x32, 1/2 = 64x32 or 32x64, 3 = 64x64).
+7E:C76D head Allocates a zeroed buffer ($800/$1000/$2000 bytes) and VRAM units, queues the BGnSC
+7E:C76D head register and zero scroll registers. Out: X = buffer.
+7E:C826 head In: X = buffer. Frees a tilemap buffer and its VRAM units.
+7E:C858 head In: A = layer code. Out: X = the BG's tilemap buffer. Unreferenced.
+7E:C870 head In: X = buffer. Queues the DMA of a tilemap buffer to its VRAM units.
+7E:C8C8 head Allocates the 32 deferred-write nodes of 8 bytes (7F:02F6, free list 7F:02F8) and
+7E:C8C8 head empties the two lists: persistent (head 7F:02FA) and one-shot (head 7F:02FE, tail
+7E:C8C8 head 7F:0300). Links are byte offsets into the node block.
+7E:C915 head Out: X = a free node, 0 if none (bank byte +3 preset to $7F).
+7E:C93A head In: X = node. Returns it to the free list.
+7E:C95A head In: X = node. Appends it to the one-shot list.
+7E:C985 head In: X = node: +1 24-bit destination, +4 count (0 = 256); up to 3 bytes are stored in
+7E:C985 head the node from +5, larger blocks are copied from the 24-bit source at +5.
+7E:C9E5 head Applies every node of the persistent list, then every node of the one-shot list,
+7E:C9E5 head freeing those. Called from the interrupt.
+7E:CA41 head Main of task record 7E:60BE (started by AltSeq_Init): loads a BG2 layer and fades
+7E:CA41 head it in from white; does not return.
+7E:CA56 head Exit routine of task 7E:60BE: does nothing. RTL.
+7E:CA65 head Loads the layer: $11 4bpp tiles from 7E:57C0 ($220 bytes), palette from 7E:51A0,
+7E:CA65 head a 32x32 tilemap of which 29 rows come from the bytes at 7E:60C8 (tile numbers).
+7E:CAF8 head Loads the layer and sets colour math: CGWSEL 0, CGADSUB $81 (add to BG1), COLDATA $FF
+7E:CAF8 head (white at full intensity).
+7E:CB2B head Waits 360 frames, then lowers the COLDATA intensity by one every 4 frames, for ever.
+7E:CC78 head Same as Timer_Stop (stores 1 in +0 of the timer). Unreferenced.
+7E:CE62 head Empty routine called by Title_TaskMain.
+7E:CE6B head In: X = band height, Y = centre / 2. Builds a TM HDMA table at 7F:030C through
+7E:CE6B head deferred writes: BG1 and objects (TM bits $11) hidden above and below the band, shown
+7E:CE6B head inside it; starts the HDMA channel once (7F:030E). Out: X = top line, Y = bottom.
+7E:CFE2 head Picture task message: types 1, 2, 4 are returned in A; type 3 (row request) is
+7E:CFE2 head answered (payload 1 for row 4) and A = 0.
+7E:D023 head A flyer task ended: removes its id from the child list at 7F:0318.
+7E:D051 head Starts 10 flyer tasks (7E:5F1C) and enters their ids in free slots of 7F:0318.
+7E:D081 head Caption task message: type 1 is answered with the title tilemap (7F:0306); any other
+7E:D081 head clears the caption task id (7F:0312).
+7E:D0AE head The sound task is ready: claims the controllers (pad 5 = all), mask $F0F0, sets
+7E:D0AE head titleSoundReady.
+7E:D0CC head Main of task record 7E:6492 (started on a button press): unless the title is up
+7E:D0CC head (7F:0317), fades down, draws text page 0, fades up and waits 30 frames; then fades
+7E:D0CC head out one step every 4 frames and tells its creator. RTL.
+7E:D14C head A button was pressed: once only (7F:0314 = exit task id), sound command $80 $20 if the
+7E:D14C head sound task is ready, starts task 7E:6492, releases the controllers.
+7E:D23E head Stage 1: starts the picture task, draws text page $3A0, fades in, waits for the sound
+7E:D23E head task, sound command 01 2D 0B 0F, waits for the picture task's report, replies, waits
+7E:D23E head 270 frames, fades out, text page 0, sound command 01 2C 0F 0F, fades in, sets
+7E:D23E head 7F:0317 and starts the caption task. A = 0 if a button ended it.
+7E:D2FC head Sets BG1VOFS to $2F, starts the crawl task, then opens the TM band (centre line $70)
+7E:D2FC head from 2 to $40 lines, 2 lines every 3 frames.
+7E:D348 head Scrolls BG1 up one line every 8 frames until BG1VOFS = -16. Out: A = 0 if a button
+7E:D348 head ended it.
+7E:D377 head Widens the band one line every 3 frames until its top is line $10.
+7E:D3AA head Frees the band's HDMA request, hides BG1 (TM bit 0) and kills the 20 child tasks of
+7E:D3AA head 7F:0318.
+7E:D40D head Stage 4: fades out, waits 4 frames, tells the picture task, clears the task ids,
+7E:D40D head Title_StopChildren, waits 180 frames.
+7E:D52F head In: A = 0 hide / non-zero show. Draws or removes the pause marker in the title
+7E:D52F head tilemap and uploads it.
+7E:D5B5 head Exit routine of the sound task (7E:649C): does nothing. RTL.
+7E:D5C4 head Allocates the 32 owner bytes of the VRAM allocator (one per 1K-word unit, 7F:032C).
+7E:D5DE head Frees the owner bytes. Unreferenced.
+7E:D5F3 head In: A = units | owner << 8 (the owner's high nibble also sets the alignment). Finds
+7E:D5F3 head enough free consecutive units and marks them. Out: A = first unit, $FF if none.
+7E:D678 head In: A = unit. Frees every unit with the same owner byte.
+7E:D6B3 head In: X = VRAM word address. Out: A = the owner byte of its 1K-word unit.
