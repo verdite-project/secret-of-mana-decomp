@@ -163,18 +163,6 @@ def codec_pointer_fields(prog):
     # +5 / +7 / +$B / +$D from the anim codec's labels (tools/formats/vm/ai.py ANIM_FIELDS); a value
     # that is not a label address stays a number there (types $F6-$F8) and is left raw here too
     anim_addrs = set(animbank.assemble(texts)[1].values())
-    # `$F9` (sound) in actor scripts: AnimScript_Run goes on 3 bytes after it, not 4 as the codec
-    # decodes it (run-time trace of play_sword: F9 at D1:5E92, the next command read at D1:5E95,
-    # its `$F1` call operand at D1:5E96 read by C1:D530). A sound whose last byte is $F1 is then
-    # followed by a call whose operand word the codec writes as plain bytes: take the word when it
-    # is the address of an anim label
-    seen_a = set(a for (a, _t, _w) in fields)
-    for pc, _where, words, _effect in animbank.layout(texts)[1]:
-        if words[0] == "sound" and len(words) == 4 and words[3].upper() == "$F1":
-            o = to_off(pc + 4)
-            v = 0xD10000 | rom[o] | (rom[o + 1] << 8)
-            if v in anim_addrs and pc + 4 not in seen_a:
-                fields.append((pc + 4, v, "anim sound + $F1 call (sound is 3 bytes at run time)"))
     for t in range(256):
         for k in (0x5, 0x7, 0xB, 0xD):
             a = 0xD00000 + 16 * t + k
