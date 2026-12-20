@@ -389,7 +389,7 @@ Menu_CallAndApply:
     ldy z:menuArgY
     lda #$00
     xba
-    lda z:ram_7E0099
+    lda z:mapHeaderBit8
     jsl Stub_RingMenu_Run
     sep #$20
     stz z:nmiRequest

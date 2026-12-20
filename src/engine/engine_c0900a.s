@@ -13,8 +13,10 @@
 .export WorldMap_UnpackRowAt, WorldMap_DrawFlammie, WorldMap_InitFlammieSprite
 .export WorldMap_SetFlammiePoseNow, WorldMap_SelectFlammiePose
 
-; Heading toward the target from |dx| and |dy| (ratio on the divider, table
-; WorldMap_ArctanTable), mirrored by the quadrant in flightHeading+1.
+; Heading toward the target from autoFlightX/Y (|dx|/2, |dy|/2): the smaller over the larger, x16,
+; on the divider (clamped to 16), looked up in WorldMap_ArctanTable and inverted (eor $FF) when the
+; two were swapped; which of x or y is the numerator depends on bit 0 of the quadrant already
+; in flightHeading+1. Out: flightHeading low byte and autoFlightHeading (both bytes).
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_AimAtTarget:
     rep #$20
@@ -93,10 +95,11 @@ WorldMap_AimAtTarget:
 WorldMap_ArctanTable:
     .incbin "assets/misc/world_arctan.bin"
 
-; Builds the Mode 7 parameters for the frame: sin/cos of the heading, quadrant
-; signs; overhead view: rotation matrix (WorldMap_CalcFlatScale); perspective
-; view: per-line scale tables for the HDMA, into the buffer not on screen
-; (hdmaState bit 2 selects $1000-$13FF/$0C00 or $1400-$17FF/$0D00).
+; Builds the Mode 7 parameters for the frame: sin/cos of the heading, quadrant signs; overhead
+; view: jmp WorldMap_CalcFlatScale; perspective view: per-line matrix tables for the HDMA into
+; the buffer not on screen: hdmaState bit 2 set -> buffer 0 (perspM7ALines0.., perspM7ATail0..),
+; then hdmaState = $80; clear -> buffer 1, hdmaState = $84. Starts the first division the fill
+; loop reads.
 ; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_UpdateMode7:
     rep #$20
@@ -160,9 +163,12 @@ WorldMap_UpdateMode7:
     stx z:hdmaState
     rts
 
-; Fills perspective HDMA buffer 0: per scan line the Mode 7 matrix values
-; (sin/cos scaled by 1 / distance from the hardware divider) at $1000-$1300 and
-; $0C00-$0CC0. In: X = 2, $04-$08 line step, $10 = last line.
+; Fills perspective HDMA buffer 0: per scan line the map row (perspRowLines0 / perspRowTail0) and
+; the Mode 7 matrix (cosScaled / sinScaled times 1 / distance from the hardware divider, signs
+; from matrixSigns) into perspM7A/B/CLines0, then perspM7A/B/CTail0. In: 16-bit A, 8-bit X = 2,
+; perspRowStep / perspLineRow / perspLineDivisor / perspLastLine set and a division running
+; (WorldMap_UpdateMode7). The first part runs until X wraps to 0, the tail until X =
+; perspLastLine. Carry is not cleared before the row adds.
 WorldMap_FillPerspectiveTables0:
     lda z:perspLineRow+1
     sta a:perspRowLines0
@@ -286,7 +292,8 @@ WorldMap_FillPerspectiveTables1Done:
     stx z:hdmaState
     rts
 
-; Fills perspective HDMA buffer 1 ($1400-$1700, $0D00-$0DC0); see buffer 0.
+; Fills perspective HDMA buffer 1 (perspRowLines1 / perspM7A-CLines1 and the ..Tail1 tables); same
+; code and inputs as WorldMap_FillPerspectiveTables0.
 ; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_FillPerspectiveTables1:
     lda z:perspLineRow+1
@@ -402,9 +409,11 @@ WorldMap_FillPerspectiveTables1:
     bcc @lowerLoop
     rts
 
-; Overhead view scale: during scripted flight from autoFlightScale (then x1.5),
-; during the spin from its counter, else altitude + 4; then the matrix.
-; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra WorldMap_SetRotationMatrix.
+; Overhead view scale, then the matrix (WorldMap_SetRotationMatrix): during a scripted flight that
+; is not an arrival, autoFlightScale and then m7Cos/m7Sin x 1.5; during a spin ($3F - the
+; flightSpin count; landing: scaled to about 3/8 + 1); else flightAltitude + 4. Clears
+; matrixUnitTerm first.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts (directly or through the matrix).
 WorldMap_CalcFlatScale:
     sep #$30
     .a8
@@ -454,8 +463,9 @@ WorldMap_CalcFlatScale:
     adc z:spinScaleQuarter
     bra WorldMap_SetRotationMatrix
 
-; Rotation matrix for scale A: m7Cos = cos * A, m7Sin = sin * A (8x8 multiply,
-; signs from matrixSigns); hdmaState = $80 (new data for the NMI).
+; Rotation matrix for scale A (8-bit): m7Cos = 2 * (cosValue * A >> 8, or A when cosValue is
+; 1.0), negated when matrixSigns bit 7; m7Sin the same from sinValue, negated when bit 6 is clear;
+; hdmaState = $80 (new data for the NMI). Expects matrixUnitTerm = 0 on entry. Y = A.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_SetRotationMatrix:
     tay
@@ -504,8 +514,9 @@ WorldMap_SetRotationMatrix:
     stx z:hdmaState
     rts
 
-; Sets matrixSigns ($4C) and $4D from the heading quadrant in $01 (bits 0-1).
-; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
+; Sets matrixSigns and matrixSigns2 from the heading quadrant in headingQuadrant (bits 0-1, set by
+; WorldMap_LookupSinCos); shifts headingQuadrant right as it tests it.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts, 8-bit A/X/Y.
 WorldMap_SetQuadrantSigns:
     sep #$30
     .a8
@@ -543,9 +554,9 @@ WorldMap_SetQuadrantSigns:
     sta z:matrixSigns2
     rts
 
-; Sine and cosine of a 10-bit angle from the quarter-wave table at C0:FD22.
-; In: A = angle (16-bit A, X). Out: sinValue/cosValue, x0.625 in sinScaled/
-; cosScaled; $01 = quadrant.
+; Sine and cosine of a 10-bit angle from SineQuarterTable. In: A = angle (16-bit). Out:
+; sinValue/cosValue, x0.625 in sinScaled/cosScaled (also in Y/X), headingQuadrant = angle bits
+; 8-9 (high byte of sinCosAngle); returns with 8-bit index.
 WorldMap_LookupSinCos:
     rep #$30
     .a16
@@ -688,8 +699,9 @@ Joy_Poll:
     sta z:joypadPrevious+2
     rts
 
-; Applies controllerConfig to each pad that is held (Joy_RemapButtons).
-; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
+; Applies controllerConfig to each of the three pads whose config byte is nonzero and which has a
+; button down (Joy_RemapButtons on its joypadHeld word).
+; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts, 8-bit A/X/Y.
 Joy_ApplyButtonConfigs:
     sep #$30
     .a8
@@ -729,8 +741,10 @@ Joy_ApplyButtonConfigs:
 @done:
     rts
 
-; Rearranges one pad word by its config byte. In: A = high byte, Y = low byte,
-; X = config (bits 6-7, 4-5, 2-3, 0-1 each select a swap). Out: A = high, Y = low.
+; Rearranges one pad word by its config byte. In: A = high byte (B Y Sel Start Up Down Left Right),
+; Y = low byte (A X L R), X = config: bits 6-7 exchange A/B and X/Y between the bytes, bit 5 B<->Y,
+; bit 4 A<->X, bit 3 X<->B, bit 2 Y<->A, bit 0 flips Left/Right, bit 1 Up/Down (when either is
+; down). Out: A = high, Y = low. Uses z:$02-$03.
 Joy_RemapButtons:
     sta z:remapPadHigh
     txa
@@ -841,9 +855,11 @@ Joy_RemapButtons:
     lda z:remapPadHigh
     rts
 
-; Reads the pads through CF:FE00 (multitap aware). Without a multitap, a third
-; controller that had characters is dropped: controllerCharMask+2 = 0, the first
-; actor's controllerMask / $8C cleared, and C0:BDBB if no controller drives any.
+; Reads the pads through Joy_ReadMultitap (multitap aware; A = 0 back means none). Without a
+; multitap, a third controller that had characters is dropped: controllerCharMask+2 = 0, and
+; controllerMask / heldControllerMask are cleared on the actor at X = (old mask & 6) << 8 (bit 1
+; -> actor 1, bit 2 -> actor 2); if controllers 1 and 2 then drive nobody,
+; Controller_ToggleCharacterFar with X = 0.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Joy_ReadHardware:
     php
@@ -880,8 +896,9 @@ Joy_ReadHardware:
     jsl Controller_ToggleCharacterFar
     rts
 
-; Shadow window set-up: builds the 16-line shape at $1832 from the table at
-; C0:96E2, list headers at $1830/$1850, DMA channel 7 from C0:9594.
+; Shadow window set-up: shadowWindowState = 0, W12SEL = 0; builds the 16-line shape in
+; shadowWindowLines+2 (left = $80 - w, right = w | $80, w from WorldMap_ShadowScaleTables), the
+; two list headers (count 1) and DMA channel 7 from WorldMap_ShadowHdmaParams.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_InitShadowWindow:
     sep #$30
@@ -928,9 +945,13 @@ WorldMap_ShadowHdmaParams:
 WorldMap_UnusedBytes2:
     .byte $00, $00, $00, $00
 
-; Shadow under Flammie in the perspective view: window table sized by the
-; altitude (none above $70), wobbling with Up/Down, from the shape tables at
-; C0:96B2-983A; sets shadowWindowState = 1. Skipped overhead, in scripted flight.
+; Shadow under Flammie in the perspective view: skipped in the overhead view, in scripted flight
+; and while shadowWindowState is nonzero, and above altitude $70. Picks shadowLine and a width
+; table by altitude (WorldMap_ShadowLineByAltitude / WorldMap_ShadowWidthTables), a scale table
+; (WorldMap_ShadowScaleTables; +$20 on alternate 8-frame spans while Up/Down is held without
+; Left/Right, +$10 moving backward) and a centre table by Left/Right
+; (WorldMap_ShadowCentreTables), writes shadowHdmaTable and the 16 lines of shadowWindowLines,
+; A1TL7 = $20, and sets shadowWindowState = 1 (the NMI turns the window on).
 ; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_UpdateShadowWindow:
     sep #$10
@@ -1290,8 +1311,9 @@ WorldMap_PrepareRow:
     sbc #$0040
     bra @unpackRow
 
-; Column request 1/2: gathers the 128 tiles of the column 63 right / 64 left
-; from the ring (stride $200) into $0B80, columnUploadVram, columnDrawRequest = $FF.
+; Column request 1/2: gathers the 128 tiles of the column 63 right / 64 left of the position from
+; worldTileRing (stride $200) into columnTileBuffer, sets columnUploadVram and
+; columnDrawRequest = $FF. Uses columnGatherPtr (z:$00-$02).
 ; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_PrepareColumn:
     rep #$20
@@ -1432,10 +1454,11 @@ WorldMap_UnpackRow:
     and #$FE00
     sta a:WMADDL
 
-; Unpacks world map row Y through WMDATA: source pointer from C6:8000 + 2 * row,
-; bank $C6/$C7 from the bit table at C6:7FC0, patches the two lda operands of
-; the RAM unpacker (D = $0B00) and calls it with X = 511.
-; In: D = $0B00, WMADDL set, 16-bit A/X/Y. Out: D = 0.
+; Unpacks world map row Y through WMDATA into WRAM bank $7F at the address already in WMADDL:
+; source = WorldMap_RowPointers[row] (high byte patched into the unpacker's two lda operands,
+; unpackLiteralSrc / unpackRunSrc; low byte = start Y), bank $C6 or $C7 from bit (row & 7) of
+; WorldMap_RowBanks[row >> 3]; WMADDH = 1; then runs the unpacker at rowUnpackerRam with X = 511
+; and DB = that bank. In: Y = row, D = $0B00, WMADDL set, 16-bit A/X/Y. Out: D = 0, DB restored.
 WorldMap_UnpackRowAt:
     tya
     asl a
@@ -1501,7 +1524,7 @@ WorldMap_UnpackRowAt:
 ; The two lda operands ($8400) are patched by WorldMap_UnpackRowAt.
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 WorldMap_RowUnpacker:
-    lda a:$8400,y
+    lda a:$8400,y                       ; operand patched at run time by WorldMap_UnpackRowAt (unpackLiteralSrc)
     .a8
     cmp #$C0
     bcs @run
@@ -1514,7 +1537,7 @@ WorldMap_RowUnpacker:
     and #$3F
     sta z:<unpackRunLength
     iny
-    lda a:$8400,y
+    lda a:$8400,y                       ; operand patched at run time by WorldMap_UnpackRowAt (unpackRunSrc)
     iny
     phy
     ldy z:<unpackRunLength
@@ -1556,11 +1579,14 @@ Oam_UploadAll:
     stx a:MDMAEN
     rts
 
-; Draws Flammie in the perspective view (6 sprite blocks, half on even and half
-; on odd frames so each block gets the same OAM slots) from the pose and turn;
-; overhead view -> WorldMap_DrawFlammieOverhead; party draw while flying to a
-; target; hidden when flightFrozen.
-; Entered with A 16-bit, X/Y 8-bit (traced); ends with jmp Oam_HideRest.
+; Draws Flammie. Scripted flight that is not an arrival: flying to a target (flightMode bit 0)
+; draws nothing; otherwise jmp WorldMap_DrawPartyFlying. flightFrozen: hides every sprite
+; (oamIndex = 0, Oam_HideRest). Else a turn change reselects the pose, or the animation steps;
+; overhead view -> jmp WorldMap_DrawFlammieOverhead; perspective view: flammiePose 0/2/4/6 =
+; straight/left/right/backward, six sprite blocks split over two frames (forward: blocks 5-2
+; from oamIndex 0 on even frames, blocks 1-0 and Oam_HideRest on odd ones; backward the other
+; way round), so the OAM is only complete over two frames.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_DrawFlammie:
     sep #$30
     .a8
@@ -1645,7 +1671,7 @@ WorldMap_DrawFlammie:
     jsr WorldMap_DrawFlammiePart5
     jmp Oam_HideRest
 
-; Flammie sprite block 0 (animation slot $0A40). In: $10 = pose offset.
+; Flammie sprite block 0 (animation slot 0 of flammieAnim). In: flammiePose = pose offset.
 WorldMap_DrawFlammiePart0:
     rep #$20
     .a16
@@ -1683,7 +1709,7 @@ WorldMap_DrawFlammiePart4:
     ldy #$04
     bra WorldMap_DrawFlammiePartAt
 
-; Flammie sprite block 1 (two frames, alternating every 4 frames).
+; Flammie sprite block 1 (two frames, switching every 8 frames).
 ; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra WorldMap_PickFlammieFrame.
 WorldMap_DrawFlammiePart1:
     rep #$20
@@ -1705,7 +1731,8 @@ WorldMap_DrawFlammiePart1:
     lsr a
     bra WorldMap_PickFlammieFrame
 
-; Flammie sprite block 2 (alternates every 4 frames while Up/Down is held).
+; Flammie sprite block 2 (two frames switching every 8 frames while Up/Down is held, else the
+; first).
 ; Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp WorldMap_PutSpriteBlock.
 WorldMap_DrawFlammiePart2:
     rep #$20
@@ -1731,13 +1758,16 @@ WorldMap_PickFlammieFrame:
     and #$0002
     tay
 
-; Shared tail: A = frame word ($00),y, Y = slot (from X), then WorldMap_DrawFlammiePartAt.
+; Shared tail: A = frame word (spriteBlockPtr),y, Y = slot (from X), then
+; WorldMap_DrawFlammiePartAt.
 WorldMap_LoadFlammieFrame:
     lda (spriteBlockPtr),y
     txy
 
-; Common tail: position from the slot's frame (C0:9CD9) and offset ($0A46+Y),
-; then WorldMap_PutSpriteBlock. In: A = frame data pointer, Y = slot.
+; Common tail: spriteBlockY += WorldMap_FlammieBobTable[flammieAnim[Y]] + $50 - roamerContact,
+; spriteBlockX += flammieOffset[Y] (halved around $80 when moving backward), spriteBlockSkew = 0,
+; then jmp WorldMap_PutSpriteBlock. In: A (16-bit) = block data pointer, Y = slot,
+; spriteBlockX/Y = the block's offset.
 WorldMap_DrawFlammiePartAt:
     sta z:spriteBlockPtr
     sep #$20
@@ -1769,7 +1799,7 @@ WorldMap_DrawFlammiePartAt:
     stz z:spriteBlockSkew
     jmp WorldMap_PutSpriteBlock
 
-; Flammie sprite block 5 (frame chosen by the slot-5 counter, table C0:9C1B).
+; Flammie sprite block 5 (frame chosen by flammieAnim+5 through WorldMap_FlammiePart5Frames).
 ; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra WorldMap_DrawFlammiePartAt.
 WorldMap_DrawFlammiePart5:
     rep #$20
@@ -1799,9 +1829,11 @@ WorldMap_DrawFlammiePart5:
 WorldMap_FlammiePart5Frames:
     .byte $02, $01, $01, $01, $00, $00, $00, $00, $00, $01, $01, $01, $02, $02, $02, $02
 
-; Writes a block of 8x8 sprites to oamBuffer at oamIndex. In: ($00) = block data
-; (first byte: width in the low nibble, rows in the high nibble; then 2-byte
-; tile/attribute words), $08/$09 = x/y of the top left. Width 4 skews rows by $12.
+; Writes a block of 8x8 sprites to oamBuffer at oamIndex. In: spriteBlockPtr = block data (first
+; byte: width in the low nibble, rows in the high nibble; then 2-byte tile/attribute words),
+; spriteBlockX/Y = x/y of the top left. A block of width 4 is skewed: it starts
+; 2 * spriteBlockSkew higher and each column moves down by spriteBlockSkew (twice after the first).
+; Out: oamIndex advanced.
 WorldMap_PutSpriteBlock:
     sep #$30
     .a8
@@ -1884,9 +1916,9 @@ WorldMap_PutSpriteBlock:
     stx z:oamIndex
     rts
 
-; Hides all 128 sprites, clears the high table, uploads OAM, oamIndex = 0 and sets
-; the Flammie pose.
-; Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp WorldMap_SetFlammiePoseNow.
+; Hides all 128 sprites (x/y word $E0FF), clears 64 bytes at oamHighBuffer (the 32-byte high table
+; and the 32 bytes after it), uploads OAM, oamIndex = 0, then jmp WorldMap_SetFlammiePoseNow.
+; Entered with A 8-bit, X/Y 8-bit (traced).
 Oam_ClearAndUpload:
     rep #$30
     .a16
@@ -1923,7 +1955,8 @@ WorldMap_FlammieBobTable:
 WorldMap_FlammieAnimStart:
     .byte $00, $09, $0A, $0B, $0C, $0D
 
-; Sprite set-up: clears OAM, initial animation counters $0A40-$0A45, no turn.
+; Sprite set-up: Oam_ClearAndUpload, flammieAnim = WorldMap_FlammieAnimStart (6 bytes),
+; turnDirection = shownTurnDirection = 0.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_InitFlammieSprite:
     jsr Oam_ClearAndUpload
@@ -1943,8 +1976,9 @@ WorldMap_InitFlammieSprite:
     sta z:turnDirection
     rts
 
-; Moves the six sprite block offsets ($0A46) 2 px a step toward the pose's targets
-; ($0A4C); every 4 (6 when not moving) frames advances the animation counters.
+; Moves the six sprite block offsets (flammieOffset) 2 px a step toward the pose's targets
+; (flammieTarget); when frameCounter is a multiple of 4 (Up/Down held) or 6 (not), advances the
+; animation: flammieAnim[0] + 1, flammieAnim[1-5] - 1 (each mod 16).
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_AnimateFlammie:
     sep #$30
@@ -2014,9 +2048,10 @@ WorldMap_SetFlammiePoseNow:
     bpl @copyLoop
     rts
 
-; Selects the pose targets ($0A4C-$0A51) from the table at C0:9DC5 by view and
-; turn direction (straight, left, right); the overhead view also moves the blocks.
-; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra @copyPose.
+; Selects the pose targets (flammieTarget, 6 bytes) from WorldMap_FlammiePoseTable by view and
+; shownTurnDirection (straight, left, right; moving backward swaps left and right); in the
+; overhead view the blocks (flammieOffset) are set at once too.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_SelectFlammiePose:
     sep #$30
     .a8
@@ -2075,7 +2110,8 @@ WorldMap_FlammiePoseTable:
     .byte $82, $81, $80, $80, $81, $82
     .byte $7E, $7F, $80, $80, $7F, $7E
 
-; Hides the sprites from oamIndex to the end of oamBuffer (Y = $E0).
+; Hides the sprites from oamIndex up to sprite 63 (x/y word $E0FF; the 8-bit index stops at
+; byte $100 of oamBuffer, so sprites 64-127 are not touched).
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Oam_HideRest:
     rep #$20
@@ -2093,9 +2129,9 @@ Oam_HideRest:
     bne @hideLoop
     rts
 
-; Flying to a target with the party drawn: advances the party frame every 4
-; frames (partyFlyFrame 0, $30, $60, $90) and draws the members (DB = $7E).
-; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
+; Scripted flight with flightMode 0 (spin down to land): advances partyFlyFrame every 4 frames
+; (0, $30, $60, $90), sets z:$9D = $E7 and oamIndex = 0 and draws the party members (DB = $7E).
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts, 16-bit index.
 WorldMap_DrawPartyFlying:
     rep #$10
     .i16
@@ -2125,8 +2161,9 @@ WorldMap_DrawPartyFlying:
     plb
     rts
 
-; Draws the party members that are present (actor byte 0 positive) around the
-; screen centre: one centred, two side by side, or three.
+; Draws the party members whose slotState is 1-$7F (actor slots 0-2): one at the screen centre
+; (128, 112), two at (128, 112) and (128, 144), all three by WorldMap_DrawThreePartyMembers; sets
+; the large-size bits in oamHighBuffer for the sprites drawn. Expects oamIndex = 0, DB = $7E.
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 WorldMap_DrawPartyMembers:
     lda a:.loword(actors+Actor::slotState)
@@ -2201,7 +2238,8 @@ WorldMap_DrawPartyMembers:
     sta a:oamHighBuffer+1
     rts
 
-; Draws one party sprite at (128, 112). In: A = character offset (0, $10, $20).
+; Draws one party sprite at (128, 112) and sets the large-size bits of sprites 0-3 in
+; oamHighBuffer. In: A = character offset (0, $10, $20), added to partyFlyFrame.
 WorldMap_DrawPartyMemberCentre:
     rep #$20
     .a16
@@ -2251,7 +2289,7 @@ WorldMap_DrawThreePartyMembers:
     sta a:oamHighBuffer+2
     rts
 
-; Draws a 4-tile party sprite at X, Y with frame A (C0:E640).
+; Draws a 4-piece party sprite at X, Y with frame offset A (Oam_AddPieces with drawPieceCount = 4).
 ; Entered with A 16-bit, X/Y 16-bit (traced); ends with jmp Oam_AddPieces.
 WorldMap_DrawPartySprite:
     stx z:drawOriginX
@@ -2262,8 +2300,10 @@ WorldMap_DrawPartySprite:
     sta z:drawPieceCount
     jmp Oam_AddPieces
 
-; Draws Flammie in the overhead view (6 sprite blocks, alternating frames).
-; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra @storePose.
+; Draws Flammie in the overhead view: spriteBlockSkew = $FF turning left, 1 right, else 0;
+; flammiePose 0/2/4/6 = straight/left/right/backward; blocks 5-2 from oamIndex 0 on even frames,
+; blocks 1-0 and Oam_HideRest on odd frames.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_DrawFlammieOverhead:
     sep #$30
     .a8
@@ -2402,7 +2442,7 @@ WorldMap_DrawOverheadPart1:
     lsr a
     bra WorldMap_PickOverheadFrame
 
-; Overhead Flammie block 2.
+; Overhead Flammie block 2 (two frames switching every 8 frames while Up/Down is held).
 ; Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp WorldMap_PutSpriteBlock.
 WorldMap_DrawOverheadPart2:
     rep #$20
@@ -2433,13 +2473,15 @@ WorldMap_PickOverheadFrame:
     and #$0002
     tay
 
-; Shared tail: A = frame word ($00),y, Y = slot (from X), then WorldMap_DrawOverheadPartAt.
+; Shared tail: A = frame word (spriteBlockPtr),y, Y = slot (from X), then
+; WorldMap_DrawOverheadPartAt.
 WorldMap_LoadOverheadFrame:
     lda (spriteBlockPtr),y
     txy
 
-; Common tail: position from the slot's frame (C0:A072), mirrored for a left turn,
-; plus the offset, then WorldMap_PutSpriteBlock.
+; Common tail: spriteBlockX += WorldMap_OverheadSwayTable[flammieAnim[Y]] (negated for a left turn
+; when not moving backward) + flammieOffset[Y], spriteBlockY += $70, then jmp
+; WorldMap_PutSpriteBlock. In: A (16-bit) = block data pointer, Y = slot.
 WorldMap_DrawOverheadPartAt:
     sta z:spriteBlockPtr
     sep #$20
@@ -2468,7 +2510,8 @@ WorldMap_DrawOverheadPartAt:
     clc
     jmp WorldMap_PutSpriteBlock
 
-; Overhead Flammie block 5.
+; Overhead Flammie block 5 (frame from flammieAnim+5 through WorldMap_OverheadPart5Frames,
+; shifted 2 px by the turn).
 ; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra WorldMap_DrawOverheadPartAt.
 WorldMap_DrawOverheadPart5:
     rep #$20

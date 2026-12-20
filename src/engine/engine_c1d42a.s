@@ -546,7 +546,7 @@ AnimScript_ExecCmd2Byte:
     lda z:animCmdOperands
     sta a:effectCounter
     lda z:brightness
-    sta a:ram_7E1058
+    sta a:flashSavedBrightness
     lda #$04
     tsb z:screenEffects
     rtl

@@ -39,8 +39,8 @@ GreatViperTail_Start:
     rts
 
 ; Body segment, state 1: while the leader's state is below 7 faces the leader and passes the signal
-; word down the delay line (from the head when the leader is record 3, else from the leader);
-; once the leader is dying, state 6 (the burst). Carry clear.
+; word down the delay line (from the head when the leader is $E600, set-up record 0, else from the
+; leader); once the leader is dying, state 6 (the burst). Carry clear.
 GreatViperSegment_Follow:
     ldx z:<setupCurObject
     ldy a:ViperSegment::leader,x
@@ -119,7 +119,7 @@ GreatViperSegment_WaitBurstEnd:
     rts
 
 ; Sets self's flip bits (SETUPOBJ_HFLIP / VFLIP) from the direction 0-3 to the leader (Math_Direction4)
-; through the word table DC:E595. In: X = self.
+; through the word table at ScriptedObj_ConstPool + $595. In: X = self.
 GreatViperSegment_FaceLeader:
     ldy a:ViperSegment::leader,x
     lda a:SetupObject::mapX,x
@@ -144,8 +144,9 @@ GreatViperSegment_FaceLeader:
     sta a:SetupObject::flags,x
     rts
 
-; Tail end: faceDir = direction 0-3 to the leader; flip bits from DC:E59D[faceDir] and sprite script
-; DC:E5A5[faceDir] (end 0) or DC:E5AD[faceDir] (end 1). In: X = self.
+; Tail end: faceDir = direction 0-3 to the leader; flip bits from the word table at
+; ScriptedObj_ConstPool + $59D and sprite script from + $5A5 (end 0) or + $5AD (end 1), indexed by
+; faceDir. In: X = self.
 GreatViperTail_FaceLeader:
     ldy a:ViperSegment::leader,x
     lda a:SetupObject::mapX,x
@@ -188,9 +189,10 @@ GreatViperTail_FaceLeader:
     sta a:SetupObject::flags,x
     rts
 
-; Action handler of segments and tail ends: stands on the oldest path position (path0X/Y), bobs
-; (z = bobHeight + bobHeight * cos(bobAngle) / 256, bobAngle + $10), and when the leader has moved
-; since the newest entry pushes the leader's position into the 5-entry path queue.
+; Action handler of segments and tail ends (set by GreatViperSegment_Start / GreatViperTail_Start):
+; stands on the oldest path position (path0X/Y), bobs (z = bobHeight + bobHeight * cos(bobAngle) /
+; 256, bobAngle + $10), and when the leader has moved since the newest entry pushes the leader's
+; position into the 5-entry path queue. In: X = self.
 GreatViperSegment_FollowPath:
     lda a:ViperSegment::path0X,x
     sta a:SetupObject::mapX,x
@@ -243,8 +245,8 @@ GreatViperSegment_FollowPath:
 @leaderStill:
     rts
 
-; First segment: shifts the signal delay line (signalOut <- signal1 <- signal0 <- the head's params+4) and
-; clears the head's word; a signal of $FFFF leaving the line starts sprite script $13B (hurt).
+; First segment: shifts the signal delay line (signalOut <- signal1 <- signal0 <- word $B4 of the head,
+; which is then cleared); a signal of $FFFF leaving the line starts sprite script $13B (hurt).
 GreatViperSegment_TakeHeadSignal:
     ldx z:<setupCurObject
     ldy a:ViperSegment::leader,x
@@ -301,9 +303,10 @@ GreatViperTail_PassSignal:
 @done:
     rts
 
-; Action-script routine of the Great Viper (op $10, called from one of record 10's scripts): lets the
-; swallowed character targetSlot go: reaction $0E unless an effect runs on it or self is dead,
-; flinchTimer = 1, displayFlags bit 7 cleared. M = 8 inside, 16 on return.
+; Action-script routine of the Great Viper, reached only through GreatViper_Action18
+; (GreatViper_ActionTable): lets the swallowed character targetSlot go: reaction $0E unless an effect
+; runs on it or self is dead (status bit 7), flinchTimer = 1, displayFlags bit 7 cleared, all on the
+; character. M = 8 inside, 16 on return.
 GreatViper_ReleaseTarget:
     ldx z:<setupCurObject
     lda a:BossObject::targetSlot,x
@@ -331,8 +334,8 @@ GreatViper_ReleaseTarget:
     .a16
     rts
 
-; Great Viper extra state 4 (extraStates table at C2:ED17): once no effect runs on self, lets the target
-; go (GreatViper_ReleaseTargetQuiet), state + 1 and SetupObj_StartDeath. Carry clear.
+; Great Viper extra state 4 (first entry of GreatViper_ExtraStates): once no effect runs on self, lets
+; the target go (GreatViper_ReleaseTargetQuiet), state + 1 and SetupObj_StartDeath. Carry clear.
 GreatViper_CheckDefeated:
     ldx z:<setupCurObject
     lda a:Actor::effectState,x
@@ -384,7 +387,8 @@ GreatViper_StartBurst:
     clc
     rts
 
-; Extra state 7: when the burst animation ends clears slotState and stateTimer and goes on to state 8.
+; Extra state 7: when the burst animation ends clears slotState and stateTimer and goes on to state 8
+; (carry left as it was, no clc); else carry clear.
 GreatViper_WaitBurstEnd:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
@@ -410,8 +414,9 @@ GreatViper_KillAfterBurst:
     clc
     rts
 
-; Extra state 9: unless a character's controller mask bit 7 is set or dialogueRequests bit 5 is pending,
-; triggers defeatEvent (if any) and frees the record (carry set); otherwise waits (carry clear).
+; Extra state 9: unless bit 7 of a controllerCharMask byte is set or dialogueRequests bit 5 is
+; pending, triggers defeatEvent and frees the record (carry set); waits (carry clear) otherwise,
+; also for good when defeatEvent is 0.
 GreatViper_TriggerDefeatEvent:
     ldx z:<setupCurObject
     lda a:controllerCharMask
@@ -601,8 +606,8 @@ WallFace_DeathFade:
 @done:
     rts
 
-; Unless self is dead: activePart = next of 0-2 (wall, left eye, right eye = records 3, 4, 5) whose
-; Actor::status bit 15 is clear, then runs its turn (WallFace_RunPartTurn).
+; Unless self is dead: activePart = next of 0-2 (wall, left eye, right eye = $E600, $E800, $EA00,
+; actor slots 3-5) whose Actor::status bit 15 is clear, then runs its turn (WallFace_RunPartTurn).
 WallFace_PickActivePart:
     lda a:Actor::status,x
     bpl @nextPart
@@ -638,7 +643,8 @@ WallFace_PartTurns:
     .addr .loword(WallFace_OrderLeftEye)
     .addr .loword(WallFace_OrderRightEye)
 
-; Left eye's turn: eyeOrder = $8000 | random 0-2 (attack of WallFaceCaster_UpdateLeft); sprite script $12F.
+; Left eye's turn: eyeOrder = $8000 | random 0-2 (attack of WallFaceCaster_UpdateLeft); sprite script
+; $12F, lostEyesCount = 0.
 WallFace_OrderLeftEye:
     .a16
     lda #$0002
@@ -651,7 +657,8 @@ WallFace_OrderLeftEye:
     stz a:WallFace::lostEyesCount,x
     rts
 
-; Right eye's turn: eyeOrder = $4000 | random 0-1 (attack of WallFaceCaster_UpdateRight).
+; Right eye's turn: eyeOrder = $4000 | random 0-1 (attack of WallFaceCaster_UpdateRight); sprite script
+; $12F, lostEyesCount = 0.
 WallFace_OrderRightEye:
     .a16
     lda #$0001
@@ -766,8 +773,8 @@ WallFace_WallTurnDoomsWall:
     rts
 
 ; 50%: targets the farthest character and, if it is within 8 (SetupObj_GetTargetDistance16), fires kind
-; 28 (ProjectilePull_Update) with attack $2E and toggles shotSide; else the nearest character in 8
-; directions gets kind 30 (ProjectileDrop_Update) with attack $2E.
+; 28 (ProjectilePull_Update) with attack $2E; shotSide is toggled either way. Else the nearest
+; character in 8 directions gets kind 30 (ProjectileDrop_Update) with attack $2E.
 DoomsWall_FireShot:
     .a16
     lda #$0001
@@ -808,8 +815,9 @@ DoomsWall_FireShot:
     ldx z:<setupCurObject
     rts
 
-; Casts spell $21 (REVIVIFIER in the spell table, assets/tables/spells.tsv) from self on target $0295 (slot + 1): spellId, one target, spirit 0; Spell_BeginCastFar
-; (Stub_Spell_BeginCast) and, if it returns 0, Stub_Spell_CastFar. M = 8 while the spell fields are written.
+; Casts spell $21 (REVIVIFIER in the spell table, assets/tables/spells.tsv) from self on target
+; setupScratch (slot + 1): spellId, one target, spirit 0; Stub_Spell_BeginCast and, if it returns 0,
+; Stub_Spell_CastFar (X = self & $1FFF). M = 8 while the spell fields are written.
 WallFace_ReviveEye:
     ldx z:<setupCurObject
     sep #$20
@@ -836,7 +844,7 @@ WallFace_ReviveEye:
     rts
 
 ; While ySpeedSub is set moves the wall down (WallFace_MoveDown); at mapY >= $118 with self alive sets
-; the hp of the three characters to 0 (crushed).
+; the hp of the three characters to 0 (crushed). In: X = self.
 WallFace_AdvanceAndCrush:
     lda a:SetupObject::ySpeedSub,x
     beq @done
@@ -879,8 +887,10 @@ WallFace_MoveDown:
 @done:
     rts
 
-; For each character with slotState 1 whose box (D9:7F09 by shadowSize) overlaps self's box (sizeIndex)
-; (SetupObj_TestCharacterOverlap): Actor ySpeed and moveTimer = 5 (a 5-frame push). Out: carry set if any was touched.
+; For each character (actor slots 0-2) with slotState 1 whose box (SetupObj_BodyBoxes[(shadowSize & 3)
+; + 1]) overlaps self's box (SetupObj_BodyBoxes[sizeIndex], at mapY + groundOffset;
+; SetupObj_TestCharacterOverlap): Actor ySpeed and moveTimer = 5 (pushed down for 5 frames).
+; Out: carry set if any was touched, X = self.
 WallFace_PushCharacters:
     stz z:<(setupWorkArea+40)
     lda a:SetupObject::mapX,x
@@ -896,7 +906,7 @@ WallFace_PushCharacters:
     .a16
     and #$00FF
     sta z:<(setupWorkArea+12)
-    lda f:Math_SineQuarterBytes+298,x
+    lda f:SetupObj_BodyBoxes+1,x
     and #$00FF
     sta z:<(setupWorkArea+20)
     .i16
@@ -923,7 +933,7 @@ WallFace_PushCharacters:
     lda f:SetupObj_BodyBoxes,x
     and #$00FF
     sta z:<(setupWorkArea+28)
-    lda f:Math_SineQuarterBytes+298,x
+    lda f:SetupObj_BodyBoxes+1,x
     and #$00FF
     sta z:<(setupWorkArea+36)
     jsr SetupObj_TestCharacterOverlap
@@ -969,9 +979,10 @@ WallFaceEye_LeftStates:
     .addr .loword(WallFaceEye_HitPauseLeft)
     .addr .loword(WallFaceEye_DeadLeft)
 
-; State 0: frame bank $C7, slotState 1, +$92 = $3000, sprite script 0, z 0, state 1, clears bytes $46,
-; $47, $74, facing 1; allocates WallFaceCaster_UpdateLeft (eye = self, wall), and makes self a monster
-; of type WallFace_EyeTypes[spawnParam] (Stub_Stats_InitActor); runs on into the intro wait.
+; State 0: frame bank $C7, slotState 1, word $92 = $3000, sprite script 0, z 0, state 1, clears bytes
+; $46, $47, $74, facing 1; allocates WallFaceCaster_UpdateLeft (eye = self, wall, spawnParam), and
+; makes self a monster of type WallFace_EyeTypes[wall's spawnParam] (Stub_Stats_InitActor); runs on
+; into the intro wait.
 WallFaceEye_StartLeft:
     ldx z:<setupCurObject
     jsr SetupObj_SelectFrameBankC7
@@ -1492,7 +1503,7 @@ WallFaceCaster_WaitOrderRight:
     sec
     rts
 
-; State 2: when the animation ends back to state 1 and runs the attack.
+; State 2: when the animation ends back to state 1, sprite script $11D, and the attack runs.
 WallFaceCaster_AttackRight:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
@@ -1548,8 +1559,9 @@ WallFaceCaster_CastEnergyAbsorbDoom:
     rts
 
 ; Fires a projectile from the eye: clears self's struckMask, loads attack A for the eye
-; (Stub_Stats_LoadAttackRecord), then SetupObj_SpawnProjectile of kind A from the eye at ($0295, $0297)
-; toward self's targetSlot. In: A = kind (= attack), $0295/$0297 = dx, dy.
+; (Stub_Stats_LoadAttackRecord), then SetupObj_SpawnProjectile of kind A from the eye at offset
+; (setupScratch, setupScratch + 2) toward self's targetSlot. In: A = kind (= attack), setupScratch /
+; + 2 = dx, dy.
 WallFaceCaster_FireShot:
     sta z:<(setupWorkArea+10)
     ldx z:<setupCurObject
@@ -1570,8 +1582,9 @@ WallFaceCaster_FireShot:
     jsr SetupObj_SpawnProjectile
     rts
 
-; The eye casts spell A at its targetSlot (spellTargets = slot + 1, one target, spirit 0), then
-; Spell_BeginCastFar / Stub_Spell_CastFar. M = 8 while the spell fields are written.
+; The eye casts spell A at the eye's targetSlot (spellTargets = slot + 1, one target, spirit 0), then
+; Stub_Spell_BeginCast and, if it returns 0, Stub_Spell_CastFar. M = 8 while the spell fields are
+; written.
 WallFaceCaster_CastSpell:
     sta z:<(setupScratch+2)
     ldx z:<setupCurObject
@@ -1604,8 +1617,8 @@ WallFaceCaster_CastSpell:
 @done:
     rts
 
-; Puts the caster $18 pixels beside the eye (left of it unless the eye is h-flipped), $12 below, copies
-; targetSlot / targetAngle and sways x by cos(targetAngle * 4) / 32.
+; Puts the caster $18 pixels right of the eye (left of it when the eye is h-flipped), $12 below, copies
+; targetSlot / targetAngle from the eye and sways x by cos(targetAngle * 4) / 32. In: X = self.
 WallFaceCaster_FollowEye:
     ldy a:WallFaceCaster::eye,x
     lda a:SetupObject::flags,y
@@ -1656,7 +1669,8 @@ WallFaceOverlay_LeftStates:
     .addr .loword(WallFaceOverlay_StartLeft)
     .addr .loword(WallFaceOverlay_FollowLeft)
 
-; State 0: frame bank $C7, slotState 1, sprite script $12C, z 0, first paletteRows word = $07FF, state 1.
+; State 0: frame bank $C7, slotState 1, sprite script $12C, z 0, word $22 (Actor::screenY) = $07FF,
+; state 1; runs on into WallFaceOverlay_FollowLeft.
 WallFaceOverlay_StartLeft:
     ldx z:<setupCurObject
     jsr SetupObj_SelectFrameBankC7
@@ -1736,7 +1750,8 @@ WallFaceOverlay_StartRight:
     sta a:Actor::screenY,x
     inc a:SetupObject::state,x
 
-; State 1: stands on the eye and matches its frame; when the wall is in state 6, script $133, state 2.
+; State 1: stands on the wall's position (mapX / mapY of WallFaceOverlay::wall) and matches the eye's
+; frame (WallFaceOverlay_MatchEyeRight); when the wall is in state 6, script $133, state 2.
 WallFaceOverlay_FollowRight:
     ldx z:<setupCurObject
     ldy a:WallFaceOverlay::wall,x
@@ -1808,10 +1823,11 @@ LimeSlime_States:
     .addr .loword(SetupObj_DeathExplosions)
     .addr .loword(SetupObj_DeathFade)
 
-; State 0: byte +$0A = $FF, sprite script $10B, drawFlags = low priority, sizeIndex 8, thinkDelay,
-; clears element and blobsThrown, centerYOffset -12, height 12, setupAnimCommandActor = -1; allocates the
-; Mode 7 body (LimeSlimeBody_Update) 16 pixels above, sizes it, and allocates LimeSlimeFlash_Update and
-; a DialogueAnchor_Update record.
+; State 0: counterSpell = $FF, sprite script $10B, drawFlags = 8, sizeIndex 8, thinkDelay
+; (frameCounter 0), clears element and blobsThrown, centerYOffset -12, height 12,
+; setupAnimCommandActor = -1; allocates the Mode 7 body (LimeSlimeBody_Update, slime = self) 16 pixels
+; above, sizes it (LimeSlime_UpdateSize), and allocates LimeSlimeFlash_Update and a
+; DialogueAnchor_Update record; runs on into LimeSlime_Creep.
 LimeSlime_Start:
     ldx z:<setupCurObject
     sep #$20
@@ -1897,9 +1913,9 @@ LimeSlime_Creep:
     clc
     rts
 
-; Picks a new element 0-2 (random, must differ): Actor absorbFlags / baseElements word from
-; LimeSlime_Elements, paletteRowIds+7 and colour row 13 = palette $5B + element (with a 16-step fade
-; task), sound $86.
+; Picks a new element 0-3 (SetupRng_Range 3; nothing when it equals the current one): Actor
+; absorbFlags / baseElements word from LimeSlime_Elements, paletteRowIds+7 and colour row 13 = palette
+; $5B + element (with a 16-step fade task), sound $86. stateTimer = 0 first.
 LimeSlime_ChangeElement:
     stz a:SetupObject::stateTimer,x
     .a16
