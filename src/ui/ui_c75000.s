@@ -2521,14 +2521,14 @@ SaveConfirm_DrawCharacter2Sprite:
 ; then hides four of its 8x8 sprites (y = $F8).
 Menu_DrawWideCharacterSprite:
     jsr Menu_LocateCharacterSprite
-    lda a:.loword(menuSpriteX)
+    lda a:.loword(menuSpriteRow)
     pha
     .i16
     ldx #$5FC7
     jsr Menu_PutSprite16x32
     pla
-    sta a:.loword(menuSpriteX)
-    inc a:.loword(menuSpriteY)
+    sta a:.loword(menuSpriteRow)
+    inc a:.loword(menuSpriteColumn)
     jsr Menu_PutSprite16x32
     .a8
     lda #$F8
@@ -2539,16 +2539,16 @@ Menu_DrawWideCharacterSprite:
     rts
 
 ; Puts a 16x32 sprite (two Menu_PutSprite16x16 blocks, one under the other) at column
-; menuSpriteY, row menuSpriteX (8-pixel units; these helpers use the two names the other way
-; round). In: X = tile list, Y = OAM offset; both advanced.
+; menuSpriteColumn, row menuSpriteRow (8-pixel units). In: X = tile list, Y = OAM offset;
+; both advanced.
 Menu_PutSprite16x32:
     jsr Menu_PutSprite16x16
-    inc a:.loword(menuSpriteX)
-    dec a:.loword(menuSpriteY)
+    inc a:.loword(menuSpriteRow)
+    dec a:.loword(menuSpriteColumn)
     jsr Menu_PutSprite16x16
     rts
 
-; Sets up sprite picture A: menuSpriteX (row) and menuSpriteY (column) from
+; Sets up sprite picture A: menuSpriteRow and menuSpriteColumn from
 ; Menu_SpritePositions[A], X = tile list Menu_SpriteTiles + (A & 3) * 16, Y = OAM offset
 ; ((A & 3) + 1) * 16; on the action grid the position follows the selected cell
 ; (ActionGrid_PlaceCharacterSprite).
@@ -2560,7 +2560,7 @@ Menu_LocateCharacterSprite:
     asl a
     tax
     lda f:Menu_SpritePositions,x
-    sta a:.loword(menuSpriteX)
+    sta a:.loword(menuSpriteRow)
     pla
     and #$0003
     asl a

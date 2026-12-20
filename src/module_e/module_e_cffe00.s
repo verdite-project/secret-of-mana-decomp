@@ -68,9 +68,9 @@ Joy_ReadMultitap:
 Multitap_Signature0:
     .incbin "assets/misc/multitap_str0.bin"
 
-; Detects multitaps: with the latch held high, reads 8 bits of data line 2 of each
-; port, then 8 more with it released. A port whose first byte is $FF and second
-; is not is a multitap. Uses the caller's frame (D unchanged).
+; Detects multitaps: waits for auto-read to end, then with the latch held high reads 8 bits of
+; data line 2 of each port, then 8 more with it released. A port whose first byte is $FF and
+; second is not is a multitap. Uses the caller's frame (D unchanged; z:$11-$14 scratch).
 ; Out: caller's z:$01 bit 7 = multitap on port 1, bit 6 = on port 2.
 Joy_DetectMultitap:
     php

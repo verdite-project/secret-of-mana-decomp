@@ -620,7 +620,8 @@
 .struct FxSpriteGroup
     sprites              .res 8
     active               .res 1
-                         .res 2
+    firstOamIndex        .res 1
+    groupTimes8          .res 1
     priority             .res 1
                          .res 4
 .endstruct

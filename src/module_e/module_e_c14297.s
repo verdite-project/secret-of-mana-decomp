@@ -14,7 +14,8 @@
 .export Fx_UpdateFieldEffect, Fx_ScaleByteBySine, Fx_ScaleByteByCosine, Fx_ScaleBySine
 .export Fx_ScaleByCosine, Lz_Decompress, Boot_Reset, Boot_ResetToAlternate
 
-; Copies colours into a palette slot.
+; Copies colours into a palette slot. In: X = slot, Y = source address, A low byte = first colour
+; (bits 4-7) and count - 1 (bits 0-3), A high byte = source bank.
 Fx_LoadColours:
     phd
     php
@@ -74,7 +75,8 @@ Fx_LoadColours:
     pld
     rts
 
-; Rotates the colours of a slot backward by one.
+; Rotates colours first..last of a slot one place down (colour first moves to last); nothing
+; unless last > first. In: X = slot, A low byte = first, A high byte = last.
 Fx_RotateColoursBackward:
     phd
     php
@@ -136,7 +138,8 @@ Fx_RotateColoursBackward:
     pld
     rts
 
-; Rotates the colours of a slot forward by one.
+; Rotates colours first..last of a slot one place up (colour last moves to first); nothing
+; unless last > first. In: X = slot, A low byte = first, A high byte = last.
 Fx_RotateColoursForward:
     phd
     php
@@ -199,7 +202,7 @@ Fx_RotateColoursForward:
     pld
     rts
 
-; Returns the index (0-15) of a palette slot.
+; Returns the number of palette slot X, masked to 0-7 (slots 8-15 come back as 0-7). Out: A.
 Fx_GetPaletteSlotIndex:
     phd
     php
@@ -227,7 +230,7 @@ Fx_GetPaletteSlotIndex:
     pld
     rts
 
-; Saves a palette slot to its copy at +$200.
+; Copies a palette slot's 32 bytes to its saved copy at +$200. In: X = slot.
 Fx_SavePalette:
     phd
     php
@@ -252,7 +255,7 @@ Fx_SavePalette:
     pld
     rts
 
-; Restores a palette slot from its copy.
+; Copies a palette slot's saved copy (+$200) back into the slot. In: X = slot.
 Fx_RestorePalette:
     phd
     php
@@ -278,7 +281,9 @@ Fx_RestorePalette:
     pld
     rts
 
-; Allocates the register write nodes, the free list and the shadow array.
+; Sets up the register-write queue: fxRegShadows ($60 bytes zeroed, then inidisp $0F, cgwsel $30,
+; coldata $E0), fxRegNodes (64 nodes of 4 bytes; nodes 1-63 chained on fxRegFreeList) and empty
+; frame and persistent lists (head 0, tail = the list itself).
 Fx_InitRegisterWrites:
     phd
     php
@@ -328,10 +333,10 @@ Fx_InitRegisterWrites:
     bne @loop
     stz a:FxRegWrite::nextFree,x
     stz a:.loword(fxRegFrameList)
-    lda #$842E
+    lda #.loword(fxRegFrameList)
     sta a:.loword(fxRegFrameList+2)
     stz a:.loword(fxRegPersistentList)
-    lda #$842A
+    lda #.loword(fxRegPersistentList)
     sta a:.loword(fxRegPersistentList+2)
     plb
     sep #$20
@@ -342,7 +347,7 @@ Fx_InitRegisterWrites:
     pld
     rts
 
-; Writes a table of register values through the queue.
+; Queues the 38 register / value byte pairs of Fx_RegisterInitTable as register writes.
 Fx_WriteRegisterTable:
     phd
     php
@@ -389,7 +394,7 @@ Fx_WriteRegisterTable:
     pld
     rts
 
-; Returns the register shadow array (fxRegShadows).
+; Out: X = fxRegShadows (the register shadow array).
 Fx_GetRegisterShadows:
     phd
     php
@@ -407,7 +412,10 @@ Fx_GetRegisterShadows:
     pld
     rts
 
-; Takes a register write node from the free list. Out: X = node.
+; Takes a register-write node from fxRegFreeList and fills in register A and, as its value, the
+; register's current word in fxRegShadows (at register, or at the Fx_RegisterHighTargets entry
+; when that is above 1). In: A low byte = register ($21xx low byte). Out: X = node, or 0 when
+; the free list is empty.
 Fx_NewRegisterWrite:
     phd
     php
@@ -454,7 +462,7 @@ Fx_NewRegisterWrite:
     pld
     rts
 
-; Returns a register write node to the free list.
+; Returns register-write node X to fxRegFreeList (0 = nothing).
 Fx_FreeRegisterWrite:
     phd
     php
@@ -479,7 +487,8 @@ Fx_FreeRegisterWrite:
     pld
     rts
 
-; Appends a node to the persistent or the per-frame write list.
+; Appends register-write node X to the frame list (fxRegFrameList; written at the next NMI only);
+; 0 = nothing.
 Fx_SubmitRegisterWrite:
     phd
     php
@@ -511,8 +520,10 @@ Fx_SubmitRegisterWrite:
     pld
     rts
 
-; Writes the queued registers (from the NMI); the write mode of each register
-; comes from DC:FC8E. Frees the per-frame list.
+; Called from Fx_Nmi: writes the value of every node of the persistent list, then of the frame
+; list, to $2100 + register. Register 0 (INIDISP) is copied to fxRegShadows and written with bit 7
+; (forced blank) set. Fx_RegisterHighTargets per register: 0 = low byte only, 1 = high byte to the
+; next register, else high byte written to the same register again. Frees nothing.
 Fx_WriteQueuedRegisters:
     phd
     php
@@ -536,7 +547,7 @@ Fx_WriteQueuedRegisters:
     lda #$0000
     sta z:$03
     .i16
-    ldy #$842A
+    ldy #.loword(fxRegPersistentList)
 @loop1:
     lda a:FxRegWrite::next,y
     and #$00FF
@@ -573,7 +584,7 @@ Fx_WriteQueuedRegisters:
     .a16
     bra @loop1
 @frameList:
-    ldy #$842E
+    ldy #.loword(fxRegFrameList)
 @loop2:
     lda a:FxRegWrite::next,y
     and #$00FF
@@ -621,7 +632,10 @@ Fx_WriteQueuedRegisters:
     pld
     rts
 
-; Copies the register shadows to the game's shadow bytes (tmShadow, ...).
+; Called from Fx_Nmi: copies the value of every node of the persistent list, then of the frame
+; list, into fxRegShadows (low byte at register; Fx_RegisterHighTargets 1: high byte at register + 1;
+; above 1: the word at that entry), then returns the frame list's nodes to fxRegFreeList and
+; empties it.
 Fx_CommitRegisterShadows:
     phd
     php
@@ -641,7 +655,7 @@ Fx_CommitRegisterShadows:
     lda a:.loword(fxRegShadows)
     sta z:$01
     .i16
-    ldy #$842A
+    ldy #.loword(fxRegPersistentList)
 @loop1:
     lda a:FxRegWrite::next,y
     and #$00FF
@@ -684,7 +698,7 @@ Fx_CommitRegisterShadows:
     .a16
     bra @loop1
 @frameList:
-    ldy #$842E
+    ldy #.loword(fxRegFrameList)
 @loop2:
     lda a:FxRegWrite::next,y
     and #$00FF
@@ -693,7 +707,7 @@ Fx_CommitRegisterShadows:
     adc a:.loword(fxRegNodes)
     tax
     pha
-    cpy #$842E
+    cpy #.loword(fxRegFrameList)
     beq @frameSkipFree
     lda a:.loword(fxRegFreeList)
     sta a:FxRegWrite::nextFree,y
@@ -733,14 +747,14 @@ Fx_CommitRegisterShadows:
     .a16
     bra @loop2
 @frameEnd:
-    cpy #$842E
+    cpy #.loword(fxRegFrameList)
     beq @resetFrameList
     lda a:.loword(fxRegFreeList)
     sta a:FxRegWrite::nextFree,y
     sty a:.loword(fxRegFreeList)
 @resetFrameList:
     stz a:.loword(fxRegFrameList)
-    lda #$842E
+    lda #.loword(fxRegFrameList)
     sta a:.loword(fxRegFrameList+2)
     plb
     sep #$20
@@ -751,7 +765,7 @@ Fx_CommitRegisterShadows:
     pld
     rts
 
-; Returns a random byte (jsl C0:0018).
+; Returns a random byte (Stub_Random_Next with DB = $7E). Out: A low byte.
 Fx_RandomByte:
     phd
     php
@@ -769,8 +783,9 @@ Fx_RandomByte:
     pld
     rts
 
-; Returns a random number below A (A = 0 means 256): masks random bytes to the
-; next power of two and retries until the value is below the limit.
+; Returns a random number below A (A = 0 means 256): masks random bytes to the next power of two
+; and retries until the value is below the limit. In: A low byte = limit. Out: A low byte (0 for
+; limit 1).
 Fx_RandomBelow:
     phd
     php
@@ -821,7 +836,7 @@ Fx_RandomBelow:
     pld
     rts
 
-; Returns 1 << A.
+; Out: A = X = 1 << (A & 15).
 Fx_BitMask:
     phd
     php
@@ -843,7 +858,7 @@ Fx_BitMask:
     pld
     rts
 
-; Returns the index of the highest set bit of A, or $FF if A = 0.
+; Returns the index (0-15) of the highest set bit of X, or $FFFF if X = 0. Out: A.
 Fx_HighestSetBit:
     phd
     php
@@ -905,7 +920,7 @@ Fx_FillBytes:
     pld
     rts
 
-; Copies memory (MVN). In: source, destination and count on the stack.
+; Copies A bytes from X to Y in bank DB, low addresses first (one byte if A is odd, then words).
 Fx_CopyBytes:
     phd
     php
@@ -1018,7 +1033,7 @@ Unused_Fx_CopyBytesLong:
     pld
     rts
 
-; Sign-extends the byte in A to 16 bits.
+; Out: A = X = the low byte of A sign-extended to 16 bits.
 Fx_SignExtendByte:
     phd
     php
@@ -1037,37 +1052,38 @@ Fx_SignExtendByte:
     pld
     rts
 
-; JSL D3:F831 Fx_StartLucentBeamFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 6.
+; JSL Fx_StartLucentBeamFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 6.
 Fx_StartLucentBeamThunk:
     jsl Fx_StartLucentBeamFar
     rts
 
-; JSL D3:F97F Fx_FreeLucentBeamFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartLucentBeam (D3:F8A4).
+; JSL Fx_FreeLucentBeamFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartLucentBeam.
 Fx_FreeLucentBeamThunk:
     jsl Fx_FreeLucentBeamFar
     rts
 
-; JSL D3:FD0D Fx_StepLucentBeamFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartLucentBeam (D3:F89E).
+; JSL Fx_StepLucentBeamFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartLucentBeam.
 Fx_StepLucentBeamThunk:
     jsl Fx_StepLucentBeamFar
     rts
 
-; JSL D3:FD3F Fx_StartStreaksFar, RTS. Unreferenced: Fx_StartEvilGate calls Fx_StartStreaksFar directly.
+; JSL Fx_StartStreaksFar, RTS. Unreferenced: Fx_StartEvilGate calls Fx_StartStreaksFar directly.
 Fx_StartStreaksThunk:
     jsl Fx_StartStreaksFar
     rts
 
-; JSL D3:FE39 Fx_FreeStreaksFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartStreaks (D3:FD9F).
+; JSL Fx_FreeStreaksFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartStreaks.
 Fx_FreeStreaksThunk:
     jsl Fx_FreeStreaksFar
     rts
 
-; JSL D3:FFB9 Fx_StepStreaksFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartStreaks (D3:FD99).
+; JSL Fx_StepStreaksFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartStreaks.
 Fx_StepStreaksThunk:
     jsl Fx_StepStreaksFar
     rts
 
-; Starts the field effect (far entry C1:0030; eventFlags+$F7).
+; Starts the field effect (Fx_InitFieldEffectFar): heap with $238 engine bytes, sprite pool
+; (single sprites, group priority $0F) and Fx_InitFieldParticles, whose record goes to fxFieldEffect.
 Fx_InitFieldEffect:
     phd
     php
@@ -1095,7 +1111,8 @@ Fx_InitFieldEffect:
     pld
     rts
 
-; Clears the OAM buffer (all sprites off screen).
+; Hides the first 24 OAM entries (oamBuffer bytes $0000-$0061 = $F0, 6 bytes of oamHighBuffer = 0)
+; and sets oamIndex = $60 / oamHighIndex = 6 so the game's own sprites come after them.
 Fx_ResetOamBuffer:
     phd
     php
@@ -1138,7 +1155,9 @@ Fx_ResetOamBuffer:
     pld
     rts
 
-; Updates the field effect each frame (far entry C1:0034).
+; Updates the field effect each frame (Fx_UpdateFieldEffectFar) while eventFlags+$F7 bits 0-3 = n
+; is non-zero: interval (+$10E) = Fx_FieldSpawnIntervals[n - 1], the countdown (+$10C) is capped to
+; it, then Fx_ResetOamBuffer, Fx_UpdateFieldParticles and nmiRequest bit 3. n = 0: nothing.
 Fx_UpdateFieldEffect:
     phd
     php
@@ -1182,7 +1201,9 @@ Fx_UpdateFieldEffect:
     pld
     rts
 
-; Sine of angle A (0-255) from the table at DC:FEA8, 8.8 fixed point.
+; Sine of angle A (256 steps) from Fx_SineTable (a quarter wave), in sign-magnitude 8.8: low byte =
+; |sine| * 256, high byte $00 positive / $FF negative ($0100 / $FF00 = +1 / -1).
+; In: A low byte = angle. Out: A. X is not kept.
 Fx_Sine:
     phd
     php
@@ -1237,7 +1258,7 @@ Fx_Sine:
     pld
     rts
 
-; Cosine of angle A (Fx_Sine of A + $40).
+; Cosine of angle A (Fx_Sine of A + $40); same format.
 Fx_Cosine:
     phd
     php
@@ -1260,7 +1281,8 @@ Fx_Cosine:
     pld
     rts
 
-; Scales a byte by the sine of an angle.
+; Multiplies a byte by the sine of an angle. In: A low byte = angle, A high byte = value (0-255).
+; Out: A = value * sine as signed 8.8 (high byte = whole part).
 Fx_ScaleByteBySine:
     phd
     php
@@ -1330,7 +1352,8 @@ Fx_ScaleByteBySine:
     pld
     rts
 
-; Scales a byte by the cosine of an angle.
+; Multiplies a byte by the cosine of an angle. In: A low byte = angle, A high byte = value (0-255).
+; Out: A = value * cosine as signed 8.8 (high byte = whole part).
 Fx_ScaleByteByCosine:
     phd
     php
@@ -1400,7 +1423,9 @@ Fx_ScaleByteByCosine:
     pld
     rts
 
-; Scales a 16-bit value by the sine of an angle.
+; Multiplies a signed 16-bit value by the sine of an angle. In: A low byte = angle, X = value.
+; Out: X = whole part of the product, A low byte = fraction. At sine +1 / -1 it returns
+; +|value| / -|value|: the value's own sign is dropped.
 Fx_ScaleBySine:
     phd
     php
@@ -1534,7 +1559,9 @@ Fx_ScaleBySine:
     pld
     rts
 
-; Scales a 16-bit value by the cosine of an angle.
+; Multiplies a signed 16-bit value by the cosine of an angle. In: A low byte = angle, X = value.
+; Out: X = whole part of the product, A low byte = fraction. At cosine +1 / -1 it returns
+; +|value| / -|value|: the value's own sign is dropped.
 Fx_ScaleByCosine:
     phd
     php
@@ -1673,8 +1700,10 @@ Fx_ScaleByCosine:
 Lz_TypeMasks:
     .byte $1F, $0F, $07, $03, $01, $00
 
-; The copy loop of the decompressor; Lz_Decompress copies it to the stack and
-; patches the MVN bank operands at run time. Never runs from the ROM.
+; The copy loop of the decompressor; Lz_Decompress copies it to its stack frame and patches the
+; MVN bank operands and the displacement of the bne (by the stream's type byte, which picks how
+; many of the five lsr run, i.e. how many token bits give the length) at run time. Never runs
+; from the ROM.
 Lz_CopyLoopTemplate:
     lsr a
     lsr a
@@ -1708,8 +1737,11 @@ Lz_CopyLoopTemplate:
     xba
     bra @loop
 
-; Decompresses an LZ stream (far entry C1:0014). Source and destination as in
-; docs/formats/lz.md; the copy loop runs from a stack copy of Lz_CopyLoopTemplate.
+; Decompresses an LZ stream (Lz_DecompressFar; format in docs/formats/lz.md). Reads the 4-byte
+; header (byte 0 = type: patches the loop and picks Lz_TypeMasks; bytes 2-3 = unpacked size, big
+; endian), copies Lz_CopyLoopTemplate into the frame and enters it by RTL; ends through Lz_Exit.
+; In: X = source address, A low byte = source bank, A high byte = destination bank, Y =
+; destination address.
 Lz_Decompress:
     phd
     php
@@ -1803,7 +1835,8 @@ Lz_Decompress:
     xba
     rtl
 
-; Return point of the decompressor (pushed as Lz_Exit-1).
+; Return point of the decompressor: Lz_FetchToken's end path drops its own return address, so its
+; RTL lands here; restores DB, P and D and returns (rts) to Lz_Decompress's caller.
 Lz_Exit:
     plb
     rep #$20
@@ -1816,7 +1849,10 @@ Lz_Exit:
     pld
     rts
 
-; Fetches the next token of the LZ stream.
+; Reads the next token byte at X (DB = source bank, D = Lz_Decompress's frame); JSL from the stack
+; copy of the loop. Bit 7 clear: Z set, A = literal count - 1. Bit 7 set: also reads the next byte,
+; z:$03 = offset + 1 (token bits under the type mask : that byte), A = token & $7F, Z clear.
+; Once Y has reached the end (z:$05) it drops its return address and its RTL goes to Lz_Exit.
 Lz_FetchToken:
     lda a:$0000,x
     inx
@@ -1847,8 +1883,7 @@ Lz_FetchToken:
     pla
     rtl
 
-; Reset path (far entry C1:0010): S = $01FF, DB = 0, loads the boot program and
-; jumps to Boot_Main (7E:AF0B).
+; Reset path (Boot_ResetFar): S = $01FF, DB = 0, Boot_LoadProgram, then jumps to Boot_Main.
 Boot_Reset:
     rep #$10
     .i16
@@ -1864,7 +1899,7 @@ Boot_Reset:
     jsr Boot_LoadProgram
     jml Boot_Main
 
-; As Boot_Reset (far entry C1:0018), but enters Boot_MainAlternate (7E:AF28).
+; As Boot_Reset (Boot_ResetToAlternateFar), but enters Boot_MainAlternate.
 Boot_ResetToAlternate:
     rep #$10
     .i16

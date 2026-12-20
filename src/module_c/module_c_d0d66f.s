@@ -11,7 +11,9 @@
 .export Inventory_GetItemCount, Inventory_GetItemSlot, Target_FindCandidates, Target_Choose
 .export RingMenu_AnimateSwap, Debug_ShowLeaderPosition
 
-; Spell list: "MP cost / mp"; spirit ring: "MP mp / max" of the caster (actor 1 or 2).
+; Magic ring details: in a spell list first the cost (menuSpellCost); then the MP mark and the
+; caster's mp '/' mpMax (actor 1 when ringCharacter is odd, else actor 2) and the end. Falls through
+; into RingMenu_AppendNothing (rts).
 RingMenu_AppendSpellCost:
     rep #$30
     .a16
@@ -48,11 +50,12 @@ RingMenu_AppendSpellCost:
 @appendMax:
     jsr Text_AppendNumberAndEnd
 
+; Detail handler of the settings ring: nothing (rts); also the end of RingMenu_AppendSpellCost.
 RingMenu_AppendNothing:
     rts
 
-; Weapon ring: attackPower now -> attackPower with the weapon under the cursor (the
-; weapon is put in for a Stats_Recalculate and put back).
+; Weapon ring: attackPower now, arrow, attackPower with the weapon under the cursor (the weapon
+; byte is swapped in for RingMenu_RecalculateCharacter and put back; tail-jumps to a final recalculation).
 RingMenu_AppendWeaponAttack:
     jsr RingMenu_RecalculateCharacter
     rep #$30
@@ -101,8 +104,9 @@ RingMenu_AppendWeaponAttack:
     sta f:actors+Actor::weapon,x
     jmp RingMenu_RecalculateCharacter
 
-; Armour rings: defence of the worn piece -> defence of the piece under the cursor, or
-; ".." when the character cannot wear it.
+; Armour rings: defence of the worn piece, arrow, defence of the piece under the cursor, or three
+; $BF characters when Equip_CanCharacterUse says ringCharacter cannot wear it; ends through
+; Text_AppendNumberAndEnd / Text_AppendEnd (bra).
 RingMenu_AppendArmorDefense:
     jsl RingMenu_GetInventoryList
     rep #$30
@@ -153,7 +157,9 @@ RingMenu_AppendArmorDefense:
     inx
     bra Text_AppendEnd
 
-; Appends number A, then '/' on the magic ring or the arrow elsewhere.
+; Appends number A (low byte, Text_AppendSmallNumber), then '/' ($C1) on the magic ring or the
+; arrow ($D0, followed by a 0 byte) elsewhere. In/Out: X = text pointer.
+; Text_PutCharAndEnd (inside): stores word A at X, X += 1.
 Text_AppendNumberAndSeparator:
     rep #$20
     .a16
@@ -179,7 +185,7 @@ Text_PutCharAndEnd:
     inx
     rts
 
-; Appends number A and the end of text.
+; Appends number A (low byte) and the end of text (0). Text_AppendEnd (inside): the end only.
 Text_AppendNumberAndEnd:
     rep #$20
     .a16
@@ -192,7 +198,8 @@ Text_AppendEnd:
     lda #$0000
     bra Text_PutCharAndEnd
 
-; Appends A (0-999 on the magic ring, else 0-99) in decimal without leading zeros.
+; Appends A in decimal at X: on the magic ring (ringIndex 1) two digits with the leading zero
+; kept (0-99), elsewhere three places with leading zeros as blanks ($80) (0-999). Sets ringFlags bit 4.
 Text_AppendSmallNumber:
     tay
     sep #$20
@@ -215,7 +222,8 @@ Text_AppendSmallNumber:
     lda a:RDMPYL
     bra Text_AppendDigit
 
-; Hardware division: Out: A = Y / A, Y = remainder (Y 16-bit dividend). Far (RTL).
+; Hardware division: Out: A (8-bit) = Y / A, Y = remainder. In: A (8-bit) = divisor, Y 16-bit
+; dividend. Far (RTL).
 Math_Divide:
     sep #$20
     .a8
@@ -237,7 +245,8 @@ Math_Divide:
 Text_AppendQuotientDigit:
     jsl Math_Divide
 
-; Appends digit A at X (zero suppressed until ringFlags bit 4; bit 7 = literal byte). X += 1.
+; Appends digit A at X: tile $B5 + digit; while ringFlags bit 4 is clear a 0 becomes a blank ($80)
+; and the first non-zero digit sets bit 4; a value with bit 7 set is stored as it is. X += 1. Leaves A 8-bit.
 Text_AppendDigit:
     sep #$20
     .a8
@@ -264,7 +273,9 @@ Text_AppendDigit:
     inx
     rts
 
-; Shop details: forge "Lv n" of the weapon, then the price in decimal and "GP".
+; Shop details at ringHelpText+4: in the forge an arrow and the weapon's next level (menuTargeting
+; of Shop_GetForgeWeapon + 1; blanks when the entry is disabled); then the price
+; (Text_AppendNumber5) and "GP", or nothing when Shop_GetSelectedPrice returns $FFFF.
 Shop_AppendPrice:
     rep #$30
     .a16
@@ -325,7 +336,8 @@ Shop_AppendPrice:
 @done:
     rts
 
-; Appends A (0-65535) in five decimal places without leading zeros.
+; Appends A (0-65535) at X in five decimal places, leading zeros as blanks ($80, a value 0
+; gives five blanks).
 Text_AppendNumber5:
     rep #$30
     .a16
@@ -348,7 +360,7 @@ Text_AppendNumber5:
     tya
     jmp Text_AppendDigit
 
-; Appends the digit of Y / place (place on the stack) and leaves the remainder in Y.
+; Appends the digit of Y / A (A = place) and leaves the remainder in Y.
 Text_AppendPlaceDigit:
     pha
     tya
@@ -380,8 +392,11 @@ Shop_GetSelectedPriceSafe:
     plx
     rts
 
-; Price of the entry under the cursor: forge: upgrade cost of its level; sell: of the
-; inventory entry; buy: of the shop item (also marks who can wear it, Shop_ShowWearers).
+; Price of the entry under the cursor (from the Shop_Data tables, bank D8): forge (shopMode 3):
+; upgrade cost of the weapon's level (Shop_GetForgeWeapon), not adjusted; sell: of the inventory
+; entry (item or armour of ringIndex 4-6); buy: of the shop item, also marking who can wear it
+; (RingMenu_HideMarkerSprites, Shop_ShowWearers). Sell and buy prices go through Shop_AdjustPrice.
+; Out: A = price (16-bit).
 Shop_GetSelectedPrice:
     rep #$30
     .a16
@@ -507,7 +522,7 @@ Inventory_GetItemCount:
     lsr a
     rts
 
-; Out: A = inventoryItems[A & 15], 16-bit.
+; Out: A = inventoryItems[A & 15], 16-bit; X = A & 15.
 Inventory_GetItemSlot:
     sep #$30
     .a8
@@ -521,7 +536,7 @@ Inventory_GetItemSlot:
     and #$00FF
     rts
 
-; Stats_Recalculate (C0:0036) for ringCharacter.
+; Recalculates ringCharacter's stats: Stub_Stats_Recalculate with X = ringCharacter * $200.
 RingMenu_RecalculateCharacter:
     rep #$30
     .a16
@@ -534,7 +549,7 @@ RingMenu_RecalculateCharacter:
     jsl Stub_Stats_Recalculate
     rts
 
-; Out: A = defense (byte 1) of armour A & $3F. Preserves X.
+; Out: A = defence (byte 1 of the 10-byte Stats_Armor record) of armour A & $3F. Preserves X.
 Armor_GetDefense:
     rep #$30
     .a16
@@ -554,8 +569,9 @@ Armor_GetDefense:
     plx
     rts
 
-; Buy shop, armour: shows a marker over each present character that can wear the piece
-; (Armor_GetEquipFlags bits 6-4 for actors 0-2).
+; Buy shop: shows a marker over each present character that can wear the piece (Armor_GetEquipFlags
+; bits 6-4 for actors 0-2), from OAM $082C, at ringCentre - ($0C, 2) spaced 10 apart. In: A = armour
+; index, X = Shop_Data group offset; nothing for X < 6 (the item group).
 Shop_ShowWearers:
     sep #$30
     .a8
@@ -596,8 +612,8 @@ Shop_ShowWearers:
 @done:
     rts
 
-; Places a marker (OAM at Y) at 7E:1820 when the test before was true and actor X is
-; present; Y += 4, marker x + 10.
+; Places a marker (OAM entry at Y) at the position in ringTemp when the caller's bit test was
+; non-zero and actor X is present (byte 0 = 1); Y += 4, ringTemp x + 10.
 Shop_PlaceWearerMarker:
     beq @next
     lda f:$7E0000,x
@@ -658,8 +674,11 @@ Target_FindCandidates:
     inc a
     rtl
 
-; Stores actor X in the candidate slot Y when it is on screen (x 8-$F7, y < $D8), present
-; (byte 0 = 1) and fits the item / spell (status tests per item and spell); X += $200, Y += 2.
+; Stores actor X in the candidate slot Y when it is on screen (x 8-$F7, y < $D8), present (byte 0
+; = 1) and fits: enemies with typeId bit 7 only with menuTargeting bit 5 and typeId $EA; allies with
+; menuTargeting bit 6 only actor 0 while weaponGrades+1 bits 6-7 = 1; item 4 needs a status bit of
+; $73FC, item 5 and spell $21 need status bit 15 (dead); all others must not have it (typeId $54
+; and $55 always pass). Counts targetCount. X += $200, Y += 2.
 Target_CheckCandidate:
     rep #$30
     .a16
@@ -757,8 +776,11 @@ Target_CheckCandidate:
     rts
 
 ; Lets the player choose among targetCandidates (Left/Up and Right/Down move, B confirms,
-; Y cancels and reopens the ring). Out: 7E:1822 = chosen candidate slot; A bit 6 set when
-; cancelled (zero flag clear). Far (RTL).
+; Y cancels and reopens the ring, RingMenu_ReopenFar). Starts on ringCharacter's slot for ally
+; targeting, else the first non-empty slot; waits for B to be released first; ringModeFlags bit 5
+; while choosing. Out: targetCursor = address of the chosen slot; zero flag set = confirmed (A = 0),
+; clear = cancelled (A not kept). Far (RTL). Target_WaitRelease (inside) waits for the pad to be
+; released, then continues the choose loop.
 Target_Choose:
     jsl RingMenu_SoundConfirm
     jsl RingMenu_HideSprites
@@ -863,7 +885,10 @@ Target_WaitRelease:
 Target_WaitReleaseDone:
     bra Target_ChooseLoop
 
-; Moves the target cursor by 7E:1840 (+2 / -2) to the next non-empty candidate (wrapping).
+; Moves targetCursor by ringArgY (+2 / -2) to the next non-empty slot, wrapping over the three
+; candidates and the 'all' slot ($FFFE there is skipped), then falls through into Target_DrawCursors.
+; When the search comes back to ringArgX it jumps into Target_WaitRelease (Target_Choose's loop)
+; instead of returning.
 Target_MoveCursor:
     rep #$30
     .a16
@@ -994,8 +1019,9 @@ RingMenu_AnimateSwap:
     plp
     rtl
 
-; Sets up the two flights (swapFlightA / B): start over each character, velocity towards
-; the other, sprite of the picked entry and of the cursor entry.
+; Sets up the two flights (swapFlightA / B): start over each character (esPickedOwner,
+; esCursorOwner), x and y velocity towards the other, OAM entry of the picked entry
+; (pickedCursor) and of the cursor entry; falls through into RingMenu_SetFlightSprite. ringRunning = 0.
 RingMenu_SetupSwapFlights:
     rep #$30
     .a16
@@ -1003,10 +1029,10 @@ RingMenu_SetupSwapFlights:
     stz a:ringRunning
     sep #$20
     .a8
-    ldx a:swapFlightB+13
+    ldx a:esPickedOwner
     ldy #$1832
     jsr RingMenu_SetFlightStart
-    ldx a:swapFlightB+15
+    ldx a:esCursorOwner
     ldy #$1842
     jsr RingMenu_SetFlightStart
     ldx #$1832
@@ -1027,7 +1053,7 @@ RingMenu_SetupSwapFlights:
     ldx #$1842
     lda a:ringCursor
 
-; markerOam-style OAM pointer of a flight: $0848 + 4 * entry.
+; OAM entry of flight X: SwapFlight::oamEntry = $0848 + 4 * A (entry index, low byte).
 RingMenu_SetFlightSprite:
     .a16
     and #$00FF
@@ -1038,8 +1064,9 @@ RingMenu_SetFlightSprite:
     sta z:SwapFlight::oamEntry,x
     rts
 
-; Horizontal velocity of a flight: (distance << 8) / $33, signed; the partner gets the
-; negative.
+; Velocity of a flight on one axis: X = flight (velX) or flight + 4 (velY); A = own coordinate,
+; ringTemp+1 = the partner's. Velocity = distance * 256 / $33 (8.8, signed, toward the partner),
+; the partner (X + $10) gets the negative; both fraction bytes cleared. Entered with A 8-bit; P restored.
 RingMenu_SetFlightVelocity:
     sep #$20
     .a8
@@ -1104,7 +1131,8 @@ RingMenu_SetFlightStart:
     sta a:SwapFlight::liftSpeed,y
     rts
 
-; One frame of both flights.
+; One frame of both flights: RingMenu_StepFlight for swapFlightA, then falls through into it for
+; swapFlightB.
 RingMenu_StepSwapFlights:
     rep #$30
     .a16
@@ -1114,8 +1142,10 @@ RingMenu_StepSwapFlights:
     rep #$30
     ldx #$1842
 
-; Moves one flight (vertical speed falling by 3 a frame) and writes its OAM entry; when it
-; leaves the screen increments ringRunning.
+; Moves flight X one frame: liftSpeed falls by 3, height += liftSpeed / 8 (signed); posX / posY
+; step by velX / velY (8.8) and the OAM entry gets (posX, posY - height; y $E8 when $F0 or more).
+; When height wraps to $E8 or more (the arc is back down) the sprite is hidden (y = $E8) and
+; ringRunning is incremented.
 RingMenu_StepFlight:
     lda z:SwapFlight::oamEntry,x
     tay
@@ -1190,8 +1220,9 @@ RingMenu_StepFlight:
     sta a:OamEntry::posY,y
     rts
 
-; When event flag $F5 is set, shows the leader's xPos and yPos (actor 0) as hex digits:
-; two sprites at OAM 127, digit tiles from D9:FF08 uploaded to VRAM $7500-$761F. Far (RTL).
+; When event flag $F5 is set, shows the leader's (actor 0) xPos and yPos bits 4-11 as hex digits
+; (two per coordinate): one 16x16 sprite at OAM entry 127 (x $10, y $B0, tile $50) whose four tiles
+; are drawn from Gfx_DebugHexFont into VRAM $7500/$7510/$7600/$7610; waits a frame. Far (RTL).
 Debug_ShowLeaderPosition:
     rep #$30
     .a16
@@ -1236,7 +1267,9 @@ Debug_ShowLeaderPosition:
 @done:
     rtl
 
-; Uploads the 8x8 hex digit of nibble 7E:1880 + X to VRAM word address A.
+; Uploads the hex digit of nibble ringEntryWords[X] (low nibble) to VRAM word address A: builds a
+; 4bpp tile in savedIconPalettes (plane 0 = $FF, planes 1-3 = the font row: colour 15 on 1) and DMAs
+; its 32 bytes by channel 5. X += 1.
 Debug_UploadHexDigit:
     phx
     pha
