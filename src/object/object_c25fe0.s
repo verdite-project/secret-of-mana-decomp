@@ -189,7 +189,7 @@ sub_C260CE:
     bcc @loc_C26157
     cmp #$00C0
     bcs @loc_C26157
-    lda a:$0022,x
+    lda a:tsShadow,x
     cmp #$0040
     bcc @loc_C26157
     cmp #$00A0
@@ -1560,7 +1560,7 @@ sub_C26A98:
     sta z:$97
     lda a:$0066,y
     sta z:$99
-    lda a:$0022,y
+    lda a:tsShadow,y
     sta z:$9B
     lda f:data_C26B13,x
     sta z:$9D
@@ -1607,7 +1607,7 @@ sub_C26A98:
     sec
     sbc #$0008
 @loc_C26B0F:
-    sta a:$0022,x
+    sta a:tsShadow,x
     rts
 
 data_C26B13:
@@ -1833,7 +1833,7 @@ sub_C26CAB:
     lda #$0001
     sta a:$0000,x
     lda #$07FF
-    sta a:$0022,x
+    sta a:tsShadow,x
 
 sub_C26CC2:
     ldx z:$87
@@ -1980,7 +1980,7 @@ sub_C26DAE:
     jsr sub_C232BC
 @loc_C26DDB:
     lda a:$0032,x
-    sta a:$0022,x
+    sta a:tsShadow,x
     jsr sub_C23F64
     bcs @loc_C26DE6
 @loc_C26DE6:
@@ -2117,13 +2117,13 @@ sub_C26ECA:
 sub_C26ECB:
     sep #$20
     .a8
-    lda a:$0021
+    lda a:tmShadow
     and #$FD
     sta f:TM
-    lda a:$0022
+    lda a:tsShadow
     ora #$02
     sta f:TS
-    lda a:$0023
+    lda a:cgadsubShadow
     ora #$01
     sta f:CGADSUB
     rep #$20
@@ -2133,11 +2133,11 @@ sub_C26ECB:
 sub_C26EEB:
     sep #$20
     .a8
-    lda a:$0021
+    lda a:tmShadow
     sta f:TM
-    lda a:$0022
+    lda a:tsShadow
     sta f:TS
-    lda a:$0023
+    lda a:cgadsubShadow
     sta f:CGADSUB
     rep #$20
     .a16

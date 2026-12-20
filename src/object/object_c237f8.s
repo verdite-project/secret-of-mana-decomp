@@ -498,7 +498,7 @@ sub_C23AE7:
     lda #$0001
     sta a:$0000,x
     lda #$07FF
-    sta a:$0022,x
+    sta a:tsShadow,x
     lda #$0001
     jsr sub_C21394
     inc a:$0094,x
@@ -1077,7 +1077,7 @@ sub_C23F12:
     jsr sub_C232BC
 @loc_C23F3F:
     lda a:$0032,x
-    sta a:$0022,x
+    sta a:tsShadow,x
     jsr sub_C23F64
     bcs @loc_C23F4B
     rts
@@ -1366,11 +1366,11 @@ sub_C24143:
     sta a:$002B,x
     lda a:$0032,y
     sta a:$0032,x
-    lda a:$0022,y
+    lda a:tsShadow,y
     sec
     .a16
     sbc #$0008
-    sta a:$0022,x
+    sta a:tsShadow,x
     rts
 
 sub_C2415D:
@@ -2657,7 +2657,7 @@ sub_C24B27:
     sta a:$0000,x
     stz a:$00A5,x
     lda a:$0032,x
-    sta a:$0022,x
+    sta a:tsShadow,x
     lda #$0003
     sta a:$0094,x
     lda #$0000
@@ -3233,7 +3233,7 @@ sub_C24F22:
 
 sub_C24F7D:
     lda a:$0032,x
-    sta a:$0022,x
+    sta a:tsShadow,x
     lda a:$0094,x
     asl a
     tax
@@ -3253,7 +3253,7 @@ sub_C24F91:
     lda #$0001
     sta a:$0000,x
     lda a:$0032,x
-    sta a:$0022,x
+    sta a:tsShadow,x
     lda #$0075
     jsr sub_C21394
     stz a:$00A7,x

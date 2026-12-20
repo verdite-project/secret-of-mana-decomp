@@ -1,0 +1,61 @@
+# Structs of the effect engine (module_e_2). Format: docs/database.md.
+
+# DMA descriptor, 32 of them in the heap block fxDmaDescriptors (Fx_InitDmaQueue).
+# Fx_AllocDmaDescriptor fills dmap/vmain/bbad from DC:F838 by kind; the caller sets
+# source/size/dest and passes it to Fx_SubmitDmaDescriptor.
+struct FxDma size=$10
+  $00 1 dmap                 # DMAPx value
+  $01 1 bbad                 # BBADx value (B-bus register)
+  $02 3 source               # A-bus address
+  $05 2 size                 # byte count (DASx)
+  $09 1 vmain                # VMAIN for VRAM transfers; for HDMA the channel bit
+  $0A 3 dest                 # VRAM word address, CGRAM index, WRAM address or OAM address
+  $0D 1 group                # 1-32: counted in fxDmaGroupCounts
+  $0F 1 kind                 # bits 0-2 FX_DMA_* kind, bit 3 free source after the transfer, bit 7 queued; 0 = free
+end
+
+# Sprite record, 64 of them in the heap block fxSprites (Fx_InitSprites);
+# Fx_WriteSpriteToOam turns one into its OAM entry.
+struct FxSprite size=$10
+  $00 1 flags                # bit 7 vertical flip, bit 6 horizontal flip, bit 1 large size
+  $01 1 palette              # bits 0-2: OAM palette
+  $02 2 posY
+  $04 2 posX                 # bit 8 goes to the OAM high table
+  $06 1 tile
+  $07 1 tileHigh             # bit 0: OAM name-table bit
+  $08 1 active
+  $0A 1 oamIndex             # OAM entry 0-63 this record owns
+  $0B 1 priority             # bits 0-1: OAM priority; Fx_AllocSprite matches it first
+  $0C 2 group                # FxSpriteGroup that owns the sprite
+end
+
+# Group of four sprites, 16 of them in fxSpriteGroups (used when fxSingleSprites = 0).
+struct FxSpriteGroup size=$10
+  $00 8 sprites              # four FxSprite addresses
+  $08 1 active
+  $0B 1 priority
+end
+
+# One of the four handler slots of a spell effect record. Fx_RunSpellEffect calls
+# stepHandler every frame (with X = arg, Y = effect record) until it returns 0;
+# Fx_EndSpellEffectRound calls endHandler.
+struct FxEffectSlot size=8
+  $00 1 target               # actor slot the slot works on
+  $02 2 arg                  # passed in X to the handlers
+  $04 2 stepHandler          # bank C1 routine, 0 = slot unused
+  $06 2 endHandler           # bank C1 routine, 0 = none
+end
+
+# Spell effect record ($2E bytes from the heap, Fx_BeginSpellEffect).
+struct FxSpellEffect size=$2E
+  $00 32 slots               # four FxEffectSlot; slot n's target = target n of the cast
+  $20 2 posY                 # caster screenY (+/- $14 when facing up or down)
+  $22 2 posX                 # caster screenX (+/- $14 when facing left or right)
+  $24 1 flipBits             # Fx_FacingToFlipBits of the caster
+  $25 1 kind                 # 0-6: index into Fx_SpellKindHandlers
+  $26 1 flags                # bit 3 copied from 7E:0099
+  $27 1 targetCount
+  $28 2 caster               # caster's actor record; high byte gives the slot
+  $2A 2 frameLimit           # frames a round may last
+  $2C 1 repeat               # nonzero: Fx_EndSpellEffectRound keeps the record for another round
+end

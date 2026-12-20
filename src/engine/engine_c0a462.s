@@ -1513,7 +1513,7 @@ sub_C0AE96:
     lsr a
     rol a:$0020,x
     lsr a
-    rol a:$0021,x
+    rol a:tmShadow,x
     lsr a
     rol a:$0030,x
     lsr a

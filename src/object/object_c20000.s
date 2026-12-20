@@ -1515,10 +1515,10 @@ sub_C20A47:
 
 sub_C20A9A:
     sta z:$C3
-    lda a:$0029,x
+    lda a:bgModeShadow,x
     clc
     adc a:eventOtherActor,x
-    sta a:$0029,x
+    sta a:bgModeShadow,x
     lda a:$002B,x
     adc a:$003C,x
     sta a:$002B,x
@@ -1527,10 +1527,10 @@ sub_C20A9A:
     jsr sub_C21723
     bcc @loc_C20ACC
 @loc_C20AB9:
-    lda a:$0029,x
+    lda a:bgModeShadow,x
     sec
     sbc a:eventOtherActor,x
-    sta a:$0029,x
+    sta a:bgModeShadow,x
     lda a:$002B,x
     sbc a:$003C,x
     sta a:$002B,x

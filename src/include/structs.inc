@@ -139,3 +139,61 @@
     spellPower           .res 2
                          .res 1
 .endstruct
+
+.struct FxDma
+    dmap                 .res 1
+    bbad                 .res 1
+    source               .res 3
+    size                 .res 2
+                         .res 2
+    vmain                .res 1
+    dest                 .res 3
+    group                .res 1
+                         .res 1
+    kind                 .res 1
+.endstruct
+
+.struct FxEffectSlot
+    target               .res 1
+                         .res 1
+    arg                  .res 2
+    stepHandler          .res 2
+    endHandler           .res 2
+.endstruct
+
+.struct FxSpellEffect
+    slots                .res 32
+    posY                 .res 2
+    posX                 .res 2
+    flipBits             .res 1
+    kind                 .res 1
+    flags                .res 1
+    targetCount          .res 1
+    caster               .res 2
+    frameLimit           .res 2
+    repeat               .res 1
+                         .res 1
+.endstruct
+
+.struct FxSprite
+    flags                .res 1
+    palette              .res 1
+    posY                 .res 2
+    posX                 .res 2
+    tile                 .res 1
+    tileHigh             .res 1
+    active               .res 1
+                         .res 1
+    oamIndex             .res 1
+    priority             .res 1
+    group                .res 2
+                         .res 2
+.endstruct
+
+.struct FxSpriteGroup
+    sprites              .res 8
+    active               .res 1
+                         .res 2
+    priority             .res 1
+                         .res 4
+.endstruct

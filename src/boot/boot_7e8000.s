@@ -1369,10 +1369,10 @@ sub_7E87DF:
     plb
     pla
     sta a:$0020
-    stz a:$0021
+    stz a:tmShadow
     and #$80
     beq @loc_7E87F9
-    dec a:$0021
+    dec a:tmShadow
 @loc_7E87F9:
     xba
     sta a:$001E
@@ -1382,7 +1382,7 @@ sub_7E87DF:
     dec a:$001F
 @loc_7E8807:
     stx a:$0024
-    sty a:$0022
+    sty a:tsShadow
     stz a:$0026
     stz a:$0034
     ldx #$0020

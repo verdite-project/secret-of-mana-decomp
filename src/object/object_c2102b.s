@@ -468,8 +468,8 @@ sub_C212E2:
     .a8
     ldx z:$95
     lda z:$4A
-    ora a:$0029,x
-    sta a:$0029,x
+    ora a:bgModeShadow,x
+    sta a:bgModeShadow,x
     rep #$20
     .a16
     rts
@@ -1508,7 +1508,7 @@ sub_C21A2A:
     iny
     iny
     ldx z:$87
-    sta a:$0022,x
+    sta a:tsShadow,x
     rts
 
 sub_C21A34:
@@ -2491,7 +2491,7 @@ sub_C22005:
     bit #$0020
     bne @loc_C22061
     lda z:$91
-    sta a:$0022,x
+    sta a:tsShadow,x
 @loc_C22061:
     lda a:$0066,x
     lsr a
@@ -2885,11 +2885,11 @@ sub_C22293:
     sta a:joypadHeld,x
     lda #$0001
     sta a:$0000,x
-    stz a:$0029,x
+    stz a:bgModeShadow,x
     stz a:$0030,x
     stz a:$00A5,x
     lda a:$0032,x
-    sta a:$0022,x
+    sta a:tsShadow,x
     stz a:$0034,x
     lda #$3000
     sta a:$0092,x

@@ -7,6 +7,9 @@ ACTOR_KIND_NONCOMBAT         = $20
 ACTOR_KIND_BOSS              = $40
 ACTOR_KIND_CHARACTER         = $80
 
+; AiType
+AI_TYPE_FIRST_CHARACTER      = $80
+
 ; Buff
 BUFF_DEFENSE_UP              = $01
 BUFF_DEFENSE_DOWN            = $02
@@ -49,6 +52,15 @@ EVENT_WAIT_NONE              = $84
 EVENT_WAIT_MOVES             = $85
 EVENT_WAIT_SCREEN            = $86
 EVENT_STATE_IN_CALL          = $FF
+
+; FxDmaKind
+FX_DMA_VRAM                  = $01
+FX_DMA_CGRAM                 = $02
+FX_DMA_WRAM                  = $03
+FX_DMA_OAM                   = $04
+FX_DMA_HDMA                  = $05
+FX_DMA_FREE_SOURCE           = $08
+FX_DMA_QUEUED                = $80
 
 ; Gold
 GOLD_SUBTRACT                = $37

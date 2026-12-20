@@ -687,7 +687,7 @@ sub_C27480:
     ora z:$97
     sta a:$0098,x
     lda a:$0032,x
-    sta a:$0022,x
+    sta a:tsShadow,x
     jsr sub_C23F64
     bcs @loc_C274D8
     rts

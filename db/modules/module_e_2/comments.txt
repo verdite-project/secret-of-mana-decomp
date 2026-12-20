@@ -1,0 +1,205 @@
+# module_e_2 (C1:2257-C1:8000): AI interpreter core, the Fx visual effect engine, LZ, boot.
+# See docs/modules/module_e_2.md.
+# --- AI script interpreter core (handlers are in module_e_1, docs/formats/ai-scripts.md)
+C1:2257 head Jump table of the 256 AI opcode handlers, indexed by opcode * 2 (Ai_Step).
+C1:2457 head Holds a character's AI script while no party member can act. Walks the three
+C1:2457 head character records; if none is free of the blocking status bits ($C57B) the script
+C1:2457 head waits (aiFlags bit 1 set) and is restarted with Ai_Restart when the hold ends.
+C1:2457 head   In: Y = actor. Called by Ai_Run for actors with typeId >= $80.
+C1:24D7 head Reverses the direction of a move/turn action ($C1 or $40) when the actor has
+C1:24D7 head status bit 7 set: flips the horizontal (bits 0-1) and vertical (bits 2-3)
+C1:24D7 head direction bits in aiActionArgs. In: Y = actor.
+C1:251A head Runs one AI instruction: reads the opcode at Ai_Scripts + aiScriptPos and
+C1:251A head calls its handler through Ai_OpcodeHandlers. In: Y = actor.
+C1:2534 head Sets the actor's action to move ($C1) in the direction from C1:0502, with
+C1:2534 head argument bytes 0 and 5. In: Y = actor.
+C1:2552 head Runs the AI of one actor for this frame (far entry C1:0028).
+C1:2552 head   In: X = actor (any mirror; Y = X & $1FFF | $E000). Characters first pass
+C1:2552 head   Ai_CheckPartyControl. Steps the script until a handler ends the frame (at most
+C1:2552 head   256 steps, then the script is restarted through C1:0100), copies aiAction to
+C1:2552 head   aiLastAction and applies Ai_ReverseActionDirection.
+C1:2599 head For character types $80-$82: jsl C0:0036 (Stats_RecalculateEntry) with
+C1:2599 head X = actor. In: A = AI type, Y = actor.
+C1:25B6 head Starts an actor's AI script (far entry C1:0020): aiScriptPos = word +9 of the
+C1:25B6 head 16-byte AI type record A at D0:0000; clears aiTargetA/B, counters, aiFlags,
+C1:25B6 head $014E and the call depth. A character (types $80-$82) with a status bit of
+C1:25B6 head $5760 set also enters reaction 1. In: A = AI type, X = actor.
+C1:263C head Restarts an actor's AI script: as Ai_Start, but at the type's position + 3
+C1:263C head (skips the opening call). In: A = AI type, X = actor.
+C1:263C head Used by opcode $00 (end), by Ai_CheckPartyControl and on call-stack overflow.
+C1:2698 head Calls reaction script A: pushes aiScriptPos on aiCallStack and sets aiScriptPos
+C1:2698 head from Ai_ReactionScripts (D0:4ED3) entry A. In: A = reaction, Y = actor.
+C1:26E0 head Shared tail: A = old aiCallDepth; increments it, or restarts the script when
+C1:26E0 head it would reach 16. Needs the frame set up by Ai_CallReaction.
+C1:26FB head Returns a random byte (jsl C0:0018) with DB = $7E.
+C1:2710 head Returns in A the index (0-15) of the highest set bit of X, or $FF if X = 0.
+# --- Fx engine: DMA queue (32 FxDma descriptors, kinds FX_DMA_*)
+C1:280F head Allocates the DMA descriptor array (32 x 16 bytes) on the Fx heap and resets
+C1:280F head the queue counters and HDMA channel use.
+C1:284B head Frees the DMA descriptor array.
+C1:2896 head Returns a free DMA descriptor. Out: X = descriptor (kind 0 = free).
+C1:2923 head Releases a DMA descriptor; frees its source block when FX_DMA_FREE_SOURCE is set.
+C1:2923 head   In: X = descriptor.
+C1:2997 head Queues a filled-in DMA descriptor (sets FX_DMA_QUEUED, counts it in its group);
+C1:2997 head HDMA descriptors get a free channel. In: X = descriptor.
+C1:2A1E head Runs the queue now if fxDmaImmediate is set, else schedules it for the NMI.
+C1:2A4D head Marks the queue to run at the next NMI.
+C1:2A5C head Runs the queue at once (outside the NMI) and releases the descriptors.
+C1:2A80 head Executes every queued descriptor: programs the DMA registers from the
+C1:2A80 head per-kind tables at DC:F838 (DMAP), DC:F83D (VMAIN), DC:F842 (BBAD); HDMA
+C1:2A80 head descriptors program their channel and are enabled in HDMAEN.
+C1:2B80 head Releases the descriptors that have run.
+# --- Fx engine: spell kind 1 bursts (FxEffectSlot handlers)
+C1:2C0B head End handler of a target burst: frees it (Fx_FreeTargetBurst).
+C1:2C10 head Step handler of a target burst (Fx_StepTargetBurst).
+C1:2C15 head Far wrapper of Fx_StartTargetBursts.
+C1:2C19 head Starts one burst per spell target: fills an effect slot per target with the
+C1:2C19 head burst step/end handlers. In: X = FxSpellEffect.
+C1:2CC7 head Allocates a burst record and its sprites.
+C1:2D34 head Far wrapper of Fx_FreeTargetBurst.
+C1:2D38 head Frees a burst record and its sprites.
+C1:2D63 head Draws the current frame of a burst.
+C1:2DB0 head Gives a burst a random offset and speed (Fx_RandomBelow).
+C1:2E02 head Far wrapper of Fx_StepTargetBurst.
+C1:2E06 head Advances a burst one frame. Out: A = $FF while running, 0 when done.
+# --- Fx engine: far wrappers called from banks D3/DC
+C1:2E78 head Far wrappers (jsr + rtl) of the Fx services, called by the effect code in D3/DC.
+# --- Fx engine: NMI and frame sync
+C1:2EEC head Installs Fx_Nmi: saves the NMI vector bytes (fxSavedNmiVector) and writes a
+C1:2EEC head JML Fx_Nmi in their place. Nested calls only count fxNmiDepth.
+C1:2F33 head Restores the saved NMI vector when fxNmiDepth drops to 0.
+C1:2F5E head NMI handler of the effect engine: runs the DMA queue, writes the queued PPU
+C1:2F5E head registers and counts fxFramesPending.
+C1:2FE4 head Waits for the next NMI (fxWaitingForFrame / fxFramesPending).
+C1:302C head A zero word used as a DMA source to clear VRAM.
+C1:302E head Queues VRAM blocks from the DC:FC6A/FC7C list as DMA descriptors (bit 7 of a
+C1:302E head block = read back into fxVramSave instead of clear).
+# --- Fx engine: palettes and the palette layer
+C1:30E2 head Frees the palette slots whose bit is set in the mask. In: A = mask.
+C1:3297 head Captures the palettes the effect uses into palette slots (the slot selection
+C1:3297 head is done by C1:3113 / C1:31E4, not fully traced).
+C1:332C head Starts a palette layer effect: allocates its record and sets its step handler
+C1:332C head from Fx_PaletteStepHandlers / Fx_ColourStepHandlers.
+C1:345A head Ends a palette layer effect: restores the saved palettes and frees the record.
+C1:34E1 head Palette step: cycles through 5 palette frames.
+C1:3527 head Palette step: cycles through 3 palette frames.
+C1:356D head Palette step: rotates the layer palettes (Fx_RotateLayerPalettes).
+C1:3597 head Colour step: pulses the red component.
+C1:35CD head Colour step: fades in towards cyan.
+C1:35F2 head Colour step: sets cyan.
+C1:3614 head Colour step: fades in towards white.
+C1:3637 head Colour step: flashes white.
+C1:366D head Colour step: fades in towards half white.
+C1:3690 head Colour step: fades out from white.
+C1:36B3 head Step that does nothing.
+C1:36BC head Palette step handlers, indexed by the layer's palette mode (Fx_StepPaletteLayer).
+C1:36C4 head Colour step handlers, indexed by the layer's colour mode (Fx_StepPaletteLayer).
+C1:36D4 head Rotates the colours of every palette in the layer by one.
+C1:3711 head Step handler of the palette layer: runs its palette and colour steps.
+C1:3711 head   Out: A = $FF while running, 0 when done.
+# --- Fx engine: sounds, effect loading, sprite helpers
+C1:376A head Plays a sound effect. In: A = sound id.
+C1:37AD head Plays the sound effect of the current effect.
+C1:37E7 head Loads an effect: sets up the sprite pool, allocates its record (size from the
+C1:37E7 head entry's first byte * 32) and queues its VRAM data. In: X = entry address in
+C1:37E7 head the DC:F800 table, Y = destination.
+C1:386F head Sets an FxSprite's tile, palette and flags from an animation frame.
+C1:38EA head Gets the effect position of an actor: screenX, and screenY - height.
+C1:38EA head   In: Y = actor. Out: posX / posY of the caller's record.
+C1:392B head Allocates a list of sprites and stores their addresses as words at X.
+C1:392B head   In: A low = count, A high = palette, X = list.
+C1:395B head Frees a list of sprites.
+C1:397D head Turns the actor's facing into OAM flip bits. In: Y = actor.
+# --- Fx engine: spell effects
+C1:39A1 head Saves the VRAM blocks the spell effect overwrites (Fx_QueueVramBlocks).
+C1:39BA head Restores the saved VRAM blocks.
+C1:39CD head Begins a spell effect: allocates the FxSpellEffect, records caster, position,
+C1:39CD head flip bits and targets (Actor spellTargets).
+C1:3AC5 head Ends one round of a spell effect; repeats while repeat is non-zero.
+C1:3B2E head Spell kind handlers (kind 0-6), JSL thunks into D3/DC effect code.
+C1:3B3C head Runs the visual effect of a spell (far entry C1:0038, from C1:8CAD and
+C1:3B3C head C1:CAFD). Maps Actor spellId $0C/$0D/$24/$25/$10/$1F/$28 to kind 0-6, installs
+C1:3B3C head the NMI handler, runs the effect frame by frame until every step handler has
+C1:3B3C head returned 0, then restores everything. In: X = caster.
+# --- Fx engine: heap of 64-byte blocks at 7E:8200
+C1:3BD3 head Initialises the heap: clears the run map and reserves the engine's variables
+C1:3BD3 head (7E:8200-8437) and the game's region 7E:9000-A25F.
+C1:3C04 head Allocates a run of blocks. In: A = size in bytes. Out: X = address, carry
+C1:3C04 head set on failure. Updates fxHeapFirstFree and fxHeapHighWater.
+C1:3CB8 head Frees the run of blocks at X.
+C1:3D29 head Allocates memory. In: X = size in bytes (rounded up to 64-byte blocks).
+C1:3D29 head   Out: X = address.
+C1:3D48 head Allocates memory and fills it. In: X = size in bytes, A = fill byte.
+C1:3D48 head   Out: X = address.
+C1:3D7D head Frees memory allocated with Fx_Alloc.
+# --- Fx engine: sprite pool
+C1:3D8F head Initialises the sprite pool: 64 FxSprite and 16 groups of 4, plus a local
+C1:3D8F head OAM buffer.
+C1:3E7B head Frees the sprite pool.
+C1:3E9C head Writes the active sprites to the OAM buffer in priority order, including the
+C1:3E9C head high-table bits unless fxNoOamHighWrites is set.
+C1:3F71 head Finds a free single sprite. Out: X = FxSprite or 0.
+C1:3FD0 head Finds a free group of 4 sprites. Out: X = FxSpriteGroup or 0.
+C1:402F head Allocates a sprite (single or group). Out: X = FxSprite.
+C1:4090 head Hides a sprite (moves it off screen).
+C1:40BE head Marks a sprite entry free.
+C1:40E5 head Frees a sprite and, for the last sprite of a group, the group.
+C1:4118 head Draws the sprites: Fx_WriteSpriteToOam and Fx_QueueOamUpload.
+C1:412A head Queues an OAM DMA of the OAM buffer.
+# --- Fx engine: palette slots (16 x 32 bytes, saved copies at +$200)
+C1:4161 head Allocates the palette slot pool and marks every slot free (bit $8000).
+C1:4190 head Frees the palette slot pool.
+C1:41A5 head Allocates a palette slot. Out: X = slot.
+C1:41E1 head Frees a palette slot. In: X = slot.
+C1:41F8 head Queues a CGRAM DMA of a palette slot.
+C1:4240 head Queues a CGRAM read of a palette into its slot.
+C1:4297 head Copies colours into a palette slot.
+C1:42E6 head Rotates the colours of a slot backward by one.
+C1:433E head Rotates the colours of a slot forward by one.
+C1:4398 head Returns the index (0-15) of a palette slot.
+C1:43B6 head Saves a palette slot to its copy at +$200.
+C1:43D3 head Restores a palette slot from its copy.
+# --- Fx engine: queued PPU register writes (64 nodes of 4 bytes)
+C1:43F1 head Allocates the register write nodes, the free list and the shadow array.
+C1:445D head Writes a table of register values through the queue.
+C1:44A1 head Returns the register shadow array (fxRegShadows).
+C1:44B3 head Takes a register write node from the free list. Out: X = node.
+C1:44F7 head Returns a register write node to the free list.
+C1:4514 head Appends a node to the persistent or the per-frame write list.
+C1:453C head Writes the queued registers (from the NMI); the write mode of each register
+C1:453C head comes from DC:FC8E. Frees the per-frame list.
+C1:45E0 head Copies the register shadows to the game's shadow bytes (tmShadow, ...).
+# --- Fx engine: maths and memory
+C1:46B0 head Returns a random byte (jsl C0:0018).
+C1:46C3 head Returns a random number below A (A = 0 means 256): masks random bytes to the
+C1:46C3 head next power of two and retries until the value is below the limit.
+C1:4708 head Returns 1 << A.
+C1:4720 head Returns the index of the highest set bit of A, or $FF if A = 0.
+C1:4738 head Fills memory. In: X = address, Y = count, A = byte.
+C1:4761 head Copies memory (MVN). In: source, destination and count on the stack.
+C1:47EC head Sign-extends the byte in A to 16 bits.
+# --- field effect, sine/cosine
+C1:481F head Starts the field effect (far entry C1:0030; eventFlags+$F7).
+C1:4848 head Clears the OAM buffer (all sprites off screen).
+C1:4892 head Updates the field effect each frame (far entry C1:0034).
+C1:48D9 head Sine of angle A (0-255) from the table at DC:FEA8, 8.8 fixed point.
+C1:4923 head Cosine of angle A (Fx_Sine of A + $40).
+C1:493A head Scales a byte by the sine of an angle.
+C1:4993 head Scales a byte by the cosine of an angle.
+C1:49EC head Scales a 16-bit value by the sine of an angle.
+C1:4AA8 head Scales a 16-bit value by the cosine of an angle.
+# --- LZ decompressor (docs/formats/lz.md)
+C1:4C00 head Masks for the token types of the LZ stream.
+C1:4C06 head The copy loop of the decompressor; Lz_Decompress copies it to the stack and
+C1:4C06 head patches the MVN bank operands at run time. Never runs from the ROM.
+C1:4C30 head Decompresses an LZ stream (far entry C1:0014). Source and destination as in
+C1:4C30 head docs/formats/lz.md; the copy loop runs from a stack copy of Lz_CopyLoopTemplate.
+C1:4CB4 head Return point of the decompressor (pushed as Lz_Exit-1).
+C1:4CC0 head Fetches the next token of the LZ stream.
+# --- boot hand-over (docs/handoff/boot.md)
+C1:4CE5 head Reset path (far entry C1:0010): S = $01FF, DB = 0, loads the boot program and
+C1:4CE5 head jumps to Boot_Main (7E:AF0B).
+C1:4CFA head As Boot_Reset (far entry C1:0018), but enters Boot_MainAlternate (7E:AF28).
+C1:4D0F head Disables NMI, forces blank, points the NMI/IRQ vector bytes at RTI ($40),
+C1:4D0F head clears $4200-$420D, sets WRIO and decompresses the boot program C7:7C00 to
+C1:4D0F head 7E:8000.
