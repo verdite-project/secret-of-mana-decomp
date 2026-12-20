@@ -516,7 +516,7 @@ C1:F8DE pre  DMA parameters: mode, B bus register, source, size
 C1:F8E5 head Far entry of World_LoadPalette.
 C1:F8E9 head Loads the world-map palette: 15 colours a row for rows 0-14 from Pal_World (Pal_WorldAlt when
 C1:F8E9 head screenEffects bit 6) into bgPaletteShadow, the same with the low 5 bits (red) cleared into bgPaletteCopy;
-C1:F8E9 head colour 0 = 0. Clears frameCounter bits 6-8; with drawnX2 set and flightMode low nibble 0 also
+C1:F8E9 head colour 0 of row 0 = 0 (the other rows' colour 0 is not written). Clears frameCounter bits 6-8; with drawnX2 set and flightMode low nibble 0 also
 C1:F8E9 head World_LoadPartyPalettes. Does not upload (Palette_Upload does). DB = $7E inside. RTS.
 C1:F944 head Uploads bgPaletteShadow and spritePaletteShadow (512 bytes) to CGRAM with DMA.
 C1:F96A head Loads the world-map BG data: clears VRAM $5000 ($800 words), then fills the high bytes of the VRAM ranges in
@@ -551,7 +551,7 @@ C1:FDE4 head Builds the world-map object sprites from OAM entry 64 on: unless pa
 C1:FDE4 head autoFlightActive, for each of the 8 World_ObjectSpriteLists entries (lists in bank $01) whose bearing is
 C1:FDE4 head within -$80..$7F of flightHeading (wrapped at $400) it calls World_AddObjectSprites, then
 C1:FDE4 head WorldMap_DrawRoamingSprite; the rest of entries 64-83 are hidden (y = $E0). Clears oamHighBuffer bytes
-C1:FDE4 head 16-19 and worldOamClearedWord. RTL.
+C1:FDE4 head 16-19 and worldOamClearedWord only when the objects are drawn (not in the skip case). RTL.
 C1:FE58 head Adds one world-map object's sprites (3, or 4 when objectBearing bit 7) 8 pixels apart around screen x
 C1:FE58 head $80 - 1.5 * the relative bearing, at y = $10; tile words follow in the list. Sprites 1-8 pixels off the
 C1:FE58 head left edge get their x high bit in oamHighBuffer; those further off are skipped.
@@ -576,7 +576,7 @@ C2:A914 head Leaves 8-bit A, 16-bit X/Y. RTL.
 C2:ADAA head World-map HDMA set-up (DB = $02 while it runs): copies WorldMap_HdmaSetup ($28 bytes) to
 C2:ADAA head perspM7AdHdma and the 8-byte register blocks of WorldMap_HdmaChannelRegs to DMA channels 0-5.
 C2:ADAA head In: 16-bit A, 8-bit X. DB preserved. RTL.
-C2:ADEE head Loads the globe / flat-map marker sprites during forced blank: four 4bpp tiles from Map_MarkerTileRows
+C2:ADEE head Loads the globe / flat-map marker sprites during forced blank: five 4bpp tiles from Map_MarkerTileRows
 C2:ADEE head written straight to VRAM (word $7E00: plane-0 tile, plane-0 tile, plane-1 tile; word $7F00: two
 C2:ADEE head plane-0 tiles), then Oam_InitBuffers and Oam_DmaBuffer. Leaves 8-bit A/X. RTL.
 C2:AE1D head Writes one 4bpp tile to VRAM (VMAIN = $80 set by the caller) with only bit plane 0 used: 8 bytes of

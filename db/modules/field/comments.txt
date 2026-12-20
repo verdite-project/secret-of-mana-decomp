@@ -704,15 +704,15 @@ C1:E3FA head RDDIVL = quotient. 8-bit A. RTS.
 C1:E40E head Chooses the animation of an attack: AttackAnim_GetTargetRange gives the target and a
 C1:E40E head distance band (0-3); index = band * 144 + attackLevel * 16 + status kind (bit 0 / 1 / 4 of the
 C1:E40E head target's status -> 1 / 2 / 3) * 4 + (target combatFlags & 2) + frameCounter bit 0 (status and combatFlags
-C1:E40E head only for a live target). Characters: AttackAnim_CharChoice then AttackAnim_ByWeaponType (Actor +$68 * 40);
+C1:E40E head only for a live target). Characters: AttackAnim_CharChoice then AttackAnim_ByWeaponType (attackWeaponKind * 40);
 C1:E40E head monsters: AttackAnim_MonsterChoice (+$10 while weaponType bit 7) then AttackAnim_ByMonsterType (typeId * 32).
 C1:E40E head In: X = attacker, carry as for AttackAnim_GetTargetRange. Out: A = animId, X preserved; the target actor
 C1:E40E head is stored in the attacker's animReturnPos. DB = $7E inside. RTL. (format: animation-scripts.md)
 C1:E4CC head Finds the target of an attack and its distance band. Carry set: the target is the slot in aiTargetA's
 C1:E4CC head low nibble (* $200). Carry clear: the nearest present slot of the opposing three (objects 3-5 for a
 C1:E4CC head character, characters 0-2 for a monster; the second and third are skipped in objectSetupMode).
-C1:E4CC head Distance = the larger of the two distance bytes the monster keeps per character (+$50/+$53/+$56 of the
-C1:E4CC head monster, by character). In: X = attacker, carry. Out: Y = target actor, A = distance / 16, capped at 3. RTS.
+C1:E4CC head Distance = the larger of the two distance bytes the monster keeps per character (charOffsets +0/+3/+6 of
+C1:E4CC head the monster, by character). In: X = attacker, carry. Out: Y = target actor, A = distance / 16, capped at 3. RTS.
 C1:E61D head Far entry of Hud_DrawIconSprites.
 C1:E621 head Adds the HUD icon sprites of the characters shown (hudCharacters x byte non-zero) to oamBuffer:
 C1:E621 head Hud_AddIconSprite with that x byte, the character's framePieces+3 byte and tile $1E8 / $1EA / $1EC.
@@ -757,11 +757,11 @@ C1:F767 head fixed source, so it must run right after that clear), then Gfx_Bg3T
 C1:F767 head 8 blocks of 16 bytes of Gfx_Bg3ShiftTiles through stampTable+16 (7F:FF10) with Bg3_ExpandShiftedTiles;
 C1:F767 head DB = $7F during that. RTS.
 C1:F7CF head Expands one 16-byte BG3 block (at stampTable+$10) into 9 blocks and DMAs them ($90 bytes from stampTable)
-C1:F7CF head to VRAM at the current address: a copy rotated left by one bit at +$00, the source at +$10, then 7 blocks
-C1:F7CF head each shifted right (arithmetic) one more bit at +$20..+$80. Needs DB = $7F and channel 7 as Bg3_LoadTiles
+C1:F7CF head to VRAM at the current address: a copy shifted left by one bit (bit 0 kept) at +$00, the source
+C1:F7CF head at +$10, then 7 blocks each shifted right (arithmetic) one more bit at +$20..+$80. Needs DB = $7F and channel 7 as Bg3_LoadTiles
 C1:F7CF head leaves it (bank $7F, high byte $FF, VRAM target). RTS.
-C1:F804 head Rotates bytes left by one bit (bit 7 into bit 0) from stampTable+X to stampTable+Y, until Y reaches a
-C1:F804 head multiple of 16. In: X = source offset, Y = destination offset, DB = $7F, 8-bit A/index. RTS.
+C1:F804 head Shifts bytes left by one bit, keeping bit 0 (bit 7 is lost: (b << 1) | (b & 1)), from
+C1:F804 head stampTable+X to stampTable+Y, until Y reaches a multiple of 16. In: X = source offset, Y = destination offset, DB = $7F, 8-bit A/index. RTS.
 C1:F817 head Shifts bytes right by one bit, keeping the sign, from stampTable+X to stampTable+Y, until Y reaches a
 C1:F817 head multiple of 16. In: X, Y, DB = $7F, 8-bit A/index. Out: X/Y advanced (repeated calls chain the blocks). RTS.
 C1:E2BC head No caller found (tier 2): runs Hud_ClearTilemap once for each present character that no controller
@@ -772,7 +772,8 @@ C1:E2BC head drives (X = actor, which Hud_ClearTilemap ignores).
 # --- scroll presets, world-map markers, start-up state
 C2:A000 head Loads the current map's tileset (number = mapHeaderArg & $3F, n): Tileset_ExpandProperties into
 C2:A000 head 7F:B800 and 7F:BC00 from property sets n*$180 and n*$180+$C0 (B800 gets the second set when
-C2:A000 head mapHeaderByte1 bit 6 is set, BC00 the first when bit 7 is clear), then Tileset_UnpackMetatiles.
+C2:A000 head mapHeaderArg bit 6 is set, BC00 the first when bit 7 is clear; the 16-bit bit on mapHeaderByte1
+C2:A000 head tests bits 15/14, i.e. bits 7/6 of mapHeaderArg = header byte 2), then Tileset_UnpackMetatiles.
 C2:A000 head Runs with DB = $7F. Leaves 8-bit A/X/Y. RTL.
 C2:A043 head Expands $C0 tile property indices into 4-byte entries: each index byte (Tilesets_PropertiesAndData
 C2:A043 head +$400+X onward) selects the 4 bytes at Tilesets_PropertiesAndData+index*4, stored to
@@ -781,8 +782,8 @@ C2:A069 head Unpacks the tileset's metatile word stream (3-byte pointer at Tiles
 C2:A069 head bank | $C0; n = mapHeaderArg & $3F) into 7F:C000 (first) / 7F:C800 (second), in bank DB. 2-bit codes:
 C2:A069 head 0 repeat the previous word, 1 previous+1, 2 previous-1, 3 extended: next pair 0/1 = 7-bit signed
 C2:A069 head delta (Tileset_ReadDelta + Tileset_AddDelta, pair = sign), 2 = attribute bits + 6-bit delta, 3 = raw
-C2:A069 head word. mapHeaderByte1 bits 7/6: 0/0 every word to both sets ($300 words); 1/1 the first $300 words
-C2:A069 head dropped, then to both; 1/0 first $300 words to first, the rest to second; 0/1 first $300 to second,
+C2:A069 head word. mapHeaderArg bits 7/6 (16-bit bit on mapHeaderByte1, so the byte after it): 0/0 every
+C2:A069 head word to both sets ($300 words); 1/1 the first $300 words dropped, then to both; 1/0 first $300 words to first, the rest to second; 0/1 first $300 to second,
 C2:A069 head the rest to first. Ends when the set being filled last is full. Leaves 16-bit A. RTS.
 C2:A15B head Adds a 7-bit signed delta to tilesetPrevWord (16-bit): deltaSign bit 0 clear = +A, set = A-64.
 C2:A15B head In: A = 6-bit value, deltaSign. Out: deltaSign shifted right. 8-bit A/X/Y. RTS.
@@ -817,7 +818,7 @@ C2:A943 head (current = controllerCharMask,X bits 1-2), the one Party_IsCharacte
 C2:A943 head are, alternately the lower / higher one by characterSwitchToggle (flipped). In: X = controller (0/1).
 C2:A943 head Out: carry clear = found, X = actor (16-bit); carry set = none. 8-bit A, 16-bit X/Y. RTL.
 C2:A9F4 head Tests whether character X can be switched to: slotState non-zero and bit 7 clear, no controller on it
-C2:A9F4 head (controllerMask | heldControllerMask = 0) and no status bit of $C160. In: X = actor (16-bit), 8-bit A.
+C2:A9F4 head (controllerMask | heldControllerMask = 0) and no status bit of $C160 (frozen, petrified, spaced out, engulfed, dead). In: X = actor (16-bit), 8-bit A.
 C2:A9F4 head Out: carry clear = available. RTS.
 C2:AA17 head Resets the field state when a game starts from the file select (Field_StartFromFileSelect): clears
 C2:AA17 head the event VM words (eventState ... eventReturnPtr), doorMode, screenEffects, fadeDelay, brightness,
@@ -859,8 +860,8 @@ C2:BC7E head set n (mapHeaderArg & $7F; PaletteAnim_Offsets) up to that of n + 1
 C2:BC7E head PaletteAnim_SetupEntry into the next 16-byte paletteAnimEntries slot. DB = $7E while it runs. RTL.
 C2:BCD9 head Sets up one palette animation entry from the byte A (X = its index in PaletteAnim_Entries, Y = entry
 C2:BCD9 head offset): bit 7 = a second byte follows (X + 1), times $1E = table row offset; bits 0-2 * 32 = palette row
-C2:BCD9 head (+4); bits 3-4 = delay (+2, +3); bits 5-6 = kind (+0); +8 = row offset + the table base (first word of
-C2:BCD9 head PaletteAnim_Data; with bit 7 clear the multiplier still holds the previous product). Kinds 0-2:
+C2:BCD9 head (+4); bits 3-4 = delay (+2, +3); bits 5-7 = kind (+0; bit 7 adds 4, so kinds 4-7 always have
+C2:BCD9 head a table row); +8 = row offset + the table base (first word of PaletteAnim_Data; with bit 7 clear the multiplier still holds the previous product). Kinds 0-2:
 C2:BCD9 head PaletteAnim_FindColourRange. 3 / 4: blend buffer (Palette_BuildBlendSteps for colours 1-15) toward the
 C2:BCD9 head 15 words at 01:BEFD (kind 3; that address lies inside Map_TestTileShapeHorizontal) or the table row in
 C2:BCD9 head bank $C8 (kind 4); +8 = the buffer, blendBufferNext + $1E0. RTS.

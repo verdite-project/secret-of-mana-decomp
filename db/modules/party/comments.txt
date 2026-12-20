@@ -243,7 +243,7 @@ C1:DF26 head falls through into it with X = slot 2).
 C1:DF37 head Reads the map tile under the actor: tile number from the layer tilemap at 7F:0000 (7F:4000 when
 C1:DF37 head layerFlags bit 7) at (xPos / 16, yPos / 16) in a 128-tile-wide map, then its 4-byte attribute entry
 C1:DF37 head at 7F:B800 (7F:BC00): ORs attribute bits 0-1 into layerFlags, stores attribute byte 1 & 7 in
-C1:DF37 head Actor +$8E and the tile number in groundTile. In: X = actor. Y clobbered. RTS.
+C1:DF37 head groundAttr and the tile number in groundTile. In: X = actor. Y clobbered. RTS.
 C1:DF96 head Gives the three characters their palette rows (paletteOffset $22 / $42 / $62) and colour set offsets
 C1:DF96 head (colorSetOffset 2 / $0C / $16), each with bit 7 flipped when spritePaletteShift is non-zero. RTS.
 C1:DFCF head Far entry of Object_LoadTypeRecord.
@@ -257,20 +257,20 @@ C1:E022 head spritePaletteShadow and spritePaletteCopy. The id is typeId (and co
 C1:E022 head character (slots 0-2) with status+1 bit 5 set it is $E7 + slot instead. In: X = actor.
 C1:E022 head X and Y preserved; returns with 16-bit A. RTS.
 C1:E06F head Sets up one character for the new map: palette (Actor_LoadPalette), type record, Actor_ClearMotionState,
-C1:E06F head clears +$2F and attackLevel, facing from doorMode bits 5-6 (when doorMode bit 7; 3 = $82),
-C1:E06F head framePieceCount = 1, frameBank = $D2, layerFlags bit 7 from doorOnLayer2 (cameraSaveState+10 when
+C1:E06F head clears forcedAnimId and attackLevel, facing from doorMode bits 5-6 (when doorMode bit 7; 3 = $82),
+C1:E06F head framePieceCount = 1, frameBank = $D2, layerFlags bit 7 from doorOnLayer2 (cameraSaveState layerFlags when
 C1:E06F head mapChangeFlags bit 7), and places it at the view's left + $80, top + $72 (wrapped). In: X = actor. RTS.
 C2:AFD0 head Actor_ClearBarrelStatus for characters 0-2 (far body of Party_ClearBarrelStatus, which sets DB = $7E). RTL.
 C2:AFE3 head Ends the Barrel status of an active character: when status+1 bit 2 (STATUS_BARREL) is set and none of
 C2:AFE3 head $C1, clears it; then, with effectState = 0, cancels actionKind and animId (unless actionKind is 0 or
 C2:AFE3 head $20), sets animKey = $FF and reloads the weapon graphics (Actor_LoadWeaponGraphicsFar).
 C2:AFE3 head In: X = actor (16-bit). Leaves 8-bit A. RTS.
-C2:B01E head Ends an attack charge (Ai_RunAndApplyAction action 7, Actor_ApplyRefreshFlags): clears Actor +$85
+C2:B01E head Ends an attack charge (Ai_RunAndApplyAction action 7, Actor_ApplyRefreshFlags): clears aiHoldCharge
 C2:B01E head (the AI hold-charge flag), chargeGauge and attackLevel; for a character with attackRecoveryTimer = 0
 C2:B01E head also resets its hudCharacters entry (+0..+4 = 0, +6 = $2817). In: X = actor, 8-bit A,
 C2:B01E head 16-bit X. Y preserved. RTL.
 C2:B053 head Stops the party if all are idle. Out: carry set when any character is busy (effectState
-C2:B053 head nonzero); otherwise zeroes their speeds and +$1D. RTL.
+C2:B053 head nonzero); otherwise zeroes their speeds and padButtons. RTL.
 C2:B59D head Tests whether a controller can take character A (actor offset high byte: 0, 2, 4): present and not
 C2:B59D head switched off (slotState), no status of status+1 & $C1 or status & $60, no controllerMask or
 C2:B59D head heldControllerMask. Out: carry clear = yes. X (8-bit) preserved. RTL.
@@ -287,7 +287,7 @@ C2:B665 head its joypadHeld word, both written back afterwards (the dash may use
 C2:B665 head Leaves 8-bit A, 16-bit X/Y. RTL.
 C2:B6CD head Dash for one controller's character (Party_HandleDashInput). In: X = actor (16-bit), dashNewButtons,
 C2:B6CD head dashHeldButtons. Status & $C160 or effectState: all new buttons but bits 1 and 6 and all held buttons
-C2:B6CD head cleared. attackRecoveryTimer, actionKind or moveTimer non-zero: Actor +$63 low nibble cleared and bit 7
+C2:B6CD head cleared. attackRecoveryTimer, actionKind or moveTimer non-zero: dashGaugeFlags low nibble cleared and bit 7
 C2:B6CD head of the new and held buttons cleared. Otherwise, when new-button bit 7 was set (taken) and chargeGauge
-C2:B6CD head = 0: Actor +$63 bit 0, animId = 2, and each non-zero speed byte becomes 3 with its sign; standing
+C2:B6CD head = 0: dashGaugeFlags bit 0, animId = 2, and each non-zero speed byte becomes 3 with its sign; standing
 C2:B6CD head still, xSpeed / ySpeed from facing (0: y -3, 1: y +3, 2: x +3, 3: x -3). 8-bit A. RTS.

@@ -373,9 +373,10 @@ C1:CAE7 head a spell effect (Fx_RunSpellEffectFar with the caller's X and Y), cl
 # --- collision and animation-script commands
 # --- palettes, AI actions
 C1:D42A head Tests whether two boxes overlap (weapon / hurt / guard boxes, Combat_TestWeaponBoxes).
-C1:D42A head In: $0A/$0B = x/y distance between the actors with the direction signs in $06/$07 bit 7,
-C1:D42A head $10/$11 and $14/$15 = the two boxes' x/y offsets, $12/$13 and $16/$17 = their sizes (summed and
-C1:D42A head halved into $12/$13 here). Out: carry clear = overlap, carry set = apart. Leaves 8-bit A. RTS.
+C1:D42A head In: contactDistX/Y = x/y distance between the actors with the direction signs in
+C1:D42A head contactObjectSideX/Y bit 7, boxAOffset and boxBOffset = the two boxes' x/y offsets, boxASize and
+C1:D42A head boxBSize = their sizes (summed and halved into boxASize here). Out: carry clear = overlap,
+C1:D42A head carry set = apart. Leaves 8-bit A. RTS.
 C1:D48D head Animation-script command with 3 operand bytes ($F8-$FA; AnimScript_Run handles $FB-$FF itself).
 C1:D48D head Steps animScriptPtr by 4 and copies the operands to animCmdOperands. In: A = command, X = actor,
 C1:D48D head [animScriptPtr] = script. $F8: zSpeed = operand 3, xSpeed = operand 2 (two's complement turned into
@@ -390,7 +391,8 @@ C1:D517 head In: X = actor. Out: A and soundPan = pan byte, soundPanNibble = nib
 C1:D51F head In: A = nibble in bits 4-7, also stored in soundPanNibble. Out: A = soundPan = nibble in both halves. RTS.
 C1:D52A head Animation-script command with 2 operand bytes ($F0-$F7); steps animScriptPtr by 3, operands
 C1:D52A head to animCmdOperands. In: A = command, X = actor. $F0: zSpeed from operand 2's low nibble, xSpeed
-C1:D52A head (mirrored by facing) and ySpeed from operand 1's low / high nibble (values 8-15 are negative).
+C1:D52A head (mirrored by facing) and ySpeed from operand 1's low / high nibble (values 9-15 are negative, 8
+C1:D52A head gives 0; zSpeed reads 9-15 as -1..-7, xSpeed/ySpeed as -7..-1).
 C1:D52A head $F1: script call: animCallActive++, the return position goes to animReturnPos and the operand word
 C1:D52A head becomes animScriptPtr. $F2-$F7: colour math: TS = tsShadow & $F8, CGADSUB = $23 | operand 2 bit 7,
 C1:D52A head COLDATA = operand 1, colourMathTimer = (operand 2 & $7F) + 1, screenEffects bit 4. RTL.
@@ -403,8 +405,8 @@ C1:D5CB head from the attack record's weapon (Stats_Weapons +4) and load it, $82
 C1:D5CB head displayFlags bit 1/0 with shakeTimer = 16, $86/$87 set displayFlags bit 6/5, $88 clear its high nibble,
 C1:D5CB head $89 clear slotState and offscreen (frees the slot), $8A-$8C screenShake = 0 / $E0 / $60, $8D colorCycle2Delay = 0
 C1:D5CB head and command $C0 with baseColorSet (restarts colour cycle 2 on it), $8E nothing, $8F-$AA x/y/z speeds from
-C1:D5CB head animSpeedTable (entry $80 = keep; with +$13 set the x value also gives a diagonal ySpeed), $AB-$AF
-C1:D5CB head Actor +$36 and +$37 = command - $AB. RTL; A may come back 16-bit after the palette paths.
+C1:D5CB head animSpeedTable (entry $80 = keep; with diagonalMove set the x value also gives a diagonal ySpeed), $AB-$AF
+C1:D5CB head moveSkipDelay and moveSkipTimer = command - $AB. RTL; A may come back 16-bit after the palette paths.
 C1:D6DC head Animation-script command with 1 operand byte ($B0-$EF): steps animScriptPtr by 2, the operand goes
 C1:D6DC head to animCmdOperands, and falls through into AnimScript_ExecCmd2Byte. In: A = command, X = actor.
 C1:D6EF head Runs a 2-byte animation command (also from AnimScript_ExecCmdFar and ExecCmd1Byte $8D). In: A = command,
@@ -428,9 +430,9 @@ C1:D90D head with 16-bit A. RTS.
 C1:FB79 head Loads the tiles of the actor's next animation frame: frame id = high byte of the word at D1:(animListPtr +
 C1:FB79 head 2 * animStep), frameFlip = its low byte & $C0; frame pointer = frameBank:(typeRecord+2 + 2 * id), parsed
 C1:FB79 head by Sprite_ParseFrameFar (spriteActor = X) and DMAed (Actor_DmaFrameTiles). Then animStep++, frameTile += $28
-C1:FB79 head (+$10 more when that sets bit 4). Also sets Actor +$6F = $0E and clears +$8E. In: X = actor. RTS.
+C1:FB79 head (+$10 more when that sets bit 4). Also sets frameStreamPtr+1 = $0E and clears groundAttr. In: X = actor. RTS.
 C1:FBDC head DMAs the parsed frame's tile rows of spriteActor to VRAM $6000 + (frameTile & $1FF) * 16 and the next
-C1:FBDC head row $100 words on (Dma_TileRowsTo8Channels twice; Y = Actor +$6E row list, +4 the second time), all 8
+C1:FBDC head row $100 words on (Dma_TileRowsTo8Channels twice; Y = frameStreamPtr row list, +4 the second time), all 8
 C1:FBDC head channels set to bank tileBank, DMAP $1801. DB = $00 inside. Tail-jumps to Actor_CopyFramePieces.
 C1:FC49 head DMAs 8 tile rows of 32 bytes at once (channels 0-7, one each) to VRAM frameTileVramAddr onward: the
 C1:FC49 head source offsets are the words at Y+0, +2, +8, +$0A, +$10, +$12, +$18, +$1A (read with DB = $00). Channel
@@ -444,10 +446,11 @@ C2:A2E8 head colorCycle, colorCycle2 and pendingSpellHit; animKey = $FF so the n
 C2:A2E8 head In: X = actor (16-bit). Leaves 16-bit A. RTL.
 C2:A360 head Finds a slot for a cloned object (only when mapEntityMode bit 7): from slot 5 down to 3, the first
 C2:A360 head that is free, or (not X itself) has screenX outside -32..287 or screenY outside -32..255.
-C2:A360 head In: X = source actor, 8-bit A, 16-bit X/Y. Out: carry set = found, Y = slot; cloneSourceActor = X. RTL.
+C2:A360 head In: X = source actor, 8-bit A, 16-bit X/Y. Out: carry set = found, Y = slot; cloneSourceActor = X
+C2:A360 head once an occupied slot has been tested (not set when slot 5 is free or the mode bit is clear). RTL.
 C2:A39F head Copies actor X to slot Y with MVN except +$6C-$6F and +$86-$8B; Y's oamAttr keeps its low nibble
 C2:A39F head (palette) and takes X's high nibble; then resets Y's animKey ($FF), colorCycle, colorCycle2, piece
-C2:A39F head counts, actionKind, moveTimer, +$62 and +$64. In: 16-bit X/Y. Out: X = Y (the new slot), DB = $7E
+C2:A39F head counts, actionKind, moveTimer, aiMoveFrames and aiWaitAnimEnd. In: 16-bit X/Y. Out: X = Y (the new slot), DB = $7E
 C2:A39F head (MVN), 8-bit A. RTL.
 C2:A407 head Steps a piece morph one frame: each of the spritePieceBuffers+$60 pieces of effectPieces moves by its
 C2:A407 head whole step (buffer +0/+1) and its fraction accumulators (+2/+3, add +$32/+$33) wrap at the frame
@@ -490,9 +493,9 @@ C2:ACAC head pieceAnimCount - 1 and the newest pieceAnimCount built pieces copie
 C2:ACAC head the oldest drops off; at 0 pieceAnimFlags and effectPieceCount are cleared.
 C2:ACAC head In: X = actor (16-bit). A width on return varies (16-bit after the copy). RTS.
 C2:BF1D head Starts the weapon trail of an attack (AnimScript_Run) unless weaponTrailActive, when the actor's trail
-C2:BF1D head kind (weaponTrails + X/8 + $30) is non-zero: Actor +$2E = 0, weaponTrailActive + 1, record 0 from
+C2:BF1D head kind (weaponTrails + X/8 + $30) is non-zero: trailHitMask = 0, weaponTrailActive + 1, record 0 from
 C2:BF1D head WeaponTrail_InitRecord, copied to records 1-2; attackLevel 3-5 starts record 1 (kind | $50, 10 frames
-C2:BF1D head later), 6+ also record 2 (kind | $A0); trail kind 2 gives records 1 / 2 speed +2 / +4. Then Actor +$8D
+C2:BF1D head later), 6+ also record 2 (kind | $A0); trail kind 2 gives records 1 / 2 speed +2 / +4. Then trailRestream
 C2:BF1D head + 1 and WeaponTrail_LoadTiles. In: X = actor (16-bit). RTL.
 C2:BF83 head Fills the trail's 8 tile-stream words at [effectStreamPtr] + $40 (bank DB) from an 8-byte row of
 C2:BF83 head WeaponTrail_TileRows chosen by trail kind (kinds 1 / 2 also by facing 0-1 or 2-3): byte $FF gives $CB00,
@@ -531,8 +534,9 @@ C2:C26C head y when moving sideways. Positions wrap at layer1PixelWidth / Height
 C2:C3C1 head Draws an actor's three trail records (WeaponTrail_Draw with Y = X/8, + $10, + $20) for
 C2:C3C1 head Object_UpdateScreenPos. In: X = actor (16-bit), preserved. RTL.
 C2:C3E5 head Draws one trail record (nothing while byte 0 = 0 or a start delay runs). Trail kind 2: two pieces built
-C2:C3E5 head at weaponTrails + (Y & $3C0) + $38 from the record's piece (+12..+15), the second 16 pixels behind
-C2:C3E5 head the facing and flipped. Other kinds: the record's piece itself; kinds 3+ that are not lingering
+C2:C3E5 head at weaponTrails + (Y & $3C0) + $38 from the record's piece (+12..+15), the second 16 pixels away
+C2:C3E5 head (y +16 / -16 for direction 0 / 1, x +16 / -16 for 2 / 3: behind when vertical, ahead when
+C2:C3E5 head horizontal) and flipped (v / h). Other kinds: the record's piece itself; kinds 3+ that are not lingering
 C2:C3E5 head first get WeaponTrail_AnimateTile every 4 frames. WeaponTrail_ToScreen, then Oam_AddPiecesFar with
 C2:C3E5 head drawPieceCount = 1 / 2. In: Y = record offset. RTS.
 C2:C485 head Animates the trail tile (+14): flips cleared and tile bits 0-1 dropped, then by frameCounter bits 2-3:
@@ -546,12 +550,13 @@ C2:C526 head at +8 = $FF the trail returns to its owner: pla pla drops WeaponTra
 C2:C526 head back to WeaponTrail_UpdateAll), the record ends within 8 pixels of actor X (WeaponTrail_IsNearTarget),
 C2:C526 head else WeaponTrail_SteerToTarget. In: X = owner, Y = record. RTS.
 C2:C54E head Tests the trail against the other side, first hit only: an object's trail tests characters 0-2, a
-C2:C54E head character's slots 3-5, skipping those whose bit (0-2) is set in the owner's Actor +$2E (targets already
-C2:C54E head hit). A hit sets the target's bit in owner +$2E and the owner's bit in the target's pendingHits
+C2:C54E head character's slots 3-5, skipping those whose bit (0-2) is set in the owner's trailHitMask (targets already
+C2:C54E head hit). A hit sets the target's bit in owner trailHitMask and the owner's bit in the target's pendingHits
 C2:C54E head (WeaponTrail_TestHit). In: X = owner (kept in trailOwner, restored), Y = record. Out: carry set = hit. RTS.
 C2:C5B4 head Box test of trail record Y against actor X: misses a free or switched-off slot, another layer (layerFlags
-C2:C5B4 head bit 7 against +1 bit 7) or hurtBoxSize 0; hit when twice |screenX - trailScreenX| and twice
-C2:C5B4 head |screenY - height - trailScreenY| (each under $60) are below hurtBoxSize + 16 (32 for kind 2). On a hit:
+C2:C5B4 head bit 7 against +1 bit 7) or hurtBoxSize (word) 0; hit when twice |screenX - trailScreenX| is below
+C2:C5B4 head hurtBoxSize low byte + 16 (32 for kind 2) and twice |screenY - height - trailScreenY| below the high
+C2:C5B4 head byte + 16 / 32 (+ carry; one 16-bit add into trailHitWidth / Height); each under $60. On a hit:
 C2:C5B4 head target pendingHits |= owner bit (1 / 2 / 4 by slot mod 3; trailOwner). Out: carry set = hit,
 C2:C5B4 head A = owner bit, B = target bit. 8-bit A. RTS.
 C2:C64E head Tests whether the trail (trailScreenX / Y) is within 8 pixels of actor X (screenX, screenY - height; the
