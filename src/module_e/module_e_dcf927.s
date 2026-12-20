@@ -45,7 +45,7 @@ Fx_StartEvilGate:
     bra @done
 @loc_DCF953:
     .i16
-    ldx #$F8D7
+    ldx #.loword(data_DCF8D7)
     jsl Fx_LoadEffectFar
     stx z:$07
     txa

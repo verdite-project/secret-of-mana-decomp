@@ -846,7 +846,7 @@ Sound_PlaySong:
     ldx #$FFFE
     bra @loc_C3053E
 @loc_C30539:
-    ldy z:<soundCommand,x
+    ldy z:<soundTuningBuffer,x
     sty a:APUIO2
 @loc_C3053E:
     sta a:APUIO0
@@ -864,7 +864,7 @@ Sound_PlaySong:
     ldx #$FFFE
     bra @loc_C30560
 @loc_C3055B:
-    ldy z:<(soundSlotInstrument+24),x
+    ldy z:<soundDirectoryBuffer,x
     sty a:APUIO2
 @loc_C30560:
     sta a:APUIO0
@@ -882,7 +882,7 @@ Sound_PlaySong:
     ldx #$FFFE
     bra @loc_C30582
 @loc_C3057D:
-    ldy z:<(soundWantedInstruments+22),x
+    ldy z:<soundAdsrBuffer,x
     sty a:APUIO2
 @loc_C30582:
     sta a:APUIO0

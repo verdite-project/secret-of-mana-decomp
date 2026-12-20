@@ -4,9 +4,16 @@ C2:A052 Tilesets_PropertiesAndData  # banktable runtime reads CB:0000-CB:01D8, i
 C2:A05A Tilesets_PropertiesAndData+2  # banktable runtime reads CB:0002-CB:01DA, inside the object at CB:0000
 C2:AEF7 .loword(AnimScript_SpeedTableRom)  # mvn source of C2:AF00
 C2:AF00 AnimScript_SpeedTableRom,$7E0000  # mvn bank of C2:AF00
+C2:B2E5 .loword(SineQuarterTable)  # ptrimm, seeds.txt:186
+C2:B2EA .loword(SineQuarterTable)  # ptrimm, seeds.txt:187
 C2:B77D .loword(World_MarkerTiles)  # ptr24 low word to C2:B77D, used by [$4372]
-C2:C1D9 .loword(loc_C0B800)  # ptr24 low word to C2:C1D9, used by [$000A]
-C2:C1E7 .loword(loc_C0BC00)  # ptr24 low word to C2:C1E7, used by [$000A]
+C2:BF94 .loword(WeaponTrail_TileRows)  # xptr X holds the address, used as the index of C2:BFDB
+C2:BF9B .loword(WeaponTrail_TileRows+8)  # xptr X holds the address, used as the index of C2:BFDB
+C2:BFA7 .loword(WeaponTrail_TileRows+16)  # xptr X holds the address, used as the index of C2:BFDB
+C2:BFAE .loword(WeaponTrail_TileRows+24)  # xptr X holds the address, used as the index of C2:BFDB
+C2:BFB3 .loword(WeaponTrail_TileRows+32)  # xptr X holds the address, used as the index of C2:BFDB
+C2:BFBA .loword(WeaponTrail_TileRows+40)  # xptr X holds the address, used as the index of C2:BFDB
+C2:BFC1 .loword(WeaponTrail_TileRows+48)  # xptr X holds the address, used as the index of C2:BFDB
 C2:CED0 .loword(SplitScreen_Tables+64)  # ptr24 low word to C2:CED0, used by [$4372]
 C2:CED6 ^(SplitScreen_Tables+64)  # ptr24 bank byte of the pointer at C2:CED0
 C2:CFFB .loword(data_D27F00+240)  # ptr24 low word to C2:CFFB, used by [$4372]

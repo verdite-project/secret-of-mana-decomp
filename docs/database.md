@@ -443,6 +443,9 @@ RAM symbols for indexed operands (`z:$95,x` only under `D=$0000`). `X=offset` sw
 record naming of an `of=` array off where the index is not a record base. A RAM symbol with `of=Struct` in `ram.txt`
 (`7E:E000 $1600 actors of=Actor`) makes every operand inside it `actors+$N+Actor::field`
 (`$N` = record start), so fixed-slot references need no per-operand override.
+A struct can include another one with the same layout from offset 0:
+`struct SetupObject size=$200 include=Actor` names the offsets SetupObject defines with its own
+fields and every other offset with the Actor field that covers it (`Actor::hp`).
 
 **Unnamed RAM.** An operand whose RAM address is known but has no symbol in any `ram.txt`
 is written with an automatic name `ram_7E1234` (defined in `ram.inc`); it becomes the
@@ -460,8 +463,22 @@ that only *looks* like an address is left alone. Also: `ptr24 base (+ADC offset)
 clc / adc offset / sta cell`), and `banktable runtime` (`lda f:$D00000,x` with a 16-bit index is
 a table at the bank start, not a pointer in X, when every ROM address the emulator saw it read lies
 inside the object at the bank start; needs `--romread`, and without it `reloc.py` keeps the
-committed `banktable` lines). To mark one by hand, write an
-`operands.txt` line (`.loword(Label)`, `^Label`).
+committed `banktable` lines). More rules, each named after `#`:
+
+- `xcell`: a RAM cell that is loaded into X/Y as the index of a bank-start read; immediates
+  stored to it (`lda #`, `ldx #`, `adc #`) are pointers when the target is data.
+- `xptr adc`: `clc / adc #base / tax` feeding a bank-start read.
+- `ybase`: `ldy #imm` (>= $100) before `lda [cell],y` within 8 instructions, where the cell's
+  low word never comes from an immediate and its bank is one immediate (the table base is the
+  Y immediate, e.g. the stat tables).
+- `jmlstub`: `lda #$5C / sta C`, `lda #lo16 / sta C+1`, `lda #bank / sta C+3` builds a `JML` in
+  RAM; the immediates are the target.
+- `retptr`: `lda #imm / [clc|sec|rep|sep] / rts` returning an address inside a range of the
+  set-up object codec in the code's bank (the action-list choosers of the object code).
+- `ptrimm`: a hand seed (below) for an operand whose bank data flow cannot reach.
+
+To mark one by hand, write an `operands.txt` line (`.loword(Label)`, `^Label`) or a `ptrimm`
+seed.
 
 ### Pointer fields (`data.auto.txt`)
 
@@ -474,13 +491,24 @@ Words / longs inside **untyped data or codec (asset) ranges** that are pointers.
 `data.txt` types they do not change how the range is generated: the generator splices
 `.addr .loword(Label)` / `.faraddr Label` into the middle of the `.incbin`, so a codec range
 can hold pointers into code that follow the link (the object set-up scripts' handler
-words at `C1:61F7...` are done this way). Zero / out-of-ROM values stay raw.
+words at `C1:61F7...` are done this way). Zero / out-of-ROM values stay raw, and a `ptr16`
+value `$FFFF` is taken as an end marker.
+
+**Codec link feed.** `reloc.py` also asks the codecs for the pointer words inside their own
+binaries and writes them as pointer fields (the `why` comment says which feed): the animation
+codec's label and `call` operands (`tools/formats/anim/bank.py` `pointer_fields`), the columns
+of the vm type table `D0:0000` (16-byte records, words at +5/+7/+$B/+$D) that hold animation
+labels in bank `$D1`, and the set-up codec's `*_ptrfields` report (`tools/formats/setup/`). The
+static shift check cannot see a pointer inside a codec binary, so these must come from the
+codec; a codec whose text form names its own internal targets but does not offer such a feed
+breaks shifted builds silently.
 
 ### Directives in `db/seeds.txt` / `trace.txt` used by relocation
 
 | Line | Use |
 |---|---|
-| `ptrarg <routine> X\|Y\|A bank=A.lo\|A.hi\|BB\|$addr` | the routine takes a ROM pointer in that register; the immediate loaded into it before each call is a pointer, the bank comes from A's low/high byte, a constant bank or the last store to `$addr` |
+| `ptrarg <routine> X\|Y\|A\|$cell bank=A.lo\|A.hi\|BB\|$addr` | the routine takes a ROM pointer in that register (or RAM cell: the last `ld? #imm / st? $cell` before the call); the immediate loaded into it before each call (or jump into it) is a pointer, the bank comes from A's low/high byte, a constant bank or the last store to `$addr`; the walk back stops where the register is changed otherwise |
+| `ptrimm <site> bank=BB` | the 16-bit operand of the instruction at `site` (immediate or absolute) is an address in bank `BB`; write the data flow that proves the bank in the comment |
 | `ptrfield <addr> ptr16\|ptr24 [bank=BB] [stride=N count=K]` | pointer fields found by hand (written to `data.auto.txt`) |
 | `entry <addr> [D=..] [DB=..]` | documented entry convention (interrupts, VM handlers) |
 | `ijump <site> [slot=$off] <targets...>` | known targets of a `JMP (abs)` through RAM |

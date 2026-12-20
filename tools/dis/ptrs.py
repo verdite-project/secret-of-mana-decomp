@@ -116,10 +116,15 @@ class Finder:
     def run(self):
         self.tables = {}         # table start off -> (entries, bank, reason)
         self.tables24 = {}       # table start off -> (entries, reason)
+        self.ptrimms()
+        self.jmlstubs()
         self.retaddr()
         self.ptrargs()
         self.mvn()
         self.ptr_cells()
+        self.xcells()
+        self.ybases()
+        self.retptrs()
         if self.romread:
             self.banktables()
         return self.out
@@ -172,6 +177,59 @@ class Finder:
             self.out[site] = (expr, reason)
             self.why[reason.split()[0]] += 1
 
+    def ptrimms(self):
+        """`ptrimm <site> bank=BB` lines (db/seeds.txt): the immediate is an address in bank BB."""
+        p = self.p
+        for (a, bank, f, line) in p.db.ptrimms:
+            o = to_off(a)
+            ins = p.insn.get(o) if o is not None else None
+            if ins is None or ins.ln != 3:
+                p.problem("error", "ptrimm %s: not a 16-bit immediate" % fa(a), f, line)
+                continue
+            t = _is_rom_addr(p, (bank << 16) | ins.val)
+            E = target_expr(p, t)[0] if t is not None else None
+            if E is None:
+                p.problem("error", "ptrimm %s: $%02X%04X is not a ROM address with a label" % (fa(a), bank, ins.val), f, line)
+                continue
+            self.add(o, ".loword(%s)" % E, "ptrimm, %s:%d" % (os.path.basename(f), line))
+
+    def jmlstubs(self):
+        """A JML instruction built in RAM: `lda #$5C / sta cell`, `lda #lo16 / sta cell+1`,
+        `lda #bank / sta cell+3` in one routine (the NMI/IRQ trampolines at $0100: Menu_Nmi installed at
+        C0:2890). The 16-bit immediate is a code address and the bank immediate its bank byte."""
+        p = self.p
+        stores = collections.defaultdict(list)       # routine -> [(cell, ld insn, size)]
+        for off in p.insn_offs:
+            ins = p.insn[off]
+            reg = ST_REG.get(ins.op)
+            if reg is None:
+                continue
+            ld = p.prev_insn(off)
+            if ld is None or LD_IMM.get(ld.op) != reg:
+                continue
+            c = self._cell(ins, off)
+            if c is not None:
+                stores[p.routine_of(off)].append((c, ld))
+        for r, lst in stores.items():
+            for (c, ld) in lst:
+                if ld.ln != 3:
+                    continue
+                op = [l for (cc, l) in lst if cc == c - 1 and (l.val & 0xFF) == 0x5C and l.ln == 2]
+                bk = [l for (cc, l) in lst if cc == c + 2 and l.ln == 2]
+                if not op or len(bk) != 1:
+                    continue
+                b = bk[0].val & 0xFF
+                t = to_off((b << 16) | ld.val)
+                if t is None or t >= p.n or p.kind[t] != 1:
+                    continue
+                E, V = target_expr(p, t)
+                if E is None:
+                    continue
+                self.add(ld.off, ".loword(%s)" % E, "jml stub: address of the JML built at $%04X" % (c - 1))
+                bf = _bank_byte_form(E, V, bk[0].val)
+                if bf is not None:
+                    self.add(bk[0].off, bf, "jml stub: bank of the JML built at $%04X" % (c - 1))
+
     # ---------------------------------------------------------------- pushed return addresses
     def retaddr(self):
         """`pea imm` / `lda #imm : pha` with imm+1 the start of a labelled instruction in the bank the
@@ -214,80 +272,100 @@ class Finder:
             if ins.op not in (0x20, 0x22) or ins.tgt not in decl:
                 continue
             reg, bank = decl[ins.tgt]
-            ldop = {"X": 0xA2, "Y": 0xA0, "A": 0xA9}[reg]
-            q = off
-            src = None
-            aimm = None
-            for _ in range(12):
-                q = self.prev(q)
-                if q is None:
-                    break
-                pi = p.insn[q]
-                mn = OPS[pi.op][0]
-                if src is None and pi.op == ldop and pi.ln == 3:
-                    src = pi
-                elif src is None and reg in ("X", "Y") and mn == "TA" + reg:
-                    ldop = 0x69                        # `adc #base / tay`: the immediate is the base
-                elif aimm is None and pi.op in (0xA9, 0x09) and bank.startswith("A."):
-                    aimm = pi
-                elif aimm is None and mn in CHANGES["A"] and mn != "XBA" and bank.startswith("A."):
-                    break
-                if src is not None and (aimm is not None or not bank.startswith("A.")):
-                    break
-                if mn in STOP:
-                    break
-            if src is None:
-                continue
-            if bank.startswith("A."):
-                if aimm is None:
-                    continue
-                v = aimm.val
-                b = (v & 0xFF) if bank == "A.lo" else (v >> 8)
-                if aimm.ln == 2:
-                    if bank == "A.hi":
-                        continue
-                    b = aimm.val
-            elif bank.startswith("$"):
-                # the bank is the immediate last stored to that register (`lda #bb : sta $4374`)
-                cellw = int(bank[1:], 16)
-                b = None
-                q = off
-                for _ in range(40):
+            cellarg = int(reg[1:], 16) if reg.startswith("$") else None
+            ldop = {"X": 0xA2, "Y": 0xA0, "A": 0xA9}.get(reg)
+            # the call itself, and (one level) the branches into it: `ldx #a / cmp / beq L` ... `L: jsl`
+            starts = [off] + [site for (site, kind) in p.refs.get(off, ()) if kind in ("branch", "jump")]
+            for start in starts:
+                q = start
+                ldop = {"X": 0xA2, "Y": 0xA0, "A": 0xA9}.get(reg)
+                src = None
+                aimm = None
+                for _ in range(12):
                     q = self.prev(q)
                     if q is None:
                         break
                     pi = p.insn[q]
-                    if pi.op in (0x8D, 0x8E, 0x8C) and pi.val == cellw:
-                        ld = p.prev_insn(q)
-                        want = {0x8D: 0xA9, 0x8E: 0xA2, 0x8C: 0xA0}[pi.op]
-                        if ld is not None and ld.op == want:
-                            b = ld.val & 0xFF
-                            bsite = ld
+                    mn = OPS[pi.op][0]
+                    if cellarg is not None:
+                        # `ld? #imm / st? cell`, the last store to the cell before the call
+                        if src is None and ST_REG.get(pi.op) and self._cell(pi, q) == cellarg:
+                            ld = p.prev_insn(q)
+                            if ld is None or LD_IMM.get(ld.op) != ST_REG[pi.op] or ld.ln != 3:
+                                break
+                            src = ld
+                            if not bank.startswith("A."):
+                                break
+                            q = ld.off
+                        elif mn in STOP - {"REP", "SEP"}:
+                            break
+                        continue
+                    if src is None and pi.op == ldop and pi.ln == 3:
+                        src = pi
+                    elif src is None and reg in ("X", "Y") and mn == "TA" + reg:
+                        ldop = 0x69                        # `adc #base / tay`: the immediate is the base
+                    elif src is None and reg in ("X", "Y", "A") and mn in CHANGES[reg]:
+                        break                              # the register comes from somewhere else
+                    elif aimm is None and pi.op in (0xA9, 0x09) and bank.startswith("A."):
+                        aimm = pi
+                    elif aimm is None and mn in CHANGES["A"] and mn != "XBA" and bank.startswith("A."):
                         break
-                if b is None:
+                    if src is not None and (aimm is not None or not bank.startswith("A.")):
+                        break
+                    if mn in STOP:
+                        break
+                if src is None:
                     continue
-            else:
-                b = int(bank, 16)
-            o = _is_rom_addr(p, (b << 16) | src.val)
-            if o is None:
-                continue
-            E, V = target_expr(p, o)
-            if E is None:
-                continue
-            self.add(src.off, ".loword(%s)" % E, "ptrarg %s of the call at %s" % (reg, fa(canon(off))))
-            if bank.startswith("$") and bsite.ln == 2:
-                bf = _bank_byte_form(E, V, b)
-                if bf is not None:
-                    self.add(bsite.off, bf, "ptrarg bank (DMA source bank register) of the call at %s" % fa(canon(off)))
-            if bank.startswith("A.") and ((V >> 16) & 0xFF) == b:
-                nE = E if E.replace("_", "").isalnum() else "(%s)" % E
-                if aimm.ln == 2:
-                    expr = "^%s" % nE
-                elif bank == "A.lo":
-                    expr = "$%04X | ^%s" % (aimm.val & 0xFF00, nE) if aimm.val & 0xFF00 else "^%s" % nE
+                if bank.startswith("A."):
+                    if aimm is None:
+                        continue
+                    v = aimm.val
+                    b = (v & 0xFF) if bank == "A.lo" else (v >> 8)
+                    if aimm.ln == 2:
+                        if bank == "A.hi":
+                            continue
+                        b = aimm.val
+                elif bank.startswith("$"):
+                    # the bank is the immediate last stored to that register (`lda #bb : sta $4374`)
+                    cellw = int(bank[1:], 16)
+                    b = None
+                    q = off
+                    for _ in range(40):
+                        q = self.prev(q)
+                        if q is None:
+                            break
+                        pi = p.insn[q]
+                        if pi.op in (0x8D, 0x8E, 0x8C) and pi.val == cellw:
+                            ld = p.prev_insn(q)
+                            want = {0x8D: 0xA9, 0x8E: 0xA2, 0x8C: 0xA0}[pi.op]
+                            if ld is not None and ld.op == want:
+                                b = ld.val & 0xFF
+                                bsite = ld
+                            break
+                    if b is None:
+                        continue
                 else:
-                    expr = "(^%s << 8) | $%02X" % (nE, aimm.val & 0xFF)
-                self.add(aimm.off, expr, "ptrarg bank of the call at %s" % fa(canon(off)))
+                    b = int(bank, 16)
+                o = _is_rom_addr(p, (b << 16) | src.val)
+                if o is None:
+                    continue
+                E, V = target_expr(p, o)
+                if E is None:
+                    continue
+                self.add(src.off, ".loword(%s)" % E, "ptrarg %s of the call at %s" % (reg, fa(canon(off))))
+                if bank.startswith("$") and bsite.ln == 2:
+                    bf = _bank_byte_form(E, V, b)
+                    if bf is not None:
+                        self.add(bsite.off, bf, "ptrarg bank (DMA source bank register) of the call at %s" % fa(canon(off)))
+                if bank.startswith("A.") and ((V >> 16) & 0xFF) == b:
+                    nE = E if E.replace("_", "").isalnum() else "(%s)" % E
+                    if aimm.ln == 2:
+                        expr = "^%s" % nE
+                    elif bank == "A.lo":
+                        expr = "$%04X | ^%s" % (aimm.val & 0xFF00, nE) if aimm.val & 0xFF00 else "^%s" % nE
+                    else:
+                        expr = "(^%s << 8) | $%02X" % (nE, aimm.val & 0xFF)
+                    self.add(aimm.off, expr, "ptrarg bank of the call at %s" % fa(canon(off)))
 
     # ---------------------------------------------------------------- MVN / MVP
     def mvn(self):
@@ -308,6 +386,13 @@ class Finder:
                 mn = OPS[pi.op][0]
                 if pi.op == 0xA2 and pi.ln == 3:
                     x = pi
+                    break
+                if mn == "TAX":
+                    # `clc / adc #base / tax`: the immediate is the base of the source (C0:09CE)
+                    ai = p.prev_insn(q)
+                    ci = p.prev_insn(ai.off) if ai is not None else None
+                    if ai is not None and ai.op == 0x69 and ai.ln == 3 and ci is not None and OPS[ci.op][0] == "CLC":
+                        x = ai
                     break
                 if mn in CHANGES["X"] or mn in STOP:
                     break
@@ -351,6 +436,32 @@ class Finder:
             if b == 0x7E or (b < 0x40 and (ins.val & 0xFFFF) < 0x2000):
                 return ins.val & 0xFFFF
         return None
+
+    def _adc_base_cell(self, off, ins, uses):
+        """`... / adc #base / sta cell` where cell is a long pointer whose bank byte is one immediate:
+        the immediate is the base of a table indexed by the computed offset, when it is exactly a
+        labelled data object (SetupObj_LoadColorSet C2:1155 `adc #$1000` = Pal_Sprites, bank $C8)."""
+        p = self.p
+        nx = p.insn.get(off + ins.ln)
+        if nx is None or ST_REG.get(nx.op) != "A" or nx.m:
+            return
+        cell = self._cell(nx, off + ins.ln)
+        r = p.routine_of(off)
+        u = uses.get(r)
+        if cell is None or not u or ("l",) not in u.get(cell, ()):
+            return
+        bank, bsite, bval = self._near_bank_store(off, cell + 2)
+        if bank is None:
+            bank, bsite, bval = self._bank_store(r, cell + 2)
+        if bank is None:
+            return
+        o = _is_rom_addr(p, (bank << 16) | ins.val)
+        if o is None or p.kind[o] != 0 or o not in p.labels:
+            return
+        E, V = target_expr(p, o)
+        if E is not None:
+            self.add(off, ".loword(%s)" % E, "ptr24 table base added to an offset, stored to [%s] (bank $%02X)" % (
+                "$%04X" % cell, bank))
 
     def ptr_cells(self):
         p = self.p
@@ -411,10 +522,28 @@ class Finder:
         for off in p.insn_offs:
             ins = p.insn[off]
             reg = LD_IMM.get(ins.op)
+            if ins.op == 0x69 and ins.ln == 3 and ins.val >= 0x100:
+                # `clc / adc #base / tax`, X then indexes a bank-start read: the immediate is the base
+                # of a table (C7:5F39 adc #$5FA7 -> C7:6D44 lda f:$C70000,x)
+                pi = p.prev_insn(off)
+                if pi is not None and OPS[pi.op][0] == "CLC":
+                    ib = self._index_base(off + ins.ln, "A", branches=False)
+                    if ib is not None:
+                        o = _is_rom_addr(p, (ib[0] << 16) | ins.val)
+                        if o is not None and p.kind[o] == 0:
+                            E, V = target_expr(p, o)
+                            if E is not None:
+                                self.add(off, ".loword(%s)" % E, "xptr adc base, then the index of %s" % fa(canon(ib[1])))
+                                continue
+                if not ins.m:
+                    self._adc_base_cell(off, ins, uses)
+                continue
             if reg is None or ins.ln != 3:
                 continue
             r = p.routine_of(off)
-            if reg in ("X", "Y") and not ins.x:
+            if reg in ("X", "Y") and not ins.x and ins.val >= 0x100:
+                # (an index below $100 is a table index, not a pointer: C3:0083 ldx #$0000 into
+                # lda f:Sound_UploadSources,x)
                 ib = self._index_base(off + ins.ln, reg)
                 if ib is not None:
                     o = _is_rom_addr(p, (ib[0] << 16) | ins.val)
@@ -487,6 +616,161 @@ class Finder:
                 if E is None:
                     continue
                 self.add(off, ".loword(%s)" % E, "ptr16 stored to $%04X, used as (%s) at a known data bank" % (cell, "$%04X" % cell))
+
+    def xcells(self):
+        """RAM cells whose value is later loaded into X/Y (`ldx cell`, `lda cell / tax`) and used as the
+        index of a bank-start operand (`lda $0000,x` under DB=$C7): the cell holds a pointer into that
+        bank, so a 16-bit immediate stored to it (`lda #imm / sta cell`, `... adc #base / sta cell`) is a
+        pointer (C0:28D0 `adc #$780A / sta menuLayoutPtr`, read at C0:23DB/C0:244D)."""
+        p = self.p
+        LD_CELL = {0xAE: "X", 0xA6: "X", 0xAC: "Y", 0xA4: "Y", 0xAD: "A", 0xA5: "A", 0xAF: "A"}
+        cells = {}
+        for off in p.insn_offs:
+            ins = p.insn[off]
+            reg = LD_CELL.get(ins.op)
+            if reg is None or (ins.x if reg != "A" else ins.m):
+                continue
+            c = self._cell(ins, off)
+            if c is None:
+                continue
+            ib = self._index_base(off + ins.ln, reg, branches=False)
+            if ib is None:
+                continue
+            cells.setdefault(c, set()).add(ib)
+        for off in p.insn_offs:
+            if off in self.out:
+                continue
+            ins = p.insn[off]
+            if ins.ln != 3 or ins.val < 0x100:
+                continue
+            if ins.op in LD_IMM:
+                reg = LD_IMM[ins.op]
+            elif ins.op == 0x69 and not ins.m:
+                reg = "A"
+            else:
+                continue
+            if (ins.x if reg != "A" else ins.m):
+                continue
+            q = off + ins.ln
+            cell = None
+            for _ in range(4):
+                ni = p.insn.get(q)
+                if ni is None or p.kind[q] != 1:
+                    break
+                if ST_REG.get(ni.op) == reg:
+                    cell = self._cell(ni, q)
+                    break
+                if OPS[ni.op][0] in CHANGES[reg] or OPS[ni.op][0] in STOP:
+                    break
+                q += ni.ln
+            uses = cells.get(cell)
+            if not uses or len(set(b for (b, _s) in uses)) != 1:
+                continue
+            bank, site = sorted(uses)[0]
+            o = _is_rom_addr(p, (bank << 16) | ins.val)
+            if o is None or p.kind[o] != 0:
+                continue                  # the cell is read as data: a value pointing into code is not this
+            E, V = target_expr(p, o)
+            if E is None:
+                continue
+            self.add(off, ".loword(%s)" % E, "xcell stored to $%04X, which indexes %s" % (cell, fa(canon(site))))
+
+    def ybases(self):
+        """`ldy #imm / lda [cell],y` where the long pointer in `cell` holds only a computed offset (its low
+        word is never loaded from an immediate anywhere, its bank byte is one ROM bank stored as an
+        immediate): the immediate in Y is the base of the table (C0:4860 builds weaponRecordPtr =
+        $D0 : index * 12 from the multiplier, C0:48DC `ldy #$1000` = Stats_Weapons, C0:456D `ldy #$100B`
+        = Stats_Weapons + $0B)."""
+        p = self.p
+        banks = collections.defaultdict(set)      # cell -> banks stored to cell+2 as immediates
+        immlow = set()                            # cells whose low word is loaded from an immediate
+        for off in p.insn_offs:
+            ins = p.insn[off]
+            reg = ST_REG.get(ins.op)
+            if reg is None:
+                continue
+            c = self._cell(ins, off)
+            if c is None:
+                continue
+            ld = p.prev_insn(off)
+            while ld is not None and ST_REG.get(ld.op) == reg:
+                ld = p.prev_insn(ld.off)          # `lda #$D0 / sta $CB / sta $C8 / sta $C5 / sta $C2`
+            if ld is not None and LD_IMM.get(ld.op) == reg:
+                if ld.ln == 2 or not (ld.val >> 8):
+                    banks[c - 2].add(ld.val & 0xFF)
+                    banks[c - 1].add(None)        # a byte at cell+1 is not a bank byte of cell-1
+                if ld.ln == 3:
+                    immlow.add(c)
+        for off in p.insn_offs:
+            ins = p.insn[off]
+            if ins.op != 0xA0 or ins.ln != 3 or ins.val < 0x100 or off in self.out:
+                continue
+            q = off + ins.ln
+            site = None
+            for _ in range(8):
+                ni = p.insn.get(q)
+                if ni is None or p.kind[q] != 1:
+                    break
+                if OPS[ni.op][1] == "dily":
+                    site = (q, ni)
+                    break
+                if OPS[ni.op][0] in CHANGES["Y"] or OPS[ni.op][0] in STOP:
+                    break
+                q += ni.ln
+            if site is None:
+                continue
+            c = self._cell(site[1], site[0])
+            bs = banks.get(c)
+            if c is None or c in immlow or not bs or len(bs) != 1 or None in bs:
+                continue
+            b = next(iter(bs))
+            o = _is_rom_addr(p, (b << 16) | ins.val)
+            if o is None or p.kind[o] != 0:
+                continue
+            E, V = target_expr(p, o)
+            if E is None:
+                continue
+            self.add(off, ".loword(%s)" % E, "ybase table base in Y, [$%04X] holds an offset (bank $%02X)" % (c, b))
+
+    def retptrs(self):
+        """`lda #imm / [clc|sec] / rts` returning an address in the code's bank inside a range of the
+        set-up object codec (the action-list choosers of the object code return e.g. `lda #$D0AA`,
+        an action list at C2:D0AA, to the code that starts the action)."""
+        p = self.p
+        starts = {}
+        for (o, e, _a) in p.assets:
+            starts[o] = e
+        assets = sorted(p.assets, key=lambda t: t[0])
+        lo_list = [t[0] for t in assets]
+        for off in p.insn_offs:
+            ins = p.insn[off]
+            if ins.op != 0xA9 or ins.ln != 3 or ins.val < 0x100 or off in self.out:
+                continue
+            q = off + ins.ln
+            ok = False
+            for _ in range(3):
+                ni = p.insn.get(q)
+                if ni is None or p.kind[q] != 1:
+                    break
+                mn = OPS[ni.op][0]
+                if mn in ("RTS", "RTL"):
+                    ok = True
+                    break
+                if mn not in ("CLC", "SEC", "REP", "SEP"):
+                    break
+                q += ni.ln
+            if not ok:
+                continue
+            o = _is_rom_addr(p, (p.run_bank(off) << 16) | ins.val)
+            if o is None or p.kind[o] != 0:
+                continue
+            i = bisect.bisect_right(lo_list, o) - 1
+            if i < 0 or not (assets[i][0] <= o < assets[i][1]) or "/setup/" not in str(getattr(assets[i][2], "path", "")):
+                continue
+            E, V = target_expr(p, o)
+            if E is None:
+                continue
+            self.add(off, ".loword(%s)" % E, "retptr returned address of a labelled codec object")
 
     def _cell_bank(self, r, cell, kinds):
         """Bank a pointer in `cell` points into, from its uses in routine r, or None."""
@@ -585,48 +869,94 @@ class Finder:
                 q += ni.ln
             if cell is None or cell not in u:
                 continue
-            bank = self._cell_bank(r, cell, u[cell])
+            # the bank byte stored on the path that follows this load wins over the routine-wide
+            # store (C1:E7A2 / C1:E7AE: `lda #$C9 / bra` and `lda #$CA` merge into one `sta cell+2`)
+            bank = self._path_bank_store(q, cell + 2) if ("l",) in u[cell] else None
+            if bank is None:
+                bank = self._cell_bank(r, cell, u[cell])
             if bank is None:
                 continue
             self._table(to, bank, "loaded at %s into pointer $%04X" % (fa(canon(off)), cell))
 
-    def _index_base(self, q, reg):
-        """Follow a value in `reg` (straight line) through TAX/TAY to an indexed load whose operand is
-        a bank start (`lda f:$C80000,x`, `lda $0000,y` under DB=$C8): -> (bank, site) or None."""
+    def _path_bank_store(self, q, cell):
+        """Walk forward from q (following BRA/BRL, stopping at other control flow) tracking immediates
+        loaded into A/X/Y; -> the low byte stored to `cell` by the first store to it, or None."""
         p = self.p
-        called = False
-        for _ in range(12):
+        imm = {}
+        for _ in range(24):
             ni = p.insn.get(q)
             if ni is None or p.kind[q] != 1:
                 return None
-            mn, mode = OPS[ni.op]
-            if reg == "A" and mn in ("TAX", "TAY"):
-                reg = mn[2]
-            elif reg in ("X", "Y") and mn in ("JSR", "JSL") and mode in ("a", "al") and not called:
-                # into the callee (once): the index register is an argument (C1:B1C0 -> C1:B1D0)
-                tgt = to_off(ni.val if mode == "al" else (p.run_bank(q) << 16) | ni.val)
-                if tgt is None:
-                    return None
-                called = True
-                q = tgt
+            mn = OPS[ni.op][0]
+            if ni.op in (0x80, 0x82) and ni.tgt is not None:
+                q = ni.tgt
                 continue
-            elif mn in ("PHX", "PHY", "PHA", "PHP", "CLC", "SEC", "REP", "SEP") and mn not in CHANGES.get(reg, ()):
-                pass
-            elif reg in ("X", "Y") and mode in ("alx", "ax", "ay") and \
-                    ((mode in ("alx", "ax") and reg == "X") or (mode == "ay" and reg == "Y")) and (ni.val & 0xFFFF) < 0x10:
-                if mode == "alx":
-                    bank = ni.val >> 16
-                else:
-                    db = self.rc.db.get(q)
-                    if db is None or db[0] != "const":
-                        return None
-                    bank = db[1]
-                if _is_rom_addr(self.p, (bank << 16) | 0x8000) is None and bank < 0x40:
+            if ni.op in LD_IMM:
+                imm[LD_IMM[ni.op]] = ni.val & 0xFF
+            elif ni.op in ST_REG and self._cell(ni, q) == cell:
+                return imm.get(ST_REG[ni.op])
+            elif ni.op in (0x64, 0x9C) and self._cell(ni, q) == cell:
+                return 0
+            else:
+                for reg in ("A", "X", "Y"):
+                    if mn in CHANGES[reg]:
+                        imm.pop(reg, None)
+                if mn in STOP - {"REP", "SEP"}:
                     return None
-                return bank, q
-            elif mn in CHANGES.get(reg, ()) or mn in STOP:
-                return None
             q += ni.ln
+        return None
+
+    def _index_base(self, q, reg, branches=True):
+        """Follow a value in `reg` through TAX/TAY to an indexed load whose operand is a bank start
+        (`lda f:$C80000,x`, `lda $0000,y` under DB=$C8): -> (bank, site) or None. Follows BRA/BRL and
+        both edges of conditional branches (they do not change the register: C2:BF94 `ldx #$FFC8 /
+        cmp / bcs` to the read at C2:BFDB), at most 24 instructions per path, first find wins."""
+        p = self.p
+        work = [(q, reg, False, 0)]
+        seen = set()
+        while work:
+            q, reg, called, steps = work.pop()
+            while steps < 24:
+                if (q, reg) in seen:
+                    break
+                seen.add((q, reg))
+                steps += 1
+                ni = p.insn.get(q)
+                if ni is None or p.kind[q] != 1:
+                    break
+                mn, mode = OPS[ni.op]
+                if reg == "A" and mn in ("TAX", "TAY"):
+                    reg = mn[2]
+                elif reg in ("X", "Y") and mn in ("JSR", "JSL") and mode in ("a", "al") and not called:
+                    # into the callee (once): the index register is an argument (C1:B1C0 -> C1:B1D0)
+                    tgt = to_off(ni.val if mode == "al" else (p.run_bank(q) << 16) | ni.val)
+                    if tgt is None:
+                        break
+                    called = True
+                    q = tgt
+                    continue
+                elif branches and ni.op in (0x80, 0x82) and ni.tgt is not None:
+                    q = ni.tgt
+                    continue
+                elif branches and mode == "r" and ni.tgt is not None:
+                    work.append((ni.tgt, reg, called, steps))
+                elif mn in ("PHX", "PHY", "PHA", "PHP", "CLC", "SEC", "REP", "SEP") and mn not in CHANGES.get(reg, ()):
+                    pass
+                elif reg in ("X", "Y") and mode in ("alx", "ax", "ay") and \
+                        ((mode in ("alx", "ax") and reg == "X") or (mode == "ay" and reg == "Y")) and (ni.val & 0xFFFF) < 0x10:
+                    if mode == "alx":
+                        bank = ni.val >> 16
+                    else:
+                        db = self.rc.db.get(q)
+                        if db is None or db[0] != "const":
+                            break
+                        bank = db[1]
+                    if _is_rom_addr(self.p, (bank << 16) | 0x8000) is None and bank < 0x40:
+                        break
+                    return bank, q
+                elif mn in CHANGES.get(reg, ()) or mn in STOP:
+                    break
+                q += ni.ln
         return None
 
     def _table(self, to, bank, why):
@@ -681,6 +1011,8 @@ class Finder:
             if ins.op in pairs and self._cell(ins, q) == cell:
                 ld = p.prev_insn(q)
                 if ld is not None and ld.op == pairs[ins.op]:
+                    if ld.ln == 3 and ld.val >> 8:
+                        return False      # a 16-bit word with a high byte: not a bank (C2:C1EC ldx #$4000)
                     return ld.val & 0xFF, ld.off, ld.val
                 return False
             return None
@@ -725,7 +1057,11 @@ class Finder:
                 want_ld = {0x85: 0xA9, 0x8D: 0xA9, 0x8F: 0xA9, 0x86: 0xA2, 0x8E: 0xA2, 0x84: 0xA0, 0x8C: 0xA0}[ins.op]
                 qi = self.p.prev_insn(off)
                 q = qi.off if qi is not None else None
-                if q is not None and p.insn[q].op == want_ld:
+                if off in p.refs:
+                    # a branch target: the immediate before it is only one of the paths (C0:CC91,
+                    # `ldx #$CD / inx ... ldx #$CC` merging into `stx $1F`)
+                    return None, None, None
+                if q is not None and p.insn[q].op == want_ld and not (p.insn[q].ln == 3 and p.insn[q].val >> 8):
                     v = p.insn[q].val
                     b = v & 0xFF
                     if found is not None and found[0] != b:

@@ -793,6 +793,24 @@ def layout(texts):
     return labels, placed
 
 
+def pointer_fields(texts):
+    """[(file name, text)] -> [(ROM address, target ROM address)] of every 16-bit word the listing
+    writes from a label (`.word` / `anim` tokens, `call` operands): the pointers inside the
+    animation data, for the relocation tools (tools/dis/reloc.py writes them as pointer fields so
+    that they follow the link in a shifted build)."""
+    labels, placed = layout(texts)
+    out = []
+    for pc, where, words, effect in placed:
+        op = words[0]
+        if op in (".word", "anim"):
+            for i, t in enumerate(words[1:]):
+                if t[0] not in "$0123456789" and t in labels:
+                    out.append((pc + 2 * i, labels[t]))
+        elif op == "call" and len(words) == 2 and words[1] in labels:
+            out.append((pc + 1, labels[words[1]]))
+    return out
+
+
 def assemble(texts):
     """[(file name, text)] -> ({ROM address: byte}, labels)."""
     labels, placed = layout(texts)

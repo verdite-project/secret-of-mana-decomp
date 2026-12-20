@@ -318,3 +318,4 @@ C2:F000 data    WallFaceOverlay_RightEyeFrames
 C2:F006 data    WallFaceOverlay_RightAnims
 C2:F00C data    Dragon_Record
 C2:F19C data    Setup_PaletteRowData
+C2:D057 data    Field_FlashTileGraphics

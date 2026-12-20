@@ -6,3 +6,6 @@ C3:00A1-C3:00E2 scope=soundBlockCopy
 C3:067E-C3:06C8 scope=soundBlockCopy
 C3:02AC-C3:02E7 scope=soundInstrLists
 C3:04CB-C3:0520 scope=soundSampleTables
+# The staged tables are sent with D = $1F00 (PHX/PLD of soundTuningBuffer at C3:0527-052B, restored
+# by Sound_Exit's PLD); runtime D $1F00 at C3:0539/055B/057D.
+C3:052B-C3:0592 D=$1F00

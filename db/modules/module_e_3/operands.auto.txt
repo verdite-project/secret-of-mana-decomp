@@ -1,0 +1,8 @@
+# Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
+# A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+D3:EA2A .loword(data_DCF81E)  # ptrarg X of the call at D3:EA2D
+D3:EE76 .loword(data_DCF8A3)  # ptrarg X of the call at D3:EE79
+D3:F242 .loword(data_DCFC32)  # ptrarg X of the call at D3:F245
+D3:F84B .loword(data_DCFD4A)  # ptrarg X of the call at D3:F84E
+D3:FD5F .loword(data_DCFE72)  # ptrarg X of the call at D3:FD62
+DC:F953 .loword(data_DCF8D7)  # ptrarg X of the call at DC:F956

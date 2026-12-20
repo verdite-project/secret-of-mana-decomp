@@ -6,7 +6,7 @@
 
 .segment "BANK_C6_2"
 
-.export WorldMap_TileHighNibbles, WorldMap_RowBanks, WorldMap_RowPointers
+.export WorldMap_TileHighNibbles, Pal_World, WorldMap_RowBanks, WorldMap_RowPointers
 
 WorldMap_TileHighNibbles:
     .incbin "assets/misc/world_tile_nibbles.bin"

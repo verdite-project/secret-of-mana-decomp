@@ -6,5 +6,7 @@
 
 .segment "BANK_CE"
 
+.export MapPieces_Data_CE
+
 MapPieces_Data_CE:
     .incbin "assets/maps/pieces_CE.bin"

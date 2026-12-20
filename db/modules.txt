@@ -14,6 +14,11 @@
 #           (world map tiles, C1:F83C reads bank $C6 + computed offset)
 #           C3:06C8-C4:FFFF (one sound codec blob per bank; the last sample of bank C3 runs on into C4: the driver reads it
 #           as [soundSrcPtr],y and steps the bank at the wrap, C3:0489, so it must end at C3:FFFF)
+#           CB:0000-CC:0900 (the compressed tileset data from CB:4080 runs on into it: tileset 27 starts at
+#           CB:FC32 and crosses the bank, so CC:0000 must follow CB:FFFF), CD:0000-CF:FE00 (map pieces
+#           1-$2FF are one stream CD:0804 -> CE -> CF whose pieces cross bank ends; the bank of a piece
+#           comes from its number, C0:CC72), D4:0000-D5:0000 (weapon/effect sprite tiles: Gfx_ExpandTilesForActor
+#           gets bank $D4 and Y = tile number * 24 from bank start, C1:86C6 and C0:EA31)
 # run=BB  = bank the code executes in when that is not the bank of the range: the upper
 #           halves of $C0-$C2 run as $00-$02 (mirror banks)
 # image   = for programs that run from RAM (not part of the ROM layout)
@@ -63,7 +68,8 @@ C2:7802-C2:8817  object_4    object/object_c27802.s
 C2:8817-C2:A000  object_4    object/object_c28817.s        
 C2:A000-C2:AFE3  engine_7    engine/engine_c2a000.s         run=02
 C2:AFE3-C2:C000  engine_7    engine/engine_c2afe3.s         run=02
-C2:C000-C2:D3F9  engine_7    engine/engine_c2c000.s         run=02
+C2:C000-C2:D057  engine_7    engine/engine_c2c000.s         run=02
+C2:D057-C2:D3F9  object_4    object/object_c2d057.s         run=02
 C2:D3F9-C2:EFBE  object_4    object/object_c2d3f9.s        
 C2:EFBE-C3:0000  object_4    object/object_c2efbe.s        
 C3:0000-C3:06C8  sound       sound/sound_c30000.s          
@@ -85,27 +91,27 @@ C9:0000-C9:FD80  data        data/bank_c9_0000.s
 C9:FD80-C9:FFDB  misc        misc/misc_c9fd80.s            
 C9:FFDB-CA:0000  data        data/bank_c9_ffdb.s           
 CA:0000-CB:0000  data        data/bank_ca_0000.s           
-CB:0000-CC:0000  data        data/bank_cb_0000.s           
-CC:0000-CC:0900  data        data/bank_cc_0000.s           
+CB:0000-CC:0000  data        data/bank_cb_0000.s  fixed
+CC:0000-CC:0900  data        data/bank_cc_0000.s  fixed
 CC:0900-CC:0B5B  misc        misc/misc_cc0900.s            
 CC:0B5B-CD:0000  data        data/bank_cc_0b5b.s           
-CD:0000-CE:0000  data        data/bank_cd_0000.s           
-CE:0000-CF:0000  data        data/bank_ce_0000.s           
-CF:0000-CF:FE00  data        data/bank_cf_0000.s           
+CD:0000-CE:0000  data        data/bank_cd_0000.s  fixed
+CE:0000-CF:0000  data        data/bank_ce_0000.s  fixed
+CF:0000-CF:FE00  data        data/bank_cf_0000.s  fixed
 CF:FE00-CF:FFA0  module_e_3  module_e/module_e_cffe00.s    
 CF:FFA0-D0:0000  data        data/bank_cf_ffa0.s           
 D0:0000-D0:4C82  data        data/bank_d0_0000.s           
 D0:4C82-D0:4ED0  module_b_2  module_b/module_b_d04c82.s    
 D0:4ED0-D0:C68F  data        data/bank_d0_4ed0.s           
 D0:C68F-D0:D66F  module_c_2  module_c/module_c_d0c68f.s    
-D0:D66F-D0:DEEC  module_c_2  module_c/module_c_d0d66f.s    
-D0:DEEC-D1:0000  data        data/bank_d0_deec.s           
+D0:D66F-D0:DEFB  module_c_2  module_c/module_c_d0d66f.s    
+D0:DEFB-D1:0000  data        data/bank_d0_defb.s           
 D1:0000-D2:0000  data        data/bank_d1_0000.s           
 D2:0000-D3:0000  data        data/bank_d2_0000.s           
 D3:0000-D3:EA00  data        data/bank_d3_0000.s           
 D3:EA00-D3:FFE0  module_e_3  module_e/module_e_d3ea00.s    
 D3:FFE0-D4:0000  data        data/bank_d3_ffe0.s           
-D4:0000-D5:0000  data        data/bank_d4_0000.s           
+D4:0000-D5:0000  data        data/bank_d4_0000.s  fixed
 D5:0000-D6:0000  data        data/bank_d5_0000.s            fixed
 D6:0000-D7:0000  data        data/bank_d6_0000.s            fixed
 D7:0000-D8:0000  data        data/bank_d7_0000.s            fixed

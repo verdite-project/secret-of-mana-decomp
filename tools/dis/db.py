@@ -69,7 +69,8 @@ class RamSym:
 class Struct:
     # fields: [(offset, size, name)] always visible; views: {view: [(offset, size, name)]} fields that are
     # used only where a context selects the view (X=Struct:view), for unions (docs/database.md, "Structs")
-    __slots__ = ("name", "size", "fields", "views", "module", "file", "line")
+    # include: Struct whose fields name the offsets this one does not (same layout from offset 0)
+    __slots__ = ("name", "size", "fields", "views", "module", "file", "line", "include")
 
     def all_fields(self):
         """Every field, plain and of every view: [(offset, size, name)]."""
@@ -166,6 +167,7 @@ class DB:
         self.ptrfield_seeds = []    # (addr, size, bank, file, line) from `ptrfield`
         self.units = []             # (start, end, file, line): ranges that move only as one piece
         self.ptrargs = []           # (routine, register, bank spec, file, line): data pointers passed in a register
+        self.ptrimms = []           # (site, bank, file, line): immediates that are addresses, by hand
         self.immargs = []           # (routine, register, slot, m, x): routines that store a register into a code slot
         self.ijumps = []            # (site, slot or None, [targets], file, line): indirect jump targets
         self.entries = []           # (addr, {"D": v, "DB": v}, file, line): asserted entry states
@@ -245,6 +247,12 @@ class DB:
         self._load_ram(os.path.join(g, "ram.txt"), None)
         self._load_structs(os.path.join(g, "structs.txt"), None)
         self._load_consts(os.path.join(g, "consts.txt"), None)
+        for st in self.structs.values():         # resolve include=Struct
+            if isinstance(st.include, str):
+                inc = self.structs.get(st.include)
+                if inc is None or inc is st:
+                    self.problem("error", st.file, st.line, "struct %s: include=%s is not another struct" % (st.name, st.include))
+                st.include = inc
         for path in sorted(glob.glob(os.path.join(dbdir, "assets", "*.txt"))):
             self._load_assets(path)
         self.code.sort(key=lambda c: c.start)
@@ -443,17 +451,28 @@ class DB:
                     self.immslots.append((rg[0], rg[1], slot, m, x))
             elif cmd == "ptrarg" and len(t) >= 4:
                 # ptrarg <routine> X|Y|A bank=A.lo|A.hi|BB: at a call of <routine> the register holds a
-                # data address whose bank is the low/high byte of A (or BB)
+                # data address whose bank is the low/high byte of A (or BB). `$cell` instead of a
+                # register: the last 16-bit immediate stored to that RAM cell before the call
                 a = self._addr(t[1], path, n)
                 reg = t[2].upper()
                 pos, kv = _kv(t[3:])
                 bank = kv.get("bank", "")
-                if a is None or reg not in ("A", "X", "Y") or pos or not (bank in ("A.lo", "A.hi") or
+                if a is None or not (reg in ("A", "X", "Y") or re.match(r"^\$[0-9A-F]{4}$", reg)) or pos or not (bank in ("A.lo", "A.hi") or
                                                                           re.match(r"^[0-9A-Fa-f]{2}$", bank) or
                                                                           re.match(r"^\$[0-9A-Fa-f]{4}$", bank)):
-                    self.problem("error", path, n, "want: ptrarg <routine> X|Y bank=A.lo|A.hi|BB|$addr")
+                    self.problem("error", path, n, "want: ptrarg <routine> X|Y|A|$cell bank=A.lo|A.hi|BB|$addr")
                     continue
                 self.ptrargs.append((a, reg, bank, path, n))
+            elif cmd == "ptrimm" and len(t) >= 3:
+                # ptrimm <site> bank=BB: the 16-bit operand (immediate or absolute) at <site> is an address
+                # in bank BB (a pointer whose use no rule can follow; the evidence goes in the comment)
+                a = self._addr(t[1], path, n)
+                pos, kv = _kv(t[2:])
+                bank = kv.get("bank", "")
+                if a is None or pos or not re.match(r"^[0-9A-Fa-f]{2}$", bank):
+                    self.problem("error", path, n, "want: ptrimm <site> bank=BB")
+                    continue
+                self.ptrimms.append((a, int(bank, 16), path, n))
             elif cmd == "immarg" and len(t) >= 3:
                 # immarg <routine> A|X|Y [slot=<operand>] m16 x16: a 16-bit immediate in the register at
                 # a call of <routine> is the address of code in the caller's bank (the routine stores it
@@ -706,6 +725,7 @@ class DB:
                     continue
                 cur = Struct()
                 cur.name, cur.fields, cur.views = pos[0], [], {}
+                cur.include = kv.get("include")
                 cur.module, cur.file, cur.line = mod, path, n
                 try:
                     cur.size = parse_num(kv["size"]) if "size" in kv else None

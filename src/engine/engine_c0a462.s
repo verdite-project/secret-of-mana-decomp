@@ -972,7 +972,7 @@ Globe_BuildRowTables:
     asl a
     eor #$01FE
     tax
-    lda a:$FD22,x
+    lda a:.loword(SineQuarterTable),x
     sta z:cosValue
     sep #$30
     .a8

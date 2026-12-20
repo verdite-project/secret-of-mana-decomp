@@ -7,7 +7,14 @@
 .segment "BANK_C2"
 
 .export TropicalloShot_Chase, TropicalloShot_Burst, TropicalloShot_Bounce, TropicalloBlink_Update
-.export Jabberwocky_Start
+.export Aegagropilon_Init, Aegagropilon_ChooseIdleList, Aegagropilon_ChooseAttack
+.export Aegagropilon_ChooseHitList, Aegagropilon_OnDeath, Aegagropilon_MoveWithGravity
+.export Aegagropilon_TestHigh, Aegagropilon_SwallowTarget, Aegagropilon_MarkHitOnTarget
+.export Aegagropilon_ReleaseTarget, SpikeyTiger_Init, SpikeyTiger_ChooseIdleList
+.export SpikeyTiger_ChooseAttack, SpikeyTiger_ChooseHitList, SpikeyTiger_OnDeath
+.export SpikeyTiger_StartDeath, SpikeyTiger_DeathStep, SpikeyTiger_EndEffect, SpikeyTiger_PinTarget
+.export SpikeyTiger_ReleaseTarget, SetupObj_AimAtTargetSpeed12, SetupObj_MoveRebounding
+.export SetupObj_SteerTowardTarget, SetupObj_LandBelowHeight32, Jabberwocky_Start
 
 ; TropicalloShot state 1 (state table of TropicalloShot_Update, object_2): flies toward the
 ; Tropicallo shot's target (linkedSlot) with SetupObj_AccelerateInDirection (8 directions,
@@ -271,13 +278,13 @@ Aegagropilon_IdleListMode0:
     .a16
     bit #$8000
     beq @loc_C251B1
-    lda #$D902
+    lda #.loword(ScriptedObj_Data_b+1201)
     rts
 @loc_C251B1:
     lda #$0002
     jsr SetupRng_Range
     bne @loc_C251BD
-    lda #$D902
+    lda #.loword(ScriptedObj_Data_b+1201)
     rts
 @loc_C251BD:
     ldx z:<setupCurObject
@@ -290,7 +297,7 @@ Aegagropilon_IdleListMode0:
 ; Idle list in mode 1: list $D900.
 Aegagropilon_IdleListMode1:
     .a16
-    lda #$D900
+    lda #.loword(ScriptedObj_Data_b+1199)
     rts
 
 ; Aegagropilon ChooseAttack hook: by the low byte of mode (Aegagropilon_AttackRoutines).
@@ -324,7 +331,7 @@ Aegagropilon_AttackMode0:
     jsr SetupObj_GetTargetDistance16
     cmp #$0002
     bcs @loc_C251FF
-    lda #$D916
+    lda #.loword(ScriptedObj_Data_b+1221)
     clc
     rts
 @loc_C251FF:
@@ -332,7 +339,7 @@ Aegagropilon_AttackMode0:
     jsr SetupObj_GetDirection8ToTarget
     cmp #$0004
     bcc @loc_C2520F
-    lda #$D908
+    lda #.loword(ScriptedObj_Data_b+1207)
     clc
     rts
 @loc_C2520F:
@@ -340,7 +347,7 @@ Aegagropilon_AttackMode0:
     lda a:Actor::combatFlags,x
     bit #$0040
     bne @loc_C2521E
-    lda #$D906
+    lda #.loword(ScriptedObj_Data_b+1205)
     clc
     rts
 @loc_C2521E:
@@ -364,7 +371,7 @@ Aegagropilon_AttackMode0:
     jsr SetupRng_Range
     asl a
     tax
-    lda #$D902
+    lda #.loword(ScriptedObj_Data_b+1201)
     clc
     rts
 
@@ -376,7 +383,7 @@ Aegagropilon_AttackMode1:
     .a16
     bit #$8000
     beq @loc_C25256
-    lda #$D911
+    lda #.loword(ScriptedObj_Data_b+1216)
     rts
 @loc_C25256:
     ora #$8000
@@ -718,7 +725,7 @@ SpikeyTiger_ChooseAttackTiger:
     cmp #$0007
     bcc @loc_C25489
 @loc_C25484:
-    lda #$DB26
+    lda #.loword(ScriptedObj_Data_b+1749)
     clc
     rts
 @loc_C25489:
@@ -749,7 +756,7 @@ SpikeyTiger_ChooseAttackTiger:
     lda a:SetupObject::hitReaction,x
     and #$FF0F
     sta a:SetupObject::hitReaction,x
-    lda #$DB29
+    lda #.loword(ScriptedObj_Data_b+1752)
     clc
     rts
 
@@ -767,7 +774,7 @@ SpikeyTiger_ChooseAttackBlueSpike:
     bcc @loc_C254E3
     lda #$0001
     sta a:SetupObject::params+14,x
-    lda #$DB38
+    lda #.loword(ScriptedObj_Data_b+1767)
     clc
     rts
 @loc_C254E3:
@@ -802,7 +809,7 @@ SpikeyTiger_ChooseAttackBlueSpike:
     cmp #$0007
     bcc @loc_C2552F
 @loc_C2552A:
-    lda #$DB26
+    lda #.loword(ScriptedObj_Data_b+1749)
     clc
     rts
 @loc_C2552F:
@@ -833,14 +840,14 @@ SpikeyTiger_ChooseAttackBlueSpike:
     lda a:SetupObject::hitReaction,x
     and #$FF0F
     sta a:SetupObject::hitReaction,x
-    lda #$DB48
+    lda #.loword(ScriptedObj_Data_b+1783)
     clc
     rts
 
 ; Spikey Tiger ChooseHitList hook: list $DB08.
 SpikeyTiger_ChooseHitList:
     .a16
-    lda #$DB08
+    lda #.loword(ScriptedObj_Data_b+1719)
     rts
 
 ; Spikey Tiger OnDeath hook: nothing.

@@ -1500,7 +1500,7 @@ Layer_AutoScrollWave:
     and #$00FF
     asl a
     tay
-    lda a:$FD22,y
+    lda a:.loword(SineQuarterTable),y
     sep #$30
     .a8
     .i8

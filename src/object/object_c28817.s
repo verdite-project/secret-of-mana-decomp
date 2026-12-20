@@ -7,6 +7,9 @@
 .segment "BANK_C2"
 
 .export LimeSlime_CheckDefeated, LimeSlimeBody_Update, LimeSlimeBlob_Update, LimeSlimeFlash_Update
+.export Dragon_Init, Dragon_ChooseIdleList, Dragon_ChooseAttack, Dragon_OnDeath, Dragon_Hover
+.export Dragon_MoveAccelerating, Dragon_SetXSpeedToTarget, Dragon_SetYSpeedToTarget
+.export Dragon_HoverAndMove, Dragon_TestNearX, Dragon_TestNearY, Dragon_TestNear
 .export ManaBeast_UnpackPhase2Graphics, ManaBeast_Update
 
 ; State 4: once no effect runs on self, state + 1 and SetupObj_StartDeath.
@@ -461,7 +464,7 @@ Dragon_ChooseIdleSnow:
 @loc_C28B58:
     cmp #$0050
     bcc @loc_C28B61
-    lda #$F032
+    lda #.loword(Dragon_Record+38)
     rts
 @loc_C28B61:
     lda a:SetupObject::mapX,x
@@ -473,7 +476,7 @@ Dragon_ChooseIdleSnow:
 @loc_C28B6D:
     cmp #$0020
     bcc @loc_C28B76
-    lda #$F034
+    lda #.loword(Dragon_Record+40)
     rts
 @loc_C28B76:
     jsr Dragon_TestTurn
@@ -504,7 +507,7 @@ Dragon_ChooseIdleRed:
 @loc_C28B9E:
     cmp #$0050
     bcc @loc_C28BA7
-    lda #$F032
+    lda #.loword(Dragon_Record+38)
     rts
 @loc_C28BA7:
     lda a:SetupObject::mapY,x
@@ -516,7 +519,7 @@ Dragon_ChooseIdleRed:
 @loc_C28BB3:
     cmp #$0020
     bcc @loc_C28BBC
-    lda #$F036
+    lda #.loword(Dragon_Record+42)
     rts
 @loc_C28BBC:
     ldx z:<setupCurObject
@@ -537,12 +540,12 @@ Dragon_ChooseIdleBlue:
     .a16
     cmp #$0005
     bcc @loc_C28BDF
-    lda #$F032
+    lda #.loword(Dragon_Record+38)
     rts
 @loc_C28BDF:
     cmp #$0002
     bcc @loc_C28BE8
-    lda #$F038
+    lda #.loword(Dragon_Record+44)
     rts
 @loc_C28BE8:
     jsr Dragon_TestTurn
@@ -576,7 +579,7 @@ Dragon_TestTurn:
     cmp a:Dragon::side,x
     beq @loc_C28C1E
     sta a:Dragon::side,x
-    lda #$F030
+    lda #.loword(Dragon_Record+36)
     sec
     rts
 @loc_C28C1E:
@@ -655,7 +658,7 @@ Dragon_ChooseAttackRed:
     clc
     rts
 @loc_C28C9C:
-    lda #$F052
+    lda #.loword(Dragon_Record+70)
     clc
     rts
 @loc_C28CA1:
@@ -695,7 +698,7 @@ Dragon_ChooseAttackBlue:
     clc
     rts
 @loc_C28CE4:
-    lda #$F052
+    lda #.loword(Dragon_Record+70)
     clc
     rts
 @loc_C28CE9:

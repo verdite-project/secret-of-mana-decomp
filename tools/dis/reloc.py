@@ -145,16 +145,87 @@ def render_operands(database, prog, found):
     return out
 
 
-def render_tables(database, prog, tables, tables24):
+def codec_pointer_fields(prog):
+    """Pointer words inside codec ranges that the codec itself writes from labels (its text form
+    rebuilds them), so they must follow the link: [(image offset, n words, bank, why)].
+
+    Codecs that export `pointer_fields(texts) -> [(ROM address, target)]` (the listing decoded from
+    the ROM, so this is a pure function of the ROM): anim (bank $D1 scripts and tables, sprite piece
+    lists in $D0/$D3/$D4); columns of other codecs that hold anim labels (the vm type table); the set-up object codec
+    (action scripts, sprite scripts and frames: its extractor's `*_ptrfields` report)."""
+    sys.path.insert(0, os.path.join(ROOT, "tools", "formats"))
+    from anim import bank as animbank            # noqa: E402
+    with open(os.path.join(ROOT, "baserom.sfc"), "rb") as f:
+        rom = f.read()
+    texts = list(animbank.extract(rom)[0].items())
+    fields = [(a, t, "anim codec label words") for (a, t) in animbank.pointer_fields(texts)]
+    # the vm codec's type table (Ai_TypeTable D0:0000, 256 x 16 bytes) writes the animation columns
+    # +5 / +7 / +$B / +$D from the anim codec's labels (tools/formats/vm/ai.py ANIM_FIELDS); a value
+    # that is not a label address stays a number there (types $F6-$F8) and is left raw here too
+    anim_addrs = set(animbank.assemble(texts)[1].values())
+    # `$F9` (sound) in actor scripts: AnimScript_Run goes on 3 bytes after it, not 4 as the codec
+    # decodes it (run-time trace of play_sword: F9 at D1:5E92, the next command read at D1:5E95,
+    # its `$F1` call operand at D1:5E96 read by C1:D530). A sound whose last byte is $F1 is then
+    # followed by a call whose operand word the codec writes as plain bytes: take the word when it
+    # is the address of an anim label
+    seen_a = set(a for (a, _t, _w) in fields)
+    for pc, _where, words, _effect in animbank.layout(texts)[1]:
+        if words[0] == "sound" and len(words) == 4 and words[3].upper() == "$F1":
+            o = to_off(pc + 4)
+            v = 0xD10000 | rom[o] | (rom[o + 1] << 8)
+            if v in anim_addrs and pc + 4 not in seen_a:
+                fields.append((pc + 4, v, "anim sound + $F1 call (sound is 3 bytes at run time)"))
+    for t in range(256):
+        for k in (0x5, 0x7, 0xB, 0xD):
+            a = 0xD00000 + 16 * t + k
+            o = to_off(a)
+            v = rom[o] | (rom[o + 1] << 8)
+            if (0xD10000 | v) in anim_addrs:
+                fields.append((a, 0xD10000 | v, "vm type table, anim label columns"))
+    # the set-up object codec (tools/formats/setup): every word its text writes from a label or a
+    # routine name (`NAME@XXXX`), as reported by its extractor (`cli.py ptrfields` prints the same list)
+    from setup import parts as setupparts       # noqa: E402
+    _, rep = setupparts.extract(rom)
+    seen = set(a for (a, _t, _w) in fields)
+    for k in sorted(rep):
+        if k.endswith("_ptrfields"):
+            for (a, bank) in sorted(rep[k]):
+                if a not in seen:
+                    seen.add(a)
+                    o = to_off(a)
+                    v = rom[o] | (rom[o + 1] << 8)
+                    fields.append((a, (bank << 16) | v, "setup codec label words"))
+    runs = []
+    for (a, t, why) in sorted(fields):
+        o = to_off(a)
+        if o is None:
+            continue
+        bank = t >> 16
+        if runs and runs[-1][0] + 2 * runs[-1][1] == o and runs[-1][2] == bank and runs[-1][3] == why:
+            runs[-1][1] += 1
+        else:
+            runs.append([o, 1, bank, why])
+    return runs
+
+
+def render_tables(database, prog, tables, tables24, extra=()):
     per = collections.defaultdict(list)
     rows = [(to, "%s +$%X ptr16 bank=%02X  # %s\n" % (fa(canon(to)), 2 * n, bank, why)) for to, (n, bank, why) in tables.items()]
+    rows += [(to, "%s +$%X ptr16 bank=%02X  # %s\n" % (fa(canon(to)), 2 * n, bank, why)) for (to, n, bank, why) in extra]
     rows += [(to, "%s +$%X ptr24  # %s\n" % (fa(canon(to)), 3 * n, why)) for to, (n, why) in tables24.items()]
+    runs = []                     # consecutive fields of one seed line become one row
     for (a, size, bank, file, line) in database.ptrfield_seeds:
         to = to_off(a)
         if to is None or prog.region_of(to) is None:
             continue
+        if runs and runs[-1][1:5] == [size, bank, file, line] and runs[-1][0] + runs[-1][5] == to and \
+                prog.region_of(runs[-1][0]) is prog.region_of(to):
+            runs[-1][5] += size
+            continue
+        runs.append([to, size, bank, file, line, size])
+    for (to, size, bank, file, line, n) in runs:
         rows.append((to, "%s +$%X %s%s  # ptrfield, %s:%d\n" % (
-            fa(a), size, "ptr16" if size == 2 else "ptr24", " bank=%02X" % bank if bank is not None else "",
+            fa(canon(to)), n, "ptr16" if size == 2 else "ptr24", " bank=%02X" % bank if bank is not None else "",
             os.path.basename(file), line)))
     for to, line in sorted(rows):
         per[prog.region_of(to).module].append(line)
@@ -199,7 +270,7 @@ def main(argv):
                 found[site] = (expr, why)
                 fnd.why[why.split()[0]] += 1
     opers = render_operands(database, prog, found)
-    tabs = render_tables(database, prog, fnd.tables, fnd.tables24)
+    tabs = render_tables(database, prog, fnd.tables, fnd.tables24, codec_pointer_fields(prog))
     changed = []
     todo = [(mod, AUTO_CTX, text) for mod, text in per.items()] + [(mod, AUTO_OPS, text) for mod, text in opers.items()] + \
         [(mod, AUTO_DATA, text) for mod, text in tabs.items()]

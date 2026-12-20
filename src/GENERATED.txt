@@ -26,7 +26,7 @@ data/bank_cf_0000.s
 data/bank_cf_ffa0.s
 data/bank_d0_0000.s
 data/bank_d0_4ed0.s
-data/bank_d0_deec.s
+data/bank_d0_defb.s
 data/bank_d1_0000.s
 data/bank_d2_0000.s
 data/bank_d3_0000.s
@@ -105,6 +105,7 @@ object/object_c25fe0.s
 object/object_c26fe9.s
 object/object_c27802.s
 object/object_c28817.s
+object/object_c2d057.s
 object/object_c2d3f9.s
 object/object_c2efbe.s
 som.cfg

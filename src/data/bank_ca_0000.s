@@ -6,7 +6,7 @@
 
 .segment "BANK_CA"
 
-.export EventScripts_High, SetupFrames_CA_Unused, Setup_PaletteLists, SetupFrames_CA, data_CAFFFF
+.export EventScripts_High, Setup_PaletteLists, SetupFrames_CA
 
 EventScripts_High:
     .addr .loword(EventScripts_High+3074)
@@ -1552,11 +1552,98 @@ SetupFrames_CA_Unused:
     .incbin "assets/setup/frames_ca_old.bin"
 
 Setup_PaletteLists:
-    .incbin "assets/vm/setup_palettes.bin"
+    .addr .loword(Setup_Scripts+211)
+    .addr .loword(Setup_Scripts+324)
+    .addr .loword(Setup_Scripts+324)
+    .addr .loword(Setup_Scripts+34)
+    .addr .loword(Setup_Scripts+419)
+    .addr .loword(Setup_Scripts+211)
+    .addr .loword(Setup_Scripts+159)
+    .addr .loword(Setup_Scripts+290)
+    .addr .loword(Setup_Scripts+67)
+    .addr .loword(Setup_Scripts+468)
+    .addr .loword(Setup_Scripts+357)
+    .addr .loword(Setup_Scripts+339)
+    .addr .loword(Setup_Scripts+507)
+    .addr .loword(Setup_Scripts+449)
+    .addr .loword(Setup_Scripts+573)
+    .addr .loword(Setup_Scripts+49)
+    .addr .loword(Setup_Scripts+529)
+    .addr .loword(Setup_Scripts+112)
+    .addr .loword(Setup_Scripts+176)
+    .addr .loword(Setup_Scripts+211)
+    .addr .loword(Setup_Scripts+246)
+    .addr .loword(Setup_Scripts+613)
+    .addr .loword(Setup_Scripts+662)
+    .addr .loword(Setup_Scripts+307)
+    .addr .loword(Setup_Scripts+251)
+    .addr .loword(Setup_Scripts+84)
+    .addr .loword(Setup_Scripts+273)
+    .addr .loword(Setup_Scripts+728)
+    .addr .loword(Setup_Scripts+142)
+    .addr .loword(Setup_Scripts+324)
+    .addr .loword(Setup_Scripts+551)
+    .addr .loword(Setup_Scripts+749)
+    .addr .loword(Setup_Scripts+375)
+    .addr .loword(Setup_Scripts+772)
+    .addr .loword(Setup_Scripts+485)
+    .addr .loword(Setup_Scripts+795)
+    .addr .loword(Setup_Scripts+595)
+    .addr .loword(Setup_Scripts+819)
+    .addr .loword(Setup_Scripts+324)
+    .addr .loword(Setup_Scripts+628)
+    .addr .loword(Setup_Scripts+698)
+    .addr .loword(Setup_Scripts+393)
+    .addr .loword(Setup_Scripts+826)
+    .addr .loword(Setup_Scripts+855)
 
 SetupFrames_CA:
-    .incbin "assets/setup/frames_ca.bin"
-    .res 143, $FF
-
-data_CAFFFF:
-    .res 1, $FF
+    .incbin "assets/setup/frames_ca.bin", $0, $2108
+    .addr .loword(SetupBg_Blocks+916)
+    .incbin "assets/setup/frames_ca.bin", $210A, $A
+    .addr .loword(SetupBg_Blocks+1044)
+    .incbin "assets/setup/frames_ca.bin", $2116, $A
+    .addr .loword(SetupBg_Blocks+1172)
+    .incbin "assets/setup/frames_ca.bin", $2122, $A
+    .addr .loword(SetupBg_Blocks+1308)
+    .incbin "assets/setup/frames_ca.bin", $212E, $A
+    .addr .loword(SetupBg_Blocks+1571)
+    .incbin "assets/setup/frames_ca.bin", $213A, $A
+    .addr .loword(SetupBg_Blocks+5048)
+    .incbin "assets/setup/frames_ca.bin", $2146, $4
+    .addr .loword(SetupBg_Blocks+916)
+    .incbin "assets/setup/frames_ca.bin", $214C, $A
+    .addr .loword(SetupBg_Blocks+5048)
+    .incbin "assets/setup/frames_ca.bin", $2158, $4
+    .addr .loword(SetupBg_Blocks+1308)
+    .incbin "assets/setup/frames_ca.bin", $215E, $A
+    .addr .loword(SetupBg_Blocks+5048)
+    .incbin "assets/setup/frames_ca.bin", $216A, $4
+    .addr .loword(SetupBg_Blocks+1571)
+    .incbin "assets/setup/frames_ca.bin", $2170, $F34
+    .addr .loword(SetupBg_Blocks+2895)
+    .incbin "assets/setup/frames_ca.bin", $30A6, $A
+    .addr .loword(SetupBg_Blocks+2970)
+    .incbin "assets/setup/frames_ca.bin", $30B2, $A
+    .addr .loword(SetupBg_Blocks+3049)
+    .incbin "assets/setup/frames_ca.bin", $30BE, $A
+    .addr .loword(SetupBg_Blocks+3126)
+    .incbin "assets/setup/frames_ca.bin", $30CA, $A
+    .addr .loword(SetupBg_Blocks+3204)
+    .incbin "assets/setup/frames_ca.bin", $30D6, $4D8
+    .addr .loword(SetupBg_Blocks+2828)
+    .incbin "assets/setup/frames_ca.bin", $35B0, $4
+    .addr .loword(SetupBg_Blocks+1712)
+    .incbin "assets/setup/frames_ca.bin", $35B6, $A
+    .addr .loword(SetupBg_Blocks+2828)
+    .incbin "assets/setup/frames_ca.bin", $35C2, $4
+    .addr .loword(SetupBg_Blocks+2051)
+    .incbin "assets/setup/frames_ca.bin", $35C8, $A
+    .addr .loword(SetupBg_Blocks+2828)
+    .incbin "assets/setup/frames_ca.bin", $35D4, $4
+    .addr .loword(SetupBg_Blocks+2358)
+    .incbin "assets/setup/frames_ca.bin", $35DA, $A
+    .addr .loword(SetupBg_Blocks+2828)
+    .incbin "assets/setup/frames_ca.bin", $35E6, $4
+    .addr .loword(SetupBg_Blocks+2593)
+    .incbin "assets/setup/frames_ca.bin", $35EC, $B2C

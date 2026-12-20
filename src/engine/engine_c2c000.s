@@ -1,5 +1,5 @@
 ; engine/engine_c2c000.s
-; C2:C000-C2:D3F9  (runs in bank $02)
+; C2:C000-C2:D057  (runs in bank $02)
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 
 .include "common.inc"
@@ -2355,10 +2355,3 @@ Field_UploadMarkerTiles:
     lda #$80
     sta a:MDMAEN
     rts
-
-Field_FlashTileGraphics:
-    .incbin "assets/gfx/ui/field_flash_tiles.bin"
-    .byte $00, $00, $00, $F7, $F7, $94, $94, $94, $94
-
-ScriptedObj_Data:
-    .incbin "assets/setup/actions_a.bin"

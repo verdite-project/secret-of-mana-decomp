@@ -999,7 +999,7 @@ Menu_WidgetControllerBlock:
     iny
     phy
     .i16
-    ldy #$7703
+    ldy #.loword(data_C77703)
     phx
     lda f:menuCharacter
     inc a
@@ -1346,11 +1346,11 @@ Menu_InitScreen:
     sta a:.loword(menuSavedNmiVector+2)
     lda f:nmiVector
     sta a:.loword(menuSavedNmiVector)
-    lda #$20A7
+    lda #.loword(Menu_Nmi)
     sta f:nmiVector+1
     sep #$20
     .a8
-    lda #$C0
+    lda #^Menu_Nmi
     sta f:nmiVector+3
     lda #$5C
     sta f:nmiVector
@@ -1377,7 +1377,7 @@ Menu_EnterState:
     asl a
     clc
     adc a:.loword(uiScratch)
-    adc #$780A
+    adc #.loword(data_C7780A)
     sta a:.loword(menuLayoutPtr)
     sep #$20
     .a8

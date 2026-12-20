@@ -2545,7 +2545,7 @@ Menu_LocateCharacterSprite:
     asl a
     asl a
     clc
-    adc #$5FA7
+    adc #.loword(Menu_SpriteTiles)
     tax
     pla
     inc a

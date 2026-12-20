@@ -6,6 +6,8 @@
 
 .segment "BANK_C8"
 
+.export Tilesets_Data_C8
+
     .res 16, $FF
 
 Tilesets_Data_C8:

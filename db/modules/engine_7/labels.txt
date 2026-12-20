@@ -132,7 +132,6 @@ C2:CEC1 routine SplitScreen_Setup
 C2:CFB8 routine Field_FlashMarkerTiles
 C2:CFD5 routine Field_WaitFrame
 C2:CFE0 routine Field_UploadMarkerTiles
-C2:D057 data    Field_FlashTileGraphics
 C2:AECC data    Map_MarkerTileRows
 C2:AF75 data    WorldMap_HorizonHdmaHead
 C2:B7A4 table   WorldMap_RoamerPieceLists

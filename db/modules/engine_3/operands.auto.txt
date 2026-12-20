@@ -1,5 +1,6 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+C0:DB69 .loword(SineQuarterTable)  # ptrimm, seeds.txt:185
 C0:ED81 ^Pal_Sprites  # ptr24 bank byte of the pointer at C0:ED87
 C0:ED87 .loword(Pal_Sprites)  # ptr24 base (+ADC offset) to C0:ED87, used by [$000D]
 C0:EE65 ^Anim_ColorSets  # ptr24 bank byte of the pointer at C0:EE6B

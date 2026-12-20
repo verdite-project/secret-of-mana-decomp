@@ -1,0 +1,21 @@
+# Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
+# A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+C2:3D78 .loword(ScriptedObj_Data+42)  # retptr returned address of a labelled codec object
+C2:3D7C .loword(ScriptedObj_Data+30)  # retptr returned address of a labelled codec object
+C2:3DBA .loword(ScriptedObj_Data+58)  # retptr returned address of a labelled codec object
+C2:3DBF .loword(ScriptedObj_Data+61)  # retptr returned address of a labelled codec object
+C2:3DC9 .loword(ScriptedObj_Data+63)  # retptr returned address of a labelled codec object
+C2:3DF3 .loword(ScriptedObj_Data+58)  # retptr returned address of a labelled codec object
+C2:3FF9 .loword(ScriptedObj_Data+476)  # retptr returned address of a labelled codec object
+C2:4049 .loword(ScriptedObj_Data+496)  # retptr returned address of a labelled codec object
+C2:4088 .loword(ScriptedObj_Data+422)  # retptr returned address of a labelled codec object
+C2:408C .loword(ScriptedObj_Data+424)  # retptr returned address of a labelled codec object
+C2:4255 .loword(ScriptedObj_Data_b+98)  # retptr returned address of a labelled codec object
+C2:4284 .loword(ScriptedObj_Data_b+100)  # retptr returned address of a labelled codec object
+C2:429F .loword(ScriptedObj_Data_b+122)  # retptr returned address of a labelled codec object
+C2:42CE .loword(ScriptedObj_Data_b+124)  # retptr returned address of a labelled codec object
+C2:42D8 .loword(ScriptedObj_Data_b+28)  # retptr returned address of a labelled codec object
+C2:42DC .loword(ScriptedObj_Data_b+30)  # retptr returned address of a labelled codec object
+C2:43F9 .loword(ScriptedObj_Data_b+594)  # retptr returned address of a labelled codec object
+C2:4405 .loword(ScriptedObj_Data_b+596)  # retptr returned address of a labelled codec object
+C2:440A .loword(ScriptedObj_Data_b+631)  # retptr returned address of a labelled codec object

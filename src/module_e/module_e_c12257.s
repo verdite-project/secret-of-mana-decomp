@@ -1666,16 +1666,16 @@ Fx_StartTargetBursts:
     lda #$FF
     sta z:$09
     .i16
-    ldx #$FAFD
+    ldx #.loword(data_DCFAFD)
     lda a:FxSpellEffect::kind,y
     cmp #$01
     beq @loadDefinition
-    ldx #$FB0D
+    ldx #.loword(data_DCFB0D)
     cmp #$03
     beq @loadDefinition
     lda a:FxSpellEffect::repeat,y
     beq @loc_C12C4E
-    ldx #$FB2D
+    ldx #.loword(data_DCFB2D)
     bra @loadDefinition
 @loc_C12C4E:
     lda #$01
@@ -1684,7 +1684,7 @@ Fx_StartTargetBursts:
     and #$1E
     lsr a
     sta z:$09
-    ldx #$FB1D
+    ldx #.loword(data_DCFB1D)
 @loadDefinition:
     jsl Fx_LoadEffectFar
     stx z:$07

@@ -954,7 +954,7 @@ Spell_ApplyToTarget:
     bpl @checkTarget
     jsl Spell_GainMagicExp
     .i16
-    ldy #$2ADF
+    ldy #.loword(Stats_Spells+63)
     lda [<spellRecordPtr],y
     ldy z:<sourceActor
     sta z:<saMpCost
@@ -1057,7 +1057,7 @@ Spell_ApplyToTarget:
     jsr Spell_GetCasterMagicStats
     lda a:.loword(actors+Actor::kindFlags),y
     bpl @loc_C8E7DD
-    ldy #$2ADA
+    ldy #.loword(Stats_Spells+58)
     lda [<spellRecordPtr],y
     ldy z:<sourceActor
     sta z:<effectPower
@@ -1164,7 +1164,7 @@ Spell_InflictStatusBits:
     rep #$20
     .a16
     .i16
-    ldy #$2ADD
+    ldy #.loword(Stats_Spells+61)
     lda [<spellRecordPtr],y
     ldy z:<sourceActor
     sta z:<inflictStatus
@@ -1176,7 +1176,7 @@ Spell_InflictStatusBits:
 ; damageMultiplier from spell byte $3C against the target's resistMask (1) / weakMask (4).
 Spell_CheckElement:
     .i16
-    ldy #$2ADC
+    ldy #.loword(Stats_Spells+60)
     lda [<spellRecordPtr],y
     ldy z:<sourceActor
     bit a:.loword(actors+Actor::resistMask+1),x
@@ -1207,7 +1207,7 @@ Spell_ComputeDamage:
     lsr a
     sta z:<hitChance
     .i16
-    ldy #$2ADB
+    ldy #.loword(Stats_Spells+59)
     lda [<spellRecordPtr],y
     ldy z:<sourceActor
     clc
@@ -1553,7 +1553,7 @@ Spell_ApplySaber:
     .a16
     stz a:.loword(manaMagicTimerA)
     .i16
-    ldy #$2ADD
+    ldy #.loword(Stats_Spells+61)
     lda [<spellRecordPtr],y
     ldy z:<sourceActor
     ora a:.loword(actors+Actor::attackStatus),x

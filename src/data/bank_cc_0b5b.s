@@ -6,8 +6,8 @@
 
 .segment "BANK_CC"
 
-.export data_CC0B5B, data_CC0B61, data_CC0B66, data_CC0B6F, MapPieces_Data_CC, Pal_Maps
-.export Map_TileGraphicsLists, MapPieces_Data_CC_Added, data_CCFD80
+.export data_CC0B5B, data_CC0B61, data_CC0B6F, MapPieces_Data_CC, Map_TileGraphicsLists
+.export MapPieces_Data_CC_Added, data_CCFD80
 
 data_CC0B5B:
     .incbin "assets/gfx/ui/credits_colours_CC0B5B.bin"
@@ -15,7 +15,6 @@ data_CC0B5B:
 data_CC0B61:
     .addr .loword(Credits_LoadFont)
     .addr .loword(Credits_ClearScreen)
-data_CC0B66 = * + 1
     .addr .loword(Credits_PrintLine)
     .addr .loword(Credits_ScrollLine)
     .addr .loword(Credits_ScrollOut)
