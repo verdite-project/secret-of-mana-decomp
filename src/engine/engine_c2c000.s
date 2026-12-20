@@ -10,7 +10,8 @@
 .export Object_CheckFlagCondition, Dialogue_RunFrame, Palette_SwapFadeCopy, Palette_SaveForFade
 .export Palette_StepTint, IrisEffect_Run, SplitScreen_Setup, Field_FlashMarkerTiles
 
-; Copies the first trail record to the other two.
+; Copies bytes 1-15 of trail record 0 to records 1 and 2 (byte 0, kind and delay, stays). In: Y = record
+; offset. Leaves 16-bit A. RTS.
 WeaponTrail_CopyRecord:
     rep #$20
     .a16
@@ -33,7 +34,9 @@ WeaponTrail_CopyRecord:
     ply
     rts
 
-; Initialises a trail record from the actor.
+; Initialises trail record Y from actor X: byte 0 = A (kind), +1 = facing (negative = 3) | layerFlags
+; bit 7, +8 / +9 = 0; then WeaponTrail_SetPosition, WeaponTrail_AddTileHeight, WeaponTrail_SetSpeed.
+; Leaves 8-bit A. RTS.
 WeaponTrail_InitRecord:
     sta a:.loword(weaponTrails),y
     lda a:.loword(actors+Actor::facing),x
@@ -55,7 +58,11 @@ WeaponTrail_InitRecord:
     sep #$20
     rts
 
-; Places a trail record at the actor's weapon position for its facing.
+; Places trail record Y at actor X: +$0E = tile word (effectTileWord | priority bits of the first frame
+; piece, + $20); +2 = xPos; +6 = height (typeRecord+4 & $7F + height), +$0B = its low byte; +4 = yPos -
+; height. Facing left / right: +6 raised by 0 / 8 / 16 (kind 1 / other / 2), y moved by the same, x by
+; +-10 (left also flips the tile), +12 = $F8, +13 by kind. Facing up / down: y by -+10 (down flips v+h),
+; kind 1 flips h, +12 = +13 = $F8. Positions wrap at layer1PixelWidth / Height. Leaves 8-bit A. RTS.
 WeaponTrail_SetPosition:
     rep #$20
     .a16
@@ -193,7 +200,8 @@ WeaponTrail_SetPosition:
     .a8
     rts
 
-; Sets a trail record's speed from its direction.
+; Sets trail record Y's motion: +10 = 14 - attackLevel, +8 = 0, +9 = $50 (kind 1), $30 (kind 2) or 0.
+; In: X = actor. 8-bit A. RTS.
 WeaponTrail_SetSpeed:
     sep #$20
     .a8
@@ -220,7 +228,8 @@ WeaponTrail_SetSpeed:
     sta a:.loword(weaponTrails+9),y
     rts
 
-; Adds the tile property under the trail to its height (+6).
+; Adds the tile height under the trail (WeaponTrail_ReadTilePropertyKeepX, property bits 4-5) to +6 and
+; clears +7. In: Y = record offset. 8-bit A. RTS.
 WeaponTrail_AddTileHeight:
     jsr WeaponTrail_ReadTilePropertyKeepX
     sep #$20
@@ -232,7 +241,10 @@ WeaponTrail_AddTileHeight:
     sta a:.loword(weaponTrails+7),y
     rts
 
-; Starts the event of a trigger tile the trail touches (property $F0, Event_TriggerFar).
+; Tile test for a moving trail record: when the actor has a controller and no event runs, a tile whose
+; property byte 2 has high nibble $F starts its event (byte 3 << 4 | byte 2 & $0F, Event_TriggerFar with
+; eventTriggerActor = X), ends the record and returns A = $FF. Otherwise A = the tile height
+; (property bits 4-5), 0 for trail kind 3+. In: X = actor, Y = record offset. X preserved. RTS.
 WeaponTrail_CheckTileTrigger:
     sep #$20
     .a8
@@ -284,14 +296,16 @@ WeaponTrail_CheckTileTrigger:
     lda #$FF
     rts
 
-; WeaponTrail_ReadTileProperty keeping X.
+; WeaponTrail_ReadTileProperty with X preserved. RTS.
 WeaponTrail_ReadTilePropertyKeepX:
     phx
     jsr WeaponTrail_ReadTileProperty
     plx
     rts
 
-; Reads the tile property under a trail record (layer from +1 bit 7). Out: A.
+; Reads the property of the map cell under trail record Y (layer 2 when +1 bit 7: cells 7F:4000,
+; properties layer2TileProps; else 7F:0000 and layer1TileProps; 128 cells a row, 16 pixels a cell).
+; Out: A = property byte 0 & $30, X = address of the 4-byte property entry (bank $7F). RTS.
 WeaponTrail_ReadTileProperty:
     sep #$20
     .a8
@@ -337,8 +351,9 @@ WeaponTrail_ReadTileProperty:
     and #$30
     rts
 
-; Updates an actor's three trail records; when none is left clears weaponTrailActive and
-; attackLevel and sets attackRecoveryTimer = 50 + (100 - agility) / 2. RTL.
+; Updates an actor's three trail records (WeaponTrail_Update with Y = X/8, + $10, + $20); when all three
+; have ended or effectState bit 7 is set, clears weaponTrailActive and attackLevel and sets
+; attackRecoveryTimer = 50 + (100 - agility) / 2 instead. In: X = actor (16-bit). RTL.
 WeaponTrail_UpdateAll:
     rep #$20
     .a16
@@ -386,7 +401,12 @@ WeaponTrail_UpdateAll:
     jsr WeaponTrail_Update
     rtl
 
-; Moves one trail record, tests hits and tiles.
+; Moves one trail record. Byte 0 = 0: nothing; bits 3-7 set: count them down by 8 (start delay); +7
+; non-zero: linger count, at 0 the record ends. Else WeaponTrail_CheckHits (carry = blocked) and
+; WeaponTrail_CheckTileTrigger (height at or above +6 = blocked); blocked starts lingering (+7 = 8,
+; tile +2). Moving: +8 / +9 grow by +10 (capped); the advance (8 - sine of +8 / 32) moves it along
+; its facing; for kinds 1-2 a rise from the sine of +9 lifts / lowers +6 (ground hit lingers) and wobbles
+; y when moving sideways. Positions wrap at layer1PixelWidth / Height. In: X = actor, Y = record. RTS.
 WeaponTrail_Update:
     sep #$20
     .a8
@@ -578,7 +598,8 @@ WeaponTrail_Update:
     sta a:.loword(weaponTrails+4),y
     rts
 
-; Draws an actor's trail records (Object_UpdateScreenPos). RTL.
+; Draws an actor's three trail records (WeaponTrail_Draw with Y = X/8, + $10, + $20) for
+; Object_UpdateScreenPos. In: X = actor (16-bit), preserved. RTL.
 WeaponTrail_DrawAll:
     phx
     rep #$20
@@ -605,7 +626,11 @@ WeaponTrail_DrawAll:
     plx
     rtl
 
-; Draws one trail record through Oam_AddPiecesFar.
+; Draws one trail record (nothing while byte 0 = 0 or a start delay runs). Trail kind 2: two pieces built
+; at weaponTrails + (Y & $3C0) + $38 from the record's piece (+12..+15), the second 16 pixels behind
+; the facing and flipped. Other kinds: the record's piece itself; kinds 3+ that are not lingering
+; first get WeaponTrail_AnimateTile every 4 frames. WeaponTrail_ToScreen, then Oam_AddPiecesFar with
+; drawPieceCount = 1 / 2. In: Y = record offset. RTS.
 WeaponTrail_Draw:
     sep #$20
     .a8
@@ -692,7 +717,8 @@ WeaponTrail_Draw:
     jsl Oam_AddPiecesFar
     rts
 
-; Rotates the trail tile's flip bits every 4 frames.
+; Animates the trail tile (+14): flips cleared and tile bits 0-1 dropped, then by frameCounter bits 2-3:
+; 0 plain, 1 v flip and tile + 2, 2 h flip, 3 tile + 2. In: Y = record offset. Leaves 16-bit A. RTS.
 WeaponTrail_AnimateTile:
     lda a:.loword(weaponTrails+15),y
     xba
@@ -737,7 +763,9 @@ WeaponTrail_AnimateTile:
     and #$3FFC
     bra @store
 
-; Screen position of a trail record ($04 / $06) from the camera of its layer.
+; Screen position of trail record Y: trailScreenX / trailScreenY = x / y minus the camera of its layer
+; (+1 bit 7: cameraX2 / cameraY2, else cameraX1 / cameraY1); a negative result gets layer1PixelWidth /
+; Height added when that lands below $180 / $140. Leaves 16-bit A. RTS.
 WeaponTrail_ToScreen:
     rep #$20
     .a16
@@ -789,7 +817,11 @@ WeaponTrail_ToScreen:
 @done:
     rts
 
-; Hit test of a trail record; homing records steer to their target (WeaponTrail_SteerToTarget).
+; Hit test of a moving trail record (WeaponTrail_ToScreen first). Kinds 1-2: WeaponTrail_HitTargets,
+; carry = hit. Kinds 3+: while +8 < $FF hits are recorded (WeaponTrail_HitTargets) but carry is clear;
+; at +8 = $FF the trail returns to its owner: pla pla drops WeaponTrail_Update's return (control goes
+; back to WeaponTrail_UpdateAll), the record ends within 8 pixels of actor X (WeaponTrail_IsNearTarget),
+; else WeaponTrail_SteerToTarget. In: X = owner, Y = record. RTS.
 WeaponTrail_CheckHits:
     jsr WeaponTrail_ToScreen
     sep #$20
@@ -814,11 +846,13 @@ WeaponTrail_CheckHits:
     clc
     rts
 
-; Tests the trail against the other side: objects test characters 0-2, characters test
-; slots 3-5; hits are ORed into the target's pendingHits.
+; Tests the trail against the other side, first hit only: an object's trail tests characters 0-2, a
+; character's slots 3-5, skipping those whose bit (0-2) is set in the owner's Actor +$2E (targets already
+; hit). A hit sets the target's bit in owner +$2E and the owner's bit in the target's pendingHits
+; (WeaponTrail_TestHit). In: X = owner (kept in trailOwner, restored), Y = record. Out: carry set = hit. RTS.
 WeaponTrail_HitTargets:
     stx z:trailOwner
-    lda a:.loword(actors+46),x
+    lda a:.loword(actors+Actor::trailHitMask),x
     .i16
     cpx #$0600
     bcc @testEnemySlots
@@ -850,8 +884,8 @@ WeaponTrail_HitTargets:
 @recordHit:
     ldx z:trailOwner
     xba
-    ora a:.loword(actors+46),x
-    sta a:.loword(actors+46),x
+    ora a:.loword(actors+Actor::trailHitMask),x
+    sta a:.loword(actors+Actor::trailHitMask),x
     rts
 @testEnemySlots:
     lsr a
@@ -880,7 +914,11 @@ WeaponTrail_HitTargets:
     clc
     rts
 
-; Box test of a trail against one actor (screen position, height). Out: carry set = hit.
+; Box test of trail record Y against actor X: misses a free or switched-off slot, another layer (layerFlags
+; bit 7 against +1 bit 7) or hurtBoxSize 0; hit when twice |screenX - trailScreenX| and twice
+; |screenY - height - trailScreenY| (each under $60) are below hurtBoxSize + 16 (32 for kind 2). On a hit:
+; target pendingHits |= owner bit (1 / 2 / 4 by slot mod 3; trailOwner). Out: carry set = hit,
+; A = owner bit, B = target bit. 8-bit A. RTS.
 WeaponTrail_TestHit:
     sep #$20
     .a8
@@ -975,7 +1013,8 @@ WeaponTrail_TestHit:
     sec
     rts
 
-; Tests whether the trail is within 8 pixels of the target. Out: carry.
+; Tests whether the trail (trailScreenX / Y) is within 8 pixels of actor X (screenX, screenY - height; the
+; trail's owner when called from WeaponTrail_CheckHits). Out: carry clear = near. 8-bit A. RTS.
 WeaponTrail_IsNearTarget:
     rep #$20
     .a16
@@ -1007,7 +1046,10 @@ WeaponTrail_IsNearTarget:
     .a8
     rts
 
-; Moves the trail toward its target with a sine-scaled step, wrapping at the layer size.
+; Steers a returning trail toward actor X (its owner): +10 += 8 (unless it would wrap), step = sine of +10
+; / 32; x / y each move by the step toward screenX / screenY - height (0 when within 8), the axis of the
+; facing forced to point back (facing 0: down, 1: up, 2: left, 3: right). Positions wrap at
+; layer1PixelWidth / Height. In: Y = record. Leaves 16-bit A. RTS.
 WeaponTrail_SteerToTarget:
     sep #$20
     .a8
@@ -1132,8 +1174,9 @@ WeaponTrail_SteerToTarget:
     sta a:.loword(weaponTrails+2),y
     rts
 
-; Tests an entity's flag condition: eventFlags byte (record +8) between the low and high
-; nibbles of record +9. In: Y = entityTable offset. Out: carry set = true. RTL.
+; Tests an entity's flag condition: eventFlags byte (entityTable record +8) between the high nibble (min)
+; and the low nibble (max) of record +9, inclusive. In: Y = entityTable offset, DB = $7E.
+; Out: carry set = true. X preserved. RTL.
 Object_CheckFlagCondition:
     sep #$20
     .a8
@@ -1168,8 +1211,9 @@ Object_CheckFlagCondition:
     clc
     rtl
 
-; Per-frame dialogue call (Field_RunFrame): runs C0:005D when no text and no event, else
-; Stub_Dialogue_Update and clears textBusy when dialogueRequests bit 0 is clear. RTL.
+; Per-frame dialogue call (Field_RunFrame): no text (textBusy = 0): Stub_BattleMsg_Update when no event
+; runs; text: Stub_Dialogue_Update with X = eventTriggerActor (DB kept), then textBusy = 0 when
+; dialogueRequests bit 0 is clear. RTL.
 Dialogue_RunFrame:
     sep #$20
     .a8
@@ -1202,7 +1246,9 @@ Dialogue_RunFrame:
     stz z:textBusy
     rtl
 
-; DMA channels 2 / 3 for the split-screen HDMA (window from 7E:EF00, BG mode from 7E:EF20).
+; Sets DMA channels 3 and 2 for the split-screen HDMA (not enabled here): channel 3 indirect, two
+; registers WH0 / WH1, table splitWindowHdma (data bank $7E); channel 2 direct to BGMODE, table
+; splitBgModeHdma. 16-bit A. RTS.
 SplitScreen_SetupDma:
     rep #$20
     .a16
@@ -1222,7 +1268,9 @@ SplitScreen_SetupDma:
     sta a:A1B2
     rts
 
-; Swaps bgPaletteShadow with tintedPalette while paletteAltSource is set (Menu_CallAndApply).
+; Swaps the $200 bytes of bgPaletteShadow / spritePaletteShadow (all 256 colours) with tintedPalette while
+; paletteAltSource is set (Menu_CallAndApply, before and after the menu). DB = $7E while it runs;
+; Y preserved. Leaves 8-bit A, 16-bit X/Y. RTL.
 Palette_SwapFadeCopy:
     sep #$20
     .a8
@@ -1255,7 +1303,9 @@ Palette_SwapFadeCopy:
     plb
     rtl
 
-; Copies bgPaletteShadow to tintedPalette before a tint fade (C1:ED35). RTL.
+; Copies all 256 colours (bgPaletteShadow / spritePaletteShadow, $200 bytes) to tintedPalette for
+; Event_OpScreenEffect, then sets bgPaletteShadow colour 16 = colour 0. Needs DB = $7E.
+; Leaves 8-bit A/X/Y. RTL.
 Palette_SaveForFade:
     rep #$10
     .i16
@@ -1487,7 +1537,9 @@ IrisEffect_Run:
     plb
     rtl
 
-; Runs the effect frames: radius ($18) up from 0 to 255, then down to 0.
+; Runs the iris frames: irisRadius 0 to 255 one IrisEffect_Step each, then irisShrinking = $FF and back
+; down to 0; then IrisEffect_HideSparkles, hdmaenShadow = 0, WOBJSEL = 0, TM / CGADSUB from tmShadow /
+; cgadsubShadow, CGWSEL = 2, COLDATA = $E0. Leaves 8-bit A. RTS.
 IrisEffect_Animate:
     rep #$30
     .a16
@@ -1536,8 +1588,12 @@ IrisEffect_Step:
     jsr IrisEffect_HideSparkles
     brl IrisEffect_DrawSparkles
 
-; Scales the circle table by the radius into the HDMA window table (7E:F020), waits for
-; the NMI and sets the window / colour math registers.
+; Builds one iris frame: row half widths = irisCircleTable scaled by irisRadius (rows stepped by $FF00 /
+; radius, odd rows averaged, rows past the edge 0) into irisRowHalfWidths, then the window edges
+; (irisCenterX -+ half width, clamped; an empty row gets left > right) for 224 rows mirrored about
+; irisCenterY into irisWindowBuffer. hdmaenShadow = 4, waits for the NMI (nmiRequest = $0C), then COLDATA
+; = radius / 8 | $E0, WOBJSEL = $30, CGWSEL = $20, TM = $13, CGADSUB = $33 and the buffer is copied to
+; irisWindowTable ($1C0 bytes). Leaves 16-bit A/X. RTS.
 IrisEffect_BuildWindowTable:
     sep #$30
     .a8
@@ -1564,7 +1620,7 @@ IrisEffect_BuildWindowTable:
     sta z:irisStepFraction
     lda f:RDDIVH
     sta z:irisStepWhole
-    stz z:ram_7E0009
+    stz z:irisStepWholeHigh
     lda z:irisRadius
     sta f:WRMPYA
     ldx #$00
@@ -1718,7 +1774,10 @@ IrisEffect_BuildWindowTable:
     bcc @copyLoop
     rts
 
-; HDMA channel 2 (indirect, WH0 / WH1) and the centre (character 0's screen position).
+; Sets HDMA channel 2 for the iris (indirect, two registers WH0 / WH1, data bank $7E): irisHdmaTable =
+; 127 lines from irisWindowTable, 96 lines from irisWindowTable + $FE, end. Centre: irisCenterX =
+; character 0's screenX, irisCenterY = its screenY - height - (typeRecord+4 & $7F). Needs DB = $7E.
+; Leaves 8-bit A. RTS.
 IrisEffect_InitHdma:
     rep #$20
     .a16
@@ -1754,7 +1813,9 @@ IrisEffect_InitHdma:
     sta a:.loword(irisHdmaTable+3)
     rts
 
-; Builds the half-width table of the unit circle (7E:F700) from SineQuarterTable.
+; Builds irisCircleTable, the half width of a radius-255 circle at each height: for 256 angles,
+; table[sine * 255 / 256] = cosine * 255 / 256 (SineQuarterTable; 1.0 becomes $FF); then zero entries of the
+; first $D0 take the value before them. Needs DB = $7E. Leaves 8-bit A, 16-bit X/Y. RTS.
 IrisEffect_BuildCircleTable:
     rep #$30
     .a16
@@ -1830,7 +1891,8 @@ IrisEffect_BuildCircleTable:
     bne @fillLoop
     rts
 
-; Draws the 20 sparkles.
+; Draws the 20 sparkles (IrisEffect_DrawSparkle for the 8-byte records 0-$98 of irisSparkles) from
+; sprite 64 on (sparkleOamIndex = 0). RTS.
 IrisEffect_DrawSparkles:
     rep #$10
     .i16
@@ -1848,7 +1910,11 @@ IrisEffect_DrawSparkles:
     bcc @sparkleLoop
     rts
 
-; Moves one sparkle around the circle and adds it to OAM (sprites 64 on).
+; Draws iris sparkle Y: every 4th radius step its tile cycles (animCounter += $55); pulsePhase +=
+; pulseSpeed, and each wrap flips angle bit 3 and radius bit 4 (while shrinking below irisRadius $80 it
+; stops at radius $FF instead). Position = radius scaled by the pulse (sine of the phase) times the
+; cosine / sine of the angle, mirrored into its quadrant, around irisCenterX / Y - 4; on screen it goes
+; to oamBuffer + $100 + sparkleOamIndex (then + 4). Leaves 16-bit A. RTS.
 IrisEffect_DrawSparkle:
     sep #$20
     .a8
@@ -2025,7 +2091,7 @@ IrisEffect_DrawSparkle:
     stx z:sparkleOamIndex
     rts
 
-; Hides OAM sprites 64-83.
+; Hides sprites 64-83 (the 20 sparkles: y = $E0 in oamBuffer + $100). Leaves 16-bit A/X/Y. RTS.
 IrisEffect_HideSparkles:
     rep #$30
     .a16
@@ -2049,7 +2115,11 @@ IrisEffect_Init:
     jsr IrisEffect_InitSparkles
     rts
 
-; Loads the sparkle tiles to VRAM $7200 / $7300 (DMA, DB = $00) and their colours.
+; Loads the sparkle graphics: effectActor = $0200 (character 1's slot) with effectColorSet = $83 for
+; Effect_LoadCommonTilesFar; copies sprite colours 70-74 (spritePaletteShadow +$8C..+$95) to the same
+; place in tintedPalette; then with DB = $00, after one NMI wait, DMAs to VRAM word $7200 four tiles
+; from 7E:39E0 on, each followed by the 32 bytes at 7E:CB00 (channels 7 / 6), and to $7300 eight
+; copies of 7E:CB00. In: 16-bit X/Y. DB restored. RTS.
 IrisEffect_LoadSparkleGraphics:
     .i16
     ldy #$0200
@@ -2126,7 +2196,7 @@ IrisEffect_LoadSparkleGraphics:
     plb
     rts
 
-; Copies IrisEffect_SparkleRecords to 7E:F640.
+; Copies IrisEffect_SparkleRecords ($A0 bytes, 20 records) to irisSparkles. Needs DB = $7E. RTS.
 IrisEffect_InitSparkles:
     rep #$20
     .a16
@@ -2161,8 +2231,12 @@ IrisEffect_SparkleRecords:
     .byte $70, $46, $01, $88, $00, $03, $20, $39
     .byte $80, $40, $01, $C8, $00, $01, $24, $39
 
-; Split-screen set-up at map load (Map_Load, when lastDoor = 0): tiles from C8:0380,
-; tilemap rows at $5800, HDMA tables in 7E:EF00-EFFF, windows on BG1. RTL.
+; Split-screen set-up (Map_Load, only when lastDoor = 0): bg2ScrollX - 2, bg2ScrollY - 1; DMA of
+; SplitScreen_Tiles ($60 bytes) to VRAM word $4100; three tilemap rows at $5800 + 32 * (first byte of
+; SplitScreen_Tables): $3020/$3021, $3022/$3023, $3424/$3425 repeated; SplitScreen_Tables ($80 bytes)
+; to splitWindowValues (first word then 1); splitWindowHdma (line counts from that first byte * 4,
+; then $9F, $40) and splitBgModeHdma (96 lines BGMODE 9, 96 lines BGMODE 1); SplitScreen_SetupDma,
+; hdmaenShadow = $0C, W12SEL = $22, W34SEL = $03, TMW = $01 (window masks BG1). Leaves 8-bit A/X. RTL.
 SplitScreen_Setup:
     rep #$20
     .a16
@@ -2303,8 +2377,9 @@ Field_WaitFrame:
     bne @wait
     rts
 
-; Uploads two 16-byte tiles to VRAM $40B8 / $4140: A = 1 Field_FlashTileGraphics,
-; A = 0 the normal tiles from D2:7FF0 / D2:8100.
+; Uploads two 16-byte tiles to VRAM words $40B8 and $4140 (channel 7, DB = $00 from the caller) after
+; Field_WaitFrame: A = 1: the two of Field_FlashTileGraphics; A = 0: the normal ones, Gfx_Bg3Tiles + $F0
+; and + $200. Leaves 16-bit X/Y. RTS.
 Field_UploadMarkerTiles:
     xba
     jsr Field_WaitFrame

@@ -1331,11 +1331,11 @@ Sprite_StreamCharacterTiles:
     ldy #$F0
     sty a:MDMAEN
 @extraTiles:
-    lda f:actors+141
+    lda f:actors+Actor::trailRestream
     tax
     beq @done
     and #$FF00
-    sta f:actors+141
+    sta f:actors+Actor::trailRestream
     ldx #$04
     brl @lastPiecePair
 @done:
@@ -1550,11 +1550,11 @@ Sprite_StreamCharacterEffectTiles:
     ldy #$F0
     sty a:MDMAEN
 @char1Extra:
-    lda f:actors+653
+    lda f:actors+$200+Actor::trailRestream
     tax
     beq @testChar2Effect
     and #$FF00
-    sta f:actors+653
+    sta f:actors+$200+Actor::trailRestream
     ldx #$04
     brl @char1LastPair
 @testChar2Effect:
@@ -1760,11 +1760,11 @@ Sprite_StreamCharacterEffectTiles:
     ldy #$F0
     sty a:MDMAEN
 @char2Extra:
-    lda f:actors+1165
+    lda f:actors+$400+Actor::trailRestream
     tax
     beq @done
     and #$FF00
-    sta f:actors+1165
+    sta f:actors+$400+Actor::trailRestream
     ldx #$04
     brl @char2LastPair
 @done:
@@ -2232,11 +2232,11 @@ Sprite_StreamObject3EffectTiles:
     ldy #$F0
     sty a:MDMAEN
 @extraTiles:
-    lda f:actors+1677
+    lda f:actors+$600+Actor::trailRestream
     tax
     beq @done
     and #$FF00
-    sta f:actors+1677
+    sta f:actors+$600+Actor::trailRestream
     ldx #$04
     brl @lastPiecePair
 @done:

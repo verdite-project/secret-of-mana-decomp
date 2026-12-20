@@ -13,9 +13,10 @@
 .export Party_HandleDashInput, World_LoadMarkerGraphics, PaletteAnim_Update, PaletteAnim_Setup
 .export WeaponTrail_Start
 
-; Ends the Barrel status of an active character: when status + 1 bit 2 (STATUS_BARREL) is set and none
-; of $C1, clears it; with effectState = 0 cancels actionKind (unless $20) and animId, sets +$30 = $FF
-; and reloads the weapon graphics. In: X = actor.
+; Ends the Barrel status of an active character: when status+1 bit 2 (STATUS_BARREL) is set and none of
+; $C1, clears it; then, with effectState = 0, cancels actionKind and animId (unless actionKind is 0 or
+; $20), sets animKey = $FF and reloads the weapon graphics (Actor_LoadWeaponGraphicsFar).
+; In: X = actor (16-bit). Leaves 8-bit A. RTS.
 Actor_ClearBarrelStatus:
     sep #$20
     .a8
@@ -48,9 +49,12 @@ Actor_ClearBarrelStatus:
     plx
     rts
 
-; Ends an attack charge (AI action 7): clears attackLevel and the HUD gauge.
+; Ends an attack charge (Ai_RunAndApplyAction action 7, Actor_ApplyRefreshFlags): clears Actor +$85
+; (the AI hold-charge flag), chargeGauge and attackLevel; for a character with attackRecoveryTimer = 0
+; also resets its hudCharacters entry (+0..+4 = 0, +6 = $2817). In: X = actor, 8-bit A,
+; 16-bit X. Y preserved. RTL.
 Actor_ResetAttackCharge:
-    stz a:.loword(actors+133),x
+    stz a:.loword(actors+Actor::aiHoldCharge),x
     stz a:.loword(actors+Actor::chargeGauge),x
     stz a:.loword(actors+Actor::chargeGauge+1),x
     stz a:.loword(actors+Actor::attackLevel),x
@@ -159,7 +163,9 @@ WorldMap_PushRoamingSprite:
 @done:
     rtl
 
-; Moves the roaming sprite along its orbit around Flammie (roamerPhase += $37). RTL.
+; Places the roaming sprite relative to Flammie: roamerPhase += $37 (plus the carry on entry); with
+; p = its low byte, roamerX = flightX + p (p < $80) or - (p - $80), roamerY = flightY - $101 - (p & $7F)
+; + the carry of the x addition (both wrapped to $FFF). Leaves 16-bit A. RTL.
 WorldMap_OrbitRoamingSprite:
     rep #$20
     .a16
@@ -183,10 +189,16 @@ WorldMap_OrbitRoamingSprite:
     sta a:roamerY
     rtl
 
-; Draws the roaming sprite (World_BuildOam) when flightMode bit 6: random drifts, projection
-; (WorldMap_ProjectPoint), OAM pieces by direction. When Flammie stays within $40 of it at
-; flightAltitude >= $B8 for $5C frames, resets the stack and jumps to
-; WorldMap_EnterFieldAtDestination with destination $0A.
+; Draws the roaming sprite (World_BuildOam) when flightMode bit 6 and not autoFlightActive: every 512
+; frames without contact a new drift (roamerDriftSeed += $4B, roamerDriftTimer = seed & $3F; 6 units a
+; frame, way by seed bits 6/7); WorldMap_ProjectPoint at height $D0; off screen it clears
+; flightNoViewSwitch / flightFrozen and lowers roamerContact. On screen: piece list by distance
+; (WorldMap_RoamerPieceLists, Oam_AddPieceList), flightNoViewSwitch bit 7, and in the overhead view
+; controllerNewButtons bit 4. Within $40 of Flammie in x and y at flightAltitude >= $B8, roamerContact counts
+; to $5C, then flightFrozen counts up each frame (while non-zero a second 2-piece list is drawn, from $80
+; on brightness fades); when it wraps to 0: mapChangeFlags = 1, flightView bit 7, stack reset to $01FF and
+; jml WorldMap_EnterFieldAtDestination with A = $0A. In: Y = oamBuffer offset. Out: Y past the added
+; sprites. RTL.
 WorldMap_DrawRoamingSprite:
     rep #$10
     .i16
@@ -332,8 +344,8 @@ WorldMap_DrawRoamingSprite:
     lda f:$C20000,x
     inx
     sta z:pieceListLeft
-    sta z:ram_7E0004
-    stz z:ram_7E0003
+    sta z:roamerPieceCountCopy
+    stz z:roamerPieceZero
     jsr Oam_AddPieceList
     sep #$20
     lda z:flightFrozen
@@ -373,8 +385,9 @@ WorldMap_DrawRoamingSprite:
 @done:
     rtl
 
-; Adds a piece list to oamBuffer at Y around the screen point ($08, $09); pieces whose
-; position overflows are dropped. In: X = list (bank $C2), $02 = count.
+; Adds a piece list (4 bytes a piece: y offset, x offset, tile / attribute word; bank $C2) to oamBuffer
+; at Y around the screen point projScreenX / projScreenY; a piece whose position leaves 0-255 is dropped.
+; In: X = list, Y = oamBuffer offset, pieceListLeft = count. Out: Y past the added sprites. RTS.
 Oam_AddPieceList:
     sep #$20
     .a8
@@ -419,8 +432,12 @@ Oam_AddPieceList:
     bne Oam_AddPieceList
     rts
 
-; Projects the world point ($0C, $0E) to the screen with the current heading.
-; Out: carry set = not visible; else A = direction index 0-7, $08/$09 = screen point.
+; Projects a world point for the roaming sprite with the current heading. In: projPointX / projPointY
+; (replaced by the distances from flightX / flightY, wrapped to -$800..$7FF), projPointHeight.
+; Visible when 8 <= depth in front < $200, |lateral| < $150, the scaled x stays within 128 of the
+; centre and the height (flightAltitude - projPointHeight, scaled, off perspM7AdHdma) lands on screen
+; below line $20. Out: carry set = not visible; else carry clear, projScreenX / projScreenY set and
+; A = size index 7 - distance / 32 (0-7, near = 7). 8-bit A. RTS.
 WorldMap_ProjectPoint:
     rep #$30
     .a16
@@ -685,6 +702,8 @@ WorldMap_ProjectPoint:
     clc
     rts
 
+; Sine terms of the rotation: projDySin = projPointY * WRMPYA / 256, projDxSin = projPointX * WRMPYA / 256
+; (Math_MultiplySigned). In: WRMPYA = sine fraction. 8-bit A, 16-bit X. RTS.
 WorldMap_RotateTermsA:
     ldx z:projPointY
     jsr Math_MultiplySigned
@@ -694,6 +713,8 @@ WorldMap_RotateTermsA:
     stx z:projDxSin
     rts
 
+; Cosine terms of the rotation: projDxCos = projPointX * WRMPYA / 256, projDyCos = projPointY * WRMPYA
+; / 256 (Math_MultiplySigned). In: WRMPYA = cosine fraction. 8-bit A, 16-bit X. RTS.
 WorldMap_RotateTermsB:
     ldx z:projPointX
     jsr Math_MultiplySigned
@@ -703,7 +724,8 @@ WorldMap_RotateTermsB:
     stx z:projDyCos
     rts
 
-; Signed multiply: X (16-bit, signed) * WRMPYA. Out: X.
+; Signed multiply by a fraction: X = X * WRMPYA / 256. In: X (16-bit, signed), WRMPYA (unsigned byte);
+; the sign is taken from the N flag of the caller's ldx. 8-bit A. RTS.
 Math_MultiplySigned:
     bpl @positive
     txa
@@ -752,8 +774,12 @@ Math_MultiplySigned:
     .a8
     rts
 
-; Starts the effect of an item used on a character (Menu_StartItemEffect): effect record Stats_Items+7 + X,
-; effectState = $C0, the action state is saved in +$128-$135 and an action started. RTL.
+; Starts the effect of an item used on a character (Menu_StartItemEffect). In: X = item record offset in
+; Stats_Items, Y = actor. effectColorSet = record byte 7, effectScriptPtr = word 12, weaponPieceTable =
+; word 10; effectState = $C0; actionKind = $40 after saving it, animCallActive, colorCycle2 (4 bytes),
+; animReturnPos, xSpeed and zSpeed in the saved* fields; clears pieceAnimFlags, animCallActive, animDelay,
+; frameChanged, weaponOffset, effectPieceCount, colorCycle2, speeds, effectY, effectSpeedX,
+; effectMoveDelay; effectX = 1. Needs DB = $7E. Leaves 16-bit A. RTL.
 Item_BeginUseEffect:
     sep #$20
     .a8
@@ -801,8 +827,10 @@ Item_BeginUseEffect:
     sta a:.loword(actors+Actor::effectX),y
     rtl
 
-; Copies a layer 1 trigger tile (properties 7F:B800, metatile 7F:C000) to trigger tile
-; number $C0 + n (Map_NumberTriggerTiles). RTL.
+; Gives a layer 1 trigger tile its own number for Map_NumberTriggerTiles: copies the 4-byte property entry
+; (layer1TileProps + X) and the 8-byte metatile (layer1Metatiles + 2X) to entry $C0 + n (n =
+; triggerCopyOffset / 4), writes $C0 + n to the map cell (triggerRowPtr),Y and adds 4 to triggerCopyOffset.
+; In: X = tile number * 4 (16-bit), Y = cell; DB = $7F. Leaves 16-bit A. RTL.
 Map_AddTriggerTileLayer1:
     phy
     ldy z:triggerCopyOffset
@@ -840,7 +868,7 @@ Map_AddTriggerTileLayer1:
     sta z:triggerCopyOffset
     rtl
 
-; Layer 2 version (7F:BC00, 7F:C800).
+; Layer 2 version of Map_AddTriggerTileLayer1 (layer2TileProps, layer2Metatiles). RTL.
 Map_AddTriggerTileLayer2:
     phy
     ldy z:triggerCopyOffset
@@ -878,8 +906,9 @@ Map_AddTriggerTileLayer2:
     sta z:triggerCopyOffset
     rtl
 
-; Tests whether a controller can take character A (actor offset high byte): present,
-; not switched off, no blocking status, no controller and no +$8C. Out: carry clear = yes.
+; Tests whether a controller can take character A (actor offset high byte: 0, 2, 4): present and not
+; switched off (slotState), no status of status+1 & $C1 or status & $60, no controllerMask or
+; heldControllerMask. Out: carry clear = yes. X (8-bit) preserved. RTL.
 Controller_CanTakeCharacter:
     phx
     xba
@@ -903,6 +932,7 @@ Controller_CanTakeCharacter:
     clc
     bra Controller_ReturnCharacterTest
 
+; Shared ends of the controller tests: carry set (refused), then restores X and returns (RTL).
 Controller_RefuseCharacter:
     sec
 
@@ -912,7 +942,8 @@ Controller_ReturnCharacterTest:
     plx
     rtl
 
-; Tests whether a controller may keep character A. Out: carry clear = yes.
+; Tests whether a controller may keep character A (actor offset high byte): present and not switched off,
+; no controllerMask or heldControllerMask, status+1 bit 7 clear. Out: carry clear = yes. X preserved. RTL.
 Controller_CanKeepCharacter:
     phx
     xba
@@ -932,7 +963,10 @@ Controller_CanKeepCharacter:
     clc
     bra Controller_ReturnCharacterTest
 
-; Resets the PPU registers (forced blank, BG / window / colour math / mode 7 cleared).
+; Resets the PPU / CPU I/O at start-up: forced blank, NMITIMEN = 0, OBSEL / OAM address 0, BGMODE ..
+; BG34NBA and all scroll registers 0, VMAIN $80 with VRAM address $8080, CGADD 0, window registers and
+; $4202-$420D (multiply / divide, DMA / HDMA enable, timers, MEMSEL) 0, CGADSUB / SETINI / M7B / M7C / M7X 0,
+; M7A / M7D = $0001, CGWSEL = $30, COLDATA = $E0, WRIO = $FF. Leaves 8-bit A/X/Y. RTL.
 Ppu_ResetRegisters:
     sep #$30
     .a8
@@ -991,8 +1025,10 @@ Ppu_ResetRegisters:
     sta a:WRIO
     rtl
 
-; Dash button: for each controller driving a character, Party_TryStartDash with that
-; controller's new buttons and joypadHeld.
+; Dash button: for each controller (0-2) driving a character (controllerCharMask non-zero, bit 7 clear),
+; Party_TryStartDash with X = that actor, dashNewButtons = its controllerNewButtons and dashHeldButtons =
+; its joypadHeld word, both written back afterwards (the dash may use them up). DB = $7E while it runs.
+; Leaves 8-bit A, 16-bit X/Y. RTL.
 Party_HandleDashInput:
     rep #$10
     .i16
@@ -1056,8 +1092,12 @@ Party_HandleDashInput:
     plb
     rtl
 
-; Starts a dash in the facing direction (speed 3, animId 2) when the character is idle
-; and attackRecoveryTimer is 0. In: X = actor, $00 = new buttons, $01-$02 = held.
+; Dash for one controller's character (Party_HandleDashInput). In: X = actor (16-bit), dashNewButtons,
+; dashHeldButtons. Status & $C160 or effectState: all new buttons but bits 1 and 6 and all held buttons
+; cleared. attackRecoveryTimer, actionKind or moveTimer non-zero: Actor +$63 low nibble cleared and bit 7
+; of the new and held buttons cleared. Otherwise, when new-button bit 7 was set (taken) and chargeGauge
+; = 0: Actor +$63 bit 0, animId = 2, and each non-zero speed byte becomes 3 with its sign; standing
+; still, xSpeed / ySpeed from facing (0: y -3, 1: y +3, 2: x +3, 3: x -3). 8-bit A. RTS.
 Party_TryStartDash:
     rep #$20
     .a16
@@ -1134,7 +1174,10 @@ Party_TryStartDash:
 @return:
     rts
 
-; Loads the world-map marker sprite graphics (World_MarkerTiles to VRAM $7800, palette).
+; Loads the world-map marker sprite graphics unless autoFlightActive with flightMode bits 1-2 clear:
+; DMA of World_MarkerTiles ($200 bytes) to VRAM word $7800 (channel 7), and 16 words from
+; World_MarkerPalette to spritePaletteShadow+$E2 (colours 1-15 of sprite palette 7; the 16th word,
+; the first word after the palette, lands on oamBuffer+0). Leaves 16-bit X. RTL.
 World_LoadMarkerGraphics:
     sep #$20
     .a8
@@ -1262,8 +1305,9 @@ WorldMap_RoamerPieceData:
 World_MarkerTiles:
     .incbin "assets/gfx/sprites/unused_C2B8D6.bin"
 
-; Steps the map palette animations every other frame (paletteAnimCount entries at
-; 7E:D200, 16 bytes each). RTL.
+; Steps the map palette animations on even frames: for each of the paletteAnimCount entries in
+; paletteAnimEntries (16 bytes each), the delay byte (+2) counts down; below 0 it is reloaded from +3
+; and PaletteAnim_StepEntry runs with A = the kind (+0). DB = $7E while it runs. RTL.
 PaletteAnim_Update:
     sep #$30
     .a8
@@ -1302,7 +1346,13 @@ PaletteAnim_Update:
     plb
     rtl
 
-; Steps one palette animation entry (rotate or blend).
+; Steps one palette animation entry. In: A = kind, X = entry offset, DB = $7E; +4 = palette row
+; (byte offset), +6 = step, +8 = table / blend buffer address. Kind 0 / 1: rotates colours +10 .. +11 of
+; the row up / down by one (+12 = count; 0 = nothing). 2: the same, +1 giving the way and flipping every
+; +12 steps. 3 = 4: copies blend step +6 (15 colours from the buffer) to colours 1-15, +6 going 0-15
+; and back (+1 = way). 5: colour 15 of the row from the table (bank $C8, step 0-14), step 15 restores it
+; from bgPaletteCopy. 7: colours 1-15 from the table row of step 0-14, step 15 restores them; 6 and 8+:
+; the same with steps 0-6 and 7. Width of A on return varies. RTS.
 PaletteAnim_StepEntry:
     .a8
     cmp #$04
@@ -1523,7 +1573,11 @@ PaletteAnim_StepEntry:
     sta a:bgPaletteShadow,y
     rts
 
-; Sets up the map's palette animations from the map header.
+; Sets up the map's palette animations (Map_LoadHeader): paletteAnimCount = 0; when mapHeaderArg bit 7
+; is set: copies bgPaletteShadow / spritePaletteShadow to bgPaletteCopy / spritePaletteCopy, blend
+; buffers start at 7E:D300, and each entry byte of PaletteAnim_Entries from the offset of animation
+; set n (mapHeaderArg & $7F; PaletteAnim_Offsets) up to that of n + 1 goes through
+; PaletteAnim_SetupEntry into the next 16-byte paletteAnimEntries slot. DB = $7E while it runs. RTL.
 PaletteAnim_Setup:
     sep #$30
     .a8
@@ -1584,7 +1638,13 @@ PaletteAnim_Setup:
     plb
     rtl
 
-; Sets up one palette animation entry.
+; Sets up one palette animation entry from the byte A (X = its index in PaletteAnim_Entries, Y = entry
+; offset): bit 7 = a second byte follows (X + 1), times $1E = table row offset; bits 0-2 * 32 = palette row
+; (+4); bits 3-4 = delay (+2, +3); bits 5-6 = kind (+0); +8 = row offset + the table base (first word of
+; PaletteAnim_Data; with bit 7 clear the multiplier still holds the previous product). Kinds 0-2:
+; PaletteAnim_FindColourRange. 3 / 4: blend buffer (Palette_BuildBlendSteps for colours 1-15) toward the
+; 15 words at 01:BEFD (kind 3; that address lies inside Map_TestTileShapeHorizontal) or the table row in
+; bank $C8 (kind 4); +8 = the buffer, blendBufferNext + $1E0. RTS.
 PaletteAnim_SetupEntry:
     pha
     bpl @decode
@@ -1692,7 +1752,10 @@ PaletteAnim_SetupEntry:
     sta z:blendBufferNext
     rts
 
-; Builds the colour steps for a blend animation.
+; Builds the 16 blend steps of one colour, a row apart ($1E bytes) from blendOutPtr: step f (0, $11 ..
+; $FF) mixes each component as (target * (f + 1) + start * (255 - f)) / 256; step 0 = blendColour, last =
+; blendTargetColour. A colour with bit 15 set is stored unchanged in all 16. In: blendTargetColour,
+; blendColour, blendOutPtr. Leaves 8-bit A/X/Y. RTS.
 Palette_BuildBlendSteps:
     lda z:blendTargetColour
     asl a
@@ -1886,7 +1949,10 @@ Palette_BuildBlendSteps:
 @done:
     rts
 
-; Finds the colour range an animation entry works on.
+; Finds the colours a rotating entry works on: in colours 1-15 of the row (+4), the first with bit 15
+; clear up to the one before the next with bit 15 set (else up to 15; no such colour = 1-15).
+; In: Y = entry offset. Out: +10 / +11 = byte offsets of the first / last colour, +12 = last - first.
+; X, Y preserved. 8-bit A. RTS.
 PaletteAnim_FindColourRange:
     phx
     phy
@@ -1945,8 +2011,11 @@ PaletteAnim_FindColourRange:
     rts
     .res 32, $00
 
-; Starts the weapon trail of an attack (animation command $FB) when the attack record has
-; a trail kind (weaponTrails + $30) and none runs. In: X = actor. RTL.
+; Starts the weapon trail of an attack (AnimScript_Run) unless weaponTrailActive, when the actor's trail
+; kind (weaponTrails + X/8 + $30) is non-zero: Actor +$2E = 0, weaponTrailActive + 1, record 0 from
+; WeaponTrail_InitRecord, copied to records 1-2; attackLevel 3-5 starts record 1 (kind | $50, 10 frames
+; later), 6+ also record 2 (kind | $A0); trail kind 2 gives records 1 / 2 speed +2 / +4. Then Actor +$8D
+; + 1 and WeaponTrail_LoadTiles. In: X = actor (16-bit). RTL.
 WeaponTrail_Start:
     sep #$20
     .a8
@@ -1966,7 +2035,7 @@ WeaponTrail_Start:
     .a8
     lda a:.loword(weaponTrails+48),y
     beq @return
-    stz a:.loword(actors+46),x
+    stz a:.loword(actors+Actor::trailHitMask),x
     inc a:.loword(actors+Actor::weaponTrailActive),x
     jsr WeaponTrail_InitRecord
     jsr WeaponTrail_CopyRecord
@@ -2000,11 +2069,13 @@ WeaponTrail_Start:
     adc #$02
     sta a:.loword(weaponTrails+42),y
 @loadTiles:
-    inc a:.loword(actors+141),x
+    inc a:.loword(actors+Actor::trailRestream),x
     jsr WeaponTrail_LoadTiles
     rtl
 
-; Loads the trail tiles (Gfx_WeaponTiles).
+; Fills the trail's 8 tile-stream words at [effectStreamPtr] + $40 (bank DB) from an 8-byte row of
+; WeaponTrail_TileRows chosen by trail kind (kinds 1 / 2 also by facing 0-1 or 2-3): byte $FF gives $CB00,
+; other bytes n * 32 + actor * 8 + $2000. In: X = actor, Y = record offset. X, Y preserved. RTS.
 WeaponTrail_LoadTiles:
     phx
     stx z:trailActor

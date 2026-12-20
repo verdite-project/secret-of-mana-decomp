@@ -14,8 +14,10 @@
 .export Actor_StepSwingArcFar, WorldMap_InitHdma, Map_InitMarkerSprites, AnimScript_LoadSpeedTable
 .export WorldMap_BuildHorizonHdma, Party_ClearBarrelStatusFar
 
-; Loads the tileset of the current map: Tileset_UnpackMetatiles into 7F:C000 / 7F:C800,
-; then Tileset_ExpandProperties (DB = $7F).
+; Loads the current map's tileset (number = mapHeaderArg & $3F, n): Tileset_ExpandProperties into
+; 7F:B800 and 7F:BC00 from property sets n*$180 and n*$180+$C0 (B800 gets the second set when
+; mapHeaderByte1 bit 6 is set, BC00 the first when bit 7 is clear), then Tileset_UnpackMetatiles.
+; Runs with DB = $7F. Leaves 8-bit A/X/Y. RTL.
 Tileset_Load:
     sep #$30
     .a8
@@ -61,7 +63,9 @@ Tileset_Load:
     plb
     rtl
 
-; Expands the tile property bytes into the 4-byte tables at 7F:B800 / 7F:BC00.
+; Expands $C0 tile property indices into 4-byte entries: each index byte (Tilesets_PropertiesAndData
+; +$400+X onward) selects the 4 bytes at Tilesets_PropertiesAndData+index*4, stored to
+; (propertyTableDest) in bank DB. In: X = first index offset, 16-bit A/X/Y. Out: X advanced by $C0. RTS.
 Tileset_ExpandProperties:
     .i16
     ldy #$0000
@@ -87,8 +91,13 @@ Tileset_ExpandProperties:
     bcc @nextTile
     rts
 
-; Unpacks a metatile stream (3-byte pointer from CB:4000) with the 2-bit code loop;
-; $1C = tileset number (header byte 2); bits 6 / 7 of $1B (header byte 1) choose the destination layer.
+; Unpacks the tileset's metatile word stream (3-byte pointer at Tilesets_PropertiesAndData+$4000+n*3,
+; bank | $C0; n = mapHeaderArg & $3F) into 7F:C000 (first) / 7F:C800 (second), in bank DB. 2-bit codes:
+; 0 repeat the previous word, 1 previous+1, 2 previous-1, 3 extended: next pair 0/1 = 7-bit signed
+; delta (Tileset_ReadDelta + Tileset_AddDelta, pair = sign), 2 = attribute bits + 6-bit delta, 3 = raw
+; word. mapHeaderByte1 bits 7/6: 0/0 every word to both sets ($300 words); 1/1 the first $300 words
+; dropped, then to both; 1/0 first $300 words to first, the rest to second; 0/1 first $300 to second,
+; the rest to first. Ends when the set being filled last is full. Leaves 16-bit A. RTS.
 Tileset_UnpackMetatiles:
     sep #$30
     .a8
@@ -233,7 +242,8 @@ Tileset_UnpackMetatiles:
     jsr Tileset_ReadRawWord
     jmp @storeWord
 
-; Adds a signed 6-bit delta (sign in $01) to the previous metatile word.
+; Adds a 7-bit signed delta to tilesetPrevWord (16-bit): deltaSign bit 0 clear = +A, set = A-64.
+; In: A = 6-bit value, deltaSign. Out: deltaSign shifted right. 8-bit A/X/Y. RTS.
 Tileset_AddDelta:
     sep #$30
     .a8
@@ -260,7 +270,8 @@ Tileset_AddDelta:
 @subDone:
     rts
 
-; Same after Tileset_ReadAttributeBits changed the attribute bits.
+; Adds a 6-bit two's-complement delta to tilesetPrevWord (16-bit): A < $20 = +A, else A-64.
+; In: A = 6-bit value. 8-bit A/X/Y. RTS.
 Tileset_AddDeltaWithAttributes:
     sep #$30
     .a8
@@ -287,7 +298,9 @@ Tileset_AddDeltaWithAttributes:
 @subDone:
     rts
 
-; Reads a raw 16-bit metatile word from the bit stream.
+; Raw-word code: builds a 16-bit word from the code bits still in tilesetCodeBits and the next two
+; stream bytes (stream pointer +2, X = pairs left unchanged) and stores it in tilesetPrevWord.
+; In: 8-bit A, 8-bit X, Y = 0. Leaves 8-bit A except when X = 4 (returns 16-bit). RTS.
 Tileset_ReadRawWord:
     lda z:tilesetCodeBits
     sta z:rawWord+1
@@ -395,7 +408,8 @@ Tileset_ReadRawWord:
     sta z:tilesetPrevWord
     rts
 
-; Reads a 6-bit delta from the bit stream.
+; Reads the next three 2-bit pairs from the code stream (refilling tilesetCodeBits from the stream
+; when it runs out). In: X = pairs left in tilesetCodeBits, Y = 0. Out: A = 6-bit value, X updated. RTS.
 Tileset_ReadDelta:
     .i8
     cpx #$03
@@ -462,7 +476,9 @@ Tileset_ReadDelta:
     ora z:deltaHighBits
     rts
 
-; Reads new attribute bits (flip / priority / palette) from the bit stream.
+; Reads the next two 2-bit pairs (4 bits) and changes the high byte of tilesetPrevWord: value 0-7 =
+; palette bits 2-4, value 8-15 = bits 5-7 (priority / flips) set to value & 7. In: X = pairs left,
+; Y = 0. Out: X updated. RTS.
 Tileset_ReadAttributeBits:
     .i8
     cpx #$02
@@ -536,8 +552,10 @@ Tileset_ReadAttributeBits:
     ora z:attrPairFromOldByte
     bra @applyBits
 
-; Clears an actor's motion, animation and display state (Party_InitCharacter); animKey =
-; $FF so the next frame looks its script up. In: X = actor. RTL.
+; Clears an actor's motion, animation and display words for Party_InitCharacter: most words of
+; +$06-$59 (not +$0C/$0E, +$24-$2B, +$32-$35, +$3A-$3F), effectState, framePieceCount / effectPieceCount,
+; colorCycle, colorCycle2 and pendingSpellHit; animKey = $FF so the next frame looks its script up.
+; In: X = actor (16-bit). Leaves 16-bit A. RTL.
 Actor_ClearMotionState:
     rep #$20
     .a16
@@ -556,7 +574,7 @@ Actor_ClearMotionState:
     sta a:.loword(actors+Actor::screenX),x
     sta a:.loword(actors+Actor::screenY),x
     sta a:.loword(actors+Actor::controllerMask),x
-    sta a:.loword(actors+46),x
+    sta a:.loword(actors+Actor::trailHitMask),x
     sta a:.loword(actors+Actor::animKey),x
     sta a:.loword(actors+54),x
     sta a:.loword(actors+56),x
@@ -582,9 +600,9 @@ Actor_ClearMotionState:
     sta a:.loword(actors+Actor::animKey),x
     rtl
 
-; Finds an object slot for a cloned object (only when mapEntityMode bit 7): from slot 5
-; down to 3, a free slot or one more than 32 pixels off screen, not X itself.
-; Out: carry set = found, Y = slot. RTL.
+; Finds a slot for a cloned object (only when mapEntityMode bit 7): from slot 5 down to 3, the first
+; that is free, or (not X itself) has screenX outside -32..287 or screenY outside -32..255.
+; In: X = source actor, 8-bit A, 16-bit X/Y. Out: carry set = found, Y = slot; cloneSourceActor = X. RTL.
 Object_FindFreeOrOffscreenSlot:
     clc
     bit z:mapEntityMode
@@ -625,8 +643,10 @@ Object_FindFreeOrOffscreenSlot:
     sec
     rtl
 
-; Copies actor X to slot Y with MVN except +$6C-$6F and +$86-$8B; keeps Y's palette bits
-; of oamAttr and resets its animation, effect and action state. RTL.
+; Copies actor X to slot Y with MVN except +$6C-$6F and +$86-$8B; Y's oamAttr keeps its low nibble
+; (palette) and takes X's high nibble; then resets Y's animKey ($FF), colorCycle, colorCycle2, piece
+; counts, actionKind, moveTimer, +$62 and +$64. In: 16-bit X/Y. Out: X = Y (the new slot), DB = $7E
+; (MVN), 8-bit A. RTL.
 Object_CloneActor:
     rep #$20
     .a16
@@ -684,7 +704,10 @@ Object_CloneActor:
     stz a:.loword(actors+98),x
     rtl
 
-; Steps a piece morph: moves every sprite piece toward its target position.
+; Steps a piece morph one frame: each of the spritePieceBuffers+$60 pieces of effectPieces moves by its
+; whole step (buffer +0/+1) and its fraction accumulators (+2/+3, add +$32/+$33) wrap at the frame
+; count (+$61), moving the piece one more pixel the way of the sign bytes (+$30/+$31).
+; In: X = actor, 16-bit X, buffer = spritePieceBuffers + X/2. X preserved, 8-bit A. RTL.
 Sprite_StepPieceMorph:
     rep #$20
     .a16
@@ -756,7 +779,9 @@ Sprite_StepPieceMorph:
     plx
     rtl
 
-; Starts a piece morph (C1:9233, Actor_BuildWeaponPieces).
+; Starts a piece morph for Actor_BuildWeaponPieces. In: spriteActor. effectKind < 5:
+; Sprite_SetupPieceMorph; else animDelay = 0, pieceAnimFlags = $40 and pieceAnimCount =
+; effectPieceCount - 4 (at least 0). Out: X = spriteActor. 8-bit A. RTL.
 Sprite_StartPieceMorph:
     ldx z:spriteActor
     lda a:.loword(actors+Actor::effectKind),x
@@ -779,7 +804,13 @@ Sprite_StartPieceMorph:
     sta a:.loword(actors+Actor::pieceAnimCount),x
     rtl
 
-; Sets up the start and target pieces and the per-piece steps of a morph.
+; Sets up a piece morph toward the first frame of the effect script (effectScriptPtr, bank $D1,
+; commands skipped by AnimScript_SkipCommand; $FF there returns at once with carry set). The frame's
+; piece list (weaponPieceTable) gives the target offsets (halved unless header bit 4, mirrored by the
+; frame byte's flips) into spritePieceBuffers + X/2; extra start pieces keep their own position.
+; Sets buffer +$60 = actor's piece count, +$61 = frames (animDelay * 5 + 5), pieceAnimFlags = $80,
+; and per piece the step, fraction and signs (Sprite_ComputePieceStep). In: X = spriteActor (16-bit).
+; Leaves 8-bit A. RTS.
 Sprite_SetupPieceMorph:
     rep #$20
     .a16
@@ -872,7 +903,7 @@ Sprite_SetupPieceMorph:
     lda z:morphTargetCount
     and #$000F
     tay
-    sta z:ram_7E0006
+    sta z:morphTargetCountCopy
     lda z:morphFrameByte
     and #$00C0
     sta z:morphFlipFlags
@@ -1040,7 +1071,9 @@ Sprite_SetupPieceMorph:
     bne @nextStep
     rts
 
-; Computes one piece's step from the start / target distance.
+; Divides one piece's target - start distance by morphStepDivisor for x and y. In: A (16-bit) =
+; target x / y, morphDelta = start x / y. Out: A = signed whole steps (x low, y high), morphDelta =
+; signed distances (x, y), morphStepFraction = remainders. 8-bit A mode. RTS.
 Sprite_ComputePieceStep:
     sep #$20
     .a8
@@ -1099,15 +1132,16 @@ Sprite_ComputePieceStep:
     xba
     rts
 
-; ply (16-bit Y) drops the return address of the AnimScript_SkipCommand call, then sec / rts: the
-; caller (Sprite_SetupPieceMorph, C2:A4B7) returns at once with carry set. Runtime: SP moves 01EF -> 01F1.
+; ply drops the return address of the AnimScript_SkipCommand call, then sec / rts: the caller
+; (Sprite_SetupPieceMorph) itself returns at once with carry set (ignored by Sprite_StartPieceMorph).
 AnimScript_DropCaller:
     ply
     sec
     rts
 
-; Skips one animation-script command: 1 byte for $80-$AF, 2 for $B0-$EF, 3 for $F0-$F7,
-; 4 for $F8-$FE; $FF ends the scan (AnimScript_DropCaller).
+; Skips one animation-script command: 1 byte for $80-$AF, 2 for $B0-$EF, 3 for $F0-$F7, 4 for
+; $F8-$FE, added to the pointer at DP $00 (morphScriptPtr); $FF goes to AnimScript_DropCaller.
+; In: A = command (8-bit). Leaves 16-bit A. RTS.
 AnimScript_SkipCommand:
     .a8
     cmp #$FF
@@ -1137,12 +1171,16 @@ AnimScript_SkipCommand:
     sta z:animScriptPtr
     rts
 
+; Far entry of Map_ApplyScrollPreset for Map_Load. Leaves 8-bit A/X/Y. RTL.
 Map_ApplyScrollPresetFar:
     jsr Map_ApplyScrollPreset
     rtl
 
-; Applies the map's scroll preset (scrollPreset): clears layerScrollState, reads the 4-byte
-; record C8:0000 + 4 * n and sets the per-layer follow / auto-scroll modes and speeds.
+; Applies the map's scroll preset: clears layerScrollState ($40 bytes), takes byte 0 of the 4-byte
+; record Map_ScrollPresets + 4 * scrollPreset (low nibble cleared when layer1Width = 0, high nibble when
+; layer2Width = 0) back into scrollPreset and its four 2-bit fields into layerScrollState +$00/+$10/
+; +$20/+$30. Per layer present: record byte 3 nibble non-zero = Layer_SetWaveFromTable, else byte 1
+; (layer 1) / byte 2 (layer 2) nibbles = Layer_SetScrollMode for its two axes. 8-bit A/X/Y. RTS.
 Map_ApplyScrollPreset:
     sep #$30
     .a8
@@ -1233,7 +1271,10 @@ Map_ApplyScrollPreset:
 @done:
     rts
 
-; Sets one layer axis's scroll mode and speed.
+; Sets one axis's scroll mode from the low nibble of A (Y = axis offset in layerScrollState): 0 nothing;
+; 1-7 auto-scroll (+2 = 2) at speed +6/+7 = $0.55, $0.80, 1, 2, 3, 4, 8 pixels; 9-15 the same with
+; +5 = $80; 8 wave (+2 = 1) with Layer_SetWaveParams from frameCounter & $13FF (frameCounter++).
+; In: 8-bit A/X/Y. RTS.
 Layer_SetScrollMode:
     .a8
     and #$0F
@@ -1281,7 +1322,10 @@ Layer_SetScrollMode:
     and #$13FF
     jmp Layer_SetWaveParams
 
-; Wave scroll: parameters from the table Map_ScrollPresets + 2 * n.
+; Wave scroll for a layer: Layer_SetWaveParams for axis Y with the word at Map_ScrollPresets + X and for
+; axis Y+$10 with the word at +X+2 (the preset record itself: the A * 2 it computes is never used), then
+; mode 3 at +2 of axes Y+$10 and Y+$20. In: X = record offset (kept), Y = axis offset.
+; Out: Y = Y+$10. 8-bit A. RTS.
 Layer_SetWaveFromTable:
     .a8
     and #$0F
@@ -1306,7 +1350,8 @@ Layer_SetWaveFromTable:
     plx
     rts
 
-; Stores the wave amplitude / speed in layerScrollState.
+; Stores wave parameters for axis Y from the word in A: layerScrollState +$0A = (A & $1F) << 5,
+; +$0C = bits 5-7 of A + 1, +$0E = high byte of A + 1 (word), +$06 = 0 (word). Leaves 8-bit A. RTS.
 Layer_SetWaveParams:
     rep #$20
     .a16
@@ -1339,7 +1384,9 @@ Layer_SetWaveParams:
     .a8
     rts
 
-; Copies the position marker sprites to OAM on the globe screen (Globe_Nmi).
+; Globe NMI part: sets the four position-marker sprites (oamBuffer +0..+15) and DMAs those 16 bytes
+; to OAM on channel 7. In: A (16-bit) = frameCounter; bit 4 set = blink off (y = $E0 for the four,
+; and the fifth sprite's x/y), clear = the 2x2 marker at x $70-$80, y $60-$70. 8-bit X. RTL.
 Globe_UploadMarkerOam:
     .a16
     bit #$0010
@@ -1375,13 +1422,16 @@ Globe_UploadMarkerOam:
     stx a:MDMAEN
     rtl
 
-; Copies the marker sprites to OAM on the flat map screen.
+; Flat-map frame (FlatMap_Run): fifth sprite's tile = $3FE1 / $3FE2 by frameCounter bit 3; frameCounter
+; bit 4 set hides the four marker sprites (y = $E0), else places them as a 2x2 block (16 pixels
+; apart) at FlatMap_GetMarkerPosition; then DMAs oamBuffer +0..+$13 (5 sprites) to OAM, channel 7.
+; Leaves 16-bit A, 8-bit X. RTL.
 FlatMap_UploadMarkerOam:
     rep #$20
     .a16
     sep #$10
     .i8
-    lda z:$F4
+    lda z:frameCounter
     bit #$0008
     bne @altTile
     lda #$3FE1
@@ -1390,7 +1440,7 @@ FlatMap_UploadMarkerOam:
     lda #$3FE2
 @storeTile:
     sta a:oamBuffer+18
-    lda z:$F4
+    lda z:frameCounter
     bit #$0010
     beq @showMarker
     lda #$E0FF
@@ -1441,16 +1491,19 @@ FlatMap_UploadMarkerOam:
     stx a:MDMAEN
     rtl
 
-; Marker position on the flat map from the world position.
+; Marker position on the flat map: x = globe view x / 2 - 16, y = globe view y / 2 - 16, less $20 when
+; the lower half is shown (flatLowerHalf). With flightMode bit 6 it first sets the fifth sprite's x/y
+; (oamBuffer +16/+17) to roamerX / 16 and roamerY / 16 - 8 (same half shift).
+; Out: A (16-bit) = x | y << 8, also in flatMarkerX/Y. RTS.
 FlatMap_GetMarkerPosition:
     sep #$20
     .a8
-    lda z:$15
+    lda z:flatLowerHalf
     beq @storeOffset
     lda #$20
 @storeOffset:
-    sta z:$02
-    bit z:$E3
+    sta z:flatMarkerHalfShift
+    bit z:flightMode
     bvc @worldPosition
     rep #$20
     .a16
@@ -1459,7 +1512,7 @@ FlatMap_GetMarkerPosition:
     lsr a
     lsr a
     lsr a
-    sta z:$00
+    sta z:flatMarkerX
     lda a:roamerY
     lsr a
     lsr a
@@ -1468,33 +1521,35 @@ FlatMap_GetMarkerPosition:
     sep #$20
     .a8
     sec
-    sbc z:$02
+    sbc z:flatMarkerHalfShift
     sbc #$08
     sta a:oamBuffer+17
-    lda z:$00
+    lda z:flatMarkerX
     sta a:oamBuffer+16
 @worldPosition:
-    lda z:$09
+    lda z:globeViewX+1
     lsr a
-    lda z:$08
+    lda z:globeViewX
     ror a
     sec
     sbc #$10
-    sta z:$00
-    lda z:$0B
+    sta z:flatMarkerX
+    lda z:globeViewY+1
     lsr a
-    lda z:$0A
+    lda z:globeViewY
     ror a
     sec
     sbc #$10
-    sbc z:$02
-    sta z:$01
+    sbc z:flatMarkerHalfShift
+    sta z:flatMarkerY
     rep #$20
     .a16
-    lda z:$00
+    lda z:flatMarkerX
     rts
 
-; Starts the world-map music (WorldMap_Init).
+; Starts the world-map music (WorldMap_Init) unless autoFlightActive: sound command 1 with operand
+; bytes $01/$09 (flightMode bits 6-7 clear), $03/$0B (bit 6) or $02/$0D (bit 7), then $FF.
+; Leaves 8-bit A, 16-bit X/Y. RTL.
 WorldMap_PlayMusic:
     sep #$20
     .a8
@@ -1522,8 +1577,10 @@ WorldMap_PlayMusic:
 @done:
     rtl
 
-; Picks the next character controller X can switch to (Field_HandleMenuButtons).
-; Out: carry clear = found, X = actor; carry set = none available.
+; Picks the character controller X switches to (Field_HandleMenuButtons): of the two other characters
+; (current = controllerCharMask,X bits 1-2), the one Party_IsCharacterAvailable accepts, or when both
+; are, alternately the lower / higher one by characterSwitchToggle (flipped). In: X = controller (0/1).
+; Out: carry clear = found, X = actor (16-bit); carry set = none. 8-bit A, 16-bit X/Y. RTL.
 Field_SelectNextCharacter:
     lda z:controllerCharMask,x
     .a8
@@ -1628,7 +1685,9 @@ Field_SelectNextCharacter:
     clc
     rtl
 
-; Tests whether a character can be selected (present, not switched off, no blocking status).
+; Tests whether character X can be switched to: slotState non-zero and bit 7 clear, no controller on it
+; (controllerMask | heldControllerMask = 0) and no status bit of $C160. In: X = actor (16-bit), 8-bit A.
+; Out: carry clear = available. RTS.
 Party_IsCharacterAvailable:
     lda f:actors+Actor::slotState,x
     beq @unavailable
@@ -1649,7 +1708,11 @@ Party_IsCharacterAvailable:
     sec
     rts
 
-; Resets the field state at start-up and on loading: $F2-$FC, flightMode from eventFlags + 2.
+; Resets the field state when a game starts from the file select (Field_StartFromFileSelect): clears
+; the event VM words (eventState ... eventReturnPtr), doorMode, screenEffects, fadeDelay, brightness,
+; mapChangeFlags, joypadPrevious+1, partyScriptControl, flightSpin; flight position flightX/Y =
+; $200/$208, flightHeading 0, flightAltitude $44, flightView $80; flightMode bits 7/6 = eventFlags+2
+; bits 1/0. Leaves 8-bit A/X. RTL.
 Field_ResetState:
     sep #$10
     .i8
@@ -1688,11 +1751,16 @@ Field_ResetState:
     sta z:flightMode
     rtl
 
+; Far entry of Map_ApplyDisplaySettings for Map_Load. RTL.
 Map_ApplyDisplaySettingsFar:
     jsr Map_ApplyDisplaySettings
     rtl
 
-; Writes the map's display settings (the Map_DisplaySettings entry, copied to $20-$28) to the PPU shadows.
+; Applies the map's display settings: the 9-byte Map_DisplaySettings record of displaySettingByte & $3F
+; goes to mosaicShadow, tmShadow, tsShadow, cgadsubShadow, displaySettingByte4, displaySettingBytes56 and
+; backdropColour (also colour 0 of bgPaletteShadow and bgPaletteCopy); clears hdmaenShadow, rowDrawRequest
+; and DASH0-7; writes MOSAIC, TM, TS, CGADSUB from the shadows, clears the window registers (windows
+; 0-255), CGWSEL = 2, COLDATA = 0, OBSEL and obselShadow = $63. Leaves 8-bit A/X/Y. RTS.
 Map_ApplyDisplaySettings:
     rep #$30
     .a16
@@ -1711,9 +1779,9 @@ Map_ApplyDisplaySettings:
     lda f:Map_DisplaySettings+2,x
     sta z:tsShadow
     lda f:Map_DisplaySettings+4,x
-    sta z:ram_7E0024
+    sta z:displaySettingByte4
     lda f:Map_DisplaySettings+5,x
-    sta z:ram_7E0025
+    sta z:displaySettingBytes56
     lda f:Map_DisplaySettings+7,x
     sta z:backdropColour
     sta a:bgPaletteShadow
@@ -1797,7 +1865,8 @@ Map_SetHeaderByte4:
     .a8
     rtl
 
-; Restores spritePaletteShadow from the copy at $C600 (Menu_CallAndApply). RTL.
+; Copies spritePaletteSave back to spritePaletteShadow ($100 bytes) after a menu (Menu_CallAndApply,
+; Event_EndShopMenu). Needs DB = $7E. Y preserved. Leaves 16-bit A/X/Y. RTL.
 Palette_RestoreSprites:
     rep #$30
     .a16
@@ -1813,7 +1882,8 @@ Palette_RestoreSprites:
     ply
     rtl
 
-; Saves spritePaletteShadow to $C600. RTL.
+; Saves spritePaletteShadow to spritePaletteSave ($100 bytes) for Oam_RemapSpritePalettes.
+; Needs DB = $7E. Y preserved. Leaves 16-bit A/X/Y. RTL.
 Palette_SaveSprites:
     rep #$30
     .a16
@@ -1829,9 +1899,10 @@ Palette_SaveSprites:
     ply
     rtl
 
-; Copies a piece list twice into the actor's piece buffer (7E:C000 + X / 2) and mirrors
-; the first copy through the centre (x, y -> -(n + 15), both flips toggled). Out: X =
-; buffer, drawPieceCount doubled. RTL.
+; Copies a piece list twice into the actor's piece buffer (spritePieceBuffers + X/2) and mirrors the
+; first copy: each offset (positive values capped at $70) becomes -(n + 16), both flips toggled.
+; In: X = actor (16-bit), Y = list (bank DB), drawPieceCount = pieces. Out: X = buffer address
+; ($C000 | X/2), drawPieceCount doubled. 16-bit A. RTL.
 Sprite_AddMirroredPieces:
     rep #$20
     .a16
@@ -1888,7 +1959,8 @@ Sprite_AddMirroredPieces:
     tax
     rtl
 
-; Copies $02 pieces from Y to the piece buffer at 7E:C000 + X.
+; Copies drawPieceCount 4-byte pieces from Y (bank DB) to spritePieceBuffers + X. Out: X, Y past the
+; copied pieces. 16-bit A. RTS.
 Sprite_CopyPiecesToBuffer:
     rep #$20
     .a16
@@ -1913,8 +1985,11 @@ Sprite_CopyPiecesToBuffer:
     bne @copyLoop
     rts
 
-; Builds a swing arc: decodes a piece list from [$10] (like Actor_DecodeWeaponPieces) into
-; the piece buffer, then starts Actor_StepSwingArc. RTL.
+; Builds a swing arc for Actor_BuildWeaponPieces: the piece count (first byte at [spriteFramePtr] & $3F)
+; and offsets decoded like Actor_DecodeWeaponPieces into spritePieceBuffers + X/2, tiles numbered from
+; framePieceTile (+2 per piece, rows of 10); then weaponBoxSize = 0, arcPiecesToAdd = the count,
+; arcSourceOffset / pieceAnimCount / arcRingIndex = 0, pieceAnimFlags = $40 and Actor_StepSwingArc.
+; In: X = actor (16-bit), spriteActor, weaponHeaderFlags, weaponOffsetX/Y, frameFlipBits. RTL.
 Actor_BuildSwingArc:
     sep #$20
     .a8
@@ -2057,12 +2132,17 @@ Actor_BuildSwingArc:
     jsr Actor_StepSwingArc
     rtl
 
+; Far entry of Actor_StepSwingArc for Effect_MoveOnTarget. RTL.
 Actor_StepSwingArcFar:
     jsr Actor_StepSwingArc
     rtl
 
-; Steps a swing arc: while +$117 counts down, copies one more piece into a ring of 10 at
-; actor +$D0; afterwards removes one piece a frame, clearing +$114 and effectPieceCount at 0.
+; Steps a swing arc one frame. While arcPiecesToAdd is non-zero: copies the next built piece
+; (spritePieceBuffers + X/2 + arcSourceOffset, which moves on by 4) into the 10-entry ring of
+; effectPieces at arcRingIndex, pieceAnimCount + 1 (at most 10), arcPiecesToAdd - 1. Afterwards:
+; pieceAnimCount - 1 and the newest pieceAnimCount built pieces copied to effectPieces in order, so
+; the oldest drops off; at 0 pieceAnimFlags and effectPieceCount are cleared.
+; In: X = actor (16-bit). A width on return varies (16-bit after the copy). RTS.
 Actor_StepSwingArc:
     sep #$20
     .a8
@@ -2177,7 +2257,9 @@ WorldMap_HdmaChannelRegs:
     .byte $42, $0E, $F6, $0F, $00, $00, $00, $00
     .byte $40, $32, $00, $0F, $00, $00, $00, $00
 
-; World map HDMA set-up: WorldMap_HdmaSetup to 7E:0FD8 and the DMA channel blocks after it.
+; World-map HDMA set-up (DB = $02 while it runs): copies WorldMap_HdmaSetup ($28 bytes) to
+; perspM7AdHdma and the 8-byte register blocks of WorldMap_HdmaChannelRegs to DMA channels 0-5.
+; In: 16-bit A, 8-bit X. DB preserved. RTL.
 WorldMap_InitHdma:
     phb
     .i8
@@ -2211,7 +2293,9 @@ WorldMap_InitHdma:
     plb
     rtl
 
-; Loads the marker sprites of the globe / flat map screens (tiles from Map_MarkerTileRows).
+; Loads the globe / flat-map marker sprites during forced blank: four 4bpp tiles from Map_MarkerTileRows
+; written straight to VRAM (word $7E00: plane-0 tile, plane-0 tile, plane-1 tile; word $7F00: two
+; plane-0 tiles), then Oam_InitBuffers and Oam_DmaBuffer. Leaves 8-bit A/X. RTL.
 Map_InitMarkerSprites:
     sep #$20
     .a8
@@ -2222,20 +2306,21 @@ Map_InitMarkerSprites:
     sta a:VMADDH
     .i8
     ldx #$00
-    jsr Map_UploadMarkerTilesTop
-    jsr Map_UploadMarkerTilesTop
-    jsr Map_UploadMarkerTilesBottom
+    jsr Map_UploadMarkerTilePlane0
+    jsr Map_UploadMarkerTilePlane0
+    jsr Map_UploadMarkerTilePlane1
     stz a:VMADDL
     lda #$7F
     sta a:VMADDH
-    jsr Map_UploadMarkerTilesTop
-    jsr Map_UploadMarkerTilesTop
+    jsr Map_UploadMarkerTilePlane0
+    jsr Map_UploadMarkerTilePlane0
     jsr Oam_InitBuffers
     jsr Oam_DmaBuffer
     rtl
 
-; Uploads the upper marker tile rows.
-Map_UploadMarkerTilesTop:
+; Writes one 4bpp tile to VRAM (VMAIN = $80 set by the caller) with only bit plane 0 used: 8 bytes of
+; Map_MarkerTileRows at X as the low bytes of words 0-7, then 8 zero words. Out: X + 8. RTS.
+Map_UploadMarkerTilePlane0:
     .i8
     ldy #$00
 @rowLoop:
@@ -2253,8 +2338,9 @@ Map_UploadMarkerTilesTop:
     bne @clearLoop
     rts
 
-; Uploads the lower marker tile rows.
-Map_UploadMarkerTilesBottom:
+; Same as Map_UploadMarkerTilePlane0 with the 8 bytes in bit plane 1 (high bytes of words 0-7).
+; Out: X + 8. RTS.
+Map_UploadMarkerTilePlane1:
     .i8
     ldy #$00
 @rowLoop:
@@ -2272,7 +2358,10 @@ Map_UploadMarkerTilesBottom:
     bne @clearLoop
     rts
 
-; Hides every sprite in oamBuffer ($E0FF) and clears oamHighBuffer.
+; Sets up oamBuffer for the globe / flat-map marker: all 128 sprites hidden (x/y = $FF/$E0), oamHighBuffer
+; cleared and its first byte $AA (sprites 0-3 large), sprites 0-3 = tile $E0 of the second name table,
+; priority 3, palette 7, flips none / h / v / both; OBSEL = $03 (not obselShadow), CGRAM colour $81 =
+; $FFFF. Leaves 8-bit A/X/Y. RTS.
 Oam_InitBuffers:
     rep #$30
     .a16
@@ -2314,7 +2403,7 @@ Oam_InitBuffers:
     sta a:CGDATA
     rts
 
-; DMAs oamBuffer to OAM now (channel 7, $220 bytes); for forced blank.
+; DMAs oamBuffer to OAM now (channel 7, $220 bytes); for forced blank. Leaves 8-bit A/X. RTS.
 Oam_DmaBuffer:
     rep #$20
     .a16
@@ -2338,7 +2427,8 @@ Oam_DmaBuffer:
 Map_MarkerTileRows:
     .incbin "rom/C2AECC.bin"
 
-; Copies AnimScript_SpeedTableRom ($70 bytes) to animSpeedTable (7E:C700).
+; Copies AnimScript_SpeedTableRom ($70 bytes) to animSpeedTable with MVN (Party_InitForMap).
+; DB preserved. Leaves 16-bit A/X/Y. RTL.
 AnimScript_LoadSpeedTable:
     phb
     rep #$30
@@ -2386,7 +2476,9 @@ AnimScript_SpeedTableRom:
 WorldMap_HorizonHdmaHead:
     .byte $60, $07, $0F, $C2, $08, $0F, $00, $E0
 
-; Builds the world-map horizon HDMA table (curve from Math_SquareDiv144).
+; Builds the world-map horizon HDMA table: WorldMap_HorizonHdmaHead (8 bytes) to horizonFadeHdma, then
+; horizonFadeLevels: for rows 0-$3F, (64 - row)^2 / 144 (Math_SquareDiv144) | $E0, for rows $40-$97,
+; $E0. Leaves 8-bit A/X/Y. RTL.
 WorldMap_BuildHorizonHdma:
     sep #$30
     .a8

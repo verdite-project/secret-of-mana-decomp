@@ -10,8 +10,9 @@
 .export Obj_LoadMirroredTiles, World_LoadGraphics, World_LoadPaletteFar, Party_WrapX
 .export Map_SetBgRegistersFar, WorldMap_UploadCompassTiles, World_BuildOam, Screen_RestoreAfterMenu
 
-; Loads the map's tile graphics list (CC:[CC:E27E + 2 * ($1C & $3F)]), 3 bytes per
-; run, each through TileGfx_LoadRun.
+; Loads the map's tile graphics list to VRAM from word 0: list = Map_TileGraphicsLists+14 [2 * (mapHeaderArg
+; & $3F)] in bank $CC, its length = the next entry - this one; 3 bytes per run, each through TileGfx_LoadRun
+; (VMAIN = $80, DMAP7 = $1801 set here). RTS.
 TileGfx_LoadList:
     sep #$30
     .a8
@@ -52,8 +53,11 @@ TileGfx_LoadList:
     bcc @nextRun
     rts
 
-; Loads one run of tile graphics: the top 3 bits of the run select a base from
-; CC:E270 and a bit depth.
+; Loads one run of tiles at the current VRAM address. In: A (16-bit) = run word: bits 13-15 kind, bits 0-12
+; first tile; [tileGfxListPtr],y = tile count - 1 (byte). Kinds ($00-$7F) 2bpp: 16 bytes a tile from base
+; entry 0 of Map_TileGraphicsLists, planes 2/3 filled with $FF when bit 14 / 13; ($80-$BF) 3bpp: 24 bytes,
+; plane 3 filled per bit 13, base entry 1; ($C0-$DF) 4bpp, 32 bytes, base entry 2, and ($E0-$FF) 8bpp,
+; 64 bytes, base entry 3: one DMA on channel 7, split in two when it crosses a bank. Y clobbered. RTS.
 TileGfx_LoadRun:
     pha
     sep #$20
@@ -293,7 +297,8 @@ TileGfx_LoadRun:
     bne @tile3bppLoop
     rts
 
-; Loads the map's 8 animated tile pages ($80 bytes each from DC:8000) to VRAM $3600.
+; Loads the map's 8 animated tile pages to VRAM $3600 + page * $40 words: page n is $80 bytes from
+; DC:8000 + (TileAnim_Entries[2 * TileAnim_Sets[mapHeaderArg] + n] & $3F) * $200 (DMA channel 7). RTS.
 TileGfx_LoadAnimatedTiles:
     sep #$30
     .a8
@@ -348,8 +353,9 @@ TileGfx_LoadAnimatedTiles:
     bcc @nextPage
     rts
 
-; Loads the map's 7 BG palettes (15 colours each, CC:8000 + ($1B & $7F) * 210) into
-; bgPaletteShadow from $0622.
+; Loads the map's BG palettes into bgPaletteShadow: row 0 cleared, rows 1-7 colours 1-15 from CC:8000 +
+; (mapHeaderByte1 & $7F) * 210. Then with mapChangeFlags bit 0 row 0 colours 1-15 come from
+; Pal_Bg3ExtraColours; otherwise, when lastDoor is non-zero, row 0 colours 2-3 from Pal_HudColours. RTS.
 Map_LoadBgPalettes:
     sep #$30
     .a8
@@ -415,8 +421,8 @@ Map_LoadBgPalettes:
 @done:
     rts
 
-; Sets up BG3: clears its tilemap at VRAM $5800, loads its tiles (Bg3_LoadTiles),
-; and the extra tiles from C6:6C00 when $E8 bit 0 is set.
+; Sets up BG3: clears its tilemap ($800 words at VRAM $5800, fixed-source DMA of vramFillValue), loads its
+; tiles (Bg3_LoadTiles), and with mapChangeFlags bit 0 also Gfx_Bg3ExtraTiles ($800 bytes) to VRAM $4900. RTS.
 Map_InitBg3:
     sep #$30
     .a8
@@ -466,7 +472,8 @@ Map_InitBg3:
     stx a:MDMAEN
     rts
 
-; Loads object tiles from D1:F5B0 to VRAM $6000, adding mirrored copies.
+; Loads 10 one-plane tiles from Gfx_MirroredObjectTiles to VRAM $6000 + n * $10 as 4bpp (the other planes
+; zero), each with an upside-down copy (rows reversed) $100 words higher. RTS.
 Obj_LoadMirroredTiles:
     sep #$30
     .a8
@@ -526,7 +533,10 @@ Obj_LoadMirroredTiles:
     bcc @nextTile
     rts
 
-; Loads the BG3 tiles (D2:7F00 to VRAM $4000, D2:7E70 to 7F:FF10).
+; Loads the BG3 tiles: first clears $40 words at VRAM $4000 (re-running channel 7 as Map_InitBg3 left it:
+; fixed source, so it must run right after that clear), then Gfx_Bg3Tiles ($300 bytes) from $4040, then expands
+; 8 blocks of 16 bytes of Gfx_Bg3ShiftTiles through stampTable+16 (7F:FF10) with Bg3_ExpandShiftedTiles;
+; DB = $7F during that. RTS.
 Bg3_LoadTiles:
     sep #$10
     .i8
@@ -580,7 +590,10 @@ Bg3_LoadTiles:
     plb
     rts
 
-; Expands BG3 tiles into shifted copies.
+; Expands one 16-byte BG3 block (at stampTable+$10) into 9 blocks and DMAs them ($90 bytes from stampTable)
+; to VRAM at the current address: a copy rotated left by one bit at +$00, the source at +$10, then 7 blocks
+; each shifted right (arithmetic) one more bit at +$20..+$80. Needs DB = $7F and channel 7 as Bg3_LoadTiles
+; leaves it (bank $7F, high byte $FF, VRAM target). RTS.
 Bg3_ExpandShiftedTiles:
     sep #$20
     .a8
@@ -605,7 +618,8 @@ Bg3_ExpandShiftedTiles:
     sta f:MDMAEN
     rts
 
-; Rotates a run of bytes left by one bit.
+; Rotates bytes left by one bit (bit 7 into bit 0) from stampTable+X to stampTable+Y, until Y reaches a
+; multiple of 16. In: X = source offset, Y = destination offset, DB = $7F, 8-bit A/index. RTS.
 Gfx_RotateBytesLeft:
     lda a:.loword(stampTable),x
     sta z:rotatedByte
@@ -620,7 +634,8 @@ Gfx_RotateBytesLeft:
     bne Gfx_RotateBytesLeft
     rts
 
-; Shifts a run of bytes right by one bit, keeping the sign.
+; Shifts bytes right by one bit, keeping the sign, from stampTable+X to stampTable+Y, until Y reaches a
+; multiple of 16. In: X, Y, DB = $7F, 8-bit A/index. Out: X/Y advanced (repeated calls chain the blocks). RTS.
 Gfx_ShiftBytesRightSigned:
     lda a:.loword(stampTable),x
     .a8
@@ -634,7 +649,9 @@ Gfx_ShiftBytesRightSigned:
     bne Gfx_ShiftBytesRightSigned
     rts
 
-; Loads the world-map graphics: mode 7 tiles, sprites, palette.
+; Loads the world-map graphics: Mode 7 tiles (World_ExpandMode7Tiles, which also reads VRAM back), sprite
+; tiles, palette, World_LoadMarkerGraphics, uploads the palettes (Palette_Upload) and loads the BG tiles and
+; fills (World_LoadTiles). RTL.
 World_LoadGraphics:
     jsr World_ExpandMode7Tiles
     jsr World_LoadSpriteTiles
@@ -644,7 +661,9 @@ World_LoadGraphics:
     jsr World_LoadTiles
     rtl
 
-; Expands the 4-bit world-map tiles to mode 7 (8-bit) format.
+; Writes the 256 Mode 7 tiles to VRAM high bytes from word 0: 2 pixels per byte of C6:0000-C6:1FFF (low
+; nibble first), each ORed with its tile's colour base from WorldMap_TileHighNibbles (unpacked first into a
+; 256-byte table in bgPaletteShadow, used as scratch). Tail-jumps to World_ReadBackVram.
 World_ExpandMode7Tiles:
     sep #$30
     .a8
@@ -709,7 +728,9 @@ World_ExpandMode7Tiles:
     bcc @pixelLoop
     jmp World_ReadBackVram
 
-; Loads the world-map sprite tiles (DMA set-up from World_SpriteDmaParams).
+; Loads the world-map sprite tiles: OBSEL = 3; when drawnX2 is non-zero and flightMode's low nibble is 0
+; it tail-jumps to World_LoadPartySpriteTiles, otherwise one DMA set up from World_SpriteDmaParams (7 bytes
+; into channel 7) to VRAM $6000. RTS.
 World_LoadSpriteTiles:
     sep #$30
     .a8
@@ -749,7 +770,10 @@ World_LoadPaletteFar:
     jsr World_LoadPalette
     rtl
 
-; Loads the world-map palettes into the palette shadows and uploads them.
+; Loads the world-map palette: 15 colours a row for rows 0-14 from Pal_World (Pal_WorldAlt when
+; screenEffects bit 6) into bgPaletteShadow, the same with the low 5 bits (red) cleared into bgPaletteCopy;
+; colour 0 = 0. Clears frameCounter bits 6-8; with drawnX2 set and flightMode low nibble 0 also
+; World_LoadPartyPalettes. Does not upload (Palette_Upload does). DB = $7E inside. RTS.
 World_LoadPalette:
     sep #$20
     .a8
@@ -824,7 +848,9 @@ Palette_Upload:
     stx a:MDMAEN
     rts
 
-; Loads the world-map tiles and fills the VRAM areas in World_VramFills.
+; Loads the world-map BG data: clears VRAM $5000 ($800 words), then fills the high bytes of the VRAM ranges in
+; World_VramFills (6 entries: fill byte, VRAM address, byte count), then Gfx_WorldBgTiles ($1000 bytes) to
+; VRAM $4000 (Dma_StartChannel7). RTS.
 World_LoadTiles:
     rep #$20
     .a16
@@ -879,7 +905,8 @@ World_LoadTiles:
     jsr Dma_StartChannel7
     rts
 
-; Starts the DMA set up on channel 7.
+; Starts a DMA on channel 7. In: A (16-bit) = DMAP7/BBAD7 word, X = source offset, Y = byte count; A1B7 and
+; VMADD set by the caller. Returns with 8-bit A. RTS.
 Dma_StartChannel7:
     sta a:DMAP7
     stx a:A1TL7
@@ -899,10 +926,10 @@ World_VramFills:
     .byte $08, $E0, $5C, $00, $01
     .byte $04, $60, $5D, $80, $01
 
-; Reads VRAM back into WRAM for the world map: $2C00 (4 KB, high bytes) to 7E:F000, the two
-; $400-byte tile-number blocks at VRAM $2800 / $3C00 to arrivalTiles (7E:E800) and arrivalTilesShown
-; (7E:EC00), order swapped by screenEffects bit 7; patches them (World_SyncArrivalBottomRows), then writes 7E:EC00
-; back to VRAM $2800 (high bytes). Entered with jmp from World_ExpandMode7Tiles.
+; Reads VRAM high bytes (Mode 7 character pixels) back into WRAM for the world map: $1000 bytes from word
+; $2C00 to 7E:F000, and $400 bytes each from $3C00 / $2800 to arrivalTiles and arrivalTilesShown (order swapped
+; when screenEffects bit 7); patches them (World_SyncArrivalBottomRows), then writes arrivalTilesShown back to
+; the high bytes at $2800. Entered with jmp from World_ExpandMode7Tiles. RTS.
 World_ReadBackVram:
     sep #$30
     .a8
@@ -977,9 +1004,9 @@ World_ReadBackVram:
     sta a:MDMAEN
     rts
 
-; By flightMode ($E3): $80 / $40 copy the last 64 bytes (two tile rows) of arrivalTiles to
-; arrivalTilesShown, $02 copies them back, $84 swaps them; other values do nothing. Called by
-; World_ReadBackVram before 7E:EC00 is written back.
+; By flightMode: $80 / $40 copy the last 64 bytes of arrivalTiles to arrivalTilesShown, $02 copies them back,
+; $84 swaps them; other values do nothing. Called by World_ReadBackVram before arrivalTilesShown is written
+; back. RTS.
 World_SyncArrivalBottomRows:
     lda z:flightMode
     .a8
@@ -997,8 +1024,8 @@ World_SyncArrivalBottomRows:
     .i16
     ldx #$003E
 @copyForwardLoop:
-    lda f:actors+$A00+Actor::weaponLevels,x
-    sta f:actors+$E00+Actor::weaponLevels,x
+    lda f:arrivalTiles+$3C0,x
+    sta f:arrivalTilesShown+$3C0,x
     dex
     dex
     bpl @copyForwardLoop
@@ -1008,8 +1035,8 @@ World_SyncArrivalBottomRows:
     rep #$30
     ldx #$003E
 @copyBackLoop:
-    lda f:actors+$E00+Actor::weaponLevels,x
-    sta f:actors+$A00+Actor::weaponLevels,x
+    lda f:arrivalTilesShown+$3C0,x
+    sta f:arrivalTiles+$3C0,x
     dex
     dex
     bpl @copyBackLoop
@@ -1018,18 +1045,19 @@ World_SyncArrivalBottomRows:
     rep #$30
     ldx #$003E
 @swapLoop:
-    lda f:actors+$E00+Actor::weaponLevels,x
+    lda f:arrivalTilesShown+$3C0,x
     pha
-    lda f:actors+$A00+Actor::weaponLevels,x
-    sta f:actors+$E00+Actor::weaponLevels,x
+    lda f:arrivalTiles+$3C0,x
+    sta f:arrivalTilesShown+$3C0,x
     pla
-    sta f:actors+$A00+Actor::weaponLevels,x
+    sta f:arrivalTiles+$3C0,x
     dex
     dex
     bpl @swapLoop
     rts
 
-; Far entry of World_LoadPartySpriteTilesBody.
+; Runs World_LoadPartySpriteTilesBody with DB = $7E (not a far entry: reached by jmp from
+; World_LoadSpriteTiles, returns with RTS).
 World_LoadPartySpriteTiles:
     sep #$20
     .a8
@@ -1041,7 +1069,9 @@ World_LoadPartySpriteTiles:
     plb
     rts
 
-; Loads the sprite tiles of the three characters for the world map.
+; Loads the sprite tiles of the three characters for the world map: animStep = $86 + 4 * ((frameCounter & 15)
+; mod 3), the next character 4 further (mod 12), frameTile $3A00 / $3C08 / $3E20, framePieceOffset = 0, then
+; 4 rounds of Actor_LoadAnimFrameTiles on each character. RTS.
 World_LoadPartySpriteTilesBody:
     rep #$10
     .i16
@@ -1105,15 +1135,16 @@ World_LoadPartySpriteTilesBody:
     bne @frameLoop
     rts
 
-; Loads the tiles of the actor's next animation frame: frame id from
-; animListPtr[animStep], frame pointer from typeRecord+2 in frameBank.
-; In: X = actor.
+; Loads the tiles of the actor's next animation frame: frame id = high byte of the word at D1:(animListPtr +
+; 2 * animStep), frameFlip = its low byte & $C0; frame pointer = frameBank:(typeRecord+2 + 2 * id), parsed
+; by Sprite_ParseFrameFar (spriteActor = X) and DMAed (Actor_DmaFrameTiles). Then animStep++, frameTile += $28
+; (+$10 more when that sets bit 4). Also sets Actor +$6F = $0E and clears +$8E. In: X = actor. RTS.
 Actor_LoadAnimFrameTiles:
     sep #$20
     .a8
     lda #$0E
     sta a:.loword(actors+111),x
-    stz a:.loword(actors+142),x
+    stz a:.loword(actors+Actor::groundAttr),x
     lda #$D1
     sta z:animStepFramePtr+2
     lda a:.loword(actors+Actor::animStep),x
@@ -1163,7 +1194,9 @@ Actor_LoadAnimFrameTiles:
     sta a:.loword(actors+Actor::frameTile),x
     rts
 
-; DMAs the frame's tile rows to the actor's VRAM slot.
+; DMAs the parsed frame's tile rows of spriteActor to VRAM $6000 + (frameTile & $1FF) * 16 and the next
+; row $100 words on (Dma_TileRowsTo8Channels twice; Y = Actor +$6E row list, +4 the second time), all 8
+; channels set to bank tileBank, DMAP $1801. DB = $00 inside. Tail-jumps to Actor_CopyFramePieces.
 Actor_DmaFrameTiles:
     rep #$30
     .a16
@@ -1219,7 +1252,9 @@ Actor_DmaFrameTiles:
     plb
     jmp Actor_CopyFramePieces
 
-; DMAs tile rows using up to 8 channels at once.
+; DMAs 8 tile rows of 32 bytes at once (channels 0-7, one each) to VRAM frameTileVramAddr onward: the
+; source offsets are the words at Y+0, +2, +8, +$0A, +$10, +$12, +$18, +$1A (read with DB = $00). Channel
+; banks and DMAP are set by the caller. In: Y = row list. Returns with 8-bit A. RTS.
 Dma_TileRowsTo8Channels:
     rep #$30
     .a16
@@ -1258,8 +1293,8 @@ Dma_TileRowsTo8Channels:
     rts
 
 ; Copies the 8 framePieces words of actor X (4 pieces) to worldPartyFramePieces + framePieceOffset,
-; after padding the pieces beyond framePieceCount (1-3) in the actor with $7F7F, and adds $10 to
-; framePieceOffset. X comes back + $10.
+; after padding the pieces beyond framePieceCount (0/1-3) in the actor with $7F7F, and adds $10 to
+; framePieceOffset. In: X = actor. X and Y come back + $10. RTS.
 Actor_CopyFramePieces:
     rep #$20
     .a16
@@ -1302,7 +1337,8 @@ Actor_CopyFramePieces:
     sta z:framePieceOffset
     rts
 
-; Loads the palettes of the three characters for the world map.
+; Loads the world-map palettes of the three characters: sprite palettes $80 / $81 / $82 into sprite rows 5 / 6
+; / 7 (offsets $A2 / $C2 / $E2); falls through into Palette_LoadSpriteRow for the last.
 World_LoadPartyPalettes:
     sep #$20
     .a8
@@ -1317,7 +1353,8 @@ World_LoadPartyPalettes:
     lda #$82
     ldy #$00E2
 
-; Loads one sprite palette row.
+; Loads 15 colours of sprite palette A (Pal_Sprites + A * 30) into spritePaletteShadow from offset Y.
+; In: A (8-bit) = palette id, Y = byte offset. X clobbered; returns with 8-bit A. RTS.
 Palette_LoadSpriteRow:
     sep #$20
     .a8
@@ -1343,7 +1380,8 @@ Palette_LoadSpriteRow:
     .a8
     rts
 
-; Wraps the party's X positions around the world map.
+; Moves the party $400 pixels left: character 0's xPos - $400 is stored in all three characters' xPos
+; (Field_ShiftPartyAndPanCamera). RTL.
 Party_WrapX:
     rep #$20
     .a16
@@ -1360,7 +1398,9 @@ Map_SetBgRegistersFar:
     jsr Map_SetBgRegisters
     rtl
 
-; Sets BGMODE, BG1SC-BG3SC (BG3 at $58 or $5C by $E8 bit 0) and BG12NBA for a map.
+; Sets the BG registers for a map: BGMODE 9 (mode 1, BG3 priority; bgModeShadow too), BG1SC $51, BG2SC
+; $39, BG3SC $58 ($5C with mapChangeFlags bit 0), BG4SC 0, BG12NBA 0, BG34NBA 4. When mapHeaderFlags bits
+; 3-7 are all set it switches to mode 7 with the identity matrix and enables interrupts (cli). RTS.
 Map_SetBgRegisters:
     sep #$30
     .a8
@@ -1438,7 +1478,11 @@ WorldMap_UploadCompassTiles:
     sta a:MDMAEN
     rtl
 
-; Builds oamBuffer for the world map.
+; Builds the world-map object sprites from OAM entry 64 on: unless partyScriptControl bit 7 or
+; autoFlightActive, for each of the 8 World_ObjectSpriteLists entries (lists in bank $01) whose bearing is
+; within -$80..$7F of flightHeading (wrapped at $400) it calls World_AddObjectSprites, then
+; WorldMap_DrawRoamingSprite; the rest of entries 64-83 are hidden (y = $E0). Clears oamHighBuffer bytes
+; 16-19 and worldOamClearedWord. RTL.
 World_BuildOam:
     rep #$30
     .a16
@@ -1448,7 +1492,7 @@ World_BuildOam:
     bmi @hideRest
     lda z:autoFlightActive
     bne @hideRest
-    stz z:ram_7E0010
+    stz z:worldOamClearedWord
     stz z:objectListOffset
     stz a:oamHighBuffer+16
     stz a:oamHighBuffer+18
@@ -1505,7 +1549,10 @@ World_BuildOam:
     bne @hideLoop
     rtl
 
-; Adds the sprites of the world-map objects (World_ObjectSpriteLists).
+; Adds one world-map object's sprites (3, or 4 when objectBearing bit 7) 8 pixels apart around screen x
+; $80 - 1.5 * the relative bearing, at y = $10; tile words follow in the list. Sprites 1-8 pixels off the
+; left edge get their x high bit in oamHighBuffer; those further off are skipped.
+; In: A = relative bearing, X = list offset (bank $01) at the bearing word, Y = OAM offset. Out: Y advanced. RTS.
 World_AddObjectSprites:
     inx
     inx
@@ -1610,7 +1657,9 @@ World_ObjectSpriteListData:
     .word $3102, $3103, $7104, $0300, $3104, $3103, $7104, $0380
     .word $3104, $3100, $3103, $7104
 
-; Restores the screen after a menu.
+; Restores the screen after a menu: with DB = $00, NMI off and forced blank, runs Screen_ReloadState, then
+; starts a fade-in (brightness 0, fadeTarget 15, delay 1, screenEffects bit 0) and NMITIMEN = $B1. Keeps
+; z:$1F (keptRingCameraShift) across the reload, which overwrites it. RTS.
 Screen_RestoreAfterMenu:
     sep #$20
     .a8
@@ -1621,7 +1670,7 @@ Screen_RestoreAfterMenu:
     stz a:NMITIMEN
     lda #$8F
     sta a:INIDISP
-    lda z:ram_7E001F
+    lda z:keptRingCameraShift
     pha
     jsr Screen_ReloadState
     rep #$20
@@ -1637,11 +1686,15 @@ Screen_RestoreAfterMenu:
     lda #$B1
     sta a:NMITIMEN
     pla
-    sta z:ram_7E001F
+    sta z:keptRingCameraShift
     plb
     rts
 
-; Reloads the screen state (graphics and registers).
+; Reloads the field screen after a menu: stops HDMA, rewrites the PPU registers from their shadows (MOSAIC, TM,
+; TS, CGADSUB, OBSEL, BG1 scroll low bytes), clears the windows and COLDATA, CGWSEL = 2, HTIME $B8, VTIME $C4,
+; clears flightMode's low nibble and mapChangeFlags, then Map_SetBgRegisters, Map_ReloadTileGraphics,
+; Map_DrawFirstScreenFar, Hud_RebuildFar, Setup_RunPhase2Far (objectSetupMode bit 7), and puts backdropColour
+; in colour 0 of bgPaletteShadow and bgPaletteCopy. RTS (the last byte of bank $C1).
 Screen_ReloadState:
     stz a:HDMAEN
     stz z:hdmaenShadow

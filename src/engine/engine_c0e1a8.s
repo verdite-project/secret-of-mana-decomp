@@ -12,7 +12,7 @@
 .export Party_LoadWeaponGraphics, Actor_LoadWeaponGraphics, Actor_LoadAttackRecordFar
 .export Sprite_ParseFrameFar, Party_UpdateFrame, Actor_StepPaletteCycle, Actor_StepPaletteCycle2
 
-; Clears object slots 3-11 (7E:E600-F7FF), entityTable (48 entries) and mapLoadClearedBlock, then
+; Clears object slots 3-11 (7E:E600-F7FF), entityTable (48 entries) and blankTileBlock, then
 ; gives each slot its +$6E word and frameTile. entityListPointer is read first into
 ; entityRecordPtr because it lies in slot 4's space. In mapEntityMode bit 7 only slots 3-5 are set
 ; (also effectStreamPtr and effectTileWord) and it jumps to Object_SetPaletteOffsets3To5; the
@@ -41,7 +41,7 @@ Object_ClearAll:
     bpl @clearEntities
     ldx #$003E
 @clearWords:
-    sta a:.loword(mapLoadClearedBlock),x
+    sta a:.loword(blankTileBlock),x
     dex
     dex
     bpl @clearWords
@@ -907,7 +907,7 @@ Object_DrawShadow:
     lda a:.loword(actors+Actor::typeRecord+4),x
     bpl @return
     stz z:shadowPriority
-    lda a:.loword(actors+142),x
+    lda a:.loword(actors+Actor::groundAttr),x
     beq @useOamPriority
     asl a
     asl a
@@ -2298,10 +2298,10 @@ Party_GatherToTrigger:
     sta a:.loword(actors+Actor::layerFlags)
     sta a:.loword(actors+1*.sizeof(Actor)+Actor::layerFlags)
     sta a:.loword(actors+2*.sizeof(Actor)+Actor::layerFlags)
-    lda a:.loword(actors+142),x
-    sta a:.loword(actors+142)
-    sta a:.loword(actors+654)
-    sta a:.loword(actors+1166)
+    lda a:.loword(actors+Actor::groundAttr),x
+    sta a:.loword(actors+Actor::groundAttr)
+    sta a:.loword(actors+$200+Actor::groundAttr)
+    sta a:.loword(actors+$400+Actor::groundAttr)
     lda z:mapChangeState
     bne @return
     rep #$20

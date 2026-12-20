@@ -835,7 +835,7 @@ Sprite_ParseFrame:
     sep #$20
     .a8
     stz z:pieceRaisePriority
-    lda a:.loword(actors+142),x
+    lda a:.loword(actors+Actor::groundAttr),x
     beq @flipAndHeight
     cmp #$04
     bcs @priorityFromValue
