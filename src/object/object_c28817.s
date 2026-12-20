@@ -1082,7 +1082,7 @@ sub_C290E4:
     sta a:$E459
     ldx z:$87
     lda #$07
-    sta a:$005A,x
+    sta a:oamHighIndex,x
     rep #$20
     .a16
     rts
@@ -1659,15 +1659,15 @@ sub_C295BD:
     .a16
     lda #$0003
     clc
-    adc a:$00BC,x
+    adc a:entityCount,x
     cmp #$0020
     bcc @loc_C295CE
     lda #$0020
 @loc_C295CE:
-    sta a:$00BC,x
+    sta a:entityCount,x
     lda a:bg2ScrollX,x
     clc
-    adc a:$00BC,x
+    adc a:entityCount,x
     sta a:bg2ScrollX,x
     lda a:bg2ScrollY,x
     bne @loc_C2961D
@@ -1682,11 +1682,11 @@ sub_C295BD:
     sta a:bg1ScrollX,x
     lda #$0003
     clc
-    adc a:$00BA,x
-    sta a:$00BA,x
+    adc a:leaderActor,x
+    sta a:leaderActor,x
     lda a:bg1ScrollY,x
     clc
-    adc a:$00BA,x
+    adc a:leaderActor,x
     cmp #$1000
     sta a:bg1ScrollY,x
     bcc @loc_C29646
@@ -1835,8 +1835,8 @@ sub_C296F8:
     stz a:bg2ScrollX,x
     stz a:bg2ScrollY,x
     stz a:mapHeaderFlags,x
-    stz a:$00BA,x
-    stz a:$00BC,x
+    stz a:leaderActor,x
+    stz a:entityCount,x
     .i16
     ldx #$0086
     ldy #$0004
@@ -2324,7 +2324,7 @@ sub_C29AAF:
     jsr sub_C29AD1
     jsr sub_C2993D
     lda a:bg2ScrollY,x
-    sta a:$00BC,x
+    sta a:entityCount,x
     jsr sub_C298F6
     ldx z:$87
     rts
@@ -2453,7 +2453,7 @@ sub_C29C55:
     .a16
     lda #.loword(sub_C29C93)
     sta a:tileAnimFlags,x
-    stz a:$00BA,x
+    stz a:leaderActor,x
     stz a:tsShadow,x
     lda #.loword(sub_C2993D)
     sta a:tileAnimFlags,x
@@ -2472,14 +2472,14 @@ sub_C29C74:
     ldx z:$87
     lda #.loword(sub_C29C93)
     sta a:tileAnimFlags,x
-    stz a:$00BA,x
+    stz a:leaderActor,x
     jsr sub_C29A74
 @loc_C29C92:
     rts
 
 sub_C29C93:
-    inc a:$00BA,x
-    lda a:$00BA,x
+    inc a:leaderActor,x
+    lda a:leaderActor,x
     .a16
     bit #$0001
     bne @loc_C29CB5
@@ -2600,14 +2600,14 @@ sub_C29D64:
     inc a
     inc a
     sta z:$95
-    lda a:$00BC,x
+    lda a:entityCount,x
     inc a
     cmp z:$95
     bcc @loc_C29D88
     lda a:bg2ScrollY,x
     dec a
 @loc_C29D88:
-    sta a:$00BC,x
+    sta a:entityCount,x
     .i16
     ldx #$000F
     jsr sub_C226F9
@@ -2641,7 +2641,7 @@ sub_C29DC6:
     ldx z:$87
     inc a:$0094,x
     stz a:tileAnimVram,x
-    stz a:$00BA,x
+    stz a:leaderActor,x
     stz a:tsShadow,x
     .a16
     lda #.loword(sub_C2993D)
@@ -2807,7 +2807,7 @@ sub_C29F0D:
     ldx z:$87
     inc a:$0094,x
     stz a:tileAnimVram,x
-    stz a:$00BA,x
+    stz a:leaderActor,x
     stz a:tsShadow,x
     .a16
     lda #.loword(sub_C2993D)
@@ -2823,7 +2823,7 @@ sub_C29F26:
     bne @loc_C29F3B
     jsr sub_C29FBD
     ldx z:$87
-    stz a:$00BA,x
+    stz a:leaderActor,x
     jsr sub_C29A74
 @loc_C29F3B:
     rts
@@ -2905,8 +2905,8 @@ sub_C29FBD:
     sep #$20
     .a8
     lda f:data_C205F0,x
-    ora a:$0059,y
-    sta a:$0059,y
+    ora a:oamHighBit,y
+    sta a:oamHighBit,y
     rep #$20
     .a16
     ldx z:$87
@@ -2920,14 +2920,14 @@ sub_C29FBD:
     sep #$20
     .a8
     lda f:data_C205F0,x
-    ora a:$005A,y
-    sta a:$005A,y
+    ora a:oamHighIndex,y
+    sta a:oamHighIndex,y
     rep #$20
     .a16
     rts
 
 sub_C29FF8:
-    sta a:$005A,y
+    sta a:oamHighIndex,y
     rep #$20
     .a16
     rts

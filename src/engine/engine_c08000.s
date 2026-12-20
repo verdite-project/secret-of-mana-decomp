@@ -44,8 +44,8 @@ Field_StartFromFileSelect:
     .a8
     pha
     plb
-    jsl sub_C2B5E7
-    jsl sub_C2AA17
+    jsl Ppu_ResetRegisters
+    jsl Field_ResetState
     rep #$30
     .a16
     pla
@@ -66,7 +66,7 @@ Field_StartFromFileSelect:
 ; pads, view fade, spin/sound; sets nmiRequest = $81 and waits for the NMI to
 ; clear bit 0. Does not return: leaves by jmp to the field (Field_RestartMainLoop).
 WorldMap_Run:
-    jsl sub_C2B0D7
+    jsl WorldMap_OrbitRoamingSprite
 
 WorldMap_Restart:
     rep #$10
@@ -552,7 +552,7 @@ WorldMap_Init:
     jsr WorldMap_StartAutoFlightIfPending
     jsr WorldMap_InitSkyColumns
     jsr WorldMap_InitDisplay
-    jsl sub_C2AF7D
+    jsl WorldMap_BuildHorizonHdma
     jsl World_LoadGraphics
     jsr WorldMap_DrawInitialView
     jsr WorldMap_InitFlammieSprite
@@ -563,7 +563,7 @@ WorldMap_Init:
     ldx #$0F00
     ldy #$0401
     jsr Fade_Start
-    jsl sub_C2A914
+    jsl WorldMap_PlayMusic
     rts
 
 ; Copies the two jml instructions at WorldMap_NmiTrampoline to nmiVector ($0100)
@@ -612,7 +612,7 @@ WorldMap_InitDisplay:
     stx a:COLDATA
     ldx #$02
     stx a:TS
-    jsl sub_C2ADAA
+    jsl WorldMap_InitHdma
     lda #$0000
     sta a:$1100
     sta a:$1200
@@ -1298,7 +1298,7 @@ WorldMap_HandleButtons:
     trb z:controllerNewButtons
     beq WorldMap_HandleButtonsReturn
     jsr Globe_Show
-    jsl sub_C2B091
+    jsl WorldMap_PushRoamingSprite
     jmp WorldMap_Restart
 
 sub_C087A0:

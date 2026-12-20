@@ -969,7 +969,7 @@ Event_OpHoldParty:
     .a8
     lda #$80
     tsb z:partyScriptControl
-    jsl sub_C2B053
+    jsl Party_StopIfIdle
     bcc Event_YieldNext
     rts
 
@@ -1027,10 +1027,10 @@ Event_RefreshObject:
     lda a:.loword(actors),x
     beq @loc_C1EA94
     ldy a:.loword(actors+52),x
-    jsl sub_C2C757
+    jsl Object_CheckFlagCondition
     bcs @loc_C1EA98
 @loc_C1EA94:
-    jsl sub_C0E00C
+    jsl Object_Remove
 @loc_C1EA98:
     rts
 
@@ -1354,7 +1354,7 @@ Event_OpIncFlag:
     .a16
     inc z:eventScriptPtr
     inc z:eventScriptPtr
-    jsl sub_C2C976
+    jsl IrisEffect_Run
     jmp Hud_RebuildSynced
 
 ; Opcode $2A: decrements the 4-bit value of event flag n (stops at 0).
@@ -1514,7 +1514,7 @@ sub_C1ED35:
     lda #$60
 @loc_C1ED8B:
     pha
-    jsl sub_C2C806
+    jsl Palette_SaveForFade
     pla
     sta z:paletteAltSource
     rep #$20
@@ -1523,7 +1523,7 @@ sub_C1ED35:
     ldy #$02
     lda [eventScriptPtr],y
     sta a:fadeTargetColour
-    stz a:$010A
+    stz a:tintColour
     lda z:eventScriptPtr
     clc
     adc #$0004
@@ -2502,7 +2502,7 @@ Event_WaitMovesDone:
     bit z:mapEntityMode
     bpl @loc_C1F35B
     ldx #$0A00
-    bit z:$5C
+    bit z:objectSetupMode
     bpl @loc_C1F35B
     ldx #$0400
 @loc_C1F35B:
@@ -2583,15 +2583,15 @@ data_C1F3C9:
 
 ; After a shop menu opened by a script: C0:E351, C2:AB30.
 Event_EndShopMenu:
-    jsl sub_C0E351
-    jsl sub_C2AB30
+    jsl Oam_ClearFar
+    jsl Palette_RestoreSprites
     rts
 
 ; Before a shop menu opened by a script: C0:E328, C1:CB88. Keeps X and Y.
 Event_BeginShopMenu:
     phy
     phx
-    jsl sub_C0E328
+    jsl Oam_RedrawObjectsForMenuFar
     rep #$30
     .a16
     .i16

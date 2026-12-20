@@ -28,7 +28,7 @@ Field_UpdateMapChange:
     lda z:joypadHeld
     eor #$10
     bne @loc_C0B518
-    jsl sub_C2CFB8
+    jsl Field_FlashMarkerTiles
     sep #$20
 @loc_C0B516:
     stz z:$2B
@@ -399,7 +399,7 @@ Field_PadToActor:
 ; Action buttons of each controller's character: C0:B330 / C0:B21C per button,
 ; B (bit 3 of controllerNewButtons) interacts through Field_TryTalk.
 Field_HandleActionButtons:
-    jsl sub_C2B665
+    jsl Party_HandleDashInput
     lda z:partyScriptControl
     beq @loc_C0B7A2
     rts
@@ -519,7 +519,7 @@ Field_TryTalk:
     bit z:mapEntityMode
     bpl @loc_C0B87E
     ldy #$0A00
-    bit z:$5C
+    bit z:objectSetupMode
     bpl @loc_C0B87E
     ldy #$0800
 @loc_C0B87E:
@@ -1054,13 +1054,13 @@ Map_Load:
     jsr Map_InstallInterruptVectors
     jsr Map_LoadHeader
     jsr Map_BuildLayers
-    jsl sub_C2AA5C
+    jsl Map_ApplyDisplaySettingsFar
     jsl Map_SetBgRegistersFar
-    jsl sub_C2A6C5
+    jsl Map_ApplyScrollPresetFar
     jsl Party_InitForMap
-    jsr sub_C0DCDC
+    jsr Entity_LoadList
     jsl Hud_RebuildFar
-    jsr sub_C0E355
+    jsr Oam_Clear
     rep #$10
     .i16
     ldx #$0200
@@ -1094,7 +1094,7 @@ Map_Load:
     lda a:lastDoor
     ora a:lastDoor+1
     bne @loc_C0BC80
-    jsl sub_C2CEC1
+    jsl SplitScreen_Setup
 @loc_C0BC80:
     jsl sub_C00060
     rts
@@ -1166,8 +1166,8 @@ Oam_BeginFrame:
     .a16
     .i16
     lda #$0001
-    sta z:$59
-    stz z:$5A
+    sta z:oamHighBit
+    stz z:oamHighIndex
     stz z:oamIndex
     stz z:oamIndex+1
     ldx #$0200
@@ -1422,22 +1422,22 @@ Controller_ReassignCharacter:
     pha
     plb
     lda #$00
-    jsl sub_C2B59D
+    jsl Controller_CanTakeCharacter
     bcc @loc_C0BE75
     lda #$02
-    jsl sub_C2B59D
+    jsl Controller_CanTakeCharacter
     bcc @loc_C0BE71
     lda #$04
-    jsl sub_C2B59D
+    jsl Controller_CanTakeCharacter
     bcc @loc_C0BE6D
     lda #$00
-    jsl sub_C2B5C9
+    jsl Controller_CanKeepCharacter
     bcc @loc_C0BE75
     lda #$02
-    jsl sub_C2B5C9
+    jsl Controller_CanKeepCharacter
     bcc @loc_C0BE71
     lda #$04
-    jsl sub_C2B5C9
+    jsl Controller_CanKeepCharacter
     bcc @loc_C0BE6D
     plb
     rts
@@ -1554,13 +1554,13 @@ Field_OpenRingMenu:
     bne @loc_C0BF15
     clc
     jsr RingMenu_ScrollCamera
-    jsr sub_C0E32C
+    jsr Oam_RedrawObjectsForMenu
     rep #$10
     .i16
     ply
     plx
     jsl Menu_CallAndApply
-    jsr sub_C0E355
+    jsr Oam_Clear
     sep #$20
     lda #$04
     bit z:mapChangeFlags
@@ -1723,7 +1723,7 @@ Camera_StepAndRedraw:
     jsr Camera_Move
     jsr Map_UpdateScrollRequests
     jsr Oam_BeginFrame
-    jsr sub_C0E38E
+    jsr Object_DrawAll
     jsr Oam_HideUnused
     jsr Oam_BeginFrame
     sep #$20
@@ -1761,7 +1761,7 @@ sub_C0C059:
     jsr Camera_Move
     jsr Map_UpdateScrollRequests
     jsr Oam_BeginFrame
-    jsr sub_C0E38E
+    jsr Object_DrawAll
     jsr Oam_HideUnused
     sep #$20
     lda #$08
@@ -2303,12 +2303,12 @@ Map_LoadHeader:
     ldy #$01
     lda [$1D],y
     sta z:$1C
-    jsl sub_C2BC7E
+    jsl PaletteAnim_Setup
     sep #$30
     ldy #$02
     lda [$1D],y
     sta z:$1C
-    jsl sub_C2A000
+    jsl Tileset_Load
     sep #$30
     ldy #$03
     lda [$1D],y
@@ -2316,7 +2316,7 @@ Map_LoadHeader:
     sep #$30
     ldy #$04
     lda [$1D],y
-    jsl sub_C2AB03
+    jsl Map_SetHeaderByte4
     sep #$30
     ldy #$05
     lda [$1D],y
@@ -2340,14 +2340,14 @@ Map_LoadHeader:
     lda z:$1D
     clc
     adc #$0008
-    sta f:actors+2050
+    sta f:entityListPointer
     lda z:$1F
-    sta f:actors+2052
+    sta f:entityListPointer+2
     pla
     sec
-    sbc f:actors+2050
+    sbc f:entityListPointer
     lsr a
     lsr a
     lsr a
-    sta f:actors+2048
+    sta f:entityListCount
     rts

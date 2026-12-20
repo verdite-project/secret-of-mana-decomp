@@ -197,14 +197,14 @@ sub_C27938:
     cmp a:$007E,x
     beq @loc_C279B7
 @loc_C2797B:
-    lda a:$00BA,x
+    lda a:leaderActor,x
     sta a:bg2ScrollY,x
-    lda a:$00BC,x
+    lda a:entityCount,x
     sta a:mapHeaderFlags,x
     lda a:$00BE,x
-    sta a:$00BA,x
+    sta a:leaderActor,x
     lda a:row1Vram,x
-    sta a:$00BC,x
+    sta a:entityCount,x
     lda a:column1Vram,x
     sta a:$00BE,x
     lda a:$007A,x
@@ -1417,7 +1417,7 @@ sub_C282C0:
     ldx z:$87
     sep #$20
     .a8
-    stz a:$005A,x
+    stz a:oamHighIndex,x
     rep #$20
     .a16
     lda a:bg1ScrollX,x
@@ -1954,7 +1954,7 @@ sub_C286E4:
     ldx z:$87
     sep #$20
     .a8
-    stz a:$005A,x
+    stz a:oamHighIndex,x
     rep #$20
     .a16
     lda a:bg1ScrollX,x

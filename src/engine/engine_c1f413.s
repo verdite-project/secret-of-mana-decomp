@@ -639,7 +639,7 @@ World_LoadGraphics:
     jsr World_ExpandMode7Tiles
     jsr World_LoadSpriteTiles
     jsr World_LoadPalette
-    jsl sub_C2B75E
+    jsl World_LoadMarkerGraphics
     jsr Palette_Upload
     jsr World_LoadTiles
     rtl
@@ -1145,7 +1145,7 @@ Actor_LoadAnimFrameTiles:
     sta z:$00
     lda [$00]
     stx z:$14
-    jsl sub_C0EB02
+    jsl Sprite_ParseFrameFar
     jsr Actor_DmaFrameTiles
     sep #$20
     .a8
@@ -1481,7 +1481,7 @@ World_BuildOam:
     stx z:$12
     cpx #$0010
     bcc @loc_C1FDFD
-    jsl sub_C2B10A
+    jsl WorldMap_DrawRoamingSprite
 @loc_C1FE3D:
     rep #$20
     tya

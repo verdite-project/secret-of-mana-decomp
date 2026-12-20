@@ -870,7 +870,7 @@ Ai_RunAndApplyAction:
     cmp #$07
     bcc @loc_C1D97F
     bne @loc_C1D97E
-    jml sub_C2B01E
+    jml Actor_ResetAttackCharge
 @loc_C1D97E:
     rtl
 @loc_C1D97F:
@@ -907,16 +907,16 @@ Ai_RunAndApplyAction:
 @loc_C1D9C3:
     rtl
 @loc_C1D9C4:
-    jsl sub_C2A360
+    jsl Object_FindFreeOrOffscreenSlot
     bcc @loc_C1D9C3
     phx
-    jsl sub_C2A39F
-    jsl sub_C0E1A2
+    jsl Object_CloneActor
+    jsl Party_SetPaletteOffsetsFar
     jsr Actor_LoadPalette
     sep #$20
     lda #$01
     sta a:$E032,x
-    jsl sub_C0E034
+    jsl Object_InitMonsterFar
     plx
     rtl
 @loc_C1D9E3:
@@ -972,10 +972,10 @@ Ai_RunAndApplyAction:
 @loc_C1DA53:
     rtl
 @loc_C1DA54:
-    jsl sub_C2A360
+    jsl Object_FindFreeOrOffscreenSlot
     bcc @loc_C1DA53
     phx
-    jsl sub_C2A39F
+    jsl Object_CloneActor
     sep #$20
     lda a:.loword(actors+Actor::aiActionArgs),x
     sta a:$E03D,x
@@ -985,9 +985,9 @@ Ai_RunAndApplyAction:
     sta a:$E000,x
     lda #$00
     sta a:$E043,x
-    jsl sub_C0E1A2
+    jsl Party_SetPaletteOffsetsFar
     jsr Object_LoadTypeRecord
-    jsl sub_C0DF51
+    jsl Object_InitPaletteAndMonsterFar
     plx
     rtl
 @loc_C1DA84:
@@ -999,7 +999,7 @@ Ai_RunAndApplyAction:
     lda #$01
     sta a:$E032,x
     jsr Object_LoadTypeRecord
-    jsl sub_C0DF51
+    jsl Object_InitPaletteAndMonsterFar
     sep #$20
     lda #$FF
     sta a:$E030,x
@@ -1166,7 +1166,7 @@ sub_C1DBAE:
     bne @loc_C1DBC5
     stz a:$E069,x
     stz a:$E104,x
-    jsl sub_C0E9F4
+    jsl Actor_LoadWeaponGraphicsFar
 @loc_C1DBC5:
     rts
 
@@ -1277,14 +1277,14 @@ sub_C1DC48:
     jsr Item_LoadEffectTiles
     ply
     plx
-    jsl sub_C2B49C
+    jsl Item_BeginUseEffect
     jmp Actor_LoadEffectColorSet
 
 ; Places the party when a map is entered (from C0:BC20): positions the three
 ; characters at the entrance, loads their type records and palettes, reads the
 ; ground under them and starts the walk-in.
 Party_InitForMap:
-    jsl sub_C2AEF4
+    jsl AnimScript_LoadSpeedTable
     sep #$20
     .a8
     phb
@@ -1869,7 +1869,7 @@ Actor_LoadPalette:
 Party_InitCharacter:
     jsr Actor_LoadPalette
     jsr Object_LoadTypeRecord
-    jsl sub_C2A2E8
+    jsl Actor_ClearMotionState
     sep #$20
     .a8
     stz a:$E02F,x

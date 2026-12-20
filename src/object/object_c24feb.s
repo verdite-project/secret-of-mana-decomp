@@ -434,8 +434,8 @@ sub_C252F0:
     sep #$20
     .a8
     lda f:data_C205F0,x
-    ora a:$0059,y
-    sta a:$0059,y
+    ora a:oamHighBit,y
+    sta a:oamHighBit,y
     rep #$20
     .a16
     ldx z:$87
@@ -454,8 +454,8 @@ sub_C252F0:
     sep #$20
     .a8
     lda f:data_C205F0,x
-    ora a:$005A,y
-    sta a:$005A,y
+    ora a:oamHighIndex,y
+    sta a:oamHighIndex,y
     rep #$20
     .a16
     ldx z:$87
@@ -1255,8 +1255,8 @@ sub_C25951:
     cmp a:$0182,x
     bcc @loc_C259A6
     jsr sub_C25920
-    lda a:$00BA,x
-    sta a:$00BC,x
+    lda a:leaderActor,x
+    sta a:entityCount,x
     ldx z:$87
     lda a:cameraX1+1,x
     asl a
@@ -1333,12 +1333,12 @@ data_C259E9:
 sub_C259F7:
     stz a:$009E,x
     stz a:pendingRowOffset,x
-    stz a:$00BC,x
+    stz a:entityCount,x
     stz a:$00BE,x
     stz a:layer1PixelWidth,x
     stz a:layer1PixelHeight,x
     stz a:mapHeaderFlags,x
-    stz a:$00BA,x
+    stz a:leaderActor,x
     stz a:bg2ScrollY,x
     .a16
     lda #$0001
@@ -1510,7 +1510,7 @@ sub_C25B10:
     bne @loc_C25B54
     jsr sub_C25DEF
     lda a:row1Vram,x
-    sta a:$00BC,x
+    sta a:entityCount,x
     lda a:column1Vram,x
     sta a:$00BE,x
 @loc_C25B54:
@@ -1565,7 +1565,7 @@ sub_C25B86:
     clc
     adc a:$002B,x
     sta z:$56
-    lda a:$00BA,x
+    lda a:leaderActor,x
     php
     xba
     and #$00FF
@@ -1592,7 +1592,7 @@ sub_C25B86:
     inc a
     asl a
     asl a
-    sta a:$00BC,x
+    sta a:entityCount,x
     lda z:$02
     jsr sub_C22A60
     ldx z:$87
@@ -1652,7 +1652,7 @@ sub_C25C0B:
     jsr sub_C25E8C
     stz a:column1Vram,x
     stz a:row1Vram,x
-    stz a:$00BC,x
+    stz a:entityCount,x
     stz a:$00BE,x
     lda #.loword(sub_C25C61)
     sta a:drawnY2,x
@@ -1698,10 +1698,10 @@ sub_C25C80:
     jsr sub_C25EC3
     jsr sub_C25EC3
     jsr sub_C25EC3
-    sta a:$00BC,x
+    sta a:entityCount,x
     lda z:$00
     sec
-    sbc a:$00BA,x
+    sbc a:leaderActor,x
     jsr sub_C25EC3
     jsr sub_C25EC3
     jsr sub_C25EC3
@@ -1752,7 +1752,7 @@ sub_C25CF1:
     .i16
     ldy #$0002
 @loc_C25D0C:
-    lda a:$00BC,x
+    lda a:entityCount,x
     clc
     adc a:mapHeaderFlags,x
     sta z:$00
@@ -1779,17 +1779,17 @@ sub_C25D2D:
 @loc_C25D32:
     lda a:row1Vram,x
     sec
-    sbc a:$00BC,x
+    sbc a:entityCount,x
     jsr sub_C25EC3
     jsr sub_C25EC3
     jsr sub_C25EC3
     jsr sub_C25EC3
     jsr sub_C25EC3
     sta z:$00
-    lda a:$00BC,x
+    lda a:entityCount,x
     clc
     adc z:$00
-    sta a:$00BC,x
+    sta a:entityCount,x
     inx
     inx
     dey
@@ -1838,7 +1838,7 @@ sub_C25D87:
     clc
     adc a:$002B,x
     sta a:$002B,x
-    lda a:$00BA,x
+    lda a:leaderActor,x
     php
     xba
     and #$00FF
@@ -1887,7 +1887,7 @@ sub_C25DEF:
     sta z:$4E
     lda a:mapHeaderFlags,y
     sta z:$56
-    lda a:$00BA,y
+    lda a:leaderActor,y
     sta z:$5E
     jsr sub_C22E77
     asl a
@@ -1930,7 +1930,7 @@ sub_C25E5D:
     .a8
     lda a:layer2Present,x
     sta a:layer1PixelWidth,x
-    lda a:$00BB,x
+    lda a:leaderActor+1,x
     sta a:layer1PixelWidth+1,x
     lda #$10
     sta a:layer1PixelHeight,x
@@ -2008,7 +2008,7 @@ sub_C25EC9:
     sta z:$08
     lda a:mapHeaderFlags,x
     sta z:$00
-    lda a:$00BA,x
+    lda a:leaderActor,x
     sta z:$02
     stz z:$0A
     bra @loc_C25F03
@@ -2141,7 +2141,7 @@ sub_C25F60:
     sec
     sbc #$10
     sta a:$0000,x
-    lda a:$00BB,y
+    lda a:leaderActor+1,y
     sec
     sbc #$10
     sta a:$0001,x

@@ -1541,16 +1541,16 @@ sub_7E88E7:
     lda #$78
     sta a:fieldFramePhase
     lda #$1F
-    sta a:$0059
+    sta a:oamHighBit
     lda #$38
-    sta a:$005C
+    sta a:objectSetupMode
     lda #$01
     sta a:shakeOffsetY
     stz a:$0062
     rep #$20
     .a16
     stz a:$0057
-    stz a:$005A
+    stz a:oamHighIndex
     stz a:$005D
     stz a:$0060
     lda #$0005

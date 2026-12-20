@@ -20,7 +20,7 @@
                          .res 3
     animScriptPos        .res 2
     animScriptStart      .res 2
-                         .res 2
+    chargeGauge          .res 2
     actionKind           .res 1
                          .res 3
     screenX              .res 2
@@ -44,7 +44,8 @@
                          .res 1
     entityFlags          .res 1
     height               .res 1
-                         .res 5
+                         .res 4
+    returnTileFlag       .res 1
     triggerTile          .res 1
     groundTile           .res 1
                          .res 2
@@ -73,7 +74,8 @@
     shadowSize           .res 1
                          .res 1
     oamAttr              .res 1
-                         .res 108
+    heldControllerMask   .res 1
+                         .res 107
     paletteOffset        .res 2
     colorSetOffset       .res 2
     effectScriptPtr      .res 2

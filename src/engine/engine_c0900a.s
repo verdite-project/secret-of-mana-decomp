@@ -1706,7 +1706,7 @@ WorldMap_DrawFlammiePartAt:
     clc
     adc #$50
     sec
-    sbc z:$CF
+    sbc z:roamerContact
     clc
     adc z:$09
     sta z:$09
@@ -2208,7 +2208,7 @@ WorldMap_DrawPartySprite:
     .a16
     lda #$0004
     sta z:$02
-    jmp sub_C0E640
+    jmp Oam_AddPieces
 
 ; Draws Flammie in the overhead view (6 sprite blocks, alternating frames).
 WorldMap_DrawFlammieOverhead:

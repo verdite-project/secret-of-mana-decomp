@@ -2127,11 +2127,11 @@ sub_D3F79F:
     inc a
     sta a:returnDoor,x
 @loc_D3F7CC:
-    lda a:$010A,x
+    lda a:tintColour,x
     cmp a:returnDoor,x
     bcc @loc_D3F7DA
     lda #$0000
-    sta a:$010A,x
+    sta a:tintColour,x
 @loc_D3F7DA:
     sep #$20
     .a8
@@ -2148,7 +2148,7 @@ sub_D3F79F:
     tax
     jsr sub_D3F747
     ldx z:$03
-    inc a:$010A,x
+    inc a:tintColour,x
 @loc_D3F7F7:
     jsr sub_D3F6C9
     ldx z:$03

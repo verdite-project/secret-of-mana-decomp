@@ -479,7 +479,7 @@ sub_C2133F:
     lsr a
     lsr a
     sta z:$7F
-    lda a:$0059
+    lda a:oamHighBit
     sta z:$81
     .a16
     lda #$0080
@@ -529,7 +529,7 @@ sub_C21394:
     stz a:layer1Width,x
     sep #$20
     .a8
-    stz a:$005A,x
+    stz a:oamHighIndex,x
     lda #$CA
     sta a:$00A2,x
     rep #$20
