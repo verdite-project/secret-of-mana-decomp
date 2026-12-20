@@ -372,7 +372,8 @@ IrisEffect_Run:
     plb
     rtl
 
-; Runs the iris frames: irisRadius 0 to 255 one IrisEffect_Step each, then irisShrinking = $FF and back
+; Runs the iris frames: irisRadius 0 to 255 one IrisEffect_Step each, then dec irisShrinking (bit 7 set
+; when it held 0; the byte is not cleared first) and back
 ; down to 0; then IrisEffect_HideSparkles, hdmaenShadow = 0, WOBJSEL = 0, TM / CGADSUB from tmShadow /
 ; cgadsubShadow, CGWSEL = 2, COLDATA = $E0. Leaves 8-bit A. RTS.
 IrisEffect_Animate:
@@ -746,9 +747,10 @@ IrisEffect_DrawSparkles:
     rts
 
 ; Draws iris sparkle Y: every 4th radius step its tile cycles (animCounter += $55); pulsePhase +=
-; pulseSpeed, and each wrap flips angle bit 3 and radius bit 4 (while shrinking below irisRadius $80 it
-; stops at radius $FF instead). Position = radius scaled by the pulse (sine of the phase) times the
-; cosine / sine of the angle, mirrored into its quadrant, around irisCenterX / Y - 4; on screen it goes
+; pulseSpeed, and each wrap flips angle bit 3 and radius bit 4 and restarts the phase at 0 (while
+; shrinking below irisRadius $80 radius then = $FF, pulseSpeed 0, phase $FF: it stops). Position =
+; radius scaled by the pulse ($100 - sine of (255 - phase)) times the sine / cosine of the angle (x / y),
+; mirrored into its quadrant, around irisCenterX / Y - 4; on screen it goes
 ; to oamBuffer + $100 + sparkleOamIndex (then + 4). Leaves 16-bit A. RTS.
 IrisEffect_DrawSparkle:
     sep #$20

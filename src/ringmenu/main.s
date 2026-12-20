@@ -1143,7 +1143,8 @@ RingMenu_SetPaletteBank:
     rts
 
 ; Finds the controller that drives a character. In: A = character bit (1, 2, 4).
-; Compares it with controllerCharMask 0-2 (default controller 2); sets ringFlags bits 5-7
+; Compares it with controllerCharMask 0 and 1 (no match: controller 2, the third byte is not
+; read); sets ringFlags bits 5-7
 ; to the controller bit and ringController = 0-2.
 RingMenu_FindController:
     sep #$30

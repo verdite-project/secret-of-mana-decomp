@@ -300,7 +300,7 @@ Combat_ResolveFormStatus:
     rts
 
 ; STATUS_ENGULFED clears spaced-out, barrel and poisoned ($DAFF); otherwise STATUS_POISONED is
-; dropped under $1860 statuses (moogle, frozen, petrified). In: X = actor, A 16-bit.
+; dropped under $1860 statuses (moogle, transformed, frozen, petrified). In: X = actor, A 16-bit.
 Combat_ResolvePoisonStatus:
     lda a:.loword(actors+Actor::status),x
     .a16

@@ -281,8 +281,9 @@ C0:51E7 head   attackPower * (2 * attackLevel + 4) / 4, +/- 1/4 by BUFF_ATTACK_*
 C0:51E7 head   level) with a saber, * damageMultiplier / 2, 999 at most (1 when the attacker is
 C0:51E7 head   STATUS_PYGMY); then random(101) < hitChance adds damageBonus^2 + random(damage / 16), else
 C0:51E7 head   damage * hitChance %. Out: damageAmount = effectPower = result (999 at most).
-C0:52E7 head Defence roll: random(100) < evade adds random(defence / 16), else defence * 5/4 *
-C0:52E7 head evade %. Result in defenseRoll (999 at most).
+C0:52E7 head Defence roll: random(100) < evade adds random(defence / 16), else defence * evade % (a
+C0:52E7 head defence * 5/4 is computed but never stored, so Math_MulPercent gets the plain defence).
+C0:52E7 head Result in defenseRoll (999 at most).
 C0:532C head Critical: a guaranteed one while saberPower's high nibble counts (decremented), or random <
 C0:532C head   criticalRate (doubled on an unconscious target; + 10 for slot 1, + 5 for the other
 C0:532C head   characters, nothing for monsters) doubles damageAmount and queues "gets whacked". While the
@@ -378,13 +379,13 @@ C0:4459 head REP #$10 falling into the next routine; nothing branches, jumps or 
 C0:457A head REP #$10 falling into the next routine; nothing branches, jumps or points here.
 C0:4BF7 head REP #$10 falling into the next routine; nothing branches, jumps or points here.
 C0:5D46 head Clears 7E:FE00-FFFF (battleMessages, battleMessageText, triggerPositions ...), resets the
-C0:5D46 head   battle message counters (Jump_Dialogue_Reset) and, for the three characters, clears the
+C0:5D46 head   battle message counters itself, then calls Jump_Dialogue_Reset; for the three characters it clears the
 C0:5D46 head   pending changes and hits and the flinch, unconscious and transformed statuses ($F7EC mask);
 C0:5D46 head   characters no controller drives, or under a $4160 status, get AI reaction 1. RTL; also the
 C0:5D46 head   jump-table slot reached from Map_Load.
 C2:B49C head Starts the effect of an item used on a character (Menu_StartItemEffect). In: X = item record offset in
 C2:B49C head Stats_Items, Y = actor. effectColorSet = record byte 7, effectScriptPtr = word 12, weaponPieceTable =
-C2:B49C head word 10; effectState = $C0; actionKind = $40 after saving it, animCallActive, colorCycle2 (4 bytes),
+C2:B49C head word 10; effectState = EFFECT_ON_TARGET; actionKind = $40 after saving it, animCallActive, colorCycle2 (4 bytes),
 C2:B49C head animReturnPos, xSpeed and zSpeed in the saved* fields; clears pieceAnimFlags, animCallActive, animDelay,
 C2:B49C head frameChanged, weaponOffset, effectPieceCount, colorCycle2, speeds, effectY, effectSpeedX,
 C2:B49C head effectMoveDelay; effectX = 1. Needs DB = $7E. Leaves 16-bit A. RTL.
@@ -437,7 +438,7 @@ C8:E4D7 head   spaced-out, barrel, transformed, poisoned, engulfed); STATUS_TRAN
 C8:E4D7 head   pygmy / frozen / petrified, else keeps only $9A13; STATUS_BARREL is dropped under any $617B
 C8:E4D7 head   status. In: X = actor, A 16-bit.
 C8:E50F head STATUS_ENGULFED clears spaced-out, barrel and poisoned ($DAFF); otherwise STATUS_POISONED is
-C8:E50F head   dropped under $1860 statuses (moogle, frozen, petrified). In: X = actor, A 16-bit.
+C8:E50F head   dropped under $1860 statuses (moogle, transformed, frozen, petrified). In: X = actor, A 16-bit.
 C8:E52F head Picks typeId from the status. Characters: petrified $EC / frozen $EE (+1 each when also
 C8:E52F head   pygmy), dead $E4 + slot, moogle baseType + $70 (+3 when pygmy), pygmy baseType + $76, else
 C8:E52F head   baseType. Monsters: dead unchanged; frozen $83; transformed a random Combat_TransformTypes

@@ -45,10 +45,10 @@ C3:0400 pre  upload the missing samples after the last kept one
 C3:04C2 pre  stage tuning, directory and ADSR entries for the song's instruments
 C3:0527 pre  send the three staged tables (D = $1F00 while they are read)
 C3:059F head Sends soundCommand and its three operands to the driver and waits for the echo.
-C3:059F head SOUND_CMD_STOP_ALL and SOUND_CMD_STOP_MUSIC first save the current song as the
+C3:059F head SOUND_CMD_STOP_ALL and SOUND_CMD_STOP_MUSIC, once sent, also save the current song as the
 C3:059F head previous one and mark no song playing. Returns through Sound_Exit.
-C3:05F3 head Command $70-$7F: replaces the command and operand 2 with the pair stored in
-C3:05F3 head Sound_CommandMacros for that id and dispatches it again.
+C3:05F3 head Command $70-$7F: replaces the command and its three operands with the 4-byte entry of
+C3:05F3 head Sound_CommandMacros for that id (low nibble * 4) and dispatches it again.
 C3:060A head Sends the echo preset selected by soundOperands+1 (low nibble) from Sound_EchoPresets:
 C3:060A head delay, feedback, volume and FIR set. Changes the echo buffer start, and the
 C3:060A head sample slots that now overlap the buffer, when the delay differs from soundEchoDelay.
