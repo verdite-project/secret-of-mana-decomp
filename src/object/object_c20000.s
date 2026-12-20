@@ -249,7 +249,7 @@ Setup_ReloadPalettes:
     rts
 
 ; Per frame: SetupObj_UpdateAll, then, once no cells wait for upload, starts the spell of the
-; pending caster (C0:001B; Stub_Spell_CastFar when it returns 0) and clears setupPendingCaster.
+; pending caster (Stub_Spell_BeginCast; Stub_Spell_CastFar when it returns 0) and clears setupPendingCaster.
 Setup_UpdateObjects:
     php
     phd
@@ -1748,7 +1748,7 @@ SetupObj_DeathFade:
     clc
     rts
 
-; State routine: at frame $18 triggers event $07F8 and kills the monster (C0:006F); every 4th
+; State routine: at frame $18 triggers event $07F8 and kills the monster (Stub_Combat_KillMonster); every 4th
 ; frame below $34 spawns an explosion; then advances state and runs Setup_RunAnimCommand with $8A00.
 SetupObj_DeathExplosions:
     ldx z:<setupCurObject

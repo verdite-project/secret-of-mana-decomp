@@ -20,7 +20,7 @@ BitingLizard_DeathStart:
     jsr BitingLizard_ReleaseTarget
 
 ; Death state 5: after $24 frames triggers the defeat event (SetupObj_TriggerEvent) and calls
-; C0:006F (stub), state + 1. Carry clear.
+; Stub_Combat_KillMonster, state + 1. Carry clear.
 BitingLizard_DeathWaitKill:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
@@ -455,7 +455,7 @@ BitingLizard_ReleaseTarget:
     jsr BitingLizard_RestorePalette
     rts
 
-; Action call: re-initialises self's stats as monster type $7A (Biting Lizard, Stub_Stats_InitMonster):
+; Action call: re-initialises self's stats as monster type $7A (Biting Lizard, Stub_Stats_InitActor):
 ; the Tonpole's grown-up form.
 BitingLizard_LoadLizardStats:
     ldx z:<setupCurObject

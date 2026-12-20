@@ -232,7 +232,15 @@
     actionEndTest        .res 2
     extraStates          .res 2
                          .res 44
-    currentAction        .res 2
+    .union
+        .struct
+            currentAction        .res 2
+        .endstruct
+        .struct    ; view tropicallo
+            savedPiece4X         .res 1
+            savedPiece3X         .res 1
+        .endstruct
+    .endunion
     actionFlags          .res 2
     mode                 .res 2
     castPending          .res 2
