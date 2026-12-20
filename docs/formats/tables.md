@@ -1,0 +1,243 @@
+# Record tables
+
+Fixed-layout rows of game data: weapon, monster, spell, armour and item stats, the
+character level tables, monster treasure, and the shop data. They are read by the
+combat/stat code of module B (`C0:3800-5DFF`, `C8:E0B0-EFEF`, `D0:4C82-4ECF`), by the
+object engine in bank `$C1`/`$C2` and by the ring menu / shop code of module C
+(`C0:6400-7FFF`, `D0:C68F-DEEB`).
+
+Codec: `tools/formats/tables/` (`cli.py extract | build | verify | manifest`). Each table
+becomes one TSV file under the gitignored `assets/tables/` (shops: `shops.txt`), one
+row per record, one named column per field; the build regenerates every byte, including
+fillers and the addresses inside the shop data. Analysis is static only (no emulator).
+
+Column names follow the code that reads the column. A column whose reader was not found,
+or whose effect is not understood, is `unk_NN` (NN = offset in the record, hex) and kept
+exact. Columns in parentheses (`(name)`, `(level)`) are informational: looked up from the
+string table at extract time and ignored by the build.
+
+Object record fields below are offsets into the `$200`-byte record at
+`7E:E000 + $200 * slot` (characters in slots 0-2); the combat code addresses them as
+`$E1xx,X` with X = record - `$E000` and DBR = `$7E`. See `docs/handoff/tables.md` for the
+field list.
+
+## Value formats in the TSV
+
+| Format | Example | Meaning |
+|---|---|---|
+| decimal | `75` | number |
+| hex | `$1600` | number (status words, flag bytes, ids) |
+| flags | `earth\|fire`, `-` | set bits by name; `bitN` for unnamed bits; `-` = none |
+| enum | `sword`, `$38` | a name from the column's list, else hex |
+| bonus | `+5` | 2-bit stat bonus code: `0`, `+1`, `+5`, `-5` (table `C0:4B79`) |
+| raw | `00 1F 3C` | opaque bytes |
+
+## Ranges
+
+| Range | Records | Table | File |
+|---|---|---|---|
+| `D0:1000-1BFF` | 256 x 12 | weapons and monster attacks | `weapons.tsv` |
+| `D0:1C00-2A7F` | 128 x 29 | monster stats | `monsters.tsv` |
+| `D0:2A80-2A9F` | 8 x 4 | word pairs used by the spell object code | `spell_2a80.tsv` |
+| `D0:2AA0-3A2F` | 42 x 64 + 1,296 x `$FF` | spells | `spells.tsv` |
+| `D0:3A30-3A4F` | 16 x 2 | no reader found | `unref_3a30.tsv` |
+| `D0:3A50-3CCF` | 128 x 5 | monster treasure (chest) | `drops.tsv` |
+| `D0:3CD0-3ECF` | 256 x 2 | increasing words, no reader found | `unref_3cd0.tsv` |
+| `D0:3ED0-414F` | 64 x 10 | armour (record 63 all `$FF`) | `armor.tsv` |
+| `D0:4150-420F` | 12 x 16 | items | `items.tsv` |
+| `D0:4210-4B57` | 3 x 99 x 8 | character stats by level | `levels.tsv` |
+| `D0:4B58-4C81` | 99 x 3 + 1 x `$FF` | experience to the next level | `exp.tsv` |
+| `D0:BDC1-C0E5` | 115 x 7 | attack stats of non-weapon attackers | `attacks.tsv` |
+| `D8:FB80-FD0C` | (structured) | price groups and tables, shop lists, upgrade costs | `shops.txt` |
+| `D8:FD60-FD6F` | 8 x 2 | offsets into the ring entry words | `ring_offsets.tsv` |
+| `D8:FD70-FD7D` | 7 x 2 | addresses of 6-entry groups of the ring entry words | `ring_groups.tsv` |
+| `D8:FD7E-FF17` | 204 x 2 | ring menu entry word per item id | `ring_entries.tsv` |
+| `D8:FF18-FFCB` | (structured) | ring entry angles for rings of 1-12 entries | `ring_angles.tsv` |
+
+Boundaries: the record size and index come from the readers listed below; ends are the
+start of the next table read by code (`D0:1C00`, `D0:2A80`, `D0:2AA0`, `D0:3A50`,
+`D0:3ED0`, `D0:4150`, `D0:4210`, `D0:4B58`, `D8:FD70`, `D8:FD7E`, `D8:FF18`), the code at
+`D0:4C82`, the pointer table at `D0:C0E6` (88 words pointing into `D0:C196-C68E`), and the
+zero fills core types at `D8:FD0D-FD5F` and `D8:FFCC-FFFF`. `D0:0000-0FFF` (object type table) belongs to the `vm` codec.
+
+Record order follows the string table of the `$CA` event block (`names.py`): weapon `n`
+is string `$832 + n` (rows `$00-$47`), monster `n` is `$8CF + n`, spell `n` is `$800 + n`,
+armour `n` is `$87A + n`, item `n` is `$8BA + n`.
+
+## Weapons `D0:1000` (12 bytes, index = object field `$1E3` / `$1E8`)
+
+Readers: `C0:4860` sets the long pointer `$C0` to the record of `$1E8` (or `$1E9` when
+`$1E4` bit 7 is set); `C0:49AA`, `C0:4A0C`, `C0:4AFF`, `C0:456D`, `C0:45BB` read through it
+with `LDY #$10nn`; `C0:EA41` (graphics) reads bytes 0, 3, 4 by `$1E3`; `C1:16A5`, `C0:4D19`,
+`C0:76AA` read byte 0.
+
+| Off | Column | Evidence |
+|---|---|---|
+| 0 | `weapon_type` | copied to `$1E4` for monsters (`C0:48DF`); `$1E4` selects the weapon-level nibble of `$1C0-$1C3` (`C0:48E6`) and halves the critical rate for types > 4 (`C0:4A0C`). Rows `$00-$47` are 8 groups of 9 with values 0-7, in the order of the weapon-type names of the status screen (glove, sword, axe, spear, whip, bow, boomerang, javelin) |
+| 1 | `wis_bonus` `int_bonus` `con_bonus` `agi_bonus` | bits 0-1, 2-3, 4-5, 6-7: bonus codes added to `$18C`, `$18B`, `$18A`, `$189` (`C0:4AFF`) |
+| 2 | `str_bonus`, `unk_02_bits` | bits 0-1 added to `$188` (`C0:4AFF`); bits 2-7 not read there |
+| 3 | `unk_03` | `C0:EA6B`: stored at `7E:D030 + slot`, `+$12` when >= 4; graphics |
+| 4 | `unk_04` | `C0:EA5C`: copied to object `$069` when that is 0 (palette?) |
+| 5 | `species` | `$194` (`C0:49F1`); `C0:50CA` tests it against the target's `$1A2` (result 1) and `$1A0` (result 4). Bit meanings not established |
+| 6 | `critical` | `$196 = 3 * weapon level + byte 6`, halved for types 5-7 (`C0:4A0C`); `C0:5338`: a random number below `$196` doubles the damage (`ASL $89` at `C0:537C`) |
+| 7 | `hit_pct` | `$197 = byte 7 + agility / 4`, at most 99 (`C0:49AA`) |
+| 8 | `attack` | `$198 = byte 8 + strength` (`C0:49AA`) |
+| 9-10 | `status` | `$199` (`C0:49AA`); `C0:512A`: applied to the target when not masked by its `$1AA` and a random number below 100 is under `$1F7` |
+| 11 | `status_chance` | `$1F7` (`C0:456D`, `C0:45BB`), the percentage of `C0:5137` |
+
+## Monsters `D0:1C00` (29 bytes, index = object type `$00-$7F`)
+
+Readers: `C0:55EC` (object set-up, copies the record into the object), `C0:474F`
+(re-copy of the combat fields, by `$180` or `$1E7`).
+
+| Off | Column | Object field | Evidence |
+|---|---|---|---|
+| `00` | `level` | `$181` | the field the character level table is indexed by (`C0:466D`); `C0:42C2` compares it with 10/15/25/30/36 |
+| `01` | `hp` | `$182`, `$184` | current and maximum (`$184` also = level table word 0; `Event_OpRestore` copies `$184` to `$182`) |
+| `03` | `mp` | `$186`, `$187` | current and maximum; spell cost is subtracted from `$186` (`C8:E711`, `C0:3F78`) |
+| `04` `05` `06` `07` | `strength` `agility` `intelligence` `wisdom` | `$188` `$189` `$18B` `$18C` | the stat fields of the character records (see the level table); used by the formulas of `C0:49AA` / `C0:4A75` |
+| `08` | `evade_pct` | `$1A4` | the field `C0:4A75` builds from agility / 4 + armour byte 2 |
+| `09` | `defense` (word) | `$1A5` | constitution + armour byte 1 for characters (`C0:4A75`); capped at 999 (`C0:4BF9`) |
+| `0B` | `magic_evade_pct` | `$1A7` | wisdom / 4 + armour byte 4 for characters |
+| `0C` | `magic_defense` (word) | `$1A8` | wisdom + armour byte 3; capped at 999 |
+| `0E` | `unk_0E` | `$192` | bit 5 tested by `C0:51A4` and `C8:EB61` (HP absorption) |
+| `0F` | `elements` | `$193` -> `$1A3`, `$1A1` | `C0:4A53`; the same masks armour byte 6 builds; spell byte `$3C` is tested against them (`C8:E8A0`) |
+| `10` | `exp` (word) | `$18D` | |
+| `12` | `unk_12` (word) | `$1FD` | |
+| `14` | `status_protect` (word) | `$1AA` | the mask `C0:512A` tests the inflicted status against (armour bytes 7-8 for characters) |
+| `16` | `unk_16` | - | not read by either copier; 0 in every record |
+| `17` | `weapon` | `$1E8`, `$1E3` | weapon-table record used for the monster's attack (`C0:4860`) |
+| `18` | `weapon_far` | `$1E9` | used instead of `$17` when `$1E4` bit 7 is set (`C0:48B6`, read at `C0:48BC`) |
+| `19` | `flag_0` `death_type` `unk_19_bit5` `flag_6` `flag_7` | `$1CA`, `$1B1` | bit 0 -> `$1B1` bit 0, bit 7 -> `$1B1` bit 1, bit 6 -> `$1B1` bit 2 (`C0:5697`); at death bits 1-4 give the object type `$F9 + n` the monster turns into (`C0:426F`) |
+| `1A` | `weapon_level`, `magic_level` | `$1C4`, `$1C0` | low / high nibble (`C0:56C3`); `$1C0-$1C3` are the level nibbles `C0:48E6` reads |
+| `1B` | `gold` (word) | `$1C8` | |
+
+## Spells `D0:2AA0` (64 bytes, index & `$7F`)
+
+Readers: `C1:8654`, `C1:8707`, `C1:8775`, `C1:87C2`, `C1:8B82` (bytes 0-7, the spell
+object), `D0:CEBF` (bytes `$38`, `$3F` for the menu), `C0:3F69`, `C8:E6D4-EB04` (through the
+pointer `$DC`, `LDY #$2ADn`). 42 records (`EARTH SLIDE` - `LUCID BARRIER`), then `$FF` to
+`D0:3A2F`.
+
+| Off | Column | Evidence |
+|---|---|---|
+| `00` | `unk_00` | object `$04F` (`C1:879A`, `C1:8802`) |
+| `01` | `unk_01` | object `$110`, `$120`, `$130` (`C1:8BB6`) |
+| `02` | `unk_02` (word) | object `$06A` (`C1:87A8`, `C1:885A`); low 11 bits x 24 used by `C1:8682` |
+| `04` | `unk_04` (word) | object `$0FC`, `$0FE` (`C1:87AF`) |
+| `06` | `unk_06` (word) | object `$0FC` (`C1:8853`) |
+| `08-37` | `unk_08` ... `unk_30` | six 8-byte blocks; no reader found with a fixed offset |
+| `38` | `targeting` | `7E:1842` (`D0:CED4`), menu target selection; values `$81` `$01` `$80` `$A0` `$40` `$00` |
+| `39` | `unk_39` | |
+| `3A` | `unk_3A` | `$96` (`C8:E7D4`) when the caster is a monster (`$1FB` bit 7) |
+| `3B` | `hit_pct` | `$8D` = byte `$3B` + `$91` / 4, at most 99 (`C8:E8C0`), the same shape as the weapon hit rate |
+| `3C` | `element` | tested against the target's `$1A3` (result 1) and `$1A1` (result 4) (`C8:E8A0`). Bit n is the element of the spells of one spirit, which fixes the bit names: earth wind water fire dark light moon tree |
+| `3D` | `status` (word) | OR-ed into the target's `$199` (`C8:EADF`), and `$9A` (`C8:E88E`) |
+| `3F` | `mp_cost` | subtracted from `$186` (`C8:E711`); compared with it (`C0:3F78`, `C1:1E42`) |
+
+`D0:2A80` (8 x 4): `C1:8707` reads `+2` into object `$06A` and `+0` into `$00`, index
+object `$177 & 7`; kept as `unk_00`, `unk_02`.
+
+## Monster treasure `D0:3A50` (5 bytes, index = object type)
+
+Readers: `C0:56FE` (byte 0 -> `$1CE`, by `$1E7`), `C8:E0B0` and `C8:E12C` (bytes 1-4, by
+`$1CA`, which `C0:4300` sets to `$1E7` when the monster dies).
+
+| Off | Column | Evidence |
+|---|---|---|
+| 0 | `chest_chance` (bits 0-5), `chest_always` (bit 6), `unk_00_bit7` | `C0:4292`: a chest appears when bit 6 is set or `chance >= random(1..64)`; bit 7 decrements `$182` |
+| 1 | `unk_01_lo`, `agility_check` (bits 4-7) | `C8:E0FD`: `value * 8` compared with `$189` (agility) of the object |
+| 2 | `unk_02_lo`, `drop_b_chance` (bits 3-5), `kind` (bits 6-7) | `C8:E12C`: random(0..63) < chance picks `drop_b`, else `drop_a`; `kind` decides which pick is paid as gold (`C0:39CF`) and which is an item: `gold`, `item`, `a_gold_b_item`, `a_item_b_gold` |
+| 3 | `drop_a` | gold amount or item id (items: `< $80` -> `C0:58DB` with id + `$48`; `>= $80` -> `$1C9`) |
+| 4 | `drop_b` | same |
+
+## Armour `D0:3ED0` (10 bytes, index & `$3F`)
+
+Readers: `C0:4860` sets `$C9`, `$C6`, `$C3` to the records of `$1E0`, `$1E1`, `$1E2`
+(head, body, accessory); `C0:4A2D`, `C0:4A75`, `C0:4B7D` read the three with
+`LDY #$3EDn`; `C0:7A02` (bytes 0, 5) and `D0:D9DE` (byte 1) for the menu. Index 0 is
+`Bare Head`, 21 `No`, 42 `Nothing` (all zero), 63 is `$FF` filler.
+
+| Off | Column | Evidence |
+|---|---|---|
+| 0 | `flags` | bits 4, 3, 2, 1: +5 to `$188`, `$189`, `$18A`, `$18B` (`C0:4B90`, -2 instead when RAM `$0040` bit 6 is set: the routine uses `BIT $0040`, an absolute address); bit 7 returned by `C0:7A02`; others not read |
+| 1 | `defense` | summed into `$1A5` with constitution (`C0:4A75`) |
+| 2 | `evade_pct` | summed into `$1A4` with agility / 4 |
+| 3 | `magic_defense` | summed into `$1A8` with wisdom |
+| 4 | `magic_evade_pct` | summed into `$1A7` with wisdom / 4 |
+| 5 | `unk_05_lo` (bits 0-4), `wearers` (bits 5-7) | `C0:7A02` returns `byte0 & $80 | (byte5 & $E0) >> 1` to the equip menu; the per-character bit is not established |
+| 6 | `elements` | OR of the three pieces -> `$1A3`, opposite-element mask -> `$1A1` (`C0:4A2D`) |
+| 7-8 | `status_protect` | OR of the three pieces, `| $0800`, -> `$1AA` (`C0:4A75`) |
+| 9 | `unk_09` | |
+
+## Items `D0:4150` (16 bytes, index x 16)
+
+Readers: `C1:DC48` / `C1:86C6` / `C2:B49C` (item object: bytes 7, 8, `$A`, `$C`) and the
+effect handlers `C0:551C` table (`C0:5536`, `C0:555A`: byte 2).
+
+| Off | Column | Evidence |
+|---|---|---|
+| 2 | `amount` | added to `$1F3` (`C0:5536`, items 0-1) or `$1F6` (`C0:555A`) |
+| 7 | `unk_07` | object `$04F` (`C2:B49E`) |
+| 8 | `unk_08` (word) | `C1:86CA` |
+| `A` | `unk_0A` (word) | object `$06A` (`C2:B4F6`) |
+| `C` | `unk_0C` (word) | object `$0FC` (`C2:B4EF`) |
+
+Other bytes: no reader found.
+
+## Character levels `D0:4210` and experience `D0:4B58`
+
+`C0:464F`: record = `D0:4210 + (type - $80) * $318 + level * 8` (type `$1E7`, level
+`$181`): word 0 -> `$184` (`max_hp`), byte 2 -> `$187` (`max_mp`), bytes 3-7 -> `$188-$18C`
+(`strength agility constitution intelligence wisdom`, the order of the status-screen
+labels at `C7:784C` and of the bonus bits). Experience: `D0:4B58 + level * 3`, 24-bit,
+-> `$17D-$17F` (`exp_next`). The three characters are rows 0-98, 99-197, 198-296
+(`char0-2` = types `$80-$82`).
+
+## Attack stats `D0:BDC1` (7 bytes, index = `$1E3`)
+
+`C0:45D6` (stub `C0:3854`, A = id stored to `$1E3` and `$1E8`) loads these over the weapon
+fields: word 0 -> `$194` (`species`), 2 -> `$197` (`hit_pct`), 3 + strength -> `$198`
+(`attack`), word 4 -> `$199` (`status`), 6 -> `$1F7` (`status_chance`).
+
+## Shop data `D8:FB80-FD0C`
+
+| Address | Contents | Reader |
+|---|---|---|
+| `D8:FB80` | address of the shop list pointer table | `C0:6AD1`, index shop id `$1840` |
+| `D8:FB82` | address of the upgrade cost table | `C0:7B95`, index `$1842` |
+| `D8:FB84` | 4 price groups of 6 bytes: first id, `unk_02`, address of the price table; highest first id first | `C0:7CA5` |
+| `D8:FB9C-FC31` | price tables (words) | `C0:7CA5`, compared with gold `7E:CC6A` (`C0:7C86`) |
+| `D8:FC32` | 16 shop list addresses | `C0:6AD1` -> `$183C` |
+| `D8:FC52-FCFA` | shop lists, item ids ending in `$FF` | `C0:7AD1` (`$183C + $180A`) |
+| `D8:FCFB-FD0C` | 9 upgrade costs (the last `$FFFF`) | `C0:7B95` |
+
+Item ids in this data: `$7B + n` = armour `n`, `$BA + n` = item `n`. The groups start at
+`$BA` (items), `$A5` (accessories), `$90` (body), `$7B` (head), and their `unk_02` words are
+0, `$2A`, `$15`, 0: the armour index of each group's first id (`C0:7CA5` itself does not
+read them). Text form:
+
+```
+[prices $BA $0000]     first id, unk_02; one `name<TAB>price` per line (memory order)
+[shop $00]             one item per line: name, or $id
+[upgrade_costs]        one cost per line
+```
+
+All addresses are regenerated from the section order and sizes; the total must stay
+397 bytes (`D8:FD0D` onward is in use).
+
+## Ring menu data `D8:FD60-FFCB`
+
+| Range | Contents | Reader |
+|---|---|---|
+| `D8:FD60` | 8 words: offsets from `D8:FD60` into the entry words, the last `$FFFF` | `D0:C893` (word +2 = base for the ids at `$18C0`), `D0:CFA5` (word `$1809`) |
+| `D8:FD70` | 7 words: addresses of 6-entry groups of the entry words | `D0:D047` |
+| `D8:FD7E` | 204 words, index item id - 1: the ring entry word of each id | `D0:CF61` (shop lists); bit 7 split off by `D0:D058` |
+| `D8:FF18` | 12 words: address of the angle table for a ring of n entries, index n - 1 | `C0:717B` -> `$180E` |
+| `D8:FF30` | 12 tables of n words (n = 1-12): angle of entry k, `$400` = full circle | `C0:7086` adds the rotation `$1816`, `AND #$3FF` |
+
+The entry word itself (low byte = the id for armour, high byte = probably the icon) is
+kept as one hex column; the code that draws it was not read. The angle tables are
+`k * $400 / n` rounded down; `ring_angles.tsv` holds one row per ring size and the address
+words are regenerated. `D8:FF16` (the last entry word) is also compared with ring list
+entries as a constant by `C0:719D` and `C0:7965`.
