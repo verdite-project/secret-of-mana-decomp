@@ -499,36 +499,36 @@ Camera_BuildSavedState:
     lda a:.loword(actors+Actor::screenX),x
     sec
     sbc #$0080
-    sta z:ram_7E0000
-    sta z:ram_7E0004
+    sta z:centreShiftX1
+    sta z:centreShiftX2
     lda a:.loword(actors+Actor::screenY),x
     sec
     sbc #$0070
-    sta z:ram_7E0002
-    sta z:ram_7E0006
+    sta z:centreShiftY1
+    sta z:centreShiftY2
     lda a:layerScrollState
     and #$000F
     bne @testY1Align
-    stz z:ram_7E0000
+    stz z:centreShiftX1
 @testY1Align:
     lda a:layerScrollState+16
     and #$000F
     bne @testX2Align
-    stz z:ram_7E0002
+    stz z:centreShiftY1
 @testX2Align:
     lda a:layerScrollState+32
     and #$000F
     bne @testY2Align
-    stz z:ram_7E0004
+    stz z:centreShiftX2
 @testY2Align:
     lda a:layerScrollState+48
     and #$000F
     bne @addX1
-    stz z:ram_7E0006
+    stz z:centreShiftY2
 @addX1:
     lda z:cameraX1
     clc
-    adc z:ram_7E0000
+    adc z:centreShiftX1
     bpl @wrapX1High
     clc
     adc z:layer1PixelWidth
@@ -540,7 +540,7 @@ Camera_BuildSavedState:
     sta a:.loword(cameraSaveState)
     lda z:cameraY1
     clc
-    adc z:ram_7E0002
+    adc z:centreShiftY1
     bpl @wrapY1High
     clc
     adc z:layer1PixelHeight
@@ -552,7 +552,7 @@ Camera_BuildSavedState:
     sta a:.loword(cameraSaveState+2)
     lda z:cameraX2
     clc
-    adc z:ram_7E0004
+    adc z:centreShiftX2
     bpl @wrapX2High
     clc
     adc z:layer2PixelWidth
@@ -564,7 +564,7 @@ Camera_BuildSavedState:
     sta a:.loword(cameraSaveState+4)
     lda z:cameraY2
     clc
-    adc z:ram_7E0006
+    adc z:centreShiftY2
     bpl @wrapY2High
     clc
     adc z:layer2PixelHeight

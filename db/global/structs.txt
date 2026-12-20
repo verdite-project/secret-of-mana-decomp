@@ -32,14 +32,17 @@ struct Actor size=$200
   $2A 2 animListPtr          # list of frame ids, indexed by animStep
   $2C 2 controllerMask       # controllers that drive this actor
   $30 2 animKey              # facing/animId word the script was looked up for; $FF forces a new lookup (AnimScript_Restart)
+  $32 1 removeWhenOffscreen view=aiSpawn  # set-up objects use $32 as SetupObject::mapY, hence a view (operand overrides). 1 for actors the AI spawned (Ai_RunAndApplyAction clone / transform): Object_DespawnIfOffscreen frees them off screen instead of setting offscreen (ctx3-a)
   $33 1 frameBank            # bank of the frame pointer tables
   $34 2 entityOffset         # offset of the actor's record in entityTable (Entity_SavePosition)
   $39 1 shakeTimer           # frames left of the displayFlags shake (AnimScript $84/$85 set 16)
   $40 1 animStep
   $41 1 animStepActive       # nonzero: animStep replaces the frame index of every frame entry (Event_OpSetAnimStep)
   $42 1 scriptedActionPending # nonzero until an action started by a script finishes
+  $43 1 offscreen            # 1 = more than 64 px off screen and kept (Object_DespawnIfOffscreen, cleared when on screen); Actor_UpdateAnimation then runs Entity_SpawnScrolledIn, Entity_TrySpawn saves the position of such an actor before reusing its slot (ctx3-a)
   $44 1 entityFlags          # entity record flags (bit 7 from record byte 3)
   $45 1 height               # subtracted from screenY for the AI and effect position (Fx_GetActorPosition)
+  $47 1 colorCycle2Delay     # high nibble: frames between colorCycle2 steps (AnimScript $B9), low nibble: countdown reloaded from it (Actor_StepPaletteCycle2) (ctx3-a)
   $4A 1 returnTileFlag         # bit 7: stepped on a tile with attribute bit 4 (Party_MoveWithCollision); Field_ReturnToSavedMap reloads the saved map
   $4B 1 triggerTile          # tile number under the actor, compared with firstTriggerTile for door/event triggers
   $4C 1 groundTile           # attribute of the tile under the actor
@@ -59,10 +62,13 @@ struct Actor size=$200
   $82 1 tileBank             # graphics bank from typeRecord ($D5 + n)
   $83 1 framePieceCount      # 16x16 pieces of the current frame whose tiles the NMI streams (Sprite_Stream*)
   $84 1 effectPieceCount     # effect pieces (spell graphics, damage digits) streamed from the effect tile buffer
+  $86 2 effectTileWord       # OAM tile/attribute word of the actor's first effect tile (Party_InitForMap per character): weapon pieces are numbered from it (Actor_BuildWeaponPieces); number digits and weapon trails use it with the priority bits of framePieces+2 (ctx3-a)
   $88 1 frameFlip            # flip bits (6-7) from the frame list entry (Actor_UpdateAnimation)
   $89 1 shadowSize           # shadow sprite size 0-3 from a frame entry with delay >= 4 (Object_DrawShadow)
+  $8A 1 frameTile            # low byte of the OAM tile/attribute word whose high byte is oamAttr: first tile of the frame pieces (Party_InitForMap per character); Sprite_ParseFrame numbers the pieces from it, Actor_DmaFrameTiles takes the VRAM address from it, Actor_LoadAnimFrameTiles steps it (ctx3-a)
   $8B 1 oamAttr              # OAM attribute byte: bits 1-3 palette, bits 4-5 priority (Object_SetSpritePriority)
   $8C 1 heldControllerMask     # controllerMask set aside while the actor is frozen or petrified (Actor_ApplyRefreshFlags); blocks Controller_TakeCharacter
+  $90 16 framePieces  view=frame  # set-up objects keep their state at $90-$9F (SetupObject), hence a view (operand overrides). The frame's sprite pieces, 4 bytes each (x/y offset word, OAM tile/attribute word), built by Sprite_ParseFrame; Actor_CopyFramePieces handles up to 4 and parks the unused ones at $7F7F (ctx3-a)
   $C0 2 weaponBoxOffset      # signed x, y offset of the weapon box from the actor (x, y - height) (C2:0855, C1:D14A)
   $C2 2 weaponBoxSize        # half width, half height (signed bytes); 0 = no weapon box
   $C8 2 hurtBoxOffset        # body box a weapon box must touch to land a hit (C2:07C7)
@@ -81,6 +87,37 @@ struct Actor size=$200
   $10A 1 pendingSpellId      # spellId of the caster
   $10B 1 pendingSpellFlags   # caster's spell flags (bit 7 several targets, low nibble level)
   $10C 2 pendingSpellCaster  # actor offset of the caster
+  # $110-$13F: work area of the effect in effectState; its layout depends on the effect, so the
+  # meanings are views (selected per instruction by operand overrides in engine_3/4/7, ctx3-a).
+  $110 1 effectKind          # spell kind byte (spell record byte 1) of the cast or of the effect on this actor: 4 = missiles in a chain (Spell_SetupSpreadMissiles), 5 = swing arc (Actor_BuildWeaponPieces -> Actor_BuildSwingArc), >= 5 with pieceAnimFlags bit 6 = piece morph (Object_DrawSprite); 0 = no missiles left (Spell_UpdateMissiles) (ctx3-a)
+  $110 $30 effectWork        # the whole work area (fields not yet understood print as effectWork+n)
+  $110 $30 missileSlots      view=missiles  # EFFECT_MISSILES: three MissileSlot records (Spell_UpdateMissileSlots Y = 0/$10/$20; Spell_SetupMissiles fills all three)
+  $111 1 castFlags           # bit 7 = several targets, low nibble = spell level (Spell_StartCasting); copied to the target's pendingSpellFlags (Spell_RecordPendingHit), high byte of the effect block (Spell_GetCasterEffectBlock)
+  $114 1 pieceAnimFlags      view=pieceAnim  # bit 7: Effect_MoveOnTarget runs Sprite_StepPieceMorph (set by Sprite_SetupPieceMorph); bit 6: swing arc (effectKind 5, Actor_StepSwingArc) or morph pieces drawn (Object_DrawSprite); cleared when the arc is gone
+  $115 1 arcSourceOffset     view=pieceAnim  # byte offset in spritePieceBuffers of the next arc piece to add (+4 a frame, Actor_StepSwingArc)
+  $116 1 pieceAnimCount      view=pieceAnim  # low nibble: pieces drawn (swing arc ring: at most 10, Actor_StepSwingArc; morph: Object_DrawMorphPieces, set by Sprite_StartPieceMorph)
+  $117 1 arcPiecesToAdd      view=pieceAnim  # arc pieces still to add, from the piece list header (Actor_BuildSwingArc); then pieces are removed one a frame
+  $118 2 effectX             # x offset of the effect pieces from the actor's screen position (Object_DrawSprite; missile slot 0 x, number pop-up digit shift, on-target drift); item effects set 1, which Effect_RestoreTargetState tests
+  $11A 2 effectY             # y offset of the effect pieces (Object_DrawSprite; number pop-up arc, Effect_PositionNumberPopup)
+  $11C 1 effectSpeedX        view=onTarget  # signed-magnitude x step (bit 7 sign, bits 0-6 size) added to effectX (Effect_MoveOnTarget); script copy of xSpeed (Effect_StepScript)
+  $11C 1 popupPhaseStep      view=numberPopup  # added to popupPhase each frame; doubled at each bounce (Effect_UpdateMotion)
+  $11D 1 effectSpeedY        view=onTarget  # signed-magnitude y step added to effectY
+  $11D 1 popupAmplitude      view=numberPopup  # height of the bounce (sine multiplier, Effect_PositionNumberPopup); halved at each bounce, the pop-up closes below 2
+  $11E 1 effectMoveDelay     view=onTarget  # nonzero: the steps wait for effectMoveTimer; its reload value (Effect_MoveOnTarget)
+  $11E 1 popupPhase          view=numberPopup  # sine phase of the bounce (Effect_PositionNumberPopup)
+  $11E 1 chainSlot           view=missileChain  # offset (0/$10/$20) of the missile slot moved next (Spell_SteerMissilesStep)
+  $11F 1 effectMoveTimer     view=onTarget  # counts down; the steps are applied when it goes negative, then it reloads from effectMoveDelay (Effect_MoveOnTarget)
+  $11F 1 popupFadeTimer      view=numberPopup  # 0 while bouncing; then counts down by 7 from $FF, high bits pick the digit shade (Effect_LoadNumberColors), the pop-up ends at the borrow
+  $121 1 effectItemId        view=onTarget  # item whose effect runs on the actor (Menu_StartItemEffect; 0 for spells); passed on when the effect ends (Effect_RestoreTargetState, Effect_AnimateOnTarget)
+  $122 2 savedZSpeed         view=onTarget  # zSpeed word saved while the effect runs (Effect_StartOnTarget / Item_BeginUseEffect; restored by Effect_RestoreTargetState)
+  $124 2 savedColorCycle2Hi  view=onTarget  # colorCycle2+2 saved
+  $124 1 chainStepTimer      view=missileChain  # counts down; the chain steps at 2 and 0 (Spell_RotateMissiles), 5 from Spell_SteerMissiles
+  $126 1 arcRingIndex        view=pieceAnim  # ring slot (0-9) in effectPieces the next arc piece goes to (Actor_StepSwingArc)
+  $128 1 savedActionKind     view=onTarget  # actionKind saved
+  $129 1 savedAnimCallActive view=onTarget  # animCallActive saved
+  $12A 2 savedAnimReturnPos  view=onTarget  # animReturnPos saved
+  $12E 2 savedColorCycle2    view=onTarget  # colorCycle2 (first word) saved
+  $134 2 savedSpeeds         view=onTarget  # xSpeed / ySpeed word saved
   $140 1 aiAction            # action returned by the AI routine
   $141 3 aiActionArgs
   $144 2 aiScriptPos         # script address (offset from Ai_Scripts) of the next AI instruction (Ai_Step)

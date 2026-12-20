@@ -660,12 +660,12 @@ WorldMap_ProjectPoint:
     bpl @below
     eor #$FF
     clc
-    adc a:ram_7E0FD8
+    adc a:perspM7AdHdma
     bmi @offScreenY
     bra @testTop
 @below:
     clc
-    adc a:ram_7E0FD8
+    adc a:perspM7AdHdma
     bcs @offScreenY
 @testTop:
     sec
@@ -762,13 +762,13 @@ Item_BeginUseEffect:
     lda #$C0
     sta a:.loword(actors+Actor::effectState),y
     lda a:.loword(actors+Actor::actionKind),y
-    sta a:.loword(actors+296),y
+    sta a:.loword(actors+Actor::savedActionKind),y
     lda a:.loword(actors+Actor::animCallActive),y
-    sta a:.loword(actors+297),y
+    sta a:.loword(actors+Actor::savedAnimCallActive),y
     lda #$40
     sta a:.loword(actors+Actor::actionKind),y
     lda #$00
-    sta a:.loword(actors+276),y
+    sta a:.loword(actors+Actor::pieceAnimFlags),y
     sta a:.loword(actors+Actor::animCallActive),y
     sta a:.loword(actors+Actor::animDelay),y
     sta a:.loword(actors+Actor::frameChanged),y
@@ -777,15 +777,15 @@ Item_BeginUseEffect:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::colorCycle2),y
-    sta a:.loword(actors+302),y
+    sta a:.loword(actors+Actor::savedColorCycle2),y
     lda a:.loword(actors+Actor::colorCycle2+2),y
-    sta a:.loword(actors+292),y
+    sta a:.loword(actors+Actor::savedColorCycle2Hi),y
     lda a:.loword(actors+Actor::animReturnPos),y
-    sta a:.loword(actors+298),y
+    sta a:.loword(actors+Actor::savedAnimReturnPos),y
     lda a:.loword(actors+Actor::xSpeed),y
-    sta a:.loword(actors+308),y
+    sta a:.loword(actors+Actor::savedSpeeds),y
     lda a:.loword(actors+Actor::zSpeed),y
-    sta a:.loword(actors+290),y
+    sta a:.loword(actors+Actor::savedZSpeed),y
     lda f:Stats_Items+12,x
     sta a:.loword(actors+Actor::effectScriptPtr),y
     lda f:Stats_Items+10,x
@@ -794,11 +794,11 @@ Item_BeginUseEffect:
     sta a:.loword(actors+Actor::colorCycle2),y
     sta a:.loword(actors+Actor::xSpeed),y
     sta a:.loword(actors+Actor::zSpeed),y
-    sta a:.loword(actors+282),y
-    sta a:.loword(actors+284),y
-    sta a:.loword(actors+286),y
+    sta a:.loword(actors+Actor::effectY),y
+    sta a:.loword(actors+Actor::effectSpeedX),y
+    sta a:.loword(actors+Actor::effectMoveDelay),y
     inc a
-    sta a:.loword(actors+280),y
+    sta a:.loword(actors+Actor::effectX),y
     rtl
 
 ; Copies a layer 1 trigger tile (properties 7F:B800, metatile 7F:C000) to trigger tile
@@ -1010,13 +1010,13 @@ Party_HandleDashInput:
     lda #$00
     tax
     ldy z:joypadHeld
-    sty z:ram_7E0001
+    sty z:dashHeldButtons
     lda z:controllerNewButtons
-    sta z:ram_7E0000
+    sta z:dashNewButtons
     jsr Party_TryStartDash
-    lda z:ram_7E0000
+    lda z:dashNewButtons
     sta z:controllerNewButtons
-    ldy z:ram_7E0001
+    ldy z:dashHeldButtons
     sty z:joypadHeld
 @controller1:
     lda z:controllerCharMask+1
@@ -1027,13 +1027,13 @@ Party_HandleDashInput:
     lda #$00
     tax
     ldy z:joypadHeld+2
-    sty z:ram_7E0001
+    sty z:dashHeldButtons
     lda z:controllerNewButtons+1
-    sta z:ram_7E0000
+    sta z:dashNewButtons
     jsr Party_TryStartDash
-    lda z:ram_7E0000
+    lda z:dashNewButtons
     sta z:controllerNewButtons+1
-    ldy z:ram_7E0001
+    ldy z:dashHeldButtons
     sty z:joypadHeld+2
 @controller2:
     lda z:controllerCharMask+2
@@ -1044,13 +1044,13 @@ Party_HandleDashInput:
     lda #$00
     tax
     ldy z:joypadHeld+4
-    sty z:ram_7E0001
+    sty z:dashHeldButtons
     lda z:controllerNewButtons+2
-    sta z:ram_7E0000
+    sta z:dashNewButtons
     jsr Party_TryStartDash
-    lda z:ram_7E0000
+    lda z:dashNewButtons
     sta z:controllerNewButtons+2
-    ldy z:ram_7E0001
+    ldy z:dashHeldButtons
     sty z:joypadHeld+4
 @done:
     plb
@@ -1073,7 +1073,7 @@ Party_TryStartDash:
     ora a:.loword(actors+Actor::moveTimer),x
     bne @busy
     lda #$80
-    trb z:ram_7E0000
+    trb z:dashNewButtons
     beq @done
     lda a:.loword(actors+Actor::chargeGauge),x
     ora a:.loword(actors+Actor::chargeGauge+1),x
@@ -1121,16 +1121,16 @@ Party_TryStartDash:
     and #$F0
     sta a:.loword(actors+99),x
     lda #$80
-    trb z:ram_7E0000
+    trb z:dashNewButtons
     lda #$80
-    trb z:ram_7E0001
+    trb z:dashHeldButtons
     rts
 @blocked:
     lda #$42
     eor #$FF
-    trb z:ram_7E0000
-    stz z:ram_7E0001
-    stz z:ram_7E0002
+    trb z:dashNewButtons
+    stz z:dashHeldButtons
+    stz z:dashHeldButtons+1
 @return:
     rts
 

@@ -667,44 +667,44 @@ World_ExpandMode7Tiles:
     iny
     bne @buildNibbleTable
     lda a:bgPaletteShadow
-    sta z:ram_7E0004
+    sta z:m7TileColourBase
     lda #$00
     tay
-    sta z:ram_7E0003
-    sta z:ram_7E0000
-    sta z:ram_7E0001
+    sta z:m7TileIndex
+    sta z:m7PixelSource
+    sta z:m7PixelSource+1
     sta a:VMADDL
     sta a:VMADDH
     lda #$C6
-    sta z:ram_7E0002
+    sta z:m7PixelSource+2
     lda #$80
     sta a:VMAIN
     ldx #$20
 @pixelLoop:
-    lda [ram_7E0000],y
+    lda [m7PixelSource],y
     pha
     and #$0F
-    ora z:ram_7E0004
+    ora z:m7TileColourBase
     sta a:VMDATAH
     pla
     lsr a
     lsr a
     lsr a
     lsr a
-    ora z:ram_7E0004
+    ora z:m7TileColourBase
     sta a:VMDATAH
     dex
     bne @nextPixel
-    inc z:ram_7E0003
-    ldx z:ram_7E0003
+    inc z:m7TileIndex
+    ldx z:m7TileIndex
     lda a:bgPaletteShadow,x
-    sta z:ram_7E0004
+    sta z:m7TileColourBase
     ldx #$20
 @nextPixel:
     iny
     bne @pixelLoop
-    inc z:ram_7E0001
-    lda z:ram_7E0001
+    inc z:m7PixelSource+1
+    lda z:m7PixelSource+1
     cmp #$20
     bcc @pixelLoop
     jmp World_ReadBackVram
@@ -1084,11 +1084,11 @@ World_LoadPartySpriteTilesBody:
     rep #$20
     .a16
     lda #$3A00
-    sta a:.loword(actors+138)
+    sta a:.loword(actors+Actor::frameTile)
     lda #$3C08
-    sta a:.loword(actors+650)
+    sta a:.loword(actors+$200+Actor::frameTile)
     lda #$3E20
-    sta a:.loword(actors+1162)
+    sta a:.loword(actors+$400+Actor::frameTile)
     lda #$0004
     sta z:ram_7E001E
     stz z:ram_7E001C
@@ -1115,52 +1115,52 @@ Actor_LoadAnimFrameTiles:
     sta a:.loword(actors+111),x
     stz a:.loword(actors+142),x
     lda #$D1
-    sta z:ram_7E0002
+    sta z:animStepFramePtr+2
     lda a:.loword(actors+Actor::animStep),x
     rep #$20
     .a16
     and #$00FF
     asl a
     adc a:.loword(actors+Actor::animListPtr),x
-    sta z:ram_7E0000
-    lda [ram_7E0000]
+    sta z:animStepFramePtr
+    lda [animStepFramePtr]
     pha
     xba
     and #$00FF
     asl a
-    sta z:ram_7E0000
+    sta z:animStepFramePtr
     pla
     sep #$20
     .a8
     and #$C0
     sta a:.loword(actors+Actor::frameFlip),x
     lda a:.loword(actors+Actor::frameBank),x
-    sta z:ram_7E0002
-    sta z:ram_7E0012
+    sta z:animStepFramePtr+2
+    sta z:spriteFramePtr+2
     rep #$20
     .a16
     lda a:.loword(actors+Actor::typeRecord+2),x
     clc
-    adc z:ram_7E0000
-    sta z:ram_7E0000
-    lda [ram_7E0000]
-    stx z:ram_7E0014
+    adc z:animStepFramePtr
+    sta z:animStepFramePtr
+    lda [animStepFramePtr]
+    stx z:spriteActor
     jsl Sprite_ParseFrameFar
     jsr Actor_DmaFrameTiles
     sep #$20
     .a8
     rep #$10
     .i16
-    ldx z:ram_7E0014
+    ldx z:spriteActor
     inc a:.loword(actors+Actor::animStep),x
-    lda a:.loword(actors+138),x
+    lda a:.loword(actors+Actor::frameTile),x
     clc
     adc #$28
     bit #$10
     beq @storeTileSlot
     adc #$10
 @storeTileSlot:
-    sta a:.loword(actors+138),x
+    sta a:.loword(actors+Actor::frameTile),x
     rts
 
 ; DMAs the frame's tile rows to the actor's VRAM slot.
@@ -1170,7 +1170,7 @@ Actor_DmaFrameTiles:
     .i16
     ldx z:ram_7E0014
     ldy a:.loword(actors+110),x
-    lda a:.loword(actors+138),x
+    lda a:.loword(actors+Actor::frameTile),x
     and #$01FF
     asl a
     asl a
@@ -1273,20 +1273,20 @@ Actor_CopyFramePieces:
     cmp #$0002
     beq @twoPieces
     lda #$7F7F
-    sta a:.loword(actors+148),x
-    sta a:.loword(actors+152),x
-    sta a:.loword(actors+156),x
+    sta a:.loword(actors+Actor::framePieces+4),x
+    sta a:.loword(actors+Actor::framePieces+8),x
+    sta a:.loword(actors+Actor::framePieces+12),x
     bra @copyLoop
 @twoPieces:
     lda #$7F7F
-    sta a:.loword(actors+152),x
-    sta a:.loword(actors+156),x
+    sta a:.loword(actors+Actor::framePieces+8),x
+    sta a:.loword(actors+Actor::framePieces+12),x
     bra @copyLoop
 @threePieces:
     lda #$7F7F
-    sta a:.loword(actors+156),x
+    sta a:.loword(actors+Actor::framePieces+12),x
 @copyLoop:
-    lda a:.loword(actors+144),x
+    lda a:.loword(actors+Actor::framePieces),x
     sta a:.loword(actors+$600+Actor::colorCycle),y
     inx
     inx

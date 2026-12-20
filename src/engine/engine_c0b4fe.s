@@ -23,7 +23,7 @@ Field_UpdateMapChange:
     sep #$30
     .a8
     .i8
-    lda z:ram_7E002B
+    lda z:debugComboCount
     cmp #$27
     bne @shake
     bit z:mapEntityMode
@@ -34,7 +34,7 @@ Field_UpdateMapChange:
     jsl Field_FlashMarkerTiles
     sep #$20
 @clearDebug:
-    stz z:ram_7E002B
+    stz z:debugComboCount
 @shake:
     stz z:shakeOffsetX
     stz z:shakeOffsetY
@@ -95,7 +95,7 @@ Field_UpdateMapChange:
     lda #$02
     sta a:soundCommand
     stz a:soundOperands+1
-    lda a:ram_7E0119
+    lda a:soundPan
     sta a:soundOperands+2
     jsl Sound_Command
 @checkMode7Scene:
@@ -199,15 +199,15 @@ Field_UpdateMapChange:
     bcc @nextActor
     sbc z:firstTriggerTile
     asl a
-    sta z:ram_7E0000
+    sta z:triggerListOffset
     lda z:mapHeaderFlags
     and #$04
     lsr a
-    adc z:ram_7E0000
-    sta z:ram_7E0000
+    adc z:triggerListOffset
+    sta z:triggerListOffset
     lda #$00
     sta f:actors+Actor::triggerTile,x
-    sta z:ram_7E0001
+    sta z:triggerListOffset+1
     rep #$20
     .a16
     lda z:mapId
@@ -216,10 +216,10 @@ Field_UpdateMapChange:
     tax
     lda f:Map_TriggerPointers,x
     clc
-    adc z:ram_7E0000
+    adc z:triggerListOffset
     tax
     lda f:$C80000,x
-    sta z:ram_7E0000
+    sta z:triggerEventWord
     plx
     bra @runTrigger
 @nextActor:
@@ -235,7 +235,7 @@ Field_UpdateMapChange:
     lda #$0000
     sta f:actors+Actor::xSpeed,x
     sta f:actors+Actor::zSpeed,x
-    lda z:ram_7E0000
+    lda z:triggerEventWord
     and #$0FFF
     stx z:eventTriggerActor
     jsl Event_TriggerFar
@@ -280,35 +280,35 @@ Field_ApplyPads:
     pha
     plb
     lda z:joypadHeld
-    sta z:ram_7E0012
+    sta z:padLow
     lda z:joypadHeld+1
-    sta z:ram_7E0010
+    sta z:padHigh
     lda z:controllerCharMask
     beq @pad2
     bmi @pad2
-    sta z:ram_7E0011
+    sta z:padCharacters
     jsr Field_PadToActor
 @pad2:
     sep #$30
     lda z:joypadHeld+2
-    sta z:ram_7E0012
+    sta z:padLow
     lda z:joypadHeld+3
-    sta z:ram_7E0010
+    sta z:padHigh
     lda z:controllerCharMask+1
     beq @pad3
     bmi @pad3
-    sta z:ram_7E0011
+    sta z:padCharacters
     jsr Field_PadToActor
 @pad3:
     sep #$30
     lda z:joypadHeld+4
-    sta z:ram_7E0012
+    sta z:padLow
     lda z:joypadHeld+5
-    sta z:ram_7E0010
+    sta z:padHigh
     lda z:controllerCharMask+2
     beq @done
     bmi @done
-    sta z:ram_7E0011
+    sta z:padCharacters
     jsr Field_PadToActor
 @done:
     plb
@@ -320,7 +320,7 @@ Field_PadToActor:
     .i8
     ldx #$00
     txy
-    lda z:ram_7E0010
+    lda z:padHigh
     .a8
     and #$03
     beq @readVertical
@@ -329,7 +329,7 @@ Field_PadToActor:
     bne @readVertical
     ldx #$82
 @readVertical:
-    lda z:ram_7E0010
+    lda z:padHigh
     and #$0C
     beq @checkBHeld
     ldy #$02
@@ -337,19 +337,19 @@ Field_PadToActor:
     bne @checkBHeld
     ldy #$82
 @checkBHeld:
-    bit z:ram_7E0010
+    bit z:padHigh
     bmi @pickActor
     lda #$30
-    trb z:ram_7E0012
+    trb z:padLow
 @pickActor:
     tya
     xba
     txa
     rep #$10
     .i16
-    lsr z:ram_7E0011
+    lsr z:padCharacters
     bcs @actor0
-    lsr z:ram_7E0011
+    lsr z:padCharacters
     bcs @actor1
     ldx #$0400
     bra @applyToActor
@@ -367,14 +367,14 @@ Field_PadToActor:
     beq @free
     rts
 @free:
-    lda z:ram_7E0012
+    lda z:padLow
     bpl @aNotHeld
     sta a:.loword(actors+29),x
     lda a:.loword(actors+Actor::animId),x
     cmp #$02
     beq @done
     lda #$80
-    trb z:ram_7E0012
+    trb z:padLow
     lda a:.loword(actors+99),x
     lsr a
     bcc @storeButtons
@@ -391,7 +391,7 @@ Field_PadToActor:
     adc #$32
     sta a:.loword(actors+Actor::attackRecoveryTimer),x
 @storeButtons:
-    lda z:ram_7E0012
+    lda z:padLow
 @storeFlags:
     sta a:.loword(actors+29),x
     rep #$20
@@ -913,13 +913,13 @@ Field_QueueActorSound:
     lda f:actors+Actor::screenX,x
     .a8
     and #$F0
-    sta a:ram_7E0118
+    sta a:soundPanNibble
     lsr a
     lsr a
     lsr a
     lsr a
-    ora a:ram_7E0118
-    sta a:ram_7E0119
+    ora a:soundPanNibble
+    sta a:soundPan
     rts
 
 ; Field_QueueActorSound, but only when actor X is driven by a controller
@@ -1099,7 +1099,7 @@ Map_Load:
     rep #$10
     .i16
     ldx #$0200
-    stx a:ram_7E0120
+    stx a:oamUsedEnd
     ldx #$0F00
     ldy #$0101
     jsr Fade_Start
@@ -1184,7 +1184,7 @@ Oam_HideUnused:
     ldx z:oamIndex
     lda #$E0FF
 @hideLoop:
-    cpx a:ram_7E0120
+    cpx a:oamUsedEnd
     bcs @last
     sta a:oamBuffer,x
     inx
@@ -1196,7 +1196,7 @@ Oam_HideUnused:
 @last:
     sta a:oamBuffer,x
     lda z:oamIndex
-    sta a:ram_7E0120
+    sta a:oamUsedEnd
     rts
 
 ; Starts the frame's sprite list: oamIndex = 0, clears oamHighBuffer, and runs
@@ -1233,9 +1233,9 @@ Controller_SwitchCharacter:
     .a8
     rep #$10
     .i16
-    stz z:ram_7E0000
-    stz z:ram_7E0002
-    stz z:ram_7E0004
+    stz z:switchFirstChoice
+    stz z:switchSecondChoice
+    stz z:switchFromActor
     phb
     lda #$7E
     pha
@@ -1246,30 +1246,30 @@ Controller_SwitchCharacter:
     lsr a
     bcs @fromChar1
     lda #$00
-    sta z:ram_7E0001
+    sta z:switchFirstChoice+1
     lda #$02
-    sta z:ram_7E0003
+    sta z:switchSecondChoice+1
     lda #$04
     bra @tryTake
 @fromChar1:
     lda #$04
-    sta z:ram_7E0001
+    sta z:switchFirstChoice+1
     lda #$00
-    sta z:ram_7E0003
+    sta z:switchSecondChoice+1
     lda #$02
     bra @tryTake
 @fromChar0:
     lda #$02
-    sta z:ram_7E0001
+    sta z:switchFirstChoice+1
     lda #$04
-    sta z:ram_7E0003
+    sta z:switchSecondChoice+1
     lda #$00
 @tryTake:
-    sta z:ram_7E0005
-    ldx z:ram_7E0000
+    sta z:switchFromActor+1
+    ldx z:switchFirstChoice
     jsr Controller_TakeCharacter
     bcs @done
-    ldx z:ram_7E0002
+    ldx z:switchSecondChoice
     jsr Controller_TakeCharacter
 @done:
     plb

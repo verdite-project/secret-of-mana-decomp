@@ -165,7 +165,7 @@ WorldMap_UpdateMode7:
 ; $0C00-$0CC0. In: X = 2, $04-$08 line step, $10 = last line.
 WorldMap_FillPerspectiveTables0:
     lda z:perspLineRow+1
-    sta a:ram_7E1300
+    sta a:perspRowLines0
 @upperLoop:
     lda z:perspRowStep
     adc z:perspLineRow
@@ -174,7 +174,7 @@ WorldMap_FillPerspectiveTables0:
     inc z:perspLineRow+2
 @upperRow:
     lda z:perspLineRow+1
-    sta a:ram_7E1300,x
+    sta a:perspRowLines0,x
     ldy a:RDDIVL
     sty a:WRMPYA
     ldy z:cosScaled
@@ -189,12 +189,12 @@ WorldMap_FillPerspectiveTables0:
     lsr a
     lsr a
     lsr a
-    bit z:ram_7E004B
+    bit z:matrixSigns-1
     bpl @upperCos
     .a16
     eor #$FFFF
 @upperCos:
-    sta a:ram_7E1000,x
+    sta a:perspM7ALines0,x
     lda a:RDMPYL
     ldy z:perspLineDivisor
     sty a:WRDIVB
@@ -204,19 +204,19 @@ WorldMap_FillPerspectiveTables0:
     lsr a
     lsr a
     lsr a
-    bit z:ram_7E004B
+    bit z:matrixSigns-1
     bvc @upperSinFlip
-    sta a:ram_7E1100,x
+    sta a:perspM7BLines0,x
     eor #$FFFF
-    sta a:ram_7E1200,x
+    sta a:perspM7CLines0,x
     inx
     inx
     bne @upperLoop
     beq @lowerLoop
 @upperSinFlip:
-    sta a:ram_7E1200,x
+    sta a:perspM7CLines0,x
     eor #$FFFF
-    sta a:ram_7E1100,x
+    sta a:perspM7BLines0,x
     inx
     inx
     bne @upperLoop
@@ -228,7 +228,7 @@ WorldMap_FillPerspectiveTables0:
     inc z:perspLineRow+2
 @lowerRow:
     lda z:perspLineRow+1
-    sta a:tileStreamList+192,x
+    sta a:perspRowTail0,x
     ldy a:RDDIVL
     sty a:WRMPYA
     ldy z:cosScaled
@@ -243,11 +243,11 @@ WorldMap_FillPerspectiveTables0:
     lsr a
     lsr a
     lsr a
-    bit z:ram_7E004B
+    bit z:matrixSigns-1
     bpl @lowerCos
     eor #$FFFF
 @lowerCos:
-    sta a:tileStreamList,x
+    sta a:perspM7ATail0,x
     lda a:RDMPYL
     ldy z:perspLineDivisor
     sty a:WRDIVB
@@ -257,20 +257,20 @@ WorldMap_FillPerspectiveTables0:
     lsr a
     lsr a
     lsr a
-    bit z:ram_7E004B
+    bit z:matrixSigns-1
     bvc @lowerSinFlip
-    sta a:tileStreamList+64,x
+    sta a:perspM7BTail0,x
     eor #$FFFF
-    sta a:tileStreamList+128,x
+    sta a:perspM7CTail0,x
     inx
     inx
     cpx z:perspLastLine
     bcc @lowerLoop
     rts
 @lowerSinFlip:
-    sta a:tileStreamList+128,x
+    sta a:perspM7CTail0,x
     eor #$FFFF
-    sta a:tileStreamList+64,x
+    sta a:perspM7BTail0,x
     inx
     inx
     cpx z:perspLastLine
@@ -290,7 +290,7 @@ WorldMap_FillPerspectiveTables1Done:
 ; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_FillPerspectiveTables1:
     lda z:perspLineRow+1
-    sta a:ram_7E1700
+    sta a:perspRowLines1
 @upperLoop:
     lda z:perspRowStep
     adc z:perspLineRow
@@ -299,7 +299,7 @@ WorldMap_FillPerspectiveTables1:
     inc z:perspLineRow+2
 @upperRow:
     lda z:perspLineRow+1
-    sta a:ram_7E1700,x
+    sta a:perspRowLines1,x
     ldy a:RDDIVL
     sty a:WRMPYA
     ldy z:cosScaled
@@ -314,12 +314,12 @@ WorldMap_FillPerspectiveTables1:
     lsr a
     lsr a
     lsr a
-    bit z:ram_7E004B
+    bit z:matrixSigns-1
     bpl @upperCos
     .a16
     eor #$FFFF
 @upperCos:
-    sta a:ram_7E1400,x
+    sta a:perspM7ALines1,x
     lda a:RDMPYL
     ldy z:perspLineDivisor
     sty a:WRDIVB
@@ -329,19 +329,19 @@ WorldMap_FillPerspectiveTables1:
     lsr a
     lsr a
     lsr a
-    bit z:ram_7E004B
+    bit z:matrixSigns-1
     bvc @upperSinFlip
-    sta a:ram_7E1500,x
+    sta a:perspM7BLines1,x
     eor #$FFFF
-    sta a:ram_7E1600,x
+    sta a:perspM7CLines1,x
     inx
     inx
     bne @upperLoop
     beq @lowerLoop
 @upperSinFlip:
-    sta a:ram_7E1600,x
+    sta a:perspM7CLines1,x
     eor #$FFFF
-    sta a:ram_7E1500,x
+    sta a:perspM7BLines1,x
     inx
     inx
     bne @upperLoop
@@ -353,7 +353,7 @@ WorldMap_FillPerspectiveTables1:
     inc z:perspLineRow+2
 @lowerRow:
     lda z:perspLineRow+1
-    sta a:tileStreamList+448,x
+    sta a:perspRowTail1,x
     ldy a:RDDIVL
     sty a:WRMPYA
     ldy z:cosScaled
@@ -368,11 +368,11 @@ WorldMap_FillPerspectiveTables1:
     lsr a
     lsr a
     lsr a
-    bit z:ram_7E004B
+    bit z:matrixSigns-1
     bpl @lowerCos
     eor #$FFFF
 @lowerCos:
-    sta a:tileStreamList+256,x
+    sta a:perspM7ATail1,x
     lda a:RDMPYL
     ldy z:perspLineDivisor
     sty a:WRDIVB
@@ -382,20 +382,20 @@ WorldMap_FillPerspectiveTables1:
     lsr a
     lsr a
     lsr a
-    bit z:ram_7E004B
+    bit z:matrixSigns-1
     bvc @lowerSinFlip
-    sta a:tileStreamList+320,x
+    sta a:perspM7BTail1,x
     eor #$FFFF
-    sta a:tileStreamList+384,x
+    sta a:perspM7CTail1,x
     inx
     inx
     cpx z:perspLastLine
     bcc @lowerLoop
     rts
 @lowerSinFlip:
-    sta a:tileStreamList+384,x
+    sta a:perspM7CTail1,x
     eor #$FFFF
-    sta a:tileStreamList+320,x
+    sta a:perspM7BTail1,x
     inx
     inx
     cpx z:perspLastLine
@@ -475,7 +475,7 @@ WorldMap_SetRotationMatrix:
     .a16
     clc
     adc z:matrixUnitTerm
-    bit z:ram_7E004B
+    bit z:matrixSigns-1
     bpl @storeCos
     eor #$FFFF
     inc a
@@ -493,7 +493,7 @@ WorldMap_SetRotationMatrix:
     txa
     clc
     adc z:matrixUnitTerm
-    bit z:ram_7E004B
+    bit z:matrixSigns-1
     bvs @storeSin
     eor #$FFFF
     inc a

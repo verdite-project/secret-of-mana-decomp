@@ -122,3 +122,15 @@
 7E:0000 2 trailOwner             in=WeaponTrail_HitTargets,WeaponTrail_TestHit note=the trail's actor (X on entry), restored after each test; WeaponTrail_TestHit reads its high byte (the slot)
 7E:0002 1 trailHitWidth          in=WeaponTrail_TestHit note=trail box size ($08 / $10) + the target's hurt box width: the x distance * 2 must be below it
 7E:0003 1 trailHitHeight         in=WeaponTrail_TestHit note=trail box size + the target's hurt box height
+# --- swing arc (ctx3-a)
+7E:0004 1 arcRowPiecesLeft       in=Actor_BuildSwingArc note=pieces left before framePieceTile wraps back to the next tile row (10 per row)
+7E:0000 2 arcAddSource           in=C2:ACBA-C2:ACC6 note=spritePieceBuffers index of the arc piece to add: actor offset / 2 or-ed with arcSourceOffset
+7E:0000 2 arcActor               in=C2:ACC6-C2:ACD7 note=actor offset, added to the ring slot's effectPieces offset to give X
+7E:0000 2 arcCopySource          in=C2:AD1E-C2:AD30 note=spritePieceBuffers index of the oldest piece still shown: high byte actor offset / 2, low byte arcSourceOffset - 4 * pieceAnimCount
+# --- WeaponTrail_Update (ctx3-a)
+7E:0000 1 trailRise              in=WeaponTrail_Update note=sine of the trail phase (weaponTrails+9) / 64, turned into 4 - it: the height change of this frame (moves weaponTrails+6, negated on the way down)
+7E:0001 1 trailAdvance           in=WeaponTrail_Update note=8 - the step-table value: pixels the trail moves along its direction this frame (x or y from weaponTrails+1)
+# --- Party_HandleDashInput / Party_TryStartDash (ctx3-a): one controller's buttons are copied in, the
+# dash code clears the bits it uses, and the copies are written back
+7E:0000 1 dashNewButtons         in=Party_HandleDashInput,Party_TryStartDash note=copy of the controller's controllerNewButtons byte (bit 7 starts a dash)
+7E:0001 2 dashHeldButtons        in=Party_HandleDashInput,Party_TryStartDash note=copy of the controller's joypadHeld word

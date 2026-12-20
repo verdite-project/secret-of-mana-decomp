@@ -56,3 +56,15 @@ C0:9FE5 .loword(WorldMap_OverheadFramePtrs+$10)
 C0:A006 .loword(WorldMap_OverheadSwayTable)
 C0:A030 .loword(WorldMap_OverheadFramePtrs+$28)
 C0:A038 .loword(WorldMap_OverheadPart5Frames)
+# bit z:$4B with a 16-bit A reads matrixSigns (7E:004C) as the high byte: N = its bit 7, V = its bit 6
+# (WorldMap_SetRotationMatrix, WorldMap_FillPerspectiveTables0/1; nothing writes 7E:004B) (ctx3-a)
+C0:9129 matrixSigns-1
+C0:9141 matrixSigns-1
+C0:918B matrixSigns-1
+C0:91A3 matrixSigns-1
+C0:91FE matrixSigns-1
+C0:9216 matrixSigns-1
+C0:9260 matrixSigns-1
+C0:9278 matrixSigns-1
+C0:9306 matrixSigns-1
+C0:9322 matrixSigns-1

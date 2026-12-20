@@ -1933,7 +1933,7 @@ Field_HandleMenuButtons:
     eor z:joypadHeld
     eor #$A0
     bne @testBlocked
-    inc z:ram_7E002B
+    inc z:debugComboCount
 @testBlocked:
     lda z:screenEffects
     asl a

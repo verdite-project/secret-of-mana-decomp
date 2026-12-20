@@ -231,7 +231,7 @@ Actor_ApplyGroundEffects:
     sta z:moveSpeedY
 @readTileKind:
     lda a:.loword(actors+72),x
-    sta z:ram_7E0000
+    sta z:groundEffectCopy
     and #$F0
     beq @selectAnimation
     cmp #$D0
@@ -248,7 +248,7 @@ Actor_ApplyGroundEffects:
     beq @conveyor
     cmp #$40
     bne @selectAnimation
-    lda z:ram_7E0000
+    lda z:groundEffectCopy
     and #$0F
     ora #$70
     cmp z:queuedSound
@@ -262,12 +262,12 @@ Actor_ApplyGroundEffects:
     and #$04
     beq @kind20StopPhase
     lda #$02
-    and z:ram_7E0000
+    and z:groundEffectCopy
     beq @driftDone
     lda z:frameCounter
     lsr a
     bcs @driftDone
-    lsr z:ram_7E0000
+    lsr z:groundEffectCopy
     lda z:moveSpeedX
     beq @driftDone
     bcs @storeDriftY
@@ -277,7 +277,7 @@ Actor_ApplyGroundEffects:
 @driftDone:
     brl Actor_SelectMoveAnimation
 @kind20StopPhase:
-    lda z:ram_7E0000
+    lda z:groundEffectCopy
     and #$02
     beq @testMovingY
     lda z:moveSpeedX
@@ -301,7 +301,7 @@ Actor_ApplyGroundEffects:
     bne @stopAndBuzz
     brl Actor_SelectMoveAnimation
 @conveyor:
-    lda z:ram_7E0000
+    lda z:groundEffectCopy
     pha
     jsr Actor_SelectMoveAnimation
     sep #$20
@@ -311,7 +311,7 @@ Actor_ApplyGroundEffects:
     lsr a
     lsr a
     inc a
-    sta z:ram_7E0000
+    sta z:conveyorStep
     pla
     and #$03
     beq @conveyorYMinus
@@ -325,7 +325,7 @@ Actor_ApplyGroundEffects:
     inc a
 @addPushX:
     clc
-    adc z:ram_7E0000
+    adc z:conveyorStep
     bpl @storeAddX
     eor #$7F
     inc a
@@ -340,7 +340,7 @@ Actor_ApplyGroundEffects:
     inc a
 @subPushX:
     sec
-    sbc z:ram_7E0000
+    sbc z:conveyorStep
     bpl @storeSubX
     eor #$7F
     inc a
@@ -355,7 +355,7 @@ Actor_ApplyGroundEffects:
     inc a
 @addPushY:
     clc
-    adc z:ram_7E0000
+    adc z:conveyorStep
     bpl @storeAddY
     eor #$7F
     inc a
@@ -370,7 +370,7 @@ Actor_ApplyGroundEffects:
     inc a
 @subPushY:
     sec
-    sbc z:ram_7E0000
+    sbc z:conveyorStep
     bpl @storeSubY
     eor #$7F
     inc a
@@ -393,14 +393,14 @@ Actor_ApplyGroundEffects:
     stz a:.loword(actors+72),x
     pha
     and #$000F
-    sta z:ram_7E0000
+    sta z:groundEventLow
     pla
     lsr a
     lsr a
     lsr a
     lsr a
     and #$0FF0
-    ora z:ram_7E0000
+    ora z:groundEventLow
     jsl Event_TriggerFar
 @noTrigger:
     rts
@@ -945,7 +945,7 @@ Actor_CheckTargetTile:
     lsr a
     lsr a
     lsr a
-    sta z:ram_7E0008
+    sta z:targetCellIndex
     sep #$20
     .a8
     lda z:moveSpeedY
@@ -972,24 +972,24 @@ Actor_CheckTargetTile:
     asl a
     asl a
     asl a
-    ora z:ram_7E0008
-    sta z:ram_7E0008
+    ora z:targetCellIndex
+    sta z:targetCellIndex
     tay
     lda [moveLayerCells],y
     and #$00FF
-    sta z:ram_7E0006
+    sta z:targetTileNumber
     asl a
     asl a
     tay
     lda [moveTileProps],y
-    sta z:ram_7E0000
+    sta z:targetTileProps
     iny
     iny
     lda [moveTileProps],y
-    sta z:ram_7E0004
+    sta z:targetTileProps2
     sep #$20
     .a8
-    lda z:ram_7E0000
+    lda z:targetTileProps
     and #$08
     beq @notLayerSwitch
     and z:moveLayerFlags
@@ -1000,7 +1000,7 @@ Actor_CheckTargetTile:
     sta z:moveLayerFlags
     bra @done
 @notLayerSwitch:
-    lda z:ram_7E0000
+    lda z:targetTileProps
     and #$07
     cmp #$03
     bcc @setLayerLevel
@@ -1008,10 +1008,10 @@ Actor_CheckTargetTile:
     and #$F7
     bra @storeLayerFlags
 @setLayerLevel:
-    sta z:ram_7E0000
+    sta z:targetLayerLevel
     lda z:moveLayerFlags
     and #$F0
-    ora z:ram_7E0000
+    ora z:targetLayerLevel
 @storeLayerFlags:
     sta z:moveLayerFlags
 @done:
@@ -1982,7 +1982,7 @@ Entity_TrySpawn:
     lda #$01
     sta a:.loword(actors+Actor::slotState),x
     stz a:.loword(actors+1),x
-    lda a:.loword(actors+67),x
+    lda a:.loword(actors+Actor::offscreen),x
     beq @clearRecord
     jsr Entity_SavePosition
 @clearRecord:
@@ -2269,7 +2269,7 @@ Object_Remove:
     jsr Entity_SavePosition
 @freed:
     sep #$20
-    stz a:.loword(actors+67),x
+    stz a:.loword(actors+Actor::offscreen),x
     lda z:entityCount
     sta z:ram_7E000C
     .i16

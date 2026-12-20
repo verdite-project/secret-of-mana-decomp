@@ -59,9 +59,9 @@ WeaponTrail_InitRecord:
 WeaponTrail_SetPosition:
     rep #$20
     .a16
-    lda a:.loword(actors+146),x
+    lda a:.loword(actors+Actor::framePieces+2),x
     and #$3000
-    ora a:.loword(actors+134),x
+    ora a:.loword(actors+Actor::effectTileWord),x
     clc
     adc #$0020
     sta a:.loword(weaponTrails+14),y
@@ -452,7 +452,7 @@ WeaponTrail_Update:
     lsr a
     lsr a
     lsr a
-    sta z:ram_7E0000
+    sta z:trailRise
     lda a:.loword(weaponTrails+8),y
     and #$00FF
     asl a
@@ -469,11 +469,11 @@ WeaponTrail_Update:
     eor #$FF
     sec
     adc #$08
-    sta z:ram_7E0001
+    sta z:trailAdvance
     lda #$04
     sec
-    sbc z:ram_7E0000
-    sta z:ram_7E0000
+    sbc z:trailRise
+    sta z:trailRise
     lda a:.loword(weaponTrails),y
     cmp #$03
     bcs @moveOnLayer
@@ -481,7 +481,7 @@ WeaponTrail_Update:
     bpl @phasePositive
     lda a:.loword(weaponTrails+6),y
     sec
-    sbc z:ram_7E0000
+    sbc z:trailRise
     bcs @storeHeight
 @startLinger:
     lda #$08
@@ -492,19 +492,19 @@ WeaponTrail_Update:
     sta a:.loword(weaponTrails+14),y
     rts
 @phasePositive:
-    lda z:ram_7E0000
+    lda z:trailRise
     lsr a
     clc
-    adc z:ram_7E0000
-    sta z:ram_7E0000
+    adc z:trailRise
+    sta z:trailRise
     adc a:.loword(weaponTrails+6),y
 @storeHeight:
     sta a:.loword(weaponTrails+6),y
     bcs @moveOnLayer
-    lda z:ram_7E0000
+    lda z:trailRise
     eor #$FF
     inc a
-    sta z:ram_7E0000
+    sta z:trailRise
 @moveOnLayer:
     lda a:.loword(weaponTrails+1),y
     and #$03
@@ -512,7 +512,7 @@ WeaponTrail_Update:
     bcc @vertical
     lda a:.loword(weaponTrails),y
     cmp #$03
-    lda z:ram_7E0000
+    lda z:trailRise
     rep #$20
     .a16
     bcs @stepX
@@ -536,7 +536,7 @@ WeaponTrail_Update:
     lda a:.loword(weaponTrails+1),y
     lsr a
     bcc @stepRight
-    lda z:ram_7E0001
+    lda z:trailAdvance
     and #$00FF
     eor #$FFFF
     adc a:.loword(weaponTrails+2),y
@@ -544,7 +544,7 @@ WeaponTrail_Update:
     adc z:layer1PixelWidth
     bra @storeX
 @stepRight:
-    lda z:ram_7E0001
+    lda z:trailAdvance
     and #$00FF
     clc
     adc a:.loword(weaponTrails+2),y
@@ -559,7 +559,7 @@ WeaponTrail_Update:
     lsr a
     rep #$20
     bcs @stepDown
-    lda z:ram_7E0001
+    lda z:trailAdvance
     and #$00FF
     eor #$FFFF
     adc a:.loword(weaponTrails+4),y
@@ -567,7 +567,7 @@ WeaponTrail_Update:
     adc z:layer1PixelHeight
     bra @storeY
 @stepDown:
-    lda z:ram_7E0001
+    lda z:trailAdvance
     and #$00FF
     clc
     adc a:.loword(weaponTrails+4),y

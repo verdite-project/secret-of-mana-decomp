@@ -49,3 +49,9 @@ C0:F6B2-C0:F6B5 Y=ptr
 C0:FAA5-C0:FAA8 Y=ptr
 C0:FAC7-C0:FACA Y=ptr
 C0:FAE6-C0:FAE9 Y=ptr
+# Sprite drawing: Object_Draw stores the actor in $14; Object_DrawSprite, Object_DrawFramePieces,
+# Object_DrawPiecesAt, Oam_AddPieces, Object_DrawMorphPieces and Spell_DrawMissileSprites pass the piece
+# count and screen origin in $02/$04/$06 (scope pieceDraw, ctx3-a). The shadow routines use them otherwise.
+C0:E3CF-C0:E40E scope=+pieceDraw
+C0:E4C1-C0:E760 scope=+pieceDraw
+C0:E88A-C0:E8D7 scope=+pieceDraw

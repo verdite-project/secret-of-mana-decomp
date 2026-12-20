@@ -2165,7 +2165,7 @@ SetupObj_Allocate:
 ; dialogue; then character offsets, combat, and the handler (SetupObj_CallHandler). Carry set
 ; from the handler frees the record, else SetupObj_PostUpdate.
 SetupObj_UpdateAll:
-    stz a:tileStreamList+617
+    stz a:setupObjectClearedWord
     sep #$20
     .a8
     lda a:fieldFramePhase

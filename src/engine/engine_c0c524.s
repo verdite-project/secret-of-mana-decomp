@@ -1191,25 +1191,25 @@ Map_LoadFrame:
 @frame:
     tax
     lda f:eventFlags,x
-    sta z:ram_7E0000
+    sta z:frameFlagValue
     iny
     lda [frameListPtr],y
     pha
     and #$0F
-    sta z:ram_7E0001
+    sta z:frameFlagMax
     pla
     lsr a
     lsr a
     lsr a
     lsr a
-    sta z:ram_7E0002
-    lda z:ram_7E0000
-    cmp z:ram_7E0002
+    sta z:frameFlagMin
+    lda z:frameFlagValue
+    cmp z:frameFlagMin
     bcs @testMax
 @outOfRange:
     rts
 @testMax:
-    cmp z:ram_7E0001
+    cmp z:frameFlagMax
     beq @inRange
     bcs @outOfRange
 @inRange:

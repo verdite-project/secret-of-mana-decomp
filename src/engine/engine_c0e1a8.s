@@ -63,22 +63,22 @@ Object_ClearAll:
     sta a:.loword(actors+$A00+Actor::effectStreamPtr)
     lda #$0A40
     eor z:spritePaletteShift
-    sta a:.loword(actors+1674)
+    sta a:.loword(actors+$600+Actor::frameTile)
     lda #$08C8
     eor z:spritePaletteShift
-    sta a:.loword(actors+1670)
+    sta a:.loword(actors+$600+Actor::effectTileWord)
     lda #$0C68
     eor z:spritePaletteShift
-    sta a:.loword(actors+2186)
+    sta a:.loword(actors+$800+Actor::frameTile)
     lda #$08EC
     eor z:spritePaletteShift
-    sta a:.loword(actors+2182)
+    sta a:.loword(actors+$800+Actor::effectTileWord)
     lda #$0EA0
     eor z:spritePaletteShift
-    sta a:.loword(actors+2698)
+    sta a:.loword(actors+$A00+Actor::frameTile)
     lda #$0920
     eor z:spritePaletteShift
-    sta a:.loword(actors+2694)
+    sta a:.loword(actors+$A00+Actor::effectTileWord)
     jmp Party_SetPaletteOffsets
 @normalSlots:
     lda #$0E60
@@ -101,24 +101,24 @@ Object_ClearAll:
     sta a:.loword(actors+5742)
     lda #$0840
     eor z:spritePaletteShift
-    sta a:.loword(actors+1674)
+    sta a:.loword(actors+$600+Actor::frameTile)
     clc
     adc #$0008
-    sta a:.loword(actors+2186)
+    sta a:.loword(actors+$800+Actor::frameTile)
     adc #$0018
-    sta a:.loword(actors+2698)
+    sta a:.loword(actors+$A00+Actor::frameTile)
     adc #$0008
-    sta a:.loword(actors+3210)
+    sta a:.loword(actors+$C00+Actor::frameTile)
     adc #$0018
-    sta a:.loword(actors+3722)
+    sta a:.loword(actors+$E00+Actor::frameTile)
     adc #$0008
-    sta a:.loword(actors+4234)
+    sta a:.loword(actors+$1000+Actor::frameTile)
     adc #$0018
-    sta a:.loword(actors+4746)
+    sta a:.loword(actors+$1200+Actor::frameTile)
     adc #$0008
-    sta a:.loword(actors+5258)
+    sta a:.loword(actors+$1400+Actor::frameTile)
     adc #$0018
-    sta a:.loword(actors+5770)
+    sta a:.loword(actors+$1600+Actor::frameTile)
     rts
 
 ; Sets paletteOffset / colorSetOffset of the three characters.
@@ -326,7 +326,7 @@ Object_DrawAll:
 Object_Draw:
     sep #$20
     .a8
-    stx z:ram_7E0014
+    stx z:drawActor
     .i16
     cpx #$0600
     bcc @normal
@@ -463,7 +463,7 @@ Object_DrawSprite:
     .a8
     lda a:.loword(actors+Actor::effectPieceCount),x
     and #$0F
-    sta z:ram_7E0002
+    sta z:drawPieceCount
     beq @done
     bit z:mapEntityMode
     bmi @entityMode
@@ -502,10 +502,10 @@ Object_DrawSprite:
     bcc @checkMorph
     bcs @done
 @checkMorph:
-    lda a:.loword(actors+272),x
+    lda a:.loword(actors+Actor::effectKind),x
     cmp #$05
     bcc @checkPlacement
-    bit a:.loword(actors+276),x
+    bit a:.loword(actors+Actor::pieceAnimFlags),x
     bvc @checkPlacement
     brl Object_DrawMorphPieces
 @checkPlacement:
@@ -515,19 +515,19 @@ Object_DrawSprite:
 @placeAtActor:
     rep #$20
     .a16
-    lda a:.loword(actors+280),x
+    lda a:.loword(actors+Actor::effectX),x
     clc
     adc a:.loword(actors+Actor::screenX),x
-    sta z:ram_7E0004
+    sta z:drawOriginX
     lda a:.loword(actors+Actor::typeRecord+4),x
     and #$007F
     clc
     adc a:.loword(actors+Actor::height),x
     eor #$FFFF
     sec
-    adc a:.loword(actors+282),x
+    adc a:.loword(actors+Actor::effectY),x
     adc a:.loword(actors+Actor::screenY),x
-    sta z:ram_7E0006
+    sta z:drawOriginY
     txa
     ora #$E0D0
     tax
@@ -545,10 +545,10 @@ Object_DrawSprite:
 @framesFirst:
     jsr Object_DrawFramePieces
     rep #$20
-    ldx z:ram_7E0014
+    ldx z:drawActor
     lda a:.loword(actors+Actor::effectPieceCount),x
     and #$000F
-    sta z:ram_7E0002
+    sta z:drawPieceCount
     txa
     ora #$E0D0
     tay
@@ -560,19 +560,19 @@ Object_DrawSprite:
     rep #$20
     .a16
     ldy a:.loword(actors+Actor::pendingSpellCaster),x
-    lda a:.loword(actors+280),x
+    lda a:.loword(actors+Actor::effectX),x
     clc
     adc a:.loword(actors+Actor::screenX),y
-    sta z:ram_7E0004
+    sta z:drawOriginX
     lda a:.loword(actors+Actor::typeRecord+4),y
     and #$007F
     clc
     adc a:.loword(actors+Actor::height),y
     eor #$FFFF
     sec
-    adc a:.loword(actors+282),x
+    adc a:.loword(actors+Actor::effectY),x
     adc a:.loword(actors+Actor::screenY),y
-    sta z:ram_7E0006
+    sta z:drawOriginY
     txa
     ora #$E0D0
     tax
@@ -580,14 +580,14 @@ Object_DrawSprite:
     brl Object_DrawSpriteDone
 @placeAtScreenCentre:
     rep #$20
-    lda a:.loword(actors+280),x
+    lda a:.loword(actors+Actor::effectX),x
     clc
     adc #$0080
-    sta z:ram_7E0004
-    lda a:.loword(actors+282),x
+    sta z:drawOriginX
+    lda a:.loword(actors+Actor::effectY),x
     clc
     adc #$0070
-    sta z:ram_7E0006
+    sta z:drawOriginY
     txa
     ora #$E0D0
     tax
@@ -598,7 +598,7 @@ Object_DrawSprite:
 Object_DrawFramePieces:
     sep #$20
     .a8
-    ldx z:ram_7E0014
+    ldx z:drawActor
     lda a:.loword(actors+Actor::displayFlags),x
     beq @draw
     asl a
@@ -613,18 +613,18 @@ Object_DrawFramePieces:
     .a16
     lda a:.loword(actors+Actor::framePieceCount),x
     and #$000F
-    sta z:ram_7E0002
+    sta z:drawPieceCount
     beq @return
-    lda z:ram_7E0014
+    lda z:drawActor
     ora #$0090
     ora #$E000
     tay
 
 ; Draws pieces at a screen position; flashes when +$0D is set.
 Object_DrawPiecesAt:
-    ldx z:ram_7E0014
+    ldx z:drawActor
     lda a:.loword(actors+Actor::screenX),x
-    sta z:ram_7E0004
+    sta z:drawOriginX
     lda a:.loword(actors+Actor::typeRecord+4),x
     .a16
     and #$007F
@@ -633,7 +633,7 @@ Object_DrawPiecesAt:
     eor #$FFFF
     sec
     adc a:.loword(actors+Actor::screenY),x
-    sta z:ram_7E0006
+    sta z:drawOriginY
     sep #$20
     .a8
     lda a:.loword(actors+13),x
@@ -652,8 +652,8 @@ Object_DrawPiecesAt:
     lda z:frameCounter
     and #$01
     asl a
-    eor z:ram_7E0004
-    sta z:ram_7E0004
+    eor z:drawOriginX
+    sta z:drawOriginX
     pla
 @flashY:
     lsr a
@@ -661,8 +661,8 @@ Object_DrawPiecesAt:
     lda z:frameCounter
     and #$01
     asl a
-    eor z:ram_7E0006
-    sta z:ram_7E0006
+    eor z:drawOriginY
+    sta z:drawOriginY
 @noFlash:
     tyx
 
@@ -684,7 +684,7 @@ Oam_AddPieces:
     ora #$FF00
 @addOriginY:
     clc
-    adc z:ram_7E0006
+    adc z:drawOriginY
     bmi @aboveScreen
     cmp #$00E0
     bcc @storeY
@@ -707,7 +707,7 @@ Oam_AddPieces:
     ora #$FF00
 @addOriginX:
     clc
-    adc z:ram_7E0004
+    adc z:drawOriginX
     bmi @leftOfScreen
     cmp #$0100
     bcc @storeX
@@ -751,7 +751,7 @@ Oam_AddPieces:
     sta z:oamHighBit
 @nextPiece:
     sep #$20
-    dec z:ram_7E0002
+    dec z:drawPieceCount
     beq @done
     inx
     inx
@@ -766,14 +766,14 @@ Object_DrawMorphPieces:
     .a8
     cmp #$05
     bne @otherMode
-    ldx z:ram_7E0014
-    lda a:.loword(actors+278),x
+    ldx z:drawActor
+    lda a:.loword(actors+Actor::pieceAnimCount),x
     and #$0F
-    sta z:ram_7E0002
+    sta z:drawPieceCount
     rep #$20
     .a16
     lda a:.loword(actors+Actor::screenX),x
-    sta z:ram_7E0004
+    sta z:drawOriginX
     lda a:.loword(actors+Actor::typeRecord+4),x
     and #$007F
     clc
@@ -781,14 +781,14 @@ Object_DrawMorphPieces:
     adc a:.loword(actors+Actor::height),x
     eor #$FFFF
     adc a:.loword(actors+Actor::screenY),x
-    sta z:ram_7E0006
-    lda z:ram_7E0014
+    sta z:drawOriginY
+    lda z:drawActor
     ora #$E0D0
     tax
     jsr Oam_AddPieces
     brl Object_DrawSpriteDone
 @otherMode:
-    lda a:.loword(actors+278),x
+    lda a:.loword(actors+Actor::pieceAnimCount),x
     pha
     .a8
     and #$0F
@@ -796,7 +796,7 @@ Object_DrawMorphPieces:
     bcc @storeCount
     lda #$05
 @storeCount:
-    sta z:ram_7E0002
+    sta z:drawPieceCount
     pla
     rep #$20
     .a16
@@ -810,7 +810,7 @@ Object_DrawMorphPieces:
 @firstPieces:
     lda #$00D0
 @pieceAddress:
-    ora z:ram_7E0014
+    ora z:drawActor
     ora #$E000
     tay
     lda a:.loword(actors+Actor::frameFlags),x
@@ -822,14 +822,14 @@ Object_DrawMorphPieces:
     tax
 @placeAtActor:
     lda a:.loword(actors+Actor::screenX),x
-    sta z:ram_7E0004
+    sta z:drawOriginX
     lda a:.loword(actors+Actor::typeRecord+4),x
     and #$007F
     adc a:.loword(actors+Actor::height),x
     eor #$FFFF
     adc a:.loword(actors+Actor::screenY),x
-    sta z:ram_7E0006
-    ldx z:ram_7E0014
+    sta z:drawOriginY
+    ldx z:drawActor
     jsl Sprite_AddMirroredPieces
     jsr Oam_AddPieces
     brl Object_DrawSpriteDone
@@ -1010,7 +1010,7 @@ Spell_DrawMissileSprites:
     rep #$20
     .a16
     lda #$0000
-    ora z:ram_7E0014
+    ora z:drawActor
     tay
     jsl Spell_GetMissileSprite
     bcc @missile2
@@ -1018,7 +1018,7 @@ Spell_DrawMissileSprites:
 @missile2:
     rep #$20
     lda #$0010
-    ora z:ram_7E0014
+    ora z:drawActor
     tay
     jsl Spell_GetMissileSprite
     bcc @missile3
@@ -1026,7 +1026,7 @@ Spell_DrawMissileSprites:
 @missile3:
     rep #$20
     lda #$0020
-    ora z:ram_7E0014
+    ora z:drawActor
     tay
     jsl Spell_GetMissileSprite
     bcc @tripleSprite
@@ -1040,7 +1040,7 @@ Spell_DrawMissileSprites:
 Object_DrawSpriteDone:
     sep #$20
     .a8
-    ldx z:ram_7E0014
+    ldx z:drawActor
     .i16
     cpx #$0600
     bcc @framePieces
@@ -1689,13 +1689,13 @@ Hud_DivideBy10:
 Actor_StepPaletteCycle:
     sep #$20
     .a8
-    sta z:ram_7E0000
+    sta z:cycleControl
     lda z:frameCounter
     and #$03
     beq @step
     rts
 @step:
-    lda z:ram_7E0000
+    lda z:cycleControl
     bit #$20
     beq @notRotate
     lda a:.loword(actors+Actor::colorCycle+3),x
@@ -1711,7 +1711,7 @@ Actor_StepPaletteCycle:
     lda a:.loword(actors+Actor::colorCycle+3),x
     cmp a:.loword(actors+Actor::colorCycle+2),x
     bcc @stepUp
-    lsr z:ram_7E0000
+    lsr z:cycleControl
     bcs @turnDown
     lda a:.loword(actors+Actor::colorCycle+1),x
     sta a:.loword(actors+Actor::colorCycle+3),x
@@ -1752,23 +1752,23 @@ Actor_StepPaletteCycle:
     lda #$1E
     sta f:WRMPYB
     lda #^Pal_Sprites
-    sta z:ram_7E000F
+    sta z:cycleColourSource+2
     rep #$20
     .a16
     lda #.loword(Pal_Sprites)
     clc
     adc f:RDMPYL
-    sta z:ram_7E000D
+    sta z:cycleColourSource
     lda #$000F
-    sta z:ram_7E000A
+    sta z:cycleColoursLeft
 @copyLoop:
-    lda [ram_7E000D]
+    lda [cycleColourSource]
     sta a:spritePaletteShadow,y
-    inc z:ram_7E000D
-    inc z:ram_7E000D
+    inc z:cycleColourSource
+    inc z:cycleColourSource
     iny
     iny
-    dec z:ram_7E000A
+    dec z:cycleColoursLeft
     bne @copyLoop
     sep #$20
     .a8
@@ -1812,8 +1812,8 @@ Palette_RotateColours:
 Actor_StepPaletteCycle2:
     sep #$20
     .a8
-    sta z:ram_7E0000
-    lda a:.loword(actors+71),x
+    sta z:cycleControl
+    lda a:.loword(actors+Actor::colorCycle2Delay),x
     bit #$F0
     beq @step
     pha
@@ -1822,7 +1822,7 @@ Actor_StepPaletteCycle2:
     bmi @reloadDelay
     pla
     dec a
-    sta a:.loword(actors+71),x
+    sta a:.loword(actors+Actor::colorCycle2Delay),x
     rts
 @reloadDelay:
     pla
@@ -1830,10 +1830,10 @@ Actor_StepPaletteCycle2:
     lsr a
     lsr a
     lsr a
-    ora a:.loword(actors+71),x
-    sta a:.loword(actors+71),x
+    ora a:.loword(actors+Actor::colorCycle2Delay),x
+    sta a:.loword(actors+Actor::colorCycle2Delay),x
 @step:
-    lda z:ram_7E0000
+    lda z:cycleControl
     bit #$20
     beq @notRotate
     lda a:.loword(actors+Actor::colorCycle2+3),x
@@ -1847,7 +1847,7 @@ Actor_StepPaletteCycle2:
     lda a:.loword(actors+Actor::colorCycle2+3),x
     cmp a:.loword(actors+Actor::colorCycle2+2),x
     bcc @stepUp
-    lsr z:ram_7E0000
+    lsr z:cycleControl
     bcs @turnDown
     lda a:.loword(actors+Actor::colorCycle2+1),x
     sta a:.loword(actors+Actor::colorCycle2+3),x
@@ -1888,23 +1888,23 @@ Actor_StepPaletteCycle2:
     lda #$0A
     sta f:WRMPYB
     lda #^Anim_ColorSets
-    sta z:ram_7E000F
+    sta z:cycleColourSource+2
     rep #$20
     .a16
     lda #.loword(Anim_ColorSets)
     clc
     adc f:RDMPYL
-    sta z:ram_7E000D
+    sta z:cycleColourSource
     lda #$0005
-    sta z:ram_7E000A
+    sta z:cycleColoursLeft
 @copyLoop:
-    lda [ram_7E000D]
+    lda [cycleColourSource]
     sta a:spritePaletteShadow,y
-    inc z:ram_7E000D
-    inc z:ram_7E000D
+    inc z:cycleColourSource
+    inc z:cycleColourSource
     iny
     iny
-    dec z:ram_7E000A
+    dec z:cycleColoursLeft
     bne @copyLoop
     sep #$20
     .a8
