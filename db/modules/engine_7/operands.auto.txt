@@ -5,6 +5,13 @@ C2:A05A Tilesets_PropertiesAndData+2  # banktable runtime reads CB:0002-CB:01DA,
 C2:AEF7 .loword(AnimScript_SpeedTableRom)  # mvn source of C2:AF00
 C2:AF00 AnimScript_SpeedTableRom,$7E0000  # mvn bank of C2:AF00
 C2:B77D .loword(World_MarkerTiles)  # ptr24 low word to C2:B77D, used by [$4372]
+C2:BF94 .loword(data_D4FFC8)  # xptr X holds the address, used as the index of C2:BFDB
+C2:BF9B .loword(data_D4FFD0)  # xptr X holds the address, used as the index of C2:BFDB
+C2:BFA7 .loword(data_D4FFD8)  # xptr X holds the address, used as the index of C2:BFDB
+C2:BFAE .loword(data_D4FFE0)  # xptr X holds the address, used as the index of C2:BFDB
+C2:BFB3 .loword(data_D4FFE8)  # xptr X holds the address, used as the index of C2:BFDB
+C2:BFBA .loword(data_D4FFF0)  # xptr X holds the address, used as the index of C2:BFDB
+C2:BFC1 .loword(data_D4FFF8)  # xptr X holds the address, used as the index of C2:BFDB
 C2:CED0 .loword(data_C80380)  # ptr24 low word to C2:CED0, used by [$4372]
 C2:CED6 ^data_C80380  # ptr24 bank byte of the pointer at C2:CED0
 C2:CFFB .loword(data_D27FF0)  # ptr24 low word to C2:CFFB, used by [$4372]

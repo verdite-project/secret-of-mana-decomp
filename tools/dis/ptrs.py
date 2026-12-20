@@ -623,42 +623,56 @@ class Finder:
         return None
 
     def _index_base(self, q, reg):
-        """Follow a value in `reg` (straight line) through TAX/TAY to an indexed load whose operand is
-        a bank start (`lda f:$C80000,x`, `lda $0000,y` under DB=$C8): -> (bank, site) or None."""
+        """Follow a value in `reg` through TAX/TAY to an indexed load whose operand is a bank start
+        (`lda f:$C80000,x`, `lda $0000,y` under DB=$C8): -> (bank, site) or None. Follows BRA/BRL and
+        both edges of conditional branches (they do not change the register: C2:BF94 `ldx #$FFC8 /
+        cmp / bcs` to the read at C2:BFDB), at most 24 instructions per path, first find wins."""
         p = self.p
-        called = False
-        for _ in range(12):
-            ni = p.insn.get(q)
-            if ni is None or p.kind[q] != 1:
-                return None
-            mn, mode = OPS[ni.op]
-            if reg == "A" and mn in ("TAX", "TAY"):
-                reg = mn[2]
-            elif reg in ("X", "Y") and mn in ("JSR", "JSL") and mode in ("a", "al") and not called:
-                # into the callee (once): the index register is an argument (C1:B1C0 -> C1:B1D0)
-                tgt = to_off(ni.val if mode == "al" else (p.run_bank(q) << 16) | ni.val)
-                if tgt is None:
-                    return None
-                called = True
-                q = tgt
-                continue
-            elif mn in ("PHX", "PHY", "PHA", "PHP", "CLC", "SEC", "REP", "SEP") and mn not in CHANGES.get(reg, ()):
-                pass
-            elif reg in ("X", "Y") and mode in ("alx", "ax", "ay") and \
-                    ((mode in ("alx", "ax") and reg == "X") or (mode == "ay" and reg == "Y")) and (ni.val & 0xFFFF) < 0x10:
-                if mode == "alx":
-                    bank = ni.val >> 16
-                else:
-                    db = self.rc.db.get(q)
-                    if db is None or db[0] != "const":
-                        return None
-                    bank = db[1]
-                if _is_rom_addr(self.p, (bank << 16) | 0x8000) is None and bank < 0x40:
-                    return None
-                return bank, q
-            elif mn in CHANGES.get(reg, ()) or mn in STOP:
-                return None
-            q += ni.ln
+        work = [(q, reg, False, 0)]
+        seen = set()
+        while work:
+            q, reg, called, steps = work.pop()
+            while steps < 24:
+                if (q, reg) in seen:
+                    break
+                seen.add((q, reg))
+                steps += 1
+                ni = p.insn.get(q)
+                if ni is None or p.kind[q] != 1:
+                    break
+                mn, mode = OPS[ni.op]
+                if reg == "A" and mn in ("TAX", "TAY"):
+                    reg = mn[2]
+                elif reg in ("X", "Y") and mn in ("JSR", "JSL") and mode in ("a", "al") and not called:
+                    # into the callee (once): the index register is an argument (C1:B1C0 -> C1:B1D0)
+                    tgt = to_off(ni.val if mode == "al" else (p.run_bank(q) << 16) | ni.val)
+                    if tgt is None:
+                        break
+                    called = True
+                    q = tgt
+                    continue
+                elif ni.op in (0x80, 0x82) and ni.tgt is not None:
+                    q = ni.tgt
+                    continue
+                elif mode == "r" and ni.tgt is not None:
+                    work.append((ni.tgt, reg, called, steps))
+                elif mn in ("PHX", "PHY", "PHA", "PHP", "CLC", "SEC", "REP", "SEP") and mn not in CHANGES.get(reg, ()):
+                    pass
+                elif reg in ("X", "Y") and mode in ("alx", "ax", "ay") and \
+                        ((mode in ("alx", "ax") and reg == "X") or (mode == "ay" and reg == "Y")) and (ni.val & 0xFFFF) < 0x10:
+                    if mode == "alx":
+                        bank = ni.val >> 16
+                    else:
+                        db = self.rc.db.get(q)
+                        if db is None or db[0] != "const":
+                            break
+                        bank = db[1]
+                    if _is_rom_addr(self.p, (bank << 16) | 0x8000) is None and bank < 0x40:
+                        break
+                    return bank, q
+                elif mn in CHANGES.get(reg, ()) or mn in STOP:
+                    break
+                q += ni.ln
         return None
 
     def _table(self, to, bank, why):
