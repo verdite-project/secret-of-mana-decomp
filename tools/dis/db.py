@@ -448,7 +448,7 @@ class DB:
                     continue
                 self.ptrargs.append((a, reg, bank, path, n))
             elif cmd == "ptrimm" and len(t) >= 3:
-                # ptrimm <site> bank=BB: the 16-bit immediate of the instruction at <site> is an address
+                # ptrimm <site> bank=BB: the 16-bit operand (immediate or absolute) at <site> is an address
                 # in bank BB (a pointer whose use no rule can follow; the evidence goes in the comment)
                 a = self._addr(t[1], path, n)
                 pos, kv = _kv(t[2:])

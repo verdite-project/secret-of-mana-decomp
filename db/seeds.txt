@@ -172,3 +172,16 @@ ptrimm C1:2C7E bank=C1
 ptrfield C2:00EE ptr16 bank=C1 count=44
 ptrfield C2:0146 ptr16 bank=C1 count=44
 ptrfield CA:BE00 ptr16 bank=C1 count=44
+# `lda $FD22,x` with no static DB: SineQuarterTable (C0:FD22). Runtime DB = $00 at C0:8D5D, C0:9382,
+# C0:938D (emulator coverage); the same table read the same way in the other world-map / wave
+# routines (C2:FD22 and C1:FD22 hold unrelated bytes, so DB = $02/$01 cannot be meant there).
+ptrimm C0:8D5D bank=C0
+ptrimm C0:8DCB bank=C0
+ptrimm C0:8F3E bank=C0
+ptrimm C0:8F43 bank=C0
+ptrimm C0:9382 bank=C0
+ptrimm C0:938D bank=C0
+ptrimm C0:AAF2 bank=C0
+ptrimm C0:DB69 bank=C0
+ptrimm C2:B2E5 bank=C0
+ptrimm C2:B2EA bank=C0
