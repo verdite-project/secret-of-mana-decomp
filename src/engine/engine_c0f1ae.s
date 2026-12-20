@@ -45,46 +45,46 @@ Actor_BuildWeaponPieces:
     .i16
     stx z:spriteActor
     lda a:.loword(actors+47),x
-    bne @loc_C0F21B
+    bne @checkFrameChanged
     lda a:.loword(actors+Actor::effectState),x
-    beq @loc_C0F210
+    beq @noEffect
     bit z:mapEntityMode
-    bmi @loc_C0F1E8
+    bmi @effectFrame
     cpx #$0600
-    bcs @loc_C0F20C
-@loc_C0F1E8:
+    bcs @noRebuild
+@effectFrame:
     cmp #$20
-    beq @loc_C0F21B
+    beq @checkFrameChanged
     jsl Effect_UpdateAnimation
     sep #$20
     lda #$D4
     sta z:spriteFramePtr+2
     lda a:.loword(actors+Actor::effectState),x
     and #$E0
-    bpl @loc_C0F207
+    bpl @testChanged
     dec z:spriteFramePtr+2
     cmp #$C0
-    bcs @loc_C0F207
+    bcs @testChanged
     lda #$D0
     sta z:spriteFramePtr+2
-@loc_C0F207:
+@testChanged:
     lda a:.loword(actors+Actor::frameChanged),x
-    bne @loc_C0F224
-@loc_C0F20C:
+    bne @rebuild
+@noRebuild:
     stz a:.loword(actors+Actor::frameChanged),x
     rts
-@loc_C0F210:
+@noEffect:
     lda a:.loword(actors+Actor::status+1),x
     bit #$C5
-    bne @loc_C0F21B
+    bne @checkFrameChanged
     bit z:mapEntityMode
-    bpl @loc_C0F20C
-@loc_C0F21B:
+    bpl @noRebuild
+@checkFrameChanged:
     lda a:.loword(actors+Actor::frameChanged),x
-    beq @loc_C0F20C
+    beq @noRebuild
     lda #$D4
     sta z:spriteFramePtr+2
-@loc_C0F224:
+@rebuild:
     stz a:.loword(actors+Actor::frameChanged),x
     rep #$20
     .a16
@@ -107,9 +107,9 @@ Actor_BuildWeaponPieces:
     stz z:frameTileCount+1
     lda [spriteFramePtr]
     inc z:spriteFramePtr
-    bne @loc_C0F24F
+    bne @readHeader
     inc z:spriteFramePtr+1
-@loc_C0F24F:
+@readHeader:
     sta a:.loword(actors+Actor::weaponPieceHeader),x
     sta z:frameHeader
     asl a
@@ -118,54 +118,54 @@ Actor_BuildWeaponPieces:
     lda z:frameHeader
     and #$0F
     sta a:.loword(actors+Actor::effectPieceCount),x
-    bne @loc_C0F276
+    bne @hasPieces
     lda a:.loword(actors+Actor::typeRecord+4),x
     and #$7F
     sta z:frameBaseHeight
     lda a:.loword(actors+Actor::frameFlags),x
     and #$C0
     sta z:frameFlipBits
-    brl @loc_C0F409
-@loc_C0F272:
+    brl @finish
+@tooMany:
     stz a:.loword(actors+Actor::effectPieceCount),x
     rts
-@loc_C0F276:
+@hasPieces:
     cmp #$0B
-    bcs @loc_C0F272
+    bcs @tooMany
     asl a
     asl a
     sta z:frameTileCount
     rep #$20
     .a16
     ldx z:frameTileCount
-@loc_C0F282:
+@tileLoop:
     lda [spriteFramePtr]
     bit #$0080
-    bne @loc_C0F2A8
+    bne @tileRun
     inc z:spriteFramePtr
     xba
     and #$7F00
     cmp #$7F00
-    bne @loc_C0F299
+    bne @tileFromBase
     lda #$CB00
-    bra @loc_C0F29E
-@loc_C0F299:
+    bra @storeTile
+@tileFromBase:
     lsr a
     lsr a
     lsr a
     adc z:frameTileBase
-@loc_C0F29E:
+@storeTile:
     sta a:$0000,y
     iny
     iny
     dex
-    bne @loc_C0F282
-    beq @loc_C0F2F9
-@loc_C0F2A8:
+    bne @tileLoop
+    beq @buildPieces
+@tileRun:
     inc z:spriteFramePtr
     inc z:spriteFramePtr
     bit #$0040
-    beq @loc_C0F2D2
+    beq @sameTileRun
     pha
     and #$003F
     sta z:frameTileRun
@@ -175,42 +175,42 @@ Actor_BuildWeaponPieces:
     lsr a
     lsr a
     adc z:frameTileBase
-@loc_C0F2C0:
+@rowRunLoop:
     sta a:$0000,y
     iny
     iny
     dex
-    beq @loc_C0F2F9
+    beq @buildPieces
     dec z:frameTileRun
-    bmi @loc_C0F282
+    bmi @tileLoop
     clc
     adc #$0020
-    bra @loc_C0F2C0
-@loc_C0F2D2:
+    bra @rowRunLoop
+@sameTileRun:
     pha
     and #$003F
     sta z:frameTileRun
     pla
     and #$7F00
     cmp #$7F00
-    bne @loc_C0F2E6
+    bne @runFromBase
     lda #$CB00
-    bra @loc_C0F2EB
-@loc_C0F2E6:
+    bra @sameTileLoop
+@runFromBase:
     lsr a
     lsr a
     lsr a
     adc z:frameTileBase
-@loc_C0F2EB:
+@sameTileLoop:
     sta a:$0000,y
     iny
     iny
     dex
-    beq @loc_C0F2F9
+    beq @buildPieces
     dec z:frameTileRun
-    bpl @loc_C0F2EB
-    bmi @loc_C0F282
-@loc_C0F2F9:
+    bpl @sameTileLoop
+    bmi @tileLoop
+@buildPieces:
     rep #$30
     ldx z:spriteActor
     lda a:.loword(actors+Actor::effectPieceCount),x
@@ -232,16 +232,16 @@ Actor_BuildWeaponPieces:
     and #$7F
     sta z:frameBaseHeight
     lda a:.loword(actors+Actor::weaponOffset),x
-    bne @loc_C0F32E
+    bne @unpackOffset
     sta z:weaponOffsetX
-    bra @loc_C0F344
-@loc_C0F32E:
+    bra @storeOffsetY
+@unpackOffset:
     pha
     and #$0F
     cmp #$08
-    bcc @loc_C0F337
+    bcc @storeOffsetX
     ora #$F0
-@loc_C0F337:
+@storeOffsetX:
     sta z:weaponOffsetX
     pla
     lsr a
@@ -249,46 +249,46 @@ Actor_BuildWeaponPieces:
     lsr a
     lsr a
     cmp #$08
-    bcc @loc_C0F344
+    bcc @storeOffsetY
     ora #$F0
-@loc_C0F344:
+@storeOffsetY:
     sta z:weaponOffsetY
     lda a:.loword(actors+Actor::effectState),x
-    beq @loc_C0F381
+    beq @pieceLoop
     pha
     lda #$30
     tsb z:framePieceTile+1
     pla
     cmp #$E0
-    bne @loc_C0F36D
+    bne @notMissiles
     lda a:.loword(actors+272),x
     cmp #$04
-    bne @loc_C0F365
+    bne @plainIndex
     rep #$20
     .a16
     txa
     lsr a
     ora a:.loword(actors+284),x
-    bra @loc_C0F369
-@loc_C0F365:
+    bra @decodeMissile
+@plainIndex:
     rep #$20
     txa
     lsr a
-@loc_C0F369:
+@decodeMissile:
     tax
     brl Actor_DecodeWeaponPieces
-@loc_C0F36D:
+@notMissiles:
     .a8
     cmp #$C0
-    bne @loc_C0F381
+    bne @pieceLoop
     bit z:weaponHeaderFlags
-    bpl @loc_C0F381
+    bpl @pieceLoop
     lda a:.loword(actors+272),x
     cmp #$05
-    bne @loc_C0F381
+    bne @pieceLoop
     jsl Actor_BuildSwingArc
     rts
-@loc_C0F381:
+@pieceLoop:
     rep #$20
     .a16
     lda [spriteFramePtr]
@@ -303,56 +303,56 @@ Actor_BuildWeaponPieces:
     asl a
     ror z:weaponOffsetSigns
     cmp #$80
-    bcc @loc_C0F3A5
+    bcc @yPositive
     bit z:weaponHeaderFlags
-    bvs @loc_C0F39C
+    bvs @addOffsetY
     ror a
-@loc_C0F39C:
+@addOffsetY:
     clc
     adc z:weaponOffsetY
     bit z:frameFlipBits
-    bmi @loc_C0F3B1
-    bpl @loc_C0F3B6
-@loc_C0F3A5:
+    bmi @flipY
+    bpl @pieceX
+@yPositive:
     bit z:weaponHeaderFlags
-    bvs @loc_C0F3AA
+    bvs @addOffsetYPos
     lsr a
-@loc_C0F3AA:
+@addOffsetYPos:
     clc
     adc z:weaponOffsetY
     bit z:frameFlipBits
-    bpl @loc_C0F3B6
-@loc_C0F3B1:
+    bpl @pieceX
+@flipY:
     clc
     adc #$0F
     eor #$FF
-@loc_C0F3B6:
+@pieceX:
     xba
-    bpl @loc_C0F3C8
+    bpl @xPositive
     bit z:weaponHeaderFlags
-    bvs @loc_C0F3BF
+    bvs @addOffsetX
     sec
     ror a
-@loc_C0F3BF:
+@addOffsetX:
     clc
     adc z:weaponOffsetX
     bit z:frameFlipBits
-    bvs @loc_C0F3D4
-    bvc @loc_C0F3D9
-@loc_C0F3C8:
+    bvs @flipX
+    bvc @storePiece
+@xPositive:
     bit z:weaponHeaderFlags
-    bvs @loc_C0F3CD
+    bvs @addOffsetXPos
     lsr a
-@loc_C0F3CD:
+@addOffsetXPos:
     clc
     adc z:weaponOffsetX
     bit z:frameFlipBits
-    bvc @loc_C0F3D9
-@loc_C0F3D4:
+    bvc @storePiece
+@flipX:
     clc
     adc #$0F
     eor #$FF
-@loc_C0F3D9:
+@storePiece:
     rep #$20
     .a16
     sta a:.loword(actors+Actor::effectPieces),x
@@ -368,81 +368,81 @@ Actor_BuildWeaponPieces:
     clc
     adc #$02
     bit #$10
-    beq @loc_C0F3FD
+    beq @storeTileNumber
     adc #$10
-    bcc @loc_C0F3FD
+    bcc @storeTileNumber
     inc z:framePieceTile+1
-@loc_C0F3FD:
+@storeTileNumber:
     sta z:framePieceTile
     inx
     inx
     inx
     inx
     dey
-    beq @loc_C0F409
-    brl @loc_C0F381
-@loc_C0F409:
+    beq @finish
+    brl @pieceLoop
+@finish:
     sep #$20
     ldx z:spriteActor
     lda a:.loword(actors+Actor::effectState),x
-    beq @loc_C0F42C
+    beq @noEffectBox
     cmp #$C0
-    bne @loc_C0F423
+    bne @clearBox
     stz a:.loword(actors+276),x
     bit z:weaponHeaderFlags
-    bpl @loc_C0F423
+    bpl @clearBox
     jsl Sprite_StartPieceMorph
     sep #$20
-@loc_C0F423:
+@clearBox:
     lda #$00
     sta a:.loword(actors+Actor::weaponBoxSize),x
     sta a:.loword(actors+Actor::weaponBoxSize+1),x
     rts
-@loc_C0F42C:
+@noEffectBox:
     bit z:frameHeader
-    bvc @loc_C0F423
+    bvc @clearBox
     ldy #$0001
     lda #$10
     bit z:frameHeader
-    beq @loc_C0F460
+    beq @packedBoxOffset
     lda [spriteFramePtr]
     bit z:frameFlipBits
-    bpl @loc_C0F442
+    bpl @subtractHeight
     eor #$FF
     inc a
-@loc_C0F442:
+@subtractHeight:
     sec
     sbc z:frameBaseHeight
     sbc a:.loword(actors+Actor::height),x
-    bvc @loc_C0F44C
+    bvc @storeBoxY
     lda #$80
-@loc_C0F44C:
+@storeBoxY:
     sta a:.loword(actors+Actor::weaponBoxOffset+1),x
     lda [spriteFramePtr],y
     bit z:frameFlipBits
-    bvc @loc_C0F458
+    bvc @storeBoxX
     eor #$FF
     inc a
-@loc_C0F458:
+@storeBoxX:
     sta a:.loword(actors+Actor::weaponBoxOffset),x
     iny
     lda [spriteFramePtr],y
-    bra @loc_C0F49A
-@loc_C0F460:
+    bra @boxSize
+@packedBoxOffset:
     lda [spriteFramePtr]
     pha
     and #$0F
     cmp #$08
-    bcc @loc_C0F46B
+    bcc @scaleX
     ora #$F0
-@loc_C0F46B:
+@scaleX:
     asl a
     asl a
     bit z:frameFlipBits
-    bvc @loc_C0F474
+    bvc @storePackedX
     eor #$FF
     inc a
-@loc_C0F474:
+@storePackedX:
     sta a:.loword(actors+Actor::weaponBoxOffset),x
     pla
     lsr a
@@ -450,25 +450,25 @@ Actor_BuildWeaponPieces:
     lsr a
     lsr a
     cmp #$08
-    bcc @loc_C0F482
+    bcc @scaleY
     ora #$F0
-@loc_C0F482:
+@scaleY:
     asl a
     asl a
     bit z:frameFlipBits
-    bpl @loc_C0F48B
+    bpl @subtractHeightPacked
     eor #$FF
     inc a
-@loc_C0F48B:
+@subtractHeightPacked:
     sec
     sbc z:frameBaseHeight
     sbc a:.loword(actors+Actor::height),x
-    bvc @loc_C0F495
+    bvc @storePackedY
     lda #$80
-@loc_C0F495:
+@storePackedY:
     sta a:.loword(actors+Actor::weaponBoxOffset+1),x
     lda [spriteFramePtr],y
-@loc_C0F49A:
+@boxSize:
     pha
     and #$0F
     asl a
@@ -510,19 +510,19 @@ Actor_UpdateAnimation:
     sep #$20
     .a8
     bit z:partyScriptControl
-    bvs @loc_C0F4E2
+    bvs @return
     lda a:.loword(actors+Actor::slotState),x
-    bne @loc_C0F4E3
+    bne @active
     cpx #$0600
-    bcc @loc_C0F4E2
+    bcc @return
     jmp Entity_SpawnScrolledIn
-@loc_C0F4E2:
+@return:
     rts
-@loc_C0F4E3:
-    bmi @loc_C0F4FB
+@active:
+    bmi @checkAnimStep
     lda a:.loword(actors+67),x
-    beq @loc_C0F4FB
-    bmi @loc_C0F4FB
+    beq @checkAnimStep
+    bmi @checkAnimStep
     pha
     phx
     jsr Entity_SpawnScrolledIn
@@ -530,20 +530,20 @@ Actor_UpdateAnimation:
     sep #$20
     pla
     cmp a:.loword(actors+67),x
-    beq @loc_C0F4FB
+    beq @checkAnimStep
     rts
-@loc_C0F4FB:
+@checkAnimStep:
     lda a:.loword(actors+Actor::animStepActive),x
-    beq @loc_C0F509
+    beq @updateCombat
     dec a
     sta a:.loword(actors+Actor::animStepActive),x
     lda #$FF
     sta a:.loword(actors+Actor::animKey),x
-@loc_C0F509:
+@updateCombat:
     jsl Actor_UpdateCombatIfActive
     sep #$20
     lda a:.loword(actors+Actor::effectState),x
-    bmi @loc_C0F4E2
+    bmi @return
     lda a:.loword(actors+Actor::controllerMask),x
     ora a:.loword(actors+Actor::actionKind),x
     ora a:.loword(actors+Actor::effectState),x
@@ -565,7 +565,7 @@ Actor_RunAnimScript:
     sta a:.loword(actors+Actor::animKey),x
     sep #$20
     .a8
-    beq @loc_C0F590
+    beq @sameKey
     stz a:.loword(actors+Actor::animCallActive),x
     stz a:.loword(actors+54),x
     stz a:.loword(actors+Actor::struckMask),x
@@ -573,15 +573,15 @@ Actor_RunAnimScript:
     sta z:animFacingIndex
     stz z:ram_7E0004
     lda a:.loword(actors+Actor::actionKind),x
-    beq @loc_C0F574
+    beq @noAction
     stz a:.loword(actors+19),x
     xba
-    bpl @loc_C0F562
+    bpl @attackAnimTable
     rep #$20
     .a16
     and #$007F
-    bra @loc_C0F57A
-@loc_C0F562:
+    bra @typeAnimTable
+@attackAnimTable:
     rep #$20
     and #$007F
     sta z:animTableEntryPtr
@@ -590,42 +590,42 @@ Actor_RunAnimScript:
     adc z:animFacingIndex
     asl a
     adc a:.loword(actors+Actor::attackAnimTable),x
-    bra @loc_C0F585
-@loc_C0F574:
+    bra @loadScript
+@noAction:
     rep #$20
     xba
     and #$00FF
-@loc_C0F57A:
+@typeAnimTable:
     sta z:animTableEntryPtr
     asl a
     adc z:animTableEntryPtr
     adc z:animFacingIndex
     asl a
     adc a:.loword(actors+Actor::typeRecord+5),x
-@loc_C0F585:
+@loadScript:
     sta z:animTableEntryPtr
     lda [animTableEntryPtr]
     sta a:.loword(actors+Actor::animScriptStart),x
     sta z:animScriptPtr
-    bra @loc_C0F5A1
-@loc_C0F590:
+    bra @readLoop
+@sameKey:
     lda a:.loword(actors+Actor::animDelay),x
-    beq @loc_C0F59A
+    beq @resume
     dec a
     sta a:.loword(actors+Actor::animDelay),x
     rts
-@loc_C0F59A:
+@resume:
     rep #$20
     lda a:.loword(actors+Actor::animScriptPos),x
     sta z:animScriptPtr
-@loc_C0F5A1:
+@readLoop:
     sep #$20
     .a8
     lda [animScriptPtr]
-    bpl @loc_C0F5AC
+    bpl @frameEntry
     jsr AnimScript_Run
-    bcs @loc_C0F5A1
-@loc_C0F5AC:
+    bcs @readLoop
+@frameEntry:
     rep #$20
     .a16
     lda z:animScriptPtr
@@ -642,28 +642,28 @@ Actor_RunAnimScript:
     lda [animScriptPtr]
     sep #$20
     .a8
-    bcc @loc_C0F5C8
+    bcc @storeFlags
     eor #$20
-@loc_C0F5C8:
+@storeFlags:
     pha
     asl a
     sta a:.loword(actors+Actor::frameFlags),x
     pla
     and #$07
     cmp #$04
-    bcc @loc_C0F5DB
+    bcc @storeDelay
     and #$03
     sta a:.loword(actors+Actor::shadowSize),x
     lda #$00
-@loc_C0F5DB:
+@storeDelay:
     sta a:.loword(actors+Actor::animDelay),x
     lda #$D1
     sta z:animWeaponOffsetPtr+2
     lda a:.loword(actors+Actor::animStepActive),x
-    beq @loc_C0F5EB
+    beq @stepIndex
     lda a:.loword(actors+Actor::animStep),x
     xba
-@loc_C0F5EB:
+@stepIndex:
     xba
     rep #$20
     .a16
@@ -692,18 +692,18 @@ Actor_RunAnimScript:
     lda a:.loword(actors+Actor::animStepActive),x
     cmp #$01
     xba
-    bcs @loc_C0F61E
+    bcs @storeFlip
     eor a:.loword(actors+Actor::frameFlags),x
-@loc_C0F61E:
+@storeFlip:
     sta a:.loword(actors+Actor::frameFlip),x
     lda #$00
     .i16
     cpx #$0000
-    beq @loc_C0F62F
+    beq @storeWeaponOffset
     cpx #$0600
-    bcs @loc_C0F62F
+    bcs @storeWeaponOffset
     lda [animWeaponOffsetPtr]
-@loc_C0F62F:
+@storeWeaponOffset:
     sta a:.loword(actors+Actor::weaponOffset),x
     lda a:.loword(actors+Actor::frameBank),x
     sta z:animFrameEntry+2
@@ -731,9 +731,9 @@ Sprite_ParseFrame:
     lda [spriteFramePtr]
     sta z:frameHeader
     and #$0F
-    bne @loc_C0F661
+    bne @storeCount
     lda #$01
-@loc_C0F661:
+@storeCount:
     sta a:.loword(actors+Actor::framePieceCount),x
     asl a
     asl a
@@ -742,9 +742,9 @@ Sprite_ParseFrame:
     .a16
     inc z:spriteFramePtr
     ldx z:frameTileCount
-@loc_C0F66E:
+@tileLoop:
     lda [spriteFramePtr]
-    bmi @loc_C0F686
+    bmi @tileRun
     inc z:spriteFramePtr
     inc z:spriteFramePtr
     and #$3FF0
@@ -754,9 +754,9 @@ Sprite_ParseFrame:
     iny
     iny
     dex
-    bne @loc_C0F66E
-    beq @loc_C0F6C0
-@loc_C0F686:
+    bne @tileLoop
+    beq @buildPieces
+@tileRun:
     inc z:spriteFramePtr
     inc z:spriteFramePtr
     pha
@@ -764,35 +764,35 @@ Sprite_ParseFrame:
     sta z:frameTileRun
     pla
     asl a
-    bpl @loc_C0F6AC
+    bpl @sameTileRun
     and #$7FE0
     clc
     adc z:frameTileBase
-@loc_C0F69A:
+@rowRunLoop:
     sta a:$0000,y
     iny
     iny
     dex
-    beq @loc_C0F6C0
+    beq @buildPieces
     dec z:frameTileRun
-    bmi @loc_C0F66E
+    bmi @tileLoop
     clc
     adc #$0020
-    bra @loc_C0F69A
-@loc_C0F6AC:
+    bra @rowRunLoop
+@sameTileRun:
     and #$7FE0
     clc
     adc z:frameTileBase
-@loc_C0F6B2:
+@sameTileLoop:
     sta a:$0000,y
     iny
     iny
     dex
-    beq @loc_C0F6C0
+    beq @buildPieces
     dec z:frameTileRun
-    bpl @loc_C0F6B2
-    bmi @loc_C0F66E
-@loc_C0F6C0:
+    bpl @sameTileLoop
+    bmi @tileLoop
+@buildPieces:
     rep #$30
     .i16
     ldx z:spriteActor
@@ -806,33 +806,33 @@ Sprite_ParseFrame:
     .a8
     stz z:ram_7E0001
     lda a:.loword(actors+142),x
-    beq @loc_C0F6F6
+    beq @flipAndHeight
     cmp #$04
-    bcs @loc_C0F6EA
+    bcs @paletteFromTile
     sec
     ror z:ram_7E0001
     cmp #$02
-    beq @loc_C0F6F6
+    beq @flipAndHeight
     lda #$30
-    bra @loc_C0F6F2
-@loc_C0F6EA:
+    bra @applyPalette
+@paletteFromTile:
     and #$03
     asl a
     asl a
     asl a
     asl a
     eor #$20
-@loc_C0F6F2:
+@applyPalette:
     eor z:framePieceTile+1
     sta z:framePieceTile+1
-@loc_C0F6F6:
+@flipAndHeight:
     lda a:.loword(actors+Actor::frameFlip),x
     and #$C0
     sta z:frameFlipBits
     lda a:.loword(actors+Actor::typeRecord+4),x
     and #$7F
     sta z:frameBaseHeight
-@loc_C0F704:
+@pieceLoop:
     rep #$20
     .a16
     lda [spriteFramePtr]
@@ -847,141 +847,141 @@ Sprite_ParseFrame:
     asl a
     ror z:frameOffsetSigns
     cmp #$80
-    bcc @loc_C0F721
+    bcc @yPositive
     ror a
     bit z:frameFlipBits
-    bmi @loc_C0F726
-    bpl @loc_C0F72B
-@loc_C0F721:
+    bmi @flipY
+    bpl @pieceX
+@yPositive:
     lsr a
     bit z:frameFlipBits
-    bpl @loc_C0F72B
-@loc_C0F726:
+    bpl @pieceX
+@flipY:
     clc
     adc #$0F
     eor #$FF
-@loc_C0F72B:
+@pieceX:
     xba
-    bpl @loc_C0F736
+    bpl @xPositive
     sec
     ror a
     bit z:frameFlipBits
-    bvs @loc_C0F73B
-    bvc @loc_C0F740
-@loc_C0F736:
+    bvs @flipX
+    bvc @storePiece
+@xPositive:
     lsr a
     bit z:frameFlipBits
-    bvc @loc_C0F740
-@loc_C0F73B:
+    bvc @storePiece
+@flipX:
     clc
     adc #$0F
     eor #$FF
-@loc_C0F740:
+@storePiece:
     rep #$20
     .a16
     sta a:.loword(actors+144),x
     sep #$20
     .a8
     lda z:frameOffsetSigns
-    bpl @loc_C0F75A
+    bpl @plainAttr
     bit z:ram_7E0001
-    bpl @loc_C0F75A
+    bpl @plainAttr
     and #$40
     eor z:frameFlipBits
     ora z:framePieceTile+1
     clc
     adc #$10
-    bra @loc_C0F760
-@loc_C0F75A:
+    bra @storeAttr
+@plainAttr:
     and #$40
     eor z:frameFlipBits
     ora z:framePieceTile+1
-@loc_C0F760:
+@storeAttr:
     sta a:.loword(actors+147),x
     lda z:framePieceTile
     sta a:.loword(actors+146),x
     clc
     adc #$02
     bit #$10
-    beq @loc_C0F775
+    beq @storeTileNumber
     adc #$10
-    bcc @loc_C0F775
+    bcc @storeTileNumber
     inc z:framePieceTile+1
-@loc_C0F775:
+@storeTileNumber:
     sta z:framePieceTile
     inx
     inx
     inx
     inx
     dey
-    beq @loc_C0F781
-    brl @loc_C0F704
-@loc_C0F781:
+    beq @finish
+    brl @pieceLoop
+@finish:
     sep #$20
     bit z:mapEntityMode
-    bmi @loc_C0F788
+    bmi @boxes
     rts
-@loc_C0F788:
+@boxes:
     ldx z:spriteActor
     lda #$60
     bit z:frameHeader
-    bne @loc_C0F79C
+    bne @hasBoxes
     rep #$20
     .a16
     lda #$0000
     sta a:.loword(actors+Actor::hurtBoxSize),x
     sta a:.loword(actors+Actor::guardBoxSize),x
     rts
-@loc_C0F79C:
+@hasBoxes:
     ldy #$0000
     .a8
     lda #$40
     bit z:frameHeader
-    beq @loc_C0F822
+    beq @noHurtBox
     lda #$10
     bit z:frameHeader
-    beq @loc_C0F7D4
+    beq @packedHurtOffset
     lda [spriteFramePtr],y
     bit z:frameFlipBits
-    bpl @loc_C0F7B4
+    bpl @subtractHeight
     eor #$FF
     inc a
-@loc_C0F7B4:
+@subtractHeight:
     iny
     sec
     sbc z:frameBaseHeight
     sbc a:.loword(actors+Actor::height),x
-    bvc @loc_C0F7BF
+    bvc @storeHurtY
     lda #$80
-@loc_C0F7BF:
+@storeHurtY:
     sta a:.loword(actors+Actor::hurtBoxOffset+1),x
     lda [spriteFramePtr],y
     bit z:frameFlipBits
-    bvc @loc_C0F7CB
+    bvc @storeHurtX
     eor #$FF
     inc a
-@loc_C0F7CB:
+@storeHurtX:
     iny
     sta a:.loword(actors+Actor::hurtBoxOffset),x
     lda [spriteFramePtr],y
     iny
-    bra @loc_C0F810
-@loc_C0F7D4:
+    bra @hurtSize
+@packedHurtOffset:
     lda [spriteFramePtr],y
     iny
     pha
     and #$0F
     cmp #$08
-    bcc @loc_C0F7E0
+    bcc @scaleHurtX
     ora #$F0
-@loc_C0F7E0:
+@scaleHurtX:
     asl a
     asl a
     bit z:frameFlipBits
-    bvc @loc_C0F7E9
+    bvc @storePackedHurtX
     eor #$FF
     inc a
-@loc_C0F7E9:
+@storePackedHurtX:
     sta a:.loword(actors+Actor::hurtBoxOffset),x
     pla
     lsr a
@@ -989,26 +989,26 @@ Sprite_ParseFrame:
     lsr a
     lsr a
     cmp #$08
-    bcc @loc_C0F7F7
+    bcc @scaleHurtY
     ora #$F0
-@loc_C0F7F7:
+@scaleHurtY:
     asl a
     asl a
     bit z:frameFlipBits
-    bpl @loc_C0F800
+    bpl @subtractHeightPacked
     eor #$FF
     inc a
-@loc_C0F800:
+@subtractHeightPacked:
     sec
     sbc z:frameBaseHeight
     sbc a:.loword(actors+Actor::height),x
-    bvc @loc_C0F80A
+    bvc @storePackedHurtY
     lda #$80
-@loc_C0F80A:
+@storePackedHurtY:
     sta a:.loword(actors+Actor::hurtBoxOffset+1),x
     lda [spriteFramePtr],y
     iny
-@loc_C0F810:
+@hurtSize:
     pha
     and #$0F
     asl a
@@ -1019,63 +1019,63 @@ Sprite_ParseFrame:
     lsr a
     and #$3C
     sta a:.loword(actors+Actor::hurtBoxSize+1),x
-    bra @loc_C0F82A
-@loc_C0F822:
+    bra @guardBox
+@noHurtBox:
     lda #$00
     sta a:.loword(actors+Actor::hurtBoxSize),x
     sta a:.loword(actors+Actor::hurtBoxSize+1),x
-@loc_C0F82A:
+@guardBox:
     lda #$20
     bit z:frameHeader
-    bne @loc_C0F839
+    bne @hasGuardBox
     lda #$00
     sta a:.loword(actors+Actor::guardBoxSize),x
     sta a:.loword(actors+Actor::guardBoxSize+1),x
     rts
-@loc_C0F839:
+@hasGuardBox:
     lda #$10
     bit z:frameHeader
-    beq @loc_C0F867
+    beq @packedGuardOffset
     lda [spriteFramePtr],y
     bit z:frameFlipBits
-    bpl @loc_C0F848
+    bpl @guardSubtractHeight
     eor #$FF
     inc a
-@loc_C0F848:
+@guardSubtractHeight:
     iny
     sec
     sbc z:frameBaseHeight
     sbc a:.loword(actors+Actor::height),x
-    bvc @loc_C0F853
+    bvc @storeGuardY
     lda #$80
-@loc_C0F853:
+@storeGuardY:
     sta a:.loword(actors+Actor::guardBoxOffset+1),x
     lda [spriteFramePtr],y
     bit z:frameFlipBits
-    bvc @loc_C0F85F
+    bvc @storeGuardX
     eor #$FF
     inc a
-@loc_C0F85F:
+@storeGuardX:
     iny
     sta a:.loword(actors+Actor::guardBoxOffset),x
     lda [spriteFramePtr],y
-    bra @loc_C0F8A2
-@loc_C0F867:
+    bra @guardSize
+@packedGuardOffset:
     lda [spriteFramePtr],y
     iny
     pha
     and #$0F
     cmp #$08
-    bcc @loc_C0F873
+    bcc @scaleGuardX
     ora #$F0
-@loc_C0F873:
+@scaleGuardX:
     asl a
     asl a
     bit z:frameFlipBits
-    bvc @loc_C0F87C
+    bvc @storePackedGuardX
     eor #$FF
     inc a
-@loc_C0F87C:
+@storePackedGuardX:
     sta a:.loword(actors+Actor::guardBoxOffset),x
     pla
     lsr a
@@ -1083,25 +1083,25 @@ Sprite_ParseFrame:
     lsr a
     lsr a
     cmp #$08
-    bcc @loc_C0F88A
+    bcc @scaleGuardY
     ora #$F0
-@loc_C0F88A:
+@scaleGuardY:
     asl a
     asl a
     bit z:frameFlipBits
-    bpl @loc_C0F893
+    bpl @guardSubtractHeightPacked
     eor #$FF
     inc a
-@loc_C0F893:
+@guardSubtractHeightPacked:
     sec
     sbc z:frameBaseHeight
     sbc a:.loword(actors+Actor::height),x
-    bvc @loc_C0F89D
+    bvc @storePackedGuardY
     lda #$80
-@loc_C0F89D:
+@storePackedGuardY:
     sta a:.loword(actors+Actor::guardBoxOffset+1),x
     lda [spriteFramePtr],y
-@loc_C0F8A2:
+@guardSize:
     pha
     and #$0F
     asl a
@@ -1121,31 +1121,31 @@ Actor_RunAiIfIdle:
     lda z:bg3SceneState
     ora z:mapChangeState
     ora z:partyScriptControl
-    bne @loc_C0F8ED
+    bne @done
     lda z:mapChangeFlags
     and #$04
-    bne @loc_C0F8ED
+    bne @done
     lda a:.loword(actors+Actor::slotState),x
-    bmi @loc_C0F8ED
+    bmi @done
     .i16
     cpx #$0600
-    bcs @loc_C0F8E0
+    bcs @object
     lda a:.loword(actors+Actor::hideTimer),x
-    bne @loc_C0F8ED
+    bne @done
     lda a:.loword(actors+Actor::status+1),x
-    bmi @loc_C0F8ED
+    bmi @done
     bit z:eventGatherPending
-    bpl @loc_C0F8E9
+    bpl @runAi
     stz a:.loword(actors+103),x
-    bra @loc_C0F8ED
-@loc_C0F8E0:
+    bra @done
+@object:
     lda a:.loword(actors+Actor::entityFlags),x
-    bmi @loc_C0F8ED
+    bmi @done
     cpx z:eventOtherActor
-    beq @loc_C0F8ED
-@loc_C0F8E9:
+    beq @done
+@runAi:
     jsl Ai_RunAndApplyAction
-@loc_C0F8ED:
+@done:
     rts
 
 ; Forces a new script lookup (animKey = $FF) and goes back to the lookup.
@@ -1156,11 +1156,11 @@ AnimScript_Restart:
     sta a:.loword(actors+Actor::animKey),x
     lda a:.loword(actors+Actor::controllerMask),x
     ora a:.loword(actors+Actor::effectState),x
-    bne @loc_C0F905
+    bne @lookup
     lda a:.loword(actors+100),x
-    bpl @loc_C0F905
+    bpl @lookup
     jsr Actor_RunAiIfIdle
-@loc_C0F905:
+@lookup:
     rep #$20
     .a16
     pla
@@ -1279,26 +1279,26 @@ AnimScript_Run:
 @delegate:
     .a8
     cmp #$B0
-    bcs @loc_C0F9D7
+    bcs @twoByteCmd
     jsl AnimScript_Cmd1Byte
     sep #$20
     lda a:.loword(actors+Actor::slotState),x
     beq @holdHere
     sec
     rts
-@loc_C0F9D7:
+@twoByteCmd:
     cmp #$F0
-    bcs @loc_C0F9E1
+    bcs @threeByteCmd
     jsl AnimScript_Cmd2Byte
     sec
     rts
-@loc_C0F9E1:
+@threeByteCmd:
     cmp #$F8
-    bcs @loc_C0F9EB
+    bcs @fourByteCmd
     jsl AnimScript_Cmd3Byte
     sec
     rts
-@loc_C0F9EB:
+@fourByteCmd:
     jsl AnimScript_Cmd4Byte
     sec
     rts
@@ -1320,56 +1320,56 @@ Actor_DecodeWeaponPieces:
     asl a
     ror z:weaponOffsetSigns
     cmp #$80
-    bcc @loc_C0FA15
+    bcc @yPositive
     bit z:weaponHeaderFlags
-    bvs @loc_C0FA0C
+    bvs @addOffsetY
     ror a
-@loc_C0FA0C:
+@addOffsetY:
     clc
     adc z:weaponOffsetY
     bit z:frameFlipBits
-    bmi @loc_C0FA21
-    bpl @loc_C0FA26
-@loc_C0FA15:
+    bmi @flipY
+    bpl @pieceX
+@yPositive:
     bit z:weaponHeaderFlags
-    bvs @loc_C0FA1A
+    bvs @addOffsetYPos
     lsr a
-@loc_C0FA1A:
+@addOffsetYPos:
     clc
     adc z:weaponOffsetY
     bit z:frameFlipBits
-    bpl @loc_C0FA26
-@loc_C0FA21:
+    bpl @pieceX
+@flipY:
     clc
     adc #$0F
     eor #$FF
-@loc_C0FA26:
+@pieceX:
     xba
-    bpl @loc_C0FA38
+    bpl @xPositive
     bit z:weaponHeaderFlags
-    bvs @loc_C0FA2F
+    bvs @addOffsetX
     sec
     ror a
-@loc_C0FA2F:
+@addOffsetX:
     clc
     adc z:weaponOffsetX
     bit z:frameFlipBits
-    bvs @loc_C0FA44
-    bvc @loc_C0FA49
-@loc_C0FA38:
+    bvs @flipX
+    bvc @storePiece
+@xPositive:
     bit z:weaponHeaderFlags
-    bvs @loc_C0FA3D
+    bvs @addOffsetXPos
     lsr a
-@loc_C0FA3D:
+@addOffsetXPos:
     clc
     adc z:weaponOffsetX
     bit z:frameFlipBits
-    bvc @loc_C0FA49
-@loc_C0FA44:
+    bvc @storePiece
+@flipX:
     clc
     adc #$0F
     eor #$FF
-@loc_C0FA49:
+@storePiece:
     rep #$20
     .a16
     sta a:.loword(spritePieceBuffers),x
@@ -1385,27 +1385,27 @@ Actor_DecodeWeaponPieces:
     clc
     adc #$02
     bit #$10
-    beq @loc_C0FA6D
+    beq @storeTileNumber
     adc #$10
-    bcc @loc_C0FA6D
+    bcc @storeTileNumber
     inc z:framePieceTile+1
-@loc_C0FA6D:
+@storeTileNumber:
     sta z:framePieceTile
     inx
     inx
     inx
     inx
     dey
-    beq @loc_C0FA79
+    beq @finish
     brl Actor_DecodeWeaponPieces
-@loc_C0FA79:
+@finish:
     ldx z:spriteActor
     sep #$20
     lda a:.loword(actors+272),x
     cmp #$04
-    beq @loc_C0FA87
-    brl @loc_C0FB83
-@loc_C0FA87:
+    beq @mergeMissiles
+    brl @otherMode
+@mergeMissiles:
     lda a:.loword(actors+Actor::effectPieceCount),x
     asl a
     asl a
@@ -1423,7 +1423,7 @@ Actor_DecodeWeaponPieces:
     asl a
     ora z:pieceBufferSlot
     tax
-@loc_C0FAA5:
+@saveLoop:
     lda a:$0000,y
     sta a:.loword(spritePieceBuffers+96),x
     inx
@@ -1431,7 +1431,7 @@ Actor_DecodeWeaponPieces:
     iny
     iny
     dec z:pieceCopyLeft
-    bne @loc_C0FAA5
+    bne @saveLoop
     plx
     phx
     lda a:.loword(actors+291),x
@@ -1441,7 +1441,7 @@ Actor_DecodeWeaponPieces:
     asl a
     ora z:pieceBufferSlot
     tax
-@loc_C0FAC4:
+@copySecond:
     lda a:.loword(spritePieceBuffers+96),x
     sta a:$0000,y
     iny
@@ -1449,7 +1449,7 @@ Actor_DecodeWeaponPieces:
     inx
     inx
     dec z:pieceCopyLeft
-    bne @loc_C0FAC4
+    bne @copySecond
     plx
     phx
     lda a:.loword(actors+307),x
@@ -1459,7 +1459,7 @@ Actor_DecodeWeaponPieces:
     asl a
     ora z:pieceBufferSlot
     tax
-@loc_C0FAE3:
+@copyThird:
     lda a:.loword(spritePieceBuffers+96),x
     sta a:$0000,y
     iny
@@ -1467,7 +1467,7 @@ Actor_DecodeWeaponPieces:
     inx
     inx
     dec z:pieceCopyLeft
-    bne @loc_C0FAE3
+    bne @copyThird
     plx
     sep #$20
     .a8
@@ -1499,14 +1499,14 @@ Actor_DecodeWeaponPieces:
     lda a:.loword(actors+300),x
     ora z:pieceBufferSlot
     tay
-@loc_C0FB2C:
+@retileSecond:
     lda z:pieceNextTile
     clc
     adc #$0002
     bit #$0010
-    beq @loc_C0FB3A
+    beq @storeSecondTile
     adc #$0010
-@loc_C0FB3A:
+@storeSecondTile:
     sta z:pieceNextTile
     lda a:.loword(spritePieceBuffers+2),y
     and #$FE00
@@ -1517,7 +1517,7 @@ Actor_DecodeWeaponPieces:
     iny
     iny
     dec z:pieceCopyLeft
-    bne @loc_C0FB2C
+    bne @retileSecond
     lda a:.loword(actors+307),x
     and #$007F
     lsr a
@@ -1526,14 +1526,14 @@ Actor_DecodeWeaponPieces:
     lda a:.loword(actors+316),x
     ora z:pieceBufferSlot
     tay
-@loc_C0FB5F:
+@retileThird:
     lda z:pieceNextTile
     clc
     adc #$0002
     bit #$0010
-    beq @loc_C0FB6D
+    beq @storeThirdTile
     adc #$0010
-@loc_C0FB6D:
+@storeThirdTile:
     sta z:pieceNextTile
     lda a:.loword(spritePieceBuffers+2),y
     and #$FE00
@@ -1544,17 +1544,17 @@ Actor_DecodeWeaponPieces:
     iny
     iny
     dec z:pieceCopyLeft
-    bne @loc_C0FB5F
-@loc_C0FB82:
+    bne @retileThird
+@return:
     rts
-@loc_C0FB83:
-    bcs @loc_C0FB8E
+@otherMode:
+    bcs @modeAbove4
     .a8
     cmp #$01
-    beq @loc_C0FB82
+    beq @return
     jsl Sprite_BuildMirroredPieces
     rts
-@loc_C0FB8E:
+@modeAbove4:
     rts
 
 ; Updates every object slot (Object_UpdateOne).
@@ -1565,9 +1565,9 @@ Object_UpdateAll:
     .a8
     ldx #$0A00
     bit z:mapEntityMode
-    bmi @loc_C0FB9D
+    bmi @slotLoop
     ldx #$1600
-@loc_C0FB9D:
+@slotLoop:
     phx
     jsr Object_UpdateOne
     rep #$30
@@ -1578,7 +1578,7 @@ Object_UpdateAll:
     sbc #$0200
     tax
     cpx #$0600
-    bcs @loc_C0FB9D
+    bcs @slotLoop
 
 Object_UpdateAllDone:
     rts
@@ -1592,44 +1592,44 @@ Object_UpdateOne:
     bmi Object_UpdateAllDone
     beq Object_UpdateAllDone
     bit z:mapEntityMode
-    bpl @loc_C0FBEF
+    bpl @despawnAndTimers
     bit z:objectSetupMode
-    bmi @loc_C0FBDD
+    bmi @paletteCycle2
     lda a:.loword(actors+Actor::weaponTrailActive),x
-    beq @loc_C0FBCA
+    beq @recoveryTimer
     jsl WeaponTrail_UpdateAll
-@loc_C0FBCA:
+@recoveryTimer:
     sep #$20
     lda a:.loword(actors+Actor::attackRecoveryTimer),x
-    beq @loc_C0FBD5
+    beq @paletteCycle
     dec a
     sta a:.loword(actors+Actor::attackRecoveryTimer),x
-@loc_C0FBD5:
+@paletteCycle:
     lda a:.loword(actors+Actor::colorCycle),x
-    bpl @loc_C0FBDD
+    bpl @paletteCycle2
     jsr Actor_StepPaletteCycle
-@loc_C0FBDD:
+@paletteCycle2:
     lda a:.loword(actors+Actor::colorCycle2),x
-    bpl @loc_C0FBE5
+    bpl @motion
     jsr Actor_StepPaletteCycle2
-@loc_C0FBE5:
+@motion:
     lda a:.loword(actors+Actor::effectState),x
-    beq @loc_C0FBEF
+    beq @despawnAndTimers
     jsl Effect_UpdateMotion
     rts
-@loc_C0FBEF:
+@despawnAndTimers:
     sep #$20
     bit z:partyScriptControl
-    bvs @loc_C0FC1E
+    bvs @return
     bit z:objectSetupMode
-    bmi @loc_C0FC1E
+    bmi @return
     jsr Object_DespawnIfOffscreen
     sep #$20
     lda a:.loword(actors+Actor::moveTimer),x
-    beq @loc_C0FC1F
+    beq @noMoveTimer
     dec a
     sta a:.loword(actors+Actor::moveTimer),x
-    bne @loc_C0FC1E
+    bne @return
     sta a:.loword(actors+Actor::animId),x
     sta a:.loword(actors+Actor::scriptedActionPending),x
     sta a:.loword(actors+Actor::xSpeed),x
@@ -1637,73 +1637,75 @@ Object_UpdateOne:
     sta a:.loword(actors+Actor::zSpeed),x
     sta a:.loword(actors+100),x
     sta a:.loword(actors+98),x
-@loc_C0FC1E:
+@return:
     rts
-@loc_C0FC1F:
+@noMoveTimer:
     lda a:.loword(actors+100),x
-    bmi @loc_C0FC2D
+    bmi @done
     lda a:.loword(actors+98),x
-    beq @loc_C0FC2D
+    beq @done
     dec a
     sta a:.loword(actors+98),x
-@loc_C0FC2D:
+@done:
     rts
 
-; Removes an object that went far off screen (+$32 set), else marks it on screen (+$43).
+; When the map has many entities (10+, or 4+ when mapEntityMode bit 7) and no event holds the
+; object: clears +$43, and if the object is more than 64 px off screen frees it when +$32 is
+; set, else sets +$43 = 1 (off screen, kept).
 Object_DespawnIfOffscreen:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::entityFlags),x
     and #$40
-    bne @loc_C0FC4E
+    bne @keep
     lda z:eventState
-    bne @loc_C0FC4E
+    bne @keep
     cpx z:eventOtherActor
-    beq @loc_C0FC4E
+    beq @keep
     lda z:entityCount
     bit z:mapEntityMode
-    bpl @loc_C0FC4A
+    bpl @normalMode
     cmp #$04
-    bcs @loc_C0FC4F
+    bcs @test
     rts
-@loc_C0FC4A:
+@normalMode:
     cmp #$0A
-    bcs @loc_C0FC4F
-@loc_C0FC4E:
+    bcs @test
+@keep:
     rts
-@loc_C0FC4F:
+@test:
     stz a:.loword(actors+67),x
     rep #$20
     .a16
     lda a:.loword(actors+Actor::screenX),x
-    bmi @loc_C0FC61
+    bmi @leftOfScreen
     cmp #$0140
-    bcc @loc_C0FC66
-@loc_C0FC5E:
-    brl @loc_C0FC78
-@loc_C0FC61:
+    bcc @testY
+@toOffScreen:
+    brl @offScreen
+@leftOfScreen:
     cmp #$FFC0
-    bcc @loc_C0FC5E
-@loc_C0FC66:
+    bcc @toOffScreen
+@testY:
     lda a:.loword(actors+Actor::screenY),x
-    bmi @loc_C0FC72
+    bmi @aboveScreen
     cmp #$0120
-    bcc @loc_C0FC77
-    bcs @loc_C0FC5E
-@loc_C0FC72:
+    bcc @onScreen
+    bcs @toOffScreen
+@aboveScreen:
     cmp #$FFC0
-    bcc @loc_C0FC5E
-@loc_C0FC77:
+    bcc @toOffScreen
+@onScreen:
     rts
-@loc_C0FC78:
+@offScreen:
     sep #$20
     .a8
     lda a:.loword(actors+50),x
-    beq @loc_C0FC86
+    beq @markOffscreen
     stz a:.loword(actors+Actor::slotState),x
     stz a:.loword(actors+50),x
     rts
-@loc_C0FC86:
+@markOffscreen:
     lda #$01
     sta a:.loword(actors+67),x
     rts
@@ -1720,12 +1722,12 @@ Field_AnimateObjectsGroup1:
     pha
     plb
     bit z:mapEntityMode
-    bpl @loc_C0FCA1
+    bpl @allSlots
     ldx #$0600
     jsr Object_AnimateOne
     plb
     rts
-@loc_C0FCA1:
+@allSlots:
     ldx #$0600
     jsr Object_UpdateAnimation
     ldx #$0800
@@ -1746,12 +1748,12 @@ Field_AnimateObjectsGroup2:
     pha
     plb
     bit z:mapEntityMode
-    bpl @loc_C0FCCA
+    bpl @allSlots
     ldx #$0800
     jsr Object_AnimateOne
     plb
     rts
-@loc_C0FCCA:
+@allSlots:
     ldx #$0C00
     jsr Object_UpdateAnimation
     ldx #$0E00
@@ -1772,12 +1774,12 @@ Field_AnimateObjectsGroup3:
     pha
     plb
     bit z:mapEntityMode
-    bpl @loc_C0FCF3
+    bpl @allSlots
     ldx #$0A00
     jsr Object_AnimateOne
     plb
     rts
-@loc_C0FCF3:
+@allSlots:
     ldx #$1200
     jsr Object_UpdateAnimation
     ldx #$1400
@@ -1790,17 +1792,17 @@ Field_AnimateObjectsGroup3:
 ; Animates one object: set-up objects through C2:0003 when objectSetupMode bit 7.
 Object_AnimateOne:
     bit z:objectSetupMode
-    bpl @loc_C0FD17
+    bpl @normal
     lda a:.loword(actors+Actor::effectState),x
-    bmi @loc_C0FD1C
+    bmi @buildPieces
     rep #$20
     .a16
     jsl Setup_UpdateObjectsFar
     rts
-@loc_C0FD17:
+@normal:
     jsr Actor_UpdateAnimation
     ldx z:spriteActor
-@loc_C0FD1C:
+@buildPieces:
     jmp Actor_BuildWeaponPieces
 
 ; Jump to Actor_UpdateAnimation for the object animation tasks.

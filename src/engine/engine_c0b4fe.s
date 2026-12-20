@@ -42,12 +42,12 @@ Field_UpdateMapChange:
     beq @playQueuedSound
     bpl @shakeX
     bit #$40
-    beq @loc_C0B52D
+    beq @shakeYLarge
     lda z:frameCounter
     and #$01
     asl a
     sta z:shakeOffsetY
-@loc_C0B52D:
+@shakeYLarge:
     lda #$20
     bit z:screenShake
     beq @shakeTimer
@@ -59,12 +59,12 @@ Field_UpdateMapChange:
     bra @shakeTimer
 @shakeX:
     bit #$40
-    beq @loc_C0B548
+    beq @shakeXLarge
     lda z:frameCounter
     and #$01
     asl a
     sta z:shakeOffsetX
-@loc_C0B548:
+@shakeXLarge:
     lda #$20
     bit z:screenShake
     beq @shakeTimer
@@ -106,9 +106,9 @@ Field_UpdateMapChange:
     lda z:frameCounter
     bpl @done
     cmp #$80
-    bne @loc_C0B59D
+    bne @scrollCamera
     jsr Fade_OutFast
-@loc_C0B59D:
+@scrollCamera:
     sep #$20
     lda #$88
     sta z:cameraStepY
@@ -136,12 +136,12 @@ Field_UpdateMapChange:
     sta a:NMITIMEN
     lda z:mapChangeState
     lsr a
-    bcc @loc_C0B5D9
+    bcc @stateBit0Clear
     lda #$80
-    bra @loc_C0B5DB
-@loc_C0B5D9:
+    bra @storeSpin
+@stateBit0Clear:
     lda #$7F
-@loc_C0B5DB:
+@storeSpin:
     sta z:flightSpin
     stz z:mapChangeState
     lda #$44
@@ -186,9 +186,9 @@ Field_UpdateMapChange:
 @checkTriggers:
     rep #$10
     lda z:eventState
-    beq @loc_C0B637
+    beq @scanTriggers
     rts
-@loc_C0B637:
+@scanTriggers:
     ldx #$0400
 @triggerLoop:
     sep #$20
@@ -221,7 +221,7 @@ Field_UpdateMapChange:
     lda f:$C80000,x
     sta z:ram_7E0000
     plx
-    bra @loc_C0B683
+    bra @runTrigger
 @nextActor:
     rep #$20
     txa
@@ -230,7 +230,7 @@ Field_UpdateMapChange:
     tax
     bpl @triggerLoop
     rts
-@loc_C0B683:
+@runTrigger:
     rep #$20
     lda #$0000
     sta f:actors+Actor::xSpeed,x
@@ -248,18 +248,18 @@ Field_ApplyPads:
     .a8
     .i8
     bit z:partyScriptControl
-    bvs @loc_C0B6B6
-    bmi @loc_C0B6C6
+    bvs @clearPads
+    bmi @return
     lda z:mapChangeState
     ora z:bg3SceneState
-    bne @loc_C0B6B6
+    bne @clearPads
     lda z:screenEffects
     and #$01
-    bne @loc_C0B6B6
+    bne @clearPads
     lda z:mapChangeFlags
     and #$04
-    beq @loc_C0B6C7
-@loc_C0B6B6:
+    beq @applyPads
+@clearPads:
     rep #$20
     .a16
     stz z:joypadHeld
@@ -270,9 +270,9 @@ Field_ApplyPads:
     stz z:controllerNewButtons
     stz z:controllerNewButtons+1
     stz z:controllerNewButtons+2
-@loc_C0B6C6:
+@return:
     rts
-@loc_C0B6C7:
+@applyPads:
     jsr Field_HandleActionButtons
     sep #$30
     phb
@@ -284,33 +284,33 @@ Field_ApplyPads:
     lda z:joypadHeld+1
     sta z:ram_7E0010
     lda z:controllerCharMask
-    beq @loc_C0B6E4
-    bmi @loc_C0B6E4
+    beq @pad2
+    bmi @pad2
     sta z:ram_7E0011
     jsr Field_PadToActor
-@loc_C0B6E4:
+@pad2:
     sep #$30
     lda z:joypadHeld+2
     sta z:ram_7E0012
     lda z:joypadHeld+3
     sta z:ram_7E0010
     lda z:controllerCharMask+1
-    beq @loc_C0B6F9
-    bmi @loc_C0B6F9
+    beq @pad3
+    bmi @pad3
     sta z:ram_7E0011
     jsr Field_PadToActor
-@loc_C0B6F9:
+@pad3:
     sep #$30
     lda z:joypadHeld+4
     sta z:ram_7E0012
     lda z:joypadHeld+5
     sta z:ram_7E0010
     lda z:controllerCharMask+2
-    beq @loc_C0B70E
-    bmi @loc_C0B70E
+    beq @done
+    bmi @done
     sta z:ram_7E0011
     jsr Field_PadToActor
-@loc_C0B70E:
+@done:
     plb
     rts
 
@@ -323,66 +323,66 @@ Field_PadToActor:
     lda z:ram_7E0010
     .a8
     and #$03
-    beq @loc_C0B721
+    beq @readVertical
     ldx #$02
     and #$01
-    bne @loc_C0B721
+    bne @readVertical
     ldx #$82
-@loc_C0B721:
+@readVertical:
     lda z:ram_7E0010
     and #$0C
-    beq @loc_C0B72F
+    beq @checkBHeld
     ldy #$02
     and #$04
-    bne @loc_C0B72F
+    bne @checkBHeld
     ldy #$82
-@loc_C0B72F:
+@checkBHeld:
     bit z:ram_7E0010
-    bmi @loc_C0B737
+    bmi @pickActor
     lda #$30
     trb z:ram_7E0012
-@loc_C0B737:
+@pickActor:
     tya
     xba
     txa
     rep #$10
     .i16
     lsr z:ram_7E0011
-    bcs @loc_C0B74E
+    bcs @actor0
     lsr z:ram_7E0011
-    bcs @loc_C0B749
+    bcs @actor1
     ldx #$0400
-    bra @loc_C0B751
-@loc_C0B749:
+    bra @applyToActor
+@actor1:
     ldx #$0200
-    bra @loc_C0B751
-@loc_C0B74E:
+    bra @applyToActor
+@actor0:
     ldx #$0000
-@loc_C0B751:
+@applyToActor:
     tay
     stz a:.loword(actors+103),x
     lda a:.loword(actors+Actor::actionKind),x
     ora a:.loword(actors+Actor::effectState),x
     ora a:.loword(actors+Actor::moveTimer),x
-    beq @loc_C0B761
+    beq @free
     rts
-@loc_C0B761:
+@free:
     lda z:ram_7E0012
-    bpl @loc_C0B77B
+    bpl @aNotHeld
     sta a:.loword(actors+29),x
     lda a:.loword(actors+Actor::animId),x
     cmp #$02
-    beq @loc_C0B798
+    beq @done
     lda #$80
     trb z:ram_7E0012
     lda a:.loword(actors+99),x
     lsr a
-    bcc @loc_C0B78D
-    bcs @loc_C0B780
-@loc_C0B77B:
+    bcc @storeButtons
+    bcs @setRecovery
+@aNotHeld:
     bit a:.loword(actors+29),x
-    bpl @loc_C0B78F
-@loc_C0B780:
+    bpl @storeFlags
+@setRecovery:
     lda #$64
     sec
     sbc a:.loword(actors+Actor::agility),x
@@ -390,15 +390,15 @@ Field_PadToActor:
     clc
     adc #$32
     sta a:.loword(actors+Actor::attackRecoveryTimer),x
-@loc_C0B78D:
+@storeButtons:
     lda z:ram_7E0012
-@loc_C0B78F:
+@storeFlags:
     sta a:.loword(actors+29),x
     rep #$20
     .a16
     tya
     sta a:.loword(actors+Actor::xSpeed),x
-@loc_C0B798:
+@done:
     rts
 
 ; Action buttons of each controller's character (with mapEntityMode bit 7): attack button held
@@ -409,99 +409,99 @@ Field_PadToActor:
 Field_HandleActionButtons:
     jsl Party_HandleDashInput
     lda z:partyScriptControl
-    beq @loc_C0B7A2
+    beq @controller1
     rts
-@loc_C0B7A2:
+@controller1:
     sep #$30
     .a8
     .i8
     lda z:controllerCharMask
-    beq @loc_C0B7C9
-    bmi @loc_C0B7C9
+    beq @controller2
+    bmi @controller2
     lda #$08
     trb z:controllerNewButtons
-    beq @loc_C0B7B7
+    beq @pad1Attack
     lda z:controllerCharMask
     jsr Field_TryTalk
-    bra @loc_C0B7C9
-@loc_C0B7B7:
+    bra @controller2
+@pad1Attack:
     bit z:mapEntityMode
-    bpl @loc_C0B7C9
+    bpl @controller2
     lda z:controllerCharMask
     bit z:joypadHeld+1
-    bpl @loc_C0B7C6
+    bpl @pad1Release
     jsr Character_ChargeAttack
-    bra @loc_C0B7C9
-@loc_C0B7C6:
+    bra @controller2
+@pad1Release:
     jsr Character_ReleaseCharge
-@loc_C0B7C9:
+@controller2:
     sep #$30
     lda z:controllerCharMask+1
-    beq @loc_C0B7F0
-    bmi @loc_C0B7F0
+    beq @controller3
+    bmi @controller3
     lda #$08
     trb z:controllerNewButtons+1
-    beq @loc_C0B7DE
+    beq @pad2Attack
     lda z:controllerCharMask+1
     jsr Field_TryTalk
-    bra @loc_C0B7F0
-@loc_C0B7DE:
+    bra @controller3
+@pad2Attack:
     bit z:mapEntityMode
-    bpl @loc_C0B7F0
+    bpl @controller3
     lda z:controllerCharMask+1
     bit z:joypadHeld+3
-    bpl @loc_C0B7ED
+    bpl @pad2Release
     jsr Character_ChargeAttack
-    bra @loc_C0B7F0
-@loc_C0B7ED:
+    bra @controller3
+@pad2Release:
     jsr Character_ReleaseCharge
-@loc_C0B7F0:
+@controller3:
     sep #$30
     lda z:controllerCharMask+2
-    beq @loc_C0B817
-    bmi @loc_C0B817
+    beq @aiCharge
+    bmi @aiCharge
     lda #$08
     trb z:controllerNewButtons+2
-    beq @loc_C0B805
+    beq @pad3Attack
     lda z:controllerCharMask+2
 @talkCharacter3:
     jsr Field_TryTalk
-    bra @loc_C0B817
-@loc_C0B805:
+    bra @aiCharge
+@pad3Attack:
     bit z:mapEntityMode
-    bpl @loc_C0B817
+    bpl @aiCharge
     lda z:controllerCharMask+2
     bit z:joypadHeld+5
-    bpl @loc_C0B814
+    bpl @pad3Release
     jsr Character_ChargeAttack
-    bra @loc_C0B817
-@loc_C0B814:
+    bra @aiCharge
+@pad3Release:
     jsr Character_ReleaseCharge
-@loc_C0B817:
+@aiCharge:
     sep #$20
     bit z:mapEntityMode
-    bpl @loc_C0B850
+    bpl @done
     lda f:actors+Actor::controllerMask
-    bne @loc_C0B82E
+    bne @aiSecond
     lda f:actors+133
-    beq @loc_C0B82E
+    beq @aiSecond
     lda #$01
     jsr Character_ChargeAttackA8
-@loc_C0B82E:
+@aiSecond:
     lda f:actors+1*.sizeof(Actor)+Actor::controllerMask
-    bne @loc_C0B83F
+    bne @aiThird
     lda f:actors+645
-    beq @loc_C0B83F
+    beq @aiThird
     lda #$02
     jsr Character_ChargeAttackA8
-@loc_C0B83F:
+@aiThird:
     lda f:actors+2*.sizeof(Actor)+Actor::controllerMask
-    bne @loc_C0B850
+    bne @done
     lda f:actors+1157
-    beq @loc_C0B850
+    beq @done
     lda #$04
     jsr Character_ChargeAttackA8
-@loc_C0B850:
+@done:
     rts
 
 ; Looks for an object in front of actor X and runs its interaction (map object
@@ -513,12 +513,12 @@ Field_TryTalk:
     sta z:talkCharacterBits
     ldx #$0000
     lsr a
-    bcs @loc_C0B864
+    bcs @haveActor
     ldx #$0200
     lsr a
-    bcs @loc_C0B864
+    bcs @haveActor
     ldx #$0400
-@loc_C0B864:
+@haveActor:
     phx
     jsr Party_ClearBarrelStatus
     sep #$20
@@ -527,133 +527,133 @@ Field_TryTalk:
     stx z:ram_7E0010
     ldy #$1600
     bit z:mapEntityMode
-    bpl @loc_C0B87E
+    bpl @scanObjects
     ldy #$0A00
     bit z:objectSetupMode
-    bpl @loc_C0B87E
+    bpl @scanObjects
     ldy #$0800
-@loc_C0B87E:
+@scanObjects:
     phb
     lda #$7E
     pha
     plb
-@loc_C0B883:
+@objectLoop:
     sep #$20
     lda a:.loword(actors+Actor::slotState),y
-    bne @loc_C0B88D
-@loc_C0B88A:
-    brl @loc_C0B959
-@loc_C0B88D:
-    bmi @loc_C0B88A
+    bne @active
+@toNextObject:
+    brl @nextObject
+@active:
+    bmi @toNextObject
     lda a:.loword(actors+Actor::actionKind),y
     ora a:.loword(actors+Actor::effectState),y
-    bne @loc_C0B88A
+    bne @toNextObject
     lda a:.loword(actors+61),y
-    bpl @loc_C0B88A
+    bpl @toNextObject
     lda a:.loword(actors+63),y
     sta z:talkObjectType
     and #$70
     cmp #$40
-    bne @loc_C0B8AB
+    bne @notType40
     lda #$08
-    bra @loc_C0B8B5
-@loc_C0B8AB:
+    bra @setReach
+@notType40:
     cmp #$50
-    beq @loc_C0B8B3
+    beq @wideReach
     cmp #$60
-    bne @loc_C0B88A
-@loc_C0B8B3:
+    bne @toNextObject
+@wideReach:
     lda #$1C
-@loc_C0B8B5:
+@setReach:
     sta z:talkReachX
     sta z:talkReachY
     lda a:.loword(actors+Actor::facing),x
     cmp #$02
-    bcs @loc_C0B8C6
+    bcs @facingSide
     lda #$01
     sta z:talkReachX
-    bra @loc_C0B8CA
-@loc_C0B8C6:
+    bra @pickDistance
+@facingSide:
     lda #$03
     sta z:talkReachY
-@loc_C0B8CA:
+@pickDistance:
     cpx #$0000
-    beq @loc_C0B8EC
+    beq @distanceFrom0
     cpx #$0200
-    beq @loc_C0B8E0
+    beq @distanceFrom1
     lda a:.loword(actors+88),y
     sta z:talkSideFlags
     rep #$20
     .a16
     lda a:.loword(actors+86),y
-    bra @loc_C0B8F6
-@loc_C0B8E0:
+    bra @testReach
+@distanceFrom1:
     lda a:.loword(actors+85),y
     sta z:talkSideFlags
     rep #$20
     lda a:.loword(actors+83),y
-    bra @loc_C0B8F6
-@loc_C0B8EC:
+    bra @testReach
+@distanceFrom0:
     lda a:.loword(actors+82),y
     sta z:talkSideFlags
     rep #$20
     lda a:.loword(actors+80),y
-@loc_C0B8F6:
+@testReach:
     sep #$20
     .a8
     cmp z:talkReachX
-    bcs @loc_C0B959
+    bcs @nextObject
     xba
     cmp z:talkReachY
-    bcs @loc_C0B959
+    bcs @nextObject
     lda a:.loword(actors+Actor::layerFlags),x
     eor a:.loword(actors+Actor::layerFlags),y
-    bmi @loc_C0B959
+    bmi @nextObject
     and #$03
     cmp #$03
-    beq @loc_C0B959
+    beq @nextObject
     lda a:.loword(actors+Actor::height),x
     clc
     adc a:.loword(actors+Actor::height),y
     cmp #$04
-    bcs @loc_C0B959
+    bcs @nextObject
     lda z:talkObjectType
     and #$70
     cmp #$60
-    bcc @loc_C0B936
+    bcc @testSide
     lda a:.loword(actors+Actor::facing),x
     cmp #$02
-    bcc @loc_C0B92D
+    bcc @oppositeVertical
     eor #$80
-    bra @loc_C0B92F
-@loc_C0B92D:
+    bra @compareFacing
+@oppositeVertical:
     eor #$01
-@loc_C0B92F:
+@compareFacing:
     cmp a:.loword(actors+Actor::facing),y
-    bne @loc_C0B959
-    bra @loc_C0B995
-@loc_C0B936:
+    bne @nextObject
+    bra @trigger
+@testSide:
     lda a:.loword(actors+Actor::facing),x
-    beq @loc_C0B94F
+    beq @facingUp
     cmp #$01
-    beq @loc_C0B955
+    beq @facingDown
     cmp #$02
-    beq @loc_C0B949
+    beq @facingRight
     bit z:talkSideFlags
-    bvs @loc_C0B959
-    bvc @loc_C0B976
-@loc_C0B949:
+    bvs @nextObject
+    bvc @talk
+@facingRight:
     bit z:talkSideFlags
-    bvc @loc_C0B959
-    bvs @loc_C0B976
-@loc_C0B94F:
+    bvc @nextObject
+    bvs @talk
+@facingUp:
     bit z:talkSideFlags
-    bmi @loc_C0B959
-    bpl @loc_C0B976
-@loc_C0B955:
+    bmi @nextObject
+    bpl @talk
+@facingDown:
     bit z:talkSideFlags
-    bmi @loc_C0B976
-@loc_C0B959:
+    bmi @talk
+@nextObject:
     rep #$20
     .a16
     tya
@@ -661,35 +661,35 @@ Field_TryTalk:
     sbc #$0200
     tay
     cmp #$0600
-    bcc @loc_C0B969
-    brl @loc_C0B883
-@loc_C0B969:
+    bcc @noneFound
+    brl @objectLoop
+@noneFound:
     plb
     sep #$20
     .a8
     bit z:mapEntityMode
-    bmi @loc_C0B971
+    bmi @swing
     rts
-@loc_C0B971:
+@swing:
     lda z:talkCharacterBits
     brl Character_StartSwing
-@loc_C0B976:
+@talk:
     lda z:eventState
-    bne @loc_C0B969
+    bne @noneFound
     lda #$00
     sta a:.loword(actors+Actor::moveTimer),y
     sta a:.loword(actors+Actor::actionKind),y
     sta a:.loword(actors+Actor::animId),y
     lda a:.loword(actors+Actor::facing),x
     cmp #$02
-    bcc @loc_C0B990
+    bcc @turnVertical
     eor #$80
-    bra @loc_C0B992
-@loc_C0B990:
+    bra @storeFacing
+@turnVertical:
     eor #$01
-@loc_C0B992:
+@storeFacing:
     sta a:.loword(actors+Actor::facing),y
-@loc_C0B995:
+@trigger:
     rep #$20
     .a16
     sty z:eventOtherActor
@@ -713,10 +713,10 @@ Door_FinishWalk:
     .i16
     ldx z:eventTriggerActor
     lda f:actors+Actor::moveTimer,x
-    bne @loc_C0B9C4
+    bne @walking
     stz z:mapChangeState
     stz z:doorWalkMode
-@loc_C0B9C4:
+@walking:
     rts
 
 ; Door transition by doorMode & $1F, for eventTriggerActor (X):
@@ -839,21 +839,21 @@ Door_StartTransition:
     pla
     ldy #$8200
     cmp #$0B
-    beq @loc_C0BAC3
+    beq @setSpeeds
     ldy #$0200
     cmp #$0C
-    beq @loc_C0BAC3
+    beq @setSpeeds
     ldy #$0282
     cmp #$0D
-    beq @loc_C0BAC3
+    beq @setSpeeds
     ldy #$8202
     cmp #$0E
-    beq @loc_C0BAC3
+    beq @setSpeeds
     ldy #$0202
     cmp #$0F
-    beq @loc_C0BAC3
+    beq @setSpeeds
     ldy #$8282
-@loc_C0BAC3:
+@setSpeeds:
     rep #$20
     .a16
     tya
@@ -868,40 +868,40 @@ Door_StartTransition:
 Door_QueueModeSound:
     .a8
     cmp #$05
-    beq @loc_C0BB0C
+    beq @mode5
     cmp #$06
-    beq @loc_C0BB05
+    beq @mode6
     cmp #$07
-    beq @loc_C0BAFE
+    beq @mode7
     cmp #$08
-    beq @loc_C0BAF7
+    beq @mode8
     cmp #$09
-    beq @loc_C0BAF0
+    beq @mode9
     lda #$01
     xba
     lda #$EC
     bra Field_QueueActorSound
-@loc_C0BAF0:
+@mode9:
     lda #$00
     xba
     lda #$EB
     bra Field_QueueActorSound
-@loc_C0BAF7:
+@mode8:
     lda #$03
     xba
     lda #$EB
     bra Field_QueueActorSound
-@loc_C0BAFE:
+@mode7:
     lda #$02
     xba
     lda #$EA
     bra Field_QueueActorSound
-@loc_C0BB05:
+@mode6:
     lda #$01
     xba
     lda #$E9
     bra Field_QueueActorSound
-@loc_C0BB0C:
+@mode5:
     lda #$00
     xba
     lda #$E8
@@ -953,11 +953,11 @@ Door_ReplaceTilesAbove:
     .i16
     ldy #$0000
     asl a
-    bcc @loc_C0BB50
+    bcc @setLayerBase
     lda #$C0
     sta z:pendingRowFlags
     ldy #$4000
-@loc_C0BB50:
+@setLayerBase:
     sty z:doorLayerBase
     rep #$20
     .a16
@@ -981,15 +981,15 @@ Door_ReplaceTilesAbove:
     sep #$20
     .a8
     pla
-    beq @loc_C0BBA3
+    beq @firstPairOnly
     dec a
-    beq @loc_C0BB98
+    beq @secondPairOnly
     dec a
-    beq @loc_C0BB81
+    beq @bothPairs
     ldy z:doorCellPtr
     dey
     sty z:doorCellPtr
-@loc_C0BB81:
+@bothPairs:
     ldy #$0001
     lda #$B2
     sta [doorCellPtr]
@@ -1000,37 +1000,37 @@ Door_ReplaceTilesAbove:
     sta [doorCellPtr],y
     iny
     lda #$B7
-    bra @loc_C0BBAC
-@loc_C0BB98:
+    bra @storeLowerTile
+@secondPairOnly:
     lda #$B6
     sta [doorCellPtr]
     ldy #$0080
     lda #$B7
-    bra @loc_C0BBAC
-@loc_C0BBA3:
+    bra @storeLowerTile
+@firstPairOnly:
     lda #$B2
     sta [doorCellPtr]
     ldy #$0080
     lda #$B3
-@loc_C0BBAC:
+@storeLowerTile:
     sta [doorCellPtr],y
     lda z:pendingRowFlags
     asl a
     rep #$20
     .a16
     lda a:.loword(actors+Actor::yPos),x
-    bcc @loc_C0BBC1
+    bcc @layer1Row
     sec
     sbc z:cameraY2
-    bcs @loc_C0BBC8
+    bcs @storeRowOffset
     adc z:layer2PixelHeight
-    bra @loc_C0BBC8
-@loc_C0BBC1:
+    bra @storeRowOffset
+@layer1Row:
     sec
     sbc z:cameraY1
-    bcs @loc_C0BBC8
+    bcs @storeRowOffset
     adc z:layer1PixelHeight
-@loc_C0BBC8:
+@storeRowOffset:
     sep #$20
     .a8
     sec
@@ -1055,9 +1055,9 @@ Field_ReturnToSavedMap:
     sep #$20
     .a8
     lda z:eventState
-    bne @loc_C0BBEE
+    bne @restoreCamera
     stx z:eventTriggerActor
-@loc_C0BBEE:
+@restoreCamera:
     jsl Camera_RestoreBackup
     sep #$20
     lda #$A0
@@ -1128,9 +1128,9 @@ Map_Load:
     stz a:VTIMEH
     lda a:lastDoor
     ora a:lastDoor+1
-    bne @loc_C0BC80
+    bne @skipSplitScreen
     jsl SplitScreen_Setup
-@loc_C0BC80:
+@skipSplitScreen:
     jsl Stub_Combat_ClearTransientState
     rts
 
@@ -1141,11 +1141,11 @@ Map_InstallInterruptVectors:
     .a8
     .i8
     ldx #$07
-@loc_C0BC89:
+@copyLoop:
     lda a:.loword(Field_NmiTrampoline),x
     sta a:nmiVector,x
     dex
-    bpl @loc_C0BC89
+    bpl @copyLoop
     rts
 
 ; Data: jml Field_Nmi, copied to $0100.
@@ -1168,11 +1168,11 @@ Field_ClearDirectPage:
     rep #$20
     .a16
     lda #$0000
-@loc_C0BCA4:
+@clearLoop:
     sta z:ram_7E0000,x
     dex
     dex
-    bne @loc_C0BCA4
+    bne @clearLoop
     rts
 
 ; Moves the OAM entries from oamIndex to the end of oamBuffer off screen.
@@ -1183,17 +1183,17 @@ Oam_HideUnused:
     .i16
     ldx z:oamIndex
     lda #$E0FF
-@loc_C0BCB2:
+@hideLoop:
     cpx a:ram_7E0120
-    bcs @loc_C0BCC3
+    bcs @last
     sta a:oamBuffer,x
     inx
     inx
     inx
     inx
     cpx #$01FC
-    bcc @loc_C0BCB2
-@loc_C0BCC3:
+    bcc @hideLoop
+@last:
     sta a:oamBuffer,x
     lda z:oamIndex
     sta a:ram_7E0120
@@ -1212,18 +1212,18 @@ Oam_BeginFrame:
     stz z:oamIndex
     stz z:oamIndex+1
     ldx #$0200
-@loc_C0BCDC:
+@clearHighLoop:
     stz a:oamBuffer,x
     inx
     inx
     cpx #$0220
-    bcc @loc_C0BCDC
+    bcc @clearHighLoop
     sep #$20
     .a8
     lda f:eventFlags+247
-    beq @loc_C0BCF2
+    beq @done
     jsl Fx_UpdateFieldEffectFar
-@loc_C0BCF2:
+@done:
     rts
 
 ; Select on controller Y: gives the controller the next free character.
@@ -1242,36 +1242,36 @@ Controller_SwitchCharacter:
     plb
     lda a:controllerCharMask,y
     lsr a
-    bcs @loc_C0BD23
+    bcs @fromChar0
     lsr a
-    bcs @loc_C0BD17
+    bcs @fromChar1
     lda #$00
     sta z:ram_7E0001
     lda #$02
     sta z:ram_7E0003
     lda #$04
-    bra @loc_C0BD2D
-@loc_C0BD17:
+    bra @tryTake
+@fromChar1:
     lda #$04
     sta z:ram_7E0001
     lda #$00
     sta z:ram_7E0003
     lda #$02
-    bra @loc_C0BD2D
-@loc_C0BD23:
+    bra @tryTake
+@fromChar0:
     lda #$02
     sta z:ram_7E0001
     lda #$04
     sta z:ram_7E0003
     lda #$00
-@loc_C0BD2D:
+@tryTake:
     sta z:ram_7E0005
     ldx z:ram_7E0000
     jsr Controller_TakeCharacter
-    bcs @loc_C0BD3B
+    bcs @done
     ldx z:ram_7E0002
     jsr Controller_TakeCharacter
-@loc_C0BD3B:
+@done:
     plb
     rts
 
@@ -1295,16 +1295,16 @@ Controller_TakeCharacter:
     bne Controller_TakeCharacterFail
     stx z:ram_7E0000
     lda z:ram_7E0001
-    bne @loc_C0BD5F
+    bne @storeMask
     inc a
-@loc_C0BD5F:
+@storeMask:
     sta a:controllerCharMask,y
     tya
     inc a
     cmp #$03
-    bne @loc_C0BD6A
+    bne @storeActorMask
     lda #$04
-@loc_C0BD6A:
+@storeActorMask:
     sta a:.loword(actors+Actor::controllerMask),x
     lda #$00
     sta a:.loword(actors+19),x
@@ -1315,11 +1315,11 @@ Controller_TakeCharacter:
 
 ; Shared tail (also jumped to from C2:8136).
 Controller_TakeCharacterFinish:
-    bne @loc_C0BD84
+    bne @redrawMarks
     jsr Actor_RestartAi
     sep #$20
     .a8
-@loc_C0BD84:
+@redrawMarks:
     phb
     lda #$00
     pha
@@ -1409,14 +1409,14 @@ Controller_ReassignAndMark:
 ; someone), or, with none, takes the first character C2:B59D / C2:B5C9 allow.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Controller_ReassignCharacter:
-    beq @loc_C0BDF0
+    beq @checkController
     stx z:ram_7E0000
     dec a
     .a8
     cmp #$03
-    bne @loc_C0BDDB
+    bne @actorOffset
     lda #$04
-@loc_C0BDDB:
+@actorOffset:
     asl a
     xba
     lda #$00
@@ -1429,49 +1429,49 @@ Controller_ReassignCharacter:
     .i8
     bne Controller_ReturnRts
     ldx z:ram_7E0000
-@loc_C0BDF0:
+@checkController:
     ldy z:controllerCharMask,x
-    beq @loc_C0BE2C
+    beq @takeFirstFree
     cpx #$00
-    beq @loc_C0BE10
+    beq @checkOthersFor0
     cpx #$01
-    beq @loc_C0BE06
+    beq @checkOthersFor1
     lda z:controllerCharMask
-    bne @loc_C0BE18
+    bne @drop
     lda z:controllerCharMask+1
-    bne @loc_C0BE18
+    bne @drop
     beq Controller_ReturnRts
-@loc_C0BE06:
+@checkOthersFor1:
     lda z:controllerCharMask
-    bne @loc_C0BE18
+    bne @drop
     lda z:controllerCharMask+2
-    bne @loc_C0BE18
+    bne @drop
     beq Controller_ReturnRts
-@loc_C0BE10:
+@checkOthersFor0:
     lda z:controllerCharMask+1
-    bne @loc_C0BE18
+    bne @drop
     lda z:controllerCharMask+2
     beq Controller_ReturnRts
-@loc_C0BE18:
+@drop:
     stz z:controllerCharMask,x
     tya
     ldy #$00
     lsr a
-    bcs @loc_C0BE29
+    bcs @releaseChar0
     lsr a
-    bcs @loc_C0BE26
+    bcs @releaseChar1
     brl Controller_ReleaseCharacter2
-@loc_C0BE26:
+@releaseChar1:
     brl Controller_ReleaseCharacter1
-@loc_C0BE29:
+@releaseChar0:
     brl Controller_ReleaseCharacter0
-@loc_C0BE2C:
+@takeFirstFree:
     txa
     inc a
     cmp #$03
-    bne @loc_C0BE34
+    bne @storeMask
     lda #$04
-@loc_C0BE34:
+@storeMask:
     sta z:ram_7E0000
     phb
     lda #$7E
@@ -1479,38 +1479,38 @@ Controller_ReassignCharacter:
     plb
     lda #$00
     jsl Controller_CanTakeCharacter
-    bcc @loc_C0BE75
+    bcc @takeChar0
     lda #$02
     jsl Controller_CanTakeCharacter
-    bcc @loc_C0BE71
+    bcc @takeChar1
     lda #$04
     jsl Controller_CanTakeCharacter
-    bcc @loc_C0BE6D
+    bcc @takeChar2
     lda #$00
     jsl Controller_CanKeepCharacter
-    bcc @loc_C0BE75
+    bcc @takeChar0
     lda #$02
     jsl Controller_CanKeepCharacter
-    bcc @loc_C0BE71
+    bcc @takeChar1
     lda #$04
     jsl Controller_CanKeepCharacter
-    bcc @loc_C0BE6D
+    bcc @takeChar2
     plb
     rts
-@loc_C0BE6D:
+@takeChar2:
     lda #$04
-    bra @loc_C0BE77
-@loc_C0BE71:
+    bra @assign
+@takeChar1:
     lda #$02
-    bra @loc_C0BE77
-@loc_C0BE75:
+    bra @assign
+@takeChar0:
     lda #$01
-@loc_C0BE77:
+@assign:
     sta z:controllerCharMask,x
     cmp #$01
-    bne @loc_C0BE7F
+    bne @clearNewButtons
     lda #$00
-@loc_C0BE7F:
+@clearNewButtons:
     stz z:controllerNewButtons,x
     xba
     phx
@@ -1520,18 +1520,18 @@ Controller_ReassignCharacter:
     tax
     lda a:.loword(actors+Actor::status)+1,x
     and #$41
-    bne @loc_C0BEA0
+    bne @hold
     lda a:.loword(actors+Actor::status),x
     and #$60
-    bne @loc_C0BEA0
+    bne @hold
     lda z:ram_7E0000
     sta a:.loword(actors+Actor::controllerMask),x
     stz a:.loword(actors+19),x
-    bra @loc_C0BEA5
-@loc_C0BEA0:
+    bra @done
+@hold:
     lda z:ram_7E0000
     sta a:.loword(actors+Actor::heldControllerMask),x
-@loc_C0BEA5:
+@done:
     sep #$10
     .i8
     plx
@@ -1545,16 +1545,16 @@ Trigger_SetupForMap:
     sep #$20
     .a8
     lda f:eventFlags
-    bne @loc_C0BEC8
+    bne @setFirstTrigger
     lda z:mapEntityMode
-    bpl @loc_C0BEC8
+    bpl @setFirstTrigger
     and #$7F
     sta z:mapEntityMode
     lda f:actors+4*.sizeof(Actor)+Actor::tileBank
     sta f:actors+6*.sizeof(Actor)+Actor::tileBank
     lda #$04
     sta f:actors+6*.sizeof(Actor)+Actor::framePieceCount
-@loc_C0BEC8:
+@setFirstTrigger:
     lda z:mapHeaderFlags
     and #$03
     eor #$FF
@@ -1563,17 +1563,17 @@ Trigger_SetupForMap:
     sta z:firstTriggerTile
     lda z:mapHeaderFlags
     and #$04
-    bne @loc_C0BEDA
-@loc_C0BED9:
+    bne @checkMapChange
+@return:
     rts
-@loc_C0BEDA:
+@checkMapChange:
     lda z:mapChangeFlags
-    bmi @loc_C0BED9
+    bmi @return
     and #$03
     cmp #$03
-    bne @loc_C0BEE5
+    bne @runFirstTrigger
     rts
-@loc_C0BEE5:
+@runFirstTrigger:
     rep #$30
     .a16
     .i16
@@ -1599,17 +1599,17 @@ Field_OpenRingMenu:
     phx
     lda f:actors+Actor::actionKind,x
     ora f:actors+Actor::effectState,x
-    beq @loc_C0BF0F
+    beq @open
     plx
     ply
     rts
-@loc_C0BF0F:
+@open:
     stx z:eventTriggerActor
     lda #NMI_REQUEST_FRAME
     tsb z:nmiRequest
-@loc_C0BF15:
+@waitNmi:
     bit z:nmiRequest
-    bne @loc_C0BF15
+    bne @waitNmi
     clc
     jsr RingMenu_ScrollCamera
     jsr Oam_RedrawObjectsForMenu
@@ -1622,10 +1622,10 @@ Field_OpenRingMenu:
     sep #$20
     lda #MAP_CHANGE_MODE7_SCENE
     bit z:mapChangeFlags
-    bne @loc_C0BF37
+    bne @skipScrollBack
     sec
     brl RingMenu_ScrollCamera
-@loc_C0BF37:
+@skipScrollBack:
     rts
 
 ; Draws the controller number above each HUD record (BG3 tiles at $5Bxx).
@@ -1634,34 +1634,34 @@ Hud_DrawControllerMarks:
     sep #$20
     .a8
     lda f:eventFlags
-    bne @loc_C0BF41
+    bne @draw
     rts
-@loc_C0BF41:
+@draw:
     rep #$10
     .i16
     lda #$02
     sta z:nmiRequest
-@loc_C0BF47:
+@waitNmi:
     bit z:nmiRequest
-    bne @loc_C0BF47
+    bne @waitNmi
     stz a:VMAIN
     lda #$5B
     xba
     lda a:hudCharacters+5
-    beq @loc_C0BF5C
+    beq @record2
     ldx #$0000
     jsr Hud_DrawControllerMark
-@loc_C0BF5C:
+@record2:
     lda a:hudCharacters+21
-    beq @loc_C0BF67
+    beq @record3
     ldx #$0200
     jsr Hud_DrawControllerMark
-@loc_C0BF67:
+@record3:
     lda a:hudCharacters+37
-    beq @loc_C0BF72
+    beq @done
     ldx #$0400
     jsr Hud_DrawControllerMark
-@loc_C0BF72:
+@done:
     rts
 
 ; One HUD controller mark: tile $21-$23 for controller 1-3, $16 for none.
@@ -1675,25 +1675,25 @@ Hud_DrawControllerMark:
     sep #$20
     .a8
     lda f:actors+Actor::controllerMask,x
-    bne @loc_C0BF8A
+    bne @pickTile
     lda f:actors+Actor::heldControllerMask,x
-    beq @loc_C0BF9C
-@loc_C0BF8A:
+    beq @noController
+@pickTile:
     lsr a
-    bcs @loc_C0BF94
+    bcs @controller1
     lsr a
-    bcs @loc_C0BF98
+    bcs @controller2
     lda #$23
-    bra @loc_C0BF9E
-@loc_C0BF94:
+    bra @storeTile
+@controller1:
     lda #$21
-    bra @loc_C0BF9E
-@loc_C0BF98:
+    bra @storeTile
+@controller2:
     lda #$22
-    bra @loc_C0BF9E
-@loc_C0BF9C:
+    bra @storeTile
+@noController:
     lda #$16
-@loc_C0BF9E:
+@storeTile:
     sta a:VMDATAL
     rts
 
@@ -1703,60 +1703,60 @@ Hud_DrawControllerMark:
 RingMenu_ScrollCamera:
     sep #$20
     .a8
-    bcs @loc_C0C024
+    bcs @scrollBack
     lda f:actors+Actor::screenY,x
     sta z:ringPartyTopY
     lda f:actors+Actor::slotState
-    beq @loc_C0BFC4
-    bmi @loc_C0BFC4
+    beq @checkSlot1
+    bmi @checkSlot1
     lda f:actors+Actor::controllerMask
-    bne @loc_C0BFC4
+    bne @checkSlot1
     lda f:actors+Actor::screenY
     cmp z:ringPartyTopY
-    bcs @loc_C0BFC4
+    bcs @checkSlot1
     sta z:ringPartyTopY
-@loc_C0BFC4:
+@checkSlot1:
     lda f:actors+1*.sizeof(Actor)+Actor::slotState
-    beq @loc_C0BFDC
-    bmi @loc_C0BFDC
+    beq @checkSlot2
+    bmi @checkSlot2
     lda f:actors+1*.sizeof(Actor)+Actor::controllerMask
-    bne @loc_C0BFDC
+    bne @checkSlot2
     lda f:actors+1*.sizeof(Actor)+Actor::screenY
     cmp z:ringPartyTopY
-    bcs @loc_C0BFDC
+    bcs @checkSlot2
     sta z:ringPartyTopY
-@loc_C0BFDC:
+@checkSlot2:
     lda f:actors+2*.sizeof(Actor)+Actor::slotState
-    beq @loc_C0BFF4
-    bmi @loc_C0BFF4
+    beq @testTop
+    bmi @testTop
     lda f:actors+2*.sizeof(Actor)+Actor::controllerMask
-    bne @loc_C0BFF4
+    bne @testTop
     lda f:actors+2*.sizeof(Actor)+Actor::screenY
     cmp z:ringPartyTopY
-    bcs @loc_C0BFF4
+    bcs @testTop
     sta z:ringPartyTopY
-@loc_C0BFF4:
+@testTop:
     lda z:ringPartyTopY
     cmp #$64
-    bcc @loc_C0C000
+    bcc @shiftDown
     lda #$00
     sta z:ringCameraShift
     clc
     rts
-@loc_C0C000:
+@shiftDown:
     lda #$64
     sec
     sbc z:ringPartyTopY
     cmp #$1C
-    bcc @loc_C0C00B
+    bcc @storeShift
     lda #$1C
-@loc_C0C00B:
+@storeShift:
     sta z:ringCameraShift
     cmp #$0F
-    bcs @loc_C0C015
+    bcs @twoSteps
     ora #$80
     bra Camera_StepAndRedraw
-@loc_C0C015:
+@twoSteps:
     lda #$8E
     jsr Camera_StepAndRedraw
     lda z:ringCameraShift
@@ -1764,11 +1764,11 @@ RingMenu_ScrollCamera:
     sbc #$0E
     ora #$80
     brl Camera_StepAndRedraw
-@loc_C0C024:
+@scrollBack:
     lda z:ringCameraShift
-    bne @loc_C0C029
+    bne @stepBack
     rts
-@loc_C0C029:
+@stepBack:
     cmp #$0F
     bcc Camera_StepAndRedraw
     lda #$0E
@@ -1792,9 +1792,9 @@ Camera_StepAndRedraw:
     .a8
     lda #NMI_REQUEST_FRAME
     sta z:nmiRequest
-@loc_C0C053:
+@waitNmi:
     bit z:nmiRequest
-    bne @loc_C0C053
+    bne @waitNmi
     sec
     rts
 
@@ -1808,18 +1808,18 @@ Field_ShiftPartyAndPanCamera:
     .a8
     lda a:lastDoor+1
     eor #$80
-    bne @loc_C0C069
+    bne @return
     lda a:lastDoor
     cmp #$FF
-    beq @loc_C0C06A
-@loc_C0C069:
+    beq @shift
+@return:
     rts
-@loc_C0C06A:
+@shift:
     jsl Party_WrapX
     sep #$20
     lda #$80
     sta z:ram_7E001F
-@loc_C0C074:
+@panLoop:
     lda #$88
     sta z:cameraStepX
     stz z:cameraStepY
@@ -1835,11 +1835,11 @@ Field_ShiftPartyAndPanCamera:
     sta f:actors+2*.sizeof(Actor)+Actor::hideTimer
     lda #NMI_REQUEST_FRAME
     sta z:nmiRequest
-@loc_C0C09D:
+@waitNmi:
     bit z:nmiRequest
-    bne @loc_C0C09D
+    bne @waitNmi
     dec z:ram_7E001F
-    bne @loc_C0C074
+    bne @panLoop
     sep #$30
     .i8
     rts
@@ -1971,14 +1971,14 @@ Field_NmiSetScroll:
     lda z:bg1ScrollY+1
     sta a:BG1VOFS
     lda z:layer2Present
-    bne @loc_C0C1A0
+    bne @layer2Shake
     lda z:bg2ScrollX
     sta a:BG2HOFS
     lda z:bg2ScrollX+1
     sta a:BG2HOFS
     lda z:bg2ScrollY
-    bra @loc_C0C1B6
-@loc_C0C1A0:
+    bra @storeBg2V
+@layer2Shake:
     lda z:shakeOffsetX
     and #$04
     lsr a
@@ -1990,7 +1990,7 @@ Field_NmiSetScroll:
     and #$04
     lsr a
     eor z:bg2ScrollY
-@loc_C0C1B6:
+@storeBg2V:
     sta a:BG2VOFS
     stz a:BG2VOFS
     lda z:bg3ScrollX
@@ -2030,23 +2030,23 @@ Field_NmiDialogueWindow:
     .a8
     lda #$04
     bit a:dialogueRequests
-    beq @loc_C0C1F4
+    beq @checkWindow
     jsl Stub_Dialogue_UploadVram
-@loc_C0C1F4:
+@checkWindow:
     sep #$20
     lda a:dialogueRequests
     and #$20
-    bne @loc_C0C1FE
-@loc_C0C1FD:
+    bne @windowOpen
+@return:
     rts
-@loc_C0C1FE:
+@windowOpen:
     lda z:hdmaenShadow
     and #$03
-    bne @loc_C0C1FD
+    bne @return
     rep #$20
     .a16
     lda a:lastDoor
-    beq @loc_C0C1FD
+    beq @return
     lda #$05D0
     sta a:A1TL1
     lda #$05DB
@@ -2068,7 +2068,7 @@ Field_NmiDialogueWindow:
 
 ; NMI uploads: HUD character tiles, the BG3 picture column (Field_DrawBg3SceneColumn), animated tiles
 ; (tileAnimFlags), the second tile animation list at 7F:8200.
-; Entered with A 8-bit, X/Y 16-bit (traced); ends with jmp @loc_C0C35F.
+; Entered with A 8-bit, X/Y 16-bit (traced); ends with jmp @nextRecord.
 Field_NmiUploadHudAndTiles:
     rep #$10
     .i16
@@ -2078,7 +2078,7 @@ Field_NmiUploadHudAndTiles:
     xba
     stz a:VMAIN
     lda a:hudCharacters+5
-    beq @loc_C0C275
+    beq @record2
     tax
     stx a:VMADDL
     lda a:hudCharacters+6
@@ -2095,9 +2095,9 @@ Field_NmiUploadHudAndTiles:
     sta a:VMDATAL
     lda a:hudCharacters+4
     sta a:VMDATAL
-@loc_C0C275:
+@record2:
     lda a:hudCharacters+21
-    beq @loc_C0C2A8
+    beq @record3
     tax
     stx a:VMADDL
     lda a:hudCharacters+22
@@ -2114,9 +2114,9 @@ Field_NmiUploadHudAndTiles:
     sta a:VMDATAL
     lda a:hudCharacters+20
     sta a:VMDATAL
-@loc_C0C2A8:
+@record3:
     lda a:hudCharacters+37
-    beq @loc_C0C2DB
+    beq @bg3Column
     tax
     stx a:VMADDL
     lda a:hudCharacters+38
@@ -2133,9 +2133,9 @@ Field_NmiUploadHudAndTiles:
     sta a:VMDATAL
     lda a:hudCharacters+36
     sta a:VMDATAL
-@loc_C0C2DB:
+@bg3Column:
     lda z:bg3SceneState
-    beq @loc_C0C304
+    beq @animTiles
     lda #$81
     sta a:VMAIN
     ldx #$1801
@@ -2150,11 +2150,11 @@ Field_NmiUploadHudAndTiles:
     sta a:DASL7
     lda #$80
     sta a:MDMAEN
-@loc_C0C304:
+@animTiles:
     sep #$30
     .i8
     lda z:tileAnimFlags
-    bpl @loc_C0C337
+    bpl @animList2
     and #$7F
     sta z:tileAnimFlags
     rep #$20
@@ -2162,7 +2162,7 @@ Field_NmiUploadHudAndTiles:
     ldx #$80
     stx a:VMAIN
     lda z:tileAnimSource
-    beq @loc_C0C337
+    beq @animList2
     sta a:A1TL7
     ldx #$DC
     stx a:A1B7
@@ -2174,13 +2174,13 @@ Field_NmiUploadHudAndTiles:
     sta a:DMAP7
     ldx #$80
     stx a:MDMAEN
-@loc_C0C337:
+@animList2:
     sep #$30
     .a8
     lda z:tileAnim2Count
-    bmi @loc_C0C33E
+    bmi @uploadList2
     rts
-@loc_C0C33E:
+@uploadList2:
     and #$0F
     sta z:tileAnim2Count
     tay
@@ -2193,25 +2193,25 @@ Field_NmiUploadHudAndTiles:
     lda #$80
     sta a:VMAIN
     ldx #$00
-@loc_C0C359:
+@recordLoop:
     lda f:tileAnim2Records+TileAnim2Record::uploadPending,x
-    bne @loc_C0C368
-@loc_C0C35F:
+    bne @uploadRecord
+@nextRecord:
     txa
     clc
     adc #$10
     tax
     dey
-    bne @loc_C0C359
+    bne @recordLoop
     rts
-@loc_C0C368:
+@uploadRecord:
     lda f:tileAnim2Records+TileAnim2Record::mode,x
     cmp #$08
-    bcs @loc_C0C3C1
+    bcs @modeAbove7
     cmp #$02
-    bcc @loc_C0C39A
+    bcc @notWordMode
     cmp #$04
-    bcs @loc_C0C39A
+    bcs @notWordMode
     rep #$20
     .a16
     lda f:tileAnim2WordUploads+TileAnim2WordUpload::vram0,x
@@ -2224,12 +2224,12 @@ Field_NmiUploadHudAndTiles:
     sta a:VMDATAL
     sep #$20
     .a8
-    bra @loc_C0C35F
-@loc_C0C39A:
+    bra @nextRecord
+@notWordMode:
     cmp #$04
-    beq @loc_C0C3CD
+    beq @upload64
     cmp #$05
-    beq @loc_C0C3CD
+    beq @upload64
     rep #$20
     .a16
     lda f:tileAnim2Records+TileAnim2Record::uploadVram,x
@@ -2242,15 +2242,15 @@ Field_NmiUploadHudAndTiles:
     .a8
     lda #$80
     sta a:MDMAEN
-    bra @loc_C0C35F
-@loc_C0C3C1:
+    bra @nextRecord
+@modeAbove7:
     cmp #$0A
-    beq @loc_C0C3ED
+    beq @fourWords
     cmp #$0B
-    beq @loc_C0C3ED
+    beq @fourWords
     cmp #$0D
-    beq @loc_C0C3ED
-@loc_C0C3CD:
+    beq @fourWords
+@upload64:
     rep #$20
     .a16
     lda f:tileAnim2Records+TileAnim2Record::uploadSource,x
@@ -2263,8 +2263,8 @@ Field_NmiUploadHudAndTiles:
     .a8
     lda #$80
     sta a:MDMAEN
-    jmp @loc_C0C35F
-@loc_C0C3ED:
+    jmp @nextRecord
+@fourWords:
     rep #$20
     .a16
     lda f:tileAnim2WordUploads+TileAnim2WordUpload::vram0,x
@@ -2285,7 +2285,7 @@ Field_NmiUploadHudAndTiles:
     sta a:VMDATAL
     sep #$20
     .a8
-    jmp @loc_C0C35F
+    jmp @nextRecord
 
 ; Restores BG palette colours 1-7 from bgPaletteCopy.
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
@@ -2397,10 +2397,10 @@ Map_LoadHeader:
     sta z:displaySettingByte
     and #$C0
     cmp #$40
-    bne @loc_C0C4F3
+    bne @readByte6
     lda #$08
     sta z:ram_7E0099
-@loc_C0C4F3:
+@readByte6:
     sep #$30
     ldy #$06
     lda [mapHeaderPtr],y
