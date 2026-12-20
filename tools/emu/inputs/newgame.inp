@@ -1,0 +1,23 @@
+# Power-on -> title -> "New Game" -> name entry -> opening story -> the hero falls from
+# the log bridge and the player gets control at the foot of the waterfall.
+# Frame numbers are for the USA ROM; nothing here depends on them except the waits.
+wait 1000            # logo, title screen comes up at about frame 700
+press Start 3 120    # title -> "Game Select" (New Game is preselected)
+mark game_select
+press Start 3 120    # New Game -> name entry
+mark name_entry
+press Right 3 12     # cursor A -> B
+press B 3 12         # enter "B"
+press Right 3 12
+press Right 3 12     # -> D
+press B 3 12         # enter "D"
+press Left 3 12      # -> C
+press Y 3 12         # (Y does nothing here; exercises the handler)
+press B 3 12         # enter "C"
+press Start 3 60     # confirm name -> opening story (text scroll, no input needed)
+mark named
+wait 3000            # story text over the fortress / forest pictures
+mash B 3200 24       # flyover, log bridge dialogue (B advances the text boxes), the fall
+mark control         # the hero stands in the pool below the waterfall, under player control
+save control
+wait 20

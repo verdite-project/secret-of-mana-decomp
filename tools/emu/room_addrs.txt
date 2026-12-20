@@ -1,0 +1,4 @@
+# WRAM offsets (hex) whose bytes identify the current map, for goexplore.py cell keys.
+# $DC-$DD = the map number the field engine loads (docs/formats/maps.md, C0:BC0B);
+# checked at run time: $0080 in the first area (waterfall pool, sword stream).
+00DC 00DD

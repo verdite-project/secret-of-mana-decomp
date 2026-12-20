@@ -87,3 +87,29 @@ Append; do not rewrite other entries.
   map packing (`C0:99F3`), the tile graphics run lists and the scroll presets were read
   from the code only (the run-list description in `docs/formats/graphics.md` is the
   graphics agent's own).
+
+## Emulator harness (agent `emu`)
+
+- `https://github.com/SourMesen/Mesen2/releases/download/2.1.1/Mesen_2.1.1_Windows.zip`
+  (Mesen 2.1.1, the emulator itself; fetched by `tools/emu/setup.py`, pinned by SHA-256,
+  kept in the gitignored `tools/ext/`). Nothing from it is in the repository.
+- `https://github.com/SourMesen/Mesen2/archive/refs/tags/2.1.1.zip` (Mesen 2.1.1 source).
+  Taken: the layout of the settings structs and the enum values that `tools/emu/mesen.py`
+  passes to `MesenCore.dll` (`Core/Shared/SettingTypes.h`, `Core/SNES/SnesCpuTypes.h`,
+  `Core/Shared/MemoryType.h`, `Core/Debugger/DebugTypes.h`, `Core/Debugger/ITraceLogger.h`;
+  `InteropDLL/*.cpp` for the exported function signatures),
+  the trace logger's format tags, and the fact that the core creates no window, sound
+  device or key manager when it is initialised without window handles. No emulator code
+  was copied. Checked by `tools/emu/selftest.py` against the running core (version, RAM
+  fill setting, pad input, trace rows) - this is about the emulator, not the ROM.
+- `https://en.wikibooks.org/wiki/Secret_of_Mana/Walkthrough/Chapter_1` (player
+  walkthrough, read once through a summarising fetch). Taken: that the sword at the start
+  is pulled by standing "in front of it" and pressing B, and that the bushes are then cut
+  with B. The hint was not enough and partly misleading (the hero has to stand north of
+  the sword, facing down); the actual conditions were read from the ROM (`C0:B851`, the
+  entity and trigger tables of map `$080` via `tools/formats/maps`, event `$103` via
+  `tools/formats/event`) and proved by the run `tools/emu/inputs/sword.inp`. Two web
+  searches for the same question returned nothing that was used.
+- Not used: any Secret of Mana disassembly, RAM map or TAS input file. The RAM addresses
+  in `docs/emulator-harness.md` were found by experiment or are quoted from this
+  project's own format documents.

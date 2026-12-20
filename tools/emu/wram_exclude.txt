@@ -1,0 +1,9 @@
+# WRAM offsets left out of the `wram_safe` hash (run.py / compare.py default).
+# Offsets are into the 128 KB work RAM: $7E0000 = 00000, $7F0000 = 10000.
+# One range per line (inclusive), `#` comments. Override with --wram-exclude.
+#
+# These are the places where a ROM whose code has moved legitimately differs from the
+# base ROM: return addresses and stored code pointers. Everything else must match.
+
+00100-001FF   # CPU stack of the field engine (S stays in $01B6-$01FF there) and the
+              # NMI/IRQ trampolines at $0100-$0107 (JML to the current handlers)
