@@ -168,7 +168,7 @@ DIALOGUE_KEEP_POSITION      $10 DialogueFlag    # keep the stream position
 DIALOGUE_PAGE_CLEAR         $40 DialogueFlag    # the page needs clearing
 DIALOGUE_PAGE_ENDED         $80 DialogueFlag    # close or choose
 # dialogueDmaFlags bits
-DIALOGUE_DMA_TILEMAP        $01 DialogueDma     # tilemap 7E:9400 to VRAM $5800
+DIALOGUE_DMA_STAGING_TILEMAP $01 DialogueDma    # tilemap upload takes uiTileStaging (7E:9400) to VRAM $5800, not windowTilemap to $5820
 DIALOGUE_DMA_CREDITS_TILES  $04 DialogueDma
 DIALOGUE_DMA_CLEAR_TILEMAP  $08 DialogueDma     # clear the window tilemap in VRAM
 # Actor::reaction

@@ -16,8 +16,6 @@ BRAMBLER_RETRACT_VINE                    6   BramblerState          # Brambler_S
 BRAMBLER_WAIT_HIT_DISPLAY                7   BramblerState          # Brambler_States[7] = Brambler_WaitHitDisplay
 BRAMBLER_REST                            8   BramblerState          # Brambler_States[8] = Brambler_Rest
 BRAMBLER_DIE                             9   BramblerState          # Brambler_States[9] = Brambler_Die
-GREATVIPERSEGMENT_WAIT_BURST_END         7   GreatViperSegmentState # GreatViperSegment_States[7] = GreatViperSegment_WaitBurstEnd
-GREATVIPERTAIL_WAIT_BURST_END            7   GreatViperTailState    # GreatViperTail_States[7] = GreatViperSegment_WaitBurstEnd
 LIMESLIME_CREEP                          1   LimeSlimeState         # LimeSlime_States[1] = LimeSlime_Creep
 LIMESLIME_HIT_PAUSE                      3   LimeSlimeState         # LimeSlime_States[3] = LimeSlime_HitPause
 LIMESLIME_DEATH_FADE                     6   LimeSlimeState         # LimeSlime_States[6] = SetupObj_DeathFade

@@ -29,7 +29,7 @@ C0:81ED head (4 x 4, bits 8-9); falls through into WorldMap_SetDestination with 
 C0:81ED head Entered with A 8-bit, X/Y 8-bit (traced).
 C0:8223 head Loads destination record A (3 bytes at WorldMap_Destinations + 3 * A): mapId = the first word
 C0:8223 head & $1FF, lastDoor = mapId | $8000, doorTargetX = byte 1 >> 1, doorTargetY = byte 2,
-C0:8223 head doorMode = $E0. In: A (16-bit) = record index, X 16-bit. Uses z:$00. Returns with rts.
+C0:8223 head doorMode = $E0. In: A (16-bit) = record index, X 16-bit. Uses destinationIndex (z:$00). Returns with rts.
 C0:824E head Lands: destination from the region under Flammie, mapChangeFlags = 0, then
 C0:824E head resets the stack and enters the field main loop. Does not return.
 C0:824E head Entered with A 16-bit, X/Y 8-bit (traced); ends with jmp Field_RunMainLoop.
@@ -74,18 +74,19 @@ C0:83C8 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 C0:83E7 head Turning with Left/Right (pad high byte bits 1/0): Left adds 4 to flightHeading (2 while
 C0:83E7 head moveDirection is Down), scrolls the sky with X = 0 and sets turnDirection = $80; Right
 C0:83E7 head subtracts, scrolls with X = $20, turnDirection = 1. After release, turns on for a few frames by
-C0:83E7 head 2 (turnHold / turnRamp), not in a view with flightView bit 7; turnDirection = 0 then.
+C0:83E7 head 2 (turnHold / turnRamp), not in a view with flightView bit 7; turnDirection = 0 once no turn is applied.
 C0:83E7 head Entered with A 16-bit, X/Y 16-bit (traced); returns with rts, 8-bit index.
 C0:8455 head Scrolls the two sky layers one step and queues the BG column that came into view. In: X (8-bit)
 C0:8455 head = 0 to scroll left (skyScrollX decreases), else right; X is also added to the column index
 C0:8455 head (callers pass $20, the column at the right edge). Y = 4 for full speed ($700 / $500 per frame
 C0:8455 head in 1/256 pixel), anything else half. Updates skyScrollX and skyScroll2X and sets
-C0:8455 head skyColumnSource/Vram and sky2ColumnSource/Vram (source 0 = no new column). Uses z:$00-$05.
+C0:8455 head skyColumnSource/Vram and sky2ColumnSource/Vram (source 0 = no new column). Uses z:$00-$05 (skyScrollDir,
+C0:8455 head skyScrollStep, sky2ScrollStep).
 C0:8566 head Rounds flightHeading down to a multiple of 4 and sets the sky column indices from it
 C0:8566 head (skyColumnIndex = (~heading >> 2) * $E0 >> 8, sky2ColumnIndex the same with $A0).
 C0:8566 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 C0:8598 head Altitude: A held climbs, B held descends (flightAltitude), 2 per frame (1 below $30, and
-C0:8598 head below $20 only on some frames), with a short coast after release (altitudeCoast /
+C0:8598 head below $20, unless A is held, only on some frames), with a short coast after release (altitudeCoast /
 C0:8598 head altitudeCoastMask). Climbing to $E0 or more turns into a descent. Going below $2B in the
 C0:8598 head perspective view (flightView bit 7 clear, no fade running) sets lowFlightViewSwitch bit 4 and
 C0:8598 head jumps to WorldMap_StartViewFade; below $10 in the overhead view it jumps to WorldMap_TryLand
@@ -227,7 +228,8 @@ C0:929C head matrixUnitTerm first.
 C0:929C head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts (directly or through the matrix).
 C0:92E8 head Rotation matrix for scale A (8-bit): m7Cos = 2 * (cosValue * A >> 8, or A when cosValue is
 C0:92E8 head 1.0), negated when matrixSigns bit 7; m7Sin the same from sinValue, negated when bit 6 is clear;
-C0:92E8 head hdmaState = $80 (new data for the NMI). Expects matrixUnitTerm = 0 on entry. Y = A.
+C0:92E8 head hdmaState = $80 (new data for the NMI). Expects matrixUnitTerm = 0 and B (high byte of A) = 0 on
+C0:92E8 head entry (the products are moved with an 8-bit txa, then added 16-bit). Y = A.
 C0:92E8 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:9332 head Sets matrixSigns and matrixSigns2 from the heading quadrant in headingQuadrant (bits 0-1, set by
 C0:9332 head WorldMap_LookupSinCos); shifts headingQuadrant right as it tests it.
@@ -303,7 +305,7 @@ C0:9B6B head Entered with A 8-bit, X/Y 8-bit (traced); ends with bra WorldMap_Dr
 C0:9B7B head Flammie sprite block 1 (two frames, switching every 8 frames).
 C0:9B7B head Entered with A 8-bit, X/Y 8-bit (traced); ends with bra WorldMap_PickFlammieFrame.
 C0:9B9A head Flammie sprite block 2 (two frames switching every 8 frames while Up/Down is held, else the
-C0:9B9A head first).
+C0:9B9A head second: Y = X = 2).
 C0:9B9A head Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp WorldMap_PutSpriteBlock.
 C0:9BB6 head Shared tail: Y = A & 2 (picks the first or second frame word), then WorldMap_LoadFlammieFrame.
 C0:9BBA head Shared tail: A = frame word (spriteBlockPtr),y, Y = slot (from X), then
@@ -317,7 +319,8 @@ C0:9BEE head Entered with A 8-bit, X/Y 8-bit (traced); ends with bra WorldMap_Dr
 C0:9C2B head Writes a block of 8x8 sprites to oamBuffer at oamIndex. In: spriteBlockPtr = block data (first
 C0:9C2B head byte: width in the low nibble, rows in the high nibble; then 2-byte tile/attribute words),
 C0:9C2B head spriteBlockX/Y = x/y of the top left. A block of width 4 is skewed: it starts
-C0:9C2B head 2 * spriteBlockSkew higher and each column moves down by spriteBlockSkew (twice after the first).
+C0:9C2B head 2 * spriteBlockSkew higher and each column moves down by spriteBlockSkew (twice from the second
+C0:9C2B head column to the third).
 C0:9C2B head Out: oamIndex advanced.
 C0:9CAB head Hides all 128 sprites (x/y word $E0FF), clears 64 bytes at oamHighBuffer (the 32-byte high table
 C0:9CAB head and the 32 bytes after it), uploads OAM, oamIndex = 0, then jmp WorldMap_SetFlammiePoseNow.
@@ -393,7 +396,10 @@ C0:A691 head NMI part: when no upload part is pending, the map is uploaded and g
 C0:A691 head clears globeTurnPending and writes M7A-M7D from m7Cos / m7Sin (Globe_CalcMatrix); the centre
 C0:A691 head is not written here.
 C0:A691 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts, 8-bit A/X/Y.
-C0:A6D4 head NMI part: steps the INIDISP brightness towards the target (fade in / out).
+C0:A6D4 head NMI part: one fade step driven by globeFadeCounter (In: A = its value). 1-$3F (fade in):
+C0:A6D4 head counter + 1 (& $3F, so it ends at 0), INIDISP = old value / 4. $80-$FF (fade out): counter + 1
+C0:A6D4 head up to 0; INIDISP = (old value ^ $FF) / 4 when that is below $40; the step that reaches 0
+C0:A6D4 head writes nothing.
 C0:A6D4 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:A6F5 head NMI part: DMA of one third of the globe tilemap ($1556 bytes from 7F:0000, 7F:1555 or 7F:2AAA
 C0:A6F5 head to the same VRAM word address, low bytes). In: Y = part 1-3. Part 3 also turns HDMA off and
@@ -415,12 +421,12 @@ C0:A841 head clears direct page $01-$CE; writes 192 solid Mode 7 tiles, one per 
 C0:A841 head blank one; colour $F1 white, colour 0 black, colour $B0 = $7000; M7X/M7Y = $200, BGMODE 7,
 C0:A841 head BG1 scroll ($180, $190); globeRowScales from Globe_RowScaleTable (x8, mirrored), the colour
 C0:A841 head HDMA tables (globeColourHdma, globeColourValues) and DMA channel 4 from Globe_ColourHdmaParams.
-C0:A841 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts, 16-bit A.
+C0:A841 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts, 8-bit A/X/Y.
 C0:A9E1 head Rotation / scale matrix of the globe: sin/cos of flightHeading, quadrant signs, matrixUnitTerm =
 C0:A9E1 head 0, WorldMap_SetRotationMatrix with scale $FF, then m7Cos and m7Sin x 3.5.
 C0:A9E1 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
-C0:AA14 head Draws the visible part of the world map onto the globe tilemap at 7F:0000: for each of the 64
-C0:AA14 head rows (globeDrawRow -$80..+$7E in steps of 2) the map row globeViewY -/+ Globe_ArcsinTable is
+C0:AA14 head Draws the visible part of the world map onto the globe tilemap at 7F:0000: for each of the 128
+C0:AA14 head rows (globeDrawRow -$80..+$7E in steps of 2; the 64 row tables are used for both halves) the map row globeViewY -/+ Globe_ArcsinTable is
 C0:AA14 head unpacked into globeRowCells (WorldMap_UnpackRowAt, WMADDL = $FE00), then the row's columns
 C0:AA14 head (globeRowTables / globeRowHalfWidths) are picked around globeViewX and written through WMDATA,
 C0:AA14 head centred in the 128-tile row. Then globeUploadPart + 1 (the NMI uploads it) and globeRedrawing =
@@ -451,7 +457,8 @@ C0:AC5E head Entered with A 8-bit, X/Y 8-bit (traced).
 C0:AC95 head Flat map input (Joy_PollForLeader). L: carry set, A = 1; B: carry set, A = 0. Otherwise carry
 C0:AC95 head clear, after Left/Right moving globeViewX by 4 and Up/Down globeViewY by 4 (& $1FC), switching
 C0:AC95 head to the lower half (FlatMap_ShowLowerHalf) going up past 0 or down to $180, and to the upper half
-C0:AC95 head going down past $1FC or up to $80 (each only when the other half is shown).
+C0:AC95 head going down past $1FC or up to $80 (at $180 and $80 only when the other half is shown; the
+C0:AC95 head wraps past 0 / $1FC switch without that test).
 C0:AC95 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 C0:AD17 head PPU set-up for the flat map: BGMODE 3 (256-colour BG1), BG1SC $78, BG12NBA 0, CGWSEL 1, TM $11,
 C0:AD17 head BG1 scroll 0; clears direct page $01-$CE and VRAM ($F000 bytes from the zero word
@@ -487,7 +494,7 @@ C0:AFAE head (FlatMap_ClearVram, which also enables the fade), renders rows 0-$1
 C0:AFAE head falls through into FlatMap_SaveVram with A = $1000 (VRAM words $0000-$07FF to 7F:1000).
 C0:AFAE head FlatMap_UploadHalf later puts one of the two copies back.
 C0:AFAE head Entered with A 8-bit, X/Y 8-bit (traced).
-C0:AFC4 head Copies VRAM words $0000-$07FF ($1000 bytes, read through VMDATAHREAD by DMA channel 7) to
+C0:AFC4 head Copies VRAM words $0000-$07FF ($1000 bytes, read through VMDATALREAD/HREAD by DMA channel 7) to
 C0:AFC4 head 7F:A, after waiting for the NMI (flatNmiWait = $80). In: A (16-bit) = destination address.
 C0:AFC4 head Entered with A 16-bit, X/Y 16-bit (traced); returns with rts, 8-bit A.
 C0:AFF9 head Renders the two block rows of map rows $1E0-$1FF (flatRowVramBase $1F0, so they land at VRAM

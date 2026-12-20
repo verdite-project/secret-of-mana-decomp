@@ -515,7 +515,8 @@ C2:3224 head   |dx| + |dy| to the current object (SetupObj_GetDistanceTo). Out: 
 C2:3224 head   bestDistance = its distance ($7FFF if none), bestSlot = A. X = setupCurObject only when slot 2 was measured;
 C2:3224 head   when slot 2 is skipped (not slotState 1, or dead) X is left at slot 2's record (7E:E400).
 C2:325A head Farthest character (as SetupObj_FindNearestCharacter, largest distance). Out: A = slot (0 if none),
-C2:325A head   bestDistance = distance, bestSlot = A, X = setupCurObject.
+C2:325A head   bestDistance = distance, bestSlot = A; X = setupCurObject only when slot 2 was measured, else slot 2's
+C2:325A head   record (7E:E400). Ties go to the later slot (bcc after cmp bestDistance).
 C2:328D head First active, living character whose status has bit 1 or bit 4 set (part of STATUS_FLINCH, STATUS_UNCONSCIOUS).
 C2:328D head   Out: A = slot, or $FFFF. No static caller.
 C2:32BC head Adds an acceleration to xSpeed / ySpeed and clamps both to +-maxAxisSpeed.
@@ -533,7 +534,8 @@ C2:33BE head   In: A = kind, Y = target slot (low 2 bits), X = self, shotX / sho
 C2:33BE head   by z / 2). Handler = word Projectile_HandlersByKind[kind], flags = self's flags & 3 | $AA20; Projectile::parent = self,
 C2:33BE head   target = target actor record, targetSlot = Y, kind = A, paletteId = word Projectile_PaletteIds[kind] (struct
 C2:33BE head   Projectile, object); loads the kind's graphics set (Setup_UnpackSetListToRam) and the palette into
-C2:33BE head   colour row 15. Out: carry set (from SetupObj_Allocate) if no record was free, else X = projectile.
+C2:33BE head   colour row 15. Out: carry set either way (from SetupObj_Allocate when no record was free, else from
+C2:33BE head   Setup_CopyPaletteRow's last cpy); X is not the projectile on exit (CopyPaletteRow leaves X = paletteId * 2).
 C2:3438 head Spawns a scripted object from record A of ScriptedObj_Records (13 words in bank $C2; set-up opcode
 C2:3438 head   spawn_main_record): word 0 = allocation flags, handler ScriptedObj_Update; then drawFlags,
 C2:3438 head   initRoutine, idleRoutine, decideRoutine, hitRoutine, startList, hitList, actionTable, shadowSize,
@@ -638,7 +640,8 @@ C2:3AE7 head   slotState 1, screenY $07FF, sprite script 1, 256 particles (Setup
 C2:3AE7 head   canvas upload (setupGfxUploadPending), sound effect $15. Carry clear.
 C2:3B2A head Burst state 1, 75 frames: moves the particles (fewer each frame: 256 - 3 * stateTimer) by their speeds
 C2:3B2A head   and plots those that stay inside the 128 x 64 canvas (SetupBurst_PlotParticle; a particle that would
-C2:3B2A head   leave keeps its old position and is not plotted); requests the upload. DB = $7F during the loop. Then
+C2:3B2A head   leave is not plotted and does not move, except that a new x already stored stays when only y would
+C2:3B2A head   leave); requests the upload. DB = $7F during the loop. Then
 C2:3B2A head   frees itself (carry set).
 C2:3B98 head Fills burstParticles: 256 entries at the canvas origin (0, 0), speed = (cos a, sin a) * r with a random
 C2:3B98 head   a of 0-$FF (a quarter turn of Math_Cos / Math_Sin's 1024 steps, so both speeds are >= 0) and
@@ -674,7 +677,7 @@ C2:51CD head Aegagropilon ChooseAttack hook: by the low byte of mode (Aegagropil
 C2:51D8 head Word table: attack routines for mode 0 and 1.
 C2:51DC head Attack in mode 0: aims (dir 4); with mode bit 15 set, targetDir 1 and target distance
 C2:51DC head   (SetupObj_GetTargetDistance16) < 2: Aegagropilon_AttackList04; else when the 8-way direction to the target is 4 or
-C2:51DC head   more: Aegagropilon_AttackList02; else without Actor::combatFlags bit 6: Aegagropilon_AttackList01; else when the target's status
+C2:51DC head   more: Aegagropilon_AttackList02; else without COMBAT_FLAG_WALL in Actor::combatFlags: Aegagropilon_AttackList01; else when the target's status
 C2:51DC head   is clear one of the two words of Aegagropilon_WallAttackLists at random, otherwise Aegagropilon_IdleList02.
 C2:51DC head   Out: carry clear, A = list.
 C2:5248 head Attack in mode 1: the first time (sets mode bit 15) one of the four words of Aegagropilon_FirstAttackListsMode1
@@ -693,7 +696,7 @@ C2:52F0 head Marks a hit on the target (BossObject::targetSlot): ORs the target 
 C2:52F0 head   self's bit (record index from actors+$600) into the target actor's struckMask. The mirror of
 C2:52F0 head   SetupObj_MarkHitOnTarget, which puts self's bit into the target's pendingHits. Called by op $10 of
 C2:52F0 head   Aegagropilon_Action16. In: X = self. Out: X = setupCurObject.
-C2:5329 head Lets the target go: reaction $0E (unless the target has an effect, or bit 7 of self's status low byte is
+C2:5329 head Lets the target go: reaction REACTION_RELEASED (unless the target has an effect, or bit 7 of self's status low byte is
 C2:5329 head   set), flinchTimer 1, displayFlags bit 7 cleared. Op $10 of Aegagropilon_Action16. In: X = self.
 C2:5354 head Handler of the two Aegagropilon parts: dispatches state (AegagropilonPart_States).
 C2:535C head States of AegagropilonPart_Update: Start, Run.
@@ -733,7 +736,7 @@ C2:9DDF head x >= parent x + $50 (pullSide set): script $124, state 3, reaction 
 C2:9DDF head Carry clear.
 C2:9F3C head Kind 30 state 0: Stub_BattleMsg_QueueAttackName with A = kind, script $126, state 1, z $200, word $22
 C2:9F3C head (Actor::screenY) = $07FF, SETUPOBJ_CELL_TILES cleared, drawFlags = SETUPOBJ_DRAW_GRAVITY, slotState 1,
-C2:9F3C head layer byte 1, hit sound, animation command $8B00. Carry clear.
+C2:9F3C head Actor::layerFlags 1, hit sound, animation command $8B00. Carry clear.
 C2:EFBE head Lets the swallowed character targetSlot go without a reaction: flinchTimer = 1, displayFlags bit 7
 C2:EFBE head   cleared (the tail of GreatViper_ReleaseTarget). M = 8 inside, 16 on return.
 C2:EFDC head Attack routines of WallFaceCaster_UpdateRight: 2 per spawnParam (Wall Face, Doom's Wall).
@@ -741,7 +744,7 @@ C2:EFE4 head Attack routines of WallFaceCaster_UpdateLeft: 4 per spawnParam; the
 C2:EFF4 head Eye frame pointers (words) the left overlay looks for; WallFaceOverlay_LeftAnims holds the matching scripts.
 
 # --- projectiles
-C2:98DA head slotState 1, mapXSub / mapYSub / zSub / z 0, layer byte $0B = 1.
+C2:98DA head slotState 1, mapXSub / mapYSub / zSub / z 0, Actor::layerFlags = 1.
 C2:98F6 head Unless the target's status has any of $C568 or an effect runs on it, reaction $19 on the target.
 C2:9910 head Unless the target's status has any of $C568: status bit 0 (part of STATUS_FLINCH) set and
 C2:9910 head   flinchTimer $20: the target is held while the projectile shows.
@@ -762,7 +765,7 @@ C2:9A3F head State 1: when the start animation ends: state 2, actionHandler = Pr
 C2:9A67 head targetSlot + 1, stateTimer 0, Projectile_InitRecord, Projectile_ShowOnTarget.
 C2:9A74 head With targetSlot bit 2 (all characters) below 7: target = record of slot targetSlot & 3, targetSlot + 1,
 C2:9A74 head   skipping characters that are inactive or dead; shows the effect there (carry clear). Else carry set (free).
-C2:9AE5 head Shot state 1: when the start animation ends: state 2, layer byte 0, aims (ProjectileShot_Aim).
+C2:9AE5 head Shot state 1: when the start animation ends: state 2, Actor::layerFlags 0, aims (ProjectileShot_Aim).
 C2:9AF7 head Direction 0-15 = angle to the target / 16: sprite script, flip bits and speeds (x sub, x, y sub, y)
 C2:9AF7 head   from the ProjectileShot_Dir* tables; actionHandler = Projectile_Move; hit sound.
 C2:9B60 head Shot sprite script per direction 0-15 (word).

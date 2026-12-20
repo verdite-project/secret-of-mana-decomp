@@ -58,7 +58,7 @@ C0:B21C head otherwise, when the actor is idle (actionKind 0) and chargeGauge is
 C0:B21C head the HUD record (Hud_ClearCharacterRecord). Nothing while effectState = $40.
 C0:B21C head In: A = character bit, 8-bit A. Out: X = actor offset ((A & 6) << 8), index 16-bit.
 C0:B24A head Starts a charged attack for actor X when it is idle (effectState, weaponTrailActive, actionKind all
-C0:B24A head zero): animKey = $FF, actionKind = ACTION_CHARGED_ATTACK, actor bytes $36 and $1D = 0, xSpeed /
+C0:B24A head zero): animKey = $FF, actionKind = ACTION_CHARGED_ATTACK, moveSkipDelay and padButtons = 0, xSpeed /
 C0:B24A head ySpeed = 0, animId from AttackAnim_Choose (carry = bit 7 of useAiTarget, shifted out), then
 C0:B24A head Actor_SetPaletteCycleOn. In: X = actor offset (16-bit index), 8-bit A, useAiTarget = $FF from the
 C0:B24A head AI / 0 from the pad (Character_ReleaseCharge). DB = 0.
@@ -70,7 +70,7 @@ C0:B29F head Uncharged attack for the character with bit A (1, 2, 4): X = actor 
 C0:B29F head falls through into Actor_StartSwing. Entered with brl from Field_TryTalk when nothing to talk to
 C0:B29F head was found. In: 8-bit A. Sets 16-bit index.
 C0:B2A7 head Starts an uncharged attack (ACTION_SWING) for actor X when actionKind and weaponTrailActive are 0:
-C0:B2A7 head animKey = $FF, actor byte $36 = 0, speeds 0, animId from AttackAnim_Choose with carry clear (status
+C0:B2A7 head animKey = $FF, moveSkipDelay = 0, speeds 0, animId from AttackAnim_Choose with carry clear (status
 C0:B2A7 head STATUS_PYGMY: 0/1 alternating with frameCounter instead), Actor_SetPaletteCycleOn; then
 C0:B2A7 head chargeGauge = 1 (the gauge starts filling), or, when attackRecoveryTimer is set, branches into
 C0:B2A7 head Hud_ClearCharacterRecord. In: X = actor offset, 8-bit A, 16-bit index, DB = 0.
@@ -85,11 +85,11 @@ C0:B31F head an action other than ACTION_SWING is cancelled and the weapon graph
 C0:B31F head Field_TryTalk. Preserves DB; X changed.
 C0:B31F head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 C0:B32A head Character_ChargeAttack, then 8-bit A. Used by Field_HandleActionButtons for a
-C0:B32A head character without a controller whose +$85 is set (the AI asked for a charge).
+C0:B32A head character without a controller whose aiHoldCharge is set (the AI asked for a charge).
 C0:B32A head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 C0:B330 head Fills the charge gauge of the character with bit A (1, 2, 4) while the attack button is held (or the
-C0:B330 head AI asked, actor byte $85). The highest level is weaponLevel for a controlled character (byte $85
-C0:B330 head cleared), aiChargeLevel[slot] for an AI one (0: nothing, $85 cleared). Nothing while STATUS_PYGMY,
+C0:B330 head AI asked, aiHoldCharge). The highest level is weaponLevel for a controlled character (aiHoldCharge
+C0:B330 head cleared), aiChargeLevel[slot] for an AI one (0: nothing, aiHoldCharge cleared). Nothing while STATUS_PYGMY,
 C0:B330 head actionKind, weaponTrailActive or attackRecoveryTimer is set. Every other frame (actor byte $1F)
 C0:B330 head the chargeGauge low byte steps 0-CHARGE_GAUGE_MAX; past it the level (high byte) goes up with
 C0:B330 head SFX_CHARGE_LEVEL, and at the highest level the gauge stays full (chargeFull = 1); SFX_CHARGE_TICK
@@ -97,7 +97,7 @@ C0:B330 head every 4 steps (Field_QueueControlledActorSound plays them for contr
 C0:B330 head attackLevel = level. Updates the HUD gauge bytes (hudCharacters + 16 * slot) and two gauge colours
 C0:B330 head (BG colours 6-7 for slot 0, 10-11 slot 1, 14-15 slot 2, in bgPaletteShadow, or bgPaletteCopy
 C0:B330 head while dialogueRequests bit 5 is set), alternating with frameCounter. In: A = character bit,
-C0:B330 head 8-bit A. Out: 16-bit A and index.
+C0:B330 head 8-bit A. Out: 16-bit index; A 16-bit, or still 8-bit when nothing is charged (the early rts).
 C0:B4FE head Per-frame map-change handling: the debug combo (debugComboCount = $27 with R held and
 C0:B4FE head mapEntityMode bit 7: Field_FlashMarkerTiles), screen shake (shakeOffsetX/Y from screenShake, low 5
 C0:B4FE head bits a timer), queuedSound (bit 7: played every 4 frames with soundPan); then mapChangeFlags bit 2
@@ -118,12 +118,12 @@ C0:B69C head controllerCharMask byte is non-zero with bit 7 clear (padLow / padH
 C0:B69C head padCharacters = the mask).
 C0:B69C head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:B710 head Turns one pad into the walk of the lowest character in padCharacters (actor slot 0, 1 or 2;
-C0:B710 head padCharacters is shifted): clears actor byte $67; nothing more while actionKind, effectState or
+C0:B710 head padCharacters is shifted): clears aiMoveActive; nothing more while actionKind, effectState or
 C0:B710 head moveTimer is set. Right / Left of padHigh give xSpeed $02 / $82, Down / Up give ySpeed $02 / $82
 C0:B710 head (Right and Down win). Without B held, padLow bits 4-5 are cleared. padLow bit 7 held: stored in
-C0:B710 head actor byte $1D (nothing more when animId is 2), then bit 7 is dropped and, when actor byte $63
-C0:B710 head bit 0 is set, attackRecoveryTimer = (100 - agility) / 2 + 50; padLow bit 7 released with byte $1D
-C0:B710 head bit 7 still set also sets that timer. Then byte $1D = padLow and the speed word is stored.
+C0:B710 head padButtons (nothing more when animId is 2), then bit 7 is dropped and, when dashGaugeFlags
+C0:B710 head bit 0 is set, attackRecoveryTimer = (100 - agility) / 2 + 50; padLow bit 7 released with padButtons
+C0:B710 head bit 7 still set also sets that timer. Then padButtons = padLow and the speed word is stored.
 C0:B710 head In: padLow, padHigh, padCharacters, DB = $7E, 8-bit A and index. Out: 16-bit index (A 16-bit
 C0:B710 head after the speeds are stored).
 C0:B799 head Action buttons: Party_HandleDashInput, then nothing more while partyScriptControl is set. For
@@ -131,16 +131,16 @@ C0:B799 head each pad driving a character (controllerCharMask byte non-zero, bit
 C0:B799 head controllerNewButtons bit 3 (cleared here) -> Field_TryTalk with A = the mask; else, with
 C0:B799 head mapEntityMode bit 7, B held (joypadHeld high byte bit 7) -> Character_ChargeAttack, released ->
 C0:B799 head Character_ReleaseCharge. Then, with mapEntityMode bit 7, actor slots 0-2 that have no
-C0:B799 head controllerMask but actor byte $85 set (the AI wants to charge) -> Character_ChargeAttackA8.
+C0:B799 head controllerMask but aiHoldCharge set (the AI wants to charge) -> Character_ChargeAttackA8.
 C0:B799 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:B851 head Interaction button of the character with bit A (1, 2, 4; actor X): Party_ClearBarrelStatus, then
 C0:B851 head looks through object slots (from $1600 in towns, from $0A00 / $0800 with mapEntityMode bit 7 /
-C0:B851 head objectSetupMode bit 7, down to $0600) for an idle one with actor byte $3D bit 7, a type (byte $3F
+C0:B851 head objectSetupMode bit 7, down to $0600) for an idle one with spawnTypeId bit 7, a type (objectEvent+1
 C0:B851 head & $70) of $40 (reach 8) or $50 / $60 (reach $1C), within reach (1 across the facing, 3 for left /
-C0:B851 head right; distances in object bytes $50-$58 by party slot), on the same layer and height sum < 4.
+C0:B851 head right; distances in charOffsets ($50-$58) by party slot), on the same layer and height sum < 4.
 C0:B851 head Type $60 must face the character; the others must be on the side it faces (side-flag byte bits
 C0:B851 head 7 / 6) and, with no event running, stop and turn to face it. Then eventOtherActor = object,
-C0:B851 head eventTriggerActor = X, both stop, and Event_TriggerFar runs object word $3E & $FFF. When nothing
+C0:B851 head eventTriggerActor = X, both stop, and Event_TriggerFar runs objectEvent & $FFF. When nothing
 C0:B851 head is found (or an event is running for the non-$60 types), brl Character_StartSwing with
 C0:B851 head mapEntityMode bit 7, else rts. In: A = character bit, 8-bit A. Out: 16-bit index.
 C0:B9B6 head mapChangeState bit 5 (a door walk, modes 1-4): when moveTimer of eventTriggerActor has run out,
