@@ -551,6 +551,8 @@ class Program:
                     continue
                 im = self.img
                 v = im[o] | (im[o + 1] << 8) | ((im[o + 2] << 16) if size == 3 else 0)
+                if size == 2 and v == 0xFFFF:
+                    continue                        # end marker / "none" in every table seen so far
                 a24 = v if size == 3 else (((bank if bank is not None else self.run_bank(o)) << 16) | v)
                 t = to_off(a24)
                 if t is None and size == 3:

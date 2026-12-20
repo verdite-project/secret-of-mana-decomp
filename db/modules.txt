@@ -14,6 +14,10 @@
 #           (world map tiles, C1:F83C reads bank $C6 + computed offset)
 #           C3:06C8-C4:FFFF (one sound codec blob per bank; the last sample of bank C3 runs on into C4: the driver reads it
 #           as [soundSrcPtr],y and steps the bank at the wrap, C3:0489, so it must end at C3:FFFF)
+#           CB:0000-CC:0900 (the compressed tileset data from CB:4080 runs on into it: tileset 27 starts at
+#           CB:FC32 and crosses the bank, so CC:0000 must follow CB:FFFF), CD:0000-CF:FE00 (map pieces
+#           1-$2FF are one stream CD:0804 -> CE -> CF whose pieces cross bank ends; the bank of a piece
+#           comes from its number, C0:CC72)
 # run=BB  = bank the code executes in when that is not the bank of the range: the upper
 #           halves of $C0-$C2 run as $00-$02 (mirror banks)
 # image   = for programs that run from RAM (not part of the ROM layout)
@@ -85,13 +89,13 @@ C9:0000-C9:FD80  data        data/bank_c9_0000.s
 C9:FD80-C9:FFDB  misc        misc/misc_c9fd80.s            
 C9:FFDB-CA:0000  data        data/bank_c9_ffdb.s           
 CA:0000-CB:0000  data        data/bank_ca_0000.s           
-CB:0000-CC:0000  data        data/bank_cb_0000.s           
-CC:0000-CC:0900  data        data/bank_cc_0000.s           
+CB:0000-CC:0000  data        data/bank_cb_0000.s  fixed
+CC:0000-CC:0900  data        data/bank_cc_0000.s  fixed
 CC:0900-CC:0B5B  misc        misc/misc_cc0900.s            
 CC:0B5B-CD:0000  data        data/bank_cc_0b5b.s           
-CD:0000-CE:0000  data        data/bank_cd_0000.s           
-CE:0000-CF:0000  data        data/bank_ce_0000.s           
-CF:0000-CF:FE00  data        data/bank_cf_0000.s           
+CD:0000-CE:0000  data        data/bank_cd_0000.s  fixed
+CE:0000-CF:0000  data        data/bank_ce_0000.s  fixed
+CF:0000-CF:FE00  data        data/bank_cf_0000.s  fixed
 CF:FE00-CF:FFA0  module_e_3  module_e/module_e_cffe00.s    
 CF:FFA0-D0:0000  data        data/bank_cf_ffa0.s           
 D0:0000-D0:4C82  data        data/bank_d0_0000.s           

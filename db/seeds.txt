@@ -125,3 +125,14 @@ ptrfield C3:0008 ptr16 bank=C3 count=6
 # into soundSrcPtr and followed as [soundSrcPtr],y (C3:031C, C3:0489). Found by the rotated build.
 ptrfield C3:3D39 ptr24 count=64
 ptrfield C3:3DF9 ptr24 count=33
+# Map piece table MapPieces_TableAndData (CD:0004 + 2n = address of piece n, Map_DrawPiece C0:CC72):
+# the bank comes from the piece number compared with the words at CD:0000/0002/0004 ($A3, $206,
+# $300): pieces 1-$A2 in CD, $A3-$205 in CE, $206-$2FF in CF, $300-$3FF in CC. Entry 0 is the
+# word at CD:0004 itself. $FFFF entries (no such piece) stay raw.
+ptrfield CD:0006 ptr16 bank=CD count=162
+ptrfield CD:014A ptr16 bank=CE count=355
+ptrfield CD:0410 ptr16 bank=CF count=250
+ptrfield CD:0604 ptr16 bank=CC count=256
+# Tileset metatile pointers (CB:4000, 33 x 3 bytes, the bank byte lacks the $C0 bit; read by the
+# tileset loader C2:A069, docs/formats/maps.md): 0-29 into CB:4080-CC:08E3, 30-32 into C8:F000.
+ptrfield CB:4000 ptr24 count=33

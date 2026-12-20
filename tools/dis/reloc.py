@@ -145,16 +145,49 @@ def render_operands(database, prog, found):
     return out
 
 
-def render_tables(database, prog, tables, tables24):
+def codec_pointer_fields(prog):
+    """Pointer words inside codec ranges that the codec itself writes from labels (its text form
+    rebuilds them), so they must follow the link: [(image offset, n words, bank, why)].
+
+    Codecs that export `pointer_fields(texts) -> [(ROM address, target)]` (the listing decoded from
+    the ROM, so this is a pure function of the ROM): anim (bank $D1 scripts and tables, sprite piece
+    lists in $D0/$D3/$D4)."""
+    sys.path.insert(0, os.path.join(ROOT, "tools", "formats"))
+    from anim import bank as animbank            # noqa: E402
+    with open(os.path.join(ROOT, "baserom.sfc"), "rb") as f:
+        rom = f.read()
+    fields = sorted(animbank.pointer_fields(list(animbank.extract(rom)[0].items())))
+    runs = []
+    for (a, t) in fields:
+        o = to_off(a)
+        if o is None:
+            continue
+        bank = t >> 16
+        if runs and runs[-1][0] + 2 * runs[-1][1] == o and runs[-1][2] == bank:
+            runs[-1][1] += 1
+        else:
+            runs.append([o, 1, bank, "anim codec label words"])
+    return runs
+
+
+def render_tables(database, prog, tables, tables24, extra=()):
     per = collections.defaultdict(list)
     rows = [(to, "%s +$%X ptr16 bank=%02X  # %s\n" % (fa(canon(to)), 2 * n, bank, why)) for to, (n, bank, why) in tables.items()]
+    rows += [(to, "%s +$%X ptr16 bank=%02X  # %s\n" % (fa(canon(to)), 2 * n, bank, why)) for (to, n, bank, why) in extra]
     rows += [(to, "%s +$%X ptr24  # %s\n" % (fa(canon(to)), 3 * n, why)) for to, (n, why) in tables24.items()]
+    runs = []                     # consecutive fields of one seed line become one row
     for (a, size, bank, file, line) in database.ptrfield_seeds:
         to = to_off(a)
         if to is None or prog.region_of(to) is None:
             continue
+        if runs and runs[-1][1:5] == [size, bank, file, line] and runs[-1][0] + runs[-1][5] == to and \
+                prog.region_of(runs[-1][0]) is prog.region_of(to):
+            runs[-1][5] += size
+            continue
+        runs.append([to, size, bank, file, line, size])
+    for (to, size, bank, file, line, n) in runs:
         rows.append((to, "%s +$%X %s%s  # ptrfield, %s:%d\n" % (
-            fa(a), size, "ptr16" if size == 2 else "ptr24", " bank=%02X" % bank if bank is not None else "",
+            fa(canon(to)), n, "ptr16" if size == 2 else "ptr24", " bank=%02X" % bank if bank is not None else "",
             os.path.basename(file), line)))
     for to, line in sorted(rows):
         per[prog.region_of(to).module].append(line)
@@ -199,7 +232,7 @@ def main(argv):
                 found[site] = (expr, why)
                 fnd.why[why.split()[0]] += 1
     opers = render_operands(database, prog, found)
-    tabs = render_tables(database, prog, fnd.tables, fnd.tables24)
+    tabs = render_tables(database, prog, fnd.tables, fnd.tables24, codec_pointer_fields(prog))
     changed = []
     todo = [(mod, AUTO_CTX, text) for mod, text in per.items()] + [(mod, AUTO_OPS, text) for mod, text in opers.items()] + \
         [(mod, AUTO_DATA, text) for mod, text in tabs.items()]

@@ -585,10 +585,42 @@ class Finder:
                 q += ni.ln
             if cell is None or cell not in u:
                 continue
-            bank = self._cell_bank(r, cell, u[cell])
+            # the bank byte stored on the path that follows this load wins over the routine-wide
+            # store (C1:E7A2 / C1:E7AE: `lda #$C9 / bra` and `lda #$CA` merge into one `sta cell+2`)
+            bank = self._path_bank_store(q, cell + 2) if ("l",) in u[cell] else None
+            if bank is None:
+                bank = self._cell_bank(r, cell, u[cell])
             if bank is None:
                 continue
             self._table(to, bank, "loaded at %s into pointer $%04X" % (fa(canon(off)), cell))
+
+    def _path_bank_store(self, q, cell):
+        """Walk forward from q (following BRA/BRL, stopping at other control flow) tracking immediates
+        loaded into A/X/Y; -> the low byte stored to `cell` by the first store to it, or None."""
+        p = self.p
+        imm = {}
+        for _ in range(24):
+            ni = p.insn.get(q)
+            if ni is None or p.kind[q] != 1:
+                return None
+            mn = OPS[ni.op][0]
+            if ni.op in (0x80, 0x82) and ni.tgt is not None:
+                q = ni.tgt
+                continue
+            if ni.op in LD_IMM:
+                imm[LD_IMM[ni.op]] = ni.val & 0xFF
+            elif ni.op in ST_REG and self._cell(ni, q) == cell:
+                return imm.get(ST_REG[ni.op])
+            elif ni.op in (0x64, 0x9C) and self._cell(ni, q) == cell:
+                return 0
+            else:
+                for reg in ("A", "X", "Y"):
+                    if mn in CHANGES[reg]:
+                        imm.pop(reg, None)
+                if mn in STOP - {"REP", "SEP"}:
+                    return None
+            q += ni.ln
+        return None
 
     def _index_base(self, q, reg):
         """Follow a value in `reg` (straight line) through TAX/TAY to an indexed load whose operand is
@@ -681,6 +713,8 @@ class Finder:
             if ins.op in pairs and self._cell(ins, q) == cell:
                 ld = p.prev_insn(q)
                 if ld is not None and ld.op == pairs[ins.op]:
+                    if ld.ln == 3 and ld.val >> 8:
+                        return False      # a 16-bit word with a high byte: not a bank (C2:C1EC ldx #$4000)
                     return ld.val & 0xFF, ld.off, ld.val
                 return False
             return None
@@ -725,7 +759,11 @@ class Finder:
                 want_ld = {0x85: 0xA9, 0x8D: 0xA9, 0x8F: 0xA9, 0x86: 0xA2, 0x8E: 0xA2, 0x84: 0xA0, 0x8C: 0xA0}[ins.op]
                 qi = self.p.prev_insn(off)
                 q = qi.off if qi is not None else None
-                if q is not None and p.insn[q].op == want_ld:
+                if off in p.refs:
+                    # a branch target: the immediate before it is only one of the paths (C0:CC91,
+                    # `ldx #$CD / inx ... ldx #$CC` merging into `stx $1F`)
+                    return None, None, None
+                if q is not None and p.insn[q].op == want_ld and not (p.insn[q].ln == 3 and p.insn[q].val >> 8):
                     v = p.insn[q].val
                     b = v & 0xFF
                     if found is not None and found[0] != b:
