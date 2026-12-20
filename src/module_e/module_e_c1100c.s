@@ -701,9 +701,9 @@ Ai_OpSetTargetAPartyDist1:
     sta a:Actor::aiTargetA,y
     jsr Ai_FindPartyDist1
     cmp #$FF
-    beq @loc_C1132E
+    beq @notFound
     sta a:Actor::aiTargetA,y
-@loc_C1132E:
+@notFound:
     jmp Ai_Advance1
 
 ; seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_32 (Ai_FindPartyDist2), $FF when none.
@@ -714,9 +714,9 @@ Ai_OpSetTargetAPartyDist2:
     sta a:Actor::aiTargetA,y
     jsr Ai_FindPartyDist2
     cmp #$FF
-    beq @loc_C11340
+    beq @notFound
     sta a:Actor::aiTargetA,y
-@loc_C11340:
+@notFound:
     jmp Ai_Advance1
 
 ; seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_48 (Ai_FindPartyDist4), $FF when none.
@@ -727,9 +727,9 @@ Ai_OpSetTargetAPartyDist4:
     sta a:Actor::aiTargetA,y
     jsr Ai_FindPartyDist4
     cmp #$FF
-    beq @loc_C11352
+    beq @notFound
     sta a:Actor::aiTargetA,y
-@loc_C11352:
+@notFound:
     jmp Ai_Advance1
 
 ; seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_64 (Ai_FindPartyDist8), $FF when none.
@@ -740,9 +740,9 @@ Ai_OpSetTargetAPartyDist8:
     sta a:Actor::aiTargetA,y
     jsr Ai_FindPartyDist8
     cmp #$FF
-    beq @loc_C11364
+    beq @notFound
     sta a:Actor::aiTargetA,y
-@loc_C11364:
+@notFound:
     jmp Ai_Advance1
 
 ; seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_96 or AI_DIST_FAR (Ai_FindPartyDistGe10), $FF when none.
@@ -753,9 +753,9 @@ Ai_OpSetTargetAPartyDistGe10:
     sta a:Actor::aiTargetA,y
     jsr Ai_FindPartyDistGe10
     cmp #$FF
-    beq @loc_C11376
+    beq @notFound
     sta a:Actor::aiTargetA,y
-@loc_C11376:
+@notFound:
     jmp Ai_Advance1
 
 ; seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_32 or nearer (Ai_FindPartyDistLe2), $FF when none.
@@ -766,9 +766,9 @@ Ai_OpSetTargetAPartyDistLe2:
     sta a:Actor::aiTargetA,y
     jsr Ai_FindPartyDistLe2
     cmp #$FF
-    beq @loc_C11388
+    beq @notFound
     sta a:Actor::aiTargetA,y
-@loc_C11388:
+@notFound:
     jmp Ai_Advance1
 
 ; seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_48 or nearer (Ai_FindPartyDistLe4), $FF when none.
@@ -779,9 +779,9 @@ Ai_OpSetTargetAPartyDistLe4:
     sta a:Actor::aiTargetA,y
     jsr Ai_FindPartyDistLe4
     cmp #$FF
-    beq @loc_C1139A
+    beq @notFound
     sta a:Actor::aiTargetA,y
-@loc_C1139A:
+@notFound:
     jmp Ai_Advance1
 
 ; seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_64 or nearer (Ai_FindPartyDistLe8), $FF when none.
@@ -792,9 +792,9 @@ Ai_OpSetTargetAPartyDistLe8:
     sta a:Actor::aiTargetA,y
     jsr Ai_FindPartyDistLe8
     cmp #$FF
-    beq @loc_C113AC
+    beq @notFound
     sta a:Actor::aiTargetA,y
-@loc_C113AC:
+@notFound:
     jmp Ai_Advance1
 
 ; seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_16 (Ai_FindMonsterDist1), $FF when none.
@@ -805,9 +805,9 @@ Ai_OpSetTargetAMonsterDist1:
     sta a:Actor::aiTargetA,y
     jsr Ai_FindMonsterDist1
     cmp #$FF
-    beq @loc_C113BE
+    beq @notFound
     sta a:Actor::aiTargetA,y
-@loc_C113BE:
+@notFound:
     jmp Ai_Advance1
 
 ; seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_32 (Ai_FindMonsterDist2), $FF when none.
@@ -818,9 +818,9 @@ Ai_OpSetTargetAMonsterDist2:
     sta a:Actor::aiTargetA,y
     jsr Ai_FindMonsterDist2
     cmp #$FF
-    beq @loc_C113D0
+    beq @notFound
     sta a:Actor::aiTargetA,y
-@loc_C113D0:
+@notFound:
     jmp Ai_Advance1
 
 ; seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_48 (Ai_FindMonsterDist4), $FF when none.
@@ -831,9 +831,9 @@ Ai_OpSetTargetAMonsterDist4:
     sta a:Actor::aiTargetA,y
     jsr Ai_FindMonsterDist4
     cmp #$FF
-    beq @loc_C113E2
+    beq @notFound
     sta a:Actor::aiTargetA,y
-@loc_C113E2:
+@notFound:
     jmp Ai_Advance1
 
 ; seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_64 (Ai_FindMonsterDist8), $FF when none.
@@ -844,9 +844,9 @@ Ai_OpSetTargetAMonsterDist8:
     sta a:Actor::aiTargetA,y
     jsr Ai_FindMonsterDist8
     cmp #$FF
-    beq @loc_C113F4
+    beq @notFound
     sta a:Actor::aiTargetA,y
-@loc_C113F4:
+@notFound:
     jmp Ai_Advance1
 
 ; seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_32 or nearer (Ai_FindMonsterDistLe2), $FF when none.
@@ -857,9 +857,9 @@ Ai_OpSetTargetAMonsterDistLe2:
     sta a:Actor::aiTargetA,y
     jsr Ai_FindMonsterDistLe2
     cmp #$FF
-    beq @loc_C11406
+    beq @notFound
     sta a:Actor::aiTargetA,y
-@loc_C11406:
+@notFound:
     jmp Ai_Advance1
 
 ; seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_48 or nearer (Ai_FindMonsterDistLe4), $FF when none.
@@ -870,9 +870,9 @@ Ai_OpSetTargetAMonsterDistLe4:
     sta a:Actor::aiTargetA,y
     jsr Ai_FindMonsterDistLe4
     cmp #$FF
-    beq @loc_C11418
+    beq @notFound
     sta a:Actor::aiTargetA,y
-@loc_C11418:
+@notFound:
     jmp Ai_Advance1
 
 ; seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_64 or nearer (Ai_FindMonsterDistLe8), $FF when none.
@@ -883,9 +883,9 @@ Ai_OpSetTargetAMonsterDistLe8:
     sta a:Actor::aiTargetA,y
     jsr Ai_FindMonsterDistLe8
     cmp #$FF
-    beq @loc_C1142A
+    beq @notFound
     sta a:Actor::aiTargetA,y
-@loc_C1142A:
+@notFound:
     jmp Ai_Advance1
 
 ; seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_16 (Ai_FindSpecialDist1), $FF when none.
@@ -896,9 +896,9 @@ Ai_OpSetTargetASpecialDist1:
     sta a:Actor::aiTargetA,y
     jsr Ai_FindSpecialDist1
     cmp #$FF
-    beq @loc_C1143C
+    beq @notFound
     sta a:Actor::aiTargetA,y
-@loc_C1143C:
+@notFound:
     jmp Ai_Advance1
 
 ; seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_32 (Ai_FindSpecialDist2), $FF when none.
@@ -909,9 +909,9 @@ Ai_OpSetTargetASpecialDist2:
     sta a:Actor::aiTargetA,y
     jsr Ai_FindSpecialDist2
     cmp #$FF
-    beq @loc_C1144E
+    beq @notFound
     sta a:Actor::aiTargetA,y
-@loc_C1144E:
+@notFound:
     jmp Ai_Advance1
 
 ; seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_48 (Ai_FindSpecialDist4), $FF when none.
@@ -922,9 +922,9 @@ Ai_OpSetTargetASpecialDist4:
     sta a:Actor::aiTargetA,y
     jsr Ai_FindSpecialDist4
     cmp #$FF
-    beq @loc_C11460
+    beq @notFound
     sta a:Actor::aiTargetA,y
-@loc_C11460:
+@notFound:
     jmp Ai_Advance1
 
 ; seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_64 (Ai_FindSpecialDist8), $FF when none.
@@ -935,9 +935,9 @@ Ai_OpSetTargetASpecialDist8:
     sta a:Actor::aiTargetA,y
     jsr Ai_FindSpecialDist8
     cmp #$FF
-    beq @loc_C11472
+    beq @notFound
     sta a:Actor::aiTargetA,y
-@loc_C11472:
+@notFound:
     jmp Ai_Advance1
 
 ; seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_32 or nearer (Ai_FindSpecialDistLe2), $FF when none.
@@ -948,9 +948,9 @@ Ai_OpSetTargetASpecialDistLe2:
     sta a:Actor::aiTargetA,y
     jsr Ai_FindSpecialDistLe2
     cmp #$FF
-    beq @loc_C11484
+    beq @notFound
     sta a:Actor::aiTargetA,y
-@loc_C11484:
+@notFound:
     jmp Ai_Advance1
 
 ; seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_48 or nearer (Ai_FindSpecialDistLe4), $FF when none.
@@ -961,9 +961,9 @@ Ai_OpSetTargetASpecialDistLe4:
     sta a:Actor::aiTargetA,y
     jsr Ai_FindSpecialDistLe4
     cmp #$FF
-    beq @loc_C11496
+    beq @notFound
     sta a:Actor::aiTargetA,y
-@loc_C11496:
+@notFound:
     jmp Ai_Advance1
 
 ; seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_64 or nearer (Ai_FindSpecialDistLe8), $FF when none.
@@ -974,9 +974,9 @@ Ai_OpSetTargetASpecialDistLe8:
     sta a:Actor::aiTargetA,y
     jsr Ai_FindSpecialDistLe8
     cmp #$FF
-    beq @loc_C114A8
+    beq @notFound
     sta a:Actor::aiTargetA,y
-@loc_C114A8:
+@notFound:
     jmp Ai_Advance1
 
 ; Opcode A4 seta self: aiTargetA = the actor's own slot. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
@@ -1017,9 +1017,9 @@ Ai_OpSetTargetBPartyDist1:
     sta a:Actor::aiTargetB,y
     jsr Ai_FindPartyDist1
     cmp #$FF
-    beq @loc_C114DC
+    beq @notFound
     sta a:Actor::aiTargetB,y
-@loc_C114DC:
+@notFound:
     jmp Ai_Advance1
 
 ; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_32 (Ai_FindPartyDist2), $FF when none.
@@ -1030,9 +1030,9 @@ Ai_OpSetTargetBPartyDist2:
     sta a:Actor::aiTargetB,y
     jsr Ai_FindPartyDist2
     cmp #$FF
-    beq @loc_C114EE
+    beq @notFound
     sta a:Actor::aiTargetB,y
-@loc_C114EE:
+@notFound:
     jmp Ai_Advance1
 
 ; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_48 (Ai_FindPartyDist4), $FF when none.
@@ -1043,9 +1043,9 @@ Ai_OpSetTargetBPartyDist4:
     sta a:Actor::aiTargetB,y
     jsr Ai_FindPartyDist4
     cmp #$FF
-    beq @loc_C11500
+    beq @notFound
     sta a:Actor::aiTargetB,y
-@loc_C11500:
+@notFound:
     jmp Ai_Advance1
 
 ; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_64 (Ai_FindPartyDist8), $FF when none.
@@ -1056,9 +1056,9 @@ Ai_OpSetTargetBPartyDist8:
     sta a:Actor::aiTargetB,y
     jsr Ai_FindPartyDist8
     cmp #$FF
-    beq @loc_C11512
+    beq @notFound
     sta a:Actor::aiTargetB,y
-@loc_C11512:
+@notFound:
     jmp Ai_Advance1
 
 ; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_96 or AI_DIST_FAR (Ai_FindPartyDistGe10), $FF when none.
@@ -1069,9 +1069,9 @@ Ai_OpSetTargetBPartyDistGe10:
     sta a:Actor::aiTargetB,y
     jsr Ai_FindPartyDistGe10
     cmp #$FF
-    beq @loc_C11524
+    beq @notFound
     sta a:Actor::aiTargetB,y
-@loc_C11524:
+@notFound:
     jmp Ai_Advance1
 
 ; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_32 or nearer (Ai_FindPartyDistLe2), $FF when none.
@@ -1082,9 +1082,9 @@ Ai_OpSetTargetBPartyDistLe2:
     sta a:Actor::aiTargetB,y
     jsr Ai_FindPartyDistLe2
     cmp #$FF
-    beq @loc_C11536
+    beq @notFound
     sta a:Actor::aiTargetB,y
-@loc_C11536:
+@notFound:
     jmp Ai_Advance1
 
 ; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_48 or nearer (Ai_FindPartyDistLe4), $FF when none.
@@ -1095,9 +1095,9 @@ Ai_OpSetTargetBPartyDistLe4:
     sta a:Actor::aiTargetB,y
     jsr Ai_FindPartyDistLe4
     cmp #$FF
-    beq @loc_C11548
+    beq @notFound
     sta a:Actor::aiTargetB,y
-@loc_C11548:
+@notFound:
     jmp Ai_Advance1
 
 ; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_64 or nearer (Ai_FindPartyDistLe8), $FF when none.
@@ -1108,9 +1108,9 @@ Ai_OpSetTargetBPartyDistLe8:
     sta a:Actor::aiTargetB,y
     jsr Ai_FindPartyDistLe8
     cmp #$FF
-    beq @loc_C1155A
+    beq @notFound
     sta a:Actor::aiTargetB,y
-@loc_C1155A:
+@notFound:
     jmp Ai_Advance1
 
 ; setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_16 (Ai_FindMonsterDist1), $FF when none.
@@ -1121,9 +1121,9 @@ Ai_OpSetTargetBMonsterDist1:
     sta a:Actor::aiTargetB,y
     jsr Ai_FindMonsterDist1
     cmp #$FF
-    beq @loc_C1156C
+    beq @notFound
     sta a:Actor::aiTargetB,y
-@loc_C1156C:
+@notFound:
     jmp Ai_Advance1
 
 ; setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_32 (Ai_FindMonsterDist2), $FF when none.
@@ -1134,9 +1134,9 @@ Ai_OpSetTargetBMonsterDist2:
     sta a:Actor::aiTargetB,y
     jsr Ai_FindMonsterDist2
     cmp #$FF
-    beq @loc_C1157E
+    beq @notFound
     sta a:Actor::aiTargetB,y
-@loc_C1157E:
+@notFound:
     jmp Ai_Advance1
 
 ; setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_48 (Ai_FindMonsterDist4), $FF when none.
@@ -1147,9 +1147,9 @@ Ai_OpSetTargetBMonsterDist4:
     sta a:Actor::aiTargetB,y
     jsr Ai_FindMonsterDist4
     cmp #$FF
-    beq @loc_C11590
+    beq @notFound
     sta a:Actor::aiTargetB,y
-@loc_C11590:
+@notFound:
     jmp Ai_Advance1
 
 ; setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_64 (Ai_FindMonsterDist8), $FF when none.
@@ -1160,9 +1160,9 @@ Ai_OpSetTargetBMonsterDist8:
     sta a:Actor::aiTargetB,y
     jsr Ai_FindMonsterDist8
     cmp #$FF
-    beq @loc_C115A2
+    beq @notFound
     sta a:Actor::aiTargetB,y
-@loc_C115A2:
+@notFound:
     jmp Ai_Advance1
 
 ; setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_32 or nearer (Ai_FindMonsterDistLe2), $FF when none.
@@ -1173,9 +1173,9 @@ Ai_OpSetTargetBMonsterDistLe2:
     sta a:Actor::aiTargetB,y
     jsr Ai_FindMonsterDistLe2
     cmp #$FF
-    beq @loc_C115B4
+    beq @notFound
     sta a:Actor::aiTargetB,y
-@loc_C115B4:
+@notFound:
     jmp Ai_Advance1
 
 ; setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_48 or nearer (Ai_FindMonsterDistLe4), $FF when none.
@@ -1186,9 +1186,9 @@ Ai_OpSetTargetBMonsterDistLe4:
     sta a:Actor::aiTargetB,y
     jsr Ai_FindMonsterDistLe4
     cmp #$FF
-    beq @loc_C115C6
+    beq @notFound
     sta a:Actor::aiTargetB,y
-@loc_C115C6:
+@notFound:
     jmp Ai_Advance1
 
 ; setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_64 or nearer (Ai_FindMonsterDistLe8), $FF when none.
@@ -1199,9 +1199,9 @@ Ai_OpSetTargetBMonsterDistLe8:
     sta a:Actor::aiTargetB,y
     jsr Ai_FindMonsterDistLe8
     cmp #$FF
-    beq @loc_C115D8
+    beq @notFound
     sta a:Actor::aiTargetB,y
-@loc_C115D8:
+@notFound:
     jmp Ai_Advance1
 
 ; setb special: aiTargetB = slot of the first special with distance class AI_DIST_WITHIN_16 (Ai_FindSpecialDist1), $FF when none.
@@ -1212,9 +1212,9 @@ Ai_OpSetTargetBSpecialDist1:
     sta a:Actor::aiTargetB,y
     jsr Ai_FindSpecialDist1
     cmp #$FF
-    beq @loc_C115EA
+    beq @notFound
     sta a:Actor::aiTargetB,y
-@loc_C115EA:
+@notFound:
     jmp Ai_Advance1
 
 ; setb special: aiTargetB = slot of the first special with distance class AI_DIST_WITHIN_32 (Ai_FindSpecialDist2), $FF when none.
@@ -1225,9 +1225,9 @@ Ai_OpSetTargetBSpecialDist2:
     sta a:Actor::aiTargetB,y
     jsr Ai_FindSpecialDist2
     cmp #$FF
-    beq @loc_C115FC
+    beq @notFound
     sta a:Actor::aiTargetB,y
-@loc_C115FC:
+@notFound:
     jmp Ai_Advance1
 
 ; setb special: aiTargetB = slot of the first special with distance class AI_DIST_WITHIN_48 (Ai_FindSpecialDist4), $FF when none.
@@ -1238,9 +1238,9 @@ Ai_OpSetTargetBSpecialDist4:
     sta a:Actor::aiTargetB,y
     jsr Ai_FindSpecialDist4
     cmp #$FF
-    beq @loc_C1160E
+    beq @notFound
     sta a:Actor::aiTargetB,y
-@loc_C1160E:
+@notFound:
     jmp Ai_Advance1
 
 ; setb special: aiTargetB = slot of the first special with distance class AI_DIST_WITHIN_64 (Ai_FindSpecialDist8), $FF when none.
@@ -1251,9 +1251,9 @@ Ai_OpSetTargetBSpecialDist8:
     sta a:Actor::aiTargetB,y
     jsr Ai_FindSpecialDist8
     cmp #$FF
-    beq @loc_C11620
+    beq @notFound
     sta a:Actor::aiTargetB,y
-@loc_C11620:
+@notFound:
     jmp Ai_Advance1
 
 ; setb special: aiTargetB = slot of the first special with distance class AI_DIST_WITHIN_32 or nearer (Ai_FindSpecialDistLe2), $FF when none.
@@ -1264,9 +1264,9 @@ Ai_OpSetTargetBSpecialDistLe2:
     sta a:Actor::aiTargetB,y
     jsr Ai_FindSpecialDistLe2
     cmp #$FF
-    beq @loc_C11632
+    beq @notFound
     sta a:Actor::aiTargetB,y
-@loc_C11632:
+@notFound:
     jmp Ai_Advance1
 
 ; Opcode C4 setb self: aiTargetB = the actor's own slot. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
@@ -1334,7 +1334,7 @@ Ai_OpToggleWeapon:
     lda a:Actor::status+1,y
     .a8
     and #.hibyte(~STATUS_POISONED)
-    bne @loc_C116B5
+    bne @done
     lda a:Actor::weaponAlt,y
     sta a:Actor::attackRecord,y
     xba
@@ -1342,11 +1342,11 @@ Ai_OpToggleWeapon:
     and #$80
     eor #$80
     sta a:Actor::weaponType,y
-    bne @loc_C11694
+    bne @lookupWeapon
     lda a:Actor::weapon,y
     sta a:Actor::attackRecord,y
     xba
-@loc_C11694:
+@lookupWeapon:
     lda #$0C
     rep #$20
     .a16
@@ -1364,7 +1364,7 @@ Ai_OpToggleWeapon:
     phy
     jsr Ai_RecalculateMonsterStats
     ply
-@loc_C116B5:
+@done:
     jmp Ai_Advance1
 
 ; Opcode 25 set c0, $v: counter c0 = v & 15. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
@@ -1419,15 +1419,15 @@ Ai_RandomUpToOperand:
     ldx a:Actor::aiScriptPos,y
     lda f:Ai_Scripts+1,x
     and #$0F
-    beq @loc_C11716
+    beq @return
     sta z:$01
 @retry:
     jsr Ai_Random
     and #$0F
     cmp z:$01
-    beq @loc_C11716
+    beq @return
     bcs @retry
-@loc_C11716:
+@return:
     ply
     sta $01,s
     pla
@@ -1914,7 +1914,7 @@ Ai_OpSetAttackLevel:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 Ai_OpMoveToTargetA:
     jsr Ai_GetTargetA
-    bne @loc_C11A30
+    bne @invalidTarget
     jsr Ai_GetDirection
     .a8
     and #$0F
@@ -1934,7 +1934,7 @@ Ai_OpMoveToTargetA:
     sta a:Actor::aiScriptPos,y
     lda #$0000
     bra @return
-@loc_C11A30:
+@invalidTarget:
     rep #$20
     lda a:Actor::aiScriptPos,y
     clc
@@ -1949,7 +1949,7 @@ Ai_OpMoveToTargetA:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 Ai_OpMoveToTargetB:
     jsr Ai_GetTargetB
-    bne @loc_C11A72
+    bne @invalidTarget
     jsr Ai_GetDirection
     .a8
     and #$0F
@@ -1969,7 +1969,7 @@ Ai_OpMoveToTargetB:
     sta a:Actor::aiScriptPos,y
     lda #$0000
     bra @return
-@loc_C11A72:
+@invalidTarget:
     rep #$20
     lda a:Actor::aiScriptPos,y
     clc
@@ -1984,7 +1984,7 @@ Ai_OpMoveToTargetB:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 Ai_OpMoveFromTargetA:
     jsr Ai_GetTargetA
-    bne @loc_C11AB8
+    bne @invalidTarget
     phx
     tyx
     ply
@@ -2008,7 +2008,7 @@ Ai_OpMoveFromTargetA:
     sta a:Actor::aiScriptPos,y
     lda #$0000
     bra @return
-@loc_C11AB8:
+@invalidTarget:
     rep #$20
     lda a:Actor::aiScriptPos,y
     clc
@@ -2023,7 +2023,7 @@ Ai_OpMoveFromTargetA:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 Ai_OpMoveFromTargetB:
     jsr Ai_GetTargetB
-    bne @loc_C11AFE
+    bne @invalidTarget
     phx
     tyx
     ply
@@ -2047,7 +2047,7 @@ Ai_OpMoveFromTargetB:
     sta a:Actor::aiScriptPos,y
     lda #$0000
     bra @return
-@loc_C11AFE:
+@invalidTarget:
     rep #$20
     lda a:Actor::aiScriptPos,y
     clc
@@ -2062,7 +2062,7 @@ Ai_OpMoveFromTargetB:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 Ai_OpMoveToTargetAMainAxis:
     jsr Ai_GetTargetA
-    bne @loc_C11B41
+    bne @invalidTarget
     jsr Ai_GetDirection
     xba
     .a8
@@ -2083,7 +2083,7 @@ Ai_OpMoveToTargetAMainAxis:
     sta a:Actor::aiScriptPos,y
     lda #$0000
     bra @return
-@loc_C11B41:
+@invalidTarget:
     rep #$20
     lda a:Actor::aiScriptPos,y
     clc
@@ -2098,7 +2098,7 @@ Ai_OpMoveToTargetAMainAxis:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 Ai_OpMoveFromTargetAMainAxis:
     jsr Ai_GetTargetA
-    bne @loc_C11B88
+    bne @invalidTarget
     phx
     tyx
     ply
@@ -2123,7 +2123,7 @@ Ai_OpMoveFromTargetAMainAxis:
     sta a:Actor::aiScriptPos,y
     lda #$0000
     bra @return
-@loc_C11B88:
+@invalidTarget:
     rep #$20
     lda a:Actor::aiScriptPos,y
     clc
@@ -2138,7 +2138,7 @@ Ai_OpMoveFromTargetAMainAxis:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 Ai_OpMoveToTargetASigns:
     jsr Ai_GetTargetA
-    bne @loc_C11BCC
+    bne @invalidTarget
     jsr Ai_GetDirection
     lsr a
     lsr a
@@ -2161,7 +2161,7 @@ Ai_OpMoveToTargetASigns:
     sta a:Actor::aiScriptPos,y
     lda #$0000
     bra @return
-@loc_C11BCC:
+@invalidTarget:
     rep #$20
     lda a:Actor::aiScriptPos,y
     clc
@@ -2176,7 +2176,7 @@ Ai_OpMoveToTargetASigns:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 Ai_OpMoveFromTargetASigns:
     jsr Ai_GetTargetA
-    bne @loc_C11C14
+    bne @invalidTarget
     phx
     tyx
     ply
@@ -2203,7 +2203,7 @@ Ai_OpMoveFromTargetASigns:
     sta a:Actor::aiScriptPos,y
     lda #$0000
     bra @return
-@loc_C11C14:
+@invalidTarget:
     rep #$20
     lda a:Actor::aiScriptPos,y
     clc
@@ -2230,33 +2230,33 @@ Ai_OpMoveAlongVelocity:
     .a8
     stz z:$01
     lda a:Actor::xSpeed,y
-    beq @loc_C11C42
+    beq @testY
     bit z:$80                           ; bit z:$80 tests a stack-frame byte, not the sign of the speed (original slip)
-    beq @loc_C11C3E
+    beq @right
     lda #$02
     sta z:$01
-    bra @loc_C11C42
-@loc_C11C3E:
+    bra @testY
+@right:
     lda #$01
     sta z:$01
-@loc_C11C42:
+@testY:
     lda a:Actor::ySpeed,y
-    beq @loc_C11C59
+    beq @testNone
     bit z:$80                           ; same slip for ySpeed
-    beq @loc_C11C53
+    beq @down
     lda z:$01
     ora #$08
     sta z:$01
-    bra @loc_C11C59
-@loc_C11C53:
+    bra @testNone
+@down:
     lda z:$01
     ora #$04
     sta z:$01
-@loc_C11C59:
+@testNone:
     lda z:$01
-    bne @loc_C11C60
+    bne @setAction
     jsr Ai_FacingToDirection
-@loc_C11C60:
+@setAction:
     sta a:Actor::aiActionArgs,y
     lda #AI_ACTION_MOVE
     sta a:Actor::aiAction,y
@@ -2338,11 +2338,11 @@ Ai_OpJmonsterAndPartyNear:
     sbc z:$01
     jsr Ai_GetControllerCharacter
     cpx #$0000
-    beq @loc_C11CED
+    beq @nextCharacter
     jsr Ai_GetDistanceClass
     bit #AI_DIST_FAR ^ AI_DIST_WITHIN_96
     bne @skipBranch
-@loc_C11CED:
+@nextCharacter:
     dec z:$01
     bne @partyLoop
     jsr Ai_TakeBranchAt1
@@ -2398,11 +2398,11 @@ Ai_OpJnoMonsterOrPartyFar:
     sbc z:$01
     jsr Ai_GetControllerCharacter
     cpx #$0000
-    beq @loc_C11D40
+    beq @nextCharacter
     jsr Ai_GetDistanceClass
     bit #AI_DIST_FAR ^ AI_DIST_WITHIN_96
     beq @skipBranch
-@loc_C11D40:
+@nextCharacter:
     dec z:$01
     bne @partyLoop
 @takeBranch:
@@ -2431,9 +2431,9 @@ Ai_OpStop:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 Ai_OpAttack:
     lda a:$01ED,y
-    beq @loc_C11D64
+    beq @attack
     jmp Ai_Advance1
-@loc_C11D64:
+@attack:
     lda a:Actor::weaponLevels,y
     sta a:Actor::attackLevel,y
     .a8
@@ -2447,9 +2447,9 @@ Ai_OpAttack:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 Ai_OpAttackClearFlag:
     lda a:$01ED,y
-    beq @loc_C11D7C
+    beq @attack
     jmp Ai_Advance1
-@loc_C11D7C:
+@attack:
     lda a:Actor::aiFlags,y
     .a8
     and #$FE
@@ -2464,9 +2464,9 @@ Ai_OpAttackClearFlag:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 Ai_OpAttackAtLevel:
     lda a:$01ED,y
-    beq @loc_C11D96
+    beq @attack
     jmp Ai_Advance2
-@loc_C11D96:
+@attack:
     ldx a:Actor::aiScriptPos,y
     lda f:Ai_Scripts+1,x
     sta a:Actor::attackLevel,y
@@ -2492,14 +2492,14 @@ Ai_OpAct07:
     lda a:Actor::aiFlags,y
     .a8
     bit #$01
-    beq @loc_C11DCA
+    beq @continue
     and #$FE
     sta a:Actor::aiFlags,y
     lda #$07
     sta a:Actor::aiAction,y
     lda #$01
     jmp Ai_AdvanceAndYield
-@loc_C11DCA:
+@continue:
     jmp Ai_Advance1
 
 ; Opcode F3 act_06: if aiChargeLevel of the actor's slot is non-zero and aiFlags
@@ -2517,17 +2517,17 @@ Ai_OpAct06:
     sep #$20
     .a8
     lda f:aiChargeLevel,x
-    beq @loc_C11DF5
+    beq @continue
     lda a:Actor::aiFlags,y
     bit #$01
-    bne @loc_C11DF5
+    bne @continue
     ora #$01
     sta a:Actor::aiFlags,y
     lda #$06
     sta a:Actor::aiAction,y
     lda #$01
     jmp Ai_AdvanceAndYield
-@loc_C11DF5:
+@continue:
     jmp Ai_Advance1
 
 ; Opcode EE act_04: aiAction = AI_ACTION_DEACTIVATE. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
@@ -2626,10 +2626,10 @@ Ai_OpCastSpell:
     lda #$01
     sta a:Actor::spellTargetCount,x
     jsr Ai_BeginSpellCast
-    bra @loc_C11E93
+    bra @advance
 @fail:
     jsr Ai_SetFacingMoveAction
-@loc_C11E93:
+@advance:
     lda #$03
     jmp Ai_AdvanceAndYield
 
@@ -2642,17 +2642,17 @@ Ai_OpCastSpell:
 ; Returns A = 0 (the script yields until the next frame).
 Ai_OpCastSpellOnGroup:
     jsr Ai_CheckSpellMp
-    bcs @loc_C11EAE
+    bcs @pickTargets
     lda a:$0060,y
     .a8
     cmp #$E0
-    beq @loc_C11EAB
+    beq @blocked
     lda a:Actor::status,y
     and #.lobyte(STATUS_CONFUSED)
-    beq @loc_C11EAE
-@loc_C11EAB:
+    beq @pickTargets
+@blocked:
     jmp @fail
-@loc_C11EAE:
+@pickTargets:
     tyx
     stz a:Actor::spellTargetCount,x
     stz a:Actor::spellSpirit,x
@@ -2671,13 +2671,13 @@ Ai_OpCastSpellOnGroup:
     ldx #.loword(actors)+3*.sizeof(Actor)
 @monsterLoop:
     jsr Ai_IsValidMonster
-    bcs @loc_C11EDD
+    bcs @nextMonster
     lda #$07
     sec
     sbc $01,s
     sta a:Actor::spellTargets,y
     iny
-@loc_C11EDD:
+@nextMonster:
     pla
     dec a
     pha
@@ -2687,13 +2687,13 @@ Ai_OpCastSpellOnGroup:
     bra @countTargets
 @partyLoop:
     jsr Ai_IsValidOther
-    bne @loc_C11EF4
+    bne @nextPartyMember
     lda #$04
     sec
     sbc $01,s
     sta a:Actor::spellTargets,y
     iny
-@loc_C11EF4:
+@nextPartyMember:
     pla
     dec a
     pha
@@ -2720,10 +2720,10 @@ Ai_OpCastSpellOnGroup:
     lda f:Ai_Scripts+2,x
     sta a:Actor::spellId,y
     jsr Ai_BeginSpellCast
-    bra @loc_C11F32
+    bra @advance
 @fail:
     jsr Ai_SetFacingMoveAction
-@loc_C11F32:
+@advance:
     lda #$03
     jmp Ai_AdvanceAndYield
 
@@ -2775,13 +2775,13 @@ Ai_OpPlaySound:
     lsr a
     lsr a
     lsr a
-    bne @loc_C11F8A
+    bne @clampHigh
     lda #$01
-@loc_C11F8A:
+@clampHigh:
     cmp #$10
-    bcc @loc_C11F90
+    bcc @storePan
     lda #$0F
-@loc_C11F90:
+@storePan:
     sta a:Actor::aiActionArgs+2,y
     lda #$03
     jmp Ai_AdvanceAndYield
@@ -2865,11 +2865,11 @@ Ai_GetObjectOperand:
     .a8
     lda f:Ai_Scripts+1,x
     cmp #$80
-    bcc @loc_C12026
-    beq @loc_C12032
+    bcc @slot
+    beq @self
     cmp #$82
-    bcc @loc_C12023
-    beq @loc_C1201E
+    bcc @targetA
+    beq @targetB
     rep #$20
     .a16
     tya
@@ -2878,13 +2878,13 @@ Ai_GetObjectOperand:
     xba
     clc
     adc #$CA80
-    bra @loc_C12035
-@loc_C1201E:
+    bra @addOffset
+@targetB:
     lda a:Actor::aiTargetB,y
-    bra @loc_C12026
-@loc_C12023:
+    bra @slot
+@targetA:
     lda a:Actor::aiTargetA,y
-@loc_C12026:
+@slot:
     asl a
     xba
     .a8
@@ -2893,11 +2893,11 @@ Ai_GetObjectOperand:
     .a16
     clc
     adc #.loword(actors)
-    bra @loc_C12035
-@loc_C12032:
+    bra @addOffset
+@self:
     rep #$20
     tya
-@loc_C12035:
+@addOffset:
     clc
     adc z:$01
     tax
@@ -3160,34 +3160,34 @@ Ai_OpJoffscreen:
     tax
     lda a:Actor::screenX,x
     cmp #$0008
-    bmi @loc_C121AA
+    bmi @testOverflowLeft
     bvs @takeBranch
-    bra @loc_C121AC
-@loc_C121AA:
+    bra @testRight
+@testOverflowLeft:
     bvc @takeBranch
-@loc_C121AC:
+@testRight:
     cmp #$00F8
-    beq @loc_C121B9
-    bmi @loc_C121B7
+    beq @testTop
+    bmi @testOverflowRight
     bvc @takeBranch
-    bra @loc_C121B9
-@loc_C121B7:
+    bra @testTop
+@testOverflowRight:
     bvs @takeBranch
-@loc_C121B9:
+@testTop:
     jsr Ai_GetOtherY
     cmp #$0008
-    bmi @loc_C121C5
+    bmi @testOverflowTop
     bvs @takeBranch
-    bra @loc_C121C7
-@loc_C121C5:
+    bra @testBottom
+@testOverflowTop:
     bvc @takeBranch
-@loc_C121C7:
+@testBottom:
     cmp #$00D8
     beq @skipBranch
-    bmi @loc_C121D2
+    bmi @testOverflowBottom
     bvc @takeBranch
     bra @skipBranch
-@loc_C121D2:
+@testOverflowBottom:
     bvs @takeBranch
 @skipBranch:
     jsr Ai_SkipBranchAt2
@@ -3209,34 +3209,34 @@ Ai_OpJonscreen:
     tax
     lda a:Actor::screenX,x
     cmp #$0008
-    bmi @loc_C121F3
+    bmi @testOverflowLeft
     bvs @skipBranch
-    bra @loc_C121F5
-@loc_C121F3:
+    bra @testRight
+@testOverflowLeft:
     bvc @skipBranch
-@loc_C121F5:
+@testRight:
     cmp #$00F8
-    beq @loc_C12202
-    bmi @loc_C12200
+    beq @testTop
+    bmi @testOverflowRight
     bvc @skipBranch
-    bra @loc_C12202
-@loc_C12200:
+    bra @testTop
+@testOverflowRight:
     bvs @skipBranch
-@loc_C12202:
+@testTop:
     jsr Ai_GetOtherY
     cmp #$0008
-    bmi @loc_C1220E
+    bmi @testOverflowTop
     bvs @skipBranch
-    bra @loc_C12210
-@loc_C1220E:
+    bra @testBottom
+@testOverflowTop:
     bvc @skipBranch
-@loc_C12210:
+@testBottom:
     cmp #$00D8
     beq @takeBranch
-    bmi @loc_C1221B
+    bmi @testOverflowBottom
     bvc @skipBranch
     bra @takeBranch
-@loc_C1221B:
+@testOverflowBottom:
     bvs @skipBranch
 @takeBranch:
     jsr Ai_TakeBranchAt2
@@ -3264,7 +3264,7 @@ Ai_OpJchargeLevel:
     xba
     ldx a:Actor::aiScriptPos,y
     lda f:Ai_Scripts+1,x
-    beq @loc_C1224B
+    beq @branchIfAbove
     xba
     cmp a:Actor::attackLevel,y
     beq @takeBranch
@@ -3272,7 +3272,7 @@ Ai_OpJchargeLevel:
 @skipBranch:
     jsr Ai_SkipBranchAt2
     bra @return
-@loc_C1224B:
+@branchIfAbove:
     xba
     cmp a:Actor::attackLevel,y
     beq @skipBranch

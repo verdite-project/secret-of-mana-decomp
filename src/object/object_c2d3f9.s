@@ -36,7 +36,7 @@ ColorPulseTask_FadeUp:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0006
-    bne @loc_C2D42F
+    bne @done
     lda #$0003
     .i16
     ldx #$0019
@@ -45,7 +45,7 @@ ColorPulseTask_FadeUp:
     ldx z:<setupCurObject
     inc a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
-@loc_C2D42F:
+@done:
     clc
     rts
 
@@ -55,7 +55,7 @@ ColorPulseTask_FadeDown:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0006
-    bne @loc_C2D44F
+    bne @done
     lda #$0003
     .i16
     ldx #$0016
@@ -64,7 +64,7 @@ ColorPulseTask_FadeDown:
     ldx z:<setupCurObject
     dec a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
-@loc_C2D44F:
+@done:
     clc
     rts
 

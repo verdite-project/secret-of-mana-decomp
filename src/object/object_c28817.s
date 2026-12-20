@@ -18,10 +18,10 @@ LimeSlime_CheckDefeated:
     lda a:Actor::effectState,x
     .a16
     and #$00FF
-    bne @loc_C28827
+    bne @done
     inc a:SetupObject::state,x
     jsr SetupObj_StartDeath
-@loc_C28827:
+@done:
     clc
     rts
 
@@ -32,21 +32,21 @@ LimeSlime_DeathBurstUnused:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0018
-    bne @loc_C2883C
+    bne @checkExplosions
     jsl Stub_Combat_KillMonster
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
-@loc_C2883C:
+@checkExplosions:
     cmp #$0030
-    bcs @loc_C2884E
+    bcs @finished
     and #$0003
-    bne @loc_C28849
+    bne @cycle
     jsr SetupObj_SpawnAtRandomWithPalette
-@loc_C28849:
+@cycle:
     jsr SetupObj_CyclePaletteRows
     clc
     rts
-@loc_C2884E:
+@finished:
     stz a:SetupObject::shadowSize,x
     inc a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
@@ -62,18 +62,18 @@ LimeSlime_TriggerDefeatEventUnused:
     ora a:controllerCharMask+2
     .a16
     bit #$0080
-    bne @loc_C28881
+    bne @wait
     lda a:dialogueRequests
     bit #$0020
-    bne @loc_C28881
+    bne @wait
     ldx z:<setupCurObject
     lda a:SetupObject::defeatEvent,x
-    beq @loc_C2887F
+    beq @free
     jsr SetupObj_TriggerEvent
-@loc_C2887F:
+@free:
     sec
     rts
-@loc_C28881:
+@wait:
     clc
     rts
 
@@ -137,20 +137,20 @@ LimeSlimeBody_Follow:
     ldx z:<setupCurObject
     ldy a:LimeSlimeBody::slime,x
     lda a:LimeSlime::hitFlag,y
-    bne @loc_C2890B
+    bne @hitWobble
     lda a:LimeSlimeBody::wobbleAngle,x
     clc
     adc #$0040
     sta a:LimeSlimeBody::wobbleAngle,x
     lda #$001E
-    bra @loc_C28918
-@loc_C2890B:
+    bra @applyWobble
+@hitWobble:
     lda a:LimeSlimeBody::wobbleAngle,x
     clc
     adc #$0100
     sta a:LimeSlimeBody::wobbleAngle,x
     lda #$000F
-@loc_C28918:
+@applyWobble:
     sta z:<mathOperandB
     jsr Math_DivideSigned16
     ldx z:<setupCurObject
@@ -201,11 +201,11 @@ LimeSlimeBody_Follow:
     ldy a:LimeSlimeBody::slime,x
     lda a:SetupObject::state,y
     cmp #$0006
-    bne @loc_C28995
+    bne @done
     inc a:SetupObject::state,x
     lda #$017B
     jsr SetupObj_SetAnimation
-@loc_C28995:
+@done:
     clc
     rts
 
@@ -230,10 +230,10 @@ LimeSlimeBody_GrowStep:
     ldx z:<setupCurObject
     lda a:LimeSlimeBody::scale,x
     cmp a:LimeSlimeBody::targetScale,x
-    bcs @loc_C289B3
+    bcs @reached
     inc a:LimeSlimeBody::scale,x
     rts
-@loc_C289B3:
+@reached:
     lda a:LimeSlimeBody::targetScale,x
     sta a:LimeSlimeBody::scale,x
     rts
@@ -243,11 +243,11 @@ LimeSlimeBody_ShrinkStep:
     ldx z:<setupCurObject
     lda a:LimeSlimeBody::scale,x
     cmp a:LimeSlimeBody::targetScale,x
-    beq @loc_C289CA
-    bcc @loc_C289CA
+    beq @reached
+    bcc @reached
     dec a:LimeSlimeBody::scale,x
     rts
-@loc_C289CA:
+@reached:
     lda a:LimeSlimeBody::targetScale,x
     sta a:LimeSlimeBody::scale,x
     rts
@@ -280,7 +280,7 @@ LimeSlimeBlob_Start:
 LimeSlimeBlob_Launch:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
-    bne @loc_C28A17
+    bne @done
     inc a:SetupObject::state,x
     .a16
     lda #$010D
@@ -292,7 +292,7 @@ LimeSlimeBlob_Launch:
     sta a:LimeSlimeBlob::lastZSpeed,x
     lda #.loword(SetupObj_MoveAndTestMap)
     sta a:SetupObject::actionHandler,x
-@loc_C28A17:
+@done:
     clc
     rts
 
@@ -301,19 +301,19 @@ LimeSlimeBlob_Launch:
 LimeSlimeBlob_Fly:
     ldx z:<setupCurObject
     lda a:SetupObject::zSpeed,x
-    bpl @loc_C28A34
+    bpl @checkLanded
     lda a:LimeSlimeBlob::lastZSpeed,x
-    bmi @loc_C28A34
+    bmi @checkLanded
     ldy a:LimeSlimeBlob::target,x
     lda a:Actor::xPos,y
     sta a:SetupObject::mapX,x
     lda a:Actor::yPos,y
     sta a:SetupObject::mapY,x
-@loc_C28A34:
+@checkLanded:
     lda a:SetupObject::zSpeed,x
     sta a:LimeSlimeBlob::lastZSpeed,x
     lda a:SetupObject::z,x
-    bne @loc_C28A51
+    bne @done
     inc a:SetupObject::state,x
     .a16
     lda #$010E
@@ -321,7 +321,7 @@ LimeSlimeBlob_Fly:
     stz a:SetupObject::z,x
     stz a:SetupObject::actionHandler,x
     stz a:LimeSlimeBlob::lastZSpeed,x
-@loc_C28A51:
+@done:
     clc
     rts
 
@@ -330,19 +330,19 @@ LimeSlimeBlob_Fly:
 LimeSlimeBlob_Land:
     ldx z:<setupCurObject
     lda a:LimeSlimeBlob::lastZSpeed,x
-    bne @loc_C28A66
+    bne @checkAnim
     jsr SetupObj_TestShotDone
-    bcc @loc_C28A66
+    bcc @checkAnim
     ldx z:<setupCurObject
     lda z:<setupAllOnes
     sta a:LimeSlimeBlob::lastZSpeed,x
-@loc_C28A66:
+@checkAnim:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
-    bne @loc_C28A6F
+    bne @waiting
     sec
     rts
-@loc_C28A6F:
+@waiting:
     clc
     rts
 
@@ -384,7 +384,7 @@ LimeSlimeFlash_Cycle:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0002
-    bcc @loc_C28AF4
+    bcc @done
     lda a:LimeSlimeFlash::step,x
     tax
     lda f:LimeSlimeFlash_PaletteIds,x
@@ -397,9 +397,9 @@ LimeSlimeFlash_Cycle:
     inc a:LimeSlimeFlash::step,x
     lda a:LimeSlimeFlash::step,x
     cmp #$0006
-    bcc @loc_C28AF4
+    bcc @done
     stz a:LimeSlimeFlash::step,x
-@loc_C28AF4:
+@done:
     clc
     rts
 
@@ -458,34 +458,34 @@ Dragon_ChooseIdleSnow:
     lda a:SetupObject::mapY,x
     sec
     sbc a:Actor::yPos,y
-    bpl @loc_C28B58
+    bpl @testDyLimit
     eor z:<setupAllOnes
     inc a
-@loc_C28B58:
+@testDyLimit:
     cmp #$0050
-    bcc @loc_C28B61
+    bcc @testDx
     lda #.loword(Dragon_Record+38)
     rts
-@loc_C28B61:
+@testDx:
     lda a:SetupObject::mapX,x
     sec
     sbc a:Actor::xPos,y
-    bpl @loc_C28B6D
+    bpl @testDxLimit
     eor z:<setupAllOnes
     inc a
-@loc_C28B6D:
+@testDxLimit:
     cmp #$0020
-    bcc @loc_C28B76
+    bcc @near
     lda #.loword(Dragon_Record+40)
     rts
-@loc_C28B76:
+@near:
     jsr Dragon_TestTurn
-    bcs @loc_C28B84
+    bcs @done
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1461,x
-@loc_C28B84:
+@done:
     rts
 
 ; Red Dragon: as the Snow Dragon's with x and y swapped ($F032, then $F036).
@@ -501,35 +501,35 @@ Dragon_ChooseIdleRed:
     lda a:SetupObject::mapX,x
     sec
     sbc a:Actor::xPos,y
-    bpl @loc_C28B9E
+    bpl @testDxLimit
     eor z:<setupAllOnes
     inc a
-@loc_C28B9E:
+@testDxLimit:
     cmp #$0050
-    bcc @loc_C28BA7
+    bcc @testDy
     lda #.loword(Dragon_Record+38)
     rts
-@loc_C28BA7:
+@testDy:
     lda a:SetupObject::mapY,x
     sec
     sbc a:Actor::yPos,y
-    bpl @loc_C28BB3
+    bpl @testDyLimit
     eor z:<setupAllOnes
     inc a
-@loc_C28BB3:
+@testDyLimit:
     cmp #$0020
-    bcc @loc_C28BBC
+    bcc @near
     lda #.loword(Dragon_Record+42)
     rts
-@loc_C28BBC:
+@near:
     ldx z:<setupCurObject
     jsr Dragon_TestTurn
-    bcs @loc_C28BCC
+    bcs @done
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1461,x
-@loc_C28BCC:
+@done:
     rts
 
 ; Blue Dragon: distance >= 5: $F032; >= 2: $F038; else turn list or DC:E5B5[targetDir].
@@ -539,25 +539,25 @@ Dragon_ChooseIdleBlue:
     jsr SetupObj_GetTargetDistance16
     .a16
     cmp #$0005
-    bcc @loc_C28BDF
+    bcc @notFar
     lda #.loword(Dragon_Record+38)
     rts
-@loc_C28BDF:
+@notFar:
     cmp #$0002
-    bcc @loc_C28BE8
+    bcc @near
     lda #.loword(Dragon_Record+44)
     rts
-@loc_C28BE8:
+@near:
     jsr Dragon_TestTurn
-    bcs @loc_C28BF6
+    bcs @done
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1461,x
-@loc_C28BF6:
+@done:
     rts
 
-; side = 1 if the target is right of the dragon, else 0. Out: carry set and A = $F030 (turn list) when
+; side = 1 if the target is left of the dragon (or at the same x), else 0. Out: carry set and A = $F030 (turn list) when
 ; side changed; carry clear otherwise.
 Dragon_TestTurn:
     lda a:BossObject::targetSlot,x
@@ -570,19 +570,19 @@ Dragon_TestTurn:
     lda a:SetupObject::mapX,x
     sec
     sbc a:Actor::xPos,y
-    bpl @loc_C28C0E
+    bpl @targetLeft
     lda z:<setupZero
-    bra @loc_C28C11
-@loc_C28C0E:
+    bra @compareSide
+@targetLeft:
     lda #$0001
-@loc_C28C11:
+@compareSide:
     cmp a:Dragon::side,x
-    beq @loc_C28C1E
+    beq @sameSide
     sta a:Dragon::side,x
     lda #.loword(Dragon_Record+36)
     sec
     rts
-@loc_C28C1E:
+@sameSide:
     clc
     rts
 
@@ -607,12 +607,12 @@ Dragon_ChooseAttackSnow:
     jsr SetupObj_GetTargetDistance16
     .a16
     cmp #$0006
-    bcs @loc_C28C67
+    bcs @tooFar
     lda a:BossObject::targetDir,x
     cmp #$0001
-    bcc @loc_C28C59
+    bcc @otherDir
     cmp #$0004
-    bcs @loc_C28C59
+    bcs @otherDir
     lda #$0001
     jsr SetupRng_Range
     asl a
@@ -620,7 +620,7 @@ Dragon_ChooseAttackSnow:
     lda f:ScriptedObj_ConstPool+1495,x
     clc
     rts
-@loc_C28C59:
+@otherDir:
     lda #$0002
     jsr SetupRng_Range
     asl a
@@ -628,7 +628,7 @@ Dragon_ChooseAttackSnow:
     lda f:ScriptedObj_ConstPool+1477,x
     clc
     rts
-@loc_C28C67:
+@tooFar:
     sec
     rts
 
@@ -641,15 +641,15 @@ Dragon_ChooseAttackRed:
     jsr SetupObj_GetTargetDistance16
     .a16
     cmp #$0004
-    bcs @loc_C28CAF
+    bcs @tooFar
     lda a:BossObject::targetDir,x
     cmp #$0001
-    bcc @loc_C28CA1
+    bcc @otherDir
     cmp #$0004
-    bcs @loc_C28CA1
+    bcs @otherDir
     lda a:SetupObject::z,x
     cmp #$0080
-    bcs @loc_C28C9C
+    bcs @highUp
     lda #$0001
     jsr SetupRng_Range
     asl a
@@ -657,11 +657,11 @@ Dragon_ChooseAttackRed:
     lda f:ScriptedObj_ConstPool+1495,x
     clc
     rts
-@loc_C28C9C:
+@highUp:
     lda #.loword(Dragon_Record+70)
     clc
     rts
-@loc_C28CA1:
+@otherDir:
     lda #$0002
     jsr SetupRng_Range
     asl a
@@ -669,7 +669,7 @@ Dragon_ChooseAttackRed:
     lda f:ScriptedObj_ConstPool+1483,x
     clc
     rts
-@loc_C28CAF:
+@tooFar:
     sec
     rts
 
@@ -681,15 +681,15 @@ Dragon_ChooseAttackBlue:
     jsr SetupObj_GetTargetDistance16
     .a16
     cmp #$0004
-    bcs @loc_C28CF7
+    bcs @tooFar
     lda a:BossObject::targetDir,x
     cmp #$0001
-    bcc @loc_C28CE9
+    bcc @otherDir
     cmp #$0004
-    bcs @loc_C28CE9
+    bcs @otherDir
     lda a:SetupObject::z,x
     cmp #$0080
-    bcs @loc_C28CE4
+    bcs @highUp
     lda #$0001
     jsr SetupRng_Range
     asl a
@@ -697,11 +697,11 @@ Dragon_ChooseAttackBlue:
     lda f:ScriptedObj_ConstPool+1495,x
     clc
     rts
-@loc_C28CE4:
+@highUp:
     lda #.loword(Dragon_Record+70)
     clc
     rts
-@loc_C28CE9:
+@otherDir:
     lda #$0002
     jsr SetupRng_Range
     asl a
@@ -709,7 +709,7 @@ Dragon_ChooseAttackBlue:
     lda f:ScriptedObj_ConstPool+1489,x
     clc
     rts
-@loc_C28CF7:
+@tooFar:
     sec
     rts
 
@@ -771,11 +771,11 @@ Dragon_SetXSpeedToTarget:
     tay
     lda a:SetupObject::mapX,x
     cmp a:Actor::xPos,y
-    bcc @loc_C28D5B
+    bcc @targetRight
     lda #$FFFE
     sta a:SetupObject::xSpeed,x
     rts
-@loc_C28D5B:
+@targetRight:
     lda #$0002
     sta a:SetupObject::xSpeed,x
     rts
@@ -791,11 +791,11 @@ Dragon_SetYSpeedToTarget:
     tay
     lda a:SetupObject::mapY,x
     cmp a:Actor::yPos,y
-    bcc @loc_C28D7B
+    bcc @targetBelow
     lda #$FFFE
     sta a:SetupObject::ySpeed,x
     rts
-@loc_C28D7B:
+@targetBelow:
     lda #$0002
     sta a:SetupObject::ySpeed,x
     rts
@@ -819,10 +819,10 @@ Dragon_TestNearX:
     lda a:SetupObject::mapX,x
     sec
     sbc a:Actor::xPos,y
-    bpl @loc_C28DA1
+    bpl @compare
     eor z:<setupAllOnes
     inc a
-@loc_C28DA1:
+@compare:
     cmp #$0030
     rts
 
@@ -839,19 +839,19 @@ Dragon_TestNearY:
     lda a:SetupObject::mapY,x
     sec
     sbc a:Actor::yPos,y
-    bpl @loc_C28DBD
+    bpl @compare
     eor z:<setupAllOnes
     inc a
-@loc_C28DBD:
+@compare:
     cmp #$0030
     rts
 
 ; End test (op $04): carry set once both |dx| and |dy| are $30 or more.
 Dragon_TestNear:
     jsr Dragon_TestNearX
-    bcs @loc_C28DC9
+    bcs @done
     jsr Dragon_TestNearY
-@loc_C28DC9:
+@done:
     rts
 
 ; Handler of the dragon's lower part: DragonLowPart_States[state].
@@ -888,19 +888,19 @@ DragonLowPart_Follow:
     lda a:SetupObject::state,y
     .a16
     cmp #$0006
-    bcs @loc_C28E19
+    bcs @done
     lda a:BossObject::currentAction,y
     asl a
     tax
     lda f:DragonLowPart_Anims,x
     ldx z:<setupCurObject
     cmp a:DragonPart::anim,x
-    beq @loc_C28E18
+    beq @keep
     sta a:DragonPart::anim,x
     jsr SetupObj_SetAnimation
-@loc_C28E18:
+@keep:
     clc
-@loc_C28E19:
+@done:
     rts
 
 ; Action handler: dragon x + 8, y + $38, z = the dragon's z.
@@ -951,20 +951,20 @@ DragonOverlay_Follow:
     lda a:SetupObject::state,y
     .a16
     cmp #$0006
-    bcs @loc_C28E85
+    bcs @dragonDying
     lda a:BossObject::currentAction,y
     asl a
     tax
     lda f:DragonOverlay_Anims,x
     ldx z:<setupCurObject
     cmp a:DragonPart::anim,x
-    beq @loc_C28E83
+    beq @done
     sta a:DragonPart::anim,x
     jsr SetupObj_SetAnimation
-@loc_C28E83:
+@done:
     clc
     rts
-@loc_C28E85:
+@dragonDying:
     inc a:SetupObject::state,x
     lda #$0133
     jsr SetupObj_SetAnimation
@@ -1099,7 +1099,7 @@ ManaBeast_ZoomOutOfView:
     adc #$0020
     sta a:ManaBeast::scale,x
     cmp #$0800
-    bcc @loc_C28FE8
+    bcc @updateMatrix
     inc a:SetupObject::state,x
     stz a:Actor::slotState,x
     stz a:SetupObject::stateTimer,x
@@ -1112,7 +1112,7 @@ ManaBeast_ZoomOutOfView:
     sta a:setupMode7Matrix+8
     lda #$000A
     sta a:setupMode7Matrix+10
-@loc_C28FE8:
+@updateMatrix:
     jsr ManaBeast_UpdateMatrix
     clc
     rts
@@ -1147,7 +1147,7 @@ ManaBeast_MoveDecelerating:
 ManaBeast_WaitTurnAnim:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
-    bne @loc_C29049
+    bne @updateMatrix
     stz a:SetupObject::stateTimer,x
     inc a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
@@ -1158,7 +1158,7 @@ ManaBeast_WaitTurnAnim:
     sta a:setupMode7Matrix+8
     lda #$0006
     sta a:setupMode7Matrix+10
-@loc_C29049:
+@updateMatrix:
     jsr ManaBeast_UpdateMatrix
     clc
     rts
@@ -1169,7 +1169,7 @@ ManaBeast_StartDive:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$003C
-    bne @loc_C290A7
+    bne @updateMatrix
     stz a:SetupObject::stateTimer,x
     inc a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
@@ -1198,7 +1198,7 @@ ManaBeast_StartDive:
     lda #$00D6
     jsr Setup_PlaySfx
     ldx z:<setupCurObject
-@loc_C290A7:
+@updateMatrix:
     jsr ManaBeast_UpdateMatrix
     clc
     rts
@@ -1216,7 +1216,7 @@ ManaBeast_DiveAtParty:
     sbc #$0018
     sta a:ManaBeast::scale,x
     cmp #$0010
-    bcs @loc_C290DF
+    bcs @updateMatrix
     lda #$0009
     sta a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
@@ -1225,7 +1225,7 @@ ManaBeast_DiveAtParty:
     jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
     jsr ManaBeast_HitAllCharacters
-@loc_C290DF:
+@updateMatrix:
     jsr ManaBeast_UpdateMatrix
     clc
     rts
@@ -1262,7 +1262,7 @@ ManaBeast_ShrinkAway:
     .a16
     sbc #$0040
     sta a:ManaBeast::scale,x
-    bpl @loc_C29153
+    bpl @updateMatrix
     stz a:SetupObject::stateTimer,x
     lda #$0117
     jsr SetupObj_SetAnimation
@@ -1282,7 +1282,7 @@ ManaBeast_ShrinkAway:
     ldx z:<setupCurObject
     jsr ManaBeast_HitAllCharacters
     ldx z:<setupCurObject
-@loc_C29153:
+@updateMatrix:
     jsr ManaBeast_UpdateMatrix
     clc
     rts
@@ -1316,12 +1316,12 @@ ManaBeast_DescendFromTop:
     sta a:SetupObject::mapY,x
     lda #$0160
     cmp a:SetupObject::mapY,x
-    bcs @loc_C2919F
+    bcs @updateMatrix
     stz a:SetupObject::stateTimer,x
     lda #$000B
     sta a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
-@loc_C2919F:
+@updateMatrix:
     jsr ManaBeast_UpdateMatrix
     clc
     rts
@@ -1331,11 +1331,11 @@ ManaBeast_DescendFromTop:
 ManaBeast_FlyAcross:
     ldx z:<setupCurObject
     lda a:ManaBeast::spin,x
-    bne @loc_C291D4
+    bne @checkLeftEdge
     lda a:SetupObject::mapX,x
     .a16
     cmp #$0128
-    bcs @loc_C291D4
+    bcs @checkLeftEdge
     lda z:<setupAllOnes
     sta a:ManaBeast::spin,x
     sep #$20
@@ -1351,17 +1351,17 @@ ManaBeast_FlyAcross:
     lda #$006F
     jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
-@loc_C291D4:
+@checkLeftEdge:
     lda #$0028
     cmp a:SetupObject::mapX,x
-    bcc @loc_C291EE
+    bcc @updateMatrix
     stz a:SetupObject::stateTimer,x
     lda #$0011
     sta a:SetupObject::state,x
     stz a:SetupObject::actionHandler,x
     lda #$0080
     sta a:ManaBeast::scale,x
-@loc_C291EE:
+@updateMatrix:
     jsr ManaBeast_UpdateMatrix
     clc
     rts
@@ -1413,7 +1413,7 @@ ManaBeast_StartFlyIn:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$003C
-    bcc @loc_C292A6
+    bcc @done
     lda #$0108
     sta a:SetupObject::mapX,x
     lda #$0160
@@ -1441,7 +1441,7 @@ ManaBeast_StartFlyIn:
     jsr ManaBeast_UpdateMatrix
     lda #$00D6
     jsr Setup_PlaySfx
-@loc_C292A6:
+@done:
     clc
     rts
 
@@ -1451,7 +1451,7 @@ ManaBeast_RecoverFromDive:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$000C
-    bcc @loc_C292F4
+    bcc @done
     stz a:SetupObject::stateTimer,x
     inc a:SetupObject::state,x
     lda #$0200
@@ -1475,7 +1475,7 @@ ManaBeast_RecoverFromDive:
     lda #$0066
     ldx #$0007
     jsr Setup_CopyPaletteRow
-@loc_C292F4:
+@done:
     clc
     rts
 
@@ -1486,7 +1486,7 @@ ManaBeast_StartFall:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$003C
-    bne @loc_C2937C
+    bne @updateMatrix
     stz a:SetupObject::stateTimer,x
     lda #$0005
     sta a:SetupObject::state,x
@@ -1530,7 +1530,7 @@ ManaBeast_StartFall:
     lda #$00D6
     jsr Setup_PlaySfx
     ldx z:<setupCurObject
-@loc_C2937C:
+@updateMatrix:
     jsr ManaBeast_UpdateMatrix
     clc
     rts
@@ -1543,18 +1543,18 @@ ManaBeast_Hover:
     bmi @dead
     lda a:SetupObject::frameCounter,x
     cmp a:BossObject::thinkDelay,x
-    bcc @loc_C29399
+    bcc @checkTimer
     jsr ScriptedObj_SetThinkDelay
     stz a:SetupObject::frameCounter,x
     jsr ManaBeast_ChooseSpell
-@loc_C29399:
+@checkTimer:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$00F0
-    bcc @loc_C293A6
+    bcc @done
     inc a:SetupObject::state,x
-@loc_C293A6:
+@done:
     clc
     rts
 @dead:
@@ -1609,15 +1609,15 @@ ManaBeast_ChooseAttackSpell:
     tay
     lda a:Actor::combatFlags,y
     bit #$0040
-    bne @loc_C2940E
+    bne @dispel
     lda #$0002
     jsr SetupRng_Range
-    beq @loc_C29409
+    beq @lucentBeam
     rts
-@loc_C29409:
+@lucentBeam:
     lda #$0006
     bra ManaBeast_CastSpellByIndex
-@loc_C2940E:
+@dispel:
     lda #$0005
 
 ; Jumps to ManaBeast_SpellRoutines[A]: the spell word for index A, then ManaBeast_CastSpell.
@@ -1687,14 +1687,14 @@ ManaBeast_CastSpell:
     jsl Stub_Spell_BeginCast
     .a16
     and #$00FF
-    bne @loc_C29462
+    bne @done
     ldx z:<setupCurObject
     stz a:Actor::effectState,x
     lda z:<setupCurObject
     and #$1FFF
     tax
     jsl Stub_Spell_CastFar
-@loc_C29462:
+@done:
     rts
 
 ; State 12: scale - 8 until negative, then script $117, scale $80, mapX 0, state 15, set $20 to RAM, phase 0.
@@ -1705,7 +1705,7 @@ ManaBeast_ShrinkToRise:
     .a16
     sbc #$0008
     sta a:ManaBeast::scale,x
-    bpl @loc_C29494
+    bpl @updateMatrix
     stz a:SetupObject::stateTimer,x
     lda #$0080
     sta a:ManaBeast::scale,x
@@ -1718,7 +1718,7 @@ ManaBeast_ShrinkToRise:
     jsr Setup_UnpackEntryToRam
     stz a:ManaBeast::phase,x
     ldx z:<setupCurObject
-@loc_C29494:
+@updateMatrix:
     jsr ManaBeast_UpdateMatrix
     clc
     rts
@@ -1733,12 +1733,12 @@ ManaBeast_AscendFromBottom:
     sta a:SetupObject::mapY,x
     lda #$0160
     cmp a:SetupObject::mapY,x
-    bcc @loc_C294B9
+    bcc @updateMatrix
     stz a:SetupObject::stateTimer,x
     lda #$000B
     sta a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
-@loc_C294B9:
+@updateMatrix:
     jsr ManaBeast_UpdateMatrix
     clc
     rts
@@ -1748,16 +1748,16 @@ ManaBeast_AscendFromBottom:
 ; Before that queues one $800 block of the map per frame (ManaBeast_QueueMapUpload).
 ManaBeast_ShowRisingForm:
     lda a:setupPhase2Flag
-    beq @loc_C294CC
+    beq @checkTimer
     .a16
     lda #$001F
     jsr Setup_UnpackEntryToRam
     stz a:setupPhase2Flag
-@loc_C294CC:
+@checkTimer:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
     cmp #$0009
-    bcc @loc_C29534
+    bcc @queueMap
     stz a:SetupObject::stateTimer,x
     lda #$0080
     sta a:ManaBeast::scale,x
@@ -1774,7 +1774,7 @@ ManaBeast_ShowRisingForm:
     lda #$0010
     jsr SetupRng_Range
     cmp #$0007
-    bcs @loc_C2951E
+    bcs @fromBottom
     ldx z:<setupCurObject
     lda #$0006
     sta a:SetupObject::state,x
@@ -1782,8 +1782,8 @@ ManaBeast_ShowRisingForm:
     sta a:SetupObject::mapX,x
     lda #$0070
     sta a:SetupObject::mapY,x
-    bra @loc_C29537
-@loc_C2951E:
+    bra @done
+@fromBottom:
     ldx z:<setupCurObject
     lda #$000D
     sta a:SetupObject::state,x
@@ -1791,10 +1791,10 @@ ManaBeast_ShowRisingForm:
     sta a:SetupObject::mapX,x
     lda #$0250
     sta a:SetupObject::mapY,x
-    bra @loc_C29537
-@loc_C29534:
+    bra @done
+@queueMap:
     jsr ManaBeast_QueueMapUpload
-@loc_C29537:
+@done:
     clc
     rts
 
@@ -1802,16 +1802,16 @@ ManaBeast_ShowRisingForm:
 ; x $228 with xSpeed -8, script $115, state 7, sound $D6; before that queues map blocks.
 ManaBeast_ShowFlyByForm:
     lda a:setupPhase2Flag
-    beq @loc_C29547
+    beq @checkTimer
     .a16
     lda #$0020
     jsr Setup_UnpackEntryToRam
     stz a:setupPhase2Flag
-@loc_C29547:
+@checkTimer:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
     cmp #$0009
-    bcc @loc_C2959B
+    bcc @queueMap
     stz a:SetupObject::stateTimer,x
     lda #.loword(ManaBeast_Move)
     sta a:SetupObject::actionHandler,x
@@ -1836,10 +1836,10 @@ ManaBeast_ShowFlyByForm:
     sta a:setupMode7Matrix+10
     lda #$00D6
     jsr Setup_PlaySfx
-    bra @loc_C2959E
-@loc_C2959B:
+    bra @done
+@queueMap:
     jsr ManaBeast_QueueMapUpload
-@loc_C2959E:
+@done:
     clc
     rts
 
@@ -1872,24 +1872,24 @@ ManaBeast_FinalZoom:
     clc
     adc a:ManaBeast::spinStep,x
     cmp #$0020
-    bcc @loc_C295CE
+    bcc @storeSpinStep
     lda #$0020
-@loc_C295CE:
+@storeSpinStep:
     sta a:ManaBeast::spinStep,x
     lda a:ManaBeast::spin,x
     clc
     adc a:ManaBeast::spinStep,x
     sta a:ManaBeast::spin,x
     lda a:ManaBeast::phase,x
-    bne @loc_C2961D
+    bne @secondHalf
     lda #$0001
     sta a:ManaBeast::scaleXStep,x
     lda a:ManaBeast::scale,x
     sec
     sbc a:ManaBeast::scaleXStep,x
-    bpl @loc_C295F1
+    bpl @storeScaleX
     lda z:<setupZero
-@loc_C295F1:
+@storeScaleX:
     sta a:ManaBeast::scale,x
     lda #$0003
     clc
@@ -1900,14 +1900,14 @@ ManaBeast_FinalZoom:
     adc a:ManaBeast::scaleYStep,x
     cmp #$1000
     sta a:ManaBeast::angle,x
-    bcc @loc_C29646
+    bcc @updateMatrix
     lda z:<setupAllOnes
     sta a:ManaBeast::phase,x
     stz a:ManaBeast::scaleXStep,x
     lda #$8000
     sta a:ManaBeast::angle,x
-    bra @loc_C29646
-@loc_C2961D:
+    bra @updateMatrix
+@secondHalf:
     lda #$0003
     clc
     adc a:ManaBeast::scaleXStep,x
@@ -1915,7 +1915,7 @@ ManaBeast_FinalZoom:
     clc
     adc a:ManaBeast::scale,x
     cmp #$1000
-    bcc @loc_C29643
+    bcc @storeScaleXGrow
     lda #$8000
     sta a:ManaBeast::scale,x
     lda a:SetupObject::defeatEvent,x
@@ -1924,9 +1924,9 @@ ManaBeast_FinalZoom:
     jsr ManaBeast_UpdateMatrixXY
     sec
     rts
-@loc_C29643:
+@storeScaleXGrow:
     sta a:ManaBeast::scale,x
-@loc_C29646:
+@updateMatrix:
     jsr ManaBeast_UpdateMatrixXY
     clc
     rts
@@ -1937,7 +1937,7 @@ ManaBeast_RestartFlyIn:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$000C
-    bcc @loc_C296A3
+    bcc @done
     lda #$0001
     sta a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
@@ -1964,7 +1964,7 @@ ManaBeast_RestartFlyIn:
     jsr ManaBeast_UpdateMatrix
     lda #$00D6
     jsr Setup_PlaySfx
-@loc_C296A3:
+@done:
     clc
     rts
 
@@ -1974,12 +1974,12 @@ ManaBeast_CheckDefeated:
     lda a:Actor::effectState,x
     .a16
     and #$00FF
-    bne @loc_C296BB
+    bne @done
     inc a:SetupObject::state,x
     jsr ManaBeast_StartDeath
     lda #$00F0
     jsr Setup_SetMusicVolume
-@loc_C296BB:
+@done:
     clc
     rts
 
@@ -1995,10 +1995,10 @@ ManaBeast_StartDeath:
     stz a:SetupObject::stateTimer,x
     .i16
     ldy #$0000
-@loc_C296CC:
+@nextRow:
     lda a:SetupObject::paletteRows,x
     and #$00FF
-    beq @loc_C296E6
+    beq @rowsDone
     phx
     phy
     tax
@@ -2009,8 +2009,8 @@ ManaBeast_StartDeath:
     inx
     iny
     cpy #$0004
-    bcc @loc_C296CC
-@loc_C296E6:
+    bcc @nextRow
+@rowsDone:
     lda #$0027
     jsr Setup_UnpackEntryToRam
     lda #$8B00
@@ -2026,22 +2026,22 @@ ManaBeast_DeathBurst:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0018
-    bne @loc_C2970D
+    bne @checkExplosions
     ldx z:<setupCurObject
     jsl Stub_Combat_KillMonster
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
-@loc_C2970D:
+@checkExplosions:
     cmp #$0034
-    bcs @loc_C2971F
+    bcs @finished
     and #$0003
-    bne @loc_C2971A
+    bne @cycle
     jsr SetupObj_SpawnAtRandomWithPalette
-@loc_C2971A:
+@cycle:
     jsr SetupObj_CyclePaletteRows
     clc
     rts
-@loc_C2971F:
+@finished:
     stz a:SetupObject::shadowSize,x
     lda #$0010
     sta a:SetupObject::state,x
@@ -2083,18 +2083,18 @@ ManaBeast_TriggerDefeatEvent:
     ora a:controllerCharMask+2
     .a16
     bit #$0080
-    bne @loc_C2979D
+    bne @wait
     lda a:dialogueRequests
     bit #$0020
-    bne @loc_C2979D
+    bne @wait
     ldx z:<setupCurObject
     lda a:SetupObject::defeatEvent,x
-    beq @loc_C2979B
+    beq @free
     jsr SetupObj_TriggerEvent
-@loc_C2979B:
+@free:
     sec
     rts
-@loc_C2979D:
+@wait:
     clc
     rts
 
@@ -2277,17 +2277,17 @@ Projectile_StartTargetReaction:
     lda a:Actor::status,y
     .a16
     and #$C568
-    bne @loc_C2990F
+    bne @done
     sep #$20
     .a8
     lda a:Actor::effectState,y
-    bne @loc_C2990D
+    bne @restoreM
     lda #$19
     sta a:Actor::reaction,y
-@loc_C2990D:
+@restoreM:
     rep #$20
     .a16
-@loc_C2990F:
+@done:
     rts
 
 ; Unless the target's status has any of $C568: status bit 0 (part of STATUS_FLINCH) set and
@@ -2297,7 +2297,7 @@ Projectile_HoldTarget:
     lda a:Actor::status,y
     .a16
     and #$C568
-    bne @loc_C2992C
+    bne @done
     sep #$20
     .a8
     lda #$01
@@ -2307,7 +2307,7 @@ Projectile_HoldTarget:
     sta a:Actor::flinchTimer,y
     rep #$20
     .a16
-@loc_C2992C:
+@done:
     rts
 
 ; Clears status bit 0 of the target (Projectile_HoldTarget).
@@ -2486,11 +2486,11 @@ Projectile_PlayStartSound:
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1915,x
-    beq @loc_C29A3C
+    beq @done
     .i16
     ldx #$000F
     jsr Setup_PlaySfx
-@loc_C29A3C:
+@done:
     ldx z:<setupCurObject
     rts
 
@@ -2498,13 +2498,13 @@ Projectile_PlayStartSound:
 Projectile_WaitStartAnim:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
-    bne @loc_C29A52
+    bne @done
     inc a:SetupObject::state,x
     .a16
     lda #.loword(Projectile_StickToTarget)
     sta a:SetupObject::actionHandler,x
     jsr Projectile_StartOnTarget
-@loc_C29A52:
+@done:
     clc
     rts
 
@@ -2513,11 +2513,11 @@ Projectile_HoldUntilAnimEnd:
     ldx z:<setupCurObject
     jsr Projectile_HoldTarget
     lda a:SetupObject::animDelay,x
-    bne @loc_C29A65
+    bne @waiting
     jsr Projectile_RegisterHit
     jsr Projectile_NextTarget
     rts
-@loc_C29A65:
+@waiting:
     clc
     rts
 
@@ -2536,9 +2536,9 @@ Projectile_NextTarget:
     lda a:Projectile::targetSlot,x
     .a16
     bit #$0004
-    beq @loc_C29AAD
+    beq @free
     cmp #$0007
-    bcs @loc_C29AAD
+    bcs @free
     and #$0003
     xba
     asl a
@@ -2558,7 +2558,7 @@ Projectile_NextTarget:
     jsr Projectile_ShowOnTarget
     clc
     rts
-@loc_C29AAD:
+@free:
     sec
     rts
 
@@ -2585,11 +2585,11 @@ Projectile_PlayHitSound:
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1977,x
-    beq @loc_C29AE2
+    beq @done
     .i16
     ldx #$000F
     jsr Setup_PlaySfx
-@loc_C29AE2:
+@done:
     ldx z:<setupCurObject
     rts
 
@@ -2597,11 +2597,11 @@ Projectile_PlayHitSound:
 ProjectileShot_WaitStartAnim:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
-    bne @loc_C29AF5
+    bne @done
     inc a:SetupObject::state,x
     stz a:Actor::layerFlags,x
     jsr ProjectileShot_Aim
-@loc_C29AF5:
+@done:
     clc
     rts
 
@@ -2706,11 +2706,11 @@ Projectile_Move:
 ProjectileShot_Fly:
     ldx z:<setupCurObject
     jsr SetupObj_RegisterHitForParent
-    bcs @loc_C29C54
+    bcs @done
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0024
-@loc_C29C54:
+@done:
     rts
 
 ; Kind 27 state 1: state 2, stateTimer 0, paletteTimer 0, paletteRows 0, sticks to the target, first target.
@@ -2736,14 +2736,14 @@ ProjectileColorCycle_Hold:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$000C
-    bcc @loc_C29C92
+    bcc @done
     jsr Projectile_RegisterHit
     ldx z:<setupCurObject
     lda #.loword(Projectile_RotateColors)
     sta a:SetupObject::actionHandler,x
     stz a:Projectile::paletteTimer,x
     jsr Projectile_NextTarget
-@loc_C29C92:
+@done:
     rts
 
 ; Every other frame rotates colours 1-15 of sprite row 7 one place.
@@ -2752,34 +2752,34 @@ Projectile_RotateColors:
     lda a:Projectile::paletteTimer,x
     .a16
     bit #$0001
-    bne @loc_C29CB5
+    bne @done
     lda a:spritePaletteShadow+254
     sta z:<setupScratch
     .i16
     ldx #$001C
-@loc_C29CA6:
+@shiftColor:
     lda a:spritePaletteShadow+224,x
     sta a:spritePaletteShadow+226,x
     dex
     dex
-    bne @loc_C29CA6
+    bne @shiftColor
     lda z:<setupScratch
     sta a:spritePaletteShadow+226
-@loc_C29CB5:
+@done:
     rts
 
 ; Kind 21-24 state 1: when the start animation ends: state 2, script 0, reaction on the target(s).
 ProjectileAllEffect_Begin:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
-    bne @loc_C29CCC
+    bne @done
     inc a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
     .a16
     lda #$0000
     jsr SetupObj_SetAnimation
     jsr Projectile_StartReactionAll
-@loc_C29CCC:
+@done:
     clc
     rts
 
@@ -2788,10 +2788,10 @@ Projectile_StartReactionAll:
     lda a:Projectile::targetSlot,x
     .a16
     bit #$0004
-    bne @loc_C29CDA
+    bne @allCharacters
     jsr Projectile_StartTargetReaction
     rts
-@loc_C29CDA:
+@allCharacters:
     lda #$E000
     sta a:Projectile::target,x
     jsr Projectile_StartTargetReaction
@@ -2810,10 +2810,10 @@ Projectile_HoldAll:
     lda a:Projectile::targetSlot,x
     .a16
     bit #$0004
-    bne @loc_C29D06
+    bne @allCharacters
     jsr Projectile_HoldTarget
     rts
-@loc_C29D06:
+@allCharacters:
     lda #$E000
     sta a:Projectile::target,x
     jsr Projectile_HoldTarget
@@ -2834,10 +2834,10 @@ ProjectileAllEffect_Hold:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0003
-    bcc @loc_C29D37
+    bcc @done
     jsr Projectile_RegisterHitAll
     sec
-@loc_C29D37:
+@done:
     rts
 
 ; Projectile_RegisterHit on the target or all three characters.
@@ -2845,10 +2845,10 @@ Projectile_RegisterHitAll:
     lda a:Projectile::targetSlot,x
     .a16
     bit #$0004
-    bne @loc_C29D44
+    bne @allCharacters
     jsr Projectile_RegisterHit
     rts
-@loc_C29D44:
+@allCharacters:
     lda #$E000
     sta a:Projectile::target,x
     jsr Projectile_RegisterHit
@@ -2868,11 +2868,11 @@ Projectile_HoldAndFlash:
     ldx z:<setupCurObject
     jsr Projectile_HoldTarget
     lda a:SetupObject::animDelay,x
-    bne @loc_C29D75
+    bne @flash
     jsr Projectile_RegisterHit
     jsr Projectile_NextTarget
     rts
-@loc_C29D75:
+@flash:
     lda a:Projectile::paletteId,x
     inc a
     inc a
@@ -2880,10 +2880,10 @@ Projectile_HoldAndFlash:
     lda a:Projectile::flashColor,x
     inc a
     cmp z:<setupScratch
-    bcc @loc_C29D88
+    bcc @storeColor
     lda a:Projectile::paletteId,x
     dec a
-@loc_C29D88:
+@storeColor:
     sta a:Projectile::flashColor,x
     .i16
     ldx #$000F
@@ -2939,9 +2939,9 @@ ProjectilePull_Pull:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$003C
-    bcs @loc_C29E34
+    bcs @release
     lda a:Projectile::pullSide,x
-    bne @loc_C29E15
+    bne @rightSide
     ldy a:Projectile::target,x
     lda a:Projectile::parent,x
     tax
@@ -2949,14 +2949,14 @@ ProjectilePull_Pull:
     sec
     sbc #$0028
     cmp a:SetupObject::mapY,x
-    bcc @loc_C29E34
+    bcc @release
     lda a:Actor::xPos,y
     clc
     adc #$0050
     cmp a:SetupObject::mapX,x
-    bcc @loc_C29E34
-    bra @loc_C29E42
-@loc_C29E15:
+    bcc @release
+    bra @done
+@rightSide:
     ldy a:Projectile::target,x
     lda a:Projectile::parent,x
     tax
@@ -2964,19 +2964,19 @@ ProjectilePull_Pull:
     sec
     sbc #$0028
     cmp a:SetupObject::mapY,x
-    bcc @loc_C29E34
+    bcc @release
     lda a:Actor::xPos,y
     sec
     sbc #$0050
     cmp a:SetupObject::mapX,x
-    bcc @loc_C29E42
-@loc_C29E34:
+    bcc @done
+@release:
     ldx z:<setupCurObject
     lda #$0124
     jsr SetupObj_SetAnimation
     inc a:SetupObject::state,x
     jsr Projectile_StartReleaseReaction
-@loc_C29E42:
+@done:
     clc
     rts
 
@@ -2984,11 +2984,11 @@ ProjectilePull_Pull:
 ProjectilePull_WaitEnd:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
-    bne @loc_C29E50
+    bne @hold
     jsr Projectile_RegisterHit
     sec
     rts
-@loc_C29E50:
+@hold:
     jsr Projectile_HoldTarget
     clc
     rts
@@ -2999,17 +2999,17 @@ Projectile_StartReleaseReaction:
     lda a:Actor::status,y
     .a16
     and #$C568
-    bne @loc_C29E6E
+    bne @done
     sep #$20
     .a8
     lda a:Actor::effectState,y
-    bne @loc_C29E6C
+    bne @restoreM
     lda #$24
     sta a:Actor::reaction,y
-@loc_C29E6C:
+@restoreM:
     rep #$20
     .a16
-@loc_C29E6E:
+@done:
     rts
 
 ; Moves the target a step (Math_UnitVector result * 4) toward the parent's x -/+ $50 (pullSide), y + $28.
@@ -3021,7 +3021,7 @@ ProjectilePull_StepTarget:
     lda a:Actor::yPos,y
     sta z:<(setupScratch+4)
     lda a:Projectile::pullSide,x
-    bne @loc_C29E9A
+    bne @rightSide
     ldy a:Projectile::parent,x
     lda a:SetupObject::mapX,y
     sec
@@ -3032,8 +3032,8 @@ ProjectilePull_StepTarget:
     clc
     adc #$0028
     sta z:<(setupScratch+12)
-    bra @loc_C29EAF
-@loc_C29E9A:
+    bra @step
+@rightSide:
     ldy a:Projectile::parent,x
     lda a:SetupObject::mapX,y
     clc
@@ -3043,7 +3043,7 @@ ProjectilePull_StepTarget:
     clc
     adc #$0028
     sta z:<(setupScratch+12)
-@loc_C29EAF:
+@step:
     jsr Math_UnitVector
     asl z:<(setupScratch+16)
     rol z:<(setupScratch+18)
@@ -3108,12 +3108,12 @@ ProjectileNoCellTiles_Hold:
     ldx z:<setupCurObject
     jsr Projectile_HoldTarget
     lda a:SetupObject::animDelay,x
-    bne @loc_C29F3B
+    bne @done
     jsr Projectile_RegisterHit
     ldx z:<setupCurObject
     stz a:Projectile::paletteTimer,x
     jsr Projectile_NextTarget
-@loc_C29F3B:
+@done:
     rts
 
 ; Kind 30 state 0: C0:0027, script $126, z $200, gravity, slotState 1, layer byte 1, hit sound,
@@ -3154,12 +3154,12 @@ ProjectileDrop_Start:
 ProjectileDrop_Fall:
     ldx z:<setupCurObject
     lda a:SetupObject::z,x
-    bne @loc_C29F95
+    bne @holdTarget
     inc a:SetupObject::state,x
     .a16
     lda #$0127
     jsr SetupObj_SetAnimation
-@loc_C29F95:
+@holdTarget:
     jsr Projectile_StartTargetReaction
     jsr Projectile_HoldTarget
     jsr Projectile_StickToTarget
@@ -3170,14 +3170,14 @@ ProjectileDrop_Fall:
 ProjectileDrop_WaitEnd:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
-    bne @loc_C29FB2
+    bne @hold
     jsr Projectile_RegisterHit
     .a16
     lda #$8A00
     jsr Setup_RunAnimCommand
     sec
     rts
-@loc_C29FB2:
+@hold:
     jsr Projectile_StartTargetReaction
     jsr Projectile_HoldTarget
     jsr Projectile_StickToTarget

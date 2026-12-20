@@ -40,10 +40,10 @@ Fx_StartEvilGate:
     jsl Fx_RandomBelowFar
     ldy z:$02
     tax
-    bne @loc_DCF953
+    bne @evilGate
     jsl Fx_StartStreaksFar
     bra @done
-@loc_DCF953:
+@evilGate:
     .i16
     ldx #.loword(data_DCF8D7)
     jsl Fx_LoadEffectFar
@@ -252,9 +252,9 @@ Fx_StepEvilGate:
     lda a:FxEvilGate::phase,x
     inc a
     cmp #$02
-    bcc @loc_DCFA83
+    bcc @storePhase
     lda #$00
-@loc_DCFA83:
+@storePhase:
     sta a:FxEvilGate::phase,x
     lda #$FF
     plp

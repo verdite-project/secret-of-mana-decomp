@@ -200,17 +200,17 @@ ActionOp_SpawnProjectile:
     iny
     lda [<setupScriptPtr],y
     sta z:<setupScratch
-    bpl @loc_C238E4
+    bpl @dxPositive
     lda #$FF
     sta z:<(setupScratch+1)
-@loc_C238E4:
+@dxPositive:
     iny
     lda [<setupScriptPtr],y
     sta z:<(setupScratch+2)
-    bpl @loc_C238EF
+    bpl @dyPositive
     lda #$FF
     sta z:<(setupScratch+3)
-@loc_C238EF:
+@dyPositive:
     iny
     rep #$20
     .a16
@@ -218,12 +218,12 @@ ActionOp_SpawnProjectile:
     ldy a:BossObject::targetSlot,x
     lda a:SetupObject::flags,x
     bit #$0040
-    beq @loc_C23906
+    beq @spawn
     lda z:<setupScratch
     eor #$FFFF
     inc a
     sta z:<setupScratch
-@loc_C23906:
+@spawn:
     lda z:<(setupScratch+4)
     jsr SetupObj_SpawnProjectile
     ply
@@ -307,9 +307,9 @@ ActionOp_Goto:
 ; Stub_AnimScript_ExecCmdFar with A = command << 8 | operand. Not the action-script interpreter.
 Setup_RunAnimCommand:
     ldx a:setupAnimCommandActor
-    bmi @loc_C2396C
+    bmi @done
     jsl Stub_AnimScript_ExecCmdFar
-@loc_C2396C:
+@done:
     rts
 
 ; Prepares a spell cast by self: spellId = A low byte, clears spellSpirit and spellTargets, and sets
@@ -343,7 +343,7 @@ SetupObj_SetSpellTargets:
     rep #$20
     stz z:<(setupTemp+10)
     stz z:<(setupTemp+12)
-@loc_C239A1:
+@nextCharacter:
     lda z:<(setupTemp+12)
     xba
     asl a
@@ -352,10 +352,10 @@ SetupObj_SetSpellTargets:
     lda a:Actor::slotState,y
     and #$00FF
     cmp #$0001
-    bne @loc_C239D0
+    bne @skipCharacter
     lda a:Actor::status,y
     bit #$8000
-    bne @loc_C239D0
+    bne @skipCharacter
     lda z:<setupCurObject
     clc
     adc z:<(setupTemp+10)
@@ -369,16 +369,16 @@ SetupObj_SetSpellTargets:
     .a16
     inc z:<(setupTemp+10)
     ldx z:<setupCurObject
-@loc_C239D0:
+@skipCharacter:
     inc z:<(setupTemp+12)
     lda z:<(setupTemp+12)
     cmp #$0003
-    bcc @loc_C239A1
+    bcc @nextCharacter
     sep #$20
     .a8
     lda z:<(setupTemp+10)
     sta a:Actor::spellTargetCount,x
-    bra @loc_C23A3E
+    bra @done
 @objects:
     bit #$01
     bne @allObjects
@@ -388,13 +388,13 @@ SetupObj_SetSpellTargets:
     clc
     adc #$04
     sta a:Actor::spellTargets,x
-    bra @loc_C23A3E
+    bra @done
 @allObjects:
     rep #$20
     .a16
     stz z:<(setupTemp+10)
     stz z:<(setupTemp+12)
-@loc_C239FB:
+@nextObject:
     lda z:<(setupTemp+12)
     xba
     asl a
@@ -403,10 +403,10 @@ SetupObj_SetSpellTargets:
     lda a:Actor::slotState,y
     and #$00FF
     cmp #$0001
-    bne @loc_C23A2C
+    bne @skipObject
     lda a:Actor::status,y
     bit #$8000
-    bne @loc_C23A2C
+    bne @skipObject
     lda z:<setupCurObject
     clc
     adc z:<(setupTemp+10)
@@ -421,17 +421,17 @@ SetupObj_SetSpellTargets:
     .a16
     inc z:<(setupTemp+10)
     ldx z:<setupCurObject
-@loc_C23A2C:
+@skipObject:
     inc z:<(setupTemp+12)
     lda z:<(setupTemp+12)
     cmp #$0003
-    bcc @loc_C239FB
+    bcc @nextObject
     sep #$20
     .a8
     lda z:<(setupTemp+10)
     sta a:Actor::spellTargetCount,x
-    bra @loc_C23A3E
-@loc_C23A3E:
+    bra @done
+@done:
     rep #$20
     .a16
     rts
@@ -473,21 +473,21 @@ SetupObj_TestAlignedWith:
     lda a:SetupObject::mapX,x
     sec
     sbc z:<setupScratch
-    bpl @loc_C23A85
+    bpl @dxAbs
     eor #$FFFF
     inc a
-@loc_C23A85:
+@dxAbs:
     cmp #$0010
-    bcc @loc_C23A99
+    bcc @done
     lda a:SetupObject::mapY,x
     sec
     sbc z:<(setupScratch+2)
-    bpl @loc_C23A96
+    bpl @dyAbs
     eor #$FFFF
     inc a
-@loc_C23A96:
+@dyAbs:
     cmp #$0008
-@loc_C23A99:
+@done:
     rts
 
 ; Death effects (called by SetupObj_DeathFade / DeathFadeWithCall): sprite script 0 (or $133 for a
@@ -497,14 +497,14 @@ SetupObj_StartDeathEffects:
     lda a:SetupObject::flags,x
     .a16
     bit #$0008
-    bne @loc_C23AAA
+    bne @bgFrame
     lda #$0000
     jsr SetupObj_SetAnimation
-    bra @loc_C23AB0
-@loc_C23AAA:
+    bra @spawnBurst
+@bgFrame:
     lda #$0133
     jsr SetupObj_SetAnimation
-@loc_C23AB0:
+@spawnBurst:
     lda a:SetupObject::mapX,x
     sta z:<setupScratch
     lda a:SetupObject::mapY,x
@@ -575,10 +575,10 @@ SetupBurst_Step:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$004B
-    bcc @loc_C23B36
+    bcc @running
     sec
     rts
-@loc_C23B36:
+@running:
     asl a
     asl a
     asl a
@@ -607,13 +607,13 @@ SetupBurst_Step:
     clc
     adc a:BurstParticle::posX,y
     cmp #$8000
-    bcs @loc_C23B81
+    bcs @skipParticle
     sta a:BurstParticle::posX,y
     lda a:BurstParticle::ySpeed,y
     clc
     adc a:BurstParticle::posY,y
     cmp #$4000
-    bcs @loc_C23B81
+    bcs @skipParticle
     sta a:BurstParticle::posY,y
     sep #$20
     .a8
@@ -621,7 +621,7 @@ SetupBurst_Step:
     rep #$20
     .a16
     jsr SetupBurst_PlotParticle
-@loc_C23B81:
+@skipParticle:
     lda z:<setupTemp
     clc
     adc #$0008
@@ -739,12 +739,12 @@ SetupBurst_PlotParticle:
     sta z:<(setupScratch+4)
     lda z:<setupTemp
     bit #$08
-    beq @loc_C23C55
+    beq @plane1
     ldy #$00
     lda z:<(setupScratch+4)
     ora (<setupCallVector),y
     sta (<setupCallVector),y
-@loc_C23C55:
+@plane1:
     ldy #$01
     lda z:<(setupScratch+4)
     ora (<setupCallVector),y
@@ -789,7 +789,7 @@ SetupCanvas_Clear:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0054
-    bcs @loc_C23CA9
+    bcs @finished
     phb
     sep #$20
     .a8
@@ -800,15 +800,15 @@ SetupCanvas_Clear:
     .a16
     .i16
     ldx #$1FFE
-@loc_C23C9F:
+@clearLoop:
     stz a:.loword(setupGfxBuffer),x
     dex
     dex
-    bpl @loc_C23C9F
+    bpl @clearLoop
     plb
     clc
     rts
-@loc_C23CA9:
+@finished:
     sec
     rts
 
@@ -857,14 +857,14 @@ SetupObj_MarkHitOnTarget:
 ; struckMask, records the hit for the parent (its struckMask, the character's pendingHits). Carry set then.
 SetupObj_RegisterHitForParent:
     jsr SetupObj_FindStruckCharacter
-    bcc @loc_C23D30
+    bcc @noHit
     ldy a:SetupObject::params,x
     sep #$20
     .a8
     ldx z:<(setupTemp+10)
     lda f:SetupObj_BitMasks,x
     and a:Actor::struckMask,y
-    bne @loc_C23D30
+    bne @noHit
     lda f:SetupObj_BitMasks,x
     ora a:Actor::struckMask,y
     sta a:Actor::struckMask,y
@@ -893,7 +893,7 @@ SetupObj_RegisterHitForParent:
     ldx z:<setupCurObject
     sec
     rts
-@loc_C23D30:
+@noHit:
     rep #$20
     clc
     rts
@@ -902,12 +902,12 @@ SetupObj_RegisterHitForParent:
 ; once, then (C0:00A2, an RTL) nothing. Never frees itself; Setup_RunPhase2 clears these records.
 DialogueAnchor_Update:
     lda a:SetupObject::state,x
-    bne @loc_C23D42
+    bne @bound
     inc a:SetupObject::state,x
     jsl Jump_Dialogue_BindWindowObjectFar
     clc
     rts
-@loc_C23D42:
+@bound:
     jsl Jump_Ui_NoOp
     clc
     rts
@@ -916,12 +916,12 @@ DialogueAnchor_Update:
 Mantis_Init:
     jsr SetupObj_SelectFrameBankC7
     lda a:SetupObject::spawnParam,x
-    bne @loc_C23D59
+    bne @done
     .i16
     ldx #.loword(MantisProp_Update)
     ldy #$2901
     jsr SetupObj_Allocate
-@loc_C23D59:
+@done:
     rts
 
 ; Mantis idleRoutine: aims (dir 8); near (distance class < 2) and on a 1-in-3 chance list $D0AA (2/3) or
@@ -932,19 +932,19 @@ Mantis_ChooseIdleList:
     jsr SetupObj_GetTargetDistanceClass
     .a16
     cmp #$0002
-    bcs @loc_C23D80
+    bcs @walkList
     lda #$0002
     jsr SetupRng_Range
-    bne @loc_C23D80
+    bne @walkList
     lda #$0002
     jsr SetupRng_Range
-    beq @loc_C23D7C
+    beq @rareList
     lda #.loword(ScriptedObj_Data+42)
     rts
-@loc_C23D7C:
+@rareList:
     lda #.loword(ScriptedObj_Data+30)
     rts
-@loc_C23D80:
+@walkList:
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
@@ -972,31 +972,31 @@ Mantis_ChooseAttackAnt:
     lda a:BossObject::targetDir,x
     .a16
     cmp #$0006
-    bne @loc_C23DA7
+    bne @canAttack
     sec
     rts
-@loc_C23DA7:
+@canAttack:
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistanceClass
     cmp #$0004
-    bcc @loc_C23DC4
+    bcc @notFar
     lda #$0002
     jsr SetupRng_Range
-    beq @loc_C23DBF
+    beq @farListB
     lda #.loword(ScriptedObj_Data+58)
     clc
     rts
-@loc_C23DBF:
+@farListB:
     lda #.loword(ScriptedObj_Data+61)
     clc
     rts
-@loc_C23DC4:
+@notFar:
     cmp #$0003
-    bcc @loc_C23DCE
+    bcc @nearTarget
     lda #.loword(ScriptedObj_Data+63)
     clc
     rts
-@loc_C23DCE:
+@nearTarget:
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
@@ -1013,14 +1013,14 @@ Mantis_ChooseAttackMetal:
     jsr SetupObj_GetTargetDistanceClass
     .a16
     cmp #$0003
-    bcc @loc_C23E06
+    bcc @notFar
     lda #$0002
     jsr SetupRng_Range
-    beq @loc_C23DF8
+    beq @farRandomList
     lda #.loword(ScriptedObj_Data+58)
     clc
     rts
-@loc_C23DF8:
+@farRandomList:
     lda #$0001
     jsr SetupRng_Range
     asl a
@@ -1028,9 +1028,9 @@ Mantis_ChooseAttackMetal:
     lda f:ScriptedObj_ConstPool+32,x
     clc
     rts
-@loc_C23E06:
+@notFar:
     cmp #$0002
-    bcc @loc_C23E19
+    bcc @nearTarget
     lda #$0001
     jsr SetupRng_Range
     asl a
@@ -1038,7 +1038,7 @@ Mantis_ChooseAttackMetal:
     lda f:ScriptedObj_ConstPool+36,x
     clc
     rts
-@loc_C23E19:
+@nearTarget:
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
@@ -1087,9 +1087,9 @@ MantisProp_WaitTimer:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0010
-    bcc @loc_C23E67
+    bcc @done
     inc a:SetupObject::state,x
-@loc_C23E67:
+@done:
     clc
     rts
 
@@ -1131,7 +1131,7 @@ Mantis_SpawnHomingShot:
     ldy #$2801
     ldx #.loword(HomingShot_Update)
     jsr SetupObj_Allocate
-    bcs @loc_C23ED3
+    bcs @done
     lda z:<setupScratch
     sec
     .a16
@@ -1149,7 +1149,7 @@ Mantis_SpawnHomingShot:
     sta a:BossObject::targetSlot,x
     lda z:<(setupScratch+10)
     sta a:SetupObject::params,x
-@loc_C23ED3:
+@done:
     ldx z:<setupCurObject
     rts
 
@@ -1200,7 +1200,7 @@ HomingShot_Home:
     lda a:SetupObject::params+2,x
     .a16
     cmp #$0003
-    bcs @loc_C23F3F
+    bcs @testDone
     stz a:SetupObject::params+2,x
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetDirection8ToTarget
@@ -1213,13 +1213,13 @@ HomingShot_Home:
     lda #$E048
     sta z:<setupCallVector
     jsr SetupObj_AccelerateInDirection
-@loc_C23F3F:
+@testDone:
     lda a:SetupObject::mapY,x
     sta a:Actor::screenY,x
     jsr SetupObj_TestShotDone
-    bcs @loc_C23F4B
+    bcs @shotDone
     rts
-@loc_C23F4B:
+@shotDone:
     rts
 
 ; Action handler: mapX += xSpeed, mapY += ySpeed, then SetupObj_TestMapCollision (carry = blocked).
@@ -1241,13 +1241,13 @@ SetupObj_TestShotDone:
     lda a:SetupObject::params,x
     tax
     lda a:Actor::status,x
-    bmi @loc_C23F76
+    bmi @shotDone
     jsr SetupObj_RegisterHitForParent
-    bcs @loc_C23F76
+    bcs @shotDone
     ldx z:<setupCurObject
     clc
     rts
-@loc_C23F76:
+@shotDone:
     sec
     rts
 
@@ -1274,9 +1274,9 @@ Kilroy_ChooseIdleList:
     jsr SetupObj_GetDirection4ToTarget
     sta a:BossObject::targetDir,x
     lda a:BossObject::mode,x
-    bne @loc_C23FA7
+    bne @pickList
     jsr Kilroy_CheckHalfHp
-@loc_C23FA7:
+@pickList:
     lda a:BossObject::targetDir,x
     asl a
     clc
@@ -1290,21 +1290,21 @@ Kilroy_CheckHalfHp:
     lda a:Actor::hpMax,x
     lsr a
     cmp a:Actor::hp,x
-    bcc @loc_C23FD8
+    bcc @done
     .a16
     lda #$0008
     sta a:BossObject::mode,x
     lda a:SetupObject::spawnParam,x
-    bne @loc_C23FD1
+    bne @spawnParamSet
     lda #$0020
     sta a:SetupObject::z,x
-    bra @loc_C23FD7
-@loc_C23FD1:
+    bra @halfHp
+@spawnParamSet:
     lda #$0020
     sta a:SetupObject::z,x
-@loc_C23FD7:
+@halfHp:
     sec
-@loc_C23FD8:
+@done:
     rts
 
 ; Kilroy decideRoutine: far (distance >= 4): list $D25C ($D270 at half HP) on a 1-in-256 chance, else carry
@@ -1322,11 +1322,11 @@ Kilroy_ChooseAttack:
     bcc @nearTarget
     lda #$0000
     jsr SetupRng_Range
-    bne @loc_C23FFE
+    bne @noAttack
     lda #.loword(ScriptedObj_Data+476)
     clc
     rts
-@loc_C23FFE:
+@noAttack:
     sec
     rts
 @nearTarget:
@@ -1334,23 +1334,23 @@ Kilroy_ChooseAttack:
     jsr SetupRng_Range
     ldx z:<setupCurObject
     and #$00FF
-    bne @loc_C24018
+    bne @notFirstList
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+120,x
     clc
     rts
-@loc_C24018:
+@notFirstList:
     cmp #$0001
-    bne @loc_C24028
+    bne @thirdList
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+128,x
     clc
     rts
-@loc_C24028:
+@thirdList:
     lda a:BossObject::targetDir,x
     asl a
     tax
@@ -1362,38 +1362,38 @@ Kilroy_ChooseAttack:
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistance16
     cmp #$0004
-    bcc @loc_C24050
+    bcc @nearTargetHalfHp
     lda #$0000
     jsr SetupRng_Range
-    bne @loc_C2404E
+    bne @noAttackHalfHp
     lda #.loword(ScriptedObj_Data+496)
     clc
     rts
-@loc_C2404E:
+@noAttackHalfHp:
     sec
     rts
-@loc_C24050:
+@nearTargetHalfHp:
     lda #$0002
     jsr SetupRng_Range
     ldx z:<setupCurObject
     and #$00FF
-    bne @loc_C24068
+    bne @notFirstListHalfHp
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+144,x
     clc
     rts
-@loc_C24068:
+@notFirstListHalfHp:
     cmp #$0001
-    bne @loc_C24078
+    bne @thirdListHalfHp
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+152,x
     clc
     rts
-@loc_C24078:
+@thirdListHalfHp:
     lda a:BossObject::targetDir,x
     asl a
     tax
@@ -1404,11 +1404,11 @@ Kilroy_ChooseAttack:
 ; Kilroy hitRoutine: list $D226, or $D228 at half HP.
 Kilroy_ChooseHitList:
     lda a:BossObject::mode,x
-    bne @loc_C2408C
+    bne @halfHp
     .a16
     lda #.loword(ScriptedObj_Data+422)
     rts
-@loc_C2408C:
+@halfHp:
     lda #.loword(ScriptedObj_Data+424)
     rts
 
@@ -1454,45 +1454,45 @@ KilroyTop_MatchAction:
     lda a:SetupObject::state,y
     .a16
     cmp #$0006
-    bcc @loc_C240D2
+    bcc @parentAlive
     sec
     rts
-@loc_C240D2:
+@parentAlive:
     lda a:BossObject::currentAction,y
     sta z:<(setupScratch+8)
     lda a:BossObject::targetDir,y
     sta z:<(setupScratch+10)
     lda z:<(setupScratch+8)
     cmp a:SetupObject::params+2,x
-    bne @loc_C240EA
+    bne @actionChanged
     lda z:<(setupScratch+10)
     cmp a:BossObject::targetDir,x
-    beq @loc_C24141
-@loc_C240EA:
+    beq @done
+@actionChanged:
     lda z:<(setupScratch+8)
     sta a:SetupObject::params+2,x
     lda z:<(setupScratch+10)
     sta a:BossObject::targetDir,x
     lda a:SetupObject::spawnParam,y
-    bne @loc_C24103
+    bne @spawnParamSet
     lda a:SetupObject::params+2,x
     tax
     lda f:ScriptedObj_ConstPool+168,x
-    bra @loc_C2410B
-@loc_C24103:
+    bra @applyAnim
+@spawnParamSet:
     lda a:SetupObject::params+2,x
     tax
     lda f:ScriptedObj_ConstPool+208,x
-@loc_C2410B:
+@applyAnim:
     and #$00FF
-    beq @loc_C24141
+    beq @done
     cmp #$00FF
-    bne @loc_C2411C
+    bne @setAnim
     ldx z:<setupCurObject
     stz a:Actor::slotState,x
     clc
     rts
-@loc_C2411C:
+@setAnim:
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
     lda a:SetupObject::params+2,x
@@ -1507,7 +1507,7 @@ KilroyTop_MatchAction:
     sta a:SetupObject::flags,x
     lda #$0001
     sta a:Actor::slotState,x
-@loc_C24141:
+@done:
     clc
     rts
 
@@ -1551,7 +1551,7 @@ ColorRotateTask_Rotate:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0001
-    bne @loc_C2419E
+    bne @done
     lda a:spritePaletteShadow+216
     sta z:<setupScratch
     lda a:spritePaletteShadow+222
@@ -1564,7 +1564,7 @@ ColorRotateTask_Rotate:
     sta a:spritePaletteShadow+218
     ldx z:<setupCurObject
     stz a:SetupObject::stateTimer,x
-@loc_C2419E:
+@done:
     clc
     rts
 
@@ -1595,7 +1595,7 @@ BlinkTask_FadeFirst:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0006
-    bne @loc_C241D6
+    bne @done
     lda #$0003
     .i16
     ldx #$0015
@@ -1604,7 +1604,7 @@ BlinkTask_FadeFirst:
     ldx z:<setupCurObject
     inc a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
-@loc_C241D6:
+@done:
     clc
     rts
 
@@ -1614,7 +1614,7 @@ BlinkTask_FadeSecond:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0006
-    bne @loc_C241F6
+    bne @done
     lda #$0003
     .i16
     ldx #$0012
@@ -1623,7 +1623,7 @@ BlinkTask_FadeSecond:
     ldx z:<setupCurObject
     dec a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
-@loc_C241F6:
+@done:
     clc
     rts
 
@@ -1649,9 +1649,9 @@ KettleKin_ChooseIdleList:
     jsr SetupObj_GetDirection4ToTarget
     sta a:BossObject::targetDir,x
     lda a:BossObject::mode,x
-    bne @loc_C24227
+    bne @pickList
     jsr Kilroy_CheckHalfHp
-@loc_C24227:
+@pickList:
     lda a:BossObject::targetDir,x
     asl a
     clc
@@ -1664,86 +1664,86 @@ KettleKin_ChooseIdleList:
 ; DC:E146 / DC:E14E [targetDir] or $D4B5 (DC:E156 / E15E or $D4CD at half HP).
 KettleKin_ChooseAttack:
     lda a:BossObject::mode,x
-    bne @loc_C24289
+    bne @halfHp
     jsr Kilroy_CheckHalfHp
-    bcs @loc_C24289
+    bcs @halfHp
     jsr SetupObj_TargetNearestDir4
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistance16
     .a16
     cmp #$0004
-    bcc @loc_C2425C
+    bcc @nearTarget
     lda #$0000
     jsr SetupRng_Range
-    bne @loc_C2425A
+    bne @noAttack
     lda #.loword(ScriptedObj_Data_b+98)
     clc
     rts
-@loc_C2425A:
+@noAttack:
     sec
     rts
-@loc_C2425C:
+@nearTarget:
     lda #$0002
     jsr SetupRng_Range
     ldx z:<setupCurObject
     and #$00FF
-    bne @loc_C24274
+    bne @notFirstList
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+326,x
     clc
     rts
-@loc_C24274:
+@notFirstList:
     cmp #$0001
-    bne @loc_C24284
+    bne @thirdList
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+334,x
     clc
     rts
-@loc_C24284:
+@thirdList:
     lda #.loword(ScriptedObj_Data_b+100)
     clc
     rts
-@loc_C24289:
+@halfHp:
     jsr SetupObj_TargetNearestDir4
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistance16
     cmp #$0004
-    bcc @loc_C242A6
+    bcc @nearTargetHalfHp
     lda #$0000
     jsr SetupRng_Range
-    bne @loc_C242A4
+    bne @noAttackHalfHp
     lda #.loword(ScriptedObj_Data_b+122)
     clc
     rts
-@loc_C242A4:
+@noAttackHalfHp:
     sec
     rts
-@loc_C242A6:
+@nearTargetHalfHp:
     lda #$0002
     jsr SetupRng_Range
     ldx z:<setupCurObject
     and #$00FF
-    bne @loc_C242BE
+    bne @notFirstListHalfHp
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+342,x
     clc
     rts
-@loc_C242BE:
+@notFirstListHalfHp:
     cmp #$0001
-    bne @loc_C242CE
+    bne @thirdListHalfHp
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+350,x
     clc
     rts
-@loc_C242CE:
+@thirdListHalfHp:
     lda #.loword(ScriptedObj_Data_b+124)
     clc
     rts
@@ -1751,11 +1751,11 @@ KettleKin_ChooseAttack:
 ; Kettle Kin hitRoutine: $D46D, or $D46F at half HP.
 KettleKin_ChooseHitList:
     lda a:BossObject::mode,x
-    bne @loc_C242DC
+    bne @halfHp
     .a16
     lda #.loword(ScriptedObj_Data_b+28)
     rts
-@loc_C242DC:
+@halfHp:
     lda #.loword(ScriptedObj_Data_b+30)
     rts
 
@@ -1780,25 +1780,25 @@ Minotaur_ChooseIdleList:
     jsr SetupObj_GetTargetDistanceClass
     .a16
     cmp #$0002
-    bcs @loc_C24318
+    bcs @farTarget
     lda #$0002
     jsr SetupRng_Range
     ldx z:<setupCurObject
     and #$00FF
-    beq @loc_C24324
+    beq @nearOtherList
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+358,x
     rts
-@loc_C24318:
+@farTarget:
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+374,x
     rts
-@loc_C24324:
+@nearOtherList:
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
@@ -1811,12 +1811,12 @@ Minotaur_CheckHalfHp:
     lda a:Actor::hpMax,x
     lsr a
     cmp a:Actor::hp,x
-    bcc @loc_C24340
+    bcc @done
     .a16
     lda #$0008
     sta a:BossObject::mode,x
     sec
-@loc_C24340:
+@done:
     rts
 
 ; Minotaur decideRoutine: on reaching half HP DC:E17E[spawnParam]; else by distance class and chance one of
@@ -1824,16 +1824,16 @@ Minotaur_CheckHalfHp:
 ; 1-in-17 chance, $D6A3 / $D6A5 / $D6C8, else carry set (idle list).
 Minotaur_ChooseAttack:
     lda a:BossObject::mode,x
-    bne @loc_C24356
+    bne @notNewlyHalfHp
     jsr Minotaur_CheckHalfHp
-    bcc @loc_C24356
+    bcc @notNewlyHalfHp
     lda a:SetupObject::spawnParam,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+382,x
     clc
     rts
-@loc_C24356:
+@notNewlyHalfHp:
     lda a:SetupObject::spawnParam,x
     asl a
     asl a
@@ -1851,10 +1851,10 @@ Minotaur_ChooseAttack:
     jsr SetupObj_GetTargetDistanceClass
     .a16
     cmp #$0001
-    bcs @loc_C2439F
+    bcs @notClosest
     lda #$0001
     jsr SetupRng_Range
-    bne @loc_C2439F
+    bne @notClosest
     lda #$0001
     jsr SetupRng_Range
     asl a
@@ -1869,12 +1869,12 @@ Minotaur_ChooseAttack:
     lda f:ScriptedObj_ConstPool+386,x
     clc
     rts
-@loc_C2439F:
+@notClosest:
     cmp #$0002
-    bcs @loc_C243CE
+    bcs @farTarget
     lda #$0001
     jsr SetupRng_Range
-    beq @loc_C243BD
+    beq @otherMiddleList
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
@@ -1884,7 +1884,7 @@ Minotaur_ChooseAttack:
     lda f:ScriptedObj_ConstPool+394,x
     clc
     rts
-@loc_C243BD:
+@otherMiddleList:
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
@@ -1894,10 +1894,10 @@ Minotaur_ChooseAttack:
     lda f:ScriptedObj_ConstPool+426,x
     clc
     rts
-@loc_C243CE:
+@farTarget:
     lda a:BossObject::targetSlot,x
     jsr SetupObj_TestAlignedWith
-    bcs @loc_C243E9
+    bcs @tryRareList
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
@@ -1905,31 +1905,31 @@ Minotaur_ChooseAttack:
     adc a:setupWorkA
     tax
     lda f:ScriptedObj_ConstPool+458,x
-    beq @loc_C243E9
+    beq @tryRareList
     clc
     rts
-@loc_C243E9:
+@tryRareList:
     lda #$0010
     jsr SetupRng_Range
-    bne @loc_C2440F
+    bne @noAttack
     lda #$0002
     jsr SetupRng_Range
-    bne @loc_C243FE
+    bne @notRareA
     lda #.loword(ScriptedObj_Data_b+594)
     clc
     rts
-@loc_C243FE:
+@notRareA:
     ldx z:<setupCurObject
     lda a:SetupObject::spawnParam,x
-    bne @loc_C2440A
+    bne @spawnParamSet
     lda #.loword(ScriptedObj_Data_b+596)
     clc
     rts
-@loc_C2440A:
+@spawnParamSet:
     lda #.loword(ScriptedObj_Data_b+631)
     clc
     rts
-@loc_C2440F:
+@noAttack:
     sec
     rts
 
@@ -1945,29 +1945,29 @@ Minotaur_OnDeath:
 ; target is closer than 5 (SetupObj_GetTargetDistance16).
 SetupObj_EndWhenNearOrTimeout:
     lda a:SetupObject::spawnParam,x
-    beq @loc_C24433
+    beq @done
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0018
-    bcc @loc_C24435
+    bcc @notDone
     cmp #$003C
-    bcs @loc_C24433
+    bcs @done
     jsr SetupObj_TargetNearestDir4
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistance16
     cmp #$0005
-    bcs @loc_C24435
-@loc_C24433:
+    bcs @notDone
+@done:
     sec
     rts
-@loc_C24435:
+@notDone:
     clc
     rts
 
 ; For spawnParam 1: paletteRowIds 13/14 = $1C/$1D and palette tasks fading rows 13 and 14 to them (16 steps).
 SetupObj_FadeToGlowPalettes:
     lda a:SetupObject::spawnParam,x
-    beq @loc_C24466
+    beq @done
     sep #$20
     .a8
     .i16
@@ -1987,19 +1987,19 @@ SetupObj_FadeToGlowPalettes:
     ldy #$000E
     lda #$0010
     jsr SetupObj_SpawnPaletteTask
-@loc_C24466:
+@done:
     rts
 
 ; Action end test: done at once for spawnParam 0, else after 16 frames.
 SetupObj_EndAfterGlow:
     lda a:SetupObject::spawnParam,x
-    beq @loc_C24475
+    beq @done
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0010
-    bcs @loc_C24475
+    bcs @done
     rts
-@loc_C24475:
+@done:
     sec
     rts
 
@@ -2099,7 +2099,7 @@ Tropicallo_Start:
 Tropicallo_WaitAppear:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
-    bne @loc_C24533
+    bne @done
     .a16
     lda #$0002
     sta a:SetupObject::state,x
@@ -2108,13 +2108,14 @@ Tropicallo_WaitAppear:
     stz a:SetupObject::stateTimer,x
     stz a:SetupObject::params+2,x
     stz a:SetupObject::actionTable,x
-@loc_C24533:
+@done:
     clc
     rts
 
 ; Spawns an object with handler C2:50BA (object_3, flags $2000) carrying self's spawnParam, params+4 = self.
-; No reference found (no static caller, its address is not in the bank $C2 data); purpose of the child unknown.
-sub_C24535:
+; The child is the palette blinker TropicalloBlink_Update. No reference found (no static caller, its
+; address is not in the bank $C2 data).
+Tropicallo_SpawnBlink:
     lda a:SetupObject::spawnParam,x
     sta z:<setupScratch
     .i16
@@ -2134,9 +2135,9 @@ Tropicallo_Ready:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$000C
-    bcc @loc_C24594
+    bcc @done
     lda a:SetupObject::params+2,x
-    beq @loc_C2458B
+    beq @noFlag
     jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
     sta a:BossObject::targetSlot,x
@@ -2154,12 +2155,12 @@ Tropicallo_Ready:
     sta a:SetupObject::state,x
     lda #$0072
     jsr SetupObj_SetAnimation
-    bra @loc_C24594
-@loc_C2458B:
+    bra @done
+@noFlag:
     lda #$0003
     sta a:SetupObject::state,x
     stz a:SetupObject::params+10,x
-@loc_C24594:
+@done:
     clc
     rts
 
@@ -2168,18 +2169,18 @@ Tropicallo_Ready:
 Tropicallo_SpawnBramblers:
     ldx z:<setupCurObject
     lda a:SetupObject::spawnParam,x
-    bne @loc_C245AD
+    bne @trySpawn
     lda a:SetupObject::params,x
     .a16
     cmp #$0002
-    bcc @loc_C245AD
+    bcc @trySpawn
     lda #$0001
     sta a:SetupObject::params+14,x
-    bra @loc_C24615
-@loc_C245AD:
+    bra @finish
+@trySpawn:
     lda a:.loword(entityListCount)
     bit #$0001
-    bne @loc_C245E0
+    bne @trySlot5
     lda #$0000
     jsr Tropicallo_GetBramblerSpot
     inc a:SetupObject::params,x
@@ -2197,10 +2198,10 @@ Tropicallo_SpawnBramblers:
     lda #$0001
     sta a:Actor::hp,x
     tax
-@loc_C245E0:
+@trySlot5:
     lda a:.loword(actors+$A00+Actor::slotState)
     bit #$0001
-    bne @loc_C24615
+    bne @finish
     lda #$0004
     jsr Tropicallo_GetBramblerSpot
     inc a:SetupObject::params,x
@@ -2217,7 +2218,7 @@ Tropicallo_SpawnBramblers:
     sta a:SetupObject::params,x
     lda #$0001
     sta a:Actor::hp,x
-@loc_C24615:
+@finish:
     ldx z:<setupCurObject
     lda #$0002
     sta a:SetupObject::state,x
@@ -2252,7 +2253,7 @@ Tropicallo_BramblerSpots:
 Tropicallo_StartThrow:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
-    bne @loc_C24680
+    bne @done
     inc a:SetupObject::state,x
     sep #$20
     .a8
@@ -2269,7 +2270,7 @@ Tropicallo_StartThrow:
     sta a:SetupObject::params+4,x
     lda #$D000
     sta a:SetupObject::params+6,x
-@loc_C24680:
+@done:
     clc
     rts
 
@@ -2277,11 +2278,11 @@ Tropicallo_StartThrow:
 Tropicallo_ExtendPieces:
     ldx z:<setupCurObject
     jsr Tropicallo_TestHit
-    bcs @loc_C246B2
+    bcs @done
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0006
-    bne @loc_C246AF
+    bne @movePieces
     lda #$000C
     sta a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
@@ -2297,9 +2298,9 @@ Tropicallo_ExtendPieces:
     .a16
     clc
     rts
-@loc_C246AF:
+@movePieces:
     jsr Tropicallo_MovePiecesOut
-@loc_C246B2:
+@done:
     clc
     rts
 
@@ -2337,11 +2338,11 @@ Tropicallo_MovePiecesOut:
 Tropicallo_ReleaseShot:
     ldx z:<setupCurObject
     jsr Tropicallo_TestDead
-    bcs @loc_C24717
+    bcs @exit
     lda a:SetupObject::animDelay,x
-    bne @loc_C2473A
+    bne @checkRelease
     lda a:SetupObject::params+14,x
-    beq @loc_C24719
+    beq @throwDone
     .a16
     lda #$000C
     sta a:SetupObject::state,x
@@ -2355,18 +2356,18 @@ Tropicallo_ReleaseShot:
     sta a:.loword(setupPieceLists+19),y
     rep #$20
     .a16
-@loc_C24717:
+@exit:
     clc
     rts
-@loc_C24719:
+@throwDone:
     lda #$000C
     sta a:SetupObject::state,x
     sep #$20
     .a8
     lda a:SetupObject::actionTable,x
-    beq @loc_C24729
+    beq @resetPieces
     inc a:SetupObject::state,x
-@loc_C24729:
+@resetPieces:
     lda #$C1
     sta a:.loword(setupPieceLists+18),y
     lda #$DE
@@ -2375,10 +2376,10 @@ Tropicallo_ReleaseShot:
     sta a:.loword(setupPieceLists+19),y
     rep #$20
     .a16
-@loc_C2473A:
+@checkRelease:
     lda a:SetupObject::stateTimer,x
     cmp #$0003
-    bne @loc_C2478D
+    bne @done
     ldx z:<setupCurObject
     lda #$001C
     clc
@@ -2397,7 +2398,7 @@ Tropicallo_ReleaseShot:
     ldy #$A801
     ldx #.loword(TropicalloShot_Update)
     jsr SetupObj_Allocate
-    bcs @loc_C2478D
+    bcs @done
     lda z:<setupScratch
     sta a:SetupObject::mapX,x
     lda z:<(setupScratch+2)
@@ -2409,7 +2410,7 @@ Tropicallo_ReleaseShot:
     lda #$003D
     ldx #$000F
     jsr Setup_PlaySfx
-@loc_C2478D:
+@done:
     clc
     rts
 
@@ -2430,12 +2431,12 @@ Tropicallo_RaisePieces:
     .a16
     lda a:.loword(setupPieceLists+17),y
     cmp #$D800
-    bcc @loc_C247BB
+    bcc @done
     lda #$0008
     sta a:SetupObject::state,x
     lda #$0073
     jsr SetupObj_SetAnimation
-@loc_C247BB:
+@done:
     clc
     rts
 
@@ -2443,13 +2444,13 @@ Tropicallo_RaisePieces:
 Tropicallo_EndThrow:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
-    bne @loc_C247D0
+    bne @done
     .a16
     lda #$000B
     sta a:SetupObject::state,x
     stz a:SetupObject::sizeIndex,x
     stz a:SetupObject::stateTimer,x
-@loc_C247D0:
+@done:
     clc
     rts
 
@@ -2457,11 +2458,11 @@ Tropicallo_EndThrow:
 Tropicallo_CirclePiecesThenCast:
     ldx z:<setupCurObject
     jsr Tropicallo_TestDead
-    bcs @loc_C24810
+    bcs @done
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0018
-    bcc @loc_C2480D
+    bcc @circle
     jsr Tropicallo_CastSpell
     ldx z:<setupCurObject
     lda #$000C
@@ -2483,9 +2484,9 @@ Tropicallo_CirclePiecesThenCast:
     .a16
     clc
     rts
-@loc_C2480D:
+@circle:
     jsr Tropicallo_CirclePieces
-@loc_C24810:
+@done:
     clc
     rts
 
@@ -2495,7 +2496,7 @@ Tropicallo_CastSpell:
     jsr SetupObj_GetDamageLevel
     .a16
     cmp #$0002
-    bcs @loc_C2483A
+    bcs @badlyHurt
     lda a:BossObject::targetSlot,x
     xba
     asl a
@@ -2503,19 +2504,19 @@ Tropicallo_CastSpell:
     adc #$E000
     tay
     lda a:Actor::status,y
-    bne @loc_C24832
+    bne @targetHasStatus
     lda #$0001
     jsr SetupRng_Range
     inc a
-    bra @loc_C24840
-@loc_C24832:
+    bra @pickSpell
+@targetHasStatus:
     lda #$0001
     jsr SetupRng_Range
-    bra @loc_C24840
-@loc_C2483A:
+    bra @pickSpell
+@badlyHurt:
     lda #$0002
     jsr SetupRng_Range
-@loc_C24840:
+@pickSpell:
     asl a
     tax
     lda f:Tropicallo_SpellWords,x
@@ -2523,12 +2524,12 @@ Tropicallo_CastSpell:
     jsr SetupObj_SetSpellTargets
     jsl Stub_Spell_BeginCast
     and #$00FF
-    bne @loc_C2485E
+    bne @done
     lda z:<setupCurObject
     and #$1FFF
     tax
     jsl Stub_Spell_CastFar
-@loc_C2485E:
+@done:
     rts
 
 Tropicallo_SpellWords:
@@ -2541,10 +2542,10 @@ Tropicallo_CirclePieces:
     sta z:<(setupScratch+4)
     lda a:SetupObject::flags,x
     bit #$0040
-    beq @loc_C24877
+    beq @calcCircle
     lda #$000C
     sta z:<(setupScratch+4)
-@loc_C24877:
+@calcCircle:
     lda a:SetupObject::params+4,x
     jsr Math_Sin
     sta z:<setupScratch
@@ -2587,24 +2588,24 @@ Tropicallo_CirclePieces:
     .a16
     lda a:SetupObject::stateTimer,x
     and #$0003
-    bne @loc_C248DF
+    bne @flashEvery8
     sep #$20
     .a8
     lda #$44
     sta a:.loword(setupPieceLists+19),y
     rep #$20
     .a16
-@loc_C248DF:
+@flashEvery8:
     lda a:SetupObject::stateTimer,x
     and #$0007
-    bne @loc_C248F0
+    bne @done
     sep #$20
     .a8
     lda #$44
     sta a:.loword(setupPieceLists+19),y
     rep #$20
     .a16
-@loc_C248F0:
+@done:
     rts
 
 ; State $0A: pulls the limb back; at x >= $C2 resets it, state 7 (or $0E when dead).
@@ -2613,7 +2614,7 @@ Tropicallo_PullPiecesBack:
     lda a:.loword(setupPieceLists+17),y
     .a16
     cmp #$C200
-    bcc @loc_C24927
+    bcc @movePieces
     lda #$0007
     sta a:SetupObject::state,x
     sta a:SetupObject::actionTable,x
@@ -2629,13 +2630,13 @@ Tropicallo_PullPiecesBack:
     rep #$20
     .a16
     lda a:Actor::status,x
-    bpl @loc_C24925
+    bpl @done
     lda #$000E
     sta a:SetupObject::state,x
-@loc_C24925:
+@done:
     clc
     rts
-@loc_C24927:
+@movePieces:
     jsr Tropicallo_MovePiecesFast
     clc
     rts
@@ -2680,7 +2681,7 @@ Tropicallo_TestDead:
 Tropicallo_TestHit:
     jsr sub_C2051C
     jsr SetupObj_TakeHitReaction
-    bcc loc_C249AE
+    bcc Tropicallo_TestHitDone
 
 ; Starts the knock-back: state $0A, limb speeds and position reset, attribute $80. Carry set.
 Tropicallo_StartKnockback:
@@ -2710,7 +2711,7 @@ Tropicallo_StartKnockback:
     .a16
     sec
 
-loc_C249AE:
+Tropicallo_TestHitDone:
     rts
 
 ; State $0B: after 24 frames reappears: state 1, sprite script $74, position from Tropicallo_ReappearSpots.
@@ -2719,7 +2720,7 @@ Tropicallo_Reappear:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0018
-    bne @loc_C249F1
+    bne @done
     lda #$0001
     sta a:SetupObject::state,x
     lda #$0074
@@ -2745,7 +2746,7 @@ Tropicallo_Reappear:
     sta a:SetupObject::mapX,x
     lda z:<(setupScratch+2)
     sta a:SetupObject::mapY,x
-@loc_C249F1:
+@done:
     clc
     rts
 
@@ -2763,10 +2764,10 @@ Tropicallo_ReappearSpots:
 Tropicallo_Idle:
     ldx z:<setupCurObject
     jsr Tropicallo_TestHit
-    bcs @loc_C24AD4
+    bcs @done
     lda a:SetupObject::frameCounter,x
     cmp a:BossObject::thinkDelay,x
-    bcc @loc_C24AD4
+    bcc @done
     jsr ScriptedObj_SetThinkDelay
     stz a:SetupObject::frameCounter,x
     stz a:SetupObject::stateTimer,x
@@ -2774,16 +2775,16 @@ Tropicallo_Idle:
     ldx z:<setupCurObject
     sta a:BossObject::targetSlot,x
     lda a:SetupObject::spawnParam,x
-    beq @loc_C24AC6
+    beq @startThrow
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistance16
     ldx z:<setupCurObject
     .a16
     cmp #$0006
-    bcc @loc_C24AC6
+    bcc @startThrow
     lda #$0002
     jsr SetupRng_Range
-    bne @loc_C24AC6
+    bne @startThrow
     ldx z:<setupCurObject
     lda #$0009
     sta a:SetupObject::state,x
@@ -2804,13 +2805,13 @@ Tropicallo_Idle:
     .a16
     clc
     rts
-@loc_C24AC6:
+@startThrow:
     ldx z:<setupCurObject
     lda #$0006
     sta a:SetupObject::state,x
     lda #$0076
     jsr SetupObj_SetAnimation
-@loc_C24AD4:
+@done:
     clc
     rts
 
@@ -2818,13 +2819,13 @@ Tropicallo_Idle:
 Tropicallo_WaitForPieces:
     ldx z:<setupCurObject
     jsr Tropicallo_TestHit
-    bcs @loc_C24AE8
+    bcs @done
     lda a:SetupObject::params+8,x
-    beq @loc_C24AE8
+    beq @done
     .a16
     lda #$0007
     sta a:SetupObject::state,x
-@loc_C24AE8:
+@done:
     clc
     rts
 
@@ -2832,12 +2833,12 @@ Tropicallo_WaitForPieces:
 Tropicallo_FinishDeath:
     ldx z:<setupCurObject
     jsr SetupObj_DeathFade
-    bcc @loc_C24AFA
+    bcc @done
     ldx z:<setupCurObject
     lda a:SetupObject::defeatEvent,x
     jsr SetupObj_TriggerEvent
     sec
-@loc_C24AFA:
+@done:
     rts
 
 ; Handler of a Brambler (spawned by Tropicallo): counts the parent's params+$0C up (alive signal), Y = piece
@@ -2917,7 +2918,7 @@ Brambler_StartVine:
     inc a:SetupObject::params+12,x
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
-    bne @loc_C24BC3
+    bne @done
     .a16
     lda #$0004
     sta a:SetupObject::state,x
@@ -2938,7 +2939,7 @@ Brambler_StartVine:
     ldx z:<setupCurObject
     sta a:BossObject::targetSlot,x
     stz a:Actor::pendingHits,x
-@loc_C24BC3:
+@done:
     clc
     rts
 
@@ -2950,7 +2951,7 @@ Brambler_EndAttack:
     inc a:SetupObject::params+12,x
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
-    bne @loc_C24BEA
+    bne @done
     inc a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
     stz a:SetupObject::xSpeed,x
@@ -2959,7 +2960,7 @@ Brambler_EndAttack:
     lda #$0000
     jsr SetupObj_SetAnimation
     stz a:SetupObject::sizeIndex,x
-@loc_C24BEA:
+@done:
     clc
     rts
 
@@ -2974,7 +2975,7 @@ Brambler_WaitEmerge:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0024
-    bcc @loc_C24C0B
+    bcc @waiting
     lda #$0001
     sta a:SetupObject::state,x
     lda #$0077
@@ -2982,7 +2983,7 @@ Brambler_WaitEmerge:
     stz a:SetupObject::stateTimer,x
     clc
     rts
-@loc_C24C0B:
+@waiting:
     clc
     rts
 
@@ -2994,20 +2995,20 @@ Brambler_GrowVine:
     inc a:SetupObject::params+12,x
     ldx z:<setupCurObject
     jsr Brambler_TestHit
-    bcs @loc_C24C33
+    bcs @done
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0004
-    bne @loc_C24C33
+    bne @done
     lda a:SetupObject::params+2,x
     cmp #$000C
-    bcs @loc_C24C35
+    bcs @vineFull
     stz a:SetupObject::stateTimer,x
     jsr Brambler_AddVineSegment
-@loc_C24C33:
+@done:
     clc
     rts
-@loc_C24C35:
+@vineFull:
     stz a:SetupObject::weaponBoxSize,x
     lda #$0005
     sta a:SetupObject::state,x
@@ -3023,11 +3024,11 @@ Brambler_HoldVine:
     inc a:SetupObject::params+12,x
     ldx z:<setupCurObject
     jsr Brambler_TestHit
-    bcs @loc_C24C72
+    bcs @done
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0006
-    bne @loc_C24C72
+    bne @done
     stz a:SetupObject::stateTimer,x
     lda #$0006
     sta a:SetupObject::state,x
@@ -3038,7 +3039,7 @@ Brambler_HoldVine:
     adc #$0003
     adc z:<setupCurPieces
     sta a:SetupObject::params+8,x
-@loc_C24C72:
+@done:
     clc
     rts
 
@@ -3050,13 +3051,13 @@ Brambler_RetractVine:
     inc a:SetupObject::params+12,x
     ldx z:<setupCurObject
     jsr Brambler_TestHit
-    bcs @loc_C24CCF
+    bcs @done
     lda a:SetupObject::params+2,x
-    beq @loc_C24CD1
+    beq @vineGone
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0004
-    bne @loc_C24CCF
+    bne @done
     sep #$20
     .a8
     lda a:.loword(setupPieceLists+4),y
@@ -3074,12 +3075,12 @@ Brambler_RetractVine:
     sep #$20
     .a8
     cmp #$02
-    beq @loc_C24CBD
+    beq @keepTile
     lsr a
     tax
     lda f:ScriptedObj_ConstPool+1591,x
     sta a:$0000,y
-@loc_C24CBD:
+@keepTile:
     rep #$20
     .a16
     ldx z:<setupCurObject
@@ -3090,19 +3091,19 @@ Brambler_RetractVine:
     lsr a
     tax
     dec a:.loword(setupPieceLists),x
-@loc_C24CCF:
+@done:
     clc
     rts
-@loc_C24CD1:
+@vineGone:
     lda a:SetupObject::params+12,x
-    beq @loc_C24CE4
+    beq @rest
     lda #$0078
     jsr SetupObj_SetAnimation
     lda #$0002
     sta a:SetupObject::state,x
     clc
     rts
-@loc_C24CE4:
+@rest:
     lda #$0008
     sta a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
@@ -3113,25 +3114,25 @@ Brambler_RetractVine:
 Brambler_WaitHitDisplay:
     ldx z:<setupCurObject
     jsr SetupObj_TestHitDisplayDone
-    bcc @loc_C24D1E
+    bcc @done
     .a16
     lda #$0006
     sta a:SetupObject::state,x
     sta a:SetupObject::params+12,x
     stz a:SetupObject::stateTimer,x
     jsr SetupObj_TestDead
-    bcs @loc_C24D13
+    bcs @die
     lda a:SetupObject::params,x
     tax
     lda a:SetupObject::state,x
     cmp #$000F
-    bne @loc_C24D1E
-@loc_C24D13:
+    bne @done
+@die:
     ldx z:<setupCurObject
     stz a:SetupObject::stateTimer,x
     lda #$0009
     sta a:SetupObject::state,x
-@loc_C24D1E:
+@done:
     clc
     rts
 
@@ -3142,20 +3143,20 @@ Brambler_Rest:
     tax
     inc a:SetupObject::params+12,x
     jsr Brambler_TestHit
-    bcs @loc_C24D4A
+    bcs @done
     .a16
     lda #$0020
     sta z:<setupScratch
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
     cmp z:<setupScratch
-    bcc @loc_C24D4A
+    bcc @done
     jsr Brambler_FindTarget
     ldx z:<setupCurObject
     sta a:BossObject::targetSlot,x
     lda #$0001
     sta a:SetupObject::state,x
-@loc_C24D4A:
+@done:
     clc
     rts
 
@@ -3166,13 +3167,13 @@ Brambler_Die:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0007
-    bcs @loc_C24D9A
+    bcs @finished
     asl a
     tax
     ldy z:<setupCurPieces
     lda a:$0000,y
     and #$00FF
-    beq @loc_C24D98
+    beq @done
     sta z:<setupScratch
     tya
     clc
@@ -3193,7 +3194,7 @@ Brambler_Die:
     sta z:<(setupScratch+2)
     ply
     ldx z:<setupZero
-@loc_C24D88:
+@nextSegment:
     lda z:<(setupScratch+2)
     sta a:$0000,y
     tya
@@ -3202,11 +3203,11 @@ Brambler_Die:
     tay
     inx
     cpx z:<setupScratch
-    bcc @loc_C24D88
-@loc_C24D98:
+    bcc @nextSegment
+@done:
     clc
     rts
-@loc_C24D9A:
+@finished:
     stz a:Actor::slotState,x
     sep #$20
     .a8
@@ -3225,21 +3226,21 @@ Brambler_DeathTiles:
 Brambler_TestHit:
     jsr sub_C2051C
     jsr SetupObj_TakeHitReaction
-    bcs @loc_C24DCD
+    bcs @hit
     lda a:SetupObject::params,x
     tax
     lda a:SetupObject::state,x
     .a16
     cmp #$000F
-    bne @loc_C24DDA
-@loc_C24DCD:
+    bne @notHit
+@hit:
     ldx z:<setupCurObject
     lda #$0007
     sta a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
     sec
     rts
-@loc_C24DDA:
+@notHit:
     ldx z:<setupCurObject
     clc
     rts
@@ -3293,7 +3294,7 @@ Brambler_AddVineSegment:
 ; Changes the last segment to its bent tile (DC:E633).
 Brambler_BendLastSegment:
     lda a:SetupObject::params+2,x
-    beq @loc_C24E4E
+    beq @done
     sep #$20
     .a8
     lda a:$0000,y
@@ -3305,7 +3306,7 @@ Brambler_BendLastSegment:
     rep #$20
     .a16
     ldx z:<setupCurObject
-@loc_C24E4E:
+@done:
     rts
 
 ; Moves the vine end by DC:E643/E645[direction] with the flip signs.
@@ -3321,20 +3322,20 @@ Brambler_StepVineEnd:
     sta z:<(setupScratch+2)
     lda a:$0000,y
     bit #$4000
-    beq @loc_C24E73
+    beq @noHflip
     lda z:<setupScratch
     eor #$FFFF
     inc a
     sta z:<setupScratch
-@loc_C24E73:
+@noHflip:
     lda a:$0000,y
     bit #$8000
-    beq @loc_C24E83
+    beq @addStep
     lda z:<(setupScratch+2)
     eor #$FFFF
     inc a
     sta z:<(setupScratch+2)
-@loc_C24E83:
+@addStep:
     ldx z:<setupCurObject
     lda a:SetupObject::params+4,x
     clc
@@ -3390,20 +3391,20 @@ Brambler_AimVineSegment:
     sta z:<(setupScratch+4)
     lda z:<setupScratch
     bit #$4000
-    beq @loc_C24EF9
+    beq @noHflip
     lda #$FFF0
     sec
     sbc z:<(setupScratch+2)
     sta z:<(setupScratch+2)
-@loc_C24EF9:
+@noHflip:
     lda z:<setupScratch
     bit #$8000
-    beq @loc_C24F08
+    beq @addVineEnd
     lda #$FFF0
     sec
     sbc z:<(setupScratch+4)
     sta z:<(setupScratch+4)
-@loc_C24F08:
+@addVineEnd:
     lda z:<setupScratch
     ora #$1C00
     sta z:<setupScratch
@@ -3427,45 +3428,45 @@ Brambler_TurnToward:
     lda z:<setupScratch
     sec
     sbc z:<(setupScratch+2)
-    beq @loc_C24F5D
-    bmi @loc_C24F45
+    beq @same
+    bmi @negativeDiff
     .a16
     cmp #$0004
-    beq @loc_C24F61
-    bcc @loc_C24F54
+    beq @opposite
+    bcc @compare
     lda z:<(setupScratch+2)
     clc
     adc #$0008
     sta z:<(setupScratch+2)
-    bra @loc_C24F54
-@loc_C24F45:
+    bra @compare
+@negativeDiff:
     cmp #$FFFC
-    beq @loc_C24F61
-    bcs @loc_C24F54
+    beq @opposite
+    bcs @compare
     lda z:<setupScratch
     clc
     adc #$0008
     sta z:<setupScratch
-@loc_C24F54:
+@compare:
     lda z:<setupScratch
     sec
     sbc z:<(setupScratch+2)
-    bmi @loc_C24F69
-    bra @loc_C24F73
-@loc_C24F5D:
+    bmi @decDirection
+    bra @incDirection
+@same:
     lda a:SetupObject::params+10,x
     rts
-@loc_C24F61:
+@opposite:
     lda #$0001
     jsr SetupRng_Range
-    beq @loc_C24F73
-@loc_C24F69:
+    beq @incDirection
+@decDirection:
     ldx z:<setupCurObject
     lda a:SetupObject::params+10,x
     dec a
     and #$0007
     rts
-@loc_C24F73:
+@incDirection:
     ldx z:<setupCurObject
     lda a:SetupObject::params+10,x
     inc a

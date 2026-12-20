@@ -12,7 +12,7 @@
 .export Fx_FreeSprite, Fx_DrawSprite, Fx_QueueOamUpload, Fx_AllocPalette, Fx_FreePalette
 
 ; Captures the palettes the effect uses into palette slots (the slot selection
-; is done by C1:3113 / C1:31E4, not fully traced).
+; is done by Fx_PickSetupObjPalettes / Fx_PickActorPalettes).
 Fx_CapturePalettes:
     phd
     php
@@ -42,28 +42,28 @@ Fx_CapturePalettes:
     .a8
     lda f:actors+Actor::typeId,x
     cmp #$57
-    bcc @loc_C132CF
+    bcc @notSetupObject
     cmp #$80
-    bcs @loc_C132CF
+    bcs @notSetupObject
     lda z:$01
     ldx z:$02
-    jsr sub_C13113
-    bra @loc_C132D6
-@loc_C132CF:
+    jsr Fx_PickSetupObjPalettes
+    bra @readPalettes
+@notSetupObject:
     lda z:$01
     ldx z:$02
-    jsr sub_C131E4
-@loc_C132D6:
+    jsr Fx_PickActorPalettes
+@readPalettes:
     ldy z:$02
     lda #$08
     sta z:$06
 @loop1:
     ldx a:$0000,y
-    beq @loc_C132E6
+    beq @nextRead
     phy
     jsr Fx_ReadPaletteFromCgram
     ply
-@loc_C132E6:
+@nextRead:
     iny
     iny
     dec z:$06
@@ -74,11 +74,11 @@ Fx_CapturePalettes:
     sta z:$06
 @loop2:
     ldx a:$0000,y
-    beq @loc_C132FF
+    beq @nextSave
     phy
     jsr Fx_SavePalette
     ply
-@loc_C132FF:
+@nextSave:
     iny
     iny
     dec z:$06
@@ -215,17 +215,17 @@ Fx_StartPaletteLayer:
     iny
     iny
     ldx a:$0000,y
-    beq @loc_C133F4
+    beq @setTimers
     phy
     ldy z:$0B
-    beq @loc_C133EF
+    beq @nextPalette
     lda #$C81E
     jsr Fx_LoadColours
-@loc_C133EF:
+@nextPalette:
     ply
     dec z:$09
     bne @loop
-@loc_C133F4:
+@setTimers:
     ldy z:$03
     ldx z:$05
     lda f:data_DCF806,x
@@ -258,10 +258,10 @@ Fx_StartPaletteLayer:
     jsr Fx_UploadPalette
     ldx z:$03
     ldy z:$0B
-    beq @loc_C13451
+    beq @return
     lda #$0002
     sta a:FxPaletteLayer::rotateTimer,x
-@loc_C13451:
+@return:
     tsc
     clc
     adc #$000E
@@ -295,7 +295,7 @@ Fx_EndPaletteLayer:
 @loop:
     sty z:$02
     ldx a:$0000,y
-    beq @loc_C1348F
+    beq @restoreColourMath
     jsr Fx_RestorePalette
     ldy z:$02
     ldx a:$0000,y
@@ -305,13 +305,13 @@ Fx_EndPaletteLayer:
     iny
     dec z:$01
     bne @loop
-@loc_C1348F:
+@restoreColourMath:
     ldx z:$04
     lda a:FxPaletteLayer::colourMath,x
-    beq @loc_C134C6
+    beq @freeLayer
     ldx z:$06
     lda a:FxSpellEffect::repeat,x
-    bne @loc_C134C6
+    bne @freeLayer
     lda #$30
     jsr Fx_NewRegisterWrite
     lda #$02
@@ -327,7 +327,7 @@ Fx_EndPaletteLayer:
     lda #$E0
     sta a:FxRegWrite::value,x
     jsr Fx_SubmitRegisterWrite
-@loc_C134C6:
+@freeLayer:
     jsr Fx_WaitFrame
     lda #$FF
     ldx z:$04
@@ -359,9 +359,9 @@ Fx_StepPaletteFrames5:
     lda a:FxPaletteLayer::paletteFrame,x
     inc a
     cmp #$0005
-    bcc @loc_C134F7
+    bcc @storeFrame
     lda #$0000
-@loc_C134F7:
+@storeFrame:
     sta a:FxPaletteLayer::paletteFrame,x
     asl a
     asl a
@@ -404,9 +404,9 @@ Fx_StepPaletteFrames3:
     lda a:FxPaletteLayer::paletteFrame,x
     inc a
     cmp #$0003
-    bcc @loc_C1353D
+    bcc @storeFrame
     lda #$0000
-@loc_C1353D:
+@storeFrame:
     sta a:FxPaletteLayer::paletteFrame,x
     asl a
     asl a
@@ -482,16 +482,16 @@ Fx_StepPulseRed:
     lda a:FxPaletteLayer::pulseStep,y
     inc a
     cmp #$0A
-    bcc @loc_C135B3
+    bcc @storeStep
     lda #$00
-@loc_C135B3:
+@storeStep:
     sta a:FxPaletteLayer::pulseStep,y
     sec
     sbc #$05
-    bcs @loc_C135BE
+    bcs @absStep
     eor #$FF
     inc a
-@loc_C135BE:
+@absStep:
     asl a
     asl a
     ora #$20
@@ -591,7 +591,7 @@ Fx_StepFlashWhite:
     lda a:FxRegShadows::coldata,x
     ora #$E0
     cmp #$F7
-    bcc @loc_C1365C
+    bcc @brighten
     lda #$78
     sta a:FxPaletteLayer::colourTimer,y
     lda a:FxPaletteLayer::stepKinds,y
@@ -599,7 +599,7 @@ Fx_StepFlashWhite:
     ora #$30
     sta a:FxPaletteLayer::stepKinds,y
     bra @return
-@loc_C1365C:
+@brighten:
     inc a
     pha
     lda #$32
@@ -708,12 +708,12 @@ Fx_RotateLayerPalettes:
     txy
     lda #$0007
     sta z:$01
-@loc_C136EB:
+@nextPalette:
     iny
     iny
     sty z:$03
     ldx a:$0000,y
-    beq @loc_C13708
+    beq @return
     lda #$0F01
     jsr Fx_RotateColoursForward
     ldy z:$03
@@ -721,8 +721,8 @@ Fx_RotateLayerPalettes:
     jsr Fx_UploadPalette
     ldy z:$03
     dec z:$01
-    bne @loc_C136EB
-@loc_C13708:
+    bne @nextPalette
+@return:
     sep #$20
     .a8
     pla
@@ -753,7 +753,7 @@ Fx_StepPaletteLayer:
     .a16
     stx z:$01
     dec a:FxPaletteLayer::paletteTimer,x
-    bne @loc_C1373C
+    bne @colourStep
     lda a:FxPaletteLayer::paletteInterval,x
     sta a:FxPaletteLayer::paletteTimer,x
     txy
@@ -763,9 +763,9 @@ Fx_StepPaletteLayer:
     tax
     jsr (.loword(Fx_PaletteStepHandlers),x)
     ldx z:$01
-@loc_C1373C:
+@colourStep:
     dec a:FxPaletteLayer::colourTimer,x
-    bne @loc_C13757
+    bne @rotateStep
     lda a:FxPaletteLayer::colourInterval,x
     sta a:FxPaletteLayer::colourTimer,x
     txy
@@ -777,11 +777,11 @@ Fx_StepPaletteLayer:
     tax
     jsr (.loword(Fx_ColourStepHandlers),x)
     ldx z:$01
-@loc_C13757:
+@rotateStep:
     dec a:FxPaletteLayer::rotateTimer,x
-    bne @loc_C1375F
+    bne @return
     jsr Fx_RotateLayerPalettes
-@loc_C1375F:
+@return:
     lda #$0000
     plb
     sep #$20
@@ -817,16 +817,16 @@ Fx_PlaySound:
     xba
     clc
     adc #$08
-    bcc @loc_C13790
+    bcc @scaleVolume
     lda #$FF
-@loc_C13790:
+@scaleVolume:
     lsr a
     lsr a
     lsr a
     lsr a
-    bne @loc_C13798
+    bne @storeVolume
     lda #$01
-@loc_C13798:
+@storeVolume:
     sta a:soundOperands+2
     asl a
     asl a
@@ -858,10 +858,10 @@ Fx_PlayEffectSound:
     sep #$20
     .a8
     cmp #$00
-    beq @loc_C137E0
+    beq @return
     xba
     cmp #$00
-    beq @loc_C137D9
+    beq @usePosX
     xba
     pha
     lda a:FxSpellEffect::slots+FxEffectSlot::target,x
@@ -873,13 +873,13 @@ Fx_PlayEffectSound:
     lda a:Actor::screenX,x
     xba
     pla
-    bra @loc_C137DD
-@loc_C137D9:
+    bra @play
+@usePosX:
     lda a:FxSpellEffect::posX,x
     xba
-@loc_C137DD:
+@play:
     jsr Fx_PlaySound
-@loc_C137E0:
+@return:
     pla
     pla
     pla
@@ -1000,10 +1000,10 @@ Fx_SetSpriteFromFrame:
     .a16
     and #$003F
     cmp #$0030
-    bcc @loc_C1389F
+    bcc @addTileBase
     clc
     adc #$0010
-@loc_C1389F:
+@addTileBase:
     clc
     adc #$0100
     sta a:FxSprite::tile,x
@@ -1039,10 +1039,10 @@ Fx_SetSpriteFromFrame:
     sep #$20
     .a8
     jsr Fx_DrawSprite
-    bra @loc_C138E1
+    bra @nextFrame
 @hide:
     jsr Fx_HideSprite
-@loc_C138E1:
+@nextFrame:
     plx
     inx
     inx
@@ -1183,20 +1183,20 @@ Fx_FacingToHeading:
     sep #$20
     .a8
     lda a:Actor::facing,y
-    beq @loc_C13994
+    beq @facing0
     cmp #$01
-    beq @loc_C13998
+    beq @facing1
     cmp #$02
-    beq @loc_C1399C
+    beq @facing2
     lda #$80
     bra @return
-@loc_C13994:
+@facing0:
     lda #$C0
     bra @return
-@loc_C13998:
+@facing1:
     lda #$40
     bra @return
-@loc_C1399C:
+@facing2:
     lda #$00
 @return:
     plp
@@ -1275,41 +1275,41 @@ Fx_BeginSpellEffect:
     ply
     lda a:Actor::spellId,y
     cmp #$0C
-    beq @loc_C13A44
+    beq @kind0
     cmp #$0D
-    beq @loc_C13A48
+    beq @kind1
     cmp #$24
-    beq @loc_C13A4C
+    beq @kind2
     cmp #$25
-    beq @loc_C13A50
+    beq @kind3
     cmp #$10
-    beq @loc_C13A54
+    beq @kind4
     cmp #$1F
-    beq @loc_C13A58
+    beq @kind5
     cmp #$28
-    beq @loc_C13A5C
+    beq @kind6
     jsr Fx_Free
     ldx #$0000
     bra @return
-@loc_C13A44:
+@kind0:
     lda #$00
     bra @setKind
-@loc_C13A48:
+@kind1:
     lda #$01
     bra @setKind
-@loc_C13A4C:
+@kind2:
     lda #$02
     bra @setKind
-@loc_C13A50:
+@kind3:
     lda #$03
     bra @setKind
-@loc_C13A54:
+@kind4:
     lda #$04
     bra @setKind
-@loc_C13A58:
+@kind5:
     lda #$05
     bra @setKind
-@loc_C13A5C:
+@kind6:
     lda #$06
     bra @setKind
 @setKind:
@@ -1342,17 +1342,17 @@ Fx_BeginSpellEffect:
     ldy #$0014
     lda a:FxSpellEffect::heading,x
     bit #$0080
-    beq @loc_C13AAB
+    beq @testVertical
     ldy #$FFEC
-@loc_C13AAB:
+@testVertical:
     bit #$0040
-    beq @loc_C13ABA
+    beq @offsetX
     tya
     clc
     adc a:FxSpellEffect::posY,x
     sta a:FxSpellEffect::posY,x
     bra @return
-@loc_C13ABA:
+@offsetX:
     tya
     clc
     adc a:FxSpellEffect::posX,x
@@ -1600,34 +1600,34 @@ Fx_AllocBlocks:
     sta z:$06
 @scan:
     lda a:.loword(fxHeapRuns),x
-    bne @loc_C13C3F
+    bne @runUsed
     dec z:$06
-    beq @loc_C13C4F
-    bra @loc_C13C45
-@loc_C13C3F:
+    beq @foundRun
+    bra @nextBlock
+@runUsed:
     lda z:$02
     sta z:$06
     stx z:$04
-@loc_C13C45:
+@nextBlock:
     inx
     dec z:$01
     bne @scan
     ldx #$0000
     bra @return
-@loc_C13C4F:
+@foundRun:
     lda #$F0
     sec
     sbc z:$01
     cmp a:.loword(fxHeapHighWater)
-    beq @loc_C13C5E
-    bcc @loc_C13C5E
+    beq @checkFirstFree
+    bcc @checkFirstFree
     sta a:.loword(fxHeapHighWater)
-@loc_C13C5E:
+@checkFirstFree:
     rep #$20
     .a16
     lda z:$04
     cmp a:.loword(fxHeapFirstFree)
-    bne @loc_C13C82
+    bne @markStart
     clc
     adc z:$02
     tay
@@ -1635,18 +1635,18 @@ Fx_AllocBlocks:
     .a8
 @loop:
     lda a:.loword(fxHeapRuns),y
-    beq @loc_C13C7A
+    beq @setFirstFree
     iny
     dec z:$01
     bne @loop
     ldy #$0000
-@loc_C13C7A:
+@setFirstFree:
     sty a:.loword(fxHeapFirstFree)
     rep #$20
     .a16
     lda z:$04
     dec a
-@loc_C13C82:
+@markStart:
     inc a
     tax
     sta z:$04
@@ -1726,7 +1726,7 @@ Fx_FreeBlocks:
     .a8
     lda a:.loword(fxHeapRuns),x
     sta z:$04
-    beq @loc_C13D1E
+    beq @done
     lda a:.loword(fxHeapRuns),x
     sta z:$06
     phx
@@ -1743,16 +1743,16 @@ Fx_FreeBlocks:
     lda a:.loword(fxHeapRuns),x
     sec
     sbc z:$04
-    beq @loc_C13D14
-    bcc @loc_C13D14
+    beq @updateFirstFree
+    bcc @updateFirstFree
     sta a:.loword(fxHeapRuns),x
     bra @loop2
-@loc_C13D14:
+@updateFirstFree:
     lda z:$01
     cmp a:.loword(fxHeapFirstFree)
-    bcs @loc_C13D1E
+    bcs @done
     sta a:.loword(fxHeapFirstFree)
-@loc_C13D1E:
+@done:
     rep #$20
     .a16
 @return:
@@ -2056,14 +2056,14 @@ Fx_WriteSpriteToOam:
     clc
     adc #$0010
     cmp #$0110
-    bcc @loc_C13EE2
+    bcc @visible
 @hide:
     sep #$20
     .a8
     lda #$F0
     sta a:OamEntry::posY,x
     jmp @done
-@loc_C13EE2:
+@visible:
     sep #$20
     lda a:FxSprite::priority,y
     and #$03
@@ -2091,7 +2091,7 @@ Fx_WriteSpriteToOam:
     lda a:FxSprite::posX,y
     sta a:OamEntry::posX,x
     lda a:.loword(fxNoOamHighWrites)
-    bne @loc_C13F6A
+    bne @skipHighBits
     lda a:FxSprite::flags,y
     and #$02
     sta $01,s
@@ -2108,13 +2108,13 @@ Fx_WriteSpriteToOam:
     pla
 @loop:
     dec z:$02
-    beq @loc_C13F49
+    beq @writeHighBits
     asl a
     asl a
     asl z:$03
     asl z:$03
     bra @loop
-@loc_C13F49:
+@writeHighBits:
     pha
     lda z:$03
     eor #$FF
@@ -2134,7 +2134,7 @@ Fx_WriteSpriteToOam:
     and z:$03
     ora $01,s
     sta a:$0200,x
-@loc_C13F6A:
+@skipHighBits:
     pla
 @done:
     pla
@@ -2160,7 +2160,7 @@ Fx_FindFreeSprite:
     sep #$20
     .a8
     ldx a:.loword(fxSprites)
-    beq @loc_C13FCC
+    beq @return
     sta z:$01
     clc
     rep #$20
@@ -2181,11 +2181,11 @@ Fx_FindFreeSprite:
     sep #$20
     .a8
     lda a:FxSprite::active,x
-    bne @loc_C13FA7
+    bne @nextSamePriority
     lda a:FxSprite::priority,x
     cmp z:$01
-    beq @loc_C13FCC
-@loc_C13FA7:
+    beq @return
+@nextSamePriority:
     dey
     bne @loop1
     clc
@@ -2207,11 +2207,11 @@ Fx_FindFreeSprite:
     sep #$20
     .a8
     lda a:FxSprite::active,x
-    beq @loc_C13FCC
+    beq @return
     dey
     bne @loop2
     ldx #$0000
-@loc_C13FCC:
+@return:
     pla
     plp
     pld
@@ -2233,7 +2233,7 @@ Fx_FindFreeSpriteGroup:
     sep #$20
     .a8
     ldx a:.loword(fxSpriteGroups)
-    beq @loc_C1402B
+    beq @return
     sta z:$01
     clc
     rep #$20
@@ -2254,11 +2254,11 @@ Fx_FindFreeSpriteGroup:
     sep #$20
     .a8
     lda a:FxSpriteGroup::active,x
-    bne @loc_C14006
+    bne @nextSamePriority
     lda a:FxSpriteGroup::priority,x
     cmp z:$01
-    beq @loc_C1402B
-@loc_C14006:
+    beq @return
+@nextSamePriority:
     dey
     bne @loop1
     clc
@@ -2280,11 +2280,11 @@ Fx_FindFreeSpriteGroup:
     sep #$20
     .a8
     lda a:FxSpriteGroup::active,x
-    beq @loc_C1402B
+    beq @return
     dey
     bne @loop2
     ldx #$0000
-@loc_C1402B:
+@return:
     pla
     plp
     pld
@@ -2312,21 +2312,21 @@ Fx_AllocSprite:
     pla
     sta z:$02
     lda a:.loword(fxSingleSprites)
-    beq @loc_C1405E
+    beq @allocGroup
     lda z:$02
     jsr Fx_FindFreeSprite
     cpx #$0000
-    beq @loc_C1408A
+    beq @return
     lda #$01
     sta a:FxSprite::active,x
     lda z:$02
     sta a:FxSprite::priority,x
-    bra @loc_C1408A
-@loc_C1405E:
+    bra @return
+@allocGroup:
     lda z:$02
     jsr Fx_FindFreeSpriteGroup
     cpx #$0000
-    beq @loc_C1408A
+    beq @return
     lda #$01
     sta a:FxSpriteGroup::active,x
     lda z:$02
@@ -2344,7 +2344,7 @@ Fx_AllocSprite:
     dec z:$01
     bne @loop
     plx
-@loc_C1408A:
+@return:
     plb
     pla
     pla
@@ -2426,10 +2426,10 @@ Fx_FreeSprite:
     pha
     plb
     lda a:.loword(fxSingleSprites)
-    beq @loc_C140FD
+    beq @freeGroup
     jsr Fx_FreeSpriteEntry
-    bra @loc_C14113
-@loc_C140FD:
+    bra @return
+@freeGroup:
     stz a:FxSpriteGroup::active,x
     txy
     lda #$04
@@ -2443,7 +2443,7 @@ Fx_FreeSprite:
     iny
     dec z:$01
     bne @loop
-@loc_C14113:
+@return:
     plb
     pla
     plp
@@ -2587,7 +2587,7 @@ Fx_AllocPalette:
 @loop:
     lda #$8000
     bit a:FxPalette::colour0,x
-    bne @loc_C141DA
+    bne @claim
     clc
     txa
     adc #$0020
@@ -2596,7 +2596,7 @@ Fx_AllocPalette:
     bne @loop
     ldx #$0000
     bra @return
-@loc_C141DA:
+@claim:
     stz a:FxPalette::colour0,x
 @return:
     plb

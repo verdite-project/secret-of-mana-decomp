@@ -55,7 +55,7 @@ PaletteFade_StartRow:
     sta z:<setupWorkPtr
     ldx z:<setupZero
     txy
-@loc_C22832:
+@copyTargetColors:
     lda [<setupWorkPtr],y
     sta z:<setupScratch,x
     iny
@@ -64,7 +64,7 @@ PaletteFade_StartRow:
     inx
     .i16
     cpx #$0020
-    bcc @loc_C22832
+    bcc @copyTargetColors
     ldx z:<setupCurObject
     lda #$0295
     sta z:<setupWorkPtr
@@ -142,7 +142,7 @@ PaletteFade_SplitColors:
     sep #$10
     .i8
     ldy z:<setupZero
-@loc_C228CA:
+@nextColor:
     .a16
     lda #$7C00
     and (<setupWorkPtr),y
@@ -168,7 +168,7 @@ PaletteFade_SplitColors:
     iny
     iny
     cpy z:<(setupWorkArea+42)
-    bne @loc_C228CA
+    bne @nextColor
     rep #$10
     .i16
     rts
@@ -276,7 +276,7 @@ PaletteFade_ComputeSteps:
     sep #$10
     .i8
     ldy z:<setupZero
-@loc_C229A2:
+@nextComponent:
     lda (<setupSrcPtr),y
     sec
     sbc (<setupWorkPtr),y
@@ -289,7 +289,7 @@ PaletteFade_ComputeSteps:
     iny
     iny
     cpy z:<(setupWorkArea+42)
-    bne @loc_C229A2
+    bne @nextComponent
     rep #$10
     .i16
     rts
@@ -313,9 +313,9 @@ PaletteFade_StepRow:
     jsr PaletteFade_JoinColors
     ldx z:<setupCurObject
     dec a:PaletteTask::stepsLeft,x
-    bne @loc_C229E8
+    bne @done
     inc a:PaletteTask::state,x
-@loc_C229E8:
+@done:
     clc
     rts
 
@@ -337,16 +337,16 @@ PaletteFade_StepColor:
     jsr PaletteFade_JoinColors
     ldx z:<setupCurObject
     dec a:PaletteTask::stepsLeft,x
-    bne @loc_C22A15
+    bne @done
     inc a:PaletteTask::state,x
-@loc_C22A15:
+@done:
     clc
     rts
 
 ; Adds the words at $0279 to the words at $0276, $0266 bytes.
 PaletteFade_AddSteps:
     ldy z:<setupZero
-@loc_C22A19:
+@nextWord:
     clc
     lda (<setupWorkPtr),y
     adc (<setupSrcPtr),y
@@ -354,13 +354,13 @@ PaletteFade_AddSteps:
     iny
     iny
     cpy z:<(setupWorkArea+42)
-    bne @loc_C22A19
+    bne @nextWord
     rts
 
 ; Joins 8.8 red, green, blue words at $0276 into BGR555 colours stored at ($0279) (advanced); $0266 bytes.
 PaletteFade_JoinColors:
     ldy z:<setupZero
-@loc_C22A29:
+@nextColor:
     lda (<setupWorkPtr),y
     iny
     iny
@@ -388,7 +388,7 @@ PaletteFade_JoinColors:
     inc z:<setupSrcPtr
     inc z:<setupSrcPtr
     cpy z:<(setupWorkArea+42)
-    bne @loc_C22A29
+    bne @nextColor
     rts
 
 ; Palette task state 6: the fade is done; carry set frees the record.
@@ -418,10 +418,10 @@ Math_Sin:
 Math_SinWithSign:
     .a16
     cmp #$0200
-    bcs @loc_C22A70
+    bcs @secondHalf
     jsr Math_SinHalfTurn
     rts
-@loc_C22A70:
+@secondHalf:
     and #$01FF
     jsr Math_SinHalfTurn
     eor #$FFFF
@@ -433,10 +433,10 @@ Math_SinWithSign:
 Math_SinHalfTurn:
     .a16
     cmp #$00FF
-    bcs @loc_C22A84
+    bcs @mirror
     jsr Math_SinQuarterTurn
     rts
-@loc_C22A84:
+@mirror:
     sta a:setupWorkArea+42
     lda #$0200
     sec
@@ -450,12 +450,12 @@ Math_SinQuarterTurn:
     tax
     .a16
     cmp #$00F6
-    bcs @loc_C22AA2
+    bcs @full
     lda f:Math_SineQuarterBytes,x
     rep #$20
     and #$00FF
     rts
-@loc_C22AA2:
+@full:
     lda #$0100
     rts
 
@@ -552,7 +552,7 @@ Math_Multiply32:
     rol z:<(mathResult+6)
     asl z:<mathOperandB
     rol z:<(mathOperandB+2)
-    bcc @loc_C22B63
+    bcc @noAdd
     lda z:<mathResult
     clc
     adc z:<mathOperandA
@@ -566,7 +566,7 @@ Math_Multiply32:
     lda z:<(mathResult+6)
     adc z:<setupZero
     sta z:<(mathResult+6)
-@loc_C22B63:
+@noAdd:
     dex
     bne @nextBit
     plp
@@ -582,26 +582,26 @@ Math_MultiplySigned8:
     eor z:<mathOperandB
     pha
     lda z:<mathOperandA
-    bpl @loc_C22B7A
+    bpl @aPositive
     sec
     lda z:<setupZero
     sbc z:<mathOperandA
     sta z:<mathOperandA
-@loc_C22B7A:
+@aPositive:
     lda z:<mathOperandB
-    bpl @loc_C22B85
+    bpl @bPositive
     sec
     lda z:<setupZero
     sbc z:<mathOperandB
     sta z:<mathOperandB
-@loc_C22B85:
+@bPositive:
     jsr Math_Multiply8
     pla
-    bpl @loc_C22B93
+    bpl @done
     lda z:<mathResult
     eor #$FF
     sbc f:$7FFFFF & (data_D682C0+602),x
-@loc_C22B93:
+@done:
     rts
 
 ; Signed 16 x 16 multiply: |A| * |B| with Math_Multiply16, mathResult (32 bits) negated when the signs differ.
@@ -610,22 +610,22 @@ Math_MultiplySigned16:
     eor z:<mathOperandB
     pha
     lda z:<mathOperandA
-    bpl @loc_C22BA4
+    bpl @aPositive
     sec
     lda z:<setupZero
     sbc z:<mathOperandA
     sta z:<mathOperandA
-@loc_C22BA4:
+@aPositive:
     lda z:<mathOperandB
-    bpl @loc_C22BAF
+    bpl @bPositive
     sec
     lda z:<setupZero
     sbc z:<mathOperandB
     sta z:<mathOperandB
-@loc_C22BAF:
+@bPositive:
     jsr Math_Multiply16
     pla
-    bpl @loc_C22BC2
+    bpl @done
     sec
     lda z:<setupZero
     sbc z:<mathResult
@@ -633,7 +633,7 @@ Math_MultiplySigned16:
     lda z:<setupZero
     sbc z:<(mathResult+2)
     sta z:<(mathResult+2)
-@loc_C22BC2:
+@done:
     rts
 
 ; Signed 32 x 32 multiply: |A| * |B| with Math_Multiply32, mathResult (64 bits) negated when the signs differ.
@@ -642,7 +642,7 @@ Math_MultiplySigned32:
     eor z:<(mathOperandB+2)
     pha
     lda z:<(mathOperandA+2)
-    bpl @loc_C22BD9
+    bpl @aPositive
     sec
     lda z:<setupZero
     sbc z:<mathOperandA
@@ -650,9 +650,9 @@ Math_MultiplySigned32:
     lda z:<setupZero
     sbc z:<(mathOperandA+2)
     sta z:<(mathOperandA+2)
-@loc_C22BD9:
+@aPositive:
     lda z:<(mathOperandB+2)
-    bpl @loc_C22BEA
+    bpl @bPositive
     sec
     lda z:<setupZero
     sbc z:<mathOperandB
@@ -660,10 +660,10 @@ Math_MultiplySigned32:
     lda z:<setupZero
     sbc z:<(mathOperandB+2)
     sta z:<(mathOperandB+2)
-@loc_C22BEA:
+@bPositive:
     jsr Math_Multiply32
     pla
-    bpl @loc_C22C09
+    bpl @done
     sec
     lda z:<setupZero
     sbc z:<mathResult
@@ -677,7 +677,7 @@ Math_MultiplySigned32:
     lda z:<setupZero
     sbc z:<(mathResult+6)
     sta z:<(mathResult+6)
-@loc_C22C09:
+@done:
     rts
 
 ; Signed 8 x 8 multiply on the PPU (M7A = sign-extended mathOperandA byte, M7B = mathOperandB byte):
@@ -688,10 +688,10 @@ Math_MultiplySigned8Ppu:
     sta f:M7A
     lda z:<setupZero
     plp
-    bpl @loc_C22C18
+    bpl @storeSignByte
     .a8
     lda #$FF
-@loc_C22C18:
+@storeSignByte:
     sta f:M7A
     lda z:<mathOperandB
     sta f:M7B
@@ -719,10 +719,10 @@ Math_MultiplySigned16Ppu:
     lda f:MPYH
     sta z:<(mathResult+2)
     stz z:<(mathResult+3)
-    bpl @loc_C22C5D
+    bpl @highPositive
     lda #$FF
     sta z:<(mathResult+3)
-@loc_C22C5D:
+@highPositive:
     lda z:<mathOperandA
     sta f:M7A
     lda z:<(mathOperandA+1)
@@ -791,10 +791,10 @@ Math_Divide16:
     asl z:<mathOperandA
     rol a
     cmp z:<mathOperandB
-    bcc @loc_C22CD9
+    bcc @noSubtract
     sbc z:<mathOperandB
     inc z:<mathResult
-@loc_C22CD9:
+@noSubtract:
     dex
     bne @nextBit
     sta z:<mathRemainder
@@ -832,7 +832,7 @@ Math_Divide32:
     sbc z:<mathOperandB
     lda z:<(mathRemainder+2)
     sbc z:<(mathOperandB+2)
-    bcc @loc_C22D23
+    bcc @noSubtract
     sec
     lda z:<mathRemainder
     sbc z:<mathOperandB
@@ -841,9 +841,9 @@ Math_Divide32:
     sbc z:<(mathOperandB+2)
     sta z:<(mathRemainder+2)
     inc z:<mathResult
-    bne @loc_C22D23
+    bne @noSubtract
     inc z:<(mathResult+2)
-@loc_C22D23:
+@noSubtract:
     dex
     bne @nextBit
     plp
@@ -862,37 +862,37 @@ Math_DivideSigned8:
     eor z:<mathOperandB
     pha
     lda z:<mathOperandA
-    bpl @loc_C22D3F
+    bpl @aPositive
     sec
     lda z:<setupZero
     sbc z:<mathOperandA
     sta z:<mathOperandA
-@loc_C22D3F:
+@aPositive:
     lda z:<mathOperandB
-    bpl @loc_C22D4A
+    bpl @bPositive
     sec
     lda z:<setupZero
     sbc z:<mathOperandB
     sta z:<mathOperandB
-@loc_C22D4A:
+@bPositive:
     jsr Math_Divide8
-    bne @loc_C22D64
+    bne @divideByZero
     pla
-    bpl @loc_C22D59
+    bpl @quotientPositive
     sec
     lda z:<setupZero
     sbc z:<mathResult
     sta z:<mathResult
-@loc_C22D59:
+@quotientPositive:
     pla
-    bpl @loc_C22D63
+    bpl @done
     sec
     lda z:<setupZero
     sbc z:<mathRemainder
     sta z:<mathRemainder
-@loc_C22D63:
+@done:
     rts
-@loc_C22D64:
+@divideByZero:
     pla
     pla
     .a8
@@ -907,37 +907,37 @@ Math_DivideSigned16:
     eor z:<mathOperandB
     pha
     lda z:<mathOperandA
-    bpl @loc_C22D7A
+    bpl @aPositive
     sec
     lda z:<setupZero
     sbc z:<mathOperandA
     sta z:<mathOperandA
-@loc_C22D7A:
+@aPositive:
     lda z:<mathOperandB
-    bpl @loc_C22D85
+    bpl @bPositive
     sec
     lda z:<setupZero
     sbc z:<mathOperandB
     sta z:<mathOperandB
-@loc_C22D85:
+@bPositive:
     jsr Math_Divide16
-    bne @loc_C22D9F
+    bne @divideByZero
     pla
-    bpl @loc_C22D94
+    bpl @quotientPositive
     sec
     lda z:<setupZero
     sbc z:<mathResult
     sta z:<mathResult
-@loc_C22D94:
+@quotientPositive:
     pla
-    bpl @loc_C22D9E
+    bpl @done
     sec
     lda z:<setupZero
     sbc z:<mathRemainder
     sta z:<mathRemainder
-@loc_C22D9E:
+@done:
     rts
-@loc_C22D9F:
+@divideByZero:
     pla
     pla
     .a16
@@ -951,7 +951,7 @@ Math_DivideSigned32:
     eor z:<(mathOperandB+2)
     pha
     lda z:<(mathOperandA+2)
-    bpl @loc_C22DBC
+    bpl @aPositive
     sec
     lda z:<setupZero
     sbc z:<mathOperandA
@@ -959,9 +959,9 @@ Math_DivideSigned32:
     lda z:<setupZero
     sbc z:<(mathOperandA+2)
     sta z:<(mathOperandA+2)
-@loc_C22DBC:
+@aPositive:
     lda z:<(mathOperandB+2)
-    bpl @loc_C22DCD
+    bpl @bPositive
     sec
     lda z:<setupZero
     sbc z:<mathOperandB
@@ -969,11 +969,11 @@ Math_DivideSigned32:
     lda z:<setupZero
     sbc z:<(mathOperandB+2)
     sta z:<(mathOperandB+2)
-@loc_C22DCD:
+@bPositive:
     jsr Math_Divide32
-    bne @loc_C22DF3
+    bne @divideByZero
     pla
-    bpl @loc_C22DE2
+    bpl @quotientPositive
     sec
     lda z:<setupZero
     sbc z:<mathResult
@@ -981,9 +981,9 @@ Math_DivideSigned32:
     lda z:<setupZero
     sbc z:<(mathResult+2)
     sta z:<(mathResult+2)
-@loc_C22DE2:
+@quotientPositive:
     pla
-    bpl @loc_C22DF2
+    bpl @done
     sec
     lda z:<setupZero
     sbc z:<mathRemainder
@@ -991,9 +991,9 @@ Math_DivideSigned32:
     lda z:<setupZero
     sbc z:<(mathRemainder+2)
     sta z:<(mathRemainder+2)
-@loc_C22DF2:
+@done:
     rts
-@loc_C22DF3:
+@divideByZero:
     pla
     pla
     .a16
@@ -1008,19 +1008,19 @@ Math_SquareRoot32:
     stz z:<mathOperandB
     stz z:<(setupWorkArea+14)
     ldx #$10
-@loc_C22E01:
+@nextBitPair:
     lda z:<(mathOperandA+2)
     .a16
     cmp #$4000
     lda z:<(setupWorkArea+14)
     sbc z:<mathOperandB
-    bcc @loc_C22E16
+    bcc @shiftResultBit
     sta z:<(setupWorkArea+14)
     lda z:<(mathOperandA+2)
     sbc #$4000
     sta z:<(mathOperandA+2)
     sec
-@loc_C22E16:
+@shiftResultBit:
     rol z:<mathOperandB
     asl z:<mathOperandA
     rol z:<(mathOperandA+2)
@@ -1029,7 +1029,7 @@ Math_SquareRoot32:
     rol z:<(mathOperandA+2)
     rol z:<(setupWorkArea+14)
     dex
-    bne @loc_C22E01
+    bne @nextBitPair
     rep #$10
     .i16
     rts
@@ -1043,20 +1043,20 @@ Math_Direction4:
     jsr Math_SplitQuadrant2
     lda z:<mathQuadrant
     lsr a
-    bcs @loc_C22E43
+    bcs @oddQuadrant
     .a16
     lda #$0001
     sec
     sbc z:<mathSector
     sta z:<mathSector
-@loc_C22E43:
+@oddQuadrant:
     lda z:<mathQuadrant
     clc
     adc z:<mathSector
     cmp #$0004
-    bne @loc_C22E4F
+    bne @done
     lda z:<setupZero
-@loc_C22E4F:
+@done:
     rts
 
 ; Direction (0-7) from (mathResult, mathRemainder) to (mathOperandA, mathOperandB): quadrant * 2 plus the
@@ -1068,21 +1068,21 @@ Math_Direction8:
     jsr Math_SplitQuadrant3
     lda z:<mathQuadrant
     lsr a
-    bcs @loc_C22E69
+    bcs @oddQuadrant
     .a16
     lda #$0002
     sec
     sbc z:<mathSector
     sta z:<mathSector
-@loc_C22E69:
+@oddQuadrant:
     lda z:<mathQuadrant
     asl a
     clc
     adc z:<mathSector
     cmp #$0008
-    bne @loc_C22E76
+    bne @done
     lda z:<setupZero
-@loc_C22E76:
+@done:
     rts
 
 ; Angle (0-$FF) from (mathResult, mathRemainder) to (mathOperandA, mathOperandB): quadrant * 64 plus a
@@ -1094,13 +1094,13 @@ Math_Angle256:
     jsr Math_SplitQuadrant64
     lda z:<mathQuadrant
     lsr a
-    bcc @loc_C22E90
+    bcc @evenQuadrant
     .a16
     lda #$003F
     sec
     sbc z:<mathSector
     sta z:<mathSector
-@loc_C22E90:
+@evenQuadrant:
     lda z:<mathQuadrant
     xba
     lsr a
@@ -1108,9 +1108,9 @@ Math_Angle256:
     clc
     adc z:<mathSector
     cmp #$0100
-    bcc @loc_C22E9F
+    bcc @done
     lda z:<setupZero
-@loc_C22E9F:
+@done:
     rts
 
 ; mathOperandA -= mathResult, mathOperandB -= mathRemainder: the vector dx, dy.
@@ -1129,39 +1129,39 @@ Math_SubtractPoints:
 Math_GetQuadrant:
     stz z:<mathQuadrant
     lda z:<mathOperandB
-    bpl @loc_C22EB9
+    bpl @yPositive
     inc z:<mathQuadrant
     inc z:<mathQuadrant
-@loc_C22EB9:
+@yPositive:
     lda z:<mathOperandA
-    bpl @loc_C22EBF
+    bpl @xPositive
     inc z:<mathQuadrant
-@loc_C22EBF:
+@xPositive:
     lda z:<mathQuadrant
     .a16
     cmp #$0002
-    bcc @loc_C22ECB
+    bcc @done
     eor #$0001
     sta z:<mathQuadrant
-@loc_C22ECB:
+@done:
     rts
 
 ; mathOperandA = |mathOperandA|, mathOperandB = |mathOperandB|.
 Math_AbsDelta:
     lda z:<mathOperandA
-    bpl @loc_C22ED7
+    bpl @xPositive
     sec
     lda z:<setupZero
     sbc z:<mathOperandA
     sta z:<mathOperandA
-@loc_C22ED7:
+@xPositive:
     lda z:<mathOperandB
-    bpl @loc_C22EE2
+    bpl @done
     sec
     lda z:<setupZero
     sbc z:<mathOperandB
     sta z:<mathOperandB
-@loc_C22EE2:
+@done:
     rts
 
 ; mathSector = 0 when |dy| >= |dx|, else 1.
@@ -1169,14 +1169,14 @@ Math_SplitQuadrant2:
     sec
     lda z:<mathOperandB
     sbc z:<mathOperandA
-    bcc @loc_C22EEE
+    bcc @xLonger
     stz z:<mathSector
-    bra @loc_C22EF3
-@loc_C22EEE:
+    bra @done
+@xLonger:
     .a16
     lda #$0001
     sta z:<mathSector
-@loc_C22EF3:
+@done:
     rts
 
 ; mathSector = 0 when |dy| / 2 >= |dx|, 2 when |dx| / 2 >= |dy|, else 1 (the diagonal).
@@ -1190,19 +1190,19 @@ Math_SplitQuadrant3:
     sec
     lda z:<mathRemainder
     sbc z:<mathOperandA
-    bcc @loc_C22F0A
+    bcc @notMostlyVertical
     stz z:<mathSector
-    bra @loc_C22F19
-@loc_C22F0A:
+    bra @done
+@notMostlyVertical:
     lda z:<mathOperandA
     sta z:<mathResult
     lsr z:<mathResult
     sec
     lda z:<mathResult
     sbc z:<mathOperandB
-    bcs @loc_C22F19
+    bcs @done
     dec z:<mathSector
-@loc_C22F19:
+@done:
     rts
 
 ; mathSector = an angle 0-$3F inside the quadrant: $1F minus or plus min(larger / smaller, 31) (Math_Divide16).
@@ -1212,22 +1212,22 @@ Math_SplitQuadrant64:
     sta z:<mathSector
     lda z:<mathOperandA
     cmp z:<mathOperandB
-    bcc @loc_C22F3C
+    bcc @yLonger
     jsr Math_Divide16
     lda z:<mathResult
     cmp #$0020
-    bcc @loc_C22F32
+    bcc @subtractRatio
     lda #$001F
-@loc_C22F32:
+@subtractRatio:
     sta z:<mathResult
     lda z:<mathSector
     sec
     sbc z:<mathResult
     sta z:<mathSector
     rts
-@loc_C22F3C:
+@yLonger:
     lda z:<mathOperandA
-    beq @loc_C22F54
+    beq @maxRatio
     sta z:<mathResult
     lda z:<mathOperandB
     sta z:<mathOperandA
@@ -1236,10 +1236,10 @@ Math_SplitQuadrant64:
     jsr Math_Divide16
     lda z:<mathResult
     cmp #$0020
-    bcc @loc_C22F57
-@loc_C22F54:
+    bcc @addRatio
+@maxRatio:
     lda #$001F
-@loc_C22F57:
+@addRatio:
     sta z:<mathResult
     lda z:<mathSector
     clc
@@ -1264,22 +1264,22 @@ Math_UnitVector:
     lda z:<(setupScratch+12)
     sta z:<(setupScratch+24)
     lda z:<(setupScratch+24)
-    bpl @loc_C22F82
+    bpl @verticalUnit
     sec
     lda z:<setupZero
     sbc z:<(setupScratch+24)
     sta z:<(setupScratch+24)
-@loc_C22F82:
+@verticalUnit:
     stz z:<(setupScratch+16)
     stz z:<(setupScratch+18)
     lda z:<(setupScratch+12)
-    bmi @loc_C22F92
+    bmi @negativeY
     .a16
     lda #$0001
     sta z:<(setupScratch+22)
     stz z:<(setupScratch+20)
     rts
-@loc_C22F92:
+@negativeY:
     lda #$FFFF
     sta z:<(setupScratch+22)
     stz z:<(setupScratch+20)
@@ -1354,7 +1354,7 @@ SetupRng_Range:
     jsr SetupRng_NextByte
     sta z:<mathOperandA
     pla
-    beq @loc_C23024
+    beq @fullRange
     inc a
     sta z:<mathOperandB
     jsr Math_Multiply8
@@ -1364,7 +1364,7 @@ SetupRng_Range:
     .i16
     and #$00FF
     rts
-@loc_C23024:
+@fullRange:
     lda z:<mathOperandA
     rep #$30
     and #$00FF
@@ -1392,9 +1392,9 @@ SetupRng_AdvanceIndex:
     lda a:setupRngIndexA,x
     .a8
     cmp #$37
-    bne @loc_C23055
+    bne @done
     stz a:setupRngIndexA,x
-@loc_C23055:
+@done:
     inx
     rts
 
@@ -1406,12 +1406,12 @@ SetupRng_Seed:
     .i8
     sta a:setupRngIndexA
     ldx #$00
-@loc_C2305E:
+@copySeed:
     lda f:SetupRng_SeedTable,x
     sta a:setupRngTable,x
     inx
     cpx #$37
-    bne @loc_C2305E
+    bne @copySeed
     lda a:setupRngIndexA
     sta z:<mathOperandA
     lda #$37
@@ -1422,10 +1422,10 @@ SetupRng_Seed:
     clc
     adc #$1F
     cmp #$37
-    bcc @loc_C23085
+    bcc @storeIndexB
     sec
     sbc #$37
-@loc_C23085:
+@storeIndexB:
     sta a:setupRngIndexB
     rep #$30
     .a16
@@ -1535,19 +1535,19 @@ SetupShadow_Follow:
     ldx z:<setupCurObject
     ldy a:SetupObject::params,x
     lda a:SetupObject::shadowSize,y
-    beq @loc_C23170
+    beq @freeShadow
     cmp a:SetupObject::shadowSize,x
-    beq @loc_C2316E
+    beq @done
     sta a:SetupObject::shadowSize,x
     asl a
     tax
     lda f:SetupShadow_Anims,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
-@loc_C2316E:
+@done:
     clc
     rts
-@loc_C23170:
+@freeShadow:
     sec
     rts
 
@@ -1602,10 +1602,10 @@ SetupExplosion_Start:
 SetupExplosion_WaitEnd:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
-    beq @loc_C231D2
+    beq @animEnded
     clc
     rts
-@loc_C231D2:
+@animEnded:
     sec
     rts
 
@@ -1653,10 +1653,10 @@ SetupChild_FollowParent:
     adc a:SetupObject::params+4,x
     sta a:SetupObject::mapY,x
     lda a:SetupObject::animDelay,x
-    bne @loc_C23222
+    bne @keep
     sec
     rts
-@loc_C23222:
+@keep:
     clc
     rts
 
@@ -1679,15 +1679,15 @@ SetupObj_FindNearestCharacter:
     lda a:Actor::slotState,x
     and #$00FF
     cmp #$0001
-    bne @loc_C23251
+    bne @skipCharacter
     lda a:Actor::status,x
-    bmi @loc_C23251
+    bmi @skipCharacter
     jsr SetupObj_GetDistanceTo
     cmp z:<setupTemp
-    bcs @loc_C23251
+    bcs @skipCharacter
     sta z:<setupTemp
     sty z:<(setupTemp+2)
-@loc_C23251:
+@skipCharacter:
     iny
     cpy #$0003
     bne @nextCharacter
@@ -1711,15 +1711,15 @@ SetupObj_FindFarthestCharacter:
     lda a:Actor::slotState,x
     and #$00FF
     cmp #$0001
-    bne @loc_C23284
+    bne @skipCharacter
     lda a:Actor::status,x
-    bmi @loc_C23284
+    bmi @skipCharacter
     jsr SetupObj_GetDistanceTo
     cmp z:<setupTemp
-    bcc @loc_C23284
+    bcc @skipCharacter
     sta z:<setupTemp
     sty z:<(setupTemp+2)
-@loc_C23284:
+@skipCharacter:
     iny
     cpy #$0003
     bne @nextCharacter
@@ -1731,7 +1731,7 @@ SetupObj_FindFarthestCharacter:
 SetupObj_FindStunnedCharacter:
     .i16
     ldy #$0000
-@loc_C23290:
+@nextCharacter:
     tya
     xba
     asl a
@@ -1742,18 +1742,18 @@ SetupObj_FindStunnedCharacter:
     lda a:Actor::slotState,x
     and #$00FF
     cmp #$0001
-    bne @loc_C232B2
+    bne @skipCharacter
     lda a:Actor::status,x
-    bmi @loc_C232B2
+    bmi @skipCharacter
     lda a:Actor::status,x
     bit #$0012
-    beq @loc_C232B2
+    beq @skipCharacter
     tya
     rts
-@loc_C232B2:
+@skipCharacter:
     iny
     cpy #$0003
-    bne @loc_C23290
+    bne @nextCharacter
     lda #$FFFF
     rts
 
@@ -1779,34 +1779,34 @@ SetupObj_AccelerateInDirection:
     clc
     adc a:SetupObject::xSpeed,x
     sta a:SetupObject::xSpeed,x
-    bmi @loc_C232EA
+    bmi @xNegative
     cmp z:<setupTemp
-    bcc @loc_C232F3
+    bcc @clampY
     lda z:<setupTemp
     sta a:SetupObject::xSpeed,x
-    bra @loc_C232F3
-@loc_C232EA:
+    bra @clampY
+@xNegative:
     cmp z:<(setupTemp+2)
-    bcs @loc_C232F3
+    bcs @clampY
     lda z:<(setupTemp+2)
     sta a:SetupObject::xSpeed,x
-@loc_C232F3:
+@clampY:
     lda z:<(setupScratch+2)
     clc
     adc a:SetupObject::ySpeed,x
     sta a:SetupObject::ySpeed,x
-    bmi @loc_C23309
+    bmi @yNegative
     cmp z:<setupTemp
-    bcc @loc_C23312
+    bcc @done
     lda z:<setupTemp
     sta a:SetupObject::ySpeed,x
-    bra @loc_C23312
-@loc_C23309:
+    bra @done
+@yNegative:
     cmp z:<(setupTemp+2)
-    bcs @loc_C23312
+    bcs @done
     lda z:<(setupTemp+2)
     sta a:SetupObject::ySpeed,x
-@loc_C23312:
+@done:
     rts
 
 ; Aims the speed at the target character: xSpeed / ySpeed = unit vector (Math_UnitVector) to actor
@@ -1940,7 +1940,7 @@ SetupObj_SpawnProjectile:
     lda f:ScriptedObj_ConstPool+1667,x
     tax
     jsr SetupObj_Allocate
-    bcs @loc_C23437
+    bcs @done
     lda z:<(setupScratch+12)
     lda z:<setupScratch
     sta a:SetupObject::mapX,x
@@ -1965,7 +1965,7 @@ SetupObj_SpawnProjectile:
     .i16
     ldx #$000F
     jsr Setup_CopyPaletteRow
-@loc_C23437:
+@done:
     rts
 
 ; Spawns a scripted object from record A of D0:BC34 (13 words in bank $C2; set-up opcode
@@ -2046,10 +2046,10 @@ SetupObj_SpawnFromRecord:
 ; Carry set when self is dead (Actor::status bit 15).
 SetupObj_TestDead:
     lda a:Actor::status,x
-    bmi @loc_C234B7
+    bmi @isDead
     clc
     rts
-@loc_C234B7:
+@isDead:
     sec
     rts
 
@@ -2059,18 +2059,18 @@ SetupObj_TestHitDisplayDone:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$003C
-    bcs @loc_C234D4
+    bcs @done
     lda a:Actor::hpChangeKind,x
     and #$00FF
-    bne @loc_C234D6
+    bne @displayDue
     lda a:Actor::effectState,x
     and #$00FF
     cmp #$0040
-    beq @loc_C234D6
-@loc_C234D4:
+    beq @displayDue
+@done:
     sec
     rts
-@loc_C234D6:
+@displayDue:
     clc
     rts
 
@@ -2122,9 +2122,9 @@ ScriptedObj_Start:
     lda #$00FF
     sta a:BossObject::currentAction,x
     lda a:SetupObject::shadowSize,x
-    beq @loc_C23528
+    beq @noShadow
     jsr SetupObj_SpawnShadow
-@loc_C23528:
+@noShadow:
     jsr ScriptedObj_CallInitRoutine
     ldx z:<setupCurObject
     lda a:BossObject::startList,x
@@ -2180,21 +2180,21 @@ ScriptedObj_RunNextAction:
 ScriptedObj_PerformAction:
     ldx z:<setupCurObject
     lda a:BossObject::actionStepRoutine,x
-    beq @loc_C2359E
+    beq @testDone
     jsr ScriptedObj_CallRoutine
-@loc_C2359E:
+@testDone:
     ldx z:<setupCurObject
     jsr ScriptedObj_TestActionDone
-    bcc @loc_C235B7
+    bcc @done
     ldx z:<setupCurObject
     lda a:BossObject::castPending,x
-    beq @loc_C235B4
+    beq @noCast
     jsr ScriptedObj_RequestCast
     ldx z:<setupCurObject
     stz a:BossObject::castPending,x
-@loc_C235B4:
+@noCast:
     dec a:SetupObject::state,x
-@loc_C235B7:
+@done:
     clc
     rts
 
@@ -2208,10 +2208,10 @@ ScriptedObj_RequestCast:
 ScriptedObj_CallInitRoutine:
     ldx z:<setupCurObject
     lda a:BossObject::initRoutine,x
-    beq @loc_C235CB
+    beq @done
     sta z:<setupCallVector
     jmp (setupCallVector)
-@loc_C235CB:
+@done:
     rts
 
 ; Chooses the next action list. listKind HIT and dead: state 4 and on to SetupObj_CheckDefeated (pops its
@@ -2232,47 +2232,47 @@ ScriptedObj_PickList:
 @notDying:
     ldx z:<setupCurObject
     lda a:BossObject::listKind,x
-    bne @loc_C235F0
+    bne @checkThinkDelay
     jsr ScriptedObj_SetThinkDelay
     stz a:SetupObject::frameCounter,x
-@loc_C235F0:
+@checkThinkDelay:
     lda a:SetupObject::frameCounter,x
     cmp a:BossObject::thinkDelay,x
     bcc @idleList
     stz a:BossObject::listKind,x
     jsr ScriptedObj_CallDecideRoutine
-    bcc @loc_C2360B
+    bcc @haveList
     ldx z:<setupCurObject
 @idleList:
     lda #ACTION_LIST_IDLE
     sta a:BossObject::listKind,x
     jmp @callIdleRoutine
-@loc_C2360B:
+@haveList:
     rts
 @callIdleRoutine:
     lda a:BossObject::idleRoutine,x
-    beq @loc_C23616
+    beq @noIdleRoutine
     sta z:<setupCallVector
     jmp (setupCallVector)
-@loc_C23616:
+@noIdleRoutine:
     rts
 
 ; Calls decideRoutine (JMP ($020C)); returns at once if it is 0.
 ScriptedObj_CallDecideRoutine:
     lda a:BossObject::decideRoutine,x
-    beq @loc_C23621
+    beq @done
     sta z:<setupCallVector
     jmp (setupCallVector)
-@loc_C23621:
+@done:
     rts
 
 ; Calls hitRoutine (JMP ($020C)); returns at once if it is 0. Unreferenced.
 ScriptedObj_CallHitRoutine:
     lda a:BossObject::hitRoutine,x
-    beq @loc_C2362C
+    beq @done
     sta z:<setupCallVector
     jmp (setupCallVector)
-@loc_C2362C:
+@done:
     rts
 
 ; Carry set when the running action is over. actionEndTest (if set) decides alone. Otherwise: a hit
@@ -2281,11 +2281,11 @@ ScriptedObj_CallHitRoutine:
 ; of the sprite script, end the action; an idle list also ends when thinkDelay has passed (unless actionFlags bit 0).
 ScriptedObj_TestActionDone:
     lda a:BossObject::actionEndTest,x
-    beq @loc_C23638
+    beq @noEndTest
     jsr ScriptedObj_CallRoutine
-    bcc @loc_C23638
+    bcc @noEndTest
     rts
-@loc_C23638:
+@noEndTest:
     lda a:BossObject::listKind,x
     .a16
     cmp #ACTION_LIST_HIT
@@ -2304,10 +2304,10 @@ ScriptedObj_TestActionDone:
     beq @useHitList
     jsr ScriptedObj_CallRoutine
     ldx z:<setupCurObject
-    bra @loc_C23667
+    bra @setList
 @useHitList:
     lda a:BossObject::hitList,x
-@loc_C23667:
+@setList:
     sta a:BossObject::actionList,x
     stz a:BossObject::actionListPos,x
     sec
@@ -2367,31 +2367,31 @@ SetupObj_MoveWithCollision:
     adc a:SetupObject::xSpeed,x
     sta a:SetupObject::mapX,x
     jsr SetupObj_TestMapCollision
-    bcs @loc_C236D0
+    bcs @undoX
     jsr SetupObj_TestCharacterCollision
-    bcc @loc_C236DD
-@loc_C236D0:
+    bcc @moveY
+@undoX:
     lda a:SetupObject::mapX,x
     sec
     sbc a:SetupObject::xSpeed,x
     sta a:SetupObject::mapX,x
     jsr SetupObj_NudgeVertical
-@loc_C236DD:
+@moveY:
     lda a:SetupObject::mapY,x
     clc
     adc a:SetupObject::ySpeed,x
     sta a:SetupObject::mapY,x
     jsr SetupObj_TestMapCollision
-    bcs @loc_C236F1
+    bcs @undoY
     jsr SetupObj_TestCharacterCollision
-    bcc @loc_C236FE
-@loc_C236F1:
+    bcc @done
+@undoY:
     lda a:SetupObject::mapY,x
     sec
     sbc a:SetupObject::ySpeed,x
     sta a:SetupObject::mapY,x
     jsr SetupObj_NudgeHorizontal
-@loc_C236FE:
+@done:
     rts
 
 ; As SetupObj_MoveWithCollision with sub-pixel speeds (xSpeedSub / ySpeedSub added to mapXSub / mapYSub).
@@ -2404,10 +2404,10 @@ SetupObj_MoveSubpixelWithCollision:
     adc a:SetupObject::xSpeed,x
     sta a:SetupObject::mapX,x
     jsr SetupObj_TestMapCollision
-    bcs @loc_C2371C
+    bcs @undoX
     jsr SetupObj_TestCharacterCollision
-    bcc @loc_C23732
-@loc_C2371C:
+    bcc @moveY
+@undoX:
     lda a:SetupObject::mapXSub,x
     sec
     sbc a:SetupObject::xSpeedSub,x
@@ -2416,7 +2416,7 @@ SetupObj_MoveSubpixelWithCollision:
     sbc a:SetupObject::xSpeed,x
     sta a:SetupObject::mapX,x
     jsr SetupObj_NudgeVertical
-@loc_C23732:
+@moveY:
     lda a:SetupObject::mapYSub,x
     clc
     adc a:SetupObject::ySpeedSub,x
@@ -2425,10 +2425,10 @@ SetupObj_MoveSubpixelWithCollision:
     adc a:SetupObject::ySpeed,x
     sta a:SetupObject::mapY,x
     jsr SetupObj_TestMapCollision
-    bcs @loc_C2374F
+    bcs @undoY
     jsr SetupObj_TestCharacterCollision
-    bcc @loc_C23765
-@loc_C2374F:
+    bcc @done
+@undoY:
     lda a:SetupObject::mapYSub,x
     sec
     sbc a:SetupObject::ySpeedSub,x
@@ -2437,21 +2437,21 @@ SetupObj_MoveSubpixelWithCollision:
     sbc a:SetupObject::ySpeed,x
     sta a:SetupObject::mapY,x
     jsr SetupObj_NudgeHorizontal
-@loc_C23765:
+@done:
     rts
 
 ; Action end test: carry set (and z, zSub, actionHandler cleared) once z is 0 or below: the object has landed.
 SetupObj_TestLanded:
     lda a:SetupObject::z,x
-    beq @loc_C2376D
-    bpl @loc_C23778
-@loc_C2376D:
+    beq @landed
+    bpl @inAir
+@landed:
     stz a:SetupObject::zSub,x
     stz a:SetupObject::z,x
     stz a:SetupObject::actionHandler,x
     sec
     rts
-@loc_C23778:
+@inAir:
     clc
     rts
 

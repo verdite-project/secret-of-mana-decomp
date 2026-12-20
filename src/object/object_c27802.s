@@ -52,12 +52,12 @@ GreatViperSegment_Follow:
     ldx z:<setupCurObject
     lda a:ViperSegment::leader,x
     cmp #$E600
-    bne @loc_C27850
+    bne @fromLeader
     jsr GreatViperSegment_TakeHeadSignal
-    bra @loc_C27853
-@loc_C27850:
+    bra @done
+@fromLeader:
     jsr GreatViperSegment_PassSignal
-@loc_C27853:
+@done:
     clc
     rts
 @leaderDying:
@@ -78,12 +78,12 @@ GreatViperTail_Follow:
     jsr GreatViperTail_FaceLeader
     ldx z:<setupCurObject
     lda a:SetupObject::spawnParam,x
-    bne @loc_C27879
+    bne @tailEnd1
     jsr GreatViperSegment_PassSignal
-    bra @loc_C2787C
-@loc_C27879:
+    bra @done
+@tailEnd1:
     jsr GreatViperTail_PassSignal
-@loc_C2787C:
+@done:
     clc
     rts
 @leaderDying:
@@ -110,11 +110,11 @@ GreatViperSegment_StartBurst:
 GreatViperSegment_WaitBurstEnd:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
-    bne @loc_C278A8
+    bne @waiting
     stz a:Actor::slotState,x
     sec
     rts
-@loc_C278A8:
+@waiting:
     clc
     rts
 
@@ -161,7 +161,7 @@ GreatViperTail_FaceLeader:
     ldx z:<setupCurObject
     sta a:ViperSegment::faceDir,x
     lda a:SetupObject::spawnParam,x
-    bne @loc_C27918
+    bne @tailEnd1
     lda a:ViperSegment::faceDir,x
     asl a
     tax
@@ -170,8 +170,8 @@ GreatViperTail_FaceLeader:
     lda f:ScriptedObj_ConstPool+1445,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
-    bra @loc_C2792C
-@loc_C27918:
+    bra @setFlip
+@tailEnd1:
     lda a:ViperSegment::faceDir,x
     asl a
     tax
@@ -180,7 +180,7 @@ GreatViperTail_FaceLeader:
     lda f:ScriptedObj_ConstPool+1453,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
-@loc_C2792C:
+@setFlip:
     lda a:SetupObject::flags,x
     .a16
     and #$FF3F
@@ -215,11 +215,11 @@ GreatViperSegment_FollowPath:
     ldy a:ViperSegment::leader,x
     lda a:SetupObject::mapX,y
     cmp a:ViperSegment::path4X,x
-    bne @loc_C2797B
+    bne @pushPath
     lda a:SetupObject::mapY,y
     cmp a:ViperSegment::path4Y,x
     beq @leaderStill
-@loc_C2797B:
+@pushPath:
     lda a:ViperSegment::path1X,x
     sta a:ViperSegment::path0X,x
     lda a:ViperSegment::path1Y,x
@@ -259,10 +259,10 @@ GreatViperSegment_TakeHeadSignal:
     lda a:ViperSegment::signalOut,x
     .a16
     cmp #$FFFF
-    bne @loc_C279E2
+    bne @done
     lda #$013B
     jsr SetupObj_SetAnimation
-@loc_C279E2:
+@done:
     rts
 
 ; Shifts the signal delay line, taking the leader's signal1; $FFFF leaving it starts sprite script $13B.
@@ -278,10 +278,10 @@ GreatViperSegment_PassSignal:
     lda a:ViperSegment::signalOut,x
     .a16
     cmp #$FFFF
-    bne @loc_C27A08
+    bne @done
     lda #$013B
     jsr SetupObj_SetAnimation
-@loc_C27A08:
+@done:
     rts
 
 ; Tail end 1: shifts the delay line like GreatViperSegment_PassSignal but plays nothing.
@@ -297,8 +297,8 @@ GreatViperTail_PassSignal:
     lda a:ViperSegment::signalOut,x
     .a16
     cmp #$FFFF
-    bne @loc_C27A28
-@loc_C27A28:
+    bne @done
+@done:
     rts
 
 ; Action-script routine of the Great Viper (op $10, called from one of record 10's scripts): lets the
@@ -316,12 +316,12 @@ GreatViper_ReleaseTarget:
     sep #$20
     .a8
     lda a:Actor::effectState,y
-    bne @loc_C27A46
+    bne @setFlinch
     lda a:Actor::status,x
-    bmi @loc_C27A46
+    bmi @setFlinch
     lda #$0E
     sta a:Actor::reaction,y
-@loc_C27A46:
+@setFlinch:
     lda #$01
     sta a:Actor::flinchTimer,y
     lda #$7F
@@ -338,11 +338,11 @@ GreatViper_CheckDefeated:
     lda a:Actor::effectState,x
     .a16
     and #$00FF
-    bne @loc_C27A69
+    bne @done
     inc a:SetupObject::state,x
     jsr GreatViper_ReleaseTargetQuiet
     jsr SetupObj_StartDeath
-@loc_C27A69:
+@done:
     clc
     rts
 
@@ -353,11 +353,11 @@ GreatViper_DeathCyclePalettes:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0018
-    bcs @loc_C27A7A
+    bcs @finished
     jsr SetupObj_CyclePaletteRows
     clc
     rts
-@loc_C27A7A:
+@finished:
     stz a:SetupObject::shadowSize,x
     inc a:SetupObject::state,x
     clc
@@ -388,12 +388,12 @@ GreatViper_StartBurst:
 GreatViper_WaitBurstEnd:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
-    bne @loc_C27ABB
+    bne @waiting
     stz a:Actor::slotState,x
     stz a:SetupObject::stateTimer,x
     inc a:SetupObject::state,x
     rts
-@loc_C27ABB:
+@waiting:
     clc
     rts
 
@@ -403,10 +403,10 @@ GreatViper_KillAfterBurst:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0018
-    bcc @loc_C27ACE
+    bcc @done
     inc a:SetupObject::state,x
     jsl Stub_Combat_KillMonster
-@loc_C27ACE:
+@done:
     clc
     rts
 
@@ -419,16 +419,16 @@ GreatViper_TriggerDefeatEvent:
     ora a:controllerCharMask+2
     .a16
     bit #$0080
-    bne @loc_C27AF2
+    bne @wait
     lda a:dialogueRequests
     bit #$0020
-    bne @loc_C27AF2
+    bne @wait
     lda a:SetupObject::defeatEvent,x
-    beq @loc_C27AF2
+    beq @wait
     jsr SetupObj_TriggerEvent
     sec
     rts
-@loc_C27AF2:
+@wait:
     clc
     rts
 
@@ -523,10 +523,10 @@ WallFace_WaitIntro:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$003C
-    bcc @loc_C27BBE
+    bcc @done
     inc a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
-@loc_C27BBE:
+@done:
     clc
     rts
 
@@ -549,17 +549,17 @@ WallFace_Think:
     sta a:WallFace::targetAngle,x
     lda a:SetupObject::frameCounter,x
     cmp a:BossObject::thinkDelay,x
-    bcc @loc_C27BFC
+    bcc @done
     inc a:SetupObject::state,x
     stz a:SetupObject::frameCounter,x
     jsr ScriptedObj_SetThinkDelay
     lda a:WallFace::bothEyesLost,x
-    bne @loc_C27BF4
-@loc_C27BF4:
+    bne @findTarget
+@findTarget:
     jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
     sta a:BossObject::targetSlot,x
-@loc_C27BFC:
+@done:
     clc
     rts
 @dead:
@@ -591,14 +591,14 @@ WallFace_DeathFade:
     ldx z:<setupCurObject
     stz a:SetupObject::ySpeedSub,x
     jsr SetupObj_DeathFade
-    bcc @loc_C27C37
+    bcc @done
     ldx z:<setupCurObject
     lda a:SetupObject::defeatEvent,x
-    beq @loc_C27C36
+    beq @free
     jsr SetupObj_TriggerEvent
-@loc_C27C36:
+@free:
     sec
-@loc_C27C37:
+@done:
     rts
 
 ; Unless self is dead: activePart = next of 0-2 (wall, left eye, right eye = records 3, 4, 5) whose
@@ -612,9 +612,9 @@ WallFace_PickActivePart:
     lda a:WallFace::activePart,x
     .a16
     cmp #$0003
-    bcc @loc_C27C4C
+    bcc @runPart
     stz a:WallFace::activePart,x
-@loc_C27C4C:
+@runPart:
     lda a:WallFace::activePart,x
     xba
     asl a
@@ -685,44 +685,44 @@ WallFace_WallTurnWallFace:
     and a:.loword(actors+$A00+Actor::status)
     bmi @bothEyesDead
     lda a:.loword(actors+$800+Actor::status)
-    bpl @loc_C27CCC
+    bpl @checkRightEye
     .a16
     lda #$0002
     jsr SetupRng_Range
-    bne @loc_C27CE1
+    bne @setAnim
     lda #$0005
     sta z:<setupScratch
     jsr WallFace_ReviveEye
-    bra @loc_C27CE1
-@loc_C27CCC:
+    bra @setAnim
+@checkRightEye:
     lda a:.loword(actors+$A00+Actor::status)
-    bpl @loc_C27CE1
+    bpl @setAnim
     lda #$0002
     jsr SetupRng_Range
-    bne @loc_C27CE1
+    bne @setAnim
     lda #$0006
     sta z:<setupScratch
     jsr WallFace_ReviveEye
-@loc_C27CE1:
+@setAnim:
     ldx z:<setupCurObject
     lda #$012F
     jsr SetupObj_SetAnimation
     rts
 @bothEyesDead:
     lda a:WallFace::lostEyesCount,x
-    bne @loc_C27CF3
+    bne @countEyes
     inc a:WallFace::lostEyesCount,x
     rts
-@loc_C27CF3:
+@countEyes:
     inc a:WallFace::lostEyesCount,x
     lda a:WallFace::lostEyesCount,x
     cmp #$0003
-    bne @loc_C27D0A
+    bne @done
     lda #$0120
     jsr SetupObj_SetAnimation
     lda #$8000
     sta a:SetupObject::ySpeedSub,x
-@loc_C27D0A:
+@done:
     rts
 
 ; Doom's Wall's turn: as Wall Face's, but with both eyes dead bothEyesLost = $FFFF and a shot
@@ -733,25 +733,25 @@ WallFace_WallTurnDoomsWall:
     and a:.loword(actors+$A00+Actor::status)
     bmi @bothEyesDead
     lda a:.loword(actors+$800+Actor::status)
-    bpl @loc_C27D2C
+    bpl @checkRightEye
     .a16
     lda #$0002
     jsr SetupRng_Range
-    bne @loc_C27D41
+    bne @setAnim
     lda #$0005
     sta z:<setupScratch
     jsr WallFace_ReviveEye
-    bra @loc_C27D41
-@loc_C27D2C:
+    bra @setAnim
+@checkRightEye:
     lda a:.loword(actors+$A00+Actor::status)
-    bpl @loc_C27D41
+    bpl @setAnim
     lda #$0002
     jsr SetupRng_Range
-    bne @loc_C27D41
+    bne @setAnim
     lda #$0006
     sta z:<setupScratch
     jsr WallFace_ReviveEye
-@loc_C27D41:
+@setAnim:
     ldx z:<setupCurObject
     lda #$012F
     jsr SetupObj_SetAnimation
@@ -779,7 +779,7 @@ DoomsWall_FireShot:
     sta a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistance16
     cmp #$0008
-    bcs @loc_C27D8B
+    bcs @toggleSide
     stz z:<setupScratch
     stz z:<(setupScratch+2)
     ldy a:BossObject::targetSlot,x
@@ -788,7 +788,7 @@ DoomsWall_FireShot:
     lda #$002E
     ldx z:<setupCurObject
     jsl Stub_Stats_LoadAttackRecord
-@loc_C27D8B:
+@toggleSide:
     ldx z:<setupCurObject
     lda #$0001
     eor a:WallFace::shotSide,x
@@ -827,31 +827,31 @@ WallFace_ReviveEye:
     .a16
     jsl Stub_Spell_BeginCast
     and #$00FF
-    bne @loc_C27DE6
+    bne @done
     lda z:<setupCurObject
     and #$1FFF
     tax
     jsl Stub_Spell_CastFar
-@loc_C27DE6:
+@done:
     rts
 
 ; While ySpeedSub is set moves the wall down (WallFace_MoveDown); at mapY >= $118 with self alive sets
 ; the hp of the three characters to 0 (crushed).
 WallFace_AdvanceAndCrush:
     lda a:SetupObject::ySpeedSub,x
-    beq @loc_C27E07
+    beq @done
     jsr WallFace_MoveDown
     ldx z:<setupCurObject
     lda a:SetupObject::mapY,x
     .a16
     cmp #$0118
-    bcc @loc_C27E07
+    bcc @done
     lda a:Actor::status,x
-    bmi @loc_C27E07
+    bmi @done
     stz a:.loword(actors+Actor::hp)
     stz a:.loword(actors+$200+Actor::hp)
     stz a:.loword(actors+$400+Actor::hp)
-@loc_C27E07:
+@done:
     rts
 
 ; Adds ySpeedSub / ySpeed to mapYSub / mapY; if the map blocks the move (SetupObj_TestMapCollision) or a
@@ -867,7 +867,7 @@ WallFace_MoveDown:
     jsr SetupObj_TestMapCollision
     bcs @undoMove
     jsr WallFace_PushCharacters
-    bcc @loc_C27E38
+    bcc @done
 @undoMove:
     lda a:SetupObject::mapYSub,x
     sec
@@ -876,7 +876,7 @@ WallFace_MoveDown:
     lda a:SetupObject::mapY,x
     sbc a:SetupObject::ySpeed,x
     sta a:SetupObject::mapY,x
-@loc_C27E38:
+@done:
     rts
 
 ; For each character with slotState 1 whose box (D9:7F09 by shadowSize) overlaps self's box (sizeIndex)
@@ -910,7 +910,7 @@ WallFace_PushCharacters:
     tax
     lda a:Actor::slotState,x
     cmp #$0001
-    bne @loc_C27EB3
+    bne @skipCharacter
     lda a:Actor::xPos,x
     sta z:<(setupWorkArea+26)
     lda a:Actor::yPos,x
@@ -927,7 +927,7 @@ WallFace_PushCharacters:
     and #$00FF
     sta z:<(setupWorkArea+36)
     jsr SetupObj_TestCharacterOverlap
-    bcc @loc_C27EB3
+    bcc @skipCharacter
     tya
     xba
     asl a
@@ -942,16 +942,16 @@ WallFace_PushCharacters:
     rep #$20
     .a16
     sta z:<(setupWorkArea+40)
-@loc_C27EB3:
+@skipCharacter:
     iny
     cpy #$0003
     bne @nextCharacter
     ldx z:<setupCurObject
     lda z:<(setupWorkArea+40)
-    beq @loc_C27EC1
+    beq @untouched
     sec
     rts
-@loc_C27EC1:
+@untouched:
     clc
     rts
 
@@ -1022,12 +1022,12 @@ WallFaceEye_WaitIntroLeft:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$003C
-    bcc @loc_C27F52
+    bcc @done
     lda #$011A
     jsr SetupObj_SetAnimation
     inc a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
-@loc_C27F52:
+@done:
     clc
     rts
 
@@ -1039,9 +1039,9 @@ WallFaceEye_FollowLeft:
     lda a:SetupObject::state,y
     .a16
     cmp #$0006
-    beq @loc_C27F88
+    beq @free
     jsr WallFaceEye_TestHit
-    bcs @loc_C27F86
+    bcs @done
     lda a:SetupObject::mapX,y
     sec
     sbc #$0040
@@ -1054,10 +1054,10 @@ WallFaceEye_FollowLeft:
     sta a:BossObject::targetSlot,x
     lda a:WallFace::targetAngle,y
     sta a:WallFaceEye::targetAngle,x
-@loc_C27F86:
+@done:
     clc
     rts
-@loc_C27F88:
+@free:
     sec
     rts
 
@@ -1067,21 +1067,21 @@ WallFaceEye_HitPauseLeft:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0018
-    bcc @loc_C27FB3
+    bcc @done
     lda a:Actor::status,x
-    bmi @loc_C27FA7
+    bmi @eyeDead
     dec a:SetupObject::state,x
     lda #$0118
     jsr SetupObj_SetAnimation
     stz a:SetupObject::stateTimer,x
     clc
     rts
-@loc_C27FA7:
+@eyeDead:
     inc a:SetupObject::state,x
     lda #$0000
     jsr SetupObj_SetAnimation
     stz a:SetupObject::stateTimer,x
-@loc_C27FB3:
+@done:
     clc
     rts
 
@@ -1101,15 +1101,15 @@ WallFaceEye_DeadLeft:
     sta a:SetupObject::mapY,x
     lda a:SetupObject::state,y
     cmp #$0006
-    beq @loc_C27FE3
+    beq @free
     lda a:Actor::status,x
-    bmi @loc_C27FE1
+    bmi @done
     lda #$0001
     sta a:SetupObject::state,x
-@loc_C27FE1:
+@done:
     clc
     rts
-@loc_C27FE3:
+@free:
     sec
     rts
 
@@ -1118,7 +1118,7 @@ WallFaceEye_DeadLeft:
 WallFaceEye_TestHit:
     jsr sub_C2051C
     jsr SetupObj_TakeHitReaction
-    bcc @loc_C28008
+    bcc @done
     ldx z:<setupCurObject
     inc a:SetupObject::state,x
     .a16
@@ -1133,7 +1133,7 @@ WallFaceEye_TestHit:
     rep #$20
     .a16
     sec
-@loc_C28008:
+@done:
     rts
 
 ; Handler of the right eye: WallFaceEye_RightStates[state].
@@ -1204,12 +1204,12 @@ WallFaceEye_WaitIntroRight:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$003C
-    bcc @loc_C280A1
+    bcc @done
     lda #$011A
     jsr SetupObj_SetAnimation
     inc a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
-@loc_C280A1:
+@done:
     clc
     rts
 
@@ -1220,9 +1220,9 @@ WallFaceEye_FollowRight:
     lda a:SetupObject::state,y
     .a16
     cmp #$0006
-    beq @loc_C280D7
+    beq @free
     jsr WallFaceEye_TestHit
-    bcs @loc_C280D5
+    bcs @done
     lda a:SetupObject::mapX,y
     clc
     adc #$0040
@@ -1235,10 +1235,10 @@ WallFaceEye_FollowRight:
     sta a:BossObject::targetSlot,x
     lda a:WallFace::targetAngle,y
     sta a:WallFaceEye::targetAngle,x
-@loc_C280D5:
+@done:
     clc
     rts
-@loc_C280D7:
+@free:
     sec
     rts
 
@@ -1248,23 +1248,23 @@ WallFaceEye_HitPauseRight:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0018
-    bcc @loc_C28104
+    bcc @waiting
     lda a:Actor::status,x
-    bmi @loc_C280F6
+    bmi @eyeDead
     dec a:SetupObject::state,x
     lda #$0118
     jsr SetupObj_SetAnimation
     stz a:SetupObject::stateTimer,x
     clc
     rts
-@loc_C280F6:
+@eyeDead:
     inc a:SetupObject::state,x
     lda #$0000
     jsr SetupObj_SetAnimation
     stz a:SetupObject::stateTimer,x
     clc
     rts
-@loc_C28104:
+@waiting:
     clc
     rts
 
@@ -1283,15 +1283,15 @@ WallFaceEye_DeadRight:
     sta a:SetupObject::mapY,x
     lda a:SetupObject::state,y
     cmp #$0006
-    beq @loc_C28134
+    beq @free
     lda a:Actor::status,x
-    bmi @loc_C28132
+    bmi @done
     lda #$0001
     sta a:SetupObject::state,x
-@loc_C28132:
+@done:
     clc
     rts
-@loc_C28134:
+@free:
     sec
     rts
 
@@ -1332,11 +1332,11 @@ WallFaceCaster_WaitOrderLeft:
     lda a:SetupObject::state,y
     .a16
     cmp #$0006
-    beq @loc_C2818F
+    beq @free
     ldy a:WallFaceCaster::wall,x
     lda a:WallFace::eyeOrder,y
     bit #$8000
-    beq @loc_C2818D
+    beq @done
     and #$00FF
     sta a:WallFaceCaster::attack,x
     inc a:SetupObject::state,x
@@ -1344,10 +1344,10 @@ WallFaceCaster_WaitOrderLeft:
     jsr SetupObj_SetAnimation
     lda #$0000
     sta a:WallFace::eyeOrder,y
-@loc_C2818D:
+@done:
     clc
     rts
-@loc_C2818F:
+@free:
     sec
     rts
 
@@ -1355,14 +1355,14 @@ WallFaceCaster_WaitOrderLeft:
 WallFaceCaster_AttackLeft:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
-    bne @loc_C281A7
+    bne @done
     dec a:SetupObject::state,x
     .a16
     lda #$011D
     jsr SetupObj_SetAnimation
     lda a:WallFaceCaster::attack,x
     jsr WallFaceCaster_RunAttackLeft
-@loc_C281A7:
+@done:
     clc
     rts
 
@@ -1420,12 +1420,12 @@ WallFaceCaster_CureWall:
     .a16
     jsl Stub_Spell_BeginCast
     and #$00FF
-    bne @loc_C2820C
+    bne @done
     lda z:<setupScratch
     and #$1FFF
     tax
     jsl Stub_Spell_CastFar
-@loc_C2820C:
+@done:
     rts
 
 ; Fires projectile kind $10 at dx $18.
@@ -1473,11 +1473,11 @@ WallFaceCaster_WaitOrderRight:
     lda a:SetupObject::state,y
     .a16
     cmp #$0006
-    beq @loc_C2827B
+    beq @free
     ldy a:WallFaceCaster::wall,x
     lda a:WallFace::eyeOrder,y
     bit #$4000
-    beq @loc_C28279
+    beq @done
     and #$00FF
     sta a:WallFaceCaster::attack,x
     inc a:SetupObject::state,x
@@ -1485,10 +1485,10 @@ WallFaceCaster_WaitOrderRight:
     jsr SetupObj_SetAnimation
     lda #$0000
     sta a:WallFace::eyeOrder,y
-@loc_C28279:
+@done:
     clc
     rts
-@loc_C2827B:
+@free:
     sec
     rts
 
@@ -1496,14 +1496,14 @@ WallFaceCaster_WaitOrderRight:
 WallFaceCaster_AttackRight:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
-    bne @loc_C28293
+    bne @done
     dec a:SetupObject::state,x
     .a16
     lda #$011D
     jsr SetupObj_SetAnimation
     lda a:WallFaceCaster::attack,x
     jsr WallFaceCaster_RunAttackRight
-@loc_C28293:
+@done:
     clc
     rts
 
@@ -1596,12 +1596,12 @@ WallFaceCaster_CastSpell:
     ldx z:<setupScratch
     jsl Stub_Spell_BeginCast
     and #$00FF
-    bne @loc_C28321
+    bne @done
     lda z:<setupScratch
     and #$1FFF
     tax
     jsl Stub_Spell_CastFar
-@loc_C28321:
+@done:
     rts
 
 ; Puts the caster $18 pixels beside the eye (left of it unless the eye is h-flipped), $12 below, copies
@@ -1611,18 +1611,18 @@ WallFaceCaster_FollowEye:
     lda a:SetupObject::flags,y
     .a16
     bit #$0040
-    bne @loc_C28339
+    bne @eyeFlipped
     lda a:SetupObject::mapX,y
     clc
     adc #$0018
     sta a:SetupObject::mapX,x
-    bra @loc_C28343
-@loc_C28339:
+    bra @setY
+@eyeFlipped:
     lda a:SetupObject::mapX,y
     sec
     sbc #$0018
     sta a:SetupObject::mapX,x
-@loc_C28343:
+@setY:
     lda a:SetupObject::mapY,y
     clc
     adc #$0012
@@ -1677,11 +1677,11 @@ WallFaceOverlay_FollowLeft:
     lda a:SetupObject::state,y
     .a16
     cmp #$0006
-    beq @loc_C283AF
+    beq @free
     jsr WallFaceOverlay_MatchEyeLeft
     clc
     rts
-@loc_C283AF:
+@free:
     sec
     rts
 
@@ -1693,17 +1693,17 @@ WallFaceOverlay_MatchEyeLeft:
     sta z:<setupScratch
     .i16
     ldx #$0000
-@loc_C283BC:
+@nextFrame:
     lda f:WallFaceOverlay_LeftEyeFrames,x
     cmp z:<setupScratch
-    beq @loc_C283CD
+    beq @found
     inx
     inx
     cpx #$0006
-    bne @loc_C283BC
+    bne @nextFrame
     sec
     rts
-@loc_C283CD:
+@found:
     lda f:WallFaceOverlay_LeftAnims,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
@@ -1743,7 +1743,7 @@ WallFaceOverlay_FollowRight:
     lda a:SetupObject::state,y
     .a16
     cmp #$0006
-    beq @loc_C28421
+    beq @wallDying
     lda a:SetupObject::mapX,y
     sta a:SetupObject::mapX,x
     lda a:SetupObject::mapY,y
@@ -1751,7 +1751,7 @@ WallFaceOverlay_FollowRight:
     jsr WallFaceOverlay_MatchEyeRight
     clc
     rts
-@loc_C28421:
+@wallDying:
     lda #$0133
     jsr SetupObj_SetAnimation
     inc a:SetupObject::state,x
@@ -1770,17 +1770,17 @@ WallFaceOverlay_MatchEyeRight:
     sta z:<setupScratch
     .i16
     ldx #$0000
-@loc_C28439:
+@nextFrame:
     lda f:WallFaceOverlay_RightEyeFrames,x
     cmp z:<setupScratch
-    beq @loc_C2844A
+    beq @found
     inx
     inx
     cpx #$0006
-    bne @loc_C28439
+    bne @nextFrame
     sec
     rts
-@loc_C2844A:
+@found:
     lda f:WallFaceOverlay_RightAnims,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
@@ -1879,11 +1879,11 @@ LimeSlime_Creep:
     bcs @move
     lda a:SetupObject::frameCounter,x
     cmp a:BossObject::thinkDelay,x
-    bcc @loc_C28510
+    bcc @notThinking
     inc a:SetupObject::state,x
     clc
     rts
-@loc_C28510:
+@notThinking:
     lda a:SetupObject::spawnParam,x
     bne @move
     lda a:LimeSlime::blobsThrown,x
@@ -1907,7 +1907,7 @@ LimeSlime_ChangeElement:
     jsr SetupRng_Range
     ldx z:<setupCurObject
     cmp a:LimeSlime::element,x
-    beq @loc_C28574
+    beq @done
     sta a:LimeSlime::element,x
     asl a
     tax
@@ -1936,7 +1936,7 @@ LimeSlime_ChangeElement:
     adc #$005B
     ldx #$000D
     jsr Setup_SetPaletteRow
-@loc_C28574:
+@done:
     rts
 
 ; Elements by LimeSlime::element: word stored at Actor::absorbFlags (absorbFlags, baseElements).
@@ -1947,7 +1947,7 @@ LimeSlime_Elements:
 LimeSlime_TestHit:
     jsr sub_C2051C
     jsr SetupObj_TakeHitReaction
-    bcc @loc_C28596
+    bcc @done
     ldx z:<setupCurObject
     .a16
     lda #$0003
@@ -1956,7 +1956,7 @@ LimeSlime_TestHit:
     sta a:LimeSlime::hitFlag,x
     stz a:SetupObject::stateTimer,x
     sec
-@loc_C28596:
+@done:
     rts
 
 ; targetSlot = farthest character, direction 0-7 to it, mapX / mapY += LimeSlime_StepOffsets[dir].
@@ -2011,13 +2011,13 @@ LimeSlime_Attack:
     .a16
     lda #$0003
     jsr SetupRng_Range
-    bne @loc_C28612
+    bne @throwBlob
     jsr LimeSlime_CastRandomSpell
     ldx z:<setupCurObject
     dec a:SetupObject::state,x
     clc
     rts
-@loc_C28612:
+@throwBlob:
     jsr LimeSlime_ThrowBlob
     ldx z:<setupCurObject
     inc a:LimeSlime::blobsThrown,x
@@ -2026,22 +2026,22 @@ LimeSlime_Attack:
     rts
 @dreadSlime:
     jsr LimeSlime_TakeCounterSpell
-    bcs @loc_C28642
+    bcs @noCounterSpell
     and #$00FF
     ora #$0000
     jsr SetupObj_SetSpellTargets
     jsl Stub_Spell_BeginCast
     and #$00FF
-    bne @loc_C28673
+    bne @done
     lda z:<setupCurObject
     and #$1FFF
     tax
     jsl Stub_Spell_CastFar
-    bra @loc_C28673
-@loc_C28642:
+    bra @done
+@noCounterSpell:
     lda #$0001
     jsr SetupRng_Range
-    bne @loc_C28673
+    bne @done
     lda #$0003
     jsr SetupRng_Range
     tax
@@ -2052,12 +2052,12 @@ LimeSlime_Attack:
     jsr SetupObj_SetSpellTargets
     jsl Stub_Spell_BeginCast
     and #$00FF
-    bne @loc_C28673
+    bne @done
     lda z:<setupCurObject
     and #$1FFF
     tax
     jsl Stub_Spell_CastFar
-@loc_C28673:
+@done:
     ldx z:<setupCurObject
     dec a:SetupObject::state,x
     clc
@@ -2072,20 +2072,20 @@ LimeSlime_TakeCounterSpell:
     .i8
     sta z:<setupScratch
     ldx #$00
-@loc_C28683:
+@nextId:
     lda f:LimeSlime_CounterSpells,x
     cmp z:<setupScratch
-    beq @loc_C28696
+    beq @found
     inx
     cpx #$0A
-    bcc @loc_C28683
+    bcc @nextId
     rep #$30
     .a16
     .i16
     ldx z:<setupCurObject
     sec
     rts
-@loc_C28696:
+@found:
     rep #$10
     ldx z:<setupCurObject
     .a8
@@ -2117,12 +2117,12 @@ LimeSlime_CastRandomSpell:
     jsr SetupObj_SetSpellTargets
     jsl Stub_Spell_BeginCast
     and #$00FF
-    bne @loc_C286DC
+    bne @done
     lda z:<setupCurObject
     and #$1FFF
     tax
     jsl Stub_Spell_CastFar
-@loc_C286DC:
+@done:
     rts
 
 LimeSlime_LimeSpells:
@@ -2184,18 +2184,18 @@ LimeSlime_HitPause:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$000C
-    bcc @loc_C2876A
+    bcc @done
     jsr SetupObj_TestDead
-    bcc @loc_C2875E
+    bcc @alive
     inc a:SetupObject::state,x
     clc
     rts
-@loc_C2875E:
+@alive:
     lda #$0001
     sta a:SetupObject::state,x
     stz a:LimeSlime::hitFlag,x
     jsr LimeSlime_UpdateSize
-@loc_C2876A:
+@done:
     clc
     rts
 
@@ -2240,9 +2240,9 @@ LimeSlime_GrowWithDamage:
     jsr Math_Multiply16
     lda z:<(mathResult+1)
     cmp #$0004
-    bcc @loc_C287B7
+    bcc @setSize
     lda #$0004
-@loc_C287B7:
+@setSize:
     ldx z:<setupCurObject
     clc
     adc #$0008
@@ -2284,9 +2284,9 @@ LimeSlime_ShrinkWithDamage:
     jsr Math_Multiply16
     lda z:<(mathResult+1)
     cmp #$0004
-    bcc @loc_C2880D
+    bcc @setSize
     lda #$0004
-@loc_C2880D:
+@setSize:
     ldx z:<setupCurObject
     clc
     adc #$000C

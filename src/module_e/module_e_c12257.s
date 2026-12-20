@@ -18,7 +18,7 @@
 .export Fx_RandomBelowFar, Fx_NewRegisterWriteFar, Fx_SubmitRegisterWriteFar
 .export Fx_StartFireBouquetThunk, Fx_FreeFireBouquetThunk, Fx_StepFireBouquetThunk
 .export Fx_InstallNmiHandler, Fx_RestoreNmiHandler, Fx_WaitFrame, Fx_ExpandEffectTiles
-.export Fx_QueueVramBlocks, Fx_FreePalettesByMask, sub_C13113, sub_C131E4
+.export Fx_QueueVramBlocks, Fx_FreePalettesByMask, Fx_PickSetupObjPalettes, Fx_PickActorPalettes
 
 ; Jump table of the 256 AI opcode handlers, indexed by opcode * 2 (Ai_Step).
 Ai_OpcodeHandlers:
@@ -315,14 +315,14 @@ Ai_CheckPartyControl:
     sbc z:$01
     jsr Ai_GetControllerCharacter
     cpx #$0000
-    beq @loc_C12499
+    beq @nextController
     lda a:Actor::animId,x
     cmp #$02
-    bne @loc_C12499
+    bne @nextController
     lda a:Actor::actionKind,x
     cmp #$00
     beq @restartForLeader
-@loc_C12499:
+@nextController:
     dec z:$01
     bne @loop2
 @letScriptRun:
@@ -342,12 +342,12 @@ Ai_CheckPartyControl:
     ply
     pla
     bit #$02
-    beq @loc_C124C1
+    beq @notHeld
     lda #$01
-    bra @loc_C124C3
-@loc_C124C1:
+    bra @setAction
+@notHeld:
     lda #$07
-@loc_C124C3:
+@setAction:
     sta a:Actor::aiAction,y
     lda a:Actor::aiFlags,y
     ora #$02
@@ -376,28 +376,28 @@ Ai_ReverseActionDirection:
     .a8
     lda a:Actor::aiAction,y
     cmp #$C1
-    beq @loc_C124EB
+    beq @testReversed
     cmp #$40
     bne @done
-@loc_C124EB:
+@testReversed:
     lda a:Actor::status,y
     and #$80
     beq @done
     stz z:$01
     lda a:Actor::aiActionArgs,y
     bit #$0C
-    beq @loc_C12502
+    beq @testHorizontal
     lda #$0C
     sta z:$01
     lda a:Actor::aiActionArgs,y
-@loc_C12502:
+@testHorizontal:
     bit #$03
-    beq @loc_C1250F
+    beq @flip
     lda #$03
     ora z:$01
     sta z:$01
     lda a:Actor::aiActionArgs,y
-@loc_C1250F:
+@flip:
     eor z:$01
     sta a:Actor::aiActionArgs,y
 @done:
@@ -807,17 +807,17 @@ sub_C12729:
     .i16
     txa
     ldx #$0010
-@loc_C12731:
+@shift:
     asl a
-    bcs @loc_C1273C
+    bcs @found
     dex
-    bne @loc_C12731
+    bne @shift
     lda #$00FF
-    bra @loc_C1273E
-@loc_C1273C:
+    bra @return
+@found:
     txa
     dec a
-@loc_C1273E:
+@return:
     plp
     pld
     rts
@@ -853,31 +853,31 @@ sub_C1276F:
     .i16
     txa
     ldx #$0010
-@loc_C12777:
+@shift:
     asl a
-    bcs @loc_C12782
+    bcs @found
     dex
-    bne @loc_C12777
+    bne @shift
     lda #$00FF
-    bra @loc_C12784
-@loc_C12782:
+    bra @return
+@found:
     txa
     dec a
-@loc_C12784:
+@return:
     plp
     pld
     rts
 
 ; Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
 sub_C12787:
-    bcs @loc_C1278E
+    bcs @commit
     sta a:Actor::aiCallDepth,y
-    bra @loc_C12795
-@loc_C1278E:
+    bra @return
+@commit:
     lda a:Actor::typeId,y
     tyx
     jsr Ai_CommitCallDepth
-@loc_C12795:
+@return:
     plb
     sta $04,s
     pla
@@ -918,17 +918,17 @@ sub_C127B4:
     .i16
     txa
     ldx #$0010
-@loc_C127BC:
+@shift:
     asl a
-    bcs @loc_C127C7
+    bcs @found
     dex
-    bne @loc_C127BC
+    bne @shift
     lda #$00FF
-    bra @loc_C127C9
-@loc_C127C7:
+    bra @return
+@found:
     txa
     dec a
-@loc_C127C9:
+@return:
     plp
     pld
     rts
@@ -1025,16 +1025,16 @@ sub_C1286C:
     ldx a:.loword(fxDmaGroupCounts)
     .i16
     ldy #$0020
-@loc_C1287D:
+@scan:
     lda a:$0000,x
-    beq @loc_C12885
+    beq @stop
     dey
-    bne @loc_C1287D
-@loc_C12885:
+    bne @scan
+@stop:
     tya
-    beq @loc_C1288B
+    beq @count
     inc a:$0000,x
-@loc_C1288B:
+@count:
     sec
     sbc #$20
     eor #$FF
@@ -1102,9 +1102,9 @@ Fx_AllocDmaDescriptor:
     cmp #$00
     beq @setDefaults
     cmp #$20
-    beq @loc_C128E4
+    beq @countInGroup
     bcs @setDefaults
-@loc_C128E4:
+@countInGroup:
     dec a
     rep #$20
     .a16
@@ -1133,8 +1133,8 @@ Fx_AllocDmaDescriptor:
     tyx
     lda a:FxDma::kind,x
     cmp #FX_DMA_HDMA
-    bne @loc_C1291D
-@loc_C1291D:
+    bne @done
+@done:
     plb
     pla
     pla
@@ -1161,9 +1161,9 @@ Fx_ReleaseDmaDescriptor:
     lda a:FxDma::group,x
     beq @checkHdma
     cmp #$20
-    beq @loc_C1293E
+    beq @uncountGroup
     bcs @checkHdma
-@loc_C1293E:
+@uncountGroup:
     dec a
     rep #$20
     .a16
@@ -1176,11 +1176,11 @@ Fx_ReleaseDmaDescriptor:
     lda a:$0000,y
     dec a
     cmp #$01
-    beq @loc_C12955
-    bcs @loc_C12957
-@loc_C12955:
+    beq @clampZero
+    bcs @storeCount
+@clampZero:
     lda #$00
-@loc_C12957:
+@storeCount:
     sta a:$0000,y
 @checkHdma:
     lda a:FxDma::kind,x
@@ -1234,9 +1234,9 @@ Fx_SubmitDmaDescriptor:
     plb
     .i16
     cpx #$0000
-    bne @loc_C129AD
+    bne @haveDescriptor
     jmp @done
-@loc_C129AD:
+@haveDescriptor:
     stx z:$01
     lda a:FxDma::kind,x
     cmp #FX_DMA_HDMA
@@ -1314,10 +1314,10 @@ Fx_KickDmaQueue:
     lda a:.loword(fxDmaPendingCount)
     beq @done
     lda a:.loword(fxDmaImmediate)
-    bne @loc_C12A3F
+    bne @runNow
     jsr Fx_ScheduleDmaQueue
     bra @done
-@loc_C12A3F:
+@runNow:
     jsr Fx_RunDmaQueueNow
 @done:
     inc a:.loword(fxFramesPending)
@@ -1390,9 +1390,9 @@ Fx_ExecuteDmaQueue:
     rep #$20
     .a16
     lda a:.loword(fxDmaRunCount)
-    bne @loc_C12A99
+    bne @haveQueue
     jmp @done
-@loc_C12A99:
+@haveQueue:
     phd
     lda #$4300
     tcd
@@ -1489,9 +1489,9 @@ Fx_ExecuteDmaQueue:
     bne @outOfVblank
     pla
     dec a
-    beq @loc_C12B4B
+    beq @queueDone
     jmp @nextDescriptor
-@loc_C12B4B:
+@queueDone:
     pld
     sep #$20
     .a8
@@ -1674,10 +1674,10 @@ Fx_StartTargetBursts:
     cmp #$03
     beq @loadDefinition
     lda a:FxSpellEffect::repeat,y
-    beq @loc_C12C4E
+    beq @perCaster
     ldx #.loword(data_DCFB2D)
     bra @loadDefinition
-@loc_C12C4E:
+@perCaster:
     lda #$01
     sta z:$0A
     lda a:FxSpellEffect::caster+1,y
@@ -1710,9 +1710,9 @@ Fx_StartTargetBursts:
     stx z:$04
     lda z:$09
     cmp #$FF
-    bne @loc_C12C96
+    bne @haveTarget
     lda a:FxEffectSlot::target,x
-@loc_C12C96:
+@haveTarget:
     ldx z:$07
     jsr Fx_AllocTargetBurst
     rep #$20
@@ -1967,12 +1967,12 @@ Fx_StepTargetBurst:
     sep #$20
     .a8
     lda a:FxTargetBurst::burstsLeft,x
-    beq @loc_C12E6F
+    beq @return
     stx z:$01
     lda a:FxTargetBurst::phase,x
     eor #$FF
     sta a:FxTargetBurst::phase,x
-    beq @loc_C12E2E
+    beq @secondHalf
     clc
     rep #$20
     .a16
@@ -1981,19 +1981,19 @@ Fx_StepTargetBurst:
     tax
     sep #$20
     .a8
-@loc_C12E2E:
+@secondHalf:
     stx z:$03
 @loop:
     lda a:FxBurstHalf::frame,x
-    bmi @loc_C12E63
+    bmi @nextFrame
     cmp #$0A
-    bcc @loc_C12E5E
+    bcc @drawFrame
     ldy z:$01
     lda a:FxTargetBurst::burstsLeft,y
     dec a
     sta a:FxTargetBurst::burstsLeft,y
     cmp #$02
-    bcc @loc_C12E57
+    bcc @lastBurst
     clc
     rep #$20
     .a16
@@ -2005,20 +2005,20 @@ Fx_StepTargetBurst:
     jsr Fx_RandomizeBurst
     ldx z:$03
     bra @loop
-@loc_C12E57:
+@lastBurst:
     lda #$80
     sta a:FxBurstHalf::frame,x
-    bra @loc_C12E63
-@loc_C12E5E:
+    bra @nextFrame
+@drawFrame:
     jsr Fx_DrawBurstFrame
     ldx z:$03
-@loc_C12E63:
+@nextFrame:
     inc a:FxBurstHalf::frame,x
     ldx z:$01
     lda a:FxTargetBurst::burstsLeft,x
-    beq @loc_C12E6F
+    beq @return
     lda #$FF
-@loc_C12E6F:
+@return:
     sta $04,s
     pla
     pla
@@ -2427,12 +2427,12 @@ Fx_QueueVramBlocks:
     .a8
     lda f:data_DCF802,x
     and #$80
-    beq @loc_C1309C
+    beq @setSourceBank
     lda #$81
     sta a:FxDma::dmap,y
     lda #$39
     sta a:FxDma::bbad,y
-@loc_C1309C:
+@setSourceBank:
     lda #$7E
     sta a:FxDma::source+2,y
     rep #$20
@@ -2465,9 +2465,9 @@ Fx_QueueVramBlocks:
     inx
     inx
     dec z:$01
-    beq @loc_C130D8
+    beq @done
     jmp @nextBlock
-@loc_C130D8:
+@done:
     plb
     tsc
     clc
@@ -2500,7 +2500,7 @@ Fx_FreePalettesByMask:
     inx
     inx
     lsr z:$01
-    bcc @loc_C1310C
+    bcc @bitClear
     ldy a:$0000,x
     beq @nextBit
     phx
@@ -2510,7 +2510,7 @@ Fx_FreePalettesByMask:
     stz a:$0000,x
     stz a:$0001,x
     bra @nextBit
-@loc_C1310C:
+@bitClear:
     bne @nextBit
     plx
     pla
@@ -2518,8 +2518,9 @@ Fx_FreePalettesByMask:
     pld
     rts
 
-; Palette-slot selection for Fx_CapturePalettes (one caller); not fully traced, left automatic.
-sub_C13113:
+; Picks palette slots for a set-up object target (type $57-$7F): allocates 16 slots, keeps
+; the ones the object's paletteRows name (per the effect argument, below or from $C0) and frees the rest.
+Fx_PickSetupObjPalettes:
     phd
     php
     rep #$30
@@ -2552,7 +2553,7 @@ sub_C13113:
     stx z:$06
     lda #$0008
     sta z:$0A
-@loc_C13149:
+@allocLow:
     stx z:$0C
     lda #$0000
     jsr Fx_AllocPalette
@@ -2562,10 +2563,10 @@ sub_C13113:
     inx
     inx
     dec z:$0A
-    bne @loc_C13149
+    bne @allocLow
     lda #$0008
     sta z:$0A
-@loc_C13162:
+@allocHigh:
     stx z:$0C
     lda #$0008
     jsr Fx_AllocPalette
@@ -2575,61 +2576,61 @@ sub_C13113:
     inx
     inx
     dec z:$0A
-    bne @loc_C13162
+    bne @allocHigh
     ldx z:$06
     ldy z:$02
     lda z:$01
     and #$00FF
     cmp #$00C0
-    bcc @loc_C1318F
+    bcc @argBelowC0
     lda a:$0018,x
     sta a:FxPaletteLayer::palettes,y
     stz a:$0018,x
-    bra @loc_C13198
-@loc_C1318F:
+    bra @copyRows
+@argBelowC0:
     lda a:$0010,x
     sta a:FxPaletteLayer::palettes,y
     stz a:$0010,x
-@loc_C13198:
+@copyRows:
     iny
     iny
     sty z:$0C
     lda #$0004
     sta z:$0A
-@loc_C131A1:
+@nextRow:
     ldx z:$08
     lda a:SetupObject::paletteRows,x
     inx
     stx z:$08
     and #$00FF
-    beq @loc_C131C0
+    beq @skipRow
     asl a
     clc
     adc z:$06
     tax
     lda a:$0000,x
-    beq @loc_C131C0
+    beq @skipRow
     sta a:$0000,y
     iny
     iny
     stz a:$0000,x
-@loc_C131C0:
+@skipRow:
     dec z:$0A
-    bne @loc_C131A1
+    bne @nextRow
     ldy z:$06
     lda #$0010
     sta z:$0A
-@loc_C131CB:
+@freeUnused:
     ldx a:$0000,y
-    beq @loc_C131D5
+    beq @nextSlot
     phy
     jsr Fx_FreePalette
     ply
-@loc_C131D5:
+@nextSlot:
     iny
     iny
     dec z:$0A
-    bne @loc_C131CB
+    bne @freeUnused
     tsc
     clc
     adc #$000D
@@ -2638,8 +2639,9 @@ sub_C13113:
     pld
     rts
 
-; Palette-slot selection for Fx_CapturePalettes (one caller); not fully traced, left automatic.
-sub_C131E4:
+; Picks palette slots for any other target: allocates 8 slots, frees by Fx_FreePalettesByMask
+; (mask $E1 first when the argument is $C0 or more, then $1E, then $F0) and keeps one slot per target.
+Fx_PickActorPalettes:
     phd
     php
     rep #$30
@@ -2661,7 +2663,7 @@ sub_C131E4:
     .a16
     lda #$0008
     sta z:$08
-@loc_C13201:
+@allocPalette:
     stx z:$06
     lda #$0008
     jsr Fx_AllocPalette
@@ -2671,12 +2673,12 @@ sub_C131E4:
     inx
     inx
     dec z:$08
-    bne @loc_C13201
+    bne @allocPalette
     ldx z:$02
     lda z:$01
     and #$00FF
     cmp #$00C0
-    bcc @loc_C1324B
+    bcc @freeSlots1To4
     lda #$00E1
     jsr Fx_FreePalettesByMask
     lda a:FxPaletteLayer::palettes+8,x
@@ -2691,7 +2693,7 @@ sub_C131E4:
     stz a:FxPaletteLayer::palettes+4,x
     stz a:FxPaletteLayer::palettes+6,x
     stz a:FxPaletteLayer::palettes+8,x
-@loc_C1324B:
+@freeSlots1To4:
     lda #$001E
     jsr Fx_FreePalettesByMask
     ldy z:$02
@@ -2701,7 +2703,7 @@ sub_C131E4:
     lda a:FxSpellEffect::targetCount,x
     and #$00FF
     sta z:$08
-@loc_C1325F:
+@nextTarget:
     stx z:$0A
     lda a:FxEffectSlot::target,x
     and #$0007
@@ -2712,18 +2714,18 @@ sub_C131E4:
     adc z:$02
     tax
     lda a:$0008,x
-    beq @loc_C1327B
+    beq @skipTarget
     sta a:$0000,y
     stz a:$0008,x
     iny
     iny
-@loc_C1327B:
+@skipTarget:
     lda z:$0A
     clc
     adc #$0008
     tax
     dec z:$08
-    bne @loc_C1325F
+    bne @nextTarget
     ldx z:$02
     lda #$00F0
     jsr Fx_FreePalettesByMask
