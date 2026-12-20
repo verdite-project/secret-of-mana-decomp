@@ -9,7 +9,7 @@
 .export Dialogue_RequestUpload, Dialogue_BindWindowObject, Dialogue_Reset, SpriteWindow_CloseSteps
 .export SpriteWindow_OpenSteps, Window_OpenSteps, Window_CloseSteps, Dialogue_CodeHandlers
 .export SpriteWindow_TileExpanders, SpriteWindow_RowVramAddrs, SpriteWindow_ClearRowVramAddrs
-.export sub_C01663, Text_DrawLineGlyphs, Text_BuildLine, Window_SetUploadSize, Print_ResetCursor
+.export Print_NoOp, Text_DrawLineGlyphs, Text_BuildLine, Window_SetUploadSize, Print_ResetCursor
 .export Text_BuildGoldString, Ui_PlayConfirmSound, Ui_PlayCursorSound, Ui_PlayCancelSound
 .export Window_ClearTile, Window_PutTile, Dialogue_UploadVram, Menu_RunScreen
 .export Menu_RaiseSpritePriority, Menu_HideAllSprites, Menu_UploadOam, Menu_ClearTimers
@@ -222,7 +222,7 @@ Print_DrawGlyphs:
 
 ; Print step 2: does nothing but advance.
 Print_EmptyStep:
-    jsr sub_C01663
+    jsr Print_NoOp
     inc a:.loword(printStep)
     rts
 
@@ -999,7 +999,8 @@ Text_AddOutline:
     bne @loc_C01637
     rts
 
-sub_C01663:
+; RTS: does nothing. Used as print step 9 (Print_EmptyStep) and called by Menu_RenderTextLine.
+Print_NoOp:
     rts
 
 ; Draws the 32 characters of textLineBuffer as 12-byte glyphs from Gfx_DialogueFont into
@@ -1638,7 +1639,7 @@ Choice_Init:
     .i16
     ldx #$0003
 @loc_C01A55:
-    lda z:eventReturnPtr+2,x
+    lda z:controllerCharMask-1,x
     .a8
     and #$80
     bne @loc_C01A5F

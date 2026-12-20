@@ -997,8 +997,8 @@ sub_C1FAAF:
     .i16
     ldx #$003E
 @loc_C1FAC6:
-    lda f:actors+3008,x
-    sta f:actors+4032,x
+    lda f:actors+$A00+Actor::weaponLevels,x
+    sta f:actors+$E00+Actor::weaponLevels,x
     dex
     dex
     bpl @loc_C1FAC6
@@ -1008,8 +1008,8 @@ sub_C1FAAF:
     rep #$30
     ldx #$003E
 @loc_C1FAD8:
-    lda f:actors+4032,x
-    sta f:actors+3008,x
+    lda f:actors+$E00+Actor::weaponLevels,x
+    sta f:actors+$A00+Actor::weaponLevels,x
     dex
     dex
     bpl @loc_C1FAD8
@@ -1018,12 +1018,12 @@ sub_C1FAAF:
     rep #$30
     ldx #$003E
 @loc_C1FAEA:
-    lda f:actors+4032,x
+    lda f:actors+$E00+Actor::weaponLevels,x
     pha
-    lda f:actors+3008,x
-    sta f:actors+4032,x
+    lda f:actors+$A00+Actor::weaponLevels,x
+    sta f:actors+$E00+Actor::weaponLevels,x
     pla
-    sta f:actors+3008,x
+    sta f:actors+$A00+Actor::weaponLevels,x
     dex
     dex
     bpl @loc_C1FAEA
@@ -1133,7 +1133,7 @@ Actor_LoadAnimFrameTiles:
     sep #$20
     .a8
     and #$C0
-    sta a:.loword(actors+136),x
+    sta a:.loword(actors+Actor::frameFlip),x
     lda a:.loword(actors+Actor::frameBank),x
     sta z:ram_7E0002
     sta z:ram_7E0012
@@ -1264,7 +1264,7 @@ Actor_CopyFramePieces:
     lda #$0008
     sta z:ram_7E0000
     ldy z:ram_7E001C
-    lda a:.loword(actors+131),x
+    lda a:.loword(actors+Actor::framePieceCount),x
     and #$000F
     cmp #$0004
     bcs @loc_C1FCE0
@@ -1287,7 +1287,7 @@ Actor_CopyFramePieces:
     sta a:.loword(actors+156),x
 @loc_C1FCE0:
     lda a:.loword(actors+144),x
-    sta a:.loword(actors+1792),y
+    sta a:.loword(actors+$600+Actor::colorCycle),y
     inx
     inx
     iny

@@ -30,7 +30,7 @@ LimeSlime_DeathBurstUnused:
     .a16
     cmp #$0018
     bne @loc_C2883C
-    jsl sub_C0006F
+    jsl Stub_Combat_KillMonster
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
 @loc_C2883C:
@@ -1217,7 +1217,7 @@ ManaBeast_DiveAtParty:
     stz a:SetupObject::stateTimer,x
     stz a:ManaBeast::scale,x
     lda #$0072
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
     jsr ManaBeast_HitAllCharacters
 @loc_C290DF:
@@ -1233,14 +1233,14 @@ ManaBeast_HitAllCharacters:
     ldx z:<setupCurIndex
     lda f:SetupObj_BitMasks,x
     sta z:<ram_7E0295
-    ora a:.loword(actors+89)
-    sta a:.loword(actors+89)
+    ora a:.loword(actors+Actor::pendingHits)
+    sta a:.loword(actors+Actor::pendingHits)
     lda z:<ram_7E0295
-    ora a:.loword(actors+601)
-    sta a:.loword(actors+601)
+    ora a:.loword(actors+$200+Actor::pendingHits)
+    sta a:.loword(actors+$200+Actor::pendingHits)
     lda z:<ram_7E0295
-    ora a:.loword(actors+1113)
-    sta a:.loword(actors+1113)
+    ora a:.loword(actors+$400+Actor::pendingHits)
+    sta a:.loword(actors+$400+Actor::pendingHits)
     ldx z:<setupCurObject
     lda #$07
     sta a:Actor::struckMask,x
@@ -1273,7 +1273,7 @@ ManaBeast_ShrinkAway:
     sta a:ManaBeast::phase,x
     lda #$0071
     ldx z:<setupCurObject
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
     jsr ManaBeast_HitAllCharacters
     ldx z:<setupCurObject
@@ -1336,15 +1336,15 @@ ManaBeast_FlyAcross:
     sep #$20
     .a8
     lda #$01
-    sta a:.loword(actors+89)
+    sta a:.loword(actors+Actor::pendingHits)
     lda #$01
-    sta a:.loword(actors+601)
+    sta a:.loword(actors+$200+Actor::pendingHits)
     lda #$01
-    sta a:.loword(actors+1113)
+    sta a:.loword(actors+$400+Actor::pendingHits)
     rep #$20
     .a16
     lda #$006F
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
 @loc_C291D4:
     lda #$0028
@@ -1679,7 +1679,7 @@ ManaBeast_CastSpell:
     ; prepare the spell word in A; if Spell_BeginCastFar returns 0, effectState 0 and Stub_Spell_CastFar
     ldx z:<setupCurObject
     jsr SetupObj_SetSpellTargets
-    jsl sub_C0001B
+    jsl Stub_Spell_BeginCast
     .a16
     and #$00FF
     bne @loc_C29462
@@ -2023,7 +2023,7 @@ ManaBeast_DeathBurst:
     cmp #$0018
     bne @loc_C2970D
     ldx z:<setupCurObject
-    jsl sub_C0006F
+    jsl Stub_Combat_KillMonster
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
 @loc_C2970D:
@@ -2458,7 +2458,7 @@ ProjectileDrop_States:
 Projectile_Start:
     ldx z:<setupCurObject
     lda a:Projectile::kind,x
-    jsl sub_C00027
+    jsl Stub_BattleMsg_QueueAttackName
     ldx z:<setupCurObject
     lda a:Projectile::kind,x
     asl a
@@ -3064,7 +3064,7 @@ ProjectilePull_StepTarget:
 ProjectileNoCellTiles_Start:
     ldx z:<setupCurObject
     lda a:Projectile::kind,x
-    jsl sub_C00027
+    jsl Stub_BattleMsg_QueueAttackName
     ldx z:<setupCurObject
     lda a:Projectile::kind,x
     asl a
@@ -3116,7 +3116,7 @@ ProjectileNoCellTiles_Hold:
 ProjectileDrop_Start:
     ldx z:<setupCurObject
     lda a:Projectile::kind,x
-    jsl sub_C00027
+    jsl Stub_BattleMsg_QueueAttackName
     ldx z:<setupCurObject
     .a16
     lda #$0126

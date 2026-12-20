@@ -461,7 +461,7 @@ MechRider_DeathExplosions:
     lda #$07F8
     jsr SetupObj_TriggerEvent
     ldx z:<setupCurObject
-    jsl sub_C0006F
+    jsl Stub_Combat_KillMonster
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
 @loc_C272DC:

@@ -929,7 +929,7 @@ SetupObj_TestMapCollision:
     adc z:<setupDestPtr
     sta z:<setupDestPtr
 @loc_C21614:
-    lda a:.loword(actors+11)
+    lda a:.loword(actors+Actor::layerFlags)
     bpl @loc_C21629
     lda z:<setupSrcPtr
     clc
@@ -3053,7 +3053,7 @@ Setup_InitMainObject:
     rep #$20
     .a16
     lda a:setupObjectType
-    jsl Stub_Stats_InitMonster
+    jsl Stub_Stats_InitActor
     lda a:setupObjectType
     ldx z:<setupCurObject
     jsr Setup_LoadPaletteList

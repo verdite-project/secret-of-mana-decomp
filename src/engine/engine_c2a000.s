@@ -544,13 +544,13 @@ Actor_ClearMotionState:
     lda #$0000
     sta a:.loword(actors+Actor::xSpeed),x
     sta a:.loword(actors+Actor::zSpeed),x
-    sta a:.loword(actors+10),x
+    sta a:.loword(actors+Actor::moveTimer),x
     sta a:.loword(actors+Actor::facing),x
     sta a:.loword(actors+Actor::animDelay),x
     sta a:.loword(actors+20),x
     sta a:.loword(actors+Actor::animScriptPos),x
     sta a:.loword(actors+Actor::animScriptStart),x
-    sta a:.loword(actors+26),x
+    sta a:.loword(actors+Actor::chargeGauge),x
     sta a:.loword(actors+Actor::actionKind),x
     sta a:.loword(actors+30),x
     sta a:.loword(actors+Actor::screenX),x
@@ -565,7 +565,7 @@ Actor_ClearMotionState:
     sta a:.loword(actors+Actor::entityFlags),x
     sta a:.loword(actors+70),x
     sta a:.loword(actors+72),x
-    sta a:.loword(actors+74),x
+    sta a:.loword(actors+Actor::returnTileFlag),x
     sta a:.loword(actors+Actor::groundTile),x
     sta a:.loword(actors+78),x
     sta a:.loword(actors+80),x
@@ -679,7 +679,7 @@ Object_CloneActor:
     stz a:.loword(actors+Actor::framePieceCount),x
     stz a:.loword(actors+Actor::effectPieceCount),x
     stz a:.loword(actors+Actor::actionKind),x
-    stz a:.loword(actors+10),x
+    stz a:.loword(actors+Actor::moveTimer),x
     stz a:.loword(actors+100),x
     stz a:.loword(actors+98),x
     rtl
@@ -1630,15 +1630,15 @@ Field_SelectNextCharacter:
 
 ; Tests whether a character can be selected (present, not switched off, no blocking status).
 Party_IsCharacterAvailable:
-    lda f:actors,x
+    lda f:actors+Actor::slotState,x
     beq @loc_C2AA15
     bmi @loc_C2AA15
-    lda f:actors+44,x
-    ora f:actors+140,x
+    lda f:actors+Actor::controllerMask,x
+    ora f:actors+Actor::heldControllerMask,x
     bne @loc_C2AA15
     rep #$20
     .a16
-    lda f:actors+400,x
+    lda f:actors+Actor::status,x
     bit #$C160
     sep #$20
     .a8
@@ -2043,8 +2043,8 @@ Actor_BuildSwingArc:
     .a16
     sep #$20
     .a8
-    stz a:.loword(actors+194),x
-    stz a:.loword(actors+195),x
+    stz a:.loword(actors+Actor::weaponBoxSize),x
+    stz a:.loword(actors+Actor::weaponBoxSize+1),x
     lda a:.loword(actors+276),x
     sta a:.loword(actors+279),x
     stz a:.loword(actors+277),x
@@ -2088,9 +2088,9 @@ Actor_StepSwingArc:
     ora z:ram_7E0000
     tax
     lda a:.loword(spritePieceBuffers),y
-    sta a:.loword(actors),x
+    sta a:.loword(actors+Actor::slotState),x
     lda a:.loword(spritePieceBuffers+2),y
-    sta a:.loword(actors+2),x
+    sta a:.loword(actors+Actor::xPos),x
     plx
     sep #$20
     .a8

@@ -216,7 +216,7 @@ RingMenu_EquipPicked:
     .a16
     .i16
     ldx a:inventoryEntry
-    lda f:characterNames,x
+    lda f:inventoryHead-$24,x
     and #$003F
     ldy a:ringCharacter
     jsl Equip_CanCharacterUse
@@ -228,9 +228,9 @@ RingMenu_EquipPicked:
     .a8
     pha
     ldx a:inventoryEntry
-    lda f:characterNames,x
+    lda f:inventoryHead-$24,x
     ora $01,s
-    sta f:characterNames,x
+    sta f:inventoryHead-$24,x
     jsl RingMenu_GetEntryItemId
     ldx a:equipSlotPtr
     jsr Equip_SetSlotItem
@@ -407,7 +407,7 @@ RingMenu_GetInventoryEntry:
     .i16
     ldx a:ram_7E186A
 @loc_C07661:
-    lda f:characterNames,x
+    lda f:inventoryHead-$24,x
     inx
     cmp #$FF
     beq @loc_C07661
@@ -514,7 +514,7 @@ loc_C076D5:
     bne @loc_C076EF
     ldy #$08
 @loc_C076EF:
-    lda f:characterNames,x
+    lda f:inventoryHead-$24,x
     cmp #$FF
     beq @loc_C076FD
     and #$C0
@@ -528,9 +528,9 @@ loc_C076D5:
 @loc_C07703:
     lda a:ringTemp
     beq @loc_C07712
-    lda f:characterNames,x
+    lda f:inventoryHead-$24,x
     and #$3F
-    sta f:characterNames,x
+    sta f:inventoryHead-$24,x
 @loc_C07712:
     pla
     plp
@@ -592,10 +592,10 @@ RingMenu_SwapBetweenCharacters:
     lda a:menuResultKind
     cmp #$02
     bne loc_C0777F
-    lda f:actors+28,x
+    lda f:actors+Actor::actionKind,x
     bne loc_C0777D
     ldx a:ram_7E184F
-    lda f:actors+28,x
+    lda f:actors+Actor::actionKind,x
     beq loc_C0777F
 
 loc_C0777D:
@@ -672,7 +672,7 @@ Inventory_SetOwner:
     cmp #$03
     bne @loc_C0781B
 @loc_C07801:
-    lda f:characterNames,x
+    lda f:inventoryHead-$24,x
     pha
     rep #$20
     .a16
@@ -687,7 +687,7 @@ Inventory_SetOwner:
     ora $01,s
     sta $01,s
     pla
-    sta f:characterNames,x
+    sta f:inventoryHead-$24,x
 @loc_C0781B:
     rep #$30
     .a16
@@ -953,7 +953,7 @@ RingMenu_RefreshOwners:
     dec a
 @loc_C07999:
     pha
-    lda f:characterNames,x
+    lda f:inventoryHead-$24,x
     jsl RingMenu_SetEntryOwnerFar
     inx
     pla
@@ -1071,7 +1071,7 @@ Equip_RecalculateStats:
     .a16
     .i16
     phx
-    jsl sub_C00036
+    jsl Stub_Stats_Recalculate
     plx
     txa
     xba
@@ -1254,13 +1254,13 @@ Shop_Sell:
     stx a:ringArgX
     sep #$20
     .a8
-    lda f:characterNames,x
+    lda f:inventoryHead-$24,x
     and #$3F
     clc
     adc #$7B
     cpx #$0048
     bcc @loc_C07B5B
-    lda f:characterNames,x
+    lda f:inventoryHead-$24,x
     and #$1F
     clc
     adc #$BA
@@ -1354,9 +1354,9 @@ Shop_Forge:
     rep #$10
     .i16
     ldx a:ringArgX
-    lda f:characterNames,x
+    lda f:inventoryHead-$24,x
     inc a
-    sta f:characterNames,x
+    sta f:inventoryHead-$24,x
     bit #$C0
     beq @loc_C07C28
     rep #$20
@@ -1381,7 +1381,7 @@ Shop_Forge:
     .a8
     lda a:ringSelectedId
     sta f:actors+Actor::weapon,x
-    jsl sub_C00036
+    jsl Stub_Stats_Recalculate
 @loc_C07C28:
     jsr Gold_SubtractPrice
     jsr Shop_PlayPaidSound
@@ -1412,7 +1412,7 @@ Shop_GetForgeWeapon:
     sep #$20
     .a8
 @loc_C07C5B:
-    lda f:characterNames,x
+    lda f:inventoryHead-$24,x
     inx
     cmp #$FF
     beq @loc_C07C5B
@@ -1622,7 +1622,7 @@ Shop_GiveItem:
     clc
     adc #$0040
 @loc_C07D99:
-    jsl Stub_Item_Give
+    jsl Stub_Inventory_AddItem
     sep #$20
     .a8
     lda f:eventFlags+15
@@ -1643,14 +1643,14 @@ Shop_RemoveSoldItem:
     .i16
     ldy #$000B
     ldx a:ringArgX
-    lda f:characterNames,x
+    lda f:inventoryHead-$24,x
     cpx #$0048
     bcc @loc_C07DD4
     sep #$20
     .a8
     sec
     sbc #$20
-    sta f:characterNames,x
+    sta f:inventoryHead-$24,x
     and #$F0
     bne Inventory_ReturnZero
     ldy #$000C
@@ -1681,7 +1681,7 @@ Shop_RemoveSoldItem:
     txa
     and #$0600
     tax
-    jsl sub_C00036
+    jsl Stub_Stats_Recalculate
     ply
     plx
 @loc_C07E01:
@@ -1701,14 +1701,14 @@ Inventory_RemoveEntry:
     sep #$20
     .a8
     inx
-    lda f:characterNames,x
+    lda f:inventoryHead-$24,x
     cpx a:ram_7E1851
     beq @loc_C07E24
-    sta f:ram_7ECBFF,x
+    sta f:inventoryHead-$25,x
     bra Inventory_RemoveEntry
 @loc_C07E24:
     lda #$FF
-    sta f:ram_7ECBFF,x
+    sta f:inventoryHead-$25,x
 
 Inventory_ReturnZero:
     rep #$20

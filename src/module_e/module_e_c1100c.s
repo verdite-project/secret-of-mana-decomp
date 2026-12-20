@@ -1319,7 +1319,7 @@ Ai_RecalculateMonsterStats:
     lda #$7E
     pha
     plb
-    jsl sub_C0003C
+    jsl Stub_Stats_RecalculateMonster
     plb
     plp
     pld
@@ -2566,7 +2566,7 @@ Ai_BeginSpellCast:
     plb
     phy
     tyx
-    jsl sub_C0001B
+    jsl Stub_Spell_BeginCast
     ply
     plb
     plp
@@ -2814,7 +2814,7 @@ Ai_ApplyTreasureTrap:
     pha
     plb
     phy
-    jsl sub_C00024
+    jsl Stub_Treasure_TriggerTrap
     ply
     plb
     plp

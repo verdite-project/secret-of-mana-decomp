@@ -24,8 +24,8 @@ Object_ClearAll:
     lda #$0000
     ldx #$11FE
 @loc_C0E1B5:
-    sta a:.loword(actors+1536),x
-    sta a:.loword(actors+1536),x        ; original: the same store twice
+    sta a:.loword(actors+$600+Actor::slotState),x
+    sta a:.loword(actors+$600+Actor::slotState),x ; original: the same store twice
     dex
     dex
     bpl @loc_C0E1B5
@@ -56,11 +56,11 @@ Object_ClearAll:
     lda #$0F20
     sta a:.loword(actors+2670)
     lda #$0D60
-    sta a:.loword(actors+1644)
+    sta a:.loword(actors+$600+Actor::effectStreamPtr)
     lda #$0DB0
-    sta a:.loword(actors+2156)
+    sta a:.loword(actors+$800+Actor::effectStreamPtr)
     lda #$0E00
-    sta a:.loword(actors+2668)
+    sta a:.loword(actors+$A00+Actor::effectStreamPtr)
     lda #$0A40
     eor z:ram_7E0098
     sta a:.loword(actors+1674)
@@ -131,25 +131,25 @@ Party_SetPaletteOffsets:
     beq @loc_C0E2B4
     eor #$0080
 @loc_C0E2B4:
-    sta a:.loword(actors+1784)
+    sta a:.loword(actors+$600+Actor::paletteOffset)
     clc
     adc #$0020
-    sta a:.loword(actors+2296)
+    sta a:.loword(actors+$800+Actor::paletteOffset)
     clc
     adc #$0020
-    sta a:.loword(actors+2808)
+    sta a:.loword(actors+$A00+Actor::paletteOffset)
     lda #$0082
     ldy z:ram_7E0098
     beq @loc_C0E2CF
     eor #$0080
 @loc_C0E2CF:
-    sta a:.loword(actors+1786)
+    sta a:.loword(actors+$600+Actor::colorSetOffset)
     clc
     adc #$000A
-    sta a:.loword(actors+2298)
+    sta a:.loword(actors+$800+Actor::colorSetOffset)
     clc
     adc #$000A
-    sta a:.loword(actors+2810)
+    sta a:.loword(actors+$A00+Actor::colorSetOffset)
     rts
 
 ; Saves an object's tile position (x / 16, y / 16 and the layer bit) back into its
@@ -534,7 +534,7 @@ Object_DrawSprite:
     jsr Oam_AddPieces
     brl Object_DrawSpriteDone
 @loc_C0E553:
-    lda a:.loword(actors+36),x
+    lda a:.loword(actors+Actor::weaponPieceHeader),x
     bpl @loc_C0E565
     rep #$20
     txa
@@ -1477,10 +1477,10 @@ Party_UpdateCharacter:
 @loc_C0EB82:
     bit z:partyScriptControl
     bvs @loc_C0EBA6
-    lda a:.loword(actors+10),x
+    lda a:.loword(actors+Actor::moveTimer),x
     beq @loc_C0EBA7
     dec a
-    sta a:.loword(actors+10),x
+    sta a:.loword(actors+Actor::moveTimer),x
     bne @loc_C0EBA6
     sta a:.loword(actors+Actor::animId),x
     sta a:.loword(actors+Actor::scriptedActionPending),x
@@ -2034,7 +2034,7 @@ Party_FollowLeader:
     lda a:.loword(actors+Actor::slotState),y
     beq @loc_C0EFC3
     bmi @loc_C0EFC3
-    lda a:.loword(actors+10),y
+    lda a:.loword(actors+Actor::moveTimer),y
     bne @loc_C0EFC3
     rep #$20
     .a16
@@ -2095,7 +2095,7 @@ Party_FollowLeader:
     lda a:.loword(actors+Actor::slotState),y
     beq @loc_C0F024
     bmi @loc_C0F024
-    lda a:.loword(actors+10),y
+    lda a:.loword(actors+Actor::moveTimer),y
     bne @loc_C0F024
     rep #$20
     .a16

@@ -652,7 +652,7 @@ Status_PutSprite16x16:
 LevelsPage_ShowDetail:
     lda a:.loword(menuState)
     .a8
-    cmp #MENU_STATE_PAGE_R
+    cmp #MENU_STATE_MAGIC_LEVELS
     bne @loc_C7640D
     jsr MagicLevels_ShowDetail
     bra @loc_C76410
@@ -950,7 +950,7 @@ WeaponLevels_PutExp:
     ldx #$0050
     stx a:.loword(ram_7EA171)
     jsr Menu_GetCharacterFieldIndex
-    lda a:.loword(actors+384),x
+    lda a:.loword(actors+Actor::typeId),x
     pha
     rep #$20
     .a16
@@ -965,7 +965,7 @@ WeaponLevels_PutExp:
     sep #$20
     .a8
     pla
-    jsl sub_C00063
+    jsl Stub_Stats_SkillExpPercent
     rep #$20
     .a16
     and #$00FF
@@ -983,7 +983,7 @@ MagicLevels_PutExp:
     ldx #$0058
     stx a:.loword(ram_7EA171)
     jsr Menu_GetCharacterFieldIndex
-    lda a:.loword(actors+384),x
+    lda a:.loword(actors+Actor::typeId),x
     tay
     plx
     jsr MenuText_PutNumber
@@ -996,7 +996,7 @@ MagicLevels_GetKnownSpells:
     ldx #$0048
     stx a:.loword(ram_7EA171)
     jsr Menu_GetCharacterFieldIndex
-    lda a:.loword(actors+384),x
+    lda a:.loword(actors+Actor::typeId),x
     plx
     rts
 
@@ -1037,11 +1037,11 @@ Menu_PutSkillNibble:
     sep #$20
     .a8
     bcc @loc_C766AA
-    lda a:.loword(actors+384),x
+    lda a:.loword(actors+Actor::typeId),x
     and #$0F
     bra @loc_C766B3
 @loc_C766AA:
-    lda a:.loword(actors+384),x
+    lda a:.loword(actors+Actor::typeId),x
     and #$F0
     lsr a
     lsr a
@@ -1194,7 +1194,7 @@ Status_SwapAttributeValues:
 
 ; Copies Actor byte $180 + Y to the value list at X as a word (high byte 0).
 Status_CopyByteValue:
-    lda a:.loword(actors+384),y
+    lda a:.loword(actors+Actor::typeId),y
     sta a:.loword(ram_7EA1E0),x
     inx
     stz a:.loword(ram_7EA1E0),x
@@ -1208,7 +1208,7 @@ Status_CopyTwoBytes:
 
 ; Copies one Actor byte to the value list.
 Status_CopyByte:
-    lda a:.loword(actors+384),y
+    lda a:.loword(actors+Actor::typeId),y
     sta a:.loword(ram_7EA1E0),x
     inx
     iny
@@ -1871,7 +1871,7 @@ Menu_TestCharacterPresent:
     tax
     sep #$20
     .a8
-    lda f:actors,x
+    lda f:actors+Actor::slotState,x
     dec a
     rtl
 
@@ -2183,7 +2183,7 @@ ControllerEdit_Init:
     jsl ControllerEdit_BuildOrder
     jsl ControllerEdit_CopyOrder
     ldx a:.loword(menuCharacterController)
-    lda a:.loword(textNameCopy),x
+    lda a:.loword(controllerConfigEdit),x
     and #$03
     beq @loc_C76DDA
     jsl ControllerEdit_SwapOptionTiles
@@ -2217,7 +2217,7 @@ ControllerEdit_BuildOrder:
     dex
     bne @loc_C76E01
     ldx a:.loword(menuCharacterController)
-    lda a:.loword(textNameCopy),x
+    lda a:.loword(controllerConfigEdit),x
     lsr a
     lsr a
     jsr ControllerEdit_ApplySwaps
@@ -2234,10 +2234,10 @@ ControllerEdit_RedrawOption:
     plb
     .i16
     ldy #$75D2
-    jsl sub_C02AF6
+    jsl Menu_DrawOptionPictureFar
     plb
     ldx a:.loword(menuCharacterController)
-    lda a:.loword(textNameCopy),x
+    lda a:.loword(controllerConfigEdit),x
     and #$03
     beq @loc_C76E35
     jsl ControllerEdit_SwapOptionTiles
@@ -2362,10 +2362,10 @@ ControllerEdit_FindConfig:
     inx
     stx a:.loword(ram_7EA1A2)
     ldx a:.loword(menuCharacterController)
-    lda a:.loword(textNameCopy),x
+    lda a:.loword(controllerConfigEdit),x
     and #$03
     ora a:.loword(ram_7EA1CB)
-    sta a:.loword(textNameCopy),x
+    sta a:.loword(controllerConfigEdit),x
     jsl ControllerEdit_BuildOrder
     jsr ControllerEdit_CompareOrders
     php
@@ -2445,8 +2445,8 @@ ControllerEdit_FlipOption:
     ldx a:.loword(menuCharacterController)
     .a8
     lda #$03
-    eor a:.loword(textNameCopy),x
-    sta a:.loword(textNameCopy),x
+    eor a:.loword(controllerConfigEdit),x
+    sta a:.loword(controllerConfigEdit),x
 
 ; Mirrors the option picture: swaps 3 tilemap words between offsets $6C and $B0, flipping them.
 ControllerEdit_SwapOptionTiles:
@@ -2495,8 +2495,8 @@ Menu_RevertControllerConfig:
     .i16
     ldx #$0003
 @loc_C76FBA:
-    lda a:.loword(textNameCopy+7),x
-    sta z:mapEntityMode,x
+    lda a:.loword(controllerConfigSaved-1),x
+    sta z:controllerConfig-1,x
     dex
     bne @loc_C76FBA
 
@@ -2506,12 +2506,12 @@ Menu_BackupControllerConfig:
     .i16
     ldx #$0003
 @loc_C76FC5:
-    lda z:mapEntityMode,x
-    sta a:.loword(windowPreviewColour+1),x
-    sta a:.loword(textNameCopy+7),x
+    lda z:controllerConfig-1,x
+    sta a:.loword(controllerConfigEdit-1),x
+    sta a:.loword(controllerConfigSaved-1),x
     .a8
     and #$03
-    sta z:mapEntityMode,x
+    sta z:controllerConfig-1,x
     dex
     bne @loc_C76FC5
     rtl

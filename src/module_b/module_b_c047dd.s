@@ -1341,7 +1341,7 @@ Combat_RollHit:
     bcs @loc_C0509D
     sta z:<hitChance
 @loc_C0509D:
-    lda a:.loword(actors+493),y
+    lda a:.loword(actors+Actor::attackRecoveryTimer),y
     beq @loc_C050A7
     lda z:<hitChance
     lsr a
@@ -1741,7 +1741,7 @@ Combat_ApplyCriticalOrCharge:
     .a8
     bit #$F0
     bne @loc_C0536A
-    lda a:.loword(actors+493),y
+    lda a:.loword(actors+Actor::attackRecoveryTimer),y
     bne @chargedAttack
     lda a:.loword(actors+Actor::criticalRate),y
     sta z:<ram_7E03A4
@@ -1804,7 +1804,7 @@ Combat_ApplyCriticalOrCharge:
     clc
     adc #$50
     sta z:<ram_7E03AC
-    lda a:.loword(actors+493),y
+    lda a:.loword(actors+Actor::attackRecoveryTimer),y
     sta z:<ram_7E03A8
     lda z:<ram_7E03AC
     sec
@@ -2354,7 +2354,7 @@ Party_InitNewGame:
     lda #$7E
     pha
     plb
-    ldx #$CC00
+    ldx #.loword(characterNames)
     lda #$FF
     ldy #$0024
 @loc_C0575C:

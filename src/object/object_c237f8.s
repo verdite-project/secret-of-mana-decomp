@@ -274,7 +274,7 @@ ActionOp_LoadAttack:
     iny
     phy
     ldx z:<setupCurObject
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     ply
     ldx z:<setupCurObject
     rts
@@ -902,7 +902,7 @@ DialogueAnchor_Update:
     clc
     rts
 @loc_C23D42:
-    jsl sub_C000A2
+    jsl Jump_Ui_NoOp
     clc
     rts
 
@@ -2084,7 +2084,7 @@ Tropicallo_Start:
     lda #$001C
     clc
     adc a:SetupObject::spawnParam,x
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
     clc
     rts
@@ -2192,7 +2192,7 @@ Tropicallo_SpawnBramblers:
     sta a:Actor::hp,x
     tax
 @loc_C245E0:
-    lda a:.loword(actors+2560)
+    lda a:.loword(actors+$A00+Actor::slotState)
     bit #$0001
     bne @loc_C24615
     lda #$0004
@@ -2377,7 +2377,7 @@ Tropicallo_ReleaseShot:
     lda #$001C
     clc
     adc a:SetupObject::spawnParam,x
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
     lda a:BossObject::targetSlot,x
     sta z:<ram_7E029B
@@ -2515,7 +2515,7 @@ Tropicallo_CastSpell:
     lda f:Tropicallo_SpellWords,x
     ldx z:<setupCurObject
     jsr SetupObj_SetSpellTargets
-    jsl sub_C0001B
+    jsl Stub_Spell_BeginCast
     and #$00FF
     bne @loc_C2485E
     lda z:<setupCurObject
@@ -2895,10 +2895,10 @@ Brambler_Start:
     rep #$20
     .a16
     lda #$0067
-    jsl Stub_Stats_InitMonster
+    jsl Stub_Stats_InitActor
     ldx z:<setupCurObject
     lda #$001E
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
     clc
     rts

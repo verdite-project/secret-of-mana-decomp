@@ -1034,8 +1034,7 @@ AltSeq_TwinkleStars:
     ldx #$6014
     jsr Task_Spawn
     bra @loc_7E95F8
-
-sub_7E9646:
+@unreachedExit:
     pla
     pla
     plp

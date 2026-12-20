@@ -238,6 +238,13 @@
                          .res 320
 .endstruct
 
+.struct DeferNode
+    link                 .res 1
+    dest                 .res 3
+    count                .res 1
+    data                 .res 3
+.endstruct
+
 .struct Dragon
                          .res 126
     side                 .res 2
@@ -542,6 +549,12 @@
                          .res 322
 .endstruct
 
+.struct MsgRecord
+    link                 .res 2
+    kind                 .res 1
+    payload              .res 5
+.endstruct
+
 .struct PaletteTask
                          .res 41
     rowAddress           .res 2
@@ -676,10 +689,52 @@
                          .res 304
 .endstruct
 
+.struct SprObject
+    flags                .res 1
+    palette              .res 1
+    yPos                 .res 2
+    xPos                 .res 2
+    tile                 .res 1
+    tilePage             .res 1
+    inUse                .res 1
+                         .res 1
+    oamSlot              .res 1
+    kind                 .res 1
+                         .res 4
+.endstruct
+
 .struct SpritePiece
     offsetX              .res 1
     offsetY              .res 1
     tile                 .res 2
+.endstruct
+
+.struct TaskBlock
+    link                 .res 2
+    state                .res 1
+    priority             .res 1
+    id                   .res 1
+    creatorId            .res 1
+    savedStack           .res 2
+    privateBlock         .res 2
+    messageQueue         .res 2
+    timer                .res 2
+                         .res 2
+.endstruct
+
+.struct TaskRecord
+    mainRoutine          .res 3
+    priority             .res 1
+    exitRoutine          .res 2
+    unused               .res 2
+    privateSize          .res 2
+.endstruct
+
+.struct TilemapRecord
+    vramUnit             .res 1
+    sizeCode             .res 1
+    buffer               .res 2
+                         .res 4
 .endstruct
 
 .struct ViperSegment

@@ -90,7 +90,7 @@ Actor_BuildWeaponPieces:
     .a16
     clc
     lda a:.loword(actors+Actor::weaponPieceTable),x
-    adc a:.loword(actors+38),x
+    adc a:.loword(actors+Actor::weaponPieceIndex),x
     sta z:ram_7E0010
     lda [ram_7E0010]
     sta z:ram_7E0010
@@ -110,7 +110,7 @@ Actor_BuildWeaponPieces:
     bne @loc_C0F24F
     inc z:ram_7E0011
 @loc_C0F24F:
-    sta a:.loword(actors+36),x
+    sta a:.loword(actors+Actor::weaponPieceHeader),x
     sta z:ram_7E0004
     asl a
     asl a
@@ -231,7 +231,7 @@ Actor_BuildWeaponPieces:
     lda a:.loword(actors+Actor::typeRecord+4),x
     and #$7F
     sta z:ram_7E0003
-    lda a:.loword(actors+37),x
+    lda a:.loword(actors+Actor::weaponOffset),x
     bne @loc_C0F32E
     sta z:ram_7E000A
     bra @loc_C0F344
@@ -395,8 +395,8 @@ Actor_BuildWeaponPieces:
     sep #$20
 @loc_C0F423:
     lda #$00
-    sta a:.loword(actors+194),x
-    sta a:.loword(actors+195),x
+    sta a:.loword(actors+Actor::weaponBoxSize),x
+    sta a:.loword(actors+Actor::weaponBoxSize+1),x
     rts
 @loc_C0F42C:
     bit z:ram_7E0004
@@ -417,14 +417,14 @@ Actor_BuildWeaponPieces:
     bvc @loc_C0F44C
     lda #$80
 @loc_C0F44C:
-    sta a:.loword(actors+193),x
+    sta a:.loword(actors+Actor::weaponBoxOffset+1),x
     lda [ram_7E0010],y
     bit z:ram_7E0002
     bvc @loc_C0F458
     eor #$FF
     inc a
 @loc_C0F458:
-    sta a:.loword(actors+192),x
+    sta a:.loword(actors+Actor::weaponBoxOffset),x
     iny
     lda [ram_7E0010],y
     bra @loc_C0F49A
@@ -443,7 +443,7 @@ Actor_BuildWeaponPieces:
     eor #$FF
     inc a
 @loc_C0F474:
-    sta a:.loword(actors+192),x
+    sta a:.loword(actors+Actor::weaponBoxOffset),x
     pla
     lsr a
     lsr a
@@ -466,19 +466,19 @@ Actor_BuildWeaponPieces:
     bvc @loc_C0F495
     lda #$80
 @loc_C0F495:
-    sta a:.loword(actors+193),x
+    sta a:.loword(actors+Actor::weaponBoxOffset+1),x
     lda [ram_7E0010],y
 @loc_C0F49A:
     pha
     and #$0F
     asl a
     asl a
-    sta a:.loword(actors+194),x
+    sta a:.loword(actors+Actor::weaponBoxSize),x
     pla
     lsr a
     lsr a
     and #$3C
-    sta a:.loword(actors+195),x
+    sta a:.loword(actors+Actor::weaponBoxSize+1),x
     rts
 
 ; Field phase task: animates character 0 (DB = $7E).
@@ -548,7 +548,7 @@ Actor_UpdateAnimation:
     ora a:.loword(actors+Actor::actionKind),x
     ora a:.loword(actors+Actor::effectState),x
     bne Actor_RunAnimScript
-    lda a:.loword(actors+10),x
+    lda a:.loword(actors+Actor::moveTimer),x
     ora a:.loword(actors+100),x
     ora a:.loword(actors+98),x
     bne Actor_RunAnimScript
@@ -568,7 +568,7 @@ Actor_RunAnimScript:
     beq @loc_C0F590
     stz a:.loword(actors+Actor::animCallActive),x
     stz a:.loword(actors+54),x
-    stz a:.loword(actors+90),x
+    stz a:.loword(actors+Actor::struckMask),x
     and #$0F
     sta z:ram_7E0003
     stz z:ram_7E0004
@@ -670,7 +670,7 @@ Actor_RunAnimScript:
     and #$00FF
     pha
     asl a
-    sta a:.loword(actors+38),x
+    sta a:.loword(actors+Actor::weaponPieceIndex),x
     clc
     adc a:.loword(actors+Actor::animListPtr),x
     sta z:ram_7E0000
@@ -704,7 +704,7 @@ Actor_RunAnimScript:
     bcs @loc_C0F62F
     lda [ram_7E0003]
 @loc_C0F62F:
-    sta a:.loword(actors+37),x
+    sta a:.loword(actors+Actor::weaponOffset),x
     lda a:.loword(actors+Actor::frameBank),x
     sta z:ram_7E0002
     sta z:ram_7E0012
@@ -929,8 +929,8 @@ Sprite_ParseFrame:
     rep #$20
     .a16
     lda #$0000
-    sta a:.loword(actors+202),x
-    sta a:.loword(actors+206),x
+    sta a:.loword(actors+Actor::hurtBoxSize),x
+    sta a:.loword(actors+Actor::guardBoxSize),x
     rts
 @loc_C0F79C:
     ldy #$0000
@@ -954,7 +954,7 @@ Sprite_ParseFrame:
     bvc @loc_C0F7BF
     lda #$80
 @loc_C0F7BF:
-    sta a:.loword(actors+201),x
+    sta a:.loword(actors+Actor::hurtBoxOffset+1),x
     lda [ram_7E0010],y
     bit z:ram_7E0002
     bvc @loc_C0F7CB
@@ -962,7 +962,7 @@ Sprite_ParseFrame:
     inc a
 @loc_C0F7CB:
     iny
-    sta a:.loword(actors+200),x
+    sta a:.loword(actors+Actor::hurtBoxOffset),x
     lda [ram_7E0010],y
     iny
     bra @loc_C0F810
@@ -982,7 +982,7 @@ Sprite_ParseFrame:
     eor #$FF
     inc a
 @loc_C0F7E9:
-    sta a:.loword(actors+200),x
+    sta a:.loword(actors+Actor::hurtBoxOffset),x
     pla
     lsr a
     lsr a
@@ -1005,7 +1005,7 @@ Sprite_ParseFrame:
     bvc @loc_C0F80A
     lda #$80
 @loc_C0F80A:
-    sta a:.loword(actors+201),x
+    sta a:.loword(actors+Actor::hurtBoxOffset+1),x
     lda [ram_7E0010],y
     iny
 @loc_C0F810:
@@ -1013,24 +1013,24 @@ Sprite_ParseFrame:
     and #$0F
     asl a
     asl a
-    sta a:.loword(actors+202),x
+    sta a:.loword(actors+Actor::hurtBoxSize),x
     pla
     lsr a
     lsr a
     and #$3C
-    sta a:.loword(actors+203),x
+    sta a:.loword(actors+Actor::hurtBoxSize+1),x
     bra @loc_C0F82A
 @loc_C0F822:
     lda #$00
-    sta a:.loword(actors+202),x
-    sta a:.loword(actors+203),x
+    sta a:.loword(actors+Actor::hurtBoxSize),x
+    sta a:.loword(actors+Actor::hurtBoxSize+1),x
 @loc_C0F82A:
     lda #$20
     bit z:ram_7E0004
     bne @loc_C0F839
     lda #$00
-    sta a:.loword(actors+206),x
-    sta a:.loword(actors+207),x
+    sta a:.loword(actors+Actor::guardBoxSize),x
+    sta a:.loword(actors+Actor::guardBoxSize+1),x
     rts
 @loc_C0F839:
     lda #$10
@@ -1049,7 +1049,7 @@ Sprite_ParseFrame:
     bvc @loc_C0F853
     lda #$80
 @loc_C0F853:
-    sta a:.loword(actors+205),x
+    sta a:.loword(actors+Actor::guardBoxOffset+1),x
     lda [ram_7E0010],y
     bit z:ram_7E0002
     bvc @loc_C0F85F
@@ -1057,7 +1057,7 @@ Sprite_ParseFrame:
     inc a
 @loc_C0F85F:
     iny
-    sta a:.loword(actors+204),x
+    sta a:.loword(actors+Actor::guardBoxOffset),x
     lda [ram_7E0010],y
     bra @loc_C0F8A2
 @loc_C0F867:
@@ -1076,7 +1076,7 @@ Sprite_ParseFrame:
     eor #$FF
     inc a
 @loc_C0F87C:
-    sta a:.loword(actors+204),x
+    sta a:.loword(actors+Actor::guardBoxOffset),x
     pla
     lsr a
     lsr a
@@ -1099,19 +1099,19 @@ Sprite_ParseFrame:
     bvc @loc_C0F89D
     lda #$80
 @loc_C0F89D:
-    sta a:.loword(actors+205),x
+    sta a:.loword(actors+Actor::guardBoxOffset+1),x
     lda [ram_7E0010],y
 @loc_C0F8A2:
     pha
     and #$0F
     asl a
     asl a
-    sta a:.loword(actors+206),x
+    sta a:.loword(actors+Actor::guardBoxSize),x
     pla
     lsr a
     lsr a
     and #$3C
-    sta a:.loword(actors+207),x
+    sta a:.loword(actors+Actor::guardBoxSize+1),x
     rts
 
 ; Runs the AI when the actor is idle at the end of an animation.
@@ -1188,8 +1188,8 @@ AnimScript_Run:
     lda a:.loword(actors+Actor::actionKind),x
     beq AnimScript_Restart
     bpl @checkActionKind
-    stz a:.loword(actors+26),x
-    stz a:.loword(actors+27),x
+    stz a:.loword(actors+Actor::chargeGauge),x
+    stz a:.loword(actors+Actor::chargeGauge+1),x
 @endAttack:
     lda a:.loword(actors+Actor::weaponTrailActive),x
     bne @endAction
@@ -1625,10 +1625,10 @@ Object_UpdateOne:
     bmi @loc_C0FC1E
     jsr Object_DespawnIfOffscreen
     sep #$20
-    lda a:.loword(actors+10),x
+    lda a:.loword(actors+Actor::moveTimer),x
     beq @loc_C0FC1F
     dec a
-    sta a:.loword(actors+10),x
+    sta a:.loword(actors+Actor::moveTimer),x
     bne @loc_C0FC1E
     sta a:.loword(actors+Actor::animId),x
     sta a:.loword(actors+Actor::scriptedActionPending),x
