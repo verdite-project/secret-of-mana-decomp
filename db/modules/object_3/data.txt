@@ -13,4 +13,4 @@ C2:70A3 +4      bytes               # DarkLichPart_Row6Ids: palette ids cycled i
 C2:70A7 +4      bytes               # DarkLichPart_Row7Ids: palette ids cycled into colour row 7
 C2:70AB +4      bytes               # DarkLichPart_Row13Ids: palette ids cycled into colour row 13
 C2:70AF +4      bytes               # DarkLichPart_Row13AltIds: palette ids cycled into colour row 13 by DarkLichPart_CycleRow13
-C2:76DB +8      words               # GreatViper_HitLists: 4 action-list addresses (bank C2) by targetDir 0-3
+C2:76DB +8      ptr16 bank=C2       # GreatViper_HitLists: 4 action-list addresses (bank C2) by targetDir 0-3 (read at C2:76D6)

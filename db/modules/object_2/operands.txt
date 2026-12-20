@@ -20,3 +20,7 @@ C2:37BB ACTION_LIST_END
 C2:3575 ACTION_LIST_END
 # ctx-b: Brambler vine segments: Y = SetupObject::params+8, a pointer into the piece list (pointer walk, no symbol)
 C2:45AD .loword(actors+$800+Actor::slotState)
+# pool: setupCallVector = DC table address for SetupObj_AccelerateInDirection (`lda #$DC00 / sta setupCallVector+1`,
+# `lda #lo / sta setupCallVector`): the table is a label of the setup codec's constant pool (pooltables.py)
+C2:3F32 .bankbyte(HomingShot_AccelByDirection) << 8
+C2:3F37 .loword(HomingShot_AccelByDirection)

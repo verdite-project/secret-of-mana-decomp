@@ -21,3 +21,13 @@ C2:59B0 JABBERHEAD_RECOIL
 C2:59C7 JABBERHEAD_DIE
 C2:530B .loword(actors)
 C2:5312 .loword(actors+$600)
+# pool: setupCallVector = DC table address for SetupObj_AccelerateInDirection (`lda #$DC00 / sta setupCallVector+1`,
+# `lda #lo / sta setupCallVector`): the table is a label of the setup codec's constant pool (pooltables.py)
+C2:5012 .bankbyte(TropicalloShot_AccelByDirection) << 8
+C2:5017 .loword(TropicalloShot_AccelByDirection)
+C2:63C1 .bankbyte(Gigas_ChaseAccelByDirection) << 8
+C2:63C6 .loword(Gigas_ChaseAccelByDirection)
+C2:6DCE .bankbyte(VampireShot_SpeedByDirection) << 8
+C2:6DD3 .loword(VampireShot_SpeedByDirection)
+C2:7492 .bankbyte(MechRiderShot_AccelByDirection) << 8
+C2:7497 .loword(MechRiderShot_AccelByDirection)

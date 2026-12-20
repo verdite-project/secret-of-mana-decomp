@@ -1922,8 +1922,8 @@ SetupObj_SpawnShadow:
 
 ; Spawns a projectile of kind A at self + (dx, dy) toward the character Y.
 ; In: A = kind, Y = target slot (low 2 bits), X = self, setupScratch+0 / +2 = dx, dy (dy is also raised
-; by z / 2). Handler = word DC:E683[kind], flags = self's flags & 3 | $AA20; Projectile::parent = self,
-; target = target actor record, targetSlot = Y, kind = A, paletteId = word DC:E6C1[kind] (struct
+; by z / 2). Handler = word Projectile_HandlersByKind[kind], flags = self's flags & 3 | $AA20; Projectile::parent = self,
+; target = target actor record, targetSlot = Y, kind = A, paletteId = word Projectile_PaletteIds[kind] (struct
 ; Projectile, object_4); loads the kind's graphics set (Setup_UnpackSetListToRam) and the palette into
 ; colour row 15. Out: carry set (from SetupObj_Allocate) if no record was free, else X = projectile.
 SetupObj_SpawnProjectile:
@@ -1958,7 +1958,7 @@ SetupObj_SpawnProjectile:
     lda z:<(setupScratch+8)
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1667,x
+    lda f:Projectile_HandlersByKind,x
     tax
     jsr SetupObj_Allocate
     bcs @done
@@ -1980,7 +1980,7 @@ SetupObj_SpawnProjectile:
     lda z:<(setupScratch+8)
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1729,x
+    lda f:Projectile_PaletteIds,x
     plx
     sta a:Projectile::paletteId,x
     .i16

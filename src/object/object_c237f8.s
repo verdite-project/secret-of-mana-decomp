@@ -977,7 +977,7 @@ Mantis_AttackChoosers:
     .addr .loword(Mantis_ChooseAttackMetal)
 
 ; Mantis Ant attack choice: none (carry set) when targetDir = 6; distance class >= 4: Mantis_AttackList04 (2/3) or
-; Mantis_AttackList05 (1/3); class 3: Mantis_AttackList06; nearer: word ScriptedObj_ConstPool+16[targetDir].
+; Mantis_AttackList05 (1/3); class 3: Mantis_AttackList06; nearer: word Mantis_AttackListsByDirection[targetDir].
 ; Out: carry clear, A = list.
 Mantis_ChooseAttackAnt:
     ldx z:<setupCurObject
@@ -1014,12 +1014,12 @@ Mantis_ChooseAttackAnt:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+16,x
+    lda f:Mantis_AttackListsByDirection,x
     clc
     rts
 
-; Metal Mantis attack choice: distance class >= 3: Mantis_AttackList04 (2/3) or ScriptedObj_ConstPool+32[random 0-1]
-; (1/3); class 2: ScriptedObj_ConstPool+36[random 0-1]; nearer: ScriptedObj_ConstPool+16[targetDir].
+; Metal Mantis attack choice: distance class >= 3: Mantis_AttackList04 (2/3) or Mantis_MetalFarAttackLists[random 0-1]
+; (1/3); class 2: Mantis_MetalMidAttackLists[random 0-1]; nearer: Mantis_AttackListsByDirection[targetDir].
 ; Out: carry clear, A = list.
 Mantis_ChooseAttackMetal:
     ldx z:<setupCurObject
@@ -1040,7 +1040,7 @@ Mantis_ChooseAttackMetal:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+32,x
+    lda f:Mantis_MetalFarAttackLists,x
     clc
     rts
 @notFar:
@@ -1050,7 +1050,7 @@ Mantis_ChooseAttackMetal:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+36,x
+    lda f:Mantis_MetalMidAttackLists,x
     clc
     rts
 @nearTarget:
@@ -1058,7 +1058,7 @@ Mantis_ChooseAttackMetal:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+16,x
+    lda f:Mantis_AttackListsByDirection,x
     clc
     rts
     ; Lone RTS after the routine's last return; nothing branches, jumps or points here.
@@ -1126,7 +1126,7 @@ MantisProp_Idle:
     rts
 
 ; Spawns a homing shot (HomingShot_Update, flags $2801) at self + (-12, +4), speed = the (x, y) pair
-; ScriptedObj_ConstPool+40[targetDir], targetSlot copied, params+0 = self. Called from a Mantis action
+; Mantis_HomingShotSpeeds[targetDir], targetSlot copied, params+0 = self. Called from a Mantis action
 ; script (op $10, Mantis_Action10). In: X = self. Out: X = self.
 Mantis_SpawnHomingShot:
     lda a:SetupObject::mapX,x
@@ -1140,9 +1140,9 @@ Mantis_SpawnHomingShot:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+40,x
+    lda f:Mantis_HomingShotSpeeds,x
     sta z:<(setupScratch+4)
-    lda f:ScriptedObj_ConstPool+42,x
+    lda f:Mantis_HomingShotSpeeds+2,x
     sta z:<(setupScratch+6)
     .i16
     ldy #$2801
@@ -1210,7 +1210,7 @@ HomingShot_Start:
     sta a:SetupObject::actionHandler,x
 
 ; Shot state 1: every frame turns toward the target (dir 8) and accelerates (SetupObj_AccelerateInDirection,
-; table ScriptedObj_ConstPool+$48, maximum 4; the params+2 counter is reset each time and never reaches
+; table HomingShot_AccelByDirection, maximum 4; the params+2 counter is reset each time and never reaches
 ; 3); screenY = mapY; carry set (free) when SetupObj_TestShotDone.
 HomingShot_Home:
     ldx z:<setupCurObject
@@ -1226,9 +1226,9 @@ HomingShot_Home:
     sta a:BossObject::targetDir,x
     lda #$0004
     sta z:<setupTemp
-    lda #$DC00
+    lda #.bankbyte(HomingShot_AccelByDirection) << 8
     sta z:<(setupCallVector+1)
-    lda #$E048
+    lda #.loword(HomingShot_AccelByDirection)
     sta z:<setupCallVector
     jsr SetupObj_AccelerateInDirection
 @testDone:
@@ -1286,7 +1286,7 @@ Kilroy_Init:
     rts
 
 ; Kilroy idleRoutine: aims (dir 4); while mode is 0 checks for half HP (Kilroy_CheckHalfHp); list = word at
-; ScriptedObj_ConstPool+$68 + targetDir * 2 + mode. In: X = self. Out: A = list.
+; Kilroy_IdleListsByDirection + targetDir * 2 + mode. In: X = self. Out: A = list.
 Kilroy_ChooseIdleList:
     jsr SetupObj_FindNearestCharacter
     sta a:BossObject::targetSlot,x
@@ -1301,7 +1301,7 @@ Kilroy_ChooseIdleList:
     clc
     adc a:BossObject::mode,x
     tax
-    lda f:ScriptedObj_ConstPool+104,x
+    lda f:Kilroy_IdleListsByDirection,x
     rts
 
 ; When hp <= hpMax / 2: mode = 8, z = 32, carry set. Carry clear otherwise. In: X = self.
@@ -1328,7 +1328,7 @@ Kilroy_CheckHalfHp:
 
 ; Kilroy decideRoutine: aims (dir 4); target distance (SetupObj_GetTargetDistance16) >= 4: list Kilroy_AttackList10
 ; (Kilroy_AttackList20 at half HP) on a 1-in-256 chance, else carry set; nearer: one of three word tables
-; ScriptedObj_ConstPool+$78 / +$80 / +$88 (+$90 / +$98 / +$A0 at half HP) at random, by targetDir.
+; Kilroy_AttackLists1 / Kilroy_AttackLists2 / Kilroy_AttackLists3 (Kilroy_HalfHpAttackLists1 / Kilroy_HalfHpAttackLists2 / Kilroy_HalfHpAttackLists3 at half HP) at random, by targetDir.
 ; Out: carry clear, A = list.
 Kilroy_ChooseAttack:
     lda a:BossObject::mode,x
@@ -1359,7 +1359,7 @@ Kilroy_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+120,x
+    lda f:Kilroy_AttackLists1,x
     clc
     rts
 @notFirstList:
@@ -1368,14 +1368,14 @@ Kilroy_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+128,x
+    lda f:Kilroy_AttackLists2,x
     clc
     rts
 @thirdList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+136,x
+    lda f:Kilroy_AttackLists3,x
     clc
     rts
 @halfHp:
@@ -1402,7 +1402,7 @@ Kilroy_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+144,x
+    lda f:Kilroy_HalfHpAttackLists1,x
     clc
     rts
 @notFirstListHalfHp:
@@ -1411,14 +1411,14 @@ Kilroy_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+152,x
+    lda f:Kilroy_HalfHpAttackLists2,x
     clc
     rts
 @thirdListHalfHp:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+160,x
+    lda f:Kilroy_HalfHpAttackLists3,x
     clc
     rts
 
@@ -1468,9 +1468,9 @@ KilroyTop_Start:
     sta a:SetupObject::actionHandler,x
 
 ; State 1: frees itself when the parent's state is 6 or more; when the parent's currentAction or targetDir
-; changes, takes the byte for the parent's currentAction from ScriptedObj_ConstPool+$A8 (parent's
-; spawnParam 0) or +$D0: 0 = keep, $FF = hide (slotState 0), else the sprite script, with flip bits
-; (& $C0) from ScriptedObj_ConstPool+$103. Carry clear while kept.
+; changes, takes the byte for the parent's currentAction from KilroyTop_AnimByActionParam0 (parent's
+; spawnParam 0) or KilroyTop_AnimByActionParam1: 0 = keep, $FF = hide (slotState 0), else the sprite script, with flip bits
+; (& $C0) from KilroyTop_FlipByAction. Carry clear while kept.
 KilroyTop_MatchAction:
     ldx z:<setupCurObject
     ldy a:SetupObject::params,x
@@ -1500,12 +1500,12 @@ KilroyTop_MatchAction:
     bne @spawnParamSet
     lda a:SetupObject::params+2,x
     tax
-    lda f:ScriptedObj_ConstPool+168,x
+    lda f:KilroyTop_AnimByActionParam0,x
     bra @applyAnim
 @spawnParamSet:
     lda a:SetupObject::params+2,x
     tax
-    lda f:ScriptedObj_ConstPool+208,x
+    lda f:KilroyTop_AnimByActionParam1,x
 @applyAnim:
     and #$00FF
     beq @done
@@ -1520,7 +1520,7 @@ KilroyTop_MatchAction:
     jsr SetupObj_SetAnimation
     lda a:SetupObject::params+2,x
     tax
-    lda f:ScriptedObj_ConstPool+259,x
+    lda f:KilroyTop_FlipByAction,x
     and #$00C0
     sta z:<setupScratch
     ldx z:<setupCurObject
@@ -1667,7 +1667,7 @@ KettleKin_Init:
     sta a:BossObject::actionList,x
     rts
 
-; Kettle Kin idleRoutine: as Kilroy's with the word table ScriptedObj_ConstPool+$136. Out: A = list.
+; Kettle Kin idleRoutine: as Kilroy's with the word table KettleKin_IdleListsByDirection. Out: A = list.
 KettleKin_ChooseIdleList:
     jsr SetupObj_FindNearestCharacter
     sta a:BossObject::targetSlot,x
@@ -1682,12 +1682,12 @@ KettleKin_ChooseIdleList:
     clc
     adc a:BossObject::mode,x
     tax
-    lda f:ScriptedObj_ConstPool+310,x
+    lda f:KettleKin_IdleListsByDirection,x
     rts
 
 ; Kettle Kin decideRoutine: as Kilroy's: far: KettleKin_AttackList06 (KettleKin_AttackList13 at half HP) on a 1-in-256 chance,
-; else carry set; near, at random: ScriptedObj_ConstPool+$146 / +$14E [targetDir] or KettleKin_AttackList07
-; (+$156 / +$15E or KettleKin_AttackList14 at half HP). Out: carry clear, A = list.
+; else carry set; near, at random: KettleKin_AttackLists1 / KettleKin_AttackLists2 [targetDir] or KettleKin_AttackList07
+; (KettleKin_HalfHpAttackLists1 / KettleKin_HalfHpAttackLists2 or KettleKin_AttackList14 at half HP). Out: carry clear, A = list.
 KettleKin_ChooseAttack:
     lda a:BossObject::mode,x
     bne @halfHp
@@ -1717,7 +1717,7 @@ KettleKin_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+326,x
+    lda f:KettleKin_AttackLists1,x
     clc
     rts
 @notFirstList:
@@ -1726,7 +1726,7 @@ KettleKin_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+334,x
+    lda f:KettleKin_AttackLists2,x
     clc
     rts
 @thirdList:
@@ -1757,7 +1757,7 @@ KettleKin_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+342,x
+    lda f:KettleKin_HalfHpAttackLists1,x
     clc
     rts
 @notFirstListHalfHp:
@@ -1766,7 +1766,7 @@ KettleKin_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+350,x
+    lda f:KettleKin_HalfHpAttackLists2,x
     clc
     rts
 @thirdListHalfHp:
@@ -1795,8 +1795,8 @@ Minotaur_Init:
     stz a:BossObject::mode,x
     rts
 
-; Minotaur idleRoutine: aims (dir 4); distance class < 2: word ScriptedObj_ConstPool+$166 (2/3) or +$16E
-; (1/3) [targetDir]; farther: +$176 [targetDir]. Out: A = list.
+; Minotaur idleRoutine: aims (dir 4); distance class < 2: word Minotaur_NearIdleLists1 (2/3) or Minotaur_NearIdleLists2
+; (1/3) [targetDir]; farther: Minotaur_FarIdleLists [targetDir]. Out: A = list.
 Minotaur_ChooseIdleList:
     jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
@@ -1816,21 +1816,21 @@ Minotaur_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+358,x
+    lda f:Minotaur_NearIdleLists1,x
     rts
 @farTarget:
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+374,x
+    lda f:Minotaur_FarIdleLists,x
     rts
 @nearOtherList:
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+366,x
+    lda f:Minotaur_NearIdleLists2,x
     rts
 
 ; When hp <= hpMax / 2: mode = 8, carry set. Carry clear otherwise. In: X = self.
@@ -1846,10 +1846,10 @@ Minotaur_CheckHalfHp:
 @done:
     rts
 
-; Minotaur decideRoutine. On first reaching half HP: list ScriptedObj_ConstPool+$17E[spawnParam]. Else aims
-; (dir 4), setupWorkA = spawnParam * 16 + mode, and by distance class: 0, on a coin flip: +$182
-; [spawnParam * 2 + random 0-1]; 0 or 1: +$18A or +$1AA (coin flip) [targetDir + setupWorkA / 2];
-; 2 and up: +$1CA [same index] when lined up (SetupObj_TestAlignedWith) and that entry is non-zero,
+; Minotaur decideRoutine. On first reaching half HP: list Minotaur_HalfHpAttackLists[spawnParam]. Else aims
+; (dir 4), setupWorkA = spawnParam * 16 + mode, and by distance class: 0, on a coin flip: Minotaur_CloseAttackLists
+; [spawnParam * 2 + random 0-1]; 0 or 1: Minotaur_NearAttackLists1 or Minotaur_NearAttackLists2 (coin flip) [targetDir + setupWorkA / 2];
+; 2 and up: Minotaur_AlignedAttackLists [same index] when lined up (SetupObj_TestAlignedWith) and that entry is non-zero,
 ; else on a 1-in-17 chance Minotaur_AttackList11 (1/3) or Minotaur_AttackList12 / Minotaur_AttackList27 (by spawnParam), else
 ; carry set (no attack). Out: carry clear, A = list. (Word tables; indices above are word indices.)
 Minotaur_ChooseAttack:
@@ -1860,7 +1860,7 @@ Minotaur_ChooseAttack:
     lda a:SetupObject::spawnParam,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+382,x
+    lda f:Minotaur_HalfHpAttackLists,x
     clc
     rts
 @notNewlyHalfHp:
@@ -1896,7 +1896,7 @@ Minotaur_ChooseAttack:
     clc
     adc z:<setupTemp
     tax
-    lda f:ScriptedObj_ConstPool+386,x
+    lda f:Minotaur_CloseAttackLists,x
     clc
     rts
 @notClosest:
@@ -1911,7 +1911,7 @@ Minotaur_ChooseAttack:
     clc
     adc a:setupWorkA
     tax
-    lda f:ScriptedObj_ConstPool+394,x
+    lda f:Minotaur_NearAttackLists1,x
     clc
     rts
 @otherMiddleList:
@@ -1921,7 +1921,7 @@ Minotaur_ChooseAttack:
     clc
     adc a:setupWorkA
     tax
-    lda f:ScriptedObj_ConstPool+426,x
+    lda f:Minotaur_NearAttackLists2,x
     clc
     rts
 @farTarget:
@@ -1934,7 +1934,7 @@ Minotaur_ChooseAttack:
     clc
     adc a:setupWorkA
     tax
-    lda f:ScriptedObj_ConstPool+458,x
+    lda f:Minotaur_AlignedAttackLists,x
     beq @tryRareList
     clc
     rts
@@ -2160,7 +2160,7 @@ Tropicallo_SpawnBlink:
     rts
 
 ; State 2: after 12 frames: if params+2 is set, faces the nearest character (flip bits from the word table
-; ScriptedObj_ConstPool+$5FB [dir 8]), sprite script $72, state 4; else state 3, params+10 = 0.
+; Tropicallo_FlipByDirection [dir 8]), sprite script $72, state 4; else state 3, params+10 = 0.
 Tropicallo_Ready:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
@@ -2175,7 +2175,7 @@ Tropicallo_Ready:
     jsr SetupObj_GetDirection8ToTarget
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1531,x
+    lda f:Tropicallo_FlipByDirection,x
     sta z:<setupScratch
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
@@ -3108,7 +3108,7 @@ Brambler_HoldVine:
     rts
 
 ; State 6: counts the parent's params+12 up; unless hit, every 4 frames removes the last segment (piece
-; count - 1, the new last segment gets its straight tile from ScriptedObj_ConstPool+$637 unless its
+; count - 1, the new last segment gets its straight tile from Brambler_StraightVineTiles unless its
 ; direction nibble is 2) and toggles piece 0's h-flip. With no segment left: sprite script $78 and
 ; state 2 when params+12 is set (after a hit, Brambler_WaitHitDisplay), else state 8.
 Brambler_RetractVine:
@@ -3145,7 +3145,7 @@ Brambler_RetractVine:
     beq @keepTile
     lsr a
     tax
-    lda f:ScriptedObj_ConstPool+1591,x
+    lda f:Brambler_StraightVineTiles,x
     sta a:$0000,y
 @keepTile:
     rep #$20
@@ -3365,7 +3365,7 @@ Brambler_AddVineSegment:
     inc a:SetupObject::params+2,x
     rts
 
-; Replaces the last segment's tile byte with its bent form (ScriptedObj_ConstPool+$633 [direction nibble / 2])
+; Replaces the last segment's tile byte with its bent form (Brambler_BentVineTiles [direction nibble / 2])
 ; when there is a segment. In: Y = address of that tile word.
 Brambler_BendLastSegment:
     lda a:SetupObject::params+2,x
@@ -3376,7 +3376,7 @@ Brambler_BendLastSegment:
     and #$0F
     lsr a
     tax
-    lda f:ScriptedObj_ConstPool+1587,x
+    lda f:Brambler_BentVineTiles,x
     sta a:$0000,y
     rep #$20
     .a16
@@ -3384,7 +3384,7 @@ Brambler_BendLastSegment:
 @done:
     rts
 
-; Moves the vine end (params+4 / +6) by the (x, y) step ScriptedObj_ConstPool+$643 / +$645 [direction nibble
+; Moves the vine end (params+4 / +6) by the (x, y) step Brambler_VineSteps / Brambler_VineSteps+2 [direction nibble
 ; of the last tile], negated per axis by the tile's h-flip / v-flip bits. In: Y = address of the tile word.
 Brambler_StepVineEnd:
     lda a:$0000,y
@@ -3392,9 +3392,9 @@ Brambler_StepVineEnd:
     and #$000F
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1603,x
+    lda f:Brambler_VineSteps,x
     sta z:<setupScratch
-    lda f:ScriptedObj_ConstPool+1605,x
+    lda f:Brambler_VineSteps+2,x
     sta z:<(setupScratch+2)
     lda a:$0000,y
     bit #$4000
@@ -3424,8 +3424,8 @@ Brambler_StepVineEnd:
     rts
 
 ; Direction of the next segment, from the vine end to the target (Math_Direction8, Brambler_TurnToward), into
-; params+10. Out: setupScratch = tile word (bytes from ScriptedObj_ConstPool+$62B / +$63B [direction],
-; | $1C00), setupScratch+2 / +4 = the piece's x, y offset (ScriptedObj_ConstPool+$653 / +$655 [tile
+; params+10. Out: setupScratch = tile word (bytes from Brambler_VineTileByDirection / Brambler_VineAttrByDirection [direction],
+; | $1C00), setupScratch+2 / +4 = the piece's x, y offset (Brambler_VinePieceOffsets / Brambler_VinePieceOffsets+2 [tile
 ; nibble], mirrored as -16 - offset by the flips, plus the vine end). In: X = self.
 Brambler_AimVineSegment:
     lda a:SetupObject::mapX,x
@@ -3453,9 +3453,9 @@ Brambler_AimVineSegment:
     tax
     sep #$20
     .a8
-    lda f:ScriptedObj_ConstPool+1579,x
+    lda f:Brambler_VineTileByDirection,x
     sta z:<setupScratch
-    lda f:ScriptedObj_ConstPool+1595,x
+    lda f:Brambler_VineAttrByDirection,x
     sta z:<(setupScratch+1)
     lda z:<setupScratch
     and #$0F
@@ -3463,9 +3463,9 @@ Brambler_AimVineSegment:
     tax
     rep #$20
     .a16
-    lda f:ScriptedObj_ConstPool+1619,x
+    lda f:Brambler_VinePieceOffsets,x
     sta z:<(setupScratch+2)
-    lda f:ScriptedObj_ConstPool+1621,x
+    lda f:Brambler_VinePieceOffsets+2,x
     sta z:<(setupScratch+4)
     lda z:<setupScratch
     bit #$4000

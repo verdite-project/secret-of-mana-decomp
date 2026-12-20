@@ -126,8 +126,8 @@ BitingLizard_IdleListMode0:
     rts
 
 ; Idle list in mode 1: targets the nearest character (SetupObj_TargetNearestDir4); closer than 3 tiles the
-; list for targetDir at ScriptedObj_ConstPool+$27A unless it equals params (the current list), then
-; the one at +$282; at 3 tiles the one at +$282; farther the one at +$28A. Out: A = list.
+; list for targetDir at BitingLizard_NearLists unless it equals params (the current list), then
+; the one at BitingLizard_IdleLists; at 3 tiles the one at BitingLizard_IdleLists; farther the one at BitingLizard_FarIdleLists. Out: A = list.
 BitingLizard_IdleListMode1:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir4
@@ -139,7 +139,7 @@ BitingLizard_IdleListMode1:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+634,x
+    lda f:BitingLizard_NearLists,x
     ldx z:<setupCurObject
     cmp a:SetupObject::params,x
     beq @secondList
@@ -151,22 +151,22 @@ BitingLizard_IdleListMode1:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+642,x
+    lda f:BitingLizard_IdleLists,x
     rts
 @farList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+650,x
+    lda f:BitingLizard_FarIdleLists,x
     rts
 
-; Unreferenced: returns the list for targetDir at ScriptedObj_ConstPool+$292, a fourth table after the three
+; Unreferenced: returns the list for targetDir at Unused_BitingLizard_IdleLists, a fourth table after the three
 ; that BitingLizard_IdleListMode1 reads; no table entry points at the routine.
 Unused_BitingLizard_IdleListByDir:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+658,x
+    lda f:Unused_BitingLizard_IdleLists,x
     rts
 
 ; Idle list in mode 2 (holding a target): BitingLizard_IdleList11.
@@ -196,9 +196,9 @@ BitingLizard_AttackMode0:
     rts
 
 ; Attack in mode 1: near (distance class < 2) one time in three the list for targetDir at
-; ScriptedObj_ConstPool+$27A. Otherwise, at distance class < 4, when SetupObj_TestAlignedWith returns
+; BitingLizard_NearLists. Otherwise, at distance class < 4, when SetupObj_TestAlignedWith returns
 ; carry clear, self is on screen (x $40-$BF, y $40-$9F), on the target's layer and the target is free
-; (no effect, no displayFlags, reaction not $24): mode 2 and the grab list for targetDir at +$29A.
+; (no effect, no displayFlags, reaction not $24): mode 2 and the grab list for targetDir at BitingLizard_GrabLists.
 ; Else at damage level >= 2 BitingLizard_AttackList06 (spawnParam 0) or BitingLizard_AttackList11 (1), carry clear; otherwise
 ; carry set (no attack).
 BitingLizard_AttackMode1:
@@ -216,7 +216,7 @@ BitingLizard_AttackMode1:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+634,x
+    lda f:BitingLizard_NearLists,x
     clc
     rts
 @notClose:
@@ -260,7 +260,7 @@ BitingLizard_AttackMode1:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+666,x
+    lda f:BitingLizard_GrabLists,x
     clc
     rts
 @noGrab:
@@ -287,12 +287,12 @@ BitingLizard_AttackMode2:
     clc
     rts
 
-; BitingLizard_Record ChooseHitList hook: the list for mode at ScriptedObj_ConstPool+$2A2.
+; BitingLizard_Record ChooseHitList hook: the list for mode at BitingLizard_HitListsByMode.
 BitingLizard_ChooseHitList:
     lda a:BossObject::mode,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+674,x
+    lda f:BitingLizard_HitListsByMode,x
     rts
 
 ; Record 5 OnDeath hook: lets a held target go.
@@ -553,9 +553,9 @@ Gigas_ChooseIdleList:
     rts
 
 ; Gigas_Record ChooseAttack hook: mode = $FFFF; targets the nearest character; at 4-way direction 1 and
-; distance class < 3: the list for spawnParam at ScriptedObj_ConstPool+$2BD. Else one time in three
-; the list for spawnParam at +$2B7; otherwise a random one of two lists for spawnParam 0 (+$2A9) or 1
-; (+$2AD), or for spawnParam 2 one of three at +$2B1, where Gigas_AttackList06 is only taken when the
+; distance class < 3: the list for spawnParam at Gigas_CloseAttackLists. Else one time in three
+; the list for spawnParam at Gigas_ChanceAttackLists; otherwise a random one of two lists for spawnParam 0 (Gigas_AttackListsParam0) or 1
+; (Gigas_AttackListsParam1), or for spawnParam 2 one of three at Gigas_AttackListsParam2, where Gigas_AttackList06 is only taken when the
 ; target's status word is clear (else mode 0 and carry set). Carry clear when a list is returned.
 Gigas_ChooseAttack:
     ldx z:<setupCurObject
@@ -577,7 +577,7 @@ Gigas_ChooseAttack:
     lda a:SetupObject::spawnParam,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+701,x
+    lda f:Gigas_CloseAttackLists,x
     clc
     rts
 @notNearFacingUp:
@@ -588,7 +588,7 @@ Gigas_ChooseAttack:
     lda a:SetupObject::spawnParam,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+695,x
+    lda f:Gigas_ChanceAttackLists,x
     clc
     rts
 @kindList:
@@ -599,7 +599,7 @@ Gigas_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+681,x
+    lda f:Gigas_AttackListsParam0,x
     clc
     rts
 @notFrost:
@@ -609,7 +609,7 @@ Gigas_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+685,x
+    lda f:Gigas_AttackListsParam1,x
     clc
     rts
 @thunder:
@@ -617,7 +617,7 @@ Gigas_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+689,x
+    lda f:Gigas_AttackListsParam2,x
     cmp #.loword(Gigas_AttackList06)
     bne @done
     ldx z:<setupCurObject
@@ -646,7 +646,7 @@ Gigas_OnDeath:
     rts
 
 ; Action step (op $03): targets the nearest character and accelerates toward it in its 8-way direction
-; (SetupObj_AccelerateInDirection, setupTemp 4, speed table ScriptedObj_ConstPool+$2F3), then steps
+; (SetupObj_AccelerateInDirection, setupTemp 4, speed table Gigas_ChaseAccelByDirection), then steps
 ; with slide (SetupObj_StepWithSlide, no speed).
 Gigas_ChaseTarget:
     jsr SetupObj_FindNearestCharacter
@@ -658,9 +658,9 @@ Gigas_ChaseTarget:
     .a16
     lda #$0004
     sta z:<setupTemp
-    lda #$DC00
+    lda #.bankbyte(Gigas_ChaseAccelByDirection) << 8
     sta z:<(setupCallVector+1)
-    lda #$E2F3
+    lda #.loword(Gigas_ChaseAccelByDirection)
     sta z:<setupCallVector
     jsr SetupObj_AccelerateInDirection
     lda z:<setupZero
@@ -668,8 +668,8 @@ Gigas_ChaseTarget:
     rts
 
 ; Action call (op $10): spawns up to 6 GigasOrb records (flags $A901; stops when no record is free): per
-; orb its centre offset (params+6 / +8, from ScriptedObj_ConstPool+$2C3), start angles (params /
-; params+2, from +$2DB / +$2E7) and params+10 = self.
+; orb its centre offset (params+6 / +8, from GigasOrb_CenterOffsets), start angles (params /
+; params+2, from GigasOrb_StartAnglesX / GigasOrb_StartAnglesY) and params+10 = self.
 Gigas_SpawnOrbs:
     lda z:<setupCurObject
     sta z:<setupScratch
@@ -687,16 +687,16 @@ Gigas_SpawnOrbs:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+707,x
+    lda f:GigasOrb_CenterOffsets,x
     sta a:SetupObject::params+6,y
-    lda f:ScriptedObj_ConstPool+709,x
+    lda f:GigasOrb_CenterOffsets+2,x
     sta a:SetupObject::params+8,y
     lda z:<setupTemp
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+731,x
+    lda f:GigasOrb_StartAnglesX,x
     sta a:SetupObject::params,y
-    lda f:ScriptedObj_ConstPool+743,x
+    lda f:GigasOrb_StartAnglesY,x
     sta a:SetupObject::params+2,y
     lda z:<setupScratch
     sta a:SetupObject::params+10,y
@@ -866,7 +866,7 @@ Hexas_Init:
     rts
 
 ; Hexas_Record ChooseIdleList hook: targets the nearest character (8 directions); closer than 6 tiles the
-; list for targetDir at ScriptedObj_ConstPool+$314, 8 or more at +$31C, else Hexas_IdleList05.
+; list for targetDir at Hexas_NearIdleLists, 8 or more at Hexas_FarIdleLists, else Hexas_IdleList05.
 Hexas_ChooseIdleList:
     jsr SetupObj_TargetNearestDir8
     lda a:BossObject::targetSlot,x
@@ -877,7 +877,7 @@ Hexas_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+788,x
+    lda f:Hexas_NearIdleLists,x
     rts
 @notNear:
     cmp #$0008
@@ -885,14 +885,14 @@ Hexas_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+796,x
+    lda f:Hexas_FarIdleLists,x
     rts
 @middleList:
     lda #.loword(Hexas_IdleList05)
     rts
 
 ; Hexas_Record ChooseAttack hook: targets the nearest character; one time in three, when mode bit 15 is
-; set, a random one of five lists (ScriptedObj_ConstPool+$324) unless its number equals the low byte of
+; set, a random one of five lists (Hexas_RandomAttackLists) unless its number equals the low byte of
 ; mode; otherwise by the low byte of mode (Hexas_AttackRoutines). Carry clear.
 Hexas_ChooseAttack:
     jsr SetupObj_TargetNearestDir8
@@ -914,7 +914,7 @@ Hexas_ChooseAttack:
     beq @byMode
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+804,x
+    lda f:Hexas_RandomAttackLists,x
     clc
     rts
 @byMode:
@@ -933,58 +933,58 @@ Hexas_AttackRoutines:
     .addr .loword(Hexas_AttackMode3)
     .addr .loword(Hexas_AttackMode4)
 
-; Attack in mode 0: one of two lists at ScriptedObj_ConstPool+$32E.
+; Attack in mode 0: one of two lists at Hexas_AttackListsMode0.
 Hexas_AttackMode0:
     .a16
     lda #$0001
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+814,x
+    lda f:Hexas_AttackListsMode0,x
     clc
     rts
 
-; Attack in mode 1: one of three lists at ScriptedObj_ConstPool+$332.
+; Attack in mode 1: one of three lists at Hexas_AttackListsMode1.
 Hexas_AttackMode1:
     .a16
     lda #$0002
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+818,x
+    lda f:Hexas_AttackListsMode1,x
     clc
     rts
 
-; Attack in mode 2: one of three lists at ScriptedObj_ConstPool+$338.
+; Attack in mode 2: one of three lists at Hexas_AttackListsMode2.
 Hexas_AttackMode2:
     .a16
     lda #$0002
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+824,x
+    lda f:Hexas_AttackListsMode2,x
     clc
     rts
 
-; Attack in mode 3: one of three lists at ScriptedObj_ConstPool+$33E.
+; Attack in mode 3: one of three lists at Hexas_AttackListsMode3.
 Hexas_AttackMode3:
     .a16
     lda #$0002
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+830,x
+    lda f:Hexas_AttackListsMode3,x
     clc
     rts
 
-; Attack in mode 4: one of three lists at ScriptedObj_ConstPool+$344.
+; Attack in mode 4: one of three lists at Hexas_AttackListsMode4.
 Hexas_AttackMode4:
     .a16
     lda #$0002
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+836,x
+    lda f:Hexas_AttackListsMode4,x
     clc
     rts
     ; CLC / RTS after the routine's return; nothing refers to it (an end test that never ends).
@@ -1099,7 +1099,7 @@ HexasPart_FollowParent:
     rts
 
 ; Looks the low byte of the parent's pieceXOffset (in setupScratch+4) up in the 4 bytes at
-; ScriptedObj_ConstPool+$34A; when found sets the animation from the word table at +$34E for that index
+; HexasPart_ParentOffsets; when found sets the animation from the word table at HexasPart_AnimByParentOffset for that index
 ; (carry clear, X = self), else carry set. Runs with 8-bit A and index inside.
 HexasPart_MatchParentFrame:
     sep #$30
@@ -1107,7 +1107,7 @@ HexasPart_MatchParentFrame:
     .i8
     ldx #$00
 @nextKey:
-    lda f:ScriptedObj_ConstPool+842,x
+    lda f:HexasPart_ParentOffsets,x
     cmp z:<(setupScratch+4)
     beq @found
     inx
@@ -1124,7 +1124,7 @@ HexasPart_MatchParentFrame:
     and #$00FF
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+846,x
+    lda f:HexasPart_AnimByParentOffset,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
     clc
@@ -1175,7 +1175,7 @@ SpringBeak_IdleListRoutines:
     .addr .loword(SpringBeak_IdleListMode2)
 
 ; Idle list (mode bits 4-7 = 0): targets the nearest character (8 directions); one time in two the list for
-; targetDir at ScriptedObj_ConstPool+$356, else one of six at +$366.
+; targetDir at SpringBeak_IdleListsByDirection, else one of six at SpringBeak_RandomIdleLists.
 SpringBeak_IdleListMode0:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir8
@@ -1187,7 +1187,7 @@ SpringBeak_IdleListMode0:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+854,x
+    lda f:SpringBeak_IdleListsByDirection,x
     rts
 @randomList:
     ldx z:<setupCurObject
@@ -1195,11 +1195,11 @@ SpringBeak_IdleListMode0:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+870,x
+    lda f:SpringBeak_RandomIdleLists,x
     rts
 
 ; Idle list (mode bits 4-7 = 1): targets the nearest character; one time in two the list for targetDir
-; (ScriptedObj_ConstPool+$356), else the list for mode bits 0-3 at +$372.
+; (SpringBeak_IdleListsByDirection), else the list for mode bits 0-3 at SpringBeak_IdleListsByMode.
 SpringBeak_IdleListMode1:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir8
@@ -1211,7 +1211,7 @@ SpringBeak_IdleListMode1:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+854,x
+    lda f:SpringBeak_IdleListsByDirection,x
     rts
 @modeList:
     ldx z:<setupCurObject
@@ -1219,12 +1219,12 @@ SpringBeak_IdleListMode1:
     and #$000F
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+882,x
+    lda f:SpringBeak_IdleListsByMode,x
     ldx z:<setupCurObject
     rts
 
 ; Idle list (mode bits 4-7 = 2): targets the nearest character; one time in two the list for targetDir
-; (ScriptedObj_ConstPool+$356), else SpringBeak_IdleList15.
+; (SpringBeak_IdleListsByDirection), else SpringBeak_IdleList15.
 SpringBeak_IdleListMode2:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir8
@@ -1236,7 +1236,7 @@ SpringBeak_IdleListMode2:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+854,x
+    lda f:SpringBeak_IdleListsByDirection,x
     rts
 @fixedList:
     lda #.loword(SpringBeak_IdleList15)
@@ -1257,7 +1257,7 @@ SpringBeak_AttackRoutines:
     .addr .loword(SpringBeak_ChooseAttackAxe)
 
 ; Attack for spawnParam 0: one time in three, when the target's status word is clear, one of two lists at
-; ScriptedObj_ConstPool+$386; else one of four at +$37E. Carry clear.
+; SpringBeak_SpringStatusAttackLists; else one of four at SpringBeak_SpringAttackLists. Carry clear.
 SpringBeak_ChooseAttackSpring:
     .a16
     lda #$0002
@@ -1276,7 +1276,7 @@ SpringBeak_ChooseAttackSpring:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+902,x
+    lda f:SpringBeak_SpringStatusAttackLists,x
     clc
     rts
 @otherList:
@@ -1284,18 +1284,18 @@ SpringBeak_ChooseAttackSpring:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+894,x
+    lda f:SpringBeak_SpringAttackLists,x
     clc
     rts
 
-; Attack for spawnParam 1: one of seven lists at ScriptedObj_ConstPool+$38A. Carry clear.
+; Attack for spawnParam 1: one of seven lists at SpringBeak_AxeAttackLists. Carry clear.
 SpringBeak_ChooseAttackAxe:
     .a16
     lda #$0006
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+906,x
+    lda f:SpringBeak_AxeAttackLists,x
     clc
     rts
     ; Lone RTS after the routine's last return; nothing branches, jumps or points here.
@@ -1347,15 +1347,15 @@ SpringBeak_LeapPointRoutines:
     .addr .loword(SpringBeak_GetLeapPointSpring)
     .addr .loword(SpringBeak_GetLeapPointAxe)
 
-; Leap point for spawnParam 0: mode 0: the fixed point at ScriptedObj_ConstPool+$398 / +$39A; mode bit 5
-; clear: the point for mode bits 0-3 at +$3A0; set: at +$3D0. Out: setupScratch+8 / +12, X = self.
+; Leap point for spawnParam 0: mode 0: the fixed point at SpringBeak_SpringLeapPoint0 / SpringBeak_SpringLeapPoint0+2; mode bit 5
+; clear: the point for mode bits 0-3 at SpringBeak_SpringLeapPoints; set: at SpringBeak_SpringLeapPointsBit5. Out: setupScratch+8 / +12, X = self.
 SpringBeak_GetLeapPointSpring:
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
     bne @modeSet
-    lda f:ScriptedObj_ConstPool+920
+    lda f:SpringBeak_SpringLeapPoint0
     sta z:<(setupScratch+8)
-    lda f:ScriptedObj_ConstPool+922
+    lda f:SpringBeak_SpringLeapPoint0+2
     sta z:<(setupScratch+12)
     rts
 @modeSet:
@@ -1366,9 +1366,9 @@ SpringBeak_GetLeapPointSpring:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+928,x
+    lda f:SpringBeak_SpringLeapPoints,x
     sta z:<(setupScratch+8)
-    lda f:ScriptedObj_ConstPool+930,x
+    lda f:SpringBeak_SpringLeapPoints+2,x
     sta z:<(setupScratch+12)
     ldx z:<setupCurObject
     rts
@@ -1377,21 +1377,21 @@ SpringBeak_GetLeapPointSpring:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+976,x
+    lda f:SpringBeak_SpringLeapPointsBit5,x
     sta z:<(setupScratch+8)
-    lda f:ScriptedObj_ConstPool+978,x
+    lda f:SpringBeak_SpringLeapPointsBit5+2,x
     sta z:<(setupScratch+12)
     ldx z:<setupCurObject
     rts
 
-; Leap point for spawnParam 1: the same with ScriptedObj_ConstPool+$39C, +$3B8 and +$3D8.
+; Leap point for spawnParam 1: the same with SpringBeak_AxeLeapPoint0, SpringBeak_AxeLeapPoints and SpringBeak_AxeLeapPointsBit5.
 SpringBeak_GetLeapPointAxe:
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
     bne @modeSet
-    lda f:ScriptedObj_ConstPool+924
+    lda f:SpringBeak_AxeLeapPoint0
     sta z:<(setupScratch+8)
-    lda f:ScriptedObj_ConstPool+926
+    lda f:SpringBeak_AxeLeapPoint0+2
     sta z:<(setupScratch+12)
     rts
 @modeSet:
@@ -1402,9 +1402,9 @@ SpringBeak_GetLeapPointAxe:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+952,x
+    lda f:SpringBeak_AxeLeapPoints,x
     sta z:<(setupScratch+8)
-    lda f:ScriptedObj_ConstPool+954,x
+    lda f:SpringBeak_AxeLeapPoints+2,x
     sta z:<(setupScratch+12)
     ldx z:<setupCurObject
     rts
@@ -1413,9 +1413,9 @@ SpringBeak_GetLeapPointAxe:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+984,x
+    lda f:SpringBeak_AxeLeapPointsBit5,x
     sta z:<(setupScratch+8)
-    lda f:ScriptedObj_ConstPool+986,x
+    lda f:SpringBeak_AxeLeapPointsBit5+2,x
     sta z:<(setupScratch+12)
     ldx z:<setupCurObject
     rts
@@ -1504,9 +1504,9 @@ SpringBeak_SnapToLeapPointSpring:
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
     bne @modeSet
-    lda f:ScriptedObj_ConstPool+920
+    lda f:SpringBeak_SpringLeapPoint0
     sta a:SetupObject::mapX,x
-    lda f:ScriptedObj_ConstPool+922
+    lda f:SpringBeak_SpringLeapPoint0+2
     sta a:SetupObject::mapY,x
     rts
 @modeSet:
@@ -1517,9 +1517,9 @@ SpringBeak_SnapToLeapPointSpring:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+928,x
+    lda f:SpringBeak_SpringLeapPoints,x
     sta z:<setupScratch
-    lda f:ScriptedObj_ConstPool+930,x
+    lda f:SpringBeak_SpringLeapPoints+2,x
     sta z:<(setupScratch+2)
     ldx z:<setupCurObject
     lda z:<setupScratch
@@ -1532,9 +1532,9 @@ SpringBeak_SnapToLeapPointSpring:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+976,x
+    lda f:SpringBeak_SpringLeapPointsBit5,x
     sta z:<setupScratch
-    lda f:ScriptedObj_ConstPool+978,x
+    lda f:SpringBeak_SpringLeapPointsBit5+2,x
     sta z:<(setupScratch+2)
     ldx z:<setupCurObject
     lda z:<setupScratch
@@ -1548,9 +1548,9 @@ SpringBeak_SnapToLeapPointAxe:
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
     bne @modeSet
-    lda f:ScriptedObj_ConstPool+924
+    lda f:SpringBeak_AxeLeapPoint0
     sta a:SetupObject::mapX,x
-    lda f:ScriptedObj_ConstPool+926
+    lda f:SpringBeak_AxeLeapPoint0+2
     sta a:SetupObject::mapY,x
     rts
 @modeSet:
@@ -1561,9 +1561,9 @@ SpringBeak_SnapToLeapPointAxe:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+952,x
+    lda f:SpringBeak_AxeLeapPoints,x
     sta z:<setupScratch
-    lda f:ScriptedObj_ConstPool+954,x
+    lda f:SpringBeak_AxeLeapPoints+2,x
     sta z:<(setupScratch+2)
     ldx z:<setupCurObject
     lda z:<setupScratch
@@ -1576,9 +1576,9 @@ SpringBeak_SnapToLeapPointAxe:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+984,x
+    lda f:SpringBeak_AxeLeapPointsBit5,x
     sta z:<setupScratch
-    lda f:ScriptedObj_ConstPool+986,x
+    lda f:SpringBeak_AxeLeapPointsBit5+2,x
     sta z:<(setupScratch+2)
     ldx z:<setupCurObject
     lda z:<setupScratch
@@ -1809,7 +1809,7 @@ Vampire_Init:
     rts
 
 ; Vampire_Record ChooseIdleList hook: targets the nearest character (4 directions). Mode 0: two times in
-; three the list for targetDir at ScriptedObj_ConstPool+$3E0, else Vampire_IdleList05. Mode != 0: Vampire_IdleList06
+; three the list for targetDir at Vampire_IdleListsByDirection, else Vampire_IdleList05. Mode != 0: Vampire_IdleList06
 ; one time in four, else Vampire_IdleList07.
 Vampire_ChooseIdleList:
     jsr SetupObj_TargetNearestDir4
@@ -1823,7 +1823,7 @@ Vampire_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+992,x
+    lda f:Vampire_IdleListsByDirection,x
     rts
 @rareList:
     lda #.loword(Vampire_IdleList05)
@@ -1839,8 +1839,8 @@ Vampire_ChooseIdleList:
     rts
 
 ; Vampire_Record ChooseAttack hook: mode 0: closer than 4 tiles and not targetDir 3, the list for targetDir at
-; ScriptedObj_ConstPool+$3E8, else Vampire_AttackList09. Mode != 0: one of three lists at +$3EE (spawnParam
-; 0) or one of six at +$3F4 (spawnParam non-zero). Carry clear.
+; Vampire_AttackListsByDirection, else Vampire_AttackList09. Mode != 0: one of three lists at Vampire_AttackListsParam0 (spawnParam
+; 0) or one of six at Vampire_AttackListsParam1 (spawnParam non-zero). Carry clear.
 Vampire_ChooseAttack:
     jsr SetupObj_TargetNearestDir4
     lda a:BossObject::mode,x
@@ -1855,7 +1855,7 @@ Vampire_ChooseAttack:
     beq @farList
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1000,x
+    lda f:Vampire_AttackListsByDirection,x
     clc
     rts
 @farList:
@@ -1869,7 +1869,7 @@ Vampire_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1006,x
+    lda f:Vampire_AttackListsParam0,x
     clc
     rts
 @buffy:
@@ -1877,7 +1877,7 @@ Vampire_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1012,x
+    lda f:Vampire_AttackListsParam1,x
     clc
     rts
     ; Lone RTS after the routine's last return; nothing branches, jumps or points here.
@@ -1889,7 +1889,7 @@ Vampire_OnDeath:
     rts
 
 ; Action call (op $10): spawns a VampireShot (flags $A901) $20 above self (mapY - $20) with the speed for
-; targetDir (ScriptedObj_ConstPool+$440, x and y words), the same target slot and params = self.
+; targetDir (VampireShot_SpeedByDirection, x and y words), the same target slot and params = self.
 Vampire_SpawnShot:
     lda a:SetupObject::mapX,x
     sta z:<setupScratch
@@ -1902,9 +1902,9 @@ Vampire_SpawnShot:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1088,x
+    lda f:VampireShot_SpeedByDirection,x
     sta z:<(setupScratch+4)
-    lda f:ScriptedObj_ConstPool+1090,x
+    lda f:VampireShot_SpeedByDirection+2,x
     sta z:<(setupScratch+6)
     .i16
     ldy #$A901
@@ -2071,7 +2071,7 @@ Vampire_TestRisen:
     rts
 
 ; Action mover (op $02): targetDir = 4-way direction to the target; adds the acceleration for it
-; (ScriptedObj_ConstPool+$400, 4 words: x, y as 16.16) to the speeds and moves with collision.
+; (Vampire_AccelByDirection, 4 words: x, y as 16.16) to the speeds and moves with collision.
 Vampire_AccelerateTowardTarget:
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetDirection4ToTarget
@@ -2081,13 +2081,13 @@ Vampire_AccelerateTowardTarget:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1024,x
+    lda f:Vampire_AccelByDirection,x
     sta z:<setupScratch
-    lda f:ScriptedObj_ConstPool+1026,x
+    lda f:Vampire_AccelByDirection+2,x
     sta z:<(setupScratch+2)
-    lda f:ScriptedObj_ConstPool+1028,x
+    lda f:Vampire_AccelByDirection+4,x
     sta z:<(setupScratch+4)
-    lda f:ScriptedObj_ConstPool+1030,x
+    lda f:Vampire_AccelByDirection+6,x
     sta z:<(setupScratch+6)
     ldx z:<setupCurObject
     lda a:SetupObject::xSpeedSub,x
@@ -2108,7 +2108,7 @@ Vampire_AccelerateTowardTarget:
     rts
 
 ; Action mover (op $02): speed toward the target by its 8-way direction (Math_Direction8, from self to the
-; target) from ScriptedObj_ConstPool+$420; moves with collision.
+; target) from Vampire_SteerSpeeds; moves with collision.
 Vampire_SteerTowardTarget:
     lda a:BossObject::targetSlot,x
     xba
@@ -2129,9 +2129,9 @@ Vampire_SteerTowardTarget:
     asl a
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1056,x
+    lda f:Vampire_SteerSpeeds,x
     sta z:<setupScratch
-    lda f:ScriptedObj_ConstPool+1058,x
+    lda f:Vampire_SteerSpeeds+2,x
     sta z:<(setupScratch+2)
     ldx z:<setupCurObject
     lda z:<setupScratch
@@ -2182,7 +2182,7 @@ VampireShot_Start:
     sta a:SetupObject::actionHandler,x
 
 ; VampireShot state 1: re-aims at the target (targetSlot) with SetupObj_AccelerateInDirection (setupTemp 2,
-; table ScriptedObj_ConstPool+$440) every frame (the counter in params+2 is cleared each time it is
+; table VampireShot_SpeedByDirection) every frame (the counter in params+2 is cleared each time it is
 ; below 3, so it never reaches 3); draws at its map y; the carry of SetupObj_TestShotDone is returned
 ; (set = free).
 VampireShot_Home:
@@ -2199,9 +2199,9 @@ VampireShot_Home:
     sta a:BossObject::targetDir,x
     lda #$0002
     sta z:<setupTemp
-    lda #$DC00
+    lda #.bankbyte(VampireShot_SpeedByDirection) << 8
     sta z:<(setupCallVector+1)
-    lda #$E440
+    lda #.loword(VampireShot_SpeedByDirection)
     sta z:<setupCallVector
     jsr SetupObj_AccelerateInDirection
 @testDone:
@@ -2226,10 +2226,10 @@ DarkLich_Init:
     rts
 
 ; DarkLich_Record ChooseIdleList hook. Mode bit 0 clear: one time in five DarkLich_IdleList08, else targets the
-; nearest character and takes the list for its 4-way direction at ScriptedObj_ConstPool+$461 (closer
-; than 8 tiles) or +$469. Bit 0 set: targets the nearest character; bit 15 clear: one time in five
-; DarkLich_IdleList09, else the entry for targetDir at +$479 (an entry of 0 means one of two at +$471); bit 15
-; set: the entry at +$481 (0 means one of two at +$475).
+; nearest character and takes the list for its 4-way direction at DarkLich_NearIdleLists (closer
+; than 8 tiles) or DarkLich_FarIdleLists. Bit 0 set: targets the nearest character; bit 15 clear: one time in five
+; DarkLich_IdleList09, else the entry for targetDir at DarkLich_IdleListsMode1 (an entry of 0 means one of two at DarkLich_IdlePairMode1); bit 15
+; set: the entry at DarkLich_IdleListsMode1Bit15 (0 means one of two at DarkLich_IdlePairMode1Bit15).
 DarkLich_ChooseIdleList:
     lda a:BossObject::mode,x
     .a16
@@ -2247,13 +2247,13 @@ DarkLich_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1121,x
+    lda f:DarkLich_NearIdleLists,x
     rts
 @farList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1129,x
+    lda f:DarkLich_FarIdleLists,x
     rts
 @rareList:
     lda #.loword(DarkLich_IdleList08)
@@ -2271,7 +2271,7 @@ DarkLich_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1145,x
+    lda f:DarkLich_IdleListsMode1,x
     beq @randomPair
     rts
 @randomPair:
@@ -2279,7 +2279,7 @@ DarkLich_ChooseIdleList:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1137,x
+    lda f:DarkLich_IdlePairMode1,x
     rts
 @rareListBit0:
     lda #.loword(DarkLich_IdleList09)
@@ -2289,7 +2289,7 @@ DarkLich_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1153,x
+    lda f:DarkLich_IdleListsMode1Bit15,x
     beq @randomPairBit15
     rts
 @randomPairBit15:
@@ -2297,11 +2297,11 @@ DarkLich_ChooseIdleList:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1141,x
+    lda f:DarkLich_IdlePairMode1Bit15,x
     rts
 
 ; DarkLich_Record ChooseAttack hook. Mode bit 0 clear: toggles bit 15 and takes one of seven lists at
-; ScriptedObj_ConstPool+$489 (bit 15 now clear) or one of nine at +$497 (now set). Bit 0 set:
+; DarkLich_AttackLists1 (bit 15 now clear) or one of nine at DarkLich_AttackLists2 (now set). Bit 0 set:
 ; DarkLich_AttackList17 while bit 15 is clear, else carry set (no attack).
 DarkLich_ChooseAttack:
     lda a:BossObject::mode,x
@@ -2315,7 +2315,7 @@ DarkLich_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1161,x
+    lda f:DarkLich_AttackLists1,x
     clc
     rts
 @bit15Set:
@@ -2323,7 +2323,7 @@ DarkLich_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1175,x
+    lda f:DarkLich_AttackLists2,x
     clc
     rts
 @modeBit0:

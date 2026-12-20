@@ -17,3 +17,7 @@ C2:872C BossObject::targetSlot
 C2:7E57 SetupObj_BodyBoxes+1
 C2:7E8F SetupObj_BodyBoxes+1
 C2:8F20 .loword(actors+3*.sizeof(Actor)+ManaBeast::phase)
+# pool: setupCallVector = DC table address for SetupObj_AccelerateInDirection (`lda #$DC00 / sta setupCallVector+1`,
+# `lda #lo / sta setupCallVector`): the table is a label of the setup codec's constant pool (pooltables.py)
+C2:8D2E .bankbyte(Dragon_AccelByDirection) << 8
+C2:8D33 .loword(Dragon_AccelByDirection)

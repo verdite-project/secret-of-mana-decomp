@@ -119,7 +119,7 @@ GreatViperSegment_WaitBurstEnd:
     rts
 
 ; Sets self's flip bits (SETUPOBJ_HFLIP / VFLIP) from the direction 0-3 to the leader (Math_Direction4)
-; through the word table at ScriptedObj_ConstPool + $595. In: X = self.
+; through the word table at GreatViperSegment_FlipByDirection. In: X = self.
 GreatViperSegment_FaceLeader:
     ldy a:ViperSegment::leader,x
     lda a:SetupObject::mapX,x
@@ -134,7 +134,7 @@ GreatViperSegment_FaceLeader:
     lda z:<mathQuadrant
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1429,x
+    lda f:GreatViperSegment_FlipByDirection,x
     sta z:<setupScratch
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
@@ -145,7 +145,7 @@ GreatViperSegment_FaceLeader:
     rts
 
 ; Tail end: faceDir = direction 0-3 to the leader; flip bits from the word table at
-; ScriptedObj_ConstPool + $59D and sprite script from + $5A5 (end 0) or + $5AD (end 1), indexed by
+; GreatViperTail_FlipByDirection and sprite script from GreatViperTail_AnimByDirectionParam0 (end 0) or GreatViperTail_AnimByDirectionParam1 (end 1), indexed by
 ; faceDir. In: X = self.
 GreatViperTail_FaceLeader:
     ldy a:ViperSegment::leader,x
@@ -166,9 +166,9 @@ GreatViperTail_FaceLeader:
     lda a:ViperSegment::faceDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1437,x
+    lda f:GreatViperTail_FlipByDirection,x
     sta z:<setupScratch
-    lda f:ScriptedObj_ConstPool+1445,x
+    lda f:GreatViperTail_AnimByDirectionParam0,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
     bra @setFlip
@@ -176,9 +176,9 @@ GreatViperTail_FaceLeader:
     lda a:ViperSegment::faceDir,x
     asl a
     tax
-    lda f:ScriptedObj_ConstPool+1437,x
+    lda f:GreatViperTail_FlipByDirection,x
     sta z:<setupScratch
-    lda f:ScriptedObj_ConstPool+1453,x
+    lda f:GreatViperTail_AnimByDirectionParam1,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
 @setFlip:
