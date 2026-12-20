@@ -1,0 +1,82 @@
+# RAM used by engine_1. Format: docs/database.md. Evidence: docs/modules/engine_1.md.
+# --- shared by the field and the world map (direct page 0)
+7E:002C 1 hdmaenShadow           note=written to HDMAEN by the NMI handlers (world map: bits 6-7 = shadow window channels)
+7E:002E 1 rowDrawRequest         note=strip request: 1 / 2 = which side to build, $FF = built, upload in the NMI, 0 = none
+7E:002F 1 columnDrawRequest      note=as rowDrawRequest for a column
+7E:00E2 1 screenEffects          note=Screen_UpdateEffects requests: bit 0 brightness fade, 1 mosaic, 2 flash, 3 camera recentre, 4 colour-math timer
+7E:00E4 1 fadeDelay              note=frames to the next brightness step
+7E:00E5 1 fadeDelayReload
+7E:00E6 1 brightness             note=INIDISP value written by the NMI handlers ($8F = forced blank)
+7E:00E7 1 fadeTarget             note=brightness the fade moves toward
+7E:00E9 3 joypadPrevious         note=last packed pad byte per controller (A X L R B Y Select Start), Joy_Poll
+7E:00F4 2 frameCounter           note=incremented by the NMI handlers
+7E:1057 1 effectCounter          note=mosaic sweep / flash counter of Screen_UpdateEffects
+7E:105A 1 colourMathTimer        note=counts down every 4 frames; at 0 Screen_UpdateEffects restores TS / CGADSUB
+# --- world map flight (direct page 0, scope worldMap)
+7E:0030 2 sinValue               scope=worldMap note=sine of flightHeading (WorldMap_LookupSinCos)
+7E:0032 2 cosValue               scope=worldMap
+7E:0034 1 sinScaled              scope=worldMap note=sinValue x 0.625
+7E:0035 1 cosScaled              scope=worldMap
+7E:0036 2 m7Cos                  scope=worldMap note=overhead view: M7A / M7D
+7E:0038 2 m7Sin                  scope=worldMap note=overhead view: M7B, negated for M7C
+7E:003A 2 bg1HScrollPrev         scope=worldMap note=BG1 H scroll of the previous frame; set by the horizon IRQ
+7E:003C 1 turnHold               scope=worldMap note=frames Left/Right has been released, steps of 8
+7E:003D 1 turnRamp               scope=worldMap note=mask that ends the after-turn
+7E:003E 2 bg1HScroll             scope=worldMap
+7E:0040 2 bg1VScroll             scope=worldMap
+7E:004C 1 matrixSigns            scope=worldMap note=bit 7 / 6: negate the cos / sin terms (heading quadrant)
+7E:004E 1 shadowLine             scope=worldMap note=first scan line of the shadow window
+7E:0050 1 horizonLine            scope=worldMap note=altitude / 8, then the sky layer V scroll
+7E:0051 1 viewFadeBrightness     scope=worldMap note=INIDISP value during a view switch
+7E:005C 1 speedLimitForward      scope=worldMap note=lowest speedDivisor going forward ($24)
+7E:005D 1 speedLimitBack         scope=worldMap note=lowest speedDivisor going backward ($80)
+7E:005E 1 speedDivisor           scope=worldMap note=velocity = cos/sin / this; $FF = stopped
+7E:005F 1 moveDirection          scope=worldMap note=Up/Down bits of the pad high byte (4 = Down: backward)
+7E:0060 1 hdmaState              scope=worldMap note=bit 7: new Mode 7 data for the NMI; bit 2: which perspective buffer
+7E:0062 2 velRemainderX          scope=worldMap
+7E:0064 2 velRemainderY          scope=worldMap
+7E:0066 2 velocityX              scope=worldMap
+7E:0068 2 velocityY              scope=worldMap
+7E:0070 2 lastCellX              scope=worldMap note=flightX & ~7 at the last column request
+7E:0072 2 lastCellY              scope=worldMap
+7E:0074 2 rowUploadSource        scope=worldMap note=address in bank $7F of the row to upload
+7E:0076 2 rowUploadVram          scope=worldMap
+7E:0078 2 columnUploadVram       scope=worldMap
+7E:007A 1 turnDirection          scope=worldMap note=$80 right, 1 left, 0 none
+7E:007B 1 shownTurnDirection     scope=worldMap note=turnDirection the pose was chosen for
+7E:0084 2 autoFlightX            scope=worldMap note=scripted flight: orbit centre x / step x
+7E:0086 2 autoFlightRadius       scope=worldMap note=orbit radius; low byte also the step fraction
+7E:0088 2 autoFlightY            scope=worldMap
+7E:008A 2 autoFlightAngle        scope=worldMap note=fraction accumulator / reveal index
+7E:008C 1 autoFlightActive       scope=worldMap
+7E:008D 1 autoFlightSigns        scope=worldMap note=bit 7: x decreases, bit 6: y decreases
+7E:008E 2 autoFlightTimer        scope=worldMap
+7E:0090 1 autoFlightScale        scope=worldMap
+7E:0092 2 revealTileSource       scope=worldMap note=address in bank $7E of the 64 bytes uploaded per frame while arriving
+7E:0094 2 revealTileVram         scope=worldMap
+7E:0096 2 autoFlightHeading      scope=worldMap note=heading aimed at the target
+7E:009C 1 partyFlyFrame          scope=worldMap
+7E:00A2 2 animTileSource         scope=worldMap note=address in bank $7E ($F000-$F3FF) of the 128 bytes uploaded per frame
+7E:00A4 2 animTileVram           scope=worldMap
+7E:00A8 3 skyScrollX             scope=worldMap note=sky layer 1 (BG1 in BGMODE 1) H scroll, 8.16 fixed point
+7E:00AC 3 skyScroll2X            scope=worldMap note=sky layer 2 (BG2)
+7E:00B0 2 skyDrawnColumn         scope=worldMap
+7E:00B2 2 sky2DrawnColumn        scope=worldMap
+7E:00B4 2 skyColumnSource        scope=worldMap note=address in bank $C6 of the column to upload, 0 = none
+7E:00B6 2 skyColumnVram          scope=worldMap
+7E:00B8 2 sky2ColumnSource       scope=worldMap
+7E:00BA 2 sky2ColumnVram         scope=worldMap
+7E:00BC 1 skyColumnIndex         scope=worldMap note=0-$DF
+7E:00BD 1 sky2ColumnIndex        scope=worldMap note=0-$9F
+7E:00BE 1 flightNoViewSwitch     scope=worldMap note=bit 7: L/R do not switch the view
+7E:00BF 1 flightFrozen           scope=worldMap note=nonzero: no flight input, Flammie hidden
+7E:00E3 1 flightMode             scope=worldMap note=bit 0 fly to a target, bits 1-2 arriving from the field, bits 6-7 copied to event flag 2 at the end
+7E:00F2 1 flightView             scope=worldMap note=bit 7 overhead (flat Mode 7), clear perspective; bit 0 view fade out, bit 1 fade in
+7E:00F6 2 flightHeading          scope=worldMap note=10-bit angle; bits 8-9 the quadrant
+7E:00F8 1 flightAltitude         scope=worldMap note=$10-$E0
+7E:00FA 2 flightX                scope=worldMap note=world pixel position (wraps at 4096)
+7E:00FC 2 flightY                scope=worldMap
+7E:00FE 1 flightSpin             scope=worldMap note=bit 7 landing spin, bit 6 take-off spin, bits 0-5 frame count
+7E:0A40 6 flammieAnim            scope=worldMap note=animation counter per sprite block
+7E:0A46 6 flammieOffset          scope=worldMap note=current offset per sprite block
+7E:0A4C 6 flammieTarget          scope=worldMap note=pose offset per sprite block

@@ -1914,7 +1914,7 @@ Menu_ReadPads:
     bne Menu_ReadPads
     sep #$10
     .i8
-    jsl sub_C08000
+    jsl Joy_PollFar
     rep #$10
     .i16
     rts

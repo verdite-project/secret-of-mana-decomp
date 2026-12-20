@@ -136,9 +136,9 @@ Mode7Scene_Main:
     lda z:sceneBackdropColour+1
     sta a:CGDATA
     lda #$03
-    sta z:$2C
+    sta z:hdmaenShadow
     ldx #$0010
-    stx z:$2E
+    stx z:rowDrawRequest
     bra @loc_C64122
 @slowLoop:
     ; Phase 2: slowing scroll.
@@ -150,16 +150,16 @@ Mode7Scene_Main:
     .a16
     lda z:sceneScroll
     clc
-    adc z:$2E
+    adc z:rowDrawRequest
     sta z:sceneScroll
     sep #$20
     .a8
-    dec z:$2C
+    dec z:hdmaenShadow
     bne @slowLoop
     lda #$03
-    sta z:$2C
-    dec z:$2E
-    lda z:$2E
+    sta z:hdmaenShadow
+    dec z:rowDrawRequest
+    lda z:rowDrawRequest
     cmp #$01
     bne @slowLoop
     jsr Mode7Scene_BuildSprites
@@ -216,13 +216,13 @@ Mode7Scene_Main:
     sta z:sceneAngle
 @loc_C641BA:
     ldx z:sceneZoomStep
-    stx z:$30
+    stx z:displaySettingByte
     lda z:sceneZoomPhase
     sta z:$33
     jsr Mode7Scene_Multiply
     rep #$20
     .a16
-    lda z:$30
+    lda z:displaySettingByte
     lsr z:$32
     ror a
     lsr z:$32
@@ -639,7 +639,7 @@ Mode7Scene_SetMatrix:
     asl a
     tax
     lda a:data_C646EA,x
-    sta z:$30
+    sta z:displaySettingByte
     lda z:sceneScaleA
     jsr Mode7Scene_DivideSine
     sep #$20
@@ -663,7 +663,7 @@ Mode7Scene_SetMatrix:
     asl a
     tax
     lda a:data_C646EA,x
-    sta z:$30
+    sta z:displaySettingByte
     lda z:sceneScaleA
     jsr Mode7Scene_DivideSine
     sep #$20
@@ -673,10 +673,10 @@ Mode7Scene_SetMatrix:
     sta f:M7B
     rep #$20
     .a16
-    lda z:$30
+    lda z:displaySettingByte
     eor #$FFFF
     inc a
-    sta z:$30
+    sta z:displaySettingByte
     lda z:sceneScaleD
     jsr Mode7Scene_DivideSine
     sep #$20
@@ -691,7 +691,7 @@ Mode7Scene_SetMatrix:
 ; $7FFF); 24-step long division of |sine| * $100 by A.
 Mode7Scene_DivideSine:
     sta z:$32
-    lda z:$30
+    lda z:displaySettingByte
     bpl @loc_C64560
     .a16
     eor #$FFFF
@@ -720,7 +720,7 @@ Mode7Scene_DivideSine:
 @loc_C64582:
     dex
     bne @loc_C64569
-    lda z:$30
+    lda z:displaySettingByte
     bpl @loc_C64591
     lda z:$34
     eor #$FFFF
@@ -780,7 +780,7 @@ Mode7Scene_Multiply:
     phx
     lda z:$33
     sta a:WRMPYA
-    lda z:$30
+    lda z:displaySettingByte
     sta a:WRMPYB
     nop
     nop
@@ -796,7 +796,7 @@ Mode7Scene_Multiply:
     nop
     nop
     nop
-    stx z:$30
+    stx z:displaySettingByte
     lda a:RDMPYL
     clc
     adc z:$31
@@ -865,7 +865,7 @@ Mode7Scene_BuildOam:
     bne @loc_C64646
     lda z:sceneSpriteCount
     beq @loc_C646C2
-    sta z:$30
+    sta z:displaySettingByte
     ldy #sceneSprites
     ldx #sceneOam
     lda #sceneOam+$200
@@ -928,7 +928,7 @@ Mode7Scene_BuildOam:
     clc
     adc #$0005
     tay
-    dec z:$30
+    dec z:displaySettingByte
     bne @loc_C64666
 @loc_C646C2:
     sep #$20

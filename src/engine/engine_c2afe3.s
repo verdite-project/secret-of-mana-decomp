@@ -295,7 +295,7 @@ sub_C2B10A:
     rep #$30
     .a16
     lda #$000A
-    jml sub_C08260
+    jml WorldMap_EnterFieldAtDestination
 @loc_C2B1DF:
     inc z:$CF
     bra @loc_C2B1EB

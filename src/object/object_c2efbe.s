@@ -10,7 +10,7 @@
 
 sub_C2EFBE:
     ldx z:$87
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     xba
     asl a
     clc

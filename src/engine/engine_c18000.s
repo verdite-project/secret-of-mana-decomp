@@ -73,7 +73,7 @@ sub_C1803D:
     .a8
     pha
     plb
-    jsl sub_C0CB8C
+    jsl Map_DrawScreenFar
     pld
     plb
     plp

@@ -36,16 +36,16 @@ Mem_AllocBlocks:
     stz z:$03
     jsr Task_GetCurrentId
     sta z:$07
-    ldx a:$00C2
+    ldx a:layer1PixelHeight
     stx z:$04
     lda #$00
     sec
-    sbc a:$00C2
+    sbc a:layer1PixelHeight
     sta z:$01
     lda z:$02
     sta z:$06
 @loc_7EAF8A:
-    lda a:$00C4,x
+    lda a:layer2PixelWidth,x
     bne @loc_7EAF95
     dec z:$06
     beq @loc_7EAFA5
@@ -64,15 +64,15 @@ Mem_AllocBlocks:
     lda #$00
     sec
     sbc z:$01
-    cmp a:$00C0
+    cmp a:layer1PixelWidth
     beq @loc_7EAFB4
     bcc @loc_7EAFB4
-    sta a:$00C0
+    sta a:layer1PixelWidth
 @loc_7EAFB4:
     rep #$20
     .a16
     lda z:$04
-    cmp a:$00C2
+    cmp a:layer1PixelHeight
     bne @loc_7EAFD8
     clc
     adc z:$02
@@ -80,14 +80,14 @@ Mem_AllocBlocks:
     sep #$20
     .a8
 @loc_7EAFC3:
-    lda a:$00C4,y
+    lda a:layer2PixelWidth,y
     beq @loc_7EAFD0
     iny
     dec z:$01
     bne @loc_7EAFC3
     ldy #$0000
 @loc_7EAFD0:
-    sty a:$00C2
+    sty a:layer1PixelHeight
     rep #$20
     .a16
     lda z:$04
@@ -102,7 +102,7 @@ Mem_AllocBlocks:
     sta z:$01
 @loc_7EAFE2:
     lda z:$01
-    sta a:$00C4,x
+    sta a:layer2PixelWidth,x
     lda z:$07
     sta a:$01C4,x
     inx
@@ -172,14 +172,14 @@ Mem_FreeBlocks:
     tax
     sep #$20
     .a8
-    lda a:$00C4,x
+    lda a:layer2PixelWidth,x
     sta z:$04
     beq @loc_7EB076
-    lda a:$00C4,x
+    lda a:layer2PixelWidth,x
     sta z:$06
     phx
 @loc_7EB04E:
-    stz a:$00C4,x
+    stz a:layer2PixelWidth,x
     stz a:$01C4,x
     inx
     dec z:$06
@@ -188,18 +188,18 @@ Mem_FreeBlocks:
     lda z:$04
 @loc_7EB05C:
     dex
-    lda a:$00C4,x
+    lda a:layer2PixelWidth,x
     sec
     sbc z:$04
     beq @loc_7EB06C
     bcc @loc_7EB06C
-    sta a:$00C4,x
+    sta a:layer2PixelWidth,x
     bra @loc_7EB05C
 @loc_7EB06C:
     lda z:$01
-    cmp a:$00C2
+    cmp a:layer1PixelHeight
     bcs @loc_7EB076
-    sta a:$00C2
+    sta a:layer1PixelHeight
 @loc_7EB076:
     rep #$20
     .a16
@@ -329,7 +329,7 @@ Mem_FreeOwnedBy:
     dex
     cmp a:$01C4,x
     bne @loc_7EB111
-    stz a:$00C4,x
+    stz a:layer2PixelWidth,x
     stz a:$01C4,x
     txy
 @loc_7EB111:
@@ -338,9 +338,9 @@ Mem_FreeOwnedBy:
     cpy #$0100
     beq @loc_7EB123
     tya
-    cmp a:$00C2
+    cmp a:layer1PixelHeight
     bcs @loc_7EB123
-    sta a:$00C2
+    sta a:layer1PixelHeight
 @loc_7EB123:
     plb
     pla
