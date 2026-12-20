@@ -436,10 +436,10 @@ Fx_UpdateFieldEffect:
     tax
     lda f:Fx_FieldSpawnIntervals,x
     ldx a:.loword(fxFieldEffect)
-    sta a:$010E,x
-    cmp a:$010C,x
+    sta a:FxFieldParticles::spawnInterval,x
+    cmp a:FxFieldParticles::spawnTimer,x
     bcs @intervalSet
-    sta a:$010C,x
+    sta a:FxFieldParticles::spawnTimer,x
 @intervalSet:
     sep #$20
     .a8

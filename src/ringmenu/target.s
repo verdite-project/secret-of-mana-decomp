@@ -70,7 +70,7 @@ Target_CheckCandidate:
     bcs @toReject
     sep #$20
     .a8
-    lda f:$7E0000,x
+    lda f:$7E0000+Actor::slotState,x
     dec a
     bne @toReject
     cpx #$E600

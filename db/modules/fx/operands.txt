@@ -158,3 +158,6 @@ D3:FCDA <CGADSUB
 C1:3988 FACING_DOWN
 # constants pass (consts): AiType
 C1:32BE AI_TYPE_FIRST_BOSS
+# struct2: X = fxOamBuffer (an OamBuffer image) + high-table byte index
+C1:3F60 OamBuffer::highTable
+C1:3F67 OamBuffer::highTable

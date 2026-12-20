@@ -9,8 +9,6 @@
 # and the work buffers at 00:1600-1DFF).
 7E:991C-7E:9FA4 DB=$00
 7E:A01F-7E:A058 DB=?
-# Pic_Decode: DB = 0 from its plb (7E:A01E) at least up to the first call (struct2).
-7E:A01F-7E:A034 DB=$00
 7E:A585-7E:A599 DB=?
 7E:A5C4-7E:A5F7 DB=?
 7E:A627-7E:A63B DB=?
@@ -333,3 +331,6 @@
 7E:C3F2-7E:C41E D=frame-$09
 7E:C486-7E:C4B3 D=frame-$07
 7E:C521-7E:C545 D=frame-$09
+# Joypad serial reads: both routines push and pull DB = 0 before the bit loop (struct2).
+7E:A5D6-7E:A5D9 DB=$00
+7E:A678-7E:A67B DB=$00

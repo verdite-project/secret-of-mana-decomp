@@ -225,11 +225,11 @@ RingMenu_DisableSpellsByState:
     phx
     lda a:ringCharRecord
     sec
-    sbc #$0180
+    sbc #Actor::typeId
     tax
     sep #$20
     .a8
-    lda f:$7E0060,x
+    lda f:$7E0000+Actor::effectState,x
     plx
     cmp #$40
     beq RingMenu_DisableByStatus

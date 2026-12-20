@@ -295,10 +295,10 @@ Fx_WriteSpriteToOam:
     tax
     sep #$20
     .a8
-    lda a:$0200,x
+    lda a:OamBuffer::highTable,x
     and z:@highBitsMask
     ora $01,s
-    sta a:$0200,x
+    sta a:OamBuffer::highTable,x
 @skipHighBits:
     pla
 @done:

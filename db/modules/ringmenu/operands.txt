@@ -187,10 +187,8 @@ D0:D81E $00
 D0:D884 $00
 D0:D896 $00
 D0:D89B $02
-D0:DA3F $7E0000
 D0:DA4E $0000
 D0:DAA7 $0000
-D0:DAC3 $7E0000
 D0:DB4A $0000
 D0:DC31 $00
 D0:DC51 $00
@@ -199,7 +197,6 @@ D0:DCA2 $00
 D0:DCAD $00
 D0:DCB1 $00
 D0:DCB3 $00
-D9:FD39 $7E0060
 D0:DD7E $04
 D0:DD84 $14
 D0:DD89 $06
@@ -378,3 +375,9 @@ D0:CD04 6 + (^savedIconPalettes << 16)
 D0:CD09 8 + (^savedIconPalettes << 16)
 # constants pass (consts): actor record steps and slot bounds (X/Y = offset of an Actor record)
 D0:DB53 .sizeof(Actor)
+# struct2: X = an actor record (Shop_PlaceWearerMarker, the target filter; RingMenu_DisableSpellsByState
+# takes ringCharRecord - typeId)
+D0:DA3F $7E0000+Actor::slotState
+D0:DAC3 $7E0000+Actor::slotState
+D9:FD33 Actor::typeId
+D9:FD39 $7E0000+Actor::effectState

@@ -1,8 +1,8 @@
-# Sprite records ($0200,x is the OAM high table inside the buffer, not a RAM variable)
-7E:B601 $0200
-7E:B608 $0200
-7E:B8AE $0200
-7E:B8B1 $0200
+# OAM image buffers (sprOamBuffer and its copy; struct2): X / Y = buffer + high-table byte index
+7E:B601 OamBuffer::highTable
+7E:B608 OamBuffer::highTable
+7E:B8AE OamBuffer::highTable
+7E:B8B1 OamBuffer::highTable
 # Long references into the initialised data segment 7E:5000-6BE5 (LZ blob C7:B480) are named by
 # the scope=boot RAM symbols in db/boot/ram.txt (struct2; they replaced the raw overrides here).
 # --- ctx-c: index registers that point into a byte/word array rather than at a record:
@@ -250,3 +250,8 @@
 7E:CCAD TIMER_STOPPED
 7E:CCE1 TIMER_COUNTING
 7E:CD31 TIMER_COUNTING
+# Pic_Decode runs with DB = 0 from its plb (7E:A01E): the decoder state in low RAM (struct2).
+7E:A024 picBitReader
+7E:A02B picDcLuma
+7E:A02E picDcCb
+7E:A031 picDcCr
