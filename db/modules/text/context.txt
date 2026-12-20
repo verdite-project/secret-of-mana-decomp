@@ -1,0 +1,24 @@
+C0:0113-C0:1D97 scope=dialogue
+C0:00BA-C0:0113 DB=? D=?
+C0:0113-C0:0165 DB=?
+C0:0165-C0:01CF DB=$00
+C0:01D7-C0:0229 DB=$00
+C0:0D8B-C0:0DEC DB=$C7
+C0:0DFC-C0:0E10 DB=$D2
+C0:0FAA-C0:0FD5 D=?
+C0:0FAA-C0:0FBB DB=?
+C0:0FFA-C0:1024 DB=$00
+C0:16D8-C0:17C7 DB=?
+C0:17D9-C0:1804 DB=?
+C0:1804-C0:1847 DB=?
+C0:1877-C0:18FB DB=?
+C0:190A-C0:1936 DB=?
+C0:1B07-C0:1B1E DB=?
+C0:1BF7-C0:1D97 DB=$00
+# Reads through a stream pointer whose bank was just pushed into DB (PLB of textStreamPtr+2 /
+# menuLayoutPtr bank): runtime DB was $C0/$C7/$C9/$CA/$D0 there, so the operand is not RAM.
+C0:01AD-C0:01B0 DB=?
+C0:0232-C0:0235 DB=?
+C0:071C-C0:071F DB=?
+C0:17BA-C0:17C7 DB=$7E
+C0:1AFD-C0:1B03 DB=?

@@ -1,0 +1,16 @@
+# Effect step / end handlers (name-l's proposal, applied by review-c): stored as 16-bit immediates into
+# FxEffectSlot step/end handler words by the start routines, called through PEA/PHA/RTS by Fx_RunSpellEffect
+# (C1:3B97) and Fx_EndSpellEffectRound via the C1 JSL thunks (Fx_Step*Thunk / Fx_Free*Thunk). Each changes only tiers
+# and range splits in fx/fx (generated source identical, checked in a db copy).
+seed D3:ED09 m16 x16 t1   # step, via C1:2805 (Dark Force, stored at D3:EA6F)
+seed D3:EBFF m16 x16 t1   # end,  via C1:280A (Dark Force, D3:EA75)
+seed D3:F159 m16 x16 t1   # step, via C1:2BED (Fireball, D3:EED4)
+seed D3:EE14 m16 x16 t1   # end,  via C1:2BF2 (Fireball, D3:EEDA)
+seed D3:F4AF m16 x16 t1   # step, via C1:2EE7 (Fire Bouquet, D3:F271)
+seed D3:F306 m16 x16 t1   # end,  via C1:2EE2 (Fire Bouquet, D3:F277)
+seed D3:FD0D m16 x16 t1   # step, via C1:480B (Lucent Beam, D3:F89E)
+seed D3:F97F m16 x16 t1   # end,  via C1:4806 (Lucent Beam, D3:F8A4)
+seed D3:FFB9 m16 x16 t1   # step, via C1:481A (Streaks, D3:FD99)
+seed D3:FE39 m16 x16 t1   # end,  via C1:4815 (Streaks, D3:FD9F)
+seed DC:FA6A m16 x16 t1   # step, via C1:2C01 (Evil Gate, DC:F98D)
+seed DC:FA04 m16 x16 t1   # end,  via C1:2BFC (Evil Gate, DC:F993)

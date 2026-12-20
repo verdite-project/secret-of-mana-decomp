@@ -1,0 +1,154 @@
+# bosses structs (name-o). Format: docs/database.md.
+#
+# The handlers of this module run on set-up object records (7E:E600 + $200 * n): the common
+# fields are SetupObject (object), the scripted-object fields BossObject (bosses) and the
+# actor fields Actor (global). These structs name what single handlers keep in the record
+# their own way; they are bound through operands.txt.
+
+# Jabberwocky: the body record of Jabberwocky / Hydra (handler Jabberwocky_Start / _Update).
+struct Jabberwocky size=$200
+  $B0 2 head0                 # record of head 0 (JabberHead, headIndex 0)
+  $B2 2 head1                 # record of head 1
+  $B8 2 cooldown              # frames before the body faces the target again (8 after a lunge order, $20 after a breath or spell)
+  $BC 2 savedValue            # copy of params+10 when a damage threshold is passed (read nowhere in this module)
+  $BE 2 hpThreshold           # when hp falls to this value a head withers (Jabberwocky_SetHpThreshold); 0 = none
+end
+
+# JabberHead: a head of Jabberwocky / Hydra (handler JabberHead_Start and the JabberHead_*
+# routines it switches to). The head hangs on a neck of 5 pieces from a base above the body;
+# its position is the base plus offsetX / offsetY. The last 16 positions of the 4 neck joints
+# are kept at actors + $1500 + $200 * headIndex (16 slots x 4 joints x (x, y) words).
+struct JabberHead size=$200
+  $15 2 timer                 # JabberHead_Sway: counted down each frame, a new sway target every 32; after a wither: frames until the head regrows ($FFFF Jabberwocky = never, $40 Hydra)
+  $49 2 step                  # JabberHead_Wither: twice the number of neck pieces replaced so far; JabberHead_Recoil: frame count that turns the head round
+  $76 2 targetX               # offset (8.8) the velocity is steered toward: sway target, or lunge reach
+  $78 2 targetY
+  $7A 2 headIndex             # 0 = left head (base x - 6), 1 = right head (base x + 6)
+  $81 2 command               # JABBERHEAD_* order from the body; JabberHead_TakeCommand starts the handler of JabberHead_CommandHandlers and clears it
+  $83 2 lost                  # negative once the head has withered (JabberHead_StartWither decrements it); Jabberwocky_CheckDamage skips lost heads
+  $B0 2 body                  # body record (Jabberwocky)
+  $B4 2 headTile              # tile word of the head piece (JabberHead_DirectionTiles); bit 6 set = open mouth
+  $B6 2 historyIndex          # 0-15: neck history slot written this frame
+  $B8 2 offsetX               # head offset from the neck base, signed 8.8 pixels
+  $BA 2 offsetY
+  $BC 2 velocityX             # signed 8.8, added to offsetX each frame (JabberHead_ApplyVelocity)
+  $BE 2 velocityY
+end
+
+# PieceList / SpritePiece: a set-up object's sprite piece list (setupCurPieces, 7E:F800 + $80 * n; read by
+# the piece drawer at C2:1C37): a count byte, then 4 bytes per piece. JabberHead_BuildPieces writes the
+# neck and head of a Jabberwocky head this way.
+struct PieceList size=$80
+  $00 1 count                 # number of pieces
+end
+struct SpritePiece size=4
+  $00 1 offsetX               # signed x offset from the object
+  $01 1 offsetY               # signed y offset
+  $02 2 tile                  # tile and attribute word (bit 6 = the Jabberwocky head's open-mouth tile)
+end
+# bosses structs (name-p). Format: docs/database.md.
+#
+# The handlers of this module run on set-up object records (7E:E600 + $200 * n). Common fields
+# are SetupObject (object, bound by X=/Y= in context.txt), the scripted-object fields BossObject
+# (bosses) and the actor fields Actor (global). The structs below name what single handlers
+# keep in the record their own way (mostly the params block $B0-$BF); they are bound by context lines
+# such as X=ManaBeast|SetupObject|Actor (ctx2-b).
+
+# ViperSegment: a body segment or a tail end of the Great Viper / Dragon Worm (handlers
+# GreatViperSegment_Update / GreatViperTail_Update, allocated by GreatViper_Init in bosses).
+# Each segment walks the path of the record ahead of it, five positions behind it: the path is
+# a queue of five (x, y) pairs, pushed when the leader moves (GreatViperSegment_FollowPath).
+struct ViperSegment size=$200
+  $14 2 signalOut             # signal word after the third stage of the delay line; $FFFF = play the hurt animation
+  $76 2 path2Y
+  $78 2 path3X
+  $7A 2 path3Y
+  $7C 2 path4X                # newest path position (the leader's position when it last moved)
+  $7E 2 path4Y
+  $80 2 signal0               # first stage of the signal delay line (from the head's params+4 or the leader's signal1)
+  $82 2 signal1               # second stage
+  $AB 2 faceDir               # tail ends: direction 0-3 to the leader (Math_Direction4)
+  $B0 2 leader                # record ahead of this one (the head for the first segment)
+  $B2 2 bobAngle              # +$10 a frame; z = bobHeight + bobHeight * cos(bobAngle) / 256
+  $B4 2 bobHeight
+  $B6 2 path0X                # oldest path position: where this segment stands
+  $B8 2 path0Y
+  $BA 2 path1X
+  $BC 2 path1Y
+  $BE 2 path2X
+end
+
+# WallFaceEye: an eye of the wall (handlers WallFaceEye_UpdateLeft / _UpdateRight).
+struct WallFaceEye size=$200
+  $AB 2 targetAngle           # copied from the wall every frame
+  $B0 2 wall                  # wall record
+end
+
+# WallFaceCaster: the invisible caster in front of an eye (handlers WallFaceCaster_UpdateLeft /
+# _UpdateRight): it carries out the wall's eyeOrder with a projectile or a spell.
+struct WallFaceCaster size=$200
+  $AB 2 targetAngle           # copied from the eye (its cosine sways the caster sideways)
+  $B0 2 eye                   # eye record
+  $B2 2 wall                  # wall record
+  $B4 2 attack                # attack number 0-2 taken from the wall's eyeOrder
+end
+
+# WallFaceOverlay: a sprite laid over an eye (handlers WallFaceOverlay_UpdateLeft / _UpdateRight)
+# whose animation is chosen from the eye's current frame pointer.
+struct WallFaceOverlay size=$200
+  $B0 2 eye
+  $B2 2 wall
+end
+
+# LimeSlime: Lime Slime / Dread Slime (set-up types $6A / $7C, handler LimeSlime_Update). The
+# visible jelly is the Mode 7 body record (LimeSlimeBody).
+struct LimeSlime size=$200
+  $0A 1 counterSpell          # Dread Slime: a spell id (one of LimeSlime_CounterSpells) to cast back; $FF = none. Written outside this module
+  $B0 2 element               # 0-2: which entry of LimeSlime_Elements the slime has (also selects the blob's attack)
+  $B2 2 hitFlag               # $FFFF from a hit until the hit pause ends; the body wobbles faster
+  $B4 2 body                  # body record (LimeSlimeBody)
+  $B6 2 blobsThrown           # Lime Slime: blobs thrown since the last element change; a change happens at 1
+end
+
+# LimeSlimeBody: the Mode 7 jelly of the slime (handler LimeSlimeBody_Update).
+struct LimeSlimeBody size=$200
+  $B0 2 wobbleAngle           # +$40 a frame (+$100 while the slime is hit); the scale swings by sin / 30 (/ 15)
+  $B2 2 rotation              # angle of the Mode 7 matrix (never changed here: 0)
+  $B4 2 scale                 # current scale, stepped by 1 a frame toward targetScale
+  $B6 2 slime                 # slime record
+  $B8 2 targetScale           # set by LimeSlime_UpdateSize from the slime's HP
+end
+
+# LimeSlimeBlob: a jelly blob the slime throws (handler LimeSlimeBlob_Update).
+struct LimeSlimeBlob size=$200
+  $B0 2 slime                 # slime record (the parent)
+  $B2 2 target                # record of the targeted character
+  $B4 2 lastZSpeed            # zSpeed of the previous frame; $FFFF after the blob hit something
+end
+
+# LimeSlimeFlash: the palette cycler spawned by the slime (handler LimeSlimeFlash_Update).
+struct LimeSlimeFlash size=$200
+  $B0 2 step                  # index 0-5 of LimeSlimeFlash_PaletteIds
+end
+
+# Dragon: the Snow / Red / Blue Dragon (scripted-object record 11).
+struct Dragon size=$200
+  $7E 2 side                  # 0 = target left of the dragon, 1 = right; a change returns the turn list (Dragon_TestTurn)
+end
+
+# DragonPart: the two part records of the dragon (handlers DragonLowPart_Update, DragonOverlay_Update).
+struct DragonPart size=$200
+  $B0 2 dragon                # dragon record
+  $B2 2 anim                  # animation last set (from the part's table, indexed by the dragon's currentAction)
+end
+
+# ManaBeast: the Mana Beast (set-up type $7F, handler ManaBeast_Update), a Mode 7 BG object.
+struct ManaBeast size=$200
+  $B0 2 scale                 # Mode 7 scale (ManaBeast_UpdateMatrix); x scale for ManaBeast_UpdateMatrixXY
+  $B2 2 angle                 # Mode 7 rotation; y scale for ManaBeast_UpdateMatrixXY
+  $B4 2 spin                  # final zoom: rotation angle (ManaBeast_UpdateMatrixXY); fly-by: $FFFF once the hit was dealt
+  $B6 2 phase                 # which half of a two-part move runs (form shown / zoom-out half): 0, 1 or $FFFF
+  $B8 2 scaleXStep            # final zoom: added to scale
+  $BA 2 scaleYStep            # final zoom: added to angle (the y scale there)
+  $BC 2 spinStep              # final zoom: added to spin, at most $20
+end

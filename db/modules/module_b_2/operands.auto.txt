@@ -1,8 +1,0 @@
-# Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
-# A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
-C8:E711 .loword(Stats_Spells+63)  # ybase table base in Y, [$03DC] holds an offset (bank $D0)
-C8:E7D4 .loword(Stats_Spells+58)  # ybase table base in Y, [$03DC] holds an offset (bank $D0)
-C8:E890 .loword(Stats_Spells+61)  # ybase table base in Y, [$03DC] holds an offset (bank $D0)
-C8:E8A0 .loword(Stats_Spells+60)  # ybase table base in Y, [$03DC] holds an offset (bank $D0)
-C8:E8C9 .loword(Stats_Spells+59)  # ybase table base in Y, [$03DC] holds an offset (bank $D0)
-C8:EADF .loword(Stats_Spells+61)  # ybase table base in Y, [$03DC] holds an offset (bank $D0)

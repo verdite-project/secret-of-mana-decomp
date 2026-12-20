@@ -1,0 +1,82 @@
+# magic operand overrides. Format: docs/database.md.
+# (ctx-a) actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
+# actors+Actor::field without an override; the generated per-field lines were removed. The
+# n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.
+C1:8056 .loword(actors+Actor::animId)
+C1:8059 .loword(actors+Actor::xSpeed)
+C1:805C .loword(actors+Actor::ySpeed)
+C1:8064 .loword(actors+Actor::actionKind)
+C1:8069 .loword(actors+100)
+# effectState values (EFFECT_*, consts.txt)
+C1:8117 EFFECT_NUMBER
+C1:812F EFFECT_NUMBER
+C1:8194 EFFECT_STATE_MASK
+C1:8196 EFFECT_CAST_ANIM
+C1:819E EFFECT_MISSILES
+C1:81A6 EFFECT_ON_TARGET
+C1:829C EFFECT_ON_TARGET
+C1:833F EFFECT_STATE_MASK
+C1:8341 EFFECT_NUMBER
+C1:8345 EFFECT_MISSILES
+C1:834D EFFECT_ON_TARGET
+C1:872A EFFECT_CAST_ANIM
+C1:87A1 EFFECT_MISSILES
+C1:8809 EFFECT_ON_TARGET
+C1:890E EFFECT_CASTING
+C1:893D EFFECT_CASTING
+C1:8D60 EFFECT_NUMBER
+C1:8D64 EFFECT_ON_TARGET
+# The index register holds a pointer here (a piece buffer, a tile stream entry, a DMA list), so
+# the operand is a plain offset, not a low-RAM variable (ctx-a).
+
+# --- Actor effect work area $110-$13F (ctx3-a): the of=Actor array cannot select a view, so the
+# view fields (missiles / MissileSlot, missileChain, onTarget, numberPopup, pieceAnim; db/global/structs.txt)
+# are written here per instruction. Plain fields (effectKind, castFlags, effectX/Y) need no line.
+# Effect_StartNumberPopup
+# Effect_AnimateOnTarget
+# Effect_RestoreTargetState
+# Effect_StepScript
+# Effect_UpdateMotion
+# Effect_PositionNumberPopup
+# Effect_LoadNumberColors
+# Effect_StartOnTarget
+# Spell_SteerMissiles
+# Spell_SetupSpreadMissiles
+# Spell_RotateMissiles
+# Spell_SetupMissiles
+# Spell_HitAllTargets
+# Spell_RecordPendingHit
+# Spell_UpdateMissiles
+# Spell_UpdateMissile
+# Spell_GetTripleSprite
+# Spell_OffsetTriplePiece
+# Spell_GetMissileSprite
+# Effect_MoveOnTarget
+
+# --- Actor view fields removeWhenOffscreen (view aiSpawn) and framePieces (view frame) (ctx3-a)
+# Effect_StartNumberPopup
+
+# (reloc4) The expanders read 50 tiles of 24 bytes from D1:F100: tile 0 starts on the last byte of
+# Anim_Scripts ($FF), tiles 1-49 are Gfx_EffectDigitTiles. Written against the tiles, not as
+# Anim_Scripts+38144; D1:F101-F5B0 is a `unit` (db/seeds.txt).
+C1:85FF .loword(Gfx_EffectDigitTiles-24)
+C1:8602 ^(Gfx_EffectDigitTiles-24)
+C8:EAA3 ELEMENT_EARTH
+C8:EAA8 ELEMENT_WATER
+C8:EAAD ELEMENT_FIRE
+C8:EAB2 ELEMENT_WIND
+C8:EAB7 ELEMENT_LIGHT
+C8:EABC ELEMENT_MOON
+C8:EB12 BUFF_EVADE_UP | BUFF_HIT_UP
+C8:EB2E BUFF_DEFENSE_UP
+C8:EB49 BUFF_DEFENSE_DOWN
+C8:EBDA BUFF_ATTACK_DOWN
+C8:ECC3 BUFF_ATTACK_UP | BUFF_EVADE_DOWN
+C8:ED5B COMBAT_FLAG_WALL
+C8:EE95 $FF ^ COMBAT_FLAG_WALL
+C8:EEAE COMBAT_FLAG_WALL
+C8:EEC3 COMBAT_FLAG_BARRIER
+C8:EF58 BUFF_DEFENSE_UP | BUFF_EVADE_UP | BUFF_HIT_UP | BUFF_ATTACK_UP
+C8:EF6E BUFF_DEFENSE_DOWN | BUFF_EVADE_DOWN | BUFF_HIT_DOWN | BUFF_ATTACK_DOWN
+D0:4C9E COMBAT_FLAG_WALL
+D0:4CE3 $FF ^ COMBAT_FLAG_WALL

@@ -1,0 +1,658 @@
+C1:280F routine Fx_InitDmaQueue
+C1:284B routine Fx_FreeDmaQueue
+C1:2896 routine Fx_AllocDmaDescriptor
+C1:28AD local   searchAgain
+C1:28B3 local   searchLoop
+C1:28CD local   found
+C1:28F4 local   setDefaults
+C1:2923 routine Fx_ReleaseDmaDescriptor
+C1:295A local   checkHdma
+C1:2990 local   clearType
+C1:2993 local   done
+C1:2997 routine Fx_SubmitDmaDescriptor
+C1:29D2 local   programHdma
+C1:2A18 local   done
+C1:2A1E routine Fx_KickDmaQueue
+C1:2A42 local   done
+C1:2A4D routine Fx_ScheduleDmaQueue
+C1:2A5C routine Fx_RunDmaQueueNow
+C1:2A80 routine Fx_ExecuteDmaQueue
+C1:2AA4 local   nextDescriptor
+C1:2AED local   setWramAddress
+C1:2AFE local   setCgramAddress
+C1:2B05 local   setVramAddress
+C1:2B0E local   startTransfer
+C1:2B66 local   outOfVblank
+C1:2B75 local   done
+C1:2B80 routine Fx_RetireDmaQueue
+C1:2B9B local   nextDescriptor
+C1:2BB3 local   release
+C1:2BDF local   done
+
+# --- effect engine: spell effect kind 1 (bursts of sprites around each target)
+C1:2BE8 routine Fx_StartFireballThunk
+C1:2BED routine Fx_StepFireballThunk
+C1:2BF2 routine Fx_FreeFireballThunk
+C1:2BF7 routine Fx_StartEvilGateThunk
+C1:2BFC routine Fx_FreeEvilGateThunk
+C1:2C01 routine Fx_StepEvilGateThunk
+C1:2C06 routine Fx_StartTargetBurstsThunk
+C1:2C0B routine Fx_EndTargetBurstHandler
+C1:2C10 routine Fx_StepTargetBurstHandler
+C1:2C15 routine Fx_StartTargetBurstsFar
+C1:2C19 routine Fx_StartTargetBursts
+C1:2C5D local   loadDefinition
+C1:2C8B local   nextTarget
+C1:2CC7 routine Fx_AllocTargetBurst
+C1:2D34 routine Fx_FreeTargetBurstFar
+C1:2D38 routine Fx_FreeTargetBurst
+C1:2D63 routine Fx_DrawBurstFrame
+C1:2D99 local   loop          # Fx_DrawBurstFrame
+C1:2DB0 routine Fx_RandomizeBurst
+C1:2E02 routine Fx_StepTargetBurstFar
+C1:2E06 routine Fx_StepTargetBurst
+
+# --- effect engine: far entries used by the effect code in banks D3 and DC
+C1:2E30 local   loop          # Fx_StepTargetBurst
+C1:2E78 routine Fx_AllocFilledFar
+C1:2E7C routine Fx_FreeFar
+C1:2E80 routine Fx_AllocSpriteFar
+C1:2E84 routine Fx_DrawSpriteFar
+C1:2E88 routine Fx_FreeSpriteFar
+C1:2E8C routine Fx_HideSpriteFar
+C1:2E90 routine Fx_LoadEffectFar
+C1:2E94 routine Fx_SetSpriteFromFrameFar
+C1:2EB1 routine Fx_GetActorPositionFar
+C1:2EB5 routine Fx_AllocSpriteListFar
+C1:2EB9 routine Fx_FreeSpriteListFar
+C1:2EBD routine Fx_PlaySoundFar
+C1:2EC1 routine Fx_ScaleByteByCosineFar
+C1:2EC5 routine Fx_ScaleByteBySineFar
+C1:2EC9 routine Fx_ScaleBySineFar
+C1:2ECD routine Fx_ScaleByCosineFar
+C1:2ED1 routine Fx_RandomBelowFar
+C1:2ED5 routine Fx_NewRegisterWriteFar
+C1:2ED9 routine Fx_SubmitRegisterWriteFar
+
+# --- effect engine: NMI handler and frame sync
+C1:2EDD routine Fx_StartFireBouquetThunk
+C1:2EE2 routine Fx_FreeFireBouquetThunk
+C1:2EE7 routine Fx_StepFireBouquetThunk
+C1:2EEC routine Fx_InstallNmiHandler
+C1:2F33 routine Fx_RestoreNmiHandler
+C1:2F48 local   restore
+C1:2F5A local   done
+C1:2F5E routine Fx_Nmi
+C1:2FD8 local   countFrame
+C1:2FDB local   done
+C1:2FE4 routine Fx_WaitFrame
+C1:2FF4 local   wait
+C1:3007 routine Fx_ExpandEffectTiles
+C1:302C data    Fx_ZeroWord
+C1:302E routine Fx_QueueVramBlocks
+C1:3054 local   nextBlock
+C1:30A5 local   clearBlock
+C1:30B9 local   setSize
+
+# --- effect engine: palettes
+C1:30E2 routine Fx_FreePalettesByMask
+C1:30F3 local   nextBit
+C1:3113 routine Fx_PickSetupObjPalettes
+C1:31E4 routine Fx_PickActorPalettes
+C1:3297 routine Fx_CapturePalettes
+C1:32DC local   loop1         # Fx_CapturePalettes
+C1:32F5 local   loop2         # Fx_CapturePalettes
+C1:332C routine Fx_StartPaletteLayer
+C1:33BB local   noColourMath
+C1:33DD local   loop          # Fx_StartPaletteLayer
+C1:345A routine Fx_EndPaletteLayer
+C1:3475 local   loop          # Fx_EndPaletteLayer
+C1:34E1 routine Fx_StepPaletteFrames5
+C1:3527 routine Fx_StepPaletteFrames3
+C1:356D routine Fx_StepRotatePalette
+C1:3597 routine Fx_StepPulseRed
+C1:35CD routine Fx_StepFadeInCyan
+C1:35EF local   return        # Fx_StepFadeInCyan
+C1:35F2 routine Fx_StepSetCyan
+C1:3611 local   return        # Fx_StepSetCyan
+C1:3614 routine Fx_StepFadeInWhite
+C1:3634 local   return        # Fx_StepFadeInWhite
+C1:3637 routine Fx_StepFlashWhite
+C1:366A local   return        # Fx_StepFlashWhite
+C1:366D routine Fx_StepFadeInWhiteHalf
+C1:368D local   return        # Fx_StepFadeInWhiteHalf
+C1:3690 routine Fx_StepFadeOutWhite
+C1:36B0 local   return        # Fx_StepFadeOutWhite
+C1:36B3 routine Fx_StepNone
+C1:36BC table   Fx_PaletteStepHandlers
+C1:36C4 table   Fx_ColourStepHandlers
+C1:36D4 routine Fx_RotateLayerPalettes
+C1:3711 routine Fx_StepPaletteLayer
+C1:376A routine Fx_PlaySound
+C1:37A9 local   return        # Fx_PlaySound
+C1:37AD routine Fx_PlayEffectSound
+C1:37E7 routine Fx_LoadEffect
+C1:386F routine Fx_SetSpriteFromFrame
+C1:38DE local   hide
+C1:38EA routine Fx_GetActorPosition
+C1:392B routine Fx_AllocSpriteList
+C1:393B local   loop          # Fx_AllocSpriteList
+C1:395B routine Fx_FreeSpriteList
+C1:396A local   loop          # Fx_FreeSpriteList
+C1:397D routine Fx_FacingToHeading
+
+# --- effect engine: spell effects
+C1:399E local   return        # Fx_FacingToHeading
+C1:39A1 routine Fx_SaveVramBlocks
+C1:39BA routine Fx_RestoreVramBlocks
+C1:39CD routine Fx_BeginSpellEffect
+C1:3A60 local   setKind
+C1:3A8B local   setPosition
+C1:3AC2 local   return
+C1:3AC5 routine Fx_EndSpellEffectRound
+C1:3AE2 local   nextSlot
+C1:3AF5 local   clearSlot
+C1:3B19 local   finish
+C1:3B25 local   return
+C1:3B2E table   Fx_SpellKindHandlers
+C1:3B3C routine Fx_RunSpellEffect
+C1:3B63 local   nextRound
+C1:3B7E local   frameLoop
+C1:3B8F local   nextSlot
+C1:3BA0 local   slotDone
+C1:3BBF local   endRound
+C1:3BC1 local   checkRepeat
+
+# --- effect engine: heap of 64-byte blocks at 7E:8200
+C1:3BD3 routine Fx_InitHeap
+C1:3C04 routine Fx_AllocBlocks
+C1:3C34 local   scan
+C1:3C6D local   loop          # Fx_AllocBlocks
+C1:3C8C local   markRun
+C1:3CAC local   return
+C1:3CB8 routine Fx_FreeBlocks
+C1:3CF6 local   loop1         # Fx_FreeBlocks
+C1:3D04 local   loop2         # Fx_FreeBlocks
+C1:3D20 local   return
+C1:3D29 routine Fx_Alloc
+C1:3D48 routine Fx_AllocFilled
+C1:3D7D routine Fx_Free
+
+# --- effect engine: sprites
+C1:3D8F routine Fx_InitSprites
+C1:3DDB local   loop1         # Fx_InitSprites
+C1:3E1A local   loop2         # Fx_InitSprites
+C1:3E7B routine Fx_FreeSprites
+C1:3E9C routine Fx_WriteSpriteToOam
+C1:3ED8 local   hide
+C1:3F3D local   loop          # Fx_WriteSpriteToOam
+C1:3F6B local   done
+C1:3F71 routine Fx_FindFreeSprite
+C1:3F91 local   loop1         # Fx_FindFreeSprite
+C1:3FB7 local   loop2         # Fx_FindFreeSprite
+C1:3FD0 routine Fx_FindFreeSpriteGroup
+C1:3FF0 local   loop1         # Fx_FindFreeSpriteGroup
+C1:4016 local   loop2         # Fx_FindFreeSpriteGroup
+C1:402F routine Fx_AllocSprite
+C1:4076 local   loop          # Fx_AllocSprite
+C1:4090 routine Fx_HideSprite
+C1:40BE routine Fx_FreeSpriteEntry
+C1:40E5 routine Fx_FreeSprite
+C1:4105 local   loop          # Fx_FreeSprite
+C1:4118 routine Fx_DrawSprite
+C1:412A routine Fx_QueueOamUpload
+
+# --- effect engine: palette slots
+C1:415D local   return        # Fx_QueueOamUpload
+C1:4161 routine Fx_InitPalettePool
+C1:417D local   loop          # Fx_InitPalettePool
+C1:4190 routine Fx_FreePalettePool
+C1:41A5 routine Fx_AllocPalette
+C1:41C4 local   loop          # Fx_AllocPalette
+C1:41DD local   return        # Fx_AllocPalette
+C1:41E1 routine Fx_FreePalette
+C1:41F8 routine Fx_UploadPalette
+C1:4240 routine Fx_ReadPaletteFromCgram
+C1:4297 routine Fx_LoadColours
+C1:42CF local   loop          # Fx_LoadColours
+C1:42E6 routine Fx_RotateColoursBackward
+C1:4323 local   loop          # Fx_RotateColoursBackward
+C1:433E routine Fx_RotateColoursForward
+C1:437D local   loop          # Fx_RotateColoursForward
+C1:4398 routine Fx_GetPaletteSlotIndex
+C1:43B6 routine Fx_SavePalette
+C1:43D3 routine Fx_RestorePalette
+
+# --- effect engine: queued PPU register writes
+C1:43F1 routine Fx_InitRegisterWrites
+C1:4435 local   loop          # Fx_InitRegisterWrites
+C1:445D routine Fx_WriteRegisterTable
+C1:447C local   loop          # Fx_WriteRegisterTable
+C1:44A1 routine Fx_GetRegisterShadows
+C1:44B3 routine Fx_NewRegisterWrite
+C1:44F3 local   return        # Fx_NewRegisterWrite
+C1:44F7 routine Fx_FreeRegisterWrite
+C1:4510 local   return        # Fx_FreeRegisterWrite
+C1:4514 routine Fx_SubmitRegisterWrite
+C1:4538 local   return        # Fx_SubmitRegisterWrite
+C1:453C routine Fx_WriteQueuedRegisters
+C1:455D local   loop1         # Fx_WriteQueuedRegisters
+C1:459B local   loop2         # Fx_WriteQueuedRegisters
+C1:45E0 routine Fx_CommitRegisterShadows
+
+# --- effect engine: maths and memory helpers
+C1:45F8 local   loop1         # Fx_CommitRegisterShadows
+C1:463F local   loop2         # Fx_CommitRegisterShadows
+C1:46B0 routine Fx_RandomByte
+C1:46C3 routine Fx_RandomBelow
+C1:46EE local   loop1         # Fx_RandomBelow
+C1:46F4 local   loop2         # Fx_RandomBelow
+C1:4708 routine Fx_BitMask
+C1:4718 local   loop          # Fx_BitMask
+C1:4720 routine Fx_HighestSetBit
+C1:4728 local   loop          # Fx_HighestSetBit
+C1:4735 local   return        # Fx_HighestSetBit
+C1:4738 routine Fx_FillBytes
+C1:4752 local   loop          # Fx_FillBytes
+C1:4761 routine Fx_CopyBytes
+C1:4788 local   loop          # Fx_CopyBytes
+C1:47EC routine Fx_SignExtendByte
+
+# --- effect engine: field effect (eventFlags $F7)
+C1:4801 routine Fx_StartLucentBeamThunk
+C1:4806 routine Fx_FreeLucentBeamThunk
+C1:480B routine Fx_StepLucentBeamThunk
+C1:4810 routine Fx_StartStreaksThunk
+C1:4815 routine Fx_FreeStreaksThunk
+C1:481A routine Fx_StepStreaksThunk
+C1:481F routine Fx_InitFieldEffect
+C1:4848 routine Fx_ResetOamBuffer
+C1:4892 routine Fx_UpdateFieldEffect
+C1:48D5 local   return        # Fx_UpdateFieldEffect
+C1:48D9 routine Fx_Sine
+C1:4923 routine Fx_Cosine
+C1:493A routine Fx_ScaleByteBySine
+C1:4993 routine Fx_ScaleByteByCosine
+C1:49EC routine Fx_ScaleBySine
+C1:4AA8 routine Fx_ScaleByCosine
+
+# --- LZ decompressor (docs/formats/lz.md) and reset hand-over (docs/handoff/boot.md)
+C1:4C00 data    Lz_TypeMasks
+C1:287D local   scan
+C1:2885 local   stop
+C1:288B local   count
+C1:28E4 local   countInGroup
+C1:291D local   done
+C1:293E local   uncountGroup
+C1:2955 local   clampZero
+C1:2957 local   storeCount
+C1:29AD local   haveDescriptor
+C1:2A3F local   runNow
+C1:2A99 local   haveQueue
+C1:2B4B local   queueDone
+C1:2C4E local   perCaster
+C1:2C96 local   haveTarget
+C1:2E2E local   secondHalf
+C1:2E57 local   lastBurst
+C1:2E5E local   drawFrame
+C1:2E63 local   nextFrame
+C1:2E6F local   return
+C1:309C local   setSourceBank
+C1:30D8 local   done
+C1:310C local   bitClear
+C1:3149 local   allocLow
+C1:3162 local   allocHigh
+C1:318F local   argBelowC0
+C1:3198 local   copyRows
+C1:31A1 local   nextRow
+C1:31C0 local   skipRow
+C1:31CB local   freeUnused
+C1:31D5 local   nextSlot
+C1:3201 local   allocPalette
+C1:324B local   freeSlots1To4
+C1:325F local   nextTarget
+C1:327B local   skipTarget
+C1:32CF local   notSetupObject
+C1:32D6 local   readPalettes
+C1:32E6 local   nextRead
+C1:32FF local   nextSave
+C1:33EF local   nextPalette
+C1:33F4 local   setTimers
+C1:3451 local   return
+C1:348F local   restoreColourMath
+C1:34C6 local   freeLayer
+C1:34F7 local   storeFrame
+C1:353D local   storeFrame
+C1:35B3 local   storeStep
+C1:35BE local   absStep
+C1:365C local   brighten
+C1:36EB local   nextPalette
+C1:3708 local   return
+C1:373C local   colourStep
+C1:3757 local   rotateStep
+C1:375F local   return
+C1:3790 local   scaleVolume
+C1:3798 local   storeVolume
+C1:37D9 local   usePosX
+C1:37DD local   play
+C1:37E0 local   return
+C1:389F local   addTileBase
+C1:38E1 local   nextFrame
+C1:3994 local   facing0
+C1:3998 local   facing1
+C1:399C local   facing2
+C1:3A44 local   kind0
+C1:3A48 local   kind1
+C1:3A4C local   kind2
+C1:3A50 local   kind3
+C1:3A54 local   kind4
+C1:3A58 local   kind5
+C1:3A5C local   kind6
+C1:3AAB local   testVertical
+C1:3ABA local   offsetX
+C1:3C3F local   runUsed
+C1:3C45 local   nextBlock
+C1:3C4F local   foundRun
+C1:3C5E local   checkFirstFree
+C1:3C7A local   setFirstFree
+C1:3C82 local   markStart
+C1:3D14 local   updateFirstFree
+C1:3D1E local   done
+C1:3EE2 local   visible
+C1:3F49 local   writeHighBits
+C1:3F6A local   skipHighBits
+C1:3FA7 local   nextSamePriority
+C1:3FCC local   return
+C1:4006 local   nextSamePriority
+C1:402B local   return
+C1:405E local   allocGroup
+C1:408A local   return
+C1:40FD local   freeGroup
+C1:4113 local   return
+C1:41DA local   claim
+C1:4334 local   return
+C1:438E local   return
+C1:44E6 local   readShadow
+C1:4583 local   persistWrite
+C1:4590 local   persistHighByte
+C1:4593 local   persistNext
+C1:4598 local   frameList
+C1:45C1 local   frameWrite
+C1:45CE local   frameHighByte
+C1:45D1 local   frameNext
+C1:45D6 local   return
+C1:4625 local   persistAltShadow
+C1:4637 local   persistNext
+C1:463C local   frameList
+C1:465B local   frameSkipFree
+C1:467A local   frameAltShadow
+C1:468C local   frameNext
+C1:4691 local   frameEnd
+C1:469F local   resetFrameList
+C1:46D9 local   haveLimit
+C1:46FD local   return
+C1:471C local   return
+C1:4733 local   found
+C1:474B local   fillWords
+C1:475B local   done
+C1:4785 local   copyWords
+C1:4796 local   done
+C1:47D7 local   copyWords
+C1:47D9 local   wordLoop
+C1:47E2 local   done
+C1:47FA local   positive
+C1:47FD local   return
+C1:48BF local   intervalSet
+C1:48FF local   testQuarter
+C1:490C local   lookup
+C1:4919 local   positive
+C1:497B local   wholeSine
+C1:4985 local   minusOne
+C1:498B local   return
+C1:49D4 local   wholeCosine
+C1:49DE local   minusOne
+C1:49E4 local   return
+C1:4A12 local   storeMagnitude
+C1:4A43 local   storeLowProduct
+C1:4A50 local   highProduct
+C1:4A72 local   addHigh
+C1:4A78 local   loadLow
+C1:4A7C local   wholeSine
+C1:4A87 local   minusOne
+C1:4A96 local   zero
+C1:4A99 local   return
+C1:4ACE local   storeMagnitude
+C1:4AFF local   storeLowProduct
+C1:4B0C local   highProduct
+C1:4B2E local   addHigh
+C1:4B34 local   loadLow
+C1:4B38 local   wholeCosine
+C1:4B43 local   minusOne
+C1:4B52 local   zero
+C1:4B55 local   return
+C1:286C routine Unused_Fx_FindFreeDmaGroup
+C1:3312 routine Unused_Fx_DimRingMenuPalette
+C1:331F routine Unused_Fx_RestoreRingMenuPalette
+C1:479D routine Unused_Fx_CopyBytesLong
+# Dark Force (spell $25, Fx kind 3): five particles per target converge on it.
+D3:EA00 routine Fx_StartDarkForceFar
+D3:EA04 routine Fx_StartDarkForce
+D3:EA28 local   firstRound
+D3:EA58 local   nextTarget
+D3:EA87 local   done
+D3:EA93 routine Fx_RespawnDarkForceParticle
+D3:EAAC local   respawn
+D3:EB7A local   done
+D3:EB83 routine Fx_AllocDarkForce
+D3:EBC6 local   nextParticle
+D3:EBFF routine Fx_FreeDarkForceFar
+D3:EC03 routine Fx_FreeDarkForce
+D3:EC1F local   nextParticle
+D3:EC44 routine Fx_StepDarkForceParticle
+D3:EC65 local   move
+D3:EC6C local   addVelY
+D3:EC8E local   addVelX
+D3:ECFA local   running
+D3:ECFD local   return
+D3:ED09 routine Fx_StepDarkForceFar
+D3:ED0D routine Fx_StepDarkForce
+D3:ED28 local   nextParticle
+D3:ED35 local   counted
+D3:ED50 local   return
+# Fireball (spell $0C, Fx kind 0): homing fireballs with a trail of 10 sprites.
+D3:ED5F routine Fx_AllocFireball
+D3:EDCE local   nextTrailSprite
+D3:EE14 routine Fx_FreeFireballFar
+D3:EE18 routine Fx_FreeFireball
+D3:EE38 local   nextTrailSprite
+D3:EE5C routine Fx_StartFireballFar
+D3:EE60 routine Fx_StartFireball
+D3:EEAF local   nextTarget
+D3:EF2C local   haveSecond
+D3:EF63 local   haveThird
+D3:EF74 routine Fx_DrawFireballTrailSprite
+D3:EFAE routine Fx_GetFireballHistoryEntry
+D3:EFC4 routine Fx_MoveFireball
+D3:F056 local   nextTrailSprite
+D3:F087 local   advanceAge
+D3:F0B1 routine Fx_GetFireballTargetOffset
+D3:F159 routine Fx_StepFireballFar
+D3:F15D routine Fx_StepFireball
+D3:F1D8 local   applyTurn
+D3:F1F0 local   turnFull
+D3:F1F8 local   addTurn
+D3:F215 local   return
+# Fire Bouquet (spell $10, Fx kind 4): pairs of flowers launched around the target.
+D3:F228 routine Fx_StartFireBouquetFar
+D3:F22C routine Fx_StartFireBouquet
+D3:F287 routine Fx_AllocFireBouquet
+D3:F2C8 local   nextGroup
+D3:F2CE local   nextList
+D3:F306 routine Fx_FreeFireBouquetFar
+D3:F30A routine Fx_FreeFireBouquet
+D3:F34F routine Fx_DrawBouquetFlower
+D3:F37D local   nextSprite
+D3:F390 local   return
+D3:F398 routine Fx_LaunchBouquetFlowers
+D3:F3E2 local   storeGroup
+D3:F473 local   return
+D3:F47C routine Fx_AnimateBouquetFlowers
+D3:F4AF routine Fx_StepFireBouquetFar
+D3:F4B3 routine Fx_StepFireBouquet
+D3:F4CF local   nextGroup
+# Field particles (Fx_InitFieldEffect / Fx_UpdateFieldEffect, eventFlags+$F7).
+D3:F4F1 routine Fx_InitFieldParticles
+D3:F529 local   reserveSprites
+D3:F539 local   nextParticle
+D3:F567 routine Fx_AccelerateFieldDrift
+D3:F5B8 routine Fx_DampFieldDrift
+D3:F683 routine Fx_MoveFieldParticle
+D3:F6C9 routine Fx_UpdateFieldDrift
+D3:F73E local   return
+D3:F747 routine Fx_SpawnFieldParticle
+D3:F79F routine Fx_UpdateFieldParticles
+D3:F7F7 local   updateDrift
+D3:F80A local   nextParticle
+D3:F827 local   return
+# Lucent Beam (spell $28, Fx kind 6): a beam that zig-zags from the caster to each target.
+D3:F831 routine Fx_StartLucentBeamFar
+D3:F835 routine Fx_StartLucentBeam
+D3:F882 local   nextTarget
+D3:F8C2 routine Fx_AllocLucentBeam
+D3:F958 local   nextSegment
+D3:F97F routine Fx_FreeLucentBeamFar
+D3:F983 routine Fx_FreeLucentBeam
+D3:F9B8 routine Fx_AnimateLucentBeam
+D3:F9CA local   nextSegment
+D3:FA1D routine Fx_TurnLucentBeam
+D3:FA6F routine Fx_SetLucentBeamVelocity
+D3:FB29 local   store
+D3:FB3F routine Fx_AdvanceLucentBeam
+D3:FB83 local   straight
+D3:FBB6 routine Fx_EndLucentBeam
+D3:FC44 routine Fx_LucentBeamTravel
+D3:FC8B local   advance
+D3:FCA7 routine Fx_LucentBeamColourAdd
+D3:FCD3 routine Fx_LucentBeamColourSubtract
+D3:FCF5 routine Fx_LucentBeamFinish
+D3:FD05 table   Fx_LucentBeamPhaseHandlers
+D3:FD0D routine Fx_StepLucentBeamFar
+D3:FD11 routine Fx_StepLucentBeam
+D3:FD29 local   animate
+# Streaks: the 1-in-64 alternative of Evil Gate (also an unreferenced thunk at C1:4810).
+D3:FD3F routine Fx_StartStreaksFar
+D3:FD43 routine Fx_StartStreaks
+D3:FD87 local   nextTarget
+D3:FDBD routine Fx_AllocStreaks
+D3:FE00 local   nextStreak
+D3:FE39 routine Fx_FreeStreaksFar
+D3:FE3D routine Fx_FreeStreaks
+D3:FE50 local   nextStreak
+D3:FE71 routine Fx_MoveStreaks
+D3:FE83 local   nextStreak
+D3:FEE4 local   skip
+D3:FEFB routine Fx_SpawnStreak
+D3:FFAE local   return
+D3:FFB9 routine Fx_StepStreaksFar
+D3:FFBD routine Fx_StepStreaks
+# Evil Gate (spell $24, Fx kind 2): a 16-sprite picture on each target, two frames alternating.
+DC:F927 routine Fx_StartEvilGateFar
+DC:F92B routine Fx_StartEvilGate
+DC:F97B local   nextTarget
+DC:F9A5 local   done
+DC:F9B1 routine Fx_AllocEvilGate
+DC:FA04 routine Fx_FreeEvilGateFar
+DC:FA08 routine Fx_FreeEvilGate
+DC:FA25 routine Fx_DrawEvilGateFrame
+DC:FA54 local   nextSprite
+DC:FA6A routine Fx_StepEvilGateFar
+DC:FA6E routine Fx_StepEvilGate
+# --- local labels: branch targets inside routines (loc-b)
+D3:EB05 local   testOverflowY
+D3:EB07 local   negativeY
+D3:EB0D local   divideY
+D3:EB2C local   storeVelY
+D3:EB47 local   testOverflowX
+D3:EB49 local   negativeX
+D3:EB4F local   divideX
+D3:EB6E local   storeVelX
+D3:EFFD local   addHighX
+D3:F018 local   addHighY
+D3:F035 local   storeHistory
+D3:F082 local   octantFrame
+D3:F084 local   drawTrail
+D3:F099 local   storeTrailIndex
+D3:F0E2 local   halveDy
+D3:F0F8 local   storeDySine
+D3:F107 local   storeDyCosine
+D3:F11F local   halveDx
+D3:F135 local   storeDxSine
+D3:F144 local   combine
+D3:F180 local   testPhase2
+D3:F187 local   steer
+D3:F19D local   storeAhead
+D3:F1AD local   divide
+D3:F1D5 local   storeTurn
+D3:F1E6 local   turnNegative
+D3:F20E local   storeDistance
+D3:F31C local   nextGroup
+D3:F322 local   nextList
+D3:F3DC local   storeRound
+D3:F3F0 local   launch
+D3:F4C8 local   animate
+D3:F4D9 local   advanceGroup
+D3:F58F local   accelerateX
+D3:F59C local   addX
+D3:F5D4 local   storeAbsX
+D3:F5DF local   storeAbsY
+D3:F5ED local   yIsMax
+D3:F5F3 local   estimate
+D3:F64C local   storeVelX
+D3:F677 local   storeVelY
+D3:F713 local   accelerateLoop
+D3:F72D local   dampLoop
+D3:F792 local   storeDriftSet
+D3:F7CC local   wrapNext
+D3:F7DA local   spawn
+D3:F93D local   right
+D3:F945 local   down
+D3:F94D local   left
+D3:F953 local   allocSegments
+D3:F996 local   nextSegment
+D3:FA04 local   advance
+D3:FA3D local   testOverflowX
+D3:FA3F local   turnRight
+D3:FA44 local   turnLeft
+D3:FA49 local   horizontal
+D3:FA55 local   testOverflowY
+D3:FA57 local   turnDown
+D3:FA5C local   turnUp
+D3:FA5F local   storeDirection
+D3:FAB6 local   lengthenY
+D3:FAC5 local   down
+D3:FAD8 local   shortenY
+D3:FAE7 local   left
+D3:FAFA local   lengthenX
+D3:FB09 local   right
+D3:FB1C local   shortenX
+D3:FB60 local   storeIndex
+D3:FB90 local   setFrame
+D3:FBD7 local   horizontal
+D3:FBDE local   pickSide
+D3:FBF0 local   storeEndFrames
+D3:FC0C local   storeIndex
+D3:FC62 local   testX
+D3:FC69 local   moveY
+D3:FC7D local   testY
+D3:FC8E local   placeSegment
+D3:FD39 local   returnResult
+D3:FE96 local   storeFrame
+D3:FE9F local   draw
+D3:FEDB local   visible
+D3:FEE1 local   restore
+D3:FF14 local   storeNext
+D3:FFCF local   move
+D3:FFDD local   return
+DC:F953 local   evilGate
+DC:FA83 local   storePhase
+# --- end of local labels (loc-b)

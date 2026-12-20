@@ -1,11 +1,11 @@
 # Effect (Fx) data in bank `DC`
 
-Own analysis of the effect engine (`module_e_2` in bank `C1`, the spell effects of `module_e_3`
+Own analysis of the effect engine (`fx` in bank `C1`, the spell effects of `fx`
 in banks `D3` and `DC`). Codec: the misc codec, part `FX` of `tools/formats/misc/leftovers.py`,
 asset `assets/misc/fx_effects.txt` (data5). Ranges: `DC:F800-F906` (263 bytes), `DC:FA91-FBE0`
 (336), `DC:FC05-FE89` (645). `DC:FE8A-FF29` (`Fx_FieldSpawnIntervals`, `Fx_SineTable`) is the
 `fx.txt` part ([tables.md](tables.md)). The structs named here are declared in
-`db/modules/module_e_2/structs.txt` and `module_e_3/structs.txt`.
+`db/modules/fx/structs.txt` and `fx/structs.txt`.
 
 Every pointer into this data is a 16-bit address in bank `DC`; the readers subtract `$F800`
 and index `DC:F800` (`lda f:DC:F800,x`).
@@ -47,7 +47,7 @@ is written as the label of the block list.
 | 2 | bits 0-6 tile count (size = `32 * N`); bit 7: read VRAM back into the buffer (DMAP `$81`, BBAD `$39`) instead of writing |
 
 Text: `.vblock V, S|clear, N[, save]`. Lists: `DC:F800` (10), `DC:F847` (6), `DC:F8B3` (12),
-`DC:FA8B` (38; its first four bytes are in `module_e`'s code file, the codec range starts at
+`DC:FA8B` (38; its first four bytes are in `fx`'s code file, the codec range starts at
 `DC:FA91`), `DC:FC05` (15), `DC:FC6A` / `DC:FC7C` (6 each, `Fx_SaveVramBlocks` `C1:39A1` /
 `Fx_RestoreVramBlocks` `C1:39BA`, count 6 passed directly), `DC:FD0E` (20), `DC:FE5A` (8).
 
@@ -90,9 +90,9 @@ frame, reader):
 - `DC:F7FA-F7FF` (6 bytes) between the LZ blob `DC:F240` and `DC:F800`: the only read is
   `Lz_FetchToken` reading one byte past the end of that stream; no layout found.
 - `DC:FA8B-FA90`: the first two blocks of the burst list; `DC:FA8B-FA8E` are a `.byte` line at
-  the end of `module_e_dcf927.s` (code map), `FA8F-FA90` stay raw until that moves.
+  the end of `fx/evil_gate.s` (code map), `FA8F-FA90` stay raw until that moves.
 - Immediates that hold addresses of this data (`ldx #$F81E`, `adc #$F82E`, `ldy #$FC6A`,
-  `ldx #$FCC2`, ...) are plain numbers in `module_e`; for relocation they need labels.
+  `ldx #$FCC2`, ...) are plain numbers in `system`; for relocation they need labels.
 
 ## Edit tests (data5)
 

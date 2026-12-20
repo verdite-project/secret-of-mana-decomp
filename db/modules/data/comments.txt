@@ -3,8 +3,6 @@ D8:FF16 head The discard entry's ring entry word, the word after RingMenu_Entrie
 D8:FF16 head rings by RingMenu_RotateToCursor, compared by RingMenu_SetCentre and RingMenu_MarkSelectedEntry.
 C8:0600 head 65 words: start of each generated tile animation's frames in TileAnim2_Frames. TileAnim2_Setup
 C8:0600 head reads entry n and entry n + 1 (the second read names C8:0602 directly, hence data_C80602).
-C9:FFE1 head Step handlers by creditsStep of the duplicate credits engine (CreditsDup_Update).
-C9:FFEF head Text code handlers of the duplicate credits engine (CreditsDup_PrintLine).
 CC:0B61 head Step handlers by creditsStep (Credits_Update): font, clear, print, scroll, scroll out, finish,
 CC:0B61 head Credits_LoadTiles.
 CC:0B6F head Handlers of the text codes $7C-$7F and of a glyph (Credits_PrintLine).

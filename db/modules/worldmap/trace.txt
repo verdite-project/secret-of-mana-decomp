@@ -1,0 +1,23 @@
+# worldmap trace overrides (name-k). Format: docs/database.md, "Tracing".
+# jml instructions used as data: WorldMap_InstallInterruptVectors (C0:8350) copies these
+# 8 bytes to nmiVector ($0100-$0107) with lda $835E,x; they are never executed in ROM.
+notcode C0:835E-C0:8366
+# Lone rts bytes nothing reaches: 87A0 sits between the jmp ending WorldMap_HandleButtons
+# and WorldMap_HandleButtonsReturn (its own rts, reached by beq); 8B5D follows the rts of
+# Screen_StartFlash; 8E91 follows the jmp ending WorldMap_StartAutoFlight (the next
+# routine, WorldMap_StartDirectFlight, is reached by bcc C0:8E69).
+notcode C0:87A0-C0:87A1
+notcode C0:8E91-C0:8E92
+# Shadow window shape tables read by WorldMap_UpdateShadowWindow (lda #$96B2/#$96C2/
+# #$96D2 centre, #$96E2(+$10,+$20) scale, $9722,x line, #$973A + 16 * n width).
+notcode C0:96B2-C0:983A
+# Flammie pose table read by WorldMap_SelectFlammiePose (lda $9DC5,x, x = 0-$23).
+notcode C0:9DC5-C0:9DE9
+# worldmap trace overrides (name-k). Format: docs/database.md, "Tracing".
+# jml instructions used as data, copied to nmiVector ($0100) by Globe_InstallNmi (lda $A646,x),
+# FlatMap_InstallNmi (lda $AC22,x) and Map_InstallInterruptVectors (lda $BC93,x, 8 bytes).
+notcode C0:A646-C0:A64A
+notcode C0:AC22-C0:AC26
+# DMA channel 4 parameters and HDMA / colour tables copied by Globe_InitPpu
+# (lda $A92A,x to DMAP4; $A932,x / $A93F,x / $A961,x to $1080 / $1200 / $1100-$11FF).
+notcode C0:A92A-C0:A9E1

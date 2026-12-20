@@ -1,0 +1,341 @@
+C0:00A5 head Far wrapper of Dialogue_BindWindowObject: saves DB, X, A and P, sets DB = $7E, 8-bit A and
+C0:00A5 head   16-bit X for the call. Entered with 16-bit A and X (DialogueAnchor_Update), so the pushes
+C0:00A5 head   are words (forced by `setmx` in text/trace.txt). A and X are preserved.
+C0:00B9 head RTL. Target of Jump_Ui_NoOp.
+C0:00BA head Runs the save screen: stores A (16-bit, the current entrance) in menuEntrance and
+C0:00BA head   enters Menu_RunScreen with A = 7 (MENU_MODE_SAVE). Ends with JML; returns RTL from there.
+C0:00C9 head Title hand-off, entered by JML from the boot program; never returns. Clears menuController
+C0:00C9 head   and eventFlags+246, sets menuModeFlags bit 4 (skip fades), clears the party RAM, sets
+C0:00C9 head   mapHeaderByte4 = $FF and runs the file screen (Menu_RunScreen mode 6). If the screen was
+C0:00C9 head   left by the idle timeout (titleIdleFrames = $0707) it restarts through Boot_ResetFar;
+C0:00C9 head   otherwise it sends the music volume, calls Setup_InitGameFar with A = loadedSaveChecksum
+C0:00C9 head   and jumps to Field_StartFromFileSelect with A = menuEntrance.
+C0:00E9 pre  file screen
+C0:010E pre  idle timeout: back to the title program
+# ---------------------------------------------------------------- dialogue engine
+C0:0113 head Dialogue_Update for the one-line window: unless the gold window is current, selects
+C0:0113 head   WINDOW_KIND_SINGLE_LINE and sets dialogueSingleLine bit 0, then continues in
+C0:0113 head   Dialogue_UpdateBody (its PHP is pulled there). JSL (via Jump_Dialogue_UpdateSingleLine);
+C0:0113 head   returns RTL. Used by the battle messages, the shop and the ring menu.
+C0:012C head Runs the dialogue engine for one frame (JSL, returns RTL; any M/X, P/D/DB preserved).
+C0:012C head   Unless the gold window is current: sets dialogueUpdating = 2 and, when dialogueSingleLine
+C0:012C head   bit 0 was left set, clears it and restarts the window (Dialogue_ForceReopen) if the code in
+C0:012C head   progress is [close] or request bit 5 was logged; then selects WINDOW_KIND_DIALOGUE.
+C0:012C head   Body (Dialogue_UpdateBody): sets D = 0, dialogueBgMode = bgModeShadow & 7 (mode 7 forces
+C0:012C head   the one-line window), skips the frame while a tile upload is pending (dialogueRequests
+C0:012C head   bit 1), else takes the stream (bit 0) and continues dialogueCode or fetches the byte at
+C0:012C head   textStreamPtr: $7D (or code $7D in progress) runs Credits_Update, $50-$5F go through
+C0:012C head   Dialogue_CodeHandlers, $60+ are printed as code $53. A byte below $50 ends the text:
+C0:012C head   continues at choiceSlotPtr if a choice was made, gives the stream back, and when the page
+C0:012C head   ended (dialogueFlags bit 7) clears the end flags (and the single-line state unless the
+C0:012C head   gold window is open). Handlers run with DB = $7E, Y = stream offset.
+C0:0165 head Common body of Dialogue_Update and Dialogue_UpdateSingleLine (A 8-bit, X 16-bit).
+C0:01A3 eol  continue a staff-roll block
+C0:01C2 pre  $60+ is text: print it
+C0:01E2 pre  a choice was made: continue at its slot
+# ---------------------------------------------------------------- open / close / clear
+C0:0229 head Control code $50 [open]: runs one step (windowOpenStep) of the window-open sequence
+C0:0229 head   per frame: Window_OpenSteps, or in BG mode 7 SpriteWindow_OpenSteps (window kind 0 is
+C0:0229 head   turned into the one-line window, spriteWindowClearing cleared, upload request $20).
+C0:0229 head   In: Y = stream offset of the code. DB = $7E.
+C0:0261 head Sprite window (BG mode 7) open, step 0: loads the geometry (Window_LoadGeometry), sets
+C0:0261 head   printTileCount = $100 and textVramAddr ($6480, or $6580 while clearing), the border-tile
+C0:0261 head   offset of windowStyle (swPatternRow = style * 30 into Window_EdgeTiles) and swPatternBase
+C0:0261 head   (windowPatterns[style] * $80), loads the colours and requests uploads $49. Advances
+C0:0261 head   windowOpenStep.
+C0:02BD head Sprite window: draws one top/bottom edge row of the window into uiTileStaging
+C0:02BD head   (SpriteWindow_DrawBorderTiles, swPlane1Mask = $FF) and queues its upload to
+C0:02BD head   SpriteWindow_RowVramAddrs[step-1] (row step $180). Advances windowOpenStep.
+C0:0348 head Sprite window: draws one inner row (side tile, interior pattern with swPlane1Mask = 0, side
+C0:0348 head   tile) and queues its upload like SpriteWindow_DrawEdgeRow. While clearing, uses
+C0:0348 head   SpriteWindow_ClearRowVramAddrs.
+C0:040F head Advances windowOpenStep (an open step that does nothing else).
+C0:0413 head Sprite window: expands the side-edge tile of windowStyle (entry $F0 + 8 * style of
+C0:0413 head   Window_EdgeTiles) with swPlane1Mask = $FF. In: Y = staging offset. Out: Y advanced.
+C0:0435 head Sprite window: zeroes $20 bytes of uiTileStaging at X ($60 for window kind 3).
+C0:0435 head   Out: X = Y = end of the cleared bytes.
+C0:044C head Sprite window: expands loopColumns interior tiles, all the tile at $0400 + swPatternBase in
+C0:044C head   Gfx_SpriteWindowTiles (the style's background pattern), two per pass. In: Y = staging
+C0:044C head   offset; swTileFlags (flips) and swPlane1Mask set by the caller.
+C0:0478 head Sprite window: expands loopColumns border tiles listed in Window_EdgeTiles (tile,
+C0:0478 head   attribute pairs) from entry swPatternIndex, forwards before open step 5 and backwards
+C0:0478 head   after; the flip is attribute bits 6-7 XOR swRowFlags. Tile n is source (n - $10 + 8 *
+C0:0478 head   style) * 16 in Gfx_SpriteWindowTiles. In: Y = staging offset.
+C0:04D0 head Expands one 2bpp window tile (X = source offset in Gfx_SpriteWindowTiles, passed on in A)
+C0:04D0 head   to a 4bpp tile at uiTileStaging+Y through SpriteWindow_TileExpanders, index = swTileFlags
+C0:04D0 head   (0 none, 1 H, 2 V, 3 both). Out: Y += $20.
+C0:04E2 head Expands one 2bpp tile from Gfx_SpriteWindowTiles+A to 4bpp at uiTileStaging+Y: planes 0/1
+C0:04E2 head   copied, plane 2 = plane 0 | (plane 1 & swPlane1Mask), plane 3 = 0. Out: Y += $20.
+C0:04E2 head   A 8-bit (its 16-bit value is the source offset), X/Y 16-bit.
+C0:0515 head As SpriteWindow_ExpandTilePlain, rows taken bottom to top (vertical flip), and plane 2 =
+C0:0515 head   plane 0 | plane 1 (no mask).
+C0:054D head As SpriteWindow_ExpandTilePlain, every byte bit-reversed by Ui_ReverseBits (horizontal
+C0:054D head   flip), and plane 2 = plane 0 | plane 1 (no mask).
+C0:0583 head As SpriteWindow_ExpandTilePlain with both flips, and plane 2 = plane 0 | plane 1 (no mask).
+C0:05C3 head Sprite window: loads the two colour sets of windowStyle (Window_StyleColoursA / B, 6 bytes
+C0:05C3 head   each in Pal_WindowColourSets) into colours 1-3 and 5-7 of sprite palette 7
+C0:05C3 head   (spritePaletteShadow+$E2 and +$EA) and the style colour into spritePaletteShadow+$E4.
+C0:05C3 head   Window_LoadPaletteColours also sets bgPaletteShadow entries 2 and 10 on each call.
+C0:0611 head Control code $51 [close]: runs one step (windowCloseStep) of the close sequence per frame:
+C0:0611 head   Window_CloseSteps, or SpriteWindow_CloseSteps in BG mode 7.
+C0:062A head Control code $52 [clear], step 0: blanks the text area from the window origin. Branches
+C0:062A head   into Window_ClearRows.
+C0:0638 head [clear] step 1: blanks the rest of the text area from where step 0 stopped.
+C0:0644 head Blanks windowHeight/2 rows of the text area with tile $0118 (0 when event flag $F8 is
+C0:0644 head   set), saves the position in textCursorRow/Column and advances windowClearStep.
+C0:06A8 head [clear] last step: resets the print cursor, ends the code, steps the stream past it unless
+C0:06A8 head   dialogueFlags bit 4 was set, and clears all of dialogueFlags (the AND keeps only bits the
+C0:06A8 head   bit-4 test left, so it stores 0), windowClearStep, windowOpenStep and spriteWindowClearing.
+C0:06DA head Sprite window close, step 0: removes the window object (byte 0 of the record at
+C0:06DA head   windowObjectPtr = 0) and advances windowCloseStep.
+C0:06EA head Close step 0: on the first call (swTileFlags = 0, then set to 1) reads the window rectangle
+C0:06EA head   (Window_LoadGeometry; the one-line window also sets dialogueDmaFlags bit 3 and requests
+C0:06EA head   bits 0 and 2). Every call moves the top and bottom rows one row towards the centre
+C0:06EA head   (Window_ClearTile / Window_PutTile move a cell). When the rows meet, stages a blank tile
+C0:06EA head   whose last row is $00FF, uploads it to VRAM $4900 and advances windowCloseStep.
+C0:06EA head   In: Y = stream offset of the code.
+C0:07E0 head Close step 1: draws the collapsed window as a two-row bar (tiles $0120/$8120). With event
+C0:07E0 head   flag $F8 set, skips to step 4 and puts back the style's pattern (savedWindowPattern).
+C0:0844 head Close step 2: shortens the bar from both ends, two columns from each end per frame
+C0:0844 head   (Window_ShiftCellsRight / Window_ShiftCellsLeft).
+C0:089E head Close step 3: blanks the last 2x2 cells.
+C0:08C3 head Close step 4: clears the first $2C bytes of windowTilemap (not for the gold window), resets
+C0:08C3 head   the close state, steps the stream past the code (unless a choice was made), sets
+C0:08C3 head   dialogueFlags bit 7 and, for the gold window, clears dialogueWindowFlags bit 0; then
+C0:08C3 head   Dialogue_RestoreStream (returns to the saved stream when the gold window is current).
+C0:090F head Open step 0: clears uiTileStaging ($700 bytes), sets windowTilemapPtr, loads the window
+C0:090F head   tiles and (except for the one-line window) colours, takes over the stream
+C0:090F head   (dialogueRequests = $0F) and requests upload $20. With event flag $F8 set, forces pattern 4
+C0:090F head   for the style (old value kept in savedWindowPattern) and jumps to step 5 (no animation).
+C0:0968 head Loads the colours of windowStyle (Window_StyleColoursA, B, A) into bgPaletteShadow entries
+C0:0968 head   1-3, 5-7 and 9-11 (Window_LoadPaletteColours, which also sets entries 2 and 10 to the
+C0:0968 head   style colour) and sets bgPaletteShadow+$16 (entry 11) = $7C1F.
+C0:09BA head Copies the 8 border tiles of windowStyle (Gfx_SpriteWindowTiles + style * $80) and the 8
+C0:09BA head   tiles of its pattern (Gfx_TextBlendMasks + pattern * $80) to uiTileStaging, sets the last
+C0:09BA head   row of the following tile to $00FF and queues the $110 bytes for VRAM $4880.
+C0:09BA head   textRowVramStep is set to 0 and used as the gap between tiles.
+C0:0A34 head Open step 1: draws the 2x2 seed of the window (tile $0120 in the four flips) at the open
+C0:0A34 head   position from Window_LoadGeometry. The one-line window skips to step 3 with the rectangle
+C0:0A34 head   at the text origin.
+C0:0A8D head Open step 2: moves the left and right edges outwards, up to four columns per frame.
+C0:0B1D head Moves the two cells at (tileRow, tileColumn) and the row below one column to the left
+C0:0B1D head   (Window_ClearTile returns the old entry, Window_PutTile stores it). Out: tileRow + 1,
+C0:0B1D head   tileColumn - 1.
+C0:0B36 head Moves the two cells at (tileRow, tileColumn) and the row below one column to the right.
+C0:0B36 head   Out: tileRow + 1, tileColumn + 1.
+C0:0B4F head Open step 3: draws the full-width top and bottom edges as two adjacent rows from the
+C0:0B4F head   style's edge tiles in Window_EdgeTiles (mirrored for the right half and the bottom row);
+C0:0B4F head   resets windowSideTileOffset for step 4.
+C0:0C2A head Open step 4: moves the top edge up and the bottom edge down by one row per frame,
+C0:0C2A head   filling the side tiles (Window_SideTiles[style * 8 + windowSideTileOffset], offset +2
+C0:0C2A head   per frame) and the interior (tile $0118).
+C0:0D51 head Open last step: resets the print cursor, ends the code, clears dialogueFlags bits 0 and 2
+C0:0D51 head   and dialogueSingleLine bits 0-1, steps the stream past the code, then
+C0:0D51 head   Dialogue_RestoreStream (back to the saved stream when the gold window is current).
+C0:0D7F head dialogueTileSize = $0100.
+C0:0D8B head Loads the geometry of windowKind from Window_Tables: windowHeight/Width (and
+C0:0D8B head   loopRows/Columns), dialogueTilemapSize ($0500 for the gold window), and unless closing
+C0:0D8B head   windowTextRows/Columns and windowOriginRow/Column.
+C0:0D8B head   Out: A = left column, B = top row of the window (of the closed position for [close]).
+C0:0D8B head   Switches DB to $C7 while reading; X and Y clobbered.
+C0:0DFC head Copies 3 colours (6 bytes) from Pal_WindowColourSets+Y to bgPaletteShadow+2+X and sets
+C0:0DFC head   bgPaletteShadow entries 2 and 10 (fixed, not X-relative) to the colour of windowStyle.
+C0:0DFC head   In: X, Y byte offsets; DB = $7E. Out: X, Y advanced by 6.
+C0:0E2A head Reverses the bit order of A (8-bit) into A, using bitReverseAcc. B preserved.
+C0:0E40 head Initialises the UI: clears 256 bytes of page $1D from $1D00 + X (X is not set: the count
+C0:0E40 head   is overwritten, see the inline note), sets dialogueTilemapSize low byte = 1, clears
+C0:0E40 head   7E:9000-A25F, builds windowColours, sets windowTilemapPtr, textLineFullEnds = 1,
+C0:0E40 head   creditsStep = 6 and the window styles' patterns to 0-7. JSL, returns RTL.
+C0:0E4C eol  original bug: overwrites the count, so 256 bytes from $1D00+X are cleared
+C0:0E8D head Builds windowColours: for each of the 8 styles the colour at Pal_WindowColourSets + 2 +
+C0:0E8D head   6 * Window_StyleColoursA[style].
+C0:0EBF head Resets the print state: cursor to the window origin, first text tile $122, all step
+C0:0EBF head   counters, swTileFlags, dialogueCode and the line counters to 0, clears dialogueSingleLine
+C0:0EBF head   bit 0. JSL, returns RTL; A, P and DB preserved.
+C0:0F08 head Saves textStreamPtr+1 in textSavedStream and windowKind in savedWindowKind, unless the
+C0:0F08 head   gold window is already the current one.
+C0:0F2C head If the gold window is current: restores windowKind and the stream saved by
+C0:0F2C head   Dialogue_SaveStream and reloads the geometry and print cursor.
+C0:0F59 head Control code $5E [close_gold]: if the gold window is open, switches to it (saving the
+C0:0F59 head   stream) and lets the close sequence run on it; otherwise jumps to close step 4.
+C0:0F6C head Control code $5D [open_gold]: unless already open, marks the gold window open and switches
+C0:0F6C head   to it, so the open sequence draws it.
+C0:0F87 head Control code $5F [gold]: switches to the gold window (saving the stream), builds the gold
+C0:0F87 head   string, loads the geometry and print cursor and prints it (dialogueCode = $53);
+C0:0F87 head   sets dialogueFlags bit 2 and clears bit 6.
+C0:0FAA head Clears the direct page, the three character records (actors 0-2) and characterNames,
+C0:0FAA head   then stores 1 in z:$D9 (controllerCharMask when D = 0: controller 1 has character 0)
+C0:0FAA head   and in actor 0's slotState. DB saved.
+C0:0FD5 head Sends sound command $80 (music volume) with operand $20. A 16-bit.
+C0:0FE1 head Restarts the window: resets the print state, window kind 0, dialogueCode = [open], and
+C0:0FE1 head   clears the window (Dialogue_Reset).
+C0:0FFA head Requests VRAM uploads: A = dialogueRequests bits. Always logged in dialogueRequestLog;
+C0:0FFA head   set in dialogueRequests unless the one-line window is current in a normal BG mode with
+C0:0FFA head   the gold window closed. A 8-bit; DB saved.
+# ---------------------------------------------------------------- printing
+C0:1024 head Takes the current set-up object (setupCurObject) as the sprite window object: clears its
+C0:1024 head   byte 0, stores it in windowObjectPtr (setupCurPieces in windowObjectSprites) and
+C0:1024 head   initialises its fields. DB = $7E, X 16-bit.
+C0:1063 head Clears the window: dialogueRequests/Flags/RequestLog = 0 (stored with the caller's A
+C0:1063 head   width), windowTilemap cleared ($536 bytes), tilemap upload requested ($44), gold window
+C0:1063 head   closed, Dialogue_ResetState. JSL, returns RTL; P and DB preserved.
+C0:111A head Control code $53 (printing): if the page must be cleared first (dialogueFlags bit 6)
+C0:111A head   switches to [clear]; otherwise runs one Print_Steps step (printStep).
+C0:113F head Print step 0: builds the next row of text (Text_BuildLine); the engine owns the stream.
+C0:1150 head Print step 1: draws the row's glyphs into textGlyphRows.
+C0:1157 head Print step 2: does nothing but advance.
+C0:115E head Print step 3: converts the glyph rows to 2bpp tiles.
+C0:1165 head Print step 4: adds the outline and clears uiDmaSize and uiScratch (Text_BuildLine sets uiScratch
+C0:1165 head   again before reading it).
+C0:1175 head Print step 6: places the row's characters in the window and queues their tiles.
+C0:1175 head   Dialogue window: one character per frame (Print_QueueCharUpload, Print_PlaceNextChar),
+C0:1175 head   then falls through into Print_RepeatPlaceLine; other windows: Print_PlaceWholeLine; sprite
+C0:1175 head   window: Print_PlaceLineSpriteWindow.
+C0:118B head Print step 7: goes back to step 6 until the row is placed (printStep reaches 8), and
+C0:118B head   requests uploads $66. Print_PlaceWholeLine queues the whole row (Print_QueueLineUpload)
+C0:118B head   and places all characters; Print_PlaceLineSpriteWindow hides the window object, uploads
+C0:118B head   the next part (SpriteWindow_UploadTextPart) and requests $57.
+C0:11CB head Sprite window: copies a quarter of the row's tiles and queues its upload
+C0:11CB head   (SpriteWindow_TextVramAddrs/Sizes); after four quarters advances printStep by 2.
+C0:1235 head Copies uiLoopCount blocks of 16 bytes from Y to X; after each block zeroes the next 16
+C0:1235 head   bytes at X (Ui_Clear16Bytes) and skips 16 source bytes. Out: X, Y advanced.
+C0:1257 head Advances textTileSource by the size of the current quarter.
+C0:126F head Print step 8: ends a row (printStep, swTileFlags = 0, textTileSource = textGlyphRows).
+C0:126F head   Goes to step 9 when the page ended (dialogueFlags bit 7) or the row was full on the last
+C0:126F head   text row of the window; otherwise moves to the next row when it was full and fetches
+C0:126F head   more text (dialogueCode = 0). Sprite window: step 9 with dialogueCode = $53.
+C0:12BE head Print step 9: ends a page: sets dialogueFlags bits 4 and 6 (the next text clears it).
+C0:12BE head   After [choose] (bit 7) clears bits 6-7 and continues with the choice (dialogueCode = $5A,
+C0:12BE head   choiceStep = 0); otherwise ends the code and returns from the gold window
+C0:12BE head   (Dialogue_RestoreStream). Sprite window: SpriteWindow_Show. printStep = 0.
+C0:12FF head Control code $52 [clear] (also print step 10): runs one step (windowClearStep) of
+C0:12FF head   Window_ClearSteps, or in BG mode 7 sets spriteWindowClearing and runs SpriteWindow_ClearSteps
+C0:12FF head   by windowOpenStep.
+C0:1322 head Sprite window: shows the window object (byte 0 = 1) while Dialogue_Update runs,
+C0:1322 head   otherwise writes its sprites.
+C0:133C head Copies the 8 sprites of the window object (windowObjectSprites) to oamBuffer+$0C-$2B
+C0:133C head   (x - $98) and sets their high-table bits, if the object is not active.
+C0:13A0 head Places the next character cell; at the end of the window row, or of a row ended by a
+C0:13A0 head   line break, starts a new line (Print_NewLine); at the end of the text advances printStep.
+C0:13CD head Moves the text cursor to the start of the next line (two tile rows down), marks the row
+C0:13CD head   full (dialogueFlags bit 0), advances printStep, sets textVramAddr = $4000 + 8 *
+C0:13CD head   textNextTile and resets the per-line state (Print_ResetLine).
+C0:13FD head Puts the two tiles of the next character cell (textNextTile, +1) at the text cursor,
+C0:13FD head   upper and lower row, and moves the cursor one column right.
+C0:1431 head Queues the 32 bytes of one character's tiles for upload to textVramAddr.
+C0:1450 head textTileSource += $20; dialogueTileSize = $20; printTileCount = $10.
+C0:146A head Copies the next character's two 16-byte tiles from textTileSource to uiTileStaging.
+C0:1479 head Copies the whole row ($380 bytes of textGlyphRows) to uiTileStaging and queues it for VRAM
+C0:1479 head   $4910 ($4F00, $200 bytes, for the gold window); sets textVramAddr = $4AD0,
+C0:1479 head   printTileCount = 0, textTileSource = textGlyphRows and textPlaceIndex = 0.
+C0:14C6 head Copies copyBlockCount blocks of 16 bytes from Y to X. DB = $7E. Out: X, Y advanced.
+C0:14DB head Zeroes 16 bytes at X (A 16-bit inside). Out: X += 16.
+C0:14EB head Print step 5: merges the row's tiles with the window background pattern. One-line
+C0:14EB head   window: also loads the colours and requests upload bit 5.
+C0:151A head Merges the upper tiles of the 28 character cells with the pattern (14 calls of
+C0:151A head   Text_BlendTilePair from Y = 0); branches into Text_BlendTileRow.
+C0:1521 head Merges the lower tiles of the 28 character cells with the pattern (from Y = $10).
+C0:1539 head Merges two text tiles (at uiTileStaging+Y and +Y+$20) with the pattern tile at
+C0:1539 head   Gfx_TextBlendMasks + swInteriorIndex into textGlyphRows: plane 0 = (pattern & ~text0) |
+C0:1539 head   text0, plane 1 = (pattern & ~text0) | text1. Out: Y += $30, X clobbered.
+C0:159E head swInteriorIndex = windowPatterns[windowStyle] * $80 (offset of the pattern tiles); Y = $9400.
+C0:15B9 head Converts the 32 glyphs of textGlyphRows (12 rows of 1 bit) to 2bpp 8x16 cells in
+C0:15B9 head   uiTileStaging: glyph in both planes, plane 0 also one row above and below.
+C0:162C head Adds the glyph shifted one pixel left and right to plane 0 (with Text_ConvertGlyphsTo2bpp
+C0:162C head   this gives each character an outline in colour 1).
+C0:1663 head RTS: does nothing. Called by print step 2 (Print_EmptyStep) and by Menu_RenderTextLine.
+C0:1664 head Draws the 32 characters of textLineBuffer as 12-byte glyphs from Gfx_DialogueFont (code -
+C0:1664 head   $80) into textGlyphRows. An empty row (outside BG mode 5) starts a new line instead
+C0:1664 head   (Print_NewLine, then printStep = 7).
+C0:16B8 head Builds the next text row in textLineBuffer (filled with $80 first) from the stream:
+C0:16B8 head   characters $80-$D2, letter pairs $5F-$7E and $D3-$FF (Text_PairTable), $7F line break,
+C0:16B8 head   codes $53-$5C through Text_CodeHandlers (X, the buffer position, is kept in textBufferPos
+C0:16B8 head   so a handler can move it; $53-$57 set dialogueFlags bit 3). Any other code sets
+C0:16B8 head   menuModeFlags bit 0 and ends a sub-string (back to textSavedStream + 1) or stops before
+C0:16B8 head   the byte. Also stops at the end of the row (Text_PutChar), at a line break or when the
+C0:16B8 head   page ended. Out: textStreamPtr advanced, textCharsPlaced = 0. DB = the stream bank while
+C0:16B8 head   reading, restored at the end.
+C0:179E head Row full (entered by branch from Text_PutChar, which drops its return address).
+C0:17B0 head Marks the row ended by a line break (textColumn bit 7).
+C0:17BA head Stores the stream position (Y) and ends the row.
+C0:17C7 head Stores character A at textLineBuffer+X and counts the column. When the row is full,
+C0:17C7 head   branches to Text_LineFull, which drops Text_PutChar's return address so Text_BuildLine
+C0:17C7 head   ends the row; inside a sub-string it first marks the row full and returns to the saved
+C0:17C7 head   stream position (textSavedStream + 1).
+C0:1804 head Code $54 nn: prints string $8CF + nn of the string table (monster names; text.md).
+C0:1811 head Code $55 nn: prints string $832 + nn (weapon, armour, item names and captions).
+C0:181E head Code $56 nn: prints string $800 + nn (spell and elemental names).
+C0:182B head Code $57 nn: prints the 12-byte name record nn (characterNames + 12 * nn) through a copy in
+C0:182B head   textNameCopy (zero-terminated), saving the stream position in textSavedStream.
+C0:182B head   Out: Y = textStreamPtr = start of the copy, DB = $7E. Uses textRowVramStep as scratch.
+C0:1877 head Code $53 inside a row: does nothing.
+C0:1878 head Code $58 [options]: starts a list of choices (choiceCount = 0).
+C0:1883 head Code $59 nn [col]: continues at column nn of the row (textColumn and textBufferPos, the
+C0:1883 head   buffer position Text_BuildLine reloads into X). A 16-bit.
+C0:1893 head Code $5C nn [col_b]: as $59 (Text_SetColumn).
+C0:189D head Code $5A nn [option]: continues at column nn and records it as the next choice start.
+C0:18BA head Code $5B [choose]: records the end column of the last choice (one less when the last
+C0:18BA head   character is ')'), sets choiceSlotPtr = Y and dialogueFlags bit 7 (page ends).
+C0:18FB head textColumn = textBufferPos = A (the column to continue at). DB saved.
+C0:190A head Redirects the stream to entry choiceSlotPtr + 2 * nn of the EventScripts_High pointer
+C0:190A head   table (CA:0000), saving the operand position in textSavedStream (Text_BuildLine resumes
+C0:190A head   at +1). Out: Y = new offset, DB = $CA (textStreamPtr+2 is not changed).
+C0:1936 head dialogueTileSize = A (16-bit value; P preserved).
+# ---------------------------------------------------------------- choices
+C0:193F head Resets the print cursor: textVramAddr = $4910 (sprite window $65A0 one-line / $6590),
+C0:193F head   textNextTile = $122 ($1E0 for the gold window), cursor = window origin, textLine = 0,
+C0:193F head   printStep = 0; falls through into Print_ResetLine.
+C0:197C head Resets the per-line state: textPlaceIndex and swRowFlags = 0, textTileSource =
+C0:197C head   textGlyphRows, and the write-only cells printWidthUnused, printUnusedA/B.
+C0:1999 head Copies the 4 bytes of gold to goldDigits, converts them to decimal (Gold_ToDecimal),
+C0:1999 head   encodes the digits (Text_FormatGoldDigits) and points textStreamPtr at goldText (bank $7E).
+C0:19C7 head Encodes the 6 goldDigits into goldText (leading zeros as spaces $80, at least one digit,
+C0:19C7 head   digits $B5+) and appends the zero-terminated suffix at Text_StatusScreen+798.
+C0:1A46 head Control code $5A in the dispatcher (after [choose]): runs one Choice_Steps step (choiceStep).
+C0:1A52 head Choice step 0: finds the controller that triggered the event (the highest of the three
+C0:1A52 head   controllerCharMask bytes with bit 7, controller 0 if none), stores its joypad offset
+C0:1A52 head   (2 * controller) in swInteriorIndex, highlights choice 0 and clears menuPollTimer.
+C0:1A76 head Choice step 1: reads the input.
+C0:1A7A head Choice step 2: sets dialogueRequests bit 7 (the stream continues at choiceSlotPtr), clears
+C0:1A7A head   the input latch (dialogueWindowFlags bit 1), ends the choice and closes the window
+C0:1A7A head   (dialogueCode = [close]).
+C0:1A96 head Reads the triggering controller's pad (high byte of joypadHeld, once per press, latched in
+C0:1A96 head   dialogueWindowFlags bit 1): exactly B = confirm, Y = cancel, Left / Right = move. Each
+C0:1A96 head   handler is called with the Z flag of its compare and keeps A.
+C0:1ACF head Confirm (Z set on entry): choiceSlotPtr += 2 * (choice + 1), stream there, next step,
+C0:1ACF head   confirm sound. A preserved.
+C0:1AF1 head Cancel (Z set on entry): if the slot after [choose] is not two zero bytes, continues there
+C0:1AF1 head   and goes to the next step with the cancel sound. A preserved.
+C0:1B20 head Left (Z set on entry): highlight the previous choice (wraps).
+C0:1B3B head Right (Z set on entry): highlight the next choice (wraps).
+C0:1B55 head Toggles the highlight of choice choiceHighlight: flips bit 3 of the high byte (palette) of the
+C0:1B55 head   windowTilemap entries from its start column (choiceStartColumn) to its end column on both
+C0:1B55 head   tile rows of textLine; requests the tilemap upload ($44); cursor sound.
+C0:1BA5 head Plays UI sound 6 (confirm). A preserved.
+C0:1BAA head Plays UI sound 4 (cursor). A preserved.
+C0:1BAF head Plays UI sound 5 (cancel). A preserved.
+C0:1BB2 head Plays UI sound A, keeping the A pushed by the caller.
+C0:1BBD head Blanks the cell at (tileRow, tileColumn): Window_PutTile with X = 0.
+C0:1BC0 head Writes tilemap entry X (priority bit $2000 inverted) to windowTilemap at row tileRow
+C0:1BC0 head   (1-based), column tileColumn. Out: X = the entry it replaced (priority bit cleared).
+C0:1BC0 head   Requests uploads $44. Y and DB preserved.
+# ---------------------------------------------------------------- vblank uploads
+C0:1BF7 head Vblank part of the dialogue engine: uploads pending tiles and the window tilemap
+C0:1BF7 head   (DMA channel 7), then clears dialogueRequests bits 1-4 and 6 (bits 1, 3, 4, 6 in BG
+C0:1BF7 head   mode 7). JSL, returns RTL; DB = 0 inside, P and DB preserved.
+C0:1C1A head Uploads the window tilemap (not in BG mode 7): first clears it in VRAM when dialogueDmaFlags
+C0:1C1A head   bit 3 (Dialogue_ClearTilemapVram); then, when dialogueRequests bit 6, DMAs
+C0:1C1A head   dialogueTilemapSize bytes of windowTilemap to VRAM $5820, or of uiTileStaging to $5800
+C0:1C1A head   (dialogueDmaFlags bit 0), and clears request bits 1 and 6. DB = 0.
+C0:1C75 head Clears the window tilemap in VRAM (fixed-source DMA of the zero word stored at
+C0:1C75 head   textGlyphRows, dialogueTilemapSize bytes to $5820); clears request bit 6 (and bit 5 unless
+C0:1C75 head   the gold window is open) and dialogueDmaFlags bit 3. DB = 0.
+C0:1CBE head Uploads the credits tiles (dialogueDmaFlags bit 2) and the pending tiles (dialogueRequests
+C0:1CBE head   bit 1, then clears request bits 1 and 3). DB = 0.
+C0:1CDE head BG mode 7 only: uploads two rows of dialogueTileSize bytes from uiTileStaging to
+C0:1CDE head   dialogueTileVram and dialogueTileVram + dialogueTileRowStep.
+C0:1D24 head Other BG modes: uploads dialogueTileSize bytes from uiTileStaging to dialogueTileVram.
+C0:1D52 head Uploads the staff-roll tiles staged by Credits_LoadTiles (dialogueDmaFlags bit 2, cleared
+C0:1D52 head   here): $100 bytes of uiTileStaging to VRAM $7440, then a fixed-source fill of $100 bytes
+C0:1D52 head   from 7E:9500 to $7540; falls through into Ui_StartVramDma256 for the second DMA. DB = 0.
+C0:1D81 head Starts DMA channel 7 of $100 bytes from bank $7E to VMDATA.

@@ -1,7 +1,0 @@
-# ctx-c: scoped scratch / local variables (scope set in context.txt)
-7E:184F 1 slSpellId scope=spellList note=spell id of the next entry (passed to Spell_GetMenuInfo, +1 per entry)
-7E:1810 2 spColour scope=spiritPulse note=pulse colour written to colour 1 of each icon of the first three palette rows
-7E:184B 2 adArmorIndex scope=armorDefense note=ringCharOffset + armour slot: X for the actor's armour byte
-7E:184D 2 adSavedX scope=armorDefense note=X on entry, kept over Armor_GetDefense
-7E:1822 2 pbWritePtr scope=paletteBuild note=next colour to write (RingMenu_StoreColour)
-7E:1822 2 scPhase scope=spellColourCycle note=toggled between 0 and $20 every 12 frames; read only by RingMenu_CycleSpellColours itself

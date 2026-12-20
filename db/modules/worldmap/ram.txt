@@ -1,0 +1,280 @@
+# --- world map flight (direct page 0, scope worldMap)
+7E:0030 2 sinValue               scope=worldMap note=sine of flightHeading (WorldMap_LookupSinCos)
+7E:0032 2 cosValue               scope=worldMap
+7E:0034 1 sinScaled              scope=worldMap note=sinValue x 0.625
+7E:0035 1 cosScaled              scope=worldMap
+7E:0036 2 m7Cos                  scope=worldMap note=overhead view: M7A / M7D
+7E:0038 2 m7Sin                  scope=worldMap note=overhead view: M7B, negated for M7C
+7E:003A 2 bg1HScrollPrev         scope=worldMap note=BG1 H scroll of the previous frame; set by the horizon IRQ
+7E:003C 1 turnHold               scope=worldMap note=frames Left/Right has been released, steps of 8
+7E:003D 1 turnRamp               scope=worldMap note=mask that ends the after-turn
+7E:003E 2 bg1HScroll             scope=worldMap
+7E:0040 2 bg1VScroll             scope=worldMap
+7E:004C 1 matrixSigns            scope=worldMap note=bit 7 / 6: negate the cos / sin terms (heading quadrant)
+7E:004E 1 shadowLine             scope=worldMap note=first scan line of the shadow window
+7E:0050 1 horizonLine            scope=worldMap note=altitude / 8, then the sky layer V scroll
+7E:0051 1 viewFadeBrightness     scope=worldMap note=INIDISP value during a view switch
+7E:005C 1 speedLimitForward      scope=worldMap note=lowest speedDivisor going forward ($24)
+7E:005D 1 speedLimitBack         scope=worldMap note=lowest speedDivisor going backward ($80)
+7E:005E 1 speedDivisor           scope=worldMap note=velocity = cos/sin / this; $FF = stopped
+7E:005F 1 moveDirection          scope=worldMap note=Up/Down bits of the pad high byte (4 = Down: backward)
+7E:0060 1 hdmaState              scope=worldMap note=bit 7: new Mode 7 data for the NMI; bit 2: which perspective buffer
+7E:0062 2 velRemainderX          scope=worldMap
+7E:0064 2 velRemainderY          scope=worldMap
+7E:0066 2 velocityX              scope=worldMap
+7E:0068 2 velocityY              scope=worldMap
+7E:0070 2 lastCellX              scope=worldMap note=flightX & ~7 at the last column request
+7E:0072 2 lastCellY              scope=worldMap
+7E:0074 2 rowUploadSource        scope=worldMap note=address in bank $7F of the row to upload
+7E:0076 2 rowUploadVram          scope=worldMap
+7E:0078 2 columnUploadVram       scope=worldMap
+7E:007A 1 turnDirection          scope=worldMap note=$80 left, 1 right, 0 none
+7E:007B 1 shownTurnDirection     scope=worldMap note=turnDirection the pose was chosen for
+7E:0084 2 autoFlightX            scope=worldMap note=scripted flight: orbit centre x / step x
+7E:0086 2 autoFlightRadius       scope=worldMap note=orbit radius; low byte also the step fraction
+7E:0088 2 autoFlightY            scope=worldMap
+7E:008A 2 autoFlightAngle        scope=worldMap note=fraction accumulator / reveal index
+7E:008C 1 autoFlightActive       scope=worldMap
+7E:008D 1 autoFlightSigns        scope=worldMap note=bit 7: x decreases, bit 6: y decreases
+7E:008E 2 autoFlightTimer        scope=worldMap
+7E:0090 1 autoFlightScale        scope=worldMap
+7E:0092 2 revealTileSource       scope=worldMap note=address in bank $7E of the 64 bytes uploaded per frame while arriving
+7E:0094 2 revealTileVram         scope=worldMap
+7E:0096 2 autoFlightHeading      scope=worldMap note=heading aimed at the target
+7E:009C 1 partyFlyFrame          scope=worldMap
+7E:00A2 2 animTileSource         scope=worldMap note=address in bank $7E ($F000-$F3FF) of the 128 bytes uploaded per frame
+7E:00A4 2 animTileVram           scope=worldMap
+7E:00A8 3 skyScrollX             scope=worldMap note=sky layer 1 (BG1 in BGMODE 1) H scroll, 8.16 fixed point
+7E:00AC 3 skyScroll2X            scope=worldMap note=sky layer 2 (BG2)
+7E:00B0 2 skyDrawnColumn         scope=worldMap
+7E:00B2 2 sky2DrawnColumn        scope=worldMap
+7E:00B4 2 skyColumnSource        scope=worldMap note=address in bank $C6 of the column to upload, 0 = none
+7E:00B6 2 skyColumnVram          scope=worldMap
+7E:00B8 2 sky2ColumnSource       scope=worldMap
+7E:00BA 2 sky2ColumnVram         scope=worldMap
+7E:00BC 1 skyColumnIndex         scope=worldMap note=0-$DF
+7E:00BD 1 sky2ColumnIndex        scope=worldMap note=0-$9F
+7E:00BE 1 flightNoViewSwitch     scope=worldMap note=bit 7: L/R do not switch the view
+7E:00BF 1 flightFrozen           scope=worldMap note=nonzero: no flight input, Flammie hidden
+7E:00E3 1 flightMode             scope=worldMap note=bit 0 fly to a target, bits 1-2 arriving from the field, bits 6-7 copied to event flag 2 at the end
+7E:00F2 1 flightView             scope=worldMap note=bit 7 overhead (flat Mode 7), clear perspective; bit 0 view fade out, bit 1 fade in
+7E:00F6 2 flightHeading          scope=worldMap note=10-bit angle; bits 8-9 the quadrant
+7E:00F8 1 flightAltitude         scope=worldMap note=$10-$E0
+7E:00FA 2 flightX                scope=worldMap note=world pixel position (wraps at 4096)
+7E:00FC 2 flightY                scope=worldMap
+7E:00FE 1 flightSpin             scope=worldMap note=bit 7 landing spin, bit 6 take-off spin, bits 0-5 frame count
+7E:0A40 6 flammieAnim            scope=worldMap note=animation counter per sprite block
+7E:0A46 6 flammieOffset          scope=worldMap note=current offset per sprite block
+7E:0A4C 6 flammieTarget          scope=worldMap note=pose offset per sprite block
+# --- added by name-k (world map, scope worldMap; the field names at these addresses mean
+#     something else and must not show in the world-map code)
+7E:002D 1 shadowWindowState      scope=worldMap note=1 = new shadow shape (WorldMap_UpdateShadowWindow); the NMI turns window 1 on and makes it 2; even nonzero: the NMI turns it off and clears it
+7E:004D 1 matrixSigns2           scope=worldMap note=second sign byte written with matrixSigns by WorldMap_SetQuadrantSigns ($00/$40/$80/$C0)
+7E:004F 1 shadowLineHigh         scope=worldMap note=cleared with each shadowLine update; nothing in the world map reads it
+7E:1820 10 shadowHdmaTable       scope=worldMap note=indirect HDMA table of the shadow window (channel 7): $7F lines -> $1830, n lines -> $1830, $91 -> $1832 (one entry per line), 0
+7E:1830 34 shadowWindowLines     scope=worldMap note=WH0/WH1 pairs: $1830 = window off (1, 0), $1832-$184F the 15 shadow lines, $1850 off again
+7E:E800 1024 arrivalTiles        scope=worldMap note=tile bytes revealed one at a time by WorldMap_RevealArrivalByte while arriving from the field
+7E:EC00 1024 arrivalTilesShown   scope=worldMap note=copy that the NMI uploads (revealTileSource points into it)
+# Flammie sprite blocks: WorldMap_DrawFlammie / WorldMap_DrawFlammieOverhead pick the pose, the
+# Draw*Part* routines set the block's position and data and WorldMap_PutSpriteBlock writes it to OAM
+# (C0:9AB8-9CAB, C0:9F02-A062; ctx2-a).
+7E:0000 2 spriteBlockPtr         in=C0:9AB8-C0:9CAB,C0:9F02-C0:A062 note=address of the sprite block data: count byte (width low nibble, rows high nibble) then tile/attribute words; parts 1, 2 and 5 first hold the address of the part's frame list here and pick a frame from it
+7E:0008 1 spriteBlockX           in=C0:9AB8-C0:9CAB,C0:9F02-C0:A062 note=x of the next sprite; the part sets the block's offset, DrawFlammiePartAt adds the slot's offset, PutSpriteBlock steps it by 8
+7E:0009 1 spriteBlockY           in=C0:9AB8-C0:9CAB,C0:9F02-C0:A062 note=y of the next sprite (part offset + bob table + $50 - roamerContact)
+7E:000A 1 spriteBlockWidth       in=WorldMap_PutSpriteBlock note=sprites per row (low nibble of the count byte)
+7E:000B 1 spriteBlockRowsLeft    in=WorldMap_PutSpriteBlock note=rows still to write (high nibble of the count byte)
+7E:000C 1 spriteBlockColumnsLeft in=WorldMap_PutSpriteBlock note=sprites still to write in this row
+7E:000D 1 spriteBlockRowX        in=WorldMap_PutSpriteBlock note=x of the first sprite of each row
+7E:000E 1 spriteBlockRowY        in=WorldMap_PutSpriteBlock note=y of the current row (+8 per row)
+7E:0010 2 flammiePose            in=C0:9AB8-C0:9CAB,C0:9F02-C0:A062 note=offset into the parts' frame pointer lists: 0 straight, 2 turning left, 4 turning right (turnDirection), 6 flying backwards (moveDirection bit 2)
+7E:0012 1 spriteBlockSkew        in=C0:9AB8-C0:9CAB,C0:9F02-C0:A062 note=signed y step per sprite column for a 4-wide block (overhead view: -1 / +1 while turning); 0 = none
+7E:0013 1 spriteBlockSkewStep    in=WorldMap_PutSpriteBlock note=spriteBlockSkew when the block is 4 wide, else 0; added to the y after each sprite
+# Perspective scale tables: WorldMap_UpdateMode7 sets up the per-line values that
+# WorldMap_FillPerspectiveTables0/1 step through (C0:908B-929C; ctx2-a).
+7E:0000 1 perspLineDivisor       in=C0:908B-C0:929C note=divisor of the current line: altitude / 4 + 1, +1 per line; the hardware divider gives the line's scale from it
+7E:0004 2 perspRowStep           in=C0:908B-C0:929C note=map distance added per line: $0F00 / (altitude / 4)
+7E:0006 3 perspLineRow           in=C0:908B-C0:929C note=map row of the current line, 16.8 fixed point (+2 = high byte): starts at flightY - $28 and grows by perspRowStep; bytes +1..+2 go into the row table ($1300 / $1700)
+7E:0010 1 perspLastLine          in=C0:908B-C0:929C note=end of the second table part (X bound): altitude / 4 + 1 - $18, at least 0
+7E:0000 2 matrixUnitTerm         in=WorldMap_SetRotationMatrix,WorldMap_CalcFlatScale,Globe_CalcMatrix note=cleared (both bytes, read as a word) by the callers; the scale again when the cosine / sine is $100 (high byte set): the 8x8 multiplier leaves that term out
+7E:0000 2 sinCosAngle            in=WorldMap_LookupSinCos note=the 10-bit angle; bit 8 swaps the sine and cosine lookups, the high byte is the quadrant WorldMap_SetQuadrantSigns reads
+7E:0001 1 headingQuadrant        in=WorldMap_SetQuadrantSigns note=high byte of the angle WorldMap_LookupSinCos left: bits 0-1 = quadrant
+# Auto-flight helpers (ctx2-a).
+7E:0004 2 targetPixelX           in=WorldMap_CalcTargetDistance note=target cell x (7E:0110) * 16
+7E:0006 2 targetPixelY           in=WorldMap_CalcTargetDistance note=target cell y (7E:0111) * 16
+7E:0000 2 targetDistX            in=WorldMap_CalcTargetDistance,WorldMap_StartDirectFlight note=|flightX - target x| the short way round the 4096-pixel world; half of it goes to autoFlightX
+7E:0002 2 targetDistY            in=WorldMap_CalcTargetDistance,WorldMap_StartDirectFlight note=|flightY - target y|, the same way
+7E:0000 2 orbitOffsetX           in=WorldMap_OrbitStep note=sine of the heading (quarter-wave table), then autoFlightRadius * sine, signed by the quadrant; added to autoFlightX
+7E:0002 2 orbitOffsetY           in=WorldMap_OrbitStep note=cosine of the heading, then radius * cosine, signed; added to autoFlightY
+7E:0000 2 aimNumerator           in=WorldMap_AimAtTarget note=the smaller of the two distances after the swap (both halved until below $100); * 16 / aimDenominator indexes WorldMap_ArctanTable
+7E:0002 2 aimDenominator         in=WorldMap_AimAtTarget note=the larger distance
+7E:0004 1 aimSwapped             in=WorldMap_AimAtTarget note=$FF when the two distances were swapped: the arctangent is mirrored (eor #$FF)
+7E:0000 1 skyScrollDir           in=WorldMap_ScrollSky note=X on entry: 0 = scroll left; otherwise right, and the value is added to the drawn column to reach the column coming into view
+7E:0002 2 skyScrollStep          in=WorldMap_ScrollSky note=sub-pixel step of the near sky layer: $0700, halved unless Y = 4
+7E:0004 2 sky2ScrollStep         in=WorldMap_ScrollSky note=step of the far sky layer: $0500, halved unless Y = 4
+# Landing test (ctx2-a).
+7E:0000 2 landingBitsOffset      in=C0:8159-C0:81BE note=offset of the 4x4 world region's part of WorldMap_LandingBits (region * 24)
+7E:0000 1 landingBitsByte        in=C0:81BE-C0:81D4 note=the WorldMap_LandingBits byte of the tile; bit (tile & 7) says whether landing is allowed (0 = allowed)
+7E:0002 2 landingColumn          in=C0:8159-C0:81AD note=map column under the position (flightX / 8 & $1FF), or-ed with the row to index the ring at 7F:0000
+7E:0002 2 landingTile            in=C0:81AD-C0:81D4 note=the map tile under the position
+7E:0000 2 landingRegionOffset    in=WorldMap_FindLandingDestination note=the 4x4 world region (high bits of flightX / flightY) * 16
+7E:0002 1 landingSubRegion       in=WorldMap_FindLandingDestination note=the 4x4 sub-region inside it (bits 8-9 of flightY * 4 + bits 8-9 of flightX)
+7E:0000 2 destinationIndex       in=WorldMap_SetDestination note=record index A; times 3 indexes the destination records
+# Flammie's shadow window (WorldMap_UpdateShadowWindow; ctx2-a).
+7E:0012 2 shadowScalePtr         in=WorldMap_UpdateShadowWindow note=row of WorldMap_ShadowScaleTables in use: +$20 on alternate frames while Up/Down is held (wobble), +$10 flying backwards
+7E:000E 2 shadowWidthPtr         in=WorldMap_UpdateShadowWindow note=row of WorldMap_ShadowWidthTables for the altitude (16 widths; 0 = no line)
+7E:0010 2 shadowCentrePtr        in=WorldMap_UpdateShadowWindow note=row of WorldMap_ShadowCentreTables by the left / right buttons held
+7E:000C 2 shadowLinePtr          in=WorldMap_UpdateShadowWindow note=next window line to write in shadowWindowLines (left, right byte pair)
+7E:0006 1 shadowRow              in=WorldMap_UpdateShadowWindow note=row of the shape being built (0-15)
+7E:0000 1 shadowHalfWidth        in=WorldMap_UpdateShadowWindow,WorldMap_InitShadowWindow note=(WorldMap_InitShadowWindow: the WorldMap_ShadowScaleTables byte, edges $80 +- it) width * scale of this row; the window runs from centre - it to centre + it
+7E:006A 1 altitudeCoast          scope=worldMap note=WorldMap_UpdateAltitude: bits 0-1 = last altitude button (1 = A, climbing; 2 = B, descending); after release +4 per frame, and each time it reaches altitudeCoastMask the step shrinks
+7E:006B 1 altitudeCoastMask      scope=worldMap note=4 on a press; shifted left each time the coast counter reaches it (slows the climb / descent to a stop); 0 = no coasting
+# --- World map perspective HDMA (ctx3-a). WorldMap_InitHdma copies WorldMap_HdmaSetup to 7E:0FD8 and
+# programs channels 0-5 (WorldMap_HdmaChannelRegs): 0 M7A and 3 M7D from 7E:0FD8, 1 M7B from 0FE2, 2 M7C from
+# 0FEC, 4 BG1VOFS from 0FF6 (indirect, two writes), 5 COLDATA from 7E:0F00 (indirect, one write). Each
+# indirect table: $60 lines from $1n00, $FF (127 lines) from $1n02, $A0 (32 lines) from $0C00 + 64 * k;
+# WorldMap_NmiSetPpu sets the first count (horizon) and, from hdmaState bit 2, page $10/$0C (buffer 0)
+# or $14/$0D (buffer 1). The field uses the same RAM for tileStreamList, the mode 7 scene for its
+# own tables, the globe for its matrix rows, so these names are routine-local.
+7E:0C00 $40 perspM7ATail0       in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint note=M7A / M7D words of the last 32 lines, buffer 0 (WorldMap_FillPerspectiveTables0)
+7E:0C40 $40 perspM7BTail0       in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint note=M7B words of the last 32 lines, buffer 0
+7E:0C80 $40 perspM7CTail0       in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint note=M7C words of the last 32 lines, buffer 0
+7E:0CC0 $40 perspRowTail0       in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint note=map row (BG1VOFS) of the last 32 lines, buffer 0
+7E:0D00 $40 perspM7ATail1       in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint note=as perspM7ATail0, buffer 1 (WorldMap_FillPerspectiveTables1)
+7E:0D40 $40 perspM7BTail1       in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint
+7E:0D80 $40 perspM7CTail1       in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint
+7E:0DC0 $40 perspRowTail1       in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint
+7E:0F00 8 horizonFadeHdma        in=WorldMap_NmiSetPpu,WorldMap_UpdateViewFade,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint note=indirect COLDATA table of channel 5 (WorldMap_HorizonHdmaHead): first count = the M7 tables' horizon count (WorldMap_NmiSetPpu); byte 7 = the colour above it
+7E:0F08 $98 horizonFadeLevels   in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint note=COLDATA byte per line below the horizon: $E0 | a curve from Math_SquareDiv144 over 64 lines, then $E0 (WorldMap_BuildHorizonHdma)
+7E:0FD8 10 perspM7AdHdma         in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint note=indirect table of channels 0 / 3 (M7A, M7D); byte 0 = lines above the horizon (76 + (altitude / 8 ^ $1F)), read back by WorldMap_ProjectPoint
+7E:0FE2 10 perspM7BHdma          in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint note=indirect table of channel 1 (M7B)
+7E:0FEC 10 perspM7CHdma          in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint note=indirect table of channel 2 (M7C)
+7E:0FF6 10 perspRowHdma          in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint note=indirect table of channel 4 (BG1VOFS: the map row each line shows)
+7E:1000 $100 perspM7ALines0     in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint note=M7A / M7D word per line, buffer 0: word 0 above the horizon ($7F00 from WorldMap_InitDisplay), then one per line
+7E:1100 $100 perspM7BLines0     in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint note=M7B word per line, buffer 0 (sine term; sign from matrixSigns bit 6)
+7E:1200 $100 perspM7CLines0     in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint note=M7C word per line, buffer 0 (the negated other sine term)
+7E:1300 $100 perspRowLines0     in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint note=map row per line (BG1VOFS), buffer 0; word 0 = horizonLine ^ $1F (WorldMap_NmiSetPpu)
+7E:1400 $100 perspM7ALines1     in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint note=as perspM7ALines0, buffer 1 (WorldMap_FillPerspectiveTables1)
+7E:1500 $100 perspM7BLines1     in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint
+7E:1600 $100 perspM7CLines1     in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint
+7E:1700 $100 perspRowLines1     in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint
+7E:0111 1 flightTargetCellY      note=target cell y (ctx3-a)
+# sweep (ctx3-a item 7E:009E bit 4): WorldMap_UpdateAltitude is the only world-map user of the byte
+7E:009E 1 lowFlightViewSwitch    in=WorldMap_UpdateAltitude note=bit 4 set when descending below $2B in the perspective view starts the switch to the overhead view (WorldMap_StartViewFade); when a climb reaches $32 the bit is cleared and $10 (R, the view-toggle button of WorldMap_HandleButtons) is re-queued into controllerNewButtons, switching back
+# --- world map row unpacker in RAM (ctx4): WorldMap_InstallUnpacker copies WorldMap_RowUnpacker (49 bytes of code,
+# 64 copied) to $0B00; WorldMap_UnpackRowAt patches its two source operands and runs it with D = $0B00
+7E:0B00 $31 rowUnpackerRam       note=RAM copy of WorldMap_RowUnpacker (jsr $0B00 from WorldMap_UnpackRowAt)
+7E:0B01 2 unpackLiteralSrc       note=operand of the unpacker's first lda abs,y (literal bytes): the row's source pointer & $FF00 (Y = low byte)
+7E:0B17 2 unpackRunSrc           note=operand of the unpacker's second lda abs,y (byte of a run): the same page
+7E:0B3A 2 unpackRowStart         in=WorldMap_UnpackRowAt note=low byte of the row's source pointer (high byte cleared): Y for the unpacker
+7E:0B3A 1 unpackRunLength        in=WorldMap_RowUnpacker note=run byte & $3F: bytes after the first in the run (also subtracted from the byte count in X)
+7E:0B3C 1 unpackRowBankBits      in=WorldMap_UnpackRowAt note=WorldMap_RowBanks byte for row / 8: bit (row & 7) selects bank $C7 over $C6
+7E:0B3E 1 unpackRowBank          in=WorldMap_UnpackRowAt note=$C6 or $C7: bank of the row's packed data (DB while the unpacker runs)
+7E:0B80 $80 columnTileBuffer     note=the 128 tiles of the world map column being uploaded: WorldMap_PrepareColumn gathers them from the bank-$7F ring (stride $200), WorldMap_UploadColumn DMAs them (VRAM increment 128)
+7E:0000 3 columnGatherPtr        in=WorldMap_PrepareColumn note=long pointer into the ring at 7F:0000: low byte the column (0-$1FF in the first word), the page byte +2 per tile row
+# --- WorldMap_UpdateSpeed (ctx4)
+7E:0000 1 speedLimit             in=WorldMap_UpdateSpeed note=speedLimitBack or speedLimitForward by moveDirection bit 2: speedDivisor is lowered toward it by 3
+# --- WorldMap_CalcFlatScale (ctx4)
+7E:0002 1 spinScaleQuarter       in=WorldMap_CalcFlatScale note=($3F - spin count) / 4 during the landing spin; the scale is 1.5 times it (+1)
+# --- WorldMap_RunAutoFlight (ctx4)
+7E:0000 2 headingSwaySign        in=WorldMap_RunAutoFlight note=$FFFF while autoFlightTimer bit 8 is set: the sine sway is subtracted from autoFlightHeading instead of added
+7E:0000 1 autoStepWholeY         in=WorldMap_AutoFlightStep note=high byte of autoFlightY + the fraction accumulator: the whole pixels of this frame's y step (low nibble used, sign from autoFlightSigns bit 6)
+7E:0000 1 altitudeEighth         in=C0:8284-C0:828C note=~(altitude + n) / 8: the horizon IRQ helper ($0F04) gets 1.5 times it + 8
+7E:0011 1 skyStepsLeft           in=WorldMap_DrawInitialView note=sky scroll steps still to run (64) to fill both sky layers
+7F:0000 $10000 worldTileRing     in=WorldMap_TryLand note=world map tiles unpacked in bank $7F, one byte per tile: $200 per row (column = x / 8), 128 rows (row = y / 8 mod 128), refilled by the row unpacker as the view moves
+7E:0001 1 turnStepCopy           in=WorldMap_Turn note=the turn step (Y) stored before WorldMap_ScrollSky on a right turn only; ScrollSky takes the step in Y; no reader found
+# --- flat world map lookup tables (scope=worldMap; Globe_BuildRowTables fills them, FlatMap_RenderBlockRow reads; ctx-a)
+7F:D800 $C1 flatMapBits012       scope=worldMap note=per source byte (0-$C0) its bits 0-2
+7F:D900 $C1 flatMapBits345       scope=worldMap note=per source byte its bits 3-5
+7F:DA00 $C1 flatMapBits67        scope=worldMap note=per source byte its bits 6-7, shifted right 2
+# --- flat map rendering: routine-local temporaries (ctx2-a)
+7E:0010 2 flatRowsUnpacked     in=FlatMap_RenderAll,FlatMap_RenderBlockRow,FlatMap_RenderTopRows note=world map rows unpacked so far (16 per block row; picks the bank-$7F row buffer and, minus flatRowVramBase, the VRAM address)
+7E:0012 1 flatBlockRowsLeft    in=FlatMap_RenderAll,FlatMap_RenderTopRows note=block rows still to render (starts at 30)
+7E:0014 2 flatRowVramBase      in=FlatMap_RenderAll,FlatMap_RenderBlockRow,FlatMap_RenderTopRows note=subtracted from flatRowsUnpacked after a block row: the difference * 64 is the VRAM address of the block row (16 in FlatMap_RenderAll, so rows 0-15 go to VRAM 0; $1F0 in FlatMap_RenderTopRows, so rows $1E0-$1FF go to the top first) (ctx4: was flatRowsPerBlock)
+7E:0000 1 flatBits012Sum       in=C0:AE96-C0:AF0E note=sum of the four samples' bit 0-2 fields (flatMapBits012)
+7E:0001 1 flatBits345Sum       in=C0:AE96-C0:AF2A note=sum of the four samples' bit 3-5 fields
+7E:0002 1 flatBits67Sum        in=C0:AE96-C0:AF2A note=sum of the four samples' bit 6-7 fields
+7E:0000 1 flatPixelColour      in=C0:AF0E-C0:AFA3 note=averaged colour of the 2x2 sample, rotated into the tile's bitplanes
+7E:0002 2 flatTileRowOffset    in=C0:AF2A-C0:AFA3 note=offset of the pixel's tile row in the bank-$7F tile buffer
+# --- globe / flat map screens: values that keep one meaning in the listed routines (ctx2-a)
+7E:0008 2 globeViewX           in=Globe_Show,Globe_DrawMap,Globe_HandleInput,FlatMap_Show,FlatMap_HandleInput note=x of the view centre in world map cells (flightX / 8, 0-$1FF)
+7E:000A 2 globeViewY           in=Globe_Show,Globe_DrawMap,Globe_HandleInput,FlatMap_Show,FlatMap_HandleInput note=y of the view centre in world map cells (flightY / 8)
+7E:000E 1 globeUploadPart      in=Globe_Show,Globe_Run,Globe_Nmi,Globe_NmiSetMatrix,Globe_DrawMap note=0 = idle; 1-3 = next part of the redrawn map Globe_Nmi uploads (Globe_DrawMap sets 1)
+7E:000E 1 flatNmiWait          in=FlatMap_Show,FlatMap_Run,FlatMap_Nmi,FlatMap_ClearVram,FlatMap_SaveVram,FlatMap_WaitNmi,FlatMap_ShowUpperHalf note=set by the main code, cleared by FlatMap_Nmi: wait for the next NMI
+7E:0015 1 flatLowerHalf        in=FlatMap_HandleInput,FlatMap_ShowUpperHalf,FlatMap_ShowLowerHalf note=0 = upper half of the flat map shown, 1 = lower half (sets BG1VOFS)
+7E:001E 1 globeRedrawing       in=Globe_Show,Globe_ClearMap,Globe_DrawMap,Globe_NmiSetMatrix,FlatMap_Show note=nonzero from Globe_ClearMap until Globe_DrawMap finishes; Globe_NmiSetMatrix waits meanwhile
+7E:001F 1 globeTurnPending     in=Globe_HandleInput,Globe_NmiSetMatrix note=set after a turn, cleared when Globe_NmiSetMatrix loads the new matrix: one turn step per matrix update
+# --- globe row tables: Globe_BuildRowTables writes, per screen row pair, the address of a column
+# table (from 7F:5100 on) and the row's half width; Globe_DrawMap reads them back (ctx2-a)
+7E:0005 1 globeRow             in=Globe_BuildRowTables note=row of the globe (0, 2 .. $7E; wraps negative to stop)
+7E:0007 1 globeRowHalfWidth    in=Globe_BuildRowTables note=half width of the row in cells: cos(arcsin(row)) / 4, at most $40
+7E:0008 2 globeColumnTablePtr  in=Globe_BuildRowTables note=bank-$7F address of the row's column table (2 bytes per column)
+7F:5000 $80 globeRowTables     in=Globe_BuildRowTables,Globe_DrawMap note=word per row: address of its column table
+7F:5080 $80 globeRowHalfWidths in=Globe_BuildRowTables,Globe_DrawMap note=word per row: its half width in cells
+7F:FE00 $200 globeRowCells     in=Globe_DrawMap note=the world map row WorldMap_UnpackRowAt unpacked (WMADD 7F:FE00)
+7E:0010 2 globeDrawRow         in=Globe_DrawMap note=signed screen row being drawn (-$80 .. $7E, step 2)
+7E:0000 2 globeDrawHalfWidth   in=Globe_DrawMap note=half width of that row (globeRowHalfWidths)
+7E:0002 2 globeDrawColumns     in=Globe_DrawMap note=address of the row's column table ((ptr),y)
+7E:0004 2 globeDrawWidth       in=Globe_DrawMap note=globeDrawHalfWidth * 2: end of the column table
+# --- FlatMap_ClearVram (audit)
+7E:0000 2 vramClearWord          in=FlatMap_ClearVram,C0:AD54-C0:ADE3 note=zero word used as the fixed DMA source (A1T7 = 00:0000, DMAP $09) that clears $1000 bytes of VRAM
+7E:1080 $30 globeColourHdma      in=Globe_InitPpu note=copy of Globe_ColourHdmaTable: the indirect HDMA table of channel 4 (Globe_ColourHdmaParams: DMAP $40, COLDATA, table $1080, bank 0); line counts with addresses in globeColourValues
+7E:1100 $100 globeRowScales      in=Globe_InitPpu note=128 words: Globe_RowScaleTable * 8, written mirrored (7E:117E down to 7E:1100, and 7E:1180 up to 7E:11FE); no static reader found
+7E:1200 $30 globeColourValues    in=Globe_InitPpu note=copy of Globe_ColourValues: the COLDATA bytes the channel 4 table points at
+# --- flat map rows (ctx4): FlatMap_RenderAll unpacks 16 world map rows through WMDATA to 7F:E000 + $200 * n
+7F:E000 $2000 flatRowBuffer      in=FlatMap_RenderAll,FlatMap_RenderBlockRow note=16 unpacked world map rows of $200 cells; FlatMap_RenderBlockRow averages 2x2 cells (+0, +1, +$200, +$201) into one flat map pixel
+# --- globe / flat map fades (ctx4)
+7E:000C 1 globeFadeCounter       in=Globe_Show,Globe_Run,Globe_Nmi,Globe_NmiFade note=fade step: 1-$3F counts up (fade in, INIDISP = counter / 4), negative counts up to 0 (fade out); 0 = no fade; Globe_Run waits for 0
+7E:000D 1 globeMapUploaded       in=Globe_Nmi,Globe_NmiSetMatrix,Globe_NmiUploadMap note=set to 1 by Globe_NmiUploadMap once a map upload has started; until then the NMI neither fades nor loads the matrix
+7E:000C 1 flatBrightness         in=FlatMap_Show,FlatMap_NmiFade note=INIDISP brightness of the flat map, stepped by 1 per NMI toward flatFadeTarget (0 at the start)
+7E:000D 1 flatFadeTarget         in=FlatMap_Show,FlatMap_NmiFade note=brightness the flat map fades to ($0F at the start)
+7E:000F 1 flatFadeEnable         in=FlatMap_Nmi,FlatMap_ClearVram note=and-ed with flatNmiWait: FlatMap_Nmi steps the fade only when the result is nonzero and positive; $FF after the VRAM clear
+7E:0012 2 globeDrawClearedWord in=Globe_DrawMap note=cleared (16-bit) at the start of Globe_DrawMap next to globeDrawRow; no reader found
+7E:0004 1 globeRowClearedByte in=Globe_BuildRowTables note=cleared by the 16-bit stz that zeroes globeRow; no reader found
+7E:0006 1 globeRowClearedByte2 in=Globe_BuildRowTables note=cleared once per row before the column loop; no reader found (globeRowHalfWidth is $07)
+# --- World_ExpandMode7Tiles (ctx3-a)
+7E:0000 3 m7PixelSource          in=World_ExpandMode7Tiles note=long pointer to the packed pixels (two 4-bit pixels a byte, bank $C6 from $0000); the page byte runs up to $20
+7E:0003 1 m7TileIndex            in=World_ExpandMode7Tiles note=tile being expanded (every 32 bytes): index of its colour offset in bgPaletteShadow
+7E:0004 1 m7TileColourBase       in=World_ExpandMode7Tiles note=colour offset of the tile (bgPaletteShadow byte), or-ed into each pixel written to VMDATAH
+7E:001E 1 partyFramesLeft        in=World_LoadPartySpriteTilesBody note=animation frames still to load for the three characters (4)
+# --- World_BuildOam / World_AddObjectSprites (ctx4, audit names adapted): the 8 entries of World_ObjectSpriteLists
+7E:0000 2 objectBearing          in=World_BuildOam,World_AddObjectSprites note=first word of the object's sprite list: its angle on the horizon, compared with flightHeading (difference wraps at $400; drawn within +-$80); bit 7 also selects 4 sprites instead of 3
+7E:0002 2 objSpriteX             in=World_AddObjectSprites note=screen x of the next sprite: $80 - 1.5 * (angle difference), then -16 or -12 for the first and +8 per sprite
+7E:0004 2 objSpritesLeft         in=World_AddObjectSprites note=sprites left to add (4 or 3)
+7E:0012 2 objectListOffset       in=World_BuildOam note=word offset of the object in World_ObjectSpriteLists (0-$E)
+7E:0002 1 bgTileBaseNibble       in=C1:FD78-C1:FD80 note=the BG tile base nibble (here the constant 0), placed in both halves of BG12NBA
+7E:0010 2 worldOamClearedWord    in=World_BuildOam note=cleared each frame by World_BuildOam before the object sprites; no reader found
+7E:0126 2 roamerPhase         scope=worldMap note=orbit phase of the roaming world-map sprite (WorldMap_OrbitRoamingSprite)
+7E:0128 2 roamerX             scope=worldMap note=world x of the roaming sprite (0-$FFF)
+7E:012A 2 roamerY             scope=worldMap note=world y of the roaming sprite
+7E:00C6 1 roamerDriftTimer    scope=worldMap note=frames of drift left; bits 6-7 give the drift direction (WorldMap_DrawRoamingSprite)
+7E:00C7 1 roamerDriftSeed     scope=worldMap note=adds $4B each time a drift starts; low 6 bits = next drift length
+7E:00CF 1 roamerContact       scope=worldMap note=frames Flammie has stayed over the roaming sprite low enough; $5C jumps to WorldMap_EnterFieldAtDestination with destination $0A
+# Roaming sprite on the world map: WorldMap_DrawRoamingSprite -> WorldMap_ProjectPoint (rotation by the
+# heading through WorldMap_RotateTermsA/B and Math_MultiplySigned, then the perspective divide) ->
+# Oam_AddPieceList. $00-$06 change meaning inside WorldMap_ProjectPoint, hence the ranges (ctx2-a).
+7E:000C 2 projPointX             in=WorldMap_DrawRoamingSprite,WorldMap_ProjectPoint,WorldMap_RotateTermsA,WorldMap_RotateTermsB note=world x of the point (roamerX); WorldMap_ProjectPoint replaces it with the x distance from Flammie, wrapped to +-$800
+7E:000E 2 projPointY             in=WorldMap_DrawRoamingSprite,WorldMap_ProjectPoint,WorldMap_RotateTermsA,WorldMap_RotateTermsB note=world y of the point, then the y distance from Flammie
+7E:000B 1 projPointHeight        in=WorldMap_DrawRoamingSprite,WorldMap_ProjectPoint note=height of the point ($D0), compared with flightAltitude
+7E:000A 1 projAboveFlag          in=WorldMap_ProjectPoint note=$FF when the point is higher than flightAltitude (the height difference was negated)
+7E:0008 1 projScreenX            in=WorldMap_DrawRoamingSprite,WorldMap_ProjectPoint,Oam_AddPieceList note=screen x of the projected point ($80 + lateral / distance)
+7E:0009 1 projDistance           in=C2:B38E-C2:B429 note=distance in front of Flammie / 2: the divisor of the perspective divide
+7E:0009 1 projScreenY            in=C2:B429-C2:B435,WorldMap_DrawRoamingSprite,Oam_AddPieceList note=screen y of the projected point (horizon + height difference / distance)
+7E:0000 2 projFlightX            in=C2:B287-C2:B2CD note=flightX & $FFF
+7E:0002 2 projFlightY            in=C2:B287-C2:B2CD note=flightY & $FFF
+7E:0002 2 projSine               in=C2:B2CD-C2:B2FA,C2:B30B-C2:B30D,C2:B322-C2:B324 note=sine of flightHeading from the quarter-wave table ($100 = 1)
+7E:0004 2 projCosine             in=C2:B2CD-C2:B2F7,C2:B307-C2:B309,C2:B31D-C2:B31F note=cosine of flightHeading
+7E:0000 2 projDxSin              in=C2:B2CD-C2:B39E,WorldMap_RotateTermsA note=x distance * sine
+7E:0004 2 projDySin              in=C2:B2F7-C2:B307,C2:B309-C2:B31D,C2:B31F-C2:B379,WorldMap_RotateTermsA note=y distance * sine
+7E:0002 2 projDxCos              in=C2:B2FA-C2:B30B,C2:B30D-C2:B322,C2:B324-C2:B341,C2:B343-C2:B34F,C2:B351-C2:B360,C2:B362-C2:B372,WorldMap_RotateTermsB note=x distance * cosine
+7E:0006 2 projDyCos              in=C2:B2CD-C2:B379,WorldMap_RotateTermsB note=y distance * cosine
+7E:0002 2 projLateral            in=C2:B341-C2:B343,C2:B34F-C2:B351,C2:B360-C2:B362,C2:B372-C2:B435 note=signed sideways distance of the point from the view axis (sum of two rotation terms by quadrant); bit 15 mirrors the screen x
+7E:0004 2 projDepth              in=C2:B379-C2:B435 note=signed distance along the view axis; negative = in front (visible between 8 and $200)
+7E:0000 2 projLateralHalf        in=C2:B39E-C2:B3A8 note=|projLateral| / 2; minus a quarter of itself it is the dividend for the screen x
+7E:0000 2 mulHighPartial         in=Math_MultiplySigned note=high byte of (low byte of X) * WRMPYA, added to (high byte of X) * WRMPYA
+7E:0002 1 pieceListLeft          in=Oam_AddPieceList,WorldMap_DrawRoamingSprite note=pieces still to add from the list (the list's first byte)
+# Flat map marker (FlatMap_GetMarkerPosition; hdr-i)
+7E:0000 1 flatMarkerX            in=FlatMap_GetMarkerPosition note=marker sprite x: globe view x / 2 - 16 (first roamerX / 16 for the roaming sprite)
+7E:0001 1 flatMarkerY            in=FlatMap_GetMarkerPosition note=marker sprite y: globe view y / 2 - 16 - flatMarkerHalfShift
+7E:0002 1 flatMarkerHalfShift    in=FlatMap_GetMarkerPosition note=$20 when the lower half of the flat map is shown (flatLowerHalf non-zero), else 0
+7E:0003 1 roamerPieceZero        in=WorldMap_DrawRoamingSprite note=cleared before the first Oam_AddPieceList call; no reader found (Oam_AddPieceList reads only pieceListLeft)
+7E:0004 1 roamerPieceCountCopy   in=WorldMap_DrawRoamingSprite note=the piece count stored with pieceListLeft; no reader found

@@ -1,6 +1,6 @@
 # Window and menu screen tables (bank `C7`)
 
-Own analysis of the window engine (`ui_1`, bank `C0`) and the menu screens (`ui_2`, bank `C7`).
+Own analysis of the window engine (`menu`, bank `C0`) and the menu screens (`menu`, bank `C7`).
 Codec: the misc codec, part `tools/formats/misc/menus.py`, asset `assets/misc/menus_v2.txt`
 (data5). Two ranges: `C7:7129-7312` (490 bytes) and `C7:74EA-784B` (866 bytes). The text
 tables in between (`C7:7313-74E9` `menu_labels`, `C7:784C-7BB6` `status_text`) belong to the
@@ -87,7 +87,7 @@ Lists, blocks and records are written under labels and the record words refer to
 (`p` kind), so lists can grow or shrink as long as the range keeps its size (the misc codec
 rejects data that runs past a range). The code still loads several of these addresses as
 immediates (`ldy #$7703`, `ldy #$75D2`, `adc #$780A`, the `ldy #.loword(data_C776AF)` family);
-those must become label expressions in the `ui_1` / `ui_2` operand files before the tables can
+those must become label expressions in the `menu` / `menu` operand files before the tables can
 move.
 
 ## Edit tests (data5)

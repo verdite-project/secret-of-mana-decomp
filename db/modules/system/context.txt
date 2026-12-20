@@ -1,0 +1,22 @@
+# Register context of menu. Format: docs/database.md.
+# The window engine runs with DB = $7E and D = 0: Dialogue_Update sets both before it
+# dispatches (C0:0165-01CF), Menu_RunScreen sets D = 0 (C0:1DA4) and DB = $7E through
+# Menu_InitScreen (C0:2820). Narrower ranges below are where the code switches DB.
+C0:0080-C0:3297 DB=$7E D=$0000
+# system register context. The field and world map code runs with D = $0000: the
+# world map entry (C0:800C) and both NMI handlers set it (tcd with 0), and the world map
+# main loop is entered from the field frame. WorldMap_UnpackRow sets D = $0B00 for the
+# RAM unpacker and restores 0.
+C0:800C-C0:8B09 D=$0000 scope=worldMap
+C0:8B09-C0:8C78 D=$0000
+C0:939F-C0:9550 D=$0000
+# Joy_RemapButtons keeps the high byte of the pad word in $02 and the swap mask in $03 (ctx-a).
+C0:9476-C0:951C scope=joyRemap
+# Unreferenced stale copies of the AI flow helpers (C1:0085-00F0, review-c): byte-for-byte the
+# shape of the live helpers at C1:0100-0197, which run with Y = the actor record (tyx copies it).
+C1:0085-C1:00F9 Y=Actor
+C1:00A4-C1:00A7 X=Actor
+C1:4C30-C1:4C8A X=ptr
+C1:4CC0-C1:4CE5 X=ptr
+C1:4D0F-C1:4D44 X=ptr
+C1:FFB5-C1:FFB7 scope=+worldMap

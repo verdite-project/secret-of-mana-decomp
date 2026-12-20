@@ -1,0 +1,32 @@
+# Constants of ai (name-f). Format: docs/database.md.
+
+# Distance classes returned by Ai_GetDistanceClass (squared distance thresholds 16*16 ...
+# 96*96). The AI scripts test one class (d==N), a class or nearer (d<=N), bit 4 (d>=10:
+# WITHIN_96 or FAR) or a signed compare below $20 (everything nearer than FAR).
+AI_DIST_WITHIN_16   $01 AiDistance
+AI_DIST_WITHIN_32   $02 AiDistance
+AI_DIST_WITHIN_48   $04 AiDistance
+AI_DIST_WITHIN_64   $08 AiDistance   # also returned when an axis difference is 256 or more
+AI_DIST_WITHIN_96   $10 AiDistance
+AI_DIST_FAR         $30 AiDistance
+
+# Direction bits of Ai_GetDirection / Ai_FacingToDirection and of the direction argument of
+# AI_ACTION_MOVE (screen directions, y grows downwards).
+AI_DIR_RIGHT        $01 AiDirection
+AI_DIR_LEFT         $02 AiDirection
+AI_DIR_DOWN         $04 AiDirection
+AI_DIR_UP           $08 AiDirection
+
+# Actor::aiAction values whose effect is shown by Ai_RunAndApplyAction (C1:D942). The
+# other values the scripts set (3, 6, 7, $40, $43, $82) keep their numbers.
+AI_ACTION_STOP        $01 AiAction   # zeroes the speeds of a moving actor
+AI_ACTION_ATTACK      $02 AiAction   # set after attackLevel; jml C0:B287
+AI_ACTION_DEACTIVATE  $04 AiAction   # clears byte 0 of the record
+AI_ACTION_CAST        $44 AiAction   # spellId / spellTargets set, Spell_BeginCast called by the AI
+AI_ACTION_CHANGE_TYPE $81 AiAction   # aiActionArgs+1 becomes typeId, type record reloaded
+AI_ACTION_SOUND       $C0 AiAction   # aiActionArgs = soundCommand, soundOperands (pan)
+AI_ACTION_MOVE        $C1 AiAction   # aiActionArgs = direction bits, two parameters
+
+# AI: type ids of the three characters (Ai_Start / Ai_RecalculateCharacterStats test
+# typeId - $80 < 3)
+AI_TYPE_FIRST_CHARACTER $80 AiType

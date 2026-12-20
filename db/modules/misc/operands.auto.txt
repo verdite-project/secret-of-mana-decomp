@@ -1,6 +1,0 @@
-# Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
-# A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
-C9:FDA0 ^TitleFont_Lz  # ptrarg bank of the call at C9:FDA8
-C9:FDA2 .loword(TitleFont_Lz)  # ptrarg X of the call at C9:FDA8
-CC:0920 ^TitleFont_Lz  # ptrarg bank of the call at CC:0928
-CC:0922 .loword(TitleFont_Lz)  # ptrarg X of the call at CC:0928

@@ -1,0 +1,88 @@
+7E:19FE 1 menuCharacter           note=character 0-2 the menu screen shows
+7E:9000 $800 menuTilemap          scope=menu note=BG2 tilemap of the menu screen, uploaded to VRAM $5800
+7E:9C00 $220 menuOam              scope=menu note=OAM copy of the menu screen
+7E:A136 1 actionGridCell          scope=menu note=cursor cell 0-15 of the 4x4 action grid
+7E:A159 1 menuSpriteX             note=pixel x of a menu sprite; the word menuSpriteX (x, then menuSpriteY) is read by NameEntry_DrawCursor and Status_PutSprite16x16: naming cursor x ($13-$DB, steps of 8), status flag sprites, action-grid level cursor ($E3)
+7E:A159 1 menuSpriteRow           in=C7:5EEB-C7:5F4A,ActionGrid_PlaceCharacterSprite,Menu_PutSprite16x16,Menu_PutSprite8x8,LevelsPage_InitSprites,LevelsPage_NextIconPosition,LevelsPage_PutIcon note=row (8-pixel units, OAM y = row * 8) of the 8x8-cell sprite helpers Menu_PutSprite8x8 and its callers
+7E:A159 1 windowSliderY           in=WindowEdit_PlaceSliders note=OAM y of the next window-colour slider sprite ($20, $30, $40)
+7E:A194 2 uiDmaSource
+7E:A1CC 1 nameLength              note=characters entered on the naming screen
+7E:A1D7 2 controllerEditPick      scope=menu note=button picked (0 Y, 1 X, 2 B, 3 A) and the one picked before (4 = none)
+7E:A1E0 32 menuFrameList          scope=menu note=position and size of each recorded frame (4 bytes each)
+7E:A200 1 menuItemCount           scope=menu
+7E:A201 1 menuPollTimer           scope=menu note=buttons are dispatched when it reaches 4
+7E:A202 1 menuState               note=MENU_STATE_*
+7E:A203 6 menuPreviousPads        note=joypadHeld at the previous dispatch
+7E:A209 1 menuButtonIndex         note=button being dispatched (0 A ... 11 Right)
+7E:A20A 1 menuFlags               note=bit0 leave the state, bit1 upload tilemap, bit2 upload OAM and colour, bit6 item cursor shown, bit7 screen being set up
+7E:A20B 1 menuScroll              note=background scroll position (Menu_Nmi)
+7E:A20D 2 menuLayoutPtr           note=C7 layout record of the state (C7:780A + 6 * state)
+7E:A20F 1 menuHelpText            note=index into Menu_HelpTextPointers, $FF = none
+7E:A210 1 menuNextState           note=$FF = leave the screen
+7E:A211 1 menuCursor
+7E:A21B 4 menuSavedNmiVector      scope=menu
+7E:A21F 1 menuSavedCharacter
+7E:A220 1 menuCharacterController
+7E:A22B 1 menuArgument            note=X passed to Menu_RunScreen (character to name)
+# --- ctx-c: work variables of the window, text and menu code. The generic uiTemp* names are
+# --- reused with a different meaning per routine (like uiScratch); see the notes.
+7E:A171 2 uiTemp                  note=word temporary: fill byte (SpriteWindow), Actor field offset (Menu_GetCharacterFieldIndex), save slot offset (Save_GetSaved*), counts
+7E:A178 2 uiTemp2                 note=word temporary: row counter, saved menuCursor (Save_UpdateCounters), OAM high-table pointer (LevelsPage_*)
+7E:A198 1 uiTemp4                 note=byte temporary: attribute ORed into Menu_DrawTileBlock tiles, bit accumulator of Ui_ReverseBits, tries left in ControllerEdit_FindConfig
+7E:A1A2 2 uiTemp6                 note=word temporary: bottom tile of the picked character (NameEntry_*), SwapMasks index (ControllerEdit_FindConfig)
+7E:A217 2 labelTextPos            note=tile offset of the label or help-text line being drawn (Menu_DrawLabelText, Menu_DrawHelpText)
+7E:A15A 1 menuSpriteY             note=pixel y of a menu sprite, the high byte of the word menuSpriteX (naming cursor, status flag sprites, action-grid level cursor)
+7E:A15A 1 menuSpriteColumn        in=C7:5EEB-C7:5F4A,ActionGrid_PlaceCharacterSprite,Menu_PutSprite16x16,Menu_PutSprite8x8,LevelsPage_InitSprites,LevelsPage_NextIconPosition,LevelsPage_PutIcon note=column (8-pixel units, OAM x = column * 8) of the 8x8-cell sprite helpers Menu_PutSprite8x8 and its callers
+7E:A15A 1 shownSkillNibble        in=WeaponLevels_PutLevel,ActionGrid_Init note=value of the last nibble Menu_PutSkillNibble appended as a digit; ActionGrid_Init reads it as the weapon level left by ActionGrid_DrawLevelBar
+7E:A177 1 uiLoopCount3            note=third loop counter: character 0-2 of the save list (SaveConfirm_*, Save_GetSaved*), value counter in Status_DrawAttributes
+7E:A19F 1 menuBlinkTimer          scope=menu note=frames to the next sprite blink of the action grid (10)
+7E:A15B 1 levelsIconCount         scope=menu note=icons placed so far on the levels page (LevelsPage_PutIcon)
+7E:A184 1 levelsIconIndex         scope=menu note=icon number passed to the divide in LevelsPage_PutIcon
+7E:A185 1 levelsIconStep          scope=menu note=position step of LevelsPage_NextIconPosition (bit 0 picks the column)
+7E:A17A 1 savedWeaponCursor       scope=menu note=menuCursor of the weapon-levels page, kept while the magic-levels page shows (Menu_PageTo*Levels)
+7E:A17B 1 savedMagicCursor        scope=menu note=menuCursor of the magic-levels page, kept while the weapon-levels page shows; 0 from Menu_InitScreen
+7E:A16E 1 statusLevelShown        scope=menuText note=level + 1 printed by Status_PutLevel, compared with 99 by Status_PutExpToNext
+7E:A1E0 $12 statusValues          scope=menuText note=attribute values as words, filled by Status_Copy* for Status_DrawAttributes
+7E:A146 4 goldBcd                 note=packed-decimal gold amount built by Gold_ToDecimal (shift-and-add), least significant byte first
+7E:9C00 4 controllerOrderWork     scope=controllerEdit note=button order 0-3 built by ControllerEdit_BuildOrder (indexed 1-4)
+7E:A17A 2 summaryField            scope=menuText note=index (2 per field) of the save-summary field being built (SaveConfirm_DrawSummary)
+7E:A1CB 1 uiOrBits                note=byte ORed into a value: tile palette bits (Menu_SetItemPalette, $18 = highlight), option mask (ControllerEdit_FindConfig), high nibble (Save_WritePackedFlags)
+7E:A171 1 tileStripsLeft          in=Menu_LoadGraphics note=strips left in the current band of 8
+7E:A171 1 paletteSetsLeft         in=Menu_LoadPalette note=colour sets left to copy (10)
+7E:A171 1 widenBytesLeft          in=Menu_WidenTiles note=bytes left in the current tile (16)
+7E:A171 1 frameTilesLeft          in=Menu_CopyFrameTiles note=tiles left to copy ($1C)
+7E:A198 1 menuBlockAttr           in=Menu_DrawScreen,Menu_WidgetBlockWithAttr,Menu_DrawTileBlock note=attribute byte ORed into every tile of a Menu_DrawTileBlock block; 0 except for widget 2
+7E:A1C7 2 menuWidgetTileBase      in=Menu_RedrawLayout,Menu_DrawLayoutTiles,Menu_FillFrameInterior note=tile word of the next frame-interior tile (attribute $20 in the high byte), set after the layout tiles
+7E:A1A0 2 helpLineCount           in=Menu_DrawHelpText note=help lines drawn; its parity picks the next line position
+7E:A173 2 labelTextWidth          in=Menu_DrawLabelText note=textColumn of the row just built; labelTextPos moves on by twice this
+7E:A171 1 gridCellsLeft           in=Menu_WidgetCheckerGrid note=cells left in the current row (4)
+7E:A178 1 gridRowsLeft            in=Menu_WidgetCheckerGrid note=cell rows left (4)
+7E:A173 1 blockWidth              in=Menu_DrawTileBlock note=tile columns of the block (first byte of the block)
+7E:A174 1 blockHeight             in=Menu_DrawTileBlock note=tile rows of the block (second byte)
+7E:A171 1 blockColumnsLeft        in=Menu_DrawTileBlock note=columns left in the current row
+7E:A173 2 previewVramAddr         in=Menu_UploadPreviewTilemap note=VRAM address of the next preview row ($58C1, +$20 per row)
+7E:A173 1 targetCharMask          in=Menu_FindCharacterController note=bit of menuCharacter (1, 2 or 4) looked for in controllerCharMask
+7E:A171 1 nameCheckResult         in=NameEntry_Finish note=result left by NameEntry_CheckDuplicate; 0 = name rejected
+# --- menu screens (scope menu)
+7E:A162 1 fileListSlot           scope=menu note=save slot 0-3 being drawn by the file-screen list / save confirmation (windowKind outside the menus)
+7E:A215 1 saveSlotStatus         note=2 bits per save slot (slot 0 in bits 0-1): bit 0 primary copy bad, bit 1 backup copy bad (Save_CheckAllSlots)
+7E:A216 1 saveSlotBits           note=saveSlotStatus shifted right by 2 * slot (bits 0-1 = the slot in hand)
+7E:A222 1 windowStyleBackup      note=windowStyle when the window-edit screen opened
+7E:A223 8 windowPatternsBackup   note=windowPatterns when the window-edit screen opened
+7E:A22D 2 windowPreviewColour    note=colour word of the selected window style, for the preview
+7E:A257 3 actionGridCells        note=action-grid cell 0-15 chosen for each character; saved in the save slot
+# --- scoped
+7E:9C00 $100 menuTextBuffer      scope=menuText note=text built for MenuText_Render (menu text codes, $7F ends a row, $00 ends the text)
+7E:A136 7 menuDigits             scope=menuText note=decimal digits 0-9 of a number, most significant first (Gold_ToDecimal)
+7E:A136 16 windowColoursBackup   scope=windowEdit note=windowColours when the window-edit screen opened
+7E:A1D1 3 editColourRgb          scope=windowEdit note=red, green, blue (0-31) of the edited window colour
+7E:9C00 12 controllerButtonOrder scope=controllerEdit note=button picture (0-3) shown at each of the 4 positions; +4 = copy before the edit, +8 = second copy
+# review-b: the controller and window-edit screens keep two copies of controllerConfig in the bytes of
+# textNameCopy (Menu_BackupControllerConfig); used through operand overrides (the routines are not all
+# inside the controllerEdit context ranges).
+7E:A22F 3 controllerConfigEdit   scope=controllerEdit note=working copy of controllerConfig while the menu runs (option bits only, Menu_BackupControllerConfig); ControllerEdit_* edit it
+7E:A237 3 controllerConfigSaved  scope=controllerEdit note=controllerConfig as it was when the menu opened; Menu_RevertControllerConfig puts it back
+# sweep: routine-local names for the generic ui temporaries (ctx-c proposal), where the use is one thing
+7E:A177 1 savedCharIndex          in=SaveConfirm_Init,SaveConfirm_PutCharacterLine,MenuText_PutSavedName,MenuText_PutSavedMpLine,FileMenu_DrawSlotList,FileMenu_PutLevelMark,Save_GetSavedLevel,Save_GetSavedHp,Save_GetSavedHpMax,Save_GetSavedMp,Save_GetSavedMpMax note=saved character 0-2 of the slot fileListSlot (Save_GetSaved* index SaveSlot::actorHead0-2 with it)
+7E:A1A0 2 pickedCharTopTile       in=NameEntry_GetCharUnderCursor,NameEntry_ErasePickedChar,NameEntry_PutPickedChar note=upper tile word of the character under the naming cursor, written to menuTilemap by NameEntry_PutPickedChar
+7E:A1A2 2 pickedCharBottomTile    in=NameEntry_GetCharUnderCursor,NameEntry_ErasePickedChar,NameEntry_PutPickedChar note=lower tile word (menuTilemap + 64)

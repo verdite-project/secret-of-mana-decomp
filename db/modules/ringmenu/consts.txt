@@ -1,0 +1,19 @@
+# Constants of the ring menu and shops (name-g).
+RING_ITEMS            0   Ring
+RING_MAGIC            1   Ring
+RING_SETTINGS         2   Ring
+RING_WEAPONS          3   Ring
+RING_HEAD             4   Ring
+RING_BODY             5   Ring
+RING_ACCESSORY        6   Ring
+RING_STATE_IDLE       0   RingState
+RING_STATE_GROW       1   RingState
+RING_STATE_FLY_OUT    2   RingState
+RING_STATE_FLY_IN     3   RingState
+RING_STATE_SHRINK     4   RingState
+RING_STATE_ENTER      5   RingState
+RING_STATE_EXIT       6   RingState
+SHOP_MODE_FIELD       0   ShopMode
+SHOP_MODE_BUY         1   ShopMode
+SHOP_MODE_SELL        2   ShopMode
+SHOP_MODE_FORGE       3   ShopMode

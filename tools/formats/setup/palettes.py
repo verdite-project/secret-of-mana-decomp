@@ -1,4 +1,4 @@
-"""Graphics sets, palette rows and graphics entries of the set-up object engine (object_1).
+"""Graphics sets, palette rows and graphics entries of the set-up object engine (object).
 
 Readers (docs/formats/setup-sprites.md, "Graphics and palettes"):
     Setup_UnpackSetListToRam C2:2476  set n: D0:BAC0[n] * 4 -> list at D0:BADF (bytes to $FF);
@@ -109,7 +109,7 @@ def extract(rom):
     by = {r[0]: r for r in RANGES}
     out = {}
     for fname, starts in FILES:
-        L = ["; Set-up object graphics sets, palette rows and graphics entries (object_1).",
+        L = ["; Set-up object graphics sets, palette rows and graphics entries (object).",
              "; Colours are SNES words (0bbbbbgggggrrrrr).  Format: docs/formats/setup-sprites.md"]
         for st in starts:
             s, e, _, _, _, kind = by[st]

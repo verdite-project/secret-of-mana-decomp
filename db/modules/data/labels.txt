@@ -2,7 +2,5 @@
 D0:BB24 table   SetupGfx_PaletteAddrs
 D8:FF16 data    RingMenu_DiscardEntryWord
 C8:0600 table   TileAnim2_FramePtrs
-C9:FFE1 table   CreditsDup_StepHandlers
-C9:FFEF table   CreditsDup_CharHandlers
 CC:0B61 table   Credits_StepHandlers
 CC:0B6F table   Credits_CharHandlers

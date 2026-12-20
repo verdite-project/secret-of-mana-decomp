@@ -1,0 +1,3 @@
+# C0:7EDF-8000: unreachable leftovers after Shop_ShowMessage (byte copies of the tails of
+# Shop_RemoveSoldItem and RingMenu_RequestTextRedraw with stray bytes between); nothing jumps in.
+notcode C0:7EDF-C0:8000

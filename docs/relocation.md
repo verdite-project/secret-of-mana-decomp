@@ -259,7 +259,7 @@ symbol). That changes bytes, so it is a stage-3 decision.
 - **`Gfx_EffectDigitTiles` (D1:F118).** The expanders C1:C5D1/C731/C8A9 read 50 tiles of 24
   bytes from D1:F100. Tile 0 begins on the last byte of the animation scripts (`$FF` at D1:F100);
   tiles 1-49 are `Gfx_EffectDigitTiles`. The base (C1:85FF/8602) is written as
-  `Gfx_EffectDigitTiles-24` (engine_4 operand override), so it follows the tiles, and
+  `Gfx_EffectDigitTiles-24` (magic operand override), so it follows the tiles, and
   `unit D1:F101-D1:F5B0` keeps the gap and the tiles in one piece (no padding inside, a size
   change there is refused). A `--mod` edit of the animation scripts moves the tiles with them.
   Still true: tile 0's first byte is the scripts' last byte, so an edit must keep it `$FF`, and

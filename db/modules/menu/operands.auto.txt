@@ -1,0 +1,25 @@
+# Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
+# A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+C0:1FA6 .loword(Gfx_MenuBgTiles)  # ptrarg $A194 of the call at C0:1FAE
+C0:1FB7 .loword(Pal_Menu)  # ptrarg $A194 of the call at C0:1FC3
+C0:2630 .loword(Menu_AttrBlock)  # xptr Y holds the address, used as the index of C0:272B
+C0:2648 .loword(Menu_ControllerBlock)  # xptr Y holds the address, used as the index of C0:272B
+C0:2664 .loword(Menu_ControllerModeBlock)  # xptr Y holds the address, used as the index of C0:272B
+C0:2673 .loword(Menu_TileBlocks)  # xptr Y holds the address, used as the index of C0:272B
+C0:2681 .loword(Menu_MagicLevelsBlock)  # xptr Y holds the address, used as the index of C0:272B
+C0:268F .loword(Menu_WeaponLevelsBlock)  # xptr Y holds the address, used as the index of C0:272B
+C0:269D .loword(Menu_OptionPictureBlock)  # xptr Y holds the address, used as the index of C0:272B
+C0:26AB .loword(Menu_SliderTrackBlock)  # xptr Y holds the address, used as the index of C0:272B
+C0:2890 .loword(Menu_Nmi)  # jml stub: address of the JML built at $0100
+C0:2899 ^Menu_Nmi  # jml stub: bank of the JML built at $0100
+C0:28D0 .loword(Menu_LayoutRecords)  # xcell stored to $A20D, which indexes C0:2241
+C7:5E04 .loword(Gfx_ObjTiles_ShadowX1)  # ptrarg $A194 of the call at C7:5E12
+C7:5E10 ^Gfx_ObjTiles_ShadowX1  # ptrarg bank of the call at C7:5E12
+C7:5E16 .loword(Gfx_ObjTiles_ShadowX2)  # ptrarg $A194 of the call at C7:5E1E
+C7:5E1C ^Gfx_ObjTiles_ShadowX2  # ptrarg bank of the call at C7:5E1E
+C7:5E22 .loword(Gfx_ObjTiles_ShadowX3)  # ptrarg $A194 of the call at C7:5E2A
+C7:5E28 ^Gfx_ObjTiles_ShadowX3  # ptrarg bank of the call at C7:5E2A
+C7:5E3B .loword(Pal_MenuCharacters+128)  # ptrarg $A194 of the call at C7:5E43
+C7:5E41 ^(Pal_MenuCharacters+128)  # ptrarg bank of the call at C7:5E43
+C7:5F39 .loword(Menu_SpriteTiles)  # ptrimm, seeds.txt:163
+C7:6E1F .loword(Menu_ControllerWidgets+1)  # ptrimm, seeds.txt:265

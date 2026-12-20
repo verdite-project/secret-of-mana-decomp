@@ -1,0 +1,30 @@
+# object trace overrides (name-m). Run addresses = canonical here (C2:0000-7FFF runs in bank C2).
+
+# SetupObj_UpdateAll calls SetupObj_CallHandler (C2:0F83), which ends in JMP ($0276) to the
+# object's updateHandler; the handlers return to C2:0E21 with RTS (M = X = 16 bits; the
+# coverage run executed C2:0E21-0E31 1,972 times with m/x 16 at 0E21). Tier 2 only so that
+# the code it reaches in other modules keeps its tier (a t1 seed promotes C1:8003-8006,
+# C1:CB12-CB38 and C2:3963-396D to tier 1; the coordinator may make it t1 with a full retrace).
+seed C2:0E21 m16 x16 t2 entry
+
+# C2:1EE9-1EEA is a 2-byte table ($10, $20: piece size by the size bit), read by
+# lda f:$C21EE9,x at C2:1E94 (coverage: the only reader of these bytes), not code.
+notcode C2:1EE9-C2:1EEB
+# object trace overrides (name-n). Run addresses = canonical here (C2:0000-7FFF runs in bank C2).
+
+# Math_MultiplySigned8: unreferenced, but clean code between Math_Multiply32 and Math_MultiplySigned16
+# (sep #$20, sign handling, jsr Math_Multiply8 at 2B85, bpl over the 8-byte negation to the rts).
+seed C2:2B68 m16 x16 t2
+
+# ScriptedObj_TestActionDone (C2:362D) and op $10 (C2:390F) call routines through JMP ($0230) /
+# JMP ($0233) with JSR; the routines return with RTS (coverage: C2:3635 and C2:3919 follow
+# them). The tracer stopped after those JSRs, leaving the rest as bytes.
+seed C2:3635 m16 x16 t2 entry
+seed C2:3660 m16 x16 t2 entry
+seed C2:3919 m16 x16 t2 entry
+
+# C2:3C70-3C77 is the 8-byte pixel mask table of SetupBurst_PlotParticle (lda f:$C23C70,x, x = 0-7);
+# C2:3C78 is the handler SetupObj_StartDeathEffects allocates (ldx #$3C78 at C2:3AC8):
+# lda state / jmp (table,x) with its 2-entry table at C2:3C80.
+notcode C2:3C70-C2:3C78
+seed C2:3C78 m16 x16 t2

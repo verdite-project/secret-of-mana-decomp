@@ -1,0 +1,77 @@
+# combat operand overrides (name-c): Actor fields through the actors table, message text
+# offsets. Generated from the field list in db/global/structs.txt.
+C0:38F2 .loword(battleMessages)
+C0:39E4 GOLD_SUBTRACT
+C0:3DDF COMBAT_FLAG_WATCH_POSITION
+C0:3E2B $FF ^ COMBAT_FLAG_WATCH_POSITION
+C0:3E64 COMBAT_FLAG_WATCH_POSITION
+C0:3FE1 WEAPON_MANA_SWORD
+C0:3FE8 WEAPON_MANA_SWORD
+C0:404D HP_CHANGE_HP_GAINED
+C0:40D8 HP_CHANGE_HP_LOST
+C0:4116 HP_CHANGE_MP_GAINED
+C0:4150 HP_CHANGE_MP_LOST
+C0:4238 STATUS_DEAD
+C0:42AB COMBAT_FLAG_CHEST
+C0:4592 REFRESH_STATS
+C0:4813 ACTOR_KIND_SHADOW_X
+C0:4829 ACTOR_KIND_BOSS
+C0:4836 ACTOR_KIND_ORB_OR_CHEST
+C0:483B STATUS_FROZEN
+C0:484B ACTOR_KIND_CHARACTER
+C0:485A ACTOR_KIND_NONCOMBAT
+C0:4D33 REFRESH_STATS
+C0:4DAE REFRESH_TYPE | REFRESH_STATUS | REFRESH_STATS
+C0:5194 HP_CHANGE_HP_LOST
+C0:541E COMBAT_FLAG_BARRIER
+C0:55B2 .hibyte(STATUS_MOOGLE)
+C0:55BD .hibyte(STATUS_MOOGLE)
+C0:55CA .hibyte(STATUS_PYGMY)
+C0:55D5 .hibyte(STATUS_PYGMY)
+C0:55E1 .hibyte(STATUS_BARREL)
+C0:5738 REFRESH_TYPE | REFRESH_STATUS | REFRESH_STATS
+C0:5862 .loword(battleMessageText)
+C0:58B2 .loword(Text_BattleMessages+$477)
+C0:58C0 .loword(Text_BattleMessages+$488)
+C0:58D4 .loword(Text_BattleMessages+$429)
+C0:58EA .loword(Text_BattleMessages+$435)
+C0:5900 .loword(Text_BattleMessages+$45B)
+C0:5989 .loword(Text_BattleMessages+$438)
+C0:5996 .loword(Text_BattleMessages+$44C)
+C0:59AD .loword(Text_BattleMessages+$421)
+C0:59DB .loword(Text_BattleMessages+$425)
+C0:5A08 .loword(Text_BattleMessages+$467)
+C0:5A30 .loword(Text_BattleMessages+$46C)
+C0:5B0F .loword(Text_BattleMessages+$3E6)
+C0:5B28 .loword(Text_BattleMessages+$3EB)
+C0:5B37 .loword(Text_BattleMessages+$3F8)
+C0:5B48 .loword(Text_BattleMessages+$3FA)
+C0:5B6B .loword(Text_BattleMessages+$3EB)
+C0:5B7D .loword(Text_BattleMessages+$40E)
+C0:5B98 .loword(Text_BattleMessages+$3EB)
+C0:5BB9 .loword(Text_BattleMessages+$4A5)
+C0:5BC3 .loword(Text_BattleMessages+$498)
+C0:5BEA .loword(BattleMsg_OpenWindowCode)
+C0:5BF8 .loword(BattleMsg_CloseWindowCode)
+C0:5C72 .loword(BattleMsg_PowersOfTen)
+C0:5754 .loword(characterNames)   # review-b: Party_InitNewGame fills the saved block from CC00
+# ctx-c: Combat_InitWorkArea clears $0380-$03FF in four interleaved strides, then the message queue
+C0:38E4 combatEvents+$20
+C0:38E7 combatEvents+$40
+C0:38EA combatEvents+$60
+C0:38F8 $0000
+C0:3938 $0000
+C0:394B $0000
+C0:5D57 .loword(battleMessages)
+C0:5D60 $0000
+C0:5870 $0000
+C0:575C $0000
+C0:5768 $0000
+# combat operand overrides (name-c): Actor fields through the actors table, message text
+# offsets. Generated from the field list in db/global/structs.txt.
+C8:E2BA .hibyte(STATUS_POISONED)
+C8:E2C2 STATUS_PETRIFIED
+C8:E345 REFRESH_STATUS
+C8:E367 STATUS_DEAD
+C8:E378 STATUS_DEAD
+C8:E59D REFRESH_TYPE

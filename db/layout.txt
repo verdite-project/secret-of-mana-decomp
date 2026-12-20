@@ -1,0 +1,307 @@
+# Source layout: which file of src/ holds which part of the ROM (docs/database.md, "The layout").
+#
+#   <start>  <module>  <file under src/>  [extra db/modules.txt options]
+#
+# A file runs from its start to the next line's start. tools/dis/relayout.py combines this list
+# with db/modules.txt (which keeps the memory-area options: run=, image=, fixed) and moves the
+# database to match. The module is the directory under db/modules/; it is the same as the
+# directory of the file (one module per src/ directory; object/bosses/ is module `bosses`).
+# Files start at routine or table boundaries; a `fixed` line of db/modules.txt must start a file.
+
+# Module descriptions (docs/layout.md, docs/modules/<module>.md): module <name> <text>
+module system    Reset, interrupt vectors and header, joypad and multitap, screen fades and restore, the far-call tables of banks C0 and C1, the LZ decompressor.
+module text      The dialogue window engine: control codes, text printing and glyphs, window open/close animations, sprite windows, choices.
+module menu      The full-screen menus: menu driver and drawing (bank C0) and the screens themselves (bank C7: naming, file and save, SRAM, window edit, status, action grid, controller edit).
+module combat    Combat state of actors: status timers, damage, experience and stats, reactions, item effects and item use, battle messages, treasure chests, status application.
+module ringmenu  The ring menu: rings and their entries, selection, equipment and inventory, icons, the target cursor, disabled entries.
+module shop      Buying, selling and the forge.
+module worldmap  The world map: Flammie flight, mode 7 view, its NMI, shadow and sprites, the globe and flat maps and their markers, HDMA, roaming sprites, world-map graphics and OAM.
+module field     The field (map) mode: main loop, pad input, doors, NMI/IRQ, map scrolling and pieces, trigger tiles, camera, spawning, tilesets, tile animation, collision, HUD, layer scroll and display settings, palette animation, screen effects, opening menus from the field.
+module party     The party: controllers and character switching, per-frame update, following the leader, entering a map, contacts with objects and map tiles, status resets, dashing.
+module actor     Actors (records of 7E:E000): movement, drawing and OAM, animation and animation scripts, weapon pieces, sprite tile streaming, frame tiles and tile expansion, palette cycles, piece morphs, swing arcs, weapon trails.
+module ai        The AI script interpreter and its opcode handlers, and the routine that carries out an AI action.
+module event     The event script interpreter and its opcodes.
+module magic     Spells: the effect system (number pop-ups, effect tiles), missiles, casting and spell application.
+module fx        The Fx engine of bank C1 (DMA queue, heap, sprites, palettes, register writes) and the code of each spell effect in banks D3 and DC.
+module object    The set-up object engine of bank C2: frame, hit boxes, records, behaviour, animation and set-up scripts, sprites and cells, palette tasks, maths, scripted objects and action scripts, projectiles, their data.
+module bosses    The boss handlers of the set-up object engine, one file per boss (src/object/bosses/).
+module cutscene  The mode 7 scene and the staff roll.
+module sound     The 65816 side of the sound driver (sound/spc/ is the hand-maintained SPC700 driver, not generated).
+module data      Banks and ranges that hold only data: almost all of it is rebuilt by the codecs (db/assets/*.txt) and appears as .incbin.
+module boot      The boot/title program that runs from RAM at 7E:8000 (LZ blob at C7:7C00): scheduler, memory and message pools, DMA, PPU queue, sprites, tilemaps, palettes, picture decoder, the title and the two intro sequences.
+
+# ---------------------------------------------------------------- bank C0, low half
+C0:0000  system    system/far_calls_c0.s       # JSL entry stubs and jump table of bank C0 (dialogue, menus, combat, ring menu, shops)
+C0:00A5  text      text/dialogue.s             # dialogue engine frame, control codes that open windows, file-select entry
+C0:0261  text      text/sprite_window.s        # windows drawn with sprites: open, edges, interior tiles
+C0:06EA  text      text/window_anim.s          # window open/close animations (collapse, bars, clearing)
+C0:0E2A  text      text/dialogue_state.s       # engine init and reset, text stream save/restore, close/print codes
+C0:113F  text      text/print.s                # building lines, drawing glyphs, line and page ends, character placement
+C0:151A  text      text/glyphs.s               # glyph blending, line building, name and number control codes, gold strings
+C0:1A46  text      text/choice.s               # choice cursor, UI sounds, window tiles
+C0:1BF7  text      text/upload.s               # dialogue VRAM and tilemap uploads
+C0:1D97  menu      menu/screen.s               # menu driver: screen loop, sprites, graphics, NMI, palettes
+C0:2227  menu      menu/draw.s                 # label and help text, layout tiles, widgets and frames, DMA, screen init
+C0:28FF  menu      menu/common.s               # vblank wait, fades, character lookup, UI sounds, flag counts, menu tables, per-screen init stubs
+C0:2AC7  menu      menu/far_calls.s            # far (JSL) stubs into the menu drawing and upload routines of bank C0
+C0:2B06  menu      menu/buttons.s              # button dispatch and the handlers of each screen
+C0:324A  menu      menu/input.s                # key repeat and pad decoding, handler tables
+C0:3800  combat    combat/update.s             # per-frame combat update of an actor, status timers, confusion controls
+C0:3F69  combat    combat/damage.s             # MP cost, orb/mana magic, applying changes, killing monsters, defeat
+C0:4358  combat    combat/stats.s              # experience, stat recalculation, attack records, equipment pointers
+C0:4C28  combat    combat/character.s          # combat reset and re-equip of characters, character init
+C0:4E6B  combat    combat/reactions.s          # hit, miss, damage and MP-loss reactions
+C0:5437  combat    combat/items.s              # percent multiplication, item effects, actor init, new game
+C0:57C9  combat    combat/battle_messages.s    # battle message queue and texts, clearing transient combat state
+C0:6400  ringmenu  ringmenu/main.s             # entry table, init, inventory add, main loop, shop entry, session
+C0:6ADE  ringmenu  ringmenu/ring.s             # ring animation states, drawing entries, switching rings, confirming
+C0:73DB  ringmenu  ringmenu/select.s           # settings, weapon and equipment selection, owners, equipping
+C0:7AB5  shop      shop/shop.s                 # confirm, buy, sell, prices, giving items, shop messages, text redraw
+
+# ---------------------------------------------------------------- bank C0, high half (runs as bank 00)
+C0:8000  system    system/reset.s              # reset vector entry, start of the game from the file select
+C0:8038  worldmap  worldmap/main.s             # world map frame, spinning, landing, Flammie control
+C0:882B  worldmap  worldmap/nmi.s              # world map NMI: OAM, tiles, sky columns, PPU registers
+C0:8B05  system    system/screen.s             # brightness fades, mosaic and flash effects
+C0:8C78  worldmap  worldmap/auto_flight.s      # automatic and direct flights
+C0:900A  worldmap  worldmap/mode7.s            # mode 7 matrix and perspective tables
+C0:939F  system    system/joypad.s             # pad reading, button configuration and remapping
+C0:9550  worldmap  worldmap/shadow.s           # shadow window and line uploads
+C0:9A91  worldmap  worldmap/flammie.s          # drawing and animating Flammie, OAM helpers
+C0:9DFC  worldmap  worldmap/party_sprites.s    # the party drawn on the world map
+C0:A462  field     field/bg3_scene.s           # BG3 picture overlay
+C0:A5CC  worldmap  worldmap/globe.s            # the globe map
+C0:ABB3  worldmap  worldmap/flat_map.s         # the flat map
+C0:B03F  field     field/main_loop.s           # field main loop and frame phases, attack charge
+C0:B4FE  field     field/input.s               # map change, pads to actors, action buttons
+C0:B9B6  field     field/doors.s               # door walks and transitions, map load, interrupt vectors
+C0:BCF3  party     party/controllers.s         # controllers taking and releasing characters, triggers, HUD marks
+C0:C059  field     field/nmi.s                 # field NMI and IRQ, HUD and tile uploads
+C0:C45D  field     field/map_scroll.s          # map header, NPC palettes, scroll requests, row and column building
+C0:CB90  field     field/map_pieces.s          # map frames and pieces, piece token decoder, trigger tiles
+C0:D1FE  actor     actor/movement.s            # object movement, Z speed, ground effects, collision moves
+C0:DA6E  field     field/camera.s              # camera scrolling, layer auto-scroll
+C0:DCDC  field     field/spawn.s               # entity lists, spawn windows, object init
+C0:E1A8  actor     actor/draw.s                # clearing and drawing objects, OAM pieces, shadows, draw-list sort
+C0:EB02  party     party/frame.s               # per-frame party update, HUD digits, palette cycles
+C0:EE8C  party     party/follow.s              # following the leader, gathering at triggers
+C0:F1AE  actor     actor/weapon_pieces.s       # building weapon sprite pieces
+C0:F4AB  actor     actor/animation.s           # animation update, frame parsing, animation scripts, weapon piece decoding
+C0:FB8F  actor     actor/objects.s             # object update and animation per group
+C0:FFB0  system    system/header.s             # cartridge header and interrupt vectors (fixed at C0:FFB0)
+
+# ---------------------------------------------------------------- bank C1, low half
+C1:0000  system    system/far_calls_c1.s       # JSL entry stubs of bank C1 (boot hand-over, LZ, AI, Fx)
+C1:0100  ai        ai/op_flow.s                # flow opcodes: end, yield, advance, branches, call/return
+C1:032E  ai        ai/op_tests.s               # geometry and object tests, counter opcodes
+C1:06C5  ai        ai/op_find.s                # searches by row/column and party distance
+C1:0AEC  ai        ai/op_find_dist.s           # searches by monster and special distance, monster count
+C1:0F71  ai        ai/op_jnot.s                # `jnot` target conditions
+C1:131F  ai        ai/op_target.s              # target setters
+C1:1657  ai        ai/op_counters.s            # counters, compares, weapon toggle
+C1:19F1  ai        ai/op_actions.s             # action opcodes: move, attack, cast, change type, sound
+C1:1FEB  ai        ai/op_record.s              # object operand, record-byte opcodes, on/off-screen tests
+C1:2257  ai        ai/interpreter.s            # opcode table, step/run/start, reactions
+C1:280F  fx        fx/dma.s                    # Fx DMA queue
+C1:2C0B  fx        fx/burst.s                  # spell kind 1 bursts, far wrappers for the D3/DC effect code
+C1:2EEC  fx        fx/nmi.s                    # Fx NMI handler, frame wait
+C1:302E  fx        fx/palette_layer.s          # VRAM save/clear, palette capture, palette layer
+C1:376A  fx        fx/spell.s                  # sounds, effect loading, spell effect driver
+C1:3BD3  fx        fx/heap.s                   # heap of 64-byte blocks
+C1:3D8F  fx        fx/sprites.s                # sprite pool and OAM
+C1:4161  fx        fx/palettes.s               # palette slots
+C1:43F1  fx        fx/registers.s              # queued PPU register writes
+C1:46B0  fx        fx/util.s                   # random, bit and memory helpers, field effect, sine/cosine scaling
+C1:4C06  system    system/lz.s                 # LZ decompressor, reset hand-over to the boot program and its loader
+C1:4D80  data      data/setup_scripts.s        # set-up object BG blocks, set-up scripts, cell tables and animation scripts
+
+# ---------------------------------------------------------------- bank C1, high half (runs as bank 01)
+C1:8000  magic     magic/effects.s             # C1 entry stubs, number pop-ups, effect tiles, starting spell effects
+C1:8898  magic     magic/missiles.s            # casting, missiles and their sprites
+C1:924C  actor     actor/sprite_pieces.s       # mirrored pieces, refresh flags
+C1:950D  actor     actor/sprite_stream.s       # sprite tile streaming for characters and object 3
+C1:A185  actor     actor/sprite_stream_objects.s # sprite tile streaming for objects 4 to 11
+C1:B033  field     field/tile_anim.s           # tile animation set-up (two kinds)
+C1:B729  field     field/collision.s           # sidestepping, step tests against map tiles
+C1:BFE0  field     field/tile_anim_update.s    # tile animation update and frame building
+C1:C583  actor     actor/expand_tiles.s        # tile expansion with the three colour sets
+C1:C9F1  actor     actor/palette_cycle.s       # character palette cycles, actor palette restore, attack reset, stopping motion, the far animation-script command entry
+C1:CB38  field     field/menu_call.s           # opening a menu from the field (sprite palette remap), camera state save and restore
+C1:CD4E  party     party/contacts.s            # party/object contacts, weapon hit boxes, striking map tiles
+C1:D42A  actor     actor/anim_script.s         # box overlap test, animation-script commands, sound pan
+C1:D942  ai        ai/actions.s                # carrying out an AI action, applying menu results
+C1:DC8F  party     party/map_entry.s           # entering a map, ground tiles, palettes, character init
+C1:E0D7  field     field/hud.s                 # HUD rebuild and icon sprites, attack animation choice
+C1:E753  event     event/interpreter.s         # triggering and running event scripts
+C1:E9C4  event     event/flow_ops.s            # flow, party, map, shop, flag and screen-effect opcodes
+C1:EE83  event     event/actor_ops.s           # actions, walking, actor bytes, conditions, text, wait states
+C1:F403  field     field/tile_graphics.s       # tile graphics lists, BG palettes, BG3 tiles
+C1:F828  worldmap  worldmap/graphics.s         # world map graphics: mode 7 tiles, sprite tiles, palettes, VRAM read-back, party sprite tiles
+C1:FB79  actor     actor/frame_tiles.s         # loading and DMAing the tiles of an actor's animation frame, frame pieces
+C1:FCF7  worldmap  worldmap/oam.s              # world map party palettes, X wrap, BG registers, compass tiles, OAM and object sprites
+C1:FF3A  system    system/screen_restore.s     # restoring the screen after a menu, reloading the screen state
+
+# ---------------------------------------------------------------- bank C2, low half: the set-up object engine
+C2:0000  object    object/engine.s             # entry stubs and the per-frame object engine
+C2:0501  object    object/hit_boxes.s          # strikes, hurt and guard boxes, distances, damage level
+C2:0A47  object    object/records.s            # stepping, death, spawning, allocation, update and draw of records
+C2:102B  object    object/behaviour.s          # BG scroll, colour commands, gravity, character contacts
+C2:1462  object    object/anim.s               # object animation commands, nudges, map collision
+C2:1A81  object    object/sprites.s            # frame cells, BG blocks, piece lists, OAM
+C2:21B7  object    object/script.s             # set-up script interpreter, unpacking to RAM/VRAM
+C2:272D  object    object/palette.s            # palette tasks and fades
+C2:2A59  object    object/math.s               # sine, cosine and other maths
+C2:300B  object    object/tasks.s              # random numbers, sound, shadow/explosion/child tasks, target search
+C2:3372  object    object/scripted.s           # scripted objects and action-script opcodes, spell targets
+C2:3ADB  object    object/effects.s            # bursts, canvas, hit registration
+C2:3D48  bosses    object/bosses/mantis_ant.s  # Mantis Ant, its homing shot
+C2:3F78  bosses    object/bosses/kilroy.s      # Kilroy, colour rotate and blink tasks
+C2:41F8  bosses    object/bosses/kettle_kin.s  # Kettle Kin
+C2:42E1  bosses    object/bosses/minotaur.s    # Minotaur, glow helpers
+C2:44A8  bosses    object/bosses/tropicallo.s  # Tropicallo
+C2:4AFB  bosses    object/bosses/brambler.s    # Brambler and its growing vines
+C2:4F7D  bosses    object/bosses/tropicallo_shot.s # Tropicallo's shot
+C2:5150  object    object/aegagropilon.s       # Aegagropilon (a monster with its own behaviour code)
+C2:53F1  bosses    object/bosses/spikey_tiger.s # Spikey Tiger, movement helpers
+C2:56DB  bosses    object/bosses/jabberwocky.s # Jabberwocky and its heads
+C2:5FE0  bosses    object/bosses/biting_lizard.s # Biting Lizard
+C2:62B8  bosses    object/bosses/gigas.s       # Frost Gigas and its orb
+C2:6501  bosses    object/bosses/hexas.s       # Hexas
+C2:66A0  bosses    object/bosses/spring_beak.s # Spring Beak
+C2:6B1B  bosses    object/bosses/vampire.s     # Vampire
+C2:6DE7  bosses    object/bosses/dark_lich.s   # Dark Lich
+C2:70B3  bosses    object/bosses/mech_rider.s  # Mech Rider
+C2:74F9  bosses    object/bosses/great_viper.s # Great Viper and its segments
+C2:7AF4  bosses    object/bosses/wall_face.s   # Wall Face (Doom's Wall): eyes, casters, overlay
+C2:8455  bosses    object/bosses/lime_slime.s  # Lime Slime
+C2:8AFC  bosses    object/bosses/dragon.s      # dragons
+C2:8F20  bosses    object/bosses/mana_beast.s  # Mana Beast
+C2:98DA  object    object/projectiles.s        # projectiles
+
+# ---------------------------------------------------------------- bank C2, high half (runs as bank 02)
+C2:A000  field     field/tileset.s             # tileset loading and metatile unpacking
+C2:A2E8  actor     actor/piece_morph.s         # motion reset, slot cloning, piece morphs
+C2:A6C5  field     field/layer_scroll.s        # scroll presets of the map header, layer scroll modes and waves
+C2:A801  worldmap  worldmap/markers.s          # position markers on the globe and flat map, world-map music
+C2:A943  field     field/display.s             # next character selection, field state reset, display settings of the map header, sprite palette save/restore
+C2:AB54  actor     actor/swing_arc.s           # mirrored piece lists, weapon swing arcs
+C2:ADAA  worldmap  worldmap/hdma.s             # world map HDMA, marker sprites and tiles, OAM buffers, horizon HDMA
+C2:AFD0  party     party/status_reset.s        # ending the Barrel status and attack charges, stopping an idle party
+C2:B091  worldmap  worldmap/roaming.s          # roaming sprites on the world map, piece lists, point projection
+C2:B49C  combat    combat/item_use.s           # starting the effect of an item used on a character
+C2:B517  field     field/trigger_tiles.s       # copying layer 1 and layer 2 trigger tiles
+C2:B59D  party     party/dash.s                # controller checks for taking a character, PPU register reset, dashing
+C2:B75E  worldmap  worldmap/marker_graphics.s  # marker graphics loader
+C2:BAD6  field     field/palette_anim.s        # palette animation and blend steps
+C2:BF1D  actor     actor/weapon_trail.s        # weapon trails (thrown and whip weapons): movement, hits
+C2:C757  field     field/screen_effects.s      # split screen, palette tint, iris effect, marker tiles
+C2:D057  object    object/actions_a.s          # field flash tiles, scripted-object data (runs as bank 02)
+C2:D3F9  object    object/actions_b.s          # Kettle Kin's colour pulse task, scripted-object data
+C2:EFBE  object    object/boss_data.s          # boss records and palettes
+
+# ---------------------------------------------------------------- banks C3-C9
+C3:0000  sound     sound/driver.s              # sound driver, 65816 side: init, commands, transfers
+C3:06C8  data      data/sound_c3.s             # sound driver blob, command macros, echo presets, sample tables, song instruments, samples (bank C3)
+C4:0000  data      data/sound_c4.s             # samples, continued (bank C4)
+C5:0000  data      data/sound_c5.s             # song data (bank C5)
+C6:0000  data      data/worldmap_tiles.s       # world map mode 7, BG and sprite tiles
+C6:4000  cutscene  cutscene/mode7_scene.s      # the mode 7 scene (rotating, shrinking picture)
+C6:46EA  data      data/worldmap_data.s        # mode 7 scene sine, world palettes, sky columns, landing bits, world spots
+C6:7D80  data      data/worldmap_map_c6.s      # world map tile nibbles, palette, row banks and pointers, rows (bank C6)
+C7:0000  data      data/worldmap_map_c7.s      # world map rows, continued (bank C7)
+C7:5000  menu      menu/naming.s               # name entry screen
+C7:5229  menu      menu/file.s                 # file select and save screens: slot drawing, save confirm summary
+C7:557A  menu      menu/sram.s                 # SRAM slots: write, read, counters, packed flags
+C7:5979  menu      menu/file_slots.s           # slot list, saved values, checksums, character sprites, start or continue
+C7:5FFD  menu      menu/window_edit.s          # window colour and pattern editor
+C7:62FD  menu      menu/status.s               # status, magic and weapon level pages
+C7:6BE3  menu      menu/action_grid.s          # action grid screen
+C7:6DAB  menu      menu/controller_edit.s      # controller configuration screen
+C7:7001  menu      menu/level_icons.s          # sprites and icons of the level pages
+C7:7129  data      data/menu_tables.s          # window tables, menu labels and layouts, status screen text, weapon level names
+C7:7C00  data      data/boot_program.s         # the boot program, its data and the title font (LZ)
+C7:C4F5  data      data/setup_frames_c7.s      # set-up object frames (bank C7), compass tiles, mode 7 scene sprites, menu palette and BG tiles
+C8:0000  data      data/map_settings.s         # map scroll presets, display settings, split-screen tables
+C8:0400  data      data/tile_anim.s            # tile animation sets and frames (fixed, read through the map header byte)
+C8:0800  data      data/maps.s                 # palette animation, sprite palettes, map doors, triggers, frames and objects
+C8:E0B0  combat    combat/treasure.s           # chests: opening, drops, traps
+C8:E301  combat    combat/status.s             # applying and resolving status effects
+C8:E6D4  magic     magic/spell_apply.s         # applying a spell to its target
+C8:EFF0  data      data/tilesets_c8.s          # compressed metatiles of the last two tilesets (bank C8)
+C9:0000  data      data/events_c9.s            # event scripts, low ids (bank C9)
+C9:FD80  cutscene  cutscene/staff_roll_unused.s # an unused copy of the staff roll, with its colours and handler tables
+
+# ---------------------------------------------------------------- banks CA-CF
+CA:0000  data      data/events_ca.s            # event scripts, high ids; set-up frames and palette lists (bank CA)
+CB:0000  data      data/tilesets_cb.s          # tileset properties and compressed metatiles (bank CB)
+CC:0000  data      data/tilesets_cc.s          # compressed metatiles, continued (bank CC)
+CC:0900  cutscene  cutscene/staff_roll.s       # staff roll
+CC:0B5B  data      data/map_pieces_cc.s        # credits colours, map pieces, map palettes, tile graphics lists, menu character palettes (bank CC)
+CD:0000  data      data/map_pieces_cd.s        # map piece table and pieces (bank CD)
+CE:0000  data      data/map_pieces_ce.s        # map pieces, continued (bank CE)
+CF:0000  data      data/map_pieces_cf.s        # map pieces, continued (bank CF)
+CF:FE00  system    system/multitap.s           # multitap detection and reading, with its signature strings
+
+# ---------------------------------------------------------------- banks D0-D9
+D0:0000  data      data/stat_tables.s          # AI type table, weapon, monster, spell, armour, item and level tables
+D0:4C82  magic     magic/spell_cast.s          # hitting a target, beginning a cast, magic experience
+D0:4ED0  data      data/ai_scripts.s           # AI reaction scripts and scripts, set-up graphics sets, special attacks, caster pieces
+D0:C800  ringmenu  ringmenu/icons.s            # inventory lists, icon upload, ring palettes
+D0:CEDF  ringmenu  ringmenu/entries.s          # menu sounds, spirits, loading the entries of each ring
+D0:D66F  ringmenu  ringmenu/entry_text.s       # numbers, costs and prices in entry captions
+D0:DA60  ringmenu  ringmenu/target.s           # target cursor, swap animation, the debug position display
+D0:DEFB  data      data/caster_tiles.s         # caster tiles, animation frame list pointers
+D1:0000  data      data/animation.s            # attack animation choices, weapon offsets, frame lists, animation scripts, effect digit tiles, colour sets
+D2:0000  data      data/sprite_frames_d2.s     # sprite frames (bank D2), HUD, BG3, window and menu graphics, dialogue font, title picture
+D3:0000  data      data/sprite_frames_d3.s     # sprite frames (bank D3), effect pieces
+D3:EA00  fx        fx/dark_force.s             # Dark Force
+D3:ED5F  fx        fx/fireball.s               # Fireball
+D3:F228  fx        fx/fire_bouquet.s           # Fire Bouquet
+D3:F4F1  fx        fx/field_particles.s        # field particles
+D3:F831  fx        fx/lucent_beam.s            # Lucent Beam
+D3:FD3F  fx        fx/streaks.s                # streaks
+D4:0000  data      data/weapon_sprites.s       # weapon tiles and piece tables, weapon trail rows
+D5:0000  data      data/object_tiles_d5.s      # object sprite tiles (bank D5)
+D6:0000  data      data/object_tiles_d6.s      # object sprite tiles (bank D6)
+D7:0000  data      data/object_tiles_d7.s      # object sprite tiles (bank D7)
+D8:0000  data      data/object_tiles_d8.s      # object sprite tiles (bank D8), shop data, ring menu entries and angles
+D9:0000  data      data/object_tiles_d9.s      # object sprite tiles (bank D9)
+D9:FC00  ringmenu  ringmenu/disable.s          # ring geometry, disabled entries
+D9:FE12  data      data/ring_menu_data.s       # ring menu setting masks, debug hex font
+
+# ---------------------------------------------------------------- banks DA-DF
+DA:0000  data      data/setup_gfx_da.s         # object tiles and packed set-up graphics (bank DA)
+DB:0000  data      data/setup_gfx_db.s         # packed set-up graphics and blocks (bank DB)
+DB:F900  object    object/tile_blocks.s        # tile block upload of the set-up code
+DB:F9A8  data      data/setup_anim_table.s     # set-up animation script table, set-up frames (bank DB)
+DC:0000  data      data/graphics_dc.s          # object tiles, map tiles, set-up constant pool, title logo and foliage, Fx effect data (fixed)
+DC:F927  fx        fx/evil_gate.s              # Evil Gate
+DC:FA8B  fx        fx/effect_data.s            # Fx effect data: burst, Fire Bouquet, Lucent Beam and streak tables, VRAM block lists, field particle intervals, sine table, credits tiles
+DD:0000  data      data/map_tiles_dd.s         # map tiles (bank DD)
+DE:0000  data      data/map_tiles_de.s         # map tiles (bank DE)
+DF:0000  data      data/map_tiles_df.s         # map tiles (bank DF)
+
+# The boot/title program: LZ blob at C7:7C00, runs from RAM at 7E:8000.
+# Its trace seeds, names, data types and variables are kept by the boot analysis in db/boot/
+# (see docs/boot-program.md); the files are read as part of this module.
+7E:8000  boot      boot/tile_areas.s           # tile areas
+7E:833E  boot      boot/picture.s              # picture colours and palettes
+7E:87DF  boot      boot/crawl.s                # text crawl and caption HDMA, title text
+7E:8F08  boot      boot/dma.s                  # DMA groups and requests
+7E:934F  boot      boot/alt_sequence.s         # the second intro sequence
+7E:964B  boot      boot/picture_task.s         # picture decode task, title tilemap, flyer objects
+7E:991C  boot      boot/picture_decoder.s      # the picture decoder (quantisation, inverse transform, blocks)
+7E:A061  boot      boot/huffman.s              # Huffman trees and streams
+7E:A1E2  boot      boot/joypad.s               # IRQ install, pad owners
+7E:A826  boot      boot/scheduler.s            # task scheduler, boot init, pause
+7E:AF59  boot      boot/memory.s               # memory blocks and message pool
+7E:B312  boot      boot/shooting_star.s        # the shooting star
+7E:B42B  boot      boot/sprites.s              # sprite objects and OAM
+7E:B949  boot      boot/alt_scene.s            # the second intro's scene
+7E:BB67  boot      boot/palettes.s             # palette allocation, picture output
+7E:BF6E  boot      boot/ppu.s                  # PPU write queue, random numbers
+7E:C34D  boot      boot/util.s                 # bit, fill and copy helpers
+7E:C6B1  boot      boot/tilemaps.s             # tilemap records, deferred writes
+7E:CA41  boot      boot/timers.s               # the second intro's layer, timers
+7E:CD50  boot      boot/title.s                # the title screen
+7E:D5C4  boot      boot/vram.s                 # VRAM allocator
