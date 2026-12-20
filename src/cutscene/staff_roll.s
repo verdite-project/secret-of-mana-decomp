@@ -106,7 +106,7 @@ Credits_ClearScreen:
     rts
 
 ; Step 2: clears the current row, then prints characters of the block from creditsTextPos in
-; creditsText through Credits_CharHandlers ($7C-$7F by code, others as glyphs) until a
+; creditsText through Credits_CharHandlers ($7C-$7F by code, bytes below $7C as glyphs) until a
 ; handler returns carry set ($7E or $7F); saves the position, requests the tilemap upload
 ; and sets menuNmiCount = 3 (frame toggle of the scroll steps). Next step (4 after $7E).
 Credits_PrintLine:

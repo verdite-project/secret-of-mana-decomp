@@ -328,7 +328,7 @@ Mode7Scene_WriteHdmaTables:
 ; Builds the sprites of the frame: sceneCameraY = $320 - sceneScroll, clears the record
 ; count; while on screen, a 32x32 block of four 16x16 sprites at x $B4 (tiles 0, 2, $22,
 ; $20); then the 8 entries of Mode7Scene_StripSprites (x byte, y word: 32x8 strips of four
-; 8x8 sprites from tile 4) and the 8 at Mode7Scene_StripSprites+24 (one 16x16 sprite,
+; 8x8 sprites from tile 4) and the 8 of Mode7Scene_Sprites (one 16x16 sprite,
 ; tile 8), each y relative to sceneCameraY; then Mode7Scene_BuildOam.
 Mode7Scene_BuildSprites:
     phb
