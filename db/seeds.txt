@@ -248,3 +248,6 @@ ptrimm C0:7B84 bank=D9
 ptrimm C0:7B8B bank=D9
 ptrimm C0:7B90 bank=D9
 ptrimm C0:7E43 bank=D9
+# ControllerEdit_RedrawOption (C7:6E1F): `lda #$C7 / pha / plb`, `ldy #imm`, jsl Menu_DrawOptionPictureFar:
+# Y is a widget record read with DB = $C7 (Menu_WidgetOptionPicture), in the menu layouts (data5 hand-off).
+ptrimm C7:6E1F bank=C7
