@@ -1,0 +1,57 @@
+# object_1 structs (name-m). Format: docs/database.md.
+#
+# Set-up object record: the object engine of bank $C2 (SetupObj_*) keeps its objects in
+# the actor records 3-11 (7E:E600 + $200 * n, n = 0-8, busy bytes setupObjectBusy). The
+# records of slots 3-5 are real actors too (Stats_InitMonster runs on them, Combat_UpdateActor
+# updates them), so the Actor fields keep their meaning there: slotState, xPos/yPos (copies of
+# x/y made by SetupObj_UpdateScreenPos), layerFlags, facing, screenX/Y, height, pendingHits,
+# struckMask, effectState, colorCycle, hp, hpMax, status. Those are written Actor::field in
+# operands.txt; this struct lists only the fields the set-up engine uses its own way.
+struct SetupObject size=$200
+  $18 4 paletteRows           # colour rows (0-15) of the object, 0 ends the list (Setup_LoadPaletteList)
+  $1E 2 sizeIndex             # index of the half-width / half-height pairs at D9:7EE5 (map) and D9:7F09 (characters)
+  $29 2 mapXSub               # fraction of mapX (C2:0A9A adds xSpeedSub to it)
+  $2B 2 mapX                  # map x in pixels; copied to Actor::xPos every frame
+  $30 2 mapYSub
+  $32 2 mapY                  # map y in pixels (ground point); copied to Actor::yPos
+  $34 1 hitReaction           # bit 0: Combat_UpdateActor asked for hit reaction 8 or 9 (SetupObj_StartHitReaction); SetupObj_TakeHitReaction clears it
+  $3A 2 xSpeedSub
+  $3C 2 xSpeed                # signed pixels per step (SetupObj_StepWithSlide)
+  $3E 2 ySpeedSub
+  $40 2 ySpeed
+  $42 2 spawnParam            # setupSpawnParam ($0304) at the time of Setup_InitMainObject
+  $4E 1 blockedDirs           # last map-blocked direction: 1 right, 2 down, 4 left, 8 up (SetupObj_SetBlockedDir)
+  $50 9 charOffsets           # per character 0-2, 3 bytes: |dx| and |dy| to the object clamped to $80, then bit 7 = character left of it, bit 6 = above it
+  $5B 1 contactBits           # bits 0-3: map directions that blocked a move; bits 4-6: characters 0-2 touched (SetupObj_TestCharacterCollision)
+  $64 2 zSub
+  $66 2 z                     # height above the ground in pixels; screen y and the boxes are raised by z / 2, Actor::height = z / 2
+  $70 2 drawFlags             # SETUPOBJ_DRAW_* bits
+  $72 2 defeatEvent           # event id from the map object record (+$0E & $0FFF), triggered at the end of the death sequence (SetupObj_DeathFade)
+  $76 2 actionTable           # table of action scripts of the third interpreter (C2:377A, object_2); see docs/handoff/vm.md
+  $78 2 deathRoutine          # routine (bank $C2) SetupObj_DeathFadeWithCall calls on frame 8 of the fade; 0 = none
+  $88 1 pieceXOffset          # added to every sprite piece x of the frame (ObjAnim_SetPieceOffset)
+  $89 1 pieceYOffset
+  $8C 2 selfDraw              # nonzero: SetupObj_DrawSelfDrawn draws the record every frame (bit 1 = half-rate phase)
+  $8E 2 updateHandler         # routine (bank $C2) SetupObj_CallHandler runs each update frame; returns carry set to free the record
+  $90 2 actionHandler         # routine (bank $C2) SetupObj_RunActionHandler runs while no event or dialogue holds the field
+  $94 2 state                 # handler state; the handlers dispatch on it, transitions increment it
+  $96 2 stateTimer            # counted up every update frame, cleared on state changes
+  $98 2 flags                 # SETUPOBJ_* bits, from the spawn operand (SetupObj_Allocate Y)
+  $9A 2 animScript            # sprite script number (pointer table DB:F9A8)
+  $9C 2 animPos               # offset of the next script byte
+  $9E 2 animDelay             # frames left on the current frame (8-bit use)
+  $A0 3 framePtr              # long pointer to the current frame data; bank byte set by SetupObj_SetAnimation ($CA) or SetupObj_SelectFrameBankC7
+  $A3 2 paletteBase           # first colour row of the object (setupPaletteBase at spawn); bits 9-11 of the OAM attribute
+  $A5 2 groundOffset          # added to y for the map and character collision tests
+  $A9 1 linkedSlot            # actor slot the ObjAnim_*Linked commands act on
+  $AD 2 frameCounter          # counted up every update frame from the allocation on
+  $B0 16 params               # handler parameters; children made by ObjAnim_SpawnChild get +0 parent record, +2 dx, +4 dy; ObjAnim_SetParam writes words here
+  $C0 2 weaponBoxOffset       # signed x, y bytes from mapX, mapY - z/2
+  $C2 2 weaponBoxSize         # half width, half height; 0 = no weapon box
+  $C4 2 zSpeedSub
+  $C6 2 zSpeed                # signed; SetupObj_ApplyGravity adds setupGravity to zSpeedSub/zSpeed and them to z
+  $C8 2 hurtBoxOffset
+  $CA 2 hurtBoxSize
+  $CC 2 guardBoxOffset        # a weapon touching this box is deflected: no hit, sound 0 (SetupObj_TestGuardBox)
+  $CE 2 guardBoxSize
+end
