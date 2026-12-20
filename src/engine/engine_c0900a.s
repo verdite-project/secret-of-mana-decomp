@@ -732,20 +732,20 @@ Joy_ApplyButtonConfigs:
 ; Rearranges one pad word by its config byte. In: A = high byte, Y = low byte,
 ; X = config (bits 6-7, 4-5, 2-3, 0-1 each select a swap). Out: A = high, Y = low.
 Joy_RemapButtons:
-    sta z:ram_7E0002
+    sta z:remapPadHigh
     txa
     .a8
     and #$C0
     beq @loc_C0948E
-    sta z:ram_7E0003
+    sta z:remapSwapMask
     tya
-    eor z:ram_7E0002
-    and z:ram_7E0003
-    sta z:ram_7E0003
-    eor z:ram_7E0002
-    sta z:ram_7E0002
+    eor z:remapPadHigh
+    and z:remapSwapMask
+    sta z:remapSwapMask
+    eor z:remapPadHigh
+    sta z:remapPadHigh
     tya
-    eor z:ram_7E0003
+    eor z:remapSwapMask
     tay
 @loc_C0948E:
     txa
@@ -753,14 +753,14 @@ Joy_RemapButtons:
     beq @loc_C094B9
     bit #$20
     beq @loc_C094AC
-    lda z:ram_7E0002
+    lda z:remapPadHigh
     and #$C0
     beq @loc_C094A7
     cmp #$C0
     beq @loc_C094A7
-    lda z:ram_7E0002
+    lda z:remapPadHigh
     eor #$C0
-    sta z:ram_7E0002
+    sta z:remapPadHigh
 @loc_C094A7:
     txa
     bit #$10
@@ -783,16 +783,16 @@ Joy_RemapButtons:
     tya
     bit #$40
     beq @loc_C094CD
-    bit z:ram_7E0002
+    bit z:remapPadHigh
     bmi @loc_C094DB
     bpl @loc_C094D1
 @loc_C094CD:
-    bit z:ram_7E0002
+    bit z:remapPadHigh
     bpl @loc_C094DB
 @loc_C094D1:
-    lda z:ram_7E0002
+    lda z:remapPadHigh
     eor #$80
-    sta z:ram_7E0002
+    sta z:remapPadHigh
     tya
     eor #$40
     tay
@@ -801,7 +801,7 @@ Joy_RemapButtons:
     bit #$04
     beq @loc_C094F8
 @loc_C094E0:
-    lda z:ram_7E0002
+    lda z:remapPadHigh
     bit #$40
     beq @loc_C094EB
     tya
@@ -811,9 +811,9 @@ Joy_RemapButtons:
     tya
     bpl @loc_C094F8
 @loc_C094EE:
-    lda z:ram_7E0002
+    lda z:remapPadHigh
     eor #$40
-    sta z:ram_7E0002
+    sta z:remapPadHigh
     tya
     eor #$80
     tay
@@ -823,22 +823,22 @@ Joy_RemapButtons:
     beq @loc_C09519
     lsr a
     bcc @loc_C0950A
-    lda z:ram_7E0002
+    lda z:remapPadHigh
     bit #$03
     beq @loc_C0950A
     eor #$03
-    sta z:ram_7E0002
+    sta z:remapPadHigh
 @loc_C0950A:
     txa
     bit #$02
     beq @loc_C09519
-    lda z:ram_7E0002
+    lda z:remapPadHigh
     bit #$0C
     beq @loc_C09519
     eor #$0C
-    sta z:ram_7E0002
+    sta z:remapPadHigh
 @loc_C09519:
-    lda z:ram_7E0002
+    lda z:remapPadHigh
     rts
 
 ; Reads the pads through CF:FE00 (multitap aware). Without a multitap, a third

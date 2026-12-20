@@ -164,9 +164,9 @@ AttackAnim_GetTargetRange:
 @loc_C1E50E:
     sep #$20
     .a8
-    sta z:ram_7E0000
+    sta z:targetDistances
     xba
-    cmp z:ram_7E0000
+    cmp z:targetDistances
     bcs @loc_C1E518
     xba
 @loc_C1E518:
@@ -185,55 +185,55 @@ AttackAnim_GetTargetRange:
     ldy #$0056
 @loc_C1E536:
     lda #$FD
-    sta z:ram_7E0000
+    sta z:targetDistances
     lda a:.loword(actors+$600+Actor::slotState)
     beq @loc_C1E54E
     bmi @loc_C1E54E
-    lda a:.loword(actors+$600+Actor::slotState),y
-    cmp a:.loword(actors+1537),y
+    lda a:.loword(actors+$600),y
+    cmp a:.loword(actors+$601),y
     bcs @loc_C1E54C
-    lda a:.loword(actors+1537),y
+    lda a:.loword(actors+$601),y
 @loc_C1E54C:
-    sta z:ram_7E0000
+    sta z:targetDistances
 @loc_C1E54E:
     lda #$FE
-    sta z:ram_7E0001
+    sta z:targetDistances+1
     bit z:objectSetupMode
     bmi @loc_C1E56A
-    lda a:.loword(entityListCount)
+    lda a:.loword(actors+$800+Actor::slotState)
     beq @loc_C1E56A
     bmi @loc_C1E56A
-    lda a:.loword(entityListCount),y
-    cmp a:.loword(entityListCount+1),y
+    lda a:.loword(actors+$800),y
+    cmp a:.loword(actors+$801),y
     bcs @loc_C1E568
-    lda a:.loword(entityListCount+1),y
+    lda a:.loword(actors+$801),y
 @loc_C1E568:
-    sta z:ram_7E0001
+    sta z:targetDistances+1
 @loc_C1E56A:
     lda #$FF
-    sta z:ram_7E0002
+    sta z:targetDistances+2
     bit z:objectSetupMode
     bmi @loc_C1E586
     lda a:.loword(actors+$A00+Actor::slotState)
     beq @loc_C1E586
     bmi @loc_C1E586
-    lda a:.loword(actors+$A00+Actor::slotState),y
-    cmp a:.loword(actors+2561),y
+    lda a:.loword(actors+$A00),y
+    cmp a:.loword(actors+$A01),y
     bcs @loc_C1E584
-    lda a:.loword(actors+2561),y
+    lda a:.loword(actors+$A01),y
 @loc_C1E584:
-    sta z:ram_7E0002
+    sta z:targetDistances+2
 @loc_C1E586:
-    lda z:ram_7E0000
-    cmp z:ram_7E0001
+    lda z:targetDistances
+    cmp z:targetDistances+1
     bcc @loc_C1E597
-    lda z:ram_7E0001
-    cmp z:ram_7E0002
+    lda z:targetDistances+1
+    cmp z:targetDistances+2
     bcs @loc_C1E59B
     ldy #$0800
     bra @loc_C1E612
 @loc_C1E597:
-    cmp z:ram_7E0002
+    cmp z:targetDistances+2
     bcc @loc_C1E5A0
 @loc_C1E59B:
     ldy #$0A00
@@ -243,7 +243,7 @@ AttackAnim_GetTargetRange:
     bra @loc_C1E612
 @loc_C1E5A5:
     lda #$FD
-    sta z:ram_7E0000
+    sta z:targetDistances
     lda a:.loword(actors+Actor::slotState)
     beq @loc_C1E5BD
     bmi @loc_C1E5BD
@@ -252,10 +252,10 @@ AttackAnim_GetTargetRange:
     bcs @loc_C1E5BB
     lda a:.loword(actors+81),x
 @loc_C1E5BB:
-    sta z:ram_7E0000
+    sta z:targetDistances
 @loc_C1E5BD:
     lda #$FE
-    sta z:ram_7E0001
+    sta z:targetDistances+1
     bit z:objectSetupMode
     bmi @loc_C1E5D9
     lda a:.loword(actors+$200+Actor::slotState)
@@ -266,10 +266,10 @@ AttackAnim_GetTargetRange:
     bcs @loc_C1E5D7
     lda a:.loword(actors+596),x
 @loc_C1E5D7:
-    sta z:ram_7E0001
+    sta z:targetDistances+1
 @loc_C1E5D9:
     lda #$FF
-    sta z:ram_7E0002
+    sta z:targetDistances+2
     bit z:objectSetupMode
     bmi @loc_C1E5F5
     lda a:.loword(actors+$400+Actor::slotState)
@@ -280,18 +280,18 @@ AttackAnim_GetTargetRange:
     bcs @loc_C1E5F3
     lda a:.loword(actors+1111),x
 @loc_C1E5F3:
-    sta z:ram_7E0002
+    sta z:targetDistances+2
 @loc_C1E5F5:
-    lda z:ram_7E0000
-    cmp z:ram_7E0001
+    lda z:targetDistances
+    cmp z:targetDistances+1
     bcc @loc_C1E606
-    lda z:ram_7E0001
-    cmp z:ram_7E0002
+    lda z:targetDistances+1
+    cmp z:targetDistances+2
     bcs @loc_C1E60A
     ldy #$0200
     bra @loc_C1E612
 @loc_C1E606:
-    cmp z:ram_7E0002
+    cmp z:targetDistances+2
     bcc @loc_C1E60F
 @loc_C1E60A:
     ldy #$0400
@@ -1972,7 +1972,7 @@ Event_OpSetActorByte:
     sep #$20
     .a8
     lda z:ram_7E0001
-    sta a:.loword(actors+Actor::slotState),x
+    sta a:.loword(actors),x
     rts
 
 ; Opcode $3A: sets animStep of the trigger actor (operand 0) or character n-1.
@@ -2329,7 +2329,7 @@ Event_OpIfActorByte:
     .a8
     lda z:ram_7E0002
     tax
-    lda a:.loword(actors+Actor::slotState),x
+    lda a:.loword(actors),x
     sta z:ram_7E0002
     lda z:eventOpcode
     and #$07

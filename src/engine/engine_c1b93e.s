@@ -17,14 +17,14 @@ Map_TestActorStep:
     .a8
     rep #$10
     .i16
-    lda z:ram_7E001E
+    lda z:moveSpeedX
     cmp #$80
     rep #$20
     .a16
     and #$000F
     bcs @loc_C1B958
     clc
-    adc z:ram_7E0012
+    adc z:moveX
     cmp z:layer1PixelWidth
     bcc @loc_C1B963
     sbc z:layer1PixelWidth
@@ -32,7 +32,7 @@ Map_TestActorStep:
 @loc_C1B958:
     eor #$FFFF
     sec
-    adc z:ram_7E0012
+    adc z:moveX
     bpl @loc_C1B963
     clc
     adc z:layer1PixelWidth
@@ -44,14 +44,14 @@ Map_TestActorStep:
     sta z:ram_7E0008
     sep #$20
     .a8
-    lda z:ram_7E001F
+    lda z:moveSpeedY
     cmp #$80
     rep #$20
     .a16
     and #$000F
     bcs @loc_C1B981
     clc
-    adc z:ram_7E0014
+    adc z:moveY
     cmp z:layer1PixelHeight
     bcc @loc_C1B98C
     sbc z:layer1PixelHeight
@@ -59,7 +59,7 @@ Map_TestActorStep:
 @loc_C1B981:
     eor #$FFFF
     sec
-    adc z:ram_7E0014
+    adc z:moveY
     bpl @loc_C1B98C
     clc
     adc z:layer1PixelHeight
@@ -70,7 +70,7 @@ Map_TestActorStep:
     asl a
     ora z:ram_7E0008
     tay
-    lda [ram_7E000A],y
+    lda [moveLayerCells],y
     and #$00FF
     sta z:ram_7E0000
     asl a
@@ -78,7 +78,7 @@ Map_TestActorStep:
     tay
     sep #$20
     .a8
-    ldx z:ram_7E0010
+    ldx z:moveActor
     lda z:ram_7E0000
     cmp z:firstTriggerTile
     bcc @loc_C1B9C9
@@ -88,7 +88,7 @@ Map_TestActorStep:
     bne @loc_C1B9BE
     rep #$20
     .a16
-    lda [ram_7E000D],y
+    lda [moveTileProps],y
     bit #$4000
     bne @loc_C1B9C9
 @blocked:
@@ -102,7 +102,7 @@ Map_TestActorStep:
     bne @blocked
 @loc_C1B9C9:
     rep #$20
-    lda [ram_7E000D],y
+    lda [moveTileProps],y
     bit #$1000
     sep #$20
     .a8
@@ -124,10 +124,10 @@ Map_TestActorStep:
 ; Tests a horizontal step against the tiles at the leading edge.
 Map_TestHorizontalStep:
     php
-    lda z:ram_7E001A
+    lda z:moveFootprint
     lsr a
     clc
-    adc z:ram_7E001E
+    adc z:moveSpeedX
     .a8
     cmp #$80
     rep #$20
@@ -135,7 +135,7 @@ Map_TestHorizontalStep:
     and #$007F
     bcs @loc_C1BA05
     clc
-    adc z:ram_7E0012
+    adc z:moveX
     cmp z:layer1PixelWidth
     bcc @loc_C1BA10
     sbc z:layer1PixelWidth
@@ -143,7 +143,7 @@ Map_TestHorizontalStep:
 @loc_C1BA05:
     eor #$FFFF
     sec
-    adc z:ram_7E0012
+    adc z:moveX
     bpl @loc_C1BA10
     clc
     adc z:layer1PixelWidth
@@ -156,7 +156,7 @@ Map_TestHorizontalStep:
     sta z:ram_7E0008
     sep #$20
     .a8
-    lda z:ram_7E001F
+    lda z:moveSpeedY
     bpl @loc_C1BA21
     eor #$7F
     inc a
@@ -168,7 +168,7 @@ Map_TestHorizontalStep:
     .a16
     and #$007F
     bcs @loc_C1BA37
-    adc z:ram_7E0014
+    adc z:moveY
     cmp z:layer1PixelHeight
     bcc @loc_C1BA42
     sbc z:layer1PixelHeight
@@ -176,7 +176,7 @@ Map_TestHorizontalStep:
 @loc_C1BA37:
     eor #$FFFF
     sec
-    adc z:ram_7E0014
+    adc z:moveY
     bpl @loc_C1BA42
     clc
     adc z:layer1PixelHeight
@@ -198,18 +198,18 @@ Map_TestHorizontalStep:
     ora z:ram_7E0008
     sta z:ram_7E0008
     tay
-    lda [ram_7E000A],y
+    lda [moveLayerCells],y
     and #$00FF
     asl a
     asl a
     tay
     sep #$20
     .a8
-    lda [ram_7E000D],y
+    lda [moveTileProps],y
     sta z:ram_7E0007
     iny
     iny
-    lda [ram_7E000D],y
+    lda [moveTileProps],y
     sta z:ram_7E0006
     and #$F0
     cmp #$10
@@ -227,7 +227,7 @@ Map_TestHorizontalStep:
     lda z:ram_7E0002
     bne @loc_C1BA8A
 @loc_C1BA86:
-    stz z:ram_7E001E
+    stz z:moveSpeedX
 @loc_C1BA88:
     sec
     rts
@@ -237,54 +237,54 @@ Map_TestHorizontalStep:
     beq @loc_C1BAA2
     cmp #$09
     bne @loc_C1BA86
-    lda z:ram_7E001E
+    lda z:moveSpeedX
     eor #$80
 @loc_C1BA98:
-    sta z:ram_7E001F
-    stz z:ram_7E001E
-    inc z:ram_7E001D
+    sta z:moveSpeedY
+    stz z:moveSpeedX
+    inc z:moveDeflectedX
     sec
     brl Map_TestVerticalStep
 @loc_C1BAA2:
-    lda z:ram_7E001E
+    lda z:moveSpeedX
     bra @loc_C1BA98
 @loc_C1BAA6:
-    bit z:ram_7E001E
+    bit z:moveSpeedX
     bmi @loc_C1BAC6
     cmp #$05
     bne @loc_C1BAB7
-    lda z:ram_7E001E
-    sta z:ram_7E001F
-    inc z:ram_7E001D
+    lda z:moveSpeedX
+    sta z:moveSpeedY
+    inc z:moveDeflectedX
     brl Map_TestDiagonalStep
 @loc_C1BAB7:
     cmp #$07
     bne @loc_C1BA86
-    lda z:ram_7E001E
+    lda z:moveSpeedX
     eor #$80
-    sta z:ram_7E001F
-    inc z:ram_7E001D
+    sta z:moveSpeedY
+    inc z:moveDeflectedX
     brl Map_TestDiagonalStep
 @loc_C1BAC6:
     cmp #$04
     bne @loc_C1BAD3
-    lda z:ram_7E001E
-    sta z:ram_7E001F
-    inc z:ram_7E001D
+    lda z:moveSpeedX
+    sta z:moveSpeedY
+    inc z:moveDeflectedX
     brl Map_TestDiagonalStep
 @loc_C1BAD3:
     cmp #$06
     bne @loc_C1BA86
-    lda z:ram_7E001E
+    lda z:moveSpeedX
     eor #$80
-    sta z:ram_7E001F
-    inc z:ram_7E001D
+    sta z:moveSpeedY
+    inc z:moveDeflectedX
     brl Map_TestDiagonalStep
 
 ; Tests a vertical step against the tiles at the leading edge.
 Map_TestVerticalStep:
     php
-    lda z:ram_7E001F
+    lda z:moveSpeedY
     clc
     .a8
     adc #$04
@@ -294,7 +294,7 @@ Map_TestVerticalStep:
     and #$007F
     bcs @loc_C1BAFC
     clc
-    adc z:ram_7E0014
+    adc z:moveY
     cmp z:layer1PixelHeight
     bcc @loc_C1BB07
     sbc z:layer1PixelHeight
@@ -302,7 +302,7 @@ Map_TestVerticalStep:
 @loc_C1BAFC:
     eor #$FFFF
     sec
-    adc z:ram_7E0014
+    adc z:moveY
     bpl @loc_C1BB07
     clc
     adc z:layer1PixelHeight
@@ -315,13 +315,13 @@ Map_TestVerticalStep:
     sta z:ram_7E0008
     sep #$20
     .a8
-    lda z:ram_7E001E
+    lda z:moveSpeedX
     bpl @loc_C1BB1A
     eor #$7F
     inc a
 @loc_C1BB1A:
     sta z:ram_7E0000
-    lda z:ram_7E001A
+    lda z:moveFootprint
     lsr a
     clc
     adc z:ram_7E0000
@@ -330,7 +330,7 @@ Map_TestVerticalStep:
     .a16
     ora #$FF00
     clc
-    adc z:ram_7E0012
+    adc z:moveX
     bpl @loc_C1BB41
     clc
     adc z:layer1PixelWidth
@@ -339,7 +339,7 @@ Map_TestVerticalStep:
     rep #$20
     and #$007F
     clc
-    adc z:ram_7E0012
+    adc z:moveX
     cmp z:layer1PixelWidth
     bcc @loc_C1BB41
     sbc z:layer1PixelWidth
@@ -363,18 +363,18 @@ Map_TestVerticalStep:
     ora z:ram_7E0008
     sta z:ram_7E0008
     tay
-    lda [ram_7E000A],y
+    lda [moveLayerCells],y
     and #$00FF
     asl a
     asl a
     tay
     sep #$20
     .a8
-    lda [ram_7E000D],y
+    lda [moveTileProps],y
     sta z:ram_7E0007
     iny
     iny
-    lda [ram_7E000D],y
+    lda [moveTileProps],y
     sta z:ram_7E0006
     and #$F0
     cmp #$10
@@ -392,7 +392,7 @@ Map_TestVerticalStep:
     lda z:ram_7E0002
     bne @loc_C1BB8B
 @loc_C1BB87:
-    stz z:ram_7E001F
+    stz z:moveSpeedY
 @loc_C1BB89:
     sec
     rts
@@ -402,57 +402,57 @@ Map_TestVerticalStep:
     beq @loc_C1BBA3
     cmp #$09
     bne @loc_C1BB87
-    lda z:ram_7E001F
+    lda z:moveSpeedY
     eor #$80
 @loc_C1BB99:
-    sta z:ram_7E001E
-    stz z:ram_7E001F
-    inc z:ram_7E001C
+    sta z:moveSpeedX
+    stz z:moveSpeedY
+    inc z:moveDeflectedY
     sec
     brl Map_TestHorizontalStep
 @loc_C1BBA3:
-    lda z:ram_7E001F
+    lda z:moveSpeedY
     bra @loc_C1BB99
 @loc_C1BBA7:
-    bit z:ram_7E001F
+    bit z:moveSpeedY
     bmi @loc_C1BBC7
     cmp #$04
     bne @loc_C1BBB8
-    lda z:ram_7E001F
-    sta z:ram_7E001E
-    inc z:ram_7E001C
+    lda z:moveSpeedY
+    sta z:moveSpeedX
+    inc z:moveDeflectedY
     brl Map_TestDiagonalStep
 @loc_C1BBB8:
     cmp #$07
     bne @loc_C1BB87
-    lda z:ram_7E001F
+    lda z:moveSpeedY
     eor #$80
-    sta z:ram_7E001E
-    inc z:ram_7E001C
+    sta z:moveSpeedX
+    inc z:moveDeflectedY
     brl Map_TestDiagonalStep
 @loc_C1BBC7:
     cmp #$05
     bne @loc_C1BBD4
-    lda z:ram_7E001F
-    sta z:ram_7E001E
-    inc z:ram_7E001C
+    lda z:moveSpeedY
+    sta z:moveSpeedX
+    inc z:moveDeflectedY
     brl Map_TestDiagonalStep
 @loc_C1BBD4:
     cmp #$06
     bne @loc_C1BB87
-    lda z:ram_7E001F
+    lda z:moveSpeedY
     eor #$80
-    sta z:ram_7E001E
-    inc z:ram_7E001C
+    sta z:moveSpeedX
+    inc z:moveDeflectedY
     brl Map_TestDiagonalStep
 
 ; Tests a step by both axes in turn.
 Map_TestStepByAxes:
     sep #$20
     .a8
-    lda z:ram_7E001E
+    lda z:moveSpeedX
     bne @loc_C1BBF3
-    lda z:ram_7E001F
+    lda z:moveSpeedY
     beq @loc_C1BBF1
     clc
     brl Map_TestVerticalStep
@@ -460,7 +460,7 @@ Map_TestStepByAxes:
     sec
     rts
 @loc_C1BBF3:
-    lda z:ram_7E001F
+    lda z:moveSpeedY
     bne Map_TestDiagonalStep
     clc
     brl Map_TestHorizontalStep
@@ -475,9 +475,9 @@ Map_TestDiagonalStep:
     bcs @loc_C1BC08
     rts
 @loc_C1BC08:
-    lda z:ram_7E001F
+    lda z:moveSpeedY
     pha
-    stz z:ram_7E001F
+    stz z:moveSpeedY
     sec
     jsr Map_TestHorizontalStep
     bcs @loc_C1BC15
@@ -485,10 +485,10 @@ Map_TestDiagonalStep:
     rts
 @loc_C1BC15:
     pla
-    sta z:ram_7E001F
-    lda z:ram_7E001E
+    sta z:moveSpeedY
+    lda z:moveSpeedX
     pha
-    stz z:ram_7E001E
+    stz z:moveSpeedX
     sec
     jsr Map_TestVerticalStep
     bcs @loc_C1BC25
@@ -496,8 +496,8 @@ Map_TestDiagonalStep:
     rts
 @loc_C1BC25:
     pla
-    stz z:ram_7E001E
-    stz z:ram_7E001F
+    stz z:moveSpeedX
+    stz z:moveSpeedY
     sec
     rts
 
@@ -515,7 +515,7 @@ sub_C1BC2C:
 Map_TestTileShapeVertical:
     sep #$20
     .a8
-    lda z:ram_7E001A
+    lda z:moveFootprint
     sta z:ram_7E0003
     stz z:ram_7E0002
     lda z:ram_7E0007
@@ -525,7 +525,7 @@ Map_TestTileShapeVertical:
     bcs @loc_C1BC55
     cmp #$03
     beq @loc_C1BC69
-    eor z:ram_7E001B
+    eor z:moveLayerFlags
     and #$03
     cmp #$03
     beq @loc_C1BC69
@@ -545,13 +545,13 @@ Map_TestTileShapeVertical:
     sec
     rts
 @loc_C1BC69:
-    lda z:ram_7E001E
+    lda z:moveSpeedX
     bne @loc_C1BC67
     lda z:ram_7E0004
     cmp #$08
     bcs @loc_C1BC67
     lda #$09
-    bit z:ram_7E001F
+    bit z:moveSpeedY
     bpl @loc_C1BC7B
     lda #$08
 @loc_C1BC7B:
@@ -583,9 +583,9 @@ Map_TestTileShapeVertical:
 @loc_C1BCA3:
     cmp #$05
     bne @loc_C1BCC8
-    bit z:ram_7E001F
+    bit z:moveSpeedY
     bmi @loc_C1BCB5
-    lda z:ram_7E001E
+    lda z:moveSpeedX
     bne @loc_C1BCB5
     lda z:ram_7E0004
     cmp #$02
@@ -630,9 +630,9 @@ Map_TestTileShapeVertical:
 @loc_C1BCE9:
     cmp #$07
     bne @loc_C1BD14
-    bit z:ram_7E001F
+    bit z:moveSpeedY
     bpl @loc_C1BCFB
-    lda z:ram_7E001E
+    lda z:moveSpeedX
     bne @loc_C1BCFB
     lda z:ram_7E0004
     cmp #$02
@@ -679,7 +679,7 @@ Map_TestTileShapeVertical:
 @loc_C1BD2F:
     sta z:ram_7E0008
     ldy z:ram_7E0008
-    lda [ram_7E000A],y
+    lda [moveLayerCells],y
     rep #$20
     .a16
     and #$00FF
@@ -688,11 +688,11 @@ Map_TestTileShapeVertical:
     tay
     sep #$20
     .a8
-    lda [ram_7E000D],y
+    lda [moveTileProps],y
     sta z:ram_7E0007
     iny
     iny
-    lda [ram_7E000D],y
+    lda [moveTileProps],y
     sta z:ram_7E0006
     and #$F0
     cmp #$10
@@ -706,7 +706,7 @@ Map_TestTileShapeVertical:
     bcs @loc_C1BD67
     cmp #$03
     beq @loc_C1BD7E
-    eor z:ram_7E001B
+    eor z:moveLayerFlags
     and #$03
     cmp #$03
     beq @loc_C1BD7E
@@ -728,7 +728,7 @@ Map_TestTileShapeVertical:
     sec
     rts
 @loc_C1BD7E:
-    lda z:ram_7E001E
+    lda z:moveSpeedX
     bne @loc_C1BD7A
     lda z:ram_7E0002
     bne @loc_C1BD7A
@@ -739,7 +739,7 @@ Map_TestTileShapeVertical:
     cmp #$08
     bcc @loc_C1BD7A
     lda #$08
-    bit z:ram_7E001F
+    bit z:moveSpeedY
     bpl @loc_C1BD99
     lda #$09
 @loc_C1BD99:
@@ -760,9 +760,9 @@ Map_TestTileShapeVertical:
     rts
 @loc_C1BDAE:
     sta z:ram_7E0004
-    bit z:ram_7E001F
+    bit z:moveSpeedY
     bpl @loc_C1BDBE
-    lda z:ram_7E001E
+    lda z:moveSpeedX
     bne @loc_C1BDBE
     lda z:ram_7E0004
     cmp #$0E
@@ -800,9 +800,9 @@ Map_TestTileShapeVertical:
     rts
 @loc_C1BDE9:
     sta z:ram_7E0004
-    bit z:ram_7E001F
+    bit z:moveSpeedY
     bpl @loc_C1BDF9
-    lda z:ram_7E001E
+    lda z:moveSpeedX
     bne @loc_C1BDF9
     lda z:ram_7E0004
     cmp #$0E
@@ -844,7 +844,7 @@ Map_TestTileShapeHorizontal:
     bcs @loc_C1BE33
     cmp #$03
     beq @loc_C1BE47
-    eor z:ram_7E001B
+    eor z:moveLayerFlags
     and #$03
     cmp #$03
     beq @loc_C1BE47
@@ -865,13 +865,13 @@ Map_TestTileShapeHorizontal:
     sec
     rts
 @loc_C1BE47:
-    lda z:ram_7E001F
+    lda z:moveSpeedY
     bne @loc_C1BE45
     lda z:ram_7E0005
     cmp #$08
     bcs @loc_C1BE45
     lda #$09
-    bit z:ram_7E001E
+    bit z:moveSpeedX
     bpl @loc_C1BE59
     lda #$08
 @loc_C1BE59:
@@ -885,9 +885,9 @@ Map_TestTileShapeHorizontal:
 @loc_C1BE64:
     cmp #$04
     bne @loc_C1BE89
-    bit z:ram_7E001E
+    bit z:moveSpeedX
     bmi @loc_C1BE76
-    lda z:ram_7E001F
+    lda z:moveSpeedY
     bne @loc_C1BE76
     lda z:ram_7E0005
     cmp #$04
@@ -953,9 +953,9 @@ Map_TestTileShapeHorizontal:
 @loc_C1BEC9:
     cmp #$07
     bne @loc_C1BEF4
-    bit z:ram_7E001E
+    bit z:moveSpeedX
     bpl @loc_C1BEDB
-    lda z:ram_7E001F
+    lda z:moveSpeedY
     bne @loc_C1BEDB
     lda z:ram_7E0005
     cmp #$04
@@ -1001,7 +1001,7 @@ Map_TestTileShapeHorizontal:
     sta z:ram_7E0009
     ror z:ram_7E0008
     ldy z:ram_7E0008
-    lda [ram_7E000A],y
+    lda [moveLayerCells],y
     rep #$20
     .a16
     and #$00FF
@@ -1010,11 +1010,11 @@ Map_TestTileShapeHorizontal:
     tay
     sep #$20
     .a8
-    lda [ram_7E000D],y
+    lda [moveTileProps],y
     sta z:ram_7E0007
     iny
     iny
-    lda [ram_7E000D],y
+    lda [moveTileProps],y
     sta z:ram_7E0006
     and #$F0
     cmp #$10
@@ -1028,7 +1028,7 @@ Map_TestTileShapeHorizontal:
     bcs @loc_C1BF47
     cmp #$03
     beq @loc_C1BF57
-    eor z:ram_7E001B
+    eor z:moveLayerFlags
     and #$03
     cmp #$03
     beq @loc_C1BF57
@@ -1046,7 +1046,7 @@ Map_TestTileShapeHorizontal:
     sec
     rts
 @loc_C1BF57:
-    lda z:ram_7E001F
+    lda z:moveSpeedY
     bne @loc_C1BF53
     lda z:ram_7E0002
     bne @loc_C1BF53
@@ -1056,7 +1056,7 @@ Map_TestTileShapeHorizontal:
     cmp #$08
     bcc @loc_C1BF53
     lda #$08
-    bit z:ram_7E001E
+    bit z:moveSpeedX
     bpl @loc_C1BF70
     lda #$09
 @loc_C1BF70:
@@ -1077,9 +1077,9 @@ Map_TestTileShapeHorizontal:
 @loc_C1BF84:
     cmp #$05
     bne @loc_C1BFA9
-    bit z:ram_7E001E
+    bit z:moveSpeedX
     bpl @loc_C1BF96
-    lda z:ram_7E001F
+    lda z:moveSpeedY
     bne @loc_C1BF96
     lda z:ram_7E0005
     cmp #$0C
@@ -1103,9 +1103,9 @@ Map_TestTileShapeHorizontal:
 @loc_C1BFA9:
     cmp #$06
     bne @loc_C1BFCE
-    bit z:ram_7E001E
+    bit z:moveSpeedX
     bmi @loc_C1BFBB
-    lda z:ram_7E001F
+    lda z:moveSpeedY
     bne @loc_C1BFBB
     lda z:ram_7E0005
     cmp #$0C
@@ -1161,13 +1161,13 @@ TileAnim2_Update:
     sep #$30
     ldx z:ram_7E0001
     lda #$00
-    sta a:.loword(ram_7F8200),x
-    dec a:.loword(ram_7F8208),x
+    sta a:.loword(tileAnim2Records+TileAnim2Record::uploadPending),x
+    dec a:.loword(tileAnim2Records+TileAnim2Record::delayCounter),x
     bpl @loc_C1C013
-    lda a:.loword(ram_7F8209),x
-    sta a:.loword(ram_7F8208),x
-    inc a:.loword(ram_7F8200),x
-    ldy a:.loword(ram_7F8201),x
+    lda a:.loword(tileAnim2Records+TileAnim2Record::delay),x
+    sta a:.loword(tileAnim2Records+TileAnim2Record::delayCounter),x
+    inc a:.loword(tileAnim2Records+TileAnim2Record::uploadPending),x
+    ldy a:.loword(tileAnim2Records+TileAnim2Record::mode),x
     jsr TileAnim2_StepRecord
     sep #$30
 @loc_C1C013:
@@ -1191,22 +1191,22 @@ TileAnim2_StepRecord:
     cpy #$02
     bcs @loc_C1C047
 @loc_C1C02C:
-    lda a:.loword(ram_7F8204),x
+    lda a:.loword(tileAnim2Records+TileAnim2Record::frameOffset),x
     clc
     adc #$0020
     and #$01E0
 @loc_C1C036:
-    sta a:.loword(ram_7F8204),x
+    sta a:.loword(tileAnim2Records+TileAnim2Record::frameOffset),x
     clc
-    adc a:.loword(ram_7F8202),x
-    sta a:.loword(ram_7F820A),x
-    lda a:.loword(ram_7F8206),x
-    sta a:.loword(ram_7F820C),x
+    adc a:.loword(tileAnim2Records+TileAnim2Record::framesAddr),x
+    sta a:.loword(tileAnim2Records+TileAnim2Record::uploadSource),x
+    lda a:.loword(tileAnim2Records+TileAnim2Record::vramAddr),x
+    sta a:.loword(tileAnim2Records+TileAnim2Record::uploadVram),x
     rts
 @loc_C1C047:
     cpy #$04
     bcs @loc_C1C088
-    lda a:.loword(ram_7F8204),x
+    lda a:.loword(tileAnim2Records+TileAnim2Record::frameOffset),x
     clc
     adc #$0002
     pha
@@ -1215,30 +1215,30 @@ TileAnim2_StepRecord:
     pla
     adc z:ram_7E0002
     and #$00FF
-    sta a:.loword(ram_7F8204),x
+    sta a:.loword(tileAnim2Records+TileAnim2Record::frameOffset),x
     pha
-    adc a:.loword(ram_7F8202),x
+    adc a:.loword(tileAnim2Records+TileAnim2Record::framesAddr),x
     sta z:ram_7E0002
     ldy #$00
     lda (ram_7E0002),y
-    sta a:.loword(ram_7F8302),x
+    sta a:.loword(tileAnim2WordUploads+TileAnim2WordUpload::data0),x
     ldy #$10
     lda (ram_7E0002),y
-    sta a:.loword(ram_7F8306),x
+    sta a:.loword(tileAnim2WordUploads+TileAnim2WordUpload::data1),x
     pla
     and #$000F
     lsr a
     clc
-    adc a:.loword(ram_7F8206),x
-    sta a:.loword(ram_7F8300),x
+    adc a:.loword(tileAnim2Records+TileAnim2Record::vramAddr),x
+    sta a:.loword(tileAnim2WordUploads+TileAnim2WordUpload::vram0),x
     ora #$0008
-    sta a:.loword(ram_7F8304),x
+    sta a:.loword(tileAnim2WordUploads+TileAnim2WordUpload::vram1),x
     rts
 @loc_C1C088:
     cpy #$05
     bcs @loc_C1C099
 @loc_C1C08C:
-    lda a:.loword(ram_7F8204),x
+    lda a:.loword(tileAnim2Records+TileAnim2Record::frameOffset),x
     clc
     adc #$0040
     and #$03C0
@@ -1254,22 +1254,22 @@ TileAnim2_StepRecord:
 @loc_C1C0A6:
     cpy #$0A
     bcs @loc_C1C0C5
-    lda a:.loword(ram_7F8204),x
+    lda a:.loword(tileAnim2Records+TileAnim2Record::frameOffset),x
     clc
     adc #$0040
     and #$07C0
 @loc_C1C0B4:
-    sta a:.loword(ram_7F8204),x
+    sta a:.loword(tileAnim2Records+TileAnim2Record::frameOffset),x
     clc
-    adc a:.loword(ram_7F8202),x
-    sta a:.loword(ram_7F820A),x
-    lda a:.loword(ram_7F8206),x
-    sta a:.loword(ram_7F820C),x
+    adc a:.loword(tileAnim2Records+TileAnim2Record::framesAddr),x
+    sta a:.loword(tileAnim2Records+TileAnim2Record::uploadSource),x
+    lda a:.loword(tileAnim2Records+TileAnim2Record::vramAddr),x
+    sta a:.loword(tileAnim2Records+TileAnim2Record::uploadVram),x
     rts
 @loc_C1C0C5:
     cpy #$0C
     bcs @loc_C1C125
-    lda a:.loword(ram_7F8204),x
+    lda a:.loword(tileAnim2Records+TileAnim2Record::frameOffset),x
     clc
     adc #$0002
     pha
@@ -1282,39 +1282,39 @@ TileAnim2_StepRecord:
     adc z:ram_7E0002
     and #$03FF
 @loc_C1C0E1:
-    sta a:.loword(ram_7F8204),x
+    sta a:.loword(tileAnim2Records+TileAnim2Record::frameOffset),x
     pha
-    adc a:.loword(ram_7F8202),x
+    adc a:.loword(tileAnim2Records+TileAnim2Record::framesAddr),x
     sta z:ram_7E0002
     ldy #$00
     lda (ram_7E0002),y
-    sta a:.loword(ram_7F8302),x
+    sta a:.loword(tileAnim2WordUploads+TileAnim2WordUpload::data0),x
     ldy #$10
     lda (ram_7E0002),y
-    sta a:.loword(ram_7F8306),x
+    sta a:.loword(tileAnim2WordUploads+TileAnim2WordUpload::data1),x
     ldy #$20
     lda (ram_7E0002),y
-    sta a:.loword(ram_7F830A),x
+    sta a:.loword(tileAnim2WordUploads+TileAnim2WordUpload::data2),x
     ldy #$30
     lda (ram_7E0002),y
-    sta a:.loword(ram_7F830E),x
+    sta a:.loword(tileAnim2WordUploads+TileAnim2WordUpload::data3),x
     pla
     and #$000F
     lsr a
     clc
-    adc a:.loword(ram_7F8206),x
-    sta a:.loword(ram_7F8300),x
+    adc a:.loword(tileAnim2Records+TileAnim2Record::vramAddr),x
+    sta a:.loword(tileAnim2WordUploads+TileAnim2WordUpload::vram0),x
     ora #$0008
-    sta a:.loword(ram_7F8304),x
+    sta a:.loword(tileAnim2WordUploads+TileAnim2WordUpload::vram1),x
     eor #$0018
-    sta a:.loword(ram_7F8308),x
+    sta a:.loword(tileAnim2WordUploads+TileAnim2WordUpload::vram2),x
     ora #$0008
-    sta a:.loword(ram_7F830C),x
+    sta a:.loword(tileAnim2WordUploads+TileAnim2WordUpload::vram3),x
     rts
 @loc_C1C125:
     cpy #$0D
     bcs @loc_C1C136
-    lda a:.loword(ram_7F8204),x
+    lda a:.loword(tileAnim2Records+TileAnim2Record::frameOffset),x
     clc
     adc #$0040
     and #$00FF
@@ -1322,7 +1322,7 @@ TileAnim2_StepRecord:
 @loc_C1C136:
     cpy #$0E
     bcs @loc_C1C155
-    lda a:.loword(ram_7F8204),x
+    lda a:.loword(tileAnim2Records+TileAnim2Record::frameOffset),x
     clc
     adc #$0002
     pha
@@ -1336,7 +1336,7 @@ TileAnim2_StepRecord:
     and #$007F
     jmp @loc_C1C0E1
 @loc_C1C155:
-    lda a:.loword(ram_7F8204),x
+    lda a:.loword(tileAnim2Records+TileAnim2Record::frameOffset),x
     clc
     adc #$0040
     and #$03C0
@@ -1445,12 +1445,12 @@ TileAnim2_BuildWideFrames:
 TileAnim2_WideShiftEvenRowsLeft:
     rep #$20
     .a16
-    lda z:ram_7E0006
+    lda z:tileAnimSrcFrame
     clc
     adc #$0020
     sta z:ram_7E000A
     adc #$0020
-    sta z:ram_7E0008
+    sta z:tileAnimDstFrame
     adc #$0020
     sta z:ram_7E000C
     sep #$30
@@ -1458,28 +1458,28 @@ TileAnim2_WideShiftEvenRowsLeft:
     .i8
     ldy #$00
 @loc_C1C207:
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     cmp #$80
     lda (ram_7E000A),y
     rol a
     sta (ram_7E000C),y
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     rol a
-    sta (ram_7E0008),y
+    sta (tileAnimDstFrame),y
     iny
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     cmp #$80
     lda (ram_7E000A),y
     rol a
     sta (ram_7E000C),y
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     rol a
-    sta (ram_7E0008),y
+    sta (tileAnimDstFrame),y
     iny
     rep #$20
     .a16
-    lda (ram_7E0006),y
-    sta (ram_7E0008),y
+    lda (tileAnimSrcFrame),y
+    sta (tileAnimDstFrame),y
     lda (ram_7E000A),y
     sta (ram_7E000C),y
     sep #$20
@@ -1490,20 +1490,20 @@ TileAnim2_WideShiftEvenRowsLeft:
     bcc @loc_C1C207
     rep #$20
     .a16
-    lda z:ram_7E0008
-    sta z:ram_7E0006
+    lda z:tileAnimDstFrame
+    sta z:tileAnimSrcFrame
     rts
 
 ; Wide: shifts the even rows of a two-tile frame one pixel right (carry passes between the tiles).
 TileAnim2_WideShiftEvenRowsRight:
     rep #$20
     .a16
-    lda z:ram_7E0006
+    lda z:tileAnimSrcFrame
     clc
     adc #$0020
     sta z:ram_7E000A
     adc #$0020
-    sta z:ram_7E0008
+    sta z:tileAnimDstFrame
     adc #$0020
     sta z:ram_7E000C
     sep #$30
@@ -1514,9 +1514,9 @@ TileAnim2_WideShiftEvenRowsRight:
     lda (ram_7E000A),y
     pha
     lsr a
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     ror a
-    sta (ram_7E0008),y
+    sta (tileAnimDstFrame),y
     pla
     ror a
     sta (ram_7E000C),y
@@ -1524,17 +1524,17 @@ TileAnim2_WideShiftEvenRowsRight:
     lda (ram_7E000A),y
     pha
     lsr a
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     ror a
-    sta (ram_7E0008),y
+    sta (tileAnimDstFrame),y
     pla
     ror a
     sta (ram_7E000C),y
     iny
     rep #$20
     .a16
-    lda (ram_7E0006),y
-    sta (ram_7E0008),y
+    lda (tileAnimSrcFrame),y
+    sta (tileAnimDstFrame),y
     lda (ram_7E000A),y
     sta (ram_7E000C),y
     sep #$20
@@ -1545,20 +1545,20 @@ TileAnim2_WideShiftEvenRowsRight:
     bcc @loc_C1C256
     rep #$20
     .a16
-    lda z:ram_7E0008
-    sta z:ram_7E0006
+    lda z:tileAnimDstFrame
+    sta z:tileAnimSrcFrame
     rts
 
 ; Wide: shifts the odd rows left (even rows copied).
 TileAnim2_WideShiftOddRowsLeft:
     rep #$20
     .a16
-    lda z:ram_7E0006
+    lda z:tileAnimSrcFrame
     clc
     adc #$0020
     sta z:ram_7E000A
     adc #$0020
-    sta z:ram_7E0008
+    sta z:tileAnimDstFrame
     adc #$0020
     sta z:ram_7E000C
     sep #$30
@@ -1568,50 +1568,50 @@ TileAnim2_WideShiftOddRowsLeft:
 @loc_C1C2A3:
     rep #$20
     .a16
-    lda (ram_7E0006),y
-    sta (ram_7E0008),y
+    lda (tileAnimSrcFrame),y
+    sta (tileAnimDstFrame),y
     lda (ram_7E000A),y
     sta (ram_7E000C),y
     sep #$20
     .a8
     iny
     iny
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     cmp #$80
     lda (ram_7E000A),y
     rol a
     sta (ram_7E000C),y
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     rol a
-    sta (ram_7E0008),y
+    sta (tileAnimDstFrame),y
     iny
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     cmp #$80
     lda (ram_7E000A),y
     rol a
     sta (ram_7E000C),y
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     rol a
-    sta (ram_7E0008),y
+    sta (tileAnimDstFrame),y
     iny
     cpy #$20
     bcc @loc_C1C2A3
     rep #$20
     .a16
-    lda z:ram_7E0008
-    sta z:ram_7E0006
+    lda z:tileAnimDstFrame
+    sta z:tileAnimSrcFrame
     rts
 
 ; Wide: shifts the odd rows right.
 TileAnim2_WideShiftOddRowsRight:
     rep #$20
     .a16
-    lda z:ram_7E0006
+    lda z:tileAnimSrcFrame
     clc
     adc #$0020
     sta z:ram_7E000A
     adc #$0020
-    sta z:ram_7E0008
+    sta z:tileAnimDstFrame
     adc #$0020
     sta z:ram_7E000C
     sep #$30
@@ -1621,8 +1621,8 @@ TileAnim2_WideShiftOddRowsRight:
 @loc_C1C2F2:
     rep #$20
     .a16
-    lda (ram_7E0006),y
-    sta (ram_7E0008),y
+    lda (tileAnimSrcFrame),y
+    sta (tileAnimDstFrame),y
     lda (ram_7E000A),y
     sta (ram_7E000C),y
     sep #$20
@@ -1632,9 +1632,9 @@ TileAnim2_WideShiftOddRowsRight:
     lda (ram_7E000A),y
     pha
     lsr a
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     ror a
-    sta (ram_7E0008),y
+    sta (tileAnimDstFrame),y
     pla
     ror a
     sta (ram_7E000C),y
@@ -1642,9 +1642,9 @@ TileAnim2_WideShiftOddRowsRight:
     lda (ram_7E000A),y
     pha
     lsr a
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     ror a
-    sta (ram_7E0008),y
+    sta (tileAnimDstFrame),y
     pla
     ror a
     sta (ram_7E000C),y
@@ -1653,20 +1653,20 @@ TileAnim2_WideShiftOddRowsRight:
     bcc @loc_C1C2F2
     rep #$20
     .a16
-    lda z:ram_7E0008
-    sta z:ram_7E0006
+    lda z:tileAnimDstFrame
+    sta z:tileAnimSrcFrame
     rts
 
 ; Wide: shifts every row left.
 TileAnim2_WideShiftLeft:
     rep #$20
     .a16
-    lda z:ram_7E0006
+    lda z:tileAnimSrcFrame
     clc
     adc #$0020
     sta z:ram_7E000A
     adc #$0020
-    sta z:ram_7E0008
+    sta z:tileAnimDstFrame
     adc #$0020
     sta z:ram_7E000C
     sep #$30
@@ -1674,32 +1674,32 @@ TileAnim2_WideShiftLeft:
     .i8
     ldy #$1F
 @loc_C1C33F:
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     cmp #$80
     lda (ram_7E000A),y
     rol a
     sta (ram_7E000C),y
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     rol a
-    sta (ram_7E0008),y
+    sta (tileAnimDstFrame),y
     dey
     bpl @loc_C1C33F
     rep #$20
     .a16
-    lda z:ram_7E0008
-    sta z:ram_7E0006
+    lda z:tileAnimDstFrame
+    sta z:tileAnimSrcFrame
     rts
 
 ; Wide: shifts every row right.
 TileAnim2_WideShiftRight:
     rep #$20
     .a16
-    lda z:ram_7E0006
+    lda z:tileAnimSrcFrame
     clc
     adc #$0020
     sta z:ram_7E000A
     adc #$0020
-    sta z:ram_7E0008
+    sta z:tileAnimDstFrame
     adc #$0020
     sta z:ram_7E000C
     sep #$30
@@ -1710,9 +1710,9 @@ TileAnim2_WideShiftRight:
     lda (ram_7E000A),y
     pha
     lsr a
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     ror a
-    sta (ram_7E0008),y
+    sta (tileAnimDstFrame),y
     pla
     ror a
     sta (ram_7E000C),y
@@ -1720,20 +1720,20 @@ TileAnim2_WideShiftRight:
     bpl @loc_C1C36F
     rep #$20
     .a16
-    lda z:ram_7E0008
-    sta z:ram_7E0006
+    lda z:tileAnimDstFrame
+    sta z:tileAnimSrcFrame
     rts
 
 ; Wide: mirrors the even rows.
 TileAnim2_MirrorWideEvenRows:
     rep #$20
     .a16
-    lda z:ram_7E0006
+    lda z:tileAnimSrcFrame
     clc
     adc #$0020
     sta z:ram_7E000A
     adc #$0020
-    sta z:ram_7E0008
+    sta z:tileAnimDstFrame
     adc #$0020
     sta z:ram_7E000C
     sep #$30
@@ -1741,26 +1741,26 @@ TileAnim2_MirrorWideEvenRows:
     .i8
     ldy #$00
 @loc_C1C39E:
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     xba
     lda (ram_7E000A),y
     jsr TileAnim2_ReverseBits16
     sta (ram_7E000C),y
     xba
-    sta (ram_7E0008),y
+    sta (tileAnimDstFrame),y
     iny
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     xba
     lda (ram_7E000A),y
     jsr TileAnim2_ReverseBits16
     sta (ram_7E000C),y
     xba
-    sta (ram_7E0008),y
+    sta (tileAnimDstFrame),y
     iny
     rep #$20
     .a16
-    lda (ram_7E0006),y
-    sta (ram_7E0008),y
+    lda (tileAnimSrcFrame),y
+    sta (tileAnimDstFrame),y
     lda (ram_7E000A),y
     sta (ram_7E000C),y
     sep #$20
@@ -1771,20 +1771,20 @@ TileAnim2_MirrorWideEvenRows:
     bcc @loc_C1C39E
     rep #$20
     .a16
-    lda z:ram_7E0008
-    sta z:ram_7E0006
+    lda z:tileAnimDstFrame
+    sta z:tileAnimSrcFrame
     rts
 
 ; Wide: mirrors the odd rows.
 TileAnim2_MirrorWideOddRows:
     rep #$20
     .a16
-    lda z:ram_7E0006
+    lda z:tileAnimSrcFrame
     clc
     adc #$0020
     sta z:ram_7E000A
     adc #$0020
-    sta z:ram_7E0008
+    sta z:tileAnimDstFrame
     adc #$0020
     sta z:ram_7E000C
     sep #$30
@@ -1794,48 +1794,48 @@ TileAnim2_MirrorWideOddRows:
 @loc_C1C3EB:
     rep #$20
     .a16
-    lda (ram_7E0006),y
-    sta (ram_7E0008),y
+    lda (tileAnimSrcFrame),y
+    sta (tileAnimDstFrame),y
     lda (ram_7E000A),y
     sta (ram_7E000C),y
     sep #$20
     .a8
     iny
     iny
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     xba
     lda (ram_7E000A),y
     jsr TileAnim2_ReverseBits16
     sta (ram_7E000C),y
     xba
-    sta (ram_7E0008),y
+    sta (tileAnimDstFrame),y
     iny
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     xba
     lda (ram_7E000A),y
     jsr TileAnim2_ReverseBits16
     sta (ram_7E000C),y
     xba
-    sta (ram_7E0008),y
+    sta (tileAnimDstFrame),y
     iny
     cpy #$20
     bcc @loc_C1C3EB
     rep #$20
     .a16
-    lda z:ram_7E0008
-    sta z:ram_7E0006
+    lda z:tileAnimDstFrame
+    sta z:tileAnimSrcFrame
     rts
 
 ; Wide: mirrors the frame.
 TileAnim2_MirrorWide:
     rep #$20
     .a16
-    lda z:ram_7E0006
+    lda z:tileAnimSrcFrame
     clc
     adc #$0020
     sta z:ram_7E000A
     adc #$0020
-    sta z:ram_7E0008
+    sta z:tileAnimDstFrame
     adc #$0020
     sta z:ram_7E000C
     sep #$30
@@ -1843,19 +1843,19 @@ TileAnim2_MirrorWide:
     .i8
     ldy #$1F
 @loc_C1C438:
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     xba
     lda (ram_7E000A),y
     jsr TileAnim2_ReverseBits16
     sta (ram_7E000C),y
     xba
-    sta (ram_7E0008),y
+    sta (tileAnimDstFrame),y
     dey
     bpl @loc_C1C438
     rep #$20
     .a16
-    lda z:ram_7E0008
-    sta z:ram_7E0006
+    lda z:tileAnimDstFrame
+    sta z:tileAnimSrcFrame
     rts
 
 ; Reverses the bits of a 16-bit word (for mirroring).
@@ -1903,35 +1903,35 @@ TileAnim2_ReverseBits16:
 TileAnim2_NextWideFrame:
     rep #$20
     .a16
-    lda z:ram_7E0006
+    lda z:tileAnimSrcFrame
     clc
     adc #$0040
-    sta z:ram_7E0006
+    sta z:tileAnimSrcFrame
     rts
 
 ; Wide: shifts the columns up.
 TileAnim2_WideShiftColumnsUp:
     rep #$20
     .a16
-    lda z:ram_7E0006
+    lda z:tileAnimSrcFrame
     clc
     adc #$0020
     sta z:ram_7E000A
     adc #$0020
-    sta z:ram_7E0008
+    sta z:tileAnimDstFrame
     adc #$0020
     sta z:ram_7E000C
     .i8
     ldy #$00
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     sta z:ram_7E0002
 @loc_C1C4AB:
     iny
     iny
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     dey
     dey
-    sta (ram_7E0008),y
+    sta (tileAnimDstFrame),y
     iny
     iny
     cpy #$0E
@@ -1939,7 +1939,7 @@ TileAnim2_WideShiftColumnsUp:
     ldy #$00
     lda (ram_7E000A),y
     ldy #$0E
-    sta (ram_7E0008),y
+    sta (tileAnimDstFrame),y
     ldy #$00
 @loc_C1C4C3:
     iny
@@ -1956,15 +1956,15 @@ TileAnim2_WideShiftColumnsUp:
     sta (ram_7E000C),y
     iny
     iny
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     sta z:ram_7E0002
 @loc_C1C4DB:
     iny
     iny
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     dey
     dey
-    sta (ram_7E0008),y
+    sta (tileAnimDstFrame),y
     iny
     iny
     cpy #$1E
@@ -1972,7 +1972,7 @@ TileAnim2_WideShiftColumnsUp:
     ldy #$10
     lda (ram_7E000A),y
     ldy #$1E
-    sta (ram_7E0008),y
+    sta (tileAnimDstFrame),y
     ldy #$10
 @loc_C1C4F3:
     iny
@@ -1987,20 +1987,20 @@ TileAnim2_WideShiftColumnsUp:
     bcc @loc_C1C4F3
     lda z:ram_7E0002
     sta (ram_7E000C),y
-    lda z:ram_7E0008
-    sta z:ram_7E0006
+    lda z:tileAnimDstFrame
+    sta z:tileAnimSrcFrame
     rts
 
 ; Wide: shifts the columns down.
 TileAnim2_WideShiftColumnsDown:
     rep #$20
     .a16
-    lda z:ram_7E0006
+    lda z:tileAnimSrcFrame
     clc
     adc #$0020
     sta z:ram_7E000A
     adc #$0020
-    sta z:ram_7E0008
+    sta z:tileAnimDstFrame
     adc #$0020
     sta z:ram_7E000C
     .i8
@@ -2019,23 +2019,23 @@ TileAnim2_WideShiftColumnsDown:
     cpy #$12
     bcs @loc_C1C524
     ldy #$1E
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     ldy #$10
     sta (ram_7E000C),y
     ldy #$1E
 @loc_C1C53C:
     dey
     dey
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     iny
     iny
-    sta (ram_7E0008),y
+    sta (tileAnimDstFrame),y
     dey
     dey
     cpy #$12
     bcs @loc_C1C53C
     lda z:ram_7E0002
-    sta (ram_7E0008),y
+    sta (tileAnimDstFrame),y
     dey
     dey
     lda (ram_7E000A),y
@@ -2052,25 +2052,25 @@ TileAnim2_WideShiftColumnsDown:
     cpy #$02
     bcs @loc_C1C554
     ldy #$0E
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     ldy #$00
     sta (ram_7E000C),y
     ldy #$0E
 @loc_C1C56C:
     dey
     dey
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     iny
     iny
-    sta (ram_7E0008),y
+    sta (tileAnimDstFrame),y
     dey
     dey
     cpy #$02
     bcs @loc_C1C56C
     lda z:ram_7E0002
-    sta (ram_7E0008),y
-    lda z:ram_7E0008
-    sta z:ram_7E0006
+    sta (tileAnimDstFrame),y
+    lda z:tileAnimDstFrame
+    sta z:tileAnimSrcFrame
     rts
 
 ; Far (stub C1:8009): expands packed tiles with a given colour set into
@@ -2078,7 +2078,7 @@ TileAnim2_WideShiftColumnsDown:
 Gfx_ExpandTilesWithColorSet:
     sep #$20
     .a8
-    sta z:ram_7E0008
+    sta z:expandTileCount
     xba
     bne @loc_C1C58E
     jsr Gfx_ExpandTilesColorSet0
@@ -2137,116 +2137,116 @@ Gfx_ExpandTilesForActor:
 
 ; Tile expander for colour set 0.
 Gfx_ExpandTilesColorSet0:
-    lda a:ram_7E0001,y
-    and a:ram_7E0002,y
+    lda a:Tile3bpp::row0+1,y
+    and a:Tile3bpp::row0+2,y
     .a8
     eor #$FF
-    sta z:ram_7E0000
-    and a:ram_7E0000,y
+    sta z:expandPlaneMask
+    and a:Tile3bpp::row0,y
     sta f:effectTileBuffer,x
-    lda a:ram_7E0001,y
-    and z:ram_7E0000
+    lda a:Tile3bpp::row0+1,y
+    and z:expandPlaneMask
     sta f:effectTileBuffer+1,x
-    lda a:ram_7E0002,y
-    and z:ram_7E0000
+    lda a:Tile3bpp::row0+2,y
+    and z:expandPlaneMask
     sta f:effectTileBuffer+16,x
     lda #$00
     sta f:effectTileBuffer+17,x
-    lda a:ram_7E0004,y
-    and a:ram_7E0005,y
+    lda a:Tile3bpp::row1+1,y
+    and a:Tile3bpp::row1+2,y
     eor #$FF
-    sta z:ram_7E0000
-    and a:ram_7E0003,y
+    sta z:expandPlaneMask
+    and a:Tile3bpp::row1,y
     sta f:effectTileBuffer+2,x
-    lda a:ram_7E0004,y
-    and z:ram_7E0000
+    lda a:Tile3bpp::row1+1,y
+    and z:expandPlaneMask
     sta f:effectTileBuffer+3,x
-    lda a:ram_7E0005,y
-    and z:ram_7E0000
+    lda a:Tile3bpp::row1+2,y
+    and z:expandPlaneMask
     sta f:effectTileBuffer+18,x
     lda #$00
     sta f:effectTileBuffer+19,x
-    lda a:ram_7E0007,y
-    and a:ram_7E0008,y
+    lda a:Tile3bpp::row2+1,y
+    and a:Tile3bpp::row2+2,y
     eor #$FF
-    sta z:ram_7E0000
-    and a:ram_7E0006,y
+    sta z:expandPlaneMask
+    and a:Tile3bpp::row2,y
     sta f:effectTileBuffer+4,x
-    lda a:ram_7E0007,y
-    and z:ram_7E0000
+    lda a:Tile3bpp::row2+1,y
+    and z:expandPlaneMask
     sta f:effectTileBuffer+5,x
-    lda a:ram_7E0008,y
-    and z:ram_7E0000
+    lda a:Tile3bpp::row2+2,y
+    and z:expandPlaneMask
     sta f:effectTileBuffer+20,x
     lda #$00
     sta f:effectTileBuffer+21,x
-    lda a:ram_7E000A,y
-    and a:ram_7E000B,y
+    lda a:Tile3bpp::row3+1,y
+    and a:Tile3bpp::row3+2,y
     eor #$FF
-    sta z:ram_7E0000
-    and a:ram_7E0009,y
+    sta z:expandPlaneMask
+    and a:Tile3bpp::row3,y
     sta f:effectTileBuffer+6,x
-    lda a:ram_7E000A,y
-    and z:ram_7E0000
+    lda a:Tile3bpp::row3+1,y
+    and z:expandPlaneMask
     sta f:effectTileBuffer+7,x
-    lda a:ram_7E000B,y
-    and z:ram_7E0000
+    lda a:Tile3bpp::row3+2,y
+    and z:expandPlaneMask
     sta f:effectTileBuffer+22,x
     lda #$00
     sta f:effectTileBuffer+23,x
-    lda a:ram_7E000D,y
-    and a:ram_7E000E,y
+    lda a:Tile3bpp::row4+1,y
+    and a:Tile3bpp::row4+2,y
     eor #$FF
-    sta z:ram_7E0000
-    and a:ram_7E000C,y
+    sta z:expandPlaneMask
+    and a:Tile3bpp::row4,y
     sta f:effectTileBuffer+8,x
-    lda a:ram_7E000D,y
-    and z:ram_7E0000
+    lda a:Tile3bpp::row4+1,y
+    and z:expandPlaneMask
     sta f:effectTileBuffer+9,x
-    lda a:ram_7E000E,y
-    and z:ram_7E0000
+    lda a:Tile3bpp::row4+2,y
+    and z:expandPlaneMask
     sta f:effectTileBuffer+24,x
     lda #$00
     sta f:effectTileBuffer+25,x
-    lda a:ram_7E0010,y
-    and a:ram_7E0011,y
+    lda a:Tile3bpp::row5+1,y
+    and a:Tile3bpp::row5+2,y
     eor #$FF
-    sta z:ram_7E0000
-    and a:ram_7E000F,y
+    sta z:expandPlaneMask
+    and a:Tile3bpp::row5,y
     sta f:effectTileBuffer+10,x
-    lda a:ram_7E0010,y
-    and z:ram_7E0000
+    lda a:Tile3bpp::row5+1,y
+    and z:expandPlaneMask
     sta f:effectTileBuffer+11,x
-    lda a:ram_7E0011,y
-    and z:ram_7E0000
+    lda a:Tile3bpp::row5+2,y
+    and z:expandPlaneMask
     sta f:effectTileBuffer+26,x
     lda #$00
     sta f:effectTileBuffer+27,x
-    lda a:ram_7E0013,y
-    and a:ram_7E0014,y
+    lda a:Tile3bpp::row6+1,y
+    and a:Tile3bpp::row6+2,y
     eor #$FF
-    sta z:ram_7E0000
-    and a:ram_7E0012,y
+    sta z:expandPlaneMask
+    and a:Tile3bpp::row6,y
     sta f:effectTileBuffer+12,x
-    lda a:ram_7E0013,y
-    and z:ram_7E0000
+    lda a:Tile3bpp::row6+1,y
+    and z:expandPlaneMask
     sta f:effectTileBuffer+13,x
-    lda a:ram_7E0014,y
-    and z:ram_7E0000
+    lda a:Tile3bpp::row6+2,y
+    and z:expandPlaneMask
     sta f:effectTileBuffer+28,x
     lda #$00
     sta f:effectTileBuffer+29,x
-    lda a:ram_7E0016,y
-    and a:ram_7E0017,y
+    lda a:Tile3bpp::row7+1,y
+    and a:Tile3bpp::row7+2,y
     eor #$FF
-    sta z:ram_7E0000
-    and a:ram_7E0015,y
+    sta z:expandPlaneMask
+    and a:Tile3bpp::row7,y
     sta f:effectTileBuffer+14,x
-    lda a:ram_7E0016,y
-    and z:ram_7E0000
+    lda a:Tile3bpp::row7+1,y
+    and z:expandPlaneMask
     sta f:effectTileBuffer+15,x
-    lda a:ram_7E0017,y
-    and z:ram_7E0000
+    lda a:Tile3bpp::row7+2,y
+    and z:expandPlaneMask
     sta f:effectTileBuffer+30,x
     lda #$00
     sta f:effectTileBuffer+31,x
@@ -2262,7 +2262,7 @@ Gfx_ExpandTilesColorSet0:
     tay
     sep #$20
     .a8
-    dec z:ram_7E0008
+    dec z:expandTileCount
     beq @loc_C1C730
     brl Gfx_ExpandTilesColorSet0
 @loc_C1C730:
@@ -2270,118 +2270,118 @@ Gfx_ExpandTilesColorSet0:
 
 ; Tile expander for colour set 1.
 Gfx_ExpandTilesColorSet1:
-    lda a:ram_7E0000,y
+    lda a:Tile3bpp::row0,y
     .a8
     eor #$FF
     sta f:effectTileBuffer,x
     eor #$FF
-    eor a:ram_7E0001,y
+    eor a:Tile3bpp::row0+1,y
     sta f:effectTileBuffer+1,x
-    lda a:ram_7E0002,y
+    lda a:Tile3bpp::row0+2,y
     eor #$FF
     and f:effectTileBuffer+1,x
     sta f:effectTileBuffer+16,x
-    lda a:ram_7E0000,y
-    and a:ram_7E0001,y
-    eor a:ram_7E0002,y
+    lda a:Tile3bpp::row0,y
+    and a:Tile3bpp::row0+1,y
+    eor a:Tile3bpp::row0+2,y
     sta f:effectTileBuffer+17,x
-    lda a:ram_7E0003,y
+    lda a:Tile3bpp::row1,y
     eor #$FF
     sta f:effectTileBuffer+2,x
     eor #$FF
-    eor a:ram_7E0004,y
+    eor a:Tile3bpp::row1+1,y
     sta f:effectTileBuffer+3,x
-    lda a:ram_7E0005,y
+    lda a:Tile3bpp::row1+2,y
     eor #$FF
     and f:effectTileBuffer+3,x
     sta f:effectTileBuffer+18,x
-    lda a:ram_7E0003,y
-    and a:ram_7E0004,y
-    eor a:ram_7E0005,y
+    lda a:Tile3bpp::row1,y
+    and a:Tile3bpp::row1+1,y
+    eor a:Tile3bpp::row1+2,y
     sta f:effectTileBuffer+19,x
-    lda a:ram_7E0006,y
+    lda a:Tile3bpp::row2,y
     eor #$FF
     sta f:effectTileBuffer+4,x
     eor #$FF
-    eor a:ram_7E0007,y
+    eor a:Tile3bpp::row2+1,y
     sta f:effectTileBuffer+5,x
-    lda a:ram_7E0008,y
+    lda a:Tile3bpp::row2+2,y
     eor #$FF
     and f:effectTileBuffer+5,x
     sta f:effectTileBuffer+20,x
-    lda a:ram_7E0006,y
-    and a:ram_7E0007,y
-    eor a:ram_7E0008,y
+    lda a:Tile3bpp::row2,y
+    and a:Tile3bpp::row2+1,y
+    eor a:Tile3bpp::row2+2,y
     sta f:effectTileBuffer+21,x
-    lda a:ram_7E0009,y
+    lda a:Tile3bpp::row3,y
     eor #$FF
     sta f:effectTileBuffer+6,x
     eor #$FF
-    eor a:ram_7E000A,y
+    eor a:Tile3bpp::row3+1,y
     sta f:effectTileBuffer+7,x
-    lda a:ram_7E000B,y
+    lda a:Tile3bpp::row3+2,y
     eor #$FF
     and f:effectTileBuffer+7,x
     sta f:effectTileBuffer+22,x
-    lda a:ram_7E0009,y
-    and a:ram_7E000A,y
-    eor a:ram_7E000B,y
+    lda a:Tile3bpp::row3,y
+    and a:Tile3bpp::row3+1,y
+    eor a:Tile3bpp::row3+2,y
     sta f:effectTileBuffer+23,x
-    lda a:ram_7E000C,y
+    lda a:Tile3bpp::row4,y
     eor #$FF
     sta f:effectTileBuffer+8,x
     eor #$FF
-    eor a:ram_7E000D,y
+    eor a:Tile3bpp::row4+1,y
     sta f:effectTileBuffer+9,x
-    lda a:ram_7E000E,y
+    lda a:Tile3bpp::row4+2,y
     eor #$FF
     and f:effectTileBuffer+9,x
     sta f:effectTileBuffer+24,x
-    lda a:ram_7E000C,y
-    and a:ram_7E000D,y
-    eor a:ram_7E000E,y
+    lda a:Tile3bpp::row4,y
+    and a:Tile3bpp::row4+1,y
+    eor a:Tile3bpp::row4+2,y
     sta f:effectTileBuffer+25,x
-    lda a:ram_7E000F,y
+    lda a:Tile3bpp::row5,y
     eor #$FF
     sta f:effectTileBuffer+10,x
     eor #$FF
-    eor a:ram_7E0010,y
+    eor a:Tile3bpp::row5+1,y
     sta f:effectTileBuffer+11,x
-    lda a:ram_7E0011,y
+    lda a:Tile3bpp::row5+2,y
     eor #$FF
     and f:effectTileBuffer+11,x
     sta f:effectTileBuffer+26,x
-    lda a:ram_7E000F,y
-    and a:ram_7E0010,y
-    eor a:ram_7E0011,y
+    lda a:Tile3bpp::row5,y
+    and a:Tile3bpp::row5+1,y
+    eor a:Tile3bpp::row5+2,y
     sta f:effectTileBuffer+27,x
-    lda a:ram_7E0012,y
+    lda a:Tile3bpp::row6,y
     eor #$FF
     sta f:effectTileBuffer+12,x
     eor #$FF
-    eor a:ram_7E0013,y
+    eor a:Tile3bpp::row6+1,y
     sta f:effectTileBuffer+13,x
-    lda a:ram_7E0014,y
+    lda a:Tile3bpp::row6+2,y
     eor #$FF
     and f:effectTileBuffer+13,x
     sta f:effectTileBuffer+28,x
-    lda a:ram_7E0012,y
-    and a:ram_7E0013,y
-    eor a:ram_7E0014,y
+    lda a:Tile3bpp::row6,y
+    and a:Tile3bpp::row6+1,y
+    eor a:Tile3bpp::row6+2,y
     sta f:effectTileBuffer+29,x
-    lda a:ram_7E0015,y
+    lda a:Tile3bpp::row7,y
     eor #$FF
     sta f:effectTileBuffer+14,x
     eor #$FF
-    eor a:ram_7E0016,y
+    eor a:Tile3bpp::row7+1,y
     sta f:effectTileBuffer+15,x
-    lda a:ram_7E0017,y
+    lda a:Tile3bpp::row7+2,y
     eor #$FF
     and f:effectTileBuffer+15,x
     sta f:effectTileBuffer+30,x
-    lda a:ram_7E0015,y
-    and a:ram_7E0016,y
-    eor a:ram_7E0017,y
+    lda a:Tile3bpp::row7,y
+    and a:Tile3bpp::row7+1,y
+    eor a:Tile3bpp::row7+2,y
     sta f:effectTileBuffer+31,x
     rep #$20
     .a16
@@ -2395,7 +2395,7 @@ Gfx_ExpandTilesColorSet1:
     tay
     sep #$20
     .a8
-    dec z:ram_7E0008
+    dec z:expandTileCount
     beq @loc_C1C8A8
     brl Gfx_ExpandTilesColorSet1
 @loc_C1C8A8:

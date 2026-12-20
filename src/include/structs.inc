@@ -265,6 +265,12 @@
                          .res 332
 .endstruct
 
+.struct DrawList
+    actors               .res 32
+    sortKeys             .res 30
+    entryBytes           .res 2
+.endstruct
+
 .struct FxBeamSegment
     sprite               .res 2
     posY                 .res 2
@@ -538,6 +544,16 @@
     burstsLeft           .res 1
 .endstruct
 
+.struct IrisSparkle
+    radius               .res 1
+    pulsePhase           .res 1
+    pulseSpeed           .res 1
+    angle                .res 1
+                         .res 1
+    animCounter          .res 1
+    oamTileAttr          .res 2
+.endstruct
+
 .struct JabberHead
                          .res 21
     timer                .res 2
@@ -807,6 +823,49 @@
     exitRoutine          .res 2
     unused               .res 2
     privateSize          .res 2
+.endstruct
+
+.struct Tile3bpp
+    row0                 .res 3
+    row1                 .res 3
+    row2                 .res 3
+    row3                 .res 3
+    row4                 .res 3
+    row5                 .res 3
+    row6                 .res 3
+    row7                 .res 3
+.endstruct
+
+.struct TileAnim2Record
+    uploadPending        .res 1
+    mode                 .res 1
+    framesAddr           .res 2
+    frameOffset          .res 2
+    vramAddr             .res 2
+    delayCounter         .res 1
+    delay                .res 1
+    uploadSource         .res 2
+    uploadVram           .res 2
+                         .res 2
+.endstruct
+
+.struct TileAnim2WordUpload
+    vram0                .res 2
+    data0                .res 2
+    vram1                .res 2
+    data1                .res 2
+    vram2                .res 2
+    data2                .res 2
+    vram3                .res 2
+    data3                .res 2
+.endstruct
+
+.struct TileAnimEntry
+    kind                 .res 1
+    phase                .res 1
+    framesAddr           .res 2
+    vramAddr             .res 2
+    frameOffset          .res 2
 .endstruct
 
 .struct TilemapRecord
