@@ -720,8 +720,9 @@ Combat_ComputeAttackDamage:
     .a8
     rts
 
-; Defence roll: random(100) < evade adds random(defence / 16), else defence * 5/4 *
-; evade %. Result in defenseRoll (999 at most).
+; Defence roll: random(100) < evade adds random(defence / 16), else defence * evade % (a
+; defence * 5/4 is computed but never stored, so Math_MulPercent gets the plain defence).
+; Result in defenseRoll (999 at most).
 Combat_RollDefense:
     .a8
     lda #$64

@@ -936,7 +936,7 @@ BattleMsg_ClearRecord:
     rts
 
 ; Clears 7E:FE00-FFFF (battleMessages, battleMessageText, triggerPositions ...), resets the
-; battle message counters (Jump_Dialogue_Reset) and, for the three characters, clears the
+; battle message counters itself, then calls Jump_Dialogue_Reset; for the three characters it clears the
 ; pending changes and hits and the flinch, unconscious and transformed statuses ($F7EC mask);
 ; characters no controller drives, or under a $4160 status, get AI reaction 1. RTL; also the
 ; jump-table slot reached from Map_Load.

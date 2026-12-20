@@ -906,7 +906,7 @@ Sound_PlaySong:
     jmp Sound_Exit
 
 ; Sends soundCommand and its three operands to the driver and waits for the echo.
-; SOUND_CMD_STOP_ALL and SOUND_CMD_STOP_MUSIC first save the current song as the
+; SOUND_CMD_STOP_ALL and SOUND_CMD_STOP_MUSIC, once sent, also save the current song as the
 ; previous one and mark no song playing. Returns through Sound_Exit.
 Sound_SendCommand:
     sep #$20
@@ -961,8 +961,8 @@ Unused_Sound_RebaseSrcPtr:
     plp
     rts
 
-; Command $70-$7F: replaces the command and operand 2 with the pair stored in
-; Sound_CommandMacros for that id and dispatches it again.
+; Command $70-$7F: replaces the command and its three operands with the 4-byte entry of
+; Sound_CommandMacros for that id (low nibble * 4) and dispatches it again.
 Sound_ExpandMacro:
     rep #$20
     .a16
