@@ -30,45 +30,10 @@ C2:BC53 bgPaletteShadow-2
 # view fields (missiles / MissileSlot, missileChain, onTarget, numberPopup, pieceAnim; db/global/structs.txt)
 # are written here per instruction. Plain fields (effectKind, castFlags, effectX/Y) need no line.
 # Sprite_StartPieceMorph
-C2:A494 .loword(actors+Actor::pieceAnimFlags)
-C2:A4A1 .loword(actors+Actor::pieceAnimCount)
 # Sprite_SetupPieceMorph
-C2:A5D7 .loword(actors+Actor::pieceAnimFlags)
 # Actor_BuildSwingArc
-C2:ABD9 .loword(actors+Actor::pieceAnimFlags)
-C2:AC90 .loword(actors+Actor::pieceAnimFlags)
-C2:AC93 .loword(actors+Actor::arcPiecesToAdd)
-C2:AC96 .loword(actors+Actor::arcSourceOffset)
-C2:AC99 .loword(actors+Actor::pieceAnimCount)
-C2:AC9C .loword(actors+Actor::arcRingIndex)
-C2:ACA1 .loword(actors+Actor::pieceAnimFlags)
 # Actor_StepSwingArc
-C2:ACAE .loword(actors+Actor::arcPiecesToAdd)
-C2:ACBC .loword(actors+Actor::arcSourceOffset)
-C2:ACC8 .loword(actors+Actor::arcRingIndex)
-C2:ACE6 .loword(actors+Actor::arcSourceOffset)
-C2:ACEC .loword(actors+Actor::arcSourceOffset)
-C2:ACEF .loword(actors+Actor::arcRingIndex)
-C2:ACF9 .loword(actors+Actor::arcRingIndex)
-C2:ACFC .loword(actors+Actor::pieceAnimCount)
-C2:AD06 .loword(actors+Actor::pieceAnimCount)
-C2:AD09 .loword(actors+Actor::arcPiecesToAdd)
-C2:AD0D .loword(actors+Actor::pieceAnimCount)
-C2:AD11 .loword(actors+Actor::pieceAnimCount)
-C2:AD16 .loword(actors+Actor::pieceAnimFlags)
-C2:AD24 .loword(actors+Actor::arcSourceOffset)
 # Item_BeginUseEffect
-C2:B4AD .loword(actors+Actor::savedActionKind)
-C2:B4B3 .loword(actors+Actor::savedAnimCallActive)
-C2:B4BD .loword(actors+Actor::pieceAnimFlags)
-C2:B4D4 .loword(actors+Actor::savedColorCycle2)
-C2:B4DA .loword(actors+Actor::savedColorCycle2Hi)
-C2:B4E0 .loword(actors+Actor::savedAnimReturnPos)
-C2:B4E6 .loword(actors+Actor::savedSpeeds)
-C2:B4EC .loword(actors+Actor::savedZSpeed)
-C2:B50C .loword(actors+Actor::effectSpeedX)
-C2:B50F .loword(actors+Actor::effectMoveDelay)
 
 # --- Actor view fields removeWhenOffscreen (view aiSpawn) and framePieces (view frame) (ctx3-a)
 # WeaponTrail_SetPosition
-C2:C04F .loword(actors+Actor::framePieces+2)

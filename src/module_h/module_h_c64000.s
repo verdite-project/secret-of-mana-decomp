@@ -433,7 +433,7 @@ Mode7Scene_BuildSprites:
     iny
     dec z:sceneStripCount
     bne @stripLoop
-    ldy #.loword(Mode7Scene_StripSprites+24)
+    ldy #.loword(Mode7Scene_Sprites)
     lda #$0008
     sta z:sceneStripCount
 @singleLoop:

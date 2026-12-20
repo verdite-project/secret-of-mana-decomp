@@ -254,8 +254,11 @@ class Program:
                 self.problem("error", "context %s=%s: %r is not a struct, Struct:view, ptr or offset" % (
                     key, raw, part), c.file, c.line)
                 return None
+            inner = [st]                    # views of the structs held in of=Struct fields count too
+            for s2 in inner:
+                inner += [x for x in getattr(s2, "field_of", {}).values() if x not in inner]
             for v in bits[1:]:
-                if v not in st.views:
+                if not any(v in s2.views for s2 in inner):
                     self.problem("error", "context %s=%s: struct %s has no view %r" % (key, raw, bits[0], v),
                                  c.file, c.line)
                     return None

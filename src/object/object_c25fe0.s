@@ -115,13 +115,13 @@ BitingLizard_IdleListMode0:
     .a16
     cmp #$0002
     bcs @halfHp
-    lda #.loword(ScriptedObj_Data_b+2319)
+    lda #.loword(data_C2DD60)
     rts
 @halfHp:
     ldx z:<setupCurObject
     lda #$0001
     sta a:BossObject::mode,x
-    lda #.loword(ScriptedObj_Data_b+2322)
+    lda #.loword(data_C2DD63)
     rts
 
 ; Idle list in mode 1: targets the nearest character; closer than 3 tiles the list for targetDir from
@@ -171,7 +171,7 @@ Unused_BitingLizard_IdleListByDir:
 ; Idle list in mode 2: $DD77.
 BitingLizard_IdleListMode2:
     .a16
-    lda #.loword(ScriptedObj_Data_b+2342)
+    lda #.loword(data_C2DD77)
     rts
 
 ; Record 5 ChooseAttack hook: by mode (BitingLizard_AttackRoutines). Executed (coverage).
@@ -190,7 +190,7 @@ BitingLizard_AttackRoutines:
 ; Attack in mode 0: list $DD82, carry clear.
 BitingLizard_AttackMode0:
     .a16
-    lda #.loword(ScriptedObj_Data_b+2353)
+    lda #.loword(data_C2DD82)
     clc
     rts
 
@@ -267,11 +267,11 @@ BitingLizard_AttackMode1:
     bcc @noAttack
     lda a:SetupObject::spawnParam,x
     bne @spawnParam1
-    lda #.loword(ScriptedObj_Data_b+2355)
+    lda #.loword(data_C2DD84)
     clc
     rts
 @spawnParam1:
-    lda #.loword(ScriptedObj_Data_b+2369)
+    lda #.loword(data_C2DD92)
     clc
     rts
 @noAttack:
@@ -281,7 +281,7 @@ BitingLizard_AttackMode1:
 ; Attack in mode 2: list $DD60, carry clear.
 BitingLizard_AttackMode2:
     .a16
-    lda #.loword(ScriptedObj_Data_b+2319)
+    lda #.loword(data_C2DD60)
     clc
     rts
 
@@ -527,7 +527,7 @@ Gigas_ChooseIdleList:
     jsr SetupRng_Range
     ldx z:<setupCurObject
     sta a:BossObject::targetSlot,x
-    lda #.loword(ScriptedObj_Data_b+2929)
+    lda #.loword(data_C2DFC2)
     rts
 @nearestTarget:
     ldx z:<setupCurObject
@@ -538,15 +538,15 @@ Gigas_ChooseIdleList:
     sta a:BossObject::targetDir,x
     bit #$0001
     beq @evenDir
-    lda #.loword(ScriptedObj_Data_b+2923)
+    lda #.loword(data_C2DFBC)
     rts
 @evenDir:
     bit #$0002
     bne @dirBit1
-    lda #.loword(ScriptedObj_Data_b+2925)
+    lda #.loword(data_C2DFBE)
     rts
 @dirBit1:
-    lda #.loword(ScriptedObj_Data_b+2927)
+    lda #.loword(data_C2DFC0)
     rts
 
 ; Gigas ChooseAttack hook: mode = $FFFF; targets the nearest character; facing up (direction 1) and
@@ -626,7 +626,7 @@ Gigas_ChooseAttack:
     tay
     lda a:Actor::status,y
     bne @targetHasStatus
-    lda #.loword(ScriptedObj_Data_b+2947)
+    lda #.loword(data_C2DFD4)
 @done:
     clc
     rts
@@ -879,7 +879,7 @@ Hexas_ChooseIdleList:
     lda f:ScriptedObj_ConstPool+796,x
     rts
 @middleList:
-    lda #.loword(ScriptedObj_Data_b+3317)
+    lda #.loword(data_C2E146)
     rts
 
 ; Hexas ChooseAttack hook: when mode bit 15 is set, one time in three a random one of five lists
@@ -1229,7 +1229,7 @@ SpringBeak_IdleListMode2:
     lda f:ScriptedObj_ConstPool+854,x
     rts
 @fixedList:
-    lda #.loword(ScriptedObj_Data_b+3830)
+    lda #.loword(data_C2E347)
     rts
 
 ; Spring Beak ChooseAttack hook: targets the nearest character, then by spawnParam
@@ -1814,16 +1814,16 @@ Vampire_ChooseIdleList:
     lda f:ScriptedObj_ConstPool+992,x
     rts
 @rareList:
-    lda #.loword(ScriptedObj_Data_b+4485)
+    lda #.loword(data_C2E5D6)
     rts
 @modeSet:
     lda #$0003
     jsr SetupRng_Range
     beq @rareModeList
-    lda #.loword(ScriptedObj_Data_b+4491)
+    lda #.loword(data_C2E5DC)
     rts
 @rareModeList:
-    lda #.loword(ScriptedObj_Data_b+4488)
+    lda #.loword(data_C2E5D9)
     rts
 
 ; Vampire ChooseAttack hook: mode 0: closer than 4 tiles and not targetDir 3, the list for targetDir from
@@ -1847,7 +1847,7 @@ Vampire_ChooseAttack:
     clc
     rts
 @farList:
-    lda #.loword(ScriptedObj_Data_b+4511)
+    lda #.loword(data_C2E5F0)
     clc
     rts
 @modeSet:
@@ -2239,7 +2239,7 @@ DarkLich_ChooseIdleList:
     lda f:ScriptedObj_ConstPool+1129,x
     rts
 @rareList:
-    lda #.loword(ScriptedObj_Data_b+5131)
+    lda #.loword(data_C2E85C)
     rts
 @modeBit0:
     ldx z:<setupCurObject
@@ -2265,7 +2265,7 @@ DarkLich_ChooseIdleList:
     lda f:ScriptedObj_ConstPool+1137,x
     rts
 @rareListBit0:
-    lda #.loword(ScriptedObj_Data_b+5135)
+    lda #.loword(data_C2E860)
     rts
 @modeBit15:
     ldx z:<setupCurObject
@@ -2312,7 +2312,7 @@ DarkLich_ChooseAttack:
 @modeBit0:
     bit #$8000
     bne @noAttack
-    lda #.loword(ScriptedObj_Data_b+5187)
+    lda #.loword(data_C2E894)
     clc
     rts
 @noAttack:
@@ -2325,10 +2325,10 @@ DarkLich_ChooseHitList:
     .a16
     bit #$0001
     bne @modeBit0
-    lda #.loword(ScriptedObj_Data_b+5113)
+    lda #.loword(DarkLich_HitList)
     rts
 @modeBit0:
-    lda #.loword(ScriptedObj_Data_b+5115)
+    lda #.loword(data_C2E84C)
     rts
 
 ; Dark Lich OnDeath hook: nothing.

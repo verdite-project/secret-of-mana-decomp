@@ -386,7 +386,7 @@ SetupObj_MarkCharacterContacts:
     beq @done
     asl a
     tax
-    lda f:Math_SineQuarterBytes+297,x
+    lda f:SetupObj_BodyBoxes,x
     and #$00FF
     sta z:<bodyBoxHalfWidth
     lda f:Math_SineQuarterBytes+298,x
@@ -428,7 +428,7 @@ SetupObj_TestCharacterContact:
     inc a
     asl a
     tax
-    lda f:Math_SineQuarterBytes+297,x
+    lda f:SetupObj_BodyBoxes,x
     and #$00FF
     sta z:<charBoxHalfWidth
     lda f:Math_SineQuarterBytes+298,x
@@ -903,7 +903,7 @@ SetupObj_TestMapCollision:
     lda a:SetupObject::sizeIndex,x
     asl a
     tax
-    lda f:Math_SineQuarterBytes+261,x
+    lda f:SetupObj_MapBoxSizes,x
     .a16
     and #$00FF
     sta z:<(setupWorkArea+4)
@@ -1084,7 +1084,7 @@ SetupObj_SetBlockedDir:
     lda z:<(setupWorkArea+52)
     lsr a
     tax
-    lda f:Math_SineQuarterBytes+256,x
+    lda f:SetupObj_DirKeepMasks,x
     ldx z:<setupCurObject
     and a:SetupObject::blockedDirs,x
     sta a:SetupObject::blockedDirs,x
@@ -1113,7 +1113,7 @@ SetupObj_TestCharacterCollision:
     lda a:SetupObject::sizeIndex,x
     asl a
     tax
-    lda f:Math_SineQuarterBytes+297,x
+    lda f:SetupObj_BodyBoxes,x
     and #$00FF
     sta z:<bodyBoxHalfWidth
     lda f:Math_SineQuarterBytes+298,x
@@ -1143,7 +1143,7 @@ SetupObj_TestCharacterCollision:
     inc a
     asl a
     tax
-    lda f:Math_SineQuarterBytes+297,x
+    lda f:SetupObj_BodyBoxes,x
     and #$00FF
     sta z:<charBoxHalfWidth
     lda f:Math_SineQuarterBytes+298,x
@@ -1890,7 +1890,7 @@ SetupObj_RegisterCellLow:
     lda z:<(setupWorkArea+46)
     asl a
     tax
-    lda f:Math_SineQuarterBytes+341,x
+    lda f:SetupObj_CellVramTiles,x
     asl a
     asl a
     asl a
@@ -1944,7 +1944,7 @@ SetupObj_RegisterCellHigh:
     lda z:<(setupWorkArea+46)
     asl a
     tax
-    lda f:Math_SineQuarterBytes+341,x
+    lda f:SetupObj_CellVramTiles,x
     asl a
     asl a
     asl a
@@ -2454,7 +2454,7 @@ SetupObj_SetPieceAttr:
     lda z:<(setupWorkArea+50)
     and #$FE00
     sta z:<(setupWorkArea+50)
-    lda f:Math_SineQuarterBytes+341,x
+    lda f:SetupObj_CellVramTiles,x
     ora z:<(setupWorkArea+50)
     sta z:<(setupWorkArea+48)
 @addPalette:
@@ -2744,7 +2744,7 @@ SetupObj_SetOamAttr:
     lda z:<setupScratch
     and #$03
     tax
-    lda f:Math_SineQuarterBytes+333,x
+    lda f:SetupObj_OamHighBitA,x
     tay
     lda z:<setupScratch
     lsr a
@@ -2760,7 +2760,7 @@ SetupObj_SetOamAttr:
     lda z:<setupScratch
     and #$03
     tax
-    lda f:Math_SineQuarterBytes+337,x
+    lda f:SetupObj_OamHighBitB,x
     tay
     lda z:<setupScratch
     lsr a
@@ -2807,7 +2807,7 @@ SetupObj_SetOamAttrLowPriority:
     lda z:<setupScratch
     and #$03
     tax
-    lda f:Math_SineQuarterBytes+333,x
+    lda f:SetupObj_OamHighBitA,x
     tay
     lda z:<setupScratch
     lsr a
@@ -2823,7 +2823,7 @@ SetupObj_SetOamAttrLowPriority:
     lda z:<setupScratch
     and #$03
     tax
-    lda f:Math_SineQuarterBytes+337,x
+    lda f:SetupObj_OamHighBitB,x
     tay
     lda z:<setupScratch
     lsr a

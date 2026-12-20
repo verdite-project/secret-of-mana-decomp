@@ -68,6 +68,7 @@ class Tracer:
         self.forbid = set()                   # image offsets that must never be decoded as code
         self.nobranch = set()                 # conditional branches whose taken edge is not followed
         self.noexit = set()                   # RTS/RTL that are not a return of their routine
+        self.mxforce = {}                     # run address -> (m or None, x or None): state forced there
 
     # ------------------------------------------------------------------
     def seed(self, pc, m, x, as_func=True):
@@ -297,6 +298,10 @@ class Tracer:
                 if off is None:
                     self.diag["ran_into_ram"].append(pc)
                     break
+                f = self.mxforce.get(pc)
+                if f is not None:             # `setmx`: the state here is known, whatever the path says
+                    m = m if f[0] is None else f[0]
+                    x = x if f[1] is None else f[1]
                 key = (pc, m, x, pst, ctx)
                 if key in self.visited:
                     break

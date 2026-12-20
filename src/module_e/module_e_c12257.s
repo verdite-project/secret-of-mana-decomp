@@ -1125,11 +1125,11 @@ Fx_AllocDmaDescriptor:
     dec a
     txy
     tax
-    lda f:Fx_EffectData+56,x
+    lda f:Fx_DmaKindDmap,x
     sta a:FxDma::dmap,y
-    lda f:Fx_EffectData+61,x
+    lda f:Fx_DmaKindVmain,x
     sta a:FxDma::vmain,y
-    lda f:Fx_EffectData+66,x
+    lda f:Fx_DmaKindBbad,x
     sta a:FxDma::bbad,y
     tyx
     lda a:FxDma::kind,x
@@ -1667,7 +1667,7 @@ Fx_StartTargetBursts:
     lda #$FF
     sta z:$09
     .i16
-    ldx #.loword(Fx_BurstData+108)
+    ldx #.loword(Fx_BurstEffects)
     lda a:FxSpellEffect::kind,y
     cmp #$01
     beq @loadDefinition

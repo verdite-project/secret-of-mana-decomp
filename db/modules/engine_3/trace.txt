@@ -1,0 +1,5 @@
+# Trace directives of engine_3 (docs/database.md, "Tracing"). Run addresses.
+# Object_SortDrawLists @active (C0:E903) is reached only by `bne @active` with 8-bit A (C0:E8FD after
+# `sep #$20`): the fall-through above it is `rep #$20 / beq @nextActor` after a zero load, so the beq is
+# always taken and nothing falls into @active with 16-bit A (emulator coverage, sweep: observed m8 x16).
+setmx 00:E903 m8 x16

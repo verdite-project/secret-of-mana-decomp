@@ -479,10 +479,24 @@ class Generator:
             return self.mod.remap_expr(text, ins.off)       # Label+N into a changed codec range
         return text
 
-    def _ram_expr(self, ins, mode, addr, no_of=False):
+    def _of_views(self, ins, mode):
+        """Views an X=/Y=Struct:view context selects for an of=Struct RAM array indexed by that register:
+        ({struct name: views}, context line) or None. The first item of the list naming the struct wins."""
+        key = "X" if mode in ("dx", "ax", "alx") else "Y" if mode in ("dy", "ay") else None
+        raw = self.p.ctx[key].get(ins.off) if key else None
+        if raw is None or raw[0] != "views":
+            return None
+        sel = {}
+        for it in raw[1]:
+            if it[0] == "struct" and it[2]:
+                sel.setdefault(it[1], it[2])
+        return (sel, raw[2]) if sel else None
+
+    def _ram_expr(self, ins, mode, addr, no_of=False, of_views=None):
         """Expression for a RAM / hardware operand, or None. `no_of`: the context line of an X=/Y=offset
         that applies here (False when none): the index is a plain offset, so a RAM symbol with of=Struct
-        is written as name+$N, without record fields."""
+        is written as name+$N, without record fields. `of_views` (from _of_views): the views a register
+        context selects for an of=Struct array."""
         p = self.p
         P = ins.val
         b, a = addr >> 16, addr & 0xFFFF
@@ -520,7 +534,10 @@ class Generator:
             if st is not None and st.size:
                 # an array of records: name+n*.sizeof(Struct)+Struct::field
                 n, r = divmod(k, st.size)
-                f = self._field_expr(st, r)
+                views = of_views[0].get(st.name, ()) if of_views else ()
+                f = self._field_expr(st, r, views)
+                if views and f is not None:
+                    self.ctx_used.add(id(of_views[1]))
                 if f is not None:
                     E = sym.name + ("+$%X" % (n * st.size) if n else "") + "+" + f
             V = p.ram_value(sym.addr) + k
@@ -599,6 +616,13 @@ class Generator:
                     best = (o, name)
             if best is not None:
                 k = P - best[0]
+                inner = getattr(st, "field_of", {}).get(best[1])
+                if inner is not None and inner.size:
+                    # a field that holds records of another struct: Outer::field[+$N]+Inner::sub
+                    n, r = divmod(k, inner.size)
+                    f = Generator._field_expr(inner, r, views)
+                    if f is not None:
+                        return "%s::%s" % (st.name, best[1]) + ("+$%X" % (n * inner.size) if n else "") + "+" + f
                 return "%s::%s" % (st.name, best[1]) + ("+%d" % k if k else "")
         inc = getattr(st, "include", None)
         if inc is not None and P < inc.size:
@@ -684,7 +708,7 @@ class Generator:
         else:
             maddr, _assumed = p.mem_address(ins)
             if maddr is not None:
-                e = self._ram_expr(ins, mode, maddr, no_of)
+                e = self._ram_expr(ins, mode, maddr, no_of, self._of_views(ins, mode))
                 if e is not None:
                     return e, True
         return _hex(P, digits), False

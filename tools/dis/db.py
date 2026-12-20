@@ -47,7 +47,8 @@ class Region:
 
 
 class Label:
-    __slots__ = ("addr", "kind", "name", "module", "file", "line")
+    # codec: None, or the codec whose db/assets/labels/<codec>/labels.txt gave the label (module None)
+    __slots__ = ("addr", "kind", "name", "module", "file", "line", "codec")
 
 
 class DataDef:
@@ -70,7 +71,8 @@ class Struct:
     # fields: [(offset, size, name)] always visible; views: {view: [(offset, size, name)]} fields that are
     # used only where a context selects the view (X=Struct:view), for unions (docs/database.md, "Structs")
     # include: Struct whose fields name the offsets this one does not (same layout from offset 0)
-    __slots__ = ("name", "size", "fields", "views", "module", "file", "line", "include")
+    # field_of: {field name: Struct} fields that hold records of another struct (`of=Struct` on the field line)
+    __slots__ = ("name", "size", "fields", "views", "module", "file", "line", "include", "field_of")
 
     def all_fields(self):
         """Every field, plain and of every view: [(offset, size, name)]."""
@@ -159,6 +161,7 @@ class DB:
         self.extra = {}             # module -> [(path, modules.txt path, line)]
         self.nobranch = set()
         self.noexit = set()
+        self.mxforce = {}           # run address -> (m or None, x or None): `setmx` lines
         self.preserve = set()
         self.skipcall = set()
         self.tablelen = {}          # site addr -> count
@@ -256,8 +259,17 @@ class DB:
                 if inc is None or inc is st:
                     self.problem("error", st.file, st.line, "struct %s: include=%s is not another struct" % (st.name, st.include))
                 st.include = inc
+            for fname, (oname, fline) in list(st.field_of.items()):
+                inner = self.structs.get(oname)
+                if inner is None or inner is st:
+                    self.problem("error", st.file, fline, "struct %s: field %s of=%s is not another struct" % (
+                        st.name, fname, oname))
+                    del st.field_of[fname]
+                else:
+                    st.field_of[fname] = inner
         for path in sorted(glob.glob(os.path.join(dbdir, "assets", "*.txt"))):
             self._load_assets(path)
+        self._load_codec_labels()
         self.code.sort(key=lambda c: c.start)
         self.tables.sort(key=lambda t: t.start)
         self.data.sort(key=lambda d: d.start)
@@ -395,6 +407,17 @@ class DB:
                 a = self._addr(t[1], path, n)
                 if a is not None:
                     (self.nobranch if cmd == "nobranch" else self.noexit).add(a)
+            elif cmd == "setmx" and len(t) >= 3:
+                # setmx <run addr> m8|m16 [x8|x16]: the tracer decodes the instruction at <addr> with this
+                # state, whatever path reaches it (a width the propagation gets wrong, e.g. after a
+                # fall-through that cannot happen)
+                a = self._addr(t[1], path, n)
+                mx = [parse_mx(tok) for tok in t[2:]]
+                if a is None or None in mx or len(set(k for k, _v in mx)) != len(mx):
+                    self.problem("error", path, n, "want: setmx <addr> m8|m16 [x8|x16]")
+                    continue
+                d = dict(mx)
+                self.mxforce[a] = (d.get("m"), d.get("x"))
             elif cmd == "skipcall" and len(t) == 2:
                 a = self._addr(t[1], path, n)
                 if a is not None:
@@ -647,7 +670,39 @@ class DB:
                 continue
             lb = Label()
             lb.addr, lb.kind, lb.name, lb.module, lb.file, lb.line = a, t[1], name, mod, path, n
+            lb.codec = None
             self.labels[a] = lb
+
+    def _load_codec_labels(self):
+        """db/assets/labels/<codec>/labels.txt (tools/formats/codeclabels.py): labels inside codec ranges.
+        Lower precedence than the modules' labels.txt: an address or a name a module (or a RAM symbol,
+        constant, struct, manifest label=) already has is left out with a warning."""
+        taken = set(lb.name for lb in self.labels.values() if lb.name)
+        taken.update(r.name for r in self.ram)
+        taken.update(self.consts)
+        taken.update(self.structs)
+        taken.update(a.args["label"] for a in self.assets if a.args.get("label"))
+        mod_labels = self.labels
+        for path in sorted(glob.glob(os.path.join(self.dir, "assets", "labels", "*", "labels.txt"))):
+            codec = os.path.basename(os.path.dirname(path))
+            self.labels = {}
+            self._load_labels(path, None)
+            got, self.labels = self.labels, mod_labels
+            for a, lb in sorted(got.items()):
+                lb.codec = codec
+                if a in mod_labels:
+                    o = mod_labels[a]
+                    self.problem("warning", path, lb.line, "codec label at %s: address already labelled at %s:%d "
+                                 "(the module's label is used; run tools/formats/codeclabels.py write)" % (
+                                     fa(a), os.path.relpath(o.file, ROOT).replace("\\", "/"), o.line))
+                    continue
+                if lb.name is not None and lb.name in taken:
+                    self.problem("warning", path, lb.line, "codec label %s at %s: the name is already used (the label "
+                                 "gets the automatic name; run tools/formats/codeclabels.py write)" % (lb.name, fa(a)))
+                    lb.name = None
+                mod_labels[a] = lb
+                if lb.name is not None:
+                    taken.add(lb.name)
 
     def _load_comments(self, path, mod):
         for n, s in _lines(path, keep_hash=True):
@@ -764,7 +819,7 @@ class DB:
                     cur = None
                     continue
                 cur = Struct()
-                cur.name, cur.fields, cur.views = pos[0], [], {}
+                cur.name, cur.fields, cur.views, cur.field_of = pos[0], [], {}, {}
                 cur.include = kv.get("include")
                 cur.module, cur.file, cur.line = mod, path, n
                 try:
@@ -797,6 +852,8 @@ class DB:
                                  "ca65 reserves: a, x, y, s); line skipped" % t[2])
                     continue
                 _p, fkv = _kv(t[3:])
+                if "of" in fkv:
+                    cur.field_of[t[2]] = (fkv["of"], n)       # resolved to the Struct after loading
                 view = fkv.get("view")
                 if view is not None:
                     if not IDENT_RE.match(view):

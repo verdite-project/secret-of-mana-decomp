@@ -6,13 +6,16 @@
 
 .segment "BANK_C6"
 
-.export Mode7Scene_Sine, Pal_WorldAlt, WorldMap_Sky2Columns, WorldMap_SkyColumns
+.export Mode7Scene_Sine, Globe_Gradient, Pal_WorldAlt, WorldMap_Sky2Columns, WorldMap_SkyColumns
 .export Mode7Scene_SpriteTiles, Mode7Scene_Tiles, Gfx_Bg3ExtraTiles, Bg3Scene_PictureTiles
-.export Pal_Bg3ExtraColours, Mode7Scene_Colours, Mode7Scene_SpriteColours, WorldMap_LandingBits
-.export Map_SpotsC00, Map_SpotsD00
+.export Bg3Scene_PictureAttrs, Pal_Bg3ExtraColours, Mode7Scene_Colours, Mode7Scene_SpriteColours
+.export WorldMap_LandingBits, WorldMap_Destinations, Map_SpotsC00, Map_SpotsD00
 
 Mode7Scene_Sine:
-    .incbin "assets/misc/mode7_tables.bin"
+    .incbin "assets/misc/mode7_tables.bin", $0, $96
+
+Globe_Gradient:
+    .incbin "assets/misc/mode7_tables.bin", $96, $C0
 
 Pal_WorldAlt:
     .incbin "assets/gfx/world/world_alt_colours_C64840.bin"
@@ -42,7 +45,10 @@ Gfx_Bg3ExtraTiles:
     .incbin "assets/gfx/world/C66C00.bin"
 
 Bg3Scene_PictureTiles:
-    .incbin "assets/misc/bg3_picture.bin"
+    .incbin "assets/misc/bg3_picture.bin", $0, $120
+
+Bg3Scene_PictureAttrs:
+    .incbin "assets/misc/bg3_picture.bin", $120, $90
 
 Pal_Bg3ExtraColours:
     .incbin "assets/gfx/world/C675B0.bin"
@@ -54,7 +60,10 @@ Mode7Scene_SpriteColours:
     .incbin "assets/gfx/world/scene_sprites_C675F0.bin"
 
 WorldMap_LandingBits:
-    .incbin "assets/misc/world_landing.bin"
+    .incbin "assets/misc/world_landing.bin", $0, $180
+
+WorldMap_Destinations:
+    .incbin "assets/misc/world_landing.bin", $180, $300
 
 Map_SpotsC00:
     .incbin "assets/maps/world_spots_1.bin"

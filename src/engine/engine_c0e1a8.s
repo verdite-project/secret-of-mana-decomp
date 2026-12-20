@@ -1053,7 +1053,7 @@ Object_DrawSpriteDone:
 
 ; Sorts the active actors by screenY into drawList / drawListUpper (layerFlags bit 0).
 ; D points at the list while inserting.
-; M/X: @active (C0:E903) runs with 8-bit A (only reached from the bne at C0:E8FD; runtime agrees); the listing's 16-bit state comes from the fall-through of the beq at C0:E901, which never falls through.
+; M/X: @active (C0:E903) runs with 8-bit A (only reached from the bne at C0:E8FD; runtime agrees): the beq at C0:E901 never falls through, so its 16-bit state is not propagated (`setmx` in engine_3/trace.txt).
 Object_SortDrawLists:
     rep #$10
     .i16

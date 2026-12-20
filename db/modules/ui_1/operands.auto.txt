@@ -7,14 +7,14 @@ C0:0A0B Gfx_TextBlendMasks,$7E0000  # mvn bank of C0:0A0B
 C0:1926 EventScripts_High  # banktable runtime reads CA:0808-CA:0A34, inside the object at CA:0000
 C0:1FA6 .loword(Gfx_MenuBgTiles)  # ptrarg $A194 of the call at C0:1FAE
 C0:1FB7 .loword(Pal_Menu)  # ptrarg $A194 of the call at C0:1FC3
-C0:2630 .loword(Menu_Layouts+733)  # xptr Y holds the address, used as the index of C0:272B
-C0:2648 .loword(Menu_Layouts+537)  # xptr Y holds the address, used as the index of C0:272B
-C0:2664 .loword(Menu_Layouts+635)  # xptr Y holds the address, used as the index of C0:272B
-C0:2673 .loword(Menu_Layouts+453)  # xptr Y holds the address, used as the index of C0:272B
-C0:2681 .loword(Menu_Layouts+505)  # xptr Y holds the address, used as the index of C0:272B
-C0:268F .loword(Menu_Layouts+487)  # xptr Y holds the address, used as the index of C0:272B
-C0:269D .loword(Menu_Layouts+523)  # xptr Y holds the address, used as the index of C0:272B
-C0:26AB .loword(Menu_Layouts+743)  # xptr Y holds the address, used as the index of C0:272B
+C0:2630 .loword(data_C777C7)  # xptr Y holds the address, used as the index of C0:272B
+C0:2648 .loword(data_C77703)  # xptr Y holds the address, used as the index of C0:272B
+C0:2664 .loword(data_C77765)  # xptr Y holds the address, used as the index of C0:272B
+C0:2673 .loword(Menu_TileBlocks)  # xptr Y holds the address, used as the index of C0:272B
+C0:2681 .loword(data_C776E3)  # xptr Y holds the address, used as the index of C0:272B
+C0:268F .loword(data_C776D1)  # xptr Y holds the address, used as the index of C0:272B
+C0:269D .loword(data_C776F5)  # xptr Y holds the address, used as the index of C0:272B
+C0:26AB .loword(data_C777D1)  # xptr Y holds the address, used as the index of C0:272B
 C0:2890 .loword(Menu_Nmi)  # jml stub: address of the JML built at $0100
 C0:2899 ^Menu_Nmi  # jml stub: bank of the JML built at $0100
-C0:28D0 .loword(Menu_Layouts+800)  # xcell stored to $A20D, which indexes C0:2241
+C0:28D0 .loword(Menu_LayoutRecords)  # xcell stored to $A20D, which indexes C0:2241

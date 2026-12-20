@@ -137,6 +137,26 @@ def context_checks(database, prog, g, out):
                         raw, name)))
 
 
+def codec_labels_fresh(database, out):
+    """db/assets/labels/<codec>/labels.txt must be what tools/formats/codeclabels.py writes now: a codec
+    change (or a new module label at one of their addresses) must not leave them stale."""
+    sys.path.insert(0, os.path.join(HERE, "formats"))
+    import codeclabels
+    res, _ = codeclabels.collect()
+    res, probs = codeclabels.validate(res, database)
+    for c in codeclabels.CODECS:
+        path = os.path.join(database.dir, "assets", "labels", c, "labels.txt")
+        try:
+            with open(path, encoding="utf-8") as f:
+                old = f.read()
+        except OSError:
+            old = None
+        if old != codeclabels.render(c, res[c]):
+            out.append(Problem("error", path, 0, "out of date: run python tools/formats/codeclabels.py write"))
+    for msg in probs:
+        out.append(Problem("warning", None, 0, "codec label skipped by codeclabels.py: %s" % msg))
+
+
 def code_overlaps(database, out):
     prev = None
     for c in database.code:
@@ -166,6 +186,7 @@ def main():
         ram_overlaps(prog, style)
         context_checks(database, prog, g, style)
     code_overlaps(database, extra)
+    codec_labels_fresh(database, extra)
     problems = database.problems + prog.problems + extra + style
     if args.module:
         want = os.path.join(database.dir, "modules", args.module) + os.sep

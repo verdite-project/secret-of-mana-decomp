@@ -6,7 +6,91 @@
 
 .segment "BANK_C1"
 
-.export Boot_LoadProgram, SetupBg_Blocks, Setup_Scripts, SetupAnim_Scripts
+.export Boot_LoadProgram, SetupBg_Blocks, Setup_Scripts, SetupAnim_Scripts, SetupAnim_Script001
+.export SetupAnim_Script003, SetupAnim_Script004, SetupAnim_Script005, SetupAnim_Script006
+.export SetupAnim_Script007, SetupAnim_Script008, SetupAnim_Script009, SetupAnim_Script010
+.export SetupAnim_Script011, SetupAnim_Script012, SetupAnim_Script013, SetupAnim_Script014
+.export SetupAnim_Script015, SetupAnim_Script016, SetupAnim_Script017, SetupAnim_Script018
+.export SetupAnim_Script019, SetupAnim_Script020, SetupAnim_Script021, SetupAnim_Script022
+.export SetupAnim_Script023, SetupAnim_Script024, SetupAnim_Script025, SetupAnim_Script026
+.export SetupAnim_Script027, SetupAnim_Script028, SetupAnim_Script029, SetupAnim_Script030
+.export SetupAnim_Script031, SetupAnim_Script032, SetupAnim_Script033, SetupAnim_Script034
+.export SetupAnim_Script035, SetupAnim_Script036, SetupAnim_Script037, SetupAnim_Script038
+.export SetupAnim_Script039, SetupAnim_Script040, SetupAnim_Script041, SetupAnim_Script042
+.export SetupAnim_Script043, SetupAnim_Script044, SetupAnim_Script045, SetupAnim_Script046
+.export SetupAnim_Script047, SetupAnim_Script048, SetupAnim_Script049, SetupAnim_Script050
+.export SetupAnim_Script051, SetupAnim_Script052, SetupAnim_Script053, SetupAnim_Script054
+.export SetupAnim_Script055, SetupAnim_Script056, SetupAnim_Script057, SetupAnim_Script058
+.export SetupAnim_Script059, SetupAnim_Script060, SetupAnim_Script061, SetupAnim_Script062
+.export SetupAnim_Script063, SetupAnim_Script064, SetupAnim_Script065, SetupAnim_Script079
+.export SetupAnim_Script081, SetupAnim_Script082, SetupAnim_Script083, SetupAnim_Script084
+.export SetupAnim_Script085, SetupAnim_Script086, SetupAnim_Script087, SetupAnim_Script088
+.export SetupAnim_Script090, SetupAnim_Script091, SetupAnim_Script092, SetupAnim_Script093
+.export SetupAnim_Script095, SetupAnim_Script096, SetupAnim_Script097, SetupAnim_Script099
+.export SetupAnim_Script100, SetupAnim_Script101, SetupAnim_Script102, SetupAnim_Script104
+.export SetupAnim_Script105, SetupAnim_Script106, SetupAnim_Script107, SetupAnim_Script108
+.export SetupAnim_Script109, SetupAnim_Script110, SetupAnim_Script111, SetupAnim_Script112
+.export SetupAnim_Script114, SetupAnim_Script115, SetupAnim_Script116, SetupAnim_Script117
+.export SetupAnim_Script118, SetupAnim_Script119, SetupAnim_Script120, SetupAnim_Script121
+.export SetupAnim_Script127, SetupAnim_Script128, SetupAnim_Script129, SetupAnim_Script130
+.export SetupAnim_Script131, SetupAnim_Script132, SetupAnim_Script133, SetupAnim_Script134
+.export SetupAnim_Script135, SetupAnim_Script136, SetupAnim_Script137, SetupAnim_Script138
+.export SetupAnim_Script139, SetupAnim_Script140, SetupAnim_Script141, SetupAnim_Script142
+.export SetupAnim_Script143, SetupAnim_Script144, SetupAnim_Script145, SetupAnim_Script146
+.export SetupAnim_Script147, SetupAnim_Script148, SetupAnim_Script149, SetupAnim_Script150
+.export SetupAnim_Script151, SetupAnim_Script152, SetupAnim_Script153, SetupAnim_Script154
+.export SetupAnim_Script155, SetupAnim_Script156, SetupAnim_Script157, SetupAnim_Script158
+.export SetupAnim_Script159, SetupAnim_Script160, SetupAnim_Script161, SetupAnim_Script163
+.export SetupAnim_Script164, SetupAnim_Script166, SetupAnim_Script167, SetupAnim_Script168
+.export SetupAnim_Script169, SetupAnim_Script171, SetupAnim_Script172, SetupAnim_Script174
+.export SetupAnim_Script175, SetupAnim_Script176, SetupAnim_Script177, SetupAnim_Script179
+.export SetupAnim_Script180, SetupAnim_Script181, SetupAnim_Script182, SetupAnim_Script183
+.export SetupAnim_Script184, SetupAnim_Script185, SetupAnim_Script186, SetupAnim_Script187
+.export SetupAnim_Script188, SetupAnim_Script189, SetupAnim_Script190, SetupAnim_Script192
+.export SetupAnim_Script193, SetupAnim_Script194, SetupAnim_Script195, SetupAnim_Script196
+.export SetupAnim_Script197, SetupAnim_Script198, SetupAnim_Script199, SetupAnim_Script200
+.export SetupAnim_Script201, SetupAnim_Script202, SetupAnim_Script203, SetupAnim_Script206
+.export SetupAnim_Script207, SetupAnim_Script208, SetupAnim_Script209, SetupAnim_Script210
+.export SetupAnim_Script211, SetupAnim_Script212, SetupAnim_Script213, SetupAnim_Script214
+.export SetupAnim_Script215, SetupAnim_Script216, SetupAnim_Script217, SetupAnim_Script218
+.export SetupAnim_Script219, SetupAnim_Script220, SetupAnim_Script221, SetupAnim_Script222
+.export SetupAnim_Script223, SetupAnim_Script224, SetupAnim_Script225, SetupAnim_Script230
+.export SetupAnim_Script231, SetupAnim_Script232, SetupAnim_Script233, SetupAnim_Script234
+.export SetupAnim_Script235, SetupAnim_Script236, SetupAnim_Script237, SetupAnim_Script238
+.export SetupAnim_Script239, SetupAnim_Script240, SetupAnim_Script241, SetupAnim_Script242
+.export SetupAnim_Script243, SetupAnim_Script244, SetupAnim_Script245, SetupAnim_Script246
+.export SetupAnim_Script247, SetupAnim_Script248, SetupAnim_Script249, SetupAnim_Script250
+.export SetupAnim_Script251, SetupAnim_Script252, SetupAnim_Script253, SetupAnim_Script254
+.export SetupAnim_Script255, SetupAnim_Script256, SetupAnim_Script257, SetupAnim_Script258
+.export SetupAnim_Script259, SetupAnim_Script260, SetupAnim_Script261, SetupAnim_Script262
+.export SetupAnim_Script263, SetupAnim_Script264, SetupAnim_Script265, SetupAnim_Script266
+.export SetupAnim_Script267, SetupAnim_Script268, SetupAnim_Script269, SetupAnim_Script270
+.export SetupAnim_Script271, SetupAnim_Script272, SetupAnim_Script273, SetupAnim_Script274
+.export SetupAnim_Script275, SetupAnim_Script276, SetupAnim_Script277, SetupAnim_Script278
+.export SetupAnim_Script279, SetupAnim_Script280, SetupAnim_Script281, SetupAnim_Script282
+.export SetupAnim_Script283, SetupAnim_Script284, SetupAnim_Script285, SetupAnim_Script286
+.export SetupAnim_Script287, SetupAnim_Script288, SetupAnim_Script289, SetupAnim_Script290
+.export SetupAnim_Script291, SetupAnim_Script292, SetupAnim_Script293, SetupAnim_Script294
+.export SetupAnim_Script295, SetupAnim_Script296, SetupAnim_Script298, SetupAnim_Script299
+.export SetupAnim_Script300, SetupAnim_Script301, SetupAnim_Script302, SetupAnim_Script303
+.export SetupAnim_Script304, SetupAnim_Script305, SetupAnim_Script306, SetupAnim_Script307
+.export SetupAnim_Script308, SetupAnim_Script309, SetupAnim_Script310, SetupAnim_Script311
+.export SetupAnim_Script312, SetupAnim_Script313, SetupAnim_Script314, SetupAnim_Script316
+.export SetupAnim_Script317, SetupAnim_Script318, SetupAnim_Script319, SetupAnim_Script321
+.export SetupAnim_Script322, SetupAnim_Script324, SetupAnim_Script325, SetupAnim_Script326
+.export SetupAnim_Script327, SetupAnim_Script328, SetupAnim_Script329, SetupAnim_Script330
+.export SetupAnim_Script331, SetupAnim_Script332, SetupAnim_Script333, SetupAnim_Script334
+.export SetupAnim_Script335, SetupAnim_Script336, SetupAnim_Script337, SetupAnim_Script339
+.export SetupAnim_Script340, SetupAnim_Script341, SetupAnim_Script342, SetupAnim_Script343
+.export SetupAnim_Script344, SetupAnim_Script345, SetupAnim_Script347, SetupAnim_Script348
+.export SetupAnim_Script349, SetupAnim_Script350, SetupAnim_Script351, SetupAnim_Script352
+.export SetupAnim_Script353, SetupAnim_Script354, SetupAnim_Script355, SetupAnim_Script356
+.export SetupAnim_Script357, SetupAnim_Script358, SetupAnim_Script359, SetupAnim_Script360
+.export SetupAnim_Script361, SetupAnim_Script362, SetupAnim_Script363, SetupAnim_Script364
+.export SetupAnim_Script365, SetupAnim_Script366, SetupAnim_Script367, SetupAnim_Script368
+.export SetupAnim_Script369, SetupAnim_Script370, SetupAnim_Script371, SetupAnim_Script372
+.export SetupAnim_Script373, SetupAnim_Script374, SetupAnim_Script375, SetupAnim_Script376
+.export SetupAnim_Script377, SetupAnim_Script378, SetupAnim_Script379
 
 ; Disables NMI, forces blank, points the NMI/IRQ vector bytes at RTI ($40),
 ; clears $4200-$420D, sets WRIO and decompresses the boot program C7:7C00 to
@@ -75,39 +159,79 @@ Setup_Scripts:
     .incbin "assets/vm/setup_scripts.bin", $349, $17
 
 Setup_CellTables:
-    .incbin "assets/setup/cell_tables.bin"
+    .incbin "assets/setup/cell_tables.bin", $0, $4D
+
+Setup_CellTable1:
+    .incbin "assets/setup/cell_tables.bin", $4D, $4D
+
+Setup_CellTable2:
+    .incbin "assets/setup/cell_tables.bin", $9A, $4D
+
+Setup_CellTable3:
+    .incbin "assets/setup/cell_tables.bin", $E7, $4D
 
 SetupAnim_Scripts:
     .addr .loword(SetupFrames_CA)
     .incbin "assets/setup/sprite_scripts.bin", $2, $1
+
+SetupAnim_Script001:
     .addr .loword(SetupFrames_CA+13838)
     .incbin "assets/setup/sprite_scripts.bin", $5, $1
+
+SetupAnim_Script003:
     .addr .loword(SetupFrames_CA+8)
     .incbin "assets/setup/sprite_scripts.bin", $8, $1
+
+SetupAnim_Script004:
     .addr .loword(SetupFrames_CA+14)
     .incbin "assets/setup/sprite_scripts.bin", $B, $1
+
+SetupAnim_Script005:
     .addr .loword(SetupFrames_CA+24)
     .incbin "assets/setup/sprite_scripts.bin", $E, $1
+
+SetupAnim_Script006:
     .addr .loword(SetupFrames_CA+34)
     .incbin "assets/setup/sprite_scripts.bin", $11, $1
+
+SetupAnim_Script007:
     .addr .loword(SetupFrames_CA+8)
     .incbin "assets/setup/sprite_scripts.bin", $14, $1
+
+SetupAnim_Script008:
     .addr .loword(SetupFrames_CA+8)
     .incbin "assets/setup/sprite_scripts.bin", $17, $1
+
+SetupAnim_Script009:
     .addr .loword(SetupFrames_CA+8)
-    .incbin "assets/setup/sprite_scripts.bin", $1A, $3
+    .incbin "assets/setup/sprite_scripts.bin", $1A, $1
+
+SetupAnim_Script010:
+    .incbin "assets/setup/sprite_scripts.bin", $1B, $2
     .addr .loword(SetupFrames_C7+11)
     .incbin "assets/setup/sprite_scripts.bin", $1F, $1
     .addr .loword(SetupFrames_C7+69)
-    .incbin "assets/setup/sprite_scripts.bin", $22, $4
+    .incbin "assets/setup/sprite_scripts.bin", $22, $2
+
+SetupAnim_Script011:
+    .incbin "assets/setup/sprite_scripts.bin", $24, $2
     .addr .loword(SetupFrames_C7+127)
-    .incbin "assets/setup/sprite_scripts.bin", $28, $3
+    .incbin "assets/setup/sprite_scripts.bin", $28, $1
+
+SetupAnim_Script012:
+    .incbin "assets/setup/sprite_scripts.bin", $29, $2
     .addr .loword(SetupFrames_C7+189)
-    .incbin "assets/setup/sprite_scripts.bin", $2D, $6
+    .incbin "assets/setup/sprite_scripts.bin", $2D, $1
+
+SetupAnim_Script013:
+    .incbin "assets/setup/sprite_scripts.bin", $2E, $5
     .addr .loword(SetupFrames_C7+243)
     .incbin "assets/setup/sprite_scripts.bin", $35, $4
     .addr .loword(SetupFrames_C7+11)
-    .incbin "assets/setup/sprite_scripts.bin", $3B, $7
+    .incbin "assets/setup/sprite_scripts.bin", $3B, $2
+
+SetupAnim_Script014:
+    .incbin "assets/setup/sprite_scripts.bin", $3D, $5
     .addr .loword(SetupFrames_C7+301)
     .incbin "assets/setup/sprite_scripts.bin", $44, $4
     .addr .loword(SetupFrames_C7+11)
@@ -115,7 +239,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+301)
     .incbin "assets/setup/sprite_scripts.bin", $51, $5
     .addr .loword(SetupFrames_C7+11)
-    .incbin "assets/setup/sprite_scripts.bin", $58, $4
+    .incbin "assets/setup/sprite_scripts.bin", $58, $2
+
+SetupAnim_Script015:
+    .incbin "assets/setup/sprite_scripts.bin", $5A, $2
     .addr .loword(SetupFrames_C7+359)
     .incbin "assets/setup/sprite_scripts.bin", $5E, $1
     .addr .loword(SetupFrames_C7+431)
@@ -127,7 +254,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+503)
     .incbin "assets/setup/sprite_scripts.bin", $71, $1
     .addr .loword(SetupFrames_C7+577)
-    .incbin "assets/setup/sprite_scripts.bin", $74, $3
+    .incbin "assets/setup/sprite_scripts.bin", $74, $1
+
+SetupAnim_Script016:
+    .incbin "assets/setup/sprite_scripts.bin", $75, $2
     .addr .loword(SetupFrames_C7+663)
     .incbin "assets/setup/sprite_scripts.bin", $79, $1
     .addr .loword(SetupFrames_C7+11)
@@ -135,7 +265,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+663)
     .incbin "assets/setup/sprite_scripts.bin", $80, $2
     .addr .loword(SetupFrames_C7+11)
-    .incbin "assets/setup/sprite_scripts.bin", $84, $7
+    .incbin "assets/setup/sprite_scripts.bin", $84, $2
+
+SetupAnim_Script017:
+    .incbin "assets/setup/sprite_scripts.bin", $86, $5
     .addr .loword(SetupFrames_C7+301)
     .incbin "assets/setup/sprite_scripts.bin", $8D, $4
     .addr .loword(SetupFrames_C7+11)
@@ -143,7 +276,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+301)
     .incbin "assets/setup/sprite_scripts.bin", $9A, $5
     .addr .loword(SetupFrames_C7+11)
-    .incbin "assets/setup/sprite_scripts.bin", $A1, $4
+    .incbin "assets/setup/sprite_scripts.bin", $A1, $2
+
+SetupAnim_Script018:
+    .incbin "assets/setup/sprite_scripts.bin", $A3, $2
     .addr .loword(SetupFrames_C7+359)
     .incbin "assets/setup/sprite_scripts.bin", $A7, $1
     .addr .loword(SetupFrames_C7+431)
@@ -153,27 +289,42 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+577)
     .incbin "assets/setup/sprite_scripts.bin", $B3, $1
     .addr .loword(SetupFrames_C7+577)
-    .incbin "assets/setup/sprite_scripts.bin", $B6, $3
+    .incbin "assets/setup/sprite_scripts.bin", $B6, $1
+
+SetupAnim_Script019:
+    .incbin "assets/setup/sprite_scripts.bin", $B7, $2
     .addr .loword(SetupFrames_C7+11)
     .incbin "assets/setup/sprite_scripts.bin", $BB, $1
     .addr .loword(SetupFrames_C7+731)
-    .incbin "assets/setup/sprite_scripts.bin", $BE, $3
+    .incbin "assets/setup/sprite_scripts.bin", $BE, $1
+
+SetupAnim_Script020:
+    .incbin "assets/setup/sprite_scripts.bin", $BF, $2
     .addr .loword(SetupFrames_C7+813)
     .incbin "assets/setup/sprite_scripts.bin", $C3, $1
     .addr .loword(SetupFrames_C7+813)
-    .incbin "assets/setup/sprite_scripts.bin", $C6, $3
+    .incbin "assets/setup/sprite_scripts.bin", $C6, $1
+
+SetupAnim_Script021:
+    .incbin "assets/setup/sprite_scripts.bin", $C7, $2
     .addr .loword(SetupFrames_C7+11)
     .incbin "assets/setup/sprite_scripts.bin", $CB, $1
     .addr .loword(SetupFrames_C7+243)
     .incbin "assets/setup/sprite_scripts.bin", $CE, $4
     .addr .loword(SetupFrames_C7+243)
-    .incbin "assets/setup/sprite_scripts.bin", $D4, $9
+    .incbin "assets/setup/sprite_scripts.bin", $D4, $1
+
+SetupAnim_Script022:
+    .incbin "assets/setup/sprite_scripts.bin", $D5, $8
     .addr .loword(SetupFrames_C7+243)
     .incbin "assets/setup/sprite_scripts.bin", $DF, $1
     .addr .loword(SetupFrames_C7+11)
     .incbin "assets/setup/sprite_scripts.bin", $E2, $1
     .addr .loword(SetupFrames_C7+11)
-    .incbin "assets/setup/sprite_scripts.bin", $E5, $3
+    .incbin "assets/setup/sprite_scripts.bin", $E5, $1
+
+SetupAnim_Script023:
+    .incbin "assets/setup/sprite_scripts.bin", $E6, $2
     .addr .loword(SetupFrames_C7+895)
     .incbin "assets/setup/sprite_scripts.bin", $EA, $1
     .addr .loword(SetupFrames_C7+913)
@@ -181,9 +332,15 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+931)
     .incbin "assets/setup/sprite_scripts.bin", $F0, $2
     .addr .loword(SetupFrames_C7+913)
-    .incbin "assets/setup/sprite_scripts.bin", $F4, $5
+    .incbin "assets/setup/sprite_scripts.bin", $F4, $3
+
+SetupAnim_Script024:
+    .incbin "assets/setup/sprite_scripts.bin", $F7, $2
     .addr .loword(SetupFrames_C7+997)
-    .incbin "assets/setup/sprite_scripts.bin", $FB, $6
+    .incbin "assets/setup/sprite_scripts.bin", $FB, $1
+
+SetupAnim_Script025:
+    .incbin "assets/setup/sprite_scripts.bin", $FC, $5
     .addr .loword(SetupFrames_C7+1047)
     .incbin "assets/setup/sprite_scripts.bin", $103, $4
     .addr .loword(SetupFrames_C7+997)
@@ -191,7 +348,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+1047)
     .incbin "assets/setup/sprite_scripts.bin", $110, $5
     .addr .loword(SetupFrames_C7+997)
-    .incbin "assets/setup/sprite_scripts.bin", $117, $7
+    .incbin "assets/setup/sprite_scripts.bin", $117, $2
+
+SetupAnim_Script026:
+    .incbin "assets/setup/sprite_scripts.bin", $119, $5
     .addr .loword(SetupFrames_C7+1047)
     .incbin "assets/setup/sprite_scripts.bin", $120, $4
     .addr .loword(SetupFrames_C7+997)
@@ -199,25 +359,43 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+1047)
     .incbin "assets/setup/sprite_scripts.bin", $12D, $5
     .addr .loword(SetupFrames_C7+997)
-    .incbin "assets/setup/sprite_scripts.bin", $134, $7
+    .incbin "assets/setup/sprite_scripts.bin", $134, $2
+
+SetupAnim_Script027:
+    .incbin "assets/setup/sprite_scripts.bin", $136, $5
     .addr .loword(SetupFrames_C7+1097)
     .incbin "assets/setup/sprite_scripts.bin", $13D, $4
     .addr .loword(SetupFrames_C7+997)
-    .incbin "assets/setup/sprite_scripts.bin", $143, $7
+    .incbin "assets/setup/sprite_scripts.bin", $143, $2
+
+SetupAnim_Script028:
+    .incbin "assets/setup/sprite_scripts.bin", $145, $5
     .addr .loword(SetupFrames_C7+1147)
     .incbin "assets/setup/sprite_scripts.bin", $14C, $4
     .addr .loword(SetupFrames_C7+997)
-    .incbin "assets/setup/sprite_scripts.bin", $152, $4
+    .incbin "assets/setup/sprite_scripts.bin", $152, $2
+
+SetupAnim_Script029:
+    .incbin "assets/setup/sprite_scripts.bin", $154, $2
     .addr .loword(SetupFrames_C7+1239)
     .incbin "assets/setup/sprite_scripts.bin", $158, $1
     .addr .loword(SetupFrames_C7+1291)
-    .incbin "assets/setup/sprite_scripts.bin", $15B, $4
+    .incbin "assets/setup/sprite_scripts.bin", $15B, $2
+
+SetupAnim_Script030:
+    .incbin "assets/setup/sprite_scripts.bin", $15D, $2
     .addr .loword(SetupFrames_C7+1317)
     .incbin "assets/setup/sprite_scripts.bin", $161, $1
     .addr .loword(SetupFrames_C7+1265)
-    .incbin "assets/setup/sprite_scripts.bin", $164, $4
+    .incbin "assets/setup/sprite_scripts.bin", $164, $2
+
+SetupAnim_Script031:
+    .incbin "assets/setup/sprite_scripts.bin", $166, $2
     .addr .loword(SetupFrames_C7+1343)
-    .incbin "assets/setup/sprite_scripts.bin", $16A, $3
+    .incbin "assets/setup/sprite_scripts.bin", $16A, $1
+
+SetupAnim_Script032:
+    .incbin "assets/setup/sprite_scripts.bin", $16B, $2
     .addr .loword(SetupFrames_C7+1409)
     .incbin "assets/setup/sprite_scripts.bin", $16F, $1
     .addr .loword(SetupFrames_C7+1475)
@@ -225,7 +403,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+1543)
     .incbin "assets/setup/sprite_scripts.bin", $178, $1
     .addr .loword(SetupFrames_C7+1543)
-    .incbin "assets/setup/sprite_scripts.bin", $17B, $3
+    .incbin "assets/setup/sprite_scripts.bin", $17B, $1
+
+SetupAnim_Script033:
+    .incbin "assets/setup/sprite_scripts.bin", $17C, $2
     .addr .loword(SetupFrames_C7+1409)
     .incbin "assets/setup/sprite_scripts.bin", $180, $1
     .addr .loword(SetupFrames_C7+1611)
@@ -233,7 +414,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+1679)
     .incbin "assets/setup/sprite_scripts.bin", $186, $1
     .addr .loword(SetupFrames_C7+1679)
-    .incbin "assets/setup/sprite_scripts.bin", $189, $3
+    .incbin "assets/setup/sprite_scripts.bin", $189, $1
+
+SetupAnim_Script034:
+    .incbin "assets/setup/sprite_scripts.bin", $18A, $2
     .addr .loword(SetupFrames_C7+1747)
     .incbin "assets/setup/sprite_scripts.bin", $18E, $1
     .addr .loword(SetupFrames_C7+1811)
@@ -241,7 +425,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+1747)
     .incbin "assets/setup/sprite_scripts.bin", $194, $2
     .addr .loword(SetupFrames_C7+1811)
-    .incbin "assets/setup/sprite_scripts.bin", $198, $8
+    .incbin "assets/setup/sprite_scripts.bin", $198, $3
+
+SetupAnim_Script035:
+    .incbin "assets/setup/sprite_scripts.bin", $19B, $5
     .addr .loword(SetupFrames_C7+1343)
     .incbin "assets/setup/sprite_scripts.bin", $1A2, $4
     .addr .loword(SetupFrames_C7+1929)
@@ -253,7 +440,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+1929)
     .incbin "assets/setup/sprite_scripts.bin", $1B8, $1
     .addr .loword(SetupFrames_C7+1863)
-    .incbin "assets/setup/sprite_scripts.bin", $1BB, $5
+    .incbin "assets/setup/sprite_scripts.bin", $1BB, $3
+
+SetupAnim_Script036:
+    .incbin "assets/setup/sprite_scripts.bin", $1BE, $2
     .addr .loword(SetupFrames_C7+1995)
     .incbin "assets/setup/sprite_scripts.bin", $1C2, $1
     .addr .loword(SetupFrames_C7+2063)
@@ -269,7 +459,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+2131)
     .incbin "assets/setup/sprite_scripts.bin", $1D5, $1
     .addr .loword(SetupFrames_C7+2063)
-    .incbin "assets/setup/sprite_scripts.bin", $1D8, $8
+    .incbin "assets/setup/sprite_scripts.bin", $1D8, $3
+
+SetupAnim_Script037:
+    .incbin "assets/setup/sprite_scripts.bin", $1DB, $5
     .addr .loword(SetupFrames_C7+1343)
     .incbin "assets/setup/sprite_scripts.bin", $1E2, $4
     .addr .loword(SetupFrames_C7+1343)
@@ -277,11 +470,20 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+1343)
     .incbin "assets/setup/sprite_scripts.bin", $1EE, $4
     .addr .loword(SetupFrames_C7+1343)
-    .incbin "assets/setup/sprite_scripts.bin", $1F4, $7
+    .incbin "assets/setup/sprite_scripts.bin", $1F4, $2
+
+SetupAnim_Script038:
+    .incbin "assets/setup/sprite_scripts.bin", $1F6, $5
     .addr .loword(SetupFrames_C7+1343)
-    .incbin "assets/setup/sprite_scripts.bin", $1FD, $4
+    .incbin "assets/setup/sprite_scripts.bin", $1FD, $2
+
+SetupAnim_Script039:
+    .incbin "assets/setup/sprite_scripts.bin", $1FF, $2
     .addr .loword(SetupFrames_C7+2339)
-    .incbin "assets/setup/sprite_scripts.bin", $203, $3
+    .incbin "assets/setup/sprite_scripts.bin", $203, $1
+
+SetupAnim_Script040:
+    .incbin "assets/setup/sprite_scripts.bin", $204, $2
     .addr .loword(SetupFrames_C7+2405)
     .incbin "assets/setup/sprite_scripts.bin", $208, $1
     .addr .loword(SetupFrames_C7+2471)
@@ -291,7 +493,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+2607)
     .incbin "assets/setup/sprite_scripts.bin", $214, $1
     .addr .loword(SetupFrames_C7+2607)
-    .incbin "assets/setup/sprite_scripts.bin", $217, $3
+    .incbin "assets/setup/sprite_scripts.bin", $217, $1
+
+SetupAnim_Script041:
+    .incbin "assets/setup/sprite_scripts.bin", $218, $2
     .addr .loword(SetupFrames_C7+2675)
     .incbin "assets/setup/sprite_scripts.bin", $21C, $1
     .addr .loword(SetupFrames_C7+2675)
@@ -299,7 +504,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+2675)
     .incbin "assets/setup/sprite_scripts.bin", $222, $1
     .addr .loword(SetupFrames_C7+2675)
-    .incbin "assets/setup/sprite_scripts.bin", $225, $7
+    .incbin "assets/setup/sprite_scripts.bin", $225, $2
+
+SetupAnim_Script042:
+    .incbin "assets/setup/sprite_scripts.bin", $227, $5
     .addr .loword(SetupFrames_C7+2339)
     .incbin "assets/setup/sprite_scripts.bin", $22E, $4
     .addr .loword(SetupFrames_C7+2741)
@@ -311,7 +519,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+2741)
     .incbin "assets/setup/sprite_scripts.bin", $243, $1
     .addr .loword(SetupFrames_C7+2675)
-    .incbin "assets/setup/sprite_scripts.bin", $246, $7
+    .incbin "assets/setup/sprite_scripts.bin", $246, $2
+
+SetupAnim_Script043:
+    .incbin "assets/setup/sprite_scripts.bin", $248, $5
     .addr .loword(SetupFrames_C7+2339)
     .incbin "assets/setup/sprite_scripts.bin", $24F, $4
     .addr .loword(SetupFrames_C7+2339)
@@ -319,11 +530,20 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+2339)
     .incbin "assets/setup/sprite_scripts.bin", $25B, $4
     .addr .loword(SetupFrames_C7+2339)
-    .incbin "assets/setup/sprite_scripts.bin", $261, $7
+    .incbin "assets/setup/sprite_scripts.bin", $261, $2
+
+SetupAnim_Script044:
+    .incbin "assets/setup/sprite_scripts.bin", $263, $5
     .addr .loword(SetupFrames_C7+2339)
-    .incbin "assets/setup/sprite_scripts.bin", $26A, $4
+    .incbin "assets/setup/sprite_scripts.bin", $26A, $2
+
+SetupAnim_Script045:
+    .incbin "assets/setup/sprite_scripts.bin", $26C, $2
     .addr .loword(SetupFrames_C7+2807)
-    .incbin "assets/setup/sprite_scripts.bin", $270, $3
+    .incbin "assets/setup/sprite_scripts.bin", $270, $1
+
+SetupAnim_Script046:
+    .incbin "assets/setup/sprite_scripts.bin", $271, $2
     .addr .loword(SetupFrames_C7+2877)
     .incbin "assets/setup/sprite_scripts.bin", $275, $1
     .addr .loword(SetupFrames_C7+2947)
@@ -331,7 +551,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+3019)
     .incbin "assets/setup/sprite_scripts.bin", $27E, $1
     .addr .loword(SetupFrames_C7+3019)
-    .incbin "assets/setup/sprite_scripts.bin", $281, $3
+    .incbin "assets/setup/sprite_scripts.bin", $281, $1
+
+SetupAnim_Script047:
+    .incbin "assets/setup/sprite_scripts.bin", $282, $2
     .addr .loword(SetupFrames_C7+2877)
     .incbin "assets/setup/sprite_scripts.bin", $286, $1
     .addr .loword(SetupFrames_C7+3091)
@@ -339,7 +562,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+3163)
     .incbin "assets/setup/sprite_scripts.bin", $28C, $1
     .addr .loword(SetupFrames_C7+3163)
-    .incbin "assets/setup/sprite_scripts.bin", $28F, $3
+    .incbin "assets/setup/sprite_scripts.bin", $28F, $1
+
+SetupAnim_Script048:
+    .incbin "assets/setup/sprite_scripts.bin", $290, $2
     .addr .loword(SetupFrames_C7+3235)
     .incbin "assets/setup/sprite_scripts.bin", $294, $1
     .addr .loword(SetupFrames_C7+3235)
@@ -347,7 +573,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+3235)
     .incbin "assets/setup/sprite_scripts.bin", $29A, $2
     .addr .loword(SetupFrames_C7+3235)
-    .incbin "assets/setup/sprite_scripts.bin", $29E, $8
+    .incbin "assets/setup/sprite_scripts.bin", $29E, $3
+
+SetupAnim_Script049:
+    .incbin "assets/setup/sprite_scripts.bin", $2A1, $5
     .addr .loword(SetupFrames_C7+2807)
     .incbin "assets/setup/sprite_scripts.bin", $2A8, $4
     .addr .loword(SetupFrames_C7+3305)
@@ -359,7 +588,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+3305)
     .incbin "assets/setup/sprite_scripts.bin", $2BE, $1
     .addr .loword(SetupFrames_C7+3235)
-    .incbin "assets/setup/sprite_scripts.bin", $2C1, $8
+    .incbin "assets/setup/sprite_scripts.bin", $2C1, $3
+
+SetupAnim_Script050:
+    .incbin "assets/setup/sprite_scripts.bin", $2C4, $5
     .addr .loword(SetupFrames_C7+2807)
     .incbin "assets/setup/sprite_scripts.bin", $2CB, $4
     .addr .loword(SetupFrames_C7+2807)
@@ -367,11 +599,20 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+2807)
     .incbin "assets/setup/sprite_scripts.bin", $2D7, $4
     .addr .loword(SetupFrames_C7+2807)
-    .incbin "assets/setup/sprite_scripts.bin", $2DD, $7
+    .incbin "assets/setup/sprite_scripts.bin", $2DD, $2
+
+SetupAnim_Script051:
+    .incbin "assets/setup/sprite_scripts.bin", $2DF, $5
     .addr .loword(SetupFrames_C7+2807)
-    .incbin "assets/setup/sprite_scripts.bin", $2E6, $4
+    .incbin "assets/setup/sprite_scripts.bin", $2E6, $2
+
+SetupAnim_Script052:
+    .incbin "assets/setup/sprite_scripts.bin", $2E8, $2
     .addr .loword(SetupFrames_C7+3375)
-    .incbin "assets/setup/sprite_scripts.bin", $2EC, $3
+    .incbin "assets/setup/sprite_scripts.bin", $2EC, $1
+
+SetupAnim_Script053:
+    .incbin "assets/setup/sprite_scripts.bin", $2ED, $2
     .addr .loword(SetupFrames_C7+3375)
     .incbin "assets/setup/sprite_scripts.bin", $2F1, $1
     .addr .loword(SetupFrames_C7+3385)
@@ -383,9 +624,15 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+3385)
     .incbin "assets/setup/sprite_scripts.bin", $2FE, $1
     .addr .loword(SetupFrames_C7+3385)
-    .incbin "assets/setup/sprite_scripts.bin", $301, $5
+    .incbin "assets/setup/sprite_scripts.bin", $301, $3
+
+SetupAnim_Script054:
+    .incbin "assets/setup/sprite_scripts.bin", $304, $2
     .addr .loword(SetupFrames_C7+3395)
-    .incbin "assets/setup/sprite_scripts.bin", $308, $3
+    .incbin "assets/setup/sprite_scripts.bin", $308, $1
+
+SetupAnim_Script055:
+    .incbin "assets/setup/sprite_scripts.bin", $309, $2
     .addr .loword(SetupFrames_C7+3395)
     .incbin "assets/setup/sprite_scripts.bin", $30D, $1
     .addr .loword(SetupFrames_C7+3405)
@@ -397,9 +644,15 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+3415)
     .incbin "assets/setup/sprite_scripts.bin", $319, $1
     .addr .loword(SetupFrames_C7+3415)
-    .incbin "assets/setup/sprite_scripts.bin", $31C, $4
+    .incbin "assets/setup/sprite_scripts.bin", $31C, $2
+
+SetupAnim_Script056:
+    .incbin "assets/setup/sprite_scripts.bin", $31E, $2
     .addr .loword(SetupFrames_C7+3425)
-    .incbin "assets/setup/sprite_scripts.bin", $322, $3
+    .incbin "assets/setup/sprite_scripts.bin", $322, $1
+
+SetupAnim_Script057:
+    .incbin "assets/setup/sprite_scripts.bin", $323, $2
     .addr .loword(SetupFrames_C7+3425)
     .incbin "assets/setup/sprite_scripts.bin", $327, $1
     .addr .loword(SetupFrames_C7+3435)
@@ -411,7 +664,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+3435)
     .incbin "assets/setup/sprite_scripts.bin", $334, $1
     .addr .loword(SetupFrames_C7+3435)
-    .incbin "assets/setup/sprite_scripts.bin", $337, $8
+    .incbin "assets/setup/sprite_scripts.bin", $337, $3
+
+SetupAnim_Script058:
+    .incbin "assets/setup/sprite_scripts.bin", $33A, $5
     .addr .loword(SetupFrames_C7+3457)
     .incbin "assets/setup/sprite_scripts.bin", $341, $4
     .addr .loword(SetupFrames_C7+3469)
@@ -419,23 +675,41 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+3457)
     .incbin "assets/setup/sprite_scripts.bin", $34D, $4
     .addr .loword(SetupFrames_C7+3445)
-    .incbin "assets/setup/sprite_scripts.bin", $353, $4
+    .incbin "assets/setup/sprite_scripts.bin", $353, $2
+
+SetupAnim_Script059:
+    .incbin "assets/setup/sprite_scripts.bin", $355, $2
     .addr .loword(SetupFrames_C7+3445)
     .incbin "assets/setup/sprite_scripts.bin", $359, $1
     .addr .loword(SetupFrames_C7+3451)
-    .incbin "assets/setup/sprite_scripts.bin", $35C, $4
+    .incbin "assets/setup/sprite_scripts.bin", $35C, $2
+
+SetupAnim_Script060:
+    .incbin "assets/setup/sprite_scripts.bin", $35E, $2
     .addr .loword(SetupFrames_C7+3469)
     .incbin "assets/setup/sprite_scripts.bin", $362, $1
     .addr .loword(SetupFrames_C7+3475)
-    .incbin "assets/setup/sprite_scripts.bin", $365, $4
+    .incbin "assets/setup/sprite_scripts.bin", $365, $2
+
+SetupAnim_Script061:
+    .incbin "assets/setup/sprite_scripts.bin", $367, $2
     .addr .loword(SetupFrames_C7+3457)
     .incbin "assets/setup/sprite_scripts.bin", $36B, $1
     .addr .loword(SetupFrames_C7+3463)
-    .incbin "assets/setup/sprite_scripts.bin", $36E, $4
+    .incbin "assets/setup/sprite_scripts.bin", $36E, $2
+
+SetupAnim_Script062:
+    .incbin "assets/setup/sprite_scripts.bin", $370, $2
     .addr .loword(SetupFrames_C7+3481)
-    .incbin "assets/setup/sprite_scripts.bin", $374, $3
+    .incbin "assets/setup/sprite_scripts.bin", $374, $1
+
+SetupAnim_Script063:
+    .incbin "assets/setup/sprite_scripts.bin", $375, $2
     .addr .loword(SetupFrames_C7+3481)
-    .incbin "assets/setup/sprite_scripts.bin", $379, $8
+    .incbin "assets/setup/sprite_scripts.bin", $379, $3
+
+SetupAnim_Script064:
+    .incbin "assets/setup/sprite_scripts.bin", $37C, $5
     .addr .loword(SetupFrames_C7+3495)
     .incbin "assets/setup/sprite_scripts.bin", $383, $2
     .addr .loword(SetupFrames_C7+3495)
@@ -443,7 +717,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+3513)
     .incbin "assets/setup/sprite_scripts.bin", $38E, $2
     .addr .loword(SetupFrames_C7+3513)
-    .incbin "assets/setup/sprite_scripts.bin", $392, $8
+    .incbin "assets/setup/sprite_scripts.bin", $392, $3
+
+SetupAnim_Script065:
+    .incbin "assets/setup/sprite_scripts.bin", $395, $5
     .addr .loword(SetupFrames_C7+3523)
     .incbin "assets/setup/sprite_scripts.bin", $39C, $4
     .addr .loword(SetupFrames_C7+3577)
@@ -451,7 +728,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+3523)
     .incbin "assets/setup/sprite_scripts.bin", $3A8, $5
     .addr .loword(SetupFrames_C7+3577)
-    .incbin "assets/setup/sprite_scripts.bin", $3AF, $5
+    .incbin "assets/setup/sprite_scripts.bin", $3AF, $3
+
+SetupAnim_Script079:
+    .incbin "assets/setup/sprite_scripts.bin", $3B2, $2
     .addr .loword(SetupFrames_C7+3631)
     .incbin "assets/setup/sprite_scripts.bin", $3B6, $1
     .addr .loword(SetupFrames_C7+3685)
@@ -463,13 +743,19 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+3685)
     .incbin "assets/setup/sprite_scripts.bin", $3C2, $1
     .addr .loword(SetupFrames_C7+3685)
-    .incbin "assets/setup/sprite_scripts.bin", $3C5, $3
+    .incbin "assets/setup/sprite_scripts.bin", $3C5, $1
+
+SetupAnim_Script081:
+    .incbin "assets/setup/sprite_scripts.bin", $3C6, $2
     .addr .loword(SetupFrames_C7+3871)
     .incbin "assets/setup/sprite_scripts.bin", $3CA, $1
     .addr .loword(SetupFrames_C7+3925)
     .incbin "assets/setup/sprite_scripts.bin", $3CD, $1
     .addr .loword(SetupFrames_C7+3925)
-    .incbin "assets/setup/sprite_scripts.bin", $3D0, $3
+    .incbin "assets/setup/sprite_scripts.bin", $3D0, $1
+
+SetupAnim_Script082:
+    .incbin "assets/setup/sprite_scripts.bin", $3D1, $2
     .addr .loword(SetupFrames_C7+3871)
     .incbin "assets/setup/sprite_scripts.bin", $3D5, $1
     .addr .loword(SetupFrames_C7+4053)
@@ -477,11 +763,17 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+3985)
     .incbin "assets/setup/sprite_scripts.bin", $3DE, $1
     .addr .loword(SetupFrames_C7+3985)
-    .incbin "assets/setup/sprite_scripts.bin", $3E1, $3
+    .incbin "assets/setup/sprite_scripts.bin", $3E1, $1
+
+SetupAnim_Script083:
+    .incbin "assets/setup/sprite_scripts.bin", $3E2, $2
     .addr .loword(SetupFrames_C7+4123)
     .incbin "assets/setup/sprite_scripts.bin", $3E6, $1
     .addr .loword(SetupFrames_C7+4123)
-    .incbin "assets/setup/sprite_scripts.bin", $3E9, $6
+    .incbin "assets/setup/sprite_scripts.bin", $3E9, $4
+
+SetupAnim_Script084:
+    .incbin "assets/setup/sprite_scripts.bin", $3ED, $2
     .addr .loword(SetupFrames_C7+3631)
     .incbin "assets/setup/sprite_scripts.bin", $3F1, $1
     .addr .loword(SetupFrames_C7+3685)
@@ -489,11 +781,20 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+4255)
     .incbin "assets/setup/sprite_scripts.bin", $3F7, $1
     .addr .loword(SetupFrames_C7+4255)
-    .incbin "assets/setup/sprite_scripts.bin", $3FA, $3
+    .incbin "assets/setup/sprite_scripts.bin", $3FA, $1
+
+SetupAnim_Script085:
+    .incbin "assets/setup/sprite_scripts.bin", $3FB, $2
     .addr .loword(SetupFrames_C7+4309)
-    .incbin "assets/setup/sprite_scripts.bin", $3FF, $3
+    .incbin "assets/setup/sprite_scripts.bin", $3FF, $1
+
+SetupAnim_Script086:
+    .incbin "assets/setup/sprite_scripts.bin", $400, $2
     .addr .loword(SetupFrames_C7+3523)
-    .incbin "assets/setup/sprite_scripts.bin", $404, $6
+    .incbin "assets/setup/sprite_scripts.bin", $404, $1
+
+SetupAnim_Script087:
+    .incbin "assets/setup/sprite_scripts.bin", $405, $5
     .addr .loword(SetupFrames_C7+4373)
     .incbin "assets/setup/sprite_scripts.bin", $40C, $4
     .addr .loword(SetupFrames_C7+4427)
@@ -501,7 +802,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+4373)
     .incbin "assets/setup/sprite_scripts.bin", $418, $5
     .addr .loword(SetupFrames_C7+4427)
-    .incbin "assets/setup/sprite_scripts.bin", $41F, $5
+    .incbin "assets/setup/sprite_scripts.bin", $41F, $3
+
+SetupAnim_Script088:
+    .incbin "assets/setup/sprite_scripts.bin", $422, $2
     .addr .loword(SetupFrames_C7+4481)
     .incbin "assets/setup/sprite_scripts.bin", $426, $1
     .addr .loword(SetupFrames_C7+4535)
@@ -513,13 +817,19 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+4535)
     .incbin "assets/setup/sprite_scripts.bin", $432, $1
     .addr .loword(SetupFrames_C7+4535)
-    .incbin "assets/setup/sprite_scripts.bin", $435, $3
+    .incbin "assets/setup/sprite_scripts.bin", $435, $1
+
+SetupAnim_Script090:
+    .incbin "assets/setup/sprite_scripts.bin", $436, $2
     .addr .loword(SetupFrames_C7+4719)
     .incbin "assets/setup/sprite_scripts.bin", $43A, $1
     .addr .loword(SetupFrames_C7+4719)
     .incbin "assets/setup/sprite_scripts.bin", $43D, $1
     .addr .loword(SetupFrames_C7+4719)
-    .incbin "assets/setup/sprite_scripts.bin", $440, $3
+    .incbin "assets/setup/sprite_scripts.bin", $440, $1
+
+SetupAnim_Script091:
+    .incbin "assets/setup/sprite_scripts.bin", $441, $2
     .addr .loword(SetupFrames_C7+4719)
     .incbin "assets/setup/sprite_scripts.bin", $445, $1
     .addr .loword(SetupFrames_C7+4851)
@@ -527,15 +837,27 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+4781)
     .incbin "assets/setup/sprite_scripts.bin", $44E, $1
     .addr .loword(SetupFrames_C7+4781)
-    .incbin "assets/setup/sprite_scripts.bin", $451, $3
+    .incbin "assets/setup/sprite_scripts.bin", $451, $1
+
+SetupAnim_Script092:
+    .incbin "assets/setup/sprite_scripts.bin", $452, $2
     .addr .loword(SetupFrames_C7+4921)
     .incbin "assets/setup/sprite_scripts.bin", $456, $1
     .addr .loword(SetupFrames_C7+4921)
-    .incbin "assets/setup/sprite_scripts.bin", $459, $6
+    .incbin "assets/setup/sprite_scripts.bin", $459, $4
+
+SetupAnim_Script093:
+    .incbin "assets/setup/sprite_scripts.bin", $45D, $2
     .addr .loword(SetupFrames_C7+5055)
-    .incbin "assets/setup/sprite_scripts.bin", $461, $3
+    .incbin "assets/setup/sprite_scripts.bin", $461, $1
+
+SetupAnim_Script095:
+    .incbin "assets/setup/sprite_scripts.bin", $462, $2
     .addr .loword(SetupFrames_C7+4373)
-    .incbin "assets/setup/sprite_scripts.bin", $466, $6
+    .incbin "assets/setup/sprite_scripts.bin", $466, $1
+
+SetupAnim_Script096:
+    .incbin "assets/setup/sprite_scripts.bin", $467, $5
     .addr .loword(SetupFrames_C7+5115)
     .incbin "assets/setup/sprite_scripts.bin", $46E, $4
     .addr .loword(SetupFrames_C7+5165)
@@ -543,7 +865,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+5115)
     .incbin "assets/setup/sprite_scripts.bin", $47A, $4
     .addr .loword(SetupFrames_C7+5215)
-    .incbin "assets/setup/sprite_scripts.bin", $480, $4
+    .incbin "assets/setup/sprite_scripts.bin", $480, $2
+
+SetupAnim_Script097:
+    .incbin "assets/setup/sprite_scripts.bin", $482, $2
     .addr .loword(SetupFrames_C7+5265)
     .incbin "assets/setup/sprite_scripts.bin", $486, $1
     .addr .loword(SetupFrames_C7+5315)
@@ -555,7 +880,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+5315)
     .incbin "assets/setup/sprite_scripts.bin", $492, $1
     .addr .loword(SetupFrames_C7+5315)
-    .incbin "assets/setup/sprite_scripts.bin", $495, $3
+    .incbin "assets/setup/sprite_scripts.bin", $495, $1
+
+SetupAnim_Script099:
+    .incbin "assets/setup/sprite_scripts.bin", $496, $2
     .addr .loword(SetupFrames_C7+5427)
     .incbin "assets/setup/sprite_scripts.bin", $49A, $1
     .addr .loword(SetupFrames_C7+5483)
@@ -563,7 +891,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+5537)
     .incbin "assets/setup/sprite_scripts.bin", $4A0, $1
     .addr .loword(SetupFrames_C7+5537)
-    .incbin "assets/setup/sprite_scripts.bin", $4A3, $3
+    .incbin "assets/setup/sprite_scripts.bin", $4A3, $1
+
+SetupAnim_Script100:
+    .incbin "assets/setup/sprite_scripts.bin", $4A4, $2
     .addr .loword(SetupFrames_C7+5427)
     .incbin "assets/setup/sprite_scripts.bin", $4A8, $1
     .addr .loword(SetupFrames_C7+5537)
@@ -573,17 +904,29 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+5661)
     .incbin "assets/setup/sprite_scripts.bin", $4B4, $1
     .addr .loword(SetupFrames_C7+5661)
-    .incbin "assets/setup/sprite_scripts.bin", $4B7, $3
+    .incbin "assets/setup/sprite_scripts.bin", $4B7, $1
+
+SetupAnim_Script101:
+    .incbin "assets/setup/sprite_scripts.bin", $4B8, $2
     .addr .loword(SetupFrames_C7+5427)
     .incbin "assets/setup/sprite_scripts.bin", $4BC, $4
     .addr .loword(SetupFrames_C7+5427)
     .incbin "assets/setup/sprite_scripts.bin", $4C2, $1
     .addr .loword(SetupFrames_C7+5427)
-    .incbin "assets/setup/sprite_scripts.bin", $4C5, $6
+    .incbin "assets/setup/sprite_scripts.bin", $4C5, $4
+
+SetupAnim_Script102:
+    .incbin "assets/setup/sprite_scripts.bin", $4C9, $2
     .addr .loword(SetupFrames_C7+5789)
-    .incbin "assets/setup/sprite_scripts.bin", $4CD, $3
+    .incbin "assets/setup/sprite_scripts.bin", $4CD, $1
+
+SetupAnim_Script104:
+    .incbin "assets/setup/sprite_scripts.bin", $4CE, $2
     .addr .loword(SetupFrames_C7+5115)
-    .incbin "assets/setup/sprite_scripts.bin", $4D2, $6
+    .incbin "assets/setup/sprite_scripts.bin", $4D2, $1
+
+SetupAnim_Script105:
+    .incbin "assets/setup/sprite_scripts.bin", $4D3, $5
     .addr .loword(SetupFrames_C7+5847)
     .incbin "assets/setup/sprite_scripts.bin", $4DA, $4
     .addr .loword(SetupFrames_C7+5913)
@@ -591,7 +934,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+5847)
     .incbin "assets/setup/sprite_scripts.bin", $4E6, $5
     .addr .loword(SetupFrames_C7+5913)
-    .incbin "assets/setup/sprite_scripts.bin", $4ED, $8
+    .incbin "assets/setup/sprite_scripts.bin", $4ED, $3
+
+SetupAnim_Script106:
+    .incbin "assets/setup/sprite_scripts.bin", $4F0, $5
     .addr .loword(SetupFrames_C7+5979)
     .incbin "assets/setup/sprite_scripts.bin", $4F7, $4
     .addr .loword(SetupFrames_C7+6041)
@@ -599,7 +945,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+5979)
     .incbin "assets/setup/sprite_scripts.bin", $503, $5
     .addr .loword(SetupFrames_C7+6041)
-    .incbin "assets/setup/sprite_scripts.bin", $50A, $8
+    .incbin "assets/setup/sprite_scripts.bin", $50A, $3
+
+SetupAnim_Script107:
+    .incbin "assets/setup/sprite_scripts.bin", $50D, $5
     .addr .loword(SetupFrames_C7+6103)
     .incbin "assets/setup/sprite_scripts.bin", $514, $4
     .addr .loword(SetupFrames_C7+6161)
@@ -607,7 +956,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+6103)
     .incbin "assets/setup/sprite_scripts.bin", $520, $4
     .addr .loword(SetupFrames_C7+6219)
-    .incbin "assets/setup/sprite_scripts.bin", $526, $4
+    .incbin "assets/setup/sprite_scripts.bin", $526, $2
+
+SetupAnim_Script108:
+    .incbin "assets/setup/sprite_scripts.bin", $528, $2
     .addr .loword(SetupFrames_C7+3523)
     .incbin "assets/setup/sprite_scripts.bin", $52C, $1
     .addr .loword(SetupFrames_C7+4309)
@@ -615,7 +967,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+6277)
     .incbin "assets/setup/sprite_scripts.bin", $532, $1
     .addr .loword(SetupFrames_C7+6277)
-    .incbin "assets/setup/sprite_scripts.bin", $535, $3
+    .incbin "assets/setup/sprite_scripts.bin", $535, $1
+
+SetupAnim_Script109:
+    .incbin "assets/setup/sprite_scripts.bin", $536, $2
     .addr .loword(SetupFrames_C7+3523)
     .incbin "assets/setup/sprite_scripts.bin", $53A, $1
     .addr .loword(SetupFrames_C7+3685)
@@ -625,7 +980,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+6343)
     .incbin "assets/setup/sprite_scripts.bin", $543, $1
     .addr .loword(SetupFrames_C7+6343)
-    .incbin "assets/setup/sprite_scripts.bin", $546, $3
+    .incbin "assets/setup/sprite_scripts.bin", $546, $1
+
+SetupAnim_Script110:
+    .incbin "assets/setup/sprite_scripts.bin", $547, $2
     .addr .loword(SetupFrames_C7+3523)
     .incbin "assets/setup/sprite_scripts.bin", $54B, $1
     .addr .loword(SetupFrames_C7+4309)
@@ -639,9 +997,15 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+6649)
     .incbin "assets/setup/sprite_scripts.bin", $55A, $1
     .addr .loword(SetupFrames_C7+6649)
-    .incbin "assets/setup/sprite_scripts.bin", $55D, $3
+    .incbin "assets/setup/sprite_scripts.bin", $55D, $1
+
+SetupAnim_Script111:
+    .incbin "assets/setup/sprite_scripts.bin", $55E, $2
     .addr .loword(SetupFrames_C7+6733)
-    .incbin "assets/setup/sprite_scripts.bin", $562, $8
+    .incbin "assets/setup/sprite_scripts.bin", $562, $1
+
+SetupAnim_Script112:
+    .incbin "assets/setup/sprite_scripts.bin", $563, $7
     .addr .loword(SetupFrames_C7+6781)
     .incbin "assets/setup/sprite_scripts.bin", $56C, $4
     .addr .loword(SetupFrames_C7+6831)
@@ -649,7 +1013,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+6881)
     .incbin "assets/setup/sprite_scripts.bin", $57E, $1
     .addr .loword(SetupFrames_C7+6881)
-    .incbin "assets/setup/sprite_scripts.bin", $581, $3
+    .incbin "assets/setup/sprite_scripts.bin", $581, $1
+
+SetupAnim_Script114:
+    .incbin "assets/setup/sprite_scripts.bin", $582, $2
     .addr .loword(SetupFrames_C7+6957)
     .incbin "assets/setup/sprite_scripts.bin", $586, $1
     .addr .loword(SetupFrames_C7+6985)
@@ -667,7 +1034,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+6985)
     .incbin "assets/setup/sprite_scripts.bin", $5B3, $1
     .addr .loword(SetupFrames_C7+7109)
-    .incbin "assets/setup/sprite_scripts.bin", $5B6, $6
+    .incbin "assets/setup/sprite_scripts.bin", $5B6, $1
+
+SetupAnim_Script115:
+    .incbin "assets/setup/sprite_scripts.bin", $5B7, $5
     .addr .loword(SetupFrames_C7+6933)
     .incbin "assets/setup/sprite_scripts.bin", $5BE, $4
     .addr .loword(SetupFrames_C7+7013)
@@ -691,7 +1061,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+7065)
     .incbin "assets/setup/sprite_scripts.bin", $5FD, $4
     .addr .loword(SetupFrames_CA)
-    .incbin "assets/setup/sprite_scripts.bin", $603, $6
+    .incbin "assets/setup/sprite_scripts.bin", $603, $1
+
+SetupAnim_Script116:
+    .incbin "assets/setup/sprite_scripts.bin", $604, $5
     .addr .loword(SetupFrames_C7+7065)
     .incbin "assets/setup/sprite_scripts.bin", $60B, $2
     .addr .loword(SetupFrames_C7+7065)
@@ -713,7 +1086,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+7013)
     .incbin "assets/setup/sprite_scripts.bin", $647, $2
     .addr .loword(SetupFrames_C7+6933)
-    .incbin "assets/setup/sprite_scripts.bin", $64B, $3
+    .incbin "assets/setup/sprite_scripts.bin", $64B, $1
+
+SetupAnim_Script117:
+    .incbin "assets/setup/sprite_scripts.bin", $64C, $2
     .addr .loword(SetupFrames_C7+7139)
     .incbin "assets/setup/sprite_scripts.bin", $650, $1
     .addr .loword(SetupFrames_C7+7153)
@@ -721,7 +1097,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+7167)
     .incbin "assets/setup/sprite_scripts.bin", $656, $2
     .addr .loword(SetupFrames_C7+7153)
-    .incbin "assets/setup/sprite_scripts.bin", $65A, $5
+    .incbin "assets/setup/sprite_scripts.bin", $65A, $3
+
+SetupAnim_Script118:
+    .incbin "assets/setup/sprite_scripts.bin", $65D, $2
     .addr .loword(SetupFrames_C7+7181)
     .incbin "assets/setup/sprite_scripts.bin", $661, $1
     .addr .loword(SetupFrames_C7+7211)
@@ -729,19 +1108,28 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+7241)
     .incbin "assets/setup/sprite_scripts.bin", $667, $1
     .addr .loword(SetupFrames_C7+7241)
-    .incbin "assets/setup/sprite_scripts.bin", $66A, $3
+    .incbin "assets/setup/sprite_scripts.bin", $66A, $1
+
+SetupAnim_Script119:
+    .incbin "assets/setup/sprite_scripts.bin", $66B, $2
     .addr .loword(SetupFrames_C7+7271)
     .incbin "assets/setup/sprite_scripts.bin", $66F, $1
     .addr .loword(SetupFrames_C7+7285)
     .incbin "assets/setup/sprite_scripts.bin", $672, $1
     .addr .loword(SetupFrames_C7+7285)
-    .incbin "assets/setup/sprite_scripts.bin", $675, $3
+    .incbin "assets/setup/sprite_scripts.bin", $675, $1
+
+SetupAnim_Script120:
+    .incbin "assets/setup/sprite_scripts.bin", $676, $2
     .addr .loword(SetupFrames_C7+7285)
     .incbin "assets/setup/sprite_scripts.bin", $67A, $1
     .addr .loword(SetupFrames_C7+7271)
     .incbin "assets/setup/sprite_scripts.bin", $67D, $3
     .addr .loword(SetupFrames_CA)
-    .incbin "assets/setup/sprite_scripts.bin", $682, $3
+    .incbin "assets/setup/sprite_scripts.bin", $682, $1
+
+SetupAnim_Script121:
+    .incbin "assets/setup/sprite_scripts.bin", $683, $2
     .addr .loword(SetupFrames_C7+7299)
     .incbin "assets/setup/sprite_scripts.bin", $687, $1
     .addr .loword(SetupFrames_C7+7299)
@@ -749,9 +1137,15 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+7319)
     .incbin "assets/setup/sprite_scripts.bin", $68D, $1
     .addr .loword(SetupFrames_C7+7319)
-    .incbin "assets/setup/sprite_scripts.bin", $690, $4
+    .incbin "assets/setup/sprite_scripts.bin", $690, $2
+
+SetupAnim_Script127:
+    .incbin "assets/setup/sprite_scripts.bin", $692, $2
     .addr .loword(SetupFrames_C7+7521)
-    .incbin "assets/setup/sprite_scripts.bin", $696, $4
+    .incbin "assets/setup/sprite_scripts.bin", $696, $2
+
+SetupAnim_Script128:
+    .incbin "assets/setup/sprite_scripts.bin", $698, $2
     .addr .loword(SetupFrames_C7+7299)
     .incbin "assets/setup/sprite_scripts.bin", $69C, $1
     .addr .loword(SetupFrames_C7+7299)
@@ -783,7 +1177,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+7299)
     .incbin "assets/setup/sprite_scripts.bin", $6E4, $4
     .addr .loword(SetupFrames_C7+7299)
-    .incbin "assets/setup/sprite_scripts.bin", $6EA, $4
+    .incbin "assets/setup/sprite_scripts.bin", $6EA, $2
+
+SetupAnim_Script129:
+    .incbin "assets/setup/sprite_scripts.bin", $6EC, $2
     .addr .loword(SetupFrames_C7+7461)
     .incbin "assets/setup/sprite_scripts.bin", $6F0, $1
     .addr .loword(SetupFrames_C7+7461)
@@ -791,11 +1188,20 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+7481)
     .incbin "assets/setup/sprite_scripts.bin", $6F6, $1
     .addr .loword(SetupFrames_C7+7481)
-    .incbin "assets/setup/sprite_scripts.bin", $6F9, $4
+    .incbin "assets/setup/sprite_scripts.bin", $6F9, $2
+
+SetupAnim_Script130:
+    .incbin "assets/setup/sprite_scripts.bin", $6FB, $2
     .addr .loword(SetupFrames_C7+7341)
-    .incbin "assets/setup/sprite_scripts.bin", $6FF, $4
+    .incbin "assets/setup/sprite_scripts.bin", $6FF, $2
+
+SetupAnim_Script131:
+    .incbin "assets/setup/sprite_scripts.bin", $701, $2
     .addr .loword(SetupFrames_C7+7501)
-    .incbin "assets/setup/sprite_scripts.bin", $705, $4
+    .incbin "assets/setup/sprite_scripts.bin", $705, $2
+
+SetupAnim_Script132:
+    .incbin "assets/setup/sprite_scripts.bin", $707, $2
     .addr .loword(SetupFrames_C7+7299)
     .incbin "assets/setup/sprite_scripts.bin", $70B, $4
     .addr .loword(SetupFrames_C7+7361)
@@ -807,7 +1213,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+7421)
     .incbin "assets/setup/sprite_scripts.bin", $723, $4
     .addr .loword(SetupFrames_C7+7441)
-    .incbin "assets/setup/sprite_scripts.bin", $729, $4
+    .incbin "assets/setup/sprite_scripts.bin", $729, $2
+
+SetupAnim_Script133:
+    .incbin "assets/setup/sprite_scripts.bin", $72B, $2
     .addr .loword(SetupFrames_C7+7763)
     .incbin "assets/setup/sprite_scripts.bin", $72F, $1
     .addr .loword(SetupFrames_C7+7789)
@@ -815,7 +1224,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+7815)
     .incbin "assets/setup/sprite_scripts.bin", $735, $1
     .addr .loword(SetupFrames_C7+7789)
-    .incbin "assets/setup/sprite_scripts.bin", $738, $4
+    .incbin "assets/setup/sprite_scripts.bin", $738, $2
+
+SetupAnim_Script134:
+    .incbin "assets/setup/sprite_scripts.bin", $73A, $2
     .addr .loword(SetupFrames_C7+7763)
     .incbin "assets/setup/sprite_scripts.bin", $73E, $1
     .addr .loword(SetupFrames_C7+7789)
@@ -823,7 +1235,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+7815)
     .incbin "assets/setup/sprite_scripts.bin", $744, $1
     .addr .loword(SetupFrames_C7+7789)
-    .incbin "assets/setup/sprite_scripts.bin", $747, $4
+    .incbin "assets/setup/sprite_scripts.bin", $747, $2
+
+SetupAnim_Script135:
+    .incbin "assets/setup/sprite_scripts.bin", $749, $2
     .addr .loword(SetupFrames_C7+7763)
     .incbin "assets/setup/sprite_scripts.bin", $74D, $1
     .addr .loword(SetupFrames_C7+7841)
@@ -835,7 +1250,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+7919)
     .incbin "assets/setup/sprite_scripts.bin", $759, $1
     .addr .loword(SetupFrames_C7+7945)
-    .incbin "assets/setup/sprite_scripts.bin", $75C, $4
+    .incbin "assets/setup/sprite_scripts.bin", $75C, $2
+
+SetupAnim_Script136:
+    .incbin "assets/setup/sprite_scripts.bin", $75E, $2
     .addr .loword(SetupFrames_C7+7763)
     .incbin "assets/setup/sprite_scripts.bin", $762, $1
     .addr .loword(SetupFrames_C7+7945)
@@ -847,7 +1265,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+7867)
     .incbin "assets/setup/sprite_scripts.bin", $76E, $1
     .addr .loword(SetupFrames_C7+7841)
-    .incbin "assets/setup/sprite_scripts.bin", $771, $4
+    .incbin "assets/setup/sprite_scripts.bin", $771, $2
+
+SetupAnim_Script137:
+    .incbin "assets/setup/sprite_scripts.bin", $773, $2
     .addr .loword(SetupFrames_C7+7763)
     .incbin "assets/setup/sprite_scripts.bin", $777, $1
     .addr .loword(SetupFrames_C7+8023)
@@ -879,7 +1300,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+8075)
     .incbin "assets/setup/sprite_scripts.bin", $7A1, $1
     .addr .loword(SetupFrames_C7+8049)
-    .incbin "assets/setup/sprite_scripts.bin", $7A4, $4
+    .incbin "assets/setup/sprite_scripts.bin", $7A4, $2
+
+SetupAnim_Script138:
+    .incbin "assets/setup/sprite_scripts.bin", $7A6, $2
     .addr .loword(SetupFrames_C7+7763)
     .incbin "assets/setup/sprite_scripts.bin", $7AA, $1
     .addr .loword(SetupFrames_C7+8049)
@@ -911,7 +1335,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+7997)
     .incbin "assets/setup/sprite_scripts.bin", $7D4, $1
     .addr .loword(SetupFrames_C7+8023)
-    .incbin "assets/setup/sprite_scripts.bin", $7D7, $4
+    .incbin "assets/setup/sprite_scripts.bin", $7D7, $2
+
+SetupAnim_Script139:
+    .incbin "assets/setup/sprite_scripts.bin", $7D9, $2
     .addr .loword(SetupFrames_C7+7763)
     .incbin "assets/setup/sprite_scripts.bin", $7DD, $1
     .addr .loword(SetupFrames_C7+8179)
@@ -921,7 +1348,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+8231)
     .incbin "assets/setup/sprite_scripts.bin", $7E6, $1
     .addr .loword(SetupFrames_C7+8257)
-    .incbin "assets/setup/sprite_scripts.bin", $7E9, $3
+    .incbin "assets/setup/sprite_scripts.bin", $7E9, $1
+
+SetupAnim_Script140:
+    .incbin "assets/setup/sprite_scripts.bin", $7EA, $2
     .addr .loword(SetupFrames_C7+8257)
     .incbin "assets/setup/sprite_scripts.bin", $7EE, $1
     .addr .loword(SetupFrames_C7+8231)
@@ -935,13 +1365,19 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+8179)
     .incbin "assets/setup/sprite_scripts.bin", $7FD, $1
     .addr .loword(SetupFrames_C7+8179)
-    .incbin "assets/setup/sprite_scripts.bin", $800, $3
+    .incbin "assets/setup/sprite_scripts.bin", $800, $1
+
+SetupAnim_Script141:
+    .incbin "assets/setup/sprite_scripts.bin", $801, $2
     .addr .loword(SetupFrames_C7+8179)
     .incbin "assets/setup/sprite_scripts.bin", $805, $1
     .addr .loword(SetupFrames_C7+8205)
     .incbin "assets/setup/sprite_scripts.bin", $808, $1
     .addr .loword(SetupFrames_C7+8179)
-    .incbin "assets/setup/sprite_scripts.bin", $80B, $3
+    .incbin "assets/setup/sprite_scripts.bin", $80B, $1
+
+SetupAnim_Script142:
+    .incbin "assets/setup/sprite_scripts.bin", $80C, $2
     .addr .loword(SetupFrames_C7+8283)
     .incbin "assets/setup/sprite_scripts.bin", $810, $1
     .addr .loword(SetupFrames_C7+8361)
@@ -949,9 +1385,15 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+8439)
     .incbin "assets/setup/sprite_scripts.bin", $816, $1
     .addr .loword(SetupFrames_C7+8361)
-    .incbin "assets/setup/sprite_scripts.bin", $819, $4
+    .incbin "assets/setup/sprite_scripts.bin", $819, $2
+
+SetupAnim_Script143:
+    .incbin "assets/setup/sprite_scripts.bin", $81B, $2
     .addr .loword(SetupFrames_C7+8517)
-    .incbin "assets/setup/sprite_scripts.bin", $81F, $3
+    .incbin "assets/setup/sprite_scripts.bin", $81F, $1
+
+SetupAnim_Script144:
+    .incbin "assets/setup/sprite_scripts.bin", $820, $2
     .addr .loword(SetupFrames_C7+8361)
     .incbin "assets/setup/sprite_scripts.bin", $824, $1
     .addr .loword(SetupFrames_C7+8593)
@@ -959,7 +1401,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+8679)
     .incbin "assets/setup/sprite_scripts.bin", $82A, $1
     .addr .loword(SetupFrames_C7+8765)
-    .incbin "assets/setup/sprite_scripts.bin", $82D, $3
+    .incbin "assets/setup/sprite_scripts.bin", $82D, $1
+
+SetupAnim_Script145:
+    .incbin "assets/setup/sprite_scripts.bin", $82E, $2
     .addr .loword(SetupFrames_C7+8843)
     .incbin "assets/setup/sprite_scripts.bin", $832, $1
     .addr .loword(SetupFrames_C7+8361)
@@ -967,7 +1412,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+8921)
     .incbin "assets/setup/sprite_scripts.bin", $838, $1
     .addr .loword(SetupFrames_C7+8921)
-    .incbin "assets/setup/sprite_scripts.bin", $83B, $3
+    .incbin "assets/setup/sprite_scripts.bin", $83B, $1
+
+SetupAnim_Script146:
+    .incbin "assets/setup/sprite_scripts.bin", $83C, $2
     .addr .loword(SetupFrames_C7+9007)
     .incbin "assets/setup/sprite_scripts.bin", $840, $1
     .addr .loword(SetupFrames_C7+9063)
@@ -975,7 +1423,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+9119)
     .incbin "assets/setup/sprite_scripts.bin", $846, $1
     .addr .loword(SetupFrames_C7+9063)
-    .incbin "assets/setup/sprite_scripts.bin", $849, $4
+    .incbin "assets/setup/sprite_scripts.bin", $849, $2
+
+SetupAnim_Script147:
+    .incbin "assets/setup/sprite_scripts.bin", $84B, $2
     .addr .loword(SetupFrames_C7+9175)
     .incbin "assets/setup/sprite_scripts.bin", $84F, $4
     .addr .loword(SetupFrames_C7+9239)
@@ -989,7 +1440,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+8283)
     .incbin "assets/setup/sprite_scripts.bin", $861, $1
     .addr .loword(SetupFrames_C7+8283)
-    .incbin "assets/setup/sprite_scripts.bin", $864, $6
+    .incbin "assets/setup/sprite_scripts.bin", $864, $1
+
+SetupAnim_Script148:
+    .incbin "assets/setup/sprite_scripts.bin", $865, $5
     .addr .loword(SetupFrames_C7+9311)
     .incbin "assets/setup/sprite_scripts.bin", $86C, $1
     .addr .loword(SetupFrames_C7+9347)
@@ -1001,7 +1455,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+9311)
     .incbin "assets/setup/sprite_scripts.bin", $878, $1
     .addr .loword(SetupFrames_C7+9347)
-    .incbin "assets/setup/sprite_scripts.bin", $87B, $4
+    .incbin "assets/setup/sprite_scripts.bin", $87B, $2
+
+SetupAnim_Script149:
+    .incbin "assets/setup/sprite_scripts.bin", $87D, $2
     .addr .loword(SetupFrames_C7+9383)
     .incbin "assets/setup/sprite_scripts.bin", $881, $1
     .addr .loword(SetupFrames_C7+9461)
@@ -1009,7 +1466,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+9539)
     .incbin "assets/setup/sprite_scripts.bin", $887, $1
     .addr .loword(SetupFrames_C7+9461)
-    .incbin "assets/setup/sprite_scripts.bin", $88A, $4
+    .incbin "assets/setup/sprite_scripts.bin", $88A, $2
+
+SetupAnim_Script150:
+    .incbin "assets/setup/sprite_scripts.bin", $88C, $2
     .addr .loword(SetupFrames_C7+9383)
     .incbin "assets/setup/sprite_scripts.bin", $890, $1
     .addr .loword(SetupFrames_C7+9617)
@@ -1023,7 +1483,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+8283)
     .incbin "assets/setup/sprite_scripts.bin", $8A0, $1
     .addr .loword(SetupFrames_C7+8283)
-    .incbin "assets/setup/sprite_scripts.bin", $8A3, $3
+    .incbin "assets/setup/sprite_scripts.bin", $8A3, $1
+
+SetupAnim_Script151:
+    .incbin "assets/setup/sprite_scripts.bin", $8A4, $2
     .addr .loword(SetupFrames_C7+8283)
     .incbin "assets/setup/sprite_scripts.bin", $8A8, $1
     .addr .loword(SetupFrames_C7+10163)
@@ -1031,7 +1494,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+10085)
     .incbin "assets/setup/sprite_scripts.bin", $8AE, $4
     .addr .loword(SetupFrames_C7+9929)
-    .incbin "assets/setup/sprite_scripts.bin", $8B4, $4
+    .incbin "assets/setup/sprite_scripts.bin", $8B4, $2
+
+SetupAnim_Script152:
+    .incbin "assets/setup/sprite_scripts.bin", $8B6, $2
     .addr .loword(SetupFrames_C7+9383)
     .incbin "assets/setup/sprite_scripts.bin", $8BA, $1
     .addr .loword(SetupFrames_C7+9695)
@@ -1039,7 +1505,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+9773)
     .incbin "assets/setup/sprite_scripts.bin", $8C3, $1
     .addr .loword(SetupFrames_C7+9851)
-    .incbin "assets/setup/sprite_scripts.bin", $8C6, $7
+    .incbin "assets/setup/sprite_scripts.bin", $8C6, $2
+
+SetupAnim_Script153:
+    .incbin "assets/setup/sprite_scripts.bin", $8C8, $5
     .addr .loword(SetupFrames_C7+10397)
     .incbin "assets/setup/sprite_scripts.bin", $8CF, $1
     .addr .loword(SetupFrames_C7+10479)
@@ -1055,9 +1524,15 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+10241)
     .incbin "assets/setup/sprite_scripts.bin", $8E4, $1
     .addr .loword(SetupFrames_C7+10323)
-    .incbin "assets/setup/sprite_scripts.bin", $8E7, $3
+    .incbin "assets/setup/sprite_scripts.bin", $8E7, $1
+
+SetupAnim_Script154:
+    .incbin "assets/setup/sprite_scripts.bin", $8E8, $2
     .addr .loword(SetupFrames_C7+11517)
-    .incbin "assets/setup/sprite_scripts.bin", $8EC, $6
+    .incbin "assets/setup/sprite_scripts.bin", $8EC, $1
+
+SetupAnim_Script155:
+    .incbin "assets/setup/sprite_scripts.bin", $8ED, $5
     .addr .loword(SetupFrames_C7+11517)
     .incbin "assets/setup/sprite_scripts.bin", $8F4, $1
     .addr .loword(SetupFrames_C7+11531)
@@ -1073,7 +1548,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+11619)
     .incbin "assets/setup/sprite_scripts.bin", $906, $1
     .addr .loword(SetupFrames_C7+11619)
-    .incbin "assets/setup/sprite_scripts.bin", $909, $3
+    .incbin "assets/setup/sprite_scripts.bin", $909, $1
+
+SetupAnim_Script156:
+    .incbin "assets/setup/sprite_scripts.bin", $90A, $2
     .addr .loword(SetupFrames_C7+11619)
     .incbin "assets/setup/sprite_scripts.bin", $90E, $1
     .addr .loword(SetupFrames_C7+11637)
@@ -1081,9 +1559,15 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+11619)
     .incbin "assets/setup/sprite_scripts.bin", $914, $1
     .addr .loword(SetupFrames_C7+11637)
-    .incbin "assets/setup/sprite_scripts.bin", $917, $4
+    .incbin "assets/setup/sprite_scripts.bin", $917, $2
+
+SetupAnim_Script157:
+    .incbin "assets/setup/sprite_scripts.bin", $919, $2
     .addr .loword(SetupFrames_C7+11693)
-    .incbin "assets/setup/sprite_scripts.bin", $91D, $3
+    .incbin "assets/setup/sprite_scripts.bin", $91D, $1
+
+SetupAnim_Script158:
+    .incbin "assets/setup/sprite_scripts.bin", $91E, $2
     .addr .loword(SetupFrames_C7+11713)
     .incbin "assets/setup/sprite_scripts.bin", $922, $1
     .addr .loword(SetupFrames_C7+11637)
@@ -1097,11 +1581,17 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+11637)
     .incbin "assets/setup/sprite_scripts.bin", $931, $1
     .addr .loword(SetupFrames_C7+11713)
-    .incbin "assets/setup/sprite_scripts.bin", $934, $3
+    .incbin "assets/setup/sprite_scripts.bin", $934, $1
+
+SetupAnim_Script159:
+    .incbin "assets/setup/sprite_scripts.bin", $935, $2
     .addr .loword(SetupFrames_C7+11877)
     .incbin "assets/setup/sprite_scripts.bin", $939, $1
     .addr .loword(SetupFrames_C7+11903)
-    .incbin "assets/setup/sprite_scripts.bin", $93C, $7
+    .incbin "assets/setup/sprite_scripts.bin", $93C, $2
+
+SetupAnim_Script160:
+    .incbin "assets/setup/sprite_scripts.bin", $93E, $5
     .addr .loword(SetupFrames_C7+11877)
     .incbin "assets/setup/sprite_scripts.bin", $945, $4
     .addr .loword(SetupFrames_C7+11877)
@@ -1111,7 +1601,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+11929)
     .incbin "assets/setup/sprite_scripts.bin", $957, $4
     .addr .loword(SetupFrames_C7+11929)
-    .incbin "assets/setup/sprite_scripts.bin", $95D, $4
+    .incbin "assets/setup/sprite_scripts.bin", $95D, $2
+
+SetupAnim_Script161:
+    .incbin "assets/setup/sprite_scripts.bin", $95F, $2
     .addr .loword(SetupFrames_C7+11877)
     .incbin "assets/setup/sprite_scripts.bin", $963, $4
     .addr .loword(SetupFrames_C7+11955)
@@ -1131,23 +1624,38 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+11985)
     .incbin "assets/setup/sprite_scripts.bin", $98D, $6
     .addr .loword(SetupFrames_C7+11955)
-    .incbin "assets/setup/sprite_scripts.bin", $995, $6
+    .incbin "assets/setup/sprite_scripts.bin", $995, $1
+
+SetupAnim_Script163:
+    .incbin "assets/setup/sprite_scripts.bin", $996, $5
     .addr .loword(SetupFrames_C7+12125)
     .incbin "assets/setup/sprite_scripts.bin", $99D, $1
     .addr .loword(SetupFrames_C7+12151)
     .incbin "assets/setup/sprite_scripts.bin", $9A0, $1
     .addr .loword(SetupFrames_C7+12151)
-    .incbin "assets/setup/sprite_scripts.bin", $9A3, $3
+    .incbin "assets/setup/sprite_scripts.bin", $9A3, $1
+
+SetupAnim_Script164:
+    .incbin "assets/setup/sprite_scripts.bin", $9A4, $2
     .addr .loword(SetupFrames_C7+12203)
     .incbin "assets/setup/sprite_scripts.bin", $9A8, $1
     .addr .loword(SetupFrames_C7+12151)
-    .incbin "assets/setup/sprite_scripts.bin", $9AB, $7
+    .incbin "assets/setup/sprite_scripts.bin", $9AB, $2
+
+SetupAnim_Script166:
+    .incbin "assets/setup/sprite_scripts.bin", $9AD, $5
     .addr .loword(SetupFrames_C7+12229)
-    .incbin "assets/setup/sprite_scripts.bin", $9B4, $3
+    .incbin "assets/setup/sprite_scripts.bin", $9B4, $1
+
+SetupAnim_Script167:
+    .incbin "assets/setup/sprite_scripts.bin", $9B5, $2
     .addr .loword(SetupFrames_C7+12275)
     .incbin "assets/setup/sprite_scripts.bin", $9B9, $2
     .addr .loword(SetupFrames_C7+12275)
-    .incbin "assets/setup/sprite_scripts.bin", $9BD, $9
+    .incbin "assets/setup/sprite_scripts.bin", $9BD, $3
+
+SetupAnim_Script168:
+    .incbin "assets/setup/sprite_scripts.bin", $9C0, $6
     .addr .loword(SetupFrames_C7+12275)
     .incbin "assets/setup/sprite_scripts.bin", $9C8, $5
     .addr .loword(SetupFrames_C7+12275)
@@ -1167,7 +1675,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+12253)
     .incbin "assets/setup/sprite_scripts.bin", $9FA, $4
     .addr .loword(SetupFrames_C7+12253)
-    .incbin "assets/setup/sprite_scripts.bin", $A00, $5
+    .incbin "assets/setup/sprite_scripts.bin", $A00, $3
+
+SetupAnim_Script169:
+    .incbin "assets/setup/sprite_scripts.bin", $A03, $2
     .addr .loword(SetupFrames_C7+12275)
     .incbin "assets/setup/sprite_scripts.bin", $A07, $4
     .addr .loword(SetupFrames_C7+12297)
@@ -1187,21 +1698,36 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+12323)
     .incbin "assets/setup/sprite_scripts.bin", $A31, $6
     .addr .loword(SetupFrames_C7+12297)
-    .incbin "assets/setup/sprite_scripts.bin", $A39, $6
+    .incbin "assets/setup/sprite_scripts.bin", $A39, $1
+
+SetupAnim_Script171:
+    .incbin "assets/setup/sprite_scripts.bin", $A3A, $5
     .addr .loword(SetupFrames_C7+12463)
     .incbin "assets/setup/sprite_scripts.bin", $A41, $1
     .addr .loword(SetupFrames_C7+12489)
     .incbin "assets/setup/sprite_scripts.bin", $A44, $1
     .addr .loword(SetupFrames_C7+12489)
-    .incbin "assets/setup/sprite_scripts.bin", $A47, $3
+    .incbin "assets/setup/sprite_scripts.bin", $A47, $1
+
+SetupAnim_Script172:
+    .incbin "assets/setup/sprite_scripts.bin", $A48, $2
     .addr .loword(SetupFrames_C7+12515)
-    .incbin "assets/setup/sprite_scripts.bin", $A4C, $3
+    .incbin "assets/setup/sprite_scripts.bin", $A4C, $1
+
+SetupAnim_Script174:
+    .incbin "assets/setup/sprite_scripts.bin", $A4D, $2
     .addr .loword(SetupFrames_C7+12535)
-    .incbin "assets/setup/sprite_scripts.bin", $A51, $3
+    .incbin "assets/setup/sprite_scripts.bin", $A51, $1
+
+SetupAnim_Script175:
+    .incbin "assets/setup/sprite_scripts.bin", $A52, $2
     .addr .loword(SetupFrames_C7+12573)
     .incbin "assets/setup/sprite_scripts.bin", $A56, $2
     .addr .loword(SetupFrames_C7+12573)
-    .incbin "assets/setup/sprite_scripts.bin", $A5A, $9
+    .incbin "assets/setup/sprite_scripts.bin", $A5A, $3
+
+SetupAnim_Script176:
+    .incbin "assets/setup/sprite_scripts.bin", $A5D, $6
     .addr .loword(SetupFrames_C7+12573)
     .incbin "assets/setup/sprite_scripts.bin", $A65, $5
     .addr .loword(SetupFrames_C7+12573)
@@ -1221,7 +1747,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+12551)
     .incbin "assets/setup/sprite_scripts.bin", $A97, $4
     .addr .loword(SetupFrames_C7+12551)
-    .incbin "assets/setup/sprite_scripts.bin", $A9D, $5
+    .incbin "assets/setup/sprite_scripts.bin", $A9D, $3
+
+SetupAnim_Script177:
+    .incbin "assets/setup/sprite_scripts.bin", $AA0, $2
     .addr .loword(SetupFrames_C7+12573)
     .incbin "assets/setup/sprite_scripts.bin", $AA4, $4
     .addr .loword(SetupFrames_C7+12595)
@@ -1241,13 +1770,19 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+12613)
     .incbin "assets/setup/sprite_scripts.bin", $ACE, $6
     .addr .loword(SetupFrames_C7+12595)
-    .incbin "assets/setup/sprite_scripts.bin", $AD6, $6
+    .incbin "assets/setup/sprite_scripts.bin", $AD6, $1
+
+SetupAnim_Script179:
+    .incbin "assets/setup/sprite_scripts.bin", $AD7, $5
     .addr .loword(SetupFrames_C7+12721)
     .incbin "assets/setup/sprite_scripts.bin", $ADE, $1
     .addr .loword(SetupFrames_C7+12747)
     .incbin "assets/setup/sprite_scripts.bin", $AE1, $1
     .addr .loword(SetupFrames_C7+12747)
-    .incbin "assets/setup/sprite_scripts.bin", $AE4, $3
+    .incbin "assets/setup/sprite_scripts.bin", $AE4, $1
+
+SetupAnim_Script180:
+    .incbin "assets/setup/sprite_scripts.bin", $AE5, $2
     .addr .loword(SetupFrames_C7+11729)
     .incbin "assets/setup/sprite_scripts.bin", $AE9, $1
     .addr .loword(SetupFrames_C7+11757)
@@ -1261,7 +1796,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+11829)
     .incbin "assets/setup/sprite_scripts.bin", $AF8, $1
     .addr .loword(SetupFrames_C7+11829)
-    .incbin "assets/setup/sprite_scripts.bin", $AFB, $3
+    .incbin "assets/setup/sprite_scripts.bin", $AFB, $1
+
+SetupAnim_Script181:
+    .incbin "assets/setup/sprite_scripts.bin", $AFC, $2
     .addr .loword(SetupFrames_C7+11653)
     .incbin "assets/setup/sprite_scripts.bin", $B00, $1
     .addr .loword(SetupFrames_C7+11673)
@@ -1270,10 +1808,14 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $B06, $1
     .addr .loword(SetupFrames_C7+11673)
     .incbin "assets/setup/sprite_scripts.bin", $B09, $2
+
+SetupAnim_Script182:
     .addr .loword(SetupFrames_CA+52)
     .incbin "assets/setup/sprite_scripts.bin", $B0D, $1
     .addr .loword(SetupFrames_CA+118)
     .incbin "assets/setup/sprite_scripts.bin", $B10, $2
+
+SetupAnim_Script183:
     .addr .loword(SetupFrames_CA+52)
     .incbin "assets/setup/sprite_scripts.bin", $B14, $1
     .addr .loword(SetupFrames_CA+118)
@@ -1284,8 +1826,12 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $B23, $1
     .addr .loword(SetupFrames_CA+52)
     .incbin "assets/setup/sprite_scripts.bin", $B26, $2
+
+SetupAnim_Script184:
     .addr .loword(SetupFrames_CA+250)
     .incbin "assets/setup/sprite_scripts.bin", $B2A, $1
+
+SetupAnim_Script185:
     .addr .loword(SetupFrames_CA+250)
     .incbin "assets/setup/sprite_scripts.bin", $B2D, $1
     .addr .loword(SetupFrames_CA+316)
@@ -1306,6 +1852,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $B48, $1
     .addr .loword(SetupFrames_CA+464)
     .incbin "assets/setup/sprite_scripts.bin", $B4B, $1
+
+SetupAnim_Script186:
     .addr .loword(SetupFrames_CA+250)
     .incbin "assets/setup/sprite_scripts.bin", $B4E, $1
     .addr .loword(SetupFrames_CA+316)
@@ -1320,6 +1868,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $B5D, $1
     .addr .loword(SetupFrames_CA+874)
     .incbin "assets/setup/sprite_scripts.bin", $B60, $1
+
+SetupAnim_Script187:
     .addr .loword(SetupFrames_CA+906)
     .incbin "assets/setup/sprite_scripts.bin", $B63, $1
     .addr .loword(SetupFrames_CA+874)
@@ -1334,8 +1884,12 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $B72, $1
     .addr .loword(SetupFrames_CA+250)
     .incbin "assets/setup/sprite_scripts.bin", $B75, $1
+
+SetupAnim_Script188:
     .addr .loword(SetupFrames_CA+938)
     .incbin "assets/setup/sprite_scripts.bin", $B78, $1
+
+SetupAnim_Script189:
     .addr .loword(SetupFrames_CA+250)
     .incbin "assets/setup/sprite_scripts.bin", $B7B, $1
     .addr .loword(SetupFrames_CA+382)
@@ -1354,6 +1908,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $B94, $5
     .addr .loword(SetupFrames_CA+316)
     .incbin "assets/setup/sprite_scripts.bin", $B9B, $1
+
+SetupAnim_Script190:
     .addr .loword(SetupFrames_CA+250)
     .incbin "assets/setup/sprite_scripts.bin", $B9E, $1
     .addr .loword(SetupFrames_CA+752)
@@ -1364,12 +1920,17 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $BA7, $1
     .addr .loword(SetupFrames_CA+1600)
     .incbin "assets/setup/sprite_scripts.bin", $BAA, $1
+
+SetupAnim_Script192:
     .addr .loword(SetupFrames_CA+1666)
     .incbin "assets/setup/sprite_scripts.bin", $BAD, $1
     .addr .loword(SetupFrames_CA+1672)
     .incbin "assets/setup/sprite_scripts.bin", $BB0, $1
     .addr .loword(SetupFrames_CA+1678)
-    .incbin "assets/setup/sprite_scripts.bin", $BB3, $5
+    .incbin "assets/setup/sprite_scripts.bin", $BB3, $2
+
+SetupAnim_Script193:
+    .incbin "assets/setup/sprite_scripts.bin", $BB5, $3
     .addr .loword(SetupFrames_CA+1980)
     .incbin "assets/setup/sprite_scripts.bin", $BBA, $4
     .addr .loword(SetupFrames_CA+1980)
@@ -1377,7 +1938,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_CA+1980)
     .incbin "assets/setup/sprite_scripts.bin", $BC6, $4
     .addr .loword(SetupFrames_CA+1980)
-    .incbin "assets/setup/sprite_scripts.bin", $BCC, $5
+    .incbin "assets/setup/sprite_scripts.bin", $BCC, $2
+
+SetupAnim_Script194:
+    .incbin "assets/setup/sprite_scripts.bin", $BCE, $3
     .addr .loword(SetupFrames_CA+1684)
     .incbin "assets/setup/sprite_scripts.bin", $BD3, $4
     .addr .loword(SetupFrames_CA+1762)
@@ -1385,9 +1949,15 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_CA+1836)
     .incbin "assets/setup/sprite_scripts.bin", $BDF, $4
     .addr .loword(SetupFrames_CA+1906)
-    .incbin "assets/setup/sprite_scripts.bin", $BE5, $5
+    .incbin "assets/setup/sprite_scripts.bin", $BE5, $2
+
+SetupAnim_Script195:
+    .incbin "assets/setup/sprite_scripts.bin", $BE7, $3
     .addr .loword(SetupFrames_CA+2038)
-    .incbin "assets/setup/sprite_scripts.bin", $BEC, $B
+    .incbin "assets/setup/sprite_scripts.bin", $BEC, $1
+
+SetupAnim_Script196:
+    .incbin "assets/setup/sprite_scripts.bin", $BED, $A
     .addr .loword(SetupFrames_CA+2106)
     .incbin "assets/setup/sprite_scripts.bin", $BF9, $4
     .addr .loword(SetupFrames_CA+2106)
@@ -1405,7 +1975,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_CA+2106)
     .incbin "assets/setup/sprite_scripts.bin", $C23, $1
     .addr .loword(SetupFrames_CA+2106)
-    .incbin "assets/setup/sprite_scripts.bin", $C26, $B
+    .incbin "assets/setup/sprite_scripts.bin", $C26, $1
+
+SetupAnim_Script197:
+    .incbin "assets/setup/sprite_scripts.bin", $C27, $A
     .addr .loword(SetupFrames_CA+2172)
     .incbin "assets/setup/sprite_scripts.bin", $C33, $4
     .addr .loword(SetupFrames_CA+2172)
@@ -1423,7 +1996,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_CA+2172)
     .incbin "assets/setup/sprite_scripts.bin", $C5D, $1
     .addr .loword(SetupFrames_CA+2172)
-    .incbin "assets/setup/sprite_scripts.bin", $C60, $4
+    .incbin "assets/setup/sprite_scripts.bin", $C60, $1
+
+SetupAnim_Script198:
+    .incbin "assets/setup/sprite_scripts.bin", $C61, $3
     .addr .loword(SetupFrames_CA+2106)
     .incbin "assets/setup/sprite_scripts.bin", $C66, $4
     .addr .loword(SetupFrames_CA+2106)
@@ -1450,14 +2026,24 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $CAF, $1
     .addr .loword(SetupFrames_CA+2172)
     .incbin "assets/setup/sprite_scripts.bin", $CB2, $1
+
+SetupAnim_Script199:
     .addr .loword(SetupFrames_CA+2492)
     .incbin "assets/setup/sprite_scripts.bin", $CB5, $1
+
+SetupAnim_Script200:
     .addr .loword(SetupFrames_CA+2524)
     .incbin "assets/setup/sprite_scripts.bin", $CB8, $1
+
+SetupAnim_Script201:
     .addr .loword(SetupFrames_CA+2556)
     .incbin "assets/setup/sprite_scripts.bin", $CBB, $1
+
+SetupAnim_Script202:
     .addr .loword(SetupFrames_CA+2592)
     .incbin "assets/setup/sprite_scripts.bin", $CBE, $1
+
+SetupAnim_Script203:
     .addr .loword(SetupFrames_CA+2630)
     .incbin "assets/setup/sprite_scripts.bin", $CC1, $2
     .addr .loword(SetupFrames_CA+2630)
@@ -1488,16 +2074,26 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $CEE, $1
     .addr .loword(SetupFrames_CA+2754)
     .incbin "assets/setup/sprite_scripts.bin", $CF1, $1
+
+SetupAnim_Script206:
     .addr .loword(SetupFrames_CA+2772)
     .incbin "assets/setup/sprite_scripts.bin", $CF4, $1
+
+SetupAnim_Script207:
     .addr .loword(SetupFrames_CA+2838)
     .incbin "assets/setup/sprite_scripts.bin", $CF7, $1
+
+SetupAnim_Script208:
     .addr .loword(SetupFrames_CA+2904)
     .incbin "assets/setup/sprite_scripts.bin", $CFA, $1
+
+SetupAnim_Script209:
     .addr .loword(SetupFrames_CA+2970)
     .incbin "assets/setup/sprite_scripts.bin", $CFD, $1
     .addr .loword(SetupFrames_CA+2970)
     .incbin "assets/setup/sprite_scripts.bin", $D00, $1
+
+SetupAnim_Script210:
     .addr .loword(SetupFrames_CA+3036)
     .incbin "assets/setup/sprite_scripts.bin", $D03, $1
     .addr .loword(SetupFrames_CA+3098)
@@ -1506,8 +2102,12 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $D09, $1
     .addr .loword(SetupFrames_CA+3236)
     .incbin "assets/setup/sprite_scripts.bin", $D0C, $1
+
+SetupAnim_Script211:
     .addr .loword(SetupFrames_CA+3236)
     .incbin "assets/setup/sprite_scripts.bin", $D0F, $1
+
+SetupAnim_Script212:
     .addr .loword(SetupFrames_CA+3168)
     .incbin "assets/setup/sprite_scripts.bin", $D12, $1
     .addr .loword(SetupFrames_CA+3098)
@@ -1516,8 +2116,13 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $D18, $1
     .addr .loword(SetupFrames_CA+3036)
     .incbin "assets/setup/sprite_scripts.bin", $D1B, $1
+
+SetupAnim_Script213:
     .addr .loword(SetupFrames_CA+3310)
-    .incbin "assets/setup/sprite_scripts.bin", $D1E, $4
+    .incbin "assets/setup/sprite_scripts.bin", $D1E, $1
+
+SetupAnim_Script214:
+    .incbin "assets/setup/sprite_scripts.bin", $D1F, $3
     .addr .loword(SetupFrames_CA+3374)
     .incbin "assets/setup/sprite_scripts.bin", $D24, $4
     .addr .loword(SetupFrames_CA+3446)
@@ -1527,33 +2132,48 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_CA+3514)
     .incbin "assets/setup/sprite_scripts.bin", $D33, $4
     .addr .loword(SetupFrames_CA+2772)
-    .incbin "assets/setup/sprite_scripts.bin", $D39, $4
+    .incbin "assets/setup/sprite_scripts.bin", $D39, $1
+
+SetupAnim_Script215:
+    .incbin "assets/setup/sprite_scripts.bin", $D3A, $3
     .addr .loword(SetupFrames_CA+3514)
     .incbin "assets/setup/sprite_scripts.bin", $D3F, $1
     .addr .loword(SetupFrames_CA+3514)
     .incbin "assets/setup/sprite_scripts.bin", $D42, $4
     .addr .loword(SetupFrames_CA+3514)
-    .incbin "assets/setup/sprite_scripts.bin", $D48, $7
+    .incbin "assets/setup/sprite_scripts.bin", $D48, $1
+
+SetupAnim_Script216:
+    .incbin "assets/setup/sprite_scripts.bin", $D49, $6
     .addr .loword(SetupFrames_CA+3568)
     .incbin "assets/setup/sprite_scripts.bin", $D51, $4
     .addr .loword(SetupFrames_CA+3626)
     .incbin "assets/setup/sprite_scripts.bin", $D57, $4
     .addr .loword(SetupFrames_CA+3682)
-    .incbin "assets/setup/sprite_scripts.bin", $D5D, $5
+    .incbin "assets/setup/sprite_scripts.bin", $D5D, $2
+
+SetupAnim_Script217:
+    .incbin "assets/setup/sprite_scripts.bin", $D5F, $3
     .addr .loword(SetupFrames_CA+3740)
     .incbin "assets/setup/sprite_scripts.bin", $D64, $4
     .addr .loword(SetupFrames_CA+3756)
     .incbin "assets/setup/sprite_scripts.bin", $D6A, $4
     .addr .loword(SetupFrames_CA+3756)
     .incbin "assets/setup/sprite_scripts.bin", $D70, $2
+
+SetupAnim_Script218:
     .addr .loword(SetupFrames_CA+3780)
     .incbin "assets/setup/sprite_scripts.bin", $D74, $1
+
+SetupAnim_Script219:
     .addr .loword(SetupFrames_CA+3848)
     .incbin "assets/setup/sprite_scripts.bin", $D77, $1
     .addr .loword(SetupFrames_CA+3780)
     .incbin "assets/setup/sprite_scripts.bin", $D7A, $1
     .addr .loword(SetupFrames_CA+3848)
     .incbin "assets/setup/sprite_scripts.bin", $D7D, $1
+
+SetupAnim_Script220:
     .addr .loword(SetupFrames_CA+3168)
     .incbin "assets/setup/sprite_scripts.bin", $D80, $1
     .addr .loword(SetupFrames_CA+3098)
@@ -1563,7 +2183,12 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_CA+3988)
     .incbin "assets/setup/sprite_scripts.bin", $D8E, $1
     .addr .loword(SetupFrames_CA+3988)
-    .incbin "assets/setup/sprite_scripts.bin", $D91, $5
+    .incbin "assets/setup/sprite_scripts.bin", $D91, $1
+
+SetupAnim_Script221:
+    .incbin "assets/setup/sprite_scripts.bin", $D92, $4
+
+SetupAnim_Script222:
     .addr .loword(SetupFrames_CA+2772)
     .incbin "assets/setup/sprite_scripts.bin", $D98, $1
     .addr .loword(SetupFrames_CA+4168)
@@ -1572,12 +2197,16 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $DA8, $1
     .addr .loword(SetupFrames_CA+4234)
     .incbin "assets/setup/sprite_scripts.bin", $DAB, $1
+
+SetupAnim_Script223:
     .addr .loword(SetupFrames_CA+4300)
     .incbin "assets/setup/sprite_scripts.bin", $DAE, $1
     .addr .loword(SetupFrames_CA+3236)
     .incbin "assets/setup/sprite_scripts.bin", $DB1, $1
     .addr .loword(SetupFrames_CA+3236)
     .incbin "assets/setup/sprite_scripts.bin", $DB4, $1
+
+SetupAnim_Script224:
     .addr .loword(SetupFrames_CA+4060)
     .incbin "assets/setup/sprite_scripts.bin", $DB7, $1
     .addr .loword(SetupFrames_CA+4072)
@@ -1590,18 +2219,29 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $DC3, $1
     .addr .loword(SetupFrames_CA+4144)
     .incbin "assets/setup/sprite_scripts.bin", $DC6, $1
+
+SetupAnim_Script225:
     .addr .loword(SetupFrames_CA+4482)
     .incbin "assets/setup/sprite_scripts.bin", $DC9, $1
     .addr .loword(SetupFrames_CA+4502)
-    .incbin "assets/setup/sprite_scripts.bin", $DCC, $5
+    .incbin "assets/setup/sprite_scripts.bin", $DCC, $2
+
+SetupAnim_Script230:
+    .incbin "assets/setup/sprite_scripts.bin", $DCE, $3
     .addr .loword(SetupFrames_C7+949)
     .incbin "assets/setup/sprite_scripts.bin", $DD3, $1
     .addr .loword(SetupFrames_C7+959)
-    .incbin "assets/setup/sprite_scripts.bin", $DD6, $5
+    .incbin "assets/setup/sprite_scripts.bin", $DD6, $2
+
+SetupAnim_Script231:
+    .incbin "assets/setup/sprite_scripts.bin", $DD8, $3
     .addr .loword(SetupFrames_C7+969)
     .incbin "assets/setup/sprite_scripts.bin", $DDD, $1
     .addr .loword(SetupFrames_C7+983)
-    .incbin "assets/setup/sprite_scripts.bin", $DE0, $5
+    .incbin "assets/setup/sprite_scripts.bin", $DE0, $2
+
+SetupAnim_Script232:
+    .incbin "assets/setup/sprite_scripts.bin", $DE2, $3
     .addr .loword(SetupFrames_CA+4608)
     .incbin "assets/setup/sprite_scripts.bin", $DE7, $4
     .addr .loword(SetupFrames_CA+4522)
@@ -1609,7 +2249,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_CA+4694)
     .incbin "assets/setup/sprite_scripts.bin", $DF3, $4
     .addr .loword(SetupFrames_CA+4522)
-    .incbin "assets/setup/sprite_scripts.bin", $DF9, $5
+    .incbin "assets/setup/sprite_scripts.bin", $DF9, $2
+
+SetupAnim_Script233:
+    .incbin "assets/setup/sprite_scripts.bin", $DFB, $3
     .addr .loword(SetupFrames_CA+4874)
     .incbin "assets/setup/sprite_scripts.bin", $E00, $4
     .addr .loword(SetupFrames_CA+4780)
@@ -1617,7 +2260,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_CA+4968)
     .incbin "assets/setup/sprite_scripts.bin", $E0C, $4
     .addr .loword(SetupFrames_CA+4780)
-    .incbin "assets/setup/sprite_scripts.bin", $E12, $5
+    .incbin "assets/setup/sprite_scripts.bin", $E12, $2
+
+SetupAnim_Script234:
+    .incbin "assets/setup/sprite_scripts.bin", $E14, $3
     .addr .loword(SetupFrames_CA+5062)
     .incbin "assets/setup/sprite_scripts.bin", $E19, $4
     .addr .loword(SetupFrames_CA+5146)
@@ -1628,6 +2274,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $E2B, $4
     .addr .loword(SetupFrames_CA+5146)
     .incbin "assets/setup/sprite_scripts.bin", $E31, $1
+
+SetupAnim_Script235:
     .addr .loword(SetupFrames_CA+5230)
     .incbin "assets/setup/sprite_scripts.bin", $E34, $1
     .addr .loword(SetupFrames_CA+5324)
@@ -1640,6 +2288,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $E40, $1
     .addr .loword(SetupFrames_CA+5606)
     .incbin "assets/setup/sprite_scripts.bin", $E43, $1
+
+SetupAnim_Script236:
     .addr .loword(SetupFrames_CA+5958)
     .incbin "assets/setup/sprite_scripts.bin", $E46, $1
     .addr .loword(SetupFrames_CA+6576)
@@ -1652,6 +2302,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $E52, $1
     .addr .loword(SetupFrames_CA+6310)
     .incbin "assets/setup/sprite_scripts.bin", $E55, $1
+
+SetupAnim_Script237:
     .addr .loword(SetupFrames_CA+6842)
     .incbin "assets/setup/sprite_scripts.bin", $E58, $1
     .addr .loword(SetupFrames_CA+6928)
@@ -1666,6 +2318,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $E69, $1
     .addr .loword(SetupFrames_CA+6752)
     .incbin "assets/setup/sprite_scripts.bin", $E6C, $1
+
+SetupAnim_Script238:
     .addr .loword(SetupFrames_CA+5700)
     .incbin "assets/setup/sprite_scripts.bin", $E6F, $1
     .addr .loword(SetupFrames_CA+5786)
@@ -1682,6 +2336,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $E81, $1
     .addr .loword(SetupFrames_CA+6310)
     .incbin "assets/setup/sprite_scripts.bin", $E84, $1
+
+SetupAnim_Script239:
     .addr .loword(SetupFrames_CA+5786)
     .incbin "assets/setup/sprite_scripts.bin", $E87, $1
     .addr .loword(SetupFrames_CA+7014)
@@ -1696,6 +2352,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $E96, $1
     .addr .loword(SetupFrames_CA+6224)
     .incbin "assets/setup/sprite_scripts.bin", $E99, $1
+
+SetupAnim_Script240:
     .addr .loword(SetupFrames_CA+5700)
     .incbin "assets/setup/sprite_scripts.bin", $E9C, $1
     .addr .loword(SetupFrames_CA+5786)
@@ -1718,6 +2376,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $EB8, $1
     .addr .loword(SetupFrames_CA+6224)
     .incbin "assets/setup/sprite_scripts.bin", $EBB, $1
+
+SetupAnim_Script241:
     .addr .loword(SetupFrames_CA+6310)
     .incbin "assets/setup/sprite_scripts.bin", $EBE, $1
     .addr .loword(SetupFrames_CA+6396)
@@ -1732,6 +2392,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $ECD, $1
     .addr .loword(SetupFrames_CA+6752)
     .incbin "assets/setup/sprite_scripts.bin", $ED0, $1
+
+SetupAnim_Script242:
     .addr .loword(SetupFrames_CA+6490)
     .incbin "assets/setup/sprite_scripts.bin", $ED3, $1
     .addr .loword(SetupFrames_CA+6576)
@@ -1740,6 +2402,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $ED9, $1
     .addr .loword(SetupFrames_CA+6310)
     .incbin "assets/setup/sprite_scripts.bin", $EDC, $1
+
+SetupAnim_Script243:
     .addr .loword(SetupFrames_CA+6310)
     .incbin "assets/setup/sprite_scripts.bin", $EDF, $1
     .addr .loword(SetupFrames_CA+6396)
@@ -1748,30 +2412,42 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $EE5, $1
     .addr .loword(SetupFrames_CA+5958)
     .incbin "assets/setup/sprite_scripts.bin", $EE8, $1
+
+SetupAnim_Script244:
     .addr .loword(SetupFrames_CA+7100)
     .incbin "assets/setup/sprite_scripts.bin", $EEB, $1
     .addr .loword(SetupFrames_CA+7156)
     .incbin "assets/setup/sprite_scripts.bin", $EEE, $2
+
+SetupAnim_Script245:
     .addr .loword(SetupFrames_CA+7212)
     .incbin "assets/setup/sprite_scripts.bin", $EF2, $1
     .addr .loword(SetupFrames_CA+7276)
     .incbin "assets/setup/sprite_scripts.bin", $EF5, $1
     .addr .loword(SetupFrames_CA+7276)
     .incbin "assets/setup/sprite_scripts.bin", $EF8, $1
+
+SetupAnim_Script246:
     .addr .loword(SetupFrames_CA+7340)
     .incbin "assets/setup/sprite_scripts.bin", $EFB, $1
     .addr .loword(SetupFrames_CA+7414)
     .incbin "assets/setup/sprite_scripts.bin", $EFE, $2
+
+SetupAnim_Script247:
     .addr .loword(SetupFrames_CA+7488)
     .incbin "assets/setup/sprite_scripts.bin", $F02, $1
     .addr .loword(SetupFrames_CA+7544)
     .incbin "assets/setup/sprite_scripts.bin", $F05, $2
+
+SetupAnim_Script248:
     .addr .loword(SetupFrames_CA+7276)
     .incbin "assets/setup/sprite_scripts.bin", $F09, $1
     .addr .loword(SetupFrames_CA+7212)
     .incbin "assets/setup/sprite_scripts.bin", $F0C, $1
     .addr .loword(SetupFrames_CA+7212)
     .incbin "assets/setup/sprite_scripts.bin", $F0F, $1
+
+SetupAnim_Script249:
     .addr .loword(SetupFrames_CA+7600)
     .incbin "assets/setup/sprite_scripts.bin", $F12, $1
     .addr .loword(SetupFrames_CA+7648)
@@ -1798,6 +2474,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $F33, $1
     .addr .loword(SetupFrames_CA+8406)
     .incbin "assets/setup/sprite_scripts.bin", $F36, $1
+
+SetupAnim_Script250:
     .addr .loword(SetupFrames_CA+8506)
     .incbin "assets/setup/sprite_scripts.bin", $F39, $1
     .addr .loword(SetupFrames_CA+8446)
@@ -1828,14 +2506,21 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $F60, $1
     .addr .loword(SetupFrames_CA+8458)
     .incbin "assets/setup/sprite_scripts.bin", $F63, $4
+
+SetupAnim_Script251:
     .addr .loword(SetupFrames_CA+8524)
     .incbin "assets/setup/sprite_scripts.bin", $F69, $1
     .addr .loword(SetupFrames_CA+8482)
     .incbin "assets/setup/sprite_scripts.bin", $F6C, $4
+
+SetupAnim_Script252:
     .addr .loword(SetupFrames_CA+8542)
     .incbin "assets/setup/sprite_scripts.bin", $F72, $1
     .addr .loword(SetupFrames_CA+8494)
-    .incbin "assets/setup/sprite_scripts.bin", $F75, $C
+    .incbin "assets/setup/sprite_scripts.bin", $F75, $4
+
+SetupAnim_Script253:
+    .incbin "assets/setup/sprite_scripts.bin", $F79, $8
     .addr .loword(SetupFrames_CA+8560)
     .incbin "assets/setup/sprite_scripts.bin", $F83, $1
     .addr .loword(SetupFrames_CA+8638)
@@ -1851,7 +2536,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_CA+8560)
     .incbin "assets/setup/sprite_scripts.bin", $F95, $1
     .addr .loword(SetupFrames_CA+8638)
-    .incbin "assets/setup/sprite_scripts.bin", $F98, $F
+    .incbin "assets/setup/sprite_scripts.bin", $F98, $4
+
+SetupAnim_Script254:
+    .incbin "assets/setup/sprite_scripts.bin", $F9C, $B
     .addr .loword(SetupFrames_CA+8724)
     .incbin "assets/setup/sprite_scripts.bin", $FA9, $4
     .addr .loword(SetupFrames_CA+8804)
@@ -1868,6 +2556,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $FCD, $4
     .addr .loword(SetupFrames_CA+8804)
     .incbin "assets/setup/sprite_scripts.bin", $FD3, $4
+
+SetupAnim_Script255:
     .addr .loword(SetupFrames_CA+8884)
     .incbin "assets/setup/sprite_scripts.bin", $FD9, $6
     .addr .loword(SetupFrames_CA+8966)
@@ -1886,10 +2576,14 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $FF3, $1
     .addr .loword(SetupFrames_CA+9540)
     .incbin "assets/setup/sprite_scripts.bin", $FF6, $4
+
+SetupAnim_Script256:
     .addr .loword(SetupFrames_CA+9622)
     .incbin "assets/setup/sprite_scripts.bin", $FFC, $2
     .addr .loword(SetupFrames_CA+9704)
     .incbin "assets/setup/sprite_scripts.bin", $1000, $1
+
+SetupAnim_Script257:
     .addr .loword(SetupFrames_CA+9782)
     .incbin "assets/setup/sprite_scripts.bin", $1003, $1
     .addr .loword(SetupFrames_CA+9864)
@@ -1909,7 +2603,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_CA+10438)
     .incbin "assets/setup/sprite_scripts.bin", $1020, $1
     .addr .loword(SetupFrames_CA+10520)
-    .incbin "assets/setup/sprite_scripts.bin", $1023, $9
+    .incbin "assets/setup/sprite_scripts.bin", $1023, $4
+
+SetupAnim_Script258:
+    .incbin "assets/setup/sprite_scripts.bin", $1027, $5
     .addr .loword(SetupFrames_CA+10602)
     .incbin "assets/setup/sprite_scripts.bin", $102E, $1
     .addr .loword(SetupFrames_CA+10680)
@@ -1918,6 +2615,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $1034, $1
     .addr .loword(SetupFrames_CA+10836)
     .incbin "assets/setup/sprite_scripts.bin", $1037, $1
+
+SetupAnim_Script259:
     .addr .loword(SetupFrames_CA+10914)
     .incbin "assets/setup/sprite_scripts.bin", $103A, $1
     .addr .loword(SetupFrames_CA+10992)
@@ -1926,14 +2625,25 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $1040, $1
     .addr .loword(SetupFrames_CA+11148)
     .incbin "assets/setup/sprite_scripts.bin", $1043, $1
+
+SetupAnim_Script260:
     .addr .loword(SetupFrames_CA+11226)
     .incbin "assets/setup/sprite_scripts.bin", $1046, $1
+
+SetupAnim_Script261:
     .addr .loword(SetupFrames_CA+11240)
     .incbin "assets/setup/sprite_scripts.bin", $1049, $1
+
+SetupAnim_Script262:
     .addr .loword(SetupFrames_CA+11254)
-    .incbin "assets/setup/sprite_scripts.bin", $104C, $6
+    .incbin "assets/setup/sprite_scripts.bin", $104C, $1
+
+SetupAnim_Script263:
+    .incbin "assets/setup/sprite_scripts.bin", $104D, $5
     .addr .loword(SetupFrames_CA+11268)
     .incbin "assets/setup/sprite_scripts.bin", $1054, $1
+
+SetupAnim_Script264:
     .addr .loword(SetupFrames_CA+11344)
     .incbin "assets/setup/sprite_scripts.bin", $1057, $1
     .addr .loword(SetupFrames_CA+11354)
@@ -1950,6 +2660,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $1069, $1
     .addr .loword(SetupFrames_CA+11418)
     .incbin "assets/setup/sprite_scripts.bin", $106C, $1
+
+SetupAnim_Script265:
     .addr .loword(SetupFrames_CA+11424)
     .incbin "assets/setup/sprite_scripts.bin", $106F, $1
     .addr .loword(SetupFrames_CA+11430)
@@ -1965,7 +2677,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_CA+11476)
     .incbin "assets/setup/sprite_scripts.bin", $1081, $1
     .addr .loword(SetupFrames_CA+11482)
-    .incbin "assets/setup/sprite_scripts.bin", $1084, $13
+    .incbin "assets/setup/sprite_scripts.bin", $1084, $1
+
+SetupAnim_Script266:
+    .incbin "assets/setup/sprite_scripts.bin", $1085, $12
     .addr .loword(SetupFrames_CA+8724)
     .incbin "assets/setup/sprite_scripts.bin", $1099, $4
     .addr .loword(SetupFrames_CA+8804)
@@ -1982,6 +2697,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $10BD, $4
     .addr .loword(SetupFrames_CA+8804)
     .incbin "assets/setup/sprite_scripts.bin", $10C3, $2
+
+SetupAnim_Script267:
     .addr .loword(SetupFrames_CA+11488)
     .incbin "assets/setup/sprite_scripts.bin", $10C7, $1
     .addr .loword(SetupFrames_CA+11522)
@@ -2014,6 +2731,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $10F1, $1
     .addr .loword(SetupFrames_CA+11998)
     .incbin "assets/setup/sprite_scripts.bin", $10F4, $2
+
+SetupAnim_Script268:
     .addr .loword(SetupFrames_CA+12032)
     .incbin "assets/setup/sprite_scripts.bin", $10F8, $1
     .addr .loword(SetupFrames_CA+12044)
@@ -2028,12 +2747,17 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $1107, $1
     .addr .loword(SetupFrames_CA+12160)
     .incbin "assets/setup/sprite_scripts.bin", $110A, $1
+
+SetupAnim_Script269:
     .addr .loword(SetupFrames_CA+12184)
     .incbin "assets/setup/sprite_scripts.bin", $110D, $1
     .addr .loword(SetupFrames_CA+12206)
     .incbin "assets/setup/sprite_scripts.bin", $1110, $1
     .addr .loword(SetupFrames_CA+12228)
-    .incbin "assets/setup/sprite_scripts.bin", $1113, $5
+    .incbin "assets/setup/sprite_scripts.bin", $1113, $2
+
+SetupAnim_Script270:
+    .incbin "assets/setup/sprite_scripts.bin", $1115, $3
     .addr .loword(SetupFrames_CA+12250)
     .incbin "assets/setup/sprite_scripts.bin", $111A, $1
     .addr .loword(SetupFrames_CA+12280)
@@ -2046,6 +2770,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $1126, $1
     .addr .loword(SetupFrames_CA+12420)
     .incbin "assets/setup/sprite_scripts.bin", $1129, $1
+
+SetupAnim_Script271:
     .addr .loword(SetupFrames_CA+12442)
     .incbin "assets/setup/sprite_scripts.bin", $112C, $1
     .addr .loword(SetupFrames_CA+12454)
@@ -2053,7 +2779,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_CA+12466)
     .incbin "assets/setup/sprite_scripts.bin", $1132, $1
     .addr .loword(SetupFrames_CA+12478)
-    .incbin "assets/setup/sprite_scripts.bin", $1135, $4
+    .incbin "assets/setup/sprite_scripts.bin", $1135, $2
+
+SetupAnim_Script272:
+    .incbin "assets/setup/sprite_scripts.bin", $1137, $2
     .addr .loword(SetupFrames_C7+10561)
     .incbin "assets/setup/sprite_scripts.bin", $113B, $1
     .addr .loword(SetupFrames_C7+10581)
@@ -2061,7 +2790,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+10601)
     .incbin "assets/setup/sprite_scripts.bin", $1141, $1
     .addr .loword(SetupFrames_C7+10581)
-    .incbin "assets/setup/sprite_scripts.bin", $1144, $7
+    .incbin "assets/setup/sprite_scripts.bin", $1144, $2
+
+SetupAnim_Script273:
+    .incbin "assets/setup/sprite_scripts.bin", $1146, $5
     .addr .loword(SetupFrames_C7+10645)
     .incbin "assets/setup/sprite_scripts.bin", $114D, $4
     .addr .loword(SetupFrames_C7+10669)
@@ -2079,33 +2811,66 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+10741)
     .incbin "assets/setup/sprite_scripts.bin", $1177, $4
     .addr .loword(SetupFrames_C7+10741)
-    .incbin "assets/setup/sprite_scripts.bin", $117D, $3
+    .incbin "assets/setup/sprite_scripts.bin", $117D, $1
+
+SetupAnim_Script274:
+    .incbin "assets/setup/sprite_scripts.bin", $117E, $2
     .addr .loword(SetupFrames_C7+10765)
     .incbin "assets/setup/sprite_scripts.bin", $1182, $1
     .addr .loword(SetupFrames_C7+10789)
-    .incbin "assets/setup/sprite_scripts.bin", $1185, $4
+    .incbin "assets/setup/sprite_scripts.bin", $1185, $2
+
+SetupAnim_Script275:
+    .incbin "assets/setup/sprite_scripts.bin", $1187, $2
     .addr .loword(SetupFrames_C7+10813)
-    .incbin "assets/setup/sprite_scripts.bin", $118B, $4
+    .incbin "assets/setup/sprite_scripts.bin", $118B, $2
+
+SetupAnim_Script276:
+    .incbin "assets/setup/sprite_scripts.bin", $118D, $2
     .addr .loword(SetupFrames_C7+10837)
-    .incbin "assets/setup/sprite_scripts.bin", $1191, $4
+    .incbin "assets/setup/sprite_scripts.bin", $1191, $2
+
+SetupAnim_Script277:
+    .incbin "assets/setup/sprite_scripts.bin", $1193, $2
     .addr .loword(SetupFrames_C7+10861)
-    .incbin "assets/setup/sprite_scripts.bin", $1197, $4
+    .incbin "assets/setup/sprite_scripts.bin", $1197, $2
+
+SetupAnim_Script278:
+    .incbin "assets/setup/sprite_scripts.bin", $1199, $2
     .addr .loword(SetupFrames_C7+10621)
-    .incbin "assets/setup/sprite_scripts.bin", $119D, $4
+    .incbin "assets/setup/sprite_scripts.bin", $119D, $2
+
+SetupAnim_Script279:
+    .incbin "assets/setup/sprite_scripts.bin", $119F, $2
     .addr .loword(SetupFrames_C7+10885)
-    .incbin "assets/setup/sprite_scripts.bin", $11A3, $4
+    .incbin "assets/setup/sprite_scripts.bin", $11A3, $2
+
+SetupAnim_Script280:
+    .incbin "assets/setup/sprite_scripts.bin", $11A5, $2
     .addr .loword(SetupFrames_C7+10903)
-    .incbin "assets/setup/sprite_scripts.bin", $11A9, $3
+    .incbin "assets/setup/sprite_scripts.bin", $11A9, $1
+
+SetupAnim_Script281:
+    .incbin "assets/setup/sprite_scripts.bin", $11AA, $2
     .addr .loword(SetupFrames_C7+10903)
     .incbin "assets/setup/sprite_scripts.bin", $11AE, $1
     .addr .loword(SetupFrames_C7+10929)
-    .incbin "assets/setup/sprite_scripts.bin", $11B1, $6
+    .incbin "assets/setup/sprite_scripts.bin", $11B1, $4
+
+SetupAnim_Script282:
+    .incbin "assets/setup/sprite_scripts.bin", $11B5, $2
     .addr .loword(SetupFrames_C7+10929)
     .incbin "assets/setup/sprite_scripts.bin", $11B9, $1
     .addr .loword(SetupFrames_C7+10903)
-    .incbin "assets/setup/sprite_scripts.bin", $11BC, $3
+    .incbin "assets/setup/sprite_scripts.bin", $11BC, $1
+
+SetupAnim_Script283:
+    .incbin "assets/setup/sprite_scripts.bin", $11BD, $2
     .addr .loword(SetupFrames_C7+10947)
-    .incbin "assets/setup/sprite_scripts.bin", $11C1, $3
+    .incbin "assets/setup/sprite_scripts.bin", $11C1, $1
+
+SetupAnim_Script284:
+    .incbin "assets/setup/sprite_scripts.bin", $11C2, $2
     .addr .loword(SetupFrames_C7+10947)
     .incbin "assets/setup/sprite_scripts.bin", $11C6, $1
     .addr .loword(SetupFrames_C7+10953)
@@ -2113,7 +2878,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+10959)
     .incbin "assets/setup/sprite_scripts.bin", $11CC, $1
     .addr .loword(SetupFrames_C7+10965)
-    .incbin "assets/setup/sprite_scripts.bin", $11CF, $3
+    .incbin "assets/setup/sprite_scripts.bin", $11CF, $1
+
+SetupAnim_Script285:
+    .incbin "assets/setup/sprite_scripts.bin", $11D0, $2
     .addr .loword(SetupFrames_C7+10965)
     .incbin "assets/setup/sprite_scripts.bin", $11D4, $1
     .addr .loword(SetupFrames_C7+10959)
@@ -2121,31 +2889,52 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+10953)
     .incbin "assets/setup/sprite_scripts.bin", $11DA, $1
     .addr .loword(SetupFrames_C7+10947)
-    .incbin "assets/setup/sprite_scripts.bin", $11DD, $3
+    .incbin "assets/setup/sprite_scripts.bin", $11DD, $1
+
+SetupAnim_Script286:
+    .incbin "assets/setup/sprite_scripts.bin", $11DE, $2
     .addr .loword(SetupFrames_C7+10971)
-    .incbin "assets/setup/sprite_scripts.bin", $11E2, $3
+    .incbin "assets/setup/sprite_scripts.bin", $11E2, $1
+
+SetupAnim_Script287:
+    .incbin "assets/setup/sprite_scripts.bin", $11E3, $2
     .addr .loword(SetupFrames_C7+10993)
     .incbin "assets/setup/sprite_scripts.bin", $11E7, $1
     .addr .loword(SetupFrames_C7+11011)
-    .incbin "assets/setup/sprite_scripts.bin", $11EA, $3
+    .incbin "assets/setup/sprite_scripts.bin", $11EA, $1
+
+SetupAnim_Script288:
+    .incbin "assets/setup/sprite_scripts.bin", $11EB, $2
     .addr .loword(SetupFrames_C7+10993)
     .incbin "assets/setup/sprite_scripts.bin", $11EF, $1
     .addr .loword(SetupFrames_C7+10971)
-    .incbin "assets/setup/sprite_scripts.bin", $11F2, $3
+    .incbin "assets/setup/sprite_scripts.bin", $11F2, $1
+
+SetupAnim_Script289:
+    .incbin "assets/setup/sprite_scripts.bin", $11F3, $2
     .addr .loword(SetupFrames_C7+11011)
-    .incbin "assets/setup/sprite_scripts.bin", $11F7, $3
+    .incbin "assets/setup/sprite_scripts.bin", $11F7, $1
+
+SetupAnim_Script290:
+    .incbin "assets/setup/sprite_scripts.bin", $11F8, $2
     .addr .loword(SetupFrames_C7+10971)
     .incbin "assets/setup/sprite_scripts.bin", $11FC, $1
     .addr .loword(SetupFrames_C7+11027)
     .incbin "assets/setup/sprite_scripts.bin", $11FF, $1
     .addr .loword(SetupFrames_C7+11047)
-    .incbin "assets/setup/sprite_scripts.bin", $1202, $3
+    .incbin "assets/setup/sprite_scripts.bin", $1202, $1
+
+SetupAnim_Script291:
+    .incbin "assets/setup/sprite_scripts.bin", $1203, $2
     .addr .loword(SetupFrames_C7+11047)
     .incbin "assets/setup/sprite_scripts.bin", $1207, $1
     .addr .loword(SetupFrames_C7+11027)
     .incbin "assets/setup/sprite_scripts.bin", $120A, $1
     .addr .loword(SetupFrames_C7+10971)
-    .incbin "assets/setup/sprite_scripts.bin", $120D, $6
+    .incbin "assets/setup/sprite_scripts.bin", $120D, $1
+
+SetupAnim_Script292:
+    .incbin "assets/setup/sprite_scripts.bin", $120E, $5
     .addr .loword(SetupFrames_C7+11067)
     .incbin "assets/setup/sprite_scripts.bin", $1215, $4
     .addr .loword(SetupFrames_C7+11073)
@@ -2157,7 +2946,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+11115)
     .incbin "assets/setup/sprite_scripts.bin", $122D, $1
     .addr .loword(SetupFrames_C7+11115)
-    .incbin "assets/setup/sprite_scripts.bin", $1230, $3
+    .incbin "assets/setup/sprite_scripts.bin", $1230, $1
+
+SetupAnim_Script293:
+    .incbin "assets/setup/sprite_scripts.bin", $1231, $2
     .addr .loword(SetupFrames_C7+11137)
     .incbin "assets/setup/sprite_scripts.bin", $1235, $2
     .addr .loword(SetupFrames_C7+11137)
@@ -2189,9 +2981,15 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+11179)
     .incbin "assets/setup/sprite_scripts.bin", $126A, $2
     .addr .loword(SetupFrames_C7+11179)
-    .incbin "assets/setup/sprite_scripts.bin", $126E, $4
+    .incbin "assets/setup/sprite_scripts.bin", $126E, $2
+
+SetupAnim_Script294:
+    .incbin "assets/setup/sprite_scripts.bin", $1270, $2
     .addr .loword(SetupFrames_C7+11207)
-    .incbin "assets/setup/sprite_scripts.bin", $1274, $6
+    .incbin "assets/setup/sprite_scripts.bin", $1274, $1
+
+SetupAnim_Script295:
+    .incbin "assets/setup/sprite_scripts.bin", $1275, $5
     .addr .loword(SetupFrames_C7+11225)
     .incbin "assets/setup/sprite_scripts.bin", $127C, $1
     .addr .loword(SetupFrames_C7+11251)
@@ -2205,19 +3003,40 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+11375)
     .incbin "assets/setup/sprite_scripts.bin", $128B, $1
     .addr .loword(SetupFrames_C7+11397)
-    .incbin "assets/setup/sprite_scripts.bin", $128E, $3
+    .incbin "assets/setup/sprite_scripts.bin", $128E, $1
+
+SetupAnim_Script296:
+    .incbin "assets/setup/sprite_scripts.bin", $128F, $2
     .addr .loword(SetupFrames_C7+11415)
-    .incbin "assets/setup/sprite_scripts.bin", $1293, $4
+    .incbin "assets/setup/sprite_scripts.bin", $1293, $2
+
+SetupAnim_Script298:
+    .incbin "assets/setup/sprite_scripts.bin", $1295, $2
     .addr .loword(SetupFrames_C7+11415)
-    .incbin "assets/setup/sprite_scripts.bin", $1299, $4
+    .incbin "assets/setup/sprite_scripts.bin", $1299, $2
+
+SetupAnim_Script299:
+    .incbin "assets/setup/sprite_scripts.bin", $129B, $2
     .addr .loword(SetupFrames_C7+11433)
-    .incbin "assets/setup/sprite_scripts.bin", $129F, $4
+    .incbin "assets/setup/sprite_scripts.bin", $129F, $2
+
+SetupAnim_Script300:
+    .incbin "assets/setup/sprite_scripts.bin", $12A1, $2
     .addr .loword(SetupFrames_C7+11451)
-    .incbin "assets/setup/sprite_scripts.bin", $12A5, $4
+    .incbin "assets/setup/sprite_scripts.bin", $12A5, $2
+
+SetupAnim_Script301:
+    .incbin "assets/setup/sprite_scripts.bin", $12A7, $2
     .addr .loword(SetupFrames_C7+10993)
-    .incbin "assets/setup/sprite_scripts.bin", $12AB, $3
+    .incbin "assets/setup/sprite_scripts.bin", $12AB, $1
+
+SetupAnim_Script302:
+    .incbin "assets/setup/sprite_scripts.bin", $12AC, $2
     .addr .loword(SetupFrames_C7+10929)
-    .incbin "assets/setup/sprite_scripts.bin", $12B0, $3
+    .incbin "assets/setup/sprite_scripts.bin", $12B0, $1
+
+SetupAnim_Script303:
+    .incbin "assets/setup/sprite_scripts.bin", $12B1, $2
     .addr .loword(SetupFrames_C7+10993)
     .incbin "assets/setup/sprite_scripts.bin", $12B5, $1
     .addr .loword(SetupFrames_C7+10971)
@@ -2225,21 +3044,39 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+10993)
     .incbin "assets/setup/sprite_scripts.bin", $12BB, $1
     .addr .loword(SetupFrames_C7+11011)
-    .incbin "assets/setup/sprite_scripts.bin", $12BE, $3
+    .incbin "assets/setup/sprite_scripts.bin", $12BE, $1
+
+SetupAnim_Script304:
+    .incbin "assets/setup/sprite_scripts.bin", $12BF, $2
     .addr .loword(SetupFrames_C7+11469)
-    .incbin "assets/setup/sprite_scripts.bin", $12C3, $4
+    .incbin "assets/setup/sprite_scripts.bin", $12C3, $2
+
+SetupAnim_Script305:
+    .incbin "assets/setup/sprite_scripts.bin", $12C5, $2
     .addr .loword(SetupFrames_C7+11481)
-    .incbin "assets/setup/sprite_scripts.bin", $12C9, $4
+    .incbin "assets/setup/sprite_scripts.bin", $12C9, $2
+
+SetupAnim_Script306:
+    .incbin "assets/setup/sprite_scripts.bin", $12CB, $2
     .addr .loword(SetupFrames_C7+11493)
-    .incbin "assets/setup/sprite_scripts.bin", $12CF, $4
+    .incbin "assets/setup/sprite_scripts.bin", $12CF, $2
+
+SetupAnim_Script307:
+    .incbin "assets/setup/sprite_scripts.bin", $12D1, $2
     .addr .loword(SetupFrames_C7+11505)
-    .incbin "assets/setup/sprite_scripts.bin", $12D5, $3
+    .incbin "assets/setup/sprite_scripts.bin", $12D5, $1
+
+SetupAnim_Script308:
+    .incbin "assets/setup/sprite_scripts.bin", $12D6, $2
     .addr .loword(SetupFrames_C7+12773)
     .incbin "assets/setup/sprite_scripts.bin", $12DA, $1
     .addr .loword(SetupFrames_C7+12789)
     .incbin "assets/setup/sprite_scripts.bin", $12DD, $1
     .addr .loword(SetupFrames_C7+12773)
-    .incbin "assets/setup/sprite_scripts.bin", $12E0, $3
+    .incbin "assets/setup/sprite_scripts.bin", $12E0, $1
+
+SetupAnim_Script309:
+    .incbin "assets/setup/sprite_scripts.bin", $12E1, $2
     .addr .loword(SetupFrames_C7+12805)
     .incbin "assets/setup/sprite_scripts.bin", $12E5, $1
     .addr .loword(SetupFrames_C7+12825)
@@ -2251,13 +3088,19 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+12845)
     .incbin "assets/setup/sprite_scripts.bin", $12F1, $1
     .addr .loword(SetupFrames_C7+12805)
-    .incbin "assets/setup/sprite_scripts.bin", $12F4, $4
+    .incbin "assets/setup/sprite_scripts.bin", $12F4, $2
+
+SetupAnim_Script310:
+    .incbin "assets/setup/sprite_scripts.bin", $12F6, $2
     .addr .loword(SetupFrames_C7+12865)
     .incbin "assets/setup/sprite_scripts.bin", $12FA, $1
     .addr .loword(SetupFrames_C7+12881)
     .incbin "assets/setup/sprite_scripts.bin", $12FD, $1
     .addr .loword(SetupFrames_C7+12865)
-    .incbin "assets/setup/sprite_scripts.bin", $1300, $3
+    .incbin "assets/setup/sprite_scripts.bin", $1300, $1
+
+SetupAnim_Script311:
+    .incbin "assets/setup/sprite_scripts.bin", $1301, $2
     .addr .loword(SetupFrames_C7+12897)
     .incbin "assets/setup/sprite_scripts.bin", $1305, $1
     .addr .loword(SetupFrames_C7+12917)
@@ -2269,37 +3112,79 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+12937)
     .incbin "assets/setup/sprite_scripts.bin", $1311, $1
     .addr .loword(SetupFrames_C7+12897)
-    .incbin "assets/setup/sprite_scripts.bin", $1314, $4
+    .incbin "assets/setup/sprite_scripts.bin", $1314, $2
+
+SetupAnim_Script312:
+    .incbin "assets/setup/sprite_scripts.bin", $1316, $2
     .addr .loword(SetupFrames_C7+12993)
-    .incbin "assets/setup/sprite_scripts.bin", $131A, $3
+    .incbin "assets/setup/sprite_scripts.bin", $131A, $1
+
+SetupAnim_Script313:
+    .incbin "assets/setup/sprite_scripts.bin", $131B, $2
     .addr .loword(SetupFrames_C7+13007)
-    .incbin "assets/setup/sprite_scripts.bin", $131F, $3
+    .incbin "assets/setup/sprite_scripts.bin", $131F, $1
+
+SetupAnim_Script314:
+    .incbin "assets/setup/sprite_scripts.bin", $1320, $2
     .addr .loword(SetupFrames_C7+12987)
     .incbin "assets/setup/sprite_scripts.bin", $1324, $1
     .addr .loword(SetupFrames_C7+12957)
-    .incbin "assets/setup/sprite_scripts.bin", $1327, $6
+    .incbin "assets/setup/sprite_scripts.bin", $1327, $4
+
+SetupAnim_Script316:
+    .incbin "assets/setup/sprite_scripts.bin", $132B, $2
     .addr .loword(SetupFrames_C7+12957)
-    .incbin "assets/setup/sprite_scripts.bin", $132F, $4
+    .incbin "assets/setup/sprite_scripts.bin", $132F, $2
+
+SetupAnim_Script317:
+    .incbin "assets/setup/sprite_scripts.bin", $1331, $2
     .addr .loword(SetupFrames_C7+12963)
-    .incbin "assets/setup/sprite_scripts.bin", $1335, $4
+    .incbin "assets/setup/sprite_scripts.bin", $1335, $2
+
+SetupAnim_Script318:
+    .incbin "assets/setup/sprite_scripts.bin", $1337, $2
     .addr .loword(SetupFrames_C7+12969)
-    .incbin "assets/setup/sprite_scripts.bin", $133B, $4
+    .incbin "assets/setup/sprite_scripts.bin", $133B, $2
+
+SetupAnim_Script319:
+    .incbin "assets/setup/sprite_scripts.bin", $133D, $2
     .addr .loword(SetupFrames_C7+12975)
-    .incbin "assets/setup/sprite_scripts.bin", $1341, $4
+    .incbin "assets/setup/sprite_scripts.bin", $1341, $2
+
+SetupAnim_Script321:
+    .incbin "assets/setup/sprite_scripts.bin", $1343, $2
     .addr .loword(SetupFrames_C7+12981)
-    .incbin "assets/setup/sprite_scripts.bin", $1347, $7
+    .incbin "assets/setup/sprite_scripts.bin", $1347, $2
+
+SetupAnim_Script322:
+    .incbin "assets/setup/sprite_scripts.bin", $1349, $5
     .addr .loword(SetupFrames_C7+13021)
-    .incbin "assets/setup/sprite_scripts.bin", $1350, $6
+    .incbin "assets/setup/sprite_scripts.bin", $1350, $1
+
+SetupAnim_Script324:
+    .incbin "assets/setup/sprite_scripts.bin", $1351, $5
     .addr .loword(SetupFrames_C7+13055)
-    .incbin "assets/setup/sprite_scripts.bin", $1358, $6
+    .incbin "assets/setup/sprite_scripts.bin", $1358, $1
+
+SetupAnim_Script325:
+    .incbin "assets/setup/sprite_scripts.bin", $1359, $5
     .addr .loword(SetupFrames_C7+13085)
-    .incbin "assets/setup/sprite_scripts.bin", $1360, $6
+    .incbin "assets/setup/sprite_scripts.bin", $1360, $1
+
+SetupAnim_Script326:
+    .incbin "assets/setup/sprite_scripts.bin", $1361, $5
     .addr .loword(SetupFrames_C7+13119)
-    .incbin "assets/setup/sprite_scripts.bin", $1368, $6
+    .incbin "assets/setup/sprite_scripts.bin", $1368, $1
+
+SetupAnim_Script327:
+    .incbin "assets/setup/sprite_scripts.bin", $1369, $5
     .addr .loword(SetupFrames_C7+13021)
     .incbin "assets/setup/sprite_scripts.bin", $1370, $1
     .addr .loword(SetupFrames_C7+13149)
-    .incbin "assets/setup/sprite_scripts.bin", $1373, $4
+    .incbin "assets/setup/sprite_scripts.bin", $1373, $2
+
+SetupAnim_Script328:
+    .incbin "assets/setup/sprite_scripts.bin", $1375, $2
     .addr .loword(SetupFrames_C7+13481)
     .incbin "assets/setup/sprite_scripts.bin", $1379, $1
     .addr .loword(SetupFrames_C7+13511)
@@ -2307,7 +3192,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+13541)
     .incbin "assets/setup/sprite_scripts.bin", $137F, $1
     .addr .loword(SetupFrames_C7+13571)
-    .incbin "assets/setup/sprite_scripts.bin", $1382, $3
+    .incbin "assets/setup/sprite_scripts.bin", $1382, $1
+
+SetupAnim_Script329:
+    .incbin "assets/setup/sprite_scripts.bin", $1383, $2
     .addr .loword(SetupFrames_C7+13481)
     .incbin "assets/setup/sprite_scripts.bin", $1387, $1
     .addr .loword(SetupFrames_C7+13511)
@@ -2319,9 +3207,15 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+13541)
     .incbin "assets/setup/sprite_scripts.bin", $1393, $1
     .addr .loword(SetupFrames_C7+13511)
-    .incbin "assets/setup/sprite_scripts.bin", $1396, $4
+    .incbin "assets/setup/sprite_scripts.bin", $1396, $2
+
+SetupAnim_Script330:
+    .incbin "assets/setup/sprite_scripts.bin", $1398, $2
     .addr .loword(SetupFrames_C7+13481)
-    .incbin "assets/setup/sprite_scripts.bin", $139C, $7
+    .incbin "assets/setup/sprite_scripts.bin", $139C, $2
+
+SetupAnim_Script331:
+    .incbin "assets/setup/sprite_scripts.bin", $139E, $5
     .addr .loword(SetupFrames_C7+13021)
     .incbin "assets/setup/sprite_scripts.bin", $13A5, $4
     .addr .loword(SetupFrames_C7+13021)
@@ -2329,7 +3223,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+13021)
     .incbin "assets/setup/sprite_scripts.bin", $13B1, $4
     .addr .loword(SetupFrames_C7+13021)
-    .incbin "assets/setup/sprite_scripts.bin", $13B7, $6
+    .incbin "assets/setup/sprite_scripts.bin", $13B7, $1
+
+SetupAnim_Script332:
+    .incbin "assets/setup/sprite_scripts.bin", $13B8, $5
     .addr .loword(SetupFrames_C7+13021)
     .incbin "assets/setup/sprite_scripts.bin", $13BF, $4
     .addr .loword(SetupFrames_C7+13021)
@@ -2341,15 +3238,30 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_C7+13021)
     .incbin "assets/setup/sprite_scripts.bin", $13D7, $4
     .addr .loword(SetupFrames_C7+13021)
-    .incbin "assets/setup/sprite_scripts.bin", $13DD, $4
+    .incbin "assets/setup/sprite_scripts.bin", $13DD, $2
+
+SetupAnim_Script333:
+    .incbin "assets/setup/sprite_scripts.bin", $13DF, $2
     .addr .loword(SetupFrames_C7+13481)
-    .incbin "assets/setup/sprite_scripts.bin", $13E3, $3
+    .incbin "assets/setup/sprite_scripts.bin", $13E3, $1
+
+SetupAnim_Script334:
+    .incbin "assets/setup/sprite_scripts.bin", $13E4, $2
     .addr .loword(SetupFrames_C7+13511)
-    .incbin "assets/setup/sprite_scripts.bin", $13E8, $3
+    .incbin "assets/setup/sprite_scripts.bin", $13E8, $1
+
+SetupAnim_Script335:
+    .incbin "assets/setup/sprite_scripts.bin", $13E9, $2
     .addr .loword(SetupFrames_C7+13541)
-    .incbin "assets/setup/sprite_scripts.bin", $13ED, $3
+    .incbin "assets/setup/sprite_scripts.bin", $13ED, $1
+
+SetupAnim_Script336:
+    .incbin "assets/setup/sprite_scripts.bin", $13EE, $2
     .addr .loword(SetupFrames_C7+13571)
-    .incbin "assets/setup/sprite_scripts.bin", $13F2, $3
+    .incbin "assets/setup/sprite_scripts.bin", $13F2, $1
+
+SetupAnim_Script337:
+    .incbin "assets/setup/sprite_scripts.bin", $13F3, $2
     .addr .loword(SetupFrames_C7+13395)
     .incbin "assets/setup/sprite_scripts.bin", $13F7, $1
     .addr .loword(SetupFrames_C7+13309)
@@ -2358,6 +3270,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $13FD, $1
     .addr .loword(SetupFrames_C7+13309)
     .incbin "assets/setup/sprite_scripts.bin", $1400, $2
+
+SetupAnim_Script339:
     .addr .loword(SetupFrames_CA+12502)
     .incbin "assets/setup/sprite_scripts.bin", $1404, $1
     .addr .loword(SetupFrames_CA+12532)
@@ -2374,6 +3288,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $1416, $1
     .addr .loword(SetupFrames_CA+12532)
     .incbin "assets/setup/sprite_scripts.bin", $1419, $2
+
+SetupAnim_Script340:
     .addr .loword(SetupFrames_CA+12652)
     .incbin "assets/setup/sprite_scripts.bin", $141D, $1
     .addr .loword(SetupFrames_CA+12680)
@@ -2384,6 +3300,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $1427, $1
     .addr .loword(SetupFrames_CA+12652)
     .incbin "assets/setup/sprite_scripts.bin", $142A, $1
+
+SetupAnim_Script341:
     .addr .loword(SetupFrames_CA+12740)
     .incbin "assets/setup/sprite_scripts.bin", $142D, $1
     .addr .loword(SetupFrames_CA+12768)
@@ -2396,6 +3314,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $1439, $1
     .addr .loword(SetupFrames_CA+12768)
     .incbin "assets/setup/sprite_scripts.bin", $143C, $1
+
+SetupAnim_Script342:
     .addr .loword(SetupFrames_CA+12796)
     .incbin "assets/setup/sprite_scripts.bin", $143F, $1
     .addr .loword(SetupFrames_CA+12824)
@@ -2420,6 +3340,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $145D, $1
     .addr .loword(SetupFrames_CA+13112)
     .incbin "assets/setup/sprite_scripts.bin", $1460, $1
+
+SetupAnim_Script343:
     .addr .loword(SetupFrames_CA+13144)
     .incbin "assets/setup/sprite_scripts.bin", $1463, $1
     .addr .loword(SetupFrames_CA+13176)
@@ -2444,6 +3366,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $1481, $1
     .addr .loword(SetupFrames_CA+13496)
     .incbin "assets/setup/sprite_scripts.bin", $1484, $2
+
+SetupAnim_Script344:
     .addr .loword(SetupFrames_CA+13528)
     .incbin "assets/setup/sprite_scripts.bin", $1488, $1
     .addr .loword(SetupFrames_CA+13562)
@@ -2466,6 +3390,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $14A3, $1
     .addr .loword(SetupFrames_CA+13528)
     .incbin "assets/setup/sprite_scripts.bin", $14A6, $1
+
+SetupAnim_Script345:
     .addr .loword(SetupFrames_CA+13732)
     .incbin "assets/setup/sprite_scripts.bin", $14A9, $1
     .addr .loword(SetupFrames_CA+13750)
@@ -2474,10 +3400,15 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $14AF, $1
     .addr .loword(SetupFrames_CA+13786)
     .incbin "assets/setup/sprite_scripts.bin", $14B2, $2
+
+SetupAnim_Script347:
     .addr .loword(SetupFrames_CA+13732)
     .incbin "assets/setup/sprite_scripts.bin", $14B6, $1
     .addr .loword(SetupFrames_CA+13768)
-    .incbin "assets/setup/sprite_scripts.bin", $14B9, $7
+    .incbin "assets/setup/sprite_scripts.bin", $14B9, $2
+
+SetupAnim_Script348:
+    .incbin "assets/setup/sprite_scripts.bin", $14BB, $5
     .addr .loword(SetupFrames_DB+178)
     .incbin "assets/setup/sprite_scripts.bin", $14C2, $1
     .addr .loword(SetupFrames_DB+192)
@@ -2493,7 +3424,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_DB+310)
     .incbin "assets/setup/sprite_scripts.bin", $14D4, $1
     .addr .loword(SetupFrames_DB+336)
-    .incbin "assets/setup/sprite_scripts.bin", $14D7, $2
+    .incbin "assets/setup/sprite_scripts.bin", $14D7, $1
+
+SetupAnim_Script349:
+    .incbin "assets/setup/sprite_scripts.bin", $14D8, $1
     .addr .loword(SetupFrames_CA+13896)
     .incbin "assets/setup/sprite_scripts.bin", $14DB, $1
     .addr .loword(SetupFrames_CA+13902)
@@ -2508,6 +3442,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $14EB, $1
     .addr .loword(SetupFrames_CA+13944)
     .incbin "assets/setup/sprite_scripts.bin", $14EE, $1
+
+SetupAnim_Script350:
     .addr .loword(SetupFrames_CA+13962)
     .incbin "assets/setup/sprite_scripts.bin", $14F1, $1
     .addr .loword(SetupFrames_CA+13968)
@@ -2517,7 +3453,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_CA+14004)
     .incbin "assets/setup/sprite_scripts.bin", $14FA, $1
     .addr .loword(SetupFrames_CA+14022)
-    .incbin "assets/setup/sprite_scripts.bin", $14FD, $2
+    .incbin "assets/setup/sprite_scripts.bin", $14FD, $1
+
+SetupAnim_Script351:
+    .incbin "assets/setup/sprite_scripts.bin", $14FE, $1
     .addr .loword(SetupFrames_CA+14032)
     .incbin "assets/setup/sprite_scripts.bin", $1501, $1
     .addr .loword(SetupFrames_CA+14038)
@@ -2536,6 +3475,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $1517, $1
     .addr .loword(SetupFrames_CA+14136)
     .incbin "assets/setup/sprite_scripts.bin", $151A, $1
+
+SetupAnim_Script352:
     .addr .loword(SetupFrames_CA+14154)
     .incbin "assets/setup/sprite_scripts.bin", $151D, $1
     .addr .loword(SetupFrames_CA+14160)
@@ -2550,6 +3491,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $152C, $1
     .addr .loword(SetupFrames_CA+14224)
     .incbin "assets/setup/sprite_scripts.bin", $152F, $1
+
+SetupAnim_Script353:
     .addr .loword(SetupFrames_CA+14250)
     .incbin "assets/setup/sprite_scripts.bin", $1532, $1
     .addr .loword(SetupFrames_CA+14256)
@@ -2573,7 +3516,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_CA+14418)
     .incbin "assets/setup/sprite_scripts.bin", $1550, $1
     .addr .loword(SetupFrames_CA+14436)
-    .incbin "assets/setup/sprite_scripts.bin", $1553, $4
+    .incbin "assets/setup/sprite_scripts.bin", $1553, $1
+
+SetupAnim_Script354:
+    .incbin "assets/setup/sprite_scripts.bin", $1554, $3
     .addr .loword(SetupFrames_CA+14454)
     .incbin "assets/setup/sprite_scripts.bin", $1559, $1
     .addr .loword(SetupFrames_CA+14460)
@@ -2594,6 +3540,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $1577, $1
     .addr .loword(SetupFrames_CA+14660)
     .incbin "assets/setup/sprite_scripts.bin", $157A, $1
+
+SetupAnim_Script355:
     .addr .loword(SetupFrames_CA+14678)
     .incbin "assets/setup/sprite_scripts.bin", $157D, $1
     .addr .loword(SetupFrames_CA+14684)
@@ -2614,6 +3562,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $1595, $1
     .addr .loword(SetupFrames_CA+14860)
     .incbin "assets/setup/sprite_scripts.bin", $1598, $1
+
+SetupAnim_Script356:
     .addr .loword(SetupFrames_CA+14882)
     .incbin "assets/setup/sprite_scripts.bin", $159B, $1
     .addr .loword(SetupFrames_CA+14892)
@@ -2637,9 +3587,14 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_CA+14950)
     .incbin "assets/setup/sprite_scripts.bin", $15CC, $5
     .addr .loword(SetupFrames_CA+14944)
-    .incbin "assets/setup/sprite_scripts.bin", $15D3, $2
+    .incbin "assets/setup/sprite_scripts.bin", $15D3, $1
+
+SetupAnim_Script357:
+    .incbin "assets/setup/sprite_scripts.bin", $15D4, $1
     .addr .loword(SetupFrames_CA+14960)
     .incbin "assets/setup/sprite_scripts.bin", $15D7, $1
+
+SetupAnim_Script358:
     .addr .loword(SetupFrames_CA+14986)
     .incbin "assets/setup/sprite_scripts.bin", $15DA, $1
     .addr .loword(SetupFrames_CA+14992)
@@ -2658,6 +3613,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $15EF, $1
     .addr .loword(SetupFrames_CA+15082)
     .incbin "assets/setup/sprite_scripts.bin", $15F2, $1
+
+SetupAnim_Script359:
     .addr .loword(SetupFrames_CA+15100)
     .incbin "assets/setup/sprite_scripts.bin", $15F5, $1
     .addr .loword(SetupFrames_CA+15106)
@@ -2680,6 +3637,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $1610, $1
     .addr .loword(SetupFrames_CA+15348)
     .incbin "assets/setup/sprite_scripts.bin", $1613, $1
+
+SetupAnim_Script360:
     .addr .loword(SetupFrames_CA+15366)
     .incbin "assets/setup/sprite_scripts.bin", $1616, $1
     .addr .loword(SetupFrames_CA+15372)
@@ -2728,6 +3687,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $1658, $1
     .addr .loword(SetupFrames_CA+15544)
     .incbin "assets/setup/sprite_scripts.bin", $165B, $1
+
+SetupAnim_Script361:
     .addr .loword(SetupFrames_CA+15550)
     .incbin "assets/setup/sprite_scripts.bin", $165E, $1
     .addr .loword(SetupFrames_CA+15556)
@@ -2752,6 +3713,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $167C, $1
     .addr .loword(SetupFrames_CA+15628)
     .incbin "assets/setup/sprite_scripts.bin", $167F, $1
+
+SetupAnim_Script362:
     .addr .loword(SetupFrames_CA+15646)
     .incbin "assets/setup/sprite_scripts.bin", $1682, $1
     .addr .loword(SetupFrames_CA+15652)
@@ -2762,6 +3725,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $168B, $1
     .addr .loword(SetupFrames_CA+15664)
     .incbin "assets/setup/sprite_scripts.bin", $168E, $1
+
+SetupAnim_Script363:
     .addr .loword(SetupFrames_CA+15670)
     .incbin "assets/setup/sprite_scripts.bin", $1691, $1
     .addr .loword(SetupFrames_CA+15676)
@@ -2787,7 +3752,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_CA+15944)
     .incbin "assets/setup/sprite_scripts.bin", $16B2, $1
     .addr .loword(SetupFrames_CA+15978)
-    .incbin "assets/setup/sprite_scripts.bin", $16B5, $5
+    .incbin "assets/setup/sprite_scripts.bin", $16B5, $1
+
+SetupAnim_Script364:
+    .incbin "assets/setup/sprite_scripts.bin", $16B6, $4
     .addr .loword(SetupFrames_CA+16012)
     .incbin "assets/setup/sprite_scripts.bin", $16BC, $1
     .addr .loword(SetupFrames_CA+16026)
@@ -2820,6 +3788,8 @@ SetupAnim_Scripts:
     .incbin "assets/setup/sprite_scripts.bin", $16E7, $1
     .addr .loword(SetupFrames_CA+16322)
     .incbin "assets/setup/sprite_scripts.bin", $16EA, $1
+
+SetupAnim_Script365:
     .addr .loword(SetupFrames_CA+16340)
     .incbin "assets/setup/sprite_scripts.bin", $16ED, $1
     .addr .loword(SetupFrames_CA+16346)
@@ -2839,7 +3809,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_CA+16508)
     .incbin "assets/setup/sprite_scripts.bin", $1705, $1
     .addr .loword(SetupFrames_CA+16542)
-    .incbin "assets/setup/sprite_scripts.bin", $1708, $2
+    .incbin "assets/setup/sprite_scripts.bin", $1708, $1
+
+SetupAnim_Script366:
+    .incbin "assets/setup/sprite_scripts.bin", $1709, $1
     .addr .loword(SetupFrames_CA+16560)
     .incbin "assets/setup/sprite_scripts.bin", $170C, $1
     .addr .loword(SetupFrames_CA+16566)
@@ -2855,7 +3828,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_CA+16608)
     .incbin "assets/setup/sprite_scripts.bin", $171F, $1
     .addr .loword(SetupFrames_CA+16626)
-    .incbin "assets/setup/sprite_scripts.bin", $1722, $3
+    .incbin "assets/setup/sprite_scripts.bin", $1722, $1
+
+SetupAnim_Script367:
+    .incbin "assets/setup/sprite_scripts.bin", $1723, $2
     .addr .loword(SetupFrames_DB)
     .incbin "assets/setup/sprite_scripts.bin", $1727, $1
     .addr .loword(SetupFrames_DB+6)
@@ -2873,7 +3849,10 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_DB+142)
     .incbin "assets/setup/sprite_scripts.bin", $173C, $1
     .addr .loword(SetupFrames_DB+160)
-    .incbin "assets/setup/sprite_scripts.bin", $173F, $6
+    .incbin "assets/setup/sprite_scripts.bin", $173F, $1
+
+SetupAnim_Script368:
+    .incbin "assets/setup/sprite_scripts.bin", $1740, $5
     .addr .loword(SetupFrames_DB+178)
     .incbin "assets/setup/sprite_scripts.bin", $1747, $1
     .addr .loword(SetupFrames_DB+192)
@@ -2889,13 +3868,25 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_DB+310)
     .incbin "assets/setup/sprite_scripts.bin", $1759, $1
     .addr .loword(SetupFrames_DB+336)
-    .incbin "assets/setup/sprite_scripts.bin", $175C, $3
+    .incbin "assets/setup/sprite_scripts.bin", $175C, $1
+
+SetupAnim_Script369:
+    .incbin "assets/setup/sprite_scripts.bin", $175D, $2
     .addr .loword(SetupFrames_DB+362)
-    .incbin "assets/setup/sprite_scripts.bin", $1761, $3
+    .incbin "assets/setup/sprite_scripts.bin", $1761, $1
+
+SetupAnim_Script370:
+    .incbin "assets/setup/sprite_scripts.bin", $1762, $2
     .addr .loword(SetupFrames_DB+362)
-    .incbin "assets/setup/sprite_scripts.bin", $1766, $3
+    .incbin "assets/setup/sprite_scripts.bin", $1766, $1
+
+SetupAnim_Script371:
+    .incbin "assets/setup/sprite_scripts.bin", $1767, $2
     .addr .loword(SetupFrames_DB+472)
-    .incbin "assets/setup/sprite_scripts.bin", $176B, $3
+    .incbin "assets/setup/sprite_scripts.bin", $176B, $1
+
+SetupAnim_Script372:
+    .incbin "assets/setup/sprite_scripts.bin", $176C, $2
     .addr .loword(SetupFrames_DB+546)
     .incbin "assets/setup/sprite_scripts.bin", $1770, $1
     .addr .loword(SetupFrames_DB+568)
@@ -2905,18 +3896,37 @@ SetupAnim_Scripts:
     .addr .loword(SetupFrames_DB+620)
     .incbin "assets/setup/sprite_scripts.bin", $1779, $1
     .addr .loword(SetupFrames_DB+646)
-    .incbin "assets/setup/sprite_scripts.bin", $177C, $3
+    .incbin "assets/setup/sprite_scripts.bin", $177C, $1
+
+SetupAnim_Script373:
+    .incbin "assets/setup/sprite_scripts.bin", $177D, $2
     .addr .loword(SetupFrames_DB+656)
-    .incbin "assets/setup/sprite_scripts.bin", $1781, $3
+    .incbin "assets/setup/sprite_scripts.bin", $1781, $1
+
+SetupAnim_Script374:
+    .incbin "assets/setup/sprite_scripts.bin", $1782, $2
     .addr .loword(SetupFrames_DB+674)
-    .incbin "assets/setup/sprite_scripts.bin", $1786, $3
+    .incbin "assets/setup/sprite_scripts.bin", $1786, $1
+
+SetupAnim_Script375:
+    .incbin "assets/setup/sprite_scripts.bin", $1787, $2
     .addr .loword(SetupFrames_DB+692)
-    .incbin "assets/setup/sprite_scripts.bin", $178B, $3
+    .incbin "assets/setup/sprite_scripts.bin", $178B, $1
+
+SetupAnim_Script376:
+    .incbin "assets/setup/sprite_scripts.bin", $178C, $2
     .addr .loword(SetupFrames_DB+710)
-    .incbin "assets/setup/sprite_scripts.bin", $1790, $3
+    .incbin "assets/setup/sprite_scripts.bin", $1790, $1
+
+SetupAnim_Script377:
+    .incbin "assets/setup/sprite_scripts.bin", $1791, $2
     .addr .loword(SetupFrames_DB+728)
     .incbin "assets/setup/sprite_scripts.bin", $1795, $1
+
+SetupAnim_Script378:
     .addr .loword(SetupFrames_CA+13804)
     .incbin "assets/setup/sprite_scripts.bin", $1798, $2
+
+SetupAnim_Script379:
     .addr .loword(SetupFrames_CA+12490)
     .incbin "assets/setup/sprite_scripts.bin", $179C, $216

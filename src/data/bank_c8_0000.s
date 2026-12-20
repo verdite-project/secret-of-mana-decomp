@@ -6,9 +6,10 @@
 
 .segment "BANK_C8"
 
-.export Map_ScrollPresets, Map_DisplaySettings, SplitScreen_Tables, TileAnim_Sets
-.export TileAnim2_FramePtrs, PaletteAnim_Data, Pal_Sprites, Map_NpcPaletteSets, Map_Doors
-.export Map_TriggerPointers, Map_FramePointers, Map_ObjectPointers
+.export Map_ScrollPresets, Map_DisplaySettings, SplitScreen_Tables, SplitScreen_Tiles, TileAnim_Sets
+.export TileAnim_Entries, TileAnim2_FramePtrs, PaletteAnim_Data, PaletteAnim_Offsets
+.export PaletteAnim_Entries, Pal_Sprites, Map_NpcPaletteSets, Map_Doors, Map_TriggerPointers
+.export Map_FramePointers, Map_ObjectPointers
 
 Map_ScrollPresets:
     .incbin "assets/maps/scroll_presets.bin"
@@ -18,11 +19,17 @@ Map_DisplaySettings:
     .incbin "assets/maps/display_settings.bin"
 
 SplitScreen_Tables:
-    .incbin "assets/misc/split_screen.bin"
+    .incbin "assets/misc/split_screen.bin", $0, $40
+
+SplitScreen_Tiles:
+    .incbin "assets/misc/split_screen.bin", $40, $60
     .res 32, $FF
 
 TileAnim_Sets:
-    .incbin "assets/misc/tile_anim_sets.bin"
+    .incbin "assets/misc/tile_anim_sets.bin", $0, $41
+
+TileAnim_Entries:
+    .incbin "assets/misc/tile_anim_sets.bin", $41, $76
     .res 329, $FF
 
 ; 65 words: start of each generated tile animation's frames in TileAnim2_Frames. TileAnim2_Setup
@@ -99,8 +106,16 @@ TileAnim2_Frames:
     .res 318, $FF
 
 PaletteAnim_Data:
-    .addr .loword(PaletteAnim_Data+228)
-    .incbin "assets/misc/palette_anim.bin", $2, $4FC
+    .addr .loword(PaletteAnim_Colours)
+
+PaletteAnim_Offsets:
+    .incbin "assets/misc/palette_anim.bin", $2, $79
+
+PaletteAnim_Entries:
+    .incbin "assets/misc/palette_anim.bin", $7B, $69
+
+PaletteAnim_Colours:
+    .incbin "assets/misc/palette_anim.bin", $E4, $41A
     .res 770, $FF
 
 Pal_Sprites:

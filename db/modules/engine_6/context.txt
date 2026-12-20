@@ -44,3 +44,12 @@ C1:EB86-C1:EBA2 scope=+worldMap
 # Actor_LoadAnimFrameTiles sets the frame bank in $12 and the actor in $14 for Sprite_ParseFrameFar
 # (scope spriteFrame, engine_3; ctx3-a).
 C1:FB79-C1:FBDC scope=+spriteFrame
+
+# Actor work-area views for the of=Actor array (actors+$110..$13F, $32, $90..$9F): the context
+# selects the view (and the MissileSlot view trail) for the indexed operands in the range (gen2;
+# fields and evidence: ctx3-a, docs/handoff/ctx3-a.md). Replaces the per-instruction overrides.
+C1:D9DA-C1:D9DD X=Actor:aiSpawn
+C1:DA6C-C1:DA6F X=Actor:aiSpawn
+C1:DA94-C1:DA97 X=Actor:aiSpawn
+C1:DC65-C1:DC68 Y=Actor:onTarget
+C1:FCC4-C1:FCE3 X=Actor:frame

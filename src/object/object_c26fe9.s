@@ -180,10 +180,10 @@ MechRider_ChooseIdleList:
     bmi @leftNotAbove
     cmp #$0020
     bcs @leftNotAbove
-    lda #.loword(ScriptedObj_Data_b+5918)
+    lda #.loword(data_C2EB6F)
     rts
 @leftNotAbove:
-    lda #.loword(ScriptedObj_Data_b+5922)
+    lda #.loword(data_C2EB73)
     rts
 @targetRight:
     lda a:SetupObject::mapY,x
@@ -193,10 +193,10 @@ MechRider_ChooseIdleList:
     bmi @rightNotAbove
     cmp #$0020
     bcs @rightNotAbove
-    lda #.loword(ScriptedObj_Data_b+5916)
+    lda #.loword(data_C2EB6D)
     rts
 @rightNotAbove:
-    lda #.loword(ScriptedObj_Data_b+5920)
+    lda #.loword(data_C2EB71)
     rts
 
 ; Mech Rider ChooseAttack hook: targets the nearest row, Y = target actor (also in $0295), then by
@@ -247,7 +247,7 @@ MechRider_ChooseAttackFirst:
     lda a:Actor::buffs,x
     and #$00FF
     bne @hasBuffs
-    lda #.loword(ScriptedObj_Data_b+5960)
+    lda #.loword(data_C2EB99)
     clc
     rts
 @hasBuffs:
@@ -295,7 +295,7 @@ MechRider_ChooseAttackSecond:
     lda a:Actor::buffs,x
     and #$00FF
     bne @hasBuffs
-    lda #.loword(ScriptedObj_Data_b+5960)
+    lda #.loword(data_C2EB99)
     clc
     rts
 @hasBuffs:
@@ -365,14 +365,14 @@ MechRider_ChooseAttackThird:
     lda a:Actor::combatFlags,x
     bit #$0040
     bne @hasCombatBit6
-    lda #.loword(ScriptedObj_Data_b+5962)
+    lda #.loword(data_C2EB9B)
     clc
     rts
 @hasCombatBit6:
     lda a:Actor::buffs,x
     and #$00FF
     bne @hasBuffs
-    lda #.loword(ScriptedObj_Data_b+5960)
+    lda #.loword(data_C2EB99)
     clc
     rts
 @hasBuffs:
@@ -976,7 +976,7 @@ GreatViper_ChooseAttack:
     lda #$0007
     jsr SetupRng_Range
     bne @dirList
-    lda #.loword(ScriptedObj_Data_b+6418)
+    lda #.loword(data_C2ED63)
     clc
     rts
 @dirList:

@@ -63,6 +63,7 @@ def new_tracer(img, database, prev_summary, bases):
     t.blacklist |= database.skipcall
     t.nobranch |= database.nobranch
     t.noexit |= database.noexit
+    t.mxforce.update(database.mxforce)
     for site, n in database.tablelen.items():
         o = to_off(site)
         if o is not None:

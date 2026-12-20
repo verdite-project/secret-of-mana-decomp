@@ -251,10 +251,6 @@ ptrimm C0:7E43 bank=D9
 # ControllerEdit_RedrawOption (C7:6E1F): `lda #$C7 / pha / plb`, `ldy #imm`, jsl Menu_DrawOptionPictureFar:
 # Y is a widget record read with DB = $C7 (Menu_WidgetOptionPicture), in the menu layouts (data5 hand-off).
 ptrimm C7:6E1F bank=C7
-# SetupGfx_Entries (D0:BC52, 45 entries of 8 bytes): +0 bank and +2 word of the source (setupSrcPtr,
-# C2:24C9 / C2:24D7, read as a long pointer), +1 bank of the destination. Entries pointing into the
-# fixed pools (DA) stay; the ones into DB move (coordinator: --mod left entries 35/39/43 stale).
-ptrfield D0:BC54 ptr16 bankat=-2 stride=8 count=45
 
 # ---- WRAM pointer cells and stack memory (tools/emu/wramptr.py; not used by the build) ----
 # The boot/title program (RAM code 7E:8000-) gives each of its 20 tasks a stack page:
