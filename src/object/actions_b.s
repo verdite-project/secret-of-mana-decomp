@@ -1375,7 +1375,7 @@ BitingLizard_Record:
 
 BitingLizard_ExtraStates:
     .addr .loword(BitingLizard_DeathStart)
-    .incbin "assets/setup/actions_b.bin", $900, $2
+    .addr .loword(BitingLizard_DeathWaitKill)
     .addr .loword(BitingLizard_DeathFlicker)
     .addr .loword(BitingLizard_DeathEnd)
 

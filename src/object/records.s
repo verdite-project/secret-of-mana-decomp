@@ -156,7 +156,7 @@ SetupObj_StartDeath:
     ldx z:<setupCurObject
     rts
 
-; Empty routine (RTS), used as a do-nothing entry in state tables.
+; Empty routine (RTS), called (JSR) by SetupObj_StartDeath, GreatViper_StartBurst and ManaBeast_StartDeath.
 SetupObj_DoNothing:
     rts
 
@@ -664,7 +664,8 @@ SetupObj_LoadCellTable:
     rts
 
 ; Stores, for each character 0-2, |dx| and |dy| (max $80) from the object in charOffsets; byte
-; +2 of each triple has bit 7 if the character is right of it, bit 6 if below.
+; +2 of each triple has bit 7 if the character is right of it, bit 6 if below. Only the first two flag bytes are
+; cleared first: the third (+8) keeps last frame's bits while character 2 is not right of the object.
 SetupObj_MeasureCharacterOffsets:
     stz a:SetupObject::charOffsets+2,x
     stz a:SetupObject::charOffsets+5,x

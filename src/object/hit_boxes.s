@@ -86,7 +86,7 @@ SetupObj_RecordCharacterStrike:
 @done:
     rts
 
-; Out: carry set and z:$24 = the first character (0-2) whose weapon box overlaps the current
+; Out: carry set and hitCharacter = the first character (0-2) whose weapon box overlaps the current
 ; object's hurt box at reach height, unless its guard box takes the blow.
 SetupObj_FindCharacterStrike:
     ldx z:<setupCurObject
@@ -148,7 +148,7 @@ SetupObj_RecordStrikeOnCharacter:
 @done:
     rts
 
-; Out: carry set and z:$24 = the first character (0-2) whose hurt box the current object's weapon
+; Out: carry set and hitCharacter = the first character (0-2) whose hurt box the current object's weapon
 ; box overlaps, unless the character's guard box deflects it.
 SetupObj_FindStruckCharacter:
     ldx z:<setupCurObject
@@ -182,8 +182,8 @@ SetupObj_FindStruckCharacter:
 SetupObj_BitMasks:
     .byte $01, $02, $04, $08, $10, $20, $40, $80
 
-; Out: carry set if weapon box ($56/$58 centre, $5A/$5C half sizes) overlaps hurt box ($46/$48,
-; $4A/$4C); a zero-sized hurt box never overlaps.
+; Out: carry set if weapon box (weaponBoxX/Y centre, weaponBoxHalfWidth/Height) overlaps hurt box (hurtBoxX/Y,
+; hurtBoxHalfWidth/Height); a zero-sized hurt box never overlaps.
 SetupObj_TestHurtBox:
     lda z:<hurtBoxHalfWidth
     ora z:<hurtBoxHalfHeight
@@ -222,7 +222,7 @@ SetupObj_TestHurtBox:
 
 ; Guard box test of the current object against character A (0-2). Out: carry set if the character's
 ; struckMask already has this object's bit (it struck the object before) or the weapon box touches the guard box
-; ($4E-$54); a touch ORs the object's bit into the character's struckMask and plays sound 0 (Setup_PlaySfx),
+; (guardBoxX-guardBoxHalfHeight); a touch ORs the object's bit into the character's struckMask and plays sound 0 (Setup_PlaySfx),
 ; so the blow is spent. Y = the character's record on return.
 SetupObj_TestGuardBox:
     xba
@@ -286,7 +286,7 @@ SetupObj_TestGuardBox:
     clc
     rts
 
-; Out: carry set if the weapon box touches the character's guard box ($4E-$54).
+; Out: carry set if the weapon box touches the character's guard box (guardBoxX-guardBoxHalfHeight).
 SetupObj_TestCharacterGuardBox:
     clc
     lda z:<guardBoxHalfWidth
@@ -324,7 +324,7 @@ SetupObj_TestCharacterGuardBox:
     rts
 
 ; Out: carry set if the heights are out of reach (SetupObj_CompareHeights). When layerFlags bits 0-1 of the
-; object and the character ORed together give 3 the result is inverted. In: z:$24 = character; X = setupCurObject.
+; object and the character ORed together give 3 the result is inverted. In: hitCharacter = character. Out: X = setupCurObject.
 SetupObj_CheckHeightReach:
     ldx z:<setupCurObject
     lda z:<hitCharacter
@@ -355,7 +355,7 @@ SetupObj_CheckHeightReach:
     jsr SetupObj_CompareHeights
     rts
 
-; Out: carry set if |z:$62 - z:$64| >= $81.
+; Out: carry set if |hurtBoxZ - weaponBoxZ| >= $81.
 SetupObj_CompareHeights:
     lda z:<hurtBoxZ
     sec
@@ -368,8 +368,8 @@ SetupObj_CompareHeights:
     cmp #$0081
     rts
 
-; Loads the object's hurt box to $46-$4C and guard box to $4E-$54 (centre = mapX, mapY - z/2,
-; signed byte offsets) and its z to $62. Out: carry set if it has neither box. In: X = object.
+; Loads the object's hurt box to hurtBoxX-hurtBoxHalfHeight and guard box to guardBoxX-guardBoxHalfHeight (centre = mapX, mapY - z/2,
+; signed byte offsets) and its z to hurtBoxZ. Out: carry set if it has neither box. In: X = object.
 SetupObj_LoadHurtBoxes:
     lda a:SetupObject::hurtBoxSize,x
     ora a:SetupObject::guardBoxSize,x
@@ -447,7 +447,7 @@ SetupObj_LoadHurtBoxes:
     clc
     rts
 
-; Loads the object's weapon box to $56-$5C and its z to $64. Out: carry set if it has none.
+; Loads the object's weapon box to weaponBoxX-weaponBoxHalfHeight and its z to weaponBoxZ. Out: carry set if it has none.
 SetupObj_LoadWeaponBox:
     lda a:SetupObject::weaponBoxSize,x
     beq @noBox
@@ -500,7 +500,7 @@ SetupObj_LoadWeaponBox:
     rts
 
 ; Loads character Y's (0-2) hurt and guard boxes like SetupObj_LoadHurtBoxes, but centred on xPos, yPos, with
-; height * 2 to $62. Out: carry set if the character's slotState is not 1 or the object's struckMask already
+; height * 2 to hurtBoxZ. Out: carry set if the character's slotState is not 1 or the object's struckMask already
 ; has the character's bit (the object already hit it).
 SetupObj_LoadCharacterHurtBoxes:
     tya
@@ -591,7 +591,7 @@ SetupObj_LoadCharacterHurtBoxes:
     sec
     rts
 
-; Loads character Y's (0-2) weapon box to $56-$5C, centred on xPos, yPos (height * 2 to $64). Out: carry set
+; Loads character Y's (0-2) weapon box to weaponBoxX-weaponBoxHalfHeight, centred on xPos, yPos (height * 2 to weaponBoxZ). Out: carry set
 ; if the character's slotState is not 1, its struckMask already has this object's bit (it already struck the
 ; object), or it has no weapon box.
 SetupObj_LoadCharacterWeaponBox:

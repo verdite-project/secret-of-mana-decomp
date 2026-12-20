@@ -677,7 +677,7 @@ Math_Direction4:
     rts
 
 ; Direction (0-7) from (mathResult, mathRemainder) to (mathOperandA, mathOperandB): quadrant * 2 plus the
-; sector of Math_SplitQuadrant3 (an axis ratio beyond 2:1 counts as straight). Out: A = 0-7.
+; sector of Math_SplitQuadrant3 (an axis ratio of 2:1 or more, by halving the longer one, counts as straight). Out: A = 0-7.
 Math_Direction8:
     jsr Math_SubtractPoints
     jsr Math_GetQuadrant
