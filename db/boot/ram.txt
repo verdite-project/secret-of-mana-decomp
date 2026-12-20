@@ -61,8 +61,8 @@
 7F:001C 2   picPackedPalette      note=CGRAM image of the picture palette (Pic_UploadPalette)
 7F:0030 2   viewBufferPtr         note=address of the 32-byte block View_Init allocates (Mem_Alloc); nothing reads it
 7F:0068 2   dmaGroups             note=32-byte table of group allocation bytes (Dma_AllocGroup)
-7F:0094 2   joyForcedBits         note=ORed into every pad read
-7F:0096 1   joyTapStatus          note=multitap detection bits 5-6 (Joy_PollTapStatus); bit 6 = pause condition
+7F:0094 2   joyForcedBits         note=ORed into the reads of the second pad of a multitap port and returned for an empty one; the Auto/Serial readers write 00:0094 instead (DB = 0)
+7F:0096 1   joyTapStatus          note=multitap detection: bit 6 port 1, bit 7 port 2 (Joy_PollTapStatus); bit 6 = pause condition
 7F:0097 1   joyNotifyTask         note=task that gets tap-status messages
 7F:02F4 2   tmapRecords           note=4 tilemap records of 8 bytes
 7F:02F6 2   deferPool             note=32 deferred-write nodes of 8 bytes
@@ -98,7 +98,7 @@
 7E:0116 2 picBitReader scope=boot note=HuffReader of the picture stream
 7E:1A00 $100 picBlockCb scope=boot
 7E:1B00 $100 picBlockCr scope=boot
-7E:1C00 $C0 picColourOffsets scope=boot note=64 entries of 3 bytes computed from the Cb / Cr blocks (Pic_ComputeColourOffsets)
+7E:1C00 $100 picColourOffsets scope=boot note=64 entries of 4 bytes (red, green, blue offsets, one per 2x2 pixels) computed from the Cb / Cr blocks (Pic_ComputeColourOffsets)
 7F:8000 $8000 picColourLookup scope=boot note=colour number of the nearest palette entry per 12-bit colour (Pic_GetLookupIndex), 0 = not computed yet; cleared by Pic_ClearLookup
 7F:02FC 2 deferPersistentTail scope=boot note=last node of the persistent list (deferPersistentHead used as a pseudo node at start)
 7F:0308 2 titleGraphicsVram scope=boot note=VRAM word address of the title graphics (Tile_AllocTile), destination of 7E:4000-4FFF
