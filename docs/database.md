@@ -362,7 +362,7 @@ hand-written line always wins over a generated one.
 ```
 python tools/dis/reloc.py            # regenerate the three files in every module
 python tools/dis/reloc.py --stats    # also print D/DB known / conflicting / unknown counts
-python tools/dis/reloc.py --cov      # use build/emu/coverage/merged.cov.tsv (runtime states) as extra evidence
+python tools/dis/reloc.py --romread build/emu/coverage/merged.romread.tsv   # also the runtime rule below
 ```
 
 ### Contexts (`context.auto.txt`)
@@ -397,7 +397,11 @@ Same format as `operands.txt`. Each line was proven by data flow (the rule is na
 arguments, below), `mvn` (MVN source bank + `LDX #` source), `ptr24` (`LDA #lo / STA cell`
 with `LDA #bank / STA cell+2` where `cell` is dereferenced as `[cell]`), `xptr`
 (`LDX/LDY #addr` used as the index of a bank-start operand `lda f:$C20000,x`). An immediate
-that only *looks* like an address is left alone. To mark one by hand, write an
+that only *looks* like an address is left alone. Also: `ptr24 base (+ADC offset)` (`lda #base /
+clc / adc offset / sta cell`), and `banktable runtime` (`lda f:$D00000,x` with a 16-bit index is
+a table at the bank start, not a pointer in X, when every ROM address the emulator saw it read lies
+inside the object at the bank start; needs `--romread`, and without it `reloc.py` keeps the
+committed `banktable` lines). To mark one by hand, write an
 `operands.txt` line (`.loword(Label)`, `^Label`).
 
 ### Pointer fields (`data.auto.txt`)
@@ -440,7 +444,14 @@ python tools/build.py --build-dir build/<agent>-shift --shift pad=16,data=16    
 python tools/build.py ... --shift pad=16,areas=BANK_C1+BANK_C2      # only these areas (names from shift-report.txt)
 python tools/build.py ... --shift pad=16,at=C6:4000                 # only before these addresses
 python tools/build.py ... --shift rotate                            # move the first file of each area to its end
+python tools/build.py ... --shift pad=16,cdl=build/emu/coverage/merged.cdl   # more room, see below
 ```
+
+The padding needs room in the bank: free space at its end, or runs of `$00`/`$FF` that end a file
+or are followed by code. With `cdl=FILE` (an emulator CDL of the original ROM) a run that ends an
+object (a label or range starts right after it) and was never read also counts. Most banks are
+full, so `pad` reaches only some areas (the report says `no room` for the others); `rotate` needs
+no room and moves something in every area that is not `fixed`.
 
 A shifted build is checked statically (`<build>/shift-report.txt`: every byte that differs
 from the original must be the operand of a symbolic reference; `SHIFTED BUILD OK`) and can
