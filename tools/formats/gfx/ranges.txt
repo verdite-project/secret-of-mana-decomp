@@ -1,0 +1,242 @@
+# Range table of the graphics codec (tools/formats/gfx/cli.py).
+#
+#   START END KIND NAME [key=value ...]
+#
+# START and END are ROM addresses (canonical bank C0-DF), END exclusive; `+$len` may stand
+# for END.  NAME is the asset path under assets/gfx/ without extension and the path of the
+# built binary under <build>/assets/gfx/.  A range never crosses a bank.
+#
+# KIND
+#   tiles   uncompressed tiles <-> PNG sheet.  fmt = 1 2 3 4 8 n4 m7 (tiles.py), cols = sheet
+#           width in tiles (default 16).
+#   pal     15-bit colour words <-> text (palette.py).  cols = colours per line.
+#   mh      a mask-and-history stream (maskhist.py) <-> PNG sheet of its unpacked tiles, or
+#           <-> raw .bin when fmt=bin.  The range is the stream, END is where it ends.
+#   lz2     the second stage of an LZ blob: START/END is the LZ blob in the ROM (claimed by
+#           db/assets/lz.txt, not by this codec); the asset is the PNG of the tiles that
+#           come out of LZ + mask-and-history, the built file is the *decompressed* LZ blob.
+#   lz1     the content of an LZ blob that holds plain tiles: START/END is the LZ blob (claimed
+#           by db/assets/lz.txt); asset = PNG sheet, built file = the decompressed blob.
+#   frames  sprite frame pointer table and frame records <-> text (frames.py).
+#   bin     kept as a binary slice (a stream that cannot be regenerated from its decoded
+#           form, see docs/formats/graphics.md).
+#
+# Other keys are notes for the reader (sets=, entries=, list=, note=) or, for `label=`, the
+# label written to db/assets/gfx.txt.  No game data in this file: addresses and names only.
+# --- sprite tile pools (mkranges.py) ---
+D5:0000 D58000 tiles sprites/D50000 fmt=4 sets=2E,80,8A,8D,E4
+D5:8000 +$8000 tiles sprites/D58000 fmt=4 sets=3F,81,8B,8E,E5
+D6:0000 D68000 tiles sprites/D60000 fmt=4 sets=20,56,82,8C,8F,E6
+D6:8000 D682C0 tiles sprites/D68000 fmt=4 sets=90
+D6:82C0 D68700 tiles sprites/D682C0 fmt=4 sets=91
+D6:8700 D68A80 tiles sprites/D68700 fmt=4 sets=92
+D6:8A80 D68C00 tiles sprites/D68A80 fmt=4 sets=93
+D6:8C00 D68E40 tiles sprites/D68C00 fmt=4 sets=94
+D6:8E40 D69040 tiles sprites/D68E40 fmt=4 sets=95
+D6:9040 D691C0 tiles sprites/D69040 fmt=4 sets=96
+D6:91C0 D69540 tiles sprites/D691C0 fmt=4 sets=97
+D6:9540 D69E00 tiles sprites/D69540 fmt=4 sets=99
+D6:9E00 D6A980 tiles sprites/D69E00 fmt=4 sets=9A,9C
+D6:A980 D6B240 tiles sprites/D6A980 fmt=4 sets=9B
+D6:B240 D6B540 tiles sprites/D6B240 fmt=4 sets=9D
+D6:B540 D6BCC0 tiles sprites/D6B540 fmt=4 sets=9F
+D6:BCC0 D6C8C0 tiles sprites/D6BCC0 fmt=4 sets=A0,D7
+D6:C8C0 D6D180 tiles sprites/D6C8C0 fmt=4 sets=A1
+D6:D180 D6D3C0 tiles sprites/D6D180 fmt=4 sets=A2
+D6:D3C0 D6D7C0 tiles sprites/D6D3C0 fmt=4 sets=A3
+D6:D7C0 D6E400 tiles sprites/D6D7C0 fmt=4 sets=A4
+D6:E400 D6EB00 tiles sprites/D6E400 fmt=4 sets=A5
+D6:EB00 D6F300 tiles sprites/D6EB00 fmt=4 sets=A6
+D6:F300 D6FA00 tiles sprites/D6F300 fmt=4 sets=A7
+D6:FA00 +$600 tiles sprites/D6FA00 fmt=4 sets=CF
+D7:0000 D70BC0 tiles sprites/D70000 fmt=4 sets=A8
+D7:0BC0 D713C0 tiles sprites/D70BC0 fmt=4 sets=A9
+D7:13C0 D72400 tiles sprites/D713C0 fmt=4 sets=AA,AB
+D7:2400 D72E00 tiles sprites/D72400 fmt=4 sets=AC
+D7:2E00 D73680 tiles sprites/D72E00 fmt=4 sets=AD
+D7:3680 D74140 tiles sprites/D73680 fmt=4 sets=AE
+D7:4140 D74C80 tiles sprites/D74140 fmt=4 sets=B0
+D7:4C80 D75A80 tiles sprites/D74C80 fmt=4 sets=B1
+D7:5A80 D769C0 tiles sprites/D75A80 fmt=4 sets=B2
+D7:69C0 D77480 tiles sprites/D769C0 fmt=4 sets=B3
+D7:7480 D78000 tiles sprites/D77480 fmt=4 sets=B8
+D7:8000 D78A00 tiles sprites/D78000 fmt=4 sets=C0
+D7:8A00 D79140 tiles sprites/D78A00 fmt=4 sets=C1
+D7:9140 D79880 tiles sprites/D79140 fmt=4 sets=C2
+D7:9880 D79F80 tiles sprites/D79880 fmt=4 sets=C3
+D7:9F80 D7A840 tiles sprites/D79F80 fmt=4 sets=C4
+D7:A840 D7B140 tiles sprites/D7A840 fmt=4 sets=84,C5
+D7:B140 D7BC40 tiles sprites/D7B140 fmt=4 sets=C6,D1,E3,E7,E8,E9
+D7:BC40 D7C180 tiles sprites/D7BC40 fmt=4 sets=85,C7
+D7:C180 D7C780 tiles sprites/D7C180 fmt=4 sets=86,C8
+D7:C780 D7CFC0 tiles sprites/D7C780 fmt=4 sets=87,BB,C9
+D7:CFC0 D7D6C0 tiles sprites/D7CFC0 fmt=4 sets=CA
+D7:D6C0 D7E0C0 tiles sprites/D7D6C0 fmt=4 sets=CB
+D7:E0C0 D7E280 tiles sprites/D7E0C0 fmt=4 sets=D8
+D7:E280 D7E580 tiles sprites/D7E280 fmt=4 sets=B5,CD
+D7:E580 D7E840 tiles sprites/D7E580 fmt=4 sets=CE
+D7:E840 D7F480 tiles sprites/D7E840 fmt=4 sets=B6,B7
+D7:F480 +$B80 tiles sprites/D7F480 fmt=4 sets=BF
+D8:0000 D80540 tiles sprites/D80000 fmt=4 sets=15
+D8:0540 D80C80 tiles sprites/D80540 fmt=4 sets=04,2B
+D8:0C80 D81240 tiles sprites/D80C80 fmt=4 sets=33,49
+D8:1240 D81800 tiles sprites/D81240 fmt=4 sets=45
+D8:1800 D81B80 tiles sprites/D81800 fmt=4 sets=0A,1E
+D8:1B80 D82540 tiles sprites/D81B80 fmt=4 sets=01,29
+D8:2540 D82E00 tiles sprites/D82540 fmt=4 sets=28
+D8:2E00 D83A40 tiles sprites/D82E00 fmt=4 sets=25,41
+D8:3A40 D84300 tiles sprites/D83A40 fmt=4 sets=18,3D
+D8:4300 D84B80 tiles sprites/D84300 fmt=4 sets=3A,4B
+D8:4B80 D85180 tiles sprites/D84B80 fmt=4 sets=22,40
+D8:5180 D85640 tiles sprites/D85180 fmt=4 sets=21,51
+D8:5640 D85D40 tiles sprites/D85640 fmt=4 sets=07,1A
+D8:5D40 D86540 tiles sprites/D85D40 fmt=4 sets=13,2F
+D8:6540 D87600 tiles sprites/D86540 fmt=4 sets=EA,EB
+D8:8000 D88B00 tiles sprites/D88000 fmt=4 sets=05,2C
+D8:8B00 D893C0 tiles sprites/D88B00 fmt=4 sets=09,30
+D8:93C0 D89BC0 tiles sprites/D893C0 fmt=4 sets=08,27,38,4F
+D8:9BC0 D8AC00 tiles sprites/D89BC0 fmt=4 sets=06,0B,0E
+D8:AC00 D8B180 tiles sprites/D8AC00 fmt=4 sets=39
+D8:B180 D8BAC0 tiles sprites/D8B180 fmt=4 sets=3B
+D8:BAC0 D8C6C0 tiles sprites/D8BAC0 fmt=4 sets=26,44
+D8:C6C0 D8E040 tiles sprites/D8C6C0 fmt=4 sets=3E,4E,52
+D8:E040 D8EE00 tiles sprites/D8E040 fmt=4 sets=10,31
+D8:EE00 D8F900 tiles sprites/D8EE00 fmt=4 sets=23,4C
+D8:F900 D8FB80 tiles sprites/D8F900 fmt=4 sets=FC
+D9:0000 D90500 tiles sprites/D90000 fmt=4 sets=0D
+D9:0500 D91740 tiles sprites/D90500 fmt=4 sets=02,2A,9E,AF
+D9:1740 D91DC0 tiles sprites/D91740 fmt=4 sets=2D
+D9:1DC0 D93140 tiles sprites/D91DC0 fmt=4 sets=16,3C
+D9:3140 D94D00 tiles sprites/D93140 fmt=4 sets=48,4D,53
+D9:4D00 D95FC0 tiles sprites/D94D00 fmt=4 sets=03,1C
+D9:5FC0 D96540 tiles sprites/D95FC0 fmt=4 sets=17,42
+D9:6540 D96FC0 tiles sprites/D96540 fmt=4 sets=00,14
+D9:6FC0 D97400 tiles sprites/D96FC0 fmt=4 sets=FD
+D9:7400 D97840 tiles sprites/D97400 fmt=4 sets=FE
+D9:7840 D97DA0 tiles sprites/D97840 fmt=4 sets=FF
+D9:8000 D98EC0 tiles sprites/D98000 fmt=4 sets=0C,11
+D9:8EC0 D99B00 tiles sprites/D98EC0 fmt=4 sets=24,47
+D9:9B00 D99E80 tiles sprites/D99B00 fmt=4 sets=32
+D9:9E80 D9A880 tiles sprites/D99E80 fmt=4 sets=37,46
+D9:A880 D9B480 tiles sprites/D9A880 fmt=4 sets=34,43
+D9:B480 D9B880 tiles sprites/D9B480 fmt=4 sets=19
+D9:B880 D9D3C0 tiles sprites/D9B880 fmt=4 sets=1F,50
+D9:D3C0 D9E580 tiles sprites/D9D3C0 fmt=4 sets=1B,35,4A
+D9:E580 D9F680 tiles sprites/D9E580 fmt=4 sets=12,36
+D9:F680 D9F700 tiles sprites/D9F680 fmt=4 sets=55
+D9:F700 D9FBA0 tiles sprites/D9F700 fmt=4 sets=F9
+DA:0000 DA0600 tiles sprites/DA0000 fmt=4 sets=0F,1D
+DA:0600 DA0900 tiles sprites/DA0600 fmt=4 sets=FA
+DA:0900 DA0D60 tiles sprites/DA0900 fmt=4 sets=FB
+DC:0000 DC0140 tiles sprites/DC0000 fmt=4 sets=DB
+DC:01C0 DC04C0 tiles sprites/DC01C0 fmt=4 sets=D3
+DC:04C0 DC0540 tiles sprites/DC04C0 fmt=4 sets=D2
+DC:0900 DC1280 tiles sprites/DC0900 fmt=4 sets=B9
+DC:1280 DC1880 tiles sprites/DC1280 fmt=4 sets=BA
+DC:1880 DC2200 tiles sprites/DC1880 fmt=4 sets=BC
+DC:2200 DC2C80 tiles sprites/DC2200 fmt=4 sets=BD
+DC:2C80 DC3120 tiles sprites/DC2C80 fmt=4 sets=BE
+DC:3580 DC4700 tiles sprites/DC3580 fmt=4 sets=B4
+DC:4700 DC4BC0 tiles sprites/DC4700 fmt=4 sets=E0,F6
+DC:4BC0 DC5240 tiles sprites/DC4BC0 fmt=4 sets=E1,F7
+DC:5240 DC5900 tiles sprites/DC5240 fmt=4 sets=E2,F8
+DC:5900 DC6100 tiles sprites/DC5900 fmt=4 sets=88,98,F0,F1,F2,F3,F4,F5
+DC:6100 DC6280 tiles sprites/DC6100 fmt=4 sets=EC,ED
+DC:6280 DC6640 tiles sprites/DC6280 fmt=4 sets=54,83,EE,EF
+DC:6640 DC69C0 tiles sprites/DC6640 fmt=4 sets=CC
+DC:69C0 DC6BC0 tiles sprites/DC69C0 fmt=4 sets=DF
+DC:6BC0 DC7880 tiles sprites/DC6BC0 fmt=4 sets=D4,D5,D6,D9,DA,DC,DD,DE
+DC:7880 DC7CC0 tiles sprites/DC7880 fmt=4 sets=89,D0
+# --- packed streams: D0:BC52 entries and D0:BB0C list (mkranges.py) ---
+D8:77E0 +$542 lz2 packed/lz_D877E0 fmt=4 entries=36,44
+DA:1000 +$27F8 mh packed/mh_DA1000 fmt=bin entries=24,31
+DA:37F8 +$2D33 mh packed/mh_DA37F8 fmt=bin entries=25,32,40
+DA:652B +$1F5F mh packed/mh_DA652B fmt=4 entries=22
+DA:848A +$471 mh packed/mh_DA848A fmt=4 entries=37
+DA:88FB +$12CE mh packed/mh_DA88FB fmt=4 entries=19
+DA:9BC9 +$1A71 mh packed/mh_DA9BC9 fmt=4 entries=13
+DA:B63A +$662 lz2 packed/lz_DAB63A fmt=4 entries=3
+DA:BC9C +$5F8 lz2 packed/lz_DABC9C fmt=4 entries=4
+DA:C294 +$C62 lz2 packed/lz_DAC294 fmt=4 entries=1
+DA:CEF6 +$B31 lz2 packed/lz_DACEF6 fmt=4 entries=2
+DA:DA27 +$B71 lz2 packed/lz_DADA27 fmt=4 entries=11,18
+DA:E598 +$E2F lz2 packed/lz_DAE598 fmt=4 entries=0
+DA:F3C7 +$1CC mh packed/mh_DAF3C7 fmt=4 entries=15
+DA:F593 +$1B7 mh packed/mh_DAF593 fmt=4 entries=16
+DA:F74A +$6C0 mh packed/mh_DAF74A fmt=4 entries=27
+DA:FE0A +$198 mh packed/mh_DAFE0A fmt=4 entries=30
+DB:0000 +$BE4 lz2 packed/lz_DB0000 fmt=m7 entries=26
+DB:0BE4 +$1F96 mh packed/mh_DB0BE4 fmt=4 entries=8
+DB:2B7A +$A37 mh packed/mh_DB2B7A fmt=4 entries=17,33,41
+DB:35B1 +$F01 mh packed/mh_DB35B1 fmt=4 entries=34,42
+DB:44B2 +$16EC mh packed/mh_DB44B2 fmt=4 entries=21
+DB:5B9E +$1BB2 mh packed/mh_DB5B9E fmt=4 entries=14
+DB:7750 +$1736 mh packed/mh_DB7750 fmt=4 entries=12
+DB:8E86 +$CE3 lz2 packed/lz_DB8E86 fmt=4 entries=7
+DB:9B69 +$8FE lz2 packed/lz_DB9B69 fmt=4 entries=6
+DB:A467 +$21C lz2 packed/lz_DBA467 fmt=4 entries=9
+DB:A683 +$71E lz2 packed/lz_DBA683 fmt=4 entries=10
+DB:ADA1 +$57B lz2 packed/lz_DBADA1 fmt=4 entries=28
+DB:B31C +$910 lz2 packed/lz_DBB31C fmt=4 entries=29
+DB:BC2C +$A1E lz2 packed/lz_DBBC2C fmt=4 entries=20
+DB:C64A +$BB0 lz2 packed/lz_DBC64A fmt=4 entries=23,38
+DB:D1FA +$64C lz2 packed/lz_DBD1FA fmt=4 entries=5
+DB:D846 +$143 mh packed/mh_DBD846 fmt=4 entries=35,43
+DB:D989 +$4B6 mh packed/mh_DBD989 fmt=4 entries=39
+DB:DE3F +$261 mh packed/mh_DBDE3F fmt=4 list=0
+DB:E0A0 +$2EA mh packed/mh_DBE0A0 fmt=4 list=1
+DB:E38A +$28D mh packed/mh_DBE38A fmt=4 list=2
+DB:E617 +$2F1 mh packed/mh_DBE617 fmt=4 list=3
+DB:E908 +$150 mh packed/mh_DBE908 fmt=4 list=4
+DB:EA58 +$F5 mh packed/mh_DBEA58 fmt=4 list=5
+DB:EB4D +$2DC mh packed/mh_DBEB4D fmt=4 list=6
+DB:EE29 +$219 mh packed/mh_DBEE29 fmt=4 list=7
+DB:F042 +$1E1 mh packed/mh_DBF042 fmt=4 list=8
+DB:F223 +$200 mh packed/mh_DBF223 fmt=4 list=9
+DB:F423 +$1C5 mh packed/mh_DBF423 fmt=4 list=10
+DB:F5E8 +$1B5 mh packed/mh_DBF5E8 fmt=4 list=11
+# --- background tile pools: tileset loader C1:F413/C1:F456, bases at CC:E270 ---
+# 4bpp tiles are addressed as DC:0000 + index * 32 (13-bit index), 3bpp tiles as
+# DF:6000 + index * 24, the single 2bpp tile is DF:E7E0.
+DC:7E60 DC:E000 tiles bg/DC7E60 fmt=4 note=animated-tile-frames-from-DC:8000,-$80-bytes-each-(C1:F5CE)
+DD:0000 +$10000 tiles bg/DD0000 fmt=4
+DE:0000 DE:7060 tiles bg/DE0000 fmt=4
+DE:7460 +$8BA0 tiles bg/DE7460 fmt=4
+DF:0000 DF:5F40 tiles bg/DF0000 fmt=4
+DF:6000 DF:6798 tiles bg/DF6000_3bpp fmt=3
+DF:67A0 DF:7720 tiles bg/DF67A0 fmt=4
+DF:7728 DF:E520 tiles bg/DF7728_3bpp fmt=3
+DF:E520 DF:E720 tiles bg/DFE520 fmt=4
+DF:E7E0 DF:E800 tiles bg/DFE7E0_2bpp fmt=2
+DF:E800 +$1800 tiles bg/DFE800 fmt=4
+# --- sprite frame tables: pointer table + records, parser C0:F645 ---
+D2:0000 D2:7D0C frames frames/D20000 table=$A7A label=SpriteFrames_D2
+D3:0000 D3:6668 frames frames/D30000 table=$6A6 label=SpriteFrames_D3
+# --- menu icons and weapon tiles: row-interleaved 3bpp, expanders D0:CA10 / D0:CA8B / C1:C599 ---
+D2:8400 D2:C600 tiles ui/icons fmt=3i block=2 cols=32 label=Gfx_MenuIcons note=176-icons-of-4-tiles,-index*96-(D0:CA6E)
+D4:0000 D4:2FD0 tiles sprites/weapons_D40000 fmt=3i label=Gfx_WeaponTiles note=index*24,-11-bit-index-from-D0:2AA0-(C1:8654)
+# --- window and menu graphics of the text engine (bank C0 "ui") ---
+D2:D080 D2:D480 tiles ui/D2D080_2bpp fmt=2 note=64-tiles,-expanded-to-4bpp-by-C0:04E2
+D2:D480 D2:D880 tiles ui/D2D480_2bpp fmt=2 note=64-tiles,-used-as-masks-by-C0:1548
+D2:D880 D2:DA40 tiles ui/D2D880_2bpp fmt=2 note=448-bytes-copied-by-C0:21BE
+D2:DB80 D2:DBB0 pal ui/D2DB80 cols=8
+D2:DBC0 D2:DBF6 pal ui/D2DBC0 cols=3
+D2:DC00 D2:DFE4 tiles ui/font_dialogue fmt=f12 label=Gfx_DialogueFont note=83-glyphs-8x12,-code-$80-up-(C0:16A4)
+# --- map palettes: C1:F62D, index * $D2, 7 rows of 15 colours ---
+CC:93B0 CC:E270 pal bg/palettes_CC93B0 cols=15 first=0 label=Pal_Maps note=96-sets-of-7x15,-numbers-24-119:-set-n-is-at-CC:8000+n*$D2-(C1:F62D)
+# --- world map (Mode 7): loaders C1:F83C, C1:F8A7, C1:F96A, C1:F90A ---
+C6:0000 C6:2000 tiles world/mode7_tiles fmt=n4 label=Gfx_WorldMode7Tiles note=256-tiles,-high-nibble-per-tile-from-C6:7D80
+C6:2000 C6:3000 tiles world/C62000 fmt=4 note=to-VRAM-$4000
+C6:3000 C6:4000 tiles world/C63000 fmt=4 note=to-VRAM-$6000-(sprites)
+C6:6C00 C6:7400 tiles world/C66C00 fmt=4 note=to-VRAM-$4900-(C1:F69B)
+C6:75B0 C6:75D0 pal world/C675B0 cols=16
+C6:7E00 C6:7FC0 pal world/palette cols=16 label=Pal_World
+
+# The title picture: Huffman tree + bit stream of the Walsh-transform coder (dct.py).  Lossy,
+# so the stream itself is the stored asset; `cli.py picture` decodes a preview.
+D2:E536 D2:FDFE bin title/picture_stream label=Gfx_TitlePictureStream note=tree_E538_leaves_E63A_bits_E6BC
+
+# Title screen tiles held in plain LZ blobs (loaded by the boot/title program).
+C7:C1C0 C7:C4F5 lz1 packed/lz_C7C1C0 fmt=2 cols=16 note=title_text_font_64_tiles
+DC:E800 DC:F02F lz1 packed/lz_DCE800 fmt=4 cols=16 note=title_logo_96_tiles
+DC:F240 DC:F7FA lz1 packed/lz_DCF240 fmt=2 cols=16 note=title_foliage_512_tiles
