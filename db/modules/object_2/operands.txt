@@ -19,3 +19,4 @@ C2:364F ACTION_LIST_HIT
 C2:37BB ACTION_LIST_END
 C2:3575 ACTION_LIST_END
 # ctx-b: Brambler vine segments: Y = SetupObject::params+8, a pointer into the piece list (pointer walk, no symbol)
+C2:45AD .loword(actors+$800+Actor::slotState)
