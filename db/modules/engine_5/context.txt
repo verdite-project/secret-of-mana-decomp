@@ -1,0 +1,16 @@
+# engine_5 contexts. Format: docs/database.md.
+# The streaming handlers continue from engine_4 with D = $4300 (Sprite_StreamTiles).
+C1:A991-C1:B033 D=$4300
+# Field code with D = $0000 (engine_2/context.txt): tile animation set-up and update (C0:C481,
+# Field_RunFrame), movement tests (C0:D74F, C0:EE8C), palettes, menu call, camera save, party
+# contacts (C0:D5C0). The tile-expansion routines C1:C583-C9F1 are left out: C1:C583 is also
+# reached from the bank C1 frame-macro code (C1:3007), whose direct page is a stack frame.
+C1:B033-C1:C583 D=$0000
+C1:C9F1-C1:CBD4 D=$0000
+# Camera save/restore switch to DB = $7E themselves (phb / lda #$7E / plb) before touching 7E:CD00.
+C1:CBD4-C1:CBEA D=$0000 DB=$7E
+C1:CBEA-C1:CBEE D=$0000
+C1:CBEE-C1:CCBA D=$0000 DB=$7E
+C1:CCBA-C1:CCF5 D=$0000
+C1:CCF5-C1:CD4E D=$0000 DB=$7E
+C1:CD4E-C1:D42A D=$0000
