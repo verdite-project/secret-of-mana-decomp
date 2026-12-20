@@ -8,15 +8,16 @@
 
 .export Random_NextEntry, Spell_BeginCastEntry, Spell_HandleOrbOrManaMagicEntry
 .export Party_ResetCombatStateEntry, Treasure_TriggerTrapEntry, BattleMsg_QueueAttackNameEntry
-.export Item_ApplyEffectEntry, Combat_UpdateActorEntry, Party_InitNewGameEntry, sub_C0381B
+.export Item_ApplyEffectEntry, Combat_UpdateActorEntry, Party_InitNewGameEntry, Combat_NoOpEntry
 .export Stats_RecalculateEntry, Character_InitEntry, Stats_RecalculateMonsterEntry
-.export Stats_InitActorEntry, sub_C0382A, Combat_InitWorkAreaEntry, Spell_HitTargetEntry
+.export Stats_InitActorEntry, Combat_NoOpEntryB, Combat_InitWorkAreaEntry, Spell_HitTargetEntry
 .export Gold_AddOrSubtractEntry, Party_ReequipWeaponsEntry, BattleMsg_UpdateEntry
-.export Combat_ClearTransientStateEntry, Stats_SkillExpPercentEntry, Treasure_OpenEntry, sub_C03851
-.export Stats_LoadAttackRecordEntry, Combat_KillMonsterEntry, Party_SaveTriggerPositionEntry
-.export Random_BelowFar, Random_NextLong, Random_Next, Combat_SetActorPairFar, Combat_PlaySoundFar
-.export Gold_AddOrSubtract, Party_ApplyConfusionControlsFar, Spell_CheckMpCost, Stats_SelectActor
-.export Stats_Recalculate, Stats_RecalculateMonster, Stats_LoadCharacterLevel
+.export Combat_ClearTransientStateEntry, Stats_SkillExpPercentEntry, Treasure_OpenEntry
+.export Combat_NoOpEntryG, Stats_LoadAttackRecordEntry, Combat_KillMonsterEntry
+.export Party_SaveTriggerPositionEntry, Random_BelowFar, Random_NextLong, Random_Next
+.export Combat_SetActorPairFar, Combat_PlaySoundFar, Gold_AddOrSubtract
+.export Party_ApplyConfusionControlsFar, Spell_CheckMpCost, Stats_SelectActor, Stats_Recalculate
+.export Stats_RecalculateMonster, Stats_LoadCharacterLevel
 
 ; Public jump table of the combat module. ui_1's stubs at C0:0018-0072 JMP here
 ; (C0:0018 -> C0:3800, C0:001B -> C0:3803, ...); callers JSL the ui_1 stub. Entries
@@ -48,7 +49,8 @@ Combat_UpdateActorEntry:
 Party_InitNewGameEntry:
     jmp Party_InitNewGame
 
-sub_C0381B:
+; -> Combat_NoOp (a bare RTL); reached from Stub_Combat_NoOp.
+Combat_NoOpEntry:
     jmp Combat_NoOp
 
 Stats_RecalculateEntry:
@@ -63,22 +65,27 @@ Stats_RecalculateMonsterEntry:
 Stats_InitActorEntry:
     jmp Stats_InitActor
 
-sub_C0382A:
+; -> Combat_NoOp; reached from Stub_Combat_NoOpB (no caller).
+Combat_NoOpEntryB:
     jmp Combat_NoOp
 
 Combat_InitWorkAreaEntry:
     jmp Combat_InitWorkArea
 
-sub_C03830:
+; -> Combat_NoOp; no stub of the public table leads here.
+Combat_NoOpEntryC:
     jmp Combat_NoOp
 
-sub_C03833:
+; -> Combat_NoOp; no stub of the public table leads here.
+Combat_NoOpEntryD:
     jmp Combat_NoOp
 
-sub_C03836:
+; -> Combat_NoOp; no stub of the public table leads here.
+Combat_NoOpEntryE:
     jmp Combat_NoOp
 
-sub_C03839:
+; -> Combat_NoOp; no stub of the public table leads here.
+Combat_NoOpEntryF:
     jmp Combat_NoOp
 
 Spell_HitTargetEntry:
@@ -102,7 +109,8 @@ Stats_SkillExpPercentEntry:
 Treasure_OpenEntry:
     jmp Treasure_OpenFar
 
-sub_C03851:
+; -> Combat_NoOp; reached from Stub_Combat_NoOpC (no caller).
+Combat_NoOpEntryG:
     jmp Combat_NoOp
 
 Stats_LoadAttackRecordEntry:
@@ -1195,8 +1203,8 @@ Combat_SendStatusReaction:
 @done:
     sep #$20
     rts
-
-sub_C03F27:
+    ; Lone RTS after the routine's last return; nothing branches, jumps or points here.
+@unreachedRts:
     rts
 
 ; JSL form of Party_ApplyConfusionControls.
@@ -1944,8 +1952,8 @@ Stats_StoreWeaponExp:
     lda z:<weNewExp
     sta a:.loword(actors+Actor::weaponExp),y
     rts
-
-sub_C04459:
+    ; REP #$10 falling into the next routine; nothing branches, jumps or points here.
+@unreachedIndex16:
     rep #$10
     .i16
 
@@ -2126,8 +2134,8 @@ Stats_RecalculateDone:
     plb
     pld
     rtl
-
-sub_C0457A:
+    ; REP #$10 falling into the next routine; nothing branches, jumps or points here.
+@unreachedIndex16:
     rep #$10
     .i16
 

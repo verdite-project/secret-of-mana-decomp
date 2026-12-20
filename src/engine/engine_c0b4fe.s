@@ -1103,7 +1103,7 @@ Map_Load:
     ldx #$0F00
     ldy #$0101
     jsr Fade_Start
-    jsl sub_C1F29C
+    jsl Field_InitDialogueWindowHdma
     sep #$20
     .a8
     stz a:dialogueRequests

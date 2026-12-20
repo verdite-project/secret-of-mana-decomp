@@ -351,3 +351,7 @@
 7E:C412 head   address (pushed as Util_CopyResume-1), so no instruction branches here.
 7E:C4A6 head Resumes Util_CopyFar after the MVN built in its stack frame (return address pushed at 7E:C48C).
 7E:C537 head Resumes Util_CopyBackward after the MVP built in its stack frame (return address pushed at 7E:C524).
+7E:A60D head Readers of port 1 by multitap mode (Joy_ReadPad): auto, data 2, serial, none.
+7E:A6AF head Readers of port 2 by multitap mode (Joy_ReadPad): auto, data 2, serial, none.
+7E:BCE9 head 16 colours (colour 1 white, the rest black), uploaded by the unreferenced Pal_UploadFixed.
+7E:BE5A head One byte $07 after the palette helpers; no reader.

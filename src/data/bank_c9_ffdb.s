@@ -6,21 +6,23 @@
 
 .segment "BANK_C9"
 
-.export data_C9FFDB, data_C9FFE1, data_C9FFEF
+.export CreditsDup_Colours, CreditsDup_StepHandlers, CreditsDup_CharHandlers
 
-data_C9FFDB:
+CreditsDup_Colours:
     .incbin "assets/gfx/ui/credits_colours_C9FFDB.bin"
 
-data_C9FFE1:
+; Step handlers by creditsStep of the duplicate credits engine (CreditsDup_Update).
+CreditsDup_StepHandlers:
     .addr .loword(CreditsDup_LoadFont)
     .addr .loword(CreditsDup_ClearScreen)
     .addr .loword(CreditsDup_PrintLine)
     .addr .loword(CreditsDup_ScrollLine)
     .addr .loword(CreditsDup_ScrollOut)
     .addr .loword(CreditsDup_Finish)
-    .addr .loword(sub_C9FF21)
+    .addr .loword(CreditsDup_LoadTiles)
 
-data_C9FFEF:
+; Text code handlers of the duplicate credits engine (CreditsDup_PrintLine).
+CreditsDup_CharHandlers:
     .addr .loword(CreditsDup_CharColumn)
     .addr .loword(CreditsDup_CharSkip)
     .addr .loword(CreditsDup_CharEndBlock)

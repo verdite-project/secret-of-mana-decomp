@@ -8,7 +8,7 @@
 
 .export TileGfx_LoadList, TileGfx_LoadAnimatedTiles, Map_LoadBgPalettes, Map_InitBg3
 .export Obj_LoadMirroredTiles, World_LoadGraphics, World_LoadPaletteFar, Party_WrapX
-.export Map_SetBgRegistersFar, sub_C1FDB8, World_BuildOam, Screen_RestoreAfterMenu
+.export Map_SetBgRegistersFar, WorldMap_UploadCompassTiles, World_BuildOam, Screen_RestoreAfterMenu
 
 ; Loads the map's tile graphics list (CC:[CC:E27E + 2 * ($1C & $3F)]), 3 bytes per
 ; run, each through TileGfx_LoadRun.
@@ -395,7 +395,7 @@ Map_LoadBgPalettes:
     bcc @testDoor
     ldx #$001E
 @copyFlagRow0:
-    lda f:data_C675B0,x
+    lda f:Pal_Bg3ExtraColours,x
     sta a:bgPaletteShadow,x
     dex
     dex
@@ -406,7 +406,7 @@ Map_LoadBgPalettes:
     beq @done
     ldx #$0002
 @copyDoorColors:
-    lda f:data_D27E00,x
+    lda f:Pal_HudColours,x
     sta a:bgPaletteShadow+4,x
     dex
     dex
@@ -450,13 +450,13 @@ Map_InitBg3:
     sep #$10
     rep #$20
     .a16
-    lda #.loword(data_C66C00)
+    lda #.loword(Gfx_Bg3ExtraTiles)
     sta a:A1TL7
     lda #$1801
     sta a:DMAP7
     lda #$0800
     sta a:DASL7
-    ldx #^data_C66C00
+    ldx #^Gfx_Bg3ExtraTiles
     stx a:A1B7
     ldx #$80
     stx a:VMAIN
@@ -538,11 +538,11 @@ Bg3_LoadTiles:
     sta a:VMADDL
     ldx #$80
     stx a:MDMAEN
-    lda #.loword(data_D27F00)
+    lda #.loword(Gfx_Bg3Tiles)
     sta a:A1TL7
     lda #$1801
     sta a:DMAP7
-    ldx #^data_D27F00
+    ldx #^Gfx_Bg3Tiles
     stx a:A1B7
     ldx #$80
     stx a:VMAIN
@@ -564,7 +564,7 @@ Bg3_LoadTiles:
     rep #$20
     ldy #$00
 @copyWord:
-    lda f:data_D27E70,x
+    lda f:Gfx_Bg3ShiftTiles,x
     sta a:.loword(stampTable+16),y
     inx
     inx
@@ -765,7 +765,7 @@ World_LoadPalette:
     ldx #.loword(Pal_World)
     bit z:screenEffects
     bvc @haveSource
-    ldx #.loword(data_C64840)
+    ldx #.loword(Unused_ColourGradients)
 @haveSource:
     ldy #$0002
     stz a:bgPaletteShadow
@@ -866,7 +866,7 @@ World_LoadTiles:
     .a8
     lda #$80
     sta a:VMAIN
-    lda #^data_C62000
+    lda #^Gfx_WorldBgTiles
     sta a:A1B7
     rep #$30
     .a16
@@ -874,7 +874,7 @@ World_LoadTiles:
     lda #$4000
     sta a:VMADDL
     lda #$1801
-    ldx #.loword(data_C62000)
+    ldx #.loword(Gfx_WorldBgTiles)
     ldy #$1000
     jsr Dma_StartChannel7
     rts
@@ -960,7 +960,7 @@ World_ReadBackVram:
     lda a:VMDATAHREAD
     lda #$80
     sta a:MDMAEN
-    jsr sub_C1FAAF
+    jsr World_SyncArrivalBottomRows
     rep #$20
     .a16
     lda #$1900
@@ -977,10 +977,10 @@ World_ReadBackVram:
     sta a:MDMAEN
     rts
 
-; By flightMode ($E3): $80 / $40 copy the 64 bytes at 7E:EBC0 to 7E:EFC0, $02 the other way, $84
-; swaps them; other values do nothing. Left automatic: what the last 64 bytes of each block hold was
-; not established.
-sub_C1FAAF:
+; By flightMode ($E3): $80 / $40 copy the last 64 bytes (two tile rows) of arrivalTiles to
+; arrivalTilesShown, $02 copies them back, $84 swaps them; other values do nothing. Called by
+; World_ReadBackVram before 7E:EC00 is written back.
+World_SyncArrivalBottomRows:
     lda z:flightMode
     .a8
     cmp #$80
@@ -1414,9 +1414,8 @@ Map_SetBgRegisters:
     cli
     rts
 
-; From WorldMap_Init: DMA of $A0 bytes from C7:FB00 to VRAM $7000 (VMAIN $80, both bytes). RTL.
-; Left automatic: what the bytes are was not identified.
-sub_C1FDB8:
+; From WorldMap_Init: DMA of the $A0 bytes of Gfx_WorldMapCompassTiles to VRAM $7000 (VMAIN $80). RTL.
+WorldMap_UploadCompassTiles:
     sep #$20
     .a8
     rep #$10
@@ -1427,9 +1426,9 @@ sub_C1FDB8:
     stx a:VMADDL
     ldx #$1801
     stx a:DMAP7
-    ldx #.loword(data_C7FB00)
+    ldx #.loword(Gfx_WorldMapCompassTiles)
     stx a:A1TL7
-    lda #^data_C7FB00
+    lda #^Gfx_WorldMapCompassTiles
     sta a:A1B7
     ldx #$00A0
     stx a:DASL7
@@ -1592,16 +1591,17 @@ World_AddObjectSprites:
 
 World_ObjectSpriteLists:
     ; 8 pointers to sprite lists
-    .addr .loword(data_C1FEF2)
-    .addr .loword(data_C1FEF2+8)
-    .addr .loword(data_C1FEF2+18)
-    .addr .loword(data_C1FEF2+26)
-    .addr .loword(data_C1FEF2+36)
-    .addr .loword(data_C1FEF2+44)
-    .addr .loword(data_C1FEF2+54)
-    .addr .loword(data_C1FEF2+62)
+    .addr .loword(World_ObjectSpriteListData)
+    .addr .loword(World_ObjectSpriteListData+8)
+    .addr .loword(World_ObjectSpriteListData+18)
+    .addr .loword(World_ObjectSpriteListData+26)
+    .addr .loword(World_ObjectSpriteListData+36)
+    .addr .loword(World_ObjectSpriteListData+44)
+    .addr .loword(World_ObjectSpriteListData+54)
+    .addr .loword(World_ObjectSpriteListData+62)
 
-data_C1FEF2:
+; Sprite lists of the world-map objects, addressed by World_ObjectSpriteLists (World_AddObjectSprites).
+World_ObjectSpriteListData:
     .word $0000, $3104, $3100, $7104, $0080, $3104, $3100, $3101
     .word $7104, $0100, $3104, $3101, $7104, $0180, $3104, $3102
     .word $3101, $7104, $0200, $3104, $3102, $7104, $0280, $3104

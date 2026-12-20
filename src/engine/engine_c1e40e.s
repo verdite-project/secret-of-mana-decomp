@@ -7,7 +7,8 @@
 .segment "BANK_01"
 
 .export AttackAnim_Choose, Hud_DrawIconSpritesFar, Hud_LoadIconTilesSyncedFar, Hud_LoadIconTiles
-.export Event_TriggerFarResetDP, Event_TriggerFar, Event_UpdateFar, sub_C1F29C, Map_LoadTileGraphics
+.export Event_TriggerFarResetDP, Event_TriggerFar, Event_UpdateFar, Field_InitDialogueWindowHdma
+.export Map_LoadTileGraphics
 
 ; Chooses the animation of an attack: AttackAnim_GetTargetRange gives the target and a
 ; distance band (0-3); index = band * 144 + attackLevel * 16 + status kind (bit 0 / 1 / 4 of the
@@ -2250,9 +2251,9 @@ Event_CombineFlag:
 @done:
     rts
 
-; No static reference (tier 2): steps eventScriptPtr over a 5-byte instruction and continues;
-; left automatic (which jump opcode's fall-through it is was not found).
-sub_C1F1BE:
+; No static reference (tier 2): steps eventScriptPtr over a 5-byte instruction and continues into
+; Event_StorePtrContinue (which jump opcode's fall-through it was is not known).
+Unused_Event_SkipFiveBytes:
     rep #$20
     .a16
     lda z:eventScriptPtr
@@ -2415,9 +2416,9 @@ Event_OpText:
     sta z:eventState
     rts
 
-; From Map_Load: clears screenEffects bit 4 (colour-math timer) and runs sub_C1F2AC with DB = $7E.
-; Left automatic: the use of the 7E:05D0 table it installs was not found. RTL.
-sub_C1F29C:
+; From Map_Load: clears screenEffects bit 4 (colour-math timer) and runs Field_CopyDialogueWindowHdma
+; with DB = $7E. Entered with jsl, returns with rtl.
+Field_InitDialogueWindowHdma:
     sep #$20
     .a8
     phb
@@ -2426,14 +2427,14 @@ sub_C1F29C:
     plb
     lda #$10
     trb z:screenEffects
-    jsr sub_C1F2AC
+    jsr Field_CopyDialogueWindowHdma
     plb
     rtl
 
-; Copies bgPaletteShadow colours 1-7 to bgPaletteCopy, then 40 bytes from data_C1F3C9 to 7E:05D0
-; (mvn; the data has the shape of an HDMA table: counts $7F/$8F with addresses in $06xx). The copy
-; runs past the table's typed end into the code after it. Left automatic: reader of 7E:05D0 not found.
-sub_C1F2AC:
+; Copies bgPaletteShadow colours 1-7 to bgPaletteCopy, then the HDMA tables Field_DialogueWindowHdma
+; to 7E:05D0 (mvn, 40 bytes; the copy runs 7 bytes past the tables into the code after them), the
+; tables Field_NmiDialogueWindow uses for the open dialogue window. Needs DB = $7E.
+Field_CopyDialogueWindowHdma:
     rep #$20
     .a16
     lda a:bgPaletteShadow+2
@@ -2453,10 +2454,10 @@ sub_C1F2AC:
     phb
     rep #$30
     .i16
-    ldx #.loword(data_C1F3C9)
+    ldx #.loword(Field_DialogueWindowHdma)
     ldy #$05D0
     lda #$0027
-    mvn data_C1F3C9,$7E0000
+    mvn Field_DialogueWindowHdma,$7E0000
     plb
     rts
 
@@ -2615,7 +2616,11 @@ Event_ResetActorState:
     stz a:.loword(actors+99),x
     rts
 
-data_C1F3C9:
+; Two HDMA tables, copied to 7E:05D0 by Field_CopyDialogueWindowHdma (the 40-byte copy takes 7 bytes
+; of the code after them). Field_NmiDialogueWindow points channel 1 (indirect, two writes to CGDATA)
+; at 7E:05D0 and channel 0 (CGADD) at 7E:05DB while the dialogue window is open: the first table
+; reads $0620, $0620, then 15 lines from bgPaletteCopy+2; the second writes CGADD $10, $10, then 1-15.
+Field_DialogueWindowHdma:
     .byte $7F, $20, $06, $20, $20, $06, $8F, $02, $DE, $00, $00
     .byte $7F, $10, $20, $10, $8F, $01, $02, $03, $04, $05, $06
     .byte $07, $08, $09, $0A, $0B, $0C, $0D, $0E, $0F, $00, $00

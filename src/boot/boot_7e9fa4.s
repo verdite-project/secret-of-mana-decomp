@@ -1170,7 +1170,8 @@ Joy_ReadPort1None:
     pld
     rts
 
-data_7EA60D:
+; Readers of port 1 by multitap mode (Joy_ReadPad): auto, data 2, serial, none.
+Joy_Port1ReadHandlers:
     .addr .loword(Joy_ReadPort1Auto)
     .addr .loword(Joy_ReadPort1Data2)
     .addr .loword(Joy_ReadPort1Serial)
@@ -1296,7 +1297,8 @@ Joy_ReadPort2None:
     pld
     rts
 
-data_7EA6AF:
+; Readers of port 2 by multitap mode (Joy_ReadPad): auto, data 2, serial, none.
+Joy_Port2ReadHandlers:
     .addr .loword(Joy_ReadPort2Auto)
     .addr .loword(Joy_ReadPort2Data2)
     .addr .loword(Joy_ReadPort2Serial)
@@ -1315,7 +1317,7 @@ Joy_ReadPad:
     beq @checkPort2Tap
     cpx #$0008
     bcs @pastPort1Tap
-    jsr (.loword(data_7EA60D),x)
+    jsr (.loword(Joy_Port1ReadHandlers),x)
     bra @return
 @pastPort1Tap:
     sec
@@ -1333,7 +1335,7 @@ Joy_ReadPad:
     beq @plainPad
     dex
     dex
-    jsr (.loword(data_7EA6AF),x)
+    jsr (.loword(Joy_Port2ReadHandlers),x)
     bra @return
 @plainPad:
     rep #$20
@@ -1395,7 +1397,7 @@ Joy_Update:
 @softReset:
     lda #$0000
     pha
-    lda f:data_C0FFFC
+    lda f:Header_ResetVector
     dec a
     pha
     rtl
@@ -2493,20 +2495,20 @@ Boot_Init:
     lda #$007E
     ldy #$2000
     xba
-    ora #^data_DCF240
-    ldx #.loword(data_DCF240)
+    ora #^TitleFoliage_Lz
+    ldx #.loword(TitleFoliage_Lz)
     jsl Lz_DecompressFar
     lda #$007E
     ldy #$4000
     xba
-    ora #^data_DCE800
-    ldx #.loword(data_DCE800)
+    ora #^TitleLogo_Lz
+    ldx #.loword(TitleLogo_Lz)
     jsl Lz_DecompressFar
     lda #$007E
     ldy #$4C00
     xba
-    ora #^data_C7C1C0
-    ldx #.loword(data_C7C1C0)
+    ora #^TitleFont_Lz
+    ldx #.loword(TitleFont_Lz)
     jsl Lz_DecompressFar
     lda #$0000
     jsr Ppu_BeginWrite

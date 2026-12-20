@@ -167,3 +167,6 @@ C2:CFB8 head (Field_UpdateMapChange). RTL.
 C2:CFD5 head Waits for the next NMI (nmiRequest = 2).
 C2:CFE0 head Uploads two 16-byte tiles to VRAM $40B8 / $4140: A = 1 Field_FlashTileGraphics,
 C2:CFE0 head A = 0 the normal tiles from D2:7FF0 / D2:8100.
+C2:B7DA head Piece records of the roaming world-map sprites, addressed by WorldMap_RoamerPieceLists and
+C2:B7DA head WorldMap_RoamerBlinkLists (WorldMap_DrawRoamingSprite).
+C2:AD7A head Register blocks of DMA channels 0-5 (8 bytes each, DMAPn..), copied by WorldMap_InitHdma.

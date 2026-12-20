@@ -298,9 +298,9 @@ Actor_ResetAttackState:
     stz a:.loword(actors+99),x
     rts
 
-; Not referenced: redraws objects for the menu, waits for NMI, runs a spell
-; effect (Fx_RunSpellEffectFar) and clears OAM. No name until a caller is found.
-sub_C1CAE7:
+; Not referenced: redraws the objects for the menu (Oam_RedrawObjectsForMenuFar), waits for NMI, runs
+; a spell effect (Fx_RunSpellEffectFar with the caller's X and Y), clears OAM and waits for NMI again.
+Unused_Spell_RunEffectOverMenu:
     phb
     phy
     phx

@@ -6,9 +6,9 @@
 
 .segment "BANK_C8"
 
-.export Map_ScrollPresets, Map_DisplaySettings, SplitScreen_Tables, TileAnim_Sets, data_C80600
-.export data_C80602, PaletteAnim_Data, Pal_Sprites, Map_NpcPaletteSets, Map_Doors
-.export Map_TriggerPointers, Map_FramePointers, Map_ObjectPointers
+.export Map_ScrollPresets, Map_DisplaySettings, SplitScreen_Tables, TileAnim_Sets
+.export TileAnim2_FramePtrs, data_C80602, PaletteAnim_Data, Pal_Sprites, Map_NpcPaletteSets
+.export Map_Doors, Map_TriggerPointers, Map_FramePointers, Map_ObjectPointers
 
 Map_ScrollPresets:
     .incbin "assets/maps/scroll_presets.bin"
@@ -25,7 +25,9 @@ TileAnim_Sets:
     .incbin "assets/misc/tile_anim_sets.bin"
     .res 329, $FF
 
-data_C80600:
+; 65 words: start of each generated tile animation's frames in TileAnim2_Frames. TileAnim2_Setup
+; reads entry n and entry n + 1 (the second read names C8:0602 directly, hence data_C80602).
+TileAnim2_FramePtrs:
     .addr .loword(TileAnim2_Frames)
 
 data_C80602:

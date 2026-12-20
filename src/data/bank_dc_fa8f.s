@@ -6,7 +6,7 @@
 
 .segment "BANK_DC"
 
-.export Fx_BurstData, Fx_EffectData2, Fx_FieldSpawnIntervals, data_DCFF80
+.export Fx_BurstData, Fx_EffectData2, Fx_FieldSpawnIntervals, Gfx_CreditsTiles
 
     .incbin "rom/DCFA8F.bin"
 
@@ -21,5 +21,5 @@ Fx_FieldSpawnIntervals:
     .incbin "assets/misc/fx_tables.bin"
     .incbin "rom/DCFF2A.bin"
 
-data_DCFF80:
+Gfx_CreditsTiles:
     .incbin "assets/gfx/ui/credits_tiles_DCFF80.bin"

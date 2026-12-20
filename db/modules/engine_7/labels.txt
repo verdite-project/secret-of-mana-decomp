@@ -618,3 +618,5 @@ C2:CFC6 local   waitLoop
 C2:CFDB local   wait
 C2:D029 local   flashTiles
 # --- end of local labels (loc-a2)
+C2:B7DA data    WorldMap_RoamerPieceData
+C2:AD7A data    WorldMap_HdmaChannelRegs

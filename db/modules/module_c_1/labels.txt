@@ -416,3 +416,4 @@ C0:777F entry RingMenu_SwapExchange
 C0:7B0C entry Shop_PlayPaidSoundDone
 C0:7EDE entry RingMenu_RequestTextRedrawDone
 # --- end of local labels (loc-c)
+C0:640C data    RingMenu_EntrySpritesAddr

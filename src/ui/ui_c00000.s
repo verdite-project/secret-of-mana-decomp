@@ -10,7 +10,7 @@
 .export Stub_Menu_RunSaveScreen, Stub_Menu_RunScreen, Stub_RingMenu_Init, Stub_RingMenu_Run
 .export Stub_Random_Next, Stub_Spell_BeginCast, Stub_Spell_HandleOrbOrManaMagic
 .export Stub_Party_ResetCombatState, Stub_Treasure_TriggerTrap, Stub_BattleMsg_QueueAttackName
-.export Stub_Item_ApplyEffect, Stub_Combat_UpdateActor, Stub_Party_InitNewGame, sub_C00033
+.export Stub_Item_ApplyEffect, Stub_Combat_UpdateActor, Stub_Party_InitNewGame, Stub_Combat_NoOp
 .export Stub_Stats_Recalculate, Stub_Character_Init, Stub_Stats_RecalculateMonster
 .export Stub_Stats_InitActor, Stub_Combat_InitWorkArea, Stub_Shop_OpenBuy, Stub_Shop_OpenSell
 .export Stub_Shop_OpenForge, Stub_Inventory_AddItem, Stub_Spell_HitTarget, Stub_Gold_AddOrSubtract
@@ -99,9 +99,10 @@ Stub_Combat_UpdateActor:
 Stub_Party_InitNewGame:
     jmp Party_InitNewGameEntry
 
-; -> C0:381B -> Combat_NoOp (a bare RTL); left automatic. Called by Effect_RestoreTargetState (C1:8202).
-sub_C00033:
-    jmp sub_C0381B
+; -> C0:381B -> Combat_NoOp (a bare RTL): a slot of the public table with no body. Called by
+; Effect_RestoreTargetState (C1:8202).
+Stub_Combat_NoOp:
+    jmp Combat_NoOpEntry
 
 ; -> C0:381E -> Stats_Recalculate.
 Stub_Stats_Recalculate:
@@ -119,9 +120,9 @@ Stub_Stats_RecalculateMonster:
 Stub_Stats_InitActor:
     jmp Stats_InitActorEntry
 
-; -> C0:382A -> Combat_NoOp (a bare RTL); left automatic.
-sub_C00042:
-    jmp sub_C0382A
+; -> C0:382A -> Combat_NoOp (a bare RTL); unused slot, no caller.
+Stub_Combat_NoOpB:
+    jmp Combat_NoOpEntryB
 
 ; -> C0:382D -> Combat_InitWorkArea.
 Stub_Combat_InitWorkArea:
@@ -172,9 +173,9 @@ Stub_Stats_SkillExpPercent:
 Stub_Treasure_Open:
     jmp Treasure_OpenEntry
 
-; -> C0:3851 -> Combat_NoOp (a bare RTL); left automatic.
-sub_C00069:
-    jmp sub_C03851
+; -> C0:3851 -> Combat_NoOp (a bare RTL); unused slot, no caller.
+Stub_Combat_NoOpC:
+    jmp Combat_NoOpEntryG
 
 ; -> C0:3854 -> Stats_LoadAttackRecord (Stats_LoadSpecialAttack in docs/handoff/tables.md).
 Stub_Stats_LoadAttackRecord:
@@ -192,8 +193,8 @@ Stub_Party_SaveTriggerPosition:
 ; 7E:AF28 (docs/handoff/boot.md). Entered with JML from event op_1F; does not return.
 Stub_Boot_ReloadProgram:
     jmp Jump_Boot_ReloadProgram
-
-sub_C00078:
+    ; Lone RTL after the routine's last instruction; nothing branches, jumps or points here.
+@unreachedRtl:
     rtl
     .byte $FF, $FF, $FF, $FF, $FF, $FF, $FF
 
@@ -894,9 +895,9 @@ SpriteWindow_ExpandTilePlain:
     lda #$08
 @nextRow:
     xba
-    lda f:data_D2D080,x
+    lda f:Gfx_SpriteWindowTiles,x
     sta a:.loword(uiTileStaging),y
-    lda f:data_D2D080+1,x
+    lda f:Gfx_SpriteWindowTiles+1,x
     sta a:.loword(uiTileStaging+1),y
     and a:.loword(uiTemp)
     ora a:.loword(uiTileStaging),y
@@ -932,9 +933,9 @@ SpriteWindow_ExpandTileVFlip:
     lda #$08
 @nextRow:
     xba
-    lda f:data_D2D080,x
+    lda f:Gfx_SpriteWindowTiles,x
     sta a:.loword(uiTileStaging),y
-    lda f:data_D2D080+1,x
+    lda f:Gfx_SpriteWindowTiles+1,x
     sta a:.loword(uiTileStaging+1),y
     ora a:.loword(uiTileStaging),y
     sta a:.loword(uiTileStaging+16),y
@@ -964,10 +965,10 @@ SpriteWindow_ExpandTileHFlip:
     lda #$08
 @nextRow:
     xba
-    lda f:data_D2D080,x
+    lda f:Gfx_SpriteWindowTiles,x
     jsr Ui_ReverseBits
     sta a:.loword(uiTileStaging),y
-    lda f:data_D2D080+1,x
+    lda f:Gfx_SpriteWindowTiles+1,x
     jsr Ui_ReverseBits
     sta a:.loword(uiTileStaging+1),y
     ora a:.loword(uiTileStaging),y
@@ -1005,10 +1006,10 @@ SpriteWindow_ExpandTileHVFlip:
     lda #$08
 @nextRow:
     xba
-    lda f:data_D2D080,x
+    lda f:Gfx_SpriteWindowTiles,x
     jsr Ui_ReverseBits
     sta a:.loword(uiTileStaging),y
-    lda f:data_D2D080+1,x
+    lda f:Gfx_SpriteWindowTiles+1,x
     jsr Ui_ReverseBits
     sta a:.loword(uiTileStaging+1),y
     ora a:.loword(uiTileStaging),y
@@ -1582,13 +1583,13 @@ Window_LoadTileGraphics:
     xba
     lsr a
     clc
-    adc #.loword(data_D2D080)
+    adc #.loword(Gfx_SpriteWindowTiles)
     tax
     lda #$0008
     sta a:.loword(uiScratch)
 @copyBorderTiles:
     lda #$000F
-    mvn data_D2D080,$7E0000
+    mvn Gfx_SpriteWindowTiles,$7E0000
     tya
     clc
     adc a:.loword(textRowVramStep)
@@ -1609,13 +1610,13 @@ Window_LoadTileGraphics:
     xba
     lsr a
     clc
-    adc #.loword(data_D2D480)
+    adc #.loword(Gfx_TextBlendMasks)
     tax
     lda #$0008
     sta a:.loword(uiScratch)
 @copyPatternTiles:
     lda #$000F
-    mvn data_D2D480,$7E0000
+    mvn Gfx_TextBlendMasks,$7E0000
     tya
     clc
     adc a:.loword(textRowVramStep)
@@ -2142,7 +2143,7 @@ Window_LoadPaletteColours:
     lda #$06
 @copyColour:
     xba
-    lda a:data_D2DB80,y
+    lda a:Pal_WindowColourSets,y
     sta f:bgPaletteShadow+2,x
     xba
     inx
@@ -2252,7 +2253,7 @@ Window_InitColourTable:
     tax
     rep #$20
     .a16
-    lda f:data_D2DB80+2,x
+    lda f:Pal_WindowColourSets+2,x
     sta a:.loword(windowColours),y
     plx
     sep #$20

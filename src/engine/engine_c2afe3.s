@@ -1173,26 +1173,28 @@ World_LoadMarkerGraphics:
     rtl
 
 WorldMap_RoamerPieceLists:
-    .addr .loword(data_C2B7DA)
-    .addr .loword(data_C2B7DA+5)
-    .addr .loword(data_C2B7DA+22)
-    .addr .loword(data_C2B7DA+39)
-    .addr .loword(data_C2B7DA+56)
-    .addr .loword(data_C2B7DA+97)
-    .addr .loword(data_C2B7DA+138)
-    .addr .loword(data_C2B7DA+179)
+    .addr .loword(WorldMap_RoamerPieceData)
+    .addr .loword(WorldMap_RoamerPieceData+5)
+    .addr .loword(WorldMap_RoamerPieceData+22)
+    .addr .loword(WorldMap_RoamerPieceData+39)
+    .addr .loword(WorldMap_RoamerPieceData+56)
+    .addr .loword(WorldMap_RoamerPieceData+97)
+    .addr .loword(WorldMap_RoamerPieceData+138)
+    .addr .loword(WorldMap_RoamerPieceData+179)
 
 WorldMap_RoamerBlinkLists:
-    .addr .loword(data_C2B7DA+220)
-    .addr .loword(data_C2B7DA+228)
-    .addr .loword(data_C2B7DA+236)
-    .addr .loword(data_C2B7DA+244)
+    .addr .loword(WorldMap_RoamerPieceData+220)
+    .addr .loword(WorldMap_RoamerPieceData+228)
+    .addr .loword(WorldMap_RoamerPieceData+236)
+    .addr .loword(WorldMap_RoamerPieceData+244)
 
 World_MarkerPalette:
     .word $001C, $31CA, $2907, $1CC8, $4F5C, $42B6, $3A30, $31AB
     .word $02B7, $5B35, $466F, $2DAC, $18A6, $7761, $267B
 
-data_C2B7DA:
+; Piece records of the roaming world-map sprites, addressed by WorldMap_RoamerPieceLists and
+; WorldMap_RoamerBlinkLists (WorldMap_DrawRoamingSprite).
+WorldMap_RoamerPieceData:
     .byte $01, $FC, $FC, $80
     .byte $3F, $04, $FA, $FF
     .byte $8C, $3F, $FA, $FA

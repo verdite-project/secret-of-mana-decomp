@@ -544,3 +544,5 @@ C1:D411 local   storeRowOffset
 C1:D424 local   done
 C1:D425 local   noStrike
 # --- end of local labels (loc-a2)
+C1:BC2C routine Unused_Map_TestStepBothAxes
+C1:CAE7 routine Unused_Spell_RunEffectOverMenu

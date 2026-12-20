@@ -2430,7 +2430,8 @@ Pal_Load:
     pld
     rts
 
-data_7EBCE9:
+; 16 colours (colour 1 white, the rest black), uploaded by the unreferenced Pal_UploadFixed.
+Pal_FixedColours:
     .word $0000, $7FFF, $0000, $0000, $0000, $0000, $0000, $0000
     .word $0000, $0000, $0000, $0000, $0000, $0000, $0000, $0000
 
@@ -2692,7 +2693,8 @@ Pal_RestoreCopy:
     pld
     rts
 
-data_7EBE5A:
+; One byte $07 after the palette helpers; no reader.
+Unused_PalTrailingByte:
     .byte $07
 
 ; Picture output set-up: BG1 tile area of $180 8bpp tiles, a tilemap (7F:02D4) whose 12

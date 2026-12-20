@@ -473,9 +473,8 @@ Aegagropilon_SwallowTarget:
     .a16
 @done:
     rts
-
-; Lone RTS between two routines; nothing references it (likely an emptied hook).
-sub_C252EF:
+    ; Lone RTS after the routine's last return; nothing branches, jumps or points here.
+@unreachedRts:
     rts
 
 ; Marks a hit on the target (BossObject::targetSlot): its bit in the target's pendingHits and self's

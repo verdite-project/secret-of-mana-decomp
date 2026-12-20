@@ -1241,8 +1241,8 @@ Menu_ApplyItemResult:
     jsr Menu_StartItemEffect
     plx
     rts
-
-sub_C1DC37:
+    ; Lone RTS after the routine's last return; nothing branches, jumps or points here.
+@unreachedRts:
     rts
 
 ; Menu result kind 1 (spell chosen): unless menuResultId bit 7 is set, the character in its bits
@@ -2201,8 +2201,8 @@ Hud_DrawFrame:
     rts
 
 ; No caller found (tier 2): runs Hud_ClearTilemap once for each present character that no controller
-; drives (X = actor, which Hud_ClearTilemap ignores). Left automatic: purpose unclear.
-sub_C1E2BC:
+; drives (X = actor, which Hud_ClearTilemap ignores).
+Unused_Hud_ClearForAiAllies:
     sep #$20
     .a8
     rep #$10

@@ -400,9 +400,8 @@ MechRider_ChooseAttackThird:
     lda f:ScriptedObj_ConstPool+1313
     clc
     rts
-
-; Lone RTS; nothing references it.
-sub_C27271:
+    ; Lone RTS after the routine's last return; nothing branches, jumps or points here.
+@unreachedRts:
     rts
 
 ; Mech Rider OnDeath hook: nothing.

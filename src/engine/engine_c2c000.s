@@ -2320,9 +2320,9 @@ Field_UploadMarkerTiles:
     bcs @flashTiles
     ldy #$40B8
     sty a:VMADDL
-    ldy #.loword(data_D27F00+240)
+    ldy #.loword(Gfx_Bg3Tiles+240)
     sty a:A1TL7
-    lda #^(data_D27F00+240)
+    lda #^(Gfx_Bg3Tiles+240)
     sta a:A1B7
     ldy #$0010
     sty a:DASL7
@@ -2330,7 +2330,7 @@ Field_UploadMarkerTiles:
     sta a:MDMAEN
     ldy #$4140
     sty a:VMADDL
-    ldy #.loword(data_D27F00+512)
+    ldy #.loword(Gfx_Bg3Tiles+512)
     sty a:A1TL7
     ldy #$0010
     sty a:DASL7

@@ -1,12 +1,12 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
-C0:09CE .loword(data_D2D080)  # mvn source of C0:09DB
-C0:09DB data_D2D080,$7E0000  # mvn bank of C0:09DB
-C0:09FE .loword(data_D2D480)  # mvn source of C0:0A0B
-C0:0A0B data_D2D480,$7E0000  # mvn bank of C0:0A0B
+C0:09CE .loword(Gfx_SpriteWindowTiles)  # mvn source of C0:09DB
+C0:09DB Gfx_SpriteWindowTiles,$7E0000  # mvn bank of C0:09DB
+C0:09FE .loword(Gfx_TextBlendMasks)  # mvn source of C0:0A0B
+C0:0A0B Gfx_TextBlendMasks,$7E0000  # mvn bank of C0:0A0B
 C0:1926 EventScripts_High  # banktable runtime reads CA:0808-CA:0A34, inside the object at CA:0000
-C0:1FA6 .loword(data_C7FC00)  # ptrarg $A194 of the call at C0:1FAE
-C0:1FB7 .loword(data_C7FBE0)  # ptrarg $A194 of the call at C0:1FC3
+C0:1FA6 .loword(Gfx_MenuBgTiles)  # ptrarg $A194 of the call at C0:1FAE
+C0:1FB7 .loword(Pal_Menu)  # ptrarg $A194 of the call at C0:1FC3
 C0:2630 .loword(Menu_Layouts+733)  # xptr Y holds the address, used as the index of C0:272B
 C0:2648 .loword(Menu_Layouts+537)  # xptr Y holds the address, used as the index of C0:272B
 C0:2664 .loword(Menu_Layouts+635)  # xptr Y holds the address, used as the index of C0:272B

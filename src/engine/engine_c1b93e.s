@@ -502,7 +502,7 @@ Map_TestDiagonalStep:
     rts
 
 ; Not referenced: tests a horizontal then a vertical step (carry set = blocked).
-sub_C1BC2C:
+Unused_Map_TestStepBothAxes:
     sec
     jsr Map_TestHorizontalStep
     bcs @done

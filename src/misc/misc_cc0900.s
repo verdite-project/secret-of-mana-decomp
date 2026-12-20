@@ -8,7 +8,7 @@
 
 .export Credits_Update, Credits_LoadFont, Credits_ClearScreen, Credits_PrintLine, Credits_CharColumn
 .export Credits_CharSkip, Credits_CharEndBlock, Credits_CharEndRow, Credits_CharGlyph
-.export Credits_ScrollLine, Credits_ScrollOut, Credits_Finish, sub_CC0AA1
+.export Credits_ScrollLine, Credits_ScrollOut, Credits_Finish, Credits_LoadTiles
 
 ; Staff-roll frame update, called by Dialogue_Update every frame while the roll runs: sets
 ; DB = $7E, dialogueCode = $7D (keeps the text engine busy), dialogueDmaFlags = 1, and runs
@@ -29,7 +29,7 @@ Credits_Update:
     lda a:.loword(creditsStep)
     asl a
     tax
-    jsr (.loword(data_CC0B61),x)
+    jsr (.loword(Credits_StepHandlers),x)
     plb
     rtl
 
@@ -40,9 +40,9 @@ Credits_LoadFont:
     .a8
     lda #$7E
     xba
-    lda #^data_C7C1C0
+    lda #^TitleFont_Lz
     .i16
-    ldx #.loword(data_C7C1C0)
+    ldx #.loword(TitleFont_Lz)
     ldy #$9400
     jsl Lz_DecompressFar
     rep #$20
@@ -93,7 +93,7 @@ Credits_ClearScreen:
     lda #$06
 @colourLoop:
     xba
-    lda f:data_CC0B5B,x
+    lda f:Credits_Colours,x
     sta a:bgPaletteShadow+2,y
     inx
     iny
@@ -124,7 +124,7 @@ Credits_PrintLine:
 @callHandler:
     asl a
     tax
-    jsr (.loword(data_CC0B6F),x)
+    jsr (.loword(Credits_CharHandlers),x)
     bcc @charLoop
     sty a:.loword(uiScratch)
     lda #$03
@@ -280,10 +280,10 @@ Credits_Finish:
     .a8
     rts
 
-; Step 6 (no code in this module sets it): calls C1:0030, resets creditsStep, builds 4 x
-; (32 bytes from DC:FF80 + 32 zero bytes) at 7E:9400 and queues it, skips 2 bytes of the
-; text stream and clears dialogueCode. Purpose not settled, left automatic.
-sub_CC0AA1:
+; Step 6 (no code in this module sets it): calls Fx_InitFieldEffectFar, resets creditsStep, builds 4 x
+; (32 bytes of Gfx_CreditsTiles + 32 zero bytes) at creditsTilemap (7E:9400) and queues the upload
+; (dialogueRequests bit 2), skips 2 bytes of the text stream and clears dialogueCode.
+Credits_LoadTiles:
     jsl Fx_InitFieldEffectFar
     stz a:.loword(creditsStep)
     .i16
@@ -296,7 +296,7 @@ sub_CC0AA1:
     lda #$20
 @copyLoop:
     xba
-    lda f:data_DCFF80,x
+    lda f:Gfx_CreditsTiles,x
     sta a:.loword(creditsTilemap),y
     inx
     iny

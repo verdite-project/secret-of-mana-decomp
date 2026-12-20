@@ -13,8 +13,7 @@
 ; Called with jsl; preserves all registers.
 Sound_Init:
     jmp Sound_InitBody
-
-sub_C30003:
+@vectorPadding:
     nop                                 ; filler between the two entry vectors
 
 ; Runs the host command in soundCommand with operands soundOperands..+2.
@@ -940,8 +939,8 @@ Sound_SendCommand:
     sta a:APUIO0
     jmp Sound_Exit
 
-; Unreferenced: computes an offset from $1E15 and $1EFA. No caller in the ROM.
-sub_C305DF:
+; Unreferenced: soundSrcPtr+1 += (soundSrcPtr+1 & $FF80) - soundPtrBias; keeps A and P. No caller in the ROM.
+Unused_Sound_RebaseSrcPtr:
     php
     rep #$20
     .a16
