@@ -72,3 +72,76 @@ C1:38EA  $01  2  height                     # Actor::height of the slot
 C1:392B  $01  1  spritesLeft                # A low byte at entry
 C1:392B  $02  1  palette                    # A high byte at entry
 C1:395B  $01  1  spritesLeft                # A low byte at entry
+C1:3AC5  $01  2  slotsLeft
+C1:3AC5  $03  2  spellEffect                # X at entry
+C1:3AC5  $05  2  effectSlot
+C1:3B3C  $01  2  framesLeft                 # from frameLimit (0 = 65536)
+C1:3B3C  $03  2  spellEffect
+C1:3B3C  $05  2  effectSlot
+C1:3B3C  $07  2  slotsLeft
+C1:3B3C  $09  2  allFinished                # low byte $FF until a step handler returns $FF
+C1:3C04  $01  1  blocksLeft                 # blocks left to scan, then to mark
+C1:3C04  $02  2  runLength                  # A low byte at entry; high byte cleared for the word add
+C1:3C04  $04  2  runStart                   # block index of the run
+C1:3C04  $06  1  freeNeeded                 # free blocks still needed for the run
+C1:3C04  $07  1  owner                      # written to fxHeapOwners (always 1)
+C1:3CB8  $01  1  blockIndex
+C1:3CB8  $02  2  address                    # X at entry
+C1:3CB8  $04  1  runLength
+C1:3CB8  $06  1  blocksLeft
+C1:3D48  $01  1  fillByte                   # A low byte at entry
+C1:3D48  $02  2  address
+C1:3D48  $04  2  size                       # X at entry
+C1:3D8F  $01  2  itemsLeft                  # sprites left (byte), then groups left (word)
+C1:3D8F  $03  1  groupPriority              # A high byte at entry
+C1:3E9C  $01  1  oamIndex
+C1:3E9C  $02  1  shiftCount                 # oamIndex & 3, plus 1: 2-bit shifts to the entry's pair in the high table
+C1:3E9C  $03  1  highBitsMask               # the entry's two bits, then inverted to keep the others
+C1:3FD0  $01  1  priority                   # A low byte at entry
+C1:402F  $01  1  spritesLeft                # the group's 4 sprites
+C1:402F  $02  1  priority                   # A low byte at entry
+C1:40E5  $01  1  spritesLeft                # the group's 4 sprites
+C1:41F8  $01  2  palette                    # X at entry: the slot
+C1:4240  $01  2  palette                    # X at entry: the slot
+C1:4297-C1:42CA  $01  1  colourSpec     # A low byte at entry: first colour (bits 4-7), count - 1 (bits 0-3)
+C1:42CA-C1:42E6  $01  2  coloursLeft
+C1:4297  $03  3  source                     # Y at entry, bank from A high byte
+C1:4297  $06  2  palette                    # X at entry: the slot
+C1:42E6  $01  2  palette                    # X at entry: the slot
+C1:42E6-C1:431E  $03  2  firstOffset    # first colour, doubled to a byte offset
+C1:431E-C1:433E  $03  2  savedColour    # colour first, written back at last
+C1:42E6-C1:4315  $05  2  firstLast      # A at entry: first (low byte), last (high byte)
+C1:4315-C1:433E  $05  2  coloursLeft    # last - first
+C1:433E  $01  2  palette                    # X at entry: the slot
+C1:433E-C1:436F  $03  2  firstColour
+C1:436F-C1:4398  $03  2  coloursLeft    # last - first
+C1:433E-C1:4366  $05  2  firstLast      # A at entry: first (low byte), last (high byte)
+C1:4366-C1:437B  $05  2  lastOffset     # last colour, doubled to a byte offset
+C1:437B-C1:4398  $05  2  savedColour    # colour last, written back at first
+C1:445D  $01  1  pairsLeft
+C1:445D  $02  3  tableEntry                 # long pointer into Fx_RegisterInitTable
+C1:453C  $01  3  registerBase               # long pointer $00:2100 (bank written with a word store of 0)
+C1:45E0  $01  2  shadows                    # fxRegShadows
+C1:46C3  $01  2  limit                      # A low byte at entry (0 = 256)
+C1:46C3  $03  2  mask                       # next power of two above the limit, minus 1
+C1:4761  $01  2  wordsLeft
+C1:479D  $01  3  destination                # copied from argDestination
+C1:479D  $04  3  source                     # copied from argSource
+C1:479D  $0C  3  argDestination             # stack argument (pushed last)
+C1:479D  $0F  3  argSource                  # stack argument
+C1:479D  $12  2  argCount                   # stack argument (pushed first)
+C1:48D9  $01  2  negative                   # $FFFF for angles $81-$FF: shifted into the carry at the end
+C1:493A  $01  1  sineSign                   # sine high byte: $FF negative
+C1:493A  $02  1  value                      # A high byte at entry
+C1:4993  $01  1  cosineSign                 # cosine high byte: $FF negative
+C1:4993  $02  1  value                      # A high byte at entry
+C1:49EC  $01  1  angle                      # A low byte at entry
+C1:49EC  $02  1  productSign                # $FF when value and sine differ in sign
+C1:49EC  $04  2  magnitude                  # |X| at entry
+C1:49EC  $06  3  lowProduct                 # sine * low byte of magnitude, signed; +2 = its sign extension
+C1:49EC  $09  1  sineFraction               # sine low byte
+C1:4AA8  $01  1  angle                      # A low byte at entry
+C1:4AA8  $02  1  productSign                # $FF when value and cosine differ in sign
+C1:4AA8  $04  2  magnitude                  # |X| at entry
+C1:4AA8  $06  3  lowProduct                 # cosine * low byte of magnitude, signed; +2 = its sign extension
+C1:4AA8  $09  1  cosineFraction             # cosine low byte
