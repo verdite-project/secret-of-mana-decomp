@@ -425,9 +425,9 @@ Ai_SkipBranchOperand:
     .a8
     lda f:Ai_Scripts,x
     bit #$80
-    bne @loc_C10206
+    bne @oneByte
     inx
-@loc_C10206:
+@oneByte:
     inx
     rep #$20
     .a16
@@ -659,10 +659,10 @@ Ai_OpReturn:
     lda ($01),y
     sta a:Actor::aiScriptPos,y
     lda #$FFFF
-    bra @loc_C10325
+    bra @return
 @underflow:
     jsr Ai_OpEnd
-@loc_C10325:
+@return:
     sep #$20
     .a8
     sta $02,s
@@ -723,12 +723,12 @@ Ai_GetDistanceClass:
     lda a:Actor::screenX,x
     sec
     sbc a:Actor::screenX,y
-    beq @loc_C1036E
-    bcs @loc_C10372
-@loc_C1036E:
+    beq @negateDx
+    bcs @testDxRange
+@negateDx:
     eor #$FFFF
     inc a
-@loc_C10372:
+@testDxRange:
     bit #$FF00
     bne @within64
     sta z:$01
@@ -748,12 +748,12 @@ Ai_GetDistanceClass:
     jsr Ai_GetOtherY
     sec
     sbc z:$01
-    beq @loc_C1039B
-    bcs @loc_C1039F
-@loc_C1039B:
+    beq @negateDy
+    bcs @testDyRange
+@negateDy:
     eor #$FFFF
     inc a
-@loc_C1039F:
+@testDyRange:
     bit #$FF00
     bne @within64
     sta z:$01
@@ -770,21 +770,21 @@ Ai_GetDistanceClass:
     clc
     adc z:$03
     cmp #96*96
-    beq @loc_C103C1
+    beq @test64
     bcs @far
-@loc_C103C1:
+@test64:
     cmp #64*64
-    beq @loc_C103C8
+    beq @test48
     bcs @within96
-@loc_C103C8:
+@test48:
     cmp #48*48
-    beq @loc_C103CF
+    beq @test32
     bcs @within64
-@loc_C103CF:
+@test32:
     cmp #32*32
-    beq @loc_C103D6
+    beq @test16
     bcs @within48
-@loc_C103D6:
+@test16:
     cmp #16*16
     beq @within16
     bcs @within32
@@ -837,16 +837,16 @@ Ai_GetDirection:
     lda a:Actor::screenX,x
     sec
     sbc a:Actor::screenX,y
-    bcs @loc_C10425
+    bcs @clampDx
     eor #$FFFF
     inc a
     pha
     lda #$0003
     sta z:$0B
     pla
-@loc_C10425:
+@clampDx:
     bit #$FF00
-    beq @loc_C1043A
+    beq @storeDx
     ora #$FF00
     eor #$FFFF
     inc a
@@ -855,14 +855,14 @@ Ai_GetDirection:
     eor #$0003
     sta z:$0B
     pla
-@loc_C1043A:
+@storeDx:
     sta z:$01
     jsr Ai_GetSelfY
     sta z:$0D
     jsr Ai_GetOtherY
     sec
     sbc z:$0D
-    bcs @loc_C10456
+    bcs @clampDy
     eor #$FFFF
     inc a
     pha
@@ -870,9 +870,9 @@ Ai_GetDirection:
     ora #$000C
     sta z:$0B
     pla
-@loc_C10456:
+@clampDy:
     bit #$FF00
-    beq @loc_C1046B
+    beq @compareAxes
     ora #$FF00
     eor #$FFFF
     inc a
@@ -881,11 +881,11 @@ Ai_GetDirection:
     eor #$000C
     sta z:$0B
     pla
-@loc_C1046B:
+@compareAxes:
     cmp z:$01
-    beq @loc_C10471
+    beq @verticalMajor
     bcs @horizontalMajor
-@loc_C10471:
+@verticalMajor:
     sta z:$05
     lda z:$01
     sta z:$03
@@ -994,22 +994,22 @@ Ai_FacingToDirection:
     sep #$20
     .a8
     lda a:Actor::facing,y
-    beq @loc_C10519
+    beq @facingUp
     cmp #$01
-    beq @loc_C1051D
+    beq @facingDown
     cmp #$02
-    beq @loc_C10521
+    beq @facingRight
     lda #AI_DIR_LEFT
-    bra @loc_C10523
-@loc_C10519:
+    bra @return
+@facingUp:
     lda #AI_DIR_UP
-    bra @loc_C10523
-@loc_C1051D:
+    bra @return
+@facingDown:
     lda #AI_DIR_DOWN
-    bra @loc_C10523
-@loc_C10521:
+    bra @return
+@facingRight:
     lda #AI_DIR_RIGHT
-@loc_C10523:
+@return:
     plp
     pld
     rts
@@ -1080,12 +1080,12 @@ Ai_IsValidOther:
 ; AI_TYPE_FIRST_CHARACTER (a monster); carry set otherwise. Unlike Ai_IsValidMonster it skips the Ai_IsValidOther tests.
 Ai_IsActiveMonster:
     jsr Ai_IsActiveOnScreen
-    bne @loc_C10589
+    bne @notActive
     lda a:Actor::typeId,x
     .a8
     cmp #AI_TYPE_FIRST_CHARACTER
     rts
-@loc_C10589:
+@notActive:
     sec
     rts
 
@@ -1093,12 +1093,12 @@ Ai_IsActiveMonster:
 ; Returns carry clear when it is a valid monster, set otherwise.
 Ai_IsValidMonster:
     jsr Ai_IsValidOther
-    bne @loc_C10596
+    bne @invalid
     lda a:Actor::typeId,x
     .a8
     cmp #AI_TYPE_FIRST_CHARACTER
     rts
-@loc_C10596:
+@invalid:
     sec
     rts
 
@@ -1106,12 +1106,12 @@ Ai_IsValidMonster:
 ; the record in X. Returns carry set when valid, clear otherwise.
 Ai_IsValidSpecial:
     jsr Ai_IsValidOther
-    bne @loc_C105A3
+    bne @invalid
     lda a:Actor::typeId,x
     .a8
     cmp #$83
     rts
-@loc_C105A3:
+@invalid:
     clc
     rts
 
@@ -2642,10 +2642,10 @@ Ai_FindMonsterDistLt20:
     bcs @nextRecord
     jsr Ai_GetDistanceClass
     cmp #$20
-    bmi @loc_C10D03
+    bmi @testOverflow
     bvs @found
     bra @nextRecord
-@loc_C10D03:
+@testOverflow:
     bvc @found
 @nextRecord:
     clc
@@ -2675,10 +2675,10 @@ Ai_OpJnfindSetTargetAMonsterDistLt20:
     jsr Ai_FindMonsterDistLt20
     .a8
     cmp #$FF
-    bne @loc_C10D2C
+    bne @found
     jsr Ai_TakeBranchAt1
     bra @return
-@loc_C10D2C:
+@found:
     sta a:Actor::aiTargetA,y
     jsr Ai_SkipBranchAt1
 @return:

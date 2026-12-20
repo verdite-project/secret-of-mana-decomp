@@ -27,11 +27,11 @@ TropicalloShot_Chase:
     ldx z:<setupCurObject
     .a16
     cmp #$0020
-    bcs @loc_C25002
+    bcs @chase
     lda a:SetupObject::z,x
     cmp #$0040
-    bcc @loc_C25021
-@loc_C25002:
+    bcc @land
+@chase:
     lda a:SetupObject::linkedSlot,x
     jsr SetupObj_GetDirection8ToTarget
     ldx z:<setupCurObject
@@ -45,7 +45,7 @@ TropicalloShot_Chase:
     jsr SetupObj_AccelerateInDirection
     clc
     rts
-@loc_C25021:
+@land:
     inc a:SetupObject::state,x
     stz a:SetupObject::shadowSize,x
     stz a:SetupObject::actionHandler,x
@@ -67,15 +67,15 @@ TropicalloShot_Chase:
 TropicalloShot_Burst:
     ldx z:<setupCurObject
     lda a:SetupObject::params+2,x
-    bne @loc_C25053
+    bne @waitBurst
     jsr SetupObj_RegisterHitForParent
-    bcc @loc_C25053
+    bcc @waitBurst
     .a16
     lda #$0001
     sta a:SetupObject::params+2,x
-@loc_C25053:
+@waitBurst:
     lda a:SetupObject::animDelay,x
-    bne @loc_C2507B
+    bne @done
     lda a:SetupObject::params,x
     tax
     lda a:SetupObject::spawnParam,x
@@ -93,7 +93,7 @@ TropicalloShot_Burst:
     sta a:SetupObject::params+8,x
     sec
     rts
-@loc_C2507B:
+@done:
     clc
     rts
 
@@ -107,7 +107,7 @@ TropicalloShot_Bounce:
     sta a:SetupObject::zSub,x
     lda a:SetupObject::z,x
     adc a:SetupObject::zSpeed,x
-    bpl @loc_C250A7
+    bpl @storeZ
     .a16
     lda #$001C
     .i16
@@ -119,7 +119,7 @@ TropicalloShot_Bounce:
     inc a
     sta a:SetupObject::zSpeed,x
     lda #$0000
-@loc_C250A7:
+@storeZ:
     sta a:SetupObject::z,x
     lda z:<setupZero
     jsr SetupObj_StepWithSlide
@@ -176,11 +176,11 @@ TropicalloBlink_ShowFirst:
     lda a:SetupObject::state,x
     .a16
     cmp #$0004
-    bcs @loc_C2511D
+    bcs @free
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
     cmp #$000C
-    bne @loc_C2511B
+    bne @done
     lda a:SetupObject::params,x
     tax
     lda #$0008
@@ -190,10 +190,10 @@ TropicalloBlink_ShowFirst:
     ldx z:<setupCurObject
     inc a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
-@loc_C2511B:
+@done:
     clc
     rts
-@loc_C2511D:
+@free:
     sec
     rts
 
@@ -205,11 +205,11 @@ TropicalloBlink_ShowSecond:
     lda a:SetupObject::state,x
     .a16
     cmp #$0004
-    bcs @loc_C2514E
+    bcs @free
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
     cmp #$000C
-    bne @loc_C2514C
+    bne @done
     lda a:SetupObject::params+2,x
     tax
     lda #$0008
@@ -219,10 +219,10 @@ TropicalloBlink_ShowSecond:
     ldx z:<setupCurObject
     dec a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
-@loc_C2514C:
+@done:
     clc
     rts
-@loc_C2514E:
+@free:
     sec
     rts
 
@@ -277,16 +277,16 @@ Aegagropilon_IdleListMode0:
     lda a:BossObject::mode,x
     .a16
     bit #$8000
-    beq @loc_C251B1
+    beq @rollChance
     lda #.loword(ScriptedObj_Data_b+1201)
     rts
-@loc_C251B1:
+@rollChance:
     lda #$0002
     jsr SetupRng_Range
-    bne @loc_C251BD
+    bne @walkList
     lda #.loword(ScriptedObj_Data_b+1201)
     rts
-@loc_C251BD:
+@walkList:
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
@@ -323,34 +323,34 @@ Aegagropilon_AttackMode0:
     lda a:BossObject::mode,x
     .a16
     bit #$8000
-    beq @loc_C251FF
+    beq @notLanding
     lda a:BossObject::targetDir,x
     cmp #$0001
-    bne @loc_C251FF
+    bne @notLanding
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistance16
     cmp #$0002
-    bcs @loc_C251FF
+    bcs @notLanding
     lda #.loword(ScriptedObj_Data_b+1221)
     clc
     rts
-@loc_C251FF:
+@notLanding:
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetDirection8ToTarget
     cmp #$0004
-    bcc @loc_C2520F
+    bcc @notBelow
     lda #.loword(ScriptedObj_Data_b+1207)
     clc
     rts
-@loc_C2520F:
+@notBelow:
     ldx z:<setupCurObject
     lda a:Actor::combatFlags,x
     bit #$0040
-    bne @loc_C2521E
+    bne @hasCombatBit6
     lda #.loword(ScriptedObj_Data_b+1205)
     clc
     rts
-@loc_C2521E:
+@hasCombatBit6:
     lda a:BossObject::targetSlot,x
     xba
     asl a
@@ -358,7 +358,7 @@ Aegagropilon_AttackMode0:
     adc #$E000
     tay
     lda a:Actor::status,y
-    bne @loc_C2523B
+    bne @targetHasStatus
     lda #$0001
     jsr SetupRng_Range
     asl a
@@ -366,7 +366,7 @@ Aegagropilon_AttackMode0:
     lda f:ScriptedObj_Data_b+1673,x
     clc
     rts
-@loc_C2523B:
+@targetHasStatus:
     lda #$0001
     jsr SetupRng_Range
     asl a
@@ -382,10 +382,10 @@ Aegagropilon_AttackMode1:
     lda a:BossObject::mode,x
     .a16
     bit #$8000
-    beq @loc_C25256
+    beq @firstTime
     lda #.loword(ScriptedObj_Data_b+1216)
     rts
-@loc_C25256:
+@firstTime:
     ora #$8000
     sta a:BossObject::mode,x
     lda #$0003
@@ -420,12 +420,12 @@ Aegagropilon_MoveWithGravity:
     lda a:SetupObject::zSpeed,x
     adc a:SetupObject::z,x
     sta a:SetupObject::z,x
-    bpl @loc_C25299
+    bpl @addGravity
     stz a:SetupObject::zSub,x
     stz a:SetupObject::z,x
     stz a:SetupObject::zSpeedSub,x
     stz a:SetupObject::zSpeed,x
-@loc_C25299:
+@addGravity:
     lda a:SetupObject::zSpeedSub,x
     clc
     adc a:setupGravity
@@ -453,13 +453,13 @@ Aegagropilon_SwallowTarget:
     lda a:SetupObject::mapY,x
     sta a:Actor::yPos,y
     lda a:Actor::status,y
-    bne @loc_C252EE
+    bne @done
     sep #$20
     .a8
     lda a:Actor::effectState,y
-    bne @loc_C252EC
+    bne @restoreM
     lda a:Actor::displayFlags,y
-    bne @loc_C252EC
+    bne @restoreM
     lda a:Actor::reaction,y
     lda #$24
     sta a:Actor::reaction,y
@@ -468,10 +468,10 @@ Aegagropilon_SwallowTarget:
     sta a:Actor::status,y
     lda #$20
     sta a:Actor::flinchTimer,y
-@loc_C252EC:
+@restoreM:
     rep #$20
     .a16
-@loc_C252EE:
+@done:
     rts
 
 ; Lone RTS between two routines; nothing references it (likely an emptied hook).
@@ -528,12 +528,12 @@ Aegagropilon_ReleaseTarget:
     sep #$20
     .a8
     lda a:Actor::effectState,y
-    bne @loc_C25344
+    bne @setFlinch
     lda a:Actor::status,x
-    bmi @loc_C25344
+    bmi @setFlinch
     lda #$0E
     sta a:Actor::reaction,y
-@loc_C25344:
+@setFlinch:
     lda #$01
     sta a:Actor::flinchTimer,y
     lda #$7F
@@ -583,11 +583,11 @@ AegagropilonPart_Run:
     lda a:SetupObject::state,y
     .a16
     cmp #$0006
-    bcs @loc_C2539D
+    bcs @free
     jsr AegagropilonPart_MatchParentAction
     clc
     rts
-@loc_C2539D:
+@free:
     sec
     rts
 
@@ -611,28 +611,28 @@ AegagropilonPart_FollowParent:
 ; for part 1; only when it changed (params+4). Y = parent.
 AegagropilonPart_MatchParentAction:
     lda a:SetupObject::params+2,x
-    bne @loc_C253DA
+    bne @part1
     lda a:BossObject::currentAction,y
     asl a
     tax
     lda f:ScriptedObj_ConstPool+490,x
     ldx z:<setupCurObject
     cmp a:SetupObject::params+4,x
-    beq @loc_C253F0
+    beq @done
     sta a:SetupObject::params+4,x
     jsr SetupObj_SetAnimation
-    bra @loc_C253F0
-@loc_C253DA:
+    bra @done
+@part1:
     lda a:BossObject::currentAction,y
     asl a
     tax
     lda f:ScriptedObj_ConstPool+540,x
     ldx z:<setupCurObject
     cmp a:SetupObject::params+4,x
-    beq @loc_C253F0
+    beq @done
     sta a:SetupObject::params+4,x
     jsr SetupObj_SetAnimation
-@loc_C253F0:
+@done:
     rts
 
 ; Spikey Tiger / Blue Spike Init hook (record 12; types $5B spawnParam 0, $6B spawnParam 1): frame
@@ -648,8 +648,8 @@ SpikeyTiger_Init:
     lda #$0005
     sta a:SetupObject::shadowSize,x
     lda a:SetupObject::spawnParam,x
-    beq @loc_C2540B
-@loc_C2540B:
+    beq @done
+@done:
     rts
 
 ; Spikey Tiger ChooseIdleList hook: targets the nearest character (4 directions); list for targetDir
@@ -660,13 +660,13 @@ SpikeyTiger_ChooseIdleList:
     jsr SetupObj_GetTargetDistance16
     .a16
     cmp #$0003
-    bcs @loc_C25424
+    bcs @farList
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+590,x
     rts
-@loc_C25424:
+@farList:
     lda a:BossObject::targetDir,x
     asl a
     tax
@@ -695,11 +695,11 @@ SpikeyTiger_AttackRoutines:
 SpikeyTiger_ChooseAttackTiger:
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
-    bne @loc_C25497
+    bne @airborne
     .a16
     lda #$0003
     jsr SetupRng_Range
-    bne @loc_C25465
+    bne @notRandomAttack
     ldx z:<setupCurObject
     lda a:SetupObject::hitReaction,x
     and #$FF0F
@@ -711,24 +711,24 @@ SpikeyTiger_ChooseAttackTiger:
     lda f:ScriptedObj_ConstPool+610,x
     clc
     rts
-@loc_C25465:
+@notRandomAttack:
     ldx z:<setupCurObject
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistance16
     cmp #$0003
-    bcs @loc_C25489
+    bcs @otherList
     ldx z:<setupCurObject
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetDirection8ToTarget
     cmp #$0003
-    bcc @loc_C25484
+    bcc @inFront
     cmp #$0007
-    bcc @loc_C25489
-@loc_C25484:
+    bcc @otherList
+@inFront:
     lda #.loword(ScriptedObj_Data_b+1749)
     clc
     rts
-@loc_C25489:
+@otherList:
     lda #$0001
     jsr SetupRng_Range
     asl a
@@ -736,14 +736,14 @@ SpikeyTiger_ChooseAttackTiger:
     lda f:ScriptedObj_ConstPool+606,x
     clc
     rts
-@loc_C25497:
+@airborne:
     lda #$0002
     jsr SetupRng_Range
-    beq @loc_C254B7
+    beq @fallbackList
     ldx z:<setupCurObject
     lda a:SetupObject::hitReaction,x
     bit #$0060
-    bne @loc_C254B7
+    bne @fallbackList
     lda #$0002
     jsr SetupRng_Range
     asl a
@@ -751,7 +751,7 @@ SpikeyTiger_ChooseAttackTiger:
     lda f:ScriptedObj_ConstPool+614,x
     clc
     rts
-@loc_C254B7:
+@fallbackList:
     ldx z:<setupCurObject
     lda a:SetupObject::hitReaction,x
     and #$FF0F
@@ -766,24 +766,24 @@ SpikeyTiger_ChooseAttackTiger:
 SpikeyTiger_ChooseAttackBlueSpike:
     ldx z:<setupCurObject
     lda a:SetupObject::params+14,x
-    bne @loc_C254E3
+    bne @notLowHp
     jsr SetupObj_GetDamageLevel
     ldx z:<setupCurObject
     .a16
     cmp #$0003
-    bcc @loc_C254E3
+    bcc @notLowHp
     lda #$0001
     sta a:SetupObject::params+14,x
     lda #.loword(ScriptedObj_Data_b+1767)
     clc
     rts
-@loc_C254E3:
+@notLowHp:
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
-    bne @loc_C2553D
+    bne @airborne
     lda #$0003
     jsr SetupRng_Range
-    bne @loc_C2550B
+    bne @notRandomAttack
     ldx z:<setupCurObject
     lda a:SetupObject::hitReaction,x
     and #$FF0F
@@ -795,24 +795,24 @@ SpikeyTiger_ChooseAttackBlueSpike:
     lda f:ScriptedObj_ConstPool+624,x
     clc
     rts
-@loc_C2550B:
+@notRandomAttack:
     ldx z:<setupCurObject
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistance16
     cmp #$0003
-    bcs @loc_C2552F
+    bcs @otherList
     ldx z:<setupCurObject
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetDirection8ToTarget
     cmp #$0003
-    bcc @loc_C2552A
+    bcc @inFront
     cmp #$0007
-    bcc @loc_C2552F
-@loc_C2552A:
+    bcc @otherList
+@inFront:
     lda #.loword(ScriptedObj_Data_b+1749)
     clc
     rts
-@loc_C2552F:
+@otherList:
     lda #$0001
     jsr SetupRng_Range
     asl a
@@ -820,14 +820,14 @@ SpikeyTiger_ChooseAttackBlueSpike:
     lda f:ScriptedObj_ConstPool+620,x
     clc
     rts
-@loc_C2553D:
+@airborne:
     lda #$0002
     jsr SetupRng_Range
-    beq @loc_C2555D
+    beq @fallbackList
     ldx z:<setupCurObject
     lda a:SetupObject::hitReaction,x
     bit #$0060
-    bne @loc_C2555D
+    bne @fallbackList
     lda #$0002
     jsr SetupRng_Range
     asl a
@@ -835,7 +835,7 @@ SpikeyTiger_ChooseAttackBlueSpike:
     lda f:ScriptedObj_ConstPool+628,x
     clc
     rts
-@loc_C2555D:
+@fallbackList:
     ldx z:<setupCurObject
     lda a:SetupObject::hitReaction,x
     and #$FF0F
@@ -865,9 +865,9 @@ SpikeyTiger_DeathStep:
     lda a:SetupObject::stateTimer,x
     .a16
     and #$0003
-    bne @loc_C25581
+    bne @cycle
     jsr SetupObj_SpawnAtRandomWithPalette
-@loc_C25581:
+@cycle:
     jsr SetupObj_CyclePaletteRows
     clc
     rts
@@ -900,11 +900,11 @@ SpikeyTiger_PinTarget:
     tay
     lda a:Actor::status,y
     and #$C568
-    bne @loc_C255E0
+    bne @done
     sep #$20
     .a8
     lda a:Actor::effectState,y
-    bne @loc_C255E0
+    bne @done
     lda #$07
     sta a:Actor::reaction,y
     lda #$01
@@ -921,7 +921,7 @@ SpikeyTiger_PinTarget:
     lda a:SetupObject::mapY,x
     inc a
     sta a:Actor::yPos,y
-@loc_C255E0:
+@done:
     rep #$20
     rts
 
@@ -941,10 +941,10 @@ SpikeyTiger_ReleaseTarget:
     sep #$20
     .a8
     lda a:Actor::effectState,y
-    bne @loc_C25603
+    bne @setFlinch
     lda #$0E
     sta a:Actor::reaction,y
-@loc_C25603:
+@setFlinch:
     lda #$01
     sta a:Actor::flinchTimer,y
     rep #$20
@@ -967,10 +967,10 @@ SetupObj_MoveRebounding:
     adc a:SetupObject::xSpeed,x
     sta a:SetupObject::mapX,x
     jsr SetupObj_TestMapCollision
-    bcs @loc_C25626
+    bcs @reboundX
     jsr SetupObj_TestCharacterCollision
-    bcc @loc_C2563A
-@loc_C25626:
+    bcc @moveY
+@reboundX:
     lda a:SetupObject::mapX,x
     sec
     sbc a:SetupObject::xSpeed,x
@@ -980,16 +980,16 @@ SetupObj_MoveRebounding:
     eor #$FFFF
     inc a
     sta a:SetupObject::xSpeed,x
-@loc_C2563A:
+@moveY:
     lda a:SetupObject::mapY,x
     clc
     adc a:SetupObject::ySpeed,x
     sta a:SetupObject::mapY,x
     jsr SetupObj_TestMapCollision
-    bcs @loc_C2564E
+    bcs @reboundY
     jsr SetupObj_TestCharacterCollision
-    bcc @loc_C25662
-@loc_C2564E:
+    bcc @done
+@reboundY:
     lda a:SetupObject::mapY,x
     sec
     sbc a:SetupObject::ySpeed,x
@@ -998,7 +998,7 @@ SetupObj_MoveRebounding:
     eor #$FFFF
     inc a
     sta a:SetupObject::ySpeed,x
-@loc_C25662:
+@done:
     rts
 
 ; Action move routine: speed toward the target (BossObject::targetSlot) by its 8-way direction
@@ -1058,15 +1058,15 @@ SetupObj_LandBelowHeight32:
     sec
     .a16
     sbc #$0020
-    beq @loc_C256CE
-    bpl @loc_C256D9
-@loc_C256CE:
+    beq @landed
+    bpl @inAir
+@landed:
     stz a:SetupObject::zSub,x
     stz a:SetupObject::z,x
     stz a:SetupObject::actionHandler,x
     sec
     rts
-@loc_C256D9:
+@inAir:
     clc
     rts
 
@@ -1082,14 +1082,14 @@ Jabberwocky_Start:
     lda #$0020
     sta a:Jabberwocky::cooldown,x
     lda a:SetupObject::spawnParam,x
-    bne @loc_C256EB
-    bra @loc_C256F7
-@loc_C256EB:
+    bne @hydraPalette
+    bra @setup
+@hydraPalette:
     lda a:SetupObject::flags,x
     and #$FFFC
     ora #$0002
     sta a:SetupObject::flags,x
-@loc_C256F7:
+@setup:
     jsr Jabberwocky_SetHpThreshold
     jsr ScriptedObj_SetThinkDelay
     stz a:SetupObject::z,x
@@ -1109,7 +1109,7 @@ Jabberwocky_Start:
     sta a:SetupObject::shadowSize,x
     lda #$0001
     sta z:<(bossTemp+2)
-@loc_C2572B:
+@nextHead:
     ldx #.loword(JabberHead_Start)
     ldy #$3821
     jsr SetupObj_Allocate
@@ -1129,7 +1129,7 @@ Jabberwocky_Start:
     txa
     sta a:Jabberwocky::head0,y
     dec z:<(bossTemp+2)
-    bpl @loc_C2572B
+    bpl @nextHead
     ldx z:<setupCurObject
     lda #$0018
     jsr SetupObj_SetAnimation
@@ -1147,12 +1147,12 @@ Jabberwocky_Start:
 Jabberwocky_Update:
     jsr Jabberwocky_FaceTarget
     jsr Jabberwocky_TestHeadsBusy
-    bcs @loc_C25788
+    bcs @done
     jsr Jabberwocky_Decide
     jsr Jabberwocky_TestHeadsBusy
-    bcs @loc_C25788
+    bcs @done
     jsr Jabberwocky_CheckDamage
-@loc_C25788:
+@done:
     clc
     rts
 
@@ -1160,13 +1160,13 @@ Jabberwocky_Update:
 Jabberwocky_TestHeadsBusy:
     ldy a:Jabberwocky::head0,x
     lda a:JabberHead::command,y
-    bne @loc_C2579C
+    bne @busy
     ldy a:Jabberwocky::head1,x
     lda a:JabberHead::command,y
-    bne @loc_C2579C
+    bne @busy
     clc
     rts
-@loc_C2579C:
+@busy:
     sec
     rts
 
@@ -1181,28 +1181,28 @@ Jabberwocky_FaceTarget:
     lda a:Actor::status,x
     .a16
     bit #$8003
-    bne @loc_C257C5
+    bne @restAnim
     lda a:Actor::effectState,x
     bit #$00E0
-    bne @loc_C257C5
+    bne @restAnim
     lda a:Jabberwocky::cooldown,x
-    bne @loc_C257D1
+    bne @cooldown
     lda a:BossObject::thinkDelay,x
     lsr a
     lsr a
     cmp a:BossObject::thinkDelay,x
-    bcc @loc_C257D6
-@loc_C257C5:
+    bcc @faceTarget
+@restAnim:
     lda #$0018
     cmp a:SetupObject::animScript,x
-    beq @loc_C257D0
+    beq @keepAnim
     jsr SetupObj_SetAnimation
-@loc_C257D0:
+@keepAnim:
     rts
-@loc_C257D1:
+@cooldown:
     dec a:Jabberwocky::cooldown,x
-    bra @loc_C257C5
-@loc_C257D6:
+    bra @restAnim
+@faceTarget:
     lda a:SetupObject::linkedSlot,x
     jsr SetupObj_GetDirection8ToTarget
     ldx z:<setupCurObject
@@ -1216,7 +1216,7 @@ Jabberwocky_FaceTarget:
     clc
     adc #$0018
     cmp a:SetupObject::animScript,x
-    beq @loc_C2580C
+    beq @done
     jsr SetupObj_SetAnimation
     lda a:SetupObject::flags,x
     and #$FF3F
@@ -1225,7 +1225,7 @@ Jabberwocky_FaceTarget:
     and #$00C0
     ora z:<(bossTemp+2)
     sta a:SetupObject::flags,x
-@loc_C2580C:
+@done:
     rts
 
 ; 8 words, one per direction: low nibble = animation offset, bits 14-15 = flip bits for flags.
@@ -1242,21 +1242,21 @@ Jabberwocky_Decide:
     ldx z:<setupCurObject
     lda a:BossObject::thinkDelay,x
     cmp a:SetupObject::frameCounter,x
-    bcc @loc_C25828
+    bcc @decide
     rts
-@loc_C25828:
+@decide:
     stz a:SetupObject::frameCounter,x
     lda a:SetupObject::linkedSlot,x
     jsr SetupObj_GetTargetDistance16
     ldx z:<setupCurObject
     .a16
     cmp #$0008
-    bcs @loc_C2588F
+    bcs @rangedAttack
     lda #$0007
     jsr SetupRng_Range
     ldx z:<setupCurObject
     cmp #$0000
-    beq @loc_C2588F
+    beq @rangedAttack
     lda #$0008
     sta a:Jabberwocky::cooldown,x
     lda #$0003
@@ -1274,21 +1274,21 @@ Jabberwocky_Decide:
     tay
     lda a:Actor::xPos,y
     cmp a:SetupObject::mapX,x
-    bcc @loc_C2587F
+    bcc @targetLeft
     ldy a:Jabberwocky::head1,x
     lda #JABBERHEAD_LUNGE
     sta a:JabberHead::command,y
     lda a:SetupObject::linkedSlot,x
     sta a:SetupObject::linkedSlot,y
     rts
-@loc_C2587F:
+@targetLeft:
     ldy a:Jabberwocky::head0,x
     lda #JABBERHEAD_LUNGE
     sta a:JabberHead::command,y
     lda a:SetupObject::linkedSlot,x
     sta a:SetupObject::linkedSlot,y
     rts
-@loc_C2588F:
+@rangedAttack:
     lda #$0020
     sta a:Jabberwocky::cooldown,x
     ldy a:Jabberwocky::head0,x
@@ -1301,35 +1301,35 @@ Jabberwocky_Decide:
     sta z:<bossTemp
     ldx z:<setupCurObject
     cmp #$0000
-    beq @loc_C258D7
+    beq @castSpell
     lda #$0004
     sta a:SetupObject::linkedSlot,x
     lda a:SetupObject::spawnParam,x
-    bne @loc_C258C5
+    bne @hydraShot
     lda #$0009
     jsr Jabberwocky_FireAtTarget
     rts
-@loc_C258C5:
+@hydraShot:
     dec z:<bossTemp
     lda z:<bossTemp
-    beq @loc_C258D0
+    beq @secondShot
     lda #$0000
-    bra @loc_C258D3
-@loc_C258D0:
+    bra @fire
+@secondShot:
     lda #$001B
-@loc_C258D3:
+@fire:
     jsr Jabberwocky_FireAtTarget
     rts
-@loc_C258D7:
+@castSpell:
     lda a:Actor::hpMax,x
     lsr a
     lsr a
     cmp a:Actor::hp,x
-    bcs @loc_C258E8
+    bcs @lowHpSpell
     lda #$0107
     jsr Jabberwocky_CastSpell
     rts
-@loc_C258E8:
+@lowHpSpell:
     lda #$020B
     jsr Jabberwocky_CastSpell
     rts
@@ -1358,13 +1358,13 @@ Jabberwocky_CastSpell:
     lda a:Actor::mp,x
     rep #$20
     .a16
-    beq @loc_C2591E
+    beq @noMp
     lda z:<bossTemp
     jsr SetupObj_SetSpellTargets
     lda z:<setupCurObject
     sta a:setupPendingCaster
     rts
-@loc_C2591E:
+@noMp:
     pla
     rts
 
@@ -1376,12 +1376,12 @@ Jabberwocky_SetHpThreshold:
     sep #$20
     .a8
     lda a:SetupObject::spawnParam,x
-    bne @loc_C25932
+    bne @hydraDivisor
     lda #$02
-    bra @loc_C25934
-@loc_C25932:
+    bra @divide
+@hydraDivisor:
     lda #$06
-@loc_C25934:
+@divide:
     sta f:WRDIVB
     nop
     nop
@@ -1394,9 +1394,9 @@ Jabberwocky_SetHpThreshold:
     lda a:Actor::hp,x
     sec
     sbc f:RDDIVL
-    bpl @loc_C2594D
+    bpl @storeThreshold
     lda #$0000
-@loc_C2594D:
+@storeThreshold:
     sta a:Jabberwocky::hpThreshold,x
     rts
 
@@ -1408,9 +1408,9 @@ Jabberwocky_SetHpThreshold:
 Jabberwocky_CheckDamage:
     ldx z:<setupCurObject
     lda a:Jabberwocky::hpThreshold,x
-    beq @loc_C259A6
+    beq @checkHit
     cmp a:Actor::hp,x
-    bcc @loc_C259A6
+    bcc @checkHit
     jsr Jabberwocky_SetHpThreshold
     lda a:SetupObject::params+10,x
     sta a:Jabberwocky::savedValue,x
@@ -1421,43 +1421,43 @@ Jabberwocky_CheckDamage:
     tay
     lda a:Actor::xPos,y
     cmp a:SetupObject::mapX,x
-    bcc @loc_C25986
+    bcc @tryHead1
     ldy a:Jabberwocky::head0,x
     lda a:JabberHead::lost,y
-    bmi @loc_C25986
+    bmi @tryHead1
     .a16
     lda #JABBERHEAD_WITHER
     sta a:JabberHead::command,y
-    bra @loc_C259BC
-@loc_C25986:
+    bra @checkDead
+@tryHead1:
     ldy a:Jabberwocky::head1,x
     lda a:JabberHead::lost,y
-    bmi @loc_C25996
+    bmi @tryHead0
     lda #JABBERHEAD_WITHER
     sta a:JabberHead::command,y
-    bra @loc_C259BC
-@loc_C25996:
+    bra @checkDead
+@tryHead0:
     ldy a:Jabberwocky::head0,x
     lda a:JabberHead::lost,y
-    bmi @loc_C259A6
+    bmi @checkHit
     lda #JABBERHEAD_WITHER
     sta a:JabberHead::command,y
-    bra @loc_C259BC
-@loc_C259A6:
+    bra @checkDead
+@checkHit:
     jsr SetupObj_TakeHitReaction
-    bcc @loc_C259BC
+    bcc @checkDead
     ldx z:<setupCurObject
     ldy a:Jabberwocky::head0,x
     lda #JABBERHEAD_RECOIL
     sta a:JabberHead::command,y
     ldy a:Jabberwocky::head1,x
     sta a:JabberHead::command,y
-@loc_C259BC:
+@checkDead:
     ldx z:<setupCurObject
     lda a:Actor::status,x
-    bmi @loc_C259C4
+    bmi @dead
     rts
-@loc_C259C4:
+@dead:
     ldy a:Jabberwocky::head0,x
     lda #JABBERHEAD_DIE
     sta a:JabberHead::command,y
@@ -1519,12 +1519,12 @@ JabberHead_Start:
     asl a
     tax
     lda #$0000
-@loc_C25A2A:
+@clearWord:
     sta a:.loword(jabberNeckHistory),x
     inx
     inx
     dey
-    bne @loc_C25A2A
+    bne @clearWord
     ldx z:<setupCurObject
     jsr JabberHead_BuildPieces
     clc
@@ -1573,16 +1573,16 @@ JabberHead_Wither:
     tax
     .i16
     ldy #$0006
-@loc_C25A79:
+@nextPiece:
     lda z:<bossTemp
     and #$01FF
     cmp #$00AA
-    bcc @loc_C25A88
+    bcc @useStep
     lda #$1AAA
-    bra @loc_C25A8A
-@loc_C25A88:
+    bra @storeTile
+@useStep:
     lda z:<bossTemp
-@loc_C25A8A:
+@storeTile:
     sta a:SpritePiece::tile+1,x
     lda z:<bossTemp
     sec
@@ -1590,17 +1590,17 @@ JabberHead_Wither:
     sta z:<bossTemp
     and #$01FF
     cmp #$00A4
-    bcc @loc_C25AAC
+    bcc @advance
     dex
     dex
     dex
     dex
     dey
-    bne @loc_C25A79
+    bne @nextPiece
     ldx z:<setupCurObject
     lda #.loword(JabberHead_WaitRegrow)
     sta a:SetupObject::updateHandler,x
-@loc_C25AAC:
+@advance:
     ldx z:<setupCurObject
     inc a:JabberHead::step,x
     inc a:JabberHead::step,x
@@ -1610,9 +1610,9 @@ JabberHead_Wither:
     ldx z:<setupCurObject
     lda a:JabberHead::command,x
     cmp #$0004
-    bne @loc_C25ACA
+    bne @done
     jsr JabberHead_TakeCommand
-@loc_C25ACA:
+@done:
     stz a:JabberHead::command,x
     clc
     rts
@@ -1625,19 +1625,19 @@ JabberHead_WaitRegrow:
     lda #$0000
     sta a:PieceList::count,y
     dec a:JabberHead::timer,x
-    bne @loc_C25AEC
+    bne @checkCommand
     lda #.loword(JabberHead_Start)
     sta a:SetupObject::updateHandler,x
     stz a:JabberHead::lost,x
     lda a:JabberHead::body,x
     tax
     jsr Jabberwocky_SetHpThreshold
-@loc_C25AEC:
+@checkCommand:
     lda a:JabberHead::command,x
     cmp #$0004
-    bne @loc_C25AF7
+    bne @done
     jsr JabberHead_TakeCommand
-@loc_C25AF7:
+@done:
     stz a:JabberHead::command,x
     clc
     rts
@@ -1665,33 +1665,33 @@ JabberHead_Recoil:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0040
-    beq @loc_C25B23
+    beq @endRecoil
     ldy a:JabberHead::body,x
     lda a:Actor::status,y
     bit #$0003
-    bne @loc_C25B3D
-@loc_C25B23:
+    bne @sway
+@endRecoil:
     ldy a:JabberHead::body,x
     lda a:BossObject::thinkDelay,y
     lsr a
     cmp a:SetupObject::frameCounter,y
-    bcs @loc_C25B37
+    bcs @idle
     lda #.loword(JabberHead_StartLunge)
     sta a:SetupObject::updateHandler,x
-    bra @loc_C25B3D
-@loc_C25B37:
+    bra @sway
+@idle:
     lda #.loword(JabberHead_StartIdle)
     sta a:SetupObject::updateHandler,x
-@loc_C25B3D:
+@sway:
     lda a:JabberHead::step,x
     bit #$001F
-    bne @loc_C25B54
+    bne @showTile
     jsr JabberHead_PickSwayTarget
     lda a:JabberHead::targetX,x
     sta a:JabberHead::velocityX,x
     lda a:JabberHead::targetY,x
     sta a:JabberHead::velocityY,x
-@loc_C25B54:
+@showTile:
     lda a:JabberHead::step,x
     inc a
     sta a:JabberHead::step,x
@@ -1715,10 +1715,10 @@ JabberHead_WaitBodyDeath:
     lda a:SetupObject::state,y
     .a16
     cmp #$0002
-    bne @loc_C25B84
+    bne @done
     sec
     rts
-@loc_C25B84:
+@done:
     clc
     rts
 
@@ -1742,9 +1742,9 @@ JabberHead_StartLunge:
     xba
     and #$00FF
     plp
-    bpl @loc_C25BA8
+    bpl @addX
     ora #$FF00
-@loc_C25BA8:
+@addX:
     clc
     adc a:SetupObject::mapX,x
     sta z:<mathResult
@@ -1753,9 +1753,9 @@ JabberHead_StartLunge:
     xba
     and #$00FF
     plp
-    bpl @loc_C25BBC
+    bpl @addY
     ora #$FF00
-@loc_C25BBC:
+@addY:
     clc
     adc a:SetupObject::mapY,x
     sta z:<mathRemainder
@@ -1819,22 +1819,22 @@ JabberHead_Lunge:
     jsr JabberHead_SteerToTarget
     .i16
     ldy #$0002
-@loc_C25C2A:
+@nextAxis:
     lda a:JabberHead::offsetX,x
-    bpl @loc_C25C33
+    bpl @testLimit
     eor #$FFFF
     inc a
-@loc_C25C33:
+@testLimit:
     cmp #$3800
-    bcs @loc_C25C43
+    bcs @reachedEnd
     inx
     inx
     dey
-    bne @loc_C25C2A
+    bne @nextAxis
     ldx z:<setupCurObject
     jsr JabberHead_TakeCommand
     rts
-@loc_C25C43:
+@reachedEnd:
     ldx z:<setupCurObject
     jsr JabberHead_CloseMouth
     stz a:JabberHead::targetY,x
@@ -1861,10 +1861,10 @@ JabberHead_WaitReturn:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0010
-    bcc @loc_C25C7E
+    bcc @done
     lda #.loword(JabberHead_StartIdle)
     sta a:SetupObject::updateHandler,x
-@loc_C25C7E:
+@done:
     clc
     rts
 
@@ -1922,9 +1922,9 @@ JabberHead_Sway:
     lda a:JabberHead::timer,x
     .a16
     bit #$001F
-    bne @loc_C25CE7
+    bne @face
     jsr JabberHead_PickSwayTarget
-@loc_C25CE7:
+@face:
     jsr JabberHead_FaceTarget
     jsr JabberHead_UpdateNeck
     jsr JabberHead_SteerToTarget
@@ -1939,32 +1939,32 @@ JabberHead_ApplyVelocity:
     .a16
     and #$00FF
     cmp #$0040
-    beq @loc_C25D07
+    beq @apply
     bit #$00E0
-    beq @loc_C25D07
+    beq @apply
     rts
-@loc_C25D07:
+@apply:
     ldx z:<setupCurObject
     .i16
     ldy #$0002
-@loc_C25D0C:
+@nextAxis:
     lda a:JabberHead::velocityX,x
     clc
     adc a:JabberHead::offsetX,x
     sta z:<bossTemp
-    bpl @loc_C25D1B
+    bpl @testLimit
     eor #$FFFF
     inc a
-@loc_C25D1B:
+@testLimit:
     cmp #$5000
-    bcs @loc_C25D25
+    bcs @skipAxis
     lda z:<bossTemp
     sta a:JabberHead::offsetX,x
-@loc_C25D25:
+@skipAxis:
     inx
     inx
     dey
-    bne @loc_C25D0C
+    bne @nextAxis
     ldx z:<setupCurObject
     rts
 
@@ -1973,7 +1973,7 @@ JabberHead_SteerToTarget:
     ldx z:<setupCurObject
     .i16
     ldy #$0002
-@loc_C25D32:
+@nextAxis:
     lda a:JabberHead::targetX,x
     sec
     sbc a:JabberHead::velocityX,x
@@ -1990,7 +1990,7 @@ JabberHead_SteerToTarget:
     inx
     inx
     dey
-    bne @loc_C25D32
+    bne @nextAxis
     jsr JabberHead_ApplyVelocity
     rts
 
@@ -1999,19 +1999,19 @@ JabberHead_PlaceAtNeckBase:
     ldx z:<setupCurObject
     ldy a:JabberHead::body,x
     lda a:JabberHead::headIndex,x
-    bne @loc_C25D72
+    bne @rightHead
     lda a:SetupObject::mapX,y
     sec
     .a16
     sbc #$0006
     sta a:SetupObject::mapX,x
-    bra @loc_C25D7C
-@loc_C25D72:
+    bra @setY
+@rightHead:
     lda a:SetupObject::mapX,y
     clc
     adc #$0006
     sta a:SetupObject::mapX,x
-@loc_C25D7C:
+@setY:
     lda a:SetupObject::mapY,y
     sec
     sbc #$0020
@@ -2032,9 +2032,9 @@ JabberHead_FaceTarget:
     .a16
     and #$00FF
     plp
-    bpl @loc_C25D9F
+    bpl @addX
     ora #$FF00
-@loc_C25D9F:
+@addX:
     clc
     adc a:SetupObject::mapX,x
     sta a:SetupObject::mapX,x
@@ -2043,9 +2043,9 @@ JabberHead_FaceTarget:
     xba
     and #$00FF
     plp
-    bpl @loc_C25DB4
+    bpl @addY
     ora #$FF00
-@loc_C25DB4:
+@addY:
     clc
     adc a:SetupObject::mapY,x
     sta a:SetupObject::mapY,x
@@ -2176,10 +2176,10 @@ JabberHead_CloseMouth:
 JabberHead_TakeCommand:
     ldy z:<setupCurObject
     lda a:JabberHead::command,y
-    bne @loc_C25EA6
+    bne @haveCommand
     clc
     rts
-@loc_C25EA6:
+@haveCommand:
     stz a:SetupObject::weaponBoxSize,x
     stz a:SetupObject::actionHandler,x
     asl a
@@ -2215,10 +2215,10 @@ JabberHead_FollowNeck:
     sta z:<(bossTemp+6)
     lda a:JabberHead::historyIndex,x
     dec a
-    bpl @loc_C25EDB
+    bpl @havePrevious
     .a16
     lda #$000F
-@loc_C25EDB:
+@havePrevious:
     asl a
     asl a
     sta z:<(bossTemp+8)
@@ -2227,8 +2227,8 @@ JabberHead_FollowNeck:
     lda a:JabberHead::offsetY,x
     sta z:<(bossTemp+2)
     stz z:<(bossTemp+10)
-    bra @loc_C25F03
-@loc_C25EED:
+    bra @testLastJoint
+@nextJoint:
     lda z:<(bossTemp+10)
     dec a
     xba
@@ -2242,19 +2242,19 @@ JabberHead_FollowNeck:
     sta z:<bossTemp
     lda a:.loword(jabberNeckHistory+2),y
     sta z:<(bossTemp+2)
-@loc_C25F03:
+@testLastJoint:
     lda z:<(bossTemp+10)
     inc a
     cmp #$0004
-    bne @loc_C25F1B
+    bne @average
     lda z:<bossTemp
     jsr Math_HalveSigned
     sta z:<bossTemp
     lda z:<(bossTemp+2)
     jsr Math_HalveSigned
     sta z:<(bossTemp+2)
-    bra @loc_C25F3A
-@loc_C25F1B:
+    bra @storeJoint
+@average:
     xba
     lsr a
     lsr a
@@ -2272,7 +2272,7 @@ JabberHead_FollowNeck:
     adc z:<(bossTemp+2)
     jsr Math_HalveSigned
     sta z:<(bossTemp+2)
-@loc_C25F3A:
+@storeJoint:
     lda z:<(bossTemp+10)
     xba
     lsr a
@@ -2292,7 +2292,7 @@ JabberHead_FollowNeck:
     inc z:<(bossTemp+10)
     lda z:<(bossTemp+10)
     cmp #$0004
-    bne @loc_C25EED
+    bne @nextJoint
     rts
 
 ; Builds the 6-piece sprite list of a head at setupCurPieces: the base piece ($1AA0 at -8,-9), 4 neck
@@ -2319,7 +2319,7 @@ JabberHead_BuildPieces:
     inx
     lda #$0003
     sta z:<(bossTemp+8)
-@loc_C25F87:
+@nextNeckPiece:
     ldy z:<setupCurObject
     lda a:JabberHead::historyIndex,y
     asl a
@@ -2352,7 +2352,7 @@ JabberHead_BuildPieces:
     inx
     inx
     dec z:<(bossTemp+8)
-    bpl @loc_C25F87
+    bpl @nextNeckPiece
     ldy z:<setupCurObject
     sep #$20
     .a8

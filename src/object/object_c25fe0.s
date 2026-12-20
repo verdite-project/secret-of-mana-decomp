@@ -42,14 +42,14 @@ BitingLizard_DeathWaitKill:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0024
-    bne @loc_C2600D
+    bne @done
     stz a:SetupObject::stateTimer,x
     inc a:SetupObject::state,x
     lda a:SetupObject::defeatEvent,x
     jsr SetupObj_TriggerEvent
     ldx z:<setupCurObject
     jsl Stub_Combat_KillMonster
-@loc_C2600D:
+@done:
     clc
     rts
 
@@ -59,14 +59,14 @@ BitingLizard_DeathFlicker:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0018
-    bcc @loc_C2602B
+    bcc @done
     stz a:SetupObject::stateTimer,x
     inc a:SetupObject::state,x
     lda a:SetupObject::drawFlags,x
     ora #$0004
     sta a:SetupObject::drawFlags,x
     stz a:SetupObject::shadowSize,x
-@loc_C2602B:
+@done:
     clc
     rts
 
@@ -76,10 +76,10 @@ BitingLizard_DeathEnd:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0018
-    bcc @loc_C26039
+    bcc @waiting
     sec
     rts
-@loc_C26039:
+@waiting:
     clc
     rts
 
@@ -114,10 +114,10 @@ BitingLizard_IdleListMode0:
     jsr SetupObj_GetDamageLevel
     .a16
     cmp #$0002
-    bcs @loc_C26067
+    bcs @halfHp
     lda #.loword(ScriptedObj_Data_b+2319)
     rts
-@loc_C26067:
+@halfHp:
     ldx z:<setupCurObject
     lda #$0001
     sta a:BossObject::mode,x
@@ -134,25 +134,25 @@ BitingLizard_IdleListMode1:
     jsr SetupObj_GetTargetDistance16
     .a16
     cmp #$0003
-    bcs @loc_C26094
+    bcs @notNear
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+634,x
     ldx z:<setupCurObject
     cmp a:SetupObject::params,x
-    beq @loc_C26099
+    beq @secondList
     rts
-@loc_C26094:
+@notNear:
     cmp #$0004
-    bcs @loc_C260A3
-@loc_C26099:
+    bcs @farList
+@secondList:
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+642,x
     rts
-@loc_C260A3:
+@farList:
     lda a:BossObject::targetDir,x
     asl a
     tax
@@ -206,10 +206,10 @@ BitingLizard_AttackMode1:
     jsr SetupObj_GetTargetDistanceClass
     .a16
     cmp #$0002
-    bcs @loc_C260FB
+    bcs @tryGrab
     lda #$0002
     jsr SetupRng_Range
-    bne @loc_C260F3
+    bne @notClose
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
@@ -217,26 +217,26 @@ BitingLizard_AttackMode1:
     lda f:ScriptedObj_ConstPool+634,x
     clc
     rts
-@loc_C260F3:
+@notClose:
     ldx z:<setupCurObject
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistanceClass
-@loc_C260FB:
+@tryGrab:
     cmp #$0004
-    bcs @loc_C26157
+    bcs @noGrab
     lda a:BossObject::targetSlot,x
     jsr SetupObj_TestAlignedWith
-    bcs @loc_C26157
+    bcs @noGrab
     lda a:Actor::screenX,x
     cmp #$0040
-    bcc @loc_C26157
+    bcc @noGrab
     cmp #$00C0
-    bcs @loc_C26157
+    bcs @noGrab
     lda a:Actor::screenY,x
     cmp #$0040
-    bcc @loc_C26157
+    bcc @noGrab
     cmp #$00A0
-    bcs @loc_C26157
+    bcs @noGrab
     lda a:BossObject::targetSlot,x
     xba
     asl a
@@ -245,14 +245,14 @@ BitingLizard_AttackMode1:
     tay
     lda a:Actor::layerFlags,y
     cmp a:Actor::layerFlags,x
-    bne @loc_C26157
+    bne @noGrab
     lda a:Actor::effectState,y
-    bne @loc_C26157
+    bne @noGrab
     lda a:Actor::displayFlags,y
-    bne @loc_C26157
+    bne @noGrab
     lda a:Actor::reaction,y
     cmp #$0024
-    beq @loc_C26157
+    beq @noGrab
     lda #$0002
     sta a:BossObject::mode,x
     lda a:BossObject::targetDir,x
@@ -261,20 +261,20 @@ BitingLizard_AttackMode1:
     lda f:ScriptedObj_ConstPool+666,x
     clc
     rts
-@loc_C26157:
+@noGrab:
     jsr SetupObj_GetDamageLevel
     cmp #$0002
-    bcc @loc_C2616E
+    bcc @noAttack
     lda a:SetupObject::spawnParam,x
-    bne @loc_C26169
+    bne @spawnParam1
     lda #.loword(ScriptedObj_Data_b+2355)
     clc
     rts
-@loc_C26169:
+@spawnParam1:
     lda #.loword(ScriptedObj_Data_b+2369)
     clc
     rts
-@loc_C2616E:
+@noAttack:
     sec
     rts
 
@@ -302,12 +302,12 @@ BitingLizard_OnDeath:
 BitingLizard_LoadAttack:
     ldx z:<setupCurObject
     lda a:SetupObject::spawnParam,x
-    bne @loc_C26192
+    bne @spawnParam1
     .a16
     lda #$0025
     jsl Stub_Stats_LoadAttackRecord
     rts
-@loc_C26192:
+@spawnParam1:
     lda #$0026
     jsl Stub_Stats_LoadAttackRecord
     rts
@@ -316,16 +316,16 @@ BitingLizard_LoadAttack:
 ; Executed (coverage).
 BitingLizard_TestNearTarget:
     lda a:SetupObject::spawnParam,x
-    bne @loc_C261AF
+    bne @done
     jsr SetupObj_TargetNearestDir4
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistance16
     .a16
     cmp #$0004
-    bcc @loc_C261AF
+    bcc @done
     clc
     rts
-@loc_C261AF:
+@done:
     sec
     rts
 
@@ -363,12 +363,12 @@ BitingLizard_GrabTarget:
     sep #$20
     .a8
     lda a:Actor::effectState,y
-    bne @loc_C26202
+    bne @notFree
     lda a:Actor::displayFlags,y
-    bne @loc_C26202
+    bne @notFree
     lda a:Actor::reaction,y
     cmp #$24
-    beq @loc_C26202
+    beq @notFree
     lda #$24
     sta a:Actor::reaction,y
     lda #$01
@@ -379,7 +379,7 @@ BitingLizard_GrabTarget:
     rep #$20
     .a16
     rts
-@loc_C26202:
+@notFree:
     rep #$20
     inc z:<actionListNext
     lda #$0001
@@ -400,12 +400,12 @@ SetupObj_SwallowTarget:
     sep #$20
     .a8
     lda a:Actor::effectState,y
-    bne @loc_C2623F
+    bne @done
     lda a:Actor::animId,y
     cmp #$A4
-    bne @loc_C2623F
+    bne @done
     lda a:Actor::displayFlags,y
-    bne @loc_C2623F
+    bne @done
     lda #$80
     ora a:Actor::displayFlags,y
     sta a:Actor::displayFlags,y
@@ -414,7 +414,7 @@ SetupObj_SwallowTarget:
     sta a:Actor::status,y
     lda #$20
     sta a:Actor::flinchTimer,y
-@loc_C2623F:
+@done:
     rep #$20
     .a16
     rts
@@ -434,12 +434,12 @@ BitingLizard_SpitTarget:
     sep #$20
     .a8
     lda a:Actor::effectState,y
-    bne @loc_C26263
+    bne @setFlinch
     lda a:Actor::status,x
-    bmi @loc_C26263
+    bmi @setFlinch
     lda #$0E
     sta a:Actor::reaction,y
-@loc_C26263:
+@setFlinch:
     lda #$01
     sta a:Actor::flinchTimer,y
     lda #$7F
@@ -512,24 +512,24 @@ Gigas_Init:
 ; $DFBE / $DFC0 by bit 1).
 Gigas_ChooseIdleList:
     lda a:BossObject::mode,x
-    beq @loc_C262D2
+    beq @rollOneInFive
     stz a:BossObject::mode,x
     .a16
     lda #$0001
     jsr SetupRng_Range
-    beq @loc_C262DA
-@loc_C262D2:
+    beq @randomTarget
+@rollOneInFive:
     lda #$0004
     jsr SetupRng_Range
-    bne @loc_C262E9
-@loc_C262DA:
+    bne @nearestTarget
+@randomTarget:
     lda #$0002
     jsr SetupRng_Range
     ldx z:<setupCurObject
     sta a:BossObject::targetSlot,x
     lda #.loword(ScriptedObj_Data_b+2929)
     rts
-@loc_C262E9:
+@nearestTarget:
     ldx z:<setupCurObject
     jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
@@ -537,15 +537,15 @@ Gigas_ChooseIdleList:
     jsr SetupObj_GetDirection4ToTarget
     sta a:BossObject::targetDir,x
     bit #$0001
-    beq @loc_C26302
+    beq @evenDir
     lda #.loword(ScriptedObj_Data_b+2923)
     rts
-@loc_C26302:
+@evenDir:
     bit #$0002
-    bne @loc_C2630B
+    bne @dirBit1
     lda #.loword(ScriptedObj_Data_b+2925)
     rts
-@loc_C2630B:
+@dirBit1:
     lda #.loword(ScriptedObj_Data_b+2927)
     rts
 
@@ -565,11 +565,11 @@ Gigas_ChooseAttack:
     sta a:BossObject::targetDir,x
     .a16
     cmp #$0001
-    bne @loc_C26341
+    bne @notNearFacingUp
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistanceClass
     cmp #$0003
-    bcs @loc_C26341
+    bcs @notNearFacingUp
     ldx z:<setupCurObject
     lda a:SetupObject::spawnParam,x
     asl a
@@ -577,10 +577,10 @@ Gigas_ChooseAttack:
     lda f:ScriptedObj_ConstPool+701,x
     clc
     rts
-@loc_C26341:
+@notNearFacingUp:
     lda #$0002
     jsr SetupRng_Range
-    bne @loc_C26356
+    bne @kindList
     ldx z:<setupCurObject
     lda a:SetupObject::spawnParam,x
     asl a
@@ -588,10 +588,10 @@ Gigas_ChooseAttack:
     lda f:ScriptedObj_ConstPool+695,x
     clc
     rts
-@loc_C26356:
+@kindList:
     ldx z:<setupCurObject
     lda a:SetupObject::spawnParam,x
-    bne @loc_C2636B
+    bne @notFrost
     lda #$0001
     jsr SetupRng_Range
     asl a
@@ -599,9 +599,9 @@ Gigas_ChooseAttack:
     lda f:ScriptedObj_ConstPool+681,x
     clc
     rts
-@loc_C2636B:
+@notFrost:
     cmp #$0002
-    beq @loc_C2637E
+    beq @thunder
     lda #$0001
     jsr SetupRng_Range
     asl a
@@ -609,14 +609,14 @@ Gigas_ChooseAttack:
     lda f:ScriptedObj_ConstPool+685,x
     clc
     rts
-@loc_C2637E:
+@thunder:
     lda #$0002
     jsr SetupRng_Range
     asl a
     tax
     lda f:ScriptedObj_ConstPool+689,x
     cmp #$DFD4
-    bne @loc_C263A3
+    bne @done
     ldx z:<setupCurObject
     lda a:BossObject::targetSlot,x
     xba
@@ -625,12 +625,12 @@ Gigas_ChooseAttack:
     adc #$E000
     tay
     lda a:Actor::status,y
-    bne @loc_C263A5
+    bne @targetHasStatus
     lda #.loword(ScriptedObj_Data_b+2947)
-@loc_C263A3:
+@done:
     clc
     rts
-@loc_C263A5:
+@targetHasStatus:
     stz a:BossObject::mode,x
     sec
     rts
@@ -672,12 +672,12 @@ Gigas_SpawnOrbs:
     .a16
     lda #$0000
     sta z:<setupTemp
-@loc_C263DD:
+@nextOrb:
     .i16
     ldy #$A901
     ldx #.loword(GigasOrb_Update)
     jsr SetupObj_Allocate
-    bcs @loc_C2641C
+    bcs @done
     txy
     lda z:<setupTemp
     asl a
@@ -699,8 +699,8 @@ Gigas_SpawnOrbs:
     inc z:<setupTemp
     lda z:<setupTemp
     cmp #$0006
-    bne @loc_C263DD
-@loc_C2641C:
+    bne @nextOrb
+@done:
     rts
 
 ; Handler of a Gigas orb: frees itself (carry set) when the Gigas (params+10) is dead (status bit 15);
@@ -708,12 +708,12 @@ Gigas_SpawnOrbs:
 GigasOrb_Update:
     ldy a:SetupObject::params+10,x
     lda a:Actor::status,y
-    bmi @loc_C2642D
+    bmi @parentDead
     lda a:SetupObject::state,x
     asl a
     tax
     jmp (.loword(GigasOrb_States),x)
-@loc_C2642D:
+@parentDead:
     sec
     rts
 
@@ -745,12 +745,12 @@ GigasOrb_Expand:
     .a16
     adc #$0004
     cmp #$0050
-    bcs @loc_C26466
+    bcs @startHold
     sta a:SetupObject::params+4,x
     jsr GigasOrb_Place
     clc
     rts
-@loc_C26466:
+@startHold:
     inc a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
 
@@ -760,13 +760,13 @@ GigasOrb_Hold:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0050
-    bcs @loc_C26480
+    bcs @startShrink
     jsr GigasOrb_AdvanceAngles
     ldx z:<setupCurObject
     jsr GigasOrb_Place
     clc
     rts
-@loc_C26480:
+@startShrink:
     inc a:SetupObject::state,x
 
 ; GigasOrb state 3: radius - 4 per frame while circling; frees itself (carry set) below 0.
@@ -778,12 +778,12 @@ GigasOrb_Shrink:
     sec
     .a16
     sbc #$0004
-    bmi @loc_C2649B
+    bmi @free
     sta a:SetupObject::params+4,x
     jsr GigasOrb_Place
     clc
     rts
-@loc_C2649B:
+@free:
     sec
     rts
 
@@ -865,21 +865,21 @@ Hexas_ChooseIdleList:
     jsr SetupObj_GetTargetDistance16
     .a16
     cmp #$0006
-    bcs @loc_C26538
+    bcs @notNear
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+788,x
     rts
-@loc_C26538:
+@notNear:
     cmp #$0008
-    bcc @loc_C26547
+    bcc @middleList
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+796,x
     rts
-@loc_C26547:
+@middleList:
     lda #.loword(ScriptedObj_Data_b+3317)
     rts
 
@@ -891,11 +891,11 @@ Hexas_ChooseAttack:
     .a16
     lda #$0002
     jsr SetupRng_Range
-    bne @loc_C2657C
+    bne @byMode
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
     bit #$8000
-    beq @loc_C2657C
+    beq @byMode
     lda a:BossObject::mode,x
     and #$00FF
     sta z:<bossTemp
@@ -903,13 +903,13 @@ Hexas_ChooseAttack:
     jsr SetupRng_Range
     ldx z:<setupCurObject
     cmp z:<bossTemp
-    beq @loc_C2657C
+    beq @byMode
     asl a
     tax
     lda f:ScriptedObj_ConstPool+804,x
     clc
     rts
-@loc_C2657C:
+@byMode:
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
     and #$00FF
@@ -1066,7 +1066,7 @@ HexasPart_FollowParent:
     lda a:SetupObject::state,x
     .a16
     cmp #$0006
-    bcs @loc_C26676
+    bcs @free
     lda a:SetupObject::mapX,x
     sta z:<setupScratch
     lda a:SetupObject::mapY,x
@@ -1088,7 +1088,7 @@ HexasPart_FollowParent:
     jsr HexasPart_MatchParentFrame
     clc
     rts
-@loc_C26676:
+@free:
     sec
     rts
 
@@ -1099,19 +1099,19 @@ HexasPart_MatchParentFrame:
     .a8
     .i8
     ldx #$00
-@loc_C2667C:
+@nextKey:
     lda f:ScriptedObj_ConstPool+842,x
     cmp z:<(setupScratch+4)
-    beq @loc_C2668D
+    beq @found
     inx
     cpx #$04
-    bne @loc_C2667C
+    bne @nextKey
     rep #$30
     .a16
     .i16
     sec
     rts
-@loc_C2668D:
+@found:
     txa
     rep #$30
     and #$00FF
@@ -1176,14 +1176,14 @@ SpringBeak_IdleListMode0:
     .a16
     lda #$0001
     jsr SetupRng_Range
-    bne @loc_C26704
+    bne @randomList
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+854,x
     rts
-@loc_C26704:
+@randomList:
     ldx z:<setupCurObject
     lda #$0005
     jsr SetupRng_Range
@@ -1200,14 +1200,14 @@ SpringBeak_IdleListMode1:
     .a16
     lda #$0001
     jsr SetupRng_Range
-    bne @loc_C2672C
+    bne @modeList
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+854,x
     rts
-@loc_C2672C:
+@modeList:
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
     and #$000F
@@ -1224,14 +1224,14 @@ SpringBeak_IdleListMode2:
     .a16
     lda #$0001
     jsr SetupRng_Range
-    bne @loc_C26756
+    bne @fixedList
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+854,x
     rts
-@loc_C26756:
+@fixedList:
     lda #.loword(ScriptedObj_Data_b+3830)
     rts
 
@@ -1255,7 +1255,7 @@ SpringBeak_ChooseAttackSpring:
     .a16
     lda #$0002
     jsr SetupRng_Range
-    bne @loc_C26790
+    bne @otherList
     ldx z:<setupCurObject
     lda a:BossObject::targetSlot,x
     xba
@@ -1264,7 +1264,7 @@ SpringBeak_ChooseAttackSpring:
     adc #$E000
     tay
     lda a:Actor::status,y
-    bne @loc_C26790
+    bne @otherList
     lda #$0001
     jsr SetupRng_Range
     asl a
@@ -1272,7 +1272,7 @@ SpringBeak_ChooseAttackSpring:
     lda f:ScriptedObj_ConstPool+902,x
     clc
     rts
-@loc_C26790:
+@otherList:
     lda #$0003
     jsr SetupRng_Range
     asl a
@@ -1345,16 +1345,16 @@ SpringBeak_LeapPointRoutines:
 SpringBeak_GetLeapPointSpring:
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
-    bne @loc_C26805
+    bne @modeSet
     lda f:ScriptedObj_ConstPool+920
     sta z:<(setupScratch+8)
     lda f:ScriptedObj_ConstPool+922
     sta z:<(setupScratch+12)
     rts
-@loc_C26805:
+@modeSet:
     .a16
     bit #$0020
-    bne @loc_C2681F
+    bne @modeBit5
     and #$000F
     asl a
     asl a
@@ -1365,7 +1365,7 @@ SpringBeak_GetLeapPointSpring:
     sta z:<(setupScratch+12)
     ldx z:<setupCurObject
     rts
-@loc_C2681F:
+@modeBit5:
     and #$000F
     asl a
     asl a
@@ -1381,16 +1381,16 @@ SpringBeak_GetLeapPointSpring:
 SpringBeak_GetLeapPointAxe:
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
-    bne @loc_C26848
+    bne @modeSet
     lda f:ScriptedObj_ConstPool+924
     sta z:<(setupScratch+8)
     lda f:ScriptedObj_ConstPool+926
     sta z:<(setupScratch+12)
     rts
-@loc_C26848:
+@modeSet:
     .a16
     bit #$0020
-    bne @loc_C26862
+    bne @modeBit5
     and #$000F
     asl a
     asl a
@@ -1401,7 +1401,7 @@ SpringBeak_GetLeapPointAxe:
     sta z:<(setupScratch+12)
     ldx z:<setupCurObject
     rts
-@loc_C26862:
+@modeBit5:
     and #$000F
     asl a
     asl a
@@ -1460,7 +1460,7 @@ SpringBeak_ComputeLeapSpeeds:
     lda a:setupGravity+2
     sta z:<(mathOperandA+2)
     lda z:<(mathOperandA+2)
-    bpl @loc_C268E4
+    bpl @gravityAbs
     sec
     lda z:<setupZero
     sbc z:<mathOperandA
@@ -1468,7 +1468,7 @@ SpringBeak_ComputeLeapSpeeds:
     lda z:<setupZero
     sbc z:<(mathOperandA+2)
     sta z:<(mathOperandA+2)
-@loc_C268E4:
+@gravityAbs:
     lda #$001E
     sta z:<mathOperandB
     stz z:<(mathOperandB+2)
@@ -1496,16 +1496,16 @@ SpringBeak_SnapRoutines:
 SpringBeak_SnapToLeapPointSpring:
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
-    bne @loc_C2691D
+    bne @modeSet
     lda f:ScriptedObj_ConstPool+920
     sta a:SetupObject::mapX,x
     lda f:ScriptedObj_ConstPool+922
     sta a:SetupObject::mapY,x
     rts
-@loc_C2691D:
+@modeSet:
     .a16
     bit #$0020
-    bne @loc_C26941
+    bne @modeBit5
     and #$000F
     asl a
     asl a
@@ -1520,7 +1520,7 @@ SpringBeak_SnapToLeapPointSpring:
     lda z:<(setupScratch+2)
     sta a:SetupObject::mapY,x
     rts
-@loc_C26941:
+@modeBit5:
     and #$000F
     asl a
     asl a
@@ -1540,16 +1540,16 @@ SpringBeak_SnapToLeapPointSpring:
 SpringBeak_SnapToLeapPointAxe:
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
-    bne @loc_C26976
+    bne @modeSet
     lda f:ScriptedObj_ConstPool+924
     sta a:SetupObject::mapX,x
     lda f:ScriptedObj_ConstPool+926
     sta a:SetupObject::mapY,x
     rts
-@loc_C26976:
+@modeSet:
     .a16
     bit #$0020
-    bne @loc_C2699A
+    bne @modeBit5
     and #$000F
     asl a
     asl a
@@ -1564,7 +1564,7 @@ SpringBeak_SnapToLeapPointAxe:
     lda z:<(setupScratch+2)
     sta a:SetupObject::mapY,x
     rts
-@loc_C2699A:
+@modeBit5:
     and #$000F
     asl a
     asl a
@@ -1592,13 +1592,13 @@ SpringBeak_Fly:
     sta a:SetupObject::z,x
     .a16
     cmp #$0080
-    bcs @loc_C269E0
+    bcs @addGravity
     stz a:SetupObject::zSub,x
     lda #$0080
     sta a:SetupObject::z,x
     stz a:SetupObject::zSpeedSub,x
     stz a:SetupObject::zSpeed,x
-@loc_C269E0:
+@addGravity:
     lda a:SetupObject::zSpeedSub,x
     clc
     adc a:setupGravity
@@ -1613,18 +1613,18 @@ SpringBeak_Fly:
 ; returns carry set; carry clear while higher.
 SpringBeak_TestLanded:
     lda a:SetupObject::z,x
-    bmi @loc_C26A01
+    bmi @landed
     .a16
     cmp #$0081
-    bcs @loc_C26A0F
-@loc_C26A01:
+    bcs @inAir
+@landed:
     stz a:SetupObject::actionHandler,x
     stz a:SetupObject::zSub,x
     lda #$0080
     sta a:SetupObject::z,x
     sec
     rts
-@loc_C26A0F:
+@inAir:
     clc
     rts
 
@@ -1663,7 +1663,7 @@ SpringBeakPart_Run:
     lda a:SetupObject::state,y
     .a16
     cmp #$0006
-    bcs @loc_C26A88
+    bcs @free
     ldy a:SetupObject::params,x
     lda a:SetupObject::flags,y
     and #$0040
@@ -1676,17 +1676,17 @@ SpringBeakPart_Run:
     .a8
     lda a:SetupObject::pieceYOffset,y
     cmp a:SetupObject::params+4,x
-    beq @loc_C26A84
+    beq @done
     sta a:SetupObject::params+4,x
     .i16
     ldx #$0000
-@loc_C26A6A:
+@nextKey:
     cmp f:SpringBeakPart_FrameKeys,x
-    beq @loc_C26A76
+    beq @setAnim
     inx
     cpx #$0004
-    bcc @loc_C26A6A
-@loc_C26A76:
+    bcc @nextKey
+@setAnim:
     rep #$20
     .a16
     txa
@@ -1695,11 +1695,11 @@ SpringBeakPart_Run:
     lda f:SpringBeakPart_Anims,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
-@loc_C26A84:
+@done:
     rep #$20
     clc
     rts
-@loc_C26A88:
+@free:
     sec
     rts
 
@@ -1736,12 +1736,12 @@ SpringBeakPart_FollowParent:
     lda a:SetupObject::flags,y
     .a16
     bit #$0040
-    beq @loc_C26AD2
+    beq @notMirrored
     lda z:<(setupScratch+8)
     eor z:<setupAllOnes
     inc a
     sta z:<(setupScratch+8)
-@loc_C26AD2:
+@notMirrored:
     ldx z:<setupCurObject
     sep #$20
     .a8
@@ -1764,16 +1764,16 @@ SpringBeakPart_FollowParent:
     lda a:Actor::layerFlags,y
     sta a:Actor::layerFlags,x
     lda a:SetupObject::params+2,x
-    bne @loc_C26B09
+    bne @part1Behind
     lda z:<(setupScratch+6)
     clc
     adc #$0008
-    bra @loc_C26B0F
-@loc_C26B09:
+    bra @storeScreenY
+@part1Behind:
     lda z:<(setupScratch+6)
     sec
     sbc #$0008
-@loc_C26B0F:
+@storeScreenY:
     sta a:Actor::screenY,x
     rts
 
@@ -1793,12 +1793,12 @@ Vampire_Init:
     lda #$0040
     sta a:SetupObject::z,x
     lda a:SetupObject::spawnParam,x
-    beq @loc_C26B32
+    beq @done
     lda a:SetupObject::flags,x
     and #$FFFC
     ora #$0001
     sta a:SetupObject::flags,x
-@loc_C26B32:
+@done:
     rts
 
 ; Vampire ChooseIdleList hook: targets the nearest character (4 directions). Mode 0: two times in three
@@ -1806,27 +1806,27 @@ Vampire_Init:
 Vampire_ChooseIdleList:
     jsr SetupObj_TargetNearestDir4
     lda a:BossObject::mode,x
-    bne @loc_C26B53
+    bne @modeSet
     .a16
     lda #$0002
     jsr SetupRng_Range
-    beq @loc_C26B4F
+    beq @rareList
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+992,x
     rts
-@loc_C26B4F:
+@rareList:
     lda #.loword(ScriptedObj_Data_b+4485)
     rts
-@loc_C26B53:
+@modeSet:
     lda #$0003
     jsr SetupRng_Range
-    beq @loc_C26B5F
+    beq @rareModeList
     lda #.loword(ScriptedObj_Data_b+4491)
     rts
-@loc_C26B5F:
+@rareModeList:
     lda #.loword(ScriptedObj_Data_b+4488)
     rts
 
@@ -1836,27 +1836,27 @@ Vampire_ChooseIdleList:
 Vampire_ChooseAttack:
     jsr SetupObj_TargetNearestDir4
     lda a:BossObject::mode,x
-    bne @loc_C26B8B
+    bne @modeSet
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistance16
     .a16
     cmp #$0004
-    bcs @loc_C26B86
+    bcs @farList
     lda a:BossObject::targetDir,x
     cmp #$0003
-    beq @loc_C26B86
+    beq @farList
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1000,x
     clc
     rts
-@loc_C26B86:
+@farList:
     lda #.loword(ScriptedObj_Data_b+4511)
     clc
     rts
-@loc_C26B8B:
+@modeSet:
     lda a:SetupObject::spawnParam,x
-    bne @loc_C26B9E
+    bne @buffy
     lda #$0002
     jsr SetupRng_Range
     asl a
@@ -1864,7 +1864,7 @@ Vampire_ChooseAttack:
     lda f:ScriptedObj_ConstPool+1006,x
     clc
     rts
-@loc_C26B9E:
+@buffy:
     lda #$0005
     jsr SetupRng_Range
     asl a
@@ -1903,7 +1903,7 @@ Vampire_SpawnShot:
     ldy #$A901
     ldx #.loword(VampireShot_Update)
     jsr SetupObj_Allocate
-    bcs @loc_C26BFE
+    bcs @done
     lda z:<setupScratch
     sta a:SetupObject::mapX,x
     lda z:<(setupScratch+2)
@@ -1919,7 +1919,7 @@ Vampire_SpawnShot:
     sta a:BossObject::targetSlot,x
     lda z:<(setupScratch+10)
     sta a:SetupObject::params,x
-@loc_C26BFE:
+@done:
     rts
 
 ; Action call: spawns a VampireEffect (flags $A920 + own palette bits) at the own position and z,
@@ -1962,11 +1962,11 @@ Vampire_GrabTarget:
     tay
     lda a:Actor::status,y
     and #$C568
-    bne @loc_C26C74
+    bne @done
     sep #$20
     .a8
     lda a:Actor::effectState,y
-    bne @loc_C26C74
+    bne @done
     lda #$19
     sta a:Actor::reaction,y
     lda #$01
@@ -1983,7 +1983,7 @@ Vampire_GrabTarget:
     lda a:SetupObject::mapY,x
     inc a
     sta a:Actor::yPos,y
-@loc_C26C74:
+@done:
     rep #$20
     rts
 
@@ -2003,10 +2003,10 @@ Vampire_ReleaseTarget:
     sep #$20
     .a8
     lda a:Actor::effectState,y
-    bne @loc_C26C97
+    bne @setFlinch
     lda #$0E
     sta a:Actor::reaction,y
-@loc_C26C97:
+@setFlinch:
     lda #$01
     sta a:Actor::flinchTimer,y
     rep #$20
@@ -2180,7 +2180,7 @@ VampireShot_Home:
     lda a:SetupObject::params+2,x
     .a16
     cmp #$0003
-    bcs @loc_C26DDB
+    bcs @testDone
     stz a:SetupObject::params+2,x
     lda a:SetupObject::linkedSlot,x
     jsr SetupObj_GetDirection8ToTarget
@@ -2193,12 +2193,12 @@ VampireShot_Home:
     lda #$E440
     sta z:<setupCallVector
     jsr SetupObj_AccelerateInDirection
-@loc_C26DDB:
+@testDone:
     lda a:SetupObject::mapY,x
     sta a:Actor::screenY,x
     jsr SetupObj_TestShotDone
-    bcs @loc_C26DE6
-@loc_C26DE6:
+    bcs @done
+@done:
     rts
 
 ; Dark Lich Init hook (record 8, type $79): spawns the DarkLichPart record (flags $2909, params = self);
@@ -2222,65 +2222,65 @@ DarkLich_ChooseIdleList:
     lda a:BossObject::mode,x
     .a16
     bit #$0001
-    bne @loc_C26E33
+    bne @modeBit0
     lda #$0004
     jsr SetupRng_Range
-    beq @loc_C26E2F
+    beq @rareList
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir4
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistance16
     cmp #$0008
-    bcs @loc_C26E25
+    bcs @farList
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1121,x
     rts
-@loc_C26E25:
+@farList:
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1129,x
     rts
-@loc_C26E2F:
+@rareList:
     lda #.loword(ScriptedObj_Data_b+5131)
     rts
-@loc_C26E33:
+@modeBit0:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir4
     lda a:BossObject::mode,x
     bit #$8000
-    bne @loc_C26E67
+    bne @modeBit15
     lda #$0004
     jsr SetupRng_Range
-    beq @loc_C26E63
+    beq @rareListBit0
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1145,x
-    beq @loc_C26E56
+    beq @randomPair
     rts
-@loc_C26E56:
+@randomPair:
     lda #$0001
     jsr SetupRng_Range
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1137,x
     rts
-@loc_C26E63:
+@rareListBit0:
     lda #.loword(ScriptedObj_Data_b+5135)
     rts
-@loc_C26E67:
+@modeBit15:
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1153,x
-    beq @loc_C26E75
+    beq @randomPairBit15
     rts
-@loc_C26E75:
+@randomPairBit15:
     lda #$0001
     jsr SetupRng_Range
     asl a
@@ -2295,10 +2295,10 @@ DarkLich_ChooseAttack:
     lda a:BossObject::mode,x
     .a16
     bit #$0001
-    bne @loc_C26EAE
+    bne @modeBit0
     eor #$8000
     sta a:BossObject::mode,x
-    bmi @loc_C26EA0
+    bmi @bit15Set
     lda #$0006
     jsr SetupRng_Range
     asl a
@@ -2306,7 +2306,7 @@ DarkLich_ChooseAttack:
     lda f:ScriptedObj_ConstPool+1161,x
     clc
     rts
-@loc_C26EA0:
+@bit15Set:
     lda #$0008
     jsr SetupRng_Range
     asl a
@@ -2314,13 +2314,13 @@ DarkLich_ChooseAttack:
     lda f:ScriptedObj_ConstPool+1175,x
     clc
     rts
-@loc_C26EAE:
+@modeBit0:
     bit #$8000
-    bne @loc_C26EB8
+    bne @noAttack
     lda #.loword(ScriptedObj_Data_b+5187)
     clc
     rts
-@loc_C26EB8:
+@noAttack:
     sec
     rts
 
@@ -2329,10 +2329,10 @@ DarkLich_ChooseHitList:
     lda a:BossObject::mode,x
     .a16
     bit #$0001
-    bne @loc_C26EC6
+    bne @modeBit0
     lda #.loword(ScriptedObj_Data_b+5113)
     rts
-@loc_C26EC6:
+@modeBit0:
     lda #.loword(ScriptedObj_Data_b+5115)
     rts
 
@@ -2486,7 +2486,7 @@ DarkLichPart_FollowParent:
     lda a:SetupObject::state,y
     .a16
     cmp #$0004
-    bcs @loc_C26FE4
+    bcs @parentDying
     lda a:SetupObject::mapX,y
     sta a:SetupObject::mapX,x
     lda a:SetupObject::mapY,y
@@ -2495,7 +2495,7 @@ DarkLichPart_FollowParent:
     jsr DarkLichPart_CyclePalettes
     clc
     rts
-@loc_C26FE4:
+@parentDying:
     inc a:SetupObject::state,x
     clc
     rts

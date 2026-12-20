@@ -107,8 +107,8 @@ Fx_RotateColoursBackward:
     and #$00FF
     sec
     sbc z:$03
-    beq @loc_C14334
-    bcc @loc_C14334
+    beq @return
+    bcc @return
     sta z:$05
     asl z:$03
     clc
@@ -126,7 +126,7 @@ Fx_RotateColoursBackward:
     bne @loop
     lda z:$03
     sta a:$0000,x
-@loc_C14334:
+@return:
     plb
     tsc
     clc
@@ -170,8 +170,8 @@ Fx_RotateColoursForward:
     sta z:$05
     sec
     sbc z:$03
-    beq @loc_C1438E
-    bcc @loc_C1438E
+    beq @return
+    bcc @return
     sta z:$03
     asl z:$05
     clc
@@ -189,7 +189,7 @@ Fx_RotateColoursForward:
     bne @loop
     lda z:$05
     sta a:$0000,x
-@loc_C1438E:
+@return:
     plb
     tsc
     clc
@@ -436,11 +436,11 @@ Fx_NewRegisterWrite:
     tax
     lda f:data_DCFC8E,x
     and #$00FF
-    beq @loc_C144E6
+    beq @readShadow
     cmp #$0001
-    beq @loc_C144E6
+    beq @readShadow
     tax
-@loc_C144E6:
+@readShadow:
     txa
     clc
     adc a:.loword(fxRegShadows)
@@ -540,7 +540,7 @@ Fx_WriteQueuedRegisters:
 @loop1:
     lda a:FxRegWrite::next,y
     and #$00FF
-    beq @loc_C14598
+    beq @frameList
     clc
     adc a:.loword(fxRegNodes)
     tay
@@ -552,32 +552,32 @@ Fx_WriteQueuedRegisters:
     sep #$20
     .a8
     txy
-    bne @loc_C14583
+    bne @persistWrite
     ldx a:.loword(fxRegShadows)
     sta a:FxRegShadows::inidisp,x
     tyx
     ora #$80
-@loc_C14583:
+@persistWrite:
     sta [$01],y
     lda f:data_DCFC8E,x
-    beq @loc_C14593
+    beq @persistNext
     cmp #$01
-    bne @loc_C14590
+    bne @persistHighByte
     iny
-@loc_C14590:
+@persistHighByte:
     xba
     sta [$01],y
-@loc_C14593:
+@persistNext:
     ply
     rep #$20
     .a16
     bra @loop1
-@loc_C14598:
+@frameList:
     ldy #$842E
 @loop2:
     lda a:FxRegWrite::next,y
     and #$00FF
-    beq @loc_C145D6
+    beq @return
     clc
     adc a:.loword(fxRegNodes)
     tay
@@ -589,27 +589,27 @@ Fx_WriteQueuedRegisters:
     sep #$20
     .a8
     txy
-    bne @loc_C145C1
+    bne @frameWrite
     ldx a:.loword(fxRegShadows)
     sta a:FxRegShadows::inidisp,x
     tyx
     ora #$80
-@loc_C145C1:
+@frameWrite:
     sta [$01],y
     lda f:data_DCFC8E,x
-    beq @loc_C145D1
+    beq @frameNext
     cmp #$01
-    bne @loc_C145CE
+    bne @frameHighByte
     iny
-@loc_C145CE:
+@frameHighByte:
     xba
     sta [$01],y
-@loc_C145D1:
+@frameNext:
     ply
     rep #$20
     .a16
     bra @loop2
-@loc_C145D6:
+@return:
     plb
     sep #$20
     .a8
@@ -645,7 +645,7 @@ Fx_CommitRegisterShadows:
 @loop1:
     lda a:FxRegWrite::next,y
     and #$00FF
-    beq @loc_C1463C
+    beq @frameList
     clc
     adc a:.loword(fxRegNodes)
     tax
@@ -659,14 +659,14 @@ Fx_CommitRegisterShadows:
     sta ($01),y
     tyx
     lda f:data_DCFC8E,x
-    beq @loc_C14637
+    beq @persistNext
     cmp #$01
-    bne @loc_C14625
+    bne @persistAltShadow
     iny
     xba
     sta ($01),y
-    bra @loc_C14637
-@loc_C14625:
+    bra @persistNext
+@persistAltShadow:
     lda ($01),y
     rep #$20
     .a16
@@ -678,27 +678,27 @@ Fx_CommitRegisterShadows:
     sta ($01),y
     sep #$20
     .a8
-@loc_C14637:
+@persistNext:
     ply
     rep #$20
     .a16
     bra @loop1
-@loc_C1463C:
+@frameList:
     ldy #$842E
 @loop2:
     lda a:FxRegWrite::next,y
     and #$00FF
-    beq @loc_C14691
+    beq @frameEnd
     clc
     adc a:.loword(fxRegNodes)
     tax
     pha
     cpy #$842E
-    beq @loc_C1465B
+    beq @frameSkipFree
     lda a:.loword(fxRegFreeList)
     sta a:FxRegWrite::nextFree,y
     sty a:.loword(fxRegFreeList)
-@loc_C1465B:
+@frameSkipFree:
     lda a:FxRegWrite::register,x
     and #$00FF
     tay
@@ -708,14 +708,14 @@ Fx_CommitRegisterShadows:
     sta ($01),y
     tyx
     lda f:data_DCFC8E,x
-    beq @loc_C1468C
+    beq @frameNext
     cmp #$01
-    bne @loc_C1467A
+    bne @frameAltShadow
     iny
     xba
     sta ($01),y
-    bra @loc_C1468C
-@loc_C1467A:
+    bra @frameNext
+@frameAltShadow:
     lda ($01),y
     rep #$20
     .a16
@@ -727,18 +727,18 @@ Fx_CommitRegisterShadows:
     sta ($01),y
     sep #$20
     .a8
-@loc_C1468C:
+@frameNext:
     ply
     rep #$20
     .a16
     bra @loop2
-@loc_C14691:
+@frameEnd:
     cpy #$842E
-    beq @loc_C1469F
+    beq @resetFrameList
     lda a:.loword(fxRegFreeList)
     sta a:FxRegWrite::nextFree,y
     sty a:.loword(fxRegFreeList)
-@loc_C1469F:
+@resetFrameList:
     stz a:.loword(fxRegFrameList)
     lda #$842E
     sta a:.loword(fxRegFrameList+2)
@@ -785,12 +785,12 @@ Fx_RandomBelow:
     tcs
     lda $03,s
     and #$00FF
-    bne @loc_C146D9
+    bne @haveLimit
     lda #$0100
-@loc_C146D9:
+@haveLimit:
     sta z:$01
     dec a
-    beq @loc_C146FD
+    beq @return
     tax
     jsr Fx_HighestSetBit
     sec
@@ -809,7 +809,7 @@ Fx_RandomBelow:
     and z:$03
     cmp z:$01
     bcs @loop2
-@loc_C146FD:
+@return:
     sep #$20
     .a8
     sta $04,s
@@ -832,12 +832,12 @@ Fx_BitMask:
     tax
     lda #$0001
     cpx #$0000
-    beq @loc_C1471C
+    beq @return
 @loop:
     asl a
     dex
     bne @loop
-@loc_C1471C:
+@return:
     tax
     plp
     pld
@@ -854,12 +854,12 @@ Fx_HighestSetBit:
     ldx #$0010
 @loop:
     asl a
-    bcs @loc_C14733
+    bcs @found
     dex
     bne @loop
     lda #$FFFF
     bra @return
-@loc_C14733:
+@found:
     txa
     dec a
 @return:
@@ -880,11 +880,11 @@ Fx_FillBytes:
     sta a:$0000,x
     tya
     and #$01
-    beq @loc_C1474B
+    beq @fillWords
     inx
     dey
-    beq @loc_C1475B
-@loc_C1474B:
+    beq @done
+@fillWords:
     lda $01,s
     xba
     lda $01,s
@@ -897,7 +897,7 @@ Fx_FillBytes:
     dey
     dey
     bne @loop
-@loc_C1475B:
+@done:
     sep #$20
     .a8
     pla
@@ -918,9 +918,9 @@ Fx_CopyBytes:
     pla
     phx
     cmp #$0000
-    beq @loc_C14796
+    beq @done
     bit #$0001
-    beq @loc_C14785
+    beq @copyWords
     pha
     sep #$20
     .a8
@@ -932,8 +932,8 @@ Fx_CopyBytes:
     iny
     pla
     dec a
-    beq @loc_C14796
-@loc_C14785:
+    beq @done
+@copyWords:
     lsr a
     sta z:$01
 @loop:
@@ -945,7 +945,7 @@ Fx_CopyBytes:
     iny
     dec z:$01
     bne @loop
-@loc_C14796:
+@done:
     sep #$20
     .a8
     pla
@@ -974,7 +974,7 @@ sub_C1479D:
     rep #$20
     .a16
     ldx z:$12
-    beq @loc_C147E2
+    beq @done
     lda z:$0C
     sta z:$01
     lda z:$0E
@@ -985,7 +985,7 @@ sub_C1479D:
     ldy #$0000
     txa
     bit #$0001
-    beq @loc_C147D7
+    beq @copyWords
     sep #$20
     .a8
     lda [$04],y
@@ -995,18 +995,18 @@ sub_C1479D:
     iny
     txa
     dec a
-    beq @loc_C147E2
-@loc_C147D7:
+    beq @done
+@copyWords:
     lsr a
     tax
-@loc_C147D9:
+@wordLoop:
     lda [$04],y
     sta [$01],y
     iny
     iny
     dex
-    bne @loc_C147D9
-@loc_C147E2:
+    bne @wordLoop
+@done:
     plb
     tsc
     clc
@@ -1024,12 +1024,12 @@ Fx_SignExtendByte:
     .a16
     .i16
     bit #$0080
-    beq @loc_C147FA
+    beq @positive
     ora #$FF00
-    bra @loc_C147FD
-@loc_C147FA:
+    bra @return
+@positive:
     and #$00FF
-@loc_C147FD:
+@return:
     tax
     plp
     pld
@@ -1163,9 +1163,9 @@ Fx_UpdateFieldEffect:
     ldx a:.loword(fxFieldEffect)
     sta a:$010E,x
     cmp a:$010C,x
-    bcs @loc_C148BF
+    bcs @intervalSet
     sta a:$010C,x
-@loc_C148BF:
+@intervalSet:
     sep #$20
     .a8
     jsr Fx_ResetOamBuffer
@@ -1205,26 +1205,26 @@ Fx_Sine:
     stz z:$01
     and #$00FF
     bit #$0080
-    beq @loc_C148FF
+    beq @testQuarter
     sec
     sbc #$0080
-    beq @loc_C148FF
+    beq @testQuarter
     dec z:$01
-@loc_C148FF:
+@testQuarter:
     bit #$0040
-    beq @loc_C1490C
+    beq @lookup
     sec
     sbc #$0080
     eor #$FFFF
     inc a
-@loc_C1490C:
+@lookup:
     asl a
     tax
     lda f:Fx_FieldSpawnIntervals+30,x
     asl z:$01
-    bcc @loc_C14919
+    bcc @positive
     ora #$FF00
-@loc_C14919:
+@positive:
     plb
     sep #$20
     .a8
@@ -1283,7 +1283,7 @@ Fx_ScaleByteBySine:
     xba
     jsr Fx_Sine
     cmp #$00
-    beq @loc_C1497B
+    beq @wholeSine
     xba
     sta z:$01
     xba
@@ -1299,27 +1299,27 @@ Fx_ScaleByteBySine:
     sep #$20
     .a8
     asl z:$01
-    bcc @loc_C1498B
+    bcc @return
     rep #$20
     .a16
     eor #$FFFF
     inc a
     sep #$20
     .a8
-    bra @loc_C1498B
-@loc_C1497B:
+    bra @return
+@wholeSine:
     xba
-    bmi @loc_C14985
-    beq @loc_C1498B
+    bmi @minusOne
+    beq @return
     lda z:$02
     xba
-    bra @loc_C1498B
-@loc_C14985:
+    bra @return
+@minusOne:
     lda z:$02
     eor #$FF
     inc a
     xba
-@loc_C1498B:
+@return:
     plb
     sta $02,s
     pla
@@ -1353,7 +1353,7 @@ Fx_ScaleByteByCosine:
     xba
     jsr Fx_Cosine
     cmp #$00
-    beq @loc_C149D4
+    beq @wholeCosine
     xba
     sta z:$01
     xba
@@ -1369,27 +1369,27 @@ Fx_ScaleByteByCosine:
     sep #$20
     .a8
     asl z:$01
-    bcc @loc_C149E4
+    bcc @return
     rep #$20
     .a16
     eor #$FFFF
     inc a
     sep #$20
     .a8
-    bra @loc_C149E4
-@loc_C149D4:
+    bra @return
+@wholeCosine:
     xba
-    bmi @loc_C149DE
-    beq @loc_C149E4
+    bmi @minusOne
+    beq @return
     lda z:$02
     xba
-    bra @loc_C149E4
-@loc_C149DE:
+    bra @return
+@minusOne:
     lda z:$02
     eor #$FF
     inc a
     xba
-@loc_C149E4:
+@return:
     plb
     sta $02,s
     pla
@@ -1425,18 +1425,18 @@ Fx_ScaleBySine:
     sta z:$01
     stz z:$02
     txa
-    bpl @loc_C14A12
+    bpl @storeMagnitude
     eor #$FFFF
     inc a
     dec z:$02
-@loc_C14A12:
+@storeMagnitude:
     sta z:$04
     sep #$20
     .a8
     lda z:$01
     jsr Fx_Sine
     cmp #$00
-    beq @loc_C14A7C
+    beq @wholeSine
     xba
     eor z:$02
     sta z:$02
@@ -1456,22 +1456,22 @@ Fx_ScaleBySine:
     asl z:$02
     rep #$20
     .a16
-    bcc @loc_C14A43
+    bcc @storeLowProduct
     eor #$FFFF
     inc a
-@loc_C14A43:
+@storeLowProduct:
     sta z:$06
     sep #$20
     .a8
     stz z:$08
     xba
     and #$80
-    beq @loc_C14A50
+    beq @highProduct
     dec z:$08
-@loc_C14A50:
+@highProduct:
     ldx z:$07
     lda z:$05
-    beq @loc_C14A78
+    beq @loadLow
     xba
     lda z:$09
     xba
@@ -1486,26 +1486,26 @@ Fx_ScaleBySine:
     asl z:$02
     rep #$20
     .a16
-    bcc @loc_C14A72
+    bcc @addHigh
     eor #$FFFF
     inc a
-@loc_C14A72:
+@addHigh:
     clc
     adc z:$07
     tax
     sep #$20
     .a8
-@loc_C14A78:
+@loadLow:
     lda z:$06
-    bra @loc_C14A99
-@loc_C14A7C:
+    bra @return
+@wholeSine:
     xba
-    bmi @loc_C14A87
-    beq @loc_C14A96
+    bmi @minusOne
+    beq @zero
     ldx z:$04
     lda #$00
-    bra @loc_C14A99
-@loc_C14A87:
+    bra @return
+@minusOne:
     rep #$20
     .a16
     lda z:$04
@@ -1515,10 +1515,10 @@ Fx_ScaleBySine:
     sep #$20
     .a8
     lda #$00
-    bra @loc_C14A99
-@loc_C14A96:
+    bra @return
+@zero:
     ldx #$0000
-@loc_C14A99:
+@return:
     plb
     rep #$20
     .a16
@@ -1559,18 +1559,18 @@ Fx_ScaleByCosine:
     sta z:$01
     stz z:$02
     txa
-    bpl @loc_C14ACE
+    bpl @storeMagnitude
     eor #$FFFF
     inc a
     dec z:$02
-@loc_C14ACE:
+@storeMagnitude:
     sta z:$04
     sep #$20
     .a8
     lda z:$01
     jsr Fx_Cosine
     cmp #$00
-    beq @loc_C14B38
+    beq @wholeCosine
     xba
     eor z:$02
     sta z:$02
@@ -1590,22 +1590,22 @@ Fx_ScaleByCosine:
     asl z:$02
     rep #$20
     .a16
-    bcc @loc_C14AFF
+    bcc @storeLowProduct
     eor #$FFFF
     inc a
-@loc_C14AFF:
+@storeLowProduct:
     sta z:$06
     sep #$20
     .a8
     stz z:$08
     xba
     and #$80
-    beq @loc_C14B0C
+    beq @highProduct
     dec z:$08
-@loc_C14B0C:
+@highProduct:
     ldx z:$07
     lda z:$05
-    beq @loc_C14B34
+    beq @loadLow
     xba
     lda z:$09
     xba
@@ -1620,26 +1620,26 @@ Fx_ScaleByCosine:
     asl z:$02
     rep #$20
     .a16
-    bcc @loc_C14B2E
+    bcc @addHigh
     eor #$FFFF
     inc a
-@loc_C14B2E:
+@addHigh:
     clc
     adc z:$07
     tax
     sep #$20
     .a8
-@loc_C14B34:
+@loadLow:
     lda z:$06
-    bra @loc_C14B55
-@loc_C14B38:
+    bra @return
+@wholeCosine:
     xba
-    bmi @loc_C14B43
-    beq @loc_C14B52
+    bmi @minusOne
+    beq @zero
     ldx z:$04
     lda #$00
-    bra @loc_C14B55
-@loc_C14B43:
+    bra @return
+@minusOne:
     rep #$20
     .a16
     lda z:$04
@@ -1649,10 +1649,10 @@ Fx_ScaleByCosine:
     sep #$20
     .a8
     lda #$00
-    bra @loc_C14B55
-@loc_C14B52:
+    bra @return
+@zero:
     ldx #$0000
-@loc_C14B55:
+@return:
     plb
     rep #$20
     .a16

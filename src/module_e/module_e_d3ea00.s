@@ -164,16 +164,16 @@ Fx_RespawnDarkForceParticle:
     stz z:$0A
     sec
     sbc a:FxDarkForceParticle::posY+1,y
-    bmi @loc_D3EB05
-    bvc @loc_D3EB0D
-    bra @loc_D3EB07
-@loc_D3EB05:
-    bvs @loc_D3EB0D
-@loc_D3EB07:
+    bmi @testOverflowY
+    bvc @divideY
+    bra @negativeY
+@testOverflowY:
+    bvs @divideY
+@negativeY:
     dec z:$0A
     eor #$FFFF
     inc a
-@loc_D3EB0D:
+@divideY:
     xba
     sta f:WRDIVL
     sep #$20
@@ -188,10 +188,10 @@ Fx_RespawnDarkForceParticle:
     pla
     lda f:RDDIVL
     lsr z:$0A
-    bcc @loc_D3EB2C
+    bcc @storeVelY
     eor #$FFFF
     inc a
-@loc_D3EB2C:
+@storeVelY:
     sta a:FxDarkForceParticle::velY,y
     sep #$20
     .a8
@@ -203,16 +203,16 @@ Fx_RespawnDarkForceParticle:
     stz z:$0A
     sec
     sbc a:FxDarkForceParticle::posX+1,y
-    bmi @loc_D3EB47
-    bvc @loc_D3EB4F
-    bra @loc_D3EB49
-@loc_D3EB47:
-    bvs @loc_D3EB4F
-@loc_D3EB49:
+    bmi @testOverflowX
+    bvc @divideX
+    bra @negativeX
+@testOverflowX:
+    bvs @divideX
+@negativeX:
     dec z:$0A
     eor #$FFFF
     inc a
-@loc_D3EB4F:
+@divideX:
     xba
     sta f:WRDIVL
     sep #$20
@@ -227,10 +227,10 @@ Fx_RespawnDarkForceParticle:
     pla
     lda f:RDDIVL
     lsr z:$0A
-    bcc @loc_D3EB6E
+    bcc @storeVelX
     eor #$FFFF
     inc a
-@loc_D3EB6E:
+@storeVelX:
     sta a:FxDarkForceParticle::velX,y
     sep #$20
     .a8
@@ -980,9 +980,9 @@ Fx_MoveFireball:
     .a8
     lda z:$0A
     and #$80
-    beq @loc_D3EFFD
+    beq @addHighX
     lda #$FF
-@loc_D3EFFD:
+@addHighX:
     adc a:FxFireball::posX+2,x
     sta a:FxFireball::posX+2,x
     rep #$20
@@ -995,9 +995,9 @@ Fx_MoveFireball:
     .a8
     lda z:$08
     and #$80
-    beq @loc_D3F018
+    beq @addHighY
     lda #$FF
-@loc_D3F018:
+@addHighY:
     adc a:FxFireball::posY+2,x
     sta a:FxFireball::posY+2,x
     lda a:FxFireball::heading,x
@@ -1012,9 +1012,9 @@ Fx_MoveFireball:
     lda a:FxFireball::historyIndex,x
     inc a
     cmp #$78
-    bcc @loc_D3F035
+    bcc @storeHistory
     lda #$00
-@loc_D3F035:
+@storeHistory:
     sta a:FxFireball::historyIndex,x
     jsr Fx_GetFireballHistoryEntry
     rep #$20
@@ -1045,12 +1045,12 @@ Fx_MoveFireball:
     sta a:FxFireballTrail::posY,x
     lda z:$01
     cmp #$0004
-    bcc @loc_D3F082
+    bcc @octantFrame
     lda #$0008
-    bra @loc_D3F084
-@loc_D3F082:
+    bra @drawTrail
+@octantFrame:
     lda z:$0B
-@loc_D3F084:
+@drawTrail:
     jsr Fx_DrawFireballTrailSprite
 @advanceAge:
     ldx z:$05
@@ -1059,11 +1059,11 @@ Fx_MoveFireball:
     lda a:FxFireballTrail::historyIndex,x
     inc a
     cmp #$78
-    bcc @loc_D3F099
+    bcc @storeTrailIndex
     bit #$80
-    bne @loc_D3F099
+    bne @storeTrailIndex
     lda #$00
-@loc_D3F099:
+@storeTrailIndex:
     sta a:FxFireballTrail::historyIndex,x
     rep #$20
     .a16
@@ -1110,11 +1110,11 @@ Fx_GetFireballTargetOffset:
     sbc a:FxFireball::posY+1,x
     stz z:$03
     bit #$8000
-    beq @loc_D3F0E2
+    beq @halveDy
     dec z:$03
     eor #$FFFF
     inc a
-@loc_D3F0E2:
+@halveDy:
     sep #$20
     .a8
     lsr a
@@ -1125,18 +1125,18 @@ Fx_GetFireballTargetOffset:
     pha
     jsl Fx_ScaleByteBySineFar
     asl z:$03
-    bcc @loc_D3F0F8
+    bcc @storeDySine
     eor #$FFFF
     inc a
-@loc_D3F0F8:
+@storeDySine:
     sta z:$05
     pla
     jsl Fx_ScaleByteByCosineFar
     asl z:$03
-    bcc @loc_D3F107
+    bcc @storeDyCosine
     eor #$FFFF
     inc a
-@loc_D3F107:
+@storeDyCosine:
     sta z:$07
     ldx z:$01
     lda a:FxFireball::targetX,x
@@ -1144,11 +1144,11 @@ Fx_GetFireballTargetOffset:
     sbc a:FxFireball::posX+1,x
     stz z:$03
     bit #$8000
-    beq @loc_D3F11F
+    beq @halveDx
     dec z:$03
     eor #$FFFF
     inc a
-@loc_D3F11F:
+@halveDx:
     sep #$20
     .a8
     lsr a
@@ -1159,18 +1159,18 @@ Fx_GetFireballTargetOffset:
     pha
     jsl Fx_ScaleByteBySineFar
     asl z:$03
-    bcc @loc_D3F135
+    bcc @storeDxSine
     eor #$FFFF
     inc a
-@loc_D3F135:
+@storeDxSine:
     sta z:$09
     pla
     jsl Fx_ScaleByteByCosineFar
     asl z:$03
-    bcc @loc_D3F144
+    bcc @combine
     eor #$FFFF
     inc a
-@loc_D3F144:
+@combine:
     sta z:$0B
     clc
     adc z:$05
@@ -1216,15 +1216,15 @@ Fx_StepFireball:
     lda a:FxFireball::phase,x
     dec a
     sta a:FxFireball::phase,x
-    bne @loc_D3F180
+    bne @testPhase2
     lda #$06
     sta a:FxFireball::phase,x
     jmp @return
-@loc_D3F180:
+@testPhase2:
     cmp #$02
-    bne @loc_D3F187
+    bne @steer
     jmp @return
-@loc_D3F187:
+@steer:
     stx z:$01
     lda a:FxFireball::turn,x
     bne @applyTurn
@@ -1233,19 +1233,19 @@ Fx_StepFireball:
     .a16
     txa
     bit #$8000
-    beq @loc_D3F19D
+    beq @storeAhead
     eor #$FFFF
     inc a
-@loc_D3F19D:
+@storeAhead:
     sta z:$05
     stz z:$03
     tya
     bit #$8000
-    beq @loc_D3F1AD
+    beq @divide
     dec z:$03
     eor #$FFFF
     inc a
-@loc_D3F1AD:
+@divide:
     ldx z:$01
     sta f:WRDIVL
     sep #$20
@@ -1265,20 +1265,20 @@ Fx_StepFireball:
     bcs @turnFull
     lda #$20
     asl z:$03
-    bcs @loc_D3F1D5
+    bcs @storeTurn
     eor #$FF
     inc a
-@loc_D3F1D5:
+@storeTurn:
     sta a:FxFireball::turn,x
 @applyTurn:
     bit #$80
-    bne @loc_D3F1E6
+    bne @turnNegative
     sec
     sbc #$08
     sta a:FxFireball::turn,x
     lda #$08
     bra @addTurn
-@loc_D3F1E6:
+@turnNegative:
     clc
     adc #$08
     sta a:FxFireball::turn,x
@@ -1299,9 +1299,9 @@ Fx_StepFireball:
     ldy #$0005
     lda z:$05
     cmp a:FxFireball::distance,x
-    bcc @loc_D3F20E
+    bcc @storeDistance
     ldy #$0002
-@loc_D3F20E:
+@storeDistance:
     sta a:FxFireball::distance,x
     tya
     jsr Fx_MoveFireball
@@ -1486,11 +1486,11 @@ Fx_FreeFireBouquet:
     stx z:$05
     lda #$0008
     sta z:$03
-@loc_D3F31C:
+@nextGroup:
     phx
     lda #$0002
     sta z:$01
-@loc_D3F322:
+@nextList:
     phx
     lda #$0004
     jsl Fx_FreeSpriteListFar
@@ -1500,14 +1500,14 @@ Fx_FreeFireBouquet:
     adc #$000C
     tax
     dec z:$01
-    bne @loc_D3F322
+    bne @nextList
     plx
     clc
     txa
     adc #$001C
     tax
     dec z:$03
-    bne @loc_D3F31C
+    bne @nextGroup
     ldx z:$05
     jsl Fx_FreeFar
     tsc
@@ -1603,7 +1603,7 @@ Fx_LaunchBouquetFlowers:
     lda a:FxFireBouquet::round,x
     inc a
     cmp #$0003
-    bcc @loc_D3F3DC
+    bcc @storeRound
     sep #$20
     .a8
     lda a:FxFireBouquet::centreX,x
@@ -1618,16 +1618,16 @@ Fx_LaunchBouquetFlowers:
     inc a
     sta a:FxFireBouquet::angleStep,x
     lda #$0000
-@loc_D3F3DC:
+@storeRound:
     sta a:FxFireBouquet::round,x
     lda #$0000
 @storeGroup:
     sta a:FxFireBouquet::groupIndex,x
     lda a:FxFireBouquet::round,x
     cmp #$0002
-    bcc @loc_D3F3F0
+    bcc @launch
     jmp @return
-@loc_D3F3F0:
+@launch:
     lda a:FxFireBouquet::angle,x
     sta z:$09
     clc
@@ -1756,19 +1756,19 @@ Fx_StepFireBouquet:
     tcs
     stx z:$03
     dec a:FxFireBouquet::launchTimer,x
-    bne @loc_D3F4C8
+    bne @animate
     jsr Fx_LaunchBouquetFlowers
-@loc_D3F4C8:
+@animate:
     lda #$0008
     sta z:$01
     ldx z:$03
 @nextGroup:
     dec a:FxBouquetGroup::frameTimer,x
-    bne @loc_D3F4D9
+    bne @advanceGroup
     phx
     jsr Fx_AnimateBouquetFlowers
     plx
-@loc_D3F4D9:
+@advanceGroup:
     clc
     txa
     adc #$001C
@@ -1886,16 +1886,16 @@ Fx_AccelerateFieldDrift:
     sta a:FxFieldDrift::velY,x
     sep #$20
     .a8
-    bcc @loc_D3F58F
+    bcc @accelerateX
     stz a:FxFieldDrift::velY+2,x
-@loc_D3F58F:
+@accelerateX:
     lda a:FxFieldDrift::velX,y
     sta z:$01
     stz z:$02
     bit #$80
-    beq @loc_D3F59C
+    beq @addX
     dec z:$02
-@loc_D3F59C:
+@addX:
     rep #$20
     .a16
     lda a:FxFieldDrift::velX,x
@@ -1935,28 +1935,28 @@ Fx_DampFieldDrift:
     and #$00FF
     sta z:$09
     lda a:FxFieldDrift::velX,x
-    bpl @loc_D3F5D4
+    bpl @storeAbsX
     eor #$FFFF
     inc a
-@loc_D3F5D4:
+@storeAbsX:
     sta z:$01
     lda a:FxFieldDrift::velY,x
-    bpl @loc_D3F5DF
+    bpl @storeAbsY
     eor #$FFFF
     inc a
-@loc_D3F5DF:
+@storeAbsY:
     sta z:$03
     cmp z:$01
-    bcs @loc_D3F5ED
+    bcs @yIsMax
     sta z:$07
     lda z:$01
     sta z:$05
-    bra @loc_D3F5F3
-@loc_D3F5ED:
+    bra @estimate
+@yIsMax:
     sta z:$05
     lda z:$01
     sta z:$07
-@loc_D3F5F3:
+@estimate:
     lda z:$07
     lsr a
     clc
@@ -1997,9 +1997,9 @@ Fx_DampFieldDrift:
     .a16
     lda f:MPYL
     lda f:MPYM
-    bne @loc_D3F64C
+    bne @storeVelX
     stz a:FxFieldDrift::velX+1,x
-@loc_D3F64C:
+@storeVelX:
     sta a:FxFieldDrift::velX,x
     lda a:FxFieldDrift::velY,x
     asl a
@@ -2015,9 +2015,9 @@ Fx_DampFieldDrift:
     .a16
     lda f:MPYL
     lda f:MPYM
-    bne @loc_D3F677
+    bne @storeVelY
     stz a:FxFieldDrift::velY+1,x
-@loc_D3F677:
+@storeVelY:
     sta a:FxFieldDrift::velY,x
     tsc
     clc
@@ -2109,14 +2109,14 @@ Fx_UpdateFieldDrift:
     tax
     lda #$0003
     sta z:$01
-@loc_D3F713:
+@accelerateLoop:
     jsr Fx_AccelerateFieldDrift
     clc
     txa
     adc #$0006
     tax
     dec z:$01
-    bne @loc_D3F713
+    bne @accelerateLoop
     ldx z:$03
     clc
     txa
@@ -2124,7 +2124,7 @@ Fx_UpdateFieldDrift:
     tax
     lda #$0003
     sta z:$01
-@loc_D3F72D:
+@dampLoop:
     lda z:$01
     inc a
     inc a
@@ -2134,7 +2134,7 @@ Fx_UpdateFieldDrift:
     adc #$0006
     tax
     dec z:$01
-    bne @loc_D3F72D
+    bne @dampLoop
 @return:
     sep #$20
     .a8
@@ -2185,11 +2185,11 @@ Fx_SpawnFieldParticle:
     sta a:FxSprite::tile,y
     pla
     cmp #$0003
-    bcc @loc_D3F792
+    bcc @storeDriftSet
     lda #$0003
     jsl Fx_RandomBelowFar
     ldx z:$01
-@loc_D3F792:
+@storeDriftSet:
     sta a:FxFieldParticle::driftSet,x
     sep #$20
     .a8
@@ -2230,16 +2230,16 @@ Fx_UpdateFieldParticles:
     sta a:FxFieldParticles::spawnTimer,x
     lda a:FxFieldParticles::activeCount,x
     cmp #$0018
-    bcs @loc_D3F7CC
+    bcs @wrapNext
     inc a
     sta a:FxFieldParticles::activeCount,x
-@loc_D3F7CC:
+@wrapNext:
     lda a:FxFieldParticles::nextParticle,x
     cmp a:FxFieldParticles::activeCount,x
-    bcc @loc_D3F7DA
+    bcc @spawn
     lda #$0000
     sta a:FxFieldParticles::nextParticle,x
-@loc_D3F7DA:
+@spawn:
     sep #$20
     .a8
     xba
@@ -2452,26 +2452,26 @@ Fx_AllocLucentBeam:
     rep #$20
     .a16
     and #$00FF
-    beq @loc_D3F93D
+    beq @right
     dec a
-    beq @loc_D3F945
+    beq @down
     dec a
-    beq @loc_D3F94D
+    beq @left
     lda #$FFF0
     sta a:FxLucentBeam::velY,x
-    bra @loc_D3F953
-@loc_D3F93D:
+    bra @allocSegments
+@right:
     lda #$0010
     sta a:FxLucentBeam::velX,x
-    bra @loc_D3F953
-@loc_D3F945:
+    bra @allocSegments
+@down:
     lda #$0010
     sta a:FxLucentBeam::velY,x
-    bra @loc_D3F953
-@loc_D3F94D:
+    bra @allocSegments
+@left:
     lda #$FFF0
     sta a:FxLucentBeam::velX,x
-@loc_D3F953:
+@allocSegments:
     lda #$0014
     sta z:$08
 @nextSegment:
@@ -2519,7 +2519,7 @@ Fx_FreeLucentBeam:
     txy
     lda #$0014
     sta z:$01
-@loc_D3F996:
+@nextSegment:
     ldx a:FxBeamSegment::sprite,y
     phy
     jsl Fx_FreeSpriteFar
@@ -2529,7 +2529,7 @@ Fx_FreeLucentBeam:
     adc #$0010
     tay
     dec z:$01
-    bne @loc_D3F996
+    bne @nextSegment
     ldx z:$03
     jsl Fx_FreeFar
     sep #$20
@@ -2560,7 +2560,7 @@ Fx_AnimateLucentBeam:
     sta z:$01
 @nextSegment:
     dec a:FxBeamSegment::frameTimer,x
-    bne @loc_D3FA04
+    bne @advance
     inc z:$05
     txy
     ldx a:FxBeamSegment::frame,y
@@ -2576,15 +2576,15 @@ Fx_AnimateLucentBeam:
     ply
     ply
     dec a:FxBeamSegment::framesLeft,x
-    beq @loc_D3FA04
+    beq @advance
     lda #$0001
     sta a:FxBeamSegment::frameTimer,x
     lda a:FxBeamSegment::framesLeft,x
     cmp #$0003
-    bne @loc_D3FA04
+    bne @advance
     lda #$0020
     sta a:FxBeamSegment::frameTimer,x
-@loc_D3FA04:
+@advance:
     clc
     txa
     adc #$0010
@@ -2618,34 +2618,34 @@ Fx_TurnLucentBeam:
     and #$0003
     sta z:$01
     and #$0001
-    beq @loc_D3FA49
+    beq @horizontal
     lda a:FxLucentBeam::targetX,x
     cmp a:FxLucentBeam::posX,x
-    bmi @loc_D3FA3D
-    bvs @loc_D3FA44
-    bra @loc_D3FA3F
-@loc_D3FA3D:
-    bvc @loc_D3FA44
-@loc_D3FA3F:
+    bmi @testOverflowX
+    bvs @turnLeft
+    bra @turnRight
+@testOverflowX:
+    bvc @turnLeft
+@turnRight:
     lda #$0000
-    bra @loc_D3FA5F
-@loc_D3FA44:
+    bra @storeDirection
+@turnLeft:
     lda #$0002
-    bra @loc_D3FA5F
-@loc_D3FA49:
+    bra @storeDirection
+@horizontal:
     lda a:FxLucentBeam::targetY,x
     cmp a:FxLucentBeam::posY,x
-    bmi @loc_D3FA55
-    bvs @loc_D3FA5C
-    bra @loc_D3FA57
-@loc_D3FA55:
-    bvc @loc_D3FA5C
-@loc_D3FA57:
+    bmi @testOverflowY
+    bvs @turnUp
+    bra @turnDown
+@testOverflowY:
+    bvc @turnUp
+@turnDown:
     lda #$0001
-    bra @loc_D3FA5F
-@loc_D3FA5C:
+    bra @storeDirection
+@turnUp:
     lda #$0003
-@loc_D3FA5F:
+@storeDirection:
     asl z:$01
     asl z:$01
     ora z:$01
@@ -2690,72 +2690,72 @@ Fx_SetLucentBeamVelocity:
     sta z:$01
     lda a:FxLucentBeam::direction,x
     and #$0003
-    beq @loc_D3FB09
+    beq @right
     dec a
-    beq @loc_D3FAC5
+    beq @down
     dec a
-    beq @loc_D3FAE7
+    beq @left
     lda #$FFF0
     sta z:$05
     clc
     adc a:FxLucentBeam::posY,x
     sec
     sbc a:FxLucentBeam::targetY,x
-    bcs @loc_D3FAD8
+    bcs @shortenY
     eor #$FFFF
     inc a
-@loc_D3FAB6:
+@lengthenY:
     cmp #$0020
     bcs @store
     cmp #$0010
     bcc @store
     inc a:FxLucentBeam::segmentLength,x
     bra @store
-@loc_D3FAC5:
+@down:
     lda #$0010
     sta z:$05
     clc
     adc a:FxLucentBeam::posY,x
     sec
     sbc a:FxLucentBeam::targetY,x
-    bcs @loc_D3FAB6
+    bcs @lengthenY
     eor #$FFFF
     inc a
-@loc_D3FAD8:
+@shortenY:
     cmp #$0020
     bcs @store
     cmp #$0010
     bcc @store
     dec a:FxLucentBeam::segmentLength,x
     bra @store
-@loc_D3FAE7:
+@left:
     lda #$FFF0
     sta z:$03
     clc
     adc a:FxLucentBeam::posX,x
     sec
     sbc a:FxLucentBeam::targetX,x
-    bcs @loc_D3FB1C
+    bcs @shortenX
     eor #$FFFF
     inc a
-@loc_D3FAFA:
+@lengthenX:
     cmp #$0020
     bcs @store
     cmp #$0010
     bcc @store
     inc a:FxLucentBeam::segmentLength,x
     bra @store
-@loc_D3FB09:
+@right:
     lda #$0010
     sta z:$03
     clc
     adc a:FxLucentBeam::posX,x
     sec
     sbc a:FxLucentBeam::targetX,x
-    bcs @loc_D3FAFA
+    bcs @lengthenX
     eor #$FFFF
     inc a
-@loc_D3FB1C:
+@shortenX:
     cmp #$0020
     bcs @store
     cmp #$0010
@@ -2797,9 +2797,9 @@ Fx_AdvanceLucentBeam:
     lda a:FxLucentBeam::segmentIndex,x
     inc a
     cmp #$0014
-    bcc @loc_D3FB60
+    bcc @storeIndex
     lda #$0000
-@loc_D3FB60:
+@storeIndex:
     sta a:FxLucentBeam::segmentIndex,x
     asl a
     asl a
@@ -2816,7 +2816,7 @@ Fx_AdvanceLucentBeam:
     sta a:FxBeamSegment::direction,y
     sta z:$03
     jsr Fx_SetLucentBeamVelocity
-    bra @loc_D3FB90
+    bra @setFrame
 @straight:
     lda z:$03
     asl a
@@ -2825,7 +2825,7 @@ Fx_AdvanceLucentBeam:
     sta z:$03
     ldy z:$05
     sta a:FxBeamSegment::direction,y
-@loc_D3FB90:
+@setFrame:
     lda z:$03
     asl a
     clc
@@ -2867,16 +2867,16 @@ Fx_EndLucentBeam:
     ldy #$FE3A
     lda a:FxLucentBeam::direction,x
     bit #$0001
-    beq @loc_D3FBD7
+    beq @horizontal
     lda a:FxLucentBeam::posY,x
     sec
     sbc a:FxLucentBeam::targetY,x
-    bra @loc_D3FBDE
-@loc_D3FBD7:
+    bra @pickSide
+@horizontal:
     lda a:FxLucentBeam::posX,x
     sec
     sbc a:FxLucentBeam::targetX,x
-@loc_D3FBDE:
+@pickSide:
     lsr a
     lsr a
     lsr a
@@ -2886,9 +2886,9 @@ Fx_EndLucentBeam:
     xba
     eor a:FxLucentBeam::direction,x
     and #$0002
-    bne @loc_D3FBF0
+    bne @storeEndFrames
     ldy #$FE1A
-@loc_D3FBF0:
+@storeEndFrames:
     sty z:$07
     lda a:FxLucentBeam::direction,x
     and #$0003
@@ -2901,9 +2901,9 @@ Fx_EndLucentBeam:
     lda a:FxLucentBeam::segmentIndex,x
     inc a
     cmp #$0014
-    bcc @loc_D3FC0C
+    bcc @storeIndex
     lda #$0000
-@loc_D3FC0C:
+@storeIndex:
     sta a:FxLucentBeam::segmentIndex,x
     asl a
     asl a
@@ -2952,33 +2952,33 @@ Fx_LucentBeamTravel:
     sta a:FxLucentBeam::posX,x
     sec
     sbc a:FxLucentBeam::targetX,x
-    bcs @loc_D3FC62
+    bcs @testX
     eor #$FFFF
     inc a
-@loc_D3FC62:
+@testX:
     cmp #$0010
-    bcs @loc_D3FC69
+    bcs @moveY
     inc z:$01
-@loc_D3FC69:
+@moveY:
     lda a:FxLucentBeam::posY,x
     clc
     adc a:FxLucentBeam::velY,x
     sta a:FxLucentBeam::posY,x
     sec
     sbc a:FxLucentBeam::targetY,x
-    bcs @loc_D3FC7D
+    bcs @testY
     eor #$FFFF
     inc a
-@loc_D3FC7D:
+@testY:
     cmp #$0010
     bcs @advance
     ldy z:$01
     beq @advance
     jsr Fx_EndLucentBeam
-    bra @loc_D3FC8E
+    bra @placeSegment
 @advance:
     jsr Fx_AdvanceLucentBeam
-@loc_D3FC8E:
+@placeSegment:
     lda a:FxLucentBeam::posX,x
     sta a:FxBeamSegment::posX,y
     lda a:FxLucentBeam::posY,x
@@ -3093,9 +3093,9 @@ Fx_StepLucentBeam:
     plx
     lda a:FxLucentBeam::phase,x
     and #$0004
-    beq @loc_D3FD39
+    beq @returnResult
     lda #$FFFF
-@loc_D3FD39:
+@returnResult:
     eor #$FFFF
     plp
     pld
@@ -3322,15 +3322,15 @@ Fx_MoveStreaks:
     inc a
     beq @skip
     dec a:FxStreak::frameTimer,x
-    bne @loc_D3FE9F
+    bne @draw
     cmp #$0004
-    bcc @loc_D3FE96
+    bcc @storeFrame
     lda #$0000
-@loc_D3FE96:
+@storeFrame:
     sta a:FxStreak::frame,x
     lda #$0004
     sta a:FxStreak::frameTimer,x
-@loc_D3FE9F:
+@draw:
     lda a:FxStreak::frame,x
     asl a
     and #$00FF
@@ -3357,14 +3357,14 @@ Fx_MoveStreaks:
     sta a:FxStreak::posX,y
     clc
     adc #$0008
-    bpl @loc_D3FEDB
+    bpl @visible
     lda #$FFFF
     sta a:FxStreak::frame,y
-    bra @loc_D3FEE1
-@loc_D3FEDB:
+    bra @restore
+@visible:
     inc z:$03
     jsl Fx_SetSpriteFromFrameFar
-@loc_D3FEE1:
+@restore:
     ply
     ply
     plx
@@ -3406,9 +3406,9 @@ Fx_SpawnStreak:
     lda a:FxStreaks::nextStreak,x
     inc a
     cmp #$0014
-    bcc @loc_D3FF14
+    bcc @storeNext
     lda #$0000
-@loc_D3FF14:
+@storeNext:
     sta a:FxStreaks::nextStreak,x
     sep #$20
     .a8
@@ -3504,19 +3504,19 @@ Fx_StepStreaks:
     rep #$20
     .a16
     dec a:FxStreaks::spawnTimer,x
-    bne @loc_D3FFCF
+    bne @move
     lda #$0001
     sta a:FxStreaks::spawnTimer,x
     jsr Fx_SpawnStreak
-@loc_D3FFCF:
+@move:
     phx
     jsr Fx_MoveStreaks
     plx
     clc
     adc a:FxStreaks::spawnsLeft,x
-    beq @loc_D3FFDD
+    beq @return
     lda #$FFFF
-@loc_D3FFDD:
+@return:
     plp
     pld
     rts

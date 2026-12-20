@@ -22,11 +22,11 @@ DarkLichPart_WaitParentDeath:
     lda a:SetupObject::state,y
     .a16
     cmp #$0006
-    bcc @loc_C26FFF
+    bcc @done
     lda #$0133
     jsr SetupObj_SetAnimation
     inc a:SetupObject::state,x
-@loc_C26FFF:
+@done:
     clc
     rts
 
@@ -43,10 +43,10 @@ DarkLichPart_MatchParentAction:
     lda f:ScriptedObj_ConstPool+1193,x
     ldx z:<setupCurObject
     cmp a:SetupObject::params+4,x
-    beq @loc_C27019
+    beq @done
     sta a:SetupObject::params+4,x
     jsr SetupObj_SetAnimation
-@loc_C27019:
+@done:
     rts
 
 ; On odd frames, while the parent has an animation: animation $133 cycles row 13 only
@@ -55,19 +55,19 @@ DarkLichPart_CyclePalettes:
     lda a:SetupObject::stateTimer,x
     .a16
     bit #$0001
-    beq @loc_C2703A
+    beq @done
     lda a:SetupObject::animScript,y
-    beq @loc_C2703A
+    beq @done
     lda a:SetupObject::animScript,x
     cmp #$0133
     beq DarkLichPart_CycleRow13
     sec
     sbc #$00FA
-    bmi @loc_C2703A
+    bmi @done
     asl a
     tax
     jmp (.loword(DarkLichPart_CycleRoutines),x)
-@loc_C2703A:
+@done:
     rts
 
 ; Word table: palette-cycle routines for part animations $FA, $FB, $FC (all three rows).
@@ -149,9 +149,9 @@ MechRider_Init:
     sta a:SetupObject::z,x
     lda a:SetupObject::spawnParam,x
     cmp #$0002
-    bne @loc_C270C4
+    bne @done
     stz a:BossObject::extraStates,x
-@loc_C270C4:
+@done:
     rts
 
 ; Mech Rider ChooseIdleList hook: targets the character in the nearest row (MechRider_TargetNearestRow);
@@ -172,30 +172,30 @@ MechRider_ChooseIdleList:
     sta z:<setupScratch
     sec
     sbc a:SetupObject::mapX,x
-    bpl @loc_C270F9
+    bpl @targetRight
     lda a:SetupObject::mapY,x
     sec
     sbc z:<(setupScratch+2)
     sta z:<(setupScratch+4)
-    bmi @loc_C270F5
+    bmi @leftNotAbove
     cmp #$0020
-    bcs @loc_C270F5
+    bcs @leftNotAbove
     lda #.loword(ScriptedObj_Data_b+5918)
     rts
-@loc_C270F5:
+@leftNotAbove:
     lda #.loword(ScriptedObj_Data_b+5922)
     rts
-@loc_C270F9:
+@targetRight:
     lda a:SetupObject::mapY,x
     sec
     sbc z:<(setupScratch+2)
     sta z:<(setupScratch+4)
-    bmi @loc_C2710C
+    bmi @rightNotAbove
     cmp #$0020
-    bcs @loc_C2710C
+    bcs @rightNotAbove
     lda #.loword(ScriptedObj_Data_b+5916)
     rts
-@loc_C2710C:
+@rightNotAbove:
     lda #.loword(ScriptedObj_Data_b+5920)
     rts
 
@@ -229,35 +229,35 @@ MechRider_ChooseAttackFirst:
     lda a:SetupObject::mapY,x
     sec
     sbc a:Actor::yPos,y
-    bmi @loc_C27151
+    bmi @notAbove
     .a16
     cmp #$0020
-    bcs @loc_C27151
+    bcs @notAbove
     lda a:SetupObject::mapX,x
     cmp a:Actor::xPos,y
-    bcs @loc_C2714B
+    bcs @targetLeft
     lda f:ScriptedObj_ConstPool+1273
     clc
     rts
-@loc_C2714B:
+@targetLeft:
     lda f:ScriptedObj_ConstPool+1275
     clc
     rts
-@loc_C27151:
+@notAbove:
     lda a:Actor::buffs,x
     and #$00FF
-    bne @loc_C2715E
+    bne @hasBuffs
     lda #.loword(ScriptedObj_Data_b+5960)
     clc
     rts
-@loc_C2715E:
+@hasBuffs:
     lda a:SetupObject::mapX,x
     cmp a:Actor::xPos,y
-    bcs @loc_C2716C
+    bcs @targetLeftBuffed
     lda f:ScriptedObj_ConstPool+1277
     clc
     rts
-@loc_C2716C:
+@targetLeftBuffed:
     lda f:ScriptedObj_ConstPool+1279
     clc
     rts
@@ -269,13 +269,13 @@ MechRider_ChooseAttackSecond:
     lda a:SetupObject::mapY,x
     sec
     sbc a:Actor::yPos,y
-    bmi @loc_C271A6
+    bmi @notAbove
     .a16
     cmp #$0020
-    bcs @loc_C271A6
+    bcs @notAbove
     lda a:SetupObject::mapX,x
     cmp a:Actor::xPos,y
-    bcs @loc_C27198
+    bcs @aboveLeft
     lda #$0002
     jsr SetupRng_Range
     asl a
@@ -283,7 +283,7 @@ MechRider_ChooseAttackSecond:
     lda f:ScriptedObj_ConstPool+1281,x
     clc
     rts
-@loc_C27198:
+@aboveLeft:
     lda #$0002
     jsr SetupRng_Range
     asl a
@@ -291,20 +291,20 @@ MechRider_ChooseAttackSecond:
     lda f:ScriptedObj_ConstPool+1287,x
     clc
     rts
-@loc_C271A6:
+@notAbove:
     lda a:Actor::buffs,x
     and #$00FF
-    bne @loc_C271B3
+    bne @hasBuffs
     lda #.loword(ScriptedObj_Data_b+5960)
     clc
     rts
-@loc_C271B3:
+@hasBuffs:
     lda a:SetupObject::mapX,x
     cmp a:Actor::xPos,y
-    bcs @loc_C271D7
+    bcs @targetLeft
     jsr SetupObj_GetDamageLevel
     cmp #$0002
-    bcc @loc_C271D1
+    bcc @rightOneList
     lda #$0001
     jsr SetupRng_Range
     asl a
@@ -312,14 +312,14 @@ MechRider_ChooseAttackSecond:
     lda f:ScriptedObj_ConstPool+1293,x
     clc
     rts
-@loc_C271D1:
+@rightOneList:
     lda f:ScriptedObj_ConstPool+1293
     clc
     rts
-@loc_C271D7:
+@targetLeft:
     jsr SetupObj_GetDamageLevel
     cmp #$0002
-    bcc @loc_C271ED
+    bcc @leftOneList
     lda #$0001
     jsr SetupRng_Range
     asl a
@@ -327,7 +327,7 @@ MechRider_ChooseAttackSecond:
     lda f:ScriptedObj_ConstPool+1297,x
     clc
     rts
-@loc_C271ED:
+@leftOneList:
     lda f:ScriptedObj_ConstPool+1297
     clc
     rts
@@ -339,13 +339,13 @@ MechRider_ChooseAttackThird:
     lda a:SetupObject::mapY,x
     sec
     sbc a:Actor::yPos,y
-    bmi @loc_C27227
+    bmi @notAbove
     .a16
     cmp #$0020
-    bcs @loc_C27227
+    bcs @notAbove
     lda a:SetupObject::mapX,x
     cmp a:Actor::xPos,y
-    bcs @loc_C27219
+    bcs @aboveLeft
     lda #$0001
     jsr SetupRng_Range
     asl a
@@ -353,7 +353,7 @@ MechRider_ChooseAttackThird:
     lda f:ScriptedObj_ConstPool+1301,x
     clc
     rts
-@loc_C27219:
+@aboveLeft:
     lda #$0001
     jsr SetupRng_Range
     asl a
@@ -361,42 +361,42 @@ MechRider_ChooseAttackThird:
     lda f:ScriptedObj_ConstPool+1305,x
     clc
     rts
-@loc_C27227:
+@notAbove:
     lda a:Actor::combatFlags,x
     bit #$0040
-    bne @loc_C27234
+    bne @hasCombatBit6
     lda #.loword(ScriptedObj_Data_b+5962)
     clc
     rts
-@loc_C27234:
+@hasCombatBit6:
     lda a:Actor::buffs,x
     and #$00FF
-    bne @loc_C27241
+    bne @hasBuffs
     lda #.loword(ScriptedObj_Data_b+5960)
     clc
     rts
-@loc_C27241:
+@hasBuffs:
     lda a:SetupObject::mapX,x
     cmp a:Actor::xPos,y
-    bcs @loc_C2725D
+    bcs @targetLeft
     jsr SetupObj_GetDamageLevel
     cmp #$0002
-    bcc @loc_C27257
+    bcc @rightLowDamage
     lda f:ScriptedObj_ConstPool+1311
     clc
     rts
-@loc_C27257:
+@rightLowDamage:
     lda f:ScriptedObj_ConstPool+1309
     clc
     rts
-@loc_C2725D:
+@targetLeft:
     jsr SetupObj_GetDamageLevel
     cmp #$0002
-    bcc @loc_C2726B
+    bcc @leftLowDamage
     lda f:ScriptedObj_ConstPool+1315
     clc
     rts
-@loc_C2726B:
+@leftLowDamage:
     lda f:ScriptedObj_ConstPool+1313
     clc
     rts
@@ -426,22 +426,22 @@ MechRider_DeathStart:
     lda a:Actor::effectState,x
     .a16
     and #$00FF
-    bne @loc_C272BF
+    bne @done
     inc a:SetupObject::state,x
     lda #$010A
     jsr SetupObj_SetAnimation
     lda a:BossObject::mode,x
-    bne @loc_C272A0
+    bne @mirrored
     lda a:SetupObject::flags,x
     and #$FB3F
     sta a:SetupObject::flags,x
-    bra @loc_C272AC
-@loc_C272A0:
+    bra @shiftRows
+@mirrored:
     lda a:SetupObject::flags,x
     and #$FB3F
     ora #$0040
     sta a:SetupObject::flags,x
-@loc_C272AC:
+@shiftRows:
     sep #$20
     .a8
     lda a:SetupObject::paletteRows+1,x
@@ -451,7 +451,7 @@ MechRider_DeathStart:
     rep #$20
     .a16
     jsr SetupObj_StartDeath
-@loc_C272BF:
+@done:
     clc
     rts
 
@@ -463,24 +463,24 @@ MechRider_DeathExplosions:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0018
-    bne @loc_C272DC
+    bne @checkExplosions
     lda #$07F8
     jsr SetupObj_TriggerEvent
     ldx z:<setupCurObject
     jsl Stub_Combat_KillMonster
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
-@loc_C272DC:
+@checkExplosions:
     cmp #$0030
-    bcs @loc_C272EE
+    bcs @finished
     and #$0003
-    bne @loc_C272E9
+    bne @cycle
     jsr SetupObj_SpawnAtRandomOffset
-@loc_C272E9:
+@cycle:
     jsr SetupObj_CyclePaletteRows
     clc
     rts
-@loc_C272EE:
+@finished:
     stz a:SetupObject::shadowSize,x
     inc a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
@@ -505,7 +505,7 @@ MechRider_TargetNearestRow:
     stz z:<(setupScratch+4)
     .i16
     ldy #$0000
-@loc_C27312:
+@nextCharacter:
     tya
     xba
     asl a
@@ -515,24 +515,24 @@ MechRider_TargetNearestRow:
     lda a:Actor::slotState,x
     and #$00FF
     cmp #$0001
-    bne @loc_C2733D
+    bne @skipCharacter
     lda a:Actor::status,x
-    bmi @loc_C2733D
+    bmi @skipCharacter
     lda a:Actor::yPos,x
     sec
     sbc z:<setupScratch
-    bpl @loc_C27335
+    bpl @compare
     eor z:<setupAllOnes
     inc a
-@loc_C27335:
+@compare:
     cmp z:<(setupScratch+2)
-    bcs @loc_C2733D
+    bcs @skipCharacter
     sta z:<(setupScratch+2)
     sty z:<(setupScratch+4)
-@loc_C2733D:
+@skipCharacter:
     iny
     cpy #$0003
-    bcc @loc_C27312
+    bcc @nextCharacter
     ldx z:<setupCurObject
     lda z:<(setupScratch+4)
     sta a:BossObject::targetSlot,x
@@ -552,27 +552,27 @@ MechRider_AlignWithTargetRow:
     lda a:SetupObject::mapY,x
     sec
     sbc a:Actor::yPos,y
-    bmi @loc_C27365
+    bmi @stepTowardY
     cmp #$0020
-    bcc @loc_C27386
-@loc_C27365:
+    bcc @aligned
+@stepTowardY:
     lda a:Actor::yPos,y
     sec
     sbc a:SetupObject::mapY,x
-    bmi @loc_C27376
+    bmi @stepUp
     lda #$0002
     sta a:SetupObject::ySpeed,x
-    bra @loc_C2737C
-@loc_C27376:
+    bra @step
+@stepUp:
     lda #$FFFE
     sta a:SetupObject::ySpeed,x
-@loc_C2737C:
+@step:
     lda z:<setupZero
     jsr SetupObj_StepWithSlide
     stz a:SetupObject::ySpeed,x
     clc
     rts
-@loc_C27386:
+@aligned:
     sec
     rts
 
@@ -588,15 +588,15 @@ MechRider_TestNearTargetX:
     lda a:Actor::xPos,y
     sec
     sbc a:SetupObject::mapX,x
-    bpl @loc_C2739E
+    bpl @compare
     eor z:<setupAllOnes
     inc a
-@loc_C2739E:
+@compare:
     cmp #$0040
-    bcc @loc_C273A5
+    bcc @near
     clc
     rts
-@loc_C273A5:
+@near:
     sec
     rts
 
@@ -657,7 +657,7 @@ MechRider_SpawnShot:
     sta z:<(setupScratch+14)
     lda a:SetupObject::flags,x
     bit #$0040
-    beq @loc_C2741C
+    beq @spawn
     lda z:<(setupScratch+4)
     eor z:<setupAllOnes
     inc a
@@ -666,14 +666,14 @@ MechRider_SpawnShot:
     eor z:<setupAllOnes
     inc a
     sta z:<(setupScratch+12)
-@loc_C2741C:
+@spawn:
     lda #$FFD8
     sta z:<(setupScratch+6)
     .i16
     ldy #$B801
     ldx #.loword(MechRiderShot_Update)
     jsr SetupObj_Allocate
-    bcs @loc_C27453
+    bcs @done
     lda z:<setupScratch
     clc
     adc z:<(setupScratch+4)
@@ -691,7 +691,7 @@ MechRider_SpawnShot:
     lda z:<(setupScratch+10)
     sta a:SetupObject::params,x
     jsr MechRider_SetShotPalette
-@loc_C27453:
+@done:
     ldx z:<setupCurObject
     rts
 
@@ -762,9 +762,9 @@ MechRiderShot_Home:
     lda a:SetupObject::mapY,x
     sta a:Actor::screenY,x
     jsr SetupObj_TestShotDone
-    bcs @loc_C274D8
+    bcs @shotDone
     rts
-@loc_C274D8:
+@shotDone:
     lda #$015C
     jsr SetupObj_SetAnimation
     lda #$0027
@@ -779,10 +779,10 @@ MechRiderShot_Home:
 MechRiderShot_WaitEnd:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
-    bne @loc_C274F7
+    bne @waiting
     sec
     rts
-@loc_C274F7:
+@waiting:
     clc
     rts
 
@@ -856,7 +856,7 @@ GreatViper_Init:
     stx z:<setupScratch
     ldx z:<setupCurObject
     lda a:SetupObject::spawnParam,x
-    bne @loc_C275C3
+    bne @tails
     ldy #$3801
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
@@ -867,7 +867,7 @@ GreatViper_Init:
     lda #$0008
     sta a:SetupObject::params+4,x
     stx z:<setupScratch
-@loc_C275C3:
+@tails:
     ldy #$3801
     ldx #.loword(GreatViperTail_Update)
     jsr SetupObj_Allocate
@@ -901,14 +901,14 @@ GreatViper_ChooseIdleList:
     .a16
     lda #$0003
     jsr SetupRng_Range
-    bne @loc_C27619
+    bne @aimAtNearest
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1391,x
     rts
-@loc_C27619:
+@aimAtNearest:
     jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
     sta a:BossObject::targetSlot,x
@@ -918,26 +918,26 @@ GreatViper_ChooseIdleList:
     ldx z:<setupCurObject
     sec
     sbc a:BossObject::targetDir,x
-    bpl @loc_C27633
+    bpl @compareQuadrant
     eor z:<setupAllOnes
     inc a
-@loc_C27633:
+@compareQuadrant:
     cmp #$0002
-    bne @loc_C27652
+    bne @setDir
     lda #$0001
     jsr SetupRng_Range
-    bne @loc_C2764A
+    bne @turnBack
     lda z:<setupScratch
     inc a
     and #$0003
     sta z:<setupScratch
-    bra @loc_C27652
-@loc_C2764A:
+    bra @setDir
+@turnBack:
     lda z:<setupScratch
     dec a
     and #$0003
     sta z:<setupScratch
-@loc_C27652:
+@setDir:
     lda z:<setupScratch
     ldx z:<setupCurObject
     sta a:BossObject::targetDir,x
@@ -959,28 +959,28 @@ GreatViper_ChooseAttack:
     ldx z:<setupCurObject
     sta a:BossObject::targetDir,x
     lda a:SetupObject::spawnParam,x
-    bne @loc_C276AD
+    bne @dragonWorm
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistance16
     .a16
     cmp #$0003
-    bcs @loc_C2768E
+    bcs @notNear
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1413,x
     clc
     rts
-@loc_C2768E:
+@notNear:
     cmp #$0006
-    bcc @loc_C276A0
+    bcc @dirList
     lda #$0007
     jsr SetupRng_Range
-    bne @loc_C276A0
+    bne @dirList
     lda #.loword(ScriptedObj_Data_b+6418)
     clc
     rts
-@loc_C276A0:
+@dirList:
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
@@ -988,18 +988,18 @@ GreatViper_ChooseAttack:
     lda f:ScriptedObj_ConstPool+1399,x
     clc
     rts
-@loc_C276AD:
+@dragonWorm:
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistance16
     cmp #$0003
-    bcs @loc_C276C3
+    bcs @randomList
     lda a:BossObject::targetDir,x
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1421,x
     clc
     rts
-@loc_C276C3:
+@randomList:
     lda #$0002
     jsr SetupRng_Range
     asl a
@@ -1033,9 +1033,9 @@ GreatViper_SwallowTarget:
     sep #$20
     .a8
     lda a:Actor::effectState,y
-    bne @loc_C27713
+    bne @done
     lda a:Actor::displayFlags,y
-    bne @loc_C27713
+    bne @done
     lda #$24
     sta a:Actor::reaction,y
     lda #$80
@@ -1046,7 +1046,7 @@ GreatViper_SwallowTarget:
     sta a:Actor::status,y
     lda #$20
     sta a:Actor::flinchTimer,y
-@loc_C27713:
+@done:
     rep #$20
     .a16
     rts

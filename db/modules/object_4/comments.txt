@@ -213,7 +213,7 @@ C2:8B3F head Snow Dragon idle list: targets the nearest character; |dy| >= $50: 
 C2:8B3F head   else the turn list if the side changed (Dragon_TestTurn), else DC:E5B5[targetDir].
 C2:8B85 head Red Dragon: as the Snow Dragon's with x and y swapped ($F032, then $F036).
 C2:8BCD head Blue Dragon: distance >= 5: $F032; >= 2: $F038; else turn list or DC:E5B5[targetDir].
-C2:8BF7 head side = 1 if the target is right of the dragon, else 0. Out: carry set and A = $F030 (turn list) when
+C2:8BF7 head side = 1 if the target is left of the dragon (or at the same x), else 0. Out: carry set and A = $F030 (turn list) when
 C2:8BF7 head   side changed; carry clear otherwise.
 C2:8C20 head Decide routine: Dragon_AttackChoosers[spawnParam]. Out: carry clear and A = attack list, or carry set.
 C2:8C2E head Snow Dragon: nearest target in 8 directions; within 6: direction 1-3 -> DC:E5D7[random 0-1], else
