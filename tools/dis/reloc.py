@@ -151,22 +151,34 @@ def codec_pointer_fields(prog):
 
     Codecs that export `pointer_fields(texts) -> [(ROM address, target)]` (the listing decoded from
     the ROM, so this is a pure function of the ROM): anim (bank $D1 scripts and tables, sprite piece
-    lists in $D0/$D3/$D4)."""
+    lists in $D0/$D3/$D4); and columns of other codecs that hold anim labels (the vm type table)."""
     sys.path.insert(0, os.path.join(ROOT, "tools", "formats"))
     from anim import bank as animbank            # noqa: E402
     with open(os.path.join(ROOT, "baserom.sfc"), "rb") as f:
         rom = f.read()
-    fields = sorted(animbank.pointer_fields(list(animbank.extract(rom)[0].items())))
+    texts = list(animbank.extract(rom)[0].items())
+    fields = [(a, t, "anim codec label words") for (a, t) in animbank.pointer_fields(texts)]
+    # the vm codec's type table (Ai_TypeTable D0:0000, 256 x 16 bytes) writes the animation columns
+    # +5 / +7 / +$B / +$D from the anim codec's labels (tools/formats/vm/ai.py ANIM_FIELDS); a value
+    # that is not a label address stays a number there (types $F6-$F8) and is left raw here too
+    anim_addrs = set(animbank.assemble(texts)[1].values())
+    for t in range(256):
+        for k in (0x5, 0x7, 0xB, 0xD):
+            a = 0xD00000 + 16 * t + k
+            o = to_off(a)
+            v = rom[o] | (rom[o + 1] << 8)
+            if (0xD10000 | v) in anim_addrs:
+                fields.append((a, 0xD10000 | v, "vm type table, anim label columns"))
     runs = []
-    for (a, t) in fields:
+    for (a, t, why) in sorted(fields):
         o = to_off(a)
         if o is None:
             continue
         bank = t >> 16
-        if runs and runs[-1][0] + 2 * runs[-1][1] == o and runs[-1][2] == bank:
+        if runs and runs[-1][0] + 2 * runs[-1][1] == o and runs[-1][2] == bank and runs[-1][3] == why:
             runs[-1][1] += 1
         else:
-            runs.append([o, 1, bank, "anim codec label words"])
+            runs.append([o, 1, bank, why])
     return runs
 
 

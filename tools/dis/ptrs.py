@@ -670,7 +670,7 @@ class Finder:
                 continue
             q = off + ins.ln
             site = None
-            for _ in range(4):
+            for _ in range(8):
                 ni = p.insn.get(q)
                 if ni is None or p.kind[q] != 1:
                     break

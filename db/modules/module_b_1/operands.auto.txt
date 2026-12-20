@@ -12,6 +12,7 @@ C0:49F2 .loword(Stats_Weapons+5)  # ybase table base in Y, [$03C0] holds an offs
 C0:49FC .loword(Stats_Weapons)  # ybase table base in Y, [$03C0] holds an offset (bank $D0)
 C0:4A16 .loword(Stats_Weapons+6)  # ybase table base in Y, [$03C0] holds an offset (bank $D0)
 C0:4A2D .loword(Stats_Armor+6)  # ybase table base in Y, [$03C9] holds an offset (bank $D0)
+C0:4A75 .loword(Stats_Armor+2)  # ybase table base in Y, [$03C9] holds an offset (bank $D0)
 C0:4A8E .loword(Stats_Armor+4)  # ybase table base in Y, [$03C9] holds an offset (bank $D0)
 C0:4AAA .loword(Stats_Armor+1)  # ybase table base in Y, [$03C9] holds an offset (bank $D0)
 C0:4ACF .loword(Stats_Armor+3)  # ybase table base in Y, [$03C9] holds an offset (bank $D0)
