@@ -8,3 +8,7 @@ C1:8015-C1:950D D=$0000
 # Sprite_StreamTiles points D at the DMA registers (C1:9512 lda #$4300 / tcd) and every handler it
 # jumps to runs with that D until the pld at its end.
 C1:9515-C1:A991 D=$4300
+# Effect_BuildNumberTiles / Effect_ClearStreamEntries write the tile stream entries through Y, which
+# holds the entry's address: the ,y operands are offsets inside the entry (Y=ptr; gen).
+C1:8425-C1:84C9 Y=ptr
+C1:852B-C1:8564 Y=ptr

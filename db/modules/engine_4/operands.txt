@@ -40,28 +40,3 @@ C1:8D60 EFFECT_NUMBER
 C1:8D64 EFFECT_ON_TARGET
 # The index register holds a pointer here (a piece buffer, a tile stream entry, a DMA list), so
 # the operand is a plain offset, not a low-RAM variable (ctx-a).
-C1:845A $0000
-C1:8461 $0004
-C1:8471 $0008
-C1:8478 $000C
-C1:8488 $0010
-C1:848F $0014
-C1:84A7 $0000
-C1:84B6 $0008
-C1:84C5 $0010
-C1:8533 $0000
-C1:8536 $0002
-C1:8539 $0004
-C1:853C $0006
-C1:853F $0008
-C1:8542 $000A
-C1:8545 $000C
-C1:8548 $000E
-C1:854B $0010
-C1:854E $0012
-C1:8551 $0014
-C1:8554 $0016
-C1:8557 $0018
-C1:855A $001A
-C1:855D $001C
-C1:8560 $001E

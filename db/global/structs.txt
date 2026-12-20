@@ -100,6 +100,7 @@ struct Actor size=$200
   $17B 2 hpChangeValue        # amount of the last hpChangeKind
   $17D 3 expNext              # experience needed for the next level (Stats_LoadCharacterLevel)
   $180 1 typeId
+  $180 $80 statBlock view=stats  # view stats: the block from typeId on, as the AI v* opcodes address it (base + offset; Ai_GetObjectOperand)
   $181 1 level
   $182 2 hp
   $184 2 hpMax

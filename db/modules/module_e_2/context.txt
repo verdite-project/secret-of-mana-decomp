@@ -139,7 +139,8 @@ C1:4282-C1:4297 X=FxPalette
 # Register writes: X = fxRegShadows or a node, Y = a node or a list head (fxRegPersistentList /
 # fxRegFrameList, whose next byte is at +1 like a node's).
 C1:440A-C1:441E X=FxRegShadows
-C1:4435-C1:4443 X=FxRegWrite
+# Fx_InitRegisterWrites links the nodes into the free list: view freeList (nextFree over register; gen).
+C1:4435-C1:4443 X=FxRegWrite:freeList
 C1:4481-C1:448F X=FxRegWrite
 C1:44C7-C1:44D5 X=FxRegWrite
 C1:44D5-C1:44F2 Y=FxRegWrite

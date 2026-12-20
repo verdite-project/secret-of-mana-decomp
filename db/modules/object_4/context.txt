@@ -6,8 +6,10 @@
 # C2:D3F9-D451 shows d=0200 db=7E. X holds the current record (ldx setupCurObject) and Y a
 # parent or child record in almost every indexed instruction; instructions where X or Y is a
 # character record or a record of another layout carry an operand override (operands.txt).
-C2:7802-C2:A000 D=$0200 DB=$7E X=SetupObject Y=SetupObject scope=setupObj
-C2:D3F9-C2:D451 D=$0200 DB=$7E X=SetupObject Y=SetupObject scope=setupObj
+# The set-up records are actor slots 3-5, so an offset SetupObject has no field for is an Actor field
+# (SetupObject|Actor; gen).
+C2:7802-C2:A000 D=$0200 DB=$7E X=SetupObject|Actor Y=SetupObject|Actor scope=setupObj
+C2:D3F9-C2:D451 D=$0200 DB=$7E X=SetupObject|Actor Y=SetupObject|Actor scope=setupObj
 
 # ctx-b: struct bindings. Each range runs from one load of the index register to the next
 # (ldx/tax/tyx/plx/inx/jsr/rep/sep and the like) and names the record the index points at there,

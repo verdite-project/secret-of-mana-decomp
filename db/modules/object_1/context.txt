@@ -68,6 +68,9 @@ C2:0C8B-C2:0CB9 X=SetupObject
 C2:0CE2-C2:0CE9 X=SetupObject
 C2:0D84-C2:0DB2 X=SetupObject
 C2:0DD9-C2:0E19 X=SetupObject
+# SetupObj_UpdateAll frees the record of a handler that returned carry set: slotState is the Actor
+# field (the set-up records are actor slots 3-5), selfDraw the SetupObject one (gen).
+C2:0E1C-C2:0E2B X=SetupObject|Actor
 C2:0E42-C2:0E69 X=SetupObject
 C2:0E9B-C2:0F13 X=SetupObject
 C2:0F6D-C2:0F82 X=SetupObject
