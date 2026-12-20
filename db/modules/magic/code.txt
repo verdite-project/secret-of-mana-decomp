@@ -41,7 +41,8 @@ code C1:86C6-C1:8728 m16 x16 t1
 code C1:8728-C1:8774 m16 x16 t1
 code C1:8774-C1:8796 m8 x16 t1
 code C1:8796-C1:87F8 m16 x16 t1
-code C1:87F8-C1:890C m8 x16 t1
+code C1:87F8-C1:8898 m8 x16 t1
+code C1:8898-C1:890C m8 x16 t1
 code C1:890C-C1:8B26 m16 x16 t1
 code C1:8B26-C1:8CB5 m8 x16 t1
 code C1:8CB5-C1:8D6B m16 x16 t1
@@ -55,7 +56,8 @@ code C1:9092-C1:909D m8 x16 t1
 code C1:909D-C1:90A8 m8 x16 t1
 code C1:90A8-C1:9106 m8 x16 t1
 code C1:9106-C1:91E1 m16 x16 t1
-code C1:91E1-C1:939C m8 x16 t1
+code C1:91E1-C1:924C m8 x16 t1
+code C8:E6D4-C8:E801 m8 x16 t1
 jumptable C8:E801-C8:E855 site=C8:E7EE bank=C8 m8 x16 call
 code C8:E855-C8:E9C0 m8 x16 t1
 code C8:E9C0-C8:EF19 m16 x16 t1

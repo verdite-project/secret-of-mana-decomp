@@ -23,8 +23,12 @@ code C1:04D1-C1:0545 m8 x16 t1
 code C1:0545-C1:0578 m16 x16 t1
 code C1:0578-C1:057E m16 x16 t1
 code C1:057E-C1:058B m8 x16 t2
-code C1:058B-C1:100C m8 x16 t1
-code C1:100C-C1:1945 m8 x16 t1
+code C1:058B-C1:06C5 m8 x16 t1
+code C1:06C5-C1:0AEC m8 x16 t1
+code C1:0AEC-C1:0F71 m8 x16 t1
+code C1:0F71-C1:131F m8 x16 t1
+code C1:131F-C1:1657 m8 x16 t1
+code C1:1657-C1:1945 m8 x16 t1
 code C1:1945-C1:19F1 m8 x16 t2
 code C1:19F1-C1:1A30 m8 x16 t1
 code C1:1A30-C1:1A40 m8 x16 t1
@@ -42,7 +46,8 @@ code C1:1B98-C1:1BCC m8 x16 t1
 code C1:1BCC-C1:1BDC m8 x16 t1
 code C1:1BDC-C1:1C14 m8 x16 t1
 code C1:1C14-C1:1C24 m8 x16 t1
-code C1:1C24-C1:201E m8 x16 t1
+code C1:1C24-C1:1FEB m8 x16 t1
+code C1:1FEB-C1:201E m8 x16 t1
 code C1:201E-C1:2032 m8 x16 t1
 code C1:2032-C1:20BE m8 x16 t1
 code C1:20BE-C1:20D8 m8 x16 t1

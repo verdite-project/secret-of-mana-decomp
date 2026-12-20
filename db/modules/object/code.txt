@@ -42,9 +42,10 @@ code C2:13EB-C2:140B m8 x16 t1
 code C2:140B-C2:1425 m16 x16 t1
 code C2:1425-C2:142E m8 x16 t1
 jumptable C2:142E-C2:1462 site=C2:142B bank=C2 m16 x16
-code C2:1462-C2:1B03 m16 x16 t1
+code C2:1462-C2:1A81 m16 x16 t1
 immptr C2:194B C2:31D4 slot=$008E
 immptr C2:1A54 C2:31D4 slot=$008E
+code C2:1A81-C2:1B03 m16 x16 t1
 code C2:1B03-C2:1B41 m16 x8 t1
 code C2:1B41-C2:1BE3 m8 x8 t1
 code C2:1BE3-C2:1C35 m8 x8 t1
@@ -61,7 +62,8 @@ code C2:21CF-C2:21DA m8 x8 t1
 jumptable C2:21DA-C2:2218 site=C2:21D7 bank=C2 m16 x16
 code C2:2218-C2:2389 m16 x16 t1
 code C2:2389-C2:238A m16 x16 t2
-code C2:238A-C2:274C m16 x16 t1
+code C2:238A-C2:272D m16 x16 t1
+code C2:272D-C2:274C m16 x16 t1
 immptr C2:2730 C2:274C slot=$008E
 code C2:274C-C2:27CE m16 x16 t2
 jumptable C2:27CE-C2:27DC site=C2:27CB bank=C2 m16 x16
@@ -77,7 +79,8 @@ code C2:2C0A-C2:2C91 m8 x16 t2
 code C2:2C91-C2:2CBF m8 x16 t2
 code C2:2CBF-C2:2D2E m16 x16 t1
 code C2:2D2E-C2:2D69 m8 x16 t2
-code C2:2D69-C2:3024 m16 x16 t1
+code C2:2D69-C2:300B m16 x16 t1
+code C2:300B-C2:3024 m16 x16 t1
 code C2:3024-C2:302C m8 x8 t1
 code C2:302C-C2:3057 m8 x8 t1
 code C2:3057-C2:308B m16 x16 t1
@@ -121,7 +124,8 @@ jumptable C2:3C80-C2:3C84 site=C2:3C7D bank=C2 m16 x16
 code C2:3C84-C2:3CAB m16 x16 t2
 code C2:3CAB-C2:3CE8 m16 x16 t3
 code C2:3CE8-C2:3D34 m16 x16 t1
-code C2:3D34-C2:3D94 m16 x16 t2
+code C2:3D34-C2:3D48 m16 x16 t2
+code C2:5150-C2:519E m16 x16 t2
 immptr C2:516A C2:5354 slot=$008E
 immptr C2:517E C2:5354 slot=$008E
 jumptable C2:519E-C2:51A2 site=C2:519B bank=C2 m16 x16
@@ -131,6 +135,7 @@ code C2:51DC-C2:535C m16 x16 t2
 jumptable C2:535C-C2:5360 site=C2:5359 bank=C2 m16 x16
 code C2:5360-C2:53F1 m16 x16 t2
 immptr C2:5377 C2:539F
+code C2:98DA-C2:995D m16 x16 t3
 code C2:995D-C2:99CD m16 x16 t2
 code C2:99CD-C2:99CF m16 x16 t3
 jumptable C2:99CF-C2:9A01 site=C2:995A bank=C2 m16 x16

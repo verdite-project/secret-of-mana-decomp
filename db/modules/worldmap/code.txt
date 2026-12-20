@@ -4,6 +4,7 @@
 #   hand-verified seed, tier 2/3 = heuristic (see docs/database.md)
 # jumptable <range> ...  16-bit code pointers read by the dispatch at site=
 # immptr <site> <target>  the immediate at <site> is the low word of the code address <target>
+code C0:8038-C0:803C m8 x16 t1
 code C0:803C-C0:8045 m16 x16 t1
 code C0:8045-C0:8048 m8 x8 t1
 code C0:8048-C0:8072 m8 x16 t1
@@ -42,6 +43,7 @@ code C0:88F9-C0:890B m8 x8 t1
 code C0:890B-C0:8A79 m8 x8 t1
 code C0:8A79-C0:8A9C m16 x8 t1
 code C0:8A9C-C0:8AF8 m8 x8 t1
+code C0:8C78-C0:8D73 m8 x8 t1
 code C0:8D73-C0:8DAB m16 x8 t1
 code C0:8DAB-C0:8DAC m8 x8 t1
 code C0:8DAC-C0:8E3B m16 x8 t1
@@ -59,6 +61,7 @@ code C0:929C-C0:92B4 m8 x8 t1
 code C0:92B4-C0:92CB m16 x8 t1
 code C0:92CB-C0:9368 m8 x8 t1
 code C0:9368-C0:939F m16 x16 t1
+code C0:9550-C0:9594 m8 x8 t1
 code C0:95A0-C0:96B2 m16 x8 t1
 code C0:983A-C0:9849 m16 x8 t1
 code C0:9849-C0:984C m16 x8 t1
@@ -86,6 +89,7 @@ code C0:9F68-C0:9F81 m8 x8 t1
 code C0:9F81-C0:9FA6 m8 x8 t1
 code C0:9FA6-C0:9FD3 m8 x8 t1
 code C0:9FD3-C0:A062 m8 x8 t1
+code C0:A5CC-C0:A5E7 m8 x8 t1
 code C0:A5E7-C0:A5EA m16 x8 t1
 code C0:A5EA-C0:A601 m8 x8 t1
 code C0:A601-C0:A60F m8 x8 t1
@@ -124,7 +128,8 @@ code C0:AFAE-C0:AFB1 m8 x8 t1
 code C0:AFB1-C0:AFB9 m8 x16 t1
 code C0:AFB9-C0:AFF9 m8 x16 t1
 code C0:AFF9-C0:B00D m8 x8 t1
-code C0:B00D-C0:B049 m8 x16 t1
+code C0:B00D-C0:B03F m8 x16 t1
+code C1:F828-C1:F831 m8 x8 t1
 code C1:F831-C1:F838 m8 x16 t1
 code C1:F838-C1:F83B m16 x8 t1
 code C1:F83B-C1:F83C m8 x16 t1
@@ -139,7 +144,7 @@ code C1:FAE5-C1:FB01 m8 x8 t1
 code C1:FB01-C1:FB0B m8 x8 t1
 code C1:FB0B-C1:FB0D m8 x16 t1
 code C1:FB0D-C1:FB66 m8 x8 t1
-code C1:FB66-C1:FC3C m8 x16 t1
+code C1:FB66-C1:FB79 m8 x16 t1
 code C1:FCF7-C1:FD37 m8 x16 t1
 code C1:FD37-C1:FD4E m8 x8 t1
 code C1:FD4E-C1:FEE2 m8 x8 t1
@@ -152,4 +157,5 @@ code C2:AEF4-C2:AF05 m8 x8 t1
 code C2:AF7D-C2:AFD0 m16 x8 t1
 code C2:B091-C2:B0D7 m8 x8 t1
 code C2:B0D7-C2:B1DF m8 x16 t1
-code C2:B1DF-C2:B59D m8 x16 t1
+code C2:B1DF-C2:B49C m8 x16 t1
+code C2:B75E-C2:B7A4 m8 x16 t1

@@ -1,0 +1,569 @@
+; combat/status.s
+; C8:E301-C8:E6D4
+; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
+
+.include "common.inc"
+
+.segment "BANK_C8_2"
+
+.export Combat_ApplyStatus, Combat_SelectAttackRecordFar
+
+; Applies inflictStatus (minus statusProtect, which is also stripped from the current status) to
+; actor X and settles the result: revival (Combat_OnRevive), death (only STATUS_DEAD kept),
+; conflicting statuses, timers (statusDuration = effectPower / 4 - magicDefense / 2, at least
+; 20), a cleared confusion (Party_ApplyConfusionControlsFar), stats, statusTickCounter = 5, form
+; and attack record; queues the status messages while any character is present and alive.
+; Returns at once when nothing changed. In: X = actor, D = $0300. Out: newStatus = bits that
+; took effect. RTL.
+Combat_ApplyStatus:
+    rep #$20
+    .a16
+    stz z:<newStatus
+    lda z:<inflictStatus
+    ora z:<newStatus
+    sta z:<newStatus
+    lda a:.loword(actors+Actor::statusProtect),x
+    eor #$FFFF
+    sta z:<saProtectMask
+    and z:<newStatus
+    sta z:<newStatus
+    stz z:<inflictStatus
+    ora a:.loword(actors+Actor::status),x
+    and z:<saProtectMask
+    sta a:.loword(actors+Actor::status),x
+    lda a:.loword(actors+Actor::statusApplied),x
+    sta z:<saApplied
+    eor #$FFFC
+    and a:.loword(actors+Actor::status),x
+    ora z:<newStatus
+    sta z:<newStatus
+    lda a:.loword(actors+Actor::status),x
+    and #$FFFC
+    cmp a:.loword(actors+Actor::statusApplied),x
+    bne @statusChanged
+    lda z:<newStatus
+    bne @settleStatus
+    sep #$20
+    .a8
+    rtl
+@statusChanged:
+    lda a:.loword(actors+Actor::refreshFlags),x
+    .a16
+    ora #REFRESH_STATUS
+    sta a:.loword(actors+Actor::refreshFlags),x
+@settleStatus:
+    lda #$FFFF
+    sta z:<saNoReaction
+    lda a:.loword(actors+Actor::status),x
+    eor #$FFFF
+    and a:.loword(actors+Actor::statusApplied),x
+    sta z:<saCleared
+    bpl @checkDead
+    jsr Combat_OnRevive
+    rep #$20
+@checkDead:
+    lda a:.loword(actors+Actor::status),x
+    bpl @checkNewDeath
+    and #STATUS_DEAD
+    sta a:.loword(actors+Actor::status),x
+    lda z:<newStatus
+    and #$8000
+    sta z:<newStatus
+@checkNewDeath:
+    lda z:<newStatus
+    bpl @resolveConflicts
+    lda #STATUS_DEAD
+    sta z:<newStatus
+    sta a:.loword(actors+Actor::status),x
+    stz z:<saNoReaction
+@resolveConflicts:
+    lda a:.loword(actors+Actor::status),x
+    and #$FFFC
+    sta a:.loword(actors+Actor::statusApplied),x
+    jsr Combat_ResolveImmobileStatus
+    jsr Combat_ResolveFormStatus
+    jsr Combat_ResolvePoisonStatus
+    lda z:<newStatus
+    and a:.loword(actors+Actor::status),x
+    sta z:<newStatus
+    bit #$4560
+    beq @statusDuration
+    lda a:.loword(actors+Actor::kindFlags),x
+    ora #$0002
+    sta a:.loword(actors+Actor::kindFlags),x
+@statusDuration:
+    lda a:.loword(actors+Actor::magicDefense),x
+    lsr a
+    sta z:<sdResist
+    lda z:<effectPower
+    lsr a
+    lsr a
+    sec
+    sbc z:<sdResist
+    sep #$20
+    .a8
+    bpl @clampDuration
+    lda #$00
+@clampDuration:
+    cmp #$14
+    bcs @storeDuration
+    lda #$14
+@storeDuration:
+    sta z:<statusDuration
+    lda z:<(newStatus+1)
+    bit #$60
+    beq @checkForm
+    lda z:<statusDuration
+    sta a:.loword(actors+Actor::poisonTimer),x
+    lda z:<(newStatus+1)
+@checkForm:
+    bit #$1C
+    beq @checkConfusion
+    lda z:<statusDuration
+    sta a:.loword(actors+Actor::formTimer),x
+@checkConfusion:
+    rep #$20
+    .a16
+    lda z:<newStatus
+    bit #$0180
+    sep #$20
+    .a8
+    beq @checkImmobile
+    lda z:<statusDuration
+    sta a:.loword(actors+Actor::confusionTimer),x
+@checkImmobile:
+    lda z:<newStatus
+    bit #$7C
+    beq @checkReaction
+    lda z:<statusDuration
+    sta a:.loword(actors+Actor::immobileTimer),x
+@checkReaction:
+    lda z:<saNoReaction
+    bne @checkConfusionCleared
+    lda #$FF
+    sta a:.loword(actors+Actor::reaction),x
+@checkConfusionCleared:
+    lda z:<saCleared
+    bpl @recalculate
+    jsl Party_ApplyConfusionControlsFar
+@recalculate:
+    jsl Stats_Recalculate
+    sep #$20
+    lda #$05
+    sta a:.loword(actors+Actor::statusTickCounter),x
+    jsr Combat_UpdateStatusForm
+    jsr Combat_SelectAttackRecord
+    lda z:<combatEvents
+    ora #$40
+    sta z:<combatEvents
+    lda a:.loword(actors+Actor::slotState)
+    beq @checkCharacter1
+    ldy a:.loword(actors+Actor::hp)
+    bne @queueMessages
+@checkCharacter1:
+    lda a:.loword(actors+$200+Actor::slotState)
+    beq @checkCharacter2
+    ldy a:.loword(actors+$200+Actor::hp)
+    bne @queueMessages
+@checkCharacter2:
+    lda a:.loword(actors+$400+Actor::slotState)
+    beq @done
+    ldy a:.loword(actors+$400+Actor::hp)
+    bne @queueMessages
+@done:
+    rtl
+@queueMessages:
+    jsl BattleMsg_QueueStatusChanges
+    rtl
+
+; STATUS_DEAD was removed: clears status, newStatus and pendingDamage / pendingMpLoss; a character
+; no controller drives restarts its AI (Ai_StartFar, A = $80 + slot). The controller test uses
+; the immediates #$D9-#$DB & 7 (1, 2, 3) instead of the RAM bytes, so only character 2 ever
+; restarts (looks like an original bug: lda # for lda).
+Combat_OnRevive:
+    .a16
+    lda #$0000
+    sta z:<newStatus
+    sta a:.loword(actors+Actor::status),x
+    sta z:<rvNoReaction
+    sta a:.loword(actors+Actor::pendingDamage),x
+    sta a:.loword(actors+Actor::pendingMpLoss),x
+    sep #$20
+    .a8
+    lda a:.loword(actors+Actor::kindFlags),x
+    bmi @character
+    rts
+@character:
+    lda z:<subjectSlot
+    inc a
+    cmp #$03
+    bne @storeSlotNumber
+    inc a
+@storeSlotNumber:
+    sta z:<rvSlotNumber
+    lda #$D9
+    and #$07
+    cmp z:<rvSlotNumber
+    beq @done
+    lda #$DA
+    and #$07
+    cmp z:<rvSlotNumber
+    beq @done
+    lda #$DB
+    and #$07
+    cmp z:<rvSlotNumber
+    beq @done
+    lda z:<subjectSlot
+    clc
+    adc #$80
+    jsl Ai_StartFar
+    ldx z:<subjectActor
+@done:
+    rts
+
+; Settles the immobilising statuses, first match wins: petrified keeps only the $9AC0 bits and
+; sets HP = HP / 2 + 1; frozen keeps only $9AE0; unconscious clears bits 0-3 and STATUS_BARREL
+; and sets combatFlags bit 0; immobile uses the same $FBF0 mask, which clears STATUS_IMMOBILE
+; itself; tangled clears the flinch bits.
+Combat_ResolveImmobileStatus:
+    rep #$20
+    .a16
+    lda a:.loword(actors+Actor::status),x
+    bit #$0040
+    beq @checkFrozen
+    and #$9AC0
+    sta a:.loword(actors+Actor::status),x
+    lsr a:.loword(actors+Actor::hp),x
+    inc a:.loword(actors+Actor::hp),x
+    rts
+@checkFrozen:
+    bit #$0020
+    beq @checkUnconscious
+    and #$9AE0
+    sta a:.loword(actors+Actor::status),x
+    rts
+@checkUnconscious:
+    bit #$0010
+    beq @checkImmobile
+    and #$FBF0
+    sta a:.loword(actors+Actor::status),x
+    lda a:.loword(actors+Actor::combatFlags),x
+    ora #$0001
+    sta a:.loword(actors+Actor::combatFlags),x
+    rts
+@checkImmobile:
+    bit #$0008
+    beq @checkTangled
+    and #$FBF0
+    sta a:.loword(actors+Actor::status),x
+    rts
+@checkTangled:
+    bit #$0004
+    beq @done
+    and #$FFFC
+    sta a:.loword(actors+Actor::status),x
+@done:
+    rts
+
+; Settles the form statuses, first match wins: STATUS_MOOGLE keeps only the $92FF bits (drops
+; spaced-out, barrel, transformed, poisoned, engulfed); STATUS_TRANSFORMED is dropped under
+; pygmy / frozen / petrified, else keeps only $9A13; STATUS_BARREL is dropped under any $617B
+; status. In: X = actor, A 16-bit.
+Combat_ResolveFormStatus:
+    lda a:.loword(actors+Actor::status),x
+    .a16
+    bit #$1000
+    beq @checkTransformed
+    and #$92FF
+    sta a:.loword(actors+Actor::status),x
+    rts
+@checkTransformed:
+    bit #$0800
+    beq @checkBarrel
+    bit #$0260
+    bne @dropTransformed
+    and #$9A13
+    sta a:.loword(actors+Actor::status),x
+    rts
+@dropTransformed:
+    and #$F7FF
+    sta a:.loword(actors+Actor::status),x
+    rts
+@checkBarrel:
+    bit #$0400
+    beq @done
+    bit #$617B
+    beq @done
+    and #$FBFF
+    sta a:.loword(actors+Actor::status),x
+@done:
+    rts
+
+; STATUS_ENGULFED clears spaced-out, barrel and poisoned ($DAFF); otherwise STATUS_POISONED is
+; dropped under $1860 statuses (moogle, frozen, petrified). In: X = actor, A 16-bit.
+Combat_ResolvePoisonStatus:
+    lda a:.loword(actors+Actor::status),x
+    .a16
+    bit #$4000
+    beq @checkPoisoned
+    and #$DAFF
+    sta a:.loword(actors+Actor::status),x
+    rts
+@checkPoisoned:
+    bit #$2000
+    beq @done
+    bit #$1860
+    beq @done
+    and #$DFFF
+    sta a:.loword(actors+Actor::status),x
+@done:
+    rts
+
+; Picks typeId from the status. Characters: petrified $EC / frozen $EE (+1 each when also
+; pygmy), dead $E4 + slot, moogle baseType + $70 (+3 when pygmy), pygmy baseType + $76, else
+; baseType. Monsters: dead unchanged; frozen $83; transformed a random Combat_TransformTypes
+; entry (always: REFRESH_TYPE|STATUS|STATS, Stats_Recalculate, attackRecord = weapon or
+; weaponAlt), else baseType. Otherwise REFRESH_TYPE is set when typeId changes.
+Combat_UpdateStatusForm:
+    stz z:<sfVariant
+    lda a:.loword(actors+Actor::status+1),x
+    .a8
+    bit #$02
+    beq @checkKind
+    inc z:<sfVariant
+@checkKind:
+    lda a:.loword(actors+Actor::kindFlags),x
+    bmi @character
+    jmp @monster
+@character:
+    lda a:.loword(actors+Actor::status),x
+    bit #$40
+    beq @checkFrozen
+    lda #$EC
+    clc
+    adc z:<sfVariant
+    bra @setType
+@checkFrozen:
+    bit #$20
+    beq @checkDead
+    lda #$EE
+    clc
+    adc z:<sfVariant
+    bra @setType
+@checkDead:
+    lda a:.loword(actors+Actor::status+1),x
+    bpl @checkMoogle
+    lda z:<subjectSlot
+    clc
+    adc #$E4
+    jmp @setType
+@checkMoogle:
+    bit #$10
+    beq @checkPygmy
+    lda a:.loword(actors+Actor::baseType),x
+    clc
+    adc #$70
+    sta z:<sfType
+    lda z:<sfVariant
+    beq @useMoogleType
+    lda z:<sfType
+    clc
+    adc #$03
+    sta z:<sfType
+@useMoogleType:
+    lda z:<sfType
+    bra @setType
+@checkPygmy:
+    lda z:<sfVariant
+    beq @useBaseType
+    lda a:.loword(actors+Actor::baseType),x
+    clc
+    adc #$76
+    bra @setType
+@useBaseType:
+    lda a:.loword(actors+Actor::baseType),x
+@setType:
+    cmp a:.loword(actors+Actor::typeId),x
+    beq @done
+    sta a:.loword(actors+Actor::typeId),x
+    lda a:.loword(actors+Actor::refreshFlags),x
+    ora #REFRESH_TYPE
+    sta a:.loword(actors+Actor::refreshFlags),x
+@done:
+    rts
+@monster:
+    lda a:.loword(actors+Actor::status+1),x
+    bpl @checkMonsterFrozen
+    rts
+@checkMonsterFrozen:
+    lda a:.loword(actors+Actor::status),x
+    bit #$20
+    beq @checkTransformed
+    lda #$83
+    bra @setType
+@checkTransformed:
+    lda a:.loword(actors+Actor::status+1),x
+    bit #$08
+    beq @useBaseType
+    sep #$20
+    jsl Random_NextLong
+    rep #$20
+    .a16
+    and #$0007
+    tax
+    sep #$20
+    .a8
+    lda f:Combat_TransformTypes,x
+    ldx z:<subjectActor
+    sta a:.loword(actors+Actor::typeId),x
+    lda a:.loword(actors+Actor::refreshFlags),x
+    ora #$07
+    sta a:.loword(actors+Actor::refreshFlags),x
+    jsl Stats_Recalculate
+    lda a:.loword(actors+Actor::weapon),x
+    sta z:<sfRecord
+    lda a:.loword(actors+Actor::weaponType),x
+    bpl @storeRecord
+    lda a:.loword(actors+Actor::weaponAlt),x
+    sta z:<sfRecord
+@storeRecord:
+    lda z:<sfRecord
+    sta a:.loword(actors+Actor::attackRecord),x
+
+; Shared RTS (also the boss exit of Combat_SelectAttackRecord).
+Combat_UpdateStatusFormDone:
+    rts
+
+Combat_TransformTypes:
+    .byte $00, $02, $04, $06, $08, $0C, $16, $17
+
+; JSL form of Combat_SelectAttackRecord.
+Combat_SelectAttackRecordFar:
+    jsr Combat_SelectAttackRecord
+    rtl
+
+; Picks attackRecord from the status, first match wins; bosses are left alone. Dead: a
+; character $FF when it just died (newStatus high byte; also statusTickCounter $1E,
+; hpChangeKind 0), else $F1; a monster 0 (Shadow X keep theirs). Petrified: $FD (+1 pygmy) for
+; characters and Shadow X, $F6 others. Flinch bit 0: $F7 / $F2 + 0-2 by skillLevel (< 4, < 8).
+; Frozen, petrified or moogle: $F1 / 0. Barrel: $FB (+1 pygmy) / $F5. Pygmy: $FA. Else weapon,
+; or weaponAlt when weaponType bit 7. Sets REFRESH_STATS when it changes. In: X = actor.
+Combat_SelectAttackRecord:
+    lda a:.loword(actors+Actor::kindFlags),x
+    .a8
+    bit #$40
+    bne Combat_UpdateStatusFormDone
+    stz z:<arVariant
+    lda a:.loword(actors+Actor::status+1),x
+    bpl @notDead
+    lda a:.loword(actors+Actor::kindFlags),x
+    bpl @monsterDead
+    lda z:<(newStatus+1)
+    beq @deadRecord
+    lda #$1E
+    sta a:.loword(actors+Actor::statusTickCounter),x
+    stz a:.loword(actors+Actor::hpChangeKind),x
+    lda #$FF
+    jmp @setRecord
+@deadRecord:
+    lda #$F1
+    jmp @setRecord
+@monsterDead:
+    bit #$01
+    bne @keepRecord
+    lda #$00
+    jmp @setRecord
+@notDead:
+    bit #$02
+    beq @checkPetrified
+    inc z:<arVariant
+@checkPetrified:
+    bit #$40
+    beq @checkFlinch
+    lda a:.loword(actors+Actor::kindFlags),x
+    bit #$81
+    bne @characterPetrified
+    lda #$F6
+    jmp @setRecord
+@characterPetrified:
+    lda #$FD
+    clc
+    adc z:<arVariant
+    jmp @setRecord
+@keepRecord:
+    rts
+@checkFlinch:
+    bit #$01
+    beq @checkFrozenOrMoogle
+    lda #$F7
+    sta z:<arBase
+    lda a:.loword(actors+Actor::kindFlags),x
+    bit #$81
+    bne @flinchLevel
+    lda #$F2
+    sta z:<arBase
+@flinchLevel:
+    stz z:<arVariant
+    lda z:<skillLevel
+    cmp #$04
+    bcc @flinchRecord
+    inc z:<arVariant
+    cmp #$08
+    bcc @flinchRecord
+    inc z:<arVariant
+@flinchRecord:
+    lda z:<arVariant
+    clc
+    adc z:<arBase
+    bra @setRecord
+@checkFrozenOrMoogle:
+    rep #$20
+    .a16
+    lda a:.loword(actors+Actor::status),x
+    bit #$1060
+    sep #$20
+    .a8
+    beq @checkBarrel
+    lda a:.loword(actors+Actor::kindFlags),x
+    bit #$81
+    bne @characterFrozen
+    lda #$00
+    bra @setRecord
+@characterFrozen:
+    lda #$F1
+    bra @setRecord
+@checkBarrel:
+    lda a:.loword(actors+Actor::status+1),x
+    bit #$04
+    beq @checkPygmy
+    lda a:.loword(actors+Actor::kindFlags),x
+    bit #$81
+    bne @characterBarrel
+    lda #$F5
+    bra @setRecord
+@characterBarrel:
+    lda #$FB
+    clc
+    adc z:<arVariant
+    bra @setRecord
+@checkPygmy:
+    lda z:<arVariant
+    beq @weaponRecord
+    lda #$FA
+    bra @setRecord
+@weaponRecord:
+    lda a:.loword(actors+Actor::weaponType),x
+    bpl @mainWeapon
+    lda a:.loword(actors+Actor::weaponAlt),x
+    bra @setRecord
+@mainWeapon:
+    lda a:.loword(actors+Actor::weapon),x
+@setRecord:
+    cmp a:.loword(actors+Actor::attackRecord),x
+    beq @done
+    sta a:.loword(actors+Actor::attackRecord),x
+    lda #$04
+    ora a:.loword(actors+Actor::refreshFlags),x
+    sta a:.loword(actors+Actor::refreshFlags),x
+@done:
+    rts

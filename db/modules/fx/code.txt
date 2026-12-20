@@ -70,10 +70,12 @@ code C1:397B-C1:397D m16 x16 t1
 code C1:397D-C1:39A1 m8 x16 t1
 code C1:39A1-C1:3B2E m16 x16 t1
 jumptable C1:3B2E-C1:3B3C site=C1:3B71 bank=C1 m16 x16 call
-code C1:3B3C-C1:3C02 m16 x16 t1
+code C1:3B3C-C1:3BD3 m16 x16 t1
+code C1:3BD3-C1:3C02 m16 x16 t1
 code C1:3C02-C1:3CB8 m16 x16 t1
 code C1:3CB8-C1:3D27 m8 x16 t1
-code C1:3D27-C1:3E7B m8 x16 t1
+code C1:3D27-C1:3D8F m8 x16 t1
+code C1:3D8F-C1:3E7B m8 x16 t1
 code C1:3E7B-C1:3E9A m16 x16 t2
 code C1:3E9A-C1:3E9C m16 x16 t2
 code C1:3E9C-C1:3EE2 m8 x16 t1
@@ -120,16 +122,19 @@ code D3:EBFD-D3:EBFF m8 x16 t1
 code D3:EBFF-D3:EC44 m16 x16 t1
 code D3:EC44-D3:ED07 m8 x16 t1
 code D3:ED07-D3:ED09 m8 x16 t1
-code D3:ED09-D3:EFAC m16 x16 t1
+code D3:ED09-D3:ED5F m16 x16 t1
+code D3:ED5F-D3:EFAC m16 x16 t1
 code D3:EFAC-D3:F0B1 m16 x16 t1
 code D3:F0B1-D3:F157 m8 x16 t1
 code D3:F157-D3:F159 m8 x16 t1
-code D3:F159-D3:F285 m16 x16 t1
+code D3:F159-D3:F228 m16 x16 t1
+code D3:F228-D3:F285 m16 x16 t1
 code D3:F285-D3:F34F m16 x16 t1
 code D3:F34F-D3:F398 m8 x16 t1
 code D3:F398-D3:F4AD m16 x16 t1
 code D3:F4AD-D3:F4EF m16 x16 t1
-code D3:F4EF-D3:F5B6 m16 x16 t1
+code D3:F4EF-D3:F4F1 m16 x16 t1
+code D3:F4F1-D3:F5B6 m16 x16 t1
 code D3:F5B6-D3:F745 m16 x16 t1
 code D3:F745-D3:F79D m16 x16 t1
 code D3:F79D-D3:F79F m16 x16 t1
@@ -146,7 +151,8 @@ code D3:FCD1-D3:FCF3 m16 x16 t1
 code D3:FCF3-D3:FD03 m16 x16 t1
 code D3:FD03-D3:FD05 m16 x16 t1
 jumptable D3:FD05-D3:FD0D site=D3:FD26 bank=D3 m16 x16 call
-code D3:FD0D-D3:FDBD m16 x16 t1
+code D3:FD0D-D3:FD3F m16 x16 t1
+code D3:FD3F-D3:FDBD m16 x16 t1
 code D3:FDBD-D3:FE37 m8 x16 t1
 code D3:FE37-D3:FE39 m8 x16 t1
 code D3:FE39-D3:FE6F m16 x16 t1

@@ -5,7 +5,8 @@
 # jumptable <range> ...  16-bit code pointers read by the dispatch at site=
 # immptr <site> <target>  the immediate at <site> is the low word of the code address <target>
 code C0:A462-C0:A4EC m8 x16 t1
-code C0:A4EC-C0:A5E7 m8 x16 t1
+code C0:A4EC-C0:A5CC m8 x16 t1
+code C0:B03F-C0:B049 m8 x16 t1
 code C0:B049-C0:B04C m8 x8 t1
 code C0:B04C-C0:B04F m16 x8 t1
 code C0:B04F-C0:B052 m8 x8 t1
@@ -39,7 +40,8 @@ code C0:B812-C0:B814 m16 x16 t1
 code C0:B814-C0:B8E0 m8 x8 t1
 code C0:B8E0-C0:B8EC m8 x16 t1
 code C0:B8EC-C0:B9B4 m8 x16 t1
-code C0:B9B4-C0:BA1E m8 x16 t1
+code C0:B9B4-C0:B9B6 m8 x16 t1
+code C0:B9B6-C0:BA1E m8 x16 t1
 code C0:BA1E-C0:BA4C m16 x16 t1
 code C0:BA4C-C0:BA8A m8 x16 t1
 code C0:BA8B-C0:BAD5 m8 x16 t1
@@ -114,6 +116,7 @@ code C0:CD93-C0:CF7E m8 x8 t1
 code C0:CF7E-C0:D158 m8 x8 t1
 code C0:D158-C0:D1F9 m16 x8 t1
 code C0:D1F9-C0:D1FE m8 x16 t1
+code C0:DA6E-C0:DAD8 m8 x16 t1
 code C0:DAD8-C0:DBFB m16 x8 t1
 code C0:DBFB-C0:DC18 m8 x8 t1
 code C0:DC18-C0:DC39 m8 x8 t1
@@ -162,8 +165,7 @@ code C1:B2EB-C1:B5AD m16 x8 t1
 code C1:B5AD-C1:B5B5 m8 x8 t1
 code C1:B5B5-C1:B729 m8 x8 t1
 code C1:B729-C1:B844 m8 x16 t1
-code C1:B844-C1:B93E m8 x16 t1
-code C1:B93E-C1:B9BE m8 x16 t1
+code C1:B844-C1:B9BE m8 x16 t1
 code C1:B9BE-C1:BB33 m8 x16 t1
 code C1:BB33-C1:BC2C m8 x16 t1
 code C1:BC2C-C1:BC37 m8 x16 t2
@@ -197,7 +199,7 @@ code C1:CB8C-C1:CBCB m16 x16 t1
 code C1:CBCB-C1:CBCE m8 x16 t1
 code C1:CBCE-C1:CCBA m16 x16 t1
 code C1:CCBA-C1:CD17 m8 x16 t1
-code C1:CD17-C1:CDCC m16 x8 t1
+code C1:CD17-C1:CD4E m16 x8 t1
 code C1:E0D7-C1:E0DA m16 x8 t1
 code C1:E0DA-C1:E0DE m8 x16 t1
 code C1:E0DE-C1:E0EB m8 x8 t1
@@ -213,11 +215,10 @@ code C1:E2FE-C1:E326 m16 x8 t1
 code C1:E326-C1:E335 m16 x16 t1
 code C1:E335-C1:E339 m8 x16 t2
 code C1:E339-C1:E381 m8 x16 t1
-code C1:E381-C1:E40E m8 x16 t1
-code C1:E40E-C1:E6A4 m8 x16 t1
+code C1:E381-C1:E6A4 m8 x16 t1
 code C1:E6A4-C1:E6A8 m8 x16 t2
 code C1:E6A8-C1:E723 m8 x16 t1
-code C1:E723-C1:E769 m16 x16 t1
+code C1:E723-C1:E753 m16 x16 t1
 code C1:F403-C1:F406 m8 x8 t1
 code C1:F406-C1:F409 m8 x16 t1
 code C1:F409-C1:F40C m16 x16 t1
@@ -228,7 +229,7 @@ code C1:F510-C1:F5CE m16 x16 t1
 code C1:F5CE-C1:F6CE m8 x8 t1
 code C1:F6CE-C1:F7C8 m8 x8 t1
 code C1:F7C8-C1:F7CF m8 x8 t1
-code C1:F7CF-C1:F831 m16 x8 t1
+code C1:F7CF-C1:F828 m16 x8 t1
 code C2:A000-C2:A03F m8 x8 t1
 code C2:A03F-C2:A043 m16 x8 t1
 code C2:A043-C2:A11B m16 x16 t1
@@ -245,7 +246,8 @@ code C2:AA17-C2:AA5C m8 x8 t1
 code C2:AA5C-C2:AA5F m16 x8 t1
 code C2:AA5F-C2:AA60 m8 x8 t1
 code C2:AA60-C2:AB30 m16 x8 t1
-code C2:AB30-C2:ABCA m16 x16 t1
+code C2:AB30-C2:AB54 m16 x16 t1
+code C2:B517-C2:B59D m16 x16 t1
 code C2:BAD6-C2:BB6F m8 x8 t1
 code C2:BB6F-C2:BC07 m8 x8 t1
 code C2:BC07-C2:BC7E m8 x8 t1
