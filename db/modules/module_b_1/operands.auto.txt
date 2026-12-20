@@ -1,4 +1,5 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+C0:47EC Ai_TypeTable+15  # banktable runtime reads D0:000F-D0:0F9F, inside the object at D0:0000
 C0:5A4A ^BattleMsg_ElementWeaknessTexts  # ptr24 bank byte of the pointer at C0:5A3D
 C0:5AB5 ^BattleMsg_StatusTexts  # ptr24 bank byte of the pointer at C0:5A91

@@ -115,6 +115,24 @@ def render(database, prog, rc):
     return out
 
 
+def previous_runtime_lines(database):
+    out = []
+    for mod in database.module_names():
+        path = os.path.join(database.dir, "modules", mod, AUTO_OPS)
+        if not os.path.isfile(path):
+            continue
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                if "# banktable runtime" not in line:
+                    continue
+                head, why = line.rstrip("\n").split("  # ", 1)
+                a, expr = head.split(None, 1)
+                o = to_off(parse_addr(a))
+                if o is not None:
+                    out.append((o, expr, why))
+    return out
+
+
 def render_operands(database, prog, found):
     per = collections.defaultdict(list)
     for site, (expr, why) in sorted(found.items()):
@@ -170,8 +188,16 @@ def main(argv):
                 print("  %s %s" % (fa(canon(o)), why))
         return 0
     per = render(database, prog, rc)
-    fnd = ptrs.Finder(prog, rc, ptrs.load_coverage(ROOT) if "--cov" in argv else None)
+    rr_path = argv[argv.index("--romread") + 1] if "--romread" in argv else os.environ.get("SOM_ROMREAD")
+    fnd = ptrs.Finder(prog, rc, ptrs.load_coverage(ROOT) if "--cov" in argv else None,
+                      ptrs.load_romread(rr_path) if rr_path else None)
     found = fnd.run()
+    if not rr_path:
+        # runtime-derived lines cannot be recomputed without the read log: keep the committed ones
+        for (site, expr, why) in previous_runtime_lines(database):
+            if site not in found:
+                found[site] = (expr, why)
+                fnd.why[why.split()[0]] += 1
     opers = render_operands(database, prog, found)
     tabs = render_tables(database, prog, fnd.tables, fnd.tables24)
     changed = []

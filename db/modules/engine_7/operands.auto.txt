@@ -1,5 +1,7 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+C2:A052 Tilesets_PropertiesAndData  # banktable runtime reads CB:0000-CB:01D8, inside the object at CB:0000
+C2:A05A Tilesets_PropertiesAndData+2  # banktable runtime reads CB:0002-CB:01DA, inside the object at CB:0000
 C2:AEF7 .loword(AnimScript_SpeedTableRom)  # mvn source of C2:AF00
 C2:AF00 AnimScript_SpeedTableRom,$7E0000  # mvn bank of C2:AF00
 C2:B77D .loword(World_MarkerTiles)  # ptr24 low word to C2:B77D, used by [$4372]

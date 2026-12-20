@@ -170,6 +170,9 @@ class Generator:
                 if uo is not None:
                     fixed_regs.append((uo + 1, uo + (ue - us)))     # padding before the unit is fine
             want = [(o, n) for (o, n) in want if not any(a <= o < e for (a, e) in fixed_regs)]
+            # nothing inside the span of a short branch (code with data between the branch and its target)
+            spans = self._branch_spans(regs)
+            want = [(o, n) for (o, n) in want if not any(a < o <= e for (a, e) in spans)]
             need = sum(n for (_o, n) in want)
             if need:
                 budget = free
@@ -185,11 +188,13 @@ class Generator:
                             # only padding: a run that ends its file or is followed by code. A run
                             # inside a data blob may be part of a table read by computed offsets
                             # (C6:65B7, inside the grid at C6:46EA+).
-                            # With cdl=FILE (an emulator CDL of the base ROM) a run inside data that was
-                            # never read in those runs counts too.
+                            # With cdl=FILE (an emulator CDL of the base ROM) a run that ends an object
+                            # (a label or a typed/codec range starts after it) and was never read counts too.
+                            # Unread alone is not enough: C8:1CC7 is inside the table at C8:1000.
                             cdl = shift.get("cdl_bytes")
+                            ends_object = fe in self.p.labels or any(a == fe for (a, _e) in self.p._ranges)
                             if fe == stop or self.p.kind[fe] != 0 or (
-                                    cdl is not None and fe <= len(cdl) and not any(cdl[fo:fe])):
+                                    cdl is not None and ends_object and fe <= len(cdl) and not any(cdl[fo:fe])):
                                 fills.append((fe - fo, fo))
                     for (ln, fo) in sorted(fills, reverse=True):
                         if budget >= need:
@@ -220,6 +225,22 @@ class Generator:
             if r.off in self.rot_cut:
                 self._cut_at[self.rot_cut[r.off]] = r.segment
         self._pieces()
+
+    def _branch_spans(self, regs):
+        """(low, high) offsets spanned by the 8-bit relative branches of these regions."""
+        p = self.p
+        out = []
+        for r in regs:
+            i = bisect.bisect_left(p.insn_offs, r.off)
+            while i < len(p.insn_offs) and p.insn_offs[i] < r.offend:
+                o = p.insn_offs[i]
+                ins = p.insn[o]
+                if OPS[ins.op][1] == "r":
+                    v = ins.val - 256 if ins.val > 127 else ins.val
+                    t = o + 2 + v
+                    out.append((min(o + 2, t), max(o + 2, t)))
+                i += 1
+        return out
 
     def _fill_runs(self, reg):
         """Fill runs _emit_raw writes as .res inside a region (start, end), excluding free space."""

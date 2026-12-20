@@ -1,5 +1,6 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+C0:1926 EventScripts_High  # banktable runtime reads CA:0808-CA:0A34, inside the object at CA:0000
 C0:2630 .loword(data_C777C7)  # xptr Y holds the address, used as the index of C0:272B
 C0:2664 .loword(data_C77765)  # xptr Y holds the address, used as the index of C0:272B
 C0:2673 .loword(data_C776AF)  # xptr Y holds the address, used as the index of C0:272B

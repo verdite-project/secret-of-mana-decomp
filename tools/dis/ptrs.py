@@ -96,10 +96,11 @@ def _bank_byte_form(E, V, val):
 
 
 class Finder:
-    def __init__(self, prog, rc, cov=None):
+    def __init__(self, prog, rc, cov=None, romread=None):
         self.p = prog
         self.rc = rc
         self.cov = cov
+        self.romread = romread
         prog.routine_set = set(prog.routines)
         self.out = {}            # site -> (expr, reason)
         self.why = collections.Counter()
@@ -119,7 +120,52 @@ class Finder:
         self.ptrargs()
         self.mvn()
         self.ptr_cells()
+        if self.romread:
+            self.banktables()
         return self.out
+
+    # ---------------------------------------------------------------- tables at a bank start (runtime)
+    def banktables(self):
+        """`lda f:$D00000,x` with a 16-bit index is either a table at the start of bank D0 indexed by an
+        offset, or a pointer held in X. The emulator's ROM read log decides: if every address the
+        instruction was seen to read lies inside the object that starts at the bank start, it is a table
+        reference and follows the label."""
+        p = self.p
+        ends = sorted(set([o for o in p.labels] + [e for (_a, e) in p._ranges] + [a for (a, _e) in p._ranges]))
+        for off in p.insn_offs:
+            ins = p.insn[off]
+            mode = OPS[ins.op][1]
+            if mode not in ("alx", "ax", "ay") or ins.x or (ins.val & 0xFFFF) >= 0x10:
+                continue
+            if mode == "alx":
+                bank = ins.val >> 16
+            else:
+                db = self.rc.db.get(off)
+                if db is None or db[0] != "const":
+                    continue
+                bank = db[1]
+            if bank < 0xC0:
+                continue
+            start = to_off(bank << 16)
+            reads = self.romread.get(p.run_addr(off)) if hasattr(p, "run_addr") else None
+            if reads is None:
+                reads = self.romread.get(canon(off))
+            if not reads or start is None:
+                continue
+            reg = p.region_of(start)
+            if reg is None:
+                continue
+            i = bisect.bisect_right(ends, start)
+            end = min(ends[i] if i < len(ends) else reg.offend, reg.offend)
+            lo = min(a for a, _b in reads)
+            hi = max(b for _a, b in reads)
+            if not (start <= to_off(lo) and to_off(hi) < end):
+                continue
+            E, V = target_expr(p, to_off((bank << 16) | (ins.val & 0xFFFF)))
+            if E is None:
+                continue
+            self.add(off, E if mode == "alx" else ".loword(%s)" % E,
+                     "banktable runtime reads %s-%s, inside the object at %s" % (fa(lo), fa(hi), fa(bank << 16)))
 
     def add(self, site, expr, reason):
         if site not in self.out:
@@ -685,6 +731,23 @@ class Finder:
                     found = (b, q, v)
             i += 1
         return found if found else (None, None, None)
+
+
+def load_romread(path):
+    """Emulator ROM read log (tools/emu, NAME.romread.tsv): canonical pc -> [(lo, hi)] of ROM addresses."""
+    out = collections.defaultdict(list)
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if line.startswith("#"):
+                continue
+            pc, _w, rng = line.rstrip("\n").split("\t")
+            o = to_off(int(pc, 16))
+            if o is None:
+                continue
+            for r in rng.split(","):
+                lo, hi = (int(v, 16) for v in r.split("-"))
+                out[canon(o)].append((lo, hi))
+    return out
 
 
 def load_coverage(root):

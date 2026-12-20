@@ -1,5 +1,7 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+C1:25F5 Ai_TypeTable+9  # banktable runtime reads D0:0009-D0:0F99, inside the object at D0:0000
+C1:2674 Ai_TypeTable+9  # banktable runtime reads D0:0069-D0:0829, inside the object at D0:0000
 C1:3AE9 .loword(loc_C13AF5-1)  # retaddr pushed for RTS/RTL, $3AF4+1 is a labelled instruction
 C1:3B97 .loword(loc_C13BA0-1)  # retaddr pushed for RTS/RTL, $3B9F+1 is a labelled instruction
 C1:4C58 Lz_CopyLoopTemplate,$000000  # mvn bank of C1:4C58
