@@ -268,3 +268,24 @@ C2:9D93 head Projectile_StartAnims, start sound, state 1, word $22 (Actor::scree
 C2:8D2E .bankbyte(Dragon_AccelByDirection) << 8
 C2:8D33 .loword(Dragon_AccelByDirection)
 ```
+
+## After the merge with the re-laid-out main (origin/main 5f49200)
+
+Merged; db/modules and src taken from main, then the lines above re-applied in the new files
+(all addresses unchanged):
+
+- header comments: 73 header blocks in `db/modules/bosses/comments.txt` and
+  `db/modules/object/comments.txt` (71 by exact replacement of the 1bea991 block; C2:4FEB and
+  C2:33BE, which main had reworded, by substituting only the pool references)
+- `db/modules/bosses/data.txt`: `C2:76DB +8      ptr16 bank=C2       # GreatViper_HitLists: 4 action-list addresses (bank C2) by targetDir 0-3 (read at C2:76D6)`
+- `db/modules/bosses/operands.txt`: the 2 comment lines and 12 operand lines listed above
+  (C2:3F32/3F37, 5012/5017, 63C1/63C6, 6DCE/6DD3, 7492/7497, 8D2E/8D33), appended at the end
+
+Gates on the merged tree: all ten codecs `verify` exit 0; `codeclabels.py check` up to date
+(setup 1,430, anim 347, misc 193); `trace.py` exit 1 (usual seed warnings, code map unchanged);
+`reloc.py` (adds the DC:E47B/E47F/E483/E683 pointer fields to main's data.auto.txt);
+`build.py --build-dir build/pool/full --strict-assets --write-src` MATCH (377 codec ranges, 0
+fell back); `lint.py` 0 errors, 0 warnings, 14013 of 14013 labels named; `--shift rotate` SHIFTED
+BUILD OK; `--mod` identical to baserom; `relayout.py --check` nothing moved; `layoutdoc.py
+--check` up to date. The one `ScriptedObj_ConstPool,x` left is `src/object/bosses/mantis_ant.s`
+(offset 0).

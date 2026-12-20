@@ -1,5 +1,0 @@
-# Small tables next to code (layout; see docs/modules/module_e_2.md). The jump tables
-# C1:2257 (Ai_OpcodeHandlers), C1:36BC, C1:36C4 and C1:3B2E are found by the tracer.
-# C1:4D80-C1:7FFF (object set-up scripts, palette lists) belongs to the codecs (db/assets/vm.txt).
-C1:302C-C1:302E words              # Fx_ZeroWord: DMA source for VRAM clears
-C1:4C00-C1:4C06 bytes cols=6       # Lz_TypeMasks

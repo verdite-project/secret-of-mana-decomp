@@ -1,0 +1,5 @@
+# Typed data of text. Format: docs/database.md.
+C0:1102 +$10 words cols=8
+C0:1112 +$8  words cols=4
+C0:1A36 +$8  words cols=4
+C0:1A3E +$8  words cols=4

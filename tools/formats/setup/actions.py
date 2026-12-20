@@ -1,11 +1,11 @@
-"""Scripted-object records, action lists and action scripts (object_2's third interpreter).
+"""Scripted-object records, action lists and action scripts (object's third interpreter).
 
 Readers (docs/formats/action-scripts.md):
     SetupObj_SpawnFromRecord C2:3438   record n = C2:(D0:BC34[n]), 13 words
     ScriptedObj_RunNextAction C2:3561  list bytes, $FF ends a list
     ScriptedObj_RunAction    C2:377A   script = actionTable[action]; ActionOp_Handlers C2:37CC
 
-Sections claimed (data in the code maps of engine_7 / object_4, see bank RANGES below):
+Sections claimed (data in the code maps of field / bosses, see bank RANGES below):
     C2:D080-D3F9, C2:D451-EFBE, C2:F00C-F19C   one block per boss: record, extra state table,
                                               lists, action table, scripts
     D0:BC34-BC52                               the 15 record addresses
@@ -217,7 +217,7 @@ RANGES = [
     (0xD0BC34, 0xD0BC52, "record_table", "ScriptedObj_Records",
      "15 record addresses in bank C2 (SetupObj_SpawnFromRecord C2:3438)", "rectab"),
     (0xDCE000, 0xDCE800, "boss_pool", "ScriptedObj_ConstPool",
-     "constant tables of the boss routines (object_2-4): action-list tables, speeds, ...", "pool"),
+     "constant tables of the boss routines (bosses): action-list tables, speeds, ...", "pool"),
 ]
 FILES = [
     # _v2 (codecnames): lists and script tails are labelled with names (listnames.py) instead of

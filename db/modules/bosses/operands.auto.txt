@@ -1,0 +1,75 @@
+# Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
+# A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+C2:3D78 .loword(Mantis_IdleList06)  # retptr returned address of a labelled codec object
+C2:3D7C .loword(Mantis_IdleList01)  # retptr returned address of a labelled codec object
+C2:3DBA .loword(Mantis_AttackList04)  # retptr returned address of a labelled codec object
+C2:3DBF .loword(Mantis_AttackList05)  # retptr returned address of a labelled codec object
+C2:3DC9 .loword(Mantis_AttackList06)  # retptr returned address of a labelled codec object
+C2:3DF3 .loword(Mantis_AttackList04)  # retptr returned address of a labelled codec object
+C2:3FF9 .loword(Kilroy_AttackList10)  # retptr returned address of a labelled codec object
+C2:4049 .loword(Kilroy_AttackList20)  # retptr returned address of a labelled codec object
+C2:4088 .loword(Kilroy_HitList)  # retptr returned address of a labelled codec object
+C2:408C .loword(Kilroy_HitListHalfHp)  # retptr returned address of a labelled codec object
+C2:4255 .loword(KettleKin_AttackList06)  # retptr returned address of a labelled codec object
+C2:4284 .loword(KettleKin_AttackList07)  # retptr returned address of a labelled codec object
+C2:429F .loword(KettleKin_AttackList13)  # retptr returned address of a labelled codec object
+C2:42CE .loword(KettleKin_AttackList14)  # retptr returned address of a labelled codec object
+C2:42D8 .loword(KettleKin_HitList)  # retptr returned address of a labelled codec object
+C2:42DC .loword(KettleKin_HitListHalfHp)  # retptr returned address of a labelled codec object
+C2:43F9 .loword(Minotaur_AttackList11)  # retptr returned address of a labelled codec object
+C2:4405 .loword(Minotaur_AttackList12)  # retptr returned address of a labelled codec object
+C2:440A .loword(Minotaur_AttackList27)  # retptr returned address of a labelled codec object
+C2:5484 .loword(SpikeyTiger_AttackList07)  # retptr returned address of a labelled codec object
+C2:54C2 .loword(SpikeyTiger_AttackList08)  # retptr returned address of a labelled codec object
+C2:54DE .loword(SpikeyTiger_AttackList11)  # retptr returned address of a labelled codec object
+C2:552A .loword(SpikeyTiger_AttackList07)  # retptr returned address of a labelled codec object
+C2:5568 .loword(SpikeyTiger_AttackList15)  # retptr returned address of a labelled codec object
+C2:556D .loword(SpikeyTiger_HitList)  # retptr returned address of a labelled codec object
+C2:6063 .loword(BitingLizard_IdleList01)  # retptr returned address of a labelled codec object
+C2:606F .loword(BitingLizard_IdleList02)  # retptr returned address of a labelled codec object
+C2:60B7 .loword(BitingLizard_IdleList11)  # retptr returned address of a labelled codec object
+C2:60C9 .loword(BitingLizard_AttackList05)  # retptr returned address of a labelled codec object
+C2:6164 .loword(BitingLizard_AttackList06)  # retptr returned address of a labelled codec object
+C2:6169 .loword(BitingLizard_AttackList11)  # retptr returned address of a labelled codec object
+C2:6170 .loword(BitingLizard_IdleList01)  # retptr returned address of a labelled codec object
+C2:62E5 .loword(Gigas_IdleList04)  # retptr returned address of a labelled codec object
+C2:62FE .loword(Gigas_IdleList01)  # retptr returned address of a labelled codec object
+C2:6307 .loword(Gigas_IdleList02)  # retptr returned address of a labelled codec object
+C2:630B .loword(Gigas_IdleList03)  # retptr returned address of a labelled codec object
+C2:638A .loword(Gigas_AttackList06)  # ptrimm, seeds.txt:155
+C2:63A0 .loword(Gigas_AttackList06)  # retptr returned address of a labelled codec object
+C2:6547 .loword(Hexas_IdleList05)  # retptr returned address of a labelled codec object
+C2:6756 .loword(SpringBeak_IdleList15)  # retptr returned address of a labelled codec object
+C2:6B4F .loword(Vampire_IdleList05)  # retptr returned address of a labelled codec object
+C2:6B5B .loword(Vampire_IdleList07)  # retptr returned address of a labelled codec object
+C2:6B5F .loword(Vampire_IdleList06)  # retptr returned address of a labelled codec object
+C2:6B86 .loword(Vampire_AttackList09)  # retptr returned address of a labelled codec object
+C2:6E2F .loword(DarkLich_IdleList08)  # retptr returned address of a labelled codec object
+C2:6E63 .loword(DarkLich_IdleList09)  # retptr returned address of a labelled codec object
+C2:6EB3 .loword(DarkLich_AttackList17)  # retptr returned address of a labelled codec object
+C2:6EC2 .loword(DarkLich_HitList)  # retptr returned address of a labelled codec object
+C2:6EC6 .loword(DarkLich_HitListMode1)  # retptr returned address of a labelled codec object
+C2:70F1 .loword(MechRider_IdleList02)  # retptr returned address of a labelled codec object
+C2:70F5 .loword(MechRider_IdleList04)  # retptr returned address of a labelled codec object
+C2:7108 .loword(MechRider_IdleList01)  # retptr returned address of a labelled codec object
+C2:710C .loword(MechRider_IdleList03)  # retptr returned address of a labelled codec object
+C2:7159 .loword(MechRider_AttackList10)  # retptr returned address of a labelled codec object
+C2:71AE .loword(MechRider_AttackList10)  # retptr returned address of a labelled codec object
+C2:722F .loword(MechRider_AttackList11)  # retptr returned address of a labelled codec object
+C2:723C .loword(MechRider_AttackList10)  # retptr returned address of a labelled codec object
+C2:7517 .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:171
+C2:7533 .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:172
+C2:754F .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:173
+C2:756B .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:174
+C2:7587 .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:175
+C2:75AA .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:176
+C2:769B .loword(GreatViper_AttackList16)  # retptr returned address of a labelled codec object
+C2:8B5D .loword(Dragon_IdleList03)  # retptr returned address of a labelled codec object
+C2:8B72 .loword(Dragon_IdleList04)  # retptr returned address of a labelled codec object
+C2:8BA3 .loword(Dragon_IdleList03)  # retptr returned address of a labelled codec object
+C2:8BB8 .loword(Dragon_IdleList05)  # retptr returned address of a labelled codec object
+C2:8BDB .loword(Dragon_IdleList03)  # retptr returned address of a labelled codec object
+C2:8BE4 .loword(Dragon_IdleList06)  # retptr returned address of a labelled codec object
+C2:8C19 .loword(Dragon_TurnList)  # retptr returned address of a labelled codec object
+C2:8C9C .loword(Dragon_AttackList10)  # retptr returned address of a labelled codec object
+C2:8CE4 .loword(Dragon_AttackList10)  # retptr returned address of a labelled codec object

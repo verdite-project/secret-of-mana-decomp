@@ -15,8 +15,8 @@ Each such object has two levels of data:
 
 Which list runs is decided by 65816 routines of the boss (pointers in its record), not by
 the data. Analysis is static plus the emulator coverage (scripts of Mantis Ant and Minotaur
-were executed in the recorded runs). Code: `object_2` (`docs/modules/object_2.md`), names in
-`db/modules/object_2/`.
+were executed in the recorded runs). Code: `object` (`docs/modules/object.md`), names in
+`db/modules/object/`.
 
 ## Where the data is
 
@@ -32,9 +32,9 @@ were executed in the recorded runs). Code: `object_2` (`docs/modules/object_2.md
 All of it lies in `C2:D080-F19B` (corrected by data3: not to `FFFF`). The data is laid out
 **one block per object**, in this order: the 13-word record, the extra state table (records 5,
 7, 10), all action lists of the object, the action table, the scripts; the next object's record
-follows. Blocks in ROM order: records 0, 2 (`C2:D080-D3F8`), then code of `object_4`
+follows. Blocks in ROM order: records 0, 2 (`C2:D080-D3F8`), then code of `object`
 (`C2:D3F9-D450`), records 6, 1, 14, 12, 5, 3, 9, 13, 4, 8, 7, 10 (`C2:D451-EFBD`), code and word
-tables of `object_4` (`C2:EFBE-F00B`), record 11 (`C2:F00C-F19B`). `C2:F19C-FFDB` are the 114
+tables of `object` (`C2:EFBE-F00B`), record 11 (`C2:F00C-F19B`). `C2:F19C-FFDB` are the 114
 palettes of the set-up objects (`D0:BB24`, [setup-sprites.md](setup-sprites.md)), not action
 data. Inside the block of record 14 lie 29 bytes of unreferenced 65816 code (`C2:DAB5-DAD1`)
 and a table of 12 list addresses (`C2:DAD2`, read by `Aegagropilon_IdleListMode0` `C2:51C4`).
@@ -56,14 +56,14 @@ text `assets/setup/actions_v2.txt` and `boss_pool_v3.txt`); see [Text form](#tex
 | 7 | `BossObject::hitList` | action list used on a hit when word 5 is 0 |
 | 8 | `BossObject::actionTable` | action table |
 | 9 | `SetupObject::shadowSize` | 0 = no shadow, else the shadow sprite (`SetupObj_SpawnShadow`) |
-| 10 | `SetupObject::deathRoutine` | code or 0: called during the death fade (object_1) |
+| 10 | `SetupObject::deathRoutine` | code or 0: called during the death fade (object) |
 | 11 | `SetupObject::centerYOffset` | signed; `Actor::height` = its negation |
 | 12 | `BossObject::extraStates` | 0, or the address of a table of state routines for states 4 and up (replaces the standard death states) |
 
 Code words are routine addresses in bank `$C2`; a codec should write them as labels. The 15
 records (types per the set-up scripts and the monster table): 0 Mantis Ant / Metal Mantis,
 1 Minotaur / Gorgon Bull, 2 Kilroy, 6 Kettle Kin, 12 Spikey Tiger / Blue Spike, 14
-Aegagropilon; the others belong to the bosses whose routines are in object_3/object_4.
+Aegagropilon; the others belong to the bosses whose routines are in bosses/bosses.
 `SetupObject::spawnParam` (set by `poke $0304` before the spawn) selects the variant inside a
 record's routines (0 = the first of the two types).
 
@@ -130,7 +130,7 @@ not occur in the data (checked over every table entry of the 15 records, below).
 | `0F` | `ActionOp_SpawnProjectile` | k, dx, dy (3 bytes) | projectile kind k (handler `DC:E683[k]`, word `DC:E6C1[k]`) at the object + (dx, dy), signed bytes, dx negated when h-flipped; aimed at `targetSlot` (`SetupObj_SpawnProjectile`) |
 | `10` | `ActionOp_Call` | code | calls the routine (bank `$C2`) at once; it returns with `RTS` (e.g. `Mantis_SpawnHomingShot` `C2:3E7F`) |
 | `11` | `ActionOp_PokeField` | o, v | word at record + o = v (o is a record offset: a field such as `actionFlags`) |
-| `12` | `ActionOp_AnimCommand` | w | engine_3 animation command w >> 8 with operand w & `$FF` on actor `setupAnimCommandActor` (`Setup_RunAnimCommand`, nothing when that is negative) |
+| `12` | `ActionOp_AnimCommand` | w | actor animation command w >> 8 with operand w & `$FF` on actor `setupAnimCommandActor` (`Setup_RunAnimCommand`, nothing when that is negative) |
 | `13` | `ActionOp_LoadAttack` | w | attack entry w for the object (`Stub_Stats_LoadAttackRecord`) |
 | `14` | `ActionOp_PlaySfx` | w | sound effect w (`Setup_PlaySfx`, X = `$0F`) |
 | `15` | `ActionOp_Goto` | addr | continue at addr (bank `$C2`); a shared tail of several scripts |
@@ -244,6 +244,6 @@ instructions (incl. 400 `$FF`). Opcode counts: `00` 351, `05` 207, `11` 159, `13
 ## Open
 
 - Which action numbers each list table in bank `$DC` covers needs the boss routines
-  (object_3/object_4). The action-table lengths above (32/64/48) are the bound "up to the lowest
+  (bosses/bosses). The action-table lengths above (32/64/48) are the bound "up to the lowest
   script address"; the codec keeps every entry, so it does not depend on the true length.
 - Record 12 has `hitList` = 0; its `hitRoutine` is set, so the word is never used.

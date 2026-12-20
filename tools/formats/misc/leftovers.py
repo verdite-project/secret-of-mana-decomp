@@ -12,7 +12,7 @@ FX = TablePart("fx_effects.txt", "Effect definitions, VRAM block lists, sprite f
     (0xDCF800, 0xDCF907, "fx_effects_f800", "Fx_EffectData",
      "effect data read with X - $F800 as the index of DC:F800 (Fx_LoadEffect C1:37E7, Fx_QueueVramBlocks C1:302E, Fx_SetSpriteFromFrame C1:386F): Dark Force, fireball and Evil Gate definitions, block lists and frames, the DMA kind tables (Fx_AllocDmaDescriptor)"),
     (0xDCFA91, 0xDCFBE1, "fx_effects_fa91", "Fx_BurstData",
-     "VRAM block list of the target bursts from its third entry (the list starts at DC:FA8B inside module_e's code file), the four burst definitions (Fx_StartTargetBursts C1:2C19) and the burst frames (Fx_DrawBurstFrame C1:2D63)"),
+     "VRAM block list of the target bursts from its third entry (the list starts at DC:FA8B inside fx's code file), the four burst definitions (Fx_StartTargetBursts C1:2C19) and the burst frames (Fx_DrawBurstFrame C1:2D63)"),
     (0xDCFC05, 0xDCFE8A, "fx_effects_fc05", "Fx_EffectData2",
      "Fire Bouquet, Lucent Beam and streak definitions, block lists and frames, the VRAM save lists (Fx_SaveVramBlocks / Fx_RestoreVramBlocks), the register tables (Fx_WriteRegisterTable C1:445D; Fx_NewRegisterWrite, Fx_WriteQueuedRegisters, Fx_CommitRegisterShadows)"),
 ], {
@@ -63,7 +63,7 @@ RING = TablePart("ring_messages_v2.txt", "Ring menu tables and shop messages in 
 ], {
     0xD9FE12: [
         (0xD9FE12, 0xD9FE20, "w", 7, "RingMenu_SettingStatusMasks", "by settings entry 0-6: status bits that disable it"),
-        (0xD9FE20, 0xD9FEF4, "tz", 1, "Shop_Messages", "9 messages, each address loaded as an immediate (ldx #$FExx) in module_c_1 before Shop_ShowMessage / Shop_ShowMessageNear"),
+        (0xD9FE20, 0xD9FEF4, "tz", 1, "Shop_Messages", "9 messages, each address loaded as an immediate (ldx #$FExx) in shop before Shop_ShowMessage / Shop_ShowMessageNear"),
         (0xD9FEF4, 0xD9FF08, "w", 10, "RingMenu_SpiritPulseColours", "10 colours (BGR555), one every third frame"),
     ],
 })

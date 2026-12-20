@@ -1,2 +1,0 @@
-# header: labels
-C0:FFFC data    Header_ResetVector

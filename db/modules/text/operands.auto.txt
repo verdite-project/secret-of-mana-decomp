@@ -1,0 +1,7 @@
+# Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
+# A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+C0:09CE .loword(Gfx_SpriteWindowTiles)  # mvn source of C0:09DB
+C0:09DB Gfx_SpriteWindowTiles,$7E0000  # mvn bank of C0:09DB
+C0:09FE .loword(Gfx_TextBlendMasks)  # mvn source of C0:0A0B
+C0:0A0B Gfx_TextBlendMasks,$7E0000  # mvn bank of C0:0A0B
+C0:1926 EventScripts_High  # banktable runtime reads CA:0808-CA:0A34, inside the object at CA:0000

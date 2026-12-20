@@ -27,120 +27,284 @@
 #           halves of $C0-$C2 run as $00-$02 (mirror banks)
 # image   = for programs that run from RAM (not part of the ROM layout)
 #
-# Files are split at routine boundaries. Names of the form subsystem_address are neutral
-# placeholders: rename a file or a module here when its role is understood.
-C0:0000-C0:0FFA  ui_1        ui/ui_c00000.s                
-C0:0FFA-C0:2010  ui_1        ui/ui_c00ffa.s                
-C0:2010-C0:3800  ui_1        ui/ui_c02010.s                
-C0:3800-C0:47DD  module_b_1  module_b/module_b_c03800.s    
-C0:47DD-C0:57C9  module_b_1  module_b/module_b_c047dd.s    
-C0:57C9-C0:6400  module_b_1  module_b/module_b_c057c9.s    
-C0:6400-C0:73DB  module_c_1  module_c/module_c_c06400.s    
-C0:73DB-C0:8000  module_c_1  module_c/module_c_c073db.s    
-C0:8000-C0:900A  engine_1    engine/engine_c08000.s         run=00
-C0:900A-C0:A462  engine_1    engine/engine_c0900a.s         run=00
-C0:A462-C0:B4FE  engine_2    engine/engine_c0a462.s         run=00
-C0:B4FE-C0:C524  engine_2    engine/engine_c0b4fe.s         run=00
-C0:C524-C0:D1FE  engine_2    engine/engine_c0c524.s         run=00
-C0:D1FE-C0:E1A8  engine_3    engine/engine_c0d1fe.s         run=00
-C0:E1A8-C0:F1AE  engine_3    engine/engine_c0e1a8.s         run=00
-C0:F1AE-C0:FFB0  engine_3    engine/engine_c0f1ae.s         run=00
-C0:FFB0-C1:0000  header      header/header_c0ffb0.s         run=00  fixed
-C1:0000-C1:100C  module_e_1  module_e/module_e_c10000.s    
-C1:100C-C1:2257  module_e_1  module_e/module_e_c1100c.s    
-C1:2257-C1:3297  module_e_2  module_e/module_e_c12257.s    
-C1:3297-C1:4297  module_e_2  module_e/module_e_c13297.s    
-C1:4297-C1:4D0F  module_e_2  module_e/module_e_c14297.s    
-C1:4D0F-C1:8000  module_e_2  module_e/module_e_c14d0f.s    
-C1:8000-C1:9017  engine_4    engine/engine_c18000.s         run=01
-C1:9017-C1:A185  engine_4    engine/engine_c19017.s         run=01
-C1:A185-C1:A991  engine_4    engine/engine_c1a185.s         run=01
-C1:A991-C1:B93E  engine_5    engine/engine_c1a991.s         run=01
-C1:B93E-C1:C8A9  engine_5    engine/engine_c1b93e.s         run=01
-C1:C8A9-C1:D42A  engine_5    engine/engine_c1c8a9.s         run=01
-C1:D42A-C1:E40E  engine_6    engine/engine_c1d42a.s         run=01
-C1:E40E-C1:F413  engine_6    engine/engine_c1e40e.s         run=01
-C1:F413-C2:0000  engine_6    engine/engine_c1f413.s         run=01
-C2:0000-C2:102B  object_1    object/object_c20000.s        
-C2:102B-C2:27F2  object_1    object/object_c2102b.s        
-C2:27F2-C2:37F8  object_2    object/object_c227f2.s        
-C2:37F8-C2:4FEB  object_2    object/object_c237f8.s        
-C2:4FEB-C2:5FE0  object_3    object/object_c24feb.s        
-C2:5FE0-C2:6FE9  object_3    object/object_c25fe0.s        
-C2:6FE9-C2:7802  object_3    object/object_c26fe9.s        
-C2:7802-C2:8817  object_4    object/object_c27802.s        
-C2:8817-C2:A000  object_4    object/object_c28817.s        
-C2:A000-C2:AFE3  engine_7    engine/engine_c2a000.s         run=02
-C2:AFE3-C2:C000  engine_7    engine/engine_c2afe3.s         run=02
-C2:C000-C2:D057  engine_7    engine/engine_c2c000.s         run=02
-C2:D057-C2:D3F9  object_4    object/object_c2d057.s         run=02
-C2:D3F9-C2:EFBE  object_4    object/object_c2d3f9.s        
-C2:EFBE-C3:0000  object_4    object/object_c2efbe.s        
-C3:0000-C3:06C8  sound       sound/sound_c30000.s          
-C3:06C8-C4:0000  data        data/bank_c3_06c8.s            fixed
-C4:0000-C5:0000  data        data/bank_c4_0000.s            fixed           
-C5:0000-C6:0000  data        data/bank_c5_0000.s           
-C6:0000-C6:4000  data        data/bank_c6_0000.s            fixed
-C6:4000-C6:46EA  module_h    module_h/module_h_c64000.s    
-C6:46EA-C6:7D80  data        data/bank_c6_46ea.s           
-C6:7D80-C7:0000  data        data/bank_c6_7d80.s            fixed
-C7:0000-C7:5000  data        data/bank_c7_0000.s            fixed
-C7:5000-C7:5FFD  ui_2        ui/ui_c75000.s                
-C7:5FFD-C7:7129  ui_2        ui/ui_c75ffd.s                
-C7:7129-C8:0000  data        data/bank_c7_7129.s           
-C8:0000-C8:0400  data        data/bank_c8_0000.s           
-C8:0400-C8:0800  data        data/bank_c8_0400.s            fixed
-C8:0800-C8:E0B0  data        data/bank_c8_0800.s           
-C8:E0B0-C8:EFF0  module_b_2  module_b/module_b_c8e0b0.s    
-C8:EFF0-C9:0000  data        data/bank_c8_eff0.s           
-C9:0000-C9:FD80  data        data/bank_c9_0000.s           
-C9:FD80-C9:FFDB  misc        misc/misc_c9fd80.s            
-C9:FFDB-CA:0000  data        data/bank_c9_ffdb.s           
-CA:0000-CB:0000  data        data/bank_ca_0000.s           
-CB:0000-CC:0000  data        data/bank_cb_0000.s  fixed
-CC:0000-CC:0900  data        data/bank_cc_0000.s  fixed
-CC:0900-CC:0B5B  misc        misc/misc_cc0900.s            
-CC:0B5B-CD:0000  data        data/bank_cc_0b5b.s           
-CD:0000-CE:0000  data        data/bank_cd_0000.s  fixed
-CE:0000-CF:0000  data        data/bank_ce_0000.s  fixed
-CF:0000-CF:FE00  data        data/bank_cf_0000.s  fixed
-CF:FE00-CF:FFA0  module_e_3  module_e/module_e_cffe00.s    
-CF:FFA0-D0:0000  data        data/bank_cf_ffa0.s           
-D0:0000-D0:4C82  data        data/bank_d0_0000.s           
-D0:4C82-D0:4ED0  module_b_2  module_b/module_b_d04c82.s    
-D0:4ED0-D0:C68F  data        data/bank_d0_4ed0.s           
-D0:C68F-D0:D66F  module_c_2  module_c/module_c_d0c68f.s    
-D0:D66F-D0:DEFB  module_c_2  module_c/module_c_d0d66f.s    
-D0:DEFB-D1:0000  data        data/bank_d0_defb.s           
-D1:0000-D2:0000  data        data/bank_d1_0000.s           
-D2:0000-D3:0000  data        data/bank_d2_0000.s           
-D3:0000-D3:EA00  data        data/bank_d3_0000.s           
-D3:EA00-D3:FFE0  module_e_3  module_e/module_e_d3ea00.s    
-D3:FFE0-D4:0000  data        data/bank_d3_ffe0.s           
-D4:0000-D5:0000  data        data/bank_d4_0000.s  fixed
-D5:0000-D6:0000  data        data/bank_d5_0000.s            fixed
-D6:0000-D7:0000  data        data/bank_d6_0000.s            fixed
-D7:0000-D8:0000  data        data/bank_d7_0000.s            fixed
-D8:0000-D9:0000  data        data/bank_d8_0000.s            fixed
-D9:0000-D9:FC00  data        data/bank_d9_0000.s            fixed
-D9:FC00-D9:FE12  module_c_2  module_c/module_c_d9fc00.s    
-D9:FE12-DA:0000  data        data/bank_d9_fe12.s           
-DA:0000-DB:0000  data        data/bank_da_0000.s            fixed
-DB:0000-DB:F900  data        data/bank_db_0000.s           
-DB:F900-DB:F9A8  misc        misc/misc_dbf900.s            
-DB:F9A8-DC:0000  data        data/bank_db_f9a8.s           
-DC:0000-DC:F927  data        data/bank_dc_0000.s            fixed
-DC:F927-DC:FA8B  module_e_3  module_e/module_e_dcf927.s    
-DC:FA8B-DD:0000  data        data/bank_dc_fa8b.s           
-DD:0000-DE:0000  data        data/bank_dd_0000.s            fixed
-DE:0000-DF:0000  data        data/bank_de_0000.s            fixed
-DF:0000-E0:0000  data        data/bank_df_0000.s            fixed
+# Files are split at routine or table boundaries. Which file holds which range comes from
+# db/layout.txt: change the layout there and run tools/dis/relayout.py (docs/database.md).
+
+# Module descriptions (docs/layout.md, docs/modules/<module>.md): module <name> <text>
+
+# ---------------------------------------------------------------- bank C0, low half
+C0:0000-C0:00A5  system       system/far_calls_c0.s
+C0:00A5-C0:0261  text         text/dialogue.s
+C0:0261-C0:06EA  text         text/sprite_window.s
+C0:06EA-C0:0E2A  text         text/window_anim.s
+C0:0E2A-C0:113F  text         text/dialogue_state.s
+C0:113F-C0:151A  text         text/print.s
+C0:151A-C0:1A46  text         text/glyphs.s
+C0:1A46-C0:1BF7  text         text/choice.s
+C0:1BF7-C0:1D97  text         text/upload.s
+C0:1D97-C0:2227  menu         menu/screen.s
+C0:2227-C0:28FF  menu         menu/draw.s
+C0:28FF-C0:2AC7  menu         menu/common.s
+C0:2AC7-C0:2B06  menu         menu/far_calls.s
+C0:2B06-C0:324A  menu         menu/buttons.s
+C0:324A-C0:3800  menu         menu/input.s
+C0:3800-C0:3F69  combat       combat/update.s
+C0:3F69-C0:4358  combat       combat/damage.s
+C0:4358-C0:4C28  combat       combat/stats.s
+C0:4C28-C0:4E6B  combat       combat/character.s
+C0:4E6B-C0:5437  combat       combat/reactions.s
+C0:5437-C0:57C9  combat       combat/items.s
+C0:57C9-C0:6400  combat       combat/battle_messages.s
+C0:6400-C0:6ADE  ringmenu     ringmenu/main.s
+C0:6ADE-C0:73DB  ringmenu     ringmenu/ring.s
+C0:73DB-C0:7AB5  ringmenu     ringmenu/select.s
+C0:7AB5-C0:8000  shop         shop/shop.s
+
+# ---------------------------------------------------------------- bank C0, high half (runs as bank 00)
+C0:8000-C0:8038  system       system/reset.s                     run=00
+C0:8038-C0:882B  worldmap     worldmap/main.s                    run=00
+C0:882B-C0:8B05  worldmap     worldmap/nmi.s                     run=00
+C0:8B05-C0:8C78  system       system/screen.s                    run=00
+C0:8C78-C0:900A  worldmap     worldmap/auto_flight.s             run=00
+C0:900A-C0:939F  worldmap     worldmap/mode7.s                   run=00
+C0:939F-C0:9550  system       system/joypad.s                    run=00
+C0:9550-C0:9A91  worldmap     worldmap/shadow.s                  run=00
+C0:9A91-C0:9DFC  worldmap     worldmap/flammie.s                 run=00
+C0:9DFC-C0:A462  worldmap     worldmap/party_sprites.s           run=00
+C0:A462-C0:A5CC  field        field/bg3_scene.s                  run=00
+C0:A5CC-C0:ABB3  worldmap     worldmap/globe.s                   run=00
+C0:ABB3-C0:B03F  worldmap     worldmap/flat_map.s                run=00
+C0:B03F-C0:B4FE  field        field/main_loop.s                  run=00
+C0:B4FE-C0:B9B6  field        field/input.s                      run=00
+C0:B9B6-C0:BCF3  field        field/doors.s                      run=00
+C0:BCF3-C0:C059  party        party/controllers.s                run=00
+C0:C059-C0:C45D  field        field/nmi.s                        run=00
+C0:C45D-C0:CB90  field        field/map_scroll.s                 run=00
+C0:CB90-C0:D1FE  field        field/map_pieces.s                 run=00
+C0:D1FE-C0:DA6E  actor        actor/movement.s                   run=00
+C0:DA6E-C0:DCDC  field        field/camera.s                     run=00
+C0:DCDC-C0:E1A8  field        field/spawn.s                      run=00
+C0:E1A8-C0:EB02  actor        actor/draw.s                       run=00
+C0:EB02-C0:EE8C  party        party/frame.s                      run=00
+C0:EE8C-C0:F1AE  party        party/follow.s                     run=00
+C0:F1AE-C0:F4AB  actor        actor/weapon_pieces.s              run=00
+C0:F4AB-C0:FB8F  actor        actor/animation.s                  run=00
+C0:FB8F-C0:FFB0  actor        actor/objects.s                    run=00
+C0:FFB0-C1:0000  system       system/header.s                    run=00  fixed
+
+# ---------------------------------------------------------------- bank C1, low half
+C1:0000-C1:0100  system       system/far_calls_c1.s
+C1:0100-C1:032E  ai           ai/op_flow.s
+C1:032E-C1:06C5  ai           ai/op_tests.s
+C1:06C5-C1:0AEC  ai           ai/op_find.s
+C1:0AEC-C1:0F71  ai           ai/op_find_dist.s
+C1:0F71-C1:131F  ai           ai/op_jnot.s
+C1:131F-C1:1657  ai           ai/op_target.s
+C1:1657-C1:19F1  ai           ai/op_counters.s
+C1:19F1-C1:1FEB  ai           ai/op_actions.s
+C1:1FEB-C1:2257  ai           ai/op_record.s
+C1:2257-C1:280F  ai           ai/interpreter.s
+C1:280F-C1:2C0B  fx           fx/dma.s
+C1:2C0B-C1:2EEC  fx           fx/burst.s
+C1:2EEC-C1:302E  fx           fx/nmi.s
+C1:302E-C1:376A  fx           fx/palette_layer.s
+C1:376A-C1:3BD3  fx           fx/spell.s
+C1:3BD3-C1:3D8F  fx           fx/heap.s
+C1:3D8F-C1:4161  fx           fx/sprites.s
+C1:4161-C1:43F1  fx           fx/palettes.s
+C1:43F1-C1:46B0  fx           fx/registers.s
+C1:46B0-C1:4C06  fx           fx/util.s
+C1:4C06-C1:4D80  system       system/lz.s
+C1:4D80-C1:8000  data         data/setup_scripts.s
+
+# ---------------------------------------------------------------- bank C1, high half (runs as bank 01)
+C1:8000-C1:8898  magic        magic/effects.s                    run=01
+C1:8898-C1:924C  magic        magic/missiles.s                   run=01
+C1:924C-C1:950D  actor        actor/sprite_pieces.s              run=01
+C1:950D-C1:A185  actor        actor/sprite_stream.s              run=01
+C1:A185-C1:B033  actor        actor/sprite_stream_objects.s      run=01
+C1:B033-C1:B729  field        field/tile_anim.s                  run=01
+C1:B729-C1:BFE0  field        field/collision.s                  run=01
+C1:BFE0-C1:C583  field        field/tile_anim_update.s           run=01
+C1:C583-C1:C9F1  actor        actor/expand_tiles.s               run=01
+C1:C9F1-C1:CB38  actor        actor/palette_cycle.s              run=01
+C1:CB38-C1:CD4E  field        field/menu_call.s                  run=01
+C1:CD4E-C1:D42A  party        party/contacts.s                   run=01
+C1:D42A-C1:D942  actor        actor/anim_script.s                run=01
+C1:D942-C1:DC8F  ai           ai/actions.s                       run=01
+C1:DC8F-C1:E0D7  party        party/map_entry.s                  run=01
+C1:E0D7-C1:E753  field        field/hud.s                        run=01
+C1:E753-C1:E9C4  event        event/interpreter.s                run=01
+C1:E9C4-C1:EE83  event        event/flow_ops.s                   run=01
+C1:EE83-C1:F403  event        event/actor_ops.s                  run=01
+C1:F403-C1:F828  field        field/tile_graphics.s              run=01
+C1:F828-C1:FB79  worldmap     worldmap/graphics.s                run=01
+C1:FB79-C1:FCF7  actor        actor/frame_tiles.s                run=01
+C1:FCF7-C1:FF3A  worldmap     worldmap/oam.s                     run=01
+C1:FF3A-C2:0000  system       system/screen_restore.s            run=01
+
+# ---------------------------------------------------------------- bank C2, low half: the set-up object engine
+C2:0000-C2:0501  object       object/engine.s
+C2:0501-C2:0A47  object       object/hit_boxes.s
+C2:0A47-C2:102B  object       object/records.s
+C2:102B-C2:1462  object       object/behaviour.s
+C2:1462-C2:1A81  object       object/anim.s
+C2:1A81-C2:21B7  object       object/sprites.s
+C2:21B7-C2:272D  object       object/script.s
+C2:272D-C2:2A59  object       object/palette.s
+C2:2A59-C2:300B  object       object/math.s
+C2:300B-C2:3372  object       object/tasks.s
+C2:3372-C2:3ADB  object       object/scripted.s
+C2:3ADB-C2:3D48  object       object/effects.s
+C2:3D48-C2:3F78  bosses       object/bosses/mantis_ant.s
+C2:3F78-C2:41F8  bosses       object/bosses/kilroy.s
+C2:41F8-C2:42E1  bosses       object/bosses/kettle_kin.s
+C2:42E1-C2:44A8  bosses       object/bosses/minotaur.s
+C2:44A8-C2:4AFB  bosses       object/bosses/tropicallo.s
+C2:4AFB-C2:4F7D  bosses       object/bosses/brambler.s
+C2:4F7D-C2:5150  bosses       object/bosses/tropicallo_shot.s
+C2:5150-C2:53F1  object       object/aegagropilon.s
+C2:53F1-C2:56DB  bosses       object/bosses/spikey_tiger.s
+C2:56DB-C2:5FE0  bosses       object/bosses/jabberwocky.s
+C2:5FE0-C2:62B8  bosses       object/bosses/biting_lizard.s
+C2:62B8-C2:6501  bosses       object/bosses/gigas.s
+C2:6501-C2:66A0  bosses       object/bosses/hexas.s
+C2:66A0-C2:6B1B  bosses       object/bosses/spring_beak.s
+C2:6B1B-C2:6DE7  bosses       object/bosses/vampire.s
+C2:6DE7-C2:70B3  bosses       object/bosses/dark_lich.s
+C2:70B3-C2:74F9  bosses       object/bosses/mech_rider.s
+C2:74F9-C2:7AF4  bosses       object/bosses/great_viper.s
+C2:7AF4-C2:8455  bosses       object/bosses/wall_face.s
+C2:8455-C2:8AFC  bosses       object/bosses/lime_slime.s
+C2:8AFC-C2:8F20  bosses       object/bosses/dragon.s
+C2:8F20-C2:98DA  bosses       object/bosses/mana_beast.s
+C2:98DA-C2:A000  object       object/projectiles.s
+
+# ---------------------------------------------------------------- bank C2, high half (runs as bank 02)
+C2:A000-C2:A2E8  field        field/tileset.s                    run=02
+C2:A2E8-C2:A6C5  actor        actor/piece_morph.s                run=02
+C2:A6C5-C2:A801  field        field/layer_scroll.s               run=02
+C2:A801-C2:A943  worldmap     worldmap/markers.s                 run=02
+C2:A943-C2:AB54  field        field/display.s                    run=02
+C2:AB54-C2:ADAA  actor        actor/swing_arc.s                  run=02
+C2:ADAA-C2:AFD0  worldmap     worldmap/hdma.s                    run=02
+C2:AFD0-C2:B091  party        party/status_reset.s               run=02
+C2:B091-C2:B49C  worldmap     worldmap/roaming.s                 run=02
+C2:B49C-C2:B517  combat       combat/item_use.s                  run=02
+C2:B517-C2:B59D  field        field/trigger_tiles.s              run=02
+C2:B59D-C2:B75E  party        party/dash.s                       run=02
+C2:B75E-C2:BAD6  worldmap     worldmap/marker_graphics.s         run=02
+C2:BAD6-C2:BF1D  field        field/palette_anim.s               run=02
+C2:BF1D-C2:C757  actor        actor/weapon_trail.s               run=02
+C2:C757-C2:D057  field        field/screen_effects.s             run=02
+C2:D057-C2:D3F9  object       object/actions_a.s                 run=02
+C2:D3F9-C2:EFBE  object       object/actions_b.s
+C2:EFBE-C3:0000  object       object/boss_data.s
+
+# ---------------------------------------------------------------- banks C3-C9
+C3:0000-C3:06C8  sound        sound/driver.s
+C3:06C8-C4:0000  data         data/sound_c3.s                    fixed
+C4:0000-C5:0000  data         data/sound_c4.s                    fixed
+C5:0000-C6:0000  data         data/sound_c5.s
+C6:0000-C6:4000  data         data/worldmap_tiles.s              fixed
+C6:4000-C6:46EA  cutscene     cutscene/mode7_scene.s
+C6:46EA-C6:7D80  data         data/worldmap_data.s
+C6:7D80-C7:0000  data         data/worldmap_map_c6.s             fixed
+C7:0000-C7:5000  data         data/worldmap_map_c7.s             fixed
+C7:5000-C7:5229  menu         menu/naming.s
+C7:5229-C7:557A  menu         menu/file.s
+C7:557A-C7:5979  menu         menu/sram.s
+C7:5979-C7:5FFD  menu         menu/file_slots.s
+C7:5FFD-C7:62FD  menu         menu/window_edit.s
+C7:62FD-C7:6BE3  menu         menu/status.s
+C7:6BE3-C7:6DAB  menu         menu/action_grid.s
+C7:6DAB-C7:7001  menu         menu/controller_edit.s
+C7:7001-C7:7129  menu         menu/level_icons.s
+C7:7129-C7:7C00  data         data/menu_tables.s
+C7:7C00-C7:C4F5  data         data/boot_program.s
+C7:C4F5-C8:0000  data         data/setup_frames_c7.s
+C8:0000-C8:0400  data         data/map_settings.s
+C8:0400-C8:0800  data         data/tile_anim.s                   fixed
+C8:0800-C8:E0B0  data         data/maps.s
+C8:E0B0-C8:E301  combat       combat/treasure.s
+C8:E301-C8:E6D4  combat       combat/status.s
+C8:E6D4-C8:EFF0  magic        magic/spell_apply.s
+C8:EFF0-C9:0000  data         data/tilesets_c8.s
+C9:0000-C9:FD80  data         data/events_c9.s
+C9:FD80-CA:0000  cutscene     cutscene/staff_roll_unused.s
+
+# ---------------------------------------------------------------- banks CA-CF
+CA:0000-CB:0000  data         data/events_ca.s
+CB:0000-CC:0000  data         data/tilesets_cb.s                 fixed
+CC:0000-CC:0900  data         data/tilesets_cc.s                 fixed
+CC:0900-CC:0B5B  cutscene     cutscene/staff_roll.s
+CC:0B5B-CD:0000  data         data/map_pieces_cc.s
+CD:0000-CE:0000  data         data/map_pieces_cd.s               fixed
+CE:0000-CF:0000  data         data/map_pieces_ce.s               fixed
+CF:0000-CF:FE00  data         data/map_pieces_cf.s               fixed
+CF:FE00-D0:0000  system       system/multitap.s
+
+# ---------------------------------------------------------------- banks D0-D9
+D0:0000-D0:4C82  data         data/stat_tables.s
+D0:4C82-D0:4ED0  magic        magic/spell_cast.s
+D0:4ED0-D0:C800  data         data/ai_scripts.s
+D0:C800-D0:CEDF  ringmenu     ringmenu/icons.s
+D0:CEDF-D0:D66F  ringmenu     ringmenu/entries.s
+D0:D66F-D0:DA60  ringmenu     ringmenu/entry_text.s
+D0:DA60-D0:DEFB  ringmenu     ringmenu/target.s
+D0:DEFB-D1:0000  data         data/caster_tiles.s
+D1:0000-D2:0000  data         data/animation.s
+D2:0000-D3:0000  data         data/sprite_frames_d2.s
+D3:0000-D3:EA00  data         data/sprite_frames_d3.s
+D3:EA00-D3:ED5F  fx           fx/dark_force.s
+D3:ED5F-D3:F228  fx           fx/fireball.s
+D3:F228-D3:F4F1  fx           fx/fire_bouquet.s
+D3:F4F1-D3:F831  fx           fx/field_particles.s
+D3:F831-D3:FD3F  fx           fx/lucent_beam.s
+D3:FD3F-D4:0000  fx           fx/streaks.s
+D4:0000-D5:0000  data         data/weapon_sprites.s              fixed
+D5:0000-D6:0000  data         data/object_tiles_d5.s             fixed
+D6:0000-D7:0000  data         data/object_tiles_d6.s             fixed
+D7:0000-D8:0000  data         data/object_tiles_d7.s             fixed
+D8:0000-D9:0000  data         data/object_tiles_d8.s             fixed
+D9:0000-D9:FC00  data         data/object_tiles_d9.s             fixed
+D9:FC00-D9:FE12  ringmenu     ringmenu/disable.s
+D9:FE12-DA:0000  data         data/ring_menu_data.s
+
+# ---------------------------------------------------------------- banks DA-DF
+DA:0000-DB:0000  data         data/setup_gfx_da.s                fixed
+DB:0000-DB:F900  data         data/setup_gfx_db.s
+DB:F900-DB:F9A8  object       object/tile_blocks.s
+DB:F9A8-DC:0000  data         data/setup_anim_table.s
+DC:0000-DC:F927  data         data/graphics_dc.s                 fixed
+DC:F927-DC:FA8B  fx           fx/evil_gate.s
+DC:FA8B-DD:0000  fx           fx/effect_data.s
+DD:0000-DE:0000  data         data/map_tiles_dd.s                fixed
+DE:0000-DF:0000  data         data/map_tiles_de.s                fixed
+DF:0000-E0:0000  data         data/map_tiles_df.s                fixed
+
 # The boot/title program: LZ blob at C7:7C00, runs from RAM at 7E:8000.
 # Its trace seeds, names, data types and variables are kept by the boot analysis in db/boot/
 # (see docs/boot-program.md); the files are read as part of this module.
-7E:8000-7E:8FC7  boot        boot/boot_7e8000.s             image=boot
-7E:8FC7-7E:9FA4  boot        boot/boot_7e8fc7.s             image=boot
-7E:9FA4-7E:AF59  boot        boot/boot_7e9fa4.s             image=boot
-7E:AF59-7E:BF6E  boot        boot/boot_7eaf59.s             image=boot
-7E:BF6E-7E:D6D3  boot        boot/boot_7ebf6e.s             image=boot
+7E:8000-7E:833E  boot         boot/tile_areas.s                  image=boot
+7E:833E-7E:87DF  boot         boot/picture.s                     image=boot
+7E:87DF-7E:8F08  boot         boot/crawl.s                       image=boot
+7E:8F08-7E:934F  boot         boot/dma.s                         image=boot
+7E:934F-7E:964B  boot         boot/alt_sequence.s                image=boot
+7E:964B-7E:991C  boot         boot/picture_task.s                image=boot
+7E:991C-7E:A061  boot         boot/picture_decoder.s             image=boot
+7E:A061-7E:A1E2  boot         boot/huffman.s                     image=boot
+7E:A1E2-7E:A826  boot         boot/joypad.s                      image=boot
+7E:A826-7E:AF59  boot         boot/scheduler.s                   image=boot
+7E:AF59-7E:B312  boot         boot/memory.s                      image=boot
+7E:B312-7E:B42B  boot         boot/shooting_star.s               image=boot
+7E:B42B-7E:B949  boot         boot/sprites.s                     image=boot
+7E:B949-7E:BB67  boot         boot/alt_scene.s                   image=boot
+7E:BB67-7E:BF6E  boot         boot/palettes.s                    image=boot
+7E:BF6E-7E:C34D  boot         boot/ppu.s                         image=boot
+7E:C34D-7E:C6B1  boot         boot/util.s                        image=boot
+7E:C6B1-7E:CA41  boot         boot/tilemaps.s                    image=boot
+7E:CA41-7E:CD50  boot         boot/timers.s                      image=boot
+7E:CD50-7E:D5C4  boot         boot/title.s                       image=boot
+7E:D5C4-7E:D6D3  boot         boot/vram.s                        image=boot
 extra boot boot/trace.txt boot/labels.txt boot/data.txt boot/ram.txt

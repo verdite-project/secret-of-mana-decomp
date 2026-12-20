@@ -1,7 +1,3 @@
-# Sound driver direct page (D = $1E00 in C3:0041-06C8) and the $1F00 page used while
-# the sample tables are uploaded. Format: docs/database.md.
-7E:1E00 1 soundCommand              note=host command id (SOUND_CMD_*); cleared when taken
-7E:1E01 3 soundOperands             note=command operands 1-3
 7E:1E05 1 soundCurrentSong          note=$FF = none
 7E:1E06 1 soundCurrentEcho          note=low nibble of operand 2 of the last song command
 7E:1E07 1 soundCurrentVolume        note=operand 3 of the last song command

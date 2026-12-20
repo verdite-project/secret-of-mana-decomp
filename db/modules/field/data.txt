@@ -1,0 +1,8 @@
+C0:BC93 +1 bytes
+C0:BC94 +3 ptr24 to=code
+C0:BC97 +1 bytes
+C0:BC98 +3 ptr24 to=code
+# --- unreached rts bytes
+C0:BA8A +1 bytes
+C0:CD92 +1 bytes
+C2:CE21-C2:CEC1 bytes cols=8        # IrisEffect_SparkleRecords: 20 x 8 bytes copied to 7E:F640

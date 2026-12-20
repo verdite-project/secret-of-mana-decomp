@@ -1,0 +1,12 @@
+C0:7DF0 actors+Actor::armor-$60
+C0:7BDF MENU_RESULT_EQUIPMENT
+C0:7B44 inventoryHead-$24
+C0:7B52 inventoryHead-$24
+C0:7BEF inventoryHead-$24
+C0:7BF4 inventoryHead-$24
+C0:7C5B inventoryHead-$24
+C0:7DB9 inventoryHead-$24
+C0:7DC7 inventoryHead-$24
+C0:7E15 inventoryHead-$24
+C0:7E1E inventoryHead-$25
+C0:7E26 inventoryHead-$25

@@ -5,10 +5,10 @@ The items of a run (kinds `mtiles`, `mwidgets`, `mblocks`, `blocks`, `tz` with c
 are labelled in the text with these names; an item without an entry gets `<table>_<address>`.
 Each name comes from the code or table that reaches the item (codecnames hand-off):
 
-- shop messages: the module_c_1 routine that loads the message address (`ldx #`) before
+- shop messages: the ringmenu routine that loads the message address (`ldx #`) before
   Shop_ShowMessage / Shop_ShowMessageNear;
 - menu tile and widget lists: the layout record that names them (Menu_LayoutRecords, record
-  = menuState, MENU_STATE_* in db/modules/ui_1/consts.txt; first record wins);
+  = menuState, MENU_STATE_* in db/modules/menu/consts.txt; first record wins);
 - menu tile blocks: the widget handler that loads the block (`ldy #`);
 - world map sprite blocks and frame lists: the entry of WorldMap_FlammieFramePtrs C0:A082 /
   WorldMap_OverheadFramePtrs C0:A2BE that points at them.  Entry = part * 4 + flammiePose / 2

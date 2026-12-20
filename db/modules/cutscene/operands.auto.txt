@@ -1,0 +1,13 @@
+# Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
+# A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+C6:42EA .loword(Mode7Scene_StripSprites)  # xptr Y holds the address, used as the index of C6:42F2
+C6:434C .loword(Mode7Scene_Sprites)  # xptr Y holds the address, used as the index of C6:4354
+C6:43F6 .loword(Mode7Scene_Tiles)  # xptr X holds the address, used as the index of C6:43FC
+C6:4416 .loword(Mode7Scene_Colours)  # xptr X holds the address, used as the index of C6:441F
+C6:4445 .loword(Mode7Scene_SpriteColours)  # xptr X holds the address, used as the index of C6:444B
+C6:446F .loword(Mode7Scene_SpriteTiles)  # ptr24 low word to C6:446F, used by [$4302]
+C6:4475 ^Mode7Scene_SpriteTiles  # ptr24 bank byte of the pointer at C6:446F
+C9:FDA0 ^TitleFont_Lz  # ptrarg bank of the call at C9:FDA8
+C9:FDA2 .loword(TitleFont_Lz)  # ptrarg X of the call at C9:FDA8
+CC:0920 ^TitleFont_Lz  # ptrarg bank of the call at CC:0928
+CC:0922 .loword(TitleFont_Lz)  # ptrarg X of the call at CC:0928

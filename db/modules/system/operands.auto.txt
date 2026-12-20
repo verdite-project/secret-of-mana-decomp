@@ -1,0 +1,5 @@
+# Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
+# A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+C1:4C58 Lz_CopyLoopTemplate,$000000  # mvn bank of C1:4C58
+C1:4D3B ^BootProgram_Lz  # ptrarg bank of the call at C1:4D40
+C1:4D3D .loword(BootProgram_Lz)  # ptrarg X of the call at C1:4D40

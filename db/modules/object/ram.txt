@@ -1,0 +1,91 @@
+# object RAM (name-m). Format: docs/database.md.
+# The set-up engine runs with D = $0200 and DB = $7E (every far entry of C2:0000 sets
+# both), so its direct-page variables are $02xx.
+7E:0018 2 setupAllocClearedWord  in=SetupObj_Allocate note=cleared by SetupObj_Allocate with absolute (not ,x) addressing, so not a record field; no reader found
+7E:001A 2 setupAllocClearedWord2 in=SetupObj_Allocate note=cleared by SetupObj_Allocate next to setupAllocClearedWord, also absolute; no reader found
+7E:0230 3 setupScriptPtr        note=position of the set-up script interpreter, bank $C1
+7E:0233 3 setupScriptArg        note=operand of poke (address) and run (routine, JMP ($0233)); Setup_LoadPaletteList uses it as a long pointer into bank $C1
+7E:0276 3 setupWorkPtr          note=SetupObj_CallHandler jumps through the low word (JMP ($0276)); otherwise a long pointer (sprite scripts, colour sets, the cell table copy)
+7E:0279 3 setupSrcPtr           note=long pointer: frame data, unpacker source, piece list
+7E:027C 3 setupDestPtr          note=long pointer: piece list being written, unpacker destination
+7E:027F 2 setupOamSlot          note=next free OAM entry (oamIndex / 4) while set-up objects are drawn
+7E:0281 2 setupOamHighBitCopy   note=oamHighBit copied here by SetupObj_Draw and SetupObj_DrawSelfDrawn before SetupObj_DrawPieces; no reader found
+7E:0283 2 setupOamHighInit      note=set to $80 by SetupObj_Draw and SetupObj_DrawSelfDrawn before SetupObj_DrawPieces; no reader found
+7E:0285 2 setupPieceCount       note=pieces of the frame being built or drawn
+7E:028D 2 setupCurFlags         note=copy of SetupObject::flags of the object being drawn
+7E:028F 2 setupScreenX          note=screen x of the object being drawn
+7E:0291 2 setupScreenY          note=screen y of the object being drawn (z / 2 already subtracted while pieces are emitted)
+7E:0293 2 setupPieceOffset      note=SetupObject::pieceXOffset / pieceYOffset of the frame being built
+7E:02C9 1 setupFramePhase       note=fieldFramePhase of the current update (SetupObj_UpdateAll); selects the objects with SETUPOBJ_PHASE_MASK
+7E:02CA 1 cellUploadCount       note=entries in cellUploadQueue for the next Setup_UploadVram (at most 22)
+7E:02CB 2 setupCellTableSource  note=address in bank $C1 of the 77-byte block SetupObj_LoadCellTable copies to cellSlotTiles; set by poke $02CB in the set-up scripts
+7E:0304 2 setupSpawnParam       note=set by poke $0304 in set-up scripts; copied to SetupObject::spawnParam
+7E:0351 1 setupGfxUploadPending note=nonzero: Setup_UploadVram copies 7F:6000 ($800 bytes) to VRAM $6200 (unless dialogueRequests bit 6)
+7E:0FA2 2 setupObjectType       note=map object type ($57-$7F) being set up; selects the start / phase2 scripts and the palette list
+7E:0FA4 2 setupPaletteBase      note=colour row base of the object being set up, +1 per map object (Setup_RunMapObjects)
+7E:0FA6 2 setupEntityOffset     note=offset in entityTable of the map object being set up
+7E:0FA8 1 cellLowNext           note=next low cell slot to try (SetupObj_FindFreeSlotLow)
+7E:0FAA 1 cellHighNext          note=next high cell slot to try; starts at $30
+7E:0FAC 2 setupDrawnFlag        note=set to 1 after set-up objects were drawn (SetupObj_Draw, SetupObj_DrawSelfDrawn)
+7E:0FB0 2 setupBgOriginX        note=x of the BG-layer object (SETUPOBJ_BG_FRAME)
+7E:0FB2 2 setupBgOriginY        note=y - z / 2 of the BG-layer object
+7E:0FB4 2 setupBgFrameX         note=x offset of the current BG frame (frame header)
+7E:0FB6 2 setupBgFrameY         note=y offset of the current BG frame
+7E:0FBA 2 setupBgBlockRow       note=row byte of the block being drawn by SetupObj_DrawBgBlock
+7E:0FBC 2 setupBgScreenY        note=screen y of the BG layer; Setup_UploadBgMapRows steps it by 8 per row
+7E:0FBE 2 setupBgScreenX        note=screen x of the BG layer (negated BG scroll)
+# --- ctx-b: the strike tests (SetupObj_RecordCharacterStrike ... SetupObj_LoadCharacterWeaponBox)
+#     keep the boxes in the maths work area; scope setupHitBox (context.txt).
+7E:0224 2 hitCharacter         scope=setupHitBox note=character 0-2 being tested; the result of SetupObj_FindStruckCharacter / FindCharacterStrike
+7E:0246 2 hurtBoxX             scope=setupHitBox note=centre of the hurt box (SetupObj_LoadHurtBoxes, LoadCharacterHurtBoxes)
+7E:0248 2 hurtBoxY             scope=setupHitBox
+7E:024A 2 hurtBoxHalfWidth     scope=setupHitBox note=0 with hurtBoxHalfHeight: no hurt box
+7E:024C 2 hurtBoxHalfHeight    scope=setupHitBox
+7E:024E 2 guardBoxX            scope=setupHitBox note=centre of the guard box; a weapon touching it is deflected (SetupObj_TestGuardBox)
+7E:0250 2 guardBoxY            scope=setupHitBox
+7E:0252 2 guardBoxHalfWidth    scope=setupHitBox
+7E:0254 2 guardBoxHalfHeight   scope=setupHitBox
+7E:0256 2 weaponBoxX           scope=setupHitBox note=centre of the weapon box (SetupObj_LoadWeaponBox, LoadCharacterWeaponBox)
+7E:0258 2 weaponBoxY           scope=setupHitBox
+7E:025A 2 weaponBoxHalfWidth   scope=setupHitBox
+7E:025C 2 weaponBoxHalfHeight  scope=setupHitBox
+7E:025E 4 boxScratch           scope=setupHitBox note=x, y origin while a box is loaded (position, y - z / 2); |delta| on the axis being tested
+7E:0262 2 hurtBoxZ             scope=setupHitBox note=z of the record whose hurt box is loaded (SetupObj_CompareHeights)
+7E:0264 2 weaponBoxZ           scope=setupHitBox note=z of the record whose weapon box is loaded
+# --- ctx-b: the body collision of solid objects with the characters (SetupObj_MarkCharacterContacts,
+#     TestCharacterContact, SetCharacterBlockBits, TestCharacterCollision, TestCharacterOverlap);
+#     scope setupBodyBox.
+7E:0246 2 bodyBoxX             scope=setupBodyBox note=object: mapX
+7E:0248 2 bodyBoxHalfWidth     scope=setupBodyBox note=object: half width from D9:7F09 by sizeIndex
+7E:024A 2 blockBits            scope=setupBodyBox note=bit 0: block x, bit 1: block y; ORed into Actor::moveOverride (SetupObj_SetCharacterBlockBits)
+7E:024E 2 bodyBoxY             scope=setupBodyBox note=object: mapY + groundOffset
+7E:0250 2 bodyBoxHalfHeight    scope=setupBodyBox
+7E:0252 2 boxDistance          scope=setupBodyBox note=|delta| on the axis being tested
+7E:0256 2 charBoxX             scope=setupBodyBox note=character: xPos
+7E:0258 2 charBoxHalfWidth     scope=setupBodyBox note=character: half width by shadowSize
+7E:025A 2 charSpeed            scope=setupBodyBox note=character's xSpeed, ySpeed bytes (the signs say whether it moves toward the object)
+7E:025E 2 charBoxY             scope=setupBodyBox note=character: yPos
+7E:0260 2 charBoxHalfHeight    scope=setupBodyBox
+7E:0295 2 bodyContactActor     scope=setupBodyBox note=record (7E:E000 + $200 * n) of the character being tested
+# object RAM (name-n). Format: docs/database.md. D = $0200 (scope setupObj, see context.txt).
+# --- maths scratch of the set-up engine (Math_*): operands, results. Scope setupMath (ctx-b): the
+#     Math_* routines and the routines that call them; other code uses the same words for its own
+#     values (setupWorkArea, the box scopes of object).
+7E:0246 4 mathOperandA   scope=setupMath note=first operand (dividend, multiplicand, x of the target point); 32-bit routines use all four bytes
+7E:024E 4 mathOperandB   scope=setupMath note=second operand (divisor, multiplier, y of the target point); Math_SquareRoot32 returns the root in the low word
+7E:0256 8 mathResult     scope=setupMath note=product (up to 64 bits) or quotient; x of the origin point for Math_Direction*
+7E:025E 4 mathRemainder  scope=setupMath note=remainder of the divisions; y of the origin point for Math_Direction*
+7E:026A 2 mathQuadrant   scope=setupMath note=quadrant 0-3 of the vector (Math_GetQuadrant): 0 = +x +y, 1 = -x +y, 2 = -x -y, 3 = +x -y (counter-clockwise on screen)
+7E:026C 2 mathSector     scope=setupMath note=sector inside the quadrant (Math_Split*): 0-1, 0-2 or 0-$3F
+# --- random numbers of the set-up engine (a 55-entry XOR lagged-Fibonacci generator)
+7E:0306 55 setupRngTable note=55 bytes, initialised from SetupRng_SeedTable by SetupRng_Seed
+7E:033D 1 setupRngIndexA note=index 0-54 of the entry that is replaced (SetupRng_NextByte)
+7E:033E 1 setupRngIndexB note=index 0-54 of the entry XORed into it; stays 31 entries ahead of setupRngIndexA
+# --- bank $7F work areas of the death burst
+7F:2000 $800 burstParticles note=256 particles of 8 bytes: x, y (8.8 pixels in the burst canvas), x speed, y speed (SetupBurst_InitParticles / SetupBurst_Step)
+7F:6000 $2000 setupGfxBuffer note=graphics staging of the set-up engine: LZ output of Setup_UnpackLzEntryToVram, the burst canvas (4bpp tiles, SetupBurst_PlotParticle, cleared by SetupCanvas_Clear); Setup_UploadVram copies $800 bytes of it to VRAM $6200 when setupGfxUploadPending is set
+# review-b: direct-page scratch of Vram_UploadTileBlock(s) (D = $0200, set-up engine); used through
+# operand overrides because the range runs in scope setupObj, where object names $026A/$026C.
+7E:0268 1 tileBlockSourceCell    scope=tileBlocks note=cell number in the bank-7F sheet (a cellSlotTiles byte)
+7E:026A 2 tileBlockDestSlot      scope=tileBlocks note=cell slot index (destination, D9:7F35[slot])
+7E:026C 2 tileBlockRowOffset     scope=tileBlocks note=scratch: (cell & $F8) * 4

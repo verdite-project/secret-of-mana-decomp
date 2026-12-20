@@ -1,0 +1,13 @@
+C0:8B5D +1 bytes
+# Interrupt vectors (bank $00). The NMI and IRQ vectors point at jump instructions in RAM
+# ($0100, $0104) that the game rewrites; RESET is the only vector into the ROM.
+C0:FFE0-C0:FFEA fill                 # native: unused, unused, COP, BRK, ABORT = $FFFF
+C0:FFEA-C0:FFF0 ptr16 to=code        # native: NMI = $0100, (unused slot) = RESET address, IRQ = $0104
+C0:FFF0-C0:FFFC fill                 # emulation: unused, unused, COP, unused, ABORT, NMI = $0000
+C0:FFFC-C0:FFFE ptr16 to=code        # emulation: RESET
+C0:FFFE-C1:0000 fill                 # emulation: IRQ/BRK = $FFFF
+# Data of system (name-f). Format: docs/database.md.
+C1:0000-C1:000C fill
+C1:000C +4      bytes
+C1:001C-C1:0020 fill
+C1:002C-C1:0030 fill

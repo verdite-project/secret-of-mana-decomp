@@ -143,7 +143,7 @@ A size change that breaks one of these rules stops the build:
 
 ```
 error: TitleLogo_Lz (DC:E800-DC:F02F, db/assets/lz.txt:27): size change of +19 bytes in area BANK_DC, but the file
-       data/bank_dc_0000.s is `fixed` in db/modules.txt (its contents are addressed by computed offsets, see the
+       data/graphics_dc.s is `fixed` in db/modules.txt (its contents are addressed by computed offsets, see the
        comment there): an edit here must keep the range at 2095 bytes
 error: area BANK_C7 has no room: the changed ranges (TitleFont_Lz +28) need 28 more byte(s); free: 0 at the end of
        the area + 0 in padding runs = 0

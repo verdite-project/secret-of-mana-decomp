@@ -168,7 +168,7 @@ def profile_magic(rng, ctx, opt):
 
 
 def profile_cast(rng, ctx, opt):
-    """Reactive spell caster: reads the ring menu state from WRAM (module_c_1 ram.txt names)
+    """Reactive spell caster: reads the ring menu state from WRAM (ringmenu ram.txt names)
     and casts, for character 1 and 2 and every spirit in opt["spirits"] (default all 8), each
     of the three spells (opt["spells"], default 0-2), in a seeded order; then plays `magic`.
     Each cast: X to open the ring, X again until ringCharacter ($1808) = the character, Down until ringIndex ($1809) = RING_MAGIC, Right until ringSelectedIndex ($1835) = spirit,

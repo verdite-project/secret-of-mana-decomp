@@ -1,0 +1,3 @@
+# magic data. Format: docs/database.md.
+C1:9006 +17 bytes   # Math_AtanTable
+D0:4D7E +32     words cols=4        # 4 x 4 record offsets tried by the Wall reflection

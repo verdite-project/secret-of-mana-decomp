@@ -59,6 +59,15 @@ database, never `src/` (the exception is `src/sound/spc/`, the hand-maintained S
 driver). `docs/database.md` is the manual: file formats, how to add a name, a comment, a
 RAM symbol, a struct, a data type, a register context.
 
+The source is organised by subsystem: one directory of `src/` per area of the game
+(`system`, `text`, `menu`, `combat`, `ringmenu`, `shop`, `worldmap`, `field`, `party`,
+`actor`, `ai`, `event`, `magic`, `fx`, `object`, `object/bosses`, `cutscene`, `sound`,
+`boot`, `data`), and each directory is one module (`db/modules/<module>/`, notes in
+`docs/modules/<module>.md`; `object/bosses` is module `bosses`). `docs/layout.md` says what
+every file holds. Which file holds which range is written in `db/layout.txt`; to change it,
+edit that file and run the sequence in `tools/dis/relayout_apply.md` (coordinator;
+`docs/database.md`, "The layout").
+
 ```
 python tools/setup.py                              # once: fetch cc65 into tools/ext/
 python tools/build.py --build-dir build/<agent>    # generate, assemble, link, compare SHA-1
@@ -73,10 +82,13 @@ for your module.
 
 ## What is already known
 
-Read before naming anything in an area: `docs/survey.md` (structure), `docs/formats/*.md`
+Read before naming anything in an area: `docs/layout.md` and `docs/modules/<module>.md` (what
+each file and module holds, and what the agents that named it found), `docs/survey.md`
+(structure), `docs/formats/*.md`
 (event scripts, text, AI scripts, object set-up scripts, sound, LZ, and others as they
 land), `docs/boot-program.md`, and `docs/handoff/*.md` (names, RAM variables and record
-fields proposed by the data agents, with evidence). Hand-off names are proposals: apply
+fields proposed by the data agents, with evidence; they name the placeholder modules of
+the time; the table "Old module names" in `docs/layout.md` maps them to today's). Hand-off names are proposals: apply
 one when the code you read agrees with it.
 
 Before naming a RAM address, search the whole database for an existing name for it

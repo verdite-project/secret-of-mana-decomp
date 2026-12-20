@@ -295,7 +295,7 @@ Same codec and syntax; one text file per group under `assets/misc/` (`hud.txt`,
 | `C6:7D80-7DFF` | `WorldMap_TileHighNibbles` | 256 nibbles, tile 2n low, 2n+1 high: added as the high nibble of every pixel of the mode 7 tile | `C1:F83C` / `F841` |
 | `C7:FBA0-FBB7` | `Mode7Scene_StripSprites` | 8 x (x byte, y word): 32x8 strips of four 8x8 sprites from tile 4 | `Mode7Scene_BuildSprites` `C6:42F2` |
 | `C7:FBB8-FBCF` | `Mode7Scene_Sprites` | 8 x (x byte, y word): one 16x16 sprite, tile 8 | `Mode7Scene_BuildSprites` `C6:4354` |
-| `D9:7DE0-7EDF` | `Math_SineQuarterBytes` | 256 bytes, sine * 256 over a quarter turn | `Math_SinQuarterTurn` (object_2), `RingMenu_SineTerm`, `D9:FC76` |
+| `D9:7DE0-7EDF` | `Math_SineQuarterBytes` | 256 bytes, sine * 256 over a quarter turn | `Math_SinQuarterTurn` (object), `RingMenu_SineTerm`, `D9:FC76` |
 | `D9:7EE0-7EE4` | `SetupObj_DirKeepMasks` | by direction >> 1 (directions 1, 2, 4, 8): the mask that clears the opposite direction | `SetupObj_SetBlockedDir` `C2:170C` |
 | `D9:7EE5-7F08` | `SetupObj_MapBoxSizes` | 18 x 2 bytes by `sizeIndex` | `SetupObj_TestMapCollision` `C2:15DA` |
 | `D9:7F09-7F2C` | `SetupObj_BodyBoxes` | 18 x (half width, half height) by `sizeIndex` (entry 0 unused: `sizeIndex` 0 skips); entries 1-4 also by character `shadowSize & 3` + 1 | `C2:1280`, `C2:12CC`, `C2:1746`, `C2:1786` |
@@ -313,7 +313,7 @@ frame list is a run of words naming blocks of the same area; it ends where its l
 starts (2 or 3 words here: `WorldMap_DrawFlammiePart2` picks word 0 or 2 by the frame counter;
 the overhead parts index 3-word lists by `WorldMap_OverheadPart5Frames`). The text writes lists
 as `.word` of labels, so blocks can be resized and the lists follow; the external pointer
-tables at `C0:A082` / `C0:A2BE` belong to `engine_1` and address the items by their original
+tables at `C0:A082` / `C0:A2BE` belong to `worldmap` and address the items by their original
 offsets, so moving an item that one of them names needs those tables to follow (not automatic
 yet). The items are labelled by the pointer-table entry that names them (codecnames,
 `tools/formats/misc/itemnames.py`): entry = part * 4 + `flammiePose` / 2 (the part drawers read
@@ -342,8 +342,8 @@ them; `unused_v2.txt`, renamed from `unused.txt` when the sky layers left it):
 
 | Range | Label | Shape |
 |---|---|---|
-| `C2:8A71-8A90` | `Unused_DirectionVectors` | 8 (dx, dy) signed word pairs: (1,0) (1,1) (0,1) (-1,1) (-1,0) (-1,-1) (0,-1) (1,-1) (object_4's file; object_4 found no reader either) |
-| `CF:FE53-FE6F`, `CF:FED1-FF29`, `CF:FFA0-FFD2` | `Multitap_Signature0-2` | ASCII signatures of the multitap (MULTI5) library in `module_e_3`; written as bytes with the text in a comment |
+| `C2:8A71-8A90` | `Unused_DirectionVectors` | 8 (dx, dy) signed word pairs: (1,0) (1,1) (0,1) (-1,1) (-1,0) (-1,-1) (0,-1) (1,-1) (bosses's file; bosses found no reader either) |
+| `CF:FE53-FE6F`, `CF:FED1-FF29`, `CF:FFA0-FFD2` | `Multitap_Signature0-2` | ASCII signatures of the multitap (MULTI5) library in `system`; written as bytes with the text in a comment |
 
 ### Engine tables and text added by data5
 

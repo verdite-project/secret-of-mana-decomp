@@ -1,0 +1,31 @@
+C2:4643 +16      words cols=4        # Tropicallo_BramblerSpots: per spawnParam 4 words: x, y of the Brambler in record 4, x, y of the one in record 5 (Tropicallo_SpawnBramblers)
+C2:485F +6       words               # Tropicallo_SpellWords: three action-script spell words (spell id, target bits) chosen by Tropicallo_CastSpell
+C2:49F3 +112     words cols=8        # Tropicallo_ReappearSpots: x, y word pairs; spawnParam * 16 entries + random 0-11 (Tropicallo_Reappear)
+C2:4DAB +14      words cols=7        # Brambler_DeathTiles: piece attribute words for the 7 frames of Brambler_Die (cell low 9 bits, flip bits)
+# bosses tables (name-o). Small tables next to the code that reads them. Format: docs/database.md.
+# Jump tables at jmp (table,x) are typed by the tracer (code.txt); the tables of action lists
+# and positions in bank DC that these routines also read belong to that bank's module.
+C2:56A3 +$20    words cols=2        # SetupObj_SteerSpeeds: 8 x (xSpeed, ySpeed) words by Math_Direction8 direction (SetupObj_SteerTowardTarget); SteerSpeedsY = the y words
+C2:580D +$10    words cols=8        # Jabberwocky_FacingAnims: 8 words by Math_Direction8 direction: low nibble = animation - $18, bits 14-15 = SETUPOBJ_HFLIP / VFLIP in the high byte
+C2:5A39 +2      words               # JabberHead_RestOffsetX: head 0 rest x offset (8.8 pixels); head 1's x is the second word of RestOffsetY
+C2:5A3B +6      words cols=3        # JabberHead_RestOffsetY: head 0 rest y, head 1 rest x, head 1 rest y (read at headIndex * 4)
+C2:5DDF +$10    words cols=8        # JabberHead_DirectionTiles: 8 piece tile words (tile, attribute byte with the flip bits) for the head, by Math_Direction8 direction
+C2:6A8A +4      bytes               # SpringBeakPart_FrameKeys: the 4 values of the parent's pieceYOffset that select an animation
+C2:6A8E +$0A    words               # SpringBeakPart_Anims: animation for each key, then a 0 word for no match
+C2:6B13 +8      words cols=2        # SpringBeakPart_Offsets: per part (0, 1) the signed x, y offset from the parent; x negated when the parent is h-flipped
+C2:70A3 +4      bytes               # DarkLichPart_Row6Ids: palette ids cycled into colour row 6
+C2:70A7 +4      bytes               # DarkLichPart_Row7Ids: palette ids cycled into colour row 7
+C2:70AB +4      bytes               # DarkLichPart_Row13Ids: palette ids cycled into colour row 13
+C2:70AF +4      bytes               # DarkLichPart_Row13AltIds: palette ids cycled into colour row 13 by DarkLichPart_CycleRow13
+C2:76DB +8      ptr16 bank=C2       # GreatViper_HitLists: 4 action-list addresses (bank C2) by targetDir 0-3 (read at C2:76D6)
+# bosses tables (name-p). Small tables next to the code that reads them.
+C2:8136 +2       bytes               # WallFace_EyeTypes: monster type of the eyes per spawnParam (lda f:,x at C2:7F2F / C2:807E)
+C2:8575 +8       words cols=4        # LimeSlime_Elements: Actor::absorbFlags word per element 0-2 (+1 spare; random 0-2 at C2:8528)
+C2:85CB +32      words cols=2        # LimeSlime_StepOffsets: x, y step per direction 0-7 (C2:85AA / C2:85B0)
+C2:86A5 +10      bytes               # LimeSlime_CounterSpells: spell ids the Dread Slime casts back (C2:8683)
+C2:86AF +4       bytes               # LimeSlime_DreadSpells: random 0-3 (C2:8651)
+C2:86DD +7       bytes               # LimeSlime_LimeSpells: random 0-6 (C2:86BA)
+C2:8746 +4       bytes               # LimeSlime_BlobAttacks: attack per element (C2:86F1)
+C2:8AF6 +6       bytes               # LimeSlimeFlash_PaletteIds: palette ids cycled into colour row 14 (C2:8AD4)
+C2:8EB0 +56      words cols=7        # DragonLowPart_Anims: sprite script per dragon action number 0-27 (C2:8E07)
+C2:8EE8 +56      words cols=7        # DragonOverlay_Anims: sprite script per dragon action number 0-27 (C2:8E72)

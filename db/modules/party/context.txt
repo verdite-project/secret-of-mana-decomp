@@ -1,0 +1,5 @@
+C1:CD4E-C1:D42A D=$0000
+# Character / object contacts and weapon boxes (Party_UpdateObjectContacts .. Party_StrikeMapTile):
+# Party_UpdateObjectContacts sets up the half layer size, the contact event and the slot bits and
+# runs the tests for each character (scope partyContact, ctx-a).
+C1:CD4E-C1:D42A scope=partyContact

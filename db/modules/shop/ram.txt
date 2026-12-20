@@ -1,0 +1,3 @@
+7E:184F 2 irListOffset scope=inventoryRemove note=Y at Shop_Sell; Shop_RemoveSoldItem adds twice the sold index to it
+7E:1851 2 irEndOffset scope=inventoryRemove note=last inventory position to close up: Inventory_RemoveEntry shifts the bytes down to it
+7E:1822 2 spPrice scope=shopPrice note=price being handled (doubled for shopkeeperType $99)

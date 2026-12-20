@@ -1,7 +1,0 @@
-# Hand-written trace overrides for engine_7 (name-j; see docs/database.md, "Tracing").
-
-# C2:AD52-ADAA is data, not code: WorldMap_InitHdma (C2:ADAA) copies the 40 bytes at
-# C2:AD52 to 7E:0FD8 (lda $AD52,x loop at C2:ADB1), and the six 8-byte groups after them
-# are DMA channel set-ups it reads the same way. The tier 2 "routine" here was one RTS
-# byte that happened to follow the code before it.
-notcode 02:AD52-02:ADAA

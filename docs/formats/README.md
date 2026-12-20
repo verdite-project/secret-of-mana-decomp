@@ -100,12 +100,12 @@ as a pointer field (it also writes an unused `rom/C80600.bin`). The same 130 byt
 difference before data4 and data5.
 
 Since main moved the module boundaries (data5's pass), `C2:D077-D07F` (9 bytes, `00 00 00`
-then `F7 F7 94 94 94 94`, in `object_4`'s file before `ScriptedObj_Data`) and `D0:DEFB-DEFF`
-(5 bytes, `module_c_2`) are raw pieces of their own; `D0:DEEC-DEFA` is typed by `module_c_2`.
+then `F7 F7 94 94 94 94`, in `object`'s file before `ScriptedObj_Data`) and `D0:DEFB-DEFF`
+(5 bytes, `ringmenu`) are raw pieces of their own; `D0:DEEC-DEFA` is typed by `ringmenu`.
 
 | Range | Bytes | What it is / what was checked |
 |---|---|---|
-| `C0:FD22-FF23` | 514 | `SineQuarterTable`, typed by `engine_3` in its `data.txt` (too large to list inline, so the generator writes `.incbin`); not a codec range on purpose |
+| `C0:FD22-FF23` | 514 | `SineQuarterTable`, typed by `actor` in its `data.txt` (too large to list inline, so the generator writes `.incbin`); not a codec range on purpose |
 | `DC:F02F-F23F` | 529 | between two title LZ blobs. Ruled out (data4, data5): an LZ blob (type byte `$26`), an LZ header anywhere inside, a token stream ending at `F240` (walks converge and run on to `F267`), a copy of other ROM bytes, a static reference; the only coverage read is `Lz_FetchToken` one byte past the previous stream. Fits the tail of an older LZ stream left in the image (7.0 bits/byte), not provable |
 | `C0:7EDF-7FFF` | 289 | dead code of an older build, at its own address: `C0:7EF5-7FF1` equals `C0:7DE2-7EDE` (shop and ring routines) except 2-byte operands; calls inside the copy are shifted by `$113` (its own distance: the copy's `jsr $7F93` is the current `jsr $7E80`), calls out of it by `$138` / `$13F` (older layout), its message immediate is `#$FF3C` instead of `#$FEEC`. Before it: `52 41 4D 55` (ASCII) twice around two short `tsb` / `jsl $D0D5C1` / `rts` fragments; after it 14 bytes ending in `jsl $D0D5B4` / `rts`. Code-map territory: proposal in `docs/handoff/data5.md` |
 | `C7:FA22-FAFF` | 222 | 192 high-entropy bytes (6.8 bits/byte), then a `$FF` run. Ruled out: tile shapes (data4), an LZ header (type `$91`), a title-picture container (node count `$94` needs a 445-byte header), a copy of other ROM bytes, a reader (no reference, no coverage read) |
@@ -125,5 +125,5 @@ then `F7 F7 94 94 94 94`, in `object_4`'s file before `ScriptedObj_Data`) and `D
 | `C2:D077-D07F` | 9 | see above (module boundary change on main) |
 | `DC:F7FA-F7FF` | 6 | after the LZ blob `DC:F240`; one past-the-end `Lz_FetchToken` read; no layout |
 | `D0:DEFB-DEFF` | 5 | see above |
-| `DC:FA8F-FA90` | 2 | bytes 4-5 of the burst VRAM block list `DC:FA8B`, whose first 4 bytes are a `.byte` line in `module_e_dcf927.s`; claimable once the code map ends at `DC:FA8B` |
+| `DC:FA8F-FA90` | 2 | bytes 4-5 of the burst VRAM block list `DC:FA8B`, whose first 4 bytes are a `.byte` line in `fx/evil_gate.s`; claimable once the code map ends at `DC:FA8B` |
 | `C9:FFF9-FFFF`, `D0:4ED0-4ED2`, `C7:C1BD-C1BF`, `D8:FF16-FF17` | 15 | small gaps between claimed ranges |

@@ -1,0 +1,68 @@
+# actor operand overrides (name-j). Format: docs/database.md.
+# (ctx-a) actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
+# actors+Actor::field without an override; the generated per-field lines were removed. The
+# n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.
+C0:D79F .loword(actors+1*.sizeof(Actor)+Actor::displayFlags)
+C0:D7A2 .loword(actors+2*.sizeof(Actor)+Actor::displayFlags)
+# Object_SortDrawLists: the draw list D is pointed at (ctx-a).
+C0:E909 .loword(drawList)
+C0:E90E .loword(drawListUpper)
+
+# --- Actor effect work area $110-$13F (ctx3-a): the of=Actor array cannot select a view, so the
+# view fields (missiles / MissileSlot, missileChain, onTarget, numberPopup, pieceAnim; db/global/structs.txt)
+# are written here per instruction. Plain fields (effectKind, castFlags, effectX/Y) need no line.
+# Object_DrawSprite
+# Object_DrawMorphPieces
+# Actor_BuildWeaponPieces
+# Actor_DecodeWeaponPieces
+
+# --- Actor view fields removeWhenOffscreen (view aiSpawn) and framePieces (view frame) (ctx3-a)
+# Actor_BuildWeaponPieces
+# Sprite_ParseFrame
+# Object_DespawnIfOffscreen
+C1:9678 actors+1*.sizeof(Actor)+Actor::framePieceCount
+C1:969C actors+1*.sizeof(Actor)+Actor::tileBank
+C1:9734 actors+2*.sizeof(Actor)+Actor::framePieceCount
+C1:9758 actors+2*.sizeof(Actor)+Actor::tileBank
+C1:99CB actors+1*.sizeof(Actor)+Actor::effectPieceCount
+C1:9BA4 actors+2*.sizeof(Actor)+Actor::effectPieceCount
+C1:9D7F actors+3*.sizeof(Actor)+Actor::framePieceCount
+C1:9DA3 actors+3*.sizeof(Actor)+Actor::tileBank
+C1:9FAA actors+3*.sizeof(Actor)+Actor::effectPieceCount
+C1:A185 actors+4*.sizeof(Actor)+Actor::framePieceCount
+C1:A1A9 actors+4*.sizeof(Actor)+Actor::tileBank
+C1:A3B0 actors+4*.sizeof(Actor)+Actor::effectPieceCount
+C1:A58B actors+5*.sizeof(Actor)+Actor::framePieceCount
+C1:A5AF actors+5*.sizeof(Actor)+Actor::tileBank
+C1:A7B6 actors+5*.sizeof(Actor)+Actor::effectPieceCount
+# actor operand overrides. Format: docs/database.md.
+# (ctx-a) actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
+# actors+Actor::field without an override; the generated per-field lines were removed. The
+# n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.
+C1:A991 actors+3*.sizeof(Actor)+Actor::framePieceCount
+C1:A9B5 actors+3*.sizeof(Actor)+Actor::tileBank
+C1:AA4D actors+4*.sizeof(Actor)+Actor::framePieceCount
+C1:AA71 actors+4*.sizeof(Actor)+Actor::tileBank
+C1:AB09 actors+5*.sizeof(Actor)+Actor::framePieceCount
+C1:AB2D actors+5*.sizeof(Actor)+Actor::tileBank
+C1:ABC7 actors+6*.sizeof(Actor)+Actor::framePieceCount
+C1:ABEB actors+6*.sizeof(Actor)+Actor::tileBank
+C1:AC83 actors+7*.sizeof(Actor)+Actor::framePieceCount
+C1:ACA7 actors+7*.sizeof(Actor)+Actor::tileBank
+C1:AD3F actors+8*.sizeof(Actor)+Actor::framePieceCount
+C1:AD63 actors+8*.sizeof(Actor)+Actor::tileBank
+C1:ADFD actors+9*.sizeof(Actor)+Actor::framePieceCount
+C1:AE21 actors+9*.sizeof(Actor)+Actor::tileBank
+C1:AEB9 actors+10*.sizeof(Actor)+Actor::framePieceCount
+C1:AEDD actors+10*.sizeof(Actor)+Actor::tileBank
+C1:AF75 actors+11*.sizeof(Actor)+Actor::framePieceCount
+C1:AF99 actors+11*.sizeof(Actor)+Actor::tileBank
+# Sound commands
+C1:D4E2 SOUND_CMD_PLAY_SFX
+# Actor_CopyFramePieces
+# ctx4: the piece buffer of the world-map party frames, not actor 3's colorCycle
+C1:FCE3 .loword(worldPartyFramePieces)
+# Actor_StepSwingArc: X = actor + $D0 + 4 * n (the swing-arc piece ring), not an actor base, so
+# the operand is the plain base address, not an Actor field (ctx-a).
+C2:ACDA .loword(actors)
+C2:ACE0 .loword(actors+2)

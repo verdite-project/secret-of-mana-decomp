@@ -1,0 +1,51 @@
+C0:7AB5 head Shop selection with B: confirm sound, ringResultFlags bit 6, then the handler of
+C0:7AB5 head   shopMode (Shop_ConfirmHandlers: buy, sell, forge).
+C0:7AD1 head Buy: asks for confirmation, checks the price against gold ("not enough"), adds the
+C0:7AD1 head   item ("can't carry any more"), pays, plays the paid sound and says "Thank you".
+C0:7AF7 head Paid: Shop_PlayPaidSound, then the Shop_Messages thank-you through Shop_ShowMessage.
+C0:7B00 head Paid: sound $2C and the gold window shown twice (RingMenu_ShowGold).
+C0:7B0C head Shared RTS.
+C0:7B0D head Not enough gold: message ShopMsg_NoGold through Shop_RefuseWithMessage.
+C0:7B12 head No room: message ShopMsg_NoRoom through Shop_RefuseWithMessage.
+C0:7B17 head Sell: asks for confirmation, prices the selected inventory entry (Shop_GetPrice of the
+C0:7B17 head   shop id: armour + $7B, item + $BA; $FFFF = "not interested"), removes it, adds the
+C0:7B17 head   gold, and closes the shop when nothing is left to sell.
+C0:7B7D head Refuse sound, then falls into Shop_ShowMessageNear (message X).
+C0:7B81 head Tail jump to Shop_ShowMessage.
+C0:7B84 head Forge, not enough gold: message ShopMsg_ForgeNoGold through Shop_RefuseWithMessage.
+C0:7B89 head Forge, more orbs needed: message ShopMsg_ForgeNoOrb through Shop_RefuseWithMessage.
+C0:7B90 head Forge, weapon at its best: message ShopMsg_ForgeMaxed through Shop_RefuseWithMessage.
+C0:7B95 head Forge: the weapon under the cursor (Shop_GetForgeWeapon) must be below level 8 in
+C0:7B95 head   eventFlags+176 + type (else "forged to its best") and below its limit in eventFlags+184 +
+C0:7B95 head   type ("need more Energy Orb"); the cost (word at D8:(word at Shop_Data+2) + 2 * grade) must
+C0:7B95 head   be affordable. Raises the level and the grade in weaponGrades, menuResultKind
+C0:7B95 head   MENU_RESULT_EQUIPMENT for ringCharacter, refits the owner's weapon (Stats_Recalculate),
+C0:7B95 head   pays, ringResultFlags bit 7, "Let's forge it", ringSubIndex = selected index, reopens the
+C0:7B95 head   ring and jumps to RingMenu_AnimateUntilIdle.
+C0:7C4C head For the forge: inventoryEntry-style offset of the n-th owned weapon type (n = cursor) in
+C0:7C4C head   ringArgX, menuTargeting = its grade, menuSpellCost = its type. Far (RTL).
+C0:7C7B head Shop_GetPrice of item A, then Shop_CheckGold. Out: X = 1 when gold is short.
+C0:7C86 head Out: X = 1 when the 24-bit gold is below the price on the stack (A), else 0.
+C0:7CA5 head Price of a shop item id (A, 8-bit significant): the 6-byte price group from Shop_Data+4 whose
+C0:7CA5 head   first id <= A, then the word of its price table (pointer at group + 4); adjusted by
+C0:7CA5 head   Shop_AdjustPrice. Out: A.
+C0:7CD4 head Adjusts a price A ($FFFF kept): buying doubles it when shopkeeperType is $99; selling
+C0:7CD4 head   gives price / 3 * 2. Out: A and spPrice. Far (RTL).
+C0:7D0D head gold -= spPrice (24-bit, no check).
+C0:7D34 head gold += spPrice, clamped to 9,999,999.
+C0:7D83 head Converts shop id A (armour $7B+, items $BA+) to an inventory item and adds it
+C0:7D83 head   (Stub_Inventory_AddItem). Out: A = eventFlags+15 (0 = stored), which is then cleared.
+C0:7DB1 head Removes one of the sold entry at ringArgX: an item stack loses one (only at count 0 is the
+C0:7DB1 head   slot removed); armour is removed, a worn piece first replaced by 21 on its owner
+C0:7DB1 head   (Stats_Recalculate). Clears ringResultFlags bit 6, sets irEndOffset = ringArgY + list
+C0:7DB1 head   length and falls into Inventory_RemoveEntry. Out: A = 0.
+C0:7E12 head Removes the inventory byte at X by moving the following ones up to irEndOffset, $FF last;
+C0:7E12 head   falls into Inventory_ReturnZero.
+C0:7E2A head Out: A = 0 (16-bit); RTS.
+C0:7E30 head Asks "Okay?" and waits: B returns with the zero flag set (yes), Y with it clear (no).
+C0:7E80 head One frame (RingMenu_NextFrame, the ring animation while a pick is pending). Out: A = ringPad.
+C0:7E95 head Shows message X (bank D9) in the one-line window and waits for the buttons to be
+C0:7E95 head   released and pressed again; then redraws the help line unless ringResultFlags bit 7.
+C0:7ED5 head Requests a help line redraw (ringFlags bit 2) and waits for the dialogue engine.
+C0:7EDE head Shared RTS.
+C0:7EDF pre  C0:7EDF-8000: unreachable leftovers (fragments of Shop_RemoveSoldItem / Shop_ShowMessage).

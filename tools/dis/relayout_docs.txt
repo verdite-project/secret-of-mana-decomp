@@ -1,0 +1,39 @@
+# Corrections for tools/dis/relayout_text.py when it cuts the old docs/modules/<old>.md into the new
+# modules (read only by that tool; the old module names are meant to stay here).
+#
+#   <old module>  <new module>  <heading>    the section with this heading goes to that module
+#                                            (the heading without the address part in parentheses;
+#                                            *intro* = the text before the first section)
+#   <old module>  drop  <regex>              drop the section whose heading matches, or the paragraph /
+#                                            list item / table row (with its table header) that matches;
+#                                            <old module> may be * for every old doc
+#
+# A drop is for text about the placeholder layout itself, which db/layout.txt and docs/layout.md
+# replace; the old docs stay in git history (the commit before the layout was applied).
+
+# the placeholder split proposals: the layout is now db/layout.txt
+*           drop      ^## (Proposed|Possible file split)
+*           drop      \| Proposed subsystem
+*           drop      ^\| Range \| Content \| (Proposed|Becomes)
+
+# sections about state that is not this old module's subject
+engine_6    actor     Actor record
+engine_6    party     Other state
+engine_2    field     RAM
+module_e_2  system    LZ and reset
+object_1    object    Records
+module_e_1  ai        Not understood
+module_h    cutscene  What it does
+ui_2        menu      Not understood
+
+# history of the placeholder modules in the opening paragraphs
+#   <old module>  strip  <regex>             cut the matching text out of every block of that doc
+#   <old module>  replace  <regex> => <text> replace it
+*           drop      (?m)^(Proposed\s+subsystem\s+name|Named\s+by\s+name-\w+\.\s+Proposed)
+*           strip     (?s)\s*Proposed\s+to\s+join\s.*?\)\.
+*           strip     (?s)\s*Proposed:\s+merge\s+into\s.*?\)\.
+*           strip     \s*(All\s+)?\d+\s+(of\s+(the\s+)?\d+\s+)?routines?\s+(entry\s+points\s+)?(are|is)\s+named(\s+\([^)]*\))?(;[^.]*)?\.
+*           strip     \s*It\s+is\s+not\s+one\s+subsystem\s+but\s+five\s+neighbouring\s+ones;?
+module_e_2  replace   Four\s+unrelated\s+parts,\s+all\s+using => All of it uses
+*           strip     \s*Several\s+neighbouring\s+field\s+subsystems;?
+*           strip     Named\s+by\s+name-\w+\.\s*

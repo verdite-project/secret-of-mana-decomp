@@ -16,7 +16,7 @@ are kept.
 --check   write nothing; print the number of stale references per file and in total
           (exit status 1 when there are any).
 --exclude GLOB   skip paths matching the glob (fnmatch on the path with `/` separators,
-          e.g. `*/db/modules/object_4/*`); may be repeated.
+          e.g. `*/db/modules/bosses/*`); may be repeated.
 
 Written for the codecnames rename (build/codecnames/renames.tsv: codec interior labels and
 type-number labels); reusable for any later rename map.
