@@ -7,7 +7,7 @@
 .segment "BANK_C8"
 
 .export Treasure_Open, Treasure_TriggerTrap, Combat_ApplyStatus, Combat_SelectAttackRecordFar
-.export sub_C8E6D4
+.export Spell_ApplyToTarget
 
 ; Opens a treasure chest. In: A (16-bit) = record of the opener, X = the chest. Far,
 ; entry Treasure_OpenEntry. The opener flinches and gets kindFlags bits 1-2 (marks it for
@@ -925,7 +925,7 @@ Combat_SelectAttackRecord:
 ; spellHitSlots is skipped; dead targets only for Revivifier. Orbs and chests flag the
 ; caster's controller (controllerCharMask bit 7) instead. Then Spell_EffectHandlers
 ; [spellId] runs and the buff changes are queued as messages. Far (JSL).
-sub_C8E6D4:
+Spell_ApplyToTarget:
     jsl Combat_SetActorPairFar
     .a8
     lda #$10

@@ -1611,7 +1611,7 @@ Spell_SteerMissilesStep:
 @loc_C18A24:
     ldy a:$E116,x
     phx
-    jsr Spell_ApplyToTarget
+    jsr Spell_RecordPendingHit
     plx
     stx z:$14
     bcs @loc_C18A51
@@ -1941,7 +1941,7 @@ Spell_HitAllTargets:
     stz a:.loword(actors+Actor::effectState),x
     ldy a:$E116,x
     phx
-    jsr Spell_ApplyToTarget
+    jsr Spell_RecordPendingHit
     rep #$10
     .i16
     plx
@@ -1951,7 +1951,7 @@ Spell_HitAllTargets:
     ldy a:$E126,x
     bmi @loc_C18CED
     phx
-    jsr Spell_ApplyToTarget
+    jsr Spell_RecordPendingHit
     rep #$10
     plx
     bcc @loc_C18CDC
@@ -1960,7 +1960,7 @@ Spell_HitAllTargets:
     ldy a:$E136,x
     bmi @loc_C18CED
     phx
-    jsr Spell_ApplyToTarget
+    jsr Spell_RecordPendingHit
     rep #$10
     plx
     bcc @loc_C18CED
@@ -1985,7 +1985,7 @@ Spell_HitAllTargets:
 Spell_HitTargetInA:
     tay
     phx
-    jsr Spell_ApplyToTarget
+    jsr Spell_RecordPendingHit
     rep #$10
     .i16
     plx
@@ -1993,7 +1993,7 @@ Spell_HitTargetInA:
 
 ; Records a pending spell hit on target Y (pendingSpellHit, Kind, Id, Flags,
 ; Caster) and starts its number or on-target effect.
-Spell_ApplyToTarget:
+Spell_RecordPendingHit:
     sep #$20
     .a8
     bit z:mapEntityMode
@@ -2215,7 +2215,7 @@ Spell_UpdateMissile:
     phy
     phx
     tay
-    jsr Spell_ApplyToTarget
+    jsr Spell_RecordPendingHit
     bcs @loc_C18E8B
     plx
     ply
