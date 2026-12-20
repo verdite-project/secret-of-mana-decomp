@@ -765,7 +765,7 @@ World_LoadPalette:
     ldx #.loword(Pal_World)
     bit z:screenEffects
     bvc @haveSource
-    ldx #.loword(Unused_ColourGradients)
+    ldx #.loword(Pal_WorldAlt)
 @haveSource:
     ldy #$0002
     stz a:bgPaletteShadow

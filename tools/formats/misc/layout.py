@@ -19,7 +19,8 @@ The tables of a range must cover it exactly, in order.  Kinds:
 Kinds with statements of misc/statements.py (data5):
 
     tz        zero-terminated strings in the dialogue notation, one `.textz` a line (a last part
-              without a terminator is a `.text`)
+              without a terminator is a `.text`); columns = 1: every string after the first
+              gets the label `<table label>_<address>` (strings whose address code loads)
     tx        one `.text` for the whole table (a fixed-length word, no terminator)
     tp        two-character entries, one `.text` each (the letter-pair table)
     zb        zero-terminated byte strings of unknown encoding, one `.byte` row each
@@ -161,8 +162,12 @@ def kind_lines(rom, s, e, kind, cols, labels):
     data = rom[off(s):off(s) + (e - s)]
     L = []
     if kind == "tz":
+        a = s
         for part, term in _strings(data):
+            if cols == 1 and a != s:
+                L.append("%s:" % labels[a])
             L.append('    .%s "%s"' % ("textz" if term else "text", decode_text(part)))
+            a += len(part) + term
     elif kind == "tx":
         L.append('    .text "%s"' % decode_text(data))
     elif kind == "tp":
@@ -234,6 +239,12 @@ class TablePart:
         for tabs in self.LAYOUT.values():
             for s, e, kind, cols, label, _ in tabs:
                 labels[s] = label
+                if kind == "tz" and cols == 1:
+                    a = s
+                    for part, term in _strings(rom[off(s):off(s) + (e - s)]):
+                        if a != s:
+                            labels.setdefault(a, "%s_%04X" % (label, a & 0xFFFF))
+                        a += len(part) + term
                 if kind == "blocks":
                     items = sprite_blocks(rom, s, e, label)
                     blocks[s] = items

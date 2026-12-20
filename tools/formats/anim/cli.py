@@ -5,6 +5,7 @@
     python tools/formats/anim/cli.py verify  [--build-dir DIR]  round trip, MATCH / MISMATCH per range
     python tools/formats/anim/cli.py manifest                   print db/assets/anim.txt
     python tools/formats/anim/cli.py report                     what was found (counts, unreferenced bytes)
+    python tools/formats/anim/cli.py labels  [--src DIR]        interior labels (tools/formats/codeclabels.py)
 
 extract never overwrites an existing file unless --force is given.  build extracts any
 missing file from the ROM first (existing files are never touched), is quiet on success and
@@ -221,7 +222,7 @@ def cmd_manifest(_args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["extract", "build", "verify", "manifest", "report"])
+    ap.add_argument("command", choices=["extract", "build", "verify", "manifest", "report", "labels"])
     ap.add_argument("--rom", default=os.path.join(ROOT, "baserom.sfc"))
     ap.add_argument("--src", default=ASSETS)
     ap.add_argument("--build-dir", default=os.path.join(ROOT, "build", "anim"))
@@ -229,6 +230,10 @@ def main():
     args = ap.parse_args()
     if not os.path.isabs(args.build_dir):
         args.build_dir = os.path.join(ROOT, args.build_dir)
+    if args.command == "labels":
+        import codeclabels
+        given = any(a == "--src" or a.startswith("--src=") for a in sys.argv[1:])
+        return codeclabels.cli_labels("anim", args.src if given else None)
     return {"extract": cmd_extract, "build": cmd_build, "verify": cmd_verify,
             "manifest": cmd_manifest, "report": cmd_report}[args.command](args)
 

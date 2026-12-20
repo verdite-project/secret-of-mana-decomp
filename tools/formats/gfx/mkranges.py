@@ -2,6 +2,9 @@
 
     python tools/formats/gfx/mkranges.py > section.txt
 
+The output is the two "(mkranges.py)" sections of ranges.txt as they stand, labels included
+(regenerate and diff to check: no difference).
+
 Sprite tile pools: the sprite-set table at D0:0000 (256 records of 16 bytes, read by
 C1:DFD3) gives every set a tile base (bank D5 + bits 10-12 of the first word, address =
 low 10 bits * 64).  A pool is cut at every base, so each sheet starts where some set
@@ -54,6 +57,24 @@ def sprite_sets():
     return sets
 
 
+# Labels (datanames, PR #47): a pool is named after the lowest object type whose type record
+# (Ai_TypeTable D0:0000 +0) starts its tiles there, a packed stream after the lowest D0:BC52
+# entry that loads it, a D0:BB0C stream after its list index.  The LZ blobs (lz2 lines) get
+# their label from the lz codec (tools/formats/lz/cli.py LABELS), so none here.  LABELS
+# overrides the rule for one range start, should a name ever need to differ.
+LABELS = {}
+
+
+def pool_label(a, sets):
+    return LABELS.get(a, "Gfx_ObjTiles_Type%02X" % min(sets[a]))
+
+
+def stream_label(a, ids=None, lst=None):
+    if a in LABELS:
+        return LABELS[a]
+    return "SetupGfx_Entry%02d" % min(ids) if ids is not None else "SetupGfx_Block%02d" % lst
+
+
 def sprite_lines():
     sets = sprite_sets()
     out = []
@@ -61,8 +82,9 @@ def sprite_lines():
         cuts = sorted({start, end} | {a for a in sets if start < a < end})
         for a, b in zip(cuts, cuts[1:]):
             ids = ",".join("%02X" % i for i in sets.get(a, []))
-            out.append("%s %s tiles sprites/%06X fmt=4%s" % (fa(a), "%06X" % b if b & 0xFFFF else "+$%X" % (b - a), a,
-                                                               " sets=" + ids if ids else ""))
+            label = " label=" + pool_label(a, sets) if sets.get(a) else ""
+            out.append("%s %s tiles sprites/%06X%s fmt=4%s" % (fa(a), "%06X" % b if b & 0xFFFF else "+$%X" % (b - a), a,
+                                                                 label, " sets=" + ids if ids else ""))
     return out
 
 
@@ -102,17 +124,18 @@ def stream_lines():
             nxt = [s for s in starts if src < s < end]
             if nxt:
                 end = nxt[0]
-            out.append((src, "%s +$%X mh packed/mh_%06X fmt=%s entries=%s" % (
-                fa(src), end - src, src, fmt, ",".join(map(str, ids)))))
+            out.append((src, "%s +$%X mh packed/mh_%06X label=%s fmt=%s entries=%s" % (
+                fa(src), end - src, src, stream_label(src, ids=ids), fmt, ",".join(map(str, ids)))))
     ptab = off(0xD0BB0C)
     for i in range(12):
         p = 0xDB0000 | rom[ptab + 2 * i] | rom[ptab + 2 * i + 1] << 8
         _, used = maskhist.unpack(rom, off(p), 0x400)
-        out.append((p, "%s +$%X mh packed/mh_%06X fmt=4 list=%d" % (fa(p), used, p, i)))
+        out.append((p, "%s +$%X mh packed/mh_%06X label=%s fmt=4 list=%d" % (fa(p), used, p, stream_label(p, lst=i), i)))
     return [line for _, line in sorted(out)]
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(newline="\n")
     print("# --- sprite tile pools (mkranges.py) ---")
     print("\n".join(sprite_lines()))
     print("# --- packed streams: D0:BC52 entries and D0:BB0C list (mkranges.py) ---")

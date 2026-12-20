@@ -4,6 +4,7 @@
     python tools/formats/tables/cli.py build   [--build-dir build/tables] [--src assets/tables]
     python tools/formats/tables/cli.py verify  [--build-dir build/tables] [--src assets/tables]
     python tools/formats/tables/cli.py manifest
+    python tools/formats/tables/cli.py labels      interior labels (none: tools/formats/codeclabels.py)
 
 extract   ROM -> one <table>.tsv (shops.txt) per table under assets/tables/ (gitignored: game content).
           Existing files are left alone unless --force is given.
@@ -168,13 +169,16 @@ def cmd_manifest(_args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["extract", "build", "verify", "manifest"])
+    ap.add_argument("command", choices=["extract", "build", "verify", "manifest", "labels"])
     ap.add_argument("--rom", default=os.path.join(ROOT, "baserom.sfc"))
     ap.add_argument("--out", default=os.path.join(os.environ.get("SOM_ASSETS") or os.path.join(ROOT, "assets"), "tables"))
     ap.add_argument("--src", default=os.path.join(os.environ.get("SOM_ASSETS") or os.path.join(ROOT, "assets"), "tables"))
     ap.add_argument("--build-dir", default=os.path.join(ROOT, "build", "tables"))
     ap.add_argument("--force", action="store_true", help="extract: replace existing files")
     args = ap.parse_args()
+    if args.command == "labels":
+        import codeclabels
+        return codeclabels.cli_labels("tables")
     if args.command != "manifest":
         # script columns are written with the labels of the animation codec
         from anim.cli import labels as anim_labels

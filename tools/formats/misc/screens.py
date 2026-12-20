@@ -1,5 +1,6 @@
 """More small engine tables (data4): HUD and BG3 tables, world map tables and Flammie sprite
-blocks, set-up object shape tables, Fx tables, unused maps and the multitap strings.
+blocks, set-up object shape tables, Fx tables, the world map sky layers, unused tables and the
+multitap strings.
 
 Each part is a TablePart (layout.py) with its own text file under assets/misc/.  Readers and
 formats: docs/formats/tables.md ("Engine tables").  No game data here: addresses, kinds,
@@ -67,32 +68,32 @@ FX = TablePart("fx.txt", "Fx engine tables in bank DC (tools/formats/misc/screen
                (0xDCFEA8, 0xDCFF2A, "w", 13, "Fx_SineTable", "65 words, sine * 256 for 0-64 (a quarter turn of 256 steps)")],
 })
 
-UNUSED = TablePart("unused.txt", "Tables with no reader (tools/formats/misc/screens.py).  Format: docs/formats/tables.md.", [
+SKY = TablePart("world_sky.txt", "World map sky layers in bank C6 (tools/formats/misc/screens.py).  Format: docs/formats/tables.md.", [
+    (0xC64A00, 0xC65400, "world_sky2_columns", "WorldMap_Sky2Columns",
+     "second sky layer: 160 columns of 16 bytes (WorldMap_ScrollSky C0:8557: sky2ColumnSource = C6:4A00 + sky2ColumnIndex * 16, index 0-$9F; WorldMap_UploadSkyColumns C0:88B7 DMAs 16 bytes from bank C6 to VRAM, increment 32)"),
+    (0xC65400, 0xC65700, "unused_sky2_columns", "Unused_WorldMap_Sky2ExtraColumns",
+     "unused: 48 more columns of the second sky layer's shape after column $9F; sky2ColumnIndex wraps at $A0 (WorldMap_ScrollSky, WorldMap_InitSkyColumns), so nothing reads them"),
+    (0xC65700, 0xC66500, "world_sky_columns", "WorldMap_SkyColumns",
+     "first sky layer: 224 columns of 16 bytes (WorldMap_ScrollSky C0:84D8: skyColumnSource = C6:5700 + skyColumnIndex * 16, index 0-$DF; WorldMap_UploadSkyColumns C0:88A0)"),
+    (0xC66500, 0xC66700, "unused_sky_columns", "Unused_WorldMap_SkyExtraColumns",
+     "unused: 32 more columns of the first sky layer's shape after column $DF; skyColumnIndex wraps at $E0, so nothing reads them"),
+], {
+    0xC64A00: [(0xC64A00, 0xC65400, "b", 16, "WorldMap_Sky2Columns", "one column a row: 16 bytes = 8 tilemap words, top to bottom")],
+    0xC65400: [(0xC65400, 0xC65700, "b", 16, "Unused_WorldMap_Sky2ExtraColumns", "16 bytes a row")],
+    0xC65700: [(0xC65700, 0xC66500, "b", 16, "WorldMap_SkyColumns", "one column a row: 16 bytes = 8 tilemap words, top to bottom")],
+    0xC66500: [(0xC66500, 0xC66700, "b", 16, "Unused_WorldMap_SkyExtraColumns", "16 bytes a row")],
+})
+
+# unused_v2.txt: the eight C6 "maps" of unused.txt were the sky layers (now SKY above); a new
+# file name, so that an older assets/misc/unused.txt is not assembled over them.
+UNUSED = TablePart("unused_v2.txt", "Tables with no reader (tools/formats/misc/screens.py).  Format: docs/formats/tables.md.", [
     (0xC28A71, 0xC28A91, "unused_dir_vectors", "Unused_DirectionVectors",
      "unused: 8 (dx, dy) word pairs, the 8 directions from +x turning toward +y (screen axes); no reader (object_4 file)"),
-    (0xC64A00, 0xC65700, "unused_c6_map0", "Unused_C6Map0",
-     "unused: 208 rows of 16 bytes, tile-map-like (every row ends in $51); no reader, no static reference, no coverage read"),
-    (0xC65723, 0xC65AF3, "unused_c6_map1", "Unused_C6Map1",
-     "unused: rows of 16 bytes, tile numbers counting down the columns ($10+row, $20+row, ...); no reader"),
-    (0xC65B41, 0xC65CE5, "unused_c6_map2", "Unused_C6Map2", "unused: rows of 16 bytes, same form; no reader"),
-    (0xC65E00, 0xC65EF1, "unused_c6_map3", "Unused_C6Map3", "unused: rows of 16 bytes, same form; no reader"),
-    (0xC65F70, 0xC66061, "unused_c6_map4", "Unused_C6Map4", "unused: rows of 16 bytes, same form; no reader"),
-    (0xC66166, 0xC66257, "unused_c6_map5", "Unused_C6Map5", "unused: rows of 16 bytes, same form; no reader"),
-    (0xC66356, 0xC66427, "unused_c6_map6", "Unused_C6Map6", "unused: rows of 16 bytes, same form; no reader"),
-    (0xC665C7, 0xC666B8, "unused_c6_map7", "Unused_C6Map7", "unused: rows of 16 bytes, same form; no reader"),
     (0xCFFE53, 0xCFFE70, "multitap_str0", "Multitap_Signature0", "ASCII signature inside the multitap library (module_e_3), read by nothing"),
     (0xCFFED1, 0xCFFF2A, "multitap_str1", "Multitap_Signature1", "ASCII signature inside the multitap library, read by nothing"),
     (0xCFFFA0, 0xCFFFD3, "multitap_str2", "Multitap_Signature2", "ASCII signature at the end of bank CF, read by nothing"),
 ], {
     0xC28A71: [(0xC28A71, 0xC28A91, "sw", 2, "Unused_DirectionVectors", "dx, dy")],
-    0xC64A00: [(0xC64A00, 0xC65700, "b", 16, "Unused_C6Map0", "16 bytes a row")],
-    0xC65723: [(0xC65723, 0xC65AF3, "b", 16, "Unused_C6Map1", "16 bytes a row")],
-    0xC65B41: [(0xC65B41, 0xC65CE5, "b", 16, "Unused_C6Map2", "16 bytes a row")],
-    0xC65E00: [(0xC65E00, 0xC65EF1, "b", 16, "Unused_C6Map3", "16 bytes a row")],
-    0xC65F70: [(0xC65F70, 0xC66061, "b", 16, "Unused_C6Map4", "16 bytes a row")],
-    0xC66166: [(0xC66166, 0xC66257, "b", 16, "Unused_C6Map5", "16 bytes a row")],
-    0xC66356: [(0xC66356, 0xC66427, "b", 16, "Unused_C6Map6", "16 bytes a row")],
-    0xC665C7: [(0xC665C7, 0xC666B8, "b", 16, "Unused_C6Map7", "16 bytes a row")],
     0xCFFE53: [(0xCFFE53, 0xCFFE70, "a", 16, "Multitap_Signature0", "text")],
     0xCFFED1: [(0xCFFED1, 0xCFFF2A, "a", 16, "Multitap_Signature1", "text")],
     0xCFFFA0: [(0xCFFFA0, 0xCFFFD3, "a", 16, "Multitap_Signature2", "text")],
@@ -105,4 +106,4 @@ TRAIL = TablePart("weapon_trail.txt", "Weapon trail tile rows in bank D4 (tools/
     0xD4FFC8: [(0xD4FFC8, 0xD50000, "b", 8, "WeaponTrail_TileRows", "tile byte n -> word n * 32 + $2000 + 8 * X (the X argument of WeaponTrail_LoadTiles); $FF -> word $CB00")],
 })
 
-PARTS = [HUD, WORLD, SHAPES, FX, UNUSED, TRAIL]
+PARTS = [HUD, WORLD, SHAPES, FX, SKY, UNUSED, TRAIL]
