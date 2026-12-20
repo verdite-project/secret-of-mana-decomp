@@ -17,7 +17,8 @@
 #           CB:0000-CC:0900 (the compressed tileset data from CB:4080 runs on into it: tileset 27 starts at
 #           CB:FC32 and crosses the bank, so CC:0000 must follow CB:FFFF), CD:0000-CF:FE00 (map pieces
 #           1-$2FF are one stream CD:0804 -> CE -> CF whose pieces cross bank ends; the bank of a piece
-#           comes from its number, C0:CC72)
+#           comes from its number, C0:CC72), D4:0000-D5:0000 (weapon/effect sprite tiles: Gfx_ExpandTilesForActor
+#           gets bank $D4 and Y = tile number * 24 from bank start, C1:86C6 and C0:EA31)
 # run=BB  = bank the code executes in when that is not the bank of the range: the upper
 #           halves of $C0-$C2 run as $00-$02 (mirror banks)
 # image   = for programs that run from RAM (not part of the ROM layout)
@@ -110,7 +111,7 @@ D2:0000-D3:0000  data        data/bank_d2_0000.s
 D3:0000-D3:EA00  data        data/bank_d3_0000.s           
 D3:EA00-D3:FFE0  module_e_3  module_e/module_e_d3ea00.s    
 D3:FFE0-D4:0000  data        data/bank_d3_ffe0.s           
-D4:0000-D5:0000  data        data/bank_d4_0000.s           
+D4:0000-D5:0000  data        data/bank_d4_0000.s  fixed
 D5:0000-D6:0000  data        data/bank_d5_0000.s            fixed
 D6:0000-D7:0000  data        data/bank_d6_0000.s            fixed
 D7:0000-D8:0000  data        data/bank_d7_0000.s            fixed

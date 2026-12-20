@@ -188,3 +188,7 @@ ptrimm C2:B2EA bank=C0
 # Palette animation base (PaletteAnim_SetupEntry C2:BD16 `adc f:$C80800`, the sum is the entry's
 # colour source in bank C8, read through [$14] with bank $C8 at C2:BD4C-BD5E): misc codec range.
 ptrfield C8:0800 ptr16 bank=C8
+# World map sky columns: WorldMap_ScrollSky stores column * 16 + base to skyColumnSource /
+# sky2ColumnSource, the NMI DMAs 16 bytes from there with A1B7 = #$C6 (C0:8889-88CE).
+ptrimm C0:84E1 bank=C6
+ptrimm C0:8560 bank=C6
