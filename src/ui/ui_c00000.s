@@ -242,7 +242,7 @@ Jump_Ui_NoOp:
     jmp Ui_NoOp
 
 ; Far wrapper of Dialogue_BindWindowObject: saves B, X, A, P, sets DB = $7E, X = 16-bit.
-; M/X: entered with 16-bit A and index (DialogueAnchor_Update; runtime: only that), so the pushes are words; the listing's 8-bit state comes from a heuristic seed.
+; M/X: entered with 16-bit A and index (DialogueAnchor_Update; runtime: only that), so the pushes are words (forced by `setmx` in ui_1/trace.txt; the heuristic seed said 8-bit).
 Dialogue_BindWindowObjectFar:
     phb
     phx

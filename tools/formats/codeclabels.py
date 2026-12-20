@@ -35,11 +35,10 @@ What is published (counts in docs/handoff/data6.md):
   gfx     none: the ranges are pictures and palettes; frame records carry no text labels.
   lz      none (one blob per range).
 
-Hook for the generator (tools/dis, not this module): read db/assets/labels/*/labels.txt as
-labels with a lower precedence than db/modules/*/labels.txt (as manifest `label=`); see
-docs/handoff/data6.md.  Until then a line `extra <module> assets/labels/<codec>/labels.txt`
-in db/modules.txt loads a file as that module's labels (lint warns about addresses outside
-the module).
+The database loader (tools/dis/db.py `_load_codec_labels`) reads db/assets/labels/*/labels.txt
+as labels with a lower precedence than db/modules/*/labels.txt (Label.codec set); tools/lint.py
+checks that the files are up to date; a --mod build (tools/modbuild.py `codec_label_corr`) runs
+the providers on the edited texts to place the labels of an edited layout.
 """
 
 import os

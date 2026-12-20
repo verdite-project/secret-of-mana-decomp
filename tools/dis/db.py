@@ -161,6 +161,7 @@ class DB:
         self.extra = {}             # module -> [(path, modules.txt path, line)]
         self.nobranch = set()
         self.noexit = set()
+        self.mxforce = {}           # run address -> (m or None, x or None): `setmx` lines
         self.preserve = set()
         self.skipcall = set()
         self.tablelen = {}          # site addr -> count
@@ -403,6 +404,17 @@ class DB:
                 a = self._addr(t[1], path, n)
                 if a is not None:
                     (self.nobranch if cmd == "nobranch" else self.noexit).add(a)
+            elif cmd == "setmx" and len(t) >= 3:
+                # setmx <run addr> m8|m16 [x8|x16]: the tracer decodes the instruction at <addr> with this
+                # state, whatever path reaches it (a width the propagation gets wrong, e.g. after a
+                # fall-through that cannot happen)
+                a = self._addr(t[1], path, n)
+                mx = [parse_mx(tok) for tok in t[2:]]
+                if a is None or None in mx or len(set(k for k, _v in mx)) != len(mx):
+                    self.problem("error", path, n, "want: setmx <addr> m8|m16 [x8|x16]")
+                    continue
+                d = dict(mx)
+                self.mxforce[a] = (d.get("m"), d.get("x"))
             elif cmd == "skipcall" and len(t) == 2:
                 a = self._addr(t[1], path, n)
                 if a is not None:

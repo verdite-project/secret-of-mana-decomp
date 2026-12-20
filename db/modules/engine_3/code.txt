@@ -59,7 +59,8 @@ code C0:E5AF-C0:E704 m8 x16 t1
 code C0:E704-C0:E7BD m8 x16 t1
 code C0:E7BD-C0:E7D3 m8 x16 t1
 code C0:E7D3-C0:E7E9 m8 x16 t1
-code C0:E7E9-C0:E9F4 m8 x16 t1
+code C0:E7E9-C0:E903 m8 x16 t1
+code C0:E903-C0:E9F4 m8 x16 t1
 code C0:E9F4-C0:E9F8 m8 x16 t1
 code C0:E9F8-C0:EA26 m8 x8 t1
 code C0:EA26-C0:EA38 m16 x16 t1

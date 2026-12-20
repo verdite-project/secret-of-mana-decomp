@@ -1,0 +1,6 @@
+# Trace directives of ui_1 (docs/database.md, "Tracing"). Run addresses.
+# Dialogue_BindWindowObjectFar is entered only through its jump stub C0:009F, by JSL from
+# DialogueAnchor_Update with 16-bit A and index (emulator coverage, sweep: every observed entry m16 x16;
+# the PHX/PHA push words). The heuristic seed of the stub says m8 x8, so the state is forced here.
+setmx C0:009F m16 x16
+setmx C0:00A5 m16 x16

@@ -51,7 +51,7 @@ C0:0098 head -> Dialogue_Reset.
 C0:009F head -> Dialogue_BindWindowObjectFar (called from the object engine, C2:3D3C).
 C0:00A2 head -> Ui_NoOp. Called every frame by DialogueAnchor_Update (JSL); does nothing.
 C0:00A5 head Far wrapper of Dialogue_BindWindowObject: saves B, X, A, P, sets DB = $7E, X = 16-bit.
-C0:00A5 head M/X: entered with 16-bit A and index (DialogueAnchor_Update; runtime: only that), so the pushes are words; the listing's 8-bit state comes from a heuristic seed.
+C0:00A5 head M/X: entered with 16-bit A and index (DialogueAnchor_Update; runtime: only that), so the pushes are words (forced by `setmx` in ui_1/trace.txt; the heuristic seed said 8-bit).
 C0:00B9 head RTL. Target of Jump_Ui_NoOp.
 C0:00BA head Runs the save screen: stores A (16-bit, the current entrance) in menuEntrance and
 C0:00BA head   enters Menu_RunScreen in mode 7 (MENU_MODE_SAVE). Ends with JML; returns RTL from there.
