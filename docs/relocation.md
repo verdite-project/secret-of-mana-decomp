@@ -147,7 +147,7 @@ unexplained bytes.
 
 | Edit | Result |
 |---|---|
-| shop message "Thank you!" -> "Thanks, friends!!" (+7), "Sorry, that's not enough." -> "Sorry, not enough." (same range, `RingMenu_SettingStatusMasks` D9:FE12 the same size); a run added to `Menu_TileLists_74F2` and a block of `Menu_TileBlocks_77D1` cut from 9 to 7 words (`Menu_Layouts` the same size) | the immediates that address sub-tables follow: C0:7B0D `#$FE2D` -> `#$FE34`, C0:2673 `#$76AF` -> `#$76B3`, C0:2648 `#$7703` -> `#$7707`, C0:26AB `#$77D1` -> `#$77D5`, C0:2630 `#$77C7` -> `#$77CB`, C7:6E1F `#$75D2` -> `#$75D6`. In the emulator (event jobs of the coverage batch, party state) the shop shows the edited texts; against the base, video differs only while the text box is open (frames 268-306 and 401-441), apu identical. newgame (name entry uses the edited menu layout): video and apu identical for 7,649 frames. Negative control: the same ROM with C0:2674 patched back to `$76AF`: video differs from 1,105 |
+| shop message "Thank you!" -> "Thanks, friends!!" (+7), "Sorry, that's not enough." -> "Sorry, not enough." (same range, `RingMenu_SettingStatusMasks` D9:FE12 the same size); a run added to `Menu_FileSelectTiles` and a block of `Menu_SliderTrackBlock` cut from 9 to 7 words (`Menu_Layouts` the same size) | the immediates that address sub-tables follow: C0:7B0D `#$FE2D` -> `#$FE34`, C0:2673 `#$76AF` -> `#$76B3`, C0:2648 `#$7703` -> `#$7707`, C0:26AB `#$77D1` -> `#$77D5`, C0:2630 `#$77C7` -> `#$77CB`, C7:6E1F `#$75D2` -> `#$75D6`. In the emulator (event jobs of the coverage batch, party state) the shop shows the edited texts; against the base, video differs only while the text box is open (frames 268-306 and 401-441), apu identical. newgame (name entry uses the edited menu layout): video and apu identical for 7,649 frames. Negative control: the same ROM with C0:2674 patched back to `$76AF`: video differs from 1,105 |
 | event text `$400`: " strong..." -> " strong and proud..." (+10 bytes in bank CA) | newgame: video differs 1,548-1,804 (the longer line), then equals the original 10 frames later through the story (3,235 frames at lag 10; still screens equal at lag 0); scattered frames 4,600-5,180 and the bridge scene 5,808-6,934 differ (the script's presses land at other moments of the delayed scene); identical from 6,935 to 7,649. attract identical in all channels |
 
 ### Found and fixed (stage 2d)
@@ -182,7 +182,7 @@ unexplained bytes.
   - Cause: `RingMenu_UploadFrameTiles` DMAs from `lda #$C680 ... lda #$D2`.
   - Fix: `ptrimm D0:CE08 bank=D2`. The static check now reports this pattern (`imm-data` with
     a nearby bank immediate).
-  - The label at D2:C680 was named `Unused_Sprites16x16`; it is now `RingMenu_FrameTiles`
+  - The label at D2:C680 was named `RingMenu_FrameTiles`; it is now `RingMenu_FrameTiles`
     (`tools/formats/gfx/ranges.txt`, stage 2d).
 - **Bank DC, Fx tables, and bank D9, shop texts.** `ptrarg`/`ptrimm` seeds for the
   `adc #base` / `sbc #$F800` arithmetic, plus `ptrimm C7:6E1F`.

@@ -7,7 +7,8 @@ routines that read them.
 
 from misc.layout import TablePart
 
-WINDOWS = TablePart("menus.txt", "Window and menu screen tables in bank C7 (tools/formats/misc/menus.py).  Format: docs/formats/menus.md.", [
+# menus_v2.txt (codecnames): the items of the runs carry names (itemnames.py) instead of <table>_XXXX labels
+WINDOWS = TablePart("menus_v2.txt", "Window and menu screen tables in bank C7 (tools/formats/misc/menus.py).  Format: docs/formats/menus.md.", [
     (0xC77129, 0xC77313, "window_tables", "Window_Tables",
      "window geometry by windowKind (Window_LoadGeometry C0:0D8B), colour sets and edge tiles by windowStyle (Window_LoadColours, Window_OpenDrawEdges, Window_OpenGrowHeight, SpriteWindow_DrawBorderTiles, WindowEdit_DrawPreview), letter pairs (Text_BuildLine C0:16B8)"),
     (0xC774EA, 0xC7784C, "menu_layouts", "Menu_Layouts",

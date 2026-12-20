@@ -24,7 +24,8 @@ HUD = TablePart("hud.txt", "HUD and BG3 tables (tools/formats/misc/screens.py). 
                (0xC67520, 0xC675B0, "b", 12, "Bg3Scene_PictureAttrs", "12 x 12 bytes, one nibble per tile")],
 })
 
-WORLD = TablePart("worldmap.txt", "World map tables and sprite blocks (tools/formats/misc/screens.py).  Format: docs/formats/tables.md.", [
+# worldmap_v2.txt (codecnames): the items of the runs carry names (itemnames.py) instead of <table>_XXXX labels
+WORLD = TablePart("worldmap_v2.txt", "World map tables and sprite blocks (tools/formats/misc/screens.py).  Format: docs/formats/tables.md.", [
     (0xC0907A, 0xC0908B, "world_arctan", "WorldMap_ArctanTable",
      "17 heading bytes for slopes 0-16/16 (WorldMap_ArctanTable, read at C0:9067)"),
     (0xC0A0B2, 0xC0A2BE, "flammie_blocks", "WorldMap_FlammieFrames",

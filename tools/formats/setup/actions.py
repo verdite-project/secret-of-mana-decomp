@@ -23,6 +23,7 @@ import glob
 import os
 
 from .listing import Expr, Format, ListingError, byte_val, fa, hx, num, raw_lines, word_bytes
+from .listnames import LIST_NAMES
 
 RECORD_TABLE = 0xD0BC34
 RECORD_COUNT = 15
@@ -199,8 +200,10 @@ RANGES = [
      "constant tables of the boss routines (object_2-4): action-list tables, speeds, ...", "pool"),
 ]
 FILES = [
-    ("actions.txt", [0xD0BC34, 0xC2D080, 0xC2D451, 0xC2F00C]),
-    ("boss_pool.txt", [0xDCE000]),
+    # _v2 (codecnames): lists and script tails are labelled with names (listnames.py) instead of
+    # objN_list_XXXX / act_XXXX, so a text of the older form is not picked up by name
+    ("actions_v2.txt", [0xD0BC34, 0xC2D080, 0xC2D451, 0xC2F00C]),
+    ("boss_pool_v2.txt", [0xDCE000]),
 ]
 
 
@@ -309,6 +312,7 @@ class Writer:
         self.report = collections.Counter()
         self.ptrfields = []          # (address, bank) of pointer words written as names/labels
         self.immediates = immediates
+        self.list_addrs = set()      # list starts (labelled from LIST_NAMES or objN_list_XXXX)
         self._names()
 
     def _names(self):
@@ -332,10 +336,11 @@ class Writer:
                     starts.add(q + 1)
             refs = {a for a in m.list_refs if s <= a < e} | {a for a in self.immediates if s <= a < e}
             for a in sorted(starts | refs):
-                self.names.setdefault(a, "obj%d_list_%04X" % (i, a & 0xFFFF))
+                self.names.setdefault(a, LIST_NAMES.get(a) or "obj%d_list_%04X" % (i, a & 0xFFFF))
+                self.list_addrs.add(a)
         for t in m.goto_targets:
             if t not in self.names:
-                self.names[t] = "act_%04X" % (t & 0xFFFF)
+                self.names[t] = LIST_NAMES.get(t) or "act_%04X" % (t & 0xFFFF)
 
     def code_word(self, addr_of_word, v):
         a = BANK << 16 | v
@@ -427,7 +432,7 @@ class Writer:
                 if row:
                     L.append("    acts " + ", ".join(row))
                     row = []
-                L.append("%s:" % self.names.get(p, "obj%d_list_%04X" % (i, p & 0xFFFF)))
+                L.append("%s:" % self.names[p])
             v = m.b(p)
             row.append("end" if v == 0xFF else str(v))
             if v == 0xFF:
@@ -462,7 +467,7 @@ class Writer:
                 self.report["unreached script bytes, decoded"] += stop - p
             if stop < nxt:
                 # a trailing table of action-list addresses (read by a boss routine)
-                lists = {a for a, n in self.names.items() if "_list_" in n}
+                lists = self.list_addrs
                 t = nxt
                 while t - 2 >= stop and (BANK << 16 | m.w(t - 2)) in lists:
                     t -= 2
@@ -510,7 +515,7 @@ class Writer:
         """Words; a run of 2+ words that are list starts of the action data becomes labels."""
         m = self.m
         L = [".org %s" % fa(s)]
-        lists = {a for a, n in self.names.items() if "_list_" in n}
+        lists = self.list_addrs
         p = s
         while p < e:
             run = 0
@@ -548,7 +553,7 @@ def extract(rom, immediates=None):
     for fname, starts in FILES:
         L = ["; Scripted objects (bank C2 bosses): records, action lists (`acts`, `end` = $FF),",
              "; action tables and action scripts.  Format: docs/formats/action-scripts.md"] \
-            if fname == "actions.txt" else \
+            if fname == "actions_v2.txt" else \
             ["; Constant pool of the boss routines (DC:E000-E7FF).  Runs of action-list addresses are",
              "; written as labels; the rest as bytes.  Format: docs/formats/action-scripts.md"]
         for st in starts:

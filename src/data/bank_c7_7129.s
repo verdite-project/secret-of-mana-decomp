@@ -8,12 +8,12 @@
 
 .export Window_OpenPosition, Window_ClosePosition, Window_Origin, Window_Size, Window_TextSize
 .export Window_TilemapSize, Window_StyleColoursB, Window_StyleColoursA, Window_EdgeTiles
-.export Window_SideTiles, Text_PairTable, Text_MenuLabels, data_C775D1, Menu_TileBlocks, data_C776D1
-.export data_C776E3, data_C776F5, data_C77703, data_C77765, data_C777C7, data_C777D1
-.export Menu_FileTileStrip, Menu_EmptySlotWord, Menu_LayoutRecords, Text_StatusScreen
-.export WeaponLevels_TypeNamePtrs, BootProgram_Lz, BootData_Lz, TitleFont_Lz, SetupFrames_C7
-.export Gfx_WorldMapCompassTiles, Mode7Scene_StripSprites, Mode7Scene_Sprites, Pal_Menu
-.export Gfx_MenuBgTiles
+.export Window_SideTiles, Text_PairTable, Text_MenuLabels, Menu_ControllerWidgets, Menu_TileBlocks
+.export Menu_WeaponLevelsBlock, Menu_MagicLevelsBlock, Menu_OptionPictureBlock, Menu_ControllerBlock
+.export Menu_ControllerModeBlock, Menu_AttrBlock, Menu_SliderTrackBlock, Menu_FileTileStrip
+.export Menu_EmptySlotWord, Menu_LayoutRecords, Text_StatusScreen, WeaponLevels_TypeNamePtrs
+.export BootProgram_Lz, BootData_Lz, TitleFont_Lz, SetupFrames_C7, Gfx_WorldMapCompassTiles
+.export Mode7Scene_StripSprites, Mode7Scene_Sprites, Pal_Menu, Gfx_MenuBgTiles
 
 Window_Tables:
     .incbin "assets/misc/window_tables.bin", $0, $C
@@ -57,82 +57,82 @@ Text_MenuLabels:
 Menu_Layouts:
     .incbin "assets/misc/menu_layouts.bin", $0, $2
 
-data_C774EC:
+Menu_NamingTiles:
     .incbin "assets/misc/menu_layouts.bin", $2, $6
 
-data_C774F2:
+Menu_FileSelectTiles:
     .incbin "assets/misc/menu_layouts.bin", $8, $A
 
-data_C774FC:
+Menu_SaveTiles:
     .incbin "assets/misc/menu_layouts.bin", $12, $A
 
-data_C77506:
+Menu_WindowEditTiles:
     .incbin "assets/misc/menu_layouts.bin", $1C, $1C
 
-data_C77522:
+Menu_ControllerTiles:
     .incbin "assets/misc/menu_layouts.bin", $38, $16
 
-data_C77538:
+Menu_ActionGridTiles:
     .incbin "assets/misc/menu_layouts.bin", $4E, $12
 
-data_C7754A:
+Menu_MagicLevelsTiles:
     .incbin "assets/misc/menu_layouts.bin", $60, $E
 
-data_C77558:
+Menu_WeaponLevelsTiles:
     .incbin "assets/misc/menu_layouts.bin", $6E, $E
 
 Menu_WidgetLists:
     .incbin "assets/misc/menu_layouts.bin", $7C, $18
 
-data_C7757E:
+Menu_SaveWidgets:
     .incbin "assets/misc/menu_layouts.bin", $94, $1D
 
-data_C7759B:
+Menu_NamingWidgets:
     .incbin "assets/misc/menu_layouts.bin", $B1, $10
 
-data_C775AB:
+Menu_WindowEditWidgets:
     .incbin "assets/misc/menu_layouts.bin", $C1, $26
 
-data_C775D1:
+Menu_ControllerWidgets:
     .incbin "assets/misc/menu_layouts.bin", $E7, $35
 
-data_C77606:
+Menu_ActionGridWidgets:
     .incbin "assets/misc/menu_layouts.bin", $11C, $13
 
-data_C77619:
+Menu_WeaponLevelsWidgets:
     .incbin "assets/misc/menu_layouts.bin", $12F, $31
 
-data_C7764A:
+Menu_MagicLevelsWidgets:
     .incbin "assets/misc/menu_layouts.bin", $160, $31
 
-data_C7767B:
+Menu_StatusWidgets:
     .incbin "assets/misc/menu_layouts.bin", $191, $15
 
-data_C77690:
+Menu_SaveConfirmWidgets:
     .incbin "assets/misc/menu_layouts.bin", $1A6, $1F
 
 Menu_TileBlocks:
     .incbin "assets/misc/menu_layouts.bin", $1C5, $22
 
-data_C776D1:
+Menu_WeaponLevelsBlock:
     .incbin "assets/misc/menu_layouts.bin", $1E7, $12
 
-data_C776E3:
+Menu_MagicLevelsBlock:
     .incbin "assets/misc/menu_layouts.bin", $1F9, $12
 
-data_C776F5:
+Menu_OptionPictureBlock:
     .incbin "assets/misc/menu_layouts.bin", $20B, $E
 
-data_C77703:
+Menu_ControllerBlock:
     .incbin "assets/misc/menu_layouts.bin", $219, $62
 
-data_C77765:
+Menu_ControllerModeBlock:
     .incbin "assets/misc/menu_layouts.bin", $27B, $62
 
-data_C777C7:
+Menu_AttrBlock:
     .incbin "assets/misc/menu_layouts.bin", $2DD, $A
 
-data_C777D1:
+Menu_SliderTrackBlock:
     .incbin "assets/misc/menu_layouts.bin", $2E7, $14
 
 Menu_FileTileStrip:
@@ -144,36 +144,36 @@ Menu_EmptySlotWord:
 Menu_LayoutRecords:
     .addr .loword(Text_MenuLabels)
     .addr .loword(Menu_WidgetLists)
-    .addr .loword(data_C774F2)
+    .addr .loword(Menu_FileSelectTiles)
     .addr .loword(Text_MenuLabels+45)
-    .addr .loword(data_C7757E)
-    .addr .loword(data_C774FC)
+    .addr .loword(Menu_SaveWidgets)
+    .addr .loword(Menu_SaveTiles)
     .addr .loword(Text_MenuLabels+45)
-    .addr .loword(data_C7757E)
-    .addr .loword(data_C774FC)
+    .addr .loword(Menu_SaveWidgets)
+    .addr .loword(Menu_SaveTiles)
     .addr .loword(Text_MenuLabels+410)
-    .addr .loword(data_C7759B)
-    .addr .loword(data_C774EC)
+    .addr .loword(Menu_NamingWidgets)
+    .addr .loword(Menu_NamingTiles)
     .addr .loword(Text_MenuLabels+204)
-    .addr .loword(data_C77606)
-    .addr .loword(data_C77538)
+    .addr .loword(Menu_ActionGridWidgets)
+    .addr .loword(Menu_ActionGridTiles)
     .addr .loword(Text_MenuLabels+169)
-    .addr .loword(data_C775AB)
-    .addr .loword(data_C77506)
+    .addr .loword(Menu_WindowEditWidgets)
+    .addr .loword(Menu_WindowEditTiles)
     .addr .loword(Text_MenuLabels+237)
-    .addr .loword(data_C775D1)
-    .addr .loword(data_C77522)
+    .addr .loword(Menu_ControllerWidgets)
+    .addr .loword(Menu_ControllerTiles)
     .addr .loword(Menu_Layouts)
-    .addr .loword(data_C7767B)
+    .addr .loword(Menu_StatusWidgets)
     .addr .loword(Menu_Layouts)
     .addr .loword(Text_MenuLabels+369)
-    .addr .loword(data_C7764A)
-    .addr .loword(data_C7754A)
+    .addr .loword(Menu_MagicLevelsWidgets)
+    .addr .loword(Menu_MagicLevelsTiles)
     .addr .loword(Text_MenuLabels+328)
-    .addr .loword(data_C77619)
-    .addr .loword(data_C77558)
+    .addr .loword(Menu_WeaponLevelsWidgets)
+    .addr .loword(Menu_WeaponLevelsTiles)
     .addr .loword(Text_MenuLabels+60)
-    .addr .loword(data_C77690)
+    .addr .loword(Menu_SaveConfirmWidgets)
     .addr .loword(Menu_Layouts)
 
 Text_StatusScreen:

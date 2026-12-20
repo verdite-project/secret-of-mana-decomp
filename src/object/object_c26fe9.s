@@ -157,7 +157,7 @@ MechRider_Init:
 
 ; MechRider_Record ChooseIdleList hook: targets the character in the nearest row (MechRider_TargetNearestRow);
 ; by side (target x left / right of self) and whether the target is 0-$1F above self in y:
-; data_C2EB6F / data_C2EB73 (left) or data_C2EB6D / data_C2EB71 (right).
+; MechRider_IdleList02 / MechRider_IdleList04 (left) or MechRider_IdleList01 / MechRider_IdleList03 (right).
 MechRider_ChooseIdleList:
     jsr MechRider_TargetNearestRow
     lda a:BossObject::targetSlot,x
@@ -181,10 +181,10 @@ MechRider_ChooseIdleList:
     bmi @leftNotAbove
     cmp #$0020
     bcs @leftNotAbove
-    lda #.loword(data_C2EB6F)
+    lda #.loword(MechRider_IdleList02)
     rts
 @leftNotAbove:
-    lda #.loword(data_C2EB73)
+    lda #.loword(MechRider_IdleList04)
     rts
 @targetRight:
     lda a:SetupObject::mapY,x
@@ -194,10 +194,10 @@ MechRider_ChooseIdleList:
     bmi @rightNotAbove
     cmp #$0020
     bcs @rightNotAbove
-    lda #.loword(data_C2EB6D)
+    lda #.loword(MechRider_IdleList01)
     rts
 @rightNotAbove:
-    lda #.loword(data_C2EB71)
+    lda #.loword(MechRider_IdleList03)
     rts
 
 ; MechRider_Record ChooseAttack hook: targets the nearest row, Y = target actor (also in setupScratch), then
@@ -224,7 +224,7 @@ MechRider_AttackRoutines:
     .addr .loword(MechRider_ChooseAttackThird)
 
 ; Attack for spawnParam 0: target 0-$1F above: list at ScriptedObj_ConstPool+$4F9 (target to the right) or
-; +$4FB; else, when self's Actor::buffs low byte is 0, data_C2EB99, otherwise +$4FD / +$4FF by side.
+; +$4FB; else, when self's Actor::buffs low byte is 0, MechRider_AttackList10, otherwise +$4FD / +$4FF by side.
 ; In: Y = target actor. Carry clear.
 MechRider_ChooseAttackFirst:
     ldx z:<setupCurObject
@@ -249,7 +249,7 @@ MechRider_ChooseAttackFirst:
     lda a:Actor::buffs,x
     and #$00FF
     bne @hasBuffs
-    lda #.loword(data_C2EB99)
+    lda #.loword(MechRider_AttackList10)
     clc
     rts
 @hasBuffs:
@@ -265,7 +265,7 @@ MechRider_ChooseAttackFirst:
     rts
 
 ; Attack for spawnParam 1: target 0-$1F above: one of three lists by side (ScriptedObj_ConstPool+$501 target
-; to the right, +$507 left); else, when self's Actor::buffs low byte is 0, data_C2EB99; otherwise by side
+; to the right, +$507 left); else, when self's Actor::buffs low byte is 0, MechRider_AttackList10; otherwise by side
 ; +$50D / +$511, choosing between two only at damage level >= 2. In: Y = target actor. Carry clear.
 MechRider_ChooseAttackSecond:
     ldx z:<setupCurObject
@@ -298,7 +298,7 @@ MechRider_ChooseAttackSecond:
     lda a:Actor::buffs,x
     and #$00FF
     bne @hasBuffs
-    lda #.loword(data_C2EB99)
+    lda #.loword(MechRider_AttackList10)
     clc
     rts
 @hasBuffs:
@@ -336,7 +336,7 @@ MechRider_ChooseAttackSecond:
     rts
 
 ; Attack for spawnParam 2: target 0-$1F above: one of two by side (ScriptedObj_ConstPool+$515 right / +$519
-; left); else without self's combatFlags bit 6 data_C2EB9B; when self's buffs low byte is 0 data_C2EB99;
+; left); else without self's combatFlags bit 6 MechRider_AttackList11; when self's buffs low byte is 0 MechRider_AttackList10;
 ; otherwise by side and damage level (< 2 / >= 2): right +$51D / +$51F, left +$521 / +$523.
 ; In: Y = target actor. Carry clear.
 MechRider_ChooseAttackThird:
@@ -370,14 +370,14 @@ MechRider_ChooseAttackThird:
     lda a:Actor::combatFlags,x
     bit #$0040
     bne @hasCombatBit6
-    lda #.loword(data_C2EB9B)
+    lda #.loword(MechRider_AttackList11)
     clc
     rts
 @hasCombatBit6:
     lda a:Actor::buffs,x
     and #$00FF
     bne @hasBuffs
-    lda #.loword(data_C2EB99)
+    lda #.loword(MechRider_AttackList10)
     clc
     rts
 @hasBuffs:
@@ -954,7 +954,7 @@ GreatViper_ChooseIdleList:
 
 ; GreatViper_Record ChooseAttack hook: targets the nearest character, targetDir = its quadrant. spawnParam 0:
 ; closer than 3 tiles the list for targetDir at ScriptedObj_ConstPool+$585; 6 tiles or more one time in
-; eight data_C2ED63; else the one at +$577. spawnParam non-zero: closer than 3 tiles the one at +$58D,
+; eight GreatViper_AttackList16; else the one at +$577. spawnParam non-zero: closer than 3 tiles the one at +$58D,
 ; else one of three at +$57F. Carry clear.
 GreatViper_ChooseAttack:
     jsr SetupObj_FindNearestCharacter
@@ -983,7 +983,7 @@ GreatViper_ChooseAttack:
     lda #$0007
     jsr SetupRng_Range
     bne @dirList
-    lda #.loword(data_C2ED63)
+    lda #.loword(GreatViper_AttackList16)
     clc
     rts
 @dirList:

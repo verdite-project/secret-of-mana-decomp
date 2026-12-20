@@ -186,7 +186,7 @@ C2:362D head   list sets state 4 (carry clear). actionDuration frames (stateTime
 C2:362D head   test: an idle or hit list's action ends once frameCounter >= thinkDelay (unless actionFlags bit 0),
 C2:362D head   otherwise, with no actionDuration, when the sprite script ends (animDelay = 0).
 C2:36B3 head Calls the routine at address A in bank $C2 (stores it in setupScriptPtr and jumps through it); it returns with RTS.
-C2:36B8 head Action end test (op $04 of the action script data_C2D815): carry = SetupObj_TakeEntityOffsetHigh.
+C2:36B8 head Action end test (op $04 of the action script Minotaur_ActionTail1C): carry = SetupObj_TakeEntityOffsetHigh.
 C2:36BC head Moves self by xSpeed / ySpeed (whole pixels): each axis is undone and nudged
 C2:36BC head   (SetupObj_NudgeVertical / Horizontal) when map or character collision blocks it. In: X = self.
 C2:36BC head   Also an action move routine (op $02) of many bosses' actions.
@@ -274,14 +274,14 @@ C2:3D34 head Handler that keeps a dialogue window bound to its record: state 0 c
 C2:3D34 head   once, then Jump_Ui_NoOp (an RTL) every frame. Never frees itself; Setup_RunPhase2 clears these records.
 C2:3D48 head Mantis Ant / Metal Mantis initRoutine: frame bank $C7; for spawnParam 0 spawns a MantisProp_Update
 C2:3D48 head   object (flags $2901). In: X = self.
-C2:3D5A head Mantis idleRoutine: aims (dir 8); near (distance class < 2) and on a 1-in-3 chance list data_C2D0AA (2/3)
-C2:3D5A head   or data_C2D09E (1/3), else the walk list ScriptedObj_ConstPool[targetDir]. In: X = self. Out: A = list.
+C2:3D5A head Mantis idleRoutine: aims (dir 8); near (distance class < 2) and on a 1-in-3 chance list Mantis_IdleList06 (2/3)
+C2:3D5A head   or Mantis_IdleList01 (1/3), else the walk list ScriptedObj_ConstPool[targetDir]. In: X = self. Out: A = list.
 C2:3D8C head Mantis decideRoutine: Mantis_AttackChoosers[spawnParam] (0 = Mantis Ant, 1 = Metal Mantis).
 C2:3D94 head Attack choosers of the two Mantis variants.
-C2:3D98 head Mantis Ant attack choice: none (carry set) when targetDir = 6; distance class >= 4: data_C2D0BA (2/3) or
-C2:3D98 head   data_C2D0BD (1/3); class 3: data_C2D0BF; nearer: word ScriptedObj_ConstPool+16[targetDir].
+C2:3D98 head Mantis Ant attack choice: none (carry set) when targetDir = 6; distance class >= 4: Mantis_AttackList04 (2/3) or
+C2:3D98 head   Mantis_AttackList05 (1/3); class 3: Mantis_AttackList06; nearer: word ScriptedObj_ConstPool+16[targetDir].
 C2:3D98 head   Out: carry clear, A = list.
-C2:3DDB head Metal Mantis attack choice: distance class >= 3: data_C2D0BA (2/3) or ScriptedObj_ConstPool+32[random 0-1]
+C2:3DDB head Metal Mantis attack choice: distance class >= 3: Mantis_AttackList04 (2/3) or ScriptedObj_ConstPool+32[random 0-1]
 C2:3DDB head   (1/3); class 2: ScriptedObj_ConstPool+36[random 0-1]; nearer: ScriptedObj_ConstPool+16[targetDir].
 C2:3DDB head   Out: carry clear, A = list.
 C2:3E27 head Handler of the object Mantis_Init spawns: MantisProp_States[state].
@@ -310,11 +310,11 @@ C2:3F78 head   flags $3801, params+0 = self). In: X = self. Out: X = the upper p
 C2:3F93 head Kilroy idleRoutine: aims (dir 4); while mode is 0 checks for half HP (Kilroy_CheckHalfHp); list = word at
 C2:3F93 head   ScriptedObj_ConstPool+$68 + targetDir * 2 + mode. In: X = self. Out: A = list.
 C2:3FB5 head When hp <= hpMax / 2: mode = 8, z = 32, carry set. Carry clear otherwise. In: X = self.
-C2:3FD9 head Kilroy decideRoutine: aims (dir 4); target distance (SetupObj_GetTargetDistance16) >= 4: list data_C2D25C
-C2:3FD9 head   (data_C2D270 at half HP) on a 1-in-256 chance, else carry set; nearer: one of three word tables
+C2:3FD9 head Kilroy decideRoutine: aims (dir 4); target distance (SetupObj_GetTargetDistance16) >= 4: list Kilroy_AttackList10
+C2:3FD9 head   (Kilroy_AttackList20 at half HP) on a 1-in-256 chance, else carry set; nearer: one of three word tables
 C2:3FD9 head   ScriptedObj_ConstPool+$78 / +$80 / +$88 (+$90 / +$98 / +$A0 at half HP) at random, by targetDir.
 C2:3FD9 head   Out: carry clear, A = list.
-C2:4083 head Kilroy hitRoutine: Kilroy_HitList, or data_C2D228 at half HP (mode set). Out: A = list.
+C2:4083 head Kilroy hitRoutine: Kilroy_HitList, or Kilroy_HitListHalfHp at half HP (mode set). Out: A = list.
 C2:4090 head Kilroy deathRoutine: nothing.
 C2:4091 head Handler of Kilroy's upper part (also spawned by Kettle Kin): KilroyTop_States[state].
 C2:4099 head States of the upper part.
@@ -338,10 +338,10 @@ C2:41B8 head   $8F0D = one colour, index 15 of row 13), state 2.
 C2:41D8 head State 2: after 6 frames the same with palette $12, back to state 1.
 C2:41F8 head Kettle Kin initRoutine (same code as Kilroy_Init): also spawns a KilroyTop_Update upper part.
 C2:4213 head Kettle Kin idleRoutine: as Kilroy's with the word table ScriptedObj_ConstPool+$136. Out: A = list.
-C2:4235 head Kettle Kin decideRoutine: as Kilroy's: far: data_C2D4B3 (data_C2D4CB at half HP) on a 1-in-256 chance,
-C2:4235 head   else carry set; near, at random: ScriptedObj_ConstPool+$146 / +$14E [targetDir] or data_C2D4B5
-C2:4235 head   (+$156 / +$15E or data_C2D4CD at half HP). Out: carry clear, A = list.
-C2:42D3 head Kettle Kin hitRoutine: KettleKin_HitList, or data_C2D46F at half HP (mode set). Out: A = list.
+C2:4235 head Kettle Kin decideRoutine: as Kilroy's: far: KettleKin_AttackList06 (KettleKin_AttackList13 at half HP) on a 1-in-256 chance,
+C2:4235 head   else carry set; near, at random: ScriptedObj_ConstPool+$146 / +$14E [targetDir] or KettleKin_AttackList07
+C2:4235 head   (+$156 / +$15E or KettleKin_AttackList14 at half HP). Out: carry clear, A = list.
+C2:42D3 head Kettle Kin hitRoutine: KettleKin_HitList, or KettleKin_HitListHalfHp at half HP (mode set). Out: A = list.
 C2:42E0 head Kettle Kin deathRoutine: nothing.
 C2:42E1 head Minotaur / Gorgon Bull initRoutine: frame bank $C7, mode = 0. In: X = self.
 C2:42E8 head Minotaur idleRoutine: aims (dir 4); distance class < 2: word ScriptedObj_ConstPool+$166 (2/3) or +$16E
@@ -351,7 +351,7 @@ C2:4341 head Minotaur decideRoutine. On first reaching half HP: list ScriptedObj
 C2:4341 head   (dir 4), setupWorkA = spawnParam * 16 + mode, and by distance class: 0, on a coin flip: +$182
 C2:4341 head   [spawnParam * 2 + random 0-1]; 0 or 1: +$18A or +$1AA (coin flip) [targetDir + setupWorkA / 2];
 C2:4341 head   2 and up: +$1CA [same index] when lined up (SetupObj_TestAlignedWith) and that entry is non-zero,
-C2:4341 head   else on a 1-in-17 chance data_C2D6A3 (1/3) or data_C2D6A5 / data_C2D6C8 (by spawnParam), else
+C2:4341 head   else on a 1-in-17 chance Minotaur_AttackList11 (1/3) or Minotaur_AttackList12 / Minotaur_AttackList27 (by spawnParam), else
 C2:4341 head   carry set (no attack). Out: carry clear, A = list. (Word tables; indices above are word indices.)
 C2:4412 head Minotaur deathRoutine: nothing.
 C2:4413 head Action end test (op $04, Minotaur_Action34): done at once for spawnParam 0; else after 60 frames, or from
@@ -362,7 +362,7 @@ C2:4437 head   fading rows 13 and 14 to them (16 steps). In: X = self.
 C2:4467 head Action end test (op $04, Minotaur_Action35): done at once for spawnParam 0, else after 16 frames. In: X = self.
 C2:4477 head Op $10 routine (Minotaur_Action33): paletteRowIds 13/14 = $1E/$1F and palette tasks fading rows 13 and 14,
 C2:4477 head   both to palette $1E (22 steps).
-C2:44A2 head SetupObj_StepWithSlide with A = 0 (action move routine, op $02 of data_C2D86E).
+C2:44A2 head SetupObj_StepWithSlide with A = 0 (action move routine, op $02 of Minotaur_ActionTail21).
 C2:44A8 head Handler of Tropicallo / Boreal Face (spawned from set-up scripts, Setup_Scripts): Y = offset of its piece
 C2:44A8 head   list from setupPieceLists (setupCurPieces - $F800), then Tropicallo_States[state]. Several states move
 C2:44A8 head   pieces 3 and 4 of the list (setupPieceLists+13..+20 + Y; piece n starts at byte 1 + 4n).

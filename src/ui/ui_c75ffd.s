@@ -2262,7 +2262,7 @@ ControllerEdit_RedrawOption:
     pha
     plb
     .i16
-    ldy #.loword(data_C775D1+1)
+    ldy #.loword(Menu_ControllerWidgets+1)
     jsl Menu_DrawOptionPictureFar
     plb
     ldx a:.loword(menuCharacterController)

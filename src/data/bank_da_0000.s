@@ -11,7 +11,7 @@
 .export SetupGfx_Entry11, SetupGfx_Entry00, SetupGfx_Entry15, SetupGfx_Entry16, SetupGfx_Entry27
 .export SetupGfx_Entry30
 
-Gfx_ObjTiles_Type0F:
+Gfx_ObjTiles_DarkFunk:
     .incbin "assets/gfx/sprites/DA0000.bin"
 
 Gfx_ObjTiles_TypeFA:

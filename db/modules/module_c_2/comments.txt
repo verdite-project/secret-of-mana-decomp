@@ -90,7 +90,7 @@ D0:CD8E head   Pal_Sprites + typeId * 30 to spritePaletteShadow+2 + index * $200
 D0:CD8E head   RingMenu_GetPaletteIndex(0) (0 when ringFlags bit 0); no upload request on that path.
 D0:CDA9 head Requests the palette upload (nmiRequest bit 2). Returns A 16-bit. Contains
 D0:CDA9 head   RingMenu_LoadShopkeeperPalette (see RingMenu_LoadSpritePalette).
-D0:CDF9 head Uploads the 10 64-byte blocks of Unused_Sprites16x16 (bank D2; cursor and marker tiles) to VRAM
+D0:CDF9 head Uploads the 10 64-byte blocks of RingMenu_FrameTiles (bank D2; cursor and marker tiles) to VRAM
 D0:CDF9 head   $6000 + 16 * (RingMenu_FrameTileSlots[i] + $100) by DMA channel 5. Far (RTL).
 D0:CE53 head Tile slot of each block uploaded by RingMenu_UploadFrameTiles.
 D0:CE5D head Spell under the cursor of a spell list: spell = spirit * 6 + spell index. ringCharacter odd:

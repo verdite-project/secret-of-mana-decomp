@@ -273,7 +273,7 @@ Aegagropilon_IdleListRoutines:
     .addr .loword(Aegagropilon_IdleListMode0)
     .addr .loword(Aegagropilon_IdleListMode1)
 
-; Idle list in mode 0: targets the nearest character (4 directions); data_C2D902 once mode bit 15 is set
+; Idle list in mode 0: targets the nearest character (4 directions); Aegagropilon_IdleList02 once mode bit 15 is set
 ; (Aegagropilon_AttackMode1) or on a 1-in-3 chance, else Aegagropilon_WalkLists[targetDir]. Out: A = list.
 Aegagropilon_IdleListMode0:
     jsr SetupObj_TargetNearestDir4
@@ -281,13 +281,13 @@ Aegagropilon_IdleListMode0:
     .a16
     bit #$8000
     beq @rollChance
-    lda #.loword(data_C2D902)
+    lda #.loword(Aegagropilon_IdleList02)
     rts
 @rollChance:
     lda #$0002
     jsr SetupRng_Range
     bne @walkList
-    lda #.loword(data_C2D902)
+    lda #.loword(Aegagropilon_IdleList02)
     rts
 @walkList:
     ldx z:<setupCurObject
@@ -297,10 +297,10 @@ Aegagropilon_IdleListMode0:
     lda f:Aegagropilon_WalkLists,x
     rts
 
-; Idle list in mode 1: data_C2D900.
+; Idle list in mode 1: Aegagropilon_IdleList01.
 Aegagropilon_IdleListMode1:
     .a16
-    lda #.loword(data_C2D900)
+    lda #.loword(Aegagropilon_IdleList01)
     rts
 
 ; Aegagropilon ChooseAttack hook: by the low byte of mode (Aegagropilon_AttackRoutines).
@@ -318,9 +318,9 @@ Aegagropilon_AttackRoutines:
     .addr .loword(Aegagropilon_AttackMode1)
 
 ; Attack in mode 0: aims (dir 4); with mode bit 15 set, targetDir 1 and target distance
-; (SetupObj_GetTargetDistance16) < 2: data_C2D916; else when the 8-way direction to the target is 4 or
-; more: data_C2D908; else without Actor::combatFlags bit 6: data_C2D906; else when the target's status
-; is clear one of the two words at C2:DADA (ScriptedObj_Data_b+$689) at random, otherwise data_C2D902.
+; (SetupObj_GetTargetDistance16) < 2: Aegagropilon_AttackList04; else when the 8-way direction to the target is 4 or
+; more: Aegagropilon_AttackList02; else without Actor::combatFlags bit 6: Aegagropilon_AttackList01; else when the target's status
+; is clear one of the two words at C2:DADA (ScriptedObj_Data_b+$689) at random, otherwise Aegagropilon_IdleList02.
 ; Out: carry clear, A = list.
 Aegagropilon_AttackMode0:
     jsr SetupObj_TargetNearestDir4
@@ -335,7 +335,7 @@ Aegagropilon_AttackMode0:
     jsr SetupObj_GetTargetDistance16
     cmp #$0002
     bcs @notLanding
-    lda #.loword(data_C2D916)
+    lda #.loword(Aegagropilon_AttackList04)
     clc
     rts
 @notLanding:
@@ -343,7 +343,7 @@ Aegagropilon_AttackMode0:
     jsr SetupObj_GetDirection8ToTarget
     cmp #$0004
     bcc @notBelow
-    lda #.loword(data_C2D908)
+    lda #.loword(Aegagropilon_AttackList02)
     clc
     rts
 @notBelow:
@@ -351,7 +351,7 @@ Aegagropilon_AttackMode0:
     lda a:Actor::combatFlags,x
     bit #$0040
     bne @hasCombatBit6
-    lda #.loword(data_C2D906)
+    lda #.loword(Aegagropilon_AttackList01)
     clc
     rts
 @hasCombatBit6:
@@ -375,12 +375,12 @@ Aegagropilon_AttackMode0:
     jsr SetupRng_Range
     asl a
     tax
-    lda #.loword(data_C2D902)
+    lda #.loword(Aegagropilon_IdleList02)
     clc
     rts
 
 ; Attack in mode 1: the first time (sets mode bit 15) one of the four words at C2:DADE (ScriptedObj_Data_b
-; +$68D) at random, carry clear; after that data_C2D911 with the carry left by Aegagropilon_ChooseAttack
+; +$68D) at random, carry clear; after that Aegagropilon_AttackList03 with the carry left by Aegagropilon_ChooseAttack
 ; (its asl of mode's low byte: clear for mode 1). Out: A = list.
 Aegagropilon_AttackMode1:
     ldx z:<setupCurObject
@@ -388,7 +388,7 @@ Aegagropilon_AttackMode1:
     .a16
     bit #$8000
     beq @firstTime
-    lda #.loword(data_C2D911)
+    lda #.loword(Aegagropilon_AttackList03)
     rts
 @firstTime:
     ora #$8000
@@ -694,9 +694,9 @@ SpikeyTiger_AttackRoutines:
 
 ; Spikey Tiger attack choice. Mode 0: on a 1-in-4 chance clears hitReaction bits 4-7 and takes one of the two
 ; words at ScriptedObj_ConstPool+$262; else, target distance < 3 and 8-way direction 0-2 or 7:
-; data_C2DB26, otherwise one of the two words at +$25E. Mode non-zero: on a 2-in-3 chance, if hitReaction
+; SpikeyTiger_AttackList07, otherwise one of the two words at +$25E. Mode non-zero: on a 2-in-3 chance, if hitReaction
 ; bits 5-6 are clear, one of the three words at +$266; else clears hitReaction bits 4-7 and returns
-; data_C2DB29. Out: carry clear, A = list.
+; SpikeyTiger_AttackList08. Out: carry clear, A = list.
 SpikeyTiger_ChooseAttackTiger:
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
@@ -730,7 +730,7 @@ SpikeyTiger_ChooseAttackTiger:
     cmp #$0007
     bcc @otherList
 @inFront:
-    lda #.loword(data_C2DB26)
+    lda #.loword(SpikeyTiger_AttackList07)
     clc
     rts
 @otherList:
@@ -761,13 +761,13 @@ SpikeyTiger_ChooseAttackTiger:
     lda a:SetupObject::hitReaction,x
     and #$FF0F
     sta a:SetupObject::hitReaction,x
-    lda #.loword(data_C2DB29)
+    lda #.loword(SpikeyTiger_AttackList08)
     clc
     rts
 
 ; Blue Spike attack choice: the first time its damage level reaches 3 (hp <= 1/3 of hpMax,
-; SetupObj_GetDamageLevel) sets params+14 and returns data_C2DB38; otherwise as the Tiger with the word
-; tables ScriptedObj_ConstPool+$270 / +$26C / +$274 and data_C2DB48 in place of data_C2DB29.
+; SetupObj_GetDamageLevel) sets params+14 and returns SpikeyTiger_AttackList11; otherwise as the Tiger with the word
+; tables ScriptedObj_ConstPool+$270 / +$26C / +$274 and SpikeyTiger_AttackList15 in place of SpikeyTiger_AttackList08.
 ; Out: carry clear, A = list.
 SpikeyTiger_ChooseAttackBlueSpike:
     ldx z:<setupCurObject
@@ -780,7 +780,7 @@ SpikeyTiger_ChooseAttackBlueSpike:
     bcc @notLowHp
     lda #$0001
     sta a:SetupObject::params+14,x
-    lda #.loword(data_C2DB38)
+    lda #.loword(SpikeyTiger_AttackList11)
     clc
     rts
 @notLowHp:
@@ -815,7 +815,7 @@ SpikeyTiger_ChooseAttackBlueSpike:
     cmp #$0007
     bcc @otherList
 @inFront:
-    lda #.loword(data_C2DB26)
+    lda #.loword(SpikeyTiger_AttackList07)
     clc
     rts
 @otherList:
@@ -846,14 +846,14 @@ SpikeyTiger_ChooseAttackBlueSpike:
     lda a:SetupObject::hitReaction,x
     and #$FF0F
     sta a:SetupObject::hitReaction,x
-    lda #.loword(data_C2DB48)
+    lda #.loword(SpikeyTiger_AttackList15)
     clc
     rts
 
-; Spikey Tiger hitRoutine: data_C2DB08.
+; Spikey Tiger hitRoutine: SpikeyTiger_HitList.
 SpikeyTiger_ChooseHitList:
     .a16
-    lda #.loword(data_C2DB08)
+    lda #.loword(SpikeyTiger_HitList)
     rts
 
 ; Spikey Tiger OnDeath hook: nothing.

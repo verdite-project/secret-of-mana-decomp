@@ -1028,7 +1028,7 @@ RingMenu_LoadShopkeeperPalette:
     bne @copyLoop
     rts
 
-; Uploads the 10 64-byte blocks of Unused_Sprites16x16 (bank D2; cursor and marker tiles) to VRAM
+; Uploads the 10 64-byte blocks of RingMenu_FrameTiles (bank D2; cursor and marker tiles) to VRAM
 ; $6000 + 16 * (RingMenu_FrameTileSlots[i] + $100) by DMA channel 5. Far (RTL).
 RingMenu_UploadFrameTiles:
     rep #$30

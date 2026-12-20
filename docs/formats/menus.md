@@ -1,7 +1,7 @@
 # Window and menu screen tables (bank `C7`)
 
 Own analysis of the window engine (`ui_1`, bank `C0`) and the menu screens (`ui_2`, bank `C7`).
-Codec: the misc codec, part `tools/formats/misc/menus.py`, asset `assets/misc/menus.txt`
+Codec: the misc codec, part `tools/formats/misc/menus.py`, asset `assets/misc/menus_v2.txt`
 (data5). Two ranges: `C7:7129-7312` (490 bytes) and `C7:74EA-784B` (866 bytes). The text
 tables in between (`C7:7313-74E9` `menu_labels`, `C7:784C-7BB6` `status_text`) belong to the
 event codec ([text.md](text.md)).
@@ -74,6 +74,14 @@ Text: `.byte W, H` and one `.word` row per tile row.
 **`C7:77E5`**: 4 rows of 4 tilemap words copied by `Menu_CopyTileStrip` (`C0:205A`).
 **`C7:7805`**: the 5-character word for an empty save slot, no terminator
 (`FileMenu_PutSlotName` `C7:5AAB`); text `.text "....."`.
+
+The lists and blocks are labelled with names (codecnames, `tools/formats/misc/itemnames.py`):
+a list by the layout record that names it first (`menuState`, `MENU_STATE_*`):
+`Menu_<State>Tiles` / `Menu_<State>Widgets` (`Menu_SaveWidgets`, `Menu_ControllerTiles`; the
+first list of each run keeps the range label `Menu_TileLists` / `Menu_WidgetLists`), a tile block
+by the widget handler that loads it (`Menu_WeaponLevelsBlock`, `Menu_MagicLevelsBlock`,
+`Menu_OptionPictureBlock`, `Menu_ControllerBlock` / `Menu_ControllerModeBlock`, `Menu_AttrBlock`,
+`Menu_SliderTrackBlock`).
 
 Lists, blocks and records are written under labels and the record words refer to the labels
 (`p` kind), so lists can grow or shrink as long as the range keeps its size (the misc codec

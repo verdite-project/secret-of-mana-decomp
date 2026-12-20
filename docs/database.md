@@ -161,7 +161,7 @@ C0:2B9A routine
   a module label at such an address simply wins). They belong to no module (no filing check),
   their style and uniqueness are checked, and `lint.py` reports an error when a file is not what
   `codeclabels.py write` would write now (a codec change, or a module label added at one of their
-  addresses: rerun `write`). A line without a name gets the automatic name (`data_D9FE2D`).
+  addresses: rerun `write`). A line without a name gets the automatic name (`data_` and its address, e.g. `data_C21234`).
 
 ## Comments: `comments.txt`
 
@@ -726,7 +726,7 @@ order) and every reference the database knows follows it; references *into* a ch
 of `db/assets/labels/` are placed where the codec puts them in the edited tree (the label
 providers of `tools/formats/codeclabels.py` run on the edited texts). An operand that points into
 a codec range is written against the nearest label at or before its target inside the range
-(an interior codec label, `Menu_TileBlocks_77D1+4`, not `Menu_Layouts+n`), so it follows that
+(an interior codec label, `Menu_SliderTrackBlock+4`, not `Menu_Layouts+n`), so it follows that
 label; a reference whose bytes from the range start to the target are unchanged by the edit is
 remapped by that offset. A size change
 in a `fixed` file or inside a `unit`, or growth beyond the free space of the area (free space

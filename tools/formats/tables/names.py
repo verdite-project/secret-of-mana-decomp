@@ -51,3 +51,22 @@ def group(base, count):
     def fn(rom, i):
         return string(rom, base + i) if i < count else ""
     return fn
+
+
+def type_label_names(rom):
+    """{object type: identifier} for the monster types ($00-$7F) whose name string is unique and
+    has letters: `Mantis Ant` -> `MantisAnt`, `Doom's Wall` -> `DoomsWall`.  Used for labels that
+    were named by type number (`AnimTable_Type57` -> `AnimTable_MantisAnt`): the stats table and
+    this string group are both indexed by the object type (docs/formats/tables.md).  Types whose
+    name is shared (the three `Mech Rider` types) or empty keep their number."""
+    import collections
+    import re
+    raw = {n: string(rom, MONSTER + n) for n in range(0x80)}
+    count = collections.Counter(raw.values())
+    out = {}
+    for n, s in raw.items():
+        words = re.findall(r"[A-Za-z0-9]+", s.replace("'", ""))
+        if not words or count[s] > 1 or not words[0][0].isalpha():
+            continue
+        out[n] = "".join(w[0].upper() + w[1:] for w in words)
+    return out

@@ -278,7 +278,7 @@ what the kinds look like on screen was not checked.
 ### More engine tables (agent data4)
 
 Same codec and syntax; one text file per group under `assets/misc/` (`hud.txt`,
-`worldmap.txt`, `setup_shapes.txt`, `fx.txt`, `weapon_trail.txt`, `unused.txt`), defined in
+`worldmap_v2.txt`, `setup_shapes.txt`, `fx.txt`, `weapon_trail.txt`, `unused.txt`), defined in
 `tools/formats/misc/screens.py` with the generic writer `tools/formats/misc/layout.py`
 (kinds `b sb w sw p h a blocks`, see its docstring). Inner labels exist only in the text.
 
@@ -314,8 +314,13 @@ starts (2 or 3 words here: `WorldMap_DrawFlammiePart2` picks word 0 or 2 by the 
 the overhead parts index 3-word lists by `WorldMap_OverheadPart5Frames`). The text writes lists
 as `.word` of labels, so blocks can be resized and the lists follow; the external pointer
 tables at `C0:A082` / `C0:A2BE` belong to `engine_1` and address the items by their original
-offsets (written `WorldMap_FlammieFrames+N` by the generator), so moving an item that one of
-them names needs those tables to follow (not automatic yet).
+offsets, so moving an item that one of them names needs those tables to follow (not automatic
+yet). The items are labelled by the pointer-table entry that names them (codecnames,
+`tools/formats/misc/itemnames.py`): entry = part * 4 + `flammiePose` / 2 (the part drawers read
+the table at `+8 * part`, indexed by `flammiePose`: 0 straight, 2 turning left, 4 turning right,
+6 backwards), so `WorldMap_FlammiePart<k><Pose>` / `WorldMap_OverheadPart<k><Pose>` (pose
+`Straight`, `TurnLeft`, `TurnRight`, `Backward`), and word j of a frame list `...FrameJ`
+(`WorldMap_FlammiePart5TurnLeftFrame2`); the entry for part 0 straight is the range label.
 
 **World map sky layers** (`world_sky.txt`, data6; data4 had typed them as eight unused 16-column
 maps by shape). `WorldMap_ScrollSky` keeps one column index per layer and, when a new BG column
@@ -349,9 +354,9 @@ grows past the end of its range.
 
 | File (`assets/misc/`) | Ranges | Contents | Format page |
 |---|---|---|---|
-| `menus.txt` | `C7:7129-7312`, `C7:74EA-784B` | window geometry and style tables, letter pairs, menu layouts, widget tile blocks | [menus.md](menus.md) |
+| `menus_v2.txt` | `C7:7129-7312`, `C7:74EA-784B` | window geometry and style tables, letter pairs, menu layouts, widget tile blocks | [menus.md](menus.md) |
 | `fx_effects.txt` | `DC:F800-F906`, `DC:FA91-FBE0`, `DC:FC05-FE89` | effect definitions, VRAM block lists, sprite frame pieces, DMA kind and register tables | [effects.md](effects.md) |
-| `ring_messages.txt` | `D9:FE12-FF07` | `RingMenu_SettingStatusMasks` (7 words by settings entry, `RingMenu_DisableSettingsByStatus` `D9:FDE4`), the shop messages, `RingMenu_SpiritPulseColours` (10 colours, `RingMenu_PulseSpiritColours` `D0:CC35`) | [text.md](text.md) |
+| `ring_messages_v2.txt` | `D9:FE12-FF07` | `RingMenu_SettingStatusMasks` (7 words by settings entry, `RingMenu_DisableSettingsByStatus` `D9:FDE4`), the shop messages, `RingMenu_SpiritPulseColours` (10 colours, `RingMenu_PulseSpiritColours` `D0:CC35`) | [text.md](text.md) |
 | `leftovers.txt` | `C0:36A2-37AC`, `C0:637D-63FF`, `C7:7BB7-7BFF`, `CC:0B79-0BF2`, `D2:8200-8399` | battle window codes and weapon type name pointers (read), old status names, old help text, strings in an older encoding, an older copy of `RingMenu_Entries` (unused) | [text.md](text.md) |
 
 `C7:7BB7` (`WeaponLevels_TypeNamePtrs`): 8 words by weapon type, addresses of the type names in

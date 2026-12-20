@@ -9,46 +9,46 @@
 .export SetupGfx_Entry36, Shop_Data, RingMenu_EntryGroupOffsets, RingMenu_SpiritSpellGroups
 .export RingMenu_Entries, RingMenu_DiscardEntryWord, RingMenu_Angles
 
-Gfx_ObjTiles_Type15:
+Gfx_ObjTiles_NemesisOwl:
     .incbin "assets/gfx/sprites/D80000.bin"
 
-Gfx_ObjTiles_Type04:
+Gfx_ObjTiles_Lullabud:
     .incbin "assets/gfx/sprites/D80540.bin"
 
-Gfx_ObjTiles_Type33:
+Gfx_ObjTiles_WeepyEye:
     .incbin "assets/gfx/sprites/D80C80.bin"
 
-Gfx_ObjTiles_Type45:
+Gfx_ObjTiles_Basilisk:
     .incbin "assets/gfx/sprites/D81240.bin"
 
-Gfx_ObjTiles_Type0A:
+Gfx_ObjTiles_Blat:
     .incbin "assets/gfx/sprites/D81800.bin"
 
-Gfx_ObjTiles_Type01:
+Gfx_ObjTiles_BuzzBee:
     .incbin "assets/gfx/sprites/D81B80.bin"
 
-Gfx_ObjTiles_Type28:
+Gfx_ObjTiles_Eggatrice:
     .incbin "assets/gfx/sprites/D82540.bin"
 
-Gfx_ObjTiles_Type25:
+Gfx_ObjTiles_MadMallard:
     .incbin "assets/gfx/sprites/D82E00.bin"
 
-Gfx_ObjTiles_Type18:
+Gfx_ObjTiles_SteamedCrab:
     .incbin "assets/gfx/sprites/D83A40.bin"
 
-Gfx_ObjTiles_Type3A:
+Gfx_ObjTiles_FierceHead:
     .incbin "assets/gfx/sprites/D84300.bin"
 
-Gfx_ObjTiles_Type22:
+Gfx_ObjTiles_TomatoMan:
     .incbin "assets/gfx/sprites/D84B80.bin"
 
-Gfx_ObjTiles_Type21:
+Gfx_ObjTiles_EvilSword:
     .incbin "assets/gfx/sprites/D85180.bin"
 
-Gfx_ObjTiles_Type07:
+Gfx_ObjTiles_EyeSpy:
     .incbin "assets/gfx/sprites/D85640.bin"
 
-Gfx_ObjTiles_Type13:
+Gfx_ObjTiles_KimonoBird:
     .incbin "assets/gfx/sprites/D85D40.bin"
 
 Gfx_ObjTiles_TypeEA:
@@ -59,34 +59,34 @@ SetupGfx_Entry36:
     .incbin "assets/lz/lz_D877E0.lz"
     .res 734, $00
 
-Gfx_ObjTiles_Type05:
+Gfx_ObjTiles_Iffish:
     .incbin "assets/gfx/sprites/D88000.bin"
 
-Gfx_ObjTiles_Type09:
+Gfx_ObjTiles_Specter:
     .incbin "assets/gfx/sprites/D88B00.bin"
 
-Gfx_ObjTiles_Type08:
+Gfx_ObjTiles_GreenDrop:
     .incbin "assets/gfx/sprites/D893C0.bin"
 
-Gfx_ObjTiles_Type06:
+Gfx_ObjTiles_KidGoblin:
     .incbin "assets/gfx/sprites/D89BC0.bin"
 
-Gfx_ObjTiles_Type39:
+Gfx_ObjTiles_Marmablue:
     .incbin "assets/gfx/sprites/D8AC00.bin"
 
-Gfx_ObjTiles_Type3B:
+Gfx_ObjTiles_GriffinHand:
     .incbin "assets/gfx/sprites/D8B180.bin"
 
-Gfx_ObjTiles_Type26:
+Gfx_ObjTiles_Emberman:
     .incbin "assets/gfx/sprites/D8BAC0.bin"
 
-Gfx_ObjTiles_Type3E:
+Gfx_ObjTiles_ArmoredMan:
     .incbin "assets/gfx/sprites/D8C6C0.bin"
 
-Gfx_ObjTiles_Type10:
+Gfx_ObjTiles_Crawler:
     .incbin "assets/gfx/sprites/D8E040.bin"
 
-Gfx_ObjTiles_Type23:
+Gfx_ObjTiles_MysticBook:
     .incbin "assets/gfx/sprites/D8EE00.bin"
 
 Gfx_ObjTiles_TypeFC:

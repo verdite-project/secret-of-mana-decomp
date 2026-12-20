@@ -470,7 +470,7 @@ Dragon_ChooseIdleSnow:
 @testDyLimit:
     cmp #$0050
     bcc @testDx
-    lda #.loword(data_C2F032)
+    lda #.loword(Dragon_IdleList03)
     rts
 @testDx:
     lda a:SetupObject::mapX,x
@@ -482,7 +482,7 @@ Dragon_ChooseIdleSnow:
 @testDxLimit:
     cmp #$0020
     bcc @near
-    lda #.loword(data_C2F034)
+    lda #.loword(Dragon_IdleList04)
     rts
 @near:
     jsr Dragon_TestTurn
@@ -513,7 +513,7 @@ Dragon_ChooseIdleRed:
 @testDxLimit:
     cmp #$0050
     bcc @testDy
-    lda #.loword(data_C2F032)
+    lda #.loword(Dragon_IdleList03)
     rts
 @testDy:
     lda a:SetupObject::mapY,x
@@ -525,7 +525,7 @@ Dragon_ChooseIdleRed:
 @testDyLimit:
     cmp #$0020
     bcc @near
-    lda #.loword(data_C2F036)
+    lda #.loword(Dragon_IdleList05)
     rts
 @near:
     ldx z:<setupCurObject
@@ -547,12 +547,12 @@ Dragon_ChooseIdleBlue:
     .a16
     cmp #$0005
     bcc @notFar
-    lda #.loword(data_C2F032)
+    lda #.loword(Dragon_IdleList03)
     rts
 @notFar:
     cmp #$0002
     bcc @near
-    lda #.loword(data_C2F038)
+    lda #.loword(Dragon_IdleList06)
     rts
 @near:
     jsr Dragon_TestTurn
@@ -586,7 +586,7 @@ Dragon_TestTurn:
     cmp a:Dragon::side,x
     beq @sameSide
     sta a:Dragon::side,x
-    lda #.loword(data_C2F030)
+    lda #.loword(Dragon_TurnList)
     sec
     rts
 @sameSide:
@@ -665,7 +665,7 @@ Dragon_ChooseAttackRed:
     clc
     rts
 @highUp:
-    lda #.loword(data_C2F052)
+    lda #.loword(Dragon_AttackList10)
     clc
     rts
 @otherDir:
@@ -705,7 +705,7 @@ Dragon_ChooseAttackBlue:
     clc
     rts
 @highUp:
-    lda #.loword(data_C2F052)
+    lda #.loword(Dragon_AttackList10)
     clc
     rts
 @otherDir:

@@ -39,18 +39,18 @@ C2:5150 head   (Stub_Stats_LoadAttackRecord); spawns two AegagropilonPart_Update
 C2:5150 head   params+0 = self, params+2 = part index 0 / 1. Failed allocations are not tested.
 C2:5193 head Aegagropilon ChooseIdleList hook: by the low byte of mode (Aegagropilon_IdleListRoutines).
 C2:519E head Word table: idle-list routines for mode 0 and 1.
-C2:51A2 head Idle list in mode 0: targets the nearest character (4 directions); data_C2D902 once mode bit 15 is set
+C2:51A2 head Idle list in mode 0: targets the nearest character (4 directions); Aegagropilon_IdleList02 once mode bit 15 is set
 C2:51A2 head   (Aegagropilon_AttackMode1) or on a 1-in-3 chance, else Aegagropilon_WalkLists[targetDir]. Out: A = list.
-C2:51C9 head Idle list in mode 1: data_C2D900.
+C2:51C9 head Idle list in mode 1: Aegagropilon_IdleList01.
 C2:51CD head Aegagropilon ChooseAttack hook: by the low byte of mode (Aegagropilon_AttackRoutines).
 C2:51D8 head Word table: attack routines for mode 0 and 1.
 C2:51DC head Attack in mode 0: aims (dir 4); with mode bit 15 set, targetDir 1 and target distance
-C2:51DC head   (SetupObj_GetTargetDistance16) < 2: data_C2D916; else when the 8-way direction to the target is 4 or
-C2:51DC head   more: data_C2D908; else without Actor::combatFlags bit 6: data_C2D906; else when the target's status
-C2:51DC head   is clear one of the two words at C2:DADA (ScriptedObj_Data_b+$689) at random, otherwise data_C2D902.
+C2:51DC head   (SetupObj_GetTargetDistance16) < 2: Aegagropilon_AttackList04; else when the 8-way direction to the target is 4 or
+C2:51DC head   more: Aegagropilon_AttackList02; else without Actor::combatFlags bit 6: Aegagropilon_AttackList01; else when the target's status
+C2:51DC head   is clear one of the two words at C2:DADA (ScriptedObj_Data_b+$689) at random, otherwise Aegagropilon_IdleList02.
 C2:51DC head   Out: carry clear, A = list.
 C2:5248 head Attack in mode 1: the first time (sets mode bit 15) one of the four words at C2:DADE (ScriptedObj_Data_b
-C2:5248 head   +$68D) at random, carry clear; after that data_C2D911 with the carry left by Aegagropilon_ChooseAttack
+C2:5248 head   +$68D) at random, carry clear; after that Aegagropilon_AttackList03 with the carry left by Aegagropilon_ChooseAttack
 C2:5248 head   (its asl of mode's low byte: clear for mode 1). Out: A = list.
 C2:526A head Aegagropilon hitRoutine: the word at C2:DAE6 (ScriptedObj_Data_b+$695) indexed by the low byte of mode.
 C2:526A head   Out: A = list.
@@ -85,14 +85,14 @@ C2:542E head   (SpikeyTiger_AttackRoutines: Tiger, Blue Spike).
 C2:5439 head Word table: attack routines for spawnParam 0 (Spikey Tiger) and 1 (Blue Spike).
 C2:543D head Spikey Tiger attack choice. Mode 0: on a 1-in-4 chance clears hitReaction bits 4-7 and takes one of the two
 C2:543D head   words at ScriptedObj_ConstPool+$262; else, target distance < 3 and 8-way direction 0-2 or 7:
-C2:543D head   data_C2DB26, otherwise one of the two words at +$25E. Mode non-zero: on a 2-in-3 chance, if hitReaction
+C2:543D head   SpikeyTiger_AttackList07, otherwise one of the two words at +$25E. Mode non-zero: on a 2-in-3 chance, if hitReaction
 C2:543D head   bits 5-6 are clear, one of the three words at +$266; else clears hitReaction bits 4-7 and returns
-C2:543D head   data_C2DB29. Out: carry clear, A = list.
+C2:543D head   SpikeyTiger_AttackList08. Out: carry clear, A = list.
 C2:54C7 head Blue Spike attack choice: the first time its damage level reaches 3 (hp <= 1/3 of hpMax,
-C2:54C7 head   SetupObj_GetDamageLevel) sets params+14 and returns data_C2DB38; otherwise as the Tiger with the word
-C2:54C7 head   tables ScriptedObj_ConstPool+$270 / +$26C / +$274 and data_C2DB48 in place of data_C2DB29.
+C2:54C7 head   SetupObj_GetDamageLevel) sets params+14 and returns SpikeyTiger_AttackList11; otherwise as the Tiger with the word
+C2:54C7 head   tables ScriptedObj_ConstPool+$270 / +$26C / +$274 and SpikeyTiger_AttackList15 in place of SpikeyTiger_AttackList08.
 C2:54C7 head   Out: carry clear, A = list.
-C2:556D head Spikey Tiger hitRoutine: data_C2DB08.
+C2:556D head Spikey Tiger hitRoutine: SpikeyTiger_HitList.
 C2:5571 head Spikey Tiger OnDeath hook: nothing.
 
 # --- movement helpers
@@ -243,24 +243,24 @@ C2:603B head BitingLizard_Record Init hook: frame bank C7, mode = spawnParam (0 
 C2:603B head   sizeIndex $10. In: X = self. Executed (coverage).
 C2:604B head Record 5 ChooseIdleList hook: by mode (BitingLizard_IdleListRoutines). Executed (coverage).
 C2:6053 head Word table: idle-list routines for mode 0 (tadpole), 1 (lizard), 2 (holding a target).
-C2:6059 head Idle list in mode 0: data_C2DD60 while damage level < 2; at half hp mode 1 and data_C2DD63 (the change
+C2:6059 head Idle list in mode 0: BitingLizard_IdleList01 while damage level < 2; at half hp mode 1 and BitingLizard_IdleList02 (the change
 C2:6059 head   into the lizard form; its stats come from BitingLizard_LoadLizardStats).
 C2:6073 head Idle list in mode 1: targets the nearest character (SetupObj_TargetNearestDir4); closer than 3 tiles the
 C2:6073 head   list for targetDir at ScriptedObj_ConstPool+$27A unless it equals params (the current list), then
 C2:6073 head   the one at +$282; at 3 tiles the one at +$282; farther the one at +$28A. Out: A = list.
 C2:60AD head Unreferenced: returns the list for targetDir at ScriptedObj_ConstPool+$292, a fourth table after the three
 C2:60AD head   that BitingLizard_IdleListMode1 reads; no table entry points at the routine.
-C2:60B7 head Idle list in mode 2 (holding a target): data_C2DD77.
+C2:60B7 head Idle list in mode 2 (holding a target): BitingLizard_IdleList11.
 C2:60BB head Record 5 ChooseAttack hook: by mode (BitingLizard_AttackRoutines). Executed (coverage).
 C2:60C3 head Word table: attack routines for mode 0, 1, 2.
-C2:60C9 head Attack in mode 0: list data_C2DD82, carry clear.
+C2:60C9 head Attack in mode 0: list BitingLizard_AttackList05, carry clear.
 C2:60CE head Attack in mode 1: near (distance class < 2) one time in three the list for targetDir at
 C2:60CE head   ScriptedObj_ConstPool+$27A. Otherwise, at distance class < 4, when SetupObj_TestAlignedWith returns
 C2:60CE head   carry clear, self is on screen (x $40-$BF, y $40-$9F), on the target's layer and the target is free
 C2:60CE head   (no effect, no displayFlags, reaction not $24): mode 2 and the grab list for targetDir at +$29A.
-C2:60CE head   Else at damage level >= 2 data_C2DD84 (spawnParam 0) or data_C2DD92 (1), carry clear; otherwise
+C2:60CE head   Else at damage level >= 2 BitingLizard_AttackList06 (spawnParam 0) or BitingLizard_AttackList11 (1), carry clear; otherwise
 C2:60CE head   carry set (no attack).
-C2:6170 head Attack in mode 2: list data_C2DD60, carry clear.
+C2:6170 head Attack in mode 2: list BitingLizard_IdleList01, carry clear.
 C2:6175 head BitingLizard_Record ChooseHitList hook: the list for mode at ScriptedObj_ConstPool+$2A2.
 C2:617F head Record 5 OnDeath hook: lets a held target go.
 C2:6183 head Action call: loads special attack $25 (spawnParam 0) or $26 (spawnParam 1).
@@ -287,13 +287,13 @@ C2:629C head   and plays song 4.
 C2:62B8 head Gigas_Record Init hook: currentAction 1, mode 0.
 C2:62C2 head Gigas_Record ChooseIdleList hook: right after an attack (mode != 0, cleared here) a 1-in-2 roll, then
 C2:62C2 head   (also when that fails, or not after an attack) a 1-in-5 roll; either success picks a random
-C2:62C2 head   character slot 0-2 as target and returns data_C2DFC2. Otherwise targets the nearest character and
-C2:62C2 head   returns the list for its 4-way direction (data_C2DFBC for odd directions, data_C2DFBE / data_C2DFC0
+C2:62C2 head   character slot 0-2 as target and returns Gigas_IdleList04. Otherwise targets the nearest character and
+C2:62C2 head   returns the list for its 4-way direction (Gigas_IdleList01 for odd directions, Gigas_IdleList02 / Gigas_IdleList03
 C2:62C2 head   by bit 1).
 C2:630F head Gigas_Record ChooseAttack hook: mode = $FFFF; targets the nearest character; at 4-way direction 1 and
 C2:630F head   distance class < 3: the list for spawnParam at ScriptedObj_ConstPool+$2BD. Else one time in three
 C2:630F head   the list for spawnParam at +$2B7; otherwise a random one of two lists for spawnParam 0 (+$2A9) or 1
-C2:630F head   (+$2AD), or for spawnParam 2 one of three at +$2B1, where data_C2DFD4 is only taken when the
+C2:630F head   (+$2AD), or for spawnParam 2 one of three at +$2B1, where Gigas_AttackList06 is only taken when the
 C2:630F head   target's status word is clear (else mode 0 and carry set). Carry clear when a list is returned.
 C2:63AB head Gigas OnDeath hook: nothing.
 C2:63AC head Action step (op $03): targets the nearest character and accelerates toward it in its 8-way direction
@@ -322,7 +322,7 @@ C2:6501 head Hexas_Record Init hook: z $3F; spawns the HexasPart record (flags $
 C2:6501 head   failure is not checked). X is then left on the new part, so the following mode clear and the load of
 C2:6501 head   special attack $64 (Stub_Stats_LoadAttackRecord) are done with X = the part.
 C2:6520 head Hexas_Record ChooseIdleList hook: targets the nearest character (8 directions); closer than 6 tiles the
-C2:6520 head   list for targetDir at ScriptedObj_ConstPool+$314, 8 or more at +$31C, else data_C2E146.
+C2:6520 head   list for targetDir at ScriptedObj_ConstPool+$314, 8 or more at +$31C, else Hexas_IdleList05.
 C2:654B head Hexas_Record ChooseAttack hook: targets the nearest character; one time in three, when mode bit 15 is
 C2:654B head   set, a random one of five lists (ScriptedObj_ConstPool+$324) unless its number equals the low byte of
 C2:654B head   mode; otherwise by the low byte of mode (Hexas_AttackRoutines). Carry clear.
@@ -357,7 +357,7 @@ C2:66EB head   targetDir at ScriptedObj_ConstPool+$356, else one of six at +$366
 C2:6713 head Idle list (mode bits 4-7 = 1): targets the nearest character; one time in two the list for targetDir
 C2:6713 head   (ScriptedObj_ConstPool+$356), else the list for mode bits 0-3 at +$372.
 C2:673D head Idle list (mode bits 4-7 = 2): targets the nearest character; one time in two the list for targetDir
-C2:673D head   (ScriptedObj_ConstPool+$356), else data_C2E347.
+C2:673D head   (ScriptedObj_ConstPool+$356), else SpringBeak_IdleList15.
 C2:675A head Spring Beak ChooseAttack hook: targets the nearest character, then by spawnParam
 C2:675A head   (SpringBeak_AttackRoutines).
 C2:6765 head Word table: attack routines for spawnParam 0 (Spring Beak) and 1 (Axe Beak).
@@ -404,10 +404,10 @@ C2:6B15 head The y words of SpringBeakPart_Offsets.
 # --- Vampire / Buffy (record 4)
 C2:6B1B head Vampire_Record Init hook: z $40; with spawnParam non-zero sets flags bits 0-1 (SETUPOBJ_CAMERA_MASK) to 1.
 C2:6B33 head Vampire_Record ChooseIdleList hook: targets the nearest character (4 directions). Mode 0: two times in
-C2:6B33 head   three the list for targetDir at ScriptedObj_ConstPool+$3E0, else data_C2E5D6. Mode != 0: data_C2E5D9
-C2:6B33 head   one time in four, else data_C2E5DC.
+C2:6B33 head   three the list for targetDir at ScriptedObj_ConstPool+$3E0, else Vampire_IdleList05. Mode != 0: Vampire_IdleList06
+C2:6B33 head   one time in four, else Vampire_IdleList07.
 C2:6B63 head Vampire_Record ChooseAttack hook: mode 0: closer than 4 tiles and not targetDir 3, the list for targetDir at
-C2:6B63 head   ScriptedObj_ConstPool+$3E8, else data_C2E5F0. Mode != 0: one of three lists at +$3EE (spawnParam
+C2:6B63 head   ScriptedObj_ConstPool+$3E8, else Vampire_AttackList09. Mode != 0: one of three lists at +$3EE (spawnParam
 C2:6B63 head   0) or one of six at +$3F4 (spawnParam non-zero). Carry clear.
 C2:6BAD head Vampire OnDeath hook: nothing.
 C2:6BAE head Action call (op $10): spawns a VampireShot (flags $A901) $20 above self (mapY - $20) with the speed for
@@ -441,15 +441,15 @@ C2:6DAE head   below 3, so it never reaches 3); draws at its map y; the carry of
 C2:6DAE head   (set = free).
 C2:6DE7 head DarkLich_Record Init hook: spawns the DarkLichPart record (flags $2909, its params = self; allocation
 C2:6DE7 head   failure is not checked). X is then left on the new part, so the following mode clear hits the part.
-C2:6DFB head DarkLich_Record ChooseIdleList hook. Mode bit 0 clear: one time in five data_C2E85C, else targets the
+C2:6DFB head DarkLich_Record ChooseIdleList hook. Mode bit 0 clear: one time in five DarkLich_IdleList08, else targets the
 C2:6DFB head   nearest character and takes the list for its 4-way direction at ScriptedObj_ConstPool+$461 (closer
 C2:6DFB head   than 8 tiles) or +$469. Bit 0 set: targets the nearest character; bit 15 clear: one time in five
-C2:6DFB head   data_C2E860, else the entry for targetDir at +$479 (an entry of 0 means one of two at +$471); bit 15
+C2:6DFB head   DarkLich_IdleList09, else the entry for targetDir at +$479 (an entry of 0 means one of two at +$471); bit 15
 C2:6DFB head   set: the entry at +$481 (0 means one of two at +$475).
 C2:6E82 head DarkLich_Record ChooseAttack hook. Mode bit 0 clear: toggles bit 15 and takes one of seven lists at
 C2:6E82 head   ScriptedObj_ConstPool+$489 (bit 15 now clear) or one of nine at +$497 (now set). Bit 0 set:
-C2:6E82 head   data_C2E894 while bit 15 is clear, else carry set (no attack).
-C2:6EBA head DarkLich_Record ChooseHitList hook: DarkLich_HitList (mode bit 0 clear) or data_C2E84C (set).
+C2:6E82 head   DarkLich_AttackList17 while bit 15 is clear, else carry set (no attack).
+C2:6EBA head DarkLich_Record ChooseHitList hook: DarkLich_HitList (mode bit 0 clear) or DarkLich_HitListMode1 (set).
 C2:6ECA head Dark Lich OnDeath hook: nothing.
 C2:6ECB head Action step (op $03): BG2 off the main screen and on the sub screen, colour math on BG1 (TM / TS / CGADSUB
 C2:6ECB head   from their shadows with bit 1 cleared / set, bit 0 set): the Dark Lich's see-through phase.
@@ -485,18 +485,18 @@ C2:70AF head 4 palette ids for row 13 during the death animation.
 C2:70B3 head MechRider_Record Init hook: z $20; for spawnParam 2 clears BossObject::extraStates (no extra death states).
 C2:70C5 head MechRider_Record ChooseIdleList hook: targets the character in the nearest row (MechRider_TargetNearestRow);
 C2:70C5 head   by side (target x left / right of self) and whether the target is 0-$1F above self in y:
-C2:70C5 head   data_C2EB6F / data_C2EB73 (left) or data_C2EB6D / data_C2EB71 (right).
+C2:70C5 head   MechRider_IdleList02 / MechRider_IdleList04 (left) or MechRider_IdleList01 / MechRider_IdleList03 (right).
 C2:7110 head MechRider_Record ChooseAttack hook: targets the nearest row, Y = target actor (also in setupScratch), then
 C2:7110 head   by spawnParam (MechRider_AttackRoutines).
 C2:7127 head Word table: attack routines for the first, second and third Mech Rider fight.
 C2:712D head Attack for spawnParam 0: target 0-$1F above: list at ScriptedObj_ConstPool+$4F9 (target to the right) or
-C2:712D head   +$4FB; else, when self's Actor::buffs low byte is 0, data_C2EB99, otherwise +$4FD / +$4FF by side.
+C2:712D head   +$4FB; else, when self's Actor::buffs low byte is 0, MechRider_AttackList10, otherwise +$4FD / +$4FF by side.
 C2:712D head   In: Y = target actor. Carry clear.
 C2:7172 head Attack for spawnParam 1: target 0-$1F above: one of three lists by side (ScriptedObj_ConstPool+$501 target
-C2:7172 head   to the right, +$507 left); else, when self's Actor::buffs low byte is 0, data_C2EB99; otherwise by side
+C2:7172 head   to the right, +$507 left); else, when self's Actor::buffs low byte is 0, MechRider_AttackList10; otherwise by side
 C2:7172 head   +$50D / +$511, choosing between two only at damage level >= 2. In: Y = target actor. Carry clear.
 C2:71F3 head Attack for spawnParam 2: target 0-$1F above: one of two by side (ScriptedObj_ConstPool+$515 right / +$519
-C2:71F3 head   left); else without self's combatFlags bit 6 data_C2EB9B; when self's buffs low byte is 0 data_C2EB99;
+C2:71F3 head   left); else without self's combatFlags bit 6 MechRider_AttackList11; when self's buffs low byte is 0 MechRider_AttackList10;
 C2:71F3 head   otherwise by side and damage level (< 2 / >= 2): right +$51D / +$51F, left +$521 / +$523.
 C2:71F3 head   In: Y = target actor. Carry clear.
 C2:7272 head Mech Rider OnDeath hook: nothing.
@@ -542,7 +542,7 @@ C2:7605 head   and when that is opposite to the current direction turns by one q
 C2:7605 head   for the new targetDir at +$567 (carry clear on this path only).
 C2:7661 head GreatViper_Record ChooseAttack hook: targets the nearest character, targetDir = its quadrant. spawnParam 0:
 C2:7661 head   closer than 3 tiles the list for targetDir at ScriptedObj_ConstPool+$585; 6 tiles or more one time in
-C2:7661 head   eight data_C2ED63; else the one at +$577. spawnParam non-zero: closer than 3 tiles the one at +$58D,
+C2:7661 head   eight GreatViper_AttackList16; else the one at +$577. spawnParam non-zero: closer than 3 tiles the one at +$58D,
 C2:7661 head   else one of three at +$57F. Carry clear.
 C2:76D1 head Great Viper ChooseHitList hook: GreatViper_HitLists[targetDir].
 C2:76DB head 4 words: action-list addresses (bank DC) of the hit list per quadrant.

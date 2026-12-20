@@ -6,10 +6,10 @@
 
 .segment "BANK_D5"
 
-.export Gfx_ObjTiles_Type2E, Gfx_ObjTiles_Type3F
+.export Gfx_ObjTiles_ShadowX1, Gfx_ObjTiles_ShadowX2
 
-Gfx_ObjTiles_Type2E:
+Gfx_ObjTiles_ShadowX1:
     .incbin "assets/gfx/sprites/D50000.bin"
 
-Gfx_ObjTiles_Type3F:
+Gfx_ObjTiles_ShadowX2:
     .incbin "assets/gfx/sprites/D58000.bin"

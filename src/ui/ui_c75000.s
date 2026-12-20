@@ -2366,19 +2366,19 @@ Menu_LoadCharacterSprites:
     sep #$20
     .a8
     .i16
-    ldx #.loword(Gfx_ObjTiles_Type2E)
+    ldx #.loword(Gfx_ObjTiles_ShadowX1)
     stx a:.loword(uiDmaSource)
     ldx #$0100
     stx a:.loword(uiDmaSize)
-    lda #^Gfx_ObjTiles_Type2E
+    lda #^Gfx_ObjTiles_ShadowX1
     jsl Menu_DmaVramFar
-    ldx #.loword(Gfx_ObjTiles_Type3F)
+    ldx #.loword(Gfx_ObjTiles_ShadowX2)
     stx a:.loword(uiDmaSource)
-    lda #^Gfx_ObjTiles_Type3F
+    lda #^Gfx_ObjTiles_ShadowX2
     jsl Menu_DmaVramFar
-    ldx #.loword(Gfx_ObjTiles_Type20)
+    ldx #.loword(Gfx_ObjTiles_ShadowX3)
     stx a:.loword(uiDmaSource)
-    lda #^Gfx_ObjTiles_Type20
+    lda #^Gfx_ObjTiles_ShadowX3
     jsl Menu_DmaVramFar
     lda a:.loword(menuState)
     cmp #MENU_STATE_STATUS

@@ -1240,16 +1240,16 @@ Shop_PlayPaidSound:
 Shop_PlayPaidSoundDone:
     rts
 
-; Not enough gold: message data_D9FE2D through Shop_RefuseWithMessage.
+; Not enough gold: message ShopMsg_NoGold through Shop_RefuseWithMessage.
 Shop_RefuseNoGold:
     .i16
-    ldx #.loword(data_D9FE2D)
+    ldx #.loword(ShopMsg_NoGold)
     bra Shop_RefuseWithMessage
 
-; No room: message data_D9FE49 through Shop_RefuseWithMessage.
+; No room: message ShopMsg_NoRoom through Shop_RefuseWithMessage.
 Shop_RefuseNoRoom:
     .i16
-    ldx #.loword(data_D9FE49)
+    ldx #.loword(ShopMsg_NoRoom)
     bra Shop_RefuseWithMessage
 
 ; Sell: asks for confirmation, prices the selected inventory entry (Shop_GetPrice of the
@@ -1305,7 +1305,7 @@ Shop_Sell:
     stz a:ringRunning
     rts
 @notInterested:
-    ldx #.loword(data_D9FE65)
+    ldx #.loword(ShopMsg_Sell)
 
 ; Refuse sound, then falls into Shop_ShowMessageNear (message X).
 Shop_RefuseWithMessage:
@@ -1315,24 +1315,24 @@ Shop_RefuseWithMessage:
 Shop_ShowMessageNear:
     jmp Shop_ShowMessage
 
-; Forge, not enough gold: message data_D9FE96 through Shop_RefuseWithMessage.
+; Forge, not enough gold: message ShopMsg_ForgeNoGold through Shop_RefuseWithMessage.
 Shop_RefuseForgeNoGold:
     .i16
-    ldx #.loword(data_D9FE96)
+    ldx #.loword(ShopMsg_ForgeNoGold)
     bra Shop_RefuseWithMessage
 
-; Forge, more orbs needed: message data_D9FEB5 through Shop_RefuseWithMessage.
+; Forge, more orbs needed: message ShopMsg_ForgeNoOrb through Shop_RefuseWithMessage.
 Shop_RefuseForgeNoOrb:
     rep #$30
     .a16
     .i16
-    ldx #.loword(data_D9FEB5)
+    ldx #.loword(ShopMsg_ForgeNoOrb)
     bra Shop_RefuseWithMessage
 
-; Forge, weapon at its best: message data_D9FED1 through Shop_RefuseWithMessage.
+; Forge, weapon at its best: message ShopMsg_ForgeMaxed through Shop_RefuseWithMessage.
 Shop_RefuseForgeMaxed:
     .i16
-    ldx #.loword(data_D9FED1)
+    ldx #.loword(ShopMsg_ForgeMaxed)
     bra Shop_RefuseWithMessage
 
 ; Forge: the weapon under the cursor (Shop_GetForgeWeapon) must be below level 8 in
@@ -1422,7 +1422,7 @@ Shop_Forge:
     tsb a:ringResultFlags
     rep #$30
     .a16
-    ldx #.loword(data_D9FE7E)
+    ldx #.loword(ShopMsg_Forge)
     jsr Shop_ShowMessage
     jsl RingMenu_GetSelectedIndex
     sep #$20
@@ -1766,7 +1766,7 @@ Shop_AskConfirm:
     rep #$30
     .a16
     .i16
-    ldx #.loword(data_D9FEEC)
+    ldx #.loword(ShopMsg_Confirm)
     jsr Shop_ShowMessageNear
     sep #$20
     .a8

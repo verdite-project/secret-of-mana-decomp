@@ -339,26 +339,26 @@ C1:7DDA data   SetupAnim_Script376                      # anim_376
 C1:7DDF data   SetupAnim_Script377                      # anim_377
 C1:7DE4 data   SetupAnim_Script378                      # anim_378
 C1:7DE8 data   SetupAnim_Script379                      # anim_379
-C2:D09A data   Mantis_StartList                         # obj0_list_D09A
-C2:D09C data   Mantis_HitList                           # obj0_list_D09C
-C2:D09E data                                            # obj0_list_D09E
-C2:D0A0 data                                            # obj0_list_D0A0
-C2:D0A2 data                                            # obj0_list_D0A2
-C2:D0A4 data                                            # obj0_list_D0A4
-C2:D0A6 data                                            # obj0_list_D0A6
-C2:D0AA data                                            # obj0_list_D0AA
-C2:D0AC data                                            # obj0_list_D0AC
-C2:D0B0 data                                            # obj0_list_D0B0
-C2:D0B4 data                                            # obj0_list_D0B4
-C2:D0B6 data                                            # obj0_list_D0B6
-C2:D0B8 data                                            # obj0_list_D0B8
-C2:D0BA data                                            # obj0_list_D0BA
-C2:D0BD data                                            # obj0_list_D0BD
-C2:D0BF data                                            # obj0_list_D0BF
-C2:D0C1 data                                            # obj0_list_D0C1
-C2:D0C3 data                                            # obj0_list_D0C3
-C2:D0C5 data                                            # obj0_list_D0C5
-C2:D0C7 data                                            # obj0_list_D0C7
+C2:D09A data   Mantis_StartList                         # Mantis_StartList
+C2:D09C data   Mantis_HitList                           # Mantis_HitList
+C2:D09E data   Mantis_IdleList01                        # Mantis_IdleList01
+C2:D0A0 data   Mantis_IdleList02                        # Mantis_IdleList02
+C2:D0A2 data   Mantis_IdleList03                        # Mantis_IdleList03
+C2:D0A4 data   Mantis_IdleList04                        # Mantis_IdleList04
+C2:D0A6 data   Mantis_IdleList05                        # Mantis_IdleList05
+C2:D0AA data   Mantis_IdleList06                        # Mantis_IdleList06
+C2:D0AC data   Mantis_IdleList07                        # Mantis_IdleList07
+C2:D0B0 data   Mantis_IdleList08                        # Mantis_IdleList08
+C2:D0B4 data   Mantis_AttackList01                      # Mantis_AttackList01
+C2:D0B6 data   Mantis_AttackList02                      # Mantis_AttackList02
+C2:D0B8 data   Mantis_AttackList03                      # Mantis_AttackList03
+C2:D0BA data   Mantis_AttackList04                      # Mantis_AttackList04
+C2:D0BD data   Mantis_AttackList05                      # Mantis_AttackList05
+C2:D0BF data   Mantis_AttackList06                      # Mantis_AttackList06
+C2:D0C1 data   Unused_Mantis_List01                     # Unused_Mantis_List01
+C2:D0C3 data   Mantis_AttackList07                      # Mantis_AttackList07
+C2:D0C5 data   Mantis_AttackList08                      # Mantis_AttackList08
+C2:D0C7 data   Mantis_AttackList09                      # Mantis_AttackList09
 C2:D0C9 table  Mantis_ActionTable                       # obj0_actions
 C2:D109 data   Mantis_Action00                          # obj0_act_00
 C2:D111 data   Mantis_Action01                          # obj0_act_01
@@ -379,7 +379,7 @@ C2:D17F data   Mantis_Action0F                          # obj0_act_0F
 C2:D18D data   Mantis_Action10                          # obj0_act_10
 C2:D197 data   Mantis_Action11                          # obj0_act_11
 C2:D1AA data   Mantis_Action12                          # obj0_act_12
-C2:D1BA data                                            # act_D1BA
+C2:D1BA data   Mantis_ActionTail0C                      # Mantis_ActionTail0C
 C2:D1CB data   Mantis_Action13                          # obj0_act_13
 C2:D1D9 data   Mantis_Action14                          # obj0_act_14
 C2:D1E7 data   Mantis_Action15                          # obj0_act_15
@@ -387,45 +387,45 @@ C2:D1F5 data   Mantis_Action16                          # obj0_act_16
 C2:D1FF data   Mantis_Action17                          # obj0_act_17
 C2:D209 data   Mantis_Action18                          # obj0_act_18
 C2:D20A data   Kilroy_Record                            # obj2_record
-C2:D224 data   Kilroy_StartList                         # obj2_list_D224
-C2:D226 data   Kilroy_HitList                           # obj2_list_D226
-C2:D228 data                                            # obj2_list_D228
-C2:D22A data                                            # obj2_list_D22A
-C2:D22C data                                            # obj2_list_D22C
-C2:D22E data                                            # obj2_list_D22E
-C2:D230 data                                            # obj2_list_D230
-C2:D232 data                                            # obj2_list_D232
-C2:D234 data                                            # obj2_list_D234
-C2:D236 data                                            # obj2_list_D236
-C2:D238 data                                            # obj2_list_D238
-C2:D23A data                                            # obj2_list_D23A
-C2:D23C data                                            # obj2_list_D23C
-C2:D23E data                                            # obj2_list_D23E
-C2:D240 data                                            # obj2_list_D240
-C2:D242 data                                            # obj2_list_D242
-C2:D244 data                                            # obj2_list_D244
-C2:D246 data                                            # obj2_list_D246
-C2:D248 data                                            # obj2_list_D248
-C2:D24A data                                            # obj2_list_D24A
-C2:D24C data                                            # obj2_list_D24C
-C2:D24E data                                            # obj2_list_D24E
-C2:D250 data                                            # obj2_list_D250
-C2:D252 data                                            # obj2_list_D252
-C2:D254 data                                            # obj2_list_D254
-C2:D256 data                                            # obj2_list_D256
-C2:D258 data                                            # obj2_list_D258
-C2:D25A data                                            # obj2_list_D25A
-C2:D25C data                                            # obj2_list_D25C
-C2:D25E data                                            # obj2_list_D25E
-C2:D260 data                                            # obj2_list_D260
-C2:D262 data                                            # obj2_list_D262
-C2:D264 data                                            # obj2_list_D264
-C2:D266 data                                            # obj2_list_D266
-C2:D268 data                                            # obj2_list_D268
-C2:D26A data                                            # obj2_list_D26A
-C2:D26C data                                            # obj2_list_D26C
-C2:D26E data                                            # obj2_list_D26E
-C2:D270 data                                            # obj2_list_D270
+C2:D224 data   Kilroy_StartList                         # Kilroy_StartList
+C2:D226 data   Kilroy_HitList                           # Kilroy_HitList
+C2:D228 data   Kilroy_HitListHalfHp                     # Kilroy_HitListHalfHp
+C2:D22A data   Unused_Kilroy_List01                     # Unused_Kilroy_List01
+C2:D22C data   Unused_Kilroy_List02                     # Unused_Kilroy_List02
+C2:D22E data   Unused_Kilroy_List03                     # Unused_Kilroy_List03
+C2:D230 data   Unused_Kilroy_List04                     # Unused_Kilroy_List04
+C2:D232 data   Kilroy_IdleList01                        # Kilroy_IdleList01
+C2:D234 data   Kilroy_IdleList02                        # Kilroy_IdleList02
+C2:D236 data   Kilroy_IdleList03                        # Kilroy_IdleList03
+C2:D238 data   Kilroy_IdleList04                        # Kilroy_IdleList04
+C2:D23A data   Unused_Kilroy_List05                     # Unused_Kilroy_List05
+C2:D23C data   Unused_Kilroy_List06                     # Unused_Kilroy_List06
+C2:D23E data   Unused_Kilroy_List07                     # Unused_Kilroy_List07
+C2:D240 data   Unused_Kilroy_List08                     # Unused_Kilroy_List08
+C2:D242 data   Kilroy_IdleList05                        # Kilroy_IdleList05
+C2:D244 data   Kilroy_IdleList06                        # Kilroy_IdleList06
+C2:D246 data   Kilroy_IdleList07                        # Kilroy_IdleList07
+C2:D248 data   Kilroy_IdleList08                        # Kilroy_IdleList08
+C2:D24A data   Kilroy_AttackList01                      # Kilroy_AttackList01
+C2:D24C data   Kilroy_AttackList02                      # Kilroy_AttackList02
+C2:D24E data   Kilroy_AttackList03                      # Kilroy_AttackList03
+C2:D250 data   Kilroy_AttackList04                      # Kilroy_AttackList04
+C2:D252 data   Kilroy_AttackList05                      # Kilroy_AttackList05
+C2:D254 data   Kilroy_AttackList06                      # Kilroy_AttackList06
+C2:D256 data   Kilroy_AttackList07                      # Kilroy_AttackList07
+C2:D258 data   Kilroy_AttackList08                      # Kilroy_AttackList08
+C2:D25A data   Kilroy_AttackList09                      # Kilroy_AttackList09
+C2:D25C data   Kilroy_AttackList10                      # Kilroy_AttackList10
+C2:D25E data   Kilroy_AttackList11                      # Kilroy_AttackList11
+C2:D260 data   Kilroy_AttackList12                      # Kilroy_AttackList12
+C2:D262 data   Kilroy_AttackList13                      # Kilroy_AttackList13
+C2:D264 data   Kilroy_AttackList14                      # Kilroy_AttackList14
+C2:D266 data   Kilroy_AttackList15                      # Kilroy_AttackList15
+C2:D268 data   Kilroy_AttackList16                      # Kilroy_AttackList16
+C2:D26A data   Kilroy_AttackList17                      # Kilroy_AttackList17
+C2:D26C data   Kilroy_AttackList18                      # Kilroy_AttackList18
+C2:D26E data   Kilroy_AttackList19                      # Kilroy_AttackList19
+C2:D270 data   Kilroy_AttackList20                      # Kilroy_AttackList20
 C2:D272 table  Kilroy_ActionTable                       # obj2_actions
 C2:D2D2 data   Kilroy_Action00                          # obj2_act_00
 C2:D2D9 data   Kilroy_Action01                          # obj2_act_01
@@ -466,56 +466,56 @@ C2:D3DD data   Kilroy_Action23                          # obj2_act_23
 C2:D3E4 data   Kilroy_Action24                          # obj2_act_24
 C2:D3EE data   Kilroy_Action27                          # obj2_act_27
 C2:D3F8 data   Kilroy_Action28                          # obj2_act_28
-C2:D46B data   KettleKin_StartList                      # obj6_list_D46B
-C2:D46D data   KettleKin_HitList                        # obj6_list_D46D
-C2:D46F data                                            # obj6_list_D46F
-C2:D471 data                                            # obj6_list_D471
-C2:D473 data                                            # obj6_list_D473
-C2:D475 data                                            # obj6_list_D475
-C2:D477 data                                            # obj6_list_D477
-C2:D479 data                                            # obj6_list_D479
-C2:D47B data                                            # obj6_list_D47B
-C2:D47D data                                            # obj6_list_D47D
-C2:D47F data                                            # obj6_list_D47F
-C2:D481 data                                            # obj6_list_D481
-C2:D483 data                                            # obj6_list_D483
-C2:D485 data                                            # obj6_list_D485
-C2:D487 data                                            # obj6_list_D487
-C2:D489 data                                            # obj6_list_D489
-C2:D48B data                                            # obj6_list_D48B
-C2:D48D data                                            # obj6_list_D48D
-C2:D48F data                                            # obj6_list_D48F
-C2:D491 data                                            # obj6_list_D491
-C2:D493 data                                            # obj6_list_D493
-C2:D495 data                                            # obj6_list_D495
-C2:D497 data                                            # obj6_list_D497
-C2:D499 data                                            # obj6_list_D499
-C2:D49B data                                            # obj6_list_D49B
-C2:D49D data                                            # obj6_list_D49D
-C2:D49F data                                            # obj6_list_D49F
-C2:D4A1 data                                            # obj6_list_D4A1
-C2:D4A3 data                                            # obj6_list_D4A3
-C2:D4A5 data                                            # obj6_list_D4A5
-C2:D4A7 data                                            # obj6_list_D4A7
-C2:D4A9 data                                            # obj6_list_D4A9
-C2:D4AB data                                            # obj6_list_D4AB
-C2:D4AD data                                            # obj6_list_D4AD
-C2:D4AF data                                            # obj6_list_D4AF
-C2:D4B1 data                                            # obj6_list_D4B1
-C2:D4B3 data                                            # obj6_list_D4B3
-C2:D4B5 data                                            # obj6_list_D4B5
-C2:D4B7 data                                            # obj6_list_D4B7
-C2:D4B9 data                                            # obj6_list_D4B9
-C2:D4BB data                                            # obj6_list_D4BB
-C2:D4BD data                                            # obj6_list_D4BD
-C2:D4BF data                                            # obj6_list_D4BF
-C2:D4C1 data                                            # obj6_list_D4C1
-C2:D4C3 data                                            # obj6_list_D4C3
-C2:D4C5 data                                            # obj6_list_D4C5
-C2:D4C7 data                                            # obj6_list_D4C7
-C2:D4C9 data                                            # obj6_list_D4C9
-C2:D4CB data                                            # obj6_list_D4CB
-C2:D4CD data                                            # obj6_list_D4CD
+C2:D46B data   KettleKin_StartList                      # KettleKin_StartList
+C2:D46D data   KettleKin_HitList                        # KettleKin_HitList
+C2:D46F data   KettleKin_HitListHalfHp                  # KettleKin_HitListHalfHp
+C2:D471 data   Unused_KettleKin_List01                  # Unused_KettleKin_List01
+C2:D473 data   Unused_KettleKin_List02                  # Unused_KettleKin_List02
+C2:D475 data   Unused_KettleKin_List03                  # Unused_KettleKin_List03
+C2:D477 data   Unused_KettleKin_List04                  # Unused_KettleKin_List04
+C2:D479 data   KettleKin_IdleList01                     # KettleKin_IdleList01
+C2:D47B data   KettleKin_IdleList02                     # KettleKin_IdleList02
+C2:D47D data   KettleKin_IdleList03                     # KettleKin_IdleList03
+C2:D47F data   KettleKin_IdleList04                     # KettleKin_IdleList04
+C2:D481 data   Unused_KettleKin_List05                  # Unused_KettleKin_List05
+C2:D483 data   Unused_KettleKin_List06                  # Unused_KettleKin_List06
+C2:D485 data   Unused_KettleKin_List07                  # Unused_KettleKin_List07
+C2:D487 data   Unused_KettleKin_List08                  # Unused_KettleKin_List08
+C2:D489 data   KettleKin_IdleList05                     # KettleKin_IdleList05
+C2:D48B data   KettleKin_IdleList06                     # KettleKin_IdleList06
+C2:D48D data   KettleKin_IdleList07                     # KettleKin_IdleList07
+C2:D48F data   KettleKin_IdleList08                     # KettleKin_IdleList08
+C2:D491 data   Unused_KettleKin_List09                  # Unused_KettleKin_List09
+C2:D493 data   Unused_KettleKin_List10                  # Unused_KettleKin_List10
+C2:D495 data   Unused_KettleKin_List11                  # Unused_KettleKin_List11
+C2:D497 data   Unused_KettleKin_List12                  # Unused_KettleKin_List12
+C2:D499 data   Unused_KettleKin_List13                  # Unused_KettleKin_List13
+C2:D49B data   Unused_KettleKin_List14                  # Unused_KettleKin_List14
+C2:D49D data   Unused_KettleKin_List15                  # Unused_KettleKin_List15
+C2:D49F data   Unused_KettleKin_List16                  # Unused_KettleKin_List16
+C2:D4A1 data   KettleKin_AttackList01                   # KettleKin_AttackList01
+C2:D4A3 data   KettleKin_AttackList02                   # KettleKin_AttackList02
+C2:D4A5 data   KettleKin_AttackList03                   # KettleKin_AttackList03
+C2:D4A7 data   KettleKin_AttackList04                   # KettleKin_AttackList04
+C2:D4A9 data   Unused_KettleKin_List17                  # Unused_KettleKin_List17
+C2:D4AB data   Unused_KettleKin_List18                  # Unused_KettleKin_List18
+C2:D4AD data   Unused_KettleKin_List19                  # Unused_KettleKin_List19
+C2:D4AF data   Unused_KettleKin_List20                  # Unused_KettleKin_List20
+C2:D4B1 data   KettleKin_AttackList05                   # KettleKin_AttackList05
+C2:D4B3 data   KettleKin_AttackList06                   # KettleKin_AttackList06
+C2:D4B5 data   KettleKin_AttackList07                   # KettleKin_AttackList07
+C2:D4B7 data   Unused_KettleKin_List21                  # Unused_KettleKin_List21
+C2:D4B9 data   KettleKin_AttackList08                   # KettleKin_AttackList08
+C2:D4BB data   KettleKin_AttackList09                   # KettleKin_AttackList09
+C2:D4BD data   KettleKin_AttackList10                   # KettleKin_AttackList10
+C2:D4BF data   KettleKin_AttackList11                   # KettleKin_AttackList11
+C2:D4C1 data   Unused_KettleKin_List22                  # Unused_KettleKin_List22
+C2:D4C3 data   Unused_KettleKin_List23                  # Unused_KettleKin_List23
+C2:D4C5 data   Unused_KettleKin_List24                  # Unused_KettleKin_List24
+C2:D4C7 data   Unused_KettleKin_List25                  # Unused_KettleKin_List25
+C2:D4C9 data   KettleKin_AttackList12                   # KettleKin_AttackList12
+C2:D4CB data   KettleKin_AttackList13                   # KettleKin_AttackList13
+C2:D4CD data   KettleKin_AttackList14                   # KettleKin_AttackList14
 C2:D4CF table  KettleKin_ActionTable                    # obj6_actions
 C2:D54F data   KettleKin_Action00                       # obj6_act_00
 C2:D556 data   KettleKin_Action01                       # obj6_act_01
@@ -552,47 +552,47 @@ C2:D643 data   KettleKin_Action31                       # obj6_act_31
 C2:D64D data   KettleKin_Action32                       # obj6_act_32
 C2:D657 data   KettleKin_Action33                       # obj6_act_33
 C2:D658 data   Minotaur_Record                          # obj1_record
-C2:D672 data   Minotaur_HitList                         # obj1_list_D672
-C2:D674 data                                            # obj1_list_D674
-C2:D676 data                                            # obj1_list_D676
-C2:D678 data                                            # obj1_list_D678
-C2:D67A data                                            # obj1_list_D67A
-C2:D67C data                                            # obj1_list_D67C
-C2:D67E data                                            # obj1_list_D67E
-C2:D680 data                                            # obj1_list_D680
-C2:D682 data                                            # obj1_list_D682
-C2:D684 data                                            # obj1_list_D684
-C2:D686 data                                            # obj1_list_D686
-C2:D688 data                                            # obj1_list_D688
-C2:D68A data                                            # obj1_list_D68A
-C2:D68C data                                            # obj1_list_D68C
-C2:D68E data                                            # obj1_list_D68E
-C2:D690 data   Minotaur_StartList                       # obj1_list_D690
-C2:D693 data                                            # obj1_list_D693
-C2:D695 data                                            # obj1_list_D695
-C2:D697 data                                            # obj1_list_D697
-C2:D699 data                                            # obj1_list_D699
-C2:D69B data                                            # obj1_list_D69B
-C2:D69D data                                            # obj1_list_D69D
-C2:D69F data                                            # obj1_list_D69F
-C2:D6A1 data                                            # obj1_list_D6A1
-C2:D6A3 data                                            # obj1_list_D6A3
-C2:D6A5 data                                            # obj1_list_D6A5
-C2:D6A7 data                                            # obj1_list_D6A7
-C2:D6A9 data                                            # obj1_list_D6A9
-C2:D6AB data                                            # obj1_list_D6AB
-C2:D6AD data                                            # obj1_list_D6AD
-C2:D6AF data                                            # obj1_list_D6AF
-C2:D6B1 data                                            # obj1_list_D6B1
-C2:D6B3 data                                            # obj1_list_D6B3
-C2:D6B5 data                                            # obj1_list_D6B5
-C2:D6B7 data                                            # obj1_list_D6B7
-C2:D6BA data                                            # obj1_list_D6BA
-C2:D6BD data                                            # obj1_list_D6BD
-C2:D6C0 data                                            # obj1_list_D6C0
-C2:D6C3 data                                            # obj1_list_D6C3
-C2:D6C5 data                                            # obj1_list_D6C5
-C2:D6C8 data                                            # obj1_list_D6C8
+C2:D672 data   Minotaur_HitList                         # Minotaur_HitList
+C2:D674 data   Minotaur_IdleList01                      # Minotaur_IdleList01
+C2:D676 data   Minotaur_IdleList02                      # Minotaur_IdleList02
+C2:D678 data   Minotaur_IdleList03                      # Minotaur_IdleList03
+C2:D67A data   Minotaur_IdleList04                      # Minotaur_IdleList04
+C2:D67C data   Minotaur_IdleList05                      # Minotaur_IdleList05
+C2:D67E data   Minotaur_IdleList06                      # Minotaur_IdleList06
+C2:D680 data   Minotaur_IdleList07                      # Minotaur_IdleList07
+C2:D682 data   Minotaur_IdleList08                      # Minotaur_IdleList08
+C2:D684 data   Minotaur_IdleList09                      # Minotaur_IdleList09
+C2:D686 data   Minotaur_IdleList10                      # Minotaur_IdleList10
+C2:D688 data   Minotaur_IdleList11                      # Minotaur_IdleList11
+C2:D68A data   Minotaur_IdleList12                      # Minotaur_IdleList12
+C2:D68C data   Minotaur_AttackList01                    # Minotaur_AttackList01
+C2:D68E data   Minotaur_AttackList02                    # Minotaur_AttackList02
+C2:D690 data   Minotaur_StartList                       # Minotaur_StartList
+C2:D693 data   Minotaur_AttackList03                    # Minotaur_AttackList03
+C2:D695 data   Minotaur_AttackList04                    # Minotaur_AttackList04
+C2:D697 data   Minotaur_AttackList05                    # Minotaur_AttackList05
+C2:D699 data   Minotaur_AttackList06                    # Minotaur_AttackList06
+C2:D69B data   Minotaur_AttackList07                    # Minotaur_AttackList07
+C2:D69D data   Minotaur_AttackList08                    # Minotaur_AttackList08
+C2:D69F data   Minotaur_AttackList09                    # Minotaur_AttackList09
+C2:D6A1 data   Minotaur_AttackList10                    # Minotaur_AttackList10
+C2:D6A3 data   Minotaur_AttackList11                    # Minotaur_AttackList11
+C2:D6A5 data   Minotaur_AttackList12                    # Minotaur_AttackList12
+C2:D6A7 data   Minotaur_AttackList13                    # Minotaur_AttackList13
+C2:D6A9 data   Minotaur_AttackList14                    # Minotaur_AttackList14
+C2:D6AB data   Minotaur_AttackList15                    # Minotaur_AttackList15
+C2:D6AD data   Minotaur_AttackList16                    # Minotaur_AttackList16
+C2:D6AF data   Minotaur_AttackList17                    # Minotaur_AttackList17
+C2:D6B1 data   Minotaur_AttackList18                    # Minotaur_AttackList18
+C2:D6B3 data   Minotaur_AttackList19                    # Minotaur_AttackList19
+C2:D6B5 data   Minotaur_AttackList20                    # Minotaur_AttackList20
+C2:D6B7 data   Minotaur_AttackList21                    # Minotaur_AttackList21
+C2:D6BA data   Minotaur_AttackList22                    # Minotaur_AttackList22
+C2:D6BD data   Minotaur_AttackList23                    # Minotaur_AttackList23
+C2:D6C0 data   Minotaur_AttackList24                    # Minotaur_AttackList24
+C2:D6C3 data   Minotaur_AttackList25                    # Minotaur_AttackList25
+C2:D6C5 data   Minotaur_AttackList26                    # Minotaur_AttackList26
+C2:D6C8 data   Minotaur_AttackList27                    # Minotaur_AttackList27
 C2:D6CA table  Minotaur_ActionTable                     # obj1_actions
 C2:D74A data   Minotaur_Action00                        # obj1_act_00
 C2:D751 data   Minotaur_Action01                        # obj1_act_01
@@ -622,7 +622,7 @@ C2:D7FE data   Minotaur_Action1C                        # obj1_act_1C
 C2:D804 data   Minotaur_Action1D                        # obj1_act_1D
 C2:D80A data   Minotaur_Action1E                        # obj1_act_1E
 C2:D811 data   Minotaur_Action1F                        # obj1_act_1F
-C2:D815 data                                            # act_D815
+C2:D815 data   Minotaur_ActionTail1C                    # Minotaur_ActionTail1C
 C2:D81F data   Minotaur_Action20                        # obj1_act_20
 C2:D823 data   Minotaur_Action21                        # obj1_act_21
 C2:D833 data   Minotaur_Action22                        # obj1_act_22
@@ -631,7 +631,7 @@ C2:D847 data   Minotaur_Action24                        # obj1_act_24
 C2:D84C data   Minotaur_Action25                        # obj1_act_25
 C2:D85C data   Minotaur_Action26                        # obj1_act_26
 C2:D861 data   Minotaur_Action27                        # obj1_act_27
-C2:D86E data                                            # act_D86E
+C2:D86E data   Minotaur_ActionTail21                    # Minotaur_ActionTail21
 C2:D87A data   Minotaur_Action28                        # obj1_act_28
 C2:D87E data   Minotaur_Action29                        # obj1_act_29
 C2:D882 data   Minotaur_Action2A                        # obj1_act_2A
@@ -649,29 +649,29 @@ C2:D8C9 data   Minotaur_Action35                        # obj1_act_35
 C2:D8D0 data   Minotaur_Action36                        # obj1_act_36
 C2:D8D7 data   Minotaur_Action37                        # obj1_act_37
 C2:D8D8 data   Aegagropilon_Record                      # obj14_record
-C2:D8F2 data   Aegagropilon_StartList                   # obj14_list_D8F2
-C2:D8F4 data   Aegagropilon_HitList                     # obj14_list_D8F4
-C2:D8F6 data                                            # obj14_list_D8F6
-C2:D8F8 data                                            # obj14_list_D8F8
-C2:D8FA data                                            # obj14_list_D8FA
-C2:D8FC data                                            # obj14_list_D8FC
-C2:D8FE data                                            # obj14_list_D8FE
-C2:D900 data                                            # obj14_list_D900
-C2:D902 data                                            # obj14_list_D902
-C2:D904 data                                            # obj14_list_D904
-C2:D906 data                                            # obj14_list_D906
-C2:D908 data                                            # obj14_list_D908
-C2:D90D data                                            # obj14_list_D90D
-C2:D90F data                                            # obj14_list_D90F
-C2:D911 data                                            # obj14_list_D911
-C2:D916 data                                            # obj14_list_D916
+C2:D8F2 data   Aegagropilon_StartList                   # Aegagropilon_StartList
+C2:D8F4 data   Aegagropilon_HitList                     # Aegagropilon_HitList
+C2:D8F6 data   Aegagropilon_WalkList01                  # Aegagropilon_WalkList01
+C2:D8F8 data   Aegagropilon_WalkList02                  # Aegagropilon_WalkList02
+C2:D8FA data   Aegagropilon_WalkList03                  # Aegagropilon_WalkList03
+C2:D8FC data   Aegagropilon_WalkList04                  # Aegagropilon_WalkList04
+C2:D8FE data   Aegagropilon_WalkList05                  # Aegagropilon_WalkList05
+C2:D900 data   Aegagropilon_IdleList01                  # Aegagropilon_IdleList01
+C2:D902 data   Aegagropilon_IdleList02                  # Aegagropilon_IdleList02
+C2:D904 data   Aegagropilon_WalkList06                  # Aegagropilon_WalkList06
+C2:D906 data   Aegagropilon_AttackList01                # Aegagropilon_AttackList01
+C2:D908 data   Aegagropilon_AttackList02                # Aegagropilon_AttackList02
+C2:D90D data   Aegagropilon_WalkList07                  # Aegagropilon_WalkList07
+C2:D90F data   Aegagropilon_WalkList08                  # Aegagropilon_WalkList08
+C2:D911 data   Aegagropilon_AttackList03                # Aegagropilon_AttackList03
+C2:D916 data   Aegagropilon_AttackList04                # Aegagropilon_AttackList04
 C2:D91A table  Aegagropilon_ActionTable                 # obj14_actions
 C2:D97A data   Aegagropilon_Action00                    # obj14_act_00
 C2:D981 data   Aegagropilon_Action04                    # obj14_act_04
 C2:D988 data   Aegagropilon_Action05                    # obj14_act_05
 C2:D98E data   Aegagropilon_Action06                    # obj14_act_06
 C2:D994 data   Aegagropilon_Action07                    # obj14_act_07
-C2:D997 data                                            # act_D997
+C2:D997 data   Aegagropilon_ActionTail05                # Aegagropilon_ActionTail05
 C2:D99E data   Aegagropilon_Action08                    # obj14_act_08
 C2:D9A5 data   Aegagropilon_Action09                    # obj14_act_09
 C2:D9B1 data   Aegagropilon_Action0A                    # obj14_act_0A
@@ -692,27 +692,27 @@ C2:DAAB data   Aegagropilon_Action18                    # obj14_act_18
 C2:DAB4 data   Aegagropilon_Action19                    # obj14_act_19
 C2:DAD2 table  Aegagropilon_WalkLists                   # list_table_DAD2
 C2:DAEA data   SpikeyTiger_Record                       # obj12_record
-C2:DB04 data   SpikeyTiger_StartList                    # obj12_list_DB04
-C2:DB08 data                                            # obj12_list_DB08
-C2:DB0A data                                            # obj12_list_DB0A
-C2:DB0C data                                            # obj12_list_DB0C
-C2:DB0E data                                            # obj12_list_DB0E
-C2:DB10 data                                            # obj12_list_DB10
-C2:DB12 data                                            # obj12_list_DB12
-C2:DB14 data                                            # obj12_list_DB14
-C2:DB16 data                                            # obj12_list_DB16
-C2:DB19 data                                            # obj12_list_DB19
-C2:DB1C data                                            # obj12_list_DB1C
-C2:DB22 data                                            # obj12_list_DB22
-C2:DB26 data                                            # obj12_list_DB26
-C2:DB29 data                                            # obj12_list_DB29
-C2:DB2E data                                            # obj12_list_DB2E
-C2:DB33 data                                            # obj12_list_DB33
-C2:DB38 data                                            # obj12_list_DB38
-C2:DB3B data                                            # obj12_list_DB3B
-C2:DB3E data                                            # obj12_list_DB3E
-C2:DB43 data                                            # obj12_list_DB43
-C2:DB48 data                                            # obj12_list_DB48
+C2:DB04 data   SpikeyTiger_StartList                    # SpikeyTiger_StartList
+C2:DB08 data   SpikeyTiger_HitList                      # SpikeyTiger_HitList
+C2:DB0A data   SpikeyTiger_IdleList01                   # SpikeyTiger_IdleList01
+C2:DB0C data   SpikeyTiger_IdleList02                   # SpikeyTiger_IdleList02
+C2:DB0E data   SpikeyTiger_IdleList03                   # SpikeyTiger_IdleList03
+C2:DB10 data   SpikeyTiger_IdleList04                   # SpikeyTiger_IdleList04
+C2:DB12 data   SpikeyTiger_AttackList01                 # SpikeyTiger_AttackList01
+C2:DB14 data   SpikeyTiger_AttackList02                 # SpikeyTiger_AttackList02
+C2:DB16 data   SpikeyTiger_AttackList03                 # SpikeyTiger_AttackList03
+C2:DB19 data   SpikeyTiger_AttackList04                 # SpikeyTiger_AttackList04
+C2:DB1C data   SpikeyTiger_AttackList05                 # SpikeyTiger_AttackList05
+C2:DB22 data   SpikeyTiger_AttackList06                 # SpikeyTiger_AttackList06
+C2:DB26 data   SpikeyTiger_AttackList07                 # SpikeyTiger_AttackList07
+C2:DB29 data   SpikeyTiger_AttackList08                 # SpikeyTiger_AttackList08
+C2:DB2E data   SpikeyTiger_AttackList09                 # SpikeyTiger_AttackList09
+C2:DB33 data   SpikeyTiger_AttackList10                 # SpikeyTiger_AttackList10
+C2:DB38 data   SpikeyTiger_AttackList11                 # SpikeyTiger_AttackList11
+C2:DB3B data   SpikeyTiger_AttackList12                 # SpikeyTiger_AttackList12
+C2:DB3E data   SpikeyTiger_AttackList13                 # SpikeyTiger_AttackList13
+C2:DB43 data   SpikeyTiger_AttackList14                 # SpikeyTiger_AttackList14
+C2:DB48 data   SpikeyTiger_AttackList15                 # SpikeyTiger_AttackList15
 C2:DB4D table  SpikeyTiger_ActionTable                  # obj12_actions
 C2:DBAD data   SpikeyTiger_Action00                     # obj12_act_00
 C2:DBB5 data   SpikeyTiger_Action01                     # obj12_act_01
@@ -747,32 +747,32 @@ C2:DD21 data   SpikeyTiger_Action1D                     # obj12_act_1D
 C2:DD34 data   SpikeyTiger_Action1E                     # obj12_act_1E
 C2:DD35 data   BitingLizard_Record                      # obj5_record
 C2:DD4F table  BitingLizard_ExtraStates                 # obj5_extra_states
-C2:DD57 data   BitingLizard_StartList                   # obj5_list_DD57
-C2:DD5A data   BitingLizard_HitList                     # obj5_list_DD5A
-C2:DD5C data                                            # obj5_list_DD5C
-C2:DD5E data                                            # obj5_list_DD5E
-C2:DD60 data                                            # obj5_list_DD60
-C2:DD63 data                                            # obj5_list_DD63
-C2:DD67 data                                            # obj5_list_DD67
-C2:DD69 data                                            # obj5_list_DD69
-C2:DD6B data                                            # obj5_list_DD6B
-C2:DD6D data                                            # obj5_list_DD6D
-C2:DD6F data                                            # obj5_list_DD6F
-C2:DD71 data                                            # obj5_list_DD71
-C2:DD73 data                                            # obj5_list_DD73
-C2:DD75 data                                            # obj5_list_DD75
-C2:DD77 data                                            # obj5_list_DD77
-C2:DD7A data                                            # obj5_list_DD7A
-C2:DD7C data                                            # obj5_list_DD7C
-C2:DD7E data                                            # obj5_list_DD7E
-C2:DD80 data                                            # obj5_list_DD80
-C2:DD82 data                                            # obj5_list_DD82
-C2:DD84 data                                            # obj5_list_DD84
-C2:DD86 data                                            # obj5_list_DD86
-C2:DD89 data                                            # obj5_list_DD89
-C2:DD8C data                                            # obj5_list_DD8C
-C2:DD8F data                                            # obj5_list_DD8F
-C2:DD92 data                                            # obj5_list_DD92
+C2:DD57 data   BitingLizard_StartList                   # BitingLizard_StartList
+C2:DD5A data   BitingLizard_HitList                     # BitingLizard_HitList
+C2:DD5C data   BitingLizard_HitListMode1                # BitingLizard_HitListMode1
+C2:DD5E data   BitingLizard_HitListMode2                # BitingLizard_HitListMode2
+C2:DD60 data   BitingLizard_IdleList01                  # BitingLizard_IdleList01
+C2:DD63 data   BitingLizard_IdleList02                  # BitingLizard_IdleList02
+C2:DD67 data   BitingLizard_IdleList03                  # BitingLizard_IdleList03
+C2:DD69 data   BitingLizard_IdleList04                  # BitingLizard_IdleList04
+C2:DD6B data   BitingLizard_IdleList05                  # BitingLizard_IdleList05
+C2:DD6D data   BitingLizard_IdleList06                  # BitingLizard_IdleList06
+C2:DD6F data   BitingLizard_IdleList07                  # BitingLizard_IdleList07
+C2:DD71 data   BitingLizard_IdleList08                  # BitingLizard_IdleList08
+C2:DD73 data   BitingLizard_IdleList09                  # BitingLizard_IdleList09
+C2:DD75 data   BitingLizard_IdleList10                  # BitingLizard_IdleList10
+C2:DD77 data   BitingLizard_IdleList11                  # BitingLizard_IdleList11
+C2:DD7A data   BitingLizard_AttackList01                # BitingLizard_AttackList01
+C2:DD7C data   BitingLizard_AttackList02                # BitingLizard_AttackList02
+C2:DD7E data   BitingLizard_AttackList03                # BitingLizard_AttackList03
+C2:DD80 data   BitingLizard_AttackList04                # BitingLizard_AttackList04
+C2:DD82 data   BitingLizard_AttackList05                # BitingLizard_AttackList05
+C2:DD84 data   BitingLizard_AttackList06                # BitingLizard_AttackList06
+C2:DD86 data   BitingLizard_AttackList07                # BitingLizard_AttackList07
+C2:DD89 data   BitingLizard_AttackList08                # BitingLizard_AttackList08
+C2:DD8C data   BitingLizard_AttackList09                # BitingLizard_AttackList09
+C2:DD8F data   BitingLizard_AttackList10                # BitingLizard_AttackList10
+C2:DD92 data   BitingLizard_AttackList11                # BitingLizard_AttackList11
 C2:DD94 table  BitingLizard_ActionTable                 # obj5_actions
 C2:DDF4 data   BitingLizard_Action00                    # obj5_act_00
 C2:DDFE data   BitingLizard_Action01                    # obj5_act_01
@@ -808,38 +808,38 @@ C2:DF26 data   BitingLizard_Action26                    # obj5_act_26
 C2:DF39 data   BitingLizard_Action27                    # obj5_act_27
 C2:DF4C data   BitingLizard_Action28                    # obj5_act_28
 C2:DF60 data   BitingLizard_Action29                    # obj5_act_29
-C2:DF71 data                                            # act_DF71
+C2:DF71 data   BitingLizard_ActionTail26                # BitingLizard_ActionTail26
 C2:DF82 data   BitingLizard_Action2A                    # obj5_act_2A
 C2:DF93 data   BitingLizard_Action2B                    # obj5_act_2B
 C2:DF9D data   BitingLizard_Action2C                    # obj5_act_2C
 C2:DF9E data   Gigas_Record                             # obj3_record
-C2:DFB8 data   Gigas_StartList                          # obj3_list_DFB8
-C2:DFBA data   Gigas_HitList                            # obj3_list_DFBA
-C2:DFBC data                                            # obj3_list_DFBC
-C2:DFBE data                                            # obj3_list_DFBE
-C2:DFC0 data                                            # obj3_list_DFC0
-C2:DFC2 data                                            # obj3_list_DFC2
-C2:DFC8 data                                            # obj3_list_DFC8
-C2:DFCA data                                            # obj3_list_DFCA
-C2:DFCC data                                            # obj3_list_DFCC
-C2:DFCE data                                            # obj3_list_DFCE
-C2:DFD0 data                                            # obj3_list_DFD0
-C2:DFD2 data                                            # obj3_list_DFD2
-C2:DFD4 data                                            # obj3_list_DFD4
-C2:DFD6 data                                            # obj3_list_DFD6
-C2:DFD9 data                                            # obj3_list_DFD9
-C2:DFDC data                                            # obj3_list_DFDC
-C2:DFDF data                                            # obj3_list_DFDF
-C2:DFE1 data                                            # obj3_list_DFE1
-C2:DFE3 data                                            # obj3_list_DFE3
-C2:DFE5 data                                            # obj3_list_DFE5
+C2:DFB8 data   Gigas_StartList                          # Gigas_StartList
+C2:DFBA data   Gigas_HitList                            # Gigas_HitList
+C2:DFBC data   Gigas_IdleList01                         # Gigas_IdleList01
+C2:DFBE data   Gigas_IdleList02                         # Gigas_IdleList02
+C2:DFC0 data   Gigas_IdleList03                         # Gigas_IdleList03
+C2:DFC2 data   Gigas_IdleList04                         # Gigas_IdleList04
+C2:DFC8 data   Unused_Gigas_List01                      # Unused_Gigas_List01
+C2:DFCA data   Gigas_AttackList01                       # Gigas_AttackList01
+C2:DFCC data   Gigas_AttackList02                       # Gigas_AttackList02
+C2:DFCE data   Gigas_AttackList03                       # Gigas_AttackList03
+C2:DFD0 data   Gigas_AttackList04                       # Gigas_AttackList04
+C2:DFD2 data   Gigas_AttackList05                       # Gigas_AttackList05
+C2:DFD4 data   Gigas_AttackList06                       # Gigas_AttackList06
+C2:DFD6 data   Gigas_AttackList07                       # Gigas_AttackList07
+C2:DFD9 data   Gigas_AttackList08                       # Gigas_AttackList08
+C2:DFDC data   Gigas_AttackList09                       # Gigas_AttackList09
+C2:DFDF data   Gigas_AttackList10                       # Gigas_AttackList10
+C2:DFE1 data   Gigas_AttackList11                       # Gigas_AttackList11
+C2:DFE3 data   Gigas_AttackList12                       # Gigas_AttackList12
+C2:DFE5 data   Gigas_AttackList13                       # Gigas_AttackList13
 C2:DFE7 table  Gigas_ActionTable                        # obj3_actions
 C2:E047 data   Gigas_Action14                           # obj3_act_14
 C2:E04B data   Gigas_Action00                           # obj3_act_00
-C2:E04C data                                            # act_E04C
+C2:E04C data   Gigas_ActionTail14                       # Gigas_ActionTail14
 C2:E053 data   Gigas_Action01                           # obj3_act_01
 C2:E057 data   Gigas_Action02                           # obj3_act_02
-C2:E058 data                                            # act_E058
+C2:E058 data   Gigas_ActionTail01                       # Gigas_ActionTail01
 C2:E05F data   Gigas_Action03                           # obj3_act_03
 C2:E063 data   Gigas_Action04                           # obj3_act_04
 C2:E071 data   Gigas_Action05                           # obj3_act_05
@@ -860,105 +860,105 @@ C2:E0FE data   Gigas_Action19                           # obj3_act_19
 C2:E102 data   Gigas_Action1A                           # obj3_act_1A
 C2:E108 data   Gigas_Action1B                           # obj3_act_1B
 C2:E10E data   Gigas_Action1C                           # obj3_act_1C
-C2:E111 data                                            # act_E111
+C2:E111 data   Gigas_ActionTail1A                       # Gigas_ActionTail1A
 C2:E118 data   Gigas_Action1D                           # obj3_act_1D
 C2:E11F data   Gigas_Action1E                           # obj3_act_1E
 C2:E120 data   Hexas_Record                             # obj9_record
-C2:E13A data   Hexas_StartList                          # obj9_list_E13A
-C2:E13C data   Hexas_HitList                            # obj9_list_E13C
-C2:E13E data                                            # obj9_list_E13E
-C2:E140 data                                            # obj9_list_E140
-C2:E142 data                                            # obj9_list_E142
-C2:E144 data                                            # obj9_list_E144
-C2:E146 data                                            # obj9_list_E146
-C2:E148 data                                            # obj9_list_E148
-C2:E14A data                                            # obj9_list_E14A
-C2:E14C data                                            # obj9_list_E14C
-C2:E14E data                                            # obj9_list_E14E
-C2:E150 data                                            # obj9_list_E150
-C2:E152 data                                            # obj9_list_E152
-C2:E154 data                                            # obj9_list_E154
-C2:E156 data                                            # obj9_list_E156
-C2:E158 data                                            # obj9_list_E158
-C2:E15A data                                            # obj9_list_E15A
-C2:E15C data                                            # obj9_list_E15C
-C2:E15E data                                            # obj9_list_E15E
-C2:E160 data                                            # obj9_list_E160
-C2:E162 data                                            # obj9_list_E162
-C2:E164 data                                            # obj9_list_E164
-C2:E167 data                                            # obj9_list_E167
-C2:E16A data                                            # obj9_list_E16A
-C2:E16D data                                            # obj9_list_E16D
-C2:E170 data                                            # obj9_list_E170
+C2:E13A data   Hexas_StartList                          # Hexas_StartList
+C2:E13C data   Hexas_HitList                            # Hexas_HitList
+C2:E13E data   Hexas_IdleList01                         # Hexas_IdleList01
+C2:E140 data   Hexas_IdleList02                         # Hexas_IdleList02
+C2:E142 data   Hexas_IdleList03                         # Hexas_IdleList03
+C2:E144 data   Hexas_IdleList04                         # Hexas_IdleList04
+C2:E146 data   Hexas_IdleList05                         # Hexas_IdleList05
+C2:E148 data   Hexas_AttackList01                       # Hexas_AttackList01
+C2:E14A data   Hexas_AttackList02                       # Hexas_AttackList02
+C2:E14C data   Hexas_AttackList03                       # Hexas_AttackList03
+C2:E14E data   Hexas_AttackList04                       # Hexas_AttackList04
+C2:E150 data   Hexas_AttackList05                       # Hexas_AttackList05
+C2:E152 data   Hexas_AttackList06                       # Hexas_AttackList06
+C2:E154 data   Hexas_AttackList07                       # Hexas_AttackList07
+C2:E156 data   Hexas_AttackList08                       # Hexas_AttackList08
+C2:E158 data   Hexas_AttackList09                       # Hexas_AttackList09
+C2:E15A data   Hexas_AttackList10                       # Hexas_AttackList10
+C2:E15C data   Hexas_AttackList11                       # Hexas_AttackList11
+C2:E15E data   Hexas_AttackList12                       # Hexas_AttackList12
+C2:E160 data   Hexas_AttackList13                       # Hexas_AttackList13
+C2:E162 data   Hexas_AttackList14                       # Hexas_AttackList14
+C2:E164 data   Hexas_AttackList15                       # Hexas_AttackList15
+C2:E167 data   Hexas_AttackList16                       # Hexas_AttackList16
+C2:E16A data   Hexas_AttackList17                       # Hexas_AttackList17
+C2:E16D data   Hexas_AttackList18                       # Hexas_AttackList18
+C2:E170 data   Hexas_AttackList19                       # Hexas_AttackList19
 C2:E173 table  Hexas_ActionTable                        # obj9_actions
 C2:E1D3 data   Hexas_Action00                           # obj9_act_00
 C2:E1DA data   Hexas_Action01                           # obj9_act_01
 C2:E1EA data   Hexas_Action02                           # obj9_act_02
 C2:E1FD data   Hexas_Action03                           # obj9_act_03
 C2:E20E data   Hexas_Action04                           # obj9_act_04
-C2:E21C data                                            # act_E21C
+C2:E21C data   Hexas_ActionTail01                       # Hexas_ActionTail01
 C2:E226 data   Hexas_Action05                           # obj9_act_05
 C2:E22D data   Hexas_Action06                           # obj9_act_06
 C2:E23A data   Hexas_Action07                           # obj9_act_07
 C2:E247 data   Hexas_Action08                           # obj9_act_08
 C2:E254 data   Hexas_Action09                           # obj9_act_09
 C2:E261 data   Hexas_Action0A                           # obj9_act_0A
-C2:E26B data                                            # act_E26B
+C2:E26B data   Hexas_ActionTail06                       # Hexas_ActionTail06
 C2:E272 data   Hexas_Action0B                           # obj9_act_0B
 C2:E278 data   Hexas_Action0C                           # obj9_act_0C
 C2:E27E data   Hexas_Action0D                           # obj9_act_0D
 C2:E284 data   Hexas_Action0E                           # obj9_act_0E
 C2:E28A data   Hexas_Action0F                           # obj9_act_0F
-C2:E28D data                                            # act_E28D
+C2:E28D data   Hexas_ActionTail0B                       # Hexas_ActionTail0B
 C2:E291 data   Hexas_Action10                           # obj9_act_10
 C2:E297 data   Hexas_Action11                           # obj9_act_11
 C2:E29D data   Hexas_Action12                           # obj9_act_12
 C2:E2A3 data   Hexas_Action13                           # obj9_act_13
-C2:E2A6 data                                            # act_E2A6
+C2:E2A6 data   Hexas_ActionTail10                       # Hexas_ActionTail10
 C2:E2AA data   Hexas_Action14                           # obj9_act_14
 C2:E2B0 data   Hexas_Action15                           # obj9_act_15
 C2:E2B6 data   Hexas_Action16                           # obj9_act_16
 C2:E2BC data   Hexas_Action17                           # obj9_act_17
-C2:E2BF data                                            # act_E2BF
+C2:E2BF data   Hexas_ActionTail14                       # Hexas_ActionTail14
 C2:E2C3 data   Hexas_Action18                           # obj9_act_18
 C2:E2C9 data   Hexas_Action19                           # obj9_act_19
 C2:E2CF data   Hexas_Action1A                           # obj9_act_1A
 C2:E2D5 data   Hexas_Action1B                           # obj9_act_1B
-C2:E2D8 data                                            # act_E2D8
+C2:E2D8 data   Hexas_ActionTail18                       # Hexas_ActionTail18
 C2:E2DC data   Hexas_Action1C                           # obj9_act_1C
 C2:E2EA data   Hexas_Action1D                           # obj9_act_1D
 C2:E2F4 data   Hexas_Action1E                           # obj9_act_1E
 C2:E2F5 data   SpringBeak_Record                        # obj13_record
-C2:E30F data   SpringBeak_StartList                     # obj13_list_E30F
-C2:E311 data   SpringBeak_HitList                       # obj13_list_E311
-C2:E313 data                                            # obj13_list_E313
-C2:E315 data                                            # obj13_list_E315
-C2:E317 data                                            # obj13_list_E317
-C2:E31B data                                            # obj13_list_E31B
-C2:E31F data                                            # obj13_list_E31F
-C2:E323 data                                            # obj13_list_E323
-C2:E327 data                                            # obj13_list_E327
-C2:E32B data                                            # obj13_list_E32B
-C2:E32F data                                            # obj13_list_E32F
-C2:E333 data                                            # obj13_list_E333
-C2:E337 data                                            # obj13_list_E337
-C2:E33B data                                            # obj13_list_E33B
-C2:E33F data                                            # obj13_list_E33F
-C2:E343 data                                            # obj13_list_E343
-C2:E347 data                                            # obj13_list_E347
-C2:E34B data                                            # obj13_list_E34B
-C2:E34D data                                            # obj13_list_E34D
-C2:E34F data                                            # obj13_list_E34F
-C2:E351 data                                            # obj13_list_E351
-C2:E353 data                                            # obj13_list_E353
-C2:E355 data                                            # obj13_list_E355
-C2:E357 data                                            # obj13_list_E357
-C2:E359 data                                            # obj13_list_E359
-C2:E35B data                                            # obj13_list_E35B
-C2:E35D data                                            # obj13_list_E35D
-C2:E365 data                                            # obj13_list_E365
-C2:E36D data                                            # obj13_list_E36D
-C2:E375 data                                            # obj13_list_E375
+C2:E30F data   SpringBeak_StartList                     # SpringBeak_StartList
+C2:E311 data   SpringBeak_HitList                       # SpringBeak_HitList
+C2:E313 data   SpringBeak_IdleList01                    # SpringBeak_IdleList01
+C2:E315 data   SpringBeak_IdleList02                    # SpringBeak_IdleList02
+C2:E317 data   SpringBeak_IdleList03                    # SpringBeak_IdleList03
+C2:E31B data   SpringBeak_IdleList04                    # SpringBeak_IdleList04
+C2:E31F data   SpringBeak_IdleList05                    # SpringBeak_IdleList05
+C2:E323 data   SpringBeak_IdleList06                    # SpringBeak_IdleList06
+C2:E327 data   SpringBeak_IdleList07                    # SpringBeak_IdleList07
+C2:E32B data   SpringBeak_IdleList08                    # SpringBeak_IdleList08
+C2:E32F data   SpringBeak_IdleList09                    # SpringBeak_IdleList09
+C2:E333 data   SpringBeak_IdleList10                    # SpringBeak_IdleList10
+C2:E337 data   SpringBeak_IdleList11                    # SpringBeak_IdleList11
+C2:E33B data   SpringBeak_IdleList12                    # SpringBeak_IdleList12
+C2:E33F data   SpringBeak_IdleList13                    # SpringBeak_IdleList13
+C2:E343 data   SpringBeak_IdleList14                    # SpringBeak_IdleList14
+C2:E347 data   SpringBeak_IdleList15                    # SpringBeak_IdleList15
+C2:E34B data   SpringBeak_AttackList01                  # SpringBeak_AttackList01
+C2:E34D data   SpringBeak_AttackList02                  # SpringBeak_AttackList02
+C2:E34F data   SpringBeak_AttackList03                  # SpringBeak_AttackList03
+C2:E351 data   SpringBeak_AttackList04                  # SpringBeak_AttackList04
+C2:E353 data   SpringBeak_AttackList05                  # SpringBeak_AttackList05
+C2:E355 data   SpringBeak_AttackList06                  # SpringBeak_AttackList06
+C2:E357 data   SpringBeak_AttackList07                  # SpringBeak_AttackList07
+C2:E359 data   SpringBeak_AttackList08                  # SpringBeak_AttackList08
+C2:E35B data   SpringBeak_AttackList09                  # SpringBeak_AttackList09
+C2:E35D data   SpringBeak_AttackList10                  # SpringBeak_AttackList10
+C2:E365 data   SpringBeak_AttackList11                  # SpringBeak_AttackList11
+C2:E36D data   SpringBeak_AttackList12                  # SpringBeak_AttackList12
+C2:E375 data   SpringBeak_AttackList13                  # SpringBeak_AttackList13
 C2:E37D table  SpringBeak_ActionTable                   # obj13_actions
 C2:E3DD data   SpringBeak_Action00                      # obj13_act_00
 C2:E3E8 data   SpringBeak_Action01                      # obj13_act_01
@@ -971,11 +971,11 @@ C2:E41B data   SpringBeak_Action07                      # obj13_act_07
 C2:E421 data   SpringBeak_Action08                      # obj13_act_08
 C2:E427 data   SpringBeak_Action09                      # obj13_act_09
 C2:E42D data   SpringBeak_Action0A                      # obj13_act_0A
-C2:E430 data                                            # act_E430
-C2:E43D data                                            # act_E43D
+C2:E430 data   SpringBeak_ActionTail07                  # SpringBeak_ActionTail07
+C2:E43D data   SpringBeak_ActionTail04                  # SpringBeak_ActionTail04
 C2:E447 data   SpringBeak_Action0B                      # obj13_act_0B
 C2:E451 data   SpringBeak_Action0C                      # obj13_act_0C
-C2:E458 data                                            # act_E458
+C2:E458 data   SpringBeak_ActionTail0B                  # SpringBeak_ActionTail0B
 C2:E462 data   SpringBeak_Action0D                      # obj13_act_0D
 C2:E469 data   SpringBeak_Action0E                      # obj13_act_0E
 C2:E471 data   SpringBeak_Action0F                      # obj13_act_0F
@@ -983,7 +983,7 @@ C2:E479 data   SpringBeak_Action10                      # obj13_act_10
 C2:E481 data   SpringBeak_Action11                      # obj13_act_11
 C2:E489 data   SpringBeak_Action12                      # obj13_act_12
 C2:E491 data   SpringBeak_Action13                      # obj13_act_13
-C2:E496 data                                            # act_E496
+C2:E496 data   SpringBeak_ActionTail0E                  # SpringBeak_ActionTail0E
 C2:E4A3 data   SpringBeak_Action14                      # obj13_act_14
 C2:E4B5 data   SpringBeak_Action1A                      # obj13_act_1A
 C2:E4C1 data   SpringBeak_Action1B                      # obj13_act_1B
@@ -997,39 +997,39 @@ C2:E59C data   SpringBeak_Action22                      # obj13_act_22
 C2:E5A4 data   SpringBeak_Action23                      # obj13_act_23
 C2:E5AC data   SpringBeak_Action24                      # obj13_act_24
 C2:E5AD data   Vampire_Record                           # obj4_record
-C2:E5C7 data   Vampire_StartList                        # obj4_list_E5C7
-C2:E5C8 data   Vampire_HitList                          # obj4_list_E5C8
-C2:E5CA data                                            # obj4_list_E5CA
-C2:E5CD data                                            # obj4_list_E5CD
-C2:E5D0 data                                            # obj4_list_E5D0
-C2:E5D3 data                                            # obj4_list_E5D3
-C2:E5D6 data                                            # obj4_list_E5D6
-C2:E5D9 data                                            # obj4_list_E5D9
-C2:E5DC data                                            # obj4_list_E5DC
-C2:E5DE data                                            # obj4_list_E5DE
-C2:E5E0 data                                            # obj4_list_E5E0
-C2:E5E2 data                                            # obj4_list_E5E2
-C2:E5E4 data                                            # obj4_list_E5E4
-C2:E5E6 data                                            # obj4_list_E5E6
-C2:E5E8 data                                            # obj4_list_E5E8
-C2:E5EA data                                            # obj4_list_E5EA
-C2:E5EC data                                            # obj4_list_E5EC
-C2:E5F0 data                                            # obj4_list_E5F0
-C2:E5F5 data                                            # obj4_list_E5F5
-C2:E5F7 data                                            # obj4_list_E5F7
-C2:E5F9 data                                            # obj4_list_E5F9
+C2:E5C7 data   Vampire_StartList                        # Vampire_StartList
+C2:E5C8 data   Vampire_HitList                          # Vampire_HitList
+C2:E5CA data   Vampire_IdleList01                       # Vampire_IdleList01
+C2:E5CD data   Vampire_IdleList02                       # Vampire_IdleList02
+C2:E5D0 data   Vampire_IdleList03                       # Vampire_IdleList03
+C2:E5D3 data   Vampire_IdleList04                       # Vampire_IdleList04
+C2:E5D6 data   Vampire_IdleList05                       # Vampire_IdleList05
+C2:E5D9 data   Vampire_IdleList06                       # Vampire_IdleList06
+C2:E5DC data   Vampire_IdleList07                       # Vampire_IdleList07
+C2:E5DE data   Vampire_AttackList01                     # Vampire_AttackList01
+C2:E5E0 data   Vampire_AttackList02                     # Vampire_AttackList02
+C2:E5E2 data   Vampire_AttackList03                     # Vampire_AttackList03
+C2:E5E4 data   Vampire_AttackList04                     # Vampire_AttackList04
+C2:E5E6 data   Vampire_AttackList05                     # Vampire_AttackList05
+C2:E5E8 data   Vampire_AttackList06                     # Vampire_AttackList06
+C2:E5EA data   Vampire_AttackList07                     # Vampire_AttackList07
+C2:E5EC data   Vampire_AttackList08                     # Vampire_AttackList08
+C2:E5F0 data   Vampire_AttackList09                     # Vampire_AttackList09
+C2:E5F5 data   Vampire_AttackList10                     # Vampire_AttackList10
+C2:E5F7 data   Vampire_AttackList11                     # Vampire_AttackList11
+C2:E5F9 data   Vampire_AttackList12                     # Vampire_AttackList12
 C2:E5FC table  Vampire_ActionTable                      # obj4_actions
 C2:E65C data   Vampire_Action00                         # obj4_act_00
 C2:E66F data   Vampire_Action01                         # obj4_act_01
 C2:E682 data   Vampire_Action02                         # obj4_act_02
-C2:E692 data                                            # act_E692
+C2:E692 data   Vampire_ActionTail00                     # Vampire_ActionTail00
 C2:E6A3 data   Vampire_Action03                         # obj4_act_03
 C2:E6AF data   Vampire_Action04                         # obj4_act_04
 C2:E6E0 data   Vampire_Action05                         # obj4_act_05
 C2:E703 data   Vampire_Action06                         # obj4_act_06
 C2:E70D data   Vampire_Action07                         # obj4_act_07
 C2:E711 data   Vampire_Action08                         # obj4_act_08
-C2:E712 data                                            # act_E712
+C2:E712 data   Vampire_ActionTail07                     # Vampire_ActionTail07
 C2:E719 data   Vampire_Action09                         # obj4_act_09
 C2:E71D data   Vampire_Action0A                         # obj4_act_0A
 C2:E730 data   Vampire_Action0B                         # obj4_act_0B
@@ -1054,43 +1054,43 @@ C2:E81F data   Vampire_Action1F                         # obj4_act_1F
 C2:E823 data   Vampire_Action20                         # obj4_act_20
 C2:E82D data   Vampire_Action21                         # obj4_act_21
 C2:E82E data   DarkLich_Record                          # obj8_record
-C2:E848 data   DarkLich_StartList                       # obj8_list_E848
-C2:E84A data   DarkLich_HitList                         # obj8_list_E84A
-C2:E84C data                                            # obj8_list_E84C
-C2:E84E data                                            # obj8_list_E84E
-C2:E850 data                                            # obj8_list_E850
-C2:E852 data                                            # obj8_list_E852
-C2:E854 data                                            # obj8_list_E854
-C2:E856 data                                            # obj8_list_E856
-C2:E858 data                                            # obj8_list_E858
-C2:E85A data                                            # obj8_list_E85A
-C2:E85C data                                            # obj8_list_E85C
-C2:E860 data                                            # obj8_list_E860
-C2:E864 data                                            # obj8_list_E864
-C2:E866 data                                            # obj8_list_E866
-C2:E868 data                                            # obj8_list_E868
-C2:E86A data                                            # obj8_list_E86A
-C2:E86C data                                            # obj8_list_E86C
-C2:E86E data                                            # obj8_list_E86E
-C2:E870 data                                            # obj8_list_E870
-C2:E872 data                                            # obj8_list_E872
-C2:E874 data                                            # obj8_list_E874
-C2:E876 data                                            # obj8_list_E876
-C2:E878 data                                            # obj8_list_E878
-C2:E87A data                                            # obj8_list_E87A
-C2:E87C data                                            # obj8_list_E87C
-C2:E87E data                                            # obj8_list_E87E
-C2:E880 data                                            # obj8_list_E880
-C2:E882 data                                            # obj8_list_E882
-C2:E884 data                                            # obj8_list_E884
-C2:E886 data                                            # obj8_list_E886
-C2:E888 data                                            # obj8_list_E888
-C2:E88A data                                            # obj8_list_E88A
-C2:E88C data                                            # obj8_list_E88C
-C2:E88E data                                            # obj8_list_E88E
-C2:E890 data                                            # obj8_list_E890
-C2:E892 data                                            # obj8_list_E892
-C2:E894 data                                            # obj8_list_E894
+C2:E848 data   DarkLich_StartList                       # DarkLich_StartList
+C2:E84A data   DarkLich_HitList                         # DarkLich_HitList
+C2:E84C data   DarkLich_HitListMode1                    # DarkLich_HitListMode1
+C2:E84E data   DarkLich_IdleList01                      # DarkLich_IdleList01
+C2:E850 data   DarkLich_IdleList02                      # DarkLich_IdleList02
+C2:E852 data   DarkLich_IdleList03                      # DarkLich_IdleList03
+C2:E854 data   DarkLich_IdleList04                      # DarkLich_IdleList04
+C2:E856 data   DarkLich_IdleList05                      # DarkLich_IdleList05
+C2:E858 data   DarkLich_IdleList06                      # DarkLich_IdleList06
+C2:E85A data   DarkLich_IdleList07                      # DarkLich_IdleList07
+C2:E85C data   DarkLich_IdleList08                      # DarkLich_IdleList08
+C2:E860 data   DarkLich_IdleList09                      # DarkLich_IdleList09
+C2:E864 data   DarkLich_IdleList10                      # DarkLich_IdleList10
+C2:E866 data   Unused_DarkLich_List01                   # Unused_DarkLich_List01
+C2:E868 data   DarkLich_IdleList11                      # DarkLich_IdleList11
+C2:E86A data   DarkLich_IdleList12                      # DarkLich_IdleList12
+C2:E86C data   Unused_DarkLich_List02                   # Unused_DarkLich_List02
+C2:E86E data   DarkLich_IdleList13                      # DarkLich_IdleList13
+C2:E870 data   Unused_DarkLich_List03                   # Unused_DarkLich_List03
+C2:E872 data   DarkLich_IdleList14                      # DarkLich_IdleList14
+C2:E874 data   DarkLich_AttackList01                    # DarkLich_AttackList01
+C2:E876 data   DarkLich_AttackList02                    # DarkLich_AttackList02
+C2:E878 data   DarkLich_AttackList03                    # DarkLich_AttackList03
+C2:E87A data   DarkLich_AttackList04                    # DarkLich_AttackList04
+C2:E87C data   DarkLich_AttackList05                    # DarkLich_AttackList05
+C2:E87E data   DarkLich_AttackList06                    # DarkLich_AttackList06
+C2:E880 data   DarkLich_AttackList07                    # DarkLich_AttackList07
+C2:E882 data   DarkLich_AttackList08                    # DarkLich_AttackList08
+C2:E884 data   DarkLich_AttackList09                    # DarkLich_AttackList09
+C2:E886 data   DarkLich_AttackList10                    # DarkLich_AttackList10
+C2:E888 data   DarkLich_AttackList11                    # DarkLich_AttackList11
+C2:E88A data   DarkLich_AttackList12                    # DarkLich_AttackList12
+C2:E88C data   DarkLich_AttackList13                    # DarkLich_AttackList13
+C2:E88E data   DarkLich_AttackList14                    # DarkLich_AttackList14
+C2:E890 data   DarkLich_AttackList15                    # DarkLich_AttackList15
+C2:E892 data   DarkLich_AttackList16                    # DarkLich_AttackList16
+C2:E894 data   DarkLich_AttackList17                    # DarkLich_AttackList17
 C2:E896 table  DarkLich_ActionTable                     # obj8_actions
 C2:E8F6 data   DarkLich_Action00                        # obj8_act_00
 C2:E8FD data   DarkLich_Action01                        # obj8_act_01
@@ -1135,86 +1135,86 @@ C2:EB2E data   DarkLich_Action27                        # obj8_act_27
 C2:EB48 data   DarkLich_Action28                        # obj8_act_28
 C2:EB49 data   MechRider_Record                         # obj7_record
 C2:EB63 table  MechRider_ExtraStates                    # obj7_extra_states
-C2:EB6B data   MechRider_HitList                        # obj7_list_EB6B
-C2:EB6D data                                            # obj7_list_EB6D
-C2:EB6F data                                            # obj7_list_EB6F
-C2:EB71 data                                            # obj7_list_EB71
-C2:EB73 data                                            # obj7_list_EB73
-C2:EB75 data                                            # obj7_list_EB75
-C2:EB78 data                                            # obj7_list_EB78
-C2:EB7B data   MechRider_StartList                      # obj7_list_EB7B
-C2:EB7E data                                            # obj7_list_EB7E
-C2:EB81 data                                            # obj7_list_EB81
-C2:EB88 data                                            # obj7_list_EB88
-C2:EB8F data                                            # obj7_list_EB8F
-C2:EB91 data                                            # obj7_list_EB91
-C2:EB93 data                                            # obj7_list_EB93
-C2:EB96 data                                            # obj7_list_EB96
-C2:EB99 data                                            # obj7_list_EB99
-C2:EB9B data                                            # obj7_list_EB9B
+C2:EB6B data   MechRider_HitList                        # MechRider_HitList
+C2:EB6D data   MechRider_IdleList01                     # MechRider_IdleList01
+C2:EB6F data   MechRider_IdleList02                     # MechRider_IdleList02
+C2:EB71 data   MechRider_IdleList03                     # MechRider_IdleList03
+C2:EB73 data   MechRider_IdleList04                     # MechRider_IdleList04
+C2:EB75 data   MechRider_AttackList01                   # MechRider_AttackList01
+C2:EB78 data   MechRider_AttackList02                   # MechRider_AttackList02
+C2:EB7B data   MechRider_StartList                      # MechRider_StartList
+C2:EB7E data   MechRider_AttackList03                   # MechRider_AttackList03
+C2:EB81 data   MechRider_AttackList04                   # MechRider_AttackList04
+C2:EB88 data   MechRider_AttackList05                   # MechRider_AttackList05
+C2:EB8F data   MechRider_AttackList06                   # MechRider_AttackList06
+C2:EB91 data   MechRider_AttackList07                   # MechRider_AttackList07
+C2:EB93 data   MechRider_AttackList08                   # MechRider_AttackList08
+C2:EB96 data   MechRider_AttackList09                   # MechRider_AttackList09
+C2:EB99 data   MechRider_AttackList10                   # MechRider_AttackList10
+C2:EB9B data   MechRider_AttackList11                   # MechRider_AttackList11
 C2:EB9D table  MechRider_ActionTable                    # obj7_actions
 C2:EBFD data   MechRider_Action00                       # obj7_act_00
 C2:EC01 data   MechRider_Action01                       # obj7_act_01
-C2:EC02 data                                            # act_EC02
+C2:EC02 data   MechRider_ActionTail00                   # MechRider_ActionTail00
 C2:EC09 data   MechRider_Action02                       # obj7_act_02
 C2:EC17 data   MechRider_Action03                       # obj7_act_03
-C2:EC22 data                                            # act_EC22
+C2:EC22 data   MechRider_ActionTail02                   # MechRider_ActionTail02
 C2:EC2F data   MechRider_Action04                       # obj7_act_04
 C2:EC34 data   MechRider_Action05                       # obj7_act_05
 C2:EC39 data   MechRider_Action06                       # obj7_act_06
 C2:EC42 data   MechRider_Action07                       # obj7_act_07
-C2:EC48 data                                            # act_EC48
+C2:EC48 data   MechRider_ActionTail06                   # MechRider_ActionTail06
 C2:EC55 data   MechRider_Action08                       # obj7_act_08
 C2:EC5B data   MechRider_Action09                       # obj7_act_09
-C2:EC5E data                                            # act_EC5E
+C2:EC5E data   MechRider_ActionTail08                   # MechRider_ActionTail08
 C2:EC65 data   MechRider_Action0A                       # obj7_act_0A
 C2:EC6F data   MechRider_Action0B                       # obj7_act_0B
-C2:EC7B data                                            # act_EC7B
+C2:EC7B data   MechRider_ActionTail0A                   # MechRider_ActionTail0A
 C2:EC82 data   MechRider_Action0C                       # obj7_act_0C
 C2:EC89 data   MechRider_Action0E                       # obj7_act_0E
 C2:EC8D data   MechRider_Action0F                       # obj7_act_0F
-C2:EC8E data                                            # act_EC8E
+C2:EC8E data   MechRider_ActionTail0E                   # MechRider_ActionTail0E
 C2:EC95 data   MechRider_Action10                       # obj7_act_10
 C2:EC9C data   MechRider_Action12                       # obj7_act_12
 C2:ECA3 data   MechRider_Action13                       # obj7_act_13
 C2:ECB1 data   MechRider_Action14                       # obj7_act_14
-C2:ECBC data                                            # act_ECBC
+C2:ECBC data   MechRider_ActionTail13                   # MechRider_ActionTail13
 C2:ECCC data   MechRider_Action15                       # obj7_act_15
 C2:ECDA data   MechRider_Action16                       # obj7_act_16
-C2:ECE5 data                                            # act_ECE5
+C2:ECE5 data   MechRider_ActionTail15                   # MechRider_ActionTail15
 C2:ECF5 data   MechRider_Action17                       # obj7_act_17
 C2:ECFC data   MechRider_Action18                       # obj7_act_18
 C2:ECFD data   GreatViper_Record                        # obj10_record
 C2:ED17 table  GreatViper_ExtraStates                   # obj10_extra_states
-C2:ED23 data   GreatViper_StartList                     # obj10_list_ED23
-C2:ED25 data   GreatViper_HitList                       # obj10_list_ED25
-C2:ED27 data                                            # obj10_list_ED27
-C2:ED29 data                                            # obj10_list_ED29
-C2:ED2B data                                            # obj10_list_ED2B
-C2:ED2D data                                            # obj10_list_ED2D
-C2:ED2F data                                            # obj10_list_ED2F
-C2:ED31 data                                            # obj10_list_ED31
-C2:ED33 data                                            # obj10_list_ED33
-C2:ED35 data                                            # obj10_list_ED35
-C2:ED37 data                                            # obj10_list_ED37
-C2:ED39 data                                            # obj10_list_ED39
-C2:ED3B data                                            # obj10_list_ED3B
-C2:ED3D data                                            # obj10_list_ED3D
-C2:ED3F data                                            # obj10_list_ED3F
-C2:ED41 data                                            # obj10_list_ED41
-C2:ED43 data                                            # obj10_list_ED43
-C2:ED45 data                                            # obj10_list_ED45
-C2:ED47 data                                            # obj10_list_ED47
-C2:ED49 data                                            # obj10_list_ED49
-C2:ED4B data                                            # obj10_list_ED4B
-C2:ED4E data                                            # obj10_list_ED4E
-C2:ED51 data                                            # obj10_list_ED51
-C2:ED54 data                                            # obj10_list_ED54
-C2:ED57 data                                            # obj10_list_ED57
-C2:ED5A data                                            # obj10_list_ED5A
-C2:ED5D data                                            # obj10_list_ED5D
-C2:ED60 data                                            # obj10_list_ED60
-C2:ED63 data                                            # obj10_list_ED63
+C2:ED23 data   GreatViper_StartList                     # GreatViper_StartList
+C2:ED25 data   GreatViper_HitList                       # GreatViper_HitList
+C2:ED27 data   GreatViper_HitListDir1                   # GreatViper_HitListDir1
+C2:ED29 data   GreatViper_HitListDir3                   # GreatViper_HitListDir3
+C2:ED2B data   GreatViper_HitListDir2                   # GreatViper_HitListDir2
+C2:ED2D data   GreatViper_IdleList01                    # GreatViper_IdleList01
+C2:ED2F data   GreatViper_IdleList02                    # GreatViper_IdleList02
+C2:ED31 data   GreatViper_IdleList03                    # GreatViper_IdleList03
+C2:ED33 data   GreatViper_IdleList04                    # GreatViper_IdleList04
+C2:ED35 data   GreatViper_IdleList05                    # GreatViper_IdleList05
+C2:ED37 data   GreatViper_IdleList06                    # GreatViper_IdleList06
+C2:ED39 data   GreatViper_IdleList07                    # GreatViper_IdleList07
+C2:ED3B data   GreatViper_IdleList08                    # GreatViper_IdleList08
+C2:ED3D data   GreatViper_AttackList01                  # GreatViper_AttackList01
+C2:ED3F data   GreatViper_AttackList02                  # GreatViper_AttackList02
+C2:ED41 data   GreatViper_AttackList03                  # GreatViper_AttackList03
+C2:ED43 data   GreatViper_AttackList04                  # GreatViper_AttackList04
+C2:ED45 data   GreatViper_AttackList05                  # GreatViper_AttackList05
+C2:ED47 data   GreatViper_AttackList06                  # GreatViper_AttackList06
+C2:ED49 data   GreatViper_AttackList07                  # GreatViper_AttackList07
+C2:ED4B data   GreatViper_AttackList08                  # GreatViper_AttackList08
+C2:ED4E data   GreatViper_AttackList09                  # GreatViper_AttackList09
+C2:ED51 data   GreatViper_AttackList10                  # GreatViper_AttackList10
+C2:ED54 data   GreatViper_AttackList11                  # GreatViper_AttackList11
+C2:ED57 data   GreatViper_AttackList12                  # GreatViper_AttackList12
+C2:ED5A data   GreatViper_AttackList13                  # GreatViper_AttackList13
+C2:ED5D data   GreatViper_AttackList14                  # GreatViper_AttackList14
+C2:ED60 data   GreatViper_AttackList15                  # GreatViper_AttackList15
+C2:ED63 data   GreatViper_AttackList16                  # GreatViper_AttackList16
 C2:ED65 table  GreatViper_ActionTable                   # obj10_actions
 C2:EDC5 data   GreatViper_Action00                      # obj10_act_00
 C2:EDE5 data   GreatViper_Action01                      # obj10_act_01
@@ -1224,7 +1224,7 @@ C2:EE45 data   GreatViper_Action04                      # obj10_act_04
 C2:EE4C data   GreatViper_Action05                      # obj10_act_05
 C2:EE53 data   GreatViper_Action07                      # obj10_act_07
 C2:EE5A data   GreatViper_Action08                      # obj10_act_08
-C2:EE5E data                                            # act_EE5E
+C2:EE5E data   GreatViper_ActionTail04                  # GreatViper_ActionTail04
 C2:EE68 data   GreatViper_Action09                      # obj10_act_09
 C2:EE80 data   GreatViper_Action0A                      # obj10_act_0A
 C2:EE98 data   GreatViper_Action0B                      # obj10_act_0B
@@ -1237,13 +1237,13 @@ C2:EEE8 data   GreatViper_Action11                      # obj10_act_11
 C2:EEF3 data   GreatViper_Action12                      # obj10_act_12
 C2:EEFE data   GreatViper_Action13                      # obj10_act_13
 C2:EF05 data   GreatViper_Action14                      # obj10_act_14
-C2:EF08 data                                            # act_EF08
+C2:EF08 data   GreatViper_ActionTail19                  # GreatViper_ActionTail19
 C2:EF28 data   GreatViper_Action15                      # obj10_act_15
-C2:EF2B data                                            # act_EF2B
+C2:EF2B data   GreatViper_ActionTail1A                  # GreatViper_ActionTail1A
 C2:EF4B data   GreatViper_Action16                      # obj10_act_16
-C2:EF4E data                                            # act_EF4E
+C2:EF4E data   GreatViper_ActionTail1B                  # GreatViper_ActionTail1B
 C2:EF6E data   GreatViper_Action17                      # obj10_act_17
-C2:EF71 data                                            # act_EF71
+C2:EF71 data   GreatViper_ActionTail1C                  # GreatViper_ActionTail1C
 C2:EF94 data   GreatViper_Action18                      # obj10_act_18
 C2:EF9E data   GreatViper_Action19                      # obj10_act_19
 C2:EFA4 data   GreatViper_Action1A                      # obj10_act_1A
@@ -1251,31 +1251,31 @@ C2:EFAA data   GreatViper_Action1B                      # obj10_act_1B
 C2:EFB0 data   GreatViper_Action1C                      # obj10_act_1C
 C2:EFB6 data   GreatViper_Action1D                      # obj10_act_1D
 C2:EFBD data   GreatViper_Action1E                      # obj10_act_1E
-C2:F026 data                                            # obj11_list_F026
-C2:F028 data   Dragon_StartList                         # obj11_list_F028
-C2:F02A data   Dragon_HitList                           # obj11_list_F02A
-C2:F02C data                                            # obj11_list_F02C
-C2:F02E data                                            # obj11_list_F02E
-C2:F030 data                                            # obj11_list_F030
-C2:F032 data                                            # obj11_list_F032
-C2:F034 data                                            # obj11_list_F034
-C2:F036 data                                            # obj11_list_F036
-C2:F038 data                                            # obj11_list_F038
-C2:F03A data                                            # obj11_list_F03A
-C2:F03D data                                            # obj11_list_F03D
-C2:F040 data                                            # obj11_list_F040
-C2:F043 data                                            # obj11_list_F043
-C2:F046 data                                            # obj11_list_F046
-C2:F049 data                                            # obj11_list_F049
-C2:F04C data                                            # obj11_list_F04C
-C2:F04E data                                            # obj11_list_F04E
-C2:F050 data                                            # obj11_list_F050
-C2:F052 data                                            # obj11_list_F052
-C2:F054 data                                            # obj11_list_F054
+C2:F026 data   Unused_Dragon_List01                     # Unused_Dragon_List01
+C2:F028 data   Dragon_StartList                         # Dragon_StartList
+C2:F02A data   Dragon_HitList                           # Dragon_HitList
+C2:F02C data   Dragon_IdleList01                        # Dragon_IdleList01
+C2:F02E data   Dragon_IdleList02                        # Dragon_IdleList02
+C2:F030 data   Dragon_TurnList                          # Dragon_TurnList
+C2:F032 data   Dragon_IdleList03                        # Dragon_IdleList03
+C2:F034 data   Dragon_IdleList04                        # Dragon_IdleList04
+C2:F036 data   Dragon_IdleList05                        # Dragon_IdleList05
+C2:F038 data   Dragon_IdleList06                        # Dragon_IdleList06
+C2:F03A data   Dragon_AttackList01                      # Dragon_AttackList01
+C2:F03D data   Dragon_AttackList02                      # Dragon_AttackList02
+C2:F040 data   Dragon_AttackList03                      # Dragon_AttackList03
+C2:F043 data   Dragon_AttackList04                      # Dragon_AttackList04
+C2:F046 data   Dragon_AttackList05                      # Dragon_AttackList05
+C2:F049 data   Dragon_AttackList06                      # Dragon_AttackList06
+C2:F04C data   Dragon_AttackList07                      # Dragon_AttackList07
+C2:F04E data   Dragon_AttackList08                      # Dragon_AttackList08
+C2:F050 data   Dragon_AttackList09                      # Dragon_AttackList09
+C2:F052 data   Dragon_AttackList10                      # Dragon_AttackList10
+C2:F054 data   Dragon_AttackList11                      # Dragon_AttackList11
 C2:F056 table  Dragon_ActionTable                       # obj11_actions
 C2:F0B6 data   Dragon_Action00                          # obj11_act_00
 C2:F0BD data   Dragon_Action01                          # obj11_act_01
-C2:F0C1 data                                            # act_F0C1
+C2:F0C1 data   Dragon_ActionTail00                      # Dragon_ActionTail00
 C2:F0C8 data   Dragon_Action02                          # obj11_act_02
 C2:F0D2 data   Dragon_Action03                          # obj11_act_03
 C2:F0DC data   Dragon_Action04                          # obj11_act_04
@@ -1284,11 +1284,11 @@ C2:F0F0 data   Dragon_Action08                          # obj11_act_08
 C2:F0FA data   Dragon_Action0A                          # obj11_act_0A
 C2:F104 data   Dragon_Action0B                          # obj11_act_0B
 C2:F10E data   Dragon_Action0C                          # obj11_act_0C
-C2:F115 data                                            # act_F115
+C2:F115 data   Dragon_ActionTail04                      # Dragon_ActionTail04
 C2:F121 data   Dragon_Action0D                          # obj11_act_0D
 C2:F127 data   Dragon_Action0E                          # obj11_act_0E
 C2:F12D data   Dragon_Action0F                          # obj11_act_0F
-C2:F130 data                                            # act_F130
+C2:F130 data   Dragon_ActionTail0D                      # Dragon_ActionTail0D
 C2:F13A data   Dragon_Action10                          # obj11_act_10
 C2:F153 data   Dragon_Action16                          # obj11_act_16
 C2:F15A data   Dragon_Action17                          # obj11_act_17

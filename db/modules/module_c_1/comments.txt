@@ -347,16 +347,16 @@ C0:7AD1 head   item ("can't carry any more"), pays, plays the paid sound and say
 C0:7AF7 head Paid: Shop_PlayPaidSound, then the Shop_Messages thank-you through Shop_ShowMessage.
 C0:7B00 head Paid: sound $2C and the gold window shown twice (RingMenu_ShowGold).
 C0:7B0C head Shared RTS.
-C0:7B0D head Not enough gold: message data_D9FE2D through Shop_RefuseWithMessage.
-C0:7B12 head No room: message data_D9FE49 through Shop_RefuseWithMessage.
+C0:7B0D head Not enough gold: message ShopMsg_NoGold through Shop_RefuseWithMessage.
+C0:7B12 head No room: message ShopMsg_NoRoom through Shop_RefuseWithMessage.
 C0:7B17 head Sell: asks for confirmation, prices the selected inventory entry (Shop_GetPrice of the
 C0:7B17 head   shop id: armour + $7B, item + $BA; $FFFF = "not interested"), removes it, adds the
 C0:7B17 head   gold, and closes the shop when nothing is left to sell.
 C0:7B7D head Refuse sound, then falls into Shop_ShowMessageNear (message X).
 C0:7B81 head Tail jump to Shop_ShowMessage.
-C0:7B84 head Forge, not enough gold: message data_D9FE96 through Shop_RefuseWithMessage.
-C0:7B89 head Forge, more orbs needed: message data_D9FEB5 through Shop_RefuseWithMessage.
-C0:7B90 head Forge, weapon at its best: message data_D9FED1 through Shop_RefuseWithMessage.
+C0:7B84 head Forge, not enough gold: message ShopMsg_ForgeNoGold through Shop_RefuseWithMessage.
+C0:7B89 head Forge, more orbs needed: message ShopMsg_ForgeNoOrb through Shop_RefuseWithMessage.
+C0:7B90 head Forge, weapon at its best: message ShopMsg_ForgeMaxed through Shop_RefuseWithMessage.
 C0:7B95 head Forge: the weapon under the cursor (Shop_GetForgeWeapon) must be below level 8 in
 C0:7B95 head   eventFlags+176 + type (else "forged to its best") and below its limit in eventFlags+184 +
 C0:7B95 head   type ("need more Energy Orb"); the cost (word at D8:(word at Shop_Data+2) + 2 * grade) must

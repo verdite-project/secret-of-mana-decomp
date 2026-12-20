@@ -13,263 +13,263 @@ Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $0, $2
     .addr .loword(SpriteFrames_D3+1028)
     .incbin "assets/vm/ai_types.bin", $4, $1
-    .addr .loword(AnimTable_Type00)
-    .addr .loword(AttackTable_Type00)
+    .addr .loword(AnimTable_Rabite)
+    .addr .loword(AttackTable_Rabite)
     .incbin "assets/vm/ai_types.bin", $9, $2
-    .addr .loword(FrameList_Type00)
-    .addr .loword(FrameList_Type00)
+    .addr .loword(FrameList_Rabite)
+    .addr .loword(FrameList_Rabite)
     .incbin "assets/vm/ai_types.bin", $F, $3
     .addr .loword(SpriteFrames_D3+106)
     .incbin "assets/vm/ai_types.bin", $14, $1
-    .addr .loword(AnimTable_Type01)
-    .addr .loword(AttackTable_Type01)
+    .addr .loword(AnimTable_BuzzBee)
+    .addr .loword(AttackTable_BuzzBee)
     .incbin "assets/vm/ai_types.bin", $19, $2
-    .addr .loword(FrameList_Type01)
-    .addr .loword(FrameList_Type01)
+    .addr .loword(FrameList_BuzzBee)
+    .addr .loword(FrameList_BuzzBee)
     .incbin "assets/vm/ai_types.bin", $1F, $3
     .addr .loword(SpriteFrames_D3+766)
     .incbin "assets/vm/ai_types.bin", $24, $1
-    .addr .loword(AnimTable_Type02)
-    .addr .loword(AttackTable_Type02)
+    .addr .loword(AnimTable_Mushboom)
+    .addr .loword(AttackTable_Mushboom)
     .incbin "assets/vm/ai_types.bin", $29, $2
-    .addr .loword(FrameList_Type02)
-    .addr .loword(FrameList_Type02)
+    .addr .loword(FrameList_Mushboom)
+    .addr .loword(FrameList_Mushboom)
     .incbin "assets/vm/ai_types.bin", $2F, $3
     .addr .loword(SpriteFrames_D3+970)
     .incbin "assets/vm/ai_types.bin", $34, $1
-    .addr .loword(AnimTable_Type02)
-    .addr .loword(AttackTable_Type03)
+    .addr .loword(AnimTable_Mushboom)
+    .addr .loword(AttackTable_ChobinHood)
     .incbin "assets/vm/ai_types.bin", $39, $2
-    .addr .loword(FrameList_Type03)
-    .addr .loword(FrameList_Type03)
+    .addr .loword(FrameList_ChobinHood)
+    .addr .loword(FrameList_ChobinHood)
     .incbin "assets/vm/ai_types.bin", $3F, $3
     .addr .loword(SpriteFrames_D3+20)
     .incbin "assets/vm/ai_types.bin", $44, $1
-    .addr .loword(AnimTable_Type04)
-    .addr .loword(AttackTable_Type04)
+    .addr .loword(AnimTable_Lullabud)
+    .addr .loword(AttackTable_Lullabud)
     .incbin "assets/vm/ai_types.bin", $49, $2
-    .addr .loword(FrameList_Type04)
-    .addr .loword(FrameList_Type04)
+    .addr .loword(FrameList_Lullabud)
+    .addr .loword(FrameList_Lullabud)
     .incbin "assets/vm/ai_types.bin", $4F, $3
     .addr .loword(SpriteFrames_D3+422)
     .incbin "assets/vm/ai_types.bin", $54, $1
-    .addr .loword(AnimTable_Type05)
-    .addr .loword(AttackTable_Type05)
+    .addr .loword(AnimTable_Iffish)
+    .addr .loword(AttackTable_Iffish)
     .incbin "assets/vm/ai_types.bin", $59, $2
-    .addr .loword(FrameList_Type05)
-    .addr .loword(FrameList_Type05)
+    .addr .loword(FrameList_Iffish)
+    .addr .loword(FrameList_Iffish)
     .incbin "assets/vm/ai_types.bin", $5F, $3
     .addr .loword(SpriteFrames_D3+502)
     .incbin "assets/vm/ai_types.bin", $64, $1
-    .addr .loword(AnimTable_Type02)
-    .addr .loword(AttackTable_Type06)
+    .addr .loword(AnimTable_Mushboom)
+    .addr .loword(AttackTable_KidGoblin)
     .incbin "assets/vm/ai_types.bin", $69, $2
-    .addr .loword(FrameList_Type06)
-    .addr .loword(FrameList_Type06)
+    .addr .loword(FrameList_KidGoblin)
+    .addr .loword(FrameList_KidGoblin)
     .incbin "assets/vm/ai_types.bin", $6F, $3
     .addr .loword(SpriteFrames_D3+340)
     .incbin "assets/vm/ai_types.bin", $74, $1
-    .addr .loword(AnimTable_Type07)
-    .addr .loword(AttackTable_Type07)
+    .addr .loword(AnimTable_EyeSpy)
+    .addr .loword(AttackTable_EyeSpy)
     .incbin "assets/vm/ai_types.bin", $79, $2
-    .addr .loword(FrameList_Type07)
-    .addr .loword(FrameList_Type07)
+    .addr .loword(FrameList_EyeSpy)
+    .addr .loword(FrameList_EyeSpy)
     .incbin "assets/vm/ai_types.bin", $7F, $3
     .addr .loword(SpriteFrames_D3+486)
     .incbin "assets/vm/ai_types.bin", $84, $1
-    .addr .loword(AnimTable_Type04)
-    .addr .loword(AttackTable_Type08)
+    .addr .loword(AnimTable_Lullabud)
+    .addr .loword(AttackTable_GreenDrop)
     .incbin "assets/vm/ai_types.bin", $89, $2
-    .addr .loword(FrameList_Type08)
-    .addr .loword(FrameList_Type08)
+    .addr .loword(FrameList_GreenDrop)
+    .addr .loword(FrameList_GreenDrop)
     .incbin "assets/vm/ai_types.bin", $8F, $3
     .addr .loword(SpriteFrames_D3+466)
     .incbin "assets/vm/ai_types.bin", $94, $1
-    .addr .loword(AnimTable_Type09)
-    .addr .loword(AttackTable_Type09)
+    .addr .loword(AnimTable_Specter)
+    .addr .loword(AttackTable_Specter)
     .incbin "assets/vm/ai_types.bin", $99, $2
-    .addr .loword(FrameList_Type09)
-    .addr .loword(FrameList_Type09)
+    .addr .loword(FrameList_Specter)
+    .addr .loword(FrameList_Specter)
     .incbin "assets/vm/ai_types.bin", $9F, $3
     .addr .loword(SpriteFrames_D3+94)
     .incbin "assets/vm/ai_types.bin", $A4, $1
-    .addr .loword(AnimTable_Type0A)
-    .addr .loword(AttackTable_Type0A)
+    .addr .loword(AnimTable_Blat)
+    .addr .loword(AttackTable_Blat)
     .incbin "assets/vm/ai_types.bin", $A9, $2
-    .addr .loword(FrameList_Type0A)
-    .addr .loword(FrameList_Type0A)
+    .addr .loword(FrameList_Blat)
+    .addr .loword(FrameList_Blat)
     .incbin "assets/vm/ai_types.bin", $AF, $3
     .addr .loword(SpriteFrames_D3+502)
     .incbin "assets/vm/ai_types.bin", $B4, $1
-    .addr .loword(AnimTable_Type02)
-    .addr .loword(AttackTable_Type06)
+    .addr .loword(AnimTable_Mushboom)
+    .addr .loword(AttackTable_KidGoblin)
     .incbin "assets/vm/ai_types.bin", $B9, $2
-    .addr .loword(FrameList_Type06)
-    .addr .loword(FrameList_Type06)
+    .addr .loword(FrameList_KidGoblin)
+    .addr .loword(FrameList_KidGoblin)
     .incbin "assets/vm/ai_types.bin", $BF, $3
     .addr .loword(SpriteFrames_D3+1052)
     .incbin "assets/vm/ai_types.bin", $C4, $1
-    .addr .loword(AnimTable_Type02)
-    .addr .loword(AttackTable_Type0C)
+    .addr .loword(AnimTable_Mushboom)
+    .addr .loword(AttackTable_WaterThug)
     .incbin "assets/vm/ai_types.bin", $C9, $2
-    .addr .loword(FrameList_Type0C)
-    .addr .loword(FrameList_Type0C)
+    .addr .loword(FrameList_WaterThug)
+    .addr .loword(FrameList_WaterThug)
     .incbin "assets/vm/ai_types.bin", $CF, $3
     .addr .loword(SpriteFrames_D3+748)
     .incbin "assets/vm/ai_types.bin", $D4, $1
-    .addr .loword(AnimTable_Type0D)
-    .addr .loword(AttackTable_Type0D)
+    .addr .loword(AnimTable_PolterChair)
+    .addr .loword(AttackTable_PolterChair)
     .incbin "assets/vm/ai_types.bin", $D9, $2
-    .addr .loword(FrameList_Type0D)
-    .addr .loword(FrameList_Type0D)
+    .addr .loword(FrameList_PolterChair)
+    .addr .loword(FrameList_PolterChair)
     .incbin "assets/vm/ai_types.bin", $DF, $3
     .addr .loword(SpriteFrames_D3+502)
     .incbin "assets/vm/ai_types.bin", $E4, $1
-    .addr .loword(AnimTable_Type02)
-    .addr .loword(AttackTable_Type06)
+    .addr .loword(AnimTable_Mushboom)
+    .addr .loword(AttackTable_KidGoblin)
     .incbin "assets/vm/ai_types.bin", $E9, $2
-    .addr .loword(FrameList_Type06)
-    .addr .loword(FrameList_Type06)
+    .addr .loword(FrameList_KidGoblin)
+    .addr .loword(FrameList_KidGoblin)
     .incbin "assets/vm/ai_types.bin", $EF, $3
     .addr .loword(SpriteFrames_D3+402)
     .incbin "assets/vm/ai_types.bin", $F4, $1
-    .addr .loword(AnimTable_Type0F)
-    .addr .loword(AttackTable_Type0F)
+    .addr .loword(AnimTable_DarkFunk)
+    .addr .loword(AttackTable_DarkFunk)
     .incbin "assets/vm/ai_types.bin", $F9, $2
-    .addr .loword(FrameList_Type0F)
-    .addr .loword(FrameList_Type0F)
+    .addr .loword(FrameList_DarkFunk)
+    .addr .loword(FrameList_DarkFunk)
     .incbin "assets/vm/ai_types.bin", $FF, $3
     .addr .loword(SpriteFrames_D3+676)
     .incbin "assets/vm/ai_types.bin", $104, $1
-    .addr .loword(AnimTable_Type10)
-    .addr .loword(AttackTable_Type10)
+    .addr .loword(AnimTable_Crawler)
+    .addr .loword(AttackTable_Crawler)
     .incbin "assets/vm/ai_types.bin", $109, $2
-    .addr .loword(FrameList_Type10)
-    .addr .loword(FrameList_Type10)
+    .addr .loword(FrameList_Crawler)
+    .addr .loword(FrameList_Crawler)
     .incbin "assets/vm/ai_types.bin", $10F, $3
     .addr .loword(SpriteFrames_D3+1052)
     .incbin "assets/vm/ai_types.bin", $114, $1
-    .addr .loword(AnimTable_Type02)
-    .addr .loword(AttackTable_Type0C)
+    .addr .loword(AnimTable_Mushboom)
+    .addr .loword(AttackTable_WaterThug)
     .incbin "assets/vm/ai_types.bin", $119, $2
-    .addr .loword(FrameList_Type0C)
-    .addr .loword(FrameList_Type0C)
+    .addr .loword(FrameList_WaterThug)
+    .addr .loword(FrameList_WaterThug)
     .incbin "assets/vm/ai_types.bin", $11F, $3
     .addr .loword(SpriteFrames_D3+1356)
     .incbin "assets/vm/ai_types.bin", $124, $1
-    .addr .loword(AnimTable_Type04)
-    .addr .loword(AttackTable_Type12)
+    .addr .loword(AnimTable_Lullabud)
+    .addr .loword(AttackTable_Zombie)
     .incbin "assets/vm/ai_types.bin", $129, $2
-    .addr .loword(FrameList_Type12)
-    .addr .loword(FrameList_Type12)
+    .addr .loword(FrameList_Zombie)
+    .addr .loword(FrameList_Zombie)
     .incbin "assets/vm/ai_types.bin", $12F, $3
     .addr .loword(SpriteFrames_D3+374)
     .incbin "assets/vm/ai_types.bin", $134, $1
-    .addr .loword(AnimTable_Type0F)
-    .addr .loword(AttackTable_Type13)
+    .addr .loword(AnimTable_DarkFunk)
+    .addr .loword(AttackTable_KimonoBird)
     .incbin "assets/vm/ai_types.bin", $139, $2
-    .addr .loword(FrameList_Type13)
-    .addr .loword(FrameList_Type13)
+    .addr .loword(FrameList_KimonoBird)
+    .addr .loword(FrameList_KimonoBird)
     .incbin "assets/vm/ai_types.bin", $13F, $3
     .addr .loword(SpriteFrames_D3+1028)
     .incbin "assets/vm/ai_types.bin", $144, $1
-    .addr .loword(AnimTable_Type00)
-    .addr .loword(AttackTable_Type00)
+    .addr .loword(AnimTable_Rabite)
+    .addr .loword(AttackTable_Rabite)
     .incbin "assets/vm/ai_types.bin", $149, $2
-    .addr .loword(FrameList_Type00)
-    .addr .loword(FrameList_Type00)
+    .addr .loword(FrameList_Rabite)
+    .addr .loword(FrameList_Rabite)
     .incbin "assets/vm/ai_types.bin", $14F, $3
     .addr .loword(SpriteFrames_D3)
     .incbin "assets/vm/ai_types.bin", $154, $1
-    .addr .loword(AnimTable_Type0A)
-    .addr .loword(AttackTable_Type15)
+    .addr .loword(AnimTable_Blat)
+    .addr .loword(AttackTable_NemesisOwl)
     .incbin "assets/vm/ai_types.bin", $159, $2
     .addr .loword(Anim_FrameLists)
     .addr .loword(Anim_FrameLists)
     .incbin "assets/vm/ai_types.bin", $15F, $3
     .addr .loword(SpriteFrames_D3+810)
     .incbin "assets/vm/ai_types.bin", $164, $1
-    .addr .loword(AnimTable_Type16)
-    .addr .loword(AttackTable_Type16)
+    .addr .loword(AnimTable_Pebbler)
+    .addr .loword(AttackTable_Pebbler)
     .incbin "assets/vm/ai_types.bin", $169, $2
-    .addr .loword(FrameList_Type16)
-    .addr .loword(FrameList_Type16)
+    .addr .loword(FrameList_Pebbler)
+    .addr .loword(FrameList_Pebbler)
     .incbin "assets/vm/ai_types.bin", $16F, $3
     .addr .loword(SpriteFrames_D3+1006)
     .incbin "assets/vm/ai_types.bin", $174, $1
-    .addr .loword(AnimTable_Type17)
-    .addr .loword(AttackTable_Type17)
+    .addr .loword(AnimTable_PumpkinBomb)
+    .addr .loword(AttackTable_PumpkinBomb)
     .incbin "assets/vm/ai_types.bin", $179, $2
-    .addr .loword(FrameList_Type17)
-    .addr .loword(FrameList_Type17)
+    .addr .loword(FrameList_PumpkinBomb)
+    .addr .loword(FrameList_PumpkinBomb)
     .incbin "assets/vm/ai_types.bin", $17F, $3
     .addr .loword(SpriteFrames_D3+198)
     .incbin "assets/vm/ai_types.bin", $184, $1
-    .addr .loword(AnimTable_Type18)
-    .addr .loword(AttackTable_Type18)
+    .addr .loword(AnimTable_SteamedCrab)
+    .addr .loword(AttackTable_SteamedCrab)
     .incbin "assets/vm/ai_types.bin", $189, $2
-    .addr .loword(FrameList_Type18)
-    .addr .loword(FrameList_Type18)
+    .addr .loword(FrameList_SteamedCrab)
+    .addr .loword(FrameList_SteamedCrab)
     .incbin "assets/vm/ai_types.bin", $18F, $3
     .addr .loword(SpriteFrames_D3+1244)
     .incbin "assets/vm/ai_types.bin", $194, $1
-    .addr .loword(AnimTable_Type05)
-    .addr .loword(AttackTable_Type19)
+    .addr .loword(AnimTable_Iffish)
+    .addr .loword(AttackTable_ChessKnight)
     .incbin "assets/vm/ai_types.bin", $199, $2
-    .addr .loword(FrameList_Type19)
-    .addr .loword(FrameList_Type19)
+    .addr .loword(FrameList_ChessKnight)
+    .addr .loword(FrameList_ChessKnight)
     .incbin "assets/vm/ai_types.bin", $19F, $3
     .addr .loword(SpriteFrames_D3+340)
     .incbin "assets/vm/ai_types.bin", $1A4, $1
-    .addr .loword(AnimTable_Type07)
-    .addr .loword(AttackTable_Type07)
+    .addr .loword(AnimTable_EyeSpy)
+    .addr .loword(AttackTable_EyeSpy)
     .incbin "assets/vm/ai_types.bin", $1A9, $2
-    .addr .loword(FrameList_Type07)
-    .addr .loword(FrameList_Type07)
+    .addr .loword(FrameList_EyeSpy)
+    .addr .loword(FrameList_EyeSpy)
     .incbin "assets/vm/ai_types.bin", $1AF, $3
     .addr .loword(SpriteFrames_D3+1322)
     .incbin "assets/vm/ai_types.bin", $1B4, $1
-    .addr .loword(AnimTable_Type1B)
-    .addr .loword(AttackTable_Type1B)
+    .addr .loword(AnimTable_Howler)
+    .addr .loword(AttackTable_Howler)
     .incbin "assets/vm/ai_types.bin", $1B9, $2
-    .addr .loword(FrameList_Type1B)
-    .addr .loword(FrameList_Type1B)
+    .addr .loword(FrameList_Howler)
+    .addr .loword(FrameList_Howler)
     .incbin "assets/vm/ai_types.bin", $1BF, $3
     .addr .loword(SpriteFrames_D3+970)
     .incbin "assets/vm/ai_types.bin", $1C4, $1
-    .addr .loword(AnimTable_Type02)
-    .addr .loword(AttackTable_Type03)
+    .addr .loword(AnimTable_Mushboom)
+    .addr .loword(AttackTable_ChobinHood)
     .incbin "assets/vm/ai_types.bin", $1C9, $2
-    .addr .loword(FrameList_Type03)
-    .addr .loword(FrameList_Type03)
+    .addr .loword(FrameList_ChobinHood)
+    .addr .loword(FrameList_ChobinHood)
     .incbin "assets/vm/ai_types.bin", $1CF, $3
     .addr .loword(SpriteFrames_D3+402)
     .incbin "assets/vm/ai_types.bin", $1D4, $1
-    .addr .loword(AnimTable_Type0F)
-    .addr .loword(AttackTable_Type0F)
+    .addr .loword(AnimTable_DarkFunk)
+    .addr .loword(AttackTable_DarkFunk)
     .incbin "assets/vm/ai_types.bin", $1D9, $2
-    .addr .loword(FrameList_Type0F)
-    .addr .loword(FrameList_Type0F)
+    .addr .loword(FrameList_DarkFunk)
+    .addr .loword(FrameList_DarkFunk)
     .incbin "assets/vm/ai_types.bin", $1DF, $3
     .addr .loword(SpriteFrames_D3+94)
     .incbin "assets/vm/ai_types.bin", $1E4, $1
-    .addr .loword(AnimTable_Type0A)
-    .addr .loword(AttackTable_Type0A)
+    .addr .loword(AnimTable_Blat)
+    .addr .loword(AttackTable_Blat)
     .incbin "assets/vm/ai_types.bin", $1E9, $2
-    .addr .loword(FrameList_Type0A)
-    .addr .loword(FrameList_Type0A)
+    .addr .loword(FrameList_Blat)
+    .addr .loword(FrameList_Blat)
     .incbin "assets/vm/ai_types.bin", $1EF, $3
     .addr .loword(SpriteFrames_D3+1260)
     .incbin "assets/vm/ai_types.bin", $1F4, $1
-    .addr .loword(AnimTable_Type02)
-    .addr .loword(AttackTable_Type1F)
+    .addr .loword(AnimTable_Mushboom)
+    .addr .loword(AttackTable_Werewolf)
     .incbin "assets/vm/ai_types.bin", $1F9, $2
-    .addr .loword(FrameList_Type1F)
-    .addr .loword(FrameList_Type1F)
+    .addr .loword(FrameList_Werewolf)
+    .addr .loword(FrameList_Werewolf)
     .incbin "assets/vm/ai_types.bin", $1FF, $3
     .addr .loword(SpriteFrames_D3+1024)
     .incbin "assets/vm/ai_types.bin", $204, $1
-    .addr .loword(AnimTable_Type20)
+    .addr .loword(AnimTable_ShadowX3)
     .addr .loword(AttackTable_Boomerang)
     .incbin "assets/vm/ai_types.bin", $209, $2
     .addr .loword(FrameList_Set6)
@@ -277,111 +277,111 @@ Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $20F, $3
     .addr .loword(SpriteFrames_D3+320)
     .incbin "assets/vm/ai_types.bin", $214, $1
-    .addr .loword(AnimTable_Type21)
-    .addr .loword(AttackTable_Type21)
+    .addr .loword(AnimTable_EvilSword)
+    .addr .loword(AttackTable_EvilSword)
     .incbin "assets/vm/ai_types.bin", $219, $2
-    .addr .loword(FrameList_Type21)
-    .addr .loword(FrameList_Type21)
+    .addr .loword(FrameList_EvilSword)
+    .addr .loword(FrameList_EvilSword)
     .incbin "assets/vm/ai_types.bin", $21F, $3
     .addr .loword(SpriteFrames_D3+298)
     .incbin "assets/vm/ai_types.bin", $224, $1
-    .addr .loword(AnimTable_Type0F)
-    .addr .loword(AttackTable_Type22)
+    .addr .loword(AnimTable_DarkFunk)
+    .addr .loword(AttackTable_TomatoMan)
     .incbin "assets/vm/ai_types.bin", $229, $2
-    .addr .loword(FrameList_Type22)
-    .addr .loword(FrameList_Type22)
+    .addr .loword(FrameList_TomatoMan)
+    .addr .loword(FrameList_TomatoMan)
     .incbin "assets/vm/ai_types.bin", $22F, $3
     .addr .loword(SpriteFrames_D3+710)
     .incbin "assets/vm/ai_types.bin", $234, $1
-    .addr .loword(AnimTable_Type0A)
-    .addr .loword(AttackTable_Type23)
+    .addr .loword(AnimTable_Blat)
+    .addr .loword(AttackTable_MysticBook)
     .incbin "assets/vm/ai_types.bin", $239, $2
-    .addr .loword(FrameList_Type23)
-    .addr .loword(FrameList_Type23)
+    .addr .loword(FrameList_MysticBook)
+    .addr .loword(FrameList_MysticBook)
     .incbin "assets/vm/ai_types.bin", $23F, $3
     .addr .loword(SpriteFrames_D3+1086)
     .incbin "assets/vm/ai_types.bin", $244, $1
-    .addr .loword(AnimTable_Type24)
-    .addr .loword(AttackTable_Type24)
+    .addr .loword(AnimTable_SandStinger)
+    .addr .loword(AttackTable_SandStinger)
     .incbin "assets/vm/ai_types.bin", $249, $2
-    .addr .loword(FrameList_Type24)
-    .addr .loword(FrameList_Type24)
+    .addr .loword(FrameList_SandStinger)
+    .addr .loword(FrameList_SandStinger)
     .incbin "assets/vm/ai_types.bin", $24F, $3
     .addr .loword(SpriteFrames_D3+154)
     .incbin "assets/vm/ai_types.bin", $254, $1
-    .addr .loword(AnimTable_Type02)
-    .addr .loword(AttackTable_Type25)
+    .addr .loword(AnimTable_Mushboom)
+    .addr .loword(AttackTable_MadMallard)
     .incbin "assets/vm/ai_types.bin", $259, $2
-    .addr .loword(FrameList_Type25)
-    .addr .loword(FrameList_Type25)
+    .addr .loword(FrameList_MadMallard)
+    .addr .loword(FrameList_MadMallard)
     .incbin "assets/vm/ai_types.bin", $25F, $3
     .addr .loword(SpriteFrames_D3+594)
     .incbin "assets/vm/ai_types.bin", $264, $1
-    .addr .loword(AnimTable_Type26)
-    .addr .loword(AttackTable_Type26)
+    .addr .loword(AnimTable_Emberman)
+    .addr .loword(AttackTable_Emberman)
     .incbin "assets/vm/ai_types.bin", $269, $2
-    .addr .loword(FrameList_Type26)
-    .addr .loword(FrameList_Type26)
+    .addr .loword(FrameList_Emberman)
+    .addr .loword(FrameList_Emberman)
     .incbin "assets/vm/ai_types.bin", $26F, $3
     .addr .loword(SpriteFrames_D3+486)
     .incbin "assets/vm/ai_types.bin", $274, $1
-    .addr .loword(AnimTable_Type04)
-    .addr .loword(AttackTable_Type08)
+    .addr .loword(AnimTable_Lullabud)
+    .addr .loword(AttackTable_GreenDrop)
     .incbin "assets/vm/ai_types.bin", $279, $2
-    .addr .loword(FrameList_Type08)
-    .addr .loword(FrameList_Type08)
+    .addr .loword(FrameList_GreenDrop)
+    .addr .loword(FrameList_GreenDrop)
     .incbin "assets/vm/ai_types.bin", $27F, $3
     .addr .loword(SpriteFrames_D3+126)
     .incbin "assets/vm/ai_types.bin", $284, $1
-    .addr .loword(AnimTable_Type24)
-    .addr .loword(AttackTable_Type28)
+    .addr .loword(AnimTable_SandStinger)
+    .addr .loword(AttackTable_Eggatrice)
     .incbin "assets/vm/ai_types.bin", $289, $2
-    .addr .loword(FrameList_Type28)
-    .addr .loword(FrameList_Type28)
+    .addr .loword(FrameList_Eggatrice)
+    .addr .loword(FrameList_Eggatrice)
     .incbin "assets/vm/ai_types.bin", $28F, $3
     .addr .loword(SpriteFrames_D3+106)
     .incbin "assets/vm/ai_types.bin", $294, $1
-    .addr .loword(AnimTable_Type01)
-    .addr .loword(AttackTable_Type01)
+    .addr .loword(AnimTable_BuzzBee)
+    .addr .loword(AttackTable_BuzzBee)
     .incbin "assets/vm/ai_types.bin", $299, $2
-    .addr .loword(FrameList_Type01)
-    .addr .loword(FrameList_Type01)
+    .addr .loword(FrameList_BuzzBee)
+    .addr .loword(FrameList_BuzzBee)
     .incbin "assets/vm/ai_types.bin", $29F, $3
     .addr .loword(SpriteFrames_D3+766)
     .incbin "assets/vm/ai_types.bin", $2A4, $1
-    .addr .loword(AnimTable_Type02)
-    .addr .loword(AttackTable_Type02)
+    .addr .loword(AnimTable_Mushboom)
+    .addr .loword(AttackTable_Mushboom)
     .incbin "assets/vm/ai_types.bin", $2A9, $2
-    .addr .loword(FrameList_Type02)
-    .addr .loword(FrameList_Type02)
+    .addr .loword(FrameList_Mushboom)
+    .addr .loword(FrameList_Mushboom)
     .incbin "assets/vm/ai_types.bin", $2AF, $3
     .addr .loword(SpriteFrames_D3+20)
     .incbin "assets/vm/ai_types.bin", $2B4, $1
-    .addr .loword(AnimTable_Type04)
-    .addr .loword(AttackTable_Type04)
+    .addr .loword(AnimTable_Lullabud)
+    .addr .loword(AttackTable_Lullabud)
     .incbin "assets/vm/ai_types.bin", $2B9, $2
-    .addr .loword(FrameList_Type04)
-    .addr .loword(FrameList_Type04)
+    .addr .loword(FrameList_Lullabud)
+    .addr .loword(FrameList_Lullabud)
     .incbin "assets/vm/ai_types.bin", $2BF, $3
     .addr .loword(SpriteFrames_D3+422)
     .incbin "assets/vm/ai_types.bin", $2C4, $1
-    .addr .loword(AnimTable_Type05)
-    .addr .loword(AttackTable_Type05)
+    .addr .loword(AnimTable_Iffish)
+    .addr .loword(AttackTable_Iffish)
     .incbin "assets/vm/ai_types.bin", $2C9, $2
-    .addr .loword(FrameList_Type05)
-    .addr .loword(FrameList_Type05)
+    .addr .loword(FrameList_Iffish)
+    .addr .loword(FrameList_Iffish)
     .incbin "assets/vm/ai_types.bin", $2CF, $3
     .addr .loword(SpriteFrames_D3+796)
     .incbin "assets/vm/ai_types.bin", $2D4, $1
-    .addr .loword(AnimTable_Type0D)
-    .addr .loword(AttackTable_Type2D)
+    .addr .loword(AnimTable_PolterChair)
+    .addr .loword(AttackTable_MimicBox)
     .incbin "assets/vm/ai_types.bin", $2D9, $2
-    .addr .loword(FrameList_Type2D)
-    .addr .loword(FrameList_Type2D)
+    .addr .loword(FrameList_MimicBox)
+    .addr .loword(FrameList_MimicBox)
     .incbin "assets/vm/ai_types.bin", $2DF, $3
     .addr .loword(SpriteFrames_D3)
     .incbin "assets/vm/ai_types.bin", $2E4, $1
-    .addr .loword(AnimTable_Type20)
+    .addr .loword(AnimTable_ShadowX3)
     .addr .loword(AttackTable_Sword)
     .incbin "assets/vm/ai_types.bin", $2E9, $2
     .addr .loword(FrameList_Set1)
@@ -389,135 +389,135 @@ Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $2EF, $3
     .addr .loword(SpriteFrames_D3+374)
     .incbin "assets/vm/ai_types.bin", $2F4, $1
-    .addr .loword(AnimTable_Type0F)
-    .addr .loword(AttackTable_Type13)
+    .addr .loword(AnimTable_DarkFunk)
+    .addr .loword(AttackTable_KimonoBird)
     .incbin "assets/vm/ai_types.bin", $2F9, $2
-    .addr .loword(FrameList_Type13)
-    .addr .loword(FrameList_Type13)
+    .addr .loword(FrameList_KimonoBird)
+    .addr .loword(FrameList_KimonoBird)
     .incbin "assets/vm/ai_types.bin", $2FF, $3
     .addr .loword(SpriteFrames_D3+466)
     .incbin "assets/vm/ai_types.bin", $304, $1
-    .addr .loword(AnimTable_Type09)
-    .addr .loword(AttackTable_Type09)
+    .addr .loword(AnimTable_Specter)
+    .addr .loword(AttackTable_Specter)
     .incbin "assets/vm/ai_types.bin", $309, $2
-    .addr .loword(FrameList_Type09)
-    .addr .loword(FrameList_Type09)
+    .addr .loword(FrameList_Specter)
+    .addr .loword(FrameList_Specter)
     .incbin "assets/vm/ai_types.bin", $30F, $3
     .addr .loword(SpriteFrames_D3+676)
     .incbin "assets/vm/ai_types.bin", $314, $1
-    .addr .loword(AnimTable_Type10)
-    .addr .loword(AttackTable_Type10)
+    .addr .loword(AnimTable_Crawler)
+    .addr .loword(AttackTable_Crawler)
     .incbin "assets/vm/ai_types.bin", $319, $2
-    .addr .loword(FrameList_Type10)
-    .addr .loword(FrameList_Type10)
+    .addr .loword(FrameList_Crawler)
+    .addr .loword(FrameList_Crawler)
     .incbin "assets/vm/ai_types.bin", $31F, $3
     .addr .loword(SpriteFrames_D3+1154)
     .incbin "assets/vm/ai_types.bin", $324, $1
-    .addr .loword(AnimTable_Type07)
-    .addr .loword(AttackTable_Type32)
+    .addr .loword(AnimTable_EyeSpy)
+    .addr .loword(AttackTable_SpiderLegs)
     .incbin "assets/vm/ai_types.bin", $329, $2
-    .addr .loword(FrameList_Type32)
-    .addr .loword(FrameList_Type32)
+    .addr .loword(FrameList_SpiderLegs)
+    .addr .loword(FrameList_SpiderLegs)
     .incbin "assets/vm/ai_types.bin", $32F, $3
     .addr .loword(SpriteFrames_D3+36)
     .incbin "assets/vm/ai_types.bin", $334, $1
-    .addr .loword(AnimTable_Type0F)
-    .addr .loword(AttackTable_Type33)
+    .addr .loword(AnimTable_DarkFunk)
+    .addr .loword(AttackTable_WeepyEye)
     .incbin "assets/vm/ai_types.bin", $339, $2
-    .addr .loword(FrameList_Type33)
-    .addr .loword(FrameList_Type33)
+    .addr .loword(FrameList_WeepyEye)
+    .addr .loword(FrameList_WeepyEye)
     .incbin "assets/vm/ai_types.bin", $33F, $3
     .addr .loword(SpriteFrames_D3+1208)
     .incbin "assets/vm/ai_types.bin", $344, $1
-    .addr .loword(AnimTable_Type02)
-    .addr .loword(AttackTable_Type34)
+    .addr .loword(AnimTable_Mushboom)
+    .addr .loword(AttackTable_Shellblast)
     .incbin "assets/vm/ai_types.bin", $349, $2
-    .addr .loword(FrameList_Type34)
-    .addr .loword(FrameList_Type34)
+    .addr .loword(FrameList_Shellblast)
+    .addr .loword(FrameList_Shellblast)
     .incbin "assets/vm/ai_types.bin", $34F, $3
     .addr .loword(SpriteFrames_D3+1322)
     .incbin "assets/vm/ai_types.bin", $354, $1
-    .addr .loword(AnimTable_Type1B)
-    .addr .loword(AttackTable_Type1B)
+    .addr .loword(AnimTable_Howler)
+    .addr .loword(AttackTable_Howler)
     .incbin "assets/vm/ai_types.bin", $359, $2
-    .addr .loword(FrameList_Type1B)
-    .addr .loword(FrameList_Type1B)
+    .addr .loword(FrameList_Howler)
+    .addr .loword(FrameList_Howler)
     .incbin "assets/vm/ai_types.bin", $35F, $3
     .addr .loword(SpriteFrames_D3+1356)
     .incbin "assets/vm/ai_types.bin", $364, $1
-    .addr .loword(AnimTable_Type04)
-    .addr .loword(AttackTable_Type12)
+    .addr .loword(AnimTable_Lullabud)
+    .addr .loword(AttackTable_Zombie)
     .incbin "assets/vm/ai_types.bin", $369, $2
-    .addr .loword(FrameList_Type12)
-    .addr .loword(FrameList_Type12)
+    .addr .loword(FrameList_Zombie)
+    .addr .loword(FrameList_Zombie)
     .incbin "assets/vm/ai_types.bin", $36F, $3
     .addr .loword(SpriteFrames_D3+1176)
     .incbin "assets/vm/ai_types.bin", $374, $1
-    .addr .loword(AnimTable_Type37)
-    .addr .loword(AttackTable_Type37)
+    .addr .loword(AnimTable_Imp)
+    .addr .loword(AttackTable_Imp)
     .incbin "assets/vm/ai_types.bin", $379, $2
-    .addr .loword(FrameList_Type37)
-    .addr .loword(FrameList_Type37)
+    .addr .loword(FrameList_Imp)
+    .addr .loword(FrameList_Imp)
     .incbin "assets/vm/ai_types.bin", $37F, $3
     .addr .loword(SpriteFrames_D3+486)
     .incbin "assets/vm/ai_types.bin", $384, $1
-    .addr .loword(AnimTable_Type04)
-    .addr .loword(AttackTable_Type08)
+    .addr .loword(AnimTable_Lullabud)
+    .addr .loword(AttackTable_GreenDrop)
     .incbin "assets/vm/ai_types.bin", $389, $2
-    .addr .loword(FrameList_Type08)
-    .addr .loword(FrameList_Type08)
+    .addr .loword(FrameList_GreenDrop)
+    .addr .loword(FrameList_GreenDrop)
     .incbin "assets/vm/ai_types.bin", $38F, $3
     .addr .loword(SpriteFrames_D3+546)
     .incbin "assets/vm/ai_types.bin", $394, $1
-    .addr .loword(AnimTable_Type39)
-    .addr .loword(AttackTable_Type39)
+    .addr .loword(AnimTable_Marmablue)
+    .addr .loword(AttackTable_Marmablue)
     .incbin "assets/vm/ai_types.bin", $399, $2
-    .addr .loword(FrameList_Type39)
-    .addr .loword(FrameList_Type39)
+    .addr .loword(FrameList_Marmablue)
+    .addr .loword(FrameList_Marmablue)
     .incbin "assets/vm/ai_types.bin", $39F, $3
     .addr .loword(SpriteFrames_D3+274)
     .incbin "assets/vm/ai_types.bin", $3A4, $1
-    .addr .loword(AnimTable_Type17)
-    .addr .loword(AttackTable_Type3A)
+    .addr .loword(AnimTable_PumpkinBomb)
+    .addr .loword(AttackTable_FierceHead)
     .incbin "assets/vm/ai_types.bin", $3A9, $2
-    .addr .loword(FrameList_Type3A)
-    .addr .loword(FrameList_Type3A)
+    .addr .loword(FrameList_FierceHead)
+    .addr .loword(FrameList_FierceHead)
     .incbin "assets/vm/ai_types.bin", $3AF, $3
     .addr .loword(SpriteFrames_D3+580)
     .incbin "assets/vm/ai_types.bin", $3B4, $1
-    .addr .loword(AnimTable_Type00)
-    .addr .loword(AttackTable_Type3B)
+    .addr .loword(AnimTable_Rabite)
+    .addr .loword(AttackTable_GriffinHand)
     .incbin "assets/vm/ai_types.bin", $3B9, $2
-    .addr .loword(FrameList_Type3B)
-    .addr .loword(FrameList_Type3B)
+    .addr .loword(FrameList_GriffinHand)
+    .addr .loword(FrameList_GriffinHand)
     .incbin "assets/vm/ai_types.bin", $3BF, $3
     .addr .loword(SpriteFrames_D3+810)
     .incbin "assets/vm/ai_types.bin", $3C4, $1
-    .addr .loword(AnimTable_Type16)
-    .addr .loword(AttackTable_Type16)
+    .addr .loword(AnimTable_Pebbler)
+    .addr .loword(AttackTable_Pebbler)
     .incbin "assets/vm/ai_types.bin", $3C9, $2
-    .addr .loword(FrameList_Type16)
-    .addr .loword(FrameList_Type16)
+    .addr .loword(FrameList_Pebbler)
+    .addr .loword(FrameList_Pebbler)
     .incbin "assets/vm/ai_types.bin", $3CF, $3
     .addr .loword(SpriteFrames_D3+198)
     .incbin "assets/vm/ai_types.bin", $3D4, $1
-    .addr .loword(AnimTable_Type18)
-    .addr .loword(AttackTable_Type18)
+    .addr .loword(AnimTable_SteamedCrab)
+    .addr .loword(AttackTable_SteamedCrab)
     .incbin "assets/vm/ai_types.bin", $3D9, $2
-    .addr .loword(FrameList_Type18)
-    .addr .loword(FrameList_Type18)
+    .addr .loword(FrameList_SteamedCrab)
+    .addr .loword(FrameList_SteamedCrab)
     .incbin "assets/vm/ai_types.bin", $3DF, $3
     .addr .loword(SpriteFrames_D3+618)
     .incbin "assets/vm/ai_types.bin", $3E4, $1
-    .addr .loword(AnimTable_Type04)
-    .addr .loword(AttackTable_Type3E)
+    .addr .loword(AnimTable_Lullabud)
+    .addr .loword(AttackTable_ArmoredMan)
     .incbin "assets/vm/ai_types.bin", $3E9, $2
-    .addr .loword(FrameList_Type3E)
-    .addr .loword(FrameList_Type3E)
+    .addr .loword(FrameList_ArmoredMan)
+    .addr .loword(FrameList_ArmoredMan)
     .incbin "assets/vm/ai_types.bin", $3EF, $3
     .addr .loword(SpriteFrames_D3+512)
     .incbin "assets/vm/ai_types.bin", $3F4, $1
-    .addr .loword(AnimTable_Type20)
+    .addr .loword(AnimTable_ShadowX3)
     .addr .loword(Anim_CharAttackTables)
     .incbin "assets/vm/ai_types.bin", $3F9, $2
     .addr .loword(Anim_CharFrameLists)
@@ -525,163 +525,163 @@ Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $3FF, $3
     .addr .loword(SpriteFrames_D3+298)
     .incbin "assets/vm/ai_types.bin", $404, $1
-    .addr .loword(AnimTable_Type0F)
-    .addr .loword(AttackTable_Type22)
+    .addr .loword(AnimTable_DarkFunk)
+    .addr .loword(AttackTable_TomatoMan)
     .incbin "assets/vm/ai_types.bin", $409, $2
-    .addr .loword(FrameList_Type22)
-    .addr .loword(FrameList_Type22)
+    .addr .loword(FrameList_TomatoMan)
+    .addr .loword(FrameList_TomatoMan)
     .incbin "assets/vm/ai_types.bin", $40F, $3
     .addr .loword(SpriteFrames_D3+154)
     .incbin "assets/vm/ai_types.bin", $414, $1
-    .addr .loword(AnimTable_Type02)
-    .addr .loword(AttackTable_Type25)
+    .addr .loword(AnimTable_Mushboom)
+    .addr .loword(AttackTable_MadMallard)
     .incbin "assets/vm/ai_types.bin", $419, $2
-    .addr .loword(FrameList_Type25)
-    .addr .loword(FrameList_Type25)
+    .addr .loword(FrameList_MadMallard)
+    .addr .loword(FrameList_MadMallard)
     .incbin "assets/vm/ai_types.bin", $41F, $3
     .addr .loword(SpriteFrames_D3+1006)
     .incbin "assets/vm/ai_types.bin", $424, $1
-    .addr .loword(AnimTable_Type17)
-    .addr .loword(AttackTable_Type17)
+    .addr .loword(AnimTable_PumpkinBomb)
+    .addr .loword(AttackTable_PumpkinBomb)
     .incbin "assets/vm/ai_types.bin", $429, $2
-    .addr .loword(FrameList_Type17)
-    .addr .loword(FrameList_Type17)
+    .addr .loword(FrameList_PumpkinBomb)
+    .addr .loword(FrameList_PumpkinBomb)
     .incbin "assets/vm/ai_types.bin", $42F, $3
     .addr .loword(SpriteFrames_D3+1208)
     .incbin "assets/vm/ai_types.bin", $434, $1
-    .addr .loword(AnimTable_Type02)
-    .addr .loword(AttackTable_Type34)
+    .addr .loword(AnimTable_Mushboom)
+    .addr .loword(AttackTable_Shellblast)
     .incbin "assets/vm/ai_types.bin", $439, $2
-    .addr .loword(FrameList_Type34)
-    .addr .loword(FrameList_Type34)
+    .addr .loword(FrameList_Shellblast)
+    .addr .loword(FrameList_Shellblast)
     .incbin "assets/vm/ai_types.bin", $43F, $3
     .addr .loword(SpriteFrames_D3+594)
     .incbin "assets/vm/ai_types.bin", $444, $1
-    .addr .loword(AnimTable_Type26)
-    .addr .loword(AttackTable_Type26)
+    .addr .loword(AnimTable_Emberman)
+    .addr .loword(AttackTable_Emberman)
     .incbin "assets/vm/ai_types.bin", $449, $2
-    .addr .loword(FrameList_Type26)
-    .addr .loword(FrameList_Type26)
+    .addr .loword(FrameList_Emberman)
+    .addr .loword(FrameList_Emberman)
     .incbin "assets/vm/ai_types.bin", $44F, $3
     .addr .loword(SpriteFrames_D3+82)
     .incbin "assets/vm/ai_types.bin", $454, $1
-    .addr .loword(AnimTable_Type00)
-    .addr .loword(AttackTable_Type45)
+    .addr .loword(AnimTable_Rabite)
+    .addr .loword(AttackTable_Basilisk)
     .incbin "assets/vm/ai_types.bin", $459, $2
-    .addr .loword(FrameList_Type45)
-    .addr .loword(FrameList_Type45)
+    .addr .loword(FrameList_Basilisk)
+    .addr .loword(FrameList_Basilisk)
     .incbin "assets/vm/ai_types.bin", $45F, $3
     .addr .loword(SpriteFrames_D3+1176)
     .incbin "assets/vm/ai_types.bin", $464, $1
-    .addr .loword(AnimTable_Type37)
-    .addr .loword(AttackTable_Type37)
+    .addr .loword(AnimTable_Imp)
+    .addr .loword(AttackTable_Imp)
     .incbin "assets/vm/ai_types.bin", $469, $2
-    .addr .loword(FrameList_Type37)
-    .addr .loword(FrameList_Type37)
+    .addr .loword(FrameList_Imp)
+    .addr .loword(FrameList_Imp)
     .incbin "assets/vm/ai_types.bin", $46F, $3
     .addr .loword(SpriteFrames_D3+1086)
     .incbin "assets/vm/ai_types.bin", $474, $1
-    .addr .loword(AnimTable_Type24)
-    .addr .loword(AttackTable_Type24)
+    .addr .loword(AnimTable_SandStinger)
+    .addr .loword(AttackTable_SandStinger)
     .incbin "assets/vm/ai_types.bin", $479, $2
-    .addr .loword(FrameList_Type24)
-    .addr .loword(FrameList_Type24)
+    .addr .loword(FrameList_SandStinger)
+    .addr .loword(FrameList_SandStinger)
     .incbin "assets/vm/ai_types.bin", $47F, $3
     .addr .loword(SpriteFrames_D3+916)
     .incbin "assets/vm/ai_types.bin", $484, $1
     .addr .loword(Anim_MonsterTables)
-    .addr .loword(AttackTable_Type48)
+    .addr .loword(AttackTable_DarkNinja)
     .incbin "assets/vm/ai_types.bin", $489, $2
-    .addr .loword(FrameList_Type48)
-    .addr .loword(FrameList_Type48)
+    .addr .loword(FrameList_DarkNinja)
+    .addr .loword(FrameList_DarkNinja)
     .incbin "assets/vm/ai_types.bin", $48F, $3
     .addr .loword(SpriteFrames_D3+36)
     .incbin "assets/vm/ai_types.bin", $494, $1
-    .addr .loword(AnimTable_Type0F)
-    .addr .loword(AttackTable_Type33)
+    .addr .loword(AnimTable_DarkFunk)
+    .addr .loword(AttackTable_WeepyEye)
     .incbin "assets/vm/ai_types.bin", $499, $2
-    .addr .loword(FrameList_Type33)
-    .addr .loword(FrameList_Type33)
+    .addr .loword(FrameList_WeepyEye)
+    .addr .loword(FrameList_WeepyEye)
     .incbin "assets/vm/ai_types.bin", $49F, $3
     .addr .loword(SpriteFrames_D3+1322)
     .incbin "assets/vm/ai_types.bin", $4A4, $1
-    .addr .loword(AnimTable_Type1B)
-    .addr .loword(AttackTable_Type1B)
+    .addr .loword(AnimTable_Howler)
+    .addr .loword(AttackTable_Howler)
     .incbin "assets/vm/ai_types.bin", $4A9, $2
-    .addr .loword(FrameList_Type1B)
-    .addr .loword(FrameList_Type1B)
+    .addr .loword(FrameList_Howler)
+    .addr .loword(FrameList_Howler)
     .incbin "assets/vm/ai_types.bin", $4AF, $3
     .addr .loword(SpriteFrames_D3+274)
     .incbin "assets/vm/ai_types.bin", $4B4, $1
-    .addr .loword(AnimTable_Type17)
-    .addr .loword(AttackTable_Type3A)
+    .addr .loword(AnimTable_PumpkinBomb)
+    .addr .loword(AttackTable_FierceHead)
     .incbin "assets/vm/ai_types.bin", $4B9, $2
-    .addr .loword(FrameList_Type3A)
-    .addr .loword(FrameList_Type3A)
+    .addr .loword(FrameList_FierceHead)
+    .addr .loword(FrameList_FierceHead)
     .incbin "assets/vm/ai_types.bin", $4BF, $3
     .addr .loword(SpriteFrames_D3+710)
     .incbin "assets/vm/ai_types.bin", $4C4, $1
-    .addr .loword(AnimTable_Type0A)
-    .addr .loword(AttackTable_Type23)
+    .addr .loword(AnimTable_Blat)
+    .addr .loword(AttackTable_MysticBook)
     .incbin "assets/vm/ai_types.bin", $4C9, $2
-    .addr .loword(FrameList_Type23)
-    .addr .loword(FrameList_Type23)
+    .addr .loword(FrameList_MysticBook)
+    .addr .loword(FrameList_MysticBook)
     .incbin "assets/vm/ai_types.bin", $4CF, $3
     .addr .loword(SpriteFrames_D3+916)
     .incbin "assets/vm/ai_types.bin", $4D4, $1
     .addr .loword(Anim_MonsterTables)
-    .addr .loword(AttackTable_Type48)
+    .addr .loword(AttackTable_DarkNinja)
     .incbin "assets/vm/ai_types.bin", $4D9, $2
-    .addr .loword(FrameList_Type48)
-    .addr .loword(FrameList_Type48)
+    .addr .loword(FrameList_DarkNinja)
+    .addr .loword(FrameList_DarkNinja)
     .incbin "assets/vm/ai_types.bin", $4DF, $3
     .addr .loword(SpriteFrames_D3+618)
     .incbin "assets/vm/ai_types.bin", $4E4, $1
-    .addr .loword(AnimTable_Type04)
-    .addr .loword(AttackTable_Type3E)
+    .addr .loword(AnimTable_Lullabud)
+    .addr .loword(AttackTable_ArmoredMan)
     .incbin "assets/vm/ai_types.bin", $4E9, $2
-    .addr .loword(FrameList_Type3E)
-    .addr .loword(FrameList_Type3E)
+    .addr .loword(FrameList_ArmoredMan)
+    .addr .loword(FrameList_ArmoredMan)
     .incbin "assets/vm/ai_types.bin", $4EF, $3
     .addr .loword(SpriteFrames_D3+486)
     .incbin "assets/vm/ai_types.bin", $4F4, $1
-    .addr .loword(AnimTable_Type04)
-    .addr .loword(AttackTable_Type08)
+    .addr .loword(AnimTable_Lullabud)
+    .addr .loword(AttackTable_GreenDrop)
     .incbin "assets/vm/ai_types.bin", $4F9, $2
-    .addr .loword(FrameList_Type08)
-    .addr .loword(FrameList_Type08)
+    .addr .loword(FrameList_GreenDrop)
+    .addr .loword(FrameList_GreenDrop)
     .incbin "assets/vm/ai_types.bin", $4FF, $3
     .addr .loword(SpriteFrames_D3+1260)
     .incbin "assets/vm/ai_types.bin", $504, $1
-    .addr .loword(AnimTable_Type02)
-    .addr .loword(AttackTable_Type1F)
+    .addr .loword(AnimTable_Mushboom)
+    .addr .loword(AttackTable_Werewolf)
     .incbin "assets/vm/ai_types.bin", $509, $2
-    .addr .loword(FrameList_Type1F)
-    .addr .loword(FrameList_Type1F)
+    .addr .loword(FrameList_Werewolf)
+    .addr .loword(FrameList_Werewolf)
     .incbin "assets/vm/ai_types.bin", $50F, $3
     .addr .loword(SpriteFrames_D3+320)
     .incbin "assets/vm/ai_types.bin", $514, $1
-    .addr .loword(AnimTable_Type21)
-    .addr .loword(AttackTable_Type21)
+    .addr .loword(AnimTable_EvilSword)
+    .addr .loword(AttackTable_EvilSword)
     .incbin "assets/vm/ai_types.bin", $519, $2
-    .addr .loword(FrameList_Type21)
-    .addr .loword(FrameList_Type21)
+    .addr .loword(FrameList_EvilSword)
+    .addr .loword(FrameList_EvilSword)
     .incbin "assets/vm/ai_types.bin", $51F, $3
     .addr .loword(SpriteFrames_D3+618)
     .incbin "assets/vm/ai_types.bin", $524, $1
-    .addr .loword(AnimTable_Type04)
-    .addr .loword(AttackTable_Type3E)
+    .addr .loword(AnimTable_Lullabud)
+    .addr .loword(AttackTable_ArmoredMan)
     .incbin "assets/vm/ai_types.bin", $529, $2
-    .addr .loword(FrameList_Type3E)
-    .addr .loword(FrameList_Type3E)
+    .addr .loword(FrameList_ArmoredMan)
+    .addr .loword(FrameList_ArmoredMan)
     .incbin "assets/vm/ai_types.bin", $52F, $3
     .addr .loword(SpriteFrames_D3+916)
     .incbin "assets/vm/ai_types.bin", $534, $1
     .addr .loword(Anim_MonsterTables)
-    .addr .loword(AttackTable_Type48)
+    .addr .loword(AttackTable_DarkNinja)
     .incbin "assets/vm/ai_types.bin", $539, $2
-    .addr .loword(FrameList_Type48)
-    .addr .loword(FrameList_Type48)
+    .addr .loword(FrameList_DarkNinja)
+    .addr .loword(FrameList_DarkNinja)
     .incbin "assets/vm/ai_types.bin", $53F, $3
     .addr .loword(SpriteFrames_D3+1698)
     .incbin "assets/vm/ai_types.bin", $544, $1
@@ -693,15 +693,15 @@ Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $54F, $3
     .addr .loword(SpriteFrames_D3+1408)
     .incbin "assets/vm/ai_types.bin", $554, $1
-    .addr .loword(AnimTable_Type55)
-    .addr .loword(AnimTable_Type55)
+    .addr .loword(AnimTable_CrystalOrb)
+    .addr .loword(AnimTable_CrystalOrb)
     .incbin "assets/vm/ai_types.bin", $559, $2
-    .addr .loword(FrameList_Type00)
-    .addr .loword(FrameList_Type00)
+    .addr .loword(FrameList_Rabite)
+    .addr .loword(FrameList_Rabite)
     .incbin "assets/vm/ai_types.bin", $55F, $3
     .addr .loword(SpriteFrames_D3+1024)
     .incbin "assets/vm/ai_types.bin", $564, $1
-    .addr .loword(AnimTable_Type20)
+    .addr .loword(AnimTable_ShadowX3)
     .addr .loword(Anim_CharAttackTables)
     .incbin "assets/vm/ai_types.bin", $569, $2
     .addr .loword(Anim_CharFrameLists)
@@ -709,7 +709,7 @@ Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $56F, $293
     .addr .loword(SpriteFrames_D2)
     .incbin "assets/vm/ai_types.bin", $804, $1
-    .addr .loword(AnimTable_Type20)
+    .addr .loword(AnimTable_ShadowX3)
     .addr .loword(Anim_CharAttackTables)
     .incbin "assets/vm/ai_types.bin", $809, $2
     .addr .loword(Anim_CharFrameLists)
@@ -717,7 +717,7 @@ Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $80F, $3
     .addr .loword(SpriteFrames_D2+512)
     .incbin "assets/vm/ai_types.bin", $814, $1
-    .addr .loword(AnimTable_Type20)
+    .addr .loword(AnimTable_ShadowX3)
     .addr .loword(Anim_CharAttackTables)
     .incbin "assets/vm/ai_types.bin", $819, $2
     .addr .loword(Anim_CharFrameLists)
@@ -725,7 +725,7 @@ Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $81F, $3
     .addr .loword(SpriteFrames_D2+1024)
     .incbin "assets/vm/ai_types.bin", $824, $1
-    .addr .loword(AnimTable_Type20)
+    .addr .loword(AnimTable_ShadowX3)
     .addr .loword(Anim_CharAttackTables)
     .incbin "assets/vm/ai_types.bin", $829, $2
     .addr .loword(Anim_CharFrameLists)
@@ -789,7 +789,7 @@ Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $89F, $3
     .addr .loword(SpriteFrames_D2)
     .incbin "assets/vm/ai_types.bin", $8A4, $1
-    .addr .loword(AnimTable_Type20)
+    .addr .loword(AnimTable_ShadowX3)
     .addr .loword(Anim_CharAttackTables)
     .incbin "assets/vm/ai_types.bin", $8A9, $2
     .addr .loword(Anim_CharFrameLists)
@@ -797,7 +797,7 @@ Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $8AF, $3
     .addr .loword(SpriteFrames_D2+512)
     .incbin "assets/vm/ai_types.bin", $8B4, $1
-    .addr .loword(AnimTable_Type20)
+    .addr .loword(AnimTable_ShadowX3)
     .addr .loword(Anim_CharAttackTables)
     .incbin "assets/vm/ai_types.bin", $8B9, $2
     .addr .loword(Anim_CharFrameLists)
@@ -805,7 +805,7 @@ Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $8BF, $3
     .addr .loword(SpriteFrames_D2+1024)
     .incbin "assets/vm/ai_types.bin", $8C4, $1
-    .addr .loword(AnimTable_Type20)
+    .addr .loword(AnimTable_ShadowX3)
     .addr .loword(Anim_CharAttackTables)
     .incbin "assets/vm/ai_types.bin", $8C9, $2
     .addr .loword(Anim_CharFrameLists)
@@ -813,7 +813,7 @@ Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $8CF, $3
     .addr .loword(SpriteFrames_D2)
     .incbin "assets/vm/ai_types.bin", $8D4, $1
-    .addr .loword(AnimTable_Type20)
+    .addr .loword(AnimTable_ShadowX3)
     .addr .loword(Anim_CharAttackTables)
     .incbin "assets/vm/ai_types.bin", $8D9, $2
     .addr .loword(Anim_CharFrameLists)
@@ -821,7 +821,7 @@ Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $8DF, $3
     .addr .loword(SpriteFrames_D2+512)
     .incbin "assets/vm/ai_types.bin", $8E4, $1
-    .addr .loword(AnimTable_Type20)
+    .addr .loword(AnimTable_ShadowX3)
     .addr .loword(Anim_CharAttackTables)
     .incbin "assets/vm/ai_types.bin", $8E9, $2
     .addr .loword(Anim_CharFrameLists)
@@ -829,7 +829,7 @@ Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $8EF, $3
     .addr .loword(SpriteFrames_D2+1024)
     .incbin "assets/vm/ai_types.bin", $8F4, $1
-    .addr .loword(AnimTable_Type20)
+    .addr .loword(AnimTable_ShadowX3)
     .addr .loword(Anim_CharAttackTables)
     .incbin "assets/vm/ai_types.bin", $8F9, $2
     .addr .loword(Anim_CharFrameLists)
@@ -1365,8 +1365,8 @@ Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $D1F, $3
     .addr .loword(SpriteFrames_D2+2628)
     .incbin "assets/vm/ai_types.bin", $D24, $1
-    .addr .loword(AnimTable_Type55)
-    .addr .loword(AnimTable_Type55)
+    .addr .loword(AnimTable_CrystalOrb)
+    .addr .loword(AnimTable_CrystalOrb)
     .incbin "assets/vm/ai_types.bin", $D29, $2
     .addr .loword(Anim_CharFrameLists)
     .addr .loword(Anim_CharFrameLists)
@@ -1509,7 +1509,7 @@ Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $E3F, $3
     .addr .loword(SpriteFrames_D2)
     .incbin "assets/vm/ai_types.bin", $E44, $1
-    .addr .loword(AnimTable_Type20)
+    .addr .loword(AnimTable_ShadowX3)
     .addr .loword(Anim_CharAttackTables)
     .incbin "assets/vm/ai_types.bin", $E49, $2
     .addr .loword(Anim_CharFrameLists)
@@ -1517,7 +1517,7 @@ Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $E4F, $3
     .addr .loword(SpriteFrames_D2+512)
     .incbin "assets/vm/ai_types.bin", $E54, $1
-    .addr .loword(AnimTable_Type20)
+    .addr .loword(AnimTable_ShadowX3)
     .addr .loword(Anim_CharAttackTables)
     .incbin "assets/vm/ai_types.bin", $E59, $2
     .addr .loword(Anim_CharFrameLists)
@@ -1525,7 +1525,7 @@ Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $E5F, $3
     .addr .loword(SpriteFrames_D2+1024)
     .incbin "assets/vm/ai_types.bin", $E64, $1
-    .addr .loword(AnimTable_Type20)
+    .addr .loword(AnimTable_ShadowX3)
     .addr .loword(Anim_CharAttackTables)
     .incbin "assets/vm/ai_types.bin", $E69, $2
     .addr .loword(Anim_CharFrameLists)

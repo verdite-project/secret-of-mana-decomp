@@ -1,11 +1,11 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
-C2:8B5D .loword(data_C2F032)  # retptr returned address of a labelled codec object
-C2:8B72 .loword(data_C2F034)  # retptr returned address of a labelled codec object
-C2:8BA3 .loword(data_C2F032)  # retptr returned address of a labelled codec object
-C2:8BB8 .loword(data_C2F036)  # retptr returned address of a labelled codec object
-C2:8BDB .loword(data_C2F032)  # retptr returned address of a labelled codec object
-C2:8BE4 .loword(data_C2F038)  # retptr returned address of a labelled codec object
-C2:8C19 .loword(data_C2F030)  # retptr returned address of a labelled codec object
-C2:8C9C .loword(data_C2F052)  # retptr returned address of a labelled codec object
-C2:8CE4 .loword(data_C2F052)  # retptr returned address of a labelled codec object
+C2:8B5D .loword(Dragon_IdleList03)  # retptr returned address of a labelled codec object
+C2:8B72 .loword(Dragon_IdleList04)  # retptr returned address of a labelled codec object
+C2:8BA3 .loword(Dragon_IdleList03)  # retptr returned address of a labelled codec object
+C2:8BB8 .loword(Dragon_IdleList05)  # retptr returned address of a labelled codec object
+C2:8BDB .loword(Dragon_IdleList03)  # retptr returned address of a labelled codec object
+C2:8BE4 .loword(Dragon_IdleList06)  # retptr returned address of a labelled codec object
+C2:8C19 .loword(Dragon_TurnList)  # retptr returned address of a labelled codec object
+C2:8C9C .loword(Dragon_AttackList10)  # retptr returned address of a labelled codec object
+C2:8CE4 .loword(Dragon_AttackList10)  # retptr returned address of a labelled codec object
