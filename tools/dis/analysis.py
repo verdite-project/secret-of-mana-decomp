@@ -732,6 +732,7 @@ class Program:
         for name in self.db.structs:
             used.setdefault(name, None)
         cheap_used = {}
+        self.cheap_names = cheap_used        # (scope, name) -> offset of a cheap local
         asset_names = {o: a for (o, e, a) in self.assets if a.args.get("label")}
         for o in sorted(want):
             k = want[o]

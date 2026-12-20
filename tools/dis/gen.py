@@ -417,6 +417,13 @@ class Generator:
 
         auto = addr in self.db.operands_auto
         text = AUTO_TOKEN_RE.sub(retarget, text)
+        scope = p.scope_of(ins.off)
+
+        def lookup(name):                                # @name: a cheap local of this scope
+            if name.startswith("@"):
+                o = p.cheap_names.get((scope, name[1:]))
+                return p.value(o) if o is not None else None
+            return p.lookup(name)
         if mode == "bm":
             # `src,dst`: each a full address of which ca65 uses the bank byte
             parts = text.split(",")
@@ -425,7 +432,7 @@ class Generator:
                     p.problem("error", "operand override at %s: want <source>,<destination>" % fa(addr), ent[1], ent[2])
                 return None
             try:
-                vals = [exprmod.evaluate(x.strip(), p.lookup)[0] for x in parts]
+                vals = [exprmod.evaluate(x.strip(), lookup)[0] for x in parts]
             except exprmod.ExprError as e:
                 if not auto:
                     p.problem("error", "operand override at %s: %s" % (fa(addr), e), ent[1], ent[2])
@@ -437,7 +444,7 @@ class Generator:
                 return None
             return ",".join(x.strip() for x in parts)
         try:
-            val, syms = exprmod.evaluate(text, p.lookup)
+            val, syms = exprmod.evaluate(text, lookup)
         except exprmod.ExprError as e:
             if not auto:
                 p.problem("error", "operand override at %s: %s" % (fa(addr), e), ent[1], ent[2])
