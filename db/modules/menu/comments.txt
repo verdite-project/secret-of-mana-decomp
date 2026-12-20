@@ -286,7 +286,7 @@ C0:2689 head Widget 6: as Menu_WidgetBlock4x4 with the 4x2 tile block C7:76D1 (s
 C0:2689 head weapon levels screen's widget list uses it.
 C0:26A5 head Widget 8: as Menu_WidgetBlock4x4 with the 9x1 tile block C7:77D1 (end, ticks, centre mark, end);
 C0:26A5 head the window-edit screen draws it three times, rows 4, 6 and 8, beside its colour widgets.
-# Routine headers and line comments of ui_2. Format: docs/database.md.
+# Routine headers and line comments of menu. Format: docs/database.md.
 # All routines run with DB = $7E and D = 0 unless a header says otherwise; "JSL" = called
 # with JSL from bank C0 and returns RTL, otherwise JSR/RTS within the bank. Menu text built
 # at menuTextBuffer uses the text codes of docs/formats/text.md plus $7F (end of a row).
@@ -401,7 +401,7 @@ C7:579F head Copies menuEntrance (2 bytes) to the slot.
 C7:57B1 head Copies 6 bytes from 7E:Y to the slot at X (both copies).
 C7:57C6 head Out: X = menuCursor * SAVE_SLOT_SIZE (offset of the cursor's slot).
 C7:57D5 head Removes the highlight from item menuCursor: palette bits of its frame (menuFrameList) set to
-C7:57D5 head   0. JSL from the cursor movers of ui_1.
+C7:57D5 head   0. JSL from the cursor movers of menu.
 C7:57DC head Highlights item menuCursor: the tiles of its frame rectangle (menuFrameList: position, size)
 C7:57DC head   get palette 6 (Menu_LoadHighlightColours); plays the cursor sound except in state 6;
 C7:57DC head   requests the tilemap upload. JSL.

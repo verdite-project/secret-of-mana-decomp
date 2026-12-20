@@ -1,4 +1,4 @@
-# Register context of module_c_1 (name-g). Every far entry calls RingMenu_ZeroDpAndBank
+# Register context of ringmenu (name-g). Every far entry calls RingMenu_ZeroDpAndBank
 # (D = 0, DB = 0); low-RAM absolute operands are bank 0 by default, so no DB= is needed.
 C0:6CBD-C0:6D16 X=RingEntrySprite
 C0:6D74-C0:6E9F X=RingEntrySprite
@@ -15,7 +15,7 @@ C0:706B-C0:706E scope=ringLayout    # C0:706B-C0:706E
 C0:6E21-C0:6E51 scope=entryBlink    # C0:6E21-C0:6E51
 C0:6FB4-C0:6FB7 scope=entryBlink    # C0:6FB4-C0:6FB7
 C0:724A-C0:724D scope=target    # C0:724A-C0:724D
-# Register context of module_c_2 (name-g). Same D = 0, DB = 0 as module_c_1.
+# Register context of ringmenu (name-g). Same D = 0, DB = 0 as ringmenu.
 D0:C856-D0:CB11 scope=ringIcons
 D0:DA60-D0:DCBE scope=target
 D0:DCBE-D0:DE29 scope=swap

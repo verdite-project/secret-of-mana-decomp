@@ -1,4 +1,4 @@
-# Operand overrides of module_h. Format: docs/database.md.
+# Operand overrides of cutscene. Format: docs/database.md.
 C6:4007 sceneSavedDirectPage
 C6:4017 sceneSavedDirectPage
 C6:40A3 sceneCgaddHdma

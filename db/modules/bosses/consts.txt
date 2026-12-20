@@ -1,4 +1,4 @@
-# object_3 constants (name-o). Format: docs/database.md.
+# bosses constants (name-o). Format: docs/database.md.
 # JabberHead::command: orders from the body (index of JabberHead_CommandHandlers)
 JABBERHEAD_IDLE    1   JabberHead   # sway at rest (JabberHead_StartIdle)
 JABBERHEAD_RECOIL  2   JabberHead   # the body took a hit: spin, then lunge or idle (JabberHead_StartRecoil)

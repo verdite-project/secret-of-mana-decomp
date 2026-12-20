@@ -1,4 +1,4 @@
-# module_c_1 operand overrides (name-g). Long operands $7E0000+n,x with X = an actor address
+# ringmenu operand overrides (name-g). Long operands $7E0000+n,x with X = an actor address
 # (7E:E000 + ...) are written as $7E0000 + field offset relative to what X points at.
 C0:69BF $7E0000+Actor::status
 C0:6A4C .loword(actors+Actor::typeId)
@@ -105,7 +105,7 @@ C0:73E3 $00
 C0:73E8 $01
 C0:73ED $02
 C0:7883 $00
-# module_c_2 operand overrides (name-g). Long operands $7E0000+n,x with X = an actor address
+# ringmenu operand overrides (name-g). Long operands $7E0000+n,x with X = an actor address
 # (7E:E000 + ...) are written as $7E0000 + field offset relative to what X points at.
 D0:D086 .loword(ringEntryFlags-ringEntryWords+1)
 D0:D09A .loword(ringEntryFlags-ringEntryWords)

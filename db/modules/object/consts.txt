@@ -1,4 +1,4 @@
-# object_1 constants (name-m). Format: docs/database.md.
+# object constants (name-m). Format: docs/database.md.
 # SetupObject::flags (the spawn operand)
 SETUPOBJ_CAMERA_MASK      $0003 SetupObjFlags   # 0 = screen = map position; 1-3 = subtract camera n-1 (cameraX1 + 4 * (n - 1)) (SetupObj_UpdateScreenPos)
 SETUPOBJ_MODE7            $0004 SetupObjFlags   # BG frames are a Mode 7 map: 1-byte cells, BG1 scroll registers, Setup_UploadMode7; clear = BG2, 2-byte cells, Setup_UploadBgMapRows
@@ -21,7 +21,7 @@ SETUPOBJ_DRAW_FLICKER     $0004 SetupObjDraw    # drawn every other frame (ObjAn
 SETUPOBJ_DRAW_LOW_PRIORITY $0008 SetupObjDraw   # OAM attribute bit 13 (priority bit 0) cleared instead of set (SetupObj_EmitPieces)
 # number of allocatable set-up object records
 SETUPOBJ_COUNT            9     SetupObj
-# object_2 constants (name-n). Format: docs/database.md.
+# object constants (name-n). Format: docs/database.md.
 # BossObject::listKind
 ACTION_LIST_ATTACK   0   ActionList   # list from decideRoutine; only death interrupts it; thinkDelay restarts when it ends
 ACTION_LIST_IDLE     1   ActionList   # list from idleRoutine (or startList); a hit or the end of thinkDelay cuts it short

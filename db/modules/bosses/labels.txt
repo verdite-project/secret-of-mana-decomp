@@ -110,7 +110,7 @@ C2:4E35 routine Brambler_BendLastSegment
 C2:4E4F routine Brambler_StepVineEnd
 C2:4E98 routine Brambler_AimVineSegment
 C2:4F22 routine Brambler_TurnToward
-# --- Tropicallo's shot (handler continues in object_3: states C2:4FEB, C2:5041)
+# --- Tropicallo's shot (handler continues in bosses: states C2:4FEB, C2:5041)
 C2:4F7D routine TropicalloShot_Update
 C2:4F8B table   TropicalloShot_States
 C2:4F91 routine TropicalloShot_Start
@@ -239,13 +239,13 @@ C2:4F69 local   decDirection
 C2:4F73 local   incDirection
 C2:3E26 local   unreachedRts
 C2:4411 local   unreachedRts
-# object_3 labels (name-o). Format: docs/database.md.
+# bosses labels (name-o). Format: docs/database.md.
 # Creature names come from the object type of the map entity that runs the set-up script
-# spawning the handler (docs/modules/object_3.md, "Who is who"): the monster name string of
+# spawning the handler (docs/modules/bosses.md, "Who is who"): the monster name string of
 # the type (event $8CF + type in block ca). A handler shared by several types is named after
 # one of them; its header comment lists the others.
 
-# --- Tropicallo (handler Tropicallo_Update, object_2): its thrown shot and a palette blinker
+# --- Tropicallo (handler Tropicallo_Update, bosses): its thrown shot and a palette blinker
 C2:4FEB routine TropicalloShot_Chase
 C2:5041 routine TropicalloShot_Burst
 C2:507D routine TropicalloShot_Bounce
@@ -763,11 +763,11 @@ C2:6BAC local   unreachedRts
 C2:7271 local   unreachedRts
 C2:65D9 local   unreachedClearCarry
 C2:60AD routine Unused_BitingLizard_IdleListByDir
-# object_4: C2:7802-A000, C2:D3F9-FFFF (name-p). See docs/modules/object_4.md.
+# bosses: C2:7802-A000, C2:D3F9-FFFF (name-p). See docs/modules/bosses.md.
 # Bosses identified by the set-up type that installs them (assets/vm/setup/scripts.oss, the type
 # = monster id of assets/tables/monsters.tsv) or the D0:BC34 record they belong to.
-# --- Great Viper / Dragon Worm (record 10, object_3): states of its segments and tail ends
-#     (tables GreatViperSegment_States / GreatViperTail_States in object_3) and of the head
+# --- Great Viper / Dragon Worm (record 10, bosses): states of its segments and tail ends
+#     (tables GreatViperSegment_States / GreatViperTail_States in bosses) and of the head
 C2:7802 routine GreatViperTail_Start
 C2:7831 routine GreatViperSegment_Follow
 C2:7855 local   leaderDying

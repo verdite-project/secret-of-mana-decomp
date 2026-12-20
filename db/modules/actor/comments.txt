@@ -1,4 +1,4 @@
-# engine_3 comments (name-j). All routines run in mirror bank $00 with D = $0000 (context.txt).
+# actor comments (name-j). All routines run in mirror bank $00 with D = $0000 (context.txt).
 # --- object movement and ground effects
 # --- party movement, collision, camera
 C0:D1FE head Moves every map object for this frame (Object_Move on actor slots 3-11, or slots 3-5 when
@@ -156,7 +156,7 @@ C0:E8D7 head Rebuilds the draw lists: every actor with a nonzero slotState, from
 C0:E8D7 head mapEntityMode bit 7 without objectSetupMode bit 7), is insertion-sorted by screenY into drawList,
 C0:E8D7 head or drawListUpper when layerFlags bit 0. DB = $7E and D = the list while inserting; both are
 C0:E8D7 head restored on exit.
-C0:E8D7 head M/X: @active (C0:E903) runs with 8-bit A (only reached from the bne at C0:E8FD; runtime agrees): the beq at C0:E901 never falls through, so its 16-bit state is not propagated (`setmx` in engine_3/trace.txt).
+C0:E8D7 head M/X: @active (C0:E903) runs with 8-bit A (only reached from the bne at C0:E8FD; runtime agrees): the beq at C0:E901 never falls through, so its 16-bit state is not propagated (`setmx` in actor/trace.txt).
 C0:E9F4 head Far entry of Actor_LoadWeaponGraphics. RTL.
 C0:E9F8 head Loads the weapon graphics of the three characters (Actor_LoadWeaponGraphics), DB = $7E.
 C0:EA19 head Loads actor X's weapon/attack graphics: clears effectPieceCount and frameChanged, loads the attack
@@ -219,7 +219,7 @@ C0:F8EE head Actor_RunAiIfIdle when the actor has no controller or effectState a
 C0:F8EE head return address of the jsr AnimScript_Run and jumps back to Actor_RunAnimScript.
 C0:F90B head Animation-script command interpreter. In: A (8-bit) = command byte ($80+), X = actor,
 C0:F90B head animScriptPtr = the script. $FB-$FF are handled here, $80-$FA by AnimScript_Cmd1Byte ($80-$AF),
-C0:F90B head Cmd2Byte ($B0-$EF), Cmd3Byte ($F0-$F7) and Cmd4Byte ($F8-$FA) in engine_6. $FF ends the script:
+C0:F90B head Cmd2Byte ($B0-$EF), Cmd3Byte ($F0-$F7) and Cmd4Byte ($F8-$FA) in actor. $FF ends the script:
 C0:F90B head returns from a call (animReturnPos), or ends the action (attacks also clear chargeGauge,
 C0:F90B head attackLevel and set attackRecoveryTimer = 50 + (100 - agility) / 2 unless a weapon trail runs;
 C0:F90B head action $30 during an event restarts its script) and goes to AnimScript_Restart. $FE holds while
@@ -318,7 +318,7 @@ C1:A58B head Streams object 5's frame tiles (up to 12 pieces) to VRAM $6A00-$6C4
 C1:A58B head Sprite_StreamObject5EffectTiles. Same scheme as Sprite_StreamObject3Tiles.
 C1:A7B6 head Object 5's effect tiles (up to 10 pieces) to VRAM $7200-$7400, with the actors+$8D repeat.
 C1:A7B6 head Restores D. RTL. Also reached by brl from Sprite_StreamAltObject.
-# engine_5 (C1:A991-D42A): sprite-tile streaming (cont.), map tile animation, actor
+# actor (C1:A991-D42A): sprite-tile streaming (cont.), map tile animation, actor
 # sidestepping and map collision, tile expansion, palettes, camera save, party contacts.
 # --- sprite-tile streaming (D = $4300, handlers of Sprite_StreamTiles)
 # --- map tile animation, list mode (map header byte 0 bit 7, list at 7F:8000)

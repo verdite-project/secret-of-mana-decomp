@@ -30,7 +30,7 @@ C0:23C3 .loword(uiTileStaging)
 C0:25BC .loword(menuTilemap)
 C0:27A9 .loword(menuTilemap+$182)
 C0:2A03 .loword(eventFlags+$90)
-# Operand overrides of ui_2. Format: docs/database.md.
+# Operand overrides of menu. Format: docs/database.md.
 # --- menu states, sounds, slot constants
 C7:5260 MENU_STATE_CONTROLLER
 C7:5269 MENU_STATE_FILE_SELECT

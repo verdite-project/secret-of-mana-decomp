@@ -703,7 +703,7 @@ trigger tile at (40, 54) on the right bank.
   round reached the spell effects, the boss fights, the flight and the overview screens; what
   is still missing is listed in `docs/handoff/cover2.md`.) Before it, not
   exercised (or barely): spell effect playback (`Fx_RunSpellEffect` `C1:3B3C` never ran;
-  module_e_3 15%, module_e_2 21%), the world map / flight / mode 7 scene (batch `spots1`,
+  fx 15%, fx 21%), the world map / flight / mode 7 scene (batch `spots1`,
   304 jobs from `mkjobs.py spots`, prepared in `build/emu/batch/spots1` but not run),
   shops and forge beyond random play, directed status effects, deaths/game over, most
   boss fights to their end (warp runs play 1,200 frames with the starting character).

@@ -1,4 +1,4 @@
-# Constants of module_e_2. Format: docs/database.md.
+# Constants of fx. Format: docs/database.md.
 
 # Kind of an effect-engine DMA descriptor (FxDma::kind bits 0-2). Fx_ExecuteDmaQueue
 # sets the target address register by kind; Fx_SubmitDmaDescriptor programs HDMA for 5.

@@ -1,7 +1,7 @@
-# object_3 structs (name-o). Format: docs/database.md.
+# bosses structs (name-o). Format: docs/database.md.
 #
 # The handlers of this module run on set-up object records (7E:E600 + $200 * n): the common
-# fields are SetupObject (object_1), the scripted-object fields BossObject (object_2) and the
+# fields are SetupObject (object), the scripted-object fields BossObject (bosses) and the
 # actor fields Actor (global). These structs name what single handlers keep in the record
 # their own way; they are bound through operands.txt.
 
@@ -46,16 +46,16 @@ struct SpritePiece size=4
   $01 1 offsetY               # signed y offset
   $02 2 tile                  # tile and attribute word (bit 6 = the Jabberwocky head's open-mouth tile)
 end
-# object_4 structs (name-p). Format: docs/database.md.
+# bosses structs (name-p). Format: docs/database.md.
 #
 # The handlers of this module run on set-up object records (7E:E600 + $200 * n). Common fields
-# are SetupObject (object_1, bound by X=/Y= in context.txt), the scripted-object fields BossObject
-# (object_2) and the actor fields Actor (global). The structs below name what single handlers
+# are SetupObject (object, bound by X=/Y= in context.txt), the scripted-object fields BossObject
+# (bosses) and the actor fields Actor (global). The structs below name what single handlers
 # keep in the record their own way (mostly the params block $B0-$BF); they are bound by context lines
 # such as X=ManaBeast|SetupObject|Actor (ctx2-b).
 
 # ViperSegment: a body segment or a tail end of the Great Viper / Dragon Worm (handlers
-# GreatViperSegment_Update / GreatViperTail_Update, allocated by GreatViper_Init in object_3).
+# GreatViperSegment_Update / GreatViperTail_Update, allocated by GreatViper_Init in bosses).
 # Each segment walks the path of the record ahead of it, five positions behind it: the path is
 # a queue of five (x, y) pairs, pushed when the leader moves (GreatViperSegment_FollowPath).
 struct ViperSegment size=$200

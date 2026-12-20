@@ -1,4 +1,4 @@
-# engine_1 data types (name-k). Format: docs/database.md, "Data".
+# worldmap data types (name-k). Format: docs/database.md, "Data".
 # --- jml trampolines copied to nmiVector / $0104 by WorldMap_InstallInterruptVectors
 C0:835E +1 bytes
 C0:835F +3 ptr24 to=code
@@ -26,7 +26,7 @@ C0:A062 +$10 bytes
 C0:A072 +$10 bytes
 C0:A082 +$30 ptr16
 C0:A2BE +$30 ptr16
-# engine_2 data types (name-k). Format: docs/database.md, "Data".
+# worldmap data types (name-k). Format: docs/database.md, "Data".
 # --- jml trampolines copied to nmiVector ($0100) / $0104
 C0:A646 +1 bytes
 C0:A647 +3 ptr24 to=code

@@ -1,5 +1,5 @@
-# object_1 operand overrides (name-m): record fields indexed by X/Y = record base (7E:E600+$200*n or an
-# actor record), generated from SetupObject (db/modules/object_1/structs.txt) and Actor (db/global/structs.txt)
+# object operand overrides (name-m): record fields indexed by X/Y = record base (7E:E600+$200*n or an
+# actor record), generated from SetupObject (db/modules/object/structs.txt) and Actor (db/global/structs.txt)
 # by build/name-m/genops.py and checked by hand. Fields shared with Actor use the Actor name.
 # Table addresses used as DMA sources.
 C2:01C5 .loword(actors+7*.sizeof(Actor)+SetupObject::updateHandler)
@@ -64,8 +64,8 @@ C2:23F7 .loword(Setup_ZeroByte)
 C2:2419 ^Setup_ZeroByte
 C2:242E .loword(Setup_ZeroByte)
 C2:244A ^Setup_ZeroByte
-# object_2 operand overrides (name-n). Record fields: generated from SetupObject (object_1), BossObject /
-# PaletteTask (object_2/structs.txt) and Actor by build/name-n/scratch/genops.py, checked by hand;
+# object operand overrides (name-n). Record fields: generated from SetupObject (object), BossObject /
+# PaletteTask (object/structs.txt) and Actor by build/name-n/scratch/genops.py, checked by hand;
 # then handler addresses passed to SetupObj_Allocate (ldx #handler).
 C2:3381 BossObject::thinkDelay
 C2:3548 ACTION_LIST_IDLE
@@ -77,7 +77,7 @@ C2:37BB ACTION_LIST_END
 C2:3575 ACTION_LIST_END
 C2:530B .loword(actors)
 C2:5312 .loword(actors+$600)
-# review-b: direct-page scratch of Vram_UploadTileBlock(s), D = $0200 (misc/ram.txt, scope tileBlocks)
+# review-b: direct-page scratch of Vram_UploadTileBlock(s), D = $0200 (object/ram.txt, scope tileBlocks)
 DB:F926 <tileBlockSourceCell
 DB:F936 <tileBlockDestSlot
 DB:F93A <tileBlockSourceCell

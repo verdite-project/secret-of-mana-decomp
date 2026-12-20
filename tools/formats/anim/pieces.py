@@ -50,7 +50,7 @@ RANGES = [
     (0xD0C0E6, 0xD0C68F, "pieces_d0", "Pieces_Caster",
      "piece tables (one per spirit, D0:2A80 +2) and records of the spell caster (effectState $80-$BF)"),
     (0xD0C68F, 0xD0C800, "pieces_d0_b", "Pieces_Caster_b",
-     "the rest of the caster piece records (split at the module_c_2 source-file start)"),
+     "the rest of the caster piece records (split at the ringmenu source-file start)"),
     (0xD36668, 0xD3EA00, "pieces_d3", "Pieces_Effects",
      "piece tables (spell block +2, item +$A) and records of spell and item effects (effectState $C0+)"),
     (0xD43000, 0xD44D1C, "pieces_d4_tables", "Pieces_WeaponTables",

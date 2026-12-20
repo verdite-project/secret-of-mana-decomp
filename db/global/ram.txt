@@ -9,9 +9,9 @@
 
 # --- field display (ctx-a)
 7E:0098 1 spritePaletteShift   note=0 or nonzero: moves the sprite palettes of object slots 3-5 by 4 (paletteOffset / colorSetOffset rows eor $80 in Object_SetPaletteOffsets3To5, Party_InitPaletteOffsets, Object_ClearAll, Party_InitForMap) and is ORed into the OAM attribute (Oam_AddShadowPiece, Oam_RemapSpritePalettes << 4, Map_CopySpritePalette)
-# RAM used by ui_1 (dialogue window engine, full-screen menus). Format: docs/database.md.
-# Evidence: docs/modules/ui_1.md, docs/formats/text.md. textStreamPtr (7E:1D01) is defined
-# by engine_6 and reused here.
+# RAM used by menu (dialogue window engine, full-screen menus). Format: docs/database.md.
+# Evidence: docs/modules/menu.md, docs/formats/text.md. textStreamPtr (7E:1D01) is defined
+# by event and reused here.
 #
 # --- shared with other banks
 7E:0042 6 joypadHeld              note=3 controllers x 16-bit pad word as read from JOYnL (low byte A X L R, high byte B Y Sel Start Up Down Left Right); read by C0:93B9
@@ -61,9 +61,9 @@
 7E:A25A 2 menuEntrance            note=entrance number given to the save screen / returned by the file screen
 7E:A1C7 2 uiTemp3                 note=word temporary of the drawing helpers: VRAM address (Status_DrawAttributes), tilemap attribute word (Menu_FillFrameInterior, Menu_DrawLayoutTiles), OAM attributes (LevelsPage_PutIcon)
 7E:A1C5 1 textLineUnused          note=only written: cleared before a text line is rendered (MenuText_Render, Menu_Draw*Text) and by Text_LineFull
-# RAM used by module_b (module_b_1 and module_b_2). Format: docs/database.md.
+# RAM used by combat (combat and magic). Format: docs/database.md.
 # The combat code runs with D = $0300 and DB = $7E; $0380-$03FF is its work area
-# (cleared by Combat_InitWorkArea). Only module_b uses it.
+# (cleared by Combat_InitWorkArea). Only combat uses it.
 7E:0380 1 combatEvents          note=bit 7: a boss died (BattleMsg_Update waits); bit 6: party display must be refreshed (Combat_UpdateActor code 3)
 7E:0381 1 subjectSlot           note=slot of subjectActor (Combat_SetActorPair)
 7E:0382 1 sourceSlot            note=slot of sourceActor: attacker, caster
@@ -82,9 +82,9 @@
 7E:CC6A 3 gold
 7E:CC78 1 manaMagicTimerA       note=set by the first Mana Magic spell; the Mana Sword needs both timers running
 7E:CC79 1 manaMagicTimerB       note=set by the second Mana Magic spell
-# RAM used by module_c_1 / module_c_2 (ring menu, shops, inventory). Names by name-g.
+# RAM used by ringmenu / ringmenu (ring menu, shops, inventory). Names by name-g.
 # The module runs with D = 0 and DB = 0 (RingMenu_ZeroDpAndBank), so absolute $18xx/$19xx
-# operands are 7E:18xx/19xx. Evidence: docs/modules/module_c_1.md, docs/modules/module_c_2.md.
+# operands are 7E:18xx/19xx. Evidence: docs/modules/ringmenu.md, docs/modules/ringmenu.md.
 #
 # --- inventory (bank 7E, used by many modules)
 7E:CC24 12 inventoryHead          note=armour 0-20 owned: bits 0-5 armour index, bits 6-7 character+1 wearing it, $FF empty
@@ -109,7 +109,7 @@
 7E:19F1 1 menuResultId            note=item or spell id
 7E:19F2 1 menuResultCharacters    note=character bits whose equipment changed / caster
 7E:19F3 1 menuResultTarget        note=target slot, or $20 + bits of the three candidates ($40 + for enemies)
-# RAM used by engine_1. Format: docs/database.md. Evidence: docs/modules/engine_1.md.
+# RAM used by worldmap. Format: docs/database.md. Evidence: docs/modules/worldmap.md.
 # --- shared by the field and the world map (direct page 0)
 7E:002C 1 hdmaenShadow           note=written to HDMAEN by the NMI handlers (world map: bits 6-7 = shadow window channels)
 7E:002E 1 rowDrawRequest         note=strip request: 1 / 2 = which side to build, $FF = built, upload in the NMI, 0 = none
@@ -125,10 +125,10 @@
 7E:105A 1 colourMathTimer        note=counts down every 4 frames; at 0 Screen_UpdateEffects restores TS / CGADSUB
 7E:0110 1 flightTargetCellX      note=target cell of a flight (x16 = pixels; WorldMap_CalcTargetDistance); Event_Trigger stores the word from Map_SpotsD00 byte 2 before Field_RequestWorldMapLanding (ctx3-a)
 7E:1058 1 flashSavedBrightness   note=brightness saved when a flash starts (Screen_StartFlash, AnimScript command $B5, Event_OpScreenEffect); no reader found: the flash path of Screen_UpdateEffects does not restore it
-# RAM used by engine_2 (field engine, D = $0000). Format: docs/database.md.
-# Evidence: docs/modules/engine_2.md, docs/handoff/maps.md (RAM table), docs/formats/maps.md.
+# RAM used by field (field engine, D = $0000). Format: docs/database.md.
+# Evidence: docs/modules/field.md, docs/handoff/maps.md (RAM table), docs/formats/maps.md.
 # The world map reuses many of these direct-page bytes with other meanings; those are
-# declared with scope=worldMap in db/modules/engine_1/ram.txt and win inside that scope.
+# declared with scope=worldMap in db/modules/worldmap/ram.txt and win inside that scope.
 # --- map identity and doors
 7E:00DC 2 mapId                  note=current / target map, 9 bits (Map_LoadHeader, Map_LoadFrames)
 7E:00DE 1 doorTargetX            note=arrival x in metatiles (door record byte 1 >> 1); Map_BuildLayers centres the camera on it
@@ -172,7 +172,7 @@
 # --- Globe_InitPpu (ctx4): its own tables in the RAM the world map uses for the perspective HDMA tables
 7E:0000 $CF lowDirectPage        in=Globe_InitPpu,C0:AD1F-C0:AD26,C0:82D1-C0:82D3,C0:BCA4-C0:BCA6 note=the direct page $01-$CE, cleared byte by byte (sta $00,x with X = $CE down to 1) before the globe or the flat map starts; WorldMap_Init and Field_ClearDirectPage clear it by words (X = $CE down to 2, so $02-$CF)
 7E:0099 1 mapHeaderBit8 note=8 when map header byte 5 bits 6-7 are %01 (Map_LoadHeader), else 0 (Field_ClearDirectPage runs before each Map_Load); passed in A to Stub_RingMenu_Run and the shop stubs, and bit 3 is copied to FxSpellEffect::flags by Fx_BeginSpellEffect; meaning not proved (the readers are stubs)
-# engine_3 RAM symbols (name-j). Format: docs/database.md.
+# actor RAM symbols (name-j). Format: docs/database.md.
 7E:0059 1 oamHighBit          note=bit of the current sprite in its oamHighBuffer byte (Oam_AddPieces rotates it)
 7E:005A 1 oamHighIndex        note=byte index into oamHighBuffer for the current sprite (Oam_RedrawObjectsForMenu sets $10 = sprite 64)
 7E:005C 1 objectSetupMode     note=bit 7: map objects are run by the object set-up interpreter (C2:0000/0003/0006/000C) instead of the normal move/draw/animate path
@@ -185,10 +185,10 @@
 # --- Entity_SavePosition / Entity_StorePosition (ctx4)
 7E:0000 2 entityCellX            in=C0:E2ED-C0:E2FC,C1:CCCA-C1:CCD9 note=xPos / 16 (0-$7F), or-ed with the cell y in the high byte into entityTable +10
 7E:0000 1 entityLayerBit         in=C0:E30E-C0:E317,C1:CCE7-C1:CCF0 note=layerFlags bit 7 moved to bit 3: the layer-2 bit of entityTable +12
-# RAM symbols of module_e_1 (name-f). Format: docs/database.md.
+# RAM symbols of ai (name-f). Format: docs/database.md.
 7E:CC7D 3 aiChargeLevel   note=per character (slot 0-2); capped at the character's weaponLevel (C0:7A3x), set by the menu (C7:6C1x); AI act_06 (Ai_OpAct06) needs it non-zero, op_F2 (Ai_OpJchargeLevel) compares it with attackLevel
-# RAM used by module_e_2. Format: docs/database.md. Evidence: comments.txt and
-# docs/modules/module_e_2.md.
+# RAM used by fx. Format: docs/database.md. Evidence: comments.txt and
+# docs/modules/fx.md.
 
 # --- PPU shadows read by the effect NMI handler (Fx_Nmi copies them to TM/TS/BGMODE)
 7E:0021 1 tmShadow               note=main-screen designation, written to TM by Fx_Nmi
@@ -198,10 +198,10 @@
 
 # --- ctx-b
 7E:0104 4 irqVector              note=JML trampoline the native IRQ vector ($FFEE = $0104) jumps through; Irq_Install writes JML 7E:A266, Boot_LoadProgram an RTI ($40)
-# RAM used by engine_4. Format: docs/database.md.
+# RAM used by magic. Format: docs/database.md.
 7E:0C00 $380 tileStreamList     note=per-frame tile sources the NMI streams to VRAM (Sprite_Stream*): 4 words per 16x16 piece; actor effect entries at Actor::effectStreamPtr
 7E:C000 $600 spritePieceBuffers note=$100 bytes per actor slot (offset = actor offset / 2): sprite pieces (4 bytes) built for OAM; missiles use +$60. Only slots 0-5 seen at run time (writes 7E:C000-C5xx); slots 6-11 would land on Palette_SaveSprites (7E:C600), animSpeedTable (7E:C700) and entityTable (7E:C800), so the symbol stops at C600 (review-a)
-# engine_5 RAM (see docs/modules/engine_5.md)
+# field RAM (see docs/modules/field.md)
 7E:CD00 $100 cameraSaveState note=camera/map state saved by Camera_BuildSavedState: +0 cameraX1, +2 cameraY1, +4 cameraX2, +6 cameraY2, +8 mapId; restored by Camera_RestoreSaved
 7E:0006 1 contactObjectSideX     in=C1:CE59-C1:D14A,Combat_TestWeaponBoxes,Collision_TestBoxOverlap note=bit 7 set = the object lies to the right of the character (x distance negative, after wrapping at half the layer); Combat_TestWeaponBoxes flips bit 7 when it swaps the two actors' roles
 7E:0007 1 contactObjectSideY     in=C1:CE59-C1:D14A,Combat_TestWeaponBoxes,Collision_TestBoxOverlap note=bit 7 set = the object lies below the character
@@ -260,9 +260,9 @@
 7E:021A $0E setupTemp          note=scratch words: a best distance and its slot (SetupObj_FindNearest/FarthestCharacter), loop counters, speeds, spell target counts
 7E:023C $3A setupWorkArea      note=work words of the map collision, cell allocation, unpackers, piece builder, palette fades; the maths routines keep their operands here (scope setupMath names)
 7E:0295 $1C setupScratch       note=14 scratch words of the object handlers and helpers (arguments, coordinates, loop counters); meaning per routine
-# --- engine_3 animation commands run on behalf of set-up objects
-7E:0362 2 setupAnimCommandActor note=actor (offset from 7E:E000) that Setup_RunAnimCommand acts on; negative = off. 0 at map start (Setup_RunMapObjects); set to setupAllOnes by object_3/4 code (C2:66D5, C2:84AB)
-# engine_7 RAM symbols (name-j). Format: docs/database.md.
+# --- actor animation commands run on behalf of set-up objects
+7E:0362 2 setupAnimCommandActor note=actor (offset from 7E:E000) that Setup_RunAnimCommand acts on; negative = off. 0 at map start (Setup_RunMapObjects); set to setupAllOnes by bosses/4 code (C2:66D5, C2:84AB)
+# field RAM symbols (name-j). Format: docs/database.md.
 7E:010A 2 tintColour          note=BGR555 offsets added to (or taken from) bgPaletteShadow by Palette_StepTint, stepped one unit a frame toward fadeTargetColour
 7E:D000 $200 weaponTrails     note=$40 per actor slot (actor offset / 8): three 16-byte trail records, +$30 = trail kind from attack record byte 3 (WeaponTrail_*)
 7E:011F 1 mapHeaderByte4         note=header byte 4 of the current map (Map_SetHeaderByte4; not while mapChangeFlags = $83); RingMenu_UseFieldItem allows item 7 only with bit 7 set and item 6 only with bit 6 set; $FF after Title_RunFileSelect, $FE after Save_LoadSlot
@@ -273,8 +273,8 @@
 # the sample tables are uploaded. Format: docs/database.md.
 7E:1E00 1 soundCommand              note=host command id (SOUND_CMD_*); cleared when taken
 7E:1E01 3 soundOperands             note=command operands 1-3
-# RAM used by ui_2 (menu screens in bank C7). Format: docs/database.md.
-# The menu code runs with DB = $7E, D = 0 (Menu_RunScreen); most of it in scope=menu (ui_1).
+# RAM used by menu (menu screens in bank C7). Format: docs/database.md.
+# The menu code runs with DB = $7E, D = 0 (Menu_RunScreen); most of it in scope=menu (menu).
 # Routines that build text for Menu_RenderTextLine use scope=menuText (9C00 is then the text
 # buffer, A136 the decimal digits); the window-edit colour routines use scope=windowEdit; the
 # controller-edit routines that keep their button order at 9C00 use scope=controllerEdit.

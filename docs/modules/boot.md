@@ -18,7 +18,7 @@ computed `RTS`), and `9646`, `BA1C`, `CB54`, `D5B1` are epilogues after endless 
 | `db/modules/boot/labels.txt` | routine names added by name-l, grouped by module of the program |
 | `db/modules/boot/comments.txt` | a header for every one of them (in/out registers, records, evidence) |
 | `db/modules/boot/context.txt` | `DB=$7F` for the whole image, `DB=$00` for the picture decoder (`991C-9FA4`), `DB=?` where a routine runs with its caller's bank |
-| `db/modules/boot/operands.txt` | `$0200,x` inside sprite records forced raw; long references into the data segment forced to raw addresses (the generator otherwise names them `effectTileBuffer+N`, engine_4's buffer that shares the range) |
+| `db/modules/boot/operands.txt` | `$0200,x` inside sprite records forced raw; long references into the data segment forced to raw addresses (the generator otherwise names them `effectTileBuffer+N`, magic's buffer that shares the range) |
 | `db/boot/ram.txt` | variables; name-l added 30 (tile areas, picture colours, tap status, tilemaps, deferred writes, title task ids, VRAM owners, sprite flags, Huffman tree) |
 
 ## Program modules named here
@@ -55,6 +55,6 @@ computed `RTS`), and `9646`, `BA1C`, `CB54`, `D5B1` are epilogues after endless 
   `Defer_Apply`); the other routines still use numeric offsets. The Huffman reader, the
   DMA request, the timer and the tile area were not declared (layouts not checked).
 - The data segment's tables are referenced by raw address; naming them needs a data-segment
-  symbol scheme that does not clash with `effectTileBuffer` (engine_4) over `7E:2000-7FFF`.
+  symbol scheme that does not clash with `effectTileBuffer` (magic) over `7E:2000-7FFF`.
 - What the second sequence is in the game (reached from the event-script handler at
   `C1:EBEE`) was not checked in an emulator.

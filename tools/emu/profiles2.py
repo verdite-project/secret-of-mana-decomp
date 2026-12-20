@@ -11,7 +11,7 @@ Registered into explore.PROFILES when jobs.py imports this module:
             a character switch (Select). Without a monster it wanders.
     items   uses each inventory item (item ring, entries 0..n) on the default target, then fight.
 
-RAM used (module_c_1 / engine names): ringRunning $1826, ringAnimState $1812, ringStepActive
+RAM used (ringmenu / engine names): ringRunning $1826, ringAnimState $1812, ringStepActive
 $1807, ringCharacter $1808, ringIndex $1809, ringEntryCount $180B, ringSelectedIndex $1835,
 ringModeFlags $1803; Actor slots $7E:E000 + $200 n: slotState +0, xPos +2, yPos +4, effectState
 +$60, chargeGauge +$1A, hp +$182, controllerMask +$2C.

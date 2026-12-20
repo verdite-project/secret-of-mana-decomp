@@ -1,21 +1,29 @@
-# Module `engine_1` (C0:8000-A462)
+# Module `worldmap`
 
-Runs in mirror bank `$00` (the code reaches the PPU and low RAM with absolute addresses and
-D = 0). All 105 routines are named (name-h, finished by name-k); the stray `rts` bytes and
-the tables the tracer took for code are now data (`trace.txt` `notcode`, typed in `data.txt`). This file also holds **the frame model of the
-whole game** (field, world map, world overview screens); `engine_2.md` covers the field
+The world map: Flammie flight, mode 7 view, its NMI, shadow and sprites, the globe and flat maps and their markers, HDMA, roaming sprites, world-map graphics and OAM.
+
+Files (ranges and contents: `docs/layout.md`):
+
+- `src/worldmap/main.s` (`C0:8038-C0:882B`): world map frame, spinning, landing, Flammie control
+- `src/worldmap/nmi.s` (`C0:882B-C0:8B05`): world map NMI: OAM, tiles, sky columns, PPU registers
+- `src/worldmap/auto_flight.s` (`C0:8C78-C0:900A`): automatic and direct flights
+- `src/worldmap/mode7.s` (`C0:900A-C0:939F`): mode 7 matrix and perspective tables
+- `src/worldmap/shadow.s` (`C0:9550-C0:9A91`): shadow window and line uploads
+- `src/worldmap/flammie.s` (`C0:9A91-C0:9DFC`): drawing and animating Flammie, OAM helpers
+- `src/worldmap/party_sprites.s` (`C0:9DFC-C0:A462`): the party drawn on the world map
+- `src/worldmap/globe.s` (`C0:A5CC-C0:ABB3`): the globe map
+- `src/worldmap/flat_map.s` (`C0:ABB3-C0:B03F`): the flat map
+- `src/worldmap/graphics.s` (`C1:F828-C1:FB79`): world map graphics: mode 7 tiles, sprite tiles, palettes, VRAM read-back, party sprite tiles
+- `src/worldmap/oam.s` (`C1:FCF7-C1:FF3A`): world map party palettes, X wrap, BG registers, compass tiles, OAM and object sprites
+- `src/worldmap/markers.s` (`C2:A801-C2:A943`): position markers on the globe and flat map, world-map music
+- `src/worldmap/hdma.s` (`C2:ADAA-C2:AFD0`): world map HDMA, marker sprites and tiles, OAM buffers, horizon HDMA
+- `src/worldmap/roaming.s` (`C2:B091-C2:B49C`): roaming sprites on the world map, piece lists, point projection
+- `src/worldmap/marker_graphics.s` (`C2:B75E-C2:BAD6`): marker graphics loader
+
+In `C0:8038-A462`: Runs in mirror bank `$00` (the code reaches the PPU and low RAM with absolute addresses and
+D = 0).txt` `notcode`, typed in `data.txt`). This file also holds **the frame model of the
+whole game** (field, world map, world overview screens); `worldmap.md` covers the field
 loop routines in detail.
-
-| Range | Content | Proposed file |
-|---|---|---|
-| `8000-8038` | reset entry, start of play from the file-select screen | `boot/reset.s` |
-| `8038-8B05` | world map (Mode 7 Flammie flight): main loop, init, flight physics, NMI/IRQ | `world/flight.s`, `world/flight_nmi.s` |
-| `8B05-8C78` | screen fades, mosaic, flash, colour-math timer (`Screen_UpdateEffects`) | `gfx/screen_fx.s` |
-| `8C78-939F` | world map auto flight (scripted orbit / direct flight), Mode 7 matrix and perspective tables | `world/autoflight.s`, `world/mode7.s` |
-| `939F-9550` | joypad: hardware read, button remap, new-press bytes | `input/joy.s` |
-| `9550-9A91` | world map shadow window, tile streaming, row unpacker (RAM copy at `$0B00`) | `world/stream.s` |
-| `9A91-A062` | OAM upload, Flammie and party sprites in flight | `world/flight_sprites.s` |
-| `A062-A462` | Flammie sprite data: frame pointer tables (`WorldMap_FlammieFramePtrs`, `WorldMap_OverheadFramePtrs`, typed `ptr16`), frame data, bob / sway tables | `world/flight_sprites.s` |
 
 ## How a frame runs
 
@@ -108,32 +116,17 @@ Landing (`WorldMap_TryLand`, `WorldMap_LandAndEnterField`) sets the door variabl
 (`mapId`, `doorTargetX/Y`, `doorMode`) and jumps back into the field loop
 (`Field_RestartMainLoop`).
 
-## Other subsystems here
+## Entry points
 
-- **Screen effects** (`8B05-8C78`): `Fade_Out`, `Fade_In`, `Fade_OutFast` set
-  `fadeTarget`, `fadeDelay`; `Screen_UpdateEffects` steps `brightness` (written to
-  `INIDISP` by every NMI), mosaic, flash and the colour-math timer (`screenEffects` bits).
-- **Joypad** (`939F-9550`): `Joy_ReadHardware` reads up to three pads (multitap aware,
-  through CF:FE00), `Joy_RemapButtons` applies `controllerConfig`, `Joy_Poll` builds
-  `joypadHeld` and `controllerNewButtons` (one byte per controller: A X L R B Y Select
-  Start). A multitap change calls `Controller_ToggleCharacterFar`.
-- **Overview screens** (`engine_2`, `C0:A5CC-B03F`): they use the flight variables (heading
-  through `WorldMap_Turn`, velocity through `WorldMap_CalcVelocity`, `m7Cos`/`m7Sin`, position),
-  so their context is `D = 0`, `scope=worldMap`.
-- **World map row unpacker**: `WorldMap_InstallUnpacker` copies `WorldMap_RowUnpacker`
-  (`C0:9A60`, 64 bytes) to `$0B00`; `WorldMap_UnpackRow` patches its two operands and
-  calls it with D = `$0B00` (formats: `docs/handoff/maps.md`).
+- World map: `WorldMap_OrbitRoamingSprite` (`WorldMap_Run`), `WorldMap_PushRoamingSprite`
+  (`WorldMap_HandleButtons`), `WorldMap_DrawRoamingSprite` (`World_BuildOam`),
+  `World_LoadMarkerGraphics`, `WorldMap_PlayMusic`.
 
-## RAM
+## Notes
 
-Unscoped names (used by every mode): `hdmaenShadow` `$2C`, `rowDrawRequest` `$2E`,
-`columnDrawRequest` `$2F`, `screenEffects` `$E2`, `fadeDelay`/`fadeDelayReload`
-`$E4/$E5`, `brightness` `$E6`, `fadeTarget` `$E7`, `joypadPrevious` `$E9`,
-`frameCounter` `$F4`, `effectCounter` `$1057`, `colourMathTimer` `$105A`.
-The flight variables (`flightX/Y`, `flightHeading`, `flightAltitude`, the Mode 7
-matrix and auto-flight state, about 70 bytes of direct page) have `scope=worldMap`,
-because the field uses the same bytes for other things; `context.txt` gives the world
-map ranges that scope.
+- `C0:87D9` and `C0:87DC` both write `WOBJSEL` (the second write wins).
+- `WorldMap_TryLand` uses `screenEffects` bits 7 / 6 as landing permission for the tile
+  ranges `$A0-$AE` / `$AF` (landing bit table at `C6:7600`).
 
 ## Data (name-k)
 
@@ -142,12 +135,12 @@ world-map ranges have no `DB=` context:
 
 | Label | Range | Reader |
 |---|---|---|
-| `WorldMap_NmiTrampoline` / `WorldMap_IrqTrampoline` | `835E-8366` | `jml` opcode byte + `ptr24`; copied to `nmiVector` |
-| `WorldMap_WindowHdmaParams`, `WorldMap_ShadowHdmaParams` | `8AF8`, `9594` | 8 bytes each to DMAP7 (4-5 unused bytes follow each) |
-| `WorldMap_ShadowCentreTables` (3 x 16), `ShadowScaleTables` (4 x 16), `ShadowLineByAltitude` (24), `ShadowWidthTables` (16 x 16) | `96B2-983A` | `WorldMap_UpdateShadowWindow` |
-| `WorldMap_FlammiePart5Frames`, `FlammieBobTable`, `FlammieAnimStart`, `FlammiePoseTable` (6 x 6) | `9C1B`, `9CD9`, `9CE9`, `9DC5` | Flammie sprite routines |
-| `WorldMap_OverheadPart5Frames`, `OverheadSwayTable`, `FlammieFramePtrs`, `FlammieFrames`, `OverheadFramePtrs`, `OverheadFrames` | `A062-A462` | perspective / overhead part drawers |
-| unreached `rts` bytes | `87A0`, `8B5D`, `8E91` | none |
+| `WorldMap_NmiTrampoline` / `WorldMap_IrqTrampoline` | `C0:835E-8366` | `jml` opcode byte + `ptr24`; copied to `nmiVector` |
+| `WorldMap_WindowHdmaParams`, `WorldMap_ShadowHdmaParams` | `C0:8AF8`, `C0:9594` | 8 bytes each to DMAP7 (4-5 unused bytes follow each) |
+| `WorldMap_ShadowCentreTables` (3 x 16), `ShadowScaleTables` (4 x 16), `ShadowLineByAltitude` (24), `ShadowWidthTables` (16 x 16) | `C0:96B2-983A` | `WorldMap_UpdateShadowWindow` |
+| `WorldMap_FlammiePart5Frames`, `FlammieBobTable`, `FlammieAnimStart`, `FlammiePoseTable` (6 x 6) | `C0:9C1B`, `C0:9CD9`, `C0:9CE9`, `C0:9DC5` | Flammie sprite routines |
+| `WorldMap_OverheadPart5Frames`, `OverheadSwayTable`, `FlammieFramePtrs`, `FlammieFrames`, `OverheadFramePtrs`, `OverheadFrames` | `C0:A062-A462` | perspective / overhead part drawers |
+| unreached `rts` bytes | `C0:87A0`, `C0:8B5D`, `C0:8E91` | none |
 
 New world-map RAM (scope `worldMap`): `shadowWindowState` (`$2D`), `matrixSigns2` (`$4D`),
 `shadowLineHigh` (`$4F`), `shadowHdmaTable` (`$1820`), `shadowWindowLines` (`$1830`),
@@ -160,12 +153,43 @@ height `$2000` for shared code.
 Constants (`consts.txt`): `SCREEN_FX_*` (screenEffects bits), `NMI_REQUEST_*` (nmiRequest
 bits; `$81` of the world map is left raw: bit 7's reader is not found).
 
+## Data, constants, RAM (name-k)
+
+- `data.txt`: the `jml` trampolines (`Globe_NmiTrampoline`, `FlatMap_NmiTrampoline`,
+  `Field_NmiTrampoline`, `Field_IrqTrampoline`: opcode byte + `ptr24`), `Globe_ArcsinTable`
+  (`C0:A798`, arcsin(i/64) at 384/pi units), `Globe_ColourHdmaParams` / `Globe_ColourHdmaTable` /
+  `Globe_ColourValues` (`C0:A92A-A961`, COLDATA through indirect HDMA), `Globe_RowScaleTable`
+  (`C0:A961`, 256/sqrt(1-(i/64)^2)), `Globe_ArcsinSineIndex` (`C0:AB73`, arcsin in sine-table
+  steps), unreached `rts` at `C0:BA8A`, `C0:CD92`.
+- `consts.txt`: `NMITIMEN_GAME`, `FIELD_PHASE_*`, `MAP_CHANGE_*`, `MAP_STATE_*` (values of
+  `mapChangeState`), `DOOR_MODE_*`, `ACTION_SWING` / `ACTION_CHARGED_ATTACK`,
+  `CHARGE_GAUGE_MAX`, `SFX_CHARGE_*`, `BG3_SCENE_*`.
+- RAM: `bg3ScrollX/Y` (`$3E/$40`), `bg3SceneState` (`$52`), `bg3SceneVram` (`$74`),
+  `doorWalkMode` (`$E1`). Actor fields added to `struct Actor`: `chargeGauge` (`$1A`),
+  `returnTileFlag` (`$4A`), `heldControllerMask` (`$8C`); `actionKind` (`$1C`) and
+  `triggerTile` (`$4B`) were added by others meanwhile and are used here. Actor fields are
+  bound through `operands.txt`.
+
+## RAM
+
+Unscoped names (used by every mode): `hdmaenShadow` `$2C`, `rowDrawRequest` `$2E`,
+`columnDrawRequest` `$2F`, `screenEffects` `$E2`, `fadeDelay`/`fadeDelayReload`
+`$E4/$E5`, `brightness` `$E6`, `fadeTarget` `$E7`, `joypadPrevious` `$E9`,
+`frameCounter` `$F4`, `effectCounter` `$1057`, `colourMathTimer` `$105A`.
+The flight variables (`flightX/Y`, `flightHeading`, `flightAltitude`, the Mode 7
+matrix and auto-flight state, about 70 bytes of direct page) have `scope=worldMap`,
+because the field uses the same bytes for other things; `context.txt` gives the world
+map ranges that scope.
+
+## Tracer notes
+
+Done by name-k: `notcode` for the trampolines, the globe tables `C0:A92A-A9E1` and the stray
+`rts` bytes; `trace.py --check` shows no change elsewhere.
+
+## Not understood (left automatic)
+
+- `C1:FAAF`, `C1:FDB8` (`C7:FB00` to VRAM `$7000`): world-map helpers, content not identified.
+
 ## Left automatic
 
 Nothing.
-
-## Notes
-
-- `C0:87D9` and `C0:87DC` both write `WOBJSEL` (the second write wins).
-- `WorldMap_TryLand` uses `screenEffects` bits 7 / 6 as landing permission for the tile
-  ranges `$A0-$AE` / `$AF` (landing bit table at `C6:7600`).

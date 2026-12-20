@@ -1,5 +1,5 @@
-# engine_2 routine headers. Overview: docs/modules/engine_2.md; the frame model is in
-# docs/modules/engine_1.md.
+# field routine headers. Overview: docs/modules/field.md; the frame model is in
+# docs/modules/worldmap.md.
 C0:A462 head BG3 picture overlay, run every field frame by Field_RunFrame; state in bg3SceneState, which
 C0:A462 head Map_Load sets from mapChangeFlags & 3 (0 = off). While it is nonzero the pads, the AI
 C0:A462 head (Actor_RunAiIfIdle, Actor_UpdateCombatIfActive) and Entity_SpawnScrolledIn are held. States 1-2
@@ -764,7 +764,7 @@ C1:F817 head Shifts bytes right by one bit, keeping the sign, from stampTable+X 
 C1:F817 head multiple of 16. In: X, Y, DB = $7F, 8-bit A/index. Out: X/Y advanced (repeated calls chain the blocks). RTS.
 C1:E2BC head No caller found (tier 2): runs Hud_ClearTilemap once for each present character that no controller
 C1:E2BC head drives (X = actor, which Hud_ClearTilemap ignores).
-# engine_7 comments (name-j). Routines run in mirror bank $02 with D = $0000 (context.txt).
+# field comments (name-j). Routines run in mirror bank $02 with D = $0000 (context.txt).
 # --- tileset unpacking (stream format: docs/formats/maps.md)
 # --- actor slots and piece morphing
 # --- scroll presets, world-map markers, start-up state

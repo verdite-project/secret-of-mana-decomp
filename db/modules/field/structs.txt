@@ -37,7 +37,7 @@ struct TileAnimEntry size=8
   $04 2 vramAddr             # VRAM word address: $3600 + $40 * entry
   $06 2 frameOffset          # offset of the current frame from framesAddr, steps of $80 wrapped at $200
 end
-# engine_7 structs. Format: docs/database.md.
+# field structs. Format: docs/database.md.
 
 # One sparkle of the iris effect, 8 bytes, irisSparkles (7E:F640) + 8 * n (IrisEffect_DrawSparkle,
 # Y = record offset; initial values in IrisEffect_SparkleRecords). ctx-a.

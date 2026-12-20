@@ -1,9 +1,9 @@
-# module_c_1 routine headers (name-g). Unless a header says otherwise a routine expects
+# ringmenu routine headers (name-g). Unless a header says otherwise a routine expects
 # D = 0 and DB = 0 (set by RingMenu_ZeroDpAndBank in every far entry), so $18xx / $19xx are
 # 7E:18xx / 7E:19xx. Text messages are in bank D9 (D9:FE20-FF07), sounds through
 # RingMenu_Sound* (sound command 2).
 C0:6400 head Public jump table of the module, one JMP per entry (JSL from other banks, or JMP from the
-C0:6400 head   ui_1 stubs). This entry: RingMenu_Init (from Stub_RingMenu_Init).
+C0:6400 head   system stubs). This entry: RingMenu_Init (from Stub_RingMenu_Init).
 C0:6403 head Jump-table entry: RingMenu_Run (from Stub_RingMenu_Run).
 C0:6406 head Jump-table entry: Inventory_AdjustItemCount (no static caller).
 C0:6409 head Jump-table entry: Icons_UploadListFar (from LevelsPage_FinishSprites).
@@ -342,8 +342,8 @@ C0:7A7D head Writes item A into equipment slot X (as Equip_GetSlotItem; attackRe
 C0:7A7D head   written together with weapon). Preserves X, P.
 C0:640C head Word $18C0, the address of ringEntrySprites; LevelsPage_InitSprites loads it as its sprite list
 C0:640C head pointer (uiTemp2).
-# module_c_2 routine headers (name-g). Unless a header says otherwise a routine expects
-# D = 0, DB = 0 (set by the far entries of module_c_1), so $18xx / $19xx are 7E:18xx / 7E:19xx.
+# ringmenu routine headers (name-g). Unless a header says otherwise a routine expects
+# D = 0, DB = 0 (set by the far entries of ringmenu), so $18xx / $19xx are 7E:18xx / 7E:19xx.
 # Entry words (RingMenu_Entries...): low byte = icon (Gfx_MenuIcons, 96 bytes each),
 # high byte = icon palette (5 colours at RingMenu_IconColours + 10 * n).
 D0:C800 head Inventory list of the current ring (ringIndex). Out: X = offset from 7E:CC00 of the list

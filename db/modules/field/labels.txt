@@ -1,7 +1,7 @@
-# engine_2 (C0:A462-D1FE, runs in bank $00): the two world overview screens (globe and flat
+# field (C0:A462-D1FE, runs in bank $00): the two world overview screens (globe and flat
 # map), the field main loop and its NMI/IRQ handlers, pad-to-party control, controller
 # character assignment, map loading, layer assembly and tilemap streaming.
-# Evidence: docs/modules/engine_2.md, docs/handoff/maps.md, docs/formats/maps.md.
+# Evidence: docs/modules/field.md, docs/handoff/maps.md, docs/formats/maps.md.
 # --- field BG3 scene overlay ($52)
 # --- world overview: globe (Mode 7)
 # --- world overview: flat map (BGMODE 3)
@@ -1124,7 +1124,7 @@ C1:F74E local   clearMirroredUpper
 C1:F7B1 local   nextBlock
 C1:F7B5 local   copyWord
 C1:E2BC routine Unused_Hud_ClearForAiAllies
-# engine_7: C2:A000-C2:D411 (runs in mirror bank $02). See docs/modules/engine_7.md.
+# field: C2:A000-C2:D411 (runs in mirror bank $02). See docs/modules/field.md.
 # --- tileset (metatile) unpacking; format in docs/formats/maps.md
 C2:A000 routine Tileset_Load
 C2:A043 routine Tileset_ExpandProperties

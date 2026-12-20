@@ -1,4 +1,4 @@
-# Operand overrides of module_e_2 (format: docs/database.md).
+# Operand overrides of fx (format: docs/database.md).
 
 # handler addresses stored in effect slots (called through PEA/PHA/RTS, so the value is
 # the routine address itself)
@@ -51,8 +51,8 @@ C1:463C .loword(fxRegFrameList)
 C1:464D .loword(fxRegFrameList)
 C1:4691 .loword(fxRegFrameList)
 C1:46A2 .loword(fxRegFrameList)
-# Operand overrides for module_e_3. Record fields: the struct the indexing register points at
-# (structs.txt here, FxSpellEffect / FxEffectSlot / FxSprite from module_e_2). Generated from a
+# Operand overrides for fx. Record fields: the struct the indexing register points at
+# (structs.txt here, FxSpellEffect / FxEffectSlot / FxSprite from fx). Generated from a
 # show.py dump by build/name-l/genops_e3.py (scratch).
 D3:EA36 FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::arg
 D3:EA45 .loword(Fx_StepPaletteLayer)

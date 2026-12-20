@@ -1,4 +1,4 @@
-# engine_3 operand overrides (name-j). Format: docs/database.md.
+# actor operand overrides (name-j). Format: docs/database.md.
 # (ctx-a) actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
 # actors+Actor::field without an override; the generated per-field lines were removed. The
 # n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.
@@ -35,7 +35,7 @@ C1:A3B0 actors+4*.sizeof(Actor)+Actor::effectPieceCount
 C1:A58B actors+5*.sizeof(Actor)+Actor::framePieceCount
 C1:A5AF actors+5*.sizeof(Actor)+Actor::tileBank
 C1:A7B6 actors+5*.sizeof(Actor)+Actor::effectPieceCount
-# engine_5 operand overrides. Format: docs/database.md.
+# actor operand overrides. Format: docs/database.md.
 # (ctx-a) actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
 # actors+Actor::field without an override; the generated per-field lines were removed. The
 # n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.

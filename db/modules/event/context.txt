@@ -13,5 +13,5 @@ C1:EBA6-C1:EBA8 scope=+worldMap
 # flightHeading) and test flightSpin before a world map trip - ctx2-a.
 C1:E808-C1:E86A scope=+worldMap
 C1:EB86-C1:EBA2 scope=+worldMap
-# Event_OpDrawMapPiece sets the piece destination for Map_RefreshLayersFar (scope mapFrames, engine_2; ctx4)
+# Event_OpDrawMapPiece sets the piece destination for Map_RefreshLayersFar (scope mapFrames, field; ctx4)
 C1:F10E-C1:F140 scope=+mapFrames

@@ -1,7 +1,7 @@
-# module_b_1 (C0:3800-6400): combat, stats, battle messages. Names by name-c.
-# Evidence for every routine is in its header in comments.txt and in docs/modules/module_b_1.md.
+# combat (C0:3800-6400): combat, stats, battle messages. Names by name-c.
+# Evidence for every routine is in its header in comments.txt and in docs/modules/combat.md.
 #
-# --- public jump table (reached from the C0:0018-0072 stubs of ui_1)
+# --- public jump table (reached from the C0:0018-0072 stubs of system)
 C0:3800 routine Random_NextEntry
 C0:3803 routine Spell_BeginCastEntry
 C0:3806 routine Spell_HandleOrbOrManaMagicEntry
@@ -528,8 +528,8 @@ C0:457A local   unreachedIndex16
 C0:4BF7 local   unreachedIndex16
 # --- items, trigger tiles, controllers, PPU reset, dash
 C2:B49C routine Item_BeginUseEffect
-# module_b_2 (C8:E0B0-EFF0, D0:4C82-4ED0): treasure chests, status application, spell effects.
-# Names by name-c; evidence in comments.txt and docs/modules/module_b_2.md.
+# magic (C8:E0B0-EFF0, D0:4C82-4ED0): treasure chests, status application, spell effects.
+# Names by name-c; evidence in comments.txt and docs/modules/combat.md.
 #
 # --- treasure chests
 C8:E0B0 routine Treasure_Open

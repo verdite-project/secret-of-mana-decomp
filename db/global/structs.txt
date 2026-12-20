@@ -23,7 +23,7 @@ struct Actor size=$200
   $1A 2 chargeGauge            # low byte: gauge step 0-$2C, high byte: charge level (Character_ChargeAttack); 1 after a swing
   $1C 1 actionKind           # 0 = free movement; $20/$30/$40/negative = an action (attack, scripted) whose script end resets the actor (AnimScript_Run $FF)
   $20 2 screenX              # high nibble gives the sound pan
-  $22 2 screenY              # screen y; screenY - height is the y the AI measures with (module_e_2 Fx_GetActorPosition)
+  $22 2 screenY              # screen y; screenY - height is the y the AI measures with (fx Fx_GetActorPosition)
   $24 1 weaponPieceHeader    # header byte of the current weapon piece list: low nibble piece count (effectPieceCount), bit 4 full scale, bit 7 drawn by Object_DrawPiecesAt (Actor_BuildWeaponPieces, review-a)
   $25 1 weaponOffset         # signed nibbles added to the weapon piece positions: low x, high y; from Anim_WeaponOffsets for the frame (slots 1-2 only; Actor_UpdateAnimation, review-a)
   $26 2 weaponPieceIndex     # frame number * 2: offset of the frame's entry in weaponPieceTable (Actor_UpdateAnimation, Effect_StepScript, review-a)
@@ -94,7 +94,7 @@ struct Actor size=$200
   $10B 1 pendingSpellFlags   # caster's spell flags (bit 7 several targets, low nibble level)
   $10C 2 pendingSpellCaster  # actor offset of the caster
   # $110-$13F: work area of the effect in effectState; its layout depends on the effect, so the
-  # meanings are views (selected per instruction by operand overrides in engine_3/4/7, ctx3-a).
+  # meanings are views (selected per instruction by operand overrides in actor/4/7, ctx3-a).
   $110 1 effectKind          # spell kind byte (spell record byte 1) of the cast or of the effect on this actor: 4 = missiles in a chain (Spell_SetupSpreadMissiles), 5 = swing arc (Actor_BuildWeaponPieces -> Actor_BuildSwingArc), >= 5 with pieceAnimFlags bit 6 = piece morph (Object_DrawSprite); 0 = no missiles left (Spell_UpdateMissiles) (ctx3-a)
   $110 $30 effectWork        # the whole work area (fields not yet understood print as effectWork+n)
   $110 $30 missileSlots      view=missiles of=MissileSlot  # EFFECT_MISSILES: three MissileSlot records (Spell_UpdateMissileSlots Y = 0/$10/$20; Spell_SetupMissiles fills all three)
@@ -233,7 +233,7 @@ struct OamEntry size=4
   $02 1 tile
   $03 1 attr                 # vhoopppN: flips, priority, palette, name-table bit
 end
-# engine_4 structs. Format: docs/database.md.
+# magic structs. Format: docs/database.md.
 # One missile of a spell: actor $110/$120/$130 (Actor::missileSlots, view missiles). Spell_SetupMissiles
 # fills all three, Spell_UpdateMissileSlots runs Spell_UpdateMissile with Y = actor | 0/$10/$20.
 # Bytes +1 and +E of slot 0 hold per-actor values (castFlags, chainSlot); the trail view is the
@@ -254,7 +254,7 @@ struct MissileSlot size=$10
   $0C 2 trailOffset   view=trail  # effectKind 4: offset of this missile's pieces in the 64-byte ring at spritePieceBuffers+$60
   $0D 1 fracY
 end
-# object_1 structs (name-m). Format: docs/database.md.
+# object structs (name-m). Format: docs/database.md.
 #
 # Set-up object record: the object engine of bank $C2 (SetupObj_*) keeps its objects in
 # the actor records 3-11 (7E:E600 + $200 * n, n = 0-8, busy bytes setupObjectBusy). The
@@ -284,7 +284,7 @@ struct SetupObject size=$200
   $66 2 z                     # height above the ground in pixels; screen y and the boxes are raised by z / 2, Actor::height = z / 2
   $70 2 drawFlags             # SETUPOBJ_DRAW_* bits
   $72 2 defeatEvent           # event id from the map object record (+$0E & $0FFF), triggered at the end of the death sequence (SetupObj_DeathFade)
-  $76 2 actionTable           # table of action scripts of the third interpreter (C2:377A, object_2); see docs/handoff/vm.md
+  $76 2 actionTable           # table of action scripts of the third interpreter (C2:377A, object); see docs/handoff/vm.md
   $78 2 deathRoutine          # routine (bank $C2) SetupObj_DeathFadeWithCall calls on frame 8 of the fade; 0 = none
   $88 1 pieceXOffset          # added to every sprite piece x of the frame (ObjAnim_SetPieceOffset)
   $89 1 pieceYOffset
@@ -313,10 +313,10 @@ struct SetupObject size=$200
   $CC 2 guardBoxOffset        # a weapon touching this box is deflected: no hit, sound 0 (SetupObj_TestGuardBox)
   $CE 2 guardBoxSize
 end
-# object_2 structs (name-n). Format: docs/database.md.
+# object structs (name-n). Format: docs/database.md.
 #
 # BossObject: a second view of the set-up object record (7E:E600 + $200 * n, see SetupObject
-# in db/modules/object_1/structs.txt) for the AI-driven objects that run action lists and
+# in db/modules/object/structs.txt) for the AI-driven objects that run action lists and
 # action scripts: the records made by SetupObj_SpawnFromRecord (C2:3438, handler
 # ScriptedObj_Update) and, for targetSlot / targetDir / mode, the other boss handlers
 # of this module. Fields that are the same in every set-up object are SetupObject or Actor
@@ -332,7 +332,7 @@ struct BossObject size=$200
   $7A 1 savedPiece4X view=tropicallo  # Tropicallo (own state machine, no action lists): offsetX of piece 4 of its piece list, saved by Tropicallo_Idle when the limb swing starts and put back by Tropicallo_SwingPiecesThenCast (ctx2-b)
   $7B 1 savedPiece3X view=tropicallo  # the same for piece 3
   $7C 2 actionFlags           # bit 0: an idle list is not cut short when thinkDelay has passed; cleared at every action start
-  $7E 2 mode                  # per-boss behaviour word set by init/decide routines and poked by action scripts (op $11): Kilroy / Minotaur: 0, or 8 once HP fell to half (Kilroy_CheckHalfHp, Minotaur_CheckHalfHp), added to the list-table index; object_3 bosses: list-set number, flag bits, or an angle (GreatViper_MoveWeaving); was phaseOffset (review-c)
+  $7E 2 mode                  # per-boss behaviour word set by init/decide routines and poked by action scripts (op $11): Kilroy / Minotaur: 0, or 8 once HP fell to half (Kilroy_CheckHalfHp, Minotaur_CheckHalfHp), added to the list-table index; bosses bosses: list-set number, flag bits, or an angle (GreatViper_MoveWeaving); was phaseOffset (review-c)
   $80 2 castPending           # set by action script op $0E: when the action ends, setupPendingCaster = this object (the spell is cast)
   $82 2 listKind              # ACTION_LIST_* : which kind of action list runs (attack, idle, hit reaction)
   $A9 1 targetSlot            # actor slot (0-2) of the character the object aims at (SetupObj_TargetNearestDir4/8); same byte and use as SetupObject::targetSlot

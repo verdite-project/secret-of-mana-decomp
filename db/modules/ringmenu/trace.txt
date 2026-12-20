@@ -1,7 +1,7 @@
-# module_c_1 trace overrides (name-g).
+# ringmenu trace overrides (name-g).
 # C0:640E: stub JMP C0:642E (JSL D0:CA10 / RTL) in the public jump table; nothing references it.
 seed C0:640E m8 x16 t2
-# module_c_2 trace overrides (name-g).
+# ringmenu trace overrides (name-g).
 # D0:CE53: 10-byte table of VRAM tile slots read by D0:CDF9 (lda f:$D0CE53,x), not code.
 notcode D0:CE53-D0:CE5D
 # D0:CA10: far routine (PHP/PHB/PHD/JSL C0:64A4, sets its own widths); reached only through

@@ -662,9 +662,9 @@ C1:19C6 head when the slot is not active or its distance class IS AI_DIST_WITHIN
 C1:2123 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
 C1:2139 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
 C1:214C head Lone RTS after the routine's last return; nothing branches, jumps or points here.
-# module_e_2 (C1:2257-C1:8000): AI interpreter core, the Fx visual effect engine, LZ, boot.
-# See docs/modules/module_e_2.md.
-# --- AI script interpreter core (handlers are in module_e_1, docs/formats/ai-scripts.md)
+# ai (C1:2257-C1:8000): AI interpreter core, the Fx visual effect engine, LZ, boot.
+# See docs/modules/ai.md.
+# --- AI script interpreter core (handlers are in ai, docs/formats/ai-scripts.md)
 C1:2257 head Jump table of the 256 AI opcode handlers, indexed by opcode * 2 (Ai_Step).
 C1:2457 head Party hold for a character's AI (Ai_Run, actor slots 0-2): when none of the three characters
 C1:2457 head   has a status bit of $C57B and the character of some pad (Ai_GetControllerCharacter 0-2) has

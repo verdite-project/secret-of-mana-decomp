@@ -4,7 +4,7 @@
 7E:B8AE $0200
 7E:B8B1 $0200
 # Long references into the initialised data segment 7E:5000-6BE5 (LZ blob C7:B480): raw
-# addresses, not engine_4's effectTileBuffer, which only shares the address range.
+# addresses, not magic's effectTileBuffer, which only shares the address range.
 7E:CAD1 $7E60C8
 7E:BA58 $7E603A
 7E:B9C8 $7E6028

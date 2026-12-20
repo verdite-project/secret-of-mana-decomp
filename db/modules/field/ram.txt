@@ -159,7 +159,7 @@
 7E:000C 1 entityScanLeft         in=Entity_FindSpawnable,Entity_SpawnInitial,Entity_SpawnScrolledIn,Object_Remove note=entities still to look at in this scan (entityCount, or fewer for the scrolled-in scan)
 7E:0000 2 wavePhase              in=Layer_AutoScrollWave note=the layer's wave phase (layerScrollState +10, 0-$3FF): bit 8 mirrors the quarter-wave index, bit 9 gives the sign of the step
 7E:CE00 $100 cameraSaveBackup note=copy of cameraSaveState (Camera_SaveStateAndBackup), copied back by Camera_RestoreBackup
-# --- movement working set (scope=actorMove: C1:B729-BFE0 here, C0:D229-DA6E in engine_3; ctx-a).
+# --- movement working set (scope=actorMove: C1:B729-BFE0 here, C0:D229-DA6E in actor; ctx-a).
 # Loaded by Object_Move / Party_MoveCharacter from the actor record, used by Actor_CheckTargetTile,
 # Map_TestActorStep and the tile-shape tests, written back by Actor_ApplyMove.
 7E:000A 3 moveLayerCells         scope=actorMove note=long pointer to the actor's layer cells: 7F:0000 (layer 1) or 7F:4000 (layer 2) (Actor_CheckTargetTile, Actor_SteerAroundObstacle)

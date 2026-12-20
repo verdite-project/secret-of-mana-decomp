@@ -1,4 +1,4 @@
-# engine_3: C0:D1FE-C0:FFB0 (runs in mirror bank $00). See docs/modules/engine_3.md.
+# actor: C0:D1FE-C0:FFB0 (runs in mirror bank $00). See docs/modules/actor.md.
 # --- object movement and ground effects
 C0:D1FE routine Object_MoveAll
 C0:D229 routine Object_Move
@@ -668,8 +668,8 @@ C1:A8CF local   pieces7To8
 C1:A92A local   lastPiecePair
 C1:A97C local   extraTiles
 C1:A98F local   done
-# engine_5: C1:A991-D42A (runs in mirror bank $01). See docs/modules/engine_5.md.
-# --- NMI frame-tile streaming (continued from engine_4)
+# actor: C1:A991-D42A (runs in mirror bank $01). See docs/modules/actor.md.
+# --- NMI frame-tile streaming (continued from actor)
 C1:A991 routine Sprite_StreamObjects3To5Tiles
 C1:ABC7 routine Sprite_StreamObjects6To8Tiles
 C1:ADFD routine Sprite_StreamObjects9To11Tiles
@@ -734,7 +734,7 @@ C1:CB0D local   waitClearNmi
 C1:CB30 local   twoByte
 C1:CB34 local   done
 C1:CAE7 routine Unused_Spell_RunEffectOverMenu
-# engine_6: C1:D42A-C2:0000 (runs in mirror bank $01). See docs/modules/engine_6.md.
+# actor: C1:D42A-C2:0000 (runs in mirror bank $01). See docs/modules/actor.md.
 # --- collision, animation-script commands, AI actions
 C1:D42A routine Collision_TestBoxOverlap
 C1:D48D routine AnimScript_Cmd4Byte

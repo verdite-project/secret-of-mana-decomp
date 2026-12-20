@@ -3,7 +3,7 @@ C0:2A58 +$8  bytes cols=2
 C0:2A60 +$8  bytes cols=8
 C0:33B5 +$1B ptr24
 C0:33D0 +$20 ptr16 bank=C7
-# Typed data of ui_2. Format: docs/database.md.
+# Typed data of menu. Format: docs/database.md.
 C7:5F87 +$8  words cols=4
 C7:5F97 +$8  words cols=4
 C7:5F9F +$8  words cols=4

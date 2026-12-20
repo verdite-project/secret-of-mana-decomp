@@ -225,7 +225,7 @@ D4:4D28 D4:C000 tiles sprites/weapons_D44D28 fmt=3i label=Gfx_WeaponTiles2 note=
 # byte of the animation scripts (D1:F100, anim codec), so the range starts with tile 1.
 D1:F118 D1:F5B0 tiles sprites/D1F118 label=Gfx_EffectDigitTiles fmt=3i cols=7 note=49-tiles-of-the-50-at-D1:F100-(expanders-C1:C5D1/C731/C8A9)
 # D0:DF00-FFCF: 350 tiles of the same form; Spell_LoadCasterTiles (C1:860A) expands from
-# D0:DF00 + spell * 48.  D0:DEEC-DEFB before it is the tail of module_c_2's code.
+# D0:DF00 + spell * 48.  D0:DEEC-DEFB before it is the tail of ringmenu's code.
 D0:DF00 D0:FFD0 tiles sprites/caster_D0DF00 fmt=3i label=Gfx_CasterTiles note=350-tiles,-D0:DF00+spell*48-(Spell_LoadCasterTiles-C1:860A)
 # --- window and menu graphics of the text engine (bank C0 "ui") ---
 # Ring menu icon colours: 5 colours per icon, D2:C900 + icon * 10 (RingMenu_BuildPalettes D0:CB2F,
@@ -245,7 +245,7 @@ CC:93B0 CC:E270 pal bg/palettes_CC93B0 cols=15 first=0 label=Pal_Maps note=96-se
 C6:0000 C6:2000 tiles world/mode7_tiles fmt=n4 label=Gfx_WorldMode7Tiles note=256-tiles,-high-nibble-per-tile-from-C6:7D80
 C6:2000 C6:3000 tiles world/C62000 label=Gfx_WorldBgTiles fmt=4 note=to-VRAM-$4000
 C6:3000 C6:4000 tiles world/C63000 label=Gfx_WorldSpriteTiles fmt=4 note=to-VRAM-$6000-(sprites)
-# Mode 7 scene (module_h, Mode7Scene_LoadGraphics C6:438F): sprite tiles DMA'd from C6:6700 to VRAM $4000,
+# Mode 7 scene (cutscene, Mode7Scene_LoadGraphics C6:438F): sprite tiles DMA'd from C6:6700 to VRAM $4000,
 # 16 mode 7 tiles at C6:6A00 (two pixels per byte, low nibble first), 16 + 8 colours at C6:75D0 / C6:75F0.
 C6:6700 C6:6A00 tiles world/scene_sprites_C66700 fmt=4 label=Mode7Scene_SpriteTiles note=24-tiles,-DMA-from-C6:6700-to-VRAM-$4000-(Mode7Scene_LoadGraphics)
 C6:6A00 C6:6C00 tiles world/scene_mode7_C66A00 fmt=n4 cols=4 label=Mode7Scene_Tiles note=16-mode-7-tiles-(Mode7Scene_LoadGraphics)
@@ -282,7 +282,7 @@ D2:DFE4 D2:E536 bits ui/unused_font12_D2DFE4 label=Unused_Glyphs12 width=12 rows
 D2:FDFE D3:0000 bits ui/unused_font12_D2FDFE label=Unused_Glyphs12Kanji width=12 rows=144 note=unused:-12-pixel-glyph-rows,-1bpp,-no-reader
 # Field_UploadMarkerTiles (C2:CFE0) with A = 1: 16 bytes to VRAM $40B8, the next 16 to $4140 (DMA continues).
 C2:D057 C2:D077 tiles ui/field_flash_tiles fmt=2 label=Field_FlashTileGraphics note=2-tiles,-Field_UploadMarkerTiles-(C2:CFE0)
-# Inside engine_7's file between code; 16 4bpp tiles that form 16x16 shapes; no reader found.
+# Inside field's file between code; 16 4bpp tiles that form 16x16 shapes; no reader found.
 C2:B8D6 C2:BAD6 tiles sprites/unused_C2B8D6 fmt=4 cols=4 note=unused:-16-tiles,-no-reader
 # After the set-up palettes (setup codec, C2:F19C-FFDB): 18 colours, a grey ramp up and down; no reader.
 C2:FFDC C3:0000 pal sprites/unused_colours_C2FFDC label=Unused_GreyRampColours cols=9 note=unused:-18-colours,-no-reader

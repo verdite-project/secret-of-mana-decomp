@@ -1,8 +1,8 @@
-# Constants of ui_1. Format: docs/database.md.
+# Constants of menu. Format: docs/database.md.
 WINDOW_KIND_DIALOGUE     $00 WindowKind
 WINDOW_KIND_SINGLE_LINE  $01 WindowKind
 WINDOW_KIND_GOLD         $02 WindowKind
-# Constants of module_b (name-c). Names of status bits follow the game's own battle message
+# Constants of combat (name-c). Names of status bits follow the game's own battle message
 # for each bit (BattleMsg_StatusTexts, indexed by bit number) and the code that sets them.
 # Actor::status
 STATUS_FLINCH          $0003 Status   # hit stun, timer flinchTimer (Combat_QueueDamageReaction)
@@ -30,7 +30,7 @@ MENU_RESULT_SPELL     $01 MenuResult
 MENU_RESULT_EQUIPMENT $02 MenuResult
 MENU_RESULT_NONE      $80 MenuResult
 MENU_RESULT_SCREEN    $C0 MenuResult
-# engine_1 constants (name-k). Format: docs/database.md, "Constants".
+# system constants (name-k). Format: docs/database.md, "Constants".
 # screenEffects bits: requests run by Screen_UpdateEffects every frame.
 SCREEN_FX_FADE              $01 ScreenEffects   # brightness steps toward fadeTarget (Fade_Start)
 SCREEN_FX_MOSAIC            $02 ScreenEffects   # mosaic sweep (Screen_StartMosaic)
@@ -42,7 +42,7 @@ NMI_REQUEST_FRAME           $01 NmiRequest      # a finished frame: palette, OAM
 NMI_REQUEST_WAIT            $02 NmiRequest      # alone: just wait for one vblank (loading, display-on redraw)
 NMI_REQUEST_PALETTE         $04 NmiRequest      # CGRAM upload only
 NMI_REQUEST_OAM             $08 NmiRequest      # OAM upload only
-# engine_2 constants (name-k). Format: docs/database.md, "Constants".
+# field constants (name-k). Format: docs/database.md, "Constants".
 NMITIMEN_GAME               $B1 Interrupts      # NMI, H+V IRQ, auto joypad read (every mode sets this)
 # mapChangeFlags bits
 MAP_CHANGE_BG3_SCENE        $03 MapChangeFlags  # start state of the BG3 picture overlay (bg3SceneState) at Map_Load

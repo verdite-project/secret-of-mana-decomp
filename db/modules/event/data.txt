@@ -1,2 +1,2 @@
-# Small tables next to code (layout; see docs/modules/engine_6.md)
+# Small tables next to code (layout; see docs/modules/event.md)
 C1:F3C9-C1:F3EA bytes cols=11        # copied to 7E:05D0 by Field_CopyDialogueWindowHdma (40 bytes: the copy runs 7 bytes into the code after it)

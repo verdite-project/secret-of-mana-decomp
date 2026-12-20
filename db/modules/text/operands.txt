@@ -1,4 +1,4 @@
-# Operand overrides of ui_1 (constants). Format: docs/database.md.
+# Operand overrides of text (constants). Format: docs/database.md.
 C0:011C WINDOW_KIND_GOLD
 C0:0120 WINDOW_KIND_SINGLE_LINE
 C0:0135 WINDOW_KIND_GOLD

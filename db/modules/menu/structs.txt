@@ -1,4 +1,4 @@
-# Structs of ui_2. Format: docs/database.md.
+# Structs of menu. Format: docs/database.md.
 
 # One save slot in SRAM: SRAM_SLOTS + slot * SAVE_SLOT_SIZE, a second copy at SRAM_SLOTS_BACKUP.
 # Written by Save_WriteSlot, read by Save_LoadSlot, checked by Save_CheckAllSlots.

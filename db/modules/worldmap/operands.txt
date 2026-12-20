@@ -1,4 +1,4 @@
-# engine_1 operand overrides (name-k). Format: docs/database.md.
+# worldmap operand overrides (name-k). Format: docs/database.md.
 # - ROM tables read with absolute operands (no DB context here, so the generator leaves them
 #   raw): .loword(Label).
 # - Field direct-page names that do not apply in the world map ($2A, $9D): written raw.
@@ -96,7 +96,7 @@ C1:FAF8 arrivalTiles+$3C0
 # --- Actor view fields removeWhenOffscreen (view aiSpawn) and framePieces (view frame) (ctx3-a)
 # WeaponTrail_SetPosition
 
-# FlatMap_GetMarkerPosition reads the flat-map view (globeViewX/Y, flatLowerHalf: engine_2 names, scoped there to the
+# FlatMap_GetMarkerPosition reads the flat-map view (globeViewX/Y, flatLowerHalf: worldmap names, scoped there to the
 # globe / flat-map routines; same D = 0 cells, written by FlatMap_Show / FlatMap_HandleInput) (hdr-i)
 C2:A8CA flatLowerHalf
 C2:A8F7 globeViewX+1

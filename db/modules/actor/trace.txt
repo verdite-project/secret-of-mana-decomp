@@ -1,9 +1,9 @@
-# Trace directives of engine_3 (docs/database.md, "Tracing"). Run addresses.
+# Trace directives of actor (docs/database.md, "Tracing"). Run addresses.
 # Object_SortDrawLists @active (C0:E903) is reached only by `bne @active` with 8-bit A (C0:E8FD after
 # `sep #$20`): the fall-through above it is `rep #$20 / beq @nextActor` after a zero load, so the beq is
 # always taken and nothing falls into @active with 16-bit A (emulator coverage, sweep: observed m8 x16).
 setmx 00:E903 m8 x16
-# Hand-written trace overrides for engine_7 (name-j; see docs/database.md, "Tracing").
+# Hand-written trace overrides for worldmap (name-j; see docs/database.md, "Tracing").
 
 # C2:AD52-ADAA is data, not code: WorldMap_InitHdma (C2:ADAA) copies the 40 bytes at
 # C2:AD52 to 7E:0FD8 (lda $AD52,x loop at C2:ADB1), and the six 8-byte groups after them

@@ -334,7 +334,7 @@ C0:267B routine Menu_WidgetMagicLevelsBlock
 C0:2689 routine Menu_WidgetWeaponLevelsBlock
 C0:26A5 routine Menu_WidgetSliderTrack
 C0:2985 routine WeaponLevels_FillTopStrip
-# Labels of ui_2 (menu screens in bank C7, C7:5000-7129). Format: docs/database.md.
+# Labels of menu (menu screens in bank C7, C7:5000-7129). Format: docs/database.md.
 # --- naming screen (menu state 3)
 C7:5000 routine NameEntry_Init
 C7:503D routine NameEntry_DrawCursor

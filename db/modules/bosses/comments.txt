@@ -96,7 +96,7 @@ C2:44B7 head States of Tropicallo (17).
 C2:44D9 head State 0: frame bank $C7, params+0/+10/+12/+14 cleared, sizeIndex 3, sprite script 0, centerYOffset -16 /
 C2:44D9 head   height 16, attack entry $1C + spawnParam (Stub_Stats_LoadAttackRecord), state $0B (Tropicallo_Reappear).
 C2:4517 head State 1: when the sprite script ends: state 2, sizeIndex 3, stateTimer, params+2 and actionTable cleared.
-C2:4535 head Spawns a TropicalloBlink_Update object (object_3, flags $2000) carrying self's spawnParam, params+4 = self.
+C2:4535 head Spawns a TropicalloBlink_Update object (bosses, flags $2000) carrying self's spawnParam, params+4 = self.
 C2:4535 head   No reference found (no static caller, its address is not in the bank $C2 data). In: X = self.
 C2:454E head State 2: after 12 frames: if params+2 is set, faces the nearest character (flip bits from the word table
 C2:454E head   ScriptedObj_ConstPool+$5FB [dir 8]), sprite script $72, state 4; else state 3, params+10 = 0.
@@ -196,27 +196,27 @@ C2:4E98 head   | $1C00), setupScratch+2 / +4 = the piece's x, y offset (Scripted
 C2:4E98 head   nibble], mirrored as -16 - offset by the flips, plus the vine end). In: X = self.
 C2:4F22 head One step of the vine direction (params+10, 0-7) toward direction A, the shorter way round; at random
 C2:4F22 head   when A is opposite. Out: A = the new direction (not stored), X = setupCurObject.
-C2:4F7D head Handler of Tropicallo's shot: screenY = mapY, TropicalloShot_States[state] (states 1-2 are in object_3).
+C2:4F7D head Handler of Tropicallo's shot: screenY = mapY, TropicalloShot_States[state] (states 1-2 are in bosses).
 C2:4F8B head States of Tropicallo's shot.
 C2:3E26 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
 C2:4411 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
 C2:4F91 head State 0: z = $80, slotState 1, screenY = mapY, sprite script $75, actionHandler TropicalloShot_Bounce
-C2:4F91 head   (object_3), speeds cleared, zSpeed $10, shadow size 1 (SetupObj_SpawnShadow), colour row 15 =
+C2:4F91 head   (bosses), speeds cleared, zSpeed $10, shadow size 1 (SetupObj_SpawnShadow), colour row 15 =
 C2:4F91 head   palette $22 + 3 * the parent's spawnParam (Setup_SetPaletteRow). Carry clear.
-# object_3 comments (name-o). Format: docs/database.md.
+# bosses comments (name-o). Format: docs/database.md.
 # All routines run with D = $0200, DB = $7E, M = X = 16 bits unless a header says otherwise;
 # "self" = the record in setupCurObject (X = setupCurObject on entry of handlers, state routines and
 # scripted-object hooks). Hook roles (Init / ChooseIdleList / ChooseAttack / ChooseHitList / OnDeath) are
-# the routine words of the 26-byte scripted-object records at D0:BC34 (SetupObj_SpawnFromRecord, object_2):
+# the routine words of the 26-byte scripted-object records at D0:BC34 (SetupObj_SpawnFromRecord, object):
 # ChooseIdleList returns A = action list; ChooseAttack returns carry clear + A = attack list, carry set =
 # use the idle list; ChooseHitList returns A = list run when hit. Action lists (A = $Dxxx / $Exxx) are in
 # bank DC (ScriptedObj_RunAction). Routines named "step", "end test" and "move" are installed by action
 # ops 3 / 4 / 2 of those lists (actionStepRoutine, actionEndTest, actionHandler); an end test returns
 # carry set when the action is over. State routines return carry set to free the record.
-# Creature names: docs/modules/object_3.md, "Who is who".
+# Creature names: docs/modules/bosses.md, "Who is who".
 
 # --- Tropicallo shot and blinker
-C2:4FEB head TropicalloShot state 1 (state table of TropicalloShot_Update, object_2): flies toward the shot's target
+C2:4FEB head TropicalloShot state 1 (state table of TropicalloShot_Update, bosses): flies toward the shot's target
 C2:4FEB head   (targetSlot) with SetupObj_AccelerateInDirection (8 directions, table ScriptedObj_ConstPool+$663,
 C2:4FEB head   maximum speed 2) until it is within $20 of it (SetupObj_GetTargetDistance) and lower than $40 above
 C2:4FEB head   the ground; then lands: state + 1, shadow, action handler, z and params+2 cleared, sprite script
@@ -718,7 +718,7 @@ C2:776F head mapY = setupWorkB + 8 * sin(mode).
 C2:778B head mapY = setupWorkB - 8 * sin(mode).
 C2:77A7 head Handler of a Great Viper body segment: dispatches state (GreatViperSegment_States).
 C2:77AF head States of GreatViperSegment_Update: GreatViperSegment_Start, GreatViperSegment_Follow, five times
-C2:77AF head   GreatViperSegment_StartBurst, GreatViperSegment_WaitBurstEnd (all but the first in object_4).
+C2:77AF head   GreatViperSegment_StartBurst, GreatViperSegment_WaitBurstEnd (all but the first in bosses).
 C2:77BF head Handler of the last two Great Viper pieces: dispatches state (GreatViperTail_States).
 
 # --- leftovers (no static or table references found; left with automatic names)
@@ -730,14 +730,14 @@ C2:6BAC head Lone RTS after the routine's last return; nothing branches, jumps o
 C2:7271 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
 C2:65D9 head CLC / RTS after the routine's return; nothing refers to it (an end test that never ends).
 C2:77C7 head States of GreatViperTail_Update: GreatViperTail_Start, GreatViperTail_Follow, five times
-C2:77C7 head   GreatViperSegment_StartBurst, GreatViperSegment_WaitBurstEnd (all in object_4).
+C2:77C7 head   GreatViperSegment_StartBurst, GreatViperSegment_WaitBurstEnd (all in bosses).
 C2:77D7 head Segment state 0: frame bank C7, at the position of the piece before it, animation $13C, slotState 1,
 C2:77D7 head   state + 1, action handler GreatViperSegment_FollowPath. Carry clear.
-# object_4 comments (name-p). Format: docs/database.md.
+# bosses comments (name-p). Format: docs/database.md.
 # Every routine runs with D = $0200, DB = $7E, M = X = 16 bits unless a header says otherwise.
 # State routines (entries of a handler's state table) return carry set to free the record
 # (SetupObj_CallHandler / C2:0E21), carry clear to keep it. "self" = the record in X
-# (setupCurObject); params fields are named by the structs of object_4/structs.txt.
+# (setupCurObject); params fields are named by the structs of bosses/structs.txt.
 
 # --- Great Viper segments and tail ends
 C2:7802 head Tail end, state 0: stands on its leader, sprite script $140 + spawnParam (the two tail ends),
@@ -1034,7 +1034,7 @@ C2:8EB0 head Sprite script per action number of the dragon (28 words), DragonLow
 
 # --- Mana Beast
 C2:8F33 head Handler of the Mana Beast (set-up type $7F): refills MP, M7SEL = $C0, setupBgUploadMode 2, then
-C2:8F33 head   ManaBeast_States[state] (21 states; the flow is in docs/modules/object_4.md).
+C2:8F33 head   ManaBeast_States[state] (21 states; the flow is in docs/modules/bosses.md).
 C2:8F7B head State 0: frame bank $C7, slotState 1, layer byte $0B = 2, M7SEL, matrix; allocates ManaBeastGlow_Update
 C2:8F7B head   and DialogueAnchor_Update; next state 8.
 C2:8FB3 head State 1: scale + $20 until $800 (flies off), then hidden (slotState 0), scale $200, script $111, state 2.

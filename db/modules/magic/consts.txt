@@ -16,7 +16,7 @@ ELEMENT_DARK           $10 Element
 ELEMENT_LIGHT          $20 Element
 ELEMENT_MOON           $40 Element
 ELEMENT_TREE           $80 Element
-# engine_4 constants. Format: docs/database.md.
+# magic constants. Format: docs/database.md.
 # Actor::effectState: what Effect_UpdateAnimation / Effect_UpdateMotion run for the actor.
 EFFECT_CASTING          $20 EffectState   # caster in its cast pose (Spell_StartCasting); C0:F9B0 calls Spell_StartEffect on the cast frame
 EFFECT_NUMBER           $40 EffectState   # damage / healing number pops up over the actor (Effect_StartNumberPopup)

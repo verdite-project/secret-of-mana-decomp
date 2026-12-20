@@ -1,4 +1,4 @@
-# Routine headers of module_h. Format: docs/database.md.
+# Routine headers of cutscene. Format: docs/database.md.
 # A self-contained BG mode 7 scene: a 32x32-pixel mode 7 picture (16 tiles from Mode7Scene_Tiles) with a
 # backdrop colour band made by HDMA and sprites from the Mode7Scene_StripSprites tables, first scrolled,
 # then rotated and shrunk until it vanishes, then faded out. It drives the PPU directly with

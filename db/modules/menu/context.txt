@@ -12,7 +12,7 @@ C0:29FC-C0:2A34 DB=? D=?
 C0:2241-C0:2244 DB=?
 # Menu_UploadOam sets DB = $00 (C0:1F5C-1F5F) for the PPU/DMA registers; runtime DB $00.
 C0:1F60-C0:1F86 DB=$00
-# Register context of ui_2. Format: docs/database.md.
+# Register context of menu. Format: docs/database.md.
 # Every routine is reached from the menu code (Menu_RunScreen: D = 0, DB = $7E) or, for
 # Gold_ToDecimal, from Text_BuildGoldString (DB = $7E, D = 0). Narrower ranges: scopes, and
 # where the code switches DB itself (PHB / LDA #bank / PHA / PLB).

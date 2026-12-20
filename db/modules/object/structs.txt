@@ -1,5 +1,5 @@
 
-# PaletteTask: the palette task record (handler SetupObj_PaletteTaskHandler, object_1; spawned
+# PaletteTask: the palette task record (handler SetupObj_PaletteTaskHandler, object; spawned
 # by SetupObj_SpawnPaletteTask) as its fade states (PaletteFade_*) use it.
 struct PaletteTask size=$200
   $29 2 rowAddress            # address in bgPaletteShadow (7E:0600 + 32 * row) of the row being faded
@@ -20,7 +20,7 @@ struct BurstParticle size=8
   $06 2 ySpeed                # added to y every step
 end
 
-# Projectile: the projectiles of SetupObj_SpawnProjectile (C2:33BE, object_2), handlers
+# Projectile: the projectiles of SetupObj_SpawnProjectile (C2:33BE, object), handlers
 # Projectile*_Update chosen by kind from DC:E683.
 struct Projectile size=$200
   $B0 2 parent                # record that fired it

@@ -1,4 +1,4 @@
-# Structs of the effect engine (module_e_2). Format: docs/database.md.
+# Structs of the effect engine (fx). Format: docs/database.md.
 
 # DMA descriptor, 32 of them in the heap block fxDmaDescriptors (Fx_InitDmaQueue).
 # Fx_AllocDmaDescriptor fills dmap/vmain/bbad from Fx_DmaKindDmap / Fx_DmaKindVmain / Fx_DmaKindBbad by kind; the caller sets
@@ -129,7 +129,7 @@ struct FxBurstHalf size=$1A
   $16 2 posX
   $18 1 frame                # animation frame 0-9 (Fx_DrawBurstFrame); negative = delay before the next burst, $80 = stopped
 end
-# Records of the spell and field effects in module_e_3. All are allocated with
+# Records of the spell and field effects in fx. All are allocated with
 # Fx_AllocFilledFar from the Fx heap and freed by the effect's end handler.
 # Positions are screen pixels; "fixed" fields are 24-bit: fraction byte, then a
 # 16-bit integer part.

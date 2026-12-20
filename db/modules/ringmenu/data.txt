@@ -1,8 +1,8 @@
-# module_c_1 data types (name-g).
+# ringmenu data types (name-g).
 C0:640C +2      bytes                 # two stray bytes between the stubs C0:6409 and C0:640E
 C0:6B46 +6      bytes                 # RingMenu_CharacterMasks: character bit 1, 2, 4, repeated
 C0:6EE9 +7      bytes                 # RingMenu_NextAnimationState, index = ringAnimState
-# module_c_2 data types (name-g).
+# ringmenu data types (name-g).
 D0:CBCC +10      words                 # RingMenu_DisabledColours: 5 BGR555 greys for a disabled entry
 D0:CE53 +10     bytes                 # RingMenu_FrameTileSlots: tile slot (+$100) of each 64-byte block of D2:C680
 D0:D564 +14     bytes cols=2          # RingMenu_NameSources: per ring, inventory list offset and string base

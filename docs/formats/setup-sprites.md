@@ -1,6 +1,6 @@
 # Set-up object sprites: sprite scripts, frames, BG blocks, cell tables, palettes
 
-The sprite data of the **set-up object engine** (module `object_1`, `docs/modules/object_1.md`):
+The sprite data of the **set-up object engine** (module `object`, `docs/modules/object.md`):
 the bosses and scripted map objects that the bank `$C2` set-up scripts create. Codec:
 `tools/formats/setup/` (agent data3), manifest `db/assets/setup.txt`, text under the gitignored
 `assets/setup/`. The same codec holds the action scripts ([action-scripts.md](action-scripts.md)).
@@ -27,7 +27,7 @@ python tools/formats/setup/cli.py ptrfields             ptrfield lines for db/se
 | `C1:651A-664D` | four 77-byte cell tables | `SetupObj_LoadCellTable` `C2:0E6A` |
 | `D0:BAC0-BC33` | graphics sets and the palette id table | `Setup_UnpackSetListToRam` `C2:2476`, `Setup_LoadPaletteRow` `C2:26AC` |
 | `D0:BC52-BDC0` | graphics entries (8 bytes) | `Setup_UnpackEntryToRam` `C2:24C3`, `Setup_UnpackLzEntryToVram` `C2:2614` |
-| `C2:F19C-FFDB` | 114 palettes of 16 colours (label `Setup_PaletteRowData`, as in object_4) | `Setup_LoadPaletteRow`, `Setup_CopyPaletteRow` `C2:2700` |
+| `C2:F19C-FFDB` | 114 palettes of 16 colours (label `Setup_PaletteRowData`, as in object) | `Setup_LoadPaletteRow`, `Setup_CopyPaletteRow` `C2:2700` |
 
 The event-script document said `CA:B57C-FF6F` "holds sprite frame definitions"; this is that
 data. `docs/formats/graphics.md` listed `CA:B57A-BDFF`, `CA:BE58-FF6F` and `C7:C4F5-FFFF` as not

@@ -1,4 +1,4 @@
-"""Sprite scripts, sprite frames and BG frame blocks of the set-up object engine (object_1).
+"""Sprite scripts, sprite frames and BG frame blocks of the set-up object engine (object).
 
 Readers (bank C2, docs/formats/setup-sprites.md):
     SetupObj_SetAnimation  C2:1394   animScript = n, frame bank = $CA

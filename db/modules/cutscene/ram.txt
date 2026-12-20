@@ -1,4 +1,4 @@
-# RAM of module_h. Mode7Scene_Run saves direct page $20-$4F to 7E:1040 and restores it at the
+# RAM of cutscene. Mode7Scene_Run saves direct page $20-$4F to 7E:1040 and restores it at the
 # end, so the scene's own variables there hold only inside this module (scope=mode7Scene).
 7E:0020 1 sceneSpriteX           scope=mode7Scene note=Mode7Scene_AddSprite input: x
 7E:0021 1 sceneSpriteHigh        scope=mode7Scene note=Mode7Scene_AddSprite input: OAM high-table bits (bit 0 x bit 8, bit 1 size)

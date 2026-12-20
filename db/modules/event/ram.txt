@@ -1,4 +1,4 @@
-# RAM used by engine_6. Format: docs/database.md. Evidence: docs/modules/engine_6.md,
+# RAM used by event. Format: docs/database.md. Evidence: docs/modules/event.md,
 # docs/handoff/event.md.
 # --- event script VM (direct page 0, DB = $7E)
 7E:0004 1 eventOpcode            scope=eventVm note=opcode being executed

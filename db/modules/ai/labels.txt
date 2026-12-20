@@ -860,11 +860,11 @@ C1:19C6 routine Unused_Ai_OpJnotSlotOrDist8
 C1:2123 local   unreachedRts
 C1:2139 local   unreachedRts
 C1:214C local   unreachedRts
-# module_e_2 (C1:2257-8000): AI script interpreter core, the effect engine ("Fx": heap,
+# ai (C1:2257-8000): AI script interpreter core, the effect engine ("Fx": heap,
 # DMA queue, sprites, palettes, PPU register writes, spell effects), LZ decompressor and
-# the reset hand-over. Evidence: comments.txt, docs/modules/module_e_2.md.
+# the reset hand-over. Evidence: comments.txt, docs/modules/ai.md.
 
-# --- AI script interpreter (handlers themselves are in module_e_1)
+# --- AI script interpreter (handlers themselves are in ai)
 C1:2257 table   Ai_OpcodeHandlers
 C1:2457 routine Ai_CheckPartyControl
 C1:2466 local   loop1         # Ai_CheckPartyControl

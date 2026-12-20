@@ -1,4 +1,4 @@
-# object_3 trace seeds and overrides (name-o). Run addresses = canonical here (C2:0000-7FFF
+# bosses trace seeds and overrides (name-o). Run addresses = canonical here (C2:0000-7FFF
 # runs in bank C2). All seeds are tier 2: the code is reached through handler addresses in
 # data (the 26-byte object records of D0:BC34, action scripts) that the tracer cannot follow,
 # and no coverage run has executed it yet.
@@ -90,7 +90,7 @@ seed C2:776F m16 x16 t1   # executed at run time (coverage)
 seed C2:77A7 m16 x16 t1   # executed at run time (coverage)
 seed C2:77BF m16 x16 t1   # executed at run time (coverage)
 seed C2:77D7 m16 x16 t1   # executed at run time (coverage)
-# object_4 trace seeds and overrides (name-p). Run addresses = canonical (the module is
+# bosses trace seeds and overrides (name-p). Run addresses = canonical (the module is
 # assembled in bank C2). Seeds are tier 2: the code is reached through handler addresses in
 # records and set-up scripts that the tracer cannot follow.
 

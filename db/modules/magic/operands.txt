@@ -1,4 +1,4 @@
-# engine_4 operand overrides. Format: docs/database.md.
+# magic operand overrides. Format: docs/database.md.
 # (ctx-a) actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
 # actors+Actor::field without an override; the generated per-field lines were removed. The
 # n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.

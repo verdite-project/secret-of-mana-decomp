@@ -1,4 +1,4 @@
-# engine_2 operand overrides (name-k). Format: docs/database.md.
+# worldmap operand overrides (name-k). Format: docs/database.md.
 # - ROM tables read with absolute operands: .loword(Label).
 # - Constants (consts.txt).
 # (ctx-a) actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get

@@ -1,5 +1,5 @@
-# ui_1: dialogue window / text engine and the full-screen menu driver (C0:0000-3800).
-# Overview and evidence: docs/modules/ui_1.md. Format: docs/database.md.
+# system: dialogue window / text engine and the full-screen menu driver (C0:0000-3800).
+# Overview and evidence: docs/modules/system.md. Format: docs/database.md.
 #
 # --- public JMP stub table (every entry is JSL-callable; the final target ends in RTL)
 C0:0000 routine Stub_Ui_Init
@@ -57,8 +57,8 @@ C0:0033 routine Stub_Combat_NoOp
 C0:0042 routine Stub_Combat_NoOpB
 C0:0069 routine Stub_Combat_NoOpC
 C0:0078 local   unreachedRtl
-# engine_1 (C0:8000-A462, runs in bank $00): reset entry, joypad, screen fades, and the
-# Mode 7 world map flight engine (Flammie). Evidence: docs/modules/engine_1.md.
+# system (C0:8000-A462, runs in bank $00): reset entry, joypad, screen fades, and the
+# Mode 7 world map flight engine (Flammie). Evidence: docs/modules/system.md.
 C0:8000 routine Joy_PollFar
 C0:8004 routine Reset_Entry
 C0:800C routine Field_StartFromFileSelect
@@ -125,8 +125,8 @@ C0:9526 local   return
 C0:9527 local   noMultitap
 # header: labels
 C0:FFFC data    Header_ResetVector
-# module_e_1 (C1:0000-2257): far entry stubs of bank C1 and the AI script language:
-# the 217 opcode handlers of Ai_OpcodeHandlers (C1:2257, module_e_2) and their helpers.
+# system (C1:0000-2257): far entry stubs of bank C1 and the AI script language:
+# the 217 opcode handlers of Ai_OpcodeHandlers (C1:2257, ai) and their helpers.
 # Format: docs/database.md. Written by name-f (the handler families from a script), edit by hand.
 C1:0010 routine Boot_ResetFar
 C1:0014 routine Lz_DecompressFar
@@ -160,7 +160,7 @@ C1:4D29 local   clearRegisters
 C1:FF3A routine Screen_RestoreAfterMenu
 C1:FF6B routine Screen_ReloadState
 C1:FFF4 local   restoreBackdrop
-# module_e_3: multitap reader (CF) and the spell / field effects driven by the Fx engine (D3, DC).
+# system: multitap reader (CF) and the spell / field effects driven by the Fx engine (D3, DC).
 CF:FE00 routine Joy_ReadMultitap
 CF:FE34 local   noMultitap
 CF:FE46 local   done

@@ -1,7 +1,7 @@
-# engine_3 contexts (name-j). Format: docs/database.md.
-# Field object code runs with D = $0000 (engine_2/context.txt): every routine here is reached
+# actor contexts (name-j). Format: docs/database.md.
+# Field object code runs with D = $0000 (field/context.txt): every routine here is reached
 # from Field_RunFrame / Field_RunPhaseTask (C0:B03F-D1FE, D = 0), the event VM (D = 0) or the
-# AI and menu code that engine_4/engine_5 give D = 0. They read eventState, mapEntityMode,
+# AI and menu code that actor/actor give D = 0. They read eventState, mapEntityMode,
 # objectSetupMode, cameraX1 ... as z: operands next to a:$00xx uses of the same variables.
 C0:D1FE-C0:FFB0 D=$0000
 C0:E1A8-C0:E2A8 DB=$7E
@@ -9,12 +9,12 @@ C0:E2E1-C0:E324 DB=$7E
 
 # Movement of one actor: Object_Move / Party_MoveCharacter load the actor's position, speeds,
 # footprint, layer and the map pointers into $0A-$1F; Actor_ApplyGroundEffects,
-# Actor_CheckTargetTile (-> C1:B93E collision, engine_5 scope actorMove), Party_LimitToScreen,
+# Actor_CheckTargetTile (-> C1:B93E collision, field scope actorMove), Party_LimitToScreen,
 # Actor_ApplyMove and the Move_* screen-edge tests use them (scope actorMove, names in
-# engine_5/ram.txt; ctx-a).
+# field/ram.txt; ctx-a).
 C0:D229-C0:DA6E scope=actorMove
 # AnimScript_Run reads the script through [$00] like the command handlers C1:D48D-D8F3 (scope
-# animScript, names in engine_6/ram.txt; ctx-a).
+# animScript, names in actor/ram.txt; ctx-a).
 C0:F90B-C0:F9F1 scope=animScript
 # Object_SortDrawLists keeps D at the draw list from the tcd at C0:E911 through the insert code at
 # C0:E936-E9F3 (reached from the compare loop with D unchanged, back to @loc_C0E927); only the
@@ -22,7 +22,7 @@ C0:F90B-C0:F9F1 scope=animScript
 C0:E911-C0:E9F4 D=DrawList
 # Actor animation and sprite building: Actor_UpdateAnimation / Actor_BuildWeaponPieces store the actor
 # in $14 and the parsers read the frame data through [$10] (bank in $12 from frameBank); scope
-# spriteFrame, names in engine_3/ram.txt (ctx-a).
+# spriteFrame, names in actor/ram.txt (ctx-a).
 C0:F1CF-C0:F8B3 scope=spriteFrame
 C0:F9F1-C0:FB8F scope=spriteFrame
 C0:FD07-C0:FD1F scope=spriteFrame
@@ -68,13 +68,13 @@ C0:FAF4-C0:FAFE X=Actor:missiles:trail
 C0:FB05-C0:FB5C X=Actor:missiles:trail
 C0:FC7A-C0:FC7D X=Actor:aiSpawn
 C0:FC82-C0:FC85 X=Actor:aiSpawn
-# Actor_LoadWeaponGraphics loads the weapon tiles like the effect loaders (scope effectTiles, engine_4; ctx4)
+# Actor_LoadWeaponGraphics loads the weapon tiles like the effect loaders (scope effectTiles, actor; ctx4)
 C0:EA19-C0:EA3D scope=+effectTiles
 # Sprite_StreamTiles points D at the DMA registers (C1:9512 lda #$4300 / tcd) and every handler it
 # jumps to runs with that D until the pld at its end.
 C1:9515-C1:A991 D=$4300
-# engine_5 contexts. Format: docs/database.md.
-# The streaming handlers continue from engine_4 with D = $4300 (Sprite_StreamTiles).
+# field contexts. Format: docs/database.md.
+# The streaming handlers continue from actor with D = $4300 (Sprite_StreamTiles).
 C1:A991-C1:B033 D=$4300
 C1:C9F1-C1:CBD4 D=$0000
 # The three tile expanders read the packed source tile through Y (Gfx_ExpandTilesForActor /
@@ -82,7 +82,7 @@ C1:C9F1-C1:CBD4 D=$0000
 # tile), so lda $0001,y is plane 1 of row 0, not low RAM. $08 counts the tiles (ctx-a).
 C1:C5D1-C1:C9F1 Y=Tile3bpp scope=tileExpand
 C1:C583-C1:C599 scope=tileExpand
-# Gfx_ExpandTilesForActor: arguments of the effect-tile loaders (scope effectTiles, engine_4; ctx4)
+# Gfx_ExpandTilesForActor: arguments of the effect-tile loaders (scope effectTiles, actor; ctx4)
 C1:C599-C1:C5D1 scope=+effectTiles
 # AnimScript_ExecCmdFar puts the stacked operand byte in animCmdOperands for AnimScript_ExecCmd1Byte / 2Byte
 C1:CB12-C1:CB38 scope=+animScript
@@ -93,7 +93,7 @@ C1:CB12-C1:CB38 scope=+animScript
 # to $0C-$0E and keep the facing bit in $0F for the mirrored speeds (scope animScript, ctx-a).
 C1:D48D-C1:D8F3 scope=animScript
 # Collision_TestBoxOverlap is called only by Combat_TestWeaponBoxes (C1:D14A), whose box variables it
-# reads (scope partyContact, names in engine_5/ram.txt; ctx-a).
+# reads (scope partyContact, names in party/ram.txt; ctx-a).
 C1:D42A-C1:D48D scope=partyContact
 # The index register holds a pointer here (a piece buffer, a tile stream entry, a DMA list or a
 # bank-$7F buffer), so the operands are plain offsets (replaces ctx-a's numeric overrides; ctx2-a).
@@ -106,13 +106,13 @@ C1:FC6E-C1:FC71 Y=ptr
 C1:FC74-C1:FC77 Y=ptr
 C1:FC7A-C1:FC7D Y=ptr
 # Actor_LoadAnimFrameTiles sets the frame bank in $12 and the actor in $14 for Sprite_ParseFrameFar
-# (scope spriteFrame, engine_3; ctx3-a).
+# (scope spriteFrame, party; ctx3-a).
 C1:FB79-C1:FBDC scope=+spriteFrame
 C1:FCC4-C1:FCE3 X=Actor:frame
 # Actor_DmaFrameTiles reads the actor from spriteActor, stored by Actor_LoadAnimFrameTiles (ctx4).
 C1:FBDC-C1:FC49 scope=+spriteFrame
 # Sprite_StartPieceMorph / Sprite_SetupPieceMorph are called from Actor_BuildWeaponPieces (C0:F41D) with
-# the actor in $14 and the weapon piece pointer in $10-$12 (scope spriteFrame, engine_3; ctx2-a).
+# the actor in $14 and the weapon piece pointer in $10-$12 (scope spriteFrame, actor; ctx2-a).
 C2:A480-C2:A631 scope=spriteFrame
 # The index register holds a pointer here (a piece buffer, a tile stream entry, a DMA list or a
 # bank-$7F buffer), so the operands are plain offsets (replaces ctx-a's numeric overrides; ctx2-a).
@@ -130,7 +130,7 @@ C2:C46F-C2:C472 X=ptr
 C2:C475-C2:C47B X=ptr
 C2:C47D-C2:C480 X=ptr
 # Actor_BuildSwingArc is reached by jsl from Actor_BuildWeaponPieces (C0:F37C) with the frame pointer
-# in $10 and the actor in $14 still set (scope spriteFrame, engine_3; ctx3-a).
+# in $10 and the actor in $14 still set (scope spriteFrame, actor; ctx3-a).
 C2:ABCA-C2:ACAC scope=spriteFrame
 
 # Actor work-area views for the of=Actor array (actors+$110..$13F, $32, $90..$9F): the context
@@ -146,7 +146,7 @@ C2:ACE6-C2:AD19 X=Actor:pieceAnim
 C2:AD24-C2:AD27 X=Actor:pieceAnim
 C2:C04F-C2:C052 X=Actor:frame
 # Sprite_AddMirroredPieces / Sprite_CopyPiecesToBuffer: jsl from Object_DrawMorphPieces with the piece
-# count in drawPieceCount (scope pieceDraw, engine_3; ctx4).
+# count in drawPieceCount (scope pieceDraw, actor; ctx4).
 C2:AB54-C2:ABCA scope=+pieceDraw
 # WeaponTrail_ReadTileProperty / WeaponTrail_CheckTileTrigger read bank $7F with X = a full address (cell, then property record) (ctx4)
 C2:C20B-C2:C20F X=ptr

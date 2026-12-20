@@ -1,6 +1,6 @@
 C0:00A5 head Far wrapper of Dialogue_BindWindowObject: saves DB, X, A and P, sets DB = $7E, 8-bit A and
 C0:00A5 head   16-bit X for the call. Entered with 16-bit A and X (DialogueAnchor_Update), so the pushes
-C0:00A5 head   are words (forced by `setmx` in ui_1/trace.txt). A and X are preserved.
+C0:00A5 head   are words (forced by `setmx` in text/trace.txt). A and X are preserved.
 C0:00B9 head RTL. Target of Jump_Ui_NoOp.
 C0:00BA head Runs the save screen: stores A (16-bit, the current entrance) in menuEntrance and
 C0:00BA head   enters Menu_RunScreen with A = 7 (MENU_MODE_SAVE). Ends with JML; returns RTL from there.

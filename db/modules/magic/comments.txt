@@ -1,4 +1,4 @@
-# engine_4 (C1:8000-A991): bank $01 entry stubs, actor effects (number pop-ups, spell
+# magic (C1:8000-A991): bank $01 entry stubs, actor effects (number pop-ups, spell
 # casting, missiles), effect colour sets and tiles, sprite-tile streaming (D = $4300).
 # --- entry stubs (jsl C1:80xx from other banks)
 C1:8000 head Stub: jmp Event_TriggerFarResetDP (used by the orb/mana-magic code, set-up objects and treasure

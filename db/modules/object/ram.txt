@@ -1,4 +1,4 @@
-# object_1 RAM (name-m). Format: docs/database.md.
+# object RAM (name-m). Format: docs/database.md.
 # The set-up engine runs with D = $0200 and DB = $7E (every far entry of C2:0000 sets
 # both), so its direct-page variables are $02xx.
 7E:0018 2 setupAllocClearedWord  in=SetupObj_Allocate note=cleared by SetupObj_Allocate with absolute (not ,x) addressing, so not a record field; no reader found
@@ -67,10 +67,10 @@
 7E:025E 2 charBoxY             scope=setupBodyBox note=character: yPos
 7E:0260 2 charBoxHalfHeight    scope=setupBodyBox
 7E:0295 2 bodyContactActor     scope=setupBodyBox note=record (7E:E000 + $200 * n) of the character being tested
-# object_2 RAM (name-n). Format: docs/database.md. D = $0200 (scope setupObj, see context.txt).
+# object RAM (name-n). Format: docs/database.md. D = $0200 (scope setupObj, see context.txt).
 # --- maths scratch of the set-up engine (Math_*): operands, results. Scope setupMath (ctx-b): the
 #     Math_* routines and the routines that call them; other code uses the same words for its own
-#     values (setupWorkArea, the box scopes of object_1).
+#     values (setupWorkArea, the box scopes of object).
 7E:0246 4 mathOperandA   scope=setupMath note=first operand (dividend, multiplicand, x of the target point); 32-bit routines use all four bytes
 7E:024E 4 mathOperandB   scope=setupMath note=second operand (divisor, multiplier, y of the target point); Math_SquareRoot32 returns the root in the low word
 7E:0256 8 mathResult     scope=setupMath note=product (up to 64 bits) or quotient; x of the origin point for Math_Direction*
@@ -85,7 +85,7 @@
 7F:2000 $800 burstParticles note=256 particles of 8 bytes: x, y (8.8 pixels in the burst canvas), x speed, y speed (SetupBurst_InitParticles / SetupBurst_Step)
 7F:6000 $2000 setupGfxBuffer note=graphics staging of the set-up engine: LZ output of Setup_UnpackLzEntryToVram, the burst canvas (4bpp tiles, SetupBurst_PlotParticle, cleared by SetupCanvas_Clear); Setup_UploadVram copies $800 bytes of it to VRAM $6200 when setupGfxUploadPending is set
 # review-b: direct-page scratch of Vram_UploadTileBlock(s) (D = $0200, set-up engine); used through
-# operand overrides because the range runs in scope setupObj, where object_2 names $026A/$026C.
+# operand overrides because the range runs in scope setupObj, where object names $026A/$026C.
 7E:0268 1 tileBlockSourceCell    scope=tileBlocks note=cell number in the bank-7F sheet (a cellSlotTiles byte)
 7E:026A 2 tileBlockDestSlot      scope=tileBlocks note=cell slot index (destination, D9:7F35[slot])
 7E:026C 2 tileBlockRowOffset     scope=tileBlocks note=scratch: (cell & $F8) * 4

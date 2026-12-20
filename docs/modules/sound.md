@@ -7,7 +7,7 @@ after `C3:06C8` (driver binary, samples, songs, tables) belongs to the sound cod
 `docs/handoff/sound.md`, checked against the code.
 
 Proposed subsystem name: **Sound** (keep). File split: one file is right (`sound/host.s`
-would be a clearer name than `sound_c30000.s`).
+would be a clearer name than `sound/driver.s`).
 
 ## Public entry points
 
@@ -23,7 +23,6 @@ is reached through that direct page (context in `db/modules/sound/context.txt`).
 
 (review-b: `Sound_PlaySong` (`C3:0198`), reached by a branch from `Sound_Dispatch`, is now a
 routine of its own; it was an entry inside the 11-byte `Sound_Exit`.)
-
 
 - `Sound_InitBody`: waits for the IPL signature `$BBAA` (about `$800` polls). If it never
   comes, the driver is already running: when `soundSampleBase` still matches slot 0 and the

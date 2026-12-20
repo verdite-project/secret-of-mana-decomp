@@ -1,4 +1,4 @@
-# module_b_1 operand overrides (name-c): Actor fields through the actors table, message text
+# combat operand overrides (name-c): Actor fields through the actors table, message text
 # offsets. Generated from the field list in db/global/structs.txt.
 C0:38F2 .loword(battleMessages)
 C0:39E4 GOLD_SUBTRACT
@@ -67,7 +67,7 @@ C0:5D60 $0000
 C0:5870 $0000
 C0:575C $0000
 C0:5768 $0000
-# module_b_2 operand overrides (name-c): Actor fields through the actors table, message text
+# combat operand overrides (name-c): Actor fields through the actors table, message text
 # offsets. Generated from the field list in db/global/structs.txt.
 C8:E2BA .hibyte(STATUS_POISONED)
 C8:E2C2 STATUS_PETRIFIED

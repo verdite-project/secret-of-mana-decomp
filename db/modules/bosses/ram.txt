@@ -1,4 +1,4 @@
-# --- the set-up engine's part of tileStreamList (engine_4's per-frame stream list is not used
+# --- the set-up engine's part of tileStreamList (magic's per-frame stream list is not used
 #     while objectSetupMode bit 7 is set); scoped so other code keeps tileStreamList
 7E:0E60 9 setupObjectBusy       scope=setupObj note=1 = record 7E:E600 + $200 * n in use (SetupObj_Allocate)
 7E:0E69 2 setupObjectClearedWord scope=setupObj note=cleared each frame by SetupObj_UpdateAll; no reader found
@@ -11,9 +11,9 @@
 # --- action lists
 7E:0236 2 actionListNext scope=setupObj note=ScriptedObj_RunNextAction: offset of the list byte after the action being started
 7E:F800 $480 setupPieceLists note=the 9 sprite piece lists of the set-up objects, $80 bytes each (PieceList: count byte, then 4-byte SpritePiece entries); setupCurPieces points into it; Tropicallo and Brambler index them with Y or X = $80 * n (ctx-b)
-# object_3 RAM (name-o). Format: docs/database.md. D = $0200 (scope setupObj, see context.txt).
+# bosses RAM (name-o). Format: docs/database.md. D = $0200 (scope setupObj, see context.txt).
 # Three shared scratch words of the set-up objects, used for different things by different creatures
-# (also by object_4 at C2:8B05 and C2:8CFB). Only the generic name is safe; the uses are in the notes.
+# (also by bosses at C2:8B05 and C2:8CFB). Only the generic name is safe; the uses are in the notes.
 7E:0358 2 setupWorkA note=set-up object scratch word: Minotaur action-list index, MechRider_Bob angle, GreatViper path origin x, Dragon hover base fraction
 7E:035A 2 setupWorkC note=set-up object scratch word: Dragon hover base height in pixels (setupWorkC.setupWorkA is 8.8; Dragon_Init, Dragon_Hover; review-c)
 7E:035C 2 setupWorkB note=set-up object scratch word: MechRider_Bob centre y, GreatViper path origin y, Dragon hover phase

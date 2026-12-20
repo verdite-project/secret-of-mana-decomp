@@ -1,10 +1,10 @@
-# object_1 tables (name-m). Small tables inside the code; all listed as rows next to the code that reads them.
+# object tables (name-m). Small tables inside the code; all listed as rows next to the code that reads them.
 C2:04C1 +$40    words cols=8        # Setup_BlankMapRow: 32 words ($0300 each) of BG map entries DMA'd by Setup_UploadBgMapRows to clear a row
 C2:05F0 +8      bytes               # SetupObj_BitMasks: $01,$02,...,$80, indexed by object index (indices above 7 read past it)
 C2:0D52 +1      bytes               # Setup_ZeroByte: a single 0 used as a fixed-source DMA fill byte
 C2:1EE9 +2      bytes               # SetupObj_PieceSizes: $10,$20, read by lda f:$C21EE9,x in SetupObj_BuildPieceList
 C2:21B3 +4      bytes               # SetupObj_OamHighMasks: the OAM high-table size bits for sprite slots 0-3 of a byte
-# object_2 tables (name-n). Small tables next to the code that reads them.
+# object tables (name-n). Small tables next to the code that reads them.
 C2:308B +55      bytes               # SetupRng_SeedTable: initial setupRngTable (SetupRng_Seed copies it)
 C2:3172 +16      words cols=8        # SetupShadow_Anims: sprite script per shadowSize 0-7 (SetupShadow_Start / SetupShadow_Follow)
 C2:3C70 +8       bytes               # SetupBurst_PixelMasks: $80 >> n, the bit of pixel n of a 4bpp tile row (SetupBurst_PlotParticle)

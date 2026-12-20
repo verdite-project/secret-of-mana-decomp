@@ -8,7 +8,7 @@ C0:C859-C0:C8EF scope=mapBuild
 C0:C945-C0:C9E6 scope=mapBuild
 C0:D0C2-C0:D1F9 scope=mapBuild
 # Map_NumberTriggerTiles walks each layer with $10 (row start), $12 (width), $14 (rows left) and
-# hands $18 (offset of the next copy slot) to Map_AddTriggerTileLayer1/2 (C2:B517-B59D, engine_7);
+# hands $18 (offset of the next copy slot) to Map_AddTriggerTileLayer1/2 (C2:B517-B59D, field);
 # scope triggerTiles (ctx-a).
 C0:D037-C0:D0C2 scope=triggerTiles
 # Map_LoadHeader reads the map header through [$1D], keeps byte 1 in $1B and hands one byte at a time
@@ -23,7 +23,7 @@ C0:B5DB-C0:B5E3 scope=+worldMap
 C0:C45E-C0:C481 scope=+mapHeader
 C0:CB3D-C0:CB3F scope=+mapFrames
 # Map entity list and object removal run with DB = $7E: Entity_LoadList sets it (C0:DCDF-DCE2
-# lda #$7E / pha / plb); Object_Remove is called from the event VM (DB = $7E, engine_6
+# lda #$7E / pha / plb); Object_Remove is called from the event VM (DB = $7E, field
 # contexts); Entity_SpawnScrolledIn from Actor_UpdateAnimation, whose callers set DB = $7E
 # (Field_AnimateParty C0:F4AB, Field_AnimateObjectsGroup1-3). They read entityTable
 # (7E:C800), entityListCount (7E:E800) and the saved positions at 7E:CD70 as a: operands.
@@ -31,7 +31,7 @@ C0:DCDC-C0:E1A2 DB=$7E
 C0:E038-C0:E058 scope=+effectTiles
 # Camera_ScrollWithParty is called by Party_MoveWithCollision (actorMove scope): $1B bit 7 = the moving actor is on layer 2
 C0:DA7D-C0:DA7F scope=+actorMove
-# Field code with D = $0000 (engine_2/context.txt): tile animation set-up and update (C0:C481,
+# Field code with D = $0000 (field/context.txt): tile animation set-up and update (C0:C481,
 # Field_RunFrame), movement tests (C0:D74F, C0:EE8C), palettes, menu call, camera save, party
 # contacts (C0:D5C0). The tile-expansion routines C1:C583-C9F1 are left out: C1:C583 is also
 # reached from the bank C1 frame-macro code (C1:3007), whose direct page is a stack frame.
@@ -43,7 +43,7 @@ C1:CBEE-C1:CCBA D=$0000 DB=$7E
 C1:CCBA-C1:CCF5 D=$0000
 C1:CCF5-C1:CD4E D=$0000 DB=$7E
 # Map collision for a moving actor (Actor_SteerAroundObstacle .. Map_TestTileShapeHorizontal): called
-# from the movement code in engine_3 (Object_Move, Party_MoveCharacter -> Actor_CheckTargetTile,
+# from the movement code in actor (Object_Move, Party_MoveCharacter -> Actor_CheckTargetTile,
 # C0:D229-DA6E), which loads the actor's position, speeds, footprint, layer and the two map pointers
 # into $0A-$1F first; they keep that meaning here (scope actorMove, ctx-a).
 C1:B729-C1:BFE0 scope=actorMove
@@ -66,12 +66,12 @@ C1:E4CC-C1:E61D scope=attackRange
 # Map_LoadTileGraphics / TileGfx_LoadList are called from Map_LoadHeader with the header byte in $1C
 # (mapHeaderArg) - ctx2-a.
 C1:F403-C1:F456 scope=mapHeader
-# TileGfx_LoadAnimatedTiles and Map_LoadBgPalettes are called by Map_LoadTileGraphics with the header bytes in mapHeaderArg / mapHeaderByte1 (scope mapHeader, engine_2; ctx4)
+# TileGfx_LoadAnimatedTiles and Map_LoadBgPalettes are called by Map_LoadTileGraphics with the header bytes in mapHeaderArg / mapHeaderByte1 (scope mapHeader, field; ctx4)
 C1:F5CE-C1:F69B scope=+mapHeader
-# engine_7 contexts (name-j). Format: docs/database.md.
+# field contexts (name-j). Format: docs/database.md.
 # No routine in C2:A000-D057 changes D. The callers are field code (Field_RunFrame,
 # Field_RunPhaseTask, Map_Load, the event VM, the AI executor, the menu call), all with
-# D = $0000 (engine_2/engine_6 contexts), and the reset path (Field_StartFromFileSelect sets
+# D = $0000 (field/field contexts), and the reset path (Field_StartFromFileSelect sets
 # D = 0 before it calls Ppu_ResetRegisters and Field_ResetState).
 C2:A000-C2:D057 D=$0000
 # DB = $7E: PaletteAnim_Update / PaletteAnim_Setup set it (C2:BAE7, C2:BC88); the weapon trail
@@ -86,7 +86,7 @@ C2:C7DD-C2:CDA7 DB=$7E
 C2:CDA7-C2:CE0F DB=$00
 C2:CE0F-C2:CE21 DB=$7E
 # Iris effect (IrisEffect_Run .. IrisEffect_InitSparkles) and the split-screen set-up borrow the RAM
-# of actor slots 7-11 for their tables (7E:EF00-EFFF, 7E:F018-F7FF; docs/modules/engine_7.md). The
+# of actor slots 7-11 for their tables (7E:EF00-EFFF, 7E:F018-F7FF; docs/modules/field.md). The
 # scopes give those tables and the effects' direct-page variables their own names there (ctx-a).
 C2:C976-C2:CEC1 scope=iris
 C2:CEC1-C2:CFB8 scope=splitScreen
@@ -98,13 +98,13 @@ C2:A069-C2:A2E8 scope=tilesetUnpack,mapHeader
 # Field_SelectNextCharacter counts the available other characters in $00 (ctx-a).
 C2:A943-C2:A9F4 scope=selectCharacter
 # Map_AddTriggerTileLayer1/2: called by Map_NumberTriggerTiles (C0:D037) with its walk variables
-# (scope triggerTiles, names in engine_2/ram.txt; ctx-a).
+# (scope triggerTiles, names in field/ram.txt; ctx-a).
 C2:B517-C2:B59D scope=triggerTiles
 # Tileset_Load is called from Map_LoadHeader with header byte 2 in $1C and byte 1 in $1B (scope
 # mapHeader, ctx-a).
 C2:A000-C2:A069 scope=mapHeader
 # PaletteAnim_Setup is called from Map_LoadHeader (C0:C4BE) with header byte 1 in $1C (scope mapHeader,
-# engine_2; ctx2-a).
+# field; ctx2-a).
 C2:BC7E-C2:BCD9 scope=mapHeader
 # Field_ResetState writes flightMode (7E:00E3, scope worldMap) - ctx2-a.
 C2:AA59-C2:AA5B scope=+worldMap

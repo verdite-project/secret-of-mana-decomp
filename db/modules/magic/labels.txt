@@ -1,4 +1,4 @@
-# engine_4: C1:8000-A991 (runs in mirror bank $01). See docs/modules/engine_4.md.
+# magic: C1:8000-A991 (runs in mirror bank $01). See docs/modules/magic.md.
 # --- far entry stubs (JMP table at the start of the bank half)
 C1:8000 routine Stub_Event_TriggerFarResetDP
 C1:8003 routine Stub_AnimScript_ExecCmdFar

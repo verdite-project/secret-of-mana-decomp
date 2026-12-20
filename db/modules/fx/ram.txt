@@ -31,5 +31,5 @@
 7E:8432 2 fxRegShadows           note=heap block of $60 bytes: last value written per PPU register $21xx
 7E:8436 2 fxFieldEffect          note=FxFieldParticles record returned by Fx_InitFieldParticles
 7E:8218 2 fxDmaSpareBlock        note=heap block of $C0 bytes allocated by Fx_InitDmaQueue and freed by Fx_FreeDmaQueue; no reader found in banks C1, D3, DC
-# RAM used by module_e_3 (Fx engine variables live at 7E:8200-8437, module_e_2/ram.txt).
+# RAM used by fx (Fx engine variables live at 7E:8200-8437, fx/ram.txt).
 7E:8434 2 fxStreakOffset note=added to the start x of the last streak of a target, then multiplied by 16 (Fx_SpawnStreak)

@@ -1,4 +1,4 @@
-# Register context of module_h. The caller (C0:B4FE) runs on the engine's direct page 0 (the
+# Register context of cutscene. The caller (C0:B4FE) runs on the engine's direct page 0 (the
 # scene saves and restores 7E:0020-004F around itself, which only makes sense with D = 0).
 # The MVN at C6:400D leaves DB = $00; Mode7Scene_BuildSprites, Mode7Scene_LoadGraphics and
 # Mode7Scene_SetMatrix switch to DB = $C7/$C6 for their tables.

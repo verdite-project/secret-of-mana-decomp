@@ -1,6 +1,6 @@
-# object_1 comments (name-m). Every far entry sets DB = $7E and D = $0200 (direct page = 7E:0200-02FF),
+# object comments (name-m). Every far entry sets DB = $7E and D = $0200 (direct page = 7E:0200-02FF),
 # so z:$xx below is 7E:02xx. X/Y = a record address: set-up objects are actor records 3-11
-# (7E:E600 + $200 * n), characters are records 0-2 (7E:E000, E200, E400). See docs/modules/object_1.md.
+# (7E:E600 + $200 * n), characters are records 0-2 (7E:E000, E200, E400). See docs/modules/object.md.
 # --- far entry stubs
 # --- far entry bodies
 C2:0000 head Far entry (JSL): Setup_RunMapObjects. Called from Entity_TrySpawn (with A = the entity's type, which
@@ -106,7 +106,7 @@ C2:0A25 head Unreferenced. A = 0 if actor slot A has a non-zero attackLevel, els
 C2:0A47 head Steps the object by xSpeed then ySpeed; a step that hits the map or a character is undone,
 C2:0A47 head and unless A bit 0 is set the object is nudged along the other axis to slide round corners.
 C2:0A47 head In: X = object, A = flags (bit 0 = no slide).
-# --- death sequence (entries of the objects' state tables in object_2-4)
+# --- death sequence (entries of the objects' state tables in object)
 C2:0A9A head Unreferenced. Steps the object by the 8.8 speeds (xSpeedSub/xSpeed, then ySpeedSub/ySpeed); a step that
 C2:0A9A head hits the map or a character is undone. Unlike SetupObj_StepWithSlide there is no slide: A is stored to
 C2:0A9A head setupNoNudge but not read. In: X = object.
@@ -129,7 +129,7 @@ C2:0BCE head SetupObj_DeathFade that also calls deathRoutine (if set) at frame 8
 C2:0C11 head Marks the controller busy and triggers event A (Stub_Event_TriggerFarResetDP).
 C2:0C1B head Sets bit 7 of the first non-zero controllerCharMask byte. Returns with 16-bit A/X/Y.
 C2:0C33 head Sets palette row $0F to $48, then falls into SetupObj_SpawnAtRandomOffset.
-C2:0C3C head Spawns an explosion (SetupExplosion_Update, object_2) at a random offset from the current object's
+C2:0C3C head Spawns an explosion (SetupExplosion_Update, object) at a random offset from the current object's
 C2:0C3C head mapX/mapY (x -31..+32, y -64..-1), with the object's camera bits and flags $A920. Out: X = setupCurObject.
 C2:0C89 head Rotates each palette row of paletteRows by one colour (bgPaletteShadow, colours 2-15).
 C2:0CE0 head Sets the frame bank (framePtr+2) to $C7. In: X = object.
@@ -242,7 +242,7 @@ C2:186C head the object's position plus the offset.
 C2:18D6 head Script command (step, active bytes): sets the linked actor's animStep and animStepActive, moveTimer =
 C2:18D6 head 5 * active, and clears its xSpeed/ySpeed.
 C2:1906 head Script command (x, y, n bytes): sets the linked actor's xSpeed, ySpeed and moveTimer = 5 * n.
-C2:1933 head Script command (script word, dx, dy): spawns a child (SetupChild_Update, object_2; flags = parent flags & $88E7
+C2:1933 head Script command (script word, dx, dy): spawns a child (SetupChild_Update, object; flags = parent flags & $88E7
 C2:1933 head | $0220) at the offset with sprite script n; params = parent record, dx, dy. The allocation's carry is not
 C2:1933 head checked: with no free record the fields are written at X = 9.
 C2:1978 head Reads a signed dx, dy (mirrored by the flip flags) and returns the child position in $9F/$A1,
@@ -250,7 +250,7 @@ C2:1978 head z in $9D, the parent record in $A3.
 C2:19CE head Script command: clears the frame map buffer 7F:BC00-BFFF by fixed-source DMA.
 C2:1A06 head Script command: sets SETUPOBJ_DRAW_FLICKER.
 C2:1A12 head Script command: clears SETUPOBJ_DRAW_FLICKER and SETUPOBJ_DRAW_HIDDEN.
-C2:1A1E head Script command (word): Setup_RunAnimCommand (object_2) with it: engine_3 animation command (high byte) with
+C2:1A1E head Script command (word): Setup_RunAnimCommand (object) with it: actor animation command (high byte) with
 C2:1A1E head its operand (low byte) on actor setupAnimCommandActor.
 C2:1A2A head Script command (word): sets screenY.
 C2:1A34 head Script command (word): sets pieceXOffset/pieceYOffset.
@@ -335,7 +335,7 @@ C2:2309 head setupPaletteBase goes to the object's paletteRows. In: A = object t
 C2:234B head Opcode: fills the frame map 7F:BC00 with $0300 words and BG2 map VRAM $3800 ($800 words).
 C2:238A head Opcode: clears records 3-8 and all piece lists (7E:EC00-FC7F), then 7E:0E60-105F (setupObjectBusy of every
 C2:238A head record, and the cell tables after it), by fixed-source WRAM DMA of Setup_ZeroByte.
-C2:23DA head Opcode (record word): spawns the main object from an object record (SetupObj_SpawnFromRecord, object_2),
+C2:23DA head Opcode (record word): spawns the main object from an object record (SetupObj_SpawnFromRecord, object),
 C2:23DA head then Setup_InitMainObject.
 C2:23E7 head Opcode (word): unpacks graphics entry n to the VRAM high bytes.
 C2:23F0 head Opcode: clears the frame map 7F:BC00-BFFF and the first half of VRAM (word addresses $0000-$3FFF, $8000
@@ -346,7 +346,7 @@ C2:246D head Opcode (word): as Setup_OpUnpackLzVram, to the VRAM high bytes.
 # --- graphics unpacking
 C2:2476 head Unpacks graphics set A: SetupGfx_Sets[A] * 4 selects a list of up to 4 entry bytes at D0:BADF (ending at
 C2:2476 head $FF); entry n gives a source word at D0:BB0C + 2n in bank DB, unpacked ($400 bytes) to 7F:7000 + $400 * k
-C2:2476 head for list position k (MaskHist_UnpackToRam). Called by SetupObj_SpawnProjectile (object_2).
+C2:2476 head for list position k (MaskHist_UnpackToRam). Called by SetupObj_SpawnProjectile (object).
 C2:24C3 head Unpacks graphics entry A (8-byte records in SetupGfx_Entries: source bank, dest bank, source, dest, size)
 C2:24C3 head to RAM with the mask-and-history scheme (MaskHist_UnpackToRam).
 C2:24F1 head Mask-and-history unpacker to RAM: per mask byte (MSB first) a set bit reads a literal, a
@@ -370,7 +370,7 @@ C2:272D head In: A = mode (0 = one-shot), X = palette id, Y = row and options. C
 C2:274C head Handler of the palette task: in one-shot mode copies one colour (option bit 15) or the whole
 C2:274C head palette id into the row and frees itself (carry set); otherwise runs the state routine for
 C2:274C head its state from SetupObj_PaletteTaskStates (or ...Alt when option bit 15 is set).
-C2:27CE head State routines of the palette task (they run on into object_2: C2:27F2 and up).
+C2:27CE head State routines of the palette task (they run on into object: C2:27F2 and up).
 C2:27E4 head State routines of the palette task with option bit 15 (C2:28FA and up).
 C2:051C head Out: carry set if byte +$35 of the record (Actor: high byte of entityOffset; SetupObject: the byte
 C2:051C head after hitReaction) is non-zero, and the byte is cleared; carry clear otherwise. In: X = record.
@@ -382,7 +382,7 @@ C2:051C head 16-bit read-modify-writes that keep it; no action script pokes $34/
 C2:2389 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
 C2:0A3F head Unreferenced: returns A = $FFFF.
 C2:0A43 head Unreferenced: returns A = $FFFF (copy of Unused_SetupObj_ReturnMinusOne).
-# object_2 comments (name-n). Format: docs/database.md.
+# object comments (name-n). Format: docs/database.md.
 # All routines run with D = $0200, DB = $7E, M = X = 16 bits unless a header says otherwise;
 # "self" = the record in setupCurObject (X = setupCurObject on entry of handlers and state routines).
 C2:27F2 head Palette task state 0 (SetupObj_PaletteTaskStates): prepares the fade of a whole palette row.
@@ -496,12 +496,12 @@ C2:3151 head   a new value changes its sprite script. Carry clear otherwise.
 C2:3172 head Sprite script of the shadow for each shadowSize.
 C2:3182 head Action handler of the shadow: mapX = parent's mapX, mapY = parent's mapY + parent's groundOffset, i.e. the
 C2:3182 head   ground point under the parent whatever its z. In: X = shadow record, params+0 = parent record.
-C2:3197 head Handler of an explosion (spawned by SetupObj_SpawnAtRandomOffset, object_1): SetupExplosion_States[state].
+C2:3197 head Handler of an explosion (spawned by SetupObj_SpawnAtRandomOffset, object): SetupExplosion_States[state].
 C2:319F head States of the explosion object.
 C2:31A3 head Explosion state 0: screenY = $7FFF (sorted last), layerFlags = 1, sub-pixels and z cleared,
 C2:31A3 head   slotState = 1, sprite script $15C; falls through into SetupExplosion_WaitEnd (state 1).
 C2:31C9 head Explosion state 1: frees itself (carry set) once the sprite script has ended (animDelay = 0).
-C2:31D4 head Handler of a child sprite (ObjAnim_SpawnChild*, object_1): SetupChild_States[state].
+C2:31D4 head Handler of a child sprite (ObjAnim_SpawnChild*, object): SetupChild_States[state].
 C2:31DC head States of the child sprite.
 C2:31E0 head Child state 0: slotState = 1, screenY = $07FF, starts sprite script animScript (set by the spawner);
 C2:31E0 head   falls through into SetupChild_FollowParent (state 1).
@@ -528,7 +528,7 @@ C2:33BE head Spawns a projectile of kind A at self + (dx, dy) toward the charact
 C2:33BE head   In: A = kind, Y = target slot (low 2 bits), X = self, setupScratch+0 / +2 = dx, dy (dy is also raised
 C2:33BE head   by z / 2). Handler = word DC:E683[kind], flags = self's flags & 3 | $AA20; Projectile::parent = self,
 C2:33BE head   target = target actor record, targetSlot = Y, kind = A, paletteId = word DC:E6C1[kind] (struct
-C2:33BE head   Projectile, object_4); loads the kind's graphics set (Setup_UnpackSetListToRam) and the palette into
+C2:33BE head   Projectile, object); loads the kind's graphics set (Setup_UnpackSetListToRam) and the palette into
 C2:33BE head   colour row 15. Out: carry set (from SetupObj_Allocate) if no record was free, else X = projectile.
 C2:3438 head Spawns a scripted object from record A of ScriptedObj_Records (13 words in bank $C2; set-up opcode
 C2:3438 head   spawn_main_record): word 0 = allocation flags, handler ScriptedObj_Update; then drawFlags,
@@ -606,11 +606,11 @@ C2:38CB head   targetSlot (SetupObj_SpawnProjectile); dx is negated when SETUPOB
 C2:390F head Op $10 w: calls routine w (ActionOp_JumpToRoutine), which returns with RTS.
 C2:391D head Jumps to routine A (stored in setupScriptArg, jump through it).
 C2:3922 head Op $11 o, v: word at self + o = v.
-C2:3934 head Op $12 w: Setup_RunAnimCommand w (an engine_3 animation command on setupAnimCommandActor).
+C2:3934 head Op $12 w: Setup_RunAnimCommand w (an actor animation command on setupAnimCommandActor).
 C2:3940 head Op $13 w: loads attack entry w for self (Stub_Stats_LoadAttackRecord, A = w, X = self).
 C2:394F head Op $14 w: Setup_PlaySfx w (X = $000F).
 C2:395C head Op $15 w: continues the script at address w (bank $C2), Y = 0.
-C2:3963 head Runs one engine_3 animation-script command on actor setupAnimCommandActor (nothing when it is negative):
+C2:3963 head Runs one actor animation-script command on actor setupAnimCommandActor (nothing when it is negative):
 C2:3963 head   Stub_AnimScript_ExecCmdFar with X = that actor and A = command << 8 | operand. Not the action-script
 C2:3963 head   interpreter.
 C2:396D head Prepares a spell cast by self: spellId = A low byte, clears spellSpirit and spellTargets, and sets

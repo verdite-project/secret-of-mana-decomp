@@ -1,7 +1,7 @@
 # Effect step / end handlers (name-l's proposal, applied by review-c): stored as 16-bit immediates into
 # FxEffectSlot step/end handler words by the start routines, called through PEA/PHA/RTS by Fx_RunSpellEffect
 # (C1:3B97) and Fx_EndSpellEffectRound via the C1 JSL thunks (Fx_Step*Thunk / Fx_Free*Thunk). Each changes only tiers
-# and range splits in module_e_2/module_e_3 (generated source identical, checked in a db copy).
+# and range splits in fx/fx (generated source identical, checked in a db copy).
 seed D3:ED09 m16 x16 t1   # step, via C1:2805 (Dark Force, stored at D3:EA6F)
 seed D3:EBFF m16 x16 t1   # end,  via C1:280A (Dark Force, D3:EA75)
 seed D3:F159 m16 x16 t1   # step, via C1:2BED (Fireball, D3:EED4)

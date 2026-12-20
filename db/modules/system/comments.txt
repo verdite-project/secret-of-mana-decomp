@@ -1,9 +1,9 @@
-# Routine headers and line comments of ui_1. Format: docs/database.md.
+# Routine headers and line comments of system. Format: docs/database.md.
 #
 # ---------------------------------------------------------------- stub tables
 C0:0000 head Public JMP stub table of bank C0 (C0:0000-0077). Each entry is reached with JSL; the
 C0:0000 head   final target returns with RTL. The entries from Stub_RingMenu_Init on lead through the
-C0:0000 head   stub tables of module_b_1 (Random_NextEntry...) and module_c_1 (RingMenu_InitEntry...).
+C0:0000 head   stub tables of combat (Random_NextEntry...) and ringmenu (RingMenu_InitEntry...).
 C0:0000 head -> Jump_Ui_Init -> Ui_Init. Called once by the boot program (Title_WaitForMessage).
 C0:0003 head -> Jump_Dialogue_Update -> Dialogue_Update (one frame of the dialogue engine).
 C0:0006 head -> Jump_Dialogue_UploadVram -> Dialogue_UploadVram (vblank uploads, Field_NmiDialogueWindow).
@@ -55,7 +55,7 @@ C0:0098 head -> Dialogue_Reset.
 C0:009F head -> Dialogue_BindWindowObjectFar (DialogueAnchor_Update).
 C0:00A2 head -> Ui_NoOp. Called every frame by DialogueAnchor_Update (JSL); does nothing.
 C0:0078 head Lone RTL after the routine's last instruction; nothing branches, jumps or points here.
-# engine_1 routine headers. Overview and the frame model: docs/modules/engine_1.md.
+# system routine headers. Overview and the frame model: docs/modules/system.md.
 C0:8000 head Far wrapper of Joy_PollSaveRegs: reads the pads and updates joypadHeld and
 C0:8000 head controllerNewButtons. Called with jsl from the menu code.
 C0:8000 head Entered with A 16-bit, X/Y 16-bit (traced); returns with rtl.
@@ -122,7 +122,7 @@ C0:FFF0 pre emulation-mode vectors: unused, unused, COP, unused, ABORT, NMI
 C0:FFFC eol RESET
 C0:FFFE eol IRQ/BRK
 C0:FFFC head Emulation-mode RESET vector. Joy_Update's soft reset pushes it minus 1 and returns into it with RTL.
-# module_e_1 comments (format: docs/database.md). Opcodes and operand forms: docs/formats/ai-scripts.md.
+# system comments (format: docs/database.md). Opcodes and operand forms: docs/formats/ai-scripts.md.
 C1:0010 head Far entry of the reset path: jml Boot_Reset (resets S and DB, loads the boot program and jumps to
 C1:0010 head Boot_Main). Reached from Reset_Entry, the soft reset in Joy_PollSaveRegs and Title_RunFileSelect. Does not return.
 C1:0014 head Far entry: jsr Lz_Decompress, rtl. Registers as Lz_Decompress expects.
@@ -178,7 +178,7 @@ C1:FF6B head TS, CGADSUB, OBSEL, BG1 scroll low bytes), clears the windows and C
 C1:FF6B head clears flightMode's low nibble and mapChangeFlags, then Map_SetBgRegisters, Map_ReloadTileGraphics,
 C1:FF6B head Map_DrawFirstScreenFar, Hud_RebuildFar, Setup_RunPhase2Far (objectSetupMode bit 7), and puts backdropColour
 C1:FF6B head in colour 0 of bgPaletteShadow and bgPaletteCopy. RTS (the last byte of bank $C1).
-# module_e_3: routine headers. Every routine uses the frame prologue (PHD / PHP / REP #$20 /
+# system: routine headers. Every routine uses the frame prologue (PHD / PHP / REP #$20 /
 # TSC / SEC / SBC #n / TCD / TCS) unless noted: direct-page operands are stack locals.
 # The spell effects are started by Fx_RunSpellEffect through the JSL thunks of
 # Fx_SpellKindHandlers; their step/end handlers are stored as the bank-C1 thunks next to

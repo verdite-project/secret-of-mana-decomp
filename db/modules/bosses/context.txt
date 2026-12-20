@@ -132,11 +132,11 @@ C2:4E4F-C2:4E98 Y=ptr  # Brambler_StepVineEnd
 # (currentAction) hold the saved x offsets of its pieces 4 and 3 there (view tropicallo).
 C2:47F8-C2:4801 X=BossObject:tropicallo
 C2:4AB1-C2:4ABD X=BossObject:tropicallo
-# object_3 contexts (name-o). Format: docs/database.md.
+# bosses contexts (name-o). Format: docs/database.md.
 # The module holds object handlers and their state / hook routines. They run under the far
 # entries of C2:0000 (Setup_UpdateObjects -> SetupObj_UpdateAll -> SetupObj_CallHandler, the
 # main-record handler C2:34D8 hooks, the action-script interpreter C2:377A), which set
-# DB = $7E and D = $0200 (see db/modules/object_1/context.txt); the coverage rows of this
+# DB = $7E and D = $0200 (see db/modules/object/context.txt); the coverage rows of this
 # module all show d=0200 db=7E.
 C2:4FEB-C2:7802 D=$0200 DB=$7E scope=setupObj
 
@@ -425,7 +425,7 @@ C2:77A7-C2:77AC X=SetupObject
 C2:77BF-C2:77C4 X=SetupObject
 C2:77DC-C2:7802 X=SetupObject|Actor
 C2:77DF-C2:77F1 Y=SetupObject
-# ctx-b: scope setupMath (the maths operand names of object_2 ram.txt) for the Math_* routines and
+# ctx-b: scope setupMath (the maths operand names of bosses ram.txt) for the Math_* routines and
 # the routines that call one of them (or SetupObj_GetDirection4/8ToTarget, GetAngleToTarget).
 C2:5663-C2:56C3 scope=setupMath  # SetupObj_SteerTowardTarget
 C2:5B86-C2:5C0B scope=setupMath  # JabberHead_StartLunge
@@ -463,11 +463,11 @@ C2:7241-C2:7249 X=SetupObject|Actor
 C2:7290-C2:72A0 X=BossObject|SetupObject|Actor
 C2:734D-C2:7376 X=BossObject|SetupObject|Actor
 C2:73E6-C2:7424 X=BossObject|SetupObject|Actor
-# object_4 contexts (name-p). Format: docs/database.md.
+# bosses contexts (name-p). Format: docs/database.md.
 # The module's code is object handlers, their state routines and helpers. They run under the
 # far entries of C2:0000 (Setup_UpdateObjects -> SetupObj_UpdateAll -> SetupObj_CallHandler,
 # SetupObj_RunActionHandler, the action-script interpreter C2:377A), which set DB = $7E and
-# D = $0200 (see db/modules/object_1/context.txt); every coverage row of C2:7802-A000 and
+# D = $0200 (see db/modules/object/context.txt); every coverage row of C2:7802-A000 and
 # C2:D3F9-D451 shows d=0200 db=7E. X holds the current record (ldx setupCurObject) and Y a
 # parent or child record in almost every indexed instruction; instructions where X or Y is a
 # character record or a record of another layout carry an operand override (operands.txt).
@@ -586,7 +586,7 @@ C2:9641-C2:9649 X=ManaBeast
 C2:96BF-C2:96C6 X=Actor
 C2:97A1-C2:97B6 X=ManaBeast
 C2:97FF-C2:9819 X=ManaBeast
-# ctx-b: scope setupMath (the maths operand names of object_2 ram.txt) for the Math_* routines and
+# ctx-b: scope setupMath (the maths operand names of bosses ram.txt) for the Math_* routines and
 # the routines that call one of them (or SetupObj_GetDirection4/8ToTarget, GetAngleToTarget).
 C2:78AA-C2:78DC scope=setupMath  # GreatViperSegment_FaceLeader
 C2:78DC-C2:7938 scope=setupMath  # GreatViperTail_FaceLeader

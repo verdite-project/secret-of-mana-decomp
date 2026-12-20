@@ -1,9 +1,9 @@
-# Register context of ui_1. Format: docs/database.md.
+# Register context of menu. Format: docs/database.md.
 # The window engine runs with DB = $7E and D = 0: Dialogue_Update sets both before it
 # dispatches (C0:0165-01CF), Menu_RunScreen sets D = 0 (C0:1DA4) and DB = $7E through
 # Menu_InitScreen (C0:2820). Narrower ranges below are where the code switches DB.
 C0:0080-C0:3297 DB=$7E D=$0000
-# engine_1 register context. The field and world map code runs with D = $0000: the
+# system register context. The field and world map code runs with D = $0000: the
 # world map entry (C0:800C) and both NMI handlers set it (tcd with 0), and the world map
 # main loop is entered from the field frame. WorldMap_UnpackRow sets D = $0B00 for the
 # RAM unpacker and restores 0.

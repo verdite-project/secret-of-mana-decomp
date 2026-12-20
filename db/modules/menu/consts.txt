@@ -18,7 +18,7 @@ UI_SFX_CURSOR            $04 UiSound
 UI_SFX_CANCEL            $05 UiSound
 UI_SFX_CONFIRM           $06 UiSound
 UI_SFX_NAME_DONE         $07 UiSound
-# Constants of ui_2. Format: docs/database.md.
+# Constants of menu. Format: docs/database.md.
 SRAM_SLOTS          $306000 Sram
 SRAM_SLOTS_BACKUP   $307000 Sram
 SRAM_LAST_SLOT      $307FFF Sram

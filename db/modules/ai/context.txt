@@ -1,4 +1,4 @@
-# Register context of module_e_1 (name-f). Format: docs/database.md.
+# Register context of ai (name-f). Format: docs/database.md.
 # The opcode handlers and helpers run under Ai_Step with DB = $7E (Ai_Run sets it) and
 # Y = the running actor record. Actor fields are bound in operands.txt, because struct
 # contexts do not apply to absolute operands below $2000.
@@ -194,7 +194,7 @@ C1:2185-C1:2194 Y=Actor
 C1:219E-C1:21BC X=Actor
 C1:21E7-C1:2205 X=Actor
 C1:2231-C1:2256 Y=Actor
-# Register contexts of module_e_2 (format: docs/database.md). The D=frame contexts of
+# Register contexts of ai (format: docs/database.md). The D=frame contexts of
 # the stack-frame prologues come from context.auto.txt.
 
 # AI interpreter: Y = the running actor record (Ai_Run and the entries make it
@@ -213,5 +213,5 @@ C1:D9DA-C1:D9DD X=Actor:aiSpawn
 C1:DA6C-C1:DA6F X=Actor:aiSpawn
 C1:DA94-C1:DA97 X=Actor:aiSpawn
 C1:DC65-C1:DC68 Y=Actor:onTarget
-# Menu_ApplyItemResult / Menu_StartItemEffect load effect tiles for the item user (scope effectTiles, engine_4; ctx4)
+# Menu_ApplyItemResult / Menu_StartItemEffect load effect tiles for the item user (scope effectTiles, magic; ctx4)
 C1:DBC6-C1:DC8F scope=+effectTiles

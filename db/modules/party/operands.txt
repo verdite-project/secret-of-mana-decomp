@@ -53,7 +53,7 @@ C1:DEF6 .loword(actors+1*.sizeof(Actor)+Actor::xSpeed)
 C1:DEF9 .loword(actors+2*.sizeof(Actor)+Actor::xSpeed)
 C1:DFA9 .loword(actors+1*.sizeof(Actor)+Actor::paletteOffset)
 C1:DFB0 .loword(actors+2*.sizeof(Actor)+Actor::paletteOffset)
-# engine_7 operand overrides (name-j). Format: docs/database.md.
+# party operand overrides (name-j). Format: docs/database.md.
 # (ctx-a) actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
 # actors+Actor::field without an override; the generated per-field lines were removed. The
 # n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.

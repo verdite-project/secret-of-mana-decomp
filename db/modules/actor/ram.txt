@@ -60,7 +60,7 @@
 # --- Sprite_ParseFrame (ctx4)
 7E:0001 1 pieceRaisePriority     in=Sprite_ParseFrame note=bit 7 set when actor +$8E is 1-3: pieces with frameOffsetSigns bit 7 get +$10 (one priority level) in their attribute byte
 7E:CB00 $40 blankTileBlock note=$40 zero bytes used as a blank tile: cleared by Object_ClearAll at each entity-list load; IrisEffect_LoadSparkleGraphics DMAs from it and WeaponTrail_LoadTiles queues it as a tile source
-7E:0006 2 pieceCountUnread     in=Actor_BuildWeaponPieces,Sprite_ParseFrame note=piece count stored as a word before the piece loop, which counts in Y; no reader found (Sprite_SetupPieceMorph in engine_7 stores the same)
+7E:0006 2 pieceCountUnread     in=Actor_BuildWeaponPieces,Sprite_ParseFrame note=piece count stored as a word before the piece loop, which counts in Y; no reader found (Sprite_SetupPieceMorph in actor stores the same)
 7E:2000 $6000 effectTileBuffer  note=4bpp effect tiles built by Gfx_ExpandTilesForActor: $1000 bytes per actor slot (offset slot * $1000 + caller's offset)
 7E:0000 1 regainControllerMask   in=C1:94BE-C1:94E0 note=the heldControllerMask just cleared: given back as controllerMask when that controller (1, 2, 4 -> 0-2) still drives someone
 # --- tile expanders (scope=tileExpand, C1:C583-C9F1; ctx-a)
@@ -69,7 +69,7 @@
 # --- Gfx_ExpandTilesForActor (ctx4)
 7E:0002 2 expandActor            in=Gfx_ExpandTilesForActor note=X on entry: the actor; its high byte / 2 is the slot number
 7E:0004 1 expandActorSlot        in=Gfx_ExpandTilesForActor note=actor slot number: * $1000 into expandDestOffset; mod 3 picks the colour-set expander
-# --- animation-script commands (scope=animScript, C1:D48D-D8F3; C0:F90B-F9F1 in engine_3; ctx-a)
+# --- animation-script commands (scope=animScript, C1:D48D-D8F3; C0:F90B-F9F1 in actor; ctx-a)
 7E:0000 3 animScriptPtr          scope=animScript note=long pointer to the command being run (AnimScript_Run); the handlers advance it past their operands
 7E:000C 3 animCmdOperands        scope=animScript note=the command's operand bytes, copied from [animScriptPtr] + 1
 7E:000F 1 animFacingBit          scope=animScript note=facing & $80 of the actor: XORed into the x speeds the commands set

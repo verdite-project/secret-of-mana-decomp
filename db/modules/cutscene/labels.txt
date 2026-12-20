@@ -1,5 +1,5 @@
-# Labels of module_h: a self-contained BG mode 7 scene (C6:4000-46EA), run once from
-# C0:B5B3 (engine_2) when bit 2 of $E8 is set. Names use the prefix Mode7Scene_.
+# Labels of cutscene: a self-contained BG mode 7 scene (C6:4000-46EA), run once from
+# C0:B5B3 (field) when bit 2 of $E8 is set. Names use the prefix Mode7Scene_.
 C6:4000 routine Mode7Scene_Run
 C6:4028 routine Mode7Scene_Main
 C6:40E3 local   wipeLoop

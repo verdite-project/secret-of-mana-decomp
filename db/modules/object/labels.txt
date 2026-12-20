@@ -1,5 +1,5 @@
-# object_1: C2:0000-C2:27F2, the set-up object engine of bank $C2 (name-m).
-# See docs/modules/object_1.md. Prefixes: Setup_ = map object set-up and the far entries,
+# object: C2:0000-C2:27F2, the set-up object engine of bank $C2 (name-m).
+# See docs/modules/object.md. Prefixes: Setup_ = map object set-up and the far entries,
 # SetupObj_ = the object records 7E:E600-F7FF, ObjAnim_ = sprite script commands,
 # MaskHist_ = the mask-and-history unpackers.
 # --- far entry stubs (JSL C2:00xx)
@@ -550,8 +550,8 @@ C2:051C routine SetupObj_TakeEntityOffsetHigh
 C2:2389 local   unreachedRts
 C2:0A3F routine Unused_SetupObj_ReturnMinusOne
 C2:0A43 routine Unused_SetupObj_ReturnMinusOneB
-# object_2: C2:27F2-C2:4FEB (name-n). See docs/modules/object_2.md.
-# Prefixes: PaletteFade_ = states of the palette task (object_1's SetupObj_PaletteTaskHandler),
+# object: C2:27F2-C2:4FEB (name-n). See docs/modules/object.md.
+# Prefixes: PaletteFade_ = states of the palette task (object's SetupObj_PaletteTaskHandler),
 # Math_ = maths on the set-up engine's scratch (mathOperandA/B, mathResult, mathRemainder),
 # SetupRng_ = its random numbers, ScriptedObj_ / ActionOp_ = action lists and the action-script
 # interpreter (docs/formats/action-scripts.md), SetupShadow_/SetupExplosion_/SetupChild_/

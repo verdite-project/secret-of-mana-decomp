@@ -1,4 +1,4 @@
-# object_1 contexts (name-m). Format: docs/database.md.
+# object contexts (name-m). Format: docs/database.md.
 # Every far entry of the stub table at C2:0000 sets DB = $7E (lda #$7E / pha / plb) and
 # D = $0200 (lda #$0200 / tcd) before calling into the module; the object handlers, the set-up
 # script handlers and the helpers they call all run under those entries (Setup_UpdateObjects
@@ -150,7 +150,7 @@ C2:274C-C2:27E1 X=SetupObject
 C2:052E-C2:08BC scope=setupHitBox
 C2:125B-C2:133F scope=setupBodyBox
 C2:1723-C2:17E4 scope=setupBodyBox
-# ctx-b: scope setupMath (the maths operand names of object_2 ram.txt) for the Math_* routines and
+# ctx-b: scope setupMath (the maths operand names of object ram.txt) for the Math_* routines and
 # the routines that call one of them (or SetupObj_GetDirection4/8ToTarget, GetAngleToTarget).
 C2:091D-C2:0941 scope=setupMath  # SetupObj_GetDirection4ToTarget
 C2:0941-C2:0965 scope=setupMath  # SetupObj_GetDirection8ToTarget
@@ -169,8 +169,8 @@ C2:2005-C2:206C X=SetupObject|Actor
 # ctx2-b: pointer walks. In these ranges the index register holds the address of the
 # item (read from a record word or a list), so its indexed operands are displacements and print as numbers.
 C2:22DC-C2:22EA X=SetupObject|Actor|ptr  # Setup_InitMainObject
-# object_2 contexts (name-n). Format: docs/database.md.
-# Every routine here is reached from the set-up engine (object_1): object handlers through
+# object contexts (name-n). Format: docs/database.md.
+# Every routine here is reached from the set-up engine (object): object handlers through
 # SetupObj_CallHandler / SetupObj_RunActionHandler, palette-task states, helpers called by
 # them, all under the far entries of C2:0000 that set D = $0200 and DB = $7E. Coverage: every
 # executed instruction of C2:27F2-4FEB ran with D = $0200 (1,393 addresses); DB was $7E,
@@ -280,7 +280,7 @@ C2:3CBF-C2:3CE5 Y=Actor
 C2:3CEB-C2:3D1E X=SetupObject
 C2:3CF2-C2:3D2C Y=Actor
 C2:3D34-C2:3D40 X=SetupObject
-# ctx-b: scope setupMath (the maths operand names of object_2 ram.txt) for the Math_* routines and
+# ctx-b: scope setupMath (the maths operand names of object ram.txt) for the Math_* routines and
 # the routines that call one of them (or SetupObj_GetDirection4/8ToTarget, GetAngleToTarget).
 C2:2999-C2:29BD scope=setupMath  # PaletteFade_ComputeSteps
 C2:2AA6-C2:2AC3 scope=setupMath  # Math_Multiply8

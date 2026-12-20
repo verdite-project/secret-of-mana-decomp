@@ -1,7 +1,7 @@
-# module_c_1 (C0:6400-8000): ring menu, shops, inventory. Names by name-g.
-# Evidence for every routine is in its header in comments.txt and in docs/modules/module_c_1.md.
+# ringmenu (C0:6400-8000): ring menu, shops, inventory. Names by name-g.
+# Evidence for every routine is in its header in comments.txt and in docs/modules/ringmenu.md.
 #
-# --- public jump table (JSL'd directly or through the ui_1 stubs C0:0012/0015/0048-0051)
+# --- public jump table (JSL'd directly or through the system stubs C0:0012/0015/0048-0051)
 C0:6400 routine RingMenu_InitEntry
 C0:6403 routine RingMenu_RunEntry
 C0:6406 routine Inventory_AdjustItemCountEntry
@@ -358,9 +358,9 @@ C0:777D entry RingMenu_SwapBlocked
 C0:777F entry RingMenu_SwapExchange
 # --- end of local labels (loc-c)
 C0:640C data    RingMenu_EntrySpritesAddr
-# module_c_2 (D0:C68F-DEEC, D9:FC00-FE12): ring menu helpers (icons, palettes, entry lists,
+# ringmenu (D0:C68F-DEEC, D9:FC00-FE12): ring menu helpers (icons, palettes, entry lists,
 # help line, target selection, equipment swap animation). Names by name-g.
-# Evidence for every routine is in its header in comments.txt and in docs/modules/module_c_2.md.
+# Evidence for every routine is in its header in comments.txt and in docs/modules/ringmenu.md.
 #
 # --- inventory lists, sprites
 D0:C800 routine RingMenu_GetInventoryList

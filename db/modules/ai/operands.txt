@@ -1,4 +1,4 @@
-# module_e_1 operand overrides: Actor fields (X / Y = actor record; struct contexts do not apply
+# ai operand overrides: Actor fields (X / Y = actor record; struct contexts do not apply
 # to absolute operands below $2000), script operand bytes, AI constants.
 C1:02C6 Actor::aiCallStack
 C1:0313 Actor::aiCallStack
