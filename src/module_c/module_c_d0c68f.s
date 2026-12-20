@@ -17,7 +17,8 @@
 .export RingMenu_GetListPosition, RingMenu_OpenTextWindow, RingMenu_ShowGold
 .export RingMenu_CloseTextWindow, RingMenu_PrintText, RingMenu_WaitDialogue
 
-    .incbin "rom/D0C68F.bin"
+Pieces_Caster_b:
+    .incbin "assets/anim/pieces_d0_b.bin"
 
 ; Inventory list of the current ring. Out: X = offset from 7E:CC00 of the list
 ; (RING_HEAD $24, RING_BODY $30, RING_ACCESSORY $3C, other rings $54 = weaponGrades),
@@ -987,7 +988,7 @@ loc_D0CDB2:
     lda #$0010
 @loc_D0CDE5:
     pha
-    lda f:data_C81000,x
+    lda f:Pal_Sprites,x
     phx
     tyx
     sta a:spritePaletteShadow+2,x

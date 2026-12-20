@@ -72,4 +72,6 @@ data_D0BDC5:
 
 data_D0BDC7:
     .incbin "assets/tables/attacks.bin", $6, $31F
-    .incbin "rom/D0C0E6.bin"
+
+Pieces_Caster:
+    .incbin "assets/anim/pieces_d0.bin"

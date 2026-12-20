@@ -28,7 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools", "formats"))
 
-from tables.codec import TableError     # noqa: E402
+from tables.codec import TableError, set_anim_labels     # noqa: E402
 from tables.schema import TABLES         # noqa: E402
 
 ROM_PATH = os.path.join(ROOT, "baserom.sfc")
@@ -175,6 +175,10 @@ def main():
     ap.add_argument("--build-dir", default=os.path.join(ROOT, "build", "tables"))
     ap.add_argument("--force", action="store_true", help="extract: replace existing files")
     args = ap.parse_args()
+    if args.command != "manifest":
+        # script columns are written with the labels of the animation codec
+        from anim.cli import labels as anim_labels
+        set_anim_labels(anim_labels(rom=_read_rom(args.rom)))
     return {"extract": cmd_extract, "build": cmd_build, "verify": cmd_verify,
             "manifest": cmd_manifest}[args.command](args)
 

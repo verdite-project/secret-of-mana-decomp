@@ -2,6 +2,7 @@
 
     python tools/formats/lz/cli.py extract                      ROM -> assets/lz/<name>.bin
     python tools/formats/lz/cli.py build  [--build-dir build/x] assets/lz/*.bin -> <build>/assets/lz/<name>.lz
+                                                                (<build>/assets/gfx/packed/<name>.bin wins when present)
     python tools/formats/lz/cli.py verify [--build-dir build/x] MATCH/MISMATCH per blob
     python tools/formats/lz/cli.py manifest                     rewrite db/assets/lz.txt
     python tools/formats/lz/cli.py compress IN OUT --parser greedy|lazy [--type N]
@@ -52,13 +53,28 @@ def opt(argv, name, default=None):
     return default
 
 
-def build_dir(argv):
+def build_root(argv):
     d = opt(argv, "--build-dir") or opt(argv, "--out")
     if d is None:
         d = os.path.join(ROOT, "build", "lz")
     if not os.path.isabs(d):
         d = os.path.join(ROOT, d)
-    return os.path.join(d, "assets", "lz")
+    return d
+
+
+def build_dir(argv):
+    return os.path.join(build_root(argv), "assets", "lz")
+
+
+def source_path(root, b):
+    """Content to compress for blob b. The graphics codec (tools/formats/gfx/, which runs
+    earlier in the build: manifests are processed in file-name order) writes the first-stage
+    content of the graphics blobs to <build>/assets/gfx/packed/<name>.bin; when that file
+    exists it wins over assets/lz/<name>.bin, so an edited picture reaches the ROM."""
+    gfx = os.path.join(root, "assets", "gfx", "packed", b.name + ".bin")
+    if os.path.exists(gfx):
+        return gfx
+    return os.path.join(ASSETS, b.name + ".bin")
 
 
 def read_rom():
@@ -94,11 +110,15 @@ def cmd_build(argv):
             data, used, t = somlz.decompress(rom, b.offset)
             with open(os.path.join(ASSETS, b.name + ".bin"), "wb") as f:
                 f.write(data)
+    root = build_root(argv)
     for b in blobs:
-        with open(os.path.join(ASSETS, b.name + ".bin"), "rb") as f:
+        with open(source_path(root, b), "rb") as f:
             data = f.read()
-        with open(os.path.join(out, b.name + ".lz"), "wb") as f:
+        dst = os.path.join(out, b.name + ".lz")
+        tmp = "%s.tmp%d" % (dst, os.getpid())
+        with open(tmp, "wb") as f:
             f.write(somlz.compress(data, b.lazy))
+        os.replace(tmp, dst)
     return 0
 
 

@@ -231,6 +231,9 @@ C6:3000 C6:4000 tiles world/C63000 fmt=4 note=to-VRAM-$6000-(sprites)
 C6:6C00 C6:7400 tiles world/C66C00 fmt=4 note=to-VRAM-$4900-(C1:F69B)
 C6:75B0 C6:75D0 pal world/C675B0 cols=16
 C6:7E00 C6:7FC0 pal world/palette cols=16 label=Pal_World
+C8:1000 C8:2E00 pal sprites/palettes_C81000 cols=15 label=Pal_Sprites note=256-sprite-palettes-of-15-colours,-30-bytes-each-(C0:C568,-Actor_LoadPaletteById-C1:D90D)
+D1:F600 D2:0000 pal sprites/colorsets_D1F600 cols=5 label=Anim_ColorSets note=256-colour-sets-of-5-colours,-10-bytes-each-(Actor_LoadColorSet-C1:859B,-colorCycle2-C0:EE58)
+D1:F5B0 D1:F600 tiles sprites/D1F5B0 fmt=1 cols=10 label=Gfx_MirroredObjectTiles note=10-1bpp-tiles,-each-also-written-upside-down-to-VRAM-$6000/$6100-(Obj_LoadMirroredTiles-C1:F702)
 
 # The title picture: Huffman tree + bit stream of the Walsh-transform coder (dct.py).  Lossy,
 # so the stream itself is the stored asset; `cli.py picture` decodes a preview.

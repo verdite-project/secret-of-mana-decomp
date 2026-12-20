@@ -209,6 +209,10 @@ def main():
     ap.add_argument("--build-dir", default=os.path.join(ROOT, "build", "vm"))
     ap.add_argument("--force", action="store_true", help="extract: replace existing files")
     args = ap.parse_args()
+    if args.command in ("extract", "build", "verify"):
+        # the animation fields of the type table are written with the anim codec's labels
+        from anim.cli import labels as anim_labels
+        ai.set_anim_labels(anim_labels(rom=_read_rom(args.rom)))
     return {"extract": cmd_extract, "build": cmd_build, "verify": cmd_verify,
             "seeds": cmd_seeds}[args.command](args)
 

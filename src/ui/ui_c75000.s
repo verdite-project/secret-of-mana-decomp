@@ -2392,7 +2392,7 @@ Menu_LoadCharacterSprites:
     sta f:CGDATA
     sta f:CGDATA
 @loc_C75E7D:
-    lda a:data_C81000,x
+    lda a:Pal_Sprites,x
     sta f:CGDATA
     inx
     dey
