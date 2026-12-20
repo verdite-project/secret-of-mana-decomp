@@ -220,11 +220,11 @@ Actor_BuildWeaponPieces:
     lda a:.loword(actors+Actor::frameFlags),x
     and #$00C0
     sta z:frameFlipBits
-    lda a:.loword(actors+134),x
+    lda a:.loword(actors+Actor::effectTileWord),x
     sta z:framePieceTile
     sep #$20
     .a8
-    lda a:.loword(actors+147),x
+    lda a:.loword(actors+Actor::framePieces+3),x
     and #$30
     ora z:framePieceTile+1
     sta z:framePieceTile+1
@@ -261,14 +261,14 @@ Actor_BuildWeaponPieces:
     pla
     cmp #$E0
     bne @notMissiles
-    lda a:.loword(actors+272),x
+    lda a:.loword(actors+Actor::effectKind),x
     cmp #$04
     bne @plainIndex
     rep #$20
     .a16
     txa
     lsr a
-    ora a:.loword(actors+284),x
+    ora a:.loword(actors+Actor::missileSlots+MissileSlot::trailOffset),x
     bra @decodeMissile
 @plainIndex:
     rep #$20
@@ -283,7 +283,7 @@ Actor_BuildWeaponPieces:
     bne @pieceLoop
     bit z:weaponHeaderFlags
     bpl @pieceLoop
-    lda a:.loword(actors+272),x
+    lda a:.loword(actors+Actor::effectKind),x
     cmp #$05
     bne @pieceLoop
     jsl Actor_BuildSwingArc
@@ -388,7 +388,7 @@ Actor_BuildWeaponPieces:
     beq @noEffectBox
     cmp #$C0
     bne @clearBox
-    stz a:.loword(actors+276),x
+    stz a:.loword(actors+Actor::pieceAnimFlags),x
     bit z:weaponHeaderFlags
     bpl @clearBox
     jsl Sprite_StartPieceMorph
@@ -520,7 +520,7 @@ Actor_UpdateAnimation:
     rts
 @active:
     bmi @checkAnimStep
-    lda a:.loword(actors+67),x
+    lda a:.loword(actors+Actor::offscreen),x
     beq @checkAnimStep
     bmi @checkAnimStep
     pha
@@ -529,7 +529,7 @@ Actor_UpdateAnimation:
     plx
     sep #$20
     pla
-    cmp a:.loword(actors+67),x
+    cmp a:.loword(actors+Actor::offscreen),x
     beq @checkAnimStep
     rts
 @checkAnimStep:
@@ -800,7 +800,7 @@ Sprite_ParseFrame:
     and #$000F
     tay
     sta z:ram_7E0006
-    lda a:.loword(actors+138),x
+    lda a:.loword(actors+Actor::frameTile),x
     sta z:framePieceTile
     sep #$20
     .a8
@@ -879,7 +879,7 @@ Sprite_ParseFrame:
 @storePiece:
     rep #$20
     .a16
-    sta a:.loword(actors+144),x
+    sta a:.loword(actors+Actor::framePieces),x
     sep #$20
     .a8
     lda z:frameOffsetSigns
@@ -897,9 +897,9 @@ Sprite_ParseFrame:
     eor z:frameFlipBits
     ora z:framePieceTile+1
 @storeAttr:
-    sta a:.loword(actors+147),x
+    sta a:.loword(actors+Actor::framePieces+3),x
     lda z:framePieceTile
-    sta a:.loword(actors+146),x
+    sta a:.loword(actors+Actor::framePieces+2),x
     clc
     adc #$02
     bit #$10
@@ -1401,7 +1401,7 @@ Actor_DecodeWeaponPieces:
 @finish:
     ldx z:spriteActor
     sep #$20
-    lda a:.loword(actors+272),x
+    lda a:.loword(actors+Actor::effectKind),x
     cmp #$04
     beq @mergeMissiles
     brl @otherMode
@@ -1409,7 +1409,7 @@ Actor_DecodeWeaponPieces:
     lda a:.loword(actors+Actor::effectPieceCount),x
     asl a
     asl a
-    sta a:.loword(actors+275),x
+    sta a:.loword(actors+Actor::missileSlots+MissileSlot::trailBytes),x
     rep #$20
     .a16
     and #$007F
@@ -1419,7 +1419,7 @@ Actor_DecodeWeaponPieces:
     lsr a
     sta z:pieceBufferSlot
     ldy a:.loword(actors+Actor::effectStreamPtr),x
-    lda a:.loword(actors+284),x
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::trailOffset),x
     asl a
     ora z:pieceBufferSlot
     tax
@@ -1434,10 +1434,10 @@ Actor_DecodeWeaponPieces:
     bne @saveLoop
     plx
     phx
-    lda a:.loword(actors+291),x
+    lda a:.loword(actors+Actor::missileSlots+$10+MissileSlot::trailBytes),x
     and #$007F
     sta z:pieceCopyLeft
-    lda a:.loword(actors+300),x
+    lda a:.loword(actors+Actor::missileSlots+$10+MissileSlot::trailOffset),x
     asl a
     ora z:pieceBufferSlot
     tax
@@ -1452,10 +1452,10 @@ Actor_DecodeWeaponPieces:
     bne @copySecond
     plx
     phx
-    lda a:.loword(actors+307),x
+    lda a:.loword(actors+Actor::missileSlots+$20+MissileSlot::trailBytes),x
     and #$007F
     sta z:pieceCopyLeft
-    lda a:.loword(actors+316),x
+    lda a:.loword(actors+Actor::missileSlots+$20+MissileSlot::trailOffset),x
     asl a
     ora z:pieceBufferSlot
     tax
@@ -1471,32 +1471,32 @@ Actor_DecodeWeaponPieces:
     plx
     sep #$20
     .a8
-    lda a:.loword(actors+275),x
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::trailBytes),x
     clc
-    adc a:.loword(actors+291),x
-    adc a:.loword(actors+307),x
+    adc a:.loword(actors+Actor::missileSlots+$10+MissileSlot::trailBytes),x
+    adc a:.loword(actors+Actor::missileSlots+$20+MissileSlot::trailBytes),x
     lsr a
     lsr a
     sta a:.loword(actors+Actor::effectPieceCount),x
     rep #$20
     .a16
-    lda a:.loword(actors+275),x
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::trailBytes),x
     and #$007F
     dec a
     dec a
     clc
-    adc a:.loword(actors+284),x
+    adc a:.loword(actors+Actor::missileSlots+MissileSlot::trailOffset),x
     ora z:pieceBufferSlot
     tay
     lda a:.loword(spritePieceBuffers),y
     and #$01FF
     sta z:pieceNextTile
-    lda a:.loword(actors+291),x
+    lda a:.loword(actors+Actor::missileSlots+$10+MissileSlot::trailBytes),x
     and #$007F
     lsr a
     lsr a
     sta z:pieceCopyLeft
-    lda a:.loword(actors+300),x
+    lda a:.loword(actors+Actor::missileSlots+$10+MissileSlot::trailOffset),x
     ora z:pieceBufferSlot
     tay
 @retileSecond:
@@ -1518,12 +1518,12 @@ Actor_DecodeWeaponPieces:
     iny
     dec z:pieceCopyLeft
     bne @retileSecond
-    lda a:.loword(actors+307),x
+    lda a:.loword(actors+Actor::missileSlots+$20+MissileSlot::trailBytes),x
     and #$007F
     lsr a
     lsr a
     sta z:pieceCopyLeft
-    lda a:.loword(actors+316),x
+    lda a:.loword(actors+Actor::missileSlots+$20+MissileSlot::trailOffset),x
     ora z:pieceBufferSlot
     tay
 @retileThird:
@@ -1674,7 +1674,7 @@ Object_DespawnIfOffscreen:
 @keep:
     rts
 @test:
-    stz a:.loword(actors+67),x
+    stz a:.loword(actors+Actor::offscreen),x
     rep #$20
     .a16
     lda a:.loword(actors+Actor::screenX),x
@@ -1700,14 +1700,14 @@ Object_DespawnIfOffscreen:
 @offScreen:
     sep #$20
     .a8
-    lda a:.loword(actors+50),x
+    lda a:.loword(actors+Actor::removeWhenOffscreen),x
     beq @markOffscreen
     stz a:.loword(actors+Actor::slotState),x
-    stz a:.loword(actors+50),x
+    stz a:.loword(actors+Actor::removeWhenOffscreen),x
     rts
 @markOffscreen:
     lda #$01
-    sta a:.loword(actors+67),x
+    sta a:.loword(actors+Actor::offscreen),x
     rts
 
 ; Field phase task (DB = $7E): animates object slots 3-5; when mapEntityMode bit 7 (only

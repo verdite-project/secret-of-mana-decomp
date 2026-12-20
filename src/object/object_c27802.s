@@ -987,7 +987,7 @@ WallFaceEye_StartLeft:
     sep #$20
     .a8
     stz a:$0046,x
-    stz a:$0047,x
+    stz a:Actor::colorCycle2Delay,x
     stz a:Actor::typeRecord+4,x
     lda #$01
     sta a:Actor::facing,x
@@ -1169,7 +1169,7 @@ WallFaceEye_StartRight:
     sep #$20
     .a8
     stz a:$0046,x
-    stz a:$0047,x
+    stz a:Actor::colorCycle2Delay,x
     stz a:Actor::typeRecord+4,x
     lda #$01
     sta a:Actor::facing,x

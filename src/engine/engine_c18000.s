@@ -254,9 +254,9 @@ Effect_StartNumberPopup:
     sta a:.loword(actors+Actor::effectState),x
     rep #$20
     .a16
-    lda a:.loword(actors+146),x
+    lda a:.loword(actors+Actor::framePieces+2),x
     and #$3000
-    ora a:.loword(actors+134),x
+    ora a:.loword(actors+Actor::effectTileWord),x
     sta a:.loword(actors+Actor::effectPieces+2),x
     clc
     adc #$0002
@@ -274,13 +274,13 @@ Effect_StartNumberPopup:
     sta a:.loword(actors+Actor::effectPieces+4),x
     lda #$0004
     sta a:.loword(actors+Actor::effectPieces+8),x
-    stz a:.loword(actors+280),x
+    stz a:.loword(actors+Actor::effectX),x
     lda a:.loword(actors+Actor::typeRecord+4),x
     and #$007F
-    sta a:.loword(actors+282),x
+    sta a:.loword(actors+Actor::effectY),x
     lda #$2808
-    sta a:.loword(actors+284),x
-    stz a:.loword(actors+286),x
+    sta a:.loword(actors+Actor::popupPhaseStep),x
+    stz a:.loword(actors+Actor::popupPhase),x
     jsr Effect_BuildNumberTiles
     cpx #$0600
     bcs @done
@@ -318,11 +318,11 @@ Effect_UpdateAnimation:
 ; Effect on target (EFFECT_ON_TARGET): steps the effect script, moves the
 ; target, and when the script ends restores the target's saved state.
 Effect_AnimateOnTarget:
-    lda a:.loword(actors+272),x
+    lda a:.loword(actors+Actor::effectKind),x
     .a8
     cmp #$05
     bne @stepScript
-    lda a:.loword(actors+276),x
+    lda a:.loword(actors+Actor::pieceAnimFlags),x
     beq @stepScript
     rts
 @stepScript:
@@ -331,7 +331,7 @@ Effect_AnimateOnTarget:
     rts
 @scriptEnded:
     sep #$20
-    lda a:.loword(actors+289),x
+    lda a:.loword(actors+Actor::effectItemId),x
     pha
     stz a:.loword(actors+Actor::effectState),x
     stz a:.loword(actors+Actor::frameChanged),x
@@ -363,11 +363,11 @@ Effect_RestoreTargetState:
     phy
     tyx
     ldy a:.loword(actors+Actor::pendingSpellCaster),x
-    lda a:.loword(actors+280),x
+    lda a:.loword(actors+Actor::effectX),x
     .a8
     cmp #$01
     bne @notKind1
-    lda a:.loword(actors+289),x
+    lda a:.loword(actors+Actor::effectItemId),x
     jsl Stub_Combat_NoOp
     bra @restoreFields
 @notKind1:
@@ -377,23 +377,23 @@ Effect_RestoreTargetState:
     plx
     sep #$20
     jsr Actor_RestorePalettesOfY
-    lda a:.loword(actors+296),y
+    lda a:.loword(actors+Actor::savedActionKind),y
     sta a:.loword(actors+Actor::actionKind),y
-    lda a:.loword(actors+297),y
+    lda a:.loword(actors+Actor::savedAnimCallActive),y
     sta a:.loword(actors+Actor::animCallActive),y
     lda #$FF
     sta a:.loword(actors+Actor::zSpeed),y
     rep #$20
     .a16
-    lda a:.loword(actors+302),y
+    lda a:.loword(actors+Actor::savedColorCycle2),y
     sta a:.loword(actors+Actor::colorCycle2),y
-    lda a:.loword(actors+292),y
+    lda a:.loword(actors+Actor::savedColorCycle2Hi),y
     sta a:.loword(actors+Actor::colorCycle2+2),y
-    lda a:.loword(actors+308),y
+    lda a:.loword(actors+Actor::savedSpeeds),y
     sta a:.loword(actors+Actor::xSpeed),y
-    lda a:.loword(actors+290),y
+    lda a:.loword(actors+Actor::savedZSpeed),y
     sta a:.loword(actors+Actor::zSpeed),y
-    lda a:.loword(actors+298),y
+    lda a:.loword(actors+Actor::savedAnimReturnPos),y
     sta a:.loword(actors+Actor::animReturnPos),y
     rts
 
@@ -409,7 +409,7 @@ Effect_AnimateCaster:
 Effect_AnimateMissiles:
     jsr Effect_StepScript
     bcs @restartScript
-    lda a:.loword(actors+272),x
+    lda a:.loword(actors+Actor::effectKind),x
     .a8
     cmp #$04
     bne @done
@@ -423,7 +423,7 @@ Effect_AnimateMissiles:
     sta a:.loword(actors+Actor::effectScriptPtr),x
     sep #$20
     .a8
-    lda a:.loword(actors+272),x
+    lda a:.loword(actors+Actor::effectKind),x
     cmp #$04
     bne Effect_AnimateMissiles
     jsr Spell_SteerMissiles
@@ -463,9 +463,9 @@ Effect_StepScript:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::xSpeed),x
-    sta a:.loword(actors+284),x
+    sta a:.loword(actors+Actor::effectSpeedX),x
     lda a:.loword(actors+54),x
-    sta a:.loword(actors+286),x
+    sta a:.loword(actors+Actor::effectMoveDelay),x
     stz a:.loword(actors+Actor::xSpeed),x
     stz a:.loword(actors+54),x
 @frameByte:
@@ -580,24 +580,24 @@ Effect_UpdateMotion:
 @done:
     rtl
 @numberBounce:
-    lda a:.loword(actors+287),x
+    lda a:.loword(actors+Actor::popupFadeTimer),x
     bne @countDownClose
-    lda a:.loword(actors+286),x
+    lda a:.loword(actors+Actor::popupPhase),x
     clc
-    adc a:.loword(actors+284),x
-    sta a:.loword(actors+286),x
+    adc a:.loword(actors+Actor::popupPhaseStep),x
+    sta a:.loword(actors+Actor::popupPhase),x
     bne Effect_PositionNumberPopup
-    asl a:.loword(actors+284),x
-    lda a:.loword(actors+285),x
+    asl a:.loword(actors+Actor::popupPhaseStep),x
+    lda a:.loword(actors+Actor::popupAmplitude),x
     lsr a
-    sta a:.loword(actors+285),x
+    sta a:.loword(actors+Actor::popupAmplitude),x
     cmp #$02
     bcs Effect_PositionNumberPopup
     lda #$FF
 @countDownClose:
     sec
     sbc #$07
-    sta a:.loword(actors+287),x
+    sta a:.loword(actors+Actor::popupFadeTimer),x
     bcc Effect_EndNumberPopup
     bra Effect_CloseNumberDigits
     ; Lone RTL after the routine's last instruction; nothing branches, jumps or points here.
@@ -608,7 +608,7 @@ Effect_UpdateMotion:
 ; amplitude $11D, stored in $11A. Reached by jmp from Effect_UpdateMotion (jsl
 ; frame), so it returns with rtl.
 Effect_PositionNumberPopup:
-    lda a:.loword(actors+286),x
+    lda a:.loword(actors+Actor::popupPhase),x
     bpl @absPhase
     .a8
     eor #$FF
@@ -629,7 +629,7 @@ Effect_PositionNumberPopup:
     lda #$FF
 @storeSine:
     sta f:WRMPYA
-    lda a:.loword(actors+285),x
+    lda a:.loword(actors+Actor::popupAmplitude),x
     sta f:WRMPYB
     nop
     nop
@@ -642,12 +642,12 @@ Effect_PositionNumberPopup:
     and #$00FF
     eor #$FFFF
     inc a
-    sta a:.loword(actors+282),x
+    sta a:.loword(actors+Actor::effectY),x
     lda a:.loword(actors+Actor::typeRecord+4),x
     and #$007F
     clc
-    adc a:.loword(actors+282),x
-    sta a:.loword(actors+282),x
+    adc a:.loword(actors+Actor::effectY),x
+    sta a:.loword(actors+Actor::effectY),x
     pla
     sep #$20
     .a8
@@ -883,7 +883,7 @@ Effect_OffsetTwoDigits:
     rep #$20
     .a16
     lda #$FFFC
-    sta a:.loword(actors+280),x
+    sta a:.loword(actors+Actor::effectX),x
     rts
 
 ; Clears actor X's effect entries in tileStreamList (effectStreamPtr).
@@ -915,7 +915,7 @@ Effect_ClearStreamEntries:
 Effect_LoadNumberColors:
     sep #$20
     .a8
-    lda a:.loword(actors+287),x
+    lda a:.loword(actors+Actor::popupFadeTimer),x
     beq @rising
     cmp #$E0
     bcs @shade1
@@ -929,10 +929,10 @@ Effect_LoadNumberColors:
     bcs @addShade
     bcc @shade1
 @rising:
-    lda a:.loword(actors+284),x
+    lda a:.loword(actors+Actor::popupPhaseStep),x
     cmp #$08
     bne @shade1
-    lda a:.loword(actors+286),x
+    lda a:.loword(actors+Actor::popupPhase),x
     cmp #$80
     bcs @shade2
     cmp #$30
@@ -1147,7 +1147,7 @@ Item_LoadEffectTiles:
 Spell_GetCasterEffectBlock:
     sep #$20
     .a8
-    lda a:.loword(actors+273),x
+    lda a:.loword(actors+Actor::castFlags),x
     xba
     lda a:.loword(actors+Actor::spellId),x
 
@@ -1164,7 +1164,7 @@ Spell_GetEffectBlockOffset:
     asl a
     asl a
     asl a
-    sta z:ram_7E0018
+    sta z:effectBlockBase
     pla
     sep #$20
     .a8
@@ -1184,7 +1184,7 @@ Spell_GetEffectBlockOffset:
 @combine:
     rep #$20
     and #$003F
-    ora z:ram_7E0018
+    ora z:effectBlockBase
     rts
 
 ; Starts a spell's effect on the caster (EFFECT_CAST_ANIM) or straight on its
@@ -1265,7 +1265,7 @@ Spell_LaunchMissiles:
     jmp Spell_HitAllTargets
 @hasMissiles:
     sep #$20
-    lda a:.loword(actors+273),x
+    lda a:.loword(actors+Actor::castFlags),x
     xba
     lda a:.loword(actors+Actor::spellId),x
     jsr Spell_LoadEffectTiles
@@ -1296,7 +1296,7 @@ Effect_StartOnTarget:
     sep #$20
     .a8
     lda #$00
-    sta a:.loword(actors+289),y
+    sta a:.loword(actors+Actor::effectItemId),y
     sta a:.loword(actors+Actor::pendingSpellHit),y
     lda z:partyScriptControl
     bmi @held
@@ -1315,7 +1315,7 @@ Effect_StartOnTarget:
     rts
 @start:
     lda a:.loword(actors+Actor::pendingSpellKind),y
-    sta a:.loword(actors+272),y
+    sta a:.loword(actors+Actor::effectKind),y
     lda a:.loword(actors+Actor::pendingSpellFlags),y
     xba
     lda a:.loword(actors+Actor::pendingSpellId),y
@@ -1336,13 +1336,13 @@ Effect_StartOnTarget:
     lda #EFFECT_ON_TARGET
     sta a:.loword(actors+Actor::effectState),y
     lda a:.loword(actors+Actor::actionKind),y
-    sta a:.loword(actors+296),y
+    sta a:.loword(actors+Actor::savedActionKind),y
     lda a:.loword(actors+Actor::animCallActive),y
-    sta a:.loword(actors+297),y
+    sta a:.loword(actors+Actor::savedAnimCallActive),y
     lda #$40
     sta a:.loword(actors+Actor::actionKind),y
     lda #$00
-    sta a:.loword(actors+276),y
+    sta a:.loword(actors+Actor::pieceAnimFlags),y
     sta a:.loword(actors+Actor::animCallActive),y
     sta a:.loword(actors+Actor::animDelay),y
     sta a:.loword(actors+Actor::frameChanged),y
@@ -1351,15 +1351,15 @@ Effect_StartOnTarget:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::colorCycle2),y
-    sta a:.loword(actors+302),y
+    sta a:.loword(actors+Actor::savedColorCycle2),y
     lda a:.loword(actors+Actor::colorCycle2+2),y
-    sta a:.loword(actors+292),y
+    sta a:.loword(actors+Actor::savedColorCycle2Hi),y
     lda a:.loword(actors+Actor::animReturnPos),y
-    sta a:.loword(actors+298),y
+    sta a:.loword(actors+Actor::savedAnimReturnPos),y
     lda a:.loword(actors+Actor::xSpeed),y
-    sta a:.loword(actors+308),y
+    sta a:.loword(actors+Actor::savedSpeeds),y
     lda a:.loword(actors+Actor::zSpeed),y
-    sta a:.loword(actors+290),y
+    sta a:.loword(actors+Actor::savedZSpeed),y
     lda f:Stats_Spells+6,x
     sta a:.loword(actors+Actor::effectScriptPtr),y
     lda f:Stats_Spells+2,x
@@ -1368,21 +1368,21 @@ Effect_StartOnTarget:
     sta a:.loword(actors+Actor::colorCycle2),y
     sta a:.loword(actors+Actor::xSpeed),y
     sta a:.loword(actors+Actor::zSpeed),y
-    sta a:.loword(actors+280),y
-    sta a:.loword(actors+282),y
-    sta a:.loword(actors+284),y
-    sta a:.loword(actors+286),y
+    sta a:.loword(actors+Actor::effectX),y
+    sta a:.loword(actors+Actor::effectY),y
+    sta a:.loword(actors+Actor::effectSpeedX),y
+    sta a:.loword(actors+Actor::effectMoveDelay),y
     sep #$20
     .a8
-    lda a:.loword(actors+272),y
+    lda a:.loword(actors+Actor::effectKind),y
     cmp #$07
     bne @loadColors
     lda #$00
-    sta a:.loword(actors+272),y
+    sta a:.loword(actors+Actor::effectKind),y
     lda #$C0
-    sta a:.loword(actors+282),y
+    sta a:.loword(actors+Actor::effectY),y
     lda #$FF
-    sta a:.loword(actors+283),y
+    sta a:.loword(actors+Actor::effectY+1),y
 @loadColors:
     lda a:.loword(actors+Actor::effectColorSet),y
     tyx
@@ -1406,8 +1406,8 @@ Spell_SetMissileStartOffset:
 @left:
     lda #$FFE8
 @storeX:
-    sta a:.loword(actors+280),x
-    stz a:.loword(actors+282),x
+    sta a:.loword(actors+Actor::effectX),x
+    stz a:.loword(actors+Actor::effectY),x
     rts
 @down:
     lda #$0018
@@ -1415,8 +1415,8 @@ Spell_SetMissileStartOffset:
 @up:
     lda #$FFE8
 @storeY:
-    sta a:.loword(actors+282),x
-    stz a:.loword(actors+280),x
+    sta a:.loword(actors+Actor::effectY),x
+    stz a:.loword(actors+Actor::effectX),x
     rts
 
 ; Starts casting (EFFECT_CASTING) for actor X: the AI_ACTION_CAST path
@@ -1440,18 +1440,18 @@ Spell_StartCasting:
 @cannotCast:
     rts
 @start:
-    stz a:.loword(actors+273),x
+    stz a:.loword(actors+Actor::castFlags),x
     lda a:.loword(actors+Actor::spellTargets+1),x
     ora a:.loword(actors+Actor::spellTargets+2),x
     and #$07
     beq @storeLevel
     lda #$80
-    sta a:.loword(actors+273),x
+    sta a:.loword(actors+Actor::castFlags),x
 @storeLevel:
     lda a:.loword(actors+Actor::spellLevel),x
     and #$0F
-    ora a:.loword(actors+273),x
-    sta a:.loword(actors+273),x
+    ora a:.loword(actors+Actor::castFlags),x
+    sta a:.loword(actors+Actor::castFlags),x
     stz a:.loword(actors+Actor::pendingSpellHit),x
     .i16
     cpx #$0600
@@ -1492,11 +1492,11 @@ Spell_StartCasting:
 Spell_SteerMissiles:
     .a8
     lda #$05
-    sta a:.loword(actors+292),x
+    sta a:.loword(actors+Actor::chainStepTimer),x
 
 ; Second entry: steers one missile (Y = missile record).
 Spell_SteerMissilesStep:
-    lda a:.loword(actors+286),x
+    lda a:.loword(actors+Actor::chainSlot),x
     sta z:chainSlotNew
     sec
     .a8
@@ -1512,7 +1512,7 @@ Spell_SteerMissilesStep:
     txa
     ora z:chainSlotPrev
     tay
-    lda a:.loword(actors+280),y
+    lda a:.loword(actors+Actor::effectX),y
     clc
     adc a:.loword(actors+Actor::screenX),x
     sta z:missileScreenX
@@ -1523,10 +1523,10 @@ Spell_SteerMissilesStep:
     eor #$FFFF
     sec
     adc a:.loword(actors+Actor::screenY),x
-    adc a:.loword(actors+282),y
+    adc a:.loword(actors+Actor::effectY),y
     sta z:missileScreenY
     phy
-    ldy a:.loword(actors+278),x
+    ldy a:.loword(actors+Actor::missileSlots+MissileSlot::target),x
     lda a:.loword(actors+Actor::typeRecord+4),y
     and #$007F
     clc
@@ -1558,8 +1558,8 @@ Spell_SteerMissilesStep:
     lda #$001E
 @addX:
     clc
-    adc a:.loword(actors+280),y
-    sta a:.loword(actors+280),x
+    adc a:.loword(actors+Actor::effectX),y
+    sta a:.loword(actors+Actor::effectX),x
     lda z:chainDistY
     bpl @clampDownY
     cmp #$FFE2
@@ -1572,19 +1572,19 @@ Spell_SteerMissilesStep:
     lda #$001E
 @addY:
     clc
-    adc a:.loword(actors+282),y
-    sta a:.loword(actors+282),x
+    adc a:.loword(actors+Actor::effectY),y
+    sta a:.loword(actors+Actor::effectY),x
     plx
     sep #$20
     .a8
-    lda a:.loword(actors+286),x
+    lda a:.loword(actors+Actor::chainSlot),x
     clc
     adc #$10
     cmp #$30
     bcc @storeSlot
     lda #$00
 @storeSlot:
-    sta a:.loword(actors+286),x
+    sta a:.loword(actors+Actor::chainSlot),x
     rep #$20
     .a16
     lda z:chainDistX
@@ -1602,13 +1602,13 @@ Spell_SteerMissilesStep:
 @notArrived:
     sep #$20
     .a8
-    ldy a:.loword(actors+278),x
+    ldy a:.loword(actors+Actor::missileSlots+MissileSlot::target),x
     lda a:.loword(actors+Actor::slotState),y
     beq @arrived
     bmi @arrived
     rts
 @arrived:
-    ldy a:.loword(actors+278),x
+    ldy a:.loword(actors+Actor::missileSlots+MissileSlot::target),x
     phx
     jsr Spell_RecordPendingHit
     plx
@@ -1616,63 +1616,63 @@ Spell_SteerMissilesStep:
     bcs @storeNewTarget
     rep #$20
     .a16
-    lda a:.loword(actors+294),x
+    lda a:.loword(actors+Actor::missileSlots+$10+MissileSlot::target),x
     bpl @nextTarget
-    stz a:.loword(actors+272),x
-    stz a:.loword(actors+288),x
-    stz a:.loword(actors+304),x
+    stz a:.loword(actors+Actor::missileSlots+MissileSlot::kind),x
+    stz a:.loword(actors+Actor::missileSlots+$10+MissileSlot::kind),x
+    stz a:.loword(actors+Actor::missileSlots+$20+MissileSlot::kind),x
     rts
 @nextTarget:
-    sta a:.loword(actors+278),x
-    lda a:.loword(actors+310),x
-    sta a:.loword(actors+294),x
+    sta a:.loword(actors+Actor::missileSlots+MissileSlot::target),x
+    lda a:.loword(actors+Actor::missileSlots+$20+MissileSlot::target),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::target),x
     lda #$8000
-    sta a:.loword(actors+310),x
+    sta a:.loword(actors+Actor::missileSlots+$20+MissileSlot::target),x
     rts
 @storeNewTarget:
     rep #$20
-    sta a:.loword(actors+278),x
+    sta a:.loword(actors+Actor::missileSlots+MissileSlot::target),x
     sep #$20
     .a8
     lda #$80
-    sta a:.loword(actors+295),x
-    sta a:.loword(actors+311),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::target+1),x
+    sta a:.loword(actors+Actor::missileSlots+$20+MissileSlot::target+1),x
     rts
 
 ; Sets up missiles that spread out from the caster.
 Spell_SetupSpreadMissiles:
-    lda a:.loword(actors+311),x
-    cmp a:.loword(actors+279),x
+    lda a:.loword(actors+Actor::missileSlots+$20+MissileSlot::target+1),x
+    cmp a:.loword(actors+Actor::missileSlots+MissileSlot::target+1),x
     bne @testSlot1
-    stz a:.loword(actors+304),x
+    stz a:.loword(actors+Actor::missileSlots+$20+MissileSlot::kind),x
 @testSlot1:
-    lda a:.loword(actors+295),x
-    cmp a:.loword(actors+279),x
+    lda a:.loword(actors+Actor::missileSlots+$10+MissileSlot::target+1),x
+    cmp a:.loword(actors+Actor::missileSlots+MissileSlot::target+1),x
     bne @copyRecords
-    stz a:.loword(actors+288),x
+    stz a:.loword(actors+Actor::missileSlots+$10+MissileSlot::kind),x
 @copyRecords:
     rep #$20
     .a16
-    lda a:.loword(actors+272),x
-    sta a:.loword(actors+288),x
-    sta a:.loword(actors+304),x
-    stz a:.loword(actors+302),x
-    stz a:.loword(actors+286),x
-    stz a:.loword(actors+316),x
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::kind),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::kind),x
+    sta a:.loword(actors+Actor::missileSlots+$20+MissileSlot::kind),x
+    stz a:.loword(actors+Actor::effectWork+30),x
+    stz a:.loword(actors+Actor::chainSlot),x
+    stz a:.loword(actors+Actor::missileSlots+$20+MissileSlot::trailOffset),x
     lda #$0008
-    sta a:.loword(actors+300),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::trailOffset),x
     lda #$0010
-    sta a:.loword(actors+284),x
-    stz a:.loword(actors+274),x
+    sta a:.loword(actors+Actor::missileSlots+MissileSlot::trailOffset),x
+    stz a:.loword(actors+Actor::missileSlots+MissileSlot::trailBytesDelay),x
     lda #$0404
-    sta a:.loword(actors+290),x
-    sta a:.loword(actors+306),x
-    stz a:.loword(actors+292),x
-    lda a:.loword(actors+280),x
-    sta a:.loword(actors+296),x
-    sta a:.loword(actors+312),x
-    lda a:.loword(actors+298),x
-    sta a:.loword(actors+282),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::trailBytesDelay),x
+    sta a:.loword(actors+Actor::missileSlots+$20+MissileSlot::trailBytesDelay),x
+    stz a:.loword(actors+Actor::chainStepTimer),x
+    lda a:.loword(actors+Actor::effectX),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::posX),x
+    sta a:.loword(actors+Actor::missileSlots+$20+MissileSlot::posX),x
+    lda a:.loword(actors+Actor::missileSlots+$10+MissileSlot::posY),x
+    sta a:.loword(actors+Actor::effectY),x
     txa
     lsr a
     tay
@@ -1696,40 +1696,40 @@ Spell_SetupSpreadMissiles:
     bmi @left
     dec a
     beq @down
-    lda a:.loword(actors+280),x
+    lda a:.loword(actors+Actor::effectX),x
     clc
     adc #$000C
-    sta a:.loword(actors+296),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::posX),x
     clc
     adc #$0012
-    sta a:.loword(actors+312),x
+    sta a:.loword(actors+Actor::missileSlots+$20+MissileSlot::posX),x
     bra @done
 @left:
-    lda a:.loword(actors+280),x
+    lda a:.loword(actors+Actor::effectX),x
     sec
     sbc #$000C
-    sta a:.loword(actors+296),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::posX),x
     sec
     sbc #$0012
-    sta a:.loword(actors+312),x
+    sta a:.loword(actors+Actor::missileSlots+$20+MissileSlot::posX),x
     bra @done
 @up:
-    lda a:.loword(actors+282),x
+    lda a:.loword(actors+Actor::effectY),x
     sec
     sbc #$000C
-    sta a:.loword(actors+298),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::posY),x
     sec
     sbc #$0012
-    sta a:.loword(actors+314),x
+    sta a:.loword(actors+Actor::missileSlots+$20+MissileSlot::posY),x
     bra @done
 @down:
-    lda a:.loword(actors+282),x
+    lda a:.loword(actors+Actor::effectY),x
     clc
     adc #$000C
-    sta a:.loword(actors+298),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::posY),x
     clc
     adc #$0012
-    sta a:.loword(actors+314),x
+    sta a:.loword(actors+Actor::missileSlots+$20+MissileSlot::posY),x
 @done:
     sec
     rts
@@ -1738,39 +1738,39 @@ Spell_SetupSpreadMissiles:
 Spell_RotateMissiles:
     rep #$20
     .a16
-    lda a:.loword(actors+275),x
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::trailBytes),x
     and #$007F
     bne @rotate
     rts
 @rotate:
     clc
-    adc a:.loword(actors+284),x
+    adc a:.loword(actors+Actor::missileSlots+MissileSlot::trailOffset),x
     and #$003F
-    sta a:.loword(actors+284),x
-    lda a:.loword(actors+300),x
+    sta a:.loword(actors+Actor::missileSlots+MissileSlot::trailOffset),x
+    lda a:.loword(actors+Actor::missileSlots+$10+MissileSlot::trailOffset),x
     clc
-    adc a:.loword(actors+291),x
+    adc a:.loword(actors+Actor::missileSlots+$10+MissileSlot::trailBytes),x
     and #$003F
-    sta a:.loword(actors+300),x
-    lda a:.loword(actors+316),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::trailOffset),x
+    lda a:.loword(actors+Actor::missileSlots+$20+MissileSlot::trailOffset),x
     clc
-    adc a:.loword(actors+307),x
+    adc a:.loword(actors+Actor::missileSlots+$20+MissileSlot::trailBytes),x
     and #$003F
-    sta a:.loword(actors+316),x
+    sta a:.loword(actors+Actor::missileSlots+$20+MissileSlot::trailOffset),x
     sep #$20
     .a8
-    lda a:.loword(actors+306),x
-    sta a:.loword(actors+307),x
-    lda a:.loword(actors+291),x
-    sta a:.loword(actors+306),x
-    lda a:.loword(actors+290),x
-    sta a:.loword(actors+291),x
-    lda a:.loword(actors+275),x
-    sta a:.loword(actors+290),x
-    lda a:.loword(actors+292),x
+    lda a:.loword(actors+Actor::missileSlots+$20+MissileSlot::trailBytesDelay),x
+    sta a:.loword(actors+Actor::missileSlots+$20+MissileSlot::trailBytes),x
+    lda a:.loword(actors+Actor::missileSlots+$10+MissileSlot::trailBytes),x
+    sta a:.loword(actors+Actor::missileSlots+$20+MissileSlot::trailBytesDelay),x
+    lda a:.loword(actors+Actor::missileSlots+$10+MissileSlot::trailBytesDelay),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::trailBytes),x
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::trailBytes),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::trailBytesDelay),x
+    lda a:.loword(actors+Actor::chainStepTimer),x
     beq @done
     dec a
-    sta a:.loword(actors+292),x
+    sta a:.loword(actors+Actor::chainStepTimer),x
     beq @steer
     cmp #$02
     beq @steer
@@ -1783,23 +1783,23 @@ Spell_RotateMissiles:
 Spell_SetupMissiles:
     rep #$20
     .a16
-    lda a:.loword(actors+280),x
+    lda a:.loword(actors+Actor::effectX),x
     clc
     adc #$0008
-    sta a:.loword(actors+296),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::posX),x
     sec
     sbc #$0010
-    sta a:.loword(actors+312),x
-    lda a:.loword(actors+282),x
+    sta a:.loword(actors+Actor::missileSlots+$20+MissileSlot::posX),x
+    lda a:.loword(actors+Actor::effectY),x
     clc
     adc #$0005
-    sta a:.loword(actors+298),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::posY),x
     adc #$0003
-    sta a:.loword(actors+314),x
+    sta a:.loword(actors+Actor::missileSlots+$20+MissileSlot::posY),x
     sec
     sbc #$0010
-    sta a:.loword(actors+282),x
-    stz a:.loword(actors+284),x
+    sta a:.loword(actors+Actor::effectY),x
+    stz a:.loword(actors+Actor::missileSlots+MissileSlot::fracX),x
     txy
     jsr Spell_GetCasterEffectBlock
     tax
@@ -1808,10 +1808,10 @@ Spell_SetupMissiles:
     lda f:Stats_Spells+1,x
     tyx
     pha
-    sta a:.loword(actors+272),x
-    sta a:.loword(actors+288),x
-    sta a:.loword(actors+304),x
-    lda a:.loword(actors+273),x
+    sta a:.loword(actors+Actor::missileSlots+MissileSlot::kind),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::kind),x
+    sta a:.loword(actors+Actor::missileSlots+$20+MissileSlot::kind),x
+    lda a:.loword(actors+Actor::castFlags),x
     and #$0F
     cmp #$08
     bne @testTarget1
@@ -1832,20 +1832,20 @@ Spell_SetupMissiles:
     and #$07
     dec a
     asl a
-    sta a:.loword(actors+279),x
-    stz a:.loword(actors+278),x
+    sta a:.loword(actors+Actor::missileSlots+MissileSlot::target+1),x
+    stz a:.loword(actors+Actor::missileSlots+MissileSlot::target),x
     lda a:.loword(actors+Actor::spellTargets+1),x
     and #$07
     dec a
     asl a
-    sta a:.loword(actors+295),x
-    stz a:.loword(actors+294),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::target+1),x
+    stz a:.loword(actors+Actor::missileSlots+$10+MissileSlot::target),x
     lda a:.loword(actors+Actor::spellTargets+2),x
     and #$07
     dec a
     asl a
-    sta a:.loword(actors+311),x
-    stz a:.loword(actors+310),x
+    sta a:.loword(actors+Actor::missileSlots+$20+MissileSlot::target+1),x
+    stz a:.loword(actors+Actor::missileSlots+$20+MissileSlot::target),x
     pla
     bne @testSpread
 @markDuplicates:
@@ -1853,13 +1853,13 @@ Spell_SetupMissiles:
     cmp a:.loword(actors+Actor::spellTargets+2),x
     bne @testDuplicate1
     lda #$80
-    sta a:.loword(actors+311),x
+    sta a:.loword(actors+Actor::missileSlots+$20+MissileSlot::target+1),x
 @testDuplicate1:
     lda a:.loword(actors+Actor::spellTargets),x
     cmp a:.loword(actors+Actor::spellTargets+1),x
     bne @straightMissiles
     lda #$80
-    sta a:.loword(actors+295),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::target+1),x
 @straightMissiles:
     clc
     rts
@@ -1870,34 +1870,34 @@ Spell_SetupMissiles:
 @testKind:
     bcs @markDuplicates
     lda #$05
-    sta a:.loword(actors+276),x
+    sta a:.loword(actors+Actor::missileSlots+MissileSlot::delay),x
     lda #$0F
-    sta a:.loword(actors+292),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::delay),x
     lda #$19
-    sta a:.loword(actors+308),x
+    sta a:.loword(actors+Actor::missileSlots+$20+MissileSlot::delay),x
     lda #$70
-    sta a:.loword(actors+277),x
-    sta a:.loword(actors+293),x
-    sta a:.loword(actors+309),x
-    stz a:.loword(actors+275),x
-    stz a:.loword(actors+291),x
-    stz a:.loword(actors+307),x
+    sta a:.loword(actors+Actor::missileSlots+MissileSlot::maxSpeed),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::maxSpeed),x
+    sta a:.loword(actors+Actor::missileSlots+$20+MissileSlot::maxSpeed),x
+    stz a:.loword(actors+Actor::missileSlots+MissileSlot::speed),x
+    stz a:.loword(actors+Actor::missileSlots+$10+MissileSlot::speed),x
+    stz a:.loword(actors+Actor::missileSlots+$20+MissileSlot::speed),x
     lda a:.loword(actors+Actor::facing),x
     bmi @facingLeft
     beq @facingUp
     cmp #$01
     beq @facingDown
     lda #$C0
-    sta a:.loword(actors+274),x
+    sta a:.loword(actors+Actor::missileSlots+MissileSlot::heading),x
     lda #$00
-    sta a:.loword(actors+290),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::heading),x
     lda #$40
     bra @storeThirdHeading
 @facingLeft:
     lda #$C0
-    sta a:.loword(actors+274),x
+    sta a:.loword(actors+Actor::missileSlots+MissileSlot::heading),x
     lda #$40
-    sta a:.loword(actors+290),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::heading),x
     lda #$80
     bra @storeThirdHeading
 @facingUp:
@@ -1906,12 +1906,12 @@ Spell_SetupMissiles:
 @facingDown:
     lda #$40
 @storeHeading:
-    sta a:.loword(actors+274),x
+    sta a:.loword(actors+Actor::missileSlots+MissileSlot::heading),x
     lda #$00
-    sta a:.loword(actors+290),x
+    sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::heading),x
     lda #$80
 @storeThirdHeading:
-    sta a:.loword(actors+306),x
+    sta a:.loword(actors+Actor::missileSlots+$20+MissileSlot::heading),x
     sec
     rts
 
@@ -1922,7 +1922,7 @@ Spell_HitAllTargets:
     ldx z:ram_7E0014
     sep #$20
     .a8
-    lda a:.loword(actors+272),x
+    lda a:.loword(actors+Actor::effectKind),x
     cmp #$08
     bcc @hitTargets
     pha
@@ -1938,7 +1938,7 @@ Spell_HitAllTargets:
     ldx z:ram_7E0014
 @hitTargets:
     stz a:.loword(actors+Actor::effectState),x
-    ldy a:.loword(actors+278),x
+    ldy a:.loword(actors+Actor::missileSlots+MissileSlot::target),x
     phx
     jsr Spell_RecordPendingHit
     rep #$10
@@ -1947,7 +1947,7 @@ Spell_HitAllTargets:
     bcc @secondTarget
     jsr Spell_HitTargetInA
 @secondTarget:
-    ldy a:.loword(actors+294),x
+    ldy a:.loword(actors+Actor::missileSlots+$10+MissileSlot::target),x
     bmi @testOnTarget
     phx
     jsr Spell_RecordPendingHit
@@ -1956,7 +1956,7 @@ Spell_HitAllTargets:
     bcc @thirdTarget
     jsr Spell_HitTargetInA
 @thirdTarget:
-    ldy a:.loword(actors+310),x
+    ldy a:.loword(actors+Actor::missileSlots+$20+MissileSlot::target),x
     bmi @testOnTarget
     phx
     jsr Spell_RecordPendingHit
@@ -2009,7 +2009,7 @@ Spell_RecordPendingHit:
     bmi @notHit
     rep #$20
     .a16
-    lda a:.loword(actors+278),x
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::target),x
     phx
     phy
     jsl Stub_Spell_HitTarget
@@ -2030,9 +2030,9 @@ Spell_RecordPendingHit:
     sta a:.loword(actors+Actor::pendingSpellHit),y
     lda a:.loword(actors+Actor::spellId),x
     sta a:.loword(actors+Actor::pendingSpellId),y
-    lda a:.loword(actors+272),x
+    lda a:.loword(actors+Actor::effectKind),x
     sta a:.loword(actors+Actor::pendingSpellKind),y
-    lda a:.loword(actors+273),x
+    lda a:.loword(actors+Actor::castFlags),x
     sta a:.loword(actors+Actor::pendingSpellFlags),y
     phx
     lda a:.loword(actors+Actor::effectState),y
@@ -2062,9 +2062,9 @@ Spell_RecordPendingHit:
 ; left: a pending spell hit starts Effect_StartOnTarget; otherwise effectState
 ; is cleared and the actor's graphics restored.
 Spell_UpdateMissiles:
-    lda a:.loword(actors+272),x
-    ora a:.loword(actors+288),x
-    ora a:.loword(actors+304),x
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::kind),x
+    ora a:.loword(actors+Actor::missileSlots+$10+MissileSlot::kind),x
+    ora a:.loword(actors+Actor::missileSlots+$20+MissileSlot::kind),x
     beq @noMissiles
     bra Spell_UpdateMissileSlots
 @noMissiles:
@@ -2116,7 +2116,7 @@ Effect_FlagSetupObjectRestore:
 Spell_UpdateMissileSlots:
     sep #$20
     .a8
-    lda a:.loword(actors+272),x
+    lda a:.loword(actors+Actor::effectKind),x
     cmp #$04
     bne @updateSlots
     rts
@@ -2138,24 +2138,24 @@ Spell_UpdateMissile:
     tay
     sep #$20
     .a8
-    lda a:.loword(actors+272),y
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::kind),y
     beq @done
-    lda a:.loword(actors+276),y
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::delay),y
     beq @move
     dec a
-    sta a:.loword(actors+276),y
+    sta a:.loword(actors+Actor::missileSlots+MissileSlot::delay),y
 @done:
     rts
 @move:
-    lda a:.loword(actors+275),y
-    cmp a:.loword(actors+277),y
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::speed),y
+    cmp a:.loword(actors+Actor::missileSlots+MissileSlot::maxSpeed),y
     bcs @testTarget
     inc a
     inc a
-    sta a:.loword(actors+275),y
+    sta a:.loword(actors+Actor::missileSlots+MissileSlot::speed),y
 @testTarget:
     phy
-    lda a:.loword(actors+279),y
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::target+1),y
     xba
     lda #$00
     tay
@@ -2165,18 +2165,18 @@ Spell_UpdateMissile:
 @targetGone:
     lda #$00
     ply
-    sta a:.loword(actors+272),y
+    sta a:.loword(actors+Actor::missileSlots+MissileSlot::kind),y
     rts
 @steer:
     ply
     rep #$20
     .a16
-    lda a:.loword(actors+274),y
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::heading),y
     sta z:missileHeading
-    lda a:.loword(actors+284),y
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::fracX),y
     and #$0F0F
     sta z:missileFracX
-    lda a:.loword(actors+280),y
+    lda a:.loword(actors+Actor::effectX),y
     clc
     adc a:.loword(actors+Actor::screenX),x
     sta z:missileScreenX
@@ -2188,9 +2188,9 @@ Spell_UpdateMissile:
     sec
     adc a:.loword(actors+Actor::screenY),x
     clc
-    adc a:.loword(actors+282),y
+    adc a:.loword(actors+Actor::effectY),y
     sta z:missileScreenY
-    lda a:.loword(actors+278),y
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::target),y
     phy
     tay
     jsr Spell_SteerTowardTarget
@@ -2198,21 +2198,21 @@ Spell_UpdateMissile:
     bcc @arrived
     rep #$20
     lda z:missileHeading
-    sta a:.loword(actors+274),y
+    sta a:.loword(actors+Actor::missileSlots+MissileSlot::heading),y
     lda z:missileFracX
-    sta a:.loword(actors+284),y
+    sta a:.loword(actors+Actor::missileSlots+MissileSlot::fracX),y
     lda z:missileStepX
     clc
-    adc a:.loword(actors+280),y
-    sta a:.loword(actors+280),y
+    adc a:.loword(actors+Actor::effectX),y
+    sta a:.loword(actors+Actor::effectX),y
     lda z:missileStepY
     clc
-    adc a:.loword(actors+282),y
-    sta a:.loword(actors+282),y
+    adc a:.loword(actors+Actor::effectY),y
+    sta a:.loword(actors+Actor::effectY),y
     rts
 @arrived:
     rep #$20
-    lda a:.loword(actors+278),y
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::target),y
     phy
     phx
     tay
@@ -2223,14 +2223,14 @@ Spell_UpdateMissile:
     sep #$20
     .a8
     lda #$00
-    sta a:.loword(actors+272),y
+    sta a:.loword(actors+Actor::missileSlots+MissileSlot::kind),y
     rts
 @nextTarget:
     plx
     ply
     rep #$20
     .a16
-    sta a:.loword(actors+278),y
+    sta a:.loword(actors+Actor::missileSlots+MissileSlot::target),y
     rts
 
 ; Turns a missile's heading toward its target (angle from Math_AtanTable).

@@ -632,11 +632,11 @@ WorldMap_InitDisplay:
     stx a:TS
     jsl WorldMap_InitHdma
     lda #$0000
-    sta a:ram_7E1100
-    sta a:ram_7E1200
+    sta a:perspM7BLines0
+    sta a:perspM7CLines0
     lda #$7F00
-    sta a:ram_7E1000
-    sta a:ram_7E1400
+    sta a:perspM7ALines0
+    sta a:perspM7ALines1
     rts
 
 ; Per-frame flight control. Scripted flight (autoFlightActive) runs
@@ -1635,24 +1635,24 @@ WorldMap_NmiSetPpu:
     lsr a
     lsr a
     ora #$0C
-    sta a:ram_7E0FE0
-    sta a:ram_7E0FEA
-    sta a:ram_7E0FEA
-    sta a:ram_7E0FFE
+    sta a:perspM7AdHdma+8
+    sta a:perspM7BHdma+8
+    sta a:perspM7BHdma+8
+    sta a:perspRowHdma+8
     and #$C0
     lda z:hdmaState
     ora #$10
-    sta a:ram_7E0FDA
-    sta a:ram_7E0FDD
+    sta a:perspM7AdHdma+2
+    sta a:perspM7AdHdma+5
     inc a
-    sta a:ram_7E0FE4
-    sta a:ram_7E0FE7
+    sta a:perspM7BHdma+2
+    sta a:perspM7BHdma+5
     inc a
-    sta a:ram_7E0FEE
-    sta a:ram_7E0FF1
+    sta a:perspM7CHdma+2
+    sta a:perspM7CHdma+5
     inc a
-    sta a:ram_7E0FF8
-    sta a:ram_7E0FFB
+    sta a:perspRowHdma+2
+    sta a:perspRowHdma+5
     lda z:flightAltitude
     lsr a
     lsr a
@@ -1661,15 +1661,15 @@ WorldMap_NmiSetPpu:
     eor #$1F
     clc
     adc #$4C
-    sta a:ram_7E0FD8
-    sta a:ram_7E0FE2
-    sta a:ram_7E0FEC
-    sta a:ram_7E0FF6
+    sta a:perspM7AdHdma
+    sta a:perspM7BHdma
+    sta a:perspM7CHdma
+    sta a:perspRowHdma
     inc a
     sta a:VTIMEL
-    lda a:ram_7E0FD8
+    lda a:perspM7AdHdma
     and #$7F
-    sta a:tileStreamList+768
+    sta a:horizonFadeHdma
     lda z:hdmaenShadow
     ora #$3F
     sta a:HDMAEN
@@ -1691,11 +1691,11 @@ WorldMap_NmiSetPpu:
     sta a:BG2HOFS
     lda z:horizonLine
     eor #$1F
-    sta a:ram_7E1300
-    sta a:ram_7E1700
+    sta a:perspRowLines0
+    sta a:perspRowLines1
     lda #$00
-    sta a:ram_7E1301
-    sta a:ram_7E1701
+    sta a:perspRowLines0+1
+    sta a:perspRowLines1+1
     lda z:horizonLine
     lsr a
     clc
@@ -2465,14 +2465,14 @@ WorldMap_StartDirectFlight:
 WorldMap_CalcTargetDistance:
     rep #$20
     .a16
-    lda a:ram_7E0110
+    lda a:flightTargetCellX
     and #$00FF
     asl a
     asl a
     asl a
     asl a
     sta z:targetPixelX
-    lda a:ram_7E0111
+    lda a:flightTargetCellY
     and #$00FF
     asl a
     asl a

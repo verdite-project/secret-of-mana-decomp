@@ -14,10 +14,10 @@
 Spell_GetTripleSprite:
     sep #$20
     .a8
-    ldx z:ram_7E0014
-    lda a:.loword(actors+272),x
-    ora a:.loword(actors+288),x
-    ora a:.loword(actors+304),x
+    ldx z:drawActor
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::kind),x
+    ora a:.loword(actors+Actor::missileSlots+$10+MissileSlot::kind),x
+    ora a:.loword(actors+Actor::missileSlots+$20+MissileSlot::kind),x
     cmp #$03
     beq @threeMissiles
     clc
@@ -60,42 +60,42 @@ Spell_GetTripleSprite:
 @addScreenX:
     clc
     adc a:.loword(actors+Actor::screenX),x
-    sta z:ram_7E0004
-    sty z:ram_7E0006
+    sta z:drawOriginX
+    sty z:drawOriginY
     lda a:.loword(actors+Actor::typeRecord+4),x
     and #$007F
     clc
     adc a:.loword(actors+Actor::height),x
     eor #$FFFF
     sec
-    adc z:ram_7E0006
+    adc z:drawOriginY
     clc
     adc a:.loword(actors+Actor::screenY),x
-    sta z:ram_7E0006
+    sta z:drawOriginY
     rep #$20
-    stz z:ram_7E0002
-    lda z:ram_7E0014
+    stz z:drawPieceCount
+    lda z:drawActor
     lsr a
     ora #$0060
     tax
-    ldy z:ram_7E0014
+    ldy z:drawActor
     jsr Spell_OffsetTriplePiece
     rep #$20
-    lda z:ram_7E0014
+    lda z:drawActor
     ora #$0010
     tay
     jsr Spell_OffsetTriplePiece
     rep #$20
-    lda z:ram_7E0014
+    lda z:drawActor
     ora #$0020
     tay
     jsr Spell_OffsetTriplePiece
     rep #$20
-    lda z:ram_7E0014
+    lda z:drawActor
     lsr a
     ora #$C060
     tax
-    lda z:ram_7E0002
+    lda z:drawPieceCount
     cmp #$0001
     rtl
 
@@ -103,15 +103,15 @@ Spell_GetTripleSprite:
 Spell_OffsetTriplePiece:
     sep #$20
     .a8
-    lda a:.loword(actors+276),y
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::delay),y
     bne @done
-    lda a:.loword(actors+272),y
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::kind),y
     cmp #$03
     beq @active
 @done:
     rts
 @active:
-    lda a:.loword(actors+275),y
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::speed),y
     cmp #$50
     bcs @done
     tya
@@ -141,7 +141,7 @@ Spell_OffsetTriplePiece:
     sbc #$08
 @storeY:
     sta a:.loword(spritePieceBuffers+1),x
-    inc z:ram_7E0002
+    inc z:drawPieceCount
     inx
     inx
     inx
@@ -152,11 +152,11 @@ Spell_OffsetTriplePiece:
 Spell_GetMissileSprite:
     sep #$20
     .a8
-    lda a:.loword(actors+272),y
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::kind),y
     beq @none
     cmp #$04
     bcs @hasSprite
-    lda a:.loword(actors+276),y
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::delay),y
     beq @hasSprite
 @none:
     clc
@@ -164,33 +164,33 @@ Spell_GetMissileSprite:
 @hasSprite:
     rep #$20
     .a16
-    ldx z:ram_7E0014
+    ldx z:drawActor
     lda a:.loword(actors+Actor::effectPieceCount),x
     and #$000F
-    sta z:ram_7E0002
-    lda a:.loword(actors+280),y
+    sta z:drawPieceCount
+    lda a:.loword(actors+Actor::effectX),y
     clc
     adc a:.loword(actors+Actor::screenX),x
-    sta z:ram_7E0004
+    sta z:drawOriginX
     lda a:.loword(actors+Actor::typeRecord+4),x
     and #$007F
     clc
     adc a:.loword(actors+Actor::height),x
     eor #$FFFF
     sec
-    adc a:.loword(actors+282),y
+    adc a:.loword(actors+Actor::effectY),y
     adc a:.loword(actors+Actor::screenY),x
-    sta z:ram_7E0006
-    lda z:ram_7E0014
+    sta z:drawOriginY
+    lda z:drawActor
     lsr a
     ora #$C000
     tax
     sep #$20
     .a8
-    lda a:.loword(actors+272),y
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::kind),y
     cmp #$01
     bne @notKind1
-    lda z:ram_7E0002
+    lda z:drawPieceCount
     beq @noPieces
     sec
     rtl
@@ -201,8 +201,8 @@ Spell_GetMissileSprite:
     cmp #$04
     bcs @kind4Up
     lda #$03
-    sta z:ram_7E0002
-    lda a:.loword(actors+274),y
+    sta z:drawPieceCount
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::heading),y
     jsr Spell_GetMissileFrameOffset
     sec
     rtl
@@ -210,17 +210,17 @@ Spell_GetMissileSprite:
     bne @kindAbove4
     rep #$20
     .a16
-    lda z:ram_7E0014
+    lda z:drawActor
     lsr a
-    ora a:.loword(actors+284),y
+    ora a:.loword(actors+Actor::missileSlots+MissileSlot::trailOffset),y
     ora #$C000
     tax
     sep #$20
     .a8
-    lda a:.loword(actors+275),y
+    lda a:.loword(actors+Actor::missileSlots+MissileSlot::trailBytes),y
     lsr a
     lsr a
-    sta z:ram_7E0002
+    sta z:drawPieceCount
     beq @noneLeft
     sec
     rtl
@@ -299,13 +299,13 @@ Spell_GetMissileFrameOffset:
 
 ; Moves the on-target effect with its target.
 Effect_MoveOnTarget:
-    lda a:.loword(actors+286),x
+    lda a:.loword(actors+Actor::effectMoveDelay),x
     beq @applyXSpeed
-    dec a:.loword(actors+287),x
+    dec a:.loword(actors+Actor::effectMoveTimer),x
     bpl @testMorph
-    sta a:.loword(actors+287),x
+    sta a:.loword(actors+Actor::effectMoveTimer),x
 @applyXSpeed:
-    lda a:.loword(actors+284),x
+    lda a:.loword(actors+Actor::effectSpeedX),x
     beq @applyYSpeed
     .a8
     cmp #$80
@@ -320,12 +320,12 @@ Effect_MoveOnTarget:
     and #$007F
 @addX:
     clc
-    adc a:.loword(actors+280),x
-    sta a:.loword(actors+280),x
+    adc a:.loword(actors+Actor::effectX),x
+    sta a:.loword(actors+Actor::effectX),x
 @applyYSpeed:
     sep #$20
     .a8
-    lda a:.loword(actors+285),x
+    lda a:.loword(actors+Actor::effectSpeedY),x
     beq @testMorph
     cmp #$80
     rep #$20
@@ -339,22 +339,22 @@ Effect_MoveOnTarget:
     and #$007F
 @addY:
     clc
-    adc a:.loword(actors+282),x
-    sta a:.loword(actors+282),x
+    adc a:.loword(actors+Actor::effectY),x
+    sta a:.loword(actors+Actor::effectY),x
 @testMorph:
     sep #$20
     .a8
-    lda a:.loword(actors+276),x
+    lda a:.loword(actors+Actor::pieceAnimFlags),x
     bpl @testSwing
     jsl Sprite_StepPieceMorph
     rts
 @testSwing:
     bit #$40
     beq @done
-    lda a:.loword(actors+272),x
+    lda a:.loword(actors+Actor::effectKind),x
     cmp #$05
     beq @swingArc
-    inc a:.loword(actors+278),x
+    inc a:.loword(actors+Actor::pieceAnimCount),x
 @done:
     rts
 @swingArc:

@@ -33,8 +33,8 @@ AttackAnim_Choose:
     asl a
     asl a
     asl a
-    sta z:ram_7E0000
-    stz z:ram_7E0001
+    sta z:attackAnimKey
+    stz z:attackAnimKey+1
     lda a:.loword(actors+Actor::slotState),y
     beq @addFrameBit
     bmi @addFrameBit
@@ -55,25 +55,25 @@ AttackAnim_Choose:
 @addStatusKind:
     asl a
     asl a
-    ora z:ram_7E0000
-    sta z:ram_7E0000
+    ora z:attackAnimKey
+    sta z:attackAnimKey
 @addCombatFlag:
     lda a:.loword(actors+Actor::combatFlags),y
     and #$02
-    ora z:ram_7E0000
-    sta z:ram_7E0000
+    ora z:attackAnimKey
+    sta z:attackAnimKey
 @addFrameBit:
     lda z:frameCounter
     and #$01
-    ora z:ram_7E0000
-    sta z:ram_7E0000
+    ora z:attackAnimKey
+    sta z:attackAnimKey
     rep #$20
     .a16
     tya
     sta a:.loword(actors+Actor::animReturnPos),x
     lda f:RDMPYL
     clc
-    adc z:ram_7E0000
+    adc z:attackAnimKey
     txy
     tax
     sep #$20
@@ -337,21 +337,21 @@ Hud_DrawIconSprites:
     beq @testChar1
     xba
     ldy #$01E8
-    lda f:actors+147
+    lda f:actors+Actor::framePieces+3
     jsr Hud_AddIconSprite
 @testChar1:
     lda a:hudCharacters+21
     beq @testChar2
     xba
     ldy #$01EA
-    lda f:actors+659
+    lda f:actors+$200+Actor::framePieces+3
     jsr Hud_AddIconSprite
 @testChar2:
     lda a:hudCharacters+37
     beq @done
     xba
     ldy #$01EC
-    lda f:actors+1171
+    lda f:actors+$400+Actor::framePieces+3
     jsr Hud_AddIconSprite
 @done:
     rts
@@ -559,7 +559,7 @@ Event_Trigger:
     phx
     cmp #EVENT_ID_DOOR
     bcs @doorId
-    sta z:ram_7E0000
+    sta z:triggerEventId
     lda z:eventState
     and #$00FF
     beq @idle
@@ -567,7 +567,7 @@ Event_Trigger:
     beq @idle
     brl @finish
 @idle:
-    lda z:ram_7E0000
+    lda z:triggerEventId
     cmp #EVENT_ID_SECOND_BANK
     php
     and #$03FF
@@ -635,14 +635,14 @@ Event_Trigger:
     asl a
     tax
     lda f:Map_SpotsC00,x
-    sta z:ram_7E0000
+    sta z:spotCellX
     and #$00FF
     asl a
     asl a
     asl a
     asl a
     sta z:flightX
-    lda z:ram_7E0001
+    lda z:spotCellY
     and #$00FF
     asl a
     asl a
@@ -668,14 +668,14 @@ Event_Trigger:
     asl a
     tax
     lda f:Map_SpotsD00,x
-    sta z:ram_7E0000
+    sta z:spotCellX
     and #$00FF
     asl a
     asl a
     asl a
     asl a
     sta z:flightX
-    lda z:ram_7E0001
+    lda z:spotCellY
     and #$00FF
     asl a
     asl a
@@ -683,7 +683,7 @@ Event_Trigger:
     asl a
     sta z:flightY
     lda f:Map_SpotsD00+2,x
-    sta a:ram_7E0110
+    sta a:flightTargetCellX
     jsl Field_RequestWorldMapLanding
 @spotD00Done:
     brl @finish
@@ -1769,7 +1769,7 @@ Event_OpWalk:
     .i16
     ldy #$0002
     lda [eventScriptPtr],y
-    sta z:ram_7E0000
+    sta z:walkOperand
     ldy z:eventScriptPtr
     iny
     iny
@@ -1792,18 +1792,18 @@ Event_OpWalk:
     stz a:.loword(actors+Actor::actionKind),x
     stz a:.loword(actors+19),x
     lda #$FF
-    sta z:ram_7E0001
-    lda z:ram_7E0000
+    sta z:walkSpeedMask
+    lda z:walkOperand
     and #$3F
     bne @storeMoveTimer
-    stz z:ram_7E0001
+    stz z:walkSpeedMask
     lda #$01
 @storeMoveTimer:
     sta a:.loword(actors+Actor::moveTimer),x
     stz a:.loword(actors+103),x
     lda #$01
     sta a:.loword(actors+Actor::scriptedActionPending),x
-    lda z:ram_7E0000
+    lda z:walkOperand
     and #$C0
     beq @walkUp
     cmp #$40
@@ -1811,7 +1811,7 @@ Event_OpWalk:
     cmp #$80
     beq @walkRight
     lda #$82
-    and z:ram_7E0001
+    and z:walkSpeedMask
     sta a:.loword(actors+Actor::xSpeed),x
     lda #$00
     sta a:.loword(actors+Actor::ySpeed),x
@@ -1822,7 +1822,7 @@ Event_OpWalk:
     bra @objectAnim
 @walkRight:
     lda #$02
-    and z:ram_7E0001
+    and z:walkSpeedMask
     sta a:.loword(actors+Actor::xSpeed),x
     lda #$00
     sta a:.loword(actors+Actor::ySpeed),x
@@ -1835,7 +1835,7 @@ Event_OpWalk:
     lda #$00
     sta a:.loword(actors+Actor::xSpeed),x
     lda #$82
-    and z:ram_7E0001
+    and z:walkSpeedMask
     sta a:.loword(actors+Actor::ySpeed),x
     lda #$00
     sta a:.loword(actors+Actor::facing),x
@@ -1846,7 +1846,7 @@ Event_OpWalk:
     lda #$00
     sta a:.loword(actors+Actor::xSpeed),x
     lda #$02
-    and z:ram_7E0001
+    and z:walkSpeedMask
     sta a:.loword(actors+Actor::ySpeed),x
     lda #$01
     sta a:.loword(actors+Actor::facing),x
@@ -1866,7 +1866,7 @@ Event_OpWalk:
     bra @storeAnim
 @walkAnim:
     lda #$01
-    and z:ram_7E0001
+    and z:walkSpeedMask
 @storeAnim:
     sta a:.loword(actors+Actor::animId),x
 @continue:

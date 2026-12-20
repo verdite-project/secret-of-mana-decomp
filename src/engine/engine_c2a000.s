@@ -759,7 +759,7 @@ Sprite_StepPieceMorph:
 ; Starts a piece morph (C1:9233, Actor_BuildWeaponPieces).
 Sprite_StartPieceMorph:
     ldx z:spriteActor
-    lda a:.loword(actors+272),x
+    lda a:.loword(actors+Actor::effectKind),x
     .a8
     cmp #$05
     bcs @kind5Up
@@ -769,14 +769,14 @@ Sprite_StartPieceMorph:
 @kind5Up:
     stz a:.loword(actors+Actor::animDelay),x
     lda #$40
-    sta a:.loword(actors+276),x
+    sta a:.loword(actors+Actor::pieceAnimFlags),x
     lda a:.loword(actors+Actor::effectPieceCount),x
     sec
     sbc #$04
     bpl @storeCount
     lda #$00
 @storeCount:
-    sta a:.loword(actors+278),x
+    sta a:.loword(actors+Actor::pieceAnimCount),x
     rtl
 
 ; Sets up the start and target pieces and the per-piece steps of a morph.
@@ -986,7 +986,7 @@ Sprite_SetupPieceMorph:
     sta z:morphStepDivisor
     sta a:.loword(spritePieceBuffers+97),y
     lda #$80
-    sta a:.loword(actors+276),x
+    sta a:.loword(actors+Actor::pieceAnimFlags),x
     lda a:.loword(spritePieceBuffers+96),y
     cmp z:morphTargetCount
     beq @nextStep
@@ -1917,77 +1917,77 @@ Actor_BuildSwingArc:
     sep #$20
     .a8
     lda #$0A
-    sta z:ram_7E0004
+    sta z:arcRowPiecesLeft
     rep #$20
     .a16
-    lda [ram_7E0010]
-    inc z:ram_7E0010
+    lda [spriteFramePtr]
+    inc z:spriteFramePtr
     and #$003F
-    sta a:.loword(actors+276),x
+    sta a:.loword(actors+Actor::pieceAnimFlags),x
     tay
     txa
     lsr a
     tax
 @nextPiece:
     rep #$20
-    lda [ram_7E0010]
-    inc z:ram_7E0010
-    inc z:ram_7E0010
+    lda [spriteFramePtr]
+    inc z:spriteFramePtr
+    inc z:spriteFramePtr
     sep #$20
     .a8
     xba
     asl a
-    ror z:ram_7E0001
+    ror z:weaponOffsetSigns
     xba
     asl a
-    ror z:ram_7E0001
+    ror z:weaponOffsetSigns
     cmp #$80
-    bcc @positiveX
-    bit z:ram_7E0005
-    bvs @negativeXScaled
-    ror a
-@negativeXScaled:
-    clc
-    adc z:ram_7E000B
-    bit z:ram_7E0002
-    bmi @mirrorX
-    bpl @decodeY
-@positiveX:
-    bit z:ram_7E0005
-    bvs @positiveXScaled
-    lsr a
-@positiveXScaled:
-    clc
-    adc z:ram_7E000B
-    bit z:ram_7E0002
-    bpl @decodeY
-@mirrorX:
-    clc
-    adc #$0F
-    eor #$FF
-@decodeY:
-    xba
-    bpl @positiveY
-    bit z:ram_7E0005
+    bcc @positiveY
+    bit z:weaponHeaderFlags
     bvs @negativeYScaled
-    sec
     ror a
 @negativeYScaled:
     clc
-    adc z:ram_7E000A
-    bit z:ram_7E0002
-    bvs @mirrorY
-    bvc @storePiece
+    adc z:weaponOffsetY
+    bit z:frameFlipBits
+    bmi @mirrorY
+    bpl @decodeX
 @positiveY:
-    bit z:ram_7E0005
+    bit z:weaponHeaderFlags
     bvs @positiveYScaled
     lsr a
 @positiveYScaled:
     clc
-    adc z:ram_7E000A
-    bit z:ram_7E0002
-    bvc @storePiece
+    adc z:weaponOffsetY
+    bit z:frameFlipBits
+    bpl @decodeX
 @mirrorY:
+    clc
+    adc #$0F
+    eor #$FF
+@decodeX:
+    xba
+    bpl @positiveX
+    bit z:weaponHeaderFlags
+    bvs @negativeXScaled
+    sec
+    ror a
+@negativeXScaled:
+    clc
+    adc z:weaponOffsetX
+    bit z:frameFlipBits
+    bvs @mirrorX
+    bvc @storePiece
+@positiveX:
+    bit z:weaponHeaderFlags
+    bvs @positiveXScaled
+    lsr a
+@positiveXScaled:
+    clc
+    adc z:weaponOffsetX
+    bit z:frameFlipBits
+    bvc @storePiece
+@mirrorX:
     clc
     adc #$0F
     eor #$FF
@@ -1997,12 +1997,12 @@ Actor_BuildSwingArc:
     sta a:.loword(spritePieceBuffers),x
     sep #$20
     .a8
-    lda z:ram_7E0001
-    eor z:ram_7E0002
+    lda z:weaponOffsetSigns
+    eor z:frameFlipBits
     and #$C0
-    ora z:ram_7E000D
+    ora z:framePieceTile+1
     sta a:.loword(spritePieceBuffers+3),x
-    lda z:ram_7E000C
+    lda z:framePieceTile
     sta a:.loword(spritePieceBuffers+2),x
     clc
     adc #$02
@@ -2010,23 +2010,23 @@ Actor_BuildSwingArc:
     beq @storeTile
     adc #$10
     bcc @storeTile
-    inc z:ram_7E000D
+    inc z:framePieceTile+1
 @storeTile:
-    sta z:ram_7E000C
-    dec z:ram_7E0004
+    sta z:framePieceTile
+    dec z:arcRowPiecesLeft
     bne @advance
     lda #$0A
-    sta z:ram_7E0004
+    sta z:arcRowPiecesLeft
     rep #$20
     .a16
-    lda z:ram_7E000C
+    lda z:framePieceTile
     sec
     sbc #$0024
     bit #$0010
     beq @storeRowTile
     sbc #$0010
 @storeRowTile:
-    sta z:ram_7E000C
+    sta z:framePieceTile
     sep #$20
     .a8
 @advance:
@@ -2038,20 +2038,20 @@ Actor_BuildSwingArc:
     beq @start
     brl @nextPiece
 @start:
-    ldx z:ram_7E0014
+    ldx z:spriteActor
     rep #$20
     .a16
     sep #$20
     .a8
     stz a:.loword(actors+Actor::weaponBoxSize),x
     stz a:.loword(actors+Actor::weaponBoxSize+1),x
-    lda a:.loword(actors+276),x
-    sta a:.loword(actors+279),x
-    stz a:.loword(actors+277),x
-    stz a:.loword(actors+278),x
-    stz a:.loword(actors+294),x
+    lda a:.loword(actors+Actor::pieceAnimFlags),x
+    sta a:.loword(actors+Actor::arcPiecesToAdd),x
+    stz a:.loword(actors+Actor::arcSourceOffset),x
+    stz a:.loword(actors+Actor::pieceAnimCount),x
+    stz a:.loword(actors+Actor::arcRingIndex),x
     lda #$40
-    sta a:.loword(actors+276),x
+    sta a:.loword(actors+Actor::pieceAnimFlags),x
     jsr Actor_StepSwingArc
     rtl
 
@@ -2064,7 +2064,7 @@ Actor_StepSwingArcFar:
 Actor_StepSwingArc:
     sep #$20
     .a8
-    lda a:.loword(actors+279),x
+    lda a:.loword(actors+Actor::arcPiecesToAdd),x
     bne @addPiece
     brl @removePiece
 @addPiece:
@@ -2072,20 +2072,20 @@ Actor_StepSwingArc:
     .a16
     txa
     lsr a
-    sta z:ram_7E0000
-    lda a:.loword(actors+277),x
+    sta z:arcAddSource
+    lda a:.loword(actors+Actor::arcSourceOffset),x
     and #$00FF
-    ora z:ram_7E0000
+    ora z:arcAddSource
     tay
     phx
-    stx z:ram_7E0000
-    lda a:.loword(actors+294),x
+    stx z:arcActor
+    lda a:.loword(actors+Actor::arcRingIndex),x
     and #$00FF
     asl a
     asl a
     clc
     adc #$00D0
-    ora z:ram_7E0000
+    ora z:arcActor
     tax
     lda a:.loword(spritePieceBuffers),y
     sta a:.loword(actors),x
@@ -2094,46 +2094,46 @@ Actor_StepSwingArc:
     plx
     sep #$20
     .a8
-    lda a:.loword(actors+277),x
+    lda a:.loword(actors+Actor::arcSourceOffset),x
     clc
     adc #$04
-    sta a:.loword(actors+277),x
-    lda a:.loword(actors+294),x
+    sta a:.loword(actors+Actor::arcSourceOffset),x
+    lda a:.loword(actors+Actor::arcRingIndex),x
     inc a
     cmp #$0A
     bcc @storeRingIndex
     lda #$00
 @storeRingIndex:
-    sta a:.loword(actors+294),x
-    lda a:.loword(actors+278),x
+    sta a:.loword(actors+Actor::arcRingIndex),x
+    lda a:.loword(actors+Actor::pieceAnimCount),x
     inc a
     cmp #$0B
     bcc @storeCount
     lda #$0A
 @storeCount:
-    sta a:.loword(actors+278),x
-    dec a:.loword(actors+279),x
+    sta a:.loword(actors+Actor::pieceAnimCount),x
+    dec a:.loword(actors+Actor::arcPiecesToAdd),x
     rts
 @removePiece:
-    lda a:.loword(actors+278),x
+    lda a:.loword(actors+Actor::pieceAnimCount),x
     dec a
-    sta a:.loword(actors+278),x
+    sta a:.loword(actors+Actor::pieceAnimCount),x
     bne @copyRing
-    stz a:.loword(actors+276),x
+    stz a:.loword(actors+Actor::pieceAnimFlags),x
     stz a:.loword(actors+Actor::effectPieceCount),x
     rts
 @copyRing:
     pha
-    stx z:ram_7E0000
+    stx z:arcCopySource
     asl a
     asl a
-    sta z:ram_7E0000
-    lda a:.loword(actors+277),x
+    sta z:arcCopySource
+    lda a:.loword(actors+Actor::arcSourceOffset),x
     sec
-    sbc z:ram_7E0000
-    sta z:ram_7E0000
-    lsr z:ram_7E0001
-    ldy z:ram_7E0000
+    sbc z:arcCopySource
+    sta z:arcCopySource
+    lsr z:arcCopySource+1
+    ldy z:arcCopySource
     pla
     rep #$20
     .a16
@@ -2185,7 +2185,7 @@ WorldMap_InitHdma:
     ldx #$26
 @copySetup:
     lda f:WorldMap_HdmaSetup,x
-    sta a:ram_7E0FD8,x
+    sta a:perspM7AdHdma,x
     dex
     dex
     bpl @copySetup
@@ -2392,7 +2392,7 @@ WorldMap_BuildHorizonHdma:
     ldx #$07
 @copyHead:
     lda f:WorldMap_HorizonHdmaHead,x
-    sta a:tileStreamList+768,x
+    sta a:horizonFadeHdma,x
     dex
     bpl @copyHead
     ldx #$00
@@ -2402,13 +2402,13 @@ WorldMap_BuildHorizonHdma:
     inc a
     jsr Math_SquareDiv144
     ora #$E0
-    sta a:tileStreamList+776,x
+    sta a:horizonFadeLevels,x
     inx
     cpx #$40
     bcc @curveLoop
     lda #$E0
 @fillLoop:
-    sta a:tileStreamList+776,x
+    sta a:horizonFadeLevels,x
     inx
     cpx #$98
     bcc @fillLoop

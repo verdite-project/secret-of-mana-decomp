@@ -170,7 +170,7 @@ AnimScript_GetSoundPan:
     lda a:.loword(actors+Actor::screenX),x
     .a8
     and #$F0
-    sta a:ram_7E0118
+    sta a:soundPanNibble
     phy
     ldy a:.loword(actors+Actor::pendingSpellCaster),x
     lda a:.loword(actors+Actor::screenX),x
@@ -183,7 +183,7 @@ Actor_ScreenXToPan:
     lda a:.loword(actors+Actor::screenX),x
     .a8
     and #$F0
-    sta a:ram_7E0118
+    sta a:soundPanNibble
 
 ; In: A = nibble in bits 4-7, also stored in $0118.
 Actor_StorePan:
@@ -191,8 +191,8 @@ Actor_StorePan:
     lsr a
     lsr a
     lsr a
-    ora a:ram_7E0118
-    sta a:ram_7E0119
+    ora a:soundPanNibble
+    sta a:soundPan
     rts
 
 ; Animation-script command with 2 operand bytes ($F0-$F7). In: A = command,
@@ -391,7 +391,7 @@ AnimScript_ExecCmd1Byte:
     cmp #$8A
     bcs @cmd8ATo8C
     stz a:.loword(actors+Actor::slotState),x
-    stz a:.loword(actors+67),x
+    stz a:.loword(actors+Actor::offscreen),x
     rtl
 @cmd8ATo8C:
     bne @cmd8BTo8C
@@ -409,7 +409,7 @@ AnimScript_ExecCmd1Byte:
     rtl
 @cmd8DUp:
     bne @done
-    stz a:.loword(actors+71),x
+    stz a:.loword(actors+Actor::colorCycle2Delay),x
     lda a:.loword(actors+Actor::baseColorSet),x
     sta z:animCmdOperands
     lda #$C0
@@ -604,7 +604,7 @@ AnimScript_ExecCmd2Byte:
     asl a
     asl a
     asl a
-    sta a:.loword(actors+71),x
+    sta a:.loword(actors+Actor::colorCycle2Delay),x
     rtl
 @cmdBAUp:
     bne @cmdBB
@@ -652,7 +652,7 @@ AnimScript_ExecCmd2Byte:
     lsr a
     ora #$80
     sta a:.loword(actors+Actor::colorCycle2),x
-    stz a:.loword(actors+71),x
+    stz a:.loword(actors+Actor::colorCycle2Delay),x
     lda z:animCmdOperands
     jsr Actor_LoadColorSet
     rtl
@@ -814,31 +814,31 @@ Actor_RestorePalette:
 ; Loads palette A (15 colours, C8:1000 + A * 30) into the actor's palette row.
 ; In: A = palette id, X = actor.
 Actor_LoadPaletteById:
-    lda z:ram_7E000C
+    lda z:paletteLoadId
     sta f:WRMPYA
     .a8
     lda #$1E
     sta f:WRMPYB
     lda #$0F
-    sta z:ram_7E000A
-    stz z:ram_7E000B
+    sta z:paletteColoursLeft
+    stz z:paletteColoursLeft+1
     ldy a:.loword(actors+Actor::paletteOffset),x
     lda #^Pal_Sprites
-    sta z:ram_7E000F
+    sta z:paletteSourcePtr+2
     rep #$20
     .a16
     lda #.loword(Pal_Sprites)
     clc
     adc f:RDMPYL
-    sta z:ram_7E000D
+    sta z:paletteSourcePtr
 @copyLoop:
-    lda [ram_7E000D]
+    lda [paletteSourcePtr]
     sta a:spritePaletteShadow,y
-    inc z:ram_7E000D
-    inc z:ram_7E000D
+    inc z:paletteSourcePtr
+    inc z:paletteSourcePtr
     iny
     iny
-    dec z:ram_7E000A
+    dec z:paletteColoursLeft
     bne @copyLoop
     rts
 
@@ -893,7 +893,7 @@ Ai_RunAndApplyAction:
 @removeSelf:
     lda #$00
     sta a:.loword(actors+Actor::slotState),x
-    sta a:.loword(actors+67),x
+    sta a:.loword(actors+Actor::offscreen),x
     rtl
 @startAttack:
     lda #$80
@@ -922,7 +922,7 @@ Ai_RunAndApplyAction:
     jsr Actor_LoadPalette
     sep #$20
     lda #$01
-    sta a:.loword(actors+50),x
+    sta a:.loword(actors+Actor::removeWhenOffscreen),x
     jsl Object_InitMonsterFar
     plx
     rtl
@@ -988,10 +988,10 @@ Ai_RunAndApplyAction:
     sta a:.loword(actors+61),x
     sta a:.loword(actors+Actor::typeId),x
     lda #$01
-    sta a:.loword(actors+50),x
+    sta a:.loword(actors+Actor::removeWhenOffscreen),x
     sta a:.loword(actors+Actor::slotState),x
     lda #$00
-    sta a:.loword(actors+67),x
+    sta a:.loword(actors+Actor::offscreen),x
     jsl Party_SetPaletteOffsetsFar
     jsr Object_LoadTypeRecord
     jsl Object_InitPaletteAndMonsterFar
@@ -999,12 +999,12 @@ Ai_RunAndApplyAction:
     rtl
 @transform:
     lda #$00
-    sta a:.loword(actors+67),x
+    sta a:.loword(actors+Actor::offscreen),x
     lda a:.loword(actors+Actor::aiActionArgs+1),x
     sta a:.loword(actors+61),x
     sta a:.loword(actors+Actor::typeId),x
     lda #$01
-    sta a:.loword(actors+50),x
+    sta a:.loword(actors+Actor::removeWhenOffscreen),x
     jsr Object_LoadTypeRecord
     jsl Object_InitPaletteAndMonsterFar
     sep #$20
@@ -1278,10 +1278,10 @@ Menu_StartItemEffect:
     rts
 @start:
     lda #$00
-    sta a:.loword(actors+272),y
+    sta a:.loword(actors+Actor::effectKind),y
     sta a:.loword(actors+Actor::pendingSpellHit),y
     lda a:menuResultId
-    sta a:.loword(actors+289),y
+    sta a:.loword(actors+Actor::effectItemId),y
     lda a:menuResultCharacters
     and #$03
     asl a
@@ -1347,22 +1347,22 @@ Party_InitForMap:
     sta a:.loword(actors+$400+Actor::effectStreamPtr)
     lda #$23C0
     eor z:spritePaletteShift
-    sta a:.loword(actors+138)
+    sta a:.loword(actors+Actor::frameTile)
     lda #$25C8
     eor z:spritePaletteShift
-    sta a:.loword(actors+650)
+    sta a:.loword(actors+$200+Actor::frameTile)
     lda #$27E0
     eor z:spritePaletteShift
-    sta a:.loword(actors+1162)
+    sta a:.loword(actors+$400+Actor::frameTile)
     lda #$0144
     eor z:spritePaletteShift
-    sta a:.loword(actors+134)
+    sta a:.loword(actors+Actor::effectTileWord)
     lda #$0168
     eor z:spritePaletteShift
-    sta a:.loword(actors+646)
+    sta a:.loword(actors+$200+Actor::effectTileWord)
     lda #$018C
     eor z:spritePaletteShift
-    sta a:.loword(actors+1158)
+    sta a:.loword(actors+$400+Actor::effectTileWord)
     jsr Party_InitPaletteOffsets
     ldx #$0000
     jsr Party_InitCharacter
@@ -1704,42 +1704,42 @@ Actor_ReadGroundTile:
     lsr a
     lsr a
     lsr a
-    sta z:ram_7E0000
+    sta z:groundColumn
     lda a:.loword(actors+Actor::yPos),x
     and #$0FF0
     asl a
     asl a
     asl a
-    ora z:ram_7E0000
+    ora z:groundColumn
     tay
     sep #$20
     .a8
     lda #$7F
-    sta z:ram_7E0006
-    sta z:ram_7E0009
+    sta z:groundMapPtr+2
+    sta z:groundPropsPtr+2
     lda a:.loword(actors+Actor::layerFlags),x
     asl a
     rep #$20
     .a16
     bcc @layer1
     lda #$4000
-    sta z:ram_7E0004
+    sta z:groundMapPtr
     lda #$BC00
-    sta z:ram_7E0007
+    sta z:groundPropsPtr
     bra @readTile
 @layer1:
     lda #$0000
-    sta z:ram_7E0004
+    sta z:groundMapPtr
     lda #$B800
-    sta z:ram_7E0007
+    sta z:groundPropsPtr
 @readTile:
-    lda [ram_7E0004],y
-    sta z:ram_7E0000
+    lda [groundMapPtr],y
+    sta z:groundTileNumber
     and #$00FF
     asl a
     asl a
     tay
-    lda [ram_7E0007],y
+    lda [groundPropsPtr],y
     sep #$20
     .a8
     and #$03
@@ -1748,7 +1748,7 @@ Actor_ReadGroundTile:
     xba
     and #$07
     sta a:.loword(actors+142),x
-    lda z:ram_7E0000
+    lda z:groundTileNumber
     sta a:.loword(actors+Actor::groundTile),x
     rts
 
