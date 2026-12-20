@@ -1,0 +1,13 @@
+# db/assets/event.txt -- ranges rebuilt by the event script / dialogue text codec
+# (tools/formats/event/, formats in docs/formats/event-script.md and docs/formats/text.md).
+# Source: assets/event/ (gitignored), written by `python tools/formats/event/cli.py extract`.
+#
+# start    end(exclusive)  path of the built binary                          fields
+C9:0000    C9:FD80         {build}/assets/event/event_c9.bin         label=EventScripts_Low   note=pointer table (1,024 x 2), scripts for events $000-$3FF, unreferenced tail from $F2D7
+CA:0000    CA:B57C         {build}/assets/event/event_ca.bin         label=EventScripts_High  note=pointer table (1,537 x 2), scripts for events $400-$7FF, string table $800-$A00, 8 unreferenced bytes
+C0:33F0    C0:36A2         {build}/assets/event/title_help.bin       label=Text_TitleHelp     note=5 zero-terminated help texts
+C0:5E6B    C0:637D         {build}/assets/event/battle_messages.bin  label=Text_BattleMessages note=107 zero-terminated strings
+C7:7313    C7:74EA         {build}/assets/event/menu_labels.bin      label=Text_MenuLabels    note=9 zero-terminated fixed-layout captions
+C7:784C    C7:7BB7         {build}/assets/event/status_text.bin      label=Text_StatusScreen  note=39 zero-terminated strings
+
+!build {python} tools/formats/event/cli.py build --build-dir {build}
