@@ -241,6 +241,19 @@
                          .res 384
 .endstruct
 
+.struct Dragon
+                         .res 126
+    side                 .res 2
+                         .res 384
+.endstruct
+
+.struct DragonPart
+                         .res 176
+    dragon               .res 2
+    anim                 .res 2
+                         .res 332
+.endstruct
+
 .struct FxBeamSegment
     sprite               .res 2
     posY                 .res 2
@@ -485,6 +498,53 @@
                          .res 320
 .endstruct
 
+.struct LimeSlime
+                         .res 10
+    counterSpell         .res 1
+                         .res 165
+    element              .res 2
+    hitFlag              .res 2
+    body                 .res 2
+    blobsThrown          .res 2
+                         .res 328
+.endstruct
+
+.struct LimeSlimeBlob
+                         .res 176
+    slime                .res 2
+    target               .res 2
+    lastZSpeed           .res 2
+                         .res 330
+.endstruct
+
+.struct LimeSlimeBody
+                         .res 176
+    wobbleAngle          .res 2
+    rotation             .res 2
+    scale                .res 2
+    slime                .res 2
+    targetScale          .res 2
+                         .res 326
+.endstruct
+
+.struct LimeSlimeFlash
+                         .res 176
+    step                 .res 2
+                         .res 334
+.endstruct
+
+.struct ManaBeast
+                         .res 176
+    scale                .res 2
+    angle                .res 2
+    spin                 .res 2
+    phase                .res 2
+    scaleXStep           .res 2
+    scaleYStep           .res 2
+    spinStep             .res 2
+                         .res 322
+.endstruct
+
 .struct PaletteTask
                          .res 41
     rowAddress           .res 2
@@ -503,6 +563,19 @@
 .struct PieceList
     count                .res 1
                          .res 127
+.endstruct
+
+.struct Projectile
+                         .res 176
+    parent               .res 2
+    target               .res 2
+    kind                 .res 2
+    paletteId            .res 2
+    targetSlot           .res 2
+    paletteTimer         .res 2
+    flashColor           .res 2
+    pullSide             .res 2
+                         .res 320
 .endstruct
 
 .struct RingEntrySprite
@@ -610,4 +683,66 @@
     offsetX              .res 1
     offsetY              .res 1
     tile                 .res 2
+.endstruct
+
+.struct ViperSegment
+                         .res 20
+    signalOut            .res 2
+                         .res 96
+    path2Y               .res 2
+    path3X               .res 2
+    path3Y               .res 2
+    path4X               .res 2
+    path4Y               .res 2
+    signal0              .res 2
+    signal1              .res 2
+                         .res 39
+    faceDir              .res 2
+                         .res 3
+    leader               .res 2
+    bobAngle             .res 2
+    bobHeight            .res 2
+    path0X               .res 2
+    path0Y               .res 2
+    path1X               .res 2
+    path1Y               .res 2
+    path2X               .res 2
+                         .res 320
+.endstruct
+
+.struct WallFace
+                         .res 171
+    targetAngle          .res 2
+                         .res 3
+    activePart           .res 2
+    lostEyesCount        .res 2
+    eyeOrder             .res 2
+    bothEyesLost         .res 2
+    shotSide             .res 2
+                         .res 326
+.endstruct
+
+.struct WallFaceCaster
+                         .res 171
+    targetAngle          .res 2
+                         .res 3
+    eye                  .res 2
+    wall                 .res 2
+    attack               .res 2
+                         .res 330
+.endstruct
+
+.struct WallFaceEye
+                         .res 171
+    targetAngle          .res 2
+                         .res 3
+    wall                 .res 2
+                         .res 334
+.endstruct
+
+.struct WallFaceOverlay
+                         .res 176
+    eye                  .res 2
+    wall                 .res 2
+                         .res 332
 .endstruct

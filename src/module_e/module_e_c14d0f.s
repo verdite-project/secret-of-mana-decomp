@@ -60,7 +60,7 @@ Setup_Scripts:
     .incbin "assets/vm/setup_scripts.bin", $64, $3
     .addr .loword(ColorRotateTask_Update)
     .incbin "assets/vm/setup_scripts.bin", $69, $17
-    .addr .loword(sub_C2D3F9)
+    .addr .loword(ColorPulseTask_Update)
     .incbin "assets/vm/setup_scripts.bin", $82, $3
     .addr .loword(ColorRotateTask_Update)
     .incbin "assets/vm/setup_scripts.bin", $87, $3B
@@ -68,17 +68,17 @@ Setup_Scripts:
     .incbin "assets/vm/setup_scripts.bin", $C4, $21
     .addr .loword(Tropicallo_Update)
     .incbin "assets/vm/setup_scripts.bin", $E7, $B3
-    .addr .loword(sub_C27AF4)
+    .addr .loword(WallFace_Update)
     .incbin "assets/vm/setup_scripts.bin", $19C, $1C
-    .addr .loword(sub_C27AF4)
+    .addr .loword(WallFace_Update)
     .incbin "assets/vm/setup_scripts.bin", $1BA, $CA
-    .addr .loword(sub_C28455)
+    .addr .loword(LimeSlime_Update)
     .incbin "assets/vm/setup_scripts.bin", $286, $22
-    .addr .loword(sub_C28455)
+    .addr .loword(LimeSlime_Update)
     .incbin "assets/vm/setup_scripts.bin", $2AA, $99
-    .addr .loword(sub_C28F33)
+    .addr .loword(ManaBeast_Update)
     .incbin "assets/vm/setup_scripts.bin", $345, $2
-    .addr .loword(sub_C28F20)
+    .addr .loword(ManaBeast_UnpackPhase2Graphics)
     .incbin "assets/vm/setup_scripts.bin", $349, $17
     .res 47, $FF
     .incbin "rom/C16549.bin"

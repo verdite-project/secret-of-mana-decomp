@@ -1,0 +1,8 @@
+# object_4 trace seeds and overrides (name-p). Run addresses = canonical (the module is
+# assembled in bank C2). Seeds are tier 2: the code is reached through handler addresses in
+# records and set-up scripts that the tracer cannot follow.
+
+# C2:8AFC: init routine (word 2) of scripted-object record 11 at C2:F00C (D0:BC34[11], the
+# Snow / Red / Blue Dragon). The heuristic seed at C2:8B00 starts inside its second instruction
+# (lda #$0060 / sta $0066,x / sta $035A ...), so it is dropped by this seed.
+seed C2:8AFC m16 x16 t2
