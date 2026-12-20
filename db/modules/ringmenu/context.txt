@@ -1,0 +1,36 @@
+# Register context of module_c_1 (name-g). Every far entry calls RingMenu_ZeroDpAndBank
+# (D = 0, DB = 0); low-RAM absolute operands are bank 0 by default, so no DB= is needed.
+C0:6CBD-C0:6D16 X=RingEntrySprite
+C0:6D74-C0:6E9F X=RingEntrySprite
+C0:6C6D-C0:6E8D scope=polar
+C0:7029-C0:709C X=RingEntrySprite
+C0:70A3-C0:70DB X=RingEntrySprite
+C0:731F-C0:73AC scope=target
+C0:787E-C0:78C3 scope=target
+# ctx-c: per-routine scopes for scratch variables (names in ram.txt)
+C0:773A-C0:781E scope=equipSwap    # RingMenu_SwapBetweenCharacters .. Inventory_SetOwner (called only from the swap)
+C0:75AE-C0:75E4 scope=inventoryRemove    # RingMenu_Discard
+C0:70A3-C0:70DB scope=ringLayout    # RingMenu_SetOwnerMarker
+C0:706B-C0:706E scope=ringLayout    # C0:706B-C0:706E
+C0:6E21-C0:6E51 scope=entryBlink    # C0:6E21-C0:6E51
+C0:6FB4-C0:6FB7 scope=entryBlink    # C0:6FB4-C0:6FB7
+C0:724A-C0:724D scope=target    # C0:724A-C0:724D
+# Register context of module_c_2 (name-g). Same D = 0, DB = 0 as module_c_1.
+D0:C856-D0:CB11 scope=ringIcons
+D0:DA60-D0:DCBE scope=target
+D0:DCBE-D0:DE29 scope=swap
+D9:FC00-D9:FC90 scope=polar
+# ctx-c: per-routine scopes for scratch variables (names in ram.txt)
+D0:D041-D0:D044 scope=spellList    # D0:D041-D0:D044
+D0:D058-D0:D0B0 scope=spellList    # RingMenu_AddSpellEntry
+D0:CC11-D0:CC79 scope=spiritPulse    # RingMenu_PulseSpiritColours
+D0:D720-D0:D787 scope=armorDefense    # RingMenu_AppendArmorDefense
+D0:D3FB-D0:D3FE scope=target    # D0:D3FB-D0:D3FE
+D0:CB2F-D0:CB33 scope=paletteBuild    # D0:CB2F-D0:CB33
+D0:CBBF-D0:CBCC scope=paletteBuild    # RingMenu_StoreColour
+D0:CC79-D0:CCD6 scope=spellColourCycle    # RingMenu_CycleSpellColours
+# ctx-c: equipment-swap flights (X/Y = swapFlightA or swapFlightB, see RingMenu_SetupSwapFlights / RingMenu_StepSwapFlights)
+D0:DD38-D0:DD44 X=SwapFlight
+D0:DD8F-D0:DDB0 Y=SwapFlight
+D0:DDBD-D0:DE29 X=SwapFlight Y=OamEntry
+D0:D3F0-D0:D530 scope=nameCode    # RingMenu_SetNameCode

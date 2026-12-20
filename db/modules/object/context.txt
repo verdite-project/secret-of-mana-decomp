@@ -1,0 +1,428 @@
+# object_1 contexts (name-m). Format: docs/database.md.
+# Every far entry of the stub table at C2:0000 sets DB = $7E (lda #$7E / pha / plb) and
+# D = $0200 (lda #$0200 / tcd) before calling into the module; the object handlers, the set-up
+# script handlers and the helpers they call all run under those entries (Setup_UpdateObjects
+# -> SetupObj_UpdateAll -> handlers; Setup_RunMapObjects / Setup_RunPhase2 -> Setup_RunScript).
+C2:0000-C2:27F2 D=$0200 DB=$7E scope=setupObj
+# Setup_InitGame runs its first instructions before setting D and DB.
+C2:001B-C2:002A D=? DB=?
+C2:0040-C2:004E D=? DB=?
+C2:019E-C2:01AD D=? DB=?
+C2:01F9-C2:0208 D=? DB=?
+C2:023A-C2:0249 D=? DB=?
+C2:0250-C2:025F D=? DB=?
+C2:0363-C2:0372 D=? DB=?
+C2:0396-C2:03A5 D=? DB=?
+# Setup_UploadVram (and the two routines it calls) runs with DB = $00 (ldx #0 / phx / plb):
+# its absolute operands are the DMA and PPU registers.
+C2:0266-C2:0275 D=? DB=?
+C2:0275-C2:0363 DB=$00
+C2:03D1-C2:04C1 DB=$00
+# The VRAM unpackers switch DB to $00 for their stores to VMDATAL / VMDATAH.
+C2:2565-C2:25A9 DB=$00
+C2:25DE-C2:2610 DB=$00
+
+# ctx-b: struct bindings. Each range runs from one load of the index register to the next
+# (ldx/tax/tyx/plx/inx/jsr/rep/sep and the like) and names the record the index points at there,
+# as the loads show (ldx setupCurObject, ldy of a parent, child or character record) and as the
+# hand-checked field overrides of the same instructions in operands.txt confirm. Fields the bound
+# struct does not have (an Actor field of a set-up record, for example) keep their override.
+C2:0228-C2:022F X=Actor
+C2:037D-C2:038B X=Actor
+C2:0503-C2:0516 X=SetupObject|Actor
+C2:051E-C2:0528 X=Actor
+C2:0540-C2:055A Y=Actor
+C2:05A1-C2:05BB Y=Actor
+C2:0636-C2:0683 Y=Actor
+C2:06D2-C2:06E0 X=Actor
+C2:06D2-C2:06E0 Y=Actor
+C2:06FE-C2:0723 X=SetupObject
+C2:0723-C2:0754 Y=SetupObject
+C2:0779-C2:0799 X=SetupObject
+C2:0799-C2:07AE Y=SetupObject
+C2:07CF-C2:082E Y=Actor
+C2:07E4-C2:07E9 X=Actor
+C2:085D-C2:08A3 Y=Actor
+C2:08F1-C2:08FD X=Actor
+C2:08FD-C2:091D X=SetupObject
+C2:0927-C2:0933 X=Actor
+C2:0933-C2:0940 X=SetupObject
+C2:094B-C2:0957 X=Actor
+C2:0957-C2:0964 X=SetupObject
+C2:096F-C2:097B X=Actor
+C2:097B-C2:0988 X=SetupObject
+C2:0993-C2:09A8 X=Actor
+C2:09B6-C2:09CB X=Actor
+C2:09E2-C2:0A25 X=Actor
+C2:0A2F-C2:0A3F X=Actor
+C2:0A47-C2:0A99 X=SetupObject
+C2:0A9A-C2:0AFD X=SetupObject
+C2:0AFF-C2:0B12 X=Actor|SetupObject
+C2:0B16-C2:0B1D X=Actor
+C2:0B1D-C2:0B2E X=SetupObject
+C2:0B52-C2:0B87 X=SetupObject
+C2:0B8D-C2:0BC7 X=SetupObject
+C2:0BD0-C2:0C0D X=SetupObject
+C2:0C4E-C2:0C88 X=SetupObject
+C2:0C8B-C2:0CB9 X=SetupObject
+C2:0CE2-C2:0CE9 X=SetupObject
+C2:0D84-C2:0DB2 X=SetupObject|Actor
+C2:0DD9-C2:0E19 X=SetupObject
+# SetupObj_UpdateAll frees the record of a handler that returned carry set: slotState is the Actor
+# field (the set-up records are actor slots 3-5), selfDraw the SetupObject one (gen).
+C2:0E1C-C2:0E2B X=SetupObject|Actor
+C2:0E42-C2:0E69 X=SetupObject
+C2:0E9B-C2:0F13 X=SetupObject
+C2:0F6D-C2:0F82 X=SetupObject|Actor
+C2:0F83-C2:0F91 X=SetupObject
+C2:0F9B-C2:1003 X=SetupObject
+C2:102B-C2:1048 X=SetupObject
+C2:10AE-C2:10CF X=Actor
+C2:10D2-C2:10FE X=SetupObject
+C2:1116-C2:111B X=Actor
+C2:111B-C2:1128 X=SetupObject
+C2:112F-C2:1134 X=Actor
+C2:1171-C2:117D X=SetupObject
+C2:11C7-C2:11CF X=SetupObject
+C2:11E4-C2:11EB X=Actor
+C2:11EE-C2:11F4 X=Actor
+C2:11F4-C2:11FF X=SetupObject
+C2:11FF-C2:1226 X=Actor|SetupObject
+C2:1226-C2:125B X=SetupObject
+C2:125B-C2:1280 X=SetupObject
+C2:12AC-C2:12CC X=Actor
+C2:1334-C2:133E X=Actor
+C2:135D-C2:137C X=SetupObject
+C2:1394-C2:13A2 X=SetupObject
+C2:13A2-C2:13AC X=Actor|SetupObject
+C2:13AD-C2:13E3 X=SetupObject
+C2:13ED-C2:1425 X=SetupObject
+C2:1464-C2:146E X=SetupObject
+C2:1470-C2:147A X=SetupObject
+C2:147C-C2:1486 X=SetupObject
+C2:1488-C2:1492 X=SetupObject
+C2:1494-C2:149E X=SetupObject
+C2:14A0-C2:14AA X=SetupObject
+C2:14B2-C2:1529 X=SetupObject
+C2:152B-C2:1571 X=SetupObject
+C2:1571-C2:15B7 X=SetupObject
+C2:15B7-C2:15DA X=SetupObject
+C2:16B0-C2:16B5 X=Actor
+C2:16CA-C2:1702 X=SetupObject|Actor
+C2:1712-C2:1723 X=SetupObject
+C2:1723-C2:1746 X=SetupObject
+C2:1763-C2:1786 X=Actor
+C2:17D7-C2:17E4 X=SetupObject
+C2:17E9-C2:17F0 X=SetupObject
+C2:17F6-C2:1801 X=SetupObject
+C2:1804-C2:180E X=SetupObject
+C2:182E-C2:1833 X=SetupObject
+C2:183C-C2:1849 X=SetupObject
+C2:1849-C2:1864 X=Actor
+C2:186E-C2:18C3 X=SetupObject
+C2:18C3-C2:18D5 X=Actor
+C2:18D8-C2:18E5 X=SetupObject
+C2:18E7-C2:1903 X=Actor
+C2:1908-C2:1915 X=SetupObject
+C2:1917-C2:1930 X=Actor
+C2:1940-C2:1976 X=SetupObject
+C2:1995-C2:19CE X=SetupObject
+C2:1A08-C2:1A12 X=SetupObject
+C2:1A14-C2:1A1E X=SetupObject
+C2:1A30-C2:1A34 X=Actor
+C2:1A38-C2:1A3E X=SetupObject
+C2:1A5A-C2:1A7F X=SetupObject
+C2:1A81-C2:1A8C X=SetupObject
+C2:1A91-C2:1AA5 X=SetupObject
+C2:1ACA-C2:1ADE X=SetupObject
+C2:1C37-C2:1C76 X=SetupObject
+C2:1CFE-C2:1D33 X=SetupObject
+C2:1E06-C2:1E7F X=SetupObject
+C2:1F65-C2:1F6A X=SetupObject
+C2:1F85-C2:1FAC X=SetupObject
+C2:1FB5-C2:1FD8 X=SetupObject
+C2:2293-C2:22E4 X=SetupObject|Actor
+C2:22E4-C2:22F4 X=Actor
+C2:231C-C2:233A X=SetupObject
+C2:2739-C2:274A X=SetupObject
+C2:274C-C2:27E1 X=SetupObject
+# ctx-b: own scopes where the maths work area holds boxes (see ram.txt).
+C2:052E-C2:08BC scope=setupHitBox
+C2:125B-C2:133F scope=setupBodyBox
+C2:1723-C2:17E4 scope=setupBodyBox
+# ctx-b: scope setupMath (the maths operand names of object_2 ram.txt) for the Math_* routines and
+# the routines that call one of them (or SetupObj_GetDirection4/8ToTarget, GetAngleToTarget).
+C2:091D-C2:0941 scope=setupMath  # SetupObj_GetDirection4ToTarget
+C2:0941-C2:0965 scope=setupMath  # SetupObj_GetDirection8ToTarget
+C2:0965-C2:0989 scope=setupMath  # SetupObj_GetAngleToTarget
+C2:0989-C2:09B4 scope=setupMath  # SetupObj_GetSlotDamageLevelHalved
+C2:09B4-C2:09D6 scope=setupMath  # SetupObj_GetDamageLevel
+C2:1683-C2:16B6 scope=setupMath  # SetupObj_ReadGroundLayer
+C2:16B6-C2:1706 scope=setupMath  # SetupObj_TestTileAt
+C2:1CCF-C2:1E06 scope=setupMath  # SetupObj_DrawBgBlock
+
+# ctx2-b: segment bindings added in the second pass. Each range runs between loads of the index
+# register; the struct list says what the record holds there, as the hand-checked operand
+# overrides of the same instructions showed (they were then removed as redundant).
+C2:2005-C2:206C X=SetupObject|Actor
+
+# ctx2-b: pointer walks. In these ranges the index register holds the address of the
+# item (read from a record word or a list), so its indexed operands are displacements and print as numbers.
+C2:22DC-C2:22EA X=SetupObject|Actor|ptr  # Setup_InitMainObject
+# object_2 contexts (name-n). Format: docs/database.md.
+# Every routine here is reached from the set-up engine (object_1): object handlers through
+# SetupObj_CallHandler / SetupObj_RunActionHandler, palette-task states, helpers called by
+# them, all under the far entries of C2:0000 that set D = $0200 and DB = $7E. Coverage: every
+# executed instruction of C2:27F2-4FEB ran with D = $0200 (1,393 addresses); DB was $7E,
+# or $00 for the helpers also called from Setup_UploadVram (Math_Multiply8, SetupRng_*),
+# where only low RAM (same in bank $00) and I/O are addressed.
+C2:27F2-C2:4FEB D=$0200 DB=$7E scope=setupObj
+# Math_Multiply16 switches DB to $00 for the multiplier registers.
+C2:2AC9-C2:2B22 DB=$00
+# The death burst works on its particle list and bitmap in bank $7F (lda #$7F / pha / plb).
+C2:3B50-C2:3B8E DB=$7F
+C2:3BE9-C2:3C00 DB=$7F
+C2:3C99-C2:3CA7 DB=$7F
+
+# ctx-b: struct bindings. Each range runs from one load of the index register to the next
+# (ldx/tax/tyx/plx/inx/jsr/rep/sep and the like) and names the record the index points at there,
+# as the loads show (ldx setupCurObject, ldy of a parent, child or character record) and as the
+# hand-checked field overrides of the same instructions in operands.txt confirm. Fields the bound
+# struct does not have (an Actor field of a set-up record, for example) keep their override.
+# The copy loop at C2:2832 counts X over z:$95,x: with D = $0200 a dp,x operand is not a record field,
+# so it keeps its RAM name and the range need not be split there (gen).
+C2:27F4-C2:2859 X=PaletteTask
+C2:285D-C2:28C4 X=PaletteTask
+C2:28FC-C2:2911 X=PaletteTask
+C2:2915-C2:2932 X=PaletteTask
+C2:2936-C2:2953 X=PaletteTask
+C2:2957-C2:2974 X=PaletteTask
+C2:2978-C2:2990 X=PaletteTask
+C2:2994-C2:2999 X=PaletteTask
+C2:2999-C2:29A0 X=PaletteTask
+C2:29BF-C2:29EA X=PaletteTask
+C2:29EC-C2:2A17 X=PaletteTask
+C2:311D-C2:3122 X=SetupObject
+C2:312B-C2:3151 X=SetupObject
+C2:3153-C2:3165 X=SetupObject
+C2:3156-C2:316E Y=SetupObject
+C2:3182-C2:3197 X=SetupObject
+C2:3186-C2:3197 Y=SetupObject
+C2:3197-C2:319C X=SetupObject
+C2:31A5-C2:31C9 X=SetupObject|Actor
+C2:31CB-C2:31D4 X=SetupObject
+C2:31D4-C2:31D9 X=SetupObject
+C2:31E2-C2:31F7 X=Actor|SetupObject
+C2:31F9-C2:3224 X=SetupObject
+C2:3236-C2:3249 X=Actor
+C2:3269-C2:327C X=Actor
+C2:3298-C2:32BC X=Actor
+C2:32BC-C2:3313 X=SetupObject
+C2:3313-C2:3322 X=BossObject
+C2:3322-C2:332E X=Actor
+C2:332E-C2:3372 X=SetupObject
+C2:3372-C2:3385 X=Actor
+C2:3385-C2:33BE X=SetupObject
+C2:33BE-C2:33F7 X=SetupObject
+C2:33FF-C2:3434 X=Projectile|SetupObject
+C2:3454-C2:34B0 X=BossObject|SetupObject|Actor
+C2:34B0-C2:34B9 X=Actor
+C2:34B9-C2:34D8 X=Actor|SetupObject
+C2:34D8-C2:3501 X=SetupObject
+C2:3517-C2:3528 X=SetupObject
+C2:352D-C2:3551 X=BossObject|SetupObject
+C2:3558-C2:3561 X=BossObject|SetupObject
+C2:3563-C2:3580 X=BossObject
+C2:3580-C2:3594 X=SetupObject
+C2:3596-C2:35B9 X=BossObject|SetupObject
+C2:35C1-C2:35CC X=BossObject
+C2:35CC-C2:35D7 X=BossObject
+C2:35D7-C2:35E5 X=SetupObject
+C2:35E5-C2:3617 X=BossObject|SetupObject
+C2:3617-C2:3622 X=BossObject
+C2:3622-C2:362D X=BossObject
+C2:362D-C2:36B3 X=BossObject|SetupObject
+C2:36BC-C2:36FE X=SetupObject
+C2:36FF-C2:3765 X=SetupObject
+C2:3766-C2:377A X=SetupObject
+C2:377A-C2:37C4 X=SetupObject
+C2:3804-C2:382F X=SetupObject
+C2:3831-C2:3839 X=SetupObject
+C2:383B-C2:3843 X=BossObject
+C2:3845-C2:384D X=BossObject
+C2:384F-C2:3857 X=BossObject
+C2:3859-C2:3866 X=SetupObject
+C2:3868-C2:3875 X=SetupObject
+C2:3877-C2:3881 X=SetupObject
+C2:3883-C2:388D X=SetupObject
+C2:388F-C2:3899 X=SetupObject
+C2:389B-C2:38A5 X=SetupObject
+C2:38A7-C2:38AF X=Actor
+C2:38B1-C2:38B9 X=SetupObject
+C2:38C3-C2:38CB X=BossObject
+C2:38F2-C2:390B X=BossObject|SetupObject
+C2:3971-C2:3A40 X=Actor
+C2:39A9-C2:3A1E Y=Actor
+C2:3A48-C2:3A52 X=BossObject
+C2:3A59-C2:3A63 X=BossObject
+C2:3A6D-C2:3A79 X=Actor
+C2:3A79-C2:3A9A X=SetupObject
+C2:3A9A-C2:3AD4 X=SetupObject
+C2:3ADB-C2:3AE0 X=SetupObject
+C2:3AF5-C2:3B13 X=Actor
+C2:3B13-C2:3B19 X=SetupObject
+C2:3B2C-C2:3B4C X=SetupObject
+C2:3C78-C2:3C7D X=SetupObject
+C2:3C86-C2:3C89 X=SetupObject
+C2:3C8B-C2:3C96 X=SetupObject
+C2:3CAB-C2:3CBD X=BossObject
+C2:3CBF-C2:3CE5 Y=Actor
+C2:3CEB-C2:3D1E X=SetupObject
+C2:3CF2-C2:3D2C Y=Actor
+C2:3D34-C2:3D40 X=SetupObject
+# ctx-b: scope setupMath (the maths operand names of object_2 ram.txt) for the Math_* routines and
+# the routines that call one of them (or SetupObj_GetDirection4/8ToTarget, GetAngleToTarget).
+C2:2999-C2:29BD scope=setupMath  # PaletteFade_ComputeSteps
+C2:2AA6-C2:2AC3 scope=setupMath  # Math_Multiply8
+C2:2AC3-C2:2B2F scope=setupMath  # Math_Multiply16
+C2:2B2F-C2:2B68 scope=setupMath  # Math_Multiply32
+C2:2B68-C2:2B94 scope=setupMath  # Math_MultiplySigned8
+C2:2B94-C2:2BC3 scope=setupMath  # Math_MultiplySigned16
+C2:2BC3-C2:2C0A scope=setupMath  # Math_MultiplySigned32
+C2:2C0A-C2:2C2F scope=setupMath  # Math_MultiplySigned8Ppu
+C2:2C2F-C2:2C91 scope=setupMath  # Math_MultiplySigned16Ppu
+C2:2C91-C2:2CBF scope=setupMath  # Math_Divide8
+C2:2CBF-C2:2CE6 scope=setupMath  # Math_Divide16
+C2:2CE6-C2:2D2E scope=setupMath  # Math_Divide32
+C2:2D2E-C2:2D69 scope=setupMath  # Math_DivideSigned8
+C2:2D69-C2:2DA5 scope=setupMath  # Math_DivideSigned16
+C2:2DA5-C2:2DF9 scope=setupMath  # Math_DivideSigned32
+C2:2DF9-C2:2E2A scope=setupMath  # Math_SquareRoot32
+C2:2E2A-C2:2E50 scope=setupMath  # Math_Direction4
+C2:2E50-C2:2E77 scope=setupMath  # Math_Direction8
+C2:2E77-C2:2EA0 scope=setupMath  # Math_Angle256
+C2:2EA0-C2:2EAF scope=setupMath  # Math_SubtractPoints
+C2:2EAF-C2:2ECC scope=setupMath  # Math_GetQuadrant
+C2:2ECC-C2:2EE3 scope=setupMath  # Math_AbsDelta
+C2:2EE3-C2:2EF4 scope=setupMath  # Math_SplitQuadrant2
+C2:2EF4-C2:2F1A scope=setupMath  # Math_SplitQuadrant3
+C2:2F1A-C2:2F61 scope=setupMath  # Math_SplitQuadrant64
+C2:2F61-C2:2FCC scope=setupMath  # Math_UnitVector
+C2:2FCC-C2:300B scope=setupMath  # Math_Distance
+C2:300B-C2:302C scope=setupMath  # SetupRng_Range
+C2:3057-C2:30C2 scope=setupMath  # SetupRng_Seed
+C2:3313-C2:3372 scope=setupMath  # SetupObj_AimVelocityAtTarget
+C2:3B98-C2:3C0E scope=setupMath  # SetupBurst_InitParticles
+# ctx-b: burst particles, Y = $2000 + 8 * n with DB = $7F (C2:3B57, C2:3BEB)
+C2:3B59-C2:3B7C Y=BurstParticle
+C2:3BEF-C2:3BFF Y=BurstParticle
+
+# ctx2-b: segment bindings added in the second pass. Each range runs between loads of the index
+# register; the struct list says what the record holds there, as the hand-checked operand
+# overrides of the same instructions showed (they were then removed as redundant).
+C2:32BC-C2:32EA X=BossObject|SetupObject|Actor
+C2:33A7-C2:33BE X=BossObject|SetupObject|Actor
+C2:34D8-C2:34FC X=BossObject|SetupObject|Actor
+C2:3517-C2:3525 X=BossObject|SetupObject|Actor
+C2:3580-C2:358E X=BossObject|SetupObject|Actor
+C2:377A-C2:37C1 X=BossObject|SetupObject|Actor
+C2:3971-C2:3998 X=BossObject|SetupObject|Actor
+C2:3AF5-C2:3B10 X=SetupObject|Actor
+C2:5153-C2:5193 X=SetupObject
+C2:5193-C2:519B X=BossObject
+C2:51A5-C2:51C4 X=BossObject
+C2:51CD-C2:51D5 X=BossObject
+C2:51DF-C2:5205 X=BossObject
+C2:5211-C2:5233 X=Actor
+C2:5228-C2:5233 Y=Actor
+C2:524A-C2:5262 X=BossObject
+C2:526A-C2:5272 X=BossObject
+C2:5278-C2:52AF X=SetupObject
+C2:52B0-C2:52B7 X=SetupObject
+C2:52BA-C2:52CD X=SetupObject
+C2:52BA-C2:52EE Y=Actor
+C2:52F0-C2:5318 X=BossObject
+C2:52F7-C2:5326 Y=Actor
+C2:5329-C2:5335 X=BossObject
+C2:5335-C2:5353 X=Actor
+C2:5335-C2:5353 Y=Actor
+C2:5354-C2:5359 X=SetupObject
+C2:5365-C2:538B X=SetupObject|Actor
+C2:538D-C2:539B X=SetupObject
+C2:5390-C2:539B Y=SetupObject
+C2:539F-C2:53BD X=SetupObject
+C2:53A2-C2:53BD Y=SetupObject
+C2:53BD-C2:53F0 X=SetupObject
+C2:53BD-C2:53F0 Y=BossObject
+
+# ctx2-b: segment bindings added in the second pass. Each range runs between loads of the index
+# register; the struct list says what the record holds there, as the hand-checked operand
+# overrides of the same instructions showed (they were then removed as redundant).
+C2:521E-C2:5230 X=BossObject|SetupObject|Actor
+C2:D3F9-C2:D451 D=$0200 DB=$7E X=SetupObject|Actor Y=SetupObject|Actor scope=setupObj
+# GreatViper_ReleaseTargetQuiet, called by GreatViper_CheckDefeated under the same registers.
+C2:EFBE-C2:EFDC D=$0200 DB=$7E scope=setupObj
+C2:98EE-C2:98F5 X=Actor
+C2:98F6-C2:9903 X=Projectile
+C2:98F9-C2:990F Y=Actor
+C2:9910-C2:991D X=Projectile
+C2:9913-C2:992C Y=Actor
+C2:992D-C2:9932 X=Projectile
+C2:9932-C2:993C Y=Actor
+C2:9940-C2:994D Y=Actor
+C2:9950-C2:995D Y=Actor
+C2:9960-C2:996D Y=Actor
+C2:9970-C2:997D Y=Actor
+C2:9980-C2:998D Y=Actor
+C2:9990-C2:999D Y=Actor
+C2:99A0-C2:99AD Y=Actor
+C2:99B0-C2:99BD Y=Actor
+C2:99C0-C2:99CD Y=Actor
+C2:9A03-C2:9A11 X=Projectile
+C2:9A2B-C2:9A30 X=Projectile
+C2:9A76-C2:9A93 X=Projectile
+C2:9A93-C2:9AA2 X=Actor
+C2:9AB1-C2:9ACE X=Projectile
+C2:9AD1-C2:9AD6 X=Projectile
+C2:9AF7-C2:9AFD X=Projectile
+C2:9C93-C2:9CA6 X=Projectile
+C2:9CCE-C2:9CF9 X=Projectile
+C2:9CFA-C2:9D25 X=Projectile
+C2:9D38-C2:9D63 X=Projectile
+C2:9D74-C2:9D8E X=Projectile
+C2:9D95-C2:9DA3 X=Projectile
+C2:9D98-C2:9DAC Y=WallFace
+C2:9DF7-C2:9E3C Y=Actor
+C2:9E55-C2:9E62 X=Projectile
+C2:9E58-C2:9E6E Y=Actor
+C2:9E71-C2:9EDA X=Projectile
+C2:9E74-C2:9E86 Y=Actor
+C2:9EC7-C2:9EDA Y=Actor
+C2:9EDC-C2:9EEA X=Projectile
+C2:9F35-C2:9F3B X=Projectile
+C2:9F3E-C2:9F45 X=Projectile
+C2:9F73-C2:9F7A X=Actor
+C2:9FC0-C2:9FE7 X=Projectile
+C2:9FCF-C2:9FF7 Y=Actor
+C2:9FF8-C2:9FFD Y=Actor
+C2:EFC0-C2:EFCC X=BossObject
+C2:EFCC-C2:EFDB Y=Actor
+C2:993D-C2:994D X=Projectile|SetupObject|Actor
+C2:994D-C2:9959 X=Projectile|SetupObject|Actor
+C2:995D-C2:9969 X=Projectile|SetupObject|Actor
+C2:996D-C2:9979 X=Projectile|SetupObject|Actor
+C2:997D-C2:9989 X=Projectile|SetupObject|Actor
+C2:998D-C2:9999 X=Projectile|SetupObject|Actor
+C2:999D-C2:99A9 X=Projectile|SetupObject|Actor
+C2:99AD-C2:99B9 X=Projectile|SetupObject|Actor
+C2:99BD-C2:99C9 X=Projectile|SetupObject|Actor
+C2:9A67-C2:9A6D X=Projectile|SetupObject|Actor
+C2:9C57-C2:9C6F X=Projectile|SetupObject|Actor
+C2:9C86-C2:9C8F X=Projectile|SetupObject|Actor
+C2:9DC8-C2:9DDA X=Projectile|SetupObject|Actor
+C2:9DE7-C2:9DFA X=Projectile|SetupObject|Actor
+C2:9E15-C2:9E1B X=Projectile|SetupObject|Actor
+C2:9F0F-C2:9F21 X=Projectile|SetupObject|Actor
+DB:F900-DB:F9A8 DB=$00 scope=setupObj
+# (review-b) scope=setupObj: the routine is part of the set-up engine (caller C2:01DB) and reads its cell
+# tables: 7E:0F55 = cellSlotTiles, 7E:0E7D/0E7F = the first cellUploadQueue entry (source, VRAM address).

@@ -1,0 +1,51 @@
+# engine_1 data types (name-k). Format: docs/database.md, "Data".
+# --- jml trampolines copied to nmiVector / $0104 by WorldMap_InstallInterruptVectors
+C0:835E +1 bytes
+C0:835F +3 ptr24 to=code
+C0:8362 +1 bytes
+C0:8363 +3 ptr24 to=code
+# --- unreached rts bytes
+C0:87A0 +1 bytes
+C0:8E91 +1 bytes
+# --- DMA channel 7 parameters (8 bytes copied to DMAP7), then unused bytes
+C0:8AF8 +8 bytes
+C0:8B00 +5 bytes
+C0:9594 +8 bytes
+C0:959C +4 bytes
+# --- shadow window shape (WorldMap_UpdateShadowWindow)
+C0:96B2 +$30 bytes cols=16
+C0:96E2 +$40 bytes cols=16
+C0:9722 +$18 bytes cols=12
+C0:973A +$100 bytes cols=16
+# --- Flammie sprite tables
+C0:9C1B +$10 bytes
+C0:9CD9 +$10 bytes
+C0:9CE9 +6 bytes
+C0:9DC5 +$24 bytes cols=6
+C0:A062 +$10 bytes
+C0:A072 +$10 bytes
+C0:A082 +$30 ptr16
+C0:A2BE +$30 ptr16
+# engine_2 data types (name-k). Format: docs/database.md, "Data".
+# --- jml trampolines copied to nmiVector ($0100) / $0104
+C0:A646 +1 bytes
+C0:A647 +3 ptr24 to=code
+C0:AC22 +1 bytes
+C0:AC23 +3 ptr24 to=code
+# --- globe: arcsine table, DMA / HDMA set-up (Globe_InitPpu), arcsine-to-sine-index table
+C0:A798 +$40 bytes
+C0:A92A +8 bytes
+C0:A932 +$0D bytes
+C0:A93F +$22 bytes
+C0:A961 +$80 words
+C0:AB73 +$40 bytes
+C1:F8DE-C1:F8E5 bytes cols=7         # DMA channel 7 registers: mode, B bus ($18 = VMDATAL), source C6:3000, size $1000
+C1:F9F2-C1:FA10 bytes cols=5         # World_VramFills: fill byte, VRAM address word, size word
+C1:FEE2-C1:FEF2 ptr16                # World_ObjectSpriteLists
+C1:FEF2-C1:FF3A words                # sprite lists: a word ($0000-$0380), then tile/attribute words
+C2:AF05-C2:AF75 bytes cols=4        # AnimScript_SpeedTableRom: 28 x (x, y, z, unused) speeds for commands $8F-$AA; $80 = keep
+C2:AF75-C2:AF7D bytes cols=8        # HDMA table head used by WorldMap_BuildHorizonHdma
+C2:B7A4-C2:B7B4 ptr16               # WorldMap_RoamerPieceLists: 8 directions
+C2:B7B4-C2:B7BC ptr16               # WorldMap_RoamerBlinkLists: 4 animation frames
+C2:B7BC-C2:B7DA words               # World_MarkerPalette: 15 colours
+C2:B7DA-C2:B8D6 bytes cols=4        # piece lists: count byte, then 4-byte OAM pieces (y, x, tile, attributes)

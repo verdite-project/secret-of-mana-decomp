@@ -1,0 +1,5 @@
+notcode C0:BC93-C0:BC9B
+# Lone rts bytes nothing reaches: BA8A after the brl ending the door-opening path of
+# Door_StartTransition (C0:BA8B is reached by bcs C0:BA50); CD92 after the bra C0:CD90.
+notcode C0:BA8A-C0:BA8B
+notcode C0:CD92-C0:CD93

@@ -1,2 +1,0 @@
-# RAM symbols of module_e_1 (name-f). Format: docs/database.md.
-7E:CC7D 3 aiChargeLevel   note=per character (slot 0-2); capped at the character's weaponLevel (C0:7A3x), set by the menu (C7:6C1x); AI act_06 (Ai_OpAct06) needs it non-zero, op_F2 (Ai_OpJchargeLevel) compares it with attackLevel

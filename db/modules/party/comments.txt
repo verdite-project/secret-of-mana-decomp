@@ -1,0 +1,288 @@
+C0:BCF3 head Select on controller Y (0-2): gives the controller the next free character after its own
+C0:BCF3 head (0 -> 1, 2; 1 -> 2, 0; 2 or none -> 0, 1) through Controller_TakeCharacter, with
+C0:BCF3 head switchFromActor = the actor it drove. In: Y = controller, DB saved. Out: 16-bit index; rts.
+C0:BD3D head Gives character X (actor offset) to controller Y when its slot is live, status has none of $C160
+C0:BD3D head and it has no controllerMask / heldControllerMask: controllerCharMask[Y] = character bit, actor
+C0:BD3D head controllerMask = controller bit (1, 2, 4), actor byte $13 = 0; the old actor (switchFromActor)
+C0:BD3D head loses both masks and, when it had no heldControllerMask, gets its AI back (Actor_RestartAi);
+C0:BD3D head then Hud_DrawControllerMarks (DB = 0). Carry set on success, clear on failure.
+C0:BD3D head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
+C0:BD7D head Shared tail of Controller_TakeCharacter: with Z clear (the old heldControllerMask) skips
+C0:BD7D head Actor_RestartAi, then Hud_DrawControllerMarks, carry set. No jump from elsewhere found.
+C0:BD8F head Failure exit of Controller_TakeCharacter: carry clear, rts.
+C0:BD91 head Clears controllerMask and heldControllerMask of character 0 (actor slot 0) and restarts its AI;
+C0:BD91 head the caller has already cleared the controller's controllerCharMask.
+C0:BD91 head Entered with A 8-bit, X/Y 8-bit (traced); ends with bra Controller_ReleaseActor.
+C0:BD98 head Same for character 1.
+C0:BD98 head Entered with A 8-bit, X/Y 8-bit (traced); ends with bra Controller_ReleaseActor.
+C0:BD9F head Same for character 2.
+C0:BD9F head Entered with A 8-bit, X/Y 8-bit (traced); falls through into the next routine.
+C0:BDA4 head Entry: clears controllerMask and heldControllerMask of actor X, then
+C0:BDA4 head Actor_RestartAi. In: X = actor offset (16-bit index).
+C0:BDB0 head Restarts the AI of actor X for its typeId (Ai_StartFar).
+C0:BDB0 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
+C0:BDBB head Far entry of Controller_ToggleCharacter (DB = 0). Called from Joy_ReadHardware (multitap
+C0:BDBB head change), Actor_ApplyRefreshFlags and Event_OpPartyRemove. In: X = controller.
+C0:BDBB head Entered with A 8-bit, X/Y 8-bit (traced); returns with rtl.
+C0:BDC5 head Controller X takes or drops a character (skipped while controllerCharMask,x is
+C0:BDC5 head negative), then Hud_DrawControllerMarks.
+C0:BDC5 head Entered with A 8-bit, X/Y 8-bit (traced); ends with brl Hud_DrawControllerMarks.
+C0:BDC9 head Shared rts (Controller_ToggleCharacter skipping a held controller; Controller_ReassignCharacter's
+C0:BDC9 head nothing-to-do exits).
+C0:BDCA head Controller_ToggleCharacter body: Controller_ReassignCharacter, then Hud_DrawControllerMarks.
+C0:BDD0 head A (and Z) = controllerCharMask of controller X. With a character: nothing while that actor is
+C0:BDD0 head busy (actionKind / effectState; for character bit 4 it reads actor slot 4, $0800, not $0400);
+C0:BDD0 head else drops it (controllerCharMask = 0, Controller_ReleaseCharacterN) when another controller
+C0:BDD0 head still drives someone. With none: takes the first character Controller_CanTakeCharacter, then
+C0:BDD0 head Controller_CanKeepCharacter allows (carry clear; tried 0, 1, 2): controllerCharMask = its bit,
+C0:BDD0 head controllerNewButtons cleared, actor controllerMask = controller bit (1, 2, 4) and byte $13 = 0,
+C0:BDD0 head or heldControllerMask when status has bits $60 or status+1 bits $41.
+C0:BDD0 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
+C0:BEAA head After a map load: when event flag 0 is still clear and mapEntityMode bit 7 is set, clears that bit
+C0:BEAA head and copies tileBank of actor slot 4 to slot 6 (framePieceCount 4). Then firstTriggerTile = $C0 -
+C0:BEAA head (mapHeaderFlags & 3), and with mapHeaderFlags bit 2 (unless mapChangeFlags bit 7 or
+C0:BEAA head mapChangeFlags & 3 = 3) runs the map's first trigger word (bank $C8 at Map_TriggerPointers[mapId])
+C0:BEAA head & $FFF through Event_TriggerFar.
+C0:BEAA head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
+C0:BEFC head Opens the ring menu for actor Y (nothing while it has actionKind / effectState):
+C0:BEFC head eventTriggerActor = Y, waits a frame, RingMenu_ScrollCamera (carry clear),
+C0:BEFC head Oam_RedrawObjectsForMenu, Menu_CallAndApply (X / Y as on entry), Oam_Clear, then scrolls back
+C0:BEFC head (RingMenu_ScrollCamera, carry set) unless mapChangeFlags has MAP_CHANGE_MODE7_SCENE.
+C0:BEFC head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
+C0:BF38 head Draws the controller mark of each HUD record (record byte 5 = low byte of its BG3 address $5Bxx; 0 =
+C0:BF38 head no record) through Hud_DrawControllerMark, actor slots 0-2; only once event flag 0 is set. Waits
+C0:BF38 head for an NMI (nmiRequest = 2) first and writes VRAM low bytes (VMAIN 0).
+C0:BF38 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
+C0:BF73 head One HUD controller mark at VRAM word A - $21 (row above, one column left): tile $21 / $22 / $23
+C0:BF73 head for controller 1 / 2 / 3 (controllerMask, else heldControllerMask of actor X), $16 for none.
+C0:BF73 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
+C0:BFA2 head Carry clear: ringPartyTopY = the smallest screen y of actor X and the live party actors without a
+C0:BFA2 head controller; when it is above $64, scrolls the view up (cameraStepY with bit 7) by up to $1C pixels
+C0:BFA2 head (ringCameraShift; two steps when $0F or more) so the party sits below the ring; else
+C0:BFA2 head ringCameraShift = 0, carry clear. Carry set: scrolls back down by ringCameraShift.
+C0:BFA2 head Entered with A 8-bit, X/Y 16-bit (traced); falls through into Camera_StepAndRedraw.
+C0:C037 head One camera step of A (cameraStepY, sign and magnitude; cameraStepX = 0): Camera_Move,
+C0:C037 head Map_UpdateScrollRequests, Oam_BeginFrame, Object_DrawAll, Oam_HideUnused, Oam_BeginFrame, then
+C0:C037 head waits for the NMI. Out: carry set.
+C0:C037 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
+C0:EB02 head Far entry of Sprite_ParseFrame.
+C0:EB06 head Actor part of the field frame (Field_RunFrame), DB = $7E: Party_UpdateCharacters,
+C0:EB06 head Party_FollowLeader, Object_UpdateAll.
+C0:EB18 head Runs Party_GatherToTrigger when eventGatherPending, then Party_UpdateCharacter for the three
+C0:EB18 head characters.
+C0:EB35 head Shared rts (Party_UpdateCharacter's early exits).
+C0:EB36 head Per-frame update of character X (skipped while hidden or inactive): weapon trails
+C0:EB36 head (WeaponTrail_UpdateAll), attackRecoveryTimer count-down with Party_UpdateAttackGauge (not while
+C0:EB36 head actionKind & $A0), palette cycles (colorCycle / colorCycle2 bit 7), then Effect_UpdateMotion
+C0:EB36 head when effectState. Otherwise, unless partyScriptControl bit 6: moveTimer counts down and at 0
+C0:EB36 head clears animId, scriptedActionPending, the speeds, +$62 and +$64; with moveTimer 0, +$62 counts
+C0:EB36 head down while +$64 bit 7 is clear.
+# --- party following and gathering
+C0:EBB6 head Attack gauge of character X and its HUD percentage (hudCharacters entry slot * 16, whose +6 is
+C0:EBB6 head set to $2817). In: A (8-bit) = the new attackRecoveryTimer. A = 0 (charged): +$63 counts up by
+C0:EBB6 head $10 per frame while the timer is held at 1 and 100% shows (at $40 Character_LoadPalette8DIfCycling);
+C0:EBB6 head when it wraps the digits are blanked, Character_SetPaletteCycle runs with carry set and a
+C0:EBB6 head controlled character queues sound $A6 (jmp Field_QueueActorSound). Otherwise, on the frame
+C0:EBB6 head where frameCounter & 3 = the slot: percent = 101 - A * 100 / (50 + (100 - agility) / 2), at most
+C0:EBB6 head 100 (Hud_ConvertPercentDigits), the two Pal_HudColours colours into the slot's background
+C0:EBB6 head palette row (bgPaletteCopy instead when dialogueRequests bit 5), and for a controlled character
+C0:EBB6 head with a timer of 2 or more and no colour cycle, Character_SetPaletteCycle with carry clear.
+C0:ECB1 head Converts the gauge quotient into the HUD percentage digits: percent = 101 - RDDIVL (the divider
+C0:ECB1 head result left by the caller), values over 100 (also from underflow) shown as 100. Out: percentOnes,
+C0:ECB1 head percentTens, percentHundreds = digits, unused leading places $0B (blank). Uses Hud_DivideBy10.
+C0:ECF1 head Starts the hardware division A / 10 and waits for it. In: A (8-bit) = dividend.
+C0:ECF1 head Out: RDDIVL = quotient, RDMPYL = remainder.
+C0:ED08 head Steps actor X's first palette cycle every 4th frame. In: A (8-bit) = colorCycle (bit 7 set).
+C0:ED08 head Bit 5: rotates colours +1..+3 of the actor's palette row (Palette_RotateColours, brl). Otherwise
+C0:ED08 head the index +3 moves between +1 and +2, bit 6 = counting down; at the top, control bit 0 turns it
+C0:ED08 head round, else it restarts at +1. Then copies 15 colours from Pal_Sprites + 30 * index to
+C0:ED08 head spritePaletteShadow at paletteOffset.
+C0:EDA8 head Rotates a range of colours in spritePaletteShadow left by one (the first colour moves to the
+C0:EDA8 head end). In: A low nibble = first colour, B low nibble = last colour, Y = row offset. Returns A 8-bit.
+C0:EDD7 head Steps actor X's second palette cycle. In: A (8-bit) = colorCycle2 (bit 7 set). colorCycle2Delay:
+C0:EDD7 head high nibble = reload (set by AnimScript command $B9), low nibble = count; no delay when the
+C0:EDD7 head high nibble is 0. Bit 5: rotates colours +1..+3 at colorSetOffset (Palette_RotateColours, brl).
+C0:EDD7 head Otherwise the same up/down stepping as Actor_StepPaletteCycle, copying 5 colours from
+C0:EDD7 head Anim_ColorSets + 10 * index to spritePaletteShadow at colorSetOffset.
+C0:EE8C head Makes the two followers walk after the leader. The leader is the trigger character while
+C0:EE8C head eventGatherPending, else (only when partyScriptControl is 0) the first character in the masks of
+C0:EE8C head controllerCharMask bytes 0-2; none: no-op. Sets leaderActor, followLeaderX/Y/Speed and the
+C0:EE8C head follow gap ($40 on each axis, 0 on the axis the leader is not moving along, none while gathering
+C0:EE8C head or with the leader's layerFlags bit 3). Each follower that is free (no controller, actionKind,
+C0:EE8C head effectState or +$67, unless partyScriptControl and eventGatherPending both have bit 7), active and
+C0:EE8C head with moveTimer 0 gets Party_ComputeFollowSpeed's speed; after 6 blocked frames (controllerMask+1)
+C0:EE8C head it steers instead (Actor_SteerAroundObstacle). The gap doubles for the second follower.
+# --- weapon pieces, animation, sprite frames
+C0:F025 head Gathers the party on the trigger character (eventTriggerActor) before an event runs: clears
+C0:F025 head +$67 of the three characters, and for each other character that is uncontrolled (or always when
+C0:F025 head partyScriptControl bit 7) calls a Gather_Require* check, which returns straight to
+C0:F025 head Party_UpdateCharacters (pops this routine's return) while that character is not yet on the
+C0:F025 head trigger character's spot. Once all are there: clears eventGatherPending, copies the trigger
+C0:F025 head character's facing, layerFlags and +$8E to all three and, outside a map change, zeroes their
+C0:F025 head speeds. A 8-bit.
+C0:F0BE head Gather check: if character 0 is active, tests it against character 1's spot
+C0:F0BE head (Gather_ComparePosSlots0And1, bpl into the next routine); absent: plain rts.
+C0:F0C6 head Gather check: if character 1 is active, tests whether characters 0 and 1 stand on the same spot.
+C0:F0CD head Compares characters 0 and 1: when xPos or yPos differ (low bytes only, A is 8-bit) it pulls two
+C0:F0CD head bytes (the return into Party_GatherToTrigger), so the rts goes to that routine's caller.
+C0:F0DF head Shared rts of the slot 0/1 gather checks.
+C0:F0E0 head Gather check: if character 0 is active, tests it against character 2's spot
+C0:F0E0 head (Gather_ComparePosSlots0And2, bpl into the next routine).
+C0:F0E8 head Gather check: if character 2 is active, tests whether characters 0 and 2 stand on the same spot.
+C0:F0EF head Compares characters 0 and 2 (low bytes of xPos, yPos): when they differ, pops the return into
+C0:F0EF head Party_GatherToTrigger, as Gather_ComparePosSlots0And1.
+C0:F101 head Shared rts of the slot 0/2 gather checks.
+C0:F102 head Gather check: if character 1 is active, tests it against character 2's spot
+C0:F102 head (Gather_ComparePosSlots1And2, bpl into the next routine).
+C0:F10A head Gather check: if character 2 is active, tests whether characters 1 and 2 stand on the same spot.
+C0:F111 head Compares characters 1 and 2 (low bytes of xPos, yPos): when they differ, pops the return into
+C0:F111 head Party_GatherToTrigger, as Gather_ComparePosSlots0And1.
+C0:F123 head Shared rts of the slot 1/2 gather checks.
+C0:F124 head Follow speed of one follower toward the leader's current position (followLeaderX/Y), per axis:
+C0:F124 head d = leader - follower, taken the short way round the layer; no step while 2|d| <= the follow gap;
+C0:F124 head else speed = |d| - gap / 2 when that is 1-3, otherwise the leader's speed on that axis (at least
+C0:F124 head 3), with the sign toward the leader. In: followerX/Y, followLeaderX/Y/Speed, followGapX/Y.
+C0:F124 head Out: followSpeed (x byte, y byte, sign-magnitude), carry set. Returns A/X 8-bit.
+C1:CD4E head Per-frame contact pass between the characters and the objects/map. Sets contactHalfWidth/Height
+C1:CD4E head to half of layer1PixelWidth/Height and clears contactEvent; returns at once during a map change
+C1:CD4E head (mapChangeState bit 7 or 6) or a party script (partyScriptControl bit 7); objectSetupMode bit 7
+C1:CD4E head hands over to Setup_UpdateContactsFar; eventFlags+1 bit 0 set also returns. Otherwise runs
+C1:CD4E head Party_CheckCharacterContacts for X = 0, $200, $400 (contactCharacterBit starts at $11). If
+C1:CD4E head eventState is 0 and a contact was recorded: eventTriggerActor = contactActor, eventOtherActor =
+C1:CD4E head contactObject; for an object event (contactEvent < $8000) the object turns to face the character
+C1:CD4E head and its x/y and z speeds are cleared; then Event_TriggerFar(contactEvent & $0FFF).
+C1:CD4E head In: nothing (sets its own widths). Called with jsl (Field_MoveActors); RTL.
+C1:CDCD head Contact tests for character X. Skips a slot with slotState 0 or negative, displayFlags bit 7 or
+C1:CDCD head status+1 bit 7. Normal map (mapEntityMode bit 7 clear): only a controlled character, tested with
+C1:CDCD head Party_TestObjectContactNear against every active object in slots 3-11 on the same layer. Battle
+C1:CDCD head map (bit 7 set): Party_StrikeMapTile when pendingRowFlags is 0 and the weapon box is nonzero,
+C1:CDCD head then Party_TestObjectContact against objects 3-5 on the same layer (contactObjectBit = $11 shifted
+C1:CDCD head per object). Ends by shifting contactCharacterBit left one. In: X = character slot offset; RTS.
+C1:CE59 head Sets contactRange = 10 and branches to Party_TestObjectContactInRange (fixed range, normal map).
+C1:CE59 head In: X = character, Y = object.
+C1:CE62 head Contact test between character X and object Y: contactRange = (object shadowSize & 3) * 4 + 10,
+C1:CE62 head then continues in Party_TestObjectContactInRange.
+C1:CE72 head Measures the wrapped x/y distance (contactDistX/Y, side bits contactObjectSideX/Y) and the gaps
+C1:CE72 head beyond the range (contactGapX = dx - contactRange, contactGapY = dy - 8, 0 when inside, capped at $80);
+C1:CE72 head stores the side bits and gapX in the object at actors+80/82 (character 0), +83/85 (1), +86/88 (2).
+C1:CE72 head A gap of $80 (or $18+ after the tests) clears the character's two bits in the object's actors+78.
+C1:CE72 head Battle map: Combat_TestWeaponBoxes. Within $18: contact kind = object actors+63 bits 4-6:
+C1:CE72 head $10 records the object event once when a controlled character comes near (Party_LatchContactBit,
+C1:CE72 head low bit); touching (gaps < 8, aligned on the facing axis within 3) $20 records it once (high bit),
+C1:CE72 head $30 when the two face each other and Party_TestFacingContact latches. A recorded event (contactEvent
+C1:CE72 head = actors+62 & $0FFF, contactObject = Y, contactActor = X, only when none yet) returns; otherwise a
+C1:CE72 head solid object (typeRecord+4 bit 7, both heights < $18) blocks the movement towards it in
+C1:CE72 head moveOverride, or is pushed when actors+63 bit 7 allows it (not eventOtherActor, effectState bit 7
+C1:CE72 head clear): both get the push direction in actors+58/59 and the object stores X in actors+91.
+C1:CE72 head In: X = character, Y = object, contactRange; exits with A 8- or 16-bit; RTS.
+C1:D107 head Tests whether character X faces object Y (facing against the signs in contactObjectSideX/Y).
+C1:D107 head Not facing: A = 1 (Z clear), RTS. Facing: sets carry and falls into Party_LatchContactBit
+C1:D107 head (latches the high bit of the pair, bits 3-5).
+C1:D12C head Latches character X's contact bit in object Y's actors+78: bit = X >> 8 (0, 2, 4; 0 becomes 1),
+C1:D12C head shifted left 3 when carry is set; also left in contactBitMask. phx / pla / pla only reads X's high
+C1:D12C head byte (stack balanced). Out: A = 0, Z set when the bit was newly set; A nonzero, Z clear when it was
+C1:D12C head already set. A 8-bit; RTS.
+C1:D14A head Battle-map weapon tests between character X and object Y (Collision_TestBoxOverlap, carry clear =
+C1:D14A head overlap), each at most once per strike via actors+90 (struckMask). Character's weapon box against
+C1:D14A head the object's weapon box: sound $80 (clash); against its hurt box: object pendingHits |= 1/2/4 for
+C1:D14A head character 0/1/2; against its guard box: sound $81. Then the object's weapon box against the
+C1:D14A head character's hurt box (character pendingHits |= 1/2/4 for object slot 3/4/5) and guard box (sound
+C1:D14A head $81), with contactObjectSideX/Y inverted meanwhile. Masks: contactObjectBit / contactCharacterBit,
+C1:D14A head low nibble for hits, high nibble for clash/guard. In: X = character, Y = object; RTS.
+C1:D285 head Queues sound A unless one is already queued (queuedSound bit 7); when queued, tail-jumps (brl) to
+C1:D285 head Actor_ScreenXToPan for actor X. In: A 8-bit = sound id, X = actor; RTS.
+C1:D28F head Far: Field_QueueActorSoundIfIdle. In: A = sound id, X = actor; RTL.
+C1:D293 head Strikes the map cell at one corner of character X's weapon box (actors+192 x/y offset bytes, +-8):
+C1:D293 head the corner follows fieldFramePhase & $0F (0: -8,-8; 1: +8,-8; 2: -8,+8; 3: no test, returns;
+C1:D293 head 4+: +8,+8). Layer from layerFlags bit 7 (map 7F:0000 / 7F:4000, tile data 7F:B800 / 7F:BC00,
+C1:D293 head pendingRowFlags = 1 / $80). Tile data byte 2 high nibble $C: breakable when its low nibble matches
+C1:D293 head the character's actors+104 (0-7 exact, 8: 1-2, 9: 3-4, A: 5+, B: 0-2); the cell becomes tile data
+C1:D293 head byte 3, pendingRowOffset = row y minus the layer's camera y, and sound $D8 + low nibble unless the
+C1:D293 head new tile is $C1. High nibble $F on a controlled character with no event yet: contactEvent = $8000 |
+C1:D293 head byte 3 << 4 | low nibble, contactActor = X, contactObject = 0. No break: pendingRowFlags = 0.
+C1:D293 head In: X = character; RTS.
+C1:DC8F head Sets up the party when a map is entered (Map_Load): loads the speed table, fills tileStreamList with
+C1:DC8F head $CB00, clears weaponTrails, gives the three characters their stream pointers, frame/effect tile words
+C1:DC8F head (eor spritePaletteShift) and palette rows, runs Party_InitCharacter on each, sets their controllerMask,
+C1:DC8F head reads the ground under them, starts the walk-in and the AI of uncontrolled characters; with lastDoor = 0
+C1:DC8F head all three get displayFlags = $80. DB = $7E inside. RTL.
+C1:DD66 head Starts the party's entrance movement. With mapChangeFlags bit 0/1: hideTimer = $28 / $A8 for all three and
+C1:DD66 head the two characters other than eventTriggerActor walk left (xSpeed $82, moveTimer 8 and $12). Otherwise, with
+C1:DD66 head doorWalkMode set: mapChangeState = $20 and, for doorWalkMode 5+, Party_SetEntryWalkSpeeds; else a walk-in
+C1:DD66 head from the side given by doorMode bits 5-6 (when doorMode bit 7) or by the leader's facing (tail-jumps to
+C1:DD66 head Party_EnterFrom*). doorWalkMode 0: nothing. RTS.
+C1:DE00 head Starts the AI of every character no controller drives (Actor_StartAiIfUncontrolled on slots 0 and 1, then
+C1:DE00 head falls through into it with X = slot 2).
+C1:DE11 head Starts the actor's AI (Ai_StartFar with A = typeId) if the slot is in use (slotState non-zero and
+C1:DE11 head positive) and controllerMask is 0. In: X = actor. RTS.
+C1:DE27 head Walk-in modes 5 and up (from Party_StartEntryWalk; A = mode): sets the same xSpeed/ySpeed pair for
+C1:DE27 head all three characters ($0B up, $0C down, $0D left-down, $0E right-up, $0F right-down, any other
+C1:DE27 head left-up) and moveTimer = $0C. It does not go through Party_EnterFrom*.
+C1:DE69 head Entry from the top edge: puts the three characters at the top of the view (cameraY1, or cameraY2 when
+C1:DE69 head eventTriggerActor's layerFlags bit 7), walking down (speed word $0200); x unchanged. Branches into
+C1:DE69 head Party_SetEntryVelocity.
+C1:DE87 head Entry from the bottom edge: puts the three characters at the view top + $E0 (wrapped at
+C1:DE87 head layer1PixelHeight), walking up (speed word $8200). Branches into Party_SetEntryVelocity.
+C1:DEAF head Entry from the left edge: puts the three characters at the left of the view (cameraX1 / cameraX2 by
+C1:DEAF head eventTriggerActor's layer), walking right (speed word $0002). Branches into Party_SetEntryVelocity.
+C1:DECD head Entry from the right edge: puts the three characters at the view left + $100 (wrapped at
+C1:DECD head layer1PixelWidth), walking left (speed word $0082); falls through into Party_SetEntryVelocity.
+C1:DEF3 head Common tail of Party_EnterFrom*: In: A (16-bit) = speed word (low = xSpeed, high = ySpeed). Stores it
+C1:DEF3 head for all three characters and sets their moveTimer = $24. RTS.
+C1:DF0A head Finds the controller that drives character A.
+C1:DF0A head In: A (8-bit) = character bit. Out: A = bit of the controller whose controllerCharMask byte has
+C1:DF0A head it (1 / 2 / 4), 0 if none.
+C1:DF22 head Far entry of Actor_ReadGroundTile.
+C1:DF26 head Reads the ground tile under each of the three characters (Actor_ReadGroundTile on slots 0 and 1, then
+C1:DF26 head falls through into it with X = slot 2).
+C1:DF37 head Reads the map tile under the actor: tile number from the layer tilemap at 7F:0000 (7F:4000 when
+C1:DF37 head layerFlags bit 7) at (xPos / 16, yPos / 16) in a 128-tile-wide map, then its 4-byte attribute entry
+C1:DF37 head at 7F:B800 (7F:BC00): ORs attribute bits 0-1 into layerFlags, stores attribute byte 1 & 7 in
+C1:DF37 head Actor +$8E and the tile number in groundTile. In: X = actor. Y clobbered. RTS.
+C1:DF96 head Gives the three characters their palette rows (paletteOffset $22 / $42 / $62) and colour set offsets
+C1:DF96 head (colorSetOffset 2 / $0C / $16), each with bit 7 flipped when spritePaletteShift is non-zero. RTS.
+C1:DFCF head Far entry of Object_LoadTypeRecord.
+C1:DFD3 head Copies the 16-byte type record of typeId from Ai_TypeTable into typeRecord and derives
+C1:DFD3 head attackAnimTable (record word at +7), tileBase (record word 0 & $3FF, * $40) and tileBank ($D5 +
+C1:DFD3 head bits 2-4 of record byte 1). In: X = actor. Y preserved; returns with 8-bit A. RTS.
+C1:E01E head Far entry of Actor_LoadPalette.
+# --- HUD
+C1:E022 head Loads the actor's sprite palette (15 colours of Pal_Sprites + id * 30) into its palette row of both
+C1:E022 head spritePaletteShadow and spritePaletteCopy. The id is typeId (and colorCycle is cleared); for a
+C1:E022 head character (slots 0-2) with status+1 bit 5 set it is $E7 + slot instead. In: X = actor.
+C1:E022 head X and Y preserved; returns with 16-bit A. RTS.
+C1:E06F head Sets up one character for the new map: palette (Actor_LoadPalette), type record, Actor_ClearMotionState,
+C1:E06F head clears +$2F and attackLevel, facing from doorMode bits 5-6 (when doorMode bit 7; 3 = $82),
+C1:E06F head framePieceCount = 1, frameBank = $D2, layerFlags bit 7 from doorOnLayer2 (cameraSaveState+10 when
+C1:E06F head mapChangeFlags bit 7), and places it at the view's left + $80, top + $72 (wrapped). In: X = actor. RTS.
+C2:AFD0 head Actor_ClearBarrelStatus for characters 0-2 (far body of Party_ClearBarrelStatus, which sets DB = $7E). RTL.
+C2:AFE3 head Ends the Barrel status of an active character: when status+1 bit 2 (STATUS_BARREL) is set and none of
+C2:AFE3 head $C1, clears it; then, with effectState = 0, cancels actionKind and animId (unless actionKind is 0 or
+C2:AFE3 head $20), sets animKey = $FF and reloads the weapon graphics (Actor_LoadWeaponGraphicsFar).
+C2:AFE3 head In: X = actor (16-bit). Leaves 8-bit A. RTS.
+C2:B01E head Ends an attack charge (Ai_RunAndApplyAction action 7, Actor_ApplyRefreshFlags): clears Actor +$85
+C2:B01E head (the AI hold-charge flag), chargeGauge and attackLevel; for a character with attackRecoveryTimer = 0
+C2:B01E head also resets its hudCharacters entry (+0..+4 = 0, +6 = $2817). In: X = actor, 8-bit A,
+C2:B01E head 16-bit X. Y preserved. RTL.
+C2:B053 head Stops the party if all are idle. Out: carry set when any character is busy (effectState
+C2:B053 head nonzero); otherwise zeroes their speeds and +$1D. RTL.
+C2:B59D head Tests whether a controller can take character A (actor offset high byte: 0, 2, 4): present and not
+C2:B59D head switched off (slotState), no status of status+1 & $C1 or status & $60, no controllerMask or
+C2:B59D head heldControllerMask. Out: carry clear = yes. X (8-bit) preserved. RTL.
+C2:B5C4 head Shared ends of the controller tests: carry set (refused), then restores X and returns (RTL).
+C2:B5C9 head Tests whether a controller may keep character A (actor offset high byte): present and not switched off,
+C2:B5C9 head no controllerMask or heldControllerMask, status+1 bit 7 clear. Out: carry clear = yes. X preserved. RTL.
+C2:B5E7 head Resets the PPU / CPU I/O at start-up: forced blank, NMITIMEN = 0, OBSEL / OAM address 0, BGMODE ..
+C2:B5E7 head BG34NBA and all scroll registers 0, VMAIN $80 with VRAM address $8080, CGADD 0, window registers and
+C2:B5E7 head $4202-$420D (multiply / divide, DMA / HDMA enable, timers, MEMSEL) 0, CGADSUB / SETINI / M7B / M7C / M7X 0,
+C2:B5E7 head M7A / M7D = $0001, CGWSEL = $30, COLDATA = $E0, WRIO = $FF. Leaves 8-bit A/X/Y. RTL.
+C2:B665 head Dash button: for each controller (0-2) driving a character (controllerCharMask non-zero, bit 7 clear),
+C2:B665 head Party_TryStartDash with X = that actor, dashNewButtons = its controllerNewButtons and dashHeldButtons =
+C2:B665 head its joypadHeld word, both written back afterwards (the dash may use them up). DB = $7E while it runs.
+C2:B665 head Leaves 8-bit A, 16-bit X/Y. RTL.
+C2:B6CD head Dash for one controller's character (Party_HandleDashInput). In: X = actor (16-bit), dashNewButtons,
+C2:B6CD head dashHeldButtons. Status & $C160 or effectState: all new buttons but bits 1 and 6 and all held buttons
+C2:B6CD head cleared. attackRecoveryTimer, actionKind or moveTimer non-zero: Actor +$63 low nibble cleared and bit 7
+C2:B6CD head of the new and held buttons cleared. Otherwise, when new-button bit 7 was set (taken) and chargeGauge
+C2:B6CD head = 0: Actor +$63 bit 0, animId = 2, and each non-zero speed byte becomes 3 with its sign; standing
+C2:B6CD head still, xSpeed / ySpeed from facing (0: y -3, 1: y +3, 2: x +3, 3: x -3). 8-bit A. RTS.

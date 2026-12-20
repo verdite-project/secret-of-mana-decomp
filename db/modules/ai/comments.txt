@@ -1,0 +1,746 @@
+C1:0100 head Restarts the script of the actor's type (Ai_Restart with typeId) and clears
+C1:0100 head aiAction. Opcode end (7D-9C, A2, A3, C2, C3, D9, DD, DE, F8); also used on call
+C1:0100 head stack overflow/underflow and by Ai_Run after 256 steps. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:0100 head Returns A = 0 (the script yields until the next frame).
+C1:0111 head Adds A (8-bit, instruction length) to aiScriptPos. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:0111 head Returns A = 0 (the script yields until the next frame).
+C1:0121 head aiScriptPos += 1. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:0121 head Returns A = $FFFF (continue with the next instruction this frame).
+C1:012B head aiScriptPos += 2. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:012B head Returns A = $FFFF (continue with the next instruction this frame).
+C1:013B head aiScriptPos += 3. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:013B head Returns A = $FFFF (continue with the next instruction this frame). Not referenced.
+C1:014B head aiScriptPos += 4. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:014B head Returns A = $FFFF (continue with the next instruction this frame).
+C1:015B head Returns A = counter c0 (aiCounters bits 0-3). In: Y = actor. Saves P and D.
+C1:0169 head Returns A = counter c1 (aiCounters bits 4-7). In: Y = actor. Saves P and D.
+C1:0179 head Returns A = counter c2 (aiCounters+1 bits 0-3). In: Y = actor. Saves P and D.
+C1:0187 head Returns A = counter c3 (aiCounters+1 bits 4-7). In: Y = actor. Saves P and D.
+C1:0197 head Sets counter c0 to A & 15; A is preserved. In: Y = actor. Saves P and D.
+C1:01AE head Sets counter c1 to A & 15 (shifted into bits 4-7). In: Y = actor. Out: A = the value << 4 (not
+C1:01AE head preserved). Saves P and D.
+C1:01C7 head Sets counter c2 to A & 15; A is preserved. In: Y = actor. Saves P and D.
+C1:01DE head Sets counter c3 to A & 15 (shifted into bits 4-7). In: Y = actor. Out: A = the value << 4 (not
+C1:01DE head preserved). Saves P and D.
+C1:01F7 head Sets aiScriptPos past the branch operand at Ai_Scripts + X (1 byte when
+C1:01F7 head bit 7 of its first byte is set, else 2). In: X = script address of the
+C1:01F7 head operand, Y = actor. Returns A = $FFFF (continue with the next instruction this frame).
+C1:0213 head Ai_SkipBranchOperand for the branch operand at aiScriptPos + 1 (the instruction has 1 byte(s)
+C1:0213 head before it). In: Y = actor. Returns A = $FFFF (continue with the next instruction this frame).
+C1:021B head Ai_SkipBranchOperand for the branch operand at aiScriptPos + 2 (the instruction has 2 byte(s)
+C1:021B head before it). In: Y = actor. Returns A = $FFFF (continue with the next instruction this frame).
+C1:0224 head Ai_SkipBranchOperand for the branch operand at aiScriptPos + 3 (the instruction has 3 byte(s)
+C1:0224 head before it). In: Y = actor. Returns A = $FFFF (continue with the next instruction this frame). Not referenced.
+C1:022E head Ai_SkipBranchOperand for the branch operand at aiScriptPos + 4 (the instruction has 4 byte(s)
+C1:022E head before it). In: Y = actor. Returns A = $FFFF (continue with the next instruction this frame).
+C1:0239 head Ai_SkipBranchOperand for the branch operand at aiScriptPos + 5 (the instruction has 5 byte(s)
+C1:0239 head before it). In: Y = actor. Returns A = $FFFF (continue with the next instruction this frame).
+C1:0245 head Decodes the branch operand at Ai_Scripts + X and sets aiScriptPos to the byte
+C1:0245 head after the operand plus the displacement: 1xxxxxxx = +0..127, 11xxxxxx = -64..-1,
+C1:0245 head 0sxxxxxx yyyyyyyy = 15-bit signed. Frame: stack local $01 = operand end.
+C1:0245 head In: X = script address of the operand, Y = actor. Returns A = $FFFF (continue with the next instruction this frame).
+C1:0285 head Ai_TakeBranch for the branch operand at aiScriptPos + 1. In: Y = actor. Returns A = $FFFF (continue with the next instruction this frame).
+C1:0285 head Also the handler of opcode 01 goto L.
+C1:028D head Ai_TakeBranch for the branch operand at aiScriptPos + 2. In: Y = actor. Returns A = $FFFF (continue with the next instruction this frame).
+C1:0296 head Ai_TakeBranch for the branch operand at aiScriptPos + 3. In: Y = actor. Returns A = $FFFF (continue with the next instruction this frame).
+C1:0296 head Not referenced.
+C1:02A0 head Ai_TakeBranch for the branch operand at aiScriptPos + 4. In: Y = actor. Returns A = $FFFF (continue with the next instruction this frame).
+C1:02AB head Ai_TakeBranch for the branch operand at aiScriptPos + 5. In: Y = actor. Returns A = $FFFF (continue with the next instruction this frame).
+C1:02B7 head Opcode FF call L: pushes aiScriptPos + 3 on aiCallStack and continues at the big-endian script
+C1:02B7 head address in the operand. When aiCallDepth would reach 16 (a call made at depth 15) the script is
+C1:02B7 head restarted instead (Ai_OpEnd). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:02B7 head Returns A = $FF (continue) or 0 after a restart.
+C1:02F8 head Opcode 00 return: pops aiScriptPos from aiCallStack. On underflow the script is
+C1:02F8 head restarted (Ai_OpEnd). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:02F8 head Returns A = $FF (continue) or 0 after a restart.
+C1:032E head Returns A (16-bit) = screenY - height of the record in Y: the y the AI measures
+C1:032E head distances and directions with. Saves P and D.
+C1:0343 head Returns A (16-bit) = screenY - height of the record in X. Saves P and D.
+C1:0358 head Returns A = distance class between the records in X and Y from the squared distance (x = screenX,
+C1:0358 head y = screenY - height), computed with the multiplier: AI_DIST_WITHIN_16 / 32 / 48 / 64 / 96 or
+C1:0358 head AI_DIST_FAR. An axis difference of 256 or more gives AI_DIST_WITHIN_64, and dx^2 + dy^2 is summed in
+C1:0358 head 16 bits, so a sum of 65536 or more wraps to a nearer class (original quirks). Stack frame of 4 bytes:
+C1:0358 head $01 = |dx|, then |dy|; $03 = dx squared. Saves P and D; returns the class in the low byte (high byte 0).
+C1:0404 head Classifies the position of the record in X relative to the record in Y. Direction bits
+C1:0404 head AI_DIR_RIGHT/LEFT/DOWN/UP. Returns A (16-bit): high byte bits 0-3 = main-axis direction (the larger
+C1:0404 head of |dx|, |dy|; horizontal on a tie), bits 4-7 = offset along the other axis rounded down to 16; low
+C1:0404 head byte bits 0-3 = direction including the minor axis when 0.75 * (major - minor) < minor, bits 4-7 =
+C1:0404 head the direction bits of both axes. An axis difference of 256 or more is replaced by 256 - its low byte
+C1:0404 head with that axis's direction flipped. Stack frame of 14 bytes ($0B = sign bits). Saves P and D.
+C1:04D3 head Returns X = record of the character driven by controller A (0-2): the
+C1:04D3 head highest set bit of controllerCharMask[A] & 7 (Ai_HighestSetBit) selects
+C1:04D3 head actor 0-2; X = 0 when the controller drives none. Y is preserved.
+C1:0502 head Returns A = direction bit for the facing of the record in Y: facing 0 ->
+C1:0502 head AI_DIR_UP, 1 -> AI_DIR_DOWN, 2 -> AI_DIR_RIGHT, anything else -> AI_DIR_LEFT.
+C1:0526 head Tests the record in X: byte 0 = 1 (active), screenX < 256 and screenY - height < 224.
+C1:0526 head Out: Z set (A = 0) when all hold; Z clear otherwise (A = $FF, or byte 0 itself when it is not 1).
+C1:0526 head X and Y preserved. Enter with A 8-bit; returns A 8-bit.
+C1:054A head Like Ai_IsActiveOnScreen for the record in X, and also X is not the running record (Y) and status
+C1:054A head has none of dead, barrel, petrified, frozen. Out: Z set (A = 0) when valid; Z clear otherwise
+C1:054A head (A = $FF, or byte 0 itself when it is not 1). Enter with A 8-bit.
+C1:057E head Unreferenced. Carry clear if record X is active on screen (Ai_IsActiveOnScreen) and its typeId is below
+C1:057E head AI_TYPE_FIRST_CHARACTER (a monster); carry set otherwise. Unlike Ai_IsValidMonster it skips the Ai_IsValidOther tests.
+C1:058B head Ai_IsValidOther and typeId < AI_TYPE_FIRST_CHARACTER for the record in X.
+C1:058B head Returns carry clear when it is a valid monster, set otherwise.
+C1:0598 head Ai_IsValidOther and typeId >= $83 (types above the three characters) for
+C1:0598 head the record in X. Returns carry set when valid, clear otherwise.
+C1:05A5 head X = record of the slot in aiTargetA, then Ai_IsActiveOnScreen on it. Out: Z set (A = 0) when the
+C1:05A5 head target is valid; Z clear when aiTargetA is $FF (A = $FF, X unchanged) or the target is inactive or
+C1:05A5 head off screen. In: Y = running record, A 8-bit.
+C1:05BA head X = record of the slot in aiTargetB; otherwise as Ai_GetTargetA.
+C1:05CF head Returns A = slot number ((X - actors) / $200) of the record in X. Leaves A 8-bit.
+C1:05DA head Opcode 1A inc c0: counter c0 + 1 (wraps in 4 bits). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:05E4 head Opcode 1B inc c1: counter c1 + 1 (wraps in 4 bits). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:05EE head Opcode 1C inc c2: counter c2 + 1 (wraps in 4 bits). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:05F8 head Opcode 1D inc c3: counter c3 + 1 (wraps in 4 bits). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0602 head Opcode 1E dec c0: counter c0 - 1 (wraps in 4 bits). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:060C head Opcode 1F dec c1: counter c1 - 1 (wraps in 4 bits). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0616 head Opcode 20 dec c2: counter c2 - 1 (wraps in 4 bits). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0620 head Opcode 21 dec c3: counter c3 - 1 (wraps in 4 bits). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:062A head Opcode 22 mov c1, c0: counter c1 = c0. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0633 head Opcode 23 mov c2, c0: counter c2 = c0. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:063C head Opcode 24 mov c3, c0: counter c3 = c0. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0645 head Opcode 02 jnz c0, L: branches when counter c0 is not 0. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0655 head Opcode 03 jnz c1, L: branches when counter c1 is not 0. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0665 head Opcode 04 jnz c2, L: branches when counter c2 is not 0. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0675 head Opcode 05 jnz c3, L: branches when counter c3 is not 0. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0685 head Opcode 06 jz c0, L: branches when counter c0 is 0. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0695 head Opcode 07 jz c1, L: branches when counter c1 is 0. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:06A5 head Opcode 08 jz c2, L: branches when counter c2 is 0. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:06B5 head Opcode 09 jz c3, L: branches when counter c3 is 0. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:06C5 head Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose Ai_GetDirection main axis vertical with an offset under 16 pixels
+C1:06C5 head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:06FD head jnfind party, L: branches when no party has Ai_GetDirection main axis vertical with an offset under 16 pixels (Ai_FindPartyInColumn).
+C1:06FD head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:070D head Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose Ai_GetDirection main axis horizontal with an offset under 16 pixels
+C1:070D head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0745 head jnfind party, L: branches when no party has Ai_GetDirection main axis horizontal with an offset under 16 pixels (Ai_FindPartyInRow).
+C1:0745 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0755 head Meant to return the slot of the first monster (slots 3-5, Ai_IsValidMonster) whose Ai_GetDirection main
+C1:0755 head axis is vertical with an offset under 16 pixels relative to the actor, A = $FF when none. Original slip:
+C1:0755 head the loop starts at actors + 6 (not slot 3) and steps by $200, so it tests the addresses actors+6,
+C1:0755 head +$206, +$406 as records (byte 6 of slots 0-2 as the active byte) and a match would give slot 0-2.
+C1:0755 head In: Y = actor. Frame: $01 = loop count.
+C1:078D head jnfind monster, L: branches when no monster has Ai_GetDirection main axis vertical with an offset under 16 pixels (Ai_FindMonsterInColumn).
+C1:078D head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:079D head Meant to return the slot of the first monster (slots 3-5, Ai_IsValidMonster) whose Ai_GetDirection main
+C1:079D head axis is horizontal with an offset under 16 pixels relative to the actor, A = $FF when none. Original slip:
+C1:079D head the loop starts at actors + 6 (not slot 3) and steps by $200, so it tests the addresses actors+6,
+C1:079D head +$206, +$406 as records (byte 6 of slots 0-2 as the active byte) and a match would give slot 0-2.
+C1:079D head In: Y = actor. Frame: $01 = loop count.
+C1:07D5 head jnfind monster, L: branches when no monster has Ai_GetDirection main axis horizontal with an offset under 16 pixels (Ai_FindMonsterInRow).
+C1:07D5 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:07E5 head Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose Ai_GetDirection main axis vertical with an offset under 16 pixels
+C1:07E5 head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:081D head jnfind special, L: branches when no special has Ai_GetDirection main axis vertical with an offset under 16 pixels (Ai_FindSpecialInColumn).
+C1:081D head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:082D head Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose Ai_GetDirection main axis horizontal with an offset under 16 pixels
+C1:082D head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0865 head jnfind special, L: branches when no special has Ai_GetDirection main axis horizontal with an offset under 16 pixels (Ai_FindSpecialInRow).
+C1:0865 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0875 head Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose distance class AI_DIST_WITHIN_16
+C1:0875 head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:08AC head jnfind party, L: branches when no party has distance class AI_DIST_WITHIN_16 (Ai_FindPartyDist1).
+C1:08AC head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:08BC head Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose distance class AI_DIST_WITHIN_32
+C1:08BC head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:08F3 head jnfind party, L: branches when no party has distance class AI_DIST_WITHIN_32 (Ai_FindPartyDist2).
+C1:08F3 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0903 head Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose distance class AI_DIST_WITHIN_48
+C1:0903 head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:093A head jnfind party, L: branches when no party has distance class AI_DIST_WITHIN_48 (Ai_FindPartyDist4).
+C1:093A head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:094A head Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose distance class AI_DIST_WITHIN_64
+C1:094A head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0981 head jnfind party, L: branches when no party has distance class AI_DIST_WITHIN_64 (Ai_FindPartyDist8).
+C1:0981 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0991 head Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose distance class AI_DIST_WITHIN_96 or AI_DIST_FAR
+C1:0991 head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:09C8 head Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose distance class AI_DIST_WITHIN_32 or nearer
+C1:09C8 head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0A01 head jnfind party, L: branches when no party has distance class AI_DIST_WITHIN_32 or nearer (Ai_FindPartyDistLe2).
+C1:0A01 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0A11 head Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose distance class AI_DIST_WITHIN_48 or nearer
+C1:0A11 head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0A4A head jnfind party, L: branches when no party has distance class AI_DIST_WITHIN_48 or nearer (Ai_FindPartyDistLe4).
+C1:0A4A head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0A5A head Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose distance class AI_DIST_WITHIN_64 or nearer
+C1:0A5A head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0A93 head jnfind party, L: branches when no party has distance class AI_DIST_WITHIN_64 or nearer (Ai_FindPartyDistLe8).
+C1:0A93 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0AA3 head Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose distance class AI_DIST_FAR (any) or nearer
+C1:0AA3 head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0ADC head jnfind party, L: branches when no party has distance class AI_DIST_FAR (any) or nearer (Ai_FindPartyDistLe30).
+C1:0ADC head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0AEC head Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose distance class AI_DIST_WITHIN_16
+C1:0AEC head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0B23 head jnfind monster, L: branches when no monster has distance class AI_DIST_WITHIN_16 (Ai_FindMonsterDist1).
+C1:0B23 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0B33 head Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose distance class AI_DIST_WITHIN_32
+C1:0B33 head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0B6A head jnfind monster, L: branches when no monster has distance class AI_DIST_WITHIN_32 (Ai_FindMonsterDist2).
+C1:0B6A head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0B7A head Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose distance class AI_DIST_WITHIN_48
+C1:0B7A head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0BB1 head jnfind monster, L: branches when no monster has distance class AI_DIST_WITHIN_48 (Ai_FindMonsterDist4).
+C1:0BB1 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0BC1 head Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose distance class AI_DIST_WITHIN_64
+C1:0BC1 head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0BF8 head jnfind monster, L: branches when no monster has distance class AI_DIST_WITHIN_64 (Ai_FindMonsterDist8).
+C1:0BF8 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0C08 head Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose distance class AI_DIST_WITHIN_32 or nearer
+C1:0C08 head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0C41 head jnfind monster, L: branches when no monster has distance class AI_DIST_WITHIN_32 or nearer (Ai_FindMonsterDistLe2).
+C1:0C41 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0C51 head Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose distance class AI_DIST_WITHIN_48 or nearer
+C1:0C51 head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0C8A head jnfind monster, L: branches when no monster has distance class AI_DIST_WITHIN_48 or nearer (Ai_FindMonsterDistLe4).
+C1:0C8A head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0C9A head Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose distance class AI_DIST_WITHIN_64 or nearer
+C1:0C9A head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0CD3 head jnfind monster, L: branches when no monster has distance class AI_DIST_WITHIN_64 or nearer (Ai_FindMonsterDistLe8).
+C1:0CD3 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0CE3 head Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose distance class nearer than AI_DIST_FAR
+C1:0CE3 head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0D20 head Opcode D6 jnfind_seta monster, d<20, L: branches when no monster has distance class nearer than AI_DIST_FAR;
+C1:0D20 head otherwise aiTargetA = the slot found (Ai_FindMonsterDistLt20). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0D33 head Returns A = number of records in slots 3-5 that pass Ai_IsActiveOnScreen.
+C1:0D33 head Stack frame: $01 = loop count, $02 = result.
+C1:0D63 head Opcode F5 jmonsters_gt $n, L: branches when more than n monsters (slots 3-5)
+C1:0D63 head are active and on screen (Ai_CountActiveMonsters). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:0D63 head Returns A = $FFFF (continue with the next instruction this frame).
+C1:0D7A head Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose distance class AI_DIST_WITHIN_16
+C1:0D7A head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0DB1 head jnfind special, L: branches when no special has distance class AI_DIST_WITHIN_16 (Ai_FindSpecialDist1).
+C1:0DB1 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0DC1 head Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose distance class AI_DIST_WITHIN_32
+C1:0DC1 head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0DF8 head jnfind special, L: branches when no special has distance class AI_DIST_WITHIN_32 (Ai_FindSpecialDist2).
+C1:0DF8 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0E08 head Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose distance class AI_DIST_WITHIN_48
+C1:0E08 head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0E3F head jnfind special, L: branches when no special has distance class AI_DIST_WITHIN_48 (Ai_FindSpecialDist4).
+C1:0E3F head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0E4F head Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose distance class AI_DIST_WITHIN_64
+C1:0E4F head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0E86 head jnfind special, L: branches when no special has distance class AI_DIST_WITHIN_64 (Ai_FindSpecialDist8).
+C1:0E86 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0E96 head Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose distance class AI_DIST_WITHIN_32 or nearer
+C1:0E96 head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0ECF head jnfind special, L: branches when no special has distance class AI_DIST_WITHIN_32 or nearer (Ai_FindSpecialDistLe2).
+C1:0ECF head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0EDF head Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose distance class AI_DIST_WITHIN_48 or nearer
+C1:0EDF head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0F18 head jnfind special, L: branches when no special has distance class AI_DIST_WITHIN_48 or nearer (Ai_FindSpecialDistLe4).
+C1:0F18 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0F28 head Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose distance class AI_DIST_WITHIN_64 or nearer
+C1:0F28 head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0F61 head jnfind special, L: branches when no special has distance class AI_DIST_WITHIN_64 or nearer (Ai_FindSpecialDistLe8).
+C1:0F61 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0F71 head jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+C1:0F71 head Ai_GetDirection main axis vertical with an offset under 16 pixels and distance class AI_DIST_WITHIN_64 or nearer.
+C1:0F71 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0F90 head jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+C1:0F90 head Ai_GetDirection main axis vertical with an offset under 16 pixels and distance class AI_DIST_WITHIN_48 or nearer.
+C1:0F90 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0FAF head jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+C1:0FAF head Ai_GetDirection main axis vertical with an offset under 16 pixels and distance class AI_DIST_FAR (any) or nearer.
+C1:0FAF head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0FCE head jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+C1:0FCE head Ai_GetDirection main axis horizontal with an offset under 16 pixels and distance class AI_DIST_WITHIN_64 or nearer.
+C1:0FCE head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:0FED head jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+C1:0FED head Ai_GetDirection main axis horizontal with an offset under 16 pixels and distance class AI_DIST_WITHIN_48 or nearer.
+C1:0FED head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:100C head jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+C1:100C head Ai_GetDirection main axis horizontal with an offset under 16 pixels and distance class AI_DIST_FAR (any) or nearer.
+C1:100C head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:102B head jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+C1:102B head Ai_GetDirection main axis vertical with an offset under 16 pixels and distance class AI_DIST_WITHIN_64 or nearer.
+C1:102B head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:104A head jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+C1:104A head Ai_GetDirection main axis vertical with an offset under 16 pixels and distance class AI_DIST_WITHIN_48 or nearer.
+C1:104A head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1069 head jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+C1:1069 head Ai_GetDirection main axis vertical with an offset under 16 pixels and distance class AI_DIST_FAR (any) or nearer.
+C1:1069 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1088 head jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+C1:1088 head Ai_GetDirection main axis horizontal with an offset under 16 pixels and distance class AI_DIST_WITHIN_64 or nearer.
+C1:1088 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:10A7 head jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+C1:10A7 head Ai_GetDirection main axis horizontal with an offset under 16 pixels and distance class AI_DIST_WITHIN_48 or nearer.
+C1:10A7 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:10C6 head jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+C1:10C6 head Ai_GetDirection main axis horizontal with an offset under 16 pixels and distance class AI_DIST_FAR (any) or nearer.
+C1:10C6 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:10E5 head jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+C1:10E5 head Ai_GetDirection main axis direction AI_DIR_UP.
+C1:10E5 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:10FB head jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+C1:10FB head Ai_GetDirection main axis direction AI_DIR_DOWN.
+C1:10FB head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1111 head jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+C1:1111 head Ai_GetDirection main axis direction AI_DIR_LEFT.
+C1:1111 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1127 head jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+C1:1127 head Ai_GetDirection main axis direction AI_DIR_RIGHT.
+C1:1127 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:113D head jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+C1:113D head Ai_GetDirection main axis horizontal.
+C1:113D head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1153 head jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+C1:1153 head Ai_GetDirection main axis horizontal (identical copy of Ai_OpJnotTargetBHorizontal; the opcode table pairs it with an up/down/left/right test of target A).
+C1:1153 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1169 head jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+C1:1169 head Ai_GetDirection main axis horizontal (identical copy of Ai_OpJnotTargetBHorizontal; the opcode table pairs it with an up/down/left/right test of target A).
+C1:1169 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:117F head jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+C1:117F head Ai_GetDirection main axis horizontal (identical copy of Ai_OpJnotTargetBHorizontal; the opcode table pairs it with an up/down/left/right test of target A).
+C1:117F head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1195 head jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+C1:1195 head distance class AI_DIST_WITHIN_16.
+C1:1195 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:11AA head jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+C1:11AA head distance class AI_DIST_WITHIN_32.
+C1:11AA head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:11BF head jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+C1:11BF head distance class AI_DIST_WITHIN_48.
+C1:11BF head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:11D4 head jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+C1:11D4 head distance class AI_DIST_WITHIN_64.
+C1:11D4 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:11E9 head jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+C1:11E9 head distance class AI_DIST_WITHIN_32 or nearer.
+C1:11E9 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1200 head jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+C1:1200 head distance class AI_DIST_WITHIN_48 or nearer.
+C1:1200 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1217 head jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+C1:1217 head distance class AI_DIST_WITHIN_64 or nearer.
+C1:1217 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:122E head jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+C1:122E head distance class AI_DIST_FAR (any) or nearer.
+C1:122E head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1245 head jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
+C1:1245 head distance class AI_DIST_WITHIN_96 or AI_DIST_FAR.
+C1:1245 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:125A head jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+C1:125A head distance class AI_DIST_FAR (any) or nearer.
+C1:125A head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1271 head jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+C1:1271 head distance class AI_DIST_WITHIN_96 or AI_DIST_FAR.
+C1:1271 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1286 head jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+C1:1286 head distance class AI_DIST_WITHIN_16.
+C1:1286 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:129B head jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+C1:129B head distance class AI_DIST_WITHIN_32.
+C1:129B head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:12B0 head jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+C1:12B0 head distance class AI_DIST_WITHIN_48.
+C1:12B0 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:12C5 head jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+C1:12C5 head distance class AI_DIST_WITHIN_64.
+C1:12C5 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:12DA head jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+C1:12DA head distance class AI_DIST_WITHIN_32 or nearer.
+C1:12DA head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:12F1 head jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+C1:12F1 head distance class AI_DIST_WITHIN_48 or nearer.
+C1:12F1 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1308 head jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
+C1:1308 head distance class AI_DIST_WITHIN_64 or nearer.
+C1:1308 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:131F head seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_16 (Ai_FindPartyDist1), $FF when none.
+C1:131F head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1331 head seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_32 (Ai_FindPartyDist2), $FF when none.
+C1:1331 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1343 head seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_48 (Ai_FindPartyDist4), $FF when none.
+C1:1343 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1355 head seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_64 (Ai_FindPartyDist8), $FF when none.
+C1:1355 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1367 head seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_96 or AI_DIST_FAR (Ai_FindPartyDistGe10), $FF when none.
+C1:1367 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1379 head seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_32 or nearer (Ai_FindPartyDistLe2), $FF when none.
+C1:1379 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:138B head seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_48 or nearer (Ai_FindPartyDistLe4), $FF when none.
+C1:138B head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:139D head seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_64 or nearer (Ai_FindPartyDistLe8), $FF when none.
+C1:139D head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:13AF head seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_16 (Ai_FindMonsterDist1), $FF when none.
+C1:13AF head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:13C1 head seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_32 (Ai_FindMonsterDist2), $FF when none.
+C1:13C1 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:13D3 head seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_48 (Ai_FindMonsterDist4), $FF when none.
+C1:13D3 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:13E5 head seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_64 (Ai_FindMonsterDist8), $FF when none.
+C1:13E5 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:13F7 head seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_32 or nearer (Ai_FindMonsterDistLe2), $FF when none.
+C1:13F7 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1409 head seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_48 or nearer (Ai_FindMonsterDistLe4), $FF when none.
+C1:1409 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:141B head seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_64 or nearer (Ai_FindMonsterDistLe8), $FF when none.
+C1:141B head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:142D head seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_16 (Ai_FindSpecialDist1), $FF when none.
+C1:142D head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:143F head seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_32 (Ai_FindSpecialDist2), $FF when none.
+C1:143F head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1451 head seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_48 (Ai_FindSpecialDist4), $FF when none.
+C1:1451 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1463 head seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_64 (Ai_FindSpecialDist8), $FF when none.
+C1:1463 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1475 head seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_32 or nearer (Ai_FindSpecialDistLe2), $FF when none.
+C1:1475 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1487 head seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_48 or nearer (Ai_FindSpecialDistLe4), $FF when none.
+C1:1487 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1499 head seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_64 or nearer (Ai_FindSpecialDistLe8), $FF when none.
+C1:1499 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:14AB head Opcode A4 seta self: aiTargetA = the actor's own slot. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:14AB head Returns A = $FFFF (continue with the next instruction this frame).
+C1:14BC head Opcode A1 seta tb: aiTargetA = aiTargetB. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:14BC head Returns A = $FFFF (continue with the next instruction this frame).
+C1:14C5 head Opcode A0 seta none: aiTargetA = $FF. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:14C5 head Returns A = $FFFF (continue with the next instruction this frame).
+C1:14CD head setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_16 (Ai_FindPartyDist1), $FF when none.
+C1:14CD head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:14DF head setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_32 (Ai_FindPartyDist2), $FF when none.
+C1:14DF head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:14F1 head setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_48 (Ai_FindPartyDist4), $FF when none.
+C1:14F1 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1503 head setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_64 (Ai_FindPartyDist8), $FF when none.
+C1:1503 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1515 head setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_96 or AI_DIST_FAR (Ai_FindPartyDistGe10), $FF when none.
+C1:1515 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1527 head setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_32 or nearer (Ai_FindPartyDistLe2), $FF when none.
+C1:1527 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1539 head setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_48 or nearer (Ai_FindPartyDistLe4), $FF when none.
+C1:1539 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:154B head setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_64 or nearer (Ai_FindPartyDistLe8), $FF when none.
+C1:154B head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:155D head setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_16 (Ai_FindMonsterDist1), $FF when none.
+C1:155D head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:156F head setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_32 (Ai_FindMonsterDist2), $FF when none.
+C1:156F head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1581 head setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_48 (Ai_FindMonsterDist4), $FF when none.
+C1:1581 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1593 head setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_64 (Ai_FindMonsterDist8), $FF when none.
+C1:1593 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:15A5 head setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_32 or nearer (Ai_FindMonsterDistLe2), $FF when none.
+C1:15A5 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:15B7 head setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_48 or nearer (Ai_FindMonsterDistLe4), $FF when none.
+C1:15B7 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:15C9 head setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_64 or nearer (Ai_FindMonsterDistLe8), $FF when none.
+C1:15C9 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:15DB head setb special: aiTargetB = slot of the first special with distance class AI_DIST_WITHIN_16 (Ai_FindSpecialDist1), $FF when none.
+C1:15DB head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:15ED head setb special: aiTargetB = slot of the first special with distance class AI_DIST_WITHIN_32 (Ai_FindSpecialDist2), $FF when none.
+C1:15ED head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:15FF head setb special: aiTargetB = slot of the first special with distance class AI_DIST_WITHIN_48 (Ai_FindSpecialDist4), $FF when none.
+C1:15FF head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1611 head setb special: aiTargetB = slot of the first special with distance class AI_DIST_WITHIN_64 (Ai_FindSpecialDist8), $FF when none.
+C1:1611 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1623 head setb special: aiTargetB = slot of the first special with distance class AI_DIST_WITHIN_32 or nearer (Ai_FindSpecialDistLe2), $FF when none.
+C1:1623 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1635 head Opcode C4 setb self: aiTargetB = the actor's own slot. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1635 head Returns A = $FFFF (continue with the next instruction this frame).
+C1:1646 head Opcode C1 setb ta: aiTargetB = aiTargetA. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1646 head Returns A = $FFFF (continue with the next instruction this frame).
+C1:164F head Opcode C0 setb none: aiTargetB = $FF. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:164F head Returns A = $FFFF (continue with the next instruction this frame).
+C1:1657 head Opcode FB set_19b c0: attackLevel = counter c0. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1657 head Returns A = $FFFF (continue with the next instruction this frame).
+C1:1660 head jsl Stub_Stats_RecalculateMonster (-> Stats_RecalculateMonster) with DB = $7E for the record in X.
+C1:1660 head Saves P, D and DB.
+C1:1673 head Opcode FC: unless status has any bit other than poisoned in its high byte, toggles weaponType bit 7, sets
+C1:1673 head attackRecord to weaponAlt (bit now set) or weapon, and sets weaponType = bit 7 | byte 0 of that 12-byte
+C1:1673 head Stats_Weapons record (the old low 7 bits are dropped); then recalculates the stats
+C1:1673 head (Ai_RecalculateMonsterStats). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1673 head Returns A = $FFFF (continue with the next instruction this frame).
+C1:16B8 head Opcode 25 set c0, $v: counter c0 = v & 15. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:16C7 head Opcode 26 set c1, $v: counter c1 = v & 15. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:16D6 head Opcode 27 set c2, $v: counter c2 = v & 15. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:16E5 head Opcode 28 set c3, $v: counter c3 = v & 15. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:16F4 head Returns A = random number 0..n, n = low nibble of the byte after the opcode
+C1:16F4 head (draws Ai_Random & 15 until it is <= n; 0 when n = 0). Y is preserved.
+C1:171D head Opcode 29 rand c0, $v: counter c0 = random 0..v (Ai_RandomUpToOperand). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1726 head Opcode 2A rand c1, $v: counter c1 = random 0..v (Ai_RandomUpToOperand). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:172F head Opcode 2B rand c2, $v: counter c2 = random 0..v (Ai_RandomUpToOperand). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1738 head Opcode 2C rand c3, $v: counter c3 = random 0..v (Ai_RandomUpToOperand). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1741 head Opcode 0A jne c0, $v, L: branches when c0 != v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1756 head Opcode 0B jne c1, $v, L: branches when c1 != v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:176B head Opcode 0C jne c2, $v, L: branches when c2 != v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1780 head Opcode 0D jne c3, $v, L: branches when c3 != v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1795 head Opcode 0E jeq c0, $v, L: branches when c0 == v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:17AA head Opcode 0F jeq c1, $v, L: branches when c1 == v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:17BF head Opcode 10 jeq c2, $v, L: branches when c2 == v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:17D4 head Opcode 11 jeq c3, $v, L: branches when c3 == v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:17E9 head Opcode 12 jgt c0, $v, L: branches when c0 > v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1800 head Opcode 13 jgt c1, $v, L: branches when c1 > v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1817 head Opcode 14 jgt c2, $v, L: branches when c2 > v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:182E head Opcode 15 jgt c3, $v, L: branches when c3 > v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1845 head Opcode 16 jlt c0, $v, L: branches when c0 < v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:185A head Opcode 17 jlt c1, $v, L: branches when c1 < v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:186F head Opcode 18 jlt c2, $v, L: branches when c2 < v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1884 head Opcode 19 jlt c3, $v, L: branches when c3 < v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:1899 head Opcode 36 jnotslot $s, d==1, L: branches when slot s is not active (byte 0 != 1) or its
+C1:1899 head distance class from the actor is not AI_DIST_WITHIN_16. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:18C4 head Opcode 3C jnotslot $s, d==2, L: branches when slot s is not active (byte 0 != 1) or its
+C1:18C4 head distance class from the actor is not AI_DIST_WITHIN_32. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:18EF head Opcode 42 jnotslot $s, d==4, L: branches when slot s is not active (byte 0 != 1) or its
+C1:18EF head distance class from the actor is not AI_DIST_WITHIN_48. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:191A head Opcode 48 jnotslot $s, d==8, L: branches when slot s is not active (byte 0 != 1) or its
+C1:191A head distance class from the actor is not AI_DIST_WITHIN_64. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:19F1 head Opcode F9 set_19b $v: attackLevel = v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:19F1 head Returns A = $FFFF (continue with the next instruction this frame).
+C1:19FE head Opcode E4 act_c1 to_ta, $p, $q: when target A is valid, aiAction = AI_ACTION_MOVE and aiActionArgs =
+C1:19FE head direction to target A (Ai_GetDirection low byte, diagonal-aware), p, q (yields); otherwise skips the operands and continues.
+C1:19FE head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1A40 head Opcode E5 act_c1 to_tb, $p, $q: when target B is valid, aiAction = AI_ACTION_MOVE and aiActionArgs =
+C1:1A40 head direction to target B, p, q (yields); otherwise skips the operands and continues.
+C1:1A40 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1A82 head Opcode E6 act_c1 from_ta, $p, $q: when target A is valid, aiAction = AI_ACTION_MOVE and aiActionArgs =
+C1:1A82 head direction from target A to the actor, p, q (yields); otherwise skips the operands and continues.
+C1:1A82 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1AC8 head Opcode E7 act_c1 from_tb, $p, $q: when target B is valid, aiAction = AI_ACTION_MOVE and aiActionArgs =
+C1:1AC8 head direction from target B to the actor, p, q (yields); otherwise skips the operands and continues.
+C1:1AC8 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1B0E head Opcode BE act_c1 to_ta4, $p, $q: when target A is valid, aiAction = AI_ACTION_MOVE and aiActionArgs =
+C1:1B0E head main-axis direction to target A (high byte), p, q (yields); otherwise skips the operands and continues.
+C1:1B0E head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1B51 head Opcode BF act_c1 from_ta4, $p, $q: when target A is valid, aiAction = AI_ACTION_MOVE and aiActionArgs =
+C1:1B51 head main-axis direction from target A, p, q (yields); otherwise skips the operands and continues.
+C1:1B51 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1B98 head Opcode FD act_c1 to_ta_sign, $p, $q: when target A is valid, aiAction = AI_ACTION_MOVE and aiActionArgs =
+C1:1B98 head both sign bits of the offset to target A, p, q (yields); otherwise skips the operands and continues.
+C1:1B98 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1BDC head Opcode FE act_c1 from_ta_sign, $p, $q: when target A is valid, aiAction = AI_ACTION_MOVE and aiActionArgs =
+C1:1BDC head both sign bits of the offset from target A, p, q (yields); otherwise skips the operands and continues.
+C1:1BDC head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1C24 head Opcode E3 act_c1 moving, $p, $q: AI_ACTION_MOVE in the direction of the
+C1:1C24 head actor's xSpeed/ySpeed signs, or of its facing (Ai_FacingToDirection) when
+C1:1C24 head both are 0; aiActionArgs = direction, p, q. The sign tests are bit z:$80 (a
+C1:1C24 head byte of the stack frame), not bit #$80: an original slip. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1C24 head Returns A = 0 (the script yields until the next frame).
+C1:1C8E head Opcode E0 act_c1 $d, $p, $q: aiAction = AI_ACTION_MOVE, aiActionArgs = d, p, q.
+C1:1C8E head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1C8E head Returns A = 0 (the script yields until the next frame).
+C1:1CB0 head Opcode 62 op_62 L: branches when some monster (slots 3-5) is valid
+C1:1CB0 head (Ai_IsValidMonster) and no controller-driven character is at distance
+C1:1CB0 head AI_DIST_FAR from the actor. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1CB0 head Returns A = $FFFF (continue with the next instruction this frame).
+C1:1CFF head Opcode F6 op_F6 L: branches when no monster (slots 3-5) is valid, or
+C1:1CFF head no controller-driven character is nearer than AI_DIST_FAR. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1CFF head Returns A = $FFFF (continue with the next instruction this frame).
+C1:1D52 head Opcode E1 act_01: aiAction = AI_ACTION_STOP. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1D52 head Returns A = 0 (the script yields until the next frame).
+C1:1D5C head Opcode E8 act_02: unless field $01ED is set, attackLevel = weaponLevels byte 0
+C1:1D5C head and aiAction = AI_ACTION_ATTACK (yields); with $01ED set it only continues.
+C1:1D5C head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1D74 head Opcode DF act_02_clear: unless field $01ED is set, clears aiFlags bit 0
+C1:1D74 head and sets aiAction = AI_ACTION_ATTACK (yields); otherwise continues.
+C1:1D74 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1D8E head Opcode FA act_02 $v: unless field $01ED is set, attackLevel = v and
+C1:1D8E head aiAction = AI_ACTION_ATTACK (yields); otherwise skips the operand and continues.
+C1:1D8E head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1DAA head Opcode EC act_03: aiAction = 3 (carried out by Ai_RunAndApplyAction for characters
+C1:1DAA head only). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1DAA head Returns A = 0 (the script yields until the next frame).
+C1:1DB4 head Opcode F4 act_07: if aiFlags bit 0 is set, clears it and sets aiAction = 7 (yields; Ai_RunAndApplyAction
+C1:1DB4 head then calls Actor_ResetAttackCharge); otherwise continues. In: Y = running actor record, DB = $7E, A 8-bit,
+C1:1DB4 head index 16-bit (Ai_Step).
+C1:1DCD head Opcode F3 act_06: if aiChargeLevel of the actor's slot is non-zero and aiFlags bit 0 is clear, sets the
+C1:1DCD head bit and aiAction = 6 (yields; Ai_RunAndApplyAction treats 6 like 3, a swing for slots 0-2); otherwise
+C1:1DCD head continues. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1DF8 head Opcode EE act_04: aiAction = AI_ACTION_DEACTIVATE. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1DF8 head Returns A = 0 (the script yields until the next frame).
+C1:1E02 head Opcode E2 act_40 $v: aiAction = $40, aiActionArgs = v (Ai_RunAndApplyAction plays animation v and stops
+C1:1E02 head the actor). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1E02 head Returns A = 0 (the script yields until the next frame).
+C1:1E16 head jsl Stub_Spell_BeginCast (-> Spell_BeginCast) with X = the running actor (Y) and DB = $7E.
+C1:1E16 head Saves P, D, DB and Y.
+C1:1E2C head Compares the actor's mp with the MP cost (Stats_Spells byte $3F) of the spell
+C1:1E2C head in the second operand byte. Returns carry set when mp >= cost.
+C1:1E47 head Opcode E9 act_44 $a, $s: if target B is valid, mp covers spell s, the actor is
+C1:1E47 head not confused and field $0060 is not $E0: aiAction = AI_ACTION_CAST, aiActionArgs
+C1:1E47 head = a, spellId = s, one target (aiTargetB + 1), Ai_BeginSpellCast; otherwise
+C1:1E47 head Ai_SetFacingMoveAction. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1E47 head Returns A = 0 (the script yields until the next frame).
+C1:1E98 head Opcode EA act_44_all $a, $s: as Ai_OpCastSpell with target B's group
+C1:1E98 head (slots 0-2 when aiTargetB < 3, else 3-5) as targets. Original slips: with
+C1:1E98 head enough MP the confusion / $0060 tests are skipped, without enough MP the cast
+C1:1E98 head still goes ahead unless one of them fails; and the target loop never advances
+C1:1E98 head X, so it tests the group's first record three times (all three targets or
+C1:1E98 head none). Needs no valid target B. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1E98 head Returns A = 0 (the script yields until the next frame).
+C1:1F37 head Opcode ED act_43 $v: aiAction = $43, aiActionArgs = v. Ai_RunAndApplyAction then copies the actor into a
+C1:1F37 head free or off-screen slot (Object_FindFreeOrOffscreenSlot, Object_CloneActor) and gives the copy typeId v,
+C1:1F37 head slotState 1 and removeWhenOffscreen; the actor itself is unchanged. In: Y = running actor record,
+C1:1F37 head DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = 0 (the script yields until the next frame).
+C1:1F4B head Opcode EF act_81 $a, $t: aiAction = AI_ACTION_CHANGE_TYPE, aiActionArgs = a, t
+C1:1F4B head (Ai_RunAndApplyAction makes t the actor's typeId). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1F4B head Returns A = 0 (the script yields until the next frame).
+C1:1F66 head Opcode EB act_c0 $a, $b: aiAction = AI_ACTION_SOUND, aiActionArgs = a, b and a
+C1:1F66 head pan clamp((screenX / 2 + 4) / 8, 1, 15) (Ai_RunAndApplyAction sends them as
+C1:1F66 head soundCommand / soundOperands). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1F66 head Returns A = 0 (the script yields until the next frame).
+C1:1F98 head Opcode F7 act_82 $a, $b: aiAction = $82, aiActionArgs = a, b (Ai_RunAndApplyAction has no case for $82
+C1:1F98 head and ignores it). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1F98 head Returns A = 0 (the script yields until the next frame).
+C1:1FB3 head jsl Stub_Treasure_TriggerTrap (-> Treasure_TriggerTrap) with DB = $7E, X as given, Y preserved.
+C1:1FB3 head Saves P, D and DB.
+C1:1FC8 head Opcode 61 op_61: Ai_GetTargetA, then Ai_ApplyTreasureTrap with X = that
+C1:1FC8 head record (not checked for validity) and Y = the actor. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1FC8 head Returns A = $FFFF (continue with the next instruction this frame).
+C1:1FD1 head Opcode F0 seta $s: aiTargetA = s. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1FD1 head Returns A = $FFFF (continue with the next instruction this frame).
+C1:1FDE head Opcode F1 setb $s: aiTargetB = s. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1FDE head Returns A = $FFFF (continue with the next instruction this frame).
+C1:1FEB head Returns X = object + offset for the object selector (byte 1) and offset (byte 2) after the opcode:
+C1:1FEB head $80 = self, $81 / $82 = record of target A / B (not validated), $00-$7F = slot, $83-$FF = 7E:CA80 + c,
+C1:1FEB head c = bits 9-10 of the running record's address (0-3; the code adds c, not $100 * c). The byte is then
+C1:1FEB head read as typeId,x. In: Y = running record; called with A 8- or 16-bit (saves P and D). Frame: $01 = offset.
+C1:2042 head Opcode 2D jvset obj, $off, $mask, L: branches when the byte & mask is not 0.
+C1:2042 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:2042 head Returns A = $FFFF (continue with the next instruction this frame).
+C1:205A head Opcode 2E jvclr obj, $off, $mask, L: branches when the byte & mask is 0.
+C1:205A head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:205A head Returns A = $FFFF (continue with the next instruction this frame).
+C1:2072 head Opcode 2F jvlt obj, $off, $v, L: branches when the byte < v.
+C1:2072 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:2072 head Returns A = $FFFF (continue with the next instruction this frame).
+C1:208A head Opcode 30 jvgt obj, $off, $v, L: branches when the byte > v.
+C1:208A head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:208A head Returns A = $FFFF (continue with the next instruction this frame).
+C1:20A4 head Opcode BA jvset16 obj, $off, $mask, L: branches when the word & mask is not 0.
+C1:20A4 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:20A4 head Returns A = $FFFF (continue with the next instruction this frame).
+C1:20BE head Opcode BB jvclr16 obj, $off, $mask, L: branches when the word & mask is 0.
+C1:20BE head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:20BE head Returns A = $FFFF (continue with the next instruction this frame).
+C1:20D8 head Opcode BC jvlt16 obj, $off, $v, L: branches when the word < v.
+C1:20D8 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:20D8 head Returns A = $FFFF (continue with the next instruction this frame).
+C1:20F2 head Opcode BD jvgt16 obj, $off, $v, L: branches when the word > v.
+C1:20F2 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:20F2 head Returns A = $FFFF (continue with the next instruction this frame).
+C1:210E head Opcode DA vor obj, $off, $v: byte |= v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:210E head Returns A = $FFFF (continue with the next instruction this frame).
+C1:2124 head Opcode DB vand obj, $off, $v: byte &= v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:2124 head Returns A = $FFFF (continue with the next instruction this frame).
+C1:213A head Opcode DC vset obj, $off, $v: byte = v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:213A head Returns A = $FFFF (continue with the next instruction this frame).
+C1:214D head Opcode 9D jstill L: branches when screenX and Ai_GetSelfY equal the position
+C1:214D head remembered by Ai_OpMark. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:214D head Returns A = $FFFF (continue with the next instruction this frame).
+C1:2168 head Opcode 9E jmoved L: branches when the position differs from the one remembered
+C1:2168 head by Ai_OpMark. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:2168 head Returns A = $FFFF (continue with the next instruction this frame).
+C1:2183 head Opcode 9F mark: aiMarkX = screenX, aiMarkY = Ai_GetSelfY. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:2183 head Returns A = $FFFF (continue with the next instruction this frame).
+C1:2194 head Opcode 5F joffscreen obj, L: branches when the object's record is outside
+C1:2194 head x 8..248 or y - height 8..216 (signed tests). The selector comes from
+C1:2194 head Ai_GetObjectOperand (whose offset, the branch byte, is discarded by & $FE00).
+C1:2194 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:2194 head Returns A = $FFFF (continue with the next instruction this frame).
+C1:21DD head Opcode 60 jonscreen obj, L: branches when the object's record is inside x 8..248 and y - height 8..216
+C1:21DD head (signed tests; the selector as in Ai_OpJoffscreen). In: Y = running actor record, DB = $7E, A 8-bit,
+C1:21DD head index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+C1:2226 head Opcode F2 op_F2 $v, L: compares aiChargeLevel of the actor's slot with
+C1:2226 head attackLevel: v = 0 branches when it is > attackLevel, v != 0 branches when it
+C1:2226 head is <= attackLevel. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:2226 head Returns A = $FFFF (continue with the next instruction this frame).
+C1:1C34 eol  bit z:$80 tests a stack-frame byte, not the sign of the speed (original slip)
+C1:1C47 eol  same slip for ySpeed
+C1:1945 head Unreferenced handler of the shape of Ai_OpJnotSlotDist1 with the distance test inverted: branches
+C1:1945 head when the slot is not active or its distance class IS AI_DIST_WITHIN_16. No opcode table entry uses it.
+C1:1970 head Unreferenced handler of the shape of Ai_OpJnotSlotDist2 with the distance test inverted: branches
+C1:1970 head when the slot is not active or its distance class IS AI_DIST_WITHIN_32. No opcode table entry uses it.
+C1:199B head Unreferenced handler of the shape of Ai_OpJnotSlotDist4 with the distance test inverted: branches
+C1:199B head when the slot is not active or its distance class IS AI_DIST_WITHIN_48. No opcode table entry uses it.
+C1:19C6 head Unreferenced handler of the shape of Ai_OpJnotSlotDist8 with the distance test inverted: branches
+C1:19C6 head when the slot is not active or its distance class IS AI_DIST_WITHIN_64. No opcode table entry uses it.
+C1:2123 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
+C1:2139 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
+C1:214C head Lone RTS after the routine's last return; nothing branches, jumps or points here.
+# module_e_2 (C1:2257-C1:8000): AI interpreter core, the Fx visual effect engine, LZ, boot.
+# See docs/modules/module_e_2.md.
+# --- AI script interpreter core (handlers are in module_e_1, docs/formats/ai-scripts.md)
+C1:2257 head Jump table of the 256 AI opcode handlers, indexed by opcode * 2 (Ai_Step).
+C1:2457 head Party hold for a character's AI (Ai_Run, actor slots 0-2): when none of the three characters
+C1:2457 head   has a status bit of $C57B and the character of some pad (Ai_GetControllerCharacter 0-2) has
+C1:2457 head   animId 2 and actionKind 0, restarts this actor's script (Ai_Restart), sets aiAction to 7 on the
+C1:2457 head   first such frame and 1 while aiFlags bit 1 is already set, sets aiFlags bit 1 and returns A = 0
+C1:2457 head   (no script step this frame). Otherwise clears aiFlags bit 1 and returns A = $FF.
+C1:2457 head   In: Y = actor, DB = $7E. X is clobbered.
+C1:24D7 head Reverses the direction of a move/turn action ($C1 or $40) when the actor has
+C1:24D7 head status bit 7 set: flips the horizontal (bits 0-1) and vertical (bits 2-3)
+C1:24D7 head direction bits in aiActionArgs. In: Y = actor.
+C1:251A head Runs one AI instruction: reads the opcode at Ai_Scripts + aiScriptPos and calls its handler
+C1:251A head   through Ai_OpcodeHandlers (A 8-bit, X = opcode * 2). In: Y = actor. Out: A = the handler's
+C1:251A head   result (0 ends the frame in Ai_Run).
+C1:2534 head Sets the actor's action to move ($C1) in its facing direction (Ai_FacingToDirection), with
+C1:2534 head   argument bytes 1 = 0 and 2 = 5. In: Y = actor.
+C1:2552 head Runs the AI of one actor for this frame (far entry Ai_RunFar), DB = $7E.
+C1:2552 head   In: X = actor (any mirror; Y = X & $1FFF | $E000). Actor slots 0-2 first pass
+C1:2552 head   Ai_CheckPartyControl. Steps the script until a handler returns 0 (at most 256 steps, then
+C1:2552 head   Ai_OpEnd restarts it), applies Ai_ReverseActionDirection and copies aiAction to aiLastAction.
+C1:2552 head   Out: A = aiAction.
+C1:2599 head For character types $80-$82: Stub_Stats_Recalculate with X = actor. In: A = AI type, Y = actor.
+C1:25B6 head Starts an actor's AI script (far entry Ai_StartFar): aiScriptPos = word +9 of the 16-byte
+C1:25B6 head   Ai_TypeTable record A; aiTargetA word = $FFFF; clears aiCounters, aiFlags (word), byte $14E and
+C1:25B6 head   aiCallDepth. A character (types $80-$82) with a status bit of $5760 also enters reaction 1
+C1:25B6 head   (Ai_CallReaction); then Ai_RecalculateCharacterStats. In: A = AI type, X = actor.
+C1:263C head Restarts an actor's AI script: the same field resets as Ai_Start, but at the type's position + 3
+C1:263C head   (skips the opening call), without the reaction and the stats recalculation.
+C1:263C head   In: A = AI type, X = actor. Used by Ai_OpEnd, Ai_CheckPartyControl and on call-stack overflow.
+C1:2698 head Calls reaction script A: pushes aiScriptPos on aiCallStack (actor + $150 + 2 * aiCallDepth) and
+C1:2698 head   sets aiScriptPos from Ai_ReactionScripts entry A; aiCallDepth + 1, or Ai_Restart when it would
+C1:2698 head   reach 16. In: A = reaction, X = actor (any mirror).
+C1:26E0 head Shared tail: A = old aiCallDepth; increments it, or restarts the script when
+C1:26E0 head it would reach 16. Needs the frame set up by Ai_CallReaction.
+C1:26FB head Returns a random byte (Stub_Random_Next) with DB = $7E.
+C1:2710 head Returns in A the index (0-15) of the highest set bit of X, or $FF if X = 0.
+# --- Fx engine: DMA queue (32 FxDma descriptors, kinds FX_DMA_*)
+C1:2729 head Byte-identical copy of Ai_HighestSetBit; unreferenced.
+C1:275A head Byte-identical copy of Ai_Random; unreferenced.
+C1:276F head Byte-identical copy of Ai_HighestSetBit; unreferenced.
+C1:279F head Byte-identical copy of Ai_Random; unreferenced.
+C1:27B4 head Byte-identical copy of Ai_HighestSetBit; unreferenced.
+C1:2800 head JSL Fx_StartDarkForceFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 3.
+C1:2805 head JSL Fx_StepDarkForceFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartDarkForce.
+C1:280A head JSL Fx_FreeDarkForceFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartDarkForce.
+# --- boot hand-over (docs/handoff/boot.md)
+C1:2728 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
+C1:2787 head Older copy of Ai_CommitCallDepth from its bcs on, byte for byte except that its jsr goes to
+C1:2787 head   Ai_CommitCallDepth instead of Ai_Restart; unreferenced. C1:2741-2759 holds another copy (jsr to
+C1:2787 head   Ai_CallReaction + 3).
+C1:D942 head Runs the actor's AI script (Ai_RunFar) and carries out the action it leaves in aiAction / aiActionArgs.
+C1:D942 head In: X = actor. Clears Actor +$64 first. Actions: 1 stop moving (if +$67 set), 2 attack (Actor_StartAttackFar),
+C1:D942 head 3/6 swing (characters only, with mapEntityMode bit 7 and no charge), 4 free own slot, 5 clone self,
+C1:D942 head 7 Actor_ResetAttackCharge, $40 play animation args, $43 spawn a clone of type args, $44 cast spell args,
+C1:D942 head $81 turn into type args+1, $C0 sound command from args, $C1 move in direction args (facing from
+C1:D942 head Ai_DirectionToFacing, animation args+1, +$62 = args+2); others nothing. Entered with jsl, but the $C0 path
+C1:D942 head ends with rts (see the inline comment).
+C1:DADC eol  rts in a routine entered with jsl (retail bug or unreachable path)
+# --- party set-up on map entry
+C1:DB27 head Converts the direction bits in aiActionArgs to a facing in A: bit 0 -> 2, bit 1 -> $82, else
+C1:DB27 head bit 2 -> 1, bit 3 or none -> 0. With bit 0 or 1 plus bit 2 or 3 (a diagonal) it also sets +$13
+C1:DB27 head to 1 or $80. In: X = actor, 8-bit A. RTS.
+C1:DB6B head Applies the result of the ring menu (Menu_CallAndApply) from menuResultKind: 0 item
+C1:DB6B head (Menu_ApplyItemResult), 1 spell (Menu_ApplySpellResult), 2 equipment (Menu_ReloadCharacterWeapon
+C1:DB6B head for each character in menuResultCharacters), $C0 clears dialogueRequests and restores the screen
+C1:DB6B head (Screen_RestoreAfterMenu); other negative values and 3+ do nothing. RTS.
+C1:DBAE head Menu result kind 2 (equipment changed), once per character in menuResultCharacters: unless an
+C1:DBAE head effect runs on it, clears baseColorSet and colorCycle2 and reloads its weapon graphics
+C1:DBAE head (Actor_LoadWeaponGraphicsFar). In: A = character * 2 (0/2/4; xba makes it the actor offset). Out: X = actor.
+C1:DBC6 head Menu result kind 0 (item used). In: menuResultId, menuResultCharacters. Item 7: the user (menuResultCharacters
+C1:DBC6 head bits 0-1, also effectActor) stops, gets effect colour set $7F and Actor +$2F = 5; the whole party stops,
+C1:DBC6 head frameCounter is forced into $20-$3F, $40 effect tiles are expanded from Gfx_WeaponTiles+$2850, and event
+C1:DBC6 head $0C00 + mapId is triggered (Event_TriggerFar). Any other item: Menu_StartItemEffect (X preserved). RTS.
+C1:DC38 head Menu result kind 1 (spell chosen): unless menuResultId bit 7 is set, the character in its bits
+C1:DC38 head 0-1 starts casting (tail-jumps to Spell_StartCasting with X = that character's actor).
+C1:DC48 head Starts the effect of item menuResultId on the character in menuResultTarget (bits 0-1), unless
+C1:DC48 head an effect already runs on it: clears effectKind and pendingSpellHit, item id to effectItemId, the user
+C1:DC48 head (menuResultCharacters) to pendingSpellCaster, Item_LoadEffectTiles (X = item * 16, Y = target),
+C1:DC48 head Item_BeginUseEffect, then tail-jumps to Actor_LoadEffectColorSet.
+C1:DC37 head Lone RTS after the routine's last return; nothing branches, jumps or points here.

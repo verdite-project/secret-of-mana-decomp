@@ -1,0 +1,76 @@
+# Constants of ui_1. Format: docs/database.md.
+WINDOW_KIND_DIALOGUE     $00 WindowKind
+WINDOW_KIND_SINGLE_LINE  $01 WindowKind
+WINDOW_KIND_GOLD         $02 WindowKind
+# Constants of module_b (name-c). Names of status bits follow the game's own battle message
+# for each bit (BattleMsg_StatusTexts, indexed by bit number) and the code that sets them.
+# Actor::status
+STATUS_FLINCH          $0003 Status   # hit stun, timer flinchTimer (Combat_QueueDamageReaction)
+STATUS_TANGLED         $0004 Status
+STATUS_IMMOBILE        $0008 Status   # message "can't move"; lowers agility by 1/16
+STATUS_UNCONSCIOUS     $0010 Status   # a hit wakes the target and doubles the critical rate
+STATUS_FROZEN          $0020 Status
+STATUS_PETRIFIED       $0040 Status
+STATUS_CONFUSED        $0080 Status   # swaps controller directions (Party_ApplyConfusionControls)
+STATUS_SPACED_OUT      $0100 Status
+STATUS_PYGMY           $0200 Status   # Midge Mallet toggles it; damage dealt is 1, defence / 4
+STATUS_BARREL          $0400 Status   # set by the Barrel item
+STATUS_TRANSFORMED     $0800 Status   # monster record of typeId instead of baseType
+STATUS_MOOGLE          $1000 Status   # Moogle Belt toggles it
+STATUS_POISONED        $2000 Status   # loses 1 HP per tick
+STATUS_ENGULFED        $4000 Status
+STATUS_DEAD            $8000 Status   # set when HP reaches 0 (Combat_OnHpZero)
+# Actor::combatFlags
+COMBAT_FLAG_WATCH_POSITION $20 CombatFlag  # Party_CheckLeftTriggerArea compares the position
+COMBAT_FLAG_BARRIER    $10 CombatFlag   # Lucid Barrier holds (barrierHp, barrierReduction)
+COMBAT_FLAG_WALL       $40 CombatFlag   # Wall reflects spells (wallCharges)
+COMBAT_FLAG_CHEST      $80 CombatFlag   # the monster has become a treasure chest
+MENU_RESULT_ITEM      $00 MenuResult
+MENU_RESULT_SPELL     $01 MenuResult
+MENU_RESULT_EQUIPMENT $02 MenuResult
+MENU_RESULT_NONE      $80 MenuResult
+MENU_RESULT_SCREEN    $C0 MenuResult
+# engine_1 constants (name-k). Format: docs/database.md, "Constants".
+# screenEffects bits: requests run by Screen_UpdateEffects every frame.
+SCREEN_FX_FADE              $01 ScreenEffects   # brightness steps toward fadeTarget (Fade_Start)
+SCREEN_FX_MOSAIC            $02 ScreenEffects   # mosaic sweep (Screen_StartMosaic)
+SCREEN_FX_FLASH             $04 ScreenEffects   # colour-math flash for effectCounter frames (Screen_StartFlash)
+SCREEN_FX_RECENTRE          $08 ScreenEffects   # camera steps until eventTriggerActor is at screen ($7F-$81)
+SCREEN_FX_COLOUR_MATH_TIMER $10 ScreenEffects   # colourMathTimer counts down; at 0 TS / CGADSUB are restored
+# nmiRequest bits (Field_Nmi; the world map NMI uses bit 0 the same way).
+NMI_REQUEST_FRAME           $01 NmiRequest      # a finished frame: palette, OAM, strips, HUD, scroll (world map: PPU registers)
+NMI_REQUEST_WAIT            $02 NmiRequest      # alone: just wait for one vblank (loading, display-on redraw)
+NMI_REQUEST_PALETTE         $04 NmiRequest      # CGRAM upload only
+NMI_REQUEST_OAM             $08 NmiRequest      # OAM upload only
+# engine_2 constants (name-k). Format: docs/database.md, "Constants".
+NMITIMEN_GAME               $B1 Interrupts      # NMI, H+V IRQ, auto joypad read (every mode sets this)
+# mapChangeFlags bits
+MAP_CHANGE_BG3_SCENE        $03 MapChangeFlags  # start state of the BG3 picture overlay (bg3SceneState) at Map_Load
+MAP_CHANGE_MODE7_SCENE      $04 MapChangeFlags  # run the Mode 7 scene (C6:4000) before the map
+MAP_CHANGE_KEEP_CAMERA      $80 MapChangeFlags  # Map_BuildLayers keeps the saved camera instead of centring on the door
+# Host command ids written to soundCommand ($1E00) before jsl Sound_Command.
+# See docs/formats/sound.md for operands.
+SOUND_CMD_NONE              $00 SoundCommand
+SOUND_CMD_PLAY_SONG         $01 SoundCommand
+SOUND_CMD_PLAY_SFX          $02 SoundCommand
+SOUND_CMD_BUILTIN_SFX       $10 SoundCommand
+SOUND_CMD_MACRO             $70 SoundCommand
+SOUND_CMD_MUSIC_VOLUME      $80 SoundCommand
+SOUND_CMD_MUSIC_FADE_REPORT $83 SoundCommand
+SOUND_CMD_TEMPO             $86 SoundCommand
+SOUND_CMD_PITCH             $89 SoundCommand
+SOUND_CMD_STOP_ALL          $F0 SoundCommand
+SOUND_CMD_STOP_MUSIC        $F1 SoundCommand
+SOUND_CMD_STOP_SFX          $F2 SoundCommand
+SOUND_CMD_STEREO            $F3 SoundCommand
+SOUND_CMD_MONO              $F4 SoundCommand
+SOUND_CMD_MUTE_VOICES       $F5 SoundCommand
+SOUND_CMD_PAUSE             $F6 SoundCommand
+SOUND_CMD_RESUME            $F7 SoundCommand
+SOUND_CMD_FAST_FORWARD      $F8 SoundCommand
+SOUND_CMD_FAST_FORWARD_2    $F9 SoundCommand
+SOUND_CMD_FAST_FORWARD_OFF  $FA SoundCommand
+SOUND_CMD_SIGNAL            $FB SoundCommand
+SOUND_CMD_SWAP_SFX_SIDES    $FC SoundCommand
+SOUND_CMD_TRANSFER          $FE SoundCommand
+SOUND_CMD_LEVEL_METER       $FF SoundCommand

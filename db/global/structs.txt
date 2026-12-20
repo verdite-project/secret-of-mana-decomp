@@ -225,3 +225,134 @@ struct Actor size=$200
   $1FB 1 kindFlags            # ACTOR_KIND_* bits (Stats_ClassifyActor)
   $1FD 2 spellPower           # byte 0 for spells of the first three spirits, byte 1 for the rest
 end
+
+# OAM low-table entry (4 bytes); Fx_WriteSpriteToOam builds them in fxOamBuffer.
+struct OamEntry size=4
+  $00 1 posX                 # x, low 8 bits (bit 8 is in the high table)
+  $01 1 posY                 # y; $F0 hides the sprite
+  $02 1 tile
+  $03 1 attr                 # vhoopppN: flips, priority, palette, name-table bit
+end
+# engine_4 structs. Format: docs/database.md.
+# One missile of a spell: actor $110/$120/$130 (Actor::missileSlots, view missiles). Spell_SetupMissiles
+# fills all three, Spell_UpdateMissileSlots runs Spell_UpdateMissile with Y = actor | 0/$10/$20.
+# Bytes +1 and +E of slot 0 hold per-actor values (castFlags, chainSlot); the trail view is the
+# layout of effectKind 4 (missiles in a chain, Spell_SetupSpreadMissiles / Spell_RotateMissiles /
+# Actor_DecodeWeaponPieces). (ctx3-a)
+struct MissileSlot size=$10
+  $00 1 kind          # spell kind byte (copied from effectKind); 0 = the missile is finished (Spell_UpdateMissile)
+  $02 1 heading       # bits 0-5 angle in the quadrant, bits 6-7 quadrant; start from facing, turned by Spell_SteerTowardTarget
+  $02 1 trailBytesDelay view=trail  # effectKind 4: the previous slot's trailBytes, one frame on its way to this slot's trailBytes (Spell_RotateMissiles)
+  $03 1 speed         # +2 a frame up to maxSpeed (Spell_UpdateMissile); below $20 the missile flies straight
+  $03 1 trailBytes    view=trail  # effectKind 4: 4 * pieces of this missile in the piece ring (Actor_DecodeWeaponPieces), handed on to the next slot each frame (Spell_RotateMissiles)
+  $04 1 delay         # frames before the missile moves (5 / 15 / 25 for the three slots)
+  $05 1 maxSpeed
+  $06 2 target        # actor offset of the target (spellTargets slot * $200); bit 15 = none
+  $08 2 posX          # offset from the caster's screen position
+  $0A 2 posY
+  $0C 1 fracX         # step fraction carried between frames (low nibble; Spell_SteerTowardTarget)
+  $0C 2 trailOffset   view=trail  # effectKind 4: offset of this missile's pieces in the 64-byte ring at spritePieceBuffers+$60
+  $0D 1 fracY
+end
+# object_1 structs (name-m). Format: docs/database.md.
+#
+# Set-up object record: the object engine of bank $C2 (SetupObj_*) keeps its objects in
+# the actor records 3-11 (7E:E600 + $200 * n, n = 0-8, busy bytes setupObjectBusy). The
+# records of slots 3-5 are real actors too (Stats_InitActor runs on them, Combat_UpdateActor
+# updates them), so the Actor fields keep their meaning there: slotState, xPos/yPos (copies of
+# x/y made by SetupObj_UpdateScreenPos), layerFlags, facing, screenX/Y, height, pendingHits,
+# struckMask, effectState, colorCycle, hp, hpMax, status. Contexts bind X=/Y=SetupObject|Actor
+# where a record is used both ways (ctx2-b); this struct lists only the fields the set-up engine uses its own way.
+struct SetupObject size=$200
+  $18 4 paletteRows           # colour rows (0-15) of the object, 0 ends the list (Setup_LoadPaletteList)
+  $1E 2 sizeIndex             # index of the half-width / half-height pairs at D9:7EE5 (map) and D9:7F09 (characters)
+  $29 2 mapXSub               # fraction of mapX (C2:0A9A adds xSpeedSub to it)
+  $2B 2 mapX                  # map x in pixels; copied to Actor::xPos every frame
+  $30 2 mapYSub
+  $32 2 mapY                  # map y in pixels (ground point); copied to Actor::yPos
+  $34 1 hitReaction           # bit 0: Combat_UpdateActor asked for hit reaction 8 or 9 (SetupObj_StartHitReaction); SetupObj_TakeHitReaction clears it
+  $3A 2 xSpeedSub
+  $3C 2 xSpeed                # signed pixels per step (SetupObj_StepWithSlide)
+  $3E 2 ySpeedSub
+  $40 2 ySpeed
+  $42 2 spawnParam            # setupSpawnParam ($0304) at the time of Setup_InitMainObject
+  $4E 1 blockedDirs           # last map-blocked direction: 1 right, 2 down, 4 left, 8 up (SetupObj_SetBlockedDir)
+  $50 9 charOffsets           # per character 0-2, 3 bytes: |dx| and |dy| to the object clamped to $80, then bit 7 = character left of it, bit 6 = above it
+  $5B 1 contactBits           # bits 0-3: map directions that blocked a move; bits 4-6: characters 0-2 touched (SetupObj_TestCharacterCollision)
+  $62 2 centerYOffset         # (name-n) signed y offset of the body centre from the ground point; set from the scripted-object record (C2:3438), Actor::height = -centerYOffset; the death burst (C2:3A9A) starts there
+  $64 2 zSub
+  $66 2 z                     # height above the ground in pixels; screen y and the boxes are raised by z / 2, Actor::height = z / 2
+  $70 2 drawFlags             # SETUPOBJ_DRAW_* bits
+  $72 2 defeatEvent           # event id from the map object record (+$0E & $0FFF), triggered at the end of the death sequence (SetupObj_DeathFade)
+  $76 2 actionTable           # table of action scripts of the third interpreter (C2:377A, object_2); see docs/handoff/vm.md
+  $78 2 deathRoutine          # routine (bank $C2) SetupObj_DeathFadeWithCall calls on frame 8 of the fade; 0 = none
+  $88 1 pieceXOffset          # added to every sprite piece x of the frame (ObjAnim_SetPieceOffset)
+  $89 1 pieceYOffset
+  $8C 2 selfDraw              # nonzero: SetupObj_DrawSelfDrawn draws the record every frame (bit 1 = half-rate phase)
+  $8E 2 updateHandler         # routine (bank $C2) SetupObj_CallHandler runs each update frame; returns carry set to free the record
+  $90 2 actionHandler         # routine (bank $C2) SetupObj_RunActionHandler runs while no event or dialogue holds the field
+  $94 2 state                 # handler state; the handlers dispatch on it, transitions increment it
+  $96 2 stateTimer            # counted up every update frame, cleared on state changes
+  $98 2 flags                 # SETUPOBJ_* bits, from the spawn operand (SetupObj_Allocate Y)
+  $9A 2 animScript            # sprite script number (pointer table DB:F9A8)
+  $9C 2 animPos               # offset of the next script byte
+  $9E 2 animDelay             # frames left on the current frame (8-bit use)
+  $A0 3 framePtr              # long pointer to the current frame data; bank byte set by SetupObj_SetAnimation ($CA) or SetupObj_SelectFrameBankC7
+  $A3 2 paletteBase           # first colour row of the object (setupPaletteBase at spawn); bits 9-11 of the OAM attribute
+  $A5 2 groundOffset          # added to y for the map and character collision tests
+  $A7 2 shadowSize            # (name-n) nonzero: a shadow child follows the object (SetupObj_SpawnShadow, C2:3385); value = shadow sprite / size index; the shadow frees itself when it becomes 0
+  $A9 1 targetSlot           # actor slot the object acts on: the ObjAnim_*Linked commands (reaction, ...) and the bosses aiming at the nearest character (same byte as BossObject::targetSlot; was linkedSlot)
+  $AD 2 frameCounter          # counted up every update frame from the allocation on
+  $B0 16 params               # handler parameters; children made by ObjAnim_SpawnChild get +0 parent record, +2 dx, +4 dy; ObjAnim_SetParam writes words here
+  $C0 2 weaponBoxOffset       # signed x, y bytes from mapX, mapY - z/2
+  $C2 2 weaponBoxSize         # half width, half height; 0 = no weapon box
+  $C4 2 zSpeedSub
+  $C6 2 zSpeed                # signed; SetupObj_ApplyGravity adds setupGravity to zSpeedSub/zSpeed and them to z
+  $C8 2 hurtBoxOffset
+  $CA 2 hurtBoxSize
+  $CC 2 guardBoxOffset        # a weapon touching this box is deflected: no hit, sound 0 (SetupObj_TestGuardBox)
+  $CE 2 guardBoxSize
+end
+# object_2 structs (name-n). Format: docs/database.md.
+#
+# BossObject: a second view of the set-up object record (7E:E600 + $200 * n, see SetupObject
+# in db/modules/object_1/structs.txt) for the AI-driven objects that run action lists and
+# action scripts: the records made by SetupObj_SpawnFromRecord (C2:3438, handler
+# ScriptedObj_Update) and, for targetSlot / targetDir / mode, the other boss handlers
+# of this module. Fields that are the same in every set-up object are SetupObject or Actor
+# fields; the params block ($B0-$BF) is shared with SetupObject::params, which these objects
+# use as below. Format of action lists and action scripts: docs/formats/action-scripts.md.
+struct BossObject size=$200
+  $14 2 actionDuration        # action script op $05: the action ends after this many update frames (stateTimer); 0 = when the animation ends
+  $2D 2 thinkDelay            # frames between decisions: (100 - agility) / 2 (ScriptedObj_SetThinkDelay); frameCounter is compared with it
+  $48 2 actionStepRoutine     # action script op $03: routine called every update frame while the action runs (through JMP ($0230)); 0 = none
+  $4A 2 actionEndTest         # action script op $04: routine called every update frame; carry set ends the action; 0 = none
+  $4C 2 extraStates           # address (bank $C2) of a table of state routines for states 4 and up; 0 = the death states of ScriptedObj_States
+  $7A 2 currentAction         # action number last started by ScriptedObj_RunAction ($FF = none); starting the same action again does nothing
+  $7A 1 savedPiece4X view=tropicallo  # Tropicallo (own state machine, no action lists): offsetX of piece 4 of its piece list, saved by Tropicallo_Idle when the limb swing starts and put back by Tropicallo_SwingPiecesThenCast (ctx2-b)
+  $7B 1 savedPiece3X view=tropicallo  # the same for piece 3
+  $7C 2 actionFlags           # bit 0: an idle list is not cut short when thinkDelay has passed; cleared at every action start
+  $7E 2 mode                  # per-boss behaviour word set by init/decide routines and poked by action scripts (op $11): Kilroy / Minotaur: 0, or 8 once HP fell to half (Kilroy_CheckHalfHp, Minotaur_CheckHalfHp), added to the list-table index; object_3 bosses: list-set number, flag bits, or an angle (GreatViper_MoveWeaving); was phaseOffset (review-c)
+  $80 2 castPending           # set by action script op $0E: when the action ends, setupPendingCaster = this object (the spell is cast)
+  $82 2 listKind              # ACTION_LIST_* : which kind of action list runs (attack, idle, hit reaction)
+  $A9 1 targetSlot            # actor slot (0-2) of the character the object aims at (SetupObj_TargetNearestDir4/8); same byte and use as SetupObject::targetSlot
+  $AB 1 targetDir             # direction to the target: 0-3 (Math_Direction4) or 0-7 (Math_Direction8)
+  $B0 2 actionList            # address (bank $C2) of the running action list: action numbers, $FF ends
+  $B2 2 actionListPos         # offset of the next byte of actionList
+  $B4 2 initRoutine           # record word 2: called once by ScriptedObj_Start (JMP ($020C))
+  $B6 2 idleRoutine           # record word 3: returns A = an idle action list
+  $B8 2 decideRoutine         # record word 4: called when thinkDelay has passed; carry clear = A is an attack list, carry set = use idleRoutine
+  $BA 2 hitRoutine            # record word 5: called on a hit; returns A = the hit-reaction list; 0 = use hitList
+  $BC 2 startList             # record word 6: the first action list
+  $BE 2 hitList               # record word 7: hit-reaction list used when hitRoutine is 0
+end
+
+# WallFace: the wall of Wall Face / Doom's Wall (set-up types $58 / $61, handler WallFace_Update).
+struct WallFace size=$200
+  $AB 2 targetAngle           # angle 0-255 to targetSlot (SetupObj_GetAngleToTarget); the eyes copy it
+  $B0 2 activePart            # part whose turn it is: 0 the wall, 1 the left eye, 2 the right eye (WallFace_PickActivePart)
+  $B2 2 lostEyesCount         # counts the wall's turns once both eyes are dead; at 3 the wall starts to advance
+  $B4 2 eyeOrder              # order to the eyes' casters: bit 15 left eye, bit 14 right eye, low byte attack 0-2; the caster clears it
+  $B6 2 bothEyesLost          # Doom's Wall: $FFFF once both eyes were seen dead
+  $B8 2 shotSide              # Doom's Wall: bit 0 toggled after each pull shot; the pull projectile (kind 28) copies it
+end

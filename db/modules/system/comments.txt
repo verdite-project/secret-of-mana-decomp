@@ -1,0 +1,207 @@
+# Routine headers and line comments of ui_1. Format: docs/database.md.
+#
+# ---------------------------------------------------------------- stub tables
+C0:0000 head Public JMP stub table of bank C0 (C0:0000-0077). Each entry is reached with JSL; the
+C0:0000 head   final target returns with RTL. The entries from Stub_RingMenu_Init on lead through the
+C0:0000 head   stub tables of module_b_1 (Random_NextEntry...) and module_c_1 (RingMenu_InitEntry...).
+C0:0000 head -> Jump_Ui_Init -> Ui_Init. Called once by the boot program (Title_WaitForMessage).
+C0:0003 head -> Jump_Dialogue_Update -> Dialogue_Update (one frame of the dialogue engine).
+C0:0006 head -> Jump_Dialogue_UploadVram -> Dialogue_UploadVram (vblank uploads, Field_NmiDialogueWindow).
+C0:0009 head -> Jump_Title_RunFileSelect -> Title_RunFileSelect. Entered with JML by the boot program.
+C0:000C head -> Jump_Menu_RunSaveScreen -> Menu_RunSaveScreen. In: A (16-bit) = entrance number.
+C0:000F head -> Jump_Menu_RunScreen -> Menu_RunScreen. In: A = menu mode, X = argument.
+C0:0012 head -> RingMenu_InitEntry -> RingMenu_Init (boot program).
+C0:0015 head -> RingMenu_RunEntry -> RingMenu_Run (field ring menu, Menu_CallAndApply).
+C0:0018 head -> Random_NextEntry -> Random_NextFar (Random_Next with D = $0300).
+C0:001B head -> Spell_BeginCastEntry -> Spell_BeginCastFar -> Spell_BeginCast.
+C0:001E head -> Spell_HandleOrbOrManaMagicEntry -> Spell_HandleOrbOrManaMagicFar -> Spell_HandleOrbOrManaMagic.
+C0:0021 head -> Party_ResetCombatStateEntry -> Party_ResetCombatState (Save_LoadSlot).
+C0:0024 head -> Treasure_TriggerTrapEntry -> Treasure_TriggerTrapFar -> Treasure_TriggerTrap.
+C0:0027 head -> BattleMsg_QueueAttackNameEntry -> BattleMsg_QueueAttackName (A = attack name number).
+C0:002A head -> Item_ApplyEffectEntry -> Item_ApplyEffect.
+C0:002D head -> Combat_UpdateActorEntry -> Combat_UpdateActor.
+C0:0030 head -> Party_InitNewGameEntry -> Party_InitNewGame.
+C0:0033 head -> Combat_NoOpEntry -> Combat_NoOp (a bare RTL): a slot of the public table with no body.
+C0:0033 head   Called by Effect_RestoreTargetState.
+C0:0036 head -> Stats_RecalculateEntry -> Stats_Recalculate.
+C0:0039 head -> Character_InitEntry -> Character_Init.
+C0:003C head -> Stats_RecalculateMonsterEntry -> Stats_RecalculateMonster.
+C0:003F head -> Stats_InitActorEntry -> Stats_InitActor.
+C0:0042 head -> Combat_NoOpEntryB -> Combat_NoOp (a bare RTL); unused slot, no caller.
+C0:0045 head -> Combat_InitWorkAreaEntry -> Combat_InitWorkArea.
+C0:0048 head -> Shop_OpenBuyEntry -> Shop_OpenBuy (event op shop_buy; In: see Shop_OpenBuy).
+C0:004B head -> Shop_OpenSellEntry -> Shop_OpenSell (event op shop_sell).
+C0:004E head -> Shop_OpenForgeEntry -> Shop_OpenForge (event op shop_forge).
+C0:0051 head -> Inventory_AddItemEntry -> Inventory_AddItem: gives item A (Event_OpGiveItem, Shop_GiveItem).
+C0:0054 head -> Spell_HitTargetEntry -> Spell_HitTargetFar -> Spell_HitTarget.
+C0:0057 head -> Gold_AddOrSubtractEntry -> Gold_AddOrSubtract (Event_OpAddSubGold).
+C0:005A head -> Party_ReequipWeaponsEntry -> Party_ReequipWeapons.
+C0:005D head -> BattleMsg_UpdateEntry -> BattleMsg_Update (Dialogue_RunFrame, when no text and no event).
+C0:0060 head -> Combat_ClearTransientStateEntry -> Combat_ClearTransientState.
+C0:0063 head -> Stats_SkillExpPercentEntry -> Stats_SkillExpPercent.
+C0:0066 head -> Treasure_OpenEntry -> Treasure_OpenFar -> Treasure_Open.
+C0:0069 head -> Combat_NoOpEntryG -> Combat_NoOp (a bare RTL); unused slot, no caller.
+C0:006C head -> Stats_LoadAttackRecordEntry -> Stats_LoadAttackRecord.
+C0:006F head -> Combat_KillMonsterEntry -> Combat_KillMonster.
+C0:0072 head -> Party_SaveTriggerPositionEntry -> Party_SaveTriggerPosition.
+C0:0075 head -> Jump_Boot_ReloadProgram -> Boot_ResetToAlternateFar: decompresses the boot program again
+C0:0075 head   and runs its second entry. Entered with JML from Event_OpSystem; does not return.
+C0:0080 head Second stub table (C0:0080-00A4): JMPs to the bodies. Only the public table calls
+C0:0080 head   Jump_Ui_Init...Jump_Menu_RunScreen; the entries from Jump_Dialogue_UpdateSingleLine on are
+C0:0080 head   called directly from other banks.
+C0:0092 head -> Dialogue_UpdateSingleLine. Callers: BattleMsg_Update, Shop_ShowMessage and the ring menu.
+C0:0095 head -> Dialogue_ResetState.
+C0:0098 head -> Dialogue_Reset.
+C0:009F head -> Dialogue_BindWindowObjectFar (DialogueAnchor_Update).
+C0:00A2 head -> Ui_NoOp. Called every frame by DialogueAnchor_Update (JSL); does nothing.
+C0:0078 head Lone RTL after the routine's last instruction; nothing branches, jumps or points here.
+# engine_1 routine headers. Overview and the frame model: docs/modules/engine_1.md.
+C0:8000 head Far wrapper of Joy_PollSaveRegs: reads the pads and updates joypadHeld and
+C0:8000 head controllerNewButtons. Called with jsl from the menu code.
+C0:8000 head Entered with A 16-bit, X/Y 16-bit (traced); returns with rtl.
+C0:8004 head Emulation-mode RESET vector target (and the target of the event op that
+C0:8004 head resets the game): native mode, 8-bit A/X/Y, jml to the boot code in bank $C1.
+C0:8004 head Entered with A 8-bit, X/Y 8-bit (traced); ends with jml Boot_ResetFar.
+C0:800C head Entered with jml from the file-select screen once a game is chosen. In: A (16-bit) = door
+C0:800C head number of the save. Resets the stack (S = $01FF), D = 0, DB = 0, runs Ppu_ResetRegisters and
+C0:800C head Field_ResetState, triggers event A | $0800 (the door the save was made at), sets
+C0:800C head mapChangeState = 0, doorMode = $A0, and enters Field_RunMainLoop. Does not return.
+C0:8B05 head Far wrapper of Fade_OutFast (no static caller).
+C0:8B05 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rtl.
+C0:8B09 head Fades to black, one step every 2 frames (Screen_UpdateEffects).
+C0:8B09 head Entered with A 8-bit, X/Y 16-bit (traced); ends with bra Fade_StartWithDelay.
+C0:8B16 head Fades to black, one step every 4 frames.
+C0:8B16 head Entered with A 8-bit, X/Y 16-bit (traced); ends with bra Fade_StartWithDelay.
+C0:8B23 head Fades in to full brightness, one step every 4 frames (no static caller).
+C0:8B23 head Entered with A 8-bit, X/Y 16-bit (traced); ends with bra Fade_StartWithDelay.
+C0:8B30 head Starts a brightness fade. In: X = start brightness | target << 8, Y = step
+C0:8B30 head delay | reload << 8, 8-bit A. Sets screenEffects bit 0.
+C0:8B36 head Entry of Fade_Start without setting brightness: fadeDelay/fadeDelayReload = Y,
+C0:8B36 head screenEffects |= SCREEN_FX_FADE. In: Y = delay | reload << 8 (16-bit index).
+C0:8B3D head Starts a mosaic sweep (screenEffects bit 1, counter in effectCounter): carry set = grow from size
+C0:8B3D head 0 to 15 (the mosaic stays on), carry clear = shrink from 15 to 0, after which MOSAIC is
+C0:8B3D head restored from mosaicShadow. (No static caller.)
+C0:8B3D head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts, 8-bit A/X/Y.
+C0:8B4C head Starts a flashing colour-math effect for $40 frames (screenEffects bit 2, effectCounter) and
+C0:8B4C head saves brightness in flashSavedBrightness. (No static caller.)
+C0:8B4C head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
+C0:8B5E head Runs the requested screen effects once per frame: bit 0 brightness fade toward fadeTarget, one
+C0:8B5E head step per fadeDelayReload frames (a fade that ends at 0 leaves brightness = $8F, forced blank);
+C0:8B5E head bit 1 mosaic sweep (effectCounter); bit 2 flash (white colour math on odd frames; on even
+C0:8B5E head frames and when effectCounter runs out normal colour math, and the routine returns there);
+C0:8B5E head bit 3 moves the camera 2 px per axis (Camera_Move) until eventTriggerActor's screen x/y are
+C0:8B5E head in $7F-$81, returning with carry set after a move; bit 4 decrements colourMathTimer every 4
+C0:8B5E head frames and at 0 restores TS / CGADSUB from tsShadow / cgadsubShadow.
+C0:8B5E head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
+C0:939F head Joy_Poll with D = 0 and DB = 0, saving P, D and DB.
+C0:939F head Entered with A 16-bit, X/Y 16-bit (traced); falls through into the next routine.
+C0:93B3 head Soft reset (L + R + Select + Start on any controller): jsl to the boot code.
+C0:93B9 head Reads the pads (Joy_ReadHardware) into joypadHeld; a pad word with any of bits
+C0:93B9 head 0-3 set (not a standard pad) is zeroed; L+R+Select+Start resets. Applies the
+C0:93B9 head button configs, then packs each pad as A X L R B Y Select Start and ORs the
+C0:93B9 head newly pressed bits into controllerNewButtons (kept until consumed).
+C0:93B9 head In: D = 0, 8-bit A. Uses joypadPrevious.
+C0:9434 head Applies controllerConfig to each of the three pads whose config byte is nonzero and which has a
+C0:9434 head button down (Joy_RemapButtons on its joypadHeld word).
+C0:9434 head Entered with A 16-bit, X/Y 16-bit (traced); returns with rts, 8-bit A/X/Y.
+C0:9476 head Rearranges one pad word by its config byte. In: A = high byte (B Y Sel Start Up Down Left Right),
+C0:9476 head Y = low byte (A X L R), X = config: bits 6-7 exchange A/B and X/Y between the bytes, bit 5 B<->Y,
+C0:9476 head bit 4 A<->X, bit 3 X<->B, bit 2 Y<->A, bit 0 flips Left/Right, bit 1 Up/Down (when either is
+C0:9476 head down). Out: A = high, Y = low. Uses z:$02-$03.
+C0:951C head Reads the pads through Joy_ReadMultitap (multitap aware; A = 0 back means none). Without a
+C0:951C head multitap, a third controller that had characters is dropped: controllerCharMask+2 = 0, and
+C0:951C head controllerMask / heldControllerMask are cleared on the actor at X = (old mask & 6) << 8 (bit 1
+C0:951C head -> actor 1, bit 2 -> actor 2); if controllers 1 and 2 then drive nobody,
+C0:951C head Controller_ToggleCharacterFar with X = 0.
+C0:951C head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
+C0:FFE0 pre native-mode vectors: unused, unused, COP, BRK, ABORT
+C0:FFEA eol NMI: jump instruction in RAM
+C0:FFEC eol unused slot (holds the RESET address)
+C0:FFEE eol IRQ: jump instruction in RAM
+C0:FFF0 pre emulation-mode vectors: unused, unused, COP, unused, ABORT, NMI
+C0:FFFC eol RESET
+C0:FFFE eol IRQ/BRK
+C0:FFFC head Emulation-mode RESET vector. Joy_Update's soft reset pushes it minus 1 and returns into it with RTL.
+# module_e_1 comments (format: docs/database.md). Opcodes and operand forms: docs/formats/ai-scripts.md.
+C1:0010 head Far entry of the reset path: jml Boot_Reset (resets S and DB, loads the boot program and jumps to
+C1:0010 head Boot_Main). Reached from Reset_Entry, the soft reset in Joy_PollSaveRegs and Title_RunFileSelect. Does not return.
+C1:0014 head Far entry: jsr Lz_Decompress, rtl. Registers as Lz_Decompress expects.
+C1:0018 head Far entry: jml Boot_ResetToAlternate (loads the boot program and runs its second entry). Reached
+C1:0018 head from Jump_Boot_ReloadProgram. Does not return.
+C1:0020 head Far entry: jsr Ai_Start, rtl. In: A = AI type id, X = actor record.
+C1:0020 head Combat_OnRevive calls it with A = $80 + slot.
+C1:0024 head Far entry: jsr Ai_CallReaction, rtl. In: A = reaction index 0-2, X = actor.
+C1:0028 head Far entry: jsr Ai_Run, rtl. In: X = actor. Called once per frame per actor by
+C1:0028 head Ai_RunAndApplyAction.
+C1:0030 head Far entry: jsr Fx_InitFieldEffect, rtl.
+C1:0034 head Far entry: jsr Fx_UpdateFieldEffect, rtl.
+C1:0038 head Far entry: jsr Fx_RunSpellEffect, rtl.
+C1:0085 head C1:0080-00FF is an older copy of C1:0100-017F, byte for byte except the low byte of this jsr's operand
+C1:0085 head ($26E0, now Ai_CommitCallDepth, instead of Ai_Restart's $263C), reached by nothing. This label is 5 bytes
+C1:0085 head into the copy of Ai_OpEnd (the tracer started at the jsr).
+# data and stale code between the stubs
+C1:000C head Stale far stub (jsr $0040 / rtl), not reached: nothing jumps to C1:000C.
+C1:003C head C1:003C-00FF: stale copies of the handler helpers at C1:0100-01F0 (for example C1:0091-00DA
+C1:003C head repeats C1:0111-015A), reached by nothing. The tier 2/3 routines the tracer found in it are named
+C1:003C head Unused_OldCopy_<original name> after the routine they copy.
+C1:0091 head Older copy of Ai_AdvanceAndYield (C1:0080-00FF repeats C1:0100-017F); unreferenced.
+C1:00A1 head Older copy of Ai_Advance1 (C1:0080-00FF repeats C1:0100-017F); unreferenced.
+C1:00AB head Older copy of Ai_Advance2 (C1:0080-00FF repeats C1:0100-017F); unreferenced.
+C1:00BB head Older copy of Ai_Advance3 (C1:0080-00FF repeats C1:0100-017F); unreferenced.
+C1:00CB head Older copy of Ai_Advance4 (C1:0080-00FF repeats C1:0100-017F); unreferenced.
+C1:00DB head Older copy of Ai_GetCounter0 (C1:0080-00FF repeats C1:0100-017F); unreferenced.
+C1:00E9 head Older copy of Ai_GetCounter1 (C1:0080-00FF repeats C1:0100-017F); unreferenced.
+C1:4C06 head The copy loop of the decompressor; Lz_Decompress copies it to its stack frame and patches the
+C1:4C06 head   MVN bank operands and the displacement of the bne (by the stream's type byte, which picks how
+C1:4C06 head   many of the five lsr run, i.e. how many token bits give the length) at run time. Never runs
+C1:4C06 head   from the ROM.
+C1:4C30 head Decompresses an LZ stream (Lz_DecompressFar; format in docs/formats/lz.md). Reads the 4-byte
+C1:4C30 head   header (byte 0 = type: patches the loop and picks Lz_TypeMasks; bytes 2-3 = unpacked size, big
+C1:4C30 head   endian), copies Lz_CopyLoopTemplate into the frame and enters it by RTL; ends through Lz_Exit.
+C1:4C30 head   In: X = source address, A low byte = source bank, A high byte = destination bank, Y =
+C1:4C30 head   destination address.
+C1:4CB4 head Return point of the decompressor: Lz_FetchToken's end path drops its own return address, so its
+C1:4CB4 head   RTL lands here; restores DB, P and D and returns (rts) to Lz_Decompress's caller.
+C1:4CC0 head Reads the next token byte at X (DB = source bank, D = Lz_Decompress's frame); JSL from the stack
+C1:4CC0 head   copy of the loop. Bit 7 clear: Z set, A = literal count - 1. Bit 7 set: also reads the next byte,
+C1:4CC0 head   z:$03 = offset + 1 (token bits under the type mask : that byte), A = token & $7F, Z clear.
+C1:4CC0 head   Once Y has reached the end (z:$05) it drops its return address and its RTL goes to Lz_Exit.
+C1:4CE5 head Reset path (Boot_ResetFar): S = $01FF, DB = 0, Boot_LoadProgram, then jumps to Boot_Main.
+C1:4CFA head As Boot_Reset (Boot_ResetToAlternateFar), but enters Boot_MainAlternate.
+C1:4D0F head Disables NMI, forces blank, sets the NMI/IRQ vector bytes to RTI ($40), clears $4200-$420D,
+C1:4D0F head   sets WRIO = $FF and decompresses BootProgram_Lz to 7E:8000. In: DB = 0.
+C1:FF3A head Restores the screen after a menu: with DB = $00, NMI off and forced blank, runs Screen_ReloadState, then
+C1:FF3A head starts a fade-in (brightness 0, fadeTarget 15, delay 1, screenEffects bit 0) and NMITIMEN = $B1. Keeps
+C1:FF3A head z:$1F (keptRingCameraShift) across the reload, which overwrites it. RTS.
+C1:FF6B head Reloads the field screen after a menu: stops HDMA, rewrites the PPU registers from their shadows (MOSAIC, TM,
+C1:FF6B head TS, CGADSUB, OBSEL, BG1 scroll low bytes), clears the windows and COLDATA, CGWSEL = 2, HTIME $B8, VTIME $C4,
+C1:FF6B head clears flightMode's low nibble and mapChangeFlags, then Map_SetBgRegisters, Map_ReloadTileGraphics,
+C1:FF6B head Map_DrawFirstScreenFar, Hud_RebuildFar, Setup_RunPhase2Far (objectSetupMode bit 7), and puts backdropColour
+C1:FF6B head in colour 0 of bgPaletteShadow and bgPaletteCopy. RTS (the last byte of bank $C1).
+# module_e_3: routine headers. Every routine uses the frame prologue (PHD / PHP / REP #$20 /
+# TSC / SEC / SBC #n / TCD / TCS) unless noted: direct-page operands are stack locals.
+# The spell effects are started by Fx_RunSpellEffect through the JSL thunks of
+# Fx_SpellKindHandlers; their step/end handlers are stored as the bank-C1 thunks next to
+# those (Fx_StepDarkForceThunk, Fx_StepFireballThunk, ...), which jump here. Step handlers get
+# X = their record and Y = their FxEffectSlot and return A low byte = $FF while running, 0 when
+# done; end handlers get X = their record and Y = the FxSpellEffect.
+CF:FE00 head Reads the controllers through a multitap when one is plugged into port 2
+CF:FE00 head (Joy_DetectMultitap): pads 1-3 into joypadHeld, joypadHeld+2, joypadHeld+4.
+CF:FE00 head Without a multitap it copies JOY1 and JOY2 and clears the third word.
+CF:FE00 head   Called with JSL from Joy_ReadHardware. Out: A = $FFFF with a multitap, else 0.
+CF:FE00 head   Sets DB = 0 for the reads; 8-bit A, 16-bit index on entry.
+CF:FE34 pre  no multitap: the two auto-read pads, no third pad
+CF:FE47 eol  keep A through the epilogue
+CF:FE70 head Detects multitaps: waits for auto-read to end, then with the latch held high reads 8 bits of
+CF:FE70 head   data line 2 of each port, then 8 more with it released. A port whose first byte is $FF and
+CF:FE70 head   second is not is a multitap. Uses the caller's frame (D unchanged; z:$11-$14 scratch).
+CF:FE70 head   Out: caller's z:$01 bit 7 = multitap on port 1, bit 6 = on port 2.
+CF:FE7C eol  latch high
+CF:FE97 eol  latch low
+CF:FF2A head Reads five pads through a multitap on port 2: pad 1 = JOY1, pads 2 and 3 = JOY2 and
+CF:FF2A head JOY4 (data lines 1 and 2 of port 2), then with WRIO bit 7 low it clocks 16 bits of
+CF:FF2A head pads 4 and 5 serially. Uses the caller's frame (D unchanged).
+CF:FF2A head   Out: caller's z:$0A pad 1, z:$08 pad 2, z:$06 pad 3, z:$04 pad 4, z:$02 pad 5;
+CF:FF2A head   z:$0C-$10 the signature nibbles plus one more bit per pad.
+CF:FF6F eol  select the second pair of multitap pads
+CF:FF9B eol  select the first pair again

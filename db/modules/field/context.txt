@@ -1,0 +1,114 @@
+C0:B03F-C0:D1FE D=$0000
+# The BG3 picture overlay is called every frame by Field_RunFrame (D = 0) - name-k.
+C0:A462-C0:A5CC D=$0000
+C0:CB90-C0:D037 scope=mapFrames
+# Tilemap row / column builders (Map_BuildRowLayer1/2, Map_BuildColumnLayer1/2): $10 points at the
+# layer cells being converted, $1A is the column the column builders wrap back to (scope mapBuild, ctx-a).
+C0:C859-C0:C8EF scope=mapBuild
+C0:C945-C0:C9E6 scope=mapBuild
+C0:D0C2-C0:D1F9 scope=mapBuild
+# Map_NumberTriggerTiles walks each layer with $10 (row start), $12 (width), $14 (rows left) and
+# hands $18 (offset of the next copy slot) to Map_AddTriggerTileLayer1/2 (C2:B517-B59D, engine_7);
+# scope triggerTiles (ctx-a).
+C0:D037-C0:D0C2 scope=triggerTiles
+# Map_LoadHeader reads the map header through [$1D], keeps byte 1 in $1B and hands one byte at a time
+# to the set-up routines in $1C (TileAnim_Setup C1:B0EC, Tileset_Load C2:A000 also get this scope;
+# scope mapHeader, ctx-a).
+C0:C481-C0:C524 scope=mapHeader
+# Map_Load clears the low nibble of flightMode (scope worldMap) when a field map loads - ctx2-a.
+C0:BC4C-C0:BC4E scope=+worldMap
+# Field_UpdateMapChange sets flightSpin and flightAltitude right before jmp WorldMap_Run - ctx2-a.
+C0:B5DB-C0:B5E3 scope=+worldMap
+# Map_ReloadTileGraphics reads the map header like Map_LoadHeader before calling Map_LoadTileGraphics (scope mapHeader; ctx4)
+C0:C45E-C0:C481 scope=+mapHeader
+C0:CB3D-C0:CB3F scope=+mapFrames
+# Map entity list and object removal run with DB = $7E: Entity_LoadList sets it (C0:DCDF-DCE2
+# lda #$7E / pha / plb); Object_Remove is called from the event VM (DB = $7E, engine_6
+# contexts); Entity_SpawnScrolledIn from Actor_UpdateAnimation, whose callers set DB = $7E
+# (Field_AnimateParty C0:F4AB, Field_AnimateObjectsGroup1-3). They read entityTable
+# (7E:C800), entityListCount (7E:E800) and the saved positions at 7E:CD70 as a: operands.
+C0:DCDC-C0:E1A2 DB=$7E
+C0:E038-C0:E058 scope=+effectTiles
+# Camera_ScrollWithParty is called by Party_MoveWithCollision (actorMove scope): $1B bit 7 = the moving actor is on layer 2
+C0:DA7D-C0:DA7F scope=+actorMove
+# Field code with D = $0000 (engine_2/context.txt): tile animation set-up and update (C0:C481,
+# Field_RunFrame), movement tests (C0:D74F, C0:EE8C), palettes, menu call, camera save, party
+# contacts (C0:D5C0). The tile-expansion routines C1:C583-C9F1 are left out: C1:C583 is also
+# reached from the bank C1 frame-macro code (C1:3007), whose direct page is a stack frame.
+C1:B033-C1:C583 D=$0000
+# Camera save/restore switch to DB = $7E themselves (phb / lda #$7E / plb) before touching 7E:CD00.
+C1:CBD4-C1:CBEA D=$0000 DB=$7E
+C1:CBEA-C1:CBEE D=$0000
+C1:CBEE-C1:CCBA D=$0000 DB=$7E
+C1:CCBA-C1:CCF5 D=$0000
+C1:CCF5-C1:CD4E D=$0000 DB=$7E
+# Map collision for a moving actor (Actor_SteerAroundObstacle .. Map_TestTileShapeHorizontal): called
+# from the movement code in engine_3 (Object_Move, Party_MoveCharacter -> Actor_CheckTargetTile,
+# C0:D229-DA6E), which loads the actor's position, speeds, footprint, layer and the two map pointers
+# into $0A-$1F first; they keep that meaning here (scope actorMove, ctx-a).
+C1:B729-C1:BFE0 scope=actorMove
+# Generated tile animations: the frame generators work from a source frame ($06) to the next
+# frame ($08); TileAnim2_Setup walks the records with $10/$12/$14 (scope tileAnim2, ctx-a). The
+# transpose helpers C1:B5D4-B687 use $08-$0F as an 8-byte buffer and stay out.
+C1:B17E-C1:B5D4 scope=tileAnim2
+C1:B687-C1:B729 scope=tileAnim2
+# The transpose helpers read the frame through tileAnimSrcFrame too; their $08-$0F buffer has its own
+# in= name (transposeRows), which wins over tileAnimDstFrame there (ctx2-a).
+C1:B5D4-C1:B687 scope=tileAnim2
+C1:BFE0-C1:C583 scope=tileAnim2
+# TileAnim2_Setup first tests bit 6 of the header byte Map_LoadHeader leaves in $1C (mapHeaderArg):
+# tileAnim2 names first, mapHeader names for the rest (scope list; gen).
+C1:B17E-C1:B1D0 scope=tileAnim2,mapHeader
+# TileAnim_Setup is called from Map_LoadHeader with the header byte in $1C (scope mapHeader, ctx-a).
+C1:B0EC-C1:B147 scope=mapHeader
+# AttackAnim_GetTargetRange keeps the distance to each of the three opposing slots in $00-$02 (ctx-a).
+C1:E4CC-C1:E61D scope=attackRange
+# Map_LoadTileGraphics / TileGfx_LoadList are called from Map_LoadHeader with the header byte in $1C
+# (mapHeaderArg) - ctx2-a.
+C1:F403-C1:F456 scope=mapHeader
+# TileGfx_LoadAnimatedTiles and Map_LoadBgPalettes are called by Map_LoadTileGraphics with the header bytes in mapHeaderArg / mapHeaderByte1 (scope mapHeader, engine_2; ctx4)
+C1:F5CE-C1:F69B scope=+mapHeader
+# engine_7 contexts (name-j). Format: docs/database.md.
+# No routine in C2:A000-D057 changes D. The callers are field code (Field_RunFrame,
+# Field_RunPhaseTask, Map_Load, the event VM, the AI executor, the menu call), all with
+# D = $0000 (engine_2/engine_6 contexts), and the reset path (Field_StartFromFileSelect sets
+# D = 0 before it calls Ppu_ResetRegisters and Field_ResetState).
+C2:A000-C2:D057 D=$0000
+# DB = $7E: PaletteAnim_Update / PaletteAnim_Setup set it (C2:BAE7, C2:BC88); the weapon trail
+# routines are reached from AnimScript_Run, Object_UpdateScreenPos, Party_UpdateCharacter and
+# Object_UpdateOne, which run with DB = $7E; Palette_SwapFadeCopy, Palette_StepTint and
+# IrisEffect_Run set it themselves (C2:C7E5, C2:C823, C2:C979); Palette_SaveForFade is called
+# from the event VM (DB = $7E). IrisEffect_LoadSparkleGraphics switches to DB = $00 for its DMA
+# set-up (C2:CDA3-CDA6 ... plb at C2:CE0F).
+C2:BC88-C2:C7B2 DB=$7E
+C2:BAD6-C2:BC7E DB=$7E
+C2:C7DD-C2:CDA7 DB=$7E
+C2:CDA7-C2:CE0F DB=$00
+C2:CE0F-C2:CE21 DB=$7E
+# Iris effect (IrisEffect_Run .. IrisEffect_InitSparkles) and the split-screen set-up borrow the RAM
+# of actor slots 7-11 for their tables (7E:EF00-EFFF, 7E:F018-F7FF; docs/modules/engine_7.md). The
+# scopes give those tables and the effects' direct-page variables their own names there (ctx-a).
+C2:C976-C2:CEC1 scope=iris
+C2:CEC1-C2:CFB8 scope=splitScreen
+# Metatile unpacker and its bit-stream readers (Tileset_UnpackMetatiles .. Tileset_ReadAttributeBits):
+# the stream pointer, the code shift register, the previous metatile word and the two destination
+# pointers keep their meaning across them (scope tilesetUnpack, ctx-a). Tileset_Load uses $10/$12
+# for property-record offsets and stays out.
+C2:A069-C2:A2E8 scope=tilesetUnpack,mapHeader
+# Field_SelectNextCharacter counts the available other characters in $00 (ctx-a).
+C2:A943-C2:A9F4 scope=selectCharacter
+# Map_AddTriggerTileLayer1/2: called by Map_NumberTriggerTiles (C0:D037) with its walk variables
+# (scope triggerTiles, names in engine_2/ram.txt; ctx-a).
+C2:B517-C2:B59D scope=triggerTiles
+# Tileset_Load is called from Map_LoadHeader with header byte 2 in $1C and byte 1 in $1B (scope
+# mapHeader, ctx-a).
+C2:A000-C2:A069 scope=mapHeader
+# PaletteAnim_Setup is called from Map_LoadHeader (C0:C4BE) with header byte 1 in $1C (scope mapHeader,
+# engine_2; ctx2-a).
+C2:BC7E-C2:BCD9 scope=mapHeader
+# Field_ResetState writes flightMode (7E:00E3, scope worldMap) - ctx2-a.
+C2:AA59-C2:AA5B scope=+worldMap
+# Field_ResetState sets the initial flight state (flightView, flightHeading, flightAltitude, flightX / flightY) - ctx2-a.
+C2:AA33-C2:AA4E scope=+worldMap
+# IrisEffect_LoadSparkleGraphics passes actor $0200 in effectActor to Effect_LoadCommonTilesFar
+C2:CD70-C2:CD75 scope=+effectTiles

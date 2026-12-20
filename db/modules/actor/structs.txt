@@ -1,0 +1,24 @@
+# engine_3 structs. Format: docs/database.md.
+
+# Draw list, $40 bytes: drawList (7E:0500) and drawListUpper (7E:0540). Object_SortDrawLists points
+# D at one (lda #$0500 / #$0540, tcd) and inserts each present actor sorted by screenY. ctx-a.
+struct DrawList size=$40
+  $00 32 actors              # actor offsets in drawing order (2 bytes each); the last slot doubles as scratch for the insert position
+  $20 30 sortKeys            # screenY of each entry, same index as actors
+  $3E 2 entryBytes           # 2 * entries
+end
+# engine_5 structs. Format: docs/database.md.
+
+# A packed 3-bit-plane 8x8 tile, 24 bytes: per row the three plane bytes (planes 0, 1, 2).
+# Gfx_ExpandTilesColorSet0/1/2 read it through Y (source pointer, DB = its bank) and write a 4bpp
+# tile into effectTileBuffer through X; plane 3 comes from the colour set. ctx-a.
+struct Tile3bpp size=$18
+  $00 3 row0
+  $03 3 row1
+  $06 3 row2
+  $09 3 row3
+  $0C 3 row4
+  $0F 3 row5
+  $12 3 row6
+  $15 3 row7
+end

@@ -1,0 +1,19 @@
+# module_b_1 data types (name-c)
+C0:430D +8      bytes cols=8        # trap kind per level band (Monster_HandleDefeat)
+C0:43AC +11     bytes cols=11       # experience needed per skill level (all 99)
+C0:473F +16     bytes cols=16       # 2-bit attribute bonus codes per ally AI setting
+C0:4B79 +4      bytes cols=4        # bonus code -> value: 0, +1, +5, -5
+C0:4E2B +6      ptr16               # starting equipment record of each character
+C0:57B3 +10     bytes cols=10       # new-game values (Party_InitNewGame)
+C0:57BD +12     bytes cols=4        # starting equipment: head, body, accessory, weapon
+C0:5CC5 +10     words cols=5        # 10000, 1000, 100, 10, 1
+C0:5DBB +32     ptr16               # one message per status bit, bit 0 first
+C0:5DDB +16     ptr16               # one message per element bit (Analyzer), bit 0 first
+C0:5DEB +16     ptr16               # trap names, index = trap kind
+C0:5DFB +16     ptr16               # weapon type names
+C0:5E0B +62     ptr16               # monster attack names
+C0:5E49 +16     ptr16               # buff change messages, bit 0 first
+C0:5E59 +18     ptr16               # Lunar Magic outcome messages
+# module_b_2 data types (name-c)
+C8:E296 +6      words cols=3        # status words of the Riot gas trap
+C8:E5F3 +8      bytes cols=8        # object types a transformed monster turns into

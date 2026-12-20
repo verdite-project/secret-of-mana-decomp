@@ -1,0 +1,167 @@
+7E:0387 2 hitDefense            note=defence of the target for the current hit (Combat_GetDefense)
+7E:038E 1 hitEvade              note=evade rate of the target, percent
+7E:0390 1 barrierCut            note=barrierReduction of the target for this hit
+7E:0398 2 newStatus             note=status bits that took effect in Combat_ApplyStatus (messages)
+7E:039F 1 battleMsgCount        note=messages in the battle message queue
+7E:03A0 1 battleMsgDelay        note=frames until the next queued message is shown
+7E:03A1 1 battleMsgTail         note=record index (0-11) where the next message is appended
+7E:03A2 1 battleMsgHead         note=record index of the next message to show
+7E:03A3 1 battleMsgShown        note=messages shown since the window opened
+7E:03BA 1 statsSlot             note=slot of statsActor (Stats_SelectActor)
+7E:03BD 2 statsActor            note=record offset being recalculated
+7E:03C0 3 weaponRecordPtr       note=long pointer, bank D0, weapon index * 12; read with Y = $1000 + byte
+7E:03C3 9 armorRecordPtrs       note=three long pointers, bank D0, index * 10, for armor+2, armor+1, armor+0; read with Y = $3ED0 + byte
+7E:03D0 3 numberWork            note=24-bit number cell of the combat page: gold or exp sum clamped to 9,999,999 by Gold_ClampWork (Gold_AddOrSubtract, Gold_AwardMonsterGold, Stats_AwardPartyExp), number printed by BattleMsg_PutNumber16
+7E:03F0 1 randomIndex           note=position in randomState (0-14)
+7E:03F1 15 randomState          note=lagged-Fibonacci state of Random_Next
+7E:CC76 1 manaSwordPower        note=added to attackLevel of character 0 while the Mana Sword is out (Stats_GetWeaponLevel)
+7E:CC77 1 manaSwordSavedWeapon  note=weapon of character 0 before the Mana Sword replaced it
+# --- battle message queue
+7E:FE00 $168 battleMessages     note=12 records of 30 bytes: +0 duration ($60, $30 short, bit 7 re-check status), +1 text, +$10 actor, +$12 status
+7E:FF69 $1D battleMessageText   note=the copy loop writes 30 bytes, one into triggerPositions; copy of the message being shown (textStreamPtr points here)
+7E:FF86 12 triggerPositions     note=per controller 4 bytes: x, y where Party_SaveTriggerPosition marked its character
+# ctx-c: scoped scratch / local variables (scope set in context.txt)
+7E:03D8 1 wlWeaponType scope=weaponLevelCalc note=weaponType of the actor, 1 for non-characters
+7E:03D0 1 wlTypeIndex scope=weaponLevelCalc note=weapon type / 2: byte index into weaponLevels
+7E:03D4 1 wlLevelPair scope=weaponLevelCalc note=weaponLevels byte holding two 4-bit levels
+7E:03A4 2 wlExpSum scope=weaponLevelCalc note=sum of the 8 weaponExp bytes / 100, then the Mana Sword power
+7E:03A6 1 wlTypeCounter scope=weaponLevelCalc note=weapon type 7..0 in the level-sum loop
+7E:03A8 1 wlLevelNibble scope=weaponLevelCalc
+7E:03AA 1 wlLevelSum scope=weaponLevelCalc note=sum of the 8 weapon levels
+7E:03A4 1 ccCritChance scope=critCharge note=criticalRate, doubled by status bit 4, +10 / +5 for characters
+7E:03AC 1 ccChargeDivisor scope=critCharge note=80 + (99 - agility) / 2
+7E:03A8 1 ccRecoveryLeft scope=critCharge note=attackRecoveryTimer of the attacker
+7E:03CC 3 ccChargeProduct scope=critCharge note=damage * (divisor - recovery left)
+7E:03D8 3 ccChargeQuotient scope=critCharge note=ccChargeProduct / ccChargeDivisor, the new damage
+7E:03A6 1 weGain scope=weaponExpAdd note=input: weapon experience to add
+7E:03D8 1 weExpNeeded scope=weaponExpAdd note=Stats_SkillExpPerLevel of the current level; reused for the weapon type at the level-up
+7E:03B0 1 weLevelCap scope=weaponExpAdd note=event flag of the weapon type + 1
+7E:03CC 2 weActor scope=weaponExpAdd note=the actor (Y at entry)
+7E:03D4 2 weTypeIndex scope=weaponExpAdd note=index into the per-type arrays
+7E:03D0 1 weNewExp scope=weaponExpAdd note=the weaponExp value to store
+7E:03D0 2 pnValue scope=putNumber16 note=input: the number; consumed digit by digit
+7E:03B4 3 pnPowersPtr scope=putNumber16 note=long pointer to BattleMsg_PowersOfTen (bank C0)
+7E:03B0 1 pnDigitsLeft scope=putNumber16
+7E:03AC 2 pnPowerOfTen scope=putNumber16
+7E:03A4 5 pnDigits scope=putNumber16 note=five digit tiles, most significant first
+7E:03B2 1 pnTilesLeft scope=putNumber16
+7E:03B6 1 pnPowersBank scope=putNumber16
+7E:03AC 1 pn8Value scope=putNumber8
+7E:03A4 1 pn8Tens scope=putNumber8 note=tens digit, then its tile
+7E:03A6 1 pn8Ones scope=putNumber8
+7E:03A4 2 aaBaseStat scope=armorApply note=constitution / wisdom, zero-extended
+7E:03A6 2 aaArmorStat2 scope=armorApply note=the stat of the third armour piece (pointer +6), zero-extended
+7E:03A8 2 aaArmorStat1 scope=armorApply note=the stat of the second armour piece (pointer +3), zero-extended
+7E:03B4 2 riLfsr scope=randomInit note=16-bit shift register seeded from A (0 -> $7524)
+7E:03B2 1 riBytesLeft scope=randomInit
+7E:03A4 2 clTemp scope=charLevelLoad note=$318 (bytes per character in Stats_CharacterLevels), later the controller number, then the ally bonus bits
+7E:03B4 2 clCharOffset scope=charLevelLoad note=character * $318
+7E:03A6 1 clAttributesLeft scope=charLevelLoad
+7E:03CC 2 rwActor scope=reequipWeapons note=record offset of the character (high byte += 2 per character)
+7E:03D0 2 rwWeaponType scope=reequipWeapons note=weapon type 7..0 being tried (16-bit index into weaponGrades)
+7E:03B0 1 rwCharsLeft scope=reequipWeapons
+7E:03AC 1 rwCurrentType scope=reequipWeapons note=weaponType of the character
+7E:03A4 1 rwGrade scope=reequipWeapons note=grade of the owned weapon of that type
+7E:03A8 1 rwWeaponIndex scope=reequipWeapons note=type * 9 + grade
+7E:03A6 1 rwFoundWeapon scope=reequipWeapons
+7E:03D4 2 adAttackPower scope=attackDamage note=Math_Mul8x16 operand: attackPower
+7E:03D0 1 adLevelFactor scope=attackDamage note=Math_Mul8x16 operand: attackLevel * 2 + 4
+7E:03CC 3 adProduct scope=attackDamage note=Math_Mul8x16 result
+7E:03AE 2 adBuffDelta scope=attackDamage note=a quarter of the damage, added or subtracted by the attack buffs
+7E:03A4 1 adCount scope=attackDamage note=saber power, then the damage multiplier as a loop count
+7E:03A6 1 adHitPercent scope=attackDamage note=Math_MulPercent operand: hitChance
+7E:03A8 2 adDamageIn scope=attackDamage note=Math_MulPercent operand: the damage
+7E:03A6 1 mpPercent scope=mulPercent note=input, 8-bit
+7E:03A8 2 mpValue scope=mulPercent note=input, 16-bit
+7E:03CC 3 mpProduct scope=mulPercent
+7E:03D0 3 mpQuotient scope=mulPercent note=high part of the product / 100 (+1)
+7E:03A4 2 mpResult scope=mulPercent note=output: value * percent / 100
+7E:03D0 1 m8Factor scope=mul8x16 note=input, 8-bit
+7E:03D4 2 m8Value scope=mul8x16 note=input, 16-bit
+7E:03CC 3 m8Product scope=mul8x16 note=output, 24-bit
+7E:03A8 1 mdChestRoll scope=monsterDefeat note=random 1-64 compared with the chest chance
+7E:03A4 1 mdChestChance scope=monsterDefeat note=chestChance byte (bit 7: take one HP), then the trap level band
+7E:03B4 2 rcActor scope=resetCombatState note=record offset of the character
+7E:03B2 1 rcCharsLeft scope=resetCombatState
+7E:03AC 1 drFlinchBits scope=damageReaction note=status bits 0-1 to set: 1, or 2 when the hit took more than a quarter of the HP
+7E:03A4 1 drReaction scope=damageReaction note=reaction code: $0D monsters, 8 characters, +1 for a heavy hit
+7E:03A8 2 drQuarterHp scope=damageReaction note=hpMax / 4
+7E:03AA 1 drFlinchFrames scope=damageReaction note=damage / 8, at least 6
+7E:03B4 3 scTextPtr scope=statusChangeMsgs note=long pointer to BattleMsg_StatusTexts
+7E:03D8 2 scChangedBits scope=statusChangeMsgs note=newStatus; bit 15 cleared for characters
+7E:03D0 1 scBitIndex scope=statusChangeMsgs note=status bit 15..0 being tested
+7E:03CC 2 scBitMask scope=statusChangeMsgs
+7E:03A4 1 abBits scope=armorBonusBits note=input bits, shifted left one per attribute
+7E:03A6 1 abAttributesLeft scope=armorBonusBits
+7E:03AA 1 abDelta scope=armorBonusBits note=+5, or -2 when the bit test selects a penalty
+7E:03A4 1 rhRoll scope=rollHit note=hitChance / 16 (blind), later the random evade roll
+7E:03A6 1 rhBuffDelta scope=rollHit note=hitChance / 4, added or subtracted by the accuracy buffs
+7E:0392 1 phAttackerBits scope=pendingHitsResolve note=pendingHits: one bit per attacker slot
+7E:0393 1 phAttackerIndex scope=pendingHitsResolve note=2..0
+7E:03A4 1 phSlotBase scope=pendingHitsResolve note=5 for monsters, 2 for characters: slot = base - index
+7E:03A4 2 sePairIndex scope=skillExpPercent note=input Y: weapon type / spirit; bit 0 selects the nibble
+7E:03A6 1 seLevelPair scope=skillExpPercent note=weaponLevels byte holding two 4-bit levels
+7E:03A4 2 taRight scope=triggerAreaCheck note=trigger x + 12
+7E:03A6 2 taLeft scope=triggerAreaCheck note=trigger x - 12
+7E:03A8 2 taBottom scope=triggerAreaCheck note=trigger y + 12
+7E:03AA 2 taTop scope=triggerAreaCheck note=trigger y - 12
+7E:03D0 2 anNumber scope=analysisMsgs note=the number for BattleMsg_PutNumber8/16, then the element bit index
+7E:03D8 1 anWeakBits scope=analysisMsgs note=high byte of weakMask
+7E:03B4 3 anTextPtr scope=analysisMsgs note=long pointer to BattleMsg_ElementWeaknessTexts
+7E:03CC 1 anBitMask scope=analysisMsgs
+7E:03A6 2 fsActor scope=forgetSlot note=record offset (high byte += 2 per record)
+7E:03B2 1 fsRecordsLeft scope=forgetSlot
+7E:03A6 1 gdEvadeDelta scope=defenseGet note=evade / 4, added or subtracted by the evade buffs
+7E:03AE 2 gdDefenseDelta scope=defenseGet note=defense / 4, added or subtracted by the defence buffs
+7E:03CC 2 bcChangedBuffs scope=buffChangeMsgs note=input Y: buff bits, rotated out one per message
+7E:03AA 2 bcBuffIndex scope=buffChangeMsgs note=7..0, index into BattleMsg_BuffTexts
+7E:03B2 1 iaType scope=initActor note=type in A at entry; bit 7 set: not a monster
+7E:03A4 1 iaDeathInfo scope=initActor note=Stats_Monsters +25: bit 0, bit 6 and bit 7 become combatFlags
+7E:03A6 1 awGain scope=awardWeaponExp note=9 - weaponLevel, halved for a lower-level victim and for each helper (Stats_AddWeaponExp input)
+7E:03A6 1 meBaseElements scope=monsterElements
+7E:03A4 1 meSwappedBits scope=monsterElements note=the element bits with each pair swapped (weakness from resistance)
+7E:03B4 2 cfActor scope=confusionControls note=record offset of the character ($0400, $0200, $0000)
+7E:03AE 2 gsAmount scope=goldAddSubtract
+7E:03A6 2 gsNewGold scope=goldAddSubtract note=low word of gold - amount
+7E:03B4 2 ctActor scope=clearTransientState note=record offset of the character ($0400, $0200, $0000)
+7E:03A4 1 crRate scope=criticalCalc note=3 * weaponLevel + weapon record byte 6, halved for weapon types above 4
+7E:03A4 1 caCount scope=clampAttributes note=agility / 16 (slow status), then the attribute counter
+7E:03A4 1 apTemp scope=applyWeapon note=agility / 4 for the hit rate, then weapon record byte 0
+7E:03B4 2 luActor scope=levelUpMsgs note=the actor (X at entry); BattleMsg_PutLevelNumber reloads X from it
+7E:03A6 1 imItem scope=itemMsgs note=input: the item id
+7E:03A4 1 mlReaction scope=mpLossReaction note=reaction code: 8 characters, $0D monsters, +1 when more than a quarter of the MP was lost
+7E:03B4 2 ciEquipEntry scope=characterInit note=offset of the character's entry in Character_StartingEquipmentTable
+7E:03AC 2 dsNewBits scope=statusChangeDetect note=status bits that are set now and were not seen
+7E:03A4 1 buBytesLeft scope=battleMsgUpdate note=bytes of the message still to copy
+7E:03A4 1 cmMpCost scope=mpCostCheck note=Stats_Spells +63 of the spell
+7E:03CC 1 rnByte scope=randomNext note=the current state byte, added to the lagged one
+7E:03A4 1 tpController scope=triggerPositionSave note=controller number 0-2 of the character
+7E:03AC 1 ieEffect scope=itemEffect note=effect index (low nibble of A), selects Item_EffectHandlers
+7E:03A4 1 pcMpLoss scope=pendingChangesApply note=pendingMpLoss, at most 99
+7E:03A4 2 brCut scope=barrierApply note=barrierCut, zero-extended
+7E:03A6 1 aeResist scope=armorElements note=resistance bits of the three armour pieces
+7E:03A4 1 aeSwapped scope=armorElements note=the bits with each pair swapped (weakness)
+7E:03A8 2 rdValue scope=defenseRoll note=Math_MulPercent operand: defenseRoll + a quarter
+7E:03A6 1 rdPercent scope=defenseRoll note=Math_MulPercent operand: hitEvade
+7E:03B2 1 mrRecordsLeft scope=magicRepelledMsg note=message records still to check (11..1)
+7E:03A4 2 rdResult scope=defenseRoll note=Math_MulPercent result
+7E:CC30 12 inventoryBody          note=armour 21-41 owned, same layout
+7E:CC3C 12 inventoryAccessory     note=armour 42-62 owned, same layout
+7E:03A4 1 sfVariant scope=statusForm note=1 when status+1 bit 1 is set: picks the alternate type
+7E:03A6 1 sfType scope=statusForm note=type id being built
+7E:03A4 1 sfRecord scope=statusFormRecord note=weapon (or alternate weapon) used as the attack record
+7E:03A4 1 arVariant scope=attackRecordSelect note=added to the base record (status variant or level step)
+7E:03A6 1 arBase scope=attackRecordSelect note=base record id
+7E:03AC 1 gdDropByte scope=dropGive note=Stats_MonsterDrops +2: kind bits 6-7, chance bits 3-5
+7E:03A4 1 gdItem scope=dropGive note=the item id given
+7E:03A6 1 gdArg scope=dropGive note=message argument (item + $48), or the orb limit in the weapon-orb branch
+7E:03A4 1 gdChance scope=dropChance note=drop chance from bits 3-5 of the drop byte
+7E:03A4 1 ttCount scope=trapTrigger note=actors still to visit
+7E:03B4 2 ttActor scope=trapTrigger note=actor offset being visited (+$200 each)
+7E:03A4 2 saProtectMask scope=statusApply note=inverted statusProtect
+7E:03A6 2 saApplied scope=statusApply note=statusApplied on entry
+7E:03B0 2 saNoReaction scope=statusApply note=zero when the actor died here: reaction is then set to $FF
+7E:03AE 2 saCleared scope=statusApply note=status bits that were applied and are now clear (bit 15 = revived)
+7E:03A4 2 sdResist scope=statusResist note=magicDefense / 2, subtracted from effectPower / 4
+7E:03B0 2 rvNoReaction scope=revive note=Combat_ApplyStatus's flag, cleared
+7E:03AC 1 rvSlotNumber scope=revive note=subjectSlot + 1 (4 for slot 2)

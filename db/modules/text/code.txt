@@ -1,0 +1,45 @@
+# Code map written by tools/dis/trace.py -- do not edit by hand.
+# Change the seeds (db/seeds.txt, trace.txt in this directory) and re-run the tracer.
+# code <range> <A width> <index width> <tier>   tier 1 = reached from a vector or a
+#   hand-verified seed, tier 2/3 = heuristic (see docs/database.md)
+# jumptable <range> ...  16-bit code pointers read by the dispatch at site=
+# immptr <site> <target>  the immediate at <site> is the low word of the code address <target>
+code C0:00B5-C0:00BA m16 x16 t2
+code C0:00BA-C0:00C9 m16 x8 t1
+code C0:00C9-C0:010A m8 x16 t1
+code C0:010A-C0:010E m8 x16 t1
+code C0:010E-C0:010F m16 x16 t1
+code C0:010F-C0:0FD5 m8 x16 t1
+code C0:0FD5-C0:0FE1 m16 x16 t1
+code C0:0FE1-C0:0FFA m8 x16 t1
+code C0:0FFA-C0:1024 m8 x16 t1
+code C0:1024-C0:1063 m8 x16 t2
+code C0:1063-C0:1098 m8 x16 t1
+jumptable C0:1098-C0:10A4 site=C0:131E bank=C0 m8 x16 call
+jumptable C0:10A4-C0:10A8 site=C0:0626 bank=C0 m8 x16 call
+jumptable C0:10A8-C0:10BE site=C0:0258 bank=C0 m8 x16 call
+jumptable C0:10BE-C0:10C4 site=C0:130F bank=C0 m8 x16 call
+jumptable C0:10C4-C0:10D0 site=C0:0246 bank=C0 m8 x16 call
+jumptable C0:10D0-C0:10DA site=C0:0621 bank=C0 m8 x16 call
+jumptable C0:10DA-C0:10FA site=C0:01D2 bank=C0 m8 x16 call
+jumptable C0:10FA-C0:1102 site=C0:04DE bank=C0 m8 x16 call
+code C0:111A-C0:170D m8 x16 t1
+code C0:170D-C0:1804 m8 x16 t1
+code C0:1804-C0:1810 m16 x16 t1
+code C0:1810-C0:1811 m8 x16 t1
+code C0:1811-C0:181D m16 x16 t1
+code C0:181D-C0:181E m8 x16 t1
+code C0:181E-C0:182A m16 x16 t1
+code C0:182A-C0:182B m8 x16 t1
+code C0:182B-C0:1877 m16 x16 t1
+code C0:1877-C0:189D m16 x16 t1
+code C0:189D-C0:18BA m16 x16 t1
+code C0:18BA-C0:18FB m16 x16 t1
+code C0:18FB-C0:190A m8 x16 t1
+code C0:190A-C0:193F m16 x16 t1
+code C0:193F-C0:1A0C m8 x16 t1
+jumptable C0:1A0C-C0:1A22 site=C0:113B bank=C0 m8 x16 call
+jumptable C0:1A22-C0:1A36 site=C0:1763 bank=C0 m16 x16 call
+code C0:1A46-C0:1BB7 m8 x16 t1
+jumptable C0:1BB7-C0:1BBD site=C0:1A4E bank=C0 m8 x16 call
+code C0:1BBD-C0:2010 m8 x16 t1

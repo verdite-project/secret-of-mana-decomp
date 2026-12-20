@@ -1,0 +1,78 @@
+# --- RingMenu_ScrollCamera (ctx2-a): $1F first holds the highest party member's screen y, then the
+# distance the camera moved; the carry-set call moves it back by that amount.
+7E:001F 1 ringPartyTopY        in=C0:BFA6-C0:BFFA,C0:C000-C0:C00B note=smallest screenY of the controllable party members
+7E:001F 1 ringCameraShift      in=C0:BFFA-C0:C000,C0:C00B-C0:C037 note=pixels the camera was moved down for the ring menu (0-$1C); moved back on close
+# --- Controller_SwitchCharacter (ctx3-a): the other two characters in the order tried, as actor offsets
+# (high byte = character * 2)
+7E:0000 2 switchFirstChoice      in=Controller_SwitchCharacter note=actor offset of the next character after the current one; Controller_TakeCharacter is tried with it first
+7E:0002 2 switchSecondChoice     in=Controller_SwitchCharacter note=actor offset of the character after that, tried when the first one cannot be taken
+7E:0004 2 switchFromActor        in=Controller_SwitchCharacter,Controller_TakeCharacter note=actor offset of the character the controller had
+# --- Controller_ReassignCharacter (ctx4)
+7E:0000 1 reassignController     in=C0:BDD2-C0:BDF0 note=controller number (X on entry), saved while the character's actor is tested
+7E:0000 1 takeControllerBit      in=C0:BE34-C0:BEAA note=controller bit (1, 2, 4 for controllers 0-2) stored into the taken character's controllerMask or heldControllerMask
+7E:0000 2 takeActor              in=Controller_TakeCharacter note=X on entry: the actor taken; its high byte (0 / 2 / 4) is the character's bit in controllerCharMask (0 becomes 1)
+# --- Party_FollowLeader / Party_ComputeFollowSpeed (ctx2-a)
+7E:001C 2 followLeaderX        in=Party_FollowLeader,Party_ComputeFollowSpeed note=leader's xPos
+7E:001E 2 followLeaderY        in=Party_FollowLeader,Party_ComputeFollowSpeed note=leader's yPos
+7E:0016 2 followLeaderSpeed    in=Party_FollowLeader,Party_ComputeFollowSpeed note=leader's xSpeed / ySpeed bytes without direction bits ($7F7F); copied to the follower when it is far behind
+7E:0018 2 followGapX           in=Party_FollowLeader,Party_ComputeFollowSpeed note=x distance a follower keeps ($40; 0 while the leader walks straight up or down, during a gather or on layer bit 3)
+7E:001A 2 followGapY           in=Party_FollowLeader,Party_ComputeFollowSpeed note=y distance a follower keeps ($40; 0 while the leader walks straight left or right)
+7E:000C 2 followerX            in=Party_FollowLeader,Party_ComputeFollowSpeed note=follower's xPos
+7E:000E 2 followerY            in=Party_FollowLeader,Party_ComputeFollowSpeed note=follower's yPos
+7E:0006 2 followSpeed          in=Party_FollowLeader,Party_ComputeFollowSpeed note=speed word computed for the follower (x byte, y byte; 0 = close enough)
+7E:0014 2 followSecondActor    in=Party_FollowLeader note=offset of the second follower (handled after the first, Y)
+# --- palette cycles (ctx3-a)
+7E:0000 1 cycleControl           in=Actor_StepPaletteCycle,Actor_StepPaletteCycle2 note=A on entry: the cycle's control byte; bit 5 = rotate mode, bit 0 (shifted out) = turn back down at the top
+7E:000A 2 cycleColoursLeft       in=Actor_StepPaletteCycle,Actor_StepPaletteCycle2 note=colours left to copy into spritePaletteShadow
+7E:000D 3 cycleColourSource      in=Actor_StepPaletteCycle,Actor_StepPaletteCycle2 note=long pointer to the colours being copied (Pal_Sprites / Anim_ColorSets + set * size)
+# --- attack gauge percentage (ctx4)
+7E:0000 1 gaugeSlotNumber        in=C0:EC18-C0:EC23 note=actor slot number (X / $200): the percentage is redrawn when frameCounter & 3 equals it
+7E:0000 1 gaugeDivisor           in=C0:EC2D-C0:EC41 note=(100 - agility) / 2 + 50: charge * 100 is divided by it
+7E:0000 1 percentOnes            in=Hud_ConvertPercentDigits,C0:EC4D-C0:EC67 note=ones digit of the percentage ($0B = blank; +8 = HUD tile)
+7E:0001 1 percentTens            in=Hud_ConvertPercentDigits,C0:EC4D-C0:EC67 note=tens digit ($0B = blank)
+7E:0002 1 percentHundreds        in=Hud_ConvertPercentDigits,C0:EC4D-C0:EC67 note=hundreds digit ($0B = blank)
+# --- Palette_RotateColours (ctx4)
+7E:000E 2 rotateRowBase          in=C0:EDA8-C0:EDBE note=Y on entry: offset of the palette row in spritePaletteShadow; A low / high nibble = first / last colour of the range
+7E:000E 2 rotateRangeEnd         in=C0:EDBE-C0:EDD7 note=offset of the last colour of the range: the first colour moves there, the others shift down by one
+# --- Party_ComputeFollowSpeed (ctx4)
+7E:0000 2 followDistDoubled      in=Party_ComputeFollowSpeed note=2 * |leader - follower| when it reaches the layer size: the distance is taken the other way round the wrapping layer (2 * size - it)
+7E:0000 1 recoveryTimerCopy      in=C0:EB54-C0:EB60 note=attackRecoveryTimer, kept while actionKind is tested; stored back minus 1
+7E:0012 2 followLeaderUnread   in=Party_FollowLeader note=the leader actor offset (also in leaderActor), stored with stx; no reader in the routine or its callees (Party_ComputeFollowSpeed, Actor_SteerAroundObstacle)
+# Contact test between a character (X) and an object (Y): Party_TestObjectContactNear ..
+# Party_LatchContactBit (C1:CE59-D14A) with the weapon-box tests it calls (ctx2-a).
+7E:0004 2 contactRange           in=C1:CE59-C1:D14A note=distance at which the two touch in x: 10 (Party_TestObjectContactNear) or (object shadowSize & 3) * 4 + 10
+7E:0008 1 contactGapX            in=C1:CE59-C1:D14A note=x distance beyond contactRange, 0-$80 (0 = touching); stored with contactGapY in the object's per-character distance word
+7E:0009 1 contactGapY            in=C1:CE59-C1:D14A note=y distance beyond 8, 0-$80
+7E:0002 1 contactObjectFlags     in=C1:CE59-C1:D14A note=the object's byte +$3F: bits 4-6 = how it reacts to touch ($10 / $20 / $30 tested), bit 7 = pushes back (cleared for the event's other actor)
+7E:0000 1 contactBitMask         in=C1:CE59-C1:D14A note=the character's contact bit (1, 2 or 4 from X's high byte; shifted left 3 for the upper group) latched in the object's byte +$4E
+# Weapon strike on a map tile (Party_StrikeMapTile, C1:D293-D42A; ctx2-a).
+7E:0004 1 strikeOffsetX          in=C1:D293-C1:D35D note=signed x offset of the strike point from the actor: weaponBoxOffset plus half the box size by fieldFramePhase
+7E:0005 1 strikeOffsetY          in=C1:D293-C1:D35D note=signed y offset of the strike point
+7E:0006 2 strikeBoxSize          in=C1:D293-C1:D2E9 note=box width / height, $10 each; half of it is added or subtracted per phase
+7E:0000 3 strikeCellPtr          in=C1:D2E9-C1:D42A note=long pointer to the struck cell: layer cells 7F:0000 / 7F:4000 + row * $80 + column; the tile is replaced through it
+7E:0006 3 strikeTileProps        in=C1:D2E9-C1:D42A note=long pointer to that layer's tile properties: 7F:B800 / 7F:BC00
+7E:000A 2 strikeColumn           in=C1:D336-C1:D37A note=column of the strike point (x / 16)
+7E:000A 1 strikeTileAction       in=C1:D37A-C1:D42A note=property byte 2 of the struck tile: high nibble $C = breakable (low nibble = the weapon it needs, against the actor's byte +$68), $F = event tile (low nibble -> contactEvent)
+7E:0004 2 strikeY                in=C1:D35D-C1:D42A note=y of the strike point in the layer; gives pendingRowOffset for the row redraw
+# --- character / object contacts (scope=partyContact, C1:CD4E-D42A; ctx-a)
+7E:000E 2 contactEvent           scope=partyContact note=event a contact asks for (low 12 bits) and flags; 0 = none. Party_UpdateObjectContacts runs it with contactActor / contactObject as the event actors
+7E:0018 2 contactHalfWidth       scope=partyContact note=layer1PixelWidth / 2: distances wrap at half the layer
+7E:001A 2 contactHalfHeight      scope=partyContact note=layer1PixelHeight / 2
+7E:001C 2 contactActor           scope=partyContact note=character of the contact (becomes eventTriggerActor)
+7E:001E 2 contactObject          scope=partyContact note=object touched (becomes eventOtherActor); 0 for a struck map tile
+7E:0050 1 contactObjectBit       scope=partyContact note=bit of the opposing slot being tested: $11 for slot 3, shifted left per slot (Party_CheckCharacterContacts); Combat_TestWeaponBoxes sets it in struckMask / pendingHits
+7E:0051 1 contactCharacterBit    scope=partyContact note=bit of the character being tested: $11 for character 0, shifted left per character (Party_UpdateObjectContacts / Party_CheckCharacterContacts)
+7E:0010 2 boxAOffset             scope=partyContact note=signed x, y offset of the first box (Combat_TestWeaponBoxes -> Collision_TestBoxOverlap)
+7E:0012 2 boxASize               scope=partyContact note=half width, half height of the first box; Collision_TestBoxOverlap replaces it with (boxASize + boxBSize) / 2
+7E:0014 2 boxBOffset             scope=partyContact note=signed x, y offset of the second box
+7E:0016 2 boxBSize               scope=partyContact note=half width, half height of the second box
+# --- Actor_ReadGroundTile (ctx3-a)
+7E:0000 2 groundColumn           in=C1:DF40-C1:DF4D note=xPos / 16, or-ed with the row offset into the tile map index
+7E:0000 2 groundTileNumber       in=C1:DF76-C1:DF96 note=tile number read from the layer's tile map; stored as groundTile
+7E:0004 3 groundMapPtr           in=Actor_ReadGroundTile note=long pointer to the layer's tile map (7F:0000 layer 1, 7F:4000 layer 2 from layerFlags bit 7)
+7E:0007 3 groundPropsPtr         in=Actor_ReadGroundTile note=long pointer to the layer's tile properties (layer1TileProps 7F:B800 / layer2TileProps 7F:BC00), 4 bytes per tile
+7E:0000 2 typeRecordWordsLeft    in=Object_LoadTypeRecord note=words of the 16-byte type record still to copy (8)
+# --- Party_HandleDashInput / Party_TryStartDash (ctx3-a): one controller's buttons are copied in, the
+# dash code clears the bits it uses, and the copies are written back
+7E:0000 1 dashNewButtons         in=Party_HandleDashInput,Party_TryStartDash note=copy of the controller's controllerNewButtons byte (bit 7 starts a dash)
+7E:0001 2 dashHeldButtons        in=Party_HandleDashInput,Party_TryStartDash note=copy of the controller's joypadHeld word

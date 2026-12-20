@@ -1,0 +1,34 @@
+
+# PaletteTask: the palette task record (handler SetupObj_PaletteTaskHandler, object_1; spawned
+# by SetupObj_SpawnPaletteTask) as its fade states (PaletteFade_*) use it.
+struct PaletteTask size=$200
+  $29 2 rowAddress            # address in bgPaletteShadow (7E:0600 + 32 * row) of the row being faded
+  $94 2 state
+  $9A 2 stepsLeft             # fade steps still to do (the task's mode operand)
+  $9C 2 paletteId             # target palette (D0:BB24 index)
+  $9E 2 target                # low byte: palette row; option bit 15: one colour only, its index in bits 8-11 and the row in bits 0-3
+  $A0 2 currentRgb            # address of the colours being faded, split into 8.8 red, green, blue words (record + $100 / + $30)
+  $A3 2 targetRgb             # address of the target colours split the same way, then of the per-step deltas (record + $160 / + $36)
+end
+
+# BurstParticle: one of the 256 entries of burstParticles (7F:2000, 8 bytes each); SetupBurst_Step and
+# SetupBurst_InitParticles walk them with Y = $2000 + 8 * n and DB = $7F (ctx-b).
+struct BurstParticle size=8
+  $00 2 posX                  # 8.8 pixels in the burst canvas; the high byte is the plotted x
+  $02 2 posY                  # 8.8 pixels
+  $04 2 xSpeed                # added to x every step
+  $06 2 ySpeed                # added to y every step
+end
+
+# Projectile: the projectiles of SetupObj_SpawnProjectile (C2:33BE, object_2), handlers
+# Projectile*_Update chosen by kind from DC:E683.
+struct Projectile size=$200
+  $B0 2 parent                # record that fired it
+  $B2 2 target                # record of the target character
+  $B4 2 kind                  # projectile kind 0-30 (indexes the DC:E6xx tables)
+  $B6 2 paletteId             # colour row id of the kind (DC:E6C1), loaded into sprite row 15
+  $B8 2 targetSlot            # slot 0-2 of the target; bit 2 set = every character in turn (incremented per target)
+  $BA 2 paletteTimer          # frame counter of Projectile_RotateColors
+  $BC 2 flashColor            # colour row id copied from paletteId and stepped (Projectile_HoldAndFlash)
+  $BE 2 pullSide              # kind 28: copy of the parent's WallFace::shotSide (0 = pull to the left, else right)
+end

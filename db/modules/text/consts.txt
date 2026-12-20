@@ -1,0 +1,9 @@
+TEXT_CODE_OPEN           $50 TextCode
+TEXT_CODE_CLOSE          $51 TextCode
+TEXT_CODE_CLEAR          $52 TextCode
+TEXT_CODE_PRINT          $53 TextCode
+TEXT_CODE_CHOOSE_STEP    $5A TextCode
+TEXT_CODE_CREDITS        $7D TextCode
+MENU_MODE_NAMING         $00 MenuMode
+MENU_MODE_FILE_SELECT    $06 MenuMode
+MENU_MODE_SAVE           $07 MenuMode

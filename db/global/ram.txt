@@ -9,3 +9,280 @@
 
 # --- field display (ctx-a)
 7E:0098 1 spritePaletteShift   note=0 or nonzero: moves the sprite palettes of object slots 3-5 by 4 (paletteOffset / colorSetOffset rows eor $80 in Object_SetPaletteOffsets3To5, Party_InitPaletteOffsets, Object_ClearAll, Party_InitForMap) and is ORed into the OAM attribute (Oam_AddShadowPiece, Oam_RemapSpritePalettes << 4, Map_CopySpritePalette)
+# RAM used by ui_1 (dialogue window engine, full-screen menus). Format: docs/database.md.
+# Evidence: docs/modules/ui_1.md, docs/formats/text.md. textStreamPtr (7E:1D01) is defined
+# by engine_6 and reused here.
+#
+# --- shared with other banks
+7E:0042 6 joypadHeld              note=3 controllers x 16-bit pad word as read from JOYnL (low byte A X L R, high byte B Y Sel Start Up Down Left Right); read by C0:93B9
+7E:0100 4 nmiVector               note=JML trampoline the NMI vector jumps through; Menu_InitScreen replaces it, Menu_RunScreen restores it
+7E:19FD 1 menuController          note=controller index whose pad drives the menu screen
+# --- dialogue engine state, bank 0 page $1D
+7E:1D00 1 dialogueFlags           note=bit0 window row full, bit2 gold amount pending, bit3 inside a sub-string, bit4 keep stream position, bit6 page needs clearing, bit7 page ended (close/choose)
+7E:1D04 1 dialogueRequests        note=bit0 engine owns the stream, bit1 upload tiles, bit6 upload tilemap, bit7 choice made (jump to choiceSlotPtr); see Dialogue_RequestUpload
+7E:1D05 1 dialogueBgMode          note=BG mode of the screen (from $29 each frame, 5 in menus); 7 = window drawn with sprites
+7E:1D06 2 dialogueTileVram        note=VRAM word address of the pending tile upload
+7E:1D08 2 dialogueTileSize        note=bytes of the pending tile upload (from uiTileStaging)
+7E:1D11 1 dialogueDmaFlags        note=bit0 tilemap from 7E:9400 to VRAM $5800, bit2 credits tiles, bit3 clear the window tilemap in VRAM
+7E:1D12 1 dialogueRequestLog      note=every request ever passed to Dialogue_RequestUpload (OR)
+7E:1D13 1 dialogueUpdating        note=2 while Dialogue_Update runs
+7E:1D1A 2 dialogueTilemapSize     note=bytes of the window tilemap upload
+7E:9400 $700 uiTileStaging        note=tiles staged for a VRAM upload
+7E:A156 1 tileRow                 note=row used by Window_PutTile (1-based)
+7E:A157 1 tileColumn              note=column used by Window_PutTile
+7E:A162 1 windowKind              note=WINDOW_KIND_*: geometry row of the C7:7135 tables
+7E:A163 1 loopRows                note=rows left in a drawing loop
+7E:A164 1 loopColumns             note=columns left in a drawing loop
+7E:A167 1 windowBottom
+7E:A169 1 windowTextRows
+7E:A16A 1 windowTextColumns       note=characters per text row
+7E:A16B 1 windowHeight
+7E:A16C 1 windowWidth
+7E:A170 1 dialogueCode            note=control code in progress (0 = fetch the next byte)
+7E:A173 2 uiScratch
+7E:A175 1 uiLoopCount
+7E:A176 1 uiLoopCount2
+7E:A17E 2 textNextTile            note=tile number of the next character cell
+7E:A180 1 textLine                note=text row of the window being printed
+7E:A181 1 textPlaceIndex          note=characters of the row placed in the window so far
+7E:A18C 2 textVramAddr            note=VRAM word address for the next character tiles
+7E:A191 2 uiDmaSize
+7E:A1A4 33 textLineBuffer         note=characters of the row being built
+7E:A1CE 1 textColumn              note=column reached in the row; bit7 = ended by a line break
+7E:A1D0 1 textCharsPlaced
+7E:A1D4 1 choiceCount
+7E:A20C 1 menuNmiCount
+7E:A212 1 menuModeFlags           note=bit0 text reached its end, bit4 skip fades, bit5 editing, bit7 value changed
+7E:A213 2 titleIdleFrames         note=frames without input on the file screen; $0708 leaves it
+7E:A22F 13 textNameCopy           note=name printed by [name N], zero-terminated
+7E:A23E 16 windowColours          note=colour word of each of the 8 window styles
+7E:A24E 1 windowStyle             note=selected window style 0-7
+7E:A24F 8 windowPatterns          note=background pattern 0-7 chosen for each style
+7E:A25A 2 menuEntrance            note=entrance number given to the save screen / returned by the file screen
+7E:A1C7 2 uiTemp3                 note=word temporary of the drawing helpers: VRAM address (Status_DrawAttributes), tilemap attribute word (Menu_FillFrameInterior, Menu_DrawLayoutTiles), OAM attributes (LevelsPage_PutIcon)
+7E:A1C5 1 textLineUnused          note=only written: cleared before a text line is rendered (MenuText_Render, Menu_Draw*Text) and by Text_LineFull
+# RAM used by module_b (module_b_1 and module_b_2). Format: docs/database.md.
+# The combat code runs with D = $0300 and DB = $7E; $0380-$03FF is its work area
+# (cleared by Combat_InitWorkArea). Only module_b uses it.
+7E:0380 1 combatEvents          note=bit 7: a boss died (BattleMsg_Update waits); bit 6: party display must be refreshed (Combat_UpdateActor code 3)
+7E:0381 1 subjectSlot           note=slot of subjectActor (Combat_SetActorPair)
+7E:0382 1 sourceSlot            note=slot of sourceActor: attacker, caster
+7E:0383 2 sourceActor           note=record offset (from actors) of the attacker / caster; high byte = 2 * slot
+7E:0385 2 subjectActor          note=record offset of the actor being updated / hit
+7E:0389 2 damageAmount          note=damage or healing being computed / applied
+7E:038D 1 hitChance             note=hit rate of the current attack, percent
+7E:038F 1 damageMultiplier      note=species / element factor: 1 halves, 2 normal, 4 doubles
+7E:0394 2 defenseRoll           note=randomised defence subtracted from the damage
+7E:0396 2 effectPower           note=power of the current spell / hit; sets status durations
+7E:039A 2 inflictStatus         note=status bits to inflict at the next Combat_ApplyStatus
+7E:039C 1 statusDuration        note=timer value for statuses inflicted now (at least 20)
+7E:039D 1 skillLevel            note=weapon / magic level of the current attack or cast
+# --- party data
+7E:CC54 8 weaponGrades          note=per weapon type: grade (low 6 bits) of the owned weapon, $FF none; weapon = type * 9 + grade
+7E:CC6A 3 gold
+7E:CC78 1 manaMagicTimerA       note=set by the first Mana Magic spell; the Mana Sword needs both timers running
+7E:CC79 1 manaMagicTimerB       note=set by the second Mana Magic spell
+# RAM used by module_c_1 / module_c_2 (ring menu, shops, inventory). Names by name-g.
+# The module runs with D = 0 and DB = 0 (RingMenu_ZeroDpAndBank), so absolute $18xx/$19xx
+# operands are 7E:18xx/19xx. Evidence: docs/modules/module_c_1.md, docs/modules/module_c_2.md.
+#
+# --- inventory (bank 7E, used by many modules)
+7E:CC24 12 inventoryHead          note=armour 0-20 owned: bits 0-5 armour index, bits 6-7 character+1 wearing it, $FF empty
+# --- ring menu state, bank 0 page $18
+7E:1800 2 ringPad                 note=joypadHeld of ringController this frame (high byte: B Y Sel Start Up Down Left Right)
+7E:1802 1 ringFlags               note=bit0 set when the A given to the entry was 0 (selects the second icon palette set), bit2 help line needs redraw, bit4 digit printed (no more zero suppression), bits5-7 controller bit
+7E:1803 1 ringModeFlags           note=bit0 text window off, bit1 selection finished, bit3 equipment rings, bit5 choosing a target, bit6 entry picked (second press pending), bit7 spell list of a spirit
+7E:1804 1 ringResultFlags         note=bit3 Y held when opened, bit4 selection refused, bit5 swap between characters done, bit6 shop deal done, bit7 keep the shop message
+7E:1808 1 ringCharacter           note=character 0-2 whose rings are shown
+7E:180A 1 ringCursor              note=entry under the cursor, counted from ringFirstEntry
+7E:1826 2 ringRunning             note=the main loop runs while non-zero
+7E:1839 1 ringSelectedId          note=spell id (magic ring) or weapon id (forge)
+7E:183C 2 shopListPtr             note=address in bank D8 of the current shop list
+7E:183E 2 ringArgX                note=X given to RingMenu_Run (actor shown first) or to a shop (shopkeeper actor)
+7E:1840 2 ringArgY                note=Y given to RingMenu_Run (actor whose controller opened it) or to a shop (shop id)
+7E:1842 1 menuTargeting           note=forge: grade of the weapon; else targeting byte of the spell / item (bit0 'all' allowed, bit5 enemies of type $EA, bit6 only character 0 while it wears the sword (weaponGrades+1), bit7 enemies)
+7E:1843 1 menuSpellCost           note=forge: weapon type of the cursor; else MP cost of the spell
+7E:1846 1 ringSubIndex            note=spirit of the spell list (magic) / saved cursor (forge)
+7E:1847 1 shopMode                note=SHOP_MODE_*: 0 = field ring menu
+7E:185B 1 shopkeeperType          note=typeId of the shopkeeper actor; $99 doubles buying prices
+7E:19F0 1 menuResultKind          note=0 item, 1 spell, 2 equipment changed, $80 nothing, $C0 full-screen menu opened (Menu_ApplyResult)
+7E:19F1 1 menuResultId            note=item or spell id
+7E:19F2 1 menuResultCharacters    note=character bits whose equipment changed / caster
+7E:19F3 1 menuResultTarget        note=target slot, or $20 + bits of the three candidates ($40 + for enemies)
+# RAM used by engine_1. Format: docs/database.md. Evidence: docs/modules/engine_1.md.
+# --- shared by the field and the world map (direct page 0)
+7E:002C 1 hdmaenShadow           note=written to HDMAEN by the NMI handlers (world map: bits 6-7 = shadow window channels)
+7E:002E 1 rowDrawRequest         note=strip request: 1 / 2 = which side to build, $FF = built, upload in the NMI, 0 = none
+7E:002F 1 columnDrawRequest      note=as rowDrawRequest for a column
+7E:00E2 1 screenEffects          note=Screen_UpdateEffects requests: bit 0 brightness fade, 1 mosaic, 2 flash, 3 camera recentre, 4 colour-math timer
+7E:00E4 1 fadeDelay              note=frames to the next brightness step
+7E:00E5 1 fadeDelayReload
+7E:00E6 1 brightness             note=INIDISP value written by the NMI handlers ($8F = forced blank)
+7E:00E7 1 fadeTarget             note=brightness the fade moves toward
+7E:00E9 3 joypadPrevious         note=last packed pad byte per controller (A X L R B Y Select Start), Joy_Poll
+7E:00F4 2 frameCounter           note=incremented by the NMI handlers
+7E:1057 1 effectCounter          note=mosaic sweep / flash counter of Screen_UpdateEffects
+7E:105A 1 colourMathTimer        note=counts down every 4 frames; at 0 Screen_UpdateEffects restores TS / CGADSUB
+7E:0110 1 flightTargetCellX      note=target cell of a flight (x16 = pixels; WorldMap_CalcTargetDistance); Event_Trigger stores the word from Map_SpotsD00 byte 2 before Field_RequestWorldMapLanding (ctx3-a)
+7E:1058 1 flashSavedBrightness   note=brightness saved when a flash starts (Screen_StartFlash, AnimScript command $B5, Event_OpScreenEffect); no reader found: the flash path of Screen_UpdateEffects does not restore it
+# RAM used by engine_2 (field engine, D = $0000). Format: docs/database.md.
+# Evidence: docs/modules/engine_2.md, docs/handoff/maps.md (RAM table), docs/formats/maps.md.
+# The world map reuses many of these direct-page bytes with other meanings; those are
+# declared with scope=worldMap in db/modules/engine_1/ram.txt and win inside that scope.
+# --- map identity and doors
+7E:00DC 2 mapId                  note=current / target map, 9 bits (Map_LoadHeader, Map_LoadFrames)
+7E:00DE 1 doorTargetX            note=arrival x in metatiles (door record byte 1 >> 1); Map_BuildLayers centres the camera on it
+7E:00DF 1 doorTargetY            note=arrival y << 1 | layer bit (door record byte 2)
+7E:00E0 1 doorMode               note=door record byte 3: low 5 bits = transition (Door_StartTransition)
+7E:00E8 1 mapChangeFlags         note=bit 7 keep the saved camera; bit 2 run the Mode 7 scene first; bit 0 BG3SC choice
+7E:00B8 1 mapHeaderFlags         note=map header byte 3: bits 0-1 shared trigger tiles, bit 2 run the entry trigger, bits 6-7 dialogue window background mode (Event_OpText -> dialogueBgMode)
+7E:00BF 1 doorOnLayer2           note=bit 7 = the arrival point is on layer 2 (Map_BuildLayers)
+7E:00ED 1 mapEntityMode          note=bit 7 = header byte 7 is $FF (only 3 object slots)
+7E:004D 1 firstTriggerTile       note=$C0 - shared trigger tiles; tiles >= this run a trigger
+7E:00C0 2 layer1PixelWidth       note=wrap point of cameraX1
+7E:00C2 2 layer1PixelHeight
+7E:00C6 2 layer2PixelHeight
+# --- camera and scroll
+7E:00A8 2 cameraX1               note=layer 1 camera, pixels, wraps at layer1PixelWidth
+7E:00AA 2 cameraY1
+7E:00AC 2 cameraX2               note=layer 2 camera
+7E:00AE 2 cameraY2
+7E:008C 2 drawnX2
+7E:00B0 2 bg1ScrollX             note=BG1HOFS (Field_NmiSetScroll)
+7E:00B2 2 bg1ScrollY             note=BG1VOFS
+7E:0084 1 cameraStepX            note=signed step for Camera_Move
+7E:0086 1 cameraStepY            note=signed step for Camera_Move
+7E:0082 1 pendingRowFlags        note=a row queued outside the scroll check: bit 7 layer 2, bit 6 one more row (Map_BuildPendingRow)
+7E:0083 1 pendingRowOffset       note=pixel offset of that row, stepped by -$10
+# --- frame loop, NMI
+7E:0056 1 fieldFramePhase        note=0-4, advanced once per field frame; picks the task in Field_RunPhaseTask
+7E:002A 1 paletteAltSource       note=nonzero: Field_Nmi uploads CGRAM from 7E:BE00 instead of bgPaletteShadow
+7E:0095 1 queuedSound            note=sound effect played by Field_UpdateMapChange, panned by $0119
+# --- added by name-k
+7E:003E 2 bg3ScrollX             note=BG3HOFS: Field_NmiSetScroll writes the low byte, then the high byte (+1); stepped by the BG3 picture overlay
+7E:0040 1 bg3ScrollY             note=BG3VOFS written by Field_NmiSetScroll
+7E:0052 1 bg3SceneState          note=BG3 picture overlay state 0-4 (Field_UpdateBg3Scene), from mapChangeFlags & 3 at Map_Load; nonzero holds pads and AI
+7E:00E1 1 doorWalkMode           note=doorMode & $1F of a door that walks the party (1-4, $0B-$1D); read by Party_StartEntryWalk; cleared by Door_FinishWalk
+# --- added by review-a
+7E:0049 1 screenShake            note=screen shake request: bit 7 vertical (else horizontal), bit 6 shake BG1, bit 5 shake BG2, bits 0-4 frames left (0 = until cleared); Field_UpdateMapChange turns it into shakeOffsetX/Y; set by Event_OpScreenEffect and animation commands $8A-$8C/$BC
+7E:0118 1 soundPanNibble         note=high nibble of the actor's screenX (Field_QueueActorSound, Actor_ScreenXToPan)
+7E:0119 1 soundPan               note=pan byte: that nibble in both halves; third operand of the sound command Field_UpdateMapChange sends
+# --- piece drawing (ctx4): Map_LoadFrame / Event_OpDrawMapPiece pass the piece number in $00-$01
+7E:0000 2 drawPieceId            in=C0:CC56-C0:CC72,C0:CC72-C0:CCA4,Event_OpDrawMapPiece note=piece number (10 bits: the frame byte plus two bits rotated in from the next bytes); Map_DrawPiece picks the bank and the MapPieces pointer from it
+# --- Globe_InitPpu (ctx4): its own tables in the RAM the world map uses for the perspective HDMA tables
+7E:0000 $CF lowDirectPage        in=Globe_InitPpu,C0:AD1F-C0:AD26,C0:82D1-C0:82D3,C0:BCA4-C0:BCA6 note=the direct page $01-$CE, cleared byte by byte (sta $00,x with X = $CE down to 1) before the globe or the flat map starts; WorldMap_Init and Field_ClearDirectPage clear it by words (X = $CE down to 2, so $02-$CF)
+7E:0099 1 mapHeaderBit8 note=8 when map header byte 5 bits 6-7 are %01 (Map_LoadHeader), else 0 (Field_ClearDirectPage runs before each Map_Load); passed in A to Stub_RingMenu_Run and the shop stubs, and bit 3 is copied to FxSpellEffect::flags by Fx_BeginSpellEffect; meaning not proved (the readers are stubs)
+# engine_3 RAM symbols (name-j). Format: docs/database.md.
+7E:0059 1 oamHighBit          note=bit of the current sprite in its oamHighBuffer byte (Oam_AddPieces rotates it)
+7E:005A 1 oamHighIndex        note=byte index into oamHighBuffer for the current sprite (Oam_RedrawObjectsForMenu sets $10 = sprite 64)
+7E:005C 1 objectSetupMode     note=bit 7: map objects are run by the object set-up interpreter (C2:0000/0003/0006/000C) instead of the normal move/draw/animate path
+7E:00BA 2 leaderActor         note=actor offset of the character the others follow (Party_FollowLeader)
+7E:00BC 1 entityCount         note=entries in entityTable (Entity_LoadList; hangs above 48)
+7E:C800 $300 entityTable      note=16 bytes x 48 map entities: +0 state (1 listed, $81 spawned), +2 object offset, +7 flags, +8..+F the map record
+7E:E802 3 entityListPointer   note=long address of the map's entity list
+# --- entity list copy (ctx4)
+7E:000D 3 entityRecordPtr        in=Entity_LoadList,Object_ClearAll,Entity_CopyList,Entity_CopyRecord note=long pointer to the next 8-byte record of the map's entity list (entityListPointer; bank stored by Entity_LoadList), +8 per record
+# --- Entity_SavePosition / Entity_StorePosition (ctx4)
+7E:0000 2 entityCellX            in=C0:E2ED-C0:E2FC,C1:CCCA-C1:CCD9 note=xPos / 16 (0-$7F), or-ed with the cell y in the high byte into entityTable +10
+7E:0000 1 entityLayerBit         in=C0:E30E-C0:E317,C1:CCE7-C1:CCF0 note=layerFlags bit 7 moved to bit 3: the layer-2 bit of entityTable +12
+# RAM symbols of module_e_1 (name-f). Format: docs/database.md.
+7E:CC7D 3 aiChargeLevel   note=per character (slot 0-2); capped at the character's weaponLevel (C0:7A3x), set by the menu (C7:6C1x); AI act_06 (Ai_OpAct06) needs it non-zero, op_F2 (Ai_OpJchargeLevel) compares it with attackLevel
+# RAM used by module_e_2. Format: docs/database.md. Evidence: comments.txt and
+# docs/modules/module_e_2.md.
+
+# --- PPU shadows read by the effect NMI handler (Fx_Nmi copies them to TM/TS/BGMODE)
+7E:0021 1 tmShadow               note=main-screen designation, written to TM by Fx_Nmi
+7E:0022 1 tsShadow               note=sub-screen designation, written to TS by Fx_Nmi
+7E:0023 1 cgadsubShadow          note=colour-math control written back to CGADSUB by Fx_EndPaletteLayer
+7E:0029 1 bgModeShadow           note=written to BGMODE by Fx_Nmi
+
+# --- ctx-b
+7E:0104 4 irqVector              note=JML trampoline the native IRQ vector ($FFEE = $0104) jumps through; Irq_Install writes JML 7E:A266, Boot_LoadProgram an RTI ($40)
+# RAM used by engine_4. Format: docs/database.md.
+7E:0C00 $380 tileStreamList     note=per-frame tile sources the NMI streams to VRAM (Sprite_Stream*): 4 words per 16x16 piece; actor effect entries at Actor::effectStreamPtr
+7E:C000 $600 spritePieceBuffers note=$100 bytes per actor slot (offset = actor offset / 2): sprite pieces (4 bytes) built for OAM; missiles use +$60. Only slots 0-5 seen at run time (writes 7E:C000-C5xx); slots 6-11 would land on Palette_SaveSprites (7E:C600), animSpeedTable (7E:C700) and entityTable (7E:C800), so the symbol stops at C600 (review-a)
+# engine_5 RAM (see docs/modules/engine_5.md)
+7E:CD00 $100 cameraSaveState note=camera/map state saved by Camera_BuildSavedState: +0 cameraX1, +2 cameraY1, +4 cameraX2, +6 cameraY2, +8 mapId; restored by Camera_RestoreSaved
+7E:0006 1 contactObjectSideX     in=C1:CE59-C1:D14A,Combat_TestWeaponBoxes,Collision_TestBoxOverlap note=bit 7 set = the object lies to the right of the character (x distance negative, after wrapping at half the layer); Combat_TestWeaponBoxes flips bit 7 when it swaps the two actors' roles
+7E:0007 1 contactObjectSideY     in=C1:CE59-C1:D14A,Combat_TestWeaponBoxes,Collision_TestBoxOverlap note=bit 7 set = the object lies below the character
+7E:000A 1 contactDistX           in=C1:CE59-C1:D14A,Combat_TestWeaponBoxes,Collision_TestBoxOverlap note=x distance between the two actors (absolute, wrapped); Collision_TestBoxOverlap adds the box offsets to it
+7E:000B 1 contactDistY           in=C1:CE59-C1:D14A,Combat_TestWeaponBoxes,Collision_TestBoxOverlap note=y distance between the two actors
+7E:00D0 1 eventState             note=0 idle, 1 running, $FF call pending, $80+n wait state n
+7E:00D1 3 eventScriptPtr         note=long pointer to the current script byte
+7E:00D4 2 eventTriggerActor      note=actor offset that started the script
+7E:00D6 3 eventReturnPtr         note=return address of the one-level script call
+7E:00D9 3 controllerCharMask     note=per controller: bit mask of the characters it drives
+7E:003A 2 eventOtherActor        note=second actor of the trigger (walk target)
+7E:0048 1 textBusy               note=nonzero while the dialogue window is printing
+7E:004E 1 eventGatherPending     note=nonzero until the party has walked to the leader
+7E:00F1 1 partyScriptControl     note=nonzero: the script holds the party (no player input)
+7E:00CC 3 controllerNewButtons   note=buttons newly pressed this frame, one byte per controller
+7E:00FF 1 mapChangeState          note=warp request to the map loader
+7E:0108 2 returnDoor          note=door to return to: set by script op SaveMap and by C2:AB03
+7E:010E 2 lastDoor               note=door number of the last door trigger
+7E:010C 2 fadeTargetColour       note=backdrop colour set by script op SetBackdrop
+7E:1D01 3 textStreamPtr          note=long pointer to the text being printed
+7E:CF00 256 eventFlags           note=256 event flags; most hold a 4-bit value in the low nibble
+7E:0600 $100 bgPaletteShadow     note=CGRAM colours 0-127, uploaded with spritePaletteShadow by Palette_Upload
+7E:0700 $100 spritePaletteShadow note=CGRAM colours 128-255
+7E:DE00 $100 bgPaletteCopy       note=saved copy of bgPaletteShadow (palette animation, fades)
+7E:DF00 $100 spritePaletteCopy   note=saved copy of spritePaletteShadow
+7E:0800 $200 oamBuffer
+7E:0A00 $20 oamHighBuffer
+7E:007C 2 oamIndex               note=offset of the next free entry in oamBuffer
+7E:0A50 $30 hudCharacters        note=3 records of 16 bytes: what the HUD last drew for each character
+7E:00EC 1 nmiRequest             note=set to 2 by Nmi_RequestAndWait; the NMI handler clears it
+7E:001C 2 framePieceOffset       in=Actor_CopyFramePieces,World_LoadPartySpriteTilesBody note=byte offset in worldPartyFramePieces of the next frame's pieces; starts at 0, +$10 per frame copied
+# --- palette row copies (ctx4): one row of 15 colours (colour 0 skipped)
+7E:0000 2 rowColoursLeft         in=Map_CopySpritePalette,Map_LoadBgPalettes,World_LoadPalette,Palette_LoadSpriteRow,Actor_LoadPalette note=colours still to copy into the current palette row (15)
+7E:0000 2 vramFillValue          in=World_LoadTiles,Map_InitBg3 note=Map_InitBg3: 0, clearing the $1000 bytes of the BG3 tilemap at VRAM $5800. World_LoadTiles: value the fixed-source DMA reads (A1T7 = 00:0000): 0 for the $1000 bytes at VRAM $5000, then each World_VramFills entry's byte
+# --- direct page of the set-up engine (D = $0200)
+7E:020C 2 setupCallVector       note=SetupObj_CallVector jumps through it (JMP ($020C))
+7E:0287 2 setupCurObject        note=record (7E:E600 + $200 * n) of the object being processed
+7E:0289 2 setupCurPieces        note=its piece list, 7E:F800 + $80 * n: count byte, then 4 bytes per piece
+7E:028B 2 setupCurIndex         note=object number n (0-8); SetupObj_Draw stores the actor offset here instead
+7E:02C5 2 setupZero             note=always 0 (Setup_InitGame); read as a zero constant
+7E:02C7 2 setupAllOnes          note=always $FFFF (Setup_InitGame); EOR with it negates
+7E:02CD 12 setupMode7Matrix     note=M7A M7B M7C M7D M7X M7Y words written by Setup_UploadMode7
+7E:033F 16 paletteRowIds        note=palette id (D0:BB24 index) loaded in each colour row 0-15; Setup_ReloadPalettes loads them again
+7E:0352 1 setupMapUploadPending note=nonzero: Setup_UploadVram copies $800 bytes from 7F:[setupMapUploadSource] to the VRAM high bytes at setupMapUploadDest
+7E:0353 2 setupMapUploadSource
+7E:0355 2 setupMapUploadDest
+7E:0360 2 setupPendingCaster    note=actor (7E:E000 + offset) whose spell Setup_UpdateObjects starts with Spell_BeginCast / Stub_Spell_CastFar; 0 = none
+7E:0364 2 setupPhase2Flag       note=set to setupAllOnes by Setup_RunPhase2 and to 0 by Setup_RunMapObjects
+7E:0FAE 2 setupBgUploadMode     note=nonzero requests the BG map upload in Setup_UploadVram: bit 1 = Mode 7 (Setup_UploadMode7), else Setup_UploadBgMapRows; used as scratch there
+7E:0FC0 4 setupGravity          note=added to SetupObject::zSpeedSub / zSpeed every frame by SetupObj_ApplyGravity (fraction word, then pixel word)
+
+# --- ctx-b: direct-page work words of the set-up engine (D = $0200). Per-routine temporaries:
+#     each routine (handler, helper) uses them for its own values; the routine headers say what
+#     they hold there. Unscoped: only the set-up engine addresses them, and the routines with an
+#     own scope (setupMath, setupHitBox, setupBodyBox) must still see them.
+7E:021A $0E setupTemp          note=scratch words: a best distance and its slot (SetupObj_FindNearest/FarthestCharacter), loop counters, speeds, spell target counts
+7E:023C $3A setupWorkArea      note=work words of the map collision, cell allocation, unpackers, piece builder, palette fades; the maths routines keep their operands here (scope setupMath names)
+7E:0295 $1C setupScratch       note=14 scratch words of the object handlers and helpers (arguments, coordinates, loop counters); meaning per routine
+# --- engine_3 animation commands run on behalf of set-up objects
+7E:0362 2 setupAnimCommandActor note=actor (offset from 7E:E000) that Setup_RunAnimCommand acts on; negative = off. 0 at map start (Setup_RunMapObjects); set to setupAllOnes by object_3/4 code (C2:66D5, C2:84AB)
+# engine_7 RAM symbols (name-j). Format: docs/database.md.
+7E:010A 2 tintColour          note=BGR555 offsets added to (or taken from) bgPaletteShadow by Palette_StepTint, stepped one unit a frame toward fadeTargetColour
+7E:D000 $200 weaponTrails     note=$40 per actor slot (actor offset / 8): three 16-byte trail records, +$30 = trail kind from attack record byte 3 (WeaponTrail_*)
+7E:011F 1 mapHeaderByte4         note=header byte 4 of the current map (Map_SetHeaderByte4; not while mapChangeFlags = $83); RingMenu_UseFieldItem allows item 7 only with bit 7 set and item 6 only with bit 6 set; $FF after Title_RunFileSelect, $FE after Save_LoadSlot
+7E:0020 1 mosaicShadow           in=Map_ApplyDisplaySettings,Screen_ReloadState,Screen_UpdateEffects note=the map's MOSAIC value (entry byte 0); written back when the mosaic effect ends
+7E:0027 2 backdropColour         in=Map_ApplyDisplaySettings,Screen_ReloadState note=entry word 7: colour 0, stored in bgPaletteShadow and bgPaletteCopy (again after a screen reload)
+7E:0091 1 obselShadow            in=Map_ApplyDisplaySettings,Screen_ReloadState note=OBSEL value ($63), written again by Screen_ReloadState
+# Sound driver direct page (D = $1E00 in C3:0041-06C8) and the $1F00 page used while
+# the sample tables are uploaded. Format: docs/database.md.
+7E:1E00 1 soundCommand              note=host command id (SOUND_CMD_*); cleared when taken
+7E:1E01 3 soundOperands             note=command operands 1-3
+# RAM used by ui_2 (menu screens in bank C7). Format: docs/database.md.
+# The menu code runs with DB = $7E, D = 0 (Menu_RunScreen); most of it in scope=menu (ui_1).
+# Routines that build text for Menu_RenderTextLine use scope=menuText (9C00 is then the text
+# buffer, A136 the decimal digits); the window-edit colour routines use scope=windowEdit; the
+# controller-edit routines that keep their button order at 9C00 use scope=controllerEdit.
+#
+# --- shared with other banks
+7E:00EE 3 controllerConfig       note=per controller: bits 0-1 option flipped by ControllerEdit_FlipOption, bits 2-7 button-swap mask (ControllerEdit_ApplySwaps); saved in the save slot
+7E:CC6D 3 controllerConfigCopy   note=copy of controllerConfig inside the CC00 game-state block, written by Menu_StoreControllerConfig
+7E:CC73 3 aiBehaviour            note=per character: bits 0-1 = ActionGrid_CellBehaviour of the chosen grid cell, bit 7 kept (ActionGrid_Apply)
+7E:CC7A 3 aiGridCell             note=per character: action-grid cell 0-15 (ActionGrid_Apply)
+7E:A199 2 textRowVramStep        note=VRAM words between two rendered text rows (MenuText_Render)
+7E:A23C 2 loadedSaveChecksum     note=checksum of the save slot loaded last (Save_LoadSlot); passed to C2:000F by Title_RunFileSelect

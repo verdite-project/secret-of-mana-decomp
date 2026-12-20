@@ -1,0 +1,131 @@
+7E:0500 $40 drawList          of=DrawList note=objects drawn in screenY order (layerFlags bit 0 clear): words, count at +$3E (Object_SortDrawLists)
+7E:0540 $40 drawListUpper     of=DrawList note=same for layerFlags bit 0 set; drawn first (Object_DrawAll)
+# --- sprite frame / weapon piece building (scope=spriteFrame; context block in docs/handoff/ctx-a.md; ctx-a)
+7E:0010 3 spriteFramePtr         scope=spriteFrame note=long pointer into the frame or weapon piece list being parsed (bank = frameBank; Sprite_ParseFrame, Actor_BuildWeaponPieces, Actor_DecodeWeaponPieces)
+7E:0014 2 spriteActor            scope=spriteFrame note=offset of the actor being animated (Actor_UpdateAnimation stx; read back by the parsers)
+# --- frame / weapon piece parsers: routine-local temporaries (ctx2-a). Sprite_ParseFrame copies the
+# tile list (C0:F645-F6C0) then decodes the pieces (F6C0-F8B3); Actor_BuildWeaponPieces does the same
+# for the weapon (tile list F1CF-F2F9, pieces F2F9-F4AB) and hands 2-byte lists to Actor_DecodeWeaponPieces.
+7E:0004 1 frameHeader          in=Sprite_ParseFrame,Actor_BuildWeaponPieces note=first byte of the frame record: low nibble piece count, bit 6 hit boxes present, bit 5 any box, bit 4 hurt box
+7E:0005 1 weaponHeaderFlags    in=Actor_BuildWeaponPieces,C0:F9F1-C0:FA79,Actor_BuildSwingArc note=frameHeader << 2: bit 6 full-size offsets (else halved), bit 7 start a piece morph
+7E:0000 2 frameTileCount       in=C0:F645-C0:F6C0,C0:F1CF-C0:F2F9 note=piece count * 4: tiles left to copy (X)
+7E:0002 2 frameTileRun         in=C0:F645-C0:F6C0,C0:F276-C0:F2F9 note=tiles left in the current consecutive run
+7E:000A 2 frameTileBase        in=C0:F645-C0:F6C0,C0:F1CF-C0:F2F9 note=VRAM tile base added to each listed tile (actor tileBase / weapon slot)
+7E:0000 1 frameOffsetSigns     in=C0:F6C0-C0:F8B3 note=bit 7 / bit 6: sign of the piece's x / y offset
+7E:0001 1 weaponOffsetSigns    in=C0:F2F9-C0:F4AB,C0:F9F1-C0:FA79,Actor_BuildSwingArc note=bit 7 / bit 6: sign of the piece's x / y offset
+7E:0002 1 frameFlipBits        in=C0:F6C0-C0:F8B3,C0:F261-C0:F276,C0:F2F9-C0:F4AB,C0:F9F1-C0:FA79,Actor_BuildSwingArc note=actor flip bits (bit 7 v, bit 6 h) applied to every piece
+7E:0003 1 frameBaseHeight      in=C0:F6C0-C0:F8B3,C0:F261-C0:F276,C0:F2F9-C0:F4AB note=type record +4 & $7F, subtracted from the hit-box y offsets
+7E:000C 2 framePieceTile       in=C0:F6C0-C0:F8B3,C0:F2F9-C0:F4AB,C0:F9F1-C0:FA79,Actor_BuildSwingArc note=OAM tile/attribute word of the next piece (advances 2 tiles, skipping odd rows)
+7E:000A 1 weaponOffsetX        in=C0:F2F9-C0:F4AB,C0:F9F1-C0:FA79,Actor_BuildSwingArc note=signed weapon x offset (Actor::weaponOffset low nibble) added to each piece
+7E:000B 1 weaponOffsetY        in=C0:F2F9-C0:F4AB,C0:F9F1-C0:FA79,Actor_BuildSwingArc note=signed weapon y offset (Actor::weaponOffset high nibble)
+7E:0000 2 pieceCopyLeft        in=C0:FA79-C0:FB8F note=words left to copy between the effect stream and the piece buffer
+7E:0002 2 pieceBufferSlot      in=C0:FA79-C0:FB8F note=actor offset / 2, ORed into each piece buffer index
+7E:0004 2 pieceNextTile        in=C0:FA79-C0:FB8F note=tile number given to the next copied piece (+2, skipping odd rows)
+# --- Actor_UpdateAnimation / Actor_RunAnimScript (ctx2-a); all pointers are long, bank $D1 unless noted
+7E:0000 3 animTableEntryPtr    in=C0:F52D-C0:F589 note=pointer to the entry of the animation table (attackAnimTable or type record +5) for this animation and facing; bank $D1 in $02
+7E:0003 2 animFacingIndex      in=C0:F54C-C0:F585 note=word (high byte cleared at C0:F54E, added with 16-bit adc) = facing & $0F: picks the script of the animation for this direction (3 per animation)
+7E:0000 3 animStepPtr          in=C0:F5F1-C0:F60B note=pointer to this step's entry in the actor's animation list (animListPtr + step * 2)
+7E:0000 3 animFrameEntry       in=C0:F60B-C0:F645 note=frame number * 2; then, with bank frameBank, pointer to the frame's entry in the type's frame table
+7E:0003 3 animWeaponOffsetPtr  in=C0:F5DE-C0:F645 note=pointer to the step's weapon offset byte (type record +14 list)
+# --- Actor_ApplyGroundEffects (ctx3-a)
+7E:0000 1 groundEffectCopy       in=C0:D35C-C0:D3E0 note=copy of Actor+$48: high nibble the ground effect ($20 drift, $30 conveyor, $40 sound), low nibble its parameter
+7E:0000 1 conveyorStep           in=C0:D3EC-C0:D444 note=conveyor push: (parameter >> 2) + 1, added to or subtracted from the signed-magnitude speeds
+7E:0000 2 groundEventLow         in=C0:D469-C0:D476 note=low nibble of Actor+$48: low digit of the event number passed to Event_TriggerFar
+# --- scope pieceDraw (ctx3-a): Object_Draw keeps the actor in $14; the sprite-piece drawers set the
+# arguments of Oam_AddPieces ($02 count, $04 / $06 screen origin; its header comment)
+7E:0002 1 drawPieceCount         scope=pieceDraw note=pieces for Oam_AddPieces (effectPieceCount, morph count, missile pieces)
+7E:0004 2 drawOriginX            scope=pieceDraw note=screen x the piece offsets are added to (Oam_AddPieces)
+7E:0006 2 drawOriginY            scope=pieceDraw note=screen y the piece offsets are added to
+7E:0014 2 drawActor              scope=pieceDraw note=offset of the actor being drawn (Object_Draw stx)
+# --- Actor_CheckTargetTile (ctx3-a)
+7E:0008 2 targetCellIndex        in=C0:D81C-C0:D84C note=x / 16 of the target point, then or-ed with its row offset: index into moveLayerCells
+7E:0006 2 targetTileNumber       in=C0:D851-C0:D856,Party_MoveWithCollision note=tile number of the target cell (index into moveTileProps, 4 bytes a tile)
+7E:0000 2 targetTileProps        in=C0:D858-C0:D87B,Party_MoveWithCollision,Object_Move note=tile properties bytes 0-1: bit 3 = layer switch, bits 0-2 = level
+7E:0004 2 targetTileProps2       in=C0:D85E-C0:D860,Actor_ApplyMove note=tile properties bytes 2-3
+7E:0000 1 targetLayerLevel       in=C0:D884-C0:D88C note=new level bits (0-7), or-ed into moveLayerFlags
+# --- shadows (ctx4): Object_DrawShadow passes the y offset in $04 and the priority word in $0E; Oam_AddShadowPiece
+# takes the tile word in A and the x offset in Y
+7E:0004 2 shadowOffsetY          in=Object_DrawShadow,Oam_AddShadowPiece note=y offset of the shadow pieces from Actor::screenY (-8)
+7E:000E 2 shadowPriority         in=Object_DrawShadow,Oam_AddShadowPiece note=word or-ed into each piece's tile / attribute word: low byte 0, high byte the priority bits (actor +$8E << 4, else oamAttr) & $30
+7E:0000 2 shadowPieceTile        in=Oam_AddShadowPiece note=the piece's OAM tile / attribute word (A | spritePaletteShift | shadowPriority)
+7E:0002 2 shadowPieceX           in=Oam_AddShadowPiece note=x offset of the piece (Y on entry), then added to Actor::screenX
+7E:0008 1 shadowPieceY           in=Oam_AddShadowPiece note=screen y of the piece (wrapped by the layer height)
+# --- Actor_LoadAttackRecord (ctx4); weaponTileSource is passed to Actor_LoadWeaponGraphics
+7E:0000 2 attackRecordTimes4     in=C0:EA4D-C0:EA54 note=attackRecord * 4, subtracted from * 16: * 12 = the Stats_Weapons record
+7E:0000 2 attackAnimRowBase      in=C0:EA98-C0:EAA6 note=actor +$68 byte * 256, from which * 16 is subtracted: * 240 into the type's attack-animation table
+7E:0000 2 weaponTileSource       in=C0:EAB9-C0:EB02,C0:EA2D-C0:EA2F note=Pieces_Weapons word * 24: offset of the weapon's 3bpp tiles (bank $D4), Y for Gfx_ExpandTilesForActor
+# --- screen window test (ctx4): Move_TestLeaveScreenX/Y leave the negated step for Move_CancelIfOtherLeavesX/Y
+7E:0000 2 leaveStepX             in=Move_TestLeaveScreenX,Move_CancelIfOtherLeavesX note=moveSpeedX as a signed word; negated when the step leaves the window: the shift the other characters get on screen when the camera follows
+7E:0000 2 leaveStepY             in=Move_TestLeaveScreenY,Move_CancelIfOtherLeavesY note=the same for moveSpeedY
+# --- Sprite_ParseFrame (ctx4)
+7E:0001 1 pieceRaisePriority     in=Sprite_ParseFrame note=bit 7 set when actor +$8E is 1-3: pieces with frameOffsetSigns bit 7 get +$10 (one priority level) in their attribute byte
+7E:CB00 $40 blankTileBlock note=$40 zero bytes used as a blank tile: cleared by Object_ClearAll at each entity-list load; IrisEffect_LoadSparkleGraphics DMAs from it and WeaponTrail_LoadTiles queues it as a tile source
+7E:0006 2 pieceCountUnread     in=Actor_BuildWeaponPieces,Sprite_ParseFrame note=piece count stored as a word before the piece loop, which counts in Y; no reader found (Sprite_SetupPieceMorph in engine_7 stores the same)
+7E:2000 $6000 effectTileBuffer  note=4bpp effect tiles built by Gfx_ExpandTilesForActor: $1000 bytes per actor slot (offset slot * $1000 + caller's offset)
+7E:0000 1 regainControllerMask   in=C1:94BE-C1:94E0 note=the heldControllerMask just cleared: given back as controllerMask when that controller (1, 2, 4 -> 0-2) still drives someone
+# --- tile expanders (scope=tileExpand, C1:C583-C9F1; ctx-a)
+7E:0008 1 expandTileCount        scope=tileExpand,effectTiles note=tiles left to expand; A low byte at Gfx_ExpandTilesWithColorSet (dec per tile)
+7E:0000 1 expandPlaneMask        scope=tileExpand note=Gfx_ExpandTilesColorSet0: ~(plane 1 & plane 2) of the row; masks the planes written for colour set 0
+# --- Gfx_ExpandTilesForActor (ctx4)
+7E:0002 2 expandActor            in=Gfx_ExpandTilesForActor note=X on entry: the actor; its high byte / 2 is the slot number
+7E:0004 1 expandActorSlot        in=Gfx_ExpandTilesForActor note=actor slot number: * $1000 into expandDestOffset; mod 3 picks the colour-set expander
+# --- animation-script commands (scope=animScript, C1:D48D-D8F3; C0:F90B-F9F1 in engine_3; ctx-a)
+7E:0000 3 animScriptPtr          scope=animScript note=long pointer to the command being run (AnimScript_Run); the handlers advance it past their operands
+7E:000C 3 animCmdOperands        scope=animScript note=the command's operand bytes, copied from [animScriptPtr] + 1
+7E:000F 1 animFacingBit          scope=animScript note=facing & $80 of the actor: XORed into the x speeds the commands set
+# --- Actor_LoadPaletteById (ctx3-a)
+7E:000C 1 paletteLoadId          in=Actor_LoadPaletteById,Character_SetPaletteCycle,Character_LoadPalette8DIfCycling note=palette number read at entry (C8:1000 + id * 30)
+7E:000A 2 paletteColoursLeft     in=Actor_LoadPaletteById,Actor_RestorePalette note=colours left to copy (15)
+7E:000D 3 paletteSourcePtr       in=Actor_LoadPaletteById note=long pointer into Pal_Sprites for the copy
+# --- Actor_LoadAnimFrameTiles (ctx3-a)
+7E:0000 3 animStepFramePtr       in=Actor_LoadAnimFrameTiles note=long pointer to the animListPtr entry of animStep (bank $D1), then to the frame's entry in the type's frame table (bank frameBank)
+# --- world-map party frames (ctx4): World_LoadPartySpriteTilesBody loads 4 frames of the 3 characters;
+# Actor_DmaFrameTiles DMAs each frame's tiles and Actor_CopyFramePieces stores its piece words in a buffer
+7E:0000 2 frameTileVramAddr      in=Actor_DmaFrameTiles,Dma_TileRowsTo8Channels note=VRAM word address of the frame's tiles ($6000 + frameTile * 16); +$100 (inc of the high byte) for the second tile row
+7E:0000 2 framePiecesLeft        in=Actor_CopyFramePieces note=piece words still to copy (of 8)
+7E:E700 $C0 worldPartyFramePieces note=4 frames x 3 characters, 16 bytes each: the 8 piece words of each world-map character frame (Actor_CopyFramePieces; unused pieces $7F7F). Inside actor slot 3's record, which the world map does not use
+7E:C700 $70 animSpeedTable    note=28 x 4 bytes x/y/z speeds for animation-script commands $8F-$AA (AnimScript_LoadSpeedTable copies AnimScript_SpeedTableRom)
+# Piece morph (Sprite_StartPieceMorph / Sprite_SetupPieceMorph / Sprite_ComputePieceStep /
+# Sprite_StepPieceMorph, C2:A407-A699): spriteActor / spriteFramePtr come from Actor_BuildWeaponPieces
+# (context scope=spriteFrame); the rest are local (ctx2-a).
+7E:0000 3 morphScriptPtr         in=C2:A4A5-C2:A4C3 note=long pointer to the actor's effect script (effectScriptPtr, bank $D1); commands are skipped up to the first frame byte
+7E:0001 1 morphOffsetSigns       in=C2:A4D7-C2:A5A2 note=bit 7 / 6 of the piece offsets just read (shifted in by ror), selects the sign handling of the next x / y
+7E:0002 1 morphFlipFlags         in=C2:A53B-C2:A5A2 note=bits 7 / 6 = flip x / y of the target frame (bits 6-7 of the frame byte * 2)
+7E:0004 1 morphListHeader        in=Sprite_SetupPieceMorph note=first byte of the target piece list: low nibble = piece count
+7E:0005 1 morphListFlags         in=Sprite_SetupPieceMorph note=the header * 4: bit 6 set = offsets are used at full size, clear = halved
+7E:0008 1 morphFrameByte         in=C2:A4A5-C2:A5C2 note=the frame byte of the script * 2 (frame index; bits 6-7 = flips)
+7E:0008 1 morphStepDivisor       in=C2:A5C2-C2:A631,Sprite_ComputePieceStep note=frames the morph takes: animDelay * 5 + 5; each distance is divided by it
+7E:000A 1 morphTargetCount       in=Sprite_SetupPieceMorph note=pieces of the target frame; then the smaller of that and the actor's piece count, counted down while the steps are computed
+7E:0000 1 morphExtraPieces       in=C2:A5E3-C2:A603 note=start pieces beyond the target count; they are copied to the target unchanged
+7E:0000 2 morphDelta             in=C2:A603-C2:A631,Sprite_ComputePieceStep note=start x / y of the piece on entry; the signed distance to the target (x, y) on return, kept for the step direction
+7E:0002 2 morphStepFraction      in=C2:A603-C2:A631,Sprite_ComputePieceStep note=remainders of distance / morphStepDivisor for x / y: added to the accumulators each frame
+7E:0004 1 morphStepX             in=Sprite_ComputePieceStep note=whole pixels per frame of the x distance (quotient)
+7E:0008 1 morphPiecesLeft        in=Sprite_StepPieceMorph note=pieces still to move this frame (spritePieceBuffers+96)
+7E:0009 1 morphStepModulus       in=Sprite_StepPieceMorph note=the morph's frame count (spritePieceBuffers+97): the fraction accumulators wrap at it and move the piece one more pixel
+# Weapon trails (ctx2-a).
+7E:0004 2 trailScreenX           in=C2:C3E5-C2:C757 note=screen x of the trail record (WeaponTrail_ToScreen: x - camera of its layer, wrapped); used by the draw, hit and steering code
+7E:0006 2 trailScreenY           in=C2:C3E5-C2:C757 note=screen y of the trail record
+7E:0000 2 trailStepX             in=WeaponTrail_SteerToTarget note=signed x step toward the target this frame (sine-scaled step size, sign by the side the target is on, forced by the record's direction bits)
+7E:0002 2 trailStepY             in=WeaponTrail_SteerToTarget note=the step size (SineQuarterTable of the record's phase / 32), then the signed y step
+7E:0000 2 trailOwner             in=WeaponTrail_HitTargets,WeaponTrail_TestHit note=the trail's actor (X on entry), restored after each test; WeaponTrail_TestHit reads its high byte (the slot)
+7E:0002 1 trailHitWidth          in=WeaponTrail_TestHit note=trail box size ($08 / $10) + the target's hurt box width: the x distance * 2 must be below it
+7E:0003 1 trailHitHeight         in=WeaponTrail_TestHit note=trail box size + the target's hurt box height
+# --- swing arc (ctx3-a)
+7E:0004 1 arcRowPiecesLeft       in=Actor_BuildSwingArc note=pieces left before framePieceTile wraps back to the next tile row (10 per row)
+7E:0000 2 arcAddSource           in=C2:ACBA-C2:ACC6 note=spritePieceBuffers index of the arc piece to add: actor offset / 2 or-ed with arcSourceOffset
+7E:0000 2 arcActor               in=C2:ACC6-C2:ACD7 note=actor offset, added to the ring slot's effectPieces offset to give X
+7E:0000 2 arcCopySource          in=C2:AD1E-C2:AD30 note=spritePieceBuffers index of the oldest piece still shown: high byte actor offset / 2, low byte arcSourceOffset - 4 * pieceAnimCount
+# --- WeaponTrail_Update (ctx3-a)
+7E:0000 1 trailRise              in=WeaponTrail_Update note=sine of the trail phase (weaponTrails+9) / 64, turned into 4 - it: the height change of this frame (moves weaponTrails+6, negated on the way down)
+7E:0001 1 trailAdvance           in=WeaponTrail_Update note=8 - the step-table value: pixels the trail moves along its direction this frame (x or y from weaponTrails+1)
+# --- WeaponTrail_ReadTileProperty (ctx4)
+7E:000A 2 trailPropTable         in=WeaponTrail_ReadTileProperty note=address in bank $7F of the layer's property records: layer1TileProps or layer2TileProps (trail +1 bit 7)
+7E:000C 2 trailLayerCells        in=WeaponTrail_ReadTileProperty note=offset of the layer's cell map in bank $7F: 0 (layer 1) or $4000 (layer 2)
+7E:000E 2 trailCellColumn        in=WeaponTrail_ReadTileProperty note=trail x / 16, or-ed with (y & $FF0) * 8 into the cell offset
+# --- WeaponTrail_LoadTiles (ctx4)
+7E:000A 2 trailActor             in=C2:BF84-C2:BFCE note=X on entry: the actor whose trail tiles are loaded
+7E:000A 2 trailTileBase          in=C2:BFCE-C2:C000 note=actor * 8 + $2000: tile word of the actor's effect tile block (priority bit set); + tile number * 32 per stream entry ($CB00 = blank)
+7E:0000 1 morphDelay             in=C2:A5C8-C2:A5D0 note=the actor's animDelay: morphStepDivisor = delay * 5 + 5
+7E:0000 2 cloneSourceActor       in=C2:A36F-C2:A375 note=X (the actor being cloned): its own slot is skipped
+7E:0000 1 clonePriorityBits      in=Object_CloneActor note=the source's oamAttr & $F0 (flips, priority); the target keeps its palette bits
+7E:0006 2 morphTargetCountCopy   in=Sprite_SetupPieceMorph note=the target frame's piece count, stored once after the list scan; no reader found (morphTargetCount is the copy used)

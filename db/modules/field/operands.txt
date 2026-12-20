@@ -1,0 +1,135 @@
+# engine_2 operand overrides (name-k). Format: docs/database.md.
+# - ROM tables read with absolute operands: .loword(Label).
+# - Constants (consts.txt).
+# (ctx-a) actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
+# actors+Actor::field without an override; the generated per-field lines were removed. The
+# n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.
+# - C0:AF56/AF5A/AF5E: FlatMap_RenderBlockRow runs with DB = $7F (C0:AEA9); these are bytes of
+#   the bit-plane buffer at 7F:0021-0031, written raw instead of the bank-0 names.
+C0:A46B BG3_SCENE_SCROLL_OUT
+C0:A478 BG3_SCENE_SHOWN_SCROLL
+C0:A4B0 NMI_REQUEST_WAIT
+C0:A4E1 MAP_STATE_FLIGHT
+C0:B05F NMITIMEN_GAME
+C0:B064 NMI_REQUEST_WAIT
+C0:B075 NMI_REQUEST_FRAME
+C0:B082 FIELD_PHASE_COUNT
+C0:B098 FIELD_PHASE_EVENT
+C0:B25F ACTION_CHARGED_ATTACK
+C0:B2B8 ACTION_SWING
+C0:B3B0 CHARGE_GAUGE_MAX
+C0:B3C7 CHARGE_GAUGE_MAX+1
+C0:B3CB SFX_CHARGE_LEVEL
+C0:B3DB CHARGE_GAUGE_MAX
+C0:B3ED SFX_CHARGE_TICK
+C0:B458 CHARGE_GAUGE_MAX
+C0:B58C MAP_CHANGE_MODE7_SCENE
+C0:B5AC SCREEN_FX_FADE
+C0:B5B9 MAP_CHANGE_KEEP_CAMERA|BG3_SCENE_SCROLL_OUT
+C0:B5C7 SCREEN_FX_FADE
+C0:B5EC DOOR_MODE_MASK
+C0:B5EE DOOR_MODE_RESTART
+C0:B5F7 SCREEN_FX_FADE
+C0:B607 MAP_STATE_DOOR_WALK
+C0:B61C actors+1*.sizeof(Actor)+Actor::returnTileFlag
+C0:B625 actors+2*.sizeof(Actor)+Actor::returnTileFlag
+C0:B82E actors+1*.sizeof(Actor)+Actor::controllerMask
+C0:B83F actors+2*.sizeof(Actor)+Actor::controllerMask
+C0:B9CD DOOR_MODE_MASK
+C0:B9D5 DOOR_MODE_RESTART
+C0:B9E2 DOOR_MODE_WAIT
+C0:B9ED DOOR_MODE_TILES_FIRST
+C0:B9F6 MAP_STATE_DOOR_WALK
+C0:BA43 actors+1*.sizeof(Actor)+Actor::xSpeed
+C0:BA47 actors+2*.sizeof(Actor)+Actor::xSpeed
+C0:BA4E DOOR_MODE_DIAGONAL_FIRST
+C0:BA5D actors+1*.sizeof(Actor)+Actor::ySpeed
+C0:BA61 actors+2*.sizeof(Actor)+Actor::ySpeed
+C0:BA6B actors+1*.sizeof(Actor)+Actor::xSpeed
+C0:BA6F actors+2*.sizeof(Actor)+Actor::xSpeed
+C0:BA7B $FF^DOOR_MODE_MASK
+C0:BA7D DOOR_MODE_RESTART
+C0:BA96 $FF^DOOR_MODE_MASK
+C0:BA98 DOOR_MODE_RESTART
+C0:BACA actors+1*.sizeof(Actor)+Actor::xSpeed
+C0:BACE actors+2*.sizeof(Actor)+Actor::xSpeed
+C0:BBDA actors+1*.sizeof(Actor)+Actor::xSpeed
+C0:BBDE actors+2*.sizeof(Actor)+Actor::xSpeed
+C0:BBF8 MAP_STATE_DOOR
+C0:BBFC MAP_CHANGE_KEEP_CAMERA
+C0:BC06 MAP_STATE_FLIGHT|MAP_STATE_FLIGHT_LANDING
+C0:BC60 MAP_CHANGE_BG3_SCENE
+C0:BC89 .loword(Field_NmiTrampoline)
+C0:C091 actors+1*.sizeof(Actor)+Actor::hideTimer
+C0:C095 actors+2*.sizeof(Actor)+Actor::hideTimer
+C0:C099 NMI_REQUEST_FRAME
+C0:C0EC NMI_REQUEST_FRAME|NMI_REQUEST_PALETTE
+C0:C118 NMI_REQUEST_FRAME|NMI_REQUEST_OAM
+C0:C13E NMI_REQUEST_FRAME
+C0:CB69 NMI_REQUEST_WAIT
+# TileAnim_AddEntry writes an entry byte by byte through Y (iny between the stores): the operand is
+# the list base, not one field (ctx-a).
+C1:B147 .loword(tileAnimEntries)
+C1:B14E .loword(tileAnimEntries)
+C1:B15D .loword(tileAnimEntries)
+C1:B16E .loword(tileAnimEntries)
+C1:B176 .loword(tileAnimEntries)
+C1:E171 actors+1*.sizeof(Actor)+Actor::controllerMask
+C1:E17F actors+2*.sizeof(Actor)+Actor::controllerMask
+C1:E1A3 actors+1*.sizeof(Actor)+Actor::controllerMask
+C1:E1C6 actors+2*.sizeof(Actor)+Actor::controllerMask
+C1:E1DC actors+1*.sizeof(Actor)+Actor::controllerMask
+C1:E1E9 actors+2*.sizeof(Actor)+Actor::controllerMask
+C1:E211 actors+1*.sizeof(Actor)+Actor::controllerMask
+C1:E21E actors+2*.sizeof(Actor)+Actor::controllerMask
+C1:E6CB actors+1*.sizeof(Actor)+Actor::typeId
+C1:E6D2 actors+2*.sizeof(Actor)+Actor::typeId
+# AttackAnim_GetTargetRange: the opposing slots 3, 4 and 5 are tested in turn ($E600, $E800, $EA00
+# slotState), then their distance bytes are read with Y = the distance field offset ($53 / $56), so
+# the indexed operands are the slot base, not an Actor field; $E800 is slot 4 here, not the
+# entity list count (ctx-a).
+C1:E541 .loword(actors+$600)
+C1:E544 .loword(actors+$601)
+C1:E549 .loword(actors+$601)
+C1:E556 .loword(actors+$800+Actor::slotState)
+C1:E55D .loword(actors+$800)
+C1:E560 .loword(actors+$801)
+C1:E565 .loword(actors+$801)
+C1:E579 .loword(actors+$A00)
+C1:E57C .loword(actors+$A01)
+C1:E581 .loword(actors+$A01)
+
+# --- Actor effect work area $110-$13F (ctx3-a): the of=Actor array cannot select a view, so the
+# view fields (missiles / MissileSlot, missileChain, onTarget, numberPopup, pieceAnim; db/global/structs.txt)
+# are written here per instruction. Plain fields (effectKind, castFlags, effectX/Y) need no line.
+# Menu_StartItemEffect
+
+# --- Actor view fields removeWhenOffscreen (view aiSpawn) and framePieces (view frame) (ctx3-a)
+# Ai_RunAndApplyAction
+# Hud_DrawIconSprites
+C1:E640 actors+Actor::framePieces+3
+C1:E650 actors+$200+Actor::framePieces+3
+C1:E660 actors+$400+Actor::framePieces+3
+# ctx4: TileGfx_LoadRun rotates the run offset into the 16-bit word below tileGfxSource+1 (its low byte drops out)
+C1:F4AA tileGfxSource-1
+C1:F4AD tileGfxSource-1
+C1:F4B0 tileGfxSource-1
+C1:F515 tileGfxSource-1
+C1:F518 tileGfxSource-1
+C1:F51B tileGfxSource-1
+C1:F51E tileGfxSource-1
+# Iris effect tables in the RAM of actor slots 8-11 (scope=iris; ctx-a): reads just below a table and
+# the table addresses loaded as immediates.
+C2:CA47 .loword(irisRowHalfWidths-2)
+C2:CA4B .loword(irisRowHalfWidths-1)
+C2:CE1A .loword(irisSparkles)
+C2:CB23 .loword(irisHdmaTable)
+C2:CB38 .loword(irisWindowTable)
+C2:CB3E .loword(irisWindowTable+$FE)
+# Split-screen tables (scope=splitScreen; ctx-a).
+C2:C7BA .loword(splitWindowHdma)
+C2:C7D0 .loword(splitBgModeHdma)
+C2:CF53 .loword(splitWindowValues)
+C2:CF62 .loword(splitWindowValues+2)
+# PaletteAnim_StepEntry rotates a colour range down: each colour comes from the one before it (ctx2-a).
+C2:BC53 bgPaletteShadow-2

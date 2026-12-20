@@ -1,0 +1,105 @@
+# engine_1 operand overrides (name-k). Format: docs/database.md.
+# - ROM tables read with absolute operands (no DB context here, so the generator leaves them
+#   raw): .loword(Label).
+# - Field direct-page names that do not apply in the world map ($2A, $9D): written raw.
+# - Constants (SCREEN_FX_*, NMI_REQUEST_*, NMITIMEN_GAME) and the shadow window RAM addresses
+#   loaded as immediates.
+# (ctx-a) actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
+# actors+Actor::field without an override; the generated per-field lines were removed. The
+# n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.
+C0:805E NMITIMEN_GAME
+C0:808B NMI_REQUEST_FRAME
+C0:823C WorldMap_Destinations+1
+C0:8243 WorldMap_Destinations+2
+C0:8354 .loword(WorldMap_NmiTrampoline)
+C0:8385 $2A
+C0:8AE5 .loword(WorldMap_WindowHdmaParams)
+C0:955D .loword(WorldMap_ShadowScaleTables)
+C0:9588 .loword(WorldMap_ShadowHdmaParams)
+C0:95B1 shadowWindowLines
+C0:95BA shadowWindowLines+2
+C0:95C0 .loword(WorldMap_ShadowScaleTables)
+C0:95F5 .loword(WorldMap_ShadowLineByAltitude)
+C0:960B .loword(WorldMap_ShadowWidthTables)
+C0:9650 .loword(WorldMap_ShadowCentreTables)
+C0:9657 .loword(WorldMap_ShadowCentreTables+$10)
+C0:965E .loword(WorldMap_ShadowCentreTables+$20)
+C0:9663 shadowWindowLines+2
+C0:998B .loword(WorldMap_RowUnpacker)
+C0:9B54 .loword(WorldMap_FlammieFramePtrs)
+C0:9B64 .loword(WorldMap_FlammieFramePtrs+$18)
+C0:9B74 .loword(WorldMap_FlammieFramePtrs+$20)
+C0:9B8D .loword(WorldMap_FlammieFramePtrs+$08)
+C0:9BA3 .loword(WorldMap_FlammieFramePtrs+$10)
+C0:9BC4 .loword(WorldMap_FlammieBobTable)
+C0:9BF2 .loword(WorldMap_FlammieFramePtrs+$28)
+C0:9BFA .loword(WorldMap_FlammiePart5Frames)
+C0:9CF8 .loword(WorldMap_FlammieAnimStart)
+C0:9D9B .loword(WorldMap_FlammiePoseTable)
+C0:9E1A $9D
+C0:9F60 .loword(WorldMap_OverheadFramePtrs)
+C0:9F7A .loword(WorldMap_OverheadFramePtrs+$18)
+C0:9F9F .loword(WorldMap_OverheadFramePtrs+$20)
+C0:9FC6 .loword(WorldMap_OverheadFramePtrs+$08)
+C0:9FE5 .loword(WorldMap_OverheadFramePtrs+$10)
+C0:A006 .loword(WorldMap_OverheadSwayTable)
+C0:A030 .loword(WorldMap_OverheadFramePtrs+$28)
+C0:A038 .loword(WorldMap_OverheadPart5Frames)
+# bit z:$4B with a 16-bit A reads matrixSigns (7E:004C) as the high byte: N = its bit 7, V = its bit 6
+# (WorldMap_SetRotationMatrix, WorldMap_FillPerspectiveTables0/1; nothing writes 7E:004B) (ctx3-a)
+C0:9129 matrixSigns-1
+C0:9141 matrixSigns-1
+C0:918B matrixSigns-1
+C0:91A3 matrixSigns-1
+C0:91FE matrixSigns-1
+C0:9216 matrixSigns-1
+C0:9260 matrixSigns-1
+C0:9278 matrixSigns-1
+C0:9306 matrixSigns-1
+C0:9322 matrixSigns-1
+# ctx4: world map column buffer and RAM unpacker
+C0:986A .loword(columnTileBuffer)
+C0:9A53 .loword(rowUnpackerRam)
+C0:A63C .loword(Globe_NmiTrampoline)
+C0:A8E5 .loword(Globe_RowScaleTable)
+C0:A8FB .loword(Globe_ColourHdmaTable)
+C0:A901 .loword(Globe_ColourValues)
+C0:A90E .loword(Globe_ColourHdmaParams)
+C0:AA2E .loword(Globe_ArcsinTable)
+C0:AAE5 .loword(Globe_ArcsinSineIndex)
+C0:AB44 .loword(Globe_ArcsinTable)
+C0:AB51 .loword(Globe_ArcsinTable)
+C0:AC18 .loword(FlatMap_NmiTrampoline)
+C0:AFA5 NMI_REQUEST_FRAME
+C1:FB32 .loword(actors+1*.sizeof(Actor)+Actor::animStep)
+C1:FB42 .loword(actors+2*.sizeof(Actor)+Actor::animStep)
+C1:FD45 actors+1*.sizeof(Actor)+Actor::xPos
+C1:FD49 actors+2*.sizeof(Actor)+Actor::xPos
+C1:FAC6 arrivalTiles+$3C0
+C1:FACA arrivalTilesShown+$3C0
+C1:FAD8 arrivalTilesShown+$3C0
+C1:FADC arrivalTiles+$3C0
+C1:FAEA arrivalTilesShown+$3C0
+C1:FAEF arrivalTiles+$3C0
+C1:FAF3 arrivalTilesShown+$3C0
+C1:FAF8 arrivalTiles+$3C0
+
+# --- Actor effect work area $110-$13F (ctx3-a): the of=Actor array cannot select a view, so the
+# view fields (missiles / MissileSlot, missileChain, onTarget, numberPopup, pieceAnim; db/global/structs.txt)
+# are written here per instruction. Plain fields (effectKind, castFlags, effectX/Y) need no line.
+# Sprite_StartPieceMorph
+# Sprite_SetupPieceMorph
+# Actor_BuildSwingArc
+# Actor_StepSwingArc
+# Item_BeginUseEffect
+
+# --- Actor view fields removeWhenOffscreen (view aiSpawn) and framePieces (view frame) (ctx3-a)
+# WeaponTrail_SetPosition
+
+# FlatMap_GetMarkerPosition reads the flat-map view (globeViewX/Y, flatLowerHalf: engine_2 names, scoped there to the
+# globe / flat-map routines; same D = 0 cells, written by FlatMap_Show / FlatMap_HandleInput) (hdr-i)
+C2:A8CA flatLowerHalf
+C2:A8F7 globeViewX+1
+C2:A8FA globeViewX
+C2:A902 globeViewY+1
+C2:A905 globeViewY

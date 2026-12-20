@@ -1,0 +1,294 @@
+# Structs of the effect engine (module_e_2). Format: docs/database.md.
+
+# DMA descriptor, 32 of them in the heap block fxDmaDescriptors (Fx_InitDmaQueue).
+# Fx_AllocDmaDescriptor fills dmap/vmain/bbad from Fx_DmaKindDmap / Fx_DmaKindVmain / Fx_DmaKindBbad by kind; the caller sets
+# source/size/dest and passes it to Fx_SubmitDmaDescriptor.
+struct FxDma size=$10
+  $00 1 dmap                 # DMAPx value
+  $01 1 bbad                 # BBADx value (B-bus register)
+  $02 3 source               # A-bus address
+  $05 2 size                 # byte count (DASx)
+  $09 1 vmain                # VMAIN for VRAM transfers; for HDMA the channel bit
+  $0A 3 dest                 # VRAM word address, CGRAM index, WRAM address or OAM address
+  $0D 1 group                # 1-32: counted in fxDmaGroupCounts
+  $0F 1 kind                 # bits 0-2 FX_DMA_* kind, bit 3 free source after the transfer, bit 7 queued; 0 = free
+end
+
+# Sprite record, 64 of them in the heap block fxSprites (Fx_InitSprites);
+# Fx_WriteSpriteToOam turns one into its OAM entry.
+struct FxSprite size=$10
+  $00 1 flags                # bit 7 vertical flip, bit 6 horizontal flip, bit 1 large size
+  $01 1 palette              # bits 0-2: OAM palette
+  $02 2 posY
+  $04 2 posX                 # bit 8 goes to the OAM high table
+  $06 1 tile
+  $07 1 tileHigh             # bit 0: OAM name-table bit
+  $08 1 active
+  $0A 1 oamIndex             # OAM entry 0-63 this record owns
+  $0B 1 priority             # bits 0-1: OAM priority; Fx_AllocSprite matches it first
+  $0C 2 group                # FxSpriteGroup that owns the sprite
+end
+
+# Group of four sprites, 16 of them in fxSpriteGroups (used when fxSingleSprites = 0).
+struct FxSpriteGroup size=$10
+  $00 8 sprites              # four FxSprite addresses
+  $08 1 active
+  $09 1 firstOamIndex        # oamIndex of its first sprite (group * 4); written by Fx_InitSprites, never read
+  $0A 1 groupTimes8          # group number * 8; written by Fx_InitSprites, never read
+  $0B 1 priority
+end
+
+# One of the four handler slots of a spell effect record. Fx_RunSpellEffect calls
+# stepHandler every frame (X = arg, Y = this slot) until no slot returns $FF;
+# Fx_EndSpellEffectRound calls endHandler (X = arg, Y = effect record).
+struct FxEffectSlot size=8
+  $00 1 target               # actor slot the slot works on
+  $02 2 arg                  # passed in X to the handlers
+  $04 2 stepHandler          # bank C1 routine, 0 = slot unused
+  $06 2 endHandler           # bank C1 routine, 0 = none
+end
+
+# Spell effect record ($2E bytes from the heap, Fx_BeginSpellEffect).
+struct FxSpellEffect size=$2E
+  $00 32 slots               # four FxEffectSlot; slot n's target = target n of the cast
+  $20 2 posY                 # caster screenY (+/- $14 when facing up or down)
+  $22 2 posX                 # caster screenX (+/- $14 when facing left or right)
+  $24 1 heading              # 256-step angle of the caster's facing ($00 = +x, $40 = +y, $80 = -x, $C0 = -y; Fx_FacingToHeading); sets the side of the $14 posX/posY offset, Fireball / Lucent Beam start from it
+  $25 1 kind                 # 0-6: index into Fx_SpellKindHandlers
+  $26 1 flags                # bit 3 copied from 7E:0099
+  $27 1 targetCount
+  $28 2 caster               # caster's actor record; high byte gives the slot
+  $2A 2 frameLimit           # frames a round may last
+  $2C 1 repeat               # nonzero: Fx_EndSpellEffectRound keeps the record for another round
+end
+
+# Palette layer record ($28 bytes from the heap): set up by Fx_StartPaletteLayer for an effect
+# definition (an Fx_EffectData entry); Fx_LoadEffect returns it in X. Its slot handlers
+# Fx_StepPaletteLayer / Fx_EndPaletteLayer run with X = this record, the step handlers of
+# Fx_PaletteStepHandlers / Fx_ColourStepHandlers with Y = this record.
+struct FxPaletteLayer size=$28
+  $00 16 palettes            # 8 FxPalette slots (Fx_CapturePalettes), 0 = none; the palette steps work on the first
+  $10 2 stepKinds            # low nibble: Fx_PaletteStepHandlers index; bits 4-7: Fx_ColourStepHandlers index (definition byte 6; Fx_StepFlashWhite switches to 3)
+  $12 2 paletteTimer         # frames to the next palette step; reloaded from paletteInterval
+  $14 2 paletteInterval      # definition byte 7
+  $16 2 paletteFrame         # frame 0-2 / 0-4 of Fx_StepPaletteFrames3 / Fx_StepPaletteFrames5
+  $18 2 colourSelect         # low nibble: first colour the palette steps write in palettes+0; bits 4-6: sprite palette of the bursts (Fx_AllocTargetBurst)
+  $1A 2 frameColours         # address in bank $D1 of the palette frames, 5 colours (10 bytes) per frame (definition word 8)
+  $1E 2 colourTimer          # frames to the next colour step; reloaded from colourInterval
+  $20 2 colourInterval       # definition byte $0A
+  $22 1 pulseStep            # 0-9 counter of Fx_StepPulseRed
+  $24 1 colourMath           # definition byte $0B; nonzero: the layer writes CGWSEL / CGADSUB / COLDATA and Fx_EndPaletteLayer restores them
+  $26 2 rotateTimer          # frames to the next Fx_RotateLayerPalettes (set to 2)
+end
+
+# Palette slot: 16 colours in the heap block fxPalettes (16 slots, saved copies at +$200).
+struct FxPalette size=$20
+  $00 2 colour0              # colour 0; bit 15 set while the slot is free (Fx_InitPalettePool, Fx_FreePalette), cleared when it is taken, read or uploaded
+  $02 30 colours             # colours 1-15
+end
+
+# Register-write node, 64 of them in the heap block fxRegNodes (Fx_InitRegisterWrites). Queued nodes
+# are linked by byte offsets from fxRegNodes; free nodes by address (fxRegFreeList).
+struct FxRegWrite size=4
+  $00 1 register             # PPU register ($21xx low byte)
+  $00 2 nextFree view=freeList  # while free: address of the next free node, 0 = none
+  $01 1 next                 # offset from fxRegNodes of the next queued node, 0 = end; the list heads fxRegPersistentList / fxRegFrameList keep theirs at +1 too
+  $02 2 value                # value written; the high byte goes where Fx_RegisterHighTargets says
+end
+
+# Last value queued for each PPU register $2100-$215F (heap block fxRegShadows, indexed by the
+# register's low byte; Fx_GetRegisterShadows).
+struct FxRegShadows size=$60
+  $00 1 inidisp              # INIDISP; set to $0F by Fx_InitRegisterWrites
+  $30 1 cgwsel               # CGWSEL; $30 at init
+  $31 1 cgadsub              # CGADSUB
+  $32 1 coldata              # COLDATA; $E0 at init, stepped by the colour steps
+end
+
+# Target burst record ($3A bytes from the heap, Fx_AllocTargetBurst): two halves of 10 sprites
+# (FxBurstHalf at +$00 and +$1A) that step on alternate frames around the target's position.
+struct FxTargetBurst size=$3A
+  $00 20 sprites             # first half: 10 FxSprite addresses (Fx_AllocSpriteList)
+  $14 2 posY
+  $16 2 posX
+  $18 1 frame                # see FxBurstHalf::frame
+  $1A 20 sprites2            # second half, laid out as the first
+  $2E 2 posY2
+  $30 2 posX2
+  $32 1 frame2
+  $34 2 originY              # FxPosition of the target (Fx_GetActorPosition)
+  $36 2 originX
+  $38 1 phase                # toggled every step: nonzero steps the second half, 0 the first
+  $39 1 burstsLeft           # bursts still to start (20 at first); 0 = the effect is over
+end
+
+# One half of a target burst (FxTargetBurst + $00 or + $1A).
+struct FxBurstHalf size=$1A
+  $00 20 sprites             # 10 FxSprite addresses
+  $14 2 posY                 # centre of the burst: origin + random -32..31 (Fx_RandomizeBurst)
+  $16 2 posX
+  $18 1 frame                # animation frame 0-9 (Fx_DrawBurstFrame); negative = delay before the next burst, $80 = stopped
+end
+# Records of the spell and field effects in module_e_3. All are allocated with
+# Fx_AllocFilledFar from the Fx heap and freed by the effect's end handler.
+# Positions are screen pixels; "fixed" fields are 24-bit: fraction byte, then a
+# 16-bit integer part.
+
+# One of the five particles of a Dark Force target (FxDarkForce::particles).
+struct FxDarkForceParticle size=$10
+  $00 2 sprite               # FxSprite
+  $02 3 posY                 # fixed
+  $05 3 posX                 # fixed
+  $08 3 velY                 # fixed, added (age+1) times a frame
+  $0B 3 velX
+  $0E 2 age                  # frames since (re)spawn; negative = waiting, $8000 = finished
+end
+
+# Dark Force record per target ($58 bytes).
+struct FxDarkForce size=$58
+  $00 80 particles           # 5 FxDarkForceParticle
+  $50 2 targetY              # Fx_GetActorPosition of the target
+  $52 2 targetX
+  $54 2 lifetime             # respawns left; 0 = let the particles finish
+  $56 1 order                # 1-based number of the target, counted down
+end
+
+# Trail sprite of a fireball (FxFireball::trail).
+struct FxFireballTrail size=8
+  $00 2 sprite               # FxSprite
+  $02 2 posY
+  $04 2 posX
+  $06 1 frameBase            # from Fx_FireballTrailFrameBases
+  $07 1 historyIndex         # entry of FxFireball::history shown; bit 7 = not yet started
+end
+
+# Fireball record per target ($240 bytes, filled with $F0).
+struct FxFireball size=$240
+  $000 80 trail              # 10 FxFireballTrail
+  $050 480 history           # 120 entries of 4 bytes: posY word, posX word
+  $230 2 targetY
+  $232 2 targetX
+  $234 3 posY                # fixed
+  $237 3 posX                # fixed
+  $23A 1 heading             # angle 0-255 for Fx_ScaleByteBySine/Cosine
+  $23B 1 historyIndex        # next entry of history to write
+  $23C 1 turn                # remaining turn, signed, stepped by 8
+  $23D 1 phase               # counted down 6..1; no steering step when it reaches 2 or wraps to 6
+  $23E 2 distance            # distance along the heading at the last steering step
+end
+
+# One flower of a Fire Bouquet group: a list of four sprites and its centre.
+struct FxBouquetFlower size=$0C
+  $00 8 sprites              # 4 FxSprite
+  $08 2 posY
+  $0A 2 posX
+end
+
+# Group of two flowers launched together (FxFireBouquet::groups).
+struct FxBouquetGroup size=$1C
+  $00 12 flowerA             # FxBouquetFlower
+  $0C 12 flowerB             # FxBouquetFlower, mirrored through the centre
+  $18 2 frameTimer           # frames until the next animation frame
+  $1A 2 frame                # animation frame 0-4, then hidden
+end
+
+# Fire Bouquet record ($EE bytes).
+struct FxFireBouquet size=$EE
+  $00 224 groups             # 8 FxBouquetGroup
+  $E0 2 centreY              # Fx_GetActorPosition of the target
+  $E2 2 centreX
+  $E4 2 angle
+  $E6 2 angleStep            # negated when round would reach 3 (Fx_LaunchBouquetFlowers)
+  $E8 2 launchTimer          # frames until the next group is launched
+  $EA 2 groupIndex
+  $EC 2 round                # advances every eight launch calls; no launches while 2; back to 0 after 2
+end
+
+# Field particle (FxFieldParticles::particles).
+struct FxFieldParticle size=$0A
+  $00 2 sprite               # FxSprite
+  $02 3 posY                 # fixed
+  $05 3 posX                 # fixed
+  $08 1 driftSet             # 0-2: entry of FxFieldParticles::drift that moves it
+end
+
+# Velocity of a group of field particles (FxFieldParticles::drift).
+struct FxFieldDrift size=6
+  $00 3 velY                 # fixed
+  $03 3 velX                 # fixed
+end
+
+# Field particle effect ($112 bytes; Fx_InitFieldEffect keeps it in fxFieldEffect).
+struct FxFieldParticles size=$112
+  $000 240 particles         # 24 FxFieldParticle
+  $0F0 18 drift              # 3 FxFieldDrift
+  $102 6 driftChange         # FxFieldDrift layout; random bytes at +0 and +3
+  $108 2 activeCount         # particles in use, grows to 24
+  $10A 2 nextParticle        # particle respawned next
+  $10C 2 spawnTimer
+  $10E 2 spawnInterval       # set by Fx_UpdateFieldEffect from Fx_FieldSpawnIntervals
+  $110 1 driftTimer          # frames until the next change of the drift
+end
+
+# Segment of a Lucent Beam (FxLucentBeam::segments).
+struct FxBeamSegment size=$10
+  $00 2 sprite               # FxSprite
+  $02 2 posY
+  $04 2 posX
+  $06 2 frame                # offset of the current frame in Fx_EffectData
+  $08 2 frameTimer
+  $0A 2 direction            # FxLucentBeam::direction when it was laid
+  $0C 2 framesLeft
+end
+
+# Lucent Beam record per target ($156 bytes).
+struct FxLucentBeam size=$156
+  $000 320 segments          # 20 FxBeamSegment, used as a ring
+  $140 2 targetY
+  $142 2 targetX
+  $144 2 posY                # head of the beam
+  $146 2 posX
+  $148 2 velY                # +/-16 or 0
+  $14A 2 velX
+  $14C 2 direction           # bits 0-1: 0 right, 1 down, 2 left, 3 up; bits 2-3: previous
+  $14E 2 segmentLength       # segments left before the next turn
+  $150 2 segmentIndex
+  $152 2 phaseTimer          # frames until the phase handler runs again
+  $154 2 phase               # index into Fx_LucentBeamPhaseHandlers; 4 = finished
+end
+
+# One streak (FxStreaks::streaks).
+struct FxStreak size=$10
+  $00 2 sprite               # FxSprite
+  $02 2 posY
+  $04 2 posX
+  $06 1 posXFraction
+  $08 2 velX                 # negative: moves left
+  $0A 1 velXFraction
+  $0C 2 frame                # 0-3; $FFFF = not in use
+  $0E 2 frameTimer
+end
+
+# Streaks record per target ($14A bytes).
+struct FxStreaks size=$14A
+  $000 320 streaks           # 20 FxStreak
+  $140 2 targetY
+  $142 2 targetX
+  $144 2 nextStreak
+  $146 2 spawnsLeft
+  $148 2 spawnTimer
+end
+
+# Evil Gate record per target ($26 bytes).
+struct FxEvilGate size=$26
+  $00 32 sprites             # 16 FxSprite
+  $20 2 posY                 # Fx_GetActorPosition of the target
+  $22 2 posX
+  $24 1 phase                # 0/1: picture frame, alternates every frame
+end
+
+# Entry of FxFireball::history.
+struct FxPosition size=4
+  $00 2 posY
+  $02 2 posX
+end

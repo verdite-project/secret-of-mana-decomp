@@ -1,0 +1,117 @@
+# Routine headers of module_h. Format: docs/database.md.
+# A self-contained BG mode 7 scene: a 32x32-pixel mode 7 picture (16 tiles from Mode7Scene_Tiles) with a
+# backdrop colour band made by HDMA and sprites from the Mode7Scene_StripSprites tables, first scrolled,
+# then rotated and shrunk until it vanishes, then faded out. It drives the PPU directly with
+# NMI off and waits for vblank itself. What the scene shows in the game was not checked in an
+# emulator, so the names describe the mechanics only.
+C6:4000 head Runs the scene: saves direct page 7E:0020-004F to sceneSavedDirectPage (MVN, which also
+C6:4000 head   sets DB = 0), runs Mode7Scene_Main and restores it; P and DB restored. JSL from
+C6:4000 head   Field_UpdateMapChange, which then sets mapChangeFlags and goes to Field_RunMainLoop.
+C6:4028 head Scene body: screen off, NMI off (joypad auto-read only), BG mode 7 with identity matrix,
+C6:4028 head   BG1 and sprites on the main screen, loads the graphics, sets up HDMA channels 6 (CGADD)
+C6:4028 head   and 7 (CGDATA) on the band tables, plays sound command $01 / $28 $0E $FF, screen on.
+C6:4028 head   Three phases: (1) sceneScroll += $10 per frame up to $E0 (band and sprites move);
+C6:4028 head   (2) HDMA off, backdrop = sceneBackdropColour, sceneScroll grows by a slowing step
+C6:4028 head   ($10 down to 2, three frames each); (3) BG1 scrolled to the picture, angle $30, then per
+C6:4028 head   frame BG1VOFS -1, angle -1 (wrapping $47), scale = sceneZoomStep * (1 + phase / 4),
+C6:4028 head   sceneZoomStep doubling every 4 frames until it overflows. Ends with Mode7Scene_FadeOut.
+C6:40E3 pre  Phase 1: band and sprites scroll.
+C6:411C pre  Phase 2: slowing scroll.
+C6:418B pre  Phase 3: rotate and shrink.
+C6:41F6 head Writes the two HDMA tables for the backdrop band: a top band of sceneScroll lines with
+C6:41F6 head   colour sceneBackdropColour, then $E0 - sceneScroll lines of black (each part split in
+C6:41F6 head   two entries when longer than $7F lines).
+C6:4285 head Builds the sprites of the frame: sceneCameraY = $320 - sceneScroll, clears the record
+C6:4285 head   count; while on screen, a 32x32 block of four 16x16 sprites at x $B4 (tiles 0, 2, $22,
+C6:4285 head   $20); then the 8 entries of Mode7Scene_StripSprites (x byte, y word: 32x8 strips of four
+C6:4285 head   8x8 sprites from tile 4) and the 8 at Mode7Scene_StripSprites+24 (one 16x16 sprite,
+C6:4285 head   tile 8), each y relative to sceneCameraY; then Mode7Scene_BuildOam.
+C6:438F head Loads the scene graphics: mode 7 tilemap with tiles 1-16 in a 4x4 block at the top left
+C6:438F head   and 0 elsewhere; tile 0 cleared and the 16 mode 7 tiles from Mode7Scene_Tiles (two
+C6:438F head   pixels per byte, low nibble first); 16 colours from Mode7Scene_Colours (the first kept in
+C6:438F head   sceneBackdropColour) and 8 from Mode7Scene_SpriteColours at CGRAM $80; sprite tiles from
+C6:438F head   Mode7Scene_SpriteTiles in six DMA pieces (VRAM $4000, $4100, $4200, $4300, $4040,
+C6:438F head   $4180).
+C6:44DB head Sets the mode 7 matrix from sceneAngle and the scales: M7A = cos / sceneScaleA,
+C6:44DB head   M7B = sin / sceneScaleA, M7C = -sin / sceneScaleD, M7D = cos / sceneScaleD (sine table
+C6:44DB head   Mode7Scene_Sine, 72 words, cosine = entry + $12).
+C6:4556 head Out: A = sceneMathValue (sine) divided by A (sign of the sine kept, positive results
+C6:4556 head   capped at $7FFF); 24-step long division of |sine| * $100 by A. sceneMathValue kept,
+C6:4556 head   X = 0. A 16-bit.
+C6:459C head Waits for the start of the next vblank (HVBJOY bit 7, DB = 0).
+C6:45A9 head Same as Mode7Scene_WaitVblank with long addressing (used while DB = $C6).
+C6:45BA head Fades the screen out: two frames, then INIDISP brightness $0F down to 0, one step a frame.
+C6:45D3 head Out: sceneMathValue (low word) and smProductHigh = the 16-bit sceneMathValue times the
+C6:45D3 head   8-bit smFactor (hardware multiplier). X preserved.
+C6:4604 head Appends a sprite record (sceneSpriteHigh, sceneSpriteX, sceneSpriteY, sceneSpriteTile)
+C6:4604 head   to sceneSprites. JSL.
+C6:462B head Builds sceneOam: all 128 sprites hidden (y $E0), high table cleared, then one entry per
+C6:462B head   record with its two high bits packed four to a byte. JSL.
+C6:46C5 head DMAs sceneOam ($220 bytes) to OAM. JSL.
+# Routine headers of misc. Format: docs/database.md.
+# ---------------------------------------------------------------- staff roll (CC:0900)
+# The staff-roll text is ASCII in its own stream (textStreamPtr): a block of rows ends with
+# $7E; inside a block $7C nn sets the column, $7D is skipped, $7F ends a row. Rows are built
+# as tilemap words at 7E:9400 (font tiles from $2100) and uploaded by the window engine
+# (dialogueRequests, dialogueDmaFlags; C0:1D52 uploads the text tiles).
+# ---------------------------------------------------------------- dead copy (C9:FD80)
+C9:FD80 head Dead duplicate of Credits_Update, relocated with its own CreditsDup_StepHandlers,
+C9:FD80 head   CreditsDup_CharHandlers and CreditsDup_Colours (the code differs from the CC copy only in
+C9:FD80 head   relocated addresses); nothing in the ROM refers to it.
+C9:FD9D head Dead duplicate of Credits_LoadFont.
+C9:FDDC head Dead duplicate of Credits_ClearScreen.
+C9:FE17 head Dead duplicate of Credits_PrintLine.
+C9:FE4D head Dead duplicate of Credits_CharColumn.
+C9:FE62 head Dead duplicate of Credits_CharSkip.
+C9:FE68 head Dead duplicate of Credits_CharEndBlock.
+C9:FE74 head Dead duplicate of Credits_CharEndRow.
+C9:FE7A head Dead duplicate of Credits_CharGlyph.
+C9:FEAB head Dead duplicate of Credits_ScrollLine.
+C9:FECD head Dead duplicate of Credits_ScrollOut.
+C9:FF05 head Dead duplicate of Credits_Finish.
+C9:FF80 head Dead duplicate of Credits_CopyBlock.
+C9:FFB7 head Dead duplicate of Credits_NextRow.
+C9:FFCE head Dead duplicate of Credits_ClearRow.
+# ---------------------------------------------------------------- DB:F900
+C9:FF21 head Dead duplicate of Credits_LoadTiles in the duplicate credits engine.
+C9:FFE1 head Step handlers by creditsStep of the duplicate credits engine (CreditsDup_Update).
+C9:FFEF head Text code handlers of the duplicate credits engine (CreditsDup_PrintLine).
+CC:0900 head Staff-roll frame update, run by Dialogue_Update while dialogueCode is $7D or the next stream
+CC:0900 head   byte is $7D: sets DB = $7E (restored on exit), dialogueCode = $7D (keeps the text engine
+CC:0900 head   busy), dialogueDmaFlags = 1, and runs step creditsStep of Credits_StepHandlers. Ui_Init
+CC:0900 head   sets the step to 6 (Credits_LoadTiles), which falls back to 0; then LoadFont, ClearScreen,
+CC:0900 head   PrintLine, ScrollLine (back to PrintLine per row), ScrollOut, Finish. JSL, 8-bit A, 16-bit X.
+CC:091D head Step 0: decompresses the staff-roll font (TitleFont_Lz) to 7E:9400 (Lz_DecompressFar), queues
+CC:091D head   it for VRAM $4800 ($400 bytes, tilemap $800 bytes, dialogueRequests bits 0-2), starts at
+CC:091D head   row offset 2 and copies the first text block (Credits_CopyBlock). Next step.
+CC:095C head Step 1: clears creditsTilemap, requests its upload (dialogueRequests bits 2 and 6), sets
+CC:095C head   bg3ScrollX = 0 and bg3ScrollY = $1C, and loads the 3 colours of Credits_Colours into
+CC:095C head   bgPaletteShadow + 2 (DB = 0 for those writes). Next step.
+CC:0997 head Step 2: clears the current row, then prints characters of the block from creditsTextPos in
+CC:0997 head   creditsText through Credits_CharHandlers ($7C-$7F by code, others as glyphs) until a
+CC:0997 head   handler returns carry set ($7E or $7F); saves the position, requests the tilemap upload
+CC:0997 head   and sets menuNmiCount = 3 (frame toggle of the scroll steps). Next step (4 after $7E).
+CC:09CD head Character $7C nn: moves the glyph position to column nn of the current row. In: Y = offset
+CC:09CD head   of the $7C in creditsText. Out: Y past the operand, carry clear.
+CC:09E2 head Character $7D: skipped; clears creditsScrollCount. Carry clear.
+CC:09E8 head Character $7E (end of the block): advances creditsStep once more, so that Credits_PrintLine
+CC:09E8 head   moves on to ScrollOut instead of ScrollLine, and moves to the next row. Carry set.
+CC:09F4 head Character $7F (end of row): moves to the next row. Carry set.
+CC:09FA head Any other character: puts its glyph at creditsPutOffset: space = tile 0, "." = $1B, others
+CC:09FA head   code - $40 (letters from 1); tilemap word $2100 + 2 * glyph; advances creditsPutOffset.
+CC:09FA head   In: Y = offset in creditsText (advanced by 1). Out: carry clear.
+CC:0A2B head Step 3: on every second frame (menuNmiCount toggle) scrolls one pixel (bg3ScrollY += 1);
+CC:0A2B head   after 16 pixels goes back to step 2 (PrintLine) for the next row.
+CC:0A4C head Shared return (also used by Credits_ScrollOut).
+CC:0A4D head Step 4: after the end of a block, keeps scrolling one pixel every second frame, clearing
+CC:0A4D head   a row every 16 pixels, until creditsScrollCount wraps to 0; then next step.
+CC:0A85 head Step 5: ends the roll: dialogueCode = 0, creditsStep = 0, dialogueDmaFlags = 0,
+CC:0A85 head   bg3ScrollY = 0 and the tilemap upload size back to $536.
+CC:0AA1 head Step 6, the step Ui_Init leaves: calls Fx_InitFieldEffectFar, sets creditsStep = 0, builds
+CC:0AA1 head   4 x (32 bytes of Gfx_CreditsTiles + 32 zero bytes) and one more zero byte at creditsTilemap
+CC:0AA1 head   (7E:9400) and queues the upload (dialogueRequests bit 2, dialogueDmaFlags 5 then 4), skips
+CC:0AA1 head   2 bytes of the text stream and clears dialogueCode.
+CC:0B00 head Copies the text stream up to and including $7E to creditsText (zero-terminated), advances
+CC:0B00 head   textStreamPtr past it and resets creditsTextPos to 0. Reads with DB = the stream bank.
+CC:0B37 head Next row: creditsRowOffset += $80, wrapping at $800 back to 2.
+CC:0B4E head Clears the 64 bytes of the current row (creditsRowOffset) in creditsTilemap.

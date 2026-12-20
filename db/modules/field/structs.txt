@@ -1,0 +1,51 @@
+
+# Generated tile animation record, 16 bytes, tileAnim2Records (7F:8200) + 16 * n, n < tileAnim2Count.
+# Built by TileAnim2_BuildFrames from the C8:0600 list, stepped by TileAnim2_Update / StepRecord,
+# uploaded by Field_NmiUploadHudAndTiles. ctx-a.
+struct TileAnim2Record size=$10
+  $00 1 uploadPending        # set when the record stepped this frame; the NMI uploads it (cleared each update)
+  $01 1 mode                 # generator / step kind 0-15 (record word bits 12-15): 0-7 one 8x8 tile, 8-15 a 16x16 frame
+  $02 2 framesAddr           # address in bank $7F of the record's first built frame (7F:8400 on)
+  $04 2 frameOffset          # offset of the current frame from framesAddr, wrapped per mode
+  $06 2 vramAddr             # VRAM word address of the animated tile (record bits 0-9 * 16)
+  $08 1 delayCounter         # frames left before the next step
+  $09 1 delay                # reload value of delayCounter
+  $0A 2 uploadSource         # framesAddr + frameOffset: DMA source of a whole-frame upload
+  $0C 2 uploadVram           # VRAM address of that upload (= vramAddr)
+end
+
+# Single-word VRAM writes of a tile animation step (modes 2-3, 10-11: one row pair of the tile),
+# tileAnim2WordUploads (7F:8300) + 16 * n, parallel to tileAnim2Records. ctx-a.
+struct TileAnim2WordUpload size=$10
+  $00 2 vram0
+  $02 2 data0
+  $04 2 vram1
+  $06 2 data1
+  $08 2 vram2                # 16x16 modes only
+  $0A 2 data2
+  $0C 2 vram3
+  $0E 2 data3
+end
+
+# List-mode tile animation entry, 8 bytes, tileAnimEntries (7F:8000) + 8 * n, n = 0-7; entry
+# frameCounter & 7 is stepped each frame (TileAnim_Update / StepEntry), built by TileAnim_AddEntry
+# from TileAnim_Sets. ctx-a.
+struct TileAnimEntry size=8
+  $00 1 kind                 # set byte: bits 7 / 6 select the frame order (cycle, ping-pong, random pause); low 6 bits pick the frames
+  $01 1 phase                # step counter of the ping-pong / pause orders
+  $02 2 framesAddr           # $8000 + (kind & $3F) * $200: source of the frames; bit 15 set = entry in use (cleared by TileAnim_Setup)
+  $04 2 vramAddr             # VRAM word address: $3600 + $40 * entry
+  $06 2 frameOffset          # offset of the current frame from framesAddr, steps of $80 wrapped at $200
+end
+# engine_7 structs. Format: docs/database.md.
+
+# One sparkle of the iris effect, 8 bytes, irisSparkles (7E:F640) + 8 * n (IrisEffect_DrawSparkle,
+# Y = record offset; initial values in IrisEffect_SparkleRecords). ctx-a.
+struct IrisSparkle size=8
+  $00 1 radius               # distance from the circle centre (scaled by the pulse); bit 4 flipped when pulsePhase wraps
+  $01 1 pulsePhase           # += pulseSpeed every frame; 256 - sine(phase) scales radius
+  $02 1 pulseSpeed           # 0 = no pulse (set while the circle shrinks below radius $80)
+  $03 1 angle                # position on the circle: bits 0-5 sine index, bits 6-7 quadrant; bit 3 flipped when pulsePhase wraps
+  $05 1 animCounter          # += $55 every 4 radius steps; bits 0-1 pick the tile
+  $06 2 oamTileAttr          # OAM tile number ($20 + 2 * frame) and attribute byte
+end

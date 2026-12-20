@@ -1,5 +1,0 @@
-# Data of module_e_1 (name-f). Format: docs/database.md.
-C1:0000-C1:000C fill
-C1:000C +4      bytes
-C1:001C-C1:0020 fill
-C1:002C-C1:0030 fill
