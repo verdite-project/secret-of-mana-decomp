@@ -49,9 +49,9 @@ sub_C28829:
     rts
 
 sub_C2885F:
-    lda a:$00D9
-    ora a:$00DA
-    ora a:$00DB
+    lda a:controllerCharMask
+    ora a:controllerCharMask+1
+    ora a:controllerCharMask+2
     .a16
     bit #$0080
     bne @loc_C28881
@@ -960,7 +960,7 @@ sub_C28FB3:
 sub_C28FED:
     lda a:$0029,x
     clc
-    adc a:$003A,x
+    adc a:eventOtherActor,x
     sta a:$0029,x
     lda a:$002B,x
     adc a:$003C,x
@@ -1218,7 +1218,7 @@ sub_C291F3:
 sub_C29224:
     lda a:$0029,x
     clc
-    adc a:$003A,x
+    adc a:eventOtherActor,x
     sta a:$0029,x
     lda a:$002B,x
     adc a:$003C,x
@@ -1250,7 +1250,7 @@ sub_C2924B:
     lda #$0001
     sta a:$0094,x
     lda #$3000
-    sta a:$003A,x
+    sta a:eventOtherActor,x
     stz a:$003C,x
     lda #$8000
     sta a:$003E,x
@@ -1319,7 +1319,7 @@ sub_C292F6:
     stz a:$00B2,x
     lda #$0113
     jsr sub_C21394
-    stz a:$003A,x
+    stz a:eventOtherActor,x
     stz a:$003C,x
     lda #$C000
     sta a:$003E,x
@@ -1620,7 +1620,7 @@ sub_C29539:
     sta a:$002B,x
     lda #$FFF8
     sta a:$003C,x
-    stz a:$003A,x
+    stz a:eventOtherActor,x
     stz a:$0040,x
     stz a:$003E,x
     lda #$0038
@@ -1737,7 +1737,7 @@ sub_C2964B:
     lda #$0160
     sta a:$0032,x
     lda #$3000
-    sta a:$003A,x
+    sta a:eventOtherActor,x
     stz a:$003C,x
     lda #$8000
     sta a:$003E,x
@@ -1860,9 +1860,9 @@ sub_C296F8:
     rts
 
 sub_C2977B:
-    lda a:$00D9
-    ora a:$00DA
-    ora a:$00DB
+    lda a:controllerCharMask
+    ora a:controllerCharMask+1
+    ora a:controllerCharMask+2
     .a16
     bit #$0080
     bne @loc_C2979D
@@ -2007,26 +2007,26 @@ sub_C2989C:
     rts
 
 sub_C298A1:
-    lda a:$07BE
+    lda a:spritePaletteShadow+190
     sta z:$95
-    lda a:$07BC
-    sta a:$07BE
-    lda a:$07BA
-    sta a:$07BC
-    lda a:$07B8
-    sta a:$07BA
+    lda a:spritePaletteShadow+188
+    sta a:spritePaletteShadow+190
+    lda a:spritePaletteShadow+186
+    sta a:spritePaletteShadow+188
+    lda a:spritePaletteShadow+184
+    sta a:spritePaletteShadow+186
     lda z:$95
-    sta a:$07B8
-    lda a:$07DE
+    sta a:spritePaletteShadow+184
+    lda a:spritePaletteShadow+222
     sta z:$95
-    lda a:$07DC
-    sta a:$07DE
-    lda a:$07DA
-    sta a:$07DC
-    lda a:$07D8
-    sta a:$07DA
+    lda a:spritePaletteShadow+220
+    sta a:spritePaletteShadow+222
+    lda a:spritePaletteShadow+218
+    sta a:spritePaletteShadow+220
+    lda a:spritePaletteShadow+216
+    sta a:spritePaletteShadow+218
     lda z:$95
-    sta a:$07D8
+    sta a:spritePaletteShadow+216
     rts
 
 sub_C298DA:
@@ -2381,7 +2381,7 @@ sub_C29AF7:
     sta z:$A1
     ldx z:$87
     lda z:$9B
-    sta a:$003A,x
+    sta a:eventOtherActor,x
     lda z:$9D
     sta a:$003C,x
     lda z:$9F
@@ -2422,7 +2422,7 @@ data_C29BA6:
 sub_C29C20:
     lda a:$0029,x
     clc
-    adc a:$003A,x
+    adc a:eventOtherActor,x
     sta a:$0029,x
     lda a:$002B,x
     adc a:$003C,x
@@ -2483,18 +2483,18 @@ sub_C29C93:
     .a16
     bit #$0001
     bne @loc_C29CB5
-    lda a:$07FE
+    lda a:spritePaletteShadow+254
     sta z:$95
     .i16
     ldx #$001C
 @loc_C29CA6:
-    lda a:$07E0,x
-    sta a:$07E2,x
+    lda a:spritePaletteShadow+224,x
+    sta a:spritePaletteShadow+226,x
     dex
     dex
     bne @loc_C29CA6
     lda z:$95
-    sta a:$07E2
+    sta a:spritePaletteShadow+226
 @loc_C29CB5:
     rts
 

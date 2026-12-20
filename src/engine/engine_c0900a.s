@@ -1344,7 +1344,7 @@ sub_C09A06:
     tya
     asl a
     tax
-    lda f:data_C68000,x
+    lda f:WorldMap_RowPointers,x
     tax
     .a16
     and #$FF00
@@ -1363,7 +1363,7 @@ sub_C09A06:
     .i8
     lda #$01
     sta a:WMADDH
-    lda f:data_C67FC0,x
+    lda f:WorldMap_RowBanks,x
     sta z:$3C
     tya
     and #$07
@@ -1713,9 +1713,9 @@ sub_C09C2B:
     rep #$20
     .a16
     lda z:$08
-    sta a:$0800,x
+    sta a:oamBuffer,x
     lda ($00),y
-    sta a:$0802,x
+    sta a:oamBuffer+2,x
     inx
     inx
     inx
@@ -1764,7 +1764,7 @@ sub_C09CAB:
     ldx #$0000
     lda #$E0FF
 @loc_C09CB3:
-    sta a:$0800,x
+    sta a:oamBuffer,x
     inx
     inx
     inx
@@ -1777,7 +1777,7 @@ sub_C09CAB:
     ldx #$3F
     lda #$00
 @loc_C09CC5:
-    sta a:$0A00,x
+    sta a:oamHighBuffer,x
     dex
     bpl @loc_C09CC5
     jsr sub_C09A91
@@ -1945,7 +1945,7 @@ sub_C09DE9:
     ldx z:$7C
 @loc_C09DEF:
     lda #$E0FF
-    sta a:$0800,x
+    sta a:oamBuffer,x
     inx
     inx
     inx
@@ -2050,9 +2050,9 @@ sub_C09E25:
     jsr sub_C09EF5
     sep #$20
     .a8
-    lda a:$0A01
+    lda a:oamHighBuffer+1
     ora #$AA
-    sta a:$0A01
+    sta a:oamHighBuffer+1
     rts
 
 sub_C09E9C:
@@ -2067,9 +2067,9 @@ sub_C09E9C:
     jsr sub_C09EF5
     sep #$20
     .a8
-    lda a:$0A00
+    lda a:oamHighBuffer
     ora #$AA
-    sta a:$0A00
+    sta a:oamHighBuffer
     rts
 
 sub_C09EB8:
@@ -2094,12 +2094,12 @@ sub_C09EB8:
     jsr sub_C09EF5
     sep #$20
     .a8
-    lda a:$0A01
+    lda a:oamHighBuffer+1
     ora #$AA
-    sta a:$0A01
-    lda a:$0A02
+    sta a:oamHighBuffer+1
+    lda a:oamHighBuffer+2
     ora #$AA
-    sta a:$0A02
+    sta a:oamHighBuffer+2
     rts
 
 sub_C09EF5:

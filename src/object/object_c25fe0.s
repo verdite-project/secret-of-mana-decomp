@@ -1165,18 +1165,18 @@ sub_C267AD:
     rts
 
 sub_C267AE:
-    lda a:$07CE
+    lda a:spritePaletteShadow+206
     sta z:$95
-    lda a:$07D0
-    sta a:$07CE
-    lda a:$07D2
-    sta a:$07D0
-    lda a:$07D4
-    sta a:$07D2
-    lda a:$07D6
-    sta a:$07D4
+    lda a:spritePaletteShadow+208
+    sta a:spritePaletteShadow+206
+    lda a:spritePaletteShadow+210
+    sta a:spritePaletteShadow+208
+    lda a:spritePaletteShadow+212
+    sta a:spritePaletteShadow+210
+    lda a:spritePaletteShadow+214
+    sta a:spritePaletteShadow+212
     lda z:$95
-    sta a:$07D6
+    sta a:spritePaletteShadow+214
     rts
 
 sub_C267D1:
@@ -1291,7 +1291,7 @@ sub_C26877:
     jsr sub_C22BC3
     ldx z:$87
     lda z:$58
-    sta a:$003A,x
+    sta a:eventOtherActor,x
     lda z:$5A
     sta a:$003C,x
     lda z:$1A
@@ -1874,10 +1874,10 @@ sub_C26CE0:
     lda f:data_DCE406,x
     sta z:$9B
     ldx z:$87
-    lda a:$003A,x
+    lda a:eventOtherActor,x
     clc
     adc z:$95
-    sta a:$003A,x
+    sta a:eventOtherActor,x
     lda a:$003C,x
     adc z:$97
     sta a:$003C,x

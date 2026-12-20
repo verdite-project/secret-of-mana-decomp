@@ -1,0 +1,225 @@
+# --- collision and animation-script commands
+C1:D42A head Tests whether two actors' collision boxes overlap.
+C1:D42A head   Out: carry clear = overlap, carry set = apart.
+C1:D48D head Animation-script command with 3 operand bytes ($F8-$FF; the interpreter at
+C1:D48D head C0:F90B handles $FB-$FF itself). In: A = command, X = actor, [$00] = script.
+C1:D48D head   $F8: set xSpeed (mirrored by facing bit 7), ySpeed, zSpeed.
+C1:D48D head   $F9: play sound effect (operands: effect, volume) panned by the actor's X.
+C1:D503 head Sound pan for AnimScript $F9. In: Z set = use this actor's screenX.
+C1:D503 head   Out: A = pan byte. Note: the other branch loads Y from $E10C,x and then
+C1:D503 head   reads screenX,x again, so both branches give the same result.
+C1:D517 head Turns the high nibble of the actor's screenX into a pan byte with that nibble
+C1:D517 head in both halves. In: X = actor. Out: A and $0119 = pan byte, $0118 = nibble.
+C1:D51F head In: A = nibble in bits 4-7, also stored in $0118.
+C1:D52A head Animation-script command with 2 operand bytes ($F0-$F7). In: A = command,
+C1:D52A head X = actor. $F0: speeds from nibbles; $F1: call a routine with $5D/$5E;
+C1:D52A head others: colour math set-up (TS, CGADSUB, COLDATA, $105A, $E2 bit 4).
+C1:D5C0 head Animation-script command without operand ($00-$AF); steps the script and runs
+C1:D5C0 head AnimScript_ExecCmd1Byte. In: A = command, X = actor.
+C1:D5CB head Runs a 1-byte animation command (also called from C1:CB2A).
+C1:D6DC head Animation-script command with 1 operand byte ($B0-$EF); steps the script and
+C1:D6DC head runs AnimScript_ExecCmd2Byte. In: A = command, X = actor.
+C1:D6EF head Runs a 2-byte animation command (also called from C1:CB30).
+# --- palettes, AI actions
+C1:D8F3 head Copies the actor's 15 palette colours back from spritePaletteCopy to
+C1:D8F3 head spritePaletteShadow (row paletteOffset). In: X = actor.
+C1:D90D head Loads palette A (15 colours, C8:1000 + A * 30) into the actor's palette row.
+C1:D90D head   In: A = palette id, X = actor.
+C1:D942 head Runs the actor's AI routine (jsl C1:0028) and carries out the action it leaves
+C1:D942 head in aiAction / aiActionArgs (move, attack, cast, sound effect, ...).
+C1:D942 head   In: X = actor. Entered with jsl; note the rts at C1:DADC on the $C0 path.
+C1:DADC eol  rts in a routine entered with jsl (retail bug or unreachable path)
+C1:DB27 head Converts the direction in A (0-7) to the actor's facing and sprite flip.
+C1:DB6B head Applies the result of a menu call (C0:0015 from C1:CB38): reads $19F0-$19F3.
+# --- party set-up on map entry
+C1:DC8F head Places the party when a map is entered (from C0:BC20): positions the three
+C1:DC8F head characters at the entrance, loads their type records and palettes, reads the
+C1:DC8F head ground under them and starts the walk-in.
+C1:DD66 head Starts the entrance walk of the party in the entrance's direction.
+C1:DE00 head Starts the AI of every character no controller drives.
+C1:DE11 head Starts the actor's AI if controllerMask is 0. In: X = actor.
+C1:DE27 head Sets the party's entry direction from the entrance record and dispatches to
+C1:DE27 head Party_EnterFrom*.
+C1:DE69 head Entry from the top edge: puts the party on the top of the view, walking down.
+C1:DE87 head Entry from the bottom edge: puts the party at the view top + $E0, walking up.
+C1:DEAF head Entry from the left edge: puts the party on the left of the view, walking right.
+C1:DECD head Entry from the right edge: puts the party at the view left + $100, walking left.
+C1:DEF3 head Common tail of Party_EnterFrom*: stores the walk speeds for all three characters.
+C1:DF0A head Finds the controller that drives character A.
+C1:DF0A head   In: A = character bit. Out: X = controller (0-2), carry set if none.
+C1:DF22 head Far entry of Actor_ReadGroundTile.
+C1:DF26 head Reads the ground tile under each of the three characters.
+C1:DF37 head Reads the map tile under the actor (7F:0000 / 7F:4000 tile maps, attributes
+C1:DF37 head 7F:B800 / 7F:BC00) and stores layer flags, $8E and groundTile. In: X = actor.
+C1:DF96 head Gives the three characters their palette rows (paletteOffset).
+C1:DFCF head Far entry of Object_LoadTypeRecord.
+C1:DFD3 head Copies the 16-byte type record of typeId from Ai_TypeTable into typeRecord and
+C1:DFD3 head derives tileBase (record word 0 & $3FF, * $40) and tileBank ($D5 + bits 2-4 of
+C1:DFD3 head record byte 1). In: X = actor.
+C1:E01E head Far entry of Actor_LoadPalette.
+C1:E022 head Loads the actor's palette from its type record into its palette row.
+C1:E06F head Sets up one character: type record, frame bank, palette, HUD entry.
+C1:E06F head   In: X = actor.
+# --- HUD
+C1:E0D7 head Far entry of Hud_RebuildSynced.
+C1:E0DB head Rebuilds the HUD with the screen blanked between two NMIs.
+C1:E0F9 head Sets nmiRequest = 2 and waits until the NMI handler clears it.
+C1:E104 head Redraws the HUD: frames, numbers, icons.
+C1:E113 head Draws the HUD frames for the characters in the party.
+C1:E228 head Copies one HUD frame (tiles from D2:7E30) to VRAM. In: X = character.
+C1:E2E5 head Clears the HUD tilemap ($60 words at VRAM $5B20).
+C1:E2FE head Clears hudCharacters so every HUD entry is redrawn.
+C1:E326 head Redraws the HUD numbers (far-callable through C1:80BA).
+C1:E339 head Draws the HP numbers of the characters whose values changed. Does nothing
+C1:E339 head while event flag 0 is clear.
+C1:E369 head Draws "hp/hpMax" for one character. In: X = actor.
+C1:E390 head Draws a decimal number into the HUD tilemap. In: A = value.
+C1:E3FA head Divides A by 10 with the hardware divider.
+C1:E3FA head   Out: A = remainder, RDDIVL = quotient.
+C1:E61D head Far entry of Hud_DrawIconSprites.
+C1:E621 head Adds the HUD icon sprites of the three characters to oamBuffer.
+C1:E668 head Adds one 16x16 HUD icon sprite at oamIndex (y = $C7, tiles $1E8/$1EA/$1EC,
+C1:E668 head palette from the type record), sets its high-table bits.
+C1:E6A8 head Far entry of Hud_LoadIconTilesSynced.
+C1:E6AC head Hud_LoadIconTiles between two NMIs.
+C1:E6B6 head Loads the HUD icon tiles of the three characters to VRAM $7E80.
+C1:E6DA head Loads the icon of one type (D2:C600 + type * size). In: X = actor.
+C1:E723 head Queues a DMA of one tile to VRAM.
+# --- event VM
+C1:E753 head Far entry of Event_Trigger for code that runs with another D or DB: sets
+C1:E753 head D = 0 and DB = $7E. In: A (16 bit) = script id.
+C1:E76D head Far entry of Event_Trigger: sets DB = $7E. In: A = script id.
+C1:E77B head Starts event script A unless one is already running (state other than idle
+C1:E77B head or in-call). Ids below EVENT_ID_DOOR are scripts in banks $C9/$CA; $0800-$0BFF
+C1:E77B head take a door (C8:3000); $0C00-$0CFF and $0D00-$0D7F use records at C6:7A80/C6:7C80.
+C1:E77B head   In: A (16 bit) = id. Sets eventScriptPtr and eventState = RUNNING.
+C1:E8C7 head Far entry of Event_Update: sets DB = $7E.
+C1:E8D3 head Runs the event VM for one frame: a wait state's handler while eventState
+C1:E8D3 head has bit 7 set, otherwise the handler of the next opcode (all opcodes $50
+C1:E8D3 head and up are text). Handlers run with A/X/Y 8 bit and jump back here to
+C1:E8D3 head continue, or rts to end the frame. Skipped during map changes.
+C1:E902 pre  handlers of eventState $80-$8F
+C1:E922 pre  handlers of opcodes $00-$50
+C1:E9C4 head Opcode $00: ends the script and releases the party (clears eventState,
+C1:E9C4 head partyScriptControl, eventGatherPending, eventOtherActor, bit 7 of
+C1:E9C4 head controllerCharMask).
+C1:E9E7 head Opcode $01: skips the opcode and ends the frame.
+C1:E9EC head Opcode $02: returns from a script call (eventReturnPtr).
+C1:E9FB head Opcode $03: walks the other two characters to the leader and waits.
+C1:EA43 head Opcode $06: takes control of the party (partyScriptControl bit 7) once it
+C1:EA43 head stands still (C2:B053).
+C1:EA4E head Opcode $07: gives the party back to the player.
+C1:EA54 head Steps over the opcode and ends the frame.
+C1:EA59 head Opcode $08: waits until scripted moves are done.
+C1:EA62 head Opcode $09: refreshes the objects of the map (Event_RefreshObject each).
+C1:EA84 head Re-evaluates one object's flag condition (C2:C757); removes it (C0:E00C)
+C1:EA84 head when the condition fails. In: X = object.
+C1:EAA3 head Opcode $0B: stores lastDoor in returnDoor.
+C1:EAAD head Opcode $0C: clears returnDoor.
+C1:EAB4 head Opcode $0D: changes map to returnDoor.
+C1:EAC1 head Opcode $0E: opens the sell menu (C0:004B).
+C1:EAD6 head Opcode $0F: opens the forge menu (C0:004E).
+C1:EAEB head Steps over the opcode and ends the frame.
+C1:EAF0 head Opcodes $10-$17: jump to the script id in the low 3 bits and the operand.
+C1:EB07 head Opcodes $18-$1B: change map (id $0800 + low bits and operand).
+C1:EB50 head Opcode $1E: gives an item (operand) to the party.
+C1:EB63 head Opcode $1F: system sub-commands selected by the operand.
+C1:EBF2 head Opcodes $20-$27: call a script and come back (one level; eventReturnPtr).
+C1:EC1A head Opcode $28: operand 0 waits for a button, otherwise waits that many frames.
+C1:EC46 head Opcode $29: increments the 4-bit value of event flag n (stops at 15).
+C1:EC7F head Opcode $2A: decrements the 4-bit value of event flag n (stops at 0).
+C1:EC8D head Stores the new value in the low nibble of eventFlags,x and continues.
+C1:ECA0 head Opcode $2B: adds a character to the party.
+C1:ED01 head Opcode $2C: removes a character from the party.
+C1:EDD2 head Opcode $2E: opens the buy menu (C0:0048).
+C1:EDEF head Opcode $2F: restores the party: bit 0 HP (hp = hpMax), bit 7 MP
+C1:EDEF head (mp = mpMax), bit 6 status (C1:80BA with A = $FF).
+C1:EE8C head Opcode $30: sets event flag n to the 4-bit value in the operand.
+C1:EEA9 head Opcode $31: starts an action on an actor and waits for it (Event_StartActorAction).
+C1:EEAF head Starts a scripted action on the actor named by the operand: stops it (C1:CA6C),
+C1:EEAF head sets $1C = $40, $11 = action, $30 = $FF and scriptedActionPending = 1.
+C1:EEAF head   Out: X = actor.
+C1:EEEA head Opcode $32: walks an actor to a position.
+C1:EFB8 head Opcode $33: sets the backdrop colour (bgPaletteShadow colour 0, fadeTargetColour).
+C1:EFD1 head Opcode $34: starts an action on an actor without waiting for it.
+C1:EFDF head Opcode $35: redraws the HUD numbers.
+C1:EFE7 head Opcodes $36/$37: add or subtract gold.
+C1:EFFA head Opcode $38: jumps if the script was started by a given trigger.
+C1:F010 head Opcode $39: writes a byte into an actor record.
+C1:F04B head Opcode $3A: sets animStep of the trigger actor (operand 0) or character n-1.
+C1:F06F head Opcode $3B: jumps on which controller drives a character.
+C1:F0C6 head Opcode $3C: jumps on the number of players.
+C1:F0E9 head Opcode $3D: unused, rts without stepping (the VM stops on it).
+C1:F0EA head Opcode $3E: unused, rts without stepping.
+C1:F0EB head Opcode $3F: unused, rts without stepping.
+C1:F0EC head Opcode $40: sends a sound command (soundCommand = operand, then two bytes).
+C1:F140 head Opcode $42: jumps if event flag n is in a range.
+C1:F16F head Opcode $43: combines the 4-bit value of event flag n with the operand (or /
+C1:F16F head eor per the operand bits), stores it when bit 7 is set, and jumps when the
+C1:F16F head result is not zero.
+C1:F175 head In: $04 = flag index, eventOperand = operation and value.
+C1:F1C6 head Stores A in eventScriptPtr and continues with the next opcode.
+C1:F1CB head Opcodes $44-$47: unused, rts without stepping.
+C1:F1CF head Opcode $48: as Event_OpCombineFlag with the value taken from a second flag.
+C1:F1F1 head Opcodes $49-$4E: jump on a byte of an actor record.
+C1:F279 head Opcode $4F: unused, rts without stepping.
+C1:F27A head Opcodes $50 and up: text. Points textStreamPtr at the script, sets textBusy
+C1:F27A head and waits until the dialogue engine is done (EVENT_WAIT_TEXT).
+C1:F2E9 head Wait $80: until the party has gathered.
+C1:F2F5 head Wait $81: until the text is printed; the script continues after it.
+C1:F310 head Wait $82: until eventWaitTimer runs out.
+C1:F31C head Wait $83: until a button is pressed.
+C1:F341 head Wait $84: continues at once.
+C1:F348 head Wait $85: until no character has scriptedActionPending.
+C1:F37B head Wait $86: until the screen request ($E2 bit 3) is served.
+C1:F389 head Waits $87-$8F: not used; continue at once.
+C1:F390 head Clears the action state of actor X (the one that triggered the script) and its
+C1:F390 head hudCharacters record. In: X = actor.
+C1:F3EA head After a shop menu opened by a script: C0:E351, C2:AB30.
+C1:F3F3 head Before a shop menu opened by a script: C0:E328, C1:CB88. Keeps X and Y.
+# --- map and world-map graphics
+C1:F403 head Loads the graphics of the current map: animated tiles, BG palettes, BG3, object
+C1:F403 head tiles, then the tile graphics list. In: $1C / $1B = map header bytes 0 / 1.
+C1:F413 head Loads the map's tile graphics list (CC:[CC:E27E + 2 * ($1C & $3F)]), 3 bytes per
+C1:F413 head run, each through TileGfx_LoadRun.
+C1:F456 head Loads one run of tile graphics: the top 3 bits of the run select a base from
+C1:F456 head CC:E270 and a bit depth.
+C1:F5CE head Loads the map's 8 animated tile pages ($80 bytes each from DC:8000) to VRAM $3600.
+C1:F62D head Loads the map's 7 BG palettes (15 colours each, CC:8000 + ($1B & $7F) * 210) into
+C1:F62D head bgPaletteShadow from $0622.
+C1:F69B head Sets up BG3: clears its tilemap at VRAM $5800, loads its tiles (Bg3_LoadTiles),
+C1:F69B head and the extra tiles from C6:6C00 when $E8 bit 0 is set.
+C1:F702 head Loads object tiles from D1:F5B0 to VRAM $6000, adding mirrored copies.
+C1:F767 head Loads the BG3 tiles (D2:7F00 to VRAM $4000, D2:7E70 to 7F:FF10).
+C1:F7CF head Expands BG3 tiles into shifted copies.
+C1:F804 head Rotates a run of bytes left by one bit.
+C1:F817 head Shifts a run of bytes right by one bit, keeping the sign.
+C1:F828 head Loads the world-map graphics: mode 7 tiles, sprites, palette.
+C1:F83C head Expands the 4-bit world-map tiles to mode 7 (8-bit) format.
+C1:F8A7 head Loads the world-map sprite tiles (DMA set-up from World_SpriteDmaParams).
+C1:F8DE pre  DMA parameters: mode, B bus register, source, size
+C1:F8E5 head Far entry of World_LoadPalette.
+C1:F8E9 head Loads the world-map palettes into the palette shadows and uploads them.
+C1:F944 head Uploads bgPaletteShadow and spritePaletteShadow (512 bytes) to CGRAM with DMA.
+C1:F96A head Loads the world-map tiles and fills the VRAM areas in World_VramFills.
+C1:F9E1 head Starts the DMA set up on channel 7.
+C1:F9F2 pre  6 entries: fill value, VRAM address, size
+C1:FA10 head Reads VRAM back into WRAM for the world map.
+C1:FB01 head Far entry of World_LoadPartySpriteTilesBody.
+C1:FB0D head Loads the sprite tiles of the three characters for the world map.
+C1:FB79 head Loads the tiles of the actor's next animation frame: frame id from
+C1:FB79 head animListPtr[animStep], frame pointer from typeRecord+2 in frameBank.
+C1:FB79 head   In: X = actor.
+C1:FBDC head DMAs the frame's tile rows to the actor's VRAM slot.
+C1:FC49 head DMAs tile rows using up to 8 channels at once.
+C1:FCA3 head Copies the pieces of a frame into place.
+C1:FCF7 head Loads the palettes of the three characters for the world map.
+C1:FD10 head Loads one sprite palette row.
+C1:FD37 head Wraps the party's X positions around the world map.
+C1:FD4E head Far entry of Map_SetBgRegisters.
+C1:FD52 head Sets BGMODE, BG1SC-BG3SC (BG3 at $58 or $5C by $E8 bit 0) and BG12NBA for a map.
+C1:FDE4 head Builds oamBuffer for the world map.
+C1:FE58 head Adds the sprites of the world-map objects (World_ObjectSpriteLists).
+C1:FEE2 pre  8 pointers to sprite lists
+C1:FF3A head Restores the screen after a menu.
+C1:FF6B head Reloads the screen state (graphics and registers).

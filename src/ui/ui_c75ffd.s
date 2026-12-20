@@ -1767,7 +1767,7 @@ sub_C76BB7:
     tax
     sep #$20
     .a8
-    lda f:$7EE000,x
+    lda f:actors,x
     dec a
     rtl
 
@@ -1985,11 +1985,11 @@ sub_C76D30:
     asl a
     sta a:$9C00,y
     iny
-    lda f:data_C70000,x
+    lda f:WorldMap_Rows_C7,x
     sta a:$9C00,y
     iny
     inx
-    lda f:data_C70000,x
+    lda f:WorldMap_Rows_C7,x
     sta a:$9C00,y
     iny
     inx

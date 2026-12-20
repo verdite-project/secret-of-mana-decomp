@@ -1,0 +1,1 @@
+# Moved to db/global/structs.txt (Actor): shared by every module.

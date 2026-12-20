@@ -100,9 +100,9 @@ sub_C057C9:
     inc z:$A3
     sep #$20
     lda #$7E
-    sta a:$1D03
+    sta a:textStreamPtr+2
     ldx #$FF69
-    stx a:$1D01
+    stx a:textStreamPtr
     phy
     lda #$1E
     sta z:$A4
@@ -652,20 +652,20 @@ sub_C05BCA:
 sub_C05BEA:
     .i16
     ldy #$637D
-    sty a:$1D01
+    sty a:textStreamPtr
     .a8
     lda #$C0
-    sta a:$1D03
+    sta a:textStreamPtr+2
     stz z:$A3
     rts
 
 sub_C05BF8:
     .i16
     ldy #$637F
-    sty a:$1D01
+    sty a:textStreamPtr
     .a8
     lda #$C0
-    sta a:$1D03
+    sta a:textStreamPtr+2
     stz z:$9F
     rts
 

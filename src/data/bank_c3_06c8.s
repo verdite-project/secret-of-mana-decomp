@@ -7,7 +7,8 @@
 .segment "BANK_C3"
 
 .export Sound_CommandMacros, data_C306CA, Sound_EchoPresets, data_C30709, data_C3070A, data_C3070B
-.export Sound_SfxSampleBlock, Sound_SfxSequenceBlock, data_C32138, data_C32139, data_C3213A
+.export Sound_DriverBlock, Sound_SfxSampleBlock, Sound_SfxDirectoryBlock, Sound_StaticAdsrBlock
+.export Sound_StaticTuningBlock, Sound_SfxSequenceBlock, data_C32138, data_C32139, data_C3213A
 .export Sound_SongPointers, data_C33D3A, data_C33D3B, Sound_SamplePointers, data_C33DFA, data_C33DFB
 .export Sound_SampleLoopOffsets, Sound_SampleTuning, Sound_SampleAdsr, Sound_SongInstruments
 

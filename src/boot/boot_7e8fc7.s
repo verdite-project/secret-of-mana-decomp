@@ -728,7 +728,7 @@ sub_7E93F4:
     ldx #$0020
     lda #$00
     jsr Mem_AllocFilled
-    stx a:$007C
+    stx a:oamIndex
     ldx #$0008
     lda #$00
     jsr Mem_AllocFilled
@@ -780,7 +780,7 @@ sub_7E945D:
     dec a
     asl a
     clc
-    adc a:$007C
+    adc a:oamIndex
     tax
     lda z:$03
     sta a:$0000,x
@@ -991,7 +991,7 @@ sub_7E95E8:
     .a16
     and #$00FF
     clc
-    adc a:$007C
+    adc a:oamIndex
     tay
     sep #$20
     .a8

@@ -36,7 +36,7 @@ sub_C2AFE3:
     stz a:$E011,x
 @loc_C2B011:
     lda #$FF
-    sta f:$7EE030,x
+    sta f:actors+48,x
     phx
     jsl sub_C0E9F4
     plx
@@ -62,11 +62,11 @@ sub_C2B01E:
     phy
     tay
     lda #$2817
-    sta a:$0A56,y
+    sta a:hudCharacters+6,y
     lda #$0000
-    sta a:$0A50,y
-    sta a:$0A52,y
-    sta a:$0A53,y
+    sta a:hudCharacters,y
+    sta a:hudCharacters+2,y
+    sta a:hudCharacters+3,y
     ply
     sep #$20
     .a8
@@ -386,9 +386,9 @@ sub_C2B247:
 @loc_C2B26E:
     rep #$20
     .a16
-    sta a:$0800,y
+    sta a:oamBuffer,y
     lda f:sub_C20000+2,x
-    sta a:$0802,y
+    sta a:oamBuffer+2,y
     iny
     iny
     iny
@@ -1131,7 +1131,7 @@ sub_C2B75E:
     .a16
 @loc_C2B798:
     lda f:data_C2B7BC,x
-    sta a:$07E2,x
+    sta a:spritePaletteShadow+226,x
     dex
     dex
     bpl @loc_C2B798
@@ -1227,15 +1227,15 @@ sub_C2BB0F:
     cmp #$001E
     bne @loc_C2BB60
     lda a:$DE00,y
-    sta a:$0600,y
+    sta a:bgPaletteShadow,y
     rts
 @loc_C2BB60:
     clc
     adc a:$D208,x
     phx
     tax
-    lda f:data_C80000,x
-    sta a:$0600,y
+    lda f:Map_ScrollPresets,x
+    sta a:bgPaletteShadow,y
     plx
     rts
 @loc_C2BB6F:
@@ -1342,7 +1342,7 @@ sub_C2BB0F:
     .a16
 @loc_C2BC21:
     lda a:$DE02,y
-    sta a:$0602,y
+    sta a:bgPaletteShadow+2,y
     iny
     iny
     dex
@@ -1373,17 +1373,17 @@ sub_C2BB0F:
     rep #$20
     .a16
     tay
-    lda a:$0600,y
+    lda a:bgPaletteShadow,y
     pha
 @loc_C2BC53:
     lda a:$05FE,y
-    sta a:$0600,y
+    sta a:bgPaletteShadow,y
     dey
     dey
     dex
     bne @loc_C2BC53
     pla
-    sta a:$0600,y
+    sta a:bgPaletteShadow,y
     rts
 @loc_C2BC63:
     sep #$20
@@ -1392,17 +1392,17 @@ sub_C2BB0F:
     rep #$20
     .a16
     tay
-    lda a:$0600,y
+    lda a:bgPaletteShadow,y
     pha
 @loc_C2BC6E:
-    lda a:$0602,y
-    sta a:$0600,y
+    lda a:bgPaletteShadow+2,y
+    sta a:bgPaletteShadow,y
     iny
     iny
     dex
     bne @loc_C2BC6E
     pla
-    sta a:$0600,y
+    sta a:bgPaletteShadow,y
     rts
 
 sub_C2BC7E:
@@ -1425,9 +1425,9 @@ sub_C2BC7E:
     .a16
     ldy #$00
 @loc_C2BC95:
-    lda a:$0600,y
+    lda a:bgPaletteShadow,y
     sta a:$DE00,y
-    lda a:$0700,y
+    lda a:spritePaletteShadow,y
     sta a:$DF00,y
     iny
     iny
@@ -1545,7 +1545,7 @@ sub_C2BCD9:
 @loc_C2BD5E:
     lda [$14],y
     sta z:$00
-    lda a:$0600,x
+    lda a:bgPaletteShadow,x
     sta z:$02
     phy
     phx
@@ -1778,7 +1778,7 @@ sub_C2BEB1:
     .i16
     ldy #$0001
 @loc_C2BEBF:
-    lda a:$0601,x
+    lda a:bgPaletteShadow+1,x
     bpl @loc_C2BED3
     inx
     inx
@@ -1796,7 +1796,7 @@ sub_C2BEB1:
     inx
     iny
 @loc_C2BED8:
-    lda a:$0601,x
+    lda a:bgPaletteShadow+1,x
     bmi @loc_C2BEE5
     inx
     inx

@@ -974,7 +974,7 @@ sub_C756A9:
 sub_C756D0:
     rep #$20
     .a16
-    lda f:$000108
+    lda f:returnDoor
     sta f:$3062B9,x
     sta f:$3072B9,x
     sep #$20
@@ -1344,7 +1344,7 @@ sub_C758EB:
     rep #$20
     .a16
     lda f:$306000,x
-    sta f:$000108
+    sta f:returnDoor
     sep #$20
     .a8
     rts
@@ -2119,11 +2119,11 @@ sub_C75D9A:
     stz a:$9C00,x
     .a8
     lda #$7E
-    sta f:$001D03
+    sta f:textStreamPtr+2
     rep #$20
     .a16
     lda #$9C00
-    sta f:$001D01
+    sta f:textStreamPtr
     sep #$20
     .a8
     stz a:$A1C5
@@ -2153,7 +2153,7 @@ sub_C75DDC:
 @loc_C75DDF:
     .a8
     lda #$80
-    and f:$0000D9,x
+    and f:controllerCharMask,x
     bne @loc_C75DF0
     inx
     cpx #$0003

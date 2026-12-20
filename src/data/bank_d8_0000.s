@@ -6,8 +6,8 @@
 
 .segment "BANK_D8"
 
-.export data_D80000, data_D80004, data_D8FB80, data_D8FB82, data_D8FB84, data_D8FB86, data_D8FB88
-.export data_D8FD60, data_D8FD62, data_D8FD70, data_D8FD7E, data_D8FF16, data_D8FF18
+.export data_D80000, data_D80004, Shop_Data, data_D8FB82, data_D8FB84, data_D8FB86, data_D8FB88
+.export data_D8FD60, data_D8FD62, data_D8FD70, RingMenu_Entries, data_D8FF16, RingMenu_Angles
 
 data_D80000:
     .incbin "assets/gfx/sprites/D80000.bin", $0, $4
@@ -95,37 +95,37 @@ data_D8EE00:
 data_D8F900:
     .incbin "assets/gfx/sprites/D8F900.bin"
 
-data_D8FB80:
-    .incbin "rom/D8FB80.bin", $0, $2
+Shop_Data:
+    .incbin "assets/tables/shops.bin", $0, $2
 
 data_D8FB82:
-    .incbin "rom/D8FB80.bin", $2, $2
+    .incbin "assets/tables/shops.bin", $2, $2
 
 data_D8FB84:
-    .incbin "rom/D8FB80.bin", $4, $2
+    .incbin "assets/tables/shops.bin", $4, $2
 
 data_D8FB86:
-    .incbin "rom/D8FB80.bin", $6, $2
+    .incbin "assets/tables/shops.bin", $6, $2
 
 data_D8FB88:
-    .incbin "rom/D8FB80.bin", $8, $185
+    .incbin "assets/tables/shops.bin", $8, $185
     .res 83, $00
 
 data_D8FD60:
-    .incbin "rom/D8FD60.bin", $0, $2
+    .incbin "assets/tables/ring_offsets.bin", $0, $2
 
 data_D8FD62:
-    .incbin "rom/D8FD60.bin", $2, $E
+    .incbin "assets/tables/ring_offsets.bin", $2, $E
 
 data_D8FD70:
-    .incbin "rom/D8FD60.bin", $10, $E
+    .incbin "assets/tables/ring_groups.bin"
 
-data_D8FD7E:
-    .incbin "rom/D8FD60.bin", $1E, $198
+RingMenu_Entries:
+    .incbin "assets/tables/ring_entries.bin"
 
 data_D8FF16:
-    .incbin "rom/D8FD60.bin", $1B6, $2
+    .incbin "rom/D8FF16.bin"
 
-data_D8FF18:
-    .incbin "rom/D8FD60.bin", $1B8, $B4
+RingMenu_Angles:
+    .incbin "assets/tables/ring_angles.bin"
     .res 52, $00

@@ -526,13 +526,13 @@ sub_C1939C:
     lda #$00
     pha
     plb
-    jsl sub_C1E6A8
+    jsl Hud_LoadIconTilesSyncedFar
     plb
     rep #$10
     plx
 @loc_C193C3:
-    jsr sub_C1E022
-    jsr sub_C1DFD3
+    jsr Actor_LoadPalette
+    jsr Object_LoadTypeRecord
     jsl sub_C0EA3D
     sep #$20
     pla
@@ -616,7 +616,7 @@ sub_C1939C:
     .a16
     stz z:$D4
     lda #$07FF
-    jsl sub_C1E76D
+    jsl Event_TriggerFar
     rep #$10
     plx
 @loc_C19462:
@@ -628,7 +628,7 @@ sub_C1939C:
     pha
     xba
     pha
-    jsr sub_C1E022
+    jsr Actor_LoadPalette
     sep #$20
     pla
     xba
@@ -686,7 +686,7 @@ sub_C1939C:
     lda #$02
 @loc_C194D1:
     tay
-    lda a:$00D9,y
+    lda a:controllerCharMask,y
     beq @loc_C194BA
     lda z:$00
     sta a:$E02C,x
@@ -697,7 +697,7 @@ sub_C1939C:
     bne @loc_C194E6
     lda #$01
 @loc_C194E6:
-    sta a:$00D9,y
+    sta a:controllerCharMask,y
 @loc_C194E9:
     rts
 
@@ -792,13 +792,13 @@ sub_C19574:
 loc_C19579:
     sep #$20
     .a8
-    lda f:$7EE060,x
+    lda f:actors+96,x
     beq @loc_C195B4
     bmi @loc_C19595
-    lda f:$7EE061,x
+    lda f:actors+97,x
     beq @loc_C195B4
     lda #$00
-    sta f:$7EE061,x
+    sta f:actors+97,x
     phx
     jsl sub_C20009
     plx
@@ -829,7 +829,7 @@ loc_C19579:
     rtl
 
 sub_C195BC:
-    lda f:$7EE083
+    lda f:actors+131
     tax
     bne @loc_C195C6
     brl @loc_C19678
@@ -845,7 +845,7 @@ sub_C195BC:
     sta z:$62
     lda a:$0C0A
     sta z:$72
-    lda f:$7EE082
+    lda f:actors+130
     and #$00FF
     ora #$2000
     sta z:$44
@@ -911,7 +911,7 @@ sub_C195BC:
     ldy #$F0
     sty a:MDMAEN
 @loc_C19678:
-    lda f:$7EE283
+    lda f:actors+643
     tax
     bne @loc_C19682
     brl @loc_C19734
@@ -926,7 +926,7 @@ sub_C195BC:
     sta z:$62
     lda a:$0C2A
     sta z:$72
-    lda f:$7EE282
+    lda f:actors+642
     and #$00FF
     ora #$2000
     sta z:$44
@@ -991,7 +991,7 @@ sub_C195BC:
     ldy #$F0
     sty a:MDMAEN
 @loc_C19734:
-    lda f:$7EE483
+    lda f:actors+1155
     tax
     bne @loc_C1973E
     brl @loc_C197F0
@@ -1006,7 +1006,7 @@ sub_C195BC:
     sta z:$62
     lda a:$0C4A
     sta z:$72
-    lda f:$7EE482
+    lda f:actors+1154
     and #$00FF
     ora #$2000
     sta z:$44
@@ -1071,7 +1071,7 @@ sub_C195BC:
     ldy #$F0
     sty a:MDMAEN
 @loc_C197F0:
-    lda f:$7EE084
+    lda f:actors+132
     tax
     bne @loc_C197FA
     brl @loc_C199B6
@@ -1273,11 +1273,11 @@ sub_C195BC:
     ldy #$F0
     sty a:MDMAEN
 @loc_C199B6:
-    lda f:$7EE08D
+    lda f:actors+141
     tax
     beq @loc_C199C9
     and #$FF00
-    sta f:$7EE08D
+    sta f:actors+141
     ldx #$04
     brl @loc_C19964
 @loc_C199C9:
@@ -1285,7 +1285,7 @@ sub_C195BC:
     rtl
 
 sub_C199CB:
-    lda f:$7EE284
+    lda f:actors+644
     tax
     bne @loc_C199D5
     brl @loc_C19B91
@@ -1489,15 +1489,15 @@ sub_C199CB:
     ldy #$F0
     sty a:MDMAEN
 @loc_C19B91:
-    lda f:$7EE28D
+    lda f:actors+653
     tax
     beq @loc_C19BA4
     and #$FF00
-    sta f:$7EE28D
+    sta f:actors+653
     ldx #$04
     brl @loc_C19B3F
 @loc_C19BA4:
-    lda f:$7EE484
+    lda f:actors+1156
     tax
     bne @loc_C19BAE
     brl @loc_C19D6A
@@ -1699,11 +1699,11 @@ sub_C199CB:
     ldy #$F0
     sty a:MDMAEN
 @loc_C19D6A:
-    lda f:$7EE48D
+    lda f:actors+1165
     tax
     beq @loc_C19D7D
     and #$FF00
-    sta f:$7EE48D
+    sta f:actors+1165
     ldx #$04
     brl @loc_C19D18
 @loc_C19D7D:
@@ -1711,7 +1711,7 @@ sub_C199CB:
     rtl
 
 sub_C19D7F:
-    lda f:$7EE683
+    lda f:actors+1667
     tax
     bne @loc_C19D89
     brl loc_C19FAA
@@ -1727,7 +1727,7 @@ sub_C19D7F:
     sta z:$62
     lda a:$0E6A
     sta z:$72
-    lda f:$7EE682
+    lda f:actors+1666
     and #$00FF
     ora #$2000
     sta z:$44
@@ -1961,7 +1961,7 @@ sub_C19D7F:
     sty a:MDMAEN
 
 loc_C19FAA:
-    lda f:$7EE684
+    lda f:actors+1668
     tax
     bne @loc_C19FB4
     brl @loc_C1A170
@@ -2165,11 +2165,11 @@ loc_C19FAA:
     ldy #$F0
     sty a:MDMAEN
 @loc_C1A170:
-    lda f:$7EE68D
+    lda f:actors+1677
     tax
     beq @loc_C1A183
     and #$FF00
-    sta f:$7EE68D
+    sta f:actors+1677
     ldx #$04
     brl @loc_C1A11E
 @loc_C1A183:

@@ -6,4 +6,5 @@
 
 .segment "BANK_CF"
 
-    .incbin "rom/CF0000.bin"
+MapPieces_Data_CF:
+    .incbin "assets/maps/pieces_CF.bin"

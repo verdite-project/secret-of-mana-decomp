@@ -23,7 +23,7 @@ sub_C237F8:
 sub_C23802:
     ldx z:$87
     lda [$30],y
-    sta a:$003A,x
+    sta a:eventOtherActor,x
     iny
     iny
     lda [$30],y
@@ -59,7 +59,7 @@ sub_C2382F:
 sub_C23839:
     ldx z:$87
     lda [$30],y
-    sta a:$0048,x
+    sta a:textBusy,x
     iny
     iny
     rts
@@ -487,9 +487,9 @@ data_C23AE3:
 sub_C23AE7:
     .a16
     lda #$001F
-    sta a:$07FC
+    sta a:spritePaletteShadow+252
     lda #$7FFF
-    sta a:$07FE
+    sta a:spritePaletteShadow+254
     ldx z:$87
     lda #$EFB4
     sta a:$0100,x
@@ -967,7 +967,7 @@ sub_C23E5A:
 
 sub_C23E69:
     ldx z:$87
-    lda f:$7ECFFF
+    lda f:eventFlags+255
     .a16
     bit #$0001
     bne sub_C23E7D
@@ -1396,16 +1396,16 @@ sub_C24173:
     .a16
     cmp #$0001
     bne @loc_C2419E
-    lda a:$07D8
+    lda a:spritePaletteShadow+216
     sta z:$95
-    lda a:$07DE
-    sta a:$07D8
-    lda a:$07DC
-    sta a:$07DE
-    lda a:$07DA
-    sta a:$07DC
+    lda a:spritePaletteShadow+222
+    sta a:spritePaletteShadow+216
+    lda a:spritePaletteShadow+220
+    sta a:spritePaletteShadow+222
+    lda a:spritePaletteShadow+218
+    sta a:spritePaletteShadow+220
     lda z:$95
-    sta a:$07DA
+    sta a:spritePaletteShadow+218
     ldx z:$87
     stz a:$0096,x
 @loc_C2419E:
@@ -3259,7 +3259,7 @@ sub_C24F91:
     stz a:$00A7,x
     lda #.loword(sub_C2507D)
     sta a:$0090,x
-    stz a:$003A,x
+    stz a:eventOtherActor,x
     stz a:$003C,x
     stz a:$003E,x
     stz a:$0040,x

@@ -109,8 +109,12 @@ def outputs(build_dir):
 def cmd_build(args):
     src = args.src
     if not os.path.isdir(src):
-        sys.stderr.write("error: %s does not exist; run `cli.py extract` first\n" % src)
-        return 1
+        # Fresh checkout: extract the sources from the ROM first (never overwrites).
+        args.out = src
+        rc = cmd_extract(args)
+        if rc or not os.path.isdir(src):
+            sys.stderr.write("error: %s does not exist and could not be extracted\n" % src)
+            return 1
     try:
         for off, size, path, kind, obj in outputs(args.build_dir):
             data = _build_block_from_dir(src, obj) if kind == "block" else _build_table_from_dir(src, obj)

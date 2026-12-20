@@ -981,9 +981,9 @@ sub_C8E6D4:
     dec a
 @loc_C8E79D:
     tax
-    lda a:$00D9,x
+    lda a:controllerCharMask,x
     ora #$80
-    sta a:$00D9,x
+    sta a:controllerCharMask,x
 @loc_C8E7A6:
     rtl
 @loc_C8E7A7:

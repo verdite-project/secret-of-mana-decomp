@@ -95,10 +95,10 @@ sub_C64028:
     stz z:$4B
     jsr sub_C641F6
     ldx #$2801
-    stx a:$1E00
+    stx a:soundCommand
     ldx #$FF0E
-    stx a:$1E02
-    jsl sub_C30004
+    stx a:soundOperands+1
+    jsl Sound_Command
     jsr sub_C6459C
     lda #$C0
     sta a:HDMAEN

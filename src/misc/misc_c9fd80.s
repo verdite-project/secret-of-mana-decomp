@@ -83,7 +83,7 @@ sub_C9FDDC:
 @loc_C9FE04:
     xba
     lda f:data_C9FFDB,x
-    sta a:$0602,y
+    sta a:bgPaletteShadow+2,y
     inx
     iny
     xba
@@ -291,10 +291,10 @@ sub_C9FF21:
     sta f:$001D04
     rep #$20
     .a16
-    lda f:$001D01
+    lda f:textStreamPtr
     inc a
     inc a
-    sta f:$001D01
+    sta f:textStreamPtr
     sep #$20
     .a8
     stz a:$A170
@@ -308,11 +308,11 @@ sub_C9FF80:
     stx a:$A173
     rep #$20
     .a16
-    lda f:$001D01
+    lda f:textStreamPtr
     tay
     sep #$20
     .a8
-    lda f:$001D03
+    lda f:textStreamPtr+2
     phb
     pha
     plb
@@ -329,7 +329,7 @@ sub_C9FF80:
     rep #$20
     .a16
     tya
-    sta f:$001D01
+    sta f:textStreamPtr
     sep #$20
     .a8
     plb

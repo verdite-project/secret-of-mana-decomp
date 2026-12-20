@@ -1,0 +1,17 @@
+# eventState ($00D0)
+EVENT_STATE_IDLE        $00 EventState
+EVENT_STATE_RUNNING     $01 EventState
+EVENT_STATE_WAIT        $80 EventState
+EVENT_STATE_IN_CALL     $FF EventState
+# Event_Trigger ids: below $0400 a script in bank $C9, $0400-$07FF one in bank $CA,
+# $0800-$0BFF a door (record at C8:3000), $0C00/$0D00 records at C6:7A80/C6:7C80
+EVENT_ID_SECOND_BANK    $0400 EventId
+EVENT_ID_DOOR     $0800 EventId
+# eventState values of the wait states (index into Event_WaitHandlers)
+EVENT_WAIT_GATHER       $80 EventState
+EVENT_WAIT_TEXT         $81 EventState
+EVENT_WAIT_TIMER        $82 EventState
+EVENT_WAIT_BUTTON       $83 EventState
+EVENT_WAIT_NONE         $84 EventState
+EVENT_WAIT_MOVES        $85 EventState
+EVENT_WAIT_SCREEN       $86 EventState

@@ -6,4 +6,5 @@
 
 .segment "BANK_CE"
 
-    .incbin "rom/CE0000.bin"
+MapPieces_Data_CE:
+    .incbin "assets/maps/pieces_CE.bin"

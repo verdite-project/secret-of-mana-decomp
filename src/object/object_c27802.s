@@ -191,7 +191,7 @@ sub_C27938:
     sta a:$0066,x
     ldy a:$00B0,x
     lda a:$002B,y
-    cmp a:$007C,x
+    cmp a:oamIndex,x
     bne @loc_C2797B
     lda a:$0032,y
     cmp a:$007E,x
@@ -209,12 +209,12 @@ sub_C27938:
     sta a:$00BE,x
     lda a:$007A,x
     sta a:$0076,x
-    lda a:$007C,x
+    lda a:oamIndex,x
     sta a:$0078,x
     lda a:$007E,x
     sta a:$007A,x
     lda a:$002B,y
-    sta a:$007C,x
+    sta a:oamIndex,x
     lda a:$0032,y
     sta a:$007E,x
 @loc_C279B7:
@@ -374,9 +374,9 @@ sub_C27ABD:
 
 sub_C27AD0:
     ldx z:$87
-    lda a:$00D9
-    ora a:$00DA
-    ora a:$00DB
+    lda a:controllerCharMask
+    ora a:controllerCharMask+1
+    ora a:controllerCharMask+2
     .a16
     bit #$0080
     bne @loc_C27AF2

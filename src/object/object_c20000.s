@@ -946,7 +946,7 @@ sub_C206EF:
 
 sub_C206FE:
     lda a:$00CA,x
-    ora a:$00CE,x
+    ora a:controllerNewButtons+2,x
     bne @loc_C20708
     sec
     rts
@@ -986,7 +986,7 @@ sub_C206FE:
     ldy z:$87
     ldx #$0000
 @loc_C20742:
-    lda a:$00CC,y
+    lda a:controllerNewButtons,y
     sta z:$4E,x
     bpl @loc_C2074F
     lda #$FF
@@ -1123,7 +1123,7 @@ sub_C207C7:
     ply
     ldx #$0000
 @loc_C2081C:
-    lda a:$00CC,y
+    lda a:controllerNewButtons,y
     sta z:$4E,x
     bpl @loc_C20829
     lda #$FF
@@ -1517,7 +1517,7 @@ sub_C20A9A:
     sta z:$C3
     lda a:$0029,x
     clc
-    adc a:$003A,x
+    adc a:eventOtherActor,x
     sta a:$0029,x
     lda a:$002B,x
     adc a:$003C,x
@@ -1529,7 +1529,7 @@ sub_C20A9A:
 @loc_C20AB9:
     lda a:$0029,x
     sec
-    sbc a:$003A,x
+    sbc a:eventOtherActor,x
     sta a:$0029,x
     lda a:$002B,x
     sbc a:$003C,x
@@ -1622,9 +1622,9 @@ sub_C20B50:
     clc
     rts
 @loc_C20B67:
-    lda a:$00D9
-    ora a:$00DA
-    ora a:$00DB
+    lda a:controllerCharMask
+    ora a:controllerCharMask+1
+    ora a:controllerCharMask+2
     bit #$0080
     bne @loc_C20B89
     lda a:$1D04
@@ -1694,9 +1694,9 @@ sub_C20BCE:
     clc
     rts
 @loc_C20BED:
-    lda a:$00D9
-    ora a:$00DA
-    ora a:$00DB
+    lda a:controllerCharMask
+    ora a:controllerCharMask+1
+    ora a:controllerCharMask+2
     bit #$0080
     bne @loc_C20C0F
     lda a:$1D04
@@ -1726,10 +1726,10 @@ sub_C20C1B:
     .i8
     ldx #$00
 @loc_C20C1F:
-    lda a:$00D9,x
+    lda a:controllerCharMask,x
     beq @loc_C20C2B
     ora #$80
-    sta a:$00D9,x
+    sta a:controllerCharMask,x
     bra @loc_C20C30
 @loc_C20C2B:
     inx
@@ -1824,8 +1824,8 @@ sub_C20C89:
     adc #$0004
     sta z:$1A
 @loc_C20CC8:
-    lda a:$0600,x
-    sta a:$0600,y
+    lda a:bgPaletteShadow,x
+    sta a:bgPaletteShadow,y
     txy
     dex
     dex
@@ -1993,7 +1993,7 @@ loc_C20DC7:
     bne @loc_C20E1E
     lda a:$0094,x
     beq @loc_C20E16
-    lda f:$7ECFFF
+    lda f:eventFlags+255
     bit #$0001
     bne loc_C20E36
     lda a:$1D04
@@ -2264,7 +2264,7 @@ sub_C20F91:
     ora a:$0070,x
     sta a:$0070,x
 @loc_C20FEF:
-    lda a:$007C
+    lda a:oamIndex
     lsr a
     lsr a
     sta z:$7F
@@ -2276,7 +2276,7 @@ sub_C20F91:
     lda z:$7F
     asl a
     asl a
-    sta a:$007C
+    sta a:oamIndex
     lda z:$7F
     and #$0003
     tax

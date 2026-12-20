@@ -1,0 +1,31 @@
+# RAM used by engine_6. Format: docs/database.md. Evidence: docs/modules/engine_6.md,
+# docs/handoff/event.md.
+# --- event script VM (direct page 0, DB = $7E)
+7E:0004 1 eventOpcode            scope=eventVm note=opcode being executed
+7E:0005 1 eventOperand           scope=eventVm note=first operand byte (A on entry to a handler)
+7E:00D0 1 eventState             note=0 idle, 1 running, $FF call pending, $80+n wait state n
+7E:00D1 3 eventScriptPtr         note=long pointer to the current script byte
+7E:00D4 2 eventTriggerActor      note=actor offset that started the script
+7E:00D6 3 eventReturnPtr         note=return address of the one-level script call
+7E:00D9 3 controllerCharMask     note=per controller: bit mask of the characters it drives
+7E:003A 2 eventOtherActor        note=second actor of the trigger (walk target)
+7E:0048 1 textBusy               note=nonzero while the dialogue window is printing
+7E:004E 1 eventGatherPending     note=nonzero until the party has walked to the leader
+7E:004F 1 eventWaitTimer         note=frames left in an event wait
+7E:00F1 1 partyScriptControl     note=nonzero: the script holds the party (no player input)
+7E:00CC 3 controllerNewButtons   note=buttons newly pressed this frame, one byte per controller
+7E:00FF 1 mapChangeState          note=warp request to the map loader
+7E:0108 2 returnDoor          note=door to return to: set by script op SaveMap and by C2:AB03
+7E:010E 2 lastDoor               note=door number of the last door trigger
+7E:010C 2 fadeTargetColour       note=backdrop colour set by script op SetBackdrop
+7E:1D01 3 textStreamPtr          note=long pointer to the text being printed
+7E:CF00 256 eventFlags           note=256 event flags; most hold a 4-bit value in the low nibble
+7E:0600 $100 bgPaletteShadow     note=CGRAM colours 0-127, uploaded with spritePaletteShadow by Palette_Upload
+7E:0700 $100 spritePaletteShadow note=CGRAM colours 128-255
+7E:DE00 $100 bgPaletteCopy       note=saved copy of bgPaletteShadow (palette animation, fades)
+7E:DF00 $100 spritePaletteCopy   note=saved copy of spritePaletteShadow
+7E:0800 $200 oamBuffer
+7E:0A00 $20 oamHighBuffer
+7E:007C 2 oamIndex               note=offset of the next free entry in oamBuffer
+7E:0A50 $30 hudCharacters        note=3 records of 16 bytes: what the HUD last drew for each character
+7E:00EC 1 nmiRequest             note=set to 2 by Nmi_RequestAndWait; the NMI handler clears it

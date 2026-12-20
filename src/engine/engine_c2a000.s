@@ -68,7 +68,7 @@ sub_C2A043:
     asl a
     phx
     tax
-    lda f:data_CB0000,x
+    lda f:Tilesets_PropertiesAndData,x
     sta ($14),y
     iny
     iny
@@ -1128,7 +1128,7 @@ sub_C2A6C9:
     asl a
     asl a
     tax
-    lda f:data_C80000,x
+    lda f:Map_ScrollPresets,x
     ldy z:$9C
     bne @loc_C2A6E5
     and #$F0
@@ -1311,21 +1311,21 @@ sub_C2A801:
     bit #$0010
     beq @loc_C2A817
     lda #$E0FF
-    sta a:$0800
-    sta a:$0804
-    sta a:$0808
-    sta a:$0810
+    sta a:oamBuffer
+    sta a:oamBuffer+4
+    sta a:oamBuffer+8
+    sta a:oamBuffer+16
     bra @loc_C2A82C
 @loc_C2A817:
     lda #$6070
-    sta a:$0800
+    sta a:oamBuffer
     lda #$6080
-    sta a:$0804
+    sta a:oamBuffer+4
     lda #$7070
-    sta a:$0808
+    sta a:oamBuffer+8
     lda #$7080
 @loc_C2A82C:
-    sta a:$080C
+    sta a:oamBuffer+12
     lda #$0000
     sta a:OAMADDL
     lda #$0800
@@ -1354,18 +1354,18 @@ sub_C2A852:
 @loc_C2A862:
     lda #$3FE2
 @loc_C2A865:
-    sta a:$0812
+    sta a:oamBuffer+18
     lda z:$F4
     bit #$0010
     beq @loc_C2A87D
     lda #$E0FF
-    sta a:$0800
-    sta a:$0804
-    sta a:$0808
+    sta a:oamBuffer
+    sta a:oamBuffer+4
+    sta a:oamBuffer+8
     bra @loc_C2A8A2
 @loc_C2A87D:
     jsr sub_C2A8C8
-    sta a:$0800
+    sta a:oamBuffer
     sep #$20
     .a8
     pha
@@ -1373,7 +1373,7 @@ sub_C2A852:
     adc #$10
     rep #$20
     .a16
-    sta a:$0804
+    sta a:oamBuffer+4
     sep #$20
     .a8
     pla
@@ -1383,7 +1383,7 @@ sub_C2A852:
     xba
     rep #$20
     .a16
-    sta a:$0808
+    sta a:oamBuffer+8
     sep #$20
     .a8
     clc
@@ -1391,7 +1391,7 @@ sub_C2A852:
     rep #$20
     .a16
 @loc_C2A8A2:
-    sta a:$080C
+    sta a:oamBuffer+12
     lda #$0000
     sta a:OAMADDL
     lda #$0800
@@ -1434,9 +1434,9 @@ sub_C2A8C8:
     sec
     sbc z:$02
     sbc #$08
-    sta a:$0811
+    sta a:oamBuffer+17
     lda z:$00
-    sta a:$0810
+    sta a:oamBuffer+16
 @loc_C2A8F7:
     lda z:$09
     lsr a
@@ -1479,9 +1479,9 @@ sub_C2A914:
     ldx #$0201
     ldy #$FF0D
 @loc_C2A938:
-    stx a:$1E00
-    sty a:$1E02
-    jsl sub_C30004
+    stx a:soundCommand
+    sty a:soundOperands+1
+    jsl Sound_Command
 @loc_C2A942:
     rtl
 
@@ -1590,15 +1590,15 @@ sub_C2A943:
     rtl
 
 sub_C2A9F4:
-    lda f:$7EE000,x
+    lda f:actors,x
     beq @loc_C2AA15
     bmi @loc_C2AA15
-    lda f:$7EE02C,x
-    ora f:$7EE08C,x
+    lda f:actors+44,x
+    ora f:actors+140,x
     bne @loc_C2AA15
     rep #$20
     .a16
-    lda f:$7EE190,x
+    lda f:actors+400,x
     bit #$C160
     sep #$20
     .a8
@@ -1639,7 +1639,7 @@ sub_C2AA17:
     sta z:$FC
     sep #$20
     .a8
-    lda f:$7ECF02
+    lda f:eventFlags+2
     lsr a
     ror a
     ror a
@@ -1664,7 +1664,7 @@ sub_C2AA60:
     clc
     adc z:$00
     tax
-    lda f:data_C80100,x
+    lda f:Map_DisplaySettings,x
     sta z:$20
     lda f:data_C80102,x
     sta z:$22
@@ -1674,8 +1674,8 @@ sub_C2AA60:
     sta z:$25
     lda f:data_C80107,x
     sta z:$27
-    sta a:$0600
-    sta f:$7EDE00
+    sta a:bgPaletteShadow
+    sta f:bgPaletteCopy
     stz z:$2C
     stz z:$2E
     stz a:DASH0
@@ -1744,9 +1744,9 @@ sub_C2AB03:
     beq @loc_C2AB2D
     eor #$0020
     beq @loc_C2AB2A
-    lda a:$010E
+    lda a:lastDoor
 @loc_C2AB2A:
-    sta a:$0108
+    sta a:returnDoor
 @loc_C2AB2D:
     sep #$20
     .a8
@@ -1760,7 +1760,7 @@ sub_C2AB30:
     ldy #$00FE
 @loc_C2AB36:
     lda a:$C600,y
-    sta a:$0700,y
+    sta a:spritePaletteShadow,y
     dey
     dey
     bpl @loc_C2AB36
@@ -1774,7 +1774,7 @@ sub_C2AB42:
     phy
     ldy #$00FE
 @loc_C2AB48:
-    lda a:$0700,y
+    lda a:spritePaletteShadow,y
     sta a:$C600,y
     dey
     dey
@@ -2226,7 +2226,7 @@ sub_C2AE55:
     ldx #$0000
     lda #$E0FF
 @loc_C2AE5D:
-    sta a:$0800,x
+    sta a:oamBuffer,x
     inx
     inx
     inx
@@ -2234,20 +2234,20 @@ sub_C2AE55:
     cpx #$0200
     bcc @loc_C2AE5D
 @loc_C2AE69:
-    stz a:$0800,x
+    stz a:oamBuffer,x
     inx
     cpx #$0220
     bcc @loc_C2AE69
     lda #$00AA
-    sta a:$0A00
+    sta a:oamHighBuffer
     lda #$3FE0
-    sta a:$0802
+    sta a:oamBuffer+2
     lda #$7FE0
-    sta a:$0806
+    sta a:oamBuffer+6
     lda #$BFE0
-    sta a:$080A
+    sta a:oamBuffer+10
     lda #$FFE0
-    sta a:$080E
+    sta a:oamBuffer+14
     sep #$30
     .a8
     .i8

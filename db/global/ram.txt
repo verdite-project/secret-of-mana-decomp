@@ -1,0 +1,5 @@
+# RAM symbols shared by every module. Format: docs/database.md.
+# Append; re-read the file before editing. Do not rename an existing symbol: report it instead.
+
+# --- actors and display buffers
+7E:E000 $1800 actors             note=12 Actor records of $200 bytes; 0-2 are the characters

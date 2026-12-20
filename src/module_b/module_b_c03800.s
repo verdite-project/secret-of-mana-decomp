@@ -314,15 +314,15 @@ sub_C03989:
     rtl
 
 sub_C0398D:
-    sta a:$1E01
+    sta a:soundOperands
     .a8
     lda #$02
-    sta a:$1E00
+    sta a:soundCommand
     lda #$0F
-    sta a:$1E02
+    sta a:soundOperands+1
     lda #$00
-    sta a:$1E03
-    jsl sub_C30004
+    sta a:soundOperands+2
+    jsl Sound_Command
     rts
 
 sub_C039A4:
@@ -437,14 +437,14 @@ loc_C03A3A:
     xba
     lsr a
     sta z:$81
-    lda a:$00D9
+    lda a:controllerCharMask
     bne @loc_C03A64
-    lda a:$00DA
+    lda a:controllerCharMask+1
     bne @loc_C03A64
-    lda a:$00DB
+    lda a:controllerCharMask+2
     bne @loc_C03A64
     lda #$81
-    sta a:$00D9
+    sta a:controllerCharMask
     lda #$01
     sta a:$E02C
 @loc_C03A64:
@@ -990,11 +990,11 @@ sub_C03E35:
     sep #$20
     .a8
     xba
-    lda a:$00D9
+    lda a:controllerCharMask
     bmi @loc_C03E53
-    lda a:$00DA
+    lda a:controllerCharMask+1
     bmi @loc_C03E53
-    lda a:$00DB
+    lda a:controllerCharMask+2
     bmi @loc_C03E53
     jmp @loc_C03E7C
 @loc_C03E53:
@@ -1420,18 +1420,18 @@ sub_C04004:
 sub_C04157:
     .a8
     lda #$02
-    sta a:$1E00
+    sta a:soundCommand
     lda a:$E1AF,x
-    sta a:$1E01
+    sta a:soundOperands
     lda #$0F
-    sta a:$1E02
+    sta a:soundOperands+1
     lda a:$E020,x
     and #$F0
     bne @loc_C0416F
     inc a
 @loc_C0416F:
-    sta a:$1E03
-    jsl sub_C30004
+    sta a:soundOperands+2
+    jsl Sound_Command
     rts
 
 sub_C04177:
@@ -2088,7 +2088,7 @@ loc_C045E6:
     tax
     lda f:data_D0BDC5,x
     sta a:$E199,y
-    lda f:data_D0BDC1,x
+    lda f:Stats_SpecialAttacks,x
     sta a:$E194,y
     sep #$20
     .a8
@@ -2139,7 +2139,7 @@ sub_C0464F:
     adc z:$B4
     txy
     tax
-    lda f:data_D04210,x
+    lda f:Stats_CharacterLevels,x
     sta a:$E184,y
     sep #$20
     .a8
@@ -2166,7 +2166,7 @@ sub_C0464F:
     .a16
     lda f:RDMPYL
     tax
-    lda f:data_D04B58,x
+    lda f:Stats_ExpToNextLevel,x
     sta a:$E17D,y
     sep #$20
     .a8
@@ -2180,15 +2180,15 @@ sub_C0464F:
     inc a
 @loc_C046DF:
     sta z:$A4
-    lda a:$00D9
+    lda a:controllerCharMask
     and #$0F
     cmp z:$A4
     beq @loc_C046FE
-    lda a:$00DA
+    lda a:controllerCharMask+1
     and #$0F
     cmp z:$A4
     beq @loc_C046FE
-    lda a:$00DB
+    lda a:controllerCharMask+2
     and #$0F
     cmp z:$A4
     beq @loc_C046FE

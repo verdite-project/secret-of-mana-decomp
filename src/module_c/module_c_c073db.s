@@ -423,7 +423,7 @@ sub_C07699:
     tax
     sep #$20
     .a8
-    lda f:data_D01000,x
+    lda f:Stats_Weapons,x
     plx
     sta f:$7E0001,x
     rep #$30
@@ -545,10 +545,10 @@ sub_C0773A:
     lda a:$19F0
     cmp #$02
     bne loc_C0777F
-    lda f:$7EE01C,x
+    lda f:actors+28,x
     bne loc_C0777D
     ldx a:$184F
-    lda f:$7EE01C,x
+    lda f:actors+28,x
     beq loc_C0777F
 
 loc_C0777D:
@@ -837,9 +837,9 @@ sub_C07922:
 sub_C0793D:
     .a16
     lda #$E800
-    sta a:$082C
-    sta a:$0830
-    sta a:$0834
+    sta a:oamBuffer+44
+    sta a:oamBuffer+48
+    sta a:oamBuffer+52
     rtl
 
 sub_C0794A:
@@ -975,7 +975,7 @@ sub_C07A02:
     pla
     sep #$20
     .a8
-    lda f:data_D03ED0,x
+    lda f:Stats_Armor,x
     and #$80
     pha
     lda f:data_D03ED5,x
@@ -1010,9 +1010,9 @@ sub_C07A28:
     sep #$20
     .a8
     lda a:$CC7D,y
-    cmp f:$7EE19C,x
+    cmp f:actors+412,x
     bcc @loc_C07A51
-    lda f:$7EE19C,x
+    lda f:actors+412,x
     sta a:$CC7D,y
 @loc_C07A51:
     plb
@@ -1032,13 +1032,13 @@ sub_C07A54:
     .a8
     cmp #$63
     bne @loc_C07A71
-    lda f:$7EE180,x
+    lda f:actors+384,x
     cmp #$F1
     bcc @loc_C07A75
-    lda f:$7EE185,x
+    lda f:actors+389,x
     bra @loc_C07A75
 @loc_C07A71:
-    lda f:$7EE180,x
+    lda f:actors+384,x
 @loc_C07A75:
     rep #$20
     .a16
@@ -1061,20 +1061,20 @@ sub_C07A7D:
     .a8
     cmp #$63
     bne @loc_C07AA9
-    lda f:$7EE180,x
+    lda f:actors+384,x
     cmp #$F1
     bcc @loc_C07A9D
     lda $01,s
-    sta f:$7EE185,x
+    sta f:actors+389,x
     bra @loc_C07AAF
 @loc_C07A9D:
     lda $01,s
-    sta f:$7EE180,x
-    sta f:$7EE185,x
+    sta f:actors+384,x
+    sta f:actors+389,x
     bra @loc_C07AAF
 @loc_C07AA9:
     lda $01,s
-    sta f:$7EE180,x
+    sta f:actors+384,x
 @loc_C07AAF:
     rep #$30
     .a16
@@ -1234,10 +1234,10 @@ sub_C07B95:
     sep #$20
     .a8
     rep #$10
-    lda f:$7ECFB0,x
+    lda f:eventFlags+176,x
     cmp #$08
     bcs loc_C07B90
-    cmp f:$7ECFB8,x
+    cmp f:eventFlags+184,x
     bcs loc_C07B89
     rep #$30
     .a16
@@ -1256,9 +1256,9 @@ sub_C07B95:
     .a8
     .i8
     ldx a:$1843
-    lda f:$7ECFB0,x
+    lda f:eventFlags+176,x
     inc a
-    sta f:$7ECFB0,x
+    sta f:eventFlags+176,x
     lda #$02
     sta a:$19F0
     lda a:$1808
@@ -1292,7 +1292,7 @@ sub_C07B95:
     sep #$20
     .a8
     lda a:$1839
-    sta f:$7EE1E8,x
+    sta f:actors+488,x
     jsl sub_C00036
 @loc_C07C28:
     jsr sub_C07D0D
@@ -1525,10 +1525,10 @@ sub_C07D83:
     jsl sub_C00051
     sep #$20
     .a8
-    lda f:$7ECF0F
+    lda f:eventFlags+15
     pha
     lda #$00
-    sta f:$7ECF0F
+    sta f:eventFlags+15
     pla
     rep #$20
     .a16
@@ -1573,7 +1573,7 @@ sub_C07DB1:
     sep #$20
     .a8
     lda #$15
-    sta f:$7EE180,x
+    sta f:actors+384,x
     rep #$20
     .a16
     txa
@@ -1685,8 +1685,8 @@ sub_C07E95:
     plx
 @loc_C07EA6:
     lda #$D9
-    sta a:$1D03
-    stx a:$1D01
+    sta a:textStreamPtr+2
+    stx a:textStreamPtr
     jsl sub_C00092
     jsl sub_D0D5C1
 @loc_C07EB6:
@@ -1727,7 +1727,7 @@ sub_C07EF5:
     sep #$20
     .a8
     lda #$15
-    sta f:$7EE180,x
+    sta f:actors+384,x
     rep #$20
     .a16
     txa

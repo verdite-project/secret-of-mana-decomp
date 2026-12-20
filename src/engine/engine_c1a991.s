@@ -9,7 +9,7 @@
 .export sub_C1A991, sub_C1ABC7, sub_C1ADFD, sub_C1B033, sub_C1B0EC, sub_C1B17E, sub_C1B729
 
 sub_C1A991:
-    lda f:$7EE683
+    lda f:actors+1667
     tax
     bne @loc_C1A99B
     brl @loc_C1AA4D
@@ -25,7 +25,7 @@ sub_C1A991:
     sta z:$62
     lda a:$0E6A
     sta z:$72
-    lda f:$7EE682
+    lda f:actors+1666
     and #$00FF
     ora #$2000
     sta z:$44
@@ -91,7 +91,7 @@ sub_C1A991:
     ldy #$F0
     sty a:MDMAEN
 @loc_C1AA4D:
-    lda f:$7EE883
+    lda f:actors+2179
     tax
     bne @loc_C1AA57
     brl @loc_C1AB09
@@ -106,7 +106,7 @@ sub_C1A991:
     sta z:$62
     lda a:$0E8A
     sta z:$72
-    lda f:$7EE882
+    lda f:actors+2178
     and #$00FF
     ora #$2000
     sta z:$44
@@ -171,7 +171,7 @@ sub_C1A991:
     ldy #$F0
     sty a:MDMAEN
 @loc_C1AB09:
-    lda f:$7EEA83
+    lda f:actors+2691
     tax
     bne @loc_C1AB13
     brl @loc_C1ABC5
@@ -186,7 +186,7 @@ sub_C1A991:
     sta z:$62
     lda a:$0EAA
     sta z:$72
-    lda f:$7EEA82
+    lda f:actors+2690
     and #$00FF
     ora #$2000
     sta z:$44
@@ -255,7 +255,7 @@ sub_C1A991:
     rtl
 
 sub_C1ABC7:
-    lda f:$7EEC83
+    lda f:actors+3203
     tax
     bne @loc_C1ABD1
     brl @loc_C1AC83
@@ -271,7 +271,7 @@ sub_C1ABC7:
     sta z:$62
     lda a:$0ECA
     sta z:$72
-    lda f:$7EEC82
+    lda f:actors+3202
     and #$00FF
     ora #$2000
     sta z:$44
@@ -337,7 +337,7 @@ sub_C1ABC7:
     ldy #$F0
     sty a:MDMAEN
 @loc_C1AC83:
-    lda f:$7EEE83
+    lda f:actors+3715
     tax
     bne @loc_C1AC8D
     brl @loc_C1AD3F
@@ -352,7 +352,7 @@ sub_C1ABC7:
     sta z:$62
     lda a:$0EEA
     sta z:$72
-    lda f:$7EEE82
+    lda f:actors+3714
     and #$00FF
     ora #$2000
     sta z:$44
@@ -417,7 +417,7 @@ sub_C1ABC7:
     ldy #$F0
     sty a:MDMAEN
 @loc_C1AD3F:
-    lda f:$7EF083
+    lda f:actors+4227
     tax
     bne @loc_C1AD49
     brl @loc_C1ADFB
@@ -432,7 +432,7 @@ sub_C1ABC7:
     sta z:$62
     lda a:$0F0A
     sta z:$72
-    lda f:$7EF082
+    lda f:actors+4226
     and #$00FF
     ora #$2000
     sta z:$44
@@ -501,7 +501,7 @@ sub_C1ABC7:
     rtl
 
 sub_C1ADFD:
-    lda f:$7EF283
+    lda f:actors+4739
     tax
     bne @loc_C1AE07
     brl @loc_C1AEB9
@@ -517,7 +517,7 @@ sub_C1ADFD:
     sta z:$62
     lda a:$0F2A
     sta z:$72
-    lda f:$7EF282
+    lda f:actors+4738
     and #$00FF
     ora #$2000
     sta z:$44
@@ -583,7 +583,7 @@ sub_C1ADFD:
     ldy #$F0
     sty a:MDMAEN
 @loc_C1AEB9:
-    lda f:$7EF483
+    lda f:actors+5251
     tax
     bne @loc_C1AEC3
     brl @loc_C1AF75
@@ -598,7 +598,7 @@ sub_C1ADFD:
     sta z:$62
     lda a:$0F4A
     sta z:$72
-    lda f:$7EF482
+    lda f:actors+5250
     and #$00FF
     ora #$2000
     sta z:$44
@@ -663,7 +663,7 @@ sub_C1ADFD:
     ldy #$F0
     sty a:MDMAEN
 @loc_C1AF75:
-    lda f:$7EF683
+    lda f:actors+5763
     tax
     bne @loc_C1AF7F
     brl @loc_C1B031
@@ -678,7 +678,7 @@ sub_C1ADFD:
     sta z:$62
     lda a:$0F6A
     sta z:$72
-    lda f:$7EF682
+    lda f:actors+5762
     and #$00FF
     ora #$2000
     sta z:$44
@@ -1016,7 +1016,7 @@ sub_C1B17E:
     rtl
 
 sub_C1B1D0:
-    lda f:data_C80000,x
+    lda f:Map_ScrollPresets,x
     pha
     ldx z:$14
     .a16

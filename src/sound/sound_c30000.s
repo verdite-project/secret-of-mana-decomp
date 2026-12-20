@@ -6,31 +6,55 @@
 
 .segment "BANK_C3"
 
-.export sub_C30000, sub_C30004
+.export Sound_Init, Sound_Command
 
-sub_C30000:
-    jmp sub_C3002C
+; Cold start of the sound driver: uploads the SPC700 program and the built-in
+; sound effects, or, if the driver is already running, just stops everything.
+; Called with jsl; preserves all registers.
+Sound_Init:
+    jmp Sound_InitBody
 
 sub_C30003:
-    nop
+    nop                                 ; filler between the two entry vectors
 
-sub_C30004:
-    jmp sub_C30160
-    .incbin "rom/C30007.bin", $0, $1
+; Runs the host command in soundCommand with operands soundOperands..+2.
+; Called with jsl after the caller stores the command; preserves all registers.
+; The command byte is cleared once it is taken (0 = nothing to do).
+Sound_Command:
+    jmp Sound_CommandBody
+    .byte $EA
 
-data_C30008:
-    .incbin "rom/C30007.bin", $1, $1
+Sound_UploadSources:
+    ; ROM blocks uploaded at cold start (bank $C3), each a length word then data
+data_C30009 = * + 1
+    .addr .loword(Sound_DriverBlock)
+    .addr .loword(Sound_SfxSequenceBlock)
+    .addr .loword(Sound_SfxSampleBlock)
+    .addr .loword(Sound_SfxDirectoryBlock)
+    .addr .loword(Sound_StaticAdsrBlock)
+    .addr .loword(Sound_StaticTuningBlock)
 
-data_C30009:
-    .incbin "rom/C30007.bin", $2, $B
-
-data_C30014:
-    .incbin "rom/C30007.bin", $D, $1
+Sound_UploadTargets:
+    ; ARAM address of each block in Sound_UploadSources
+    .byte $00
 
 data_C30015:
-    .incbin "rom/C30007.bin", $E, $17
+    .byte $02, $00, $2C, $00, $48, $00, $19, $80, $18, $00, $18
 
-sub_C3002C:
+Sound_TablePointers:
+    ; addresses of the song tables; nothing reads this list
+    .addr .loword(Sound_SongPointers)
+    .addr .loword(Sound_SamplePointers)
+    .addr .loword(Sound_SampleLoopOffsets)
+    .addr .loword(Sound_SampleAdsr)
+    .addr .loword(Sound_SampleTuning)
+    .addr .loword(Sound_SongInstruments)
+
+; Body of Sound_Init. Sets DB = $00 and D = $1E00, waits for the IPL ready
+; signature $BBAA, then sends the six blocks of Sound_UploadSources with the
+; IPL protocol, starts the driver at SOUND_ARAM_DRIVER, clears the variables,
+; sets the sample base and the default echo, and returns through Sound_Exit.
+Sound_InitBody:
     phb
     phd
     php
@@ -46,46 +70,50 @@ sub_C3002C:
     lda #$00
     pha
     plb
-    ldx #$1E00
+    ldx #.loword(soundCommand)
     phx
     pld
     ldx #$BBAA
     ldy #$0800
-@loc_C30047:
+@waitIplReady:
     cpx a:APUIO0
-    beq @loc_C3007E
+    beq @uploadDriver
     dey
-    bne @loc_C30047
-    ldy z:$F8
-    beq @loc_C3007E
-    cpy z:$48
-    bne @loc_C3007E
-    lda #$F0
-    cmp z:$00
-    bne @loc_C3007E
+    bne @waitIplReady
+@warmStart:
+    ; no IPL signature: driver already running if the sample base is intact and
+    ; the last command was STOP_ALL; then close the transfer and stop everything
+    ldy z:<soundSampleBase
+    beq @uploadDriver
+    cpy z:<soundSlotStart
+    bne @uploadDriver
+    lda #SOUND_CMD_STOP_ALL
+    cmp z:<soundCommand
+    bne @uploadDriver
     lda #$08
     sta a:APUIO1
     lda #$00
     sta a:APUIO0
     ldx #$00F0
-@loc_C3006A:
-    sta a:$1DFF,x
+@clearWarm:
+    sta a:soundCommand-1,x
     dex
-    bne @loc_C3006A
-    ldy z:$F8
-    sty z:$48
+    bne @clearWarm
+    ldy z:<soundSampleBase
+    sty z:<soundSlotStart
     dec a
-    sta z:$05
-    lda #$F0
-    sta z:$00
-    jmp loc_C30175
-@loc_C3007E:
+    sta z:<soundCurrentSong
+    lda #SOUND_CMD_STOP_ALL
+    sta z:<soundCommand
+    jmp Sound_Dispatch
+@uploadDriver:
+    ; IPL handshake: wait for $BBAA, send the first block address and $CC
     cpx a:APUIO0
-    bne @loc_C3007E
+    bne @uploadDriver
     ldx #$0000
-    lda f:data_C30014
+    lda f:Sound_UploadTargets
     sta a:APUIO2
-    lda f:data_C30015
+    lda f:Sound_UploadTargets+1
     sta a:APUIO3
     lda #$CC
     sta a:APUIO1
@@ -93,27 +121,27 @@ sub_C3002C:
 @loc_C3009C:
     cmp a:APUIO0
     bne @loc_C3009C
-@loc_C300A1:
+@nextBlock:
     lda #$00
     xba
-    lda f:data_C30008,x
-    sta z:$14
-    lda f:data_C30009,x
-    sta z:$15
-    lda #$C3
-    sta z:$16
+    lda f:Sound_UploadSources,x
+    sta z:<soundSrcPtr
+    lda f:Sound_UploadSources+1,x
+    sta z:<(soundSrcPtr+1)
+    lda #^Sound_DriverBlock
+    sta z:<(soundSrcPtr+2)
     ldy #$0000
-    lda [$14],y
+    lda [<soundSrcPtr],y
     clc
     adc #$02
-    sta z:$10
+    sta z:<soundBlockEnd
     iny
-    lda [$14],y
+    lda [<soundSrcPtr],y
     adc #$00
-    sta z:$11
+    sta z:<(soundBlockEnd+1)
     iny
-@loc_C300C6:
-    lda [$14],y
+@sendByte:
+    lda [<soundSrcPtr],y
     sta a:APUIO1
     xba
     sta a:APUIO0
@@ -123,8 +151,8 @@ sub_C3002C:
     inc a
     xba
     iny
-    cpy z:$10
-    bne @loc_C300C6
+    cpy z:<soundBlockEnd
+    bne @sendByte
     xba
     inc a
     inc a
@@ -135,11 +163,11 @@ sub_C3002C:
     inx
     inx
     cpx #$000C
-    beq @loc_C30106
+    beq @startDriver
     xba
-    lda f:data_C30014,x
+    lda f:Sound_UploadTargets,x
     sta a:APUIO2
-    lda f:data_C30015,x
+    lda f:Sound_UploadTargets+1,x
     sta a:APUIO3
     xba
     sta a:APUIO1
@@ -147,9 +175,10 @@ sub_C3002C:
 @loc_C300FF:
     cmp a:APUIO0
     bne @loc_C300FF
-    bra @loc_C300A1
-@loc_C30106:
-    ldy #$0200
+    bra @nextBlock
+@startDriver:
+    ; all blocks sent: jump to the driver
+    ldy #SOUND_ARAM_DRIVER
     sty a:APUIO2
     xba
     lda #$00
@@ -162,19 +191,20 @@ sub_C3002C:
     xba
     sta a:APUIO0
     ldx #$0100
-@loc_C30122:
-    sta a:$1DFF,x
+@clearVariables:
+    sta a:soundCommand-1,x              ; clear soundCommand..$1EFF
     dex
-    bne @loc_C30122
+    bne @clearVariables
     lda #$FF
-    sta z:$05
+    sta z:<soundCurrentSong
     rep #$20
     .a16
+    ; song samples go after the built-in sfx samples
     lda f:Sound_SfxSampleBlock
     clc
-    adc #$4800
-    sta z:$F8
-    sta z:$48
+    adc #SOUND_ARAM_BOOT_SAMPLES
+    sta z:<soundSampleBase
+    sta z:<soundSlotStart
     ldx #$0800
 @loc_C3013D:
     dex
@@ -185,8 +215,9 @@ sub_C3002C:
     sta z:$FA
     lda #$C3
     sta z:$FB
+    ; default echo delay 2; buffer start = end - delay * $800
     lda #$02
-    sta z:$F0
+    sta z:<soundEchoDelay
     bne @loc_C30151
     inc a
 @loc_C30151:
@@ -196,12 +227,13 @@ sub_C3002C:
     eor #$FF
     inc a
     clc
-    adc #$FA
-    sta z:$F2
-    stz z:$F1
-    bra sub_C3018D
+    adc #SOUND_ECHO_BUFFER_END_HI
+    sta z:<(soundEchoBufferStart+1)
+    stz z:<soundEchoBufferStart
+    bra Sound_Exit
 
-sub_C30160:
+; Body of Sound_Command: sets DB = $00, D = $1E00 and dispatches the command.
+Sound_CommandBody:
     phb
     phd
     php
@@ -217,27 +249,31 @@ sub_C30160:
     lda #$00
     pha
     plb
-    ldx #$1E00
+    ldx #.loword(soundCommand)
     phx
     pld
 
-loc_C30175:
+; Dispatches soundCommand: 0 returns, $01 loads a song, $70-$7F expands a
+; macro, everything else is sent to the driver as is.
+Sound_Dispatch:
     sep #$20
     .a8
-    lda z:$00
-    stz z:$00
-    beq sub_C3018D
-    bmi @loc_C30187
-    cmp #$01
-    beq loc_C30198
-    cmp #$70
-    bcs @loc_C3018A
-@loc_C30187:
-    jmp sub_C3059F
-@loc_C3018A:
-    jmp sub_C305F3
+    lda z:<soundCommand
+    stz z:<soundCommand
+    beq Sound_Exit
+    bmi @send
+    cmp #SOUND_CMD_PLAY_SONG
+    beq Sound_PlaySong
+    cmp #SOUND_CMD_MACRO
+    bcs @macro
+@send:
+    jmp Sound_SendCommand
+@macro:
+    jmp Sound_ExpandMacro
 
-sub_C3018D:
+; Common exit: restores the registers saved by Sound_InitBody/Sound_CommandBody
+; and returns to the jsl caller.
+Sound_Exit:
     rep #$20
     .a16
     rep #$10
@@ -250,25 +286,32 @@ sub_C3018D:
     plb
     rtl
 
-loc_C30198:
+; PLAY_SONG: operand 1 = song, operand 2 = echo preset (low nibble) and fade
+; (high nibble), operand 3 = volume. Does nothing if the song is already playing.
+; Saves the current song as the previous one, sends the song number, sets the
+; echo, uploads the song data to SOUND_ARAM_SONG, then works out which of the
+; song's instruments are already in ARAM, frees the rest, packs the kept samples,
+; uploads the missing ones and their tuning, directory and ADSR entries.
+Sound_PlaySong:
     sep #$20
     .a8
     xba
-    lda z:$02
+    lda z:<(soundOperands+1)
     and #$0F
     pha
-    lda z:$01
+    lda z:<soundOperands
     pha
     plx
-    cpx z:$05
-    beq sub_C3018D
+    cpx z:<soundCurrentSong
+    beq Sound_Exit
+    ; music still playing and a fade requested: tell the driver first
     lda a:APUIO2
-    beq @loc_C301CA
-    lda z:$02
+    beq @saveCurrentSong
+    lda z:<(soundOperands+1)
     and #$F0
-    beq @loc_C301CA
+    beq @saveCurrentSong
     sta a:APUIO1
-    lda #$83
+    lda #SOUND_CMD_MUSIC_FADE_REPORT
 @loc_C301B8:
     cmp a:APUIO0
     beq @loc_C301B8
@@ -278,23 +321,23 @@ loc_C30198:
     bne @loc_C301C0
     lda #$00
     sta a:APUIO0
-@loc_C301CA:
-    lda z:$05
+@saveCurrentSong:
+    lda z:<soundCurrentSong
     bmi @loc_C301D4
-    sta z:$09
-    ldx z:$06
-    stx z:$0A
+    sta z:<soundPreviousSong
+    ldx z:<soundCurrentEcho
+    stx z:<(soundPreviousSong+1)
 @loc_C301D4:
-    lda z:$01
+    lda z:<soundOperands
     sta a:APUIO1
-    sta z:$05
-    lda z:$02
+    sta z:<soundCurrentSong
+    lda z:<(soundOperands+1)
     sta a:APUIO2
     and #$0F
-    sta z:$06
-    lda z:$03
+    sta z:<soundCurrentEcho
+    lda z:<(soundOperands+2)
     sta a:APUIO3
-    sta z:$07
+    sta z:<soundCurrentVolume
 @loc_C301EB:
     lda a:APUIO1
     bne @loc_C301EB
@@ -308,15 +351,15 @@ loc_C30198:
     bne @loc_C301F9
     inc a
     xba
-    jsr sub_C3060A
+    jsr Sound_SendEchoPreset
     lda #$02
     sta a:APUIO1
-    lda z:$F3
+    lda z:<soundSfxOverwritten
     beq @loc_C3020F
-    jsr sub_C3067E
+    jsr Sound_ReuploadSfxSequences      ; last song overwrote the sfx sequences: send them again
 @loc_C3020F:
     .i16
-    ldx #$1A00
+    ldx #SOUND_ARAM_SONG
     stx a:APUIO2
     xba
     sta a:APUIO0
@@ -325,60 +368,61 @@ loc_C30198:
     bne @loc_C30219
     rep #$20
     .a16
-    lda z:$05
+    lda z:<soundCurrentSong
     and #$00FF
     pha
     asl a
-    sta z:$EA
+    sta z:<soundTemp
     pla
     clc
-    adc z:$EA
+    adc z:<soundTemp
     tax
     sep #$20
     .a8
     lda f:Sound_SongPointers,x
-    sta z:$14
-    lda f:data_C33D3A,x
-    sta z:$15
-    lda f:data_C33D3B,x
-    sta z:$16
-    ldy z:$14
-    stz z:$14
-    stz z:$15
-    lda [$14],y
+    sta z:<soundSrcPtr
+    lda f:Sound_SongPointers+1,x
+    sta z:<(soundSrcPtr+1)
+    lda f:Sound_SongPointers+2,x
+    sta z:<(soundSrcPtr+2)
+    ldy z:<soundSrcPtr
+    stz z:<soundSrcPtr
+    stz z:<(soundSrcPtr+1)
+    lda [<soundSrcPtr],y
     xba
     iny
     bne @loc_C30250
-    inc z:$16
+    inc z:<(soundSrcPtr+2)
 @loc_C30250:
-    lda [$14],y
+    lda [<soundSrcPtr],y
     pha
     iny
     bne @loc_C30258
-    inc z:$16
+    inc z:<(soundSrcPtr+2)
 @loc_C30258:
     xba
     pha
     plx
-    stz z:$F3
-    cpx #$1200
+    stz z:<soundSfxOverwritten
+    ; a song this long overruns the sfx sequences at SOUND_ARAM_SFX_TABLE
+    cpx #SOUND_SONG_SIZE_LIMIT
     bcc @loc_C30264
-    inc z:$F3
+    inc z:<soundSfxOverwritten
 @loc_C30264:
     lda #$80
     xba
-@loc_C30267:
-    lda [$14],y
+@sendSongWord:
+    lda [<soundSrcPtr],y
     sta a:APUIO2
     iny
     bne @loc_C30271
-    inc z:$16
+    inc z:<(soundSrcPtr+2)
 @loc_C30271:
-    lda [$14],y
+    lda [<soundSrcPtr],y
     sta a:APUIO3
     iny
     bne @loc_C3027B
-    inc z:$16
+    inc z:<(soundSrcPtr+2)
 @loc_C3027B:
     xba
     sta a:APUIO0
@@ -392,17 +436,18 @@ loc_C30198:
     xba
     dex
     dex
-    bpl @loc_C30267
+    bpl @sendSongWord
     rep #$20
     .a16
     ldx #$0000
-@loc_C30292:
-    stz z:$8A,x
-    stz z:$CA,x
+@clearLists:
+    stz z:<soundSlotKeep,x
+    stz z:<soundLoadList,x
     inx
     inx
     cpx #$0020
-    bne @loc_C30292
+    bne @clearLists
+    ; build the list of instruments the new song wants
     lda z:$04
     and #$FF00
     lsr a
@@ -411,45 +456,45 @@ loc_C30198:
     tax
     clc
     adc #$0020
-    sta z:$12
-    lda #$1EAA
-    sta z:$14
-    lda #$1ECA
-    sta z:$16
-@loc_C302B6:
+    sta z:<soundListEnd
+    lda #.loword(soundWantedInstruments)
+    sta z:<soundWantedPtr
+    lda #.loword(soundLoadList)
+    sta z:<soundLoadPtr
+@nextWantedInstrument:
     lda f:Sound_SongInstruments,x
-    sta ($14)
-    inc z:$14
-    inc z:$14
+    sta (<soundWantedPtr)
+    inc z:<soundWantedPtr
+    inc z:<soundWantedPtr
     ldy #$0000
 @loc_C302C3:
-    cmp a:$1E28,y
+    cmp a:soundSlotInstrument,y
     beq @loc_C302D7
     iny
     iny
     cpy #$0020
     bne @loc_C302C3
-    sta ($16)
-    inc z:$16
-    inc z:$16
+    sta (<soundLoadPtr)
+    inc z:<soundLoadPtr
+    inc z:<soundLoadPtr
     bra @loc_C302DA
 @loc_C302D7:
-    sta a:$1E8A,y
+    sta a:soundSlotKeep,y
 @loc_C302DA:
     inx
     inx
-    cpx z:$12
-    bne @loc_C302B6
-    lda z:$CA
+    cpx z:<soundListEnd
+    bne @nextWantedInstrument
+    lda z:<soundLoadList
     bne @loc_C302E7
-    jmp @loc_C304C2
+    jmp @stageTables
 @loc_C302E7:
-    stz z:$17
+    stz z:<soundBytesNeeded
     sep #$20
     .a8
     ldx #$0000
 @loc_C302EE:
-    lda z:$CA,x
+    lda z:<soundLoadList,x
     beq @loc_C30333
     phx
     dec a
@@ -458,33 +503,33 @@ loc_C30198:
     and #$00FF
     pha
     asl a
-    sta z:$EA
+    sta z:<soundTemp
     pla
     clc
-    adc z:$EA
+    adc z:<soundTemp
     tax
     sep #$20
     .a8
     lda f:Sound_SamplePointers,x
-    sta z:$14
-    lda f:data_C33DFA,x
-    sta z:$15
-    lda f:data_C33DFB,x
-    sta z:$16
-    ldy z:$14
-    stz z:$14
-    stz z:$15
-    lda [$14],y
+    sta z:<soundSrcPtr
+    lda f:Sound_SamplePointers+1,x
+    sta z:<(soundSrcPtr+1)
+    lda f:Sound_SamplePointers+2,x
+    sta z:<(soundSrcPtr+2)
+    ldy z:<soundSrcPtr
+    stz z:<soundSrcPtr
+    stz z:<(soundSrcPtr+1)
+    lda [<soundSrcPtr],y
     clc
-    adc z:$17
-    sta z:$17
+    adc z:<soundBytesNeeded
+    sta z:<soundBytesNeeded
     iny
     bne @loc_C30328
-    inc z:$16
+    inc z:<(soundSrcPtr+2)
 @loc_C30328:
-    lda [$14],y
-    adc z:$18
-    sta z:$18
+    lda [<soundSrcPtr],y
+    adc z:<(soundBytesNeeded+1)
+    sta z:<(soundBytesNeeded+1)
     plx
     inx
     inx
@@ -494,147 +539,149 @@ loc_C30198:
     rep #$20
     .a16
 @loc_C30338:
-    lda z:$28,x
+    lda z:<soundSlotInstrument,x
     beq @loc_C30340
     inx
     inx
     bra @loc_C30338
 @loc_C30340:
-    lda z:$48,x
+    lda z:<soundSlotStart,x
     clc
-    adc z:$17
+    adc z:<soundBytesNeeded
     bcs @loc_C3034E
-    cmp z:$F1
+    cmp z:<soundEchoBufferStart
     bcs @loc_C3034E
-    jmp @loc_C30400
+    jmp @uploadMissingSamples
 @loc_C3034E:
     ldx #$001E
 @loc_C30351:
-    lda z:$88,x
+    lda z:<(soundSlotLength+30),x
     bne @loc_C30359
     dex
     dex
     bne @loc_C30351
 @loc_C30359:
-    stx z:$24
+    stx z:<soundSlotIndex
     ldx #$0000
 @loc_C3035E:
-    lda z:$8A,x
+    lda z:<soundSlotKeep,x
     beq @loc_C30369
     inx
     inx
     cpx #$0020
     bne @loc_C3035E
 @loc_C30369:
-    cpx z:$24
-    bne @loc_C30379
+    cpx z:<soundSlotIndex
+    bne @packKeptSamples
 @loc_C3036D:
-    stz z:$28,x
+    stz z:<soundSlotInstrument,x
     inx
     inx
     cpx #$0020
     bne @loc_C3036D
-    jmp @loc_C30400
-@loc_C30379:
+    jmp @uploadMissingSamples
+@packKeptSamples:
+    ; move the kept samples down to close the gaps
     sep #$20
     .a8
     lda #$07
     sta a:APUIO1
-    stz z:$10
+    stz z:<soundXferCounter
     ldy #$0000
     rep #$20
     .a16
 @loc_C30387:
-    lda a:$1E8A,y
+    lda a:soundSlotKeep,y
     beq @loc_C30394
 @loc_C3038C:
     iny
     iny
-    cpy z:$24
+    cpy z:<soundSlotIndex
     bne @loc_C30387
     bra @loc_C303F6
 @loc_C30394:
     tyx
     bra @loc_C3039B
 @loc_C30397:
-    lda z:$8A,x
+    lda z:<soundSlotKeep,x
     bne @loc_C303A3
 @loc_C3039B:
     inx
     inx
-    cpx z:$24
+    cpx z:<soundSlotIndex
     bne @loc_C30397
     bra @loc_C303F6
 @loc_C303A3:
-    stz z:$28,x
-    stz z:$8A,x
-    sta a:$1E28,y
-    lda z:$48,x
+    stz z:<soundSlotInstrument,x
+    stz z:<soundSlotKeep,x
+    sta a:soundSlotInstrument,y
+    lda z:<soundSlotStart,x
     sta a:APUIO2
     sep #$20
     .a8
-    lda z:$10
+    lda z:<soundXferCounter
     sta a:APUIO0
 @loc_C303B6:
     cmp a:APUIO0
     bne @loc_C303B6
-    inc z:$10
+    inc z:<soundXferCounter
     rep #$20
     .a16
-    lda a:$1E48,y
+    lda a:soundSlotStart,y
     sta a:APUIO2
     sep #$20
     .a8
-    lda z:$10
+    lda z:<soundXferCounter
     sta a:APUIO0
 @loc_C303CC:
     cmp a:APUIO0
     bne @loc_C303CC
-    inc z:$10
+    inc z:<soundXferCounter
     rep #$20
     .a16
-    lda z:$6A,x
+    lda z:<soundSlotLength,x
     sta a:APUIO2
-    sta a:$1E6A,y
+    sta a:soundSlotLength,y
     clc
-    adc a:$1E48,y
-    sta a:$1E4A,y
+    adc a:soundSlotStart,y
+    sta a:soundSlotStart+2,y
     sep #$20
     .a8
-    lda z:$10
+    lda z:<soundXferCounter
     sta a:APUIO0
 @loc_C303EB:
     cmp a:APUIO0
     bne @loc_C303EB
-    inc z:$10
+    inc z:<soundXferCounter
     rep #$20
     .a16
     bra @loc_C3038C
 @loc_C303F6:
     tyx
 @loc_C303F7:
-    stz z:$28,x
+    stz z:<soundSlotInstrument,x
     inx
     inx
     cpx #$0020
     bne @loc_C303F7
-@loc_C30400:
+@uploadMissingSamples:
+    ; upload the missing samples after the last kept one
     sep #$20
     .a8
     lda #$03
     sta a:APUIO1
     ldx #$0000
 @loc_C3040A:
-    lda z:$28,x
+    lda z:<soundSlotInstrument,x
     beq @loc_C30412
     inx
     inx
     bra @loc_C3040A
 @loc_C30412:
-    stx z:$24
-    lda z:$48,x
+    stx z:<soundSlotIndex
+    lda z:<soundSlotStart,x
     sta a:APUIO2
-    lda z:$49,x
+    lda z:<(soundSlotStart+1),x
     sta a:APUIO3
     lda #$00
     sta a:APUIO0
@@ -642,16 +689,16 @@ loc_C30198:
     cmp a:APUIO0
     bne @loc_C30423
     inc a
-    sta z:$10
+    sta z:<soundXferCounter
     ldx #$0000
 @loc_C3042E:
     sep #$20
-    lda z:$CA,x
+    lda z:<soundLoadList,x
     bne @loc_C30437
-    jmp @loc_C304C2
+    jmp @stageTables
 @loc_C30437:
-    ldy z:$24
-    sta a:$1E28,y
+    ldy z:<soundSlotIndex
+    sta a:soundSlotInstrument,y
     phx
     dec a
     rep #$20
@@ -659,107 +706,108 @@ loc_C30198:
     and #$00FF
     pha
     asl a
-    sta z:$EA
+    sta z:<soundTemp
     pla
     clc
-    adc z:$EA
+    adc z:<soundTemp
     tax
     sep #$20
     .a8
     lda f:Sound_SamplePointers,x
-    sta z:$14
-    lda f:data_C33DFA,x
-    sta z:$15
-    lda f:data_C33DFB,x
-    sta z:$16
-    ldy z:$14
-    stz z:$14
-    stz z:$15
-    lda [$14],y
+    sta z:<soundSrcPtr
+    lda f:Sound_SamplePointers+1,x
+    sta z:<(soundSrcPtr+1)
+    lda f:Sound_SamplePointers+2,x
+    sta z:<(soundSrcPtr+2)
+    ldy z:<soundSrcPtr
+    stz z:<soundSrcPtr
+    stz z:<(soundSrcPtr+1)
+    lda [<soundSrcPtr],y
     xba
     iny
     bne @loc_C3046E
-    inc z:$16
+    inc z:<(soundSrcPtr+2)
 @loc_C3046E:
-    lda [$14],y
+    lda [<soundSrcPtr],y
     iny
     bne @loc_C30475
-    inc z:$16
+    inc z:<(soundSrcPtr+2)
 @loc_C30475:
     xba
     rep #$20
     .a16
     pha
-    ldx z:$24
-    sta z:$6A,x
+    ldx z:<soundSlotIndex
+    sta z:<soundSlotLength,x
     clc
-    adc z:$48,x
-    sta z:$4A,x
+    adc z:<soundSlotStart,x
+    sta z:<(soundSlotStart+2),x
     inx
     inx
-    stx z:$24
+    stx z:<soundSlotIndex
     plx
     sep #$20
     .a8
-@loc_C30489:
-    lda [$14],y
+@sendSampleBytes:
+    lda [<soundSrcPtr],y
     sta a:APUIO1
     iny
     bne @loc_C30493
-    inc z:$16
+    inc z:<(soundSrcPtr+2)
 @loc_C30493:
-    lda [$14],y
+    lda [<soundSrcPtr],y
     sta a:APUIO2
     iny
     bne @loc_C3049D
-    inc z:$16
+    inc z:<(soundSrcPtr+2)
 @loc_C3049D:
-    lda [$14],y
+    lda [<soundSrcPtr],y
     sta a:APUIO3
     iny
     bne @loc_C304A7
-    inc z:$16
+    inc z:<(soundSrcPtr+2)
 @loc_C304A7:
-    lda z:$10
+    lda z:<soundXferCounter
     sta a:APUIO0
 @loc_C304AC:
     cmp a:APUIO0
     bne @loc_C304AC
-    inc z:$10
+    inc z:<soundXferCounter
     bne @loc_C304B7
-    inc z:$10
+    inc z:<soundXferCounter
 @loc_C304B7:
     dex
     dex
     dex
-    bne @loc_C30489
+    bne @sendSampleBytes
     plx
     inx
     inx
     brl @loc_C3042E
-@loc_C304C2:
+@stageTables:
+    ; stage tuning, directory and ADSR entries for the song's instruments
     rep #$20
     .a16
-    lda z:$AA
+    lda z:<soundWantedInstruments
     bne @loc_C304CB
     jmp @loc_C30592
 @loc_C304CB:
-    lda #$1EAA
-    sta z:$14
-    lda #$1F00
-    sta z:$16
-    lda #$1F40
-    sta z:$18
-    lda #$1FC0
-    sta z:$1A
+    lda #.loword(soundWantedInstruments)
+    sta z:<soundListPtr
+    lda #.loword(soundTuningBuffer)
+    sta z:<soundTuningPtr
+    lda #.loword(soundDirectoryBuffer)
+    sta z:<soundDirectoryPtr
+    lda #.loword(soundAdsrBuffer)
+    sta z:<soundAdsrPtr
 @loc_C304DF:
-    lda ($14)
+    lda (<soundListPtr)
     beq @loc_C30520
-    inc z:$14
-    inc z:$14
+    inc z:<soundListPtr
+    inc z:<soundListPtr
     ldy #$0000
 @loc_C304EA:
-    cmp a:$1E28,y
+    cmp a:soundSlotInstrument,y
     beq @loc_C304F3
     iny
     iny
@@ -769,38 +817,39 @@ loc_C30198:
     asl a
     tax
     lda f:Sound_SampleTuning,x
-    sta ($16)
-    inc z:$16
-    inc z:$16
-    lda a:$1E48,y
-    sta ($18)
-    inc z:$18
-    inc z:$18
+    sta (<soundTuningPtr)
+    inc z:<soundTuningPtr
+    inc z:<soundTuningPtr
+    lda a:soundSlotStart,y
+    sta (<soundDirectoryPtr)
+    inc z:<soundDirectoryPtr
+    inc z:<soundDirectoryPtr
     clc
     adc f:Sound_SampleLoopOffsets,x
-    sta ($18)
-    inc z:$18
-    inc z:$18
+    sta (<soundDirectoryPtr)
+    inc z:<soundDirectoryPtr
+    inc z:<soundDirectoryPtr
     lda f:Sound_SampleAdsr,x
-    sta ($1A)
-    inc z:$1A
-    inc z:$1A
+    sta (<soundAdsrPtr)
+    inc z:<soundAdsrPtr
+    inc z:<soundAdsrPtr
     bra @loc_C304DF
 @loc_C30520:
     sep #$20
     .a8
     lda #$02
     sta a:APUIO1
-    ldx #$1F00
+    ; send the three staged tables (D = $1F00 while they are read)
+    ldx #.loword(soundTuningBuffer)
     phx
     pld
-    ldx #$1840
+    ldx #SOUND_ARAM_SONG_TUNING
     stx a:APUIO2
     lda #$00
     ldx #$FFFE
     bra @loc_C3053E
 @loc_C30539:
-    ldy z:$00,x
+    ldy z:<soundCommand,x
     sty a:APUIO2
 @loc_C3053E:
     sta a:APUIO0
@@ -812,13 +861,13 @@ loc_C30198:
     inx
     cpx #$0040
     bne @loc_C30539
-    ldx #$1980
+    ldx #SOUND_ARAM_SONG_DIRECTORY
     stx a:APUIO2
     lda #$00
     ldx #$FFFE
     bra @loc_C30560
 @loc_C3055B:
-    ldy z:$40,x
+    ldy z:<(soundSlotInstrument+24),x
     sty a:APUIO2
 @loc_C30560:
     sta a:APUIO0
@@ -830,13 +879,13 @@ loc_C30198:
     inx
     cpx #$0080
     bne @loc_C3055B
-    ldx #$18C0
+    ldx #SOUND_ARAM_SONG_ADSR
     stx a:APUIO2
     lda #$00
     ldx #$FFFE
     bra @loc_C30582
 @loc_C3057D:
-    ldy z:$C0,x
+    ldy z:<(soundWantedInstruments+22),x
     sty a:APUIO2
 @loc_C30582:
     sta a:APUIO0
@@ -853,80 +902,89 @@ loc_C30198:
     lda #$00
     sta a:APUIO1
     sta a:APUIO0
-    jmp sub_C3018D
+    jmp Sound_Exit
 
-sub_C3059F:
+; Sends soundCommand and its three operands to the driver and waits for the echo.
+; STOP_ALL and STOP_MUSIC first save the current song as the previous one and
+; mark no song playing. Returns through Sound_Exit.
+Sound_SendCommand:
     sep #$20
     .a8
     xba
-    lda z:$03
+    lda z:<(soundOperands+2)
     sta a:APUIO3
-    lda z:$02
+    lda z:<(soundOperands+1)
     sta a:APUIO2
-    lda z:$01
+    lda z:<soundOperands
     sta a:APUIO1
     xba
 @loc_C305B2:
     cmp a:APUIO0
     beq @loc_C305B2
     sta a:APUIO0
-    cmp #$F0
-    bcc @loc_C305D2
-    cmp #$F2
-    bcs @loc_C305D2
+    cmp #SOUND_CMD_STOP_ALL
+    bcc @waitEcho
+    cmp #SOUND_CMD_STOP_SFX
+    bcs @waitEcho
     xba
-    lda z:$05
+    lda z:<soundCurrentSong
     bmi @loc_C305CD
-    sta z:$09
-    ldx z:$06
-    stx z:$0A
+    sta z:<soundPreviousSong
+    ldx z:<soundCurrentEcho
+    stx z:<(soundPreviousSong+1)
 @loc_C305CD:
     lda #$FF
-    sta z:$05
+    sta z:<soundCurrentSong
     xba
-@loc_C305D2:
+@waitEcho:
     cmp a:APUIO0
-    bne @loc_C305D2
+    bne @waitEcho
     lda #$00
     sta a:APUIO0
-    jmp sub_C3018D
+    jmp Sound_Exit
 
+; Unreferenced: computes an offset from $1E15 and $1EFA. No caller in the ROM.
 sub_C305DF:
     php
     rep #$20
     .a16
     pha
-    lda z:$15
+    lda z:<(soundSrcPtr+1)
     and #$FF80
     sec
     sbc z:$FA
     clc
-    adc z:$15
-    sta z:$15
+    adc z:<(soundSrcPtr+1)
+    sta z:<(soundSrcPtr+1)
     pla
     plp
     rts
 
-sub_C305F3:
+; Command $70-$7F: replaces the command and operand 2 with the pair stored in
+; Sound_CommandMacros for that id and dispatches it again.
+Sound_ExpandMacro:
     rep #$20
     .a16
     and #$000F
     asl a
     asl a
     tax
-    lda f:data_C306CA,x
-    sta z:$02
+    lda f:Sound_CommandMacros+2,x
+    sta z:<(soundOperands+1)
     lda f:Sound_CommandMacros,x
-    sta z:$00
-    jmp loc_C30175
+    sta z:<soundCommand
+    jmp Sound_Dispatch
 
-sub_C3060A:
+; Sends the echo preset selected by soundOperands+1 (low nibble) from Sound_EchoPresets:
+; delay, feedback, volume and FIR set. Changes the echo buffer start, and the
+; sample slots that now overlap the buffer, when the delay differs from soundEchoDelay.
+Sound_SendEchoPreset:
     php
     sep #$20
     .a8
     lda #$00
     pha
-    lda z:$02
+    lda z:<(soundOperands+1)
     and #$0F
     asl a
     asl a
@@ -934,10 +992,10 @@ sub_C3060A:
     plx
     lda f:Sound_EchoPresets,x
     sta a:APUIO2
-    cmp z:$F0
+    cmp z:<soundEchoDelay
     beq @loc_C30651
-    sta z:$F0
-    lda z:$F0
+    sta z:<soundEchoDelay
+    lda z:<soundEchoDelay
     bne @loc_C3062A
     inc a
 @loc_C3062A:
@@ -947,14 +1005,14 @@ sub_C3060A:
     eor #$FF
     inc a
     clc
-    adc #$FA
-    sta z:$F2
+    adc #SOUND_ECHO_BUFFER_END_HI
+    sta z:<(soundEchoBufferStart+1)
     txy
     .i16
     ldx #$0000
 @loc_C30639:
-    lda z:$4B,x
-    cmp z:$F2
+    lda z:<(soundSlotStart+3),x
+    cmp z:<(soundEchoBufferStart+1)
     bcs @loc_C30648
     inx
     inx
@@ -962,14 +1020,14 @@ sub_C3060A:
     bne @loc_C30639
     bra @loc_C30650
 @loc_C30648:
-    stz z:$28,x
+    stz z:<soundSlotInstrument,x
     inx
     cpx #$0020
     bne @loc_C30648
 @loc_C30650:
     tyx
 @loc_C30651:
-    lda f:data_C30709,x
+    lda f:Sound_EchoPresets+1,x
     sta a:APUIO3
     xba
     sta a:APUIO0
@@ -978,9 +1036,9 @@ sub_C3060A:
     bne @loc_C3065C
     inc a
     xba
-    lda f:data_C3070A,x
+    lda f:Sound_EchoPresets+2,x
     sta a:APUIO2
-    lda f:data_C3070B,x
+    lda f:Sound_EchoPresets+3,x
     sta a:APUIO3
     xba
     sta a:APUIO0
@@ -992,12 +1050,14 @@ sub_C3060A:
     plp
     rts
 
-sub_C3067E:
+; Uploads Sound_SfxSequenceBlock again to SOUND_ARAM_SFX_TABLE (a long song
+; overwrote it).
+Sound_ReuploadSfxSequences:
     php
     sep #$20
     .a8
     .i16
-    ldx #$2C00
+    ldx #SOUND_ARAM_SFX_TABLE
     stx a:APUIO2
     xba
     sta a:APUIO0
@@ -1008,13 +1068,13 @@ sub_C3067E:
     xba
     ldx #$0000
     lda f:Sound_SfxSequenceBlock
-    sta z:$10
-    lda f:data_C32138
-    sta z:$11
+    sta z:<soundBlockEnd
+    lda f:Sound_SfxSequenceBlock+1
+    sta z:<(soundBlockEnd+1)
 @loc_C306A1:
-    lda f:data_C32139,x
+    lda f:Sound_SfxSequenceBlock+2,x
     sta a:APUIO2
-    lda f:data_C3213A,x
+    lda f:Sound_SfxSequenceBlock+3,x
     sta a:APUIO3
     inx
     inx
@@ -1028,7 +1088,7 @@ sub_C3067E:
     inc a
 @loc_C306BE:
     xba
-    cpx z:$10
+    cpx z:<soundBlockEnd
     bne @loc_C306A1
     lda #$00
     xba

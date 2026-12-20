@@ -1324,14 +1324,14 @@ sub_C230C2:
     .a8
     xba
     lda #$01
-    sta f:$001E00
+    sta f:soundCommand
     xba
-    sta f:$001E01
+    sta f:soundOperands
     lda #$04
-    sta f:$001E02
+    sta f:soundOperands+1
     lda #$0F
-    sta f:$001E03
-    jsl sub_C30004
+    sta f:soundOperands+2
+    jsl Sound_Command
     rep #$20
     .a16
     rts
@@ -1341,21 +1341,21 @@ sub_C230E3:
     .a8
     xba
     lda #$02
-    sta f:$001E00
+    sta f:soundCommand
     xba
-    sta f:$001E01
+    sta f:soundOperands
     rep #$20
     .a16
     txa
-    sta f:$001E02
-    jsl sub_C30004
+    sta f:soundOperands+1
+    jsl Sound_Command
     rts
 
 sub_C230FD:
     sep #$20
     .a8
-    sta f:$001E00
-    jsl sub_C30004
+    sta f:soundCommand
+    jsl Sound_Command
     rep #$20
     .a16
     rts
@@ -1363,10 +1363,10 @@ sub_C230FD:
 sub_C2310A:
     sep #$20
     .a8
-    sta f:$001E01
+    sta f:soundOperands
     lda #$80
-    sta f:$001E00
-    jsl sub_C30004
+    sta f:soundCommand
+    jsl Sound_Command
     rep #$20
     .a16
     rts
@@ -1958,7 +1958,7 @@ sub_C23512:
     sta a:$0094,x
     stz a:$0080,x
     stz a:$0014,x
-    stz a:$0048,x
+    stz a:textBusy,x
     stz a:$004A,x
     lda #$0001
     sta a:$0082,x
@@ -1998,7 +1998,7 @@ sub_C23561:
 
 sub_C23594:
     ldx z:$87
-    lda a:$0048,x
+    lda a:textBusy,x
     beq @loc_C2359E
     jsr sub_C236B3
 @loc_C2359E:
@@ -2135,7 +2135,7 @@ sub_C2362D:
     bne @loc_C236B1
     lda a:$0082,x
     beq @loc_C236A5
-    lda a:$007C,x
+    lda a:oamIndex,x
     bit #$0001
     bne @loc_C236A5
     lda a:$00AD,x
@@ -2197,7 +2197,7 @@ sub_C236BC:
 sub_C236FF:
     lda a:$0029,x
     clc
-    adc a:$003A,x
+    adc a:eventOtherActor,x
     sta a:$0029,x
     lda a:$002B,x
     adc a:$003C,x
@@ -2209,7 +2209,7 @@ sub_C236FF:
 @loc_C2371C:
     lda a:$0029,x
     sec
-    sbc a:$003A,x
+    sbc a:eventOtherActor,x
     sta a:$0029,x
     lda a:$002B,x
     sbc a:$003C,x
@@ -2267,16 +2267,16 @@ sub_C2377A:
     lda [$30],y
     sta z:$30
     stz a:$0090,x
-    stz a:$003A,x
+    stz a:eventOtherActor,x
     stz a:$003C,x
     stz a:$003E,x
     stz a:$0040,x
     stz a:$00C4,x
     stz a:$00C6,x
     stz a:$0014,x
-    stz a:$0048,x
+    stz a:textBusy,x
     stz a:$004A,x
-    stz a:$007C,x
+    stz a:oamIndex,x
     .i16
     ldy #$0000
 @loc_C237B6:

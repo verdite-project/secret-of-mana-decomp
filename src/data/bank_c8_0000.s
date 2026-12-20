@@ -6,40 +6,40 @@
 
 .segment "BANK_C8"
 
-.export data_C80000, data_C80001, data_C80002, data_C80003, data_C80100, data_C80102, data_C80104
-.export data_C80105, data_C80107, data_C80340, data_C80400, data_C80401, data_C80441, data_C80600
-.export data_C80602, data_C80800, data_C80802, data_C80803, data_C8087B, data_C81000, data_C81E6A
-.export data_C82E00, data_C82E01, data_C82E02, data_C82E03, data_C83000, data_C83001, data_C83002
-.export data_C84000, data_C85000, data_C85002, data_C87000, data_C87002
+.export Map_ScrollPresets, data_C80001, data_C80002, data_C80003, Map_DisplaySettings, data_C80102
+.export data_C80104, data_C80105, data_C80107, data_C80340, data_C80400, data_C80401, data_C80441
+.export data_C80600, data_C80602, data_C80800, data_C80802, data_C80803, data_C8087B, data_C81000
+.export data_C81E6A, Map_NpcPaletteSets, data_C82E01, data_C82E02, data_C82E03, Map_Doors
+.export data_C83001, data_C83002, Map_TriggerPointers, Map_FramePointers, data_C85002
+.export Map_ObjectPointers, data_C87002
 
-data_C80000:
-    .incbin "rom/C80000.bin", $0, $1
+Map_ScrollPresets:
+    .incbin "assets/maps/scroll_presets.bin", $0, $1
 
 data_C80001:
-    .incbin "rom/C80000.bin", $1, $1
+    .incbin "assets/maps/scroll_presets.bin", $1, $1
 
 data_C80002:
-    .incbin "rom/C80000.bin", $2, $1
+    .incbin "assets/maps/scroll_presets.bin", $2, $1
 
 data_C80003:
-    .incbin "rom/C80000.bin", $3, $4D
-    .res 176, $FF
+    .incbin "assets/maps/scroll_presets.bin", $3, $7D
+    .res 128, $FF
 
-data_C80100:
-    .incbin "rom/C80100.bin", $0, $2
+Map_DisplaySettings:
+    .incbin "assets/maps/display_settings.bin", $0, $2
 
 data_C80102:
-    .incbin "rom/C80100.bin", $2, $2
+    .incbin "assets/maps/display_settings.bin", $2, $2
 
 data_C80104:
-    .incbin "rom/C80100.bin", $4, $1
+    .incbin "assets/maps/display_settings.bin", $4, $1
 
 data_C80105:
-    .incbin "rom/C80100.bin", $5, $2
+    .incbin "assets/maps/display_settings.bin", $5, $2
 
 data_C80107:
-    .incbin "rom/C80100.bin", $7, $DA
-    .res 351, $FF
+    .incbin "assets/maps/display_settings.bin", $7, $239
 
 data_C80340:
     .incbin "rom/C80340.bin"
@@ -83,45 +83,53 @@ data_C81000:
 data_C81E6A:
     .incbin "rom/C81D98.bin", $D2, $F96
 
-data_C82E00:
-    .incbin "rom/C81D98.bin", $1068, $1
+Map_NpcPaletteSets:
+    .incbin "assets/maps/npc_palette_sets.bin", $0, $1
 
 data_C82E01:
-    .incbin "rom/C81D98.bin", $1069, $1
+    .incbin "assets/maps/npc_palette_sets.bin", $1, $1
 
 data_C82E02:
-    .incbin "rom/C81D98.bin", $106A, $1
+    .incbin "assets/maps/npc_palette_sets.bin", $2, $1
 
 data_C82E03:
-    .incbin "rom/C81D98.bin", $106B, $135
-    .res 200, $FF
+    .incbin "assets/maps/npc_palette_sets.bin", $3, $1FD
 
-data_C83000:
-    .incbin "rom/C83000.bin", $0, $1
+Map_Doors:
+    .incbin "assets/maps/doors.bin", $0, $1
 
 data_C83001:
-    .incbin "rom/C83000.bin", $1, $1
+    .incbin "assets/maps/doors.bin", $1, $1
 
 data_C83002:
-    .incbin "rom/C83000.bin", $2, $FFE
+    .incbin "assets/maps/doors.bin", $2, $FFE
 
-data_C84000:
-    .incbin "rom/C83000.bin", $1000, $D98
-    .res 32, $00
-    .incbin "rom/C84DB8.bin"
-    .res 130, $FF
+Map_TriggerPointers:
+    .incbin "assets/maps/trigger_pointers.bin"
 
-data_C85000:
-    .incbin "rom/C85000.bin", $0, $2
+Map_Triggers:
+    .incbin "assets/maps/triggers_1.bin"
+
+Map_FramePointers:
+    .incbin "assets/maps/frame_pointers.bin", $0, $2
 
 data_C85002:
-    .incbin "rom/C85000.bin", $2, $1FFE
+    .incbin "assets/maps/frame_pointers.bin", $2, $400
 
-data_C87000:
-    .incbin "rom/C85000.bin", $2000, $2
+Map_Frames:
+    .incbin "assets/maps/frames_1.bin"
+
+Map_ObjectPointers:
+    .incbin "assets/maps/object_pointers.bin", $0, $2
 
 data_C87002:
-    .incbin "rom/C85000.bin", $2002, $1FBC
-    .res 66, $FF
-    .incbin "rom/C89000.bin"
-    .res 72, $FF
+    .incbin "assets/maps/object_pointers.bin", $2, $406
+
+Map_Frames_Added:
+    .incbin "assets/maps/frames_2.bin"
+
+Map_Triggers_Added:
+    .incbin "assets/maps/triggers_2.bin"
+
+Map_Objects:
+    .incbin "assets/maps/objects.bin"

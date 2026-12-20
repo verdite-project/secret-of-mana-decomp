@@ -31,7 +31,7 @@ sub_C0C524:
     asl a
     asl a
     tax
-    lda f:data_C82E00,x
+    lda f:Map_NpcPaletteSets,x
     ldy #$0082
     jsr sub_C0C568
     lda f:data_C82E01,x
@@ -68,7 +68,7 @@ sub_C0C568:
     tax
 @loc_C0C58B:
     lda f:data_C81000,x
-    sta a:$0700,y
+    sta a:spritePaletteShadow,y
     sta a:$DF00,y
     iny
     iny
@@ -1028,7 +1028,7 @@ sub_C0CB90:
     lda z:$DC
     asl a
     tax
-    lda f:data_C85000,x
+    lda f:Map_FramePointers,x
     sta z:$20
     lda f:data_C85002,x
     sta z:$24
@@ -1135,7 +1135,7 @@ sub_C0CBD1:
     lda [$20],y
 @loc_C0CC2C:
     tax
-    lda f:$7ECF00,x
+    lda f:eventFlags,x
     sta z:$00
     iny
     lda [$20],y
@@ -1187,7 +1187,7 @@ sub_C0CC72:
     and #$03FF
     .i8
     ldx #$CD
-    cmp f:data_CD0000
+    cmp f:MapPieces_TableAndData
     bcc @loc_C0CC91
     inx
     cmp f:data_CD0002

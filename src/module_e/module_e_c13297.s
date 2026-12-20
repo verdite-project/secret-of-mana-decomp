@@ -37,7 +37,7 @@ sub_C13297:
     tax
     sep #$20
     .a8
-    lda f:$7EE180,x
+    lda f:actors+384,x
     cmp #$57
     bcc @loc_C132CF
     cmp #$80
@@ -784,11 +784,11 @@ sub_C1376A:
     pla
     cmp #$00
     beq @loc_C137A9
-    sta a:$1E01
+    sta a:soundOperands
     lda #$02
-    sta a:$1E00
+    sta a:soundCommand
     lda #$00
-    sta a:$1E02
+    sta a:soundOperands+1
     xba
     clc
     adc #$08
@@ -802,14 +802,14 @@ sub_C1376A:
     bne @loc_C13798
     lda #$01
 @loc_C13798:
-    sta a:$1E03
+    sta a:soundOperands+2
     asl a
     asl a
     asl a
     asl a
-    ora a:$1E03
-    sta a:$1E03
-    jsl sub_C30004
+    ora a:soundOperands+2
+    sta a:soundOperands+2
+    jsl Sound_Command
 @loc_C137A9:
     plb
     plp
@@ -1049,12 +1049,12 @@ sub_C138EA:
     xba
     txy
     tax
-    lda f:$7EE045,x
+    lda f:actors+69,x
     and #$00FF
     sta z:$01
-    lda f:$7EE020,x
+    lda f:actors+32,x
     sta a:$0002,y
-    lda f:$7EE022,x
+    lda f:actors+34,x
     sec
     sbc z:$01
     sec

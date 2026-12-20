@@ -842,7 +842,7 @@ sub_C104D3:
     .i16
     and #$0003
     tax
-    lda f:$0000D9,x
+    lda f:controllerCharMask,x
     and #$0007
     tax
     phy

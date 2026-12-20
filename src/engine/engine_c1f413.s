@@ -6,10 +6,13 @@
 
 .segment "BANK_01"
 
-.export sub_C1F413, sub_C1F5CE, sub_C1F62D, sub_C1F69B, sub_C1F702, sub_C1F828, sub_C1F8E5
-.export sub_C1FD37, sub_C1FD4E, sub_C1FDB8, sub_C1FDE4, sub_C1FF3A
+.export TileGfx_LoadList, TileGfx_LoadAnimatedTiles, Map_LoadBgPalettes, Map_InitBg3
+.export Obj_LoadMirroredTiles, World_LoadGraphics, World_LoadPaletteFar, Party_WrapX
+.export Map_SetBgRegistersFar, sub_C1FDB8, World_BuildOam, Screen_RestoreAfterMenu
 
-sub_C1F413:
+; Loads the map's tile graphics list (CC:[CC:E27E + 2 * ($1C & $3F)]), 3 bytes per
+; run, each through TileGfx_LoadRun.
+TileGfx_LoadList:
     sep #$30
     .a8
     .i8
@@ -41,7 +44,7 @@ sub_C1F413:
     iny
     iny
     phy
-    jsr sub_C1F456
+    jsr TileGfx_LoadRun
     rep #$30
     ply
     iny
@@ -49,7 +52,9 @@ sub_C1F413:
     bcc @loc_C1F443
     rts
 
-sub_C1F456:
+; Loads one run of tile graphics: the top 3 bits of the run select a base from
+; CC:E270 and a bit depth.
+TileGfx_LoadRun:
     pha
     sep #$20
     .a8
@@ -118,7 +123,7 @@ sub_C1F456:
     asl a
     asl a
     sta a:DASL7
-    lda f:data_CCE270,x
+    lda f:Map_TileGraphicsLists,x
     clc
     adc z:$04
     sta a:A1TL7
@@ -185,7 +190,7 @@ sub_C1F456:
     asl a
     php
     clc
-    adc f:data_CCE270,x
+    adc f:Map_TileGraphicsLists,x
     stz z:$04
     tay
     plp
@@ -241,7 +246,7 @@ sub_C1F456:
     inc z:$06
     clc
 @loc_C1F586:
-    adc f:data_CCE270,x
+    adc f:Map_TileGraphicsLists,x
     stz z:$04
     tay
     sep #$20
@@ -288,7 +293,8 @@ sub_C1F456:
     bne @loc_C1F59B
     rts
 
-sub_C1F5CE:
+; Loads the map's 8 animated tile pages ($80 bytes each from DC:8000) to VRAM $3600.
+TileGfx_LoadAnimatedTiles:
     sep #$30
     .a8
     .i8
@@ -342,7 +348,9 @@ sub_C1F5CE:
     bcc @loc_C1F5E3
     rts
 
-sub_C1F62D:
+; Loads the map's 7 BG palettes (15 colours each, CC:8000 + ($1B & $7F) * 210) into
+; bgPaletteShadow from $0622.
+Map_LoadBgPalettes:
     sep #$30
     .a8
     .i8
@@ -356,7 +364,7 @@ sub_C1F62D:
     lda #$0000
     tax
 @loc_C1F641:
-    sta a:$0600,x
+    sta a:bgPaletteShadow,x
     inx
     inx
     cpx #$20
@@ -368,8 +376,8 @@ sub_C1F62D:
     sta z:$00
     ldx a:RDMPYL
 @loc_C1F657:
-    lda f:Pal_Maps,x
-    sta a:$0600,y
+    lda f:data_CC8000,x
+    sta a:bgPaletteShadow,y
     inx
     inx
     iny
@@ -388,18 +396,18 @@ sub_C1F62D:
     ldx #$001E
 @loc_C1F67A:
     lda f:data_C675B0,x
-    sta a:$0600,x
+    sta a:bgPaletteShadow,x
     dex
     dex
     bne @loc_C1F67A
     rts
 @loc_C1F686:
-    lda a:$010E
+    lda a:lastDoor
     beq @loc_C1F69A
     ldx #$0002
 @loc_C1F68E:
     lda f:data_D27E00,x
-    sta a:$0604,x
+    sta a:bgPaletteShadow+4,x
     dex
     dex
     bpl @loc_C1F68E
@@ -407,7 +415,9 @@ sub_C1F62D:
 @loc_C1F69A:
     rts
 
-sub_C1F69B:
+; Sets up BG3: clears its tilemap at VRAM $5800, loads its tiles (Bg3_LoadTiles),
+; and the extra tiles from C6:6C00 when $E8 bit 0 is set.
+Map_InitBg3:
     sep #$30
     .a8
     .i8
@@ -429,7 +439,7 @@ sub_C1F69B:
     sta a:VMADDL
     ldx #$80
     stx a:MDMAEN
-    jsr sub_C1F767
+    jsr Bg3_LoadTiles
     sep #$20
     .a8
     lda z:$E8
@@ -456,7 +466,8 @@ sub_C1F69B:
     stx a:MDMAEN
     rts
 
-sub_C1F702:
+; Loads object tiles from D1:F5B0 to VRAM $6000, adding mirrored copies.
+Obj_LoadMirroredTiles:
     sep #$30
     .a8
     .i8
@@ -515,7 +526,8 @@ sub_C1F702:
     bcc @loc_C1F715
     rts
 
-sub_C1F767:
+; Loads the BG3 tiles (D2:7F00 to VRAM $4000, D2:7E70 to 7F:FF10).
+Bg3_LoadTiles:
     sep #$10
     .i8
     rep #$20
@@ -561,29 +573,30 @@ sub_C1F767:
     cpy #$10
     bcc @loc_C1F7B5
     phx
-    jsr sub_C1F7CF
+    jsr Bg3_ExpandShiftedTiles
     plx
     dec z:$02
     bne @loc_C1F7B1
     plb
     rts
 
-sub_C1F7CF:
+; Expands BG3 tiles into shifted copies.
+Bg3_ExpandShiftedTiles:
     sep #$20
     .a8
     .i8
     ldx #$10
     ldy #$00
-    jsr sub_C1F804
+    jsr Gfx_RotateBytesLeft
     ldx #$10
     ldy #$20
-    jsr sub_C1F817
-    jsr sub_C1F817
-    jsr sub_C1F817
-    jsr sub_C1F817
-    jsr sub_C1F817
-    jsr sub_C1F817
-    jsr sub_C1F817
+    jsr Gfx_ShiftBytesRightSigned
+    jsr Gfx_ShiftBytesRightSigned
+    jsr Gfx_ShiftBytesRightSigned
+    jsr Gfx_ShiftBytesRightSigned
+    jsr Gfx_ShiftBytesRightSigned
+    jsr Gfx_ShiftBytesRightSigned
+    jsr Gfx_ShiftBytesRightSigned
     lda #$00
     sta f:A1TL7
     lda #$90
@@ -592,7 +605,8 @@ sub_C1F7CF:
     sta f:MDMAEN
     rts
 
-sub_C1F804:
+; Rotates a run of bytes left by one bit.
+Gfx_RotateBytesLeft:
     lda a:$FF00,x
     sta z:$00
     lsr z:$00
@@ -603,10 +617,11 @@ sub_C1F804:
     tya
     .a8
     and #$0F
-    bne sub_C1F804
+    bne Gfx_RotateBytesLeft
     rts
 
-sub_C1F817:
+; Shifts a run of bytes right by one bit, keeping the sign.
+Gfx_ShiftBytesRightSigned:
     lda a:$FF00,x
     .a8
     cmp #$80
@@ -616,19 +631,21 @@ sub_C1F817:
     iny
     tya
     and #$0F
-    bne sub_C1F817
+    bne Gfx_ShiftBytesRightSigned
     rts
 
-sub_C1F828:
-    jsr sub_C1F83C
-    jsr sub_C1F8A7
-    jsr sub_C1F8E9
+; Loads the world-map graphics: mode 7 tiles, sprites, palette.
+World_LoadGraphics:
+    jsr World_ExpandMode7Tiles
+    jsr World_LoadSpriteTiles
+    jsr World_LoadPalette
     jsl sub_C2B75E
-    jsr sub_C1F944
-    jsr sub_C1F96A
+    jsr Palette_Upload
+    jsr World_LoadTiles
     rtl
 
-sub_C1F83C:
+; Expands the 4-bit world-map tiles to mode 7 (8-bit) format.
+World_ExpandMode7Tiles:
     sep #$30
     .a8
     .i8
@@ -641,15 +658,15 @@ sub_C1F83C:
     asl a
     asl a
     asl a
-    sta a:$0600,y
+    sta a:bgPaletteShadow,y
     iny
     pla
     and #$F0
-    sta a:$0600,y
+    sta a:bgPaletteShadow,y
     inx
     iny
     bne @loc_C1F841
-    lda a:$0600
+    lda a:bgPaletteShadow
     sta z:$04
     lda #$00
     tay
@@ -680,7 +697,7 @@ sub_C1F83C:
     bne @loc_C1F899
     inc z:$03
     ldx z:$03
-    lda a:$0600,x
+    lda a:bgPaletteShadow,x
     sta z:$04
     ldx #$20
 @loc_C1F899:
@@ -690,9 +707,10 @@ sub_C1F83C:
     lda z:$01
     cmp #$20
     bcc @loc_C1F877
-    jmp sub_C1FA10
+    jmp World_ReadBackVram
 
-sub_C1F8A7:
+; Loads the world-map sprite tiles (DMA set-up from World_SpriteDmaParams).
+World_LoadSpriteTiles:
     sep #$30
     .a8
     .i8
@@ -703,7 +721,7 @@ sub_C1F8A7:
     lda z:$E3
     and #$0F
     bne @loc_C1F8BB
-    jmp sub_C1FB01
+    jmp World_LoadPartySpriteTiles
 @loc_C1F8BB:
     lda #$80
     sta a:VMAIN
@@ -713,7 +731,7 @@ sub_C1F8A7:
     sta a:VMADDH
     ldx #$00
 @loc_C1F8CC:
-    lda f:data_C1F8DE,x
+    lda f:World_SpriteDmaParams,x
     sta a:DMAP7,x
     inx
     cpx #$07
@@ -722,14 +740,17 @@ sub_C1F8A7:
     sta a:MDMAEN
     rts
 
-data_C1F8DE:
+World_SpriteDmaParams:
+    ; DMA parameters: mode, B bus register, source, size
     .byte $01, $18, $00, $30, $C6, $00, $10
 
-sub_C1F8E5:
-    jsr sub_C1F8E9
+; Far entry of World_LoadPalette.
+World_LoadPaletteFar:
+    jsr World_LoadPalette
     rtl
 
-sub_C1F8E9:
+; Loads the world-map palettes into the palette shadows and uploads them.
+World_LoadPalette:
     sep #$20
     .a8
     phb
@@ -747,11 +768,11 @@ sub_C1F8E9:
     ldx #$4840
 @loc_C1F901:
     ldy #$0002
-    stz a:$0600
+    stz a:bgPaletteShadow
     stz a:$DE00
 @loc_C1F90A:
     lda f:Gfx_WorldMode7Tiles,x
-    sta a:$0600,y
+    sta a:bgPaletteShadow,y
     and #$FFE0
     sta a:$DE00,y
     iny
@@ -779,11 +800,12 @@ sub_C1F8E9:
     lda z:$E3
     and #$0F
     bne @loc_C1F943
-    jsr sub_C1FCF7
+    jsr World_LoadPartyPalettes
 @loc_C1F943:
     rts
 
-sub_C1F944:
+; Uploads bgPaletteShadow and spritePaletteShadow (512 bytes) to CGRAM with DMA.
+Palette_Upload:
     sep #$10
     .i8
     rep #$20
@@ -802,7 +824,8 @@ sub_C1F944:
     stx a:MDMAEN
     rts
 
-sub_C1F96A:
+; Loads the world-map tiles and fills the VRAM areas in World_VramFills.
+World_LoadTiles:
     rep #$20
     .a16
     sep #$10
@@ -826,11 +849,11 @@ sub_C1F96A:
     sta a:DMAP7
     ldx #$00
 @loc_C1F99F:
-    lda f:data_C1F9F2,x
+    lda f:World_VramFills,x
     sta z:$00
-    lda f:data_C1F9F3,x
+    lda f:World_VramFills+1,x
     sta a:VMADDL
-    lda f:data_C1F9F5,x
+    lda f:World_VramFills+3,x
     sta a:DASL7
     sty a:MDMAEN
     txa
@@ -853,10 +876,11 @@ sub_C1F96A:
     lda #$1801
     ldx #$2000
     ldy #$1000
-    jsr sub_C1F9E1
+    jsr Dma_StartChannel7
     rts
 
-sub_C1F9E1:
+; Starts the DMA set up on channel 7.
+Dma_StartChannel7:
     sta a:DMAP7
     stx a:A1TL7
     sty a:DASL7
@@ -866,16 +890,23 @@ sub_C1F9E1:
     sta a:MDMAEN
     rts
 
-data_C1F9F2:
-    .incbin "rom/C1F9F2.bin", $0, $1
+World_VramFills:
+    ; 6 entries: fill value, VRAM address, size
+    .byte $0C
 
 data_C1F9F3:
-    .incbin "rom/C1F9F2.bin", $1, $2
+    .byte $00, $58
 
 data_C1F9F5:
-    .incbin "rom/C1F9F2.bin", $3, $1B
+    .byte $C0, $01, $08, $E0, $58
+    .byte $00, $01, $04, $60, $59
+    .byte $80, $01, $0C, $00, $5C
+    .byte $C0, $01, $08, $E0, $5C
+    .byte $00, $01, $04, $60, $5D
+    .byte $80, $01
 
-sub_C1FA10:
+; Reads VRAM back into WRAM for the world map.
+World_ReadBackVram:
     sep #$30
     .a8
     .i8
@@ -966,8 +997,8 @@ sub_C1FAAF:
     .i16
     ldx #$003E
 @loc_C1FAC6:
-    lda f:$7EEBC0,x
-    sta f:$7EEFC0,x
+    lda f:actors+3008,x
+    sta f:actors+4032,x
     dex
     dex
     bpl @loc_C1FAC6
@@ -977,8 +1008,8 @@ sub_C1FAAF:
     rep #$30
     ldx #$003E
 @loc_C1FAD8:
-    lda f:$7EEFC0,x
-    sta f:$7EEBC0,x
+    lda f:actors+4032,x
+    sta f:actors+3008,x
     dex
     dex
     bpl @loc_C1FAD8
@@ -987,29 +1018,31 @@ sub_C1FAAF:
     rep #$30
     ldx #$003E
 @loc_C1FAEA:
-    lda f:$7EEFC0,x
+    lda f:actors+4032,x
     pha
-    lda f:$7EEBC0,x
-    sta f:$7EEFC0,x
+    lda f:actors+3008,x
+    sta f:actors+4032,x
     pla
-    sta f:$7EEBC0,x
+    sta f:actors+3008,x
     dex
     dex
     bpl @loc_C1FAEA
     rts
 
-sub_C1FB01:
+; Far entry of World_LoadPartySpriteTilesBody.
+World_LoadPartySpriteTiles:
     sep #$20
     .a8
     phb
     lda #$7E
     pha
     plb
-    jsr sub_C1FB0D
+    jsr World_LoadPartySpriteTilesBody
     plb
     rts
 
-sub_C1FB0D:
+; Loads the sprite tiles of the three characters for the world map.
+World_LoadPartySpriteTilesBody:
     rep #$10
     .i16
     lda z:$F4
@@ -1026,7 +1059,7 @@ sub_C1FB0D:
     pha
     clc
     adc #$86
-    sta a:$E040
+    sta a:.loword(actors+Actor::animStep)
     pla
     clc
     adc #$04
@@ -1037,7 +1070,7 @@ sub_C1FB0D:
     pha
     clc
     adc #$86
-    sta a:$E240
+    sta a:.loword(actors+1*.sizeof(Actor)+Actor::animStep)
     pla
     clc
     adc #$04
@@ -1047,7 +1080,7 @@ sub_C1FB0D:
 @loc_C1FB3F:
     clc
     adc #$86
-    sta a:$E440
+    sta a:.loword(actors+2*.sizeof(Actor)+Actor::animStep)
     rep #$20
     .a16
     lda #$3A00
@@ -1061,18 +1094,21 @@ sub_C1FB0D:
     stz z:$1C
 @loc_C1FB60:
     ldx #$0000
-    jsr sub_C1FB79
+    jsr Actor_LoadAnimFrameTiles
     ldx #$0200
-    jsr sub_C1FB79
+    jsr Actor_LoadAnimFrameTiles
     ldx #$0400
-    jsr sub_C1FB79
+    jsr Actor_LoadAnimFrameTiles
     sep #$20
     .a8
     dec z:$1E
     bne @loc_C1FB60
     rts
 
-sub_C1FB79:
+; Loads the tiles of the actor's next animation frame: frame id from
+; animListPtr[animStep], frame pointer from typeRecord+2 in frameBank.
+; In: X = actor.
+Actor_LoadAnimFrameTiles:
     sep #$20
     .a8
     lda #$0E
@@ -1080,12 +1116,12 @@ sub_C1FB79:
     stz a:$E08E,x
     lda #$D1
     sta z:$02
-    lda a:$E040,x
+    lda a:.loword(actors+Actor::animStep),x
     rep #$20
     .a16
     and #$00FF
     asl a
-    adc a:$E02A,x
+    adc a:.loword(actors+Actor::animListPtr),x
     sta z:$00
     lda [$00]
     pha
@@ -1098,25 +1134,25 @@ sub_C1FB79:
     .a8
     and #$C0
     sta a:$E088,x
-    lda a:$E033,x
+    lda a:.loword(actors+Actor::frameBank),x
     sta z:$02
     sta z:$12
     rep #$20
     .a16
-    lda a:$E072,x
+    lda a:.loword(actors+Actor::typeRecord+2),x
     clc
     adc z:$00
     sta z:$00
     lda [$00]
     stx z:$14
     jsl sub_C0EB02
-    jsr sub_C1FBDC
+    jsr Actor_DmaFrameTiles
     sep #$20
     .a8
     rep #$10
     .i16
     ldx z:$14
-    inc a:$E040,x
+    inc a:.loword(actors+Actor::animStep),x
     lda a:$E08A,x
     clc
     adc #$28
@@ -1127,7 +1163,8 @@ sub_C1FB79:
     sta a:$E08A,x
     rts
 
-sub_C1FBDC:
+; DMAs the frame's tile rows to the actor's VRAM slot.
+Actor_DmaFrameTiles:
     rep #$30
     .a16
     .i16
@@ -1142,7 +1179,7 @@ sub_C1FBDC:
     clc
     adc #$6000
     sta z:$00
-    lda a:$E082,x
+    lda a:.loword(actors+Actor::tileBank),x
     sep #$20
     .a8
     xba
@@ -1172,17 +1209,18 @@ sub_C1FBDC:
     sta a:DMAP5
     sta a:DMAP6
     sta a:DMAP7
-    jsr sub_C1FC49
+    jsr Dma_TileRowsTo8Channels
     inc z:$01
     iny
     iny
     iny
     iny
-    jsr sub_C1FC49
+    jsr Dma_TileRowsTo8Channels
     plb
-    jmp sub_C1FCA3
+    jmp Actor_CopyFramePieces
 
-sub_C1FC49:
+; DMAs tile rows using up to 8 channels at once.
+Dma_TileRowsTo8Channels:
     rep #$30
     .a16
     .i16
@@ -1219,7 +1257,8 @@ sub_C1FC49:
     sta a:MDMAEN
     rts
 
-sub_C1FCA3:
+; Copies the pieces of a frame into place.
+Actor_CopyFramePieces:
     rep #$20
     .a16
     lda #$0008
@@ -1261,21 +1300,23 @@ sub_C1FCA3:
     sta z:$1C
     rts
 
-sub_C1FCF7:
+; Loads the palettes of the three characters for the world map.
+World_LoadPartyPalettes:
     sep #$20
     .a8
     rep #$10
     .i16
     lda #$80
     ldy #$00A2
-    jsr sub_C1FD10
+    jsr Palette_LoadSpriteRow
     lda #$81
     ldy #$00C2
-    jsr sub_C1FD10
+    jsr Palette_LoadSpriteRow
     lda #$82
     ldy #$00E2
 
-sub_C1FD10:
+; Loads one sprite palette row.
+Palette_LoadSpriteRow:
     sep #$20
     .a8
     sta a:WRMPYA
@@ -1289,7 +1330,7 @@ sub_C1FD10:
     ldx a:RDMPYL
 @loc_C1FD25:
     lda f:data_C81000,x
-    sta a:$0700,y
+    sta a:spritePaletteShadow,y
     iny
     iny
     inx
@@ -1300,22 +1341,25 @@ sub_C1FD10:
     .a8
     rts
 
-sub_C1FD37:
+; Wraps the party's X positions around the world map.
+Party_WrapX:
     rep #$20
     .a16
-    lda f:$7EE002
+    lda f:actors+Actor::xPos
     sec
     sbc #$0400
-    sta f:$7EE002
-    sta f:$7EE202
-    sta f:$7EE402
+    sta f:actors+Actor::xPos
+    sta f:actors+1*.sizeof(Actor)+Actor::xPos
+    sta f:actors+2*.sizeof(Actor)+Actor::xPos
     rtl
 
-sub_C1FD4E:
-    jsr sub_C1FD52
+; Far entry of Map_SetBgRegisters.
+Map_SetBgRegistersFar:
+    jsr Map_SetBgRegisters
     rtl
 
-sub_C1FD52:
+; Sets BGMODE, BG1SC-BG3SC (BG3 at $58 or $5C by $E8 bit 0) and BG12NBA for a map.
+Map_SetBgRegisters:
     sep #$30
     .a8
     .i8
@@ -1391,7 +1435,8 @@ sub_C1FDB8:
     sta a:MDMAEN
     rtl
 
-sub_C1FDE4:
+; Builds oamBuffer for the world map.
+World_BuildOam:
     rep #$30
     .a16
     .i16
@@ -1402,12 +1447,12 @@ sub_C1FDE4:
     bne @loc_C1FE3D
     stz z:$10
     stz z:$12
-    stz a:$0A10
-    stz a:$0A12
+    stz a:oamHighBuffer+16
+    stz a:oamHighBuffer+18
     ldx z:$12
 @loc_C1FDFD:
     rep #$20
-    lda f:data_C1FEE2,x
+    lda f:World_ObjectSpriteLists,x
     tax
     lda f:$010000,x
     sta z:$00
@@ -1428,7 +1473,7 @@ sub_C1FDE4:
     cmp #$FF80
     bcc @loc_C1FE2E
 @loc_C1FE2B:
-    jsr sub_C1FE58
+    jsr World_AddObjectSprites
 @loc_C1FE2E:
     ldx z:$12
     inx
@@ -1448,7 +1493,7 @@ sub_C1FDE4:
     tax
 @loc_C1FE4A:
     lda #$E0FF
-    sta a:$0800,y
+    sta a:oamBuffer,y
     iny
     iny
     iny
@@ -1457,7 +1502,8 @@ sub_C1FDE4:
     bne @loc_C1FE4A
     rtl
 
-sub_C1FE58:
+; Adds the sprites of the world-map objects (World_ObjectSpriteLists).
+World_AddObjectSprites:
     inx
     inx
     sta z:$02
@@ -1519,17 +1565,17 @@ sub_C1FE58:
     lda #$01
 @loc_C1FEBC:
     ply
-    ora a:$0A00,y
-    sta a:$0A00,y
+    ora a:oamHighBuffer,y
+    sta a:oamHighBuffer,y
     rep #$20
     .a16
     ply
     pla
 @loc_C1FEC7:
     ora #$1000
-    sta a:$0800,y
+    sta a:oamBuffer,y
     lda f:$010000,x
-    sta a:$0802,y
+    sta a:oamBuffer+2,y
     iny
     iny
     iny
@@ -1542,10 +1588,43 @@ sub_C1FE58:
     bne @loc_C1FE85
     rts
 
-data_C1FEE2:
-    .incbin "rom/C1FEE2.bin"
+World_ObjectSpriteLists:
+    ; 8 pointers to sprite lists
+    .addr .loword(data_C1FEF2)
+    .addr .loword(data_C1FEFA)
+    .addr .loword(data_C1FF04)
+    .addr .loword(data_C1FF0C)
+    .addr .loword(data_C1FF16)
+    .addr .loword(data_C1FF1E)
+    .addr .loword(data_C1FF28)
+    .addr .loword(data_C1FF30)
 
-sub_C1FF3A:
+data_C1FEF2:
+    .word $0000, $3104, $3100, $7104
+
+data_C1FEFA:
+    .word $0080, $3104, $3100, $3101, $7104
+
+data_C1FF04:
+    .word $0100, $3104, $3101, $7104
+
+data_C1FF0C:
+    .word $0180, $3104, $3102, $3101, $7104
+
+data_C1FF16:
+    .word $0200, $3104, $3102, $7104
+
+data_C1FF1E:
+    .word $0280, $3104, $3102, $3103, $7104
+
+data_C1FF28:
+    .word $0300, $3104, $3103, $7104
+
+data_C1FF30:
+    .word $0380, $3104, $3100, $3103, $7104
+
+; Restores the screen after a menu.
+Screen_RestoreAfterMenu:
     sep #$20
     .a8
     phb
@@ -1557,7 +1636,7 @@ sub_C1FF3A:
     sta a:INIDISP
     lda z:$1F
     pha
-    jsr sub_C1FF6B
+    jsr Screen_ReloadState
     rep #$20
     .a16
     lda #$0F00
@@ -1575,7 +1654,8 @@ sub_C1FF3A:
     plb
     rts
 
-sub_C1FF6B:
+; Reloads the screen state (graphics and registers).
+Screen_ReloadState:
     stz a:HDMAEN
     stz z:$2C
     lda z:$20
@@ -1619,10 +1699,10 @@ sub_C1FF6B:
     sta a:VTIMEL
     stz a:VTIMEH
     stz z:$E8
-    jsr sub_C1FD52
+    jsr Map_SetBgRegisters
     jsl sub_C0C45E
     jsl sub_C0C9E6
-    jsl sub_C1E0D7
+    jsl Hud_RebuildFar
     sep #$20
     bit z:$5C
     bpl @loc_C1FFF4
@@ -1632,6 +1712,6 @@ sub_C1FF6B:
 @loc_C1FFF4:
     rep #$20
     lda z:$27
-    sta a:$0600
-    sta f:$7EDE00
+    sta a:bgPaletteShadow
+    sta f:bgPaletteCopy
     rts

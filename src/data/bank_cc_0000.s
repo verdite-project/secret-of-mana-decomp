@@ -6,6 +6,5 @@
 
 .segment "BANK_CC"
 
-    .incbin "rom/CC0000.bin"
-    .res 33, $00
-    .incbin "rom/CC08BB.bin"
+Tilesets_Data_CC:
+    .incbin "assets/maps/tilesets_CC.bin"

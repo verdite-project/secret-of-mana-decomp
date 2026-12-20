@@ -50,10 +50,13 @@ and the bar.
   existing name looks wrong, do not rename it: say so in your report with the evidence.
 - New RAM names go in your module's `ram.txt` with size and scope. Shared variables used
   by many modules still go there; the coordinator consolidates into `db/global/`.
-- When the direct page or an index register points at a record (object/actor record at
-  `7E:E000 + $200*n`, sound state at `$1E00`, a task block), define or extend the struct in
-  your module's `structs.txt` and bind it with a context entry, rather than naming raw
-  direct-page offsets.
+- When the direct page or an index register points at a record (sound state at `$1E00`, a
+  task block), define or extend a struct in your module's `structs.txt` and bind it with a
+  context entry, rather than naming raw direct-page offsets.
+- The actor/object record (`7E:E000 + $200*n`) is shared: it is `struct Actor` in
+  `db/global/structs.txt`, with `actors` in `db/global/ram.txt`. Any naming agent may
+  append fields there, in offset order, re-reading the file right before each edit. Never
+  rename or remove a field someone else added; report the disagreement instead.
 - Bit masks, state numbers, command ids and the like become constants in `consts.txt` when
   the code shows what they select.
 
