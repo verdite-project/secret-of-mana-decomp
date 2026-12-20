@@ -149,3 +149,20 @@ ptrarg C0:25F7 $A194 bank=C7
 # C7:5F39 `clc / adc #$5FA7 / tax`, X survives the call to ActionGrid_PlaceCharacterSprite and the
 # return, then indexes Menu_PutSprite8x8 C7:6D44/6D4D (lda f:$C70000,x; runtime reads C7:5FA7-5FB6).
 ptrimm C7:5F39 bank=C7
+# Fx_LoadEffectFar (C1:2E90 -> Fx_LoadEffect C1:37E7): X = entry address in the effect table at
+# DC:F800 (read as data_DCF800 + X - $F800, C1:3809-3810); entries after the code at DC:F927 move.
+ptrarg C1:2E90 X bank=DC
+# Setup_RunScript (C2:21B7): A = script address, bank C1 (`lda #$00C1 / sta setupScriptPtr+2`).
+ptrarg C2:21B7 A bank=C1
+# Object handlers passed in X to SetupObj_Allocate (immarg C2:0D53 above) from code the tracer only
+# reached heuristically (tier 3, C2:7511-75AA), so its immarg rule did not record them.
+ptrimm C2:7517 bank=C2
+ptrimm C2:7533 bank=C2
+ptrimm C2:754F bank=C2
+ptrimm C2:756B bank=C2
+ptrimm C2:7587 bank=C2
+ptrimm C2:75AA bank=C2
+# Palette-layer handlers stored into the effect record at +$1C / +$1E (C1:2C7B / C1:2C81):
+# Fx_StepPaletteLayer (C1:3711) and Fx_EndPaletteLayer (C1:345A), called through these fields.
+ptrimm C1:2C78 bank=C1
+ptrimm C1:2C7E bank=C1

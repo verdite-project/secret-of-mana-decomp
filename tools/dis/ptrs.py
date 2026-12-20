@@ -272,92 +272,98 @@ class Finder:
             reg, bank = decl[ins.tgt]
             cellarg = int(reg[1:], 16) if reg.startswith("$") else None
             ldop = {"X": 0xA2, "Y": 0xA0, "A": 0xA9}.get(reg)
-            q = off
-            src = None
-            aimm = None
-            for _ in range(12):
-                q = self.prev(q)
-                if q is None:
-                    break
-                pi = p.insn[q]
-                mn = OPS[pi.op][0]
-                if cellarg is not None:
-                    # `ld? #imm / st? cell`, the last store to the cell before the call
-                    if src is None and ST_REG.get(pi.op) and self._cell(pi, q) == cellarg:
-                        ld = p.prev_insn(q)
-                        if ld is None or LD_IMM.get(ld.op) != ST_REG[pi.op] or ld.ln != 3:
-                            break
-                        src = ld
-                        if not bank.startswith("A."):
-                            break
-                        q = ld.off
-                    elif mn in STOP - {"REP", "SEP"}:
-                        break
-                    continue
-                if src is None and pi.op == ldop and pi.ln == 3:
-                    src = pi
-                elif src is None and reg in ("X", "Y") and mn == "TA" + reg:
-                    ldop = 0x69                        # `adc #base / tay`: the immediate is the base
-                elif aimm is None and pi.op in (0xA9, 0x09) and bank.startswith("A."):
-                    aimm = pi
-                elif aimm is None and mn in CHANGES["A"] and mn != "XBA" and bank.startswith("A."):
-                    break
-                if src is not None and (aimm is not None or not bank.startswith("A.")):
-                    break
-                if mn in STOP:
-                    break
-            if src is None:
-                continue
-            if bank.startswith("A."):
-                if aimm is None:
-                    continue
-                v = aimm.val
-                b = (v & 0xFF) if bank == "A.lo" else (v >> 8)
-                if aimm.ln == 2:
-                    if bank == "A.hi":
-                        continue
-                    b = aimm.val
-            elif bank.startswith("$"):
-                # the bank is the immediate last stored to that register (`lda #bb : sta $4374`)
-                cellw = int(bank[1:], 16)
-                b = None
-                q = off
-                for _ in range(40):
+            # the call itself, and (one level) the branches into it: `ldx #a / cmp / beq L` ... `L: jsl`
+            starts = [off] + [site for (site, kind) in p.refs.get(off, ()) if kind in ("branch", "jump")]
+            for start in starts:
+                q = start
+                ldop = {"X": 0xA2, "Y": 0xA0, "A": 0xA9}.get(reg)
+                src = None
+                aimm = None
+                for _ in range(12):
                     q = self.prev(q)
                     if q is None:
                         break
                     pi = p.insn[q]
-                    if pi.op in (0x8D, 0x8E, 0x8C) and pi.val == cellw:
-                        ld = p.prev_insn(q)
-                        want = {0x8D: 0xA9, 0x8E: 0xA2, 0x8C: 0xA0}[pi.op]
-                        if ld is not None and ld.op == want:
-                            b = ld.val & 0xFF
-                            bsite = ld
+                    mn = OPS[pi.op][0]
+                    if cellarg is not None:
+                        # `ld? #imm / st? cell`, the last store to the cell before the call
+                        if src is None and ST_REG.get(pi.op) and self._cell(pi, q) == cellarg:
+                            ld = p.prev_insn(q)
+                            if ld is None or LD_IMM.get(ld.op) != ST_REG[pi.op] or ld.ln != 3:
+                                break
+                            src = ld
+                            if not bank.startswith("A."):
+                                break
+                            q = ld.off
+                        elif mn in STOP - {"REP", "SEP"}:
+                            break
+                        continue
+                    if src is None and pi.op == ldop and pi.ln == 3:
+                        src = pi
+                    elif src is None and reg in ("X", "Y") and mn == "TA" + reg:
+                        ldop = 0x69                        # `adc #base / tay`: the immediate is the base
+                    elif src is None and reg in ("X", "Y", "A") and mn in CHANGES[reg]:
+                        break                              # the register comes from somewhere else
+                    elif aimm is None and pi.op in (0xA9, 0x09) and bank.startswith("A."):
+                        aimm = pi
+                    elif aimm is None and mn in CHANGES["A"] and mn != "XBA" and bank.startswith("A."):
                         break
-                if b is None:
+                    if src is not None and (aimm is not None or not bank.startswith("A.")):
+                        break
+                    if mn in STOP:
+                        break
+                if src is None:
                     continue
-            else:
-                b = int(bank, 16)
-            o = _is_rom_addr(p, (b << 16) | src.val)
-            if o is None:
-                continue
-            E, V = target_expr(p, o)
-            if E is None:
-                continue
-            self.add(src.off, ".loword(%s)" % E, "ptrarg %s of the call at %s" % (reg, fa(canon(off))))
-            if bank.startswith("$") and bsite.ln == 2:
-                bf = _bank_byte_form(E, V, b)
-                if bf is not None:
-                    self.add(bsite.off, bf, "ptrarg bank (DMA source bank register) of the call at %s" % fa(canon(off)))
-            if bank.startswith("A.") and ((V >> 16) & 0xFF) == b:
-                nE = E if E.replace("_", "").isalnum() else "(%s)" % E
-                if aimm.ln == 2:
-                    expr = "^%s" % nE
-                elif bank == "A.lo":
-                    expr = "$%04X | ^%s" % (aimm.val & 0xFF00, nE) if aimm.val & 0xFF00 else "^%s" % nE
+                if bank.startswith("A."):
+                    if aimm is None:
+                        continue
+                    v = aimm.val
+                    b = (v & 0xFF) if bank == "A.lo" else (v >> 8)
+                    if aimm.ln == 2:
+                        if bank == "A.hi":
+                            continue
+                        b = aimm.val
+                elif bank.startswith("$"):
+                    # the bank is the immediate last stored to that register (`lda #bb : sta $4374`)
+                    cellw = int(bank[1:], 16)
+                    b = None
+                    q = off
+                    for _ in range(40):
+                        q = self.prev(q)
+                        if q is None:
+                            break
+                        pi = p.insn[q]
+                        if pi.op in (0x8D, 0x8E, 0x8C) and pi.val == cellw:
+                            ld = p.prev_insn(q)
+                            want = {0x8D: 0xA9, 0x8E: 0xA2, 0x8C: 0xA0}[pi.op]
+                            if ld is not None and ld.op == want:
+                                b = ld.val & 0xFF
+                                bsite = ld
+                            break
+                    if b is None:
+                        continue
                 else:
-                    expr = "(^%s << 8) | $%02X" % (nE, aimm.val & 0xFF)
-                self.add(aimm.off, expr, "ptrarg bank of the call at %s" % fa(canon(off)))
+                    b = int(bank, 16)
+                o = _is_rom_addr(p, (b << 16) | src.val)
+                if o is None:
+                    continue
+                E, V = target_expr(p, o)
+                if E is None:
+                    continue
+                self.add(src.off, ".loword(%s)" % E, "ptrarg %s of the call at %s" % (reg, fa(canon(off))))
+                if bank.startswith("$") and bsite.ln == 2:
+                    bf = _bank_byte_form(E, V, b)
+                    if bf is not None:
+                        self.add(bsite.off, bf, "ptrarg bank (DMA source bank register) of the call at %s" % fa(canon(off)))
+                if bank.startswith("A.") and ((V >> 16) & 0xFF) == b:
+                    nE = E if E.replace("_", "").isalnum() else "(%s)" % E
+                    if aimm.ln == 2:
+                        expr = "^%s" % nE
+                    elif bank == "A.lo":
+                        expr = "$%04X | ^%s" % (aimm.val & 0xFF00, nE) if aimm.val & 0xFF00 else "^%s" % nE
+                    else:
+                        expr = "(^%s << 8) | $%02X" % (nE, aimm.val & 0xFF)
+                    self.add(aimm.off, expr, "ptrarg bank of the call at %s" % fa(canon(off)))
 
     # ---------------------------------------------------------------- MVN / MVP
     def mvn(self):

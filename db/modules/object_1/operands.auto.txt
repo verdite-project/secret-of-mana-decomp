@@ -1,2 +1,3 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+C2:004F .loword(Setup_Scripts)  # ptrarg A of the call at C2:0052
