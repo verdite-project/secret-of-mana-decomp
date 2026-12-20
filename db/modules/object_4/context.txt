@@ -1,0 +1,10 @@
+# object_4 contexts (name-p). Format: docs/database.md.
+# The module's code is object handlers, their state routines and helpers. They run under the
+# far entries of C2:0000 (Setup_UpdateObjects -> SetupObj_UpdateAll -> SetupObj_CallHandler,
+# SetupObj_RunActionHandler, the action-script interpreter C2:377A), which set DB = $7E and
+# D = $0200 (see db/modules/object_1/context.txt); every coverage row of C2:7802-A000 and
+# C2:D3F9-D451 shows d=0200 db=7E. X holds the current record (ldx setupCurObject) and Y a
+# parent or child record in almost every indexed instruction; instructions where X or Y is a
+# character record or a record of another layout carry an operand override (operands.txt).
+C2:7802-C2:A000 D=$0200 DB=$7E X=SetupObject Y=SetupObject scope=setupObj
+C2:D3F9-C2:D451 D=$0200 DB=$7E X=SetupObject Y=SetupObject scope=setupObj
