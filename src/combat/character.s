@@ -241,35 +241,35 @@ Character_Init:
     .a8
     lda #$80
     sta a:.loword(actors+Actor::kindFlags),y
-    lda f:$C00000,x
+    lda f:StartingEquipment::armor + (^Character_StartingEquipment << 16),x
     sta a:.loword(actors+Actor::armor),y
-    lda f:$C00001,x
+    lda f:StartingEquipment::armor + 1 + (^Character_StartingEquipment << 16),x
     sta a:.loword(actors+Actor::armor+1),y
-    lda f:$C00002,x
+    lda f:StartingEquipment::armor + 2 + (^Character_StartingEquipment << 16),x
     sta a:.loword(actors+Actor::armor+2),y
-    lda f:$C00003,x
+    lda f:StartingEquipment::weapon + (^Character_StartingEquipment << 16),x
     sta a:.loword(actors+Actor::attackRecord),y
     sta a:.loword(actors+Actor::weapon),y
     inc z:<statsSlot
-    lda f:$C00000,x
+    lda f:StartingEquipment::armor + (^Character_StartingEquipment << 16),x
     beq @addArmor2
     ldx z:<statsSlot
     jsl Inventory_AddEquippedItemEntry
 @addArmor2:
     ldx z:<ciEquipEntry
-    lda f:$C00001,x
+    lda f:StartingEquipment::armor + 1 + (^Character_StartingEquipment << 16),x
     beq @addArmor3
     ldx z:<statsSlot
     jsl Inventory_AddEquippedItemEntry
 @addArmor3:
     ldx z:<ciEquipEntry
-    lda f:$C00002,x
+    lda f:StartingEquipment::armor + 2 + (^Character_StartingEquipment << 16),x
     beq @addWeapon
     ldx z:<statsSlot
     jsl Inventory_AddEquippedItemEntry
 @addWeapon:
     ldx z:<ciEquipEntry
-    lda f:$C00003,x
+    lda f:StartingEquipment::weapon + (^Character_StartingEquipment << 16),x
     clc
     adc #$80
     ldx z:<statsSlot
@@ -315,5 +315,5 @@ Stats_ClearCombatFields:
     lda #$FF
     sta a:.loword(actors+Actor::weaponHitBy),x
     sta a:.loword(actors+Actor::reaction),x
-    sta a:.loword(actors+508),x
+    sta a:.loword(actors+Actor::castPoseFrames),x
     rts

@@ -226,7 +226,7 @@ WorldMap_DrawRoamingSprite:
     tsb z:controllerNewButtons
 @addPieces:
     sep #$20
-    lda f:$C20000,x
+    lda f:$C00000 | (^WorldMap_RoamerPieceData << 16),x
     inx
     sta z:pieceListLeft
     sta z:roamerPieceCountCopy
@@ -276,7 +276,7 @@ WorldMap_DrawRoamingSprite:
 Oam_AddPieceList:
     sep #$20
     .a8
-    lda f:$C20000,x
+    lda f:$C00000 | (^WorldMap_RoamerPieceData << 16),x
     bpl @positiveY
     clc
     adc z:projScreenY
@@ -288,7 +288,7 @@ Oam_AddPieceList:
     bcs @nextPiece
 @addX:
     xba
-    lda f:$C20001,x
+    lda f:1 + ($C00000 | (^WorldMap_RoamerPieceData << 16)),x
     bpl @positiveX
     clc
     adc z:projScreenX
@@ -302,7 +302,7 @@ Oam_AddPieceList:
     rep #$20
     .a16
     sta a:oamBuffer,y
-    lda f:$C20002,x
+    lda f:2 + ($C00000 | (^WorldMap_RoamerPieceData << 16)),x
     sta a:oamBuffer+2,y
     iny
     iny

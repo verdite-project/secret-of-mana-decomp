@@ -68,7 +68,7 @@ WallFaceOverlay_RightAnims:
     .word $0132, $0131, $0130
 
 ; Scripted-object record 11 (13 words, docs/formats/action-scripts.md): the dragons. Its lists and action
-; scripts follow (action table at C2:F056); left to the action-script codec.
+; scripts follow (Dragon_ActionTable); left to the action-script codec.
 Dragon_Record:
     .incbin "assets/setup/actions_c.bin", $0, $4
     .addr .loword(Dragon_Init)
@@ -315,8 +315,8 @@ Dragon_Action1B:
 Dragon_Action1C:
     .incbin "assets/setup/actions_c.bin", $18F, $1
 
-; Palette rows, 32 bytes each, addressed by the word table D0:BB24 (palette ids; reader C2:26C7 /
-; C2:2720); 114 rows up to C2:FFDC. Graphics content: stays an .incbin.
+; Palette rows, 32 bytes each, addressed by the word table SetupGfx_PaletteAddrs (palette ids; readers
+; Setup_LoadPaletteRow / Setup_CopyPaletteRow); 114 rows, up to Unused_GreyRampColours. Graphics content: stays an .incbin.
 Setup_PaletteRowData:
     .incbin "assets/setup/palettes.bin"
 

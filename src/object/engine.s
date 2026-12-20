@@ -130,33 +130,33 @@ Setup_RunMapObjects:
     lda z:<setupZero
     sep #$20
     .a8
-    lda a:.loword(entityTable+13),y
+    lda a:.loword(entityTable+EntityRecord::typeId),y
     beq @done
     cmp #$57
     bcc @skipEntity
     cmp #$80
     bcs @skipEntity
-    sta z:<(setupTemp+4)
-    lda a:.loword(entityTable+8),y
+    sta z:<entityObjectType
+    lda a:.loword(entityTable+EntityRecord::flagIndex),y
     tax
     lda a:.loword(eventFlags),x
     and #$0F
-    sta z:<setupTemp
-    lda a:.loword(entityTable+9),y
+    sta z:<entityFlagValue
+    lda a:.loword(entityTable+EntityRecord::flagRange),y
     and #$F0
     lsr a
     lsr a
     lsr a
     lsr a
-    sta z:<(setupTemp+2)
-    lda z:<setupTemp
-    cmp z:<(setupTemp+2)
+    sta z:<entityFlagMin
+    lda z:<entityFlagValue
+    cmp z:<entityFlagMin
     bcc @skipEntity
-    lda a:.loword(entityTable+9),y
+    lda a:.loword(entityTable+EntityRecord::flagRange),y
     and #$0F
-    cmp z:<setupTemp
+    cmp z:<entityFlagValue
     bcc @skipEntity
-    lda z:<(setupTemp+4)
+    lda z:<entityObjectType
     rep #$20
     .a16
     sta a:setupObjectType

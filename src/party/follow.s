@@ -15,7 +15,8 @@
 ; or with the leader's layerFlags bit 3). Each follower that is free (no controller, actionKind,
 ; effectState or +$67, unless partyScriptControl and eventGatherPending both have bit 7), active and
 ; with moveTimer 0 gets Party_ComputeFollowSpeed's speed; after 6 blocked frames (controllerMask+1)
-; it steers instead (Actor_SteerAroundObstacle). The gap doubles for the second follower.
+; it steers instead (Actor_SteerAroundObstacle). The gap doubles for the second follower only when the first
+; follower passed those tests this frame (got a speed or steered); otherwise the second keeps the $40 gap.
 Party_FollowLeader:
     sep #$20
     .a8
@@ -132,7 +133,7 @@ Party_FollowLeader:
     lda a:.loword(actors+Actor::controllerMask),y
     ora a:.loword(actors+Actor::actionKind),y
     ora a:.loword(actors+Actor::effectState),y
-    ora a:.loword(actors+103),y
+    ora a:.loword(actors+Actor::aiMoveActive),y
     bne @secondFollower
 @firstSlotCheck:
     lda a:.loword(actors+Actor::slotState),y
@@ -193,7 +194,7 @@ Party_FollowLeader:
     lda a:.loword(actors+Actor::controllerMask),y
     ora a:.loword(actors+Actor::actionKind),y
     ora a:.loword(actors+Actor::effectState),y
-    ora a:.loword(actors+103),y
+    ora a:.loword(actors+Actor::aiMoveActive),y
     bne @done
 @secondSlotCheck:
     lda a:.loword(actors+Actor::slotState),y
@@ -243,9 +244,9 @@ Party_FollowLeader:
 ; character's facing, layerFlags and +$8E to all three and, outside a map change, zeroes their
 ; speeds. A 8-bit.
 Party_GatherToTrigger:
-    stz a:.loword(actors+103)
-    stz a:.loword(actors+615)
-    stz a:.loword(actors+1127)
+    stz a:.loword(actors+Actor::aiMoveActive)
+    stz a:.loword(actors+$200+Actor::aiMoveActive)
+    stz a:.loword(actors+$400+Actor::aiMoveActive)
     lda z:eventTriggerActor+1
     bne @triggerNotSlot0
     bit z:partyScriptControl
@@ -424,7 +425,7 @@ Gather_Slots1And2Done:
 ; d = leader - follower, taken the short way round the layer; no step while 2|d| <= the follow gap;
 ; else speed = |d| - gap / 2 when that is 1-3, otherwise the leader's speed on that axis (at least
 ; 3), with the sign toward the leader. In: followerX/Y, followLeaderX/Y/Speed, followGapX/Y.
-; Out: followSpeed (x byte, y byte, sign-magnitude), carry set. Returns A/X 8-bit.
+; Out: followSpeed (x byte, y byte, sign-magnitude), carry set. X 8-bit; A 8-bit except on the zero y-step exit (A still 16-bit).
 Party_ComputeFollowSpeed:
     sep #$10
     .i8

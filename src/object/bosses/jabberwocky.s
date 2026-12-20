@@ -47,12 +47,12 @@ Jabberwocky_Start:
     lda #$0004
     sta a:SetupObject::shadowSize,x
     lda #$0001
-    sta z:<(bossTemp+2)
+    sta z:<spawnHeadIndex
 @nextHead:
     ldx #.loword(JabberHead_Start)
     ldy #$3821
     jsr SetupObj_Allocate
-    lda z:<(bossTemp+2)
+    lda z:<spawnHeadIndex
     sta a:JabberHead::headIndex,x
     lda #$07FF
     sta a:Actor::screenY,x
@@ -60,14 +60,14 @@ Jabberwocky_Start:
     sta a:Actor::layerFlags,x
     lda z:<setupCurObject
     sta a:JabberHead::body,x
-    lda z:<(bossTemp+2)
+    lda z:<spawnHeadIndex
     asl a
     clc
     adc z:<setupCurObject
     tay
     txa
     sta a:Jabberwocky::head0,y
-    dec z:<(bossTemp+2)
+    dec z:<spawnHeadIndex
     bpl @nextHead
     ldx z:<setupCurObject
     lda #$0018
@@ -151,7 +151,7 @@ Jabberwocky_FaceTarget:
     tax
     lda f:Jabberwocky_FacingAnims,x
     ldx z:<setupCurObject
-    sta z:<bossTemp
+    sta z:<facingEntry
     and #$000F
     clc
     adc #$0018
@@ -160,10 +160,10 @@ Jabberwocky_FaceTarget:
     jsr SetupObj_SetAnimation
     lda a:SetupObject::flags,x
     and #$FF3F
-    sta z:<(bossTemp+2)
-    lda z:<(bossTemp+1)
+    sta z:<flagsWithoutFlips
+    lda z:<(facingEntry+1)
     and #$00C0
-    ora z:<(bossTemp+2)
+    ora z:<flagsWithoutFlips
     sta a:SetupObject::flags,x
 @done:
     rts
@@ -238,7 +238,7 @@ Jabberwocky_Decide:
     sta a:JabberHead::command,y
     lda #$0002
     jsr SetupRng_Range
-    sta z:<bossTemp
+    sta z:<hydraShotChoice
     ldx z:<setupCurObject
     cmp #$0000
     beq @castSpell
@@ -250,8 +250,8 @@ Jabberwocky_Decide:
     jsr Jabberwocky_FireAtTarget
     rts
 @hydraShot:
-    dec z:<bossTemp
-    lda z:<bossTemp
+    dec z:<hydraShotChoice
+    lda z:<hydraShotChoice
     beq @secondShot
     lda #$0000
     bra @fire
@@ -275,16 +275,16 @@ Jabberwocky_Decide:
     rts
 
 ; Loads attack entry A and spawns projectile kind A (SetupObj_SpawnProjectile) at self, no offset
-; (setupScratch+0 / +2 = 0), toward the character in targetSlot.
+; (shotX / shotY = 0), toward the character in targetSlot.
 Jabberwocky_FireAtTarget:
-    sta z:<bossTemp
+    sta z:<fireKind
     ldx z:<setupCurObject
     jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
     ldy a:SetupObject::targetSlot,x
-    stz z:<setupScratch
-    stz z:<(setupScratch+2)
-    lda z:<bossTemp
+    stz z:<shotX
+    stz z:<shotY
+    lda z:<fireKind
     jsr SetupObj_SpawnProjectile
     rts
 
@@ -292,14 +292,14 @@ Jabberwocky_FireAtTarget:
 ; setupPendingCaster = self; with 0 MP it pulls its return address and so returns from its caller.
 Jabberwocky_CastSpell:
     ldx z:<setupCurObject
-    sta z:<bossTemp
+    sta z:<castSpellWord
     sep #$20
     .a8
     lda a:Actor::mp,x
     rep #$20
     .a16
     beq @noMp
-    lda z:<bossTemp
+    lda z:<castSpellWord
     jsr SetupObj_SetSpellTargets
     lda z:<setupCurObject
     sta a:setupPendingCaster
@@ -508,7 +508,7 @@ JabberHead_Wither:
     lda #$1AA4
     clc
     adc a:JabberHead::step,x
-    sta z:<bossTemp
+    sta z:<witherTile
     lda z:<setupCurPieces
     clc
     adc #$0014
@@ -516,20 +516,20 @@ JabberHead_Wither:
     .i16
     ldy #$0006
 @nextPiece:
-    lda z:<bossTemp
+    lda z:<witherTile
     and #$01FF
     cmp #$00AA
     bcc @useStep
     lda #$1AAA
     bra @storeTile
 @useStep:
-    lda z:<bossTemp
+    lda z:<witherTile
 @storeTile:
     sta a:SpritePiece::tile+1,x
-    lda z:<bossTemp
+    lda z:<witherTile
     sec
     sbc #$0002
-    sta z:<bossTemp
+    sta z:<witherTile
     and #$01FF
     cmp #$00A4
     bcc @advance
@@ -706,7 +706,7 @@ JabberHead_StartLunge:
     jsr Math_Angle256
     asl a
     asl a
-    sta z:<(bossTemp+2)
+    sta z:<lungeAngle
     jsr Math_Cos
     pha
     ldx z:<setupCurObject
@@ -720,7 +720,7 @@ JabberHead_StartLunge:
     asl a
     asl a
     sta a:JabberHead::velocityX,x
-    lda z:<(bossTemp+2)
+    lda z:<lungeAngle
     jsr Math_Sin
     ldx z:<setupCurObject
     pha
@@ -825,11 +825,11 @@ JabberHead_Return:
     asl a
     tax
     lda f:JabberHead_RestOffsetX,x
-    sta z:<(bossTemp+2)
+    sta z:<restOffsetX
     lda f:JabberHead_RestOffsetY,x
-    sta z:<bossTemp
+    sta z:<restOffsetY
     ldx z:<setupCurObject
-    lda z:<(bossTemp+2)
+    lda z:<restOffsetX
     sec
     sbc a:JabberHead::offsetX,x
     jsr Math_HalveSigned
@@ -837,7 +837,7 @@ JabberHead_Return:
     jsr Math_HalveSigned
     jsr Math_HalveSigned
     sta a:JabberHead::velocityX,x
-    lda z:<bossTemp
+    lda z:<restOffsetY
     sec
     sbc a:JabberHead::offsetY,x
     jsr Math_HalveSigned
@@ -899,14 +899,14 @@ JabberHead_ApplyVelocity:
     lda a:JabberHead::velocityX,x
     clc
     adc a:JabberHead::offsetX,x
-    sta z:<bossTemp
+    sta z:<newOffset
     bpl @testLimit
     eor #$FFFF
     inc a
 @testLimit:
     cmp #$5000
     bcs @skipAxis
-    lda z:<bossTemp
+    lda z:<newOffset
     sta a:JabberHead::offsetX,x
 @skipAxis:
     inx
@@ -930,10 +930,10 @@ JabberHead_SteerToTarget:
     jsr Math_HalveSigned
     jsr Math_HalveSigned
     jsr Math_HalveSigned
-    sta z:<bossTemp
+    sta z:<velocityStep
     lda a:JabberHead::velocityX,x
     clc
-    adc z:<bossTemp
+    adc z:<velocityStep
     sta a:JabberHead::velocityX,x
     inx
     inx
@@ -1026,7 +1026,7 @@ JabberHead_PickSwayTarget:
     jsr SetupRng_Range
     sec
     sbc #$0040
-    sta z:<bossTemp
+    sta z:<swayAngle
     ldy z:<setupCurObject
     lda a:JabberHead::headIndex,y
     asl a
@@ -1044,20 +1044,20 @@ JabberHead_PickSwayTarget:
     asl a
     asl a
     clc
-    adc z:<bossTemp
+    adc z:<swayAngle
     ldx z:<setupCurObject
-    sta z:<bossTemp
+    sta z:<swayAngle
     jsr Math_Cos
     asl a
     ldx z:<setupCurObject
     sta a:JabberHead::targetX,x
-    lda z:<bossTemp
+    lda z:<swayAngle
     jsr Math_Sin
-    sta z:<bossTemp
+    sta z:<swaySine
     lda #$007F
     jsr SetupRng_Range
     clc
-    adc z:<bossTemp
+    adc z:<swaySine
     ldx z:<setupCurObject
     sta a:JabberHead::targetY,x
     rts
@@ -1163,7 +1163,7 @@ JabberHead_FollowNeck:
     lda a:JabberHead::headIndex,x
     xba
     asl a
-    sta z:<(bossTemp+6)
+    sta z:<headHistoryBase
     lda a:JabberHead::historyIndex,x
     dec a
     bpl @havePrevious
@@ -1172,76 +1172,76 @@ JabberHead_FollowNeck:
 @havePrevious:
     asl a
     asl a
-    sta z:<(bossTemp+8)
+    sta z:<prevEntryOffset
     lda a:JabberHead::offsetX,x
-    sta z:<bossTemp
+    sta z:<jointX
     lda a:JabberHead::offsetY,x
-    sta z:<(bossTemp+2)
-    stz z:<(bossTemp+10)
+    sta z:<jointY
+    stz z:<jointIndex
     bra @testLastJoint
 @nextJoint:
-    lda z:<(bossTemp+10)
+    lda z:<jointIndex
     dec a
     xba
     lsr a
     lsr a
     clc
-    adc z:<(bossTemp+6)
-    adc z:<(bossTemp+8)
+    adc z:<headHistoryBase
+    adc z:<prevEntryOffset
     tay
     lda a:.loword(jabberNeckHistory),y
-    sta z:<bossTemp
+    sta z:<jointX
     lda a:.loword(jabberNeckHistory+2),y
-    sta z:<(bossTemp+2)
+    sta z:<jointY
 @testLastJoint:
-    lda z:<(bossTemp+10)
+    lda z:<jointIndex
     inc a
     cmp #$0004
     bne @average
-    lda z:<bossTemp
+    lda z:<jointX
     jsr Math_HalveSigned
-    sta z:<bossTemp
-    lda z:<(bossTemp+2)
+    sta z:<jointX
+    lda z:<jointY
     jsr Math_HalveSigned
-    sta z:<(bossTemp+2)
+    sta z:<jointY
     bra @storeJoint
 @average:
     xba
     lsr a
     lsr a
     clc
-    adc z:<(bossTemp+6)
-    adc z:<(bossTemp+8)
+    adc z:<headHistoryBase
+    adc z:<prevEntryOffset
     tay
     lda a:.loword(jabberNeckHistory),y
     clc
-    adc z:<bossTemp
+    adc z:<jointX
     jsr Math_HalveSigned
-    sta z:<bossTemp
+    sta z:<jointX
     lda a:.loword(jabberNeckHistory+2),y
     clc
-    adc z:<(bossTemp+2)
+    adc z:<jointY
     jsr Math_HalveSigned
-    sta z:<(bossTemp+2)
+    sta z:<jointY
 @storeJoint:
-    lda z:<(bossTemp+10)
+    lda z:<jointIndex
     xba
     lsr a
     lsr a
-    sta z:<(bossTemp+4)
+    sta z:<jointOffset
     lda a:JabberHead::historyIndex,x
     asl a
     asl a
     clc
-    adc z:<(bossTemp+4)
-    adc z:<(bossTemp+6)
+    adc z:<jointOffset
+    adc z:<headHistoryBase
     tay
-    lda z:<bossTemp
+    lda z:<jointX
     sta a:.loword(jabberNeckHistory),y
-    lda z:<(bossTemp+2)
+    lda z:<jointY
     sta a:.loword(jabberNeckHistory+2),y
-    inc z:<(bossTemp+10)
-    lda z:<(bossTemp+10)
+    inc z:<jointIndex
+    lda z:<jointIndex
     cmp #$0004
     bne @nextJoint
     rts
@@ -1254,7 +1254,7 @@ JabberHead_BuildPieces:
     lda a:JabberHead::headIndex,y
     xba
     asl a
-    sta z:<(bossTemp+6)
+    sta z:<headHistoryBase
     ldx z:<setupCurPieces
     .a16
     lda #$0006
@@ -1269,20 +1269,20 @@ JabberHead_BuildPieces:
     inx
     inx
     lda #$0003
-    sta z:<(bossTemp+8)
+    sta z:<neckJoint
 @nextNeckPiece:
     ldy z:<setupCurObject
     lda a:JabberHead::historyIndex,y
     asl a
     asl a
-    sta z:<(bossTemp+4)
-    lda z:<(bossTemp+8)
+    sta z:<entryOffset
+    lda z:<neckJoint
     xba
     lsr a
     lsr a
     clc
-    adc z:<(bossTemp+4)
-    adc z:<(bossTemp+6)
+    adc z:<entryOffset
+    adc z:<headHistoryBase
     tay
     sep #$20
     .a8
@@ -1302,7 +1302,7 @@ JabberHead_BuildPieces:
     inx
     inx
     inx
-    dec z:<(bossTemp+8)
+    dec z:<neckJoint
     bpl @nextNeckPiece
     ldy z:<setupCurObject
     sep #$20

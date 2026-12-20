@@ -18,10 +18,10 @@ ScriptedObj_SetThinkDelay:
     lda a:Actor::agility,x
     .a16
     and #$00FF
-    sta z:<setupScratch
+    sta z:<selfAgility
     lda #$0064
     sec
-    sbc z:<setupScratch
+    sbc z:<selfAgility
     lsr a
     sta a:BossObject::thinkDelay,x
     rts
@@ -32,11 +32,11 @@ ScriptedObj_SetThinkDelay:
 SetupObj_SpawnShadow:
     sta a:SetupObject::shadowSize,x
     sta a:SetupObject::sizeIndex,x
-    sta z:<setupScratch
+    sta z:<newShadowSize
     lda a:SetupObject::mapX,x
-    sta z:<(setupScratch+2)
+    sta z:<shadowX
     lda a:SetupObject::mapY,x
-    sta z:<(setupScratch+4)
+    sta z:<shadowY
     lda a:SetupObject::flags,x
     .a16
     and #$0007
@@ -47,38 +47,38 @@ SetupObj_SpawnShadow:
     jsr SetupObj_Allocate
     lda z:<setupCurObject
     sta a:BossObject::actionList,x
-    lda z:<setupScratch
+    lda z:<newShadowSize
     sta a:SetupObject::shadowSize,x
-    lda z:<(setupScratch+2)
+    lda z:<shadowX
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+4)
+    lda z:<shadowY
     sta a:SetupObject::mapY,x
     lda z:<setupCurObject
     rts
 
 ; Spawns a projectile of kind A at self + (dx, dy) toward the character Y.
-; In: A = kind, Y = target slot (low 2 bits), X = self, setupScratch+0 / +2 = dx, dy (dy is also raised
+; In: A = kind, Y = target slot (low 2 bits), X = self, shotX / shotY = dx, dy (dy is also raised
 ; by z / 2). Handler = word Projectile_HandlersByKind[kind], flags = self's flags & 3 | $AA20; Projectile::parent = self,
 ; target = target actor record, targetSlot = Y, kind = A, paletteId = word Projectile_PaletteIds[kind] (struct
 ; Projectile, object); loads the kind's graphics set (Setup_UnpackSetListToRam) and the palette into
 ; colour row 15. Out: carry set (from SetupObj_Allocate) if no record was free, else X = projectile.
 SetupObj_SpawnProjectile:
-    sta z:<(setupScratch+8)
-    sty z:<(setupScratch+10)
+    sta z:<shotKind
+    sty z:<shotTargetSlot
     lda a:SetupObject::mapX,x
     clc
-    adc z:<setupScratch
-    sta z:<setupScratch
+    adc z:<shotX
+    sta z:<shotX
     lda a:SetupObject::z,x
     lsr a
-    sta z:<(setupScratch+4)
+    sta z:<shotParent
     lda a:SetupObject::mapY,x
     clc
-    adc z:<(setupScratch+2)
+    adc z:<shotY
     sec
-    sbc z:<(setupScratch+4)
-    sta z:<(setupScratch+2)
-    stx z:<(setupScratch+4)
+    sbc z:<shotParent
+    sta z:<shotY
+    stx z:<shotParent
     tya
     .a16
     and #$0003
@@ -86,34 +86,34 @@ SetupObj_SpawnProjectile:
     asl a
     clc
     adc #$E000
-    sta z:<(setupScratch+6)
+    sta z:<shotTarget
     lda a:SetupObject::flags,x
     and #$0003
     ora #$AA20
     tay
-    lda z:<(setupScratch+8)
+    lda z:<shotKind
     asl a
     tax
     lda f:Projectile_HandlersByKind,x
     tax
     jsr SetupObj_Allocate
     bcs @done
-    lda z:<(setupScratch+12)
-    lda z:<setupScratch
+    lda z:<shotUnusedRead
+    lda z:<shotX
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+2)
+    lda z:<shotY
     sta a:SetupObject::mapY,x
-    lda z:<(setupScratch+4)
+    lda z:<shotParent
     sta a:Projectile::parent,x
-    lda z:<(setupScratch+6)
+    lda z:<shotTarget
     sta a:Projectile::target,x
-    lda z:<(setupScratch+10)
+    lda z:<shotTargetSlot
     sta a:Projectile::targetSlot,x
-    lda z:<(setupScratch+8)
+    lda z:<shotKind
     sta a:Projectile::kind,x
     phx
     jsr Setup_UnpackSetListToRam
-    lda z:<(setupScratch+8)
+    lda z:<shotKind
     asl a
     tax
     lda f:Projectile_PaletteIds,x
@@ -865,24 +865,24 @@ ActionOp_SpawnProjectile:
     ldx z:<setupCurObject
     sep #$20
     .a8
-    stz z:<(setupScratch+1)
-    stz z:<(setupScratch+3)
-    stz z:<(setupScratch+5)
+    stz z:<(shotX+1)
+    stz z:<(shotY+1)
+    stz z:<(opShotKind+1)
     lda [<setupScriptPtr],y
-    sta z:<(setupScratch+4)
+    sta z:<opShotKind
     iny
     lda [<setupScriptPtr],y
-    sta z:<setupScratch
+    sta z:<shotX
     bpl @dxPositive
     lda #$FF
-    sta z:<(setupScratch+1)
+    sta z:<(shotX+1)
 @dxPositive:
     iny
     lda [<setupScriptPtr],y
-    sta z:<(setupScratch+2)
+    sta z:<shotY
     bpl @dyPositive
     lda #$FF
-    sta z:<(setupScratch+3)
+    sta z:<(shotY+1)
 @dyPositive:
     iny
     rep #$20
@@ -892,12 +892,12 @@ ActionOp_SpawnProjectile:
     lda a:SetupObject::flags,x
     bit #$0040
     beq @spawn
-    lda z:<setupScratch
+    lda z:<shotX
     eor #$FFFF
     inc a
-    sta z:<setupScratch
+    sta z:<shotX
 @spawn:
-    lda z:<(setupScratch+4)
+    lda z:<opShotKind
     jsr SetupObj_SpawnProjectile
     ply
     ldx z:<setupCurObject
@@ -991,16 +991,16 @@ Setup_RunAnimCommand:
 ; set: every active living one), bit 1 set = set-up objects (bit 0 clear: self; set: every active one in
 ; slots 3-5). Targets are stored as slot + 1. In: A = spell word, X = self. M = 8 inside.
 SetupObj_SetSpellTargets:
-    sta z:<setupScratch
+    sta z:<spellWord
     sep #$20
     .a8
-    lda z:<setupScratch
+    lda z:<spellWord
     sta a:Actor::spellId,x
     stz a:Actor::spellSpirit,x
     stz a:Actor::spellTargets,x
     stz a:Actor::spellTargets+1,x
     stz a:Actor::spellTargets+2,x
-    lda z:<(setupScratch+1)
+    lda z:<(spellWord+1)
     bit #$02
     bne @objects
     bit #$01
@@ -1015,10 +1015,10 @@ SetupObj_SetSpellTargets:
     rts
 @allCharacters:
     rep #$20
-    stz z:<(setupTemp+10)
-    stz z:<(setupTemp+12)
+    stz z:<spellTargetsFound
+    stz z:<spellSlotTried
 @nextCharacter:
-    lda z:<(setupTemp+12)
+    lda z:<spellSlotTried
     xba
     asl a
     adc #$E000
@@ -1032,25 +1032,25 @@ SetupObj_SetSpellTargets:
     bne @skipCharacter
     lda z:<setupCurObject
     clc
-    adc z:<(setupTemp+10)
+    adc z:<spellTargetsFound
     tax
     sep #$20
     .a8
-    lda z:<(setupTemp+12)
+    lda z:<spellSlotTried
     inc a
     sta a:Actor::spellTargets,x
     rep #$20
     .a16
-    inc z:<(setupTemp+10)
+    inc z:<spellTargetsFound
     ldx z:<setupCurObject
 @skipCharacter:
-    inc z:<(setupTemp+12)
-    lda z:<(setupTemp+12)
+    inc z:<spellSlotTried
+    lda z:<spellSlotTried
     cmp #$0003
     bcc @nextCharacter
     sep #$20
     .a8
-    lda z:<(setupTemp+10)
+    lda z:<spellTargetsFound
     sta a:Actor::spellTargetCount,x
     bra @done
 @objects:
@@ -1066,10 +1066,10 @@ SetupObj_SetSpellTargets:
 @allObjects:
     rep #$20
     .a16
-    stz z:<(setupTemp+10)
-    stz z:<(setupTemp+12)
+    stz z:<spellTargetsFound
+    stz z:<spellSlotTried
 @nextObject:
-    lda z:<(setupTemp+12)
+    lda z:<spellSlotTried
     xba
     asl a
     adc #$E600
@@ -1083,26 +1083,26 @@ SetupObj_SetSpellTargets:
     bne @skipObject
     lda z:<setupCurObject
     clc
-    adc z:<(setupTemp+10)
+    adc z:<spellTargetsFound
     tax
     sep #$20
     .a8
-    lda z:<(setupTemp+12)
+    lda z:<spellSlotTried
     clc
     adc #$04
     sta a:Actor::spellTargets,x
     rep #$20
     .a16
-    inc z:<(setupTemp+10)
+    inc z:<spellTargetsFound
     ldx z:<setupCurObject
 @skipObject:
-    inc z:<(setupTemp+12)
-    lda z:<(setupTemp+12)
+    inc z:<spellSlotTried
+    lda z:<spellSlotTried
     cmp #$0003
     bcc @nextObject
     sep #$20
     .a8
-    lda z:<(setupTemp+10)
+    lda z:<spellTargetsFound
     sta a:Actor::spellTargetCount,x
     bra @done
 @done:
@@ -1143,13 +1143,13 @@ SetupObj_TestAlignedWith:
     adc #$E000
     tax
     lda a:Actor::xPos,x
-    sta z:<setupScratch
+    sta z:<actorX
     lda a:Actor::yPos,x
-    sta z:<(setupScratch+2)
+    sta z:<actorY
     ldx z:<setupCurObject
     lda a:SetupObject::mapX,x
     sec
-    sbc z:<setupScratch
+    sbc z:<actorX
     bpl @dxAbs
     eor #$FFFF
     inc a
@@ -1158,7 +1158,7 @@ SetupObj_TestAlignedWith:
     bcc @done
     lda a:SetupObject::mapY,x
     sec
-    sbc z:<(setupScratch+2)
+    sbc z:<actorY
     bpl @dyAbs
     eor #$FFFF
     inc a
@@ -1184,18 +1184,18 @@ SetupObj_StartDeathEffects:
     jsr SetupObj_SetAnimation
 @spawnBurst:
     lda a:SetupObject::mapX,x
-    sta z:<setupScratch
+    sta z:<burstX
     lda a:SetupObject::mapY,x
     clc
     adc a:SetupObject::centerYOffset,x
-    sta z:<(setupScratch+2)
+    sta z:<burstY
     .i16
     ldx #.loword(SetupBurst_Update)
     ldy #$2A21
     jsr SetupObj_Allocate
-    lda z:<setupScratch
+    lda z:<burstX
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+2)
+    lda z:<burstY
     sta a:SetupObject::mapY,x
     ldx #.loword(SetupCanvas_Update)
     ldy #$2100

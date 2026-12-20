@@ -120,9 +120,9 @@ Party_StopIfIdle:
     stz a:.loword(actors+2*.sizeof(Actor)+Actor::zSpeed)
     sep #$20
     .a8
-    stz a:.loword(actors+29)
-    stz a:.loword(actors+541)
-    stz a:.loword(actors+1053)
+    stz a:.loword(actors+Actor::padButtons)
+    stz a:.loword(actors+$200+Actor::padButtons)
+    stz a:.loword(actors+$400+Actor::padButtons)
     clc
     rtl
 @busy:

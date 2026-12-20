@@ -86,7 +86,7 @@ TropicalloShot_Chase:
     ldx z:<setupCurObject
     sta a:BossObject::targetDir,x
     lda #$0002
-    sta z:<setupTemp
+    sta z:<maxAxisSpeed
     lda #.bankbyte(TropicalloShot_AccelByDirection) << 8
     sta z:<(setupCallVector+1)
     lda #.loword(TropicalloShot_AccelByDirection)

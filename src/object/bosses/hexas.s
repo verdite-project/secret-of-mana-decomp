@@ -68,11 +68,11 @@ Hexas_ChooseAttack:
     beq @byMode
     lda a:BossObject::mode,x
     and #$00FF
-    sta z:<bossTemp
+    sta z:<modeListNumber
     lda #$0004
     jsr SetupRng_Range
     ldx z:<setupCurObject
-    cmp z:<bossTemp
+    cmp z:<modeListNumber
     beq @byMode
     asl a
     tax
@@ -236,22 +236,22 @@ HexasPart_FollowParent:
     cmp #$0006
     bcs @free
     lda a:SetupObject::mapX,x
-    sta z:<setupScratch
+    sta z:<parentX
     lda a:SetupObject::mapY,x
-    sta z:<(setupScratch+2)
+    sta z:<parentY
     lda a:SetupObject::pieceXOffset,x
-    sta z:<(setupScratch+4)
+    sta z:<parentPieceXOffset
     lda a:SetupObject::flags,x
     and #$00C0
-    sta z:<(setupScratch+6)
+    sta z:<parentFlipBits
     ldx z:<setupCurObject
-    lda z:<setupScratch
+    lda z:<parentX
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+2)
+    lda z:<parentY
     sta a:SetupObject::mapY,x
     lda a:SetupObject::flags,x
     and #$FF3F
-    ora z:<(setupScratch+6)
+    ora z:<parentFlipBits
     sta a:SetupObject::flags,x
     jsr HexasPart_MatchParentFrame
     clc
@@ -260,7 +260,7 @@ HexasPart_FollowParent:
     sec
     rts
 
-; Looks the low byte of the parent's pieceXOffset (in setupScratch+4) up in the 4 bytes at
+; Looks the low byte of the parent's pieceXOffset (in parentPieceXOffset) up in the 4 bytes at
 ; HexasPart_ParentOffsets; when found sets the animation from the word table at HexasPart_AnimByParentOffset for that index
 ; (carry clear, X = self), else carry set. Runs with 8-bit A and index inside.
 HexasPart_MatchParentFrame:
@@ -270,7 +270,7 @@ HexasPart_MatchParentFrame:
     ldx #$00
 @nextKey:
     lda f:HexasPart_ParentOffsets,x
-    cmp z:<(setupScratch+4)
+    cmp z:<parentPieceXOffset
     beq @found
     inx
     cpx #$04

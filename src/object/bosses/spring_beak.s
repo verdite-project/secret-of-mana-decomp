@@ -18,18 +18,18 @@ SpringBeak_Init:
     lda #$0080
     sta a:SetupObject::z,x
     stz a:BossObject::mode,x
-    stx z:<setupScratch
+    stx z:<selfObject
     .i16
     ldy #$3821
     ldx #.loword(SpringBeakPart_Update)
     jsr SetupObj_Allocate
-    lda z:<setupScratch
+    lda z:<selfObject
     sta a:SetupObject::params,x
     stz a:SetupObject::params+2,x
     ldy #$3821
     ldx #.loword(SpringBeakPart_Update)
     jsr SetupObj_Allocate
-    lda z:<setupScratch
+    lda z:<selfObject
     sta a:SetupObject::params,x
     lda #$0001
     sta a:SetupObject::params+2,x
@@ -190,7 +190,7 @@ SpringBeak_OnDeath:
 ; toward the lower offset (the first goes to $D6).
 SpringBeak_RotateColors:
     lda a:spritePaletteShadow+206
-    sta z:<setupScratch
+    sta z:<wrappedColour
     lda a:spritePaletteShadow+208
     sta a:spritePaletteShadow+206
     lda a:spritePaletteShadow+210
@@ -199,23 +199,23 @@ SpringBeak_RotateColors:
     sta a:spritePaletteShadow+210
     lda a:spritePaletteShadow+214
     sta a:spritePaletteShadow+212
-    lda z:<setupScratch
+    lda z:<wrappedColour
     sta a:spritePaletteShadow+214
     rts
 
-; Action call (op $10): starts a leap from the own position (setupScratch / setupScratch+4) to the leap point
+; Action call (op $10): starts a leap from the own position (vecFromX / vecFromY) to the leap point
 ; (SpringBeak_GetLeapPoint, Math_UnitVector) and computes the speeds (SpringBeak_ComputeLeapSpeeds).
 SpringBeak_StartLeap:
     lda a:SetupObject::mapX,x
-    sta z:<setupScratch
+    sta z:<vecFromX
     lda a:SetupObject::mapY,x
-    sta z:<(setupScratch+4)
+    sta z:<vecFromY
     jsr SpringBeak_GetLeapPoint
     jsr Math_UnitVector
     jsr SpringBeak_ComputeLeapSpeeds
     rts
 
-; Leap point by spawnParam (SpringBeak_LeapPointRoutines). Out: setupScratch+8 / +12 = target x / y.
+; Leap point by spawnParam (SpringBeak_LeapPointRoutines). Out: vecToX / vecToY = target x / y.
 SpringBeak_GetLeapPoint:
     lda a:SetupObject::spawnParam,x
     asl a
@@ -228,15 +228,15 @@ SpringBeak_LeapPointRoutines:
     .addr .loword(SpringBeak_GetLeapPointAxe)
 
 ; Leap point for spawnParam 0: mode 0: the fixed point at SpringBeak_SpringLeapPoint0 / SpringBeak_SpringLeapPoint0+2; mode bit 5
-; clear: the point for mode bits 0-3 at SpringBeak_SpringLeapPoints; set: at SpringBeak_SpringLeapPointsBit5. Out: setupScratch+8 / +12, X = self.
+; clear: the point for mode bits 0-3 at SpringBeak_SpringLeapPoints; set: at SpringBeak_SpringLeapPointsBit5. Out: vecToX / vecToY, X = self.
 SpringBeak_GetLeapPointSpring:
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
     bne @modeSet
     lda f:SpringBeak_SpringLeapPoint0
-    sta z:<(setupScratch+8)
+    sta z:<vecToX
     lda f:SpringBeak_SpringLeapPoint0+2
-    sta z:<(setupScratch+12)
+    sta z:<vecToY
     rts
 @modeSet:
     .a16
@@ -247,9 +247,9 @@ SpringBeak_GetLeapPointSpring:
     asl a
     tax
     lda f:SpringBeak_SpringLeapPoints,x
-    sta z:<(setupScratch+8)
+    sta z:<vecToX
     lda f:SpringBeak_SpringLeapPoints+2,x
-    sta z:<(setupScratch+12)
+    sta z:<vecToY
     ldx z:<setupCurObject
     rts
 @modeBit5:
@@ -258,9 +258,9 @@ SpringBeak_GetLeapPointSpring:
     asl a
     tax
     lda f:SpringBeak_SpringLeapPointsBit5,x
-    sta z:<(setupScratch+8)
+    sta z:<vecToX
     lda f:SpringBeak_SpringLeapPointsBit5+2,x
-    sta z:<(setupScratch+12)
+    sta z:<vecToY
     ldx z:<setupCurObject
     rts
 
@@ -270,9 +270,9 @@ SpringBeak_GetLeapPointAxe:
     lda a:BossObject::mode,x
     bne @modeSet
     lda f:SpringBeak_AxeLeapPoint0
-    sta z:<(setupScratch+8)
+    sta z:<vecToX
     lda f:SpringBeak_AxeLeapPoint0+2
-    sta z:<(setupScratch+12)
+    sta z:<vecToY
     rts
 @modeSet:
     .a16
@@ -283,9 +283,9 @@ SpringBeak_GetLeapPointAxe:
     asl a
     tax
     lda f:SpringBeak_AxeLeapPoints,x
-    sta z:<(setupScratch+8)
+    sta z:<vecToX
     lda f:SpringBeak_AxeLeapPoints+2,x
-    sta z:<(setupScratch+12)
+    sta z:<vecToY
     ldx z:<setupCurObject
     rts
 @modeBit5:
@@ -294,18 +294,18 @@ SpringBeak_GetLeapPointAxe:
     asl a
     tax
     lda f:SpringBeak_AxeLeapPointsBit5,x
-    sta z:<(setupScratch+8)
+    sta z:<vecToX
     lda f:SpringBeak_AxeLeapPointsBit5+2,x
-    sta z:<(setupScratch+12)
+    sta z:<vecToY
     ldx z:<setupCurObject
     rts
 
-; Leap speeds for a flight of 60 frames: t = length (setupScratch+24) / 60 (16.16, Math_Divide32); xSpeed /
-; ySpeed (with Sub) = t * unit vector (setupScratch+16 / +20, Math_MultiplySigned32); zSpeed =
+; Leap speeds for a flight of 60 frames: t = length (vecLength) / 60 (16.16, Math_Divide32); xSpeed /
+; ySpeed (with Sub) = t * unit vector (unitX / unitY, Math_MultiplySigned32); zSpeed =
 ; |setupGravity| * 30 (half the flight up, half down).
 SpringBeak_ComputeLeapSpeeds:
     stz z:<mathOperandA
-    lda z:<(setupScratch+24)
+    lda z:<vecLength
     sta z:<(mathOperandA+2)
     .a16
     lda #$003C
@@ -313,14 +313,14 @@ SpringBeak_ComputeLeapSpeeds:
     stz z:<(mathOperandB+2)
     jsr Math_Divide32
     lda z:<mathResult
-    sta z:<setupTemp
+    sta z:<leapSpeed
     sta z:<mathOperandA
     lda z:<(mathResult+2)
-    sta z:<(setupTemp+2)
+    sta z:<(leapSpeed+2)
     sta z:<(mathOperandA+2)
-    lda z:<(setupScratch+16)
+    lda z:<unitX
     sta z:<mathOperandB
-    lda z:<(setupScratch+18)
+    lda z:<(unitX+2)
     sta z:<(mathOperandB+2)
     jsr Math_MultiplySigned32
     ldx z:<setupCurObject
@@ -328,13 +328,13 @@ SpringBeak_ComputeLeapSpeeds:
     sta a:SetupObject::xSpeedSub,x
     lda z:<(mathResult+4)
     sta a:SetupObject::xSpeed,x
-    lda z:<setupTemp
+    lda z:<leapSpeed
     sta z:<mathOperandA
-    lda z:<(setupTemp+2)
+    lda z:<(leapSpeed+2)
     sta z:<(mathOperandA+2)
-    lda z:<(setupScratch+20)
+    lda z:<unitY
     sta z:<mathOperandB
-    lda z:<(setupScratch+22)
+    lda z:<(unitY+2)
     sta z:<(mathOperandB+2)
     jsr Math_MultiplySigned32
     ldx z:<setupCurObject
@@ -398,13 +398,13 @@ SpringBeak_SnapToLeapPointSpring:
     asl a
     tax
     lda f:SpringBeak_SpringLeapPoints,x
-    sta z:<setupScratch
+    sta z:<leapPointX
     lda f:SpringBeak_SpringLeapPoints+2,x
-    sta z:<(setupScratch+2)
+    sta z:<leapPointY
     ldx z:<setupCurObject
-    lda z:<setupScratch
+    lda z:<leapPointX
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+2)
+    lda z:<leapPointY
     sta a:SetupObject::mapY,x
     rts
 @modeBit5:
@@ -413,13 +413,13 @@ SpringBeak_SnapToLeapPointSpring:
     asl a
     tax
     lda f:SpringBeak_SpringLeapPointsBit5,x
-    sta z:<setupScratch
+    sta z:<leapPointX
     lda f:SpringBeak_SpringLeapPointsBit5+2,x
-    sta z:<(setupScratch+2)
+    sta z:<leapPointY
     ldx z:<setupCurObject
-    lda z:<setupScratch
+    lda z:<leapPointX
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+2)
+    lda z:<leapPointY
     sta a:SetupObject::mapY,x
     rts
 
@@ -442,13 +442,13 @@ SpringBeak_SnapToLeapPointAxe:
     asl a
     tax
     lda f:SpringBeak_AxeLeapPoints,x
-    sta z:<setupScratch
+    sta z:<leapPointX
     lda f:SpringBeak_AxeLeapPoints+2,x
-    sta z:<(setupScratch+2)
+    sta z:<leapPointY
     ldx z:<setupCurObject
-    lda z:<setupScratch
+    lda z:<leapPointX
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+2)
+    lda z:<leapPointY
     sta a:SetupObject::mapY,x
     rts
 @modeBit5:
@@ -457,13 +457,13 @@ SpringBeak_SnapToLeapPointAxe:
     asl a
     tax
     lda f:SpringBeak_AxeLeapPointsBit5,x
-    sta z:<setupScratch
+    sta z:<leapPointX
     lda f:SpringBeak_AxeLeapPointsBit5+2,x
-    sta z:<(setupScratch+2)
+    sta z:<leapPointY
     ldx z:<setupCurObject
-    lda z:<setupScratch
+    lda z:<leapPointX
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+2)
+    lda z:<leapPointY
     sta a:SetupObject::mapY,x
     rts
 
@@ -555,10 +555,10 @@ SpringBeakPart_Run:
     ldy a:SetupObject::params,x
     lda a:SetupObject::flags,y
     and #$0040
-    sta z:<setupScratch
+    sta z:<parentMirrorBit
     lda a:SetupObject::flags,x
     and #$FFBF
-    ora z:<setupScratch
+    ora z:<parentMirrorBit
     sta a:SetupObject::flags,x
     sep #$20
     .a8
@@ -610,55 +610,55 @@ SpringBeakPart_FollowParent:
     asl a
     tax
     lda a:SetupObject::mapX,y
-    sta z:<setupScratch
+    sta z:<parentX
     lda a:SetupObject::mapY,y
-    sta z:<(setupScratch+2)
+    sta z:<parentY
     lda a:SetupObject::z,y
-    sta z:<(setupScratch+4)
+    sta z:<parentZ
     lda a:Actor::screenY,y
-    sta z:<(setupScratch+6)
+    sta z:<parentScreenY
     lda f:SpringBeakPart_Offsets,x
-    sta z:<(setupScratch+8)
+    sta z:<partOffsetX
     lda f:SpringBeakPart_OffsetsY,x
-    sta z:<(setupScratch+10)
+    sta z:<partOffsetY
     lda a:SetupObject::flags,y
     .a16
     bit #$0040
     beq @notMirrored
-    lda z:<(setupScratch+8)
+    lda z:<partOffsetX
     eor z:<setupAllOnes
     inc a
-    sta z:<(setupScratch+8)
+    sta z:<partOffsetX
 @notMirrored:
     ldx z:<setupCurObject
     sep #$20
     .a8
-    stz z:<(setupScratch+13)
+    stz z:<(parentPieceYOffset+1)
     lda a:SetupObject::pieceYOffset,y
-    sta z:<(setupScratch+12)
+    sta z:<parentPieceYOffset
     rep #$20
     .a16
-    lda z:<setupScratch
+    lda z:<parentX
     clc
-    adc z:<(setupScratch+8)
+    adc z:<partOffsetX
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+2)
+    lda z:<parentY
     clc
-    adc z:<(setupScratch+10)
-    adc z:<(setupScratch+12)
+    adc z:<partOffsetY
+    adc z:<parentPieceYOffset
     sta a:SetupObject::mapY,x
-    lda z:<(setupScratch+4)
+    lda z:<parentZ
     sta a:SetupObject::z,x
     lda a:Actor::layerFlags,y
     sta a:Actor::layerFlags,x
     lda a:SetupObject::params+2,x
     bne @part1Behind
-    lda z:<(setupScratch+6)
+    lda z:<parentScreenY
     clc
     adc #$0008
     bra @storeScreenY
 @part1Behind:
-    lda z:<(setupScratch+6)
+    lda z:<parentScreenY
     sec
     sbc #$0008
 @storeScreenY:

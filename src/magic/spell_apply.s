@@ -684,7 +684,7 @@ Spell_SpeedUp:
     sta z:<damageMultiplier
     jsr Spell_ComputeDamage
     lda a:.loword(actors+Actor::buffs),x
-    and #$C3
+    and #~(BUFF_EVADE_UP|BUFF_EVADE_DOWN|BUFF_HIT_UP|BUFF_HIT_DOWN)&$FF
     ora #BUFF_EVADE_UP | BUFF_HIT_UP
     sta a:.loword(actors+Actor::buffs),x
     lda z:<statusDuration
@@ -1414,7 +1414,7 @@ Spell_LunarMagicTransformEnemies:
     ldy z:<lmActor
     lda a:.loword(actors+Actor::status+1),y
     .a8
-    ora #$08
+    ora #.hibyte(STATUS_TRANSFORMED)
     sta a:.loword(actors+Actor::status+1),y
     inc z:<(lmActor+1)
     inc z:<(lmActor+1)

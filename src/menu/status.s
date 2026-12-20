@@ -137,24 +137,24 @@ Status_PutSprite16x16:
     lda a:.loword(textNextTile)
     clc
     adc #$1848
-    sta a:.loword(menuOam+2),x
+    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::tile),x
     inc a
-    sta a:.loword(menuOam+6),x
+    sta a:.loword(menuOam+OamBuffer::entries+$4+OamEntry::tile),x
     inc a
-    sta a:.loword(menuOam+10),x
+    sta a:.loword(menuOam+OamBuffer::entries+$8+OamEntry::tile),x
     inc a
-    sta a:.loword(menuOam+14),x
+    sta a:.loword(menuOam+OamBuffer::entries+$C+OamEntry::tile),x
     lda a:.loword(menuSpriteX)
-    sta a:.loword(menuOam),x
+    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::posX),x
     clc
     adc #$0008
-    sta a:.loword(menuOam+4),x
+    sta a:.loword(menuOam+OamBuffer::entries+$4+OamEntry::posX),x
     clc
     adc #$0800
-    sta a:.loword(menuOam+12),x
+    sta a:.loword(menuOam+OamBuffer::entries+$C+OamEntry::posX),x
     sec
     sbc #$0008
-    sta a:.loword(menuOam+8),x
+    sta a:.loword(menuOam+OamBuffer::entries+$8+OamEntry::posX),x
     txa
     sec
     sbc #$0010

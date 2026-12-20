@@ -7,7 +7,8 @@
 .segment "BANK_D0"
 
 .export Ai_ReactionScripts, Ai_Scripts, SetupGfx_Sets, SetupGfx_PaletteAddrs, ScriptedObj_Records
-.export SetupGfx_Entries, Stats_SpecialAttacks
+.export SetupGfx_Entries, Stats_SpecialAttacks, Pieces_Caster, Pieces_Spirit1, Pieces_Spirit2
+.export Pieces_Spirit3, Pieces_Spirit4, Pieces_Spirit5, Pieces_Spirit6, Pieces_Spirit7
 
     .incbin "rom/D04ED0.bin"
 

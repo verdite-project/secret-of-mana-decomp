@@ -27,23 +27,23 @@ SetupObj_AllocateFrameCells:
 ; full; X = setupCurObject, 16-bit A and index.
 SetupObj_AllocateCellsLow:
     lda a:SetupObject::framePtr,x
-    sta z:<(setupWorkArea+50)
+    sta z:<frameDataPtr
     sep #$20
     .a8
     lda a:SetupObject::framePtr+2,x
-    sta z:<(setupWorkArea+52)
-    lda [<(setupWorkArea+50)]
+    sta z:<(frameDataPtr+2)
+    lda [<frameDataPtr]
     beq @noPieces
-    sta z:<(setupWorkArea+42)
+    sta z:<framePieceCount
     rep #$20
     .a16
     sep #$10
     .i8
-    inc z:<(setupWorkArea+50)
+    inc z:<frameDataPtr
     ldy #$03
     ldx #$00
 @nextPiece:
-    lda [<(setupWorkArea+50)],y
+    lda [<frameDataPtr],y
     and #$01FF
     phx
     jsr SetupObj_AllocateCellLow
@@ -54,7 +54,7 @@ SetupObj_AllocateCellsLow:
     adc #$0004
     tay
     inx
-    cpx z:<(setupWorkArea+42)
+    cpx z:<framePieceCount
     bne @nextPiece
 @noPieces:
     clc
@@ -67,23 +67,23 @@ SetupObj_AllocateCellsLow:
 ; As SetupObj_AllocateCellsLow for the high slots ($30-$4C).
 SetupObj_AllocateCellsHigh:
     lda a:SetupObject::framePtr,x
-    sta z:<(setupWorkArea+50)
+    sta z:<frameDataPtr
     sep #$20
     .a8
     lda a:SetupObject::framePtr+2,x
-    sta z:<(setupWorkArea+52)
-    lda [<(setupWorkArea+50)]
+    sta z:<(frameDataPtr+2)
+    lda [<frameDataPtr]
     beq @noPieces
-    sta z:<(setupWorkArea+42)
+    sta z:<framePieceCount
     rep #$20
     .a16
     sep #$10
     .i8
-    inc z:<(setupWorkArea+50)
+    inc z:<frameDataPtr
     ldy #$03
     ldx #$00
 @nextPiece:
-    lda [<(setupWorkArea+50)],y
+    lda [<frameDataPtr],y
     and #$01FF
     phx
     jsr SetupObj_AllocateCellHigh
@@ -94,7 +94,7 @@ SetupObj_AllocateCellsHigh:
     adc #$0004
     tay
     inx
-    cpx z:<(setupWorkArea+42)
+    cpx z:<framePieceCount
     bne @nextPiece
 @noPieces:
     clc
@@ -134,26 +134,26 @@ SetupObj_AllocateCellHigh:
     .a16
     rts
 
-; z:$68 = the 16x16 cell key of tile A ((A & $1E0) / 4 | (A & $0F) / 2); z:$6C = A.
+; cellKey = the 16x16 cell key of tile A ((A & $1E0) / 4 | (A & $0F) / 2); cellTile = A.
 SetupObj_GetCellKey:
-    sta z:<(setupWorkArea+48)
+    sta z:<cellTile
     .a16
     and #$000F
     lsr a
-    sta z:<(setupWorkArea+46)
-    lda z:<(setupWorkArea+48)
+    sta z:<cellKeyColumn
+    lda z:<cellTile
     and #$01E0
     lsr a
     lsr a
-    ora z:<(setupWorkArea+46)
-    sta z:<(setupWorkArea+44)
+    ora z:<cellKeyColumn
+    sta z:<cellKey
     rts
 
-; Out: carry clear if cell z:$68 is in a low slot (0 to cellLowNext - 1). 8-bit A.
+; Out: carry clear if cell cellKey is in a low slot (0 to cellLowNext - 1). 8-bit A.
 SetupObj_FindCellLow:
     .i8
     ldx #$00
-    lda z:<(setupWorkArea+44)
+    lda z:<cellKey
 @nextSlot:
     cmp a:cellSlotTiles,x
     beq @found
@@ -165,11 +165,11 @@ SetupObj_FindCellLow:
     clc
     rts
 
-; Out: carry clear if cell z:$68 is in a high slot ($30 to cellHighNext - 1). 8-bit A.
+; Out: carry clear if cell cellKey is in a high slot ($30 to cellHighNext - 1). 8-bit A.
 SetupObj_FindCellHigh:
     .i8
     ldx #$30
-    lda z:<(setupWorkArea+44)
+    lda z:<cellKey
 @nextSlot:
     cmp a:cellSlotTiles,x
     beq @found
@@ -223,16 +223,16 @@ SetupObj_FindFreeSlotHigh:
     sec
     rts
 
-; Registers cell z:$68 in low slot A (cellSlotOfTile, cellSlotTiles) and queues its upload: source 7F:2000 +
+; Registers cell cellKey (tile cellTile) in low slot A (cellSlotOfTile, cellSlotTiles) and queues its upload: source 7F:2000 +
 ; tile * 32 (+$2000 more from tile $100), VRAM $6000 + SetupObj_CellVramTiles[slot] * 16; cellLowNext = slot + 1.
 ; Out: carry set, nothing queued and cellLowNext unchanged, if 22 uploads are already queued this frame.
 SetupObj_RegisterCellLow:
-    ldx z:<(setupWorkArea+44)
+    ldx z:<cellKey
     sta a:cellSlotOfTile,x
     tax
-    lda z:<(setupWorkArea+44)
+    lda z:<cellKey
     sta a:cellSlotTiles,x
-    stx z:<(setupWorkArea+46)
+    stx z:<cellSlot
     lda z:<cellUploadCount
     .a8
     cmp #$16
@@ -240,14 +240,14 @@ SetupObj_RegisterCellLow:
     asl a
     asl a
     tax
-    stx z:<(setupWorkArea+44)
+    stx z:<cellQueueOffset
     inc z:<cellUploadCount
-    lda z:<(setupWorkArea+46)
+    lda z:<cellSlot
     inc a
     sta a:cellLowNext
     rep #$20
     .a16
-    lda z:<(setupWorkArea+48)
+    lda z:<cellTile
     asl a
     asl a
     asl a
@@ -261,7 +261,7 @@ SetupObj_RegisterCellLow:
     clc
     adc #$2000
     sta a:cellUploadQueue,x
-    lda z:<(setupWorkArea+46)
+    lda z:<cellSlot
     asl a
     tax
     lda f:SetupObj_CellVramTiles,x
@@ -271,7 +271,7 @@ SetupObj_RegisterCellLow:
     asl a
     clc
     adc #$6000
-    ldx z:<(setupWorkArea+44)
+    ldx z:<cellQueueOffset
     sta a:cellUploadQueue+2,x
     clc
     rts
@@ -281,12 +281,12 @@ SetupObj_RegisterCellLow:
 
 ; As SetupObj_RegisterCellLow, for a high slot (advances cellHighNext).
 SetupObj_RegisterCellHigh:
-    ldx z:<(setupWorkArea+44)
+    ldx z:<cellKey
     sta a:cellSlotOfTile,x
     tax
-    lda z:<(setupWorkArea+44)
+    lda z:<cellKey
     sta a:cellSlotTiles,x
-    stx z:<(setupWorkArea+46)
+    stx z:<cellSlot
     lda z:<cellUploadCount
     .a8
     cmp #$16
@@ -294,14 +294,14 @@ SetupObj_RegisterCellHigh:
     asl a
     asl a
     tax
-    stx z:<(setupWorkArea+44)
+    stx z:<cellQueueOffset
     inc z:<cellUploadCount
-    lda z:<(setupWorkArea+46)
+    lda z:<cellSlot
     inc a
     sta a:cellHighNext
     rep #$20
     .a16
-    lda z:<(setupWorkArea+48)
+    lda z:<cellTile
     asl a
     asl a
     asl a
@@ -315,7 +315,7 @@ SetupObj_RegisterCellHigh:
     clc
     adc #$2000
     sta a:cellUploadQueue,x
-    lda z:<(setupWorkArea+46)
+    lda z:<cellSlot
     asl a
     tax
     lda f:SetupObj_CellVramTiles,x
@@ -325,7 +325,7 @@ SetupObj_RegisterCellHigh:
     asl a
     clc
     adc #$6000
-    ldx z:<(setupWorkArea+44)
+    ldx z:<cellQueueOffset
     sta a:cellUploadQueue+2,x
     clc
     rts
@@ -357,7 +357,7 @@ SetupObj_BuildFrame:
     inc z:<setupSrcPtr
     inc z:<setupSrcPtr
     inc z:<setupDestPtr
-    stz z:<(setupWorkArea+42)
+    stz z:<pieceIndex
     lda a:SetupObject::flags,x
     sta z:<setupCurFlags
     jsr SetupObj_BuildPieceList
@@ -372,7 +372,7 @@ SetupObj_BuildFrame:
     .i8
     lda [<setupSrcPtr]
     and #$00FF
-    sta z:<(setupWorkArea+42)
+    sta z:<bgBlockCount
     ldy #$02
     lda [<setupSrcPtr],y
     sta a:setupBgFrameX
@@ -394,26 +394,26 @@ SetupObj_BuildFrame:
     jsr SetupObj_LoadFrameBoxes
     rts
 
-; Draws z:$66 BG blocks (6 bytes each: column/row word, width/height word, data pointer in C1).
+; Draws bgBlockCount BG blocks (6 bytes each: column/row word, width/height word, data pointer in C1).
 SetupObj_DrawBgFrameBlocks:
     .i8
     ldx #$00
     ldy #$00
 @nextBlock:
     lda [<setupSrcPtr],y
-    sta z:<(setupWorkArea+48)
+    sta z:<bgBlockPos
     iny
     iny
     lda [<setupSrcPtr],y
-    sta z:<(setupWorkArea+50)
+    sta z:<bgBlockSize
     iny
     iny
-    lda z:<(setupWorkArea+51)
+    lda z:<(bgBlockSize+1)
     .a16
     and #$00FF
     sta a:setupBgBlockRow
     lda [<setupSrcPtr],y
-    sta z:<setupWorkPtr
+    sta z:<bgBlockDataPtr
     iny
     iny
     phx
@@ -422,7 +422,7 @@ SetupObj_DrawBgFrameBlocks:
     ply
     plx
     inx
-    cpx z:<(setupWorkArea+42)
+    cpx z:<bgBlockCount
     bne @nextBlock
     rts
 
@@ -430,27 +430,27 @@ SetupObj_DrawBgFrameBlocks:
 ; unpacked with the mask-and-history scheme; Mode 7 objects use 1-byte cells (upload mode 2),
 ; others 2-byte (mode 1). Also sets the BG scroll and screen position like SetupObj_ScrollBgToObject.
 SetupObj_DrawBgBlock:
-    lda z:<mathSector
+    lda z:<bgBlockPos
     .a16
     and #$FF00
     lsr a
     lsr a
-    sta z:<(setupWorkArea+54)
-    lda z:<mathSector
+    sta z:<bgBlockRowOffset
+    lda z:<bgBlockPos
     and #$00FF
     asl a
-    adc z:<(setupWorkArea+54)
+    adc z:<bgBlockRowOffset
     adc #$BC00
     sta z:<setupDestPtr
     sep #$20
     .a8
     lda #$C1
-    sta z:<(setupWorkPtr+2)
+    sta z:<(bgBlockDataPtr+2)
     lda #$7F
     sta z:<(setupDestPtr+2)
-    lda z:<(setupWorkArea+50)
+    lda z:<bgBlockSize
     sta z:<mathOperandA
-    lda z:<(setupWorkArea+51)
+    lda z:<(bgBlockSize+1)
     sta z:<mathOperandB
     jsr Math_Multiply8
     rep #$30
@@ -460,21 +460,21 @@ SetupObj_DrawBgBlock:
     lda a:SetupObject::flags,x
     bit #SETUPOBJ_MODE7
     bne @mode7Cells
-    lda z:<(setupWorkArea+50)
+    lda z:<bgBlockSize
     and #$00FF
     asl a
-    sta z:<(setupWorkArea+54)
+    sta z:<bgBlockRowBytes
     lda z:<mathResult
     asl a
-    sta z:<(setupWorkArea+56)
+    sta z:<bgBlockBytesLeft
     lda #$0001
     bra @setUploadMode
 @mode7Cells:
-    lda z:<(setupWorkArea+50)
+    lda z:<bgBlockSize
     and #$00FF
-    sta z:<(setupWorkArea+54)
+    sta z:<bgBlockRowBytes
     lda z:<mathResult
-    sta z:<(setupWorkArea+56)
+    sta z:<bgBlockBytesLeft
     lda #$0002
 @setUploadMode:
     sta a:setupBgUploadMode
@@ -492,55 +492,55 @@ SetupObj_DrawBgBlock:
     sta a:bg1ScrollX,x
     sta a:setupBgScreenX
     lda a:cameraY1
-    sta z:<setupScratch
+    sta z:<bgCameraY
     lda a:layer1PixelHeight
     sec
     sbc #$00E0
-    cmp z:<setupScratch
+    cmp z:<bgCameraY
     bcs @haveCameraY
     lda a:cameraY1
     sec
     sbc a:layer1PixelHeight
-    sta z:<setupScratch
+    sta z:<bgCameraY
 @haveCameraY:
     lda a:setupBgOriginY
     clc
     adc a:setupBgFrameY
     sec
-    sbc z:<setupScratch
+    sbc z:<bgCameraY
     sta a:setupBgScreenY
     eor #$FFFF
     inc a
     sta a:bg1ScrollY,x
     ldx z:<setupCurObject
     jsr SetupObj_UpdateScreenPos
-    stz z:<setupScratch
+    stz z:<historyLast
     sep #$30
     .a8
     .i8
 @copyBlock:
-    lda [<setupWorkPtr]
+    lda [<bgBlockDataPtr]
     bne @unpackBlock
-    inc z:<setupWorkPtr
+    inc z:<bgBlockDataPtr
     bne @rowStart
-    inc z:<(setupWorkPtr+1)
+    inc z:<(bgBlockDataPtr+1)
 @rowStart:
     ldy #$00
 @copyByte:
-    lda [<setupWorkPtr]
-    inc z:<setupWorkPtr
+    lda [<bgBlockDataPtr]
+    inc z:<bgBlockDataPtr
     bne @storeRaw
-    inc z:<(setupWorkPtr+1)
+    inc z:<(bgBlockDataPtr+1)
 @storeRaw:
     sta [<setupDestPtr],y
     rep #$20
     .a16
-    dec z:<(setupWorkArea+56)
+    dec z:<bgBlockBytesLeft
     sep #$20
     .a8
     beq @copyDone
     iny
-    cpy z:<(setupWorkArea+54)
+    cpy z:<bgBlockRowBytes
     bne @copyByte
     lda z:<setupDestPtr
     clc
@@ -555,42 +555,42 @@ SetupObj_DrawBgBlock:
     .a16
     rts
 @unpackBlock:
-    inc z:<setupWorkPtr
+    inc z:<bgBlockDataPtr
     bne @unpackStart
-    inc z:<(setupWorkPtr+1)
+    inc z:<(bgBlockDataPtr+1)
 @unpackStart:
     ldy #$00
 @nextMask:
-    lda [<setupWorkPtr]
-    sta z:<(setupScratch+2)
-    inc z:<setupWorkPtr
+    lda [<bgBlockDataPtr]
+    sta z:<maskBits
+    inc z:<bgBlockDataPtr
     bne @startMaskBits
-    inc z:<(setupWorkPtr+1)
+    inc z:<(bgBlockDataPtr+1)
 @startMaskBits:
     ldx #$08
-    stx z:<(setupScratch+3)
+    stx z:<maskBitsLeft
 @nextBit:
-    asl z:<(setupScratch+2)
+    asl z:<maskBits
     bcc @repeatHistory
-    lda [<setupWorkPtr]
-    inc z:<setupWorkPtr
+    lda [<bgBlockDataPtr]
+    inc z:<bgBlockDataPtr
     bne @storeUnpacked
-    inc z:<(setupWorkPtr+1)
+    inc z:<(bgBlockDataPtr+1)
     bra @storeUnpacked
 @repeatHistory:
-    lda z:<(setupScratch+1)
+    lda z:<historyPrev
 @storeUnpacked:
-    ldx z:<setupScratch
-    stx z:<(setupScratch+1)
-    sta z:<setupScratch
+    ldx z:<historyLast
+    stx z:<historyPrev
+    sta z:<historyLast
     sta [<setupDestPtr],y
     rep #$20
-    dec z:<(setupWorkArea+56)
+    dec z:<bgBlockBytesLeft
     sep #$20
     .a8
     beq @unpackDone
     iny
-    cpy z:<(setupWorkArea+54)
+    cpy z:<bgBlockRowBytes
     bne @countBit
     ldy #$00
     lda z:<setupDestPtr
@@ -601,7 +601,7 @@ SetupObj_DrawBgBlock:
     adc #$00
     sta z:<(setupDestPtr+1)
 @countBit:
-    dec z:<(setupScratch+3)
+    dec z:<maskBitsLeft
     bne @nextBit
     bra @nextMask
 @unpackDone:
@@ -700,7 +700,7 @@ SetupObj_BuildPieceList:
     and #$01
     tax
     lda f:SetupObj_PieceSizes,x
-    sta z:<(setupWorkArea+52)
+    sta z:<pieceSize
     jsr SetupObj_SetPieceX
     jsr SetupObj_SetPieceY
     jsr SetupObj_SetPieceAttr
@@ -715,14 +715,14 @@ SetupObj_BuildPieceList:
     clc
     adc #$0004
     sta z:<setupDestPtr
-    inc z:<(setupWorkArea+42)
-    lda z:<(setupWorkArea+42)
+    inc z:<pieceIndex
+    lda z:<pieceIndex
     cmp z:<setupPieceCount
     bcc @nextPiece
     rts
 @fixedSize:
     lda #$0010
-    sta z:<(setupWorkArea+52)
+    sta z:<pieceSize
 @nextFixedPiece:
     sep #$30
     .a8
@@ -741,8 +741,8 @@ SetupObj_BuildPieceList:
     clc
     adc #$0004
     sta z:<setupDestPtr
-    inc z:<(setupWorkArea+42)
-    lda z:<(setupWorkArea+42)
+    inc z:<pieceIndex
+    lda z:<pieceIndex
     cmp z:<setupPieceCount
     bcc @nextFixedPiece
     rts
@@ -755,19 +755,19 @@ SetupObj_SetPieceX:
     lda [<setupSrcPtr]
     clc
     adc z:<setupPieceOffset
-    sta z:<(setupWorkArea+48)
+    sta z:<pieceCoord
     lda z:<setupCurFlags
     .a8
     bit #$40
     beq @store
-    lda z:<(setupWorkArea+52)
+    lda z:<pieceSize
     clc
-    adc z:<(setupWorkArea+48)
+    adc z:<pieceCoord
     eor #$FF
     inc a
-    sta z:<(setupWorkArea+48)
+    sta z:<pieceCoord
 @store:
-    lda z:<(setupWorkArea+48)
+    lda z:<pieceCoord
     sta (<setupDestPtr)
     rts
 
@@ -778,19 +778,19 @@ SetupObj_SetPieceY:
     lda [<setupSrcPtr],y
     clc
     adc z:<(setupPieceOffset+1)
-    sta z:<(setupWorkArea+48)
+    sta z:<pieceCoord
     lda z:<setupCurFlags
     .a8
     bit #$80
     beq @store
-    lda z:<(setupWorkArea+52)
+    lda z:<pieceSize
     clc
-    adc z:<(setupWorkArea+48)
+    adc z:<pieceCoord
     eor #$FF
     inc a
-    sta z:<(setupWorkArea+48)
+    sta z:<pieceCoord
 @store:
-    lda z:<(setupWorkArea+48)
+    lda z:<pieceCoord
     sta (<setupDestPtr),y
     rts
 
@@ -808,31 +808,31 @@ SetupObj_SetPieceAttr:
     .i8
     ldy #$02
     lda [<setupSrcPtr],y
-    sta z:<(setupWorkArea+48)
+    sta z:<pieceAttrWord
     bra @addPalette
 @cellTile:
     rep #$20
     ldy #$02
     lda [<setupSrcPtr],y
-    sta z:<(setupWorkArea+50)
+    sta z:<frameTileAttr
     and #$000F
     lsr a
-    sta z:<(setupWorkArea+46)
-    lda z:<(setupWorkArea+50)
+    sta z:<cellKeyColumn
+    lda z:<frameTileAttr
     and #$01E0
     lsr a
     lsr a
-    ora z:<(setupWorkArea+46)
+    ora z:<cellKeyColumn
     tax
     lda a:cellSlotOfTile,x
     asl a
     tax
-    lda z:<(setupWorkArea+50)
+    lda z:<frameTileAttr
     and #$FE00
-    sta z:<(setupWorkArea+50)
+    sta z:<frameTileAttr
     lda f:SetupObj_CellVramTiles,x
-    ora z:<(setupWorkArea+50)
-    sta z:<(setupWorkArea+48)
+    ora z:<frameTileAttr
+    sta z:<pieceAttrWord
 @addPalette:
     rep #$10
     .i16
@@ -843,12 +843,12 @@ SetupObj_SetPieceAttr:
     xba
     asl a
     clc
-    adc z:<(setupWorkArea+48)
-    sta z:<(setupWorkArea+48)
+    adc z:<pieceAttrWord
+    sta z:<pieceAttrWord
     lda z:<setupCurFlags
     xba
     and #$C000
-    eor z:<(setupWorkArea+48)
+    eor z:<pieceAttrWord
     ldy #$02
     sta (<setupDestPtr),y
     sep #$20
@@ -874,11 +874,11 @@ SetupObj_DrawPieces:
     beq @done
     sta z:<setupPieceCount
     inc z:<setupSrcPtr
-    stz z:<(setupWorkArea+42)
+    stz z:<piecesEmitted
     lda a:SetupObject::flags,x
     sta z:<setupCurFlags
     lda z:<setupOamSlot
-    sta z:<setupScratch
+    sta z:<pieceOamSlot
     jsr SetupObj_EmitPieces
     lda z:<setupOamSlot
     clc
@@ -900,7 +900,7 @@ SetupObj_EmitPieces:
     sta z:<setupScreenY
     lda z:<setupPieceCount
     dec a
-    sta z:<(setupScratch+2)
+    sta z:<lastPieceIndex
     asl a
     asl a
     clc
@@ -912,28 +912,28 @@ SetupObj_EmitPieces:
 @nextPiece:
     jsr SetupObj_EmitPiece
     bcs @prevPiece
-    inc z:<setupScratch
-    inc z:<(setupWorkArea+42)
+    inc z:<pieceOamSlot
+    inc z:<piecesEmitted
 @prevPiece:
     lda z:<setupSrcPtr
     sec
     sbc #$0004
     sta z:<setupSrcPtr
-    lda z:<(setupWorkArea+42)
+    lda z:<piecesEmitted
     cmp z:<setupPieceCount
     bcc @nextPiece
     rts
 @nextPieceLow:
     jsr SetupObj_EmitPieceLowPriority
     bcs @prevPieceLow
-    inc z:<setupScratch
-    inc z:<(setupWorkArea+42)
+    inc z:<pieceOamSlot
+    inc z:<piecesEmitted
 @prevPieceLow:
     lda z:<setupSrcPtr
     sec
     sbc #$0004
     sta z:<setupSrcPtr
-    lda z:<(setupWorkArea+42)
+    lda z:<piecesEmitted
     cmp z:<setupPieceCount
     bcc @nextPieceLow
     rts
@@ -999,9 +999,9 @@ SetupObj_UpdateScreenPos:
     .a16
     rts
 
-; Writes one piece to OAM slot z:$95. Out: carry set if it is off screen (not written).
+; Writes one piece to OAM slot pieceOamSlot. Out: carry set if it is off screen (not written).
 SetupObj_EmitPiece:
-    lda z:<setupScratch
+    lda z:<pieceOamSlot
     asl a
     asl a
     tax
@@ -1016,7 +1016,7 @@ SetupObj_EmitPiece:
 
 ; As SetupObj_EmitPiece with priority bit 13 cleared.
 SetupObj_EmitPieceLowPriority:
-    lda z:<setupScratch
+    lda z:<pieceOamSlot
     asl a
     asl a
     tax
@@ -1041,16 +1041,16 @@ SetupObj_SetOamX:
 @addScreenX:
     clc
     adc z:<setupScreenX
-    sta z:<(setupScratch+2)
+    sta z:<pieceScreenPos
     clc
     adc #$0020
     bmi @offscreen
     sec
     sbc #$0120
     bpl @offscreen
-    lda z:<(setupScratch+2)
+    lda z:<pieceScreenPos
     sta a:oamBuffer,x
-    sta z:<(setupScratch+4)
+    sta z:<pieceOamX
     clc
     rts
 @offscreen:
@@ -1069,14 +1069,14 @@ SetupObj_SetOamY:
     xba
     clc
     adc z:<setupScreenY
-    sta z:<(setupScratch+2)
+    sta z:<pieceScreenPos
     clc
     adc #$0020
     bmi @offscreen
     sec
     sbc #$0100
     bpl @offscreen
-    lda z:<(setupScratch+2)
+    lda z:<pieceScreenPos
     sta a:oamBuffer+1,x
     clc
     rts
@@ -1093,36 +1093,36 @@ SetupObj_SetOamAttr:
     .i16
     ldy #$0002
     lda (<setupSrcPtr),y
-    sta z:<(setupScratch+6)
+    sta z:<pieceSourceAttr
     .a16
     ora #$2000
-    sta z:<(setupScratch+2)
-    lda z:<(setupScratch+2)
+    sta z:<pieceAttr
+    lda z:<pieceAttr
     sta a:oamBuffer+2,x
     sep #$30
     .a8
     .i8
-    lda z:<setupScratch
+    lda z:<pieceOamSlot
     and #$03
     tax
     lda f:SetupObj_OamHighMasks,x
     tay
-    lda z:<setupScratch
+    lda z:<pieceOamSlot
     lsr a
     lsr a
     tax
     tya
     and a:oamHighBuffer,x
     sta a:oamHighBuffer,x
-    lda z:<(setupScratch+5)
+    lda z:<(pieceOamX+1)
     asl a
     bcc @testSize
-    lda z:<setupScratch
+    lda z:<pieceOamSlot
     and #$03
     tax
     lda f:SetupObj_OamHighBitA,x
     tay
-    lda z:<setupScratch
+    lda z:<pieceOamSlot
     lsr a
     lsr a
     tax
@@ -1130,15 +1130,15 @@ SetupObj_SetOamAttr:
     ora a:oamHighBuffer,x
     sta a:oamHighBuffer,x
 @testSize:
-    lda z:<(setupScratch+7)
+    lda z:<(pieceSourceAttr+1)
     bit #$20
     beq @done
-    lda z:<setupScratch
+    lda z:<pieceOamSlot
     and #$03
     tax
     lda f:SetupObj_OamHighBitB,x
     tay
-    lda z:<setupScratch
+    lda z:<pieceOamSlot
     lsr a
     lsr a
     tax
@@ -1156,36 +1156,36 @@ SetupObj_SetOamAttrLowPriority:
     .i16
     ldy #$0002
     lda (<setupSrcPtr),y
-    sta z:<(setupScratch+6)
+    sta z:<pieceSourceAttr
     .a16
     and #$DFFF
-    sta z:<(setupScratch+2)
-    lda z:<(setupScratch+2)
+    sta z:<pieceAttr
+    lda z:<pieceAttr
     sta a:oamBuffer+2,x
     sep #$30
     .a8
     .i8
-    lda z:<setupScratch
+    lda z:<pieceOamSlot
     and #$03
     tax
     lda f:SetupObj_OamHighMasks,x
     tay
-    lda z:<setupScratch
+    lda z:<pieceOamSlot
     lsr a
     lsr a
     tax
     tya
     and a:oamHighBuffer,x
     sta a:oamHighBuffer,x
-    lda z:<(setupScratch+5)
+    lda z:<(pieceOamX+1)
     asl a
     bcc @testSize
-    lda z:<setupScratch
+    lda z:<pieceOamSlot
     and #$03
     tax
     lda f:SetupObj_OamHighBitA,x
     tay
-    lda z:<setupScratch
+    lda z:<pieceOamSlot
     lsr a
     lsr a
     tax
@@ -1193,15 +1193,15 @@ SetupObj_SetOamAttrLowPriority:
     ora a:oamHighBuffer,x
     sta a:oamHighBuffer,x
 @testSize:
-    lda z:<(setupScratch+7)
+    lda z:<(pieceSourceAttr+1)
     bit #$20
     beq @done
-    lda z:<setupScratch
+    lda z:<pieceOamSlot
     and #$03
     tax
     lda f:SetupObj_OamHighBitB,x
     tay
-    lda z:<setupScratch
+    lda z:<pieceOamSlot
     lsr a
     lsr a
     tax

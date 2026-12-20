@@ -218,16 +218,16 @@ NameEntry_PutPickedChar:
 Menu_PutOamEntry:
     phy
     lda a:.loword(oamEntryXY)
-    sta a:.loword(menuOam),x
+    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::posX),x
     inx
     lda a:.loword(oamEntryXY+1)
-    sta a:.loword(menuOam),x
+    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::posX),x
     inx
     pla
-    sta a:.loword(menuOam),x
+    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::posX),x
     inx
     pla
-    sta a:.loword(menuOam),x
+    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::posX),x
     inx
     rts
 

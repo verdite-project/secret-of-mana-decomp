@@ -108,39 +108,39 @@ Vampire_OnDeath:
 ; targetDir (VampireShot_SpeedByDirection, x and y words), the same target slot and params = self.
 Vampire_SpawnShot:
     lda a:SetupObject::mapX,x
-    sta z:<setupScratch
+    sta z:<spawnX
     lda a:SetupObject::mapY,x
-    sta z:<(setupScratch+2)
+    sta z:<spawnY
     lda a:BossObject::targetSlot,x
-    sta z:<(setupScratch+8)
-    stx z:<(setupScratch+10)
+    sta z:<spawnTargetSlot
+    stx z:<spawnParent
     lda a:BossObject::targetDir,x
     asl a
     asl a
     tax
     lda f:VampireShot_SpeedByDirection,x
-    sta z:<(setupScratch+4)
+    sta z:<spawnXSpeed
     lda f:VampireShot_SpeedByDirection+2,x
-    sta z:<(setupScratch+6)
+    sta z:<spawnYSpeed
     .i16
     ldy #$A901
     ldx #.loword(VampireShot_Update)
     jsr SetupObj_Allocate
     bcs @done
-    lda z:<setupScratch
+    lda z:<spawnX
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+2)
+    lda z:<spawnY
     sec
     .a16
     sbc #$0020
     sta a:SetupObject::mapY,x
-    lda z:<(setupScratch+4)
+    lda z:<spawnXSpeed
     sta a:SetupObject::xSpeed,x
-    lda z:<(setupScratch+6)
+    lda z:<spawnYSpeed
     sta a:SetupObject::ySpeed,x
-    lda z:<(setupScratch+8)
+    lda z:<spawnTargetSlot
     sta a:BossObject::targetSlot,x
-    lda z:<(setupScratch+10)
+    lda z:<spawnParent
     sta a:SetupObject::params,x
 @done:
     rts
@@ -149,12 +149,12 @@ Vampire_SpawnShot:
 ; the own position and z, params = self; allocation failure is not checked.
 Vampire_SpawnEffect:
     lda a:SetupObject::mapX,x
-    sta z:<setupScratch
+    sta z:<spawnX
     lda a:SetupObject::mapY,x
-    sta z:<(setupScratch+2)
+    sta z:<spawnY
     lda a:SetupObject::z,x
-    sta z:<(setupScratch+4)
-    stx z:<(setupScratch+6)
+    sta z:<spawnZ
+    stx z:<effectParent
     lda a:SetupObject::flags,x
     .a16
     and #$0003
@@ -163,13 +163,13 @@ Vampire_SpawnEffect:
     .i16
     ldx #.loword(VampireEffect_Update)
     jsr SetupObj_Allocate
-    lda z:<setupScratch
+    lda z:<spawnX
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+2)
+    lda z:<spawnY
     sta a:SetupObject::mapY,x
-    lda z:<(setupScratch+4)
+    lda z:<spawnZ
     sta a:SetupObject::z,x
-    lda z:<(setupScratch+6)
+    lda z:<effectParent
     sta a:SetupObject::params,x
     rts
 
@@ -298,27 +298,27 @@ Vampire_AccelerateTowardTarget:
     asl a
     tax
     lda f:Vampire_AccelByDirection,x
-    sta z:<setupScratch
+    sta z:<vampAccelX
     lda f:Vampire_AccelByDirection+2,x
-    sta z:<(setupScratch+2)
+    sta z:<(vampAccelX+2)
     lda f:Vampire_AccelByDirection+4,x
-    sta z:<(setupScratch+4)
+    sta z:<vampAccelY
     lda f:Vampire_AccelByDirection+6,x
-    sta z:<(setupScratch+6)
+    sta z:<(vampAccelY+2)
     ldx z:<setupCurObject
     lda a:SetupObject::xSpeedSub,x
     clc
-    adc z:<setupScratch
+    adc z:<vampAccelX
     sta a:SetupObject::xSpeedSub,x
     lda a:SetupObject::xSpeed,x
-    adc z:<(setupScratch+2)
+    adc z:<(vampAccelX+2)
     sta a:SetupObject::xSpeed,x
     lda a:SetupObject::ySpeedSub,x
     clc
-    adc z:<(setupScratch+4)
+    adc z:<vampAccelY
     sta a:SetupObject::ySpeedSub,x
     lda a:SetupObject::ySpeed,x
-    adc z:<(setupScratch+6)
+    adc z:<(vampAccelY+2)
     sta a:SetupObject::ySpeed,x
     jsr SetupObj_MoveWithCollision
     rts
@@ -346,13 +346,13 @@ Vampire_SteerTowardTarget:
     asl a
     tax
     lda f:Vampire_SteerSpeeds,x
-    sta z:<setupScratch
+    sta z:<steerSpeedX
     lda f:Vampire_SteerSpeeds+2,x
-    sta z:<(setupScratch+2)
+    sta z:<steerSpeedY
     ldx z:<setupCurObject
-    lda z:<setupScratch
+    lda z:<steerSpeedX
     sta a:SetupObject::xSpeed,x
-    lda z:<(setupScratch+2)
+    lda z:<steerSpeedY
     sta a:SetupObject::ySpeed,x
     jsr SetupObj_MoveWithCollision
     rts
@@ -397,7 +397,7 @@ VampireShot_Start:
     lda #.loword(SetupObj_MoveAndTestMap)
     sta a:SetupObject::actionHandler,x
 
-; VampireShot state 1: re-aims at the target (targetSlot) with SetupObj_AccelerateInDirection (setupTemp 2,
+; VampireShot state 1: re-aims at the target (targetSlot) with SetupObj_AccelerateInDirection (maxAxisSpeed 2,
 ; table VampireShot_SpeedByDirection) every frame (the counter in params+2 is cleared each time it is
 ; below 3, so it never reaches 3); draws at its map y; the carry of SetupObj_TestShotDone is returned
 ; (set = free).
@@ -414,7 +414,7 @@ VampireShot_Home:
     ldx z:<setupCurObject
     sta a:BossObject::targetDir,x
     lda #$0002
-    sta z:<setupTemp
+    sta z:<maxAxisSpeed
     lda #.bankbyte(VampireShot_SpeedByDirection) << 8
     sta z:<(setupCallVector+1)
     lda #.loword(VampireShot_SpeedByDirection)

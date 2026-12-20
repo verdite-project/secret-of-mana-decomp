@@ -1084,8 +1084,9 @@ WorldMap_SubtractVelocity:
     sta z:flightX
 
 ; Sets columnDrawRequest / rowDrawRequest when flightX / flightY & ~7 differ from lastCellX /
-; lastCellY (and updates those): 1 = the coordinate grew, 2 = it shrank (or the new cell is
-; negative). In: X = Y = 0 (stored unchanged when the cell is the same). Out: X = column request,
+; lastCellY (and updates those): 1 = the coordinate grew, 2 = it shrank, decided from the cmp: 2 when
+; new - last is negative as a signed 16-bit value; else 1 when new >= last unsigned or the new cell is 0;
+; else 2. In: X = Y = 0 (stored unchanged when the cell is the same). Out: X = column request,
 ; Y = row request.
 WorldMap_RequestLineUploads:
     lda z:flightX

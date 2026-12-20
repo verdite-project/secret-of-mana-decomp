@@ -173,7 +173,7 @@ World_BuildOam:
     rep #$20
     lda f:World_ObjectSpriteLists,x
     tax
-    lda f:$010000,x
+    lda f:$3FFFFF & (^World_ObjectSpriteLists << 16),x
     sta z:objectBearing
     sec
     sbc z:flightHeading
@@ -296,7 +296,7 @@ World_AddObjectSprites:
 @storeSprite:
     ora #$1000
     sta a:oamBuffer,y
-    lda f:$010000,x
+    lda f:$3FFFFF & (^World_ObjectSpriteLists << 16),x
     sta a:oamBuffer+2,y
     iny
     iny

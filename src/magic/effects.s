@@ -481,10 +481,10 @@ Effect_StepScript:
     .a16
     lda a:.loword(actors+Actor::xSpeed),x
     sta a:.loword(actors+Actor::effectSpeedX),x
-    lda a:.loword(actors+54),x
+    lda a:.loword(actors+Actor::moveSkipDelay),x
     sta a:.loword(actors+Actor::effectMoveDelay),x
     stz a:.loword(actors+Actor::xSpeed),x
-    stz a:.loword(actors+54),x
+    stz a:.loword(actors+Actor::moveSkipDelay),x
 @frameByte:
     rep #$20
     lda z:animScriptPtr

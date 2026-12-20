@@ -68,15 +68,15 @@ SetupBurst_Step:
     asl a
     asl a
     asl a
-    sta z:<(setupTemp+2)
+    sta z:<particleEnd
     asl a
     clc
-    adc z:<(setupTemp+2)
-    sta z:<(setupTemp+2)
+    adc z:<particleEnd
+    sta z:<particleEnd
     lda #$2800
     sec
-    sbc z:<(setupTemp+2)
-    sta z:<(setupTemp+2)
+    sbc z:<particleEnd
+    sta z:<particleEnd
     phb
     sep #$20
     .a8
@@ -86,9 +86,9 @@ SetupBurst_Step:
     rep #$20
     .a16
     lda #$2000
-    sta z:<setupTemp
+    sta z:<particlePtr
 @nextParticle:
-    ldy z:<setupTemp
+    ldy z:<particlePtr
     lda a:BurstParticle::xSpeed,y
     clc
     adc a:BurstParticle::posX,y
@@ -108,11 +108,11 @@ SetupBurst_Step:
     .a16
     jsr SetupBurst_PlotParticle
 @skipParticle:
-    lda z:<setupTemp
+    lda z:<particlePtr
     clc
     adc #$0008
-    sta z:<setupTemp
-    cmp z:<(setupTemp+2)
+    sta z:<particlePtr
+    cmp z:<particleEnd
     bcc @nextParticle
     plb
     ldx z:<setupCurObject
@@ -127,16 +127,16 @@ SetupBurst_Step:
 SetupBurst_InitParticles:
     .a16
     lda #$2000
-    sta z:<setupTemp
+    sta z:<particlePtr
 @nextParticle:
     lda z:<setupZero
     jsr SetupRng_Range
-    sta z:<setupScratch
+    sta z:<burstAngle
     jsr Math_Cos
-    sta z:<(setupScratch+2)
-    lda z:<setupScratch
+    sta z:<burstSpeedX
+    lda z:<burstAngle
     jsr Math_Sin
-    sta z:<(setupScratch+4)
+    sta z:<burstSpeedY
     lda z:<setupZero
     jsr SetupRng_Range
     jsr Math_Cos
@@ -145,20 +145,20 @@ SetupBurst_InitParticles:
     sta z:<mathOperandB
     jsr Math_Multiply16
     lda z:<(mathResult+1)
-    sta z:<setupScratch
+    sta z:<burstRadius
     sta z:<mathOperandA
-    lda z:<(setupScratch+2)
+    lda z:<burstSpeedX
     sta z:<mathOperandB
     jsr Math_Multiply16
     lda z:<(mathResult+1)
-    sta z:<(setupScratch+2)
-    lda z:<setupScratch
+    sta z:<burstSpeedX
+    lda z:<burstRadius
     sta z:<mathOperandA
-    lda z:<(setupScratch+4)
+    lda z:<burstSpeedY
     sta z:<mathOperandB
     jsr Math_Multiply16
     lda z:<(mathResult+1)
-    sta z:<(setupScratch+4)
+    sta z:<burstSpeedY
     sep #$20
     .a8
     phb
@@ -167,29 +167,29 @@ SetupBurst_InitParticles:
     plb
     rep #$20
     .a16
-    ldy z:<setupTemp
+    ldy z:<particlePtr
     lda z:<setupZero
     sta a:BurstParticle::posX,y
     sta a:BurstParticle::posY,y
-    lda z:<(setupScratch+2)
+    lda z:<burstSpeedX
     sta a:BurstParticle::xSpeed,y
-    lda z:<(setupScratch+4)
+    lda z:<burstSpeedY
     sta a:BurstParticle::ySpeed,y
     plb
-    lda z:<setupTemp
+    lda z:<particlePtr
     clc
     adc #$0008
-    sta z:<setupTemp
+    sta z:<particlePtr
     cmp #$2800
     bcc @nextParticle
     rts
 
 ; Sets one pixel of the 128 x 64 canvas at 7F:6000 (8 x 8 4bpp tiles, 16 tiles per row): planes 1-3 always,
 ; plane 0 for odd particles, so the pixel takes colour 14 (even particle) or 15 (odd).
-; In: A = x | y << 8 (whole pixels), setupTemp = particle address (bit 3 = odd), DB = $7F.
+; In: A = x | y << 8 (whole pixels), particlePtr = particle address (bit 3 = odd), DB = $7F.
 ; Uses setupCallVector as the byte pointer. Returns with 16-bit A and index.
 SetupBurst_PlotParticle:
-    sta z:<setupScratch
+    sta z:<pixelXY
     .a16
     and #$FF00
     xba
@@ -198,8 +198,8 @@ SetupBurst_PlotParticle:
     lsr a
     xba
     asl a
-    sta z:<(setupScratch+2)
-    lda z:<setupScratch
+    sta z:<canvasTileOffset
+    lda z:<pixelXY
     and #$00FF
     lsr a
     lsr a
@@ -209,41 +209,41 @@ SetupBurst_PlotParticle:
     lsr a
     lsr a
     clc
-    adc z:<(setupScratch+2)
-    sta z:<(setupScratch+2)
-    lda z:<(setupScratch+1)
+    adc z:<canvasTileOffset
+    sta z:<canvasTileOffset
+    lda z:<(pixelXY+1)
     and #$0007
     asl a
     clc
-    adc z:<(setupScratch+2)
+    adc z:<canvasTileOffset
     adc #$6000
     sta z:<setupCallVector
     sep #$30
     .a8
     .i8
-    lda z:<setupScratch
+    lda z:<pixelXY
     and #$07
     tax
     lda f:SetupBurst_PixelMasks,x
-    sta z:<(setupScratch+4)
-    lda z:<setupTemp
+    sta z:<pixelMask
+    lda z:<particlePtr
     bit #$08
     beq @plane1
     ldy #$00
-    lda z:<(setupScratch+4)
+    lda z:<pixelMask
     ora (<setupCallVector),y
     sta (<setupCallVector),y
 @plane1:
     ldy #$01
-    lda z:<(setupScratch+4)
+    lda z:<pixelMask
     ora (<setupCallVector),y
     sta (<setupCallVector),y
     ldy #$10
-    lda z:<(setupScratch+4)
+    lda z:<pixelMask
     ora (<setupCallVector),y
     sta (<setupCallVector),y
     ldy #$11
-    lda z:<(setupScratch+4)
+    lda z:<pixelMask
     ora (<setupCallVector),y
     sta (<setupCallVector),y
     rep #$30
@@ -352,7 +352,7 @@ SetupObj_RegisterHitForParent:
     ldy a:SetupObject::params,x
     sep #$20
     .a8
-    ldx z:<(setupTemp+10)
+    ldx z:<hitCharacter
     lda f:SetupObj_BitMasks,x
     and a:Actor::struckMask,y
     bne @noHit
@@ -361,7 +361,7 @@ SetupObj_RegisterHitForParent:
     sta a:Actor::struckMask,y
     rep #$20
     .a16
-    lda z:<(setupTemp+10)
+    lda z:<hitCharacter
     xba
     asl a
     clc

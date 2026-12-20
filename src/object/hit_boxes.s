@@ -196,11 +196,11 @@ SetupObj_TestHurtBox:
     eor #$FFFF
     inc a
 @dxAbs:
-    sta z:<boxScratch
+    sta z:<boxAxisDistance
     lda z:<hurtBoxHalfWidth
     clc
     adc z:<weaponBoxHalfWidth
-    cmp z:<boxScratch
+    cmp z:<boxAxisDistance
     bcc @noOverlap
     lda z:<hurtBoxY
     sec
@@ -209,11 +209,11 @@ SetupObj_TestHurtBox:
     eor #$FFFF
     inc a
 @dyAbs:
-    sta z:<boxScratch
+    sta z:<boxAxisDistance
     lda z:<hurtBoxHalfHeight
     clc
     adc z:<weaponBoxHalfHeight
-    cmp z:<boxScratch
+    cmp z:<boxAxisDistance
     bcc @noOverlap
     rts
 @noOverlap:
@@ -249,11 +249,11 @@ SetupObj_TestGuardBox:
     eor #$FFFF
     inc a
 @dxAbs:
-    sta z:<boxScratch
+    sta z:<boxAxisDistance
     lda z:<guardBoxHalfWidth
     clc
     adc z:<weaponBoxHalfWidth
-    cmp z:<boxScratch
+    cmp z:<boxAxisDistance
     bcc @notBlocked
     lda z:<guardBoxY
     sec
@@ -262,11 +262,11 @@ SetupObj_TestGuardBox:
     eor #$FFFF
     inc a
 @dyAbs:
-    sta z:<boxScratch
+    sta z:<boxAxisDistance
     lda z:<guardBoxHalfHeight
     clc
     adc z:<weaponBoxHalfHeight
-    cmp z:<boxScratch
+    cmp z:<boxAxisDistance
     bcc @notBlocked
     sep #$20
     .a8
@@ -300,11 +300,11 @@ SetupObj_TestCharacterGuardBox:
     eor #$FFFF
     inc a
 @dxAbs:
-    sta z:<boxScratch
+    sta z:<boxAxisDistance
     lda z:<guardBoxHalfWidth
     clc
     adc z:<weaponBoxHalfWidth
-    cmp z:<boxScratch
+    cmp z:<boxAxisDistance
     bcc @done
     lda z:<guardBoxY
     sec
@@ -313,11 +313,11 @@ SetupObj_TestCharacterGuardBox:
     eor #$FFFF
     inc a
 @dyAbs:
-    sta z:<boxScratch
+    sta z:<boxAxisDistance
     lda z:<guardBoxHalfHeight
     clc
     adc z:<weaponBoxHalfHeight
-    cmp z:<boxScratch
+    cmp z:<boxAxisDistance
     bcc @done
     sec
 @done:
@@ -378,7 +378,7 @@ SetupObj_LoadHurtBoxes:
     rts
 @hasBox:
     lda a:SetupObject::mapX,x
-    sta z:<boxScratch
+    sta z:<boxOriginX
     lda a:SetupObject::z,x
     lsr a
     .a16
@@ -386,7 +386,7 @@ SetupObj_LoadHurtBoxes:
     inc a
     clc
     adc a:SetupObject::mapY,x
-    sta z:<(boxScratch+2)
+    sta z:<boxOriginY
     lda a:SetupObject::z,x
     sta z:<hurtBoxZ
     txy
@@ -428,19 +428,19 @@ SetupObj_LoadHurtBoxes:
     bne @guardLoop
     rep #$20
     .a16
-    lda z:<boxScratch
+    lda z:<boxOriginX
     clc
     adc z:<hurtBoxX
     sta z:<hurtBoxX
-    lda z:<(boxScratch+2)
+    lda z:<boxOriginY
     clc
     adc z:<hurtBoxY
     sta z:<hurtBoxY
-    lda z:<boxScratch
+    lda z:<boxOriginX
     clc
     adc z:<guardBoxX
     sta z:<guardBoxX
-    lda z:<(boxScratch+2)
+    lda z:<boxOriginY
     clc
     adc z:<guardBoxY
     sta z:<guardBoxY
@@ -452,7 +452,7 @@ SetupObj_LoadWeaponBox:
     lda a:SetupObject::weaponBoxSize,x
     beq @noBox
     lda a:SetupObject::mapX,x
-    sta z:<boxScratch
+    sta z:<boxOriginX
     lda a:SetupObject::z,x
     lsr a
     .a16
@@ -460,7 +460,7 @@ SetupObj_LoadWeaponBox:
     inc a
     clc
     adc a:SetupObject::mapY,x
-    sta z:<(boxScratch+2)
+    sta z:<boxOriginY
     lda a:SetupObject::z,x
     sta z:<weaponBoxZ
     txy
@@ -485,11 +485,11 @@ SetupObj_LoadWeaponBox:
     bne @offsetLoop
     rep #$20
     .a16
-    lda z:<boxScratch
+    lda z:<boxOriginX
     clc
     adc z:<weaponBoxX
     sta z:<weaponBoxX
-    lda z:<(boxScratch+2)
+    lda z:<boxOriginY
     clc
     adc z:<weaponBoxY
     sta z:<weaponBoxY
@@ -524,9 +524,9 @@ SetupObj_LoadCharacterHurtBoxes:
     .a16
     bne @unavailable
     lda a:Actor::xPos,y
-    sta z:<boxScratch
+    sta z:<boxOriginX
     lda a:Actor::yPos,y
-    sta z:<(boxScratch+2)
+    sta z:<boxOriginY
     lda a:Actor::height,y
     asl a
     sta z:<hurtBoxZ
@@ -569,19 +569,19 @@ SetupObj_LoadCharacterHurtBoxes:
     bne @guardLoop
     rep #$20
     .a16
-    lda z:<boxScratch
+    lda z:<boxOriginX
     clc
     adc z:<hurtBoxX
     sta z:<hurtBoxX
-    lda z:<(boxScratch+2)
+    lda z:<boxOriginY
     clc
     adc z:<hurtBoxY
     sta z:<hurtBoxY
-    lda z:<boxScratch
+    lda z:<boxOriginX
     clc
     adc z:<guardBoxX
     sta z:<guardBoxX
-    lda z:<(boxScratch+2)
+    lda z:<boxOriginY
     clc
     adc z:<guardBoxY
     sta z:<guardBoxY
@@ -617,9 +617,9 @@ SetupObj_LoadCharacterWeaponBox:
     lda a:Actor::weaponBoxSize,y
     beq @unavailable
     lda a:Actor::xPos,y
-    sta z:<boxScratch
+    sta z:<boxOriginX
     lda a:Actor::yPos,y
-    sta z:<(boxScratch+2)
+    sta z:<boxOriginY
     lda a:Actor::height,y
     asl a
     sta z:<weaponBoxZ
@@ -644,11 +644,11 @@ SetupObj_LoadCharacterWeaponBox:
     bne @offsetLoop
     rep #$20
     .a16
-    lda z:<boxScratch
+    lda z:<boxOriginX
     clc
     adc z:<weaponBoxX
     sta z:<weaponBoxX
-    lda z:<(boxScratch+2)
+    lda z:<boxOriginY
     clc
     adc z:<weaponBoxY
     sta z:<weaponBoxY
@@ -658,11 +658,11 @@ SetupObj_LoadCharacterWeaponBox:
     sec
     rts
 
-; Out: A = (|dx| + |dy| from the current object to actor slot A) / 16 - 1, clamped 0-4; z:$99 = the
+; Out: A = (|dx| + |dy| from the current object to actor slot A) / 16 - 1, clamped 0-4; targetDistance = the
 ; distance; X = setupCurObject.
 SetupObj_GetTargetDistanceClass:
     jsr SetupObj_GetTargetDistance
-    sta z:<(setupScratch+4)
+    sta z:<targetDistance
     lsr a
     lsr a
     lsr a
@@ -681,10 +681,10 @@ SetupObj_GetTargetDistanceClass:
     lda #$0004
     rts
 
-; Out: A = (distance to actor A) / 16; z:$99 = the distance.
+; Out: A = (distance to actor A) / 16; targetDistance = the distance.
 SetupObj_GetTargetDistance16:
     jsr SetupObj_GetTargetDistance
-    sta z:<(setupScratch+4)
+    sta z:<targetDistance
     lsr a
     lsr a
     lsr a
@@ -703,32 +703,32 @@ SetupObj_GetTargetDistance:
     jsr SetupObj_GetDistanceTo
     rts
 
-; Out: A = |dx| + |dy| from the current object to actor X; z:$95 = |dx|, z:$97 = |dy|.
+; Out: A = |dx| + |dy| from the current object to actor X; distanceX = |dx|, distanceY = |dy|.
 SetupObj_GetDistanceTo:
     lda a:Actor::xPos,x
-    sta z:<setupScratch
+    sta z:<distanceX
     lda a:Actor::yPos,x
-    sta z:<(setupScratch+2)
+    sta z:<distanceY
     ldx z:<setupCurObject
     lda a:SetupObject::mapX,x
     sec
-    sbc z:<setupScratch
+    sbc z:<distanceX
     bpl @dxAbs
     .a16
     eor #$FFFF
     inc a
 @dxAbs:
-    sta z:<setupScratch
+    sta z:<distanceX
     lda a:SetupObject::mapY,x
     sec
-    sbc z:<(setupScratch+2)
+    sbc z:<distanceY
     bpl @dyAbs
     eor #$FFFF
     inc a
 @dyAbs:
-    sta z:<(setupScratch+2)
+    sta z:<distanceY
     clc
-    adc z:<setupScratch
+    adc z:<distanceX
     rts
 
 ; Out: A = the 4-way direction from the current object to actor slot A (Math_Direction4). X = setupCurObject.
@@ -847,9 +847,9 @@ SetupObj_GetDamageLevel:
 
 ; Unreferenced. Classifies the status word of actor slot A masked with Y: bit 15 -> 0, bit 9 -> 1,
 ; bits 0-6 -> 2, bits 7-8 -> 3, bits 10-12 -> 4, bits 13-14 -> 5 (first match), $FFFF if none or status = 0.
-; In: A = slot (low byte), Y = mask (kept in setupScratch).
+; In: A = slot (low byte), Y = mask (kept in statusMask).
 SetupObj_ClassifySlotStatus:
-    sty z:<setupScratch
+    sty z:<statusMask
     .a16
     and #$00FF
     xba
@@ -859,8 +859,8 @@ SetupObj_ClassifySlotStatus:
     tax
     lda a:Actor::status,x
     beq @none
-    and z:<setupScratch
-    sta z:<setupScratch
+    and z:<statusMask
+    sta z:<statusMask
     bit #$8000
     beq @notDead
     lda #$0000

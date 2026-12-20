@@ -32,11 +32,11 @@ PaletteAnim_Update:
 @nextEntry:
     sep #$30
     ldx z:paletteAnimOffset
-    dec a:.loword(paletteAnimEntries+2),x
+    dec a:.loword(paletteAnimEntries+PaletteAnimEntry::delay),x
     bpl @advance
-    lda a:.loword(paletteAnimEntries+3),x
-    sta a:.loword(paletteAnimEntries+2),x
-    lda a:.loword(paletteAnimEntries),x
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::delayReload),x
+    sta a:.loword(paletteAnimEntries+PaletteAnimEntry::delay),x
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::kind),x
     jsr PaletteAnim_StepEntry
     sep #$30
 @advance:
@@ -67,32 +67,32 @@ PaletteAnim_StepEntry:
 @notKind3:
     cmp #$02
     bne @toRotate
-    lda a:.loword(paletteAnimEntries+1),x
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::direction),x
     tay
-    lda a:.loword(paletteAnimEntries+6),x
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::step),x
     inc a
-    cmp a:.loword(paletteAnimEntries+12),x
+    cmp a:.loword(paletteAnimEntries+PaletteAnimEntry::colourSpan),x
     bcc @storePingPongStep
-    lda a:.loword(paletteAnimEntries+1),x
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::direction),x
     eor #$01
-    sta a:.loword(paletteAnimEntries+1),x
+    sta a:.loword(paletteAnimEntries+PaletteAnimEntry::direction),x
     lda #$00
 @storePingPongStep:
-    sta a:.loword(paletteAnimEntries+6),x
+    sta a:.loword(paletteAnimEntries+PaletteAnimEntry::step),x
     tya
 @toRotate:
     jmp @rotate
 @kind4Up:
     cmp #$05
     bne @notKind5
-    inc a:.loword(paletteAnimEntries+6),x
+    inc a:.loword(paletteAnimEntries+PaletteAnimEntry::step),x
     rep #$30
     .a16
     .i16
-    lda a:.loword(paletteAnimEntries+4),x
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::rowOffset),x
     ora #$001E
     tay
-    lda a:.loword(paletteAnimEntries+6),x
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::step),x
     asl a
     and #$001E
     cmp #$001E
@@ -102,10 +102,10 @@ PaletteAnim_StepEntry:
     rts
 @tableColour:
     clc
-    adc a:.loword(paletteAnimEntries+8),x
+    adc a:.loword(paletteAnimEntries+PaletteAnimEntry::dataPtr),x
     phx
     tax
-    lda f:$C80000,x
+    lda f:^PaletteAnim_Data << 16,x
     sta a:bgPaletteShadow,y
     plx
     rts
@@ -113,41 +113,41 @@ PaletteAnim_StepEntry:
     .a8
     cmp #$04
     bne @notKind4
-    lda a:.loword(paletteAnimEntries+1),x
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::direction),x
     bne @fadeDown
-    lda a:.loword(paletteAnimEntries+6),x
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::step),x
     tay
     inc a
     cmp #$0F
     bcc @storeBlendStep
-    lda a:.loword(paletteAnimEntries+1),x
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::direction),x
     eor #$01
-    sta a:.loword(paletteAnimEntries+1),x
+    sta a:.loword(paletteAnimEntries+PaletteAnimEntry::direction),x
     lda #$0F
     bra @storeBlendStep
 @fadeDown:
-    lda a:.loword(paletteAnimEntries+6),x
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::step),x
     tay
     dec a
     bpl @storeBlendStep
-    lda a:.loword(paletteAnimEntries+1),x
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::direction),x
     eor #$01
-    sta a:.loword(paletteAnimEntries+1),x
+    sta a:.loword(paletteAnimEntries+PaletteAnimEntry::direction),x
     lda #$00
 @storeBlendStep:
-    sta a:.loword(paletteAnimEntries+6),x
+    sta a:.loword(paletteAnimEntries+PaletteAnimEntry::step),x
     tya
     sta f:WRMPYA
     lda #$1E
     sta f:WRMPYB
     rep #$30
     .a16
-    lda a:.loword(paletteAnimEntries+4),x
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::rowOffset),x
     inc a
     inc a
     ora #$0600
     tay
-    lda a:.loword(paletteAnimEntries+8),x
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::dataPtr),x
     clc
     adc f:RDMPYL
     phx
@@ -162,13 +162,13 @@ PaletteAnim_StepEntry:
 @notKind4:
     cmp #$07
     bne @cycle8
-    lda a:.loword(paletteAnimEntries+6),x
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::step),x
     inc a
     cmp #$10
     bcc @storeKind7Step
     lda #$00
 @storeKind7Step:
-    sta a:.loword(paletteAnimEntries+6),x
+    sta a:.loword(paletteAnimEntries+PaletteAnimEntry::step),x
     cmp #$0F
     beq @restoreRow
 @copyTableRow:
@@ -178,12 +178,12 @@ PaletteAnim_StepEntry:
     rep #$30
     .a16
     .i16
-    lda a:.loword(paletteAnimEntries+4),x
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::rowOffset),x
     inc a
     inc a
     ora #$0600
     tay
-    lda a:.loword(paletteAnimEntries+8),x
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::dataPtr),x
     clc
     adc f:RDMPYL
     phx
@@ -193,18 +193,18 @@ PaletteAnim_StepEntry:
     plx
     rts
 @cycle8:
-    lda a:.loword(paletteAnimEntries+6),x
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::step),x
     inc a
     .a8
     cmp #$08
     bcc @storeCycle8Step
     lda #$00
 @storeCycle8Step:
-    sta a:.loword(paletteAnimEntries+6),x
+    sta a:.loword(paletteAnimEntries+PaletteAnimEntry::step),x
     cmp #$07
     bne @copyTableRow
 @restoreRow:
-    lda a:.loword(paletteAnimEntries+4),x
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::rowOffset),x
     tay
     phx
     .i8
@@ -224,16 +224,16 @@ PaletteAnim_StepEntry:
     rts
 @rotate:
     cmp #$01
-    lda a:.loword(paletteAnimEntries+12),x
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::colourSpan),x
     bne @haveCount
     rts
 @haveCount:
     pha
     rep #$20
     .a16
-    lda a:.loword(paletteAnimEntries+10),x
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::firstColour),x
     sta z:rotateFirstColour
-    lda a:.loword(paletteAnimEntries+4),x
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::rowOffset),x
     plx
     rep #$10
     .i16
@@ -366,33 +366,33 @@ PaletteAnim_SetupEntry:
     asl a
     asl a
     asl a
-    sta a:.loword(paletteAnimEntries+4),y
+    sta a:.loword(paletteAnimEntries+PaletteAnimEntry::rowOffset),y
     lda #$00
-    sta a:.loword(paletteAnimEntries+5),y
+    sta a:.loword(paletteAnimEntries+PaletteAnimEntry::rowOffset+1),y
     pla
     lsr a
     lsr a
     lsr a
     pha
     and #$03
-    sta a:.loword(paletteAnimEntries+2),y
-    sta a:.loword(paletteAnimEntries+3),y
+    sta a:.loword(paletteAnimEntries+PaletteAnimEntry::delay),y
+    sta a:.loword(paletteAnimEntries+PaletteAnimEntry::delayReload),y
     rep #$20
     .a16
     lda #$0000
-    sta a:.loword(paletteAnimEntries+6),y
+    sta a:.loword(paletteAnimEntries+PaletteAnimEntry::step),y
     lda f:RDMPYL
     clc
     adc f:PaletteAnim_Data
-    sta a:.loword(paletteAnimEntries+8),y
+    sta a:.loword(paletteAnimEntries+PaletteAnimEntry::dataPtr),y
     sep #$20
     .a8
     lda #$00
-    sta a:.loword(paletteAnimEntries+1),y
+    sta a:.loword(paletteAnimEntries+PaletteAnimEntry::direction),y
     pla
     lsr a
     lsr a
-    sta a:.loword(paletteAnimEntries),y
+    sta a:.loword(paletteAnimEntries+PaletteAnimEntry::kind),y
     cmp #$04
     beq @kind4Target
     cmp #$03
@@ -415,12 +415,12 @@ PaletteAnim_SetupEntry:
     phx
     phy
     rep #$20
-    lda a:.loword(paletteAnimEntries+8),y
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::dataPtr),y
     sta z:blendTargetPtr
     lda #$00C8
     sta z:blendTargetPtr+2
 @buildSteps:
-    ldx a:.loword(paletteAnimEntries+4),y
+    ldx a:.loword(paletteAnimEntries+PaletteAnimEntry::rowOffset),y
     inx
     inx
     .i16
@@ -449,7 +449,7 @@ PaletteAnim_SetupEntry:
     ply
     plx
     lda z:blendBufferNext
-    sta a:.loword(paletteAnimEntries+8),y
+    sta a:.loword(paletteAnimEntries+PaletteAnimEntry::dataPtr),y
     clc
     adc #$01E0
     sta z:blendBufferNext
@@ -662,7 +662,7 @@ PaletteAnim_FindColourRange:
     .a8
     lda #$00
     xba
-    lda a:.loword(paletteAnimEntries+4),y
+    lda a:.loword(paletteAnimEntries+PaletteAnimEntry::rowOffset),y
     inc a
     inc a
     tax
@@ -704,12 +704,12 @@ PaletteAnim_FindColourRange:
     .a16
     sta z:colourRangeFirst
     asl a
-    sta a:.loword(paletteAnimEntries+10),y
+    sta a:.loword(paletteAnimEntries+PaletteAnimEntry::firstColour),y
     sep #$20
     .a8
     lda z:colourRangeEnd
     sec
     sbc z:colourRangeFirst
-    sta a:.loword(paletteAnimEntries+12),y
+    sta a:.loword(paletteAnimEntries+PaletteAnimEntry::colourSpan),y
     rts
     .res 32, $00

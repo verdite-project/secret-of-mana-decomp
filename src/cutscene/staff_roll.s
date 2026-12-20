@@ -34,7 +34,7 @@ Credits_Update:
     plb
     rtl
 
-; Step 0: decompresses the staff-roll font (TitleFont_Lz) to 7E:9400 (Lz_DecompressFar), queues
+; Step 0: decompresses the staff-roll font (TitleFont_Lz) to uiTileStaging (Lz_DecompressFar), queues
 ; it for VRAM $4800 ($400 bytes, tilemap $800 bytes, dialogueRequests bits 0-2), starts at
 ; row offset 2 and copies the first text block (Credits_CopyBlock). Next step.
 Credits_LoadFont:
@@ -44,7 +44,7 @@ Credits_LoadFont:
     lda #^TitleFont_Lz
     .i16
     ldx #.loword(TitleFont_Lz)
-    ldy #$9400
+    ldy #.loword(uiTileStaging)
     jsl Lz_DecompressFar
     rep #$20
     .a16

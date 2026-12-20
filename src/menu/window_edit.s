@@ -73,16 +73,16 @@ WindowEdit_PlaceSliders:
 @placeSlider:
     xba
     lda a:.loword(windowSliderY)
-    sta a:.loword(menuOam),x
+    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::posX),x
     inx
     clc
     adc #$10
     sta a:.loword(windowSliderY)
     lda #$20
-    sta a:.loword(menuOam),x
+    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::posX),x
     inx
     lda #$20
-    sta a:.loword(menuOam),x
+    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::posX),x
     inx
     inx
     xba
@@ -250,7 +250,7 @@ WindowEdit_CopyPreviewTiles:
     sep #$20
     .a8
     lda #$08
-    sta a:.loword(uiLoopCount2)
+    sta a:.loword(borderTilesLeft)
 @nextTile:
     lda #$10
 @copyByte:
@@ -262,7 +262,7 @@ WindowEdit_CopyPreviewTiles:
     xba
     dec a
     bne @copyByte
-    dec a:.loword(uiLoopCount2)
+    dec a:.loword(borderTilesLeft)
     bne @nextTile
     rts
 

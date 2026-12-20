@@ -32,9 +32,9 @@ Object_ClearAll:
     bpl @clearSlots
     ldx #$00FE
 @clearEntities:
-    sta a:.loword(entityTable),x
-    sta a:.loword(entityTable+256),x
-    sta a:.loword(entityTable+512),x
+    sta a:.loword(entityTable+EntityRecord::state),x
+    sta a:.loword(entityTable+$100+EntityRecord::state),x
+    sta a:.loword(entityTable+$200+EntityRecord::state),x
     dex
     dex
     bpl @clearEntities
@@ -51,11 +51,11 @@ Object_ClearAll:
     .a16
     bpl @normalSlots
     lda #$0E60
-    sta a:.loword(actors+1646)
+    sta a:.loword(actors+$600+Actor::frameStreamPtr)
     lda #$0EC0
-    sta a:.loword(actors+2158)
+    sta a:.loword(actors+$800+Actor::frameStreamPtr)
     lda #$0F20
-    sta a:.loword(actors+2670)
+    sta a:.loword(actors+$A00+Actor::frameStreamPtr)
     lda #$0D60
     sta a:.loword(actors+$600+Actor::effectStreamPtr)
     lda #$0DB0
@@ -83,23 +83,23 @@ Object_ClearAll:
     jmp Object_SetPaletteOffsets3To5
 @normalSlots:
     lda #$0E60
-    sta a:.loword(actors+1646)
+    sta a:.loword(actors+$600+Actor::frameStreamPtr)
     lda #$0E80
-    sta a:.loword(actors+2158)
+    sta a:.loword(actors+$800+Actor::frameStreamPtr)
     lda #$0EA0
-    sta a:.loword(actors+2670)
+    sta a:.loword(actors+$A00+Actor::frameStreamPtr)
     lda #$0EC0
-    sta a:.loword(actors+3182)
+    sta a:.loword(actors+$C00+Actor::frameStreamPtr)
     lda #$0EE0
-    sta a:.loword(actors+3694)
+    sta a:.loword(actors+$E00+Actor::frameStreamPtr)
     lda #$0F00
-    sta a:.loword(actors+4206)
+    sta a:.loword(actors+$1000+Actor::frameStreamPtr)
     lda #$0F20
-    sta a:.loword(actors+4718)
+    sta a:.loword(actors+$1200+Actor::frameStreamPtr)
     lda #$0F40
-    sta a:.loword(actors+5230)
+    sta a:.loword(actors+$1400+Actor::frameStreamPtr)
     lda #$0F60
-    sta a:.loword(actors+5742)
+    sta a:.loword(actors+$1600+Actor::frameStreamPtr)
     lda #$0840
     eor z:spritePaletteShift
     sta a:.loword(actors+$600+Actor::frameTile)
@@ -177,7 +177,7 @@ Entity_SavePosition:
     ora z:entityCellX
     phy
     ldy a:.loword(actors+Actor::entityOffset),x
-    sta a:.loword(entityTable+10),y
+    sta a:.loword(entityTable+EntityRecord::tileX),y
     sep #$20
     .a8
     lda a:.loword(actors+Actor::layerFlags),x
@@ -187,13 +187,13 @@ Entity_SavePosition:
     lsr a
     lsr a
     sta z:entityLayerBit
-    lda a:.loword(entityTable+12),y
+    lda a:.loword(entityTable+EntityRecord::placement),y
     and #$F7
     ora z:entityLayerBit
-    sta a:.loword(entityTable+12),y
-    lda a:.loword(entityTable),y
+    sta a:.loword(entityTable+EntityRecord::placement),y
+    lda a:.loword(entityTable+EntityRecord::state),y
     and #$7F
-    sta a:.loword(entityTable),y
+    sta a:.loword(entityTable+EntityRecord::state),y
     ply
     rts
 
@@ -497,7 +497,7 @@ Object_DrawSprite:
     .i16
     cpx #$0600
     bcs @done
-    lda a:.loword(actors+47),x
+    lda a:.loword(actors+Actor::forcedAnimId),x
     bne @drawBoth
     lda a:.loword(actors+Actor::effectState),x
     bne @byEffectState
@@ -667,14 +667,14 @@ Object_DrawPiecesAt:
     sta z:drawOriginY
     sep #$20
     .a8
-    lda a:.loword(actors+13),x
+    lda a:.loword(actors+Actor::drawJitter),x
     beq @noFlash
     sec
     sbc #$10
-    sta a:.loword(actors+13),x
+    sta a:.loword(actors+Actor::drawJitter),x
     bcs @flashX
     lda #$00
-    sta a:.loword(actors+13),x
+    sta a:.loword(actors+Actor::drawJitter),x
     bra @noFlash
 @flashX:
     lsr a
@@ -1359,7 +1359,7 @@ Actor_LoadAttackRecord:
     sta a:.loword(actors+Actor::baseColorSet),y
 @haveColorSet:
     lda f:Stats_Weapons,x
-    sta a:.loword(actors+104),y
+    sta a:.loword(actors+Actor::attackWeaponKind),y
     xba
     lda f:Stats_Weapons+3,x
     rep #$20
@@ -1373,7 +1373,7 @@ Actor_LoadAttackRecord:
     pla
     sep #$20
     .a8
-    sta a:.loword(weaponTrails+48),x
+    sta a:.loword(weaponTrails+WeaponTrailSlot::kind),x
     cmp #$04
     bcc @pickPieceIndex
     clc
@@ -1388,7 +1388,7 @@ Actor_LoadAttackRecord:
     cpy #$0600
     bcs @loadPieces
     pha
-    lda a:.loword(actors+104),y
+    lda a:.loword(actors+Actor::attackWeaponKind),y
     xba
     and #$FF00
     sta z:attackAnimRowBase
@@ -1442,7 +1442,7 @@ Actor_LoadAttackRecord:
     clc
     adc #$0800
 @addTileBase:
-    adc #$1040
+    adc #.loword(Anim_WeaponOffsets)
     sta a:.loword(actors+Actor::typeRecord+14),y
     pla
     asl a

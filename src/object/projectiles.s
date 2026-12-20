@@ -109,6 +109,8 @@ ProjectileShot_Update:
     jmp (.loword(ProjectileShot_States),x)
 
 ; Handler of kind 27: an effect on the target with a rotating colour row.
+; In: X = self. Frees itself (Projectile_FreeOrphan) when the parent's status has STATUS_DEAD;
+; otherwise jumps to ProjectileColorCycle_States by state (X = state * 2 on the jump).
 ProjectileColorCycle_Update:
     ldy a:Projectile::parent,x
     lda a:Actor::status,y
@@ -375,40 +377,40 @@ ProjectileShot_Aim:
     lsr a
     lsr a
     lsr a
-    sta z:<setupScratch
+    sta z:<shotDirection
     asl a
     tax
     lda f:ProjectileShot_DirAnims,x
-    sta z:<(setupScratch+2)
+    sta z:<shotDirAnim
     lda f:ProjectileShot_DirFlips,x
-    sta z:<(setupScratch+4)
+    sta z:<shotDirFlips
     txa
     asl a
     asl a
     tax
     lda f:ProjectileShot_DirSpeeds,x
-    sta z:<(setupScratch+6)
+    sta z:<shotXSpeedSub
     lda f:ProjectileShot_DirSpeeds+2,x
-    sta z:<(setupScratch+8)
+    sta z:<shotXSpeed
     lda f:ProjectileShot_DirSpeeds+4,x
-    sta z:<(setupScratch+10)
+    sta z:<shotYSpeedSub
     lda f:ProjectileShot_DirSpeeds+6,x
-    sta z:<(setupScratch+12)
+    sta z:<shotYSpeed
     ldx z:<setupCurObject
-    lda z:<(setupScratch+6)
+    lda z:<shotXSpeedSub
     sta a:SetupObject::xSpeedSub,x
-    lda z:<(setupScratch+8)
+    lda z:<shotXSpeed
     sta a:SetupObject::xSpeed,x
-    lda z:<(setupScratch+10)
+    lda z:<shotYSpeedSub
     sta a:SetupObject::ySpeedSub,x
-    lda z:<(setupScratch+12)
+    lda z:<shotYSpeed
     sta a:SetupObject::ySpeed,x
     lda a:SetupObject::flags,x
     .a16
     and #$FF3F
-    ora z:<(setupScratch+4)
+    ora z:<shotDirFlips
     sta a:SetupObject::flags,x
-    lda z:<(setupScratch+2)
+    lda z:<shotDirAnim
     jsr SetupObj_SetAnimation
     lda #.loword(Projectile_Move)
     sta a:SetupObject::actionHandler,x
@@ -519,7 +521,7 @@ Projectile_RotateColors:
     bit #$0001
     bne @done
     lda a:spritePaletteShadow+254
-    sta z:<setupScratch
+    sta z:<wrappedColour
     .i16
     ldx #$001C
 @shiftColor:
@@ -528,7 +530,7 @@ Projectile_RotateColors:
     dex
     dex
     bne @shiftColor
-    lda z:<setupScratch
+    lda z:<wrappedColour
     sta a:spritePaletteShadow+226
 @done:
     rts
@@ -641,10 +643,10 @@ Projectile_HoldAndFlash:
     lda a:Projectile::paletteId,x
     inc a
     inc a
-    sta z:<setupScratch
+    sta z:<flashColorLimit
     lda a:Projectile::flashColor,x
     inc a
-    cmp z:<setupScratch
+    cmp z:<flashColorLimit
     bcc @storeColor
     lda a:Projectile::paletteId,x
     dec a
@@ -785,9 +787,9 @@ ProjectilePull_StepTarget:
     ldx z:<setupCurObject
     ldy a:Projectile::target,x
     lda a:Actor::xPos,y
-    sta z:<setupScratch
+    sta z:<vecFromX
     lda a:Actor::yPos,y
-    sta z:<(setupScratch+4)
+    sta z:<vecFromY
     lda a:Projectile::pullSide,x
     bne @rightSide
     ldy a:Projectile::parent,x
@@ -795,39 +797,39 @@ ProjectilePull_StepTarget:
     sec
     .a16
     sbc #$0050
-    sta z:<(setupScratch+8)
+    sta z:<vecToX
     lda a:SetupObject::mapY,y
     clc
     adc #$0028
-    sta z:<(setupScratch+12)
+    sta z:<vecToY
     bra @step
 @rightSide:
     ldy a:Projectile::parent,x
     lda a:SetupObject::mapX,y
     clc
     adc #$0050
-    sta z:<(setupScratch+8)
+    sta z:<vecToX
     lda a:SetupObject::mapY,y
     clc
     adc #$0028
-    sta z:<(setupScratch+12)
+    sta z:<vecToY
 @step:
     jsr Math_UnitVector
-    asl z:<(setupScratch+16)
-    rol z:<(setupScratch+18)
-    asl z:<(setupScratch+16)
-    rol z:<(setupScratch+18)
-    asl z:<(setupScratch+20)
-    rol z:<(setupScratch+22)
-    asl z:<(setupScratch+20)
-    rol z:<(setupScratch+22)
+    asl z:<unitX
+    rol z:<(unitX+2)
+    asl z:<unitX
+    rol z:<(unitX+2)
+    asl z:<unitY
+    rol z:<(unitY+2)
+    asl z:<unitY
+    rol z:<(unitY+2)
     ldx z:<setupCurObject
     ldy a:Projectile::target,x
-    lda z:<(setupScratch+18)
+    lda z:<(unitX+2)
     clc
     adc a:Actor::xPos,y
     sta a:Actor::xPos,y
-    lda z:<(setupScratch+22)
+    lda z:<(unitY+2)
     clc
     adc a:Actor::yPos,y
     sta a:Actor::yPos,y

@@ -30,7 +30,7 @@ WeaponTrail_Start:
     tay
     sep #$20
     .a8
-    lda a:.loword(weaponTrails+48),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::kind),y
     beq @return
     stz a:.loword(actors+Actor::trailHitMask),x
     inc a:.loword(actors+Actor::weaponTrailActive),x
@@ -40,31 +40,31 @@ WeaponTrail_Start:
     lda a:.loword(actors+Actor::attackLevel),x
     cmp #$06
     bcc @testLevel3
-    lda a:.loword(weaponTrails),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::kindAndDelay),y
     pha
     ora #$50
-    sta a:.loword(weaponTrails+16),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+$10+WeaponTrail::kindAndDelay),y
     pla
     ora #$A0
-    sta a:.loword(weaponTrails+32),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+$20+WeaponTrail::kindAndDelay),y
     bra @testKind2
 @testLevel3:
     cmp #$03
     bcc @loadTiles
-    lda a:.loword(weaponTrails),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::kindAndDelay),y
     ora #$50
-    sta a:.loword(weaponTrails+16),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+$10+WeaponTrail::kindAndDelay),y
 @testKind2:
-    lda a:.loword(weaponTrails),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::kindAndDelay),y
     and #$07
     cmp #$02
     bne @loadTiles
-    lda a:.loword(weaponTrails+10),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::phaseStep),y
     clc
     adc #$02
-    sta a:.loword(weaponTrails+26),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+$10+WeaponTrail::phaseStep),y
     adc #$02
-    sta a:.loword(weaponTrails+42),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+$20+WeaponTrail::phaseStep),y
 @loadTiles:
     inc a:.loword(actors+Actor::trailRestream),x
     jsr WeaponTrail_LoadTiles
@@ -76,7 +76,7 @@ WeaponTrail_Start:
 WeaponTrail_LoadTiles:
     phx
     stx z:trailActor
-    lda a:.loword(weaponTrails),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::kindAndDelay),y
     phy
     ldy a:.loword(actors+Actor::effectStreamPtr),x
     .a8
@@ -123,7 +123,7 @@ WeaponTrail_LoadTiles:
     lda #$0008
 @nextTile:
     pha
-    lda f:$D40000,x
+    lda f:^WeaponTrail_TileRows << 16,x
     and #$00FF
     cmp #$00FF
     bne @tileNumber
@@ -153,17 +153,17 @@ WeaponTrail_LoadTiles:
 WeaponTrail_CopyRecord:
     rep #$20
     .a16
-    lda a:.loword(weaponTrails+1),y
-    sta a:.loword(weaponTrails+17),y
-    sta a:.loword(weaponTrails+33),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::direction),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+$10+WeaponTrail::direction),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+$20+WeaponTrail::direction),y
     phy
     phx
     .i16
     ldx #$0007
 @copyLoop:
-    lda a:.loword(weaponTrails+2),y
-    sta a:.loword(weaponTrails+18),y
-    sta a:.loword(weaponTrails+34),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posX),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+$10+WeaponTrail::posX),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+$20+WeaponTrail::posX),y
     iny
     iny
     dex
@@ -176,20 +176,20 @@ WeaponTrail_CopyRecord:
 ; bit 7, +8 / +9 = 0; then WeaponTrail_SetPosition, WeaponTrail_AddTileHeight, WeaponTrail_SetSpeed.
 ; Leaves 8-bit A. RTS.
 WeaponTrail_InitRecord:
-    sta a:.loword(weaponTrails),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::kindAndDelay),y
     lda a:.loword(actors+Actor::facing),x
     bpl @storeFacing
     .a8
     lda #$03
 @storeFacing:
-    sta a:.loword(weaponTrails+1),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::direction),y
     lda a:.loword(actors+Actor::layerFlags),x
     and #$80
-    ora a:.loword(weaponTrails+1),y
-    sta a:.loword(weaponTrails+1),y
+    ora a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::direction),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::direction),y
     lda #$00
-    sta a:.loword(weaponTrails+8),y
-    sta a:.loword(weaponTrails+9),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::advancePhase),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::risePhase),y
     jsr WeaponTrail_SetPosition
     jsr WeaponTrail_AddTileHeight
     jsr WeaponTrail_SetSpeed
@@ -209,14 +209,14 @@ WeaponTrail_SetPosition:
     ora a:.loword(actors+Actor::effectTileWord),x
     clc
     adc #$0020
-    sta a:.loword(weaponTrails+14),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::tile),y
     lda a:.loword(actors+Actor::xPos),x
-    sta a:.loword(weaponTrails+2),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posX),y
     lda a:.loword(actors+Actor::typeRecord+4),x
     and #$007F
     clc
     adc a:.loword(actors+Actor::height),x
-    sta a:.loword(weaponTrails+6),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::height),y
     eor #$FFFF
     sec
     adc a:.loword(actors+Actor::yPos),x
@@ -224,14 +224,14 @@ WeaponTrail_SetPosition:
     clc
     adc z:layer1PixelHeight
 @storeBaseY:
-    sta a:.loword(weaponTrails+4),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posY),y
     sep #$20
     .a8
-    lda a:.loword(weaponTrails+6),y
-    sta a:.loword(weaponTrails+11),y
-    lda a:.loword(weaponTrails),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::height),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::startHeightUnread),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::kindAndDelay),y
     xba
-    lda a:.loword(weaponTrails+1),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::direction),y
     and #$03
     cmp #$02
     bcc @vertical
@@ -241,54 +241,54 @@ WeaponTrail_SetPosition:
     cmp #$02
     beq @kind2
     lda #$FC
-    sta a:.loword(weaponTrails+13),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::offsetY),y
     lda #$F8
     bra @storeOffsets
 @kind2:
     lda #$F4
-    sta a:.loword(weaponTrails+13),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::offsetY),y
     lda #$F0
     bra @storeOffsets
 @kind1:
     lda #$F8
-    sta a:.loword(weaponTrails+13),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::offsetY),y
     lda #$00
 @storeOffsets:
     pha
     eor #$FF
     sec
-    adc a:.loword(weaponTrails+6),y
-    sta a:.loword(weaponTrails+6),y
+    adc a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::height),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::height),y
     lda #$F8
-    sta a:.loword(weaponTrails+12),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::offsetX),y
     pla
     xba
     lsr a
     lda #$0A
     bcc @applyOffsets
-    lda a:.loword(weaponTrails+15),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::tile+1),y
     eor #$40
-    sta a:.loword(weaponTrails+15),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::tile+1),y
     lda #$F6
     bra @applyOffsets
 @vertical:
     lsr a
     lda #$F8
-    sta a:.loword(weaponTrails+12),y
-    sta a:.loword(weaponTrails+13),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::offsetX),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::offsetY),y
     lda #$F6
     bcc @haveOffset
-    lda a:.loword(weaponTrails+15),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::tile+1),y
     eor #$C0
-    sta a:.loword(weaponTrails+15),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::tile+1),y
     lda #$0A
 @haveOffset:
     xba
     cmp #$01
     bne @noXOffset
-    lda a:.loword(weaponTrails+15),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::tile+1),y
     eor #$40
-    sta a:.loword(weaponTrails+15),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::tile+1),y
 @noXOffset:
     lda #$00
 @applyOffsets:
@@ -303,7 +303,7 @@ WeaponTrail_SetPosition:
     ora #$FF00
 @addY:
     clc
-    adc a:.loword(weaponTrails+4),y
+    adc a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posY),y
     bpl @testWrapY
     adc z:layer1PixelHeight
     bra @storeTrailY
@@ -312,7 +312,7 @@ WeaponTrail_SetPosition:
     bcc @storeTrailY
     sbc z:layer1PixelHeight
 @storeTrailY:
-    sta a:.loword(weaponTrails+4),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posY),y
     sep #$20
     .a8
     pla
@@ -324,7 +324,7 @@ WeaponTrail_SetPosition:
     ora #$FF00
 @addX:
     clc
-    adc a:.loword(weaponTrails+2),y
+    adc a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posX),y
     bpl @testWrapX
     adc z:layer1PixelWidth
     bra @storeTrailX
@@ -333,7 +333,7 @@ WeaponTrail_SetPosition:
     bcc @storeTrailX
     sbc z:layer1PixelWidth
 @storeTrailX:
-    sta a:.loword(weaponTrails+2),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posX),y
     sep #$20
     .a8
     rts
@@ -347,10 +347,10 @@ WeaponTrail_SetSpeed:
     eor #$FF
     sec
     adc #$0E
-    sta a:.loword(weaponTrails+10),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::phaseStep),y
     lda #$00
-    sta a:.loword(weaponTrails+8),y
-    lda a:.loword(weaponTrails),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::advancePhase),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::kindAndDelay),y
     dec a
     beq @kind1
     dec a
@@ -363,7 +363,7 @@ WeaponTrail_SetSpeed:
 @kind2:
     lda #$30
 @storeSpeed:
-    sta a:.loword(weaponTrails+9),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::risePhase),y
     rts
 
 ; Adds the tile height under the trail (WeaponTrail_ReadTilePropertyKeepX, property bits 4-5) to +6 and
@@ -373,10 +373,10 @@ WeaponTrail_AddTileHeight:
     sep #$20
     .a8
     clc
-    adc a:.loword(weaponTrails+6),y
-    sta a:.loword(weaponTrails+6),y
+    adc a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::height),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::height),y
     lda #$00
-    sta a:.loword(weaponTrails+7),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::lingerTimer),y
     rts
 
 ; Tile test for a moving trail record: when the actor has a controller and no event runs, a tile whose
@@ -401,7 +401,7 @@ WeaponTrail_CheckTileTrigger:
     beq @trigger
 @noTrigger:
     plx
-    lda a:.loword(weaponTrails),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::kindAndDelay),y
     cmp #$03
     xba
     bcc @return
@@ -430,7 +430,7 @@ WeaponTrail_CheckTileTrigger:
     sep #$20
     .a8
     lda #$00
-    sta a:.loword(weaponTrails),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::kindAndDelay),y
     lda #$FF
     rts
 
@@ -451,7 +451,7 @@ WeaponTrail_ReadTileProperty:
     ldx #$B800
     stx z:trailPropTable
     ldx #$0000
-    lda a:.loword(weaponTrails+1),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::direction),y
     asl a
     bcc @storeCellPtr
     ldx #$BC00
@@ -461,13 +461,13 @@ WeaponTrail_ReadTileProperty:
     stx z:trailLayerCells
     rep #$20
     .a16
-    lda a:.loword(weaponTrails+2),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posX),y
     lsr a
     lsr a
     lsr a
     lsr a
     sta z:trailCellColumn
-    lda a:.loword(weaponTrails+4),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posY),y
     and #$0FF0
     asl a
     asl a
@@ -502,9 +502,9 @@ WeaponTrail_UpdateAll:
     tay
     sep #$20
     .a8
-    lda a:.loword(weaponTrails),y
-    ora a:.loword(weaponTrails+16),y
-    ora a:.loword(weaponTrails+32),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::kindAndDelay),y
+    ora a:.loword(weaponTrails+WeaponTrailSlot::records+$10+WeaponTrail::kindAndDelay),y
+    ora a:.loword(weaponTrails+WeaponTrailSlot::records+$20+WeaponTrail::kindAndDelay),y
     beq @endTrails
     lda a:.loword(actors+Actor::effectState),x
     bpl @updateRecords
@@ -548,7 +548,7 @@ WeaponTrail_UpdateAll:
 WeaponTrail_Update:
     sep #$20
     .a8
-    lda a:.loword(weaponTrails),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::kindAndDelay),y
     bne @active
     rts
 @active:
@@ -556,42 +556,42 @@ WeaponTrail_Update:
     beq @delayOver
     sec
     sbc #$08
-    sta a:.loword(weaponTrails),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::kindAndDelay),y
     rts
 @delayOver:
-    lda a:.loword(weaponTrails+7),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::lingerTimer),y
     beq @move
     dec a
-    sta a:.loword(weaponTrails+7),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::lingerTimer),y
     bne @return
-    sta a:.loword(weaponTrails),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::kindAndDelay),y
 @return:
     rts
 @move:
     jsr WeaponTrail_CheckHits
     bcs @blocked
     jsr WeaponTrail_CheckTileTrigger
-    cmp a:.loword(weaponTrails+6),y
+    cmp a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::height),y
     bcc @advance
 @blocked:
     brl @startLinger
 @advance:
-    lda a:.loword(weaponTrails+8),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::advancePhase),y
     clc
-    adc a:.loword(weaponTrails+10),y
+    adc a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::phaseStep),y
     bcc @storeStep
     lda #$00
-    sta a:.loword(weaponTrails+10),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::phaseStep),y
     lda #$FF
 @storeStep:
-    sta a:.loword(weaponTrails+8),y
-    lda a:.loword(weaponTrails+9),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::advancePhase),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::risePhase),y
     clc
-    adc a:.loword(weaponTrails+10),y
+    adc a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::phaseStep),y
     bcc @storePhase
     lda #$FF
 @storePhase:
-    sta a:.loword(weaponTrails+9),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::risePhase),y
     phx
     rep #$20
     .a16
@@ -611,7 +611,7 @@ WeaponTrail_Update:
     lsr a
     lsr a
     sta z:trailRise
-    lda a:.loword(weaponTrails+8),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::advancePhase),y
     and #$00FF
     asl a
     tax
@@ -632,22 +632,22 @@ WeaponTrail_Update:
     sec
     sbc z:trailRise
     sta z:trailRise
-    lda a:.loword(weaponTrails),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::kindAndDelay),y
     cmp #$03
     bcs @moveOnLayer
-    lda a:.loword(weaponTrails+9),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::risePhase),y
     bpl @phasePositive
-    lda a:.loword(weaponTrails+6),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::height),y
     sec
     sbc z:trailRise
     bcs @storeHeight
 @startLinger:
     lda #$08
-    sta a:.loword(weaponTrails+7),y
-    lda a:.loword(weaponTrails+14),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::lingerTimer),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::tile),y
     clc
     adc #$02
-    sta a:.loword(weaponTrails+14),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::tile),y
     rts
 @phasePositive:
     lda z:trailRise
@@ -655,20 +655,20 @@ WeaponTrail_Update:
     clc
     adc z:trailRise
     sta z:trailRise
-    adc a:.loword(weaponTrails+6),y
+    adc a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::height),y
 @storeHeight:
-    sta a:.loword(weaponTrails+6),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::height),y
     bcs @moveOnLayer
     lda z:trailRise
     eor #$FF
     inc a
     sta z:trailRise
 @moveOnLayer:
-    lda a:.loword(weaponTrails+1),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::direction),y
     and #$03
     cmp #$02
     bcc @vertical
-    lda a:.loword(weaponTrails),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::kindAndDelay),y
     cmp #$03
     lda z:trailRise
     rep #$20
@@ -677,27 +677,27 @@ WeaponTrail_Update:
     bpl @wobbleDown
     ora #$FF00
     clc
-    adc a:.loword(weaponTrails+4),y
+    adc a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posY),y
     bpl @storeWobbleY
     adc z:layer1PixelHeight
     bra @storeWobbleY
 @wobbleDown:
     and #$00FF
     clc
-    adc a:.loword(weaponTrails+4),y
+    adc a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posY),y
     cmp z:layer1PixelHeight
     bcc @storeWobbleY
     sbc z:layer1PixelHeight
 @storeWobbleY:
-    sta a:.loword(weaponTrails+4),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posY),y
 @stepX:
-    lda a:.loword(weaponTrails+1),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::direction),y
     lsr a
     bcc @stepRight
     lda z:trailAdvance
     and #$00FF
     eor #$FFFF
-    adc a:.loword(weaponTrails+2),y
+    adc a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posX),y
     bpl @storeX
     adc z:layer1PixelWidth
     bra @storeX
@@ -705,22 +705,22 @@ WeaponTrail_Update:
     lda z:trailAdvance
     and #$00FF
     clc
-    adc a:.loword(weaponTrails+2),y
+    adc a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posX),y
     cmp z:layer1PixelWidth
     bcc @storeX
     sbc z:layer1PixelWidth
 @storeX:
-    sta a:.loword(weaponTrails+2),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posX),y
     rts
 @vertical:
-    lda a:.loword(weaponTrails+1),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::direction),y
     lsr a
     rep #$20
     bcs @stepDown
     lda z:trailAdvance
     and #$00FF
     eor #$FFFF
-    adc a:.loword(weaponTrails+4),y
+    adc a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posY),y
     bpl @storeY
     adc z:layer1PixelHeight
     bra @storeY
@@ -728,12 +728,12 @@ WeaponTrail_Update:
     lda z:trailAdvance
     and #$00FF
     clc
-    adc a:.loword(weaponTrails+4),y
+    adc a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posY),y
     cmp z:layer1PixelHeight
     bcc @storeY
     sbc z:layer1PixelHeight
 @storeY:
-    sta a:.loword(weaponTrails+4),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posY),y
     rts
 
 ; Draws an actor's three trail records (WeaponTrail_Draw with Y = X/8, + $10, + $20) for
@@ -772,7 +772,7 @@ WeaponTrail_DrawAll:
 WeaponTrail_Draw:
     sep #$20
     .a8
-    lda a:.loword(weaponTrails),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::kindAndDelay),y
     bne @active
 @return:
     rts
@@ -781,7 +781,7 @@ WeaponTrail_Draw:
     bne @return
     cmp #$02
     beq @drawDouble
-    lda a:.loword(weaponTrails+7),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::lingerTimer),y
     bne @drawSingle
     bcc @drawSingle
     lda z:frameCounter
@@ -808,15 +808,15 @@ WeaponTrail_Draw:
     and #$03C0
     ora #$D038
     tax
-    lda a:.loword(weaponTrails+12),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::offsetX),y
     sta a:$0000,x
     sta a:$0004,x
-    lda a:.loword(weaponTrails+14),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::tile),y
     sta a:$0002,x
     sta a:$0006,x
     sep #$20
     .a8
-    lda a:.loword(weaponTrails+1),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::direction),y
     and #$03
     beq @secondBelow
     dec a
@@ -858,9 +858,9 @@ WeaponTrail_Draw:
 ; Animates the trail tile (+14): flips cleared and tile bits 0-1 dropped, then by frameCounter bits 2-3:
 ; 0 plain, 1 v flip and tile + 2, 2 h flip, 3 tile + 2. In: Y = record offset. Leaves 16-bit A. RTS.
 WeaponTrail_AnimateTile:
-    lda a:.loword(weaponTrails+15),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::tile+1),y
     xba
-    lda a:.loword(weaponTrails+14),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::tile),y
     .a8
     and #$FC
     pha
@@ -893,7 +893,7 @@ WeaponTrail_AnimateTile:
     clc
     adc #$0002
 @store:
-    sta a:.loword(weaponTrails+14),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::tile),y
     rts
 @plain:
     pla
@@ -907,11 +907,11 @@ WeaponTrail_AnimateTile:
 WeaponTrail_ToScreen:
     rep #$20
     .a16
-    lda a:.loword(weaponTrails+1),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::direction),y
     bit #$0080
     beq @layer1
     rep #$20
-    lda a:.loword(weaponTrails+2),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posX),y
     sec
     sbc z:cameraX2
     sta z:trailScreenX
@@ -921,7 +921,7 @@ WeaponTrail_ToScreen:
     bcs @layer2Y
     sta z:trailScreenX
 @layer2Y:
-    lda a:.loword(weaponTrails+4),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posY),y
     sec
     sbc z:cameraY2
     sta z:trailScreenY
@@ -933,7 +933,7 @@ WeaponTrail_ToScreen:
     bra @done
 @layer1:
     rep #$20
-    lda a:.loword(weaponTrails+2),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posX),y
     sec
     sbc z:cameraX1
     sta z:trailScreenX
@@ -943,7 +943,7 @@ WeaponTrail_ToScreen:
     bcs @layer1Y
     sta z:trailScreenX
 @layer1Y:
-    lda a:.loword(weaponTrails+4),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posY),y
     sec
     sbc z:cameraY1
     sta z:trailScreenY
@@ -964,10 +964,10 @@ WeaponTrail_CheckHits:
     jsr WeaponTrail_ToScreen
     sep #$20
     .a8
-    lda a:.loword(weaponTrails),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::kindAndDelay),y
     cmp #$03
     bcc WeaponTrail_HitTargets
-    lda a:.loword(weaponTrails+8),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::advancePhase),y
     cmp #$FF
     bne @testHits
     pla
@@ -975,7 +975,7 @@ WeaponTrail_CheckHits:
     jsr WeaponTrail_IsNearTarget
     bcs @steer
     lda #$00
-    sta a:.loword(weaponTrails),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::kindAndDelay),y
     rts
 @steer:
     brl WeaponTrail_SteerToTarget
@@ -1069,9 +1069,9 @@ WeaponTrail_TestHit:
     rts
 @alive:
     lda a:.loword(actors+Actor::layerFlags),x
-    eor a:.loword(weaponTrails+1),y
+    eor a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::direction),y
     bmi @miss
-    lda a:.loword(weaponTrails),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::kindAndDelay),y
     cmp #$02
     bne @singleSize
     lda #$20
@@ -1191,13 +1191,13 @@ WeaponTrail_IsNearTarget:
 WeaponTrail_SteerToTarget:
     sep #$20
     .a8
-    lda a:.loword(weaponTrails+10),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::phaseStep),y
     clc
     adc #$08
     bcc @storeTurn
     sbc #$08
 @storeTurn:
-    sta a:.loword(weaponTrails+10),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::phaseStep),y
     rep #$20
     .a16
     and #$00FF
@@ -1250,7 +1250,7 @@ WeaponTrail_SteerToTarget:
     lda z:trailStepY
 @storeStepY:
     sta z:trailStepY
-    lda a:.loword(weaponTrails+1),y
+    lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::direction),y
     and #$0003
     beq @forceDown
     dec a
@@ -1286,7 +1286,7 @@ WeaponTrail_SteerToTarget:
 @applyStep:
     lda z:trailStepY
     clc
-    adc a:.loword(weaponTrails+4),y
+    adc a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posY),y
     bpl @wrapHeight
     clc
     adc z:layer1PixelHeight
@@ -1296,10 +1296,10 @@ WeaponTrail_SteerToTarget:
     bcc @storeY
     sbc z:layer1PixelHeight
 @storeY:
-    sta a:.loword(weaponTrails+4),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posY),y
     lda z:trailStepX
     clc
-    adc a:.loword(weaponTrails+2),y
+    adc a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posX),y
     bpl @wrapWidth
     clc
     adc z:layer1PixelWidth
@@ -1309,5 +1309,5 @@ WeaponTrail_SteerToTarget:
     bcc @storeX
     sbc z:layer1PixelWidth
 @storeX:
-    sta a:.loword(weaponTrails+2),y
+    sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::posX),y
     rts

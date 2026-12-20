@@ -136,8 +136,8 @@ Actor_StopMotion:
     stz a:.loword(actors+Actor::animStepActive),x
     stz a:.loword(actors+Actor::xSpeed),x
     stz a:.loword(actors+Actor::ySpeed),x
-    stz a:.loword(actors+19),x
-    stz a:.loword(actors+103),x
+    stz a:.loword(actors+Actor::diagonalMove),x
+    stz a:.loword(actors+Actor::aiMoveActive),x
     lda #$FF
     sta a:.loword(actors+Actor::animKey),x
     rts
@@ -180,7 +180,7 @@ Actor_ResetAttackState:
     clc
     adc #$32
     sta a:.loword(actors+Actor::attackRecoveryTimer),x
-    stz a:.loword(actors+99),x
+    stz a:.loword(actors+Actor::dashGaugeFlags),x
     rts
 
 ; Not referenced: redraws the objects for the menu (Oam_RedrawObjectsForMenuFar), waits for NMI, runs

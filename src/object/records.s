@@ -319,15 +319,15 @@ SetupObj_SpawnAtRandomOffset:
     .a16
     lda #$0040
     jsr SetupRng_Range
-    sta z:<(setupScratch+4)
+    sta z:<randomDx
     lda #$0040
     jsr SetupRng_Range
-    sta z:<(setupScratch+6)
+    sta z:<randomDy
     ldx z:<setupCurObject
     lda a:SetupObject::mapX,x
-    sta z:<setupScratch
+    sta z:<objectX
     lda a:SetupObject::mapY,x
-    sta z:<(setupScratch+2)
+    sta z:<objectY
     lda a:SetupObject::flags,x
     and #SETUPOBJ_CAMERA_MASK
     ora #$A920
@@ -336,19 +336,19 @@ SetupObj_SpawnAtRandomOffset:
     ldx #.loword(SetupExplosion_Update)
     jsr SetupObj_Allocate
     bcs @done
-    lda z:<(setupScratch+4)
+    lda z:<randomDx
     sec
     sbc #$0020
     eor #$FFFF
     inc a
     clc
-    adc z:<setupScratch
+    adc z:<objectX
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+6)
+    lda z:<randomDy
     sec
     sbc #$0040
     clc
-    adc z:<(setupScratch+2)
+    adc z:<objectY
     sta a:SetupObject::mapY,x
 @done:
     ldx z:<setupCurObject
@@ -367,39 +367,39 @@ SetupObj_CyclePaletteRows:
     lsr a
     lsr a
     lsr a
-    sta z:<setupTemp
+    sta z:<rowColourOffset
     clc
     adc #$001E
     adc #$0600
     sta z:<setupCallVector
-    lda z:<setupTemp
+    lda z:<rowColourOffset
     clc
     adc #$0004
     adc #$0600
     sta z:<setupPalettePtr
     lda (<setupCallVector)
-    sta z:<setupScratch
-    lda z:<setupTemp
+    sta z:<wrappedColour
+    lda z:<rowColourOffset
     clc
     adc #$001C
     tax
-    lda z:<setupTemp
+    lda z:<rowColourOffset
     clc
     adc #$001E
     tay
-    lda z:<setupTemp
+    lda z:<rowColourOffset
     clc
     adc #$0004
-    sta z:<setupTemp
+    sta z:<shiftStopOffset
 @shiftColor:
     lda a:bgPaletteShadow,x
     sta a:bgPaletteShadow,y
     txy
     dex
     dex
-    cpy z:<setupTemp
+    cpy z:<shiftStopOffset
     bne @shiftColor
-    lda z:<setupScratch
+    lda z:<wrappedColour
     sta (<setupPalettePtr)
     plx
     inx
@@ -471,13 +471,13 @@ Setup_ZeroByte:
 ; only). Out: carry clear, X = record, A = record number, flags, handler and state fields set or cleared;
 ; carry set if all records are busy. The clears of setupAllocClearedWord/2 are absolute (no ,x).
 SetupObj_Allocate:
-    stx z:<(setupWorkArea+42)
-    sty z:<(setupWorkArea+44)
+    stx z:<allocHandler
+    sty z:<allocFlags
     sep #$20
     .a8
     .i16
     ldx #$0000
-    lda z:<(setupWorkArea+45)
+    lda z:<(allocFlags+1)
     bit #$20
     beq @findFree
     ldx #$0003
@@ -504,9 +504,9 @@ SetupObj_Allocate:
     clc
     adc #$E600
     tax
-    lda z:<(setupWorkArea+44)
+    lda z:<allocFlags
     sta a:SetupObject::flags,x
-    lda z:<(setupWorkArea+42)
+    lda z:<allocHandler
     stz a:Actor::pendingHits,x
     sta a:SetupObject::updateHandler,x
     stz a:SetupObject::state,x
@@ -636,8 +636,8 @@ SetupObj_PostUpdate:
 ; the low/high cell cursors (0, $30). 8-bit A on entry.
 SetupObj_LoadCellTable:
     .a8
-    lda #$C1
-    sta z:<(setupWorkPtr+2)
+    lda #^Setup_CellTables
+    sta z:<(cellTablePtr+2)
     lda #$00
     sta f:WMADDH
     rep #$20
@@ -645,13 +645,13 @@ SetupObj_LoadCellTable:
     lda #$0F55
     sta f:WMADDL
     lda z:<setupCellTableSource
-    sta z:<setupWorkPtr
+    sta z:<cellTablePtr
     sep #$30
     .a8
     .i8
     ldy #$00
 @copyByte:
-    lda [<setupWorkPtr],y
+    lda [<cellTablePtr],y
     sta f:WMDATA
     iny
     cpy #$4D
@@ -669,13 +669,13 @@ SetupObj_MeasureCharacterOffsets:
     stz a:SetupObject::charOffsets+2,x
     stz a:SetupObject::charOffsets+5,x
     lda a:SetupObject::mapX,x
-    sta z:<(setupWorkArea+10)
+    sta z:<selfMapX
     lda a:SetupObject::mapY,x
-    sta z:<(setupWorkArea+18)
+    sta z:<selfMapY
     .i16
     ldy #$0000
 @nextCharacter:
-    lda z:<(setupWorkArea+10)
+    lda z:<selfMapX
     sec
     sbc a:.loword(actors+Actor::xPos),y
     bmi @characterRight
@@ -705,7 +705,7 @@ SetupObj_MeasureCharacterOffsets:
     rep #$20
     .a16
 @measureY:
-    lda z:<(setupWorkArea+18)
+    lda z:<selfMapY
     sec
     sbc a:.loword(actors+Actor::yPos),y
     bmi @characterBelow
@@ -755,7 +755,7 @@ SetupObj_UpdateCombat:
     jsr SetupObj_RecordStrikeOnCharacter
     jsr SetupObj_RecordCharacterStrike
     jsl Stub_Combat_UpdateActor
-    sta z:<(setupWorkArea+26)
+    sta z:<combatResult
     .a16
     and #$00FF
     beq @done
@@ -766,20 +766,20 @@ SetupObj_UpdateCombat:
     jsr SetupObj_StartHitReaction
     rts
 @showNumber:
-    stx z:<(setupWorkArea+10)
-    sty z:<(setupWorkArea+18)
+    stx z:<numberColourSet
+    sty z:<numberValue
     lda z:<setupCurObject
     and #$1FFF
     tax
-    lda z:<(setupWorkArea+10)
+    lda z:<numberColourSet
     jsl Actor_ShowNumberFar
 @done:
     rts
 
-; For a hit of kind 8 or 9 (high byte of z:$56): sets hitReaction bit 0 plus bits 5-7 from
+; For a hit of kind 8 or 9 (high byte of combatResult): sets hitReaction bit 0 plus bits 5-7 from
 ; bits 4-6, and colorCycle = $C0.
 SetupObj_StartHitReaction:
-    lda z:<(setupWorkArea+26)
+    lda z:<combatResult
     xba
     .a16
     and #$00FF
@@ -804,18 +804,18 @@ SetupObj_StartHitReaction:
 @done:
     rts
 
-; Calls the object's updateHandler through JMP (setupWorkPtr) after counting stateTimer and
+; Calls the object's updateHandler through JMP (handlerVector) after counting stateTimer and
 ; frameCounter. The handler returns by RTS to SetupObj_UpdateAll with carry set to free the
 ; record. In: X = object, 16-bit A/X/Y.
 SetupObj_CallHandler:
     inc a:SetupObject::stateTimer,x
     inc a:SetupObject::frameCounter,x
     lda a:SetupObject::updateHandler,x
-    sta z:<setupWorkPtr
-    jmp (setupWorkPtr)
+    sta z:<handlerVector
+    jmp (handlerVector)
 
 ; Draws one object. In: X = record offset from 7E:E000. Sets the current object, scrolls the BG
-; for a SETUPOBJ_BG_FRAME object, skips non-LOW_CELLS objects while mapEntityMode bit 6, runs
+; for a SETUPOBJ_BG_FRAME object, skips objects without SETUPOBJ_LOW_CELLS while mapEntityMode bit 6, runs
 ; the colour commands and the action handler, handles flicker (SETUPOBJ_DRAW_FLICKER: every
 ; other frame hidden), then emits the sprite pieces at oamIndex and sets setupDrawnFlag.
 SetupObj_Draw:

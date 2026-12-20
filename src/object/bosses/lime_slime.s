@@ -61,26 +61,26 @@ LimeSlime_Start:
     lda z:<setupAllOnes
     sta a:setupAnimCommandActor
     lda a:SetupObject::mapX,x
-    sta z:<setupScratch
+    sta z:<spawnX
     lda a:SetupObject::mapY,x
     sec
     sbc #$0010
-    sta z:<(setupScratch+2)
+    sta z:<spawnY
     lda a:SetupObject::spawnParam,x
-    sta z:<(setupScratch+4)
+    sta z:<bodySpawnParam
     txa
-    sta z:<(setupScratch+6)
+    sta z:<bodySlime
     .i16
     ldx #.loword(LimeSlimeBody_Update)
     ldy #$290D
     jsr SetupObj_Allocate
-    lda z:<setupScratch
+    lda z:<spawnX
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+2)
+    lda z:<spawnY
     sta a:SetupObject::mapY,x
-    lda z:<(setupScratch+4)
+    lda z:<bodySpawnParam
     sta a:SetupObject::spawnParam,x
-    lda z:<(setupScratch+6)
+    lda z:<bodySlime
     sta a:LimeSlimeBody::slime,x
     txa
     ldx z:<setupCurObject
@@ -193,15 +193,15 @@ LimeSlime_MoveTowardTarget:
     asl a
     tax
     lda f:LimeSlime_StepOffsets,x
-    sta z:<setupScratch
+    sta z:<moveStepX
     lda f:LimeSlime_StepOffsets+2,x
-    sta z:<(setupScratch+2)
+    sta z:<moveStepY
     ldx z:<setupCurObject
-    lda z:<setupScratch
+    lda z:<moveStepX
     clc
     adc a:SetupObject::mapX,x
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+2)
+    lda z:<moveStepY
     clc
     adc a:SetupObject::mapY,x
     sta a:SetupObject::mapY,x
@@ -292,11 +292,11 @@ LimeSlime_TakeCounterSpell:
     sep #$30
     .a8
     .i8
-    sta z:<setupScratch
+    sta z:<counterSpellId
     ldx #$00
 @nextId:
     lda f:LimeSlime_CounterSpells,x
-    cmp z:<setupScratch
+    cmp z:<counterSpellId
     beq @found
     inx
     cpx #$0A
@@ -313,7 +313,7 @@ LimeSlime_TakeCounterSpell:
     .a8
     lda #$FF
     sta a:LimeSlime::counterSpell,x
-    lda z:<setupScratch
+    lda z:<counterSpellId
     rep #$20
     .a16
     clc
@@ -367,31 +367,31 @@ LimeSlime_ThrowBlob:
     jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
     lda a:SetupObject::mapX,x
-    sta z:<setupScratch
+    sta z:<spawnX
     lda a:SetupObject::mapY,x
-    sta z:<(setupScratch+2)
+    sta z:<spawnY
     lda a:BossObject::targetSlot,x
-    sta z:<(setupScratch+4)
+    sta z:<blobTargetSlot
     xba
     asl a
     clc
     adc #$E000
-    sta z:<(setupScratch+6)
+    sta z:<blobTarget
     .i16
     ldx #.loword(LimeSlimeBlob_Update)
     ldy #$AA01
     jsr SetupObj_Allocate
-    lda z:<setupScratch
+    lda z:<spawnX
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+2)
+    lda z:<spawnY
     sta a:SetupObject::mapY,x
-    lda z:<(setupScratch+4)
+    lda z:<blobTargetSlot
     sta a:BossObject::targetSlot,x
     lda z:<setupCurObject
     sta a:LimeSlimeBlob::slime,x
-    lda z:<(setupScratch+6)
+    lda z:<blobTarget
     sta a:LimeSlimeBlob::target,x
-    lda #$0001
+    lda #SETUPOBJ_DRAW_GRAVITY
     sta a:SetupObject::drawFlags,x
     stz a:SetupObject::xSpeed,x
     stz a:SetupObject::ySpeed,x
@@ -449,11 +449,11 @@ LimeSlime_GrowWithDamage:
     clc
     .a16
     adc #$0080
-    sta z:<setupScratch
+    sta z:<slimeScale
     ldx z:<setupCurObject
     lda a:LimeSlime::body,x
     tax
-    lda z:<setupScratch
+    lda z:<slimeScale
     sta a:LimeSlimeBody::targetScale,x
     lda #$0004
     sta z:<mathOperandA
@@ -484,7 +484,7 @@ LimeSlime_ShrinkWithDamage:
     sta z:<mathOperandB
     jsr Math_Divide32
     lda z:<mathResult
-    sta z:<setupScratch
+    sta z:<slimeScale
     sta z:<mathOperandA
     .a16
     lda #$00CC
@@ -493,15 +493,15 @@ LimeSlime_ShrinkWithDamage:
     lda z:<(mathResult+1)
     clc
     adc #$0033
-    sta z:<setupScratch
+    sta z:<slimeScale
     ldx z:<setupCurObject
     lda a:LimeSlime::body,x
     tax
-    lda z:<setupScratch
+    lda z:<slimeScale
     sta a:LimeSlimeBody::targetScale,x
     lda #$0004
     sta z:<mathOperandA
-    lda z:<setupScratch
+    lda z:<slimeScale
     sta z:<mathOperandB
     jsr Math_Multiply16
     lda z:<(mathResult+1)
@@ -664,45 +664,45 @@ LimeSlimeBody_Follow:
     lda z:<mathResult
     clc
     adc a:LimeSlimeBody::scale,x
-    sta z:<setupScratch
+    sta z:<matrixScale
     ldx z:<setupCurObject
     lda a:LimeSlimeBody::rotation,x
     jsr Math_Sin
-    sta z:<(setupScratch+2)
+    sta z:<matrixSin
     ldx z:<setupCurObject
     lda a:LimeSlimeBody::rotation,x
     jsr Math_Cos
-    sta z:<(setupScratch+4)
-    lda z:<(setupScratch+4)
+    sta z:<matrixCos
+    lda z:<matrixCos
     sta z:<mathOperandA
-    lda z:<setupScratch
+    lda z:<matrixScale
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
-    sta z:<(setupScratch+6)
-    lda z:<(setupScratch+2)
+    sta z:<matrixA
+    lda z:<matrixSin
     sta z:<mathOperandA
-    lda z:<setupScratch
+    lda z:<matrixScale
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
-    sta z:<(setupScratch+8)
-    lda z:<(setupScratch+2)
+    sta z:<matrixB
+    lda z:<matrixSin
     eor z:<setupAllOnes
     inc a
     sta z:<mathOperandA
-    lda z:<setupScratch
+    lda z:<matrixScale
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
-    sta z:<(setupScratch+10)
-    lda z:<(setupScratch+6)
+    sta z:<matrixC
+    lda z:<matrixA
     sta a:setupMode7Matrix
-    lda z:<(setupScratch+8)
+    lda z:<matrixB
     sta a:setupMode7Matrix+2
-    lda z:<(setupScratch+10)
+    lda z:<matrixC
     sta a:setupMode7Matrix+4
-    lda z:<(setupScratch+6)
+    lda z:<matrixA
     sta a:setupMode7Matrix+6
     ldx z:<setupCurObject
     ldy a:LimeSlimeBody::slime,x

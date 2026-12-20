@@ -219,7 +219,7 @@ Field_UpdateMapChange:
     clc
     adc z:triggerListOffset
     tax
-    lda f:$C80000,x
+    lda f:^Map_TriggerPointers << 16,x
     sta z:triggerEventWord
     plx
     bra @runTrigger
@@ -373,7 +373,7 @@ Field_PadToActor:
     ldx #$0000
 @applyToActor:
     tay
-    stz a:.loword(actors+103),x
+    stz a:.loword(actors+Actor::aiMoveActive),x
     lda a:.loword(actors+Actor::actionKind),x
     ora a:.loword(actors+Actor::effectState),x
     ora a:.loword(actors+Actor::moveTimer),x
@@ -382,18 +382,18 @@ Field_PadToActor:
 @free:
     lda z:padLow
     bpl @aNotHeld
-    sta a:.loword(actors+29),x
+    sta a:.loword(actors+Actor::padButtons),x
     lda a:.loword(actors+Actor::animId),x
     cmp #$02
     beq @done
     lda #$80
     trb z:padLow
-    lda a:.loword(actors+99),x
+    lda a:.loword(actors+Actor::dashGaugeFlags),x
     lsr a
     bcc @storeButtons
     bcs @setRecovery
 @aNotHeld:
-    bit a:.loword(actors+29),x
+    bit a:.loword(actors+Actor::padButtons),x
     bpl @storeFlags
 @setRecovery:
     lda #$64
@@ -406,7 +406,7 @@ Field_PadToActor:
 @storeButtons:
     lda z:padLow
 @storeFlags:
-    sta a:.loword(actors+29),x
+    sta a:.loword(actors+Actor::padButtons),x
     rep #$20
     .a16
     tya
@@ -603,23 +603,23 @@ Field_TryTalk:
     beq @distanceFrom0
     cpx #$0200
     beq @distanceFrom1
-    lda a:.loword(actors+88),y
+    lda a:.loword(actors+Actor::charOffsets+8),y
     sta z:talkSideFlags
     rep #$20
     .a16
-    lda a:.loword(actors+86),y
+    lda a:.loword(actors+Actor::charOffsets+6),y
     bra @testReach
 @distanceFrom1:
-    lda a:.loword(actors+85),y
+    lda a:.loword(actors+Actor::charOffsets+5),y
     sta z:talkSideFlags
     rep #$20
-    lda a:.loword(actors+83),y
+    lda a:.loword(actors+Actor::charOffsets+3),y
     bra @testReach
 @distanceFrom0:
-    lda a:.loword(actors+82),y
+    lda a:.loword(actors+Actor::charOffsets+2),y
     sta z:talkSideFlags
     rep #$20
-    lda a:.loword(actors+80),y
+    lda a:.loword(actors+Actor::charOffsets),y
 @testReach:
     sep #$20
     .a8

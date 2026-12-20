@@ -13,12 +13,12 @@
 ; DarkLich_Record Init hook: spawns the DarkLichPart record (flags $2909, its params = self; allocation
 ; failure is not checked). X is then left on the new part, so the following mode clear hits the part.
 DarkLich_Init:
-    stx z:<setupScratch
+    stx z:<selfObject
     .i16
     ldx #.loword(DarkLichPart_Update)
     ldy #$2909
     jsr SetupObj_Allocate
-    lda z:<setupScratch
+    lda z:<selfObject
     sta a:SetupObject::params,x
     stz a:BossObject::mode,x
     rts

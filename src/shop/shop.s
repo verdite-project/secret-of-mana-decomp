@@ -44,7 +44,7 @@ Shop_Buy:
     clc
     adc a:shopListPtr
     tax
-    lda f:$D80000,x
+    lda f:^Shop_Data << 16,x
     jsr Shop_CheckItemPrice
     cpx #$0000
     bne Shop_RefuseNoGold
@@ -196,7 +196,7 @@ Shop_Forge:
     clc
     adc f:Shop_Data+2
     tax
-    lda f:$D80000,x
+    lda f:^Shop_Data << 16,x
     sta a:spPrice
     jsr Shop_CheckGold
     cpx #$0000
@@ -337,7 +337,7 @@ Shop_GetPrice:
     and #$00FF
     ldx #.loword(Shop_Data+4)
 @findGroup:
-    cmp f:$D80000,x
+    cmp f:ShopPriceGroup::firstId + (^Shop_Data << 16),x
     bcs @readPrice
     inx
     inx
@@ -348,15 +348,15 @@ Shop_GetPrice:
     bra @findGroup
 @readPrice:
     sec
-    sbc f:$D80000,x
+    sbc f:ShopPriceGroup::firstId + (^Shop_Data << 16),x
     asl a
     pha
-    lda f:$D80004,x
+    lda f:ShopPriceGroup::priceTable + (^Shop_Data << 16),x
     clc
     adc $01,s
     tax
     pla
-    lda f:$D80000,x
+    lda f:^Shop_Data << 16,x
     jsl Shop_AdjustPrice
     rts
 

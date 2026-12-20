@@ -127,7 +127,7 @@ RingMenu_SelectEquipment:
     adc $01,s
     sta a:equipSlotPtr
     pla
-    stx a:ringTemp
+    stx a:inventoryListStart
     lda a:ringCursor
     jsr RingMenu_GetInventoryEntry
     sep #$30
@@ -385,7 +385,7 @@ RingMenu_RefreshAfterEquip:
     jmp RingMenu_Animate
 
 ; inventoryEntry = list offset of entry A (A + ringFirstEntry, wrapped; on the weapon ring
-; counts owned weapon types). In: ringTemp = list start.
+; counts owned weapon types). In: inventoryListStart = list start.
 RingMenu_GetInventoryEntry:
     sep #$20
     .a8
@@ -427,7 +427,7 @@ RingMenu_GetInventoryEntry:
     .a16
     txa
     sec
-    sbc a:ringTemp
+    sbc a:inventoryListStart
     sta $01,s
     sep #$20
     .a8
@@ -447,7 +447,7 @@ RingMenu_GetInventoryEntry:
     .a16
     and #$00FF
     clc
-    adc a:ringTemp
+    adc a:inventoryListStart
     sta a:inventoryEntry
     plx
     rts
@@ -486,7 +486,7 @@ Equip_ApplyWeaponType:
     rts
 
 ; Finds the inventory entry worn by character A in the ring's list (from equipListEntry, 11
-; entries, 8 on the weapon ring); clears its owner bits when ringTemp is non-zero.
+; entries, 8 on the weapon ring); clears its owner bits when clearOwnerBits is non-zero.
 ; Out: X = offset of the entry (past the list when none), A = (A + 1) << 6 (the owner bits).
 ; Preserves P.
 Inventory_FindOwnedEntry:
@@ -496,14 +496,14 @@ Inventory_FindOwnedEntry:
     .i8
     bra Inventory_FindOwnedEntryBody
 
-; As Inventory_FindOwnedEntry with ringTemp = 1 (always clears the owner).
+; As Inventory_FindOwnedEntry with clearOwnerBits = 1 (always clears the owner).
 Inventory_ClearOwnedEntry:
     php
     sep #$30
     .a8
     .i8
-    stz a:ringTemp
-    inc a:ringTemp
+    stz a:clearOwnerBits
+    inc a:clearOwnerBits
 
 ; Shared body of Inventory_FindOwnedEntry / Inventory_ClearOwnedEntry (P already pushed).
 Inventory_FindOwnedEntryBody:
@@ -537,7 +537,7 @@ Inventory_FindOwnedEntryBody:
     bne @nextEntry
     bra @done
 @found:
-    lda a:ringTemp
+    lda a:clearOwnerBits
     beq @done
     lda f:inventoryHead-$24,x
     and #$3F
@@ -594,7 +594,7 @@ RingMenu_SwapBetweenCharacters:
     .a16
     .i16
     sty a:esSlotOffset
-    stz a:ringTemp
+    stz a:clearOwnerBits
     lda a:pickedCursor
     jsr RingMenu_FindOwnerEntry
     stx a:esPickedOwner
@@ -618,12 +618,12 @@ RingMenu_SwapBetweenCharacters:
 RingMenu_SwapBlocked:
     bra RingMenu_SwapCancel
 
-; The exchange itself (owner bits cleared first, ringTemp = 1).
+; The exchange itself (owner bits cleared first, clearOwnerBits = 1).
 RingMenu_SwapExchange:
     rep #$30
     .a16
     .i16
-    inc a:ringTemp
+    inc a:clearOwnerBits
     lda a:pickedCursor
     jsr RingMenu_FindOwnerEntry
     lda a:ringCursor

@@ -53,7 +53,7 @@ Actor_BuildWeaponPieces:
     rep #$10
     .i16
     stx z:spriteActor
-    lda a:.loword(actors+47),x
+    lda a:.loword(actors+Actor::forcedAnimId),x
     bne @checkFrameChanged
     lda a:.loword(actors+Actor::effectState),x
     beq @noEffect

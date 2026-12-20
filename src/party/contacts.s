@@ -282,25 +282,25 @@ Party_TestObjectContactInRange:
     .i16
     cpx #$0000
     bne @notCharacter0
-    sta a:.loword(actors+82),y
+    sta a:.loword(actors+Actor::charOffsets+2),y
     rep #$20
     .a16
     lda z:contactGapX
-    sta a:.loword(actors+80),y
+    sta a:.loword(actors+Actor::charOffsets),y
     bra @testGap
 @notCharacter0:
     cpx #$0200
     bne @character2
-    sta a:.loword(actors+85),y
+    sta a:.loword(actors+Actor::charOffsets+5),y
     rep #$20
     lda z:contactGapX
-    sta a:.loword(actors+83),y
+    sta a:.loword(actors+Actor::charOffsets+3),y
     bra @testGap
 @character2:
-    sta a:.loword(actors+88),y
+    sta a:.loword(actors+Actor::charOffsets+8),y
     rep #$20
     lda z:contactGapX
-    sta a:.loword(actors+86),y
+    sta a:.loword(actors+Actor::charOffsets+6),y
 @testGap:
     sep #$20
     .a8
@@ -320,8 +320,8 @@ Party_TestObjectContactInRange:
     asl a
     ora z:contactBitMask
     eor #$FF
-    and a:.loword(actors+78),y
-    sta a:.loword(actors+78),y
+    and a:.loword(actors+Actor::contactLatches),y
+    sta a:.loword(actors+Actor::contactLatches),y
     rts
 @inRange:
     bit z:mapEntityMode
@@ -364,8 +364,8 @@ Party_TestObjectContactInRange:
     asl a
     asl a
     eor #$FF
-    and a:.loword(actors+78),y
-    sta a:.loword(actors+78),y
+    and a:.loword(actors+Actor::contactLatches),y
+    sta a:.loword(actors+Actor::contactLatches),y
     rts
 @touching:
     lda a:.loword(actors+Actor::facing),x
@@ -463,7 +463,7 @@ Party_TestObjectContactInRange:
     lda a:.loword(actors+Actor::xSpeed),x
     and #$80
     ora #$01
-    sta a:.loword(actors+58),y
+    sta a:.loword(actors+Actor::pushSpeedX),y
     lda #$04
     ora a:.loword(actors+Actor::moveOverride),y
     sta a:.loword(actors+Actor::moveOverride),y
@@ -482,7 +482,7 @@ Party_TestObjectContactInRange:
     lda a:.loword(actors+Actor::ySpeed),x
     and #$80
     ora #$01
-    sta a:.loword(actors+59),y
+    sta a:.loword(actors+Actor::pushSpeedY),y
     lda #$08
     ora a:.loword(actors+Actor::moveOverride),y
     sta a:.loword(actors+Actor::moveOverride),y
@@ -512,8 +512,8 @@ Party_TestObjectContactInRange:
     eor z:contactObjectSideX
     and #$80
     ora #$01
-    sta a:.loword(actors+58),y
-    sta a:.loword(actors+58),x
+    sta a:.loword(actors+Actor::pushSpeedX),y
+    sta a:.loword(actors+Actor::pushSpeedX),x
     lda #$84
     ora a:.loword(actors+Actor::moveOverride),x
     sta a:.loword(actors+Actor::moveOverride),x
@@ -537,8 +537,8 @@ Party_TestObjectContactInRange:
     eor z:contactObjectSideY
     and #$80
     ora #$01
-    sta a:.loword(actors+59),y
-    sta a:.loword(actors+59),x
+    sta a:.loword(actors+Actor::pushSpeedY),y
+    sta a:.loword(actors+Actor::pushSpeedY),x
     lda #$88
     ora a:.loword(actors+Actor::moveOverride),x
     sta a:.loword(actors+Actor::moveOverride),x
@@ -558,7 +558,7 @@ Party_TestObjectContactInRange:
     rep #$20
     .a16
     txa
-    sta a:.loword(actors+91),y
+    sta a:.loword(actors+Actor::pushedBy),y
     rts
 
 ; Tests whether character X faces object Y (facing against the signs in contactObjectSideX/Y).
@@ -609,11 +609,11 @@ Party_LatchContactBit:
     asl a
 @storeMask:
     sta z:contactBitMask
-    and a:.loword(actors+78),y
+    and a:.loword(actors+Actor::contactLatches),y
     bne @done
     lda z:contactBitMask
-    ora a:.loword(actors+78),y
-    sta a:.loword(actors+78),y
+    ora a:.loword(actors+Actor::contactLatches),y
+    sta a:.loword(actors+Actor::contactLatches),y
     lda #$00
 @done:
     rts
@@ -1001,31 +1001,31 @@ Party_StrikeMapTile:
     beq @action11
     bra @noStrike
 @action8:
-    lda a:.loword(actors+104),x
+    lda a:.loword(actors+Actor::attackWeaponKind),x
     cmp #$01
     beq @breakTile
     cmp #$02
     beq @breakTile
     bne @noStrike
 @action9:
-    lda a:.loword(actors+104),x
+    lda a:.loword(actors+Actor::attackWeaponKind),x
     cmp #$03
     beq @breakTile
     cmp #$04
     beq @breakTile
     bne @noStrike
 @action10:
-    lda a:.loword(actors+104),x
+    lda a:.loword(actors+Actor::attackWeaponKind),x
     cmp #$05
     bcs @breakTile
     bcc @noStrike
 @action11:
-    lda a:.loword(actors+104),x
+    lda a:.loword(actors+Actor::attackWeaponKind),x
     cmp #$03
     bcc @breakTile
     bcs @noStrike
 @matchExact:
-    cmp a:.loword(actors+104),x
+    cmp a:.loword(actors+Actor::attackWeaponKind),x
     bne @noStrike
 @breakTile:
     xba

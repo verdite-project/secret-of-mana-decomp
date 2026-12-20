@@ -405,13 +405,13 @@ SetupObj_SteerTowardTarget:
     asl a
     tax
     lda f:SetupObj_SteerSpeeds,x
-    sta z:<setupScratch
+    sta z:<steerSpeedX
     lda f:SetupObj_SteerSpeedsY,x
-    sta z:<(setupScratch+2)
+    sta z:<steerSpeedY
     ldx z:<setupCurObject
-    lda z:<setupScratch
+    lda z:<steerSpeedX
     sta a:SetupObject::xSpeed,x
-    lda z:<(setupScratch+2)
+    lda z:<steerSpeedY
     sta a:SetupObject::ySpeed,x
     jsr SetupObj_MoveWithCollision
     rts

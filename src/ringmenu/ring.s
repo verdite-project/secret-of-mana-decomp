@@ -19,9 +19,9 @@ RingMenu_PickShownCharacter:
     .a8
     .i8
     txa
-    sta a:ringTemp
+    sta a:shownCharacter
     tya
-    cmp a:ringTemp
+    cmp a:shownCharacter
     bne @showOther
     rts
 @showOther:
@@ -47,7 +47,7 @@ RingMenu_GetDrivenMask:
 
 ; Tests character RingMenu_CharacterMasks[X]: Out: A = its bit (non-zero) when no controller
 ; drives it, its actor byte 0 is 1 and it is not dead (status bit 15, read back through
-; ringTemp+1); else A = 0.
+; charDeadBit+1); else A = 0.
 RingMenu_TestFreeCharacter:
     jsr RingMenu_GetDrivenMask
     .a8
@@ -68,7 +68,7 @@ RingMenu_TestFreeCharacter:
     tay
     lda f:$7E0000+Actor::status,x
     and #$8000
-    sta a:ringTemp
+    sta a:charDeadBit
     sep #$30
     .a8
     .i8
@@ -76,7 +76,7 @@ RingMenu_TestFreeCharacter:
     pla
     cpy #$01
     bne @notFree
-    ldy a:ringTemp+1
+    ldy a:charDeadBit+1
     cpy #$00
     bne @notFree
     ora #$00
@@ -898,7 +898,7 @@ RingMenu_Layout:
     adc a:ringAngleTable
     phx
     tax
-    lda f:$D80000,x
+    lda f:^RingMenu_Angles << 16,x
     plx
     clc
     adc a:ringRotation
@@ -1355,7 +1355,7 @@ RingMenu_WriteSpellCast:
     sta f:$7E0000+Actor::spellTargets-Actor::spellId,x
     sta f:$7E0000+Actor::spellTargets+1-Actor::spellId,x
     sta f:$7E0000+Actor::spellTargets+2-Actor::spellId,x
-    sta a:ringTemp
+    sta a:castTargetCount
     phx
     ldx a:targetCursor
     lda z:$01,x
@@ -1384,7 +1384,7 @@ RingMenu_WriteSpellCast:
     cpy #$0000
     beq @secondTarget
     sta f:$7E0000+Actor::spellTargets-Actor::spellId,x
-    inc a:ringTemp
+    inc a:castTargetCount
     inx
 @secondTarget:
     inc a
@@ -1392,7 +1392,7 @@ RingMenu_WriteSpellCast:
     cpy #$0000
     beq @thirdTarget
     sta f:$7E0000+Actor::spellTargets-Actor::spellId,x
-    inc a:ringTemp
+    inc a:castTargetCount
     inx
 @thirdTarget:
     inc a
@@ -1400,10 +1400,10 @@ RingMenu_WriteSpellCast:
     cpy #$0000
     beq @storeCount
     sta f:$7E0000+Actor::spellTargets-Actor::spellId,x
-    inc a:ringTemp
+    inc a:castTargetCount
 @storeCount:
     plx
-    lda a:ringTemp
+    lda a:castTargetCount
     sta f:$7E0000+Actor::spellTargetCount-Actor::spellId,x
     rts
 

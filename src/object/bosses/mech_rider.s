@@ -36,16 +36,16 @@ MechRider_ChooseIdleList:
     adc #$E000
     tay
     lda a:Actor::yPos,y
-    sta z:<(setupScratch+2)
+    sta z:<targetCharY
     lda a:Actor::xPos,y
-    sta z:<setupScratch
+    sta z:<targetCharX
     sec
     sbc a:SetupObject::mapX,x
     bpl @targetRight
     lda a:SetupObject::mapY,x
     sec
-    sbc z:<(setupScratch+2)
-    sta z:<(setupScratch+4)
+    sbc z:<targetCharY
+    sta z:<targetRise
     bmi @leftNotAbove
     cmp #$0020
     bcs @leftNotAbove
@@ -57,8 +57,8 @@ MechRider_ChooseIdleList:
 @targetRight:
     lda a:SetupObject::mapY,x
     sec
-    sbc z:<(setupScratch+2)
-    sta z:<(setupScratch+4)
+    sbc z:<targetCharY
+    sta z:<targetRise
     bmi @rightNotAbove
     cmp #$0020
     bcs @rightNotAbove
@@ -68,7 +68,7 @@ MechRider_ChooseIdleList:
     lda #.loword(MechRider_IdleList03)
     rts
 
-; MechRider_Record ChooseAttack hook: targets the nearest row, Y = target actor (also in setupScratch), then
+; MechRider_Record ChooseAttack hook: targets the nearest row, Y = target actor (also in attackTargetActor), then
 ; by spawnParam (MechRider_AttackRoutines).
 MechRider_ChooseAttack:
     jsr MechRider_TargetNearestRow
@@ -79,7 +79,7 @@ MechRider_ChooseAttack:
     .a16
     adc #$E000
     tay
-    sty z:<setupScratch
+    sty z:<attackTargetActor
     lda a:SetupObject::spawnParam,x
     asl a
     tax
@@ -370,11 +370,11 @@ MechRider_DeathFade:
 ; self's y (BossObject::targetSlot; slot 0 when none).
 MechRider_TargetNearestRow:
     lda a:SetupObject::mapY,x
-    sta z:<setupScratch
+    sta z:<rowY
     .a16
     lda #$07FF
-    sta z:<(setupScratch+2)
-    stz z:<(setupScratch+4)
+    sta z:<bestRowDistance
+    stz z:<bestRowSlot
     .i16
     ldy #$0000
 @nextCharacter:
@@ -392,21 +392,21 @@ MechRider_TargetNearestRow:
     bmi @skipCharacter
     lda a:Actor::yPos,x
     sec
-    sbc z:<setupScratch
+    sbc z:<rowY
     bpl @compare
     eor z:<setupAllOnes
     inc a
 @compare:
-    cmp z:<(setupScratch+2)
+    cmp z:<bestRowDistance
     bcs @skipCharacter
-    sta z:<(setupScratch+2)
-    sty z:<(setupScratch+4)
+    sta z:<bestRowDistance
+    sty z:<bestRowSlot
 @skipCharacter:
     iny
     cpy #$0003
     bcc @nextCharacter
     ldx z:<setupCurObject
-    lda z:<(setupScratch+4)
+    lda z:<bestRowSlot
     sta a:BossObject::targetSlot,x
     rts
 
@@ -478,17 +478,17 @@ MechRider_StepWithSlide:
     jsr SetupObj_StepWithSlide
     rts
 
-; Action call: starts the bob: setupWorkB = own y (centre), setupWorkA = 0 (angle).
+; Action call: starts the bob: bobCentreY = own y (centre), bobAngle = 0 (angle).
 MechRider_StartBob:
     lda a:SetupObject::mapY,x
-    sta a:setupWorkB
-    stz a:setupWorkA
+    sta a:bobCentreY
+    stz a:bobAngle
     rts
 
 ; Action move routine: y moves toward centre + 32 * sin(angle) (ySpeed = the difference, step with
 ; slide); angle + $20 per frame.
 MechRider_Bob:
-    lda a:setupWorkA
+    lda a:bobAngle
     jsr Math_Sin
     sta z:<mathOperandA
     .a16
@@ -498,69 +498,69 @@ MechRider_Bob:
     ldx z:<setupCurObject
     lda z:<(mathResult+1)
     clc
-    adc a:setupWorkB
+    adc a:bobCentreY
     sec
     sbc a:SetupObject::mapY,x
     sta a:SetupObject::ySpeed,x
     lda z:<setupZero
     jsr SetupObj_StepWithSlide
-    lda a:setupWorkA
+    lda a:bobAngle
     clc
     adc #$0020
-    sta a:setupWorkA
+    sta a:bobAngle
     rts
 
 ; Action call: spawns a MechRiderShot (flags $B801) at own position + (30, -40) with speed (4, -4) (x
 ; offset and speed negated when mirrored), the same target slot, params = self; palette row 15 = $58.
 MechRider_SpawnShot:
     lda a:SetupObject::mapX,x
-    sta z:<setupScratch
+    sta z:<spawnX
     lda a:SetupObject::mapY,x
-    sta z:<(setupScratch+2)
+    sta z:<spawnY
     lda a:BossObject::targetSlot,x
-    sta z:<(setupScratch+8)
-    stx z:<(setupScratch+10)
+    sta z:<spawnTargetSlot
+    stx z:<spawnParent
     .a16
     lda #$001E
-    sta z:<(setupScratch+4)
+    sta z:<riderShotDx
     lda #$0004
-    sta z:<(setupScratch+12)
+    sta z:<riderShotXSpeed
     lda #$FFFC
-    sta z:<(setupScratch+14)
+    sta z:<riderShotYSpeed
     lda a:SetupObject::flags,x
     bit #$0040
     beq @spawn
-    lda z:<(setupScratch+4)
+    lda z:<riderShotDx
     eor z:<setupAllOnes
     inc a
-    sta z:<(setupScratch+4)
-    lda z:<(setupScratch+12)
+    sta z:<riderShotDx
+    lda z:<riderShotXSpeed
     eor z:<setupAllOnes
     inc a
-    sta z:<(setupScratch+12)
+    sta z:<riderShotXSpeed
 @spawn:
     lda #$FFD8
-    sta z:<(setupScratch+6)
+    sta z:<riderShotDy
     .i16
     ldy #$B801
     ldx #.loword(MechRiderShot_Update)
     jsr SetupObj_Allocate
     bcs @done
-    lda z:<setupScratch
+    lda z:<spawnX
     clc
-    adc z:<(setupScratch+4)
+    adc z:<riderShotDx
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+2)
+    lda z:<spawnY
     clc
-    adc z:<(setupScratch+6)
+    adc z:<riderShotDy
     sta a:SetupObject::mapY,x
-    lda z:<(setupScratch+8)
+    lda z:<spawnTargetSlot
     sta a:BossObject::targetSlot,x
-    lda z:<(setupScratch+12)
+    lda z:<riderShotXSpeed
     sta a:SetupObject::xSpeed,x
-    lda z:<(setupScratch+14)
+    lda z:<riderShotYSpeed
     sta a:SetupObject::ySpeed,x
-    lda z:<(setupScratch+10)
+    lda z:<spawnParent
     sta a:SetupObject::params,x
     jsr MechRider_SetShotPalette
 @done:
@@ -596,7 +596,7 @@ MechRiderShot_Start:
     clc
     rts
 
-; MechRiderShot state 1: accelerates toward the target (setupTemp 4, table MechRiderShot_AccelByDirection);
+; MechRiderShot state 1: accelerates toward the target (maxAxisSpeed 4, table MechRiderShot_AccelByDirection);
 ; animation and mirroring for the 8-way direction of its speed (Math_Direction8; MechRiderShot_AnimByDirection / MechRiderShot_FlipByDirection); drawn
 ; at its map y; when SetupObj_TestShotDone says done: explosion animation $15C, unpacks entry $27 to
 ; RAM, state + 1, no action handler. Carry clear.
@@ -608,7 +608,7 @@ MechRiderShot_Home:
     sta a:BossObject::targetDir,x
     .a16
     lda #$0004
-    sta z:<setupTemp
+    sta z:<maxAxisSpeed
     lda #.bankbyte(MechRiderShot_AccelByDirection) << 8
     sta z:<(setupCallVector+1)
     lda #.loword(MechRiderShot_AccelByDirection)
@@ -624,13 +624,13 @@ MechRiderShot_Home:
     asl a
     tax
     lda f:MechRiderShot_FlipByDirection,x
-    sta z:<(setupScratch+2)
+    sta z:<shotFlipBits
     lda f:MechRiderShot_AnimByDirection,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
     lda a:SetupObject::flags,x
     and #$FF3F
-    ora z:<(setupScratch+2)
+    ora z:<shotFlipBits
     sta a:SetupObject::flags,x
     lda a:SetupObject::mapY,x
     sta a:Actor::screenY,x

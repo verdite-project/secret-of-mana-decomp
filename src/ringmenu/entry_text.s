@@ -417,7 +417,7 @@ Shop_GetSelectedPrice:
     clc
     adc f:Shop_Data+2
     tax
-    lda f:$D80000,x
+    lda f:^Shop_Data << 16,x
     rts
 @sellPrice:
     sep #$20
@@ -468,7 +468,7 @@ Shop_GetSelectedPrice:
     clc
     adc a:shopListPtr
     tax
-    lda f:$D80000,x
+    lda f:^Shop_Data << 16,x
     and #$00FF
     pha
     jsl RingMenu_HideMarkerSprites
@@ -505,7 +505,7 @@ Shop_GetSelectedPrice:
     clc
     adc f:Shop_Data+8,x
     tax
-    lda f:$D80000,x
+    lda f:^Shop_Data << 16,x
     jsl Shop_AdjustPrice
     rts
 
@@ -593,7 +593,7 @@ Shop_ShowWearers:
     sbc #$0C
     rep #$20
     .a16
-    sta a:ringTemp
+    sta a:wearerMarkerPos
     ldy #$082C
     ldx #$E000
     lda $01,s
@@ -611,8 +611,8 @@ Shop_ShowWearers:
 @done:
     rts
 
-; Places a marker (OAM entry at Y) at the position in ringTemp when the caller's bit test was
-; non-zero and actor X is present (byte 0 = 1); Y += 4, ringTemp x + 10.
+; Places a marker (OAM entry at Y) at the position in wearerMarkerPos when the caller's bit test was
+; non-zero and actor X is present (byte 0 = 1); Y += 4, wearerMarkerPos x + 10.
 Shop_PlaceWearerMarker:
     beq @next
     lda f:$7E0000,x
@@ -620,15 +620,15 @@ Shop_PlaceWearerMarker:
     and #$00FF
     cmp #$0001
     bne @next
-    lda a:ringTemp
+    lda a:wearerMarkerPos
     sta a:$0000,y
 @next:
     iny
     iny
     iny
     iny
-    lda a:ringTemp
+    lda a:wearerMarkerPos
     clc
     adc #$000A
-    sta a:ringTemp
+    sta a:wearerMarkerPos
     rts

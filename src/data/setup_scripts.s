@@ -6,97 +6,99 @@
 
 .segment "BANK_C1"
 
-.export SetupBg_Blocks, Setup_Scripts, SetupAnim_Scripts, SetupAnim_Script001, SetupAnim_Script003
-.export SetupAnim_Script004, SetupAnim_Script005, SetupAnim_Script006, SetupAnim_Script007
-.export SetupAnim_Script008, SetupAnim_Script009, SetupAnim_Script010, SetupAnim_Script011
-.export SetupAnim_Script012, SetupAnim_Script013, SetupAnim_Script014, SetupAnim_Script015
-.export SetupAnim_Script016, SetupAnim_Script017, SetupAnim_Script018, SetupAnim_Script019
-.export SetupAnim_Script020, SetupAnim_Script021, SetupAnim_Script022, SetupAnim_Script023
-.export SetupAnim_Script024, SetupAnim_Script025, SetupAnim_Script026, SetupAnim_Script027
-.export SetupAnim_Script028, SetupAnim_Script029, SetupAnim_Script030, SetupAnim_Script031
-.export SetupAnim_Script032, SetupAnim_Script033, SetupAnim_Script034, SetupAnim_Script035
-.export SetupAnim_Script036, SetupAnim_Script037, SetupAnim_Script038, SetupAnim_Script039
-.export SetupAnim_Script040, SetupAnim_Script041, SetupAnim_Script042, SetupAnim_Script043
-.export SetupAnim_Script044, SetupAnim_Script045, SetupAnim_Script046, SetupAnim_Script047
-.export SetupAnim_Script048, SetupAnim_Script049, SetupAnim_Script050, SetupAnim_Script051
-.export SetupAnim_Script052, SetupAnim_Script053, SetupAnim_Script054, SetupAnim_Script055
-.export SetupAnim_Script056, SetupAnim_Script057, SetupAnim_Script058, SetupAnim_Script059
-.export SetupAnim_Script060, SetupAnim_Script061, SetupAnim_Script062, SetupAnim_Script063
-.export SetupAnim_Script064, SetupAnim_Script065, SetupAnim_Script079, SetupAnim_Script081
-.export SetupAnim_Script082, SetupAnim_Script083, SetupAnim_Script084, SetupAnim_Script085
-.export SetupAnim_Script086, SetupAnim_Script087, SetupAnim_Script088, SetupAnim_Script090
-.export SetupAnim_Script091, SetupAnim_Script092, SetupAnim_Script093, SetupAnim_Script095
-.export SetupAnim_Script096, SetupAnim_Script097, SetupAnim_Script099, SetupAnim_Script100
-.export SetupAnim_Script101, SetupAnim_Script102, SetupAnim_Script104, SetupAnim_Script105
-.export SetupAnim_Script106, SetupAnim_Script107, SetupAnim_Script108, SetupAnim_Script109
-.export SetupAnim_Script110, SetupAnim_Script111, SetupAnim_Script112, SetupAnim_Script114
-.export SetupAnim_Script115, SetupAnim_Script116, SetupAnim_Script117, SetupAnim_Script118
-.export SetupAnim_Script119, SetupAnim_Script120, SetupAnim_Script121, SetupAnim_Script127
-.export SetupAnim_Script128, SetupAnim_Script129, SetupAnim_Script130, SetupAnim_Script131
-.export SetupAnim_Script132, SetupAnim_Script133, SetupAnim_Script134, SetupAnim_Script135
-.export SetupAnim_Script136, SetupAnim_Script137, SetupAnim_Script138, SetupAnim_Script139
-.export SetupAnim_Script140, SetupAnim_Script141, SetupAnim_Script142, SetupAnim_Script143
-.export SetupAnim_Script144, SetupAnim_Script145, SetupAnim_Script146, SetupAnim_Script147
-.export SetupAnim_Script148, SetupAnim_Script149, SetupAnim_Script150, SetupAnim_Script151
-.export SetupAnim_Script152, SetupAnim_Script153, SetupAnim_Script154, SetupAnim_Script155
-.export SetupAnim_Script156, SetupAnim_Script157, SetupAnim_Script158, SetupAnim_Script159
-.export SetupAnim_Script160, SetupAnim_Script161, SetupAnim_Script163, SetupAnim_Script164
-.export SetupAnim_Script166, SetupAnim_Script167, SetupAnim_Script168, SetupAnim_Script169
-.export SetupAnim_Script171, SetupAnim_Script172, SetupAnim_Script174, SetupAnim_Script175
-.export SetupAnim_Script176, SetupAnim_Script177, SetupAnim_Script179, SetupAnim_Script180
-.export SetupAnim_Script181, SetupAnim_Script182, SetupAnim_Script183, SetupAnim_Script184
-.export SetupAnim_Script185, SetupAnim_Script186, SetupAnim_Script187, SetupAnim_Script188
-.export SetupAnim_Script189, SetupAnim_Script190, SetupAnim_Script192, SetupAnim_Script193
-.export SetupAnim_Script194, SetupAnim_Script195, SetupAnim_Script196, SetupAnim_Script197
-.export SetupAnim_Script198, SetupAnim_Script199, SetupAnim_Script200, SetupAnim_Script201
-.export SetupAnim_Script202, SetupAnim_Script203, SetupAnim_Script206, SetupAnim_Script207
-.export SetupAnim_Script208, SetupAnim_Script209, SetupAnim_Script210, SetupAnim_Script211
-.export SetupAnim_Script212, SetupAnim_Script213, SetupAnim_Script214, SetupAnim_Script215
-.export SetupAnim_Script216, SetupAnim_Script217, SetupAnim_Script218, SetupAnim_Script219
-.export SetupAnim_Script220, SetupAnim_Script221, SetupAnim_Script222, SetupAnim_Script223
-.export SetupAnim_Script224, SetupAnim_Script225, SetupAnim_Script230, SetupAnim_Script231
-.export SetupAnim_Script232, SetupAnim_Script233, SetupAnim_Script234, SetupAnim_Script235
-.export SetupAnim_Script236, SetupAnim_Script237, SetupAnim_Script238, SetupAnim_Script239
-.export SetupAnim_Script240, SetupAnim_Script241, SetupAnim_Script242, SetupAnim_Script243
-.export SetupAnim_Script244, SetupAnim_Script245, SetupAnim_Script246, SetupAnim_Script247
-.export SetupAnim_Script248, SetupAnim_Script249, SetupAnim_Script250, SetupAnim_Script251
-.export SetupAnim_Script252, SetupAnim_Script253, SetupAnim_Script254, SetupAnim_Script255
-.export SetupAnim_Script256, SetupAnim_Script257, SetupAnim_Script258, SetupAnim_Script259
-.export SetupAnim_Script260, SetupAnim_Script261, SetupAnim_Script262, SetupAnim_Script263
-.export SetupAnim_Script264, SetupAnim_Script265, SetupAnim_Script266, SetupAnim_Script267
-.export SetupAnim_Script268, SetupAnim_Script269, SetupAnim_Script270, SetupAnim_Script271
-.export SetupAnim_Script272, SetupAnim_Script273, SetupAnim_Script274, SetupAnim_Script275
-.export SetupAnim_Script276, SetupAnim_Script277, SetupAnim_Script278, SetupAnim_Script279
-.export SetupAnim_Script280, SetupAnim_Script281, SetupAnim_Script282, SetupAnim_Script283
-.export SetupAnim_Script284, SetupAnim_Script285, SetupAnim_Script286, SetupAnim_Script287
-.export SetupAnim_Script288, SetupAnim_Script289, SetupAnim_Script290, SetupAnim_Script291
-.export SetupAnim_Script292, SetupAnim_Script293, SetupAnim_Script294, SetupAnim_Script295
-.export SetupAnim_Script296, SetupAnim_Script298, SetupAnim_Script299, SetupAnim_Script300
-.export SetupAnim_Script301, SetupAnim_Script302, SetupAnim_Script303, SetupAnim_Script304
-.export SetupAnim_Script305, SetupAnim_Script306, SetupAnim_Script307, SetupAnim_Script308
-.export SetupAnim_Script309, SetupAnim_Script310, SetupAnim_Script311, SetupAnim_Script312
-.export SetupAnim_Script313, SetupAnim_Script314, SetupAnim_Script316, SetupAnim_Script317
-.export SetupAnim_Script318, SetupAnim_Script319, SetupAnim_Script321, SetupAnim_Script322
-.export SetupAnim_Script324, SetupAnim_Script325, SetupAnim_Script326, SetupAnim_Script327
-.export SetupAnim_Script328, SetupAnim_Script329, SetupAnim_Script330, SetupAnim_Script331
-.export SetupAnim_Script332, SetupAnim_Script333, SetupAnim_Script334, SetupAnim_Script335
-.export SetupAnim_Script336, SetupAnim_Script337, SetupAnim_Script339, SetupAnim_Script340
-.export SetupAnim_Script341, SetupAnim_Script342, SetupAnim_Script343, SetupAnim_Script344
-.export SetupAnim_Script345, SetupAnim_Script347, SetupAnim_Script348, SetupAnim_Script349
-.export SetupAnim_Script350, SetupAnim_Script351, SetupAnim_Script352, SetupAnim_Script353
-.export SetupAnim_Script354, SetupAnim_Script355, SetupAnim_Script356, SetupAnim_Script357
-.export SetupAnim_Script358, SetupAnim_Script359, SetupAnim_Script360, SetupAnim_Script361
-.export SetupAnim_Script362, SetupAnim_Script363, SetupAnim_Script364, SetupAnim_Script365
-.export SetupAnim_Script366, SetupAnim_Script367, SetupAnim_Script368, SetupAnim_Script369
-.export SetupAnim_Script370, SetupAnim_Script371, SetupAnim_Script372, SetupAnim_Script373
-.export SetupAnim_Script374, SetupAnim_Script375, SetupAnim_Script376, SetupAnim_Script377
-.export SetupAnim_Script378, SetupAnim_Script379
+.export SetupBg_Blocks, Setup_Scripts, Setup_CellTables, SetupAnim_Scripts, SetupAnim_Script001
+.export SetupAnim_Script003, SetupAnim_Script004, SetupAnim_Script005, SetupAnim_Script006
+.export SetupAnim_Script007, SetupAnim_Script008, SetupAnim_Script009, SetupAnim_Script010
+.export SetupAnim_Script011, SetupAnim_Script012, SetupAnim_Script013, SetupAnim_Script014
+.export SetupAnim_Script015, SetupAnim_Script016, SetupAnim_Script017, SetupAnim_Script018
+.export SetupAnim_Script019, SetupAnim_Script020, SetupAnim_Script021, SetupAnim_Script022
+.export SetupAnim_Script023, SetupAnim_Script024, SetupAnim_Script025, SetupAnim_Script026
+.export SetupAnim_Script027, SetupAnim_Script028, SetupAnim_Script029, SetupAnim_Script030
+.export SetupAnim_Script031, SetupAnim_Script032, SetupAnim_Script033, SetupAnim_Script034
+.export SetupAnim_Script035, SetupAnim_Script036, SetupAnim_Script037, SetupAnim_Script038
+.export SetupAnim_Script039, SetupAnim_Script040, SetupAnim_Script041, SetupAnim_Script042
+.export SetupAnim_Script043, SetupAnim_Script044, SetupAnim_Script045, SetupAnim_Script046
+.export SetupAnim_Script047, SetupAnim_Script048, SetupAnim_Script049, SetupAnim_Script050
+.export SetupAnim_Script051, SetupAnim_Script052, SetupAnim_Script053, SetupAnim_Script054
+.export SetupAnim_Script055, SetupAnim_Script056, SetupAnim_Script057, SetupAnim_Script058
+.export SetupAnim_Script059, SetupAnim_Script060, SetupAnim_Script061, SetupAnim_Script062
+.export SetupAnim_Script063, SetupAnim_Script064, SetupAnim_Script065, SetupAnim_Script079
+.export SetupAnim_Script081, SetupAnim_Script082, SetupAnim_Script083, SetupAnim_Script084
+.export SetupAnim_Script085, SetupAnim_Script086, SetupAnim_Script087, SetupAnim_Script088
+.export SetupAnim_Script090, SetupAnim_Script091, SetupAnim_Script092, SetupAnim_Script093
+.export SetupAnim_Script095, SetupAnim_Script096, SetupAnim_Script097, SetupAnim_Script099
+.export SetupAnim_Script100, SetupAnim_Script101, SetupAnim_Script102, SetupAnim_Script104
+.export SetupAnim_Script105, SetupAnim_Script106, SetupAnim_Script107, SetupAnim_Script108
+.export SetupAnim_Script109, SetupAnim_Script110, SetupAnim_Script111, SetupAnim_Script112
+.export SetupAnim_Script114, SetupAnim_Script115, SetupAnim_Script116, SetupAnim_Script117
+.export SetupAnim_Script118, SetupAnim_Script119, SetupAnim_Script120, SetupAnim_Script121
+.export SetupAnim_Script127, SetupAnim_Script128, SetupAnim_Script129, SetupAnim_Script130
+.export SetupAnim_Script131, SetupAnim_Script132, SetupAnim_Script133, SetupAnim_Script134
+.export SetupAnim_Script135, SetupAnim_Script136, SetupAnim_Script137, SetupAnim_Script138
+.export SetupAnim_Script139, SetupAnim_Script140, SetupAnim_Script141, SetupAnim_Script142
+.export SetupAnim_Script143, SetupAnim_Script144, SetupAnim_Script145, SetupAnim_Script146
+.export SetupAnim_Script147, SetupAnim_Script148, SetupAnim_Script149, SetupAnim_Script150
+.export SetupAnim_Script151, SetupAnim_Script152, SetupAnim_Script153, SetupAnim_Script154
+.export SetupAnim_Script155, SetupAnim_Script156, SetupAnim_Script157, SetupAnim_Script158
+.export SetupAnim_Script159, SetupAnim_Script160, SetupAnim_Script161, SetupAnim_Script163
+.export SetupAnim_Script164, SetupAnim_Script166, SetupAnim_Script167, SetupAnim_Script168
+.export SetupAnim_Script169, SetupAnim_Script171, SetupAnim_Script172, SetupAnim_Script174
+.export SetupAnim_Script175, SetupAnim_Script176, SetupAnim_Script177, SetupAnim_Script179
+.export SetupAnim_Script180, SetupAnim_Script181, SetupAnim_Script182, SetupAnim_Script183
+.export SetupAnim_Script184, SetupAnim_Script185, SetupAnim_Script186, SetupAnim_Script187
+.export SetupAnim_Script188, SetupAnim_Script189, SetupAnim_Script190, SetupAnim_Script192
+.export SetupAnim_Script193, SetupAnim_Script194, SetupAnim_Script195, SetupAnim_Script196
+.export SetupAnim_Script197, SetupAnim_Script198, SetupAnim_Script199, SetupAnim_Script200
+.export SetupAnim_Script201, SetupAnim_Script202, SetupAnim_Script203, SetupAnim_Script206
+.export SetupAnim_Script207, SetupAnim_Script208, SetupAnim_Script209, SetupAnim_Script210
+.export SetupAnim_Script211, SetupAnim_Script212, SetupAnim_Script213, SetupAnim_Script214
+.export SetupAnim_Script215, SetupAnim_Script216, SetupAnim_Script217, SetupAnim_Script218
+.export SetupAnim_Script219, SetupAnim_Script220, SetupAnim_Script221, SetupAnim_Script222
+.export SetupAnim_Script223, SetupAnim_Script224, SetupAnim_Script225, SetupAnim_Script230
+.export SetupAnim_Script231, SetupAnim_Script232, SetupAnim_Script233, SetupAnim_Script234
+.export SetupAnim_Script235, SetupAnim_Script236, SetupAnim_Script237, SetupAnim_Script238
+.export SetupAnim_Script239, SetupAnim_Script240, SetupAnim_Script241, SetupAnim_Script242
+.export SetupAnim_Script243, SetupAnim_Script244, SetupAnim_Script245, SetupAnim_Script246
+.export SetupAnim_Script247, SetupAnim_Script248, SetupAnim_Script249, SetupAnim_Script250
+.export SetupAnim_Script251, SetupAnim_Script252, SetupAnim_Script253, SetupAnim_Script254
+.export SetupAnim_Script255, SetupAnim_Script256, SetupAnim_Script257, SetupAnim_Script258
+.export SetupAnim_Script259, SetupAnim_Script260, SetupAnim_Script261, SetupAnim_Script262
+.export SetupAnim_Script263, SetupAnim_Script264, SetupAnim_Script265, SetupAnim_Script266
+.export SetupAnim_Script267, SetupAnim_Script268, SetupAnim_Script269, SetupAnim_Script270
+.export SetupAnim_Script271, SetupAnim_Script272, SetupAnim_Script273, SetupAnim_Script274
+.export SetupAnim_Script275, SetupAnim_Script276, SetupAnim_Script277, SetupAnim_Script278
+.export SetupAnim_Script279, SetupAnim_Script280, SetupAnim_Script281, SetupAnim_Script282
+.export SetupAnim_Script283, SetupAnim_Script284, SetupAnim_Script285, SetupAnim_Script286
+.export SetupAnim_Script287, SetupAnim_Script288, SetupAnim_Script289, SetupAnim_Script290
+.export SetupAnim_Script291, SetupAnim_Script292, SetupAnim_Script293, SetupAnim_Script294
+.export SetupAnim_Script295, SetupAnim_Script296, SetupAnim_Script298, SetupAnim_Script299
+.export SetupAnim_Script300, SetupAnim_Script301, SetupAnim_Script302, SetupAnim_Script303
+.export SetupAnim_Script304, SetupAnim_Script305, SetupAnim_Script306, SetupAnim_Script307
+.export SetupAnim_Script308, SetupAnim_Script309, SetupAnim_Script310, SetupAnim_Script311
+.export SetupAnim_Script312, SetupAnim_Script313, SetupAnim_Script314, SetupAnim_Script316
+.export SetupAnim_Script317, SetupAnim_Script318, SetupAnim_Script319, SetupAnim_Script321
+.export SetupAnim_Script322, SetupAnim_Script324, SetupAnim_Script325, SetupAnim_Script326
+.export SetupAnim_Script327, SetupAnim_Script328, SetupAnim_Script329, SetupAnim_Script330
+.export SetupAnim_Script331, SetupAnim_Script332, SetupAnim_Script333, SetupAnim_Script334
+.export SetupAnim_Script335, SetupAnim_Script336, SetupAnim_Script337, SetupAnim_Script339
+.export SetupAnim_Script340, SetupAnim_Script341, SetupAnim_Script342, SetupAnim_Script343
+.export SetupAnim_Script344, SetupAnim_Script345, SetupAnim_Script347, SetupAnim_Script348
+.export SetupAnim_Script349, SetupAnim_Script350, SetupAnim_Script351, SetupAnim_Script352
+.export SetupAnim_Script353, SetupAnim_Script354, SetupAnim_Script355, SetupAnim_Script356
+.export SetupAnim_Script357, SetupAnim_Script358, SetupAnim_Script359, SetupAnim_Script360
+.export SetupAnim_Script361, SetupAnim_Script362, SetupAnim_Script363, SetupAnim_Script364
+.export SetupAnim_Script365, SetupAnim_Script366, SetupAnim_Script367, SetupAnim_Script368
+.export SetupAnim_Script369, SetupAnim_Script370, SetupAnim_Script371, SetupAnim_Script372
+.export SetupAnim_Script373, SetupAnim_Script374, SetupAnim_Script375, SetupAnim_Script376
+.export SetupAnim_Script377, SetupAnim_Script378, SetupAnim_Script379
 
 SetupBg_Blocks:
     .incbin "assets/setup/bg_blocks.bin"
 
 Setup_Scripts:
-    .incbin "assets/vm/setup_scripts.bin", $0, $3D
+    .incbin "assets/vm/setup_scripts.bin", $0, $4
+    .addr .loword(Setup_CellTables)
+    .incbin "assets/vm/setup_scripts.bin", $6, $37
     .addr .loword(Jabberwocky_Start)
     .incbin "assets/vm/setup_scripts.bin", $3F, $F
     .addr .loword(Jabberwocky_Start)
@@ -108,19 +110,35 @@ Setup_Scripts:
     .addr .loword(ColorPulseTask_Update)
     .incbin "assets/vm/setup_scripts.bin", $82, $3
     .addr .loword(ColorRotateTask_Update)
-    .incbin "assets/vm/setup_scripts.bin", $87, $3B
+    .incbin "assets/vm/setup_scripts.bin", $87, $36
+    .addr .loword(Setup_CellTable1)
+    .incbin "assets/vm/setup_scripts.bin", $BF, $3
     .addr .loword(Tropicallo_Update)
-    .incbin "assets/vm/setup_scripts.bin", $C4, $21
+    .incbin "assets/vm/setup_scripts.bin", $C4, $1C
+    .addr .loword(Setup_CellTable1)
+    .incbin "assets/vm/setup_scripts.bin", $E2, $3
     .addr .loword(Tropicallo_Update)
-    .incbin "assets/vm/setup_scripts.bin", $E7, $B3
+    .incbin "assets/vm/setup_scripts.bin", $E7, $AE
+    .addr .loword(Setup_CellTable1)
+    .incbin "assets/vm/setup_scripts.bin", $197, $3
     .addr .loword(WallFace_Update)
-    .incbin "assets/vm/setup_scripts.bin", $19C, $1C
+    .incbin "assets/vm/setup_scripts.bin", $19C, $17
+    .addr .loword(Setup_CellTable1)
+    .incbin "assets/vm/setup_scripts.bin", $1B5, $3
     .addr .loword(WallFace_Update)
-    .incbin "assets/vm/setup_scripts.bin", $1BA, $CA
+    .incbin "assets/vm/setup_scripts.bin", $1BA, $C5
+    .addr .loword(Setup_CellTable3)
+    .incbin "assets/vm/setup_scripts.bin", $281, $3
     .addr .loword(LimeSlime_Update)
-    .incbin "assets/vm/setup_scripts.bin", $286, $22
+    .incbin "assets/vm/setup_scripts.bin", $286, $1D
+    .addr .loword(Setup_CellTable3)
+    .incbin "assets/vm/setup_scripts.bin", $2A5, $3
     .addr .loword(LimeSlime_Update)
-    .incbin "assets/vm/setup_scripts.bin", $2AA, $99
+    .incbin "assets/vm/setup_scripts.bin", $2AA, $1D
+    .addr .loword(Setup_CellTable2)
+    .incbin "assets/vm/setup_scripts.bin", $2C9, $75
+    .addr .loword(Setup_CellTable3)
+    .incbin "assets/vm/setup_scripts.bin", $340, $3
     .addr .loword(ManaBeast_Update)
     .incbin "assets/vm/setup_scripts.bin", $345, $2
     .addr .loword(ManaBeast_UnpackPhase2Graphics)

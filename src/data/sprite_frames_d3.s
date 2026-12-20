@@ -6,7 +6,27 @@
 
 .segment "BANK_D3"
 
-.export SpriteFrames_D3
+.export SpriteFrames_D3, Pieces_Spell00_B1, Pieces_Spell00_B3, Pieces_Spell00_B5, Pieces_Spell01_B1
+.export Pieces_Spell01_B3, Pieces_Spell01_B5, Pieces_Spell02_B1, Pieces_Spell02_B3
+.export Pieces_Spell02_B5, Pieces_Spell03_B1, Pieces_Spell03_B5, Pieces_Spell04_B1
+.export Pieces_Spell04_B5, Pieces_Spell05_B1, Pieces_Spell05_B3, Pieces_Spell05_B5
+.export Pieces_Spell06_B1, Pieces_Spell06_B3, Pieces_Spell06_B5, Pieces_Spell07_B1
+.export Pieces_Spell08_B1, Pieces_Spell08_B3, Pieces_Spell08_B5, Pieces_Spell0A_B1
+.export Pieces_Spell0B_B1, Pieces_Spell0B_B3, Pieces_Spell0B_B5, Pieces_Spell0C_B1
+.export Pieces_Spell0C_B2, Pieces_Spell0C_B3, Pieces_Spell0C_B4, Pieces_Spell0D_B1
+.export Pieces_Spell0D_B3, Pieces_Spell0E_B1, Pieces_Spell0E_B3, Pieces_Spell0E_B5
+.export Pieces_Spell10_B1, Pieces_Spell10_B3, Pieces_Spell11_B1, Pieces_Spell11_B3
+.export Pieces_Spell11_B5, Pieces_Spell12_B1, Pieces_Spell12_B2, Pieces_Spell12_B4
+.export Pieces_Spell12_B5, Pieces_Spell13_B1, Pieces_Spell13_B2, Pieces_Spell13_B3
+.export Pieces_Spell13_B4, Pieces_Spell13_B5, Pieces_Spell14_B1, Pieces_Spell14_B3
+.export Pieces_Spell14_B5, Pieces_Spell16_B1, Pieces_Spell16_B5, Pieces_Spell18_B1
+.export Pieces_Spell18_B3, Pieces_Spell18_B5, Pieces_Spell1C_B1, Pieces_Spell1C_B3
+.export Pieces_Spell1C_B5, Pieces_Spell1D_B1, Pieces_Spell1E_B1, Pieces_Spell1E_B3
+.export Pieces_Spell1E_B5, Pieces_Spell20_B1, Pieces_Spell21_B1, Pieces_Spell22_B1
+.export Pieces_Spell22_B3, Pieces_Spell22_B5, Pieces_Spell24_B1, Pieces_Spell24_B3
+.export Pieces_Spell25_B1, Pieces_Spell25_B3, Pieces_Spell26_B1, Pieces_Spell26_B3
+.export Pieces_Spell26_B5, Pieces_Spell28_B1, Pieces_Spell28_B3, Pieces_Spell1A_B1
+.export Pieces_Spell1A_B3, Pieces_Spell1A_B5, Pieces_Spell17_B1, Pieces_Item06
 
 SpriteFrames_D3:
     .addr .loword(SpriteFrames_D3+1702)

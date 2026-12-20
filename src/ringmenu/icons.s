@@ -370,18 +370,18 @@ Icons_ExpandTile:
     .a8
     phx
     sta a:iconPaletteOffset
-    sty a:ringTemp
+    sty a:iconExpandDest
     ldy #$18C0
     lda #$08
 @copyRows:
     pha
-    lda f:$D40000,x
+    lda f:Gfx_WeaponTiles,x
     sta a:$0000,y
     inx
-    lda f:$D40000,x
+    lda f:Gfx_WeaponTiles,x
     sta a:$0001,y
     inx
-    lda f:$D40000,x
+    lda f:Gfx_WeaponTiles,x
     sta a:$0010,y
     inx
     iny
@@ -392,7 +392,7 @@ Icons_ExpandTile:
     jsr Icons_ConvertTile
     rep #$30
     .a16
-    ldx a:ringTemp
+    ldx a:iconExpandDest
     ldy #$18E0
     lda #$0010
 @expandRows:
@@ -586,7 +586,7 @@ RingMenu_BuildPalettesFrom:
     tax
     clc
     adc #$0020
-    sta a:ringTemp
+    sta a:entryFlagsPtr
     lda z:$00,x
     cmp #$FFFF
     beq @checkDisabled
@@ -612,7 +612,7 @@ RingMenu_BuildPalettesFrom:
     jsr RingMenu_StoreColour
 @checkDisabled:
     phx
-    ldx a:ringTemp
+    ldx a:entryFlagsPtr
     lda z:$00,x
     and #$4000
     beq @copyColours
@@ -634,12 +634,12 @@ RingMenu_BuildPalettesFrom:
     rtl
 
 ; Copies one icon colour (RingMenu_IconColours + X), or the grey at RingMenu_DisabledColours + X when
-; the entry at ringTemp has ringEntryFlags bit 14; X += 2. Falls through into RingMenu_StoreColour.
+; the entry flags at entryFlagsPtr have bit 14; X += 2. Falls through into RingMenu_StoreColour.
 RingMenu_CopyIconColour:
     lda f:RingMenu_IconColours,x
     phx
     pha
-    ldx a:ringTemp
+    ldx a:entryFlagsPtr
     lda z:$00,x
     .a16
     and #$4000
@@ -670,12 +670,12 @@ RingMenu_DisabledColours:
     .word $5294, $4210, $35AD, $294A, $1084
 
 ; Copies the 128 bytes of icon palettes (RingMenu_GetPaletteShadow) to savedIconPalettes, the base
-; of the colour animation; also clears ringTemp (pulse colour index) and 7E:1810.
+; of the colour animation; also clears pulseColourIndex and spColour.
 RingMenu_SaveIconPalettes:
     rep #$20
     .a16
     stz a:spColour
-    stz a:ringTemp
+    stz a:pulseColourIndex
     jsr RingMenu_GetPaletteShadow
     tay
     .i16
@@ -712,7 +712,7 @@ RingMenu_AnimatePalettes:
     rtl
 
 ; Every third frame sets colour 1 of each of the three icons of the first three palette rows of
-; savedIconPalettes to the next of ten colours (RingMenu_SpiritPulseColours, index in ringTemp)
+; savedIconPalettes to the next of ten colours (RingMenu_SpiritPulseColours, index in pulseColourIndex)
 ; and copies all 128 bytes to the palette shadow, then requests the upload.
 ; RingMenu_PulseSpiritColoursDone (the rts) is also the early exit of RingMenu_CycleSpellColours.
 RingMenu_PulseSpiritColours:
@@ -728,13 +728,13 @@ RingMenu_PulseSpiritColours:
     rep #$20
     .a16
     bne RingMenu_PulseSpiritColoursDone
-    lda a:ringTemp
+    lda a:pulseColourIndex
     inc a
     cmp #$000A
     bcc @storeColourIndex
     lda #$0000
 @storeColourIndex:
-    sta a:ringTemp
+    sta a:pulseColourIndex
     asl a
     tax
     lda f:RingMenu_SpiritPulseColours,x
@@ -1026,7 +1026,7 @@ RingMenu_UploadFrameTiles:
     .a16
     .i16
     lda #$00D2
-    sta a:ringTemp
+    sta a:frameTilesBank
     lda #$0000
     tax
 @nextBlock:
@@ -1057,7 +1057,7 @@ RingMenu_UploadFrameTiles:
     sta a:DMAP5
     lda #$18
     sta a:BBAD5
-    lda a:ringTemp
+    lda a:frameTilesBank
     sta a:A1B5
     lda #$20
     sta a:MDMAEN

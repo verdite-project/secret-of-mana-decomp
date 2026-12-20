@@ -223,19 +223,19 @@ KilroyTop_MatchAction:
     rts
 @parentAlive:
     lda a:BossObject::currentAction,y
-    sta z:<(setupScratch+8)
+    sta z:<parentAction
     lda a:BossObject::targetDir,y
-    sta z:<(setupScratch+10)
-    lda z:<(setupScratch+8)
+    sta z:<parentTargetDir
+    lda z:<parentAction
     cmp a:SetupObject::params+2,x
     bne @actionChanged
-    lda z:<(setupScratch+10)
+    lda z:<parentTargetDir
     cmp a:BossObject::targetDir,x
     beq @done
 @actionChanged:
-    lda z:<(setupScratch+8)
+    lda z:<parentAction
     sta a:SetupObject::params+2,x
-    lda z:<(setupScratch+10)
+    lda z:<parentTargetDir
     sta a:BossObject::targetDir,x
     lda a:SetupObject::spawnParam,y
     bne @spawnParamSet
@@ -263,11 +263,11 @@ KilroyTop_MatchAction:
     tax
     lda f:KilroyTop_FlipByAction,x
     and #$00C0
-    sta z:<setupScratch
+    sta z:<flipBits
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
     and #$FF3F
-    ora z:<setupScratch
+    ora z:<flipBits
     sta a:SetupObject::flags,x
     lda #$0001
     sta a:Actor::slotState,x
@@ -318,14 +318,14 @@ ColorRotateTask_Rotate:
     cmp #$0001
     bne @done
     lda a:spritePaletteShadow+216
-    sta z:<setupScratch
+    sta z:<wrappedColour
     lda a:spritePaletteShadow+222
     sta a:spritePaletteShadow+216
     lda a:spritePaletteShadow+220
     sta a:spritePaletteShadow+222
     lda a:spritePaletteShadow+218
     sta a:spritePaletteShadow+220
-    lda z:<setupScratch
+    lda z:<wrappedColour
     sta a:spritePaletteShadow+218
     ldx z:<setupCurObject
     stz a:SetupObject::stateTimer,x

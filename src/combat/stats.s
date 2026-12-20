@@ -351,7 +351,7 @@ Stats_RecalculateMonster:
     jsr Stats_ClassifyActor
     lda a:.loword(actors+Actor::kindFlags),x
     .a8
-    bit #$30
+    bit #ACTOR_KIND_ORB_OR_CHEST|ACTOR_KIND_NONCOMBAT
     beq @markStats
     jmp Stats_RecalculateDone
 @markStats:
@@ -363,7 +363,7 @@ Stats_RecalculateMonster:
 Stats_RecalculateMonsterBody:
     lda a:.loword(actors+Actor::kindFlags),x
     .a8
-    bit #$40
+    bit #ACTOR_KIND_BOSS
     bne Stats_ApplyAttackRecord
     jsr Stats_GetWeaponLevel
     jsr Stats_ReloadMonsterRecord
@@ -384,7 +384,7 @@ Stats_RecalculateMonsterBody:
     sta a:.loword(actors+Actor::statusChance),x
     jsr Stats_ApplyMonsterElements
     lda a:.loword(actors+Actor::statusProtect+1),x
-    ora #$12
+    ora #.hibyte(STATUS_MOOGLE|STATUS_PYGMY)
     sta a:.loword(actors+Actor::statusProtect+1),x
     jsr Stats_ClampDerived
     plp
@@ -765,7 +765,7 @@ Stats_SetEquipPointers:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::kindFlags),x
-    bit #$40
+    bit #ACTOR_KIND_BOSS
     beq @setWeaponPointer
     rts
 @setWeaponPointer:
@@ -932,14 +932,14 @@ Stats_ApplyWeapon:
     lda a:.loword(actors+Actor::agility),x
     lsr a
     lsr a
-    sta z:<apTemp
+    sta z:<agilityQuarter
     phy
     .i16
     ldy #.loword(Stats_Weapons+7)
     lda [<weaponRecordPtr],y
     ply
     clc
-    adc z:<apTemp
+    adc z:<agilityQuarter
     .a8
     cmp #$63
     bcc @storeHitRate
@@ -981,10 +981,10 @@ Stats_ApplyWeapon:
     ldy #.loword(Stats_Weapons)
     lda [<weaponRecordPtr],y
     ply
-    sta z:<apTemp
+    sta z:<returnedWeaponBits
     lda a:.loword(actors+Actor::weaponType),x
     and #$80
-    ora z:<apTemp
+    ora z:<returnedWeaponBits
     rts
 
 ; criticalRate = 3 * weaponLevel + weapon byte 6, halved for weapon types above 4.

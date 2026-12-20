@@ -92,17 +92,17 @@ Object_UpdateOne:
     sta a:.loword(actors+Actor::xSpeed),x
     sta a:.loword(actors+Actor::ySpeed),x
     sta a:.loword(actors+Actor::zSpeed),x
-    sta a:.loword(actors+100),x
-    sta a:.loword(actors+98),x
+    sta a:.loword(actors+Actor::aiWaitAnimEnd),x
+    sta a:.loword(actors+Actor::aiMoveFrames),x
 @return:
     rts
 @noMoveTimer:
-    lda a:.loword(actors+100),x
+    lda a:.loword(actors+Actor::aiWaitAnimEnd),x
     bmi @done
-    lda a:.loword(actors+98),x
+    lda a:.loword(actors+Actor::aiMoveFrames),x
     beq @done
     dec a
-    sta a:.loword(actors+98),x
+    sta a:.loword(actors+Actor::aiMoveFrames),x
 @done:
     rts
 
