@@ -59,53 +59,53 @@ sub_C00015:
 
 ; -> C0:3800 -> C0:3872: random number (C0:38A0 with D = $0300). Callers in the AI VM.
 Stub_Random_Next:
-    jmp sub_C03800
+    jmp Random_NextEntry
 
 sub_C0001B:
-    jmp sub_C03803
+    jmp Spell_BeginCastEntry
 
 sub_C0001E:
-    jmp sub_C03806
+    jmp Spell_HandleOrbOrManaMagicEntry
 
 sub_C00021:
-    jmp sub_C03809
+    jmp Party_ResetCombatStateEntry
 
 sub_C00024:
-    jmp sub_C0380C
+    jmp Treasure_TriggerTrapEntry
 
 sub_C00027:
-    jmp sub_C0380F
+    jmp BattleMsg_QueueAttackNameEntry
 
 sub_C0002A:
-    jmp sub_C03812
+    jmp Item_ApplyEffectEntry
 
 sub_C0002D:
-    jmp sub_C03815
+    jmp Combat_UpdateActorEntry
 
 sub_C00030:
-    jmp sub_C03818
+    jmp Party_InitNewGameEntry
 
 sub_C00033:
     jmp sub_C0381B
 
 sub_C00036:
-    jmp sub_C0381E
+    jmp Stats_RecalculateEntry
 
 sub_C00039:
-    jmp sub_C03821
+    jmp Character_InitEntry
 
 sub_C0003C:
-    jmp sub_C03824
+    jmp Stats_RecalculateMonsterEntry
 
 ; -> C0:3827 -> C0:55EC (Stats_InitMonster in docs/handoff/tables.md).
 Stub_Stats_InitMonster:
-    jmp sub_C03827
+    jmp Stats_InitActorEntry
 
 sub_C00042:
     jmp sub_C0382A
 
 sub_C00045:
-    jmp sub_C0382D
+    jmp Combat_InitWorkAreaEntry
 
 ; -> C0:6411 -> C0:6617: shop screen in mode 1 ($1847 = 1). Called by event op shop_buy
 ; (C1:EDE8); the shop kind is taken from the dialogue around the op (docs/handoff/event.md).
@@ -125,39 +125,39 @@ Stub_Item_Give:
     jmp sub_C06420
 
 sub_C00054:
-    jmp sub_C0383C
+    jmp Spell_HitTargetEntry
 
 ; -> C0:383F -> C0:39CF: adds or subtracts gold (event op add_gold, C1:EFF5).
 Stub_Gold_AddOrSubtract:
-    jmp sub_C0383F
+    jmp Gold_AddOrSubtractEntry
 
 sub_C0005A:
-    jmp sub_C03842
+    jmp Party_ReequipWeaponsEntry
 
 sub_C0005D:
-    jmp sub_C03845
+    jmp BattleMsg_UpdateEntry
 
 sub_C00060:
-    jmp sub_C03848
+    jmp Combat_ClearTransientStateEntry
 
 sub_C00063:
-    jmp sub_C0384B
+    jmp Stats_SkillExpPercentEntry
 
 sub_C00066:
-    jmp sub_C0384E
+    jmp Treasure_OpenEntry
 
 sub_C00069:
     jmp sub_C03851
 
 ; -> C0:3854 -> C0:45D6 (Stats_LoadSpecialAttack in docs/handoff/tables.md).
 Stub_Stats_LoadSpecialAttack:
-    jmp sub_C03854
+    jmp Stats_LoadAttackRecordEntry
 
 sub_C0006F:
-    jmp sub_C03857
+    jmp Combat_KillMonsterEntry
 
 sub_C00072:
-    jmp sub_C0385A
+    jmp Party_SaveTriggerPositionEntry
 
 ; -> C0:009B -> JML C1:0018: decompresses the boot program again and enters it at
 ; 7E:AF28 (docs/handoff/boot.md). Entered with JML from event op_1F; does not return.

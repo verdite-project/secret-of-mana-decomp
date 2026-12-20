@@ -1,0 +1,118 @@
+# module_b_2 routine headers (name-c). D = $0300, DB = $7E, A 8-bit, index 16-bit unless stated.
+C8:E0B0 head Opens a treasure chest. In: A (16-bit) = record of the opener, X = the chest. Far,
+C8:E0B0 head entry Treasure_OpenEntry. The opener flinches and gets kindFlags bits 1-2 (marks it for
+C8:E0B0 head Treasure_TriggerTrap); the chest's weaponHitBy = opener slot. For a closed chest
+C8:E0B0 head (hpMax 0) with drop byte 1 bits 4-7 * 8 >= the opener's agility, an even random byte
+C8:E0B0 head leaves the trap armed (BattleMsg_QueueTrapName); otherwise the trap is disarmed
+C8:E0B0 head (reward byte 0 = 0) and Treasure_GiveDrop runs.
+C8:E12C head Gives the drop of the chest: random(64) < drop byte 2 bits 3-5 picks drop_b (byte 4),
+C8:E12C head else drop_a (byte 3); bits 6-7 say which of the two is gold. Items < $80 go to the
+C8:E12C head inventory (C0:6420; "<item>!" or "won't fit"), $80+ are weapon orbs (reward byte 1;
+C8:E12C head reward byte 0 = 8, or item $40 once the orbs of that weapon are complete), gold goes
+C8:E12C head to Gold_AddOrSubtract ("GP inside"). In: X = monster type * 5.
+C8:E1ED head Springs the trap of a chest. In: X = chest, Y = opener (swapped before
+C8:E1ED head Combat_SetActorPair). The character marked by Treasure_Open (kindFlags bit 2) is the
+C8:E1ED head victim: its flinch, pending damage and hits are cleared, effectPower = level * 2,
+C8:E1ED head then Treasure_TrapHandlers[reward byte 0] runs. Far, entry Treasure_TriggerTrapEntry.
+C8:E26B head Trap kinds 0 and 7: no effect here.
+C8:E26C head Riot gas: one of STATUS_PYGMY, STATUS_MOOGLE, STATUS_UNCONSCIOUS at random.
+C8:E29C head Punch glove / bomb: pendingDamage = level + random(8) + 1.
+C8:E2B5 head Poison needles: STATUS_POISONED.
+C8:E2C0 head Stone trap: STATUS_PETRIFIED.
+C8:E2CB head Doom trap: one time in eight pendingDamage = HP; otherwise HP = 1 and "Still alive".
+C8:E2F6 head Weapon orb (kind 8): runs C1:8000 with A = $05 << 8 | orb number.
+C8:E301 head Applies inflictStatus (minus statusProtect) to actor X and settles the result:
+C8:E301 head revival (Combat_OnRevive), death (only STATUS_DEAD kept), conflicting statuses,
+C8:E301 head timers (statusDuration = effectPower / 4 - magicDefense / 2, at least 20), stats,
+C8:E301 head form and attack record; queues the status messages while a character is alive.
+C8:E301 head   Out: newStatus = bits that took effect. Far (JSL).
+C8:E441 head STATUS_DEAD was removed: clears status and pending changes; a character no controller
+C8:E441 head drives restarts its AI (C1:0020, A = $80 + slot). The controller test uses the
+C8:E441 head immediates #$D9-#$DB & 7 (1, 2, 3) instead of the RAM bytes, so only character 2 ever
+C8:E441 head restarts (looks like an original bug: lda # for lda).
+C8:E487 head Keeps one immobilising status: petrified (HP halved + 1) beats frozen beats
+C8:E487 head unconscious (sets combatFlags bit 0) beats immobile beats tangled.
+C8:E4D7 head Moogle beats transformed, transformed beats barrel; drops the losers.
+C8:E50F head Engulfed clears poisoned; poisoned is dropped under $1860 statuses.
+C8:E52F head Picks typeId from the status: characters petrified / frozen / dead / moogle / pygmy use
+C8:E52F head the special types $EC / $EE / $E4 + slot / baseType + $70 (+3) / + $76; monsters
+C8:E52F head frozen use $83 and transformed a random Combat_TransformTypes entry (stats reloaded).
+C8:E52F head Sets REFRESH_TYPE when typeId changes.
+C8:E5FB head JSL form of Combat_SelectAttackRecord.
+C8:E5FF head Picks attackRecord from the status (dead, petrified, flinching, frozen / moogle,
+C8:E5FF head barrel, pygmy use fixed records $F1-$FF) or weapon / weaponAlt; sets REFRESH_STATS
+C8:E5FF head when it changes. Bosses are left alone.
+C8:E6D4 head Applies the caster's current spell to one target. In: X = caster, Y = target. Both get
+C8:E6D4 head hitCooldown $10; spellRecordPtr = the spell record. On the first target of the cast
+C8:E6D4 head the caster gains magic experience and pays the MP cost. A target already in
+C8:E6D4 head spellHitSlots is skipped; dead targets only for Revivifier. Orbs and chests flag the
+C8:E6D4 head caster's controller (controllerCharMask bit 7) instead. Then Spell_EffectHandlers
+C8:E6D4 head [spellId] runs and the buff changes are queued as messages. Far (JSL).
+C8:E855 head casterMagicStat / effectPower: intelligence and spellPower byte 0 for spells of the
+C8:E855 head first three spirits (spellId / 6 < 3), wisdom and byte 1 for the others.
+C8:E88E head inflictStatus = spell byte $3D, then Combat_ApplyStatus.
+C8:E8A0 head damageMultiplier from spell byte $3C against the target's resistMask (1) / weakMask (4).
+C8:E8C0 head Spell damage: hitChance = spell byte $3B + casterMagicStat / 4 (99 at most);
+C8:E8C0 head (effectPower + casterMagicStat) * (skillLevel + 2) / 2, hit-rate roll as for weapons,
+C8:E8C0 head * damageMultiplier / 2 / spellTargetCount, 999 at most -> damageAmount, effectPower;
+C8:E8C0 head statusDuration = damage / 4.
+C8:E990 head Magic defence roll (as Combat_RollDefense with magicEvade / magicDefense).
+C8:E9DF head pendingDamage += damageAmount - defenseRoll (at least 1).
+C8:E9FC head Clears STATUS_PYGMY and shortens the five status timers by effectPower / 4 (at least
+C8:E9FC head 1); level 8, or level 4+ on a single target, ends them all. Sets combatFlags bit 2.
+C8:EA69 head skillLevel = skillLevel / spellTargetCount.
+C8:EA8B head Plain damage spell: element, damage, pendingDamage.
+C8:EA97 head Element, damage roll, inflict spell status (no HP damage).
+C8:EAA3 head Saber spells: A = element for Spell_ApplySaber.
+C8:EABF head Gives the target's weapon the element (attackElement), the spell's status, saberHits =
+C8:EABF head 4 * (level + 1) and saberPower = level; ends the Mana Magic timers.
+C8:EB04 head BUFF_EVADE_UP and BUFF_HIT_UP for statusDuration.
+C8:EB20 head BUFF_DEFENSE_UP for statusDuration.
+C8:EB39 head Damage and BUFF_DEFENSE_DOWN.
+C8:EB54 head HP drain: damage (at most the target's HP) to the target, the same to the caster's
+C8:EB54 head pendingHeal; caster hitCooldown $20.
+C8:EB9F head Spell_ShortenStatusTimers and the confusion controls.
+C8:EBB3 head pendingHeal += spell damage.
+C8:EBCA head Damage and BUFF_ATTACK_DOWN.
+C8:EBE5 head Damage and the spell's status.
+C8:EBF4 head Element, damage roll and the spell's status only.
+C8:EC00 head A type $EA target (magic-locked object) opens (hpMax = $FF) when its drop byte 1 low
+C8:EC00 head nibble <= skillLevel; any other target gets BattleMsg_QueueAnalysis.
+C8:EC3B head MP drain: (effectPower - defence roll) / 10 (at least 1, at most the target's MP)
+C8:EC3B head moves from target to caster; reversed by absorbFlags bit 6.
+C8:ECB5 head BUFF_ATTACK_UP and BUFF_EVADE_DOWN for statusDuration.
+C8:ECD1 head Guaranteed critical hits: saberPower high nibble = level + 1.
+C8:ECEA head Starts manaMagicTimerA (statusDuration) when character 0 holds a sword.
+C8:ED04 head Revives a character or boss: cures statuses, clears STATUS_DEAD, pendingHeal =
+C8:ED04 head damage / (9 - level).
+C8:ED53 head COMBAT_FLAG_WALL with wallCharges = level + 2.
+C8:ED68 head Starts manaMagicTimerB (statusDuration) when character 0 holds a sword.
+C8:ED82 head Damage (HP + hpMax) / 2 / (10 - level); bosses take 1.
+C8:EDCB head Shortens or ends the buff timers, saberHits and wallCharges; attackLevel = 0;
+C8:EDCB head recalculates when the saber ends; "Can't undo Wall" while a Wall remains.
+C8:EEB7 head COMBAT_FLAG_BARRIER: barrierHp = damage (at most hpMax), barrierReduction =
+C8:EEB7 head defence / 2 / spellTargetCount.
+C8:EEF5 head One of nine random effects (Spell_LunarMagicEffects) with its message.
+C8:EF2B head pendingHeal = hpMax for every living actor in slots 0-5.
+C8:EF48 head All four BUFF_*_UP on the target.
+C8:EF5E head All four BUFF_*_DOWN on the target.
+C8:EF74 head STATUS_CONFUSED on slots 0-5.
+C8:EF8A head STATUS_MOOGLE on slots 0-5.
+C8:EFA0 head STATUS_PYGMY on slots 0-2.
+C8:EFB6 head STATUS_TRANSFORMED on slots 3-5.
+C8:EFD0 head STATUS_UNCONSCIOUS on slots 0-5.
+C8:EFE6 head Halves the caster's mpMax.
+D0:4C82 head A spell reaches a target. In: X = caster, Y = target. Far, entry Spell_HitTargetEntry.
+D0:4C82 head Unless the target has COMBAT_FLAG_WALL (and the spell is not Mana Magic or Dispel
+D0:4C82 head Magic), runs Spell_ApplyToTarget and returns A = 0. A Wall uses a charge and, when an
+D0:4C82 head opposing actor is within 240 pixels and RAM $00ED bit 7 is set, queues "Repelled the
+D0:4C82 head magic" and returns A = $FF, X = the actor the spell bounces to.
+D0:4D9E head Starts a cast: clears spellHitSlots, takes the magic level (Spell_GetMagicLevel), sets
+D0:4D9E head spellLevel and continues in Spell_CheckMpCost. In: X = caster. Far, entry
+D0:4D9E head Spell_BeginCastEntry. Out: A = $FF not enough MP.
+D0:4DCD head Magic experience for a character caster: 9 - skillLevel (halved unless RAM $00ED
+D0:4DCD head bit 7) to magicExp of spellSpirit; 100 raises the level nibble (up to the cap
+D0:4DCD head 7E:CFFC), "Magic Skill up", sound $CF. Y = caster.
+D0:4E6E head skillLevel / skillExp of the caster Y: the magicLevels nibble and magicExp of
+D0:4E6E head spellSpirit (characters) or byte 0 of both (others).
+D0:4EAC head spellLevel = skillLevel; characters and bosses at level 8 sometimes cast at 7.

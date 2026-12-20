@@ -486,9 +486,9 @@ sub_C27BAE:
 sub_C27BC0:
     sep #$20
     .a8
-    lda a:$0380
+    lda a:combatEvents
     and #$7F
-    sta a:$0380
+    sta a:combatEvents
     rep #$20
     .a16
     ldx z:$87
@@ -524,9 +524,9 @@ sub_C27BC0:
 sub_C27C0C:
     sep #$20
     .a8
-    lda a:$0380
+    lda a:combatEvents
     and #$7F
-    sta a:$0380
+    sta a:combatEvents
     rep #$20
     .a16
     ldx z:$87
@@ -1018,9 +1018,9 @@ sub_C27FE5:
     stz a:$0096,x
     sep #$20
     .a8
-    lda a:$0380
+    lda a:combatEvents
     and #$7F
-    sta a:$0380
+    sta a:combatEvents
     rep #$20
     .a16
     sec

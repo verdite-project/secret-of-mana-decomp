@@ -6,125 +6,137 @@
 
 .segment "BANK_C0"
 
-.export sub_C03800, sub_C03803, sub_C03806, sub_C03809, sub_C0380C, sub_C0380F, sub_C03812
-.export sub_C03815, sub_C03818, sub_C0381B, sub_C0381E, sub_C03821, sub_C03824, sub_C03827
-.export sub_C0382A, sub_C0382D, sub_C0383C, sub_C0383F, sub_C03842, sub_C03845, sub_C03848
-.export sub_C0384B, sub_C0384E, sub_C03851, sub_C03854, sub_C03857, sub_C0385A, sub_C03884
-.export sub_C0389C, sub_C038A0, sub_C0395E, sub_C03989, sub_C039CF, sub_C03F28, sub_C03F69
-.export sub_C04518, sub_C04530, sub_C0457C, sub_C0464F
+.export Random_NextEntry, Spell_BeginCastEntry, Spell_HandleOrbOrManaMagicEntry
+.export Party_ResetCombatStateEntry, Treasure_TriggerTrapEntry, BattleMsg_QueueAttackNameEntry
+.export Item_ApplyEffectEntry, Combat_UpdateActorEntry, Party_InitNewGameEntry, sub_C0381B
+.export Stats_RecalculateEntry, Character_InitEntry, Stats_RecalculateMonsterEntry
+.export Stats_InitActorEntry, sub_C0382A, Combat_InitWorkAreaEntry, Spell_HitTargetEntry
+.export Gold_AddOrSubtractEntry, Party_ReequipWeaponsEntry, BattleMsg_UpdateEntry
+.export Combat_ClearTransientStateEntry, Stats_SkillExpPercentEntry, Treasure_OpenEntry, sub_C03851
+.export Stats_LoadAttackRecordEntry, Combat_KillMonsterEntry, Party_SaveTriggerPositionEntry
+.export Random_BelowFar, Random_NextLong, Random_Next, Combat_SetActorPairFar, Combat_PlaySoundFar
+.export Gold_AddOrSubtract, Party_ApplyConfusionControlsFar, Spell_CheckMpCost, Stats_SelectActor
+.export Stats_Recalculate, Stats_RecalculateMonster, Stats_LoadCharacterLevel
 
-sub_C03800:
-    jmp sub_C03872
+; Public jump table of the combat module. ui_1's stubs at C0:0018-0072 JMP here
+; (C0:0018 -> C0:3800, C0:001B -> C0:3803, ...); callers JSL the ui_1 stub. Entries
+; that only reach Combat_NoOp (C0:381B, 382A, 3830-3839, 3851) are left unnamed.
+Random_NextEntry:
+    jmp Random_NextFar
 
-sub_C03803:
-    jmp sub_C03862
+Spell_BeginCastEntry:
+    jmp Spell_BeginCastFar
 
-sub_C03806:
-    jmp sub_C0385E
+Spell_HandleOrbOrManaMagicEntry:
+    jmp Spell_HandleOrbOrManaMagicFar
 
-sub_C03809:
-    jmp sub_C04C28
+Party_ResetCombatStateEntry:
+    jmp Party_ResetCombatState
 
-sub_C0380C:
-    jmp sub_C0386E
+Treasure_TriggerTrapEntry:
+    jmp Treasure_TriggerTrapFar
 
-sub_C0380F:
-    jmp sub_C05BCA
+BattleMsg_QueueAttackNameEntry:
+    jmp BattleMsg_QueueAttackName
 
-sub_C03812:
-    jmp sub_C054E7
+Item_ApplyEffectEntry:
+    jmp Item_ApplyEffect
 
-sub_C03815:
-    jmp sub_C03A79
+Combat_UpdateActorEntry:
+    jmp Combat_UpdateActor
 
-sub_C03818:
-    jmp sub_C05745
+Party_InitNewGameEntry:
+    jmp Party_InitNewGame
 
 sub_C0381B:
-    jmp sub_C0385D
+    jmp Combat_NoOp
 
-sub_C0381E:
-    jmp sub_C04530
+Stats_RecalculateEntry:
+    jmp Stats_Recalculate
 
-sub_C03821:
-    jmp sub_C04D72
+Character_InitEntry:
+    jmp Character_Init
 
-sub_C03824:
-    jmp sub_C0457C
+Stats_RecalculateMonsterEntry:
+    jmp Stats_RecalculateMonster
 
-sub_C03827:
-    jmp sub_C055EC
+Stats_InitActorEntry:
+    jmp Stats_InitActor
 
 sub_C0382A:
-    jmp sub_C0385D
+    jmp Combat_NoOp
 
-sub_C0382D:
-    jmp sub_C038CE
+Combat_InitWorkAreaEntry:
+    jmp Combat_InitWorkArea
 
 sub_C03830:
-    jmp sub_C0385D
+    jmp Combat_NoOp
 
 sub_C03833:
-    jmp sub_C0385D
+    jmp Combat_NoOp
 
 sub_C03836:
-    jmp sub_C0385D
+    jmp Combat_NoOp
 
 sub_C03839:
-    jmp sub_C0385D
+    jmp Combat_NoOp
 
-sub_C0383C:
-    jmp sub_C03866
+Spell_HitTargetEntry:
+    jmp Spell_HitTargetFar
 
-sub_C0383F:
-    jmp sub_C039CF
+Gold_AddOrSubtractEntry:
+    jmp Gold_AddOrSubtract
 
-sub_C03842:
-    jmp sub_C04CB8
+Party_ReequipWeaponsEntry:
+    jmp Party_ReequipWeapons
 
-sub_C03845:
-    jmp sub_C057C9
+BattleMsg_UpdateEntry:
+    jmp BattleMsg_Update
 
-sub_C03848:
-    jmp sub_C05D46
+Combat_ClearTransientStateEntry:
+    jmp Combat_ClearTransientState
 
-sub_C0384B:
-    jmp sub_C0419C
+Stats_SkillExpPercentEntry:
+    jmp Stats_SkillExpPercent
 
-sub_C0384E:
-    jmp sub_C0386A
+Treasure_OpenEntry:
+    jmp Treasure_OpenFar
 
 sub_C03851:
-    jmp sub_C0385D
+    jmp Combat_NoOp
 
-sub_C03854:
-    jmp sub_C045D6
+Stats_LoadAttackRecordEntry:
+    jmp Stats_LoadAttackRecord
 
-sub_C03857:
-    jmp sub_C04177
+Combat_KillMonsterEntry:
+    jmp Combat_KillMonster
 
-sub_C0385A:
-    jmp sub_C03E35
+Party_SaveTriggerPositionEntry:
+    jmp Party_SaveTriggerPosition
 
-sub_C0385D:
+; RTL; target of the unused entries of the jump table.
+Combat_NoOp:
     rtl
 
-sub_C0385E:
-    jml sub_C03F94
+; JML trampolines from the jump table into banks C0, C8 and D0.
+Spell_HandleOrbOrManaMagicFar:
+    jml Spell_HandleOrbOrManaMagic
 
-sub_C03862:
-    jml sub_D04D9E
+Spell_BeginCastFar:
+    jml Spell_BeginCast
 
-sub_C03866:
-    jml sub_D04C82
+Spell_HitTargetFar:
+    jml Spell_HitTarget
 
-sub_C0386A:
-    jml sub_C8E0B0
+Treasure_OpenFar:
+    jml Treasure_Open
 
-sub_C0386E:
-    jml sub_C8E1ED
+Treasure_TriggerTrapFar:
+    jml Treasure_TriggerTrap
 
-sub_C03872:
+; Random_Next callable with JSL from any context: saves D, DB and P, sets D = $0300.
+; Out: A = random byte.
+Random_NextFar:
     phd
     phb
     php
@@ -135,19 +147,22 @@ sub_C03872:
     tcd
     sep #$20
     .a8
-    jsr sub_C038A0
+    jsr Random_Next
     plp
     plb
     pld
     rtl
 
-sub_C03884:
-    jsr sub_C03888
+; JSL form of Random_Below (D must already be $0300).
+Random_BelowFar:
+    jsr Random_Below
     rtl
 
-sub_C03888:
+; Random number below a limit: A * Random_Next / 256 through the hardware multiplier.
+; In: A = limit (8-bit). Out: A = 0 .. limit-1.
+Random_Below:
     sta f:WRMPYA
-    jsr sub_C038A0
+    jsr Random_Next
     sta f:WRMPYB
     nop
     nop
@@ -156,42 +171,49 @@ sub_C03888:
     lda f:RDMPYH
     rts
 
-sub_C0389C:
-    jsr sub_C038A0
+; JSL form of Random_Next for callers that already run with D = $0300.
+Random_NextLong:
+    jsr Random_Next
     rtl
 
-sub_C038A0:
+; Next byte of a lagged-Fibonacci generator: adds randomState[i] to randomState[i-1]
+; (15 bytes, wrapping) and advances randomIndex. Uses z:$CC (D = $0300).
+; Out: A = random byte. Preserves X, Y and P (other than A).
+Random_Next:
     phx
     phy
     php
     sep #$10
     .i8
-    ldx a:$03F0
-    lda a:$03F1,x
+    ldx a:randomIndex
+    lda a:randomState,x
     sta z:$CC
     dex
-    bpl @loc_C038B2
+    bpl @addLaggedByte
     ldx #$0E
-@loc_C038B2:
-    lda a:$03F1,x
+@addLaggedByte:
+    lda a:randomState,x
     clc
     adc z:$CC
-    sta a:$03F1,x
+    sta a:randomState,x
     xba
-    inc a:$03F0
+    inc a:randomIndex
     .a8
     lda #$0F
-    cmp a:$03F0
-    bne @loc_C038C9
-    stz a:$03F0
-@loc_C038C9:
+    cmp a:randomIndex
+    bne @done
+    stz a:randomIndex
+@done:
     xba
     plp
     ply
     plx
     rts
 
-sub_C038CE:
+; Clears the combat work area $0380-$03FF and the battle message records, then seeds
+; randomState with a 16-bit LFSR, retrying until every bit appears in some state byte.
+; In: A (16-bit) = seed, 0 = use $7524. Far (JSL), entry Combat_InitWorkAreaEntry.
+Combat_InitWorkArea:
     phd
     phb
     php
@@ -204,36 +226,36 @@ sub_C038CE:
     lda #$0000
     ldx #$0000
     ldy #$0010
-@loc_C038E1:
-    sta a:$0380,x
-    sta a:$03A0,x
-    sta a:$03C0,x
+@clearWorkArea:
+    sta a:combatEvents,x
+    sta a:battleMsgDelay,x
+    sta a:weaponRecordPtr,x
     sta a:$03E0,x
     inx
     inx
     dey
-    bne @loc_C038E1
+    bne @clearWorkArea
     ldx #$FE00
     ldy #$0063
-@loc_C038F8:
+@clearMessages:
     sta a:$0000,x
     inx
     inx
     dey
-    bne @loc_C038F8
+    bne @clearMessages
     pla
     sta z:$B4
     bne @loc_C03908
     lda #$7524
 @loc_C03908:
     sta z:$B4
-@loc_C0390A:
+@fillState:
     ldx #$03F1
     sep #$20
     .a8
     lda #$0F
     sta z:$B2
-@loc_C03913:
+@nextBit:
     rep #$20
     .a16
     lda z:$B4
@@ -252,37 +274,42 @@ sub_C038CE:
     sta z:$B4
 @loc_C03930:
     bit #$0001
-    beq @loc_C03913
+    beq @nextBit
     lsr a
     sep #$20
     .a8
     sta a:$0000,x
     inx
     dec z:$B2
-    bne @loc_C03913
+    bne @nextBit
     sep #$20
     ldx #$03F1
     lda #$0F
     sta z:$B2
     lda #$00
-@loc_C0394B:
+@orStateBytes:
     ora a:$0000,x
     inx
     dec z:$B2
-    bne @loc_C0394B
+    bne @orStateBytes
     cmp #$FF
-    bne @loc_C0390A
-    stz a:$03F0
+    bne @fillState
+    stz a:randomIndex
     plp
     plb
     pld
     rtl
 
-sub_C0395E:
-    jsr sub_C03962
+; JSL form of Combat_SetActorPair.
+Combat_SetActorPairFar:
+    jsr Combat_SetActorPair
     rtl
 
-sub_C03962:
+; Records two actors for the combat routines and sets D = $0300, DB = $7E.
+; In: X = source actor (attacker / caster), Y = subject actor (any address, masked
+; to $1FFF). Out: sourceActor/sourceSlot, subjectActor/subjectSlot set,
+; X = subject, Y = source. A 8-bit, index 16-bit on return.
+Combat_SetActorPair:
     rep #$30
     .a16
     .i16
@@ -309,11 +336,14 @@ sub_C03962:
     ldy z:$83
     rts
 
-sub_C03989:
-    jsr sub_C0398D
+; JSL form of Combat_PlaySound.
+Combat_PlaySoundFar:
+    jsr Combat_PlaySound
     rtl
 
-sub_C0398D:
+; Plays a sound effect: sound command 2 with operand A, $0F, 0 (JSL Sound_Command).
+; In: A = sound effect number. Expects DB = $7E or $00.
+Combat_PlaySound:
     sta a:soundOperands
     .a8
     lda #$02
@@ -325,25 +355,26 @@ sub_C0398D:
     jsl Sound_Command
     rts
 
-sub_C039A4:
+; Clamps the 24-bit value at goldWork to 9,999,999 ($98967F). A 8-bit in and out.
+Gold_ClampWork:
     lda z:$D2
     .a8
     cmp #$98
     rep #$20
     .a16
-    bcc @loc_C039CC
+    bcc @done
     beq @loc_C039B0
-    bcs @loc_C039BF
+    bcs @clampToMax
 @loc_C039B0:
     lda #$967F
     cmp z:$D0
-    bcs @loc_C039CC
+    bcs @done
     lda #$967F
     sta z:$D0
     sep #$20
     .a8
     rts
-@loc_C039BF:
+@clampToMax:
     sep #$20
     lda #$98
     sta z:$D2
@@ -351,12 +382,16 @@ sub_C039A4:
     .a16
     lda #$967F
     sta z:$D0
-@loc_C039CC:
+@done:
     sep #$20
     .a8
     rts
 
-sub_C039CF:
+; Adds to or subtracts from the party's gold. Far (JSL), entry Gold_AddOrSubtractEntry.
+; In: A (16-bit) = amount, X = GOLD_SUBTRACT ($37) to subtract, anything else adds.
+; Adding clamps at 9,999,999. Subtracting more than the party has leaves gold alone,
+; sets event flag $0F to 1 and returns A = $FF.
+Gold_AddOrSubtract:
     phd
     phb
     php
@@ -375,8 +410,8 @@ sub_C039CF:
     lda #$0300
     tcd
     pla
-    cpx #$0037
-    beq @loc_C03A0D
+    cpx #GOLD_SUBTRACT
+    beq @subtract
     clc
     adc a:$CC6A
     sta z:$D0
@@ -385,7 +420,7 @@ sub_C039CF:
     lda #$00
     adc a:$CC6C
     sta z:$D2
-    jsr sub_C039A4
+    jsr Gold_ClampWork
     rep #$20
     .a16
     lda z:$D0
@@ -398,7 +433,7 @@ sub_C039CF:
     plb
     pld
     rtl
-@loc_C03A0D:
+@subtract:
     sta z:$AE
     lda a:$CC6A
     sec
@@ -407,24 +442,27 @@ sub_C039CF:
     sep #$20
     lda a:$CC6C
     sbc #$00
-    bcs @loc_C03A29
+    bcs @storeGold
     lda #$01
     sta a:$CF0F
     lda #$FF
-    bra @loc_C03A36
-@loc_C03A29:
+    bra @done
+@storeGold:
     sta a:$CC6C
     lda z:$A6
     sta a:$CC6A
     lda z:$A7
     sta a:$CC6B
-@loc_C03A36:
+@done:
     plp
     plb
     pld
     rtl
 
-loc_C03A3A:
+; Entered from Combat_UpdateActor when A = $FF: if no controller drives a character,
+; gives character 0 to controller 0; then applies pending status (Combat_ApplyStatus)
+; and Combat_DetectStatusChanges, and returns code 4 if refreshFlags were set.
+Combat_UpdateActorStatusOnly:
     .a16
     lda #$0300
     tcd
@@ -438,27 +476,35 @@ loc_C03A3A:
     lsr a
     sta z:$81
     lda a:controllerCharMask
-    bne @loc_C03A64
+    bne @applyStatus
     lda a:controllerCharMask+1
-    bne @loc_C03A64
+    bne @applyStatus
     lda a:controllerCharMask+2
-    bne @loc_C03A64
+    bne @applyStatus
     lda #$81
     sta a:controllerCharMask
     lda #$01
-    sta a:$E02C
-@loc_C03A64:
-    jsl sub_C8E301
-    jsr sub_C03E80
-    lda a:$E1FA,x
+    sta a:.loword(actors+Actor::controllerMask)
+@applyStatus:
+    jsl Combat_ApplyStatus
+    jsr Combat_DetectStatusChanges
+    lda a:.loword(actors+Actor::refreshFlags),x
     beq @loc_C03A76
-    stz a:$E1FA,x
+    stz a:.loword(actors+Actor::refreshFlags),x
     tax
     lda #$04
 @loc_C03A76:
-    jmp loc_C03B08
+    jmp Combat_UpdateActorReturn
 
-sub_C03A79:
+; Per-frame combat update of one actor; returns one event for the caller to act on.
+; In: X = actor (masked to $1FFF), A = $FF for the status-only path. Far (JSL).
+; Does nothing while hitCooldown runs (clears pendingHits when it ends). Otherwise
+; (Combat_UpdateActorFull) checks the trigger area, confusion, applies status, resolves
+; weapon hits, ticks status timers, applies pending HP/MP changes and reactions.
+; Out: A = 0 nothing; 1 show an HP/MP change (X = hpChangeKind, Y = hpChangeValue);
+; 2 start a reaction (A high byte = reaction, or a fixed $xx02 code); 3 the party
+; display changed (characters only); 4 refresh (X = old refreshFlags).
+Combat_UpdateActor:
     phd
     phb
     php
@@ -467,7 +513,7 @@ sub_C03A79:
     .i16
     and #$00FF
     cmp #$00FF
-    beq loc_C03A3A
+    beq Combat_UpdateActorStatusOnly
     lda #$0300
     tcd
     stz z:$96
@@ -486,23 +532,23 @@ sub_C03A79:
     inc a:$E1FC,x
     lda a:$E1FC,x
     cmp #$40
-    bne @loc_C03AB0
+    bne @checkCooldown
     stz a:$E060,x
 @loc_C03AAD:
     stz a:$E1FC,x
-@loc_C03AB0:
-    lda a:$E1F8,x
+@checkCooldown:
+    lda a:.loword(actors+Actor::hitCooldown),x
     beq @loc_C03AC1
-    dec a:$E1F8,x
+    dec a:.loword(actors+Actor::hitCooldown),x
     bne @loc_C03ABD
-    stz a:$E059,x
+    stz a:.loword(actors+Actor::pendingHits),x
 @loc_C03ABD:
     lda #$00
-    bra loc_C03B08
+    bra Combat_UpdateActorReturn
 @loc_C03AC1:
-    lda a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
     bit #$36
-    beq loc_C03B16
+    beq Combat_UpdateActorFull
 
 loc_C03AC8:
     .a8
@@ -514,35 +560,36 @@ loc_C03AC8:
     bit #$E0
     bne @loc_C03AE6
 @loc_C03AD7:
-    lda a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
     and #$FD
-    sta a:$E1FB,x
+    sta a:.loword(actors+Actor::kindFlags),x
 @loc_C03ADF:
     rep #$20
     .a16
     lda #$0002
-    bra loc_C03B08
+    bra Combat_UpdateActorReturn
 @loc_C03AE6:
-    lda a:$E1F0,x
+    lda a:.loword(actors+Actor::weaponHitBy),x
     bmi @loc_C03AFE
     asl a
     xba
     .a8
     lda #$00
     tay
-    lda a:$E180,y
+    lda a:.loword(actors+Actor::typeId),y
     cmp #$EA
     bne @loc_C03AFE
     lda a:$E000,y
     beq @loc_C03AFE
     bra @loc_C03ADF
 @loc_C03AFE:
-    lda a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
     and #$FB
-    sta a:$E1FB,x
+    sta a:.loword(actors+Actor::kindFlags),x
     lda #$00
 
-loc_C03B08:
+; Common exit of Combat_UpdateActor: restores P, DB, D and returns the code in A.
+Combat_UpdateActorReturn:
     sep #$20
     .a8
     cmp #$00
@@ -557,22 +604,22 @@ loc_C03B08:
     pld
     rtl
 
-loc_C03B16:
-    jsr sub_C03DDC
-    lda a:$E190,x
+Combat_UpdateActorFull:
+    jsr Party_CheckLeftTriggerArea
+    lda a:.loword(actors+Actor::status),x
     bpl @loc_C03B21
-    jsr sub_C03F2C
+    jsr Party_ApplyConfusionControls
 @loc_C03B21:
-    jsl sub_C8E301
-    jsl sub_C04F7B
-    jsr sub_C03C19
+    jsl Combat_ApplyStatus
+    jsl Combat_ResolvePendingHits
+    jsr Combat_TickStatusTimers
     ldx z:$85
-    jsl sub_C8E301
-    jsr sub_C04004
+    jsl Combat_ApplyStatus
+    jsr Combat_ApplyPendingChanges
     sep #$20
     .a8
-    jsr sub_C03F08
-    lda a:$E1FB,x
+    jsr Combat_SendStatusReaction
+    lda a:.loword(actors+Actor::kindFlags),x
     bit #$02
     beq @loc_C03B44
     jmp loc_C03AC8
@@ -586,96 +633,96 @@ loc_C03B16:
 @loc_C03B52:
     rep #$20
     .a16
-    lda a:$E190,x
-    eor a:$E19E,x
+    lda a:.loword(actors+Actor::status),x
+    eor a:.loword(actors+Actor::statusSeen),x
     bit #$D760
     sep #$20
     .a8
     bne @loc_C03BA1
-    lda a:$E1E5,x
+    lda a:.loword(actors+Actor::reaction),x
     bmi @loc_C03B8A
     rep #$20
     .a16
-    lda a:$E19E,x
-    ora a:$E190,x
+    lda a:.loword(actors+Actor::statusSeen),x
+    ora a:.loword(actors+Actor::status),x
     bit #$C570
     sep #$20
     .a8
     beq @loc_C03B7C
     lda #$FF
-    sta a:$E1E5,x
+    sta a:.loword(actors+Actor::reaction),x
     bra @loc_C03B8A
 @loc_C03B7C:
-    lda a:$E1E5,x
+    lda a:.loword(actors+Actor::reaction),x
     xba
     lda #$FF
-    sta a:$E1E5,x
+    sta a:.loword(actors+Actor::reaction),x
     lda #$02
-    jmp loc_C03B08
+    jmp Combat_UpdateActorReturn
 @loc_C03B8A:
-    lda a:$E175,x
+    lda a:.loword(actors+Actor::hpChangeKind),x
     beq @loc_C03BA1
     lda #$00
     xba
-    ldy a:$E17B,x
-    lda a:$E175,x
-    stz a:$E175,x
+    ldy a:.loword(actors+Actor::hpChangeValue),x
+    lda a:.loword(actors+Actor::hpChangeKind),x
+    stz a:.loword(actors+Actor::hpChangeKind),x
     tax
     lda #$01
-    jmp loc_C03B08
+    jmp Combat_UpdateActorReturn
 @loc_C03BA1:
     rep #$20
     .a16
-    lda a:$E19E,x
+    lda a:.loword(actors+Actor::statusSeen),x
     bit #$4560
     sep #$20
     .a8
     bne @loc_C03BF4
-    lda a:$E1B1,x
+    lda a:.loword(actors+Actor::combatFlags),x
     bit #$08
     beq @loc_C03BCC
     and #$F7
-    sta a:$E1B1,x
-    lda a:$E191,x
+    sta a:.loword(actors+Actor::combatFlags),x
+    lda a:.loword(actors+Actor::status+1),x
     rep #$20
     .a16
     bmi @loc_C03BC6
     lda #$2B02
-    jmp loc_C03B08
+    jmp Combat_UpdateActorReturn
 @loc_C03BC6:
     lda #$2F02
-    jmp loc_C03B08
+    jmp Combat_UpdateActorReturn
 @loc_C03BCC:
-    lda a:$E1B1,x
+    lda a:.loword(actors+Actor::combatFlags),x
     .a8
     bit #$01
     beq @loc_C03BF4
     and #$FE
-    sta a:$E1B1,x
-    lda a:$E190,x
+    sta a:.loword(actors+Actor::combatFlags),x
+    lda a:.loword(actors+Actor::status),x
     bit #$10
     beq @loc_C03BF4
-    lda a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
     bit #$81
     rep #$20
     .a16
     beq @loc_C03BEE
     lda #$0F02
-    jmp loc_C03B08
+    jmp Combat_UpdateActorReturn
 @loc_C03BEE:
     lda #$0A02
-    jmp loc_C03B08
+    jmp Combat_UpdateActorReturn
 @loc_C03BF4:
-    jsr sub_C03E80
-    lda a:$E1FA,x
+    jsr Combat_DetectStatusChanges
+    lda a:.loword(actors+Actor::refreshFlags),x
     beq @loc_C03C05
-    stz a:$E1FA,x
+    stz a:.loword(actors+Actor::refreshFlags),x
     tax
     .a8
     lda #$04
-    jmp loc_C03B08
+    jmp Combat_UpdateActorReturn
 @loc_C03C05:
-    lda a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
     bpl @loc_C03C14
     lda #$40
     trb z:$80
@@ -685,253 +732,273 @@ loc_C03B16:
 @loc_C03C14:
     lda #$00
 @loc_C03C16:
-    jmp loc_C03B08
+    jmp Combat_UpdateActorReturn
 
-sub_C03C19:
-    dec a:$E1B9,x
-    bne @loc_C03C35
-    lda a:$E191,x
-    bpl @loc_C03C35
-    lda a:$E1FB,x
-    bpl @loc_C03C35
+; Ticks the status timers of the subject actor. statusTickCounter counts frames; on
+; every fourth frame the immobile, confusion, form, poison and buff timers tick and,
+; for character 0, the two Mana Magic timers (Stats_EndManaSword when one runs out).
+; In: X = subjectActor, D = $0300.
+Combat_TickStatusTimers:
+    dec a:.loword(actors+Actor::statusTickCounter),x
+    bne @tickFlinch
+    lda a:.loword(actors+Actor::status+1),x
+    bpl @tickFlinch
+    lda a:.loword(actors+Actor::kindFlags),x
+    bpl @tickFlinch
     .a8
     lda #$04
-    ora a:$E1FA,x
-    sta a:$E1FA,x
+    ora a:.loword(actors+Actor::refreshFlags),x
+    sta a:.loword(actors+Actor::refreshFlags),x
     lda #$F1
-    sta a:$E1E3,x
-@loc_C03C35:
-    jsr sub_C03CA5
-    lda a:$E1B9,x
+    sta a:.loword(actors+Actor::attackRecord),x
+@tickFlinch:
+    jsr Combat_TickFlinch
+    lda a:.loword(actors+Actor::statusTickCounter),x
     and #$03
-    bne @loc_C03C87
-    jsr sub_C03D1C
-    jsr sub_C03D31
-    jsr sub_C03D4D
-    jsr sub_C03D5F
-    jsr sub_C03D91
+    bne @done
+    jsr Combat_TickImmobileStatus
+    jsr Combat_TickConfusionStatus
+    jsr Combat_TickFormStatus
+    jsr Combat_TickPoisonStatus
+    jsr Combat_TickBuffTimers
     lda z:$81
     bne @loc_C03C6C
     lda a:$CC79
     beq @loc_C03C5F
     dec a:$CC79
     bne @loc_C03C5F
-    jsr sub_C03C88
+    jsr Stats_EndManaSword
 @loc_C03C5F:
     lda a:$CC78
     beq @loc_C03C6C
     dec a:$CC78
     bne @loc_C03C6C
-    jsr sub_C03C88
+    jsr Stats_EndManaSword
 @loc_C03C6C:
-    lda a:$E1B1,x
+    lda a:.loword(actors+Actor::combatFlags),x
     bit #$04
-    beq @loc_C03C87
+    beq @done
     and #$FB
-    sta a:$E1B1,x
+    sta a:.loword(actors+Actor::combatFlags),x
     rep #$20
     .a16
-    lda a:$E190,x
+    lda a:.loword(actors+Actor::status),x
     sep #$20
     .a8
-    beq @loc_C03C87
-    jsl sub_C058AF
+    beq @done
+    jsl BattleMsg_QueueRecoveryFailed
     ldx z:$85
-@loc_C03C87:
+@done:
     rts
 
-sub_C03C88:
+; Ends the Mana Sword: gives character 0 back manaSwordSavedWeapon, reselects its
+; attack record, recalculates its stats and queues the "magic faded" message.
+Stats_EndManaSword:
     lda a:$CC77
-    sta a:$E1E8
-    jsl sub_C8E5FB
-    lda a:$E1FA,x
+    sta a:.loword(actors+Actor::weapon)
+    jsl Combat_SelectAttackRecordFar
+    lda a:.loword(actors+Actor::refreshFlags),x
     .a8
     ora #$04
-    sta a:$E1FA,x
-    jsl sub_C04530
-    jsl sub_C058B9
+    sta a:.loword(actors+Actor::refreshFlags),x
+    jsl Stats_Recalculate
+    jsl BattleMsg_QueueMagicFaded
     ldx z:$85
     rts
 
-sub_C03CA5:
-    lda a:$E190,x
+; Ticks flinchTimer while STATUS_FLINCH is set; when it runs out with HP 0 the actor is
+; marked dead (status high byte $80) and characters get the knock-out reaction $2F.
+; HP at 0 without a flinch: characters are knocked out the same way; others become dead,
+; get REFRESH_STATUS, keep only the $8003 status bits and run Combat_OnHpZero.
+Combat_TickFlinch:
+    lda a:.loword(actors+Actor::status),x
     .a8
     bit #$03
     beq @loc_C03CDD
-    dec a:$E1B4,x
-    bne @loc_C03CDC
-    lda a:$E175,x
+    dec a:.loword(actors+Actor::flinchTimer),x
+    bne @done
+    lda a:.loword(actors+Actor::hpChangeKind),x
     beq @loc_C03CBA
-    inc a:$E1B4,x
+    inc a:.loword(actors+Actor::flinchTimer),x
     rts
 @loc_C03CBA:
-    lda a:$E190,x
+    lda a:.loword(actors+Actor::status),x
     and #$FC
-    sta a:$E190,x
-    ldy a:$E182,x
-    bne @loc_C03CDC
-    lda a:$E1FB,x
+    sta a:.loword(actors+Actor::status),x
+    ldy a:.loword(actors+Actor::hp),x
+    bne @done
+    lda a:.loword(actors+Actor::kindFlags),x
     bpl @loc_C03CD7
-@loc_C03CCC:
+@knockOut:
     lda #$2F
-    sta a:$E1E5,x
+    sta a:.loword(actors+Actor::reaction),x
     lda z:$80
     ora #$40
     sta z:$80
 @loc_C03CD7:
     lda #$80
-    sta a:$E191,x
-@loc_C03CDC:
+    sta a:.loword(actors+Actor::status+1),x
+@done:
     rts
 @loc_C03CDD:
-    lda a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
     bpl @loc_C03CED
-    lda a:$E191,x
-    bmi @loc_C03CDC
-    ldy a:$E182,x
-    beq @loc_C03CCC
+    lda a:.loword(actors+Actor::status+1),x
+    bmi @done
+    ldy a:.loword(actors+Actor::hp),x
+    beq @knockOut
     rts
 @loc_C03CED:
-    lda a:$E191,x
-    bmi @loc_C03CDC
-    ldy a:$E182,x
-    bne @loc_C03CDC
+    lda a:.loword(actors+Actor::status+1),x
+    bmi @done
+    ldy a:.loword(actors+Actor::hp),x
+    bne @done
     lda #$80
-    sta a:$E191,x
-    lda a:$E1FA,x
+    sta a:.loword(actors+Actor::status+1),x
+    lda a:.loword(actors+Actor::refreshFlags),x
     ora #$02
-    sta a:$E1FA,x
+    sta a:.loword(actors+Actor::refreshFlags),x
     rep #$20
     .a16
     lda #$0000
-    sta a:$E1EE,x
-    sta a:$E19E,x
-    lda a:$E190,x
+    sta a:.loword(actors+Actor::statusApplied),x
+    sta a:.loword(actors+Actor::statusSeen),x
+    lda a:.loword(actors+Actor::status),x
     and #$8003
-    sta a:$E190,x
-    jsr sub_C04203
+    sta a:.loword(actors+Actor::status),x
+    jsr Combat_OnHpZero
     rts
 
-sub_C03D1C:
-    lda a:$E190,x
+; Ticks immobileTimer; clears status bits 2-6 when it runs out.
+Combat_TickImmobileStatus:
+    lda a:.loword(actors+Actor::status),x
     .a8
     bit #$7E
     beq @loc_C03D30
-    dec a:$E1B2,x
+    dec a:.loword(actors+Actor::immobileTimer),x
     bne @loc_C03D30
-    lda a:$E190,x
+    lda a:.loword(actors+Actor::status),x
     and #$83
-    sta a:$E190,x
+    sta a:.loword(actors+Actor::status),x
 @loc_C03D30:
     rts
 
-sub_C03D31:
+; Ticks confusionTimer; clears STATUS_CONFUSED and STATUS_SPACED_OUT when it runs out.
+Combat_TickConfusionStatus:
     rep #$20
     .a16
-    lda a:$E190,x
+    lda a:.loword(actors+Actor::status),x
     bit #$0180
     sep #$20
     .a8
     beq @loc_C03D4C
-    dec a:$E1B3,x
+    dec a:.loword(actors+Actor::confusionTimer),x
     bne @loc_C03D4C
     rep #$20
     .a16
     and #$FE7F
-    sta a:$E190,x
+    sta a:.loword(actors+Actor::status),x
     sep #$20
     .a8
 @loc_C03D4C:
     rts
 
-sub_C03D4D:
-    lda a:$E191,x
+; Ticks formTimer; clears STATUS_TRANSFORMED and STATUS_MOOGLE when it runs out.
+Combat_TickFormStatus:
+    lda a:.loword(actors+Actor::status+1),x
     .a8
     bit #$18
     beq @loc_C03D5E
-    dec a:$E1B5,x
+    dec a:.loword(actors+Actor::formTimer),x
     bne @loc_C03D5E
     and #$E7
-    sta a:$E191,x
+    sta a:.loword(actors+Actor::status+1),x
 @loc_C03D5E:
     rts
 
-sub_C03D5F:
-    lda a:$E191,x
+; Ticks poisonTimer for STATUS_POISONED / STATUS_ENGULFED: each tick takes 1 HP (not
+; below 1), plays sound $39 and sets combatEvents bit 6; clears both at the end.
+Combat_TickPoisonStatus:
+    lda a:.loword(actors+Actor::status+1),x
     .a8
     bit #$60
     beq @loc_C03D85
-    dec a:$E1B6,x
-    beq @loc_C03D86
+    dec a:.loword(actors+Actor::poisonTimer),x
+    beq @cure
     lda z:$80
     ora #$40
     sta z:$80
     rep #$20
     .a16
-    lda a:$E182,x
-    beq @loc_C03D86
+    lda a:.loword(actors+Actor::hp),x
+    beq @cure
     dec a
-    beq @loc_C03D86
-    sta a:$E182,x
+    beq @cure
+    sta a:.loword(actors+Actor::hp),x
     sep #$20
     .a8
     lda #$39
-    jsr sub_C0398D
+    jsr Combat_PlaySound
 @loc_C03D85:
     rts
-@loc_C03D86:
+@cure:
     sep #$20
-    lda a:$E191,x
+    lda a:.loword(actors+Actor::status+1),x
     and #$9F
-    sta a:$E191,x
+    sta a:.loword(actors+Actor::status+1),x
     rts
 
-sub_C03D91:
-    lda a:$E1B0,x
+; Ticks the four buff timers (defence, evade, hit, attack) and clears the matching
+; BUFF pair when one runs out; queues "magic faded" when the last buff ends.
+Combat_TickBuffTimers:
+    lda a:.loword(actors+Actor::buffs),x
     php
     .a8
     bit #$03
     beq @loc_C03DA3
-    dec a:$E1BC,x
+    dec a:.loword(actors+Actor::defenseBuffTimer),x
     bne @loc_C03DA3
     and #$FC
-    sta a:$E1B0,x
+    sta a:.loword(actors+Actor::buffs),x
 @loc_C03DA3:
     bit #$0C
     beq @loc_C03DB1
-    dec a:$E1BB,x
+    dec a:.loword(actors+Actor::evadeBuffTimer),x
     bne @loc_C03DB1
     and #$F3
-    sta a:$E1B0,x
+    sta a:.loword(actors+Actor::buffs),x
 @loc_C03DB1:
     bit #$30
     beq @loc_C03DBF
-    dec a:$E1BA,x
+    dec a:.loword(actors+Actor::hitBuffTimer),x
     bne @loc_C03DBF
     and #$CF
-    sta a:$E1B0,x
+    sta a:.loword(actors+Actor::buffs),x
 @loc_C03DBF:
     bit #$C0
     beq @loc_C03DCD
-    dec a:$E1B7,x
+    dec a:.loword(actors+Actor::attackBuffTimer),x
     bne @loc_C03DCD
     and #$3F
-    sta a:$E1B0,x
+    sta a:.loword(actors+Actor::buffs),x
 @loc_C03DCD:
     plp
     beq @loc_C03DDB
-    lda a:$E1B0,x
+    lda a:.loword(actors+Actor::buffs),x
     bne @loc_C03DDB
-    jsl sub_C058B9
+    jsl BattleMsg_QueueMagicFaded
     ldx z:$85
 @loc_C03DDB:
     rts
 
-sub_C03DDC:
-    lda a:$E1B1,x
+; If the subject has COMBAT_FLAG_WATCH_POSITION: when it is more than 12 pixels from
+; the point stored by Party_SaveTriggerPosition, clears event flag 3 and the flag.
+; In: X = subjectActor, subjectSlot = controller index.
+Party_CheckLeftTriggerArea:
+    lda a:.loword(actors+Actor::combatFlags),x
     .a8
-    bit #$20
-    beq @loc_C03E34
+    bit #COMBAT_FLAG_WATCH_POSITION
+    beq @done
     lda #$00
     xba
     lda z:$81
@@ -954,31 +1021,34 @@ sub_C03DDC:
     sec
     sbc #$0018
     sta z:$AA
-    lda a:$E002,x
+    lda a:.loword(actors+Actor::xPos),x
     cmp z:$A4
-    bcs @loc_C03E23
+    bcs @leftArea
     cmp z:$A6
-    bcc @loc_C03E23
-    lda a:$E004,x
+    bcc @leftArea
+    lda a:.loword(actors+Actor::yPos),x
     cmp z:$A8
-    bcs @loc_C03E23
+    bcs @leftArea
     cmp z:$AA
-    bcc @loc_C03E23
+    bcc @leftArea
     bra @loc_C03E30
-@loc_C03E23:
+@leftArea:
     sep #$20
     .a8
     stz a:$CF03
-    lda a:$E1B1,x
-    and #$DF
-    sta a:$E1B1,x
+    lda a:.loword(actors+Actor::combatFlags),x
+    and #$FF ^ COMBAT_FLAG_WATCH_POSITION
+    sta a:.loword(actors+Actor::combatFlags),x
 @loc_C03E30:
     sep #$20
     ldx z:$85
-@loc_C03E34:
+@done:
     rts
 
-sub_C03E35:
+; For the controller whose controllerCharMask has bit 7 (the one that triggered the
+; event), sets COMBAT_FLAG_WATCH_POSITION on its character and stores the character's
+; position in triggerPositions. Far (JSL); called by the event VM.
+Party_SaveTriggerPosition:
     phd
     phb
     php
@@ -996,7 +1066,7 @@ sub_C03E35:
     bmi @loc_C03E53
     lda a:controllerCharMask+2
     bmi @loc_C03E53
-    jmp @loc_C03E7C
+    jmp @done
 @loc_C03E53:
     and #$0F
     dec a
@@ -1009,62 +1079,66 @@ sub_C03E35:
     xba
     tax
     xba
-    lda a:$E1B1,x
-    ora #$20
-    sta a:$E1B1,x
+    lda a:.loword(actors+Actor::combatFlags),x
+    ora #COMBAT_FLAG_WATCH_POSITION
+    sta a:.loword(actors+Actor::combatFlags),x
     lda z:$A4
     asl a
     asl a
     tay
     rep #$20
     .a16
-    lda a:$E002,x
+    lda a:.loword(actors+Actor::xPos),x
     sta a:$FF86,y
-    lda a:$E004,x
+    lda a:.loword(actors+Actor::yPos),x
     sta a:$FF88,y
-@loc_C03E7C:
+@done:
     plp
     plb
     pld
     rtl
 
-sub_C03E80:
+; Handles refreshFlags and compares status with statusSeen: recalculates stats when
+; REFRESH_TYPE or REFRESH_STATS is set; on REFRESH_STATUS marks kindFlags bits 1 / 3
+; for newly set $4160 / $5760 statuses (sent to the AI by Combat_SendStatusReaction).
+; Out: Y = changed status bits (0 when nothing to do).
+Combat_DetectStatusChanges:
     sep #$20
     .a8
-    lda a:$E1FA,x
+    lda a:.loword(actors+Actor::refreshFlags),x
     bit #$05
     beq @loc_C03E90
-    stz a:$E19D,x
-    jsl sub_C04530
+    stz a:.loword(actors+Actor::saberHits),x
+    jsl Stats_Recalculate
 @loc_C03E90:
-    lda a:$E1FA,x
+    lda a:.loword(actors+Actor::refreshFlags),x
     bit #$02
-    beq @loc_C03F02
-    lda a:$E1FB,x
+    beq @noChange
+    lda a:.loword(actors+Actor::kindFlags),x
     bit #$40
-    bne @loc_C03F02
+    bne @noChange
     rep #$20
     .a16
-    lda a:$E190,x
-    eor a:$E19E,x
+    lda a:.loword(actors+Actor::status),x
+    eor a:.loword(actors+Actor::statusSeen),x
     tay
     bpl @loc_C03EB7
-    lda a:$E1FA,x
+    lda a:.loword(actors+Actor::refreshFlags),x
     bpl @loc_C03EB7
-    lda a:$E1B1,x
+    lda a:.loword(actors+Actor::combatFlags),x
     ora #$0008
-    sta a:$E1B1,x
+    sta a:.loword(actors+Actor::combatFlags),x
 @loc_C03EB7:
     tya
-    and a:$E190,x
+    and a:.loword(actors+Actor::status),x
     sta z:$AC
     bit #$4160
     beq @loc_C03ECB
-    lda a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
     ora #$0002
-    sta a:$E1FB,x
+    sta a:.loword(actors+Actor::kindFlags),x
 @loc_C03ECB:
-    lda a:$E02C,x
+    lda a:.loword(actors+Actor::controllerMask),x
     bit #$000F
     bne @loc_C03EE6
     lda z:$AC
@@ -1072,9 +1146,9 @@ sub_C03E80:
     beq @loc_C03EF7
     sep #$20
     .a8
-    lda a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
     ora #$08
-    sta a:$E1FB,x
+    sta a:.loword(actors+Actor::kindFlags),x
     bra @loc_C03EF7
 @loc_C03EE6:
     lda z:$AC
@@ -1083,31 +1157,33 @@ sub_C03E80:
     beq @loc_C03EF7
     sep #$20
     .a8
-    lda a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
     ora #$08
-    sta a:$E1FB,x
+    sta a:.loword(actors+Actor::kindFlags),x
 @loc_C03EF7:
     rep #$20
     .a16
-    lda a:$E190,x
-    sta a:$E19E,x
+    lda a:.loword(actors+Actor::status),x
+    sta a:.loword(actors+Actor::statusSeen),x
     sep #$20
     .a8
     rts
-@loc_C03F02:
+@noChange:
     sep #$20
     .i16
     ldy #$0000
     rts
 
-sub_C03F08:
-    lda a:$E1FB,x
+; If kindFlags bit 3 is set, clears it and calls the AI reaction (Ai_CallReactionFar,
+; C1:0024) with A = 1 for characters, 2 for others.
+Combat_SendStatusReaction:
+    lda a:.loword(actors+Actor::kindFlags),x
     .a8
     bit #$08
-    beq @loc_C03F24
+    beq @done
     and #$F7
-    sta a:$E1FB,x
-    lda a:$E1FB,x
+    sta a:.loword(actors+Actor::kindFlags),x
+    lda a:.loword(actors+Actor::kindFlags),x
     php
     lda #$01
     plp
@@ -1116,18 +1192,21 @@ sub_C03F08:
 @loc_C03F1E:
     jsl sub_C10024
     ldx z:$85
-@loc_C03F24:
+@done:
     sep #$20
     rts
 
 sub_C03F27:
     rts
 
-sub_C03F28:
-    jsr sub_C03F2C
+; JSL form of Party_ApplyConfusionControls.
+Party_ApplyConfusionControlsFar:
+    jsr Party_ApplyConfusionControls
     rtl
 
-sub_C03F2C:
+; Copies the three per-controller bytes at 7E:CC6D to $00EE-$00F0 and flips bits 0-1
+; of the byte of each controller whose character is STATUS_CONFUSED.
+Party_ApplyConfusionControls:
     lda a:$CC6D
     sta a:$00EE
     lda a:$CC6E
@@ -1140,12 +1219,12 @@ sub_C03F2C:
     sta z:$B5
     lda #$00
     xba
-@loc_C03F47:
+@nextCharacter:
     ldy z:$B4
-    lda a:$E190,y
-    bpl @loc_C03F62
-    lda a:$E02C,y
-    beq @loc_C03F62
+    lda a:.loword(actors+Actor::status),y
+    bpl @skip
+    lda a:.loword(actors+Actor::controllerMask),y
+    beq @skip
     dec a
     cmp #$03
     bne @loc_C03F59
@@ -1155,13 +1234,17 @@ sub_C03F2C:
     lda a:$00EE,y
     eor #$03
     sta a:$00EE,y
-@loc_C03F62:
+@skip:
     dec z:$B5
     dec z:$B5
-    bpl @loc_C03F47
+    bpl @nextCharacter
     rts
 
-sub_C03F69:
+; Second half of Spell_BeginCast (entered by JML with the hardware product spell * 64
+; ready): compares the caster's MP with the spell's cost (spell byte $3F); when it is
+; enough queues the "<spell> Lv n" message. Returns through Combat_RestoreAndReturnFar.
+; Out: A = $FF not enough MP, 0 otherwise.
+Spell_CheckMpCost:
     nop
     nop
     nop
@@ -1175,257 +1258,267 @@ sub_C03F69:
     lda f:data_D02ADF,x
     ldx z:$83
     sta z:$A4
-    lda a:$E186,x
+    lda a:.loword(actors+Actor::mp),x
     sec
     sbc z:$A4
     bpl @loc_C03F8C
     lda #$FF
-    bra sub_C04000
+    bra Combat_RestoreAndReturnFar
 @loc_C03F8C:
-    jsl sub_C05AFD
+    jsl BattleMsg_QueueSpellLevel
     lda #$00
-    bra sub_C04000
+    bra Combat_RestoreAndReturnFar
 
-sub_C03F94:
+; Called when a spell lands. In: X = caster, Y = target. Clears both hitCooldowns.
+; An ACTOR_KIND_ORB_OR_CHEST target stores the caster's spellId in its level byte and
+; runs C1:8000 with its entity id (field $3E & $FFF). A Mana Magic spell ($20, $23) with
+; both Mana Magic timers running gives character 0 the Mana Sword (WEAPON_MANA_SWORD).
+Spell_HandleOrbOrManaMagic:
     phd
     phb
     php
-    jsl sub_C0395E
+    jsl Combat_SetActorPairFar
     .a8
     lda #$00
-    sta a:$E1F8,x
-    sta a:$E1F8,y
-    lda a:$E1FB,y
+    sta a:.loword(actors+Actor::hitCooldown),x
+    sta a:.loword(actors+Actor::hitCooldown),y
+    lda a:.loword(actors+Actor::kindFlags),y
     bit #$10
     beq @loc_C03FBE
-    lda a:$E170,x
-    sta a:$E181,y
+    lda a:.loword(actors+Actor::spellId),x
+    sta a:.loword(actors+Actor::level),y
     rep #$20
     .a16
     lda a:$E03E,y
     and #$0FFF
     jsl sub_C18000
-    bra sub_C04000
+    bra Combat_RestoreAndReturnFar
 @loc_C03FBE:
     ldx z:$85
-    lda a:$E170,x
+    lda a:.loword(actors+Actor::spellId),x
     .a8
     cmp #$20
     beq @loc_C03FCD
     cmp #$23
     beq @loc_C03FCD
-    bra sub_C04000
+    bra Combat_RestoreAndReturnFar
 @loc_C03FCD:
     lda a:$CC79
     bne @loc_C03FD4
-    bra sub_C04000
+    bra Combat_RestoreAndReturnFar
 @loc_C03FD4:
     lda a:$CC78
-    bne @loc_C03FDB
-    bra sub_C04000
-@loc_C03FDB:
+    bne @equipManaSword
+    bra Combat_RestoreAndReturnFar
+@equipManaSword:
     .i16
     ldx #$0000
-    lda a:$E1E8
-    cmp #$11
+    lda a:.loword(actors+Actor::weapon)
+    cmp #WEAPON_MANA_SWORD
     beq @loc_C03FEA
     sta a:$CC77
-    lda #$11
+    lda #WEAPON_MANA_SWORD
 @loc_C03FEA:
-    sta a:$E1E8
-    jsl sub_C8E5FB
-    jsl sub_C04530
+    sta a:.loword(actors+Actor::weapon)
+    jsl Combat_SelectAttackRecordFar
+    jsl Stats_Recalculate
     rep #$20
     .a16
     lda #$0008
     jsl sub_C18000
-    bra sub_C04000
+    bra Combat_RestoreAndReturnFar
 
-sub_C04000:
+; Shared epilogue: PLP / PLB / PLD / RTL.
+Combat_RestoreAndReturnFar:
     plp
     plb
     pld
     rtl
 
-sub_C04004:
-    lda a:$E1E5,x
-    bpl @loc_C0401A
-    lda a:$E175,x
-    bne @loc_C0401A
+; Applies one pending change of the subject per frame, first match wins: pendingHeal
+; (capped 999) to HP, pendingDamage (999) to the barrier or HP, pendingMpGain (99),
+; pendingMpLoss (99). Sets hpChangeKind / hpChangeValue and queues the reaction.
+; Skipped while a reaction or an hpChangeKind is pending, the actor is dead, or field $60 has $E0 bits.
+Combat_ApplyPendingChanges:
+    lda a:.loword(actors+Actor::reaction),x
+    bpl @done
+    lda a:.loword(actors+Actor::hpChangeKind),x
+    bne @done
     lda a:$E060,x
     .a8
     bit #$E0
-    bne @loc_C0401A
-    lda a:$E191,x
+    bne @done
+    lda a:.loword(actors+Actor::status+1),x
     bpl @loc_C0401B
-@loc_C0401A:
+@done:
     rts
 @loc_C0401B:
     rep #$20
     .a16
-    lda a:$E1F3,x
-    beq @loc_C04053
+    lda a:.loword(actors+Actor::pendingHeal),x
+    beq @checkDamage
     lda #$03E7
-    cmp a:$E1F3,x
+    cmp a:.loword(actors+Actor::pendingHeal),x
     bcs @loc_C0402D
-    sta a:$E1F3,x
+    sta a:.loword(actors+Actor::pendingHeal),x
 @loc_C0402D:
-    lda a:$E1F3,x
+    lda a:.loword(actors+Actor::pendingHeal),x
     clc
-    adc a:$E182,x
-    cmp a:$E184,x
+    adc a:.loword(actors+Actor::hp),x
+    cmp a:.loword(actors+Actor::hpMax),x
     bcc @loc_C0403C
-    lda a:$E184,x
+    lda a:.loword(actors+Actor::hpMax),x
 @loc_C0403C:
-    sta a:$E182,x
-    lda a:$E1F3,x
-    sta a:$E17B,x
-    stz a:$E1F3,x
+    sta a:.loword(actors+Actor::hp),x
+    lda a:.loword(actors+Actor::pendingHeal),x
+    sta a:.loword(actors+Actor::hpChangeValue),x
+    stz a:.loword(actors+Actor::pendingHeal),x
     sep #$20
     .a8
-    jsr sub_C04F4F
-    lda #$D8
-    sta a:$E175,x
+    jsr Combat_QueueHealReaction
+    lda #HP_CHANGE_HP_GAINED
+    sta a:.loword(actors+Actor::hpChangeKind),x
     rts
-@loc_C04053:
+@checkDamage:
     rep #$20
     .a16
-    lda a:$E1F1,x
+    lda a:.loword(actors+Actor::pendingDamage),x
     bne @loc_C0405D
-    jmp @loc_C040DE
+    jmp @checkMpGain
 @loc_C0405D:
     lda #$03E7
-    cmp a:$E1F1,x
+    cmp a:.loword(actors+Actor::pendingDamage),x
     bcs @loc_C04068
-    sta a:$E1F1,x
+    sta a:.loword(actors+Actor::pendingDamage),x
 @loc_C04068:
-    lda a:$E1B0,x
+    lda a:.loword(actors+Actor::buffs),x
     bit #$1000
-    beq @loc_C040AB
+    beq @damageHp
     sep #$20
     .a8
-    lda a:$E1F0,x
-    bmi @loc_C040AB
-    lda a:$E1AF,x
+    lda a:.loword(actors+Actor::weaponHitBy),x
+    bmi @damageHp
+    lda a:.loword(actors+Actor::hitSound),x
     pha
     lda #$2F
-    sta a:$E1AF,x
-    jsr sub_C04157
+    sta a:.loword(actors+Actor::hitSound),x
+    jsr Combat_PlayHitSound
     pla
-    sta a:$E1AF,x
+    sta a:.loword(actors+Actor::hitSound),x
     rep #$20
     .a16
-    lda a:$E1BD,x
+    lda a:.loword(actors+Actor::barrierHp),x
     sec
-    sbc a:$E1F1,x
+    sbc a:.loword(actors+Actor::pendingDamage),x
     bcs @loc_C04095
     lda #$0000
 @loc_C04095:
-    sta a:$E1BD,x
+    sta a:.loword(actors+Actor::barrierHp),x
     bne @loc_C040A3
     lda #$EFFF
-    and a:$E1B0,x
-    sta a:$E1B0,x
+    and a:.loword(actors+Actor::buffs),x
+    sta a:.loword(actors+Actor::buffs),x
 @loc_C040A3:
     rep #$20
-    stz a:$E1F1,x
+    stz a:.loword(actors+Actor::pendingDamage),x
     sep #$20
     .a8
     rts
-@loc_C040AB:
+@damageHp:
     sep #$20
-    jsr sub_C04157
+    jsr Combat_PlayHitSound
     rep #$20
     .a16
-    lda a:$E182,x
+    lda a:.loword(actors+Actor::hp),x
     sec
-    sbc a:$E1F1,x
+    sbc a:.loword(actors+Actor::pendingDamage),x
     bcs @loc_C040BE
     lda #$0000
 @loc_C040BE:
-    sta a:$E182,x
+    sta a:.loword(actors+Actor::hp),x
     bne @loc_C040C6
-    jsr sub_C04203
+    jsr Combat_OnHpZero
 @loc_C040C6:
     rep #$20
-    lda a:$E1F1,x
-    sta a:$E17B,x
+    lda a:.loword(actors+Actor::pendingDamage),x
+    sta a:.loword(actors+Actor::hpChangeValue),x
     sta z:$89
-    stz a:$E1F1,x
+    stz a:.loword(actors+Actor::pendingDamage),x
     sep #$20
     .a8
-    jsr sub_C04EBC
-    lda #$D0
-    sta a:$E175,x
+    jsr Combat_QueueDamageReaction
+    lda #HP_CHANGE_HP_LOST
+    sta a:.loword(actors+Actor::hpChangeKind),x
     rts
-@loc_C040DE:
+@checkMpGain:
     sep #$20
-    lda a:$E1F6,x
-    beq @loc_C0411C
+    lda a:.loword(actors+Actor::pendingMpGain),x
+    beq @checkMpLoss
     lda #$63
-    cmp a:$E1F6,x
+    cmp a:.loword(actors+Actor::pendingMpGain),x
     bcs @loc_C040EF
-    sta a:$E1F6,x
+    sta a:.loword(actors+Actor::pendingMpGain),x
 @loc_C040EF:
-    lda a:$E1F6,x
+    lda a:.loword(actors+Actor::pendingMpGain),x
     clc
-    adc a:$E186,x
+    adc a:.loword(actors+Actor::mp),x
     bcc @loc_C040FA
     lda #$63
 @loc_C040FA:
-    cmp a:$E187,x
+    cmp a:.loword(actors+Actor::mpMax),x
     bcc @loc_C04102
-    lda a:$E187,x
+    lda a:.loword(actors+Actor::mpMax),x
 @loc_C04102:
-    sta a:$E186,x
-    lda a:$E1F6,x
-    sta a:$E17B,x
-    stz a:$E17C,x
-    stz a:$E1F6,x
+    sta a:.loword(actors+Actor::mp),x
+    lda a:.loword(actors+Actor::pendingMpGain),x
+    sta a:.loword(actors+Actor::hpChangeValue),x
+    stz a:.loword(actors+Actor::hpChangeValue+1),x
+    stz a:.loword(actors+Actor::pendingMpGain),x
     sep #$20
-    jsr sub_C04F4F
-    lda #$E8
-    sta a:$E175,x
+    jsr Combat_QueueHealReaction
+    lda #HP_CHANGE_MP_GAINED
+    sta a:.loword(actors+Actor::hpChangeKind),x
     rts
-@loc_C0411C:
-    lda a:$E1F5,x
+@checkMpLoss:
+    lda a:.loword(actors+Actor::pendingMpLoss),x
     beq @loc_C04156
     lda #$63
-    cmp a:$E1F5,x
+    cmp a:.loword(actors+Actor::pendingMpLoss),x
     bcs @loc_C0412B
-    sta a:$E1F5,x
+    sta a:.loword(actors+Actor::pendingMpLoss),x
 @loc_C0412B:
-    lda a:$E1F5,x
+    lda a:.loword(actors+Actor::pendingMpLoss),x
     sta z:$A4
-    lda a:$E186,x
+    lda a:.loword(actors+Actor::mp),x
     sec
     sbc z:$A4
     bcs @loc_C0413A
     lda #$00
 @loc_C0413A:
-    sta a:$E186,x
-    lda a:$E1F5,x
+    sta a:.loword(actors+Actor::mp),x
+    lda a:.loword(actors+Actor::pendingMpLoss),x
     sta z:$89
     stz z:$8A
-    sta a:$E17B,x
-    stz a:$E17C,x
-    stz a:$E1F5,x
-    jsr sub_C04F1E
-    lda #$E0
-    sta a:$E175,x
+    sta a:.loword(actors+Actor::hpChangeValue),x
+    stz a:.loword(actors+Actor::hpChangeValue+1),x
+    stz a:.loword(actors+Actor::pendingMpLoss),x
+    jsr Combat_QueueMpLossReaction
+    lda #HP_CHANGE_MP_LOST
+    sta a:.loword(actors+Actor::hpChangeKind),x
     rts
 @loc_C04156:
     rts
 
-sub_C04157:
+; Plays the subject's hitSound, panned by the high nibble of screenX.
+Combat_PlayHitSound:
     .a8
     lda #$02
     sta a:soundCommand
-    lda a:$E1AF,x
+    lda a:.loword(actors+Actor::hitSound),x
     sta a:soundOperands
     lda #$0F
     sta a:soundOperands+1
-    lda a:$E020,x
+    lda a:.loword(actors+Actor::screenX),x
     and #$F0
     bne @loc_C0416F
     inc a
@@ -1434,7 +1527,10 @@ sub_C04157:
     jsl Sound_Command
     rts
 
-sub_C04177:
+; Kills a monster outright: clears the battle message state, runs Monster_HandleDefeat,
+; clears combatEvents bit 7 and the pendingHits of the three characters.
+; In: X = attacker, Y = monster (passed to Combat_SetActorPair). Far (JSL).
+Combat_KillMonster:
     phd
     phb
     php
@@ -1442,23 +1538,26 @@ sub_C04177:
     .a16
     .i16
     txy
-    jsr sub_C03962
-    jsl sub_C05D46
+    jsr Combat_SetActorPair
+    jsl Combat_ClearTransientState
     ldx z:$85
-    jsr sub_C04247
+    jsr Monster_HandleDefeat
     lda z:$80
     .a8
     and #$7F
     sta z:$80
-    stz a:$E059
-    stz a:$E259
-    stz a:$E459
+    stz a:.loword(actors+Actor::pendingHits)
+    stz a:.loword(actors+$200+Actor::pendingHits)
+    stz a:.loword(actors+$400+Actor::pendingHits)
     plp
     plb
     pld
     rtl
 
-sub_C0419C:
+; Converts skill experience to a percentage of the experience of the current level.
+; In: A = experience, X = actor, Y = weapon type / spirit (0-7; the nibble of
+; weaponLevels selected by Y). Out: A = A * 99 / Stats_SkillExpPerLevel[level]. Far.
+Stats_SkillExpPercent:
     phd
     phb
     php
@@ -1489,7 +1588,7 @@ sub_C0419C:
     tay
     lda #$00
     xba
-    lda a:$E1C0,y
+    lda a:.loword(actors+Actor::weaponLevels),y
     sta z:$A6
     lda #$01
     bit z:$A4
@@ -1508,7 +1607,7 @@ sub_C0419C:
     sta f:WRDIVL
     sep #$20
     .a8
-    lda f:data_C043AC,x
+    lda f:Stats_SkillExpPerLevel,x
     sta f:WRDIVB
     nop
     nop
@@ -1524,39 +1623,48 @@ sub_C0419C:
     pld
     rtl
 
-sub_C04203:
+; Called when HP has reached 0: clears the buffs and combat flags, removes the slot from
+; every target list (Combat_ForgetSlot). Non-bosses go to Monster_HandleDefeat; a boss
+; sets combatEvents bit 7, clears the characters' statuses except $8200, becomes
+; STATUS_DEAD and resets the battle state (Combat_ClearTransientState).
+Combat_OnHpZero:
     sep #$20
     .a8
-    stz a:$E1B1,x
-    stz a:$E1B0,x
-    jsr sub_C04315
-    lda a:$E1FB,x
+    stz a:.loword(actors+Actor::combatFlags),x
+    stz a:.loword(actors+Actor::buffs),x
+    jsr Combat_ForgetSlot
+    lda a:.loword(actors+Actor::kindFlags),x
     bit #$40
-    beq sub_C04247
+    beq Monster_HandleDefeat
     lda z:$80
     ora #$80
     sta z:$80
     rep #$20
     .a16
-    lda a:$E190
+    lda a:.loword(actors+Actor::status)
     and #$8200
-    sta a:$E190
-    lda a:$E390
+    sta a:.loword(actors+Actor::status)
+    lda a:.loword(actors+$200+Actor::status)
     and #$8200
-    sta a:$E390
-    lda a:$E590
+    sta a:.loword(actors+$200+Actor::status)
+    lda a:.loword(actors+$400+Actor::status)
     and #$8200
-    sta a:$E590
-    lda #$8000
-    sta a:$E190,x
+    sta a:.loword(actors+$400+Actor::status)
+    lda #STATUS_DEAD
+    sta a:.loword(actors+Actor::status),x
     sep #$20
     .a8
-    jsl sub_C05D46
+    jsl Combat_ClearTransientState
     ldx z:$85
     rts
 
-sub_C04247:
-    lda a:$E1EC,x
+; Rewards and remains of a defeated monster (X = monster, lastHitBy = killer): if the
+; killer is a character, weapon experience, party experience and gold. Then (not a
+; boss, character or Shadow X) the monster becomes death object $F9 + deathInfo bits 1-4
+; and, when chestChance passes, a chest with a trap chosen by level band
+; (Treasure_TrapByLevelBand) or fixedTrap; reward = trap kind, deathInfo = monster type.
+Monster_HandleDefeat:
+    lda a:.loword(actors+Actor::lastHitBy),x
     .a8
     cmp #$03
     bcs @loc_C04260
@@ -1564,236 +1672,244 @@ sub_C04247:
     asl a
     sta z:$84
     ldy z:$83
-    jsr sub_C04358
-    jsr sub_C0445B
-    jsr sub_C044F0
+    jsr Stats_AwardWeaponExp
+    jsr Stats_AwardPartyExp
+    jsr Gold_AwardMonsterGold
     ldx z:$85
 @loc_C04260:
-    lda a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
     bit #$C1
-    bne @loc_C042A3
+    bne @done
     lda #$80
-    sta a:$E191,x
-    stz a:$E190,x
-    lda a:$E1CA,x
+    sta a:.loword(actors+Actor::status+1),x
+    stz a:.loword(actors+Actor::status),x
+    lda a:.loword(actors+Actor::deathInfo),x
     and #$1E
     lsr a
     clc
     adc #$F9
-    sta a:$E180,x
-    stz a:$E1E3,x
-    lda a:$E1FA,x
+    sta a:.loword(actors+Actor::typeId),x
+    stz a:.loword(actors+Actor::attackRecord),x
+    lda a:.loword(actors+Actor::refreshFlags),x
     ora #$07
-    sta a:$E1FA,x
-    jsl sub_C8E301
-    jsr sub_C038A0
+    sta a:.loword(actors+Actor::refreshFlags),x
+    jsl Combat_ApplyStatus
+    jsr Random_Next
     and #$3F
     inc a
     sta z:$A8
-    lda a:$E1CE,x
+    lda a:.loword(actors+Actor::chestChance),x
     sta z:$A4
     bit #$40
-    bne @loc_C042A4
+    bne @makeChest
     and #$3F
     cmp z:$A8
-    bcs @loc_C042A4
+    bcs @makeChest
     ldx z:$85
-@loc_C042A3:
+@done:
     rts
-@loc_C042A4:
+@makeChest:
     lda z:$A4
     bpl @loc_C042AB
-    dec a:$E182,x
+    dec a:.loword(actors+Actor::hp),x
 @loc_C042AB:
-    lda #$80
-    sta a:$E1B1,x
-    stz a:$E1B0,x
-    lda a:$E1CF,x
+    lda #COMBAT_FLAG_CHEST
+    sta a:.loword(actors+Actor::combatFlags),x
+    stz a:.loword(actors+Actor::buffs),x
+    lda a:.loword(actors+Actor::fixedTrap),x
     beq @loc_C042BB
     dec a
-    bra @loc_C042FD
+    bra @storeTrap
 @loc_C042BB:
     lda #$03
-    jsr sub_C03888
+    jsr Random_Below
     sta z:$A4
-    lda a:$E181,x
+    lda a:.loword(actors+Actor::level),x
     cmp #$0A
-    bcc @loc_C042F1
+    bcc @pickTrap
     lda #$02
     sta z:$A4
-    lda a:$E181,x
+    lda a:.loword(actors+Actor::level),x
     cmp #$0F
-    bcc @loc_C042F1
+    bcc @pickTrap
     inc z:$A4
     cmp #$19
-    bcc @loc_C042F1
+    bcc @pickTrap
     inc z:$A4
     cmp #$1E
-    bcc @loc_C042F1
+    bcc @pickTrap
     inc z:$A4
     cmp #$24
-    bcc @loc_C042F1
+    bcc @pickTrap
     inc z:$A4
-    jsr sub_C038A0
+    jsr Random_Next
     cmp #$20
-    bcs @loc_C042F1
+    bcs @pickTrap
     inc z:$A4
-@loc_C042F1:
+@pickTrap:
     phx
     lda #$00
     xba
     lda z:$A4
     tax
-    lda f:data_C0430D,x
+    lda f:Treasure_TrapByLevelBand,x
     plx
-@loc_C042FD:
-    sta a:$E1C8,x
-    lda a:$E1E7,x
-    sta a:$E1CA,x
-    stz a:$E181,x
-    stz a:$E184,x
+@storeTrap:
+    sta a:.loword(actors+Actor::reward),x
+    lda a:.loword(actors+Actor::baseType),x
+    sta a:.loword(actors+Actor::deathInfo),x
+    stz a:.loword(actors+Actor::level),x
+    stz a:.loword(actors+Actor::hpMax),x
     rts
 
-data_C0430D:
+Treasure_TrapByLevelBand:
     .byte $02, $03, $04, $01, $05, $07, $06, $00
 
-sub_C04315:
+; Removes subjectSlot from aiTargetA / aiTargetB / lastHitBy of the records of slots 0-5.
+Combat_ForgetSlot:
     stz z:$A6
     stz z:$A7
     .a8
     lda #$06
     sta z:$B2
-@loc_C0431D:
+@nextRecord:
     ldy z:$A6
     lda z:$81
-    cmp a:$E1AC,y
+    cmp a:.loword(actors+Actor::aiTargetA),y
     bne @loc_C0432B
     lda #$FF
-    sta a:$E1AC,y
+    sta a:.loword(actors+Actor::aiTargetA),y
 @loc_C0432B:
     lda z:$81
-    cmp a:$E1AD,y
+    cmp a:.loword(actors+Actor::aiTargetB),y
     bne @loc_C04337
     lda #$FF
-    sta a:$E1AD,y
+    sta a:.loword(actors+Actor::aiTargetB),y
 @loc_C04337:
     lda z:$81
-    cmp a:$E1EC,y
+    cmp a:.loword(actors+Actor::lastHitBy),y
     bne @loc_C04343
     lda #$0F
-    sta a:$E1EC,y
+    sta a:.loword(actors+Actor::lastHitBy),y
 @loc_C04343:
     lda z:$81
-    cmp a:$E1F0,y
+    cmp a:.loword(actors+Actor::weaponHitBy),y
     bne @loc_C0434F
     lda #$FF
-    sta a:$E1EC,y
+    sta a:.loword(actors+Actor::lastHitBy),y
 @loc_C0434F:
     inc z:$A7
     inc z:$A7
     dec z:$B2
-    bne @loc_C0431D
+    bne @nextRecord
     rts
 
-sub_C04358:
+; Weapon experience for a kill: (9 - killer's weaponLevel), halved when the monster's
+; level is below the killer's, goes to the killer, half of it to the other two
+; characters (weaponHitBy of the monster tells which two).
+; In: X = monster, Y = killer.
+Stats_AwardWeaponExp:
     .a8
     lda #$09
     sec
-    sbc a:$E19C,y
+    sbc a:.loword(actors+Actor::weaponLevel),y
     sta z:$A6
-    lda a:$E181,x
-    cmp a:$E181,y
+    lda a:.loword(actors+Actor::level),x
+    cmp a:.loword(actors+Actor::level),y
     bcs @loc_C0436A
     lsr z:$A6
 @loc_C0436A:
-    lda a:$E1F0,x
+    lda a:.loword(actors+Actor::weaponHitBy),x
     bpl @loc_C04370
     rts
 @loc_C04370:
     bne @loc_C04384
-    jsr sub_C043B7
+    jsr Stats_AddWeaponExp
     lsr z:$A6
     .i16
     ldy #$0200
-    jsr sub_C043B7
+    jsr Stats_AddWeaponExp
     ldy #$0400
-    jsr sub_C043B7
+    jsr Stats_AddWeaponExp
     rts
 @loc_C04384:
     cmp #$02
     beq @loc_C0439A
-    jsr sub_C043B7
+    jsr Stats_AddWeaponExp
     lsr z:$A6
     ldy #$0000
-    jsr sub_C043B7
+    jsr Stats_AddWeaponExp
     ldy #$0400
-    jsr sub_C043B7
+    jsr Stats_AddWeaponExp
     rts
 @loc_C0439A:
-    jsr sub_C043B7
+    jsr Stats_AddWeaponExp
     lsr z:$A6
     ldy #$0000
-    jsr sub_C043B7
+    jsr Stats_AddWeaponExp
     ldy #$0200
-    jsr sub_C043B7
+    jsr Stats_AddWeaponExp
     rts
 
-data_C043AC:
+Stats_SkillExpPerLevel:
     .byte $63, $63, $63, $63, $63, $63, $63, $63, $63, $63, $63
 
-sub_C043B7:
+; Adds dA6 weapon experience to character Y for its weapon type, if active and alive.
+; At the level cap (7E:CFB0 + type, + 1) nothing is added. Reaching 99 raises the level
+; nibble (up to 8), recalculates stats, queues "Weapon Skill up" and plays sound $CE.
+Stats_AddWeaponExp:
     lda a:$E000,y
     .a8
     cmp #$01
     beq @loc_C043BF
     rts
 @loc_C043BF:
-    lda a:$E191,y
+    lda a:.loword(actors+Actor::status+1),y
     bpl @loc_C043C5
     rts
 @loc_C043C5:
     rep #$20
     .a16
-    lda a:$E19C,y
+    lda a:.loword(actors+Actor::weaponLevel),y
     and #$00FF
     tax
     sep #$20
     .a8
-    lda f:data_C043AC,x
+    lda f:Stats_SkillExpPerLevel,x
     sta z:$D8
-    lda a:$E1E4,y
+    lda a:.loword(actors+Actor::weaponType),y
     tax
     lda a:$CFB0,x
     inc a
     sta z:$B0
     sty z:$CC
     sty z:$D4
-    lda a:$E19C,y
+    lda a:.loword(actors+Actor::weaponLevel),y
     cmp z:$B0
     bne @loc_C043F0
     stz z:$D0
-    jmp sub_C0444A
+    jmp Stats_StoreWeaponExp
 @loc_C043F0:
-    lda a:$E1E4,y
+    lda a:.loword(actors+Actor::weaponType),y
     sta z:$D4
     ldy z:$D4
-    lda a:$E1D0,y
+    lda a:.loword(actors+Actor::weaponExp),y
     clc
     adc z:$A6
     sta z:$D0
     ldy z:$CC
     lda z:$D0
     cmp z:$D8
-    bcc sub_C0444A
-    lda a:$E19C,y
+    bcc Stats_StoreWeaponExp
+    lda a:.loword(actors+Actor::weaponLevel),y
     cmp #$08
-    bne @loc_C04414
+    bne @levelUp
     lda z:$D8
     sta z:$D0
-    bra sub_C0444A
-@loc_C04414:
+    bra Stats_StoreWeaponExp
+@levelUp:
     stz z:$D0
-    lda a:$E1E4,y
+    lda a:.loword(actors+Actor::weaponType),y
     sta z:$D8
     lsr a
     sta z:$D4
@@ -1801,126 +1917,131 @@ sub_C043B7:
     lda z:$D8
     bit #$01
     bne @loc_C04431
-    lda a:$E1C0,y
+    lda a:.loword(actors+Actor::weaponLevels),y
     clc
     adc #$10
-    sta a:$E1C0,y
+    sta a:.loword(actors+Actor::weaponLevels),y
     bra @loc_C04438
 @loc_C04431:
-    lda a:$E1C0,y
+    lda a:.loword(actors+Actor::weaponLevels),y
     inc a
-    sta a:$E1C0,y
+    sta a:.loword(actors+Actor::weaponLevels),y
 @loc_C04438:
-    jsr sub_C0444A
+    jsr Stats_StoreWeaponExp
     ldx z:$CC
-    jsl sub_C04530
-    jsr sub_C05B40
+    jsl Stats_Recalculate
+    jsr BattleMsg_QueueWeaponSkillUp
     lda #$CE
-    jsr sub_C0398D
+    jsr Combat_PlaySound
     rts
 
-sub_C0444A:
+; Stores dD0 as the weapon experience of the weapon type of character dCC.
+Stats_StoreWeaponExp:
     ldy z:$CC
-    lda a:$E1E4,y
+    lda a:.loword(actors+Actor::weaponType),y
     sta z:$D4
     ldy z:$D4
     lda z:$D0
-    sta a:$E1D0,y
+    sta a:.loword(actors+Actor::weaponExp),y
     rts
 
 sub_C04459:
     rep #$10
     .i16
 
-sub_C0445B:
+; Adds the monster's exp to every active, living character (clamped to 9,999,999) and
+; raises the level while exp >= expNext (level 99 at most): stats, full HP, message
+; "reaches Lv", sound $AF, combatEvents bit 6.
+Stats_AwardPartyExp:
     .a8
     lda #$04
     sta z:$84
-@loc_C0445F:
+@nextCharacter:
     ldx z:$83
     lda a:$E000,x
     cmp #$01
     bne @loc_C0446F
-    ldy a:$E182,x
+    ldy a:.loword(actors+Actor::hp),x
     beq @loc_C0446F
-    bra @loc_C04476
+    bra @addExp
 @loc_C0446F:
     dec z:$84
     dec z:$84
-    bpl @loc_C0445F
+    bpl @nextCharacter
     rts
-@loc_C04476:
+@addExp:
     ldy z:$85
     rep #$20
     .a16
-    lda a:$E18D,y
+    lda a:.loword(actors+Actor::exp),y
     clc
-    adc a:$E18D,x
+    adc a:.loword(actors+Actor::exp),x
     sta z:$D0
     sep #$20
     .a8
     lda #$00
-    adc a:$E18F,x
+    adc a:.loword(actors+Actor::exp+2),x
     sta z:$D2
-    jsr sub_C039A4
+    jsr Gold_ClampWork
     rep #$20
     .a16
     lda z:$D0
-    sta a:$E18D,x
+    sta a:.loword(actors+Actor::exp),x
     sep #$20
     .a8
     lda z:$D2
-    sta a:$E18F,x
-@loc_C0449D:
-    lda a:$E181,x
+    sta a:.loword(actors+Actor::exp+2),x
+@checkLevelUp:
+    lda a:.loword(actors+Actor::level),x
     cmp #$62
-    beq @loc_C044E4
-    lda a:$E17F,x
-    cmp a:$E18F,x
+    beq @noLevelUp
+    lda a:.loword(actors+Actor::expNext+2),x
+    cmp a:.loword(actors+Actor::exp+2),x
     beq @loc_C044AE
-    bcs @loc_C044E4
+    bcs @noLevelUp
 @loc_C044AE:
     bcc @loc_C044BC
     rep #$20
     .a16
-    lda a:$E17D,x
-    cmp a:$E18D,x
+    lda a:.loword(actors+Actor::expNext),x
+    cmp a:.loword(actors+Actor::exp),x
     beq @loc_C044BC
-    bcs @loc_C044E4
+    bcs @noLevelUp
 @loc_C044BC:
     sep #$20
     .a8
-    lda a:$E181,x
+    lda a:.loword(actors+Actor::level),x
     inc a
-    sta a:$E181,x
-    jsl sub_C04530
-    jsr sub_C05B20
+    sta a:.loword(actors+Actor::level),x
+    jsl Stats_Recalculate
+    jsr BattleMsg_QueueLevelUp
     lda #$AF
-    jsr sub_C0398D
+    jsr Combat_PlaySound
     rep #$20
     .a16
-    lda a:$E184,x
-    sta a:$E182,x
+    lda a:.loword(actors+Actor::hpMax),x
+    sta a:.loword(actors+Actor::hp),x
     sep #$20
     .a8
     lda z:$80
     ora #$40
     sta z:$80
-    jmp @loc_C0449D
-@loc_C044E4:
+    jmp @checkLevelUp
+@noLevelUp:
     sep #$20
     dec z:$84
     dec z:$84
     bmi @loc_C044EF
-    jmp @loc_C0445F
+    jmp @nextCharacter
 @loc_C044EF:
     rts
 
-sub_C044F0:
+; Adds the monster's reward (gold) to the party's gold, clamped to 9,999,999.
+Gold_AwardMonsterGold:
     ldx z:$85
     rep #$20
     .a16
-    lda a:$E1C8,x
+    lda a:.loword(actors+Actor::reward),x
     clc
     adc a:$CC6A
     sta z:$D0
@@ -1929,7 +2050,7 @@ sub_C044F0:
     lda #$00
     adc a:$CC6C
     sta z:$D2
-    jsr sub_C039A4
+    jsr Gold_ClampWork
     rep #$20
     .a16
     lda z:$D0
@@ -1940,7 +2061,9 @@ sub_C044F0:
     sta a:$CC6C
     rts
 
-sub_C04518:
+; Sets D = $0300, DB = $7E and selects the record for the Stats_ routines.
+; In: X = actor (masked to $1FFF). Out: statsActor, statsSlot; X = statsActor.
+Stats_SelectActor:
     rep #$30
     .a16
     .i16
@@ -1960,41 +2083,45 @@ sub_C04518:
     plb
     rts
 
-sub_C04530:
+; Recalculates all derived stats of an actor. Far (JSL); X = actor.
+; Characters: level row, equipment pointers, weapon level, armour and weapon bonuses,
+; clamp, weapon, critical, elements, armour, clamp, status chance. Non-combat objects:
+; nothing. Others continue at Stats_RecalculateMonsterBody.
+Stats_Recalculate:
     phd
     phb
     php
-    jsr sub_C04518
-    jsr sub_C047DD
-    lda a:$E1FB,x
+    jsr Stats_SelectActor
+    jsr Stats_ClassifyActor
+    lda a:.loword(actors+Actor::kindFlags),x
     .a8
     bit #$20
     beq @loc_C04543
-    jmp loc_C04576
+    jmp Stats_RecalculateDone
 @loc_C04543:
-    lda a:$E1FB,x
+    lda a:.loword(actors+Actor::kindFlags),x
     bmi @loc_C0454B
-    jmp loc_C04597
+    jmp Stats_RecalculateMonsterBody
 @loc_C0454B:
-    jsr sub_C0464F
-    jsr sub_C04860
-    jsr sub_C048E6
-    jsr sub_C04B7D
-    jsr sub_C04AFF
-    jsr sub_C04BBE
-    jsr sub_C049AA
-    jsr sub_C04A0C
-    jsr sub_C04A2D
-    jsr sub_C04A75
-    jsr sub_C04BF9
+    jsr Stats_LoadCharacterLevel
+    jsr Stats_SetEquipPointers
+    jsr Stats_GetWeaponLevel
+    jsr Stats_ApplyArmorBonuses
+    jsr Stats_ApplyWeaponBonuses
+    jsr Stats_ClampAttributes
+    jsr Stats_ApplyWeapon
+    jsr Stats_ComputeCritical
+    jsr Stats_ApplyArmorElements
+    jsr Stats_ApplyArmor
+    jsr Stats_ClampDerived
     phy
     .i16
     ldy #$100B
     lda [$C0],y
     ply
-    sta a:$E1F7,x
+    sta a:.loword(actors+Actor::statusChance),x
 
-loc_C04576:
+Stats_RecalculateDone:
     plp
     plb
     pld
@@ -2004,78 +2131,85 @@ sub_C0457A:
     rep #$10
     .i16
 
-sub_C0457C:
+; Recalculates a monster (X = actor; skipped for orbs, chests and non-combat objects);
+; sets REFRESH_STATS. Bosses go to Stats_ApplyAttackRecord. Others: weapon level,
+; monster record, weapon record, bonuses, critical = weapon byte 6, status chance,
+; elements, status protection | $1200, clamp.
+Stats_RecalculateMonster:
     phd
     phb
     php
-    jsr sub_C04518
-    jsr sub_C047DD
-    lda a:$E1FB,x
+    jsr Stats_SelectActor
+    jsr Stats_ClassifyActor
+    lda a:.loword(actors+Actor::kindFlags),x
     .a8
     bit #$30
     beq @loc_C0458F
-    jmp loc_C04576
+    jmp Stats_RecalculateDone
 @loc_C0458F:
-    lda a:$E1FA,x
-    ora #$04
-    sta a:$E1FA,x
+    lda a:.loword(actors+Actor::refreshFlags),x
+    ora #REFRESH_STATS
+    sta a:.loword(actors+Actor::refreshFlags),x
 
-loc_C04597:
-    lda a:$E1FB,x
+Stats_RecalculateMonsterBody:
+    lda a:.loword(actors+Actor::kindFlags),x
     .a8
     bit #$40
-    bne loc_C045E6
-    jsr sub_C048E6
-    jsr sub_C0474F
-    jsr sub_C04860
-    jsr sub_C04AFF
-    jsr sub_C04BBE
-    jsr sub_C049AA
+    bne Stats_ApplyAttackRecord
+    jsr Stats_GetWeaponLevel
+    jsr Stats_ReloadMonsterRecord
+    jsr Stats_SetEquipPointers
+    jsr Stats_ApplyWeaponBonuses
+    jsr Stats_ClampAttributes
+    jsr Stats_ApplyWeapon
     phy
     .i16
     ldy #$1006
     lda [$C0],y
     ply
-    sta a:$E196,x
+    sta a:.loword(actors+Actor::criticalRate),x
     phy
     ldy #$100B
     lda [$C0],y
     ply
-    sta a:$E1F7,x
-    jsr sub_C04A53
-    lda a:$E1AB,x
+    sta a:.loword(actors+Actor::statusChance),x
+    jsr Stats_ApplyMonsterElements
+    lda a:.loword(actors+Actor::statusProtect+1),x
     ora #$12
-    sta a:$E1AB,x
-    jsr sub_C04BF9
+    sta a:.loword(actors+Actor::statusProtect+1),x
+    jsr Stats_ClampDerived
     plp
     plb
     pld
     rtl
 
-sub_C045D6:
+; Loads an attack record (D0:BDC1, 7 bytes) as the actor's attack: species, hit, attack
+; + strength, status, status chance; attackLevel and weaponLevel from weaponLevels.
+; In: A = record, X = actor. Far (JSL), entry Stats_LoadAttackRecordEntry.
+Stats_LoadAttackRecord:
     phd
     phb
     php
     sep #$20
     .a8
     pha
-    jsr sub_C04518
+    jsr Stats_SelectActor
     pla
-    sta a:$E1E3,x
-    sta a:$E1E8,x
+    sta a:.loword(actors+Actor::attackRecord),x
+    sta a:.loword(actors+Actor::weapon),x
 
-loc_C045E6:
-    jsr sub_C047DD
-    jsr sub_C0474F
-    jsr sub_C04860
-    jsr sub_C04BBE
-    jsr sub_C04A53
-    lda a:$E1AB,x
+Stats_ApplyAttackRecord:
+    jsr Stats_ClassifyActor
+    jsr Stats_ReloadMonsterRecord
+    jsr Stats_SetEquipPointers
+    jsr Stats_ClampAttributes
+    jsr Stats_ApplyMonsterElements
+    lda a:.loword(actors+Actor::statusProtect+1),x
     .a8
     ora #$12
-    sta a:$E1AB,x
+    sta a:.loword(actors+Actor::statusProtect+1),x
     txy
-    lda a:$E1E3,x
+    lda a:.loword(actors+Actor::attackRecord),x
     sta f:WRMPYA
     lda #$07
     sta f:WRMPYB
@@ -2087,31 +2221,35 @@ loc_C045E6:
     lda f:RDMPYL
     tax
     lda f:data_D0BDC5,x
-    sta a:$E199,y
+    sta a:.loword(actors+Actor::attackStatus),y
     lda f:Stats_SpecialAttacks,x
-    sta a:$E194,y
+    sta a:.loword(actors+Actor::attackSpecies),y
     sep #$20
     .a8
     lda f:data_D0BDC3,x
-    sta a:$E197,y
+    sta a:.loword(actors+Actor::hitRate),y
     lda f:data_D0BDC4,x
     clc
-    adc a:$E188,y
-    sta a:$E198,y
+    adc a:.loword(actors+Actor::strength),y
+    sta a:.loword(actors+Actor::attackPower),y
     lda f:data_D0BDC7,x
-    sta a:$E1F7,y
-    lda a:$E1C0,y
-    sta a:$E19C,y
-    sta a:$E19B,y
+    sta a:.loword(actors+Actor::statusChance),y
+    lda a:.loword(actors+Actor::weaponLevels),y
+    sta a:.loword(actors+Actor::weaponLevel),y
+    sta a:.loword(actors+Actor::attackLevel),y
     tyx
-    jsr sub_C04BF9
+    jsr Stats_ClampDerived
     plp
     plb
     pld
     rtl
 
-sub_C0464F:
-    lda a:$E1E7,x
+; Loads the character level row: hpMax, mpMax, the five attributes (D0:4210 + (type -
+; $80) * $318 + level * 8) and expNext (D0:4B58 + level * 3). A character no controller
+; drives gets the 2-bit bonuses of Stats_AllyAttributeBonus[7E:CC7A + slot] on
+; strength, agility and constitution.
+Stats_LoadCharacterLevel:
+    lda a:.loword(actors+Actor::baseType),x
     sec
     .a8
     sbc #$80
@@ -2130,7 +2268,7 @@ sub_C0464F:
     bra @loc_C04663
 @loc_C0466B:
     sta z:$B4
-    lda a:$E181,x
+    lda a:.loword(actors+Actor::level),x
     and #$00FF
     asl a
     asl a
@@ -2140,22 +2278,22 @@ sub_C0464F:
     txy
     tax
     lda f:Stats_CharacterLevels,x
-    sta a:$E184,y
+    sta a:.loword(actors+Actor::hpMax),y
     sep #$20
     .a8
     lda f:data_D04212,x
-    sta a:$E187,y
+    sta a:.loword(actors+Actor::mpMax),y
     lda f:data_D04213,x
-    sta a:$E188,y
+    sta a:.loword(actors+Actor::strength),y
     lda f:data_D04214,x
-    sta a:$E189,y
+    sta a:.loword(actors+Actor::agility),y
     lda f:data_D04215,x
-    sta a:$E18A,y
+    sta a:.loword(actors+Actor::constitution),y
     lda f:data_D04216,x
-    sta a:$E18B,y
+    sta a:.loword(actors+Actor::intelligence),y
     lda f:data_D04217,x
-    sta a:$E18C,y
-    lda a:$E181,y
+    sta a:.loword(actors+Actor::wisdom),y
+    lda a:.loword(actors+Actor::level),y
     sta f:WRMPYA
     lda #$03
     sta f:WRMPYB
@@ -2167,11 +2305,11 @@ sub_C0464F:
     lda f:RDMPYL
     tax
     lda f:Stats_ExpToNextLevel,x
-    sta a:$E17D,y
+    sta a:.loword(actors+Actor::expNext),y
     sep #$20
     .a8
     lda f:data_D04B5A,x
-    sta a:$E17F,y
+    sta a:.loword(actors+Actor::expNext+2),y
     ldx z:$BD
     lda z:$BA
     inc a
@@ -2183,71 +2321,74 @@ sub_C0464F:
     lda a:controllerCharMask
     and #$0F
     cmp z:$A4
-    beq @loc_C046FE
+    beq @done
     lda a:controllerCharMask+1
     and #$0F
     cmp z:$A4
-    beq @loc_C046FE
+    beq @done
     lda a:controllerCharMask+2
     and #$0F
     cmp z:$A4
-    beq @loc_C046FE
-    bra @loc_C046FF
-@loc_C046FE:
+    beq @done
+    bra @applyAllyBonus
+@done:
     rts
-@loc_C046FF:
+@applyAllyBonus:
     lda #$00
     xba
     lda z:$BA
     tay
     lda a:$CC7A,y
     tax
-    lda f:data_C0473F,x
+    lda f:Stats_AllyAttributeBonus,x
     sta z:$A4
     lda #$03
     sta z:$A6
     ldx z:$BD
-@loc_C04715:
+@nextAttribute:
     lda z:$A4
     and #$03
     beq @loc_C04733
     cmp #$01
     bne @loc_C04724
-    inc a:$E188,x
+    inc a:.loword(actors+Actor::strength),x
     bra @loc_C04733
 @loc_C04724:
     cmp #$02
     bne @loc_C04730
-    inc a:$E188,x
-    inc a:$E188,x
+    inc a:.loword(actors+Actor::strength),x
+    inc a:.loword(actors+Actor::strength),x
     bra @loc_C04733
 @loc_C04730:
-    dec a:$E188,x
+    dec a:.loword(actors+Actor::strength),x
 @loc_C04733:
     lsr z:$A4
     lsr z:$A4
     inx
     dec z:$A6
-    bne @loc_C04715
+    bne @nextAttribute
     ldx z:$BD
     rts
 
-data_C0473F:
+Stats_AllyAttributeBonus:
     .byte $35, $04, $04, $17, $32, $00, $00, $23, $32, $00, $00, $23, $35, $04, $04, $17
 
-sub_C0474F:
-    lda a:$E1B1,x
+; Copies the combat fields of the monster record (D0:1C00, 29 bytes) of baseType, or of
+; typeId while STATUS_TRANSFORMED: attributes, evade, defences, absorbFlags,
+; baseElements, spellPower, statusProtect, weapon / weaponAlt, combatFlags bit 1.
+Stats_ReloadMonsterRecord:
+    lda a:.loword(actors+Actor::combatFlags),x
     .a8
     and #$FD
-    sta a:$E1B1,x
-    lda a:$E191,x
+    sta a:.loword(actors+Actor::combatFlags),x
+    lda a:.loword(actors+Actor::status+1),x
     bit #$08
     beq @loc_C04765
-    lda a:$E180,x
+    lda a:.loword(actors+Actor::typeId),x
     bmi @loc_C04765
     bra @loc_C04768
 @loc_C04765:
-    lda a:$E1E7,x
+    lda a:.loword(actors+Actor::baseType),x
 @loc_C04768:
     sta f:WRMPYA
     lda #$1D
@@ -2261,32 +2402,32 @@ sub_C0474F:
     tax
     ldy z:$BD
     lda f:data_D01C04,x
-    sta a:$E188,y
+    sta a:.loword(actors+Actor::strength),y
     lda f:data_D01C06,x
-    sta a:$E18B,y
+    sta a:.loword(actors+Actor::intelligence),y
     lda f:data_D01C08,x
-    sta a:$E1A4,y
+    sta a:.loword(actors+Actor::evade),y
     lda f:data_D01C0A,x
-    sta a:$E1A6,y
+    sta a:.loword(actors+Actor::defense+1),y
     lda f:data_D01C0C,x
-    sta a:$E1A8,y
+    sta a:.loword(actors+Actor::magicDefense),y
     lda f:data_D01C0E,x
-    sta a:$E192,y
+    sta a:.loword(actors+Actor::absorbFlags),y
     lda f:data_D01C09,x
-    sta a:$E1A5,y
+    sta a:.loword(actors+Actor::defense),y
     lda f:data_D01C0C,x
-    sta a:$E1A8,y
+    sta a:.loword(actors+Actor::magicDefense),y
     lda f:data_D01C12,x
-    sta a:$E1FD,y
+    sta a:.loword(actors+Actor::spellPower),y
     lda f:data_D01C14,x
-    sta a:$E1AA,y
+    sta a:.loword(actors+Actor::statusProtect),y
     lda f:data_D01C19,x
     and #$0001
     asl a
-    ora a:$E1B1,y
-    sta a:$E1B1,y
+    ora a:.loword(actors+Actor::combatFlags),y
+    sta a:.loword(actors+Actor::combatFlags),y
     lda f:data_D01C17,x
-    sta a:$E1E8,y
+    sta a:.loword(actors+Actor::weapon),y
     tyx
     sep #$20
     .a8

@@ -6,67 +6,72 @@
 
 .segment "BANK_D0"
 
-.export sub_D04C82, sub_D04D9E, sub_D04DCD
+.export Spell_HitTarget, Spell_BeginCast, Spell_GainMagicExp
 
-sub_D04C82:
+; A spell reaches a target. In: X = caster, Y = target. Far, entry Spell_HitTargetEntry.
+; Unless the target has COMBAT_FLAG_WALL (and the spell is not Mana Magic or Dispel
+; Magic), runs Spell_ApplyToTarget and returns A = 0. A Wall uses a charge and, when an
+; opposing actor is within 240 pixels and RAM $00ED bit 7 is set, queues "Repelled the
+; magic" and returns A = $FF, X = the actor the spell bounces to.
+Spell_HitTarget:
     phd
     phb
     php
-    jsl sub_C0395E
-    lda a:$E1FB,x
+    jsl Combat_SetActorPairFar
+    lda a:.loword(actors+Actor::kindFlags),x
     bpl @loc_D04C9B
-    lda a:$E191,x
+    lda a:.loword(actors+Actor::status+1),x
     bpl @loc_D04C9B
-    lda a:$E1B1,x
+    lda a:.loword(actors+Actor::combatFlags),x
     .a8
     ora #$08
-    sta a:$E1B1,x
+    sta a:.loword(actors+Actor::combatFlags),x
 @loc_D04C9B:
-    lda a:$E1B1,x
-    bit #$40
+    lda a:.loword(actors+Actor::combatFlags),x
+    bit #COMBAT_FLAG_WALL
     bne @loc_D04CB3
-@loc_D04CA2:
-    ldy z:$85
-    ldx z:$83
-    jsl sub_C8E6D4
+@apply:
+    ldy z:<subjectActor
+    ldx z:<sourceActor
+    jsl Spell_ApplyToTarget
     lda #$00
     .i16
     ldx #$0000
-@loc_D04CAF:
+@return:
     plp
     plb
     pld
     rtl
 @loc_D04CB3:
-    lda a:$E170,y
+    lda a:.loword(actors+Actor::spellId),y
     cmp #$20
-    beq @loc_D04CA2
+    beq @apply
     cmp #$23
-    beq @loc_D04CA2
+    beq @apply
     cmp #$26
-    beq @loc_D04CA2
+    beq @apply
     ldx #$0003
-    lda z:$81
+    lda z:<subjectSlot
     inc a
 @loc_D04CC8:
-    cmp a:$E178,y
-    beq @loc_D04CD3
+    cmp a:.loword(actors+Actor::spellTargets),y
+    beq @reflect
     iny
     dex
     bne @loc_D04CC8
-    bra @loc_D04CA2
-@loc_D04CD3:
-    ldy z:$85
-    ldx z:$83
-    lda a:$E1B8,y
+    bra @apply
+@reflect:
+    ldy z:<subjectActor
+    ldx z:<sourceActor
+    lda a:.loword(actors+Actor::wallCharges),y
     dec a
-    sta a:$E1B8,y
+    sta a:.loword(actors+Actor::wallCharges),y
     bne @loc_D04CE8
-    lda a:$E1B1,y
-    and #$BF
-    sta a:$E1B1,y
+    lda a:.loword(actors+Actor::combatFlags),y
+    and #$FF ^ COMBAT_FLAG_WALL
+    sta a:.loword(actors+Actor::combatFlags),y
 @loc_D04CE8:
-    lda a:$E1FB,y
+    lda a:.loword(actors+Actor::kindFlags),y
     bmi @loc_D04CF2
     ldx #$0000
     bra @loc_D04CF5
@@ -75,45 +80,45 @@ sub_D04C82:
 @loc_D04CF5:
     lda #$03
     sta z:$B2
-    jsl sub_C0389C
+    jsl Random_NextLong
     rep #$20
     .a16
-    stx z:$D0
+    stx z:<goldWork
     and #$0003
     asl a
     asl a
     asl a
     sta z:$D4
-    lda a:$E002,y
+    lda a:.loword(actors+Actor::xPos),y
     sta z:$AC
-    lda a:$E004,y
+    lda a:.loword(actors+Actor::yPos),y
     sta z:$AE
     sep #$20
     .a8
-@loc_D04D15:
+@nextCandidate:
     rep #$20
     .a16
     lda z:$D4
     tax
-    lda f:data_D04D7E,x
+    lda f:Spell_ReflectSlotOffsets,x
     clc
-    adc z:$D0
+    adc z:<goldWork
     tax
     sep #$20
     .a8
-    lda a:$E000,x
+    lda a:.loword(actors),x
     cmp #$01
-    bne @loc_D04D6F
-    lda a:$E191,x
-    bmi @loc_D04D6F
-    lda a:$E1FB,x
+    bne @skipCandidate
+    lda a:.loword(actors+Actor::status+1),x
+    bmi @skipCandidate
+    lda a:.loword(actors+Actor::kindFlags),x
     bit #$30
-    bne @loc_D04D6F
+    bne @skipCandidate
     lda a:$00ED
-    bpl @loc_D04D6F
+    bpl @skipCandidate
     rep #$20
     .a16
-    lda a:$E002,x
+    lda a:.loword(actors+Actor::xPos),x
     sec
     sbc z:$AC
     bpl @loc_D04D4A
@@ -121,7 +126,7 @@ sub_D04C82:
     inc a
 @loc_D04D4A:
     sta z:$A8
-    lda a:$E004,x
+    lda a:.loword(actors+Actor::yPos),x
     sec
     sbc z:$AE
     bpl @loc_D04D58
@@ -134,190 +139,202 @@ sub_D04C82:
     cmp #$00F0
     sep #$20
     .a8
-    bcs @loc_D04D6F
+    bcs @skipCandidate
     phx
-    jsl sub_C0595F
+    jsl BattleMsg_QueueMagicRepelled
     plx
     lda #$FF
-    jmp @loc_D04CAF
-@loc_D04D6F:
+    jmp @return
+@skipCandidate:
     inc z:$CD
     inc z:$CD
     inc z:$D4
     inc z:$D4
     dec z:$B2
-    bne @loc_D04D15
-    jmp @loc_D04CA2
+    bne @nextCandidate
+    jmp @apply
 
-data_D04D7E:
-    .incbin "rom/D04D7E.bin"
+Spell_ReflectSlotOffsets:
+    .word $0000, $0200, $0400, $0000
+    .word $0200, $0400, $0000, $0000
+    .word $0400, $0200, $0000, $0000
+    .word $0200, $0400, $0000, $0000
 
-sub_D04D9E:
+; Starts a cast: clears spellHitSlots, takes the magic level (Spell_GetMagicLevel), sets
+; spellLevel and continues in Spell_CheckMpCost. In: X = caster. Far, entry
+; Spell_BeginCastEntry. Out: A = $FF not enough MP.
+Spell_BeginCast:
     phd
     phb
     php
-    jsl sub_C0395E
-    ldx z:$83
+    jsl Combat_SetActorPairFar
+    ldx z:<sourceActor
     .a8
     lda #$FF
-    sta a:$E172,x
-    sta a:$E173,x
-    sta a:$E174,x
-    jsr sub_D04E6E
-    ldx z:$83
-    jsr sub_D04EAC
-    ldx z:$83
-    lda a:$E170,x
+    sta a:.loword(actors+Actor::spellHitSlots),x
+    sta a:.loword(actors+Actor::spellHitSlots+1),x
+    sta a:.loword(actors+Actor::spellHitSlots+2),x
+    jsr Spell_GetMagicLevel
+    ldx z:<sourceActor
+    jsr Spell_SetCastLevel
+    ldx z:<sourceActor
+    lda a:.loword(actors+Actor::spellId),x
     sta f:WRMPYA
     lda #$40
     sta f:WRMPYB
-    jml sub_C03F69
+    jml Spell_CheckMpCost
 
-sub_D04DCD:
-    lda a:$E1FB,y
+; Magic experience for a character caster: 9 - skillLevel (halved unless RAM $00ED
+; bit 7) to magicExp of spellSpirit; 100 raises the level nibble (up to the cap
+; 7E:CFFC), "Magic Skill up", sound $CF. Y = caster.
+Spell_GainMagicExp:
+    lda a:.loword(actors+Actor::kindFlags),y
     bmi @loc_D04DD3
     rtl
 @loc_D04DD3:
-    jsr sub_D04E6E
-    lda a:$CFFC
+    jsr Spell_GetMagicLevel
+    lda a:.loword(eventFlags+252)
     .a8
     cmp #$08
     bne @loc_D04DDE
     inc a
 @loc_D04DDE:
     sta z:$A6
-    lda z:$9D
+    lda z:<skillLevel
     cmp z:$A6
     bcc @loc_D04DEC
-    lda z:$9E
+    lda z:<skillExp
     sta z:$A8
-    bra @loc_D04E5D
+    bra @storeExp
 @loc_D04DEC:
     lda #$09
     sec
-    sbc z:$9D
+    sbc z:<skillLevel
     sta z:$AC
     lda a:$00ED
     bmi @loc_D04DFA
     lsr z:$AC
 @loc_D04DFA:
-    lda a:$E177,y
+    lda a:.loword(actors+Actor::spellSpirit),y
     sta z:$CC
     ldy z:$CC
-    lda a:$E1D8,y
-    sta z:$9E
+    lda a:.loword(actors+Actor::magicExp),y
+    sta z:<skillExp
     clc
     adc z:$AC
     sta z:$A8
     cmp #$64
-    bcc @loc_D04E5D
+    bcc @storeExp
     lda #$08
-    cmp z:$9D
-    bne @loc_D04E1C
+    cmp z:<skillLevel
+    bne @levelUp
     lda #$63
     sta z:$A8
-    jmp @loc_D04E5D
-@loc_D04E1C:
+    jmp @storeExp
+@levelUp:
     stz z:$A8
-    inc z:$9D
-    ldy z:$83
-    lda a:$E177,y
+    inc z:<skillLevel
+    ldy z:<sourceActor
+    lda a:.loword(actors+Actor::spellSpirit),y
     bit #$01
     bne @loc_D04E39
     lsr a
     sta z:$CC
     ldy z:$CC
-    lda a:$E1C4,y
+    lda a:.loword(actors+Actor::magicLevels),y
     clc
     adc #$10
-    sta a:$E1C4,y
+    sta a:.loword(actors+Actor::magicLevels),y
     bra @loc_D04E45
 @loc_D04E39:
     lsr a
     sta z:$CC
     ldy z:$CC
-    lda a:$E1C4,y
+    lda a:.loword(actors+Actor::magicLevels),y
     inc a
-    sta a:$E1C4,y
+    sta a:.loword(actors+Actor::magicLevels),y
 @loc_D04E45:
     lda z:$A8
     pha
     phx
     phy
-    ldx z:$83
-    jsl sub_C05B75
+    ldx z:<sourceActor
+    jsl BattleMsg_QueueMagicSkillUp
     lda #$CF
-    jsl sub_C03989
+    jsl Combat_PlaySoundFar
     ply
     sty z:$CC
     plx
     pla
     sta z:$A8
-@loc_D04E5D:
-    ldy z:$83
-    lda a:$E177,y
+@storeExp:
+    ldy z:<sourceActor
+    lda a:.loword(actors+Actor::spellSpirit),y
     sta z:$CC
     ldy z:$CC
     lda z:$A8
-    sta a:$E1D8,y
-    ldy z:$83
+    sta a:.loword(actors+Actor::magicExp),y
+    ldy z:<sourceActor
     rtl
 
-sub_D04E6E:
-    lda a:$E1FB,y
+; skillLevel / skillExp of the caster Y: the magicLevels nibble and magicExp of
+; spellSpirit (characters) or byte 0 of both (others).
+Spell_GetMagicLevel:
+    lda a:.loword(actors+Actor::kindFlags),y
     bmi @loc_D04E7E
-    lda a:$E1C4,y
-    sta z:$9D
-    lda a:$E1D8,y
-    sta z:$9E
+    lda a:.loword(actors+Actor::magicLevels),y
+    sta z:<skillLevel
+    lda a:.loword(actors+Actor::magicExp),y
+    sta z:<skillExp
     rts
 @loc_D04E7E:
-    ldy z:$83
+    ldy z:<sourceActor
     sty z:$CC
-    lda a:$E177,y
+    lda a:.loword(actors+Actor::spellSpirit),y
     sta z:$CC
     ldy z:$CC
-    lda a:$E1D8,y
-    sta z:$9E
+    lda a:.loword(actors+Actor::magicExp),y
+    sta z:<skillExp
     lsr z:$CC
     php
     ldy z:$CC
-    lda a:$E1C4,y
-    sta z:$D0
+    lda a:.loword(actors+Actor::magicLevels),y
+    sta z:<goldWork
     plp
     bcs @loc_D04EA3
-    lsr z:$D0
-    lsr z:$D0
-    lsr z:$D0
-    lsr z:$D0
+    lsr z:<goldWork
+    lsr z:<goldWork
+    lsr z:<goldWork
+    lsr z:<goldWork
 @loc_D04EA3:
-    lda z:$D0
+    lda z:<goldWork
     .a8
     and #$0F
-    sta z:$9D
-    ldy z:$83
+    sta z:<skillLevel
+    ldy z:<sourceActor
     rts
 
-sub_D04EAC:
-    lda a:$E1FB,x
+; spellLevel = skillLevel; characters and bosses at level 8 sometimes cast at 7.
+Spell_SetCastLevel:
+    lda a:.loword(actors+Actor::kindFlags),x
     .a8
     bit #$C0
     bne @loc_D04EB9
 @loc_D04EB3:
-    lda z:$9D
-    sta a:$E171,x
+    lda z:<skillLevel
+    sta a:.loword(actors+Actor::spellLevel),x
     rts
 @loc_D04EB9:
-    lda z:$9D
+    lda z:<skillLevel
     cmp #$08
     bne @loc_D04ECC
-    jsl sub_C0389C
+    jsl Random_NextLong
     lsr a
     inc a
-    cmp z:$9E
+    cmp z:<skillExp
     bcc @loc_D04EB3
-    lda z:$9D
+    lda z:<skillLevel
     dec a
 @loc_D04ECC:
-    sta a:$E171,x
+    sta a:.loword(actors+Actor::spellLevel),x
     rts

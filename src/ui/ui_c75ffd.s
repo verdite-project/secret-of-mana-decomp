@@ -2336,7 +2336,7 @@ sub_C76FA7:
 @loc_C76FAA:
     lda a:$A22E,x
     sta z:$ED,x
-    sta f:$7ECC6C,x
+    sta f:gold+2,x
     dex
     bne @loc_C76FAA
     rtl

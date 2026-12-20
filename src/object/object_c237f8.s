@@ -2977,9 +2977,9 @@ sub_C24D4C:
     stz a:$0000,x
     sep #$20
     .a8
-    lda a:$0380
+    lda a:combatEvents
     and #$7F
-    sta a:$0380
+    sta a:combatEvents
     rep #$20
     .a16
     sec

@@ -668,7 +668,7 @@ sub_D0DAA1:
     beq @loc_D0DB01
     cpx #$E000
     bne @loc_D0DB4D
-    lda f:$7ECC55
+    lda f:weaponGrades+1
     and #$C0
     cmp #$40
     bne @loc_D0DB4D

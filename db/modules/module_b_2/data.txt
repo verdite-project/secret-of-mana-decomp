@@ -1,0 +1,4 @@
+# module_b_2 data types (name-c)
+C8:E296 +6      words cols=3        # status words of the Riot gas trap
+C8:E5F3 +8      bytes cols=8        # object types a transformed monster turns into
+D0:4D7E +32     words cols=4        # 4 x 4 record offsets tried by the Wall reflection
