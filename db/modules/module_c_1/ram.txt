@@ -9,7 +9,7 @@
 7E:CC48 12 inventoryItems         note=items: bits 0-4 item id, bits 5-7 count 1-4, $FF empty; list kept packed
 # --- saved palettes while the ring menu dims the screen
 7E:8000 $100 savedBgPalette       note=bgPaletteShadow before RingMenu_DimPalette halved it
-7E:8100 $80 savedIconPalettes     note=icon palettes (spritePaletteShadow+$100 or +$180) for the colour animation
+7E:8100 $80 savedIconPalettes     note=icon palettes (copied from spritePaletteShadow+$00 or +$80) for the colour animation
 # --- ring menu state, bank 0 page $18
 7E:1800 2 ringPad                 note=joypadHeld of ringController this frame (high byte: B Y Sel Start Up Down Left Right)
 7E:1802 1 ringFlags               note=bit0 set when the A given to the entry was 0 (selects the second icon palette set), bit2 help line needs redraw, bit4 digit printed (no more zero suppression), bits5-7 controller bit

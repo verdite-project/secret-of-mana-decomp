@@ -47,3 +47,13 @@ C1:37C8 FxSpellEffect::slots+FxEffectSlot::target
 # ctx-b: the index register holds a computed address (a list or array element, a byte counter,
 # a copy/fill/LZ pointer, a register shadow, a hardware register): the operand is a plain
 # offset, not a RAM variable
+# hdr-d: empty register-write lists: tail pointer = the list head itself
+C1:4446 .loword(fxRegFrameList)
+C1:444F .loword(fxRegPersistentList)
+C1:455A .loword(fxRegPersistentList)
+C1:4598 .loword(fxRegFrameList)
+C1:45F5 .loword(fxRegPersistentList)
+C1:463C .loword(fxRegFrameList)
+C1:464D .loword(fxRegFrameList)
+C1:4691 .loword(fxRegFrameList)
+C1:46A2 .loword(fxRegFrameList)

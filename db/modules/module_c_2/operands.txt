@@ -133,3 +133,13 @@ D0:DD7E $04
 D0:DD84 $14
 D0:DD89 $06
 D0:DD8B $16
+# hdr-d: RAM block addresses as immediates; swap owners read under their own names
+D0:C86E .loword(ringEntrySprites)
+D0:C871 .loword(ringEntryWords)
+D0:C8AA .loword(ringEntryWords)
+D0:C8E4 .loword(spritePaletteShadow+$80)
+D0:C904 .loword(ringEntryWords)
+D0:D3CF .loword(ringHelpText)
+D0:DCF7 esPickedOwner
+D0:DD00 esCursorOwner
+D0:CBD8 spColour
