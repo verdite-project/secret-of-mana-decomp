@@ -87,7 +87,7 @@ Cluster E routines open with a frame prologue
 
 - LZ format of `C1:4C30`: header `[type 0-5][00][size, big-endian]`, then literal runs and
   back-references. `tools/survey/somlz.py` decodes it. Strict scan confirms 22 blobs
-  (61,234 -> 86,011 bytes) in `$C7` (3), `$D8` (1), `$DA` (6), `$DB` (10), `$DC` (2); lower bound.
+  (61,234 -> 86,011 bytes) in `$C7` (3), `$D8` (1), `$DA` (6), `$DB` (10), `$DC` (2). Following the callers confirms this is the complete set (see `docs/formats/lz.md`).
 - About 230 KB of other dense data (`$CB`, `$CC`, `$CD`, `$CF`, `$CE`, `$D2`, `$DA`...) in
   formats not yet determined (maps, graphics).
 

@@ -1,0 +1,32 @@
+# Data segment of the boot/title program: LZ blob C7:B480 -> 7E:5000-7E:6BE5 (7,142 bytes).
+# Hand-written list of the objects the code is known to use. It is NOT a complete map: the
+# blob is rebuilt from its binary (assets/lz/boot_data.bin). Listed so that a relocatable
+# build knows where the pointers into the program are.
+#
+# task descriptors, 10 bytes: +0 ptr24 main routine, +3 priority (lower runs first),
+# +4 ptr16 exit routine in the same bank (0 = none), +6 word $0100 (not read by the code),
+# +8 word size of a private block allocated for the task (0 = none)
+# addr  main   exit   prio  referenced by
+desc 5EA0 8D1A 8DA0 78   # 7E:D313
+desc 5EAA 8DCD 8E94 78   # 7E:D2EE
+desc 5EC3 934F 9364 80   # Boot_MainAlternate
+desc 5F12 968D 9675 90   # 7E:D241
+desc 5F1C 98AF 990D 80   # 7E:D064 (spawned 10 times per round)
+desc 600A A8BE 0000 FF   # idle task, Task_RunScheduler / Task_Yield
+desc 6014 B312 B333 80   # 7E:963E
+desc 601E B949 B96B 70   # 7E:9584
+desc 60BE CA41 CA56 80   # 7E:9593
+desc 6488 CD50 D3EA 70   # Boot_Main (Title_TaskMain)
+desc 6492 D0CC 0000 74   # 7E:D16E
+desc 649C D54C D5B5 72   # Title_RunSequence (Title_SoundTaskMain)
+#
+# other objects with a known reader (start, end exclusive, what)
+obj 5EB4 5EB9 bytes   # DMA control byte (DMAP) per request type 1..5         (Dma_AllocRequest)
+obj 5EB9 5EBE bytes   # third byte per request type                              (Dma_AllocRequest)
+obj 5EBE 5EC3 bytes   # B-bus register per request type: $18 $22 $80 $04 $2C    (Dma_AllocRequest)
+obj 6028 603A bytes   # 9 (x,y) byte pairs                                        (7E:B9C8)
+obj 603A 603E bytes   # 4 bytes                                                   (7E:BA58)
+obj 603E 6072 bytes   # per PPU register $2100+n: 0 one byte, 1 two registers, other = shadow offset of the second write (Ppu_BeginWrite, Ppu_FlushQueue)
+obj 6072 60BE bytes   # 38 (register, value) pairs: PPU defaults                  (Ppu_LoadDefaults)
+obj 64A6 6846 bytes   # text page, 29 rows of 32 tile numbers                     (Title_DrawTextPage, X=0)
+obj 6846 6BE6 bytes   # text page, 29 rows of 32 tile numbers                     (Title_DrawTextPage, X=$3A0)

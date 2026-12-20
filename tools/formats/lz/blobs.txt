@@ -1,0 +1,30 @@
+# LZ blobs of the routine at $C1:4C30 (format: docs/formats/lz.md). Read by cli.py.
+# Every blob here was found by following the code (callers of C1:0014 / C1:4C30 and the
+# pointer table D0:BC52), and every one is rebuilt bit-exactly by somlz.compress().
+#
+# rom      name          parser  dest      loaded by / what it is
+C7:7C00    boot_program  greedy  7E:8000   C1:4D0F (reset, C1:0010/0018); boot/title program, code
+C7:B480    boot_data     greedy  7E:5000   7E:AD9A; initialised data segment of the boot program
+C7:C1C0    lz_C7C1C0     lazy    7E:4C00   7E:AE0E, and CC:0928 (to 7E:9400; dead copy of that code at C9:FDA8); 64 2bpp tiles
+DC:E800    lz_DCE800     greedy  7E:4000   7E:ADFD; 192 2bpp tiles (letters), sent to VRAM together with 7E:4C00 by 7E:CDBF
+DC:F240    lz_DCF240     greedy  7E:2000   7E:ADEC; 512 2bpp tiles, sent to VRAM by 7E:BA7F
+# D0:BC52 table entries (8 bytes: source bank word, source address, VRAM address, size).
+# Script opcodes $1D (C2:2614) and $1E (C2:2660) decompress to 7F:6000, then the second-stage
+# unpacker C2:255E / C2:25D7 writes the result to VRAM. "entry" = table index.
+DA:E598    lz_DAE598     lazy    7F:6000   C2:2614, entry 0
+DA:C294    lz_DAC294     lazy    7F:6000   C2:2614, entry 1
+DA:CEF6    lz_DACEF6     lazy    7F:6000   C2:2614, entry 2
+DA:B63A    lz_DAB63A     lazy    7F:6000   C2:2614, entry 3
+DA:BC9C    lz_DABC9C     lazy    7F:6000   C2:2614, entry 4
+DB:D1FA    lz_DBD1FA     lazy    7F:6000   table entry 5; no script uses it
+DB:9B69    lz_DB9B69     lazy    7F:6000   C2:2614, entry 6
+DB:8E86    lz_DB8E86     lazy    7F:6000   C2:2614, entry 7
+DB:A467    lz_DBA467     lazy    7F:6000   C2:2614, entry 9
+DB:A683    lz_DBA683     lazy    7F:6000   C2:2614, entry 10
+DA:DA27    lz_DADA27     lazy    7F:6000   C2:2614, entry 18 (entry 11 is the same blob, unused)
+DB:BC2C    lz_DBBC2C     lazy    7F:6000   C2:2614, entry 20
+DB:C64A    lz_DBC64A     lazy    7F:6000   C2:2614, entries 23 and 38
+DB:0000    lz_DB0000     lazy    7F:6000   C2:2660, entry 26
+DB:ADA1    lz_DBADA1     lazy    7F:6000   C2:2614, entry 28
+DB:B31C    lz_DBB31C     lazy    7F:6000   C2:2614, entry 29
+D8:77E0    lz_D877E0     lazy    7F:6000   C2:2614, entry 36 (entry 44 is the same blob)

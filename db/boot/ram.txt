@@ -1,0 +1,49 @@
+# RAM variables of the boot/title program, syntax of db/modules/*/ram.txt:
+#   <addr> <size> <name>
+# Hand-written; evidence in docs/boot-program.md. The program's zero-initialised data is
+# 7F:0000-7F:032D (Boot_Init clears $032E bytes and reserves them in the heap); everything
+# else it uses is heap memory reached through the pointers below. Variables not listed
+# keep their automatic name. Sizes: 2 = 16-bit pointer or counter unless noted.
+7F:0064 2   dmaRequestPool        note=32 requests of 16 bytes
+7F:0066 2   dmaQueue              note=pointers to submitted requests, in order
+7F:006C 2   dmaQueuedCount
+7F:006E 2   dmaActiveCount        note=requests latched for the current frame
+7F:0070 1   hdmaEnableShadow      note=written to HDMAEN at the end of Dma_RunQueue
+7F:008C 1   irqUseCount           note=Irq_Install increments, Irq_Release decrements
+7F:0090 1   nmitimenShadow
+7F:0092 2   joyPads               note=5 records of 16 bytes
+7F:0098 2   schedCallerStack      note=stack pointer of the caller of Task_RunScheduler
+7F:009A 2   taskLiveCount
+7F:009C 2   taskPool              note=20 task control blocks of 16 bytes
+7F:009E 2   taskCurrent
+7F:00A0 2   taskReadyHead         note=ready queue, highest priority first
+7F:00A2 2   taskYieldedHead
+7F:00A4 2   taskDeadHead
+7F:00A6 2   taskFreeHead
+7F:00AA 20  taskSlotInUse
+7F:00BE 1   taskIdleId
+7F:00C0 1   heapPeakBlocks
+7F:00C2 2   heapFirstFree
+7F:00C4 256 heapBlockRun          note=per 128-byte block: blocks left in its allocation, 0 = free
+7F:01C4 256 heapBlockOwner        note=task id that allocated the block
+7F:02C4 2   msgPool               note=256 messages of 8 bytes
+7F:02C6 2   msgFreeHead
+7F:02C8 2   sprObjects            note=128 records of 16 bytes
+7F:02CA 2   sprGroups             note=32 records of 16 bytes
+7F:02CC 2   sprOamBuffer          note=$220 bytes, sent to OAM every frame
+7F:02D2 2   palBuffers            note=16 palettes of 16 colours
+7F:02D6 2   ppuWritePool          note=64 nodes of 4 bytes
+7F:02D8 2   ppuWriteFreeHead
+7F:02DA 2   ppuFlushList
+7F:02DC 2   ppuFlushTail
+7F:02DE 2   ppuQueuedList
+7F:02E0 2   ppuQueuedTail
+7F:02E2 2   ppuShadow             note=96 bytes, indexed by the low byte of the register address
+7F:02E4 1   rngIndex
+7F:02E5 15  rngState
+7F:0302 2   timerPool             note=32 timers of 4 bytes
+7F:0304 2   timerTickRemaining    note=timers not yet ticked when the scanline limit was reached
+7F:0306 2   titleTilemap
+7F:0310 1   titleTextAttribute
+7F:0315 1   titleSoundTaskId
+7F:0316 1   titleSoundReady
