@@ -65,7 +65,7 @@ def style_checks(database, prog, out):
     for st in database.structs.values():
         if not PASCAL_RE.match(st.name):
             warn(st, "struct name %s: want PascalCase" % st.name)
-        fields = sorted(st.fields)
+        fields = sorted(st.all_fields())
         seen = set()
         for (o, z, name) in fields:
             if not CAMEL_RE.match(name):
@@ -112,6 +112,31 @@ def ram_overlaps(prog, out):
                 prev = (s, e, sym)
 
 
+def context_checks(database, prog, g, out):
+    """Misuse of the context forms that the generator cannot reject itself: a view list (X=A|B,
+    X=Struct:view, X=ptr, X=offset) that changes no operand in its range, and a scope name that no
+    RAM symbol uses (usually a typo)."""
+    scopes = set()
+    for sc in prog.ram_by_scope:
+        if sc is not None:
+            scopes.add(sc)
+    for c in database.contexts:
+        if c.auto:
+            continue
+        for key in ("X", "Y", "D"):
+            raw = c.regs.get(key, "")
+            if ("|" in raw or ":" in raw or raw in ("ptr", "offset")) and id(c) not in g.ctx_used:
+                out.append(Problem("warning", c.file, c.line, "context %s=%s changes no operand in %s-%s "
+                                   "(narrower ranges may override it)" % (key, raw, fa(c.start), fa(c.end))))
+                break
+        raw = c.regs.get("scope")
+        if raw and raw not in ("?", "none", "unknown"):
+            for name in raw.lstrip("+").split(","):
+                if name and name not in scopes:
+                    out.append(Problem("warning", c.file, c.line, "context scope=%s: no RAM symbol has scope=%s" % (
+                        raw, name)))
+
+
 def code_overlaps(database, out):
     prev = None
     for c in database.code:
@@ -139,6 +164,7 @@ def main():
         style_checks(database, prog, style)
         misfiled(database, style)
         ram_overlaps(prog, style)
+        context_checks(database, prog, g, style)
     code_overlaps(database, extra)
     problems = database.problems + prog.problems + extra + style
     if args.module:

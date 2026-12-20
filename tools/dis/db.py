@@ -67,7 +67,16 @@ class RamSym:
 
 
 class Struct:
-    __slots__ = ("name", "size", "fields", "module", "file", "line")     # fields: [(offset, size, name)]
+    # fields: [(offset, size, name)] always visible; views: {view: [(offset, size, name)]} fields that are
+    # used only where a context selects the view (X=Struct:view), for unions (docs/database.md, "Structs")
+    __slots__ = ("name", "size", "fields", "views", "module", "file", "line")
+
+    def all_fields(self):
+        """Every field, plain and of every view: [(offset, size, name)]."""
+        out = list(self.fields)
+        for v in sorted(self.views):
+            out += self.views[v]
+        return out
 
 
 class Const:
@@ -569,6 +578,9 @@ class DB:
             if name is not None and not IDENT_RE.match(name):
                 self.problem("error", path, n, "label name %r is not an identifier" % name)
                 continue
+            if name is not None and name.lower() in CA65_RESERVED and t[1] != "local":
+                self.problem("error", path, n, "label name %r is a name ca65 reserves (a, x, y, s)" % name)
+                continue
             if a in self.labels:
                 o = self.labels[a]
                 self.problem("error", path, n, "address %s already labelled at %s:%d" % (
@@ -688,12 +700,12 @@ class DB:
                 if cur is not None:
                     self.problem("error", path, n, "struct %s not closed with 'end'" % cur.name)
                 pos, kv = _kv(t[1:])
-                if len(pos) != 1 or not IDENT_RE.match(pos[0]):
-                    self.problem("error", path, n, "want: struct <Name> [size=N]")
+                if len(pos) != 1 or not IDENT_RE.match(pos[0]) or pos[0].lower() in CA65_RESERVED:
+                    self.problem("error", path, n, "want: struct <Name> [size=N] (not a, x, y or s)")
                     cur = None
                     continue
                 cur = Struct()
-                cur.name, cur.fields = pos[0], []
+                cur.name, cur.fields, cur.views = pos[0], [], {}
                 cur.module, cur.file, cur.line = mod, path, n
                 try:
                     cur.size = parse_num(kv["size"]) if "size" in kv else None
@@ -708,7 +720,7 @@ class DB:
                     self.problem("error", path, n, "struct %s defined twice" % cur.name)
                 else:
                     if cur.size is None:
-                        cur.size = max([o + z for (o, z, _) in cur.fields] or [0])
+                        cur.size = max([o + z for (o, z, _) in cur.all_fields()] or [0])
                     self.structs[cur.name] = cur
                 cur = None
             elif cur is not None:
@@ -724,7 +736,15 @@ class DB:
                     self.problem("error", path, n, "field name %r is not usable (not an identifier, or a name "
                                  "ca65 reserves: a, x, y, s); line skipped" % t[2])
                     continue
-                cur.fields.append((off, size, t[2]))
+                _p, fkv = _kv(t[3:])
+                view = fkv.get("view")
+                if view is not None:
+                    if not IDENT_RE.match(view):
+                        self.problem("error", path, n, "view name %r is not an identifier; line skipped" % view)
+                        continue
+                    cur.views.setdefault(view, []).append((off, size, t[2]))
+                else:
+                    cur.fields.append((off, size, t[2]))
             else:
                 self.problem("error", path, n, "field line outside struct")
         if cur is not None:
@@ -736,8 +756,8 @@ class DB:
             if len(t) < 2:
                 self.problem("error", path, n, "want: <NAME> <value> [group]")
                 continue
-            if not IDENT_RE.match(t[0]):
-                self.problem("error", path, n, "constant name %r is not an identifier" % t[0])
+            if not IDENT_RE.match(t[0]) or t[0].lower() in CA65_RESERVED:
+                self.problem("error", path, n, "constant name %r is not an identifier or is reserved by ca65" % t[0])
                 continue
             try:
                 v = parse_num(t[1])
