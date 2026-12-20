@@ -28,8 +28,14 @@ Command line:
                                                             file in build/emu/coverage/ that was
                                                             recorded from baserom.sfc, into
                                                             merged.cov.tsv; runs of other ROMs
-                                                            are listed and left out)
-    python tools/emu/coverage.py report [FILE]              compare with the static trace
+                                                            are listed and left out; runs whose
+                                                            `set` header is `forced` go to
+                                                            merged_forced.cov.tsv instead)
+    python tools/emu/coverage.py report [--handoff F]       compare with the database code map
+                                                            (dbreport.py; --survey: the old
+                                                            comparison with tools/survey/trace.pkl)
+    python tools/emu/coverage.py sync                       add per-run files that the merged sets
+                                                            do not list yet (after a crash)
     python tools/emu/coverage.py show ADDR [FILE]           print what was seen at one address
 
 File format (`*.cov.tsv`, tab separated, one line per executed address, `-` = empty):
@@ -68,6 +74,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 COV_DIR = os.path.join(ROOT, "build", "emu", "coverage")
 MERGED = os.path.join(COV_DIR, "merged.cov.tsv")
+MERGED_FORCED = os.path.join(COV_DIR, "merged_forced.cov.tsv")   # runs from poked (forced) states only
 ROM_SIZE = 0x200000
 
 CAP_D = CAP_DB = CAP_EA = 16
@@ -480,13 +487,15 @@ def header(path):
     return out
 
 
-def base_rom_files(base_rom=None, out=MERGED):
-    """(.cov.tsv files in build/emu/coverage/ recorded from the base ROM, the others).
+def base_rom_files(base_rom=None, out=MERGED, want_set="legit"):
+    """(.cov.tsv files in build/emu/coverage/ recorded from the base ROM in set `want_set`, the others).
 
     Other tools run rebuilt ROMs through run.py --trace too, and addresses in a ROM whose
     code has moved mean something else, so a merge must not mix them. A file belongs to the
     base ROM when its `rom_sha1` header equals the SHA-1 of baserom.sfc (files written
-    before that header existed: when its `rom` header is `baserom.sfc`)."""
+    before that header existed: when its `rom` header is `baserom.sfc`). A file's set is its
+    `set` header (`legit` when absent): runs from states poked beyond the game's own
+    mechanisms are `forced` and are merged only into merged_forced.cov.tsv."""
     base_rom = base_rom or os.path.join(ROOT, "baserom.sfc")
     want = rom_sha1(base_rom) if os.path.exists(base_rom) else None
     keep, skip = [], []
@@ -496,6 +505,8 @@ def base_rom_files(base_rom=None, out=MERGED):
         h = header(p)
         if "merged" in h:
             skip.append(p)
+        elif h.get("set", "legit") != want_set:
+            skip.append(p)
         elif "rom_sha1" in h:
             (keep if h["rom_sha1"] == want else skip).append(p)
         else:
@@ -503,22 +514,74 @@ def base_rom_files(base_rom=None, out=MERGED):
     return keep, skip
 
 
-def merge_files(paths, out):
+def _stem(path):
+    return os.path.splitext(os.path.splitext(path)[0])[0]
+
+
+def _replace(src, dst, tries=60):
+    """os.replace, retried: a reader that has the file open makes the rename fail on Windows."""
+    import time
+    for i in range(tries):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            time.sleep(0.5)
+    os.replace(src, dst)
+
+
+def _write_set(acc, cdl, out, sources):
+    """Write OUT (.cov.tsv), its .romread.tsv and .cdl under temporary names, then rename all
+    three into place, so readers always see complete files."""
+    tmpdir = os.path.join(COV_DIR, "tmp")
+    os.makedirs(tmpdir, exist_ok=True)
+    tbase = os.path.join(tmpdir, os.path.basename(_stem(out)) + ".new")
+    acc.write_tsv(tbase + ".cov.tsv", header=["merged from: " + ", ".join(sources)])
+    # (the header key of that line is `merged`, which is how base_rom_files() recognises a merge)
+    acc.write_romread(tbase + ".romread.tsv")
+    if cdl is not None:
+        cdl.tofile(tbase + ".cdl")
+    ob = _stem(out)
+    _replace(tbase + ".romread.tsv", ob + ".romread.tsv")
+    if cdl is not None:
+        _replace(tbase + ".cdl", ob + ".cdl")
+    _replace(tbase + ".cov.tsv", out)
+
+
+def merge_into(out, paths):
+    """Add the given .cov.tsv files (and their .romread.tsv / .cdl) to the merged set OUT
+    in place. Returns the number of distinct executed addresses afterwards."""
     acc = Acc()
+    sources = []
+    cdl = None
+    if os.path.exists(out):
+        acc.add(Acc.from_tsv(out))
+        h = header(out)
+        if h.get("merged"):
+            sources = [t.strip() for t in h["merged"].partition(":")[2].split(",") if t.strip()]
+        if os.path.exists(_stem(out) + ".cdl"):
+            cdl = np.fromfile(_stem(out) + ".cdl", dtype=np.uint8)
     for p in paths:
         acc.add(Acc.from_tsv(p))
-    acc.write_tsv(out, header=["merged from: " + ", ".join(os.path.basename(p) for p in paths)])
-    # (the header key of that line is `merged`, which is how base_rom_files() recognises a merge)
-    acc.write_romread(os.path.splitext(os.path.splitext(out)[0])[0] + ".romread.tsv")
-    # CDL: OR of the per-run files
-    cdl = None
-    for p in paths:
-        c = os.path.splitext(os.path.splitext(p)[0])[0] + ".cdl"
+        sources.append(os.path.basename(p))
+        c = _stem(p) + ".cdl"
         if os.path.exists(c):
             b = np.fromfile(c, dtype=np.uint8)
             cdl = b if cdl is None else (cdl | b)
-    if cdl is not None:
-        cdl.tofile(os.path.splitext(os.path.splitext(out)[0])[0] + ".cdl")
+    _write_set(acc, cdl, out, sources)
+    return int(np.unique(acc.exec_k >> U(3)).size)
+
+
+def merge_files(paths, out):
+    acc = Acc()
+    cdl = None
+    for p in paths:
+        acc.add(Acc.from_tsv(p))
+        c = _stem(p) + ".cdl"
+        if os.path.exists(c):
+            b = np.fromfile(c, dtype=np.uint8)
+            cdl = b if cdl is None else (cdl | b)
+    _write_set(acc, cdl, out, [os.path.basename(p) for p in paths])
     return acc
 
 
@@ -535,13 +598,37 @@ def main(argv):
             out = args[i + 1]
             del args[i:i + 2]
         paths = args
-        if not paths:
-            paths, skipped = base_rom_files(out=out)
-            for p in skipped:
-                print("  left out (not recorded from baserom.sfc, or itself a merge): " + os.path.basename(p))
-        acc = merge_files(paths, out)
-        print("merged %d files -> %s (%d addresses, %d trace rows)" % (
-            len(paths), out, np.unique(acc.exec_k >> U(3)).size, acc.rows))
+        if paths:
+            todo = [(paths, out)]
+        else:
+            # both sets: legit runs -> merged.cov.tsv, forced runs -> merged_forced.cov.tsv
+            todo = []
+            for want_set, o in (("legit", out), ("forced", MERGED_FORCED)):
+                ps, skipped = base_rom_files(out=o, want_set=want_set)
+                for p in skipped:
+                    h = header(p)
+                    if "merged" not in h and h.get("set", "legit") == want_set:
+                        print("  left out (not recorded from baserom.sfc): " + os.path.basename(p))
+                if ps:
+                    todo.append((ps, o))
+        for ps, o in todo:
+            acc = merge_files(ps, o)
+            print("merged %d files -> %s (%d addresses, %d trace rows)" % (
+                len(ps), o, np.unique(acc.exec_k >> U(3)).size, acc.rows))
+    elif cmd == "sync":
+        # merge every per-run file that the merged set of its kind does not list yet
+        for want_set, o in (("legit", MERGED), ("forced", MERGED_FORCED)):
+            have = set()
+            if os.path.exists(o):
+                h = header(o)
+                have = {t.strip() for t in h.get("merged", "").partition(":")[2].split(",") if t.strip()}
+            ps, _ = base_rom_files(out=o, want_set=want_set)
+            missing = [p for p in ps if os.path.basename(p) not in have]
+            if missing:
+                n = merge_into(o, missing)
+                print("%s: added %d files -> %d addresses" % (os.path.basename(o), len(missing), n))
+            else:
+                print("%s: up to date" % os.path.basename(o))
     elif cmd == "show":
         cov = load(*argv[3:])
         a = int(argv[2], 16)
@@ -553,8 +640,12 @@ def main(argv):
             if s.rjmp:
                 print("  rjmp:", ",".join("%06X" % t for t in s.rjmp))
     elif cmd == "report":
-        import covreport
-        covreport.main(argv[2:])
+        if "--survey" in argv:                 # the old comparison with tools/survey/trace.pkl
+            import covreport
+            covreport.main([a for a in argv[2:] if a != "--survey"])
+        else:
+            import dbreport
+            dbreport.main(argv[2:])
     else:
         print("unknown command", cmd)
         return 2

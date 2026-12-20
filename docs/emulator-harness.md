@@ -38,7 +38,11 @@ python tools/emu/compare.py --a baserom.sfc --b build/x/som.sfc --inputs tools/e
 # what did the CPU do at an address?
 python tools/emu/coverage.py merge        # all runs of baserom.sfc -> merged.cov.tsv
 python tools/emu/coverage.py show C1BEFA
-python tools/emu/coverage.py report       # against the static trace -> report.txt, findings.tsv
+python tools/emu/coverage.py report       # against the database code map -> dbreport.txt, dbfindings.tsv
+
+# reach the rest of the game: one job per door record, traced on 3 emulators, merged as it goes
+python tools/emu/mkjobs.py doors doors1 --state build/emu/runs/sword/states/bushes_cut.mss --frames 1200
+python tools/emu/batch.py run doors1 --workers 3
 ```
 
 From Python:
@@ -233,6 +237,94 @@ at the end). A segment is replayed with
 The map number used for the cell key is listed in `tools/emu/room_addrs.txt`
 (`$7E:00DC-00DD`, see below).
 
+## Reaching the whole game: jobs, states and batches
+
+Exploration from the start reaches two maps. Everything else is reached directly, by making
+the game run its own map changes and event scripts from a savestate in the field:
+
+| Tool | What it does |
+|---|---|
+| `jobs.py` | one bounded job: load a state (or power on with a battery file), optional WRAM pokes, make the event VM run an action, play seeded input |
+| `batch.py` | runs a list of jobs on up to 3 traced emulators, writes coverage chunks and merges them into the merged files as it goes, survives crashed workers, resumable |
+| `mkjobs.py` | writes a batch's job list: one job per door record, per event, per spot trigger, or plain play |
+| `mkstate.py` | builds a savestate by running events, raw VM scripts, warps and pokes in order (party members, weapons, items, spells), and dumps the battery RAM |
+| `reach.py` | what the batches reached (maps, doors, events, failures), as markdown for the hand-off |
+| `dbreport.py` | compares the coverage with the database code map (`coverage.py report`) |
+
+### How an action is started: the event VM
+
+`jobs.py` writes a short event VM script to WRAM `$7E:0140` (below the field engine's stack,
+which stays in `$01B6-$01FF`) and, on the first frame where the field is idle, points the
+VM at it: `$D1-$D3` = `$7E:0140`, triggering actor `$D4` = 0 (the hero), state `$D0` = 1.
+"Field idle" = `nmiVector` (`$0100`) holds the field trampoline `jml $00:C0A8`, `$D0` = 0,
+`$FF` = 0 (no map change pending), `$E8` bit 2 clear, `$52` = 0. The next `Event_Update`
+then runs the script with the game's own handlers:
+
+| Action | VM bytes | What the game does |
+|---|---|---|
+| `{"warp": n}` (door record n, `C8:3000`) | `18+(n>>8)` `n`, `00` | `Event_OpWarp` -> `Event_Trigger` `$800+n`: door record to `mapId` / `doorTargetX/Y` / `doorMode`, `Camera_SaveStateAndBackup`, `mapChangeState = $40`; the field loop runs the door transition and `Map_Load` (header, layers, entity spawn, the map's entry trigger) |
+| `{"event": n}` (`$000-$7FF`) | `10+(n>>8)` `n` | `Event_OpJump` -> `Event_Trigger` n: the script table lookup (`C9:0000` / `CA:0000`); the VM continues in the ROM script |
+| `{"trigger": t}` | `$800+`: as warp; `$C00+`: `1C t`; `$D00+`: `1D t&$3F`, `00` | spot triggers: `$C00+` sets `mapChangeFlags = 4` (the Mode 7 scene at `C6:4000`), `$D00+` calls `Map_RequestLoad` (`mapChangeState = $81`: Flammie and the world map) |
+| `{"script": "hex"}` | the bytes | anything else, e.g. `1E80` = `give_item $80`, `2B01` = `party_add 1` |
+
+After the action the job plays `frames` frames of seeded input (`explore.py` profiles:
+`blind`, `explore`, `magic`, `cast`, `none`), optionally after `input_after` frames, and
+optionally on a second pad (`pad2`, needs `batch.py --port2`). A job can instead power on
+with a battery file (`sram`) and play an input script first (`inputs`), which is how the
+load screen is reached. The result line (`results.jsonl`) lists the maps in which the field
+was idle (`idle_maps`), the end map and the VM state at the end.
+
+Proof that a warp really loads and plays the map: door `$012` from `bushes_cut` (map `$080`)
+sets `mapId = $017` on the frame the script runs, the hero walks out of the old map for 200
+frames (door transition 1), the new map loads and the field is idle in map `$017` from about
+frame 260; a screenshot at frame 300 shows the new map with the party HUD, and blind input
+moves the hero there (`build/emu/cover/probe_012/`).
+
+### Coverage sets: legit and forced
+
+`merged.cov.tsv` (the set other tools import) holds only runs from **legitimate states**:
+states the game produced itself, plus actions started through the event VM as above. Door
+warps, events, spot triggers and `give_item` / `party_add` scripts run out of story order,
+but every instruction executed is the game's own code entered through its own mechanism.
+Runs from states with **pokes** (WRAM writes that set game state directly: hit points,
+weapon and magic levels, known spells, gold) are kept apart in `merged_forced.cov.tsv`: they
+can take paths the real game never takes. A coverage file says which set it belongs to in
+its `# set legit|forced` header; `coverage.py merge` rebuilds both merged files from the
+per-run files, `coverage.py sync` adds per-run files a merged file does not list yet.
+`mkstate.py` marks a state built with pokes as forced in its `.json` sidecar and `mkjobs.py`
+gives every job on such a state the `forced` set.
+
+### States used
+
+| State | Built by | Set | Contents |
+|---|---|---|---|
+| `build/emu/runs/sword/states/bushes_cut.mss` | `sword.inp` | legit | the hero alone with the sword, map `$080` |
+| `build/emu/states/party3.mss` | `mkstate.py --from bushes_cut event:040 event:041` | legit | events `$040` / `$041`: the girl and the sprite named (naming screens) and added (`party_add`) |
+| `build/emu/states/party3w.mss` | `party3` + `script:1E80 1F08 1E89 1F08 ... 2F44` + `script:1E40 ... 1E4C` | legit | `give_item $80+9t` for the eight weapon types (each followed by `op_1F $08`, as the scripts do), `restore $44`, `give_item $40-$4C` |
+| `build/emu/states/partyF.mss` | `party3w` + pokes | forced | hp / hpMax 999 (`+$182`), weapon levels 8 (`+$1C0`), magic levels 8 (`+$1C4`), MP 99 (`+$186`), every spell known (`7E:E3C8+n` bits 3-5, `7E:E5C8+n` bits 0-2), gold 999,999 |
+
+The exact step lists are in each state's `.json` sidecar.
+
+### batch.py
+
+```
+python tools/emu/mkjobs.py doors doors1 --state build/emu/runs/sword/states/bushes_cut.mss --frames 1200
+python tools/emu/batch.py run doors1 --workers 3 --flush-every 15
+python tools/emu/batch.py status doors1
+```
+
+Each worker process owns one emulator and one trace reducer. Every `--flush-every` jobs it
+ends the reducer and writes the trace of those jobs as one chunk
+(`build/emu/coverage/NAME_kGGG_cNNN.cov.tsv`, `.romread.tsv`, `.cdl`; `GGG` = worker
+generation, a restarted worker gets a new one), and the driver merges the chunk at once into
+`merged.cov.tsv` or `merged_forced.cov.tsv` by its set. The merged files are written under
+new names in `build/emu/coverage/tmp/` and renamed into place (retrying while a reader has
+them open), so they are complete at every moment. A worker that dies, or whose job runs over
+`--job-timeout`, is ended (with its trace reducer) and replaced; its unflushed jobs go back in
+the queue, the job it was running counts an attempt, and a job that kills two workers goes
+to `failed.txt`. `done.txt` lists the jobs whose coverage has been merged: running the same
+command again resumes; `build/emu/batch/NAME/STOP` ends a batch cleanly.
+
 ## Coverage and register ground truth
 
 ### How it is recorded
@@ -302,17 +394,48 @@ inclusive ranges) that the instruction at `pc` read through a memory operand.
 entry, `$10` X 8-bit, `$20` M 8-bit).
 
 `python tools/emu/coverage.py merge` merges every file recorded from `baserom.sfc` into
-`merged.cov.tsv` / `.romread.tsv` / `.cdl`. Runs of other ROMs (other tools trace rebuilt
-ROMs with `run.py --trace` and those land in the same folder) are recognised by the ROM
-SHA-1 in the header, listed and left out. Per-flag-state counts are not kept in the text
-form: `count` is per address.
+`merged.cov.tsv` / `.romread.tsv` / `.cdl` (files with `# set forced`: into
+`merged_forced.*`, see [Coverage sets](#coverage-sets-legit-and-forced)). Runs of other ROMs
+(other tools trace rebuilt ROMs with `run.py --trace` and those land in the same folder) are
+recognised by the ROM SHA-1 in the header, listed and left out. `coverage.py sync` adds the
+per-run files a merged file does not list yet (its `# merged from:` header). All merged files
+are written under temporary names and renamed into place. Per-flag-state counts are not
+kept in the text form: `count` is per address.
 
-`python tools/emu/coverage.py report` compares with the static trace
-(`tools/survey/trace.pkl`, read only) and writes `report.txt` and `findings.tsv`
-(`kind  address  executed-as  detail`; kinds `notcode`, `misaligned`, `flags`,
-`ijmp_target`, `rjmp`, `ram`).
+`python tools/emu/coverage.py report [--handoff FILE --reach FRAGMENT]` (`dbreport.py`)
+compares both sets with the **current database code map** (`db/modules/*/code.txt` read
+through `tools/dis/db.py`: ranges, tiers, M/X; instruction starts are decoded from each
+range's entry state, following `REP`/`SEP`) and writes to `build/emu/coverage/`:
+`dbreport.txt` (per module: static bytes by tier, executed in the legit set and in legit +
+forced, executed bytes that are not code, and summaries), `dbfindings.tsv` (`kind  address
+set  detail`; kinds `confirm` = tier 2/3 range with executed bytes, `notcode`, `misaligned`,
+`flags`, `dataread` = database code read as data and never executed, `ijmp`, `rjmp`) and
+`entries.tsv` (M/X, D, DB at every executed routine entry: call targets, indirect-jump
+targets, database routine labels). With `--handoff` it also writes the findings document
+(`docs/handoff/coverage.md`); `--reach` inserts the batch summary that `reach.py` writes.
+The old comparison with the survey's `tools/survey/trace.pkl` is `report --survey`
+(`covreport.py`, `report.txt`, `findings.tsv`).
 
 ### Numbers
+
+**Current (after the `cover` batches, 2026-12-20).** `coverage.py report` against the
+database: legit set (`merged.cov.tsv`) 74,009 executed addresses, 37,096 million trace rows;
+forced set (`merged_forced.cov.tsv`) 47,229 addresses, 6,620 million rows. Of 190,890 database
+code bytes, **137,542 executed in the legit set (72.1%)**, 141,513 in legit+forced (74.1%).
+Tier 2: 6,177 of 13,570 bytes confirmed (6,219 with forced); tier 3: 2,394 of 6,620 (2,472).
+Per module and all findings: `docs/handoff/coverage.md`; what each batch reached:
+`build/emu/coverage/reach.md`.
+
+| Batch | Set | Jobs | Results | What |
+|---|---|---|---|---|
+| `doors1` | legit | 1,024 | 1,024 | warp to every door record from `bushes_cut`, 1,200 frames of `explore` play; 394 maps |
+| `events1` | legit | 1,428 | 1,416 | every non-trivial event id from `bushes_cut` (12 not run) |
+| `misc1` | legit | 8 | 8 | staff roll (event `$4FD`, 30,000 frames), second controller (x4, `--port2`), save screen, load of slot 0/1 through the real load screen |
+| `spells1`, `spells2` | forced | 384 | 116 | `partyF` (poked party, spells, MP) warped to maps, `cast` profile |
+| `t1`, `mtest` | legit, forced | 5 | 5 | tests |
+
+The tables below are the first runs (before `cover`), measured against the old survey
+pickle; kept for the record.
 
 Recorded from `baserom.sfc`, merged (`merged.cov.tsv`, 13 files):
 
@@ -541,9 +664,13 @@ trigger tile at (40, 54) on the right bank.
   first instructions show several flag states (the `flags` findings at `C0:8A4B` and
   `C0:C0A8`). That is real, not an error of the trace.
 - **Coverage is what play reached.** See the numbers above for how far that is. Not
-  exercised at all: loading a saved game (no battery file is ever supplied; `--sram`
-  exists but no script uses it), a second controller, most of the world beyond the first
-  maps, most bosses, magic, shops beyond what exploration walked into.
+  exercised (or barely): spell effect playback (`Fx_RunSpellEffect` `C1:3B3C` never ran;
+  module_e_3 15%, module_e_2 21%), the world map / flight / mode 7 scene (batch `spots1`,
+  304 jobs from `mkjobs.py spots`, prepared in `build/emu/batch/spots1` but not run),
+  shops and forge beyond random play, directed status effects, deaths/game over, most
+  boss fights to their end (warp runs play 1,200 frames with the starting character).
+  Door target maps never reached: `032`, `0D2`, `1AD`; 341 events still running at the
+  end of their frames (list in `reach.md`).
 - **`compare.py` always starts at power-on** (no `--load-state`), so a comparison costs the
   full script length; 25,592 frames take 162-169 seconds.
 - **The default `wram_safe` exclusion is one page** (`$7E:0100-01FF`). It was derived
