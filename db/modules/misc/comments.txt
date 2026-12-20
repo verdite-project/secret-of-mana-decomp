@@ -57,7 +57,7 @@ C9:FF80 head Dead duplicate of Credits_CopyBlock.
 C9:FFB7 head Dead duplicate of Credits_NextRow.
 C9:FFCE head Dead duplicate of Credits_ClearRow.
 # ---------------------------------------------------------------- DB:F900
-DB:F900 head Uploads 16x16 tile blocks to VRAM, called once by sub_C2019E (C2:01DB): for each of
+DB:F900 head Uploads 16x16 tile blocks to VRAM, called once by Setup_RunPhase2 (C2:01DB): for each of
 DB:F900 head   the $4D bytes of 7E:0F55 without bit 7, Vram_UploadTileBlock with the byte as source
 DB:F900 head   cell and its index as destination. DMA channels 6 and 7, DB = 0. JSL; returns 16-bit.
 DB:F936 head Uploads one 16x16 block: source = cell z:$68 of a sheet in bank 7F at $2000 (16 cells per

@@ -22,33 +22,33 @@ RingMenu_PolarToScreen:
     pla
     xba
     and #$00FF
-    bne @loc_D9FC1F
+    bne @quadrant1
     jsr RingMenu_SineTerm
     jsr RingMenu_AddToX
     jsr RingMenu_CosineTerm
-    bra @loc_D9FC44
-@loc_D9FC1F:
+    bra @negateY
+@quadrant1:
     dec a
-    bne @loc_D9FC2D
+    bne @quadrant2
     jsr RingMenu_CosineTerm
     jsr RingMenu_AddToX
     jsr RingMenu_SineTerm
-    bra @loc_D9FC48
-@loc_D9FC2D:
+    bra @addCentre
+@quadrant2:
     dec a
-    bne @loc_D9FC3B
+    bne @quadrant3
     jsr RingMenu_SineTerm
     jsr RingMenu_SubtractFromX
     jsr RingMenu_CosineTerm
-    bra @loc_D9FC48
-@loc_D9FC3B:
+    bra @addCentre
+@quadrant3:
     jsr RingMenu_CosineTerm
     jsr RingMenu_SubtractFromX
     jsr RingMenu_SineTerm
-@loc_D9FC44:
+@negateY:
     eor #$FFFF
     inc a
-@loc_D9FC48:
+@addCentre:
     clc
     adc a:polarY
     ldy a:polarX
@@ -77,7 +77,7 @@ RingMenu_CosineTerm:
     inc a
     and #$00FF
     tax
-    bra loc_D9FC74
+    bra RingMenu_SineTermAt
 @fullRadius:
     lda a:polarRadius
     and #$00FF
@@ -87,7 +87,7 @@ RingMenu_CosineTerm:
 RingMenu_SineTerm:
     tyx
 
-loc_D9FC74:
+RingMenu_SineTermAt:
     sep #$20
     .a8
     lda f:Math_SineQuarterBytes,x
@@ -113,14 +113,14 @@ Inventory_HasEntries:
     sep #$20
     .a8
     lda a:shopMode
-    beq @loc_D9FCA2
+    beq @fieldMenu
     cmp #$02
     bne @found
     ldy #$0000
-    bra @loc_D9FCA5
-@loc_D9FCA2:
+    bra @scan
+@fieldMenu:
     ldy #$000C
-@loc_D9FCA5:
+@scan:
     ldx #$0024
 @scanLoop:
     lda f:inventoryHead-$24,x
@@ -152,7 +152,7 @@ RingMenu_DisableEntries:
     .a8
     lda a:shopMode
     cmp #$03
-    bne @loc_D9FCF2
+    bne @fieldRings
     ldx #$0000
     txy
 @nextWeapon:
@@ -161,12 +161,12 @@ RingMenu_DisableEntries:
     beq @advanceWeapon
     lda f:eventFlags+176,x
     cmp #$08
-    bcs @loc_D9FCE6
+    bcs @disableWeapon
     cmp f:eventFlags+184,x
-    bcc @loc_D9FCE9
-@loc_D9FCE6:
+    bcc @nextEntry
+@disableWeapon:
     jsr RingMenu_DisableEntryY
-@loc_D9FCE9:
+@nextEntry:
     iny
     iny
 @advanceWeapon:
@@ -174,7 +174,7 @@ RingMenu_DisableEntries:
     cpx #$0008
     bcc @nextWeapon
     rts
-@loc_D9FCF2:
+@fieldRings:
     rep #$30
     .a16
     lda a:ringCharRecord
@@ -229,7 +229,7 @@ RingMenu_DisableSpellsByState:
     cmp #$40
     beq RingMenu_DisableByStatus
     bit #$E0
-    bne loc_D9FD69
+    bne RingMenu_DisableStatusBlocked
 
 ; Disables all entries when the character's status & the ring's mask; else per ring.
 RingMenu_DisableByStatus:
@@ -243,7 +243,7 @@ RingMenu_DisableByStatus:
     plx
     lda f:RingMenu_DisableRules+2,x
     and a:ringTemp
-    bne loc_D9FD69
+    bne RingMenu_DisableStatusBlocked
     sep #$20
     .a8
     lda a:ringIndex
@@ -251,7 +251,7 @@ RingMenu_DisableByStatus:
     beq RingMenu_DisableUnusableWeapons
     jmp RingMenu_DisableNothing
 
-loc_D9FD69:
+RingMenu_DisableStatusBlocked:
     sep #$20
     .a8
     lda a:ringIndex
@@ -284,28 +284,28 @@ RingMenu_DisableUnusableWeapons:
     sep #$20
     .a8
     lda f:manaMagicTimerA
-    beq @loc_D9FDB1
+    beq @checkOwner
     lda f:manaMagicTimerA
-    beq @loc_D9FDB1
+    beq @checkOwner
     lda a:ringCharacter
-    bne @loc_D9FDA2
+    bne @otherCharacter
     cpx #$0001
-    beq @loc_D9FDB1
-    bra @loc_D9FDD8
-@loc_D9FDA2:
+    beq @checkOwner
+    bra @disable
+@otherCharacter:
     cpx #$0001
-    bne @loc_D9FDB1
+    bne @checkOwner
     lda f:weaponGrades,x
     cmp #$FF
     beq @advanceWeapon
-    bra @loc_D9FDD8
-@loc_D9FDB1:
+    bra @disable
+@checkOwner:
     sep #$20
     lda f:weaponGrades,x
     cmp #$FF
     beq @advanceWeapon
     and #$C0
-    beq @loc_D9FDDB
+    beq @nextEntry
     phx
     rep #$20
     .a16
@@ -321,10 +321,10 @@ RingMenu_DisableUnusableWeapons:
     lda f:actors+Actor::actionKind,x
     plx
     cmp #$00
-    beq @loc_D9FDDB
-@loc_D9FDD8:
+    beq @nextEntry
+@disable:
     jsr RingMenu_DisableEntryY
-@loc_D9FDDB:
+@nextEntry:
     iny
     iny
 @advanceWeapon:
@@ -342,9 +342,9 @@ RingMenu_DisableSettingsByStatus:
 @nextSetting:
     lda f:RingMenu_SettingStatusMasks,x
     and a:ringTemp
-    beq @loc_D9FDF5
+    beq @next
     jsr RingMenu_DisableEntry
-@loc_D9FDF5:
+@next:
     inx
     inx
     cpx #$000E

@@ -54,13 +54,13 @@ Ppu_InitQueue:
     sta a:.loword(ppuWriteFreeHead)
     tax
     ldy #$003E
-@loc_7EBFB2:
+@linkLoop:
     clc
     adc #$0004
     sta a:PpuWriteNode::freeLink,x
     tax
     dey
-    bne @loc_7EBFB2
+    bne @linkLoop
     stz a:PpuWriteNode::freeLink,x
     stz a:.loword(ppuQueuedList)
     lda #$02DE
@@ -100,7 +100,7 @@ Ppu_LoadDefaults:
     sta z:$04
     lda #$26
     sta z:$01
-@loc_7EBFF9:
+@defaultLoop:
     lda [$02]
     jsr Ppu_BeginWrite
     ldy #$0001
@@ -113,7 +113,7 @@ Ppu_LoadDefaults:
     inx
     stx z:$02
     dec z:$01
-    bne @loc_7EBFF9
+    bne @defaultLoop
     plb
     pla
     pla
@@ -158,7 +158,7 @@ Ppu_BeginWrite:
     rep #$20
     .a16
     ldx a:.loword(ppuWriteFreeHead)
-    beq @loc_7EC073
+    beq @return
     php
     sei
     and #$00FF
@@ -171,11 +171,11 @@ Ppu_BeginWrite:
     tax
     lda f:$7E603E,x
     and #$00FF
-    beq @loc_7EC065
+    beq @readShadow
     cmp #$0001
-    beq @loc_7EC065
+    beq @readShadow
     tax
-@loc_7EC065:
+@readShadow:
     txa
     clc
     adc a:.loword(ppuShadow)
@@ -184,7 +184,7 @@ Ppu_BeginWrite:
     sta a:PpuWriteNode::value,y
     tyx
     plp
-@loc_7EC073:
+@return:
     plb
     plp
     pld
@@ -205,14 +205,14 @@ Ppu_CancelWrite:
     rep #$20
     .a16
     txa
-    beq @loc_7EC093
+    beq @return
     php
     sei
     lda a:.loword(ppuWriteFreeHead)
     sta a:PpuWriteNode::freeLink,x
     stx a:.loword(ppuWriteFreeHead)
     plp
-@loc_7EC093:
+@return:
     plb
     plp
     pld
@@ -233,7 +233,7 @@ Ppu_QueueWrite:
     rep #$20
     .a16
     txa
-    beq @loc_7EC0BE
+    beq @return
     php
     sei
     sec
@@ -247,7 +247,7 @@ Ppu_QueueWrite:
     .a16
     stx a:.loword(ppuQueuedTail)
     plp
-@loc_7EC0BE:
+@return:
     plb
     plp
     pld
@@ -269,27 +269,27 @@ Ppu_CountQueued:
     .a16
     ldx #$0000
     ldy #$02DA
-@loc_7EC0D5:
+@countFlushList:
     lda a:PpuWriteNode::next,y
     and #$00FF
-    beq @loc_7EC0E5
+    beq @queuedList
     clc
     adc a:.loword(ppuWritePool)
     tay
     inx
-    bra @loc_7EC0D5
-@loc_7EC0E5:
+    bra @countFlushList
+@queuedList:
     ldy #$02DE
-@loc_7EC0E8:
+@countQueuedList:
     lda a:PpuWriteNode::next,y
     and #$00FF
-    beq @loc_7EC0F8
+    beq @return
     clc
     adc a:.loword(ppuWritePool)
     tay
     inx
-    bra @loc_7EC0E8
-@loc_7EC0F8:
+    bra @countQueuedList
+@return:
     txa
     plb
     plp
@@ -320,10 +320,10 @@ Ppu_FlushQueue:
     lda #$0000
     sta z:$03
     ldy #$02DA
-@loc_7EC11E:
+@flushListLoop:
     lda a:PpuWriteNode::next,y
     and #$00FF
-    beq @loc_7EC14E
+    beq @queuedList
     clc
     adc a:.loword(ppuWritePool)
     tay
@@ -337,24 +337,24 @@ Ppu_FlushQueue:
     txy
     sta [$01],y
     lda f:$7E603E,x
-    beq @loc_7EC149
+    beq @nextFlush
     cmp #$01
-    bne @loc_7EC146
+    bne @writeSecondByte
     iny
-@loc_7EC146:
+@writeSecondByte:
     xba
     sta [$01],y
-@loc_7EC149:
+@nextFlush:
     ply
     rep #$20
     .a16
-    bra @loc_7EC11E
-@loc_7EC14E:
+    bra @flushListLoop
+@queuedList:
     ldy #$02DE
-@loc_7EC151:
+@queuedListLoop:
     lda a:PpuWriteNode::next,y
     and #$00FF
-    beq @loc_7EC181
+    beq @return
     clc
     adc a:.loword(ppuWritePool)
     tay
@@ -368,19 +368,19 @@ Ppu_FlushQueue:
     txy
     sta [$01],y
     lda f:$7E603E,x
-    beq @loc_7EC17C
+    beq @nextQueued
     cmp #$01
-    bne @loc_7EC179
+    bne @writeQueuedSecond
     iny
-@loc_7EC179:
+@writeQueuedSecond:
     xba
     sta [$01],y
-@loc_7EC17C:
+@nextQueued:
     ply
     rep #$20
     .a16
-    bra @loc_7EC151
-@loc_7EC181:
+    bra @queuedListLoop
+@return:
     plb
     sep #$20
     .a8
@@ -412,10 +412,10 @@ Ppu_CommitShadow:
     lda a:.loword(ppuShadow)
     sta z:$01
     ldy #$02DA
-@loc_7EC1A3:
+@flushListLoop:
     lda a:PpuWriteNode::next,y
     and #$00FF
-    beq @loc_7EC1E7
+    beq @queuedList
     clc
     adc a:.loword(ppuWritePool)
     tax
@@ -429,14 +429,14 @@ Ppu_CommitShadow:
     sta ($01),y
     tyx
     lda f:$7E603E,x
-    beq @loc_7EC1E2
+    beq @nextFlush
     cmp #$01
-    bne @loc_7EC1D0
+    bne @secondShadowByte
     iny
     xba
     sta ($01),y
-    bra @loc_7EC1E2
-@loc_7EC1D0:
+    bra @nextFlush
+@secondShadowByte:
     lda ($01),y
     rep #$20
     .a16
@@ -448,27 +448,27 @@ Ppu_CommitShadow:
     sta ($01),y
     sep #$20
     .a8
-@loc_7EC1E2:
+@nextFlush:
     ply
     rep #$20
     .a16
-    bra @loc_7EC1A3
-@loc_7EC1E7:
+    bra @flushListLoop
+@queuedList:
     ldy #$02DE
-@loc_7EC1EA:
+@queuedListLoop:
     lda a:PpuWriteNode::next,y
     and #$00FF
-    beq @loc_7EC23C
+    beq @freeLast
     clc
     adc a:.loword(ppuWritePool)
     tax
     pha
     cpy #$02DE
-    beq @loc_7EC206
+    beq @storeShadow
     lda a:.loword(ppuWriteFreeHead)
     sta a:PpuWriteNode::freeLink,y
     sty a:.loword(ppuWriteFreeHead)
-@loc_7EC206:
+@storeShadow:
     lda a:PpuWriteNode::register,x
     and #$00FF
     tay
@@ -478,14 +478,14 @@ Ppu_CommitShadow:
     sta ($01),y
     tyx
     lda f:$7E603E,x
-    beq @loc_7EC237
+    beq @nextQueued
     cmp #$01
-    bne @loc_7EC225
+    bne @queuedSecondShadow
     iny
     xba
     sta ($01),y
-    bra @loc_7EC237
-@loc_7EC225:
+    bra @nextQueued
+@queuedSecondShadow:
     lda ($01),y
     rep #$20
     .a16
@@ -497,18 +497,18 @@ Ppu_CommitShadow:
     sta ($01),y
     sep #$20
     .a8
-@loc_7EC237:
+@nextQueued:
     ply
     rep #$20
     .a16
-    bra @loc_7EC1EA
-@loc_7EC23C:
+    bra @queuedListLoop
+@freeLast:
     cpy #$02DE
-    beq @loc_7EC24A
+    beq @resetQueue
     lda a:.loword(ppuWriteFreeHead)
     sta a:PpuWriteNode::freeLink,y
     sty a:.loword(ppuWriteFreeHead)
-@loc_7EC24A:
+@resetQueue:
     stz a:.loword(ppuQueuedList)
     lda #$02DE
     sta a:.loword(ppuQueuedTail)
@@ -540,9 +540,9 @@ Rng_Step:
     sep #$20
     inc a
     cmp #$0F
-    bcc @loc_7EC276
+    bcc @storeIndex
     lda #$00
-@loc_7EC276:
+@storeIndex:
     sta a:.loword(rngIndex)
     tax
     lda a:.loword(rngState),y
@@ -578,12 +578,12 @@ Rng_Below:
     rep #$20
     .a16
     and #$00FF
-    bne @loc_7EC2A9
+    bne @storeRange
     lda #$0100
-@loc_7EC2A9:
+@storeRange:
     sta z:$01
     dec a
-    beq @loc_7EC2CD
+    beq @return
     tax
     jsr Util_HighestBit
     sec
@@ -592,17 +592,17 @@ Rng_Below:
     inc a
     tay
     lda #$01FF
-@loc_7EC2BE:
+@maskLoop:
     lsr a
     dey
-    bne @loc_7EC2BE
+    bne @maskLoop
     sta z:$03
-@loc_7EC2C4:
+@drawLoop:
     jsr Rng_Step
     and z:$03
     cmp z:$01
-    bcs @loc_7EC2C4
-@loc_7EC2CD:
+    bcs @drawLoop
+@return:
     plb
     sep #$20
     .a8
@@ -635,55 +635,55 @@ Rng_Seed:
     rep #$20
     .a16
     txa
-    bne @loc_7EC2F3
+    bne @storeSeed
     lda #$7524
-@loc_7EC2F3:
+@storeSeed:
     sta z:$03
-@loc_7EC2F5:
+@fillLoop:
     ldx #$02E5
     sep #$20
     .a8
     lda #$0F
     sta z:$01
-@loc_7EC2FE:
+@byteLoop:
     rep #$20
     .a16
     lda z:$03
     and #$4001
-    beq @loc_7EC316
+    beq @shiftZero
     eor #$4001
-    beq @loc_7EC316
+    beq @shiftZero
     lda z:$03
     ora #$8000
     lsr a
     sta z:$03
-    bra @loc_7EC31B
-@loc_7EC316:
+    bra @checkBit
+@shiftZero:
     lda z:$03
     lsr a
     sta z:$03
-@loc_7EC31B:
+@checkBit:
     bit #$0001
-    beq @loc_7EC2FE
+    beq @byteLoop
     lsr a
     sep #$20
     .a8
     sta a:$0000,x
     inx
     dec z:$01
-    bne @loc_7EC2FE
+    bne @byteLoop
     sep #$20
     ldx #$02E5
     lda #$0F
     sta z:$01
     lda #$00
-@loc_7EC336:
+@orLoop:
     ora a:$0000,x
     inx
     dec z:$01
-    bne @loc_7EC336
+    bne @orLoop
     cmp #$FF
-    bne @loc_7EC2F5
+    bne @fillLoop
     stz a:.loword(rngIndex)
     plb
     pla
@@ -704,12 +704,12 @@ Util_BitMask:
     tax
     lda #$0001
     cpx #$0000
-    beq @loc_7EC361
-@loc_7EC35D:
+    beq @return
+@shiftLoop:
     asl a
     dex
-    bne @loc_7EC35D
-@loc_7EC361:
+    bne @shiftLoop
+@return:
     tax
     plp
     pld
@@ -723,17 +723,17 @@ Util_HighestBit:
     .i16
     txa
     ldx #$0010
-@loc_7EC36D:
+@scanLoop:
     asl a
-    bcs @loc_7EC378
+    bcs @found
     dex
-    bne @loc_7EC36D
+    bne @scanLoop
     lda #$00FF
-    bra @loc_7EC37A
-@loc_7EC378:
+    bra @return
+@found:
     txa
     dec a
-@loc_7EC37A:
+@return:
     plp
     pld
     rts
@@ -747,10 +747,10 @@ Util_Fill:
     sep #$20
     .a8
     cpy #$0000
-    beq @loc_7EC3BC
+    beq @return
     sta a:$0000,x
     cpy #$0081
-    bcc @loc_7EC39F
+    bcc @wordFill
     rep #$20
     .a16
     tya
@@ -759,35 +759,35 @@ Util_Fill:
     dec a
     sep #$20
     .a8
-    beq @loc_7EC3BC
+    beq @return
     jsr Util_Copy
-    bra @loc_7EC3BC
-@loc_7EC39F:
+    bra @return
+@wordFill:
     pha
     tya
     and #$01
-    beq @loc_7EC3AB
+    beq @fillWords
     pla
     inx
     dey
-    beq @loc_7EC3BC
+    beq @return
     pha
-@loc_7EC3AB:
+@fillWords:
     lda $01,s
     xba
     pla
     rep #$20
     .a16
-@loc_7EC3B1:
+@wordLoop:
     sta a:$0000,x
     inx
     inx
     dey
     dey
-    bne @loc_7EC3B1
+    bne @wordLoop
     sep #$20
     .a8
-@loc_7EC3BC:
+@return:
     plp
     pld
     rts
@@ -806,11 +806,11 @@ Util_Copy:
     tcs
     lda $05,s
     cmp #$0000
-    bne @loc_7EC3D5
-    jmp loc_7EC445
-@loc_7EC3D5:
+    bne @checkSize
+    jmp Util_CopyDone
+@checkSize:
     cmp #$0015
-    bcc loc_7EC41E
+    bcc Util_CopySmall
     phb
     dec a
     sta z:$05
@@ -826,7 +826,7 @@ Util_Copy:
     sta z:$04
     inc z:$06
 
-loc_7EC3F2:
+Util_CopyMoveChunk:
     php
     .a8
     lda #$7E
@@ -859,16 +859,16 @@ Util_CopyResume:
     plp
     sta z:$05
     dec z:$06
-    bne loc_7EC3F2
+    bne Util_CopyMoveChunk
     plb
     rep #$20
     .a16
-    bra loc_7EC445
+    bra Util_CopyDone
 
-loc_7EC41E:
+Util_CopySmall:
     .a16
     bit #$0001
-    beq @loc_7EC434
+    beq @wordCopy
     pha
     sep #$20
     .a8
@@ -880,11 +880,11 @@ loc_7EC41E:
     iny
     pla
     dec a
-    beq loc_7EC445
-@loc_7EC434:
+    beq Util_CopyDone
+@wordCopy:
     lsr a
     sta z:$05
-@loc_7EC437:
+@wordLoop:
     lda a:$0000,x
     sta a:$0000,y
     inx
@@ -892,9 +892,9 @@ loc_7EC41E:
     iny
     iny
     dec z:$05
-    bne @loc_7EC437
+    bne @wordLoop
 
-loc_7EC445:
+Util_CopyDone:
     tsc
     clc
     .a16
@@ -924,9 +924,9 @@ Util_CopyFar:
     rep #$20
     .a16
     lda z:$10
-    beq loc_7EC4D2
+    beq Util_CopyFarDone
     cmp #$0011
-    bcc loc_7EC4B3
+    bcc Util_CopyFarSmall
     dec a
     sta z:$10
     sep #$20
@@ -943,7 +943,7 @@ Util_CopyFar:
     ldx z:$0D
     inc z:$11
 
-loc_7EC486:
+Util_CopyFarMoveChunk:
     php
     .a8
     lda #$7E
@@ -977,17 +977,17 @@ Util_CopyFarResume:
     xba
     sta z:$10
     dec z:$11
-    bne loc_7EC486
+    bne Util_CopyFarMoveChunk
     rep #$20
     .a16
-    bra loc_7EC4D2
+    bra Util_CopyFarDone
 
-loc_7EC4B3:
+Util_CopyFarSmall:
     .i16
     ldy #$0000
     .a16
     bit #$0001
-    beq @loc_7EC4C7
+    beq @wordCopy
     sep #$20
     .a8
     lda [$0D],y
@@ -996,19 +996,19 @@ loc_7EC4B3:
     .a16
     iny
     dec a
-    beq loc_7EC4D2
-@loc_7EC4C7:
+    beq Util_CopyFarDone
+@wordCopy:
     lsr a
     tax
-@loc_7EC4C9:
+@wordLoop:
     lda [$0D],y
     sta [$0A],y
     iny
     iny
     dex
-    bne @loc_7EC4C9
+    bne @wordLoop
 
-loc_7EC4D2:
+Util_CopyFarDone:
     plb
     sep #$20
     .a8
@@ -1037,11 +1037,11 @@ Util_CopyBackward:
     tcs
     lda $05,s
     cmp #$0000
-    bne @loc_7EC4F2
-    jmp loc_7EC57A
-@loc_7EC4F2:
+    bne @checkSize
+    jmp Util_CopyBackwardDone
+@checkSize:
     cmp #$0015
-    bcc loc_7EC545
+    bcc Util_CopyBackwardSmall
     phb
     dec a
     sta z:$05
@@ -1073,7 +1073,7 @@ Util_CopyBackward:
     .a8
     inc z:$06
 
-loc_7EC521:
+Util_CopyBackwardMoveChunk:
     php
     rep #$20
     .a16
@@ -1098,13 +1098,13 @@ Util_CopyBackwardResume:
     xba
     sta z:$05
     dec z:$06
-    bne loc_7EC521
+    bne Util_CopyBackwardMoveChunk
     plb
     rep #$20
     .a16
-    bra loc_7EC57A
+    bra Util_CopyBackwardDone
 
-loc_7EC545:
+Util_CopyBackwardSmall:
     sta z:$05
     clc
     txa
@@ -1117,7 +1117,7 @@ loc_7EC545:
     lda z:$05
     .a16
     bit #$0001
-    beq @loc_7EC569
+    beq @wordCopy
     dex
     dey
     sep #$20
@@ -1128,11 +1128,11 @@ loc_7EC545:
     .a16
     lda z:$05
     dec a
-    beq loc_7EC57A
-@loc_7EC569:
+    beq Util_CopyBackwardDone
+@wordCopy:
     lsr a
     sta z:$05
-@loc_7EC56C:
+@wordLoop:
     dex
     dex
     dey
@@ -1140,9 +1140,9 @@ loc_7EC545:
     lda a:$0000,x
     sta a:$0000,y
     dec z:$05
-    bne @loc_7EC56C
+    bne @wordLoop
 
-loc_7EC57A:
+Util_CopyBackwardDone:
     tsc
     clc
     .a16
@@ -1169,40 +1169,40 @@ Util_SearchSorted:
     lda $03,s
     stx z:$01
     asl a
-    beq @loc_7EC5C5
+    beq @notFound
     clc
     adc z:$01
     sta z:$03
     clc
     adc z:$01
-@loc_7EC59E:
+@searchLoop:
     ror a
     and #$FFFE
     tax
     tya
     cmp a:$0000,x
-    beq @loc_7EC5C8
-    bcc @loc_7EC5B9
+    beq @return
+    bcc @lowerHalf
     inx
     inx
     stx z:$01
     txa
     cmp z:$03
-    beq @loc_7EC5C5
+    beq @notFound
     clc
     adc z:$03
-    bra @loc_7EC59E
-@loc_7EC5B9:
+    bra @searchLoop
+@lowerHalf:
     stx z:$03
     txa
     cmp z:$01
-    beq @loc_7EC5C5
+    beq @notFound
     clc
     adc z:$01
-    bra @loc_7EC59E
-@loc_7EC5C5:
+    bra @searchLoop
+@notFound:
     ldy #$0000
-@loc_7EC5C8:
+@return:
     sep #$20
     .a8
     pla
@@ -1242,7 +1242,7 @@ Util_InsertSorted:
     sty z:$03
     sta z:$05
     cmp #$0000
-    beq @loc_7EC60F
+    beq @store
     jsr Util_SearchSorted
     txa
     sec
@@ -1250,7 +1250,7 @@ Util_InsertSorted:
     lsr a
     sec
     sbc z:$05
-    beq @loc_7EC60F
+    beq @store
     eor #$FFFF
     inc a
     asl a
@@ -1260,7 +1260,7 @@ Util_InsertSorted:
     phx
     jsr Util_CopyBackward
     plx
-@loc_7EC60F:
+@store:
     lda z:$03
     sta a:$0000,x
     plb
@@ -1302,31 +1302,31 @@ Util_IntersectRects:
     sta z:$01
     lda a:Rect::right,x
     cmp a:Rect::right,y
-    bcc @loc_7EC647
+    bcc @storeRight
     lda a:Rect::right,y
-@loc_7EC647:
+@storeRight:
     sta z:$07
     lda a:Rect::bottom,x
     cmp a:Rect::bottom,y
-    bcc @loc_7EC654
+    bcc @storeBottom
     lda a:Rect::bottom,y
-@loc_7EC654:
+@storeBottom:
     sta z:$09
     lda a:Rect::left,x
     cmp a:Rect::left,y
-    bcs @loc_7EC661
+    bcs @checkWidth
     lda a:Rect::left,y
-@loc_7EC661:
+@checkWidth:
     cmp z:$07
-    bcs @loc_7EC693
+    bcs @noOverlap
     sta z:$03
     lda a:Rect::top,x
     cmp a:Rect::top,y
-    bcs @loc_7EC672
+    bcs @checkHeight
     lda a:Rect::top,y
-@loc_7EC672:
+@checkHeight:
     cmp z:$09
-    bcs @loc_7EC693
+    bcs @noOverlap
     sta z:$05
     ldx z:$01
     lda z:$03
@@ -1338,15 +1338,15 @@ Util_IntersectRects:
     lda z:$09
     sta a:Rect::bottom,x
     lda #$0001
-    bra @loc_7EC6A4
-@loc_7EC693:
+    bra @return
+@noOverlap:
     ldx z:$01
     stz a:Rect::left,x
     stz a:Rect::top,x
     stz a:Rect::right,x
     stz a:Rect::bottom,x
     lda #$0000
-@loc_7EC6A4:
+@return:
     plb
     sta $09,s
     tsc
@@ -1398,22 +1398,22 @@ Tmap_Shutdown:
     pha
     plb
     ldy a:.loword(tmapRecords)
-    beq @loc_7EC70A
+    beq @return
     lda #$04
     sta z:$01
-@loc_7EC6E2:
+@recordLoop:
     ldx a:TilemapRecord::buffer,y
-    beq @loc_7EC6EC
+    beq @freeVram
     phy
     jsr Mem_Free
     ply
-@loc_7EC6EC:
+@freeVram:
     lda a:TilemapRecord::vramUnit,y
-    beq @loc_7EC6F6
+    beq @nextRecord
     phy
     jsr Vram_FreeUnits
     ply
-@loc_7EC6F6:
+@nextRecord:
     clc
     rep #$20
     .a16
@@ -1423,10 +1423,10 @@ Tmap_Shutdown:
     sep #$20
     .a8
     dec z:$01
-    bne @loc_7EC6E2
+    bne @recordLoop
     ldx a:.loword(tmapRecords)
     jsr Mem_Free
-@loc_7EC70A:
+@return:
     plb
     pla
     pla
@@ -1485,18 +1485,18 @@ Tmap_FindByBuffer:
     sta z:$01
     stx z:$03
     ldx a:.loword(tmapRecords)
-@loc_7EC750:
+@scanLoop:
     lda a:TilemapRecord::buffer,x
     cmp z:$03
-    beq @loc_7EC764
+    beq @return
     clc
     txa
     adc #$0008
     tax
     dec z:$01
-    bne @loc_7EC750
+    bne @scanLoop
     ldx #$0000
-@loc_7EC764:
+@return:
     sep #$20
     .a8
     pla
@@ -1542,14 +1542,14 @@ Tmap_Alloc:
     and #$03
     ldx #$0800
     cmp #$00
-    beq @loc_7EC7A8
+    beq @allocBuffer
     ldx #$1000
     cmp #$01
-    beq @loc_7EC7A8
+    beq @allocBuffer
     cmp #$02
-    beq @loc_7EC7A8
+    beq @allocBuffer
     ldx #$2000
-@loc_7EC7A8:
+@allocBuffer:
     phx
     lda #$00
     jsr Mem_AllocFilled
@@ -1765,13 +1765,13 @@ Defer_Init:
     sta a:.loword(deferFreeHead)
     tax
     ldy #$001E
-@loc_7EC8ED:
+@linkLoop:
     clc
     adc #$0008
     sta a:DeferNode::freeLink,x
     tax
     dey
-    bne @loc_7EC8ED
+    bne @linkLoop
     stz a:DeferNode::freeLink,x
     stz a:.loword(deferOnceHead)
     lda #$02FE
@@ -1804,7 +1804,7 @@ Defer_AllocNode:
     rep #$20
     .a16
     ldx a:.loword(deferFreeHead)
-    beq @loc_7EC936
+    beq @return
     php
     sei
     lda a:DeferNode::freeLink,x
@@ -1812,7 +1812,7 @@ Defer_AllocNode:
     lda #$007F
     sta a:DeferNode::dest+2,x
     plp
-@loc_7EC936:
+@return:
     plb
     plp
     pld
@@ -1834,14 +1834,14 @@ Defer_FreeNode:
     rep #$20
     .a16
     txa
-    beq @loc_7EC956
+    beq @return
     php
     sei
     lda a:.loword(deferFreeHead)
     sta a:DeferNode::freeLink,x
     stx a:.loword(deferFreeHead)
     plp
-@loc_7EC956:
+@return:
     plb
     plp
     pld
@@ -1863,7 +1863,7 @@ Defer_Queue:
     rep #$20
     .a16
     txa
-    beq @loc_7EC981
+    beq @return
     php
     sei
     sec
@@ -1877,7 +1877,7 @@ Defer_Queue:
     .a16
     stx a:.loword(deferOnceTail)
     plp
-@loc_7EC981:
+@return:
     plb
     plp
     pld
@@ -1898,11 +1898,11 @@ Defer_Apply:
     tcs
     lda a:DeferNode::count,x
     and #$00FF
-    bne @loc_7EC99B
+    bne @checkSize
     lda #$0100
-@loc_7EC99B:
+@checkSize:
     cmp #$0004
-    bcs @loc_7EC9BE
+    bcs @copyBlock
     sta z:$01
     lda a:DeferNode::dest,x
     sta z:$02
@@ -1911,15 +1911,15 @@ Defer_Apply:
     lda a:DeferNode::dest+2,x
     sta z:$04
     ldy #$0000
-@loc_7EC9B1:
+@byteLoop:
     lda a:DeferNode::data,x
     sta [$02],y
     inx
     iny
     dec z:$01
-    bne @loc_7EC9B1
-    bra @loc_7EC9DE
-@loc_7EC9BE:
+    bne @byteLoop
+    bra @return
+@copyBlock:
     pha
     ldy a:DeferNode::data,x
     phy
@@ -1939,7 +1939,7 @@ Defer_Apply:
     tcs
     sep #$20
     .a8
-@loc_7EC9DE:
+@return:
     pla
     pla
     pla
@@ -1969,23 +1969,23 @@ Defer_RunAll:
     rep #$20
     .a16
     ldx #$02FA
-@loc_7EC9F9:
+@persistentLoop:
     lda a:DeferNode::link,x
     and #$00FF
-    beq @loc_7ECA0D
+    beq @onceList
     clc
     adc a:.loword(deferPool)
     tax
     phx
     jsr Defer_Apply
     plx
-    bra @loc_7EC9F9
-@loc_7ECA0D:
+    bra @persistentLoop
+@onceList:
     ldx #$02FE
     lda a:DeferNode::link,x
     and #$00FF
-    beq @loc_7ECA2F
-@loc_7ECA18:
+    beq @resetOnceList
+@onceLoop:
     clc
     adc a:.loword(deferPool)
     tax
@@ -1997,8 +1997,8 @@ Defer_RunAll:
     jsr Defer_FreeNode
     pla
     and #$00FF
-    bne @loc_7ECA18
-@loc_7ECA2F:
+    bne @onceLoop
+@resetOnceList:
     stz a:.loword(deferOnceHead)
     lda #$02FE
     sta a:.loword(deferOnceTail)
@@ -2106,11 +2106,11 @@ AltLayer_Load:
     .a8
     lda #$1D
     sta z:$01
-@loc_7ECACB:
+@rowLoop:
     lda #$20
     sta z:$09
     lda z:$05
-@loc_7ECAD1:
+@tileLoop:
     lda f:$7E60C8,x
     inx
     sta a:$0000,y
@@ -2119,9 +2119,9 @@ AltLayer_Load:
     sta a:$0000,y
     iny
     dec z:$09
-    bne @loc_7ECAD1
+    bne @tileLoop
     dec z:$01
-    bne @loc_7ECACB
+    bne @rowLoop
     ldx z:$03
     jsr Tmap_Upload
     rep #$20
@@ -2176,20 +2176,20 @@ AltLayer_FadeInFromBlack:
     .a8
     ldx #$0168
     jsr Task_WaitMessage
-@loc_7ECB37:
+@stepLoop:
     lda #$32
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     and #$1F
-    beq @loc_7ECB49
+    beq @queueWrite
     dec a
     ora #$E0
     sta a:PpuWriteNode::value,x
-@loc_7ECB49:
+@queueWrite:
     jsr Ppu_QueueWrite
     ldx #$0004
     jsr Task_WaitMessage
-    bra @loc_7ECB37
+    bra @stepLoop
 @unreachedExit:
     plp
     pld
@@ -2260,9 +2260,9 @@ Timer_Alloc:
     ldx a:.loword(timerPool)
     php
     sei
-@loc_7ECBA3:
+@scanLoop:
     lda a:TimerSlot::state,x
-    beq @loc_7ECBBA
+    beq @claim
     clc
     rep #$20
     .a16
@@ -2272,15 +2272,15 @@ Timer_Alloc:
     sep #$20
     .a8
     dey
-    bne @loc_7ECBA3
+    bne @scanLoop
     ldx #$0000
-    bra @loc_7ECBC4
-@loc_7ECBBA:
+    bra @return
+@claim:
     lda z:$01
     sta a:TimerSlot::owner,x
     lda #$01
     sta a:TimerSlot::state,x
-@loc_7ECBC4:
+@return:
     plp
     plb
     pla
@@ -2331,12 +2331,12 @@ Timer_FreeOwnedBy:
     ldx a:.loword(timerPool)
     php
     sei
-@loc_7ECBF9:
+@scanLoop:
     lda z:$01
     cmp a:TimerSlot::owner,x
-    bne @loc_7ECC03
+    bne @nextSlot
     stz a:TimerSlot::state,x
-@loc_7ECC03:
+@nextSlot:
     clc
     rep #$20
     .a16
@@ -2346,7 +2346,7 @@ Timer_FreeOwnedBy:
     sep #$20
     .a8
     dey
-    bne @loc_7ECBF9
+    bne @scanLoop
     plp
     plb
     pla
@@ -2381,10 +2381,10 @@ Timer_Start:
     sta a:TimerSlot::state,x
     tya
     ora z:$01
-    bne @loc_7ECC3E
+    bne @return
     lda #$01
     sta a:TimerSlot::state,x
-@loc_7ECC3E:
+@return:
     plb
     pla
     plp
@@ -2426,10 +2426,10 @@ Timer_Resume:
     sta a:TimerSlot::state,x
     lda a:TimerSlot::frames,x
     ora a:TimerSlot::frames+1,x
-    bne @loc_7ECC74
+    bne @return
     lda #$01
     sta a:TimerSlot::state,x
-@loc_7ECC74:
+@return:
     plb
     plp
     pld
@@ -2502,23 +2502,23 @@ Timer_TickBeforeVblank:
     ldx a:.loword(timerPool)
     lda #$20
     sta z:$01
-@loc_7ECCCC:
+@slotLoop:
     lda f:SLHV
     lda f:OPVCT
     xba
     lda f:OPVCT
     xba
     cmp #$DE
-    bcs @loc_7ECCFB
+    bcs @saveRemaining
     lda a:TimerSlot::state,x
     cmp #$02
     rep #$20
     .a16
-    bne @loc_7ECCEF
+    bne @nextSlot
     dec a:TimerSlot::frames,x
-    bne @loc_7ECCEF
+    bne @nextSlot
     jsr Timer_Expire
-@loc_7ECCEF:
+@nextSlot:
     clc
     txa
     adc #$0004
@@ -2526,8 +2526,8 @@ Timer_TickBeforeVblank:
     sep #$20
     .a8
     dec z:$01
-    bne @loc_7ECCCC
-@loc_7ECCFB:
+    bne @slotLoop
+@saveRemaining:
     lda z:$01
     sta a:.loword(timerTickRemaining)
     plb
@@ -2554,7 +2554,7 @@ Timer_TickRemaining:
     rep #$20
     .a16
     lda a:.loword(timerTickRemaining)
-    beq @loc_7ECD48
+    beq @return
     sta z:$01
     sec
     sbc #$0020
@@ -2565,22 +2565,22 @@ Timer_TickRemaining:
     clc
     adc a:.loword(timerPool)
     tax
-@loc_7ECD2B:
+@slotLoop:
     lda a:TimerSlot::state,x
     and #$00FF
     cmp #$0002
-    bne @loc_7ECD3E
+    bne @nextSlot
     dec a:TimerSlot::frames,x
-    bne @loc_7ECD3E
+    bne @nextSlot
     jsr Timer_Expire
-@loc_7ECD3E:
+@nextSlot:
     clc
     txa
     adc #$0004
     tax
     dec z:$01
-    bne @loc_7ECD2B
-@loc_7ECD48:
+    bne @slotLoop
+@return:
     plb
     sep #$20
     .a8
@@ -2637,10 +2637,10 @@ Title_DrawTextPage:
     ldy a:.loword(titleTilemap)
     lda #$1D
     sta z:$02
-@loc_7ECD98:
+@rowLoop:
     lda #$20
     sta z:$01
-@loc_7ECD9C:
+@tileLoop:
     lda f:$7E64A6,x
     inx
     sta a:$0000,y
@@ -2649,9 +2649,9 @@ Title_DrawTextPage:
     sta a:$0000,y
     iny
     dec z:$01
-    bne @loc_7ECD9C
+    bne @tileLoop
     dec z:$02
-    bne @loc_7ECD98
+    bne @rowLoop
     ldx a:.loword(titleTilemap)
     jsr Tmap_Upload
     pla
@@ -2775,18 +2775,18 @@ Title_SetLayerBand:
     stx z:$05
     sec
     sbc z:$05
-    bcs @loc_7ECE83
+    bcs @storeTop
     lda #$0000
-@loc_7ECE83:
+@storeTop:
     lsr a
     sta z:$01
     tya
     clc
     adc z:$05
     cmp #$01C0
-    bcc @loc_7ECE92
+    bcc @storeBottom
     lda #$01BF
-@loc_7ECE92:
+@storeBottom:
     lsr a
     sta z:$03
     sec
@@ -2799,9 +2799,9 @@ Title_SetLayerBand:
     sep #$20
     .a8
     lda z:$01
-    beq @loc_7ECF19
+    beq @noLinesAbove
     cmp #$80
-    bcc @loc_7ECEDD
+    bcc @aboveRemainder
     phy
     lda a:PpuWriteNode::value,x
     and #$EE
@@ -2827,7 +2827,7 @@ Title_SetLayerBand:
     lda z:$01
     sec
     sbc #$7F
-@loc_7ECEDD:
+@aboveRemainder:
     phy
     pha
     lda a:PpuWriteNode::value,x
@@ -2854,21 +2854,21 @@ Title_SetLayerBand:
     iny
     lda z:$03
     cmp #$DF
-    bcc @loc_7ECF21
+    bcc @bandLines
     lda z:$05
-    beq @loc_7ECF21
+    beq @bandLines
     dec z:$05
     dec z:$03
-    bra @loc_7ECF21
-@loc_7ECF19:
+    bra @bandLines
+@noLinesAbove:
     lda a:PpuWriteNode::value,x
     ora #$11
     sta a:PpuWriteNode::value,x
-@loc_7ECF21:
+@bandLines:
     lda z:$05
-    beq @loc_7ECF7E
+    beq @belowBand
     cmp #$80
-    bcc @loc_7ECF57
+    bcc @bandRemainder
     phy
     lda a:PpuWriteNode::value,x
     ora #$11
@@ -2894,7 +2894,7 @@ Title_SetLayerBand:
     lda z:$05
     sec
     sbc #$7F
-@loc_7ECF57:
+@bandRemainder:
     phy
     pha
     lda a:PpuWriteNode::value,x
@@ -2917,7 +2917,7 @@ Title_SetLayerBand:
     ply
     iny
     iny
-@loc_7ECF7E:
+@belowBand:
     phy
     jsr Defer_AllocNode
     ldy z:$07
@@ -2939,7 +2939,7 @@ Title_SetLayerBand:
     ldx z:$07
     jsr Ppu_QueueWrite
     ldx a:.loword(titleBandHdma)
-    bne @loc_7ECFD3
+    bne @return
     rep #$20
     .a16
     lda #$0005
@@ -2956,7 +2956,7 @@ Title_SetLayerBand:
     lda #$7F
     sta a:DmaRequest::source+2,x
     jsr Dma_Submit
-@loc_7ECFD3:
+@return:
     ldx z:$01
     ldy z:$03
     rep #$20
@@ -2989,22 +2989,22 @@ Title_OnPictureMessage:
     jsr Msg_Free
     lda z:$01
     cmp #$01
-    beq @loc_7ED01C
+    beq @return
     cmp #$02
-    beq @loc_7ED01C
+    beq @return
     cmp #$04
-    beq @loc_7ED01C
+    beq @return
     jsr Msg_Alloc
     lda z:$02
     cmp #$04
-    bne @loc_7ED014
+    bne @reply
     lda #$01
     sta a:MsgRecord::payload,x
-@loc_7ED014:
+@reply:
     lda a:.loword(titlePictureTaskId)
     jsr Msg_Send
     lda #$00
-@loc_7ED01C:
+@return:
     sta $02,s
     pla
     pla
@@ -3031,16 +3031,16 @@ Title_OnFlyerDone:
     lda #$14
     sta z:$01
     lda z:$02
-@loc_7ED03D:
+@scanLoop:
     cmp a:$0000,x
-    beq @loc_7ED049
+    beq @clearSlot
     inx
     dec z:$01
-    bne @loc_7ED03D
-    bra @loc_7ED04C
-@loc_7ED049:
+    bne @scanLoop
+    bra @return
+@clearSlot:
     stz a:$0000,x
-@loc_7ED04C:
+@return:
     pla
     pla
     plp
@@ -3062,24 +3062,24 @@ Title_StartFlyers:
     lda #$0A
     sta z:$01
     ldx #$0318
-@loc_7ED061:
+@spawnLoop:
     phx
     lda #$7E
     ldx #$5F1C
     jsr Task_Spawn
     plx
     xba
-@loc_7ED06C:
+@findFreeSlot:
     lda a:$0000,x
-    beq @loc_7ED074
+    beq @storeId
     inx
-    bra @loc_7ED06C
-@loc_7ED074:
+    bra @findFreeSlot
+@storeId:
     xba
     sta a:$0000,x
     inx
     dec z:$01
-    bne @loc_7ED061
+    bne @spawnLoop
     pla
     plp
     pld
@@ -3100,10 +3100,10 @@ Title_OnCaptionMessage:
     jsr Msg_Free
     pla
     cmp #$01
-    beq @loc_7ED098
+    beq @sendTilemap
     stz a:.loword(titleCaptionTaskId)
-    bra @loc_7ED0AB
-@loc_7ED098:
+    bra @return
+@sendTilemap:
     jsr Msg_Alloc
     rep #$20
     .a16
@@ -3113,7 +3113,7 @@ Title_OnCaptionMessage:
     .a8
     lda a:.loword(titleCaptionTaskId)
     jsr Msg_Send
-@loc_7ED0AB:
+@return:
     plp
     pld
     rts
@@ -3152,27 +3152,27 @@ Title_ExitTaskMain:
     sep #$20
     .a8
     lda a:.loword(titleShown)
-    bne @loc_7ED121
-@loc_7ED0D7:
+    bne @fadeOutLoop
+@fadeDownLoop:
     lda #$00
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
-    beq @loc_7ED0F1
+    beq @drawPage
     dec a:PpuWriteNode::value,x
-    beq @loc_7ED0F1
+    beq @drawPage
     jsr Ppu_QueueWrite
     ldx #$0001
     jsr Task_WaitMessage
-    bra @loc_7ED0D7
-@loc_7ED0F1:
+    bra @fadeDownLoop
+@drawPage:
     ldx #$0000
     jsr Title_DrawTextPage
-@loc_7ED0F7:
+@fadeUpLoop:
     lda #$00
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     cmp #$0F
-    beq @loc_7ED11B
+    beq @holdPage
     lda a:PpuWriteNode::value,x
     inc a
     sta a:PpuWriteNode::value,x
@@ -3180,25 +3180,25 @@ Title_ExitTaskMain:
     jsr Ppu_QueueWrite
     pla
     cmp #$0F
-    beq @loc_7ED11B
+    beq @holdPage
     ldx #$0001
     jsr Task_WaitMessage
-    bra @loc_7ED0F7
-@loc_7ED11B:
+    bra @fadeUpLoop
+@holdPage:
     ldx #$001E
     jsr Task_WaitMessage
-@loc_7ED121:
+@fadeOutLoop:
     lda #$00
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
-    beq @loc_7ED13B
+    beq @notifyCreator
     dec a:PpuWriteNode::value,x
-    beq @loc_7ED13B
+    beq @notifyCreator
     jsr Ppu_QueueWrite
     ldx #$0004
     jsr Task_WaitMessage
-    bra @loc_7ED121
-@loc_7ED13B:
+    bra @fadeOutLoop
+@notifyCreator:
     jsr Ppu_QueueWrite
     jsr Task_GetParentId
     pha
@@ -3220,22 +3220,22 @@ Title_OnButtonPress:
     sep #$20
     .a8
     lda a:.loword(titleExitTaskId)
-    bne @loc_7ED17C
+    bne @return
     lda a:.loword(titleSoundReady)
-    beq @loc_7ED16C
+    beq @startExitTask
     lda #$80
     sta f:soundCommand
     lda #$20
     sta f:soundOperands
     jsl Sound_Command
-@loc_7ED16C:
+@startExitTask:
     lda #$7E
     ldx #$6492
     jsr Task_Spawn
     sta a:.loword(titleExitTaskId)
     lda #$05
     jsr Joy_Release
-@loc_7ED17C:
+@return:
     plp
     pld
     rts
@@ -3248,47 +3248,47 @@ Title_WaitFrames:
     .i16
     sep #$20
     .a8
-    bra @loc_7ED18A
-@loc_7ED187:
+    bra @waitLoop
+@waitAgain:
     ldx #$0000
-@loc_7ED18A:
+@waitLoop:
     jsr Title_WaitForMessage
     cpx #$0000
-    beq @loc_7ED1CB
+    beq @noMessage
     lda a:MsgRecord::kind,x
     cmp a:.loword(titleCaptionTaskId)
-    beq @loc_7ED1BA
+    beq @fromCaption
     cmp a:.loword(titleExitTaskId)
-    beq @loc_7ED1BF
+    beq @fromExitTask
     cmp a:.loword(titleSoundTaskId)
-    beq @loc_7ED1C6
+    beq @fromSoundTask
     cmp a:.loword(titlePictureTaskId)
-    beq @loc_7ED1AE
+    beq @fromPicture
     jsr Title_OnFlyerDone
-    bra @loc_7ED187
-@loc_7ED1AE:
+    bra @waitAgain
+@fromPicture:
     jsr Title_OnPictureMessage
     cmp #$00
-    beq @loc_7ED187
+    beq @waitAgain
     ldx #$0000
-    bra @loc_7ED1D7
-@loc_7ED1BA:
+    bra @return
+@fromCaption:
     jsr Title_OnCaptionMessage
-    bra @loc_7ED187
-@loc_7ED1BF:
+    bra @waitAgain
+@fromExitTask:
     stz a:.loword(titleExitTaskId)
     lda #$00
-    bra @loc_7ED1D7
-@loc_7ED1C6:
+    bra @return
+@fromSoundTask:
     jsr Title_OnSoundTaskReady
-    bra @loc_7ED187
-@loc_7ED1CB:
+    bra @waitAgain
+@noMessage:
     cmp #$00
-    bne @loc_7ED1D7
+    bne @return
     jsr Title_OnButtonPress
     lda a:.loword(titleExitTaskId)
-    bne @loc_7ED187
-@loc_7ED1D7:
+    bne @waitAgain
+@return:
     plp
     pld
     rts
@@ -3301,28 +3301,28 @@ Title_FadeOut:
     .i16
     sep #$20
     .a8
-@loc_7ED1E0:
+@stepLoop:
     ldx #$0004
     jsr Title_WaitFrames
     cmp #$00
-    beq @loc_7ED20A
+    beq @return
     lda a:.loword(titleExitTaskId)
-    bne @loc_7ED1E0
+    bne @stepLoop
     lda #$00
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     cmp #$00
-    beq @loc_7ED208
+    beq @faded
     dec a
     sta a:PpuWriteNode::value,x
     pha
     jsr Ppu_QueueWrite
     pla
     cmp #$00
-    bne @loc_7ED1E0
-@loc_7ED208:
+    bne @stepLoop
+@faded:
     lda #$01
-@loc_7ED20A:
+@return:
     plp
     pld
     rts
@@ -3335,26 +3335,26 @@ Title_FadeIn:
     .i16
     sep #$20
     .a8
-@loc_7ED213:
+@stepLoop:
     ldx #$0004
     jsr Title_WaitFrames
     cmp #$00
-    beq @loc_7ED23B
+    beq @return
     lda a:.loword(titleExitTaskId)
-    bne @loc_7ED213
+    bne @stepLoop
     lda #$00
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     cmp #$0F
-    bcs @loc_7ED23B
+    bcs @return
     inc a
     sta a:PpuWriteNode::value,x
     pha
     jsr Ppu_QueueWrite
     pla
     cmp #$0F
-    bcc @loc_7ED213
-@loc_7ED23B:
+    bcc @stepLoop
+@return:
     plp
     pld
     rts
@@ -3379,20 +3379,20 @@ Title_ShowPicture:
     jsr Title_DrawTextPage
     jsr Title_FadeIn
     cmp #$00
-    bne @loc_7ED25F
-@loc_7ED25C:
-    jmp @loc_7ED2F9
-@loc_7ED25F:
+    bne @waitSound
+@abort:
+    jmp @return
+@waitSound:
     lda a:.loword(titleSoundReady)
-    bne @loc_7ED273
-@loc_7ED264:
+    bne @startMusic
+@soundWaitLoop:
     ldx #$0001
     jsr Title_WaitFrames
     cmp #$00
-    beq @loc_7ED25C
+    beq @abort
     lda a:.loword(titleSoundReady)
-    beq @loc_7ED264
-@loc_7ED273:
+    beq @soundWaitLoop
+@startMusic:
     lda #$01
     sta f:soundCommand
     lda #$2D
@@ -3405,7 +3405,7 @@ Title_ShowPicture:
     ldx #$7FFF
     jsr Title_WaitFrames
     cmp #$00
-    beq @loc_7ED2F9
+    beq @return
     jsr Msg_Free
     jsr Msg_Alloc
     lda a:.loword(titlePictureTaskId)
@@ -3413,16 +3413,16 @@ Title_ShowPicture:
     ldx #$010E
     jsr Title_WaitFrames
     cmp #$00
-    beq @loc_7ED2F9
+    beq @return
     jsr Title_FadeOut
     cmp #$00
-    beq @loc_7ED2F9
+    beq @return
     ldx #$0000
     jsr Title_DrawTextPage
     ldx #$001E
     jsr Title_WaitFrames
     cmp #$00
-    beq @loc_7ED2F9
+    beq @return
     lda #$01
     sta f:soundCommand
     lda #$2C
@@ -3434,14 +3434,14 @@ Title_ShowPicture:
     jsl Sound_Command
     jsr Title_FadeIn
     cmp #$00
-    beq @loc_7ED2F9
+    beq @return
     lda #$01
     sta a:.loword(titleShown)
     ldx #$5EAA
     lda #$7E
     jsr Task_Spawn
     sta a:.loword(titleCaptionTaskId)
-@loc_7ED2F9:
+@return:
     plp
     pld
     rts
@@ -3471,22 +3471,22 @@ Title_OpenBand:
     sta a:.loword(titleCaptionTaskId)
     ldx #$0000
     stx z:$02
-@loc_7ED323:
+@openLoop:
     ldx z:$02
     inx
     inx
     cpx #$0040
-    beq @loc_7ED32E
-    bcs @loc_7ED340
-@loc_7ED32E:
+    beq @setBand
+    bcs @return
+@setBand:
     stx z:$02
     ldy #$0070
     jsr Title_SetLayerBand
     ldx #$0003
     jsr Title_WaitFrames
     cmp #$00
-    bne @loc_7ED323
-@loc_7ED340:
+    bne @openLoop
+@return:
     sta $03,s
     pla
     pla
@@ -3503,7 +3503,7 @@ Title_ScrollBg1Up:
     rep #$30
     .a16
     .i16
-@loc_7ED34C:
+@scrollLoop:
     lda #$000E
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
@@ -3513,13 +3513,13 @@ Title_ScrollBg1Up:
     jsr Ppu_QueueWrite
     pla
     cmp #$FFF0
-    beq @loc_7ED371
+    beq @return
     ldx #$0008
     jsr Title_WaitFrames
     and #$00FF
-    bne @loc_7ED34C
+    bne @scrollLoop
     lda #$0080
-@loc_7ED371:
+@return:
     eor #$0080
     plp
     pld
@@ -3540,7 +3540,7 @@ Title_WidenBand:
     .a8
     ldx #$0040
     stx z:$02
-@loc_7ED386:
+@widenLoop:
     ldx z:$02
     inx
     stx z:$02
@@ -3548,12 +3548,12 @@ Title_WidenBand:
     jsr Title_SetLayerBand
     lda #$01
     cpx #$0010
-    beq @loc_7ED3A2
+    beq @return
     ldx #$0003
     jsr Title_WaitFrames
     cmp #$00
-    bne @loc_7ED386
-@loc_7ED3A2:
+    bne @widenLoop
+@return:
     sta $03,s
     pla
     pla
@@ -3588,7 +3588,7 @@ Title_StopChildren:
     lda #$14
     sta z:$01
     ldx #$0318
-@loc_7ED3D6:
+@killLoop:
     phx
     lda a:$0000,x
     jsr Task_Kill
@@ -3596,7 +3596,7 @@ Title_StopChildren:
     stz a:$0000,x
     inx
     dec z:$01
-    bne @loc_7ED3D6
+    bne @killLoop
     pla
     plp
     pld
@@ -3615,9 +3615,9 @@ Title_TaskCleanup:
     pha
     plb
     ldx a:.loword(titleBandHdma)
-    beq @loc_7ED3FD
+    beq @killTasks
     jsr Title_StopChildren
-@loc_7ED3FD:
+@killTasks:
     lda a:.loword(titleCaptionTaskId)
     jsr Task_Kill
     lda a:.loword(titlePictureTaskId)
@@ -3642,11 +3642,11 @@ Title_EndRound:
     .a8
     jsr Title_FadeOut
     cmp #$00
-    beq @loc_7ED43F
+    beq @return
     ldx #$0004
     jsr Title_WaitFrames
     cmp #$00
-    beq @loc_7ED43F
+    beq @return
     jsr Msg_Alloc
     lda a:.loword(titlePictureTaskId)
     jsr Msg_Send
@@ -3655,7 +3655,7 @@ Title_EndRound:
     jsr Title_StopChildren
     ldx #$00B4
     jsr Title_WaitFrames
-@loc_7ED43F:
+@return:
     sta $01,s
     pla
     plp
@@ -3673,7 +3673,7 @@ Title_CheckRegion:
     lda f:STAT78
     and #$10
     cmp #$00
-    beq @loc_7ED470
+    beq @return
     lda #$00
     jsr Ppu_BeginWrite
     lda #$0F
@@ -3683,9 +3683,9 @@ Title_CheckRegion:
     jsr Title_DrawRegionMessage
     ldx a:.loword(titleTilemap)
     jsr Tmap_Upload
-@loc_7ED46E:
-    bra @loc_7ED46E
-@loc_7ED470:
+@haltForever:
+    bra @haltForever
+@return:
     plp
     pld
     rts
@@ -3707,76 +3707,76 @@ Title_RunSequence:
     sta a:.loword(titleSoundTaskId)
     stz a:.loword(titleSoundReady)
     jsr Title_CheckRegion
-@loc_7ED48D:
+@roundLoop:
     jsr Title_ShowPicture
     cmp #$00
-    beq @loc_7ED4F5
+    beq @finish
     ldx #$0564
     jsr Title_WaitFrames
     cmp #$00
-    beq @loc_7ED4F5
+    beq @finish
     jsr Title_OpenBand
     cmp #$00
-    beq @loc_7ED4F5
+    beq @finish
     ldx #$00F0
     jsr Title_WaitFrames
     cmp #$00
-    beq @loc_7ED4F5
+    beq @finish
     jsr Title_ScrollBg1Up
     cmp #$00
-    beq @loc_7ED4F5
+    beq @finish
     ldx #$00C6
     jsr Title_WaitFrames
     cmp #$00
-    beq @loc_7ED4F5
+    beq @finish
     jsr Title_WidenBand
     cmp #$00
-    beq @loc_7ED4F5
+    beq @finish
     lda #$02
     sta z:$01
-@loc_7ED4CB:
+@waveLoop:
     lda #$03
     sta z:$02
-@loc_7ED4CF:
+@flyerLoop:
     jsr Title_StartFlyers
     ldx #$012C
     jsr Title_WaitFrames
     cmp #$00
-    beq @loc_7ED4F5
+    beq @finish
     dec z:$02
-    bne @loc_7ED4CF
+    bne @flyerLoop
     ldx #$012C
     jsr Title_WaitFrames
     cmp #$00
-    beq @loc_7ED4F5
+    beq @finish
     dec z:$01
-    bne @loc_7ED4CB
+    bne @waveLoop
     jsr Title_EndRound
     cmp #$00
-    bne @loc_7ED48D
-@loc_7ED4F5:
+    bne @roundLoop
+@finish:
     lda a:.loword(titleSoundReady)
-    beq @loc_7ED503
+    beq @fadeOut
     lda a:.loword(titleSoundTaskId)
     jsr Task_Kill
     stz a:.loword(titleSoundTaskId)
-@loc_7ED503:
+@fadeOut:
     jsr Title_FadeOut
-@loc_7ED506:
+@waitSoundReady:
     lda a:.loword(titleSoundReady)
-    bne @loc_7ED513
+    bne @killTasks
     ldx #$0001
     jsr Title_WaitFrames
-    bra @loc_7ED506
-@loc_7ED513:
+    bra @waitSoundReady
+@killTasks:
     lda a:.loword(titleSoundTaskId)
     jsr Task_Kill
     lda a:.loword(titlePictureTaskId)
-    beq @loc_7ED527
+    beq @stopChildren
     jsr Task_Kill
     lda a:.loword(titleCaptionTaskId)
     jsr Task_Kill
-@loc_7ED527:
+@stopChildren:
     jsr Title_StopChildren
     pla
     pla
@@ -3831,13 +3831,13 @@ Title_SoundTaskMain:
     jsr Msg_Alloc
     pla
     jsr Msg_Send
-@loc_7ED56F:
+@waitPalette:
     ldx a:.loword(titlePalette)
-    bne @loc_7ED57C
+    bne @uploadLoop
     ldx #$0001
     jsr Task_WaitMessage
-    bra @loc_7ED56F
-@loc_7ED57C:
+    bra @waitPalette
+@uploadLoop:
     ldx a:.loword(titlePalette)
     lda #$0B08
     lda #$0002
@@ -3859,7 +3859,7 @@ Title_SoundTaskMain:
     jsr Dma_Submit
     ldx #$0006
     jsr Task_WaitMessage
-    bra @loc_7ED57C
+    bra @uploadLoop
 @unreachedExit:
     plb
     plp
@@ -3962,25 +3962,25 @@ Vram_AllocUnits:
     sta z:$01
     lda z:$05
     ldx a:.loword(vramOwners)
-@loc_7ED620:
+@alignLoop:
     lsr a
-    bcs @loc_7ED627
+    bcs @scanLoop
     lsr z:$01
-    bra @loc_7ED620
-@loc_7ED627:
+    bra @alignLoop
+@scanLoop:
     lda a:$0000,x
-    bne @loc_7ED63E
+    bne @nextCandidate
     stx z:$07
     lda z:$02
     sta z:$03
-@loc_7ED632:
+@runLoop:
     dec z:$03
-    beq @loc_7ED64F
+    beq @runFound
     inx
     lda a:$0000,x
-    beq @loc_7ED632
+    beq @runLoop
     ldx z:$07
-@loc_7ED63E:
+@nextCandidate:
     clc
     rep #$20
     .a16
@@ -3990,19 +3990,19 @@ Vram_AllocUnits:
     sep #$20
     .a8
     dec z:$01
-    bne @loc_7ED627
+    bne @scanLoop
     lda #$FF
-    bra @loc_7ED669
-@loc_7ED64F:
+    bra @return
+@runFound:
     lda z:$02
     sta z:$01
     ldx z:$07
     lda z:$04
-@loc_7ED657:
+@markLoop:
     sta a:$0000,x
     inx
     dec z:$01
-    bne @loc_7ED657
+    bne @markLoop
     rep #$20
     .a16
     lda z:$07
@@ -4010,7 +4010,7 @@ Vram_AllocUnits:
     sbc a:.loword(vramOwners)
     sep #$20
     .a8
-@loc_7ED669:
+@return:
     plb
     rep #$20
     .a16
@@ -4057,14 +4057,14 @@ Vram_FreeUnits:
     sta z:$01
     lda a:$0000,x
     ldx a:.loword(vramOwners)
-@loc_7ED6A1:
+@scanLoop:
     cmp a:$0000,x
-    bne @loc_7ED6A9
+    bne @nextUnit
     stz a:$0000,x
-@loc_7ED6A9:
+@nextUnit:
     inx
     dec z:$01
-    bne @loc_7ED6A1
+    bne @scanLoop
     plb
     pla
     plp
