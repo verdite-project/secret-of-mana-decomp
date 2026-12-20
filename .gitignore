@@ -8,6 +8,7 @@ baserom.sfc
 *.bin
 /build/
 /assets/
+/docs/handoff/
 tools/ext/
 __pycache__/
 *.pyc

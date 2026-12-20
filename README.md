@@ -72,7 +72,7 @@ The Makefile has the same commands (`BUILD ?= build/default`):
 | Data | 376 codec ranges in ten codecs; 2,466 bytes in 26 small pieces are still raw `.incbin` from the ROM, each listed with what was checked in [docs/formats/README.md](docs/formats/README.md#what-is-still-raw) |
 | Relocation | proven in an emulator for the inputs run, see below |
 | Modding | `--mod` builds from edited assets; size changes need free space, see below |
-| Licence | none chosen yet; there is no `LICENSE` file |
+| Licence | [MIT](LICENSE) for the project's own work (tools, database, documentation, names and comments). It grants no rights to the game: no ROM or game data is included |
 
 **Relocation.** The build can produce shifted test ROMs (`--shift rotate`, `--shift pad=...`)
 in which code and data sit at other addresses. A static check compares every differing byte
