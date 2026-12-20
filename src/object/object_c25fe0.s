@@ -60,7 +60,7 @@ sub_C2602D:
 
 sub_C2603B:
     jsr sub_C20CE0
-    lda a:$0042,x
+    lda a:joypadHeld,x
     sta a:$007E,x
     .a16
     lda #$0010
@@ -189,7 +189,7 @@ sub_C260CE:
     bcc @loc_C26157
     cmp #$00C0
     bcs @loc_C26157
-    lda a:$0022,x
+    lda a:tsShadow,x
     cmp #$0040
     bcc @loc_C26157
     cmp #$00A0
@@ -222,7 +222,7 @@ sub_C260CE:
     jsr sub_C209B4
     cmp #$0002
     bcc @loc_C2616E
-    lda a:$0042,x
+    lda a:joypadHeld,x
     bne @loc_C26169
     lda #$DD84
     clc
@@ -254,19 +254,19 @@ sub_C2617F:
 
 sub_C26183:
     ldx z:$87
-    lda a:$0042,x
+    lda a:joypadHeld,x
     bne @loc_C26192
     .a16
     lda #$0025
-    jsl sub_C0006C
+    jsl Stub_Stats_LoadSpecialAttack
     rts
 @loc_C26192:
     lda #$0026
-    jsl sub_C0006C
+    jsl Stub_Stats_LoadSpecialAttack
     rts
 
 sub_C2619A:
-    lda a:$0042,x
+    lda a:joypadHeld,x
     bne @loc_C261AF
     jsr sub_C23A52
     lda a:$00A9,x
@@ -416,7 +416,7 @@ sub_C26292:
     ldx z:$87
     .a16
     lda #$007A
-    jsl sub_C0003F
+    jsl Stub_Stats_InitMonster
     rts
 
 sub_C2629C:
@@ -425,7 +425,7 @@ sub_C2629C:
     .a16
     and #$00FF
     tay
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     clc
     adc #$0031
@@ -498,7 +498,7 @@ sub_C2630F:
     cmp #$0003
     bcs @loc_C26341
     ldx z:$87
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     tax
     lda f:data_DCE2BD,x
@@ -509,7 +509,7 @@ sub_C2630F:
     jsr sub_C2300B
     bne @loc_C26356
     ldx z:$87
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     tax
     lda f:data_DCE2B7,x
@@ -517,7 +517,7 @@ sub_C2630F:
     rts
 @loc_C26356:
     ldx z:$87
-    lda a:$0042,x
+    lda a:joypadHeld,x
     bne @loc_C2636B
     lda #$0001
     jsr sub_C2300B
@@ -762,7 +762,7 @@ sub_C26501:
     sta a:$00B0,x
     stz a:$007E,x
     lda #$0064
-    jsl sub_C0006C
+    jsl Stub_Stats_LoadSpecialAttack
     rts
 
 sub_C26520:
@@ -1109,7 +1109,7 @@ sub_C2673D:
 
 sub_C2675A:
     jsr sub_C23A41
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     tax
     jmp (.loword(data_C26765),x)
@@ -1190,7 +1190,7 @@ sub_C267D1:
     rts
 
 sub_C267E5:
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     tax
     jmp (.loword(data_C267ED),x)
@@ -1334,7 +1334,7 @@ sub_C26877:
     rts
 
 sub_C268FB:
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     tax
     jmp (.loword(data_C26903),x)
@@ -1560,7 +1560,7 @@ sub_C26A98:
     sta z:$97
     lda a:$0066,y
     sta z:$99
-    lda a:$0022,y
+    lda a:tsShadow,y
     sta z:$9B
     lda f:data_C26B13,x
     sta z:$9D
@@ -1607,7 +1607,7 @@ sub_C26A98:
     sec
     sbc #$0008
 @loc_C26B0F:
-    sta a:$0022,x
+    sta a:tsShadow,x
     rts
 
 data_C26B13:
@@ -1665,7 +1665,7 @@ sub_C26B63:
     clc
     rts
 @loc_C26B8B:
-    lda a:$0042,x
+    lda a:joypadHeld,x
     bne @loc_C26B9E
     lda #$0002
     jsr sub_C2300B
@@ -1777,7 +1777,7 @@ sub_C26C35:
     lda #$20
     sta a:$01B4,y
     lda #$18
-    sta a:$0045,y
+    sta a:joypadHeld+3,y
     rep #$20
     .a16
     lda a:$002B,x
@@ -1833,7 +1833,7 @@ sub_C26CAB:
     lda #$0001
     sta a:$0000,x
     lda #$07FF
-    sta a:$0022,x
+    sta a:tsShadow,x
 
 sub_C26CC2:
     ldx z:$87
@@ -1980,7 +1980,7 @@ sub_C26DAE:
     jsr sub_C232BC
 @loc_C26DDB:
     lda a:$0032,x
-    sta a:$0022,x
+    sta a:tsShadow,x
     jsr sub_C23F64
     bcs @loc_C26DE6
 @loc_C26DE6:
@@ -2117,13 +2117,13 @@ sub_C26ECA:
 sub_C26ECB:
     sep #$20
     .a8
-    lda a:$0021
+    lda a:tmShadow
     and #$FD
     sta f:TM
-    lda a:$0022
+    lda a:tsShadow
     ora #$02
     sta f:TS
-    lda a:$0023
+    lda a:cgadsubShadow
     ora #$01
     sta f:CGADSUB
     rep #$20
@@ -2133,11 +2133,11 @@ sub_C26ECB:
 sub_C26EEB:
     sep #$20
     .a8
-    lda a:$0021
+    lda a:tmShadow
     sta f:TM
-    lda a:$0022
+    lda a:tsShadow
     sta f:TS
-    lda a:$0023
+    lda a:cgadsubShadow
     sta f:CGADSUB
     rep #$20
     .a16

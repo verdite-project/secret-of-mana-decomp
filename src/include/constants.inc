@@ -1,5 +1,41 @@
 ; Constants (db/**/consts.txt).
 
+; ActorKind
+ACTOR_KIND_SHADOW_X          = $01
+ACTOR_KIND_ORB_OR_CHEST      = $10
+ACTOR_KIND_NONCOMBAT         = $20
+ACTOR_KIND_BOSS              = $40
+ACTOR_KIND_CHARACTER         = $80
+
+; AiType
+AI_TYPE_FIRST_CHARACTER      = $80
+
+; Buff
+BUFF_DEFENSE_UP              = $01
+BUFF_DEFENSE_DOWN            = $02
+BUFF_EVADE_UP                = $04
+BUFF_EVADE_DOWN              = $08
+BUFF_HIT_UP                  = $10
+BUFF_HIT_DOWN                = $20
+BUFF_ATTACK_UP               = $40
+BUFF_ATTACK_DOWN             = $80
+
+; CombatFlag
+COMBAT_FLAG_BARRIER          = $10
+COMBAT_FLAG_WATCH_POSITION   = $20
+COMBAT_FLAG_WALL             = $40
+COMBAT_FLAG_CHEST            = $80
+
+; Element
+ELEMENT_EARTH                = $01
+ELEMENT_WIND                 = $02
+ELEMENT_WATER                = $04
+ELEMENT_FIRE                 = $08
+ELEMENT_DARK                 = $10
+ELEMENT_LIGHT                = $20
+ELEMENT_MOON                 = $40
+ELEMENT_TREE                 = $80
+
 ; EventId
 EVENT_ID_SECOND_BANK         = $400
 EVENT_ID_DOOR                = $800
@@ -16,6 +52,48 @@ EVENT_WAIT_NONE              = $84
 EVENT_WAIT_MOVES             = $85
 EVENT_WAIT_SCREEN            = $86
 EVENT_STATE_IN_CALL          = $FF
+
+; FxDmaKind
+FX_DMA_VRAM                  = $01
+FX_DMA_CGRAM                 = $02
+FX_DMA_WRAM                  = $03
+FX_DMA_OAM                   = $04
+FX_DMA_HDMA                  = $05
+FX_DMA_FREE_SOURCE           = $08
+FX_DMA_QUEUED                = $80
+
+; Gold
+GOLD_SUBTRACT                = $37
+
+; HpChange
+HP_CHANGE_HP_LOST            = $D0
+HP_CHANGE_HP_GAINED          = $D8
+HP_CHANGE_MP_LOST            = $E0
+HP_CHANGE_MP_GAINED          = $E8
+
+; MenuMode
+MENU_MODE_NAMING             = $00
+MENU_MODE_FILE_SELECT        = $06
+MENU_MODE_SAVE               = $07
+
+; MenuState
+MENU_STATE_FILE_SELECT       = $00
+MENU_STATE_SAVE              = $01
+MENU_STATE_FILE_SUBMENU      = $02
+MENU_STATE_NAMING            = $03
+MENU_STATE_ACTION_GRID       = $04
+MENU_STATE_WINDOW_EDIT       = $05
+MENU_STATE_CONTROLLER        = $06
+MENU_STATE_STATUS            = $07
+MENU_STATE_PAGE_R            = $08
+MENU_STATE_PAGE_L            = $09
+MENU_STATE_SAVE_CONFIRM      = $0A
+MENU_STATE_EXIT              = $FF
+
+; Refresh
+REFRESH_TYPE                 = $01
+REFRESH_STATUS               = $02
+REFRESH_STATS                = $04
 
 ; SoundAram
 SOUND_ECHO_BUFFER_END_HI     = $FA
@@ -56,3 +134,46 @@ SOUND_CMD_SIGNAL             = $FB
 SOUND_CMD_SWAP_SFX_SIDES     = $FC
 SOUND_CMD_TRANSFER           = $FE
 SOUND_CMD_LEVEL_METER        = $FF
+
+; Status
+STATUS_FLINCH                = $03
+STATUS_TANGLED               = $04
+STATUS_IMMOBILE              = $08
+STATUS_UNCONSCIOUS           = $10
+STATUS_FROZEN                = $20
+STATUS_PETRIFIED             = $40
+STATUS_CONFUSED              = $80
+STATUS_SPACED_OUT            = $100
+STATUS_PYGMY                 = $200
+STATUS_BARREL                = $400
+STATUS_TRANSFORMED           = $800
+STATUS_MOOGLE                = $1000
+STATUS_POISONED              = $2000
+STATUS_ENGULFED              = $4000
+STATUS_DEAD                  = $8000
+
+; TextCode
+TEXT_CODE_OPEN               = $50
+TEXT_CODE_CLOSE              = $51
+TEXT_CODE_CLEAR              = $52
+TEXT_CODE_PRINT              = $53
+TEXT_CODE_CHOOSE_STEP        = $5A
+TEXT_CODE_CREDITS            = $7D
+
+; UiSound
+UI_SFX_OPEN                  = $00
+UI_SFX_CLOSE                 = $01
+UI_SFX_SAVED                 = $02
+UI_SFX_ERROR                 = $03
+UI_SFX_CURSOR                = $04
+UI_SFX_CANCEL                = $05
+UI_SFX_CONFIRM               = $06
+UI_SFX_NAME_DONE             = $07
+
+; Weapon
+WEAPON_MANA_SWORD            = $11
+
+; WindowKind
+WINDOW_KIND_DIALOGUE         = $00
+WINDOW_KIND_SINGLE_LINE      = $01
+WINDOW_KIND_GOLD             = $02

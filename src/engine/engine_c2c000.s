@@ -1159,7 +1159,7 @@ sub_C2C786:
 @loc_C2C797:
     ldx z:$D4
     phb
-    jsl sub_C00003
+    jsl Stub_Dialogue_Update
     plb
     rep #$20
     .a16
@@ -1168,7 +1168,7 @@ sub_C2C786:
 @loc_C2C7A6:
     sep #$20
     .a8
-    lda a:$1D04
+    lda a:dialogueRequests
     lsr a
     bcc @loc_C2C7AF
     rtl

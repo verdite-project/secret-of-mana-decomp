@@ -6,11 +6,14 @@
 
 .segment "BANK_C1"
 
-.export sub_C1376A, sub_C137E7, sub_C1386F, sub_C138EA, sub_C1392B, sub_C1395B, sub_C13B3C
-.export sub_C13BD3, sub_C13D29, sub_C13D48, sub_C13D7D, sub_C13D8F, sub_C1402F, sub_C14090
-.export sub_C140E5, sub_C14118, sub_C1412A, sub_C141A5, sub_C141E1
+.export Fx_PlaySound, Fx_LoadEffect, Fx_SetSpriteFromFrame, Fx_GetActorPosition, Fx_AllocSpriteList
+.export Fx_FreeSpriteList, Fx_RunSpellEffect, Fx_InitHeap, Fx_Alloc, Fx_AllocFilled, Fx_Free
+.export Fx_InitSprites, Fx_AllocSprite, Fx_HideSprite, Fx_FreeSprite, Fx_DrawSprite
+.export Fx_QueueOamUpload, Fx_AllocPalette, Fx_FreePalette
 
-sub_C13297:
+; Captures the palettes the effect uses into palette slots (the slot selection
+; is done by C1:3113 / C1:31E4, not fully traced).
+Fx_CapturePalettes:
     phd
     php
     rep #$30
@@ -37,7 +40,7 @@ sub_C13297:
     tax
     sep #$20
     .a8
-    lda f:actors+384,x
+    lda f:actors+Actor::typeId,x
     cmp #$57
     bcc @loc_C132CF
     cmp #$80
@@ -54,32 +57,32 @@ sub_C13297:
     ldy z:$02
     lda #$08
     sta z:$06
-@loc_C132DC:
+@loop1:
     ldx a:$0000,y
     beq @loc_C132E6
     phy
-    jsr sub_C14240
+    jsr Fx_ReadPaletteFromCgram
     ply
 @loc_C132E6:
     iny
     iny
     dec z:$06
-    bne @loc_C132DC
-    jsr sub_C12FE4
+    bne @loop1
+    jsr Fx_WaitFrame
     ldy z:$02
     lda #$08
     sta z:$06
-@loc_C132F5:
+@loop2:
     ldx a:$0000,y
     beq @loc_C132FF
     phy
-    jsr sub_C143B6
+    jsr Fx_SavePalette
     ply
 @loc_C132FF:
     iny
     iny
     dec z:$06
-    bne @loc_C132F5
+    bne @loop2
     ldx z:$02
     rep #$20
     .a16
@@ -115,7 +118,9 @@ sub_C1331F:
     pld
     rts
 
-sub_C1332C:
+; Starts a palette layer effect: allocates its record and sets its step handler
+; from Fx_PaletteStepHandlers / Fx_ColourStepHandlers.
+Fx_StartPaletteLayer:
     phd
     php
     rep #$20
@@ -155,7 +160,7 @@ sub_C1332C:
     lda #$0000
     .i16
     ldx #$0028
-    jsr sub_C13D48
+    jsr Fx_AllocFilled
     stx z:$03
     ldx z:$05
     ldy z:$03
@@ -163,7 +168,7 @@ sub_C1332C:
     .a8
     lda f:data_DCF80B,x
     sta a:$0024,y
-    beq @loc_C133BB
+    beq @noColourMath
     and #$C0
     ora #$03
     sta z:$0E
@@ -172,30 +177,30 @@ sub_C1332C:
     sta z:$0D
     ldx z:$07
     lda a:$002C,x
-    bne @loc_C133BB
+    bne @noColourMath
     lda #$30
-    jsr sub_C144B3
+    jsr Fx_NewRegisterWrite
     lda #$00
     sta a:$0002,x
-    jsr sub_C14514
+    jsr Fx_SubmitRegisterWrite
     lda #$31
-    jsr sub_C144B3
+    jsr Fx_NewRegisterWrite
     lda z:$0E
     sta a:$0002,x
-    jsr sub_C14514
+    jsr Fx_SubmitRegisterWrite
     lda #$32
-    jsr sub_C144B3
+    jsr Fx_NewRegisterWrite
     lda z:$0D
     sta a:$0002,x
-    jsr sub_C14514
-@loc_C133BB:
-    jsr sub_C12FE4
+    jsr Fx_SubmitRegisterWrite
+@noColourMath:
+    jsr Fx_WaitFrame
     rep #$20
     .a16
     ldy z:$07
     ldx z:$03
     lda z:$01
-    jsr sub_C13297
+    jsr Fx_CapturePalettes
     ldx z:$05
     lda f:data_DCF80C,x
     sta z:$0B
@@ -204,7 +209,7 @@ sub_C1332C:
     and #$00FF
     sta z:$09
     ldy z:$03
-@loc_C133DD:
+@loop:
     iny
     iny
     ldx a:$0000,y
@@ -213,11 +218,11 @@ sub_C1332C:
     ldy z:$0B
     beq @loc_C133EF
     lda #$C81E
-    jsr sub_C14297
+    jsr Fx_LoadColours
 @loc_C133EF:
     ply
     dec z:$09
-    bne @loc_C133DD
+    bne @loop
 @loc_C133F4:
     ldy z:$03
     ldx z:$05
@@ -245,10 +250,10 @@ sub_C1332C:
     tyx
     tay
     lda #$D104
-    jsr sub_C14297
+    jsr Fx_LoadColours
     ldy z:$03
     ldx a:$0000,y
-    jsr sub_C141F8
+    jsr Fx_UploadPalette
     ldx z:$03
     ldy z:$0B
     beq @loc_C13451
@@ -263,7 +268,8 @@ sub_C1332C:
     pld
     rts
 
-sub_C1345A:
+; Ends a palette layer effect: restores the saved palettes and frees the record.
+Fx_EndPaletteLayer:
     phd
     php
     rep #$20
@@ -284,19 +290,19 @@ sub_C1345A:
     txy
     lda #$04
     sta z:$01
-@loc_C13475:
+@loop:
     sty z:$02
     ldx a:$0000,y
     beq @loc_C1348F
-    jsr sub_C143D3
+    jsr Fx_RestorePalette
     ldy z:$02
     ldx a:$0000,y
-    jsr sub_C141F8
+    jsr Fx_UploadPalette
     ldy z:$02
     iny
     iny
     dec z:$01
-    bne @loc_C13475
+    bne @loop
 @loc_C1348F:
     ldx z:$04
     lda a:$0024,x
@@ -305,27 +311,27 @@ sub_C1345A:
     lda a:$002C,x
     bne @loc_C134C6
     lda #$30
-    jsr sub_C144B3
+    jsr Fx_NewRegisterWrite
     lda #$02
     sta a:$0002,x
-    jsr sub_C14514
+    jsr Fx_SubmitRegisterWrite
     lda #$31
-    jsr sub_C144B3
-    lda f:$000023
+    jsr Fx_NewRegisterWrite
+    lda f:cgadsubShadow
     sta a:$0002,x
-    jsr sub_C14514
+    jsr Fx_SubmitRegisterWrite
     lda #$32
-    jsr sub_C144B3
+    jsr Fx_NewRegisterWrite
     lda #$E0
     sta a:$0002,x
-    jsr sub_C14514
+    jsr Fx_SubmitRegisterWrite
 @loc_C134C6:
-    jsr sub_C12FE4
+    jsr Fx_WaitFrame
     lda #$FF
     ldx z:$04
-    jsr sub_C130E2
+    jsr Fx_FreePalettesByMask
     ldx z:$04
-    jsr sub_C13D7D
+    jsr Fx_Free
     plb
     rep #$20
     .a16
@@ -337,7 +343,8 @@ sub_C1345A:
     pld
     rts
 
-sub_C134E1:
+; Palette step: cycles through 5 palette frames.
+Fx_StepPaletteFrames5:
     phd
     php
     rep #$20
@@ -369,10 +376,10 @@ sub_C134E1:
     adc a:$0000,x
     tax
     lda #$D104
-    jsr sub_C14297
+    jsr Fx_LoadColours
     ldy z:$01
     ldx a:$0000,y
-    jsr sub_C141F8
+    jsr Fx_UploadPalette
     sep #$20
     .a8
     pla
@@ -381,7 +388,8 @@ sub_C134E1:
     pld
     rts
 
-sub_C13527:
+; Palette step: cycles through 3 palette frames.
+Fx_StepPaletteFrames3:
     phd
     php
     rep #$20
@@ -413,10 +421,10 @@ sub_C13527:
     adc a:$0000,x
     tax
     lda #$D104
-    jsr sub_C14297
+    jsr Fx_LoadColours
     ldy z:$01
     ldx a:$0000,y
-    jsr sub_C141F8
+    jsr Fx_UploadPalette
     sep #$20
     .a8
     pla
@@ -425,7 +433,8 @@ sub_C13527:
     pld
     rts
 
-sub_C1356D:
+; Palette step: rotates the layer palettes (Fx_RotateLayerPalettes).
+Fx_StepRotatePalette:
     phd
     php
     rep #$20
@@ -443,17 +452,18 @@ sub_C1356D:
     xba
     lda a:$0018,y
     ldx a:$0000,y
-    jsr sub_C1433E
+    jsr Fx_RotateColoursForward
     ldy z:$01
     ldx a:$0000,y
-    jsr sub_C141F8
+    jsr Fx_UploadPalette
     pla
     pla
     plp
     pld
     rts
 
-sub_C13597:
+; Colour step: pulses the red component.
+Fx_StepPulseRed:
     phd
     php
     rep #$20
@@ -465,15 +475,15 @@ sub_C13597:
     .a8
     sty z:$01
     lda #$32
-    jsr sub_C144B3
+    jsr Fx_NewRegisterWrite
     ldy z:$01
-    lda a:$0022,y
+    lda a:tsShadow,y
     inc a
     cmp #$0A
     bcc @loc_C135B3
     lda #$00
 @loc_C135B3:
-    sta a:$0022,y
+    sta a:tsShadow,y
     sec
     sbc #$05
     bcs @loc_C135BE
@@ -484,85 +494,89 @@ sub_C13597:
     asl a
     ora #$20
     sta a:$0002,x
-    jsr sub_C14514
+    jsr Fx_SubmitRegisterWrite
     pla
     pla
     plp
     pld
     rts
 
-sub_C135CD:
+; Colour step: fades in towards cyan.
+Fx_StepFadeInCyan:
     phd
     php
     rep #$20
     .a16
     sep #$20
     .a8
-    jsr sub_C144A1
+    jsr Fx_GetRegisterShadows
     lda a:$0032,x
     and #$1F
     cmp #$17
-    bcs @loc_C135EF
+    bcs @return
     inc a
     ora #$C0
     pha
     lda #$32
-    jsr sub_C144B3
+    jsr Fx_NewRegisterWrite
     pla
     sta a:$0002,x
-    jsr sub_C14514
-@loc_C135EF:
+    jsr Fx_SubmitRegisterWrite
+@return:
     plp
     pld
     rts
 
-sub_C135F2:
+; Colour step: sets cyan.
+Fx_StepSetCyan:
     phd
     php
     rep #$20
     .a16
     sep #$20
     .a8
-    jsr sub_C144A1
+    jsr Fx_GetRegisterShadows
     lda a:$0032,x
     and #$1F
     cmp #$17
-    bcs @loc_C13611
+    bcs @return
     lda #$32
-    jsr sub_C144B3
+    jsr Fx_NewRegisterWrite
     lda #$D7
     sta a:$0002,x
-    jsr sub_C14514
-@loc_C13611:
+    jsr Fx_SubmitRegisterWrite
+@return:
     plp
     pld
     rts
 
-sub_C13614:
+; Colour step: fades in towards white.
+Fx_StepFadeInWhite:
     phd
     php
     rep #$20
     .a16
     sep #$20
     .a8
-    jsr sub_C144A1
+    jsr Fx_GetRegisterShadows
     lda a:$0032,x
     ora #$E0
     cmp #$F7
-    bcs @loc_C13634
+    bcs @return
     inc a
     pha
     lda #$32
-    jsr sub_C144B3
+    jsr Fx_NewRegisterWrite
     pla
     sta a:$0002,x
-    jsr sub_C14514
-@loc_C13634:
+    jsr Fx_SubmitRegisterWrite
+@return:
     plp
     pld
     rts
 
-sub_C13637:
+; Colour step: flashes white.
+Fx_StepFlashWhite:
     phd
     php
     rep #$20
@@ -570,7 +584,7 @@ sub_C13637:
     sep #$20
     .a8
     phy
-    jsr sub_C144A1
+    jsr Fx_GetRegisterShadows
     ply
     lda a:$0032,x
     ora #$E0
@@ -582,69 +596,72 @@ sub_C13637:
     and #$0F
     ora #$30
     sta a:$0010,y
-    bra @loc_C1366A
+    bra @return
 @loc_C1365C:
     inc a
     pha
     lda #$32
-    jsr sub_C144B3
+    jsr Fx_NewRegisterWrite
     pla
     sta a:$0002,x
-    jsr sub_C14514
-@loc_C1366A:
+    jsr Fx_SubmitRegisterWrite
+@return:
     plp
     pld
     rts
 
-sub_C1366D:
+; Colour step: fades in towards half white.
+Fx_StepFadeInWhiteHalf:
     phd
     php
     rep #$20
     .a16
     sep #$20
     .a8
-    jsr sub_C144A1
+    jsr Fx_GetRegisterShadows
     lda a:$0032,x
     ora #$E0
     cmp #$EB
-    bcs @loc_C1368D
+    bcs @return
     inc a
     pha
     lda #$32
-    jsr sub_C144B3
+    jsr Fx_NewRegisterWrite
     pla
     sta a:$0002,x
-    jsr sub_C14514
-@loc_C1368D:
+    jsr Fx_SubmitRegisterWrite
+@return:
     plp
     pld
     rts
 
-sub_C13690:
+; Colour step: fades out from white.
+Fx_StepFadeOutWhite:
     phd
     php
     rep #$20
     .a16
     sep #$20
     .a8
-    jsr sub_C144A1
+    jsr Fx_GetRegisterShadows
     lda a:$0032,x
     ora #$E0
     cmp #$E0
-    beq @loc_C136B0
+    beq @return
     dec a
     pha
     lda #$32
-    jsr sub_C144B3
+    jsr Fx_NewRegisterWrite
     pla
     sta a:$0002,x
-    jsr sub_C14514
-@loc_C136B0:
+    jsr Fx_SubmitRegisterWrite
+@return:
     plp
     pld
     rts
 
-sub_C136B3:
+; Step that does nothing.
+Fx_StepNone:
     phd
     php
     rep #$20
@@ -655,23 +672,26 @@ sub_C136B3:
     pld
     rts
 
-data_C136BC:
-    .addr .loword(sub_C136B3)
-    .addr .loword(sub_C134E1)
-    .addr .loword(sub_C1356D)
-    .addr .loword(sub_C13527)
+; Palette step handlers, indexed by the layer's palette mode (Fx_StepPaletteLayer).
+Fx_PaletteStepHandlers:
+    .addr .loword(Fx_StepNone)
+    .addr .loword(Fx_StepPaletteFrames5)
+    .addr .loword(Fx_StepRotatePalette)
+    .addr .loword(Fx_StepPaletteFrames3)
 
-data_C136C4:
-    .addr .loword(sub_C136B3)
-    .addr .loword(sub_C13597)
-    .addr .loword(sub_C13614)
-    .addr .loword(sub_C13690)
-    .addr .loword(sub_C1366D)
-    .addr .loword(sub_C13637)
-    .addr .loword(sub_C135CD)
-    .addr .loword(sub_C135F2)
+; Colour step handlers, indexed by the layer's colour mode (Fx_StepPaletteLayer).
+Fx_ColourStepHandlers:
+    .addr .loword(Fx_StepNone)
+    .addr .loword(Fx_StepPulseRed)
+    .addr .loword(Fx_StepFadeInWhite)
+    .addr .loword(Fx_StepFadeOutWhite)
+    .addr .loword(Fx_StepFadeInWhiteHalf)
+    .addr .loword(Fx_StepFlashWhite)
+    .addr .loword(Fx_StepFadeInCyan)
+    .addr .loword(Fx_StepSetCyan)
 
-sub_C136D4:
+; Rotates the colours of every palette in the layer by one.
+Fx_RotateLayerPalettes:
     phd
     php
     rep #$20
@@ -693,10 +713,10 @@ sub_C136D4:
     ldx a:$0000,y
     beq @loc_C13708
     lda #$0F01
-    jsr sub_C1433E
+    jsr Fx_RotateColoursForward
     ldy z:$03
     ldx a:$0000,y
-    jsr sub_C141F8
+    jsr Fx_UploadPalette
     ldy z:$03
     dec z:$01
     bne @loc_C136EB
@@ -711,7 +731,9 @@ sub_C136D4:
     pld
     rts
 
-sub_C13711:
+; Step handler of the palette layer: runs its palette and colour steps.
+; Out: A = $FF while running, 0 when done.
+Fx_StepPaletteLayer:
     phd
     php
     rep #$20
@@ -737,7 +759,7 @@ sub_C13711:
     and #$000F
     asl a
     tax
-    jsr (.loword(data_C136BC),x)
+    jsr (.loword(Fx_PaletteStepHandlers),x)
     ldx z:$01
 @loc_C1373C:
     dec a:$001E,x
@@ -751,12 +773,12 @@ sub_C13711:
     lsr a
     lsr a
     tax
-    jsr (.loword(data_C136C4),x)
+    jsr (.loword(Fx_ColourStepHandlers),x)
     ldx z:$01
 @loc_C13757:
     dec a:$0026,x
     bne @loc_C1375F
-    jsr sub_C136D4
+    jsr Fx_RotateLayerPalettes
 @loc_C1375F:
     lda #$0000
     plb
@@ -768,7 +790,8 @@ sub_C13711:
     pld
     rts
 
-sub_C1376A:
+; Plays a sound effect. In: A = sound id.
+Fx_PlaySound:
     phd
     php
     rep #$30
@@ -783,7 +806,7 @@ sub_C1376A:
     plb
     pla
     cmp #$00
-    beq @loc_C137A9
+    beq @return
     sta a:soundOperands
     lda #$02
     sta a:soundCommand
@@ -810,13 +833,14 @@ sub_C1376A:
     ora a:soundOperands+2
     sta a:soundOperands+2
     jsl Sound_Command
-@loc_C137A9:
+@return:
     plb
     plp
     pld
     rts
 
-sub_C137AD:
+; Plays the sound effect of the current effect.
+Fx_PlayEffectSound:
     phd
     php
     rep #$30
@@ -852,7 +876,7 @@ sub_C137AD:
     lda a:$0022,x
     xba
 @loc_C137DD:
-    jsr sub_C1376A
+    jsr Fx_PlaySound
 @loc_C137E0:
     pla
     pla
@@ -862,7 +886,10 @@ sub_C137AD:
     pld
     rts
 
-sub_C137E7:
+; Loads an effect: sets up the sprite pool, allocates its record (size from the
+; entry's first byte * 32) and queues its VRAM data. In: X = entry address in
+; the DC:F800 table, Y = destination.
+Fx_LoadEffect:
     phd
     php
     rep #$20
@@ -883,7 +910,7 @@ sub_C137E7:
     lda #$0F
     xba
     lda #$01
-    jsr sub_C13D8F
+    jsr Fx_InitSprites
     rep #$20
     .a16
     lda z:$05
@@ -900,7 +927,7 @@ sub_C137E7:
     asl a
     asl a
     tax
-    jsr sub_C13D29
+    jsr Fx_Alloc
     stx z:$03
     ldx z:$05
     lda f:data_DCF801,x
@@ -908,7 +935,7 @@ sub_C137E7:
     sep #$20
     .a8
     ldx z:$01
-    lda a:$0029,x
+    lda a:bgModeShadow,x
     sec
     sbc #$E0
     lsr a
@@ -916,7 +943,7 @@ sub_C137E7:
     lda z:$07
     ldx z:$03
     jsr sub_C13007
-    jsr sub_C12FE4
+    jsr Fx_WaitFrame
     ldx z:$05
     rep #$20
     .a16
@@ -924,14 +951,14 @@ sub_C137E7:
     tay
     lda f:data_DCF803,x
     ldx z:$03
-    jsr sub_C1302E
+    jsr Fx_QueueVramBlocks
     ldx z:$05
     lda f:data_DCF80E,x
     ldx z:$01
-    jsr sub_C137AD
+    jsr Fx_PlayEffectSound
     ldy z:$01
     ldx z:$05
-    jsr sub_C1332C
+    jsr Fx_StartPaletteLayer
     plb
     tsc
     clc
@@ -941,7 +968,8 @@ sub_C137E7:
     pld
     rts
 
-sub_C1386F:
+; Sets an FxSprite's tile, palette and flags from an animation frame.
+Fx_SetSpriteFromFrame:
     phd
     php
     rep #$20
@@ -965,7 +993,7 @@ sub_C1386F:
     .a8
     lda z:$01
     cmp #$FF
-    beq @loc_C138DE
+    beq @hide
     rep #$20
     .a16
     and #$003F
@@ -976,12 +1004,12 @@ sub_C1386F:
 @loc_C1389F:
     clc
     adc #$0100
-    sta a:$0006,x
+    sta a:FxSprite::tile,x
     sep #$20
     .a8
     lda z:$01
     and #$C0
-    sta a:$0000,x
+    sta a:FxSprite::flags,x
     lda z:$02
     lsr a
     lsr a
@@ -992,7 +1020,7 @@ sub_C1386F:
     sbc #$0020
     clc
     adc z:$0A
-    sta a:$0002,x
+    sta a:FxSprite::posY,x
     sep #$20
     .a8
     lda z:$02
@@ -1005,13 +1033,13 @@ sub_C1386F:
     sbc #$0020
     clc
     adc z:$08
-    sta a:$0004,x
+    sta a:FxSprite::posX,x
     sep #$20
     .a8
-    jsr sub_C14118
+    jsr Fx_DrawSprite
     bra @loc_C138E1
-@loc_C138DE:
-    jsr sub_C14090
+@hide:
+    jsr Fx_HideSprite
 @loc_C138E1:
     plx
     inx
@@ -1023,7 +1051,9 @@ sub_C1386F:
     pld
     rts
 
-sub_C138EA:
+; Gets the effect position of an actor: screenX, and screenY - height.
+; In: Y = actor. Out: posX / posY of the caller's record.
+Fx_GetActorPosition:
     phd
     php
     rep #$30
@@ -1049,12 +1079,12 @@ sub_C138EA:
     xba
     txy
     tax
-    lda f:actors+69,x
+    lda f:actors+Actor::height,x
     and #$00FF
     sta z:$01
-    lda f:actors+32,x
+    lda f:actors+Actor::screenX,x
     sta a:$0002,y
-    lda f:actors+34,x
+    lda f:actors+Actor::screenY,x
     sec
     sbc z:$01
     sec
@@ -1069,7 +1099,9 @@ sub_C138EA:
     pld
     rts
 
-sub_C1392B:
+; Allocates a list of sprites and stores their addresses as words at X.
+; In: A low = count, A high = palette, X = list.
+Fx_AllocSpriteList:
     phd
     php
     rep #$30
@@ -1085,12 +1117,12 @@ sub_C1392B:
     sta z:$01
     xba
     sta z:$02
-@loc_C1393B:
+@loop:
     phx
     lda #$0F
-    jsl sub_C12E80
+    jsl Fx_AllocSpriteFar
     lda z:$02
-    sta a:$0001,x
+    sta a:FxSprite::palette,x
     rep #$20
     .a16
     txa
@@ -1101,14 +1133,15 @@ sub_C1392B:
     inx
     inx
     dec z:$01
-    bne @loc_C1393B
+    bne @loop
     pla
     pla
     plp
     pld
     rts
 
-sub_C1395B:
+; Frees a list of sprites.
+Fx_FreeSpriteList:
     phd
     php
     rep #$30
@@ -1124,65 +1157,68 @@ sub_C1395B:
     .a8
     sta z:$01
     txy
-@loc_C1396A:
+@loop:
     phy
     ldx a:$0000,y
-    jsl sub_C12E88
+    jsl Fx_FreeSpriteFar
     ply
     iny
     iny
     dec z:$01
-    bne @loc_C1396A
+    bne @loop
     pla
     plp
     pld
     rts
 
-sub_C1397D:
+; Turns the actor's facing into OAM flip bits. In: Y = actor.
+Fx_FacingToFlipBits:
     phd
     php
     rep #$20
     .a16
     sep #$20
     .a8
-    lda a:$0010,y
+    lda a:Actor::facing,y
     beq @loc_C13994
     cmp #$01
     beq @loc_C13998
     cmp #$02
     beq @loc_C1399C
     lda #$80
-    bra @loc_C1399E
+    bra @return
 @loc_C13994:
     lda #$C0
-    bra @loc_C1399E
+    bra @return
 @loc_C13998:
     lda #$40
-    bra @loc_C1399E
+    bra @return
 @loc_C1399C:
     lda #$00
-@loc_C1399E:
+@return:
     plp
     pld
     rts
 
-sub_C139A1:
+; Saves the VRAM blocks the spell effect overwrites (Fx_QueueVramBlocks).
+Fx_SaveVramBlocks:
     phd
     php
     rep #$20
     .a16
     .i16
     ldx #$0380
-    jsr sub_C13D29
+    jsr Fx_Alloc
     stx a:$8234
     ldy #$FC6A
     lda #$0006
-    jsr sub_C1302E
+    jsr Fx_QueueVramBlocks
     plp
     pld
     rts
 
-sub_C139BA:
+; Restores the saved VRAM blocks.
+Fx_RestoreVramBlocks:
     phd
     php
     rep #$20
@@ -1191,12 +1227,14 @@ sub_C139BA:
     .i16
     ldy #$FC7C
     lda #$0006
-    jsr sub_C1302E
+    jsr Fx_QueueVramBlocks
     plp
     pld
     rts
 
-sub_C139CD:
+; Begins a spell effect: allocates the FxSpellEffect, records caster, position,
+; flip bits and targets (Actor spellTargets).
+Fx_BeginSpellEffect:
     phd
     php
     rep #$20
@@ -1206,33 +1244,33 @@ sub_C139CD:
     sec
     sbc #$8200
     tax
-    jsr sub_C13BD3
-    jsr sub_C143F1
-    jsr sub_C14161
-    jsr sub_C1280F
-    lda #$0002
-    jsr sub_C12896
-    stz a:$0004,x
-    stz a:$000A,x
+    jsr Fx_InitHeap
+    jsr Fx_InitRegisterWrites
+    jsr Fx_InitPalettePool
+    jsr Fx_InitDmaQueue
+    lda #FX_DMA_CGRAM
+    jsr Fx_AllocDmaDescriptor
+    stz a:FxDma::source+2,x
+    stz a:FxDma::dest,x
     rep #$20
     lda #$0600
-    sta a:$0002,x
+    sta a:FxDma::source,x
     lda #$0018
-    sta a:$0005,x
-    jsr sub_C12997
-    jsr sub_C12EEC
-    jsr sub_C139A1
+    sta a:FxDma::size,x
+    jsr Fx_SubmitDmaDescriptor
+    jsr Fx_InstallNmiHandler
+    jsr Fx_SaveVramBlocks
     sep #$20
     .a8
     .i16
     ldx #$002E
     lda #$00
-    jsr sub_C13D48
+    jsr Fx_AllocFilled
     lda f:$000099
     and #$08
-    sta a:$0026,x
+    sta a:FxSpellEffect::flags,x
     ply
-    lda a:$0170,y
+    lda a:Actor::spellId,y
     cmp #$0C
     beq @loc_C13A44
     cmp #$0D
@@ -1247,59 +1285,59 @@ sub_C139CD:
     beq @loc_C13A58
     cmp #$28
     beq @loc_C13A5C
-    jsr sub_C13D7D
+    jsr Fx_Free
     ldx #$0000
-    bra @loc_C13AC2
+    bra @return
 @loc_C13A44:
     lda #$00
-    bra @loc_C13A60
+    bra @setKind
 @loc_C13A48:
     lda #$01
-    bra @loc_C13A60
+    bra @setKind
 @loc_C13A4C:
     lda #$02
-    bra @loc_C13A60
+    bra @setKind
 @loc_C13A50:
     lda #$03
-    bra @loc_C13A60
+    bra @setKind
 @loc_C13A54:
     lda #$04
-    bra @loc_C13A60
+    bra @setKind
 @loc_C13A58:
     lda #$05
-    bra @loc_C13A60
+    bra @setKind
 @loc_C13A5C:
     lda #$06
-    bra @loc_C13A60
-@loc_C13A60:
-    sta a:$0025,x
-    jsr sub_C1397D
-    sta a:$0024,x
-    lda a:$0178,y
+    bra @setKind
+@setKind:
+    sta a:FxSpellEffect::kind,x
+    jsr Fx_FacingToFlipBits
+    sta a:FxSpellEffect::flipBits,x
+    lda a:Actor::spellTargets,y
     dec a
-    sta a:$0000,x
-    inc a:$0027,x
-    lda a:$0179,y
-    beq @loc_C13A8B
+    sta a:FxSpellEffect::slots,x
+    inc a:FxSpellEffect::targetCount,x
+    lda a:Actor::spellTargets+1,y
+    beq @setPosition
     dec a
-    sta a:$0008,x
-    inc a:$0027,x
-    lda a:$017A,y
-    beq @loc_C13A8B
+    sta a:FxSpellEffect::slots+8,x
+    inc a:FxSpellEffect::targetCount,x
+    lda a:Actor::spellTargets+2,y
+    beq @setPosition
     dec a
-    sta a:$0010,x
-    inc a:$0027,x
-@loc_C13A8B:
+    sta a:FxSpellEffect::slots+16,x
+    inc a:FxSpellEffect::targetCount,x
+@setPosition:
     rep #$20
     .a16
-    lda a:$0020,y
-    sta a:$0022,x
-    lda a:$0022,y
-    sta a:$0020,x
+    lda a:Actor::screenX,y
+    sta a:FxSpellEffect::posX,x
+    lda a:Actor::screenY,y
+    sta a:FxSpellEffect::posY,x
     tya
-    sta a:$0028,x
+    sta a:FxSpellEffect::caster,x
     ldy #$0014
-    lda a:$0024,x
+    lda a:FxSpellEffect::flipBits,x
     bit #$0080
     beq @loc_C13AAB
     ldy #$FFEC
@@ -1308,20 +1346,21 @@ sub_C139CD:
     beq @loc_C13ABA
     tya
     clc
-    adc a:$0020,x
-    sta a:$0020,x
-    bra @loc_C13AC2
+    adc a:FxSpellEffect::posY,x
+    sta a:FxSpellEffect::posY,x
+    bra @return
 @loc_C13ABA:
     tya
     clc
-    adc a:$0022,x
-    sta a:$0022,x
-@loc_C13AC2:
+    adc a:FxSpellEffect::posX,x
+    sta a:FxSpellEffect::posX,x
+@return:
     plp
     pld
     rts
 
-sub_C13AC5:
+; Ends one round of a spell effect; repeats while repeat is non-zero.
+Fx_EndSpellEffectRound:
     phd
     php
     rep #$20
@@ -1333,7 +1372,7 @@ sub_C13AC5:
     tcs
     .i16
     cpx #$0000
-    beq @loc_C13B19
+    beq @finish
     stx z:$03
     lda #$0004
     sta z:$01
@@ -1341,40 +1380,40 @@ sub_C13AC5:
     txa
     adc #$0000
     tax
-@loc_C13AE2:
+@nextSlot:
     stx z:$05
-    lda a:$0006,x
-    beq @loc_C13AF5
+    lda a:FxEffectSlot::endHandler,x
+    beq @clearSlot
     pea $3AF4
     txy
-    ldx a:$0002,y
+    ldx a:FxEffectSlot::arg,y
     ldy z:$03
     dec a
     pha
     rts
-@loc_C13AF5:
+@clearSlot:
     ldx z:$05
-    stz a:$0004,x
-    stz a:$0002,x
-    stz a:$0006,x
+    stz a:FxEffectSlot::stepHandler,x
+    stz a:FxEffectSlot::arg,x
+    stz a:FxEffectSlot::endHandler,x
     clc
     txa
     adc #$0008
     tax
     dec z:$01
-    bne @loc_C13AE2
+    bne @nextSlot
     ldx z:$03
-    lda a:$002C,x
-    bne @loc_C13B25
+    lda a:FxSpellEffect::repeat,x
+    bne @return
     ldx z:$03
-    jsr sub_C13D7D
-    jsr sub_C12FE4
-@loc_C13B19:
-    jsr sub_C139BA
-    jsr sub_C12FE4
-    jsr sub_C12F33
+    jsr Fx_Free
+    jsr Fx_WaitFrame
+@finish:
+    jsr Fx_RestoreVramBlocks
+    jsr Fx_WaitFrame
+    jsr Fx_RestoreNmiHandler
     ldx #$0000
-@loc_C13B25:
+@return:
     tsc
     clc
     adc #$0006
@@ -1383,7 +1422,8 @@ sub_C13AC5:
     pld
     rts
 
-data_C13B2E:
+; Spell kind handlers (kind 0-6), JSL thunks into D3/DC effect code.
+Fx_SpellKindHandlers:
     .addr .loword(sub_C12BE8)
     .addr .loword(sub_C12C06)
     .addr .loword(sub_C12BF7)
@@ -1392,7 +1432,11 @@ data_C13B2E:
     .addr .loword(sub_C12C06)
     .addr .loword(sub_C14801)
 
-sub_C13B3C:
+; Runs the visual effect of a spell (far entry C1:0038, from C1:8CAD and
+; C1:CAFD). Maps Actor spellId $0C/$0D/$24/$25/$10/$1F/$28 to kind 0-6, installs
+; the NMI handler, runs the effect frame by frame until every step handler has
+; returned 0, then restores everything. In: X = caster.
+Fx_RunSpellEffect:
     phd
     php
     rep #$20
@@ -1415,25 +1459,25 @@ sub_C13B3C:
     clc
     adc #$E000
     tax
-    jsr sub_C139CD
+    jsr Fx_BeginSpellEffect
     .i16
     cpx #$0000
-    beq @loc_C13BC1
+    beq @checkRepeat
     stx z:$03
-@loc_C13B63:
-    jsr sub_C12FE4
+@nextRound:
+    jsr Fx_WaitFrame
     ldx z:$03
-    lda a:$0025,x
+    lda a:FxSpellEffect::kind,x
     and #$00FF
     asl a
     txy
     tax
-    jsr (.loword(data_C13B2E),x)
+    jsr (.loword(Fx_SpellKindHandlers),x)
     ldx z:$03
-    lda a:$002A,x
+    lda a:FxSpellEffect::frameLimit,x
     sta z:$01
-    jsr sub_C12FE4
-@loc_C13B7E:
+    jsr Fx_WaitFrame
+@frameLoop:
     ldx z:$03
     lda #$00FF
     sta z:$09
@@ -1442,17 +1486,17 @@ sub_C13B3C:
     txa
     clc
     adc #$0000
-@loc_C13B8F:
+@nextSlot:
     sta z:$05
     tay
-    lda a:$0004,y
-    beq @loc_C13BA0
+    lda a:FxEffectSlot::stepHandler,y
+    beq @slotDone
     pea $3B9F
-    ldx a:$0002,y
+    ldx a:FxEffectSlot::arg,y
     dec a
     pha
     rts
-@loc_C13BA0:
+@slotDone:
     eor #$00FF
     and z:$09
     sta z:$09
@@ -1460,19 +1504,19 @@ sub_C13B3C:
     clc
     adc #$0008
     dec z:$07
-    bne @loc_C13B8F
-    jsr sub_C12FE4
+    bne @nextSlot
+    jsr Fx_WaitFrame
     lda z:$09
     and #$00FF
-    bne @loc_C13BBF
+    bne @endRound
     dec z:$01
-    bne @loc_C13B7E
-@loc_C13BBF:
+    bne @frameLoop
+@endRound:
     ldx z:$03
-@loc_C13BC1:
-    jsr sub_C13AC5
+@checkRepeat:
+    jsr Fx_EndSpellEffectRound
     cpx #$0000
-    bne @loc_C13B63
+    bne @nextRound
     plb
     tsc
     clc
@@ -1482,7 +1526,9 @@ sub_C13B3C:
     pld
     rts
 
-sub_C13BD3:
+; Initialises the heap: clears the run map and reserves the engine's variables
+; (7E:8200-8437) and the game's region 7E:9000-A25F.
+Fx_InitHeap:
     phd
     php
     rep #$20
@@ -1498,15 +1544,15 @@ sub_C13BD3:
     .i16
     ldx #$8200
     lda #$00
-    jsr sub_C14738
+    jsr Fx_FillBytes
     plx
-    jsr sub_C13D29
+    jsr Fx_Alloc
     ldx a:$8238
     phx
     ldx #$0038
     stx a:$8238
     ldx #$125F
-    jsr sub_C13D29
+    jsr Fx_Alloc
     plx
     stx a:$8238
     plb
@@ -1514,7 +1560,9 @@ sub_C13BD3:
     pld
     rts
 
-sub_C13C04:
+; Allocates a run of blocks. In: A = size in bytes. Out: X = address, carry
+; set on failure. Updates fxHeapFirstFree and fxHeapHighWater.
+Fx_AllocBlocks:
     phd
     php
     rep #$30
@@ -1547,7 +1595,7 @@ sub_C13C04:
     sta z:$01
     lda z:$02
     sta z:$06
-@loc_C13C34:
+@scan:
     lda a:$823A,x
     bne @loc_C13C3F
     dec z:$06
@@ -1560,9 +1608,9 @@ sub_C13C04:
 @loc_C13C45:
     inx
     dec z:$01
-    bne @loc_C13C34
+    bne @scan
     ldx #$0000
-    bra @loc_C13CAC
+    bra @return
 @loc_C13C4F:
     lda #$F0
     sec
@@ -1582,12 +1630,12 @@ sub_C13C04:
     tay
     sep #$20
     .a8
-@loc_C13C6D:
+@loop:
     lda a:$823A,y
     beq @loc_C13C7A
     iny
     dec z:$01
-    bne @loc_C13C6D
+    bne @loop
     ldy #$0000
 @loc_C13C7A:
     sty a:$8238
@@ -1603,14 +1651,14 @@ sub_C13C04:
     .a8
     lda z:$02
     sta z:$01
-@loc_C13C8C:
+@markRun:
     lda z:$01
     sta a:$823A,x
     lda z:$07
     sta a:$832A,x
     inx
     dec z:$01
-    bne @loc_C13C8C
+    bne @markRun
     rep #$20
     .a16
     lda z:$04
@@ -1625,7 +1673,7 @@ sub_C13C04:
     tax
     sep #$20
     .a8
-@loc_C13CAC:
+@return:
     plb
     rep #$20
     .a16
@@ -1637,7 +1685,8 @@ sub_C13C04:
     pld
     rts
 
-sub_C13CB8:
+; Frees the run of blocks at X.
+Fx_FreeBlocks:
     phd
     php
     rep #$20
@@ -1649,11 +1698,11 @@ sub_C13CB8:
     tcs
     stx z:$02
     txa
-    beq @loc_C13D20
+    beq @return
     sec
     sbc #$8200
     and #$003F
-    bne @loc_C13D20
+    bne @return
     lda z:$02
     sec
     sbc #$8200
@@ -1678,15 +1727,15 @@ sub_C13CB8:
     lda a:$823A,x
     sta z:$06
     phx
-@loc_C13CF6:
+@loop1:
     stz a:$823A,x
     stz a:$832A,x
     inx
     dec z:$06
-    bne @loc_C13CF6
+    bne @loop1
     plx
     lda z:$04
-@loc_C13D04:
+@loop2:
     dex
     lda a:$823A,x
     sec
@@ -1694,7 +1743,7 @@ sub_C13CB8:
     beq @loc_C13D14
     bcc @loc_C13D14
     sta a:$823A,x
-    bra @loc_C13D04
+    bra @loop2
 @loc_C13D14:
     lda z:$01
     cmp a:$8238
@@ -1703,7 +1752,7 @@ sub_C13CB8:
 @loc_C13D1E:
     rep #$20
     .a16
-@loc_C13D20:
+@return:
     tsc
     clc
     adc #$0006
@@ -1712,7 +1761,9 @@ sub_C13CB8:
     pld
     rts
 
-sub_C13D29:
+; Allocates memory. In: X = size in bytes (rounded up to 64-byte blocks).
+; Out: X = address.
+Fx_Alloc:
     phd
     php
     rep #$20
@@ -1734,13 +1785,15 @@ sub_C13D29:
     lsr a
     lsr a
     lsr a
-    jsr sub_C13C04
+    jsr Fx_AllocBlocks
     plb
     plp
     pld
     rts
 
-sub_C13D48:
+; Allocates memory and fills it. In: X = size in bytes, A = fill byte.
+; Out: X = address.
+Fx_AllocFilled:
     phd
     php
     rep #$30
@@ -1763,11 +1816,11 @@ sub_C13D48:
     pla
     sta z:$01
     stx z:$04
-    jsr sub_C13D29
+    jsr Fx_Alloc
     stx z:$02
     lda z:$01
     ldy z:$04
-    jsr sub_C14738
+    jsr Fx_FillBytes
     ldx z:$02
     plb
     rep #$20
@@ -1780,7 +1833,8 @@ sub_C13D48:
     pld
     rts
 
-sub_C13D7D:
+; Frees memory allocated with Fx_Alloc.
+Fx_Free:
     phd
     php
     rep #$20
@@ -1791,13 +1845,15 @@ sub_C13D7D:
     lda #$7E
     pha
     plb
-    jsr sub_C13CB8
+    jsr Fx_FreeBlocks
     plb
     plp
     pld
     rts
 
-sub_C13D8F:
+; Initialises the sprite pool: 64 FxSprite and 16 groups of 4, plus a local
+; OAM buffer.
+Fx_InitSprites:
     phd
     php
     rep #$30
@@ -1829,36 +1885,36 @@ sub_C13D8F:
     stz a:$8422
     lda #$00
     ldx #$0400
-    jsr sub_C13D48
+    jsr Fx_AllocFilled
     stx a:$841A
     ldx #$0800
     stx a:$841E
     lda #$00
     ldx #$0100
-    jsr sub_C13D48
+    jsr Fx_AllocFilled
     stx a:$841C
     ldx a:$841A
     lda #$40
     sta z:$01
-@loc_C13DDB:
+@loop1:
     phx
     rep #$20
     .a16
     lda #$FFF0
-    sta a:$0002,x
-    stz a:$0004,x
+    sta a:FxSprite::posY,x
+    stz a:FxSprite::posX,x
     sep #$20
     .a8
     lda #$40
     sec
     sbc z:$01
-    sta a:$000A,x
+    sta a:FxSprite::oamIndex,x
     lda z:$03
     lsr a
     lsr a
-    sta a:$000B,x
-    stz a:$0008,x
-    jsr sub_C13E9C
+    sta a:FxSprite::priority,x
+    stz a:FxSprite::active,x
+    jsr Fx_WriteSpriteToOam
     plx
     clc
     rep #$20
@@ -1869,40 +1925,40 @@ sub_C13D8F:
     sep #$20
     .a8
     dec z:$01
-    bne @loc_C13DDB
+    bne @loop1
     ldx a:$841C
     ldy a:$841A
     rep #$20
     .a16
     lda #$0010
     sta z:$01
-@loc_C13E1A:
+@loop2:
     tya
-    sta a:$0000,x
+    sta a:FxSpriteGroup::sprites,x
     tay
     txa
-    sta a:$000C,y
+    sta a:FxSprite::group,y
     clc
     tya
     adc #$0010
     tay
-    sta a:$0002,x
+    sta a:FxSpriteGroup::sprites+2,x
     txa
-    sta a:$000C,y
+    sta a:FxSprite::group,y
     clc
     tya
     adc #$0010
     tay
-    sta a:$0004,x
+    sta a:FxSpriteGroup::sprites+4,x
     txa
-    sta a:$000C,y
+    sta a:FxSprite::group,y
     clc
     tya
     adc #$0010
     tay
-    sta a:$0006,x
+    sta a:FxSpriteGroup::sprites+6,x
     txa
-    sta a:$000C,y
+    sta a:FxSprite::group,y
     clc
     tya
     adc #$0010
@@ -1918,7 +1974,7 @@ sub_C13D8F:
     asl a
     sta a:$000A,x
     lda z:$03
-    sta a:$000B,x
+    sta a:FxSpriteGroup::priority,x
     rep #$20
     .a16
     clc
@@ -1926,7 +1982,7 @@ sub_C13D8F:
     adc #$0010
     tax
     dec z:$01
-    bne @loc_C13E1A
+    bne @loop2
     plb
     sep #$20
     .a8
@@ -1938,7 +1994,8 @@ sub_C13D8F:
     pld
     rts
 
-sub_C13E7B:
+; Frees the sprite pool.
+Fx_FreeSprites:
     phd
     php
     rep #$20
@@ -1950,17 +2007,19 @@ sub_C13E7B:
     pha
     plb
     ldx a:$841A
-    jsr sub_C13D7D
+    jsr Fx_Free
     ldx a:$841C
-    jsr sub_C13D7D
+    jsr Fx_Free
     ldx a:$841E
-    jsr sub_C13D7D
+    jsr Fx_Free
     plb
     plp
     pld
     rts
 
-sub_C13E9C:
+; Writes the active sprites to the OAM buffer in priority order, including the
+; high-table bits unless fxNoOamHighWrites is set.
+Fx_WriteSpriteToOam:
     phd
     php
     rep #$20
@@ -1972,7 +2031,7 @@ sub_C13E9C:
     sep #$20
     .a8
     txy
-    lda a:$000A,x
+    lda a:FxSprite::oamIndex,x
     sta z:$01
     rep #$20
     .a16
@@ -1982,58 +2041,58 @@ sub_C13E9C:
     clc
     adc a:$841E
     tax
-    lda a:$0008,y
+    lda a:FxSprite::active,y
     and #$00FF
-    beq @loc_C13ED8
-    lda a:$0002,y
+    beq @hide
+    lda a:FxSprite::posY,y
     clc
     adc #$0010
     cmp #$00F0
-    bcs @loc_C13ED8
-    lda a:$0004,y
+    bcs @hide
+    lda a:FxSprite::posX,y
     clc
     adc #$0010
     cmp #$0110
     bcc @loc_C13EE2
-@loc_C13ED8:
+@hide:
     sep #$20
     .a8
     lda #$F0
     sta a:$0001,x
-    jmp @loc_C13F6B
+    jmp @done
 @loc_C13EE2:
     sep #$20
-    lda a:$000B,y
+    lda a:FxSprite::priority,y
     and #$03
     asl a
     asl a
     asl a
     pha
-    lda a:$0001,y
+    lda a:FxSprite::palette,y
     and #$07
     ora $01,s
     asl a
     sta $01,s
-    lda a:$0007,y
+    lda a:FxSprite::tileHigh,y
     and #$01
     ora $01,s
     sta $01,s
-    lda a:$0000,y
+    lda a:FxSprite::flags,y
     and #$C0
     ora $01,s
     sta a:$0003,x
-    lda a:$0006,y
+    lda a:FxSprite::tile,y
     sta a:$0002,x
-    lda a:$0002,y
+    lda a:FxSprite::posY,y
     sta a:$0001,x
-    lda a:$0004,y
+    lda a:FxSprite::posX,y
     sta a:$0000,x
     lda a:$8421
     bne @loc_C13F6A
-    lda a:$0000,y
+    lda a:FxSprite::flags,y
     and #$02
     sta $01,s
-    lda a:$0005,y
+    lda a:FxSprite::posX+1,y
     and #$01
     ora $01,s
     sta $01,s
@@ -2044,14 +2103,14 @@ sub_C13E9C:
     lda #$03
     sta z:$03
     pla
-@loc_C13F3D:
+@loop:
     dec z:$02
     beq @loc_C13F49
     asl a
     asl a
     asl z:$03
     asl z:$03
-    bra @loc_C13F3D
+    bra @loop
 @loc_C13F49:
     pha
     lda z:$03
@@ -2074,7 +2133,7 @@ sub_C13E9C:
     sta a:$0200,x
 @loc_C13F6A:
     pla
-@loc_C13F6B:
+@done:
     pla
     pla
     pla
@@ -2082,7 +2141,8 @@ sub_C13E9C:
     pld
     rts
 
-sub_C13F71:
+; Finds a free single sprite. Out: X = FxSprite or 0.
+Fx_FindFreeSprite:
     phd
     php
     rep #$30
@@ -2108,7 +2168,7 @@ sub_C13F71:
     sep #$20
     .a8
     ldy #$0040
-@loc_C13F91:
+@loop1:
     sec
     rep #$20
     .a16
@@ -2117,14 +2177,14 @@ sub_C13F71:
     tax
     sep #$20
     .a8
-    lda a:$0008,x
+    lda a:FxSprite::active,x
     bne @loc_C13FA7
-    lda a:$000B,x
+    lda a:FxSprite::priority,x
     cmp z:$01
     beq @loc_C13FCC
 @loc_C13FA7:
     dey
-    bne @loc_C13F91
+    bne @loop1
     clc
     rep #$20
     .a16
@@ -2134,7 +2194,7 @@ sub_C13F71:
     sep #$20
     .a8
     ldy #$0040
-@loc_C13FB7:
+@loop2:
     sec
     rep #$20
     .a16
@@ -2143,10 +2203,10 @@ sub_C13F71:
     tax
     sep #$20
     .a8
-    lda a:$0008,x
+    lda a:FxSprite::active,x
     beq @loc_C13FCC
     dey
-    bne @loc_C13FB7
+    bne @loop2
     ldx #$0000
 @loc_C13FCC:
     pla
@@ -2154,7 +2214,8 @@ sub_C13F71:
     pld
     rts
 
-sub_C13FD0:
+; Finds a free group of 4 sprites. Out: X = FxSpriteGroup or 0.
+Fx_FindFreeSpriteGroup:
     phd
     php
     rep #$30
@@ -2180,7 +2241,7 @@ sub_C13FD0:
     sep #$20
     .a8
     ldy #$0010
-@loc_C13FF0:
+@loop1:
     sec
     rep #$20
     .a16
@@ -2189,14 +2250,14 @@ sub_C13FD0:
     tax
     sep #$20
     .a8
-    lda a:$0008,x
+    lda a:FxSpriteGroup::active,x
     bne @loc_C14006
-    lda a:$000B,x
+    lda a:FxSpriteGroup::priority,x
     cmp z:$01
     beq @loc_C1402B
 @loc_C14006:
     dey
-    bne @loc_C13FF0
+    bne @loop1
     clc
     rep #$20
     .a16
@@ -2206,7 +2267,7 @@ sub_C13FD0:
     sep #$20
     .a8
     ldy #$0010
-@loc_C14016:
+@loop2:
     sec
     rep #$20
     .a16
@@ -2215,10 +2276,10 @@ sub_C13FD0:
     tax
     sep #$20
     .a8
-    lda a:$0008,x
+    lda a:FxSpriteGroup::active,x
     beq @loc_C1402B
     dey
-    bne @loc_C14016
+    bne @loop2
     ldx #$0000
 @loc_C1402B:
     pla
@@ -2226,7 +2287,8 @@ sub_C13FD0:
     pld
     rts
 
-sub_C1402F:
+; Allocates a sprite (single or group). Out: X = FxSprite.
+Fx_AllocSprite:
     phd
     php
     rep #$30
@@ -2249,35 +2311,35 @@ sub_C1402F:
     lda a:$8420
     beq @loc_C1405E
     lda z:$02
-    jsr sub_C13F71
+    jsr Fx_FindFreeSprite
     cpx #$0000
     beq @loc_C1408A
     lda #$01
-    sta a:$0008,x
+    sta a:FxSprite::active,x
     lda z:$02
-    sta a:$000B,x
+    sta a:FxSprite::priority,x
     bra @loc_C1408A
 @loc_C1405E:
     lda z:$02
-    jsr sub_C13FD0
+    jsr Fx_FindFreeSpriteGroup
     cpx #$0000
     beq @loc_C1408A
     lda #$01
-    sta a:$0008,x
+    sta a:FxSpriteGroup::active,x
     lda z:$02
-    sta a:$000B,x
+    sta a:FxSpriteGroup::priority,x
     lda #$04
     sta z:$01
-@loc_C14076:
-    ldy a:$0000,x
+@loop:
+    ldy a:FxSpriteGroup::sprites,x
     lda #$01
-    sta a:$0008,y
+    sta a:FxSprite::active,y
     lda z:$02
-    sta a:$000B,y
+    sta a:FxSprite::priority,y
     inx
     inx
     dec z:$01
-    bne @loc_C14076
+    bne @loop
     plx
 @loc_C1408A:
     plb
@@ -2287,7 +2349,8 @@ sub_C1402F:
     pld
     rts
 
-sub_C14090:
+; Hides a sprite (moves it off screen).
+Fx_HideSprite:
     phd
     php
     rep #$20
@@ -2301,9 +2364,9 @@ sub_C14090:
     rep #$20
     .a16
     lda #$FFF0
-    sta a:$0002,x
-    stz a:$0004,x
-    lda a:$000A,x
+    sta a:FxSprite::posY,x
+    stz a:FxSprite::posX,x
+    lda a:FxSprite::oamIndex,x
     and #$00FF
     asl a
     asl a
@@ -2319,16 +2382,17 @@ sub_C14090:
     pld
     rts
 
-sub_C140BE:
+; Marks a sprite entry free.
+Fx_FreeSpriteEntry:
     phd
     php
     rep #$20
     .a16
     lda #$FFF0
-    sta a:$0002,x
-    stz a:$0004,x
-    stz a:$0008,x
-    lda a:$000A,x
+    sta a:FxSprite::posY,x
+    stz a:FxSprite::posX,x
+    stz a:FxSprite::active,x
+    lda a:FxSprite::oamIndex,x
     and #$00FF
     asl a
     asl a
@@ -2343,7 +2407,8 @@ sub_C140BE:
     pld
     rts
 
-sub_C140E5:
+; Frees a sprite and, for the last sprite of a group, the group.
+Fx_FreeSprite:
     phd
     php
     rep #$20
@@ -2359,22 +2424,22 @@ sub_C140E5:
     plb
     lda a:$8420
     beq @loc_C140FD
-    jsr sub_C140BE
+    jsr Fx_FreeSpriteEntry
     bra @loc_C14113
 @loc_C140FD:
-    stz a:$0008,x
+    stz a:FxSpriteGroup::active,x
     txy
     lda #$04
     sta z:$01
-@loc_C14105:
+@loop:
     phy
-    ldx a:$0000,y
-    jsr sub_C140BE
+    ldx a:FxSpriteGroup::sprites,y
+    jsr Fx_FreeSpriteEntry
     ply
     iny
     iny
     dec z:$01
-    bne @loc_C14105
+    bne @loop
 @loc_C14113:
     plb
     pla
@@ -2382,7 +2447,8 @@ sub_C140E5:
     pld
     rts
 
-sub_C14118:
+; Draws the sprites: Fx_WriteSpriteToOam and Fx_QueueOamUpload.
+Fx_DrawSprite:
     phd
     php
     rep #$20
@@ -2393,13 +2459,14 @@ sub_C14118:
     lda #$7E
     pha
     plb
-    jsr sub_C13E9C
+    jsr Fx_WriteSpriteToOam
     plb
     plp
     pld
     rts
 
-sub_C1412A:
+; Queues an OAM DMA of the OAM buffer.
+Fx_QueueOamUpload:
     phd
     php
     rep #$20
@@ -2411,30 +2478,31 @@ sub_C1412A:
     pha
     plb
     ldx a:$841E
-    beq @loc_C1415D
+    beq @return
     lda #$FF
     xba
-    lda #$04
-    jsr sub_C12896
+    lda #FX_DMA_OAM
+    jsr Fx_AllocDmaDescriptor
     lda #$7E
-    sta a:$0004,x
+    sta a:FxDma::source+2,x
     rep #$20
     .a16
     lda a:$841E
-    sta a:$0002,x
+    sta a:FxDma::source,x
     lda #$0220
-    sta a:$0005,x
-    stz a:$000A,x
+    sta a:FxDma::size,x
+    stz a:FxDma::dest,x
     sep #$20
     .a8
-    jsr sub_C12997
-@loc_C1415D:
+    jsr Fx_SubmitDmaDescriptor
+@return:
     plb
     plp
     pld
     rts
 
-sub_C14161:
+; Allocates the palette slot pool and marks every slot free (bit $8000).
+Fx_InitPalettePool:
     phd
     php
     rep #$20
@@ -2450,10 +2518,10 @@ sub_C14161:
     .i16
     ldx #$0400
     lda #$0000
-    jsr sub_C13D48
+    jsr Fx_AllocFilled
     stx a:$8424
     ldy #$0010
-@loc_C1417D:
+@loop:
     lda #$8000
     sta a:$0000,x
     clc
@@ -2461,13 +2529,14 @@ sub_C14161:
     adc #$0020
     tax
     dey
-    bne @loc_C1417D
+    bne @loop
     plb
     plp
     pld
     rts
 
-sub_C14190:
+; Frees the palette slot pool.
+Fx_FreePalettePool:
     phd
     php
     rep #$20
@@ -2479,13 +2548,14 @@ sub_C14190:
     pha
     plb
     ldx a:$8424
-    jsr sub_C13D7D
+    jsr Fx_Free
     plb
     plp
     pld
     rts
 
-sub_C141A5:
+; Allocates a palette slot. Out: X = slot.
+Fx_AllocPalette:
     phd
     php
     rep #$30
@@ -2511,7 +2581,7 @@ sub_C141A5:
     adc a:$8424
     tax
     ldy #$0008
-@loc_C141C4:
+@loop:
     lda #$8000
     bit a:$0000,x
     bne @loc_C141DA
@@ -2520,18 +2590,19 @@ sub_C141A5:
     adc #$0020
     tax
     dey
-    bne @loc_C141C4
+    bne @loop
     ldx #$0000
-    bra @loc_C141DD
+    bra @return
 @loc_C141DA:
     stz a:$0000,x
-@loc_C141DD:
+@return:
     plb
     plp
     pld
     rts
 
-sub_C141E1:
+; Frees a palette slot. In: X = slot.
+Fx_FreePalette:
     phd
     php
     rep #$20
@@ -2551,7 +2622,8 @@ sub_C141E1:
     pld
     rts
 
-sub_C141F8:
+; Queues a CGRAM DMA of a palette slot.
+Fx_UploadPalette:
     phd
     php
     rep #$20
@@ -2569,12 +2641,12 @@ sub_C141F8:
     .a16
     stx z:$01
     stz a:$0000,x
-    lda #$0002
-    jsr sub_C12896
+    lda #FX_DMA_CGRAM
+    jsr Fx_AllocDmaDescriptor
     lda #$0020
-    sta a:$0005,x
+    sta a:FxDma::size,x
     lda z:$01
-    sta a:$0002,x
+    sta a:FxDma::source,x
     lda z:$01
     sec
     sbc a:$8424
@@ -2582,10 +2654,10 @@ sub_C141F8:
     sep #$20
     .a8
     pha
-    sta a:$000A,x
+    sta a:FxDma::dest,x
     lda #$7E
-    sta a:$0004,x
-    jsr sub_C12997
+    sta a:FxDma::source+2,x
+    jsr Fx_SubmitDmaDescriptor
     pla
     lsr a
     lsr a
@@ -2599,7 +2671,8 @@ sub_C141F8:
     pld
     rts
 
-sub_C14240:
+; Queues a CGRAM read of a palette into its slot.
+Fx_ReadPaletteFromCgram:
     phd
     php
     rep #$20
@@ -2616,12 +2689,12 @@ sub_C14240:
     rep #$20
     .a16
     stx z:$01
-    lda #$0002
-    jsr sub_C12896
+    lda #FX_DMA_CGRAM
+    jsr Fx_AllocDmaDescriptor
     lda #$0020
-    sta a:$0005,x
+    sta a:FxDma::size,x
     lda z:$01
-    sta a:$0002,x
+    sta a:FxDma::source,x
     lda z:$01
     sec
     sbc a:$8424
@@ -2629,14 +2702,14 @@ sub_C14240:
     sep #$20
     .a8
     pha
-    sta a:$000A,x
+    sta a:FxDma::dest,x
     lda #$7E
-    sta a:$0004,x
+    sta a:FxDma::source+2,x
     lda #$80
-    sta a:$0000,x
+    sta a:FxDma::dmap,x
     lda #$3B
-    sta a:$0001,x
-    jsr sub_C12997
+    sta a:FxDma::bbad,x
+    jsr Fx_SubmitDmaDescriptor
     ldx z:$01
     stz a:$0000,x
     stz a:$0001,x

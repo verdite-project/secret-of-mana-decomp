@@ -28,9 +28,9 @@ sub_C073DB:
     beq @loc_C07435
     jsl sub_D0CF08
     pha
-    jsl sub_C00095
+    jsl Jump_Dialogue_ResetState
     pla
-    jsl sub_C0000F
+    jsl Stub_Menu_RunScreen
     jsl sub_C20018
     rep #$20
     .a16
@@ -1357,13 +1357,13 @@ sub_C07C86:
     .i16
     pha
     ldx #$0000
-    lda f:$7ECC6A
+    lda f:gold
     sec
     sbc $01,s
     bcs @loc_C07CA1
     sep #$20
     .a8
-    lda f:$7ECC6C
+    lda f:gold+2
     dec a
     cmp #$FF
     bne @loc_C07CA1
@@ -1446,18 +1446,18 @@ sub_C07D0D:
     lda a:$1822
     pha
     ldx #$0000
-    lda f:$7ECC6A
+    lda f:gold
     sec
     sbc $01,s
     php
-    sta f:$7ECC6A
+    sta f:gold
     plp
     bcs @loc_C07D30
     sep #$20
     .a8
-    lda f:$7ECC6C
+    lda f:gold+2
     dec a
-    sta f:$7ECC6C
+    sta f:gold+2
 @loc_C07D30:
     rep #$30
     .a16
@@ -1471,38 +1471,38 @@ sub_C07D34:
     lda a:$1822
     pha
     ldx #$0000
-    lda f:$7ECC6A
+    lda f:gold
     clc
     adc $01,s
     php
-    sta f:$7ECC6A
+    sta f:gold
     plp
     bcc @loc_C07D57
     sep #$20
     .a8
-    lda f:$7ECC6C
+    lda f:gold+2
     inc a
-    sta f:$7ECC6C
+    sta f:gold+2
 @loc_C07D57:
     sep #$20
-    lda f:$7ECC6C
+    lda f:gold+2
     cmp #$98
     bcc @loc_C07D7F
     bne @loc_C07D6E
     rep #$20
     .a16
-    lda f:$7ECC6A
+    lda f:gold
     cmp #$967F
     bcc @loc_C07D7F
 @loc_C07D6E:
     sep #$20
     .a8
     lda #$98
-    sta f:$7ECC6C
+    sta f:gold+2
     rep #$20
     .a16
     lda #$967F
-    sta f:$7ECC6A
+    sta f:gold
 @loc_C07D7F:
     rep #$30
     pla
@@ -1522,7 +1522,7 @@ sub_C07D83:
     clc
     adc #$0040
 @loc_C07D99:
-    jsl sub_C00051
+    jsl Stub_Item_Give
     sep #$20
     .a8
     lda f:eventFlags+15
@@ -1678,16 +1678,16 @@ sub_C07E95:
     sep #$20
     .a8
     lda #$01
-    bit a:$1D04
+    bit a:dialogueRequests
     beq @loc_C07EA6
     phx
-    jsl sub_C00095
+    jsl Jump_Dialogue_ResetState
     plx
 @loc_C07EA6:
     lda #$D9
     sta a:textStreamPtr+2
     stx a:textStreamPtr
-    jsl sub_C00092
+    jsl Jump_Dialogue_UpdateSingleLine
     jsl sub_D0D5C1
 @loc_C07EB6:
     rep #$30

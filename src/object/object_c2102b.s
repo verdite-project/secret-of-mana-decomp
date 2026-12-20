@@ -77,21 +77,21 @@ sub_C2102B:
 sub_C210AC:
     sep #$20
     .a8
-    lda a:$0100,x
+    lda a:nmiVector,x
     beq @loc_C210CF
-    lda a:$0102,x
+    lda a:nmiVector+2,x
     beq @loc_C210C3
     xba
-    lda a:$0103,x
+    lda a:nmiVector+3,x
     xba
     txy
     iny
     iny
     jsr sub_C210D2
 @loc_C210C3:
-    lda a:$0100,x
+    lda a:nmiVector,x
     xba
-    lda a:$0101,x
+    lda a:nmiVector+1,x
     xba
     txy
     jsr sub_C210D2
@@ -145,7 +145,7 @@ sub_C210D2:
     beq @loc_C210F7
 @loc_C21115:
     plx
-    stz a:$0100,x
+    stz a:nmiVector,x
     ldx z:$87
     rts
 @loc_C2111C:
@@ -162,7 +162,7 @@ sub_C210D2:
     beq @loc_C21120
 @loc_C2112E:
     plx
-    stz a:$0100,x
+    stz a:nmiVector,x
     ldx z:$87
     rts
 
@@ -290,7 +290,7 @@ sub_C211C7:
 @loc_C211E3:
     plx
     lda #$C1
-    sta a:$0100,x
+    sta a:nmiVector,x
     ldx z:$87
     rts
 
@@ -298,7 +298,7 @@ sub_C211EC:
     ldx z:$87
     .a8
     lda #$80
-    sta a:$0100,x
+    sta a:nmiVector,x
     rts
 
 sub_C211F4:
@@ -311,7 +311,7 @@ sub_C211F4:
     lda f:eventFlags+255
     bit #$0001
     bne @loc_C21225
-    lda a:$1D04
+    lda a:dialogueRequests
     bit #$0040
     bne @loc_C21225
     lda a:$0060,x
@@ -468,8 +468,8 @@ sub_C212E2:
     .a8
     ldx z:$95
     lda z:$4A
-    ora a:$0029,x
-    sta a:$0029,x
+    ora a:bgModeShadow,x
+    sta a:bgModeShadow,x
     rep #$20
     .a16
     rts
@@ -1508,7 +1508,7 @@ sub_C21A2A:
     iny
     iny
     ldx z:$87
-    sta a:$0022,x
+    sta a:tsShadow,x
     rts
 
 sub_C21A34:
@@ -2491,13 +2491,13 @@ sub_C22005:
     bit #$0020
     bne @loc_C22061
     lda z:$91
-    sta a:$0022,x
+    sta a:tsShadow,x
 @loc_C22061:
     lda a:$0066,x
     lsr a
     sep #$20
     .a8
-    sta a:$0045,x
+    sta a:joypadHeld+3,x
     rep #$20
     .a16
     rts
@@ -2882,29 +2882,29 @@ sub_C22293:
     and #$0FFF
     sta a:$0072,x
     lda a:$0304
-    sta a:$0042,x
+    sta a:joypadHeld,x
     lda #$0001
     sta a:$0000,x
-    stz a:$0029,x
+    stz a:bgModeShadow,x
     stz a:$0030,x
     stz a:$00A5,x
     lda a:$0032,x
-    sta a:$0022,x
+    sta a:tsShadow,x
     stz a:$0034,x
     lda #$3000
     sta a:$0092,x
     stz a:$0060,x
     sep #$20
     .a8
-    stz a:$0046,x
-    stz a:$0047,x
+    stz a:joypadHeld+4,x
+    stz a:joypadHeld+5,x
     stz a:$0074,x
     lda #$01
     sta a:$0010,x
     rep #$20
     .a16
     lda a:$0FA2
-    jsl sub_C0003F
+    jsl Stub_Stats_InitMonster
     lda a:$0FA2
     ldx z:$87
     jsr sub_C22309

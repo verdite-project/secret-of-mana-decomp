@@ -1369,10 +1369,10 @@ sub_7E87DF:
     plb
     pla
     sta a:$0020
-    stz a:$0021
+    stz a:tmShadow
     and #$80
     beq @loc_7E87F9
-    dec a:$0021
+    dec a:tmShadow
 @loc_7E87F9:
     xba
     sta a:$001E
@@ -1382,7 +1382,7 @@ sub_7E87DF:
     dec a:$001F
 @loc_7E8807:
     stx a:$0024
-    sty a:$0022
+    sty a:tsShadow
     stz a:$0026
     stz a:$0034
     ldx #$0020
@@ -1833,13 +1833,13 @@ sub_7E8B15:
     tcd
     stx z:$01
     lda f:$7E5DA0,x
-    ldx a:$0042
+    ldx a:joypadHeld
     beq @loc_7E8B2A
     sta a:$0004,x
 @loc_7E8B2A:
     ldx z:$01
     lda f:$7E5DE0,x
-    ldx a:$0046
+    ldx a:joypadHeld+4
     beq @loc_7E8B38
     sta a:$0004,x
 @loc_7E8B38:
@@ -1875,13 +1875,13 @@ sub_7E8B5D:
     tcd
     stx z:$01
     lda f:$7E5DA0,x
-    ldx a:$0042
+    ldx a:joypadHeld
     beq @loc_7E8B72
     sta a:$0007,x
 @loc_7E8B72:
     ldx z:$01
     lda f:$7E5DE0,x
-    ldx a:$0046
+    ldx a:joypadHeld+4
     beq @loc_7E8B80
     sta a:$0007,x
 @loc_7E8B80:
@@ -1951,7 +1951,7 @@ sub_7E8BA5:
     jmp @loc_7E8C9D
 @loc_7E8BF4:
     rep #$20
-    ldx a:$0046
+    ldx a:joypadHeld+4
     lda a:$0004,x
     cmp f:$7E5E1E
     beq @loc_7E8BC8

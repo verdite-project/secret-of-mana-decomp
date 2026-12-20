@@ -1194,7 +1194,7 @@ sub_C116F4:
     beq @loc_C11716
     sta z:$01
 @loc_C1170B:
-    jsr sub_C126FB
+    jsr Ai_Random
     and #$0F
     cmp z:$01
     beq @loc_C11716
@@ -2297,7 +2297,7 @@ sub_C11E47:
     jsr sub_C11E16
     bra @loc_C11E93
 @loc_C11E90:
-    jsr sub_C12534
+    jsr Ai_SetFacingMoveAction
 @loc_C11E93:
     lda #$03
     jmp sub_C10111
@@ -2384,7 +2384,7 @@ sub_C11E98:
     jsr sub_C11E16
     bra @loc_C11F32
 @loc_C11F2F:
-    jsr sub_C12534
+    jsr Ai_SetFacingMoveAction
 @loc_C11F32:
     lda #$03
     jmp sub_C10111

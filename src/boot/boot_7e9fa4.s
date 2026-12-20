@@ -434,7 +434,7 @@ Irq_Install:
     lda #$7E
     sta f:$000107
     lda #$40
-    sta f:$000100
+    sta f:nmiVector
     inc a:$008C
     lda f:TIMEUP
     lda f:RDNMI
@@ -2634,9 +2634,9 @@ Boot_Main:
     jsr Task_Spawn
     jsr Task_RunScheduler
     jsr sub_7EAE28
-    jsl sub_C00000
+    jsl Stub_Ui_Init
     jsl sub_C00012
-    jml sub_C00009
+    jml Stub_Title_RunFileSelect
 
 Boot_MainAlternate:
     jsr Boot_Init

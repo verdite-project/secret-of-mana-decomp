@@ -55,7 +55,7 @@ sub_C2885F:
     .a16
     bit #$0080
     bne @loc_C28881
-    lda a:$1D04
+    lda a:dialogueRequests
     bit #$0020
     bne @loc_C28881
     ldx z:$87
@@ -202,7 +202,7 @@ sub_C28997:
     rts
 
 sub_C28999:
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     tax
     jmp (.loword(data_C289A1),x)
@@ -328,7 +328,7 @@ sub_C28B00:
     rts
 
 sub_C28B31:
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     tax
     jmp (.loword(data_C28B39),x)
@@ -475,7 +475,7 @@ sub_C28BF7:
     rts
 
 sub_C28C20:
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     tax
     jmp (.loword(data_C28C28),x)
@@ -958,10 +958,10 @@ sub_C28FB3:
     rts
 
 sub_C28FED:
-    lda a:$0029,x
+    lda a:bgModeShadow,x
     clc
     adc a:eventOtherActor,x
-    sta a:$0029,x
+    sta a:bgModeShadow,x
     lda a:$002B,x
     adc a:$003C,x
     sta a:$002B,x
@@ -1058,7 +1058,7 @@ sub_C290AC:
     stz a:$0096,x
     stz a:$00B0,x
     lda #$0072
-    jsl sub_C0006C
+    jsl Stub_Stats_LoadSpecialAttack
     ldx z:$87
     jsr sub_C290E4
 @loc_C290DF:
@@ -1110,7 +1110,7 @@ sub_C2910E:
     sta a:$00B6,x
     lda #$0071
     ldx z:$87
-    jsl sub_C0006C
+    jsl Stub_Stats_LoadSpecialAttack
     ldx z:$87
     jsr sub_C290E4
     ldx z:$87
@@ -1177,7 +1177,7 @@ sub_C291A4:
     rep #$20
     .a16
     lda #$006F
-    jsl sub_C0006C
+    jsl Stub_Stats_LoadSpecialAttack
     ldx z:$87
 @loc_C291D4:
     lda #$0028
@@ -1216,10 +1216,10 @@ sub_C291F3:
     rts
 
 sub_C29224:
-    lda a:$0029,x
+    lda a:bgModeShadow,x
     clc
     adc a:eventOtherActor,x
-    sta a:$0029,x
+    sta a:bgModeShadow,x
     lda a:$002B,x
     adc a:$003C,x
     sta a:$002B,x
@@ -1866,7 +1866,7 @@ sub_C2977B:
     .a16
     bit #$0080
     bne @loc_C2979D
-    lda a:$1D04
+    lda a:dialogueRequests
     bit #$0020
     bne @loc_C2979D
     ldx z:$87
@@ -1999,7 +1999,7 @@ sub_C29879:
     lda #$0172
     jsr sub_C21394
     stz a:$00B0,x
-    stz a:$0022,x
+    stz a:tsShadow,x
 
 sub_C2989C:
     jsr sub_C298A1
@@ -2033,7 +2033,7 @@ sub_C298DA:
     .a16
     lda #$0001
     sta a:$0000,x
-    stz a:$0029,x
+    stz a:bgModeShadow,x
     stz a:$0030,x
     stz a:$0064,x
     stz a:$0066,x
@@ -2232,7 +2232,7 @@ sub_C29A01:
     inc a:$0094,x
     .a16
     lda #$07FF
-    sta a:$0022,x
+    sta a:tsShadow,x
     jsr sub_C298DA
     clc
     rts
@@ -2420,10 +2420,10 @@ data_C29BA6:
     .incbin "rom/C29B60.bin", $46, $7A
 
 sub_C29C20:
-    lda a:$0029,x
+    lda a:bgModeShadow,x
     clc
     adc a:eventOtherActor,x
-    sta a:$0029,x
+    sta a:bgModeShadow,x
     lda a:$002B,x
     adc a:$003C,x
     sta a:$002B,x
@@ -2454,7 +2454,7 @@ sub_C29C55:
     lda #.loword(sub_C29C93)
     sta a:$0090,x
     stz a:$00BA,x
-    stz a:$0022,x
+    stz a:tsShadow,x
     lda #.loword(sub_C2993D)
     sta a:$0090,x
     jsr sub_C29A67
@@ -2629,7 +2629,7 @@ sub_C29D93:
     inc a:$0094,x
     .a16
     lda #$07FF
-    sta a:$0022,x
+    sta a:tsShadow,x
     lda a:$0098,x
     and #$7FFF
     sta a:$0098,x
@@ -2642,7 +2642,7 @@ sub_C29DC6:
     inc a:$0094,x
     stz a:$0096,x
     stz a:$00BA,x
-    stz a:$0022,x
+    stz a:tsShadow,x
     .a16
     lda #.loword(sub_C2993D)
     sta a:$0090,x
@@ -2795,7 +2795,7 @@ sub_C29EDA:
     inc a:$0094,x
     .a16
     lda #$07FF
-    sta a:$0022,x
+    sta a:tsShadow,x
     lda a:$0098,x
     and #$7FFF
     sta a:$0098,x
@@ -2808,7 +2808,7 @@ sub_C29F0D:
     inc a:$0094,x
     stz a:$0096,x
     stz a:$00BA,x
-    stz a:$0022,x
+    stz a:tsShadow,x
     .a16
     lda #.loword(sub_C2993D)
     sta a:$0090,x
@@ -2840,7 +2840,7 @@ sub_C29F3C:
     lda #$0200
     sta a:$0066,x
     lda #$07FF
-    sta a:$0022,x
+    sta a:tsShadow,x
     lda a:$0098,x
     and #$7FFF
     sta a:$0098,x

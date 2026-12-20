@@ -62,10 +62,10 @@ sub_C25041:
     bne @loc_C2507B
     lda a:$00B0,x
     tax
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     clc
-    adc a:$0042,x
+    adc a:joypadHeld,x
     adc #$0022
     .i16
     ldx #$000F
@@ -124,20 +124,20 @@ data_C250C2:
 sub_C250C8:
     ldx z:$87
     inc a:$0094,x
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     asl a
     clc
-    adc a:$0042,x
+    adc a:joypadHeld,x
     clc
     .a16
     adc #$0022
     sta a:$00B0,x
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     asl a
     clc
-    adc a:$0042,x
+    adc a:joypadHeld,x
     adc #$0020
     sta a:$00B2,x
     clc
@@ -207,7 +207,7 @@ sub_C25150:
     lda #$0011
     sta a:$001E,x
     lda #$005F
-    jsl sub_C0006C
+    jsl Stub_Stats_LoadSpecialAttack
     ldx z:$87
     stx z:$95
     .i16
@@ -579,7 +579,7 @@ sub_C253F1:
     sta a:$0066,x
     lda #$0005
     sta a:$00A7,x
-    lda a:$0042,x
+    lda a:joypadHeld,x
     beq @loc_C2540B
 @loc_C2540B:
     rts
@@ -605,7 +605,7 @@ sub_C2540C:
 
 sub_C2542E:
     jsr sub_C23A52
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     tax
     jmp (.loword(data_C25439),x)
@@ -949,7 +949,7 @@ sub_C256DB:
     .a16
     lda #$0020
     sta a:$00B8,x
-    lda a:$0042,x
+    lda a:joypadHeld,x
     bne @loc_C256EB
     bra @loc_C256F7
 @loc_C256EB:
@@ -984,7 +984,7 @@ sub_C256DB:
     lda z:$02
     sta a:$007A,x
     lda #$07FF
-    sta a:$0022,x
+    sta a:tsShadow,x
     lda #$0001
     sta a:$000B,x
     lda z:$87
@@ -1006,7 +1006,7 @@ sub_C256DB:
     sta a:$008E,x
     inc a:$0094,x
     lda #$0060
-    jsl sub_C0006C
+    jsl Stub_Stats_LoadSpecialAttack
     clc
     rts
 
@@ -1118,7 +1118,7 @@ sub_C2581D:
     clc
     adc #$0060
     ldx z:$87
-    jsl sub_C0006C
+    jsl Stub_Stats_LoadSpecialAttack
     ldx z:$87
     lda a:$00A9,x
     asl a
@@ -1158,7 +1158,7 @@ sub_C2581D:
     beq @loc_C258D7
     lda #$0004
     sta a:$00A9,x
-    lda a:$0042,x
+    lda a:joypadHeld,x
     bne @loc_C258C5
     lda #$0009
     jsr sub_C258EF
@@ -1191,7 +1191,7 @@ sub_C2581D:
 sub_C258EF:
     sta z:$00
     ldx z:$87
-    jsl sub_C0006C
+    jsl Stub_Stats_LoadSpecialAttack
     ldx z:$87
     ldy a:$00A9,x
     stz z:$95
@@ -1223,7 +1223,7 @@ sub_C25920:
     sta f:WRDIVL
     sep #$20
     .a8
-    lda a:$0042,x
+    lda a:joypadHeld,x
     bne @loc_C25932
     lda #$02
     bra @loc_C25934
@@ -1380,7 +1380,7 @@ sub_C25A41:
     lda #.loword(sub_C25A66)
     sta a:$008E,x
     ldy a:$00B0,x
-    lda a:$0042,y
+    lda a:joypadHeld,y
     bne sub_C25A60
     lda #$FFFF
     sta a:$0015,x

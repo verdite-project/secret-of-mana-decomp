@@ -144,7 +144,7 @@ sub_D9FCC1:
     ldx #$0000
     txy
 @loc_D9FCD0:
-    lda f:$7ECC54,x
+    lda f:weaponGrades,x
     cmp #$FF
     beq @loc_D9FCEB
     lda f:eventFlags+176,x
@@ -234,9 +234,9 @@ loc_D9FD82:
 @loc_D9FD88:
     sep #$20
     .a8
-    lda f:$7ECC78
+    lda f:manaMagicTimerA
     beq @loc_D9FDB1
-    lda f:$7ECC78
+    lda f:manaMagicTimerA
     beq @loc_D9FDB1
     lda a:$1808
     bne @loc_D9FDA2
@@ -246,13 +246,13 @@ loc_D9FD82:
 @loc_D9FDA2:
     cpx #$0001
     bne @loc_D9FDB1
-    lda f:$7ECC54,x
+    lda f:weaponGrades,x
     cmp #$FF
     beq @loc_D9FDDD
     bra @loc_D9FDD8
 @loc_D9FDB1:
     sep #$20
-    lda f:$7ECC54,x
+    lda f:weaponGrades,x
     cmp #$FF
     beq @loc_D9FDDD
     and #$C0

@@ -310,7 +310,7 @@ loc_C065BE:
     lda a:$19F0
     cmp #$C0
     beq loc_C065D4
-    jsl sub_C00095
+    jsl Jump_Dialogue_ResetState
 
 loc_C065D4:
     jmp loc_C0645C
@@ -835,7 +835,7 @@ sub_C06961:
     and #$00FF
     asl a
     tax
-    lda f:$000042,x
+    lda f:joypadHeld,x
     sta a:$1800
     rts
 
@@ -1668,7 +1668,7 @@ sub_C06E9F:
     clc
     adc #$6EE9
     tax
-    lda f:sub_C00000,x
+    lda f:Stub_Ui_Init,x
     and #$00FF
     tax
     lda a:$181E

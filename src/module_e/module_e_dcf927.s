@@ -32,7 +32,7 @@ sub_DCF92B:
     .a16
     sty z:$02
     lda #$0040
-    jsl sub_C12ED1
+    jsl Fx_RandomBelowFar
     ldy z:$02
     tax
     bne @loc_DCF953
@@ -41,7 +41,7 @@ sub_DCF92B:
 @loc_DCF953:
     .i16
     ldx #$F8D7
-    jsl sub_C12E90
+    jsl Fx_LoadEffectFar
     stx z:$07
     txa
     ldx z:$02
@@ -115,7 +115,7 @@ sub_DCF9B1:
     sta z:$04
     ldx #$0026
     lda #$00
-    jsl sub_C12E78
+    jsl Fx_AllocFilledFar
     stx z:$02
     clc
     rep #$20
@@ -126,7 +126,7 @@ sub_DCF9B1:
     sep #$20
     .a8
     lda z:$01
-    jsl sub_C12EB1
+    jsl Fx_GetActorPositionFar
     ldx z:$02
     lda z:$01
     and #$01
@@ -134,7 +134,7 @@ sub_DCF9B1:
     lda z:$04
     xba
     lda #$10
-    jsl sub_C12EB5
+    jsl Fx_AllocSpriteListFar
     ldx z:$02
     pla
     pla
@@ -158,9 +158,9 @@ sub_DCFA08:
     tcd
     stx z:$01
     lda #$0010
-    jsl sub_C12EB9
+    jsl Fx_FreeSpriteListFar
     ldx z:$01
-    jsl sub_C12E7C
+    jsl Fx_FreeFar
     sep #$20
     .a8
     pla
@@ -197,7 +197,7 @@ sub_DCFA25:
     tax
     lda a:$0020,y
     pha
-    lda a:$0022,y
+    lda a:tsShadow,y
     pha
     sep #$20
     .a8
@@ -205,7 +205,7 @@ sub_DCFA25:
     sta z:$01
 @loc_DCFA54:
     sty z:$02
-    jsl sub_C12E94
+    jsl Fx_SetSpriteFromFrameFar
     ldy z:$02
     iny
     iny

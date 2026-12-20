@@ -1118,7 +1118,7 @@ Menu_ApplyResult:
     bpl @loc_C1DB7D
     cmp #$C0
     bne @loc_C1DB7C
-    stz a:$1D04
+    stz a:dialogueRequests
     jmp Screen_RestoreAfterMenu
 @loc_C1DB7C:
     rts

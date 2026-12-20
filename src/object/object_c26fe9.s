@@ -173,7 +173,7 @@ sub_C27110:
     adc #$E000
     tay
     sty z:$95
-    lda a:$0042,x
+    lda a:joypadHeld,x
     asl a
     tax
     jmp (.loword(data_C27127),x)
@@ -687,7 +687,7 @@ sub_C27480:
     ora z:$97
     sta a:$0098,x
     lda a:$0032,x
-    sta a:$0022,x
+    sta a:tsShadow,x
     jsr sub_C23F64
     bcs @loc_C274D8
     rts
@@ -775,7 +775,7 @@ sub_C274F9:
     sta a:$00B4,x
     stx z:$95
     ldx z:$87
-    lda a:$0042,x
+    lda a:joypadHeld,x
     bne @loc_C275C3
     ldy #$3801
     ldx #$77A7
@@ -797,7 +797,7 @@ sub_C274F9:
     sta a:$00B2,x
     lda #$0008
     sta a:$00B4,x
-    stz a:$0042,x
+    stz a:joypadHeld,x
     stx z:$95
     ldy #$3801
     ldx #$77BF
@@ -809,7 +809,7 @@ sub_C274F9:
     lda #$0008
     sta a:$00B4,x
     lda #$0001
-    sta a:$0042,x
+    sta a:joypadHeld,x
     stx z:$95
     rts
 
@@ -871,7 +871,7 @@ sub_C27661:
     lda z:$6A
     ldx z:$87
     sta a:$00AB,x
-    lda a:$0042,x
+    lda a:joypadHeld,x
     bne @loc_C276AD
     lda a:$00A9,x
     jsr sub_C208D9

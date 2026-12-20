@@ -11,21 +11,113 @@ struct Actor size=$200
   $08 1 zSpeed
   $10 1 facing               # bit 7 = facing left
   $20 2 screenX              # high nibble gives the sound pan
+  $22 2 screenY              # screen y; screenY - height is the y the AI measures with (module_e_2 Fx_GetActorPosition)
   $2A 2 animListPtr          # list of frame ids, indexed by animStep
   $2C 2 controllerMask       # controllers that drive this actor
   $33 1 frameBank            # bank of the frame pointer tables
   $40 1 animStep
   $42 1 scriptedActionPending # nonzero until an action started by a script finishes
+  $45 1 height               # subtracted from screenY for the AI and effect position (Fx_GetActorPosition)
   $4C 1 groundTile           # attribute of the tile under the actor
+  $59 1 pendingHits           # bit n: opposing slot n (0-2 of the other side) landed a weapon hit this frame (Combat_ResolvePendingHits)
   $70 16 typeRecord          # copy of the 16-byte type record (Ai_TypeTable + typeId * 16)
   $80 2 tileBase             # VRAM source offset from typeRecord
   $82 1 tileBank             # graphics bank from typeRecord ($D5 + n)
   $F8 2 paletteOffset        # palette row offset into spritePaletteShadow
   $140 1 aiAction            # action returned by the AI routine
   $141 3 aiActionArgs
+  $144 2 aiScriptPos         # script address (offset from Ai_Scripts) of the next AI instruction (Ai_Step)
+  $146 2 aiCounters          # four 4-bit AI counters c0-c3 (Ai_Start clears them)
+  $14C 1 aiFlags             # bit 1: set while Ai_CheckPartyControl holds the script; cleared by Ai_Start
+  $14D 1 aiLastAction        # copy of aiAction after the frame's AI steps (Ai_Run)
+  $14F 1 aiCallDepth         # AI call stack depth 0-15
+  $150 32 aiCallStack        # 16 AI return positions (Ai_CallReaction pushes aiScriptPos here)
+  $170 1 spellId              # spell being cast (index of the 64-byte spell records at D0:2AA0)
+  $171 1 spellLevel           # level of the current cast (Spell_SetCastLevel)
+  $172 3 spellHitSlots        # slots the current cast already hit; $FF = free (Spell_ApplyToTarget)
+  $175 1 hpChangeKind         # $D0 HP lost, $D8 HP gained, $E0 MP lost, $E8 MP gained; 0 = none (Combat_ApplyPendingChanges)
+  $176 1 spellTargetCount     # number of targets of the cast; divides the spell's level and damage
+  $177 1 spellSpirit          # spirit (0-7) of the spell: index of magicLevels nibble and magicExp
+  $178 3 spellTargets         # target slots + 1 of the cast (Spell_HitTarget, Wall reflection)
+  $17B 2 hpChangeValue        # amount of the last hpChangeKind
+  $17D 3 expNext              # experience needed for the next level (Stats_LoadCharacterLevel)
   $180 1 typeId
+  $181 1 level
   $182 2 hp
   $184 2 hpMax
   $186 1 mp
   $187 1 mpMax
+  $188 1 strength             # $188-$18C: the five attributes, clamped to 1-99 by Stats_ClampAttributes
+  $189 1 agility
+  $18A 1 constitution
+  $18B 1 intelligence
+  $18C 1 wisdom
+  $18D 3 exp                  # characters: total experience; monsters: experience given (Stats_AwardPartyExp)
+  $190 2 status               # STATUS_* bits
+  $192 1 absorbFlags          # monster byte $0E: bit 5 reverses HP absorption, bit 6 reverses MP absorption
+  $193 1 baseElements         # monster element bits (copied to resistMask+1)
+  $194 1 attackSpecies        # species bits of the attack; read as a word with attackElement against weakMask / resistMask
+  $195 1 attackElement        # ELEMENT_* bits added by a saber spell; bit 6 (moon) makes hits drain HP, bit 7 set by the Mana Sword
+  $196 1 criticalRate         # Stats_ComputeCritical
+  $197 1 hitRate              # percent, at most 99
+  $198 1 attackPower          # weapon attack + strength
+  $199 2 attackStatus         # STATUS_* bits the attack inflicts
+  $19B 1 attackLevel          # level term of the damage formula (2 * n + 4)
+  $19C 1 weaponLevel          # skill level of the current weapon type
+  $19D 1 saberHits            # hits left on a saber spell
+  $19E 2 statusSeen           # status at the last Combat_DetectStatusChanges
+  $1A0 2 weakMask             # high byte: elements this actor is weak to (doubles damage)
+  $1A2 2 resistMask           # high byte: elements this actor resists (halves damage)
+  $1A4 1 evade                # percent
+  $1A5 2 defense
+  $1A7 1 magicEvade           # percent
+  $1A8 2 magicDefense
+  $1AA 2 statusProtect        # STATUS_* bits that cannot be inflicted
+  $1AC 1 aiTargetA            # slot, $FF = none (cleared by Combat_ForgetSlot)
+  $1AD 1 aiTargetB
+  $1AE 1 saberPower           # low nibble: saber damage bonus (damage / (10 - n)); high nibble: guaranteed critical hits left
+  $1AF 1 hitSound             # sound effect played when hit (type record byte $0F)
+  $1B0 1 buffs                # BUFF_* bits
+  $1B1 1 combatFlags          # COMBAT_FLAG_* bits
+  $1B2 1 immobileTimer        # ticks left on status bits 2-6
+  $1B3 1 confusionTimer       # ticks left on STATUS_CONFUSED / STATUS_SPACED_OUT
+  $1B4 1 flinchTimer          # frames left of STATUS_FLINCH
+  $1B5 1 formTimer            # ticks left on STATUS_TRANSFORMED / STATUS_MOOGLE
+  $1B6 1 poisonTimer          # ticks left on STATUS_POISONED / STATUS_ENGULFED
+  $1B7 1 attackBuffTimer
+  $1B8 1 wallCharges          # spells the Wall still reflects
+  $1B9 1 statusTickCounter    # frame counter; status timers tick every 4 frames
+  $1BA 1 hitBuffTimer
+  $1BB 1 evadeBuffTimer
+  $1BC 1 defenseBuffTimer
+  $1BD 2 barrierHp            # damage the Lucid Barrier still absorbs
+  $1BF 1 barrierReduction     # flat damage reduction while the barrier holds
+  $1C0 4 weaponLevels         # 8 nibbles, one per weapon type (even type = high nibble); monsters: byte 0 = weapon level
+  $1C4 4 magicLevels          # 8 nibbles, one per spirit (even spirit = high nibble); monsters: byte 0 = magic level
+  $1C8 2 reward               # monsters: gold given; after death byte 0 = trap kind of the chest, byte 1 = weapon orb
+  $1CA 1 deathInfo            # monster byte $19 (bits 1-4: death object); after death the monster type (drop table index)
+  $1CE 1 chestChance          # drop table byte 0
+  $1CF 1 fixedTrap            # non-zero: trap kind + 1 of the chest this monster leaves
+  $1D0 8 weaponExp            # skill experience per weapon type
+  $1D8 8 magicExp             # skill experience per spirit
+  $1E0 3 armor                # three equipped armour indices (D0:3ED0 records)
+  $1E3 1 attackRecord         # weapon or attack record in use (Combat_SelectAttackRecord)
+  $1E4 1 weaponType           # weapon byte 0; bit 7 = use weaponAlt
+  $1E5 1 reaction             # reaction animation to start; $FF = none
+  $1E6 1 damageBonus          # squared and added to damage on a roll under the hit rate
+  $1E7 1 baseType             # object type the actor was created as (typeId changes with status)
+  $1E8 1 weapon               # weapon record
+  $1E9 1 weaponAlt            # weapon record used while weaponType bit 7 is set
+  $1EC 1 lastHitBy            # slot of the last actor whose hit or spell landed
+  $1EE 2 statusApplied        # status as last applied by Combat_ApplyStatus
+  $1F0 1 weaponHitBy          # slot of the actor whose weapon hit last; $FF = none
+  $1F1 2 pendingDamage        # HP loss applied by Combat_ApplyPendingChanges
+  $1F3 2 pendingHeal          # HP gain applied by Combat_ApplyPendingChanges
+  $1F5 1 pendingMpLoss
+  $1F6 1 pendingMpGain
+  $1F7 1 statusChance         # percent chance that attackStatus lands
+  $1F8 1 hitCooldown          # frames during which Combat_UpdateActor does nothing; clears pendingHits at 0
+  $1FA 1 refreshFlags         # REFRESH_* bits
+  $1FB 1 kindFlags            # ACTOR_KIND_* bits (Stats_ClassifyActor)
+  $1FD 2 spellPower           # byte 0 for spells of the first three spirits, byte 1 for the rest
 end

@@ -1,0 +1,5 @@
+# Register context of module_b_2 (name-c). Every entry sets D = $0300 / DB = $7E itself
+# (Treasure_Open, Treasure_TriggerTrap and Spell_HitTarget / Spell_BeginCast through
+# Combat_SetActorPair) or is called from module_b code that has.
+C8:E0B0-C8:EFF0 D=$0300 DB=$7E
+D0:4C82-D0:4ED0 D=$0300 DB=$7E

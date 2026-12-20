@@ -6,12 +6,15 @@
 
 .segment "BANK_C1"
 
-.export sub_C14297, sub_C1433E, sub_C143B6, sub_C143D3, sub_C143F1, sub_C144A1, sub_C144B3
-.export sub_C14514, sub_C1453C, sub_C145E0, sub_C146C3, sub_C14720, sub_C14738, sub_C14761
-.export sub_C14801, sub_C1481F, sub_C14892, sub_C1493A, sub_C14993, sub_C149EC, sub_C14AA8
-.export sub_C14C30, sub_C14CE5, sub_C14CFA
+.export Fx_LoadColours, Fx_RotateColoursForward, Fx_SavePalette, Fx_RestorePalette
+.export Fx_InitRegisterWrites, Fx_GetRegisterShadows, Fx_NewRegisterWrite, Fx_SubmitRegisterWrite
+.export Fx_WriteQueuedRegisters, Fx_CommitRegisterShadows, Fx_RandomBelow, Fx_HighestSetBit
+.export Fx_FillBytes, Fx_CopyBytes, sub_C14801, Fx_InitFieldEffect, Fx_UpdateFieldEffect
+.export Fx_ScaleByteBySine, Fx_ScaleByteByCosine, Fx_ScaleBySine, Fx_ScaleByCosine, Lz_Decompress
+.export Boot_Reset, Boot_ResetToAlternate
 
-sub_C14297:
+; Copies colours into a palette slot.
+Fx_LoadColours:
     phd
     php
     rep #$30
@@ -52,7 +55,7 @@ sub_C14297:
     inc a
     sta z:$01
     ldy #$0000
-@loc_C142CF:
+@loop:
     lda [$03],y
     sta a:$0000,x
     iny
@@ -60,7 +63,7 @@ sub_C14297:
     inx
     inx
     dec z:$01
-    bne @loc_C142CF
+    bne @loop
     plb
     tsc
     clc
@@ -70,7 +73,8 @@ sub_C14297:
     pld
     rts
 
-sub_C142E6:
+; Rotates the colours of a slot backward by one.
+Fx_RotateColoursBackward:
     phd
     php
     rep #$30
@@ -112,13 +116,13 @@ sub_C142E6:
     tax
     lda a:$0000,x
     sta z:$03
-@loc_C14323:
+@loop:
     lda a:$0002,x
     sta a:$0000,x
     inx
     inx
     dec z:$05
-    bne @loc_C14323
+    bne @loop
     lda z:$03
     sta a:$0000,x
 @loc_C14334:
@@ -131,7 +135,8 @@ sub_C142E6:
     pld
     rts
 
-sub_C1433E:
+; Rotates the colours of a slot forward by one.
+Fx_RotateColoursForward:
     phd
     php
     rep #$30
@@ -174,13 +179,13 @@ sub_C1433E:
     tax
     lda a:$0000,x
     sta z:$05
-@loc_C1437D:
+@loop:
     dex
     dex
     lda a:$0000,x
     sta a:$0002,x
     dec z:$03
-    bne @loc_C1437D
+    bne @loop
     lda z:$05
     sta a:$0000,x
 @loc_C1438E:
@@ -193,7 +198,8 @@ sub_C1433E:
     pld
     rts
 
-sub_C14398:
+; Returns the index (0-15) of a palette slot.
+Fx_GetPaletteSlotIndex:
     phd
     php
     rep #$20
@@ -220,7 +226,8 @@ sub_C14398:
     pld
     rts
 
-sub_C143B6:
+; Saves a palette slot to its copy at +$200.
+Fx_SavePalette:
     phd
     php
     rep #$20
@@ -238,13 +245,14 @@ sub_C143B6:
     adc #$0200
     tay
     lda #$0020
-    jsr sub_C14761
+    jsr Fx_CopyBytes
     plb
     plp
     pld
     rts
 
-sub_C143D3:
+; Restores a palette slot from its copy.
+Fx_RestorePalette:
     phd
     php
     rep #$20
@@ -263,13 +271,14 @@ sub_C143D3:
     txy
     tax
     lda #$0020
-    jsr sub_C14761
+    jsr Fx_CopyBytes
     plb
     plp
     pld
     rts
 
-sub_C143F1:
+; Allocates the register write nodes, the free list and the shadow array.
+Fx_InitRegisterWrites:
     phd
     php
     rep #$20
@@ -288,7 +297,7 @@ sub_C143F1:
     lda #$0000
     .i16
     ldx #$0060
-    jsr sub_C13D48
+    jsr Fx_AllocFilled
     stx a:$8432
     sep #$20
     .a8
@@ -299,7 +308,7 @@ sub_C143F1:
     lda #$E0
     sta a:$0032,x
     ldx #$0100
-    jsr sub_C13D29
+    jsr Fx_Alloc
     rep #$20
     .a16
     stx a:$8426
@@ -309,13 +318,13 @@ sub_C143F1:
     sta a:$8428
     tax
     ldy #$003E
-@loc_C14435:
+@loop:
     clc
     adc #$0004
     sta a:$0000,x
     tax
     dey
-    bne @loc_C14435
+    bne @loop
     stz a:$0000,x
     stz a:$842E
     lda #$842E
@@ -332,7 +341,8 @@ sub_C143F1:
     pld
     rts
 
-sub_C1445D:
+; Writes a table of register values through the queue.
+Fx_WriteRegisterTable:
     phd
     php
     rep #$20
@@ -355,20 +365,20 @@ sub_C1445D:
     sta z:$04
     lda #$26
     sta z:$01
-@loc_C1447C:
+@loop:
     lda [$02]
-    jsr sub_C144B3
+    jsr Fx_NewRegisterWrite
     ldy #$0001
     lda [$02],y
     sta a:$0002,x
     stz a:$0003,x
-    jsr sub_C14514
+    jsr Fx_SubmitRegisterWrite
     ldx z:$02
     inx
     inx
     stx z:$02
     dec z:$01
-    bne @loc_C1447C
+    bne @loop
     plb
     pla
     pla
@@ -378,7 +388,8 @@ sub_C1445D:
     pld
     rts
 
-sub_C144A1:
+; Returns the register shadow array (fxRegShadows).
+Fx_GetRegisterShadows:
     phd
     php
     rep #$20
@@ -395,7 +406,8 @@ sub_C144A1:
     pld
     rts
 
-sub_C144B3:
+; Takes a register write node from the free list. Out: X = node.
+Fx_NewRegisterWrite:
     phd
     php
     rep #$30
@@ -412,7 +424,7 @@ sub_C144B3:
     rep #$20
     .a16
     ldx a:$8428
-    beq @loc_C144F3
+    beq @return
     and #$00FF
     pha
     lda a:$0000,x
@@ -435,13 +447,14 @@ sub_C144B3:
     lda a:$0000,x
     sta a:$0002,y
     tyx
-@loc_C144F3:
+@return:
     plb
     plp
     pld
     rts
 
-sub_C144F7:
+; Returns a register write node to the free list.
+Fx_FreeRegisterWrite:
     phd
     php
     rep #$20
@@ -455,17 +468,18 @@ sub_C144F7:
     rep #$20
     .a16
     txa
-    beq @loc_C14510
+    beq @return
     lda a:$8428
     sta a:$0000,x
     stx a:$8428
-@loc_C14510:
+@return:
     plb
     plp
     pld
     rts
 
-sub_C14514:
+; Appends a node to the persistent or the per-frame write list.
+Fx_SubmitRegisterWrite:
     phd
     php
     rep #$20
@@ -479,7 +493,7 @@ sub_C14514:
     rep #$20
     .a16
     txa
-    beq @loc_C14538
+    beq @return
     sec
     sbc a:$8426
     sep #$20
@@ -490,13 +504,15 @@ sub_C14514:
     rep #$20
     .a16
     stx a:$8430
-@loc_C14538:
+@return:
     plb
     plp
     pld
     rts
 
-sub_C1453C:
+; Writes the queued registers (from the NMI); the write mode of each register
+; comes from DC:FC8E. Frees the per-frame list.
+Fx_WriteQueuedRegisters:
     phd
     php
     rep #$20
@@ -520,7 +536,7 @@ sub_C1453C:
     sta z:$03
     .i16
     ldy #$842A
-@loc_C1455D:
+@loop1:
     lda a:$0001,y
     and #$00FF
     beq @loc_C14598
@@ -554,10 +570,10 @@ sub_C1453C:
     ply
     rep #$20
     .a16
-    bra @loc_C1455D
+    bra @loop1
 @loc_C14598:
     ldy #$842E
-@loc_C1459B:
+@loop2:
     lda a:$0001,y
     and #$00FF
     beq @loc_C145D6
@@ -591,7 +607,7 @@ sub_C1453C:
     ply
     rep #$20
     .a16
-    bra @loc_C1459B
+    bra @loop2
 @loc_C145D6:
     plb
     sep #$20
@@ -604,7 +620,8 @@ sub_C1453C:
     pld
     rts
 
-sub_C145E0:
+; Copies the register shadows to the game's shadow bytes (tmShadow, ...).
+Fx_CommitRegisterShadows:
     phd
     php
     rep #$20
@@ -624,7 +641,7 @@ sub_C145E0:
     sta z:$01
     .i16
     ldy #$842A
-@loc_C145F8:
+@loop1:
     lda a:$0001,y
     and #$00FF
     beq @loc_C1463C
@@ -664,10 +681,10 @@ sub_C145E0:
     ply
     rep #$20
     .a16
-    bra @loc_C145F8
+    bra @loop1
 @loc_C1463C:
     ldy #$842E
-@loc_C1463F:
+@loop2:
     lda a:$0001,y
     and #$00FF
     beq @loc_C14691
@@ -713,7 +730,7 @@ sub_C145E0:
     ply
     rep #$20
     .a16
-    bra @loc_C1463F
+    bra @loop2
 @loc_C14691:
     cpy #$842E
     beq @loc_C1469F
@@ -733,7 +750,8 @@ sub_C145E0:
     pld
     rts
 
-sub_C146B0:
+; Returns a random byte (jsl C0:0018).
+Fx_RandomByte:
     phd
     php
     rep #$20
@@ -744,13 +762,15 @@ sub_C146B0:
     lda #$7E
     pha
     plb
-    jsl sub_C00018
+    jsl Stub_Random_Next
     plb
     plp
     pld
     rts
 
-sub_C146C3:
+; Returns a random number below A (A = 0 means 256): masks random bytes to the
+; next power of two and retries until the value is below the limit.
+Fx_RandomBelow:
     phd
     php
     rep #$30
@@ -771,23 +791,23 @@ sub_C146C3:
     dec a
     beq @loc_C146FD
     tax
-    jsr sub_C14720
+    jsr Fx_HighestSetBit
     sec
     sbc #$0008
     eor #$FFFF
     inc a
     tay
     lda #$01FF
-@loc_C146EE:
+@loop1:
     lsr a
     dey
-    bne @loc_C146EE
+    bne @loop1
     sta z:$03
-@loc_C146F4:
-    jsr sub_C146B0
+@loop2:
+    jsr Fx_RandomByte
     and z:$03
     cmp z:$01
-    bcs @loc_C146F4
+    bcs @loop2
 @loc_C146FD:
     sep #$20
     .a8
@@ -800,7 +820,8 @@ sub_C146C3:
     pld
     rts
 
-sub_C14708:
+; Returns 1 << A.
+Fx_BitMask:
     phd
     php
     rep #$30
@@ -811,17 +832,18 @@ sub_C14708:
     lda #$0001
     cpx #$0000
     beq @loc_C1471C
-@loc_C14718:
+@loop:
     asl a
     dex
-    bne @loc_C14718
+    bne @loop
 @loc_C1471C:
     tax
     plp
     pld
     rts
 
-sub_C14720:
+; Returns the index of the highest set bit of A, or $FF if A = 0.
+Fx_HighestSetBit:
     phd
     php
     rep #$20
@@ -829,22 +851,23 @@ sub_C14720:
     txa
     .i16
     ldx #$0010
-@loc_C14728:
+@loop:
     asl a
     bcs @loc_C14733
     dex
-    bne @loc_C14728
+    bne @loop
     lda #$FFFF
-    bra @loc_C14735
+    bra @return
 @loc_C14733:
     txa
     dec a
-@loc_C14735:
+@return:
     plp
     pld
     rts
 
-sub_C14738:
+; Fills memory. In: X = address, Y = count, A = byte.
+Fx_FillBytes:
     phd
     php
     rep #$30
@@ -866,13 +889,13 @@ sub_C14738:
     lda $01,s
     rep #$20
     .a16
-@loc_C14752:
+@loop:
     sta a:$0000,x
     inx
     inx
     dey
     dey
-    bne @loc_C14752
+    bne @loop
 @loc_C1475B:
     sep #$20
     .a8
@@ -881,7 +904,8 @@ sub_C14738:
     pld
     rts
 
-sub_C14761:
+; Copies memory (MVN). In: source, destination and count on the stack.
+Fx_CopyBytes:
     phd
     php
     rep #$30
@@ -911,7 +935,7 @@ sub_C14761:
 @loc_C14785:
     lsr a
     sta z:$01
-@loc_C14788:
+@loop:
     lda a:$0000,x
     sta a:$0000,y
     inx
@@ -919,7 +943,7 @@ sub_C14761:
     iny
     iny
     dec z:$01
-    bne @loc_C14788
+    bne @loop
 @loc_C14796:
     sep #$20
     .a8
@@ -990,7 +1014,8 @@ sub_C1479D:
     pld
     rts
 
-sub_C147EC:
+; Sign-extends the byte in A to 16 bits.
+Fx_SignExtendByte:
     phd
     php
     rep #$30
@@ -1032,7 +1057,8 @@ sub_C1481A:
     jsl sub_D3FFB9
     rts
 
-sub_C1481F:
+; Starts the field effect (far entry C1:0030; eventFlags+$F7).
+Fx_InitFieldEffect:
     phd
     php
     rep #$20
@@ -1049,9 +1075,9 @@ sub_C1481F:
     sec
     sbc #$8200
     tax
-    jsr sub_C13BD3
+    jsr Fx_InitHeap
     lda #$0F03
-    jsr sub_C13D8F
+    jsr Fx_InitSprites
     jsl sub_D3F4F1
     stx a:$8436
     plb
@@ -1059,7 +1085,8 @@ sub_C1481F:
     pld
     rts
 
-sub_C14848:
+; Clears the OAM buffer (all sprites off screen).
+Fx_ResetOamBuffer:
     phd
     php
     rep #$20
@@ -1101,7 +1128,8 @@ sub_C14848:
     pld
     rts
 
-sub_C14892:
+; Updates the field effect each frame (far entry C1:0034).
+Fx_UpdateFieldEffect:
     phd
     php
     rep #$30
@@ -1119,32 +1147,33 @@ sub_C14892:
     .a16
     lda f:eventFlags+247
     and #$000F
-    beq @loc_C148D5
+    beq @return
     dec a
     asl a
     tax
     lda f:data_DCFE8A,x
     ldx a:$8436
-    sta a:lastDoor,x
-    cmp a:fadeTargetColour,x
+    sta a:$010E,x
+    cmp a:$010C,x
     bcs @loc_C148BF
-    sta a:fadeTargetColour,x
+    sta a:$010C,x
 @loc_C148BF:
     sep #$20
     .a8
-    jsr sub_C14848
+    jsr Fx_ResetOamBuffer
     ldx a:$8436
     jsl sub_D3F79F
     lda f:nmiRequest
     ora #$08
     sta f:nmiRequest
-@loc_C148D5:
+@return:
     plb
     plp
     pld
     rts
 
-sub_C148D9:
+; Sine of angle A (0-255) from the table at DC:FEA8, 8.8 fixed point.
+Fx_Sine:
     phd
     php
     rep #$30
@@ -1198,7 +1227,8 @@ sub_C148D9:
     pld
     rts
 
-sub_C14923:
+; Cosine of angle A (Fx_Sine of A + $40).
+Fx_Cosine:
     phd
     php
     rep #$30
@@ -1214,13 +1244,14 @@ sub_C14923:
     pla
     clc
     adc #$40
-    jsr sub_C148D9
+    jsr Fx_Sine
     plb
     plp
     pld
     rts
 
-sub_C1493A:
+; Scales a byte by the sine of an angle.
+Fx_ScaleByteBySine:
     phd
     php
     rep #$30
@@ -1242,7 +1273,7 @@ sub_C1493A:
     xba
     sta z:$02
     xba
-    jsr sub_C148D9
+    jsr Fx_Sine
     cmp #$00
     beq @loc_C1497B
     xba
@@ -1289,7 +1320,8 @@ sub_C1493A:
     pld
     rts
 
-sub_C14993:
+; Scales a byte by the cosine of an angle.
+Fx_ScaleByteByCosine:
     phd
     php
     rep #$30
@@ -1311,7 +1343,7 @@ sub_C14993:
     xba
     sta z:$02
     xba
-    jsr sub_C14923
+    jsr Fx_Cosine
     cmp #$00
     beq @loc_C149D4
     xba
@@ -1358,7 +1390,8 @@ sub_C14993:
     pld
     rts
 
-sub_C149EC:
+; Scales a 16-bit value by the sine of an angle.
+Fx_ScaleBySine:
     phd
     php
     rep #$30
@@ -1393,7 +1426,7 @@ sub_C149EC:
     sep #$20
     .a8
     lda z:$01
-    jsr sub_C148D9
+    jsr Fx_Sine
     cmp #$00
     beq @loc_C14A7C
     xba
@@ -1491,7 +1524,8 @@ sub_C149EC:
     pld
     rts
 
-sub_C14AA8:
+; Scales a 16-bit value by the cosine of an angle.
+Fx_ScaleByCosine:
     phd
     php
     rep #$30
@@ -1526,7 +1560,7 @@ sub_C14AA8:
     sep #$20
     .a8
     lda z:$01
-    jsr sub_C14923
+    jsr Fx_Cosine
     cmp #$00
     beq @loc_C14B38
     xba
@@ -1625,9 +1659,13 @@ sub_C14AA8:
     rts
     .res 156, $FF
 
-data_C14C00:
-    .incbin "rom/C14C00.bin"
-@loc_C14C06:
+; Masks for the token types of the LZ stream.
+Lz_TypeMasks:
+    .byte $1F, $0F, $07, $03, $01, $00
+
+; The copy loop of the decompressor; Lz_Decompress copies it to the stack and
+; patches the MVN bank operands at run time. Never runs from the ROM.
+Lz_CopyLoopTemplate:
     lsr a
     lsr a
     lsr a
@@ -1650,17 +1688,19 @@ data_C14C00:
     inc a
     sep #$20
     .a8
-@loc_C14C21:
+@loop:
     plb
-    jsl sub_C14CC0
+    jsl Lz_FetchToken
     phb
-    bne @loc_C14C06
+    bne Lz_CopyLoopTemplate
     mvn $000000,$000000
     inc a
     xba
-    bra @loc_C14C21
+    bra @loop
 
-sub_C14C30:
+; Decompresses an LZ stream (far entry C1:0014). Source and destination as in
+; docs/formats/lz.md; the copy loop runs from a stack copy of Lz_CopyLoopTemplate.
+Lz_Decompress:
     phd
     php
     rep #$30
@@ -1690,7 +1730,7 @@ sub_C14C30:
     clc
     adc #$0008
     tay
-    ldx #$4C06
+    ldx #.loword(Lz_CopyLoopTemplate)
     lda #$0029
     mvn $C10000,$000000
     pla
@@ -1723,7 +1763,7 @@ sub_C14C30:
     xba
     lda a:$0000,x
     tax
-    lda f:data_C14C00,x
+    lda f:Lz_TypeMasks,x
     sta z:$07
     plx
     ply
@@ -1735,7 +1775,7 @@ sub_C14C30:
     txa
     adc #$0004
     tax
-    lda #$4CB3
+    lda #.loword(Lz_Exit)-1
     pha
     sep #$20
     .a8
@@ -1753,7 +1793,8 @@ sub_C14C30:
     xba
     rtl
 
-sub_C14CB4:
+; Return point of the decompressor (pushed as Lz_Exit-1).
+Lz_Exit:
     plb
     rep #$20
     .a16
@@ -1765,14 +1806,15 @@ sub_C14CB4:
     pld
     rts
 
-sub_C14CC0:
+; Fetches the next token of the LZ stream.
+Lz_FetchToken:
     lda a:$0000,x
     inx
     cpy z:$05
-    bcs @loc_C14CE1
+    bcs @finished
     .a8
     bit #$80
-    beq @loc_C14CE0
+    beq @return
     and #$7F
     pha
     and z:$07
@@ -1787,15 +1829,17 @@ sub_C14CC0:
     .a8
     pla
     rep #$02
-@loc_C14CE0:
+@return:
     rtl
-@loc_C14CE1:
+@finished:
     pla
     pla
     pla
     rtl
 
-sub_C14CE5:
+; Reset path (far entry C1:0010): S = $01FF, DB = 0, loads the boot program and
+; jumps to Boot_Main (7E:AF0B).
+Boot_Reset:
     rep #$10
     .i16
     rep #$20
@@ -1807,10 +1851,11 @@ sub_C14CE5:
     lda #$00
     pha
     plb
-    jsr sub_C14D0F
+    jsr Boot_LoadProgram
     jml Boot_Main
 
-sub_C14CFA:
+; As Boot_Reset (far entry C1:0018), but enters Boot_MainAlternate (7E:AF28).
+Boot_ResetToAlternate:
     rep #$10
     .i16
     rep #$20
@@ -1822,5 +1867,5 @@ sub_C14CFA:
     lda #$00
     pha
     plb
-    jsr sub_C14D0F
+    jsr Boot_LoadProgram
     jml Boot_MainAlternate

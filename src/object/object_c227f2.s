@@ -26,7 +26,7 @@ sub_C227F2:
     clc
     adc #$0600
     sta z:$76
-    sta a:$0029,x
+    sta a:bgModeShadow,x
     lda z:$87
     clc
     adc #$0100
@@ -88,7 +88,7 @@ sub_C2285B:
     adc #$0600
     adc z:$68
     sta z:$76
-    sta a:$0029,x
+    sta a:bgModeShadow,x
     lda z:$87
     clc
     adc #$0030
@@ -281,7 +281,7 @@ sub_C229BD:
     lda #$0060
     sta z:$66
     jsr sub_C22A17
-    lda a:$0029,x
+    lda a:bgModeShadow,x
     sta z:$79
     lda #$0060
     sta z:$66
@@ -304,7 +304,7 @@ sub_C229EA:
     lda #$0006
     sta z:$66
     jsr sub_C22A17
-    lda a:$0029,x
+    lda a:bgModeShadow,x
     sta z:$79
     lda #$0006
     sta z:$66
@@ -1384,7 +1384,7 @@ data_C23125:
 sub_C23129:
     ldx z:$87
     inc a:$0094,x
-    stz a:$0029,x
+    stz a:bgModeShadow,x
     stz a:$0030,x
     stz a:$0066,x
     .a16
@@ -1448,10 +1448,10 @@ sub_C231A3:
     inc a:$0094,x
     .a16
     lda #$7FFF
-    sta a:$0022,x
+    sta a:tsShadow,x
     lda #$0001
     sta a:$000B,x
-    stz a:$0029,x
+    stz a:bgModeShadow,x
     stz a:$0030,x
     stz a:$0066,x
     lda #$0001
@@ -1486,7 +1486,7 @@ sub_C231E0:
     lda #$0001
     sta a:$0000,x
     lda #$07FF
-    sta a:$0022,x
+    sta a:tsShadow,x
     lda a:$009A,x
     jsr sub_C21394
 
@@ -1868,7 +1868,7 @@ sub_C23438:
     sta a:$0062,x
     eor z:$C7
     inc a
-    sta a:$0045,x
+    sta a:joypadHeld+3,x
     iny
     iny
     lda [$0C],y
@@ -2195,10 +2195,10 @@ sub_C236BC:
     rts
 
 sub_C236FF:
-    lda a:$0029,x
+    lda a:bgModeShadow,x
     clc
     adc a:eventOtherActor,x
-    sta a:$0029,x
+    sta a:bgModeShadow,x
     lda a:$002B,x
     adc a:$003C,x
     sta a:$002B,x
@@ -2207,10 +2207,10 @@ sub_C236FF:
     jsr sub_C21723
     bcc @loc_C23732
 @loc_C2371C:
-    lda a:$0029,x
+    lda a:bgModeShadow,x
     sec
     sbc a:eventOtherActor,x
-    sta a:$0029,x
+    sta a:bgModeShadow,x
     lda a:$002B,x
     sbc a:$003C,x
     sta a:$002B,x

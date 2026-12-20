@@ -1,0 +1,46 @@
+# RAM used by module_b (module_b_1 and module_b_2). Format: docs/database.md.
+# The combat code runs with D = $0300 and DB = $7E; $0380-$03FF is its work area
+# (cleared by Combat_InitWorkArea). Only module_b uses it.
+7E:0380 1 combatEvents          note=bit 7: a boss died (BattleMsg_Update waits); bit 6: party display must be refreshed (Combat_UpdateActor code 3)
+7E:0381 1 subjectSlot           note=slot of subjectActor (Combat_SetActorPair)
+7E:0382 1 sourceSlot            note=slot of sourceActor: attacker, caster
+7E:0383 2 sourceActor           note=record offset (from actors) of the attacker / caster; high byte = 2 * slot
+7E:0385 2 subjectActor          note=record offset of the actor being updated / hit
+7E:0387 2 hitDefense            note=defence of the target for the current hit (Combat_GetDefense)
+7E:0389 2 damageAmount          note=damage or healing being computed / applied
+7E:038D 1 hitChance             note=hit rate of the current attack, percent
+7E:038E 1 hitEvade              note=evade rate of the target, percent
+7E:038F 1 damageMultiplier      note=species / element factor: 1 halves, 2 normal, 4 doubles
+7E:0390 1 barrierCut            note=barrierReduction of the target for this hit
+7E:0391 1 casterMagicStat       note=intelligence or wisdom of the caster (Spell_GetCasterMagicStats)
+7E:0394 2 defenseRoll           note=randomised defence subtracted from the damage
+7E:0396 2 effectPower           note=power of the current spell / hit; sets status durations
+7E:0398 2 newStatus             note=status bits that took effect in Combat_ApplyStatus (messages)
+7E:039A 2 inflictStatus         note=status bits to inflict at the next Combat_ApplyStatus
+7E:039C 1 statusDuration        note=timer value for statuses inflicted now (at least 20)
+7E:039D 1 skillLevel            note=weapon / magic level of the current attack or cast
+7E:039E 1 skillExp              note=magic experience of the current spirit (Spell_GetMagicLevel)
+7E:039F 1 battleMsgCount        note=messages in the battle message queue
+7E:03A0 1 battleMsgDelay        note=frames until the next queued message is shown
+7E:03A1 1 battleMsgTail         note=record index (0-11) where the next message is appended
+7E:03A2 1 battleMsgHead         note=record index of the next message to show
+7E:03A3 1 battleMsgShown        note=messages shown since the window opened
+7E:03BA 1 statsSlot             note=slot of statsActor (Stats_SelectActor)
+7E:03BD 2 statsActor            note=record offset being recalculated
+7E:03C0 3 weaponRecordPtr       note=long pointer, bank D0, weapon index * 12; read with Y = $1000 + byte
+7E:03C3 9 armorRecordPtrs       note=three long pointers, bank D0, index * 10, for armor+2, armor+1, armor+0; read with Y = $3ED0 + byte
+7E:03D0 3 goldWork              note=24-bit sum clamped to 9,999,999 by Gold_ClampWork
+7E:03DC 3 spellRecordPtr        note=long pointer, bank D0, spell * 64; read with Y = $2AA0 + byte
+7E:03F0 1 randomIndex           note=position in randomState (0-14)
+7E:03F1 15 randomState          note=lagged-Fibonacci state of Random_Next
+# --- party data
+7E:CC54 8 weaponGrades          note=per weapon type: grade (low 6 bits) of the owned weapon, $FF none; weapon = type * 9 + grade
+7E:CC6A 3 gold
+7E:CC76 1 manaSwordPower        note=added to attackLevel of character 0 while the Mana Sword is out (Stats_GetWeaponLevel)
+7E:CC77 1 manaSwordSavedWeapon  note=weapon of character 0 before the Mana Sword replaced it
+7E:CC78 1 manaMagicTimerA       note=set by the first Mana Magic spell; the Mana Sword needs both timers running
+7E:CC79 1 manaMagicTimerB       note=set by the second Mana Magic spell
+# --- battle message queue
+7E:FE00 $168 battleMessages     note=12 records of 30 bytes: +0 duration ($60, $30 short, bit 7 re-check status), +1 text, +$10 actor, +$12 status
+7E:FF69 $1D battleMessageText   note=the copy loop writes 30 bytes, one into triggerPositions; copy of the message being shown (textStreamPtr points here)
+7E:FF86 12 triggerPositions     note=per controller 4 bytes: x, y where Party_SaveTriggerPosition marked its character

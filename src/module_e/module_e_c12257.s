@@ -6,15 +6,19 @@
 
 .segment "BANK_C1"
 
-.export sub_C12534, sub_C12552, sub_C125B6, sub_C1263C, sub_C12698, sub_C126E0, sub_C126FB
-.export sub_C12710, sub_C12800, sub_C1280F, sub_C12896, sub_C12997, sub_C12BE8, sub_C12BF7
-.export sub_C12C06, sub_C12C15, sub_C12E78, sub_C12E7C, sub_C12E80, sub_C12E84, sub_C12E88
-.export sub_C12E8C, sub_C12E90, sub_C12E94, sub_C12EB1, sub_C12EB5, sub_C12EB9, sub_C12EBD
-.export sub_C12EC1, sub_C12EC5, sub_C12EC9, sub_C12ECD, sub_C12ED1, sub_C12ED5, sub_C12ED9
-.export sub_C12EDD, sub_C12EEC, sub_C12F33, sub_C12FE4, sub_C13007, sub_C1302E, sub_C130E2
+.export Ai_SetFacingMoveAction, Ai_Run, Ai_Start, Ai_Restart, Ai_CallReaction, Ai_CommitCallDepth
+.export Ai_Random, Ai_HighestSetBit, sub_C12800, Fx_InitDmaQueue, Fx_AllocDmaDescriptor
+.export Fx_SubmitDmaDescriptor, sub_C12BE8, sub_C12BF7, sub_C12C06, Fx_StartTargetBurstsFar
+.export Fx_AllocFilledFar, Fx_FreeFar, Fx_AllocSpriteFar, Fx_DrawSpriteFar, Fx_FreeSpriteFar
+.export Fx_HideSpriteFar, Fx_LoadEffectFar, Fx_SetSpriteFromFrameFar, Fx_GetActorPositionFar
+.export Fx_AllocSpriteListFar, Fx_FreeSpriteListFar, Fx_PlaySoundFar, Fx_ScaleByteByCosineFar
+.export Fx_ScaleByteBySineFar, Fx_ScaleBySineFar, Fx_ScaleByCosineFar, Fx_RandomBelowFar
+.export Fx_NewRegisterWriteFar, Fx_SubmitRegisterWriteFar, sub_C12EDD, Fx_InstallNmiHandler
+.export Fx_RestoreNmiHandler, Fx_WaitFrame, sub_C13007, Fx_QueueVramBlocks, Fx_FreePalettesByMask
 .export sub_C13113, sub_C131E4
 
-data_C12257:
+; Jump table of the 256 AI opcode handlers, indexed by opcode * 2 (Ai_Step).
+Ai_OpcodeHandlers:
     .addr .loword(sub_C102F8)
     .addr .loword(sub_C10285)
     .addr .loword(sub_C10645)
@@ -272,7 +276,11 @@ data_C12257:
     .addr .loword(sub_C11BDC)
     .addr .loword(sub_C102B7)
 
-sub_C12457:
+; Holds a character's AI script while no party member can act. Walks the three
+; character records; if none is free of the blocking status bits ($C57B) the script
+; waits (aiFlags bit 1 set) and is restarted with Ai_Restart when the hold ends.
+; In: Y = actor. Called by Ai_Run for actors with typeId >= $80.
+Ai_CheckPartyControl:
     phd
     php
     rep #$20
@@ -284,21 +292,21 @@ sub_C12457:
     sta z:$01
     .i16
     ldx #$E000
-@loc_C12466:
-    lda a:$0190,x
+@loop1:
+    lda a:Actor::status,x
     and #$C57B
-    bne @loc_C1249D
+    bne @letScriptRun
     clc
     txa
     adc #$0200
     tax
     dec z:$01
-    bne @loc_C12466
+    bne @loop1
     sep #$20
     .a8
     lda #$03
     sta z:$01
-@loc_C1247E:
+@loop2:
     lda #$03
     sec
     sbc z:$01
@@ -310,24 +318,24 @@ sub_C12457:
     bne @loc_C12499
     lda a:$001C,x
     cmp #$00
-    beq @loc_C124AB
+    beq @restartForLeader
 @loc_C12499:
     dec z:$01
-    bne @loc_C1247E
-@loc_C1249D:
+    bne @loop2
+@letScriptRun:
     sep #$20
-    lda a:$014C,y
+    lda a:Actor::aiFlags,y
     and #$FD
-    sta a:$014C,y
+    sta a:Actor::aiFlags,y
     lda #$FF
-    bra @loc_C124D0
-@loc_C124AB:
-    lda a:$014C,y
+    bra @return
+@restartForLeader:
+    lda a:Actor::aiFlags,y
     pha
-    lda a:$0180,y
+    lda a:Actor::typeId,y
     tyx
     phy
-    jsr sub_C1263C
+    jsr Ai_Restart
     ply
     pla
     bit #$02
@@ -337,12 +345,12 @@ sub_C12457:
 @loc_C124C1:
     lda #$07
 @loc_C124C3:
-    sta a:$0140,y
-    lda a:$014C,y
+    sta a:Actor::aiAction,y
+    lda a:Actor::aiFlags,y
     ora #$02
-    sta a:$014C,y
+    sta a:Actor::aiFlags,y
     lda #$00
-@loc_C124D0:
+@return:
     sta $02,s
     pla
     pla
@@ -350,7 +358,10 @@ sub_C12457:
     pld
     rts
 
-sub_C124D7:
+; Reverses the direction of a move/turn action ($C1 or $40) when the actor has
+; status bit 7 set: flips the horizontal (bits 0-1) and vertical (bits 2-3)
+; direction bits in aiActionArgs. In: Y = actor.
+Ai_ReverseActionDirection:
     phd
     php
     rep #$20
@@ -360,59 +371,63 @@ sub_C124D7:
     tcd
     sep #$20
     .a8
-    lda a:$0140,y
+    lda a:Actor::aiAction,y
     cmp #$C1
     beq @loc_C124EB
     cmp #$40
-    bne @loc_C12514
+    bne @done
 @loc_C124EB:
-    lda a:$0190,y
+    lda a:Actor::status,y
     and #$80
-    beq @loc_C12514
+    beq @done
     stz z:$01
-    lda a:$0141,y
+    lda a:Actor::aiActionArgs,y
     bit #$0C
     beq @loc_C12502
     lda #$0C
     sta z:$01
-    lda a:$0141,y
+    lda a:Actor::aiActionArgs,y
 @loc_C12502:
     bit #$03
     beq @loc_C1250F
     lda #$03
     ora z:$01
     sta z:$01
-    lda a:$0141,y
+    lda a:Actor::aiActionArgs,y
 @loc_C1250F:
     eor z:$01
-    sta a:$0141,y
-@loc_C12514:
+    sta a:Actor::aiActionArgs,y
+@done:
     sta $01,s
     pla
     plp
     pld
     rts
 
-sub_C1251A:
+; Runs one AI instruction: reads the opcode at Ai_Scripts + aiScriptPos and
+; calls its handler through Ai_OpcodeHandlers. In: Y = actor.
+Ai_Step:
     phd
     php
     rep #$20
     .a16
-    ldx a:$0144,y
+    ldx a:Actor::aiScriptPos,y
     lda f:Ai_Scripts,x
     and #$00FF
     asl a
     tax
     sep #$20
     .a8
-    jsr (.loword(data_C12257),x)
+    jsr (.loword(Ai_OpcodeHandlers),x)
     rep #$20
     .a16
     plp
     pld
     rts
 
-sub_C12534:
+; Sets the actor's action to move ($C1) in the direction from C1:0502, with
+; argument bytes 0 and 5. In: Y = actor.
+Ai_SetFacingMoveAction:
     phd
     php
     rep #$20
@@ -420,18 +435,23 @@ sub_C12534:
     sep #$20
     .a8
     lda #$C1
-    sta a:$0140,y
+    sta a:Actor::aiAction,y
     jsr sub_C10502
-    sta a:$0141,y
+    sta a:Actor::aiActionArgs,y
     lda #$00
-    sta a:$0142,y
+    sta a:Actor::aiActionArgs+1,y
     lda #$05
-    sta a:$0143,y
+    sta a:Actor::aiActionArgs+2,y
     plp
     pld
     rts
 
-sub_C12552:
+; Runs the AI of one actor for this frame (far entry C1:0028).
+; In: X = actor (any mirror; Y = X & $1FFF | $E000). Characters first pass
+; Ai_CheckPartyControl. Steps the script until a handler ends the frame (at most
+; 256 steps, then the script is restarted through C1:0100), copies aiAction to
+; aiLastAction and applies Ai_ReverseActionDirection.
+Ai_Run:
     phd
     php
     rep #$20
@@ -454,23 +474,23 @@ sub_C12552:
     cmp #$E600
     sep #$20
     .a8
-    bcs @loc_C12578
-    jsr sub_C12457
+    bcs @runSteps
+    jsr Ai_CheckPartyControl
     cmp #$00
-    beq @loc_C12588
-@loc_C12578:
+    beq @endFrame
+@runSteps:
     stz z:$01
-@loc_C1257A:
-    jsr sub_C1251A
+@stepLoop:
+    jsr Ai_Step
     cmp #$00
-    beq @loc_C12588
+    beq @endFrame
     dec z:$01
-    bne @loc_C1257A
+    bne @stepLoop
     jsr sub_C10100
-@loc_C12588:
-    jsr sub_C124D7
-    lda a:$0140,y
-    sta a:$014D,y
+@endFrame:
+    jsr Ai_ReverseActionDirection
+    lda a:Actor::aiAction,y
+    sta a:Actor::aiLastAction,y
     plb
     sta $02,s
     pla
@@ -479,7 +499,9 @@ sub_C12552:
     pld
     rts
 
-sub_C12599:
+; For character types $80-$82: jsl C0:0036 (Stats_RecalculateEntry) with
+; X = actor. In: A = AI type, Y = actor.
+Ai_RecalculateCharacterStats:
     phd
     php
     rep #$30
@@ -496,16 +518,20 @@ sub_C12599:
     clc
     adc #$80
     cmp #$03
-    bcs @loc_C125B2
+    bcs @return
     tyx
     jsl sub_C00036
-@loc_C125B2:
+@return:
     plb
     plp
     pld
     rts
 
-sub_C125B6:
+; Starts an actor's AI script (far entry C1:0020): aiScriptPos = word +9 of the
+; 16-byte AI type record A at D0:0000; clears aiTargetA/B, counters, aiFlags,
+; $014E and the call depth. A character (types $80-$82) with a status bit of
+; $5760 set also enters reaction 1. In: A = AI type, X = actor.
+Ai_Start:
     phd
     php
     rep #$30
@@ -535,7 +561,7 @@ sub_C125B6:
     sta z:$03
     tay
     lda #$FFFF
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
     lda z:$01
     sep #$20
     .a8
@@ -549,31 +575,31 @@ sub_C125B6:
     lda f:RDMPYL
     tax
     lda f:data_D00009,x
-    sta a:$0144,y
+    sta a:Actor::aiScriptPos,y
     lda #$0000
-    sta a:$0146,y
-    sta a:$014C,y
+    sta a:Actor::aiCounters,y
+    sta a:Actor::aiFlags,y
     sep #$20
     .a8
     sta a:$014E,y
-    sta a:$014F,y
+    sta a:Actor::aiCallDepth,y
     rep #$20
     .a16
     lda z:$01
     sec
-    sbc #$0080
+    sbc #AI_TYPE_FIRST_CHARACTER
     cmp #$0003
-    bcs @loc_C12629
-    lda a:$0190,y
+    bcs @notify
+    lda a:Actor::status,y
     and #$5760
-    beq @loc_C12629
+    beq @notify
     tyx
     lda #$0001
-    jsr sub_C12698
-@loc_C12629:
+    jsr Ai_CallReaction
+@notify:
     lda z:$01
     ldy z:$03
-    jsr sub_C12599
+    jsr Ai_RecalculateCharacterStats
     plb
     sep #$20
     .a8
@@ -586,7 +612,10 @@ sub_C125B6:
     pld
     rts
 
-sub_C1263C:
+; Restarts an actor's AI script: as Ai_Start, but at the type's position + 3
+; (skips the opening call). In: A = AI type, X = actor.
+; Used by opcode $00 (end), by Ai_CheckPartyControl and on call-stack overflow.
+Ai_Restart:
     phd
     php
     rep #$30
@@ -613,7 +642,7 @@ sub_C1263C:
     ora #$E000
     tay
     lda #$FFFF
-    sta a:$01AC,y
+    sta a:Actor::aiTargetA,y
     lda z:$01
     sep #$20
     .a8
@@ -629,14 +658,14 @@ sub_C1263C:
     lda f:data_D00009,x
     clc
     adc #$0003
-    sta a:$0144,y
+    sta a:Actor::aiScriptPos,y
     lda #$0000
-    sta a:$0146,y
-    sta a:$014C,y
+    sta a:Actor::aiCounters,y
+    sta a:Actor::aiFlags,y
     sep #$20
     .a8
     sta a:$014E,y
-    sta a:$014F,y
+    sta a:Actor::aiCallDepth,y
     plb
     sta $02,s
     pla
@@ -645,7 +674,9 @@ sub_C1263C:
     pld
     rts
 
-sub_C12698:
+; Calls reaction script A: pushes aiScriptPos on aiCallStack and sets aiScriptPos
+; from Ai_ReactionScripts (D0:4ED3) entry A. In: A = reaction, Y = actor.
+Ai_CallReaction:
     phd
     php
     rep #$30
@@ -673,36 +704,38 @@ sub_C12698:
     and #$1FFF
     ora #$E000
     tay
-    lda a:$014F,y
+    lda a:Actor::aiCallDepth,y
     asl a
     and #$00FF
     clc
     adc #$0150
     sta z:$03
-    lda a:$0144,y
+    lda a:Actor::aiScriptPos,y
     sta ($03),y
     lda z:$01
     asl a
     and #$00FF
     tax
     lda f:Ai_ReactionScripts,x
-    sta a:$0144,y
+    sta a:Actor::aiScriptPos,y
     sep #$20
     .a8
-    lda a:$014F,y
+    lda a:Actor::aiCallDepth,y
 
-sub_C126E0:
+; Shared tail: A = old aiCallDepth; increments it, or restarts the script when
+; it would reach 16. Needs the frame set up by Ai_CallReaction.
+Ai_CommitCallDepth:
     inc a
     .a8
     cmp #$10
-    bcs @loc_C126EA
-    sta a:$014F,y
-    bra @loc_C126F1
-@loc_C126EA:
-    lda a:$0180,y
+    bcs @overflow
+    sta a:Actor::aiCallDepth,y
+    bra @return
+@overflow:
+    lda a:Actor::typeId,y
     tyx
-    jsr sub_C1263C
-@loc_C126F1:
+    jsr Ai_Restart
+@return:
     plb
     sta $04,s
     pla
@@ -713,7 +746,8 @@ sub_C126E0:
     pld
     rts
 
-sub_C126FB:
+; Returns a random byte (jsl C0:0018) with DB = $7E.
+Ai_Random:
     phd
     php
     rep #$30
@@ -727,13 +761,14 @@ sub_C126FB:
     pha
     plb
     pla
-    jsl sub_C00018
+    jsl Stub_Random_Next
     plb
     plp
     pld
     rts
 
-sub_C12710:
+; Returns in A the index (0-15) of the highest set bit of X, or $FF if X = 0.
+Ai_HighestSetBit:
     phd
     php
     rep #$30
@@ -741,17 +776,17 @@ sub_C12710:
     .i16
     txa
     ldx #$0010
-@loc_C12718:
+@loop:
     asl a
-    bcs @loc_C12723
+    bcs @found
     dex
-    bne @loc_C12718
+    bne @loop
     lda #$00FF
-    bra @loc_C12725
-@loc_C12723:
+    bra @return
+@found:
     txa
     dec a
-@loc_C12725:
+@return:
     plp
     pld
     rts
@@ -797,7 +832,7 @@ sub_C1275A:
     pha
     plb
     pla
-    jsl sub_C00018
+    jsl Stub_Random_Next
     plb
     plp
     pld
@@ -833,7 +868,7 @@ sub_C12787:
 @loc_C1278E:
     lda a:$0180,y
     tyx
-    jsr sub_C126E0
+    jsr Ai_CommitCallDepth
 @loc_C12795:
     plb
     sta $04,s
@@ -859,7 +894,7 @@ sub_C1279F:
     pha
     plb
     pla
-    jsl sub_C00018
+    jsl Stub_Random_Next
     plb
     plp
     pld
@@ -901,7 +936,9 @@ sub_C1280A:
     jsl sub_D3EBFF
     rts
 
-sub_C1280F:
+; Allocates the DMA descriptor array (32 x 16 bytes) on the Fx heap and resets
+; the queue counters and HDMA channel use.
+Fx_InitDmaQueue:
     phd
     php
     rep #$20
@@ -915,11 +952,11 @@ sub_C1280F:
     .i16
     ldx #$0200
     lda #$00
-    jsr sub_C13D48
+    jsr Fx_AllocFilled
     stx a:$8212
     lda #$00
     ldx #$0060
-    jsr sub_C13D48
+    jsr Fx_AllocFilled
     stx a:$8214
     rep #$20
     .a16
@@ -929,7 +966,7 @@ sub_C1280F:
     tax
     stx a:$8216
     ldx #$00C0
-    jsr sub_C13D29
+    jsr Fx_Alloc
     stx a:$8218
     stz a:$821A
     plb
@@ -937,7 +974,8 @@ sub_C1280F:
     pld
     rts
 
-sub_C1284B:
+; Frees the DMA descriptor array.
+Fx_FreeDmaQueue:
     phd
     php
     rep #$20
@@ -949,11 +987,11 @@ sub_C1284B:
     pha
     plb
     ldx a:$8212
-    jsr sub_C13D7D
+    jsr Fx_Free
     ldx a:$8214
-    jsr sub_C13D7D
+    jsr Fx_Free
     ldx a:$8218
-    jsr sub_C13D7D
+    jsr Fx_Free
     plb
     plp
     pld
@@ -993,7 +1031,8 @@ sub_C1286C:
     pld
     rts
 
-sub_C12896:
+; Returns a free DMA descriptor. Out: X = descriptor (kind 0 = free).
+Fx_AllocDmaDescriptor:
     phd
     php
     rep #$30
@@ -1017,12 +1056,12 @@ sub_C12896:
     pha
     sep #$20
     .a8
-@loc_C128AD:
+@searchAgain:
     ldx a:$8212
     ldy #$0020
-@loc_C128B3:
-    lda a:$000F,x
-    beq @loc_C128CD
+@searchLoop:
+    lda a:FxDma::kind,x
+    beq @found
     clc
     rep #$20
     .a16
@@ -1032,25 +1071,25 @@ sub_C12896:
     sep #$20
     .a8
     dey
-    bne @loc_C128B3
-    jsr sub_C12A1E
-    jsr sub_C12FE4
-    bra @loc_C128AD
-@loc_C128CD:
+    bne @searchLoop
+    jsr Fx_KickDmaQueue
+    jsr Fx_WaitFrame
+    bra @searchAgain
+@found:
     rep #$20
     .a16
     pla
     sep #$20
     .a8
-    sta a:$000F,x
+    sta a:FxDma::kind,x
     xba
-    sta a:$000D,x
+    sta a:FxDma::group,x
     phx
     cmp #$00
-    beq @loc_C128F4
+    beq @setDefaults
     cmp #$20
     beq @loc_C128E4
-    bcs @loc_C128F4
+    bcs @setDefaults
 @loc_C128E4:
     dec a
     rep #$20
@@ -1062,7 +1101,7 @@ sub_C12896:
     sep #$20
     .a8
     inc a:$0000,x
-@loc_C128F4:
+@setDefaults:
     plx
     lda #$00
     xba
@@ -1072,14 +1111,14 @@ sub_C12896:
     txy
     tax
     lda f:data_DCF838,x
-    sta a:$0000,y
+    sta a:FxDma::dmap,y
     lda f:data_DCF83D,x
-    sta a:$0009,y
+    sta a:FxDma::vmain,y
     lda f:data_DCF842,x
-    sta a:$0001,y
+    sta a:FxDma::bbad,y
     tyx
-    lda a:$000F,x
-    cmp #$05
+    lda a:FxDma::kind,x
+    cmp #FX_DMA_HDMA
     bne @loc_C1291D
 @loc_C1291D:
     plb
@@ -1089,7 +1128,9 @@ sub_C12896:
     pld
     rts
 
-sub_C12923:
+; Releases a DMA descriptor; frees its source block when FX_DMA_FREE_SOURCE is set.
+; In: X = descriptor.
+Fx_ReleaseDmaDescriptor:
     phd
     php
     rep #$20
@@ -1102,12 +1143,12 @@ sub_C12923:
     plb
     .i16
     cpx #$0000
-    beq @loc_C12993
-    lda a:$000D,x
-    beq @loc_C1295A
+    beq @done
+    lda a:FxDma::group,x
+    beq @checkHdma
     cmp #$20
     beq @loc_C1293E
-    bcs @loc_C1295A
+    bcs @checkHdma
 @loc_C1293E:
     dec a
     rep #$20
@@ -1127,41 +1168,43 @@ sub_C12923:
     lda #$00
 @loc_C12957:
     sta a:$0000,y
-@loc_C1295A:
-    lda a:$000F,x
-    cmp #$05
-    bne @loc_C12990
-    lda a:$0009,x
+@checkHdma:
+    lda a:FxDma::kind,x
+    cmp #FX_DMA_HDMA
+    bne @clearType
+    lda a:FxDma::vmain,x
     eor #$FF
     and a:$821E
     sta a:$821E
-    lda a:$0009,x
+    lda a:FxDma::vmain,x
     phx
     rep #$20
     .a16
     and #$00FF
     tax
-    jsr sub_C14720
+    jsr Fx_HighestSetBit
     and #$0007
     tax
     sep #$20
     .a8
     stz a:$8220,x
     plx
-    lda a:$0009,x
+    lda a:FxDma::vmain,x
     cmp #$80
-    bne @loc_C12990
+    bne @clearType
     stz a:$8228
     stz a:$8229
-@loc_C12990:
-    stz a:$000F,x
-@loc_C12993:
+@clearType:
+    stz a:FxDma::kind,x
+@done:
     plb
     plp
     pld
     rts
 
-sub_C12997:
+; Queues a filled-in DMA descriptor (sets FX_DMA_QUEUED, counts it in its group);
+; HDMA descriptors get a free channel. In: X = descriptor.
+Fx_SubmitDmaDescriptor:
     phd
     php
     rep #$20
@@ -1178,14 +1221,14 @@ sub_C12997:
     .i16
     cpx #$0000
     bne @loc_C129AD
-    jmp @loc_C12A18
+    jmp @done
 @loc_C129AD:
     stx z:$01
-    lda a:$000F,x
-    cmp #$05
-    beq @loc_C129D2
-    ora #$80
-    sta a:$000F,x
+    lda a:FxDma::kind,x
+    cmp #FX_DMA_HDMA
+    beq @programHdma
+    ora #FX_DMA_QUEUED
+    sta a:FxDma::kind,x
     rep #$20
     .a16
     lda a:$821A
@@ -1198,39 +1241,39 @@ sub_C12997:
     sep #$20
     .a8
     inc a:$821A
-    bra @loc_C12A18
-@loc_C129D2:
-    lda a:$0009,x
+    bra @done
+@programHdma:
+    lda a:FxDma::vmain,x
     rep #$20
     .a16
     and #$00FF
     tax
-    jsr sub_C14720
+    jsr Fx_HighestSetBit
     asl a
     asl a
     asl a
     asl a
     tax
     ldy z:$01
-    lda a:$0000,y
+    lda a:FxDma::dmap,y
     sta f:DMAP7,x
-    lda a:$0001,y
+    lda a:FxDma::bbad,y
     sta f:BBAD7,x
-    lda a:$0004,y
+    lda a:FxDma::source+2,y
     sta f:A1B7,x
     rep #$20
-    lda a:$0002,y
+    lda a:FxDma::source,y
     sta f:A1TL7,x
     sep #$20
     .a8
-    lda a:$0009,y
+    lda a:FxDma::vmain,y
     ora a:$821E
     sta a:$821E
-    lda a:$0009,y
+    lda a:FxDma::vmain,y
     cmp #$80
-    bne @loc_C12A18
+    bne @done
     sty a:$8228
-@loc_C12A18:
+@done:
     plb
     pla
     pla
@@ -1238,7 +1281,8 @@ sub_C12997:
     pld
     rts
 
-sub_C12A1E:
+; Runs the queue now if fxDmaImmediate is set, else schedules it for the NMI.
+Fx_KickDmaQueue:
     phd
     php
     rep #$20
@@ -1252,16 +1296,16 @@ sub_C12A1E:
     php
     sei
     ldx a:$8212
-    beq @loc_C12A42
+    beq @done
     lda a:$821A
-    beq @loc_C12A42
+    beq @done
     lda a:$8210
     bne @loc_C12A3F
-    jsr sub_C12A4D
-    bra @loc_C12A42
+    jsr Fx_ScheduleDmaQueue
+    bra @done
 @loc_C12A3F:
-    jsr sub_C12A5C
-@loc_C12A42:
+    jsr Fx_RunDmaQueueNow
+@done:
     inc a:$8230
     plp
     dec a:$8230
@@ -1270,7 +1314,8 @@ sub_C12A1E:
     pld
     rts
 
-sub_C12A4D:
+; Marks the queue to run at the next NMI.
+Fx_ScheduleDmaQueue:
     phd
     php
     rep #$20
@@ -1283,7 +1328,8 @@ sub_C12A4D:
     pld
     rts
 
-sub_C12A5C:
+; Runs the queue at once (outside the NMI) and releases the descriptors.
+Fx_RunDmaQueueNow:
     phd
     php
     rep #$20
@@ -1297,8 +1343,8 @@ sub_C12A5C:
     .a8
     lda a:$821A
     sta a:$821C
-    jsr sub_C12A80
-    jsr sub_C12B80
+    jsr Fx_ExecuteDmaQueue
+    jsr Fx_RetireDmaQueue
     rep #$20
     .a16
     tsc
@@ -1309,7 +1355,10 @@ sub_C12A5C:
     pld
     rts
 
-sub_C12A80:
+; Executes every queued descriptor: programs the DMA registers from the
+; per-kind tables at DC:F838 (DMAP), DC:F83D (VMAIN), DC:F842 (BBAD); HDMA
+; descriptors program their channel and are enabled in HDMAEN.
+Fx_ExecuteDmaQueue:
     phd
     php
     rep #$20
@@ -1328,14 +1377,14 @@ sub_C12A80:
     .a16
     lda a:$821C
     bne @loc_C12A99
-    jmp @loc_C12B75
+    jmp @done
 @loc_C12A99:
     phd
     lda #$4300
     tcd
     lda a:$821C
     ldy a:$8214
-@loc_C12AA4:
+@nextDescriptor:
     pha
     phy
     ldx a:$0000,y
@@ -1344,58 +1393,58 @@ sub_C12A80:
     .a8
     lda #$00
     sta f:MDMAEN
-    lda a:$0000,x
+    lda a:FxDma::dmap,x
     sta z:$70
     rep #$20
     .a16
-    lda a:$0001,x
+    lda a:FxDma::bbad,x
     sta z:$71
-    lda a:$0003,x
+    lda a:FxDma::source+1,x
     sta z:$73
-    lda a:$0005,x
+    lda a:FxDma::size,x
     sta z:$75
     plx
     lda #$2100
     tcd
     sep #$20
     .a8
-    lda a:$0009,x
+    lda a:FxDma::vmain,x
     sta z:$15
-    lda a:$000F,x
+    lda a:FxDma::kind,x
     and #$07
     dec a
-    beq @loc_C12B05
+    beq @setVramAddress
     dec a
-    beq @loc_C12AFE
+    beq @setCgramAddress
     dec a
-    beq @loc_C12AED
+    beq @setWramAddress
     rep #$20
     .a16
-    lda a:$000A,x
+    lda a:FxDma::dest,x
     sta z:$02
     sep #$20
     .a8
-    bra @loc_C12B0E
-@loc_C12AED:
-    lda a:$000A,x
+    bra @startTransfer
+@setWramAddress:
+    lda a:FxDma::dest,x
     sta z:$81
-    lda a:$000B,x
+    lda a:FxDma::dest+1,x
     sta z:$82
-    lda a:$000C,x
+    lda a:FxDma::dest+2,x
     sta z:$83
-    bra @loc_C12B0E
-@loc_C12AFE:
-    lda a:$000A,x
+    bra @startTransfer
+@setCgramAddress:
+    lda a:FxDma::dest,x
     sta z:$21
-    bra @loc_C12B0E
-@loc_C12B05:
+    bra @startTransfer
+@setVramAddress:
     rep #$20
     .a16
-    lda a:$000A,x
+    lda a:FxDma::dest,x
     sta z:$16
     sep #$20
     .a8
-@loc_C12B0E:
+@startTransfer:
     lda #$80
     sta f:MDMAEN
     nop
@@ -1418,30 +1467,30 @@ sub_C12A80:
     rep #$20
     .a16
     cmp #$E000
-    bcc @loc_C12B66
+    bcc @outOfVblank
     lda f:HVBJOY
     bit #$0080
-    beq @loc_C12B66
+    beq @outOfVblank
     lda z:$75
-    bne @loc_C12B66
+    bne @outOfVblank
     pla
     dec a
     beq @loc_C12B4B
-    jmp @loc_C12AA4
+    jmp @nextDescriptor
 @loc_C12B4B:
     pld
     sep #$20
     .a8
     lda f:HVBJOY
     bit #$80
-    bne @loc_C12B75
+    bne @done
     lda a:$8210
-    bne @loc_C12B75
+    bne @done
     dec a:$821C
     lda #$00
     sta f:MDMAEN
-    bra @loc_C12B75
-@loc_C12B66:
+    bra @done
+@outOfVblank:
     stz z:$75
     pla
     sec
@@ -1451,7 +1500,7 @@ sub_C12A80:
     inc a
     sta a:$821C
     pld
-@loc_C12B75:
+@done:
     rep #$20
     plb
     sep #$20
@@ -1463,7 +1512,8 @@ sub_C12A80:
     pld
     rts
 
-sub_C12B80:
+; Releases the descriptors that have run.
+Fx_RetireDmaQueue:
     phd
     php
     rep #$20
@@ -1481,28 +1531,28 @@ sub_C12B80:
     rep #$20
     .a16
     lda a:$821C
-    beq @loc_C12BDF
+    beq @done
     sta z:$01
     ldy a:$8214
-@loc_C12B9B:
+@nextDescriptor:
     phy
     ldx a:$0000,y
-    lda a:$000F,x
-    and #$0008
-    beq @loc_C12BB3
-    ldy a:$0002,x
+    lda a:FxDma::kind,x
+    and #FX_DMA_FREE_SOURCE
+    beq @release
+    ldy a:FxDma::source,x
     tyx
-    jsr sub_C13D7D
+    jsr Fx_Free
     ply
     phy
     ldx a:$0000,y
-@loc_C12BB3:
-    jsr sub_C12923
+@release:
+    jsr Fx_ReleaseDmaDescriptor
     ply
     iny
     iny
     dec z:$01
-    bne @loc_C12B9B
+    bne @nextDescriptor
     lda a:$821C
     asl a
     rep #$20
@@ -1516,9 +1566,9 @@ sub_C12B80:
     sta a:$821A
     asl a
     ldy a:$8214
-    jsr sub_C14761
+    jsr Fx_CopyBytes
     stz a:$821C
-@loc_C12BDF:
+@done:
     plb
     sep #$20
     .a8
@@ -1554,22 +1604,27 @@ sub_C12C01:
     rts
 
 sub_C12C06:
-    jsl sub_C12C15
+    jsl Fx_StartTargetBurstsFar
     rts
 
-sub_C12C0B:
-    jsl sub_C12D34
+; End handler of a target burst: frees it (Fx_FreeTargetBurst).
+Fx_EndTargetBurstHandler:
+    jsl Fx_FreeTargetBurstFar
     rts
 
-sub_C12C10:
-    jsl sub_C12E02
+; Step handler of a target burst (Fx_StepTargetBurst).
+Fx_StepTargetBurstHandler:
+    jsl Fx_StepTargetBurstFar
     rts
 
-sub_C12C15:
-    jsr sub_C12C19
+; Far wrapper of Fx_StartTargetBursts.
+Fx_StartTargetBurstsFar:
+    jsr Fx_StartTargetBursts
     rtl
 
-sub_C12C19:
+; Starts one burst per spell target: fills an effect slot per target with the
+; burst step/end handlers. In: X = FxSpellEffect.
+Fx_StartTargetBursts:
     phd
     php
     rep #$20
@@ -1591,30 +1646,30 @@ sub_C12C19:
     sta z:$09
     .i16
     ldx #$FAFD
-    lda a:$0025,y
+    lda a:FxSpellEffect::kind,y
     cmp #$01
-    beq @loc_C12C5D
+    beq @loadDefinition
     ldx #$FB0D
     cmp #$03
-    beq @loc_C12C5D
-    lda a:$002C,y
+    beq @loadDefinition
+    lda a:FxSpellEffect::repeat,y
     beq @loc_C12C4E
     ldx #$FB2D
-    bra @loc_C12C5D
+    bra @loadDefinition
 @loc_C12C4E:
     lda #$01
     sta z:$0A
-    lda a:$0029,y
+    lda a:FxSpellEffect::caster+1,y
     and #$1E
     lsr a
     sta z:$09
     ldx #$FB1D
-@loc_C12C5D:
-    jsl sub_C12E90
+@loadDefinition:
+    jsl Fx_LoadEffectFar
     stx z:$07
     ldy z:$02
     lda z:$0A
-    sta a:$002C,y
+    sta a:FxSpellEffect::repeat,y
     rep #$20
     .a16
     txa
@@ -1630,7 +1685,7 @@ sub_C12C19:
     .a8
     lda a:$0027,x
     sta z:$01
-@loc_C12C8B:
+@nextTarget:
     stx z:$04
     lda z:$09
     cmp #$FF
@@ -1638,15 +1693,15 @@ sub_C12C19:
     lda a:$0000,x
 @loc_C12C96:
     ldx z:$07
-    jsr sub_C12CC7
+    jsr Fx_AllocTargetBurst
     rep #$20
     .a16
     txa
     ldx z:$04
     sta a:$0002,x
-    lda #$2C10
+    lda #.loword(Fx_StepTargetBurstHandler)
     sta a:$0004,x
-    lda #$2C0B
+    lda #.loword(Fx_EndTargetBurstHandler)
     sta a:$0006,x
     clc
     txa
@@ -1655,7 +1710,7 @@ sub_C12C19:
     sep #$20
     .a8
     dec z:$01
-    bne @loc_C12C8B
+    bne @nextTarget
     plb
     rep #$20
     .a16
@@ -1667,7 +1722,8 @@ sub_C12C19:
     pld
     rts
 
-sub_C12CC7:
+; Allocates a burst record and its sprites.
+Fx_AllocTargetBurst:
     phd
     php
     rep #$30
@@ -1692,7 +1748,7 @@ sub_C12CC7:
     sta z:$04
     ldx #$003A
     lda #$00
-    jsl sub_C12E78
+    jsl Fx_AllocFilledFar
     stx z:$02
     clc
     rep #$20
@@ -1703,7 +1759,7 @@ sub_C12CC7:
     sep #$20
     .a8
     lda z:$01
-    jsl sub_C12EB1
+    jsl Fx_GetActorPositionFar
     ldx z:$02
     lda #$14
     sta a:$0039,x
@@ -1713,7 +1769,7 @@ sub_C12CC7:
     lda z:$04
     xba
     lda #$0A
-    jsl sub_C12EB5
+    jsl Fx_AllocSpriteListFar
     rep #$20
     .a16
     lda z:$02
@@ -1725,7 +1781,7 @@ sub_C12CC7:
     lda z:$04
     xba
     lda #$0A
-    jsl sub_C12EB5
+    jsl Fx_AllocSpriteListFar
     ldx z:$02
     pla
     pla
@@ -1735,11 +1791,13 @@ sub_C12CC7:
     pld
     rts
 
-sub_C12D34:
-    jsr sub_C12D38
+; Far wrapper of Fx_FreeTargetBurst.
+Fx_FreeTargetBurstFar:
+    jsr Fx_FreeTargetBurst
     rtl
 
-sub_C12D38:
+; Frees a burst record and its sprites.
+Fx_FreeTargetBurst:
     phd
     php
     rep #$20
@@ -1749,15 +1807,15 @@ sub_C12D38:
     tcd
     stx z:$01
     lda #$000A
-    jsl sub_C12EB9
+    jsl Fx_FreeSpriteListFar
     lda z:$01
     clc
     adc #$001A
     tax
     lda #$000A
-    jsl sub_C12EB9
+    jsl Fx_FreeSpriteListFar
     ldx z:$01
-    jsl sub_C12E7C
+    jsl Fx_FreeFar
     sep #$20
     .a8
     pla
@@ -1766,7 +1824,8 @@ sub_C12D38:
     pld
     rts
 
-sub_C12D63:
+; Draws the current frame of a burst.
+Fx_DrawBurstFrame:
     phd
     php
     rep #$20
@@ -1803,14 +1862,14 @@ sub_C12D63:
     .a8
     lda #$0A
     sta z:$04
-@loc_C12D99:
+@loop:
     sty z:$02
-    jsl sub_C12E94
+    jsl Fx_SetSpriteFromFrameFar
     ldy z:$02
     iny
     iny
     dec z:$04
-    bne @loc_C12D99
+    bne @loop
     ply
     ply
     pla
@@ -1821,7 +1880,8 @@ sub_C12D63:
     pld
     rts
 
-sub_C12DB0:
+; Gives a burst a random offset and speed (Fx_RandomBelow).
+Fx_RandomizeBurst:
     phd
     php
     rep #$20
@@ -1834,7 +1894,7 @@ sub_C12DB0:
     stx z:$01
     sty z:$03
     lda #$0040
-    jsl sub_C12ED1
+    jsl Fx_RandomBelowFar
     sec
     sbc #$0020
     ldy z:$03
@@ -1843,7 +1903,7 @@ sub_C12DB0:
     ldx z:$01
     sta a:$0016,x
     lda #$0040
-    jsl sub_C12ED1
+    jsl Fx_RandomBelowFar
     sec
     sbc #$0020
     ldy z:$03
@@ -1854,7 +1914,7 @@ sub_C12DB0:
     sep #$20
     .a8
     lda #$04
-    jsl sub_C12ED1
+    jsl Fx_RandomBelowFar
     eor #$FF
     inc a
     ldx z:$01
@@ -1867,11 +1927,13 @@ sub_C12DB0:
     pld
     rts
 
-sub_C12E02:
-    jsr sub_C12E06
+; Far wrapper of Fx_StepTargetBurst.
+Fx_StepTargetBurstFar:
+    jsr Fx_StepTargetBurst
     rtl
 
-sub_C12E06:
+; Advances a burst one frame. Out: A = $FF while running, 0 when done.
+Fx_StepTargetBurst:
     phd
     php
     rep #$20
@@ -1900,7 +1962,7 @@ sub_C12E06:
     .a8
 @loc_C12E2E:
     stx z:$03
-@loc_C12E30:
+@loop:
     lda a:$0018,x
     bmi @loc_C12E63
     cmp #$0A
@@ -1919,15 +1981,15 @@ sub_C12E06:
     tay
     sep #$20
     .a8
-    jsr sub_C12DB0
+    jsr Fx_RandomizeBurst
     ldx z:$03
-    bra @loc_C12E30
+    bra @loop
 @loc_C12E57:
     lda #$80
     sta a:$0018,x
     bra @loc_C12E63
 @loc_C12E5E:
-    jsr sub_C12D63
+    jsr Fx_DrawBurstFrame
     ldx z:$03
 @loc_C12E63:
     inc a:$0018,x
@@ -1945,35 +2007,36 @@ sub_C12E06:
     pld
     rts
 
-sub_C12E78:
-    jsr sub_C13D48
+; Far wrappers (jsr + rtl) of the Fx services, called by the effect code in D3/DC.
+Fx_AllocFilledFar:
+    jsr Fx_AllocFilled
     rtl
 
-sub_C12E7C:
-    jsr sub_C13D7D
+Fx_FreeFar:
+    jsr Fx_Free
     rtl
 
-sub_C12E80:
-    jsr sub_C1402F
+Fx_AllocSpriteFar:
+    jsr Fx_AllocSprite
     rtl
 
-sub_C12E84:
-    jsr sub_C14118
+Fx_DrawSpriteFar:
+    jsr Fx_DrawSprite
     rtl
 
-sub_C12E88:
-    jsr sub_C140E5
+Fx_FreeSpriteFar:
+    jsr Fx_FreeSprite
     rtl
 
-sub_C12E8C:
-    jsr sub_C14090
+Fx_HideSpriteFar:
+    jsr Fx_HideSprite
     rtl
 
-sub_C12E90:
-    jsr sub_C137E7
+Fx_LoadEffectFar:
+    jsr Fx_LoadEffect
     rtl
 
-sub_C12E94:
+Fx_SetSpriteFromFrameFar:
     phd
     php
     rep #$30
@@ -1989,7 +2052,7 @@ sub_C12E94:
     pha
     lda z:$08
     pha
-    jsr sub_C1386F
+    jsr Fx_SetSpriteFromFrame
     pla
     pla
     sep #$20
@@ -2000,48 +2063,48 @@ sub_C12E94:
     pld
     rtl
 
-sub_C12EB1:
-    jsr sub_C138EA
+Fx_GetActorPositionFar:
+    jsr Fx_GetActorPosition
     rtl
 
-sub_C12EB5:
-    jsr sub_C1392B
+Fx_AllocSpriteListFar:
+    jsr Fx_AllocSpriteList
     rtl
 
-sub_C12EB9:
-    jsr sub_C1395B
+Fx_FreeSpriteListFar:
+    jsr Fx_FreeSpriteList
     rtl
 
-sub_C12EBD:
-    jsr sub_C1376A
+Fx_PlaySoundFar:
+    jsr Fx_PlaySound
     rtl
 
-sub_C12EC1:
-    jsr sub_C14993
+Fx_ScaleByteByCosineFar:
+    jsr Fx_ScaleByteByCosine
     rtl
 
-sub_C12EC5:
-    jsr sub_C1493A
+Fx_ScaleByteBySineFar:
+    jsr Fx_ScaleByteBySine
     rtl
 
-sub_C12EC9:
-    jsr sub_C149EC
+Fx_ScaleBySineFar:
+    jsr Fx_ScaleBySine
     rtl
 
-sub_C12ECD:
-    jsr sub_C14AA8
+Fx_ScaleByCosineFar:
+    jsr Fx_ScaleByCosine
     rtl
 
-sub_C12ED1:
-    jsr sub_C146C3
+Fx_RandomBelowFar:
+    jsr Fx_RandomBelow
     rtl
 
-sub_C12ED5:
-    jsr sub_C144B3
+Fx_NewRegisterWriteFar:
+    jsr Fx_NewRegisterWrite
     rtl
 
-sub_C12ED9:
-    jsr sub_C14514
+Fx_SubmitRegisterWriteFar:
+    jsr Fx_SubmitRegisterWrite
     rtl
 
 sub_C12EDD:
@@ -2056,7 +2119,9 @@ sub_C12EE7:
     jsl sub_D3F4AF
     rts
 
-sub_C12EEC:
+; Installs Fx_Nmi: saves the NMI vector bytes (fxSavedNmiVector) and writes a
+; JML Fx_Nmi in their place. Nested calls only count fxNmiDepth.
+Fx_InstallNmiHandler:
     phd
     php
     rep #$20
@@ -2071,20 +2136,20 @@ sub_C12EEC:
     .a16
     lda #$00C0
     sta f:VTIMEL
-    lda f:$000100
+    lda f:nmiVector
     sta a:$822C
-    lda f:$000102
+    lda f:nmiVector+2
     sta a:$822E
     sep #$20
     .a8
     lda #$5C
-    sta f:$000100
-    lda #$5E
-    sta f:$000101
-    lda #$2F
-    sta f:$000102
-    lda #$C1
-    sta f:$000103
+    sta f:nmiVector
+    lda #.lobyte(Fx_Nmi)
+    sta f:nmiVector+1
+    lda #.hibyte(Fx_Nmi)
+    sta f:nmiVector+2
+    lda #.bankbyte(Fx_Nmi)
+    sta f:nmiVector+3
     inc a:$822A
     lda f:RDNMI
     plb
@@ -2092,7 +2157,8 @@ sub_C12EEC:
     pld
     rts
 
-sub_C12F33:
+; Restores the saved NMI vector when fxNmiDepth drops to 0.
+Fx_RestoreNmiHandler:
     phd
     php
     rep #$20
@@ -2104,25 +2170,27 @@ sub_C12F33:
     pha
     plb
     lda a:$822A
-    beq @loc_C12F48
+    beq @restore
     dec a:$822A
-    bne @loc_C12F5A
-@loc_C12F48:
+    bne @done
+@restore:
     rep #$20
     .a16
     lda a:$822C
-    sta f:$000100
+    sta f:nmiVector
     lda a:$822E
-    sta f:$000102
+    sta f:nmiVector+2
     sep #$20
     .a8
-@loc_C12F5A:
+@done:
     plb
     plp
     pld
     rts
 
-sub_C12F5E:
+; NMI handler of the effect engine: runs the DMA queue, writes the queued PPU
+; registers and counts fxFramesPending.
+Fx_Nmi:
     phd
     php
     rep #$30
@@ -2143,43 +2211,43 @@ sub_C12F5E:
     phy
     sep #$20
     .a8
-    lda f:$000021
+    lda f:tmShadow
     sta f:TM
-    lda f:$000022
+    lda f:tsShadow
     sta f:TS
-    lda f:$000029
+    lda f:bgModeShadow
     sta f:BGMODE
     lda a:$822A
-    beq @loc_C12FDB
+    beq @done
     lda a:$8230
-    bne @loc_C12FD8
+    bne @countFrame
     lda f:RDNMI
     lda #$00
     sta f:nmiRequest
     lda #$80
     sta f:INIDISP
-    jsr sub_C12A1E
-    jsr sub_C12A80
-    jsr sub_C1453C
+    jsr Fx_KickDmaQueue
+    jsr Fx_ExecuteDmaQueue
+    jsr Fx_WriteQueuedRegisters
     lda #$0F
     sta f:INIDISP
-    jsr sub_C12B80
-    jsr sub_C145E0
-    jsr sub_C1412A
-    lda #$02
-    jsr sub_C12896
-    stz a:$0004,x
-    stz a:$000A,x
+    jsr Fx_RetireDmaQueue
+    jsr Fx_CommitRegisterShadows
+    jsr Fx_QueueOamUpload
+    lda #FX_DMA_CGRAM
+    jsr Fx_AllocDmaDescriptor
+    stz a:FxDma::source+2,x
+    stz a:FxDma::dest,x
     rep #$20
     .a16
     lda #$0600
-    sta a:$0002,x
+    sta a:FxDma::source,x
     lda #$0018
-    sta a:$0005,x
-    jsr sub_C12997
-@loc_C12FD8:
+    sta a:FxDma::size,x
+    jsr Fx_SubmitDmaDescriptor
+@countFrame:
     inc a:$8230
-@loc_C12FDB:
+@done:
     rep #$20
     ply
     plx
@@ -2189,7 +2257,8 @@ sub_C12F5E:
     pld
     rti
 
-sub_C12FE4:
+; Waits for the next NMI (fxWaitingForFrame / fxFramesPending).
+Fx_WaitFrame:
     phd
     php
     rep #$20
@@ -2203,10 +2272,10 @@ sub_C12FE4:
     rep #$20
     .a16
     inc a:$8232
-@loc_C12FF4:
+@wait:
     lda f:TIMEUP
     lda a:$8230
-    beq @loc_C12FF4
+    beq @wait
     dec a:$8230
     dec a:$8232
     plb
@@ -2245,9 +2314,14 @@ sub_C13007:
     plp
     pld
     rts
-    .byte $00, $00
 
-sub_C1302E:
+; A zero word used as a DMA source to clear VRAM.
+Fx_ZeroWord:
+    .word $0000
+
+; Queues VRAM blocks from the DC:FC6A/FC7C list as DMA descriptors (bit 7 of a
+; block = read back into fxVramSave instead of clear).
+Fx_QueueVramBlocks:
     phd
     php
     rep #$30
@@ -2277,10 +2351,10 @@ sub_C1302E:
     sec
     sbc #$F800
     tax
-@loc_C13054:
+@nextBlock:
     stx z:$05
-    lda #$0001
-    jsr sub_C12896
+    lda #FX_DMA_VRAM
+    jsr Fx_AllocDmaDescriptor
     txy
     ldx z:$05
     lda f:data_DCF800,x
@@ -2291,11 +2365,11 @@ sub_C1302E:
     asl a
     clc
     adc #$7000
-    sta a:$000A,y
+    sta a:FxDma::dest,y
     lda f:data_DCF801,x
     and #$00FF
     cmp #$00FF
-    beq @loc_C130A5
+    beq @clearBlock
     asl a
     asl a
     asl a
@@ -2303,34 +2377,34 @@ sub_C1302E:
     asl a
     clc
     adc z:$03
-    sta a:$0002,y
+    sta a:FxDma::source,y
     sep #$20
     .a8
     lda f:data_DCF802,x
     and #$80
     beq @loc_C1309C
     lda #$81
-    sta a:$0000,y
+    sta a:FxDma::dmap,y
     lda #$39
-    sta a:$0001,y
+    sta a:FxDma::bbad,y
 @loc_C1309C:
     lda #$7E
-    sta a:$0004,y
+    sta a:FxDma::source+2,y
     rep #$20
     .a16
-    bra @loc_C130B9
-@loc_C130A5:
-    lda #$302C
-    sta a:$0002,y
+    bra @setSize
+@clearBlock:
+    lda #.loword(Fx_ZeroWord)
+    sta a:FxDma::source,y
     sep #$20
     .a8
-    lda #$C1
-    sta a:$0004,y
+    lda #.bankbyte(Fx_ZeroWord)
+    sta a:FxDma::source+2,y
     lda #$09
-    sta a:$0000,y
+    sta a:FxDma::dmap,y
     rep #$20
     .a16
-@loc_C130B9:
+@setSize:
     lda f:data_DCF802,x
     and #$007F
     asl a
@@ -2338,16 +2412,16 @@ sub_C1302E:
     asl a
     asl a
     asl a
-    sta a:$0005,y
+    sta a:FxDma::size,y
     tyx
-    jsr sub_C12997
+    jsr Fx_SubmitDmaDescriptor
     ldx z:$05
     inx
     inx
     inx
     dec z:$01
     beq @loc_C130D8
-    jmp @loc_C13054
+    jmp @nextBlock
 @loc_C130D8:
     plb
     tsc
@@ -2358,7 +2432,8 @@ sub_C1302E:
     pld
     rts
 
-sub_C130E2:
+; Frees the palette slots whose bit is set in the mask. In: A = mask.
+Fx_FreePalettesByMask:
     phd
     php
     rep #$30
@@ -2376,22 +2451,22 @@ sub_C130E2:
     phx
     dex
     dex
-@loc_C130F3:
+@nextBit:
     inx
     inx
     lsr z:$01
     bcc @loc_C1310C
     ldy a:$0000,x
-    beq @loc_C130F3
+    beq @nextBit
     phx
     tyx
-    jsr sub_C141E1
+    jsr Fx_FreePalette
     plx
     stz a:$0000,x
     stz a:$0001,x
-    bra @loc_C130F3
+    bra @nextBit
 @loc_C1310C:
-    bne @loc_C130F3
+    bne @nextBit
     plx
     pla
     plp
@@ -2427,14 +2502,14 @@ sub_C13113:
     sta z:$08
     ldx #$0020
     lda #$0000
-    jsr sub_C13D48
+    jsr Fx_AllocFilled
     stx z:$06
     lda #$0008
     sta z:$0A
 @loc_C13149:
     stx z:$0C
     lda #$0000
-    jsr sub_C141A5
+    jsr Fx_AllocPalette
     txa
     ldx z:$0C
     sta a:$0000,x
@@ -2447,7 +2522,7 @@ sub_C13113:
 @loc_C13162:
     stx z:$0C
     lda #$0008
-    jsr sub_C141A5
+    jsr Fx_AllocPalette
     txa
     ldx z:$0C
     sta a:$0000,x
@@ -2502,7 +2577,7 @@ sub_C13113:
     ldx a:$0000,y
     beq @loc_C131D5
     phy
-    jsr sub_C141E1
+    jsr Fx_FreePalette
     ply
 @loc_C131D5:
     iny
@@ -2542,7 +2617,7 @@ sub_C131E4:
 @loc_C13201:
     stx z:$06
     lda #$0008
-    jsr sub_C141A5
+    jsr Fx_AllocPalette
     txa
     ldx z:$06
     sta a:$0000,x
@@ -2556,7 +2631,7 @@ sub_C131E4:
     cmp #$00C0
     bcc @loc_C1324B
     lda #$00E1
-    jsr sub_C130E2
+    jsr Fx_FreePalettesByMask
     lda a:$0008,x
     sta a:$0000,x
     lda a:$0002,x
@@ -2571,7 +2646,7 @@ sub_C131E4:
     stz a:$0008,x
 @loc_C1324B:
     lda #$001E
-    jsr sub_C130E2
+    jsr Fx_FreePalettesByMask
     ldy z:$02
     iny
     iny
@@ -2604,7 +2679,7 @@ sub_C131E4:
     bne @loc_C1325F
     ldx z:$02
     lda #$00F0
-    jsr sub_C130E2
+    jsr Fx_FreePalettesByMask
     tsc
     clc
     adc #$000B

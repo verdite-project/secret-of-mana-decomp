@@ -17,16 +17,16 @@ sub_C75000:
     .a8
     lda #$03
     sta a:$A20F
-    jsl sub_C02ACB
+    jsl Menu_DrawScreenFar
     jsr sub_C75DF9
-    jsl sub_C02ACF
+    jsl Menu_HideAllSpritesFar
     jsl sub_C75217
     .i16
     ldx #$6013
     stx a:$A159
     jsl sub_C7503D
-    jsl sub_C02AD3
-    jsl sub_C02AC7
+    jsl Menu_UploadOamFar
+    jsl Menu_ClearTimersFar
     lda #$12
     sta a:$A157
     stz a:$A158
@@ -330,13 +330,13 @@ data_C75223:
 sub_C75229:
     .a8
     lda #$08
-    jsl sub_C02B02
+    jsl Ui_PlaySoundEffectFar
     stz a:$A220
     lda #$00
     sta a:$A20F
-    jsl sub_C02ACB
-    jsl sub_C02ACF
-    jsl sub_C02AD3
+    jsl Menu_DrawScreenFar
+    jsl Menu_HideAllSpritesFar
+    jsl Menu_UploadOamFar
     jsl sub_C7595C
     lda #$00
     sta a:$A211
@@ -355,7 +355,7 @@ sub_C75229:
     jsl sub_C757DC
     lda #$00
     sta a:$A202
-    jsl sub_C02AC7
+    jsl Menu_ClearTimersFar
     rtl
 
 sub_C75273:
@@ -371,9 +371,9 @@ loc_C7527B:
     sta a:$A20F
     lda #$02
     tsb a:$A212
-    jsl sub_C02ACB
-    jsl sub_C02ACF
-    jsl sub_C02AD3
+    jsl Menu_DrawScreenFar
+    jsl Menu_HideAllSpritesFar
+    jsl Menu_UploadOamFar
     jsl sub_C7595C
     lda f:$307FFF
     cmp #$04
@@ -383,7 +383,7 @@ loc_C7527B:
     sta f:$307FFF
     sta a:$A211
     jsl sub_C757DC
-    jsl sub_C02AC7
+    jsl Menu_ClearTimersFar
     rtl
 
 sub_C752AF:
@@ -391,7 +391,7 @@ sub_C752AF:
     .a8
     lda #$01
     sta a:$A20F
-    jsl sub_C02ACB
+    jsl Menu_DrawScreenFar
     jsr sub_C7553F
     jsr sub_C75DF9
     lda a:$A215
@@ -422,10 +422,10 @@ sub_C752AF:
     beq @loc_C752FC
     jsr sub_C7541E
 @loc_C752FC:
-    jsl sub_C02ACF
+    jsl Menu_HideAllSpritesFar
     jsr sub_C75E95
-    jsl sub_C02AD3
-    jsl sub_C02AC7
+    jsl Menu_UploadOamFar
+    jsl Menu_ClearTimersFar
     rtl
 
 sub_C7530C:
@@ -807,7 +807,7 @@ sub_C7553F:
     bne @loc_C7554D
     sep #$20
     .a8
-    jsl sub_C02AD7
+    jsl Menu_UploadTilemapFar
     rts
 
 sub_C7557A:
@@ -1202,7 +1202,7 @@ loc_C757E1:
     lda a:$A202
     cmp #$06
     beq @loc_C75836
-    jsl sub_C02AF2
+    jsl Ui_PlayCursorSoundFar
 @loc_C75836:
     lda #$02
     tsb a:$A20A
@@ -1943,7 +1943,7 @@ sub_C75C74:
     .i16
     ldx #$0000
     lda #$04
-    sta f:$7EA175
+    sta f:uiLoopCount
 @loc_C75C86:
     phx
     lda f:$7EA216
@@ -1984,9 +1984,9 @@ sub_C75C74:
     tax
     sep #$20
     .a8
-    lda f:$7EA175
+    lda f:uiLoopCount
     dec a
-    sta f:$7EA175
+    sta f:uiLoopCount
     bne @loc_C75C86
     plb
     pla
@@ -2072,7 +2072,7 @@ sub_C75D17:
     nop
     clc
     adc a:RDMPYL
-    sta f:$7EA22F,x
+    sta f:textNameCopy,x
     ldy a:RDDIVL
     xba
     dec a
@@ -2080,7 +2080,7 @@ sub_C75D17:
     bra @loc_C75D65
 @loc_C75D5F:
     lda #$B5
-    sta f:$7EA239
+    sta f:textNameCopy+10
 @loc_C75D65:
     plb
     plx
@@ -2130,11 +2130,11 @@ sub_C75D9A:
     lda #$01
     trb a:$A212
     lda #$00
-    sta f:$001D00
+    sta f:dialogueFlags
 @loc_C75DBC:
-    jsl sub_C02ADB
-    jsl sub_C02AEA
-    jsl sub_C02ADF
+    jsl Menu_RenderTextLineFar
+    jsl Ui_WaitForVblankFar
+    jsl Menu_UploadTilesFar
     rep #$20
     .a16
     lda a:$A18C
@@ -2162,7 +2162,7 @@ sub_C75DDC:
 @loc_C75DF0:
     txa
     sta a:$A220
-    sta f:$0019FD
+    sta f:menuController
     rts
 
 sub_C75DF9:
@@ -2178,15 +2178,15 @@ sub_C75DF9:
     ldx #$0100
     stx a:$A191
     lda #$D5
-    jsl sub_C02AEE
+    jsl Menu_DmaVramFar
     ldx #$8000
     stx a:$A194
     lda #$D5
-    jsl sub_C02AEE
+    jsl Menu_DmaVramFar
     ldx #$0000
     stx a:$A194
     lda #$D6
-    jsl sub_C02AEE
+    jsl Menu_DmaVramFar
     lda a:$A202
     cmp #$07
     bne @loc_C75E5F
@@ -2195,7 +2195,7 @@ sub_C75DF9:
     ldx #$FE00
     stx a:$A194
     lda #$CC
-    jsl sub_C02AEE
+    jsl Menu_DmaVramFar
     lda #$C0
     sta f:CGADD
     ldy #$0080
@@ -2226,9 +2226,9 @@ sub_C75DF9:
     inx
     dey
     bne @loc_C75E7D
-    lda f:$7EA175
+    lda f:uiLoopCount
     dec a
-    sta f:$7EA175
+    sta f:uiLoopCount
     bne @loc_C75E72
     plb
     rts

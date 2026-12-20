@@ -639,7 +639,7 @@ sub_D0DAA1:
     bcc @loc_D0DAE9
     cmp #$00F8
     bcs @loc_D0DAE9
-    lda f:$7E0022,x
+    lda f:$7E0000+tsShadow,x
     cmp #$00D8
     bcs @loc_D0DAE9
     sep #$20
@@ -668,7 +668,7 @@ sub_D0DAA1:
     beq @loc_D0DB01
     cpx #$E000
     bne @loc_D0DB4D
-    lda f:$7ECC55
+    lda f:weaponGrades+1
     and #$C0
     cmp #$40
     bne @loc_D0DB4D
@@ -886,11 +886,11 @@ sub_D0DC74:
     tax
     sep #$20
     .a8
-    lda f:$7E0022,x
+    lda f:$7E0000+tsShadow,x
     sec
     sbc #$16
     sec
-    sbc f:$7E0045,x
+    sbc f:$7E0000+joypadHeld+3,x
     xba
     .i16
     ldy #$0120

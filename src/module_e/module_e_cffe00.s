@@ -33,20 +33,20 @@ sub_CFFE00:
     beq @loc_CFFE34
     jsr sub_CFFF2A
     lda z:$0A
-    sta a:$0042
+    sta a:joypadHeld
     lda z:$08
-    sta a:$0044
+    sta a:joypadHeld+2
     lda z:$06
-    sta a:$0046
+    sta a:joypadHeld+4
     lda #$FFFF
     bra @loc_CFFE46
 @loc_CFFE34:
     lda a:JOY1L
-    sta a:$0042
+    sta a:joypadHeld
     lda a:JOY2L
-    sta a:$0044
+    sta a:joypadHeld+2
     lda #$0000
-    sta a:$0046
+    sta a:joypadHeld+4
 @loc_CFFE46:
     plb
     sta $13,s
