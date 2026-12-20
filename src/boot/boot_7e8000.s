@@ -1098,9 +1098,9 @@ sub_7E8621:
 @loc_7E864B:
     stx z:$05
     ldy z:$07
-    lda f:$7E59E0,x
+    lda f:effectTileBuffer+14816,x
     sta a:$0000,y
-    lda f:$7E59E2,x
+    lda f:effectTileBuffer+14818,x
     sta a:$0002,y
     tyx
     jsr sub_7E8577
@@ -1404,7 +1404,7 @@ sub_7E8820:
     tcd
     sep #$20
     .a8
-    lda f:$7E59F8,x
+    lda f:effectTileBuffer+14840,x
     beq @loc_7E8866
     sta z:$01
     sta z:$02
@@ -1417,7 +1417,7 @@ sub_7E8820:
     bne @loc_7E8835
 @loc_7E883E:
     inx
-    lda f:$7E59F8,x
+    lda f:effectTileBuffer+14840,x
     beq @loc_7E8854
     cmp #$20
     bne @loc_7E884B
@@ -1832,25 +1832,25 @@ sub_7E8B15:
     tsc
     tcd
     stx z:$01
-    lda f:$7E5DA0,x
+    lda f:effectTileBuffer+15776,x
     ldx a:joypadHeld
     beq @loc_7E8B2A
     sta a:$0004,x
 @loc_7E8B2A:
     ldx z:$01
-    lda f:$7E5DE0,x
+    lda f:effectTileBuffer+15840,x
     ldx a:joypadHeld+4
     beq @loc_7E8B38
     sta a:$0004,x
 @loc_7E8B38:
     ldx z:$01
-    lda f:$7E5E20,x
+    lda f:effectTileBuffer+15904,x
     ldx a:$004A
     beq @loc_7E8B46
     sta a:$0004,x
 @loc_7E8B46:
     ldx z:$01
-    lda f:$7E5E60,x
+    lda f:effectTileBuffer+15968,x
     ldx a:eventGatherPending
     beq @loc_7E8B54
     sta a:$0004,x
@@ -1874,25 +1874,25 @@ sub_7E8B5D:
     tsc
     tcd
     stx z:$01
-    lda f:$7E5DA0,x
+    lda f:effectTileBuffer+15776,x
     ldx a:joypadHeld
     beq @loc_7E8B72
     sta a:$0007,x
 @loc_7E8B72:
     ldx z:$01
-    lda f:$7E5DE0,x
+    lda f:effectTileBuffer+15840,x
     ldx a:joypadHeld+4
     beq @loc_7E8B80
     sta a:$0007,x
 @loc_7E8B80:
     ldx z:$01
-    lda f:$7E5E20,x
+    lda f:effectTileBuffer+15904,x
     ldx a:$004A
     beq @loc_7E8B8E
     sta a:$0007,x
 @loc_7E8B8E:
     ldx z:$01
-    lda f:$7E5E60,x
+    lda f:effectTileBuffer+15968,x
     ldx a:eventGatherPending
     beq @loc_7E8B9C
     sta a:$0007,x
@@ -1953,7 +1953,7 @@ sub_7E8BA5:
     rep #$20
     ldx a:joypadHeld+4
     lda a:$0004,x
-    cmp f:$7E5E1E
+    cmp f:effectTileBuffer+15902
     beq @loc_7E8BC8
     lda z:$03
     clc

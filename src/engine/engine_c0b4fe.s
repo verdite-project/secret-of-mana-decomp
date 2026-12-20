@@ -1028,7 +1028,7 @@ sub_C0BBD1:
     bne @loc_C0BBEE
     stx z:eventTriggerActor
 @loc_C0BBEE:
-    jsl sub_C1CCF5
+    jsl Camera_RestoreBackup
     sep #$20
     lda #$A0
     sta z:doorMode
@@ -1559,7 +1559,7 @@ Field_OpenRingMenu:
     .i16
     ply
     plx
-    jsl sub_C1CB38
+    jsl Menu_CallAndApply
     jsr sub_C0E355
     sep #$20
     lda #$04
@@ -1866,7 +1866,7 @@ Field_Nmi:
     inc z:frameCounter
     jsr Map_UploadTilemapStrips
     jsr Field_NmiUploadHudAndTiles
-    jsl sub_C1950D
+    jsl Sprite_StreamTiles
     jsr Field_NmiSetScroll
 @loc_C0C155:
     jsr Field_NmiDialogueWindow
@@ -2297,8 +2297,8 @@ Map_LoadHeader:
     lda [$1D],y
     sta z:$1C
     jsl Map_LoadTileGraphics
-    jsl sub_C1B0EC
-    jsl sub_C1B17E
+    jsl TileAnim_Setup
+    jsl TileAnim2_Setup
     sep #$30
     ldy #$01
     lda [$1D],y

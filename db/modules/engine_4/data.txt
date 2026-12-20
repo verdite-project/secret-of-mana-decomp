@@ -1,0 +1,2 @@
+# engine_4 data. Format: docs/database.md.
+C1:9006 +17 bytes   # Math_AtanTable

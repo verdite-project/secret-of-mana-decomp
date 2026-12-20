@@ -2306,7 +2306,7 @@ sub_C2AF7D:
     ldx #$07
 @loc_C2AF81:
     lda f:data_C2AF75,x
-    sta a:$0F00,x
+    sta a:tileStreamList+768,x
     dex
     bpl @loc_C2AF81
     ldx #$00
@@ -2316,13 +2316,13 @@ sub_C2AF7D:
     inc a
     jsr sub_C2AFA9
     ora #$E0
-    sta a:$0F08,x
+    sta a:tileStreamList+776,x
     inx
     cpx #$40
     bcc @loc_C2AF8D
     lda #$E0
 @loc_C2AFA0:
-    sta a:$0F08,x
+    sta a:tileStreamList+776,x
     inx
     cpx #$98
     bcc @loc_C2AFA0

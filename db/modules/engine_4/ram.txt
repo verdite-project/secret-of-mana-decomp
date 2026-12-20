@@ -1,0 +1,4 @@
+# RAM used by engine_4. Format: docs/database.md.
+7E:0C00 $380 tileStreamList     note=per-frame tile sources the NMI streams to VRAM (Sprite_Stream*): 4 words per 16x16 piece; actor effect entries at Actor::effectStreamPtr
+7E:2000 $6000 effectTileBuffer  note=4bpp effect tiles built by Gfx_ExpandTilesForActor: $1000 bytes per actor slot (offset slot * $1000 + caller's offset)
+7E:C000 $C00 spritePieceBuffers note=$100 bytes per actor slot (offset = actor offset / 2): sprite pieces (4 bytes) built for OAM; missiles use +$60

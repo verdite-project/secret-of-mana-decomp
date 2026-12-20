@@ -6,10 +6,13 @@
 
 .segment "BANK_01"
 
-.export sub_C1A991, sub_C1ABC7, sub_C1ADFD, sub_C1B033, sub_C1B0EC, sub_C1B17E, sub_C1B729
+.export Sprite_StreamObjects3To5Tiles, Sprite_StreamObjects6To8Tiles, Sprite_StreamObjects9To11Tiles
+.export TileAnim_Update, TileAnim_Setup, TileAnim2_Setup, Actor_SteerAroundObstacle
 
-sub_C1A991:
-    lda f:actors+1667
+; Streams the frame and effect tiles of objects 3-5 (9-object maps).
+; Handler of Sprite_StreamTiles; D = $4300, returns with rtl.
+Sprite_StreamObjects3To5Tiles:
+    lda f:actors+3*.sizeof(Actor)+Actor::framePieceCount
     tax
     bne @loc_C1A99B
     brl @loc_C1AA4D
@@ -17,39 +20,39 @@ sub_C1A991:
     .a16
     lda #$6400
     sta a:VMADDL
-    lda a:$0E60
-    sta z:$42
-    lda a:$0E62
-    sta z:$52
-    lda a:$0E68
-    sta z:$62
-    lda a:$0E6A
-    sta z:$72
-    lda f:actors+1666
+    lda a:tileStreamList+608
+    sta z:<A1TL4
+    lda a:tileStreamList+610
+    sta z:<A1TL5
+    lda a:tileStreamList+616
+    sta z:<A1TL6
+    lda a:tileStreamList+618
+    sta z:<A1TL7
+    lda f:actors+3*.sizeof(Actor)+Actor::tileBank
     and #$00FF
     ora #$2000
-    sta z:$44
-    sta z:$54
-    sta z:$64
-    sta z:$74
+    sta z:<A1B4
+    sta z:<A1B5
+    sta z:<A1B6
+    sta z:<A1B7
     .i8
     ldy #$F0
     sty a:MDMAEN
     lda #$6500
     sta a:VMADDL
-    lda a:$0E64
-    sta z:$42
-    lda a:$0E66
-    sta z:$52
-    lda a:$0E6C
-    sta z:$62
-    lda a:$0E6E
-    sta z:$72
+    lda a:tileStreamList+612
+    sta z:<A1TL4
+    lda a:tileStreamList+614
+    sta z:<A1TL5
+    lda a:tileStreamList+620
+    sta z:<A1TL6
+    lda a:tileStreamList+622
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -58,78 +61,78 @@ sub_C1A991:
     beq @loc_C1AA4D
     lda #$6440
     sta a:VMADDL
-    lda a:$0E70
-    sta z:$42
-    lda a:$0E72
-    sta z:$52
-    lda a:$0E78
-    sta z:$62
-    lda a:$0E7A
-    sta z:$72
+    lda a:tileStreamList+624
+    sta z:<A1TL4
+    lda a:tileStreamList+626
+    sta z:<A1TL5
+    lda a:tileStreamList+632
+    sta z:<A1TL6
+    lda a:tileStreamList+634
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$6540
     sta a:VMADDL
-    lda a:$0E74
-    sta z:$42
-    lda a:$0E76
-    sta z:$52
-    lda a:$0E7C
-    sta z:$62
-    lda a:$0E7E
-    sta z:$72
+    lda a:tileStreamList+628
+    sta z:<A1TL4
+    lda a:tileStreamList+630
+    sta z:<A1TL5
+    lda a:tileStreamList+636
+    sta z:<A1TL6
+    lda a:tileStreamList+638
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
 @loc_C1AA4D:
-    lda f:actors+2179
+    lda f:actors+4*.sizeof(Actor)+Actor::framePieceCount
     tax
     bne @loc_C1AA57
     brl @loc_C1AB09
 @loc_C1AA57:
     lda #$6480
     sta a:VMADDL
-    lda a:$0E80
-    sta z:$42
-    lda a:$0E82
-    sta z:$52
-    lda a:$0E88
-    sta z:$62
-    lda a:$0E8A
-    sta z:$72
-    lda f:actors+2178
+    lda a:tileStreamList+640
+    sta z:<A1TL4
+    lda a:tileStreamList+642
+    sta z:<A1TL5
+    lda a:tileStreamList+648
+    sta z:<A1TL6
+    lda a:tileStreamList+650
+    sta z:<A1TL7
+    lda f:actors+4*.sizeof(Actor)+Actor::tileBank
     and #$00FF
     ora #$2000
-    sta z:$44
-    sta z:$54
-    sta z:$64
-    sta z:$74
+    sta z:<A1B4
+    sta z:<A1B5
+    sta z:<A1B6
+    sta z:<A1B7
     ldy #$F0
     sty a:MDMAEN
     lda #$6580
     sta a:VMADDL
-    lda a:$0E84
-    sta z:$42
-    lda a:$0E86
-    sta z:$52
-    lda a:$0E8C
-    sta z:$62
-    lda a:$0E8E
-    sta z:$72
+    lda a:tileStreamList+644
+    sta z:<A1TL4
+    lda a:tileStreamList+646
+    sta z:<A1TL5
+    lda a:tileStreamList+652
+    sta z:<A1TL6
+    lda a:tileStreamList+654
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -138,78 +141,78 @@ sub_C1A991:
     beq @loc_C1AB09
     lda #$64C0
     sta a:VMADDL
-    lda a:$0E90
-    sta z:$42
-    lda a:$0E92
-    sta z:$52
-    lda a:$0E98
-    sta z:$62
-    lda a:$0E9A
-    sta z:$72
+    lda a:tileStreamList+656
+    sta z:<A1TL4
+    lda a:tileStreamList+658
+    sta z:<A1TL5
+    lda a:tileStreamList+664
+    sta z:<A1TL6
+    lda a:tileStreamList+666
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$65C0
     sta a:VMADDL
-    lda a:$0E94
-    sta z:$42
-    lda a:$0E96
-    sta z:$52
-    lda a:$0E9C
-    sta z:$62
-    lda a:$0E9E
-    sta z:$72
+    lda a:tileStreamList+660
+    sta z:<A1TL4
+    lda a:tileStreamList+662
+    sta z:<A1TL5
+    lda a:tileStreamList+668
+    sta z:<A1TL6
+    lda a:tileStreamList+670
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
 @loc_C1AB09:
-    lda f:actors+2691
+    lda f:actors+5*.sizeof(Actor)+Actor::framePieceCount
     tax
     bne @loc_C1AB13
     brl @loc_C1ABC5
 @loc_C1AB13:
     lda #$6600
     sta a:VMADDL
-    lda a:$0EA0
-    sta z:$42
-    lda a:$0EA2
-    sta z:$52
-    lda a:$0EA8
-    sta z:$62
-    lda a:$0EAA
-    sta z:$72
-    lda f:actors+2690
+    lda a:tileStreamList+672
+    sta z:<A1TL4
+    lda a:tileStreamList+674
+    sta z:<A1TL5
+    lda a:tileStreamList+680
+    sta z:<A1TL6
+    lda a:tileStreamList+682
+    sta z:<A1TL7
+    lda f:actors+5*.sizeof(Actor)+Actor::tileBank
     and #$00FF
     ora #$2000
-    sta z:$44
-    sta z:$54
-    sta z:$64
-    sta z:$74
+    sta z:<A1B4
+    sta z:<A1B5
+    sta z:<A1B6
+    sta z:<A1B7
     ldy #$F0
     sty a:MDMAEN
     lda #$6700
     sta a:VMADDL
-    lda a:$0EA4
-    sta z:$42
-    lda a:$0EA6
-    sta z:$52
-    lda a:$0EAC
-    sta z:$62
-    lda a:$0EAE
-    sta z:$72
+    lda a:tileStreamList+676
+    sta z:<A1TL4
+    lda a:tileStreamList+678
+    sta z:<A1TL5
+    lda a:tileStreamList+684
+    sta z:<A1TL6
+    lda a:tileStreamList+686
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -218,44 +221,45 @@ sub_C1A991:
     beq @loc_C1ABC5
     lda #$6640
     sta a:VMADDL
-    lda a:$0EB0
-    sta z:$42
-    lda a:$0EB2
-    sta z:$52
-    lda a:$0EB8
-    sta z:$62
-    lda a:$0EBA
-    sta z:$72
+    lda a:tileStreamList+688
+    sta z:<A1TL4
+    lda a:tileStreamList+690
+    sta z:<A1TL5
+    lda a:tileStreamList+696
+    sta z:<A1TL6
+    lda a:tileStreamList+698
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$6740
     sta a:VMADDL
-    lda a:$0EB4
-    sta z:$42
-    lda a:$0EB6
-    sta z:$52
-    lda a:$0EBC
-    sta z:$62
-    lda a:$0EBE
-    sta z:$72
+    lda a:tileStreamList+692
+    sta z:<A1TL4
+    lda a:tileStreamList+694
+    sta z:<A1TL5
+    lda a:tileStreamList+700
+    sta z:<A1TL6
+    lda a:tileStreamList+702
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
 @loc_C1ABC5:
     pld
     rtl
 
-sub_C1ABC7:
-    lda f:actors+3203
+; Streams the frame and effect tiles of objects 6-8 (9-object maps).
+Sprite_StreamObjects6To8Tiles:
+    lda f:actors+6*.sizeof(Actor)+Actor::framePieceCount
     tax
     bne @loc_C1ABD1
     brl @loc_C1AC83
@@ -263,39 +267,39 @@ sub_C1ABC7:
     .a16
     lda #$6680
     sta a:VMADDL
-    lda a:$0EC0
-    sta z:$42
-    lda a:$0EC2
-    sta z:$52
-    lda a:$0EC8
-    sta z:$62
-    lda a:$0ECA
-    sta z:$72
-    lda f:actors+3202
+    lda a:tileStreamList+704
+    sta z:<A1TL4
+    lda a:tileStreamList+706
+    sta z:<A1TL5
+    lda a:tileStreamList+712
+    sta z:<A1TL6
+    lda a:tileStreamList+714
+    sta z:<A1TL7
+    lda f:actors+6*.sizeof(Actor)+Actor::tileBank
     and #$00FF
     ora #$2000
-    sta z:$44
-    sta z:$54
-    sta z:$64
-    sta z:$74
+    sta z:<A1B4
+    sta z:<A1B5
+    sta z:<A1B6
+    sta z:<A1B7
     .i8
     ldy #$F0
     sty a:MDMAEN
     lda #$6780
     sta a:VMADDL
-    lda a:$0EC4
-    sta z:$42
-    lda a:$0EC6
-    sta z:$52
-    lda a:$0ECC
-    sta z:$62
-    lda a:$0ECE
-    sta z:$72
+    lda a:tileStreamList+708
+    sta z:<A1TL4
+    lda a:tileStreamList+710
+    sta z:<A1TL5
+    lda a:tileStreamList+716
+    sta z:<A1TL6
+    lda a:tileStreamList+718
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -304,78 +308,78 @@ sub_C1ABC7:
     beq @loc_C1AC83
     lda #$66C0
     sta a:VMADDL
-    lda a:$0ED0
-    sta z:$42
-    lda a:$0ED2
-    sta z:$52
-    lda a:$0ED8
-    sta z:$62
-    lda a:$0EDA
-    sta z:$72
+    lda a:tileStreamList+720
+    sta z:<A1TL4
+    lda a:tileStreamList+722
+    sta z:<A1TL5
+    lda a:tileStreamList+728
+    sta z:<A1TL6
+    lda a:tileStreamList+730
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$67C0
     sta a:VMADDL
-    lda a:$0ED4
-    sta z:$42
-    lda a:$0ED6
-    sta z:$52
-    lda a:$0EDC
-    sta z:$62
-    lda a:$0EDE
-    sta z:$72
+    lda a:tileStreamList+724
+    sta z:<A1TL4
+    lda a:tileStreamList+726
+    sta z:<A1TL5
+    lda a:tileStreamList+732
+    sta z:<A1TL6
+    lda a:tileStreamList+734
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
 @loc_C1AC83:
-    lda f:actors+3715
+    lda f:actors+7*.sizeof(Actor)+Actor::framePieceCount
     tax
     bne @loc_C1AC8D
     brl @loc_C1AD3F
 @loc_C1AC8D:
     lda #$6800
     sta a:VMADDL
-    lda a:$0EE0
-    sta z:$42
-    lda a:$0EE2
-    sta z:$52
-    lda a:$0EE8
-    sta z:$62
-    lda a:$0EEA
-    sta z:$72
-    lda f:actors+3714
+    lda a:tileStreamList+736
+    sta z:<A1TL4
+    lda a:tileStreamList+738
+    sta z:<A1TL5
+    lda a:tileStreamList+744
+    sta z:<A1TL6
+    lda a:tileStreamList+746
+    sta z:<A1TL7
+    lda f:actors+7*.sizeof(Actor)+Actor::tileBank
     and #$00FF
     ora #$2000
-    sta z:$44
-    sta z:$54
-    sta z:$64
-    sta z:$74
+    sta z:<A1B4
+    sta z:<A1B5
+    sta z:<A1B6
+    sta z:<A1B7
     ldy #$F0
     sty a:MDMAEN
     lda #$6900
     sta a:VMADDL
-    lda a:$0EE4
-    sta z:$42
-    lda a:$0EE6
-    sta z:$52
-    lda a:$0EEC
-    sta z:$62
-    lda a:$0EEE
-    sta z:$72
+    lda a:tileStreamList+740
+    sta z:<A1TL4
+    lda a:tileStreamList+742
+    sta z:<A1TL5
+    lda a:tileStreamList+748
+    sta z:<A1TL6
+    lda a:tileStreamList+750
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -384,78 +388,78 @@ sub_C1ABC7:
     beq @loc_C1AD3F
     lda #$6840
     sta a:VMADDL
-    lda a:$0EF0
-    sta z:$42
-    lda a:$0EF2
-    sta z:$52
-    lda a:$0EF8
-    sta z:$62
-    lda a:$0EFA
-    sta z:$72
+    lda a:tileStreamList+752
+    sta z:<A1TL4
+    lda a:tileStreamList+754
+    sta z:<A1TL5
+    lda a:tileStreamList+760
+    sta z:<A1TL6
+    lda a:tileStreamList+762
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$6940
     sta a:VMADDL
-    lda a:$0EF4
-    sta z:$42
-    lda a:$0EF6
-    sta z:$52
-    lda a:$0EFC
-    sta z:$62
-    lda a:$0EFE
-    sta z:$72
+    lda a:tileStreamList+756
+    sta z:<A1TL4
+    lda a:tileStreamList+758
+    sta z:<A1TL5
+    lda a:tileStreamList+764
+    sta z:<A1TL6
+    lda a:tileStreamList+766
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
 @loc_C1AD3F:
-    lda f:actors+4227
+    lda f:actors+8*.sizeof(Actor)+Actor::framePieceCount
     tax
     bne @loc_C1AD49
     brl @loc_C1ADFB
 @loc_C1AD49:
     lda #$6880
     sta a:VMADDL
-    lda a:$0F00
-    sta z:$42
-    lda a:$0F02
-    sta z:$52
-    lda a:$0F08
-    sta z:$62
-    lda a:$0F0A
-    sta z:$72
-    lda f:actors+4226
+    lda a:tileStreamList+768
+    sta z:<A1TL4
+    lda a:tileStreamList+770
+    sta z:<A1TL5
+    lda a:tileStreamList+776
+    sta z:<A1TL6
+    lda a:tileStreamList+778
+    sta z:<A1TL7
+    lda f:actors+8*.sizeof(Actor)+Actor::tileBank
     and #$00FF
     ora #$2000
-    sta z:$44
-    sta z:$54
-    sta z:$64
-    sta z:$74
+    sta z:<A1B4
+    sta z:<A1B5
+    sta z:<A1B6
+    sta z:<A1B7
     ldy #$F0
     sty a:MDMAEN
     lda #$6980
     sta a:VMADDL
-    lda a:$0F04
-    sta z:$42
-    lda a:$0F06
-    sta z:$52
-    lda a:$0F0C
-    sta z:$62
-    lda a:$0F0E
-    sta z:$72
+    lda a:tileStreamList+772
+    sta z:<A1TL4
+    lda a:tileStreamList+774
+    sta z:<A1TL5
+    lda a:tileStreamList+780
+    sta z:<A1TL6
+    lda a:tileStreamList+782
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -464,44 +468,45 @@ sub_C1ABC7:
     beq @loc_C1ADFB
     lda #$68C0
     sta a:VMADDL
-    lda a:$0F10
-    sta z:$42
-    lda a:$0F12
-    sta z:$52
-    lda a:$0F18
-    sta z:$62
-    lda a:$0F1A
-    sta z:$72
+    lda a:tileStreamList+784
+    sta z:<A1TL4
+    lda a:tileStreamList+786
+    sta z:<A1TL5
+    lda a:tileStreamList+792
+    sta z:<A1TL6
+    lda a:tileStreamList+794
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$69C0
     sta a:VMADDL
-    lda a:$0F14
-    sta z:$42
-    lda a:$0F16
-    sta z:$52
-    lda a:$0F1C
-    sta z:$62
-    lda a:$0F1E
-    sta z:$72
+    lda a:tileStreamList+788
+    sta z:<A1TL4
+    lda a:tileStreamList+790
+    sta z:<A1TL5
+    lda a:tileStreamList+796
+    sta z:<A1TL6
+    lda a:tileStreamList+798
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
 @loc_C1ADFB:
     pld
     rtl
 
-sub_C1ADFD:
-    lda f:actors+4739
+; Streams the frame and effect tiles of objects 9-11 (9-object maps).
+Sprite_StreamObjects9To11Tiles:
+    lda f:actors+9*.sizeof(Actor)+Actor::framePieceCount
     tax
     bne @loc_C1AE07
     brl @loc_C1AEB9
@@ -509,39 +514,39 @@ sub_C1ADFD:
     .a16
     lda #$6A00
     sta a:VMADDL
-    lda a:$0F20
-    sta z:$42
-    lda a:$0F22
-    sta z:$52
-    lda a:$0F28
-    sta z:$62
-    lda a:$0F2A
-    sta z:$72
-    lda f:actors+4738
+    lda a:tileStreamList+800
+    sta z:<A1TL4
+    lda a:tileStreamList+802
+    sta z:<A1TL5
+    lda a:tileStreamList+808
+    sta z:<A1TL6
+    lda a:tileStreamList+810
+    sta z:<A1TL7
+    lda f:actors+9*.sizeof(Actor)+Actor::tileBank
     and #$00FF
     ora #$2000
-    sta z:$44
-    sta z:$54
-    sta z:$64
-    sta z:$74
+    sta z:<A1B4
+    sta z:<A1B5
+    sta z:<A1B6
+    sta z:<A1B7
     .i8
     ldy #$F0
     sty a:MDMAEN
     lda #$6B00
     sta a:VMADDL
-    lda a:$0F24
-    sta z:$42
-    lda a:$0F26
-    sta z:$52
-    lda a:$0F2C
-    sta z:$62
-    lda a:$0F2E
-    sta z:$72
+    lda a:tileStreamList+804
+    sta z:<A1TL4
+    lda a:tileStreamList+806
+    sta z:<A1TL5
+    lda a:tileStreamList+812
+    sta z:<A1TL6
+    lda a:tileStreamList+814
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -550,78 +555,78 @@ sub_C1ADFD:
     beq @loc_C1AEB9
     lda #$6A40
     sta a:VMADDL
-    lda a:$0F30
-    sta z:$42
-    lda a:$0F32
-    sta z:$52
-    lda a:$0F38
-    sta z:$62
-    lda a:$0F3A
-    sta z:$72
+    lda a:tileStreamList+816
+    sta z:<A1TL4
+    lda a:tileStreamList+818
+    sta z:<A1TL5
+    lda a:tileStreamList+824
+    sta z:<A1TL6
+    lda a:tileStreamList+826
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$6B40
     sta a:VMADDL
-    lda a:$0F34
-    sta z:$42
-    lda a:$0F36
-    sta z:$52
-    lda a:$0F3C
-    sta z:$62
-    lda a:$0F3E
-    sta z:$72
+    lda a:tileStreamList+820
+    sta z:<A1TL4
+    lda a:tileStreamList+822
+    sta z:<A1TL5
+    lda a:tileStreamList+828
+    sta z:<A1TL6
+    lda a:tileStreamList+830
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
 @loc_C1AEB9:
-    lda f:actors+5251
+    lda f:actors+10*.sizeof(Actor)+Actor::framePieceCount
     tax
     bne @loc_C1AEC3
     brl @loc_C1AF75
 @loc_C1AEC3:
     lda #$6A80
     sta a:VMADDL
-    lda a:$0F40
-    sta z:$42
-    lda a:$0F42
-    sta z:$52
-    lda a:$0F48
-    sta z:$62
-    lda a:$0F4A
-    sta z:$72
-    lda f:actors+5250
+    lda a:tileStreamList+832
+    sta z:<A1TL4
+    lda a:tileStreamList+834
+    sta z:<A1TL5
+    lda a:tileStreamList+840
+    sta z:<A1TL6
+    lda a:tileStreamList+842
+    sta z:<A1TL7
+    lda f:actors+10*.sizeof(Actor)+Actor::tileBank
     and #$00FF
     ora #$2000
-    sta z:$44
-    sta z:$54
-    sta z:$64
-    sta z:$74
+    sta z:<A1B4
+    sta z:<A1B5
+    sta z:<A1B6
+    sta z:<A1B7
     ldy #$F0
     sty a:MDMAEN
     lda #$6B80
     sta a:VMADDL
-    lda a:$0F44
-    sta z:$42
-    lda a:$0F46
-    sta z:$52
-    lda a:$0F4C
-    sta z:$62
-    lda a:$0F4E
-    sta z:$72
+    lda a:tileStreamList+836
+    sta z:<A1TL4
+    lda a:tileStreamList+838
+    sta z:<A1TL5
+    lda a:tileStreamList+844
+    sta z:<A1TL6
+    lda a:tileStreamList+846
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -630,78 +635,78 @@ sub_C1ADFD:
     beq @loc_C1AF75
     lda #$6AC0
     sta a:VMADDL
-    lda a:$0F50
-    sta z:$42
-    lda a:$0F52
-    sta z:$52
-    lda a:$0F58
-    sta z:$62
-    lda a:$0F5A
-    sta z:$72
+    lda a:tileStreamList+848
+    sta z:<A1TL4
+    lda a:tileStreamList+850
+    sta z:<A1TL5
+    lda a:tileStreamList+856
+    sta z:<A1TL6
+    lda a:tileStreamList+858
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$6BC0
     sta a:VMADDL
-    lda a:$0F54
-    sta z:$42
-    lda a:$0F56
-    sta z:$52
-    lda a:$0F5C
-    sta z:$62
-    lda a:$0F5E
-    sta z:$72
+    lda a:tileStreamList+852
+    sta z:<A1TL4
+    lda a:tileStreamList+854
+    sta z:<A1TL5
+    lda a:tileStreamList+860
+    sta z:<A1TL6
+    lda a:tileStreamList+862
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
 @loc_C1AF75:
-    lda f:actors+5763
+    lda f:actors+11*.sizeof(Actor)+Actor::framePieceCount
     tax
     bne @loc_C1AF7F
     brl @loc_C1B031
 @loc_C1AF7F:
     lda #$6C00
     sta a:VMADDL
-    lda a:$0F60
-    sta z:$42
-    lda a:$0F62
-    sta z:$52
-    lda a:$0F68
-    sta z:$62
-    lda a:$0F6A
-    sta z:$72
-    lda f:actors+5762
+    lda a:tileStreamList+864
+    sta z:<A1TL4
+    lda a:tileStreamList+866
+    sta z:<A1TL5
+    lda a:tileStreamList+872
+    sta z:<A1TL6
+    lda a:tileStreamList+874
+    sta z:<A1TL7
+    lda f:actors+11*.sizeof(Actor)+Actor::tileBank
     and #$00FF
     ora #$2000
-    sta z:$44
-    sta z:$54
-    sta z:$64
-    sta z:$74
+    sta z:<A1B4
+    sta z:<A1B5
+    sta z:<A1B6
+    sta z:<A1B7
     ldy #$F0
     sty a:MDMAEN
     lda #$6D00
     sta a:VMADDL
-    lda a:$0F64
-    sta z:$42
-    lda a:$0F66
-    sta z:$52
-    lda a:$0F6C
-    sta z:$62
-    lda a:$0F6E
-    sta z:$72
+    lda a:tileStreamList+868
+    sta z:<A1TL4
+    lda a:tileStreamList+870
+    sta z:<A1TL5
+    lda a:tileStreamList+876
+    sta z:<A1TL6
+    lda a:tileStreamList+878
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     dex
@@ -710,51 +715,53 @@ sub_C1ADFD:
     beq @loc_C1B031
     lda #$6C40
     sta a:VMADDL
-    lda a:$0F70
-    sta z:$42
-    lda a:$0F72
-    sta z:$52
-    lda a:$0F78
-    sta z:$62
-    lda a:$0F7A
-    sta z:$72
+    lda a:tileStreamList+880
+    sta z:<A1TL4
+    lda a:tileStreamList+882
+    sta z:<A1TL5
+    lda a:tileStreamList+888
+    sta z:<A1TL6
+    lda a:tileStreamList+890
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
     lda #$6D40
     sta a:VMADDL
-    lda a:$0F74
-    sta z:$42
-    lda a:$0F76
-    sta z:$52
-    lda a:$0F7C
-    sta z:$62
-    lda a:$0F7E
-    sta z:$72
+    lda a:tileStreamList+884
+    sta z:<A1TL4
+    lda a:tileStreamList+886
+    sta z:<A1TL5
+    lda a:tileStreamList+892
+    sta z:<A1TL6
+    lda a:tileStreamList+894
+    sta z:<A1TL7
     ldy #$20
-    sty z:$45
-    sty z:$55
-    sty z:$65
-    sty z:$75
+    sty z:<DASL4
+    sty z:<DASL5
+    sty z:<DASL6
+    sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
 @loc_C1B031:
     pld
     rtl
 
-sub_C1B033:
+; Per-frame map tile animation: steps every entry of the list at 7F:8000.
+; Entered with jsl (Field_RunFrame); D = $0000.
+TileAnim_Update:
     sep #$30
     .a8
     .i8
-    bit z:$90
+    bit z:tileAnimFlags
     bvs @loc_C1B03A
     rtl
 @loc_C1B03A:
-    lda z:$F4
+    lda z:frameCounter
     and #$07
     asl a
     asl a
@@ -764,18 +771,20 @@ sub_C1B033:
     lda #$7F
     pha
     plb
-    jsr sub_C1B052
+    jsr TileAnim_StepEntry
     sep #$20
     plb
     lda #$C0
-    sta z:$90
+    sta z:tileAnimFlags
     rtl
 
-sub_C1B052:
+; Steps one tile animation entry: counts down its delay, then copies the next
+; frame's tiles to the VRAM upload list.
+TileAnim_StepEntry:
     lda a:$8003,x
     bmi @loc_C1B05C
-    stz z:$92
-    stz z:$93
+    stz z:tileAnimSource
+    stz z:tileAnimSource+1
     rts
 @loc_C1B05C:
     lda a:$8000,x
@@ -794,10 +803,10 @@ sub_C1B052:
 @loc_C1B073:
     clc
     adc a:$8002,x
-    sta z:$92
+    sta z:tileAnimSource
     lda a:$8004,x
     ora #$0000
-    sta z:$96
+    sta z:tileAnimVram
     sep #$20
     .a8
     rts
@@ -854,8 +863,8 @@ sub_C1B052:
     .a8
     lda a:$8001,x
     bpl @loc_C1B0E1
-    lda z:$F4
-    adc z:$F5
+    lda z:frameCounter
+    adc z:frameCounter+1
     and #$7F
     sta a:$8001,x
     bra @loc_C1B064
@@ -867,18 +876,20 @@ sub_C1B052:
     lda #$0000
     bra @loc_C1B073
 
-sub_C1B0EC:
+; Sets up the list-mode tile animation for a new map (map header byte 0 bit 7).
+; Entered with jsl (C0:C481).
+TileAnim_Setup:
     sep #$30
     .a8
     .i8
     ldx z:$1C
     txa
     bmi @loc_C1B0F6
-    stz z:$90
+    stz z:tileAnimFlags
     rtl
 @loc_C1B0F6:
     lda #$40
-    sta z:$90
+    sta z:tileAnimFlags
     txa
     and #$3F
     tax
@@ -911,17 +922,18 @@ sub_C1B0EC:
     stz a:$802B
     stz a:$8033
     stz a:$803B
-@loc_C1B137:
-    lda f:data_C80441,x
-    jsr sub_C1B147
+@nextEntry:
+    lda f:data_C80441,x                 ; next entry
+    jsr TileAnim_AddEntry
     inx
     inc z:$00
     dec z:$01
-    bne @loc_C1B137
+    bne @nextEntry
     plb
     rtl
 
-sub_C1B147:
+; Adds one entry to the tile animation list.
+TileAnim_AddEntry:
     sta a:$8000,y
     iny
     pha
@@ -958,7 +970,9 @@ sub_C1B147:
     .a8
     rts
 
-sub_C1B17E:
+; Sets up generated tile animations: reads the records (7F:8200) and builds every
+; frame into 7F:8400. Entered with jsl.
+TileAnim2_Setup:
     sep #$30
     .a8
     .i8
@@ -966,7 +980,7 @@ sub_C1B17E:
     txa
     and #$40
     bne @loc_C1B18A
-    stz z:$9A
+    stz z:tileAnim2Count
     rtl
 @loc_C1B18A:
     stz z:$12
@@ -992,7 +1006,7 @@ sub_C1B17E:
     sta z:$10
     sep #$20
     .a8
-    sta z:$9A
+    sta z:tileAnim2Count
     rep #$20
     .a16
     lda f:data_C80600,x
@@ -1000,22 +1014,24 @@ sub_C1B17E:
     lda #$8400
     sta z:$06
     stz z:$14
-@loc_C1B1BF:
+@nextRecord:
     phx
-    jsr sub_C1B1D0
+    jsr TileAnim2_BuildFrames
     rep #$30
     plx
     inx
     inx
     dec z:$10
-    bne @loc_C1B1BF
+    bne @nextRecord
     sep #$30
     .a8
     .i8
     plb
     rtl
 
-sub_C1B1D0:
+; Builds the frames for one record. The mode (0-7 on 8px tiles, 8-15 on 16px
+; two-tile frames) picks a shift, wave or mirror generator.
+TileAnim2_BuildFrames:
     lda f:Map_ScrollPresets,x
     pha
     ldx z:$14
@@ -1109,86 +1125,87 @@ sub_C1B1D0:
     lda a:$8201,x
     cmp #$08
     bcc @loc_C1B275
-    jmp sub_C1C1A1
+    jmp TileAnim2_BuildWideFrames
 @loc_C1B275:
-    bra @loc_C1B2AD
-@loc_C1B277:
+    bra @selectMode
+@mode0:
     sep #$30
     ldx #$08
 @loc_C1B27B:
-    jsr sub_C1B2F7
-    jsr sub_C1B35F
+    jsr TileAnim2_ShiftEvenRowsLeft
+    jsr TileAnim2_ShiftOddRowsLeft
     dex
     bne @loc_C1B27B
     rts
-@loc_C1B285:
+@mode1:
     sep #$30
     ldx #$08
 @loc_C1B289:
-    jsr sub_C1B32A
-    jsr sub_C1B392
+    jsr TileAnim2_ShiftEvenRowsRight
+    jsr TileAnim2_ShiftOddRowsRight
     dex
     bne @loc_C1B289
     rts
-@loc_C1B293:
+@mode2:
     sep #$30
     ldx #$07
 @loc_C1B297:
-    jsr sub_C1B3C7
+    jsr TileAnim2_ShiftLeft
     dex
     bne @loc_C1B297
-    jmp sub_C1B406
-@loc_C1B2A0:
+    jmp TileAnim2_NextFrame
+@mode3:
     sep #$30
     ldx #$07
 @loc_C1B2A4:
-    jsr sub_C1B3E6
+    jsr TileAnim2_ShiftRight
     dex
     bne @loc_C1B2A4
-    jmp sub_C1B406
-@loc_C1B2AD:
+    jmp TileAnim2_NextFrame
+@selectMode:
     cmp #$04
     bcs @loc_C1B2BF
     cmp #$00
-    beq @loc_C1B277
+    beq @mode0
     cmp #$01
-    beq @loc_C1B285
+    beq @mode1
     cmp #$02
-    beq @loc_C1B293
-    bra @loc_C1B2A0
+    beq @mode2
+    bra @mode3
 @loc_C1B2BF:
     beq @loc_C1B2CB
     cmp #$05
     beq @loc_C1B2CE
     cmp #$06
-    beq @loc_C1B2D1
-    bra @loc_C1B2E4
+    beq @mode6
+    bra @mode7
 @loc_C1B2CB:
-    jmp sub_C1B687
+    jmp TileAnim2_BuildHorizontalWave
 @loc_C1B2CE:
-    jmp sub_C1B5AD
-@loc_C1B2D1:
+    jmp TileAnim2_BuildVerticalWave
+@mode6:
     sep #$30
     ldx #$07
 @loc_C1B2D5:
-    jsr sub_C1B411
-    jsr sub_C1B478
+    jsr TileAnim2_ShiftOddColumnsUp
+    jsr TileAnim2_ShiftEvenColumnsUp
     dex
     bne @loc_C1B2D5
-    jsr sub_C1B411
-    jmp sub_C1B406
-@loc_C1B2E4:
+    jsr TileAnim2_ShiftOddColumnsUp
+    jmp TileAnim2_NextFrame
+@mode7:
     sep #$30
     ldx #$07
 @loc_C1B2E8:
-    jsr sub_C1B4DF
-    jsr sub_C1B546
+    jsr TileAnim2_ShiftOddColumnsDown
+    jsr TileAnim2_ShiftEvenColumnsDown
     dex
     bne @loc_C1B2E8
-    jsr sub_C1B4DF
-    jmp sub_C1B406
+    jsr TileAnim2_ShiftOddColumnsDown
+    jmp TileAnim2_NextFrame
 
-sub_C1B2F7:
+; Shifts the even pixel rows of a tile one pixel left (wraps around).
+TileAnim2_ShiftEvenRowsLeft:
     rep #$20
     .a16
     lda z:$06
@@ -1226,7 +1243,8 @@ sub_C1B2F7:
     sta z:$06
     rts
 
-sub_C1B32A:
+; Shifts the odd pixel rows of a tile one pixel left.
+TileAnim2_ShiftEvenRowsRight:
     rep #$20
     .a16
     lda z:$06
@@ -1268,7 +1286,8 @@ sub_C1B32A:
     sta z:$06
     rts
 
-sub_C1B35F:
+; Shifts the even pixel rows of a tile one pixel right.
+TileAnim2_ShiftOddRowsLeft:
     rep #$20
     .a16
     lda z:$06
@@ -1306,7 +1325,8 @@ sub_C1B35F:
     sta z:$06
     rts
 
-sub_C1B392:
+; Shifts the odd pixel rows of a tile one pixel right.
+TileAnim2_ShiftOddRowsRight:
     rep #$20
     .a16
     lda z:$06
@@ -1348,7 +1368,8 @@ sub_C1B392:
     sta z:$06
     rts
 
-sub_C1B3C7:
+; Shifts every row of a tile one pixel left.
+TileAnim2_ShiftLeft:
     rep #$20
     .a16
     lda z:$06
@@ -1372,7 +1393,8 @@ sub_C1B3C7:
     sta z:$06
     rts
 
-sub_C1B3E6:
+; Shifts every row of a tile one pixel right.
+TileAnim2_ShiftRight:
     rep #$20
     .a16
     lda z:$06
@@ -1398,7 +1420,8 @@ sub_C1B3E6:
     sta z:$06
     rts
 
-sub_C1B406:
+; Advances the frame output pointer z:$06 by one 8px tile (32 bytes).
+TileAnim2_NextFrame:
     rep #$20
     .a16
     lda z:$06
@@ -1407,7 +1430,8 @@ sub_C1B406:
     sta z:$06
     rts
 
-sub_C1B411:
+; Shifts the odd pixel columns of a tile one pixel up.
+TileAnim2_ShiftOddColumnsUp:
     rep #$20
     .a16
     lda z:$06
@@ -1468,7 +1492,8 @@ sub_C1B411:
     sta z:$06
     rts
 
-sub_C1B478:
+; Shifts the even pixel columns of a tile one pixel up.
+TileAnim2_ShiftEvenColumnsUp:
     rep #$20
     .a16
     lda z:$06
@@ -1529,7 +1554,8 @@ sub_C1B478:
     sta z:$06
     rts
 
-sub_C1B4DF:
+; Shifts the odd pixel columns of a tile one pixel down.
+TileAnim2_ShiftOddColumnsDown:
     rep #$20
     .a16
     lda z:$06
@@ -1590,7 +1616,8 @@ sub_C1B4DF:
     sta z:$06
     rts
 
-sub_C1B546:
+; Shifts the even pixel columns of a tile one pixel down.
+TileAnim2_ShiftEvenColumnsDown:
     rep #$20
     .a16
     lda z:$06
@@ -1651,13 +1678,14 @@ sub_C1B546:
     sta z:$06
     rts
 
-sub_C1B5AD:
+; Builds vertical wave frames: transposes the tile, waves it, transposes back.
+TileAnim2_BuildVerticalWave:
     rep #$20
     .a16
     lda z:$06
     pha
-    jsr sub_C1B5D4
-    jsr sub_C1B687
+    jsr TileAnim2_TransposeTile
+    jsr TileAnim2_BuildHorizontalWave
     rep #$20
     pla
     sta z:$06
@@ -1666,7 +1694,7 @@ sub_C1B5AD:
     .i8
     ldx #$10
 @loc_C1B5C1:
-    jsr sub_C1B5D4
+    jsr TileAnim2_TransposeTile
     rep #$20
     .a16
     lda z:$06
@@ -1679,72 +1707,74 @@ sub_C1B5AD:
     bne @loc_C1B5C1
     rts
 
-sub_C1B5D4:
+; Transposes an 8x8 4bpp tile (rows <-> columns).
+TileAnim2_TransposeTile:
     sep #$30
     .a8
     .i8
     ldy #$00
-    jsr sub_C1B609
+    jsr TileAnim2_TransposePlane
     iny
-    jsr sub_C1B609
+    jsr TileAnim2_TransposePlane
     tya
     clc
     adc #$0F
     tay
-    jsr sub_C1B609
+    jsr TileAnim2_TransposePlane
     iny
-    jsr sub_C1B609
+    jsr TileAnim2_TransposePlane
     tya
     clc
     adc #$0F
     tay
-    jsr sub_C1B609
+    jsr TileAnim2_TransposePlane
     iny
-    jsr sub_C1B609
+    jsr TileAnim2_TransposePlane
     tya
     clc
     adc #$0F
     tay
-    jsr sub_C1B609
+    jsr TileAnim2_TransposePlane
     iny
-    jsr sub_C1B609
+    jsr TileAnim2_TransposePlane
     tya
     sec
     sbc #$31
     tay
     rts
 
-sub_C1B609:
+; Transposes one bitplane pair of a tile.
+TileAnim2_TransposePlane:
     lda ($06),y
-    jsr sub_C1B66E
-    iny
-    iny
-    lda ($06),y
-    jsr sub_C1B66E
+    jsr TileAnim2_TransposeByte
     iny
     iny
     lda ($06),y
-    jsr sub_C1B66E
+    jsr TileAnim2_TransposeByte
     iny
     iny
     lda ($06),y
-    jsr sub_C1B66E
+    jsr TileAnim2_TransposeByte
     iny
     iny
     lda ($06),y
-    jsr sub_C1B66E
+    jsr TileAnim2_TransposeByte
     iny
     iny
     lda ($06),y
-    jsr sub_C1B66E
+    jsr TileAnim2_TransposeByte
     iny
     iny
     lda ($06),y
-    jsr sub_C1B66E
+    jsr TileAnim2_TransposeByte
     iny
     iny
     lda ($06),y
-    jsr sub_C1B66E
+    jsr TileAnim2_TransposeByte
+    iny
+    iny
+    lda ($06),y
+    jsr TileAnim2_TransposeByte
     lda z:$0F
     sta ($06),y
     dey
@@ -1777,7 +1807,8 @@ sub_C1B609:
     sta ($06),y
     rts
 
-sub_C1B66E:
+; Transposes one byte column of a bitplane.
+TileAnim2_TransposeByte:
     asl a
     rol z:$08
     asl a
@@ -1796,7 +1827,8 @@ sub_C1B66E:
     rol z:$0F
     rts
 
-sub_C1B687:
+; Builds horizontal wave frames: each row rotated by its phase.
+TileAnim2_BuildHorizontalWave:
     rep #$30
     .a16
     .i16
@@ -1812,7 +1844,7 @@ sub_C1B687:
     .i8
     ldx #$00
 @loc_C1B69B:
-    jsr sub_C1B6B4
+    jsr TileAnim2_WaveTile
     phx
     txa
     clc
@@ -1822,32 +1854,34 @@ sub_C1B687:
     and #$0F
 @loc_C1B6A9:
     tax
-    jsr sub_C1B6B4
+    jsr TileAnim2_WaveTile
     plx
     inx
     cpx #$10
     bcc @loc_C1B69B
     rts
 
-sub_C1B6B4:
+; Waves one tile (both halves).
+TileAnim2_WaveTile:
     phx
-    jsr sub_C1B6BF
+    jsr TileAnim2_WaveHalfTile
     plx
     phx
-    jsr sub_C1B6BF
+    jsr TileAnim2_WaveHalfTile
     plx
     rts
 
-sub_C1B6BF:
+; Waves half a tile.
+TileAnim2_WaveHalfTile:
     .i8
     ldy #$00
 @loc_C1B6C1:
     lda ($06),y
-    jsr sub_C1B6E9
+    jsr TileAnim2_RotateByPhase
     sta ($06),y
     iny
     lda ($06),y
-    jsr sub_C1B6E9
+    jsr TileAnim2_RotateByPhase
     sta ($06),y
     inx
     cpx #$10
@@ -1867,7 +1901,8 @@ sub_C1B6BF:
     .a8
     rts
 
-sub_C1B6E9:
+; Rotates a row by the wave phase.
+TileAnim2_RotateByPhase:
     sta z:$00
     .i8
     cpx #$08
@@ -1917,7 +1952,9 @@ sub_C1B6E9:
     rol a
     rts
 
-sub_C1B729:
+; Turns a blocked actor aside around an obstacle corner: tries the other axis
+; according to its direction. In: X = actor. Entered with jsl; D = $0000.
+Actor_SteerAroundObstacle:
     tyx
     stx z:$10
     sep #$20
@@ -1940,16 +1977,16 @@ sub_C1B729:
     lda #$BC00
     sta z:$0D
 @loc_C1B751:
-    lda a:$E006,x
+    lda a:.loword(actors+Actor::xSpeed),x
     sta z:$06
     beq @loc_C1B780
-    lda a:$E002,x
+    lda a:.loword(actors+Actor::xPos),x
     lsr a
     lsr a
     lsr a
     lsr a
     sta z:$08
-    lda a:$E004,x
+    lda a:.loword(actors+Actor::yPos),x
     and #$0FF0
     asl a
     asl a
@@ -1969,16 +2006,18 @@ sub_C1B729:
 @loc_C1B780:
     rtl
 @loc_C1B781:
-    jsr sub_C1B877
+    jsr Actor_SidestepVertically
     rtl
 @loc_C1B785:
-    jsr sub_C1B78D
+    jsr Actor_SidestepHorizontally
     rtl
 @loc_C1B789:
-    jsr sub_C1B929
+    jsr Actor_ReverseVerticalSpeed
     rtl
 
-sub_C1B78D:
+; Sidesteps horizontally when the vertical move is blocked: tests the tiles to
+; the left and right and moves toward the free side.
+Actor_SidestepHorizontally:
     sep #$20
     .a8
     lda z:$08
@@ -1989,15 +2028,15 @@ sub_C1B78D:
     bit z:$07
     bmi @loc_C1B7A4
     inc a
-    cmp z:$9D
+    cmp z:layer1Height
     bcc @loc_C1B7AA
-    sbc z:$9D
+    sbc z:layer1Height
     bra @loc_C1B7AA
 @loc_C1B7A4:
     dec a
     bpl @loc_C1B7AA
     clc
-    adc z:$9D
+    adc z:layer1Height
 @loc_C1B7AA:
     lsr a
     sta z:$03
@@ -2009,16 +2048,16 @@ sub_C1B78D:
     sta a:$E02E,x
     lsr a
     bcs @loc_C1B7DF
-    jsr sub_C1B81E
+    jsr Map_TestSidestepRight
     bcc @loc_C1B7D9
     inc z:$05
-    jsr sub_C1B81E
+    jsr Map_TestSidestepRight
     bcc @loc_C1B7D9
     inc z:$05
-    jsr sub_C1B81E
+    jsr Map_TestSidestepRight
     bcc @loc_C1B7D9
     inc z:$05
-    jsr sub_C1B81E
+    jsr Map_TestSidestepRight
     bcc @loc_C1B7D9
     rts
 @loc_C1B7D9:
@@ -2026,23 +2065,23 @@ sub_C1B78D:
     lda #$03
     bra @loc_C1B7FE
 @loc_C1B7DF:
-    jsr sub_C1B810
+    jsr Map_TestSidestepLeft
     bcc @loc_C1B7FA
     inc z:$05
-    jsr sub_C1B810
+    jsr Map_TestSidestepLeft
     bcc @loc_C1B7FA
     inc z:$05
-    jsr sub_C1B810
+    jsr Map_TestSidestepLeft
     bcc @loc_C1B7FA
     inc z:$05
-    jsr sub_C1B810
+    jsr Map_TestSidestepLeft
     bcc @loc_C1B7FA
     rts
 @loc_C1B7FA:
     sep #$20
     lda #$83
 @loc_C1B7FE:
-    sta a:$E006,x
+    sta a:.loword(actors+Actor::xSpeed),x
     lda z:$05
     asl a
     sta z:$05
@@ -2053,28 +2092,31 @@ sub_C1B78D:
     sta a:$E00A,x
     rts
 
-sub_C1B810:
+; Tests whether the tiles to the left are free. Branches to the shared test.
+Map_TestSidestepLeft:
     sep #$20
     .a8
     lda z:$08
     and #$7F
     dec a
-    bpl loc_C1B82B
+    bpl Map_TestSidestepColumn
     clc
-    adc z:$9C
-    bra loc_C1B82B
+    adc z:layer1Width
+    bra Map_TestSidestepColumn
 
-sub_C1B81E:
+; Tests whether the tiles to the right are free.
+Map_TestSidestepRight:
     sep #$20
     .a8
     lda z:$08
     and #$7F
     inc a
-    cmp z:$9C
-    bcc loc_C1B82B
-    sbc z:$9C
+    cmp z:layer1Width
+    bcc Map_TestSidestepColumn
+    sbc z:layer1Width
 
-loc_C1B82B:
+; Shared: tests a column of tiles for the sidestep.
+Map_TestSidestepColumn:
     bit z:$08
     bpl @loc_C1B831
     .a8
@@ -2088,18 +2130,22 @@ loc_C1B82B:
 @loc_C1B83B:
     sta z:$02
 
-loc_C1B83D:
+; Shared: tests the tiles from the given position.
+Map_TestSidestepTiles:
     rep #$20
     .a16
     ldy z:$02
-    jsr sub_C1B84B
+    jsr Map_IsTileSolid
     bcc @loc_C1B847
     rts
 @loc_C1B847:
     rep #$20
     ldy z:$08
 
-sub_C1B84B:
+; Tests whether the map tile at [$0A],y blocks the sidestep: looks up its
+; collision attributes in [$0D] (shape 3, shape 1/2 matching z:$04, or high
+; nibble $10 = solid). Out: carry set = solid.
+Map_IsTileSolid:
     lda [$0A],y
     .a16
     and #$00FF
@@ -2131,7 +2177,8 @@ sub_C1B84B:
     sec
     rts
 
-sub_C1B877:
+; Sidesteps vertically when the horizontal move is blocked.
+Actor_SidestepVertically:
     sep #$20
     .a8
     lda z:$08
@@ -2139,15 +2186,15 @@ sub_C1B877:
     bit z:$06
     bmi @loc_C1B88A
     inc a
-    cmp z:$9C
+    cmp z:layer1Width
     bcc @loc_C1B890
-    sbc z:$9C
+    sbc z:layer1Width
     bra @loc_C1B890
 @loc_C1B88A:
     dec a
     bpl @loc_C1B890
     clc
-    adc z:$9C
+    adc z:layer1Width
 @loc_C1B890:
     bit z:$08
     bpl @loc_C1B896
@@ -2161,16 +2208,16 @@ sub_C1B877:
     sta a:$E02E,x
     lsr a
     bcs @loc_C1B8C8
-    jsr sub_C1B90A
+    jsr Map_TestSidestepDown
     bcc @loc_C1B8C2
     inc z:$05
-    jsr sub_C1B90A
+    jsr Map_TestSidestepDown
     bcc @loc_C1B8C2
     inc z:$05
-    jsr sub_C1B90A
+    jsr Map_TestSidestepDown
     bcc @loc_C1B8C2
     inc z:$05
-    jsr sub_C1B90A
+    jsr Map_TestSidestepDown
     bcc @loc_C1B8C2
     rts
 @loc_C1B8C2:
@@ -2178,23 +2225,23 @@ sub_C1B877:
     lda #$03
     bra @loc_C1B8E7
 @loc_C1B8C8:
-    jsr sub_C1B8F9
+    jsr Map_TestSidestepUp
     bcc @loc_C1B8E3
     inc z:$05
-    jsr sub_C1B8F9
+    jsr Map_TestSidestepUp
     bcc @loc_C1B8E3
     inc z:$05
-    jsr sub_C1B8F9
+    jsr Map_TestSidestepUp
     bcc @loc_C1B8E3
     inc z:$05
-    jsr sub_C1B8F9
+    jsr Map_TestSidestepUp
     bcc @loc_C1B8E3
     rts
 @loc_C1B8E3:
     sep #$20
     lda #$83
 @loc_C1B8E7:
-    sta a:$E007,x
+    sta a:.loword(actors+Actor::ySpeed),x
     lda z:$05
     asl a
     sta z:$05
@@ -2205,7 +2252,8 @@ sub_C1B877:
     sta a:$E00A,x
     rts
 
-sub_C1B8F9:
+; Tests whether the tiles above are free.
+Map_TestSidestepUp:
     sep #$20
     .a8
     asl z:$02
@@ -2213,12 +2261,13 @@ sub_C1B8F9:
     lda z:$09
     rol a
     dec a
-    bpl loc_C1B91A
+    bpl Map_TestSidestepRow
     clc
-    adc z:$9D
-    bra loc_C1B91A
+    adc z:layer1Height
+    bra Map_TestSidestepRow
 
-sub_C1B90A:
+; Tests whether the tiles below are free.
+Map_TestSidestepDown:
     sep #$20
     .a8
     asl z:$02
@@ -2226,11 +2275,12 @@ sub_C1B90A:
     lda z:$09
     rol a
     inc a
-    cmp z:$9D
-    bcc loc_C1B91A
-    sbc z:$9D
+    cmp z:layer1Height
+    bcc Map_TestSidestepRow
+    sbc z:layer1Height
 
-loc_C1B91A:
+; Shared: tests a row of tiles for the sidestep.
+Map_TestSidestepRow:
     lsr a
     sta z:$09
     sta z:$03
@@ -2238,16 +2288,18 @@ loc_C1B91A:
     lda z:$08
     asl a
     ror z:$02
-    brl loc_C1B83D
+    brl Map_TestSidestepTiles
 
-sub_C1B929:
+; Reverses the actor's vertical speed (bit 7 of ySpeed), clears controllerMask+1
+; and sets the sidestep timer $0A = $20.
+Actor_ReverseVerticalSpeed:
     sep #$20
     .a8
     lda #$00
-    sta a:$E02D,x
-    lda a:$E007,x
+    sta a:.loword(actors+Actor::controllerMask+1),x
+    lda a:.loword(actors+Actor::ySpeed),x
     eor #$80
-    sta a:$E007,x
+    sta a:.loword(actors+Actor::ySpeed),x
     lda #$20
     sta a:$E00A,x
     rts

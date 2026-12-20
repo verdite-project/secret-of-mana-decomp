@@ -1493,7 +1493,7 @@ loc_C29445:
     lda z:$87
     and #$1FFF
     tax
-    jsl sub_C1800F
+    jsl Stub_Spell_CastFar
 @loc_C29462:
     rts
 

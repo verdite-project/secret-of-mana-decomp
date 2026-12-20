@@ -49,6 +49,14 @@ COMBAT_FLAG_WATCH_POSITION   = $20
 COMBAT_FLAG_WALL             = $40
 COMBAT_FLAG_CHEST            = $80
 
+; EffectState
+EFFECT_CASTING               = $20
+EFFECT_NUMBER                = $40
+EFFECT_CAST_ANIM             = $80
+EFFECT_ON_TARGET             = $C0
+EFFECT_MISSILES              = $E0
+EFFECT_STATE_MASK            = $E0
+
 ; Element
 ELEMENT_EARTH                = $01
 ELEMENT_WIND                 = $02

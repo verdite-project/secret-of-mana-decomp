@@ -783,7 +783,7 @@ Map_BuildLayers:
     sta z:layer2Origin
     ldx z:mapChangeFlags
     bpl @loc_C0CA10
-    jsl sub_C1CD17
+    jsl Camera_RestoreSaved
     bra Map_DrawFirstScreen
 @loc_C0CA10:
     lda z:doorTargetX
