@@ -9,6 +9,7 @@
 ; Main of task record 7E:6014 (started by AltSeq_TwinkleStars): creates a sprite,
 ; runs it to the end and frees it. RTL.
 ShootStar_TaskMain:
+@star = $01                             ; ShootStar record
     phd
     php
     rep #$30
@@ -24,9 +25,9 @@ ShootStar_TaskMain:
     pha
     plb
     jsr ShootStar_Create
-    stx z:$01
+    stx z:@star
     jsr ShootStar_Run
-    ldx z:$01
+    ldx z:@star
     jsr ShootStar_Free
     plb
     pla
@@ -57,6 +58,8 @@ ShootStar_TaskExit:
 ; sprite object of type $0B: palette byte 8 (Spr_WriteOam uses bits 0-2, so palette 0),
 ; tile $20, y $38-$67, x $80-$EF, hold 1-16. Out: X = record.
 ShootStar_Create:
+@star = $01                             ; ShootStar record (Mem_AllocFilled)
+@sprite = $03                           ; Spr_Alloc object
     phd
     php
     rep #$30
@@ -72,10 +75,10 @@ ShootStar_Create:
     ldx #$0006
     lda #$00
     jsr Mem_AllocFilled
-    stx z:$01
+    stx z:@star
     lda #$0B
     jsr Spr_Alloc
-    stx z:$03
+    stx z:@sprite
     lda #$08
     sta a:SprObject::palette,x
     stz a:SprObject::flags,x
@@ -85,22 +88,22 @@ ShootStar_Create:
     .a16
     clc
     adc #$0038
-    ldx z:$03
+    ldx z:@sprite
     sta a:SprObject::yPos,x
     lda #$0070
     jsr Rng_Below
     clc
     adc #$0080
-    ldx z:$03
+    ldx z:@sprite
     sta a:SprObject::xPos,x
     lda #$0020
     sta a:SprObject::tile,x
     txa
-    ldx z:$01
+    ldx z:@star
     sta a:ShootStar::sprite,x
     lda #$0010
     jsr Rng_Below
-    ldx z:$01
+    ldx z:@star
     inc a
     sta a:ShootStar::holdCount,x
     sep #$20
@@ -115,6 +118,7 @@ ShootStar_Create:
 
 ; In: X = star record. Once a frame: Spr_Update, ShootStar_Step, until phase $0F.
 ShootStar_Run:
+@star = $01                             ; X at entry
     phd
     php
     rep #$30
@@ -125,16 +129,16 @@ ShootStar_Run:
     tcd
     sep #$20
     .a8
-    stx z:$01
+    stx z:@star
 @frameLoop:
     ldy a:ShootStar::sprite,x
     tyx
     jsr Spr_Update
     ldx #$0001
     jsr Task_WaitMessage
-    ldx z:$01
+    ldx z:@star
     jsr ShootStar_Step
-    ldx z:$01
+    ldx z:@star
     lda a:ShootStar::phase,x
     cmp #$0F
     bcc @frameLoop

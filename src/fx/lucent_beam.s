@@ -18,6 +18,12 @@ Fx_StartLucentBeamFar:
 ; beam that starts at the effect position, target n (1-3) at heading + n * $40, with
 ; Fx_StepLucentBeamThunk / Fx_FreeLucentBeamThunk. In: Y = FxSpellEffect.
 Fx_StartLucentBeam:
+@targetsLeft = $01
+@spellEffect = $02                      ; Y at entry
+@effectSlot = $04
+@heading = $06                          ; + $40 per target
+@paletteLayer = $07                     ; from Fx_LoadEffectFar
+@startPos = $09                         ; low byte x, high byte y (the effect position)
     phd
     php
     rep #$20
@@ -35,13 +41,13 @@ Fx_StartLucentBeam:
     plb
     rep #$20
     .a16
-    sty z:$02
+    sty z:@spellEffect
     .i16
     ldx #.loword(Fx_LucentBeamEffect)
     jsl Fx_LoadEffectFar
-    stx z:$07
+    stx z:@paletteLayer
     txa
-    ldx z:$02
+    ldx z:@spellEffect
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
     lda #$0000
     sta a:FxSpellEffect::frameLimit,x
@@ -52,28 +58,28 @@ Fx_StartLucentBeam:
     sep #$20
     .a8
     lda a:FxSpellEffect::targetCount,x
-    sta z:$01
+    sta z:@targetsLeft
     lda a:FxSpellEffect::heading,x
-    sta z:$06
+    sta z:@heading
     lda a:FxSpellEffect::posX,x
-    sta z:$09
+    sta z:@startPos
     lda a:FxSpellEffect::posY,x
-    sta z:$0A
+    sta z:@startPos+1
 @nextTarget:
-    stx z:$04
-    lda z:$06
+    stx z:@effectSlot
+    lda z:@heading
     clc
     adc #$40
-    sta z:$06
+    sta z:@heading
     xba
     lda a:FxEffectSlot::target,x
-    ldx z:$07
-    ldy z:$09
+    ldx z:@paletteLayer
+    ldy z:@startPos
     jsr Fx_AllocLucentBeam
     rep #$20
     .a16
     txa
-    ldx z:$04
+    ldx z:@effectSlot
     sta a:FxEffectSlot::arg,x
     lda #.loword(Fx_StepLucentBeamThunk)
     sta a:FxEffectSlot::stepHandler,x
@@ -85,7 +91,7 @@ Fx_StartLucentBeam:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@targetsLeft
     bne @nextTarget
     plb
     rep #$20
@@ -104,6 +110,12 @@ Fx_StartLucentBeam:
 ; colourSelect bits 4-6). In: A low = target slot, A high = heading, Y low = start x,
 ; Y high = start y, X = loaded effect. Out: X = FxLucentBeam.
 Fx_AllocLucentBeam:
+@target = $01                           ; A low byte at entry
+@beam = $02
+@spritePalette = $04                    ; colourSelect bits 4-6
+@direction = $05                        ; heading / 64
+@startPos = $06                         ; Y at entry: low byte x, high byte y
+@segmentsLeft = $08
     phd
     php
     rep #$30
@@ -118,7 +130,7 @@ Fx_AllocLucentBeam:
     lda $08,s
     sep #$20
     .a8
-    sta z:$01
+    sta z:@target
     xba
     lsr a
     lsr a
@@ -126,19 +138,19 @@ Fx_AllocLucentBeam:
     lsr a
     lsr a
     lsr a
-    sta z:$05
-    sty z:$06
+    sta z:@direction
+    sty z:@startPos
     lda a:FxPaletteLayer::colourSelect,x
     lsr a
     lsr a
     lsr a
     lsr a
     and #$07
-    sta z:$04
+    sta z:@spritePalette
     ldx #$0156
     lda #$00
     jsl Fx_AllocFilledFar
-    stx z:$02
+    stx z:@beam
     clc
     rep #$20
     .a16
@@ -147,12 +159,12 @@ Fx_AllocLucentBeam:
     tax
     sep #$20
     .a8
-    lda z:$01
+    lda z:@target
     jsl Fx_GetActorPositionFar
-    ldx z:$02
-    lda z:$06
+    ldx z:@beam
+    lda z:@startPos
     sta a:FxLucentBeam::posX,x
-    lda z:$07
+    lda z:@startPos+1
     sta a:FxLucentBeam::posY,x
     lda #$01
     sta a:FxLucentBeam::phaseTimer,x
@@ -160,9 +172,9 @@ Fx_AllocLucentBeam:
     jsl Fx_RandomBelowFar
     inc a
     inc a
-    ldx z:$02
+    ldx z:@beam
     sta a:FxLucentBeam::segmentLength,x
-    lda z:$05
+    lda z:@direction
     sta a:FxLucentBeam::direction,x
     rep #$20
     .a16
@@ -188,12 +200,12 @@ Fx_AllocLucentBeam:
     sta a:FxLucentBeam::velX,x
 @allocSegments:
     lda #$0014
-    sta z:$08
+    sta z:@segmentsLeft
 @nextSegment:
     phx
     lda #$000F
     jsl Fx_AllocSpriteFar
-    lda z:$04
+    lda z:@spritePalette
     sta a:FxSprite::palette,x
     txa
     plx
@@ -202,9 +214,9 @@ Fx_AllocLucentBeam:
     txa
     adc #$0010
     tax
-    dec z:$08
+    dec z:@segmentsLeft
     bne @nextSegment
-    ldx z:$02
+    ldx z:@beam
     tsc
     clc
     adc #$0009
@@ -221,6 +233,8 @@ Fx_FreeLucentBeamFar:
 ; End handler of Lucent Beam: frees the 20 segment sprites and the record.
 ; In: X = FxLucentBeam.
 Fx_FreeLucentBeam:
+@segmentsLeft = $01
+@beam = $03                             ; X at entry
     phd
     php
     rep #$20
@@ -230,10 +244,10 @@ Fx_FreeLucentBeam:
     sbc #$0004
     tcd
     tcs
-    stx z:$03
+    stx z:@beam
     txy
     lda #$0014
-    sta z:$01
+    sta z:@segmentsLeft
 @nextSegment:
     ldx a:FxBeamSegment::sprite,y
     phy
@@ -243,9 +257,9 @@ Fx_FreeLucentBeam:
     tya
     adc #$0010
     tay
-    dec z:$01
+    dec z:@segmentsLeft
     bne @nextSegment
-    ldx z:$03
+    ldx z:@beam
     jsl Fx_FreeFar
     sep #$20
     .a8
@@ -261,6 +275,9 @@ Fx_FreeLucentBeam:
 ; when 3 frames are left it holds for 32 frames, after the last the segment stops.
 ; In: X = first FxBeamSegment. Out: A = number of frames drawn.
 Fx_AnimateLucentBeam:
+@segmentsLeft = $01
+@segment = $03
+@framesDrawn = $05                      ; returned in A
     phd
     php
     rep #$20
@@ -270,23 +287,23 @@ Fx_AnimateLucentBeam:
     sbc #$0006
     tcd
     tcs
-    stz z:$05
+    stz z:@framesDrawn
     lda #$0014
-    sta z:$01
+    sta z:@segmentsLeft
 @nextSegment:
     dec a:FxBeamSegment::frameTimer,x
     bne @advance
-    inc z:$05
+    inc z:@framesDrawn
     txy
     ldx a:FxBeamSegment::frame,y
     lda a:FxBeamSegment::posY,y
     pha
     lda a:FxBeamSegment::posX,y
     pha
-    sty z:$03
+    sty z:@segment
     jsl Fx_SetSpriteFromFrameFar
     txa
-    ldx z:$03
+    ldx z:@segment
     sta a:FxBeamSegment::frame,x
     ply
     ply
@@ -305,9 +322,9 @@ Fx_AnimateLucentBeam:
     adc #$0010
     tax
     tax
-    dec z:$01
+    dec z:@segmentsLeft
     bne @nextSegment
-    lda z:$05
+    lda z:@framesDrawn
     sta $05,s
     tsc
     clc
@@ -322,6 +339,7 @@ Fx_AnimateLucentBeam:
 ; or left by the target's x, otherwise down or up by its y. The old direction moves
 ; to bits 2-3. In: X = FxLucentBeam. Stack frame without locals.
 Fx_TurnLucentBeam:
+@oldDirection = $01                     ; bits 0-1 of direction, shifted to bits 2-3
     phd
     php
     rep #$20
@@ -331,7 +349,7 @@ Fx_TurnLucentBeam:
     tcd
     lda a:FxLucentBeam::direction,x
     and #$0003
-    sta z:$01
+    sta z:@oldDirection
     and #$0001
     beq @horizontal
     lda a:FxLucentBeam::targetX,x
@@ -361,9 +379,9 @@ Fx_TurnLucentBeam:
 @turnUp:
     lda #$0003
 @storeDirection:
-    asl z:$01
-    asl z:$01
-    ora z:$01
+    asl z:@oldDirection
+    asl z:@oldDirection
+    ora z:@oldDirection
     sta a:FxLucentBeam::direction,x
     sep #$20
     .a8
@@ -377,6 +395,9 @@ Fx_TurnLucentBeam:
 ; one less when the target is 16-31 pixels ahead along the new direction, one more when it is
 ; 16-31 pixels behind. In: X = FxLucentBeam. Out: A = velY.
 Fx_SetLucentBeamVelocity:
+@runPixels = $01                        ; segmentLength * 16; never read
+@velX = $03
+@velY = $05
     phd
     php
     rep #$30
@@ -389,8 +410,8 @@ Fx_SetLucentBeamVelocity:
     tcd
     tcs
     lda $05,s
-    stz z:$03
-    stz z:$05
+    stz z:@velX
+    stz z:@velY
     phx
     lda #$0004
     jsl Fx_RandomBelowFar
@@ -402,7 +423,7 @@ Fx_SetLucentBeamVelocity:
     asl a
     asl a
     asl a
-    sta z:$01
+    sta z:@runPixels
     lda a:FxLucentBeam::direction,x
     and #$0003
     beq @right
@@ -411,7 +432,7 @@ Fx_SetLucentBeamVelocity:
     dec a
     beq @left
     lda #$FFF0
-    sta z:$05
+    sta z:@velY
     clc
     adc a:FxLucentBeam::posY,x
     sec
@@ -428,7 +449,7 @@ Fx_SetLucentBeamVelocity:
     bra @store
 @down:
     lda #$0010
-    sta z:$05
+    sta z:@velY
     clc
     adc a:FxLucentBeam::posY,x
     sec
@@ -445,7 +466,7 @@ Fx_SetLucentBeamVelocity:
     bra @store
 @left:
     lda #$FFF0
-    sta z:$03
+    sta z:@velX
     clc
     adc a:FxLucentBeam::posX,x
     sec
@@ -462,7 +483,7 @@ Fx_SetLucentBeamVelocity:
     bra @store
 @right:
     lda #$0010
-    sta z:$03
+    sta z:@velX
     clc
     adc a:FxLucentBeam::posX,x
     sec
@@ -477,9 +498,9 @@ Fx_SetLucentBeamVelocity:
     bcc @store
     dec a:FxLucentBeam::segmentLength,x
 @store:
-    lda z:$03
+    lda z:@velX
     sta a:FxLucentBeam::velX,x
-    lda z:$05
+    lda z:@velY
     sta a:FxLucentBeam::velY,x
     sta $05,s
     tsc
@@ -496,6 +517,9 @@ Fx_SetLucentBeamVelocity:
 ; old and new directions; otherwise the straight one. Frame = Fx_BeamSegmentFrames + 12 *
 ; (old direction * 4 + new), six frames. In: X = FxLucentBeam. Out: Y = the segment.
 Fx_AdvanceLucentBeam:
+@beam = $01                             ; X at entry
+@directionPair = $03                    ; old direction, then old * 4 + new
+@segment = $05
     phd
     php
     rep #$20
@@ -505,10 +529,10 @@ Fx_AdvanceLucentBeam:
     sbc #$0006
     tcd
     tcs
-    stx z:$01
+    stx z:@beam
     lda a:FxLucentBeam::direction,x
     and #$0003
-    sta z:$03
+    sta z:@directionPair
     lda a:FxLucentBeam::segmentIndex,x
     inc a
     cmp #$0014
@@ -521,41 +545,41 @@ Fx_AdvanceLucentBeam:
     asl a
     asl a
     clc
-    adc z:$01
-    sta z:$05
+    adc z:@beam
+    sta z:@segment
     dec a:FxLucentBeam::segmentLength,x
     bne @straight
     jsr Fx_TurnLucentBeam
     lda a:FxLucentBeam::direction,x
-    ldy z:$05
+    ldy z:@segment
     sta a:FxBeamSegment::direction,y
-    sta z:$03
+    sta z:@directionPair
     jsr Fx_SetLucentBeamVelocity
     bra @setFrame
 @straight:
-    lda z:$03
+    lda z:@directionPair
     asl a
     asl a
-    ora z:$03
-    sta z:$03
-    ldy z:$05
+    ora z:@directionPair
+    sta z:@directionPair
+    ldy z:@segment
     sta a:FxBeamSegment::direction,y
 @setFrame:
-    lda z:$03
+    lda z:@directionPair
     asl a
     clc
-    adc z:$03
+    adc z:@directionPair
     asl a
     asl a
     clc
     adc #.loword(Fx_BeamSegmentFrames)
     sec
     sbc #.loword(Fx_EffectData)
-    ldy z:$05
+    ldy z:@segment
     sta a:FxBeamSegment::frame,y
     lda #$0006
     sta a:FxBeamSegment::framesLeft,y
-    ldx z:$01
+    ldx z:@beam
     tsc
     clc
     adc #$0006
@@ -569,6 +593,8 @@ Fx_AdvanceLucentBeam:
 ; direction; four frames), stops the head and moves to phase 1 after 120 frames.
 ; In: X = FxLucentBeam. Out: Y = the segment.
 Fx_EndLucentBeam:
+@beam = $01                             ; X at entry
+@endFrames = $07                        ; Fx_BeamEndFramesA / B + direction * 8
     phd
     php
     rep #$20
@@ -578,7 +604,7 @@ Fx_EndLucentBeam:
     sbc #$0008
     tcd
     tcs
-    stx z:$01
+    stx z:@beam
     .i16
     ldy #.loword(Fx_BeamEndFramesB)
     lda a:FxLucentBeam::direction,x
@@ -605,15 +631,15 @@ Fx_EndLucentBeam:
     bne @storeEndFrames
     ldy #.loword(Fx_BeamEndFramesA)
 @storeEndFrames:
-    sty z:$07
+    sty z:@endFrames
     lda a:FxLucentBeam::direction,x
     and #$0003
     asl a
     asl a
     asl a
     clc
-    adc z:$07
-    sta z:$07
+    adc z:@endFrames
+    sta z:@endFrames
     lda a:FxLucentBeam::segmentIndex,x
     inc a
     cmp #$0014
@@ -626,11 +652,11 @@ Fx_EndLucentBeam:
     asl a
     asl a
     clc
-    adc z:$01
+    adc z:@beam
     tay
     lda a:FxLucentBeam::direction,x
     sta a:FxBeamSegment::direction,y
-    lda z:$07
+    lda z:@endFrames
     sec
     sbc #.loword(Fx_EffectData)
     sta a:FxBeamSegment::frame,y
@@ -653,6 +679,7 @@ Fx_EndLucentBeam:
 ; end segment once it is within 16 pixels of the target on both axes.
 ; In: Y = FxLucentBeam. Stack frame without locals.
 Fx_LucentBeamTravel:
+@nearX = $01                            ; 1 when the head is within 16 pixels of the target's x
     phd
     php
     rep #$20
@@ -661,7 +688,7 @@ Fx_LucentBeamTravel:
     tsc
     tcd
     tyx
-    stz z:$01
+    stz z:@nearX
     lda a:FxLucentBeam::posX,x
     clc
     adc a:FxLucentBeam::velX,x
@@ -674,7 +701,7 @@ Fx_LucentBeamTravel:
 @testX:
     cmp #$0010
     bcs @moveY
-    inc z:$01
+    inc z:@nearX
 @moveY:
     lda a:FxLucentBeam::posY,x
     clc
@@ -688,7 +715,7 @@ Fx_LucentBeamTravel:
 @testY:
     cmp #$0010
     bcs @advance
-    ldy z:$01
+    ldy z:@nearX
     beq @advance
     jsr Fx_EndLucentBeam
     bra @placeSegment

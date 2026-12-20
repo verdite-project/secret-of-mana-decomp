@@ -51,6 +51,14 @@ Lz_CopyLoopTemplate:
 ; In: X = source address, A low byte = source bank, A high byte = destination bank, Y =
 ; destination address.
 Lz_Decompress:
+@copyLength = $01                       ; length word of the current run; the copied loop stores its low byte
+@destinationEnd = $05                   ; destination address + unpacked size; Lz_FetchToken stops at it
+@distanceHighMask = $07                 ; Lz_TypeMasks entry for the stream type; Lz_FetchToken ands the token with it
+@backRefDestBank = $1D                  ; first MVN of the copy (back-reference): destination bank operand
+@backRefSourceBank = $1E                ; first MVN: source bank operand, also the destination bank
+@lengthShiftBranch = $2A                ; displacement of the copied BNE; + type skips that many LSR A
+@literalDestBank = $2C                  ; second MVN of the copy (literal run): destination bank operand
+@literalSourceBank = $2D                ; second MVN: source bank operand
     phd
     php
     rep #$30
@@ -88,12 +96,12 @@ Lz_Decompress:
     .a8
     pha
     plb
-    sta z:$2D
+    sta z:@literalSourceBank
     xba
-    sta z:$2C
-    sta z:$1D
-    sta z:$1E
-    stz z:$02
+    sta z:@literalDestBank
+    sta z:@backRefDestBank
+    sta z:@backRefSourceBank
+    stz z:@copyLength+1
     rep #$20
     .a16
     lda $01,s
@@ -102,19 +110,19 @@ Lz_Decompress:
     xba
     clc
     adc $03,s
-    sta z:$05
+    sta z:@destinationEnd
     sep #$20
     .a8
     lda a:$0000,x
     clc
-    adc z:$2A
-    sta z:$2A
+    adc z:@lengthShiftBranch
+    sta z:@lengthShiftBranch
     lda #$00
     xba
     lda a:$0000,x
     tax
     lda f:Lz_TypeMasks,x
-    sta z:$07
+    sta z:@distanceHighMask
     plx
     ply
     lda #$C1

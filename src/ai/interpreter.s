@@ -276,6 +276,8 @@ Ai_OpcodeHandlers:
 ; (no script step this frame). Otherwise clears aiFlags bit 1 and returns A = $FF.
 ; In: Y = actor, DB = $7E. X is clobbered.
 Ai_CheckPartyControl:
+@charactersLeft = $01                   ; characters left whose status to test
+@controllersLeft = $01                  ; 3 - it = the controller to test
     phd
     php
     rep #$20
@@ -284,7 +286,7 @@ Ai_CheckPartyControl:
     tsc
     tcd
     lda #$0003
-    sta z:$01
+    sta z:@charactersLeft
     .i16
     ldx #$E000
 @loop1:
@@ -295,16 +297,16 @@ Ai_CheckPartyControl:
     txa
     adc #$0200
     tax
-    dec z:$01
+    dec z:@charactersLeft
     bne @loop1
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@controllersLeft
 @loop2:
     lda #$03
     sec
-    sbc z:$01
+    sbc z:@controllersLeft
     jsr Ai_GetControllerCharacter
     cpx #$0000
     beq @nextController
@@ -315,7 +317,7 @@ Ai_CheckPartyControl:
     cmp #$00
     beq @restartForLeader
 @nextController:
-    dec z:$01
+    dec z:@controllersLeft
     bne @loop2
 @letScriptRun:
     sep #$20
@@ -357,6 +359,7 @@ Ai_CheckPartyControl:
 ; status bit 7 set: flips the horizontal (bits 0-1) and vertical (bits 2-3)
 ; direction bits in aiActionArgs. In: Y = actor.
 Ai_ReverseActionDirection:
+@flipMask = $01                         ; direction bits to flip: $0C vertical, | $03 horizontal
     phd
     php
     rep #$20
@@ -375,22 +378,22 @@ Ai_ReverseActionDirection:
     lda a:Actor::status,y
     and #$80
     beq @done
-    stz z:$01
+    stz z:@flipMask
     lda a:Actor::aiActionArgs,y
     bit #$0C
     beq @testHorizontal
     lda #$0C
-    sta z:$01
+    sta z:@flipMask
     lda a:Actor::aiActionArgs,y
 @testHorizontal:
     bit #$03
     beq @flip
     lda #$03
-    ora z:$01
-    sta z:$01
+    ora z:@flipMask
+    sta z:@flipMask
     lda a:Actor::aiActionArgs,y
 @flip:
-    eor z:$01
+    eor z:@flipMask
     sta a:Actor::aiActionArgs,y
 @done:
     sta $01,s
@@ -448,6 +451,7 @@ Ai_SetFacingMoveAction:
 ; Ai_OpEnd restarts it), applies Ai_ReverseActionDirection and copies aiAction to aiLastAction.
 ; Out: A = aiAction.
 Ai_Run:
+@stepsLeft = $01                        ; 0 = 256 steps
     phd
     php
     rep #$20
@@ -475,12 +479,12 @@ Ai_Run:
     cmp #$00
     beq @endFrame
 @runSteps:
-    stz z:$01
+    stz z:@stepsLeft
 @stepLoop:
     jsr Ai_Step
     cmp #$00
     beq @endFrame
-    dec z:$01
+    dec z:@stepsLeft
     bne @stepLoop
     jsr Ai_OpEnd
 @endFrame:
@@ -527,6 +531,8 @@ Ai_RecalculateCharacterStats:
 ; aiCallDepth. A character (types $80-$82) with a status bit of $5760 also enters reaction 1
 ; (Ai_CallReaction); then Ai_RecalculateCharacterStats. In: A = AI type, X = actor.
 Ai_Start:
+@aiType = $01                           ; A at entry
+@actor = $03                            ; X at entry, as its $E000 record
     phd
     php
     rep #$30
@@ -549,15 +555,15 @@ Ai_Start:
     pla
     rep #$20
     .a16
-    sta z:$01
+    sta z:@aiType
     txa
     and #$1FFF
     ora #$E000
-    sta z:$03
+    sta z:@actor
     tay
     lda #$FFFF
     sta a:Actor::aiTargetA,y
-    lda z:$01
+    lda z:@aiType
     sep #$20
     .a8
     xba
@@ -580,7 +586,7 @@ Ai_Start:
     sta a:Actor::aiCallDepth,y
     rep #$20
     .a16
-    lda z:$01
+    lda z:@aiType
     sec
     sbc #AI_TYPE_FIRST_CHARACTER
     cmp #$0003
@@ -592,8 +598,8 @@ Ai_Start:
     lda #$0001
     jsr Ai_CallReaction
 @notify:
-    lda z:$01
-    ldy z:$03
+    lda z:@aiType
+    ldy z:@actor
     jsr Ai_RecalculateCharacterStats
     plb
     sep #$20
@@ -611,6 +617,7 @@ Ai_Start:
 ; (skips the opening call), without the reaction and the stats recalculation.
 ; In: A = AI type, X = actor. Used by Ai_OpEnd, Ai_CheckPartyControl and on call-stack overflow.
 Ai_Restart:
+@aiType = $01                           ; A at entry
     phd
     php
     rep #$30
@@ -631,14 +638,14 @@ Ai_Restart:
     pla
     rep #$20
     .a16
-    sta z:$01
+    sta z:@aiType
     txa
     and #$1FFF
     ora #$E000
     tay
     lda #$FFFF
     sta a:Actor::aiTargetA,y
-    lda z:$01
+    lda z:@aiType
     sep #$20
     .a8
     xba
@@ -673,6 +680,8 @@ Ai_Restart:
 ; sets aiScriptPos from Ai_ReactionScripts entry A; aiCallDepth + 1, or Ai_Restart when it would
 ; reach 16. In: A = reaction, X = actor (any mirror).
 Ai_CallReaction:
+@reaction = $01                         ; A at entry
+@stackSlot = $03                        ; $150 (Actor::aiCallStack) + 2 * aiCallDepth, with Y = the actor
     phd
     php
     rep #$30
@@ -695,7 +704,7 @@ Ai_CallReaction:
     pla
     rep #$20
     .a16
-    sta z:$01
+    sta z:@reaction
     txa
     and #$1FFF
     ora #$E000
@@ -705,10 +714,10 @@ Ai_CallReaction:
     and #$00FF
     clc
     adc #$0150
-    sta z:$03
+    sta z:@stackSlot
     lda a:Actor::aiScriptPos,y
-    sta ($03),y
-    lda z:$01
+    sta (@stackSlot),y
+    lda z:@reaction
     asl a
     and #$00FF
     tax

@@ -622,6 +622,13 @@ Pic_DecodeBlock:
 ; storing them over the start of the buffer, turns the 8x8 numbers into an 8bpp tile at
 ; buffer + $C0 and uploads it (Pic_UploadBlockTiles). In: X = buffer (a luminance block).
 Pic_EmitBlockTiles:
+@pixelsLeft = $01
+@buffer = $02                           ; X at entry
+@rowPixels = $04                        ; palette numbers of the row being packed
+@rowTile = $06                          ; tile bytes of the row (+ $C0)
+@planePairsLeft = $08
+@rowsLeft = $09
+@bitsLeft = $0A
     phd
     php
     rep #$30
@@ -634,10 +641,10 @@ Pic_EmitBlockTiles:
     tcs
     sep #$20
     .a8
-    stx z:$02
+    stx z:@buffer
     txy
     lda #$40
-    sta z:$01
+    sta z:@pixelsLeft
 @mapLoop:
     phx
     phy
@@ -654,37 +661,37 @@ Pic_EmitBlockTiles:
     sep #$20
     .a8
     iny
-    dec z:$01
+    dec z:@pixelsLeft
     bne @mapLoop
-    ldx z:$02
+    ldx z:@buffer
     txy
     lda #$08
-    sta z:$09
+    sta z:@rowsLeft
 @rowLoop:
-    stx z:$04
-    sty z:$06
+    stx z:@rowPixels
+    sty z:@rowTile
     lda #$04
-    sta z:$08
+    sta z:@planePairsLeft
 @planePairLoop:
-    ldx z:$04
+    ldx z:@rowPixels
     lda #$08
-    sta z:$0A
+    sta z:@bitsLeft
 @lowPlaneLoop:
     lsr a:$0000,x
     rol a
     inx
-    dec z:$0A
+    dec z:@bitsLeft
     bne @lowPlaneLoop
     sta a:$00C0,y
     iny
-    ldx z:$04
+    ldx z:@rowPixels
     lda #$08
-    sta z:$0A
+    sta z:@bitsLeft
 @highPlaneLoop:
     lsr a:$0000,x
     rol a
     inx
-    dec z:$0A
+    dec z:@bitsLeft
     bne @highPlaneLoop
     sta a:$00C0,y
     clc
@@ -695,22 +702,22 @@ Pic_EmitBlockTiles:
     tay
     sep #$20
     .a8
-    dec z:$08
+    dec z:@planePairsLeft
     bne @planePairLoop
     rep #$20
     .a16
-    lda z:$04
+    lda z:@rowPixels
     clc
     adc #$0008
     tax
-    ldy z:$06
+    ldy z:@rowTile
     iny
     iny
     sep #$20
     .a8
-    dec z:$09
+    dec z:@rowsLeft
     bne @rowLoop
-    lda z:$02
+    lda z:@buffer
     clc
     adc #$C0
     tax
@@ -761,6 +768,8 @@ Pic_DecodeMacroblock:
 ; Turns the two colour blocks into the 64 per-2x2-pixel offsets of picColourOffsets (4 bytes
 ; each): red = Cr/2, green = -(Cr/4 + Cb/8), blue = Cb/2. DB = 0.
 Pic_ComputeColourOffsets:
+@pixelsLeft = $01
+@crQuarter = $03                        ; Cr / 4
     phd
     php
     rep #$30
@@ -774,19 +783,19 @@ Pic_ComputeColourOffsets:
     ldy #$0000
     tyx
     lda #$0040
-    sta z:$01
+    sta z:@pixelsLeft
 @pixelLoop:
     lda a:picBlockCr,x
     lsr a
     sta a:picColourOffsets,y
     lsr a
-    sta z:$03
+    sta z:@crQuarter
     lda a:picBlockCb,x
     lsr a
     lsr a
     lsr a
     clc
-    adc z:$03
+    adc z:@crQuarter
     eor #$FFFF
     inc a
     sta a:picColourOffsets+1,y
@@ -799,7 +808,7 @@ Pic_ComputeColourOffsets:
     iny
     iny
     iny
-    dec z:$01
+    dec z:@pixelsLeft
     bne @pixelLoop
     sep #$20
     .a8
@@ -816,6 +825,15 @@ Pic_ComputeColourOffsets:
 ; excess, then halved to 0-31. Then emits the 8x8 tile (Pic_EmitBlockTiles).
 ; In: X = luminance block, Y = its quadrant in picColourOffsets (only the low byte + $70 is used).
 Pic_ConvertBlockPixels:
+@bandsLeft = $01                        ; loop counters: 4 x 2 x 4 x 2 = 64 pixels
+@halvesLeft = $02
+@rowsLeft = $03
+@pixelsLeft = $04
+@componentsLeft = $05
+@block = $06                            ; X at entry; pixels written through (block),y
+@offsetPointer = $08                    ; picColourOffsets entry (low byte stepped, Y low + $70)
+@lumaQuarter = $0A                      ; luminance / 4
+@extreme = $0B                          ; component furthest outside 0-$3F, then the excess to remove
     phd
     php
     rep #$30
@@ -828,24 +846,24 @@ Pic_ConvertBlockPixels:
     tcs
     sep #$20
     .a8
-    stx z:$06
-    sty z:$08
+    stx z:@block
+    sty z:@offsetPointer
     ldy #$0100
-    lda z:$08
+    lda z:@offsetPointer
     clc
     adc #$70
-    sta z:$08
+    sta z:@offsetPointer
     lda #$04
-    sta z:$01
+    sta z:@bandsLeft
 @blockRowLoop:
     lda #$02
-    sta z:$02
+    sta z:@halvesLeft
 @blockHalfLoop:
     lda #$04
-    sta z:$03
+    sta z:@rowsLeft
 @rowLoop:
     lda #$02
-    sta z:$04
+    sta z:@pixelsLeft
 @pixelLoop:
     rep #$20
     .a16
@@ -856,29 +874,29 @@ Pic_ConvertBlockPixels:
     lsr a
     sep #$20
     .a8
-    sta z:$0A
-    stz z:$0B
+    sta z:@lumaQuarter
+    stz z:@extreme
     lda #$03
-    sta z:$05
-    dec z:$08
+    sta z:@componentsLeft
+    dec z:@offsetPointer
     dey
 @componentLoop:
-    dec z:$08
-    lda ($08)
+    dec z:@offsetPointer
+    lda (@offsetPointer)
     clc
-    adc z:$0A
+    adc z:@lumaQuarter
     dey
-    sta ($06),y
+    sta (@block),y
     bit #$80
     beq @checkHigh
-    cmp z:$0B
+    cmp z:@extreme
     bmi @lessThanExtreme
     bvc @checkHigh
     bra @newMinimum
 @lessThanExtreme:
     bvs @checkHigh
 @newMinimum:
-    sta z:$0B
+    sta z:@extreme
 @checkHigh:
     cmp #$3F
     beq @nextComponent
@@ -888,7 +906,7 @@ Pic_ConvertBlockPixels:
 @belowMax:
     bvc @nextComponent
 @overMax:
-    cmp z:$0B
+    cmp z:@extreme
     beq @nextComponent
     bmi @lessThanMaximum
     bvs @nextComponent
@@ -896,16 +914,16 @@ Pic_ConvertBlockPixels:
 @lessThanMaximum:
     bvc @nextComponent
 @newMaximum:
-    sta z:$0B
+    sta z:@extreme
 @nextComponent:
-    dec z:$05
+    dec z:@componentsLeft
     bne @componentLoop
     iny
     iny
     iny
     lda #$03
-    sta z:$05
-    lda z:$0B
+    sta z:@componentsLeft
+    lda z:@extreme
     beq @halveLoop
     cmp #$3F
     bmi @extremeBelowMax
@@ -916,10 +934,10 @@ Pic_ConvertBlockPixels:
 @pullDown:
     sec
     sbc #$3F
-    sta z:$0B
+    sta z:@extreme
 @pullDownLoop:
     dey
-    lda ($06),y
+    lda (@block),y
     cmp #$3F
     beq @addExcess
     bmi @componentBelowMax
@@ -929,11 +947,11 @@ Pic_ConvertBlockPixels:
     bvc @addExcess
 @subtractExcess:
     sec
-    sbc z:$0B
+    sbc z:@extreme
     bra @storeHalved
 @addExcess:
     clc
-    adc z:$0B
+    adc z:@extreme
     cmp #$3F
     beq @storeHalved
     bmi @sumBelowMax
@@ -945,13 +963,13 @@ Pic_ConvertBlockPixels:
     lda #$3F
 @storeHalved:
     lsr a
-    sta ($06),y
-    dec z:$05
+    sta (@block),y
+    dec z:@componentsLeft
     bne @pullDownLoop
     bra @nextPixel
 @raiseLoop:
     dey
-    lda ($06),y
+    lda (@block),y
     cmp #$00
     bmi @componentNegative
     bvc @addShortfall
@@ -960,11 +978,11 @@ Pic_ConvertBlockPixels:
     bvs @addShortfall
 @subtractShortfall:
     sec
-    sbc z:$0B
+    sbc z:@extreme
     bra @storeRaised
 @addShortfall:
     clc
-    adc z:$0B
+    adc z:@extreme
     cmp #$00
     bmi @sumNegative
     bvc @storeRaised
@@ -975,48 +993,48 @@ Pic_ConvertBlockPixels:
     lda #$00
 @storeRaised:
     lsr a
-    sta ($06),y
-    dec z:$05
+    sta (@block),y
+    dec z:@componentsLeft
     bne @raiseLoop
     bra @nextPixel
 @halveLoop:
     dey
-    lda ($06),y
+    lda (@block),y
     lsr a
-    sta ($06),y
-    dec z:$05
+    sta (@block),y
+    dec z:@componentsLeft
     bne @halveLoop
 @nextPixel:
-    lda z:$08
+    lda z:@offsetPointer
     clc
     adc #$04
-    sta z:$08
-    dec z:$04
+    sta z:@offsetPointer
+    dec z:@pixelsLeft
     beq @pixelsDone
     jmp @pixelLoop
 @pixelsDone:
     sec
     sbc #$04
-    sta z:$08
-    dec z:$03
+    sta z:@offsetPointer
+    dec z:@rowsLeft
     beq @rowsDone
     jmp @rowLoop
 @rowsDone:
     clc
     adc #$10
-    sta z:$08
-    dec z:$02
+    sta z:@offsetPointer
+    dec z:@halvesLeft
     beq @halvesDone
     jmp @blockHalfLoop
 @halvesDone:
     sec
     sbc #$20
-    sta z:$08
-    dec z:$01
+    sta z:@offsetPointer
+    dec z:@bandsLeft
     beq @emitTiles
     jmp @blockRowLoop
 @emitTiles:
-    ldx z:$06
+    ldx z:@block
     jsr Pic_EmitBlockTiles
     rep #$20
     .a16
@@ -1060,6 +1078,8 @@ Pic_ConvertMacroblock:
 ; the reply; if its payload is non-zero, re-uploads the palette and restarts the output tiles
 ; at tile row * $40 (Pic_StartRowTiles). In: A = block row, X = task to ask.
 Pic_RequestRow:
+@creatorTaskId = $01                    ; X at entry
+@blockRow = $03                         ; A at entry
     phd
     php
     rep #$30
@@ -1082,21 +1102,21 @@ Pic_RequestRow:
     pla
     rep #$20
     .a16
-    sta z:$03
-    stx z:$01
+    sta z:@blockRow
+    stx z:@creatorTaskId
     jsr Msg_Alloc
     lda #$0003
     sta a:MsgRecord::payload,x
-    lda z:$03
+    lda z:@blockRow
     sta a:MsgRecord::payload+1,x
-    lda z:$01
+    lda z:@creatorTaskId
     jsr Msg_Send
     jsr Msg_Receive
     lda a:MsgRecord::payload,x
     beq @freeReply
     phx
     jsr Pic_UploadPalette
-    lda z:$03
+    lda z:@blockRow
     asl a
     php
     sei
@@ -1131,6 +1151,9 @@ Pic_RequestRow:
 ; (Pic_RequestRow). In: A = creator task, X = bit stream (kept in picBitReader). The high byte
 ; of A seeds picDcLuma; picDcCb and picDcCr start at 0. DB = 0 inside.
 Pic_Decode:
+@macroblocksLeft = $01                  ; of the 16 in the row
+@blockRow = $03
+@creatorTaskId = $05                    ; A at entry (low byte)
     phd
     php
     rep #$30
@@ -1153,28 +1176,28 @@ Pic_Decode:
     pla
     rep #$20
     .a16
-    sta z:$05
+    sta z:@creatorTaskId
     stx a:$0116
     xba
     and #$00FF
     sta a:$0110
     stz a:$0112
     stz a:$0114
-    stz z:$03
+    stz z:@blockRow
     lda #$0000
 @rowLoop:
-    ldx z:$05
+    ldx z:@creatorTaskId
     jsr Pic_RequestRow
     lda #$0010
-    sta z:$01
+    sta z:@macroblocksLeft
 @macroblockLoop:
     jsr Pic_DecodeMacroblock
     jsr Pic_ConvertMacroblock
-    dec z:$01
+    dec z:@macroblocksLeft
     bne @macroblockLoop
-    lda z:$03
+    lda z:@blockRow
     inc a
-    sta z:$03
+    sta z:@blockRow
     cmp #$000C
     bne @rowLoop
     plb

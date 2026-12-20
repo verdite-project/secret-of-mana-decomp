@@ -13,6 +13,9 @@
 ; A high >> 2, each written to OAM), the OAM buffer (sprOamBuffer, $220) and 32 groups of four
 ; consecutive objects (sprGroups; order i*4, index i*8, kind = A high). In: A (16-bit).
 Spr_Init:
+@groupsLeft = $01
+@objectsLeft = $01                      ; 128 - objectsLeft = OAM slot
+@kindByte = $03                         ; A high at entry: group kind; objects get it >> 2
     phd
     php
     rep #$30
@@ -40,7 +43,7 @@ Spr_Init:
     and #$01
     sta a:.loword(sprSingleObjects)
     xba
-    sta z:$03
+    sta z:@kindByte
     stz a:.loword(sprOrderDirty)
     lda #$00
     ldx #$0800
@@ -56,7 +59,7 @@ Spr_Init:
     stx a:.loword(sprGroups)
     ldx a:.loword(sprObjects)
     lda #$80
-    sta z:$01
+    sta z:@objectsLeft
 @objectLoop:
     phx
     rep #$20
@@ -68,9 +71,9 @@ Spr_Init:
     .a8
     lda #$80
     sec
-    sbc z:$01
+    sbc z:@objectsLeft
     sta a:SprObject::oamSlot,x
-    lda z:$03
+    lda z:@kindByte
     lsr a
     lsr a
     sta a:SprObject::kind,x
@@ -85,14 +88,14 @@ Spr_Init:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@objectsLeft
     bne @objectLoop
     ldx a:.loword(sprGroups)
     ldy a:.loword(sprObjects)
     rep #$20
     .a16
     lda #$0020
-    sta z:$01
+    sta z:@groupsLeft
 @groupLoop:
     tya
     sta a:SprGroup::objects,x
@@ -128,13 +131,13 @@ Spr_Init:
     .a8
     lda #$20
     sec
-    sbc z:$01
+    sbc z:@groupsLeft
     asl a
     asl a
     sta a:SprGroup::order,x
     asl a
     sta a:SprGroup::index,x
-    lda z:$03
+    lda z:@kindByte
     sta a:SprGroup::kind,x
     rep #$20
     .a16
@@ -142,7 +145,7 @@ Spr_Init:
     txa
     adc #$0010
     tax
-    dec z:$01
+    dec z:@groupsLeft
     bne @groupLoop
     plb
     sep #$20
@@ -184,6 +187,9 @@ Spr_Shutdown:
 ; priority); hidden (y $F0) if not in use or off screen. Unless sprKeepHighTable is set, also
 ; updates the entry's two bits in the high table (flags bit 1 size, x bit 8).
 Spr_WriteOam:
+@oamSlot = $01
+@shiftsLeft = $02                       ; (oamSlot & 3) + 1
+@highBitsMask = $03                     ; the entry's two high-table bits, then inverted to keep the rest
     phd
     php
     rep #$30
@@ -197,7 +203,7 @@ Spr_WriteOam:
     .a8
     txy
     lda a:SprObject::oamSlot,x
-    sta z:$01
+    sta z:@oamSlot
     rep #$20
     .a16
     and #$00FF
@@ -261,27 +267,27 @@ Spr_WriteOam:
     and #$01
     ora $01,s
     sta $01,s
-    lda z:$01
+    lda z:@oamSlot
     and #$03
     inc a
-    sta z:$02
+    sta z:@shiftsLeft
     lda #$03
-    sta z:$03
+    sta z:@highBitsMask
     pla
 @shiftLoop:
-    dec z:$02
+    dec z:@shiftsLeft
     beq @writeHighTable
     asl a
     asl a
-    asl z:$03
-    asl z:$03
+    asl z:@highBitsMask
+    asl z:@highBitsMask
     bra @shiftLoop
 @writeHighTable:
     pha
-    lda z:$03
+    lda z:@highBitsMask
     eor #$FF
-    sta z:$03
-    lda z:$01
+    sta z:@highBitsMask
+    lda z:@oamSlot
     lsr a
     lsr a
     rep #$20
@@ -293,7 +299,7 @@ Spr_WriteOam:
     sep #$20
     .a8
     lda a:$0200,x
-    and z:$03
+    and z:@highBitsMask
     ora $01,s
     sta a:$0200,x
 @dropAttr:
@@ -309,6 +315,7 @@ Spr_WriteOam:
 ; In: A = type. Returns a free sprite object, preferring one last used with that type;
 ; X = 0 if none of the 128 is free.
 Spr_FindFreeObject:
+@kind = $01                             ; A low at entry (the type)
     phd
     php
     rep #$30
@@ -324,7 +331,7 @@ Spr_FindFreeObject:
     .a8
     ldx a:.loword(sprObjects)
     beq @return
-    sta z:$01
+    sta z:@kind
     clc
     rep #$20
     .a16
@@ -346,7 +353,7 @@ Spr_FindFreeObject:
     lda a:SprObject::inUse,x
     bne @nextSameKind
     lda a:SprObject::kind,x
-    cmp z:$01
+    cmp z:@kind
     beq @return
 @nextSameKind:
     dey
@@ -382,6 +389,7 @@ Spr_FindFreeObject:
 
 ; As Spr_FindFreeObject for the 32 groups of four objects.
 Spr_FindFreeGroup:
+@kind = $01                             ; A low at entry (the type)
     phd
     php
     rep #$30
@@ -397,7 +405,7 @@ Spr_FindFreeGroup:
     .a8
     ldx a:.loword(sprGroups)
     beq @return
-    sta z:$01
+    sta z:@kind
     clc
     rep #$20
     .a16
@@ -419,7 +427,7 @@ Spr_FindFreeGroup:
     lda a:SprGroup::inUse,x
     bne @nextSameKind
     lda a:SprGroup::kind,x
-    cmp z:$01
+    cmp z:@kind
     beq @return
 @nextSameKind:
     dey
@@ -456,6 +464,8 @@ Spr_FindFreeGroup:
 ; In: A low = type. Allocates a sprite object (when sprSingleObjects) or a group of four
 ; objects and marks it (and its objects) in use with that type. Out: X = object or group, 0 if none.
 Spr_Alloc:
+@objectsLeft = $01                      ; of the group's 4
+@kind = $02                             ; A low at entry (the type)
     phd
     php
     rep #$30
@@ -474,38 +484,38 @@ Spr_Alloc:
     pha
     plb
     pla
-    sta z:$02
+    sta z:@kind
     lda a:.loword(sprSingleObjects)
     beq @allocGroup
-    lda z:$02
+    lda z:@kind
     jsr Spr_FindFreeObject
     cpx #$0000
     beq @return
     lda #$01
     sta a:SprObject::inUse,x
-    lda z:$02
+    lda z:@kind
     sta a:SprObject::kind,x
     bra @return
 @allocGroup:
-    lda z:$02
+    lda z:@kind
     jsr Spr_FindFreeGroup
     cpx #$0000
     beq @return
     lda #$01
     sta a:SprGroup::inUse,x
-    lda z:$02
+    lda z:@kind
     sta a:SprGroup::kind,x
     lda #$04
-    sta z:$01
+    sta z:@objectsLeft
 @objectLoop:
     ldy a:SprGroup::objects,x
     lda #$01
     sta a:SprObject::inUse,y
-    lda z:$02
+    lda z:@kind
     sta a:SprObject::kind,y
     inx
     inx
-    dec z:$01
+    dec z:@objectsLeft
     bne @objectLoop
     plx
 @return:
@@ -579,6 +589,7 @@ Spr_ReleaseObject:
 
 ; Frees a sprite object or, in group mode, a group and its four objects.
 Spr_Free:
+@objectsLeft = $01                      ; of the group's 4
     phd
     php
     rep #$30
@@ -601,7 +612,7 @@ Spr_Free:
     stz a:SprGroup::inUse,x
     txy
     lda #$04
-    sta z:$01
+    sta z:@objectsLeft
 @objectLoop:
     phy
     ldx a:SprGroup::objects,y
@@ -609,7 +620,7 @@ Spr_Free:
     ply
     iny
     iny
-    dec z:$01
+    dec z:@objectsLeft
     bne @objectLoop
 @return:
     plb
@@ -641,6 +652,7 @@ Spr_Update:
 ; SprObject::kind (bits 0-1 = OAM priority) of the group's four objects, and sets
 ; sprOrderDirty. The order fields are not written here. Unreferenced.
 Spr_SetGroupKind:
+@objectsLeft = $01                      ; of the group's 4
     phd
     php
     rep #$30
@@ -665,7 +677,7 @@ Spr_SetGroupKind:
     sta a:SprGroup::kind,x
     xba
     lda #$04
-    sta z:$01
+    sta z:@objectsLeft
     xba
     lsr a
     lsr a
@@ -674,7 +686,7 @@ Spr_SetGroupKind:
     sta a:SprObject::kind,y
     inx
     inx
-    dec z:$01
+    dec z:@objectsLeft
     bne @objectLoop
     lda #$01
     sta a:.loword(sprOrderDirty)
@@ -730,6 +742,9 @@ Spr_QueueOamUpload:
 ; counter z:$01 instead of z:$03, so it does not work as written. Reached only from the
 ; unreferenced Spr_ApplyOrder.
 Spr_RebuildOam:
+@groupsLeft = $01                       ; also counted down by the copy loop (the bug)
+@wordsLeft = $03                        ; the copy loop's intended counter: set to 8, never counted
+@oamCopy = $05                          ; Mem_Alloc copy of the OAM buffer
     phd
     php
     rep #$30
@@ -746,7 +761,7 @@ Spr_RebuildOam:
     jsr Mem_Alloc
     cpx #$0000
     beq @return
-    stx z:$05
+    stx z:@oamCopy
     txy
     ldx a:.loword(sprOamBuffer)
     rep #$20
@@ -755,7 +770,7 @@ Spr_RebuildOam:
     jsr Util_Copy
     ldx a:.loword(sprGroups)
     lda #$0020
-    sta z:$01
+    sta z:@groupsLeft
 @groupLoop:
     phx
     ldy a:SprGroup::objects,x
@@ -767,7 +782,7 @@ Spr_RebuildOam:
     asl a
     asl a
     clc
-    adc z:$05
+    adc z:@oamCopy
     tay
     lda a:SprGroup::order,x
     pha
@@ -779,7 +794,7 @@ Spr_RebuildOam:
     adc a:.loword(sprOamBuffer)
     tax
     lda #$0008
-    sta z:$03
+    sta z:@wordsLeft
 @copyLoop:
     lda a:$0000,y
     sta a:$0000,x
@@ -787,7 +802,7 @@ Spr_RebuildOam:
     inx
     iny
     iny
-    dec z:$01
+    dec z:@groupsLeft
     bne @copyLoop
     pla
     clc
@@ -795,7 +810,7 @@ Spr_RebuildOam:
     tay
     pla
     clc
-    adc z:$05
+    adc z:@oamCopy
     tax
     sep #$20
     .a8
@@ -808,9 +823,9 @@ Spr_RebuildOam:
     txa
     adc #$0010
     tax
-    dec z:$01
+    dec z:@groupsLeft
     bne @groupLoop
-    ldx z:$05
+    ldx z:@oamCopy
     jsr Mem_Free
 @return:
     tsc
@@ -825,6 +840,9 @@ Spr_RebuildOam:
 ; objects, hands out SprObject::order values $7C, $78 ... 0 in table order, then calls
 ; Spr_RebuildOam. Unreferenced; the indexing looks unfinished.
 Spr_ApplyOrder:
+@nextOrder = $01                        ; $80, then $7C, $78 ... 0
+@objectsLeft = $01                      ; of the first 32
+@slotTable = $03                        ; Mem_AllocFilled table indexed by oamSlot / 4
     phd
     php
     rep #$30
@@ -849,45 +867,45 @@ Spr_ApplyOrder:
     jsr Mem_AllocFilled
     cpx #$0000
     beq @return
-    stx z:$03
+    stx z:@slotTable
     rep #$20
     .a16
     lda #$0020
-    sta z:$01
+    sta z:@objectsLeft
     ldx a:.loword(sprObjects)
 @slotLoop:
     lda a:SprObject::oamSlot,x
     lsr a
     lsr a
     clc
-    adc z:$03
+    adc z:@slotTable
     tay
     txa
     sta a:$0000,y
     clc
     adc #$0010
     tax
-    dec z:$01
+    dec z:@objectsLeft
     bne @slotLoop
     sep #$20
     .a8
-    ldx z:$03
+    ldx z:@slotTable
     dex
     dex
     lda #$80
-    sta z:$01
+    sta z:@nextOrder
 @orderLoop:
     inx
     inx
     ldy a:$0000,x
     beq @orderLoop
-    lda z:$01
+    lda z:@nextOrder
     sec
     sbc #$04
     sta a:SprObject::order,y
-    sta z:$01
+    sta z:@nextOrder
     bne @orderLoop
-    ldx z:$03
+    ldx z:@slotTable
     jsr Mem_Free
     jsr Spr_RebuildOam
 @return:

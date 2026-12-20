@@ -14,6 +14,8 @@
 ; In: A low byte = mode (bit 0 -> fxSingleSprites, bit 1 -> fxNoOamHighWrites; both callers
 ; set bit 0), A high byte = group priority (sprite priority = it / 4).
 Fx_InitSprites:
+@itemsLeft = $01                        ; sprites left (byte), then groups left (word)
+@groupPriority = $03                    ; A high byte at entry
     phd
     php
     rep #$30
@@ -41,7 +43,7 @@ Fx_InitSprites:
     and #$01
     sta a:.loword(fxSingleSprites)
     xba
-    sta z:$03
+    sta z:@groupPriority
     stz a:.loword(fxSpriteClearedByte)
     lda #$00
     ldx #$0400
@@ -55,7 +57,7 @@ Fx_InitSprites:
     stx a:.loword(fxSpriteGroups)
     ldx a:.loword(fxSprites)
     lda #$40
-    sta z:$01
+    sta z:@itemsLeft
 @loop1:
     phx
     rep #$20
@@ -67,9 +69,9 @@ Fx_InitSprites:
     .a8
     lda #$40
     sec
-    sbc z:$01
+    sbc z:@itemsLeft
     sta a:FxSprite::oamIndex,x
-    lda z:$03
+    lda z:@groupPriority
     lsr a
     lsr a
     sta a:FxSprite::priority,x
@@ -84,14 +86,14 @@ Fx_InitSprites:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@itemsLeft
     bne @loop1
     ldx a:.loword(fxSpriteGroups)
     ldy a:.loword(fxSprites)
     rep #$20
     .a16
     lda #$0010
-    sta z:$01
+    sta z:@itemsLeft
 @loop2:
     tya
     sta a:FxSpriteGroup::sprites,x
@@ -127,13 +129,13 @@ Fx_InitSprites:
     .a8
     lda #$10
     sec
-    sbc z:$01
+    sbc z:@itemsLeft
     asl a
     asl a
     sta a:FxSpriteGroup::firstOamIndex,x
     asl a
     sta a:FxSpriteGroup::groupTimes8,x
-    lda z:$03
+    lda z:@groupPriority
     sta a:FxSpriteGroup::priority,x
     rep #$20
     .a16
@@ -141,7 +143,7 @@ Fx_InitSprites:
     txa
     adc #$0010
     tax
-    dec z:$01
+    dec z:@itemsLeft
     bne @loop2
     plb
     sep #$20
@@ -183,6 +185,9 @@ Fx_FreeSprites:
 ; palette, tileHigh), plus the size and x bit 8 in the high table unless fxNoOamHighWrites.
 ; In: X = FxSprite.
 Fx_WriteSpriteToOam:
+@oamIndex = $01
+@shiftCount = $02                       ; oamIndex & 3, plus 1: 2-bit shifts to the entry's pair in the high table
+@highBitsMask = $03                     ; the entry's two bits, then inverted to keep the others
     phd
     php
     rep #$20
@@ -195,7 +200,7 @@ Fx_WriteSpriteToOam:
     .a8
     txy
     lda a:FxSprite::oamIndex,x
-    sta z:$01
+    sta z:@oamIndex
     rep #$20
     .a16
     and #$00FF
@@ -259,27 +264,27 @@ Fx_WriteSpriteToOam:
     and #$01
     ora $01,s
     sta $01,s
-    lda z:$01
+    lda z:@oamIndex
     and #$03
     inc a
-    sta z:$02
+    sta z:@shiftCount
     lda #$03
-    sta z:$03
+    sta z:@highBitsMask
     pla
 @loop:
-    dec z:$02
+    dec z:@shiftCount
     beq @writeHighBits
     asl a
     asl a
-    asl z:$03
-    asl z:$03
+    asl z:@highBitsMask
+    asl z:@highBitsMask
     bra @loop
 @writeHighBits:
     pha
-    lda z:$03
+    lda z:@highBitsMask
     eor #$FF
-    sta z:$03
-    lda z:$01
+    sta z:@highBitsMask
+    lda z:@oamIndex
     lsr a
     lsr a
     rep #$20
@@ -291,7 +296,7 @@ Fx_WriteSpriteToOam:
     sep #$20
     .a8
     lda a:$0200,x
-    and z:$03
+    and z:@highBitsMask
     ora $01,s
     sta a:$0200,x
 @skipHighBits:
@@ -307,6 +312,7 @@ Fx_WriteSpriteToOam:
 ; Finds a free sprite, last first: an inactive one of priority A, else any inactive one.
 ; In: A low byte = priority. Out: X = FxSprite, or 0 (none, or no pool).
 Fx_FindFreeSprite:
+@priority = $01                         ; A low byte at entry, kept in the pushed-DB byte (PLA'd at the end)
     phd
     php
     rep #$30
@@ -322,7 +328,7 @@ Fx_FindFreeSprite:
     .a8
     ldx a:.loword(fxSprites)
     beq @return
-    sta z:$01
+    sta z:@priority
     clc
     rep #$20
     .a16
@@ -344,7 +350,7 @@ Fx_FindFreeSprite:
     lda a:FxSprite::active,x
     bne @nextSamePriority
     lda a:FxSprite::priority,x
-    cmp z:$01
+    cmp z:@priority
     beq @return
 @nextSamePriority:
     dey
@@ -381,6 +387,7 @@ Fx_FindFreeSprite:
 ; Finds a free sprite group, last first: an inactive one of priority A, else any inactive one.
 ; In: A low byte = priority. Out: X = FxSpriteGroup, or 0 (none, or no pool).
 Fx_FindFreeSpriteGroup:
+@priority = $01                         ; A low byte at entry
     phd
     php
     rep #$30
@@ -396,7 +403,7 @@ Fx_FindFreeSpriteGroup:
     .a8
     ldx a:.loword(fxSpriteGroups)
     beq @return
-    sta z:$01
+    sta z:@priority
     clc
     rep #$20
     .a16
@@ -418,7 +425,7 @@ Fx_FindFreeSpriteGroup:
     lda a:FxSpriteGroup::active,x
     bne @nextSamePriority
     lda a:FxSpriteGroup::priority,x
-    cmp z:$01
+    cmp z:@priority
     beq @return
 @nextSamePriority:
     dey
@@ -457,6 +464,8 @@ Fx_FindFreeSpriteGroup:
 ; instead, but that path pulls 2 bytes more than it pushed (plx) and cannot return; both pools
 ; are set up with fxSingleSprites = 1.
 Fx_AllocSprite:
+@spritesLeft = $01                      ; the group's 4 sprites
+@priority = $02                         ; A low byte at entry
     phd
     php
     rep #$30
@@ -475,38 +484,38 @@ Fx_AllocSprite:
     pha
     plb
     pla
-    sta z:$02
+    sta z:@priority
     lda a:.loword(fxSingleSprites)
     beq @allocGroup
-    lda z:$02
+    lda z:@priority
     jsr Fx_FindFreeSprite
     cpx #$0000
     beq @return
     lda #$01
     sta a:FxSprite::active,x
-    lda z:$02
+    lda z:@priority
     sta a:FxSprite::priority,x
     bra @return
 @allocGroup:
-    lda z:$02
+    lda z:@priority
     jsr Fx_FindFreeSpriteGroup
     cpx #$0000
     beq @return
     lda #$01
     sta a:FxSpriteGroup::active,x
-    lda z:$02
+    lda z:@priority
     sta a:FxSpriteGroup::priority,x
     lda #$04
-    sta z:$01
+    sta z:@spritesLeft
 @loop:
     ldy a:FxSpriteGroup::sprites,x
     lda #$01
     sta a:FxSprite::active,y
-    lda z:$02
+    lda z:@priority
     sta a:FxSprite::priority,y
     inx
     inx
-    dec z:$01
+    dec z:@spritesLeft
     bne @loop
     plx
 @return:
@@ -580,6 +589,7 @@ Fx_FreeSpriteEntry:
 ; Frees a sprite (fxSingleSprites set) or a group with its 4 sprites. In: X = FxSprite or
 ; FxSpriteGroup.
 Fx_FreeSprite:
+@spritesLeft = $01                      ; the group's 4 sprites
     phd
     php
     rep #$20
@@ -601,7 +611,7 @@ Fx_FreeSprite:
     stz a:FxSpriteGroup::active,x
     txy
     lda #$04
-    sta z:$01
+    sta z:@spritesLeft
 @loop:
     phy
     ldx a:FxSpriteGroup::sprites,y
@@ -609,7 +619,7 @@ Fx_FreeSprite:
     ply
     iny
     iny
-    dec z:$01
+    dec z:@spritesLeft
     bne @loop
 @return:
     plb

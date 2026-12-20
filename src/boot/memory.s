@@ -14,6 +14,12 @@
 ; heapBlockOwner; updates heapPeakBlocks and, when the run starts at heapFirstFree, moves that
 ; past it. In: A low = number of blocks. Out: X = address, 0 when no run fits.
 Mem_AllocBlocks:
+@blocksToMark = $01                     ; n..1, also the heapBlockRun value
+@blocksToScan = $01                     ; 256 - heapFirstFree, down; 0 - it = index past the run
+@blockCount = $02                       ; A low at entry (high byte cleared)
+@runStart = $04                         ; block index
+@runNeeded = $06                        ; free blocks still missing from the run
+@ownerId = $07                          ; Task_GetCurrentId
     phd
     php
     rep #$30
@@ -34,38 +40,38 @@ Mem_AllocBlocks:
     pha
     plb
     pla
-    sta z:$02
-    stz z:$03
+    sta z:@blockCount
+    stz z:@blockCount+1
     jsr Task_GetCurrentId
-    sta z:$07
+    sta z:@ownerId
     ldx a:.loword(heapFirstFree)
-    stx z:$04
+    stx z:@runStart
     lda #$00
     sec
     sbc a:.loword(heapFirstFree)
-    sta z:$01
-    lda z:$02
-    sta z:$06
+    sta z:@blocksToScan
+    lda z:@blockCount
+    sta z:@runNeeded
 @scanLoop:
     lda a:.loword(heapBlockRun),x
     bne @usedBlock
-    dec z:$06
+    dec z:@runNeeded
     beq @runFound
     bra @nextBlock
 @usedBlock:
-    lda z:$02
-    sta z:$06
-    stx z:$04
+    lda z:@blockCount
+    sta z:@runNeeded
+    stx z:@runStart
 @nextBlock:
     inx
-    dec z:$01
+    dec z:@blocksToScan
     bne @scanLoop
     ldx #$0000
     bra @return
 @runFound:
     lda #$00
     sec
-    sbc z:$01
+    sbc z:@blocksToScan
     cmp a:.loword(heapPeakBlocks)
     beq @checkFirstFree
     bcc @checkFirstFree
@@ -73,11 +79,11 @@ Mem_AllocBlocks:
 @checkFirstFree:
     rep #$20
     .a16
-    lda z:$04
+    lda z:@runStart
     cmp a:.loword(heapFirstFree)
     bne @markRun
     clc
-    adc z:$02
+    adc z:@blockCount
     tay
     sep #$20
     .a8
@@ -85,34 +91,34 @@ Mem_AllocBlocks:
     lda a:.loword(heapBlockRun),y
     beq @storeFirstFree
     iny
-    dec z:$01
+    dec z:@blocksToScan
     bne @findNextFree
     ldy #$0000
 @storeFirstFree:
     sty a:.loword(heapFirstFree)
     rep #$20
     .a16
-    lda z:$04
+    lda z:@runStart
     dec a
 @markRun:
     inc a
     tax
-    sta z:$04
+    sta z:@runStart
     sep #$20
     .a8
-    lda z:$02
-    sta z:$01
+    lda z:@blockCount
+    sta z:@blocksToMark
 @markLoop:
-    lda z:$01
+    lda z:@blocksToMark
     sta a:.loword(heapBlockRun),x
-    lda z:$07
+    lda z:@ownerId
     sta a:.loword(heapBlockOwner),x
     inx
-    dec z:$01
+    dec z:@blocksToMark
     bne @markLoop
     rep #$20
     .a16
-    lda z:$04
+    lda z:@runStart
     asl a
     asl a
     asl a
@@ -141,6 +147,10 @@ Mem_AllocBlocks:
 ; the start of a run): clears its n heapBlockRun / heapBlockOwner entries, walks back over
 ; preceding entries whose count exceeds n, lowering them by n, and lowers heapFirstFree.
 Mem_FreeBlocks:
+@blockIndex = $01
+@address = $02                          ; X at entry
+@runLength = $04                        ; heapBlockRun of the first block (n)
+@blocksToClear = $06
     phd
     php
     rep #$30
@@ -151,14 +161,14 @@ Mem_FreeBlocks:
     sbc #$0006
     tcd
     tcs
-    stx z:$02
+    stx z:@address
     txa
     beq @return
     sec
     sbc #$0000
     and #$007F
     bne @return
-    lda z:$02
+    lda z:@address
     sec
     sbc #$0000
     lsr a
@@ -170,7 +180,7 @@ Mem_FreeBlocks:
     lsr a
     sep #$20
     .a8
-    sta z:$01
+    sta z:@blockIndex
     rep #$20
     .a16
     and #$00FF
@@ -178,30 +188,30 @@ Mem_FreeBlocks:
     sep #$20
     .a8
     lda a:.loword(heapBlockRun),x
-    sta z:$04
+    sta z:@runLength
     beq @notAllocated
     lda a:.loword(heapBlockRun),x
-    sta z:$06
+    sta z:@blocksToClear
     phx
 @clearLoop:
     stz a:.loword(heapBlockRun),x
     stz a:.loword(heapBlockOwner),x
     inx
-    dec z:$06
+    dec z:@blocksToClear
     bne @clearLoop
     plx
-    lda z:$04
+    lda z:@runLength
 @shortenLoop:
     dex
     lda a:.loword(heapBlockRun),x
     sec
-    sbc z:$04
+    sbc z:@runLength
     beq @updateFirstFree
     bcc @updateFirstFree
     sta a:.loword(heapBlockRun),x
     bra @shortenLoop
 @updateFirstFree:
-    lda z:$01
+    lda z:@blockIndex
     cmp a:.loword(heapFirstFree)
     bcs @notAllocated
     sta a:.loword(heapFirstFree)
@@ -252,6 +262,9 @@ Mem_Alloc:
 ; Mem_Alloc then fill. In: A (low byte) = fill value, X = size. Out: X = address
 ; (Mem_Alloc's result, not checked before the fill). DB = $7F inside.
 Mem_AllocFilled:
+@fillValue = $01                        ; A low at entry
+@block = $02                            ; Mem_Alloc
+@size = $04                             ; X at entry
     phd
     php
     rep #$30
@@ -272,14 +285,14 @@ Mem_AllocFilled:
     pha
     plb
     pla
-    sta z:$01
-    stx z:$04
+    sta z:@fillValue
+    stx z:@size
     jsr Mem_Alloc
-    stx z:$02
-    lda z:$01
-    ldy z:$04
+    stx z:@block
+    lda z:@fillValue
+    ldy z:@size
     jsr Util_Fill
-    ldx z:$02
+    ldx z:@block
     plb
     rep #$20
     .a16
@@ -313,6 +326,7 @@ Mem_Free:
 ; Frees every heap block whose heapBlockOwner is A (low byte) and lowers heapFirstFree to
 ; the lowest block freed. Out: X = 0 (not preserved).
 Mem_FreeOwnedBy:
+@blocksLeft = $01                       ; 256 down (0 = 256)
     phd
     php
     rep #$30
@@ -333,7 +347,7 @@ Mem_FreeOwnedBy:
     pla
     xba
     lda #$00
-    sta z:$01
+    sta z:@blocksLeft
     xba
     ldx #$0100
     txy
@@ -345,7 +359,7 @@ Mem_FreeOwnedBy:
     stz a:.loword(heapBlockOwner),x
     txy
 @nextBlock:
-    dec z:$01
+    dec z:@blocksLeft
     bne @scanLoop
     cpy #$0100
     beq @return
@@ -420,6 +434,7 @@ Msg_FreePool:
 ; Frees every message held by a task (MsgRecord::link = its id, set by Msg_Take).
 ; In: A low = task id.
 Msg_FreeHeldBy:
+@taskId = $01
     phd
     php
     rep #$30
@@ -441,12 +456,12 @@ Msg_FreeHeldBy:
     rep #$20
     .a16
     and #$00FF
-    sta z:$01
+    sta z:@taskId
     ldy #$0100
     ldx a:.loword(msgPool)
 @scanLoop:
     lda a:MsgRecord::link,x
-    cmp z:$01
+    cmp z:@taskId
     bne @nextRecord
     jsr Msg_Free
 @nextRecord:
@@ -468,6 +483,7 @@ Msg_FreeHeldBy:
 ; Takes a record from msgFreeHead (no check for an empty pool), with interrupts off: link 0,
 ; kind = the current task's id (the sender), first payload word 0. Out: X = message.
 Msg_Alloc:
+@message = $01
     phd
     php
     rep #$30
@@ -490,9 +506,9 @@ Msg_Alloc:
     lda a:MsgRecord::link,x
     sta a:.loword(msgFreeHead)
     stz a:MsgRecord::link,x
-    stx z:$01
+    stx z:@message
     jsr Task_GetCurrentId
-    ldx z:$01
+    ldx z:@message
     sta a:MsgRecord::kind,x
     stz a:MsgRecord::payload,x
     plp
@@ -613,6 +629,7 @@ Msg_FreeQueue:
 ; head and the task is woken (Task_MakeReady). Interrupts off meanwhile. In: A low = task id,
 ; X = message. Out: A = $FFFF when delivered, 0 when there is no such task (message not freed).
 Msg_Send:
+@message = $01                          ; X at entry
     phd
     php
     rep #$30
@@ -636,7 +653,7 @@ Msg_Send:
     php
     sei
     stz a:MsgRecord::link,x
-    stx z:$01
+    stx z:@message
     jsr Task_FindById
     txa
     beq @return
@@ -645,7 +662,7 @@ Msg_Send:
     cpy #$FFFF
     bne @findTail
 @firstInQueue:
-    lda z:$01
+    lda z:@message
     sta a:TaskBlock::messageQueue,x
     jsr Task_MakeReady
     lda #$FFFF
@@ -656,7 +673,7 @@ Msg_Send:
     txy
     bra @findTail
 @append:
-    lda z:$01
+    lda z:@message
     sta a:MsgRecord::link,y
     lda #$FFFF
 @return:
@@ -674,6 +691,7 @@ Msg_Send:
 ; As Msg_Send but puts the message at the front of the queue (Irq_Handler, to give a
 ; preempted task its message back). In: A low = task id, X = message. Out: A = $FFFF / 0.
 Msg_SendFront:
+@message = $01                          ; X at entry
     phd
     php
     rep #$30
@@ -697,7 +715,7 @@ Msg_SendFront:
     php
     sei
     stz a:MsgRecord::link,x
-    stx z:$01
+    stx z:@message
     jsr Task_FindById
     txa
     beq @return
@@ -706,13 +724,13 @@ Msg_SendFront:
     cpy #$FFFF
     bne @prepend
 @firstInQueue:
-    lda z:$01
+    lda z:@message
     sta a:TaskBlock::messageQueue,x
     jsr Task_MakeReady
     lda #$FFFF
     bra @return
 @prepend:
-    lda z:$01
+    lda z:@message
     sta a:TaskBlock::messageQueue,x
     tax
     tya

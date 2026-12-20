@@ -14,6 +14,9 @@
 ; block from VRAM into the source instead (dmap $81, bbad $39). In: A low byte = block count,
 ; X = source base, Y = list.
 Fx_QueueVramBlocks:
+@blocksLeft = $01
+@sourceBase = $03                       ; X at entry
+@entry = $05                            ; offset of the current 3-byte list entry in Fx_EffectData
     phd
     php
     rep #$30
@@ -36,19 +39,19 @@ Fx_QueueVramBlocks:
     pla
     rep #$20
     .a16
-    stx z:$03
+    stx z:@sourceBase
     and #$00FF
-    sta z:$01
+    sta z:@blocksLeft
     tya
     sec
     sbc #.loword(Fx_EffectData)
     tax
 @nextBlock:
-    stx z:$05
+    stx z:@entry
     lda #FX_DMA_VRAM
     jsr Fx_AllocDmaDescriptor
     txy
-    ldx z:$05
+    ldx z:@entry
     lda f:Fx_EffectData,x
     and #$00FF
     asl a
@@ -68,7 +71,7 @@ Fx_QueueVramBlocks:
     asl a
     asl a
     clc
-    adc z:$03
+    adc z:@sourceBase
     sta a:FxDma::source,y
     sep #$20
     .a8
@@ -107,11 +110,11 @@ Fx_QueueVramBlocks:
     sta a:FxDma::size,y
     tyx
     jsr Fx_SubmitDmaDescriptor
-    ldx z:$05
+    ldx z:@entry
     inx
     inx
     inx
-    dec z:$01
+    dec z:@blocksLeft
     beq @done
     jmp @nextBlock
 @done:
@@ -127,6 +130,7 @@ Fx_QueueVramBlocks:
 ; Frees the palettes of the words at X whose bit is set in the mask (Fx_FreePalette) and clears
 ; those words. In: A low byte = mask (bit 0 = first word), X = word array.
 Fx_FreePalettesByMask:
+@mask = $01                             ; A low byte at entry, shifted right per word
     phd
     php
     rep #$30
@@ -140,14 +144,14 @@ Fx_FreePalettesByMask:
     phb
     sep #$20
     .a8
-    sta z:$01
+    sta z:@mask
     phx
     dex
     dex
 @nextBit:
     inx
     inx
-    lsr z:$01
+    lsr z:@mask
     bcc @bitClear
     ldy a:$0000,x
     beq @nextBit
@@ -171,6 +175,13 @@ Fx_FreePalettesByMask:
 ; $C0 or more), then the ones the object's 4 paletteRows bytes name, and frees the rest.
 ; In: A = effect argument, X = FxPaletteLayer, Y = FxSpellEffect.
 Fx_PickSetupObjPalettes:
+@effectArg = $01                        ; A low byte at entry
+@paletteLayer = $02                     ; X at entry
+@spellEffect = $04                      ; Y at entry
+@candidates = $06                       ; 16 palette slots allocated for the choice
+@setupObject = $08                      ; record of the target, advanced by one per paletteRows byte
+@itemsLeft = $0A                        ; count of the current loop
+@paletteCursor = $0C                    ; next word of candidates, then of the layer's palettes
     phd
     php
     rep #$30
@@ -185,9 +196,9 @@ Fx_PickSetupObjPalettes:
     lda $0C,s
     sep #$20
     .a8
-    sta z:$01
-    stx z:$02
-    sty z:$04
+    sta z:@effectArg
+    stx z:@paletteLayer
+    sty z:@spellEffect
     lda a:FxSpellEffect::slots+FxEffectSlot::target,y
     rep #$20
     .a16
@@ -196,40 +207,40 @@ Fx_PickSetupObjPalettes:
     asl a
     clc
     adc #$E000
-    sta z:$08
+    sta z:@setupObject
     ldx #$0020
     lda #$0000
     jsr Fx_AllocFilled
-    stx z:$06
+    stx z:@candidates
     lda #$0008
-    sta z:$0A
+    sta z:@itemsLeft
 @allocLow:
-    stx z:$0C
+    stx z:@paletteCursor
     lda #$0000
     jsr Fx_AllocPalette
     txa
-    ldx z:$0C
+    ldx z:@paletteCursor
     sta a:$0000,x
     inx
     inx
-    dec z:$0A
+    dec z:@itemsLeft
     bne @allocLow
     lda #$0008
-    sta z:$0A
+    sta z:@itemsLeft
 @allocHigh:
-    stx z:$0C
+    stx z:@paletteCursor
     lda #$0008
     jsr Fx_AllocPalette
     txa
-    ldx z:$0C
+    ldx z:@paletteCursor
     sta a:$0000,x
     inx
     inx
-    dec z:$0A
+    dec z:@itemsLeft
     bne @allocHigh
-    ldx z:$06
-    ldy z:$02
-    lda z:$01
+    ldx z:@candidates
+    ldy z:@paletteLayer
+    lda z:@effectArg
     and #$00FF
     cmp #$00C0
     bcc @argBelowC0
@@ -244,19 +255,19 @@ Fx_PickSetupObjPalettes:
 @copyRows:
     iny
     iny
-    sty z:$0C
+    sty z:@paletteCursor
     lda #$0004
-    sta z:$0A
+    sta z:@itemsLeft
 @nextRow:
-    ldx z:$08
+    ldx z:@setupObject
     lda a:SetupObject::paletteRows,x
     inx
-    stx z:$08
+    stx z:@setupObject
     and #$00FF
     beq @skipRow
     asl a
     clc
-    adc z:$06
+    adc z:@candidates
     tax
     lda a:$0000,x
     beq @skipRow
@@ -265,11 +276,11 @@ Fx_PickSetupObjPalettes:
     iny
     stz a:$0000,x
 @skipRow:
-    dec z:$0A
+    dec z:@itemsLeft
     bne @nextRow
-    ldy z:$06
+    ldy z:@candidates
     lda #$0010
-    sta z:$0A
+    sta z:@itemsLeft
 @freeUnused:
     ldx a:$0000,y
     beq @nextSlot
@@ -279,7 +290,7 @@ Fx_PickSetupObjPalettes:
 @nextSlot:
     iny
     iny
-    dec z:$0A
+    dec z:@itemsLeft
     bne @freeUnused
     tsc
     clc
@@ -295,6 +306,12 @@ Fx_PickSetupObjPalettes:
 ; behind slot 0) and frees what is left of slots 4-7 (Fx_FreePalettesByMask).
 ; In: A = effect argument, X = FxPaletteLayer, Y = FxSpellEffect.
 Fx_PickActorPalettes:
+@effectArg = $01                        ; A low byte at entry
+@paletteLayer = $02                     ; X at entry
+@spellEffect = $04                      ; Y at entry
+@paletteCursor = $06                    ; next word of the layer's palettes
+@itemsLeft = $08                        ; count of the current loop
+@effectSlot = $0A                       ; FxEffectSlot of the current target
     phd
     php
     rep #$30
@@ -309,26 +326,26 @@ Fx_PickActorPalettes:
     lda $0A,s
     sep #$20
     .a8
-    stx z:$02
-    sty z:$04
-    sta z:$01
+    stx z:@paletteLayer
+    sty z:@spellEffect
+    sta z:@effectArg
     rep #$20
     .a16
     lda #$0008
-    sta z:$08
+    sta z:@itemsLeft
 @allocPalette:
-    stx z:$06
+    stx z:@paletteCursor
     lda #$0008
     jsr Fx_AllocPalette
     txa
-    ldx z:$06
+    ldx z:@paletteCursor
     sta a:$0000,x
     inx
     inx
-    dec z:$08
+    dec z:@itemsLeft
     bne @allocPalette
-    ldx z:$02
-    lda z:$01
+    ldx z:@paletteLayer
+    lda z:@effectArg
     and #$00FF
     cmp #$00C0
     bcc @freeSlots1To4
@@ -349,22 +366,22 @@ Fx_PickActorPalettes:
 @freeSlots1To4:
     lda #$001E
     jsr Fx_FreePalettesByMask
-    ldy z:$02
+    ldy z:@paletteLayer
     iny
     iny
-    ldx z:$04
+    ldx z:@spellEffect
     lda a:FxSpellEffect::targetCount,x
     and #$00FF
-    sta z:$08
+    sta z:@itemsLeft
 @nextTarget:
-    stx z:$0A
+    stx z:@effectSlot
     lda a:FxEffectSlot::target,x
     and #$0007
     dec a
     dec a
     asl a
     clc
-    adc z:$02
+    adc z:@paletteLayer
     tax
     lda a:$0008,x
     beq @skipTarget
@@ -373,13 +390,13 @@ Fx_PickActorPalettes:
     iny
     iny
 @skipTarget:
-    lda z:$0A
+    lda z:@effectSlot
     clc
     adc #$0008
     tax
-    dec z:$08
+    dec z:@itemsLeft
     bne @nextTarget
-    ldx z:$02
+    ldx z:@paletteLayer
     lda #$00F0
     jsr Fx_FreePalettesByMask
     tsc
@@ -395,6 +412,10 @@ Fx_PickActorPalettes:
 ; frame and saves them (Fx_SavePalette). In: A = colour select, X = FxPaletteLayer,
 ; Y = FxSpellEffect. Out: X = layer.
 Fx_CapturePalettes:
+@effectArg = $01                        ; A low byte at entry, passed on to the pickers
+@paletteLayer = $02                     ; X at entry
+@spellEffect = $04                      ; Y at entry
+@palettesLeft = $06
     phd
     php
     rep #$30
@@ -409,9 +430,9 @@ Fx_CapturePalettes:
     lda $06,s
     sep #$20
     .a8
-    stx z:$02
-    sty z:$04
-    sta z:$01
+    stx z:@paletteLayer
+    sty z:@spellEffect
+    sta z:@effectArg
     lda a:FxSpellEffect::slots+FxEffectSlot::target,y
     rep #$20
     .a16
@@ -426,18 +447,18 @@ Fx_CapturePalettes:
     bcc @notSetupObject
     cmp #$80
     bcs @notSetupObject
-    lda z:$01
-    ldx z:$02
+    lda z:@effectArg
+    ldx z:@paletteLayer
     jsr Fx_PickSetupObjPalettes
     bra @readPalettes
 @notSetupObject:
-    lda z:$01
-    ldx z:$02
+    lda z:@effectArg
+    ldx z:@paletteLayer
     jsr Fx_PickActorPalettes
 @readPalettes:
-    ldy z:$02
+    ldy z:@paletteLayer
     lda #$08
-    sta z:$06
+    sta z:@palettesLeft
 @loop1:
     ldx a:$0000,y
     beq @nextRead
@@ -447,12 +468,12 @@ Fx_CapturePalettes:
 @nextRead:
     iny
     iny
-    dec z:$06
+    dec z:@palettesLeft
     bne @loop1
     jsr Fx_WaitFrame
-    ldy z:$02
+    ldy z:@paletteLayer
     lda #$08
-    sta z:$06
+    sta z:@palettesLeft
 @loop2:
     ldx a:$0000,y
     beq @nextSave
@@ -462,9 +483,9 @@ Fx_CapturePalettes:
 @nextSave:
     iny
     iny
-    dec z:$06
+    dec z:@palettesLeft
     bne @loop2
-    ldx z:$02
+    ldx z:@paletteLayer
     rep #$20
     .a16
     tsc
@@ -510,6 +531,14 @@ Unused_Fx_RestoreRingMenuPalette:
 ; it; rotateTimer = 2 when word 12 is set. In: X = definition offset in Fx_EffectData,
 ; Y = FxSpellEffect. Out: X = layer.
 Fx_StartPaletteLayer:
+@colourSelect = $01
+@paletteLayer = $03
+@definition = $05                       ; X at entry: offset in Fx_EffectData
+@spellEffect = $07                      ; Y at entry
+@palettesLeft = $09
+@targetColours = $0B                    ; definition word 12: colours loaded into each target's palette
+@coldataValue = $0D
+@cgadsubValue = $0E
     phd
     php
     rep #$20
@@ -519,15 +548,15 @@ Fx_StartPaletteLayer:
     sbc #$000E
     tcd
     tcs
-    stx z:$05
-    sty z:$07
+    stx z:@definition
+    sty z:@spellEffect
     lda a:FxSpellEffect::flags,y
     and #$0004
     asl a
     asl a
     asl a
     asl a
-    sta z:$01
+    sta z:@colourSelect
     lda a:FxSpellEffect::caster,y
     and #$0600
     lsr a
@@ -544,15 +573,15 @@ Fx_StartPaletteLayer:
     lda f:RDMPYL
     inc a
     clc
-    adc z:$01
-    sta z:$01
+    adc z:@colourSelect
+    sta z:@colourSelect
     lda #$0000
     .i16
     ldx #$0028
     jsr Fx_AllocFilled
-    stx z:$03
-    ldx z:$05
-    ldy z:$03
+    stx z:@paletteLayer
+    ldx z:@definition
+    ldy z:@paletteLayer
     sep #$20
     .a8
     lda f:Fx_EffectData+11,x
@@ -560,11 +589,11 @@ Fx_StartPaletteLayer:
     beq @noColourMath
     and #$C0
     ora #$03
-    sta z:$0E
+    sta z:@cgadsubValue
     lda a:FxPaletteLayer::colourMath,y
     ora #$E0
-    sta z:$0D
-    ldx z:$07
+    sta z:@coldataValue
+    ldx z:@spellEffect
     lda a:FxSpellEffect::repeat,x
     bne @noColourMath
     lda #$30
@@ -574,47 +603,47 @@ Fx_StartPaletteLayer:
     jsr Fx_SubmitRegisterWrite
     lda #$31
     jsr Fx_NewRegisterWrite
-    lda z:$0E
+    lda z:@cgadsubValue
     sta a:FxRegWrite::value,x
     jsr Fx_SubmitRegisterWrite
     lda #$32
     jsr Fx_NewRegisterWrite
-    lda z:$0D
+    lda z:@coldataValue
     sta a:FxRegWrite::value,x
     jsr Fx_SubmitRegisterWrite
 @noColourMath:
     jsr Fx_WaitFrame
     rep #$20
     .a16
-    ldy z:$07
-    ldx z:$03
-    lda z:$01
+    ldy z:@spellEffect
+    ldx z:@paletteLayer
+    lda z:@colourSelect
     jsr Fx_CapturePalettes
-    ldx z:$05
+    ldx z:@definition
     lda f:Fx_EffectData+12,x
-    sta z:$0B
-    ldx z:$07
+    sta z:@targetColours
+    ldx z:@spellEffect
     lda a:FxSpellEffect::targetCount,x
     and #$00FF
-    sta z:$09
-    ldy z:$03
+    sta z:@palettesLeft
+    ldy z:@paletteLayer
 @loop:
     iny
     iny
     ldx a:$0000,y
     beq @setTimers
     phy
-    ldy z:$0B
+    ldy z:@targetColours
     beq @nextPalette
     lda #$C81E
     jsr Fx_LoadColours
 @nextPalette:
     ply
-    dec z:$09
+    dec z:@palettesLeft
     bne @loop
 @setTimers:
-    ldy z:$03
-    ldx z:$05
+    ldy z:@paletteLayer
+    ldx z:@definition
     lda f:Fx_EffectData+6,x
     and #$00FF
     sta a:FxPaletteLayer::stepKinds,y
@@ -628,7 +657,7 @@ Fx_StartPaletteLayer:
     sta a:FxPaletteLayer::colourInterval,y
     lda f:Fx_EffectData+8,x
     sta a:FxPaletteLayer::frameColours,y
-    lda z:$01
+    lda z:@colourSelect
     sta a:FxPaletteLayer::colourSelect,y
     and #$000F
     asl a
@@ -640,11 +669,11 @@ Fx_StartPaletteLayer:
     tay
     lda #$D104
     jsr Fx_LoadColours
-    ldy z:$03
+    ldy z:@paletteLayer
     ldx a:FxPaletteLayer::palettes,y
     jsr Fx_UploadPalette
-    ldx z:$03
-    ldy z:$0B
+    ldx z:@paletteLayer
+    ldy z:@targetColours
     beq @return
     lda #$0002
     sta a:FxPaletteLayer::rotateTimer,x
@@ -661,6 +690,10 @@ Fx_StartPaletteLayer:
 ; one); with colourMath and repeat 0 queues CGWSEL = 2, CGADSUB = cgadsubShadow, COLDATA = $E0;
 ; waits a frame, frees all 8 palettes and the record. In: X = FxPaletteLayer, Y = FxSpellEffect.
 Fx_EndPaletteLayer:
+@palettesLeft = $01
+@paletteCursor = $02
+@paletteLayer = $04                     ; X at entry
+@spellEffect = $06                      ; Y at entry
     phd
     php
     rep #$20
@@ -676,29 +709,29 @@ Fx_EndPaletteLayer:
     lda #$7E
     pha
     plb
-    stx z:$04
-    sty z:$06
+    stx z:@paletteLayer
+    sty z:@spellEffect
     txy
     lda #$04
-    sta z:$01
+    sta z:@palettesLeft
 @loop:
-    sty z:$02
+    sty z:@paletteCursor
     ldx a:$0000,y
     beq @restoreColourMath
     jsr Fx_RestorePalette
-    ldy z:$02
+    ldy z:@paletteCursor
     ldx a:$0000,y
     jsr Fx_UploadPalette
-    ldy z:$02
+    ldy z:@paletteCursor
     iny
     iny
-    dec z:$01
+    dec z:@palettesLeft
     bne @loop
 @restoreColourMath:
-    ldx z:$04
+    ldx z:@paletteLayer
     lda a:FxPaletteLayer::colourMath,x
     beq @freeLayer
-    ldx z:$06
+    ldx z:@spellEffect
     lda a:FxSpellEffect::repeat,x
     bne @freeLayer
     lda #$30
@@ -719,9 +752,9 @@ Fx_EndPaletteLayer:
 @freeLayer:
     jsr Fx_WaitFrame
     lda #$FF
-    ldx z:$04
+    ldx z:@paletteLayer
     jsr Fx_FreePalettesByMask
-    ldx z:$04
+    ldx z:@paletteLayer
     jsr Fx_Free
     plb
     rep #$20
@@ -737,6 +770,7 @@ Fx_EndPaletteLayer:
 ; Palette step: next of 5 colour frames (frameColours + 10 * frame) into palette 0 from colour
 ; colourSelect & $F (Fx_LoadColours), then uploads palette 0. In: Y = FxPaletteLayer.
 Fx_StepPaletteFrames5:
+@paletteLayer = $01                     ; Y at entry
     phd
     php
     rep #$20
@@ -744,7 +778,7 @@ Fx_StepPaletteFrames5:
     phx
     tsc
     tcd
-    sty z:$01
+    sty z:@paletteLayer
     tyx
     lda a:FxPaletteLayer::paletteFrame,x
     inc a
@@ -769,7 +803,7 @@ Fx_StepPaletteFrames5:
     tax
     lda #$D104
     jsr Fx_LoadColours
-    ldy z:$01
+    ldy z:@paletteLayer
     ldx a:FxPaletteLayer::palettes,y
     jsr Fx_UploadPalette
     sep #$20
@@ -782,6 +816,7 @@ Fx_StepPaletteFrames5:
 
 ; Palette step: as Fx_StepPaletteFrames5 with 3 frames. In: Y = FxPaletteLayer.
 Fx_StepPaletteFrames3:
+@paletteLayer = $01                     ; Y at entry
     phd
     php
     rep #$20
@@ -789,7 +824,7 @@ Fx_StepPaletteFrames3:
     phx
     tsc
     tcd
-    sty z:$01
+    sty z:@paletteLayer
     tyx
     lda a:FxPaletteLayer::paletteFrame,x
     inc a
@@ -814,7 +849,7 @@ Fx_StepPaletteFrames3:
     tax
     lda #$D104
     jsr Fx_LoadColours
-    ldy z:$01
+    ldy z:@paletteLayer
     ldx a:FxPaletteLayer::palettes,y
     jsr Fx_UploadPalette
     sep #$20
@@ -828,6 +863,7 @@ Fx_StepPaletteFrames3:
 ; Palette step: rotates the caster's 5 colours of palette 0 (colourSelect & $F to + 4) one place
 ; (Fx_RotateColoursForward) and uploads it. In: Y = FxPaletteLayer.
 Fx_StepRotatePalette:
+@paletteLayer = $01                     ; Y at entry
     phd
     php
     rep #$20
@@ -837,7 +873,7 @@ Fx_StepRotatePalette:
     tcd
     sep #$20
     .a8
-    sty z:$01
+    sty z:@paletteLayer
     lda a:FxPaletteLayer::colourSelect,y
     and #$0F
     clc
@@ -846,7 +882,7 @@ Fx_StepRotatePalette:
     lda a:FxPaletteLayer::colourSelect,y
     ldx a:FxPaletteLayer::palettes,y
     jsr Fx_RotateColoursForward
-    ldy z:$01
+    ldy z:@paletteLayer
     ldx a:FxPaletteLayer::palettes,y
     jsr Fx_UploadPalette
     pla
@@ -858,6 +894,7 @@ Fx_StepRotatePalette:
 ; Colour step: pulses the fixed colour's red (COLDATA red = 4 * |pulseStep - 5|, pulseStep 0-9).
 ; In: Y = FxPaletteLayer.
 Fx_StepPulseRed:
+@paletteLayer = $01                     ; Y at entry
     phd
     php
     rep #$20
@@ -867,10 +904,10 @@ Fx_StepPulseRed:
     tcd
     sep #$20
     .a8
-    sty z:$01
+    sty z:@paletteLayer
     lda #$32
     jsr Fx_NewRegisterWrite
-    ldy z:$01
+    ldy z:@paletteLayer
     lda a:FxPaletteLayer::pulseStep,y
     inc a
     cmp #$0A
@@ -1088,6 +1125,8 @@ Fx_ColourStepHandlers:
 ; Rotates colours 1-15 of every palette of the layer except the first (palettes 1-7, up to the
 ; first empty one) forward by one and uploads them; rotateTimer = 2. In: X = FxPaletteLayer.
 Fx_RotateLayerPalettes:
+@palettesLeft = $01
+@paletteCursor = $03
     phd
     php
     rep #$20
@@ -1101,20 +1140,20 @@ Fx_RotateLayerPalettes:
     sta a:FxPaletteLayer::rotateTimer,x
     txy
     lda #$0007
-    sta z:$01
+    sta z:@palettesLeft
 @nextPalette:
     iny
     iny
-    sty z:$03
+    sty z:@paletteCursor
     ldx a:$0000,y
     beq @return
     lda #$0F01
     jsr Fx_RotateColoursForward
-    ldy z:$03
+    ldy z:@paletteCursor
     ldx a:$0000,y
     jsr Fx_UploadPalette
-    ldy z:$03
-    dec z:$01
+    ldy z:@paletteCursor
+    dec z:@palettesLeft
     bne @nextPalette
 @return:
     sep #$20
@@ -1132,6 +1171,7 @@ Fx_RotateLayerPalettes:
 ; (Fx_ColourStepHandlers), and Fx_RotateLayerPalettes when rotateTimer runs out. In: X = layer.
 ; Out: A = 0 always.
 Fx_StepPaletteLayer:
+@paletteLayer = $01                     ; X at entry
     phd
     php
     rep #$20
@@ -1147,7 +1187,7 @@ Fx_StepPaletteLayer:
     plb
     rep #$20
     .a16
-    stx z:$01
+    stx z:@paletteLayer
     dec a:FxPaletteLayer::paletteTimer,x
     bne @colourStep
     lda a:FxPaletteLayer::paletteInterval,x
@@ -1158,7 +1198,7 @@ Fx_StepPaletteLayer:
     asl a
     tax
     jsr (.loword(Fx_PaletteStepHandlers),x)
-    ldx z:$01
+    ldx z:@paletteLayer
 @colourStep:
     dec a:FxPaletteLayer::colourTimer,x
     bne @rotateStep
@@ -1172,7 +1212,7 @@ Fx_StepPaletteLayer:
     lsr a
     tax
     jsr (.loword(Fx_ColourStepHandlers),x)
-    ldx z:$01
+    ldx z:@paletteLayer
 @rotateStep:
     dec a:FxPaletteLayer::rotateTimer,x
     bne @return

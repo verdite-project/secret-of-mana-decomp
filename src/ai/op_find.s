@@ -17,6 +17,7 @@
 ; Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose Ai_GetDirection main axis vertical with an offset under 16 pixels
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindPartyInColumn:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -27,7 +28,7 @@ Ai_FindPartyInColumn:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)
 @loop:
@@ -46,7 +47,7 @@ Ai_FindPartyInColumn:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -76,6 +77,7 @@ Ai_OpJnfindPartyInColumn:
 ; Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose Ai_GetDirection main axis horizontal with an offset under 16 pixels
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindPartyInRow:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -86,7 +88,7 @@ Ai_FindPartyInRow:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)
 @loop:
@@ -105,7 +107,7 @@ Ai_FindPartyInRow:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -138,6 +140,7 @@ Ai_OpJnfindPartyInRow:
 ; +$206, +$406 as records (byte 6 of slots 0-2 as the active byte) and a match would give slot 0-2.
 ; In: Y = actor. Frame: $01 = loop count.
 Ai_FindMonsterInColumn:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -148,7 +151,7 @@ Ai_FindMonsterInColumn:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)+6
 @loop:
@@ -167,7 +170,7 @@ Ai_FindMonsterInColumn:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -200,6 +203,7 @@ Ai_OpJnfindMonsterInColumn:
 ; +$206, +$406 as records (byte 6 of slots 0-2 as the active byte) and a match would give slot 0-2.
 ; In: Y = actor. Frame: $01 = loop count.
 Ai_FindMonsterInRow:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -210,7 +214,7 @@ Ai_FindMonsterInRow:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)+6
 @loop:
@@ -229,7 +233,7 @@ Ai_FindMonsterInRow:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -259,6 +263,7 @@ Ai_OpJnfindMonsterInRow:
 ; Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose Ai_GetDirection main axis vertical with an offset under 16 pixels
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindSpecialInColumn:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -269,7 +274,7 @@ Ai_FindSpecialInColumn:
     sep #$20
     .a8
     lda #$0C
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)
 @loop:
@@ -288,7 +293,7 @@ Ai_FindSpecialInColumn:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -318,6 +323,7 @@ Ai_OpJnfindSpecialInColumn:
 ; Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose Ai_GetDirection main axis horizontal with an offset under 16 pixels
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindSpecialInRow:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -328,7 +334,7 @@ Ai_FindSpecialInRow:
     sep #$20
     .a8
     lda #$0C
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)
 @loop:
@@ -347,7 +353,7 @@ Ai_FindSpecialInRow:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -377,6 +383,7 @@ Ai_OpJnfindSpecialInRow:
 ; Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose distance class AI_DIST_WITHIN_16
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindPartyDist1:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -387,7 +394,7 @@ Ai_FindPartyDist1:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)
 @loop:
@@ -405,7 +412,7 @@ Ai_FindPartyDist1:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -435,6 +442,7 @@ Ai_OpJnfindPartyDist1:
 ; Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose distance class AI_DIST_WITHIN_32
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindPartyDist2:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -445,7 +453,7 @@ Ai_FindPartyDist2:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)
 @loop:
@@ -463,7 +471,7 @@ Ai_FindPartyDist2:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -493,6 +501,7 @@ Ai_OpJnfindPartyDist2:
 ; Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose distance class AI_DIST_WITHIN_48
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindPartyDist4:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -503,7 +512,7 @@ Ai_FindPartyDist4:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)
 @loop:
@@ -521,7 +530,7 @@ Ai_FindPartyDist4:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -551,6 +560,7 @@ Ai_OpJnfindPartyDist4:
 ; Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose distance class AI_DIST_WITHIN_64
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindPartyDist8:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -561,7 +571,7 @@ Ai_FindPartyDist8:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)
 @loop:
@@ -579,7 +589,7 @@ Ai_FindPartyDist8:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -609,6 +619,7 @@ Ai_OpJnfindPartyDist8:
 ; Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose distance class AI_DIST_WITHIN_96 or AI_DIST_FAR
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindPartyDistGe10:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -619,7 +630,7 @@ Ai_FindPartyDistGe10:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)
 @loop:
@@ -637,7 +648,7 @@ Ai_FindPartyDistGe10:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -653,6 +664,7 @@ Ai_FindPartyDistGe10:
 ; Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose distance class AI_DIST_WITHIN_32 or nearer
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindPartyDistLe2:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -663,7 +675,7 @@ Ai_FindPartyDistLe2:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)
 @loop:
@@ -682,7 +694,7 @@ Ai_FindPartyDistLe2:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -712,6 +724,7 @@ Ai_OpJnfindPartyDistLe2:
 ; Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose distance class AI_DIST_WITHIN_48 or nearer
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindPartyDistLe4:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -722,7 +735,7 @@ Ai_FindPartyDistLe4:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)
 @loop:
@@ -741,7 +754,7 @@ Ai_FindPartyDistLe4:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -771,6 +784,7 @@ Ai_OpJnfindPartyDistLe4:
 ; Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose distance class AI_DIST_WITHIN_64 or nearer
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindPartyDistLe8:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -781,7 +795,7 @@ Ai_FindPartyDistLe8:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)
 @loop:
@@ -800,7 +814,7 @@ Ai_FindPartyDistLe8:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -830,6 +844,7 @@ Ai_OpJnfindPartyDistLe8:
 ; Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose distance class AI_DIST_FAR (any) or nearer
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindPartyDistLe30:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -840,7 +855,7 @@ Ai_FindPartyDistLe30:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)
 @loop:
@@ -859,7 +874,7 @@ Ai_FindPartyDistLe30:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit

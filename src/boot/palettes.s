@@ -138,6 +138,7 @@ Pal_Free:
 ; Queues a CGRAM DMA (type 2) of the 32 bytes of a palette buffer to its slot.
 ; In: X = buffer. Out: A low = palette number 0-15; X, Y clobbered.
 Pal_Upload:
+@buffer = $01                           ; X at entry
     phd
     php
     rep #$30
@@ -154,14 +155,14 @@ Pal_Upload:
     plb
     rep #$20
     .a16
-    stx z:$01
+    stx z:@buffer
     lda #$0002
     jsr Dma_AllocRequest
     lda #$0020
     sta a:DmaRequest::byteCount,x
-    lda z:$01
+    lda z:@buffer
     sta a:DmaRequest::source,x
-    lda z:$01
+    lda z:@buffer
     sec
     sbc a:.loword(palBuffers)
     lsr a
@@ -189,6 +190,7 @@ Pal_Upload:
 ; CGRAM (DMAP $80, CGDATAREAD), marks the buffer used. Out: A low = palette number.
 ; Unreferenced.
 Pal_ReadBack:
+@buffer = $01                           ; X at entry
     phd
     php
     rep #$30
@@ -205,14 +207,14 @@ Pal_ReadBack:
     plb
     rep #$20
     .a16
-    stx z:$01
+    stx z:@buffer
     lda #$0002
     jsr Dma_AllocRequest
     lda #$0020
     sta a:DmaRequest::byteCount,x
-    lda z:$01
+    lda z:@buffer
     sta a:DmaRequest::source,x
-    lda z:$01
+    lda z:@buffer
     sec
     sbc a:.loword(palBuffers)
     lsr a
@@ -227,7 +229,7 @@ Pal_ReadBack:
     lda #$3B
     sta a:DmaRequest::bbad,x
     jsr Dma_Submit
-    ldx z:$01
+    ldx z:@buffer
     stz a:$0000,x
     stz a:$0001,x
     pla
@@ -246,6 +248,10 @@ Pal_ReadBack:
 ; Copies colours into a palette buffer. In: X = buffer, A low = first colour << 4 |
 ; (count - 1), A high = source bank, Y = source address. A, X, Y clobbered.
 Pal_Load:
+@colourSpec = $01                       ; A low at entry: first colour << 4 | count - 1
+@coloursLeft = $01
+@source = $03                           ; Y, A high at entry
+@buffer = $06                           ; X at entry
     phd
     php
     rep #$30
@@ -266,12 +272,12 @@ Pal_Load:
     pha
     plb
     pla
-    sta z:$01
+    sta z:@colourSpec
     xba
-    sta z:$05
+    sta z:@source+2
     xba
-    sty z:$03
-    stx z:$06
+    sty z:@source
+    stx z:@buffer
     rep #$20
     .a16
     and #$00F0
@@ -279,21 +285,21 @@ Pal_Load:
     lsr a
     lsr a
     clc
-    adc z:$06
+    adc z:@buffer
     tax
-    lda z:$01
+    lda z:@colourSpec
     and #$000F
     inc a
-    sta z:$01
+    sta z:@coloursLeft
     ldy #$0000
 @copyLoop:
-    lda [$03],y
+    lda [@source],y
     sta a:$0000,x
     iny
     iny
     inx
     inx
-    dec z:$01
+    dec z:@coloursLeft
     bne @copyLoop
     plb
     tsc
@@ -312,6 +318,7 @@ Pal_FixedColours:
 ; Queues a CGRAM DMA of Pal_FixedColours to the slot of the palette buffer at X (the
 ; buffer itself is not changed). Out: A low = palette number. Unreferenced.
 Pal_UploadFixed:
+@buffer = $01                           ; X at entry
     phd
     php
     rep #$30
@@ -328,14 +335,14 @@ Pal_UploadFixed:
     plb
     rep #$20
     .a16
-    stx z:$01
+    stx z:@buffer
     lda #$0002
     jsr Dma_AllocRequest
     lda #$0020
     sta a:DmaRequest::byteCount,x
     lda #.loword(Pal_FixedColours)
     sta a:DmaRequest::source,x
-    lda z:$01
+    lda z:@buffer
     sec
     sbc a:.loword(palBuffers)
     lsr a
@@ -362,6 +369,11 @@ Pal_UploadFixed:
 ; In: X = palette buffer, A = first | last << 8. Rotates the colours first..last down
 ; by one place (the first moves to the last). Unreferenced.
 Pal_RotateDown:
+@buffer = $01                           ; X at entry; not read back
+@firstColour = $03                      ; A low at entry, doubled into a byte offset
+@savedColour = $03                      ; the first colour, stored at the end
+@colourRange = $05                      ; A at entry: first | last << 8
+@shiftsLeft = $05                       ; last - first
     phd
     php
     rep #$30
@@ -384,33 +396,33 @@ Pal_RotateDown:
     pla
     rep #$20
     .a16
-    stx z:$01
-    sta z:$05
+    stx z:@buffer
+    sta z:@colourRange
     and #$00FF
-    sta z:$03
-    lda z:$05
+    sta z:@firstColour
+    lda z:@colourRange
     xba
     and #$00FF
     sec
-    sbc z:$03
+    sbc z:@firstColour
     beq @return
     bcc @return
-    sta z:$05
-    asl z:$03
+    sta z:@shiftsLeft
+    asl z:@firstColour
     clc
     txa
-    adc z:$03
+    adc z:@firstColour
     tax
     lda a:$0000,x
-    sta z:$03
+    sta z:@savedColour
 @shiftLoop:
     lda a:$0002,x
     sta a:$0000,x
     inx
     inx
-    dec z:$05
+    dec z:@shiftsLeft
     bne @shiftLoop
-    lda z:$03
+    lda z:@savedColour
     sta a:$0000,x
 @return:
     plb
@@ -424,6 +436,12 @@ Pal_RotateDown:
 
 ; As Pal_RotateDown in the other direction. Unreferenced.
 Pal_RotateUp:
+@buffer = $01                           ; X at entry; not read back
+@firstColour = $03                      ; A low at entry
+@shiftsLeft = $03                       ; last - first
+@colourRange = $05                      ; A at entry: first | last << 8
+@lastColour = $05                       ; doubled into a byte offset
+@savedColour = $05                      ; the last colour, stored at the start
     phd
     php
     rep #$30
@@ -446,34 +464,34 @@ Pal_RotateUp:
     pla
     rep #$20
     .a16
-    stx z:$01
-    sta z:$05
+    stx z:@buffer
+    sta z:@colourRange
     and #$00FF
-    sta z:$03
-    lda z:$05
+    sta z:@firstColour
+    lda z:@colourRange
     xba
     and #$00FF
-    sta z:$05
+    sta z:@lastColour
     sec
-    sbc z:$03
+    sbc z:@firstColour
     beq @return
     bcc @return
-    sta z:$03
-    asl z:$05
+    sta z:@shiftsLeft
+    asl z:@lastColour
     clc
     txa
-    adc z:$05
+    adc z:@lastColour
     tax
     lda a:$0000,x
-    sta z:$05
+    sta z:@savedColour
 @shiftLoop:
     dex
     dex
     lda a:$0000,x
     sta a:$0002,x
-    dec z:$03
+    dec z:@shiftsLeft
     bne @shiftLoop
-    lda z:$05
+    lda z:@savedColour
     sta a:$0000,x
 @return:
     plb
@@ -576,6 +594,11 @@ Unused_PalTrailingByte:
 ; bottom (each block TL, BL, BR, TR = n..n+3); the rows below come from
 ; Pic_CopyTilemapRows; uploads it.
 Pic_InitOutput:
+@blocksLeft = $01                       ; of the 16 in the block row
+@blockRowsLeft = $03
+@tileVram = $05                         ; Tile_AllocArea; not read back
+@tileNumber = $07                       ; next block's first tile
+@blockRowStart = $09                    ; tilemap address of the block row
     phd
     php
     rep #$30
@@ -597,7 +620,7 @@ Pic_InitOutput:
     lda #$0043
     ldx #$0180
     jsr Tile_AllocArea
-    stx z:$05
+    stx z:@tileVram
     lda #$0010
     jsr Tmap_Alloc
     stx a:.loword(picTilemap)
@@ -606,18 +629,18 @@ Pic_InitOutput:
     adc #$0600
     tax
     lda #$000C
-    sta z:$03
+    sta z:@blockRowsLeft
     lda #$0000
-    sta z:$07
+    sta z:@tileNumber
 @blockRowLoop:
     lda #$0010
-    sta z:$01
+    sta z:@blocksLeft
     sec
     txa
     sbc #$0080
     tax
-    stx z:$09
-    lda z:$07
+    stx z:@blockRowStart
+    lda z:@tileNumber
 @blockLoop:
     sta a:$0000,x
     inc a
@@ -631,11 +654,11 @@ Pic_InitOutput:
     inx
     inx
     inx
-    dec z:$01
+    dec z:@blocksLeft
     bne @blockLoop
-    sta z:$07
-    ldx z:$09
-    dec z:$03
+    sta z:@tileNumber
+    ldx z:@blockRowStart
+    dec z:@blockRowsLeft
     bne @blockRowLoop
     lda a:.loword(picTilemap)
     clc
@@ -656,6 +679,7 @@ Pic_InitOutput:
 ; In: X = tiles (nonzero). Frees the picture's BG1 tile area, re-allocates it with
 ; $300 tiles and claims the first X of them, so Tile_AllocTile continues after them.
 Pic_StartRowTiles:
+@tilesLeft = $01                        ; X at entry
     phd
     php
     rep #$30
@@ -672,7 +696,7 @@ Pic_StartRowTiles:
     plb
     rep #$20
     .a16
-    stx z:$01
+    stx z:@tilesLeft
     lda #$0043
     jsr Tile_FreeArea
     lda #$0043
@@ -681,7 +705,7 @@ Pic_StartRowTiles:
 @claimLoop:
     lda #$0043
     jsr Tile_AllocTile
-    dec z:$01
+    dec z:@tilesLeft
     bne @claimLoop
     plb
     sep #$20
@@ -718,6 +742,7 @@ Pic_FreeOutput:
 ; claims the next picture tile and queues its upload with request type 9 (the heap
 ; block is freed after the transfer).
 Pic_UploadBlockTiles:
+@tileCopy = $01                         ; Mem_Alloc block the tile is copied to
     phd
     php
     rep #$30
@@ -742,7 +767,7 @@ Pic_UploadBlockTiles:
     phx
     tyx
     jsr Mem_Alloc
-    stx z:$01
+    stx z:@tileCopy
     lda #$7F
     pha
     phx
@@ -760,7 +785,7 @@ Pic_UploadBlockTiles:
     lda #$FF
     xba
     lda #$7F
-    ldy z:$01
+    ldy z:@tileCopy
     jsr Tile_UploadTile
     plb
     pla

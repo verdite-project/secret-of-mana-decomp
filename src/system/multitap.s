@@ -14,6 +14,10 @@
 ; Called with JSL from Joy_ReadHardware. Out: A = $FFFF with a multitap, else 0.
 ; Sets DB = 0 for the reads; 8-bit A, 16-bit index on entry.
 Joy_ReadMultitap:
+@multitapFlags = $01                    ; bit 7 = multitap on port 1, bit 6 = on port 2 (Joy_DetectMultitap); Joy_ReadMultitapPort2 clears it after use
+@pad3Buttons = $06                      ; JOY4, multitap data line 2
+@pad2Buttons = $08                      ; JOY2, multitap data line 1
+@pad1Buttons = $0A                      ; JOY1
     phd
     php
     rep #$30
@@ -31,17 +35,17 @@ Joy_ReadMultitap:
     pha
     plb
     jsr Joy_DetectMultitap
-    lda z:$01
+    lda z:@multitapFlags
     bit #$40
     rep #$20
     .a16
     beq @noMultitap
     jsr Joy_ReadMultitapPort2
-    lda z:$0A
+    lda z:@pad1Buttons
     sta a:joypadHeld
-    lda z:$08
+    lda z:@pad2Buttons
     sta a:joypadHeld+2
-    lda z:$06
+    lda z:@pad3Buttons
     sta a:joypadHeld+4
     lda #$FFFF
     bra @done
@@ -73,11 +77,16 @@ Multitap_Signature0:
 ; second is not is a multitap. Uses the caller's frame (D unchanged; z:$11-$14 scratch).
 ; Out: caller's z:$01 bit 7 = multitap on port 1, bit 6 = on port 2.
 Joy_DetectMultitap:
+@multitapFlags = $01                    ; bit 7 = multitap on port 1, bit 6 = on port 2 (Joy_DetectMultitap); Joy_ReadMultitapPort2 clears it after use
+@port1ReleasedBits = $11                ; the next 8 bits with the latch released
+@port1LatchedBits = $12                 ; 8 bits of data line 2 of port 1 with the latch high
+@port2ReleasedBits = $13                ; as port1ReleasedBits, port 2
+@port2LatchedBits = $14                 ; as port1LatchedBits, port 2
     php
     sep #$30
     .a8
     .i8
-    stz z:$01
+    stz z:@multitapFlags
 @waitAutoRead:
     lda a:HVBJOY
     and #$01
@@ -90,11 +99,11 @@ Joy_DetectMultitap:
     lda a:JOYSER0
     lsr a
     lsr a
-    rol z:$12
+    rol z:@port1LatchedBits
     lda a:JOYSER1
     lsr a
     lsr a
-    rol z:$14
+    rol z:@port2LatchedBits
     dex
     bne @readLatched
     stz a:JOYSER0                       ; latch low
@@ -103,31 +112,31 @@ Joy_DetectMultitap:
     lda a:JOYSER0
     lsr a
     lsr a
-    rol z:$11
+    rol z:@port1ReleasedBits
     lda a:JOYSER1
     lsr a
     lsr a
-    rol z:$13
+    rol z:@port2ReleasedBits
     dex
     bne @readReleased
-    lda z:$12
+    lda z:@port1LatchedBits
     cmp #$FF
     bne @checkPort2
-    lda z:$11
+    lda z:@port1ReleasedBits
     cmp #$FF
     beq @checkPort2
     lda #$80
-    sta z:$01
+    sta z:@multitapFlags
 @checkPort2:
-    lda z:$14
+    lda z:@port2LatchedBits
     cmp #$FF
     bne @done
-    lda z:$13
+    lda z:@port2ReleasedBits
     cmp #$FF
     beq @done
     lda #$40
-    ora z:$01
-    sta z:$01
+    ora z:@multitapFlags
+    sta z:@multitapFlags
 @done:
     plp
     rts
@@ -141,41 +150,52 @@ Multitap_Signature1:
 ; Out: caller's z:$0A pad 1, z:$08 pad 2, z:$06 pad 3, z:$04 pad 4, z:$02 pad 5;
 ; z:$0C-$10 the signature nibbles plus one more bit per pad.
 Joy_ReadMultitapPort2:
+@multitapFlags = $01                    ; bit 7 = multitap on port 1, bit 6 = on port 2 (Joy_DetectMultitap); Joy_ReadMultitapPort2 clears it after use
+@pad5Buttons = $02                      ; clocked serially with WRIO bit 7 low; not copied out
+@pad4Buttons = $04                      ; clocked serially with WRIO bit 7 low; not copied out
+@pad3Buttons = $06                      ; JOY4, multitap data line 2
+@pad2Buttons = $08                      ; JOY2, multitap data line 1
+@pad1Buttons = $0A                      ; JOY1
+@pad5Signature = $0C                    ; as pad1Signature
+@pad4Signature = $0D                    ; as pad1Signature
+@pad3Signature = $0E                    ; as pad1Signature
+@pad2Signature = $0F                    ; as pad1Signature
+@pad1Signature = $10                    ; low nibble of the pad word plus one more serial bit; not read
     php
     sep #$30
     .a8
     .i8
-    stz z:$01
+    stz z:@multitapFlags
 @waitAutoRead:
     lda a:HVBJOY
     and #$01
     bne @waitAutoRead
     lda a:JOY1H
-    sta z:$0B
+    sta z:@pad1Buttons+1
     lda a:JOY1L
-    sta z:$0A
+    sta z:@pad1Buttons
     and #$0F
-    sta z:$10
+    sta z:@pad1Signature
     lda a:JOYSER0
     lsr a
-    rol z:$10
+    rol z:@pad1Signature
     lda a:JOY2H
-    sta z:$09
+    sta z:@pad2Buttons+1
     lda a:JOY2L
-    sta z:$08
+    sta z:@pad2Buttons
     and #$0F
-    sta z:$0F
+    sta z:@pad2Signature
     lda a:JOY4H
-    sta z:$07
+    sta z:@pad3Buttons+1
     lda a:JOY4L
-    sta z:$06
+    sta z:@pad3Buttons
     and #$0F
-    sta z:$0E
+    sta z:@pad3Signature
     lda a:JOYSER1
     lsr a
-    rol z:$0F
+    rol z:@pad2Signature
     lsr a
-    rol z:$0E
+    rol z:@pad3Signature
     stz a:WRIO                          ; select the second pair of multitap pads
     ldy #$10
 @readPads45:
@@ -183,24 +203,24 @@ Joy_ReadMultitapPort2:
     rep #$20
     .a16
     lsr a
-    rol z:$04
+    rol z:@pad4Buttons
     lsr a
-    rol z:$02
+    rol z:@pad5Buttons
     sep #$20
     .a8
     dey
     bne @readPads45
-    lda z:$04
+    lda z:@pad4Buttons
     and #$0F
-    sta z:$0D
-    lda z:$02
+    sta z:@pad4Signature
+    lda z:@pad5Buttons
     and #$0F
-    sta z:$0C
+    sta z:@pad5Signature
     lda a:JOYSER1
     lsr a
-    rol z:$0D
+    rol z:@pad4Signature
     lsr a
-    rol z:$0C
+    rol z:@pad5Signature
     lda #$80
     sta a:WRIO                          ; select the first pair again
     plp

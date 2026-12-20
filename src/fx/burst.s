@@ -34,6 +34,12 @@ Fx_StartTargetBurstsFar:
 ; handlers. For other kinds with repeat 0 every burst is on the caster and repeat is set to 1.
 ; In: Y = FxSpellEffect.
 Fx_StartTargetBursts:
+@targetsLeft = $01
+@spellEffect = $02                      ; Y at entry
+@effectSlot = $04                       ; FxEffectSlot of the current target
+@paletteLayer = $07                     ; from Fx_LoadEffectFar
+@burstTarget = $09                      ; $FF: each slot's own target; else the caster's target
+@newRepeat = $0A                        ; written to FxSpellEffect::repeat
     phd
     php
     rep #$20
@@ -49,10 +55,10 @@ Fx_StartTargetBursts:
     lda #$7E
     pha
     plb
-    sty z:$02
-    stz z:$0A
+    sty z:@spellEffect
+    stz z:@newRepeat
     lda #$FF
-    sta z:$09
+    sta z:@burstTarget
     .i16
     ldx #.loword(Fx_BurstEffects)
     lda a:FxSpellEffect::kind,y
@@ -67,22 +73,22 @@ Fx_StartTargetBursts:
     bra @loadDefinition
 @perCaster:
     lda #$01
-    sta z:$0A
+    sta z:@newRepeat
     lda a:FxSpellEffect::caster+1,y
     and #$1E
     lsr a
-    sta z:$09
+    sta z:@burstTarget
     ldx #.loword(Fx_BurstEffects+32)
 @loadDefinition:
     jsl Fx_LoadEffectFar
-    stx z:$07
-    ldy z:$02
-    lda z:$0A
+    stx z:@paletteLayer
+    ldy z:@spellEffect
+    lda z:@newRepeat
     sta a:FxSpellEffect::repeat,y
     rep #$20
     .a16
     txa
-    ldx z:$02
+    ldx z:@spellEffect
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
     lda #$0000
     sta a:FxSpellEffect::frameLimit,x
@@ -93,20 +99,20 @@ Fx_StartTargetBursts:
     sep #$20
     .a8
     lda a:FxSpellEffect::targetCount,x
-    sta z:$01
+    sta z:@targetsLeft
 @nextTarget:
-    stx z:$04
-    lda z:$09
+    stx z:@effectSlot
+    lda z:@burstTarget
     cmp #$FF
     bne @haveTarget
     lda a:FxEffectSlot::target,x
 @haveTarget:
-    ldx z:$07
+    ldx z:@paletteLayer
     jsr Fx_AllocTargetBurst
     rep #$20
     .a16
     txa
-    ldx z:$04
+    ldx z:@effectSlot
     sta a:FxEffectSlot::arg,x
     lda #.loword(Fx_StepTargetBurstHandler)
     sta a:FxEffectSlot::stepHandler,x
@@ -118,7 +124,7 @@ Fx_StartTargetBursts:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@targetsLeft
     bne @nextTarget
     plb
     rep #$20
@@ -136,6 +142,9 @@ Fx_StartTargetBursts:
 ; lists of 10 sprites (+0 and +$1A) in palette colourSelect bits 4-6 of the layer.
 ; In: A = target, X = palette layer. Out: X = burst.
 Fx_AllocTargetBurst:
+@target = $01                           ; A at entry
+@burst = $02
+@spritePalette = $04                    ; colourSelect bits 4-6 of the layer
     phd
     php
     rep #$30
@@ -150,18 +159,18 @@ Fx_AllocTargetBurst:
     lda $03,s
     sep #$20
     .a8
-    sta z:$01
+    sta z:@target
     lda a:FxPaletteLayer::colourSelect,x
     lsr a
     lsr a
     lsr a
     lsr a
     and #$07
-    sta z:$04
+    sta z:@spritePalette
     ldx #$003A
     lda #$00
     jsl Fx_AllocFilledFar
-    stx z:$02
+    stx z:@burst
     clc
     rep #$20
     .a16
@@ -170,31 +179,31 @@ Fx_AllocTargetBurst:
     tax
     sep #$20
     .a8
-    lda z:$01
+    lda z:@target
     jsl Fx_GetActorPositionFar
-    ldx z:$02
+    ldx z:@burst
     lda #$14
     sta a:FxTargetBurst::burstsLeft,x
     lda #$0A
     sta a:FxTargetBurst::frame,x
     sta a:FxTargetBurst::frame2,x
-    lda z:$04
+    lda z:@spritePalette
     xba
     lda #$0A
     jsl Fx_AllocSpriteListFar
     rep #$20
     .a16
-    lda z:$02
+    lda z:@burst
     clc
     adc #$001A
     tax
     sep #$20
     .a8
-    lda z:$04
+    lda z:@spritePalette
     xba
     lda #$0A
     jsl Fx_AllocSpriteListFar
-    ldx z:$02
+    ldx z:@burst
     pla
     pla
     pla
@@ -210,6 +219,7 @@ Fx_FreeTargetBurstFar:
 
 ; Frees target burst X: its two sprite lists and the record.
 Fx_FreeTargetBurst:
+@burst = $01                            ; X at entry (pushed X)
     phd
     php
     rep #$20
@@ -217,16 +227,16 @@ Fx_FreeTargetBurst:
     phx
     tsc
     tcd
-    stx z:$01
+    stx z:@burst
     lda #$000A
     jsl Fx_FreeSpriteListFar
-    lda z:$01
+    lda z:@burst
     clc
     adc #$001A
     tax
     lda #$000A
     jsl Fx_FreeSpriteListFar
-    ldx z:$01
+    ldx z:@burst
     jsl Fx_FreeFar
     sep #$20
     .a8
@@ -239,6 +249,9 @@ Fx_FreeTargetBurst:
 ; Draws one half of a burst (10 sprites from X) at its position with the frame's pieces
 ; (Fx_BurstFrames + frame * 20). In: X = FxBurstHalf.
 Fx_DrawBurstFrame:
+@frameIndex = $01
+@sprite = $02                           ; current sprite slot of the list
+@spritesLeft = $04
     phd
     php
     rep #$20
@@ -251,11 +264,11 @@ Fx_DrawBurstFrame:
     sep #$20
     .a8
     lda a:FxBurstHalf::frame,x
-    sta z:$01
+    sta z:@frameIndex
     asl a
     asl a
     clc
-    adc z:$01
+    adc z:@frameIndex
     asl a
     asl a
     rep #$20
@@ -274,14 +287,14 @@ Fx_DrawBurstFrame:
     sep #$20
     .a8
     lda #$0A
-    sta z:$04
+    sta z:@spritesLeft
 @loop:
-    sty z:$02
+    sty z:@sprite
     jsl Fx_SetSpriteFromFrameFar
-    ldy z:$02
+    ldy z:@sprite
     iny
     iny
-    dec z:$04
+    dec z:@spritesLeft
     bne @loop
     ply
     ply
@@ -296,6 +309,8 @@ Fx_DrawBurstFrame:
 ; Restarts a burst half at a random place within +-32 pixels of the target position and with a
 ; random start delay of 0-3 frames (frame = -n). In: X = FxBurstHalf, Y = FxPosition.
 Fx_RandomizeBurst:
+@burstHalf = $01
+@position = $03
     phd
     php
     rep #$20
@@ -305,25 +320,25 @@ Fx_RandomizeBurst:
     sbc #$0004
     tcd
     tcs
-    stx z:$01
-    sty z:$03
+    stx z:@burstHalf
+    sty z:@position
     lda #$0040
     jsl Fx_RandomBelowFar
     sec
     sbc #$0020
-    ldy z:$03
+    ldy z:@position
     clc
     adc a:FxPosition::posX,y
-    ldx z:$01
+    ldx z:@burstHalf
     sta a:FxBurstHalf::posX,x
     lda #$0040
     jsl Fx_RandomBelowFar
     sec
     sbc #$0020
-    ldy z:$03
+    ldy z:@position
     clc
     adc a:FxPosition::posY,y
-    ldx z:$01
+    ldx z:@burstHalf
     sta a:FxBurstHalf::posY,x
     sep #$20
     .a8
@@ -331,7 +346,7 @@ Fx_RandomizeBurst:
     jsl Fx_RandomBelowFar
     eor #$FF
     inc a
-    ldx z:$01
+    ldx z:@burstHalf
     sta a:FxBurstHalf::frame,x
     pla
     pla
@@ -350,6 +365,8 @@ Fx_StepTargetBurstFar:
 ; (Fx_RandomizeBurst) and costs one of burstsLeft; the last ones park at frame $80. In: X = burst.
 ; Out: A = $FF while burstsLeft is not 0, else 0.
 Fx_StepTargetBurst:
+@burst = $01
+@burstHalf = $03
     phd
     php
     rep #$20
@@ -363,7 +380,7 @@ Fx_StepTargetBurst:
     .a8
     lda a:FxTargetBurst::burstsLeft,x
     beq @return
-    stx z:$01
+    stx z:@burst
     lda a:FxTargetBurst::phase,x
     eor #$FF
     sta a:FxTargetBurst::phase,x
@@ -377,13 +394,13 @@ Fx_StepTargetBurst:
     sep #$20
     .a8
 @secondHalf:
-    stx z:$03
+    stx z:@burstHalf
 @loop:
     lda a:FxBurstHalf::frame,x
     bmi @nextFrame
     cmp #$0A
     bcc @drawFrame
-    ldy z:$01
+    ldy z:@burst
     lda a:FxTargetBurst::burstsLeft,y
     dec a
     sta a:FxTargetBurst::burstsLeft,y
@@ -398,7 +415,7 @@ Fx_StepTargetBurst:
     sep #$20
     .a8
     jsr Fx_RandomizeBurst
-    ldx z:$03
+    ldx z:@burstHalf
     bra @loop
 @lastBurst:
     lda #$80
@@ -406,10 +423,10 @@ Fx_StepTargetBurst:
     bra @nextFrame
 @drawFrame:
     jsr Fx_DrawBurstFrame
-    ldx z:$03
+    ldx z:@burstHalf
 @nextFrame:
     inc a:FxBurstHalf::frame,x
-    ldx z:$01
+    ldx z:@burst
     lda a:FxTargetBurst::burstsLeft,x
     beq @return
     lda #$FF
@@ -461,6 +478,8 @@ Fx_LoadEffectFar:
 ; Far wrapper of Fx_SetSpriteFromFrame: pushes the two words the far caller left on the stack (read
 ; through D = S + 1 at $08 / $0A) as its stack arguments, calls it, drops them, restores P and D. RTL.
 Fx_SetSpriteFromFrameFar:
+@argPosX = $08                          ; stack argument: posX the far caller pushed last
+@argPosY = $0A                          ; stack argument: posY the far caller pushed first
     phd
     php
     rep #$30
@@ -472,9 +491,9 @@ Fx_SetSpriteFromFrameFar:
     tcd
     pla
     phb
-    lda z:$0A
+    lda z:@argPosY
     pha
-    lda z:$08
+    lda z:@argPosX
     pha
     jsr Fx_SetSpriteFromFrame
     pla

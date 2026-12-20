@@ -19,6 +19,10 @@ Fx_StartDarkForceFar:
 ; with Fx_StepDarkForceThunk / Fx_FreeDarkForceThunk. Second round (repeat set): starts the
 ; target bursts (Fx_StartTargetBurstsFar) and clears repeat. In: Y = FxSpellEffect.
 Fx_StartDarkForce:
+@targetsLeft = $01                      ; also the record's order
+@spellEffect = $02                      ; Y at entry
+@effectSlot = $04
+@paletteLayer = $06                     ; from Fx_LoadEffectFar
     phd
     php
     rep #$20
@@ -44,13 +48,13 @@ Fx_StartDarkForce:
     stz a:FxSpellEffect::repeat,x
     bra @done
 @firstRound:
-    sty z:$02
+    sty z:@spellEffect
     .i16
     ldx #.loword(Fx_DarkForceEffect)
     jsl Fx_LoadEffectFar
-    stx z:$06
+    stx z:@paletteLayer
     txa
-    ldx z:$02
+    ldx z:@spellEffect
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
     lda #$0001
     sta a:FxSpellEffect::repeat,x
@@ -63,18 +67,18 @@ Fx_StartDarkForce:
     sep #$20
     .a8
     lda a:FxSpellEffect::targetCount,x
-    sta z:$01
+    sta z:@targetsLeft
 @nextTarget:
-    stx z:$04
+    stx z:@effectSlot
     lda a:FxEffectSlot::target,x
-    ldx z:$06
+    ldx z:@paletteLayer
     jsr Fx_AllocDarkForce
-    lda z:$01
+    lda z:@targetsLeft
     sta a:FxDarkForce::order,x
     rep #$20
     .a16
     txa
-    ldx z:$04
+    ldx z:@effectSlot
     sta a:FxEffectSlot::arg,x
     lda #.loword(Fx_StepDarkForceThunk)
     sta a:FxEffectSlot::stepHandler,x
@@ -86,7 +90,7 @@ Fx_StartDarkForce:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@targetsLeft
     bne @nextTarget
 @done:
     plb
@@ -106,6 +110,12 @@ Fx_StartDarkForce:
 ; run out the particle is marked finished (age $8000) instead.
 ; In: X = FxDarkForce, Y = FxDarkForceParticle.
 Fx_RespawnDarkForceParticle:
+@particle = $01                         ; Y at entry
+@targetX = $03
+@targetY = $05
+@angle = $07                            ; random multiple of 16
+@darkForce = $08                        ; X at entry
+@deltaSign = $0A                        ; $FFFF when target - position is negative; its low byte is the velocity's top byte
     phd
     php
     rep #$20
@@ -123,41 +133,41 @@ Fx_RespawnDarkForceParticle:
 @respawn:
     dec a
     sta a:FxDarkForce::lifetime,x
-    sty z:$01
-    stx z:$08
+    sty z:@particle
+    stx z:@darkForce
     lda a:FxDarkForce::targetX,x
-    sta z:$03
+    sta z:@targetX
     lda a:FxDarkForce::targetY,x
-    sta z:$05
+    sta z:@targetY
     lda #$0000
     sta a:FxDarkForceParticle::age,y
     sep #$20
     .a8
     jsl Fx_RandomBelowFar
     and #$F0
-    sta z:$07
+    sta z:@angle
     .i16
     ldx #$0060
-    lda z:$07
+    lda z:@angle
     jsl Fx_ScaleBySineFar
     rep #$20
     .a16
     txa
     clc
-    adc z:$05
-    ldy z:$01
+    adc z:@targetY
+    ldy z:@particle
     sta a:FxDarkForceParticle::posY+1,y
     ldx #$0060
-    lda z:$07
+    lda z:@angle
     jsl Fx_ScaleByCosineFar
     txa
     clc
-    adc z:$03
-    ldy z:$01
+    adc z:@targetX
+    ldy z:@particle
     sta a:FxDarkForceParticle::posX+1,y
-    ldx z:$08
+    ldx z:@darkForce
     lda a:FxDarkForce::targetY,x
-    stz z:$0A
+    stz z:@deltaSign
     sec
     sbc a:FxDarkForceParticle::posY+1,y
     bmi @testOverflowY
@@ -166,7 +176,7 @@ Fx_RespawnDarkForceParticle:
 @testOverflowY:
     bvs @divideY
 @negativeY:
-    dec z:$0A
+    dec z:@deltaSign
     eor #$FFFF
     inc a
 @divideY:
@@ -183,7 +193,7 @@ Fx_RespawnDarkForceParticle:
     pha
     pla
     lda f:RDDIVL
-    lsr z:$0A
+    lsr z:@deltaSign
     bcc @storeVelY
     eor #$FFFF
     inc a
@@ -191,12 +201,12 @@ Fx_RespawnDarkForceParticle:
     sta a:FxDarkForceParticle::velY,y
     sep #$20
     .a8
-    lda z:$0A
+    lda z:@deltaSign
     sta a:FxDarkForceParticle::velY+2,y
     rep #$20
     .a16
     lda a:FxDarkForce::targetX,x
-    stz z:$0A
+    stz z:@deltaSign
     sec
     sbc a:FxDarkForceParticle::posX+1,y
     bmi @testOverflowX
@@ -205,7 +215,7 @@ Fx_RespawnDarkForceParticle:
 @testOverflowX:
     bvs @divideX
 @negativeX:
-    dec z:$0A
+    dec z:@deltaSign
     eor #$FFFF
     inc a
 @divideX:
@@ -222,7 +232,7 @@ Fx_RespawnDarkForceParticle:
     pha
     pla
     lda f:RDDIVL
-    lsr z:$0A
+    lsr z:@deltaSign
     bcc @storeVelX
     eor #$FFFF
     inc a
@@ -230,7 +240,7 @@ Fx_RespawnDarkForceParticle:
     sta a:FxDarkForceParticle::velX,y
     sep #$20
     .a8
-    lda z:$0A
+    lda z:@deltaSign
     sta a:FxDarkForceParticle::velX+2,y
     rep #$20
     .a16
@@ -248,6 +258,11 @@ Fx_RespawnDarkForceParticle:
 ; In: A low byte = target slot, X = loaded effect. Out: X = record. The sprite palette it
 ; works out from the effect's colourSelect (bits 4-6) is never used.
 Fx_AllocDarkForce:
+@target = $01                           ; A low byte at entry
+@darkForce = $02
+@particle = $04
+@spritePalette = $06                    ; colourSelect bits 4-6; never read
+@particlesLeft = $07
     phd
     php
     rep #$30
@@ -262,18 +277,18 @@ Fx_AllocDarkForce:
     lda $07,s
     sep #$20
     .a8
-    sta z:$01
+    sta z:@target
     lda a:FxPaletteLayer::colourSelect,x
     lsr a
     lsr a
     lsr a
     lsr a
     and #$07
-    sta z:$06
+    sta z:@spritePalette
     ldx #$0058
     lda #$00
     jsl Fx_AllocFilledFar
-    stx z:$02
+    stx z:@darkForce
     rep #$20
     .a16
     lda #$0032
@@ -282,33 +297,33 @@ Fx_AllocDarkForce:
     txa
     adc #$0050
     tax
-    lda z:$01
+    lda z:@target
     jsl Fx_GetActorPositionFar
-    ldx z:$02
+    ldx z:@darkForce
     lda #$0005
-    sta z:$07
+    sta z:@particlesLeft
 @nextParticle:
-    stx z:$04
+    stx z:@particle
     lda #$000F
     jsl Fx_AllocSpriteFar
     txa
-    ldy z:$04
+    ldy z:@particle
     sta a:FxDarkForceParticle::sprite,y
-    ldx z:$02
+    ldx z:@darkForce
     jsr Fx_RespawnDarkForceParticle
     lda #$0080
     jsl Fx_RandomBelowFar
     eor #$FFFF
     inc a
-    ldx z:$04
+    ldx z:@particle
     sta a:FxDarkForceParticle::age,x
     clc
     txa
     adc #$0010
     tax
-    dec z:$07
+    dec z:@particlesLeft
     bne @nextParticle
-    ldx z:$02
+    ldx z:@darkForce
     tsc
     clc
     adc #$0008
@@ -324,6 +339,9 @@ Fx_FreeDarkForceFar:
 
 ; End handler of Dark Force: frees the five sprites and the record. In: X = FxDarkForce.
 Fx_FreeDarkForce:
+@particlesLeft = $01
+@darkForce = $03                        ; X at entry
+@particle = $05
     phd
     php
     rep #$20
@@ -341,22 +359,22 @@ Fx_FreeDarkForce:
     plb
     rep #$20
     .a16
-    stx z:$03
+    stx z:@darkForce
     txy
     lda #$0005
-    sta z:$01
+    sta z:@particlesLeft
 @nextParticle:
-    sty z:$05
+    sty z:@particle
     ldx a:FxDarkForceParticle::sprite,y
     jsl Fx_FreeSpriteFar
-    ldy z:$05
+    ldy z:@particle
     clc
     tya
     adc #$0010
     tay
-    dec z:$01
+    dec z:@particlesLeft
     bne @nextParticle
-    ldx z:$03
+    ldx z:@darkForce
     jsl Fx_FreeFar
     plb
     tsc
@@ -373,6 +391,9 @@ Fx_FreeDarkForce:
 ; In: X = FxDarkForce, Y = particle. Out: A = 0 when the particle is waiting or
 ; finished, $FFFF when it moved.
 Fx_StepDarkForceParticle:
+@addsLeft = $01                         ; age + 1 velocity additions
+@darkForce = $03                        ; X at entry
+@particle = $05                         ; Y at entry
     phd
     php
     rep #$20
@@ -391,10 +412,10 @@ Fx_StepDarkForceParticle:
     lda #$0000
     jmp @return
 @move:
-    stx z:$03
-    sty z:$05
+    stx z:@darkForce
+    sty z:@particle
     inc a
-    sta z:$01
+    sta z:@addsLeft
 @addVelY:
     sep #$20
     .a8
@@ -407,12 +428,12 @@ Fx_StepDarkForceParticle:
     lda a:FxDarkForceParticle::posY+1,y
     adc a:FxDarkForceParticle::velY+1,y
     sta a:FxDarkForceParticle::posY+1,y
-    dec z:$01
+    dec z:@addsLeft
     bne @addVelY
     pha
     lda a:FxDarkForceParticle::age,y
     inc a
-    sta z:$01
+    sta z:@addsLeft
 @addVelX:
     sep #$20
     .a8
@@ -425,7 +446,7 @@ Fx_StepDarkForceParticle:
     lda a:FxDarkForceParticle::posX+1,y
     adc a:FxDarkForceParticle::velX+1,y
     sta a:FxDarkForceParticle::posX+1,y
-    dec z:$01
+    dec z:@addsLeft
     bne @addVelX
     pha
     lda a:FxDarkForceParticle::age,y
@@ -460,13 +481,13 @@ Fx_StepDarkForceParticle:
     jsl Fx_SetSpriteFromFrameFar
     pla
     pla
-    ldy z:$05
+    ldy z:@particle
     lda a:FxDarkForceParticle::age,y
     inc a
     sta a:FxDarkForceParticle::age,y
     cmp #$0014
     bcc @running
-    ldx z:$03
+    ldx z:@darkForce
     jsr Fx_RespawnDarkForceParticle
 @running:
     lda #$FFFF
@@ -490,6 +511,10 @@ Fx_StepDarkForceFar:
 ; In: X = FxDarkForce. Out: A low byte = $FF while a particle moved or lifetime (low byte) is
 ; non-zero, else 0.
 Fx_StepDarkForce:
+@particlesLeft = $01
+@movedCount = $02                       ; particles that moved this frame
+@darkForce = $04                        ; X at entry
+@particle = $06
     phd
     php
     rep #$20
@@ -505,20 +530,20 @@ Fx_StepDarkForce:
     lda #$7E
     pha
     plb
-    stx z:$04
+    stx z:@darkForce
     txy
     lda #$05
-    sta z:$01
-    stz z:$02
+    sta z:@particlesLeft
+    stz z:@movedCount
 @nextParticle:
-    sty z:$06
-    ldx z:$04
+    sty z:@particle
+    ldx z:@darkForce
     jsr Fx_StepDarkForceParticle
     cmp #$00
     beq @counted
-    inc z:$02
+    inc z:@movedCount
 @counted:
-    ldy z:$06
+    ldy z:@particle
     clc
     rep #$20
     .a16
@@ -527,11 +552,11 @@ Fx_StepDarkForce:
     tay
     sep #$20
     .a8
-    dec z:$01
+    dec z:@particlesLeft
     bne @nextParticle
-    ldx z:$04
+    ldx z:@darkForce
     lda a:FxDarkForce::lifetime,x
-    ora z:$02
+    ora z:@movedCount
     beq @return
     lda #$FF
 @return:

@@ -17,6 +17,8 @@ Fx_StartFireBouquetFar:
 ; palette layer, frame limit $EB, and puts one Fire Bouquet record on slot 0's target with
 ; Fx_StepFireBouquetThunk / Fx_FreeFireBouquetThunk. In: Y = FxSpellEffect.
 Fx_StartFireBouquet:
+@spellEffect = $01                      ; Y at entry
+@paletteLayer = $03                     ; from Fx_LoadEffectFar
     phd
     php
     rep #$20
@@ -34,13 +36,13 @@ Fx_StartFireBouquet:
     plb
     rep #$20
     .a16
-    sty z:$01
+    sty z:@spellEffect
     .i16
     ldx #.loword(Fx_FireBouquetEffect)
     jsl Fx_LoadEffectFar
-    stx z:$03
+    stx z:@paletteLayer
     txa
-    ldx z:$01
+    ldx z:@spellEffect
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
     lda #$00EB
     sta a:FxSpellEffect::frameLimit,x
@@ -49,10 +51,10 @@ Fx_StartFireBouquet:
     lda #.loword(Fx_EndPaletteLayer)
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::endHandler,x
     lda a:FxSpellEffect::slots+FxEffectSlot::target,x
-    ldx z:$03
+    ldx z:@paletteLayer
     jsr Fx_AllocFireBouquet
     txa
-    ldx z:$01
+    ldx z:@spellEffect
     sta a:FxSpellEffect::slots+FxEffectSlot::arg,x
     lda #.loword(Fx_StepFireBouquetThunk)
     sta a:FxSpellEffect::slots+FxEffectSlot::stepHandler,x
@@ -73,6 +75,11 @@ Fx_StartFireBouquet:
 ; flowers of four sprites each (palette = colourSelect bits 4-6), angle step 16, first
 ; launch next frame. In: A low byte = target slot, X = loaded effect. Out: X = FxFireBouquet.
 Fx_AllocFireBouquet:
+@listsLeft = $01                        ; the group's two flowers
+@groupsLeft = $03
+@bouquet = $05
+@spritePalette = $07                    ; colourSelect bits 4-6
+@target = $08                           ; A low byte at entry
     phd
     php
     rep #$30
@@ -87,18 +94,18 @@ Fx_AllocFireBouquet:
     lda $07,s
     sep #$20
     .a8
-    sta z:$08
+    sta z:@target
     lda a:FxPaletteLayer::colourSelect,x
     lsr a
     lsr a
     lsr a
     lsr a
     and #$07
-    sta z:$07
+    sta z:@spritePalette
     ldx #$00EE
     lda #$00
     jsl Fx_AllocFilledFar
-    stx z:$05
+    stx z:@bouquet
     clc
     rep #$20
     .a16
@@ -107,20 +114,20 @@ Fx_AllocFireBouquet:
     tax
     sep #$20
     .a8
-    lda z:$08
+    lda z:@target
     jsl Fx_GetActorPositionFar
-    ldx z:$05
+    ldx z:@bouquet
     rep #$20
     .a16
     lda #$0008
-    sta z:$03
+    sta z:@groupsLeft
 @nextGroup:
     phx
     lda #$0002
-    sta z:$01
+    sta z:@listsLeft
 @nextList:
     phx
-    lda z:$07
+    lda z:@spritePalette
     xba
     lda #$0004
     jsl Fx_AllocSpriteListFar
@@ -129,16 +136,16 @@ Fx_AllocFireBouquet:
     txa
     adc #$000C
     tax
-    dec z:$01
+    dec z:@listsLeft
     bne @nextList
     plx
     clc
     txa
     adc #$001C
     tax
-    dec z:$03
+    dec z:@groupsLeft
     bne @nextGroup
-    ldx z:$05
+    ldx z:@bouquet
     lda #$0001
     sta a:FxFireBouquet::launchTimer,x
     lda #$0010
@@ -159,6 +166,9 @@ Fx_FreeFireBouquetFar:
 ; End handler of Fire Bouquet: frees the 16 sprite lists and the record.
 ; In: X = FxFireBouquet.
 Fx_FreeFireBouquet:
+@listsLeft = $01                        ; the group's two flowers
+@groupsLeft = $03
+@bouquet = $05                          ; X at entry
     phd
     php
     rep #$20
@@ -168,13 +178,13 @@ Fx_FreeFireBouquet:
     sbc #$0006
     tcd
     tcs
-    stx z:$05
+    stx z:@bouquet
     lda #$0008
-    sta z:$03
+    sta z:@groupsLeft
 @nextGroup:
     phx
     lda #$0002
-    sta z:$01
+    sta z:@listsLeft
 @nextList:
     phx
     lda #$0004
@@ -184,16 +194,16 @@ Fx_FreeFireBouquet:
     txa
     adc #$000C
     tax
-    dec z:$01
+    dec z:@listsLeft
     bne @nextList
     plx
     clc
     txa
     adc #$001C
     tax
-    dec z:$03
+    dec z:@groupsLeft
     bne @nextGroup
-    ldx z:$05
+    ldx z:@bouquet
     jsl Fx_FreeFar
     tsc
     clc
@@ -207,6 +217,8 @@ Fx_FreeFireBouquet:
 ; sprites around the flower's centre; frame 5 and later draw nothing.
 ; In: A low byte = frame, X = FxBouquetFlower. Stack frame without locals.
 Fx_DrawBouquetFlower:
+@spritesLeft = $01
+@sprite = $02                           ; the flower's current sprite word
     phd
     php
     rep #$30
@@ -238,14 +250,14 @@ Fx_DrawBouquetFlower:
     sep #$20
     .a8
     lda #$04
-    sta z:$01
+    sta z:@spritesLeft
 @nextSprite:
-    sty z:$02
+    sty z:@sprite
     jsl Fx_SetSpriteFromFrameFar
-    ldy z:$02
+    ldy z:@sprite
     iny
     iny
-    dec z:$01
+    dec z:@spritesLeft
     bne @nextSprite
     ply
     ply
@@ -268,6 +280,14 @@ Fx_DrawBouquetFlower:
 ; is launched; when it would reach 3, sound $49 plays, angleStep is negated and round is 0
 ; again. In: X = FxFireBouquet.
 Fx_LaunchBouquetFlowers:
+@firstFlower = $03                      ; the group record: its first FxBouquetFlower
+@groupIndex = $03                       ; FxFireBouquet::groupIndex before the advance
+@secondFlower = $05                     ; group + $0C
+@bouquet = $07                          ; X at entry
+@angle = $09
+@centreX = $0B
+@centreY = $0D
+@axisOffset = $0F                       ; $30 * sine, then $30 * cosine of the angle
     phd
     php
     rep #$20
@@ -277,11 +297,11 @@ Fx_LaunchBouquetFlowers:
     sbc #$0010
     tcd
     tcs
-    stx z:$07
+    stx z:@bouquet
     lda #$0005
     sta a:FxFireBouquet::launchTimer,x
     lda a:FxFireBouquet::groupIndex,x
-    sta z:$03
+    sta z:@groupIndex
     inc a
     cmp #$0008
     bcc @storeGroup
@@ -297,7 +317,7 @@ Fx_LaunchBouquetFlowers:
     rep #$20
     .a16
     jsl Fx_PlaySoundFar
-    ldx z:$07
+    ldx z:@bouquet
     lda a:FxFireBouquet::angleStep,x
     eor #$FFFF
     inc a
@@ -314,19 +334,19 @@ Fx_LaunchBouquetFlowers:
     jmp @return
 @launch:
     lda a:FxFireBouquet::angle,x
-    sta z:$09
+    sta z:@angle
     clc
     adc a:FxFireBouquet::angleStep,x
     sta a:FxFireBouquet::angle,x
     lda a:FxFireBouquet::centreY,x
-    sta z:$0D
+    sta z:@centreY
     lda a:FxFireBouquet::centreX,x
-    sta z:$0B
+    sta z:@centreX
     lda #$001C
     sep #$20
     .a8
     xba
-    lda z:$03
+    lda z:@groupIndex
     rep #$20
     .a16
     sta f:WRMPYA
@@ -334,47 +354,47 @@ Fx_LaunchBouquetFlowers:
     pla
     lda f:RDMPYL
     clc
-    adc z:$07
-    sta z:$03
+    adc z:@bouquet
+    sta z:@firstFlower
     tax
     clc
     adc #$000C
-    sta z:$05
+    sta z:@secondFlower
     lda #$0001
     sta a:FxBouquetGroup::frameTimer,x
     stz a:FxBouquetGroup::frame,x
     .i16
     ldx #$0030
-    lda z:$09
+    lda z:@angle
     jsl Fx_ScaleBySineFar
     txa
-    sta z:$0F
+    sta z:@axisOffset
     eor #$FFFF
     inc a
     clc
-    adc z:$0D
-    ldx z:$05
+    adc z:@centreY
+    ldx z:@secondFlower
     sta a:FxBouquetFlower::posY,x
-    lda z:$0F
+    lda z:@axisOffset
     clc
-    adc z:$0D
-    ldx z:$03
+    adc z:@centreY
+    ldx z:@firstFlower
     sta a:FxBouquetFlower::posY,x
     ldx #$0030
-    lda z:$09
+    lda z:@angle
     jsl Fx_ScaleByCosineFar
     txa
-    sta z:$0F
+    sta z:@axisOffset
     eor #$FFFF
     inc a
     clc
-    adc z:$0B
-    ldx z:$05
+    adc z:@centreX
+    ldx z:@secondFlower
     sta a:FxBouquetFlower::posX,x
-    lda z:$0F
+    lda z:@axisOffset
     clc
-    adc z:$0B
-    ldx z:$03
+    adc z:@centreX
+    ldx z:@firstFlower
     sta a:FxBouquetFlower::posX,x
 @return:
     tsc
@@ -388,6 +408,7 @@ Fx_LaunchBouquetFlowers:
 ; Draws both flowers of a group at its current frame, advances the frame and waits
 ; 6 frames. In: X = FxBouquetGroup.
 Fx_AnimateBouquetFlowers:
+@group = $01                            ; X at entry
     phd
     php
     rep #$20
@@ -397,10 +418,10 @@ Fx_AnimateBouquetFlowers:
     tcd
     sep #$20
     .a8
-    stx z:$01
+    stx z:@group
     lda a:FxBouquetGroup::frame,x
     jsr Fx_DrawBouquetFlower
-    ldx z:$01
+    ldx z:@group
     ldy a:FxBouquetGroup::frame,x
     clc
     rep #$20
@@ -412,7 +433,7 @@ Fx_AnimateBouquetFlowers:
     .a8
     tya
     jsr Fx_DrawBouquetFlower
-    ldx z:$01
+    ldx z:@group
     inc a:FxBouquetGroup::frame,x
     lda #$06
     sta a:FxBouquetGroup::frameTimer,x
@@ -430,6 +451,8 @@ Fx_StepFireBouquetFar:
 ; Step handler of Fire Bouquet: launches groups (Fx_LaunchBouquetFlowers) and
 ; animates the eight groups. Always returns $FF. In: X = FxFireBouquet.
 Fx_StepFireBouquet:
+@groupsLeft = $01
+@bouquet = $03                          ; X at entry
     phd
     php
     rep #$20
@@ -439,14 +462,14 @@ Fx_StepFireBouquet:
     sbc #$0004
     tcd
     tcs
-    stx z:$03
+    stx z:@bouquet
     dec a:FxFireBouquet::launchTimer,x
     bne @animate
     jsr Fx_LaunchBouquetFlowers
 @animate:
     lda #$0008
-    sta z:$01
-    ldx z:$03
+    sta z:@groupsLeft
+    ldx z:@bouquet
 @nextGroup:
     dec a:FxBouquetGroup::frameTimer,x
     bne @advanceGroup
@@ -458,7 +481,7 @@ Fx_StepFireBouquet:
     txa
     adc #$001C
     tax
-    dec z:$01
+    dec z:@groupsLeft
     bne @nextGroup
     lda #$00FF
     sep #$20

@@ -33,6 +33,8 @@ Fx_RandomByte:
 ; and retries until the value is below the limit. In: A low byte = limit. Out: A low byte (0 for
 ; limit 1).
 Fx_RandomBelow:
+@limit = $01                            ; A low byte at entry (0 = 256)
+@mask = $03                             ; next power of two above the limit, minus 1
     phd
     php
     rep #$30
@@ -49,7 +51,7 @@ Fx_RandomBelow:
     bne @haveLimit
     lda #$0100
 @haveLimit:
-    sta z:$01
+    sta z:@limit
     dec a
     beq @return
     tax
@@ -64,11 +66,11 @@ Fx_RandomBelow:
     lsr a
     dey
     bne @loop1
-    sta z:$03
+    sta z:@mask
 @loop2:
     jsr Fx_RandomByte
-    and z:$03
-    cmp z:$01
+    and z:@mask
+    cmp z:@limit
     bcs @loop2
 @return:
     sep #$20
@@ -168,6 +170,7 @@ Fx_FillBytes:
 
 ; Copies A bytes from X to Y in bank DB, low addresses first (one byte if A is odd, then words).
 Fx_CopyBytes:
+@wordsLeft = $01
     phd
     php
     rep #$30
@@ -196,7 +199,7 @@ Fx_CopyBytes:
     beq @done
 @copyWords:
     lsr a
-    sta z:$01
+    sta z:@wordsLeft
 @loop:
     lda a:$0000,x
     sta a:$0000,y
@@ -204,7 +207,7 @@ Fx_CopyBytes:
     inx
     iny
     iny
-    dec z:$01
+    dec z:@wordsLeft
     bne @loop
 @done:
     sep #$20
@@ -219,6 +222,11 @@ Fx_CopyBytes:
 ; at S+$0C after the frame, source at +$0F, count at +$12): one byte first if the count is odd, then
 ; words, through [dp],y. Own 6-byte frame; DB = 0.
 Unused_Fx_CopyBytesLong:
+@destination = $01                      ; copied from argDestination
+@source = $04                           ; copied from argSource
+@argDestination = $0C                   ; stack argument (pushed last)
+@argSource = $0F                        ; stack argument
+@argCount = $12                         ; stack argument (pushed first)
     phd
     php
     rep #$20
@@ -236,14 +244,14 @@ Unused_Fx_CopyBytesLong:
     plb
     rep #$20
     .a16
-    ldx z:$12
+    ldx z:@argCount
     beq @done
-    lda z:$0C
-    sta z:$01
-    lda z:$0E
-    sta z:$03
-    lda z:$10
-    sta z:$05
+    lda z:@argDestination
+    sta z:@destination
+    lda z:@argDestination+2
+    sta z:@destination+2
+    lda z:@argSource+1
+    sta z:@source+1
     .i16
     ldy #$0000
     txa
@@ -251,8 +259,8 @@ Unused_Fx_CopyBytesLong:
     beq @copyWords
     sep #$20
     .a8
-    lda [$04],y
-    sta [$01],y
+    lda [@source],y
+    sta [@destination],y
     rep #$20
     .a16
     iny
@@ -263,8 +271,8 @@ Unused_Fx_CopyBytesLong:
     lsr a
     tax
 @wordLoop:
-    lda [$04],y
-    sta [$01],y
+    lda [@source],y
+    sta [@destination],y
     iny
     iny
     dex
@@ -451,6 +459,7 @@ Fx_UpdateFieldEffect:
 ; |sine| * 256, high byte $00 positive / $FF negative ($0100 / $FF00 = +1 / -1).
 ; In: A low byte = angle. Out: A. X is not kept.
 Fx_Sine:
+@negative = $01                         ; $FFFF for angles $81-$FF: shifted into the carry at the end
     phd
     php
     rep #$30
@@ -471,14 +480,14 @@ Fx_Sine:
     pla
     rep #$20
     .a16
-    stz z:$01
+    stz z:@negative
     and #$00FF
     bit #$0080
     beq @testQuarter
     sec
     sbc #$0080
     beq @testQuarter
-    dec z:$01
+    dec z:@negative
 @testQuarter:
     bit #$0040
     beq @lookup
@@ -490,7 +499,7 @@ Fx_Sine:
     asl a
     tax
     lda f:Fx_SineTable,x
-    asl z:$01
+    asl z:@negative
     bcc @positive
     ora #$FF00
 @positive:
@@ -530,6 +539,8 @@ Fx_Cosine:
 ; Multiplies a byte by the sine of an angle. In: A low byte = angle, A high byte = value (0-255).
 ; Out: A = value * sine as signed 8.8 (high byte = whole part).
 Fx_ScaleByteBySine:
+@sineSign = $01                         ; sine high byte: $FF negative
+@value = $02                            ; A high byte at entry
     phd
     php
     rep #$30
@@ -549,16 +560,16 @@ Fx_ScaleByteBySine:
     plb
     pla
     xba
-    sta z:$02
+    sta z:@value
     xba
     jsr Fx_Sine
     cmp #$00
     beq @wholeSine
     xba
-    sta z:$01
+    sta z:@sineSign
     xba
     xba
-    lda z:$02
+    lda z:@value
     xba
     rep #$20
     .a16
@@ -568,7 +579,7 @@ Fx_ScaleByteBySine:
     lda f:RDMPYL
     sep #$20
     .a8
-    asl z:$01
+    asl z:@sineSign
     bcc @return
     rep #$20
     .a16
@@ -581,11 +592,11 @@ Fx_ScaleByteBySine:
     xba
     bmi @minusOne
     beq @return
-    lda z:$02
+    lda z:@value
     xba
     bra @return
 @minusOne:
-    lda z:$02
+    lda z:@value
     eor #$FF
     inc a
     xba
@@ -601,6 +612,8 @@ Fx_ScaleByteBySine:
 ; Multiplies a byte by the cosine of an angle. In: A low byte = angle, A high byte = value (0-255).
 ; Out: A = value * cosine as signed 8.8 (high byte = whole part).
 Fx_ScaleByteByCosine:
+@cosineSign = $01                       ; cosine high byte: $FF negative
+@value = $02                            ; A high byte at entry
     phd
     php
     rep #$30
@@ -620,16 +633,16 @@ Fx_ScaleByteByCosine:
     plb
     pla
     xba
-    sta z:$02
+    sta z:@value
     xba
     jsr Fx_Cosine
     cmp #$00
     beq @wholeCosine
     xba
-    sta z:$01
+    sta z:@cosineSign
     xba
     xba
-    lda z:$02
+    lda z:@value
     xba
     rep #$20
     .a16
@@ -639,7 +652,7 @@ Fx_ScaleByteByCosine:
     lda f:RDMPYL
     sep #$20
     .a8
-    asl z:$01
+    asl z:@cosineSign
     bcc @return
     rep #$20
     .a16
@@ -652,11 +665,11 @@ Fx_ScaleByteByCosine:
     xba
     bmi @minusOne
     beq @return
-    lda z:$02
+    lda z:@value
     xba
     bra @return
 @minusOne:
-    lda z:$02
+    lda z:@value
     eor #$FF
     inc a
     xba
@@ -673,6 +686,11 @@ Fx_ScaleByteByCosine:
 ; Out: X = whole part of the product, A low byte = fraction. At sine +1 / -1 it returns
 ; +|value| / -|value|: the value's own sign is dropped.
 Fx_ScaleBySine:
+@angle = $01                            ; A low byte at entry
+@productSign = $02                      ; $FF when value and sine differ in sign
+@magnitude = $04                        ; |X| at entry
+@lowProduct = $06                       ; sine * low byte of magnitude, signed; +2 = its sign extension
+@sineFraction = $09                     ; sine low byte
     phd
     php
     rep #$30
@@ -695,28 +713,28 @@ Fx_ScaleBySine:
     pla
     rep #$20
     .a16
-    sta z:$01
-    stz z:$02
+    sta z:@angle
+    stz z:@productSign
     txa
     bpl @storeMagnitude
     eor #$FFFF
     inc a
-    dec z:$02
+    dec z:@productSign
 @storeMagnitude:
-    sta z:$04
+    sta z:@magnitude
     sep #$20
     .a8
-    lda z:$01
+    lda z:@angle
     jsr Fx_Sine
     cmp #$00
     beq @wholeSine
     xba
-    eor z:$02
-    sta z:$02
+    eor z:@productSign
+    sta z:@productSign
     xba
-    sta z:$09
+    sta z:@sineFraction
     xba
-    lda z:$04
+    lda z:@magnitude
     xba
     rep #$20
     .a16
@@ -726,27 +744,27 @@ Fx_ScaleBySine:
     lda f:RDMPYL
     sep #$20
     .a8
-    asl z:$02
+    asl z:@productSign
     rep #$20
     .a16
     bcc @storeLowProduct
     eor #$FFFF
     inc a
 @storeLowProduct:
-    sta z:$06
+    sta z:@lowProduct
     sep #$20
     .a8
-    stz z:$08
+    stz z:@lowProduct+2
     xba
     and #$80
     beq @highProduct
-    dec z:$08
+    dec z:@lowProduct+2
 @highProduct:
-    ldx z:$07
-    lda z:$05
+    ldx z:@lowProduct+1
+    lda z:@magnitude+1
     beq @loadLow
     xba
-    lda z:$09
+    lda z:@sineFraction
     xba
     rep #$20
     .a16
@@ -756,7 +774,7 @@ Fx_ScaleBySine:
     lda f:RDMPYL
     sep #$20
     .a8
-    asl z:$02
+    asl z:@productSign
     rep #$20
     .a16
     bcc @addHigh
@@ -764,24 +782,24 @@ Fx_ScaleBySine:
     inc a
 @addHigh:
     clc
-    adc z:$07
+    adc z:@lowProduct+1
     tax
     sep #$20
     .a8
 @loadLow:
-    lda z:$06
+    lda z:@lowProduct
     bra @return
 @wholeSine:
     xba
     bmi @minusOne
     beq @zero
-    ldx z:$04
+    ldx z:@magnitude
     lda #$00
     bra @return
 @minusOne:
     rep #$20
     .a16
-    lda z:$04
+    lda z:@magnitude
     eor #$FFFF
     inc a
     tax
@@ -809,6 +827,11 @@ Fx_ScaleBySine:
 ; Out: X = whole part of the product, A low byte = fraction. At cosine +1 / -1 it returns
 ; +|value| / -|value|: the value's own sign is dropped.
 Fx_ScaleByCosine:
+@angle = $01                            ; A low byte at entry
+@productSign = $02                      ; $FF when value and cosine differ in sign
+@magnitude = $04                        ; |X| at entry
+@lowProduct = $06                       ; cosine * low byte of magnitude, signed; +2 = its sign extension
+@cosineFraction = $09                   ; cosine low byte
     phd
     php
     rep #$30
@@ -831,28 +854,28 @@ Fx_ScaleByCosine:
     pla
     rep #$20
     .a16
-    sta z:$01
-    stz z:$02
+    sta z:@angle
+    stz z:@productSign
     txa
     bpl @storeMagnitude
     eor #$FFFF
     inc a
-    dec z:$02
+    dec z:@productSign
 @storeMagnitude:
-    sta z:$04
+    sta z:@magnitude
     sep #$20
     .a8
-    lda z:$01
+    lda z:@angle
     jsr Fx_Cosine
     cmp #$00
     beq @wholeCosine
     xba
-    eor z:$02
-    sta z:$02
+    eor z:@productSign
+    sta z:@productSign
     xba
-    sta z:$09
+    sta z:@cosineFraction
     xba
-    lda z:$04
+    lda z:@magnitude
     xba
     rep #$20
     .a16
@@ -862,27 +885,27 @@ Fx_ScaleByCosine:
     lda f:RDMPYL
     sep #$20
     .a8
-    asl z:$02
+    asl z:@productSign
     rep #$20
     .a16
     bcc @storeLowProduct
     eor #$FFFF
     inc a
 @storeLowProduct:
-    sta z:$06
+    sta z:@lowProduct
     sep #$20
     .a8
-    stz z:$08
+    stz z:@lowProduct+2
     xba
     and #$80
     beq @highProduct
-    dec z:$08
+    dec z:@lowProduct+2
 @highProduct:
-    ldx z:$07
-    lda z:$05
+    ldx z:@lowProduct+1
+    lda z:@magnitude+1
     beq @loadLow
     xba
-    lda z:$09
+    lda z:@cosineFraction
     xba
     rep #$20
     .a16
@@ -892,7 +915,7 @@ Fx_ScaleByCosine:
     lda f:RDMPYL
     sep #$20
     .a8
-    asl z:$02
+    asl z:@productSign
     rep #$20
     .a16
     bcc @addHigh
@@ -900,24 +923,24 @@ Fx_ScaleByCosine:
     inc a
 @addHigh:
     clc
-    adc z:$07
+    adc z:@lowProduct+1
     tax
     sep #$20
     .a8
 @loadLow:
-    lda z:$06
+    lda z:@lowProduct
     bra @return
 @wholeCosine:
     xba
     bmi @minusOne
     beq @zero
-    ldx z:$04
+    ldx z:@magnitude
     lda #$00
     bra @return
 @minusOne:
     rep #$20
     .a16
-    lda z:$04
+    lda z:@magnitude
     eor #$FFFF
     inc a
     tax

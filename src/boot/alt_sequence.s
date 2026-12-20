@@ -49,6 +49,9 @@ AltSeq_TaskExit:
 ; the table at 7E:5EEE chosen by Rng_Below(3), 3 bytes per sprite: y (+ $38), x,
 ; tile (bits 0-5) | flags (bits 6-7); shows each (Spr_Update).
 AltSeq_PlaceSceneSprites:
+@spritesLeft = $01
+@setIndex = $03                         ; Rng_Below(3) * 12, then 3 bytes per sprite
+@listSlot = $05                         ; next altSceneSprites entry
     phd
     php
     rep #$30
@@ -60,33 +63,33 @@ AltSeq_PlaceSceneSprites:
     tcd
     tcs
     lda #$0004
-    sta z:$01
+    sta z:@spritesLeft
     lda a:.loword(altSceneSprites)
-    sta z:$05
+    sta z:@listSlot
     lda #$0003
     jsr Rng_Below
-    sta z:$03
+    sta z:@setIndex
     asl a
     clc
-    adc z:$03
+    adc z:@setIndex
     asl a
     asl a
-    sta z:$03
+    sta z:@setIndex
 @spriteLoop:
     lda #$000B
     jsr Spr_Alloc
     txa
-    ldy z:$05
+    ldy z:@listSlot
     sta a:$0000,y
     iny
     iny
-    sty z:$05
+    sty z:@listSlot
     stz a:SprObject::flags,x
     stz a:SprObject::yPos,x
     stz a:SprObject::xPos,x
     stz a:SprObject::tile,x
     txy
-    ldx z:$03
+    ldx z:@setIndex
     sep #$20
     .a8
     lda f:$7E5EEE,x
@@ -104,12 +107,12 @@ AltSeq_PlaceSceneSprites:
     and #$C0
     sta a:SprObject::flags,y
     inx
-    stx z:$03
+    stx z:@setIndex
     tyx
     jsr Spr_Update
     rep #$20
     .a16
-    dec z:$01
+    dec z:@spritesLeft
     bne @spriteLoop
     tsc
     clc
@@ -123,6 +126,7 @@ AltSeq_PlaceSceneSprites:
 ; and uploads a palette from 7E:5160 and allocates the zeroed object lists altStarList (16
 ; entries) and altSceneSprites (4).
 AltSeq_LoadSpriteGraphics:
+@tileVram = $03                         ; Tile_AllocArea
     phd
     php
     rep #$30
@@ -136,10 +140,10 @@ AltSeq_LoadSpriteGraphics:
     lda #$0082
     ldx #$002E
     jsr Tile_AllocArea
-    stx z:$03
+    stx z:@tileVram
     lda #$0001
     jsr Dma_AllocRequest
-    lda z:$03
+    lda z:@tileVram
     sta a:DmaRequest::dest,x
     lda #$5200
     sta a:DmaRequest::source,x
@@ -179,6 +183,8 @@ AltSeq_LoadSpriteGraphics:
 ; Creates 16 small sprite objects of type $0B (stars): x random 0-255, y $38-$9F, tile
 ; $1C-$1F at random; keeps them in the list altStarList.
 AltSeq_SpawnStars:
+@starsLeft = $01                        ; also the altStarList entry: starsLeft - 1
+@star = $03                             ; Spr_Alloc object
     phd
     php
     rep #$30
@@ -190,38 +196,38 @@ AltSeq_SpawnStars:
     tcd
     tcs
     lda #$0010
-    sta z:$01
+    sta z:@starsLeft
 @starLoop:
     lda #$000B
     jsr Spr_Alloc
-    stx z:$03
+    stx z:@star
     lda #$0000
     jsr Rng_Below
-    ldx z:$03
+    ldx z:@star
     sta a:SprObject::xPos,x
     lda #$0068
     jsr Rng_Below
     clc
     adc #$0038
-    ldx z:$03
+    ldx z:@star
     sta a:SprObject::yPos,x
     lda #$0004
     jsr Rng_Below
     clc
     adc #$001C
-    ldx z:$03
+    ldx z:@star
     sta a:SprObject::tile,x
     stz a:SprObject::flags,x
     jsr Spr_Update
-    lda z:$01
+    lda z:@starsLeft
     dec a
     asl a
     clc
     adc a:.loword(altStarList)
     tax
-    lda z:$03
+    lda z:@star
     sta a:$0000,x
-    dec z:$01
+    dec z:@starsLeft
     bne @starLoop
     sep #$20
     .a8
@@ -237,6 +243,10 @@ AltSeq_SpawnStars:
 ; 7E:5ECD, colour word from 7E:51C0) in a new heap block and starts two HDMA channels:
 ; CGDATA from that block (mode 2) and CGADD from 7E:5ECD, i.e. a per-band background colour.
 AltSeq_StartGradientHdma:
+@entriesLeft = $01
+@table = $03                            ; Mem_Alloc block of the CGDATA table
+@cgaddTable = $05                       ; 7E:5ECD: line counts at every other byte
+@colourTable = $08                      ; 7E:51C0
     phd
     php
     rep #$30
@@ -251,24 +261,24 @@ AltSeq_StartGradientHdma:
     .a8
     ldx #$0031
     jsr Mem_Alloc
-    stx z:$03
+    stx z:@table
     ldy #$5ECD
-    sty z:$05
+    sty z:@cgaddTable
     lda #$7E
-    sta z:$07
+    sta z:@cgaddTable+2
     ldy #$51C0
-    sty z:$08
+    sty z:@colourTable
     lda #$7E
-    sta z:$0A
+    sta z:@colourTable+2
     ldy #$0000
     lda #$10
-    sta z:$01
+    sta z:@entriesLeft
 @tableLoop:
-    lda [$05],y
+    lda [@cgaddTable],y
     sta a:$0000,x
     rep #$20
     .a16
-    lda [$08],y
+    lda [@colourTable],y
     sta a:$0001,x
     sep #$20
     .a8
@@ -277,7 +287,7 @@ AltSeq_StartGradientHdma:
     inx
     iny
     iny
-    dec z:$01
+    dec z:@entriesLeft
     bne @tableLoop
     lda #$00
     sta a:$0000,x
@@ -295,7 +305,7 @@ AltSeq_StartGradientHdma:
     sei
     rep #$20
     .a16
-    lda z:$03
+    lda z:@table
     sta a:DmaRequest::source,x
     jsr Dma_Submit
     lda #$0005
@@ -405,6 +415,7 @@ AltSeq_FadeIn:
 ; 16 at random (Rng_Below(0) < $10) by setting the high byte of its y (+3); on value
 ; $10, one time in 8 starts a shooting star (task 7E:6014).
 AltSeq_TwinkleStars:
+@hiddenStar = $01                       ; object hidden last frame, 0 if none
     phd
     php
     rep #$30
@@ -416,17 +427,17 @@ AltSeq_TwinkleStars:
     sep #$20
     .a8
     jsr AltSeq_FadeIn
-    stz z:$01
-    stz z:$02
+    stz z:@hiddenStar
+    stz z:@hiddenStar+1
 @frameLoop:
     ldx #$0001
     jsr Task_WaitMessage
-    ldx z:$01
+    ldx z:@hiddenStar
     beq @pickStar
     stz a:SprObject::yPos+1,x
     jsr Spr_Update
-    stz z:$01
-    stz z:$02
+    stz z:@hiddenStar
+    stz z:@hiddenStar+1
 @pickStar:
     lda #$00
     jsr Rng_Below
@@ -443,7 +454,7 @@ AltSeq_TwinkleStars:
     sep #$20
     .a8
     ldx a:$0000,y
-    stx z:$01
+    stx z:@hiddenStar
     lda #$01
     sta a:SprObject::yPos+1,x
     jsr Spr_Update

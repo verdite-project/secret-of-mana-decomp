@@ -77,6 +77,8 @@ Fx_InitRegisterWrites:
 
 ; Queues the 38 register / value byte pairs of Fx_RegisterInitTable as register writes.
 Fx_WriteRegisterTable:
+@pairsLeft = $01
+@tableEntry = $02                       ; long pointer into Fx_RegisterInitTable
     phd
     php
     rep #$20
@@ -94,24 +96,24 @@ Fx_WriteRegisterTable:
     plb
     .i16
     ldx #.loword(Fx_RegisterInitTable)
-    stx z:$02
+    stx z:@tableEntry
     lda #$DC
-    sta z:$04
+    sta z:@tableEntry+2
     lda #$26
-    sta z:$01
+    sta z:@pairsLeft
 @loop:
-    lda [$02]
+    lda [@tableEntry]
     jsr Fx_NewRegisterWrite
     ldy #$0001
-    lda [$02],y
+    lda [@tableEntry],y
     sta a:FxRegWrite::value,x
     stz a:FxRegWrite::value+1,x
     jsr Fx_SubmitRegisterWrite
-    ldx z:$02
+    ldx z:@tableEntry
     inx
     inx
-    stx z:$02
-    dec z:$01
+    stx z:@tableEntry
+    dec z:@pairsLeft
     bne @loop
     plb
     pla
@@ -253,6 +255,7 @@ Fx_SubmitRegisterWrite:
 ; (forced blank) set. Fx_RegisterHighTargets per register: 0 = low byte only, 1 = high byte to the
 ; next register, else high byte written to the same register again. Frees nothing.
 Fx_WriteQueuedRegisters:
+@registerBase = $01                     ; long pointer $00:2100 (bank written with a word store of 0)
     phd
     php
     rep #$20
@@ -271,9 +274,9 @@ Fx_WriteQueuedRegisters:
     rep #$20
     .a16
     lda #$2100
-    sta z:$01
+    sta z:@registerBase
     lda #$0000
-    sta z:$03
+    sta z:@registerBase+2
     .i16
     ldy #.loword(fxRegPersistentList)
 @loop1:
@@ -297,7 +300,7 @@ Fx_WriteQueuedRegisters:
     tyx
     ora #$80
 @persistWrite:
-    sta [$01],y
+    sta [@registerBase],y
     lda f:Fx_RegisterHighTargets,x
     beq @persistNext
     cmp #$01
@@ -305,7 +308,7 @@ Fx_WriteQueuedRegisters:
     iny
 @persistHighByte:
     xba
-    sta [$01],y
+    sta [@registerBase],y
 @persistNext:
     ply
     rep #$20
@@ -334,7 +337,7 @@ Fx_WriteQueuedRegisters:
     tyx
     ora #$80
 @frameWrite:
-    sta [$01],y
+    sta [@registerBase],y
     lda f:Fx_RegisterHighTargets,x
     beq @frameNext
     cmp #$01
@@ -342,7 +345,7 @@ Fx_WriteQueuedRegisters:
     iny
 @frameHighByte:
     xba
-    sta [$01],y
+    sta [@registerBase],y
 @frameNext:
     ply
     rep #$20
@@ -365,6 +368,7 @@ Fx_WriteQueuedRegisters:
 ; above 1: the word at that entry), then returns the frame list's nodes to fxRegFreeList and
 ; empties it.
 Fx_CommitRegisterShadows:
+@shadows = $01                          ; fxRegShadows
     phd
     php
     rep #$20
@@ -381,7 +385,7 @@ Fx_CommitRegisterShadows:
     rep #$20
     .a16
     lda a:.loword(fxRegShadows)
-    sta z:$01
+    sta z:@shadows
     .i16
     ldy #.loword(fxRegPersistentList)
 @loop1:
@@ -398,7 +402,7 @@ Fx_CommitRegisterShadows:
     lda a:FxRegWrite::value,x
     sep #$20
     .a8
-    sta ($01),y
+    sta (@shadows),y
     tyx
     lda f:Fx_RegisterHighTargets,x
     beq @persistNext
@@ -406,10 +410,10 @@ Fx_CommitRegisterShadows:
     bne @persistAltShadow
     iny
     xba
-    sta ($01),y
+    sta (@shadows),y
     bra @persistNext
 @persistAltShadow:
-    lda ($01),y
+    lda (@shadows),y
     rep #$20
     .a16
     pha
@@ -417,7 +421,7 @@ Fx_CommitRegisterShadows:
     and #$00FF
     tay
     pla
-    sta ($01),y
+    sta (@shadows),y
     sep #$20
     .a8
 @persistNext:
@@ -447,7 +451,7 @@ Fx_CommitRegisterShadows:
     lda a:FxRegWrite::value,x
     sep #$20
     .a8
-    sta ($01),y
+    sta (@shadows),y
     tyx
     lda f:Fx_RegisterHighTargets,x
     beq @frameNext
@@ -455,10 +459,10 @@ Fx_CommitRegisterShadows:
     bne @frameAltShadow
     iny
     xba
-    sta ($01),y
+    sta (@shadows),y
     bra @frameNext
 @frameAltShadow:
-    lda ($01),y
+    lda (@shadows),y
     rep #$20
     .a16
     pha
@@ -466,7 +470,7 @@ Fx_CommitRegisterShadows:
     and #$00FF
     tay
     pla
-    sta ($01),y
+    sta (@shadows),y
     sep #$20
     .a8
 @frameNext:

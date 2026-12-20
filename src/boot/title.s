@@ -44,6 +44,9 @@ Title_TaskMain:
 ; Writes a text page into titleTilemap and uploads it: 29 rows of 32 tile numbers from
 ; 7E:64A6 + X, attribute titleTextAttribute. In: X = offset of the page in that table.
 Title_DrawTextPage:
+@tilesLeft = $01                        ; in the row
+@rowsLeft = $02
+@tileAttribute = $03                    ; titleTextAttribute
     phd
     php
     rep #$30
@@ -56,24 +59,24 @@ Title_DrawTextPage:
     sep #$20
     .a8
     lda a:.loword(titleTextAttribute)
-    sta z:$03
+    sta z:@tileAttribute
     ldy a:.loword(titleTilemap)
     lda #$1D
-    sta z:$02
+    sta z:@rowsLeft
 @rowLoop:
     lda #$20
-    sta z:$01
+    sta z:@tilesLeft
 @tileLoop:
     lda f:$7E64A6,x
     inx
     sta a:$0000,y
     iny
-    lda z:$03
+    lda z:@tileAttribute
     sta a:$0000,y
     iny
-    dec z:$01
+    dec z:@tilesLeft
     bne @tileLoop
-    dec z:$02
+    dec z:@rowsLeft
     bne @rowLoop
     ldx a:.loword(titleTilemap)
     jsr Tmap_Upload
@@ -188,6 +191,11 @@ Title_EmptyHook:
 ; off above and below the band, on inside it, and queues the matching TM write; starts the
 ; HDMA channel (titleBandHdma) the first time. Out: X = top line, Y = bottom line.
 Title_SetLayerBand:
+@topLine = $01
+@bottomLine = $03
+@bandHeight = $05                       ; X at entry
+@linesInBand = $05                      ; bottomLine - topLine
+@tmWrite = $07                          ; PpuWriteNode of the TM write (Ppu_BeginWrite $2C)
     phd
     php
     rep #$30
@@ -201,33 +209,33 @@ Title_SetLayerBand:
     tya
     asl a
     tay
-    stx z:$05
+    stx z:@bandHeight
     sec
-    sbc z:$05
+    sbc z:@bandHeight
     bcs @storeTop
     lda #$0000
 @storeTop:
     lsr a
-    sta z:$01
+    sta z:@topLine
     tya
     clc
-    adc z:$05
+    adc z:@bandHeight
     cmp #$01C0
     bcc @storeBottom
     lda #$01BF
 @storeBottom:
     lsr a
-    sta z:$03
+    sta z:@bottomLine
     sec
-    sbc z:$01
-    sta z:$05
+    sbc z:@topLine
+    sta z:@linesInBand
     lda #$002C
     jsr Ppu_BeginWrite
-    stx z:$07
+    stx z:@tmWrite
     ldy a:.loword(titleBandHdmaTable)
     sep #$20
     .a8
-    lda z:$01
+    lda z:@topLine
     beq @noLinesAbove
     cmp #$80
     bcc @aboveRemainder
@@ -249,11 +257,11 @@ Title_SetLayerBand:
     sep #$20
     .a8
     jsr Defer_Queue
-    ldx z:$07
+    ldx z:@tmWrite
     ply
     iny
     iny
-    lda z:$01
+    lda z:@topLine
     sec
     sbc #$7F
 @aboveRemainder:
@@ -277,24 +285,24 @@ Title_SetLayerBand:
     sep #$20
     .a8
     jsr Defer_Queue
-    ldx z:$07
+    ldx z:@tmWrite
     ply
     iny
     iny
-    lda z:$03
+    lda z:@bottomLine
     cmp #$DF
     bcc @bandLines
-    lda z:$05
+    lda z:@linesInBand
     beq @bandLines
-    dec z:$05
-    dec z:$03
+    dec z:@linesInBand
+    dec z:@bottomLine
     bra @bandLines
 @noLinesAbove:
     lda a:PpuWriteNode::value,x
     ora #$11
     sta a:PpuWriteNode::value,x
 @bandLines:
-    lda z:$05
+    lda z:@linesInBand
     beq @belowBand
     cmp #$80
     bcc @bandRemainder
@@ -316,11 +324,11 @@ Title_SetLayerBand:
     sep #$20
     .a8
     jsr Defer_Queue
-    ldx z:$07
+    ldx z:@tmWrite
     ply
     iny
     iny
-    lda z:$05
+    lda z:@linesInBand
     sec
     sbc #$7F
 @bandRemainder:
@@ -349,7 +357,7 @@ Title_SetLayerBand:
 @belowBand:
     phy
     jsr Defer_AllocNode
-    ldy z:$07
+    ldy z:@tmWrite
     lda #$01
     sta a:DeferNode::data,x
     lda a:PpuWriteNode::value,y
@@ -365,7 +373,7 @@ Title_SetLayerBand:
     .a8
     jsr Defer_Queue
     ply
-    ldx z:$07
+    ldx z:@tmWrite
     jsr Ppu_QueueWrite
     ldx a:.loword(titleBandHdma)
     bne @return
@@ -386,8 +394,8 @@ Title_SetLayerBand:
     sta a:DmaRequest::source+2,x
     jsr Dma_Submit
 @return:
-    ldx z:$01
-    ldy z:$03
+    ldx z:@topLine
+    ldy z:@bottomLine
     rep #$20
     .a16
     tsc
@@ -402,6 +410,8 @@ Title_SetLayerBand:
 ; A; any other type (3 = row request) is answered with a new message whose payload byte 0
 ; is 1 when payload byte 1 was 4, else 0, and A = 0. X clobbered.
 Title_OnPictureMessage:
+@messageType = $01                      ; payload byte 0
+@payloadParam = $02                     ; payload byte 1; the reply carries 1 when it is 4
     phd
     php
     rep #$30
@@ -413,11 +423,11 @@ Title_OnPictureMessage:
     sep #$20
     .a8
     lda a:MsgRecord::payload,x
-    sta z:$01
+    sta z:@messageType
     lda a:MsgRecord::payload+1,x
-    sta z:$02
+    sta z:@payloadParam
     jsr Msg_Free
-    lda z:$01
+    lda z:@messageType
     cmp #$01
     beq @return
     cmp #$02
@@ -425,7 +435,7 @@ Title_OnPictureMessage:
     cmp #$04
     beq @return
     jsr Msg_Alloc
-    lda z:$02
+    lda z:@payloadParam
     cmp #$04
     bne @reply
     lda #$01
@@ -444,6 +454,8 @@ Title_OnPictureMessage:
 
 ; A flyer task ended: frees message X and clears its sender's id in titleChildTasks.
 Title_OnFlyerDone:
+@slotsLeft = $01                        ; of the 20 titleChildTasks bytes
+@senderTaskId = $02                     ; MsgRecord::kind of the message
     phd
     php
     rep #$30
@@ -455,17 +467,17 @@ Title_OnFlyerDone:
     sep #$20
     .a8
     lda a:MsgRecord::kind,x
-    sta z:$02
+    sta z:@senderTaskId
     jsr Msg_Free
     ldx #$0318
     lda #$14
-    sta z:$01
-    lda z:$02
+    sta z:@slotsLeft
+    lda z:@senderTaskId
 @scanLoop:
     cmp a:$0000,x
     beq @clearSlot
     inx
-    dec z:$01
+    dec z:@slotsLeft
     bne @scanLoop
     bra @return
 @clearSlot:
@@ -480,6 +492,7 @@ Title_OnFlyerDone:
 ; Starts 10 flyer tasks (descriptor 7E:5F1C) and enters their ids in free slots of
 ; titleChildTasks.
 Title_StartFlyers:
+@flyersLeft = $01
     phd
     php
     rep #$30
@@ -491,7 +504,7 @@ Title_StartFlyers:
     sep #$20
     .a8
     lda #$0A
-    sta z:$01
+    sta z:@flyersLeft
     ldx #$0318
 @spawnLoop:
     phx
@@ -509,7 +522,7 @@ Title_StartFlyers:
     xba
     sta a:$0000,x
     inx
-    dec z:$01
+    dec z:@flyersLeft
     bne @spawnLoop
     pla
     plp
@@ -890,6 +903,7 @@ Title_ShowPicture:
 ; band (centre line $70) from 2 to $40 lines, 2 lines every 3 frames. Out: A = 0 when the
 ; exit task ended it.
 Title_OpenBand:
+@bandHeight = $02
     phd
     php
     rep #$30
@@ -911,16 +925,16 @@ Title_OpenBand:
     jsr Task_Spawn
     sta a:.loword(titleCaptionTaskId)
     ldx #$0000
-    stx z:$02
+    stx z:@bandHeight
 @openLoop:
-    ldx z:$02
+    ldx z:@bandHeight
     inx
     inx
     cpx #$0040
     beq @setBand
     bcs @return
 @setBand:
-    stx z:$02
+    stx z:@bandHeight
     ldy #$0070
     jsr Title_SetLayerBand
     ldx #$0003
@@ -969,6 +983,7 @@ Title_ScrollBg1Up:
 ; Makes the band one line taller every 3 frames until its top is line $10. Out: A = 1
 ; when done, 0 when the exit task ended it.
 Title_WidenBand:
+@bandHeight = $02
     phd
     php
     rep #$30
@@ -981,11 +996,11 @@ Title_WidenBand:
     sep #$20
     .a8
     ldx #$0040
-    stx z:$02
+    stx z:@bandHeight
 @widenLoop:
-    ldx z:$02
+    ldx z:@bandHeight
     inx
-    stx z:$02
+    stx z:@bandHeight
     ldy #$0070
     jsr Title_SetLayerBand
     lda #$01
@@ -1007,6 +1022,7 @@ Title_WidenBand:
 ; Frees the band's HDMA request, hides BG1 (TM bit 0) and kills the tasks listed in
 ; titleChildTasks, clearing the list.
 Title_StopChildren:
+@slotsLeft = $01                        ; of the 20 titleChildTasks bytes
     phd
     php
     rep #$30
@@ -1028,7 +1044,7 @@ Title_StopChildren:
     sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
     lda #$14
-    sta z:$01
+    sta z:@slotsLeft
     ldx #$0318
 @killLoop:
     phx
@@ -1037,7 +1053,7 @@ Title_StopChildren:
     plx
     stz a:$0000,x
     inx
-    dec z:$01
+    dec z:@slotsLeft
     bne @killLoop
     pla
     plp
@@ -1144,6 +1160,8 @@ Title_CheckRegion:
 ; if ready, fades out, waits until the sound task is ready, kills it and the picture and
 ; caption tasks, Title_StopChildren.
 Title_RunSequence:
+@wavesLeft = $01
+@flyerRoundsLeft = $02                  ; Title_StartFlyers calls left in the wave
     phd
     php
     rep #$30
@@ -1186,23 +1204,23 @@ Title_RunSequence:
     cmp #$00
     beq @finish
     lda #$02
-    sta z:$01
+    sta z:@wavesLeft
 @waveLoop:
     lda #$03
-    sta z:$02
+    sta z:@flyerRoundsLeft
 @flyerLoop:
     jsr Title_StartFlyers
     ldx #$012C
     jsr Title_WaitFrames
     cmp #$00
     beq @finish
-    dec z:$02
+    dec z:@flyerRoundsLeft
     bne @flyerLoop
     ldx #$012C
     jsr Title_WaitFrames
     cmp #$00
     beq @finish
-    dec z:$01
+    dec z:@wavesLeft
     bne @waveLoop
     jsr Title_EndRound
     cmp #$00

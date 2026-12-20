@@ -19,6 +19,7 @@
 ; Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose distance class AI_DIST_WITHIN_16
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindMonsterDist1:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -29,7 +30,7 @@ Ai_FindMonsterDist1:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)+3*.sizeof(Actor)
 @loop:
@@ -47,7 +48,7 @@ Ai_FindMonsterDist1:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -77,6 +78,7 @@ Ai_OpJnfindMonsterDist1:
 ; Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose distance class AI_DIST_WITHIN_32
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindMonsterDist2:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -87,7 +89,7 @@ Ai_FindMonsterDist2:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)+3*.sizeof(Actor)
 @loop:
@@ -105,7 +107,7 @@ Ai_FindMonsterDist2:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -135,6 +137,7 @@ Ai_OpJnfindMonsterDist2:
 ; Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose distance class AI_DIST_WITHIN_48
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindMonsterDist4:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -145,7 +148,7 @@ Ai_FindMonsterDist4:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)+3*.sizeof(Actor)
 @loop:
@@ -163,7 +166,7 @@ Ai_FindMonsterDist4:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -193,6 +196,7 @@ Ai_OpJnfindMonsterDist4:
 ; Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose distance class AI_DIST_WITHIN_64
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindMonsterDist8:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -203,7 +207,7 @@ Ai_FindMonsterDist8:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)+3*.sizeof(Actor)
 @loop:
@@ -221,7 +225,7 @@ Ai_FindMonsterDist8:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -251,6 +255,7 @@ Ai_OpJnfindMonsterDist8:
 ; Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose distance class AI_DIST_WITHIN_32 or nearer
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindMonsterDistLe2:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -261,7 +266,7 @@ Ai_FindMonsterDistLe2:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)+3*.sizeof(Actor)
 @loop:
@@ -280,7 +285,7 @@ Ai_FindMonsterDistLe2:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -310,6 +315,7 @@ Ai_OpJnfindMonsterDistLe2:
 ; Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose distance class AI_DIST_WITHIN_48 or nearer
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindMonsterDistLe4:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -320,7 +326,7 @@ Ai_FindMonsterDistLe4:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)+3*.sizeof(Actor)
 @loop:
@@ -339,7 +345,7 @@ Ai_FindMonsterDistLe4:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -369,6 +375,7 @@ Ai_OpJnfindMonsterDistLe4:
 ; Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose distance class AI_DIST_WITHIN_64 or nearer
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindMonsterDistLe8:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -379,7 +386,7 @@ Ai_FindMonsterDistLe8:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)+3*.sizeof(Actor)
 @loop:
@@ -398,7 +405,7 @@ Ai_FindMonsterDistLe8:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -428,6 +435,7 @@ Ai_OpJnfindMonsterDistLe8:
 ; Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose distance class nearer than AI_DIST_FAR
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindMonsterDistLt20:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -438,7 +446,7 @@ Ai_FindMonsterDistLt20:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)+3*.sizeof(Actor)
 @loop:
@@ -460,7 +468,7 @@ Ai_FindMonsterDistLt20:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -491,6 +499,8 @@ Ai_OpJnfindSetTargetAMonsterDistLt20:
 ; Returns A = number of records in slots 3-5 that pass Ai_IsActiveOnScreen.
 ; Stack frame: $01 = loop count, $02 = result.
 Ai_CountActiveMonsters:
+@recordsLeft = $01                      ; records left to test
+@activeCount = $02                      ; returned in A
     phd
     php
     rep #$20
@@ -501,14 +511,14 @@ Ai_CountActiveMonsters:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
-    stz z:$02
+    sta z:@recordsLeft
+    stz z:@activeCount
     .i16
     ldx #.loword(actors)+3*.sizeof(Actor)
 @loop:
     jsr Ai_IsActiveOnScreen
     bne @nextRecord
-    inc z:$02
+    inc z:@activeCount
 @nextRecord:
     clc
     rep #$20
@@ -518,9 +528,9 @@ Ai_CountActiveMonsters:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
-    lda z:$02
+    lda z:@activeCount
     sta $02,s
     pla
     pla
@@ -547,6 +557,7 @@ Ai_OpJmonstersGt:
 ; Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose distance class AI_DIST_WITHIN_16
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindSpecialDist1:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -557,7 +568,7 @@ Ai_FindSpecialDist1:
     sep #$20
     .a8
     lda #$0C
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)
 @loop:
@@ -575,7 +586,7 @@ Ai_FindSpecialDist1:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -605,6 +616,7 @@ Ai_OpJnfindSpecialDist1:
 ; Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose distance class AI_DIST_WITHIN_32
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindSpecialDist2:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -615,7 +627,7 @@ Ai_FindSpecialDist2:
     sep #$20
     .a8
     lda #$0C
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)
 @loop:
@@ -633,7 +645,7 @@ Ai_FindSpecialDist2:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -663,6 +675,7 @@ Ai_OpJnfindSpecialDist2:
 ; Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose distance class AI_DIST_WITHIN_48
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindSpecialDist4:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -673,7 +686,7 @@ Ai_FindSpecialDist4:
     sep #$20
     .a8
     lda #$0C
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)
 @loop:
@@ -691,7 +704,7 @@ Ai_FindSpecialDist4:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -721,6 +734,7 @@ Ai_OpJnfindSpecialDist4:
 ; Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose distance class AI_DIST_WITHIN_64
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindSpecialDist8:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -731,7 +745,7 @@ Ai_FindSpecialDist8:
     sep #$20
     .a8
     lda #$0C
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)
 @loop:
@@ -749,7 +763,7 @@ Ai_FindSpecialDist8:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -779,6 +793,7 @@ Ai_OpJnfindSpecialDist8:
 ; Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose distance class AI_DIST_WITHIN_32 or nearer
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindSpecialDistLe2:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -789,7 +804,7 @@ Ai_FindSpecialDistLe2:
     sep #$20
     .a8
     lda #$0C
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)
 @loop:
@@ -808,7 +823,7 @@ Ai_FindSpecialDistLe2:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -838,6 +853,7 @@ Ai_OpJnfindSpecialDistLe2:
 ; Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose distance class AI_DIST_WITHIN_48 or nearer
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindSpecialDistLe4:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -848,7 +864,7 @@ Ai_FindSpecialDistLe4:
     sep #$20
     .a8
     lda #$0C
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)
 @loop:
@@ -867,7 +883,7 @@ Ai_FindSpecialDistLe4:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit
@@ -897,6 +913,7 @@ Ai_OpJnfindSpecialDistLe4:
 ; Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose distance class AI_DIST_WITHIN_64 or nearer
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindSpecialDistLe8:
+@recordsLeft = $01                      ; records left to test
     phd
     php
     rep #$20
@@ -907,7 +924,7 @@ Ai_FindSpecialDistLe8:
     sep #$20
     .a8
     lda #$0C
-    sta z:$01
+    sta z:@recordsLeft
     .i16
     ldx #.loword(actors)
 @loop:
@@ -926,7 +943,7 @@ Ai_FindSpecialDistLe8:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @loop
     lda #$FF
     bra @exit

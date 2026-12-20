@@ -52,6 +52,10 @@ Ai_GetOtherY:
 ; 16 bits, so a sum of 65536 or more wraps to a nearer class (original quirks). Stack frame of 4 bytes:
 ; $01 = |dx|, then |dy|; $03 = dx squared. Saves P and D; returns the class in the low byte (high byte 0).
 Ai_GetDistanceClass:
+@absDx = $01
+@absDy = $01
+@selfY = $01                            ; Ai_GetSelfY of the record in Y
+@dxSquared = $03
     phd
     php
     rep #$20
@@ -72,23 +76,23 @@ Ai_GetDistanceClass:
 @testDxRange:
     bit #$FF00
     bne @within64
-    sta z:$01
+    sta z:@absDx
     sep #$20
     .a8
     xba
-    lda z:$01
+    lda z:@absDx
     rep #$20
     .a16
     sta f:WRMPYA
     pha
     pla
     lda f:RDMPYL
-    sta z:$03
+    sta z:@dxSquared
     jsr Ai_GetSelfY
-    sta z:$01
+    sta z:@selfY
     jsr Ai_GetOtherY
     sec
-    sbc z:$01
+    sbc z:@selfY
     beq @negateDy
     bcs @testDyRange
 @negateDy:
@@ -97,11 +101,11 @@ Ai_GetDistanceClass:
 @testDyRange:
     bit #$FF00
     bne @within64
-    sta z:$01
+    sta z:@absDy
     sep #$20
     .a8
     xba
-    lda z:$01
+    lda z:@absDy
     rep #$20
     .a16
     sta f:WRMPYA
@@ -109,7 +113,7 @@ Ai_GetDistanceClass:
     pla
     lda f:RDMPYL
     clc
-    adc z:$03
+    adc z:@dxSquared
     cmp #96*96
     beq @test64
     bcs @far
@@ -165,6 +169,15 @@ Ai_GetDistanceClass:
 ; the direction bits of both axes. An axis difference of 256 or more is replaced by 256 - its low byte
 ; with that axis's direction flipped. Stack frame of 14 bytes ($0B = sign bits). Saves P and D.
 Ai_GetDirection:
+@absDx = $01                            ; 256 - the low byte when |dx| is 256 or more
+@halfDifference = $01                   ; (major - minor) / 2
+@resultByte = $01                       ; the result byte being built
+@major = $03                            ; the larger of absDx and |dy|
+@minor = $05
+@majorMask = $07                        ; direction bits of the main axis: 3 horizontal, $C vertical
+@lowByteMask = $09                      ; majorMask, or $F when the minor axis counts too
+@signBits = $0B                         ; AI_DIR_* bits of the record's side (eored with 5)
+@selfY = $0D                            ; Ai_GetSelfY of the record in Y
     phd
     php
     rep #$20
@@ -174,7 +187,7 @@ Ai_GetDirection:
     sbc #$000E
     tcd
     tcs
-    stz z:$0B
+    stz z:@signBits
     lda a:Actor::screenX,x
     sec
     sbc a:Actor::screenX,y
@@ -183,7 +196,7 @@ Ai_GetDirection:
     inc a
     pha
     lda #$0003
-    sta z:$0B
+    sta z:@signBits
     pla
 @clampDx:
     bit #$FF00
@@ -192,24 +205,24 @@ Ai_GetDirection:
     eor #$FFFF
     inc a
     pha
-    lda z:$0B
+    lda z:@signBits
     eor #$0003
-    sta z:$0B
+    sta z:@signBits
     pla
 @storeDx:
-    sta z:$01
+    sta z:@absDx
     jsr Ai_GetSelfY
-    sta z:$0D
+    sta z:@selfY
     jsr Ai_GetOtherY
     sec
-    sbc z:$0D
+    sbc z:@selfY
     bcs @clampDy
     eor #$FFFF
     inc a
     pha
-    lda z:$0B
+    lda z:@signBits
     ora #$000C
-    sta z:$0B
+    sta z:@signBits
     pla
 @clampDy:
     bit #$FF00
@@ -218,64 +231,64 @@ Ai_GetDirection:
     eor #$FFFF
     inc a
     pha
-    lda z:$0B
+    lda z:@signBits
     eor #$000C
-    sta z:$0B
+    sta z:@signBits
     pla
 @compareAxes:
-    cmp z:$01
+    cmp z:@absDx
     beq @horizontalMajor
     bcs @verticalMajor
 @horizontalMajor:
-    sta z:$05
-    lda z:$01
-    sta z:$03
+    sta z:@minor
+    lda z:@absDx
+    sta z:@major
     lda #$0003
-    sta z:$09
-    sta z:$07
+    sta z:@lowByteMask
+    sta z:@majorMask
     bra @classify
 @verticalMajor:
-    sta z:$03
-    lda z:$01
-    sta z:$05
+    sta z:@major
+    lda z:@absDx
+    sta z:@minor
     lda #$000C
-    sta z:$09
-    sta z:$07
+    sta z:@lowByteMask
+    sta z:@majorMask
 @classify:
-    lda z:$03
+    lda z:@major
     sec
-    sbc z:$05
+    sbc z:@minor
     lsr a
-    sta z:$01
+    sta z:@halfDifference
     lsr a
     clc
-    adc z:$01
-    cmp z:$05
+    adc z:@halfDifference
+    cmp z:@minor
     bcs @buildResult
     lda #$000F
-    sta z:$09
+    sta z:@lowByteMask
 @buildResult:
     sep #$20
     .a8
     lda #$05
-    eor z:$0B
-    and z:$07
-    sta z:$01
-    lda z:$05
+    eor z:@signBits
+    and z:@majorMask
+    sta z:@resultByte
+    lda z:@minor
     and #$F0
-    ora z:$01
+    ora z:@resultByte
     xba
     lda #$05
-    eor z:$0B
-    and z:$09
-    sta z:$01
+    eor z:@signBits
+    and z:@lowByteMask
+    sta z:@resultByte
     lda #$05
-    eor z:$0B
+    eor z:@signBits
     asl a
     asl a
     asl a
     asl a
-    ora z:$01
+    ora z:@resultByte
     rep #$20
     .a16
     sta $0D,s

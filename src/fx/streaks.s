@@ -19,6 +19,10 @@ Fx_StartStreaksFar:
 ; frames), resets fxStreakOffset to 1 and gives each of the first targetCount slots a streaks
 ; record with Fx_StepStreaksThunk / Fx_FreeStreaksThunk. In: Y = FxSpellEffect.
 Fx_StartStreaks:
+@targetsLeft = $01
+@spellEffect = $02                      ; Y at entry
+@effectSlot = $04
+@paletteLayer = $07                     ; from Fx_LoadEffectFar
     phd
     php
     rep #$20
@@ -38,13 +42,13 @@ Fx_StartStreaks:
     .a16
     lda #$0001
     sta a:.loword(fxStreakOffset)
-    sty z:$02
+    sty z:@spellEffect
     .i16
     ldx #.loword(Fx_StreakEffect)
     jsl Fx_LoadEffectFar
-    stx z:$07
+    stx z:@paletteLayer
     txa
-    ldx z:$02
+    ldx z:@spellEffect
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
     lda #$0000
     sta a:FxSpellEffect::frameLimit,x
@@ -55,16 +59,16 @@ Fx_StartStreaks:
     sep #$20
     .a8
     lda a:FxSpellEffect::targetCount,x
-    sta z:$01
+    sta z:@targetsLeft
 @nextTarget:
-    stx z:$04
+    stx z:@effectSlot
     lda a:FxEffectSlot::target,x
-    ldx z:$07
+    ldx z:@paletteLayer
     jsr Fx_AllocStreaks
     rep #$20
     .a16
     txa
-    ldx z:$04
+    ldx z:@effectSlot
     sta a:FxEffectSlot::arg,x
     lda #.loword(Fx_StepStreaksThunk)
     sta a:FxEffectSlot::stepHandler,x
@@ -76,7 +80,7 @@ Fx_StartStreaks:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@targetsLeft
     bne @nextTarget
     plb
     rep #$20
@@ -93,6 +97,10 @@ Fx_StartStreaks:
 ; colourSelect bits 4-6; every streak frame $FFFF = not in use), 20 streaks to spawn, the
 ; first next frame. In: A low byte = target slot, X = loaded effect. Out: X = FxStreaks.
 Fx_AllocStreaks:
+@streaksLeft = $01
+@target = $03                           ; A low byte at entry
+@streaks = $04
+@spritePalette = $06                    ; colourSelect bits 4-6; high byte cleared for the word store
     phd
     php
     rep #$30
@@ -107,18 +115,18 @@ Fx_AllocStreaks:
     lda $06,s
     sep #$20
     .a8
-    sta z:$03
+    sta z:@target
     lda a:FxPaletteLayer::colourSelect,x
     lsr a
     lsr a
     lsr a
     lsr a
     and #$07
-    sta z:$06
+    sta z:@spritePalette
     ldx #$014A
     lda #$00
     jsl Fx_AllocFilledFar
-    stx z:$04
+    stx z:@streaks
     clc
     rep #$20
     .a16
@@ -127,19 +135,19 @@ Fx_AllocStreaks:
     tax
     sep #$20
     .a8
-    lda z:$03
+    lda z:@target
     jsl Fx_GetActorPositionFar
-    ldx z:$04
-    stz z:$07
+    ldx z:@streaks
+    stz z:@spritePalette+1
     rep #$20
     .a16
     lda #$0014
-    sta z:$01
+    sta z:@streaksLeft
 @nextStreak:
     phx
     lda #$000F
     jsl Fx_AllocSpriteFar
-    lda z:$06
+    lda z:@spritePalette
     sta a:FxSprite::palette,x
     txa
     plx
@@ -150,9 +158,9 @@ Fx_AllocStreaks:
     txa
     adc #$0010
     tax
-    dec z:$01
+    dec z:@streaksLeft
     bne @nextStreak
-    ldx z:$04
+    ldx z:@streaks
     lda #$0001
     sta a:FxStreaks::spawnTimer,x
     lda #$0014
@@ -172,6 +180,8 @@ Fx_FreeStreaksFar:
 
 ; End handler of the streaks: frees the 20 sprites and the record. In: X = FxStreaks.
 Fx_FreeStreaks:
+@streaksLeft = $01
+@streaks = $03                          ; X at entry
     phd
     php
     rep #$20
@@ -181,10 +191,10 @@ Fx_FreeStreaks:
     sbc #$0004
     tcd
     tcs
-    stx z:$03
+    stx z:@streaks
     txy
     lda #$0014
-    sta z:$01
+    sta z:@streaksLeft
 @nextStreak:
     ldx a:FxStreak::sprite,y
     phy
@@ -193,9 +203,9 @@ Fx_FreeStreaks:
     clc
     adc #$0010
     tay
-    dec z:$01
+    dec z:@streaksLeft
     bne @nextStreak
-    ldx z:$03
+    ldx z:@streaks
     jsl Fx_FreeFar
     sep #$20
     .a8
@@ -211,6 +221,8 @@ Fx_FreeStreaks:
 ; 4 frames each); a streak whose x passes -8 is retired (frame $FFFF, not drawn again).
 ; In: X = first FxStreak. Out: A low byte = number of streaks drawn.
 Fx_MoveStreaks:
+@streaksLeft = $01
+@streaksDrawn = $03                     ; returned in A
     phd
     php
     rep #$20
@@ -220,9 +232,9 @@ Fx_MoveStreaks:
     sbc #$0004
     tcd
     tcs
-    stz z:$03
+    stz z:@streaksDrawn
     lda #$0014
-    sta z:$01
+    sta z:@streaksLeft
 @nextStreak:
     lda a:FxStreak::frame,x
     inc a
@@ -268,7 +280,7 @@ Fx_MoveStreaks:
     sta a:FxStreak::frame,y
     bra @restore
 @visible:
-    inc z:$03
+    inc z:@streaksDrawn
     jsl Fx_SetSpriteFromFrameFar
 @restore:
     ply
@@ -279,9 +291,9 @@ Fx_MoveStreaks:
     txa
     adc #$0010
     tax
-    dec z:$01
+    dec z:@streaksLeft
     bne @nextStreak
-    lda z:$03
+    lda z:@streaksDrawn
     sep #$20
     .a8
     sta $04,s
@@ -299,6 +311,8 @@ Fx_MoveStreaks:
 ; streak starts fxStreakOffset further right with no fraction, spawning stops, and
 ; fxStreakOffset is multiplied by 16 for the next target. In: X = FxStreaks.
 Fx_SpawnStreak:
+@streaks = $01                          ; X at entry
+@streak = $03                           ; the FxStreak being spawned
     phd
     php
     rep #$20
@@ -308,7 +322,7 @@ Fx_SpawnStreak:
     sbc #$0004
     tcd
     tcs
-    stx z:$01
+    stx z:@streaks
     lda a:FxStreaks::nextStreak,x
     inc a
     cmp #$0014
@@ -327,7 +341,7 @@ Fx_SpawnStreak:
     pla
     lda f:RDMPYL
     clc
-    adc z:$01
+    adc z:@streaks
     tay
     lda a:FxStreak::frame,y
     inc a
@@ -337,18 +351,18 @@ Fx_SpawnStreak:
     sta a:FxStreak::posX,y
     lda #$0001
     sta a:FxStreak::frameTimer,y
-    sty z:$03
+    sty z:@streak
     sep #$20
     .a8
     lda #$00
     jsl Fx_RandomBelowFar
-    ldy z:$03
+    ldy z:@streak
     sta a:FxStreak::velXFraction,y
     lda #$01
     jsl Fx_RandomBelowFar
     rep #$20
     .a16
-    ldy z:$03
+    ldy z:@streak
     clc
     adc #$0001
     eor #$FFFF
@@ -357,8 +371,8 @@ Fx_SpawnStreak:
     jsl Fx_RandomBelowFar
     sec
     sbc #$0020
-    ldx z:$01
-    ldy z:$03
+    ldx z:@streaks
+    ldy z:@streak
     clc
     adc a:FxStreaks::targetY,x
     sta a:FxStreak::posY,y
@@ -366,12 +380,12 @@ Fx_SpawnStreak:
     jsl Fx_RandomBelowFar
     clc
     adc #$0004
-    ldx z:$01
+    ldx z:@streaks
     sta a:FxStreaks::spawnTimer,x
     dec a:FxStreaks::spawnsLeft,x
     bne @return
     stz a:FxStreaks::spawnTimer,x
-    ldy z:$03
+    ldy z:@streak
     lda a:.loword(fxStreakOffset)
     clc
     adc #$0110
@@ -385,7 +399,7 @@ Fx_SpawnStreak:
     lda #$0000
     sta a:FxStreak::velXFraction,y
 @return:
-    ldx z:$01
+    ldx z:@streaks
     sep #$20
     .a8
     pla
