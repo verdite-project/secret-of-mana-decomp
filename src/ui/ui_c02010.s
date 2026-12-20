@@ -115,6 +115,7 @@ Menu_UploadWindowPreview:
     rts
 
 ; NMI handler of the menu screens: every 4th frame scrolls BG1 one pixel diagonally.
+; M/X: entered from the NMI with the interrupted code's widths (runtime: 16- and 8-bit A); the pushes before php are of that width, the listing shows one of them.
 Menu_Nmi:
     phx
     phy
@@ -768,6 +769,7 @@ Menu_WidgetFrame:
     rts
 
 ; Draws the middle rows of a frame.
+; M/X: @rightEdge is reached with 8-bit A from Menu_FillFrameInterior and 16-bit A from Menu_SkipFrameInterior (runtime: both), so loopColumns is stored as a byte or a word there.
 Menu_DrawFrameMiddle:
     phx
     rep #$20
@@ -2855,7 +2857,7 @@ NameEntry_Finish:
 ; Naming, Left: cursor 8 pixels left (wraps from $13 to $DB).
 NameEntry_CursorLeft:
     jsr Menu_StartRepeatDelay
-    lda a:.loword(nameEntryCursor)
+    lda a:.loword(menuSpriteX)
     sec
     .a8
     sbc #$08
@@ -2867,7 +2869,7 @@ NameEntry_CursorLeft:
 ; Naming, Right: cursor 8 pixels right (wraps).
 NameEntry_CursorRight:
     jsr Menu_StartRepeatDelay
-    lda a:.loword(nameEntryCursor)
+    lda a:.loword(menuSpriteX)
     clc
     .a8
     adc #$08
@@ -2876,7 +2878,7 @@ NameEntry_CursorRight:
     lda #$13
 
 NameEntry_StoreCursor:
-    sta a:.loword(nameEntryCursor)
+    sta a:.loword(menuSpriteX)
     jsl NameEntry_DrawCursor
     jsr Menu_GetPadOffset
     lda z:joypadHeld+1,x

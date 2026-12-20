@@ -53,11 +53,13 @@
     height               .res 1
                          .res 1
     colorCycle2Delay     .res 1
-                         .res 2
+    groundEffect         .res 1
+                         .res 1
     returnTileFlag       .res 1
     triggerTile          .res 1
     groundTile           .res 1
-                         .res 2
+    lastGroundEffect     .res 1
+                         .res 1
     effectColorSet       .res 1
                          .res 9
     pendingHits          .res 1
@@ -975,7 +977,7 @@
     paletteBase          .res 2
     groundOffset         .res 2
     shadowSize           .res 2
-    linkedSlot           .res 1
+    targetSlot           .res 1
                          .res 3
     frameCounter         .res 2
                          .res 1

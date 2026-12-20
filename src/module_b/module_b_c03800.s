@@ -363,9 +363,9 @@ Combat_PlaySound:
     jsl Sound_Command
     rts
 
-; Clamps the 24-bit value at goldWork to 9,999,999 ($98967F). A 8-bit in and out.
+; Clamps the 24-bit value at numberWork to 9,999,999 ($98967F). A 8-bit in and out.
 Gold_ClampWork:
-    lda z:<(goldWork+2)
+    lda z:<(numberWork+2)
     .a8
     cmp #$98
     rep #$20
@@ -375,21 +375,21 @@ Gold_ClampWork:
     bcs @clampToMax
 @compareLow:
     lda #$967F
-    cmp z:<goldWork
+    cmp z:<numberWork
     bcs @done
     lda #$967F
-    sta z:<goldWork
+    sta z:<numberWork
     sep #$20
     .a8
     rts
 @clampToMax:
     sep #$20
     lda #$98
-    sta z:<(goldWork+2)
+    sta z:<(numberWork+2)
     rep #$20
     .a16
     lda #$967F
-    sta z:<goldWork
+    sta z:<numberWork
 @done:
     sep #$20
     .a8
@@ -422,20 +422,20 @@ Gold_AddOrSubtract:
     beq @subtract
     clc
     adc a:.loword(gold)
-    sta z:<goldWork
+    sta z:<numberWork
     sep #$20
     .a8
     lda #$00
     adc a:.loword(gold+2)
-    sta z:<(goldWork+2)
+    sta z:<(numberWork+2)
     jsr Gold_ClampWork
     rep #$20
     .a16
-    lda z:<goldWork
+    lda z:<numberWork
     sta a:.loword(gold)
     sep #$20
     .a8
-    lda z:<(goldWork+2)
+    lda z:<(numberWork+2)
     sta a:.loword(gold+2)
     plp
     plb
@@ -1984,20 +1984,20 @@ Stats_AwardPartyExp:
     lda a:.loword(actors+Actor::exp),y
     clc
     adc a:.loword(actors+Actor::exp),x
-    sta z:<goldWork
+    sta z:<numberWork
     sep #$20
     .a8
     lda #$00
     adc a:.loword(actors+Actor::exp+2),x
-    sta z:<(goldWork+2)
+    sta z:<(numberWork+2)
     jsr Gold_ClampWork
     rep #$20
     .a16
-    lda z:<goldWork
+    lda z:<numberWork
     sta a:.loword(actors+Actor::exp),x
     sep #$20
     .a8
-    lda z:<(goldWork+2)
+    lda z:<(numberWork+2)
     sta a:.loword(actors+Actor::exp+2),x
 @checkLevelUp:
     lda a:.loword(actors+Actor::level),x
@@ -2052,20 +2052,20 @@ Gold_AwardMonsterGold:
     lda a:.loword(actors+Actor::reward),x
     clc
     adc a:.loword(gold)
-    sta z:<goldWork
+    sta z:<numberWork
     sep #$20
     .a8
     lda #$00
     adc a:.loword(gold+2)
-    sta z:<(goldWork+2)
+    sta z:<(numberWork+2)
     jsr Gold_ClampWork
     rep #$20
     .a16
-    lda z:<goldWork
+    lda z:<numberWork
     sta a:.loword(gold)
     sep #$20
     .a8
-    lda z:<(goldWork+2)
+    lda z:<(numberWork+2)
     sta a:.loword(gold+2)
     rts
 

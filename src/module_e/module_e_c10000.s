@@ -89,8 +89,8 @@ Fx_RunSpellEffectFar:
     jsr Fx_RunSpellEffect
     rtl
 ; C1:003C-00FF: stale copies of the handler helpers at C1:0100-01F0 (for example C1:0091-00DA
-; repeats C1:0111-015A), reached by nothing. The tier 2/3 routines the tracer found in it keep
-; their automatic names.
+; repeats C1:0111-015A), reached by nothing. The tier 2/3 routines the tracer found in it are named
+; Unused_OldCopy_<original name> after the routine they copy.
     .incbin "rom/C1003C.bin"
 
 ; C1:0080-00FF is an older copy of C1:0100-017F, byte for byte except the jsr operand ($26E0 instead of

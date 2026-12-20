@@ -1576,7 +1576,7 @@ SetupObj_GetDamageLevel:
 
 ; Unreferenced. Classifies the status word of actor slot A masked with Y: bit 15 -> 0, bit 9 -> 1,
 ; bits 0-6 -> 2, bits 7-8 -> 3, bits 10-12 -> 4, bits 13-14 -> 5 (first match), $FFFF if none or status = 0.
-; In: A = slot (low byte), Y = mask (kept in ram_7E0295).
+; In: A = slot (low byte), Y = mask (kept in setupScratch).
 SetupObj_ClassifySlotStatus:
     sty z:<setupScratch
     .a16

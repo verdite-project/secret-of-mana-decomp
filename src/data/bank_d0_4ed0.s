@@ -6,8 +6,8 @@
 
 .segment "BANK_D0"
 
-.export Ai_ReactionScripts, Ai_Scripts, SetupGfx_Sets, ScriptedObj_Records, SetupGfx_Entries
-.export Stats_SpecialAttacks
+.export Ai_ReactionScripts, Ai_Scripts, SetupGfx_Sets, SetupGfx_PaletteAddrs, ScriptedObj_Records
+.export SetupGfx_Entries, Stats_SpecialAttacks
 
     .incbin "rom/D04ED0.bin"
 
@@ -31,6 +31,8 @@ SetupGfx_Sets:
     .addr .loword(SetupGfx_Block09)
     .addr .loword(SetupGfx_Block10)
     .addr .loword(SetupGfx_Block11)
+
+SetupGfx_PaletteAddrs:
     .addr .loword(Setup_PaletteRowData)
     .addr .loword(Setup_PaletteRowData+32)
     .addr .loword(Setup_PaletteRowData)

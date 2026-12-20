@@ -178,8 +178,8 @@ BattleMsg_QueueGoldInside:
     pha
     jsr BattleMsg_NewAtHead
     pla
-    sta z:<goldWork
-    stz z:<(goldWork+1)
+    sta z:<numberWork
+    stz z:<(numberWork+1)
     jsr BattleMsg_PutNumber16
     .i16
     ldx #.loword(Text_BattleMessages+$429)

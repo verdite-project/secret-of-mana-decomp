@@ -1409,9 +1409,9 @@ Pic_MapColour:
     rts
 
 ; In: A = two signed bytes (low -> 7F:0020/21, high -> 7F:001E/1F), X -> 7F:0024,
-; Y -> 7F:0026; clears 7F:0034 and allocates a 32-byte block into 7F:0032. Called with
-; A = 0, X = $100, Y = $E0 (screen size) by both sequences; nothing else in the program
-; reads these variables.
+; Y -> 7F:0022; clears 7F:0026 and 7F:0034 and stores the address of a 32-byte block
+; (Mem_Alloc) in viewBufferPtr (7F:0030). Called with A = 0, X = $100, Y = $E0 (screen
+; size) by both sequences; nothing else in the program reads these variables.
 View_Init:
     phd
     php
@@ -1445,7 +1445,7 @@ View_Init:
     stz a:.loword(ram_7F0034)
     ldx #$0020
     jsr Mem_Alloc
-    stx a:.loword(ram_7F0030)
+    stx a:.loword(viewBufferPtr)
     plb
     plp
     pld

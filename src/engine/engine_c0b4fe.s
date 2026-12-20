@@ -2399,7 +2399,7 @@ Map_LoadHeader:
     cmp #$40
     bne @readByte6
     lda #$08
-    sta z:ram_7E0099
+    sta z:ram_7E0099                    ; 7E:0099 = 8 (header byte 5 bits 6-7 = 1): A of the ring menu / shops, bit 3 for Fx_BeginSpellEffect; not cleared here
 @readByte6:
     sep #$30
     ldy #$06

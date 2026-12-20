@@ -291,6 +291,7 @@ RingMenu_RecordEquipChange:
 
 ; Discards the inventory entry (Inventory_RemoveEntry) unless the piece in equipSlotPtr
 ; is unremovable.
+; M/X: @removeEntry is reached with 8-bit A/X from the bne at C0:75C8 and 16-bit A/X after RingMenu_GetInventoryEntry (C0:75CD; runtime: only this one), so X is loaded as a byte or a word.
 RingMenu_Discard:
     rep #$30
     .a16

@@ -242,6 +242,7 @@ Jump_Ui_NoOp:
     jmp Ui_NoOp
 
 ; Far wrapper of Dialogue_BindWindowObject: saves B, X, A, P, sets DB = $7E, X = 16-bit.
+; M/X: entered with 16-bit A and index (DialogueAnchor_Update; runtime: only that), so the pushes are words; the listing's 8-bit state comes from a heuristic seed.
 Dialogue_BindWindowObjectFar:
     phb
     phx
@@ -293,7 +294,7 @@ Title_RunFileSelect:
     sta f:menuModeFlags
     jsr Title_ClearPartyRam
     lda #$FF
-    sta f:ram_7E011F
+    sta f:mapHeaderByte4
     ; file screen
     lda #$06
     jsl Menu_RunScreen
@@ -1034,7 +1035,7 @@ SpriteWindow_ExpandTileHVFlip:
     rts
 
 ; Sprite window: loads the two colour sets of windowStyle (C7:7161 / C7:7159 index into
-; D2:DB80) into paletteBuffer+$1E0 and +$1E8 and the style colour into paletteBuffer+$1E4.
+; D2:DB80) into spritePaletteShadow+$E0 and +$E8 and the style colour into spritePaletteShadow+$E4.
 SpriteWindow_LoadColours:
     .a8
     lda #$00
@@ -1518,8 +1519,8 @@ Window_OpenStart:
     jsr Dialogue_RequestUpload
     rts
 
-; Loads the colours of windowStyle into paletteBuffer entries 1-3, 5-7 and 9-11 and sets
-; paletteBuffer+$16 = $7C1F.
+; Loads the colours of windowStyle into bgPaletteShadow entries 1-3, 5-7 and 9-11 and sets
+; bgPaletteShadow+$16 = $7C1F.
 Window_LoadColours:
     .a8
     lda #$00
@@ -2132,8 +2133,8 @@ Window_LoadGeometry:
     .a8
     rts
 
-; Copies 3 colours (6 bytes) from D2:DB80+Y to paletteBuffer+2+X and sets paletteBuffer
-; entries 2 and 10 to the colour of windowStyle.
+; Copies 3 colours (6 bytes) from D2:DB80+Y to bgPaletteShadow+2+X (7E:0602+X) and sets
+; bgPaletteShadow entries 2 and 10 (fixed, not X-relative) to the colour of windowStyle.
 Window_LoadPaletteColours:
     phb
     .a8

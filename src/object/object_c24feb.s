@@ -17,12 +17,12 @@
 .export SetupObj_SteerTowardTarget, SetupObj_LandBelowHeight32, Jabberwocky_Start
 
 ; TropicalloShot state 1 (state table of TropicalloShot_Update, object_2): flies toward the
-; Tropicallo shot's target (linkedSlot) with SetupObj_AccelerateInDirection (8 directions,
+; Tropicallo shot's target (targetSlot) with SetupObj_AccelerateInDirection (8 directions,
 ; speed table DC:E663) until it is within $20 of it and lower than $40 above the ground; then
 ; lands: state + 1, shadow and action handler off, burst animation $170, palette row 15 = $48.
 TropicalloShot_Chase:
     ldx z:<setupCurObject
-    lda a:SetupObject::linkedSlot,x
+    lda a:SetupObject::targetSlot,x
     jsr SetupObj_GetTargetDistance
     ldx z:<setupCurObject
     .a16
@@ -32,7 +32,7 @@ TropicalloShot_Chase:
     cmp #$0040
     bcc @land
 @chase:
-    lda a:SetupObject::linkedSlot,x
+    lda a:SetupObject::targetSlot,x
     jsr SetupObj_GetDirection8ToTarget
     ldx z:<setupCurObject
     sta a:BossObject::targetDir,x
@@ -1169,14 +1169,14 @@ Jabberwocky_TestHeadsBusy:
     sec
     rts
 
-; Targets the nearest character (linkedSlot). While self is hit / stunned (status bits $8003,
+; Targets the nearest character (targetSlot). While self is hit / stunned (status bits $8003,
 ; effectState bits 5-7) or the cooldown runs (decremented here), keeps the rest animation $18;
 ; else sets targetDir = 8-way direction to the target and the facing animation $18 + low nibble of
 ; Jabberwocky_FacingAnims[dir], whose high byte gives the flags bits 6-7 (mirroring).
 Jabberwocky_FaceTarget:
     jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
-    sta a:SetupObject::linkedSlot,x
+    sta a:SetupObject::targetSlot,x
     lda a:Actor::status,x
     .a16
     bit #$8003
@@ -1202,7 +1202,7 @@ Jabberwocky_FaceTarget:
     dec a:Jabberwocky::cooldown,x
     bra @restAnim
 @faceTarget:
-    lda a:SetupObject::linkedSlot,x
+    lda a:SetupObject::targetSlot,x
     jsr SetupObj_GetDirection8ToTarget
     ldx z:<setupCurObject
     sta a:BossObject::targetDir,x
@@ -1245,7 +1245,7 @@ Jabberwocky_Decide:
     rts
 @decide:
     stz a:SetupObject::frameCounter,x
-    lda a:SetupObject::linkedSlot,x
+    lda a:SetupObject::targetSlot,x
     jsr SetupObj_GetTargetDistance16
     ldx z:<setupCurObject
     .a16
@@ -1265,7 +1265,7 @@ Jabberwocky_Decide:
     ldx z:<setupCurObject
     jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
-    lda a:SetupObject::linkedSlot,x
+    lda a:SetupObject::targetSlot,x
     asl a
     xba
     clc
@@ -1277,15 +1277,15 @@ Jabberwocky_Decide:
     ldy a:Jabberwocky::head1,x
     lda #JABBERHEAD_LUNGE
     sta a:JabberHead::command,y
-    lda a:SetupObject::linkedSlot,x
-    sta a:SetupObject::linkedSlot,y
+    lda a:SetupObject::targetSlot,x
+    sta a:SetupObject::targetSlot,y
     rts
 @targetLeft:
     ldy a:Jabberwocky::head0,x
     lda #JABBERHEAD_LUNGE
     sta a:JabberHead::command,y
-    lda a:SetupObject::linkedSlot,x
-    sta a:SetupObject::linkedSlot,y
+    lda a:SetupObject::targetSlot,x
+    sta a:SetupObject::targetSlot,y
     rts
 @rangedAttack:
     lda #$0020
@@ -1302,7 +1302,7 @@ Jabberwocky_Decide:
     cmp #$0000
     beq @castSpell
     lda #$0004
-    sta a:SetupObject::linkedSlot,x
+    sta a:SetupObject::targetSlot,x
     lda a:SetupObject::spawnParam,x
     bne @hydraShot
     lda #$0009
@@ -1334,13 +1334,13 @@ Jabberwocky_Decide:
     rts
 
 ; Loads special attack A and spawns its projectile (SetupObj_SpawnProjectile) at the target in
-; linkedSlot with no offset ($0295 / $0297 = 0).
+; targetSlot with no offset ($0295 / $0297 = 0).
 Jabberwocky_FireAtTarget:
     sta z:<bossTemp
     ldx z:<setupCurObject
     jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
-    ldy a:SetupObject::linkedSlot,x
+    ldy a:SetupObject::targetSlot,x
     stz z:<setupScratch
     stz z:<(setupScratch+2)
     lda z:<bossTemp
@@ -1414,7 +1414,7 @@ Jabberwocky_CheckDamage:
     lda a:SetupObject::params+10,x
     sta a:Jabberwocky::savedValue,x
     ldx z:<setupCurObject
-    lda a:SetupObject::linkedSlot,x
+    lda a:SetupObject::targetSlot,x
     asl a
     xba
     tay
@@ -1721,11 +1721,11 @@ JabberHead_WaitBodyDeath:
     clc
     rts
 
-; Command 3: aims a lunge at the target in linkedSlot from the head's position (body + offset high
+; Command 3: aims a lunge at the target in targetSlot from the head's position (body + offset high
 ; bytes, Math_Angle256): targetX/Y = 8 * cos / sin (the push), velocity = -4 * cos / sin (a
 ; short pull-back first); action handler JabberHead_Lunge, handler JabberHead_LungeUpdate.
 JabberHead_StartLunge:
-    lda a:SetupObject::linkedSlot,x
+    lda a:SetupObject::targetSlot,x
     asl a
     xba
     clc
@@ -2018,7 +2018,7 @@ JabberHead_PlaceAtNeckBase:
     rts
 
 ; Finds the nearest character from the head's real position (record + offset high bytes, restored
-; after): linkedSlot, targetDir, headTile = JabberHead_DirectionTiles[targetDir].
+; after): targetSlot, targetDir, headTile = JabberHead_DirectionTiles[targetDir].
 JabberHead_FaceTarget:
     ldx z:<setupCurObject
     lda a:SetupObject::mapX,x
@@ -2050,7 +2050,7 @@ JabberHead_FaceTarget:
     sta a:SetupObject::mapY,x
     jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
-    sta a:SetupObject::linkedSlot,x
+    sta a:SetupObject::targetSlot,x
     jsr SetupObj_GetDirection8ToTarget
     ldx z:<setupCurObject
     sta a:BossObject::targetDir,x
