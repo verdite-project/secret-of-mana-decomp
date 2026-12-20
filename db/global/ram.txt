@@ -227,7 +227,7 @@
 7E:0700 $100 spritePaletteShadow note=CGRAM colours 128-255
 7E:DE00 $100 bgPaletteCopy       note=saved copy of bgPaletteShadow (palette animation, fades)
 7E:DF00 $100 spritePaletteCopy   note=saved copy of spritePaletteShadow
-7E:0800 $200 oamBuffer
+7E:0800 $200 oamBuffer          of=OamEntry note=the OAM low table (128 entries), uploaded each frame with oamHighBuffer
 7E:0A00 $20 oamHighBuffer
 7E:007C 2 oamIndex               note=offset of the next free entry in oamBuffer
 7E:0A50 $30 hudCharacters        note=3 records of 16 bytes: what the HUD last drew for each character

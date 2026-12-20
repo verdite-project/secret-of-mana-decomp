@@ -6,3 +6,48 @@ JABBERHEAD_LUNGE   3   JabberHead   # bite at the target slot given in targetSlo
 JABBERHEAD_DIE     4   JabberHead   # the body died: wait for its fade, then free (JabberHead_WaitBodyDeath)
 JABBERHEAD_RETURN  5   JabberHead   # go back to the rest offset (JabberHead_StartReturn)
 JABBERHEAD_WITHER  6   JabberHead   # damage threshold passed: the neck withers, the head is lost or regrows (JabberHead_StartWither)
+# SetupObject::state values: index of the handler in the object's state table (consts)
+BRAMBLER_START_VINE                      1   BramblerState          # Brambler_States[1] = Brambler_StartVine
+BRAMBLER_END_ATTACK                      2   BramblerState          # Brambler_States[2] = Brambler_EndAttack
+BRAMBLER_WAIT_EMERGE                     3   BramblerState          # Brambler_States[3] = Brambler_WaitEmerge
+BRAMBLER_GROW_VINE                       4   BramblerState          # Brambler_States[4] = Brambler_GrowVine
+BRAMBLER_HOLD_VINE                       5   BramblerState          # Brambler_States[5] = Brambler_HoldVine
+BRAMBLER_RETRACT_VINE                    6   BramblerState          # Brambler_States[6] = Brambler_RetractVine
+BRAMBLER_WAIT_HIT_DISPLAY                7   BramblerState          # Brambler_States[7] = Brambler_WaitHitDisplay
+BRAMBLER_REST                            8   BramblerState          # Brambler_States[8] = Brambler_Rest
+BRAMBLER_DIE                             9   BramblerState          # Brambler_States[9] = Brambler_Die
+GREATVIPERSEGMENT_WAIT_BURST_END         7   GreatViperSegmentState # GreatViperSegment_States[7] = GreatViperSegment_WaitBurstEnd
+GREATVIPERTAIL_WAIT_BURST_END            7   GreatViperTailState    # GreatViperTail_States[7] = GreatViperSegment_WaitBurstEnd
+LIMESLIME_CREEP                          1   LimeSlimeState         # LimeSlime_States[1] = LimeSlime_Creep
+LIMESLIME_HIT_PAUSE                      3   LimeSlimeState         # LimeSlime_States[3] = LimeSlime_HitPause
+LIMESLIME_DEATH_FADE                     6   LimeSlimeState         # LimeSlime_States[6] = SetupObj_DeathFade
+MANABEAST_ZOOM_OUT_OF_VIEW               1   ManaBeastState         # ManaBeast_States[1] = ManaBeast_ZoomOutOfView
+MANABEAST_SHRINK_AWAY                    5   ManaBeastState         # ManaBeast_States[5] = ManaBeast_ShrinkAway
+MANABEAST_DESCEND_FROM_TOP               6   ManaBeastState         # ManaBeast_States[6] = ManaBeast_DescendFromTop
+MANABEAST_FLY_ACROSS                     7   ManaBeastState         # ManaBeast_States[7] = ManaBeast_FlyAcross
+MANABEAST_START_FLY_IN                   8   ManaBeastState         # ManaBeast_States[8] = ManaBeast_StartFlyIn
+MANABEAST_RECOVER_FROM_DIVE              9   ManaBeastState         # ManaBeast_States[9] = ManaBeast_RecoverFromDive
+MANABEAST_HOVER                          11  ManaBeastState         # ManaBeast_States[11] = ManaBeast_Hover
+MANABEAST_ASCEND_FROM_BOTTOM             13  ManaBeastState         # ManaBeast_States[13] = ManaBeast_AscendFromBottom
+MANABEAST_SHOW_RISING_FORM               14  ManaBeastState         # ManaBeast_States[14] = ManaBeast_ShowRisingForm
+MANABEAST_SHOW_FLY_BY_FORM               15  ManaBeastState         # ManaBeast_States[15] = ManaBeast_ShowFlyByForm
+MANABEAST_FINAL_ZOOM                     16  ManaBeastState         # ManaBeast_States[16] = ManaBeast_FinalZoom
+MANABEAST_RESTART_FLY_IN                 17  ManaBeastState         # ManaBeast_States[17] = ManaBeast_RestartFlyIn
+MANABEAST_CHECK_DEFEATED                 18  ManaBeastState         # ManaBeast_States[18] = ManaBeast_CheckDefeated
+TROPICALLO_WAIT_APPEAR                   1   TropicalloState        # Tropicallo_States[1] = Tropicallo_WaitAppear
+TROPICALLO_READY                         2   TropicalloState        # Tropicallo_States[2] = Tropicallo_Ready
+TROPICALLO_SPAWN_BRAMBLERS               3   TropicalloState        # Tropicallo_States[3] = Tropicallo_SpawnBramblers
+TROPICALLO_START_THROW                   4   TropicalloState        # Tropicallo_States[4] = Tropicallo_StartThrow
+TROPICALLO_RELEASE_SHOT                  6   TropicalloState        # Tropicallo_States[6] = Tropicallo_ReleaseShot
+TROPICALLO_LOWER_PIECES                  7   TropicalloState        # Tropicallo_States[7] = Tropicallo_LowerPieces
+TROPICALLO_END_THROW                     8   TropicalloState        # Tropicallo_States[8] = Tropicallo_EndThrow
+TROPICALLO_SWING_PIECES_THEN_CAST        9   TropicalloState        # Tropicallo_States[9] = Tropicallo_SwingPiecesThenCast
+TROPICALLO_PULL_PIECES_BACK              10  TropicalloState        # Tropicallo_States[10] = Tropicallo_PullPiecesBack
+TROPICALLO_REAPPEAR                      11  TropicalloState        # Tropicallo_States[11] = Tropicallo_Reappear
+TROPICALLO_IDLE                          12  TropicalloState        # Tropicallo_States[12] = Tropicallo_Idle
+TROPICALLO_CHECK_DEFEATED                14  TropicalloState        # Tropicallo_States[14] = SetupObj_CheckDefeated
+TROPICALLO_DEATH_EXPLOSIONS              15  TropicalloState        # Tropicallo_States[15] = SetupObj_DeathExplosions
+WALLFACEEYE_WAIT_INTRO_LEFT              1   WallFaceEyeState       # WallFaceEye_LeftStates[1] = WallFaceEye_WaitIntroLeft
+WALLFACEEYE_WAIT_INTRO_RIGHT             1   WallFaceEyeState       # WallFaceEye_RightStates[1] = WallFaceEye_WaitIntroRight
+WALLFACE_CHECK_DEFEATED                  4   WallFaceState          # WallFace_States[4] = SetupObj_CheckDefeated
+WALLFACE_DEATH_FADE                      6   WallFaceState          # WallFace_States[6] = WallFace_DeathFade

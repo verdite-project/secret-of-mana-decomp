@@ -24,3 +24,6 @@ EFFECT_CAST_ANIM        $80 EffectState   # character spell animation at the cas
 EFFECT_ON_TARGET        $C0 EffectState   # spell effect animation on a target (Effect_StartOnTarget); state saved in $121-$135
 EFFECT_MISSILES         $E0 EffectState   # spell graphics travel from the caster to the targets (Spell_LaunchMissiles)
 EFFECT_STATE_MASK       $E0 EffectState
+# spell numbers that code tests by number (Actor::spellId; Spell_EffectHandlers index) (consts)
+SPELL_CURE_WATER        $0B Spell     # Spell_EffectHandlers[$0B] = Spell_CureWater
+SPELL_REVIVIFIER        $21 Spell     # Spell_EffectHandlers[$21] = Spell_Revivifier

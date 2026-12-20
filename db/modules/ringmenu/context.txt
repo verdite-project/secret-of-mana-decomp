@@ -34,3 +34,7 @@ D0:DD38-D0:DD44 X=SwapFlight
 D0:DD8F-D0:DDB0 Y=SwapFlight
 D0:DDBD-D0:DE29 X=SwapFlight Y=OamEntry
 D0:D3F0-D0:D530 scope=nameCode    # RingMenu_SetNameCode
+# struct2: X = an OAM entry address (oamBuffer + $38 / + $2C, loaded just before); D = 0.
+C0:6CAA-C0:6CBD X=OamBuffer
+C0:6FC8-C0:6FE2 X=OamBuffer
+C0:6FF2-C0:701D X=OamBuffer

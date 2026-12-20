@@ -73,35 +73,11 @@ C0:7801 inventoryHead-$24
 C0:7817 inventoryHead-$24
 C0:799A inventoryHead-$24
 # ctx-c: index registers hold full RAM addresses (OAM entries, entry lists, colour buffers, target candidates): raw offsets
-C0:69B3 $7E0000
 C0:6A3C $00
-C0:6B22 $7E0000
 C0:6B68 $00
 C0:6BD0 $00
-C0:6CAA $01
-C0:6CAC $05
-C0:6CB5 $01
-C0:6CB7 $05
-C0:6CB9 $09
-C0:6CBB $0D
-C0:6E3D $0000
-C0:6E55 $0000
-C0:6E79 $0000
-C0:6E87 $0001
-C0:6FC8 $02
-C0:6FD4 $06
-C0:6FE0 $0A
-C0:6FF2 $00
-C0:6FF4 $08
-C0:6FFA $04
-C0:6FFC $0C
-C0:700C $02
-C0:7011 $06
-C0:7016 $0E
-C0:701B $0A
 C0:724D $00
 C0:734E $01
-C0:73B8 $7E0000
 C0:73E3 $00
 C0:73E8 $01
 C0:73ED $02
@@ -190,21 +166,8 @@ D0:CB7A $00
 D0:CBAB $00
 D0:CBC3 $00
 D0:CBE5 $0000
-D0:CC48 $7E0000
-D0:CC4C $7E000A
-D0:CC50 $7E0014
 D0:CC69 $0000
 D0:CCC7 $0000
-D0:CCE3 $7E0000
-D0:CCE8 $7E0002
-D0:CCEC $7E0000
-D0:CCF0 $7E0004
-D0:CCF4 $7E0002
-D0:CCF8 $7E0006
-D0:CCFC $7E0004
-D0:CD00 $7E0008
-D0:CD04 $7E0006
-D0:CD09 $7E0008
 D0:CF8B $0000
 D0:CF96 $0000
 D0:CFB7 $0000
@@ -266,3 +229,152 @@ D0:D9AB ^Shop_Data << 16
 D0:CA28 Gfx_WeaponTiles
 D0:CA30 Gfx_WeaponTiles
 D0:CA38 Gfx_WeaponTiles
+# constants pass (consts): Status
+C0:69C3 STATUS_DEAD
+C0:6A57 STATUS_DEAD
+C0:6B2B STATUS_DEAD
+C0:79F2 .hibyte($FFFF ^ (STATUS_TRANSFORMED|STATUS_MOOGLE|STATUS_POISONED))
+D0:DB17 $FFFF ^ (STATUS_FLINCH|STATUS_BARREL|STATUS_TRANSFORMED|STATUS_DEAD)
+D9:FCFE .hibyte(STATUS_BARREL)
+# constants pass (consts): ShopMode
+C0:667F SHOP_MODE_SELL
+C0:6F12 SHOP_MODE_SELL
+D0:CF55 SHOP_MODE_BUY
+D0:CFC6 SHOP_MODE_SELL
+D0:D31E SHOP_MODE_FORGE
+D0:D536 SHOP_MODE_SELL
+D0:D832 SHOP_MODE_FORGE
+D9:FC99 SHOP_MODE_SELL
+D9:FCC8 SHOP_MODE_FORGE
+# constants pass (consts): SoundCommand
+D0:CEE4 SOUND_CMD_PLAY_SFX
+# constants pass (consts): MenuResult
+C0:7606 MENU_RESULT_EQUIPMENT
+C0:776A MENU_RESULT_EQUIPMENT
+D0:DCC6 MENU_RESULT_EQUIPMENT
+# constants pass (consts): Ring
+C0:6B71 RING_WEAPONS
+C0:6F26 RING_ITEMS
+C0:71CC RING_WEAPONS
+C0:71F6 RING_HEAD
+C0:7576 RING_WEAPONS
+C0:764C RING_HEAD
+C0:7654 RING_WEAPONS
+C0:76E9 RING_WEAPONS
+C0:77FD RING_WEAPONS
+C0:7833 RING_WEAPONS
+C0:784D RING_WEAPONS
+C0:79CC RING_WEAPONS
+D0:CFCF RING_HEAD
+D0:D209 RING_WEAPONS
+D0:D291 RING_WEAPONS
+D0:D36A RING_HEAD
+D0:D794 RING_MAGIC
+D0:D7C3 RING_MAGIC
+D0:D91A RING_HEAD
+D9:FD62 RING_WEAPONS
+# constants pass (consts): RingState
+C0:6D7B RING_STATE_FLY_IN
+C0:6EAD RING_STATE_FLY_IN
+C0:6F63 RING_STATE_FLY_IN
+C0:6FA3 RING_STATE_GROW
+# constants pass (consts): DmaChannel
+D0:C8F5 DMA_CH5
+D0:C9BD DMA_CH5
+D0:C9E7 DMA_CH5
+D0:CE3F DMA_CH5
+D0:DED7 DMA_CH5
+# constants pass (consts): Joypad
+C0:66FF .hibyte(JOY_RIGHT)
+C0:6759 .hibyte(JOY_UP)
+C0:677F JOY_X
+C0:67A4 JOY_X
+C0:67B4 .hibyte(JOY_Y)
+C0:67C2 JOY_Y
+C0:6858 JOY_B
+C0:68A1 JOY_Y|JOY_B
+C0:6C60 .hibyte($FFFF ^ (JOY_RIGHT|JOY_LEFT))
+C0:6CCC .hibyte(JOY_RIGHT|JOY_LEFT)
+C0:6D6C .hibyte(JOY_RIGHT|JOY_LEFT)
+C0:72F5 JOY_B
+D0:DBC1 .hibyte(JOY_Y)
+D0:DBC5 .hibyte(JOY_B)
+D0:DBE8 .hibyte(JOY_LEFT|JOY_UP)
+D0:DC0E .hibyte($FFFF ^ (JOY_START|JOY_SELECT|JOY_Y))
+# constants pass (consts): DMA parameters, B-bus and PPU register numbers
+D0:C8DA DMAP_1REG
+D0:C8DF <CGDATA
+D0:C9A2 DMAP_2REGS
+D0:C9A7 <VMDATAL
+D0:C9CC DMAP_2REGS
+D0:C9D1 <VMDATAL
+D0:CE2F DMAP_2REGS
+D0:CE34 <VMDATAL
+D0:DEBC DMAP_2REGS
+D0:DEC1 <VMDATAL
+
+# --- struct2: index registers that hold full RAM addresses, written as fields where the record
+# is known (the file's convention: $7E0000 + field - what X points at), and the immediates
+# that load those addresses.
+# X = actors + slot * $200 (RingMenu_NextCharacter, RingMenu_TestFreeCharacter)
+C0:69AF .loword(actors)
+C0:69B3 $7E0000+Actor::slotState
+C0:6B1E .loword(actors)
+C0:6B22 $7E0000+Actor::slotState
+# RingMenu_CheckSpellCost: X = ringCharRecord (actor + typeId) + effectState - typeId
+C0:73B2 .loword(Actor::effectState-Actor::typeId)
+C0:73B8 $7E0000+Actor::effectState-Actor::effectState
+# RingMenu_DrawEntry: Y = the entry's OAM entry (ringOamPtr, then + 2 after the position word;
+# the marker's markerOam)
+C0:6E3D OamEntry::posX
+C0:6E55 OamEntry::tile-OamEntry::tile
+C0:6E79 OamEntry::posX
+C0:6E87 OamEntry::posY
+# Per-character and per-ring cursor cells addressed through X (the z:$00,x stores that follow
+# write the cell itself)
+C0:6A36 .loword(ringLastRing)
+C0:6B55 .loword(ringLastRing)
+C0:6B75 .loword(ringCursors)
+C0:6B7C .loword(ringCursors+3)
+C0:6B89 .loword(ringCursors+1)
+C0:6BAA .loword(ringCursors+2)
+# OAM entries of the ring: cursor sprites at entry 14 ($38), the switch-ring sprites at
+# entry 11 ($2C), the entries from ringOamPtr = entry 18 ($48); the stores through X are
+# OamBuffer fields (X=OamBuffer in context.txt)
+C0:6C81 .loword(oamBuffer+$48)
+C0:6C89 .loword(oamBuffer+$38)
+C0:6FBB .loword(oamBuffer+$2C)
+C0:6FE2 .loword(oamBuffer+$38)
+C0:701D .loword(ringEntrySprites)
+# constants pass (consts): DialogueReq
+D0:D580 DIALOGUE_REQ_STREAM
+# constants pass (consts): RingModeFlags
+C0:674A RING_SPIRIT_SPELLS
+C0:67E9 RING_EQUIPMENT|RING_SPIRIT_SPELLS
+C0:67F6 RING_EQUIPMENT
+C0:68C7 RING_ENTRY_PICKED
+C0:68CB RING_SELECTION_DONE
+D0:CC04 RING_SPIRIT_SPELLS
+D0:CFDC RING_SPIRIT_SPELLS
+D0:D3F5 RING_CHOOSING_TARGET
+D0:D4EA RING_SPIRIT_SPELLS
+D0:D67D RING_SPIRIT_SPELLS
+# Icon colour animation (struct2): X = an address inside savedIconPalettes (7E:8100; the loops
+# start at #.loword(savedIconPalettes) + 2, colour 1). Only the bank is a symbol: X walks the table.
+D0:CC3C .loword(savedIconPalettes)
+D0:CC48 ^savedIconPalettes << 16
+D0:CC4C $0A + (^savedIconPalettes << 16)
+D0:CC50 $14 + (^savedIconPalettes << 16)
+D0:CCAE .loword(savedIconPalettes+2)
+D0:CCE3 ^savedIconPalettes << 16
+D0:CCE8 2 + (^savedIconPalettes << 16)
+D0:CCEC ^savedIconPalettes << 16
+D0:CCF0 4 + (^savedIconPalettes << 16)
+D0:CCF4 2 + (^savedIconPalettes << 16)
+D0:CCF8 6 + (^savedIconPalettes << 16)
+D0:CCFC 4 + (^savedIconPalettes << 16)
+D0:CD00 8 + (^savedIconPalettes << 16)
+D0:CD04 6 + (^savedIconPalettes << 16)
+D0:CD09 8 + (^savedIconPalettes << 16)
+# constants pass (consts): actor record steps and slot bounds (X/Y = offset of an Actor record)
+D0:DB53 .sizeof(Actor)

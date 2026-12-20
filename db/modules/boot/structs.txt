@@ -180,3 +180,20 @@ struct Rect size=8
   $04 2 right
   $06 2 bottom
 end
+
+# Variables of a flyer task at the bottom of its stack page (D from Task_SetDirectPage; Flyer_*,
+# struct2). Velocities are 8.8 fixed point, positions 16.8 (fraction byte first).
+struct FlyerVars size=$24
+  $00 1 pieceFlipBits      # XORed into each piece's flip bits; Flyer_Init clears it and nothing sets it
+  $01 1 frame              # animation frame 0-9 (Flyer_TaskMain); Flyer_FreeObjects reuses it as its loop count
+  $02 2 velocityY          # Flyer_Init: -0.5..0
+  $04 2 velocityX          # Flyer_Init: -4..-2
+  $06 1 posYFrac
+  $07 2 posY               # Flyer_Init: $20-$5F
+  $09 1 posXFrac
+  $0A 2 posX               # Flyer_Init: $100; the task ends when posX + $28 is negative
+  $0C $12 objects          # the nine SprObject addresses
+  $1E 2 moveCount          # moves so far; the frame steps every 4
+  $20 2 piecesLeft         # loop count of Flyer_PlaceObjects / Flyer_Init
+  $22 2 pieceIndexOrTile   # Flyer_PlaceObjects: saved piece index; Flyer_Init: tile of the next object
+end

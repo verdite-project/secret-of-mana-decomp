@@ -194,3 +194,106 @@ C7:6D44 ^Menu_SpriteTiles << 16
 C7:6D4D ^Menu_SpriteTiles << 16
 # Menu_DrawWideCharacterSprite: the tile list at Menu_SpriteTiles+$20 (struct2)
 C7:5EF4 .loword(Menu_SpriteTiles+$20)
+# constants pass (consts): Status
+C7:6AB3 $FFFF ^ STATUS_FLINCH
+# constants pass (consts): AiType
+C7:51DA AI_TYPE_FIRST_CHARACTER
+# constants pass (consts): MenuState
+C0:1E26 MENU_STATE_EXIT
+C0:28B5 MENU_STATE_EXIT
+# constants pass (consts): WindowKind
+C7:5979 WINDOW_KIND_DIALOGUE
+# constants pass (consts): Cgwsel
+C0:280A CGWSEL_MATH_NEVER
+# constants pass (consts): DmaChannel
+C0:1F81 DMA_CH7
+C0:25F0 DMA_CH7
+C0:261F DMA_CH7
+# constants pass (consts): Hvbjoy
+C0:1DF3 HVBJOY_VBLANK
+C0:1DFB HVBJOY_VBLANK
+C0:2903 HVBJOY_VBLANK
+C0:290B HVBJOY_VBLANK
+C0:2BDD HVBJOY_JOYPAD_BUSY
+# constants pass (consts): Inidisp
+C0:2854 INIDISP_FORCE_BLANK
+C0:28AC INIDISP_FORCE_BLANK
+C0:294E INIDISP_BRIGHTNESS_MAX
+# constants pass (consts): Interrupts
+C0:1DE6 NMITIMEN_JOYPAD|NMITIMEN_NMI
+C0:1E53 NMITIMEN_JOYPAD
+C0:2823 NMITIMEN_JOYPAD
+C0:28A6 NMITIMEN_JOYPAD
+# constants pass (consts): Joypad
+C0:2BC0 .hibyte(JOY_LEFT)
+C0:2BCB .hibyte(JOY_RIGHT)
+C0:2C41 JOY_X|JOY_A
+C0:2C47 .hibyte(JOY_Y)
+C0:2C5E JOY_X|JOY_A
+C0:2C64 .hibyte(JOY_Y)
+C0:2C7B JOY_X|JOY_A
+C0:2C81 .hibyte(JOY_Y)
+C0:2C9F JOY_X|JOY_A
+C0:2CA5 .hibyte(JOY_Y)
+C0:2CC8 .hibyte(JOY_START|JOY_SELECT|JOY_Y|JOY_B)
+C0:2CFD .hibyte(JOY_START|JOY_SELECT|JOY_Y|JOY_B)
+C0:2E83 .hibyte(JOY_B)
+C0:307D JOY_X|JOY_A
+C0:307F JOY_A
+C0:3085 .hibyte(JOY_Y|JOY_B)
+C0:3092 JOY_X|JOY_A
+C0:3098 .hibyte(JOY_Y|JOY_B)
+C0:309A .hibyte(JOY_B)
+C0:30A7 JOY_X|JOY_A
+C0:30A9 JOY_X
+C0:30AF .hibyte(JOY_Y|JOY_B)
+C0:30BC JOY_X|JOY_A
+C0:30C2 .hibyte(JOY_Y|JOY_B)
+C0:30C4 .hibyte(JOY_Y)
+C0:310E JOY_X|JOY_A
+C0:315E .hibyte(JOY_RIGHT)
+C0:3171 .hibyte(JOY_LEFT)
+C0:3194 .hibyte(JOY_B)
+C0:31BC .hibyte(JOY_SELECT)
+C0:31C8 .hibyte(JOY_Y)
+C0:31E8 .hibyte(JOY_START)
+C0:323C .hibyte(JOY_DOWN|JOY_UP)
+C0:3250 .hibyte(JOY_RIGHT|JOY_LEFT|JOY_DOWN|JOY_UP)
+# constants pass (consts): Layer
+C0:280F LAYER_BG1|LAYER_BG2|LAYER_OBJ
+# constants pass (consts): DMA parameters, B-bus and PPU register numbers
+C0:1F66 DMAP_1REG
+C0:1F6B <OAMDATA
+C0:25E4 DMAP_2REGS
+C0:25EA <VMDATAL
+C0:2613 DMAP_1REG
+C0:2619 <CGDATA
+# constants pass (consts): MenuFlags
+C0:1E1F MENU_LEAVE_STATE
+C0:28BA MENU_SETTING_UP
+C0:2DB0 MENU_ITEM_CURSOR
+C0:2DE5 MENU_ITEM_CURSOR
+C0:2E17 MENU_ITEM_CURSOR
+C0:2E40 MENU_ITEM_CURSOR
+# constants pass (consts): MenuModeFlags
+C0:1F1B MENU_EDITING
+C0:228E MENU_TEXT_ENDED
+C0:234D MENU_TEXT_ENDED
+C0:2914 MENU_SKIP_FADES
+C0:2F1D MENU_EDITING
+C0:2F4C MENU_EDITING
+C0:2F8E MENU_EDITING
+C0:2FD0 MENU_EDITING
+C0:2FF2 MENU_EDITING
+# struct2: X / Y = actor offset (menuCharacter * $200) + a stats-block field offset, or a byte
+# counter over the block (NewGame_InitState): the base is the actor's stats block.
+C7:51CD .loword(actors+Actor::statBlock)
+C7:51D0 .loword(actors+1*.sizeof(Actor)+Actor::statBlock)
+C7:51D3 .loword(actors+2*.sizeof(Actor)+Actor::statBlock)
+C7:6623 .loword(actors+Actor::statBlock)
+C7:6658 .loword(actors+Actor::statBlock)
+C7:666B .loword(actors+Actor::statBlock)
+C7:66A3 .loword(actors+Actor::statBlock)
+C7:66AA .loword(actors+Actor::statBlock)
+C7:67BF .loword(actors+Actor::statBlock)
+C7:67CF .loword(actors+Actor::statBlock)

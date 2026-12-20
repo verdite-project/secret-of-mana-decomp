@@ -25,6 +25,7 @@ import os
 from .listing import Expr, Format, ListingError, byte_val, fa, hx, num, raw_lines, word_bytes
 from .listnames import LIST_NAMES
 from .pooltables import spans as _pool_spans
+from .pooltables import LIST_TABLE_SPLIT_NAMES
 
 
 def pool_spans(s, e):
@@ -502,9 +503,15 @@ class Writer:
                     if t not in self.names:
                         self.names[t] = "list_table_%04X" % (t & 0xFFFF)
                     L.append("%s:   ; action-list addresses" % self.names[t])
-                    toks = [self.data_word(q, m.w(q)) for q in range(t, nxt, 2)]
-                    for k in range(0, len(toks), 4):
-                        L.append("    .word " + ", ".join(toks[k:k + 4]))
+                    # a reader that enters the table in the middle gets a label there
+                    # (pooltables.LIST_TABLE_SPLITS); rows break at it
+                    cuts = [t] + [a for a in sorted(LIST_TABLE_SPLIT_NAMES) if t < a < nxt and not (a - t) % 2] + [nxt]
+                    for c0, c1 in zip(cuts, cuts[1:]):
+                        if c0 != t:
+                            L.append("%s:" % LIST_TABLE_SPLIT_NAMES[c0])
+                        toks = [self.data_word(q, m.w(q)) for q in range(c0, c1, 2)]
+                        for k in range(0, len(toks), 4):
+                            L.append("    .word " + ", ".join(toks[k:k + 4]))
                     self.report["list address tables in script areas"] += 1
             p = nxt
         return L

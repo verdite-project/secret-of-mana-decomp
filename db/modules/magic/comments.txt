@@ -84,7 +84,7 @@ C1:83DB head Fade step of the number pop-up: while A (popupFadeTimer) < $38, mov
 C1:83DB head effectPieces+8 down one step each toward effectPieces+4 (outer digits close in), then
 C1:83DB head Effect_LoadNumberColors. In: A 8-bit, X = actor. Reached by bra from Effect_UpdateMotion; RTL.
 C1:83F9 head Ends the number pop-up of actor X: clears frameChanged, pendingHits, effectState and
-C1:83F9 head effectPieceCount. Objects (X >= $600) while objectSetupMode bit 7 only get actors+1 = 1; others
+C1:83F9 head effectPieceCount. Objects (X >= $600) while objectSetupMode bit 7 only get slotState+1 = 1; others
 C1:83F9 head get frameChanged = 1, effectActor = X, their base colour set back (Actor_LoadBaseColorSetFar) and
 C1:83F9 head their stream entries blanked (Effect_ClearStreamEntries; A 16-bit on exit). RTL.
 C1:8425 head Writes the digit tiles of popupNumber into actor X's stream entries (Y = effectStreamPtr after
@@ -115,7 +115,7 @@ C1:859B head X preserved.
 C1:85D8 head Loads actor effectActor's effectColorSet (jmp Actor_LoadColorSet). Out: X = effectActor,
 C1:85D8 head X 16-bit, A 8-bit.
 C1:85E4 head Far: loads actor effectActor's baseColorSet (Actor_LoadColorSet). Out: X = effectActor. RTL.
-C1:85F1 head Expands the 50 digit tiles (Anim_Scripts+38144) into actor X's effectTileBuffer slot at
+C1:85F1 head Expands the 50 digit tiles (24 bytes each from Gfx_EffectDigitTiles-24: tile 0 is a dummy) into actor X's effectTileBuffer slot at
 C1:85F1 head offset $0800 (Gfx_ExpandTilesForActor). In: X = actor (-> effectActor).
 C1:860A head Expands the caster's 64 spell tiles: Gfx_CasterTiles + spiritCasterEntry+1 * 48 into actor X's
 C1:860A head tile slot at offset 0, then jumps to Actor_LoadEffectColorSet. In: X = actor (-> effectActor),
@@ -147,8 +147,8 @@ C1:8775 head Spell_SetupMissiles; with no missile (carry clear) jumps to Spell_H
 C1:8775 head effect tiles and, from the caster's effect sub-record, effectColorSet (+0), weaponPieceTable (+2)
 C1:8775 head and effectScriptPtr/effectScriptStart (+4), sets effectState = EFFECT_MISSILES on the caster and
 C1:8775 head jumps to Actor_LoadColorSet.
-C1:87C2 head Starts the spell effect on target Y (EFFECT_ON_TARGET) unless partyScriptControl bit 7 or Y is
-C1:87C2 head held by a running event: clears effectItemId and pendingSpellHit, effectKind = pendingSpellKind,
+C1:87C2 head Clears effectItemId and pendingSpellHit of target Y (always), then starts the spell effect on it
+C1:87C2 head (EFFECT_ON_TARGET) unless partyScriptControl bit 7 or Y is held by a running event: effectKind = pendingSpellKind,
 C1:87C2 head loads tiles and the effect sub-record of pendingSpellId/pendingSpellFlags (effectColorSet +0,
 C1:87C2 head weaponPieceTable +2, effectScriptPtr +6); saves actionKind, animCallActive, colorCycle2,
 C1:87C2 head animReturnPos and speeds into the saved* fields, sets actionKind = $40 and clears motion and
