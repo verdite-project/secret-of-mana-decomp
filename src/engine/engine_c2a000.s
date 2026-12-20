@@ -24,7 +24,7 @@ Tileset_Load:
     lda #$7F
     pha
     plb
-    lda z:ram_7E001C
+    lda z:mapHeaderArg
     and #$3F
     xba
     and #$00
@@ -41,7 +41,7 @@ Tileset_Load:
     sta z:ram_7E0012
     lda #$B800
     sta z:ram_7E0014
-    bit z:ram_7E001B
+    bit z:mapHeaderByte1
     bvc @loc_C2A029
     ldx z:ram_7E0012
 @loc_C2A029:
@@ -49,7 +49,7 @@ Tileset_Load:
     lda #$BC00
     sta z:ram_7E0014
     ldx z:ram_7E0012
-    bit z:ram_7E001B
+    bit z:mapHeaderByte1
     bmi @loc_C2A039
     ldx z:ram_7E0010
 @loc_C2A039:
@@ -88,56 +88,56 @@ Tileset_ExpandProperties:
     rts
 
 ; Unpacks a metatile stream (3-byte pointer from CB:4000) with the 2-bit code loop;
-; bits 6 / 7 of $1C choose the destination layer.
+; $1C = tileset number (header byte 2); bits 6 / 7 of $1B (header byte 1) choose the destination layer.
 Tileset_UnpackMetatiles:
     sep #$30
     .a8
     .i8
     lda z:ram_7E001C
     and #$3F
-    sta z:ram_7E0000
+    sta z:tilesetCodeBits
     asl a
     clc
-    adc z:ram_7E0000
+    adc z:tilesetCodeBits
     tax
     rep #$20
     .a16
     lda f:Tilesets_PropertiesAndData+16384,x
-    sta z:ram_7E0010
+    sta z:tilesetStreamPtr
     lda f:Tilesets_PropertiesAndData+16386,x
     ora #$00C0
-    sta z:ram_7E0012
+    sta z:tilesetStreamPtr+2
     lda #$C000
-    sta z:ram_7E0014
+    sta z:tilesetDestFirst
     lda #$C800
-    sta z:ram_7E0016
+    sta z:tilesetDestSecond
     lda #$0300
-    sta z:ram_7E0018
-    stz z:ram_7E0004
+    sta z:tilesetWordsBeforeSplit
+    stz z:tilesetPrevWord
     sep #$20
     .a8
     ldy #$00
-    lda [ram_7E0010],y
-    sta z:ram_7E0000
+    lda [tilesetStreamPtr],y
+    sta z:tilesetCodeBits
     ldx #$04
 @loc_C2A0A2:
     sep #$20
-    asl z:ram_7E0000
+    asl z:tilesetCodeBits
     rol a
-    asl z:ram_7E0000
+    asl z:tilesetCodeBits
     rol a
     dex
     bne @loc_C2A0BF
     ldx #$04
-    inc z:ram_7E0010
+    inc z:tilesetStreamPtr
     bne @loc_C2A0B9
-    inc z:ram_7E0011
+    inc z:tilesetStreamPtr+1
     bne @loc_C2A0B9
-    inc z:ram_7E0012
+    inc z:tilesetStreamPtr+2
 @loc_C2A0B9:
     pha
-    lda [ram_7E0010],y
-    sta z:ram_7E0000
+    lda [tilesetStreamPtr],y
+    sta z:tilesetCodeBits
     pla
 @loc_C2A0BF:
     and #$03
@@ -146,73 +146,73 @@ Tileset_UnpackMetatiles:
     beq @loc_C2A11B
     cmp #$01
     bne @loc_C2A0CF
-    inc z:ram_7E0004
+    inc z:tilesetPrevWord
     bra @loc_C2A0D1
 @loc_C2A0CF:
-    dec z:ram_7E0004
+    dec z:tilesetPrevWord
 @loc_C2A0D1:
     rep #$20
     .a16
-    lda z:ram_7E0004
+    lda z:tilesetPrevWord
     bit z:ram_7E001B
     bpl @loc_C2A0FF
     bvc @loc_C2A0F3
-    dec z:ram_7E0018
+    dec z:tilesetWordsBeforeSplit
     bpl @loc_C2A0A2
 @loc_C2A0DF:
-    sta (ram_7E0014),y
-    inc z:ram_7E0014
-    inc z:ram_7E0014
+    sta (tilesetDestFirst),y
+    inc z:tilesetDestFirst
+    inc z:tilesetDestFirst
 @loc_C2A0E5:
-    sta (ram_7E0016),y
-    lda z:ram_7E0016
+    sta (tilesetDestSecond),y
+    lda z:tilesetDestSecond
     inc a
     inc a
-    sta z:ram_7E0016
+    sta z:tilesetDestSecond
     cmp #$CE00
     bcc @loc_C2A0A2
     rts
 @loc_C2A0F3:
-    dec z:ram_7E0018
+    dec z:tilesetWordsBeforeSplit
     bmi @loc_C2A0E5
-    sta (ram_7E0014),y
-    inc z:ram_7E0014
-    inc z:ram_7E0014
+    sta (tilesetDestFirst),y
+    inc z:tilesetDestFirst
+    inc z:tilesetDestFirst
     bra @loc_C2A0A2
 @loc_C2A0FF:
     bvc @loc_C2A0DF
-    dec z:ram_7E0018
+    dec z:tilesetWordsBeforeSplit
     bmi @loc_C2A10D
-    sta (ram_7E0016),y
-    inc z:ram_7E0016
-    inc z:ram_7E0016
+    sta (tilesetDestSecond),y
+    inc z:tilesetDestSecond
+    inc z:tilesetDestSecond
     bra @loc_C2A0A2
 @loc_C2A10D:
-    sta (ram_7E0014),y
-    lda z:ram_7E0014
+    sta (tilesetDestFirst),y
+    lda z:tilesetDestFirst
     inc a
     inc a
-    sta z:ram_7E0014
+    sta z:tilesetDestFirst
     cmp #$C600
     bcc @loc_C2A0A2
     rts
 @loc_C2A11B:
-    asl z:ram_7E0000
+    asl z:tilesetCodeBits
     rol a
-    asl z:ram_7E0000
+    asl z:tilesetCodeBits
     rol a
     dex
     bne @loc_C2A136
     ldx #$04
-    inc z:ram_7E0010
+    inc z:tilesetStreamPtr
     bne @loc_C2A130
-    inc z:ram_7E0011
+    inc z:tilesetStreamPtr+1
     bne @loc_C2A130
-    inc z:ram_7E0012
+    inc z:tilesetStreamPtr+2
 @loc_C2A130:
     pha
-    lda [ram_7E0010],y
-    sta z:ram_7E0000
+    lda [tilesetStreamPtr],y
+    sta z:tilesetCodeBits
     pla
 @loc_C2A136:
     .a8
@@ -241,22 +241,22 @@ Tileset_AddDelta:
     lsr z:ram_7E0001
     bcs @loc_C2A16B
     clc
-    adc z:ram_7E0004
-    sta z:ram_7E0004
+    adc z:tilesetPrevWord
+    sta z:tilesetPrevWord
     bcc @loc_C2A16A
-    inc z:ram_7E0005
+    inc z:tilesetPrevWord+1
 @loc_C2A16A:
     rts
 @loc_C2A16B:
     eor #$3F
     inc a
     sta z:ram_7E0001
-    lda z:ram_7E0004
+    lda z:tilesetPrevWord
     sec
     sbc z:ram_7E0001
-    sta z:ram_7E0004
+    sta z:tilesetPrevWord
     bcs @loc_C2A17B
-    dec z:ram_7E0005
+    dec z:tilesetPrevWord+1
 @loc_C2A17B:
     rts
 
@@ -268,45 +268,45 @@ Tileset_AddDeltaWithAttributes:
     cmp #$20
     bcs @loc_C2A18C
     clc
-    adc z:ram_7E0004
-    sta z:ram_7E0004
+    adc z:tilesetPrevWord
+    sta z:tilesetPrevWord
     bcc @loc_C2A18B
-    inc z:ram_7E0005
+    inc z:tilesetPrevWord+1
 @loc_C2A18B:
     rts
 @loc_C2A18C:
     eor #$3F
     inc a
     sta z:ram_7E0001
-    lda z:ram_7E0004
+    lda z:tilesetPrevWord
     sec
     sbc z:ram_7E0001
-    sta z:ram_7E0004
+    sta z:tilesetPrevWord
     bcs @loc_C2A19C
-    dec z:ram_7E0005
+    dec z:tilesetPrevWord+1
 @loc_C2A19C:
     rts
 
 ; Reads a raw 16-bit metatile word from the bit stream.
 Tileset_ReadRawWord:
-    lda z:ram_7E0000
+    lda z:tilesetCodeBits
     sta z:ram_7E0002
     rep #$20
     .a16
     iny
-    lda [ram_7E0010],y
+    lda [tilesetStreamPtr],y
     xba
-    sta z:ram_7E0000
+    sta z:tilesetCodeBits
     dey
-    lda z:ram_7E0010
+    lda z:tilesetStreamPtr
     clc
     adc #$0002
-    sta z:ram_7E0010
+    sta z:tilesetStreamPtr
     bcc @loc_C2A1B6
-    inc z:ram_7E0012
+    inc z:tilesetStreamPtr+2
 @loc_C2A1B6:
     lda z:ram_7E0001
-    sta z:ram_7E0004
+    sta z:tilesetPrevWord
     .i8
     cpx #$04
     bne @loc_C2A1BF
@@ -324,16 +324,16 @@ Tileset_ReadRawWord:
     .a16
     asl a
     asl a
-    sta z:ram_7E0004
+    sta z:tilesetPrevWord
     sep #$20
     .a8
-    asl z:ram_7E0000
+    asl z:tilesetCodeBits
     rol a
-    asl z:ram_7E0000
+    asl z:tilesetCodeBits
     rol a
     and #$03
-    ora z:ram_7E0004
-    sta z:ram_7E0004
+    ora z:tilesetPrevWord
+    sta z:tilesetPrevWord
     rts
 @loc_C2A1DE:
     cpx #$02
@@ -351,19 +351,19 @@ Tileset_ReadRawWord:
     asl a
     asl a
     asl a
-    sta z:ram_7E0004
+    sta z:tilesetPrevWord
     sep #$20
     .a8
-    lda z:ram_7E0000
+    lda z:tilesetCodeBits
     asl a
     rol a
     rol a
     rol a
-    sta z:ram_7E0000
+    sta z:tilesetCodeBits
     rol a
     and #$0F
-    ora z:ram_7E0004
-    sta z:ram_7E0004
+    ora z:tilesetPrevWord
+    sta z:tilesetPrevWord
     rts
 @loc_C2A204:
     sep #$20
@@ -380,19 +380,19 @@ Tileset_ReadRawWord:
     asl a
     asl a
     asl a
-    sta z:ram_7E0004
+    sta z:tilesetPrevWord
     sep #$20
     .a8
-    lda z:ram_7E0000
+    lda z:tilesetCodeBits
     lsr a
     ror a
     pha
     ror a
-    sta z:ram_7E0000
+    sta z:tilesetCodeBits
     pla
     and #$3F
-    ora z:ram_7E0004
-    sta z:ram_7E0004
+    ora z:tilesetPrevWord
+    sta z:tilesetPrevWord
     rts
 
 ; Reads a 6-bit delta from the bit stream.
@@ -400,32 +400,32 @@ Tileset_ReadDelta:
     .i8
     cpx #$03
     bcc @loc_C2A24C
-    lda z:ram_7E0000
+    lda z:tilesetCodeBits
     pha
     lsr a
     ror a
     ror a
-    sta z:ram_7E0000
+    sta z:tilesetCodeBits
     dex
     dex
     dex
     bne @loc_C2A248
     ldx #$04
-    inc z:ram_7E0010
+    inc z:tilesetStreamPtr
     bne @loc_C2A244
-    inc z:ram_7E0011
+    inc z:tilesetStreamPtr+1
     bne @loc_C2A244
-    inc z:ram_7E0012
+    inc z:tilesetStreamPtr+2
 @loc_C2A244:
-    lda [ram_7E0010],y
-    sta z:ram_7E0000
+    lda [tilesetStreamPtr],y
+    sta z:tilesetCodeBits
 @loc_C2A248:
     pla
     lsr a
     lsr a
     rts
 @loc_C2A24C:
-    lda z:ram_7E0000
+    lda z:tilesetCodeBits
     lsr a
     lsr a
     .a8
@@ -435,16 +435,16 @@ Tileset_ReadDelta:
     and #$30
 @loc_C2A258:
     sta z:ram_7E0002
-    inc z:ram_7E0010
+    inc z:tilesetStreamPtr
     bne @loc_C2A264
-    inc z:ram_7E0011
+    inc z:tilesetStreamPtr+1
     bne @loc_C2A264
-    inc z:ram_7E0012
+    inc z:tilesetStreamPtr+2
 @loc_C2A264:
-    lda [ram_7E0010],y
+    lda [tilesetStreamPtr],y
     asl a
     rol a
-    sta z:ram_7E0000
+    sta z:tilesetCodeBits
     rol a
     cpx #$02
     bne @loc_C2A275
@@ -452,9 +452,9 @@ Tileset_ReadDelta:
     ldx #$03
     bra @loc_C2A27F
 @loc_C2A275:
-    asl z:ram_7E0000
+    asl z:tilesetCodeBits
     rol a
-    asl z:ram_7E0000
+    asl z:tilesetCodeBits
     rol a
     and #$0F
     ldx #$02
@@ -467,26 +467,26 @@ Tileset_ReadAttributeBits:
     .i8
     cpx #$02
     bcc @loc_C2A2C6
-    lda z:ram_7E0000
+    lda z:tilesetCodeBits
     asl a
     rol a
     rol a
     rol a
-    sta z:ram_7E0000
+    sta z:tilesetCodeBits
     rol a
     pha
     dex
     dex
     bne @loc_C2A2A4
     ldx #$04
-    inc z:ram_7E0010
+    inc z:tilesetStreamPtr
     bne @loc_C2A2A0
-    inc z:ram_7E0011
+    inc z:tilesetStreamPtr+1
     bne @loc_C2A2A0
-    inc z:ram_7E0012
+    inc z:tilesetStreamPtr+2
 @loc_C2A2A0:
-    lda [ram_7E0010],y
-    sta z:ram_7E0000
+    lda [tilesetStreamPtr],y
+    sta z:tilesetCodeBits
 @loc_C2A2A4:
     pla
 @loc_C2A2A5:
@@ -497,39 +497,39 @@ Tileset_ReadAttributeBits:
     cmp #$20
     bcs @loc_C2A2B8
     sta z:ram_7E0001
-    lda z:ram_7E0005
+    lda z:tilesetPrevWord+1
     and #$E3
     ora z:ram_7E0001
-    sta z:ram_7E0005
+    sta z:tilesetPrevWord+1
     rts
 @loc_C2A2B8:
     asl a
     asl a
     asl a
     sta z:ram_7E0001
-    lda z:ram_7E0005
+    lda z:tilesetPrevWord+1
     and #$1F
     ora z:ram_7E0001
-    sta z:ram_7E0005
+    sta z:tilesetPrevWord+1
     rts
 @loc_C2A2C6:
-    lda z:ram_7E0000
+    lda z:tilesetCodeBits
     asl a
     rol a
     rol a
     asl a
     asl a
     sta z:ram_7E0001
-    inc z:ram_7E0010
+    inc z:tilesetStreamPtr
     bne @loc_C2A2D9
-    inc z:ram_7E0011
+    inc z:tilesetStreamPtr+1
     bne @loc_C2A2D9
-    inc z:ram_7E0012
+    inc z:tilesetStreamPtr+2
 @loc_C2A2D9:
-    lda [ram_7E0010],y
+    lda [tilesetStreamPtr],y
     asl a
     rol a
-    sta z:ram_7E0000
+    sta z:tilesetCodeBits
     rol a
     and #$03
     ldx #$03
@@ -544,13 +544,13 @@ Actor_ClearMotionState:
     lda #$0000
     sta a:.loword(actors+Actor::xSpeed),x
     sta a:.loword(actors+Actor::zSpeed),x
-    sta a:.loword(actors+10),x
+    sta a:.loword(actors+Actor::moveTimer),x
     sta a:.loword(actors+Actor::facing),x
     sta a:.loword(actors+Actor::animDelay),x
     sta a:.loword(actors+20),x
     sta a:.loword(actors+Actor::animScriptPos),x
     sta a:.loword(actors+Actor::animScriptStart),x
-    sta a:.loword(actors+26),x
+    sta a:.loword(actors+Actor::chargeGauge),x
     sta a:.loword(actors+Actor::actionKind),x
     sta a:.loword(actors+30),x
     sta a:.loword(actors+Actor::screenX),x
@@ -565,7 +565,7 @@ Actor_ClearMotionState:
     sta a:.loword(actors+Actor::entityFlags),x
     sta a:.loword(actors+70),x
     sta a:.loword(actors+72),x
-    sta a:.loword(actors+74),x
+    sta a:.loword(actors+Actor::returnTileFlag),x
     sta a:.loword(actors+Actor::groundTile),x
     sta a:.loword(actors+78),x
     sta a:.loword(actors+80),x
@@ -679,7 +679,7 @@ Object_CloneActor:
     stz a:.loword(actors+Actor::framePieceCount),x
     stz a:.loword(actors+Actor::effectPieceCount),x
     stz a:.loword(actors+Actor::actionKind),x
-    stz a:.loword(actors+10),x
+    stz a:.loword(actors+Actor::moveTimer),x
     stz a:.loword(actors+100),x
     stz a:.loword(actors+98),x
     rtl
@@ -1537,52 +1537,52 @@ Field_SelectNextCharacter:
     beq @loc_C2A9B7
     cpy #$0200
     beq @loc_C2A986
-    stz z:ram_7E0000
+    stz z:otherCharactersFree
     ldx #$0000
     jsr Party_IsCharacterAvailable
     bcs @loc_C2A963
-    inc z:ram_7E0000
+    inc z:otherCharactersFree
 @loc_C2A963:
     ldx #$0200
     jsr Party_IsCharacterAvailable
     bcs @loc_C2A96F
-    inc z:ram_7E0000
-    inc z:ram_7E0000
+    inc z:otherCharactersFree
+    inc z:otherCharactersFree
 @loc_C2A96F:
-    lda z:ram_7E0000
+    lda z:otherCharactersFree
     beq @loc_C2A9B5
     cmp #$01
     beq @loc_C2A9EC
     cmp #$02
     beq @loc_C2A9E8
-    lda z:ram_7E00BE
+    lda z:characterSwitchToggle
     eor #$01
-    sta z:ram_7E00BE
+    sta z:characterSwitchToggle
     lsr a
     bcs @loc_C2A9EC
     bcc @loc_C2A9E8
 @loc_C2A986:
-    stz z:ram_7E0000
+    stz z:otherCharactersFree
     ldx #$0000
     jsr Party_IsCharacterAvailable
     bcs @loc_C2A992
-    inc z:ram_7E0000
+    inc z:otherCharactersFree
 @loc_C2A992:
     ldx #$0400
     jsr Party_IsCharacterAvailable
     bcs @loc_C2A99E
-    inc z:ram_7E0000
-    inc z:ram_7E0000
+    inc z:otherCharactersFree
+    inc z:otherCharactersFree
 @loc_C2A99E:
-    lda z:ram_7E0000
+    lda z:otherCharactersFree
     beq @loc_C2A9B5
     cmp #$01
     beq @loc_C2A9EC
     cmp #$02
     beq @loc_C2A9E4
-    lda z:ram_7E00BE
+    lda z:characterSwitchToggle
     eor #$01
-    sta z:ram_7E00BE
+    sta z:characterSwitchToggle
     lsr a
     bcs @loc_C2A9EC
     bcc @loc_C2A9E4
@@ -1590,27 +1590,27 @@ Field_SelectNextCharacter:
     sec
     rtl
 @loc_C2A9B7:
-    stz z:ram_7E0000
+    stz z:otherCharactersFree
     ldx #$0200
     jsr Party_IsCharacterAvailable
     bcs @loc_C2A9C3
-    inc z:ram_7E0000
+    inc z:otherCharactersFree
 @loc_C2A9C3:
     ldx #$0400
     jsr Party_IsCharacterAvailable
     bcs @loc_C2A9CF
-    inc z:ram_7E0000
-    inc z:ram_7E0000
+    inc z:otherCharactersFree
+    inc z:otherCharactersFree
 @loc_C2A9CF:
-    lda z:ram_7E0000
+    lda z:otherCharactersFree
     beq @loc_C2A9B5
     cmp #$01
     beq @loc_C2A9E8
     cmp #$02
     beq @loc_C2A9E4
-    lda z:ram_7E00BE
+    lda z:characterSwitchToggle
     eor #$01
-    sta z:ram_7E00BE
+    sta z:characterSwitchToggle
     lsr a
     bcs @loc_C2A9E8
 @loc_C2A9E4:
@@ -1630,15 +1630,15 @@ Field_SelectNextCharacter:
 
 ; Tests whether a character can be selected (present, not switched off, no blocking status).
 Party_IsCharacterAvailable:
-    lda f:actors,x
+    lda f:actors+Actor::slotState,x
     beq @loc_C2AA15
     bmi @loc_C2AA15
-    lda f:actors+44,x
-    ora f:actors+140,x
+    lda f:actors+Actor::controllerMask,x
+    ora f:actors+Actor::heldControllerMask,x
     bne @loc_C2AA15
     rep #$20
     .a16
-    lda f:actors+400,x
+    lda f:actors+Actor::status,x
     bit #$C160
     sep #$20
     .a8
@@ -1894,9 +1894,9 @@ Sprite_CopyPiecesToBuffer:
     and #$00FF
 @loc_C2ABB0:
     pha
-    lda a:ram_7E0000,y
+    lda a:$0000,y
     sta a:.loword(spritePieceBuffers),x
-    lda a:ram_7E0002,y
+    lda a:$0002,y
     sta a:.loword(spritePieceBuffers+2),x
     inx
     inx
@@ -2043,8 +2043,8 @@ Actor_BuildSwingArc:
     .a16
     sep #$20
     .a8
-    stz a:.loword(actors+194),x
-    stz a:.loword(actors+195),x
+    stz a:.loword(actors+Actor::weaponBoxSize),x
+    stz a:.loword(actors+Actor::weaponBoxSize+1),x
     lda a:.loword(actors+276),x
     sta a:.loword(actors+279),x
     stz a:.loword(actors+277),x

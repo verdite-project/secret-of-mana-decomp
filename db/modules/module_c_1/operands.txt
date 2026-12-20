@@ -70,3 +70,31 @@ C0:7BDF MENU_RESULT_EQUIPMENT
 # table columns
 C0:7A1A Stats_Armor+5
 C0:7BBD Shop_Data+2
+# review-b: inventory offsets (inventoryEntry, ringArgX, ...) count from 7E:CC00, the start of the saved block;
+# written relative to inventoryHead (7E:CC24) so they do not read as characterNames
+C0:6496 inventoryHead-$24
+C0:6516 inventoryHead-$24
+C0:6531 inventoryHead-$24
+C0:6552 inventoryHead-$24
+C0:656D inventoryHead-$24
+C0:6589 inventoryHead-$24
+C0:752C inventoryHead-$24
+C0:754A inventoryHead-$24
+C0:7550 inventoryHead-$24
+C0:7661 inventoryHead-$24
+C0:76EF inventoryHead-$24
+C0:7708 inventoryHead-$24
+C0:770E inventoryHead-$24
+C0:7801 inventoryHead-$24
+C0:7817 inventoryHead-$24
+C0:799A inventoryHead-$24
+C0:7B44 inventoryHead-$24
+C0:7B52 inventoryHead-$24
+C0:7BEF inventoryHead-$24
+C0:7BF4 inventoryHead-$24
+C0:7C5B inventoryHead-$24
+C0:7DB9 inventoryHead-$24
+C0:7DC7 inventoryHead-$24
+C0:7E15 inventoryHead-$24
+C0:7E1E inventoryHead-$25
+C0:7E26 inventoryHead-$25

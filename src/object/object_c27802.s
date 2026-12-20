@@ -133,12 +133,12 @@ GreatViperSegment_FaceLeader:
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1429,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
     .a16
     and #$FF3F
-    ora z:<ram_7E0295
+    ora z:<setupScratch
     sta a:SetupObject::flags,x
     rts
 
@@ -164,7 +164,7 @@ GreatViperTail_FaceLeader:
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1437,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda f:ScriptedObj_ConstPool+1445,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
@@ -174,7 +174,7 @@ GreatViperTail_FaceLeader:
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1437,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda f:ScriptedObj_ConstPool+1453,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
@@ -182,7 +182,7 @@ GreatViperTail_FaceLeader:
     lda a:SetupObject::flags,x
     .a16
     and #$FF3F
-    ora z:<ram_7E0295
+    ora z:<setupScratch
     sta a:SetupObject::flags,x
     rts
 
@@ -403,7 +403,7 @@ GreatViper_KillAfterBurst:
     cmp #$0018
     bcc @loc_C27ACE
     inc a:SetupObject::state,x
-    jsl sub_C0006F
+    jsl Stub_Combat_KillMonster
 @loc_C27ACE:
     clc
     rts
@@ -474,43 +474,43 @@ WallFace_Start:
     sta a:BossObject::targetSlot,x
     jsr ScriptedObj_SetThinkDelay
     lda a:SetupObject::spawnParam,x
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
     .i16
     ldy #$1801
     ldx #.loword(WallFaceEye_UpdateLeft)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
     sta a:WallFaceEye::wall,x
-    lda z:<ram_7E0299
+    lda z:<(setupScratch+4)
     sta a:SetupObject::spawnParam,x
     lda #$0001
     sta a:Actor::hp,x
-    stx z:<ram_7E0295
+    stx z:<setupScratch
     ldy #$1801
     ldx #.loword(WallFaceEye_UpdateRight)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
     sta a:WallFaceEye::wall,x
-    lda z:<ram_7E0299
+    lda z:<(setupScratch+4)
     sta a:SetupObject::spawnParam,x
     lda #$0001
     sta a:Actor::hp,x
-    stx z:<ram_7E0297
+    stx z:<(setupScratch+2)
     ldy #$2A29
     ldx #.loword(WallFaceOverlay_UpdateLeft)
     jsr SetupObj_Allocate
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:WallFaceOverlay::eye,x
-    lda z:<ram_7E0299
+    lda z:<(setupScratch+4)
     sta a:SetupObject::spawnParam,x
     lda z:<setupCurObject
     sta a:WallFaceOverlay::wall,x
     ldy #$2A29
     ldx #.loword(WallFaceOverlay_UpdateRight)
     jsr SetupObj_Allocate
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:WallFaceOverlay::eye,x
-    lda z:<ram_7E0299
+    lda z:<(setupScratch+4)
     sta a:SetupObject::spawnParam,x
     lda z:<setupCurObject
     sta a:WallFaceOverlay::wall,x
@@ -679,27 +679,27 @@ WallFace_WallTurns:
 ; dead counts lostEyesCount; at 3, sprite script $120 and ySpeedSub = $8000: the wall starts to advance.
 WallFace_WallTurnWallFace:
     ldx z:<setupCurObject
-    lda a:.loword(actors+2448)
-    and a:.loword(actors+2960)
+    lda a:.loword(actors+$800+Actor::status)
+    and a:.loword(actors+$A00+Actor::status)
     bmi @bothEyesDead
-    lda a:.loword(actors+2448)
+    lda a:.loword(actors+$800+Actor::status)
     bpl @loc_C27CCC
     .a16
     lda #$0002
     jsr SetupRng_Range
     bne @loc_C27CE1
     lda #$0005
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     jsr WallFace_ReviveEye
     bra @loc_C27CE1
 @loc_C27CCC:
-    lda a:.loword(actors+2960)
+    lda a:.loword(actors+$A00+Actor::status)
     bpl @loc_C27CE1
     lda #$0002
     jsr SetupRng_Range
     bne @loc_C27CE1
     lda #$0006
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     jsr WallFace_ReviveEye
 @loc_C27CE1:
     ldx z:<setupCurObject
@@ -727,27 +727,27 @@ WallFace_WallTurnWallFace:
 ; (DoomsWall_FireShot) instead of advancing.
 WallFace_WallTurnDoomsWall:
     ldx z:<setupCurObject
-    lda a:.loword(actors+2448)
-    and a:.loword(actors+2960)
+    lda a:.loword(actors+$800+Actor::status)
+    and a:.loword(actors+$A00+Actor::status)
     bmi @bothEyesDead
-    lda a:.loword(actors+2448)
+    lda a:.loword(actors+$800+Actor::status)
     bpl @loc_C27D2C
     .a16
     lda #$0002
     jsr SetupRng_Range
     bne @loc_C27D41
     lda #$0005
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     jsr WallFace_ReviveEye
     bra @loc_C27D41
 @loc_C27D2C:
-    lda a:.loword(actors+2960)
+    lda a:.loword(actors+$A00+Actor::status)
     bpl @loc_C27D41
     lda #$0002
     jsr SetupRng_Range
     bne @loc_C27D41
     lda #$0006
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     jsr WallFace_ReviveEye
 @loc_C27D41:
     ldx z:<setupCurObject
@@ -778,14 +778,14 @@ DoomsWall_FireShot:
     jsr SetupObj_GetTargetDistance16
     cmp #$0008
     bcs @loc_C27D8B
-    stz z:<ram_7E0295
-    stz z:<ram_7E0297
+    stz z:<setupScratch
+    stz z:<(setupScratch+2)
     ldy a:BossObject::targetSlot,x
     lda #$001C
     jsr SetupObj_SpawnProjectile
     lda #$002E
     ldx z:<setupCurObject
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
 @loc_C27D8B:
     ldx z:<setupCurObject
     lda #$0001
@@ -795,14 +795,14 @@ DoomsWall_FireShot:
 @fallingShot:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir8
-    stz z:<ram_7E0295
-    stz z:<ram_7E0297
+    stz z:<setupScratch
+    stz z:<(setupScratch+2)
     ldy a:BossObject::targetSlot,x
     lda #$001E
     jsr SetupObj_SpawnProjectile
     lda #$002E
     ldx z:<setupCurObject
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
     rts
 
@@ -817,13 +817,13 @@ WallFace_ReviveEye:
     lda #$01
     sta a:Actor::spellTargetCount,x
     stz a:Actor::spellSpirit,x
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:Actor::spellTargets,x
     stz a:Actor::spellTargets+1,x
     stz a:Actor::spellTargets+2,x
     rep #$20
     .a16
-    jsl sub_C0001B
+    jsl Stub_Spell_BeginCast
     and #$00FF
     bne @loc_C27DE6
     lda z:<setupCurObject
@@ -846,9 +846,9 @@ WallFace_AdvanceAndCrush:
     bcc @loc_C27E07
     lda a:Actor::status,x
     bmi @loc_C27E07
-    stz a:.loword(actors+386)
-    stz a:.loword(actors+898)
-    stz a:.loword(actors+1410)
+    stz a:.loword(actors+Actor::hp)
+    stz a:.loword(actors+$200+Actor::hp)
+    stz a:.loword(actors+$400+Actor::hp)
 @loc_C27E07:
     rts
 
@@ -880,23 +880,23 @@ WallFace_MoveDown:
 ; For each character with slotState 1 whose box (D9:7F09 by shadowSize) overlaps self's box (sizeIndex)
 ; (SetupObj_TestCharacterOverlap): Actor ySpeed and moveTimer = 5 (a 5-frame push). Out: carry set if any was touched.
 WallFace_PushCharacters:
-    stz z:<ram_7E0264
+    stz z:<(setupWorkArea+40)
     lda a:SetupObject::mapX,x
-    sta z:<mathOperandA
+    sta z:<(setupWorkArea+10)
     lda a:SetupObject::mapY,x
     clc
     adc a:SetupObject::groundOffset,x
-    sta z:<mathOperandB
+    sta z:<(setupWorkArea+18)
     lda a:SetupObject::sizeIndex,x
     asl a
     tax
     lda f:data_D97F09,x
     .a16
     and #$00FF
-    sta z:<(mathOperandA+2)
+    sta z:<(setupWorkArea+12)
     lda f:data_D97F0A,x
     and #$00FF
-    sta z:<(mathOperandB+2)
+    sta z:<(setupWorkArea+20)
     .i16
     ldy #$0000
 @nextCharacter:
@@ -910,9 +910,9 @@ WallFace_PushCharacters:
     cmp #$0001
     bne @loc_C27EB3
     lda a:Actor::xPos,x
-    sta z:<mathResult
+    sta z:<(setupWorkArea+26)
     lda a:Actor::yPos,x
-    sta z:<mathRemainder
+    sta z:<(setupWorkArea+34)
     lda a:Actor::shadowSize,x
     and #$0003
     inc a
@@ -920,10 +920,10 @@ WallFace_PushCharacters:
     tax
     lda f:data_D97F09,x
     and #$00FF
-    sta z:<(mathResult+2)
+    sta z:<(setupWorkArea+28)
     lda f:data_D97F0A,x
     and #$00FF
-    sta z:<(mathRemainder+2)
+    sta z:<(setupWorkArea+36)
     jsr SetupObj_TestCharacterOverlap
     bcc @loc_C27EB3
     tya
@@ -939,13 +939,13 @@ WallFace_PushCharacters:
     sta a:Actor::moveTimer,x
     rep #$20
     .a16
-    sta z:<ram_7E0264
+    sta z:<(setupWorkArea+40)
 @loc_C27EB3:
     iny
     cpy #$0003
     bne @nextCharacter
     ldx z:<setupCurObject
-    lda z:<ram_7E0264
+    lda z:<(setupWorkArea+40)
     beq @loc_C27EC1
     sec
     rts
@@ -992,18 +992,18 @@ WallFaceEye_StartLeft:
     rep #$20
     .a16
     lda a:WallFaceEye::wall,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:SetupObject::spawnParam,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     .i16
     ldy #$3901
     ldx #.loword(WallFaceCaster_UpdateLeft)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
     sta a:WallFaceCaster::eye,x
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:WallFaceCaster::wall,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:SetupObject::spawnParam,x
     ldx z:<setupCurObject
     ldy a:WallFaceEye::wall,x
@@ -1012,7 +1012,7 @@ WallFaceEye_StartLeft:
     lda f:WallFace_EyeTypes,x
     and #$00FF
     ldx z:<setupCurObject
-    jsl Stub_Stats_InitMonster
+    jsl Stub_Stats_InitActor
 
 ; State 1: after 60 frames sprite script $11A, state 2.
 WallFaceEye_WaitIntroLeft:
@@ -1174,18 +1174,18 @@ WallFaceEye_StartRight:
     rep #$20
     .a16
     lda a:WallFaceEye::wall,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:SetupObject::spawnParam,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     .i16
     ldy #$3901
     ldx #.loword(WallFaceCaster_UpdateRight)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
     sta a:WallFaceCaster::eye,x
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:WallFaceCaster::wall,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:SetupObject::spawnParam,x
     ldx z:<setupCurObject
     ldy a:WallFaceEye::wall,x
@@ -1194,7 +1194,7 @@ WallFaceEye_StartRight:
     lda f:WallFace_EyeTypes,x
     and #$00FF
     ldx z:<setupCurObject
-    jsl Stub_Stats_InitMonster
+    jsl Stub_Stats_InitActor
 
 ; State 1: after 60 frames sprite script $11A, state 2.
 WallFaceEye_WaitIntroRight:
@@ -1367,13 +1367,13 @@ WallFaceCaster_AttackLeft:
 ; Runs WallFaceCaster_LeftAttacks[spawnParam * 4 + attack] (A = attack). In: X = self.
 WallFaceCaster_RunAttackLeft:
     asl a
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:SetupObject::spawnParam,x
     asl a
     asl a
     asl a
     clc
-    adc z:<ram_7E0295
+    adc z:<setupScratch
     tax
     jmp (.loword(WallFaceCaster_LeftAttacks),x)
 
@@ -1381,8 +1381,8 @@ WallFaceCaster_RunAttackLeft:
 WallFaceCaster_FireShot17:
     .a16
     lda #$0018
-    sta z:<ram_7E0295
-    stz z:<ram_7E0297
+    sta z:<setupScratch
+    stz z:<(setupScratch+2)
     lda #$0017
     jsr WallFaceCaster_FireShot
     rts
@@ -1391,8 +1391,8 @@ WallFaceCaster_FireShot17:
 WallFaceCaster_FireShot0A:
     .a16
     lda #$0018
-    sta z:<ram_7E0295
-    stz z:<ram_7E0297
+    sta z:<setupScratch
+    stz z:<(setupScratch+2)
     lda #$000A
     jsr WallFaceCaster_FireShot
     rts
@@ -1401,7 +1401,7 @@ WallFaceCaster_FireShot0A:
 WallFaceCaster_CureWall:
     ldx z:<setupCurObject
     lda a:WallFaceCaster::eye,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     tax
     sep #$20
     .a8
@@ -1416,10 +1416,10 @@ WallFaceCaster_CureWall:
     stz a:Actor::spellTargets+2,x
     rep #$20
     .a16
-    jsl sub_C0001B
+    jsl Stub_Spell_BeginCast
     and #$00FF
     bne @loc_C2820C
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     and #$1FFF
     tax
     jsl Stub_Spell_CastFar
@@ -1430,8 +1430,8 @@ WallFaceCaster_CureWall:
 WallFaceCaster_FireShot10:
     .a16
     lda #$0018
-    sta z:<ram_7E0295
-    stz z:<ram_7E0297
+    sta z:<setupScratch
+    stz z:<(setupScratch+2)
     lda #$0010
     jsr WallFaceCaster_FireShot
     rts
@@ -1508,12 +1508,12 @@ WallFaceCaster_AttackRight:
 ; Runs WallFaceCaster_RightAttacks[spawnParam * 2 + attack] (A = attack, 0-1).
 WallFaceCaster_RunAttackRight:
     asl a
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:SetupObject::spawnParam,x
     asl a
     asl a
     clc
-    adc z:<ram_7E0295
+    adc z:<setupScratch
     tax
     jmp (.loword(WallFaceCaster_RightAttacks),x)
 
@@ -1549,7 +1549,7 @@ WallFaceCaster_CastEnergyAbsorbDoom:
 ; (Stub_Stats_LoadSpecialAttack), then SetupObj_SpawnProjectile of kind A from the eye at ($0295, $0297)
 ; toward self's targetSlot. In: A = kind (= attack), $0295/$0297 = dx, dy.
 WallFaceCaster_FireShot:
-    sta z:<mathOperandA
+    sta z:<(setupWorkArea+10)
     ldx z:<setupCurObject
     sep #$20
     .a8
@@ -1558,27 +1558,27 @@ WallFaceCaster_FireShot:
     .a16
     lda a:WallFaceCaster::eye,x
     tax
-    lda z:<mathOperandA
-    jsl Stub_Stats_LoadSpecialAttack
+    lda z:<(setupWorkArea+10)
+    jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
     ldy a:BossObject::targetSlot,x
     lda a:WallFaceCaster::eye,x
     tax
-    lda z:<mathOperandA
+    lda z:<(setupWorkArea+10)
     jsr SetupObj_SpawnProjectile
     rts
 
 ; The eye casts spell A at its targetSlot (spellTargets = slot + 1, one target, spirit 0), then
 ; Spell_BeginCastFar / Stub_Spell_CastFar. M = 8 while the spell fields are written.
 WallFaceCaster_CastSpell:
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     ldx z:<setupCurObject
     lda a:WallFaceCaster::eye,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     tax
     sep #$20
     .a8
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:Actor::spellId,x
     lda #$01
     sta a:Actor::spellTargetCount,x
@@ -1591,11 +1591,11 @@ WallFaceCaster_CastSpell:
     stz a:Actor::spellTargets+2,x
     rep #$20
     .a16
-    ldx z:<ram_7E0295
-    jsl sub_C0001B
+    ldx z:<setupScratch
+    jsl Stub_Spell_BeginCast
     and #$00FF
     bne @loc_C28321
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     and #$1FFF
     tax
     jsl Stub_Spell_CastFar
@@ -1688,12 +1688,12 @@ WallFaceOverlay_FollowLeft:
 WallFaceOverlay_MatchEyeLeft:
     ldy a:WallFaceOverlay::eye,x
     lda a:SetupObject::framePtr,y
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     .i16
     ldx #$0000
 @loc_C283BC:
     lda f:WallFaceOverlay_LeftEyeFrames,x
-    cmp z:<ram_7E0295
+    cmp z:<setupScratch
     beq @loc_C283CD
     inx
     inx
@@ -1765,12 +1765,12 @@ WallFaceOverlay_Free:
 WallFaceOverlay_MatchEyeRight:
     ldy a:WallFaceOverlay::eye,x
     lda a:SetupObject::framePtr,y
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     .i16
     ldx #$0000
 @loc_C28439:
     lda f:WallFaceOverlay_RightEyeFrames,x
-    cmp z:<ram_7E0295
+    cmp z:<setupScratch
     beq @loc_C2844A
     inx
     inx
@@ -1837,26 +1837,26 @@ LimeSlime_Start:
     lda z:<setupAllOnes
     sta a:setupAnimCommandActor
     lda a:SetupObject::mapX,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:SetupObject::mapY,x
     sec
     sbc #$0010
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     lda a:SetupObject::spawnParam,x
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
     txa
-    sta z:<ram_7E029B
+    sta z:<(setupScratch+6)
     .i16
     ldx #.loword(LimeSlimeBody_Update)
     ldy #$290D
     jsr SetupObj_Allocate
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::mapX,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:SetupObject::mapY,x
-    lda z:<ram_7E0299
+    lda z:<(setupScratch+4)
     sta a:SetupObject::spawnParam,x
-    lda z:<ram_7E029B
+    lda z:<(setupScratch+6)
     sta a:LimeSlimeBody::slime,x
     txa
     ldx z:<setupCurObject
@@ -1969,15 +1969,15 @@ LimeSlime_MoveTowardTarget:
     asl a
     tax
     lda f:LimeSlime_StepOffsets,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda f:LimeSlime_StepOffsets+2,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     ldx z:<setupCurObject
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     clc
     adc a:SetupObject::mapX,x
     sta a:SetupObject::mapX,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     clc
     adc a:SetupObject::mapY,x
     sta a:SetupObject::mapY,x
@@ -2028,7 +2028,7 @@ LimeSlime_Attack:
     and #$00FF
     ora #$0000
     jsr SetupObj_SetSpellTargets
-    jsl sub_C0001B
+    jsl Stub_Spell_BeginCast
     and #$00FF
     bne @loc_C28673
     lda z:<setupCurObject
@@ -2048,7 +2048,7 @@ LimeSlime_Attack:
     ora #$0000
     ldx z:<setupCurObject
     jsr SetupObj_SetSpellTargets
-    jsl sub_C0001B
+    jsl Stub_Spell_BeginCast
     and #$00FF
     bne @loc_C28673
     lda z:<setupCurObject
@@ -2068,11 +2068,11 @@ LimeSlime_TakeCounterSpell:
     sep #$30
     .a8
     .i8
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     ldx #$00
 @loc_C28683:
     lda f:LimeSlime_CounterSpells,x
-    cmp z:<ram_7E0295
+    cmp z:<setupScratch
     beq @loc_C28696
     inx
     cpx #$0A
@@ -2089,7 +2089,7 @@ LimeSlime_TakeCounterSpell:
     .a8
     lda #$FF
     sta a:LimeSlime::counterSpell,x
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     rep #$20
     .a16
     clc
@@ -2113,7 +2113,7 @@ LimeSlime_CastRandomSpell:
     ora #$0000
     ldx z:<setupCurObject
     jsr SetupObj_SetSpellTargets
-    jsl sub_C0001B
+    jsl Stub_Spell_BeginCast
     and #$00FF
     bne @loc_C286DC
     lda z:<setupCurObject
@@ -2140,32 +2140,32 @@ LimeSlime_ThrowBlob:
     lda f:LimeSlime_BlobAttacks,x
     and #$00FF
     ldx z:<setupCurObject
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
     lda a:SetupObject::mapX,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:SetupObject::mapY,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     lda a:BossObject::targetSlot,x
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
     xba
     asl a
     clc
     adc #$E000
-    sta z:<ram_7E029B
+    sta z:<(setupScratch+6)
     .i16
     ldx #.loword(LimeSlimeBlob_Update)
     ldy #$AA01
     jsr SetupObj_Allocate
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::mapX,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:SetupObject::mapY,x
-    lda z:<ram_7E0299
+    lda z:<(setupScratch+4)
     sta a:BossObject::targetSlot,x
     lda z:<setupCurObject
     sta a:LimeSlimeBlob::slime,x
-    lda z:<ram_7E029B
+    lda z:<(setupScratch+6)
     sta a:LimeSlimeBlob::target,x
     lda #$0001
     sta a:SetupObject::drawFlags,x
@@ -2225,11 +2225,11 @@ LimeSlime_GrowWithDamage:
     clc
     .a16
     adc #$0080
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     ldx z:<setupCurObject
     lda a:LimeSlime::body,x
     tax
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:LimeSlimeBody::targetScale,x
     lda #$0004
     sta z:<mathOperandA
@@ -2260,7 +2260,7 @@ LimeSlime_ShrinkWithDamage:
     sta z:<mathOperandB
     jsr Math_Divide32
     lda z:<mathResult
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     sta z:<mathOperandA
     .a16
     lda #$00CC
@@ -2269,15 +2269,15 @@ LimeSlime_ShrinkWithDamage:
     lda z:<(mathResult+1)
     clc
     adc #$0033
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     ldx z:<setupCurObject
     lda a:LimeSlime::body,x
     tax
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:LimeSlimeBody::targetScale,x
     lda #$0004
     sta z:<mathOperandA
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta z:<mathOperandB
     jsr Math_Multiply16
     lda z:<(mathResult+1)

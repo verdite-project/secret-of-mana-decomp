@@ -42,7 +42,7 @@ Actor_ClearBarrelStatus:
     stz a:.loword(actors+Actor::animId),x
 @loc_C2B011:
     lda #$FF
-    sta f:actors+48,x
+    sta f:actors+Actor::animKey,x
     phx
     jsl Actor_LoadWeaponGraphicsFar
     plx
@@ -772,7 +772,7 @@ Item_BeginUseEffect:
     sta a:.loword(actors+Actor::animCallActive),y
     sta a:.loword(actors+Actor::animDelay),y
     sta a:.loword(actors+Actor::frameChanged),y
-    sta a:.loword(actors+37),y
+    sta a:.loword(actors+Actor::weaponOffset),y
     sta a:.loword(actors+Actor::effectPieceCount),y
     rep #$20
     .a16
@@ -805,77 +805,77 @@ Item_BeginUseEffect:
 ; number $C0 + n (Map_NumberTriggerTiles). RTL.
 Map_AddTriggerTileLayer1:
     phy
-    ldy z:ram_7E0018
-    lda a:.loword(ram_7FB800),x
-    sta a:.loword(ram_7FBB00),y
-    lda a:.loword(ram_7FB802),x
-    sta a:.loword(ram_7FBB02),y
+    ldy z:triggerCopyOffset
+    lda a:.loword(layer1TileProps),x
+    sta a:.loword(layer1TileProps+768),y
+    lda a:.loword(layer1TileProps+2),x
+    sta a:.loword(layer1TileProps+770),y
     txa
     asl a
     tax
     tya
     asl a
     tay
-    lda a:.loword(ram_7FC000),x
-    sta a:.loword(ram_7FC600),y
-    lda a:.loword(ram_7FC002),x
-    sta a:.loword(ram_7FC602),y
-    lda a:.loword(ram_7FC004),x
-    sta a:.loword(ram_7FC604),y
-    lda a:.loword(ram_7FC006),x
-    sta a:.loword(ram_7FC606),y
+    lda a:.loword(layer1Metatiles),x
+    sta a:.loword(layer1Metatiles+1536),y
+    lda a:.loword(layer1Metatiles+2),x
+    sta a:.loword(layer1Metatiles+1538),y
+    lda a:.loword(layer1Metatiles+4),x
+    sta a:.loword(layer1Metatiles+1540),y
+    lda a:.loword(layer1Metatiles+6),x
+    sta a:.loword(layer1Metatiles+1542),y
     ply
     sep #$20
     .a8
-    lda z:ram_7E0018
+    lda z:triggerCopyOffset
     lsr a
     lsr a
     ora #$C0
-    sta (ram_7E0010),y
+    sta (triggerRowPtr),y
     rep #$20
     .a16
-    lda z:ram_7E0018
+    lda z:triggerCopyOffset
     clc
     adc #$0004
-    sta z:ram_7E0018
+    sta z:triggerCopyOffset
     rtl
 
 ; Layer 2 version (7F:BC00, 7F:C800).
 Map_AddTriggerTileLayer2:
     phy
-    ldy z:ram_7E0018
-    lda a:.loword(ram_7FBC00),x
-    sta a:.loword(ram_7FBF00),y
-    lda a:.loword(ram_7FBC02),x
-    sta a:.loword(ram_7FBF02),y
+    ldy z:triggerCopyOffset
+    lda a:.loword(layer2TileProps),x
+    sta a:.loword(layer2TileProps+768),y
+    lda a:.loword(layer2TileProps+2),x
+    sta a:.loword(layer2TileProps+770),y
     txa
     asl a
     tax
     tya
     asl a
     tay
-    lda a:.loword(ram_7FC800),x
-    sta a:.loword(ram_7FCE00),y
-    lda a:.loword(ram_7FC802),x
-    sta a:.loword(ram_7FCE02),y
-    lda a:.loword(ram_7FC804),x
-    sta a:.loword(ram_7FCE04),y
-    lda a:.loword(ram_7FC806),x
-    sta a:.loword(ram_7FCE06),y
+    lda a:.loword(layer2Metatiles),x
+    sta a:.loword(layer2Metatiles+1536),y
+    lda a:.loword(layer2Metatiles+2),x
+    sta a:.loword(layer2Metatiles+1538),y
+    lda a:.loword(layer2Metatiles+4),x
+    sta a:.loword(layer2Metatiles+1540),y
+    lda a:.loword(layer2Metatiles+6),x
+    sta a:.loword(layer2Metatiles+1542),y
     ply
     sep #$20
     .a8
-    lda z:ram_7E0018
+    lda z:triggerCopyOffset
     lsr a
     lsr a
     ora #$C0
-    sta (ram_7E0010),y
+    sta (triggerRowPtr),y
     rep #$20
     .a16
-    lda z:ram_7E0018
+    lda z:triggerCopyOffset
     clc
     adc #$0004
-    sta z:ram_7E0018
+    sta z:triggerCopyOffset
     rtl
 
 ; Tests whether a controller can take character A (actor offset high byte): present,
@@ -898,7 +898,7 @@ Controller_CanTakeCharacter:
     and #$60
     bne Controller_RefuseCharacter
     lda a:.loword(actors+Actor::controllerMask),x
-    ora a:.loword(actors+140),x
+    ora a:.loword(actors+Actor::heldControllerMask),x
     bne Controller_RefuseCharacter
     clc
     bra Controller_ReturnCharacterTest
@@ -925,7 +925,7 @@ Controller_CanKeepCharacter:
     beq Controller_RefuseCharacter
     bmi Controller_RefuseCharacter
     lda a:.loword(actors+Actor::controllerMask),x
-    ora a:.loword(actors+140),x
+    ora a:.loword(actors+Actor::heldControllerMask),x
     bne Controller_RefuseCharacter
     lda a:.loword(actors+Actor::status+1),x
     bmi Controller_RefuseCharacter
@@ -1070,13 +1070,13 @@ Party_TryStartDash:
     bne @loc_C2B753
     lda a:.loword(actors+Actor::attackRecoveryTimer),x
     ora a:.loword(actors+Actor::actionKind),x
-    ora a:.loword(actors+10),x
+    ora a:.loword(actors+Actor::moveTimer),x
     bne @loc_C2B742
     lda #$80
     trb z:ram_7E0000
     beq @loc_C2B741
-    lda a:.loword(actors+26),x
-    ora a:.loword(actors+27),x
+    lda a:.loword(actors+Actor::chargeGauge),x
+    ora a:.loword(actors+Actor::chargeGauge+1),x
     bne @loc_C2B741
     lda a:.loword(actors+99),x
     ora #$01
@@ -2067,7 +2067,7 @@ WeaponTrail_LoadTiles:
     asl a
     adc z:ram_7E000A
 @loc_C2BFF3:
-    sta a:ram_7E0000,y
+    sta a:$0000,y
     iny
     iny
     inx

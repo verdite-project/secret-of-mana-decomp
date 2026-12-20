@@ -363,7 +363,7 @@ Field_PadToActor:
     stz a:.loword(actors+103),x
     lda a:.loword(actors+Actor::actionKind),x
     ora a:.loword(actors+Actor::effectState),x
-    ora a:.loword(actors+10),x
+    ora a:.loword(actors+Actor::moveTimer),x
     beq @loc_C0B761
     rts
 @loc_C0B761:
@@ -677,7 +677,7 @@ Field_TryTalk:
     lda z:eventState
     bne @loc_C0B969
     lda #$00
-    sta a:.loword(actors+10),y
+    sta a:.loword(actors+Actor::moveTimer),y
     sta a:.loword(actors+Actor::actionKind),y
     sta a:.loword(actors+Actor::animId),y
     lda a:.loword(actors+Actor::facing),x
@@ -712,7 +712,7 @@ Door_FinishWalk:
     rep #$10
     .i16
     ldx z:eventTriggerActor
-    lda f:actors+10,x
+    lda f:actors+Actor::moveTimer,x
     bne @loc_C0B9C4
     stz z:mapChangeState
     stz z:doorWalkMode
@@ -750,7 +750,7 @@ Door_StartTransition:
     pla
     cmp #DOOR_MODE_WAIT
     bne @notWait
-    lda f:actors+10,x
+    lda f:actors+Actor::moveTimer,x
     beq @fadeNow
     rts
 @notWait:
@@ -775,7 +775,7 @@ Door_StartTransition:
     sep #$20
     .a8
     lda #$20
-    sta f:actors+10,x
+    sta f:actors+Actor::moveTimer,x
     bra @fadeNow
 @setWalk:
     sep #$20
@@ -791,7 +791,7 @@ Door_StartTransition:
     ldy #$0082
 @startWalk:
     lda #$20
-    sta f:actors+10,x
+    sta f:actors+Actor::moveTimer,x
     rep #$20
     .a16
     tya
@@ -816,7 +816,7 @@ Door_StartTransition:
     sta f:actors+1*.sizeof(Actor)+Actor::xSpeed
     sta f:actors+2*.sizeof(Actor)+Actor::xSpeed
     lda #$10
-    sta f:actors+10,x
+    sta f:actors+Actor::moveTimer,x
     lda z:doorMode
     and #$FF^DOOR_MODE_MASK
     ora #DOOR_MODE_RESTART
@@ -831,7 +831,7 @@ Door_StartTransition:
     sta z:doorWalkMode
     pha
     lda #$18
-    sta f:actors+10,x
+    sta f:actors+Actor::moveTimer,x
     lda z:doorMode
     and #$FF^DOOR_MODE_MASK
     ora #DOOR_MODE_RESTART
@@ -1131,7 +1131,7 @@ Map_Load:
     bne @loc_C0BC80
     jsl SplitScreen_Setup
 @loc_C0BC80:
-    jsl sub_C00060
+    jsl Stub_Combat_ClearTransientState
     rts
 
 ; Copies the two jml at Field_NmiTrampoline / Field_IrqTrampoline to nmiVector.
@@ -2194,7 +2194,7 @@ Field_NmiUploadHudAndTiles:
     sta a:VMAIN
     ldx #$00
 @loc_C0C359:
-    lda f:ram_7F8200,x
+    lda f:tileAnim2Records+TileAnim2Record::uploadPending,x
     bne @loc_C0C368
 @loc_C0C35F:
     txa
@@ -2205,7 +2205,7 @@ Field_NmiUploadHudAndTiles:
     bne @loc_C0C359
     rts
 @loc_C0C368:
-    lda f:ram_7F8201,x
+    lda f:tileAnim2Records+TileAnim2Record::mode,x
     cmp #$08
     bcs @loc_C0C3C1
     cmp #$02
@@ -2214,13 +2214,13 @@ Field_NmiUploadHudAndTiles:
     bcs @loc_C0C39A
     rep #$20
     .a16
-    lda f:ram_7F8300,x
+    lda f:tileAnim2WordUploads+TileAnim2WordUpload::vram0,x
     sta a:VMADDL
-    lda f:ram_7F8302,x
+    lda f:tileAnim2WordUploads+TileAnim2WordUpload::data0,x
     sta a:VMDATAL
-    lda f:ram_7F8304,x
+    lda f:tileAnim2WordUploads+TileAnim2WordUpload::vram1,x
     sta a:VMADDL
-    lda f:ram_7F8306,x
+    lda f:tileAnim2WordUploads+TileAnim2WordUpload::data1,x
     sta a:VMDATAL
     sep #$20
     .a8
@@ -2232,9 +2232,9 @@ Field_NmiUploadHudAndTiles:
     beq @loc_C0C3CD
     rep #$20
     .a16
-    lda f:ram_7F820C,x
+    lda f:tileAnim2Records+TileAnim2Record::uploadVram,x
     sta a:VMADDL
-    lda f:ram_7F820A,x
+    lda f:tileAnim2Records+TileAnim2Record::uploadSource,x
     sta a:A1TL7
     lda #$0020
     sta a:DASL7
@@ -2253,9 +2253,9 @@ Field_NmiUploadHudAndTiles:
 @loc_C0C3CD:
     rep #$20
     .a16
-    lda f:ram_7F820A,x
+    lda f:tileAnim2Records+TileAnim2Record::uploadSource,x
     sta a:A1TL7
-    lda f:ram_7F820C,x
+    lda f:tileAnim2Records+TileAnim2Record::uploadVram,x
     sta a:VMADDL
     lda #$0040
     sta a:DASL7
@@ -2267,21 +2267,21 @@ Field_NmiUploadHudAndTiles:
 @loc_C0C3ED:
     rep #$20
     .a16
-    lda f:ram_7F8300,x
+    lda f:tileAnim2WordUploads+TileAnim2WordUpload::vram0,x
     sta a:VMADDL
-    lda f:ram_7F8302,x
+    lda f:tileAnim2WordUploads+TileAnim2WordUpload::data0,x
     sta a:VMDATAL
-    lda f:ram_7F8304,x
+    lda f:tileAnim2WordUploads+TileAnim2WordUpload::vram1,x
     sta a:VMADDL
-    lda f:ram_7F8306,x
+    lda f:tileAnim2WordUploads+TileAnim2WordUpload::data1,x
     sta a:VMDATAL
-    lda f:ram_7F8308,x
+    lda f:tileAnim2WordUploads+TileAnim2WordUpload::vram2,x
     sta a:VMADDL
-    lda f:ram_7F830A,x
+    lda f:tileAnim2WordUploads+TileAnim2WordUpload::data2,x
     sta a:VMDATAL
-    lda f:ram_7F830C,x
+    lda f:tileAnim2WordUploads+TileAnim2WordUpload::vram3,x
     sta a:VMADDL
-    lda f:ram_7F830E,x
+    lda f:tileAnim2WordUploads+TileAnim2WordUpload::data3,x
     sta a:VMDATAL
     sep #$20
     .a8
@@ -2353,47 +2353,47 @@ Map_LoadHeader:
     asl a
     tax
     lda f:Map_ObjectPointers,x
-    sta z:ram_7E001D
+    sta z:mapHeaderPtr
     lda f:Map_ObjectPointers+2,x
     pha
     sep #$30
     .a8
     .i8
     lda #$C8
-    sta z:ram_7E001F
+    sta z:mapHeaderPtr+2
     ldy #$03
-    lda [ram_7E001D],y
+    lda [mapHeaderPtr],y
     sta z:mapHeaderFlags
     ldy #$01
-    lda [ram_7E001D],y
-    sta z:ram_7E001B
+    lda [mapHeaderPtr],y
+    sta z:mapHeaderByte1
     ldy #$00
-    lda [ram_7E001D],y
-    sta z:ram_7E001C
+    lda [mapHeaderPtr],y
+    sta z:mapHeaderArg
     jsl Map_LoadTileGraphics
     jsl TileAnim_Setup
     jsl TileAnim2_Setup
     sep #$30
     ldy #$01
-    lda [ram_7E001D],y
-    sta z:ram_7E001C
+    lda [mapHeaderPtr],y
+    sta z:mapHeaderArg
     jsl PaletteAnim_Setup
     sep #$30
     ldy #$02
-    lda [ram_7E001D],y
-    sta z:ram_7E001C
+    lda [mapHeaderPtr],y
+    sta z:mapHeaderArg
     jsl Tileset_Load
     sep #$30
     ldy #$03
-    lda [ram_7E001D],y
+    lda [mapHeaderPtr],y
     jsr Map_HeaderByte3Stub
     sep #$30
     ldy #$04
-    lda [ram_7E001D],y
+    lda [mapHeaderPtr],y
     jsl Map_SetHeaderByte4
     sep #$30
     ldy #$05
-    lda [ram_7E001D],y
+    lda [mapHeaderPtr],y
     sta z:displaySettingByte
     and #$C0
     cmp #$40
@@ -2403,19 +2403,19 @@ Map_LoadHeader:
 @loc_C0C4F3:
     sep #$30
     ldy #$06
-    lda [ram_7E001D],y
+    lda [mapHeaderPtr],y
     sta z:ram_7E0094
     sep #$30
     ldy #$07
-    lda [ram_7E001D],y
+    lda [mapHeaderPtr],y
     jsr Map_LoadNpcPalettes
     rep #$20
     .a16
-    lda z:ram_7E001D
+    lda z:mapHeaderPtr
     clc
     adc #$0008
     sta f:entityListPointer
-    lda z:ram_7E001F
+    lda z:mapHeaderPtr+2
     sta f:entityListPointer+2
     pla
     sec

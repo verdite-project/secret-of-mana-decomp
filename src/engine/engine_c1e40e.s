@@ -27,17 +27,17 @@ AttackAnim_Choose:
     sta f:WRMPYA
     lda #$90
     sta f:WRMPYB
-    lda a:.loword(actors+411),x
+    lda a:.loword(actors+Actor::attackLevel),x
     asl a
     asl a
     asl a
     asl a
     sta z:ram_7E0000
     stz z:ram_7E0001
-    lda a:.loword(actors),y
+    lda a:.loword(actors+Actor::slotState),y
     beq @loc_C1E45C
     bmi @loc_C1E45C
-    lda a:.loword(actors+400),y
+    lda a:.loword(actors+Actor::status),y
     bit #$01
     beq @loc_C1E43F
     lda #$01
@@ -57,7 +57,7 @@ AttackAnim_Choose:
     ora z:ram_7E0000
     sta z:ram_7E0000
 @loc_C1E453:
-    lda a:.loword(actors+433),y
+    lda a:.loword(actors+Actor::combatFlags),y
     and #$02
     ora z:ram_7E0000
     sta z:ram_7E0000
@@ -69,7 +69,7 @@ AttackAnim_Choose:
     rep #$20
     .a16
     tya
-    sta a:.loword(actors+94),x
+    sta a:.loword(actors+Actor::animReturnPos),x
     lda f:RDMPYL
     clc
     adc z:ram_7E0000
@@ -84,7 +84,7 @@ AttackAnim_Choose:
     sta f:WRMPYA
     lda #$20
     sta f:WRMPYB
-    lda a:.loword(actors+484),y
+    lda a:.loword(actors+Actor::weaponType),y
     asl a
     lda f:AttackAnim_MonsterChoice,x
     rep #$20
@@ -127,7 +127,7 @@ AttackAnim_Choose:
 ; Out: Y = target actor offset, A = distance / 16, capped at 3.
 AttackAnim_GetTargetRange:
     bcc @loc_C1E51B
-    lda a:.loword(actors+428),x
+    lda a:.loword(actors+Actor::aiTargetA),x
     rep #$20
     .a16
     xba
@@ -164,9 +164,9 @@ AttackAnim_GetTargetRange:
 @loc_C1E50E:
     sep #$20
     .a8
-    sta z:ram_7E0000
+    sta z:targetDistances
     xba
-    cmp z:ram_7E0000
+    cmp z:targetDistances
     bcs @loc_C1E518
     xba
 @loc_C1E518:
@@ -185,55 +185,55 @@ AttackAnim_GetTargetRange:
     ldy #$0056
 @loc_C1E536:
     lda #$FD
-    sta z:ram_7E0000
-    lda a:.loword(actors+1536)
+    sta z:targetDistances
+    lda a:.loword(actors+$600+Actor::slotState)
     beq @loc_C1E54E
     bmi @loc_C1E54E
-    lda a:.loword(actors+1536),y
-    cmp a:.loword(actors+1537),y
+    lda a:.loword(actors+$600),y
+    cmp a:.loword(actors+$601),y
     bcs @loc_C1E54C
-    lda a:.loword(actors+1537),y
+    lda a:.loword(actors+$601),y
 @loc_C1E54C:
-    sta z:ram_7E0000
+    sta z:targetDistances
 @loc_C1E54E:
     lda #$FE
-    sta z:ram_7E0001
+    sta z:targetDistances+1
     bit z:objectSetupMode
     bmi @loc_C1E56A
-    lda a:.loword(entityListCount)
+    lda a:.loword(actors+$800+Actor::slotState)
     beq @loc_C1E56A
     bmi @loc_C1E56A
-    lda a:.loword(entityListCount),y
-    cmp a:.loword(entityListCount+1),y
+    lda a:.loword(actors+$800),y
+    cmp a:.loword(actors+$801),y
     bcs @loc_C1E568
-    lda a:.loword(entityListCount+1),y
+    lda a:.loword(actors+$801),y
 @loc_C1E568:
-    sta z:ram_7E0001
+    sta z:targetDistances+1
 @loc_C1E56A:
     lda #$FF
-    sta z:ram_7E0002
+    sta z:targetDistances+2
     bit z:objectSetupMode
     bmi @loc_C1E586
-    lda a:.loword(actors+2560)
+    lda a:.loword(actors+$A00+Actor::slotState)
     beq @loc_C1E586
     bmi @loc_C1E586
-    lda a:.loword(actors+2560),y
-    cmp a:.loword(actors+2561),y
+    lda a:.loword(actors+$A00),y
+    cmp a:.loword(actors+$A01),y
     bcs @loc_C1E584
-    lda a:.loword(actors+2561),y
+    lda a:.loword(actors+$A01),y
 @loc_C1E584:
-    sta z:ram_7E0002
+    sta z:targetDistances+2
 @loc_C1E586:
-    lda z:ram_7E0000
-    cmp z:ram_7E0001
+    lda z:targetDistances
+    cmp z:targetDistances+1
     bcc @loc_C1E597
-    lda z:ram_7E0001
-    cmp z:ram_7E0002
+    lda z:targetDistances+1
+    cmp z:targetDistances+2
     bcs @loc_C1E59B
     ldy #$0800
     bra @loc_C1E612
 @loc_C1E597:
-    cmp z:ram_7E0002
+    cmp z:targetDistances+2
     bcc @loc_C1E5A0
 @loc_C1E59B:
     ldy #$0A00
@@ -243,8 +243,8 @@ AttackAnim_GetTargetRange:
     bra @loc_C1E612
 @loc_C1E5A5:
     lda #$FD
-    sta z:ram_7E0000
-    lda a:.loword(actors)
+    sta z:targetDistances
+    lda a:.loword(actors+Actor::slotState)
     beq @loc_C1E5BD
     bmi @loc_C1E5BD
     lda a:.loword(actors+80),x
@@ -252,13 +252,13 @@ AttackAnim_GetTargetRange:
     bcs @loc_C1E5BB
     lda a:.loword(actors+81),x
 @loc_C1E5BB:
-    sta z:ram_7E0000
+    sta z:targetDistances
 @loc_C1E5BD:
     lda #$FE
-    sta z:ram_7E0001
+    sta z:targetDistances+1
     bit z:objectSetupMode
     bmi @loc_C1E5D9
-    lda a:.loword(actors+512)
+    lda a:.loword(actors+$200+Actor::slotState)
     beq @loc_C1E5D9
     bmi @loc_C1E5D9
     lda a:.loword(actors+595),x
@@ -266,13 +266,13 @@ AttackAnim_GetTargetRange:
     bcs @loc_C1E5D7
     lda a:.loword(actors+596),x
 @loc_C1E5D7:
-    sta z:ram_7E0001
+    sta z:targetDistances+1
 @loc_C1E5D9:
     lda #$FF
-    sta z:ram_7E0002
+    sta z:targetDistances+2
     bit z:objectSetupMode
     bmi @loc_C1E5F5
-    lda a:.loword(actors+1024)
+    lda a:.loword(actors+$400+Actor::slotState)
     beq @loc_C1E5F5
     bmi @loc_C1E5F5
     lda a:.loword(actors+1110),x
@@ -280,18 +280,18 @@ AttackAnim_GetTargetRange:
     bcs @loc_C1E5F3
     lda a:.loword(actors+1111),x
 @loc_C1E5F3:
-    sta z:ram_7E0002
+    sta z:targetDistances+2
 @loc_C1E5F5:
-    lda z:ram_7E0000
-    cmp z:ram_7E0001
+    lda z:targetDistances
+    cmp z:targetDistances+1
     bcc @loc_C1E606
-    lda z:ram_7E0001
-    cmp z:ram_7E0002
+    lda z:targetDistances+1
+    cmp z:targetDistances+2
     bcs @loc_C1E60A
     ldy #$0200
     bra @loc_C1E612
 @loc_C1E606:
-    cmp z:ram_7E0002
+    cmp z:targetDistances+2
     bcc @loc_C1E60F
 @loc_C1E60A:
     ldy #$0400
@@ -963,16 +963,16 @@ Event_OpGatherParty:
 ; Opcodes $04 / $05: toggles bit 7 of displayFlags of the three characters and ends the frame.
 ; What bit 7 shows is not established.
 Event_OpToggleCharacterDisplayBit7:
-    lda a:.loword(actors+14)
+    lda a:.loword(actors+Actor::displayFlags)
     .a8
     eor #$80
-    sta a:.loword(actors+14)
-    lda a:.loword(actors+526)
+    sta a:.loword(actors+Actor::displayFlags)
+    lda a:.loword(actors+$200+Actor::displayFlags)
     eor #$80
-    sta a:.loword(actors+526)
-    lda a:.loword(actors+1038)
+    sta a:.loword(actors+$200+Actor::displayFlags)
+    lda a:.loword(actors+$400+Actor::displayFlags)
     eor #$80
-    sta a:.loword(actors+1038)
+    sta a:.loword(actors+$400+Actor::displayFlags)
     rep #$20
     .a16
     inc z:eventScriptPtr
@@ -1039,9 +1039,9 @@ Event_OpRefreshObjects:
 Event_RefreshObject:
     sep #$20
     .a8
-    lda a:.loword(actors),x
+    lda a:.loword(actors+Actor::slotState),x
     beq @loc_C1EA94
-    ldy a:.loword(actors+52),x
+    ldy a:.loword(actors+Actor::entityOffset),x
     jsl Object_CheckFlagCondition
     bcs @loc_C1EA98
 @loc_C1EA94:
@@ -1093,7 +1093,7 @@ Event_OpShopSell:
     jsr Event_BeginShopMenu
     lda z:ram_7E0099
     and #$00FF
-    jsl Stub_Shop_Sell
+    jsl Stub_Shop_OpenSell
     brl Event_EndShopMenu
 
 ; Opcode $0F: opens the forge menu (C0:004E).
@@ -1106,7 +1106,7 @@ Event_OpShopForge:
     jsr Event_BeginShopMenu
     lda z:ram_7E0099
     and #$00FF
-    jsl Stub_Shop_Forge
+    jsl Stub_Shop_OpenForge
     brl Event_EndShopMenu
 
 ; Steps over the opcode and ends the frame.
@@ -1194,7 +1194,7 @@ Event_OpGiveItem:
     stx z:eventScriptPtr
     ldx z:eventTriggerActor
     lda z:eventOperand
-    jsl Stub_Item_Give
+    jsl Stub_Inventory_AddItem
     brl Event_Update
 
 ; Opcode $1F: system sub-commands selected by the operand.
@@ -1262,7 +1262,7 @@ Event_OpSystem:
 @loc_C1EBCB:
     cmp #$0C
     bcs @loc_C1EBD4
-    jsl sub_C0005A
+    jsl Stub_Party_ReequipWeapons
     rts
 @loc_C1EBD4:
     bne @loc_C1EBE1
@@ -1271,7 +1271,7 @@ Event_OpSystem:
     .i16
     lda z:eventTriggerActor
     ldx z:eventOtherActor
-    jsl sub_C00066
+    jsl Stub_Treasure_Open
     rts
 @loc_C1EBE1:
     .a8
@@ -1280,7 +1280,7 @@ Event_OpSystem:
     rep #$30
     .a16
     lda z:eventTriggerActor
-    jsl sub_C00072
+    jsl Stub_Party_SaveTriggerPosition
     rts
 @loc_C1EBEE:
     jml Stub_Boot_ReloadProgram
@@ -1415,7 +1415,7 @@ Event_OpPartyAdd:
     asl a
     tax
     lda #$0001
-    sta a:.loword(actors),x
+    sta a:.loword(actors+Actor::slotState),x
     ldy z:eventOtherActor
     lda a:.loword(actors+Actor::xPos),y
     sta a:.loword(actors+Actor::xPos),x
@@ -1429,8 +1429,8 @@ Event_OpPartyAdd:
     inc z:eventScriptPtr
     sep #$20
     .a8
-    lda a:.loword(actors+11),y
-    sta a:.loword(actors+11),x
+    lda a:.loword(actors+Actor::layerFlags),y
+    sta a:.loword(actors+Actor::layerFlags),x
     lda a:.loword(actors+142),y
     sta a:.loword(actors+142),x
     lda a:.loword(actors+Actor::groundTile),y
@@ -1445,7 +1445,7 @@ Event_OpPartyAdd:
 @loc_C1ECEF:
     sta a:.loword(actors+Actor::facing),x
     lda #$FF
-    sta a:.loword(actors+48),x
+    sta a:.loword(actors+Actor::animKey),x
     lda a:.loword(actors+Actor::typeId),x
     jsl Ai_StartFar
     jmp Hud_RebuildSynced
@@ -1460,7 +1460,7 @@ Event_OpPartyRemove:
     asl a
     tax
     lda #$0080
-    sta a:.loword(actors),x
+    sta a:.loword(actors+Actor::slotState),x
     inc z:eventScriptPtr
     inc z:eventScriptPtr
     sep #$20
@@ -1601,7 +1601,7 @@ Event_OpShopBuy:
     jsr Event_BeginShopMenu
     lda z:ram_7E0099
     and #$00FF
-    jsl Stub_Shop_Buy
+    jsl Stub_Shop_OpenBuy
     brl Event_EndShopMenu
 
 ; Opcode $2F: restores the party: bit 0 HP (hp = hpMax), bit 7 MP
@@ -1753,11 +1753,11 @@ Event_StartActorAction:
     jsr Actor_StopMotion
     .a8
     lda #$40
-    sta a:.loword(actors+28),x
+    sta a:.loword(actors+Actor::actionKind),x
     lda z:ram_7E0002
-    sta a:.loword(actors+17),x
+    sta a:.loword(actors+Actor::animId),x
     lda #$FF
-    sta a:.loword(actors+48),x
+    sta a:.loword(actors+Actor::animKey),x
     lda #$01
     sta a:.loword(actors+Actor::scriptedActionPending),x
     rts
@@ -1788,7 +1788,7 @@ Event_OpWalk:
     lda #$00
     tax
 @loc_C1EF0C:
-    stz a:.loword(actors+28),x
+    stz a:.loword(actors+Actor::actionKind),x
     stz a:.loword(actors+19),x
     lda #$FF
     sta z:ram_7E0001
@@ -1798,7 +1798,7 @@ Event_OpWalk:
     stz z:ram_7E0001
     lda #$01
 @loc_C1EF20:
-    sta a:.loword(actors+10),x
+    sta a:.loword(actors+Actor::moveTimer),x
     stz a:.loword(actors+103),x
     lda #$01
     sta a:.loword(actors+Actor::scriptedActionPending),x
@@ -1853,7 +1853,7 @@ Event_OpWalk:
     bcc @loc_C1EFB5
 @loc_C1EF97:
     lda #$FF
-    sta a:.loword(actors+48),x
+    sta a:.loword(actors+Actor::animKey),x
     lda a:.loword(actors+Actor::typeRecord+1),x
     and #$60
     beq @loc_C1EFAE
@@ -1867,7 +1867,7 @@ Event_OpWalk:
     lda #$01
     and z:ram_7E0001
 @loc_C1EFB2:
-    sta a:.loword(actors+17),x
+    sta a:.loword(actors+Actor::animId),x
 @loc_C1EFB5:
     brl Event_Update
 
@@ -1894,7 +1894,7 @@ Event_OpStartActionNoWait:
     jsr Event_StartActorAction
     .a8
     lda #$30
-    sta a:.loword(actors+28),x
+    sta a:.loword(actors+Actor::actionKind),x
     stz a:.loword(actors+Actor::scriptedActionPending),x
     brl Event_Update
 
@@ -2545,7 +2545,7 @@ Event_WaitMovesDone:
     bpl @loc_C1F35B
     ldx #$0400
 @loc_C1F35B:
-    lda a:.loword(actors),x
+    lda a:.loword(actors+Actor::slotState),x
     beq @loc_C1F368
     bmi @loc_C1F368
     lda a:.loword(actors+Actor::scriptedActionPending),x
@@ -2599,19 +2599,19 @@ Event_ResetActorState:
     sta a:hudCharacters,y
     sta a:hudCharacters+2,y
     sta a:hudCharacters+3,y
-    sta a:.loword(actors+26),x
+    sta a:.loword(actors+Actor::chargeGauge),x
     lda #$2817
     sta a:hudCharacters+6,y
     sep #$20
     .a8
     lda #$00
-    sta a:.loword(actors+65),x
-    sta a:.loword(actors+28),x
+    sta a:.loword(actors+Actor::animStepActive),x
+    sta a:.loword(actors+Actor::actionKind),x
     sta a:.loword(actors+29),x
-    sta a:.loword(actors+17),x
+    sta a:.loword(actors+Actor::animId),x
     sta a:.loword(actors+19),x
     lda #$FF
-    sta a:.loword(actors+48),x
+    sta a:.loword(actors+Actor::animKey),x
     stz a:.loword(actors+99),x
     rts
 

@@ -52,3 +52,47 @@
 7E:0FBC 2 setupBgScreenY        note=screen y of the BG layer; Setup_UploadBgMapRows steps it by 8 per row
 7E:0FBE 2 setupBgScreenX        note=screen x of the BG layer (negated BG scroll)
 7E:0FC0 4 setupGravity          note=added to SetupObject::zSpeedSub / zSpeed every frame by SetupObj_ApplyGravity (fraction word, then pixel word)
+
+# --- ctx-b: direct-page work words of the set-up engine (D = $0200). Per-routine temporaries:
+#     each routine (handler, helper) uses them for its own values; the routine headers say what
+#     they hold there. Unscoped: only the set-up engine addresses them, and the routines with an
+#     own scope (setupMath, setupHitBox, setupBodyBox) must still see them.
+7E:021A $0E setupTemp          note=scratch words: a best distance and its slot (SetupObj_FindNearest/FarthestCharacter), loop counters, speeds, spell target counts
+7E:023C $3A setupWorkArea      note=work words of the map collision, cell allocation, unpackers, piece builder, palette fades; the maths routines keep their operands here (scope setupMath names)
+7E:0295 $1C setupScratch       note=14 scratch words of the object handlers and helpers (arguments, coordinates, loop counters); meaning per routine
+# --- ctx-b: the strike tests (SetupObj_RecordCharacterStrike ... SetupObj_LoadCharacterWeaponBox)
+#     keep the boxes in the maths work area; scope setupHitBox (context.txt).
+7E:0224 2 hitCharacter         scope=setupHitBox note=character 0-2 being tested; the result of SetupObj_FindStruckCharacter / FindCharacterStrike
+7E:0246 2 hurtBoxX             scope=setupHitBox note=centre of the hurt box (SetupObj_LoadHurtBoxes, LoadCharacterHurtBoxes)
+7E:0248 2 hurtBoxY             scope=setupHitBox
+7E:024A 2 hurtBoxHalfWidth     scope=setupHitBox note=0 with hurtBoxHalfHeight: no hurt box
+7E:024C 2 hurtBoxHalfHeight    scope=setupHitBox
+7E:024E 2 guardBoxX            scope=setupHitBox note=centre of the guard box; a weapon touching it is deflected (SetupObj_TestGuardBox)
+7E:0250 2 guardBoxY            scope=setupHitBox
+7E:0252 2 guardBoxHalfWidth    scope=setupHitBox
+7E:0254 2 guardBoxHalfHeight   scope=setupHitBox
+7E:0256 2 weaponBoxX           scope=setupHitBox note=centre of the weapon box (SetupObj_LoadWeaponBox, LoadCharacterWeaponBox)
+7E:0258 2 weaponBoxY           scope=setupHitBox
+7E:025A 2 weaponBoxHalfWidth   scope=setupHitBox
+7E:025C 2 weaponBoxHalfHeight  scope=setupHitBox
+7E:025E 4 boxScratch           scope=setupHitBox note=x, y origin while a box is loaded (position, y - z / 2); |delta| on the axis being tested
+7E:0262 2 hurtBoxZ             scope=setupHitBox note=z of the record whose hurt box is loaded (SetupObj_CompareHeights)
+7E:0264 2 weaponBoxZ           scope=setupHitBox note=z of the record whose weapon box is loaded
+# --- ctx-b: the body collision of solid objects with the characters (SetupObj_MarkCharacterContacts,
+#     TestCharacterContact, SetCharacterBlockBits, TestCharacterCollision, TestCharacterOverlap);
+#     scope setupBodyBox.
+7E:0246 2 bodyBoxX             scope=setupBodyBox note=object: mapX
+7E:0248 2 bodyBoxHalfWidth     scope=setupBodyBox note=object: half width from D9:7F09 by sizeIndex
+7E:024A 2 blockBits            scope=setupBodyBox note=bit 0: block x, bit 1: block y; ORed into Actor::moveOverride (SetupObj_SetCharacterBlockBits)
+7E:024E 2 bodyBoxY             scope=setupBodyBox note=object: mapY + groundOffset
+7E:0250 2 bodyBoxHalfHeight    scope=setupBodyBox
+7E:0252 2 boxDistance          scope=setupBodyBox note=|delta| on the axis being tested
+7E:0256 2 charBoxX             scope=setupBodyBox note=character: xPos
+7E:0258 2 charBoxHalfWidth     scope=setupBodyBox note=character: half width by shadowSize
+7E:025A 2 charSpeed            scope=setupBodyBox note=character's xSpeed, ySpeed bytes (the signs say whether it moves toward the object)
+7E:025E 2 charBoxY             scope=setupBodyBox note=character: yPos
+7E:0260 2 charBoxHalfHeight    scope=setupBodyBox
+7E:0295 2 bodyContactActor     scope=setupBodyBox note=record (7E:E000 + $200 * n) of the character being tested
+7E:020E 1 setupCallVectorBank scope=setupObj note=bank byte after setupCallVector; ScriptedObj_Update sets it to $C2 with the boss extra-state table address (ctx-b)
+7E:020F 2 setupPalettePtr scope=setupObj note=SetupObj_CyclePaletteRows: address of the palette word that receives the saved first colour, written with STA ($020F) (ctx-b)
+7E:02C3 2 setupNoNudge scope=setupObj note=bit 0 set: a blocked step is undone without nudging round the corner; SetupObj_StepWithSlide stores $FFFF, SetupObj_StepSubpixel stores the caller A (ctx-b)

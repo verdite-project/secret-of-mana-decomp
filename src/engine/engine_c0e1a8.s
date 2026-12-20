@@ -24,8 +24,8 @@ Object_ClearAll:
     lda #$0000
     ldx #$11FE
 @loc_C0E1B5:
-    sta a:.loword(actors+1536),x
-    sta a:.loword(actors+1536),x        ; original: the same store twice
+    sta a:.loword(actors+$600+Actor::slotState),x
+    sta a:.loword(actors+$600+Actor::slotState),x ; original: the same store twice
     dex
     dex
     bpl @loc_C0E1B5
@@ -56,28 +56,28 @@ Object_ClearAll:
     lda #$0F20
     sta a:.loword(actors+2670)
     lda #$0D60
-    sta a:.loword(actors+1644)
+    sta a:.loword(actors+$600+Actor::effectStreamPtr)
     lda #$0DB0
-    sta a:.loword(actors+2156)
+    sta a:.loword(actors+$800+Actor::effectStreamPtr)
     lda #$0E00
-    sta a:.loword(actors+2668)
+    sta a:.loword(actors+$A00+Actor::effectStreamPtr)
     lda #$0A40
-    eor z:ram_7E0098
+    eor z:spritePaletteShift
     sta a:.loword(actors+1674)
     lda #$08C8
-    eor z:ram_7E0098
+    eor z:spritePaletteShift
     sta a:.loword(actors+1670)
     lda #$0C68
-    eor z:ram_7E0098
+    eor z:spritePaletteShift
     sta a:.loword(actors+2186)
     lda #$08EC
-    eor z:ram_7E0098
+    eor z:spritePaletteShift
     sta a:.loword(actors+2182)
     lda #$0EA0
-    eor z:ram_7E0098
+    eor z:spritePaletteShift
     sta a:.loword(actors+2698)
     lda #$0920
-    eor z:ram_7E0098
+    eor z:spritePaletteShift
     sta a:.loword(actors+2694)
     jmp Party_SetPaletteOffsets
 @loc_C0E238:
@@ -100,7 +100,7 @@ Object_ClearAll:
     lda #$0F60
     sta a:.loword(actors+5742)
     lda #$0840
-    eor z:ram_7E0098
+    eor z:spritePaletteShift
     sta a:.loword(actors+1674)
     clc
     adc #$0008
@@ -127,29 +127,29 @@ Party_SetPaletteOffsets:
     .a16
     .i16
     lda #$00A2
-    ldy z:ram_7E0098
+    ldy z:spritePaletteShift
     beq @loc_C0E2B4
     eor #$0080
 @loc_C0E2B4:
-    sta a:.loword(actors+1784)
+    sta a:.loword(actors+$600+Actor::paletteOffset)
     clc
     adc #$0020
-    sta a:.loword(actors+2296)
+    sta a:.loword(actors+$800+Actor::paletteOffset)
     clc
     adc #$0020
-    sta a:.loword(actors+2808)
+    sta a:.loword(actors+$A00+Actor::paletteOffset)
     lda #$0082
-    ldy z:ram_7E0098
+    ldy z:spritePaletteShift
     beq @loc_C0E2CF
     eor #$0080
 @loc_C0E2CF:
-    sta a:.loword(actors+1786)
+    sta a:.loword(actors+$600+Actor::colorSetOffset)
     clc
     adc #$000A
-    sta a:.loword(actors+2298)
+    sta a:.loword(actors+$800+Actor::colorSetOffset)
     clc
     adc #$000A
-    sta a:.loword(actors+2810)
+    sta a:.loword(actors+$A00+Actor::colorSetOffset)
     rts
 
 ; Saves an object's tile position (x / 16, y / 16 and the layer bit) back into its
@@ -286,12 +286,12 @@ Object_DrawAll:
     plb
     rep #$10
     .i16
-    ldy a:drawListUpper+62
+    ldy a:drawListUpper+DrawList::entryBytes
     beq @loc_C0E3AE
     dey
     dey
 @loc_C0E3A2:
-    ldx a:drawListUpper,y
+    ldx a:drawListUpper+DrawList::actors,y
     phy
     jsr Object_Draw
     ply
@@ -299,12 +299,12 @@ Object_DrawAll:
     dey
     bpl @loc_C0E3A2
 @loc_C0E3AE:
-    ldy a:drawList+62
+    ldy a:drawList+DrawList::entryBytes
     beq @loc_C0E3C1
     dey
     dey
 @loc_C0E3B5:
-    ldx a:drawList,y
+    ldx a:drawList+DrawList::actors,y
     phy
     jsr Object_Draw
     ply
@@ -534,7 +534,7 @@ Object_DrawSprite:
     jsr Oam_AddPieces
     brl Object_DrawSpriteDone
 @loc_C0E553:
-    lda a:.loword(actors+36),x
+    lda a:.loword(actors+Actor::weaponPieceHeader),x
     bpl @loc_C0E565
     rep #$20
     txa
@@ -677,7 +677,7 @@ Oam_AddPieces:
     bcs @loc_C0E662
     lda #$00
     xba
-    lda a:ram_7E0001,x
+    lda a:$0001,x
     rep #$20
     .a16
     bpl @loc_C0E656
@@ -700,7 +700,7 @@ Oam_AddPieces:
     sta a:oamBuffer+1,y
     lda #$00
     xba
-    lda a:ram_7E0000,x
+    lda a:$0000,x
     rep #$20
     .a16
     bpl @loc_C0E67A
@@ -732,7 +732,7 @@ Oam_AddPieces:
 @loc_C0E6A3:
     rep #$20
     .a16
-    lda a:ram_7E0002,x
+    lda a:$0002,x
     sta a:oamBuffer+2,y
     tya
     clc
@@ -923,7 +923,7 @@ Object_DrawShadow:
 
 ; Adds one shadow piece to OAM.
 Oam_AddShadowPiece:
-    ora z:ram_7E0098
+    ora z:spritePaletteShift
     sty z:ram_7E0002
     ora z:ram_7E000E
     sta z:ram_7E0000
@@ -1064,8 +1064,8 @@ Object_SortDrawLists:
     pha
     plb
     ldy #$0000
-    sty a:drawList+62
-    sty a:drawListUpper+62
+    sty a:drawList+DrawList::entryBytes
+    sty a:drawListUpper+DrawList::entryBytes
     ldy #$1600
     bit z:mapEntityMode
     bpl @loc_C0E8F8
@@ -1083,27 +1083,27 @@ Object_SortDrawLists:
     lda a:.loword(actors+Actor::layerFlags),y
     lsr a
     rep #$20
-    lda #$0500
+    lda #.loword(drawList)
     bcc @loc_C0E911
-    lda #$0540
+    lda #.loword(drawListUpper)
 @loc_C0E911:
     tcd
     lda a:.loword(actors+Actor::screenY),y
-    ldx z:$3E
+    ldx z:DrawList::entryBytes
     beq @loc_C0E923
 @loc_C0E919:
-    cmp z:$1E,x
+    cmp z:DrawList::actors+30,x
     bcs @loc_C0E936
     dex
     dex
     bne @loc_C0E919
     beq @loc_C0E936
 @loc_C0E923:
-    sta z:$20,x
-    sty z:$00,x
+    sta z:DrawList::sortKeys,x
+    sty z:DrawList::actors,x
 @loc_C0E927:
-    inc z:$3E
-    inc z:$3E
+    inc z:DrawList::entryBytes
+    inc z:DrawList::entryBytes
 @loc_C0E92B:
     tya
     sec
@@ -1114,13 +1114,13 @@ Object_SortDrawLists:
     plb
     rts
 @loc_C0E936:
-    cpx z:bg3ScrollX
+    cpx z:DrawList::entryBytes
     beq @loc_C0E923
-    stx z:ram_7E001E
+    stx z:DrawList::actors+30
     pha
-    lda z:bg3ScrollX
+    lda z:DrawList::entryBytes
     sec
-    sbc z:ram_7E001E
+    sbc z:DrawList::actors+30
     lsr a
     dec a
     beq @loc_C0E958
@@ -1152,78 +1152,78 @@ Object_SortDrawLists:
     bra @loc_C0E98C
 @loc_C0E97A:
     beq @loc_C0E984
-    lda z:ram_7E001A,x
-    sta z:ram_7E001C,x
-    lda z:eventOtherActor,x
-    sta z:ram_7E003C,x
+    lda z:DrawList::actors+26,x
+    sta z:DrawList::actors+28,x
+    lda z:DrawList::sortKeys+26,x
+    sta z:DrawList::sortKeys+28,x
 @loc_C0E984:
-    lda z:ram_7E0018,x
-    sta z:ram_7E001A,x
-    lda z:ram_7E0038,x
-    sta z:eventOtherActor,x
+    lda z:DrawList::actors+24,x
+    sta z:DrawList::actors+26,x
+    lda z:DrawList::sortKeys+24,x
+    sta z:DrawList::sortKeys+26,x
 @loc_C0E98C:
-    lda z:ram_7E0016,x
-    sta z:ram_7E0018,x
-    lda z:ram_7E0036,x
-    sta z:ram_7E0038,x
+    lda z:DrawList::actors+22,x
+    sta z:DrawList::actors+24,x
+    lda z:DrawList::sortKeys+22,x
+    sta z:DrawList::sortKeys+24,x
 @loc_C0E994:
-    lda z:ram_7E0014,x
-    sta z:ram_7E0016,x
-    lda z:ram_7E0034,x
-    sta z:ram_7E0036,x
+    lda z:DrawList::actors+20,x
+    sta z:DrawList::actors+22,x
+    lda z:DrawList::sortKeys+20,x
+    sta z:DrawList::sortKeys+22,x
 @loc_C0E99C:
-    lda z:ram_7E0012,x
-    sta z:ram_7E0014,x
-    lda z:ram_7E0032,x
-    sta z:ram_7E0034,x
+    lda z:DrawList::actors+18,x
+    sta z:DrawList::actors+20,x
+    lda z:DrawList::sortKeys+18,x
+    sta z:DrawList::sortKeys+20,x
 @loc_C0E9A4:
-    lda z:ram_7E0010,x
-    sta z:ram_7E0012,x
-    lda z:displaySettingByte,x
-    sta z:ram_7E0032,x
+    lda z:DrawList::actors+16,x
+    sta z:DrawList::actors+18,x
+    lda z:DrawList::sortKeys+16,x
+    sta z:DrawList::sortKeys+18,x
 @loc_C0E9AC:
-    lda z:ram_7E000E,x
-    sta z:ram_7E0010,x
-    lda z:rowDrawRequest,x
-    sta z:displaySettingByte,x
+    lda z:DrawList::actors+14,x
+    sta z:DrawList::actors+16,x
+    lda z:DrawList::sortKeys+14,x
+    sta z:DrawList::sortKeys+16,x
 @loc_C0E9B4:
-    lda z:ram_7E000C,x
-    sta z:ram_7E000E,x
-    lda z:hdmaenShadow,x
-    sta z:rowDrawRequest,x
+    lda z:DrawList::actors+12,x
+    sta z:DrawList::actors+14,x
+    lda z:DrawList::sortKeys+12,x
+    sta z:DrawList::sortKeys+14,x
 @loc_C0E9BC:
-    lda z:ram_7E000A,x
-    sta z:ram_7E000C,x
-    lda z:paletteAltSource,x
-    sta z:hdmaenShadow,x
+    lda z:DrawList::actors+10,x
+    sta z:DrawList::actors+12,x
+    lda z:DrawList::sortKeys+10,x
+    sta z:DrawList::sortKeys+12,x
 @loc_C0E9C4:
-    lda z:ram_7E0008,x
-    sta z:ram_7E000A,x
-    lda z:ram_7E0028,x
-    sta z:paletteAltSource,x
+    lda z:DrawList::actors+8,x
+    sta z:DrawList::actors+10,x
+    lda z:DrawList::sortKeys+8,x
+    sta z:DrawList::sortKeys+10,x
 @loc_C0E9CC:
-    lda z:ram_7E0006,x
-    sta z:ram_7E0008,x
-    lda z:ram_7E0026,x
-    sta z:ram_7E0028,x
+    lda z:DrawList::actors+6,x
+    sta z:DrawList::actors+8,x
+    lda z:DrawList::sortKeys+6,x
+    sta z:DrawList::sortKeys+8,x
 @loc_C0E9D4:
-    lda z:ram_7E0004,x
-    sta z:ram_7E0006,x
-    lda z:ram_7E0024,x
-    sta z:ram_7E0026,x
+    lda z:DrawList::actors+4,x
+    sta z:DrawList::actors+6,x
+    lda z:DrawList::sortKeys+4,x
+    sta z:DrawList::sortKeys+6,x
 @loc_C0E9DC:
-    lda z:ram_7E0002,x
-    sta z:ram_7E0004,x
-    lda z:tsShadow,x
-    sta z:ram_7E0024,x
+    lda z:DrawList::actors+2,x
+    sta z:DrawList::actors+4,x
+    lda z:DrawList::sortKeys+2,x
+    sta z:DrawList::sortKeys+4,x
 @loc_C0E9E4:
-    lda z:ram_7E0000,x
-    sta z:ram_7E0002,x
-    lda z:ram_7E0020,x
-    sta z:tsShadow,x
+    lda z:DrawList::actors,x
+    sta z:DrawList::actors+2,x
+    lda z:DrawList::sortKeys,x
+    sta z:DrawList::sortKeys+2,x
     pla
-    sta z:ram_7E0020,x
-    sty z:ram_7E0000,x
+    sta z:DrawList::sortKeys,x
+    sty z:DrawList::actors,x
     brl @loc_C0E927
 
 Actor_LoadWeaponGraphicsFar:
@@ -1477,10 +1477,10 @@ Party_UpdateCharacter:
 @loc_C0EB82:
     bit z:partyScriptControl
     bvs @loc_C0EBA6
-    lda a:.loword(actors+10),x
+    lda a:.loword(actors+Actor::moveTimer),x
     beq @loc_C0EBA7
     dec a
-    sta a:.loword(actors+10),x
+    sta a:.loword(actors+Actor::moveTimer),x
     bne @loc_C0EBA6
     sta a:.loword(actors+Actor::animId),x
     sta a:.loword(actors+Actor::scriptedActionPending),x
@@ -2034,7 +2034,7 @@ Party_FollowLeader:
     lda a:.loword(actors+Actor::slotState),y
     beq @loc_C0EFC3
     bmi @loc_C0EFC3
-    lda a:.loword(actors+10),y
+    lda a:.loword(actors+Actor::moveTimer),y
     bne @loc_C0EFC3
     rep #$20
     .a16
@@ -2095,7 +2095,7 @@ Party_FollowLeader:
     lda a:.loword(actors+Actor::slotState),y
     beq @loc_C0F024
     bmi @loc_C0F024
-    lda a:.loword(actors+10),y
+    lda a:.loword(actors+Actor::moveTimer),y
     bne @loc_C0F024
     rep #$20
     .a16

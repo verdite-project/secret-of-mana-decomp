@@ -30,7 +30,7 @@ TropicalloShot_Chase:
     ldx z:<setupCurObject
     sta a:BossObject::targetDir,x
     lda #$0002
-    sta z:<ram_7E021A
+    sta z:<setupTemp
     lda #$DC00
     sta z:<(setupCallVector+1)
     lda #$E663
@@ -229,21 +229,21 @@ Aegagropilon_Init:
     lda #$0011
     sta a:SetupObject::sizeIndex,x
     lda #$005F
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
-    stx z:<ram_7E0295
+    stx z:<setupScratch
     .i16
     ldx #.loword(AegagropilonPart_Update)
     ldy #$3801
     jsr SetupObj_Allocate
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::params,x
     lda #$0000
     sta a:SetupObject::params+2,x
     ldx #.loword(AegagropilonPart_Update)
     ldy #$3801
     jsr SetupObj_Allocate
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::params,x
     lda #$0001
     sta a:SetupObject::params+2,x
@@ -1017,13 +1017,13 @@ SetupObj_SteerTowardTarget:
     asl a
     tax
     lda f:SetupObj_SteerSpeeds,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda f:SetupObj_SteerSpeedsY,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     ldx z:<setupCurObject
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::xSpeed,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:SetupObject::ySpeed,x
     jsr SetupObj_MoveWithCollision
     rts
@@ -1101,12 +1101,12 @@ Jabberwocky_Start:
     lda #$0004
     sta a:SetupObject::shadowSize,x
     lda #$0001
-    sta z:<ram_7E0202
+    sta z:<(bossTemp+2)
 @loc_C2572B:
     ldx #.loword(JabberHead_Start)
     ldy #$3821
     jsr SetupObj_Allocate
-    lda z:<ram_7E0202
+    lda z:<(bossTemp+2)
     sta a:JabberHead::headIndex,x
     lda #$07FF
     sta a:Actor::screenY,x
@@ -1114,14 +1114,14 @@ Jabberwocky_Start:
     sta a:Actor::layerFlags,x
     lda z:<setupCurObject
     sta a:JabberHead::body,x
-    lda z:<ram_7E0202
+    lda z:<(bossTemp+2)
     asl a
     clc
     adc z:<setupCurObject
     tay
     txa
     sta a:Jabberwocky::head0,y
-    dec z:<ram_7E0202
+    dec z:<(bossTemp+2)
     bpl @loc_C2572B
     ldx z:<setupCurObject
     lda #$0018
@@ -1131,7 +1131,7 @@ Jabberwocky_Start:
     sta a:SetupObject::updateHandler,x
     inc a:SetupObject::state,x
     lda #$0060
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     clc
     rts
 
@@ -1204,7 +1204,7 @@ Jabberwocky_FaceTarget:
     tax
     lda f:Jabberwocky_FacingAnims,x
     ldx z:<setupCurObject
-    sta z:<ram_7E0200
+    sta z:<bossTemp
     and #$000F
     clc
     adc #$0018
@@ -1213,10 +1213,10 @@ Jabberwocky_FaceTarget:
     jsr SetupObj_SetAnimation
     lda a:SetupObject::flags,x
     and #$FF3F
-    sta z:<ram_7E0202
-    lda z:<ram_7E0201
+    sta z:<(bossTemp+2)
+    lda z:<(bossTemp+1)
     and #$00C0
-    ora z:<ram_7E0202
+    ora z:<(bossTemp+2)
     sta a:SetupObject::flags,x
 @loc_C2580C:
     rts
@@ -1257,7 +1257,7 @@ Jabberwocky_Decide:
     clc
     adc #$0060
     ldx z:<setupCurObject
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
     lda a:SetupObject::linkedSlot,x
     asl a
@@ -1291,7 +1291,7 @@ Jabberwocky_Decide:
     sta a:JabberHead::command,y
     lda #$0002
     jsr SetupRng_Range
-    sta z:<ram_7E0200
+    sta z:<bossTemp
     ldx z:<setupCurObject
     cmp #$0000
     beq @loc_C258D7
@@ -1303,8 +1303,8 @@ Jabberwocky_Decide:
     jsr Jabberwocky_FireAtTarget
     rts
 @loc_C258C5:
-    dec z:<ram_7E0200
-    lda z:<ram_7E0200
+    dec z:<bossTemp
+    lda z:<bossTemp
     beq @loc_C258D0
     lda #$0000
     bra @loc_C258D3
@@ -1330,14 +1330,14 @@ Jabberwocky_Decide:
 ; Loads special attack A and spawns its projectile (SetupObj_SpawnProjectile) at the target in
 ; linkedSlot with no offset ($0295 / $0297 = 0).
 Jabberwocky_FireAtTarget:
-    sta z:<ram_7E0200
+    sta z:<bossTemp
     ldx z:<setupCurObject
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
     ldy a:SetupObject::linkedSlot,x
-    stz z:<ram_7E0295
-    stz z:<ram_7E0297
-    lda z:<ram_7E0200
+    stz z:<setupScratch
+    stz z:<(setupScratch+2)
+    lda z:<bossTemp
     jsr SetupObj_SpawnProjectile
     rts
 
@@ -1345,14 +1345,14 @@ Jabberwocky_FireAtTarget:
 ; as the pending caster; with 0 MP it pulls the return address and so returns from its caller.
 Jabberwocky_CastSpell:
     ldx z:<setupCurObject
-    sta z:<ram_7E0200
+    sta z:<bossTemp
     sep #$20
     .a8
     lda a:Actor::mp,x
     rep #$20
     .a16
     beq @loc_C2591E
-    lda z:<ram_7E0200
+    lda z:<bossTemp
     jsr SetupObj_SetSpellTargets
     lda z:<setupCurObject
     sta a:setupPendingCaster
@@ -1513,7 +1513,7 @@ JabberHead_Start:
     tax
     lda #$0000
 @loc_C25A2A:
-    sta a:.loword(actors+5376),x
+    sta a:.loword(actors+$1400+Actor::colorCycle),x
     inx
     inx
     dey
@@ -1559,7 +1559,7 @@ JabberHead_Wither:
     lda #$1AA4
     clc
     adc a:JabberHead::step,x
-    sta z:<ram_7E0200
+    sta z:<bossTemp
     lda z:<setupCurPieces
     clc
     adc #$0014
@@ -1567,20 +1567,20 @@ JabberHead_Wither:
     .i16
     ldy #$0006
 @loc_C25A79:
-    lda z:<ram_7E0200
+    lda z:<bossTemp
     and #$01FF
     cmp #$00AA
     bcc @loc_C25A88
     lda #$1AAA
     bra @loc_C25A8A
 @loc_C25A88:
-    lda z:<ram_7E0200
+    lda z:<bossTemp
 @loc_C25A8A:
     sta a:SpritePiece::tile+1,x
-    lda z:<ram_7E0200
+    lda z:<bossTemp
     sec
     sbc #$0002
-    sta z:<ram_7E0200
+    sta z:<bossTemp
     and #$01FF
     cmp #$00A4
     bcc @loc_C25AAC
@@ -1755,7 +1755,7 @@ JabberHead_StartLunge:
     jsr Math_Angle256
     asl a
     asl a
-    sta z:<ram_7E0202
+    sta z:<(bossTemp+2)
     jsr Math_Cos
     pha
     ldx z:<setupCurObject
@@ -1769,7 +1769,7 @@ JabberHead_StartLunge:
     asl a
     asl a
     sta a:JabberHead::velocityX,x
-    lda z:<ram_7E0202
+    lda z:<(bossTemp+2)
     jsr Math_Sin
     ldx z:<setupCurObject
     pha
@@ -1870,11 +1870,11 @@ JabberHead_Return:
     asl a
     tax
     lda f:JabberHead_RestOffsetX,x
-    sta z:<ram_7E0202
+    sta z:<(bossTemp+2)
     lda f:JabberHead_RestOffsetY,x
-    sta z:<ram_7E0200
+    sta z:<bossTemp
     ldx z:<setupCurObject
-    lda z:<ram_7E0202
+    lda z:<(bossTemp+2)
     sec
     sbc a:JabberHead::offsetX,x
     jsr Math_HalveSigned
@@ -1882,7 +1882,7 @@ JabberHead_Return:
     jsr Math_HalveSigned
     jsr Math_HalveSigned
     sta a:JabberHead::velocityX,x
-    lda z:<ram_7E0200
+    lda z:<bossTemp
     sec
     sbc a:JabberHead::offsetY,x
     jsr Math_HalveSigned
@@ -1944,14 +1944,14 @@ JabberHead_ApplyVelocity:
     lda a:JabberHead::velocityX,x
     clc
     adc a:JabberHead::offsetX,x
-    sta z:<ram_7E0200
+    sta z:<bossTemp
     bpl @loc_C25D1B
     eor #$FFFF
     inc a
 @loc_C25D1B:
     cmp #$5000
     bcs @loc_C25D25
-    lda z:<ram_7E0200
+    lda z:<bossTemp
     sta a:JabberHead::offsetX,x
 @loc_C25D25:
     inx
@@ -1975,10 +1975,10 @@ JabberHead_SteerToTarget:
     jsr Math_HalveSigned
     jsr Math_HalveSigned
     jsr Math_HalveSigned
-    sta z:<ram_7E0200
+    sta z:<bossTemp
     lda a:JabberHead::velocityX,x
     clc
-    adc z:<ram_7E0200
+    adc z:<bossTemp
     sta a:JabberHead::velocityX,x
     inx
     inx
@@ -2071,7 +2071,7 @@ JabberHead_PickSwayTarget:
     jsr SetupRng_Range
     sec
     sbc #$0040
-    sta z:<ram_7E0200
+    sta z:<bossTemp
     ldy z:<setupCurObject
     lda a:JabberHead::headIndex,y
     asl a
@@ -2089,20 +2089,20 @@ JabberHead_PickSwayTarget:
     asl a
     asl a
     clc
-    adc z:<ram_7E0200
+    adc z:<bossTemp
     ldx z:<setupCurObject
-    sta z:<ram_7E0200
+    sta z:<bossTemp
     jsr Math_Cos
     asl a
     ldx z:<setupCurObject
     sta a:JabberHead::targetX,x
-    lda z:<ram_7E0200
+    lda z:<bossTemp
     jsr Math_Sin
-    sta z:<ram_7E0200
+    sta z:<bossTemp
     lda #$007F
     jsr SetupRng_Range
     clc
-    adc z:<ram_7E0200
+    adc z:<bossTemp
     ldx z:<setupCurObject
     sta a:JabberHead::targetY,x
     rts
@@ -2205,7 +2205,7 @@ JabberHead_FollowNeck:
     lda a:JabberHead::headIndex,x
     xba
     asl a
-    sta z:<ram_7E0206
+    sta z:<(bossTemp+6)
     lda a:JabberHead::historyIndex,x
     dec a
     bpl @loc_C25EDB
@@ -2214,76 +2214,76 @@ JabberHead_FollowNeck:
 @loc_C25EDB:
     asl a
     asl a
-    sta z:<ram_7E0208
+    sta z:<(bossTemp+8)
     lda a:JabberHead::offsetX,x
-    sta z:<ram_7E0200
+    sta z:<bossTemp
     lda a:JabberHead::offsetY,x
-    sta z:<ram_7E0202
-    stz z:<ram_7E020A
+    sta z:<(bossTemp+2)
+    stz z:<(bossTemp+10)
     bra @loc_C25F03
 @loc_C25EED:
-    lda z:<ram_7E020A
+    lda z:<(bossTemp+10)
     dec a
     xba
     lsr a
     lsr a
     clc
-    adc z:<ram_7E0206
-    adc z:<ram_7E0208
+    adc z:<(bossTemp+6)
+    adc z:<(bossTemp+8)
     tay
-    lda a:.loword(actors+5376),y
-    sta z:<ram_7E0200
-    lda a:.loword(actors+5378),y
-    sta z:<ram_7E0202
+    lda a:.loword(actors+$1400+Actor::colorCycle),y
+    sta z:<bossTemp
+    lda a:.loword(actors+$1400+Actor::colorCycle+2),y
+    sta z:<(bossTemp+2)
 @loc_C25F03:
-    lda z:<ram_7E020A
+    lda z:<(bossTemp+10)
     inc a
     cmp #$0004
     bne @loc_C25F1B
-    lda z:<ram_7E0200
+    lda z:<bossTemp
     jsr Math_HalveSigned
-    sta z:<ram_7E0200
-    lda z:<ram_7E0202
+    sta z:<bossTemp
+    lda z:<(bossTemp+2)
     jsr Math_HalveSigned
-    sta z:<ram_7E0202
+    sta z:<(bossTemp+2)
     bra @loc_C25F3A
 @loc_C25F1B:
     xba
     lsr a
     lsr a
     clc
-    adc z:<ram_7E0206
-    adc z:<ram_7E0208
+    adc z:<(bossTemp+6)
+    adc z:<(bossTemp+8)
     tay
-    lda a:.loword(actors+5376),y
+    lda a:.loword(actors+$1400+Actor::colorCycle),y
     clc
-    adc z:<ram_7E0200
+    adc z:<bossTemp
     jsr Math_HalveSigned
-    sta z:<ram_7E0200
-    lda a:.loword(actors+5378),y
+    sta z:<bossTemp
+    lda a:.loword(actors+$1400+Actor::colorCycle+2),y
     clc
-    adc z:<ram_7E0202
+    adc z:<(bossTemp+2)
     jsr Math_HalveSigned
-    sta z:<ram_7E0202
+    sta z:<(bossTemp+2)
 @loc_C25F3A:
-    lda z:<ram_7E020A
+    lda z:<(bossTemp+10)
     xba
     lsr a
     lsr a
-    sta z:<ram_7E0204
+    sta z:<(bossTemp+4)
     lda a:JabberHead::historyIndex,x
     asl a
     asl a
     clc
-    adc z:<ram_7E0204
-    adc z:<ram_7E0206
+    adc z:<(bossTemp+4)
+    adc z:<(bossTemp+6)
     tay
-    lda z:<ram_7E0200
-    sta a:.loword(actors+5376),y
-    lda z:<ram_7E0202
-    sta a:.loword(actors+5378),y
-    inc z:<ram_7E020A
-    lda z:<ram_7E020A
+    lda z:<bossTemp
+    sta a:.loword(actors+$1400+Actor::colorCycle),y
+    lda z:<(bossTemp+2)
+    sta a:.loword(actors+$1400+Actor::colorCycle+2),y
+    inc z:<(bossTemp+10)
+    lda z:<(bossTemp+10)
     cmp #$0004
     bne @loc_C25EED
     rts
@@ -2296,7 +2296,7 @@ JabberHead_BuildPieces:
     lda a:JabberHead::headIndex,y
     xba
     asl a
-    sta z:<ram_7E0206
+    sta z:<(bossTemp+6)
     ldx z:<setupCurPieces
     .a16
     lda #$0006
@@ -2311,28 +2311,28 @@ JabberHead_BuildPieces:
     inx
     inx
     lda #$0003
-    sta z:<ram_7E0208
+    sta z:<(bossTemp+8)
 @loc_C25F87:
     ldy z:<setupCurObject
     lda a:JabberHead::historyIndex,y
     asl a
     asl a
-    sta z:<ram_7E0204
-    lda z:<ram_7E0208
+    sta z:<(bossTemp+4)
+    lda z:<(bossTemp+8)
     xba
     lsr a
     lsr a
     clc
-    adc z:<ram_7E0204
-    adc z:<ram_7E0206
+    adc z:<(bossTemp+4)
+    adc z:<(bossTemp+6)
     tay
     sep #$20
     .a8
-    lda a:.loword(actors+5377),y
+    lda a:.loword(actors+$1400+Actor::colorCycle+1),y
     sec
     sbc #$08
     sta a:SpritePiece::offsetX,x
-    lda a:.loword(actors+5379),y
+    lda a:.loword(actors+$1400+Actor::colorCycle+3),y
     sec
     sbc #$08
     sta a:SpritePiece::offsetY,x
@@ -2344,7 +2344,7 @@ JabberHead_BuildPieces:
     inx
     inx
     inx
-    dec z:<ram_7E0208
+    dec z:<(bossTemp+8)
     bpl @loc_C25F87
     ldy z:<setupCurObject
     sep #$20

@@ -10,15 +10,40 @@ C0:0006 head -> Jump_Dialogue_UploadVram -> Dialogue_UploadVram (vblank uploads;
 C0:0009 head -> Jump_Title_RunFileSelect -> Title_RunFileSelect. Entered with JML by the boot program (7E:AF24).
 C0:000C head -> Jump_Menu_RunSaveScreen -> Menu_RunSaveScreen. A = entrance number (event op_1F $06).
 C0:000F head -> Jump_Menu_RunScreen -> Menu_RunScreen. A = menu mode, X = argument.
-C0:0018 head -> C0:3800 -> C0:3872: random number (C0:38A0 with D = $0300). Callers in the AI VM.
-C0:003F head -> C0:3827 -> C0:55EC (Stats_InitMonster in docs/handoff/tables.md).
-C0:0048 head -> C0:6411 -> C0:6617: shop screen in mode 1 ($1847 = 1). Called by event op shop_buy
-C0:0048 head   (C1:EDE8); the shop kind is taken from the dialogue around the op (docs/handoff/event.md).
-C0:004B head -> C0:6414 -> C0:663E: shop screen in mode 2. Called by event op shop_sell (C1:EACF).
-C0:004E head -> C0:6417 -> C0:6653: shop screen in mode 3. Called by event op shop_forge (C1:EAE4).
-C0:0051 head -> C0:6420 -> C0:64BD: gives item A (event op give_item, C1:EB5C).
-C0:0057 head -> C0:383F -> C0:39CF: adds or subtracts gold (event op add_gold, C1:EFF5).
-C0:006C head -> C0:3854 -> C0:45D6 (Stats_LoadSpecialAttack in docs/handoff/tables.md).
+C0:0012 head -> C0:6400 -> RingMenu_Init (boot program 7E:AF20).
+C0:0015 head -> C0:6403 -> RingMenu_Run (field ring menu; C1:CB38).
+C0:0018 head -> C0:3800 -> Random_NextFar (Random_Next with D = $0300). Callers in the AI VM.
+C0:001B head -> C0:3803 -> JML C0:3862 -> Spell_BeginCast (D0:4D9E).
+C0:001E head -> C0:3806 -> JML C0:385E -> Spell_HandleOrbOrManaMagic.
+C0:0021 head -> C0:3809 -> Party_ResetCombatState (after a slot is loaded, ui_2).
+C0:0024 head -> C0:380C -> JML C0:386E -> Treasure_TriggerTrap (C8:E1ED).
+C0:0027 head -> C0:380F -> BattleMsg_QueueAttackName (A = attack name number; projectile start, object_4).
+C0:002A head -> C0:3812 -> Item_ApplyEffect.
+C0:002D head -> C0:3815 -> Combat_UpdateActor.
+C0:0030 head -> C0:3818 -> Party_InitNewGame.
+C0:0033 head -> C0:381B -> Combat_NoOp (a bare RTL); left automatic. Called by Effect_RestoreTargetState (C1:8202).
+C0:0036 head -> C0:381E -> Stats_Recalculate.
+C0:0039 head -> C0:3821 -> Character_Init.
+C0:003C head -> C0:3824 -> Stats_RecalculateMonster.
+C0:003F head -> C0:3827 -> Stats_InitActor (called Stats_InitMonster in docs/handoff/tables.md).
+C0:0042 head -> C0:382A -> Combat_NoOp (a bare RTL); left automatic.
+C0:0045 head -> C0:382D -> Combat_InitWorkArea.
+C0:0048 head -> C0:6411 -> Shop_OpenBuy (shopMode 1). Called by event op shop_buy (C1:EDE8);
+C0:0048 head   X = shopkeeper actor, Y = shop id.
+C0:004B head -> C0:6414 -> Shop_OpenSell (shopMode 2). Called by event op shop_sell (C1:EACF).
+C0:004E head -> C0:6417 -> Shop_OpenForge (shopMode 3). Called by event op shop_forge (C1:EAE4).
+C0:0051 head -> C0:6420 -> Inventory_AddItem: gives item A (event op give_item, C1:EB5C).
+C0:0054 head -> C0:383C -> JML C0:3866 -> Spell_HitTarget (D0:4C82).
+C0:0057 head -> C0:383F -> Gold_AddOrSubtract (event op add_gold, C1:EFF5).
+C0:005A head -> C0:3842 -> Party_ReequipWeapons.
+C0:005D head -> C0:3845 -> BattleMsg_Update (Dialogue_RunFrame, when no text and no event).
+C0:0060 head -> C0:3848 -> Combat_ClearTransientState.
+C0:0063 head -> C0:384B -> Stats_SkillExpPercent.
+C0:0066 head -> C0:384E -> JML C0:386A -> Treasure_Open (C8:E0B0).
+C0:0069 head -> C0:3851 -> Combat_NoOp (a bare RTL); left automatic.
+C0:006C head -> C0:3854 -> Stats_LoadAttackRecord (Stats_LoadSpecialAttack in docs/handoff/tables.md).
+C0:006F head -> C0:3857 -> Combat_KillMonster.
+C0:0072 head -> C0:385A -> Party_SaveTriggerPosition.
 C0:0075 head -> C0:009B -> JML C1:0018: decompresses the boot program again and enters it at
 C0:0075 head   7E:AF28 (docs/handoff/boot.md). Entered with JML from event op_1F; does not return.
 C0:0080 head Second stub table (C0:0080-00A4): JMPs to the bodies. Only the public table calls
@@ -27,7 +52,9 @@ C0:0092 head -> Dialogue_UpdateSingleLine. Callers: battle code (C0:57D0, C0:7EA
 C0:0095 head -> Dialogue_ResetState.
 C0:0098 head -> Dialogue_Reset.
 C0:009F head -> Dialogue_BindWindowObjectFar (called from the object engine, C2:3D3C).
+C0:00A2 head -> Ui_NoOp. Called every frame by DialogueAnchor_Update (JSL); does nothing.
 C0:00A5 head Far wrapper of Dialogue_BindWindowObject: saves B, X, A, P, sets DB = $7E, X = 16-bit.
+C0:00B9 head RTL. Target of Jump_Ui_NoOp.
 C0:00BA head Runs the save screen: stores A (16-bit, the current entrance) in menuEntrance and
 C0:00BA head   enters Menu_RunScreen in mode 7 (MENU_MODE_SAVE). Ends with JML; returns RTL from there.
 C0:00C9 head Title hand-off: runs the file screen (Menu_RunScreen mode 6) after clearing the party
@@ -209,6 +236,7 @@ C0:15B9 head Converts the 32 glyphs of textGlyphRows (12 rows of 1 bit) to 2bpp 
 C0:15B9 head   uiTileStaging: glyph in both planes, plane 0 also one row above and below.
 C0:162C head Adds the glyph shifted one pixel left and right to plane 0 (with Text_ConvertGlyphsTo2bpp
 C0:162C head   this gives each character an outline in colour 1).
+C0:1663 head RTS: does nothing. Used as print step 9 (Print_EmptyStep) and called by Menu_RenderTextLine.
 C0:1664 head Draws the 32 characters of textLineBuffer as 12-byte glyphs from Gfx_DialogueFont into
 C0:1664 head   textGlyphRows. An empty row (outside BG mode 5) starts a new line instead (printStep 7).
 C0:16B8 head Builds the next text row in textLineBuffer from the stream: characters, letter pairs
@@ -348,6 +376,9 @@ C0:25FB head DMA uiDmaSource (bank $7E) -> CGDATA, uiDmaSize bytes.
 C0:2626 head Widget 2: tile block C7:77C7 with an attribute byte ORed into every entry.
 C0:2642 head Widget 3: tile block C7:7703, or C7:7765 when the controller of menuCharacter has a
 C0:2642 head   nonzero mode in $EE.
+C0:2697 head Widget 6: the option picture of the controller screen. Reads the tilemap position from
+C0:2697 head   the widget record at Y (Y += 2) and draws the tile block C7:76F5 (Menu_DrawTileBlock).
+C0:2697 head   Only record C7:75D2 uses it (ControllerEdit_RedrawOption through Menu_DrawOptionPictureFar).
 C0:26B3 head Widget 9: a 4x4 grid of 4x4-tile cells in alternating attributes (the action grid).
 C0:26FC head Fills a 4x4 cell with tile $26, attribute B.
 C0:272B head Draws a tile block (C7: width, height, tile words) at menuTilemap+X, attribute byte
@@ -371,6 +402,9 @@ C0:29A5 head   JSL (from C7:630D); returns RTL.
 C0:29D2 head Plays UI sound A: copies the 4-byte command Ui_SoundCommands[A] to soundCommand and
 C0:29D2 head   calls Sound_Command.
 C0:29FC head Out: A = how many of the event flags $90-$97 (7E:CF90-CF97) equal 1. JSL, returns RTL.
+C0:2A14 head Counts the event flags $90-$97 whose value is 1 in a save slot: 8 nibbles in the 4 SRAM
+C0:2A14 head   bytes 30:60CB+X (SaveSlot event flags start at +$83; flag $90 is byte +$CB).
+C0:2A14 head   In: X = slot offset, A 8-bit. Out: Y = count. Far (RTL); caller Save_CountSavedFlags.
 C0:2A34 head UI sound commands, 4 bytes each (soundCommand + 3 operands): 0-7 sound effects
 C0:2A34 head   $13 $14 $07 $A4 $0C $0D $0E $A3, 8 = play song $12.
 C0:2A58 head First OAM offset and sprite count of the cursor of each character (3 = editing).
@@ -396,8 +430,8 @@ C0:2C9A head Window edit, Right: next pattern of the style.
 C0:2CBE head File/save screens, Up/Select pressed alone: menuCursor - 1 (wraps), redrawing the cursor.
 C0:2CF3 head File/save screens, Down pressed alone: menuCursor + 1 (wraps).
 C0:2D27 head File screen, B/Start pressed (controller 0): confirm sound, C7:5F4A.
-C0:2D36 head Paged screen, R: to state 8 (not for character 0), keeping each page's cursor.
-C0:2D50 head Paged screen, L: to state 9.
+C0:2D36 head Level pages, R: to the magic-level page, state 8 (not for character 0), keeping each page's cursor.
+C0:2D50 head Level pages, L: to the weapon-level page, state 9.
 C0:2D6F head Paged screens, B/Start: first press shows the item cursor, the second confirms (C7:6401).
 C0:2DAD head Two-column item cursor up (menuCursor - 2, wraps). Only while the cursor is shown.
 C0:2DE2 head Two-column item cursor down (menuCursor + 2, wraps for 8 items).
@@ -445,8 +479,8 @@ C0:3297 head   states; entry = button * 11 + state.
 C0:339F head Handler of each state when no button is held.
 C0:33B5 head 24-bit pointers to the help texts (title_help) and the status texts.
 C0:33D0 head 16-bit pointers into the status text (bank C7).
-C0:2A90 head Set-up of the paged screen state 8 (C7:62FD).
-C0:2A95 head Set-up of the paged screen state 9 (C7:6304).
+C0:2A90 head Set-up of the magic-level page, state 8 (MagicLevels_Init, C7:62FD).
+C0:2A95 head Set-up of the weapon-level page, state 9 (WeaponLevels_Init, C7:6304).
 C0:2A9A head Set-up of the status screen (C7:633C).
 C0:2A9F head Set-up of the action grid (C7:6BE3).
 C0:2AA4 head Set-up of the naming screen (C7:5000).
@@ -456,6 +490,7 @@ C0:2AB3 head Set-up of the save screen (C7:5273).
 C0:2AB8 head Set-up of the save confirmation (C7:52AF).
 C0:2ABD head Set-up of the window-edit screen (C7:5FFD).
 C0:2AC2 head Set-up of the controller-edit screen (C7:6DAB).
+C0:2AF6 head JSL form of Menu_WidgetOptionPicture (Y = widget record, DB = $C7 set by the caller).
 C0:2BD9 head Waits until the automatic joypad read is finished (HVBJOY bit 0), then reads the pads
 C0:2BD9 head   (C0:8000, X 8-bit) into joypadHeld.
 C0:2EBC head File-screen state 2, B/Start (new press): C7:557A; then C7:5F4A with menuCursor = 0

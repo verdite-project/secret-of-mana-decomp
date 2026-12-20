@@ -12,3 +12,16 @@ C0:B03F-C0:D1FE D=$0000
 # The BG3 picture overlay is called every frame by Field_RunFrame (D = 0) - name-k.
 C0:A462-C0:A5CC D=$0000
 C0:CB90-C0:D037 scope=mapFrames
+# Tilemap row / column builders (Map_BuildRowLayer1/2, Map_BuildColumnLayer1/2): $10 points at the
+# layer cells being converted, $1A is the column the column builders wrap back to (scope mapBuild, ctx-a).
+C0:C859-C0:C8EF scope=mapBuild
+C0:C945-C0:C9E6 scope=mapBuild
+C0:D0C2-C0:D1F9 scope=mapBuild
+# Map_NumberTriggerTiles walks each layer with $10 (row start), $12 (width), $14 (rows left) and
+# hands $18 (offset of the next copy slot) to Map_AddTriggerTileLayer1/2 (C2:B517-B59D, engine_7);
+# scope triggerTiles (ctx-a).
+C0:D037-C0:D0C2 scope=triggerTiles
+# Map_LoadHeader reads the map header through [$1D], keeps byte 1 in $1B and hands one byte at a time
+# to the set-up routines in $1C (TileAnim_Setup C1:B0EC, Tileset_Load C2:A000 also get this scope;
+# scope mapHeader, ctx-a).
+C0:C481-C0:C524 scope=mapHeader

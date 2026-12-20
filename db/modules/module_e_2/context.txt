@@ -53,3 +53,108 @@ C1:40FD-C1:4100 X=FxSpriteGroup
 C1:4100-C1:4113 Y=FxSpriteGroup
 C1:3889-C1:38D9 X=FxSprite
 C1:3942-C1:3947 X=FxSprite
+
+# ctx-b: record bindings, each from the load of the register to its next change.
+# Target bursts: Fx_StartTargetBursts gets the FxSpellEffect in Y (copied to X at C1:2C6D), then
+# walks its effect slots in X (+8 per target); Fx_LoadEffectFar returns the FxPaletteLayer, which
+# Fx_AllocTargetBurst receives in X; the burst record and its halves come from Fx_Alloc / +$1A;
+# Fx_RandomizeBurst gets the half in X and the origin (record + $34) in Y.
+C1:2C6D-C1:2C8B X=FxSpellEffect
+C1:2C8B-C1:2C96 X=FxEffectSlot
+C1:2C9E-C1:2CB0 X=FxEffectSlot
+C1:2CC7-C1:2CE4 X=FxPaletteLayer
+C1:2CFF-C1:2D17 X=FxTargetBurst
+C1:2D63-C1:2D8A X=FxBurstHalf
+C1:2D8A-C1:2D93 Y=FxBurstHalf
+C1:2DB0-C1:2E02 X=FxBurstHalf Y=FxPosition
+C1:2E06-C1:2E2B X=FxTargetBurst
+C1:2E2B-C1:2E66 X=FxBurstHalf
+C1:2E39-C1:2E4D Y=FxTargetBurst
+C1:2E66-C1:2E78 X=FxTargetBurst
+# Fx_GetActorPosition: Y = the caller's FxPosition (txy at C1:3903).
+C1:3903-C1:3923 Y=FxPosition
+# DMA: X back on the descriptor after the group count (plx at C1:28F4).
+C1:28F4-C1:28FF X=FxDma
+# Fx_LoadEffect: X = the FxSpellEffect passed in Y (ldx z:$01).
+C1:382D-C1:3832 X=FxSpellEffect
+# Fx_PlayEffectSound: X = the FxSpellEffect; at C1:37D1 X = the target actor's address ($E000 + slot * $200).
+C1:37AD-C1:37D1 X=FxSpellEffect
+C1:37D2-C1:37D5 X=Actor
+C1:37D9-C1:37DD X=FxSpellEffect
+# Palette layer: Fx_StartPaletteLayer gets the FxSpellEffect in Y (z:$07) and allocates the layer
+# (z:$03); register writes take a node in X from Fx_NewRegisterWrite.
+C1:332C-C1:3371 Y=FxSpellEffect
+C1:3373-C1:33BB Y=FxPaletteLayer
+C1:338F-C1:3394 X=FxSpellEffect
+C1:3399-C1:33BB X=FxRegWrite
+C1:33D1-C1:33DB X=FxSpellEffect
+C1:33F4-C1:3430 Y=FxPaletteLayer
+C1:343D-C1:3445 Y=FxPaletteLayer
+C1:3445-C1:3451 X=FxPaletteLayer
+C1:348F-C1:3496 X=FxPaletteLayer
+C1:3496-C1:349D X=FxSpellEffect
+C1:34A2-C1:34C6 X=FxRegWrite
+C1:36D4-C1:36E5 X=FxPaletteLayer
+# Slot handler and step handlers: X or Y = the layer (txy / tyx / ldy z:$01).
+C1:3711-C1:376A X=FxPaletteLayer
+C1:372E-C1:376A Y=FxPaletteLayer
+C1:34EA-C1:3511 X=FxPaletteLayer
+C1:3518-C1:351D Y=FxPaletteLayer
+C1:3530-C1:3557 X=FxPaletteLayer
+C1:355E-C1:3563 Y=FxPaletteLayer
+C1:356D-C1:3597 Y=FxPaletteLayer
+C1:35A7-C1:35B6 Y=FxPaletteLayer
+C1:35A7-C1:35CD X=FxRegWrite
+C1:3642-C1:365C Y=FxPaletteLayer
+# Colour steps: X = fxRegShadows (Fx_GetRegisterShadows), then the node of Fx_NewRegisterWrite.
+C1:35D6-C1:35E5 X=FxRegShadows
+C1:35E8-C1:35F2 X=FxRegWrite
+C1:35FB-C1:3606 X=FxRegShadows
+C1:3609-C1:3614 X=FxRegWrite
+C1:361D-C1:362A X=FxRegShadows
+C1:362D-C1:3637 X=FxRegWrite
+C1:3641-C1:3660 X=FxRegShadows
+C1:3663-C1:366D X=FxRegWrite
+C1:3676-C1:3683 X=FxRegShadows
+C1:3686-C1:3690 X=FxRegWrite
+C1:3699-C1:36A6 X=FxRegShadows
+C1:36A9-C1:36B3 X=FxRegWrite
+# Palette slot selection: the FxSpellEffect in X (z:$04) and its slots (+8), the layer's palette
+# array in X or Y (z:$02), and the target set-up object's record (z:$08 = $E000 + slot * $200).
+C1:3178-C1:3198 Y=FxPaletteLayer
+C1:31A1-C1:31A6 X=SetupObject
+C1:3215-C1:3251 X=FxPaletteLayer
+C1:3255-C1:325F X=FxSpellEffect
+C1:325F-C1:326D X=FxEffectSlot
+# Sprites: X = the OAM entry (fxOamBuffer + oamIndex * 4).
+C1:3EB8-C1:3F5D X=OamEntry
+C1:40B3-C1:40BE X=OamEntry
+C1:40DB-C1:40E5 X=OamEntry
+# Palette slots: X = an FxPalette (fxPalettes + $20 * n, Fx_AllocPalette result, argument).
+C1:4177-C1:418C X=FxPalette
+C1:41C0-C1:41DD X=FxPalette
+C1:41E1-C1:41F8 X=FxPalette
+C1:41F8-C1:4210 X=FxPalette
+C1:4282-C1:4297 X=FxPalette
+# Register writes: X = fxRegShadows or a node, Y = a node or a list head (fxRegPersistentList /
+# fxRegFrameList, whose next byte is at +1 like a node's).
+C1:440A-C1:441E X=FxRegShadows
+C1:4435-C1:4443 X=FxRegWrite
+C1:4481-C1:448F X=FxRegWrite
+C1:44C7-C1:44D5 X=FxRegWrite
+C1:44D5-C1:44F2 Y=FxRegWrite
+C1:4504-C1:450D X=FxRegWrite
+C1:4521-C1:4535 X=FxRegWrite
+C1:452A-C1:4533 Y=FxRegWrite
+C1:455A-C1:4577 Y=FxRegWrite
+C1:457D-C1:4580 X=FxRegShadows
+C1:4598-C1:45B5 Y=FxRegWrite
+C1:45BB-C1:45BE X=FxRegShadows
+C1:45F5-C1:460D Y=FxRegWrite
+C1:4605-C1:4614 X=FxRegWrite
+C1:463C-C1:4662 Y=FxRegWrite
+C1:464C-C1:4669 X=FxRegWrite
+C1:4691-C1:469C Y=FxRegWrite
+# sub_C12787: unreferenced stale copy of AI code (tier 3) of the shape of Ai_CallReaction's tail,
+# which runs with Y = the actor record.
+C1:2787-C1:2791 Y=Actor

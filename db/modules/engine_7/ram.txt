@@ -11,3 +11,28 @@
 7E:00C7 1 roamerDriftSeed     scope=worldMap note=adds $4B each time a drift starts; low 6 bits = next drift length
 7E:00CF 1 roamerContact       scope=worldMap note=frames Flammie has stayed over the roaming sprite low enough; $5C jumps to WorldMap_EnterFieldAtDestination with destination $0A
 7E:C600 $100 spritePaletteSave  note=copy of spritePaletteShadow kept across the ring menu / shop (Palette_SaveSprites, Palette_RestoreSprites) (review-a)
+# --- iris effect (scope=iris, C2:C976-CEC1; ctx-a)
+7E:0018 1 irisRadius            scope=iris note=circle radius: counted 0-255 up, then down to 0 (IrisEffect_Animate); scales irisCircleTable
+7E:0019 1 irisShrinking         scope=iris note=bit 7 set once the radius reached 255 (dec at C2:C99F); while shrinking below $80 the sparkles stop pulsing
+7E:001E 1 irisCenterX           scope=iris note=circle centre: character 0's screenX (IrisEffect_InitHdma)
+7E:001F 1 irisCenterY           scope=iris note=circle centre: character 0's screenY - height - type record byte 4
+7E:F018 7 irisHdmaTable         scope=iris note=indirect HDMA table of channel 2 (WH0 / WH1): two repeat entries pointing into irisWindowTable, then 0
+7E:F020 $1C0 irisWindowTable    scope=iris note=left / right window edge per scanline ($E0 lines), read by the HDMA; copied from irisWindowBuffer after the NMI
+7E:F220 $1C0 irisWindowBuffer   scope=iris note=window edges built from irisRowHalfWidths around irisCenterX / Y (IrisEffect_BuildWindowTable)
+7E:F500 $E0 irisRowHalfWidths   scope=iris note=half width of the circle per line from the centre: irisCircleTable scaled by irisRadius, odd lines interpolated
+7E:F640 $A0 irisSparkles        scope=iris of=IrisSparkle note=20 sparkle records (IrisEffect_InitSparkles copies IrisEffect_SparkleRecords)
+7E:F700 $100 irisCircleTable    scope=iris note=half width of the unit circle (radius 255) per line, from SineQuarterTable (IrisEffect_BuildCircleTable)
+# --- split-screen set-up (scope=splitScreen, C2:CEC1-CFB8; ctx-a)
+7E:EF00 $D splitWindowHdma      scope=splitScreen note=indirect HDMA table of channel 3 (WH0 / WH1, SplitScreen_SetupDma): line counts with pointers into splitWindowValues
+7E:EF20 6 splitBgModeHdma       scope=splitScreen note=HDMA table of channel 2 (BGMODE): two entries, then 0
+7E:EF80 $80 splitWindowValues   scope=splitScreen note=WH0 / WH1 pairs copied from SplitScreen_Tables; the first word is replaced by 1
+# --- metatile unpacker (scope=tilesetUnpack, C2:A069-A2E8; ctx-a)
+7E:0000 1 tilesetCodeBits        scope=tilesetUnpack note=shift register of the current stream byte: 2-bit codes are shifted out of it (X counts 4 per byte)
+7E:0004 2 tilesetPrevWord        scope=tilesetUnpack note=previous metatile word: code 1 / 2 add / subtract 1, the delta codes add to it, its high byte holds the attribute bits
+7E:0010 3 tilesetStreamPtr       scope=tilesetUnpack note=long pointer to the next byte of the compressed metatiles (CB:4000 pointer, bank | $C0)
+7E:0014 2 tilesetDestFirst       scope=tilesetUnpack note=next word of the first metatile set (7F:C000-C5FF)
+7E:0016 2 tilesetDestSecond      scope=tilesetUnpack note=next word of the second metatile set (7F:C800-CDFF)
+7E:0018 2 tilesetWordsBeforeSplit scope=tilesetUnpack note=$300 words go to one set before the other (bits 6 / 7 of the header byte pick the order)
+# --- Field_SelectNextCharacter (ctx-a)
+7E:0000 1 otherCharactersFree    scope=selectCharacter note=bit 0: the first of the two other characters is available, bit 1: the second (Party_IsCharacterAvailable)
+7E:00BE 1 characterSwitchToggle  note=bit 0 flips each time both other characters are available, choosing which one the controller switches to (Field_SelectNextCharacter); the world map uses $BE as flightNoViewSwitch

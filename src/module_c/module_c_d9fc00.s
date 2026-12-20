@@ -72,13 +72,13 @@ RingMenu_CosineTerm:
     tya
     .a16
     ora #$0000
-    beq @loc_D9FC6C
+    beq @fullRadius
     eor #$FFFF
     inc a
     and #$00FF
     tax
     bra loc_D9FC74
-@loc_D9FC6C:
+@fullRadius:
     lda a:polarRadius
     and #$00FF
     rts
@@ -115,24 +115,24 @@ Inventory_HasEntries:
     lda a:shopMode
     beq @loc_D9FCA2
     cmp #$02
-    bne @loc_D9FCBA
+    bne @found
     ldy #$0000
     bra @loc_D9FCA5
 @loc_D9FCA2:
     ldy #$000C
 @loc_D9FCA5:
     ldx #$0024
-@loc_D9FCA8:
-    lda f:characterNames,x
+@scanLoop:
+    lda f:inventoryHead-$24,x
     cmp #$FE
-    bcc @loc_D9FCBA
+    bcc @found
     inx
     iny
     cpy #$0030
-    bcc @loc_D9FCA8
+    bcc @scanLoop
     lda #$00
     rtl
-@loc_D9FCBA:
+@found:
     lda #$01
     rtl
 
@@ -155,10 +155,10 @@ RingMenu_DisableEntries:
     bne @loc_D9FCF2
     ldx #$0000
     txy
-@loc_D9FCD0:
+@nextWeapon:
     lda f:weaponGrades,x
     cmp #$FF
-    beq @loc_D9FCEB
+    beq @advanceWeapon
     lda f:eventFlags+176,x
     cmp #$08
     bcs @loc_D9FCE6
@@ -169,10 +169,10 @@ RingMenu_DisableEntries:
 @loc_D9FCE9:
     iny
     iny
-@loc_D9FCEB:
+@advanceWeapon:
     inx
     cpx #$0008
-    bcc @loc_D9FCD0
+    bcc @nextWeapon
     rts
 @loc_D9FCF2:
     rep #$30
@@ -264,12 +264,12 @@ RingMenu_DisableAll:
     .a16
     .i16
     ldx #$0000
-@loc_D9FD77:
+@disableLoop:
     jsr RingMenu_DisableEntry
     inx
     inx
     cpx #$0020
-    bcc @loc_D9FD77
+    bcc @disableLoop
     rts
 
 ; Weapon ring: disables weapons worn by another character that is busy (actor byte $1C)
@@ -280,7 +280,7 @@ RingMenu_DisableUnusableWeapons:
     .i16
     ldx #$0000
     txy
-@loc_D9FD88:
+@nextWeapon:
     sep #$20
     .a8
     lda f:manaMagicTimerA
@@ -297,13 +297,13 @@ RingMenu_DisableUnusableWeapons:
     bne @loc_D9FDB1
     lda f:weaponGrades,x
     cmp #$FF
-    beq @loc_D9FDDD
+    beq @advanceWeapon
     bra @loc_D9FDD8
 @loc_D9FDB1:
     sep #$20
     lda f:weaponGrades,x
     cmp #$FF
-    beq @loc_D9FDDD
+    beq @advanceWeapon
     and #$C0
     beq @loc_D9FDDB
     phx
@@ -318,7 +318,7 @@ RingMenu_DisableUnusableWeapons:
     tax
     sep #$20
     .a8
-    lda f:actors+28,x
+    lda f:actors+Actor::actionKind,x
     plx
     cmp #$00
     beq @loc_D9FDDB
@@ -327,10 +327,10 @@ RingMenu_DisableUnusableWeapons:
 @loc_D9FDDB:
     iny
     iny
-@loc_D9FDDD:
+@advanceWeapon:
     inx
     cpx #$0008
-    bcc @loc_D9FD88
+    bcc @nextWeapon
     rts
 
 ; Settings ring: disables entry n when status & RingMenu_SettingStatusMasks[n].
@@ -339,7 +339,7 @@ RingMenu_DisableSettingsByStatus:
     .a16
     .i16
     ldx #$0000
-@loc_D9FDE9:
+@nextSetting:
     lda f:data_D9FE12,x
     and a:ringTemp
     beq @loc_D9FDF5
@@ -348,7 +348,7 @@ RingMenu_DisableSettingsByStatus:
     inx
     inx
     cpx #$000E
-    bcc @loc_D9FDE9
+    bcc @nextSetting
 
 RingMenu_DisableNothing:
     rts

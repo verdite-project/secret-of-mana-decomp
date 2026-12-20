@@ -444,13 +444,13 @@ Irq_Install:
     sep #$20
     .a8
     lda #$5C
-    sta f:ram_7E0104
+    sta f:irqVector
     lda #$66
-    sta f:ram_7E0105
+    sta f:irqVector+1
     lda #$A2
-    sta f:ram_7E0106
+    sta f:irqVector+2
     lda #$7E
-    sta f:ram_7E0107
+    sta f:irqVector+3
     lda #$40
     sta f:nmiVector
     inc a:.loword(irqUseCount)
@@ -1649,27 +1649,27 @@ Task_InsertReady:
     tcd
     sep #$20
     .a8
-    lda a:.loword(ram_7F0003),x
+    lda a:TaskBlock::priority,x
     phx
     ldx #$00A0
 @loc_7EA8E6:
     stx z:$01
-    ldy a:.loword(ram_7F0000),x
+    ldy a:TaskBlock::link,x
     beq @loc_7EA8F3
     tyx
-    cmp a:.loword(ram_7F0003),x
+    cmp a:TaskBlock::priority,x
     bcs @loc_7EA8E6
 @loc_7EA8F3:
     rep #$20
     .a16
     ldx z:$01
-    lda a:.loword(ram_7F0000),x
+    lda a:TaskBlock::link,x
     sta z:$01
     pla
-    sta a:.loword(ram_7F0000),x
+    sta a:TaskBlock::link,x
     tax
     lda z:$01
-    sta a:.loword(ram_7F0000),x
+    sta a:TaskBlock::link,x
     sep #$20
     .a8
     pla
@@ -2238,7 +2238,7 @@ Task_MakeReady:
     lda #$7F
     pha
     plb
-    lda a:.loword(ram_7F0002),x
+    lda a:TaskBlock::state,x
     cmp #$04
     bne @loc_7EACA8
     rep #$20
@@ -2246,24 +2246,24 @@ Task_MakeReady:
     txa
     ldx #$00A2
 @loc_7EAC81:
-    cmp a:.loword(ram_7F0000),x
+    cmp a:TaskBlock::link,x
     beq @loc_7EAC96
-    ldy a:.loword(ram_7F0000),x
+    ldy a:TaskBlock::link,x
     tyx
     bne @loc_7EAC81
     tax
     sep #$20
     .a8
     lda #$80
-    sta a:.loword(ram_7F0002),x
+    sta a:TaskBlock::state,x
     bra @loc_7EACA8
 @loc_7EAC96:
     tay
-    lda a:.loword(ram_7F0000),y
-    sta a:.loword(ram_7F0000),x
+    lda a:TaskBlock::link,y
+    sta a:TaskBlock::link,x
     sep #$20
     lda #$02
-    sta a:.loword(ram_7F0002),y
+    sta a:TaskBlock::state,y
     tyx
     jsr Task_InsertReady
 @loc_7EACA8:
@@ -2678,7 +2678,7 @@ Boot_Main:
     jsr Task_RunScheduler
     jsr Boot_Finish
     jsl Stub_Ui_Init
-    jsl sub_C00012
+    jsl Stub_RingMenu_Init
     jml Stub_Title_RunFileSelect
 
 Boot_MainAlternate:

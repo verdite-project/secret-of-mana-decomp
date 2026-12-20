@@ -526,14 +526,14 @@ Combat_UpdateActor:
     xba
     lsr a
     sta z:<subjectSlot
-    lda a:.loword(actors+96),x
+    lda a:.loword(actors+Actor::effectState),x
     cmp #$20
     bne @loc_C03AAD
     inc a:.loword(actors+508),x
     lda a:.loword(actors+508),x
     cmp #$40
     bne @checkCooldown
-    stz a:.loword(actors+96),x
+    stz a:.loword(actors+Actor::effectState),x
 @loc_C03AAD:
     stz a:.loword(actors+508),x
 @checkCooldown:
@@ -554,7 +554,7 @@ loc_C03AC8:
     .a8
     bit #$02
     beq @loc_C03AE6
-    lda a:.loword(actors+96),x
+    lda a:.loword(actors+Actor::effectState),x
     cmp #$40
     beq @loc_C03AD7
     bit #$E0
@@ -579,7 +579,7 @@ loc_C03AC8:
     lda a:.loword(actors+Actor::typeId),y
     cmp #$EA
     bne @loc_C03AFE
-    lda a:.loword(actors),y
+    lda a:.loword(actors+Actor::slotState),y
     beq @loc_C03AFE
     bra @loc_C03ADF
 @loc_C03AFE:
@@ -624,7 +624,7 @@ Combat_UpdateActorFull:
     beq @loc_C03B44
     jmp loc_C03AC8
 @loc_C03B44:
-    lda a:.loword(actors+96),x
+    lda a:.loword(actors+Actor::effectState),x
     cmp #$40
     beq @loc_C03B52
     bit #$E0
@@ -1344,7 +1344,7 @@ Combat_ApplyPendingChanges:
     bpl @done
     lda a:.loword(actors+Actor::hpChangeKind),x
     bne @done
-    lda a:.loword(actors+96),x
+    lda a:.loword(actors+Actor::effectState),x
     .a8
     bit #$E0
     bne @done
@@ -1858,7 +1858,7 @@ Stats_SkillExpPerLevel:
 ; At the level cap (7E:CFB0 + type, + 1) nothing is added. Reaching 99 raises the level
 ; nibble (up to 8), recalculates stats, queues "Weapon Skill up" and plays sound $CE.
 Stats_AddWeaponExp:
-    lda a:.loword(actors),y
+    lda a:.loword(actors+Actor::slotState),y
     .a8
     cmp #$01
     beq @loc_C043BF
@@ -1958,7 +1958,7 @@ Stats_AwardPartyExp:
     sta z:<(sourceActor+1)
 @nextCharacter:
     ldx z:<sourceActor
-    lda a:.loword(actors),x
+    lda a:.loword(actors+Actor::slotState),x
     cmp #$01
     bne @loc_C0446F
     ldy a:.loword(actors+Actor::hp),x

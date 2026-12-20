@@ -161,16 +161,16 @@ MechRider_ChooseIdleList:
     adc #$E000
     tay
     lda a:Actor::yPos,y
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     lda a:Actor::xPos,y
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     sec
     sbc a:SetupObject::mapX,x
     bpl @loc_C270F9
     lda a:SetupObject::mapY,x
     sec
-    sbc z:<ram_7E0297
-    sta z:<ram_7E0299
+    sbc z:<(setupScratch+2)
+    sta z:<(setupScratch+4)
     bmi @loc_C270F5
     cmp #$0020
     bcs @loc_C270F5
@@ -182,8 +182,8 @@ MechRider_ChooseIdleList:
 @loc_C270F9:
     lda a:SetupObject::mapY,x
     sec
-    sbc z:<ram_7E0297
-    sta z:<ram_7E0299
+    sbc z:<(setupScratch+2)
+    sta z:<(setupScratch+4)
     bmi @loc_C2710C
     cmp #$0020
     bcs @loc_C2710C
@@ -204,7 +204,7 @@ MechRider_ChooseAttack:
     .a16
     adc #$E000
     tay
-    sty z:<ram_7E0295
+    sty z:<setupScratch
     lda a:SetupObject::spawnParam,x
     asl a
     tax
@@ -461,7 +461,7 @@ MechRider_DeathExplosions:
     lda #$07F8
     jsr SetupObj_TriggerEvent
     ldx z:<setupCurObject
-    jsl sub_C0006F
+    jsl Stub_Combat_KillMonster
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
 @loc_C272DC:
@@ -492,11 +492,11 @@ MechRider_DeathFade:
 ; self's y (BossObject::targetSlot; slot 0 when none).
 MechRider_TargetNearestRow:
     lda a:SetupObject::mapY,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     .a16
     lda #$07FF
-    sta z:<ram_7E0297
-    stz z:<ram_7E0299
+    sta z:<(setupScratch+2)
+    stz z:<(setupScratch+4)
     .i16
     ldy #$0000
 @loc_C27312:
@@ -514,21 +514,21 @@ MechRider_TargetNearestRow:
     bmi @loc_C2733D
     lda a:Actor::yPos,x
     sec
-    sbc z:<ram_7E0295
+    sbc z:<setupScratch
     bpl @loc_C27335
     eor z:<setupAllOnes
     inc a
 @loc_C27335:
-    cmp z:<ram_7E0297
+    cmp z:<(setupScratch+2)
     bcs @loc_C2733D
-    sta z:<ram_7E0297
-    sty z:<ram_7E0299
+    sta z:<(setupScratch+2)
+    sty z:<(setupScratch+4)
 @loc_C2733D:
     iny
     cpy #$0003
     bcc @loc_C27312
     ldx z:<setupCurObject
-    lda z:<ram_7E0299
+    lda z:<(setupScratch+4)
     sta a:BossObject::targetSlot,x
     rts
 
@@ -636,53 +636,53 @@ MechRider_Bob:
 ; offset and speed negated when mirrored), the same target slot, params = self; palette row 15 = $58.
 MechRider_SpawnShot:
     lda a:SetupObject::mapX,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:SetupObject::mapY,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     lda a:BossObject::targetSlot,x
-    sta z:<ram_7E029D
-    stx z:<ram_7E029F
+    sta z:<(setupScratch+8)
+    stx z:<(setupScratch+10)
     .a16
     lda #$001E
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
     lda #$0004
-    sta z:<ram_7E02A1
+    sta z:<(setupScratch+12)
     lda #$FFFC
-    sta z:<ram_7E02A3
+    sta z:<(setupScratch+14)
     lda a:SetupObject::flags,x
     bit #$0040
     beq @loc_C2741C
-    lda z:<ram_7E0299
+    lda z:<(setupScratch+4)
     eor z:<setupAllOnes
     inc a
-    sta z:<ram_7E0299
-    lda z:<ram_7E02A1
+    sta z:<(setupScratch+4)
+    lda z:<(setupScratch+12)
     eor z:<setupAllOnes
     inc a
-    sta z:<ram_7E02A1
+    sta z:<(setupScratch+12)
 @loc_C2741C:
     lda #$FFD8
-    sta z:<ram_7E029B
+    sta z:<(setupScratch+6)
     .i16
     ldy #$B801
     ldx #.loword(MechRiderShot_Update)
     jsr SetupObj_Allocate
     bcs @loc_C27453
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     clc
-    adc z:<ram_7E0299
+    adc z:<(setupScratch+4)
     sta a:SetupObject::mapX,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     clc
-    adc z:<ram_7E029B
+    adc z:<(setupScratch+6)
     sta a:SetupObject::mapY,x
-    lda z:<ram_7E029D
+    lda z:<(setupScratch+8)
     sta a:BossObject::targetSlot,x
-    lda z:<ram_7E02A1
+    lda z:<(setupScratch+12)
     sta a:SetupObject::xSpeed,x
-    lda z:<ram_7E02A3
+    lda z:<(setupScratch+14)
     sta a:SetupObject::ySpeed,x
-    lda z:<ram_7E029F
+    lda z:<(setupScratch+10)
     sta a:SetupObject::params,x
     jsr MechRider_SetShotPalette
 @loc_C27453:
@@ -729,7 +729,7 @@ MechRiderShot_Home:
     sta a:BossObject::targetDir,x
     .a16
     lda #$0004
-    sta z:<ram_7E021A
+    sta z:<setupTemp
     lda #$DC00
     sta z:<(setupCallVector+1)
     lda #$E545
@@ -745,13 +745,13 @@ MechRiderShot_Home:
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1333,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     lda f:ScriptedObj_ConstPool+1317,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
     lda a:SetupObject::flags,x
     and #$FF3F
-    ora z:<ram_7E0297
+    ora z:<(setupScratch+2)
     sta a:SetupObject::flags,x
     lda a:SetupObject::mapY,x
     sta a:Actor::screenY,x
@@ -807,76 +807,76 @@ GreatViper_Init:
     sta a:SetupObject::params+2,x
     lda #$0001
     sta a:SetupObject::params+4,x
-    stx z:<ram_7E0295
+    stx z:<setupScratch
     ldy #$1801
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::params,x
     lda #$00CC
     sta a:SetupObject::params+2,x
     lda #$0002
     sta a:SetupObject::params+4,x
-    stx z:<ram_7E0295
+    stx z:<setupScratch
     ldy #$3801
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::params,x
     lda #$0198
     sta a:SetupObject::params+2,x
     lda #$0004
     sta a:SetupObject::params+4,x
-    stx z:<ram_7E0295
+    stx z:<setupScratch
     ldy #$3801
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::params,x
     lda #$0264
     sta a:SetupObject::params+2,x
     lda #$0008
     sta a:SetupObject::params+4,x
-    stx z:<ram_7E0295
+    stx z:<setupScratch
     ldy #$3801
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::params,x
     lda #$0330
     sta a:SetupObject::params+2,x
     lda #$0008
     sta a:SetupObject::params+4,x
-    stx z:<ram_7E0295
+    stx z:<setupScratch
     ldx z:<setupCurObject
     lda a:SetupObject::spawnParam,x
     bne @loc_C275C3
     ldy #$3801
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::params,x
     lda #$03FC
     sta a:SetupObject::params+2,x
     lda #$0008
     sta a:SetupObject::params+4,x
-    stx z:<ram_7E0295
+    stx z:<setupScratch
 @loc_C275C3:
     ldy #$3801
     ldx #.loword(GreatViperTail_Update)
     jsr SetupObj_Allocate
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::params,x
     lda #$04C8
     sta a:SetupObject::params+2,x
     lda #$0008
     sta a:SetupObject::params+4,x
     stz a:SetupObject::spawnParam,x
-    stx z:<ram_7E0295
+    stx z:<setupScratch
     ldy #$3801
     ldx #.loword(GreatViperTail_Update)
     jsr SetupObj_Allocate
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::params,x
     lda #$0594
     sta a:SetupObject::params+2,x
@@ -884,7 +884,7 @@ GreatViper_Init:
     sta a:SetupObject::params+4,x
     lda #$0001
     sta a:SetupObject::spawnParam,x
-    stx z:<ram_7E0295
+    stx z:<setupScratch
     rts
 
 ; Great Viper ChooseIdleList hook: one time in four the list for the current targetDir (DC:E56F); else
@@ -908,7 +908,7 @@ GreatViper_ChooseIdleList:
     sta a:BossObject::targetSlot,x
     jsr SetupObj_GetDirection4ToTarget
     lda z:<mathQuadrant
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     ldx z:<setupCurObject
     sec
     sbc a:BossObject::targetDir,x
@@ -921,18 +921,18 @@ GreatViper_ChooseIdleList:
     lda #$0001
     jsr SetupRng_Range
     bne @loc_C2764A
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     inc a
     and #$0003
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     bra @loc_C27652
 @loc_C2764A:
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     dec a
     and #$0003
-    sta z:<ram_7E0295
+    sta z:<setupScratch
 @loc_C27652:
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     ldx z:<setupCurObject
     sta a:BossObject::targetDir,x
     asl a

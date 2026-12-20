@@ -12,6 +12,6 @@
 7E:ADFA .loword(data_DCE800)  # ptrarg X of the call at 7E:ADFD
 7E:AE08 ^data_C7C1C0  # ptrarg bank of the call at 7E:AE0E
 7E:AE0B .loword(data_C7C1C0)  # ptrarg X of the call at 7E:AE0E
-7E:C3F8 .loword(sub_7EC412-1)  # retaddr pushed for RTS/RTL, $C411+1 is a labelled instruction
-7E:C48C .loword(sub_7EC4A6-1)  # retaddr pushed for RTS/RTL, $C4A5+1 is a labelled instruction
-7E:C524 .loword(sub_7EC537-1)  # retaddr pushed for RTS/RTL, $C536+1 is a labelled instruction
+7E:C3F8 .loword(Util_CopyResume-1)  # retaddr pushed for RTS/RTL, $C411+1 is a labelled instruction
+7E:C48C .loword(Util_CopyFarResume-1)  # retaddr pushed for RTS/RTL, $C4A5+1 is a labelled instruction
+7E:C524 .loword(Util_CopyBackwardResume-1)  # retaddr pushed for RTS/RTL, $C536+1 is a labelled instruction

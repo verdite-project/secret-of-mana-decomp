@@ -153,7 +153,7 @@ Inventory_GetWeaponId:
     clc
     adc #$54
     tax
-    lda f:characterNames,x
+    lda f:inventoryHead-$24,x
     jsl RingMenu_GetEntryItemId
     pld
     plb
@@ -250,7 +250,7 @@ Inventory_StoreItem:
 @done:
     bra @success
 @findFreeArmorSlot:
-    lda f:characterNames,x
+    lda f:inventoryHead-$24,x
     cmp #$FF
     beq @storeNew
     inx
@@ -264,7 +264,7 @@ Inventory_StoreItem:
     bra @storeWithOwner
 @findItemSlot:
     stz a:ringTemp+1
-    lda f:characterNames,x
+    lda f:inventoryHead-$24,x
     cmp #$FF
     beq @newItemSlot
     and #$1F
@@ -282,7 +282,7 @@ Inventory_StoreItem:
     ora #$20
     bra @storeWithOwner
 @addToStack:
-    lda f:characterNames,x
+    lda f:inventoryHead-$24,x
     clc
     adc #$20
     cmp #$9F
@@ -298,7 +298,7 @@ Inventory_StoreItem:
     clc
     adc #$09
     sta a:ringTemp
-    lda f:characterNames,x
+    lda f:inventoryHead-$24,x
     cmp #$FF
     beq @storeNew
     and #$C0
@@ -315,7 +315,7 @@ Inventory_StoreItem:
     ora $01,s
     sta $01,s
     pla
-    sta f:characterNames,x
+    sta f:inventoryHead-$24,x
 @success:
     lda #$00
 @setResult:
@@ -2107,7 +2107,7 @@ RingMenu_SetOwnerMarker:
     xba
     phx
     tax
-    lda f:actors,x
+    lda f:actors+Actor::slotState,x
     plx
     and #$00FF
     dec a
@@ -2366,7 +2366,7 @@ RingMenu_UseItem:
     and #$0E00
     tax
     lda a:menuResultId
-    jsl sub_C0002A
+    jsl Stub_Item_ApplyEffect
     sep #$30
     .a8
     .i8
@@ -2478,7 +2478,7 @@ RingMenu_CastSpell:
     xba
     asl a
     tax
-    jsl sub_C0001B
+    jsl Stub_Spell_BeginCast
     rts
 
 ; Writes the cast into the caster's actor (ringCharRecord - $10 = actor + $170): spellId,

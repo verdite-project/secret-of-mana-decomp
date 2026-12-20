@@ -135,6 +135,7 @@
 7E:BE3C routine Pal_RestoreCopy
 # View parameters (87DF-881F)
 7E:87DF routine View_Init
+7E:9646 local   unreachedExit
 # Controllers (A335-A825)
 7E:A335 routine Joy_SetPadOwner
 7E:A45F routine Joy_SetSecondMask
@@ -153,8 +154,12 @@
 7E:AE28 routine Boot_Finish
 7E:AE37 routine Title_HandlePause
 7E:AEC4 routine Title_WaitForMessage
+7E:BA1C local   unreachedExit
+7E:C412 entry   Util_CopyResume
+7E:C4A6 entry   Util_CopyFarResume
 # Helpers (C4DC-C6B0)
 7E:C4DC routine Util_CopyBackward
+7E:C537 entry   Util_CopyBackwardResume
 7E:C583 routine Util_SearchSorted
 7E:C5D1 routine Util_InsertSorted
 7E:C621 routine Util_IntersectRects
@@ -179,7 +184,8 @@
 7E:CA56 routine AltLayer_TaskExit
 7E:CA65 routine AltLayer_Load
 7E:CAF8 routine AltLayer_Init
-7E:CB2B routine AltLayer_FadeFromWhite
+7E:CB2B routine AltLayer_FadeInFromBlack
+7E:CB54 local   unreachedExit
 # Timers
 7E:CC78 routine Timer_StopAlt
 # Title sequence (CE62-D5C3)
@@ -199,6 +205,7 @@
 7E:D3AA routine Title_StopChildren
 7E:D40D routine Title_EndRound
 7E:D52F routine Title_UpdatePauseMarker
+7E:D5B1 local   unreachedExit
 7E:D5B5 routine Title_SoundTaskExit
 # VRAM allocator (D5C4-D6D2)
 7E:D5C4 routine Vram_Init

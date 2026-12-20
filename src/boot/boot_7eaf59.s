@@ -1107,7 +1107,7 @@ Spr_WriteOam:
     sep #$20
     .a8
     txy
-    lda a:.loword(ram_7F000A),x
+    lda a:SprObject::oamSlot,x
     sta z:$01
     rep #$20
     .a16
@@ -1117,15 +1117,15 @@ Spr_WriteOam:
     clc
     adc a:.loword(sprOamBuffer)
     tax
-    lda a:.loword(ram_7F0008),y
+    lda a:SprObject::inUse,y
     and #$00FF
     beq @loc_7EB579
-    lda a:.loword(ram_7F0002),y
+    lda a:SprObject::yPos,y
     clc
     adc #$0010
     cmp #$00F0
     bcs @loc_7EB579
-    lda a:.loword(ram_7F0004),y
+    lda a:SprObject::xPos,y
     clc
     adc #$0010
     cmp #$0110
@@ -1138,37 +1138,37 @@ Spr_WriteOam:
     jmp @loc_7EB60C
 @loc_7EB583:
     sep #$20
-    lda a:.loword(ram_7F000B),y
+    lda a:SprObject::kind,y
     and #$03
     asl a
     asl a
     asl a
     pha
-    lda a:.loword(ram_7F0001),y
+    lda a:SprObject::palette,y
     and #$07
     ora $01,s
     asl a
     sta $01,s
-    lda a:.loword(ram_7F0007),y
+    lda a:SprObject::tilePage,y
     and #$01
     ora $01,s
     sta $01,s
-    lda a:.loword(ram_7F0000),y
+    lda a:SprObject::flags,y
     and #$C0
     ora $01,s
     sta a:.loword(ram_7F0003),x
-    lda a:.loword(ram_7F0006),y
+    lda a:SprObject::tile,y
     sta a:.loword(ram_7F0002),x
-    lda a:.loword(ram_7F0002),y
+    lda a:SprObject::yPos,y
     sta a:.loword(ram_7F0001),x
-    lda a:.loword(ram_7F0004),y
+    lda a:SprObject::xPos,y
     sta a:.loword(ram_7F0000),x
     lda a:.loword(sprKeepHighTable)
     bne @loc_7EB60B
-    lda a:.loword(ram_7F0000),y
+    lda a:SprObject::flags,y
     and #$02
     sta $01,s
-    lda a:.loword(ram_7F0005),y
+    lda a:SprObject::xPos+1,y
     and #$01
     ora $01,s
     sta $01,s
@@ -1958,8 +1958,7 @@ AltScene_Run:
     tyx
     jsr Task_WaitMessage
     bra @loc_7EBA0C
-
-sub_7EBA1C:
+@unreachedExit:
     pla
     pla
     plp

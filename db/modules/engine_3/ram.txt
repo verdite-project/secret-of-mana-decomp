@@ -5,9 +5,12 @@
 7E:00BA 2 leaderActor         note=actor offset of the character the others follow (Party_FollowLeader)
 7E:00BC 1 entityCount         note=entries in entityTable (Entity_LoadList; hangs above 48)
 7E:00BD 1 entityScanIndex     note=entity Entity_SpawnScrolledIn looks at next
-7E:0500 $40 drawList          note=objects drawn in screenY order (layerFlags bit 0 clear): words, count at +$3E (Object_SortDrawLists)
-7E:0540 $40 drawListUpper     note=same for layerFlags bit 0 set; drawn first (Object_DrawAll)
+7E:0500 $40 drawList          of=DrawList note=objects drawn in screenY order (layerFlags bit 0 clear): words, count at +$3E (Object_SortDrawLists)
+7E:0540 $40 drawListUpper     of=DrawList note=same for layerFlags bit 0 set; drawn first (Object_DrawAll)
 7E:0A80 $40 layerScrollState  note=four 16-byte blocks: auto-scroll / camera-follow mode and speed per layer axis (Map_ApplyScrollPreset, Layer_AutoScroll)
 7E:C800 $300 entityTable      note=16 bytes x 48 map entities: +0 state (1 listed, $81 spawned), +2 object offset, +7 flags, +8..+F the map record
 7E:E800 2 entityListCount     note=entities in the map's list (Map_LoadHeader)
 7E:E802 3 entityListPointer   note=long address of the map's entity list
+# --- sprite frame / weapon piece building (scope=spriteFrame; context block in docs/handoff/ctx-a.md; ctx-a)
+7E:0010 3 spriteFramePtr         scope=spriteFrame note=long pointer into the frame or weapon piece list being parsed (bank = frameBank; Sprite_ParseFrame, Actor_BuildWeaponPieces, Actor_DecodeWeaponPieces)
+7E:0014 2 spriteActor            scope=spriteFrame note=offset of the actor being animated (Actor_UpdateAnimation stx; read back by the parsers)

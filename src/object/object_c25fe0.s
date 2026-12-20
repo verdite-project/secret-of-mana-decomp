@@ -32,7 +32,7 @@ BitingLizard_DeathWaitKill:
     lda a:SetupObject::defeatEvent,x
     jsr SetupObj_TriggerEvent
     ldx z:<setupCurObject
-    jsl sub_C0006F
+    jsl Stub_Combat_KillMonster
 @loc_C2600D:
     clc
     rts
@@ -289,11 +289,11 @@ BitingLizard_LoadAttack:
     bne @loc_C26192
     .a16
     lda #$0025
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     rts
 @loc_C26192:
     lda #$0026
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     rts
 
 ; Action end test: carry set for spawnParam 1, or when the nearest character is closer than 4 tiles.
@@ -320,16 +320,16 @@ SetupObj_SetRandomSpeed:
     lda #$0002
     jsr SetupRng_Range
     dec a
-    sta z:<ram_7E0295
+    sta z:<setupScratch
 @randomYSpeed:
     lda #$0002
     jsr SetupRng_Range
     dec a
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     ldx z:<setupCurObject
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::xSpeed,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:SetupObject::ySpeed,x
     rts
 
@@ -461,7 +461,7 @@ BitingLizard_LoadLizardStats:
     ldx z:<setupCurObject
     .a16
     lda #$007A
-    jsl Stub_Stats_InitMonster
+    jsl Stub_Stats_InitActor
     rts
 
 ; Palette row from paletteRows (low byte) = $31 + 2 * spawnParam; plays song 4.
@@ -638,7 +638,7 @@ Gigas_ChaseTarget:
     sta a:BossObject::targetDir,x
     .a16
     lda #$0004
-    sta z:<ram_7E021A
+    sta z:<setupTemp
     lda #$DC00
     sta z:<(setupCallVector+1)
     lda #$E2F3
@@ -652,10 +652,10 @@ Gigas_ChaseTarget:
 ; from DC:E2C3), start angles (params / params+2, from DC:E2DB / DC:E2E7) and params+10 = self.
 Gigas_SpawnOrbs:
     lda z:<setupCurObject
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     .a16
     lda #$0000
-    sta z:<ram_7E021A
+    sta z:<setupTemp
 @loc_C263DD:
     .i16
     ldy #$A901
@@ -663,7 +663,7 @@ Gigas_SpawnOrbs:
     jsr SetupObj_Allocate
     bcs @loc_C2641C
     txy
-    lda z:<ram_7E021A
+    lda z:<setupTemp
     asl a
     asl a
     tax
@@ -671,17 +671,17 @@ Gigas_SpawnOrbs:
     sta a:SetupObject::params+6,y
     lda f:ScriptedObj_ConstPool+709,x
     sta a:SetupObject::params+8,y
-    lda z:<ram_7E021A
+    lda z:<setupTemp
     asl a
     tax
     lda f:ScriptedObj_ConstPool+731,x
     sta a:SetupObject::params,y
     lda f:ScriptedObj_ConstPool+743,x
     sta a:SetupObject::params+2,y
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::params+10,y
-    inc z:<ram_7E021A
-    lda z:<ram_7E021A
+    inc z:<setupTemp
+    lda z:<setupTemp
     cmp #$0006
     bne @loc_C263DD
 @loc_C2641C:
@@ -780,14 +780,14 @@ GigasOrb_AdvanceAngles:
     adc #$002A
     sta a:SetupObject::params,x
     jsr Math_Sin
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     ldx z:<setupCurObject
     lda a:SetupObject::params+2,x
     clc
     adc #$0020
     sta a:SetupObject::params+2,x
     jsr Math_Cos
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     rts
 
 ; Places the orb: Gigas position + centre offset + radius * sin (x) / radius * cos (y), 8.8 products
@@ -796,31 +796,31 @@ GigasOrb_Place:
     lda a:SetupObject::params+10,x
     tax
     lda a:SetupObject::mapX,x
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
     lda a:SetupObject::mapY,x
-    sta z:<ram_7E029B
+    sta z:<(setupScratch+6)
     ldx z:<setupCurObject
     lda a:SetupObject::params+4,x
     sta z:<mathOperandA
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
     ldx z:<setupCurObject
     clc
     adc a:SetupObject::params+6,x
-    adc z:<ram_7E0299
+    adc z:<(setupScratch+4)
     sta a:SetupObject::mapX,x
     lda a:SetupObject::params+4,x
     sta z:<mathOperandA
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
     ldx z:<setupCurObject
     clc
     adc a:SetupObject::params+8,x
-    adc z:<ram_7E029B
+    adc z:<(setupScratch+6)
     sta a:SetupObject::mapY,x
     rts
 
@@ -838,7 +838,7 @@ Hexas_Init:
     sta a:SetupObject::params,x
     stz a:BossObject::mode,x
     lda #$0064
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     rts
 
 ; Hexas ChooseIdleList hook: targets the nearest character (8 directions); closer than 6 tiles the
@@ -882,11 +882,11 @@ Hexas_ChooseAttack:
     beq @loc_C2657C
     lda a:BossObject::mode,x
     and #$00FF
-    sta z:<ram_7E0200
+    sta z:<bossTemp
     lda #$0004
     jsr SetupRng_Range
     ldx z:<setupCurObject
-    cmp z:<ram_7E0200
+    cmp z:<bossTemp
     beq @loc_C2657C
     asl a
     tax
@@ -1052,22 +1052,22 @@ HexasPart_FollowParent:
     cmp #$0006
     bcs @loc_C26676
     lda a:SetupObject::mapX,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:SetupObject::mapY,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     lda a:SetupObject::pieceXOffset,x
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
     lda a:SetupObject::flags,x
     and #$00C0
-    sta z:<ram_7E029B
+    sta z:<(setupScratch+6)
     ldx z:<setupCurObject
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::mapX,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:SetupObject::mapY,x
     lda a:SetupObject::flags,x
     and #$FF3F
-    ora z:<ram_7E029B
+    ora z:<(setupScratch+6)
     sta a:SetupObject::flags,x
     jsr HexasPart_MatchParentFrame
     clc
@@ -1085,7 +1085,7 @@ HexasPart_MatchParentFrame:
     ldx #$00
 @loc_C2667C:
     lda f:ScriptedObj_ConstPool+842,x
-    cmp z:<ram_7E0299
+    cmp z:<(setupScratch+4)
     beq @loc_C2668D
     inx
     cpx #$04
@@ -1116,18 +1116,18 @@ SpringBeak_Init:
     lda #$0080
     sta a:SetupObject::z,x
     stz a:BossObject::mode,x
-    stx z:<ram_7E0295
+    stx z:<setupScratch
     .i16
     ldy #$3821
     ldx #.loword(SpringBeakPart_Update)
     jsr SetupObj_Allocate
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::params,x
     stz a:SetupObject::params+2,x
     ldy #$3821
     ldx #.loword(SpringBeakPart_Update)
     jsr SetupObj_Allocate
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::params,x
     lda #$0001
     sta a:SetupObject::params+2,x
@@ -1287,7 +1287,7 @@ SpringBeak_OnDeath:
 ; Action call: rotates five colours of the sprite palette shadow (offsets $CE-$D6) by one place.
 SpringBeak_RotateColors:
     lda a:spritePaletteShadow+206
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:spritePaletteShadow+208
     sta a:spritePaletteShadow+206
     lda a:spritePaletteShadow+210
@@ -1296,7 +1296,7 @@ SpringBeak_RotateColors:
     sta a:spritePaletteShadow+210
     lda a:spritePaletteShadow+214
     sta a:spritePaletteShadow+212
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:spritePaletteShadow+214
     rts
 
@@ -1304,9 +1304,9 @@ SpringBeak_RotateColors:
 ; Math_UnitVector) and computes the speeds (SpringBeak_ComputeLeapSpeeds).
 SpringBeak_StartLeap:
     lda a:SetupObject::mapX,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:SetupObject::mapY,x
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
     jsr SpringBeak_GetLeapPoint
     jsr Math_UnitVector
     jsr SpringBeak_ComputeLeapSpeeds
@@ -1331,9 +1331,9 @@ SpringBeak_GetLeapPointSpring:
     lda a:BossObject::mode,x
     bne @loc_C26805
     lda f:ScriptedObj_ConstPool+920
-    sta z:<ram_7E029D
+    sta z:<(setupScratch+8)
     lda f:ScriptedObj_ConstPool+922
-    sta z:<ram_7E02A1
+    sta z:<(setupScratch+12)
     rts
 @loc_C26805:
     .a16
@@ -1344,9 +1344,9 @@ SpringBeak_GetLeapPointSpring:
     asl a
     tax
     lda f:ScriptedObj_ConstPool+928,x
-    sta z:<ram_7E029D
+    sta z:<(setupScratch+8)
     lda f:ScriptedObj_ConstPool+930,x
-    sta z:<ram_7E02A1
+    sta z:<(setupScratch+12)
     ldx z:<setupCurObject
     rts
 @loc_C2681F:
@@ -1355,9 +1355,9 @@ SpringBeak_GetLeapPointSpring:
     asl a
     tax
     lda f:ScriptedObj_ConstPool+976,x
-    sta z:<ram_7E029D
+    sta z:<(setupScratch+8)
     lda f:ScriptedObj_ConstPool+978,x
-    sta z:<ram_7E02A1
+    sta z:<(setupScratch+12)
     ldx z:<setupCurObject
     rts
 
@@ -1367,9 +1367,9 @@ SpringBeak_GetLeapPointAxe:
     lda a:BossObject::mode,x
     bne @loc_C26848
     lda f:ScriptedObj_ConstPool+924
-    sta z:<ram_7E029D
+    sta z:<(setupScratch+8)
     lda f:ScriptedObj_ConstPool+926
-    sta z:<ram_7E02A1
+    sta z:<(setupScratch+12)
     rts
 @loc_C26848:
     .a16
@@ -1380,9 +1380,9 @@ SpringBeak_GetLeapPointAxe:
     asl a
     tax
     lda f:ScriptedObj_ConstPool+952,x
-    sta z:<ram_7E029D
+    sta z:<(setupScratch+8)
     lda f:ScriptedObj_ConstPool+954,x
-    sta z:<ram_7E02A1
+    sta z:<(setupScratch+12)
     ldx z:<setupCurObject
     rts
 @loc_C26862:
@@ -1391,9 +1391,9 @@ SpringBeak_GetLeapPointAxe:
     asl a
     tax
     lda f:ScriptedObj_ConstPool+984,x
-    sta z:<ram_7E029D
+    sta z:<(setupScratch+8)
     lda f:ScriptedObj_ConstPool+986,x
-    sta z:<ram_7E02A1
+    sta z:<(setupScratch+12)
     ldx z:<setupCurObject
     rts
 
@@ -1402,7 +1402,7 @@ SpringBeak_GetLeapPointAxe:
 ; (half the flight up, half down).
 SpringBeak_ComputeLeapSpeeds:
     stz z:<mathOperandA
-    lda z:<ram_7E02AD
+    lda z:<(setupScratch+24)
     sta z:<(mathOperandA+2)
     .a16
     lda #$003C
@@ -1410,14 +1410,14 @@ SpringBeak_ComputeLeapSpeeds:
     stz z:<(mathOperandB+2)
     jsr Math_Divide32
     lda z:<mathResult
-    sta z:<ram_7E021A
+    sta z:<setupTemp
     sta z:<mathOperandA
     lda z:<(mathResult+2)
-    sta z:<ram_7E021C
+    sta z:<(setupTemp+2)
     sta z:<(mathOperandA+2)
-    lda z:<ram_7E02A5
+    lda z:<(setupScratch+16)
     sta z:<mathOperandB
-    lda z:<ram_7E02A7
+    lda z:<(setupScratch+18)
     sta z:<(mathOperandB+2)
     jsr Math_MultiplySigned32
     ldx z:<setupCurObject
@@ -1425,13 +1425,13 @@ SpringBeak_ComputeLeapSpeeds:
     sta a:SetupObject::xSpeedSub,x
     lda z:<(mathResult+4)
     sta a:SetupObject::xSpeed,x
-    lda z:<ram_7E021A
+    lda z:<setupTemp
     sta z:<mathOperandA
-    lda z:<ram_7E021C
+    lda z:<(setupTemp+2)
     sta z:<(mathOperandA+2)
-    lda z:<ram_7E02A9
+    lda z:<(setupScratch+20)
     sta z:<mathOperandB
-    lda z:<ram_7E02AB
+    lda z:<(setupScratch+22)
     sta z:<(mathOperandB+2)
     jsr Math_MultiplySigned32
     ldx z:<setupCurObject
@@ -1495,13 +1495,13 @@ SpringBeak_SnapToLeapPointSpring:
     asl a
     tax
     lda f:ScriptedObj_ConstPool+928,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda f:ScriptedObj_ConstPool+930,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     ldx z:<setupCurObject
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::mapX,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:SetupObject::mapY,x
     rts
 @loc_C26941:
@@ -1510,13 +1510,13 @@ SpringBeak_SnapToLeapPointSpring:
     asl a
     tax
     lda f:ScriptedObj_ConstPool+976,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda f:ScriptedObj_ConstPool+978,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     ldx z:<setupCurObject
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::mapX,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:SetupObject::mapY,x
     rts
 
@@ -1539,13 +1539,13 @@ SpringBeak_SnapToLeapPointAxe:
     asl a
     tax
     lda f:ScriptedObj_ConstPool+952,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda f:ScriptedObj_ConstPool+954,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     ldx z:<setupCurObject
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::mapX,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:SetupObject::mapY,x
     rts
 @loc_C2699A:
@@ -1554,13 +1554,13 @@ SpringBeak_SnapToLeapPointAxe:
     asl a
     tax
     lda f:ScriptedObj_ConstPool+984,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda f:ScriptedObj_ConstPool+986,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     ldx z:<setupCurObject
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::mapX,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:SetupObject::mapY,x
     rts
 
@@ -1651,10 +1651,10 @@ SpringBeakPart_Run:
     ldy a:SetupObject::params,x
     lda a:SetupObject::flags,y
     and #$0040
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:SetupObject::flags,x
     and #$FFBF
-    ora z:<ram_7E0295
+    ora z:<setupScratch
     sta a:SetupObject::flags,x
     sep #$20
     .a8
@@ -1706,55 +1706,55 @@ SpringBeakPart_FollowParent:
     asl a
     tax
     lda a:SetupObject::mapX,y
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:SetupObject::mapY,y
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     lda a:SetupObject::z,y
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
     lda a:Actor::screenY,y
-    sta z:<ram_7E029B
+    sta z:<(setupScratch+6)
     lda f:SpringBeakPart_Offsets,x
-    sta z:<ram_7E029D
+    sta z:<(setupScratch+8)
     lda f:SpringBeakPart_OffsetsY,x
-    sta z:<ram_7E029F
+    sta z:<(setupScratch+10)
     lda a:SetupObject::flags,y
     .a16
     bit #$0040
     beq @loc_C26AD2
-    lda z:<ram_7E029D
+    lda z:<(setupScratch+8)
     eor z:<setupAllOnes
     inc a
-    sta z:<ram_7E029D
+    sta z:<(setupScratch+8)
 @loc_C26AD2:
     ldx z:<setupCurObject
     sep #$20
     .a8
-    stz z:<ram_7E02A2
+    stz z:<(setupScratch+13)
     lda a:SetupObject::pieceYOffset,y
-    sta z:<ram_7E02A1
+    sta z:<(setupScratch+12)
     rep #$20
     .a16
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     clc
-    adc z:<ram_7E029D
+    adc z:<(setupScratch+8)
     sta a:SetupObject::mapX,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     clc
-    adc z:<ram_7E029F
-    adc z:<ram_7E02A1
+    adc z:<(setupScratch+10)
+    adc z:<(setupScratch+12)
     sta a:SetupObject::mapY,x
-    lda z:<ram_7E0299
+    lda z:<(setupScratch+4)
     sta a:SetupObject::z,x
     lda a:Actor::layerFlags,y
     sta a:Actor::layerFlags,x
     lda a:SetupObject::params+2,x
     bne @loc_C26B09
-    lda z:<ram_7E029B
+    lda z:<(setupScratch+6)
     clc
     adc #$0008
     bra @loc_C26B0F
 @loc_C26B09:
-    lda z:<ram_7E029B
+    lda z:<(setupScratch+6)
     sec
     sbc #$0008
 @loc_C26B0F:
@@ -1869,39 +1869,39 @@ Vampire_OnDeath:
 ; the same target slot and params = self.
 Vampire_SpawnShot:
     lda a:SetupObject::mapX,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:SetupObject::mapY,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     lda a:BossObject::targetSlot,x
-    sta z:<ram_7E029D
-    stx z:<ram_7E029F
+    sta z:<(setupScratch+8)
+    stx z:<(setupScratch+10)
     lda a:BossObject::targetDir,x
     asl a
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1088,x
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
     lda f:ScriptedObj_ConstPool+1090,x
-    sta z:<ram_7E029B
+    sta z:<(setupScratch+6)
     .i16
     ldy #$A901
     ldx #.loword(VampireShot_Update)
     jsr SetupObj_Allocate
     bcs @loc_C26BFE
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::mapX,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sec
     .a16
     sbc #$0020
     sta a:SetupObject::mapY,x
-    lda z:<ram_7E0299
+    lda z:<(setupScratch+4)
     sta a:SetupObject::xSpeed,x
-    lda z:<ram_7E029B
+    lda z:<(setupScratch+6)
     sta a:SetupObject::ySpeed,x
-    lda z:<ram_7E029D
+    lda z:<(setupScratch+8)
     sta a:BossObject::targetSlot,x
-    lda z:<ram_7E029F
+    lda z:<(setupScratch+10)
     sta a:SetupObject::params,x
 @loc_C26BFE:
     rts
@@ -1910,12 +1910,12 @@ Vampire_SpawnShot:
 ; params = self.
 Vampire_SpawnEffect:
     lda a:SetupObject::mapX,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda a:SetupObject::mapY,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     lda a:SetupObject::z,x
-    sta z:<ram_7E0299
-    stx z:<ram_7E029B
+    sta z:<(setupScratch+4)
+    stx z:<(setupScratch+6)
     lda a:SetupObject::flags,x
     .a16
     and #$0003
@@ -1924,13 +1924,13 @@ Vampire_SpawnEffect:
     .i16
     ldx #.loword(VampireEffect_Update)
     jsr SetupObj_Allocate
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::mapX,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:SetupObject::mapY,x
-    lda z:<ram_7E0299
+    lda z:<(setupScratch+4)
     sta a:SetupObject::z,x
-    lda z:<ram_7E029B
+    lda z:<(setupScratch+6)
     sta a:SetupObject::params,x
     rts
 
@@ -2057,27 +2057,27 @@ Vampire_AccelerateTowardTarget:
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1024,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda f:ScriptedObj_ConstPool+1026,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     lda f:ScriptedObj_ConstPool+1028,x
-    sta z:<ram_7E0299
+    sta z:<(setupScratch+4)
     lda f:ScriptedObj_ConstPool+1030,x
-    sta z:<ram_7E029B
+    sta z:<(setupScratch+6)
     ldx z:<setupCurObject
     lda a:SetupObject::xSpeedSub,x
     clc
-    adc z:<ram_7E0295
+    adc z:<setupScratch
     sta a:SetupObject::xSpeedSub,x
     lda a:SetupObject::xSpeed,x
-    adc z:<ram_7E0297
+    adc z:<(setupScratch+2)
     sta a:SetupObject::xSpeed,x
     lda a:SetupObject::ySpeedSub,x
     clc
-    adc z:<ram_7E0299
+    adc z:<(setupScratch+4)
     sta a:SetupObject::ySpeedSub,x
     lda a:SetupObject::ySpeed,x
-    adc z:<ram_7E029B
+    adc z:<(setupScratch+6)
     sta a:SetupObject::ySpeed,x
     jsr SetupObj_MoveWithCollision
     rts
@@ -2104,13 +2104,13 @@ Vampire_SteerTowardTarget:
     asl a
     tax
     lda f:ScriptedObj_ConstPool+1056,x
-    sta z:<ram_7E0295
+    sta z:<setupScratch
     lda f:ScriptedObj_ConstPool+1058,x
-    sta z:<ram_7E0297
+    sta z:<(setupScratch+2)
     ldx z:<setupCurObject
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::xSpeed,x
-    lda z:<ram_7E0297
+    lda z:<(setupScratch+2)
     sta a:SetupObject::ySpeed,x
     jsr SetupObj_MoveWithCollision
     rts
@@ -2171,7 +2171,7 @@ VampireShot_Home:
     ldx z:<setupCurObject
     sta a:BossObject::targetDir,x
     lda #$0002
-    sta z:<ram_7E021A
+    sta z:<setupTemp
     lda #$DC00
     sta z:<(setupCallVector+1)
     lda #$E440
@@ -2188,12 +2188,12 @@ VampireShot_Home:
 ; Dark Lich Init hook (record 8, type $79): spawns the DarkLichPart record (flags $2909, params = self);
 ; mode 0.
 DarkLich_Init:
-    stx z:<ram_7E0295
+    stx z:<setupScratch
     .i16
     ldx #.loword(DarkLichPart_Update)
     ldy #$2909
     jsr SetupObj_Allocate
-    lda z:<ram_7E0295
+    lda z:<setupScratch
     sta a:SetupObject::params,x
     stz a:BossObject::mode,x
     rts

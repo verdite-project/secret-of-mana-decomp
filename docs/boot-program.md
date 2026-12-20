@@ -120,7 +120,7 @@ Tasks in the program (records in the data section):
 | `5F1C` | `98AF` `Flyer_TaskMain` | `990D` | `$80` | `Title_StartFlyers`, 10 at a time | a 9-piece sprite group rising from below the screen with a random velocity, 10 animation frames (`7E:5F26`) |
 | `5EC3` | `934F` `AltSeq_TaskMain` | `9364` | `$80` | `Boot_MainAlternate` | second sequence: a night sky (per-band background colour by HDMA, 16 twinkling stars, 4 scene sprites); starts `601E` and `60BE`, then at random a shooting star `6014` |
 | `601E` | `B949` `AltScene_TaskMain` | `B96B` | `$70` | `9558` | sends the tiles at `7E:2000-3FFF` to VRAM and builds their tilemap (`BA7F`); 9 sprite objects placed from the table at `7E:6028`, changed at random intervals |
-| `60BE` | `CA41` `AltLayer_TaskMain` | `CA56` | `$80` | `9558` | a BG2 layer (`7E:57C0`, tilemap bytes `7E:60C8`) faded in from white by colour addition after 360 frames |
+| `60BE` | `CA41` `AltLayer_TaskMain` | `CA56` | `$80` | `9558` | a BG1 layer (`7E:57C0`, tilemap bytes `7E:60C8`) faded in from black by colour subtraction after 360 frames |
 | `6014` | `B312` `ShootStar_TaskMain` | `B333` | `$80` | `AltSeq_TwinkleStars` | one sprite moving down-left with a tile animation (shooting star) |
 | `600A` | `A8BE` `Task_IdleMain` | none | `$FF` | `Task_RunScheduler`, `Task_Yield` | waits until no task is left |
 
@@ -185,7 +185,7 @@ Ranges are code ranges; "vars" are the module's variables in bank `$7F`.
 | `C34D-C6B0` | 868 | helpers | | bit mask, highest bit, fill, copy, far copy (the copies build `MVN / RTL` on the stack) |
 | `C6B1-C8C7` | 535 | tilemaps | `$2F4` | 4 records (one per BG): buffer, VRAM units, BGnSC |
 | `C8C8-CA40` | 377 | deferred memory writes | `$2F6-$300` | small writes or block copies queued for vertical blank |
-| `CA41-CB56` | 278 | task `CA41` | | second-sequence BG2 layer fading in from white |
+| `CA41-CB56` | 278 | task `CA41` | | second-sequence BG1 layer fading in from black |
 | `CB57-CD4F` | 505 | timers | `$302-$304` | 32 timers of 4 bytes, one per task; expiry sends message type `$FF` |
 | `CD50-D5C3` | 2,164 | title sequence | `$306-$32B` | |
 | `D5C4-D6D2` | 271 | VRAM allocator | `$32C` | 32 units with owner bytes |
@@ -363,13 +363,15 @@ non-code ranges and the tracer's diagnostics, `--dis ADDR [N]` a listing with fl
   tasks) is not mapped.
 - All 295 routines but 7 have names (the 190 added by name-l are in
   `db/modules/boot/labels.txt`, with headers in `db/modules/boot/comments.txt`). The 7
-  left are not routines: `C412`, `C4A6`, `C537` are where `Util_Copy`, `Util_CopyFar` and
-  `Util_CopyBackward` continue after the `MVN`/`MVP` built on the stack returns, and
-  `9646`, `BA1C`, `CB54`, `D5B1` are the epilogues after endless loops.
+  former automatic labels are not routines: `C412`, `C4A6`, `C537` are where `Util_Copy`,
+  `Util_CopyFar` and `Util_CopyBackward` continue after the `MVN`/`MVP` built on the stack
+  returns (now entries `Util_CopyResume`, `Util_CopyFarResume`, `Util_CopyBackwardResume`),
+  and `9646`, `BA1C`, `CB54`, `D5B1` are the epilogues after endless loops (now locals
+  `@unreachedExit` of the routine before).
 - What the second sequence (`Boot_MainAlternate`, reached from an event-script handler at
   `C1:EBEE`) is in the game was not checked in an emulator; the code shows a night sky
-  with twinkling stars and shooting stars, a 9-sprite animated scene and a layer fading in
-  from white.
+  with twinkling stars and shooting stars, a 9-sprite animated scene and a BG1 layer fading in
+  from black (colour subtraction).
 - The end of the picture stream at `D2:E536` and its exact entropy coding are not
   determined.
 - Nothing here was checked in an emulator; all of it is static reading of the code.

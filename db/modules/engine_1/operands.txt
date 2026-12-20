@@ -4,14 +4,13 @@
 # - Field direct-page names that do not apply in the world map ($2A, $9D): written raw.
 # - Constants (SCREEN_FX_*, NMI_REQUEST_*, NMITIMEN_GAME) and the shadow window RAM addresses
 #   loaded as immediates.
-# - Actor fields: actors+Actor::field (struct contexts are not applied to absolute / long
-#   operands below $2000).
+# (ctx-a) actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
+# actors+Actor::field without an override; the generated per-field lines were removed. The
+# n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.
 C0:805E NMITIMEN_GAME
 C0:808B NMI_REQUEST_FRAME
 C0:8354 .loword(WorldMap_NmiTrampoline)
 C0:8385 $2A
-C0:87E6 actors+Actor::controllerMask
-C0:8805 actors+Actor::controllerMask
 C0:8AE5 .loword(WorldMap_WindowHdmaParams)
 C0:8B38 SCREEN_FX_FADE
 C0:8B47 SCREEN_FX_MOSAIC
@@ -23,14 +22,9 @@ C0:8BB3 SCREEN_FX_MOSAIC
 C0:8BC8 SCREEN_FX_FLASH
 C0:8BD8 SCREEN_FX_FLASH
 C0:8BFE SCREEN_FX_RECENTRE
-C0:8C08 actors+Actor::screenX
-C0:8C18 actors+Actor::screenY
 C0:8C24 SCREEN_FX_RECENTRE
-C0:8C33 actors+Actor::screenY
 C0:8C52 SCREEN_FX_COLOUR_MATH_TIMER
 C0:8C63 SCREEN_FX_COLOUR_MATH_TIMER
-C0:953A .loword(actors+Actor::controllerMask)
-C0:953D .loword(actors+Actor::heldControllerMask)
 C0:955D .loword(WorldMap_ShadowScaleTables)
 C0:9588 .loword(WorldMap_ShadowHdmaParams)
 C0:95B1 shadowWindowLines

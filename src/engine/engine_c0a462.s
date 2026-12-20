@@ -159,7 +159,7 @@ Field_DrawBg3SceneColumn:
     lda #$0000
     tax
 @clearLoop:
-    sta f:ram_7FFF00,x
+    sta f:stampTable,x
     inx
     inx
     cpx #$24
@@ -204,7 +204,7 @@ Field_DrawBg3SceneColumn:
     clc
     adc #$20
 @storeTile:
-    sta a:.loword(ram_7FFF00),y
+    sta a:.loword(stampTable),y
     iny
     iny
     rep #$20
@@ -248,7 +248,7 @@ Field_DrawBg3SceneColumn:
     asl a
     sec
     rol a
-    sta a:.loword(ram_7FFF00),y
+    sta a:.loword(stampTable),y
     txa
     clc
     adc #$0C
@@ -1359,23 +1359,23 @@ FlatMap_InitPpu:
     lda f:Mode7Scene_Sine+150,x
     pha
     and #$07
-    sta f:ram_7FD800,x
+    sta f:flatMapBits012,x
     pla
     pha
     and #$38
-    sta f:ram_7FD900,x
+    sta f:flatMapBits345,x
     pla
     and #$C0
     lsr a
     lsr a
-    sta f:ram_7FDA00,x
+    sta f:flatMapBits67,x
     inx
     cpx #$C0
     bne @loc_C0AD95
     lda #$00
-    sta f:ram_7FD800,x
-    sta f:ram_7FD900,x
-    sta f:ram_7FDA00,x
+    sta f:flatMapBits012,x
+    sta f:flatMapBits345,x
+    sta f:flatMapBits67,x
     lda #$F1
     sta a:CGADD
     lda #$FF
@@ -1536,49 +1536,49 @@ FlatMap_RenderBlockRow:
     xba
     lda a:.loword(ram_7FE000),y
     tax
-    lda a:.loword(ram_7FD800),x
+    lda a:.loword(flatMapBits012),x
     sta z:ram_7E0000
-    lda a:.loword(ram_7FD900),x
+    lda a:.loword(flatMapBits345),x
     sta z:ram_7E0001
-    lda a:.loword(ram_7FDA00),x
+    lda a:.loword(flatMapBits67),x
     sta z:ram_7E0002
     lda a:.loword(ram_7FE001),y
     tax
-    lda a:.loword(ram_7FD800),x
+    lda a:.loword(flatMapBits012),x
     clc
     adc z:ram_7E0000
     sta z:ram_7E0000
-    lda a:.loword(ram_7FD900),x
+    lda a:.loword(flatMapBits345),x
     clc
     adc z:ram_7E0001
     sta z:ram_7E0001
-    lda a:.loword(ram_7FDA00),x
+    lda a:.loword(flatMapBits67),x
     clc
     adc z:ram_7E0002
     sta z:ram_7E0002
     lda a:.loword(ram_7FE200),y
     tax
-    lda a:.loword(ram_7FD800),x
+    lda a:.loword(flatMapBits012),x
     clc
     adc z:ram_7E0000
     sta z:ram_7E0000
-    lda a:.loword(ram_7FD900),x
+    lda a:.loword(flatMapBits345),x
     clc
     adc z:ram_7E0001
     sta z:ram_7E0001
-    lda a:.loword(ram_7FDA00),x
+    lda a:.loword(flatMapBits67),x
     clc
     adc z:ram_7E0002
     sta z:ram_7E0002
     lda a:.loword(ram_7FE201),y
     tax
-    lda a:.loword(ram_7FD800),x
+    lda a:.loword(flatMapBits012),x
     clc
     adc z:ram_7E0000
     lsr a
     lsr a
     sta z:ram_7E0000
-    lda a:.loword(ram_7FD900),x
+    lda a:.loword(flatMapBits345),x
     clc
     adc z:ram_7E0001
     lsr a
@@ -1586,7 +1586,7 @@ FlatMap_RenderBlockRow:
     and #$38
     ora z:ram_7E0000
     sta z:ram_7E0000
-    lda a:.loword(ram_7FDA00),x
+    lda a:.loword(flatMapBits67),x
     clc
     adc z:ram_7E0002
     and #$C0

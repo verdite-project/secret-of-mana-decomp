@@ -43,16 +43,17 @@ computed `RTS`), and `9646`, `BA1C`, `CB54`, `D5B1` are epilogues after endless 
 | `C4DC-C6B0` | `Util_` | backward copy, sorted-array search/insert, rectangle intersection |
 | `C6B1-C8C7` | `Tmap_` | four tilemap records (one per BG) |
 | `C8C8-CA40` | `Defer_` | deferred memory writes applied in the interrupt |
-| `CA41-CB56` | `AltLayer_` | BG2 layer faded in from white by colour addition |
+| `CA41-CB56` | `AltLayer_` | BG1 layer faded in from black by colour subtraction |
 | `CE62-D5C3` | `Title_` | title stages, TM band HDMA (`Title_SetLayerBand`), message handlers, exit task |
 | `D5C4-D6D2` | `Vram_` | 32 units of 1K words with owner bytes |
 
 ## Not done
 
-- No structs were declared for the program's records (task control block, sprite object,
-  tilemap record, deferred-write node, Huffman reader); their layouts are in the routine
-  headers and in `docs/boot-program.md`. The program's code addresses them through `X`/`Y`
-  with numeric offsets.
+- Structs (review-b, `db/modules/boot/structs.txt`): `TaskRecord`, `TaskBlock`, `MsgRecord`,
+  `SprObject`, `DeferNode`, `TilemapRecord`. Bound by context only where the register is
+  the record for the whole range (`Task_InsertReady`, `Task_MakeReady`, `Spr_WriteOam`,
+  `Defer_Apply`); the other routines still use numeric offsets. The Huffman reader, the
+  DMA request, the timer and the tile area were not declared (layouts not checked).
 - The data segment's tables are referenced by raw address; naming them needs a data-segment
   symbol scheme that does not clash with `effectTileBuffer` (engine_4) over `7E:2000-7FFF`.
 - What the second sequence is in the game (reached from the event-script handler at

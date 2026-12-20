@@ -4,3 +4,8 @@
 7E:A171 1 creditsScrollCount     scope=credits note=pixels scrolled; every 16 a row is done, 0 again = scrolled out
 7E:A18F 2 creditsRowOffset       scope=credits note=offset of the current row in the tilemap buffer 7E:9400 ($80 per row, wraps at $800 to 2)
 7E:A19B 2 creditsPutOffset       scope=credits note=offset in 7E:9400 where the next glyph goes
+# review-b: direct-page scratch of Vram_UploadTileBlock(s) (D = $0200, set-up engine); used through
+# operand overrides because the range runs in scope setupObj, where object_2 names $026A/$026C.
+7E:0268 1 tileBlockSourceCell    scope=tileBlocks note=cell number in the bank-7F sheet (a cellSlotTiles byte)
+7E:026A 2 tileBlockDestSlot      scope=tileBlocks note=cell slot index (destination, D9:7F35[slot])
+7E:026C 2 tileBlockRowOffset     scope=tileBlocks note=scratch: (cell & $F8) * 4

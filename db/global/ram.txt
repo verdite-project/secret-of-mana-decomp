@@ -2,7 +2,10 @@
 # Append; re-read the file before editing. Do not rename an existing symbol: report it instead.
 
 # --- actors and display buffers
-7E:E000 $1800 actors             note=12 Actor records of $200 bytes; 0-2 are the characters
+7E:E000 $1800 actors             of=Actor note=12 Actor records of $200 bytes; 0-2 are the characters
 
 # --- saved game-state block 7E:CC00-CC7F (review-b)
 7E:CC00 $24 characterNames     note=three 12-byte name records (text codes), n = character; read by Text_CodeName (code $57 nn, adds the end byte), written by NameEntry; first part of the saved block CC00-CC7F (inventory lists follow at CC24)
+
+# --- field display (ctx-a)
+7E:0098 1 spritePaletteShift   note=0 or nonzero: moves the party's sprite palettes by 4 (paletteOffset / colorSetOffset rows eor $80 in Party_SetPaletteOffsets, Party_InitPaletteOffsets, Object_ClearAll, Party_InitForMap) and is ORed into the OAM attribute (Oam_AddShadowPiece, Oam_RemapSpritePalettes << 4, Map_CopySpritePalette)

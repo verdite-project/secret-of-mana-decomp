@@ -518,17 +518,17 @@ Combat_ApplyStatus:
     lda z:<combatEvents
     ora #$40
     sta z:<combatEvents
-    lda a:.loword(actors)
+    lda a:.loword(actors+Actor::slotState)
     beq @loc_C8E427
     ldy a:.loword(actors+Actor::hp)
     bne @queueMessages
 @loc_C8E427:
-    lda a:.loword(actors+512)
+    lda a:.loword(actors+$200+Actor::slotState)
     beq @loc_C8E431
     ldy a:.loword(actors+$200+Actor::hp)
     bne @queueMessages
 @loc_C8E431:
-    lda a:.loword(actors+1024)
+    lda a:.loword(actors+$400+Actor::slotState)
     beq @loc_C8E43B
     ldy a:.loword(actors+$400+Actor::hp)
     bne @queueMessages
@@ -1041,7 +1041,7 @@ Spell_ApplyToTarget:
     bit #$40
     beq @loc_C8E7B4
     lda a:.loword(actors+Actor::spellId),y
-    sta a:.loword(actors+10),x
+    sta a:.loword(actors+Actor::moveTimer),x
 @loc_C8E7B4:
     lda a:.loword(actors+Actor::kindFlags),x
     bpl @loc_C8E7BF
@@ -2168,7 +2168,8 @@ Spell_LucidBarrier:
     sta a:.loword(actors+Actor::barrierReduction),x
     rts
 
-; One of nine random effects (Spell_LunarMagicEffects) with its message.
+; One of the random effects of Spell_LunarMagicEffects with its message. The index is
+; Random_Below(8), 0-7: the ninth entry (Spell_LunarMagicHalveMaxMp) is never chosen here.
 Spell_LunarMagic:
     ldx z:<subjectActor
     jsr Spell_CheckElement
@@ -2331,7 +2332,8 @@ Spell_LunarMagicSleepAll:
     bpl @loc_C8EFD5
     rts
 
-; Halves the caster's mpMax.
+; Halves the caster's mpMax. Entry 8 of Spell_LunarMagicEffects, which Spell_LunarMagic never
+; selects (its index is 0-7); no other reference.
 Spell_LunarMagicHalveMaxMp:
     ldy z:<sourceActor
     lda a:.loword(actors+Actor::mpMax),y

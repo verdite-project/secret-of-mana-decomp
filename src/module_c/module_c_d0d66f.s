@@ -74,7 +74,7 @@ RingMenu_AppendWeaponAttack:
     tay
     ldx #$54
 @loc_D0D6E7:
-    lda f:characterNames,x
+    lda f:inventoryHead-$24,x
     inx
     cmp #$FF
     beq @loc_D0D6E7
@@ -129,7 +129,7 @@ RingMenu_AppendArmorDefense:
     clc
     adc a:ram_7E184D
     tax
-    lda f:characterNames,x
+    lda f:inventoryHead-$24,x
     phx
     php
     ldy a:ringCharacter
@@ -138,7 +138,7 @@ RingMenu_AppendArmorDefense:
     plx
     and #$0001
     beq @loc_D0D778
-    lda f:characterNames,x
+    lda f:inventoryHead-$24,x
     jsr Armor_GetDefense
     plx
     bra Text_AppendNumberAndEnd
@@ -315,14 +315,14 @@ Shop_AppendPrice:
     sta z:ram_7E0000,x
     jsr Shop_GetSelectedPriceSafe
     cmp #$FFFF
-    beq @loc_D0D89D
+    beq @done
     jsr Text_AppendNumber5
     rep #$20
     lda #$AAA1
     sta z:ram_7E0000,x
     lda #$0000
     sta z:ram_7E0002,x
-@loc_D0D89D:
+@done:
     rts
 
 ; Appends A (0-65535) in five decimal places without leading zeros.
@@ -354,11 +354,11 @@ Text_AppendPlaceDigit:
     tya
     .i16
     ldy #$FFFF
-@loc_D0D8CB:
+@subtractLoop:
     iny
     sec
     sbc $01,s
-    bcs @loc_D0D8CB
+    bcs @subtractLoop
     clc
     adc $01,s
     sta $01,s
@@ -433,7 +433,7 @@ Shop_GetSelectedPrice:
     adc $01,s
     plx
     tax
-    lda f:characterNames,x
+    lda f:inventoryHead-$24,x
     and #$003F
     tyx
     cpy #$0000
@@ -531,7 +531,7 @@ RingMenu_RecalculateCharacter:
     xba
     and #$0600
     tax
-    jsl sub_C00036
+    jsl Stub_Stats_Recalculate
     rts
 
 ; Out: A = defense (byte 1) of armour A & $3F. Preserves X.
@@ -561,7 +561,7 @@ Shop_ShowWearers:
     .a8
     .i8
     cpx #$06
-    bcc @loc_D0DA3C
+    bcc @done
     jsl Armor_GetEquipFlags
     rep #$30
     .a16
@@ -593,7 +593,7 @@ Shop_ShowWearers:
     bit #$0010
     jsr Shop_PlaceWearerMarker
     pla
-@loc_D0DA3C:
+@done:
     rts
 
 ; Places a marker (OAM at Y) at 7E:1820 when the test before was true and actor X is
@@ -800,13 +800,13 @@ Target_Choose:
     tsb a:ringModeFlags
     lda #$04
     tsb a:ringFlags
-@loc_D0DBA7:
+@frameLoop:
     jsl RingMenu_NextFrameFar
     jsr Target_DrawCursors
     rep #$20
     .a16
     lda a:ringPad
-    bmi @loc_D0DBA7
+    bmi @frameLoop
 
 Target_ChooseLoop:
     jsl RingMenu_NextFrameFar
@@ -827,11 +827,11 @@ Target_ChooseLoop:
     rep #$20
     .a16
     bit #$0040
-    beq @loc_D0DBDF
+    beq @done
     php
     jsl RingMenu_ReopenFar
     plp
-@loc_D0DBDF:
+@done:
     rtl
 @loc_D0DBE0:
     sep #$20
@@ -907,14 +907,14 @@ Target_DrawCursors:
     lda #$0000
 @loc_D0DC62:
     sta a:targetBlink
-    beq @loc_D0DC73
+    beq @done
     .i16
     ldx #$1812
     jsr Target_DrawCursor
     jsr Target_DrawCursor
 @loc_D0DC70:
     jsr Target_DrawCursor
-@loc_D0DC73:
+@done:
     rts
 
 ; Draws the cursor sprite over actor X (left of it near the right edge, flipped).
@@ -975,22 +975,22 @@ RingMenu_AnimateSwap:
     .a8
     lda a:menuResultKind
     cmp #$02
-    bne @loc_D0DCEE
+    bne @done
     lda #$20
     bit a:ringResultFlags
-    beq @loc_D0DCEE
+    beq @done
     jsr RingMenu_SetupSwapFlights
     jsl RingMenu_SoundSwapStart
-@loc_D0DCD8:
+@frameLoop:
     jsl RingMenu_NextFrameFar
     jsr RingMenu_StepSwapFlights
     sep #$30
     .i8
     lda a:ringRunning
-    beq @loc_D0DCD8
+    beq @frameLoop
     jsl RingMenu_WaitFrameFar
     jsl RingMenu_SoundSwapEnd
-@loc_D0DCEE:
+@done:
     plp
     rtl
 
@@ -1198,7 +1198,7 @@ Debug_ShowLeaderPosition:
     .i16
     lda f:eventFlags+245
     and #$00FF
-    beq @loc_D0DE81
+    beq @done
     lda #$B010
     sta a:oamBuffer+508
     lda #$3350
@@ -1233,7 +1233,7 @@ Debug_ShowLeaderPosition:
     lda #$7610
     jsr Debug_UploadHexDigit
     jsl RingMenu_WaitFrameFar
-@loc_D0DE81:
+@done:
     rtl
 
 ; Uploads the 8x8 hex digit of nibble 7E:1880 + X to VRAM word address A.
@@ -1249,7 +1249,7 @@ Debug_UploadHexDigit:
     tax
     .i16
     ldy #$0000
-@loc_D0DE91:
+@copyRows:
     phx
     sep #$20
     .a8
@@ -1267,7 +1267,7 @@ Debug_UploadHexDigit:
     iny
     iny
     cpy #$0010
-    bne @loc_D0DE91
+    bne @copyRows
     pla
     sep #$10
     .i8

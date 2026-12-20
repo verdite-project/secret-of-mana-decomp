@@ -25,3 +25,21 @@ C2:BAD6-C2:BC7E DB=$7E
 C2:C7DD-C2:CDA7 DB=$7E
 C2:CDA7-C2:CE0F DB=$00
 C2:CE0F-C2:CE21 DB=$7E
+# Iris effect (IrisEffect_Run .. IrisEffect_InitSparkles) and the split-screen set-up borrow the RAM
+# of actor slots 7-11 for their tables (7E:EF00-EFFF, 7E:F018-F7FF; docs/modules/engine_7.md). The
+# scopes give those tables and the effects' direct-page variables their own names there (ctx-a).
+C2:C976-C2:CEC1 scope=iris
+C2:CEC1-C2:CFB8 scope=splitScreen
+# Metatile unpacker and its bit-stream readers (Tileset_UnpackMetatiles .. Tileset_ReadAttributeBits):
+# the stream pointer, the code shift register, the previous metatile word and the two destination
+# pointers keep their meaning across them (scope tilesetUnpack, ctx-a). Tileset_Load uses $10/$12
+# for property-record offsets and stays out.
+C2:A069-C2:A2E8 scope=tilesetUnpack
+# Field_SelectNextCharacter counts the available other characters in $00 (ctx-a).
+C2:A943-C2:A9F4 scope=selectCharacter
+# Map_AddTriggerTileLayer1/2: called by Map_NumberTriggerTiles (C0:D037) with its walk variables
+# (scope triggerTiles, names in engine_2/ram.txt; ctx-a).
+C2:B517-C2:B59D scope=triggerTiles
+# Tileset_Load is called from Map_LoadHeader with header byte 2 in $1C and byte 1 in $1B (scope
+# mapHeader, ctx-a).
+C2:A000-C2:A069 scope=mapHeader

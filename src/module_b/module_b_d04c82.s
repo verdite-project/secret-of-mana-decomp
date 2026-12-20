@@ -106,7 +106,7 @@ Spell_HitTarget:
     tax
     sep #$20
     .a8
-    lda a:.loword(actors),x
+    lda a:.loword(actors+Actor::slotState),x
     cmp #$01
     bne @skipCandidate
     lda a:.loword(actors+Actor::status+1),x

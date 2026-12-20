@@ -589,11 +589,11 @@ Actor_ApplyRefreshFlags:
     bcs @loc_C193E9
     lda a:.loword(actors+Actor::controllerMask),x
     bne @loc_C19415
-    lda a:.loword(actors+140),x
+    lda a:.loword(actors+Actor::heldControllerMask),x
     beq @checkPartyWiped
 @loc_C19415:
     stz a:.loword(actors+Actor::controllerMask),x
-    stz a:.loword(actors+140),x
+    stz a:.loword(actors+Actor::heldControllerMask),x
     phx
     sep #$10
     .i8
@@ -609,22 +609,22 @@ Actor_ApplyRefreshFlags:
     .i16
     plx
 @checkPartyWiped:
-    lda a:.loword(actors)               ; all three characters down or absent -> event $7FF
+    lda a:.loword(actors+Actor::slotState) ; all three characters down or absent -> event $7FF
     beq @loc_C1943B
     bmi @loc_C1943B
     lda a:.loword(actors+Actor::status+1)
     bpl @loc_C19462
 @loc_C1943B:
-    lda a:.loword(actors+512)
+    lda a:.loword(actors+$200+Actor::slotState)
     beq @loc_C19447
     bmi @loc_C19447
-    lda a:.loword(actors+913)
+    lda a:.loword(actors+$200+Actor::status+1)
     bpl @loc_C19462
 @loc_C19447:
-    lda a:.loword(actors+1024)
+    lda a:.loword(actors+$400+Actor::slotState)
     beq @loc_C19453
     bmi @loc_C19453
-    lda a:.loword(actors+1425)
+    lda a:.loword(actors+$400+Actor::status+1)
     bpl @loc_C19462
 @loc_C19453:
     phx
@@ -665,14 +665,14 @@ Actor_ApplyRefreshFlags:
     bit #$60
     beq @loc_C194B5
 @loc_C1948E:
-    lda a:.loword(actors+140),x
+    lda a:.loword(actors+Actor::heldControllerMask),x
     bne @loc_C19498
     lda a:.loword(actors+Actor::controllerMask),x
     bne @loc_C19499
 @loc_C19498:
     rts
 @loc_C19499:
-    sta a:.loword(actors+140),x
+    sta a:.loword(actors+Actor::heldControllerMask),x
     stz a:.loword(actors+Actor::controllerMask),x
     stz a:.loword(actors+100),x
     stz a:.loword(actors+98),x
@@ -684,12 +684,12 @@ Actor_ApplyRefreshFlags:
     plx
     rts
 @loc_C194B5:
-    lda a:.loword(actors+140),x
+    lda a:.loword(actors+Actor::heldControllerMask),x
     bne @loc_C194BB
 @loc_C194BA:
     rts
 @loc_C194BB:
-    stz a:.loword(actors+140),x
+    stz a:.loword(actors+Actor::heldControllerMask),x
     sta z:ram_7E0000
     lda a:.loword(actors+Actor::controllerMask),x
     bne @loc_C194BA
@@ -726,14 +726,14 @@ Actor_ClearActionState:
     sep #$20
     .a8
 @loc_C194F4:
-    stz a:.loword(actors+28),x
-    stz a:.loword(actors+17),x
+    stz a:.loword(actors+Actor::actionKind),x
+    stz a:.loword(actors+Actor::animId),x
     stz a:.loword(actors+Actor::effectPieceCount),x
     stz a:.loword(actors+Actor::effectState),x
-    stz a:.loword(actors+97),x
+    stz a:.loword(actors+Actor::weaponTrailActive),x
     stz a:.loword(actors+100),x
     stz a:.loword(actors+98),x
-    stz a:.loword(actors+10),x
+    stz a:.loword(actors+Actor::moveTimer),x
     rts
 
 ; Streams this frame's sprite tiles to VRAM through the handler table chosen by
@@ -822,10 +822,10 @@ Sprite_StreamAltObject:
     lda f:actors+Actor::effectState,x
     beq @loc_C195B4
     bmi @loc_C19595
-    lda f:actors+97,x
+    lda f:actors+Actor::weaponTrailActive,x
     beq @loc_C195B4
     lda #$00
-    sta f:actors+97,x
+    sta f:actors+Actor::weaponTrailActive,x
     phx
     jsl Setup_UploadVramFar
     plx

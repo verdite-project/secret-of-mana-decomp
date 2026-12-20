@@ -238,6 +238,20 @@
                          .res 320
 .endstruct
 
+.struct BurstParticle
+    posX                 .res 2
+    posY                 .res 2
+    xSpeed               .res 2
+    ySpeed               .res 2
+.endstruct
+
+.struct DeferNode
+    link                 .res 1
+    dest                 .res 3
+    count                .res 1
+    data                 .res 3
+.endstruct
+
 .struct Dragon
                          .res 126
     side                 .res 2
@@ -249,6 +263,12 @@
     dragon               .res 2
     anim                 .res 2
                          .res 332
+.endstruct
+
+.struct DrawList
+    actors               .res 32
+    sortKeys             .res 30
+    entryBytes           .res 2
 .endstruct
 
 .struct FxBeamSegment
@@ -273,6 +293,14 @@
     flowerB              .res 12
     frameTimer           .res 2
     frame                .res 2
+.endstruct
+
+.struct FxBurstHalf
+    sprites              .res 20
+    posY                 .res 2
+    posX                 .res 2
+    frame                .res 1
+                         .res 1
 .endstruct
 
 .struct FxDarkForce
@@ -395,10 +423,50 @@
     phase                .res 2
 .endstruct
 
+.struct FxPalette
+    colour0              .res 2
+    colours              .res 30
+.endstruct
+
+.struct FxPaletteLayer
+    palettes             .res 16
+    stepKinds            .res 2
+    paletteTimer         .res 2
+    paletteInterval      .res 2
+    paletteFrame         .res 2
+    colourSelect         .res 2
+    frameColours         .res 2
+                         .res 2
+    colourTimer          .res 2
+    colourInterval       .res 2
+    pulseStep            .res 1
+                         .res 1
+    colourMath           .res 1
+                         .res 1
+    rotateTimer          .res 2
+.endstruct
+
 .struct FxPosition
     posY                 .res 2
     posX                 .res 2
 .endstruct
+
+.struct FxRegShadows
+    inidisp              .res 1
+                         .res 47
+    cgwsel               .res 1
+    cgadsub              .res 1
+    coldata              .res 1
+                         .res 45
+.endstruct
+
+; FxRegWrite has overlapping fields: written as offsets
+.scope FxRegWrite
+    register             = $00
+    nextFree             = $00
+    next                 = $01
+    value                = $02
+.endscope
 
 .struct FxSpellEffect
     slots                .res 32
@@ -457,6 +525,33 @@
     nextStreak           .res 2
     spawnsLeft           .res 2
     spawnTimer           .res 2
+.endstruct
+
+.struct FxTargetBurst
+    sprites              .res 20
+    posY                 .res 2
+    posX                 .res 2
+    frame                .res 1
+                         .res 1
+    sprites2             .res 20
+    posY2                .res 2
+    posX2                .res 2
+    frame2               .res 1
+                         .res 1
+    originY              .res 2
+    originX              .res 2
+    phase                .res 1
+    burstsLeft           .res 1
+.endstruct
+
+.struct IrisSparkle
+    radius               .res 1
+    pulsePhase           .res 1
+    pulseSpeed           .res 1
+    angle                .res 1
+                         .res 1
+    animCounter          .res 1
+    oamTileAttr          .res 2
 .endstruct
 
 .struct JabberHead
@@ -540,6 +635,19 @@
     scaleYStep           .res 2
     spinStep             .res 2
                          .res 322
+.endstruct
+
+.struct MsgRecord
+    link                 .res 2
+    kind                 .res 1
+    payload              .res 5
+.endstruct
+
+.struct OamEntry
+    posX                 .res 1
+    posY                 .res 1
+    tile                 .res 1
+    attr                 .res 1
 .endstruct
 
 .struct PaletteTask
@@ -676,10 +784,95 @@
                          .res 304
 .endstruct
 
+.struct SprObject
+    flags                .res 1
+    palette              .res 1
+    yPos                 .res 2
+    xPos                 .res 2
+    tile                 .res 1
+    tilePage             .res 1
+    inUse                .res 1
+                         .res 1
+    oamSlot              .res 1
+    kind                 .res 1
+                         .res 4
+.endstruct
+
 .struct SpritePiece
     offsetX              .res 1
     offsetY              .res 1
     tile                 .res 2
+.endstruct
+
+.struct TaskBlock
+    link                 .res 2
+    state                .res 1
+    priority             .res 1
+    id                   .res 1
+    creatorId            .res 1
+    savedStack           .res 2
+    privateBlock         .res 2
+    messageQueue         .res 2
+    timer                .res 2
+                         .res 2
+.endstruct
+
+.struct TaskRecord
+    mainRoutine          .res 3
+    priority             .res 1
+    exitRoutine          .res 2
+    unused               .res 2
+    privateSize          .res 2
+.endstruct
+
+.struct Tile3bpp
+    row0                 .res 3
+    row1                 .res 3
+    row2                 .res 3
+    row3                 .res 3
+    row4                 .res 3
+    row5                 .res 3
+    row6                 .res 3
+    row7                 .res 3
+.endstruct
+
+.struct TileAnim2Record
+    uploadPending        .res 1
+    mode                 .res 1
+    framesAddr           .res 2
+    frameOffset          .res 2
+    vramAddr             .res 2
+    delayCounter         .res 1
+    delay                .res 1
+    uploadSource         .res 2
+    uploadVram           .res 2
+                         .res 2
+.endstruct
+
+.struct TileAnim2WordUpload
+    vram0                .res 2
+    data0                .res 2
+    vram1                .res 2
+    data1                .res 2
+    vram2                .res 2
+    data2                .res 2
+    vram3                .res 2
+    data3                .res 2
+.endstruct
+
+.struct TileAnimEntry
+    kind                 .res 1
+    phase                .res 1
+    framesAddr           .res 2
+    vramAddr             .res 2
+    frameOffset          .res 2
+.endstruct
+
+.struct TilemapRecord
+    vramUnit             .res 1
+    sizeCode             .res 1
+    buffer               .res 2
+                         .res 4
 .endstruct
 
 .struct ViperSegment
