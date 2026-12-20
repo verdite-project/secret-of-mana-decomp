@@ -45,8 +45,8 @@ Stub_Map_DrawScreenFarResetDP:
 ; bit 7 is set. In: A = colour set, X = actor, Y = number. Entered with jsl;
 ; sets D = $0000, DB = $7E and restores both. Sets $E061,x = 1.
 Actor_ShowNumberFar:
-    jmp @loc_C18018
-@loc_C18018:
+    jmp @start
+@start:
     php
     phd
     phb
@@ -58,7 +58,7 @@ Actor_ShowNumberFar:
     pha
     pld
     bit z:partyScriptControl
-    bmi @loc_C18039
+    bmi @done
     lda #$7E
     pha
     plb
@@ -68,7 +68,7 @@ Actor_ShowNumberFar:
     sta a:.loword(actors+Actor::weaponTrailActive),x
     sty z:popupNumber
     jsr Effect_StartNumberPopup
-@loc_C18039:
+@done:
     plb
     pld
     plp
@@ -143,31 +143,31 @@ Actor_UpdateCombatIfActive:
     .a8
     lda z:bg3SceneState
     ora z:mapChangeState
-    bne @loc_C180B7
+    bne @return
     lda z:partyScriptControl
-    bmi @loc_C180B7
+    bmi @return
     lda z:mapChangeFlags
     and #$04
-    bne @loc_C180B7
+    bne @return
     lda z:eventState
-    beq @loc_C180AE
+    beq @testMapMode
     .i16
     cpx #$0600
-    bcc @loc_C180AA
+    bcc @testTriggerActor
     cpx z:eventOtherActor
-    bne @loc_C180AE
-    beq @loc_C180B7
-@loc_C180AA:
+    bne @testMapMode
+    beq @return
+@testTriggerActor:
     cpx z:eventTriggerActor
-    beq @loc_C180B7
-@loc_C180AE:
+    beq @return
+@testMapMode:
     bit z:mapEntityMode
-    bmi @loc_C180B8
+    bmi @run
     cpx #$0600
-    bcc @loc_C180B8
-@loc_C180B7:
+    bcc @run
+@return:
     rtl
-@loc_C180B8:
+@run:
     lda #$00
 
 ; Runs Combat_UpdateActor (C0:002D) for actor X and acts on its event code:
@@ -212,7 +212,7 @@ Actor_RunCombatUpdate:
     rep #$10
     .i16
     plx
-@loc_C180FD:
+@return:
     rtl
 @notHudChange:
     cmp #$04                            ; code 4: refresh flags in the low nibble
@@ -220,7 +220,7 @@ Actor_RunCombatUpdate:
     txa
     plx
     bit #$0F
-    beq @loc_C180FD
+    beq @return
     jsr Actor_ApplyRefreshFlags
     rtl
 @done:
@@ -235,13 +235,13 @@ Effect_StartNumberPopup:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::effectState),x
-    beq @loc_C1811C
+    beq @loadDigits
     cmp #EFFECT_NUMBER
-    beq @loc_C1811F
+    beq @build
     rts
-@loc_C1811C:
+@loadDigits:
     jsr Effect_LoadDigitTiles
-@loc_C1811F:
+@build:
     ldx z:ram_7E0014
     jsr Actor_LoadEffectColorSet
     rep #$10
@@ -264,9 +264,9 @@ Effect_StartNumberPopup:
     clc
     adc #$0002
     bit #$0010
-    beq @loc_C18155
+    beq @storeThirdTile
     adc #$0010
-@loc_C18155:
+@storeThirdTile:
     sta a:.loword(actors+Actor::effectPieces+10),x
     lda #$00F4
     sta a:.loword(actors+Actor::effectPieces),x
@@ -283,9 +283,9 @@ Effect_StartNumberPopup:
     stz a:.loword(actors+286),x
     jsr Effect_BuildNumberTiles
     cpx #$0600
-    bcs @loc_C1818A
+    bcs @done
     jsr Hud_RedrawNumbers
-@loc_C1818A:
+@done:
     rep #$10
     ldx z:ram_7E0014
     rts
@@ -299,20 +299,20 @@ Effect_UpdateAnimation:
     stz a:.loword(actors+Actor::frameChanged),x
     and #EFFECT_STATE_MASK
     cmp #EFFECT_CAST_ANIM
-    bne @loc_C1819E
+    bne @notCasting
     jsr Effect_AnimateCaster
     rtl
-@loc_C1819E:
+@notCasting:
     cmp #EFFECT_MISSILES
-    bne @loc_C181A6
+    bne @notMissiles
     jsr Effect_AnimateMissiles
     rtl
-@loc_C181A6:
+@notMissiles:
     cmp #EFFECT_ON_TARGET
-    bne @loc_C181AE
+    bne @done
     jsr Effect_AnimateOnTarget
     rtl
-@loc_C181AE:
+@done:
     rtl
 
 ; Effect on target (EFFECT_ON_TARGET): steps the effect script, moves the
@@ -321,15 +321,15 @@ Effect_AnimateOnTarget:
     lda a:.loword(actors+272),x
     .a8
     cmp #$05
-    bne @loc_C181BC
+    bne @stepScript
     lda a:.loword(actors+276),x
-    beq @loc_C181BC
+    beq @stepScript
     rts
-@loc_C181BC:
+@stepScript:
     jsr Effect_StepScript
-    bcs @loc_C181C2
+    bcs @scriptEnded
     rts
-@loc_C181C2:
+@scriptEnded:
     sep #$20
     lda a:.loword(actors+289),x
     pha
@@ -342,18 +342,18 @@ Effect_AnimateOnTarget:
     sep #$20
     pla
     cmp #$06
-    bne @loc_C181F1
+    bne @done
     rep #$20
     .a16
     lda a:returnDoor
-    beq @loc_C181ED
+    beq @clearDoorMode
     ora #$0800
     jsl Event_TriggerFar
-@loc_C181ED:
+@clearDoorMode:
     sep #$20
     .a8
     stz z:doorMode
-@loc_C181F1:
+@done:
     rts
 
 ; Ends the on-target effect: restores the actor fields saved at $121-$135,
@@ -366,13 +366,13 @@ Effect_RestoreTargetState:
     lda a:.loword(actors+280),x
     .a8
     cmp #$01
-    bne @loc_C18208
+    bne @notKind1
     lda a:.loword(actors+289),x
     jsl sub_C00033
-    bra @loc_C1820C
-@loc_C18208:
+    bra @restoreFields
+@notKind1:
     jsl Stub_Spell_HandleOrbOrManaMagic
-@loc_C1820C:
+@restoreFields:
     ply
     plx
     sep #$20
@@ -400,23 +400,23 @@ Effect_RestoreTargetState:
 ; Character cast animation (EFFECT_CAST_ANIM): steps the effect script.
 Effect_AnimateCaster:
     jsr Effect_StepScript
-    bcs @loc_C1824B
+    bcs @launch
     rts
-@loc_C1824B:
+@launch:
     jmp Spell_LaunchMissiles
 
 ; Missile effect (EFFECT_MISSILES): steps the script and updates the missiles.
 Effect_AnimateMissiles:
     jsr Effect_StepScript
-    bcs @loc_C1825E
+    bcs @restartScript
     lda a:.loword(actors+272),x
     .a8
     cmp #$04
-    bne @loc_C1825D
+    bne @done
     brl Spell_RotateMissiles
-@loc_C1825D:
+@done:
     rts
-@loc_C1825E:
+@restartScript:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::effectScriptStart),x
@@ -438,12 +438,12 @@ Effect_StepScript:
     lda #$D1
     sta z:ram_7E0002
     lda a:.loword(actors+Actor::animDelay),x
-    beq @loc_C18285
+    beq @readScript
     dec a
     sta a:.loword(actors+Actor::animDelay),x
     clc
     rts
-@loc_C18285:
+@readScript:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::effectScriptPtr),x
@@ -452,10 +452,10 @@ Effect_StepScript:
     sep #$20
     .a8
     lda [ram_7E0000]
-    bpl @loc_C18297
+    bpl @notCommand
     jsr Effect_ExecScriptCommand
     bcs @nextCommand
-@loc_C18297:
+@notCommand:
     sep #$20
     lda a:.loword(actors+Actor::effectState),x
     cmp #EFFECT_ON_TARGET
@@ -488,9 +488,9 @@ Effect_StepScript:
     pla
     and #$07
     cmp #$04
-    bcc @loc_C182D6
+    bcc @storeDelay
     lda #$00
-@loc_C182D6:
+@storeDelay:
     sta a:.loword(actors+Actor::animDelay),x
     xba
     cmp #$FF
@@ -526,7 +526,7 @@ Effect_ExecScriptCommand:
     lda #$00
     sta a:.loword(actors+Actor::animDelay),x
     lda a:.loword(actors+Actor::animCallActive),x
-    beq @loc_C18313
+    beq @scriptEnded
     stz a:.loword(actors+Actor::animCallActive),x
     rep #$20
     .a16
@@ -534,28 +534,28 @@ Effect_ExecScriptCommand:
     sta z:ram_7E0000
     sec
     rts
-@loc_C18313:
+@scriptEnded:
     brl Effect_ExitScriptEnded
 @notEnd:
     .a8
     cmp #$B0
-    bcs @loc_C18320
+    bcs @cmdB0Up
     jsl AnimScript_Cmd1Byte
     sec
     rts
-@loc_C18320:
+@cmdB0Up:
     cmp #$F0
-    bcs @loc_C1832A
+    bcs @cmdF0Up
     jsl AnimScript_Cmd2Byte
     sec
     rts
-@loc_C1832A:
+@cmdF0Up:
     cmp #$F8
-    bcs @loc_C18334
+    bcs @cmdF8Up
     jsl AnimScript_Cmd3Byte
     sec
     rts
-@loc_C18334:
+@cmdF8Up:
     jsl AnimScript_Cmd4Byte
     sec
     rts
@@ -570,18 +570,18 @@ Effect_UpdateMotion:
     cmp #EFFECT_NUMBER
     beq @numberBounce
     cmp #EFFECT_MISSILES
-    bne @loc_C1834D
+    bne @notMissiles
     jsr Spell_UpdateMissiles
     rtl
-@loc_C1834D:
+@notMissiles:
     cmp #EFFECT_ON_TARGET
-    bne @loc_C18354
+    bne @done
     jsr Effect_MoveOnTarget
-@loc_C18354:
+@done:
     rtl
 @numberBounce:
     lda a:.loword(actors+287),x
-    bne @loc_C18376
+    bne @countDownClose
     lda a:.loword(actors+286),x
     clc
     adc a:.loword(actors+284),x
@@ -594,7 +594,7 @@ Effect_UpdateMotion:
     cmp #$02
     bcs Effect_PositionNumberPopup
     lda #$FF
-@loc_C18376:
+@countDownClose:
     sec
     sbc #$07
     sta a:.loword(actors+287),x
@@ -610,10 +610,10 @@ sub_C18380:
 ; frame), so it returns with rtl.
 Effect_PositionNumberPopup:
     lda a:.loword(actors+286),x
-    bpl @loc_C18388
+    bpl @absPhase
     .a8
     eor #$FF
-@loc_C18388:
+@absPhase:
     rep #$20
     .a16
     and #$007F
@@ -626,9 +626,9 @@ Effect_PositionNumberPopup:
     cmp #$0100
     sep #$20
     .a8
-    bcc @loc_C1839F
+    bcc @storeSine
     lda #$FF
-@loc_C1839F:
+@storeSine:
     sta f:WRMPYA
     lda a:.loword(actors+285),x
     sta f:WRMPYB
@@ -664,17 +664,17 @@ Effect_PositionNumberPopup:
 Effect_CloseNumberDigits:
     .a8
     cmp #$38
-    bcs @loc_C183F5
+    bcs @loadColors
     lda a:.loword(actors+Actor::effectPieces),x
     cmp a:.loword(actors+Actor::effectPieces+4),x
-    beq @loc_C183EA
+    beq @testRightDigit
     inc a:.loword(actors+Actor::effectPieces),x
-@loc_C183EA:
+@testRightDigit:
     lda a:.loword(actors+Actor::effectPieces+8),x
     cmp a:.loword(actors+Actor::effectPieces+4),x
-    beq @loc_C183F5
+    beq @loadColors
     dec a:.loword(actors+Actor::effectPieces+8),x
-@loc_C183F5:
+@loadColors:
     jsr Effect_LoadNumberColors
     rtl
 
@@ -689,14 +689,14 @@ Effect_EndNumberPopup:
     stz a:.loword(actors+Actor::effectState),x
     stz a:.loword(actors+Actor::effectPieceCount),x
     bit z:objectSetupMode
-    bpl @loc_C18416
+    bpl @restoreActor
     .i16
     cpx #$0600
-    bcc @loc_C18416
+    bcc @restoreActor
     lda #$01
     sta a:.loword(actors+1),x
     rtl
-@loc_C18416:
+@restoreActor:
     lda #$01
     sta a:.loword(actors+Actor::frameChanged),x
     stx z:ram_7E0014
@@ -721,18 +721,18 @@ Effect_BuildNumberTiles:
     sta z:popupTileBase
     lda z:popupNumber
     cmp #$0032
-    bcs @loc_C18440
+    bcs @notSmall
     bra @smallDigits
-@loc_C18440:
+@notSmall:
     cmp #$00C8
-    bcs @loc_C1844D
+    bcs @placeDigits
     lda z:popupTileBase
     clc
     adc #$0280
     sta z:popupTileBase
-@loc_C1844D:
+@placeDigits:
     lda z:popupDigitLeft
-    bmi @loc_C18464
+    bmi @middleDigit
     asl a
     asl a
     asl a
@@ -745,9 +745,9 @@ Effect_BuildNumberTiles:
     clc
     adc #$0020
     sta a:$0004,y
-@loc_C18464:
+@middleDigit:
     lda z:popupDigitMiddle
-    bmi @loc_C1847B
+    bmi @rightDigit
     asl a
     asl a
     asl a
@@ -760,9 +760,9 @@ Effect_BuildNumberTiles:
     clc
     adc #$0020
     sta a:$000C,y
-@loc_C1847B:
+@rightDigit:
     lda z:popupDigitRight
-    bmi @loc_C18492
+    bmi @done
     asl a
     asl a
     asl a
@@ -775,7 +775,7 @@ Effect_BuildNumberTiles:
     clc
     adc #$0020
     sta a:$0014,y
-@loc_C18492:
+@done:
     rts
 @smallDigits:
     lda z:popupTileBase
@@ -783,7 +783,7 @@ Effect_BuildNumberTiles:
     adc #$0500
     sta z:popupTileBase
     lda z:popupDigitLeft
-    bmi @loc_C184AA
+    bmi @smallMiddle
     asl a
     asl a
     asl a
@@ -792,9 +792,9 @@ Effect_BuildNumberTiles:
     clc
     adc z:popupTileBase
     sta a:$0000,y
-@loc_C184AA:
+@smallMiddle:
     lda z:popupDigitMiddle
-    bmi @loc_C184B9
+    bmi @smallRight
     asl a
     asl a
     asl a
@@ -803,9 +803,9 @@ Effect_BuildNumberTiles:
     clc
     adc z:popupTileBase
     sta a:$0008,y
-@loc_C184B9:
+@smallRight:
     lda z:popupDigitRight
-    bmi @loc_C184C8
+    bmi @smallDone
     asl a
     asl a
     asl a
@@ -814,7 +814,7 @@ Effect_BuildNumberTiles:
     clc
     adc z:popupTileBase
     sta a:$0010,y
-@loc_C184C8:
+@smallDone:
     rts
 
 ; Splits z:$1E into decimal digits with the divider (z:$00 = ones, z:$02 =
@@ -917,9 +917,9 @@ Effect_LoadNumberColors:
     sep #$20
     .a8
     lda a:.loword(actors+287),x
-    beq @loc_C1857C
+    beq @rising
     cmp #$E0
-    bcs @loc_C18592
+    bcs @shade1
     lsr a
     lsr a
     lsr a
@@ -927,25 +927,25 @@ Effect_LoadNumberColors:
     lsr a
     eor #$07
     cmp #$03
-    bcs @loc_C18598
-    bcc @loc_C18592
-@loc_C1857C:
+    bcs @addShade
+    bcc @shade1
+@rising:
     lda a:.loword(actors+284),x
     cmp #$08
-    bne @loc_C18592
+    bne @shade1
     lda a:.loword(actors+286),x
     cmp #$80
-    bcs @loc_C18596
+    bcs @shade2
     cmp #$30
-    bcs @loc_C18592
+    bcs @shade1
     lda #$00
-    bra @loc_C18598
-@loc_C18592:
+    bra @addShade
+@shade1:
     lda #$01
-    bra @loc_C18598
-@loc_C18596:
+    bra @addShade
+@shade2:
     lda #$02
-@loc_C18598:
+@addShade:
     ora a:.loword(actors+Actor::effectColorSet),x
 
 ; Copies colour set A (D1:F600 + A * 10, 5 colours) into spritePaletteShadow at
@@ -1084,14 +1084,14 @@ Spell_LoadEffectTiles:
     sta z:ram_7E000A
     and #$0F
     cmp #$08
-    bcc @loc_C1867B
+    bcc @readRecord
     iny
     iny
     bit z:ram_7E000A
-    bpl @loc_C1867B
+    bpl @readRecord
     iny
     iny
-@loc_C1867B:
+@readRecord:
     rep #$20
     .a16
     tya
@@ -1171,10 +1171,10 @@ Spell_GetEffectBlockOffset:
     .a8
     xba
     cmp #$88
-    bne @loc_C186F4
+    bne @notKind88
     lda #$30
-    bra @loc_C186FF
-@loc_C186F4:
+    bra @combine
+@notKind88:
     rep #$20
     .a16
     and #$000E
@@ -1182,7 +1182,7 @@ Spell_GetEffectBlockOffset:
     asl a
     clc
     adc #$0008
-@loc_C186FF:
+@combine:
     rep #$20
     and #$003F
     ora z:ram_7E0018
@@ -1198,10 +1198,10 @@ Spell_StartEffect:
     stz a:.loword(actors+Actor::weaponOffset),x
     stz a:.loword(actors+Actor::effectPieceCount),x
     bit z:partyScriptControl
-    bpl @loc_C1871A
+    bpl @allowed
     stz a:.loword(actors+Actor::effectState),x
     rtl
-@loc_C1871A:
+@allowed:
     .i16
     cpx #$0600
     bcc @character
@@ -1240,12 +1240,12 @@ Spell_StartEffect:
     sep #$20
     .a8
     cpy #$0400
-    bcc @loc_C18769
+    bcc @storeColorSet
     lsr a
     lsr a
     lsr a
     lsr a
-@loc_C18769:
+@storeColorSet:
     ora #$F0
     sta a:.loword(actors+Actor::effectColorSet),y
     tyx
@@ -1262,9 +1262,9 @@ Spell_LaunchMissiles:
     stz a:.loword(actors+Actor::animDelay),x
     stz a:.loword(actors+Actor::effectPieceCount),x
     jsr Spell_SetupMissiles
-    bcs @loc_C18787
+    bcs @hasMissiles
     jmp Spell_HitAllTargets
-@loc_C18787:
+@hasMissiles:
     sep #$20
     lda a:.loword(actors+273),x
     xba
@@ -1300,19 +1300,19 @@ Effect_StartOnTarget:
     sta a:.loword(actors+289),y
     sta a:.loword(actors+Actor::pendingSpellHit),y
     lda z:partyScriptControl
-    bmi @loc_C187E3
+    bmi @held
     lda z:eventState
     beq @start
     .i16
     cpy #$0600
-    bcc @loc_C187DF
+    bcc @characterTarget
     cpy z:eventOtherActor
     bne @start
-    beq @loc_C187E3
-@loc_C187DF:
+    beq @held
+@characterTarget:
     cpy z:eventTriggerActor
     bne @start
-@loc_C187E3:
+@held:
     rts
 @start:
     lda a:.loword(actors+Actor::pendingSpellKind),y
@@ -1377,14 +1377,14 @@ Effect_StartOnTarget:
     .a8
     lda a:.loword(actors+272),y
     cmp #$07
-    bne @loc_C18891
+    bne @loadColors
     lda #$00
     sta a:.loword(actors+272),y
     lda #$C0
     sta a:.loword(actors+282),y
     lda #$FF
     sta a:.loword(actors+283),y
-@loc_C18891:
+@loadColors:
     lda a:.loword(actors+Actor::effectColorSet),y
     tyx
     jmp Actor_LoadColorSet
@@ -1398,24 +1398,24 @@ Spell_SetMissileStartOffset:
     lda a:.loword(actors+Actor::facing),x
     rep #$20
     .a16
-    beq @loc_C188BD
-    bmi @loc_C188AE
+    beq @up
+    bmi @left
     dec a
-    beq @loc_C188B8
+    beq @down
     lda #$0018
-    bra @loc_C188B1
-@loc_C188AE:
+    bra @storeX
+@left:
     lda #$FFE8
-@loc_C188B1:
+@storeX:
     sta a:.loword(actors+280),x
     stz a:.loword(actors+282),x
     rts
-@loc_C188B8:
+@down:
     lda #$0018
-    bra @loc_C188C0
-@loc_C188BD:
+    bra @storeY
+@up:
     lda #$FFE8
-@loc_C188C0:
+@storeY:
     sta a:.loword(actors+282),x
     stz a:.loword(actors+280),x
     rts
@@ -1427,28 +1427,28 @@ Spell_StartCasting:
     .a8
     stx z:ram_7E0014
     bit z:partyScriptControl
-    bmi @loc_C188E3
+    bmi @cannotCast
     lda z:eventState
-    beq @loc_C188D7
+    beq @testSlot
     cpx z:eventTriggerActor
-    beq @loc_C188E3
-@loc_C188D7:
+    beq @cannotCast
+@testSlot:
     lda a:.loword(actors+Actor::slotState),x
-    beq @loc_C188E3
-    bmi @loc_C188E3
+    beq @cannotCast
+    bmi @cannotCast
     lda a:.loword(actors+Actor::effectState),x
-    beq @loc_C188E4
-@loc_C188E3:
+    beq @start
+@cannotCast:
     rts
-@loc_C188E4:
+@start:
     stz a:.loword(actors+273),x
     lda a:.loword(actors+Actor::spellTargets+1),x
     ora a:.loword(actors+Actor::spellTargets+2),x
     and #$07
-    beq @loc_C188F6
+    beq @storeLevel
     lda #$80
     sta a:.loword(actors+273),x
-@loc_C188F6:
+@storeLevel:
     lda a:.loword(actors+Actor::spellLevel),x
     and #$0F
     ora a:.loword(actors+273),x
@@ -1468,9 +1468,9 @@ Spell_StartCasting:
     sep #$20
     lda #$CE
     cpx #$0400
-    bcc @loc_C18922
+    bcc @storeColorSet
     inc a
-@loc_C18922:
+@storeColorSet:
     sta a:.loword(actors+Actor::effectColorSet),x
     lda #$40
     sta a:.loword(actors+Actor::actionKind),x
@@ -1502,9 +1502,9 @@ Spell_SteerMissilesStep:
     sec
     .a8
     sbc #$10
-    bpl @loc_C1895E
+    bpl @storePrevSlot
     lda #$20
-@loc_C1895E:
+@storePrevSlot:
     sta z:chainSlotPrev
     stz z:chainSlotPrev+1
     stz z:chainSlotNew+1
@@ -1548,30 +1548,30 @@ Spell_SteerMissilesStep:
     ora z:chainSlotNew
     tax
     lda z:chainDistX
-    bpl @loc_C189BF
+    bpl @clampRightX
     cmp #$FFE2
-    bcs @loc_C189C7
+    bcs @addX
     lda #$FFE2
-    bra @loc_C189C7
-@loc_C189BF:
+    bra @addX
+@clampRightX:
     cmp #$001E
-    bcc @loc_C189C7
+    bcc @addX
     lda #$001E
-@loc_C189C7:
+@addX:
     clc
     adc a:.loword(actors+280),y
     sta a:.loword(actors+280),x
     lda z:chainDistY
-    bpl @loc_C189DC
+    bpl @clampDownY
     cmp #$FFE2
-    bcs @loc_C189E4
+    bcs @addY
     lda #$FFE2
-    bra @loc_C189E4
-@loc_C189DC:
+    bra @addY
+@clampDownY:
     cmp #$001E
-    bcc @loc_C189E4
+    bcc @addY
     lda #$001E
-@loc_C189E4:
+@addY:
     clc
     adc a:.loword(actors+282),y
     sta a:.loword(actors+282),x
@@ -1582,55 +1582,55 @@ Spell_SteerMissilesStep:
     clc
     adc #$10
     cmp #$30
-    bcc @loc_C189FA
+    bcc @storeSlot
     lda #$00
-@loc_C189FA:
+@storeSlot:
     sta a:.loword(actors+286),x
     rep #$20
     .a16
     lda z:chainDistX
-    bpl @loc_C18A06
+    bpl @absX
     eor #$FFFF
-@loc_C18A06:
+@absX:
     cmp #$0008
-    bcs @loc_C18A17
+    bcs @notArrived
     lda z:chainDistY
-    bpl @loc_C18A12
+    bpl @absY
     eor #$FFFF
-@loc_C18A12:
+@absY:
     cmp #$0008
-    bcc @loc_C18A24
-@loc_C18A17:
+    bcc @arrived
+@notArrived:
     sep #$20
     .a8
     ldy a:.loword(actors+278),x
     lda a:.loword(actors+Actor::slotState),y
-    beq @loc_C18A24
-    bmi @loc_C18A24
+    beq @arrived
+    bmi @arrived
     rts
-@loc_C18A24:
+@arrived:
     ldy a:.loword(actors+278),x
     phx
     jsr Spell_RecordPendingHit
     plx
     stx z:ram_7E0014
-    bcs @loc_C18A51
+    bcs @storeNewTarget
     rep #$20
     .a16
     lda a:.loword(actors+294),x
-    bpl @loc_C18A41
+    bpl @nextTarget
     stz a:.loword(actors+272),x
     stz a:.loword(actors+288),x
     stz a:.loword(actors+304),x
     rts
-@loc_C18A41:
+@nextTarget:
     sta a:.loword(actors+278),x
     lda a:.loword(actors+310),x
     sta a:.loword(actors+294),x
     lda #$8000
     sta a:.loword(actors+310),x
     rts
-@loc_C18A51:
+@storeNewTarget:
     rep #$20
     sta a:.loword(actors+278),x
     sep #$20
@@ -1644,14 +1644,14 @@ Spell_SteerMissilesStep:
 Spell_SetupSpreadMissiles:
     lda a:.loword(actors+311),x
     cmp a:.loword(actors+279),x
-    bne @loc_C18A6C
+    bne @testSlot1
     stz a:.loword(actors+304),x
-@loc_C18A6C:
+@testSlot1:
     lda a:.loword(actors+295),x
     cmp a:.loword(actors+279),x
-    bne @loc_C18A77
+    bne @copyRecords
     stz a:.loword(actors+288),x
-@loc_C18A77:
+@copyRecords:
     rep #$20
     .a16
     lda a:.loword(actors+272),x
@@ -1680,12 +1680,12 @@ Spell_SetupSpreadMissiles:
     lda #$0010
     sta z:ram_7E0000
     lda #$CB00
-@loc_C18AC0:
+@fillStream:
     sta a:.loword(spritePieceBuffers+96),y
     iny
     iny
     dec z:ram_7E0000
-    bne @loc_C18AC0
+    bne @fillStream
     sep #$20
     .a8
     lda #$00
@@ -1693,10 +1693,10 @@ Spell_SetupSpreadMissiles:
     lda a:.loword(actors+Actor::facing),x
     rep #$20
     .a16
-    beq @loc_C18B00
-    bmi @loc_C18AED
+    beq @up
+    bmi @left
     dec a
-    beq @loc_C18B13
+    beq @down
     lda a:.loword(actors+280),x
     clc
     adc #$000C
@@ -1704,8 +1704,8 @@ Spell_SetupSpreadMissiles:
     clc
     adc #$0012
     sta a:.loword(actors+312),x
-    bra @loc_C18B24
-@loc_C18AED:
+    bra @done
+@left:
     lda a:.loword(actors+280),x
     sec
     sbc #$000C
@@ -1713,8 +1713,8 @@ Spell_SetupSpreadMissiles:
     sec
     sbc #$0012
     sta a:.loword(actors+312),x
-    bra @loc_C18B24
-@loc_C18B00:
+    bra @done
+@up:
     lda a:.loword(actors+282),x
     sec
     sbc #$000C
@@ -1722,8 +1722,8 @@ Spell_SetupSpreadMissiles:
     sec
     sbc #$0012
     sta a:.loword(actors+314),x
-    bra @loc_C18B24
-@loc_C18B13:
+    bra @done
+@down:
     lda a:.loword(actors+282),x
     clc
     adc #$000C
@@ -1731,7 +1731,7 @@ Spell_SetupSpreadMissiles:
     clc
     adc #$0012
     sta a:.loword(actors+314),x
-@loc_C18B24:
+@done:
     sec
     rts
 
@@ -1741,9 +1741,9 @@ Spell_RotateMissiles:
     .a16
     lda a:.loword(actors+275),x
     and #$007F
-    bne @loc_C18B31
+    bne @rotate
     rts
-@loc_C18B31:
+@rotate:
     clc
     adc a:.loword(actors+284),x
     and #$003F
@@ -1769,15 +1769,15 @@ Spell_RotateMissiles:
     lda a:.loword(actors+275),x
     sta a:.loword(actors+290),x
     lda a:.loword(actors+292),x
-    beq @loc_C18B7E
+    beq @done
     dec a
     sta a:.loword(actors+292),x
-    beq @loc_C18B7F
+    beq @steer
     cmp #$02
-    beq @loc_C18B7F
-@loc_C18B7E:
+    beq @steer
+@done:
     rts
-@loc_C18B7F:
+@steer:
     brl Spell_SteerMissilesStep
 
 ; Sets up the three missile records at actor $110/$120/$130.
@@ -1815,20 +1815,20 @@ Spell_SetupMissiles:
     lda a:.loword(actors+273),x
     and #$0F
     cmp #$08
-    bne @loc_C18BD2
+    bne @testTarget1
     lda #$40
     tsb z:partyScriptControl
-@loc_C18BD2:
+@testTarget1:
     lda a:.loword(actors+Actor::spellTargets+1),x
-    bne @loc_C18BDD
+    bne @testTarget2
     lda a:.loword(actors+Actor::spellTargets),x
     sta a:.loword(actors+Actor::spellTargets+1),x
-@loc_C18BDD:
+@testTarget2:
     lda a:.loword(actors+Actor::spellTargets+2),x
-    bne @loc_C18BE8
+    bne @countTargets
     lda a:.loword(actors+Actor::spellTargets),x
     sta a:.loword(actors+Actor::spellTargets+2),x
-@loc_C18BE8:
+@countTargets:
     lda a:.loword(actors+Actor::spellTargets),x
     and #$07
     dec a
@@ -1848,28 +1848,28 @@ Spell_SetupMissiles:
     sta a:.loword(actors+311),x
     stz a:.loword(actors+310),x
     pla
-    bne @loc_C18C2E
-@loc_C18C12:
+    bne @testSpread
+@markDuplicates:
     lda a:.loword(actors+Actor::spellTargets),x
     cmp a:.loword(actors+Actor::spellTargets+2),x
-    bne @loc_C18C1F
+    bne @testDuplicate1
     lda #$80
     sta a:.loword(actors+311),x
-@loc_C18C1F:
+@testDuplicate1:
     lda a:.loword(actors+Actor::spellTargets),x
     cmp a:.loword(actors+Actor::spellTargets+1),x
-    bne @loc_C18C2C
+    bne @straightMissiles
     lda #$80
     sta a:.loword(actors+295),x
-@loc_C18C2C:
+@straightMissiles:
     clc
     rts
-@loc_C18C2E:
+@testSpread:
     cmp #$04
-    bne @loc_C18C35
+    bne @testKind
     brl Spell_SetupSpreadMissiles
-@loc_C18C35:
-    bcs @loc_C18C12
+@testKind:
+    bcs @markDuplicates
     lda #$05
     sta a:.loword(actors+276),x
     lda #$0F
@@ -1884,34 +1884,34 @@ Spell_SetupMissiles:
     stz a:.loword(actors+291),x
     stz a:.loword(actors+307),x
     lda a:.loword(actors+Actor::facing),x
-    bmi @loc_C18C73
-    beq @loc_C18C81
+    bmi @facingLeft
+    beq @facingUp
     cmp #$01
-    beq @loc_C18C85
+    beq @facingDown
     lda #$C0
     sta a:.loword(actors+274),x
     lda #$00
     sta a:.loword(actors+290),x
     lda #$40
-    bra @loc_C18C91
-@loc_C18C73:
+    bra @storeThirdHeading
+@facingLeft:
     lda #$C0
     sta a:.loword(actors+274),x
     lda #$40
     sta a:.loword(actors+290),x
     lda #$80
-    bra @loc_C18C91
-@loc_C18C81:
+    bra @storeThirdHeading
+@facingUp:
     lda #$C0
-    bra @loc_C18C87
-@loc_C18C85:
+    bra @storeHeading
+@facingDown:
     lda #$40
-@loc_C18C87:
+@storeHeading:
     sta a:.loword(actors+274),x
     lda #$00
     sta a:.loword(actors+290),x
     lda #$80
-@loc_C18C91:
+@storeThirdHeading:
     sta a:.loword(actors+306),x
     sec
     rts
@@ -1925,7 +1925,7 @@ Spell_HitAllTargets:
     .a8
     lda a:.loword(actors+272),x
     cmp #$08
-    bcc @loc_C18CB9
+    bcc @hitTargets
     pha
     phx
     jsl Oam_RedrawObjectsForMenuFar
@@ -1937,7 +1937,7 @@ Spell_HitAllTargets:
     jsl Oam_ClearFar
     sep #$20
     ldx z:ram_7E0014
-@loc_C18CB9:
+@hitTargets:
     stz a:.loword(actors+Actor::effectState),x
     ldy a:.loword(actors+278),x
     phx
@@ -1945,40 +1945,40 @@ Spell_HitAllTargets:
     rep #$10
     .i16
     plx
-    bcc @loc_C18CCB
+    bcc @secondTarget
     jsr Spell_HitTargetInA
-@loc_C18CCB:
+@secondTarget:
     ldy a:.loword(actors+294),x
-    bmi @loc_C18CED
+    bmi @testOnTarget
     phx
     jsr Spell_RecordPendingHit
     rep #$10
     plx
-    bcc @loc_C18CDC
+    bcc @thirdTarget
     jsr Spell_HitTargetInA
-@loc_C18CDC:
+@thirdTarget:
     ldy a:.loword(actors+310),x
-    bmi @loc_C18CED
+    bmi @testOnTarget
     phx
     jsr Spell_RecordPendingHit
     rep #$10
     plx
-    bcc @loc_C18CED
+    bcc @testOnTarget
     jsr Spell_HitTargetInA
-@loc_C18CED:
+@testOnTarget:
     sep #$20
     lda a:.loword(actors+Actor::pendingSpellHit),x
-    bpl @loc_C18CF8
+    bpl @restoreCaster
     txy
     jmp Effect_StartOnTarget
-@loc_C18CF8:
+@restoreCaster:
     cpx #$0600
-    bcs @loc_C18D08
+    bcs @done
     lda a:.loword(actors+Actor::effectState),x
-    bne @loc_C18D08
+    bne @done
     stz a:.loword(actors+Actor::colorCycle2),x
     jmp Effect_RestoreActorGraphics
-@loc_C18D08:
+@done:
     rts
 
 ; Applies the spell to the target actor in A.
@@ -1997,14 +1997,14 @@ Spell_RecordPendingHit:
     sep #$20
     .a8
     bit z:mapEntityMode
-    bmi @loc_C18D1F
+    bmi @testSlot
     .i16
     cpy #$0600
-    bcc @loc_C18D1F
+    bcc @testSlot
 @notHit:
     clc
     rts
-@loc_C18D1F:
+@testSlot:
     lda a:.loword(actors+Actor::slotState),y
     beq @notHit
     bmi @notHit
@@ -2016,13 +2016,13 @@ Spell_RecordPendingHit:
     jsl Stub_Spell_HitTarget
     rep #$20
     and #$00FF
-    beq @loc_C18D3F
+    beq @record
     cmp #$0080
     txa
     ply
     plx
     rts
-@loc_C18D3F:
+@record:
     ply
     plx
     sep #$20
@@ -2037,21 +2037,21 @@ Spell_RecordPendingHit:
     sta a:.loword(actors+Actor::pendingSpellFlags),y
     phx
     lda a:.loword(actors+Actor::effectState),y
-    beq @loc_C18D75
+    beq @startEffect
     cmp #EFFECT_NUMBER
-    beq @loc_C18D75
+    beq @startEffect
     cmp #EFFECT_ON_TARGET
-    bne @loc_C18D6D
+    bne @busy
     jsr Effect_RestoreTargetState
-    bra @loc_C18D75
-@loc_C18D6D:
+    bra @startEffect
+@busy:
     rep #$20
     .a16
     pla
     sta a:.loword(actors+Actor::pendingSpellCaster),y
     clc
     rts
-@loc_C18D75:
+@startEffect:
     rep #$20
     pla
     sta a:.loword(actors+Actor::pendingSpellCaster),y
@@ -2066,19 +2066,19 @@ Spell_UpdateMissiles:
     lda a:.loword(actors+272),x
     ora a:.loword(actors+288),x
     ora a:.loword(actors+304),x
-    beq @loc_C18D8D
+    beq @noMissiles
     bra Spell_UpdateMissileSlots
-@loc_C18D8D:
+@noMissiles:
     rep #$20
     .a16
     sep #$20
     .a8
     stz a:.loword(actors+Actor::colorCycle2),x
     lda a:.loword(actors+Actor::pendingSpellHit),x
-    bpl @loc_C18D9D
+    bpl @endEffect
     txy
     jmp Effect_StartOnTarget
-@loc_C18D9D:
+@endEffect:
     sep #$20
     stz a:.loword(actors+Actor::effectState),x
     .i16
@@ -2093,10 +2093,10 @@ Effect_RestoreActorGraphics:
     .a8
     .i16
     cpx #$0600
-    bcc @loc_C18DB6
+    bcc @reload
     bit z:objectSetupMode
     bmi Effect_FlagSetupObjectRestore
-@loc_C18DB6:
+@reload:
     jsl Actor_LoadWeaponGraphicsFar
     rep #$10
     ldx z:ram_7E0014
@@ -2119,9 +2119,9 @@ Spell_UpdateMissileSlots:
     .a8
     lda a:.loword(actors+272),x
     cmp #$04
-    bne @loc_C18DCF
+    bne @updateSlots
     rts
-@loc_C18DCF:
+@updateSlots:
     .i16
     ldy #$0000
     jsr Spell_UpdateMissile
@@ -2140,35 +2140,35 @@ Spell_UpdateMissile:
     sep #$20
     .a8
     lda a:.loword(actors+272),y
-    beq @loc_C18DF6
+    beq @done
     lda a:.loword(actors+276),y
-    beq @loc_C18DF7
+    beq @move
     dec a
     sta a:.loword(actors+276),y
-@loc_C18DF6:
+@done:
     rts
-@loc_C18DF7:
+@move:
     lda a:.loword(actors+275),y
     cmp a:.loword(actors+277),y
-    bcs @loc_C18E04
+    bcs @testTarget
     inc a
     inc a
     sta a:.loword(actors+275),y
-@loc_C18E04:
+@testTarget:
     phy
     lda a:.loword(actors+279),y
     xba
     lda #$00
     tay
     lda a:.loword(actors+Actor::slotState),y
-    beq @loc_C18E13
-    bpl @loc_C18E1A
-@loc_C18E13:
+    beq @targetGone
+    bpl @steer
+@targetGone:
     lda #$00
     ply
     sta a:.loword(actors+272),y
     rts
-@loc_C18E1A:
+@steer:
     ply
     rep #$20
     .a16
@@ -2196,7 +2196,7 @@ Spell_UpdateMissile:
     tay
     jsr Spell_SteerTowardTarget
     ply
-    bcc @loc_C18E74
+    bcc @arrived
     rep #$20
     lda z:missileHeading
     sta a:.loword(actors+274),y
@@ -2211,14 +2211,14 @@ Spell_UpdateMissile:
     adc a:.loword(actors+282),y
     sta a:.loword(actors+282),y
     rts
-@loc_C18E74:
+@arrived:
     rep #$20
     lda a:.loword(actors+278),y
     phy
     phx
     tay
     jsr Spell_RecordPendingHit
-    bcs @loc_C18E8B
+    bcs @nextTarget
     plx
     ply
     sep #$20
@@ -2226,7 +2226,7 @@ Spell_UpdateMissile:
     lda #$00
     sta a:.loword(actors+272),y
     rts
-@loc_C18E8B:
+@nextTarget:
     plx
     ply
     rep #$20
@@ -2254,28 +2254,28 @@ Spell_SteerTowardTarget:
     sec
     sbc z:missileScreenX
     sta z:steerDistX
-    bpl @loc_C18ED1
+    bpl @targetRight
     eor #$FFFF
     inc a
     sta z:steerDistX
     lda z:steerDistY
-    bmi @loc_C18EC6
+    bmi @leftUp
     lda #$0040
-    bra @loc_C18EDE
-@loc_C18EC6:
+    bra @swapAxes
+@leftUp:
     eor #$FFFF
     inc a
     sta z:steerDistY
     lda #$0080
-    bra @loc_C18EEF
-@loc_C18ED1:
+    bra @storeQuadrant
+@targetRight:
     lda z:steerDistY
-    bpl @loc_C18EEC
+    bpl @rightDown
     eor #$FFFF
     inc a
     sta z:steerDistY
     lda #$00C0
-@loc_C18EDE:
+@swapAxes:
     pha
     lda z:ram_7E000A
     pha
@@ -2284,14 +2284,14 @@ Spell_SteerTowardTarget:
     pla
     sta z:ram_7E0008
     pla
-    bra @loc_C18EEF
-@loc_C18EEC:
+    bra @storeQuadrant
+@rightDown:
     lda #$0000
-@loc_C18EEF:
+@storeQuadrant:
     sta z:steerTargetAngle
     lda z:ram_7E0008
     cmp z:ram_7E000A
-    bcc @loc_C18F06
+    bcc @divide
     pha
     lda z:ram_7E000A
     sta z:ram_7E0008
@@ -2300,7 +2300,7 @@ Spell_SteerTowardTarget:
     lda #$8000
     tsb z:steerTargetAngle
     lda z:steerMinorDist
-@loc_C18F06:
+@divide:
     asl a
     asl a
     asl a
@@ -2310,10 +2310,10 @@ Spell_SteerTowardTarget:
     .a8
     lda z:steerMajorDist
     cmp #$18
-    bcs @loc_C18F18
+    bcs @farEnough
     clc
     rts
-@loc_C18F18:
+@farEnough:
     sta f:WRDIVB
     eor #$FF
     lsr a
@@ -2322,49 +2322,49 @@ Spell_SteerTowardTarget:
     lsr a
     lsr a
     cmp #$03
-    bcs @loc_C18F29
+    bcs @storeTurnStep
     lda #$03
-@loc_C18F29:
+@storeTurnStep:
     sta z:steerTurnStep
     lda #$00
     xba
     lda f:RDDIVL
     cmp #$11
-    bcc @loc_C18F38
+    bcc @lookupAngle
     lda #$10
-@loc_C18F38:
+@lookupAngle:
     phx
     tax
     lda z:missileSpeed
     cmp #$20
-    bcc @loc_C18F6B
+    bcc @computeSteps
     lda f:Math_AtanTable,x
     bit z:steerTargetAngle+1
-    bpl @loc_C18F4A
+    bpl @addQuadrant
     eor #$3F
-@loc_C18F4A:
+@addQuadrant:
     ora z:steerTargetAngle
     sec
     sbc z:missileHeading
-    beq @loc_C18F6B
-    bpl @loc_C18F60
+    beq @computeSteps
+    bpl @turnPositive
     cmp #$FB
-    bcs @loc_C18F66
+    bcs @snapToTarget
     lda z:missileHeading
     sec
     sbc z:steerTurnStep
     sta z:missileHeading
-    bra @loc_C18F6B
-@loc_C18F60:
+    bra @computeSteps
+@turnPositive:
     cmp #$05
-    bcc @loc_C18F67
+    bcc @addTurn
     lda z:steerTurnStep
-@loc_C18F66:
+@snapToTarget:
     clc
-@loc_C18F67:
+@addTurn:
     adc z:missileHeading
     sta z:missileHeading
-@loc_C18F6B:
+@computeSteps:
     lda z:missileSpeed
     sta f:WRMPYA
     rep #$20
@@ -2381,12 +2381,12 @@ Spell_SteerTowardTarget:
     inc a
     tay
     bit z:steerTargetAngle+1
-    bvc @loc_C18F8B
+    bvc @readSine
     phy
     phx
     ply
     plx
-@loc_C18F8B:
+@readSine:
     lda f:SineQuarterTable,x
     lsr a
     sta z:steerSineY
@@ -2401,12 +2401,12 @@ Spell_SteerTowardTarget:
     lda #$00
     xba
     bit z:missileHeading
-    bpl @loc_C18FAB
-    bvs @loc_C18FC1
-    bvc @loc_C18FAD
-@loc_C18FAB:
-    bvc @loc_C18FC1
-@loc_C18FAD:
+    bpl @testXQuadrant
+    bvs @positiveX
+    bvc @negativeX
+@testXQuadrant:
+    bvc @positiveX
+@negativeX:
     lda f:RDMPYH
     clc
     adc z:missileFracX
@@ -2418,8 +2418,8 @@ Spell_SteerTowardTarget:
     .a16
     eor #$FFFF
     inc a
-    bra @loc_C18FCF
-@loc_C18FC1:
+    bra @storeStepX
+@positiveX:
     lda f:RDMPYH
     clc
     adc z:missileFracX
@@ -2428,7 +2428,7 @@ Spell_SteerTowardTarget:
     lsr a
     lsr a
     rep #$20
-@loc_C18FCF:
+@storeStepX:
     sta z:missileStepX
     sep #$20
     .a8
@@ -2437,7 +2437,7 @@ Spell_SteerTowardTarget:
     lda #$00
     xba
     bit z:missileHeading
-    bpl @loc_C18FF4
+    bpl @positiveY
     lda f:RDMPYH
     clc
     adc z:missileFracY
@@ -2449,8 +2449,8 @@ Spell_SteerTowardTarget:
     .a16
     eor #$FFFF
     inc a
-    bra @loc_C19002
-@loc_C18FF4:
+    bra @storeStepY
+@positiveY:
     lda f:RDMPYH
     clc
     adc z:missileFracY
@@ -2459,7 +2459,7 @@ Spell_SteerTowardTarget:
     lsr a
     lsr a
     rep #$20
-@loc_C19002:
+@storeStepY:
     sta z:missileStepY
     sec
     rts

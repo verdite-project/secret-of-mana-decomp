@@ -36,7 +36,9 @@ C1:D942 head Runs the actor's AI routine (jsl C1:0028) and carries out the actio
 C1:D942 head in aiAction / aiActionArgs (move, attack, cast, sound effect, ...).
 C1:D942 head   In: X = actor. Entered with jsl; note the rts at C1:DADC on the $C0 path.
 C1:DADC eol  rts in a routine entered with jsl (retail bug or unreachable path)
-C1:DB27 head Converts the direction in A (0-7) to the actor's facing and sprite flip.
+C1:DB27 head Converts the direction bits in aiActionArgs to a facing in A: bit 0 -> 2, bit 1 -> $82, else
+C1:DB27 head bit 2 -> 1, bit 3 or none -> 0. With bit 0 or 1 plus bit 2 or 3 (a diagonal) it also sets +$13
+C1:DB27 head to 1 or $80.
 C1:DB6B head Applies the result of the ring menu (Menu_CallAndApply) from menuResultKind: 0 item
 C1:DB6B head (Menu_ApplyItemResult), 1 spell (Menu_ApplySpellResult), 2 equipment (Menu_ReloadCharacterWeapon
 C1:DB6B head for each character in menuResultCharacters), $C0 clears dialogueRequests and restores the screen
@@ -61,15 +63,17 @@ C1:DC8F head ground under them and starts the walk-in.
 C1:DD66 head Starts the entrance walk of the party in the entrance's direction.
 C1:DE00 head Starts the AI of every character no controller drives.
 C1:DE11 head Starts the actor's AI if controllerMask is 0. In: X = actor.
-C1:DE27 head Sets the party's entry direction from the entrance record and dispatches to
-C1:DE27 head Party_EnterFrom*.
+C1:DE27 head Walk-in modes 5 and up (from Party_StartEntryWalk; A = mode): sets the same xSpeed/ySpeed pair for
+C1:DE27 head all three characters ($0B up, $0C down, $0D left-down, $0E right-up, $0F right-down, any other
+C1:DE27 head left-up) and moveTimer = $0C. It does not go through Party_EnterFrom*.
 C1:DE69 head Entry from the top edge: puts the party on the top of the view, walking down.
 C1:DE87 head Entry from the bottom edge: puts the party at the view top + $E0, walking up.
 C1:DEAF head Entry from the left edge: puts the party on the left of the view, walking right.
 C1:DECD head Entry from the right edge: puts the party at the view left + $100, walking left.
 C1:DEF3 head Common tail of Party_EnterFrom*: stores the walk speeds for all three characters.
 C1:DF0A head Finds the controller that drives character A.
-C1:DF0A head   In: A = character bit. Out: X = controller (0-2), carry set if none.
+C1:DF0A head   In: A = character bit. Out: A = bit of the controller whose controllerCharMask byte has
+C1:DF0A head   it (1 / 2 / 4), 0 if none.
 C1:DF22 head Far entry of Actor_ReadGroundTile.
 C1:DF26 head Reads the ground tile under each of the three characters.
 C1:DF37 head Reads the map tile under the actor (7F:0000 / 7F:4000 tile maps, attributes

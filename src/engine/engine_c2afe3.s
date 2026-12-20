@@ -20,27 +20,27 @@ Actor_ClearBarrelStatus:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::slotState),x
-    beq @loc_C2AFF3
-    bmi @loc_C2AFF3
+    beq @done
+    bmi @done
     lda a:.loword(actors+Actor::status+1),x
     bit #$C1
-    beq @loc_C2AFF4
-@loc_C2AFF3:
+    beq @testBarrel
+@done:
     rts
-@loc_C2AFF4:
+@testBarrel:
     bit #$04
-    beq @loc_C2AFF3
+    beq @done
     eor #$04
     sta a:.loword(actors+Actor::status+1),x
     lda a:.loword(actors+Actor::effectState),x
-    bne @loc_C2AFF3
+    bne @done
     lda a:.loword(actors+Actor::actionKind),x
-    beq @loc_C2B011
+    beq @reloadGraphics
     cmp #$20
-    beq @loc_C2B011
+    beq @reloadGraphics
     stz a:.loword(actors+Actor::actionKind),x
     stz a:.loword(actors+Actor::animId),x
-@loc_C2B011:
+@reloadGraphics:
     lda #$FF
     sta f:actors+Actor::animKey,x
     phx
@@ -56,9 +56,9 @@ Actor_ResetAttackCharge:
     stz a:.loword(actors+Actor::attackLevel),x
     .i16
     cpx #$0600
-    bcs @loc_C2B052
+    bcs @done
     lda a:.loword(actors+Actor::attackRecoveryTimer),x
-    bne @loc_C2B052
+    bne @done
     rep #$20
     .a16
     txa
@@ -77,7 +77,7 @@ Actor_ResetAttackCharge:
     ply
     sep #$20
     .a8
-@loc_C2B052:
+@done:
     rtl
 
 ; Stops the party if all are idle. Out: carry set when any character is busy (effectState
@@ -86,22 +86,22 @@ Party_StopIfIdle:
     rep #$10
     .i16
     ldx #$0400
-@loc_C2B058:
+@nextCharacter:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::slotState),x
-    beq @loc_C2B066
-    bmi @loc_C2B066
+    beq @skipCharacter
+    bmi @skipCharacter
     lda a:.loword(actors+Actor::effectState),x
-    bne @loc_C2B08F
-@loc_C2B066:
+    bne @busy
+@skipCharacter:
     rep #$20
     .a16
     txa
     sec
     sbc #$0200
     tax
-    bpl @loc_C2B058
+    bpl @nextCharacter
     stz a:.loword(actors+Actor::xSpeed)
     stz a:.loword(actors+1*.sizeof(Actor)+Actor::xSpeed)
     stz a:.loword(actors+2*.sizeof(Actor)+Actor::xSpeed)
@@ -115,7 +115,7 @@ Party_StopIfIdle:
     stz a:.loword(actors+1053)
     clc
     rtl
-@loc_C2B08F:
+@busy:
     sec
     rtl
 
@@ -127,36 +127,36 @@ WorldMap_PushRoamingSprite:
     and #$0FFF
     sec
     sbc a:roamerX
-    bpl @loc_C2B0BA
+    bpl @positiveGap
     cmp #$F801
-    bcc @loc_C2B0AA
+    bcc @wrapNegativeGap
     cmp #$FF80
-    bcc @loc_C2B0D6
-    bra @loc_C2B0B2
-@loc_C2B0AA:
+    bcc @done
+    bra @placeRight
+@wrapNegativeGap:
     adc #$1000
     cmp #$0080
-    bcs @loc_C2B0D6
-@loc_C2B0B2:
+    bcs @done
+@placeRight:
     lda z:flightX
     clc
     adc #$0080
-    bra @loc_C2B0D0
-@loc_C2B0BA:
+    bra @storeRoamerX
+@positiveGap:
     cmp #$0800
-    bcc @loc_C2B0C5
+    bcc @testGap
     sbc #$1000
     eor #$FFFF
-@loc_C2B0C5:
+@testGap:
     cmp #$0080
-    bcs @loc_C2B0D6
+    bcs @done
     lda z:flightX
     sec
     sbc #$0080
-@loc_C2B0D0:
+@storeRoamerX:
     and #$0FFF
     sta a:roamerX
-@loc_C2B0D6:
+@done:
     rtl
 
 ; Moves the roaming sprite along its orbit around Flammie (roamerPhase += $37). RTL.
@@ -168,9 +168,9 @@ WorldMap_OrbitRoamingSprite:
     sta a:roamerPhase
     and #$00FF
     cmp #$0080
-    bcc @loc_C2B0ED
+    bcc @addFlightX
     eor #$FF7F
-@loc_C2B0ED:
+@addFlightX:
     adc z:flightX
     and #$0FFF
     sta a:roamerX
@@ -193,60 +193,60 @@ WorldMap_DrawRoamingSprite:
     sep #$20
     .a8
     lda z:autoFlightActive
-    bne @loc_C2B118
+    bne @return
     lda z:flightMode
     bit #$40
-    bne @loc_C2B119
-@loc_C2B118:
+    bne @active
+@return:
     rtl
-@loc_C2B119:
+@active:
     lda z:frameCounter
     and #$FF
-    bne @loc_C2B133
+    bne @drift
     lda z:frameCounter+1
     lsr a
-    bcs @loc_C2B133
+    bcs @drift
     lda z:roamerContact
-    bne @loc_C2B133
+    bne @drift
     lda z:roamerDriftSeed
     clc
     adc #$4B
     sta z:roamerDriftSeed
     and #$3F
     sta z:roamerDriftTimer
-@loc_C2B133:
+@drift:
     lda z:roamerDriftTimer
-    beq @loc_C2B16B
+    beq @project
     dec z:roamerDriftTimer
     rep #$20
     .a16
     lda a:roamerX
     bit z:roamerDriftTimer
-    bvc @loc_C2B148
+    bvc @driftLeft
     clc
     adc #$0006
-    bra @loc_C2B14C
-@loc_C2B148:
+    bra @storeX
+@driftLeft:
     sec
     sbc #$0006
-@loc_C2B14C:
+@storeX:
     and #$0FFF
     sta a:roamerX
     lda a:roamerY
     bit z:roamerDriftTimer
-    bmi @loc_C2B15F
+    bmi @driftUp
     clc
     adc #$0006
-    bra @loc_C2B163
-@loc_C2B15F:
+    bra @storeY
+@driftUp:
     sec
     sbc #$0006
-@loc_C2B163:
+@storeY:
     and #$0FFF
     sta a:roamerY
     sep #$20
     .a8
-@loc_C2B16B:
+@project:
     phy
     lda #$D0
     sta z:projPointHeight
@@ -258,17 +258,17 @@ WorldMap_DrawRoamingSprite:
     sta z:projPointY
     jsr WorldMap_ProjectPoint
     ply
-    bcc @loc_C2B18F
+    bcc @visible
     sep #$20
     .a8
     stz z:flightNoViewSwitch
     stz z:flightFrozen
     lda z:roamerContact
-    beq @loc_C2B18E
+    beq @offScreenDone
     dec z:roamerContact
-@loc_C2B18E:
+@offScreenDone:
     rtl
-@loc_C2B18F:
+@visible:
     rep #$20
     .a16
     and #$0007
@@ -277,30 +277,30 @@ WorldMap_DrawRoamingSprite:
     lda f:WorldMap_RoamerPieceLists,x
     tax
     lda z:projPointX
-    bpl @loc_C2B1A2
+    bpl @compareX
     eor #$FFFF
-@loc_C2B1A2:
+@compareX:
     cmp #$0040
-    bcs @loc_C2B1E3
+    bcs @noContact
     lda z:projPointY
-    bpl @loc_C2B1AE
+    bpl @compareY
     eor #$FFFF
-@loc_C2B1AE:
+@compareY:
     cmp #$0040
-    bcs @loc_C2B1E3
+    bcs @noContact
     sep #$20
     .a8
     lda z:flightAltitude
     cmp #$B8
-    bcc @loc_C2B1E3
+    bcc @noContact
     lda z:roamerContact
     inc a
     cmp #$5C
-    bcc @loc_C2B1DF
+    bcc @countContact
     lda z:flightFrozen
     adc #$00
     sta z:flightFrozen
-    bne @loc_C2B1EB
+    bne @drawPieces
     lda #$01
     sta z:mapChangeFlags
     lda #$80
@@ -311,23 +311,23 @@ WorldMap_DrawRoamingSprite:
     .a16
     lda #$000A
     jml WorldMap_EnterFieldAtDestination
-@loc_C2B1DF:
+@countContact:
     inc z:roamerContact
-    bra @loc_C2B1EB
-@loc_C2B1E3:
+    bra @drawPieces
+@noContact:
     sep #$20
     .a8
     lda z:roamerContact
-    beq @loc_C2B1EB
+    beq @drawPieces
     dec z:roamerContact
-@loc_C2B1EB:
+@drawPieces:
     lda #$80
     tsb z:flightNoViewSwitch
     bit z:flightView
-    bpl @loc_C2B1F7
+    bpl @addPieces
     lda #$10
     tsb z:controllerNewButtons
-@loc_C2B1F7:
+@addPieces:
     sep #$20
     lda f:$C20000,x
     inx
@@ -337,8 +337,8 @@ WorldMap_DrawRoamingSprite:
     jsr Oam_AddPieceList
     sep #$20
     lda z:flightFrozen
-    beq @loc_C2B246
-    bpl @loc_C2B21A
+    beq @done
+    bpl @drawShadow
     lsr a
     lsr a
     lsr a
@@ -346,7 +346,7 @@ WorldMap_DrawRoamingSprite:
     eor #$0F
     sta z:brightness
     lda #$7F
-@loc_C2B21A:
+@drawShadow:
     asl a
     sta a:WRMPYA
     lda z:projScreenY
@@ -370,7 +370,7 @@ WorldMap_DrawRoamingSprite:
     lda #$0002
     sta z:pieceListLeft
     jsr Oam_AddPieceList
-@loc_C2B246:
+@done:
     rtl
 
 ; Adds a piece list to oamBuffer at Y around the screen point ($08, $09); pieces whose
@@ -379,28 +379,28 @@ Oam_AddPieceList:
     sep #$20
     .a8
     lda f:$C20000,x
-    bpl @loc_C2B256
+    bpl @positiveY
     clc
     adc z:projScreenY
-    bcc @loc_C2B27E
-    bcs @loc_C2B25B
-@loc_C2B256:
+    bcc @nextPiece
+    bcs @addX
+@positiveY:
     clc
     adc z:projScreenY
-    bcs @loc_C2B27E
-@loc_C2B25B:
+    bcs @nextPiece
+@addX:
     xba
     lda f:$C20001,x
-    bpl @loc_C2B269
+    bpl @positiveX
     clc
     adc z:projScreenX
-    bcc @loc_C2B27E
-    bcs @loc_C2B26E
-@loc_C2B269:
+    bcc @nextPiece
+    bcs @storePiece
+@positiveX:
     clc
     adc z:projScreenX
-    bcs @loc_C2B27E
-@loc_C2B26E:
+    bcs @nextPiece
+@storePiece:
     rep #$20
     .a16
     sta a:oamBuffer,y
@@ -410,7 +410,7 @@ Oam_AddPieceList:
     iny
     iny
     iny
-@loc_C2B27E:
+@nextPiece:
     inx
     inx
     inx
@@ -434,30 +434,30 @@ WorldMap_ProjectPoint:
     lda z:projPointX
     sec
     sbc z:projFlightX
-    bpl @loc_C2B2A8
+    bpl @dxPositive
     cmp #$F801
-    bcs @loc_C2B2B0
+    bcs @storeDx
     adc #$1000
-    bra @loc_C2B2B0
-@loc_C2B2A8:
+    bra @storeDx
+@dxPositive:
     cmp #$0800
-    bcc @loc_C2B2B0
+    bcc @storeDx
     sbc #$1000
-@loc_C2B2B0:
+@storeDx:
     sta z:projPointX
     lda z:projPointY
     sec
     sbc z:projFlightY
-    bpl @loc_C2B2C3
+    bpl @dyPositive
     cmp #$F801
-    bcs @loc_C2B2CB
+    bcs @storeDy
     adc #$1000
-    bra @loc_C2B2CB
-@loc_C2B2C3:
+    bra @storeDy
+@dyPositive:
     cmp #$0800
-    bcc @loc_C2B2CB
+    bcc @storeDy
     sbc #$1000
-@loc_C2B2CB:
+@storeDy:
     sta z:projPointY
     lda z:flightHeading
     and #$00FF
@@ -469,12 +469,12 @@ WorldMap_ProjectPoint:
     tax
     lda #$0100
     bit z:flightHeading
-    beq @loc_C2B2E5
+    beq @readSine
     phy
     phx
     ply
     plx
-@loc_C2B2E5:
+@readSine:
     lda a:.loword(SineQuarterTable),y
     sta z:projSine
     lda a:.loword(SineQuarterTable),x
@@ -482,7 +482,7 @@ WorldMap_ProjectPoint:
     sep #$20
     .a8
     lda z:projSine+1
-    beq @loc_C2B307
+    beq @testCosineOne
     lda z:projCosine
     sta a:WRMPYA
     jsr WorldMap_RotateTermsB
@@ -490,10 +490,10 @@ WorldMap_ProjectPoint:
     stx z:projDxSin
     ldx z:projPointY
     stx z:projDySin
-    bra @loc_C2B32E
-@loc_C2B307:
+    bra @rotate
+@testCosineOne:
     lda z:projCosine+1
-    beq @loc_C2B31D
+    beq @bothFractional
     lda z:projSine
     sta a:WRMPYA
     jsr WorldMap_RotateTermsA
@@ -501,8 +501,8 @@ WorldMap_ProjectPoint:
     stx z:projDxCos
     ldx z:projPointY
     stx z:projDyCos
-    bra @loc_C2B32E
-@loc_C2B31D:
+    bra @rotate
+@bothFractional:
     lda z:projCosine
     sta a:WRMPYA
     ldy z:projSine
@@ -510,14 +510,14 @@ WorldMap_ProjectPoint:
     tya
     sta a:WRMPYA
     jsr WorldMap_RotateTermsA
-@loc_C2B32E:
+@rotate:
     rep #$20
     .a16
     lda z:flightHeading+1
     lsr a
-    bcc @loc_C2B358
+    bcc @quadrants0And2
     lsr a
-    bcs @loc_C2B34A
+    bcs @quadrant3
     lda z:projDxCos
     clc
     adc z:projDySin
@@ -527,8 +527,8 @@ WorldMap_ProjectPoint:
     lda z:projDxSin
     sec
     sbc z:projDyCos
-    bra @loc_C2B379
-@loc_C2B34A:
+    bra @storeDepth
+@quadrant3:
     lda z:projDxCos
     clc
     adc z:projDySin
@@ -536,10 +536,10 @@ WorldMap_ProjectPoint:
     lda z:projDyCos
     sec
     sbc z:projDxSin
-    bra @loc_C2B379
-@loc_C2B358:
+    bra @storeDepth
+@quadrants0And2:
     lsr a
-    bcc @loc_C2B36D
+    bcc @quadrant0
     lda z:projDySin
     sec
     sbc z:projDxCos
@@ -549,8 +549,8 @@ WorldMap_ProjectPoint:
     adc z:projDxSin
     eor #$FFFF
     inc a
-    bra @loc_C2B379
-@loc_C2B36D:
+    bra @storeDepth
+@quadrant0:
     lda z:projDxCos
     sec
     sbc z:projDySin
@@ -558,28 +558,28 @@ WorldMap_ProjectPoint:
     lda z:projDyCos
     clc
     adc z:projDxSin
-@loc_C2B379:
+@storeDepth:
     sta z:projDepth
-    bmi @loc_C2B37F
-@loc_C2B37D:
+    bmi @inFront
+@notVisible:
     sec
     rts
-@loc_C2B37F:
+@inFront:
     eor #$FFFF
     inc a
     cmp #$0200
-    bcs @loc_C2B37D
+    bcs @notVisible
     cmp #$0008
-    bcc @loc_C2B37D
+    bcc @notVisible
     lsr a
     sta z:projDistance
     lda z:projLateral
-    bpl @loc_C2B398
+    bpl @testLateral
     eor #$FFFF
     inc a
-@loc_C2B398:
+@testLateral:
     cmp #$0150
-    bcs @loc_C2B37D
+    bcs @notVisible
     lsr a
     sta z:projLateralHalf
     lsr a
@@ -611,25 +611,25 @@ WorldMap_ProjectPoint:
     nop
     lda a:RDDIVL
     cmp #$0080
-    bcs @loc_C2B37D
+    bcs @notVisible
     sep #$20
     .a8
     clc
     bit z:projLateral+1
-    bpl @loc_C2B3D6
+    bpl @centreX
     eor #$FF
-@loc_C2B3D6:
+@centreX:
     adc #$80
     sta z:projScreenX
     stz z:projAboveFlag
     lda z:flightAltitude
     sec
     sbc z:projPointHeight
-    bcs @loc_C2B3E8
+    bcs @divideHeight
     eor #$FF
     inc a
     dec z:projAboveFlag
-@loc_C2B3E8:
+@divideHeight:
     stz a:WRDIVL
     lsr a
     lsr a
@@ -649,28 +649,28 @@ WorldMap_ProjectPoint:
     nop
     lda a:RDDIVL
     cmp #$0080
-    bcc @loc_C2B40A
-@loc_C2B408:
+    bcc @scaleY
+@offScreenY:
     sec
     rts
-@loc_C2B40A:
+@scaleY:
     sep #$20
     .a8
     bit z:projAboveFlag
-    bpl @loc_C2B41A
+    bpl @below
     eor #$FF
     clc
     adc a:ram_7E0FD8
-    bmi @loc_C2B408
-    bra @loc_C2B420
-@loc_C2B41A:
+    bmi @offScreenY
+    bra @testTop
+@below:
     clc
     adc a:ram_7E0FD8
-    bcs @loc_C2B408
-@loc_C2B420:
+    bcs @offScreenY
+@testTop:
     sec
     sbc #$20
-    bcc @loc_C2B408
+    bcc @offScreenY
     xba
     lda z:projDistance
     xba
@@ -705,7 +705,7 @@ WorldMap_RotateTermsB:
 
 ; Signed multiply: X (16-bit, signed) * WRMPYA. Out: X.
 Math_MultiplySigned:
-    bpl @loc_C2B47F
+    bpl @positive
     txa
     .a8
     eor #$FF
@@ -732,7 +732,7 @@ Math_MultiplySigned:
     sep #$20
     .a8
     rts
-@loc_C2B47F:
+@positive:
     txa
     sta a:WRMPYB
     phx
@@ -945,30 +945,30 @@ Ppu_ResetRegisters:
     stz a:OAMADDH
     ldx #$00
     txa
-@loc_C2B5FD:
+@clearBgRegs:
     sta a:BGMODE,x
     inx
     cpx #$08
-    bne @loc_C2B5FD
+    bne @clearBgRegs
     ldx #$00
-@loc_C2B607:
+@clearScroll:
     sta a:BG1HOFS,x
     sta a:BG1HOFS,x
     inx
     cpx #$08
-    bcc @loc_C2B607
+    bcc @clearScroll
     ldx #$80
     stx a:VMAIN
     stx a:VMADDL
     stx a:VMADDH
     sta a:CGADD
     ldx #$00
-@loc_C2B622:
+@clearWindowRegs:
     sta a:W12SEL,x
     sta a:WRMPYA,x
     inx
     cpx #$0C
-    bcc @loc_C2B622
+    bcc @clearWindowRegs
     ldx #$00
     sta a:CGADSUB
     sta a:SETINI
@@ -1003,8 +1003,8 @@ Party_HandleDashInput:
     pha
     plb
     lda z:controllerCharMask
-    beq @loc_C2B68D
-    bmi @loc_C2B68D
+    beq @controller1
+    bmi @controller1
     and #$06
     xba
     lda #$00
@@ -1018,10 +1018,10 @@ Party_HandleDashInput:
     sta z:controllerNewButtons
     ldy z:ram_7E0001
     sty z:joypadHeld
-@loc_C2B68D:
+@controller1:
     lda z:controllerCharMask+1
-    beq @loc_C2B6AC
-    bmi @loc_C2B6AC
+    beq @controller2
+    bmi @controller2
     and #$06
     xba
     lda #$00
@@ -1035,10 +1035,10 @@ Party_HandleDashInput:
     sta z:controllerNewButtons+1
     ldy z:ram_7E0001
     sty z:joypadHeld+2
-@loc_C2B6AC:
+@controller2:
     lda z:controllerCharMask+2
-    beq @loc_C2B6CB
-    bmi @loc_C2B6CB
+    beq @done
+    bmi @done
     and #$06
     xba
     lda #$00
@@ -1052,7 +1052,7 @@ Party_HandleDashInput:
     sta z:controllerNewButtons+2
     ldy z:ram_7E0001
     sty z:joypadHeld+4
-@loc_C2B6CB:
+@done:
     plb
     rtl
 
@@ -1065,58 +1065,58 @@ Party_TryStartDash:
     bit #$C160
     sep #$20
     .a8
-    bne @loc_C2B753
+    bne @blocked
     lda a:.loword(actors+Actor::effectState),x
-    bne @loc_C2B753
+    bne @blocked
     lda a:.loword(actors+Actor::attackRecoveryTimer),x
     ora a:.loword(actors+Actor::actionKind),x
     ora a:.loword(actors+Actor::moveTimer),x
-    bne @loc_C2B742
+    bne @busy
     lda #$80
     trb z:ram_7E0000
-    beq @loc_C2B741
+    beq @done
     lda a:.loword(actors+Actor::chargeGauge),x
     ora a:.loword(actors+Actor::chargeGauge+1),x
-    bne @loc_C2B741
+    bne @done
     lda a:.loword(actors+99),x
     ora #$01
     sta a:.loword(actors+99),x
     lda #$02
     sta a:.loword(actors+Actor::animId),x
     lda a:.loword(actors+Actor::xSpeed),x
-    beq @loc_C2B710
+    beq @testYSpeed
     and #$80
     ora #$03
     sta a:.loword(actors+Actor::xSpeed),x
-@loc_C2B710:
+@testYSpeed:
     lda a:.loword(actors+Actor::ySpeed),x
-    beq @loc_C2B71C
+    beq @testMoving
     and #$80
     ora #$03
     sta a:.loword(actors+Actor::ySpeed),x
-@loc_C2B71C:
+@testMoving:
     ora a:.loword(actors+Actor::xSpeed),x
-    bne @loc_C2B75D
+    bne @return
     .i16
     ldy #$8300
     lda a:.loword(actors+Actor::facing),x
-    beq @loc_C2B738
+    beq @setDashSpeed
     ldy #$0300
     dec a
-    beq @loc_C2B738
+    beq @setDashSpeed
     ldy #$0003
     dec a
-    beq @loc_C2B738
+    beq @setDashSpeed
     ldy #$0083
-@loc_C2B738:
+@setDashSpeed:
     phy
     pla
     sta a:.loword(actors+Actor::xSpeed),x
     pla
     sta a:.loword(actors+Actor::ySpeed),x
-@loc_C2B741:
+@done:
     rts
-@loc_C2B742:
+@busy:
     lda a:.loword(actors+99),x
     and #$F0
     sta a:.loword(actors+99),x
@@ -1125,13 +1125,13 @@ Party_TryStartDash:
     lda #$80
     trb z:ram_7E0001
     rts
-@loc_C2B753:
+@blocked:
     lda #$42
     eor #$FF
     trb z:ram_7E0000
     stz z:ram_7E0001
     stz z:ram_7E0002
-@loc_C2B75D:
+@return:
     rts
 
 ; Loads the world-map marker sprite graphics (World_MarkerTiles to VRAM $7800, palette).
@@ -1139,11 +1139,11 @@ World_LoadMarkerGraphics:
     sep #$20
     .a8
     lda z:autoFlightActive
-    beq @loc_C2B76A
+    beq @load
     lda z:flightMode
     and #$06
-    beq @loc_C2B7A3
-@loc_C2B76A:
+    beq @done
+@load:
     rep #$10
     .i16
     lda #$80
@@ -1163,13 +1163,13 @@ World_LoadMarkerGraphics:
     ldx #$001E
     rep #$20
     .a16
-@loc_C2B798:
+@copyPalette:
     lda f:World_MarkerPalette,x
     sta a:spritePaletteShadow+226,x
     dex
     dex
-    bpl @loc_C2B798
-@loc_C2B7A3:
+    bpl @copyPalette
+@done:
     rtl
 
 WorldMap_RoamerPieceLists:
@@ -1268,35 +1268,35 @@ PaletteAnim_Update:
     .i8
     lda z:frameCounter
     lsr a
-    bcs @loc_C2BAE1
+    bcs @done
     lda z:paletteAnimCount
-    bne @loc_C2BAE2
-@loc_C2BAE1:
+    bne @start
+@done:
     rtl
-@loc_C2BAE2:
+@start:
     sta z:paletteAnimLeft
     stz z:paletteAnimOffset
     phb
     lda #$7E
     pha
     plb
-@loc_C2BAEB:
+@nextEntry:
     sep #$30
     ldx z:paletteAnimOffset
     dec a:.loword(paletteAnimEntries+2),x
-    bpl @loc_C2BB02
+    bpl @advance
     lda a:.loword(paletteAnimEntries+3),x
     sta a:.loword(paletteAnimEntries+2),x
     lda a:.loword(paletteAnimEntries),x
     jsr PaletteAnim_StepEntry
     sep #$30
-@loc_C2BB02:
+@advance:
     lda z:paletteAnimOffset
     clc
     adc #$10
     sta z:paletteAnimOffset
     dec z:paletteAnimLeft
-    bne @loc_C2BAEB
+    bne @nextEntry
     plb
     rtl
 
@@ -1304,32 +1304,32 @@ PaletteAnim_Update:
 PaletteAnim_StepEntry:
     .a8
     cmp #$04
-    bcs @loc_C2BB3D
+    bcs @kind4Up
     cmp #$03
-    bne @loc_C2BB1B
+    bne @notKind3
     lda #$04
-    bra @loc_C2BB3D
-@loc_C2BB1B:
+    bra @kind4Up
+@notKind3:
     cmp #$02
-    bne @loc_C2BB3A
+    bne @toRotate
     lda a:.loword(paletteAnimEntries+1),x
     tay
     lda a:.loword(paletteAnimEntries+6),x
     inc a
     cmp a:.loword(paletteAnimEntries+12),x
-    bcc @loc_C2BB36
+    bcc @storePingPongStep
     lda a:.loword(paletteAnimEntries+1),x
     eor #$01
     sta a:.loword(paletteAnimEntries+1),x
     lda #$00
-@loc_C2BB36:
+@storePingPongStep:
     sta a:.loword(paletteAnimEntries+6),x
     tya
-@loc_C2BB3A:
-    jmp @loc_C2BC30
-@loc_C2BB3D:
+@toRotate:
+    jmp @rotate
+@kind4Up:
     cmp #$05
-    bne @loc_C2BB6F
+    bne @notKind5
     inc a:.loword(paletteAnimEntries+6),x
     rep #$30
     .a16
@@ -1341,11 +1341,11 @@ PaletteAnim_StepEntry:
     asl a
     and #$001E
     cmp #$001E
-    bne @loc_C2BB60
+    bne @tableColour
     lda a:.loword(bgPaletteCopy),y
     sta a:bgPaletteShadow,y
     rts
-@loc_C2BB60:
+@tableColour:
     clc
     adc a:.loword(paletteAnimEntries+8),x
     phx
@@ -1354,32 +1354,32 @@ PaletteAnim_StepEntry:
     sta a:bgPaletteShadow,y
     plx
     rts
-@loc_C2BB6F:
+@notKind5:
     .a8
     cmp #$04
-    bne @loc_C2BBCB
+    bne @notKind4
     lda a:.loword(paletteAnimEntries+1),x
-    bne @loc_C2BB8D
+    bne @fadeDown
     lda a:.loword(paletteAnimEntries+6),x
     tay
     inc a
     cmp #$0F
-    bcc @loc_C2BB9E
+    bcc @storeBlendStep
     lda a:.loword(paletteAnimEntries+1),x
     eor #$01
     sta a:.loword(paletteAnimEntries+1),x
     lda #$0F
-    bra @loc_C2BB9E
-@loc_C2BB8D:
+    bra @storeBlendStep
+@fadeDown:
     lda a:.loword(paletteAnimEntries+6),x
     tay
     dec a
-    bpl @loc_C2BB9E
+    bpl @storeBlendStep
     lda a:.loword(paletteAnimEntries+1),x
     eor #$01
     sta a:.loword(paletteAnimEntries+1),x
     lda #$00
-@loc_C2BB9E:
+@storeBlendStep:
     sta a:.loword(paletteAnimEntries+6),x
     tya
     sta f:WRMPYA
@@ -1404,19 +1404,19 @@ PaletteAnim_StepEntry:
     .a8
     .i8
     rts
-@loc_C2BBCB:
+@notKind4:
     cmp #$07
-    bne @loc_C2BC07
+    bne @cycle8
     lda a:.loword(paletteAnimEntries+6),x
     inc a
     cmp #$10
-    bcc @loc_C2BBD9
+    bcc @storeKind7Step
     lda #$00
-@loc_C2BBD9:
+@storeKind7Step:
     sta a:.loword(paletteAnimEntries+6),x
     cmp #$0F
-    beq @loc_C2BC18
-@loc_C2BBE0:
+    beq @restoreRow
+@copyTableRow:
     sta f:WRMPYA
     lda #$1E
     sta f:WRMPYB
@@ -1437,18 +1437,18 @@ PaletteAnim_StepEntry:
     mvn $C80000,$7E0000
     plx
     rts
-@loc_C2BC07:
+@cycle8:
     lda a:.loword(paletteAnimEntries+6),x
     inc a
     .a8
     cmp #$08
-    bcc @loc_C2BC11
+    bcc @storeCycle8Step
     lda #$00
-@loc_C2BC11:
+@storeCycle8Step:
     sta a:.loword(paletteAnimEntries+6),x
     cmp #$07
-    bne @loc_C2BBE0
-@loc_C2BC18:
+    bne @copyTableRow
+@restoreRow:
     lda a:.loword(paletteAnimEntries+4),x
     tay
     phx
@@ -1456,23 +1456,23 @@ PaletteAnim_StepEntry:
     ldx #$0F
     rep #$20
     .a16
-@loc_C2BC21:
+@restoreLoop:
     lda a:.loword(bgPaletteCopy+2),y
     sta a:bgPaletteShadow+2,y
     iny
     iny
     dex
-    bne @loc_C2BC21
+    bne @restoreLoop
     sep #$20
     .a8
     plx
     rts
-@loc_C2BC30:
+@rotate:
     cmp #$01
     lda a:.loword(paletteAnimEntries+12),x
-    bne @loc_C2BC38
+    bne @haveCount
     rts
-@loc_C2BC38:
+@haveCount:
     pha
     rep #$20
     .a16
@@ -1482,7 +1482,7 @@ PaletteAnim_StepEntry:
     plx
     rep #$10
     .i16
-    bcs @loc_C2BC63
+    bcs @rotateDown
     sep #$20
     .a8
     ora z:rotateLastColour
@@ -1491,17 +1491,17 @@ PaletteAnim_StepEntry:
     tay
     lda a:bgPaletteShadow,y
     pha
-@loc_C2BC53:
+@rotateUpLoop:
     lda a:bgPaletteShadow-2,y
     sta a:bgPaletteShadow,y
     dey
     dey
     dex
-    bne @loc_C2BC53
+    bne @rotateUpLoop
     pla
     sta a:bgPaletteShadow,y
     rts
-@loc_C2BC63:
+@rotateDown:
     sep #$20
     .a8
     ora z:rotateFirstColour
@@ -1510,13 +1510,13 @@ PaletteAnim_StepEntry:
     tay
     lda a:bgPaletteShadow,y
     pha
-@loc_C2BC6E:
+@rotateDownLoop:
     lda a:bgPaletteShadow+2,y
     sta a:bgPaletteShadow,y
     iny
     iny
     dex
-    bne @loc_C2BC6E
+    bne @rotateDownLoop
     pla
     sta a:bgPaletteShadow,y
     rts
@@ -1528,9 +1528,9 @@ PaletteAnim_Setup:
     .i8
     stz z:paletteAnimCount
     lda z:mapHeaderArg
-    bmi @loc_C2BC87
+    bmi @enabled
     rtl
-@loc_C2BC87:
+@enabled:
     phb
     lda #$7E
     pha
@@ -1541,14 +1541,14 @@ PaletteAnim_Setup:
     rep #$20
     .a16
     ldy #$00
-@loc_C2BC95:
+@copyPalettes:
     lda a:bgPaletteShadow,y
     sta a:.loword(bgPaletteCopy),y
     lda a:spritePaletteShadow,y
     sta a:.loword(spritePaletteCopy),y
     iny
     iny
-    bne @loc_C2BC95
+    bne @copyPalettes
     sep #$20
     .a8
     lda f:PaletteAnim_Data+3,x
@@ -1564,7 +1564,7 @@ PaletteAnim_Setup:
     .a8
     rep #$10
     .i16
-@loc_C2BCBF:
+@nextEntry:
     lda f:PaletteAnim_Data+123,x
     jsr PaletteAnim_SetupEntry
     rep #$20
@@ -1578,21 +1578,21 @@ PaletteAnim_Setup:
     inc z:paletteAnimCount
     inx
     cpx z:paletteAnimEnd
-    bcc @loc_C2BCBF
+    bcc @nextEntry
     plb
     rtl
 
 ; Sets up one palette animation entry.
 PaletteAnim_SetupEntry:
     pha
-    bpl @loc_C2BCEB
+    bpl @decode
     inx
     lda f:PaletteAnim_Data+123,x
     sta f:WRMPYA
     .a8
     lda #$1E
     sta f:WRMPYB
-@loc_C2BCEB:
+@decode:
     pla
     pha
     and #$07
@@ -1629,14 +1629,14 @@ PaletteAnim_SetupEntry:
     lsr a
     sta a:.loword(paletteAnimEntries),y
     cmp #$04
-    beq @loc_C2BD48
+    beq @kind4Target
     cmp #$03
-    beq @loc_C2BD38
-    bcs @loc_C2BD37
+    beq @kind3Target
+    bcs @done
     jmp PaletteAnim_FindColourRange
-@loc_C2BD37:
+@done:
     rts
-@loc_C2BD38:
+@kind3Target:
     phx
     phy
     rep #$20
@@ -1645,8 +1645,8 @@ PaletteAnim_SetupEntry:
     sta z:blendTargetPtr
     lda #$0001
     sta z:blendTargetPtr+2
-    bra @loc_C2BD56
-@loc_C2BD48:
+    bra @buildSteps
+@kind4Target:
     phx
     phy
     rep #$20
@@ -1654,13 +1654,13 @@ PaletteAnim_SetupEntry:
     sta z:blendTargetPtr
     lda #$00C8
     sta z:blendTargetPtr+2
-@loc_C2BD56:
+@buildSteps:
     ldx a:.loword(paletteAnimEntries+4),y
     inx
     inx
     .i16
     ldy #$0000
-@loc_C2BD5E:
+@nextColour:
     lda [blendTargetPtr],y
     sta z:blendTargetColour
     lda a:bgPaletteShadow,x
@@ -1680,7 +1680,7 @@ PaletteAnim_SetupEntry:
     iny
     iny
     cpy #$001E
-    bcc @loc_C2BD5E
+    bcc @nextColour
     ply
     plx
     lda z:blendBufferNext
@@ -1731,19 +1731,19 @@ Palette_BuildBlendSteps:
     sta z:blendStartBlue
     lda #$00
     sta z:blendFraction
-@loc_C2BDC7:
+@nextStep:
     lda z:blendColour+1
-    bpl @loc_C2BDCE
-    jmp @loc_C2BE94
-@loc_C2BDCE:
+    bpl @blendChannels
+    jmp @storeStep
+@blendChannels:
     ldx z:blendTargetRed
     lda z:blendFraction
-    bne @loc_C2BDD8
+    bne @interpolateRed
     ldx z:blendStartRed
-    bra @loc_C2BE09
-@loc_C2BDD8:
+    bra @storeRed
+@interpolateRed:
     inc a
-    beq @loc_C2BE09
+    beq @storeRed
     xba
     txa
     sta f:WRMPYA
@@ -1773,16 +1773,16 @@ Palette_BuildBlendSteps:
     sep #$20
     .a8
     tax
-@loc_C2BE09:
+@storeRed:
     stx z:blendColour
     ldx z:blendTargetBlue
     lda z:blendFraction
-    bne @loc_C2BE15
+    bne @interpolateBlue
     ldx z:blendStartBlue
-    bra @loc_C2BE47
-@loc_C2BE15:
+    bra @storeBlue
+@interpolateBlue:
     inc a
-    beq @loc_C2BE47
+    beq @storeBlue
     xba
     txa
     sta f:WRMPYA
@@ -1813,16 +1813,16 @@ Palette_BuildBlendSteps:
     sep #$20
     .a8
     tax
-@loc_C2BE47:
+@storeBlue:
     stx z:blendColour+1
     ldx z:blendTargetGreen
     lda z:blendFraction
-    bne @loc_C2BE53
+    bne @interpolateGreen
     ldx z:blendStartGreen
-    bra @loc_C2BE84
-@loc_C2BE53:
+    bra @packColour
+@interpolateGreen:
     inc a
-    beq @loc_C2BE84
+    beq @packColour
     xba
     txa
     sta f:WRMPYA
@@ -1852,7 +1852,7 @@ Palette_BuildBlendSteps:
     sep #$20
     .a8
     tax
-@loc_C2BE84:
+@packColour:
     txa
     asl a
     asl a
@@ -1864,7 +1864,7 @@ Palette_BuildBlendSteps:
     ora z:blendColour
     sta z:blendColour
     ldy #$00
-@loc_C2BE94:
+@storeStep:
     rep #$20
     .a16
     lda z:blendColour
@@ -1879,9 +1879,9 @@ Palette_BuildBlendSteps:
     clc
     adc #$11
     sta z:blendFraction
-    bcs @loc_C2BEB0
-    jmp @loc_C2BDC7
-@loc_C2BEB0:
+    bcs @done
+    jmp @nextStep
+@done:
     rts
 
 ; Finds the colour range an animation entry works on.
@@ -1897,33 +1897,33 @@ PaletteAnim_FindColourRange:
     tax
     .i16
     ldy #$0001
-@loc_C2BEBF:
+@findFirst:
     lda a:bgPaletteShadow+1,x
-    bpl @loc_C2BED3
+    bpl @foundFirst
     inx
     inx
     iny
     cpy #$0010
-    bcc @loc_C2BEBF
+    bcc @findFirst
     lda #$01
     xba
     lda #$03
-    bra @loc_C2BEE5
-@loc_C2BED3:
+    bra @storeRange
+@foundFirst:
     tya
     xba
     inx
     inx
     iny
-@loc_C2BED8:
+@findEnd:
     lda a:bgPaletteShadow+1,x
-    bmi @loc_C2BEE5
+    bmi @storeRange
     inx
     inx
     iny
     cpy #$0010
-    bcc @loc_C2BED8
-@loc_C2BEE5:
+    bcc @findEnd
+@storeRange:
     tya
     dec a
     xba
@@ -1949,10 +1949,10 @@ WeaponTrail_Start:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::weaponTrailActive),x
-    beq @loc_C2BF25
-@loc_C2BF24:
+    beq @idle
+@return:
     rtl
-@loc_C2BF25:
+@idle:
     rep #$20
     .a16
     txa
@@ -1963,7 +1963,7 @@ WeaponTrail_Start:
     sep #$20
     .a8
     lda a:.loword(weaponTrails+48),y
-    beq @loc_C2BF24
+    beq @return
     stz a:.loword(actors+46),x
     inc a:.loword(actors+Actor::weaponTrailActive),x
     jsr WeaponTrail_InitRecord
@@ -1971,7 +1971,7 @@ WeaponTrail_Start:
     sep #$20
     lda a:.loword(actors+Actor::attackLevel),x
     cmp #$06
-    bcc @loc_C2BF59
+    bcc @testLevel3
     lda a:.loword(weaponTrails),y
     pha
     ora #$50
@@ -1979,25 +1979,25 @@ WeaponTrail_Start:
     pla
     ora #$A0
     sta a:.loword(weaponTrails+32),y
-    bra @loc_C2BF65
-@loc_C2BF59:
+    bra @testKind2
+@testLevel3:
     cmp #$03
-    bcc @loc_C2BF7C
+    bcc @loadTiles
     lda a:.loword(weaponTrails),y
     ora #$50
     sta a:.loword(weaponTrails+16),y
-@loc_C2BF65:
+@testKind2:
     lda a:.loword(weaponTrails),y
     and #$07
     cmp #$02
-    bne @loc_C2BF7C
+    bne @loadTiles
     lda a:.loword(weaponTrails+10),y
     clc
     adc #$02
     sta a:.loword(weaponTrails+26),y
     adc #$02
     sta a:.loword(weaponTrails+42),y
-@loc_C2BF7C:
+@loadTiles:
     inc a:.loword(actors+141),x
     jsr WeaponTrail_LoadTiles
     rtl
@@ -2011,32 +2011,32 @@ WeaponTrail_LoadTiles:
     ldy a:.loword(actors+Actor::effectStreamPtr),x
     .a8
     cmp #$01
-    bne @loc_C2BFA0
+    bne @notKind1
     lda a:.loword(actors+Actor::facing),x
     .i16
     ldx #.loword(WeaponTrail_TileRows)
     cmp #$02
-    bcs @loc_C2BFC4
+    bcs @haveRows
     ldx #.loword(WeaponTrail_TileRows+8)
-    bra @loc_C2BFC4
-@loc_C2BFA0:
+    bra @haveRows
+@notKind1:
     cmp #$02
-    bne @loc_C2BFB3
+    bne @kind3Up
     lda a:.loword(actors+Actor::facing),x
     ldx #.loword(WeaponTrail_TileRows+16)
     cmp #$02
-    bcs @loc_C2BFC4
+    bcs @haveRows
     ldx #.loword(WeaponTrail_TileRows+24)
-    bra @loc_C2BFC4
-@loc_C2BFB3:
+    bra @haveRows
+@kind3Up:
     ldx #.loword(WeaponTrail_TileRows+32)
     cmp #$03
-    beq @loc_C2BFC4
+    beq @haveRows
     ldx #.loword(WeaponTrail_TileRows+40)
     cmp #$04
-    beq @loc_C2BFC4
+    beq @haveRows
     ldx #.loword(WeaponTrail_TileRows+48)
-@loc_C2BFC4:
+@haveRows:
     rep #$20
     .a16
     tya
@@ -2051,29 +2051,29 @@ WeaponTrail_LoadTiles:
     adc #$2000
     sta z:ram_7E000A
     lda #$0008
-@loc_C2BFDA:
+@nextTile:
     pha
     lda f:$D40000,x
     and #$00FF
     cmp #$00FF
-    bne @loc_C2BFEC
+    bne @tileNumber
     lda #$CB00
-    bra @loc_C2BFF3
-@loc_C2BFEC:
+    bra @storeTile
+@tileNumber:
     asl a
     asl a
     asl a
     asl a
     asl a
     adc z:ram_7E000A
-@loc_C2BFF3:
+@storeTile:
     sta a:$0000,y
     iny
     iny
     inx
     pla
     dec a
-    bne @loc_C2BFDA
+    bne @nextTile
     ply
     plx
     rts

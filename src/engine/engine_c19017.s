@@ -19,10 +19,10 @@ Spell_GetTripleSprite:
     ora a:.loword(actors+288),x
     ora a:.loword(actors+304),x
     cmp #$03
-    beq @loc_C1902A
+    beq @threeMissiles
     clc
     rtl
-@loc_C1902A:
+@threeMissiles:
     rep #$20
     .a16
     txa
@@ -38,26 +38,26 @@ Spell_GetTripleSprite:
     lda a:.loword(actors+Actor::facing),x
     rep #$20
     .a16
-    beq @loc_C1905E
-    bmi @loc_C19051
+    beq @up
+    bmi @left
     dec a
-    beq @loc_C19059
+    beq @down
     lda #$0018
-    bra @loc_C19054
-@loc_C19051:
+    bra @horizontalOffset
+@left:
     lda #$FFE8
-@loc_C19054:
+@horizontalOffset:
     .i16
     ldy #$0000
-    bra @loc_C19064
-@loc_C19059:
+    bra @addScreenX
+@down:
     ldy #$0018
-    bra @loc_C19061
-@loc_C1905E:
+    bra @verticalOffset
+@up:
     ldy #$FFE8
-@loc_C19061:
+@verticalOffset:
     lda #$0000
-@loc_C19064:
+@addScreenX:
     clc
     adc a:.loword(actors+Actor::screenX),x
     sta z:ram_7E0004
@@ -104,20 +104,20 @@ Spell_OffsetTriplePiece:
     sep #$20
     .a8
     lda a:.loword(actors+276),y
-    bne @loc_C190C5
+    bne @done
     lda a:.loword(actors+272),y
     cmp #$03
-    beq @loc_C190C6
-@loc_C190C5:
+    beq @active
+@done:
     rts
-@loc_C190C6:
+@active:
     lda a:.loword(actors+275),y
     cmp #$50
-    bcs @loc_C190C5
+    bcs @done
     tya
-    beq @loc_C190F6
+    beq @firstPiece
     cmp #$10
-    beq @loc_C190E5
+    beq @secondPiece
     lda a:.loword(spritePieceBuffers),x
     sec
     sbc #$08
@@ -125,8 +125,8 @@ Spell_OffsetTriplePiece:
     lda a:.loword(spritePieceBuffers+1),x
     clc
     adc #$08
-    bra @loc_C190FC
-@loc_C190E5:
+    bra @storeY
+@secondPiece:
     lda a:.loword(spritePieceBuffers),x
     clc
     adc #$08
@@ -134,12 +134,12 @@ Spell_OffsetTriplePiece:
     lda a:.loword(spritePieceBuffers+1),x
     clc
     adc #$05
-    bra @loc_C190FC
-@loc_C190F6:
+    bra @storeY
+@firstPiece:
     lda a:.loword(spritePieceBuffers+1),x
     sec
     sbc #$08
-@loc_C190FC:
+@storeY:
     sta a:.loword(spritePieceBuffers+1),x
     inc z:ram_7E0002
     inx
@@ -153,15 +153,15 @@ Spell_GetMissileSprite:
     sep #$20
     .a8
     lda a:.loword(actors+272),y
-    beq @loc_C19116
+    beq @none
     cmp #$04
-    bcs @loc_C19118
+    bcs @hasSprite
     lda a:.loword(actors+276),y
-    beq @loc_C19118
-@loc_C19116:
+    beq @hasSprite
+@none:
     clc
     rtl
-@loc_C19118:
+@hasSprite:
     rep #$20
     .a16
     ldx z:ram_7E0014
@@ -189,25 +189,25 @@ Spell_GetMissileSprite:
     .a8
     lda a:.loword(actors+272),y
     cmp #$01
-    bne @loc_C1915B
+    bne @notKind1
     lda z:ram_7E0002
-    beq @loc_C19159
+    beq @noPieces
     sec
     rtl
-@loc_C19159:
+@noPieces:
     clc
     rtl
-@loc_C1915B:
+@notKind1:
     cmp #$04
-    bcs @loc_C1916B
+    bcs @kind4Up
     lda #$03
     sta z:ram_7E0002
     lda a:.loword(actors+274),y
     jsr Spell_GetMissileFrameOffset
     sec
     rtl
-@loc_C1916B:
-    bne @loc_C19188
+@kind4Up:
+    bne @kindAbove4
     rep #$20
     .a16
     lda z:ram_7E0014
@@ -221,13 +221,13 @@ Spell_GetMissileSprite:
     lsr a
     lsr a
     sta z:ram_7E0002
-    beq @loc_C19186
+    beq @noneLeft
     sec
     rtl
-@loc_C19186:
+@noneLeft:
     clc
     rtl
-@loc_C19188:
+@kindAbove4:
     clc
     rtl
 
@@ -235,59 +235,59 @@ Spell_GetMissileSprite:
 Spell_GetMissileFrameOffset:
     .a8
     cmp #$10
-    bcs @loc_C19190
-    bra @loc_C191BA
-@loc_C19190:
+    bcs @from10
+    bra @sector0
+@from10:
     cmp #$30
-    bcs @loc_C19196
-    bra @loc_C191BE
-@loc_C19196:
+    bcs @from30
+    bra @sector1
+@from30:
     cmp #$50
-    bcs @loc_C1919C
-    bra @loc_C191C2
-@loc_C1919C:
+    bcs @from50
+    bra @sector2
+@from50:
     cmp #$70
-    bcs @loc_C191A2
-    bra @loc_C191C6
-@loc_C191A2:
+    bcs @from70
+    bra @sector3
+@from70:
     cmp #$90
-    bcs @loc_C191A8
-    bra @loc_C191CA
-@loc_C191A8:
+    bcs @from90
+    bra @sector4
+@from90:
     cmp #$B0
-    bcs @loc_C191AE
-    bra @loc_C191CE
-@loc_C191AE:
+    bcs @fromB0
+    bra @sector5
+@fromB0:
     cmp #$D0
-    bcs @loc_C191B4
-    bra @loc_C191D2
-@loc_C191B4:
+    bcs @fromD0
+    bra @sector6NoOffset
+@fromD0:
     cmp #$F0
-    bcs @loc_C191BA
-    bra @loc_C191D3
-@loc_C191BA:
+    bcs @sector0
+    bra @sector7
+@sector0:
     lda #$18
-    bra @loc_C191D5
-@loc_C191BE:
+    bra @addOffset
+@sector1:
     lda #$48
-    bra @loc_C191D5
-@loc_C191C2:
+    bra @addOffset
+@sector2:
     lda #$24
-    bra @loc_C191D5
-@loc_C191C6:
+    bra @addOffset
+@sector3:
     lda #$54
-    bra @loc_C191D5
-@loc_C191CA:
+    bra @addOffset
+@sector4:
     lda #$3C
-    bra @loc_C191D5
-@loc_C191CE:
+    bra @addOffset
+@sector5:
     lda #$30
-    bra @loc_C191D5
-@loc_C191D2:
+    bra @addOffset
+@sector6NoOffset:
     rts
-@loc_C191D3:
+@sector7:
     lda #$0C
-@loc_C191D5:
+@addOffset:
     rep #$20
     .a16
     and #$00FF
@@ -300,64 +300,64 @@ Spell_GetMissileFrameOffset:
 ; Moves the on-target effect with its target.
 Effect_MoveOnTarget:
     lda a:.loword(actors+286),x
-    beq @loc_C191EE
+    beq @applyXSpeed
     dec a:.loword(actors+287),x
-    bpl @loc_C1922C
+    bpl @testMorph
     sta a:.loword(actors+287),x
-@loc_C191EE:
+@applyXSpeed:
     lda a:.loword(actors+284),x
-    beq @loc_C1920C
+    beq @applyYSpeed
     .a8
     cmp #$80
     rep #$20
     .a16
-    bcc @loc_C19202
+    bcc @positiveX
     and #$007F
     eor #$FFFF
     inc a
-    bra @loc_C19205
-@loc_C19202:
+    bra @addX
+@positiveX:
     and #$007F
-@loc_C19205:
+@addX:
     clc
     adc a:.loword(actors+280),x
     sta a:.loword(actors+280),x
-@loc_C1920C:
+@applyYSpeed:
     sep #$20
     .a8
     lda a:.loword(actors+285),x
-    beq @loc_C1922C
+    beq @testMorph
     cmp #$80
     rep #$20
     .a16
-    bcc @loc_C19222
+    bcc @positiveY
     and #$007F
     eor #$FFFF
     inc a
-    bra @loc_C19225
-@loc_C19222:
+    bra @addY
+@positiveY:
     and #$007F
-@loc_C19225:
+@addY:
     clc
     adc a:.loword(actors+282),x
     sta a:.loword(actors+282),x
-@loc_C1922C:
+@testMorph:
     sep #$20
     .a8
     lda a:.loword(actors+276),x
-    bpl @loc_C19238
+    bpl @testSwing
     jsl Sprite_StepPieceMorph
     rts
-@loc_C19238:
+@testSwing:
     bit #$40
-    beq @loc_C19246
+    beq @done
     lda a:.loword(actors+272),x
     cmp #$05
-    beq @loc_C19247
+    beq @swingArc
     inc a:.loword(actors+278),x
-@loc_C19246:
+@done:
     rts
-@loc_C19247:
+@swingArc:
     jsl Actor_StepSwingArcFar
     rts
 
@@ -536,7 +536,7 @@ Actor_ApplyRefreshFlags:
     plx
     .i16
     cpx #$0600
-    bcs @loc_C193C3
+    bcs @reloadType
     phx
     phb
     lda #$00
@@ -546,7 +546,7 @@ Actor_ApplyRefreshFlags:
     plb
     rep #$10
     plx
-@loc_C193C3:
+@reloadType:
     jsr Actor_LoadPalette
     jsr Object_LoadTypeRecord
     jsl Actor_LoadAttackRecordFar
@@ -554,7 +554,7 @@ Actor_ApplyRefreshFlags:
     pla
 @notTypeChange:
     bit #$04                            ; bit 2: reload weapon tiles
-    beq @loc_C193E4
+    beq @testStatus
     pha
     phx
     stz a:.loword(actors+Actor::baseColorSet),x
@@ -563,11 +563,11 @@ Actor_ApplyRefreshFlags:
     sep #$20
     plx
     pla
-@loc_C193E4:
+@testStatus:
     ply
     bit #$02
     bne @statusChange
-@loc_C193E9:
+@return:
     rts
 @statusChange:
     rep #$20                            ; bit 1: status change
@@ -579,19 +579,19 @@ Actor_ApplyRefreshFlags:
     bpl @otherStatusBits
     jsr Actor_ClearActionState
     cpx #$0600
-    bcs @loc_C193FE
+    bcs @testDown
     jsl Actor_ResetAttackCharge
-@loc_C193FE:
+@testDown:
     lda a:.loword(actors+Actor::status+1),x
     bpl @checkPartyWiped
     stz a:.loword(actors+103),x
     cpx #$0600
-    bcs @loc_C193E9
+    bcs @return
     lda a:.loword(actors+Actor::controllerMask),x
-    bne @loc_C19415
+    bne @dropController
     lda a:.loword(actors+Actor::heldControllerMask),x
     beq @checkPartyWiped
-@loc_C19415:
+@dropController:
     stz a:.loword(actors+Actor::controllerMask),x
     stz a:.loword(actors+Actor::heldControllerMask),x
     phx
@@ -599,9 +599,9 @@ Actor_ApplyRefreshFlags:
     .i8
     dec a
     cmp #$03
-    bcc @loc_C19425
+    bcc @haveController
     lda #$02
-@loc_C19425:
+@haveController:
     tax
     stz z:controllerCharMask,x
     jsl Controller_ToggleCharacterFar
@@ -610,23 +610,23 @@ Actor_ApplyRefreshFlags:
     plx
 @checkPartyWiped:
     lda a:.loword(actors+Actor::slotState) ; all three characters down or absent -> event $7FF
-    beq @loc_C1943B
-    bmi @loc_C1943B
+    beq @testChar1
+    bmi @testChar1
     lda a:.loword(actors+Actor::status+1)
-    bpl @loc_C19462
-@loc_C1943B:
+    bpl @done
+@testChar1:
     lda a:.loword(actors+$200+Actor::slotState)
-    beq @loc_C19447
-    bmi @loc_C19447
+    beq @testChar2
+    bmi @testChar2
     lda a:.loword(actors+$200+Actor::status+1)
-    bpl @loc_C19462
-@loc_C19447:
+    bpl @done
+@testChar2:
     lda a:.loword(actors+$400+Actor::slotState)
-    beq @loc_C19453
-    bmi @loc_C19453
+    beq @partyWiped
+    bmi @partyWiped
     lda a:.loword(actors+$400+Actor::status+1)
-    bpl @loc_C19462
-@loc_C19453:
+    bpl @done
+@partyWiped:
     phx
     rep #$20
     .a16
@@ -635,12 +635,12 @@ Actor_ApplyRefreshFlags:
     jsl Event_TriggerFar
     rep #$10
     plx
-@loc_C19462:
+@done:
     rts
 @otherStatusBits:
     .a8
     bit #$20
-    beq @loc_C19472
+    beq @testControlStatus
     pha
     xba
     pha
@@ -649,29 +649,29 @@ Actor_ApplyRefreshFlags:
     pla
     xba
     pla
-@loc_C19472:
+@testControlStatus:
     bit #$41
-    bne @loc_C1947B
+    bne @controlStatusChanged
     xba
     bit #$60
-    beq @loc_C194E9
-@loc_C1947B:
+    beq @noControlChange
+@controlStatusChanged:
     cpx #$0600
-    bcs @loc_C19498
+    bcs @keepState
     lda a:.loword(actors+Actor::status+1),x
     bit #$41
-    bne @loc_C1948E
+    bne @lostControl
     lda a:.loword(actors+Actor::status),x
     bit #$60
-    beq @loc_C194B5
-@loc_C1948E:
+    beq @regainControl
+@lostControl:
     lda a:.loword(actors+Actor::heldControllerMask),x
-    bne @loc_C19498
+    bne @keepState
     lda a:.loword(actors+Actor::controllerMask),x
-    bne @loc_C19499
-@loc_C19498:
+    bne @giveToAi
+@keepState:
     rts
-@loc_C19499:
+@giveToAi:
     sta a:.loword(actors+Actor::heldControllerMask),x
     stz a:.loword(actors+Actor::controllerMask),x
     stz a:.loword(actors+100),x
@@ -683,38 +683,38 @@ Actor_ApplyRefreshFlags:
     jsl Ai_StartFar
     plx
     rts
-@loc_C194B5:
+@regainControl:
     lda a:.loword(actors+Actor::heldControllerMask),x
-    bne @loc_C194BB
-@loc_C194BA:
+    bne @restoreController
+@noRegain:
     rts
-@loc_C194BB:
+@restoreController:
     stz a:.loword(actors+Actor::heldControllerMask),x
     sta z:ram_7E0000
     lda a:.loword(actors+Actor::controllerMask),x
-    bne @loc_C194BA
+    bne @noRegain
     lda #$00
     xba
     lda z:ram_7E0000
     dec a
     cmp #$03
-    bcc @loc_C194D1
+    bcc @haveControllerIndex
     lda #$02
-@loc_C194D1:
+@haveControllerIndex:
     tay
     lda a:controllerCharMask,y
-    beq @loc_C194BA
+    beq @noRegain
     lda z:ram_7E0000
     sta a:.loword(actors+Actor::controllerMask),x
     stz a:.loword(actors+19),x
     phx
     pla
     pla
-    bne @loc_C194E6
+    bne @storeCharBit
     lda #$01
-@loc_C194E6:
+@storeCharBit:
     sta a:controllerCharMask,y
-@loc_C194E9:
+@noControlChange:
     rts
 
 ; Stops actor X (Actor_StopMotion) and clears its action id ($11), action mode
@@ -722,10 +722,10 @@ Actor_ApplyRefreshFlags:
 Actor_ClearActionState:
     jsr Actor_StopMotion
     lda a:.loword(actors+Actor::effectState),x
-    beq @loc_C194F4
+    beq @clearFields
     sep #$20
     .a8
-@loc_C194F4:
+@clearFields:
     stz a:.loword(actors+Actor::actionKind),x
     stz a:.loword(actors+Actor::animId),x
     stz a:.loword(actors+Actor::effectPieceCount),x
@@ -762,13 +762,13 @@ Sprite_StreamTiles:
     asl a
     tax
     ldy a:mapEntityMode
-    bne @loc_C1953D
+    bne @threeObjects
     jmp (.loword(Sprite_StreamHandlers9Objects),x)
-@loc_C1953D:
+@threeObjects:
     ldy a:objectSetupMode
-    bpl @loc_C19545
+    bpl @normalThree
     jmp (.loword(Sprite_StreamHandlers3ObjectsAlt),x)
-@loc_C19545:
+@normalThree:
     jmp (.loword(Sprite_StreamHandlers3Objects),x)
 
 ; Handlers for 3-object maps.
@@ -820,35 +820,35 @@ Sprite_StreamAltObject:
     sep #$20
     .a8
     lda f:actors+Actor::effectState,x
-    beq @loc_C195B4
-    bmi @loc_C19595
+    beq @upload
+    bmi @streamEffect
     lda f:actors+Actor::weaponTrailActive,x
-    beq @loc_C195B4
+    beq @upload
     lda #$00
     sta f:actors+Actor::weaponTrailActive,x
     phx
     jsl Setup_UploadVramFar
     plx
-@loc_C19595:
+@streamEffect:
     .i16
     cpx #$0600
-    beq @loc_C195AD
+    beq @object3
     cpx #$0800
-    beq @loc_C195A6
+    beq @object4
     rep #$20
     .a16
     sep #$10
     .i8
     brl Sprite_StreamObject5EffectTiles
-@loc_C195A6:
+@object4:
     rep #$20
     sep #$10
     brl Sprite_StreamObject4EffectTiles
-@loc_C195AD:
+@object3:
     rep #$20
     sep #$10
     brl Sprite_StreamObject3EffectTiles
-@loc_C195B4:
+@upload:
     pld
     rep #$30
     .i16
@@ -859,9 +859,9 @@ Sprite_StreamAltObject:
 Sprite_StreamCharacterTiles:
     lda f:actors+Actor::framePieceCount
     tax
-    bne @loc_C195C6
-    brl @loc_C19678
-@loc_C195C6:
+    bne @streamChar0
+    brl @testChar1
+@streamChar0:
     .a16
     lda #$7C00
     sta a:VMADDL
@@ -901,9 +901,9 @@ Sprite_StreamCharacterTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    beq @loc_C19678
+    beq @testChar1
     dex
-    beq @loc_C19678
+    beq @testChar1
     lda #$7C40
     sta a:VMADDL
     lda a:tileStreamList+16
@@ -938,12 +938,12 @@ Sprite_StreamCharacterTiles:
     sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
-@loc_C19678:
+@testChar1:
     lda f:actors+1*.sizeof(Actor)+Actor::framePieceCount
     tax
-    bne @loc_C19682
-    brl @loc_C19734
-@loc_C19682:
+    bne @streamChar1
+    brl @testChar2
+@streamChar1:
     lda #$7C80
     sta a:VMADDL
     lda a:tileStreamList+32
@@ -981,9 +981,9 @@ Sprite_StreamCharacterTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    beq @loc_C19734
+    beq @testChar2
     dex
-    beq @loc_C19734
+    beq @testChar2
     lda #$7CC0
     sta a:VMADDL
     lda a:tileStreamList+48
@@ -1018,12 +1018,12 @@ Sprite_StreamCharacterTiles:
     sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
-@loc_C19734:
+@testChar2:
     lda f:actors+2*.sizeof(Actor)+Actor::framePieceCount
     tax
-    bne @loc_C1973E
+    bne @streamChar2
     brl @character0Effect
-@loc_C1973E:
+@streamChar2:
     lda #$7E00
     sta a:VMADDL
     lda a:tileStreamList+64
@@ -1101,9 +1101,9 @@ Sprite_StreamCharacterTiles:
 @character0Effect:
     lda f:actors+Actor::effectPieceCount
     tax
-    bne @loc_C197FA
+    bne @streamChar0Effect
     brl @extraTiles
-@loc_C197FA:
+@streamChar0Effect:
     lda #$7440
     sta a:VMADDL
     lda a:tileStreamList+96
@@ -1139,12 +1139,12 @@ Sprite_StreamCharacterTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C19853
-@loc_C19850:
+    bne @pieces3To4
+@toExtra2:
     brl @extraTiles
-@loc_C19853:
+@pieces3To4:
     dex
-    beq @loc_C19850
+    beq @toExtra2
     lda #$7480
     sta a:VMADDL
     lda a:tileStreamList+112
@@ -1180,12 +1180,12 @@ Sprite_StreamCharacterTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C198AE
-@loc_C198AB:
+    bne @pieces5To6
+@toExtra4:
     brl @extraTiles
-@loc_C198AE:
+@pieces5To6:
     dex
-    beq @loc_C198AB
+    beq @toExtra4
     lda #$74C0
     sta a:VMADDL
     lda a:tileStreamList+128
@@ -1221,12 +1221,12 @@ Sprite_StreamCharacterTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C19909
-@loc_C19906:
+    bne @pieces7To8
+@toExtra6:
     brl @extraTiles
-@loc_C19909:
+@pieces7To8:
     dex
-    beq @loc_C19906
+    beq @toExtra6
     lda #$7600
     sta a:VMADDL
     lda a:tileStreamList+144
@@ -1265,7 +1265,7 @@ Sprite_StreamCharacterTiles:
     beq @extraTiles
     dex
     beq @extraTiles
-@loc_C19964:
+@lastPiecePair:
     lda #$7640
     sta a:VMADDL
     lda a:tileStreamList+160
@@ -1303,12 +1303,12 @@ Sprite_StreamCharacterTiles:
 @extraTiles:
     lda f:actors+141
     tax
-    beq @loc_C199C9
+    beq @done
     and #$FF00
     sta f:actors+141
     ldx #$04
-    brl @loc_C19964
-@loc_C199C9:
+    brl @lastPiecePair
+@done:
     pld
     rtl
 
@@ -1316,9 +1316,9 @@ Sprite_StreamCharacterTiles:
 Sprite_StreamCharacterEffectTiles:
     lda f:actors+1*.sizeof(Actor)+Actor::effectPieceCount
     tax
-    bne @loc_C199D5
-    brl @loc_C19B91
-@loc_C199D5:
+    bne @streamChar1Effect
+    brl @char1Extra
+@streamChar1Effect:
     .a16
     lda #$7680
     sta a:VMADDL
@@ -1356,12 +1356,12 @@ Sprite_StreamCharacterEffectTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C19A2E
-@loc_C19A2B:
-    brl @loc_C19B91
-@loc_C19A2E:
+    bne @char1Pieces3To4
+@char1ToExtra2:
+    brl @char1Extra
+@char1Pieces3To4:
     dex
-    beq @loc_C19A2B
+    beq @char1ToExtra2
     lda #$76C0
     sta a:VMADDL
     lda a:tileStreamList+192
@@ -1397,12 +1397,12 @@ Sprite_StreamCharacterEffectTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C19A89
-@loc_C19A86:
-    brl @loc_C19B91
-@loc_C19A89:
+    bne @char1Pieces5To6
+@char1ToExtra4:
+    brl @char1Extra
+@char1Pieces5To6:
     dex
-    beq @loc_C19A86
+    beq @char1ToExtra4
     lda #$7800
     sta a:VMADDL
     lda a:tileStreamList+208
@@ -1438,12 +1438,12 @@ Sprite_StreamCharacterEffectTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C19AE4
-@loc_C19AE1:
-    brl @loc_C19B91
-@loc_C19AE4:
+    bne @char1Pieces7To8
+@char1ToExtra6:
+    brl @char1Extra
+@char1Pieces7To8:
     dex
-    beq @loc_C19AE1
+    beq @char1ToExtra6
     lda #$7840
     sta a:VMADDL
     lda a:tileStreamList+224
@@ -1479,10 +1479,10 @@ Sprite_StreamCharacterEffectTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    beq @loc_C19B91
+    beq @char1Extra
     dex
-    beq @loc_C19B91
-@loc_C19B3F:
+    beq @char1Extra
+@char1LastPair:
     lda #$7880
     sta a:VMADDL
     lda a:tileStreamList+240
@@ -1517,20 +1517,20 @@ Sprite_StreamCharacterEffectTiles:
     sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
-@loc_C19B91:
+@char1Extra:
     lda f:actors+653
     tax
-    beq @loc_C19BA4
+    beq @testChar2Effect
     and #$FF00
     sta f:actors+653
     ldx #$04
-    brl @loc_C19B3F
-@loc_C19BA4:
+    brl @char1LastPair
+@testChar2Effect:
     lda f:actors+2*.sizeof(Actor)+Actor::effectPieceCount
     tax
-    bne @loc_C19BAE
-    brl @loc_C19D6A
-@loc_C19BAE:
+    bne @streamChar2Effect
+    brl @char2Extra
+@streamChar2Effect:
     lda #$78C0
     sta a:VMADDL
     lda a:tileStreamList+256
@@ -1566,12 +1566,12 @@ Sprite_StreamCharacterEffectTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C19C07
-@loc_C19C04:
-    brl @loc_C19D6A
-@loc_C19C07:
+    bne @char2Pieces3To4
+@char2ToExtra2:
+    brl @char2Extra
+@char2Pieces3To4:
     dex
-    beq @loc_C19C04
+    beq @char2ToExtra2
     lda #$7A00
     sta a:VMADDL
     lda a:tileStreamList+272
@@ -1607,12 +1607,12 @@ Sprite_StreamCharacterEffectTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C19C62
-@loc_C19C5F:
-    brl @loc_C19D6A
-@loc_C19C62:
+    bne @char2Pieces5To6
+@char2ToExtra4:
+    brl @char2Extra
+@char2Pieces5To6:
     dex
-    beq @loc_C19C5F
+    beq @char2ToExtra4
     lda #$7A40
     sta a:VMADDL
     lda a:tileStreamList+288
@@ -1648,12 +1648,12 @@ Sprite_StreamCharacterEffectTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C19CBD
-@loc_C19CBA:
-    brl @loc_C19D6A
-@loc_C19CBD:
+    bne @char2Pieces7To8
+@char2ToExtra6:
+    brl @char2Extra
+@char2Pieces7To8:
     dex
-    beq @loc_C19CBA
+    beq @char2ToExtra6
     lda #$7A80
     sta a:VMADDL
     lda a:tileStreamList+304
@@ -1689,10 +1689,10 @@ Sprite_StreamCharacterEffectTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    beq @loc_C19D6A
+    beq @char2Extra
     dex
-    beq @loc_C19D6A
-@loc_C19D18:
+    beq @char2Extra
+@char2LastPair:
     lda #$7AC0
     sta a:VMADDL
     lda a:tileStreamList+320
@@ -1727,15 +1727,15 @@ Sprite_StreamCharacterEffectTiles:
     sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
-@loc_C19D6A:
+@char2Extra:
     lda f:actors+1165
     tax
-    beq @loc_C19D7D
+    beq @done
     and #$FF00
     sta f:actors+1165
     ldx #$04
-    brl @loc_C19D18
-@loc_C19D7D:
+    brl @char2LastPair
+@done:
     pld
     rtl
 
@@ -1743,9 +1743,9 @@ Sprite_StreamCharacterEffectTiles:
 Sprite_StreamObject3Tiles:
     lda f:actors+3*.sizeof(Actor)+Actor::framePieceCount
     tax
-    bne @loc_C19D89
+    bne @stream
     brl Sprite_StreamObject3EffectTiles
-@loc_C19D89:
+@stream:
     .a16
     lda #$6400
     sta a:VMADDL
@@ -1785,12 +1785,12 @@ Sprite_StreamObject3Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C19DE9
-@loc_C19DE6:
+    bne @pieces3To4
+@toEffect2:
     brl Sprite_StreamObject3EffectTiles
-@loc_C19DE9:
+@pieces3To4:
     dex
-    beq @loc_C19DE6
+    beq @toEffect2
     lda #$6440
     sta a:VMADDL
     lda a:tileStreamList+624
@@ -1826,12 +1826,12 @@ Sprite_StreamObject3Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C19E44
-@loc_C19E41:
+    bne @pieces5To6
+@toEffect4:
     brl Sprite_StreamObject3EffectTiles
-@loc_C19E44:
+@pieces5To6:
     dex
-    beq @loc_C19E41
+    beq @toEffect4
     lda #$6480
     sta a:VMADDL
     lda a:tileStreamList+640
@@ -1867,12 +1867,12 @@ Sprite_StreamObject3Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C19E9F
-@loc_C19E9C:
+    bne @pieces7To8
+@toEffect6:
     brl Sprite_StreamObject3EffectTiles
-@loc_C19E9F:
+@pieces7To8:
     dex
-    beq @loc_C19E9C
+    beq @toEffect6
     lda #$64C0
     sta a:VMADDL
     lda a:tileStreamList+656
@@ -1908,12 +1908,12 @@ Sprite_StreamObject3Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C19EFA
-@loc_C19EF7:
+    bne @pieces9To10
+@toEffect8:
     brl Sprite_StreamObject3EffectTiles
-@loc_C19EFA:
+@pieces9To10:
     dex
-    beq @loc_C19EF7
+    beq @toEffect8
     lda #$6600
     sta a:VMADDL
     lda a:tileStreamList+672
@@ -1949,12 +1949,12 @@ Sprite_StreamObject3Tiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C19F55
-@loc_C19F52:
+    bne @pieces11To12
+@toEffect10:
     brl Sprite_StreamObject3EffectTiles
-@loc_C19F55:
+@pieces11To12:
     dex
-    beq @loc_C19F52
+    beq @toEffect10
     lda #$6640
     sta a:VMADDL
     lda a:tileStreamList+688
@@ -1993,9 +1993,9 @@ Sprite_StreamObject3Tiles:
 Sprite_StreamObject3EffectTiles:
     lda f:actors+3*.sizeof(Actor)+Actor::effectPieceCount
     tax
-    bne @loc_C19FB4
-    brl @loc_C1A170
-@loc_C19FB4:
+    bne @stream
+    brl @extraTiles
+@stream:
     .a16
     lda #$6C80
     sta a:VMADDL
@@ -2033,12 +2033,12 @@ Sprite_StreamObject3EffectTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C1A00D
-@loc_C1A00A:
-    brl @loc_C1A170
-@loc_C1A00D:
+    bne @pieces3To4
+@toExtra2:
+    brl @extraTiles
+@pieces3To4:
     dex
-    beq @loc_C1A00A
+    beq @toExtra2
     lda #$6CC0
     sta a:VMADDL
     lda a:tileStreamList+368
@@ -2074,12 +2074,12 @@ Sprite_StreamObject3EffectTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C1A068
-@loc_C1A065:
-    brl @loc_C1A170
-@loc_C1A068:
+    bne @pieces5To6
+@toExtra4:
+    brl @extraTiles
+@pieces5To6:
     dex
-    beq @loc_C1A065
+    beq @toExtra4
     lda #$6E00
     sta a:VMADDL
     lda a:tileStreamList+384
@@ -2115,12 +2115,12 @@ Sprite_StreamObject3EffectTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    bne @loc_C1A0C3
-@loc_C1A0C0:
-    brl @loc_C1A170
-@loc_C1A0C3:
+    bne @pieces7To8
+@toExtra6:
+    brl @extraTiles
+@pieces7To8:
     dex
-    beq @loc_C1A0C0
+    beq @toExtra6
     lda #$6E40
     sta a:VMADDL
     lda a:tileStreamList+400
@@ -2156,10 +2156,10 @@ Sprite_StreamObject3EffectTiles:
     ldy #$F0
     sty a:MDMAEN
     dex
-    beq @loc_C1A170
+    beq @extraTiles
     dex
-    beq @loc_C1A170
-@loc_C1A11E:
+    beq @extraTiles
+@lastPiecePair:
     lda #$6E80
     sta a:VMADDL
     lda a:tileStreamList+416
@@ -2194,14 +2194,14 @@ Sprite_StreamObject3EffectTiles:
     sty z:<DASL7
     ldy #$F0
     sty a:MDMAEN
-@loc_C1A170:
+@extraTiles:
     lda f:actors+1677
     tax
-    beq @loc_C1A183
+    beq @done
     and #$FF00
     sta f:actors+1677
     ldx #$04
-    brl @loc_C1A11E
-@loc_C1A183:
+    brl @lastPiecePair
+@done:
     pld
     rtl
