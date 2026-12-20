@@ -545,8 +545,9 @@ assembler error (`Symbol '@x' is already defined`), which `lint.py` reports firs
 instruction under `D=frame` (error), two lines naming intersecting bytes in intersecting code
 (error), one name for two offsets in one routine or a name equal to a local label (error), a
 line that names no operand (warning), a line filed under the wrong module (warning), a name
-that is not `lowerCamelCase` (warning), and operands of one line that run on two different
-frames (error: split the range). `lint.py` prints `frames: frame operands named N of M`
+that is not `lowerCamelCase` (warning), and operands inside one routine or range of a line
+that run on two different frames (error: split the range; the routines of a comma list may
+each have their own frame size, since the name stands for the D offset). `lint.py` prints `frames: frame operands named N of M`
 (per module, or for `--module`).
 
 **Helpers.** `python tools/show.py --frames <module>` lists the routines with frame operands:

@@ -1055,9 +1055,10 @@ class Program:
             if id(f) in bad_names:
                 continue
             nframe = 0
-            ks = set()
+            mixed = set()
             used = 0
             for (o, e) in spans:
+                ks = set()
                 lo, hi = bisect.bisect_left(offs, o), bisect.bisect_left(offs, e)
                 for i in range(lo, hi):
                     io = offs[i]
@@ -1074,15 +1075,17 @@ class Program:
                     ks.add(d[1])
                     self.frame_ref[io] = (f, ins.val - f.off)
                     used += 1
+                if len(ks) > 1:
+                    mixed |= ks
             self.frame_uses[id(f)] = used
             if nframe == 0:
                 self.problem("error", "frame name %s: its code holds no instruction with a D=frame context" % f.name,
                              f.file, f.line)
             elif used == 0:
                 self.problem("warning", "frame name %s ($%02X) names no operand" % (f.name, f.off), f.file, f.line)
-            if len(ks) > 1:
-                self.problem("error", "frame name %s: its operands run on different frames (%s): split the range" % (
-                    f.name, ", ".join("D=frame%+d" % k for k in sorted(ks))), f.file, f.line)
+            if mixed:
+                self.problem("error", "frame name %s: operands of one routine or range run on different frames (%s): "
+                             "split the range" % (f.name, ", ".join("D=frame%+d" % k for k in sorted(mixed))), f.file, f.line)
         # definitions per cheap-local scope; collisions with each other and with local labels
         for io, (f, k) in sorted(self.frame_ref.items()):
             sc = self.scope_of(io)
