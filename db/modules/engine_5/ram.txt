@@ -115,3 +115,4 @@
 7E:0000 1 tileAnimEntryIndex     in=TileAnim_Setup,TileAnim_AddEntry note=index of the entry being added: VRAM $3600 + (index & 7) * $40
 7E:0001 1 tileAnimEntriesLeft    in=TileAnim_Setup note=entries still to add: 2 * (next set start - this set start), at least 2
 7E:0000 2 paletteShiftMask       in=Oam_RemapSpritePalettes note=the word at spritePaletteShift * 16, tested with bit: bit 15 set = sprites on palettes 0-3 move to palette 4, clear = sprites on palettes 4-7 move to palette 0
+7E:0004 1 tileAnimBankUnread     in=TileAnim2_Update note=set to $7F (the bank of the frames) before the record loop; TileAnim2_StepRecord reads frames with (tileAnimFramePtr),y and DB = $7F, so no reader found

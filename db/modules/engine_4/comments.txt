@@ -1,168 +1,302 @@
 # engine_4 (C1:8000-A991): bank $01 entry stubs, actor effects (number pop-ups, spell
 # casting, missiles), effect colour sets and tiles, sprite-tile streaming (D = $4300).
 # --- entry stubs (jsl C1:80xx from other banks)
-C1:8000 head Stub: jmp Event_TriggerFarResetDP (C1:E753). Called by the orb/mana-magic
-C1:8000 head code and treasure code to start an event (A = event id).
+C1:8000 head Stub: jmp Event_TriggerFarResetDP (used by the orb/mana-magic code, set-up objects and treasure
+C1:8000 head code to start an event).
 C1:8003 head Stub: jmp AnimScript_ExecCmdFar.
 C1:8006 head Stub: jmp Gfx_ExpandTilesForActor. No caller found in the ROM.
-C1:8009 head Stub: jmp Gfx_ExpandTilesWithColorSet (module_e_1 / weapon tile code).
+C1:8009 head Stub: jmp Gfx_ExpandTilesWithColorSet (used by Fx_ExpandEffectTiles).
 C1:800C head Stub: jmp Actor_StartActionAnim. No direct jsl found; kept with the table.
-C1:800F head Stub: jmp Spell_CastFar.
+C1:800F head Stub: jmp Spell_CastFar (used by set-up objects and boss casters).
 C1:8012 head Stub: jmp Map_DrawScreenFarResetDP. No direct jsl found; kept with the table.
 # --- far entries and combat results
-C1:8015 head Starts a damage/heal number pop-up over an actor, unless partyScriptControl
-C1:8015 head bit 7 is set. In: A = colour set, X = actor, Y = number. Entered with jsl;
-C1:8015 head sets D = $0000, DB = $7E and restores both. Sets $E061,x = 1.
-C1:803D head Far wrapper (via the stub at C1:8012): D = $0000, then draws the map screen.
-C1:8052 head Far wrapper (via C1:800C): D = $0000, DB = $7E, then starts an action
-C1:8052 head animation for actor X.
-C1:806F head Far wrapper (via C1:800F): D = $0000, DB = $7E, then starts a spell cast.
-C1:8089 head Per-frame combat update gate, called from the actor animation update
-C1:8089 head (C0:F4CB). Returns at once while a map change, partyScriptControl bit 7,
-C1:8089 head mapChangeFlags bit 2 or $52 is active, and for the actors held by a running
-C1:8089 head event. Objects ($0600+) only run on 3-object battle maps (mapEntityMode bit 7).
-C1:8089 head   In: X = actor, D = $0000. Falls through into Actor_RunCombatUpdate with A = 0.
-C1:80BA head Runs Combat_UpdateActor (C0:002D) for actor X and acts on its event code:
-C1:80BA head   0 = nothing; 1 = show a number (Y = value, X returned = colour set);
-C1:80BA head   2 = hit reaction: action id = B | $80, stop motion, $1C = $40, $30 = $FF;
-C1:80BA head   3 = redraw the HUD numbers; 4 = apply refresh flags (A bits 0-3).
-C1:80BA head   In: X = actor. Entered with jsl; returns with rtl.
+C1:8015 head Starts a damage/heal number pop-up over actor X (Effect_StartNumberPopup), unless
+C1:8015 head partyScriptControl bit 7. In: A low byte = colour set (-> effectColorSet), X = actor, Y = number
+C1:8015 head (-> popupNumber). Also sets weaponTrailActive (+$61) = 1. Sets D = $0000 and DB = $7E;
+C1:8015 head restores P, D and DB. RTL.
+C1:803D head Far wrapper (via Stub_Map_DrawScreenFarResetDP): D = $0000 and DB = $00, then Map_DrawScreenFar;
+C1:803D head restores P, D and DB. RTL.
+C1:8052 head Far wrapper (via Stub_Actor_StartActionAnim): starts action animation A for actor X: animId = A,
+C1:8052 head xSpeed/ySpeed 0, Actor_StopMotion, actionKind = $40, +$64 = $80. Expects DB = $7E (it does not
+C1:8052 head set D or DB). In: A low byte = animId, X = actor. Y and P preserved. RTL.
+C1:806F head Far wrapper (via Stub_Spell_CastFar): D = $0000, DB = $7E, then Spell_StartCasting and
+C1:806F head Spell_StartEffect; restores P, D and DB. RTL.
+C1:8089 head Per-frame combat gate (Actor_UpdateAnimation): returns (rtl) during a map change or bg3SceneState,
+C1:8089 head partyScriptControl bit 7, mapChangeFlags bit 2, for the actor held by a running event
+C1:8089 head (eventTriggerActor for characters, eventOtherActor for objects), and for objects unless
+C1:8089 head mapEntityMode bit 7. Otherwise falls through into Actor_RunCombatUpdate with A = 0.
+C1:8089 head In: X = actor, D = $0000.
+C1:80BA head Runs Stub_Combat_UpdateActor for actor X and acts on its result code A: 0 nothing; 1 number
+C1:80BA head pop-up (returned X = colour set -> effectColorSet, Y = number); 2 hit reaction (animId = B | $80,
+C1:80BA head Actor_ResetAttackIfActive, actionKind = $40, xSpeed/ySpeed 0, animKey = $FF); 3 redraw the HUD
+C1:80BA head numbers; 4 Actor_ApplyRefreshFlags when returned X & $0F. In: X = actor (kept). RTL.
 C1:80D4 eol code 2: hit reaction
 C1:80F3 eol code 3: HUD numbers changed
 C1:80FE eol code 4: refresh flags in the low nibble
 # --- effect state machine (effectState)
-C1:810E head Starts the number pop-up effect (EFFECT_NUMBER) on actor X; loads the digit
-C1:810E head tiles first if no effect was running, then builds the number tiles. Returns
-C1:810E head at once if another effect is running. In: X = actor, popupNumber = number.
-C1:818F head Per-frame effect animation, chosen by effectState bits 5-7: casting
-C1:818F head animation, missiles or effect on target. In: A = effectState, X = actor.
-C1:818F head Entered with jsl (C0:F1EC).
-C1:81AF head Effect on target (EFFECT_ON_TARGET): steps the effect script, moves the
-C1:81AF head target, and when the script ends restores the target's saved state.
-C1:81AF head Skips the step for effectKind 5 with pieceAnimFlags. When the script ends it clears effectState,
-C1:81AF head frameChanged and effectPieceCount, then Effect_RestoreTargetState and Effect_RestoreActorGraphics;
-C1:81AF head after item effect 6 it triggers event returnDoor | $800 (when returnDoor is set) and clears doorMode.
+C1:810E head Starts the number pop-up (EFFECT_NUMBER) on actor X: only when no effect runs (then the digit
+C1:810E head tiles are loaded, Effect_LoadDigitTiles) or a pop-up already runs. Loads the effect colour set,
+C1:810E head sets 3 effect pieces (x -12, -4, +4; tiles from effectTileWord), effectX 0, effectY = typeRecord+4
+C1:810E head & $7F, popupPhaseStep $2808, popupPhase 0, builds the digit tiles (Effect_BuildNumberTiles) and
+C1:810E head for a character redraws the HUD numbers. In: X = actor, popupNumber. Out: X = effectActor = actor.
+C1:818F head Per-frame effect animation of actor X (Actor_BuildWeaponPieces, jsl): clears frameChanged, then by
+C1:818F head effectState & $E0: EFFECT_CAST_ANIM Effect_AnimateCaster, EFFECT_MISSILES Effect_AnimateMissiles,
+C1:818F head EFFECT_ON_TARGET Effect_AnimateOnTarget, others nothing. In: A = effectState. RTL.
+C1:81AF head Effect on target (EFFECT_ON_TARGET) for actor X: steps the effect script (Effect_StepScript); skipped
+C1:81AF head for effectKind 5 while pieceAnimFlags is nonzero. When the script ends it clears effectState,
+C1:81AF head frameChanged and effectPieceCount, then Effect_RestoreTargetState (Y = X) and
+C1:81AF head Effect_RestoreActorGraphics; after item effect 6 it triggers event returnDoor | $800 (when returnDoor
+C1:81AF head is set) and clears doorMode.
 C1:81F2 head Ends the on-target effect for actor Y: calls Stub_Combat_NoOp (A = effectItemId) when effectX = 1,
-C1:81F2 head else Stub_Spell_HandleOrbOrManaMagic; then restores the colour set (Actor_RestorePalettesOfY) and the
-C1:81F2 head actor fields saved at $121-$135. Does not clear effectState or reload graphics: Effect_AnimateOnTarget
-C1:81F2 head does that.
-C1:8245 head Character cast animation (EFFECT_CAST_ANIM): steps the effect script.
-C1:824E head Missile effect (EFFECT_MISSILES): steps the script and updates the missiles.
-C1:8276 head Steps actor X's effect script (bank $D1, effectScriptPtr): waits animDelay
-C1:8276 head frames, reads a frame byte (< $F0) or runs a command byte. Out: carry set =
-C1:8276 head script ended.
-C1:82F6 head Exit for a finished effect script: sets carry and returns.
-C1:82F9 head Runs an effect script command ($F0-$FF): loop start, loop back, sub-script
-C1:82F9 head call/return (animCallActive, animReturnPos), end.
-C1:833A head Per-frame motion of an actor's effect: number pop-up rise, missile or
-C1:833A head on-target movement, chosen by effectState. In: X = actor. Entered with jsl.
-C1:8381 head Moves the number pop-up along an arc: offset = sine (C0:FD22, phase $11E) *
-C1:8381 head amplitude $11D, stored in $11A. Reached by jmp from Effect_UpdateMotion (jsl
-C1:8381 head frame), so it returns with rtl.
-C1:83DB head Pop-up digit spacing: while A < $38, moves $D0 up and $D8 down toward $D4, then
-C1:83DB head reloads the number colours. Returns with rtl (Effect_UpdateMotion frame).
-C1:83F9 head Ends the number pop-up: clears $0C, pendingHits, effectState and the piece
-C1:83F9 head count. Objects in the $5C bit 7 mode get byte $01 = 1; others get $0C = 1,
-C1:83F9 head their base colour set back and their stream entries cleared. Returns with rtl.
-C1:8425 head Builds the tile stream entries for the digits of z:$1E. Numbers below 50 and
-C1:8425 head 200 select different digit styles. In: X = actor.
-C1:84C9 head Splits z:$1E into decimal digits with the divider (z:$00 = ones, z:$02 =
-C1:84C9 head tens, z:$04 = hundreds, $CB00 = blank). Exits through Effect_CenterOneDigit
-C1:84C9 head or Effect_OffsetTwoDigits for 1 or 2 digit numbers.
-C1:84F9 head Divides the 8-bit quotient in RDDIVL by 10. Out: A = remainder. Falls into
-C1:84F9 head Math_DivideLoadedBy10.
-C1:8503 head Divides the dividend already in WRDIVL/H by 10 (hardware divider) and waits.
-C1:8503 head   Out: A = remainder (RDMPYL), quotient in RDDIVL.
-C1:8516 head One digit: centres it in the pop-up.
-C1:8522 head Two digits: actor +$118 = -4 (shifts the pair so it stays centred).
-C1:852B head Clears actor X's effect entries in tileStreamList (effectStreamPtr).
-C1:8564 head Loads the number colours into the actor's palette row. Falls into
-C1:8564 head Actor_LoadColorSet.
+C1:81F2 head else Stub_Spell_HandleOrbOrManaMagic (X = actor, Y = pendingSpellCaster); then restores the colour
+C1:81F2 head set (Actor_RestorePalettesOfY) and the fields saved at $121-$135 (actionKind, animCallActive,
+C1:81F2 head colorCycle2, speeds, zSpeed, animReturnPos). Does not clear effectState or reload graphics:
+C1:81F2 head Effect_AnimateOnTarget does that. In: Y = actor. X and Y preserved; ends A 16-bit.
+C1:8245 head Cast animation (EFFECT_CAST_ANIM) of actor X: steps the effect script; when it ends, tail-jumps to
+C1:8245 head Spell_LaunchMissiles.
+C1:824E head Missile effect (EFFECT_MISSILES) of actor X: steps the effect script; effectKind 4 then rotates the
+C1:824E head missiles (Spell_RotateMissiles, brl). When the script ends it restarts it from effectScriptStart
+C1:824E head (effectKind 4 also steers them, Spell_SteerMissiles) and steps again.
+C1:8276 head Steps actor X's effect script (effectScriptPtr, bank $D1): waits animDelay frames, runs command
+C1:8276 head bytes ($80+, Effect_ExecScriptCommand), then takes a 2-byte frame entry: frameFlags = byte 0 << 1,
+C1:8276 head animDelay = byte 0 & 7 (values 4-7 give 0), weaponPieceIndex = byte 1 * 2 with weaponOffset 0, or
+C1:8276 head no pieces for byte 1 = $FF. On a target (EFFECT_ON_TARGET) it moves the speeds and +$36 into
+C1:8276 head effectSpeedX / effectMoveDelay and clears them. Out: carry set = script ended, clear otherwise.
+C1:82F6 head Exit for a finished effect script: pulls the return address into Effect_StepScript (ply) and
+C1:82F6 head returns with carry set to Effect_StepScript's caller.
+C1:82F9 head Runs an effect-script command for Effect_StepScript. In: A (8-bit) = command byte ($80+). $FF:
+C1:82F9 head returns from a sub-script (animCallActive, animReturnPos) or ends the script
+C1:82F9 head (Effect_ExitScriptEnded). Others go to the animation-script handlers: AnimScript_Cmd1Byte
+C1:82F9 head ($80-$AF), Cmd2Byte ($B0-$EF), Cmd3Byte ($F0-$F7), Cmd4Byte ($F8-$FE). Out: carry set = go on.
 # --- colour sets and effect tiles
-C1:859B head Copies colour set A (D1:F600 + A * 10, 5 colours) into spritePaletteShadow at
-C1:859B head the actor's colorSetOffset. In: A = colour set, X = actor.
-C1:85D8 head Loads actor effectActor's effectColorSet. Jumps to Actor_LoadColorSet.
-C1:85E4 head Far: loads actor effectActor's baseColorSet. Entered with jsl.
-C1:85F1 head Loads the digit tiles for a number pop-up into effectTileBuffer.
-C1:860A head Loads the caster's spell-effect tiles (spellId and $111). Jumps on to the
-C1:860A head common tiles.
-C1:8634 head Loads the effect tiles shared by all effects into the actor's tile block.
-C1:864D head Far: Effect_LoadCommonTiles. Entered with jsl.
-C1:8654 head Loads a block of effect tiles: A = tile index (bits 0-6, $40 bytes each),
-C1:8654 head B = source bank/offset selector. In: X = actor.
-C1:8686 head Second entry: loads tiles from a 16-bit word in A (C1:86C6).
-C1:86C6 head Loads an item's effect tiles: word from D0:4158 + X. In: Y = actor.
-C1:86D1 head Builds A = $111 (high) / spellId (low) for actor X. Falls into
-C1:86D1 head Spell_GetEffectBlockOffset.
-C1:86DA head Converts an effect block number (A low = index, A high = kind) into a
-C1:86DA head tile offset in z:$18 and a bank selector.
 # --- spells
-C1:8707 head Starts a spell's effect on the caster (EFFECT_CAST_ANIM) or straight on its
-C1:8707 head target(s): reads the spell record (Stats_Spells), loads effect tiles and
-C1:8707 head script. In: X = caster. Entered with jsl.
-C1:8775 head Launches the missiles of a spell (EFFECT_MISSILES on the missile actor).
-C1:87C2 head Starts the effect on the target (EFFECT_ON_TARGET): saves target state at
-C1:87C2 head $121-$135, $1C = $40, loads tiles and colour set. In: Y = target.
-C1:8898 head Sets the missiles' starting offsets from the caster.
-C1:88C7 head Starts casting (EFFECT_CASTING) for actor X: the AI_ACTION_CAST path
-C1:88C7 head (Ai_RunAndApplyAction) and the menu path both arrive here.
-C1:894D head Steers each missile toward its target for one frame.
-C1:8952 head Second entry: steers one missile (Y = missile record).
-C1:8A61 head Sets up missiles that spread out from the caster.
-C1:8B26 head Rotates the missiles around the caster.
-C1:8B82 head Sets up the three missile records at actor $110/$120/$130.
-C1:8C96 head Applies a spell to the targets in $116/$126/$136 (Y < 0 = none) once the
-C1:8C96 head missiles have arrived; kinds $110 >= 8 first run Fx_RunSpellEffectFar.
-C1:8C96 head In: z:$14 = caster.
-C1:8D09 head Applies the spell to the target actor in A.
-C1:8D12 head Records a pending spell hit on target Y (pendingSpellHit, Kind, Id, Flags,
-C1:8D12 head Caster) and starts its number or on-target effect.
-C1:8D80 head Updates actor X's missiles while any of $110/$120/$130 is set. When none is
-C1:8D80 head left: a pending spell hit starts Effect_StartOnTarget; otherwise effectState
-C1:8D80 head is cleared and the actor's graphics restored.
-C1:8DAB head Reloads the actor's normal graphics and colour set after an effect.
+C1:833A head Per-frame motion of actor X's effect, by effectState & EFFECT_STATE_MASK: EFFECT_MISSILES ->
+C1:833A head Spell_UpdateMissiles, EFFECT_ON_TARGET -> Effect_MoveOnTarget, EFFECT_NUMBER -> pop-up bounce:
+C1:833A head popupPhase += popupPhaseStep; each time the phase wraps to 0 the step doubles and popupAmplitude
+C1:833A head halves, and once the amplitude is below 2 the fade starts (popupFadeTimer from $F8, -7 a frame;
+C1:833A head Effect_CloseNumberDigits, then Effect_EndNumberPopup when it borrows); otherwise
+C1:833A head Effect_PositionNumberPopup. In: X = actor. A 8-bit on exit. Entered with jsl; RTL.
+C1:8381 head Places the bouncing number: rise = hi(min(SineQuarterTable[|popupPhase| & $7F], $FF) *
+C1:8381 head popupAmplitude); effectY = (typeRecord+4 & $7F) - rise, effectPieces+1 = rise / 2, effectPieces+9 =
+C1:8381 head rise / 4; then Effect_LoadNumberColors. Reached by branch from Effect_UpdateMotion; RTL.
+C1:8381 head In: X = actor.
+C1:83DB head Fade step of the number pop-up: while A (popupFadeTimer) < $38, moves effectPieces+0 up and
+C1:83DB head effectPieces+8 down one step each toward effectPieces+4 (outer digits close in), then
+C1:83DB head Effect_LoadNumberColors. In: A 8-bit, X = actor. Reached by bra from Effect_UpdateMotion; RTL.
+C1:83F9 head Ends the number pop-up of actor X: clears frameChanged, pendingHits, effectState and
+C1:83F9 head effectPieceCount. Objects (X >= $600) while objectSetupMode bit 7 only get actors+1 = 1; others
+C1:83F9 head get frameChanged = 1, effectActor = X, their base colour set back (Actor_LoadBaseColorSetFar) and
+C1:83F9 head their stream entries blanked (Effect_ClearStreamEntries; A 16-bit on exit). RTL.
+C1:8425 head Writes the digit tiles of popupNumber into actor X's stream entries (Y = effectStreamPtr after
+C1:8425 head Effect_ClearStreamEntries); tile base popupTileBase = X * 8 + $2800. Below 50: small digits (base +
+C1:8425 head $500, one entry per digit at +0/+8/+$10); 50-199: large digits at base + $280; 200 and up: large
+C1:8425 head digits at base (two entries per digit, second +$20). Blank ($CB00) digits are skipped.
+C1:8425 head In: X = actor. A/X/Y 16-bit on exit.
+C1:84C9 head Splits popupNumber into decimal digits with the hardware divider: popupDigitRight = ones,
+C1:84C9 head popupDigitMiddle = tens, popupDigitLeft = hundreds; unused digits stay $CB00 (blank). One-digit
+C1:84C9 head numbers exit through Effect_CenterOneDigit, two-digit ones through Effect_OffsetTwoDigits.
+C1:84C9 head In: X = actor (for Effect_OffsetTwoDigits).
+C1:84F9 head Divides the 8-bit A (the previous quotient) by 10: WRDIVL = A, WRDIVH = 0, then falls into
+C1:84F9 head Math_DivideLoadedBy10. Out: A = remainder, quotient in RDDIVL.
+C1:8503 head Divides the dividend already in WRDIVL/H by 10 (hardware divider) and waits.
+C1:8503 head Out: A (8-bit) = remainder (RDMPYL), quotient in RDDIVL.
+C1:8516 head One digit: moves popupDigitRight to popupDigitMiddle and blanks the right digit ($CB00), so the
+C1:8516 head digit is centred. A 16-bit on exit.
+C1:8522 head Two digits: effectX of actor X = -4 (shifts the pair so it stays centred). A 16-bit on exit.
+C1:852B head Blanks the 16 words of actor X's tileStreamList entries ($CB00 each).
+C1:852B head In: X = actor. Out: Y = effectStreamPtr, A 16-bit.
+C1:8564 head Picks the number pop-up's shade and loads colour set effectColorSet | shade. Rising
+C1:8564 head (popupFadeTimer 0): shade 1 unless popupPhaseStep = 8, then 0 while popupPhase < $30, 1 below $80,
+C1:8564 head 2 from $80. Fading: shade 1 from $E0, else (timer >> 5) ^ 7 (or 1 if that is below 3).
+C1:8564 head Falls into Actor_LoadColorSet. In: X = actor.
+C1:859B head Copies colour set A (Anim_ColorSets + A * 10, 5 colours) into spritePaletteShadow at the
+C1:859B head actor's colorSetOffset. In: A 8-bit = colour set, X = actor. Out: Y = colorSetOffset, A 8-bit;
+C1:859B head X preserved.
+C1:85D8 head Loads actor effectActor's effectColorSet (jmp Actor_LoadColorSet). Out: X = effectActor,
+C1:85D8 head X 16-bit, A 8-bit.
+C1:85E4 head Far: loads actor effectActor's baseColorSet (Actor_LoadColorSet). Out: X = effectActor. RTL.
+C1:85F1 head Expands the 50 digit tiles (Anim_Scripts+38144) into actor X's effectTileBuffer slot at
+C1:85F1 head offset $0800 (Gfx_ExpandTilesForActor). In: X = actor (-> effectActor).
+C1:860A head Expands the caster's 64 spell tiles: Gfx_CasterTiles + spiritCasterEntry+1 * 48 into actor X's
+C1:860A head tile slot at offset 0, then jumps to Actor_LoadEffectColorSet. In: X = actor (-> effectActor),
+C1:860A head spiritCasterEntry (set by Spell_StartEffect).
+C1:8634 head Expands the 64 effect tiles shared by casting, spells and item effects (Gfx_WeaponTiles2+27864)
+C1:8634 head into actor effectActor's tile slot at offset $0800. In: effectActor. Out: X = effectActor.
+C1:864D head Far: Effect_LoadCommonTiles, then Actor_LoadEffectColorSet. RTL.
+C1:8654 head Expands a spell's effect tiles. In: A 16-bit: low byte & $7F = spell (Stats_Spells record,
+C1:8654 head $40 bytes), high byte = selector (-> effectTileSelector): tile word at record +2 when its low
+C1:8654 head nibble is below 8, else +4, or +6 when bit 7 is also set; X = actor (-> effectActor). Falls into
+C1:8654 head Gfx_LoadEffectTilesByWord with that word.
+C1:8686 head Expands effect tiles from bank $D4 by tile word A: offset (A & $7FF) * 24. Bit 11 clear: $7F
+C1:8686 head tiles at slot offset 0; bit 11 set: 64 tiles, then Effect_LoadCommonTiles at $0800.
+C1:8686 head In: A 16-bit, effectActor. Out: X = effectActor. Also entered by jmp from Item_LoadEffectTiles.
+C1:86C6 head Expands an item's effect tiles: word Stats_Items+8 + X (jmp Gfx_LoadEffectTilesByWord).
+C1:86C6 head In: X = item record offset, Y = actor (-> effectActor).
+C1:86D1 head A = castFlags (high) / spellId (low) of actor X; falls into Spell_GetEffectBlockOffset.
+C1:86DA head Converts A (low = spell, high = effect kind) into the Stats_Spells offset of that effect's
+C1:86DA head sub-record: (low & $7F) * 64 (also left in effectBlockBase) plus $30 when high = $88, else
+C1:86DA head ((high & $0E) * 4 + 8) & $3F. Out: A 16-bit.
+C1:8707 head Starts the effect of the spell actor X has cast: clears animDelay, weaponOffset and
+C1:8707 head effectPieceCount (effectState too, and stops, while partyScriptControl bit 7). Objects go to
+C1:8707 head Spell_LaunchMissiles. Characters: Spell_SetMissileStartOffset, effectState = EFFECT_CAST_ANIM,
+C1:8707 head effectScriptPtr = word 0 of the Stats_Spells record, weaponPieceTable and spiritCasterEntry from
+C1:8707 head Spell_SpiritCasterTable[spellSpirit & 7], effectColorSet = $F0 | colour nibble (low nibble for
+C1:8707 head slots 0-1, high for slot 2), then Spell_LoadCasterTiles. In: X = caster. Entered with jsl; RTL.
+C1:8775 head Launches the spell missiles of caster X: effectActor = X, clears animDelay and effectPieceCount,
+C1:8775 head Spell_SetupMissiles; with no missile (carry clear) jumps to Spell_HitAllTargets. Otherwise loads the
+C1:8775 head effect tiles and, from the caster's effect sub-record, effectColorSet (+0), weaponPieceTable (+2)
+C1:8775 head and effectScriptPtr/effectScriptStart (+4), sets effectState = EFFECT_MISSILES on the caster and
+C1:8775 head jumps to Actor_LoadColorSet.
+C1:87C2 head Starts the spell effect on target Y (EFFECT_ON_TARGET) unless partyScriptControl bit 7 or Y is
+C1:87C2 head held by a running event: clears effectItemId and pendingSpellHit, effectKind = pendingSpellKind,
+C1:87C2 head loads tiles and the effect sub-record of pendingSpellId/pendingSpellFlags (effectColorSet +0,
+C1:87C2 head weaponPieceTable +2, effectScriptPtr +6); saves actionKind, animCallActive, colorCycle2,
+C1:87C2 head animReturnPos and speeds into the saved* fields, sets actionKind = $40 and clears motion and
+C1:87C2 head effect fields; kind 7 becomes kind 0 with effectY = -$40. Jumps to Actor_LoadColorSet (X = Y).
+C1:8898 head Puts actor X's effect point 24 pixels in front of it by facing: effectX = -24/+24 (left/right)
+C1:8898 head or effectY = -24/+24 (up/down), the other coordinate 0. A 16-bit on exit.
+C1:88C7 head Starts casting (EFFECT_CASTING) for actor X (AI_ACTION_CAST path of Ai_RunAndApplyAction, the
+C1:88C7 head menu path, Spell_CastFar). Does nothing while partyScriptControl bit 7, when X is
+C1:88C7 head eventTriggerActor of a running event, when slotState is 0 or negative, or when an effect runs.
+C1:88C7 head castFlags = spellLevel & $0F, + $80 if spellTargets+1/+2 name another target; pendingSpellHit
+C1:88C7 head = 0. Objects: Spell_SetMissileStartOffset. Characters: effectColorSet $CE (slot 2: $CF), actionKind
+C1:88C7 head $40, animKey $FF, animId $94, speeds 0, common tiles and colours. Out: X = effectActor, A 8-bit.
+C1:894D head chainStepTimer = 5, then falls into Spell_SteerMissilesStep.
+C1:8952 head Moves the missile chain one link toward its target: the link at chainSlot is placed at the
+C1:8952 head previous link's effectX/effectY plus the screen distance to the target (missileSlots target of
+C1:8952 head slot 0), clamped to +-30 per axis; chainSlot then steps $00/$10/$20. When the distance is under
+C1:8952 head 8 on both axes or the target's slotState is 0 or negative, Spell_RecordPendingHit: carry set ->
+C1:8952 head A becomes the target and the queued targets are cleared ($80); carry clear -> the next queued
+C1:8952 head target moves up, or with none left the three slot kinds are cleared. In: X = caster.
+C1:8A61 head Lines up the three missiles in front of caster X: copies slot 0's kind word into slots 1-2,
+C1:8A61 head clears chainSlot and chainStepTimer, sets trailOffset $10/$08/$00 and trailBytesDelay 0/$0404/
+C1:8A61 head $0404, blanks 16 words of spritePieceBuffers+96 + X/2, and places slots 1-2 at 12 and 30 pixels
+C1:8A61 head beyond slot 0 along facing. Out: carry set. Reached by brl from Spell_SetupMissiles.
+C1:8B26 head Missile slot rotation: returns at once if slot 0's trailBytes & $7F is 0; else each slot's
+C1:8B26 head trailOffset += its trailBytes (mod $40), and slot 0's trailBytes passes to slots 1 and 2 through
+C1:8B26 head trailBytesDelay. When chainStepTimer counts down to 2 or 0, continues in
+C1:8B26 head Spell_SteerMissilesStep (brl). In: X = caster.
+C1:8B82 head Sets up caster X's three missile slots: slot 1/2 posX = effectX +8/-8, posY = effectY +5/+8, slot 0
+C1:8B82 head effectY -= 8; every slot's kind = byte +1 of the caster's effect sub-record; castFlags level 8
+C1:8B82 head sets partyScriptControl bit 6; empty spellTargets+1/+2 take spellTargets+0; each slot's target =
+C1:8B82 head actor offset of (spellTargets+n & 7) - 1. Kind 0 or above 4: duplicate targets of slots 1-2 get
+C1:8B82 head target high byte $80 (none), carry clear (no missiles). Kind 4: Spell_SetupSpreadMissiles (brl).
+C1:8B82 head Kinds 1-3: delays 5/$0F/$19, maxSpeed $70, speed 0, headings from facing; carry set.
+C1:8C96 head Applies the spell at once (no missiles): X = effectActor; effectKind 8 and up first runs
+C1:8C96 head Fx_RunSpellEffectFar between Oam_RedrawObjectsForMenuFar and Oam_ClearFar. Clears effectState, then
+C1:8C96 head Spell_RecordPendingHit for the slot 0 target and the slot 1/2 targets that are not negative (a
+C1:8C96 head redirected hit, carry set, is recorded again on target A by Spell_HitTargetInA). A caster with its
+C1:8C96 head own pendingSpellHit bit 7 then gets Effect_StartOnTarget; a character caster with no effect left
+C1:8C96 head gets colorCycle2 = 0 and Effect_RestoreActorGraphics. In: effectActor = caster.
+C1:8D09 head Records the redirected hit on target A: Y = A, Spell_RecordPendingHit; X preserved, X 16-bit.
+C1:8D12 head Spell hit by caster X on target Y. No hit (carry clear) when Y is an object outside
+C1:8D12 head mapEntityMode bit 7 or Y's slotState is 0 or negative. Calls Stub_Spell_HitTarget (A = slot 0
+C1:8D12 head target): a nonzero low byte returns at once with carry = (byte >= $80) and A = the X it returned.
+C1:8D12 head Otherwise records pendingSpellHit = $80, pendingSpellId, pendingSpellKind (effectKind),
+C1:8D12 head pendingSpellFlags (castFlags) and pendingSpellCaster = X on Y, and starts Effect_StartOnTarget
+C1:8D12 head when Y has no effect or a number pop-up (an on-target effect is first ended by
+C1:8D12 head Effect_RestoreTargetState); carry clear.
+C1:8D80 head Per-frame missile step of caster X: while any slot's kind is set, Spell_UpdateMissileSlots (bra).
+C1:8D80 head With none left: colorCycle2 = 0; a pending spell hit on X (pendingSpellHit bit 7) starts
+C1:8D80 head Effect_StartOnTarget on X; otherwise effectState = 0 and characters, and objects in
+C1:8D80 head mapEntityMode bit 7, fall into Effect_RestoreActorGraphics.
+C1:8DAB head Reloads actor X's normal graphics and colour set after an effect (Actor_LoadWeaponGraphicsFar),
+C1:8DAB head except for objects while objectSetupMode bit 7 (Effect_FlagSetupObjectRestore). In: X = actor.
+C1:8DAB head Out: X = effectActor, X 16-bit.
+C1:8DBE head rts shared with Spell_UpdateMissiles (objects outside mapEntityMode bit 7).
 C1:8DBF head Set-up interpreter objects (objectSetupMode bit 7, X >= $0600) skip the weapon-graphics reload;
 C1:8DBF head instead byte +$01 = 2 (Effect_EndNumberPopup stores 1 there in the same mode).
-C1:8DC5 head Runs Spell_UpdateMissile for missile records Y = 0, $10, $20 (none when $110
-C1:8DC5 head = 4); the last call is a fallthrough into Spell_UpdateMissile.
-C1:8DDE head Moves one missile, tests arrival at its target.
-C1:8E93 head Turns a missile's heading toward its target (angle from Math_AtanTable).
+C1:8DC5 head Runs Spell_UpdateMissile for slots Y = 0, $10, $20 (the last by falling through); nothing when
+C1:8DC5 head effectKind = 4 (spread missiles move through Spell_SteerMissiles). In: X = caster.
+C1:8DDE head Moves missile slot Y of caster X: nothing while its kind is 0; counts its delay down first; then
+C1:8DDE head speed += 2 up to maxSpeed. A target whose slotState is 0 or negative ends the slot (kind 0).
+C1:8DDE head Otherwise Spell_SteerTowardTarget: still flying -> heading, fracX/fracY and effectX/effectY
+C1:8DDE head advance; arrived -> Spell_RecordPendingHit (redirected: target = A; else kind = 0).
+C1:8E93 head Steers a missile toward target Y. Measures from (missileScreenX, missileScreenY) to the target's
+C1:8E93 head top; when the larger leg's low byte is below $18 returns carry clear (arrived). Else, from speed
+C1:8E93 head $20 up, turns missileHeading toward the Math_AtanTable angle by max(3, (~leg) >> 5) (snaps when
+C1:8E93 head within 4), and computes missileStepX/Y = speed * SineQuarterTable / 2 >> 8 plus fraction
+C1:8E93 head (missileFracX/Y), / 8, signed by quadrant. Out: carry set. In: X = caster, missileHeading/
+C1:8E93 head missileSpeed, missileFracX/Y.
 C1:9006 head Arctangent table: atan(i / 16) for i = 0..16 in 1/256 turns ($20 = 45 degrees);
 C1:9006 head used by Spell_SteerTowardTarget.
-C1:9017 head Far: gets the sprite pieces for a three-part effect. Called by the missile
-C1:9017 head sprite drawer at C0:E88A.
-C1:90B7 head Offsets one piece of a three-part sprite.
-C1:9106 head Far: gets the sprite piece for one missile (Spell_DrawMissileSprites).
-C1:918A head Computes the frame offset of a missile sprite from its heading.
-C1:91E1 head Moves the on-target effect with its target.
 # --- sprites and refresh flags
-C1:924C head Builds mirrored sprite pieces in spritePieceBuffers for actor X. Entered with jsl.
-C1:939C head Applies the refresh flags returned by Combat_UpdateActor (code 4) to actor X:
-C1:939C head   bit 0 = type changed: restart AI (Ai_StartFar), HUD icons for characters,
-C1:939C head           palette and type record;
-C1:939C head   bit 2 = reload weapon/effect tiles (C0:E9F4) with baseColorSet 0;
-C1:939C head   bit 1 = status changed (Y high byte = status bits): on a downed status
-C1:939C head           drop controller ownership; when all three characters are down,
-C1:939C head           trigger event $7FF.
-C1:939C head   In: A = flags, X = actor, Y = status change.
+C1:9017 head Far (Spell_DrawMissileSprites): piece list for kind-3 missiles of actor drawActor. Unless the
+C1:9017 head three slots' kinds OR to exactly 3 returns carry clear. Copies piece 27 (spritePieceBuffers+108)
+C1:9017 head into pieces 24-26, sets drawOriginX/Y 24 pixels in front of the actor by facing (Y at its top),
+C1:9017 head then Spell_OffsetTriplePiece for slots 0/$10/$20. Out: X = spritePieceBuffers address of piece
+C1:9017 head 24 ($C060 | drawActor / 2), A = drawPieceCount, carry set if at least one piece. RTL.
+C1:90B7 head Places one kind-3 missile piece at X (x, y bytes) for slot Y (drawActor + 0/$10/$20) when the
+C1:90B7 head slot's delay is 0, kind 3 and speed below $50: slot 0 y -8, slot $10 x +8 / y +5, slot $20 x -8 /
+C1:90B7 head y +8; then drawPieceCount++ and X += 4. Otherwise nothing.
+C1:9106 head Far (Spell_DrawMissileSprites): piece list for missile slot Y (drawActor + 0/$10/$20). Carry clear
+C1:9106 head for kind 0, kinds 1-3 still in their delay, and kinds above 4. Sets drawOriginX/Y from the slot's
+C1:9106 head effectX/effectY; X = $C000 | drawActor / 2. Kind 1: drawPieceCount = effectPieceCount & $0F, carry
+C1:9106 head = count nonzero. Kinds 2-3: 3 pieces at X + Spell_GetMissileFrameOffset(heading), carry set.
+C1:9106 head Kind 4: X += trailOffset, count = trailBytes >> 2, carry = count nonzero. RTL.
+C1:918A head X |= piece-list offset for heading A, in eight $20-wide sectors centred on $00, $20, ... $E0:
+C1:918A head $18, $48, $24, $54, $3C, $30, none (sector $C0), $0C. In: A 8-bit. Out: X.
+C1:91E1 head Moves actor X's on-target effect by its own speed: every effectMoveDelay + 1 frames (each frame
+C1:91E1 head when 0; effectMoveTimer counts) effectX += effectSpeedX and effectY += effectSpeedY (sign-magnitude
+C1:91E1 head bytes). Then pieceAnimFlags bit 7 -> Sprite_StepPieceMorph; bit 6 -> Actor_StepSwingArcFar for
+C1:91E1 head effectKind 5, else pieceAnimCount++. In: A 8-bit, X = actor.
+C1:924C head Far: builds a four-way symmetric sprite in actor X's spritePieceBuffers (4-byte pieces x, y,
+C1:924C head tile, attr): moves piece 9 to 27 (its tile/attr also into pieces 24-26), mirrors pieces 0-2
+C1:924C head vertically into 9-11 (y' = -16 - y, v-flip), pieces 3-5 horizontally into 12-14, vertically into
+C1:924C head 18-20 and both ways into 21-23, pieces 6-8 horizontally into 15-17. In: X = actor. Out: X =
+C1:924C head actor / 2. RTL.
+C1:939C head Applies the refresh flags returned by Combat_UpdateActor (code 4) to actor X. Bit 0 (type
+C1:939C head changed): Actor_ClearActionState, Ai_StartFar, HUD icons for characters, Actor_LoadPalette,
+C1:939C head Object_LoadTypeRecord, Actor_LoadAttackRecordFar. Bit 2: baseColorSet = 0, Actor_ClearActionState,
+C1:939C head Actor_LoadWeaponGraphicsFar. Bit 1 (status changed): Y high bit 7 -> clears the action (charge
+C1:939C head too for characters); a downed character drops its controller (Controller_ToggleCharacterFar);
+C1:939C head with all three characters down or absent, Event_TriggerFar $07FF. Else Y high bit 5 ->
+C1:939C head Actor_LoadPalette; a change in status+1 bits $41 or status bits $60 hands a character to the AI
+C1:939C head (controllerMask -> heldControllerMask, Ai_StartFar) or back to its controller.
+C1:939C head In: A 8-bit = flags, X = actor, Y = status change (high = status+1 bits, low = status bits).
 C1:93D0 eol bit 2: reload weapon tiles
 C1:93EA eol bit 1: status change
 C1:942F eol all three characters down or absent -> event $7FF
-C1:94EA head Stops actor X (Actor_StopMotion) and clears its action id ($11), action mode
-C1:94EA head ($1C), effect state and piece count, and $0A/$61/$62/$64.
 # --- sprite-tile streaming, D = $4300 (DMA channel 3/4 registers)
-C1:950D head Streams this frame's sprite tiles to VRAM through the handler table chosen by
-C1:950D head mapEntityMode (3 objects, 3 objects alternate, 9 objects). Entered with jsl.
+C1:94EA head Stops actor X (Actor_StopMotion) and clears actionKind, animId, effectPieceCount, effectState,
+C1:94EA head weaponTrailActive, actors+100, actors+98 and moveTimer. Expects A 8-bit (its sep #$20 is skipped
+C1:94EA head when effectState is 0).
+C1:950D head Field NMI part: streams this frame's sprite tiles to VRAM with DMA channels 4-7 (D = $4300, mode
+C1:950D head $1801, VMAIN $80). fieldFramePhase (0-4) picks the handler: objects (three groups), characters
+C1:950D head or character effects, from the 9-object table when mapEntityMode is 0, else the 3-object table
+C1:950D head (alternate table while objectSetupMode bit 7). Every handler restores D and returns with RTL.
 C1:9548 head Handlers for 3-object maps.
-C1:9552 head Handlers for 3-object maps, alternate mode ($5C bit 7).
+C1:9552 head Handlers for 3-object maps, alternate mode (objectSetupMode bit 7).
 C1:955C head Handlers for 9-object maps.
-C1:9566 head Alternate mode, object 3. Branches to Sprite_StreamAltObject.
-C1:956D head Alternate mode, object 4.
-C1:9574 head Alternate mode, object 5.
-C1:9579 head Shared body: streams one object's tiles in alternate mode.
-C1:95BC head Streams the three characters' frame tiles (DMA, D = $4300).
-C1:99CB head Streams the three characters' effect tiles.
-C1:9D7F head Streams object 3's frame tiles; entry ...EffectTiles streams its effect tiles.
-C1:A185 head Streams object 4's frame tiles.
-C1:A58B head Streams object 5's frame tiles.
+C1:9566 head Alternate mode, object 3: X = $0600, bra Sprite_StreamAltObject.
+C1:956D head Alternate mode, object 4: X = $0800, bra Sprite_StreamAltObject.
+C1:9574 head Alternate mode, object 5: X = $0A00, falls into Sprite_StreamAltObject.
+C1:9579 head Alternate-mode body for object X: effectState 0 (or positive with weaponTrailActive clear) ->
+C1:9579 head restores D and Setup_UploadVramFar, RTL. Negative effectState -> that object's
+C1:9579 head Sprite_StreamObjectNEffectTiles (brl). Positive with weaponTrailActive set -> clears it, runs
+C1:9579 head Setup_UploadVramFar, then the effect tiles.
+C1:95BC head Streams the characters' frame tiles and character 0's effect tiles from tileStreamList (each
+C1:95BC head DMA pair: 4 tiles of $20 bytes to a row and the row below, i.e. two 16x16 pieces; the A1B stores
+C1:95BC head also set DASL = $20). Characters 0-2: framePieceCount pieces (up to 4) at VRAM $7C00/$7C80/$7E00
+C1:95BC head from bank tileBank. Character 0 effect: effectPieceCount pieces (up to 10) at $7440-$7640 from bank
+C1:95BC head $7E. When the low byte of actors+$8D (raised by WeaponTrail_Start) is set, it is cleared and the
+C1:95BC head last pair is streamed once more (TAX with 8-bit X tests only that byte; X = 4 is unused).
+C1:95BC head Restores D. RTL.
+C1:99CB head Streams character 1's and 2's effect tiles (effectPieceCount pieces, up to 10 each, from bank
+C1:99CB head $7E) to VRAM $7680-$7880 and $78C0-$7AC0 (rows below at +$100), each re-streaming its last pair
+C1:99CB head once when the low byte of its actors+$8D is set (then cleared). Restores D. RTL.
 C1:8380 head Lone RTL after the routine's last instruction; nothing branches, jumps or points here.
+C1:9D7F head Streams object 3's (slot 3) frame tiles from tileStreamList: framePieceCount pieces (up to 12, two
+C1:9D7F head 16x16 pieces per DMA pair, bank tileBank) to VRAM $6400-$6640 (rows below at +$100), then falls
+C1:9D7F head into Sprite_StreamObject3EffectTiles. D = $4300 on entry (Sprite_StreamTiles).
+C1:9FAA head Object 3's effect tiles: effectPieceCount pieces (up to 10, bank $7E) to VRAM $6C80-$6E80; the
+C1:9FAA head last pair once more when the low byte of its actors+$8D is set (then cleared). Restores D. RTL.
+C1:9FAA head Also reached by brl from Sprite_StreamAltObject.
+C1:A185 head Streams object 4's frame tiles (up to 12 pieces) to VRAM $6680-$68C0, then falls into
+C1:A185 head Sprite_StreamObject4EffectTiles. Same scheme as Sprite_StreamObject3Tiles.
+C1:A3B0 head Object 4's effect tiles (up to 10 pieces) to VRAM $6EC0-$70C0, with the actors+$8D repeat.
+C1:A3B0 head Restores D. RTL. Also reached by brl from Sprite_StreamAltObject.
+C1:A58B head Streams object 5's frame tiles (up to 12 pieces) to VRAM $6A00-$6C40, then falls into
+C1:A58B head Sprite_StreamObject5EffectTiles. Same scheme as Sprite_StreamObject3Tiles.
+C1:A7B6 head Object 5's effect tiles (up to 10 pieces) to VRAM $7200-$7400, with the actors+$8D repeat.
+C1:A7B6 head Restores D. RTL. Also reached by brl from Sprite_StreamAltObject.
