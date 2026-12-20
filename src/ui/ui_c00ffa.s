@@ -51,13 +51,13 @@ Dialogue_RequestUpload:
 Dialogue_BindWindowObject:
     sep #$20
     .a8
-    ldx a:$0287
+    ldx a:setupCurObject
     stz a:$0000,x
     rep #$20
     .a16
     txa
     sta f:windowObjectPtr
-    lda a:$0289
+    lda a:setupCurPieces
     sta f:windowObjectSprites
     lda #$07FF
     sta a:tsShadow,x

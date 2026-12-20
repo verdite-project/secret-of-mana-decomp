@@ -724,7 +724,7 @@ Party_UpdateObjectContacts:
     bmi @loc_C1CD72
     bit z:objectSetupMode
     bpl @loc_C1CD73
-    jsl sub_C20015
+    jsl Setup_UpdateContactsFar
 @loc_C1CD72:
     rtl
 @loc_C1CD73:

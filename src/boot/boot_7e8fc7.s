@@ -7,7 +7,8 @@
 .segment "BOOT"
 
 .export Dma_AllocRequest, Dma_FreeRequest, Dma_Submit, Dma_Kick, Dma_RunQueue, Dma_ReleaseDone
-.export sub_7E9716, sub_7E9763, sub_7E9DB6, sub_7E9F74
+.export Title_InitTilemapAndPalettes, Pic_CopyTilemapRows, Pic_DecodeMacroblock
+.export Pic_ConvertMacroblock
 
 Dma_AllocRequest:
     phd
@@ -34,7 +35,7 @@ Dma_AllocRequest:
     sep #$20
     .a8
 @loc_7E8FDE:
-    ldx a:$0064
+    ldx a:.loword(dmaRequestPool)
     ldy #$0020
 @loc_7E8FE4:
     lda a:$000F,x
@@ -82,7 +83,7 @@ Dma_AllocRequest:
     .a16
     and #$00FF
     clc
-    adc a:$0068
+    adc a:.loword(dmaGroups)
     tax
     sep #$20
     .a8
@@ -96,11 +97,11 @@ Dma_AllocRequest:
     dec a
     txy
     tax
-    lda f:effectTileBuffer+16052,x
+    lda f:$7E5EB4,x
     sta a:$0000,y
-    lda f:effectTileBuffer+16057,x
+    lda f:$7E5EB9,x
     sta a:$0009,y
-    lda f:effectTileBuffer+16062,x
+    lda f:$7E5EBE,x
     sta a:$0001,y
     tyx
     lda a:$000F,x
@@ -140,7 +141,7 @@ Dma_FreeRequest:
     .a16
     and #$00FF
     clc
-    adc a:$0068
+    adc a:.loword(dmaGroups)
     tay
     sep #$20
     .a8
@@ -159,8 +160,8 @@ Dma_FreeRequest:
     bne @loc_7E90D3
     lda a:$0009,x
     eor #$FF
-    and a:$0070
-    sta a:$0070
+    and a:.loword(hdmaEnableShadow)
+    sta a:.loword(hdmaEnableShadow)
     lda a:$0009,x
     phx
     rep #$20
@@ -216,16 +217,16 @@ Dma_Submit:
     sei
     rep #$20
     .a16
-    lda a:row1LengthA
+    lda a:.loword(dmaQueuedCount)
     asl a
     clc
-    adc a:$0066
+    adc a:.loword(dmaQueue)
     tax
     lda z:$01
     sta a:$0000,x
     sep #$20
     .a8
-    inc a:row1LengthA
+    inc a:.loword(dmaQueuedCount)
     plp
     bra @loc_7E915E
 @loc_7E9118:
@@ -253,8 +254,8 @@ Dma_Submit:
     sep #$20
     .a8
     lda a:$0009,y
-    ora a:$0070
-    sta a:$0070
+    ora a:.loword(hdmaEnableShadow)
+    sta a:.loword(hdmaEnableShadow)
     lda a:$0009,y
     cmp #$01
     bne @loc_7E915E
@@ -281,26 +282,28 @@ Dma_Kick:
     plb
     php
     sei
-    ldx a:$0064
+    ldx a:.loword(dmaRequestPool)
     beq @loc_7E9188
-    lda a:row1LengthA
+    lda a:.loword(dmaQueuedCount)
     beq @loc_7E9188
     lda a:$0010
     bne @loc_7E9185
-    jsr sub_7E9193
+    jsr Dma_LatchQueue
     bra @loc_7E9188
 @loc_7E9185:
-    jsr sub_7E91A2
+    jsr Dma_RunQueueNow
 @loc_7E9188:
-    inc a:drawnY2
+    inc a:$008E
     plp
-    dec a:drawnY2
+    dec a:$008E
     plb
     plp
     pld
     rts
 
-sub_7E9193:
+; Latches the number of queued DMA requests for the frame (dmaQueuedCount ->
+; dmaActiveCount), 8-bit.
+Dma_LatchQueue:
     phd
     php
     rep #$30
@@ -308,20 +311,22 @@ sub_7E9193:
     .i16
     sep #$20
     .a8
-    lda a:row1LengthA
-    sta a:row2LengthA
+    lda a:.loword(dmaQueuedCount)
+    sta a:.loword(dmaActiveCount)
     plp
     pld
     rts
 
-sub_7E91A2:
+; Latches the queue and runs it at once (Dma_RunQueue with A = $0107), then frees the
+; finished requests.
+Dma_RunQueueNow:
     phd
     php
     rep #$30
     .a16
     .i16
-    lda a:row1LengthA
-    sta a:row2LengthA
+    lda a:.loword(dmaQueuedCount)
+    sta a:.loword(dmaActiveCount)
     lda #$0107
     jsr Dma_RunQueue
     jsr Dma_ReleaseDone
@@ -346,7 +351,7 @@ Dma_RunQueue:
     rep #$20
     .a16
     pha
-    lda a:row2LengthA
+    lda a:.loword(dmaActiveCount)
     bne @loc_7E91D0
     jmp @loc_7E92E4
 @loc_7E91D0:
@@ -363,8 +368,8 @@ Dma_RunQueue:
     phd
     lda #$4300
     tcd
-    lda a:row2LengthA
-    ldy a:$0066
+    lda a:.loword(dmaActiveCount)
+    ldy a:.loword(dmaQueue)
 @loc_7E91ED:
     pha
     phy
@@ -485,7 +490,7 @@ Dma_RunQueue:
     bne @loc_7E92D5
     lda a:$0010
     bne @loc_7E92D5
-    dec a:row2LengthA
+    dec a:.loword(dmaActiveCount)
     lda #$00
     sta f:MDMAEN
     bra @loc_7E92D5
@@ -493,11 +498,11 @@ Dma_RunQueue:
     stz z:$05
     pla
     sec
-    sbc a:row2LengthA
+    sbc a:.loword(dmaActiveCount)
     .a16
     eor #$FFFF
     inc a
-    sta a:row2LengthA
+    sta a:.loword(dmaActiveCount)
     pld
     sep #$20
     .a8
@@ -506,7 +511,7 @@ Dma_RunQueue:
     beq @loc_7E92DD
     jsr Dma_Submit
 @loc_7E92DD:
-    lda a:$0070
+    lda a:.loword(hdmaEnableShadow)
     sta f:HDMAEN
 @loc_7E92E4:
     plx
@@ -532,10 +537,10 @@ Dma_ReleaseDone:
     plb
     rep #$20
     .a16
-    lda a:row2LengthA
+    lda a:.loword(dmaActiveCount)
     beq @loc_7E9347
     sta z:$01
-    ldy a:$0066
+    ldy a:.loword(dmaQueue)
 @loc_7E9303:
     phy
     ldx a:$0000,y
@@ -555,21 +560,21 @@ Dma_ReleaseDone:
     iny
     dec z:$01
     bne @loc_7E9303
-    lda a:row2LengthA
+    lda a:.loword(dmaActiveCount)
     asl a
     rep #$20
     and #$00FF
     clc
-    adc a:$0066
+    adc a:.loword(dmaQueue)
     tax
-    lda a:row1LengthA
+    lda a:.loword(dmaQueuedCount)
     sec
-    sbc a:row2LengthA
-    sta a:row1LengthA
+    sbc a:.loword(dmaActiveCount)
+    sta a:.loword(dmaQueuedCount)
     asl a
-    ldy a:$0066
+    ldy a:.loword(dmaQueue)
     jsr Util_Copy
-    stz a:row2LengthA
+    stz a:.loword(dmaActiveCount)
 @loc_7E9347:
     plb
     sep #$20
@@ -580,7 +585,9 @@ Dma_ReleaseDone:
     pld
     rts
 
-sub_7E934F:
+; Main of the second sequence's task (record 7E:5EC3, started by Boot_MainAlternate):
+; AltSeq_Init, then AltSeq_TwinkleStars, which never returns.
+AltSeq_TaskMain:
     phd
     php
     rep #$30
@@ -592,14 +599,15 @@ sub_7E934F:
     lda #$7F
     pha
     plb
-    jsr sub_7E9558
-    jsr sub_7E95E8
+    jsr AltSeq_Init
+    jsr AltSeq_TwinkleStars
     plb
     plp
     pld
     rtl
 
-sub_7E9364:
+; Exit routine of the second sequence's task. RTL.
+AltSeq_TaskExit:
     phd
     php
     rep #$30
@@ -616,7 +624,9 @@ sub_7E9364:
     pld
     rtl
 
-sub_7E9373:
+; Places 4 sprite objects (type $0B, list in 7F:007E) from one of three 12-byte sets of
+; the table at 7E:5EEE chosen by Rng_Below(3), and shows them (Spr_Update).
+AltSeq_PlaceSceneSprites:
     phd
     php
     rep #$30
@@ -629,7 +639,7 @@ sub_7E9373:
     tcs
     lda #$0004
     sta z:$01
-    lda a:$007E
+    lda a:.loword(altSceneSprites)
     sta z:$05
     lda #$0003
     jsr Rng_Below
@@ -642,7 +652,7 @@ sub_7E9373:
     sta z:$03
 @loc_7E9398:
     lda #$000B
-    jsr sub_7EB6D0
+    jsr Spr_Alloc
     txa
     ldy z:$05
     sta a:$0000,y
@@ -657,24 +667,24 @@ sub_7E9373:
     ldx z:$03
     sep #$20
     .a8
-    lda f:effectTileBuffer+16110,x
+    lda f:$7E5EEE,x
     clc
     adc #$38
     sta a:$0002,y
     inx
-    lda f:effectTileBuffer+16110,x
+    lda f:$7E5EEE,x
     sta a:$0004,y
     inx
-    lda f:effectTileBuffer+16110,x
+    lda f:$7E5EEE,x
     and #$3F
     sta a:$0006,y
-    lda f:effectTileBuffer+16110,x
+    lda f:$7E5EEE,x
     and #$C0
     sta a:$0000,y
     inx
     stx z:$03
     tyx
-    jsr sub_7EB7B9
+    jsr Spr_Update
     rep #$20
     .a16
     dec z:$01
@@ -687,7 +697,9 @@ sub_7E9373:
     pld
     rts
 
-sub_7E93F4:
+; Allocates $2E object tiles and queues the DMA of 7E:5200 ($5C0 bytes) to them, loads a
+; palette from 7E:5160 and allocates the two object lists 7F:007C (16) and 7F:007E (4).
+AltSeq_LoadSpriteGraphics:
     phd
     php
     rep #$30
@@ -700,7 +712,7 @@ sub_7E93F4:
     tcs
     lda #$0082
     ldx #$002E
-    jsr sub_7E809B
+    jsr Tile_AllocArea
     stx z:$03
     lda #$0001
     jsr Dma_AllocRequest
@@ -728,11 +740,11 @@ sub_7E93F4:
     ldx #$0020
     lda #$00
     jsr Mem_AllocFilled
-    stx a:oamIndex
+    stx a:.loword(altStarList)
     ldx #$0008
     lda #$00
     jsr Mem_AllocFilled
-    stx a:$007E
+    stx a:.loword(altSceneSprites)
     pla
     pla
     pla
@@ -741,7 +753,9 @@ sub_7E93F4:
     pld
     rts
 
-sub_7E945D:
+; Creates 16 small sprite objects of type $0B (stars): x random 0-255, y $38-$9F, tile
+; $1C-$1F at random; keeps them in the list at 7F:007C.
+AltSeq_SpawnStars:
     phd
     php
     rep #$30
@@ -756,7 +770,7 @@ sub_7E945D:
     sta z:$01
 @loc_7E946D:
     lda #$000B
-    jsr sub_7EB6D0
+    jsr Spr_Alloc
     stx z:$03
     lda #$0000
     jsr Rng_Below
@@ -775,12 +789,12 @@ sub_7E945D:
     ldx z:$03
     sta a:$0006,x
     stz a:$0000,x
-    jsr sub_7EB7B9
+    jsr Spr_Update
     lda z:$01
     dec a
     asl a
     clc
-    adc a:oamIndex
+    adc a:.loword(altStarList)
     tax
     lda z:$03
     sta a:$0000,x
@@ -796,7 +810,10 @@ sub_7E945D:
     pld
     rts
 
-sub_7E94BF:
+; Builds a 16-line HDMA table from the counts at 7E:5ECD and the colours at 7E:51C0
+; and starts two HDMA channels: CGDATA from that table (mode 2) and CGADD from 7E:5ECD.
+; The result is a per-band background colour.
+AltSeq_StartGradientHdma:
     phd
     php
     rep #$30
@@ -882,7 +899,10 @@ sub_7E94BF:
     pld
     rts
 
-sub_7E9558:
+; Set-up of the second sequence: Spr_Init, View_Init (X=$100, Y=$E0), the gradient,
+; sprite graphics, 16 random sprites, the scene sprites; starts tasks 7E:601E and,
+; one frame later, 7E:60BE; queues PPU writes to registers $05 (=$09) and $2C (=$15).
+AltSeq_Init:
     phd
     php
     rep #$30
@@ -898,11 +918,11 @@ sub_7E9558:
     lda #$0000
     ldx #$0100
     ldy #$00E0
-    jsr sub_7E87DF
-    jsr sub_7E94BF
-    jsr sub_7E93F4
-    jsr sub_7E945D
-    jsr sub_7E9373
+    jsr View_Init
+    jsr AltSeq_StartGradientHdma
+    jsr AltSeq_LoadSpriteGraphics
+    jsr AltSeq_SpawnStars
+    jsr AltSeq_PlaceSceneSprites
     lda #$007E
     ldx #$601E
     jsr Task_Spawn
@@ -929,7 +949,8 @@ sub_7E9558:
     pld
     rts
 
-sub_7E95C0:
+; Raises the brightness (INIDISP shadow) by one every 4 frames up to $0F.
+AltSeq_FadeIn:
     phd
     php
     rep #$30
@@ -957,7 +978,10 @@ sub_7E95C0:
     pld
     rts
 
-sub_7E95E8:
+; Endless loop, once a frame: puts back the star hidden last frame and hides one of the
+; 16 at random (Rng_Below(0) < $10) by setting the high byte of its y (+3); on value
+; $10, one time in 8 starts a shooting star (task 7E:6014).
+AltSeq_TwinkleStars:
     phd
     php
     rep #$30
@@ -968,7 +992,7 @@ sub_7E95E8:
     tcd
     sep #$20
     .a8
-    jsr sub_7E95C0
+    jsr AltSeq_FadeIn
     stz z:$01
     stz z:$02
 @loc_7E95F8:
@@ -977,7 +1001,7 @@ sub_7E95E8:
     ldx z:$01
     beq @loc_7E960C
     stz a:$0003,x
-    jsr sub_7EB7B9
+    jsr Spr_Update
     stz z:$01
     stz z:$02
 @loc_7E960C:
@@ -991,7 +1015,7 @@ sub_7E95E8:
     .a16
     and #$00FF
     clc
-    adc a:oamIndex
+    adc a:.loword(altStarList)
     tay
     sep #$20
     .a8
@@ -999,7 +1023,7 @@ sub_7E95E8:
     stx z:$01
     lda #$01
     sta a:$0003,x
-    jsr sub_7EB7B9
+    jsr Spr_Update
     bra @loc_7E95F8
 @loc_7E9633:
     lda #$08
@@ -1018,7 +1042,9 @@ sub_7E9646:
     pld
     rts
 
-sub_7E964B:
+; Picture task set-up: output tile area and tilemap (Pic_InitOutput), Huffman tree
+; memory, colour lookup (Pic_InitColours) and the quantisation table.
+Pic_BeginDecode:
     phd
     php
     rep #$30
@@ -1026,15 +1052,16 @@ sub_7E964B:
     .i16
     sep #$20
     .a8
-    jsr sub_7EBE5B
-    jsr sub_7EA061
-    jsr sub_7E833E
-    jsr sub_7E991C
+    jsr Pic_InitOutput
+    jsr Huff_AllocTree
+    jsr Pic_InitColours
+    jsr Pic_CopyQuantTable
     plp
     pld
     rts
 
-sub_7E9660:
+; Picture task clean-up, the reverse of Pic_BeginDecode.
+Pic_EndDecode:
     phd
     php
     rep #$30
@@ -1042,15 +1069,16 @@ sub_7E9660:
     .i16
     sep #$20
     .a8
-    jsr sub_7E994D
-    jsr sub_7E8363
-    jsr sub_7EA07B
-    jsr sub_7EBF10
+    jsr Pic_EndQuantTable
+    jsr Pic_FreeColours
+    jsr Huff_FreeTree
+    jsr Pic_FreeOutput
     plp
     pld
     rts
 
-sub_7E9675:
+; Exit routine of the picture task (record 7E:5F12): waits one frame, Pic_EndDecode. RTL.
+Pic_TaskExit:
     phd
     php
     rep #$30
@@ -1064,13 +1092,17 @@ sub_7E9675:
     plb
     ldx #$0001
     jsr Task_WaitMessage
-    jsr sub_7E9660
+    jsr Pic_EndDecode
     plb
     plp
     pld
     rtl
 
-sub_7E968D:
+; Main of the picture task: builds the Huffman tree from D2:E536, opens the bit stream
+; after it, reads the 232-colour palette, builds the nearest-colour lookup and uploads
+; the palette, tells its creator (message type 2) and waits for the reply, decodes the
+; picture (Pic_Decode), reports again (type 4) and cleans up.
+Pic_TaskMain:
     phd
     php
     rep #$30
@@ -1091,10 +1123,10 @@ sub_7E968D:
     .a16
     jsr Task_GetParentId
     sta z:$03
-    jsr sub_7E964B
+    jsr Pic_BeginDecode
     ldx #$E536
     lda #$00D2
-    jsr sub_7EA090
+    jsr Huff_BuildTree
     sta z:$04
     xba
     and #$00FF
@@ -1108,11 +1140,11 @@ sub_7E968D:
     tay
     lda #$00D2
     ldx #$0080
-    jsr sub_7EA12E
+    jsr Huff_InitStream
     ldy #$00E8
-    jsr sub_7E83AD
-    jsr sub_7E8621
-    jsr sub_7E8686
+    jsr Pic_ReadPalette
+    jsr Pic_BuildLookup
+    jsr Pic_UploadPalette
     jsr Msg_Alloc
     lda #$0002
     sta a:$0003,x
@@ -1122,7 +1154,7 @@ sub_7E968D:
     jsr Msg_Free
     lda z:$03
     ldx #$0080
-    jsr sub_7EA009
+    jsr Pic_Decode
     jsr Msg_Alloc
     lda #$0004
     sta a:$0003,x
@@ -1130,7 +1162,7 @@ sub_7E968D:
     jsr Msg_Send
     jsr Msg_Receive
     jsr Msg_Free
-    jsr sub_7E9660
+    jsr Pic_EndDecode
     plb
     tsc
     clc
@@ -1140,7 +1172,9 @@ sub_7E968D:
     pld
     rtl
 
-sub_7E9716:
+; In: X = tilemap. Copies $C0 bytes from 7E:5000 into the tilemap, allocates 8
+; palettes and loads the last one from 7E:5140. Called by Title_LoadGraphics.
+Title_InitTilemapAndPalettes:
     phd
     php
     rep #$30
@@ -1195,7 +1229,9 @@ sub_7E9716:
     pld
     rts
 
-sub_7E9763:
+; In: X = address in bank $7F. Copies the $100 bytes at 7E:50C0 there (the bottom rows of
+; the picture's tilemap).
+Pic_CopyTilemapRows:
     phd
     php
     rep #$30
@@ -1235,7 +1271,9 @@ sub_7E9763:
     pld
     rts
 
-sub_7E9793:
+; Positions the group's 9 sprite objects: frame (local $01) selects a 9-entry list of
+; 2-byte pieces at 7E:5F26 (6-bit x/y offset plus flip bits) added to the group's x/y.
+Flyer_PlaceObjects:
     php
     rep #$20
     .a16
@@ -1243,7 +1281,7 @@ sub_7E9793:
     and #$00FF
     asl a
     tax
-    lda f:effectTileBuffer+16166,x
+    lda f:$7E5F26,x
     tay
     .i16
     ldx #$0000
@@ -1254,22 +1292,22 @@ sub_7E9793:
     lda z:$0C,x
     tyx
     tay
-    lda f:effectTileBuffer+16166,x
+    lda f:$7E5F26,x
     and #$003F
     clc
     adc z:$07
     sta a:$0002,y
     sep #$20
     .a8
-    lda f:effectTileBuffer+16166,x
+    lda f:$7E5F26,x
     inx
-    eor f:effectTileBuffer+16166,x
+    eor f:$7E5F26,x
     eor z:$00
     and #$C0
     sta a:$0000,y
     rep #$20
     .a16
-    lda f:effectTileBuffer+16166,x
+    lda f:$7E5F26,x
     inx
     and #$003F
     clc
@@ -1277,7 +1315,7 @@ sub_7E9793:
     sta a:$0004,y
     phx
     tyx
-    jsr sub_7EB7B9
+    jsr Spr_Update
     ply
     ldx z:$22
     inx
@@ -1287,7 +1325,8 @@ sub_7E9793:
     plp
     rts
 
-sub_7E97EF:
+; Frees the group's 9 sprite objects (locals $0C-$1D).
+Flyer_FreeObjects:
     php
     sep #$20
     .a8
@@ -1298,7 +1337,7 @@ sub_7E97EF:
 @loc_7E97F9:
     phy
     ldx z:$0C,y
-    jsr sub_7EB786
+    jsr Spr_Free
     ply
     iny
     iny
@@ -1307,7 +1346,10 @@ sub_7E97EF:
     plp
     rts
 
-sub_7E9808:
+; Creates the 9 sprite objects of a group (type 1) and starts it below the screen
+; (y $100, x $20-$5F) with a random velocity: x -0.5..0, y -4..-2 pixels per frame
+; (8.8 fixed point in locals $02-$05).
+Flyer_Init:
     php
     sep #$20
     .a8
@@ -1320,7 +1362,7 @@ sub_7E9808:
 @loc_7E9816:
     phy
     lda #$01
-    jsr sub_7EB6D0
+    jsr Spr_Alloc
     lda z:$22
     dec a
     sta a:$0006,x
@@ -1368,11 +1410,12 @@ sub_7E9808:
     plp
     rts
 
-sub_7E9875:
+; Moves the group by its velocity (24-bit positions in locals $06-$0B) and places it.
+Flyer_Move:
     php
     sep #$20
     .a8
-    jsr sub_7E9793
+    jsr Flyer_PlaceObjects
     lda z:$02
     clc
     adc z:$06
@@ -1404,7 +1447,11 @@ sub_7E9875:
     plp
     rts
 
-sub_7E98AF:
+; Main of task record 7E:5F1C (ten at a time from Title_StartFlyers): waits a random
+; number of frames, creates a 9-piece sprite group and moves it up every other frame,
+; stepping its frame 0-9 every 4 moves, until it is above the screen; then frees it and
+; tells its creator.
+Flyer_TaskMain:
     phd
     php
     rep #$30
@@ -1423,10 +1470,10 @@ sub_7E98AF:
     jsr Rng_Below
     tax
     jsr Task_WaitMessage
-    jsr sub_7E9808
+    jsr Flyer_Init
     stz z:$1E
 @loc_7E98CE:
-    jsr sub_7E9875
+    jsr Flyer_Move
     ldx #$0002
     jsr Task_WaitMessage
     lda z:$1E
@@ -1451,7 +1498,7 @@ sub_7E98AF:
     adc #$0028
     and #$8000
     beq @loc_7E98CE
-    jsr sub_7E97EF
+    jsr Flyer_FreeObjects
     jsr Task_GetParentId
     pha
     jsr Msg_Alloc
@@ -1462,7 +1509,8 @@ sub_7E98AF:
     pld
     rtl
 
-sub_7E990D:
+; Exit routine of task 7E:5F1C: frees the sprite group. RTL.
+Flyer_TaskExit:
     phd
     php
     rep #$30
@@ -1471,12 +1519,14 @@ sub_7E990D:
     sep #$20
     .a8
     jsr Task_SetDirectPage
-    jsr sub_7E97EF
+    jsr Flyer_FreeObjects
     plp
     pld
     rtl
 
-sub_7E991C:
+; Copies the 64-byte quantisation table from 7E:5FCA to 00:1D00 (decoder DB = 0) and
+; clears 00:1D40.
+Pic_CopyQuantTable:
     phd
     php
     rep #$30
@@ -1513,7 +1563,8 @@ sub_7E991C:
     pld
     rts
 
-sub_7E994D:
+; Pushes the data bank, sets it to 0 and pulls the old one again: no net effect.
+Pic_EndQuantTable:
     phd
     php
     rep #$30
@@ -1530,142 +1581,145 @@ sub_7E994D:
     pld
     rts
 
-sub_7E995C:
+; In: A = previous DC value, X = bit stream, D = 64-byte block. Reads 64 values with
+; Huff_ReadValue in zigzag order into the block; the first is added to A (DC delta).
+Pic_ReadCoefficients:
     sta z:$00
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     clc
     adc z:$00
     sta z:$00
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$02
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$10
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$20
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$12
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$04
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$06
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$14
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$22
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$30
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$40
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$32
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$24
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$16
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$08
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$0A
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$18
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$26
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$34
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$42
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$50
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$60
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$52
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$44
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$36
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$28
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$1A
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$0C
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$0E
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$1C
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$2A
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$38
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$46
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$54
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$62
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$70
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$72
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$64
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$56
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$48
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$3A
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$2C
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$1E
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$2E
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$3C
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$4A
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$58
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$66
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$74
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$76
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$68
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$5A
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$4C
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$3E
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$4E
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$5C
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$6A
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$78
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$7A
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$6C
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$5E
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$6E
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$7C
-    jsr sub_7EA1A7
+    jsr Huff_ReadValue
     sta z:$7E
     lda z:$00
     rts
 
-sub_7E9AA4:
+; Multiplies every value of the block (D) by the quantisation table byte at its position.
+Pic_Dequantise:
     phd
     tdc
     sec
@@ -1699,7 +1753,8 @@ sub_7E9AA4:
     pld
     rts
 
-sub_7E9AD4:
+; 8x8 inverse Walsh-Hadamard transform of the block at D, in place.
+Pic_InverseTransform:
     rep #$20
     .a16
     .i16
@@ -2064,17 +2119,21 @@ sub_7E9AD4:
 @loc_7E9D0D:
     rts
 
-sub_7E9D0E:
+; In: X = previous DC value, D = block. Reads, dequantises and transforms one block.
+; Out: X = the block's DC value (the next block's base).
+Pic_DecodeBlock:
     txa
     ldx a:$0116
-    jsr sub_7E995C
+    jsr Pic_ReadCoefficients
     pha
-    jsr sub_7E9AA4
-    jsr sub_7E9AD4
+    jsr Pic_Dequantise
+    jsr Pic_InverseTransform
     plx
     rts
 
-sub_7E9D1E:
+; In: X = 64 pixels of 4 bytes. Maps every pixel to a palette index (Pic_MapColour),
+; turns the 8x8 indices into 8bpp tile planes and uploads them (Pic_UploadBlockTiles).
+Pic_EmitBlockTiles:
     phd
     php
     rep #$30
@@ -2094,7 +2153,7 @@ sub_7E9D1E:
 @loc_7E9D32:
     phx
     phy
-    jsr sub_7E87C9
+    jsr Pic_MapColour
     ply
     plx
     sta a:$0000,y
@@ -2168,7 +2227,7 @@ sub_7E9D1E:
     adc #$C0
     tax
     lda #$00
-    jsr sub_7EBF2A
+    jsr Pic_UploadBlockTiles
     rep #$20
     .a16
     tsc
@@ -2179,37 +2238,40 @@ sub_7E9D1E:
     pld
     rts
 
-sub_7E9DB6:
+; Decodes one macroblock: four luminance blocks into 00:1600-19FF (DC chain in 00:0110)
+; and two colour blocks into 00:1A00 and 00:1B00 (DC chains in 00:0112, 00:0114).
+Pic_DecodeMacroblock:
     phd
     .a16
     lda #$1600
     tcd
     ldx a:$0110
-    jsr sub_7E9D0E
+    jsr Pic_DecodeBlock
     lda #$1700
     tcd
-    jsr sub_7E9D0E
+    jsr Pic_DecodeBlock
     lda #$1800
     tcd
-    jsr sub_7E9D0E
+    jsr Pic_DecodeBlock
     lda #$1900
     tcd
-    jsr sub_7E9D0E
+    jsr Pic_DecodeBlock
     stx a:$0110
     lda #$1A00
     tcd
     ldx a:$0112
-    jsr sub_7E9D0E
+    jsr Pic_DecodeBlock
     stx a:$0112
     lda #$1B00
     tcd
     ldx a:$0114
-    jsr sub_7E9D0E
+    jsr Pic_DecodeBlock
     stx a:$0114
     pld
     rts
 
-sub_7E9DF5:
+; Turns the two colour blocks into per-pixel red/green/blue offsets.
+Pic_ComputeColourOffsets:
     phd
     php
     rep #$30
@@ -2260,7 +2322,9 @@ sub_7E9DF5:
     pld
     rts
 
-sub_7E9E3D:
+; In: X = luminance block, Y = output. Adds the colour offsets to luminance / 4 and
+; clamps to 6-bit components, then emits the 8x8 tile (Pic_EmitBlockTiles).
+Pic_ConvertBlockPixels:
     phd
     php
     rep #$30
@@ -2462,7 +2526,7 @@ sub_7E9E3D:
     jmp @loc_7E9E5C
 @loc_7E9F64:
     ldx z:$06
-    jsr sub_7E9D1E
+    jsr Pic_EmitBlockTiles
     rep #$20
     .a16
     tsc
@@ -2473,7 +2537,9 @@ sub_7E9E3D:
     pld
     rts
 
-sub_7E9F74:
+; Converts the decoded macroblock to pixels: colour offsets, then the four luminance
+; blocks into the 16x16 pixel buffer at 00:1C00.
+Pic_ConvertMacroblock:
     phd
     php
     rep #$30
@@ -2481,19 +2547,19 @@ sub_7E9F74:
     .i16
     sep #$20
     .a8
-    jsr sub_7E9DF5
+    jsr Pic_ComputeColourOffsets
     ldx #$1600
     ldy #$1C00
-    jsr sub_7E9E3D
+    jsr Pic_ConvertBlockPixels
     ldx #$1700
     ldy #$1C80
-    jsr sub_7E9E3D
+    jsr Pic_ConvertBlockPixels
     ldx #$1800
     ldy #$1C90
-    jsr sub_7E9E3D
+    jsr Pic_ConvertBlockPixels
     ldx #$1900
     ldy #$1C10
-    jsr sub_7E9E3D
+    jsr Pic_ConvertBlockPixels
     plp
     pld
     rts

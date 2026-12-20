@@ -388,7 +388,7 @@ RAM symbols for indexed operands. A RAM symbol with `of=Struct` in `ram.txt`
 **Unnamed RAM.** An operand whose RAM address is known but has no symbol in any `ram.txt`
 is written with an automatic name `ram_7E1234` (defined in `ram.inc`); it becomes the
 real name when somebody adds a `ram.txt` line. Field and RAM names that ca65 reserves
-(`a`, `x`, `y`, `s`, `z`, `f`, ...) are rejected by lint.
+(`a`, `x`, `y`, `s`) are rejected by lint.
 
 ### Pointer immediates (`operands.auto.txt`)
 

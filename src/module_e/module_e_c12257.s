@@ -925,15 +925,15 @@ sub_C127B4:
     .res 52, $FF
 
 sub_C12800:
-    jsl sub_D3EA00
+    jsl Fx_StartDarkForceFar
     rts
 
 sub_C12805:
-    jsl sub_D3ED09
+    jsl Fx_StepDarkForceFar
     rts
 
 sub_C1280A:
-    jsl sub_D3EBFF
+    jsl Fx_FreeDarkForceFar
     rts
 
 ; Allocates the DMA descriptor array (32 x 16 bytes) on the Fx heap and resets
@@ -1580,27 +1580,27 @@ Fx_RetireDmaQueue:
     rts
 
 sub_C12BE8:
-    jsl sub_D3EE5C
+    jsl Fx_StartFireballFar
     rts
 
 sub_C12BED:
-    jsl sub_D3F159
+    jsl Fx_StepFireballFar
     rts
 
 sub_C12BF2:
-    jsl sub_D3EE14
+    jsl Fx_FreeFireballFar
     rts
 
 sub_C12BF7:
-    jsl sub_DCF927
+    jsl Fx_StartEvilGateFar
     rts
 
 sub_C12BFC:
-    jsl sub_DCFA04
+    jsl Fx_FreeEvilGateFar
     rts
 
 sub_C12C01:
-    jsl sub_DCFA6A
+    jsl Fx_StepEvilGateFar
     rts
 
 sub_C12C06:
@@ -2108,15 +2108,15 @@ Fx_SubmitRegisterWriteFar:
     rtl
 
 sub_C12EDD:
-    jsl sub_D3F228
+    jsl Fx_StartFireBouquetFar
     rts
 
 sub_C12EE2:
-    jsl sub_D3F306
+    jsl Fx_FreeFireBouquetFar
     rts
 
 sub_C12EE7:
-    jsl sub_D3F4AF
+    jsl Fx_StepFireBouquetFar
     rts
 
 ; Installs Fx_Nmi: saves the NMI vector bytes (fxSavedNmiVector) and writes a

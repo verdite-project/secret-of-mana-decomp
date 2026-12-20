@@ -1708,7 +1708,7 @@ Screen_ReloadState:
     bpl @loc_C1FFF4
     rep #$20
     .a16
-    jsl sub_C20012
+    jsl Setup_RunPhase2Far
 @loc_C1FFF4:
     rep #$20
     lda z:$27

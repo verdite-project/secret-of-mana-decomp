@@ -38,11 +38,11 @@ data_C2EFE4:
     .addr .loword(sub_C281B9)
     .addr .loword(sub_C281C7)
     .addr .loword(sub_C281D5)
-    .addr .loword(sub_C20000)
+    .addr .loword(Setup_RunMapObjectsFar)
     .addr .loword(sub_C281B9)
     .addr .loword(sub_C2820D)
     .addr .loword(sub_C281D5)
-    .addr .loword(sub_C20000)
+    .addr .loword(Setup_RunMapObjectsFar)
 
 data_C2EFF4:
     .incbin "rom/C2EFF4.bin", $0, $6

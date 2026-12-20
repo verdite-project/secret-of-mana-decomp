@@ -1034,27 +1034,27 @@ Fx_SignExtendByte:
     rts
 
 sub_C14801:
-    jsl sub_D3F831
+    jsl Fx_StartLucentBeamFar
     rts
 
 sub_C14806:
-    jsl sub_D3F97F
+    jsl Fx_FreeLucentBeamFar
     rts
 
 sub_C1480B:
-    jsl sub_D3FD0D
+    jsl Fx_StepLucentBeamFar
     rts
 
 sub_C14810:
-    jsl sub_D3FD3F
+    jsl Fx_StartStreaksFar
     rts
 
 sub_C14815:
-    jsl sub_D3FE39
+    jsl Fx_FreeStreaksFar
     rts
 
 sub_C1481A:
-    jsl sub_D3FFB9
+    jsl Fx_StepStreaksFar
     rts
 
 ; Starts the field effect (far entry C1:0030; eventFlags+$F7).
@@ -1078,7 +1078,7 @@ Fx_InitFieldEffect:
     jsr Fx_InitHeap
     lda #$0F03
     jsr Fx_InitSprites
-    jsl sub_D3F4F1
+    jsl Fx_InitFieldParticles
     stx a:$8436
     plb
     plp
@@ -1162,7 +1162,7 @@ Fx_UpdateFieldEffect:
     .a8
     jsr Fx_ResetOamBuffer
     ldx a:$8436
-    jsl sub_D3F79F
+    jsl Fx_UpdateFieldParticles
     lda f:nmiRequest
     ora #$08
     sta f:nmiRequest

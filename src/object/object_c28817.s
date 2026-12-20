@@ -15,7 +15,7 @@ sub_C28817:
     and #$00FF
     bne @loc_C28827
     inc a:$0094,x
-    jsr sub_C20B14
+    jsr SetupObj_StartDeath
 @loc_C28827:
     clc
     rts
@@ -34,9 +34,9 @@ sub_C28829:
     bcs @loc_C2884E
     and #$0003
     bne @loc_C28849
-    jsr sub_C20C33
+    jsr SetupObj_SpawnAtRandomWithPalette
 @loc_C28849:
-    jsr sub_C20C89
+    jsr SetupObj_CyclePaletteRows
     clc
     rts
 @loc_C2884E:
@@ -61,7 +61,7 @@ sub_C2885F:
     ldx z:$87
     lda a:$0072,x
     beq @loc_C2887F
-    jsr sub_C20C11
+    jsr SetupObj_TriggerEvent
 @loc_C2887F:
     sec
     rts
@@ -87,19 +87,19 @@ sub_C28891:
     sta a:$0000,x
     inc a:$0094,x
     lda #$010F
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     stz a:bg1ScrollX,x
     stz a:bg1ScrollY,x
     lda a:mapHeaderFlags,x
     sta a:bg2ScrollX,x
     lda #$0030
-    sta a:$02D5
+    sta a:setupMode7Matrix+8
     lda #$0020
-    sta a:$02D7
+    sta a:setupMode7Matrix+10
     lda #$0030
-    sta a:$02D5
+    sta a:setupMode7Matrix+8
     lda #$0020
-    sta a:$02D7
+    sta a:setupMode7Matrix+10
     sep #$20
     .a8
     lda #$C0
@@ -178,13 +178,13 @@ sub_C288D0:
     lda z:$57
     sta z:$9F
     lda z:$9B
-    sta a:$02CD
+    sta a:setupMode7Matrix
     lda z:$9D
-    sta a:$02CF
+    sta a:setupMode7Matrix+2
     lda z:$9F
-    sta a:$02D1
+    sta a:setupMode7Matrix+4
     lda z:$9B
-    sta a:$02D3
+    sta a:setupMode7Matrix+6
     ldx z:$87
     ldy a:bg2ScrollY,x
     lda a:$0094,y
@@ -192,7 +192,7 @@ sub_C288D0:
     bne @loc_C28995
     inc a:$0094,x
     lda #$017B
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
 @loc_C28995:
     clc
     rts
@@ -277,7 +277,7 @@ sub_C28A19:
     inc a:$0094,x
     .a16
     lda #$010E
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     stz a:$0066,x
     stz a:tileAnimFlags,x
     stz a:bg2ScrollX,x
@@ -317,12 +317,12 @@ sub_C28B00:
     .i16
     ldy #$3901
     ldx #$8DCA
-    jsr sub_C20D53
+    jsr SetupObj_Allocate
     lda z:$87
     sta a:bg1ScrollX,x
     ldy #$2909
     ldx #$8E38
-    jsr sub_C20D53
+    jsr SetupObj_Allocate
     lda z:$87
     sta a:bg1ScrollX,x
     rts
@@ -426,7 +426,7 @@ sub_C28B85:
 sub_C28BCD:
     jsr sub_C23224
     sta a:cameraX1+1,x
-    jsr sub_C208D9
+    jsr SetupObj_GetTargetDistance16
     .a16
     cmp #$0005
     bcc @loc_C28BDF
@@ -489,7 +489,7 @@ sub_C28C2E:
     ldx z:$87
     jsr sub_C23A41
     lda a:cameraX1+1,x
-    jsr sub_C208D9
+    jsr SetupObj_GetTargetDistance16
     .a16
     cmp #$0006
     bcs @loc_C28C67
@@ -521,7 +521,7 @@ sub_C28C69:
     ldx z:$87
     jsr sub_C23A41
     lda a:cameraX1+1,x
-    jsr sub_C208D9
+    jsr SetupObj_GetTargetDistance16
     .a16
     cmp #$0004
     bcs @loc_C28CAF
@@ -560,7 +560,7 @@ sub_C28CB1:
     ldx z:$87
     jsr sub_C23A41
     lda a:cameraX1+1,x
-    jsr sub_C208D9
+    jsr SetupObj_GetTargetDistance16
     .a16
     cmp #$0004
     bcs @loc_C28CF7
@@ -740,7 +740,7 @@ sub_C28DD6:
     lda #$0001
     sta a:$0000,x
     lda #$0157
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     inc a:$0094,x
     lda #.loword(sub_C28E1A)
     sta a:tileAnimFlags,x
@@ -763,7 +763,7 @@ sub_C28DF0:
     cmp a:bg1ScrollY,x
     beq @loc_C28E18
     sta a:bg1ScrollY,x
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
 @loc_C28E18:
     clc
 @loc_C28E19:
@@ -801,7 +801,7 @@ sub_C28E46:
     lda #$0001
     sta a:$0000,x
     lda #$015A
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     inc a:$0094,x
     lda #.loword(sub_C28E92)
     sta a:tileAnimFlags,x
@@ -822,14 +822,14 @@ sub_C28E60:
     cmp a:bg1ScrollY,x
     beq @loc_C28E83
     sta a:bg1ScrollY,x
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
 @loc_C28E83:
     clc
     rts
 @loc_C28E85:
     inc a:$0094,x
     lda #$0133
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     clc
     rts
 
@@ -861,7 +861,7 @@ data_C28EE8:
 sub_C28F2C:
     .a16
     lda #$0018
-    jsr sub_C225AD
+    jsr Setup_UnpackEntryToVramHigh
     rts
 
 sub_C28F33:
@@ -875,7 +875,7 @@ sub_C28F33:
     rep #$20
     .a16
     lda #$0002
-    sta a:$0FAE
+    sta a:setupBgUploadMode
     lda a:$0094,x
     asl a
     tax
@@ -906,7 +906,7 @@ data_C28F51:
 
 sub_C28F7B:
     ldx z:$87
-    jsr sub_C20CE0
+    jsr SetupObj_SelectFrameBankC7
     .a16
     lda #$0001
     sta a:$0000,x
@@ -924,10 +924,10 @@ sub_C28F7B:
     .i16
     ldx #$986D
     ldy #$3921
-    jsr sub_C20D53
+    jsr SetupObj_Allocate
     ldx #$3D34
     ldy #$2A20
-    jsr sub_C20D53
+    jsr SetupObj_Allocate
     clc
     rts
 
@@ -947,11 +947,11 @@ sub_C28FB3:
     lda #$0200
     sta a:bg1ScrollX,x
     lda #$0111
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     lda #$000E
-    sta a:$02D5
+    sta a:setupMode7Matrix+8
     lda #$000A
-    sta a:$02D7
+    sta a:setupMode7Matrix+10
 @loc_C28FE8:
     jsr sub_C2979F
     clc
@@ -991,11 +991,11 @@ sub_C29027:
     stz a:tileAnimVram,x
     .a16
     lda #$0112
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     lda #$000C
-    sta a:$02D5
+    sta a:setupMode7Matrix+8
     lda #$0006
-    sta a:$02D7
+    sta a:setupMode7Matrix+10
 @loc_C29049:
     jsr sub_C2979F
     clc
@@ -1013,24 +1013,24 @@ sub_C2904E:
     lda #$0300
     sta a:bg1ScrollX,x
     lda #$0116
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     lda #$0018
-    sta a:$02D5
+    sta a:setupMode7Matrix+8
     lda #$0018
-    sta a:$02D7
+    sta a:setupMode7Matrix+10
     lda #$0062
     .i16
     ldx #$0004
-    jsr sub_C22700
+    jsr Setup_CopyPaletteRow
     lda #$0063
     ldx #$0005
-    jsr sub_C22700
+    jsr Setup_CopyPaletteRow
     lda #$0064
     ldx #$0006
-    jsr sub_C22700
+    jsr Setup_CopyPaletteRow
     lda #$0065
     ldx #$0007
-    jsr sub_C22700
+    jsr Setup_CopyPaletteRow
     ldx z:$87
     lda #$00D6
     jsr sub_C230E3
@@ -1070,7 +1070,7 @@ sub_C290E4:
     sep #$20
     .a8
     ldx z:$8B
-    lda f:data_C205F0,x
+    lda f:SetupObj_BitMasks,x
     sta z:$95
     ora a:$E059
     sta a:$E059
@@ -1097,7 +1097,7 @@ sub_C2910E:
     bpl @loc_C29153
     stz a:tileAnimVram,x
     lda #$0117
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     lda #$0080
     sta a:bg1ScrollX,x
     stz a:tileAnimFlags,x
@@ -1105,7 +1105,7 @@ sub_C2910E:
     lda #$000E
     sta a:$0094,x
     lda #$001F
-    jsr sub_C224C3
+    jsr Setup_UnpackEntryToRam
     lda #$0001
     sta a:bg2ScrollY,x
     lda #$0071
@@ -1200,19 +1200,19 @@ sub_C291F3:
     .i16
     ldx #$0066
     ldy #$0004
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     lda #$00BB
     ldx #$0066
     ldy #$0005
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     lda #$00BB
     ldx #$0066
     ldy #$0006
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     lda #$00BB
     ldx #$0066
     ldy #$0007
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     rts
 
 sub_C29224:
@@ -1245,7 +1245,7 @@ sub_C2924B:
     stz a:bg1ScrollY,x
     stz a:bg2ScrollY,x
     lda #$0114
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     stz a:bg1ScrollX,x
     lda #$0001
     sta a:$0094,x
@@ -1258,9 +1258,9 @@ sub_C2924B:
     lda #.loword(sub_C28FED)
     sta a:tileAnimFlags,x
     lda #$0030
-    sta a:$02D5
+    sta a:setupMode7Matrix+8
     lda #$0018
-    sta a:$02D7
+    sta a:setupMode7Matrix+10
     jsr sub_C291F3
     jsr sub_C2979F
     lda #$00D6
@@ -1280,24 +1280,24 @@ sub_C292A8:
     lda #$0200
     sta a:bg1ScrollX,x
     lda #$0112
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     lda #$000C
-    sta a:$02D5
+    sta a:setupMode7Matrix+8
     lda #$0006
-    sta a:$02D7
+    sta a:setupMode7Matrix+10
     lda #$0066
     .i16
     ldx #$0004
-    jsr sub_C22700
+    jsr Setup_CopyPaletteRow
     lda #$0066
     ldx #$0005
-    jsr sub_C22700
+    jsr Setup_CopyPaletteRow
     lda #$0066
     ldx #$0006
-    jsr sub_C22700
+    jsr Setup_CopyPaletteRow
     lda #$0066
     ldx #$0007
-    jsr sub_C22700
+    jsr Setup_CopyPaletteRow
 @loc_C292F4:
     clc
     rts
@@ -1318,7 +1318,7 @@ sub_C292F6:
     sta a:bg1ScrollX,x
     stz a:bg1ScrollY,x
     lda #$0113
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     stz a:eventOtherActor,x
     stz a:$003C,x
     lda #$C000
@@ -1327,26 +1327,26 @@ sub_C292F6:
     lda #.loword(sub_C29158)
     sta a:tileAnimFlags,x
     lda #$0030
-    sta a:$02D5
+    sta a:setupMode7Matrix+8
     lda #$0020
-    sta a:$02D7
+    sta a:setupMode7Matrix+10
     lda #$005D
     .i16
     ldx #$0062
     ldy #$0004
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     lda #$005D
     ldx #$0063
     ldy #$0005
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     lda #$005D
     ldx #$0064
     ldy #$0006
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     lda #$005D
     ldx #$0065
     ldy #$0007
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     ldx z:$87
     lda #$00D6
     jsr sub_C230E3
@@ -1384,11 +1384,11 @@ sub_C29381:
     ldx #$0084
     ldy #$000D
     lda #$0078
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     ldx #$0085
     ldy #$000E
     lda #$0078
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     clc
     rts
 
@@ -1510,11 +1510,11 @@ sub_C29463:
     sta a:bg1ScrollX,x
     stz a:$002B,x
     lda #$0117
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     lda #$000F
     sta a:$0094,x
     lda #$0020
-    jsr sub_C224C3
+    jsr Setup_UnpackEntryToRam
     stz a:bg2ScrollY,x
     ldx z:$87
 @loc_C29494:
@@ -1542,12 +1542,12 @@ sub_C29499:
     rts
 
 sub_C294BE:
-    lda a:$0364
+    lda a:setupPhase2Flag
     beq @loc_C294CC
     .a16
     lda #$001F
-    jsr sub_C224C3
-    stz a:$0364
+    jsr Setup_UnpackEntryToRam
+    stz a:setupPhase2Flag
 @loc_C294CC:
     ldx z:$87
     lda a:tileAnimVram,x
@@ -1557,15 +1557,15 @@ sub_C294BE:
     lda #$0080
     sta a:bg1ScrollX,x
     lda #$0110
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     lda #$0002
     sta a:$000B,x
     lda #$0001
     sta a:bg2ScrollY,x
     lda #$0040
-    sta a:$02D5
+    sta a:setupMode7Matrix+8
     lda #$0040
-    sta a:$02D7
+    sta a:setupMode7Matrix+10
     lda #$0010
     jsr sub_C2300B
     cmp #$0007
@@ -1594,12 +1594,12 @@ sub_C294BE:
     rts
 
 sub_C29539:
-    lda a:$0364
+    lda a:setupPhase2Flag
     beq @loc_C29547
     .a16
     lda #$0020
-    jsr sub_C224C3
-    stz a:$0364
+    jsr Setup_UnpackEntryToRam
+    stz a:setupPhase2Flag
 @loc_C29547:
     ldx z:$87
     lda a:tileAnimVram,x
@@ -1611,7 +1611,7 @@ sub_C29539:
     lda #$0080
     sta a:bg1ScrollX,x
     lda #$0115
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     stz a:bg2ScrollY,x
     stz a:bg2ScrollX,x
     lda #$0007
@@ -1624,9 +1624,9 @@ sub_C29539:
     stz a:bg3ScrollY,x
     stz a:bg3ScrollX,x
     lda #$0038
-    sta a:$02D5
+    sta a:setupMode7Matrix+8
     lda #$0020
-    sta a:$02D7
+    sta a:setupMode7Matrix+10
     lda #$00D6
     jsr sub_C230E3
     bra @loc_C2959E
@@ -1639,7 +1639,7 @@ sub_C29539:
 sub_C295A0:
     .a16
     lda #$0001
-    sta a:$0352
+    sta a:setupMapUploadPending
     lda a:tileAnimVram,x
     dec a
     xba
@@ -1649,9 +1649,9 @@ sub_C295A0:
     sta z:$95
     clc
     adc #$4000
-    sta a:$0353
+    sta a:setupMapUploadSource
     lda z:$95
-    sta a:$0355
+    sta a:setupMapUploadDest
     rts
 
 sub_C295BD:
@@ -1708,7 +1708,7 @@ sub_C295BD:
     lda #$8000
     sta a:bg1ScrollX,x
     lda a:$0072,x
-    jsr sub_C20C11
+    jsr SetupObj_TriggerEvent
     ldx z:$87
     jsr sub_C297FD
     sec
@@ -1731,7 +1731,7 @@ sub_C2964B:
     stz a:tileAnimVram,x
     stz a:bg1ScrollX,x
     lda #$0114
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     lda #$0108
     sta a:$002B,x
     lda #$0160
@@ -1746,9 +1746,9 @@ sub_C2964B:
     sta a:tileAnimFlags,x
     jsr sub_C291F3
     lda #$0030
-    sta a:$02D5
+    sta a:setupMode7Matrix+8
     lda #$0018
-    sta a:$02D7
+    sta a:setupMode7Matrix+10
     jsr sub_C2979F
     lda #$00D6
     jsr sub_C230E3
@@ -1788,7 +1788,7 @@ sub_C296BD:
     phy
     tax
     lda #$0087
-    jsr sub_C226F9
+    jsr Setup_SetPaletteRow
     ply
     plx
     inx
@@ -1797,10 +1797,10 @@ sub_C296BD:
     bcc @loc_C296CC
 @loc_C296E6:
     lda #$0027
-    jsr sub_C224C3
+    jsr Setup_UnpackEntryToRam
     lda #$8B00
     jsr sub_C23963
-    jsr sub_C20B4F
+    jsr SetupObj_DoNothing
     ldx z:$87
     rts
 
@@ -1819,9 +1819,9 @@ sub_C296F8:
     bcs @loc_C2971F
     and #$0003
     bne @loc_C2971A
-    jsr sub_C20C33
+    jsr SetupObj_SpawnAtRandomWithPalette
 @loc_C2971A:
-    jsr sub_C20C89
+    jsr SetupObj_CyclePaletteRows
     clc
     rts
 @loc_C2971F:
@@ -1841,19 +1841,19 @@ sub_C296F8:
     ldx #$0086
     ldy #$0004
     lda #$01E0
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     ldx #$0086
     ldy #$0005
     lda #$01E0
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     ldx #$0086
     ldy #$0006
     lda #$01E0
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     ldx #$0086
     ldy #$0007
     lda #$01E0
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     lda #$8A00
     jsr sub_C23963
     clc
@@ -1872,7 +1872,7 @@ sub_C2977B:
     ldx z:$87
     lda a:$0072,x
     beq @loc_C2979B
-    jsr sub_C20C11
+    jsr SetupObj_TriggerEvent
 @loc_C2979B:
     sec
     rts
@@ -1915,13 +1915,13 @@ sub_C2979F:
     lda z:$57
     sta z:$9F
     lda z:$9B
-    sta a:$02CD
+    sta a:setupMode7Matrix
     lda z:$9D
-    sta a:$02CF
+    sta a:setupMode7Matrix+2
     lda z:$9F
-    sta a:$02D1
+    sta a:setupMode7Matrix+4
     lda z:$9B
-    sta a:$02D3
+    sta a:setupMode7Matrix+6
     rts
 
 sub_C297FD:
@@ -1967,13 +1967,13 @@ sub_C297FD:
     lda z:$57
     sta z:$A3
     lda z:$9D
-    sta a:$02CD
+    sta a:setupMode7Matrix
     lda z:$9F
-    sta a:$02CF
+    sta a:setupMode7Matrix+2
     lda z:$A1
-    sta a:$02D1
+    sta a:setupMode7Matrix+4
     lda z:$A3
-    sta a:$02D3
+    sta a:setupMode7Matrix+6
     rts
 
 sub_C2986D:
@@ -1997,7 +1997,7 @@ sub_C29879:
     lda #$0001
     sta a:$0000,x
     lda #$0172
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     stz a:bg1ScrollX,x
     stz a:tsShadow,x
 
@@ -2227,7 +2227,7 @@ sub_C29A01:
     tax
     lda f:data_DCE6FF,x
     ldx z:$87
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     jsr sub_C29A2B
     inc a:$0094,x
     .a16
@@ -2320,7 +2320,7 @@ sub_C29AAF:
     tax
     lda f:data_DCE73D,x
     ldx z:$87
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     jsr sub_C29AD1
     jsr sub_C2993D
     lda a:bg2ScrollY,x
@@ -2355,7 +2355,7 @@ sub_C29AE5:
 
 sub_C29AF7:
     lda a:mapHeaderFlags,x
-    jsr sub_C20965
+    jsr SetupObj_GetAngleToTarget
     lsr a
     lsr a
     lsr a
@@ -2394,7 +2394,7 @@ sub_C29AF7:
     ora z:$99
     sta a:$0098,x
     lda z:$97
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     lda #.loword(sub_C29C20)
     sta a:tileAnimFlags,x
     stz a:tileAnimVram,x
@@ -2506,7 +2506,7 @@ sub_C29CB6:
     stz a:tileAnimVram,x
     .a16
     lda #$0000
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     jsr sub_C29CCE
 @loc_C29CCC:
     clc
@@ -2610,7 +2610,7 @@ sub_C29D64:
     sta a:entityCount,x
     .i16
     ldx #$000F
-    jsr sub_C226F9
+    jsr Setup_SetPaletteRow
     clc
     rts
 
@@ -2624,7 +2624,7 @@ sub_C29D93:
     tax
     lda f:data_DCE6FF,x
     ldx z:$87
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     jsr sub_C29A2B
     inc a:$0094,x
     .a16
@@ -2691,7 +2691,7 @@ sub_C29DDF:
 @loc_C29E34:
     ldx z:$87
     lda #$0124
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     inc a:$0094,x
     jsr sub_C29E55
 @loc_C29E42:
@@ -2790,7 +2790,7 @@ sub_C29EDA:
     tax
     lda f:data_DCE6FF,x
     ldx z:$87
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     jsr sub_C29A2B
     inc a:$0094,x
     .a16
@@ -2835,7 +2835,7 @@ sub_C29F3C:
     ldx z:$87
     .a16
     lda #$0126
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     inc a:$0094,x
     lda #$0200
     sta a:$0066,x
@@ -2867,7 +2867,7 @@ sub_C29F85:
     inc a:$0094,x
     .a16
     lda #$0127
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
 @loc_C29F95:
     jsr sub_C298F6
     jsr sub_C29910
@@ -2904,7 +2904,7 @@ sub_C29FBD:
     tax
     sep #$20
     .a8
-    lda f:data_C205F0,x
+    lda f:SetupObj_BitMasks,x
     ora a:oamHighBit,y
     sta a:oamHighBit,y
     rep #$20
@@ -2919,7 +2919,7 @@ sub_C29FBD:
     ldy z:$87
     sep #$20
     .a8
-    lda f:data_C205F0,x
+    lda f:SetupObj_BitMasks,x
     ora a:oamHighIndex,y
     sta a:oamHighIndex,y
     rep #$20

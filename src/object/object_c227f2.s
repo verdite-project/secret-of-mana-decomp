@@ -1395,7 +1395,7 @@ sub_C23129:
     tax
     lda f:data_C23172,x
     ldx z:$87
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     lda #.loword(sub_C23182)
     sta a:tileAnimFlags,x
 
@@ -1411,7 +1411,7 @@ sub_C23151:
     tax
     lda f:data_C23172,x
     ldx z:$87
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
 @loc_C2316E:
     clc
     rts
@@ -1457,7 +1457,7 @@ sub_C231A3:
     lda #$0001
     sta a:$0000,x
     lda #$015C
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
 
 sub_C231C9:
     ldx z:$87
@@ -1488,7 +1488,7 @@ sub_C231E0:
     lda #$07FF
     sta a:tsShadow,x
     lda a:tileAnim2Count,x
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
 
 sub_C231F7:
     ldx z:$87
@@ -1535,7 +1535,7 @@ sub_C23224:
     bne @loc_C23251
     lda a:$0190,x
     bmi @loc_C23251
-    jsr sub_C208F1
+    jsr SetupObj_GetDistanceTo
     cmp z:$1A
     bcs @loc_C23251
     sta z:$1A
@@ -1566,7 +1566,7 @@ sub_C2325A:
     bne @loc_C23284
     lda a:$0190,x
     bmi @loc_C23284
-    jsr sub_C208F1
+    jsr SetupObj_GetDistanceTo
     cmp z:$1A
     bcc @loc_C23284
     sta z:$1A
@@ -1731,7 +1731,7 @@ sub_C23385:
     tay
     .i16
     ldx #$311D
-    jsr sub_C20D53
+    jsr SetupObj_Allocate
     lda z:$87
     sta a:bg1ScrollX,x
     lda z:$95
@@ -1777,7 +1777,7 @@ sub_C233BE:
     tax
     lda f:data_DCE683,x
     tax
-    jsr sub_C20D53
+    jsr SetupObj_Allocate
     bcs @loc_C23437
     lda z:$A1
     lda z:$95
@@ -1793,7 +1793,7 @@ sub_C233BE:
     lda z:$9D
     sta a:bg2ScrollX,x
     phx
-    jsr sub_C22476
+    jsr Setup_UnpackSetListToRam
     lda z:$9D
     asl a
     tax
@@ -1802,7 +1802,7 @@ sub_C233BE:
     sta a:bg2ScrollY,x
     .i16
     ldx #$000F
-    jsr sub_C22700
+    jsr Setup_CopyPaletteRow
 @loc_C23437:
     rts
 
@@ -1822,7 +1822,7 @@ sub_C23438:
     phy
     tay
     ldx #$34D8
-    jsr sub_C20D53
+    jsr SetupObj_Allocate
     ply
     lda [$0C],y
     sta a:$0070,x
@@ -1922,7 +1922,7 @@ sub_C234D8:
     tay
     lda [$0C],y
     sta z:$0C
-    jmp ($020C)
+    jmp (setupCallVector)
 @loc_C234FC:
     lda a:$0094,x
     asl a
@@ -1934,9 +1934,9 @@ data_C23504:
     .addr .loword(sub_C23551)
     .addr .loword(sub_C23561)
     .addr .loword(sub_C23594)
-    .addr .loword(sub_C20AFD)
-    .addr .loword(sub_C20B8B)
-    .addr .loword(sub_C20BCE)
+    .addr .loword(SetupObj_CheckDefeated)
+    .addr .loword(SetupObj_DeathExplosions)
+    .addr .loword(SetupObj_DeathFadeWithCall)
 
 sub_C23512:
     ldx z:$87
@@ -2019,7 +2019,7 @@ sub_C23594:
 
 sub_C235B9:
     lda z:$87
-    sta a:$0360
+    sta a:setupPendingCaster
     rts
 
 sub_C235BF:
@@ -2027,7 +2027,7 @@ sub_C235BF:
     lda a:bg2ScrollX,x
     beq @loc_C235CB
     sta z:$0C
-    jmp ($020C)
+    jmp (setupCallVector)
 @loc_C235CB:
     rts
 
@@ -2041,7 +2041,7 @@ sub_C235CC:
     lda #$0004
     sta a:$0094,x
     pla
-    jmp sub_C20AFD
+    jmp SetupObj_CheckDefeated
 @loc_C235E3:
     ldx z:$87
     lda a:pendingRowFlags,x
@@ -2066,7 +2066,7 @@ sub_C235CC:
     lda a:bg2ScrollY,x
     beq @loc_C23616
     sta z:$0C
-    jmp ($020C)
+    jmp (setupCallVector)
 @loc_C23616:
     rts
 
@@ -2074,7 +2074,7 @@ sub_C23617:
     lda a:mapHeaderFlags,x
     beq @loc_C23621
     sta z:$0C
-    jmp ($020C)
+    jmp (setupCallVector)
 @loc_C23621:
     rts
 
@@ -2082,7 +2082,7 @@ sub_C23622:
     lda a:leaderActor,x
     beq @loc_C2362C
     sta z:$0C
-    jmp ($020C)
+    jmp (setupCallVector)
 @loc_C2362C:
     rts
 
@@ -2096,7 +2096,7 @@ sub_C2362D:
     .a16
     cmp #$0002
     beq @loc_C2366F
-    jsr sub_C20501
+    jsr SetupObj_TakeHitReaction
     bcc @loc_C2367C
     lda a:pendingRowFlags,x
     bne @loc_C2364F
@@ -2155,7 +2155,7 @@ sub_C2362D:
 
 sub_C236B3:
     sta z:$30
-    jmp ($0230)
+    jmp (setupScriptPtr)
 
 sub_C236B8:
     jsr sub_C2051C
@@ -2166,31 +2166,31 @@ sub_C236BC:
     clc
     adc a:$003C,x
     sta a:$002B,x
-    jsr sub_C215B7
+    jsr SetupObj_TestMapCollision
     bcs @loc_C236D0
-    jsr sub_C21723
+    jsr SetupObj_TestCharacterCollision
     bcc @loc_C236DD
 @loc_C236D0:
     lda a:$002B,x
     sec
     sbc a:$003C,x
     sta a:$002B,x
-    jsr sub_C2152B
+    jsr SetupObj_NudgeVertical
 @loc_C236DD:
     lda a:$0032,x
     clc
     adc a:bg3ScrollY,x
     sta a:$0032,x
-    jsr sub_C215B7
+    jsr SetupObj_TestMapCollision
     bcs @loc_C236F1
-    jsr sub_C21723
+    jsr SetupObj_TestCharacterCollision
     bcc @loc_C236FE
 @loc_C236F1:
     lda a:$0032,x
     sec
     sbc a:bg3ScrollY,x
     sta a:$0032,x
-    jsr sub_C21571
+    jsr SetupObj_NudgeHorizontal
 @loc_C236FE:
     rts
 
@@ -2202,9 +2202,9 @@ sub_C236FF:
     lda a:$002B,x
     adc a:$003C,x
     sta a:$002B,x
-    jsr sub_C215B7
+    jsr SetupObj_TestMapCollision
     bcs @loc_C2371C
-    jsr sub_C21723
+    jsr SetupObj_TestCharacterCollision
     bcc @loc_C23732
 @loc_C2371C:
     lda a:bgModeShadow,x
@@ -2214,7 +2214,7 @@ sub_C236FF:
     lda a:$002B,x
     sbc a:$003C,x
     sta a:$002B,x
-    jsr sub_C2152B
+    jsr SetupObj_NudgeVertical
 @loc_C23732:
     lda a:displaySettingByte,x
     clc
@@ -2223,9 +2223,9 @@ sub_C236FF:
     lda a:$0032,x
     adc a:bg3ScrollY,x
     sta a:$0032,x
-    jsr sub_C215B7
+    jsr SetupObj_TestMapCollision
     bcs @loc_C2374F
-    jsr sub_C21723
+    jsr SetupObj_TestCharacterCollision
     bcc @loc_C23765
 @loc_C2374F:
     lda a:displaySettingByte,x
@@ -2235,7 +2235,7 @@ sub_C236FF:
     lda a:$0032,x
     sbc a:bg3ScrollY,x
     sta a:$0032,x
-    jsr sub_C21571
+    jsr SetupObj_NudgeHorizontal
 @loc_C23765:
     rts
 

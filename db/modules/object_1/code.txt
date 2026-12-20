@@ -55,7 +55,6 @@ code C2:1C37-C2:1CA4 m16 x16 t1
 code C2:1CA4-C2:1DB3 m16 x8 t1
 code C2:1DB3-C2:1E06 m8 x8 t1
 code C2:1E06-C2:1EE9 m16 x16 t1
-code C2:1EE9-C2:1EEB m8 x8 t2
 code C2:1EEB-C2:1F35 m8 x8 t1
 code C2:1F35-C2:1F80 m8 x8 t1
 code C2:1F80-C2:21B3 m16 x16 t1

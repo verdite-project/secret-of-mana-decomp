@@ -55,7 +55,7 @@ class DataDef:
 
 
 # names ca65 takes as registers / address-size prefixes: never usable as a bare symbol
-CA65_RESERVED = frozenset(("a", "x", "y", "s", "z", "f", "abs", "far", "zp", "near", "dp", "long"))
+CA65_RESERVED = frozenset(("a", "x", "y", "s"))     # register names ca65 will not take as symbols (tested with ca65 2.18)
 
 
 class Context:
@@ -722,7 +722,7 @@ class DB:
                     continue
                 if not IDENT_RE.match(t[2]) or t[2].lower() in CA65_RESERVED:
                     self.problem("error", path, n, "field name %r is not usable (not an identifier, or a name "
-                                 "ca65 reserves: a, x, y, s, z, f, ...); line skipped" % t[2])
+                                 "ca65 reserves: a, x, y, s); line skipped" % t[2])
                     continue
                 cur.fields.append((off, size, t[2]))
             else:

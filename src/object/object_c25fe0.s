@@ -12,7 +12,7 @@ sub_C25FE0:
     ldx z:$87
     .a16
     lda #$00AE
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     inc a:$0094,x
     stz a:tileAnimVram,x
     jsr sub_C26273
@@ -23,7 +23,7 @@ sub_C25FE0:
     stz a:tileAnimVram,x
     inc a:$0094,x
     lda a:$0072,x
-    jsr sub_C20C11
+    jsr SetupObj_TriggerEvent
     ldx z:$87
     jsl sub_C0006F
 @loc_C2600D:
@@ -59,7 +59,7 @@ sub_C2602D:
     rts
 
 sub_C2603B:
-    jsr sub_C20CE0
+    jsr SetupObj_SelectFrameBankC7
     lda a:joypadHeld,x
     sta a:$007E,x
     .a16
@@ -82,7 +82,7 @@ sub_C26057:
 
 sub_C26059:
     ldx z:$87
-    jsr sub_C209B4
+    jsr SetupObj_GetDamageLevel
     .a16
     cmp #$0002
     bcs @loc_C26067
@@ -99,7 +99,7 @@ sub_C26073:
     ldx z:$87
     jsr sub_C23A52
     lda a:cameraX1+1,x
-    jsr sub_C208D9
+    jsr SetupObj_GetTargetDistance16
     .a16
     cmp #$0003
     bcs @loc_C26094
@@ -160,7 +160,7 @@ sub_C260CE:
     ldx z:$87
     jsr sub_C23A52
     lda a:cameraX1+1,x
-    jsr sub_C208BC
+    jsr SetupObj_GetTargetDistanceClass
     .a16
     cmp #$0002
     bcs @loc_C260FB
@@ -177,7 +177,7 @@ sub_C260CE:
 @loc_C260F3:
     ldx z:$87
     lda a:cameraX1+1,x
-    jsr sub_C208BC
+    jsr SetupObj_GetTargetDistanceClass
 @loc_C260FB:
     cmp #$0004
     bcs @loc_C26157
@@ -219,7 +219,7 @@ sub_C260CE:
     clc
     rts
 @loc_C26157:
-    jsr sub_C209B4
+    jsr SetupObj_GetDamageLevel
     cmp #$0002
     bcc @loc_C2616E
     lda a:joypadHeld,x
@@ -270,7 +270,7 @@ sub_C2619A:
     bne @loc_C261AF
     jsr sub_C23A52
     lda a:cameraX1+1,x
-    jsr sub_C208D9
+    jsr SetupObj_GetTargetDistance16
     .a16
     cmp #$0004
     bcc @loc_C261AF
@@ -430,7 +430,7 @@ sub_C2629C:
     clc
     adc #$0031
     tyx
-    jsr sub_C226F9
+    jsr Setup_SetPaletteRow
     lda #$0004
     jsr sub_C230C2
     rts
@@ -466,7 +466,7 @@ sub_C262C2:
     jsr sub_C23224
     ldx z:$87
     sta a:cameraX1+1,x
-    jsr sub_C2091D
+    jsr SetupObj_GetDirection4ToTarget
     sta a:cameraY1+1,x
     bit #$0001
     beq @loc_C26302
@@ -488,13 +488,13 @@ sub_C2630F:
     jsr sub_C23224
     ldx z:$87
     sta a:cameraX1+1,x
-    jsr sub_C2091D
+    jsr SetupObj_GetDirection4ToTarget
     sta a:cameraY1+1,x
     .a16
     cmp #$0001
     bne @loc_C26341
     lda a:cameraX1+1,x
-    jsr sub_C208BC
+    jsr SetupObj_GetTargetDistanceClass
     cmp #$0003
     bcs @loc_C26341
     ldx z:$87
@@ -572,7 +572,7 @@ sub_C263AC:
     jsr sub_C23224
     ldx z:$87
     sta a:cameraX1+1,x
-    jsr sub_C20941
+    jsr SetupObj_GetDirection8ToTarget
     ldx z:$87
     sta a:cameraY1+1,x
     .a16
@@ -584,7 +584,7 @@ sub_C263AC:
     sta z:$0C
     jsr sub_C232BC
     lda z:$C5
-    jsr sub_C20A47
+    jsr SetupObj_StepWithSlide
     rts
 
 sub_C263D4:
@@ -597,7 +597,7 @@ sub_C263D4:
     .i16
     ldy #$A901
     ldx #$641D
-    jsr sub_C20D53
+    jsr SetupObj_Allocate
     bcs @loc_C2641C
     txy
     lda z:$1A
@@ -647,7 +647,7 @@ sub_C26437:
     inc a:$0094,x
     .a16
     lda #$00C0
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     lda #$0001
     sta a:$0000,x
     sta a:bg2ScrollX,x
@@ -757,7 +757,7 @@ sub_C26501:
     .i16
     ldy #$B901
     ldx #$6610
-    jsr sub_C20D53
+    jsr SetupObj_Allocate
     lda z:$87
     sta a:bg1ScrollX,x
     stz a:$007E,x
@@ -768,7 +768,7 @@ sub_C26501:
 sub_C26520:
     jsr sub_C23A41
     lda a:cameraX1+1,x
-    jsr sub_C208D9
+    jsr SetupObj_GetTargetDistance16
     .a16
     cmp #$0006
     bcs @loc_C26538
@@ -892,12 +892,12 @@ sub_C265DD:
     lda #$0038
     .i16
     ldx #$000F
-    jsr sub_C226F9
+    jsr Setup_SetPaletteRow
     rts
 
 sub_C265E7:
     lda z:$C5
-    jsr sub_C20A47
+    jsr SetupObj_StepWithSlide
     rts
 
 sub_C265ED:
@@ -909,13 +909,13 @@ sub_C265ED:
     ldx #$000E
     sep #$20
     .a8
-    sta a:$033F,x
+    sta a:paletteRowIds,x
     rep #$20
     .a16
     txy
     tax
     lda #$0020
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     lda #$0086
     ldx #$000F
     jsr sub_C230E3
@@ -937,7 +937,7 @@ sub_C2661C:
     lda #$0001
     sta a:$0000,x
     lda #$00C7
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     stz a:$0066,x
     inc a:$0094,x
 
@@ -1001,12 +1001,12 @@ sub_C26678:
     tax
     lda f:data_DCE34E,x
     ldx z:$87
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     clc
     rts
 
 sub_C266A0:
-    jsr sub_C20CE0
+    jsr SetupObj_SelectFrameBankC7
     .a16
     lda #$0080
     sta a:$0066,x
@@ -1015,13 +1015,13 @@ sub_C266A0:
     .i16
     ldy #$3821
     ldx #$6A11
-    jsr sub_C20D53
+    jsr SetupObj_Allocate
     lda z:$95
     sta a:bg1ScrollX,x
     stz a:bg1ScrollY,x
     ldy #$3821
     ldx #$6A11
-    jsr sub_C20D53
+    jsr SetupObj_Allocate
     lda z:$95
     sta a:bg1ScrollX,x
     lda #$0001
@@ -1308,9 +1308,9 @@ sub_C26877:
     sta a:bg3ScrollX,x
     lda z:$5A
     sta a:bg3ScrollY,x
-    lda a:$0FC0
+    lda a:setupGravity
     sta z:$46
-    lda a:$0FC2
+    lda a:setupGravity+2
     sta z:$48
     lda z:$48
     bpl @loc_C268E4
@@ -1448,10 +1448,10 @@ sub_C269B9:
 @loc_C269E0:
     lda a:layer2PixelWidth,x
     clc
-    adc a:$0FC0
+    adc a:setupGravity
     sta a:layer2PixelWidth,x
     lda a:layer2PixelHeight,x
-    adc a:$0FC2
+    adc a:setupGravity+2
     sta a:layer2PixelHeight,x
     jsr sub_C236FF
     rts
@@ -1485,13 +1485,13 @@ data_C26A19:
 
 sub_C26A1D:
     ldx z:$87
-    jsr sub_C20CE0
+    jsr SetupObj_SelectFrameBankC7
     .a16
     lda #$0001
     sta a:$0000,x
     inc a:$0094,x
     lda #$014A
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     lda #.loword(sub_C26A98)
     sta a:tileAnimFlags,x
 
@@ -1532,7 +1532,7 @@ sub_C26A37:
     tax
     lda f:data_C26A8E,x
     ldx z:$87
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
 @loc_C26A84:
     rep #$20
     clc
@@ -1648,7 +1648,7 @@ sub_C26B63:
     lda a:$007E,x
     bne @loc_C26B8B
     lda a:cameraX1+1,x
-    jsr sub_C208D9
+    jsr SetupObj_GetTargetDistance16
     .a16
     cmp #$0004
     bcs @loc_C26B86
@@ -1708,7 +1708,7 @@ sub_C26BAE:
     .i16
     ldy #$A901
     ldx #$6D6F
-    jsr sub_C20D53
+    jsr SetupObj_Allocate
     bcs @loc_C26BFE
     lda z:$95
     sta a:$002B,x
@@ -1743,7 +1743,7 @@ sub_C26BFF:
     tay
     .i16
     ldx #$6C9F
-    jsr sub_C20D53
+    jsr SetupObj_Allocate
     lda z:$95
     sta a:$002B,x
     lda z:$97
@@ -1829,7 +1829,7 @@ sub_C26CAB:
     inc a:$0094,x
     .a16
     lda #$00D9
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     lda #$0001
     sta a:$0000,x
     lda #$07FF
@@ -1858,7 +1858,7 @@ sub_C26CD9:
 
 sub_C26CE0:
     lda a:cameraX1+1,x
-    jsr sub_C2091D
+    jsr SetupObj_GetDirection4ToTarget
     ldx z:$87
     sta a:cameraY1+1,x
     asl a
@@ -1939,7 +1939,7 @@ sub_C26D7D:
     inc a:$0094,x
     .a16
     lda #$00E5
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     stz a:bg1ScrollY,x
     stz a:$0066,x
     lda #$0001
@@ -1968,7 +1968,7 @@ sub_C26DAE:
     bcs @loc_C26DDB
     stz a:bg1ScrollY,x
     lda a:cameraX1+1,x
-    jsr sub_C20941
+    jsr SetupObj_GetDirection8ToTarget
     ldx z:$87
     sta a:cameraY1+1,x
     lda #$0002
@@ -1991,7 +1991,7 @@ sub_C26DE7:
     .i16
     ldx #$6F9C
     ldy #$2909
-    jsr sub_C20D53
+    jsr SetupObj_Allocate
     lda z:$95
     sta a:bg1ScrollX,x
     stz a:$007E,x
@@ -2008,7 +2008,7 @@ sub_C26DFB:
     ldx z:$87
     jsr sub_C23A52
     lda a:cameraX1+1,x
-    jsr sub_C208D9
+    jsr SetupObj_GetTargetDistance16
     cmp #$0008
     bcs @loc_C26E25
     lda a:cameraY1+1,x
@@ -2149,19 +2149,19 @@ sub_C26F05:
     lda #$00
     .i16
     ldx #$0006
-    sta a:$033F,x
+    sta a:paletteRowIds,x
     inx
-    sta a:$033F,x
+    sta a:paletteRowIds,x
     rep #$20
     .a16
     ldx #$0000
     ldy #$0006
     lda #$0036
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     ldx #$0000
     ldy #$0007
     lda #$0036
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     rts
 
 sub_C26F2E:
@@ -2169,27 +2169,27 @@ sub_C26F2E:
     lda #$0044
     .i16
     ldx #$000D
-    jsr sub_C226F9
+    jsr Setup_SetPaletteRow
     sep #$20
     .a8
     lda #$44
     ldx #$0006
-    sta a:$033F,x
+    sta a:paletteRowIds,x
     lda #$44
     inx
-    sta a:$033F,x
+    sta a:paletteRowIds,x
     rep #$20
     .a16
     ldx #$0044
     ldy #$0006
     lda #$0036
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     ldx #$003F
     ldy #$0007
     lda #$0036
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     lda #$0025
-    jsr sub_C224C3
+    jsr Setup_UnpackEntryToRam
     rts
 
 sub_C26F68:
@@ -2197,25 +2197,25 @@ sub_C26F68:
     lda #$003C
     .i16
     ldx #$000D
-    jsr sub_C226F9
+    jsr Setup_SetPaletteRow
     sep #$20
     .a8
     lda #$42
     ldx #$0006
-    sta a:$033F,x
+    sta a:paletteRowIds,x
     lda #$3F
     inx
-    sta a:$033F,x
+    sta a:paletteRowIds,x
     rep #$20
     .a16
     ldx #$0042
     ldy #$0006
     lda #$0036
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     ldx #$003F
     ldy #$0007
     lda #$0036
-    jsr sub_C2272D
+    jsr SetupObj_SpawnPaletteTask
     rts
 
 sub_C26F9C:
@@ -2235,7 +2235,7 @@ sub_C26FAC:
     inc a:$0094,x
     .a16
     lda #$00FA
-    jsr sub_C21394
+    jsr SetupObj_SetAnimation
     lda #$0001
     sta a:$0000,x
     stz a:bg1ScrollY,x
