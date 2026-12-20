@@ -16,6 +16,10 @@ C1:D942 routine Ai_RunAndApplyAction
 C1:DB27 routine Ai_DirectionToFacing
 C1:DB6B routine Menu_ApplyResult
 # --- party set-up when a map is entered
+C1:DBAE routine Menu_ReloadCharacterWeapon
+C1:DBC6 routine Menu_ApplyItemResult
+C1:DC38 routine Menu_ApplySpellResult
+C1:DC48 routine Menu_StartItemEffect
 C1:DC8F routine Party_InitForMap
 C1:DD66 routine Party_StartEntryWalk
 C1:DE00 routine Party_StartAiForUncontrolled
@@ -46,13 +50,17 @@ C1:E228 routine Hud_DrawFrame
 C1:E2E5 routine Hud_ClearTilemap
 C1:E2FE routine Hud_ResetRecords
 C1:E326 routine Hud_RedrawNumbers
+C1:E335 routine Hud_DrawNumbersFar
 C1:E339 routine Hud_DrawNumbers
 C1:E369 routine Hud_DrawHpPair
 C1:E390 routine Hud_DrawNumber
 C1:E3FA routine Math_DivideBy10
+C1:E40E routine AttackAnim_Choose
+C1:E4CC routine AttackAnim_GetTargetRange
 C1:E61D routine Hud_DrawIconSpritesFar
 C1:E621 routine Hud_DrawIconSprites
 C1:E668 routine Hud_AddIconSprite
+C1:E6A4 routine Hud_LoadIconTilesFar
 C1:E6A8 routine Hud_LoadIconTilesSyncedFar
 C1:E6AC routine Hud_LoadIconTilesSynced
 C1:E6B6 routine Hud_LoadIconTiles
@@ -70,12 +78,14 @@ C1:E9C4 routine Event_OpEnd
 C1:E9E7 routine Event_OpYield
 C1:E9EC routine Event_OpReturn
 C1:E9FB routine Event_OpGatherParty
+C1:EA26 routine Event_OpToggleCharacterDisplayBit7
 C1:EA43 routine Event_OpHoldParty
 C1:EA4E routine Event_OpReleaseParty
 C1:EA54 entry   Event_YieldNext
 C1:EA59 routine Event_OpWaitMoves
 C1:EA62 routine Event_OpRefreshObjects
 C1:EA84 routine Event_RefreshObject
+C1:EA99 routine Event_OpRebuildMap
 C1:EAA3 routine Event_OpSaveMap
 C1:EAAD routine Event_OpClearSavedMap
 C1:EAB4 routine Event_OpWarpSavedMap
@@ -84,6 +94,8 @@ C1:EAD6 routine Event_OpShopForge
 C1:EAEB routine Event_AdvanceYield
 C1:EAF0 routine Event_OpJump
 C1:EB07 routine Event_OpWarp
+C1:EB19 routine Event_OpTriggerSpot
+C1:EB2F routine Event_OpTriggerWorldSpot
 C1:EB50 routine Event_OpGiveItem
 C1:EB63 routine Event_OpSystem
 C1:EBF2 routine Event_OpCall
@@ -93,8 +105,10 @@ C1:EC7F routine Event_OpDecFlag
 C1:EC8D entry   Event_StoreFlagNibble
 C1:ECA0 routine Event_OpPartyAdd
 C1:ED01 routine Event_OpPartyRemove
+C1:ED35 routine Event_OpScreenEffect
 C1:EDD2 routine Event_OpShopBuy
 C1:EDEF routine Event_OpRestore
+C1:EE83 routine Event_RunCombatUpdate
 C1:EE8C routine Event_OpSetFlag
 C1:EEA9 routine Event_OpStartAction
 C1:EEAF routine Event_StartActorAction
@@ -112,6 +126,7 @@ C1:F0E9 routine Event_OpStall3D
 C1:F0EA routine Event_OpStall3E
 C1:F0EB routine Event_OpStall3F
 C1:F0EC routine Event_OpSound
+C1:F10E routine Event_OpDrawMapPiece
 C1:F140 routine Event_OpIfFlagInRange
 C1:F16F routine Event_OpCombineFlag
 C1:F175 entry   Event_CombineFlag

@@ -52,8 +52,8 @@ C2:AEF4 routine AnimScript_LoadSpeedTable
 C2:AF05 data    AnimScript_SpeedTableRom
 C2:AF7D routine WorldMap_BuildHorizonHdma
 C2:AFA9 routine Math_SquareDiv144
-C2:AFD0 routine Party_ReloadWeaponsIfFlagged
-C2:AFE3 routine Actor_ReloadWeaponIfFlagged
+C2:AFD0 routine Party_ClearBarrelStatusFar
+C2:AFE3 routine Actor_ClearBarrelStatus
 C2:B01E routine Actor_ResetAttackCharge
 C2:B053 routine Party_StopIfIdle
 # --- world map: the roaming sprite, projection, OAM lists

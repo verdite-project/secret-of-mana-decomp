@@ -131,6 +131,7 @@ C0:B678 local   nextActor
 C0:B69C routine Field_ApplyPads
 C0:B710 routine Field_PadToActor
 C0:B799 routine Field_HandleActionButtons
+C0:B800 local   talkCharacter3
 C0:B851 routine Field_TryTalk
 C0:B9B6 routine Door_FinishWalk
 C0:B9C5 routine Door_StartTransition
@@ -147,7 +148,8 @@ C0:BB11 routine Field_QueueActorSound
 C0:BB27 routine Field_QueueControlledActorSound
 C0:BB32 routine Door_ReplaceTilesAbove
 C0:BBD1 routine Field_ReturnToSavedMap
-C0:BC01 routine Map_RequestLoad
+C0:BC00 local   unreachedRts
+C0:BC01 routine Field_RequestWorldMapLanding
 C0:BC0B routine Map_Load
 C0:BC85 routine Map_InstallInterruptVectors
 C0:BC93 data    Field_NmiTrampoline
@@ -158,6 +160,7 @@ C0:BCCC routine Oam_BeginFrame
 C0:BCF3 routine Controller_SwitchCharacter
 C0:BD3D routine Controller_TakeCharacter
 C0:BD7D entry   Controller_TakeCharacterFinish
+C0:BD8F entry   Controller_TakeCharacterFail
 C0:BD91 routine Controller_ReleaseCharacter0
 C0:BD98 routine Controller_ReleaseCharacter1
 C0:BD9F routine Controller_ReleaseCharacter2
@@ -165,6 +168,8 @@ C0:BDA4 entry   Controller_ReleaseActor
 C0:BDB0 routine Actor_RestartAi
 C0:BDBB routine Controller_ToggleCharacterFar
 C0:BDC5 routine Controller_ToggleCharacter
+C0:BDC9 entry   Controller_ReturnRts
+C0:BDCA entry   Controller_ReassignAndMark
 C0:BDD0 routine Controller_ReassignCharacter
 C0:BEAA routine Trigger_SetupForMap
 C0:BEFC routine Field_OpenRingMenu
@@ -195,6 +200,8 @@ C0:C59F routine Map_UpdateScrollRequests
 C0:C692 routine Map_UploadTilemapStrips
 C0:C7C3 routine Map_BuildRequestedRows
 C0:C7CD entry   Map_BuildRowsDone
+C0:C7CE entry   Map_BuildPendingRowIfAny
+C0:C7D5 entry   Map_BuildRowsInBank7F
 C0:C7E3 routine Map_BuildRows
 C0:C820 routine Map_BuildPendingRow
 C0:C859 routine Map_BuildRowLayer1
@@ -204,6 +211,7 @@ C0:C8B2 local   cellLoop
 C0:C8C2 local   columnWrapped
 C0:C8EF routine Map_BuildRequestedColumns
 C0:C8F9 entry   Map_BuildColumnsDone
+C0:C8FA entry   Map_BuildColumnsInBank7F
 C0:C908 routine Map_BuildColumns
 C0:C945 routine Map_BuildColumnLayer1
 C0:C9E6 routine Map_DrawFirstScreenFar

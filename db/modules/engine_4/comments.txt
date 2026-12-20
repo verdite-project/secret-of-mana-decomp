@@ -64,13 +64,13 @@ C1:8425 head Builds the tile stream entries for the digits of z:$1E. Numbers bel
 C1:8425 head 200 select different digit styles. In: X = actor.
 C1:84C9 head Splits z:$1E into decimal digits with the divider (z:$00 = ones, z:$02 =
 C1:84C9 head tens, z:$04 = hundreds, $CB00 = blank). Exits through Effect_CenterOneDigit
-C1:84C9 head or Effect_OffsetThreeDigits for 1 or 2 digit numbers.
+C1:84C9 head or Effect_OffsetTwoDigits for 1 or 2 digit numbers.
 C1:84F9 head Divides the 8-bit quotient in RDDIVL by 10. Out: A = remainder. Falls into
 C1:84F9 head Math_DivideLoadedBy10.
 C1:8503 head Divides the dividend already in WRDIVL/H by 10 (hardware divider) and waits.
 C1:8503 head   Out: A = remainder (RDMPYL), quotient in RDDIVL.
 C1:8516 head One digit: centres it in the pop-up.
-C1:8522 head Two digits: offsets them so they stay centred.
+C1:8522 head Two digits: actor +$118 = -4 (shifts the pair so it stays centred).
 C1:852B head Clears actor X's effect entries in tileStreamList (effectStreamPtr).
 C1:8564 head Loads the number colours into the actor's palette row. Falls into
 C1:8564 head Actor_LoadColorSet.
@@ -117,6 +117,8 @@ C1:8D80 head Updates actor X's missiles while any of $110/$120/$130 is set. When
 C1:8D80 head left: a pending spell hit starts Effect_StartOnTarget; otherwise effectState
 C1:8D80 head is cleared and the actor's graphics restored.
 C1:8DAB head Reloads the actor's normal graphics and colour set after an effect.
+C1:8DBF head Set-up interpreter objects (objectSetupMode bit 7, X >= $0600) skip the weapon-graphics reload;
+C1:8DBF head instead byte +$01 = 2 (Effect_EndNumberPopup stores 1 there in the same mode).
 C1:8DC5 head Runs Spell_UpdateMissile for missile records Y = 0, $10, $20 (none when $110
 C1:8DC5 head = 4); the last call is a fallthrough into Spell_UpdateMissile.
 C1:8DDE head Moves one missile, tests arrival at its target.
@@ -126,7 +128,7 @@ C1:9006 head used by Spell_SteerTowardTarget.
 C1:9017 head Far: gets the sprite pieces for a three-part effect. Called by the missile
 C1:9017 head sprite drawer at C0:E88A.
 C1:90B7 head Offsets one piece of a three-part sprite.
-C1:9106 head Far: gets the sprite piece for one missile (C0:E88A).
+C1:9106 head Far: gets the sprite piece for one missile (Spell_DrawMissileSprites).
 C1:918A head Computes the frame offset of a missile sprite from its heading.
 C1:91E1 head Moves the on-target effect with its target.
 # --- sprites and refresh flags

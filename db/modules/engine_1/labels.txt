@@ -129,6 +129,8 @@ C0:9B5B routine WorldMap_DrawFlammiePart3
 C0:9B6B routine WorldMap_DrawFlammiePart4
 C0:9B7B routine WorldMap_DrawFlammiePart1
 C0:9B9A routine WorldMap_DrawFlammiePart2
+C0:9BB6 entry   WorldMap_PickFlammieFrame
+C0:9BBA entry   WorldMap_LoadFlammieFrame
 C0:9BBD entry   WorldMap_DrawFlammiePartAt
 C0:9BEE routine WorldMap_DrawFlammiePart5
 C0:9C1B data    WorldMap_FlammiePart5Frames
@@ -153,6 +155,8 @@ C0:9F68 routine WorldMap_DrawOverheadPart3
 C0:9F81 routine WorldMap_DrawOverheadPart4
 C0:9FA6 routine WorldMap_DrawOverheadPart1
 C0:9FD3 routine WorldMap_DrawOverheadPart2
+C0:9FF8 entry   WorldMap_PickOverheadFrame
+C0:9FFC entry   WorldMap_LoadOverheadFrame
 C0:9FFF entry   WorldMap_DrawOverheadPartAt
 C0:A02C routine WorldMap_DrawOverheadPart5
 C0:A062 data    WorldMap_OverheadPart5Frames
