@@ -20,8 +20,8 @@ C1:B17E head frame into 7F:8400. Entered with jsl.
 C1:B1D0 head Builds the frames for one record. The mode (0-7 on 8px tiles, 8-15 on 16px
 C1:B1D0 head two-tile frames) picks a shift, wave or mirror generator.
 C1:B2F7 head Shifts the even pixel rows of a tile one pixel left (wraps around).
-C1:B32A head Shifts the odd pixel rows of a tile one pixel left.
-C1:B35F head Shifts the even pixel rows of a tile one pixel right.
+C1:B32A head Shifts the even pixel rows of a tile one pixel right (wraps around; lsr / ror).
+C1:B35F head Shifts the odd pixel rows of a tile one pixel left (wraps around; even rows copied).
 C1:B392 head Shifts the odd pixel rows of a tile one pixel right.
 C1:B3C7 head Shifts every row of a tile one pixel left.
 C1:B3E6 head Shifts every row of a tile one pixel right.
@@ -78,8 +78,8 @@ C1:C195 head Wide frames: shift every row right. Note: the loop (jsr C1:C357 / b
 C1:C195 head dex; the count must come from the called routine.
 C1:C1A1 head Builds the frames of a 16px (two-tile) generated animation.
 C1:C1EF head Wide: shifts the even rows left.
-C1:C23E head Wide: shifts the odd rows left.
-C1:C28B head Wide: shifts the even rows right.
+C1:C23E head Wide: shifts the even rows of a two-tile frame one pixel right (carry passes between the tiles).
+C1:C28B head Wide: shifts the odd rows left (even rows copied).
 C1:C2DA head Wide: shifts the odd rows right.
 C1:C327 head Wide: shifts every row left.
 C1:C357 head Wide: shifts every row right.
@@ -99,11 +99,13 @@ C1:C5D1 head Tile expander for colour set 0.
 C1:C731 head Tile expander for colour set 1.
 C1:C8A9 head Tile expander for colour set 2.
 # --- palettes and motion
-C1:C9F1 head If palette cycle flag $100 bit 3 is set: loads palette $8D (z:$0C) and sets
-C1:C9F1 head $100 = 8 (continues in Character_SetPaletteCycle). Purpose not known; no name.
+C1:C9F1 head Called from Party_UpdateAttackGauge when the gauge step reaches $40: if the characters
+C1:C9F1 head palette cycle is running ($100 bit 3), loads palette $8D instead and sets $100 = 8 (through
+C1:C9F1 head Character_LoadCyclePalette). What palette $8D looks like on screen is not checked.
 C1:CA04 head Starts or stops a character's palette cycle. In: carry clear = start (palette
 C1:CA04 head $57/$5A/$5D for characters 0/1/2 via z:$0C); carry set = stop and restore the
 C1:CA04 head palette if $100 bit 3 is set. Objects ($0600+) are ignored. Entered with jsl.
+C1:CA49 head Shared tail: Actor_LoadPaletteById with palette id z:$0C, rtl.
 C1:CA4F head Actor_RestorePalettes for actor Y (keeps X and Y).
 C1:CA58 head Resets the attack state when the action mode ($1C) bit 7 is set; skipped for
 C1:CA58 head objects in the $5C bit 7 mode.
@@ -142,11 +144,16 @@ C1:CE59 head Party_TestObjectContact.
 C1:CE62 head Tests the contact between a character and an object: distance, facing,
 C1:CE62 head weapon boxes; latches the contact bits.
 C1:CE72 head Entry with the range already checked.
-C1:D107 head Tests whether the actors face each other; falls into Party_LatchContactBit.
-C1:D107 head Pops its return address on one path (phx/pla/pla).
-C1:D12C head Latches a contact bit for the character. Pops the caller's return address on
-C1:D12C head one path, so the generated code after the jsr calls is mis-traced (see
-C1:D12C head docs/handoff/names-name-i.md).
+C1:D107 head Tests whether character X faces object Y (facing +$10 against the signs of the
+C1:D107 head distances in $06/$07). Not facing: returns A = 1 (Z clear). Facing: sets carry and
+C1:D107 head falls into Party_LatchContactBit (latches the bit in the upper group, bits 3-5).
+C1:D107 head Returns normally on every path.
+C1:D12C head Latches character X's contact bit in object Y's +$4E. The character bit comes from
+C1:D12C head X's high byte (phx / pla / pla with 8-bit A leaves A = X >> 8 = 0, 2, 4; 0 -> 1),
+C1:D12C head shifted left 3 when carry is set. Out: A = 0 (Z set) when the bit was newly set,
+C1:D12C head nonzero (Z clear) when it was already set. Returns normally: the phx / pla / pla
+C1:D12C head pair only reads X, it does not drop the return address (an earlier comment said
+C1:D12C head it did; corrected by review-a from the code and the relocation agent's runtime check).
 C1:D14A head Tests actor X's weapon box ($C0/$C2) against actor Y's hurt box; on overlap
 C1:D14A head queues sound $80 and records the hit (pendingHits).
 C1:D285 head Queues sound A for the actor's screen position unless a sound is queued

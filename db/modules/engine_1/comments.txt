@@ -107,10 +107,10 @@ C0:869B head Entered with A 16-bit, X/Y 8-bit (traced); falls through into the n
 C0:8700 head Velocity: (cos + remainder) / speedDivisor and (sin + remainder) / speedDivisor
 C0:8700 head on the hardware divider, the remainders kept for next frame, signs from the
 C0:8700 head heading quadrant. Out: velocityX, velocityY.
-C0:8779 head Buttons in flight (controllerNewButtons): L or R toggles the view (unless
-C0:8779 head flightNoViewSwitch); Start blanks the screen (C0:A5CC), runs the ring menu
-C0:8779 head (C2:B091) and restarts the world map (WorldMap_Restart).
-C0:8779 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
+C0:8779 head Buttons in flight (controllerNewButtons): L or R toggles the view (unless flightNoViewSwitch);
+C0:8779 head Select is cleared and ignored; Start opens the world overview (Globe_Show, which returns when the
+C0:8779 head player leaves it), pushes the roaming sprite (WorldMap_PushRoamingSprite) and restarts the world
+C0:8779 head map (WorldMap_Restart). Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 C0:87A1 head The rts of WorldMap_HandleButtons, reached when Start was not pressed.
 C0:87A2 head L/R: in the overhead view only above altitude $20; if a view fade is already
 C0:87A2 head running re-queues the press (controllerNewButtons bit 4).
@@ -295,9 +295,11 @@ C0:9B5B head Entered with A 8-bit, X/Y 8-bit (traced); ends with bra WorldMap_Dr
 C0:9B6B head Flammie sprite block 4.
 C0:9B6B head Entered with A 8-bit, X/Y 8-bit (traced); ends with bra WorldMap_DrawFlammiePartAt.
 C0:9B7B head Flammie sprite block 1 (two frames, alternating every 4 frames).
-C0:9B7B head Entered with A 8-bit, X/Y 8-bit (traced); ends with bra loc_C09BB6.
+C0:9B7B head Entered with A 8-bit, X/Y 8-bit (traced); ends with bra WorldMap_PickFlammieFrame.
 C0:9B9A head Flammie sprite block 2 (alternates every 4 frames while Up/Down is held).
 C0:9B9A head Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp WorldMap_PutSpriteBlock.
+C0:9BB6 head Shared tail: Y = A & 2 (picks the first or second frame word), then WorldMap_LoadFlammieFrame.
+C0:9BBA head Shared tail: A = frame word ($00),y, Y = slot (from X), then WorldMap_DrawFlammiePartAt.
 C0:9BBD head Common tail: position from the slot's frame (C0:9CD9) and offset ($0A46+Y),
 C0:9BBD head then WorldMap_PutSpriteBlock. In: A = frame data pointer, Y = slot.
 C0:9BEE head Flammie sprite block 5 (frame chosen by the slot-5 counter, table C0:9C1B).
@@ -340,9 +342,11 @@ C0:9F68 head Entered with A 8-bit, X/Y 8-bit (traced); ends with bra WorldMap_Dr
 C0:9F81 head Overhead Flammie block 4 (shifted by the turn).
 C0:9F81 head Entered with A 8-bit, X/Y 8-bit (traced); ends with bra WorldMap_DrawOverheadPartAt.
 C0:9FA6 head Overhead Flammie block 1.
-C0:9FA6 head Entered with A 8-bit, X/Y 8-bit (traced); ends with bra loc_C09FF8.
+C0:9FA6 head Entered with A 8-bit, X/Y 8-bit (traced); ends with bra WorldMap_PickOverheadFrame.
 C0:9FD3 head Overhead Flammie block 2.
 C0:9FD3 head Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp WorldMap_PutSpriteBlock.
+C0:9FF8 head Shared tail: Y = A & 2 (picks the first or second frame word), then WorldMap_LoadOverheadFrame.
+C0:9FFC head Shared tail: A = frame word ($00),y, Y = slot (from X), then WorldMap_DrawOverheadPartAt.
 C0:9FFF head Common tail: position from the slot's frame (C0:A072), mirrored for a left turn,
 C0:9FFF head plus the offset, then WorldMap_PutSpriteBlock.
 C0:A02C head Overhead Flammie block 5.

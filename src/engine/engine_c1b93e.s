@@ -1494,7 +1494,7 @@ TileAnim2_WideShiftEvenRowsLeft:
     sta z:ram_7E0006
     rts
 
-; Wide: shifts the odd rows left.
+; Wide: shifts the even rows of a two-tile frame one pixel right (carry passes between the tiles).
 TileAnim2_WideShiftEvenRowsRight:
     rep #$20
     .a16
@@ -1549,7 +1549,7 @@ TileAnim2_WideShiftEvenRowsRight:
     sta z:ram_7E0006
     rts
 
-; Wide: shifts the even rows right.
+; Wide: shifts the odd rows left (even rows copied).
 TileAnim2_WideShiftOddRowsLeft:
     rep #$20
     .a16

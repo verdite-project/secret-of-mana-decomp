@@ -1,8 +1,8 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
-C2:7517 .loword(sub_C277A7)  # ptrimm, seeds.txt:159
-C2:7533 .loword(sub_C277A7)  # ptrimm, seeds.txt:160
-C2:754F .loword(sub_C277A7)  # ptrimm, seeds.txt:161
-C2:756B .loword(sub_C277A7)  # ptrimm, seeds.txt:162
-C2:7587 .loword(sub_C277A7)  # ptrimm, seeds.txt:163
-C2:75AA .loword(sub_C277A7)  # ptrimm, seeds.txt:164
+C2:7517 .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:159
+C2:7533 .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:160
+C2:754F .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:161
+C2:756B .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:162
+C2:7587 .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:163
+C2:75AA .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:164

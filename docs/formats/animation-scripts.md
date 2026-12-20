@@ -29,7 +29,7 @@ Every way into the bank the code has; the codec follows all of them.
 | `Spell_LaunchMissiles` (`C1:8775`), `Effect_StartOnTarget` (`C1:87C2`) | spell block word `+4` (missiles, also the loop start) and `+6` (on the target) | effect scripts |
 | item effects | item record word `+$C` (`Stats_Items`, `D0:4150`) | effect scripts |
 | `Sprite_SetupPieceMorph` (`C2:A4A5`) with `AnimScript_SkipCommand` (`C2:A69C`) | scans an effect script for its first frame | effect scripts |
-| `sub_C1E40E` (callers `Actor_StartAttack`, `Actor_StartSwing`) | `D1:0000`, `D1:0240`, `D1:0480`, `D1:05C0` | attack animation choice |
+| `AttackAnim_Choose` (callers `Actor_StartAttack`, `Actor_StartSwing`) | `D1:0000`, `D1:0240`, `D1:0480`, `D1:05C0` | attack animation choice |
 | `Actor_LoadColorSet` (`C1:859B`), `Actor_StepPaletteCycle2` (`C0:EDD7`) | `D1:F600 + 10 * n` | colour sets (graphics codec) |
 | `Obj_LoadMirroredTiles` (`C1:F702`) | `D1:F5B0`, `$50` bytes | 1bpp tiles (graphics codec) |
 
@@ -202,9 +202,9 @@ The effect scripts lie in `D1:85C6-97C6`; no byte is read in both dialects.
 
 ## Attack animation choice
 
-`sub_C1E40E` returns the `animId` of an attack. Index
+`AttackAnim_Choose` returns the `animId` of an attack. Index
 `i = choice * 144 + attackLevel * 16 + kind * 4 + ($1B1 & 2) + ($F4 & 1)`, where `choice`
-(0-3) comes from `sub_C1E4CC` and `kind` is 1 / 2 / 3 for `status` bit 0 / 1 / 4 (else 0).
+(0-3) comes from `AttackAnim_GetTargetRange` and `kind` is 1 / 2 / 3 for `status` bit 0 / 1 / 4 (else 0).
 
 - Characters: `n = D1:0000[i]`, `animId = D1:0480[weapon type * 40 + n]` (an animation of
   that weapon type's attack table).
@@ -302,5 +302,5 @@ decode (`D4:CFF1`, `D4:D000`, `D4:D00E`, 2 bytes each; `D4:FDB3-FDB5`), 24 bytes
 - `D1:F101-F5AF` (1,199 bytes): no reader found.
 - `D4:C000` word 0 (`* 24`, a tile offset): where it points was not followed.
 - Readers of actor `+$36/$37`, `+$47`, `+$13` and RAM `$0049` (written by commands).
-- The parts of the attack choice index (`sub_C1E4CC`, `$F4`, `$1B1` bit 1).
+- The parts of the attack choice index (`AttackAnim_GetTargetRange`, `$F4`, `$1B1` bit 1).
 - Animation numbers have no names; the tables give structure, not meaning.

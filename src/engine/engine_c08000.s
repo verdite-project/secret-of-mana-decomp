@@ -311,7 +311,7 @@ WorldMap_TryLand:
     tax
     sep #$20
     .a8
-    lda f:data_C67600,x
+    lda f:WorldMap_LandingBits,x
     sep #$10
     .i8
     sta z:ram_7E0000
@@ -399,7 +399,7 @@ WorldMap_SetDestination:
     asl a
     adc z:ram_7E0000
     tax
-    lda f:data_C67780,x
+    lda f:WorldMap_LandingBits+384,x
     .a16
     and #$01FF
     sta z:mapId
@@ -407,10 +407,10 @@ WorldMap_SetDestination:
     sta a:lastDoor
     sep #$20
     .a8
-    lda f:data_C67781,x
+    lda f:WorldMap_LandingBits+385,x
     lsr a
     sta z:doorTargetX
-    lda f:data_C67782,x
+    lda f:WorldMap_LandingBits+386,x
     sta z:doorTargetY
     lda #$E0
     sta z:doorMode
@@ -1302,10 +1302,10 @@ WorldMap_CalcVelocity:
     sta z:velocityX
     rts
 
-; Buttons in flight (controllerNewButtons): L or R toggles the view (unless
-; flightNoViewSwitch); Start blanks the screen (C0:A5CC), runs the ring menu
-; (C2:B091) and restarts the world map (WorldMap_Restart).
-; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
+; Buttons in flight (controllerNewButtons): L or R toggles the view (unless flightNoViewSwitch);
+; Select is cleared and ignored; Start opens the world overview (Globe_Show, which returns when the
+; player leaves it), pushes the roaming sprite (WorldMap_PushRoamingSprite) and restarts the world
+; map (WorldMap_Restart). Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_HandleButtons:
     sep #$30
     .a8

@@ -6,10 +6,10 @@
 
 .segment "BANK_C1"
 
-.export Fx_PlaySound, Fx_LoadEffect, Fx_SetSpriteFromFrame, Fx_GetActorPosition, Fx_AllocSpriteList
-.export Fx_FreeSpriteList, Fx_RunSpellEffect, Fx_InitHeap, Fx_Alloc, Fx_AllocFilled, Fx_Free
-.export Fx_InitSprites, Fx_AllocSprite, Fx_HideSprite, Fx_FreeSprite, Fx_DrawSprite
-.export Fx_QueueOamUpload, Fx_AllocPalette, Fx_FreePalette
+.export Fx_EndPaletteLayer, Fx_StepPaletteLayer, Fx_PlaySound, Fx_LoadEffect, Fx_SetSpriteFromFrame
+.export Fx_GetActorPosition, Fx_AllocSpriteList, Fx_FreeSpriteList, Fx_RunSpellEffect, Fx_InitHeap
+.export Fx_Alloc, Fx_AllocFilled, Fx_Free, Fx_InitSprites, Fx_AllocSprite, Fx_HideSprite
+.export Fx_FreeSprite, Fx_DrawSprite, Fx_QueueOamUpload, Fx_AllocPalette, Fx_FreePalette
 
 ; Captures the palettes the effect uses into palette slots (the slot selection
 ; is done by C1:3113 / C1:31E4, not fully traced).
@@ -94,6 +94,7 @@ Fx_CapturePalettes:
     pld
     rts
 
+; Unreferenced: JSL RingMenu_DimPaletteEntry with 8-bit A, saving D and P. Left automatic (no caller).
 sub_C13312:
     phd
     php
@@ -106,6 +107,7 @@ sub_C13312:
     pld
     rts
 
+; Unreferenced: JSL RingMenu_RestorePaletteEntry with 8-bit A, saving D and P. Left automatic (no caller).
 sub_C1331F:
     phd
     php
@@ -176,7 +178,7 @@ Fx_StartPaletteLayer:
     ora #$E0
     sta z:$0D
     ldx z:$07
-    lda a:hdmaenShadow,x
+    lda a:$002C,x
     bne @noColourMath
     lda #$30
     jsr Fx_NewRegisterWrite
@@ -308,7 +310,7 @@ Fx_EndPaletteLayer:
     lda a:ram_7E0024,x
     beq @loc_C134C6
     ldx z:$06
-    lda a:hdmaenShadow,x
+    lda a:$002C,x
     bne @loc_C134C6
     lda #$30
     jsr Fx_NewRegisterWrite
@@ -477,13 +479,13 @@ Fx_StepPulseRed:
     lda #$32
     jsr Fx_NewRegisterWrite
     ldy z:$01
-    lda a:tsShadow,y
+    lda a:$0022,y
     inc a
     cmp #$0A
     bcc @loc_C135B3
     lda #$00
 @loc_C135B3:
-    sta a:tsShadow,y
+    sta a:$0022,y
     sec
     sbc #$05
     bcs @loc_C135BE
@@ -942,7 +944,7 @@ Fx_LoadEffect:
     xba
     lda z:$07
     ldx z:$03
-    jsr sub_C13007
+    jsr Fx_ExpandEffectTiles
     jsr Fx_WaitFrame
     ldx z:$05
     rep #$20
@@ -1171,8 +1173,9 @@ Fx_FreeSpriteList:
     pld
     rts
 
-; Turns the actor's facing into OAM flip bits. In: Y = actor.
-Fx_FacingToFlipBits:
+; Out: A = the 256-step heading of the actor's facing: facing 0 -> $C0 (-y), 1 -> $40 (+y), 2 -> $00 (+x),
+; other -> $80 (-x). Fx_RunSpellEffect offsets the effect origin $14 pixels that way. In: Y = actor.
+Fx_FacingToHeading:
     phd
     php
     rep #$20
@@ -1311,8 +1314,8 @@ Fx_BeginSpellEffect:
     bra @setKind
 @setKind:
     sta a:FxSpellEffect::kind,x
-    jsr Fx_FacingToFlipBits
-    sta a:FxSpellEffect::flipBits,x
+    jsr Fx_FacingToHeading
+    sta a:FxSpellEffect::heading,x
     lda a:Actor::spellTargets,y
     dec a
     sta a:FxSpellEffect::slots,x
@@ -1337,7 +1340,7 @@ Fx_BeginSpellEffect:
     tya
     sta a:FxSpellEffect::caster,x
     ldy #$0014
-    lda a:FxSpellEffect::flipBits,x
+    lda a:FxSpellEffect::heading,x
     bit #$0080
     beq @loc_C13AAB
     ldy #$FFEC
@@ -1424,13 +1427,13 @@ Fx_EndSpellEffectRound:
 
 ; Spell kind handlers (kind 0-6), JSL thunks into D3/DC effect code.
 Fx_SpellKindHandlers:
-    .addr .loword(sub_C12BE8)
-    .addr .loword(sub_C12C06)
-    .addr .loword(sub_C12BF7)
-    .addr .loword(sub_C12800)
-    .addr .loword(sub_C12EDD)
-    .addr .loword(sub_C12C06)
-    .addr .loword(sub_C14801)
+    .addr .loword(Fx_StartFireballThunk)
+    .addr .loword(Fx_StartTargetBurstsThunk)
+    .addr .loword(Fx_StartEvilGateThunk)
+    .addr .loword(Fx_StartDarkForceThunk)
+    .addr .loword(Fx_StartFireBouquetThunk)
+    .addr .loword(Fx_StartTargetBurstsThunk)
+    .addr .loword(Fx_StartLucentBeamThunk)
 
 ; Runs the visual effect of a spell (far entry C1:0038, from C1:8CAD and
 ; C1:CAFD). Maps Actor spellId $0C/$0D/$24/$25/$10/$1F/$28 to kind 0-6, installs

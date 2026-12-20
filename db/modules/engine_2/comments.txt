@@ -204,8 +204,11 @@ C0:BBD1 head party, clears its zSpeed, eventTriggerActor = X (when no event runs
 C0:BBD1 head (mapId and camera from the backup at 7E:CE00), doorMode = $A0, mapChangeState = $40,
 C0:BBD1 head mapChangeFlags = $80: the saved map is loaded again with the saved camera.
 C0:BBD1 head In: X = actor offset, 16-bit index.
-C0:BC01 head Fade_OutFast, then mapChangeState = $81 (load the map in mapId).
-C0:BC01 head Entered with A 16-bit, X/Y 16-bit (traced); returns with rtl.
+C0:BC00 eol unreached rts (Field_ReturnToSavedMap ends before it)
+C0:BC01 head Fade_OutFast, then mapChangeState = MAP_STATE_FLIGHT | MAP_STATE_FLIGHT_LANDING ($81):
+C0:BC01 head Field_UpdateMapChange then enters the world map in a landing spin (flightSpin $80) at the
+C0:BC01 head flightX/flightY the caller set (spot triggers $0D00+, Event_OpSystem 3/4). Was Map_RequestLoad:
+C0:BC01 head it does not load a field map. 16-bit A on entry; returns with rtl.
 C0:BC0B head Loads map mapId: Map_InstallInterruptVectors, Map_LoadHeader, Map_BuildLayers,
 C0:BC0B head C2:AA5C, C1:FD4E, C2:A6C5, C1:DC8F, C0:DCDC, C1:E0D7, C0:E355, then BG1 scroll and
 C0:BC0B head the IRQ line.
@@ -228,6 +231,7 @@ C0:BD3D head sets controllerCharMask, actor controllerMask, takes it from the ol
 C0:BD3D head restarts the AI of a released actor, redraws the marks. Carry set on success.
 C0:BD3D head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 C0:BD7D head Shared tail (also jumped to from C2:8136).
+C0:BD8F head Failure exit of Controller_TakeCharacter: carry clear, rts.
 C0:BD91 head Releases character 0 from every controller and hands it back to its AI.
 C0:BD91 head Entered with A 8-bit, X/Y 8-bit (traced); ends with bra Controller_ReleaseActor.
 C0:BD98 head Same for character 1.
@@ -244,6 +248,9 @@ C0:BDBB head Entered with A 8-bit, X/Y 8-bit (traced); returns with rtl.
 C0:BDC5 head Controller X takes or drops a character (skipped while controllerCharMask,x is
 C0:BDC5 head negative), then Hud_DrawControllerMarks.
 C0:BDC5 head Entered with A 8-bit, X/Y 8-bit (traced); ends with brl Hud_DrawControllerMarks.
+C0:BDC9 head Shared rts (Controller_ToggleCharacter skipping a held controller; Controller_ReassignCharacter's
+C0:BDC9 head nothing-to-do exits).
+C0:BDCA head Controller_ToggleCharacter body: Controller_ReassignCharacter, then Hud_DrawControllerMarks.
 C0:BDD0 head A = controller's character: drops it (if another controller still drives
 C0:BDD0 head someone), or, with none, takes the first character C2:B59D / C2:B5C9 allow.
 C0:BDD0 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
@@ -307,6 +314,8 @@ C0:C692 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:C7C3 head Builds the requested rows, or a pending row when none is requested.
 C0:C7C3 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 C0:C7CD head The rts shared by Map_BuildRequestedRows and the request handlers after it.
+C0:C7CE head No row requested: builds the pending row (Map_BuildPendingRow) when pendingRowFlags is nonzero.
+C0:C7D5 head A row is requested (rowDrawRequest < $C0): Map_BuildRows with DB = $7F, A = the request.
 C0:C7E3 head Row requests: layer 1 row (Map_BuildRowLayer1), layer 2 row (Map_BuildRowLayer2).
 C0:C7E3 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:C820 head Builds the row queued in pendingRowFlags / pendingRowOffset.
@@ -316,6 +325,7 @@ C0:C859 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 C0:C8EF head Builds the requested columns.
 C0:C8EF head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 C0:C8F9 head The rts shared by Map_BuildRequestedColumns and the request handlers after it.
+C0:C8FA head A column is requested (columnDrawRequest < $C0): Map_BuildColumns with DB = $7F, A = the request.
 C0:C908 head Column requests: layer 1 and layer 2.
 C0:C908 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:C945 head Builds one layer 1 column of tilemap words in 7F:D200.

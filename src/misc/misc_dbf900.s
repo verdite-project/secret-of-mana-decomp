@@ -6,7 +6,7 @@
 
 .segment "BANK_DB"
 
-.export Vram_UploadTileBlocks
+.export Vram_UploadTileBlocks, loc_DBF91B, loc_DBF93C, loc_DBF95B, loc_DBF97C, loc_DBF99A
 
 ; Uploads 16x16 tile blocks to VRAM, called once by sub_C2019E (C2:01DB): for each of
 ; the $4D bytes of 7E:0F55 without bit 7, Vram_UploadTileBlock with the byte as source
@@ -26,7 +26,10 @@ Vram_UploadTileBlocks:
     stx a:BBAD7
     ldx #$7F
     stx a:A1B6
+
+loc_DBF91B:
     stx a:A1B7
+    .i8
     ldx #$00
 @loc_DBF920:
     lda f:$7E0000+tileStreamList+853,x
@@ -53,6 +56,9 @@ Vram_UploadTileBlock:
     rep #$20
     .a16
     lda z:<ram_7E0268
+
+loc_DBF93C:
+    .a16
     and #$00F8
     asl a
     asl a
@@ -73,6 +79,9 @@ Vram_UploadTileBlock:
     adc #$2000
 @loc_DBF95A:
     clc
+
+loc_DBF95B:
+    .a16
     adc #$2000
     sta f:$7E0000+tileStreamList+637
     lda z:<ram_7E026A
@@ -88,10 +97,13 @@ Vram_UploadTileBlock:
     sta f:$7E0000+tileStreamList+639
     lda #$0040
     sta a:DASL6
+
+loc_DBF97C:
     sta a:DASL7
     lda f:$7E0000+tileStreamList+637
     sta a:A1TL6
     clc
+    .a16
     adc #$0200
     sta a:A1TL7
     lda f:$7E0000+tileStreamList+639
@@ -100,8 +112,12 @@ Vram_UploadTileBlock:
     ldx #$40
     stx a:MDMAEN
     clc
+
+loc_DBF99A:
+    .a16
     adc #$0100
     sta a:VMADDL
+    .i8
     ldx #$80
     stx a:MDMAEN
     sep #$20

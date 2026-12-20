@@ -29,7 +29,9 @@ C0:D9E8 head Vertical version of Move_TestLeaveScreenX.
 C0:DA34 head Vertical version of Move_CancelIfOtherLeavesX.
 C0:DA6E head Scrolls the camera after the party moved: applies cameraStepX / cameraStepY to each
 C0:DA6E head layer through Camera_ScaleStepForLayer and the Camera_ScrollLayer* routines.
+C0:DA7F eol bit 7 of $1B: scroll layer 2 before layer 1
 C0:DA81 head Entry used by engine_2 (C0:D1FB): apply the pending camera step.
+C0:DAB6 head Same as Camera_ApplyStep but scrolls layer 2 before layer 1 (taken when $1B bit 7 is set).
 C0:DAEB head Scales a camera step by the layer's follow mode in layerScrollState: 0 locked,
 C0:DAEB head 1 half speed, 2 same speed, 3 double.
 C0:DB1E head Per-frame automatic layer scroll (layerScrollState modes): wave or constant speed.
@@ -89,7 +91,9 @@ C0:E640 head count, $04/$06 = screen origin. Pieces off screen are skipped.
 C0:E6CF head Draws the pieces of a piece morph (Sprite_StepPieceMorph), mirrored copy included.
 C0:E760 head Draws the shadow sprite (size from shadowSize).
 C0:E807 head Adds one shadow piece to OAM.
-C0:E88A head Draws the weapon sprite pieces of a character (C1:9106 / C1:9017).
+C0:E88A head Taken from Object_DrawSprite only when effectState = EFFECT_MISSILES: draws the three missile
+C0:E88A head records (actor +$110/+$120/+$130, Spell_GetMissileSprite) and the three-part sprite
+C0:E88A head (Spell_GetTripleSprite) through Oam_AddPieces. Not the weapon trail (that is WeaponTrail_Draw).
 C0:E8C6 head Common exit of the drawing routines.
 C0:E8D7 head Sorts the active actors by screenY into drawList / drawListUpper (layerFlags bit 0).
 C0:E8D7 head D points at the list while inserting.

@@ -153,7 +153,7 @@ Inventory_GetWeaponId:
     clc
     adc #$54
     tax
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     jsl RingMenu_GetEntryItemId
     pld
     plb
@@ -250,7 +250,7 @@ Inventory_StoreItem:
 @done:
     bra @success
 @findFreeArmorSlot:
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     cmp #$FF
     beq @storeNew
     inx
@@ -264,7 +264,7 @@ Inventory_StoreItem:
     bra @storeWithOwner
 @findItemSlot:
     stz a:ringTemp+1
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     cmp #$FF
     beq @newItemSlot
     and #$1F
@@ -282,7 +282,7 @@ Inventory_StoreItem:
     ora #$20
     bra @storeWithOwner
 @addToStack:
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     clc
     adc #$20
     cmp #$9F
@@ -298,7 +298,7 @@ Inventory_StoreItem:
     clc
     adc #$09
     sta a:ringTemp
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     cmp #$FF
     beq @storeNew
     and #$C0
@@ -315,7 +315,7 @@ Inventory_StoreItem:
     ora $01,s
     sta $01,s
     pla
-    sta f:ram_7ECC00,x
+    sta f:characterNames,x
 @success:
     lda #$00
 @setResult:

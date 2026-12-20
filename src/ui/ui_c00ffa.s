@@ -1316,7 +1316,7 @@ Text_CodeName:
     ldy #$0000
 @loc_C01865:
     xba
-    lda a:.loword(ram_7ECC00),x
+    lda a:.loword(characterNames),x
     sta a:.loword(textNameCopy),y
     inx
     iny
@@ -2280,7 +2280,7 @@ Menu_RunScreen:
     sta f:menuCharacter
     lda f:eventFlags+246
     beq @loc_C01E90
-    jsl data_C7D000
+    jsl SetupFrames_C7+2827
 @loc_C01E90:
     pld
     plb

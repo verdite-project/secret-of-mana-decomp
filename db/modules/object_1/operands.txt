@@ -119,6 +119,7 @@ C2:0B52 SetupObject::stateTimer
 C2:0B7F SetupObject::defeatEvent
 C2:0B8D SetupObject::stateTimer
 C2:0BA3 SetupObject::stateTimer
+C2:0BB8 SetupObject::shadowSize
 C2:0BBB SetupObject::state
 C2:0BBE SetupObject::stateTimer
 C2:0BD0 SetupObject::stateTimer
@@ -139,6 +140,7 @@ C2:0D94 SetupObject::stateTimer
 C2:0D97 SetupObject::frameCounter
 C2:0D9A SetupObject::actionHandler
 C2:0D9D SetupObject::drawFlags
+C2:0DA0 SetupObject::centerYOffset
 C2:0DA3 SetupObject::paletteBase
 C2:0DA6 SetupObject::pieceXOffset
 C2:0DE5 SetupObject::flags
@@ -219,6 +221,8 @@ C2:12B4 Actor::xPos
 C2:12B9 Actor::yPos
 C2:12BE Actor::xSpeed
 C2:12C3 Actor::shadowSize
+C2:1336 Actor::moveOverride
+C2:1339 Actor::moveOverride
 C2:135D SetupObject::selfDraw
 C2:136A SetupObject::selfDraw
 C2:1370 SetupObject::selfDraw
@@ -323,11 +327,13 @@ C2:18D0 Actor::yPos
 C2:18D8 SetupObject::linkedSlot
 C2:18EA Actor::animStep
 C2:18EF Actor::animStepActive
+C2:18F8 Actor::moveTimer
 C2:18FB Actor::xSpeed
 C2:18FE Actor::ySpeed
 C2:1908 SetupObject::linkedSlot
 C2:191A Actor::xSpeed
 C2:1920 Actor::ySpeed
+C2:192B Actor::moveTimer
 C2:1941 SetupObject::flags
 C2:1953 SetupObject::animScript
 C2:1958 SetupObject::mapX
@@ -410,7 +416,10 @@ C2:22CD SetupObject::groundOffset
 C2:22D0 SetupObject::mapY
 C2:22D3 Actor::screenY
 C2:22D6 SetupObject::hitReaction
+C2:22DC $0092
 C2:22DF Actor::effectState
+C2:22E4 $0046
+C2:22E7 $0047
 C2:22EA Actor::typeRecord+4
 C2:22EF Actor::facing
 C2:231F SetupObject::paletteBase

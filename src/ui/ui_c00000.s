@@ -2392,7 +2392,7 @@ Title_ClearPartyRam:
     bne @loc_C00FBD
     ldx #$0080
 @loc_C00FC6:
-    stz a:.loword(spritePieceBuffers+3071),x
+    stz a:.loword(ram_7ECBFF),x
     dex
     bne @loc_C00FC6
     lda #$01

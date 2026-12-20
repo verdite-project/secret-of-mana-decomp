@@ -6,13 +6,19 @@
 
 .segment "BANK_C2"
 
-.export sub_C237F8, sub_C23802, sub_C2382F, sub_C23839, sub_C23843, sub_C2384D, sub_C23857
-.export sub_C23866, sub_C23875, sub_C23881, sub_C2388D, sub_C23899, sub_C238A5, sub_C238AF
-.export sub_C238B9, sub_C238CB, sub_C2390F, sub_C23922, sub_C23934, sub_C23940, sub_C2394F
-.export sub_C2395C, sub_C23963, sub_C2396D, sub_C23A41, sub_C23A52, sub_C23A63, sub_C23A9A
-.export sub_C23CE8, sub_C23D34, sub_C23F4C, sub_C23F64, sub_C2415D, sub_C241A0, sub_C244A8
+.export ActionOp_SetAnimation, ActionOp_SetSpeeds, ActionOp_SetMoveRoutine, ActionOp_SetStepRoutine
+.export ActionOp_SetEndTest, ActionOp_SetDuration, ActionOp_SetHFlip, ActionOp_SetVFlip
+.export ActionOp_ToggleHFlip, ActionOp_ToggleVFlip, ActionOp_ClearHFlip, ActionOp_ClearVFlip
+.export ActionOp_SetAttackRecord, ActionOp_SetShadow, ActionOp_CastSpell, ActionOp_SpawnProjectile
+.export ActionOp_Call, ActionOp_PokeField, ActionOp_AnimCommand, ActionOp_LoadAttack
+.export ActionOp_PlaySfx, ActionOp_Goto, Setup_RunAnimCommand, SetupObj_SetSpellTargets
+.export SetupObj_TargetNearestDir8, SetupObj_TargetNearestDir4, SetupObj_TestAlignedWith
+.export SetupObj_StartDeathEffects, SetupObj_RegisterHitForParent, DialogueAnchor_Update
+.export SetupObj_MoveAndTestMap, SetupObj_TestShotDone, ColorRotateTask_Update, BlinkTask_Update
+.export Tropicallo_Update
 
-sub_C237F8:
+; Op $00 w: start sprite script w (SetupObj_SetAnimation).
+ActionOp_SetAnimation:
     ldx z:<setupCurObject
     lda [<setupScriptPtr],y
     iny
@@ -20,146 +26,163 @@ sub_C237F8:
     jsr SetupObj_SetAnimation
     rts
 
-sub_C23802:
+; Op $01 w1..w6: xSpeedSub, xSpeed, ySpeedSub, ySpeed, zSpeedSub, zSpeed = w1..w6.
+ActionOp_SetSpeeds:
     ldx z:<setupCurObject
     lda [<setupScriptPtr],y
-    sta a:eventOtherActor,x
+    sta a:SetupObject::xSpeedSub,x
     iny
     iny
     lda [<setupScriptPtr],y
-    sta a:ram_7E003C,x
+    sta a:SetupObject::xSpeed,x
     iny
     iny
     lda [<setupScriptPtr],y
-    sta a:bg3ScrollX,x
+    sta a:SetupObject::ySpeedSub,x
     iny
     iny
     lda [<setupScriptPtr],y
-    sta a:bg3ScrollY,x
+    sta a:SetupObject::ySpeed,x
     iny
     iny
     lda [<setupScriptPtr],y
-    sta a:layer2PixelWidth,x
+    sta a:SetupObject::zSpeedSub,x
     iny
     iny
     lda [<setupScriptPtr],y
-    sta a:layer2PixelHeight,x
+    sta a:SetupObject::zSpeed,x
     iny
     iny
     rts
 
-sub_C2382F:
+; Op $02 w: actionHandler = w (movement routine run by SetupObj_RunActionHandler each frame).
+ActionOp_SetMoveRoutine:
     ldx z:<setupCurObject
     lda [<setupScriptPtr],y
-    sta a:tileAnimFlags,x
+    sta a:SetupObject::actionHandler,x
     iny
     iny
     rts
 
-sub_C23839:
+; Op $03 w: actionStepRoutine = w (called each update frame while the action runs).
+ActionOp_SetStepRoutine:
     ldx z:<setupCurObject
     lda [<setupScriptPtr],y
-    sta a:textBusy,x
+    sta a:BossObject::actionStepRoutine,x
     iny
     iny
     rts
 
-sub_C23843:
+; Op $04 w: actionEndTest = w (carry set from it ends the action).
+ActionOp_SetEndTest:
     ldx z:<setupCurObject
     lda [<setupScriptPtr],y
-    sta a:ram_7E004A,x
+    sta a:BossObject::actionEndTest,x
     iny
     iny
     rts
 
-sub_C2384D:
+; Op $05 w: actionDuration = w frames.
+ActionOp_SetDuration:
     ldx z:<setupCurObject
     lda [<setupScriptPtr],y
-    sta a:ram_7E0014,x
+    sta a:BossObject::actionDuration,x
     iny
     iny
     rts
 
-sub_C23857:
+; Op $06: sets SETUPOBJ_HFLIP.
+ActionOp_SetHFlip:
     ldx z:<setupCurObject
-    lda a:ram_7E0098,x
+    lda a:SetupObject::flags,x
     .a16
     and #$FFBF
     ora #$0040
-    sta a:ram_7E0098,x
+    sta a:SetupObject::flags,x
     rts
 
-sub_C23866:
+; Op $07: sets SETUPOBJ_VFLIP.
+ActionOp_SetVFlip:
     ldx z:<setupCurObject
-    lda a:ram_7E0098,x
+    lda a:SetupObject::flags,x
     .a16
     and #$FF7F
     ora #$0080
-    sta a:ram_7E0098,x
+    sta a:SetupObject::flags,x
     rts
 
-sub_C23875:
+; Op $08: toggles SETUPOBJ_HFLIP.
+ActionOp_ToggleHFlip:
     ldx z:<setupCurObject
     .a16
     lda #$0040
-    eor a:ram_7E0098,x
-    sta a:ram_7E0098,x
+    eor a:SetupObject::flags,x
+    sta a:SetupObject::flags,x
     rts
 
-sub_C23881:
+; Op $09: toggles SETUPOBJ_VFLIP.
+ActionOp_ToggleVFlip:
     ldx z:<setupCurObject
     .a16
     lda #$0080
-    eor a:ram_7E0098,x
-    sta a:ram_7E0098,x
+    eor a:SetupObject::flags,x
+    sta a:SetupObject::flags,x
     rts
 
-sub_C2388D:
+; Op $0A: clears SETUPOBJ_HFLIP.
+ActionOp_ClearHFlip:
     ldx z:<setupCurObject
-    lda a:ram_7E0098,x
+    lda a:SetupObject::flags,x
     .a16
     and #$FFBF
-    sta a:ram_7E0098,x
+    sta a:SetupObject::flags,x
     rts
 
-sub_C23899:
+; Op $0B: clears SETUPOBJ_VFLIP.
+ActionOp_ClearVFlip:
     ldx z:<setupCurObject
-    lda a:ram_7E0098,x
+    lda a:SetupObject::flags,x
     .a16
     and #$FF7F
-    sta a:ram_7E0098,x
+    sta a:SetupObject::flags,x
     rts
 
-sub_C238A5:
+; Op $0C w: word at Actor::attackRecord = w (attackRecord and weaponType).
+ActionOp_SetAttackRecord:
     ldx z:<setupCurObject
     lda [<setupScriptPtr],y
-    sta a:ram_7E01E3,x
+    sta a:Actor::attackRecord,x
     iny
     iny
     rts
 
-sub_C238AF:
+; Op $0D w: shadowSize = w (0 removes the shadow).
+ActionOp_SetShadow:
     ldx z:<setupCurObject
     lda [<setupScriptPtr],y
-    sta a:column2Vram+1,x
+    sta a:SetupObject::shadowSize,x
     iny
     iny
     rts
 
-sub_C238B9:
+; Op $0E w: prepares spell w (SetupObj_SetSpellTargets: low byte spell, high byte target bits);
+; castPending = 1, so the spell is cast when the action ends.
+ActionOp_CastSpell:
     ldx z:<setupCurObject
     lda [<setupScriptPtr],y
     iny
     iny
     phy
-    jsr sub_C2396D
+    jsr SetupObj_SetSpellTargets
     .a16
     lda #$0001
-    sta a:scrollPreset,x
+    sta a:BossObject::castPending,x
     ply
     rts
 
-sub_C238CB:
+; Op $0F k, dx, dy (three bytes): spawns projectile kind k at self + (dx, dy) toward targetSlot
+; (SetupObj_SpawnProjectile); dx is negated when SETUPOBJ_HFLIP is set.
+ActionOp_SpawnProjectile:
     ldx z:<setupCurObject
     sep #$20
     .a8
@@ -186,8 +209,8 @@ sub_C238CB:
     rep #$20
     .a16
     phy
-    ldy a:cameraX1+1,x
-    lda a:ram_7E0098,x
+    ldy a:BossObject::targetSlot,x
+    lda a:SetupObject::flags,x
     bit #$0040
     beq @loc_C23906
     lda z:<ram_7E0295
@@ -196,25 +219,30 @@ sub_C238CB:
     sta z:<ram_7E0295
 @loc_C23906:
     lda z:<ram_7E0299
-    jsr sub_C233BE
+    jsr SetupObj_SpawnProjectile
     ply
     ldx z:<setupCurObject
     rts
 
-sub_C2390F:
+; Op $10 w: calls routine w (ActionOp_JumpToRoutine), which returns with RTS.
+ActionOp_Call:
     ldx z:<setupCurObject
     lda [<setupScriptPtr],y
     iny
     iny
     phy
-    jsr sub_C2391D
-    .byte $7A, $A6, $87, $60
+    jsr ActionOp_JumpToRoutine
+    ply
+    ldx z:<setupCurObject
+    rts
 
-sub_C2391D:
+; Jumps to routine A (setupScriptArg, JMP ($0233)).
+ActionOp_JumpToRoutine:
     sta z:<setupScriptArg
     jmp (setupScriptArg)
 
-sub_C23922:
+; Op $11 o, v: word at self + o = v.
+ActionOp_PokeField:
     ldx z:<setupCurObject
     lda [<setupScriptPtr],y
     clc
@@ -228,17 +256,19 @@ sub_C23922:
     sta (<setupScriptArg)
     rts
 
-sub_C23934:
+; Op $12 w: Setup_RunAnimCommand w (an engine_3 animation command on setupAnimCommandActor).
+ActionOp_AnimCommand:
     lda [<setupScriptPtr],y
     iny
     iny
     phy
-    jsr sub_C23963
+    jsr Setup_RunAnimCommand
     ply
     ldx z:<setupCurObject
     rts
 
-sub_C23940:
+; Op $13 w: loads attack entry w for self (Stub_Stats_LoadSpecialAttack, A = w, X = self).
+ActionOp_LoadAttack:
     lda [<setupScriptPtr],y
     iny
     iny
@@ -249,53 +279,61 @@ sub_C23940:
     ldx z:<setupCurObject
     rts
 
-sub_C2394F:
+; Op $14 w: Setup_PlaySfx w (X = $000F).
+ActionOp_PlaySfx:
     lda [<setupScriptPtr],y
     iny
     iny
     .i16
     ldx #$000F
-    jsr sub_C230E3
+    jsr Setup_PlaySfx
     ldx z:<setupCurObject
     rts
 
-sub_C2395C:
+; Op $15 w: continues the script at address w (bank $C2), Y = 0.
+ActionOp_Goto:
     lda [<setupScriptPtr],y
     sta z:<setupScriptPtr
     ldy z:<setupZero
     rts
 
-sub_C23963:
-    ldx a:ram_7E0362
+; Runs one engine_3 animation-script command on actor setupAnimCommandActor (nothing when it is negative):
+; Stub_AnimScript_ExecCmdFar with A = command << 8 | operand. Not the action-script interpreter.
+Setup_RunAnimCommand:
+    ldx a:setupAnimCommandActor
     bmi @loc_C2396C
     jsl Stub_AnimScript_ExecCmdFar
 @loc_C2396C:
     rts
 
-sub_C2396D:
+; Prepares a spell cast by self: spellId = A low byte, clears spellSpirit and spellTargets, and sets
+; spellTargets / spellTargetCount from the high byte: bit 1 clear = characters (bit 0 clear: targetSlot;
+; set: every active living one), bit 1 set = set-up objects (bit 0 clear: self; set: every active one in
+; slots 3-5). Targets are stored as slot + 1. In: A = spell word, X = self. M = 8 inside.
+SetupObj_SetSpellTargets:
     sta z:<ram_7E0295
     sep #$20
     .a8
     lda z:<ram_7E0295
-    sta a:ram_7E0170,x
-    stz a:ram_7E0177,x
-    stz a:ram_7E0178,x
-    stz a:ram_7E0179,x
-    stz a:ram_7E017A,x
+    sta a:Actor::spellId,x
+    stz a:Actor::spellSpirit,x
+    stz a:Actor::spellTargets,x
+    stz a:Actor::spellTargets+1,x
+    stz a:Actor::spellTargets+2,x
     lda z:<ram_7E0296
     bit #$02
-    bne @loc_C239E2
+    bne @objects
     bit #$01
-    bne @loc_C2399B
+    bne @allCharacters
     lda #$01
-    sta a:ram_7E0176,x
-    lda a:cameraX1+1,x
+    sta a:Actor::spellTargetCount,x
+    lda a:BossObject::targetSlot,x
     inc a
-    sta a:ram_7E0178,x
+    sta a:Actor::spellTargets,x
     rep #$20
     .a16
     rts
-@loc_C2399B:
+@allCharacters:
     rep #$20
     stz z:<ram_7E0224
     stz z:<ram_7E0226
@@ -305,11 +343,11 @@ sub_C2396D:
     asl a
     adc #$E000
     tay
-    lda a:ram_7E0000,y
+    lda a:Actor::slotState,y
     and #$00FF
     cmp #$0001
     bne @loc_C239D0
-    lda a:ram_7E0190,y
+    lda a:Actor::status,y
     bit #$8000
     bne @loc_C239D0
     lda z:<setupCurObject
@@ -320,7 +358,7 @@ sub_C2396D:
     .a8
     lda z:<ram_7E0226
     inc a
-    sta a:ram_7E0178,x
+    sta a:Actor::spellTargets,x
     rep #$20
     .a16
     inc z:<ram_7E0224
@@ -333,19 +371,19 @@ sub_C2396D:
     sep #$20
     .a8
     lda z:<ram_7E0224
-    sta a:ram_7E0176,x
+    sta a:Actor::spellTargetCount,x
     bra @loc_C23A3E
-@loc_C239E2:
+@objects:
     bit #$01
-    bne @loc_C239F5
+    bne @allObjects
     lda #$01
-    sta a:ram_7E0176,x
+    sta a:Actor::spellTargetCount,x
     lda z:<setupCurIndex
     clc
     adc #$04
-    sta a:ram_7E0178,x
+    sta a:Actor::spellTargets,x
     bra @loc_C23A3E
-@loc_C239F5:
+@allObjects:
     rep #$20
     .a16
     stz z:<ram_7E0224
@@ -356,11 +394,11 @@ sub_C2396D:
     asl a
     adc #$E600
     tay
-    lda a:ram_7E0000,y
+    lda a:Actor::slotState,y
     and #$00FF
     cmp #$0001
     bne @loc_C23A2C
-    lda a:ram_7E0190,y
+    lda a:Actor::status,y
     bit #$8000
     bne @loc_C23A2C
     lda z:<setupCurObject
@@ -372,7 +410,7 @@ sub_C2396D:
     lda z:<ram_7E0226
     clc
     adc #$04
-    sta a:ram_7E0178,x
+    sta a:Actor::spellTargets,x
     rep #$20
     .a16
     inc z:<ram_7E0224
@@ -385,32 +423,35 @@ sub_C2396D:
     sep #$20
     .a8
     lda z:<ram_7E0224
-    sta a:ram_7E0176,x
+    sta a:Actor::spellTargetCount,x
     bra @loc_C23A3E
 @loc_C23A3E:
     rep #$20
     .a16
     rts
 
-sub_C23A41:
+; targetSlot = nearest character, targetDir = its direction 0-7 (SetupObj_GetDirection8ToTarget).
+SetupObj_TargetNearestDir8:
     ldx z:<setupCurObject
-    jsr sub_C23224
+    jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
-    sta a:cameraX1+1,x
+    sta a:BossObject::targetSlot,x
     jsr SetupObj_GetDirection8ToTarget
-    sta a:cameraY1+1,x
+    sta a:BossObject::targetDir,x
     rts
 
-sub_C23A52:
-    ldx z:$87
-    jsr sub_C23224
-    ldx z:$87
-    sta a:cameraX1+1,x
+; targetSlot = nearest character, targetDir = its direction 0-3 (SetupObj_GetDirection4ToTarget).
+SetupObj_TargetNearestDir4:
+    ldx z:<setupCurObject
+    jsr SetupObj_FindNearestCharacter
+    ldx z:<setupCurObject
+    sta a:BossObject::targetSlot,x
     jsr SetupObj_GetDirection4ToTarget
-    sta a:cameraY1+1,x
+    sta a:BossObject::targetDir,x
     rts
 
-sub_C23A63:
+; Carry clear when character A is lined up with self: |dx| < 16 or |dy| < 8.
+SetupObj_TestAlignedWith:
     .a16
     and #$00FF
     xba
@@ -418,23 +459,23 @@ sub_C23A63:
     clc
     adc #$E000
     tax
-    lda a:ram_7E0002,x
-    sta z:$95
-    lda a:ram_7E0004,x
-    sta z:$97
-    ldx z:$87
-    lda a:ram_7E002B,x
+    lda a:Actor::xPos,x
+    sta z:<ram_7E0295
+    lda a:Actor::yPos,x
+    sta z:<ram_7E0297
+    ldx z:<setupCurObject
+    lda a:SetupObject::mapX,x
     sec
-    sbc z:$95
+    sbc z:<ram_7E0295
     bpl @loc_C23A85
     eor #$FFFF
     inc a
 @loc_C23A85:
     cmp #$0010
     bcc @loc_C23A99
-    lda a:ram_7E0032,x
+    lda a:SetupObject::mapY,x
     sec
-    sbc z:$97
+    sbc z:<ram_7E0297
     bpl @loc_C23A96
     eor #$FFFF
     inc a
@@ -443,8 +484,11 @@ sub_C23A63:
 @loc_C23A99:
     rts
 
-sub_C23A9A:
-    lda a:ram_7E0098,x
+; Death effects (called by SetupObj_DeathFade / DeathFadeWithCall): sprite script 0 (or $133 for a
+; SETUPOBJ_BG_FRAME object), then spawns the burst (SetupBurst_Update, at mapX, mapY + centerYOffset) and
+; its canvas-clearing object (SetupCanvas_Update).
+SetupObj_StartDeathEffects:
+    lda a:SetupObject::flags,x
     .a16
     bit #$0008
     bne @loc_C23AAA
@@ -455,36 +499,41 @@ sub_C23A9A:
     lda #$0133
     jsr SetupObj_SetAnimation
 @loc_C23AB0:
-    lda a:ram_7E002B,x
-    sta z:$95
-    lda a:ram_7E0032,x
+    lda a:SetupObject::mapX,x
+    sta z:<ram_7E0295
+    lda a:SetupObject::mapY,x
     clc
-    adc a:ram_7E0062,x
-    sta z:$97
+    adc a:SetupObject::centerYOffset,x
+    sta z:<ram_7E0297
     .i16
-    ldx #.loword(sub_C23ADB)
+    ldx #.loword(SetupBurst_Update)
     ldy #$2A21
     jsr SetupObj_Allocate
-    lda z:$95
-    sta a:ram_7E002B,x
-    lda z:$97
-    sta a:ram_7E0032,x
-    ldx #.loword(sub_C23C78)
+    lda z:<ram_7E0295
+    sta a:SetupObject::mapX,x
+    lda z:<ram_7E0297
+    sta a:SetupObject::mapY,x
+    ldx #.loword(SetupCanvas_Update)
     ldy #$2100
     jsr SetupObj_Allocate
     rts
 
-sub_C23ADB:
-    lda a:ram_7E0094,x
+; Handler of the death burst: SetupBurst_States[state].
+SetupBurst_Update:
+    lda a:SetupObject::state,x
     asl a
     tax
-    jmp (.loword(data_C23AE3),x)
+    jmp (.loword(SetupBurst_States),x)
 
-data_C23AE3:
-    .addr .loword(sub_C23AE7)
-    .addr .loword(sub_C23B2A)
+; States of the death burst.
+SetupBurst_States:
+    .addr .loword(SetupBurst_Start)
+    .addr .loword(SetupBurst_Step)
 
-sub_C23AE7:
+; Burst state 0: colours 14/15 of sprite row 7 = red / white, colorCycle = $EFB4, paletteRows = row 15,
+; slotState 1, screenY $07FF, sprite script 1, 256 particles (SetupBurst_InitParticles), uploads the
+; canvas, sound effect $15.
+SetupBurst_Start:
     .a16
     lda #$001F
     sta a:spritePaletteShadow+252
@@ -492,29 +541,32 @@ sub_C23AE7:
     sta a:spritePaletteShadow+254
     ldx z:<setupCurObject
     lda #$EFB4
-    sta a:nmiVector,x
+    sta a:Actor::colorCycle,x
     lda #$000F
-    sta a:ram_7E0018,x
+    sta a:SetupObject::paletteRows,x
     lda #$0001
-    sta a:ram_7E0000,x
+    sta a:Actor::slotState,x
     lda #$07FF
-    sta a:tsShadow,x
+    sta a:Actor::screenY,x
     lda #$0001
     jsr SetupObj_SetAnimation
-    inc a:ram_7E0094,x
-    jsr sub_C23B98
+    inc a:SetupObject::state,x
+    jsr SetupBurst_InitParticles
     lda #$0001
     sta a:setupGfxUploadPending
     lda #$0015
     .i16
     ldx #$000F
-    jsr sub_C230E3
+    jsr Setup_PlaySfx
     clc
     rts
 
-sub_C23B2A:
+; Burst state 1, 75 frames: moves the particles (fewer each frame: 256 - 3 * stateTimer) by their
+; speeds and plots those still inside the canvas (SetupBurst_PlotParticle); requests the upload. Then
+; frees itself.
+SetupBurst_Step:
     ldx z:<setupCurObject
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     .a16
     cmp #$004B
     bcc @loc_C23B36
@@ -543,7 +595,7 @@ sub_C23B2A:
     .a16
     lda #$2000
     sta z:<ram_7E021A
-@loc_C23B57:
+@nextParticle:
     ldy z:<ram_7E021A
     lda a:.loword(ram_7F0004),y
     clc
@@ -562,14 +614,14 @@ sub_C23B2A:
     lda a:.loword(ram_7F0001),y
     rep #$20
     .a16
-    jsr sub_C23C0E
+    jsr SetupBurst_PlotParticle
 @loc_C23B81:
     lda z:<ram_7E021A
     clc
     adc #$0008
     sta z:<ram_7E021A
     cmp z:<ram_7E021C
-    bcc @loc_C23B57
+    bcc @nextParticle
     plb
     ldx z:<setupCurObject
     lda #$0001
@@ -577,40 +629,42 @@ sub_C23B2A:
     clc
     rts
 
-sub_C23B98:
+; Fills burstParticles: 256 entries at the canvas origin with speed (cos, sin) of a random angle times a
+; random radius times $2C0 (SetupRng_Range, Math_Cos / Math_Sin, Math_Multiply16).
+SetupBurst_InitParticles:
     .a16
     lda #$2000
     sta z:<ram_7E021A
-@loc_C23B9D:
+@nextParticle:
     lda z:<setupZero
-    jsr sub_C2300B
+    jsr SetupRng_Range
     sta z:<ram_7E0295
-    jsr sub_C22A59
+    jsr Math_Cos
     sta z:<ram_7E0297
     lda z:<ram_7E0295
-    jsr sub_C22A60
+    jsr Math_Sin
     sta z:<ram_7E0299
     lda z:<setupZero
-    jsr sub_C2300B
-    jsr sub_C22A59
-    sta z:<ram_7E0246
+    jsr SetupRng_Range
+    jsr Math_Cos
+    sta z:<mathOperandA
     lda #$02C0
-    sta z:<ram_7E024E
-    jsr sub_C22AC3
-    lda z:<ram_7E0257
+    sta z:<mathOperandB
+    jsr Math_Multiply16
+    lda z:<(mathResult+1)
     sta z:<ram_7E0295
-    sta z:<ram_7E0246
+    sta z:<mathOperandA
     lda z:<ram_7E0297
-    sta z:<ram_7E024E
-    jsr sub_C22AC3
-    lda z:<ram_7E0257
+    sta z:<mathOperandB
+    jsr Math_Multiply16
+    lda z:<(mathResult+1)
     sta z:<ram_7E0297
     lda z:<ram_7E0295
-    sta z:<ram_7E0246
+    sta z:<mathOperandA
     lda z:<ram_7E0299
-    sta z:<ram_7E024E
-    jsr sub_C22AC3
-    lda z:<ram_7E0257
+    sta z:<mathOperandB
+    jsr Math_Multiply16
+    lda z:<(mathResult+1)
     sta z:<ram_7E0299
     sep #$20
     .a8
@@ -634,10 +688,12 @@ sub_C23B98:
     adc #$0008
     sta z:<ram_7E021A
     cmp #$2800
-    bcc @loc_C23B9D
+    bcc @nextParticle
     rts
 
-sub_C23C0E:
+; Sets one pixel of the canvas (setupGfxBuffer, 4bpp tiles in 16 x 16 cells) in plane 1, and in plane 0
+; for particles in the second half of each 16-byte pair. In: A = x | y << 8 (whole pixels), $021A = particle.
+SetupBurst_PlotParticle:
     sta z:<ram_7E0295
     .a16
     and #$FF00
@@ -673,7 +729,7 @@ sub_C23C0E:
     lda z:<ram_7E0295
     and #$07
     tax
-    lda f:data_C23C70,x
+    lda f:SetupBurst_PixelMasks,x
     sta z:<ram_7E0299
     lda z:<ram_7E021A
     bit #$08
@@ -700,26 +756,31 @@ sub_C23C0E:
     .i16
     rts
 
-data_C23C70:
+; Bit of each pixel 0-7 in a tile row.
+SetupBurst_PixelMasks:
     .byte $80, $40, $20, $10, $08, $04, $02, $01
 
-sub_C23C78:
-    lda a:ram_7E0094,x
+; Handler of the canvas clearer spawned with the death burst: SetupCanvas_States[state].
+SetupCanvas_Update:
+    lda a:SetupObject::state,x
     asl a
     tax
-    jmp (.loword(data_C23C80),x)
+    jmp (.loword(SetupCanvas_States),x)
 
-data_C23C80:
-    .addr .loword(sub_C23C84)
-    .addr .loword(sub_C23C89)
+; States of the canvas clearer.
+SetupCanvas_States:
+    .addr .loword(SetupCanvas_Start)
+    .addr .loword(SetupCanvas_Clear)
 
-sub_C23C84:
+; Canvas state 0: state + 1, then runs on into state 1.
+SetupCanvas_Start:
     ldx z:<setupCurObject
-    inc a:ram_7E0094,x
+    inc a:SetupObject::state,x
 
-sub_C23C89:
+; Canvas state 1: for 84 frames clears setupGfxBuffer ($2000 bytes in bank $7F); then frees itself.
+SetupCanvas_Clear:
     ldx z:<setupCurObject
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0054
     bcs @loc_C23CA9
@@ -734,7 +795,7 @@ sub_C23C89:
     .i16
     ldx #$1FFE
 @loc_C23C9F:
-    stz a:.loword(ram_7F6000),x
+    stz a:.loword(setupGfxBuffer),x
     dex
     dex
     bpl @loc_C23C9F
@@ -745,8 +806,10 @@ sub_C23C89:
     sec
     rts
 
-sub_C23CAB:
-    lda a:cameraX1+1,x
+; Marks a contact between self and its target (targetSlot): self's bit in the target's pendingHits, the
+; target's bit in self's struckMask. Used by action scripts (routine address in op $02/$03).
+SetupObj_MarkHitOnTarget:
+    lda a:BossObject::targetSlot,x
     xba
     asl a
     clc
@@ -762,41 +825,43 @@ sub_C23CAB:
     sep #$20
     .a8
     lda f:SetupObj_BitMasks,x
-    ora a:oamHighBit,y
-    sta a:oamHighBit,y
+    ora a:Actor::pendingHits,y
+    sta a:Actor::pendingHits,y
     rep #$20
     .a16
-    ldx z:$87
+    ldx z:<setupCurObject
     tya
     sec
     sbc #$E000
     lsr a
     xba
     tax
-    ldy z:$87
+    ldy z:<setupCurObject
     sep #$20
     .a8
     lda f:SetupObj_BitMasks,x
-    ora a:oamHighIndex,y
-    sta a:oamHighIndex,y
+    ora a:Actor::struckMask,y
+    sta a:Actor::struckMask,y
     rep #$20
     .a16
-    ldx z:$87
+    ldx z:<setupCurObject
     rts
 
-sub_C23CE8:
+; For a projectile: when SetupObj_FindStruckCharacter finds a character not yet in the parent's (params+0)
+; struckMask, records the hit for the parent (its struckMask, the character's pendingHits). Carry set then.
+SetupObj_RegisterHitForParent:
     jsr SetupObj_FindStruckCharacter
     bcc @loc_C23D30
-    ldy a:bg1ScrollX,x
+    ldy a:SetupObject::params,x
     sep #$20
     .a8
     ldx z:<ram_7E0224
     lda f:SetupObj_BitMasks,x
-    and a:oamHighIndex,y
+    and a:Actor::struckMask,y
     bne @loc_C23D30
     lda f:SetupObj_BitMasks,x
-    ora a:oamHighIndex,y
-    sta a:oamHighIndex,y
+    ora a:Actor::struckMask,y
+    sta a:Actor::struckMask,y
     rep #$20
     .a16
     lda z:<ram_7E0224
@@ -806,7 +871,7 @@ sub_C23CE8:
     adc #$E000
     tay
     ldx z:<setupCurObject
-    lda a:bg1ScrollX,x
+    lda a:SetupObject::params,x
     sec
     sbc #$E600
     lsr a
@@ -815,8 +880,8 @@ sub_C23CE8:
     lda f:SetupObj_BitMasks,x
     sep #$20
     .a8
-    ora a:oamHighBit,y
-    sta a:oamHighBit,y
+    ora a:Actor::pendingHits,y
+    sta a:Actor::pendingHits,y
     rep #$20
     .a16
     ldx z:<setupCurObject
@@ -827,10 +892,12 @@ sub_C23CE8:
     clc
     rts
 
-sub_C23D34:
-    lda a:ram_7E0094,x
+; Handler that keeps a dialogue window bound to its record: state 0 calls Dialogue_BindWindowObjectFar
+; once, then (C0:00A2, an RTL) nothing. Never frees itself; Setup_RunPhase2 clears these records.
+DialogueAnchor_Update:
+    lda a:SetupObject::state,x
     bne @loc_C23D42
-    inc a:ram_7E0094,x
+    inc a:SetupObject::state,x
     jsl Jump_Dialogue_BindWindowObjectFar
     clc
     rts
@@ -839,29 +906,32 @@ sub_C23D34:
     clc
     rts
 
-sub_C23D48:
+; Mantis Ant / Metal Mantis initRoutine: frame bank $C7; for spawnParam 0 spawns MantisProp_Update.
+Mantis_Init:
     jsr SetupObj_SelectFrameBankC7
-    lda a:joypadHeld,x
+    lda a:SetupObject::spawnParam,x
     bne @loc_C23D59
     .i16
-    ldx #.loword(sub_C23E27)
+    ldx #.loword(MantisProp_Update)
     ldy #$2901
     jsr SetupObj_Allocate
 @loc_C23D59:
     rts
 
-sub_C23D5A:
-    jsr sub_C23A41
-    lda a:cameraX1+1,x
+; Mantis idleRoutine: aims (dir 8); near (distance class < 2) and on a 1-in-3 chance list $D0AA (2/3) or
+; $D09E (1/3) (bank $C2), else the walk list DC:E000[targetDir]. Out: A = list.
+Mantis_ChooseIdleList:
+    jsr SetupObj_TargetNearestDir8
+    lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistanceClass
     .a16
     cmp #$0002
     bcs @loc_C23D80
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C23D80
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     beq @loc_C23D7C
     lda #$D0AA
     rts
@@ -869,39 +939,43 @@ sub_C23D5A:
     lda #$D09E
     rts
 @loc_C23D80:
-    ldx z:$87
-    lda a:cameraY1+1,x
+    ldx z:<setupCurObject
+    lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE000,x
+    lda f:ScriptedObj_ConstPool,x
     rts
 
-sub_C23D8C:
-    lda a:joypadHeld,x
+; Mantis decideRoutine: Mantis_AttackChoosers[spawnParam] (0 = Mantis Ant, 1 = Metal Mantis).
+Mantis_ChooseAttack:
+    lda a:SetupObject::spawnParam,x
     asl a
     tax
-    jmp (.loword(data_C23D94),x)
+    jmp (.loword(Mantis_AttackChoosers),x)
 
-data_C23D94:
-    .addr .loword(sub_C23D98)
-    .addr .loword(sub_C23DDB)
+; Attack choosers of the two Mantis variants.
+Mantis_AttackChoosers:
+    .addr .loword(Mantis_ChooseAttackAnt)
+    .addr .loword(Mantis_ChooseAttackMetal)
 
-sub_C23D98:
-    ldx z:$87
-    jsr sub_C23A41
-    lda a:cameraY1+1,x
+; Mantis Ant attack choice: none (carry set) when targetDir = 6; far: list $D0BA or $D0BD; middle: $D0BF;
+; near: DC:E010[targetDir]. Out: carry clear, A = list.
+Mantis_ChooseAttackAnt:
+    ldx z:<setupCurObject
+    jsr SetupObj_TargetNearestDir8
+    lda a:BossObject::targetDir,x
     .a16
     cmp #$0006
     bne @loc_C23DA7
     sec
     rts
 @loc_C23DA7:
-    lda a:cameraX1+1,x
+    lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistanceClass
     cmp #$0004
     bcc @loc_C23DC4
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     beq @loc_C23DBF
     lda #$D0BA
     clc
@@ -917,173 +991,187 @@ sub_C23D98:
     clc
     rts
 @loc_C23DCE:
-    ldx z:$87
-    lda a:cameraY1+1,x
+    ldx z:<setupCurObject
+    lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE010,x
+    lda f:ScriptedObj_ConstPool+16,x
     clc
     rts
 
-sub_C23DDB:
-    ldx z:$87
-    jsr sub_C23A41
-    lda a:cameraX1+1,x
+; Metal Mantis attack choice: far: $D0BA or DC:E020[random]; middle: DC:E024[random]; near: DC:E010[targetDir].
+Mantis_ChooseAttackMetal:
+    ldx z:<setupCurObject
+    jsr SetupObj_TargetNearestDir8
+    lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistanceClass
     .a16
     cmp #$0003
     bcc @loc_C23E06
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     beq @loc_C23DF8
     lda #$D0BA
     clc
     rts
 @loc_C23DF8:
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE020,x
+    lda f:ScriptedObj_ConstPool+32,x
     clc
     rts
 @loc_C23E06:
     cmp #$0002
     bcc @loc_C23E19
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE024,x
+    lda f:ScriptedObj_ConstPool+36,x
     clc
     rts
 @loc_C23E19:
-    ldx z:$87
-    lda a:cameraY1+1,x
+    ldx z:<setupCurObject
+    lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE010,x
+    lda f:ScriptedObj_ConstPool+16,x
     clc
     rts
 
+; Stray RTS between Mantis_ChooseAttackMetal and MantisProp_Update; nothing refers to it.
 sub_C23E26:
     rts
 
-sub_C23E27:
-    lda a:ram_7E0094,x
+; Handler of the object Mantis_Init spawns: MantisProp_States[state].
+MantisProp_Update:
+    lda a:SetupObject::state,x
     asl a
     tax
-    jmp (.loword(data_C23E2F),x)
+    jmp (.loword(MantisProp_States),x)
 
-data_C23E2F:
-    .addr .loword(sub_C23E37)
-    .addr .loword(sub_C23E5A)
-    .addr .loword(sub_C23E69)
-    .addr .loword(sub_C23E7D)
+; States of the Mantis companion object.
+MantisProp_States:
+    .addr .loword(MantisProp_Start)
+    .addr .loword(MantisProp_WaitTimer)
+    .addr .loword(MantisProp_WaitEventFlag)
+    .addr .loword(MantisProp_Idle)
 
-sub_C23E37:
+; State 0: placed at map (334, 318), slotState 1, sprite script $E7, shadow size 1.
+MantisProp_Start:
     ldx z:<setupCurObject
     .a16
     lda #$014E
-    sta a:ram_7E002B,x
+    sta a:SetupObject::mapX,x
     lda #$013E
-    sta a:ram_7E0032,x
-    inc a:ram_7E0094,x
+    sta a:SetupObject::mapY,x
+    inc a:SetupObject::state,x
     lda #$0001
-    sta a:ram_7E0000,x
+    sta a:Actor::slotState,x
     lda #$00E7
     jsr SetupObj_SetAnimation
     lda #$0001
-    jsr sub_C23385
+    jsr SetupObj_SpawnShadow
 
-sub_C23E5A:
+; State 1: after 16 frames, state + 1.
+MantisProp_WaitTimer:
     ldx z:<setupCurObject
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0010
     bcc @loc_C23E67
-    inc a:ram_7E0094,x
+    inc a:SetupObject::state,x
 @loc_C23E67:
     clc
     rts
 
-sub_C23E69:
+; State 2: when eventFlags byte $FF bit 0 is clear: sprite script $E6, state 3.
+MantisProp_WaitEventFlag:
     ldx z:<setupCurObject
     lda f:eventFlags+255
     .a16
     bit #$0001
-    bne sub_C23E7D
-    inc a:ram_7E0094,x
+    bne MantisProp_Idle
+    inc a:SetupObject::state,x
     lda #$00E6
     jsr SetupObj_SetAnimation
 
-sub_C23E7D:
+; State 3: nothing (keeps the record).
+MantisProp_Idle:
     clc
     rts
 
-sub_C23E7F:
-    lda a:ram_7E002B,x
-    sta z:$95
-    lda a:ram_7E0032,x
-    sta z:$97
-    lda a:cameraX1+1,x
-    sta z:$9D
-    stx z:$9F
-    lda a:cameraY1+1,x
+; Spawns a homing shot (HomingShot_Update, flags $2801) at self + (-12, +4), speed DC:E028[targetDir],
+; targetSlot copied, params+0 = self. Called from a Mantis action script (op $10).
+Mantis_SpawnHomingShot:
+    lda a:SetupObject::mapX,x
+    sta z:<ram_7E0295
+    lda a:SetupObject::mapY,x
+    sta z:<ram_7E0297
+    lda a:BossObject::targetSlot,x
+    sta z:<ram_7E029D
+    stx z:<ram_7E029F
+    lda a:BossObject::targetDir,x
     asl a
     asl a
     tax
-    lda f:data_DCE028,x
-    sta z:$99
-    lda f:data_DCE02A,x
-    sta z:$9B
+    lda f:ScriptedObj_ConstPool+40,x
+    sta z:<ram_7E0299
+    lda f:ScriptedObj_ConstPool+42,x
+    sta z:<ram_7E029B
     .i16
     ldy #$2801
-    ldx #.loword(sub_C23ED6)
+    ldx #.loword(HomingShot_Update)
     jsr SetupObj_Allocate
     bcs @loc_C23ED3
-    lda z:$95
+    lda z:<ram_7E0295
     sec
     .a16
     sbc #$000C
-    sta a:ram_7E002B,x
-    lda z:$97
+    sta a:SetupObject::mapX,x
+    lda z:<ram_7E0297
     clc
     adc #$0004
-    sta a:ram_7E0032,x
-    lda z:$99
-    sta a:ram_7E003C,x
-    lda z:$9B
-    sta a:bg3ScrollY,x
-    lda z:$9D
-    sta a:cameraX1+1,x
-    lda z:$9F
-    sta a:bg1ScrollX,x
+    sta a:SetupObject::mapY,x
+    lda z:<ram_7E0299
+    sta a:SetupObject::xSpeed,x
+    lda z:<ram_7E029B
+    sta a:SetupObject::ySpeed,x
+    lda z:<ram_7E029D
+    sta a:BossObject::targetSlot,x
+    lda z:<ram_7E029F
+    sta a:SetupObject::params,x
 @loc_C23ED3:
-    ldx z:$87
+    ldx z:<setupCurObject
     rts
 
-sub_C23ED6:
+; Handler of the homing shot: HomingShot_States[state].
+HomingShot_Update:
     ldx z:<setupCurObject
-    lda a:ram_7E0094,x
+    lda a:SetupObject::state,x
     asl a
     tax
-    jmp (.loword(data_C23EE0),x)
+    jmp (.loword(HomingShot_States),x)
 
-data_C23EE0:
-    .addr .loword(sub_C23EE4)
-    .addr .loword(sub_C23F12)
+; States of the homing shot.
+HomingShot_States:
+    .addr .loword(HomingShot_Start)
+    .addr .loword(HomingShot_Home)
 
-sub_C23EE4:
+; Shot state 0: sprite script $17, slotState 1, layerFlags of its target, actionHandler
+; SetupObj_MoveAndTestMap; runs on into state 1.
+HomingShot_Start:
     ldx z:<setupCurObject
-    inc a:ram_7E0094,x
+    inc a:SetupObject::state,x
     .a16
     lda #$0017
     jsr SetupObj_SetAnimation
-    stz a:bg1ScrollY,x
+    stz a:SetupObject::params+2,x
     lda #$0001
-    sta a:ram_7E0000,x
-    lda a:cameraX1+1,x
+    sta a:Actor::slotState,x
+    lda a:BossObject::targetSlot,x
     xba
     asl a
     clc
@@ -1091,59 +1179,64 @@ sub_C23EE4:
     tay
     sep #$20
     .a8
-    lda a:ram_7E000B,y
-    sta a:ram_7E000B,x
+    lda a:Actor::layerFlags,y
+    sta a:Actor::layerFlags,x
     rep #$20
     .a16
-    lda #.loword(sub_C23F4C)
-    sta a:tileAnimFlags,x
+    lda #.loword(SetupObj_MoveAndTestMap)
+    sta a:SetupObject::actionHandler,x
 
-sub_C23F12:
+; Shot state 1: every 3rd frame turns toward the target (dir 8) and accelerates (SetupObj_AccelerateInDirection,
+; table DC:E048, maximum 4); screenY = mapY; carry set (free) when SetupObj_TestShotDone.
+HomingShot_Home:
     ldx z:<setupCurObject
-    inc a:bg1ScrollY,x
-    lda a:bg1ScrollY,x
+    inc a:SetupObject::params+2,x
+    lda a:SetupObject::params+2,x
     .a16
     cmp #$0003
     bcs @loc_C23F3F
-    stz a:bg1ScrollY,x
-    lda a:cameraX1+1,x
+    stz a:SetupObject::params+2,x
+    lda a:BossObject::targetSlot,x
     jsr SetupObj_GetDirection8ToTarget
     ldx z:<setupCurObject
-    sta a:cameraY1+1,x
+    sta a:BossObject::targetDir,x
     lda #$0004
     sta z:<ram_7E021A
     lda #$DC00
     sta z:<(setupCallVector+1)
     lda #$E048
     sta z:<setupCallVector
-    jsr sub_C232BC
+    jsr SetupObj_AccelerateInDirection
 @loc_C23F3F:
-    lda a:ram_7E0032,x
-    sta a:tsShadow,x
-    jsr sub_C23F64
+    lda a:SetupObject::mapY,x
+    sta a:Actor::screenY,x
+    jsr SetupObj_TestShotDone
     bcs @loc_C23F4B
     rts
 @loc_C23F4B:
     rts
 
-sub_C23F4C:
-    lda a:ram_7E002B,x
+; Action handler: mapX += xSpeed, mapY += ySpeed, then SetupObj_TestMapCollision (carry = blocked).
+SetupObj_MoveAndTestMap:
+    lda a:SetupObject::mapX,x
     clc
-    adc a:ram_7E003C,x
-    sta a:ram_7E002B,x
-    lda a:ram_7E0032,x
+    adc a:SetupObject::xSpeed,x
+    sta a:SetupObject::mapX,x
+    lda a:SetupObject::mapY,x
     clc
-    adc a:bg3ScrollY,x
-    sta a:ram_7E0032,x
+    adc a:SetupObject::ySpeed,x
+    sta a:SetupObject::mapY,x
     jsr SetupObj_TestMapCollision
     rts
 
-sub_C23F64:
-    lda a:bg1ScrollX,x
+; Carry set when the shot should end: its parent (params+0) is dead or it hit a character
+; (SetupObj_RegisterHitForParent).
+SetupObj_TestShotDone:
+    lda a:SetupObject::params,x
     tax
-    lda a:ram_7E0190,x
+    lda a:Actor::status,x
     bmi @loc_C23F76
-    jsr sub_C23CE8
+    jsr SetupObj_RegisterHitForParent
     bcs @loc_C23F76
     ldx z:<setupCurObject
     clc
@@ -1152,71 +1245,77 @@ sub_C23F64:
     sec
     rts
 
-sub_C23F78:
+; Kilroy initRoutine: frame bank $C7, z = 16, mode = 0, spawns its upper part (KilroyTop_Update,
+; flags $3801, params+0 = self).
+Kilroy_Init:
     jsr SetupObj_SelectFrameBankC7
     .a16
     lda #$0010
-    sta a:ram_7E0066,x
-    stz a:ram_7E007E,x
+    sta a:SetupObject::z,x
+    stz a:BossObject::mode,x
     .i16
     ldy #$3801
-    ldx #.loword(sub_C24091)
+    ldx #.loword(KilroyTop_Update)
     jsr SetupObj_Allocate
-    lda z:$87
-    sta a:bg1ScrollX,x
+    lda z:<setupCurObject
+    sta a:BossObject::actionList,x
     rts
 
-sub_C23F93:
-    jsr sub_C23224
-    sta a:cameraX1+1,x
+; Kilroy idleRoutine: aims (dir 4), checks for half HP, list = DC:E068[targetDir * 2 + mode].
+Kilroy_ChooseIdleList:
+    jsr SetupObj_FindNearestCharacter
+    sta a:BossObject::targetSlot,x
     jsr SetupObj_GetDirection4ToTarget
-    sta a:cameraY1+1,x
-    lda a:ram_7E007E,x
+    sta a:BossObject::targetDir,x
+    lda a:BossObject::mode,x
     bne @loc_C23FA7
-    jsr sub_C23FB5
+    jsr Kilroy_CheckHalfHp
 @loc_C23FA7:
-    lda a:cameraY1+1,x
+    lda a:BossObject::targetDir,x
     asl a
     clc
-    adc a:ram_7E007E,x
+    adc a:BossObject::mode,x
     tax
-    lda f:data_DCE068,x
+    lda f:ScriptedObj_ConstPool+104,x
     rts
 
-sub_C23FB5:
-    lda a:ram_7E0184,x
+; When HP <= hpMax / 2: mode = 8, z = 32, carry set. Carry clear otherwise.
+Kilroy_CheckHalfHp:
+    lda a:Actor::hpMax,x
     lsr a
-    cmp a:ram_7E0182,x
+    cmp a:Actor::hp,x
     bcc @loc_C23FD8
     .a16
     lda #$0008
-    sta a:ram_7E007E,x
-    lda a:joypadHeld,x
+    sta a:BossObject::mode,x
+    lda a:SetupObject::spawnParam,x
     bne @loc_C23FD1
     lda #$0020
-    sta a:ram_7E0066,x
+    sta a:SetupObject::z,x
     bra @loc_C23FD7
 @loc_C23FD1:
     lda #$0020
-    sta a:ram_7E0066,x
+    sta a:SetupObject::z,x
 @loc_C23FD7:
     sec
 @loc_C23FD8:
     rts
 
-sub_C23FD9:
-    lda a:ram_7E007E,x
-    bne loc_C24033
-    jsr sub_C23FB5
-    bcs loc_C24033
-    jsr sub_C23A52
-    lda a:cameraX1+1,x
+; Kilroy decideRoutine: far (distance >= 4): list $D25C ($D270 at half HP) on a 1-in-256 chance, else carry
+; set; near: one of three lists DC:E078 / E080 / E088 (DC:E090 / E098 / E0A0 at half HP) by targetDir.
+Kilroy_ChooseAttack:
+    lda a:BossObject::mode,x
+    bne @halfHp
+    jsr Kilroy_CheckHalfHp
+    bcs @halfHp
+    jsr SetupObj_TargetNearestDir4
+    lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistance16
     .a16
     cmp #$0004
-    bcc sub_C24000
+    bcc @nearTarget
     lda #$0000
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C23FFE
     lda #$D25C
     clc
@@ -1224,46 +1323,42 @@ sub_C23FD9:
 @loc_C23FFE:
     sec
     rts
-
-sub_C24000:
-    .a16
+@nearTarget:
     lda #$0002
-    jsr sub_C2300B
-    ldx z:$87
+    jsr SetupRng_Range
+    ldx z:<setupCurObject
     and #$00FF
     bne @loc_C24018
-    lda a:cameraY1+1,x
+    lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE078,x
+    lda f:ScriptedObj_ConstPool+120,x
     clc
     rts
 @loc_C24018:
     cmp #$0001
     bne @loc_C24028
-    lda a:cameraY1+1,x
+    lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE080,x
+    lda f:ScriptedObj_ConstPool+128,x
     clc
     rts
 @loc_C24028:
-    lda a:cameraY1+1,x
+    lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE088,x
+    lda f:ScriptedObj_ConstPool+136,x
     clc
     rts
-
-loc_C24033:
-    jsr sub_C23A52
-    lda a:cameraX1+1,x
+@halfHp:
+    jsr SetupObj_TargetNearestDir4
+    lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistance16
-    .a16
     cmp #$0004
     bcc @loc_C24050
     lda #$0000
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C2404E
     lda #$D270
     clc
@@ -1273,35 +1368,36 @@ loc_C24033:
     rts
 @loc_C24050:
     lda #$0002
-    jsr sub_C2300B
-    ldx z:$87
+    jsr SetupRng_Range
+    ldx z:<setupCurObject
     and #$00FF
     bne @loc_C24068
-    lda a:cameraY1+1,x
+    lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE090,x
+    lda f:ScriptedObj_ConstPool+144,x
     clc
     rts
 @loc_C24068:
     cmp #$0001
     bne @loc_C24078
-    lda a:cameraY1+1,x
+    lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE098,x
+    lda f:ScriptedObj_ConstPool+152,x
     clc
     rts
 @loc_C24078:
-    lda a:cameraY1+1,x
+    lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE0A0,x
+    lda f:ScriptedObj_ConstPool+160,x
     clc
     rts
 
-sub_C24083:
-    lda a:ram_7E007E,x
+; Kilroy hitRoutine: list $D226, or $D228 at half HP.
+Kilroy_ChooseHitList:
+    lda a:BossObject::mode,x
     bne @loc_C2408C
     .a16
     lda #$D226
@@ -1310,131 +1406,143 @@ sub_C24083:
     lda #$D228
     rts
 
-sub_C24090:
+; Kilroy deathRoutine: nothing.
+Kilroy_OnDeath:
     rts
 
-sub_C24091:
-    lda a:ram_7E0094,x
+; Handler of Kilroy's upper part (also spawned by Kettle Kin): KilroyTop_States[state].
+KilroyTop_Update:
+    lda a:SetupObject::state,x
     asl a
     tax
-    jmp (.loword(data_C24099),x)
+    jmp (.loword(KilroyTop_States),x)
 
-data_C24099:
-    .addr .loword(sub_C2409D)
-    .addr .loword(sub_C240C3)
+; States of the upper part.
+KilroyTop_States:
+    .addr .loword(KilroyTop_Start)
+    .addr .loword(KilroyTop_MatchAction)
 
-sub_C2409D:
+; State 0: frame bank $C7, z = 0, sprite script $34, slotState 1, actionHandler KilroyTop_FollowParent.
+KilroyTop_Start:
     ldx z:<setupCurObject
     jsr SetupObj_SelectFrameBankC7
-    stz a:ram_7E0066,x
+    stz a:SetupObject::z,x
     .a16
     lda #$0034
-    sta a:bg2ScrollY,x
+    sta a:SetupObject::params+6,x
     jsr SetupObj_SetAnimation
     lda #$0001
-    sta a:ram_7E0000,x
-    inc a:ram_7E0094,x
-    stz a:bg1ScrollY,x
-    stz a:cameraY1+1,x
-    lda #.loword(sub_C24143)
-    sta a:tileAnimFlags,x
+    sta a:Actor::slotState,x
+    inc a:SetupObject::state,x
+    stz a:SetupObject::params+2,x
+    stz a:BossObject::targetDir,x
+    lda #.loword(KilroyTop_FollowParent)
+    sta a:SetupObject::actionHandler,x
 
-sub_C240C3:
+; State 1: frees itself when the parent's state is 6 or more; when the parent's currentAction or targetDir
+; changes, picks the sprite script from DC:E0A8 / DC:E0D0 (by spawnParam) and flip bits from DC:E103
+; (0 = keep, $FF = hide: slotState 0).
+KilroyTop_MatchAction:
     ldx z:<setupCurObject
-    ldy a:bg1ScrollX,x
-    lda a:ram_7E0094,y
+    ldy a:SetupObject::params,x
+    lda a:SetupObject::state,y
     .a16
     cmp #$0006
     bcc @loc_C240D2
     sec
     rts
 @loc_C240D2:
-    lda a:ram_7E007A,y
+    lda a:BossObject::currentAction,y
     sta z:<ram_7E029D
-    lda a:cameraY1+1,y
+    lda a:BossObject::targetDir,y
     sta z:<ram_7E029F
     lda z:<ram_7E029D
-    cmp a:bg1ScrollY,x
+    cmp a:SetupObject::params+2,x
     bne @loc_C240EA
     lda z:<ram_7E029F
-    cmp a:cameraY1+1,x
+    cmp a:BossObject::targetDir,x
     beq @loc_C24141
 @loc_C240EA:
     lda z:<ram_7E029D
-    sta a:bg1ScrollY,x
+    sta a:SetupObject::params+2,x
     lda z:<ram_7E029F
-    sta a:cameraY1+1,x
-    lda a:joypadHeld,y
+    sta a:BossObject::targetDir,x
+    lda a:SetupObject::spawnParam,y
     bne @loc_C24103
-    lda a:bg1ScrollY,x
+    lda a:SetupObject::params+2,x
     tax
-    lda f:data_DCE0A8,x
+    lda f:ScriptedObj_ConstPool+168,x
     bra @loc_C2410B
 @loc_C24103:
-    lda a:bg1ScrollY,x
+    lda a:SetupObject::params+2,x
     tax
-    lda f:data_DCE0D0,x
+    lda f:ScriptedObj_ConstPool+208,x
 @loc_C2410B:
     and #$00FF
     beq @loc_C24141
     cmp #$00FF
     bne @loc_C2411C
     ldx z:<setupCurObject
-    stz a:ram_7E0000,x
+    stz a:Actor::slotState,x
     clc
     rts
 @loc_C2411C:
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
-    lda a:bg1ScrollY,x
+    lda a:SetupObject::params+2,x
     tax
-    lda f:data_DCE103,x
+    lda f:ScriptedObj_ConstPool+259,x
     and #$00C0
     sta z:<ram_7E0295
     ldx z:<setupCurObject
-    lda a:ram_7E0098,x
+    lda a:SetupObject::flags,x
     and #$FF3F
     ora z:<ram_7E0295
-    sta a:ram_7E0098,x
+    sta a:SetupObject::flags,x
     lda #$0001
-    sta a:ram_7E0000,x
+    sta a:Actor::slotState,x
 @loc_C24141:
     clc
     rts
 
-sub_C24143:
-    ldy a:bg1ScrollX,x
-    lda a:ram_7E002B,y
-    sta a:ram_7E002B,x
-    lda a:ram_7E0032,y
-    sta a:ram_7E0032,x
-    lda a:tsShadow,y
+; Action handler: position of the parent, screenY 8 above the parent's.
+KilroyTop_FollowParent:
+    ldy a:SetupObject::params,x
+    lda a:SetupObject::mapX,y
+    sta a:SetupObject::mapX,x
+    lda a:SetupObject::mapY,y
+    sta a:SetupObject::mapY,x
+    lda a:Actor::screenY,y
     sec
     .a16
     sbc #$0008
-    sta a:tsShadow,x
+    sta a:Actor::screenY,x
     rts
 
-sub_C2415D:
-    lda a:ram_7E0094,x
+; Handler of a colour-rotating task (set-up scripts of Kilroy and Kettle Kin): ColorRotateTask_States.
+ColorRotateTask_Update:
+    lda a:SetupObject::state,x
     asl a
     tax
-    jmp (.loword(data_C24165),x)
+    jmp (.loword(ColorRotateTask_States),x)
 
-data_C24165:
-    .addr .loword(sub_C24169)
-    .addr .loword(sub_C24173)
+; States of the colour-rotating task.
+ColorRotateTask_States:
+    .addr .loword(ColorRotateTask_Start)
+    .addr .loword(ColorRotateTask_Rotate)
 
-sub_C24169:
+; State 0: state + 1, stateTimer = 0.
+ColorRotateTask_Start:
     ldx z:<setupCurObject
-    inc a:ram_7E0094,x
-    stz a:tileAnimVram,x
+    inc a:SetupObject::state,x
+    stz a:SetupObject::stateTimer,x
     clc
     rts
 
-sub_C24173:
+; State 1: every 2nd frame rotates sprite colours 12-15 of row 6 (spritePaletteShadow + $D8..$DE) by one.
+ColorRotateTask_Rotate:
     ldx z:<setupCurObject
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0001
     bne @loc_C2419E
@@ -1449,32 +1557,36 @@ sub_C24173:
     lda z:<ram_7E0295
     sta a:spritePaletteShadow+218
     ldx z:<setupCurObject
-    stz a:tileAnimVram,x
+    stz a:SetupObject::stateTimer,x
 @loc_C2419E:
     clc
     rts
 
-sub_C241A0:
-    lda a:ram_7E0094,x
+; Handler of a blinking task (set-up script of Kilroy): BlinkTask_States[state].
+BlinkTask_Update:
+    lda a:SetupObject::state,x
     asl a
     tax
-    jmp (.loword(data_C241A8),x)
+    jmp (.loword(BlinkTask_States),x)
 
-data_C241A8:
-    .addr .loword(sub_C241AE)
-    .addr .loword(sub_C241B8)
-    .addr .loword(sub_C241D8)
+; States of the blinking task.
+BlinkTask_States:
+    .addr .loword(BlinkTask_Start)
+    .addr .loword(BlinkTask_FadeFirst)
+    .addr .loword(BlinkTask_FadeSecond)
 
-sub_C241AE:
+; State 0: state + 1, stateTimer = 0.
+BlinkTask_Start:
     ldx z:<setupCurObject
-    inc a:ram_7E0094,x
-    stz a:tileAnimVram,x
+    inc a:SetupObject::state,x
+    stz a:SetupObject::stateTimer,x
     clc
     rts
 
-sub_C241B8:
+; State 1: after 6 frames starts a 3-step palette task (palette $15, row/options $8F0D), state 2.
+BlinkTask_FadeFirst:
     ldx z:<setupCurObject
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0006
     bne @loc_C241D6
@@ -1484,15 +1596,16 @@ sub_C241B8:
     ldy #$8F0D
     jsr SetupObj_SpawnPaletteTask
     ldx z:<setupCurObject
-    inc a:ram_7E0094,x
-    stz a:tileAnimVram,x
+    inc a:SetupObject::state,x
+    stz a:SetupObject::stateTimer,x
 @loc_C241D6:
     clc
     rts
 
-sub_C241D8:
+; State 2: after 6 frames the same with palette $12, back to state 1.
+BlinkTask_FadeSecond:
     ldx z:<setupCurObject
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0006
     bne @loc_C241F6
@@ -1502,56 +1615,60 @@ sub_C241D8:
     ldy #$8F0D
     jsr SetupObj_SpawnPaletteTask
     ldx z:<setupCurObject
-    dec a:ram_7E0094,x
-    stz a:tileAnimVram,x
+    dec a:SetupObject::state,x
+    stz a:SetupObject::stateTimer,x
 @loc_C241F6:
     clc
     rts
 
-sub_C241F8:
+; Kettle Kin initRoutine (same code as Kilroy_Init).
+KettleKin_Init:
     jsr SetupObj_SelectFrameBankC7
     .a16
     lda #$0010
-    sta a:ram_7E0066,x
-    stz a:ram_7E007E,x
+    sta a:SetupObject::z,x
+    stz a:BossObject::mode,x
     .i16
     ldy #$3801
-    ldx #.loword(sub_C24091)
+    ldx #.loword(KilroyTop_Update)
     jsr SetupObj_Allocate
-    lda z:$87
-    sta a:bg1ScrollX,x
+    lda z:<setupCurObject
+    sta a:BossObject::actionList,x
     rts
 
-sub_C24213:
-    jsr sub_C23224
-    sta a:cameraX1+1,x
+; Kettle Kin idleRoutine: as Kilroy's with table DC:E136.
+KettleKin_ChooseIdleList:
+    jsr SetupObj_FindNearestCharacter
+    sta a:BossObject::targetSlot,x
     jsr SetupObj_GetDirection4ToTarget
-    sta a:cameraY1+1,x
-    lda a:ram_7E007E,x
+    sta a:BossObject::targetDir,x
+    lda a:BossObject::mode,x
     bne @loc_C24227
-    jsr sub_C23FB5
+    jsr Kilroy_CheckHalfHp
 @loc_C24227:
-    lda a:cameraY1+1,x
+    lda a:BossObject::targetDir,x
     asl a
     clc
-    adc a:ram_7E007E,x
+    adc a:BossObject::mode,x
     tax
-    lda f:data_DCE136,x
+    lda f:ScriptedObj_ConstPool+310,x
     rts
 
-sub_C24235:
-    lda a:ram_7E007E,x
+; Kettle Kin decideRoutine: far: $D4B3 ($D4CB at half HP) on a 1-in-256 chance, else carry set; near:
+; DC:E146 / DC:E14E [targetDir] or $D4B5 (DC:E156 / E15E or $D4CD at half HP).
+KettleKin_ChooseAttack:
+    lda a:BossObject::mode,x
     bne @loc_C24289
-    jsr sub_C23FB5
+    jsr Kilroy_CheckHalfHp
     bcs @loc_C24289
-    jsr sub_C23A52
-    lda a:cameraX1+1,x
+    jsr SetupObj_TargetNearestDir4
+    lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistance16
     .a16
     cmp #$0004
     bcc @loc_C2425C
     lda #$0000
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C2425A
     lda #$D4B3
     clc
@@ -1561,23 +1678,23 @@ sub_C24235:
     rts
 @loc_C2425C:
     lda #$0002
-    jsr sub_C2300B
-    ldx z:$87
+    jsr SetupRng_Range
+    ldx z:<setupCurObject
     and #$00FF
     bne @loc_C24274
-    lda a:cameraY1+1,x
+    lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE146,x
+    lda f:ScriptedObj_ConstPool+326,x
     clc
     rts
 @loc_C24274:
     cmp #$0001
     bne @loc_C24284
-    lda a:cameraY1+1,x
+    lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE14E,x
+    lda f:ScriptedObj_ConstPool+334,x
     clc
     rts
 @loc_C24284:
@@ -1585,13 +1702,13 @@ sub_C24235:
     clc
     rts
 @loc_C24289:
-    jsr sub_C23A52
-    lda a:cameraX1+1,x
+    jsr SetupObj_TargetNearestDir4
+    lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistance16
     cmp #$0004
     bcc @loc_C242A6
     lda #$0000
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C242A4
     lda #$D4CB
     clc
@@ -1601,23 +1718,23 @@ sub_C24235:
     rts
 @loc_C242A6:
     lda #$0002
-    jsr sub_C2300B
-    ldx z:$87
+    jsr SetupRng_Range
+    ldx z:<setupCurObject
     and #$00FF
     bne @loc_C242BE
-    lda a:cameraY1+1,x
+    lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE156,x
+    lda f:ScriptedObj_ConstPool+342,x
     clc
     rts
 @loc_C242BE:
     cmp #$0001
     bne @loc_C242CE
-    lda a:cameraY1+1,x
+    lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE15E,x
+    lda f:ScriptedObj_ConstPool+350,x
     clc
     rts
 @loc_C242CE:
@@ -1625,8 +1742,9 @@ sub_C24235:
     clc
     rts
 
-sub_C242D3:
-    lda a:ram_7E007E,x
+; Kettle Kin hitRoutine: $D46D, or $D46F at half HP.
+KettleKin_ChooseHitList:
+    lda a:BossObject::mode,x
     bne @loc_C242DC
     .a16
     lda #$D46D
@@ -1635,161 +1753,168 @@ sub_C242D3:
     lda #$D46F
     rts
 
-sub_C242E0:
+; Kettle Kin deathRoutine: nothing.
+KettleKin_OnDeath:
     rts
 
-sub_C242E1:
+; Minotaur / Gorgon Bull initRoutine: frame bank $C7, mode = 0.
+Minotaur_Init:
     jsr SetupObj_SelectFrameBankC7
-    stz a:ram_7E007E,x
+    stz a:BossObject::mode,x
     rts
 
-sub_C242E8:
-    jsr sub_C23224
-    ldx z:$87
-    sta a:cameraX1+1,x
+; Minotaur idleRoutine: aims (dir 4); near: DC:E166 or DC:E16E by chance, far: DC:E176 [targetDir].
+Minotaur_ChooseIdleList:
+    jsr SetupObj_FindNearestCharacter
+    ldx z:<setupCurObject
+    sta a:BossObject::targetSlot,x
     jsr SetupObj_GetDirection4ToTarget
-    sta a:cameraY1+1,x
-    lda a:cameraX1+1,x
+    sta a:BossObject::targetDir,x
+    lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistanceClass
     .a16
     cmp #$0002
     bcs @loc_C24318
     lda #$0002
-    jsr sub_C2300B
-    ldx z:$87
+    jsr SetupRng_Range
+    ldx z:<setupCurObject
     and #$00FF
     beq @loc_C24324
-    lda a:cameraY1+1,x
+    lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE166,x
+    lda f:ScriptedObj_ConstPool+358,x
     rts
 @loc_C24318:
-    ldx z:$87
-    lda a:cameraY1+1,x
+    ldx z:<setupCurObject
+    lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE176,x
+    lda f:ScriptedObj_ConstPool+374,x
     rts
 @loc_C24324:
-    ldx z:$87
-    lda a:cameraY1+1,x
+    ldx z:<setupCurObject
+    lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE16E,x
+    lda f:ScriptedObj_ConstPool+366,x
     rts
 
-sub_C24330:
-    lda a:ram_7E0184,x
+; When HP <= hpMax / 2: mode = 8, carry set.
+Minotaur_CheckHalfHp:
+    lda a:Actor::hpMax,x
     lsr a
-    cmp a:ram_7E0182,x
+    cmp a:Actor::hp,x
     bcc @loc_C24340
     .a16
     lda #$0008
-    sta a:ram_7E007E,x
+    sta a:BossObject::mode,x
     sec
 @loc_C24340:
     rts
 
-sub_C24341:
-    lda a:ram_7E007E,x
+; Minotaur decideRoutine: on reaching half HP DC:E17E[spawnParam]; else by distance class and chance one of
+; DC:E182 / E18A / E1AA / E1CA (indexed with spawnParam * 16 + mode, kept in $0358); otherwise, on a
+; 1-in-17 chance, $D6A3 / $D6A5 / $D6C8, else carry set (idle list).
+Minotaur_ChooseAttack:
+    lda a:BossObject::mode,x
     bne @loc_C24356
-    jsr sub_C24330
+    jsr Minotaur_CheckHalfHp
     bcc @loc_C24356
-    lda a:joypadHeld,x
+    lda a:SetupObject::spawnParam,x
     asl a
     tax
-    lda f:data_DCE17E,x
+    lda f:ScriptedObj_ConstPool+382,x
     clc
     rts
 @loc_C24356:
-    lda a:joypadHeld,x
+    lda a:SetupObject::spawnParam,x
     asl a
     asl a
     asl a
     asl a
     clc
-    adc a:ram_7E007E,x
-    sta a:ram_7E0358
-    jsr sub_C23224
-    ldx z:$87
-    sta a:cameraX1+1,x
+    adc a:BossObject::mode,x
+    sta a:setupWorkA
+    jsr SetupObj_FindNearestCharacter
+    ldx z:<setupCurObject
+    sta a:BossObject::targetSlot,x
     jsr SetupObj_GetDirection4ToTarget
-    sta a:cameraY1+1,x
-    lda a:cameraX1+1,x
+    sta a:BossObject::targetDir,x
+    lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistanceClass
     .a16
     cmp #$0001
     bcs @loc_C2439F
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C2439F
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
-    sta z:$1A
-    ldx z:$87
-    lda a:joypadHeld,x
+    sta z:<ram_7E021A
+    ldx z:<setupCurObject
+    lda a:SetupObject::spawnParam,x
     asl a
     asl a
     clc
-    adc z:$1A
+    adc z:<ram_7E021A
     tax
-    lda f:data_DCE182,x
+    lda f:ScriptedObj_ConstPool+386,x
     clc
     rts
 @loc_C2439F:
     cmp #$0002
     bcs @loc_C243CE
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     beq @loc_C243BD
-    ldx z:$87
-    lda a:cameraY1+1,x
+    ldx z:<setupCurObject
+    lda a:BossObject::targetDir,x
     asl a
     clc
-    adc a:ram_7E0358
+    adc a:setupWorkA
     tax
-    lda f:data_DCE18A,x
+    lda f:ScriptedObj_ConstPool+394,x
     clc
     rts
 @loc_C243BD:
-    ldx z:$87
-    lda a:cameraY1+1,x
+    ldx z:<setupCurObject
+    lda a:BossObject::targetDir,x
     asl a
     clc
-    adc a:ram_7E0358
+    adc a:setupWorkA
     tax
-    lda f:data_DCE1AA,x
+    lda f:ScriptedObj_ConstPool+426,x
     clc
     rts
 @loc_C243CE:
-    lda a:cameraX1+1,x
-    jsr sub_C23A63
+    lda a:BossObject::targetSlot,x
+    jsr SetupObj_TestAlignedWith
     bcs @loc_C243E9
-    ldx z:$87
-    lda a:cameraY1+1,x
+    ldx z:<setupCurObject
+    lda a:BossObject::targetDir,x
     asl a
     clc
-    adc a:ram_7E0358
+    adc a:setupWorkA
     tax
-    lda f:data_DCE1CA,x
+    lda f:ScriptedObj_ConstPool+458,x
     beq @loc_C243E9
     clc
     rts
 @loc_C243E9:
     lda #$0010
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C2440F
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C243FE
     lda #$D6A3
     clc
     rts
 @loc_C243FE:
-    ldx z:$87
-    lda a:joypadHeld,x
+    ldx z:<setupCurObject
+    lda a:SetupObject::spawnParam,x
     bne @loc_C2440A
     lda #$D6A5
     clc
@@ -1802,23 +1927,27 @@ sub_C24341:
     sec
     rts
 
+; Stray RTS before Minotaur_OnDeath; nothing refers to it.
 sub_C24411:
     rts
 
-sub_C24412:
+; Minotaur deathRoutine: nothing.
+Minotaur_OnDeath:
     rts
 
-sub_C24413:
-    lda a:joypadHeld,x
+; Action end test: done at once for spawnParam 0; else after 60 frames, or from frame 24 on when the
+; target is closer than 5 (SetupObj_GetTargetDistance16).
+SetupObj_EndWhenNearOrTimeout:
+    lda a:SetupObject::spawnParam,x
     beq @loc_C24433
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0018
     bcc @loc_C24435
     cmp #$003C
     bcs @loc_C24433
-    jsr sub_C23A52
-    lda a:cameraX1+1,x
+    jsr SetupObj_TargetNearestDir4
+    lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistance16
     cmp #$0005
     bcs @loc_C24435
@@ -1829,8 +1958,9 @@ sub_C24413:
     clc
     rts
 
-sub_C24437:
-    lda a:joypadHeld,x
+; For spawnParam 1: paletteRowIds 13/14 = $1C/$1D and palette tasks fading rows 13 and 14 to them (16 steps).
+SetupObj_FadeToGlowPalettes:
+    lda a:SetupObject::spawnParam,x
     beq @loc_C24466
     sep #$20
     .a8
@@ -1854,10 +1984,11 @@ sub_C24437:
 @loc_C24466:
     rts
 
-sub_C24467:
-    lda a:joypadHeld,x
+; Action end test: done at once for spawnParam 0, else after 16 frames.
+SetupObj_EndAfterGlow:
+    lda a:SetupObject::spawnParam,x
     beq @loc_C24475
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0010
     bcs @loc_C24475
@@ -1866,7 +1997,8 @@ sub_C24467:
     sec
     rts
 
-sub_C24477:
+; paletteRowIds 13/14 = $1E/$1F and palette tasks fading rows 13 and 14 to palette $1E (22 steps).
+SetupObj_FadeToNormalPalettes:
     sep #$20
     .a8
     .i16
@@ -1888,220 +2020,234 @@ sub_C24477:
     jsr SetupObj_SpawnPaletteTask
     rts
 
-sub_C244A2:
-    lda z:$C5
+; SetupObj_StepWithSlide with A = 0 (action-script routine).
+SetupObj_StepWithSlideZero:
+    lda z:<setupZero
     jsr SetupObj_StepWithSlide
     rts
 
-sub_C244A8:
+; Handler of Tropicallo / Boreal Face (set-up spawn_main): Y = offset of its piece list in 7E:F800,
+; then Tropicallo_States[state]. Several states move pieces 3 and 4 of its frame (bytes $F80D-$F813 + Y),
+; name-n called the limb; review-c renamed its routines to "pieces" (identity not shown).
+Tropicallo_Update:
     lda z:<setupCurPieces
     sec
     .a16
     sbc #$F800
     tay
-    lda a:ram_7E0094,x
+    lda a:SetupObject::state,x
     asl a
     tax
-    jmp (.loword(data_C244B7),x)
+    jmp (.loword(Tropicallo_States),x)
 
-data_C244B7:
-    .addr .loword(sub_C244D9)
-    .addr .loword(sub_C24517)
-    .addr .loword(sub_C2454E)
-    .addr .loword(sub_C24596)
-    .addr .loword(sub_C24653)
-    .addr .loword(sub_C24682)
-    .addr .loword(sub_C246ED)
-    .addr .loword(sub_C2478F)
-    .addr .loword(sub_C247BD)
-    .addr .loword(sub_C247D2)
-    .addr .loword(sub_C248F1)
-    .addr .loword(sub_C249AF)
-    .addr .loword(sub_C24A63)
-    .addr .loword(sub_C24AD6)
+; States of Tropicallo (17).
+Tropicallo_States:
+    .addr .loword(Tropicallo_Start)
+    .addr .loword(Tropicallo_WaitAppear)
+    .addr .loword(Tropicallo_Ready)
+    .addr .loword(Tropicallo_SpawnBramblers)
+    .addr .loword(Tropicallo_StartThrow)
+    .addr .loword(Tropicallo_ExtendPieces)
+    .addr .loword(Tropicallo_ReleaseShot)
+    .addr .loword(Tropicallo_RaisePieces)
+    .addr .loword(Tropicallo_EndThrow)
+    .addr .loword(Tropicallo_CirclePiecesThenCast)
+    .addr .loword(Tropicallo_PullPiecesBack)
+    .addr .loword(Tropicallo_Reappear)
+    .addr .loword(Tropicallo_Idle)
+    .addr .loword(Tropicallo_WaitForPieces)
     .addr .loword(SetupObj_CheckDefeated)
     .addr .loword(SetupObj_DeathExplosions)
-    .addr .loword(sub_C24AEA)
+    .addr .loword(Tropicallo_FinishDeath)
 
-sub_C244D9:
+; State 0: frame bank $C7, params cleared, sizeIndex 3, sprite script 0, centerYOffset -16 / height 16,
+; attack entry $1C + spawnParam, state $0B.
+Tropicallo_Start:
     ldx z:<setupCurObject
     jsr SetupObj_SelectFrameBankC7
-    stz a:bg1ScrollX,x
-    stz a:leaderActor,x
-    stz a:entityCount,x
-    stz a:ram_7E00BE,x
+    stz a:SetupObject::params,x
+    stz a:SetupObject::params+10,x
+    stz a:SetupObject::params+12,x
+    stz a:SetupObject::params+14,x
     .a16
     lda #$0003
-    sta a:ram_7E001E,x
+    sta a:SetupObject::sizeIndex,x
     lda #$0000
     jsr SetupObj_SetAnimation
     lda #$000B
-    sta a:ram_7E0094,x
+    sta a:SetupObject::state,x
     lda #$FFF0
-    sta a:ram_7E0062,x
+    sta a:SetupObject::centerYOffset,x
     eor z:<setupAllOnes
     inc a
-    sta a:joypadHeld+3,x
+    sta a:Actor::height,x
     lda #$001C
     clc
-    adc a:joypadHeld,x
+    adc a:SetupObject::spawnParam,x
     jsl Stub_Stats_LoadSpecialAttack
     ldx z:<setupCurObject
     clc
     rts
 
-sub_C24517:
+; State 1: when the sprite script ends: state 2, sizeIndex 3.
+Tropicallo_WaitAppear:
     ldx z:<setupCurObject
-    lda a:ram_7E009E,x
+    lda a:SetupObject::animDelay,x
     bne @loc_C24533
     .a16
     lda #$0002
-    sta a:ram_7E0094,x
+    sta a:SetupObject::state,x
     lda #$0003
-    sta a:ram_7E001E,x
-    stz a:tileAnimVram,x
-    stz a:bg1ScrollY,x
-    stz a:row1Vram,x
+    sta a:SetupObject::sizeIndex,x
+    stz a:SetupObject::stateTimer,x
+    stz a:SetupObject::params+2,x
+    stz a:SetupObject::actionTable,x
 @loc_C24533:
     clc
     rts
 
+; Spawns an object with handler C2:50BA (object_3, flags $2000) carrying self's spawnParam, params+4 = self.
+; No reference found (no static caller, its address is not in the bank $C2 data); purpose of the child unknown.
 sub_C24535:
-    lda a:joypadHeld,x
-    sta z:$95
+    lda a:SetupObject::spawnParam,x
+    sta z:<ram_7E0295
     .i16
     ldy #$2000
-    ldx #.loword(sub_C250BA)
+    ldx #.loword(TropicalloBlink_Update)
     jsr SetupObj_Allocate
-    lda z:$95
-    sta a:joypadHeld,x
-    lda z:$87
-    sta a:bg2ScrollX,x
+    lda z:<ram_7E0295
+    sta a:SetupObject::spawnParam,x
+    lda z:<setupCurObject
+    sta a:SetupObject::params+4,x
     rts
 
-sub_C2454E:
+; State 2: after 12 frames: if params+2 is set, faces the nearest character (flip bits DC:E5FB[dir 8]),
+; sprite script $72, state 4; else state 3.
+Tropicallo_Ready:
     ldx z:<setupCurObject
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     .a16
     cmp #$000C
     bcc @loc_C24594
-    lda a:bg1ScrollY,x
+    lda a:SetupObject::params+2,x
     beq @loc_C2458B
-    jsr sub_C23224
+    jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
-    sta a:cameraX1+1,x
+    sta a:BossObject::targetSlot,x
     jsr SetupObj_GetDirection8ToTarget
     asl a
     tax
-    lda f:data_DCE5FB,x
+    lda f:ScriptedObj_ConstPool+1531,x
     sta z:<ram_7E0295
     ldx z:<setupCurObject
-    lda a:ram_7E0098,x
+    lda a:SetupObject::flags,x
     and #$FF3F
     ora z:<ram_7E0295
-    sta a:ram_7E0098,x
+    sta a:SetupObject::flags,x
     lda #$0004
-    sta a:ram_7E0094,x
+    sta a:SetupObject::state,x
     lda #$0072
     jsr SetupObj_SetAnimation
     bra @loc_C24594
 @loc_C2458B:
     lda #$0003
-    sta a:ram_7E0094,x
-    stz a:leaderActor,x
+    sta a:SetupObject::state,x
+    stz a:SetupObject::params+10,x
 @loc_C24594:
     clc
     rts
 
-sub_C24596:
+; State 3: spawns a Brambler in record 4 and/or 5 when free (Tropicallo_BramblerSpots, flags $1811/$1911);
+; Tropicallo (spawnParam 0) stops after two; then state 2.
+Tropicallo_SpawnBramblers:
     ldx z:<setupCurObject
-    lda a:joypadHeld,x
+    lda a:SetupObject::spawnParam,x
     bne @loc_C245AD
-    lda a:bg1ScrollX,x
+    lda a:SetupObject::params,x
     .a16
     cmp #$0002
     bcc @loc_C245AD
     lda #$0001
-    sta a:ram_7E00BE,x
+    sta a:SetupObject::params+14,x
     bra @loc_C24615
 @loc_C245AD:
     lda a:.loword(entityListCount)
     bit #$0001
     bne @loc_C245E0
     lda #$0000
-    jsr sub_C24628
-    inc a:bg1ScrollX,x
+    jsr Tropicallo_GetBramblerSpot
+    inc a:SetupObject::params,x
     .i16
     ldy #$1811
-    ldx #.loword(sub_C24AFB)
+    ldx #.loword(Brambler_Update)
     jsr SetupObj_Allocate
     lda z:<ram_7E0295
-    sta a:ram_7E002B,x
+    sta a:SetupObject::mapX,x
     lda z:<ram_7E0297
-    sta a:ram_7E0032,x
-    stz a:cameraX1+1,x
+    sta a:SetupObject::mapY,x
+    stz a:BossObject::targetSlot,x
     lda z:<setupCurObject
-    sta a:bg1ScrollX,x
+    sta a:SetupObject::params,x
     lda #$0001
-    sta a:ram_7E0182,x
+    sta a:Actor::hp,x
     tax
 @loc_C245E0:
     lda a:.loword(actors+2560)
     bit #$0001
     bne @loc_C24615
     lda #$0004
-    jsr sub_C24628
-    inc a:bg1ScrollX,x
+    jsr Tropicallo_GetBramblerSpot
+    inc a:SetupObject::params,x
     ldy #$1911
-    ldx #.loword(sub_C24AFB)
+    ldx #.loword(Brambler_Update)
     jsr SetupObj_Allocate
     lda z:<ram_7E0295
-    sta a:ram_7E002B,x
+    sta a:SetupObject::mapX,x
     lda z:<ram_7E0297
-    sta a:ram_7E0032,x
+    sta a:SetupObject::mapY,x
     lda #$0001
-    sta a:cameraX1+1,x
+    sta a:BossObject::targetSlot,x
     lda z:<setupCurObject
-    sta a:bg1ScrollX,x
+    sta a:SetupObject::params,x
     lda #$0001
-    sta a:ram_7E0182,x
+    sta a:Actor::hp,x
 @loc_C24615:
     ldx z:<setupCurObject
     lda #$0002
-    sta a:ram_7E0094,x
+    sta a:SetupObject::state,x
     lda #$0001
-    sta a:bg1ScrollY,x
-    stz a:tileAnimVram,x
+    sta a:SetupObject::params+2,x
+    stz a:SetupObject::stateTimer,x
     clc
     rts
 
-sub_C24628:
+; Out: $0295/$0297 = Brambler spot A (0 or 4) of spawnParam.
+Tropicallo_GetBramblerSpot:
     sta z:<ram_7E0295
-    lda a:joypadHeld,x
+    lda a:SetupObject::spawnParam,x
     asl a
     asl a
     asl a
     clc
     adc z:<ram_7E0295
     tax
-    lda f:data_C24643,x
+    lda f:Tropicallo_BramblerSpots,x
     sta z:<ram_7E0295
-    lda f:data_C24645,x
+    lda f:Tropicallo_BramblerSpots+2,x
     sta z:<ram_7E0297
     ldx z:<setupCurObject
     rts
 
-data_C24643:
-    .byte $58, $01
+Tropicallo_BramblerSpots:
+    .word $0158, $0250, $01B8, $0250
+    .word $00B8, $0100, $0148, $0100
 
-data_C24645:
-    .byte $50, $02, $B8, $01, $50, $02, $B8, $00, $00, $01, $48, $01, $00, $01
-
-sub_C24653:
+; State 4: when the sprite script ends: limb at $A0/$D0, state 5.
+Tropicallo_StartThrow:
     ldx z:<setupCurObject
-    lda a:ram_7E009E,x
+    lda a:SetupObject::animDelay,x
     bne @loc_C24680
-    inc a:ram_7E0094,x
+    inc a:SetupObject::state,x
     sep #$20
     .a8
     lda #$A0
@@ -2110,28 +2256,29 @@ sub_C24653:
     sta a:.loword(ram_7EF80E),y
     rep #$20
     .a16
-    stz a:tileAnimVram,x
-    stz a:ram_7E003C,x
-    stz a:bg3ScrollY,x
+    stz a:SetupObject::stateTimer,x
+    stz a:SetupObject::xSpeed,x
+    stz a:SetupObject::ySpeed,x
     lda #$A000
-    sta a:bg2ScrollX,x
+    sta a:SetupObject::params+4,x
     lda #$D000
-    sta a:bg2ScrollY,x
+    sta a:SetupObject::params+6,x
 @loc_C24680:
     clc
     rts
 
-sub_C24682:
+; State 5: unless hit: moves the limb out (Tropicallo_MovePiecesOut); after 6 frames state $0C.
+Tropicallo_ExtendPieces:
     ldx z:<setupCurObject
-    jsr sub_C2496C
+    jsr Tropicallo_TestHit
     bcs @loc_C246B2
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0006
     bne @loc_C246AF
     lda #$000C
-    sta a:ram_7E0094,x
-    stz a:tileAnimVram,x
+    sta a:SetupObject::state,x
+    stz a:SetupObject::stateTimer,x
     sep #$20
     .a8
     lda #$C1
@@ -2145,50 +2292,53 @@ sub_C24682:
     clc
     rts
 @loc_C246AF:
-    jsr sub_C246B4
+    jsr Tropicallo_MovePiecesOut
 @loc_C246B2:
     clc
     rts
 
-sub_C246B4:
-    lda a:ram_7E003C,x
+; Accelerates the limb ($02C0, $0160) and moves it (params+4 / +6 as 8.8 positions) into the piece bytes.
+Tropicallo_MovePiecesOut:
+    lda a:SetupObject::xSpeed,x
     clc
     .a16
     adc #$02C0
-    sta a:ram_7E003C,x
-    lda a:bg3ScrollY,x
+    sta a:SetupObject::xSpeed,x
+    lda a:SetupObject::ySpeed,x
     clc
     adc #$0160
-    sta a:bg3ScrollY,x
-    lda a:bg2ScrollX,x
+    sta a:SetupObject::ySpeed,x
+    lda a:SetupObject::params+4,x
     clc
-    adc a:ram_7E003C,x
-    sta a:bg2ScrollX,x
-    lda a:bg2ScrollY,x
+    adc a:SetupObject::xSpeed,x
+    sta a:SetupObject::params+4,x
+    lda a:SetupObject::params+6,x
     clc
-    adc a:bg3ScrollY,x
-    sta a:bg2ScrollY,x
+    adc a:SetupObject::ySpeed,x
+    sta a:SetupObject::params+6,x
     sep #$20
     .a8
-    lda a:bg2ScrollX+1,x
+    lda a:SetupObject::params+5,x
     sta a:.loword(ram_7EF812),y
-    lda a:bg2ScrollY+1,x
+    lda a:SetupObject::params+7,x
     sta a:.loword(ram_7EF80E),y
     rep #$20
     .a16
     rts
 
-sub_C246ED:
+; State 6: unless dead: on frame 3 loads attack $1C + spawnParam and throws a shot (TropicalloShot_Update,
+; flags $A801, sound $3D); when the sprite script ends, state $0C (or $0D).
+Tropicallo_ReleaseShot:
     ldx z:<setupCurObject
-    jsr sub_C24965
+    jsr Tropicallo_TestDead
     bcs @loc_C24717
-    lda a:ram_7E009E,x
+    lda a:SetupObject::animDelay,x
     bne @loc_C2473A
-    lda a:ram_7E00BE,x
+    lda a:SetupObject::params+14,x
     beq @loc_C24719
     .a16
     lda #$000C
-    sta a:ram_7E0094,x
+    sta a:SetupObject::state,x
     sep #$20
     .a8
     lda #$C1
@@ -2204,12 +2354,12 @@ sub_C246ED:
     rts
 @loc_C24719:
     lda #$000C
-    sta a:ram_7E0094,x
+    sta a:SetupObject::state,x
     sep #$20
     .a8
-    lda a:row1Vram,x
+    lda a:SetupObject::actionTable,x
     beq @loc_C24729
-    inc a:ram_7E0094,x
+    inc a:SetupObject::state,x
 @loc_C24729:
     lda #$C1
     sta a:.loword(ram_7EF812),y
@@ -2220,44 +2370,45 @@ sub_C246ED:
     rep #$20
     .a16
 @loc_C2473A:
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     cmp #$0003
     bne @loc_C2478D
     ldx z:<setupCurObject
     lda #$001C
     clc
-    adc a:joypadHeld,x
+    adc a:SetupObject::spawnParam,x
     jsl Stub_Stats_LoadSpecialAttack
     ldx z:<setupCurObject
-    lda a:cameraX1+1,x
+    lda a:BossObject::targetSlot,x
     sta z:<ram_7E029B
-    stz a:mapHeaderFlags,x
-    lda a:ram_7E002B,x
+    stz a:SetupObject::params+8,x
+    lda a:SetupObject::mapX,x
     sta z:<ram_7E0295
-    lda a:ram_7E0032,x
+    lda a:SetupObject::mapY,x
     sta z:<ram_7E0297
     stx z:<ram_7E0299
     .i16
     ldy #$A801
-    ldx #.loword(sub_C24F7D)
+    ldx #.loword(TropicalloShot_Update)
     jsr SetupObj_Allocate
     bcs @loc_C2478D
     lda z:<ram_7E0295
-    sta a:ram_7E002B,x
+    sta a:SetupObject::mapX,x
     lda z:<ram_7E0297
-    sta a:ram_7E0032,x
+    sta a:SetupObject::mapY,x
     lda z:<ram_7E0299
-    sta a:bg1ScrollX,x
+    sta a:SetupObject::params,x
     lda z:<ram_7E029B
-    sta a:cameraX1+1,x
+    sta a:BossObject::targetSlot,x
     lda #$003D
     ldx #$000F
-    jsr sub_C230E3
+    jsr Setup_PlaySfx
 @loc_C2478D:
     clc
     rts
 
-sub_C2478F:
+; State 7: raises the limb until its y >= $D8, then sprite script $73, state 8.
+Tropicallo_RaisePieces:
     ldx z:<setupCurObject
     sep #$20
     .a8
@@ -2275,39 +2426,41 @@ sub_C2478F:
     cmp #$D800
     bcc @loc_C247BB
     lda #$0008
-    sta a:ram_7E0094,x
+    sta a:SetupObject::state,x
     lda #$0073
     jsr SetupObj_SetAnimation
 @loc_C247BB:
     clc
     rts
 
-sub_C247BD:
+; State 8: when the sprite script ends: state $0B.
+Tropicallo_EndThrow:
     ldx z:<setupCurObject
-    lda a:ram_7E009E,x
+    lda a:SetupObject::animDelay,x
     bne @loc_C247D0
     .a16
     lda #$000B
-    sta a:ram_7E0094,x
-    stz a:ram_7E001E,x
-    stz a:tileAnimVram,x
+    sta a:SetupObject::state,x
+    stz a:SetupObject::sizeIndex,x
+    stz a:SetupObject::stateTimer,x
 @loc_C247D0:
     clc
     rts
 
-sub_C247D2:
+; State 9: the limb circles (Tropicallo_CirclePieces) for 24 frames, then Tropicallo_CastSpell and state $0C.
+Tropicallo_CirclePiecesThenCast:
     ldx z:<setupCurObject
-    jsr sub_C24965
+    jsr Tropicallo_TestDead
     bcs @loc_C24810
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0018
     bcc @loc_C2480D
-    jsr sub_C24812
+    jsr Tropicallo_CastSpell
     ldx z:<setupCurObject
     lda #$000C
-    sta a:ram_7E0094,x
-    stz a:tileAnimVram,x
+    sta a:SetupObject::state,x
+    stz a:SetupObject::stateTimer,x
     lda z:<setupCurPieces
     sec
     sbc #$F800
@@ -2325,41 +2478,43 @@ sub_C247D2:
     clc
     rts
 @loc_C2480D:
-    jsr sub_C24865
+    jsr Tropicallo_CirclePieces
 @loc_C24810:
     clc
     rts
 
-sub_C24812:
+; Picks a spell word from Tropicallo_SpellWords (by damage level and the target's status), prepares it
+; (SetupObj_SetSpellTargets) and starts it (Spell_BeginCastFar; result 0: Stub_Spell_CastFar).
+Tropicallo_CastSpell:
     jsr SetupObj_GetDamageLevel
     .a16
     cmp #$0002
     bcs @loc_C2483A
-    lda a:cameraX1+1,x
+    lda a:BossObject::targetSlot,x
     xba
     asl a
     clc
     adc #$E000
     tay
-    lda a:ram_7E0190,y
+    lda a:Actor::status,y
     bne @loc_C24832
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     inc a
     bra @loc_C24840
 @loc_C24832:
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bra @loc_C24840
 @loc_C2483A:
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
 @loc_C24840:
     asl a
     tax
-    lda f:data_C2485F,x
+    lda f:Tropicallo_SpellWords,x
     ldx z:<setupCurObject
-    jsr sub_C2396D
+    jsr SetupObj_SetSpellTargets
     jsl sub_C0001B
     and #$00FF
     bne @loc_C2485E
@@ -2370,51 +2525,52 @@ sub_C24812:
 @loc_C2485E:
     rts
 
-data_C2485F:
-    .byte $0B, $03, $1F, $01, $1E, $01
+Tropicallo_SpellWords:
+    .word $030B, $011F, $011E
 
-sub_C24865:
+; Moves the limb on a circle (Math_Sin, Math_MultiplySigned16), flashing its attribute every 4th frame.
+Tropicallo_CirclePieces:
     .a16
     lda #$0014
     sta z:<ram_7E0299
-    lda a:ram_7E0098,x
+    lda a:SetupObject::flags,x
     bit #$0040
     beq @loc_C24877
     lda #$000C
     sta z:<ram_7E0299
 @loc_C24877:
-    lda a:bg2ScrollX,x
-    jsr sub_C22A60
+    lda a:SetupObject::params+4,x
+    jsr Math_Sin
     sta z:<ram_7E0295
     ldx z:<setupCurObject
-    lda a:bg2ScrollX,x
+    lda a:SetupObject::params+4,x
     clc
     adc #$0200
-    jsr sub_C22A60
+    jsr Math_Sin
     sta z:<ram_7E0297
     lda z:<ram_7E0295
-    sta z:<ram_7E0246
+    sta z:<mathOperandA
     lda #$0003
-    sta z:<ram_7E024E
-    jsr sub_C22B94
-    lda z:<ram_7E0257
+    sta z:<mathOperandB
+    jsr Math_MultiplySigned16
+    lda z:<(mathResult+1)
     sec
     sbc #$0008
     sta z:<ram_7E0295
     lda z:<ram_7E0297
-    sta z:<ram_7E0246
+    sta z:<mathOperandA
     lda #$0002
-    sta z:<ram_7E024E
-    jsr sub_C22B94
-    lda z:<ram_7E0257
+    sta z:<mathOperandB
+    jsr Math_MultiplySigned16
+    lda z:<(mathResult+1)
     sec
     sbc z:<ram_7E0299
     sta z:<ram_7E0297
     ldx z:<setupCurObject
-    lda a:bg2ScrollX,x
+    lda a:SetupObject::params+4,x
     clc
     adc #$0040
-    sta a:bg2ScrollX,x
+    sta a:SetupObject::params+4,x
     sep #$20
     .a8
     lda z:<ram_7E0297
@@ -2423,7 +2579,7 @@ sub_C24865:
     sta a:.loword(ram_7EF80D),y
     rep #$20
     .a16
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     and #$0003
     bne @loc_C248DF
     sep #$20
@@ -2433,7 +2589,7 @@ sub_C24865:
     rep #$20
     .a16
 @loc_C248DF:
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     and #$0007
     bne @loc_C248F0
     sep #$20
@@ -2445,16 +2601,17 @@ sub_C24865:
 @loc_C248F0:
     rts
 
-sub_C248F1:
+; State $0A: pulls the limb back; at x >= $C2 resets it, state 7 (or $0E when dead).
+Tropicallo_PullPiecesBack:
     ldx z:<setupCurObject
     lda a:.loword(ram_7EF811),y
     .a16
     cmp #$C200
     bcc @loc_C24927
     lda #$0007
-    sta a:ram_7E0094,x
-    sta a:row1Vram,x
-    stz a:tileAnimVram,x
+    sta a:SetupObject::state,x
+    sta a:SetupObject::actionTable,x
+    stz a:SetupObject::stateTimer,x
     sep #$20
     .a8
     lda #$C1
@@ -2465,72 +2622,76 @@ sub_C248F1:
     sta a:.loword(ram_7EF813),y
     rep #$20
     .a16
-    lda a:ram_7E0190,x
+    lda a:Actor::status,x
     bpl @loc_C24925
     lda #$000E
-    sta a:ram_7E0094,x
+    sta a:SetupObject::state,x
 @loc_C24925:
     clc
     rts
 @loc_C24927:
-    jsr sub_C2492C
+    jsr Tropicallo_MovePiecesFast
     clc
     rts
 
-sub_C2492C:
-    lda a:ram_7E003C,x
+; Moves the limb fast ($0600, $0400 acceleration).
+Tropicallo_MovePiecesFast:
+    lda a:SetupObject::xSpeed,x
     clc
     .a16
     adc #$0600
-    sta a:ram_7E003C,x
-    lda a:bg3ScrollY,x
+    sta a:SetupObject::xSpeed,x
+    lda a:SetupObject::ySpeed,x
     clc
     adc #$0400
-    sta a:bg3ScrollY,x
-    lda a:bg2ScrollX,x
+    sta a:SetupObject::ySpeed,x
+    lda a:SetupObject::params+4,x
     clc
-    adc a:ram_7E003C,x
-    sta a:bg2ScrollX,x
-    lda a:bg2ScrollY,x
+    adc a:SetupObject::xSpeed,x
+    sta a:SetupObject::params+4,x
+    lda a:SetupObject::params+6,x
     clc
-    adc a:bg3ScrollY,x
-    sta a:bg2ScrollY,x
+    adc a:SetupObject::ySpeed,x
+    sta a:SetupObject::params+6,x
     sep #$20
     .a8
-    lda a:bg2ScrollX+1,x
+    lda a:SetupObject::params+5,x
     sta a:.loword(ram_7EF812),y
-    lda a:bg2ScrollY+1,x
+    lda a:SetupObject::params+7,x
     sta a:.loword(ram_7EF80E),y
     rep #$20
     .a16
     rts
 
-sub_C24965:
-    lda a:ram_7E0190,x
-    bmi loc_C24974
+; Carry set (and knock-back started) when self is dead.
+Tropicallo_TestDead:
+    lda a:Actor::status,x
+    bmi Tropicallo_StartKnockback
     clc
     rts
 
-sub_C2496C:
+; Carry set (knock-back started) on a hit (sub_C2051C, SetupObj_TakeHitReaction).
+Tropicallo_TestHit:
     jsr sub_C2051C
     jsr SetupObj_TakeHitReaction
     bcc loc_C249AE
 
-loc_C24974:
+; Starts the knock-back: state $0A, limb speeds and position reset, attribute $80. Carry set.
+Tropicallo_StartKnockback:
     ldx z:<setupCurObject
     .a16
     lda #$000A
-    sta a:ram_7E0094,x
-    stz a:tileAnimVram,x
-    stz a:ram_7E009E,x
+    sta a:SetupObject::state,x
+    stz a:SetupObject::stateTimer,x
+    stz a:SetupObject::animDelay,x
     lda #$EB00
-    sta a:ram_7E003C,x
+    sta a:SetupObject::xSpeed,x
     lda #$F200
-    sta a:bg3ScrollY,x
+    sta a:SetupObject::ySpeed,x
     lda #$C100
-    sta a:bg2ScrollX,x
+    sta a:SetupObject::params+4,x
     lda #$DE00
-    sta a:bg2ScrollY,x
+    sta a:SetupObject::params+6,x
     sep #$20
     .a8
     lda #$C1
@@ -2546,75 +2707,81 @@ loc_C24974:
 loc_C249AE:
     rts
 
-sub_C249AF:
+; State $0B: after 24 frames reappears: state 1, sprite script $74, position from Tropicallo_ReappearSpots.
+Tropicallo_Reappear:
     ldx z:<setupCurObject
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0018
     bne @loc_C249F1
     lda #$0001
-    sta a:ram_7E0094,x
+    sta a:SetupObject::state,x
     lda #$0074
     jsr SetupObj_SetAnimation
-    lda a:joypadHeld,x
+    lda a:SetupObject::spawnParam,x
     xba
     lsr a
     lsr a
     sta z:<ram_7E0295
     lda #$000B
-    jsr sub_C2300B
+    jsr SetupRng_Range
     asl a
     asl a
     clc
     adc z:<ram_7E0295
     tax
-    lda f:data_C249F3,x
+    lda f:Tropicallo_ReappearSpots,x
     sta z:<ram_7E0295
-    lda f:data_C249F5,x
+    lda f:Tropicallo_ReappearSpots+2,x
     sta z:<ram_7E0297
     ldx z:<setupCurObject
     lda z:<ram_7E0295
-    sta a:ram_7E002B,x
+    sta a:SetupObject::mapX,x
     lda z:<ram_7E0297
-    sta a:ram_7E0032,x
+    sta a:SetupObject::mapY,x
 @loc_C249F1:
     clc
     rts
 
-data_C249F3:
-    .incbin "rom/C249F3.bin", $0, $2
+Tropicallo_ReappearSpots:
+    .word $0180, $0260, $0130, $0240, $01D0, $0240, $0180, $0260
+    .word $0130, $0240, $01D0, $0240, $0180, $0260, $0130, $0240
+    .word $01D0, $0240, $0180, $0260, $0130, $0240, $01D0, $0240
+    .word $0000, $0000, $0000, $0000, $0000, $0000, $0000, $0000
+    .word $00B0, $00A0, $0140, $00A0, $00B0, $0150, $0150, $0150
+    .word $00B0, $00A0, $0140, $00A0, $00B0, $0150, $0150, $0150
+    .word $00B0, $00A0, $0140, $00A0, $00B0, $0150, $0150, $0150
 
-data_C249F5:
-    .incbin "rom/C249F3.bin", $2, $6E
-
-sub_C24A63:
+; State $0C: unless hit, when thinkDelay has passed: aims; for spawnParam 1, far and on a chance, state 9
+; (limb swing); else state 6, sprite script $76 (throw).
+Tropicallo_Idle:
     ldx z:<setupCurObject
-    jsr sub_C2496C
+    jsr Tropicallo_TestHit
     bcs @loc_C24AD4
-    lda a:cameraX2+1,x
-    cmp a:ram_7E002D,x
+    lda a:SetupObject::frameCounter,x
+    cmp a:BossObject::thinkDelay,x
     bcc @loc_C24AD4
-    jsr sub_C23372
-    stz a:cameraX2+1,x
-    stz a:tileAnimVram,x
-    jsr sub_C23224
+    jsr ScriptedObj_SetThinkDelay
+    stz a:SetupObject::frameCounter,x
+    stz a:SetupObject::stateTimer,x
+    jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
-    sta a:cameraX1+1,x
-    lda a:joypadHeld,x
+    sta a:BossObject::targetSlot,x
+    lda a:SetupObject::spawnParam,x
     beq @loc_C24AC6
-    lda a:cameraX1+1,x
+    lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistance16
     ldx z:<setupCurObject
     .a16
     cmp #$0006
     bcc @loc_C24AC6
     lda #$0002
-    jsr sub_C2300B
+    jsr SetupRng_Range
     bne @loc_C24AC6
     ldx z:<setupCurObject
     lda #$0009
-    sta a:ram_7E0094,x
-    stz a:bg2ScrollX,x
+    sta a:SetupObject::state,x
+    stz a:SetupObject::params+4,x
     lda z:<setupCurPieces
     sec
     sbc #$F800
@@ -2634,90 +2801,97 @@ sub_C24A63:
 @loc_C24AC6:
     ldx z:<setupCurObject
     lda #$0006
-    sta a:ram_7E0094,x
+    sta a:SetupObject::state,x
     lda #$0076
     jsr SetupObj_SetAnimation
 @loc_C24AD4:
     clc
     rts
 
-sub_C24AD6:
+; State $0D: unless hit, state 7 when params+8 is set.
+Tropicallo_WaitForPieces:
     ldx z:<setupCurObject
-    jsr sub_C2496C
+    jsr Tropicallo_TestHit
     bcs @loc_C24AE8
-    lda a:mapHeaderFlags,x
+    lda a:SetupObject::params+8,x
     beq @loc_C24AE8
     .a16
     lda #$0007
-    sta a:ram_7E0094,x
+    sta a:SetupObject::state,x
 @loc_C24AE8:
     clc
     rts
 
-sub_C24AEA:
+; State $10: SetupObj_DeathFade, then triggers defeatEvent and frees the record.
+Tropicallo_FinishDeath:
     ldx z:<setupCurObject
     jsr SetupObj_DeathFade
     bcc @loc_C24AFA
     ldx z:<setupCurObject
-    lda a:ram_7E0072,x
+    lda a:SetupObject::defeatEvent,x
     jsr SetupObj_TriggerEvent
     sec
 @loc_C24AFA:
     rts
 
-sub_C24AFB:
-    lda a:bg1ScrollX,x
+; Handler of a Brambler (spawned by Tropicallo): counts the parent's params+$0C up (alive signal), Y = piece
+; list offset, Brambler_States[state].
+Brambler_Update:
+    lda a:SetupObject::params,x
     tax
-    inc a:leaderActor,x
+    inc a:SetupObject::params+10,x
     lda z:<setupCurPieces
     sec
     .a16
     sbc #$F800
     tay
     ldx z:<setupCurObject
-    lda a:ram_7E0094,x
+    lda a:SetupObject::state,x
     asl a
     tax
-    jmp (.loword(data_C24B13),x)
+    jmp (.loword(Brambler_States),x)
 
-data_C24B13:
-    .addr .loword(sub_C24B27)
-    .addr .loword(sub_C24B7F)
-    .addr .loword(sub_C24BC5)
-    .addr .loword(sub_C24BF0)
-    .addr .loword(sub_C24C0D)
-    .addr .loword(sub_C24C43)
-    .addr .loword(sub_C24C74)
-    .addr .loword(sub_C24CEF)
-    .addr .loword(sub_C24D20)
-    .addr .loword(sub_C24D4C)
+; States of the Brambler.
+Brambler_States:
+    .addr .loword(Brambler_Start)
+    .addr .loword(Brambler_StartVine)
+    .addr .loword(Brambler_EndAttack)
+    .addr .loword(Brambler_WaitEmerge)
+    .addr .loword(Brambler_GrowVine)
+    .addr .loword(Brambler_HoldVine)
+    .addr .loword(Brambler_RetractVine)
+    .addr .loword(Brambler_WaitHitDisplay)
+    .addr .loword(Brambler_Rest)
+    .addr .loword(Brambler_Die)
 
-sub_C24B27:
+; State 0: slotState 1, screenY = mapY, sizeIndex 2, Stats_InitMonster $67 (Brambler), attack entry $1E,
+; facing 1, state 3.
+Brambler_Start:
     ldx z:<setupCurObject
     .a16
     lda #$0001
-    sta a:ram_7E0000,x
-    stz a:row2Vram+1,x
-    lda a:ram_7E0032,x
-    sta a:tsShadow,x
+    sta a:Actor::slotState,x
+    stz a:SetupObject::groundOffset,x
+    lda a:SetupObject::mapY,x
+    sta a:Actor::screenY,x
     lda #$0003
-    sta a:ram_7E0094,x
+    sta a:SetupObject::state,x
     lda #$0000
     jsr SetupObj_SetAnimation
     lda #$0002
-    sta a:ram_7E001E,x
+    sta a:SetupObject::sizeIndex,x
     lda #$3000
-    sta a:tileAnimSource,x
-    stz a:ram_7E0066,x
-    stz a:ram_7E003C,x
-    stz a:bg3ScrollY,x
+    sta a:$0092,x
+    stz a:SetupObject::z,x
+    stz a:SetupObject::xSpeed,x
+    stz a:SetupObject::ySpeed,x
     sep #$20
     .a8
-    stz a:joypadHeld+4,x
-    stz a:joypadHeld+5,x
-    stz a:bg3SceneVram,x
+    stz a:$0046,x
+    stz a:$0047,x
+    stz a:Actor::typeRecord+4,x
     lda #$01
-    sta a:ram_7E0010,x
+    sta a:Actor::facing,x
     rep #$20
     .a16
     lda #$0067
@@ -2729,144 +2903,151 @@ sub_C24B27:
     clc
     rts
 
-sub_C24B7F:
+; State 1: when the sprite script ends: vine end = pieces + 3, six segments, nearest target, state 4.
+Brambler_StartVine:
     ldx z:<setupCurObject
-    lda a:bg1ScrollX,x
+    lda a:SetupObject::params,x
     tax
-    inc a:entityCount,x
+    inc a:SetupObject::params+12,x
     ldx z:<setupCurObject
-    lda a:ram_7E009E,x
+    lda a:SetupObject::animDelay,x
     bne @loc_C24BC3
     .a16
     lda #$0004
-    sta a:ram_7E0094,x
+    sta a:SetupObject::state,x
     lda #$0002
-    sta a:ram_7E001E,x
-    stz a:tileAnimVram,x
-    stz a:bg1ScrollY,x
-    stz a:bg2ScrollX,x
-    stz a:bg2ScrollY,x
+    sta a:SetupObject::sizeIndex,x
+    stz a:SetupObject::stateTimer,x
+    stz a:SetupObject::params+2,x
+    stz a:SetupObject::params+4,x
+    stz a:SetupObject::params+6,x
     tya
     clc
     adc #$F803
-    sta a:mapHeaderFlags,x
+    sta a:SetupObject::params+8,x
     lda #$0006
-    sta a:leaderActor,x
-    stz a:entityCount,x
-    jsr sub_C24BEC
+    sta a:SetupObject::params+10,x
+    stz a:SetupObject::params+12,x
+    jsr Brambler_FindTarget
     ldx z:<setupCurObject
-    sta a:cameraX1+1,x
-    stz a:oamHighBit,x
+    sta a:BossObject::targetSlot,x
+    stz a:Actor::pendingHits,x
 @loc_C24BC3:
     clc
     rts
 
-sub_C24BC5:
+; State 2: when the sprite script ends: state 3, sprite script 0.
+Brambler_EndAttack:
     ldx z:<setupCurObject
-    lda a:bg1ScrollX,x
+    lda a:SetupObject::params,x
     tax
-    inc a:entityCount,x
+    inc a:SetupObject::params+12,x
     ldx z:<setupCurObject
-    lda a:ram_7E009E,x
+    lda a:SetupObject::animDelay,x
     bne @loc_C24BEA
-    inc a:ram_7E0094,x
-    stz a:tileAnimVram,x
-    stz a:ram_7E003C,x
-    stz a:bg3ScrollY,x
+    inc a:SetupObject::state,x
+    stz a:SetupObject::stateTimer,x
+    stz a:SetupObject::xSpeed,x
+    stz a:SetupObject::ySpeed,x
     .a16
     lda #$0000
     jsr SetupObj_SetAnimation
-    stz a:ram_7E001E,x
+    stz a:SetupObject::sizeIndex,x
 @loc_C24BEA:
     clc
     rts
 
-sub_C24BEC:
-    jsr sub_C23224
+; A = nearest character slot.
+Brambler_FindTarget:
+    jsr SetupObj_FindNearestCharacter
     rts
 
-sub_C24BF0:
+; State 3: after 36 frames: sprite script $77, state 1.
+Brambler_WaitEmerge:
     ldx z:<setupCurObject
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0024
     bcc @loc_C24C0B
     lda #$0001
-    sta a:ram_7E0094,x
+    sta a:SetupObject::state,x
     lda #$0077
     jsr SetupObj_SetAnimation
-    stz a:tileAnimVram,x
+    stz a:SetupObject::stateTimer,x
     clc
     rts
 @loc_C24C0B:
     clc
     rts
 
-sub_C24C0D:
+; State 4: every 4 frames adds a vine segment (up to 12), then state 5.
+Brambler_GrowVine:
     ldx z:<setupCurObject
-    lda a:bg1ScrollX,x
+    lda a:SetupObject::params,x
     tax
-    inc a:entityCount,x
+    inc a:SetupObject::params+12,x
     ldx z:<setupCurObject
-    jsr sub_C24DB9
+    jsr Brambler_TestHit
     bcs @loc_C24C33
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0004
     bne @loc_C24C33
-    lda a:bg1ScrollY,x
+    lda a:SetupObject::params+2,x
     cmp #$000C
     bcs @loc_C24C35
-    stz a:tileAnimVram,x
-    jsr sub_C24DDE
+    stz a:SetupObject::stateTimer,x
+    jsr Brambler_AddVineSegment
 @loc_C24C33:
     clc
     rts
 @loc_C24C35:
-    stz a:layer1PixelHeight,x
+    stz a:SetupObject::weaponBoxSize,x
     lda #$0005
-    sta a:ram_7E0094,x
-    stz a:tileAnimVram,x
+    sta a:SetupObject::state,x
+    stz a:SetupObject::stateTimer,x
     clc
     rts
 
-sub_C24C43:
+; State 5: after 6 frames: state 6.
+Brambler_HoldVine:
     ldx z:<setupCurObject
-    lda a:bg1ScrollX,x
+    lda a:SetupObject::params,x
     tax
-    inc a:entityCount,x
+    inc a:SetupObject::params+12,x
     ldx z:<setupCurObject
-    jsr sub_C24DB9
+    jsr Brambler_TestHit
     bcs @loc_C24C72
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0006
     bne @loc_C24C72
-    stz a:tileAnimVram,x
+    stz a:SetupObject::stateTimer,x
     lda #$0006
-    sta a:ram_7E0094,x
-    lda a:bg1ScrollY,x
+    sta a:SetupObject::state,x
+    lda a:SetupObject::params+2,x
     asl a
     asl a
     clc
     adc #$0003
     adc z:<setupCurPieces
-    sta a:mapHeaderFlags,x
+    sta a:SetupObject::params+8,x
 @loc_C24C72:
     clc
     rts
 
-sub_C24C74:
+; State 6: every 4 frames removes a segment; then sprite script $78 and state 2, or state 8.
+Brambler_RetractVine:
     ldx z:<setupCurObject
-    lda a:bg1ScrollX,x
+    lda a:SetupObject::params,x
     tax
-    inc a:entityCount,x
+    inc a:SetupObject::params+12,x
     ldx z:<setupCurObject
-    jsr sub_C24DB9
+    jsr Brambler_TestHit
     bcs @loc_C24CCF
-    lda a:bg1ScrollY,x
+    lda a:SetupObject::params+2,x
     beq @loc_C24CD1
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0004
     bne @loc_C24CCF
@@ -2877,10 +3058,10 @@ sub_C24C74:
     sta a:.loword(ram_7EF804),y
     rep #$20
     .a16
-    lda a:mapHeaderFlags,x
+    lda a:SetupObject::params+8,x
     sec
     sbc #$0004
-    sta a:mapHeaderFlags,x
+    sta a:SetupObject::params+8,x
     tay
     lda a:ram_7E0000,y
     and #$000F
@@ -2890,14 +3071,14 @@ sub_C24C74:
     beq @loc_C24CBD
     lsr a
     tax
-    lda f:data_DCE637,x
+    lda f:ScriptedObj_ConstPool+1591,x
     sta a:ram_7E0000,y
 @loc_C24CBD:
     rep #$20
     .a16
     ldx z:<setupCurObject
-    dec a:bg1ScrollY,x
-    stz a:tileAnimVram,x
+    dec a:SetupObject::params+2,x
+    stz a:SetupObject::stateTimer,x
     lda z:<setupCurIndex
     xba
     lsr a
@@ -2907,72 +3088,76 @@ sub_C24C74:
     clc
     rts
 @loc_C24CD1:
-    lda a:entityCount,x
+    lda a:SetupObject::params+12,x
     beq @loc_C24CE4
     lda #$0078
     jsr SetupObj_SetAnimation
     lda #$0002
-    sta a:ram_7E0094,x
+    sta a:SetupObject::state,x
     clc
     rts
 @loc_C24CE4:
     lda #$0008
-    sta a:ram_7E0094,x
-    stz a:tileAnimVram,x
+    sta a:SetupObject::state,x
+    stz a:SetupObject::stateTimer,x
     clc
     rts
 
-sub_C24CEF:
+; State 7: after the hit display (SetupObj_TestHitDisplayDone): state 6, or 9 when dead or the parent dies.
+Brambler_WaitHitDisplay:
     ldx z:<setupCurObject
-    jsr sub_C234B9
+    jsr SetupObj_TestHitDisplayDone
     bcc @loc_C24D1E
     .a16
     lda #$0006
-    sta a:ram_7E0094,x
-    sta a:entityCount,x
-    stz a:tileAnimVram,x
-    jsr sub_C234B0
+    sta a:SetupObject::state,x
+    sta a:SetupObject::params+12,x
+    stz a:SetupObject::stateTimer,x
+    jsr SetupObj_TestDead
     bcs @loc_C24D13
-    lda a:bg1ScrollX,x
+    lda a:SetupObject::params,x
     tax
-    lda a:ram_7E0094,x
+    lda a:SetupObject::state,x
     cmp #$000F
     bne @loc_C24D1E
 @loc_C24D13:
     ldx z:<setupCurObject
-    stz a:tileAnimVram,x
+    stz a:SetupObject::stateTimer,x
     lda #$0009
-    sta a:ram_7E0094,x
+    sta a:SetupObject::state,x
 @loc_C24D1E:
     clc
     rts
 
-sub_C24D20:
+; State 8: after 32 frames: new target, state 1.
+Brambler_Rest:
     ldx z:<setupCurObject
-    lda a:bg1ScrollX,x
+    lda a:SetupObject::params,x
     tax
-    inc a:entityCount,x
-    jsr sub_C24DB9
+    inc a:SetupObject::params+12,x
+    jsr Brambler_TestHit
     bcs @loc_C24D4A
     .a16
     lda #$0020
     sta z:<ram_7E0295
     ldx z:<setupCurObject
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     cmp z:<ram_7E0295
     bcc @loc_C24D4A
-    jsr sub_C24BEC
+    jsr Brambler_FindTarget
     ldx z:<setupCurObject
-    sta a:cameraX1+1,x
+    sta a:BossObject::targetSlot,x
     lda #$0001
-    sta a:ram_7E0094,x
+    sta a:SetupObject::state,x
 @loc_C24D4A:
     clc
     rts
 
-sub_C24D4C:
+; State 9: seven frames of death tiles (Brambler_DeathTiles) into the segment pieces; then slotState 0,
+; combatEvents bit 7 cleared, carry set (free).
+Brambler_Die:
     ldx z:<setupCurObject
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0007
     bcs @loc_C24D9A
@@ -2988,7 +3173,7 @@ sub_C24D4C:
     adc #$0003
     tay
     phy
-    lda f:data_C24DAB,x
+    lda f:Brambler_DeathTiles,x
     sta z:<ram_7E0297
     sep #$10
     .i8
@@ -3016,7 +3201,7 @@ sub_C24D4C:
     clc
     rts
 @loc_C24D9A:
-    stz a:ram_7E0000,x
+    stz a:Actor::slotState,x
     sep #$20
     .a8
     lda a:combatEvents
@@ -3027,24 +3212,25 @@ sub_C24D4C:
     sec
     rts
 
-data_C24DAB:
-    .byte $AA, $1D, $AA, $1D, $AC, $1D, $AE, $1D, $AE, $9D, $AC, $9D, $AA, $9D
+Brambler_DeathTiles:
+    .word $1DAA, $1DAA, $1DAC, $1DAE, $9DAE, $9DAC, $9DAA
 
-sub_C24DB9:
+; Carry set (state 7) on a hit or when the parent is in state $0F.
+Brambler_TestHit:
     jsr sub_C2051C
     jsr SetupObj_TakeHitReaction
     bcs @loc_C24DCD
-    lda a:bg1ScrollX,x
+    lda a:SetupObject::params,x
     tax
-    lda a:ram_7E0094,x
+    lda a:SetupObject::state,x
     .a16
     cmp #$000F
     bne @loc_C24DDA
 @loc_C24DCD:
     ldx z:<setupCurObject
     lda #$0007
-    sta a:ram_7E0094,x
-    stz a:tileAnimVram,x
+    sta a:SetupObject::state,x
+    stz a:SetupObject::stateTimer,x
     sec
     rts
 @loc_C24DDA:
@@ -3052,12 +3238,14 @@ sub_C24DB9:
     clc
     rts
 
-sub_C24DDE:
-    ldy a:mapHeaderFlags,x
-    jsr sub_C24E35
-    jsr sub_C24E4F
+; Adds a vine segment piece toward the target (Brambler_BendLastSegment, Brambler_StepVineEnd,
+; Brambler_AimVineSegment) and makes it the weapon box.
+Brambler_AddVineSegment:
+    ldy a:SetupObject::params+8,x
+    jsr Brambler_BendLastSegment
+    jsr Brambler_StepVineEnd
     phy
-    jsr sub_C24E98
+    jsr Brambler_AimVineSegment
     ply
     lda z:<setupCurIndex
     xba
@@ -3077,14 +3265,14 @@ sub_C24DDE:
     lda z:<ram_7E0297
     clc
     adc #$08
-    sta a:layer1PixelWidth,x
+    sta a:SetupObject::weaponBoxOffset,x
     lda z:<ram_7E0299
     clc
     adc #$08
-    sta a:layer1PixelWidth+1,x
+    sta a:SetupObject::weaponBoxOffset+1,x
     lda #$02
-    sta a:layer1PixelHeight,x
-    sta a:layer1PixelHeight+1,x
+    sta a:SetupObject::weaponBoxSize,x
+    sta a:SetupObject::weaponBoxSize+1,x
     rep #$20
     .a16
     lda z:<ram_7E0295
@@ -3092,12 +3280,13 @@ sub_C24DDE:
     tya
     clc
     adc #$0004
-    sta a:mapHeaderFlags,x
-    inc a:bg1ScrollY,x
+    sta a:SetupObject::params+8,x
+    inc a:SetupObject::params+2,x
     rts
 
-sub_C24E35:
-    lda a:bg1ScrollY,x
+; Changes the last segment to its bent tile (DC:E633).
+Brambler_BendLastSegment:
+    lda a:SetupObject::params+2,x
     beq @loc_C24E4E
     sep #$20
     .a8
@@ -3105,7 +3294,7 @@ sub_C24E35:
     and #$0F
     lsr a
     tax
-    lda f:data_DCE633,x
+    lda f:ScriptedObj_ConstPool+1587,x
     sta a:ram_7E0000,y
     rep #$20
     .a16
@@ -3113,15 +3302,16 @@ sub_C24E35:
 @loc_C24E4E:
     rts
 
-sub_C24E4F:
+; Moves the vine end by DC:E643/E645[direction] with the flip signs.
+Brambler_StepVineEnd:
     lda a:ram_7E0000,y
     .a16
     and #$000F
     asl a
     tax
-    lda f:data_DCE643,x
+    lda f:ScriptedObj_ConstPool+1603,x
     sta z:<ram_7E0295
-    lda f:data_DCE645,x
+    lda f:ScriptedObj_ConstPool+1605,x
     sta z:<ram_7E0297
     lda a:ram_7E0000,y
     bit #$4000
@@ -3140,45 +3330,47 @@ sub_C24E4F:
     sta z:<ram_7E0297
 @loc_C24E83:
     ldx z:<setupCurObject
-    lda a:bg2ScrollX,x
+    lda a:SetupObject::params+4,x
     clc
     adc z:<ram_7E0295
-    sta a:bg2ScrollX,x
-    lda a:bg2ScrollY,x
+    sta a:SetupObject::params+4,x
+    lda a:SetupObject::params+6,x
     clc
     adc z:<ram_7E0297
-    sta a:bg2ScrollY,x
+    sta a:SetupObject::params+6,x
     rts
 
-sub_C24E98:
-    lda a:ram_7E002B,x
+; Direction of the next segment toward the target (Math_Direction8, Brambler_TurnToward); tile and offset
+; from DC:E62B..E655.
+Brambler_AimVineSegment:
+    lda a:SetupObject::mapX,x
     clc
-    adc a:bg2ScrollX,x
-    sta z:<ram_7E0256
-    lda a:ram_7E0032,x
+    adc a:SetupObject::params+4,x
+    sta z:<mathResult
+    lda a:SetupObject::mapY,x
     clc
-    adc a:bg2ScrollY,x
-    sta z:<ram_7E025E
-    lda a:cameraX1+1,x
+    adc a:SetupObject::params+6,x
+    sta z:<mathRemainder
+    lda a:BossObject::targetSlot,x
     xba
     asl a
     clc
     .a16
     adc #$E000
     tax
-    lda a:ram_7E0002,x
-    sta z:<ram_7E0246
-    lda a:ram_7E0004,x
-    sta z:<ram_7E024E
-    jsr sub_C22E50
-    jsr sub_C24F22
-    sta a:leaderActor,x
+    lda a:Actor::xPos,x
+    sta z:<mathOperandA
+    lda a:Actor::yPos,x
+    sta z:<mathOperandB
+    jsr Math_Direction8
+    jsr Brambler_TurnToward
+    sta a:SetupObject::params+10,x
     tax
     sep #$20
     .a8
-    lda f:data_DCE62B,x
+    lda f:ScriptedObj_ConstPool+1579,x
     sta z:<ram_7E0295
-    lda f:data_DCE63B,x
+    lda f:ScriptedObj_ConstPool+1595,x
     sta z:<ram_7E0296
     lda z:<ram_7E0295
     and #$0F
@@ -3186,9 +3378,9 @@ sub_C24E98:
     tax
     rep #$20
     .a16
-    lda f:data_DCE653,x
+    lda f:ScriptedObj_ConstPool+1619,x
     sta z:<ram_7E0297
-    lda f:data_DCE655,x
+    lda f:ScriptedObj_ConstPool+1621,x
     sta z:<ram_7E0299
     lda z:<ram_7E0295
     bit #$4000
@@ -3212,18 +3404,19 @@ sub_C24E98:
     ldx z:<setupCurObject
     lda z:<ram_7E0297
     clc
-    adc a:bg2ScrollX,x
+    adc a:SetupObject::params+4,x
     sta z:<ram_7E0297
     lda z:<ram_7E0299
     clc
-    adc a:bg2ScrollY,x
+    adc a:SetupObject::params+6,x
     sta z:<ram_7E0299
     rts
 
-sub_C24F22:
+; Turns the vine direction (params+$0A, 0-7) one step toward direction A; random on an opposite direction.
+Brambler_TurnToward:
     ldx z:<setupCurObject
     sta z:<ram_7E0295
-    lda a:leaderActor,x
+    lda a:SetupObject::params+10,x
     sta z:<ram_7E0297
     lda z:<ram_7E0295
     sec
@@ -3254,69 +3447,73 @@ sub_C24F22:
     bmi @loc_C24F69
     bra @loc_C24F73
 @loc_C24F5D:
-    lda a:leaderActor,x
+    lda a:SetupObject::params+10,x
     rts
 @loc_C24F61:
     lda #$0001
-    jsr sub_C2300B
+    jsr SetupRng_Range
     beq @loc_C24F73
 @loc_C24F69:
     ldx z:<setupCurObject
-    lda a:leaderActor,x
+    lda a:SetupObject::params+10,x
     dec a
     and #$0007
     rts
 @loc_C24F73:
     ldx z:<setupCurObject
-    lda a:leaderActor,x
+    lda a:SetupObject::params+10,x
     inc a
     and #$0007
     rts
 
-sub_C24F7D:
-    lda a:ram_7E0032,x
-    sta a:tsShadow,x
-    lda a:ram_7E0094,x
+; Handler of Tropicallo's shot: screenY = mapY, TropicalloShot_States[state] (states 1-2 are in object_3).
+TropicalloShot_Update:
+    lda a:SetupObject::mapY,x
+    sta a:Actor::screenY,x
+    lda a:SetupObject::state,x
     asl a
     tax
-    jmp (.loword(data_C24F8B),x)
+    jmp (.loword(TropicalloShot_States),x)
 
-data_C24F8B:
-    .addr .loword(sub_C24F91)
-    .addr .loword(sub_C24FEB)
-    .addr .loword(sub_C25041)
+; States of Tropicallo's shot.
+TropicalloShot_States:
+    .addr .loword(TropicalloShot_Start)
+    .addr .loword(TropicalloShot_Chase)
+    .addr .loword(TropicalloShot_Burst)
 
-sub_C24F91:
+; State 0: z = $80, slotState 1, sprite script $75, actionHandler C2:507D, speeds cleared, zSpeed $10,
+; shadow size 1, colour row 15 from the parent's spawnParam ($22 + 3n).
+TropicalloShot_Start:
     ldx z:<setupCurObject
-    inc a:ram_7E0094,x
+    inc a:SetupObject::state,x
     .a16
     lda #$0080
-    sta a:ram_7E0066,x
+    sta a:SetupObject::z,x
     lda #$0001
-    sta a:ram_7E0000,x
-    lda a:ram_7E0032,x
-    sta a:tsShadow,x
+    sta a:Actor::slotState,x
+    lda a:SetupObject::mapY,x
+    sta a:Actor::screenY,x
     lda #$0075
     jsr SetupObj_SetAnimation
-    stz a:column2Vram+1,x
-    lda #.loword(sub_C2507D)
-    sta a:tileAnimFlags,x
-    stz a:eventOtherActor,x
-    stz a:ram_7E003C,x
-    stz a:bg3ScrollX,x
-    stz a:bg3ScrollY,x
-    stz a:layer2PixelWidth,x
+    stz a:SetupObject::shadowSize,x
+    lda #.loword(TropicalloShot_Bounce)
+    sta a:SetupObject::actionHandler,x
+    stz a:SetupObject::xSpeedSub,x
+    stz a:SetupObject::xSpeed,x
+    stz a:SetupObject::ySpeedSub,x
+    stz a:SetupObject::ySpeed,x
+    stz a:SetupObject::zSpeedSub,x
     lda #$0010
-    sta a:layer2PixelHeight,x
+    sta a:SetupObject::zSpeed,x
     lda #$0001
-    jsr sub_C23385
+    jsr SetupObj_SpawnShadow
     ldx z:<setupCurObject
-    lda a:bg1ScrollX,x
+    lda a:SetupObject::params,x
     tax
-    lda a:joypadHeld,x
+    lda a:SetupObject::spawnParam,x
     asl a
     clc
-    adc a:joypadHeld,x
+    adc a:SetupObject::spawnParam,x
     adc #$0022
     .i16
     ldx #$000F

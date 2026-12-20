@@ -659,7 +659,7 @@ D0:0FEB +$4 ptr16 bank=D1  # vm type table, anim label columns
 D0:0FF2 +$2 ptr16 bank=D2  # ptrfield, seeds.txt:85
 D0:0FF5 +$4 ptr16 bank=D1  # vm type table, anim label columns
 D0:0FFB +$4 ptr16 bank=D1  # vm type table, anim label columns
-D0:BB0C +$18 ptr16 bank=DB  # loaded at C2:2492 into pointer $0279
+D0:BB0C +$128 ptr16 bank=DB  # loaded at C2:2492 into pointer $0279
 D0:BDC1 +$3 ptr24  # loaded at C0:461C/C0:4625 as address and bank
 D0:C0E6 +$B0 ptr16 bank=D0  # anim codec label words
 D0:FFD0 +$30 ptr16 bank=D1  # anim codec label words

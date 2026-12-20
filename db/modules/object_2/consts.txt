@@ -1,0 +1,12 @@
+# object_2 constants (name-n). Format: docs/database.md.
+# BossObject::listKind
+ACTION_LIST_ATTACK   0   ActionList   # list from decideRoutine; only death interrupts it; thinkDelay restarts when it ends
+ACTION_LIST_IDLE     1   ActionList   # list from idleRoutine (or startList); a hit or the end of thinkDelay cuts it short
+ACTION_LIST_HIT      2   ActionList   # hit-reaction list (hitRoutine / hitList); death interrupts it
+ACTION_LIST_END      $FF ActionList   # ends an action list and an action script
+# high byte of the action-script spell word (op $0E, SetupObj_SetSpellTargets)
+SPELL_TARGETS_ALL    $01 SpellTargets # with bit 1 clear: every active character; with bit 1 set: every active set-up object in slots 3-5
+SPELL_TARGETS_OBJECTS $02 SpellTargets # clear: characters (one = targetSlot); set: set-up objects (one = the caster itself)
+# random number generator
+SETUP_RNG_SIZE       55  SetupRng     # entries of setupRngTable
+SETUP_RNG_LAG        31  SetupRng     # setupRngIndexB - setupRngIndexA (mod 55)

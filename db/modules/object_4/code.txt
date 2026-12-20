@@ -4,8 +4,11 @@
 #   hand-verified seed, tier 2/3 = heuristic (see docs/database.md)
 # jumptable <range> ...  16-bit code pointers read by the dispatch at site=
 # immptr <site> <target>  the immediate at <site> is the low word of the code address <target>
-code C2:7802-C2:7AF4 m16 x16 t3
+code C2:7802-C2:7938 m16 x16 t1
 immptr C2:7829 C2:7938
+code C2:7938-C2:79B8 m16 x16 t3
+code C2:79B8-C2:7A29 m16 x16 t1
+code C2:7A29-C2:7AF4 m16 x16 t3
 code C2:7AF4-C2:7B01 m16 x16 t1
 jumptable C2:7B01-C2:7B0F site=C2:7AFE bank=C2 m16 x16
 code C2:7B0F-C2:7C67 m16 x16 t1
@@ -67,10 +70,9 @@ immptr C2:8A11 C2:3F4C
 code C2:8A91-C2:8A99 m16 x16 t1
 jumptable C2:8A99-C2:8A9D site=C2:8A96 bank=C2 m16 x16
 code C2:8A9D-C2:8AF6 m16 x16 t1
-code C2:8B00-C2:8B31 m16 x16 t3
+code C2:8AFC-C2:8B39 m16 x16 t2
 immptr C2:8B17 C2:8DCA slot=$008E
 immptr C2:8B25 C2:8E38 slot=$008E
-code C2:8B31-C2:8B39 m16 x16 t2
 jumptable C2:8B39-C2:8B3F site=C2:8B36 bank=C2 m16 x16
 code C2:8B3F-C2:8C28 m16 x16 t2
 jumptable C2:8C28-C2:8C2E site=C2:8C25 bank=C2 m16 x16

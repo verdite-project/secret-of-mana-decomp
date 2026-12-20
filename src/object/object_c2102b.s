@@ -161,7 +161,7 @@ SetupObj_DoColorCommand:
 @loc_C2111C:
     phy
     xba
-    sta z:<ram_7E0246
+    sta z:<mathOperandA
 @loc_C21120:
     lda a:SetupObject::paletteRows,x
     beq @loc_C2112E
@@ -179,13 +179,13 @@ SetupObj_DoColorCommand:
 ; Copies 7 colours (colours 1-7) of colour set z:$46 from C8:1000 + 30 * set to palette row A.
 SetupObj_LoadColorSet:
     phx
-    sta z:<ram_7E024E
+    sta z:<mathOperandB
     .a8
     lda #$C8
     sta z:<(setupWorkPtr+2)
     rep #$20
     .a16
-    lda z:<ram_7E024E
+    lda z:<mathOperandB
     and #$00FF
     asl a
     asl a
@@ -193,15 +193,15 @@ SetupObj_LoadColorSet:
     asl a
     asl a
     tax
-    lda z:<ram_7E0246
+    lda z:<mathOperandA
     and #$00FF
     asl a
-    sta z:<ram_7E024E
+    sta z:<mathOperandB
     asl a
     asl a
     asl a
     asl a
-    sbc z:<ram_7E024E
+    sbc z:<mathOperandB
     adc #$1000
     sta z:<setupWorkPtr
     .i16
@@ -223,7 +223,7 @@ SetupObj_LoadColorSet:
 ; Rotates the colour range z:$46 (high nibble = first, low = last colour) in each paletteRows row.
 SetupObj_RotateRowColors:
     xba
-    sta z:<ram_7E0246
+    sta z:<mathOperandA
 @loc_C21174:
     lda a:SetupObject::paletteRows,x
     beq @loc_C21184
@@ -249,18 +249,18 @@ SetupObj_RotateColorRange:
     asl a
     asl a
     asl a
-    sta z:<ram_7E0256
-    lda z:<ram_7E0246
+    sta z:<mathResult
+    lda z:<mathOperandA
     and #$00F0
     lsr a
     lsr a
     lsr a
-    adc z:<ram_7E0256
-    sta z:<ram_7E025E
-    lda z:<ram_7E0246
+    adc z:<mathResult
+    sta z:<mathRemainder
+    lda z:<mathOperandA
     and #$000F
     asl a
-    adc z:<ram_7E0256
+    adc z:<mathResult
     tay
     sec
     sbc #$0002
@@ -273,7 +273,7 @@ SetupObj_RotateColorRange:
     txy
     dex
     dex
-    cpy z:<ram_7E025E
+    cpy z:<mathRemainder
     bne @loc_C211B2
     lda z:<ram_7E0295
     sta a:bgPaletteShadow,y
@@ -377,21 +377,21 @@ SetupObj_MarkCharacterContacts:
     cmp #$0040
     bcs @loc_C212A0
     lda a:SetupObject::mapX,x
-    sta z:<ram_7E0246
+    sta z:<mathOperandA
     lda a:SetupObject::mapY,x
     clc
     adc a:SetupObject::groundOffset,x
-    sta z:<ram_7E024E
+    sta z:<mathOperandB
     lda a:SetupObject::sizeIndex,x
     beq @loc_C212A0
     asl a
     tax
     lda f:data_D97F09,x
     and #$00FF
-    sta z:<ram_7E0248
+    sta z:<(mathOperandA+2)
     lda f:data_D97F0A,x
     and #$00FF
-    sta z:<ram_7E0250
+    sta z:<(mathOperandB+2)
     .i16
     ldy #$0000
 @loc_C21295:
@@ -418,11 +418,11 @@ SetupObj_TestCharacterContact:
     cmp #$0001
     bne @loc_C212E1
     lda a:Actor::xPos,x
-    sta z:<ram_7E0256
+    sta z:<mathResult
     lda a:Actor::yPos,x
-    sta z:<ram_7E025E
+    sta z:<mathRemainder
     lda a:Actor::xSpeed,x
-    sta z:<ram_7E025A
+    sta z:<(mathResult+4)
     lda a:Actor::shadowSize,x
     and #$0003
     inc a
@@ -430,58 +430,58 @@ SetupObj_TestCharacterContact:
     tax
     lda f:data_D97F09,x
     and #$00FF
-    sta z:<ram_7E0258
+    sta z:<(mathResult+2)
     lda f:data_D97F0A,x
     and #$00FF
-    sta z:<ram_7E0260
+    sta z:<(mathRemainder+2)
     jsr SetupObj_SetCharacterBlockBits
 @loc_C212E1:
     rts
 
-; If the boxes overlap, sets bit 0 (x) / bit 1 (y) in the character's byte +$29 when it moves
+; If the boxes overlap, sets bit 0 (x) / bit 1 (y) in the character's moveOverride (+$29) when it moves
 ; toward the object, so the character's movement code blocks that axis. In: z:$95 = character.
 SetupObj_SetCharacterBlockBits:
     stz z:<ram_7E024A
-    lda z:<ram_7E0246
+    lda z:<mathOperandA
     sec
-    sbc z:<ram_7E0256
+    sbc z:<mathResult
     bpl @loc_C212EF
     .a16
     eor #$FFFF
     inc a
 @loc_C212EF:
     sta z:<ram_7E0252
-    lda z:<ram_7E0248
+    lda z:<(mathOperandA+2)
     clc
-    adc z:<ram_7E0258
+    adc z:<(mathResult+2)
     cmp z:<ram_7E0252
     bcc @loc_C21330
-    lda z:<ram_7E024E
+    lda z:<mathOperandB
     sec
-    sbc z:<ram_7E025E
+    sbc z:<mathRemainder
     bpl @loc_C21305
     eor #$FFFF
     inc a
 @loc_C21305:
     sta z:<ram_7E0252
-    lda z:<ram_7E0250
+    lda z:<(mathOperandB+2)
     clc
-    adc z:<ram_7E0260
+    adc z:<(mathRemainder+2)
     cmp z:<ram_7E0252
     bcc @loc_C21330
-    lda z:<ram_7E0246
+    lda z:<mathOperandA
     sec
-    sbc z:<ram_7E0256
-    eor z:<ram_7E0259
+    sbc z:<mathResult
+    eor z:<(mathResult+3)
     bmi @loc_C21320
     lda #$0001
     ora z:<ram_7E024A
     sta z:<ram_7E024A
 @loc_C21320:
-    lda z:<ram_7E024E
+    lda z:<mathOperandB
     sec
-    sbc z:<ram_7E025E
-    eor z:<ram_7E025A
+    sbc z:<mathRemainder
+    eor z:<(mathResult+4)
     bmi @loc_C21330
     lda #$0002
     ora z:<ram_7E024A
@@ -491,8 +491,8 @@ SetupObj_SetCharacterBlockBits:
     .a8
     ldx z:<ram_7E0295
     lda z:<ram_7E024A
-    ora a:bgModeShadow,x
-    sta a:bgModeShadow,x
+    ora a:Actor::moveOverride,x
+    sta a:Actor::moveOverride,x
     rep #$20
     .a16
     rts
@@ -608,7 +608,7 @@ SetupObj_StepAnimScript:
     lda a:SetupObject::animScript,x
     asl a
     tax
-    lda f:data_DBF9A8,x
+    lda f:SetupAnim_ScriptTable,x
     sta z:<setupWorkPtr
     ldx z:<setupCurObject
     sep #$20
@@ -662,7 +662,7 @@ ObjAnim_CommandHandlers:
     .addr .loword(ObjAnim_Sound)
     .addr .loword(ObjAnim_SetFrameBank)
     .addr .loword(ObjAnim_Restart)
-    .addr .loword(ObjAnim_SetLinkedByte)
+    .addr .loword(ObjAnim_SetLinkedReaction)
     .addr .loword(ObjAnim_PlaceLinked)
     .addr .loword(ObjAnim_SetLinkedAnimStep)
     .addr .loword(ObjAnim_SetLinkedSpeed)
@@ -670,7 +670,7 @@ ObjAnim_CommandHandlers:
     .addr .loword(ObjAnim_ClearBgMap)
     .addr .loword(ObjAnim_StartFlicker)
     .addr .loword(ObjAnim_StopFlicker)
-    .addr .loword(ObjAnim_RunAnimScriptCommand)
+    .addr .loword(ObjAnim_RunActorAnimCommand)
     .addr .loword(ObjAnim_SetScreenY)
     .addr .loword(ObjAnim_SetPieceOffset)
     .addr .loword(ObjAnim_SpawnChildWithFlags)
@@ -735,7 +735,7 @@ ObjAnim_Move:
     sep #$20
     .a8
     stz z:<ram_7E0269
-    stz z:<ram_7E026B
+    stz z:<(mathQuadrant+1)
     ldx z:<setupCurObject
     lda [<setupWorkPtr],y
     sta z:<ram_7E0268
@@ -749,24 +749,24 @@ ObjAnim_Move:
 @loc_C214C4:
     iny
     lda [<setupWorkPtr],y
-    sta z:<ram_7E026A
+    sta z:<mathQuadrant
     lda a:SetupObject::flags,x
     bit #$80
     beq @loc_C214D7
-    lda z:<ram_7E026A
+    lda z:<mathQuadrant
     eor #$FF
     inc a
-    sta z:<ram_7E026A
+    sta z:<mathQuadrant
 @loc_C214D7:
     lda z:<ram_7E0268
     bpl @loc_C214DF
     lda #$FF
     sta z:<ram_7E0269
 @loc_C214DF:
-    lda z:<ram_7E026A
+    lda z:<mathQuadrant
     bpl @loc_C214E7
     lda #$FF
-    sta z:<ram_7E026B
+    sta z:<(mathQuadrant+1)
 @loc_C214E7:
     iny
     phy
@@ -787,7 +787,7 @@ ObjAnim_Move:
     sta a:SetupObject::mapX,x
     jsr SetupObj_NudgeVertical
 @loc_C2150A:
-    lda z:<ram_7E026A
+    lda z:<mathQuadrant
     clc
     adc a:SetupObject::mapY,x
     sta a:SetupObject::mapY,x
@@ -798,7 +798,7 @@ ObjAnim_Move:
 @loc_C2151D:
     lda a:SetupObject::mapY,x
     sec
-    sbc z:<ram_7E026A
+    sbc z:<mathQuadrant
     sta a:SetupObject::mapY,x
     jsr SetupObj_NudgeHorizontal
 @loc_C21529:
@@ -951,7 +951,7 @@ SetupObj_TestMapCollision:
     lda z:<ram_7E023C
     clc
     adc z:<ram_7E0240
-    sta z:<ram_7E026C
+    sta z:<mathSector
     lda z:<ram_7E023E
     sta z:<ram_7E026E
     jsr SetupObj_TestTileAt
@@ -961,13 +961,13 @@ SetupObj_TestMapCollision:
     lda z:<ram_7E023C
     sec
     sbc z:<ram_7E0240
-    sta z:<ram_7E026C
+    sta z:<mathSector
     jsr SetupObj_TestTileAt
     bcs @loc_C21680
     lda #$0002
     sta z:<ram_7E0270
     lda z:<ram_7E023C
-    sta z:<ram_7E026C
+    sta z:<mathSector
     lda z:<ram_7E023E
     clc
     adc z:<ram_7E0242
@@ -992,13 +992,13 @@ SetupObj_ReadGroundLayer:
     lsr a
     lsr a
     lsr a
-    sta z:<ram_7E0246
+    sta z:<mathOperandA
     .a16
     lda #$0080
-    sta z:<ram_7E024E
+    sta z:<mathOperandB
     sep #$20
     .a8
-    jsr sub_C22AA6
+    jsr Math_Multiply8
     rep #$20
     .a16
     lda z:<ram_7E023C
@@ -1007,7 +1007,7 @@ SetupObj_ReadGroundLayer:
     lsr a
     lsr a
     clc
-    adc z:<ram_7E0256
+    adc z:<mathResult
     tay
     lda [<setupSrcPtr],y
     and #$00FF
@@ -1032,22 +1032,22 @@ SetupObj_TestTileAt:
     lsr a
     lsr a
     lsr a
-    sta z:<ram_7E0246
+    sta z:<mathOperandA
     .a16
     lda #$0080
-    sta z:<ram_7E024E
+    sta z:<mathOperandB
     sep #$20
     .a8
-    jsr sub_C22AA6
+    jsr Math_Multiply8
     rep #$20
     .a16
-    lda z:<ram_7E026C
+    lda z:<mathSector
     lsr a
     lsr a
     lsr a
     lsr a
     clc
-    adc z:<ram_7E0256
+    adc z:<mathResult
     tay
     lda [<setupSrcPtr],y
     and #$00FF
@@ -1105,20 +1105,20 @@ SetupObj_TestCharacterCollision:
     cmp #$0040
     bcs @loc_C217A7
     lda a:SetupObject::mapX,x
-    sta z:<ram_7E0246
+    sta z:<mathOperandA
     lda a:SetupObject::mapY,x
     clc
     adc a:SetupObject::groundOffset,x
-    sta z:<ram_7E024E
+    sta z:<mathOperandB
     lda a:SetupObject::sizeIndex,x
     asl a
     tax
     lda f:data_D97F09,x
     and #$00FF
-    sta z:<ram_7E0248
+    sta z:<(mathOperandA+2)
     lda f:data_D97F0A,x
     and #$00FF
-    sta z:<ram_7E0250
+    sta z:<(mathOperandB+2)
     .i16
     ldy #$0000
 @loc_C2175B:
@@ -1135,9 +1135,9 @@ SetupObj_TestCharacterCollision:
     bit #$8000
     bne @loc_C2179F
     lda a:Actor::xPos,x
-    sta z:<ram_7E0256
+    sta z:<mathResult
     lda a:Actor::yPos,x
-    sta z:<ram_7E025E
+    sta z:<mathRemainder
     lda a:Actor::shadowSize,x
     and #$0003
     inc a
@@ -1145,10 +1145,10 @@ SetupObj_TestCharacterCollision:
     tax
     lda f:data_D97F09,x
     and #$00FF
-    sta z:<ram_7E0258
+    sta z:<(mathResult+2)
     lda f:data_D97F0A,x
     and #$00FF
-    sta z:<ram_7E0260
+    sta z:<(mathRemainder+2)
     jsr SetupObj_TestCharacterOverlap
     bcc @loc_C2179F
     sec
@@ -1165,31 +1165,31 @@ SetupObj_TestCharacterCollision:
 ; Out: carry set if box $46/$48, $4E/$50 overlaps box $56/$58, $5E/$60; sets bit 4+Y of
 ; contactBits for character Y.
 SetupObj_TestCharacterOverlap:
-    lda z:<ram_7E0246
+    lda z:<mathOperandA
     sec
-    sbc z:<ram_7E0256
+    sbc z:<mathResult
     bpl @loc_C217B4
     .a16
     eor #$FFFF
     inc a
 @loc_C217B4:
     sta z:<ram_7E0252
-    lda z:<ram_7E0248
+    lda z:<(mathOperandA+2)
     clc
-    adc z:<ram_7E0258
+    adc z:<(mathResult+2)
     cmp z:<ram_7E0252
     bcc @loc_C217E3
-    lda z:<ram_7E024E
+    lda z:<mathOperandB
     sec
-    sbc z:<ram_7E025E
+    sbc z:<mathRemainder
     bpl @loc_C217CA
     eor #$FFFF
     inc a
 @loc_C217CA:
     sta z:<ram_7E0252
-    lda z:<ram_7E0250
+    lda z:<(mathOperandB+2)
     clc
-    adc z:<ram_7E0260
+    adc z:<(mathRemainder+2)
     cmp z:<ram_7E0252
     bcc @loc_C217E3
     ldx z:<setupCurObject
@@ -1240,7 +1240,7 @@ ObjAnim_StartScript:
     stz a:SetupObject::animPos,x
     asl a
     tax
-    lda f:data_DBF9A8,x
+    lda f:SetupAnim_ScriptTable,x
     sta z:<setupWorkPtr
     .i16
     ldy #$0000
@@ -1254,7 +1254,7 @@ ObjAnim_Sound:
     iny
     .i16
     ldx #$000F
-    jsr sub_C230E3
+    jsr Setup_PlaySfx
     ldx z:<setupCurObject
     rts
 
@@ -1277,9 +1277,9 @@ ObjAnim_Restart:
     ldy #$0000
     rts
 
-; Script command (byte): sets the reaction byte of the linked actor (linkedSlot) unless it is
-; disabled (status & $C568) or has an effect running.
-ObjAnim_SetLinkedByte:
+; Script command (byte): sets Actor::reaction of the linked actor (linkedSlot) unless it is disabled
+; (status & $C568) or has an effect running; the byte is skipped either way.
+ObjAnim_SetLinkedReaction:
     ldx z:<setupCurObject
     lda a:SetupObject::linkedSlot,x
     .a16
@@ -1373,7 +1373,7 @@ ObjAnim_PlaceLinked:
     ldx z:<setupCurObject
     rts
 
-; Script command (step, active): sets the linked actor's animStep, animStepActive and byte +$0A,
+; Script command (step, active): sets the linked actor's animStep, animStepActive and moveTimer (+$0A),
 ; and stops it.
 ObjAnim_SetLinkedAnimStep:
     ldx z:<setupCurObject
@@ -1397,7 +1397,7 @@ ObjAnim_SetLinkedAnimStep:
     clc
     adc [<setupWorkPtr],y
     iny
-    sta a:ram_7E000A,x
+    sta a:Actor::moveTimer,x
     stz a:Actor::xSpeed,x
     stz a:Actor::ySpeed,x
     rep #$20
@@ -1405,7 +1405,7 @@ ObjAnim_SetLinkedAnimStep:
     ldx z:<setupCurObject
     rts
 
-; Script command (x, y, n bytes): sets the linked actor's xSpeed, ySpeed and byte +$0A.
+; Script command (x, y, n bytes): sets the linked actor's xSpeed, ySpeed and moveTimer (+$0A: frames to keep moving).
 ObjAnim_SetLinkedSpeed:
     ldx z:<setupCurObject
     lda a:SetupObject::linkedSlot,x
@@ -1430,7 +1430,7 @@ ObjAnim_SetLinkedSpeed:
     clc
     adc [<setupWorkPtr],y
     iny
-    sta a:ram_7E000A,x
+    sta a:Actor::moveTimer,x
     rep #$20
     .a16
     ldx z:<setupCurObject
@@ -1453,7 +1453,7 @@ ObjAnim_SpawnChild:
     ora #$0220
     tay
     .i16
-    ldx #.loword(sub_C231D4)
+    ldx #.loword(SetupChild_Update)
     jsr SetupObj_Allocate
     lda z:<ram_7E0297
     sta a:SetupObject::animScript,x
@@ -1569,13 +1569,15 @@ ObjAnim_StopFlicker:
     sta a:SetupObject::drawFlags,x
     rts
 
-; Script command (word): runs C2:3963 with it (the third interpreter's action, object_2).
-ObjAnim_RunAnimScriptCommand:
+; Script command (word): Setup_RunAnimCommand (object_2) with it: engine_3 animation command (high byte) with
+; its operand (low byte) on actor setupAnimCommandActor. Was ObjAnim_RunAnimScriptCommand; the header said "third
+; interpreter", which is ScriptedObj_RunAction (C2:377A), not this (review-c).
+ObjAnim_RunActorAnimCommand:
     lda [<setupWorkPtr],y
     iny
     iny
     phy
-    jsr sub_C23963
+    jsr Setup_RunAnimCommand
     ply
     ldx z:<setupCurObject
     rts
@@ -1614,7 +1616,7 @@ ObjAnim_SpawnChildWithFlags:
     phy
     ldy z:<ram_7E02A5
     .i16
-    ldx #.loword(sub_C231D4)
+    ldx #.loword(SetupChild_Update)
     jsr SetupObj_Allocate
     lda z:<ram_7E0297
     sta a:SetupObject::animScript,x
@@ -1760,16 +1762,16 @@ SetupObj_AllocateCellHigh:
 
 ; z:$68 = the 16x16 cell key of tile A ((A & $1E0) / 4 | (A & $0F) / 2); z:$6C = A.
 SetupObj_GetCellKey:
-    sta z:<ram_7E026C
+    sta z:<mathSector
     .a16
     and #$000F
     lsr a
-    sta z:<ram_7E026A
-    lda z:<ram_7E026C
+    sta z:<mathQuadrant
+    lda z:<mathSector
     and #$01E0
     lsr a
     lsr a
-    ora z:<ram_7E026A
+    ora z:<mathQuadrant
     sta z:<ram_7E0268
     rts
 
@@ -1856,7 +1858,7 @@ SetupObj_RegisterCellLow:
     tax
     lda z:<ram_7E0268
     sta a:cellSlotTiles,x
-    stx z:<ram_7E026A
+    stx z:<mathQuadrant
     lda z:<cellUploadCount
     .a8
     cmp #$16
@@ -1866,12 +1868,12 @@ SetupObj_RegisterCellLow:
     tax
     stx z:<ram_7E0268
     inc z:<cellUploadCount
-    lda z:<ram_7E026A
+    lda z:<mathQuadrant
     inc a
     sta a:cellLowNext
     rep #$20
     .a16
-    lda z:<ram_7E026C
+    lda z:<mathSector
     asl a
     asl a
     asl a
@@ -1885,7 +1887,7 @@ SetupObj_RegisterCellLow:
     clc
     adc #$2000
     sta a:cellUploadQueue,x
-    lda z:<ram_7E026A
+    lda z:<mathQuadrant
     asl a
     tax
     lda f:data_D97F35,x
@@ -1910,7 +1912,7 @@ SetupObj_RegisterCellHigh:
     tax
     lda z:<ram_7E0268
     sta a:cellSlotTiles,x
-    stx z:<ram_7E026A
+    stx z:<mathQuadrant
     lda z:<cellUploadCount
     .a8
     cmp #$16
@@ -1920,12 +1922,12 @@ SetupObj_RegisterCellHigh:
     tax
     stx z:<ram_7E0268
     inc z:<cellUploadCount
-    lda z:<ram_7E026A
+    lda z:<mathQuadrant
     inc a
     sta a:cellHighNext
     rep #$20
     .a16
-    lda z:<ram_7E026C
+    lda z:<mathSector
     asl a
     asl a
     asl a
@@ -1939,7 +1941,7 @@ SetupObj_RegisterCellHigh:
     clc
     adc #$2000
     sta a:cellUploadQueue,x
-    lda z:<ram_7E026A
+    lda z:<mathQuadrant
     asl a
     tax
     lda f:data_D97F35,x
@@ -2024,7 +2026,7 @@ SetupObj_DrawBgFrameBlocks:
     ldy #$00
 @loc_C21CA8:
     lda [<setupSrcPtr],y
-    sta z:<ram_7E026C
+    sta z:<mathSector
     iny
     iny
     lda [<setupSrcPtr],y
@@ -2053,13 +2055,13 @@ SetupObj_DrawBgFrameBlocks:
 ; unpacked with the mask-and-history scheme; Mode 7 objects use 1-byte cells (upload mode 2),
 ; others 2-byte (mode 1). Also sets the BG scroll and screen position like SetupObj_ScrollBgToObject.
 SetupObj_DrawBgBlock:
-    lda z:<ram_7E026C
+    lda z:<mathSector
     .a16
     and #$FF00
     lsr a
     lsr a
     sta z:<ram_7E0272
-    lda z:<ram_7E026C
+    lda z:<mathSector
     and #$00FF
     asl a
     adc z:<ram_7E0272
@@ -2072,10 +2074,10 @@ SetupObj_DrawBgBlock:
     lda #$7F
     sta z:<(setupDestPtr+2)
     lda z:<ram_7E026E
-    sta z:<ram_7E0246
+    sta z:<mathOperandA
     lda z:<ram_7E026F
-    sta z:<ram_7E024E
-    jsr sub_C22AA6
+    sta z:<mathOperandB
+    jsr Math_Multiply8
     rep #$30
     .a16
     .i16
@@ -2087,7 +2089,7 @@ SetupObj_DrawBgBlock:
     and #$00FF
     asl a
     sta z:<ram_7E0272
-    lda z:<ram_7E0256
+    lda z:<mathResult
     asl a
     sta z:<ram_7E0274
     lda #$0001
@@ -2096,7 +2098,7 @@ SetupObj_DrawBgBlock:
     lda z:<ram_7E026E
     and #$00FF
     sta z:<ram_7E0272
-    lda z:<ram_7E0256
+    lda z:<mathResult
     sta z:<ram_7E0274
     lda #$0002
 @loc_C21D26:
@@ -2378,19 +2380,19 @@ SetupObj_SetPieceX:
     lda [<setupSrcPtr]
     clc
     adc z:<setupPieceOffset
-    sta z:<ram_7E026C
+    sta z:<mathSector
     lda z:<setupCurFlags
     .a8
     bit #$40
     beq @loc_C21F02
     lda z:<ram_7E0270
     clc
-    adc z:<ram_7E026C
+    adc z:<mathSector
     eor #$FF
     inc a
-    sta z:<ram_7E026C
+    sta z:<mathSector
 @loc_C21F02:
-    lda z:<ram_7E026C
+    lda z:<mathSector
     sta (<setupDestPtr)
     rts
 
@@ -2401,19 +2403,19 @@ SetupObj_SetPieceY:
     lda [<setupSrcPtr],y
     clc
     adc z:<(setupPieceOffset+1)
-    sta z:<ram_7E026C
+    sta z:<mathSector
     lda z:<setupCurFlags
     .a8
     bit #$80
     beq @loc_C21F20
     lda z:<ram_7E0270
     clc
-    adc z:<ram_7E026C
+    adc z:<mathSector
     eor #$FF
     inc a
-    sta z:<ram_7E026C
+    sta z:<mathSector
 @loc_C21F20:
-    lda z:<ram_7E026C
+    lda z:<mathSector
     sta (<setupDestPtr),y
     rts
 
@@ -2430,7 +2432,7 @@ SetupObj_SetPieceAttr:
     .i8
     ldy #$02
     lda [<setupSrcPtr],y
-    sta z:<ram_7E026C
+    sta z:<mathSector
     bra @loc_C21F61
 @loc_C21F35:
     rep #$20
@@ -2439,12 +2441,12 @@ SetupObj_SetPieceAttr:
     sta z:<ram_7E026E
     and #$000F
     lsr a
-    sta z:<ram_7E026A
+    sta z:<mathQuadrant
     lda z:<ram_7E026E
     and #$01E0
     lsr a
     lsr a
-    ora z:<ram_7E026A
+    ora z:<mathQuadrant
     tax
     lda a:cellSlotOfTile,x
     asl a
@@ -2454,7 +2456,7 @@ SetupObj_SetPieceAttr:
     sta z:<ram_7E026E
     lda f:data_D97F35,x
     ora z:<ram_7E026E
-    sta z:<ram_7E026C
+    sta z:<mathSector
 @loc_C21F61:
     rep #$10
     .i16
@@ -2465,12 +2467,12 @@ SetupObj_SetPieceAttr:
     xba
     asl a
     clc
-    adc z:<ram_7E026C
-    sta z:<ram_7E026C
+    adc z:<mathSector
+    sta z:<mathSector
     lda z:<setupCurFlags
     xba
     and #$C000
-    eor z:<ram_7E026C
+    eor z:<mathSector
     ldy #$02
     sta (<setupDestPtr),y
     sep #$20
@@ -2947,7 +2949,7 @@ Setup_OpSound:
     lda [<setupScriptPtr]
     inc z:<setupScriptPtr
     inc z:<setupScriptPtr
-    jmp sub_C230C2
+    jmp Setup_PlaySong
 
 ; Opcode (word): unpacks graphics entry n to RAM (Setup_UnpackEntryToRam).
 Setup_OpUnpackRam:
@@ -3039,12 +3041,12 @@ Setup_InitMainObject:
     sta a:Actor::screenY,x
     stz a:SetupObject::hitReaction,x
     lda #$3000
-    sta a:tileAnimSource,x
+    sta a:$0092,x
     stz a:Actor::effectState,x
     sep #$20
     .a8
-    stz a:joypadHeld+4,x
-    stz a:joypadHeld+5,x
+    stz a:$0046,x
+    stz a:$0047,x
     stz a:Actor::typeRecord+4,x
     lda #$01
     sta a:Actor::facing,x
@@ -3177,7 +3179,7 @@ Setup_OpSpawnMainRecord:
     lda [<setupScriptPtr]
     inc z:<setupScriptPtr
     inc z:<setupScriptPtr
-    jsr sub_C23438
+    jsr SetupObj_SpawnFromRecord
     jsr Setup_InitMainObject
     rts
 
@@ -3257,25 +3259,25 @@ Setup_OpUnpackLzVramHigh:
 ; $400-byte block DB:(D0:BB0C[n]) into 7F:7000 + $400 * (index & 3). Called from C2:33BE (object_2).
 Setup_UnpackSetListToRam:
     tax
-    lda f:data_D0BAC0,x
+    lda f:SetupGfx_Sets,x
     .a16
     and #$00FF
     asl a
     asl a
-    sta z:<ram_7E0246
+    sta z:<mathOperandA
 @loc_C22482:
-    ldx z:<ram_7E0246
-    lda f:data_D0BADF,x
+    ldx z:<mathOperandA
+    lda f:SetupGfx_Sets+31,x
     and #$00FF
     cmp #$00FF
     beq @loc_C224C2
     asl a
     tax
-    lda f:data_D0BB0C,x
+    lda f:SetupGfx_Sets+76,x
     sta z:<setupSrcPtr
     lda #$0400
     sta z:<ram_7E0268
-    lda z:<ram_7E0246
+    lda z:<mathOperandA
     and #$0003
     xba
     asl a
@@ -3291,10 +3293,10 @@ Setup_UnpackSetListToRam:
     sta z:<(setupDestPtr+2)
     rep #$20
     .a16
-    stz z:<ram_7E026A
-    stz z:<ram_7E026C
+    stz z:<mathQuadrant
+    stz z:<mathSector
     jsr MaskHist_UnpackToRam
-    inc z:<ram_7E0246
+    inc z:<mathOperandA
     bra @loc_C22482
 @loc_C224C2:
     rts
@@ -3308,20 +3310,20 @@ Setup_UnpackEntryToRam:
     tax
     sep #$20
     .a8
-    lda f:data_D0BC52,x
+    lda f:SetupGfx_Entries,x
     sta z:<(setupSrcPtr+2)
-    lda f:data_D0BC53,x
+    lda f:SetupGfx_Entries+1,x
     sta z:<(setupDestPtr+2)
     rep #$20
     .a16
-    lda f:data_D0BC54,x
+    lda f:SetupGfx_Entries+2,x
     sta z:<setupSrcPtr
-    lda f:data_D0BC56,x
+    lda f:SetupGfx_Entries+4,x
     sta z:<setupDestPtr
-    lda f:data_D0BC58,x
+    lda f:SetupGfx_Entries+6,x
     sta z:<ram_7E0268
-    stz z:<ram_7E026A
-    stz z:<ram_7E026C
+    stz z:<mathQuadrant
+    stz z:<mathSector
     jsr MaskHist_UnpackToRam
     rts
 
@@ -3352,11 +3354,11 @@ MaskHist_UnpackToRam:
     inc z:<setupSrcPtr
     bra @loc_C22513
 @loc_C22511:
-    lda z:<ram_7E026C
+    lda z:<mathSector
 @loc_C22513:
-    ldy z:<ram_7E026A
-    sty z:<ram_7E026C
-    sta z:<ram_7E026A
+    ldy z:<mathQuadrant
+    sty z:<mathSector
+    sta z:<mathQuadrant
     sta [<setupDestPtr]
     inc z:<setupDestPtr
     dex
@@ -3382,18 +3384,18 @@ Setup_UnpackEntryToVram:
     tax
     sep #$20
     .a8
-    lda f:data_D0BC52,x
+    lda f:SetupGfx_Entries,x
     sta z:<(setupSrcPtr+2)
     rep #$20
     .a16
-    lda f:data_D0BC54,x
+    lda f:SetupGfx_Entries+2,x
     sta z:<setupSrcPtr
-    lda f:data_D0BC56,x
+    lda f:SetupGfx_Entries+4,x
     sta f:VMADDL
-    lda f:data_D0BC58,x
+    lda f:SetupGfx_Entries+6,x
     sta z:<ram_7E0268
-    stz z:<ram_7E026A
-    stz z:<ram_7E026C
+    stz z:<mathQuadrant
+    stz z:<mathSector
     jsr MaskHist_UnpackToVram
     rts
 
@@ -3427,20 +3429,20 @@ MaskHist_UnpackToVram:
     inc z:<setupSrcPtr
     bra @loc_C22587
 @loc_C22585:
-    lda z:<ram_7E026C
+    lda z:<mathSector
 @loc_C22587:
-    ldy z:<ram_7E026A
-    sty z:<ram_7E026C
-    sta z:<ram_7E026A
+    ldy z:<mathQuadrant
+    sty z:<mathSector
+    sta z:<mathQuadrant
     lda z:<ram_7E0270
     eor #$0001
     sta z:<ram_7E0270
     beq @loc_C2259D
-    ldy z:<ram_7E026A
+    ldy z:<mathQuadrant
     sty a:VMDATAL
     bra @loc_C225A2
 @loc_C2259D:
-    ldy z:<ram_7E026A
+    ldy z:<mathQuadrant
     sty a:VMDATAH
 @loc_C225A2:
     dex
@@ -3458,17 +3460,17 @@ Setup_UnpackEntryToVramHigh:
     asl a
     asl a
     tax
-    lda f:data_D0BC56,x
+    lda f:SetupGfx_Entries+4,x
     sta f:VMADDL
-    lda f:data_D0BC54,x
+    lda f:SetupGfx_Entries+2,x
     sta z:<setupSrcPtr
-    lda f:data_D0BC58,x
+    lda f:SetupGfx_Entries+6,x
     sta z:<ram_7E0268
-    stz z:<ram_7E026A
-    stz z:<ram_7E026C
+    stz z:<mathQuadrant
+    stz z:<mathSector
     sep #$20
     .a8
-    lda f:data_D0BC52,x
+    lda f:SetupGfx_Entries,x
     sta z:<(setupSrcPtr+2)
     rep #$20
     .a16
@@ -3504,12 +3506,12 @@ MaskHist_UnpackToVramHigh:
     inc z:<setupSrcPtr
     bra @loc_C225FE
 @loc_C225FC:
-    lda z:<ram_7E026C
+    lda z:<mathSector
 @loc_C225FE:
-    ldy z:<ram_7E026A
-    sty z:<ram_7E026C
-    sta z:<ram_7E026A
-    ldy z:<ram_7E026A
+    ldy z:<mathQuadrant
+    sty z:<mathSector
+    sta z:<mathQuadrant
+    ldy z:<mathQuadrant
     sty a:VMDATAH
     dex
     bne @loc_C225F2
@@ -3526,14 +3528,14 @@ Setup_UnpackLzEntryToVram:
     asl a
     asl a
     tax
-    lda f:data_D0BC52,x
+    lda f:SetupGfx_Entries,x
     sta z:<ram_7E0295
     sta z:<ram_7E029D
-    lda f:data_D0BC54,x
+    lda f:SetupGfx_Entries+2,x
     sta z:<ram_7E0297
-    lda f:data_D0BC56,x
+    lda f:SetupGfx_Entries+4,x
     sta z:<ram_7E0299
-    lda f:data_D0BC58,x
+    lda f:SetupGfx_Entries+6,x
     sta z:<ram_7E029B
     .i16
     ldy #$6000
@@ -3555,8 +3557,8 @@ Setup_UnpackLzEntryToVram:
     sta f:VMADDL
     lda z:<ram_7E029B
     sta z:<ram_7E0268
-    stz z:<ram_7E026A
-    stz z:<ram_7E026C
+    stz z:<mathQuadrant
+    stz z:<mathSector
     jmp MaskHist_UnpackToVram
 
 ; LZ-decompresses entry A to 7F:6000, then MaskHist_UnpackToVramHigh.
@@ -3565,14 +3567,14 @@ Setup_UnpackLzEntryToVramHigh:
     asl a
     asl a
     tax
-    lda f:data_D0BC52,x
+    lda f:SetupGfx_Entries,x
     sta z:<ram_7E0295
     sta z:<ram_7E029D
-    lda f:data_D0BC54,x
+    lda f:SetupGfx_Entries+2,x
     sta z:<ram_7E0297
-    lda f:data_D0BC56,x
+    lda f:SetupGfx_Entries+4,x
     sta z:<ram_7E0299
-    lda f:data_D0BC58,x
+    lda f:SetupGfx_Entries+6,x
     sta z:<ram_7E029B
     .i16
     ldy #$6000
@@ -3594,8 +3596,8 @@ Setup_UnpackLzEntryToVramHigh:
     sta f:VMADDL
     lda z:<ram_7E029B
     sta z:<ram_7E0268
-    stz z:<ram_7E026A
-    stz z:<ram_7E026C
+    stz z:<mathQuadrant
+    stz z:<mathSector
     jmp MaskHist_UnpackToVramHigh
 
 ; Loads palette id A (D0:BB24 pointer table, 32 bytes in bank C2) into palette row X of
@@ -3619,7 +3621,7 @@ Setup_LoadPaletteRow:
     tya
     asl a
     tax
-    lda f:data_D0BB24,x
+    lda f:SetupGfx_Sets+100,x
     sta f:A1TL7
     lda #$0020
     sta f:DASL7
@@ -3665,7 +3667,7 @@ Setup_CopyPaletteRow:
     tya
     asl a
     tax
-    lda f:data_D0BB24,x
+    lda f:SetupGfx_Sets+100,x
     sta z:<setupWorkPtr
     .i16
     ldy #$0000
@@ -3726,7 +3728,7 @@ SetupObj_PaletteTaskHandler:
     tax
     lda z:<ram_7E0266
     clc
-    adc f:data_D0BB24,x
+    adc f:SetupGfx_Sets+100,x
     sta z:<setupWorkPtr
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
@@ -3763,7 +3765,7 @@ SetupObj_PaletteTaskHandler:
     tax
     lda #$C200
     sta z:<(setupSrcPtr+1)
-    lda f:data_D0BB24,x
+    lda f:SetupGfx_Sets+100,x
     sta z:<setupSrcPtr
     .i16
     ldy #$0000
@@ -3788,13 +3790,13 @@ SetupObj_PaletteTaskHandler:
 
 ; State routines of the palette task (they run on into object_2: C2:27F2 and up).
 SetupObj_PaletteTaskStates:
-    .addr .loword(sub_C227F2)
-    .addr .loword(sub_C228FA)
-    .addr .loword(sub_C22913)
-    .addr .loword(sub_C22934)
-    .addr .loword(sub_C22955)
-    .addr .loword(sub_C229BD)
-    .addr .loword(sub_C22A57)
+    .addr .loword(PaletteFade_StartRow)
+    .addr .loword(PaletteFade_StepsColors0To3)
+    .addr .loword(PaletteFade_StepsColors4To7)
+    .addr .loword(PaletteFade_StepsColors8To11)
+    .addr .loword(PaletteFade_StepsColors12To15)
+    .addr .loword(PaletteFade_StepRow)
+    .addr .loword(PaletteFade_Finish)
 
 loc_C227DC:
     lda a:SetupObject::state,x
@@ -3804,10 +3806,10 @@ loc_C227DC:
 
 ; State routines of the palette task with option bit 15 (C2:28FA and up).
 SetupObj_PaletteTaskStatesAlt:
-    .addr .loword(sub_C2285B)
-    .addr .loword(sub_C22976)
-    .addr .loword(sub_C22992)
-    .addr .loword(sub_C22992)
-    .addr .loword(sub_C22992)
-    .addr .loword(sub_C229EA)
-    .addr .loword(sub_C22A57)
+    .addr .loword(PaletteFade_StartColor)
+    .addr .loword(PaletteFade_StepsOneColor)
+    .addr .loword(PaletteFade_NextState)
+    .addr .loword(PaletteFade_NextState)
+    .addr .loword(PaletteFade_NextState)
+    .addr .loword(PaletteFade_StepColor)
+    .addr .loword(PaletteFade_Finish)

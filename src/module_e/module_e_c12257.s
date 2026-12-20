@@ -7,15 +7,18 @@
 .segment "BANK_C1"
 
 .export Ai_SetFacingMoveAction, Ai_Run, Ai_Start, Ai_Restart, Ai_CallReaction, Ai_CommitCallDepth
-.export Ai_Random, Ai_HighestSetBit, sub_C12800, Fx_InitDmaQueue, Fx_AllocDmaDescriptor
-.export Fx_SubmitDmaDescriptor, sub_C12BE8, sub_C12BF7, sub_C12C06, Fx_StartTargetBurstsFar
-.export Fx_AllocFilledFar, Fx_FreeFar, Fx_AllocSpriteFar, Fx_DrawSpriteFar, Fx_FreeSpriteFar
-.export Fx_HideSpriteFar, Fx_LoadEffectFar, Fx_SetSpriteFromFrameFar, Fx_GetActorPositionFar
-.export Fx_AllocSpriteListFar, Fx_FreeSpriteListFar, Fx_PlaySoundFar, Fx_ScaleByteByCosineFar
-.export Fx_ScaleByteBySineFar, Fx_ScaleBySineFar, Fx_ScaleByCosineFar, Fx_RandomBelowFar
-.export Fx_NewRegisterWriteFar, Fx_SubmitRegisterWriteFar, sub_C12EDD, Fx_InstallNmiHandler
-.export Fx_RestoreNmiHandler, Fx_WaitFrame, sub_C13007, Fx_QueueVramBlocks, Fx_FreePalettesByMask
-.export sub_C13113, sub_C131E4
+.export Ai_Random, Ai_HighestSetBit, Fx_StartDarkForceThunk, Fx_StepDarkForceThunk
+.export Fx_FreeDarkForceThunk, Fx_InitDmaQueue, Fx_AllocDmaDescriptor, Fx_SubmitDmaDescriptor
+.export Fx_StartFireballThunk, Fx_StepFireballThunk, Fx_FreeFireballThunk, Fx_StartEvilGateThunk
+.export Fx_FreeEvilGateThunk, Fx_StepEvilGateThunk, Fx_StartTargetBurstsThunk
+.export Fx_StartTargetBurstsFar, Fx_AllocFilledFar, Fx_FreeFar, Fx_AllocSpriteFar, Fx_DrawSpriteFar
+.export Fx_FreeSpriteFar, Fx_HideSpriteFar, Fx_LoadEffectFar, Fx_SetSpriteFromFrameFar
+.export Fx_GetActorPositionFar, Fx_AllocSpriteListFar, Fx_FreeSpriteListFar, Fx_PlaySoundFar
+.export Fx_ScaleByteByCosineFar, Fx_ScaleByteBySineFar, Fx_ScaleBySineFar, Fx_ScaleByCosineFar
+.export Fx_RandomBelowFar, Fx_NewRegisterWriteFar, Fx_SubmitRegisterWriteFar
+.export Fx_StartFireBouquetThunk, Fx_FreeFireBouquetThunk, Fx_StepFireBouquetThunk
+.export Fx_InstallNmiHandler, Fx_RestoreNmiHandler, Fx_WaitFrame, Fx_ExpandEffectTiles
+.export Fx_QueueVramBlocks, Fx_FreePalettesByMask, sub_C13113, sub_C131E4
 
 ; Jump table of the 256 AI opcode handlers, indexed by opcode * 2 (Ai_Step).
 Ai_OpcodeHandlers:
@@ -791,9 +794,11 @@ Ai_HighestSetBit:
     pld
     rts
 
+; Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
 sub_C12728:
     rts
 
+; Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
 sub_C12729:
     phd
     php
@@ -818,6 +823,7 @@ sub_C12729:
     rts
     .incbin "rom/C12741.bin"
 
+; Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
 sub_C1275A:
     phd
     php
@@ -838,6 +844,7 @@ sub_C1275A:
     pld
     rts
 
+; Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
 sub_C1276F:
     phd
     php
@@ -861,6 +868,7 @@ sub_C1276F:
     pld
     rts
 
+; Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
 sub_C12787:
     bcs @loc_C1278E
     sta a:ram_7E014F,y
@@ -880,6 +888,7 @@ sub_C12787:
     pld
     rts
 
+; Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
 sub_C1279F:
     phd
     php
@@ -900,6 +909,7 @@ sub_C1279F:
     pld
     rts
 
+; Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
 sub_C127B4:
     phd
     php
@@ -924,15 +934,18 @@ sub_C127B4:
     rts
     .res 52, $FF
 
-sub_C12800:
+; JSL D3:EA00 Fx_StartDarkForceFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 3.
+Fx_StartDarkForceThunk:
     jsl Fx_StartDarkForceFar
     rts
 
-sub_C12805:
+; JSL D3:ED09 Fx_StepDarkForceFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartDarkForce (D3:EA6F).
+Fx_StepDarkForceThunk:
     jsl Fx_StepDarkForceFar
     rts
 
-sub_C1280A:
+; JSL D3:EBFF Fx_FreeDarkForceFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartDarkForce (D3:EA75).
+Fx_FreeDarkForceThunk:
     jsl Fx_FreeDarkForceFar
     rts
 
@@ -997,6 +1010,7 @@ Fx_FreeDmaQueue:
     pld
     rts
 
+; Unreferenced; its loop never advances X. Left automatic.
 sub_C1286C:
     phd
     php
@@ -1579,31 +1593,38 @@ Fx_RetireDmaQueue:
     pld
     rts
 
-sub_C12BE8:
+; JSL D3:EE5C Fx_StartFireballFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 0.
+Fx_StartFireballThunk:
     jsl Fx_StartFireballFar
     rts
 
-sub_C12BED:
+; JSL D3:F159 Fx_StepFireballFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartFireball (D3:EED4).
+Fx_StepFireballThunk:
     jsl Fx_StepFireballFar
     rts
 
-sub_C12BF2:
+; JSL D3:EE14 Fx_FreeFireballFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartFireball (D3:EEDA).
+Fx_FreeFireballThunk:
     jsl Fx_FreeFireballFar
     rts
 
-sub_C12BF7:
+; JSL DC:F927 Fx_StartEvilGateFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 2.
+Fx_StartEvilGateThunk:
     jsl Fx_StartEvilGateFar
     rts
 
-sub_C12BFC:
+; JSL DC:FA04 Fx_FreeEvilGateFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartEvilGate (DC:F993).
+Fx_FreeEvilGateThunk:
     jsl Fx_FreeEvilGateFar
     rts
 
-sub_C12C01:
+; JSL DC:FA6A Fx_StepEvilGateFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartEvilGate (DC:F98D).
+Fx_StepEvilGateThunk:
     jsl Fx_StepEvilGateFar
     rts
 
-sub_C12C06:
+; JSL C1:2C15 Fx_StartTargetBurstsFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kinds 1 and 5.
+Fx_StartTargetBurstsThunk:
     jsl Fx_StartTargetBurstsFar
     rts
 
@@ -1677,9 +1698,9 @@ Fx_StartTargetBursts:
     sta a:ram_7E001A,x
     lda #$0000
     sta a:paletteAltSource,x
-    lda #$3711
+    lda #.loword(Fx_StepPaletteLayer)
     sta a:ram_7E001C,x
-    lda #$345A
+    lda #.loword(Fx_EndPaletteLayer)
     sta a:ram_7E001E,x
     sep #$20
     .a8
@@ -2012,30 +2033,38 @@ Fx_AllocFilledFar:
     jsr Fx_AllocFilled
     rtl
 
+; Far wrapper: JSR Fx_Free, RTL.
 Fx_FreeFar:
     jsr Fx_Free
     rtl
 
+; Far wrapper: JSR Fx_AllocSprite, RTL.
 Fx_AllocSpriteFar:
     jsr Fx_AllocSprite
     rtl
 
+; Far wrapper: JSR Fx_DrawSprite, RTL.
 Fx_DrawSpriteFar:
     jsr Fx_DrawSprite
     rtl
 
+; Far wrapper: JSR Fx_FreeSprite, RTL.
 Fx_FreeSpriteFar:
     jsr Fx_FreeSprite
     rtl
 
+; Far wrapper: JSR Fx_HideSprite, RTL.
 Fx_HideSpriteFar:
     jsr Fx_HideSprite
     rtl
 
+; Far wrapper: JSR Fx_LoadEffect, RTL.
 Fx_LoadEffectFar:
     jsr Fx_LoadEffect
     rtl
 
+; Far wrapper of Fx_SetSpriteFromFrame: pushes the two words the far caller left on the stack (read
+; through D = S + 1 at $08 / $0A) as its stack arguments, calls it, drops them, restores P and D. RTL.
 Fx_SetSpriteFromFrameFar:
     phd
     php
@@ -2063,59 +2092,73 @@ Fx_SetSpriteFromFrameFar:
     pld
     rtl
 
+; Far wrapper: JSR Fx_GetActorPosition, RTL.
 Fx_GetActorPositionFar:
     jsr Fx_GetActorPosition
     rtl
 
+; Far wrapper: JSR Fx_AllocSpriteList, RTL.
 Fx_AllocSpriteListFar:
     jsr Fx_AllocSpriteList
     rtl
 
+; Far wrapper: JSR Fx_FreeSpriteList, RTL.
 Fx_FreeSpriteListFar:
     jsr Fx_FreeSpriteList
     rtl
 
+; Far wrapper: JSR Fx_PlaySound, RTL.
 Fx_PlaySoundFar:
     jsr Fx_PlaySound
     rtl
 
+; Far wrapper: JSR Fx_ScaleByteByCosine, RTL.
 Fx_ScaleByteByCosineFar:
     jsr Fx_ScaleByteByCosine
     rtl
 
+; Far wrapper: JSR Fx_ScaleByteBySine, RTL.
 Fx_ScaleByteBySineFar:
     jsr Fx_ScaleByteBySine
     rtl
 
+; Far wrapper: JSR Fx_ScaleBySine, RTL.
 Fx_ScaleBySineFar:
     jsr Fx_ScaleBySine
     rtl
 
+; Far wrapper: JSR Fx_ScaleByCosine, RTL.
 Fx_ScaleByCosineFar:
     jsr Fx_ScaleByCosine
     rtl
 
+; Far wrapper: JSR Fx_RandomBelow, RTL.
 Fx_RandomBelowFar:
     jsr Fx_RandomBelow
     rtl
 
+; Far wrapper: JSR Fx_NewRegisterWrite, RTL.
 Fx_NewRegisterWriteFar:
     jsr Fx_NewRegisterWrite
     rtl
 
+; Far wrapper: JSR Fx_SubmitRegisterWrite, RTL.
 Fx_SubmitRegisterWriteFar:
     jsr Fx_SubmitRegisterWrite
     rtl
 
-sub_C12EDD:
+; JSL D3:F228 Fx_StartFireBouquetFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 4.
+Fx_StartFireBouquetThunk:
     jsl Fx_StartFireBouquetFar
     rts
 
-sub_C12EE2:
+; JSL D3:F306 Fx_FreeFireBouquetFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartFireBouquet (D3:F277).
+Fx_FreeFireBouquetThunk:
     jsl Fx_FreeFireBouquetFar
     rts
 
-sub_C12EE7:
+; JSL D3:F4AF Fx_StepFireBouquetFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartFireBouquet (D3:F271).
+Fx_StepFireBouquetThunk:
     jsl Fx_StepFireBouquetFar
     rts
 
@@ -2283,7 +2326,9 @@ Fx_WaitFrame:
     pld
     rts
 
-sub_C13007:
+; Calls Gfx_ExpandTilesWithColorSet (Stub_Gfx_ExpandTilesWithColorSet) with DB = $D4, D = 0 and X - $2000;
+; A is passed through. Used by Fx_LoadEffect. Saves D, P and DB.
+Fx_ExpandEffectTiles:
     phd
     php
     rep #$30
@@ -2473,6 +2518,7 @@ Fx_FreePalettesByMask:
     pld
     rts
 
+; Palette-slot selection for Fx_CapturePalettes (one caller); not fully traced, left automatic.
 sub_C13113:
     phd
     php
@@ -2592,6 +2638,7 @@ sub_C13113:
     pld
     rts
 
+; Palette-slot selection for Fx_CapturePalettes (one caller); not fully traced, left automatic.
 sub_C131E4:
     phd
     php

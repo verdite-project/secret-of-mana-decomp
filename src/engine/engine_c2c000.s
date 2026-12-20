@@ -296,13 +296,13 @@ WeaponTrail_ReadTileProperty:
     sep #$20
     .a8
     .i16
-    ldx #.loword(loc_C0B800)
+    ldx #$B800
     stx z:ram_7E000A
     ldx #$0000
     lda a:.loword(weaponTrails+1),y
     asl a
     bcc @loc_C2C1EF
-    ldx #.loword(loc_C0BC00)
+    ldx #$BC00
     stx z:ram_7E000A
     ldx #$4000
 @loc_C2C1EF:
@@ -2175,9 +2175,9 @@ SplitScreen_Setup:
     sta z:bg2ScrollY
     sep #$10
     .i8
-    lda #.loword(data_C80380)
+    lda #.loword(SplitScreen_Tables+64)
     sta a:A1TL7
-    ldx #^data_C80380
+    ldx #^(SplitScreen_Tables+64)
     stx a:A1B7
     lda #$1801
     sta a:DMAP7
@@ -2189,7 +2189,7 @@ SplitScreen_Setup:
     sta a:VMADDL
     ldx #$80
     stx a:MDMAEN
-    lda f:data_C80340
+    lda f:SplitScreen_Tables
     and #$00FF
     asl a
     asl a
@@ -2224,7 +2224,7 @@ SplitScreen_Setup:
     bne @loc_C2CF2D
     ldx #$00
 @loc_C2CF3E:
-    lda f:data_C80340,x
+    lda f:SplitScreen_Tables,x
     sta f:actors+3968,x
     inx
     inx
@@ -2249,7 +2249,7 @@ SplitScreen_Setup:
     .a8
     lda #$00
     sta f:actors+3852
-    lda f:data_C80340
+    lda f:SplitScreen_Tables
     asl a
     asl a
     sta f:actors+3840
@@ -2358,3 +2358,6 @@ Field_UploadMarkerTiles:
 
 Field_FlashTileGraphics:
     .incbin "rom/C2D057.bin"
+
+ScriptedObj_Data:
+    .incbin "assets/setup/actions_a.bin"

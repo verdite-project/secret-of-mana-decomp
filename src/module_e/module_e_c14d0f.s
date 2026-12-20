@@ -39,46 +39,43 @@ Boot_LoadProgram:
     jsr Lz_Decompress
     rts
     .res 60, $FF
-    .incbin "rom/C14D80.bin"
-    .res 63, $00
-    .incbin "rom/C158CF.bin"
-    .res 32, $00
-    .incbin "rom/C15A25.bin"
-    .res 38, $00
-    .incbin "rom/C15B9C.bin"
-    .res 33, $00
-    .incbin "rom/C15E0A.bin"
-    .res 127, $00
+
+SetupBg_Blocks:
+    .incbin "assets/setup/bg_blocks.bin"
 
 Setup_Scripts:
     .incbin "assets/vm/setup_scripts.bin", $0, $3D
-    .addr .loword(sub_C256DB)
+    .addr .loword(Jabberwocky_Start)
     .incbin "assets/vm/setup_scripts.bin", $3F, $F
-    .addr .loword(sub_C256DB)
+    .addr .loword(Jabberwocky_Start)
     .incbin "assets/vm/setup_scripts.bin", $50, $12
-    .addr .loword(sub_C241A0)
+    .addr .loword(BlinkTask_Update)
     .incbin "assets/vm/setup_scripts.bin", $64, $3
-    .addr .loword(sub_C2415D)
+    .addr .loword(ColorRotateTask_Update)
     .incbin "assets/vm/setup_scripts.bin", $69, $17
-    .addr .loword(sub_C2D3F9)
+    .addr .loword(ColorPulseTask_Update)
     .incbin "assets/vm/setup_scripts.bin", $82, $3
-    .addr .loword(sub_C2415D)
+    .addr .loword(ColorRotateTask_Update)
     .incbin "assets/vm/setup_scripts.bin", $87, $3B
-    .addr .loword(sub_C244A8)
+    .addr .loword(Tropicallo_Update)
     .incbin "assets/vm/setup_scripts.bin", $C4, $21
-    .addr .loword(sub_C244A8)
+    .addr .loword(Tropicallo_Update)
     .incbin "assets/vm/setup_scripts.bin", $E7, $B3
-    .addr .loword(sub_C27AF4)
+    .addr .loword(WallFace_Update)
     .incbin "assets/vm/setup_scripts.bin", $19C, $1C
-    .addr .loword(sub_C27AF4)
+    .addr .loword(WallFace_Update)
     .incbin "assets/vm/setup_scripts.bin", $1BA, $CA
-    .addr .loword(sub_C28455)
+    .addr .loword(LimeSlime_Update)
     .incbin "assets/vm/setup_scripts.bin", $286, $22
-    .addr .loword(sub_C28455)
+    .addr .loword(LimeSlime_Update)
     .incbin "assets/vm/setup_scripts.bin", $2AA, $99
-    .addr .loword(sub_C28F33)
+    .addr .loword(ManaBeast_Update)
     .incbin "assets/vm/setup_scripts.bin", $345, $2
-    .addr .loword(sub_C28F20)
+    .addr .loword(ManaBeast_UnpackPhase2Graphics)
     .incbin "assets/vm/setup_scripts.bin", $349, $17
-    .res 47, $FF
-    .incbin "rom/C16549.bin"
+
+Setup_CellTables:
+    .incbin "assets/setup/cell_tables.bin"
+
+SetupAnim_Scripts:
+    .incbin "assets/setup/sprite_scripts.bin"

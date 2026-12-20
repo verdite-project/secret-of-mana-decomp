@@ -1,0 +1,306 @@
+# object_3 labels (name-o). Format: docs/database.md.
+# Creature names come from the object type of the map entity that runs the set-up script
+# spawning the handler (docs/modules/object_3.md, "Who is who"): the monster name string of
+# the type (event $8CF + type in block ca). A handler shared by several types is named after
+# one of them; its header comment lists the others.
+
+# --- Tropicallo (handler Tropicallo_Update, object_2): its thrown shot and a palette blinker
+C2:4FEB routine TropicalloShot_Chase
+C2:5041 routine TropicalloShot_Burst
+C2:507D routine TropicalloShot_Bounce
+C2:50BA routine TropicalloBlink_Update
+C2:50C2 table   TropicalloBlink_States
+C2:50C8 routine TropicalloBlink_Start
+C2:50EE routine TropicalloBlink_ShowFirst
+C2:511F routine TropicalloBlink_ShowSecond
+
+# --- Aegagropilon (scripted-object record 14, type $6E)
+C2:5150 routine Aegagropilon_Init
+C2:5193 routine Aegagropilon_ChooseIdleList
+C2:519E table   Aegagropilon_IdleListRoutines
+C2:51A2 routine Aegagropilon_IdleListMode0
+C2:51C9 routine Aegagropilon_IdleListMode1
+C2:51CD routine Aegagropilon_ChooseAttack
+C2:51D8 table   Aegagropilon_AttackRoutines
+C2:51DC routine Aegagropilon_AttackMode0
+C2:5248 routine Aegagropilon_AttackMode1
+C2:526A routine Aegagropilon_ChooseHitList
+C2:5277 routine Aegagropilon_OnDeath
+C2:5278 routine Aegagropilon_MoveWithGravity
+C2:52B0 routine Aegagropilon_TestHigh
+C2:52B7 routine Aegagropilon_SwallowTarget
+C2:52F0 routine Aegagropilon_MarkHitOnTarget
+C2:5329 routine Aegagropilon_ReleaseTarget
+C2:5354 routine AegagropilonPart_Update
+C2:535C table   AegagropilonPart_States
+C2:5360 routine AegagropilonPart_Start
+C2:538B routine AegagropilonPart_Run
+C2:539F routine AegagropilonPart_FollowParent
+C2:53BD routine AegagropilonPart_MatchParentAction
+
+# --- Spikey Tiger / Blue Spike (record 12, types $5B / $6B)
+C2:53F1 routine SpikeyTiger_Init
+C2:540C routine SpikeyTiger_ChooseIdleList
+C2:542E routine SpikeyTiger_ChooseAttack
+C2:5439 table   SpikeyTiger_AttackRoutines
+C2:543D routine SpikeyTiger_ChooseAttackTiger
+C2:54C7 routine SpikeyTiger_ChooseAttackBlueSpike
+C2:556D routine SpikeyTiger_ChooseHitList
+C2:5571 routine SpikeyTiger_OnDeath
+C2:5572 routine SpikeyTiger_StartDeath
+C2:5576 routine SpikeyTiger_DeathStep
+C2:5586 routine SpikeyTiger_EndEffect
+C2:55A2 routine SpikeyTiger_PinTarget
+C2:55E3 routine SpikeyTiger_ReleaseTarget
+
+# --- movement helpers used by several action scripts
+C2:560B routine SetupObj_AimAtTargetSpeed12
+C2:5612 routine SetupObj_MoveRebounding
+C2:5663 routine SetupObj_SteerTowardTarget
+C2:56A3 data    SetupObj_SteerSpeeds
+C2:56A5 data    SetupObj_SteerSpeedsY
+C2:56C3 routine SetupObj_LandBelowHeight32
+
+# --- Jabberwocky / Hydra (handler from the set-up scripts of types $5C / $6D) and its two heads
+C2:56DB routine Jabberwocky_Start
+C2:5775 routine Jabberwocky_Update
+C2:578A routine Jabberwocky_TestHeadsBusy
+C2:579E routine Jabberwocky_FaceTarget
+C2:580D data    Jabberwocky_FacingAnims
+C2:581D routine Jabberwocky_Decide
+C2:58EF routine Jabberwocky_FireAtTarget
+C2:5906 routine Jabberwocky_CastSpell
+C2:5920 routine Jabberwocky_SetHpThreshold
+C2:5951 routine Jabberwocky_CheckDamage
+C2:59DD routine Jabberwocky_DeathUpdate
+C2:59E5 table   Jabberwocky_DeathStates
+C2:59E9 table   JabberHead_CommandHandlers
+C2:59F7 routine JabberHead_Start
+C2:5A21 local   clearHistory
+C2:5A39 data    JabberHead_RestOffsetX
+C2:5A3B data    JabberHead_RestOffsetY
+C2:5A41 routine JabberHead_StartWither
+C2:5A60 local   regrowTimer
+C2:5A66 routine JabberHead_Wither
+C2:5ACF routine JabberHead_WaitRegrow
+C2:5AFC routine JabberHead_StartRecoil
+C2:5B0E entry   JabberHead_Wait
+C2:5B10 routine JabberHead_Recoil
+C2:5B74 routine JabberHead_WaitBodyDeath
+C2:5B86 routine JabberHead_StartLunge
+C2:5C06 entry   JabberHead_LungeUpdate
+C2:5C0B routine JabberHead_Lunge
+C2:5C61 routine JabberHead_StartReturn
+C2:5C70 entry   JabberHead_WaitReturn
+C2:5C80 routine JabberHead_Return
+C2:5CC8 routine JabberHead_StartIdle
+C2:5CD7 entry   JabberHead_WaitIdle
+C2:5CD9 routine JabberHead_Sway
+C2:5CF1 routine JabberHead_ApplyVelocity
+C2:5D2D routine JabberHead_SteerToTarget
+C2:5D5C routine JabberHead_PlaceAtNeckBase
+C2:5D87 routine JabberHead_FaceTarget
+C2:5DDF data    JabberHead_DirectionTiles
+C2:5DEF routine JabberHead_PickSwayTarget
+C2:5E44 routine JabberHead_UpdateNeck
+C2:5E5D routine JabberHead_ArmBite
+C2:5E7B routine JabberHead_OpenMouth
+C2:5E8C routine JabberHead_CloseMouth
+C2:5E9D routine JabberHead_TakeCommand
+C2:5EC3 routine Math_HalveSigned
+C2:5EC9 routine JabberHead_FollowNeck
+C2:5F60 routine JabberHead_BuildPieces
+
+# --- Tonpole / Snap Dragon / Biting Lizard (record 5, types $71 / $5F / $7A)
+C2:5FE0 routine BitingLizard_DeathStart
+C2:5FF1 entry   BitingLizard_DeathWaitKill
+C2:600F routine BitingLizard_DeathFlicker
+C2:602D routine BitingLizard_DeathEnd
+C2:603B routine BitingLizard_Init
+C2:604B routine BitingLizard_ChooseIdleList
+C2:6053 table   BitingLizard_IdleListRoutines
+C2:6059 routine BitingLizard_IdleListMode0
+C2:6073 routine BitingLizard_IdleListMode1
+C2:60B7 routine BitingLizard_IdleListMode2
+C2:60BB routine BitingLizard_ChooseAttack
+C2:60C3 table   BitingLizard_AttackRoutines
+C2:60C9 routine BitingLizard_AttackMode0
+C2:60CE routine BitingLizard_AttackMode1
+C2:6170 routine BitingLizard_AttackMode2
+C2:6175 routine BitingLizard_ChooseHitList
+C2:617F routine BitingLizard_OnDeath
+C2:6183 routine BitingLizard_LoadAttack
+C2:619A routine BitingLizard_TestNearTarget
+C2:61B1 routine SetupObj_SetRandomSpeed
+C2:61BA local   randomYSpeed
+C2:61D0 routine BitingLizard_GrabTarget
+C2:620D routine SetupObj_SwallowTarget
+C2:6242 routine BitingLizard_SpitTarget
+C2:6273 routine BitingLizard_ReleaseTarget
+C2:6292 routine BitingLizard_LoadLizardStats
+C2:629C routine BitingLizard_RestorePalette
+
+# --- Frost / Fire / Thunder Gigas (record 3, types $5E / $74 / $7D) and their orbiting shots
+C2:62B8 routine Gigas_Init
+C2:62C2 routine Gigas_ChooseIdleList
+C2:630F routine Gigas_ChooseAttack
+C2:63AB routine Gigas_OnDeath
+C2:63AC routine Gigas_ChaseTarget
+C2:63D4 routine Gigas_SpawnOrbs
+C2:641D routine GigasOrb_Update
+C2:642F table   GigasOrb_States
+C2:6437 routine GigasOrb_Start
+C2:644B routine GigasOrb_Expand
+C2:646C routine GigasOrb_Hold
+C2:6483 routine GigasOrb_Shrink
+C2:649D routine GigasOrb_AdvanceAngles
+C2:64BE routine GigasOrb_Place
+
+# --- Hexas (record 9, type $6F) and its attached part
+C2:6501 routine Hexas_Init
+C2:6520 routine Hexas_ChooseIdleList
+C2:654B routine Hexas_ChooseAttack
+C2:6589 table   Hexas_AttackRoutines
+C2:6593 routine Hexas_AttackMode0
+C2:65A1 routine Hexas_AttackMode1
+C2:65AF routine Hexas_AttackMode2
+C2:65BD routine Hexas_AttackMode3
+C2:65CB routine Hexas_AttackMode4
+C2:65DC routine Hexas_OnDeath
+C2:65DD routine Hexas_SetPaletteRow15
+C2:65E7 routine Hexas_StepWithSlide
+C2:65ED routine Hexas_StartRowFade
+C2:6610 routine HexasPart_Update
+C2:6618 table   HexasPart_States
+C2:661C routine HexasPart_Start
+C2:6630 routine HexasPart_FollowParent
+C2:6678 routine HexasPart_MatchParentFrame
+
+# --- Spring Beak / Axe Beak (record 13, types $5D / $76) and its two parts
+C2:66A0 routine SpringBeak_Init
+C2:66D9 routine SpringBeak_ChooseIdleList
+C2:66E5 table   SpringBeak_IdleListRoutines
+C2:66EB routine SpringBeak_IdleListMode0
+C2:6713 routine SpringBeak_IdleListMode1
+C2:673D routine SpringBeak_IdleListMode2
+C2:675A routine SpringBeak_ChooseAttack
+C2:6765 table   SpringBeak_AttackRoutines
+C2:6769 routine SpringBeak_ChooseAttackSpring
+C2:679E routine SpringBeak_ChooseAttackAxe
+C2:67AD routine SpringBeak_OnDeath
+C2:67AE routine SpringBeak_RotateColors
+C2:67D1 routine SpringBeak_StartLeap
+C2:67E5 routine SpringBeak_GetLeapPoint
+C2:67ED table   SpringBeak_LeapPointRoutines
+C2:67F1 routine SpringBeak_GetLeapPointSpring
+C2:6834 routine SpringBeak_GetLeapPointAxe
+C2:6877 routine SpringBeak_ComputeLeapSpeeds
+C2:68FB routine SpringBeak_SnapToLeapPoint
+C2:6903 table   SpringBeak_SnapRoutines
+C2:6907 routine SpringBeak_SnapToLeapPointSpring
+C2:6960 routine SpringBeak_SnapToLeapPointAxe
+C2:69B9 routine SpringBeak_Fly
+C2:69F7 routine SpringBeak_TestLanded
+C2:6A11 routine SpringBeakPart_Update
+C2:6A19 table   SpringBeakPart_States
+C2:6A1D routine SpringBeakPart_Start
+C2:6A37 routine SpringBeakPart_Run
+C2:6A8A data    SpringBeakPart_FrameKeys
+C2:6A8E data    SpringBeakPart_Anims
+C2:6A98 routine SpringBeakPart_FollowParent
+C2:6B13 data    SpringBeakPart_Offsets
+C2:6B15 data    SpringBeakPart_OffsetsY
+
+# --- Vampire / Buffy (record 4, types $62 / $78), its shot and its effect sprite
+C2:6B1B routine Vampire_Init
+C2:6B33 routine Vampire_ChooseIdleList
+C2:6B63 routine Vampire_ChooseAttack
+C2:6BAD routine Vampire_OnDeath
+C2:6BAE routine Vampire_SpawnShot
+C2:6BFF routine Vampire_SpawnEffect
+C2:6C35 routine Vampire_GrabTarget
+C2:6C77 routine Vampire_ReleaseTarget
+C2:6C9F routine VampireEffect_Update
+C2:6CA7 table   VampireEffect_States
+C2:6CAB routine VampireEffect_Start
+C2:6CC2 routine VampireEffect_Wait
+C2:6CCB routine Vampire_Rise
+C2:6CD9 routine Vampire_TestRisen
+C2:6CE0 routine Vampire_AccelerateTowardTarget
+C2:6D2F routine Vampire_SteerTowardTarget
+C2:6D6F routine VampireShot_Update
+C2:6D79 table   VampireShot_States
+C2:6D7D routine VampireShot_Start
+C2:6DAE routine VampireShot_Home
+
+# --- Dark Lich (record 8, type $79) and its part
+C2:6DE7 routine DarkLich_Init
+C2:6DFB routine DarkLich_ChooseIdleList
+C2:6E82 routine DarkLich_ChooseAttack
+C2:6EBA routine DarkLich_ChooseHitList
+C2:6ECA routine DarkLich_OnDeath
+C2:6ECB routine DarkLich_BlendLayer2
+C2:6EEB routine DarkLich_RestoreLayers
+C2:6F05 routine DarkLich_FadeRowsToZero
+C2:6F2E routine DarkLich_FadeRowsToGlow
+C2:6F68 routine DarkLich_FadeRowsToNormal
+C2:6F9C routine DarkLichPart_Update
+C2:6FA4 table   DarkLichPart_States
+C2:6FAC routine DarkLichPart_Start
+C2:6FC3 routine DarkLichPart_FollowParent
+C2:6FE9 routine DarkLichPart_WaitParentDeath
+C2:7001 routine DarkLichPart_End
+C2:7003 routine DarkLichPart_MatchParentAction
+C2:701A routine DarkLichPart_CyclePalettes
+C2:703B table   DarkLichPart_CycleRoutines
+C2:7041 routine DarkLichPart_CycleThreeRows
+C2:7081 routine DarkLichPart_CycleRow13
+C2:70A3 data    DarkLichPart_Row6Ids
+C2:70A7 data    DarkLichPart_Row7Ids
+C2:70AB data    DarkLichPart_Row13Ids
+C2:70AF data    DarkLichPart_Row13AltIds
+
+# --- Mech Rider (record 7, types $60 / $64 / $72) and its homing shot
+C2:70B3 routine MechRider_Init
+C2:70C5 routine MechRider_ChooseIdleList
+C2:7110 routine MechRider_ChooseAttack
+C2:7127 table   MechRider_AttackRoutines
+C2:712D routine MechRider_ChooseAttackFirst
+C2:7172 routine MechRider_ChooseAttackSecond
+C2:71F3 routine MechRider_ChooseAttackThird
+C2:7272 routine MechRider_OnDeath
+C2:7273 routine MechRider_SetShotPalette
+C2:727D routine MechRider_DeathStart
+C2:72C1 routine MechRider_DeathExplosions
+C2:72FF routine MechRider_DeathFade
+C2:7303 routine MechRider_TargetNearestRow
+C2:734B routine MechRider_AlignWithTargetRow
+C2:7388 routine MechRider_TestNearTargetX
+C2:73A7 routine MechRider_StepWithSlide
+C2:73AD routine MechRider_StartBob
+C2:73B7 routine MechRider_Bob
+C2:73E6 routine MechRider_SpawnShot
+C2:7456 routine MechRiderShot_Update
+C2:745E table   MechRiderShot_States
+C2:7464 routine MechRiderShot_Start
+C2:7480 routine MechRiderShot_Home
+C2:74EE routine MechRiderShot_WaitEnd
+
+# --- Great Viper / Dragon Worm (record 10, types $69 / $7B) and its body segments
+C2:74F9 routine GreatViper_Init
+C2:7605 routine GreatViper_ChooseIdleList
+C2:7661 routine GreatViper_ChooseAttack
+C2:76D1 routine GreatViper_ChooseHitList
+C2:76DB data    GreatViper_HitLists
+C2:76E3 routine GreatViper_SwallowTarget
+C2:7716 routine GreatViper_MoveWeaving
+C2:772A routine GreatViper_MoveWeavingMirrored
+C2:773E routine GreatViper_MovePathOrigin
+C2:7753 routine GreatViper_SetXFromPath
+C2:776F routine GreatViper_SetYFromPath
+C2:778B routine GreatViper_SetYFromPathMirrored
+C2:77A7 routine GreatViperSegment_Update
+C2:77AF table   GreatViperSegment_States
+C2:77BF routine GreatViperTail_Update
+C2:77C7 table   GreatViperTail_States
+C2:77D7 routine GreatViperSegment_Start

@@ -43,7 +43,7 @@ C1:84C9 routine Effect_SplitNumberDigits
 C1:84F9 routine Math_DivideByteBy10
 C1:8503 routine Math_DivideLoadedBy10
 C1:8516 entry   Effect_CenterOneDigit
-C1:8522 entry   Effect_OffsetThreeDigits
+C1:8522 entry   Effect_OffsetTwoDigits
 C1:852B routine Effect_ClearStreamEntries
 C1:8564 routine Effect_LoadNumberColors
 C1:859B routine Actor_LoadColorSet
@@ -79,6 +79,8 @@ C1:8D12 routine Spell_RecordPendingHit
 C1:8D1D local   notHit
 C1:8D80 routine Spell_UpdateMissiles
 C1:8DAB routine Effect_RestoreActorGraphics
+C1:8DBE entry   Effect_RestoreGraphicsDone
+C1:8DBF entry   Effect_FlagSetupObjectRestore
 C1:8DC5 routine Spell_UpdateMissileSlots
 C1:8DDE routine Spell_UpdateMissile
 C1:8E93 routine Spell_SteerTowardTarget

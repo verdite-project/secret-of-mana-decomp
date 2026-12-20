@@ -12,7 +12,7 @@
 .export Field_SelectNextCharacter, Field_ResetState, Map_ApplyDisplaySettingsFar, Map_SetHeaderByte4
 .export Palette_RestoreSprites, Palette_SaveSprites, Sprite_AddMirroredPieces, Actor_BuildSwingArc
 .export Actor_StepSwingArcFar, WorldMap_InitHdma, Map_InitMarkerSprites, AnimScript_LoadSpeedTable
-.export WorldMap_BuildHorizonHdma, Party_ReloadWeaponsIfFlagged
+.export WorldMap_BuildHorizonHdma, Party_ClearBarrelStatusFar
 
 ; Loads the tileset of the current map: Tileset_UnpackMetatiles into 7F:C000 / 7F:C800,
 ; then Tileset_ExpandProperties (DB = $7F).
@@ -1099,7 +1099,8 @@ Sprite_ComputePieceStep:
     xba
     rts
 
-; Drops the caller's return address and returns to its caller.
+; ply (16-bit Y) drops the return address of the AnimScript_SkipCommand call, then sec / rts: the
+; caller (Sprite_SetupPieceMorph, C2:A4B7) returns at once with carry set. Runtime: SP moves 01EF -> 01F1.
 AnimScript_DropCaller:
     ply
     sec
@@ -1802,7 +1803,7 @@ Palette_RestoreSprites:
     phy
     ldy #$00FE
 @loc_C2AB36:
-    lda a:.loword(spritePieceBuffers+1536),y
+    lda a:.loword(spritePaletteSave),y
     sta a:spritePaletteShadow,y
     dey
     dey
@@ -1819,7 +1820,7 @@ Palette_SaveSprites:
     ldy #$00FE
 @loc_C2AB48:
     lda a:spritePaletteShadow,y
-    sta a:.loword(spritePieceBuffers+1536),y
+    sta a:.loword(spritePaletteSave),y
     dey
     dey
     bpl @loc_C2AB48
@@ -2438,13 +2439,13 @@ Math_SquareDiv144:
     lda a:RDDIVL
     rts
 
-; Reloads the weapon of each character flagged in status + 1 bit 2. RTL.
-Party_ReloadWeaponsIfFlagged:
+; Actor_ClearBarrelStatus for characters 0-2 (far body of Party_ClearBarrelStatus, which sets DB = $7E). RTL.
+Party_ClearBarrelStatusFar:
     .i16
     ldx #$0000
-    jsr Actor_ReloadWeaponIfFlagged
+    jsr Actor_ClearBarrelStatus
     ldx #$0200
-    jsr Actor_ReloadWeaponIfFlagged
+    jsr Actor_ClearBarrelStatus
     ldx #$0400
-    jsr Actor_ReloadWeaponIfFlagged
+    jsr Actor_ClearBarrelStatus
     rtl

@@ -123,7 +123,7 @@ Inventory_HasEntries:
 @loc_D9FCA5:
     ldx #$0024
 @loc_D9FCA8:
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     cmp #$FE
     bcc @loc_D9FCBA
     inx

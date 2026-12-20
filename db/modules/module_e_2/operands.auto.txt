@@ -6,8 +6,6 @@ C1:2C33 .loword(data_DCFAFD)  # ptrarg X of the call at C1:2C5D
 C1:2C3D .loword(data_DCFB0D)  # ptrarg X of the call at C1:2C5D
 C1:2C49 .loword(data_DCFB2D)  # ptrarg X of the call at C1:2C5D
 C1:2C5A .loword(data_DCFB1D)  # ptrarg X of the call at C1:2C5D
-C1:2C78 .loword(Fx_StepPaletteLayer)  # ptrimm, seeds.txt:167
-C1:2C7E .loword(Fx_EndPaletteLayer)  # ptrimm, seeds.txt:168
 C1:3AE9 .loword(loc_C13AF5-1)  # retaddr pushed for RTS/RTL, $3AF4+1 is a labelled instruction
 C1:3B97 .loword(loc_C13BA0-1)  # retaddr pushed for RTS/RTL, $3B9F+1 is a labelled instruction
 C1:4C58 Lz_CopyLoopTemplate,$000000  # mvn bank of C1:4C58

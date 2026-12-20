@@ -3062,6 +3062,7 @@ Ai_OpVor:
     sta a:Actor::typeId,x
     jmp Ai_Advance4
 
+; Lone RTS before Ai_OpVand; nothing refers to it. Left automatic.
 sub_C12123:
     rts
 
@@ -3077,6 +3078,7 @@ Ai_OpVand:
     sta a:Actor::typeId,x
     jmp Ai_Advance4
 
+; Lone RTS before Ai_OpVset; nothing refers to it. Left automatic.
 sub_C12139:
     rts
 
@@ -3091,6 +3093,7 @@ Ai_OpVset:
     sta a:Actor::typeId,x
     jmp Ai_Advance4
 
+; Lone RTS before Ai_OpJstill; nothing refers to it. Left automatic.
 sub_C1214C:
     rts
 

@@ -3,3 +3,6 @@
 
 # --- actors and display buffers
 7E:E000 $1800 actors             note=12 Actor records of $200 bytes; 0-2 are the characters
+
+# --- saved game-state block 7E:CC00-CC7F (review-b)
+7E:CC00 $24 characterNames     note=three 12-byte name records (text codes), n = character; read by Text_CodeName (code $57 nn, adds the end byte), written by NameEntry; first part of the saved block CC00-CC7F (inventory lists follow at CC24)

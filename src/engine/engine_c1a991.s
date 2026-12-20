@@ -893,16 +893,16 @@ TileAnim_Setup:
     txa
     and #$3F
     tax
-    lda f:data_C80401,x
+    lda f:TileAnim_Sets+1,x
     sec
-    sbc f:data_C80400,x
+    sbc f:TileAnim_Sets,x
     asl a
     bne @loc_C1B10C
     lda #$02
 @loc_C1B10C:
     sta z:ram_7E0001
     stz z:ram_7E0000
-    lda f:data_C80400,x
+    lda f:TileAnim_Sets,x
     rep #$30
     .a16
     .i16
@@ -923,7 +923,7 @@ TileAnim_Setup:
     stz a:.loword(ram_7F8033)
     stz a:.loword(ram_7F803B)
 @nextEntry:
-    lda f:data_C80441,x                 ; next entry
+    lda f:TileAnim_Sets+65,x            ; next entry
     jsr TileAnim_AddEntry
     inx
     inc z:ram_7E0000
@@ -1243,7 +1243,7 @@ TileAnim2_ShiftEvenRowsLeft:
     sta z:ram_7E0006
     rts
 
-; Shifts the odd pixel rows of a tile one pixel left.
+; Shifts the even pixel rows of a tile one pixel right (wraps around; lsr / ror).
 TileAnim2_ShiftEvenRowsRight:
     rep #$20
     .a16
@@ -1286,7 +1286,7 @@ TileAnim2_ShiftEvenRowsRight:
     sta z:ram_7E0006
     rts
 
-; Shifts the even pixel rows of a tile one pixel right.
+; Shifts the odd pixel rows of a tile one pixel left (wraps around; even rows copied).
 TileAnim2_ShiftOddRowsLeft:
     rep #$20
     .a16

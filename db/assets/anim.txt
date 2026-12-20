@@ -6,10 +6,10 @@
 #
 # start    end(exclusive)  path of the built binary                 fields
 D0:FFD0    +$0030      {build}/assets/anim/frame_list_ptrs.bin  label=Anim_FrameListPointers   note=24 frame-list addresses: [0-7] = character weapon sets (Actor_LoadAttackRecord), [16] = default (Entity spawn)
-D1:0000    +$0240      {build}/assets/anim/select_char.bin      label=AttackAnim_CharChoice    note=4 x 9 x 16 bytes: attack animation choice of a character (sub_C1E40E)
-D1:0240    +$0240      {build}/assets/anim/select_monster.bin   label=AttackAnim_MonsterChoice note=4 x 9 x 16 bytes: attack animation choice of a monster (sub_C1E40E)
-D1:0480    +$0140      {build}/assets/anim/by_weapon.bin        label=AttackAnim_ByWeaponType  note=8 x 40 bytes: animId by weapon type and choice (sub_C1E40E)
-D1:05C0    +$0A80      {build}/assets/anim/by_monster.bin       label=AttackAnim_ByMonsterType note=84 x 32 bytes: animId by monster type and choice (sub_C1E40E); types $54-$56 run on into D1:1040
+D1:0000    +$0240      {build}/assets/anim/select_char.bin      label=AttackAnim_CharChoice    note=4 x 9 x 16 bytes: attack animation choice of a character (AttackAnim_Choose)
+D1:0240    +$0240      {build}/assets/anim/select_monster.bin   label=AttackAnim_MonsterChoice note=4 x 9 x 16 bytes: attack animation choice of a monster (AttackAnim_Choose)
+D1:0480    +$0140      {build}/assets/anim/by_weapon.bin        label=AttackAnim_ByWeaponType  note=8 x 40 bytes: animId by weapon type and choice (AttackAnim_Choose)
+D1:05C0    +$0A80      {build}/assets/anim/by_monster.bin       label=AttackAnim_ByMonsterType note=84 x 32 bytes: animId by monster type and choice (AttackAnim_Choose); types $54-$56 run on into D1:1040
 D1:1040    +$1000      {build}/assets/anim/weapon_offsets.bin   label=Anim_WeaponOffsets       note=16 x 256 bytes: weapon piece offset per frame number, characters 1 and 2 (x / y nibbles)
 D1:2040    +$1000      {build}/assets/anim/frame_lists_char.bin label=Anim_CharFrameLists      note=8 x 256 words: character frame lists (frame number -> frame table entry, flips)
 D1:3040    +$0EC0      {build}/assets/anim/tables_a.bin         label=Anim_CharAttackTables    note=character attack tables (8 weapon types x 40 animations), then animation tables of object types

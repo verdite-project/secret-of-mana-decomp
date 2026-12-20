@@ -34,6 +34,9 @@ C1:2723 local   found
 
 # --- effect engine: DMA queue
 C1:2725 local   return        # Ai_HighestSetBit
+C1:2800 routine Fx_StartDarkForceThunk
+C1:2805 routine Fx_StepDarkForceThunk
+C1:280A routine Fx_FreeDarkForceThunk
 C1:280F routine Fx_InitDmaQueue
 C1:284B routine Fx_FreeDmaQueue
 C1:2896 routine Fx_AllocDmaDescriptor
@@ -66,6 +69,13 @@ C1:2BB3 local   release
 C1:2BDF local   done
 
 # --- effect engine: spell effect kind 1 (bursts of sprites around each target)
+C1:2BE8 routine Fx_StartFireballThunk
+C1:2BED routine Fx_StepFireballThunk
+C1:2BF2 routine Fx_FreeFireballThunk
+C1:2BF7 routine Fx_StartEvilGateThunk
+C1:2BFC routine Fx_FreeEvilGateThunk
+C1:2C01 routine Fx_StepEvilGateThunk
+C1:2C06 routine Fx_StartTargetBurstsThunk
 C1:2C0B routine Fx_EndTargetBurstHandler
 C1:2C10 routine Fx_StepTargetBurstHandler
 C1:2C15 routine Fx_StartTargetBurstsFar
@@ -104,6 +114,9 @@ C1:2ED5 routine Fx_NewRegisterWriteFar
 C1:2ED9 routine Fx_SubmitRegisterWriteFar
 
 # --- effect engine: NMI handler and frame sync
+C1:2EDD routine Fx_StartFireBouquetThunk
+C1:2EE2 routine Fx_FreeFireBouquetThunk
+C1:2EE7 routine Fx_StepFireBouquetThunk
 C1:2EEC routine Fx_InstallNmiHandler
 C1:2F33 routine Fx_RestoreNmiHandler
 C1:2F48 local   restore
@@ -113,6 +126,7 @@ C1:2FD8 local   countFrame
 C1:2FDB local   done
 C1:2FE4 routine Fx_WaitFrame
 C1:2FF4 local   wait
+C1:3007 routine Fx_ExpandEffectTiles
 C1:302C data    Fx_ZeroWord
 C1:302E routine Fx_QueueVramBlocks
 C1:3054 local   nextBlock
@@ -162,10 +176,10 @@ C1:392B routine Fx_AllocSpriteList
 C1:393B local   loop          # Fx_AllocSpriteList
 C1:395B routine Fx_FreeSpriteList
 C1:396A local   loop          # Fx_FreeSpriteList
-C1:397D routine Fx_FacingToFlipBits
+C1:397D routine Fx_FacingToHeading
 
 # --- effect engine: spell effects
-C1:399E local   return        # Fx_FacingToFlipBits
+C1:399E local   return        # Fx_FacingToHeading
 C1:39A1 routine Fx_SaveVramBlocks
 C1:39BA routine Fx_RestoreVramBlocks
 C1:39CD routine Fx_BeginSpellEffect
@@ -282,6 +296,12 @@ C1:4788 local   loop          # Fx_CopyBytes
 C1:47EC routine Fx_SignExtendByte
 
 # --- effect engine: field effect (eventFlags $F7)
+C1:4801 routine Fx_StartLucentBeamThunk
+C1:4806 routine Fx_FreeLucentBeamThunk
+C1:480B routine Fx_StepLucentBeamThunk
+C1:4810 routine Fx_StartStreaksThunk
+C1:4815 routine Fx_FreeStreaksThunk
+C1:481A routine Fx_StepStreaksThunk
 C1:481F routine Fx_InitFieldEffect
 C1:4848 routine Fx_ResetOamBuffer
 C1:4892 routine Fx_UpdateFieldEffect

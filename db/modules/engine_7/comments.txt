@@ -24,7 +24,8 @@ C2:A4A5 head Sets up the start and target pieces and the per-piece steps of a mo
 C2:A631 head Computes one piece's step from the start / target distance.
 C2:A69C head Skips one animation-script command: 1 byte for $80-$AF, 2 for $B0-$EF, 3 for $F0-$F7,
 C2:A69C head 4 for $F8-$FE; $FF ends the scan (AnimScript_DropCaller).
-C2:A699 head Drops the caller's return address and returns to its caller.
+C2:A699 head ply (16-bit Y) drops the return address of the AnimScript_SkipCommand call, then sec / rts: the
+C2:A699 head caller (Sprite_SetupPieceMorph, C2:A4B7) returns at once with carry set. Runtime: SP moves 01EF -> 01F1.
 # --- scroll presets, world-map markers, start-up state
 C2:A6C9 head Applies the map's scroll preset (scrollPreset): clears layerScrollState, reads the 4-byte
 C2:A6C9 head record C8:0000 + 4 * n and sets the per-layer follow / auto-scroll modes and speeds.
@@ -62,8 +63,10 @@ C2:AF05 head Speeds for animation-script commands $8F-$AA, 4 bytes each: x, y, z
 C2:AF05 head speed is mirrored by facing; $80 leaves a speed unchanged.
 C2:AF7D head Builds the world-map horizon HDMA table (curve from Math_SquareDiv144).
 C2:AFA9 head A * A / $90. In/out: A (8-bit).
-C2:AFD0 head Reloads the weapon of each character flagged in status + 1 bit 2. RTL.
-C2:AFE3 head Reloads one character's weapon and attack record when flagged. In: X = actor.
+C2:AFD0 head Actor_ClearBarrelStatus for characters 0-2 (far body of Party_ClearBarrelStatus, which sets DB = $7E). RTL.
+C2:AFE3 head Ends the Barrel status of an active character: when status + 1 bit 2 (STATUS_BARREL) is set and none
+C2:AFE3 head of $C1, clears it; with effectState = 0 cancels actionKind (unless $20) and animId, sets +$30 = $FF
+C2:AFE3 head and reloads the weapon graphics. In: X = actor.
 C2:B01E head Ends an attack charge (AI action 7): clears attackLevel and the HUD gauge.
 C2:B053 head Stops the party if all are idle. Out: carry set when any character is busy (effectState
 C2:B053 head nonzero); otherwise zeroes their speeds and +$1D. RTL.

@@ -1,0 +1,365 @@
+# object_2 comments (name-n). Format: docs/database.md.
+# All routines run with D = $0200, DB = $7E, M = X = 16 bits unless a header says otherwise;
+# "self" = the record in setupCurObject (X = setupCurObject on entry of handlers and state routines).
+C2:27F2 head Palette task state 0 (SetupObj_PaletteTaskStates): prepares a fade of a whole palette row.
+C2:27F2 head   rowAddress = 7E:0600 + 32 * row (low byte of target); splits the row's current colours into
+C2:27F2 head   record + $100 and the colours of paletteId (D0:BB24, bank $C2, copied to $0295) into record + $160
+C2:27F2 head   (PaletteFade_SplitColors). Out: state = 1, carry clear.
+C2:285B head Palette task state 0 with option bit 15 (...StatesAlt): the same for one colour (index in bits 8-11 of
+C2:285B head   target, row in bits 0-3): splits it into record + $30, the target colour (one word copied by MVN to
+C2:285B head   $0295) into record + $36. Out: state + 1, carry clear.
+C2:28C6 head Splits BGR555 colours into three 8.8 words each (red, green, blue: component << 8).
+C2:28C6 head   In: $0276 = source colours, $0279 = destination (advanced), $0266 = byte count. Runs with 8-bit index.
+C2:28FA head Palette task state 1: per-step deltas of colours 0-3 (PaletteFade_ComputeSteps over 24 bytes). State + 1.
+C2:2913 head Palette task state 2: per-step deltas of colours 4-7. State + 1.
+C2:2934 head Palette task state 3: per-step deltas of colours 8-11. State + 1.
+C2:2955 head Palette task state 4: per-step deltas of colours 12-15. State + 1.
+C2:2976 head Palette task state 1 (one colour): per-step deltas of its three components; state = 2.
+C2:2992 head Palette task states 2-4 of the one-colour fade: nothing to do, state + 1.
+C2:2999 head Replaces each target component with (target - current) / stepsLeft (Math_DivideSigned16).
+C2:2999 head   In: $0276 = current components, $0279 = target components (overwritten), $0266 = byte count.
+C2:29BD head Palette task state 5: adds the deltas to the 16 current colours and writes them back joined
+C2:29BD head   (PaletteFade_JoinColors) to rowAddress; when stepsLeft counts down to 0, state + 1.
+C2:29EA head Palette task state 5 (one colour): the same for one colour.
+C2:2A17 head Adds the words at $0279 to the words at $0276, $0266 bytes.
+C2:2A27 head Joins 8.8 red, green, blue words at $0276 into BGR555 colours stored at ($0279) (advanced); $0266 bytes.
+C2:2A57 head Palette task state 6: the fade is done; carry set frees the record.
+C2:2A59 head Cosine of a 1024-step angle: adds $100 (a quarter turn, high byte incremented with M = 8) and falls
+C2:2A59 head   into Math_Sin. In: A = angle. Out: A = cos in 8.8, -$100..$100.
+C2:2A60 head Sine of a 1024-step angle. In: A = angle (bits 0-9 used). Out: A = sin in 8.8, -$100..$100.
+C2:2A67 head Sine for an angle 0-$3FF: the second half (>= $200) is the negated first half.
+C2:2A7B head Sine for an angle 0-$1FF: angles from $FF up are mirrored ($200 - A) onto the first quarter.
+C2:2A7B head   Uses $0266 as scratch (absolute operand).
+C2:2A92 head Quarter-wave sine table lookup: A = angle 0-$FF; below $F6 the byte at D9:7DE0 + A (the sine table the
+C2:2A92 head   ring-menu code also uses), else $100 (1.0). Out: A 16-bit.
+C2:2AA6 head Unsigned 8 x 8 multiply with the CPU multiplier: mathResult (word) = mathOperandA * mathOperandB (low bytes).
+C2:2AA6 head   Enter with M = 8 bits (A and the result stores are byte-wide).
+C2:2AC3 head Unsigned 16 x 16 multiply: mathResult (32 bits) = mathOperandA * mathOperandB (words), from four
+C2:2AC3 head   8 x 8 products of the CPU multiplier (DB = $00 meanwhile). Returns with M = 16 bits.
+C2:2B2F head Unsigned 32 x 32 multiply by shift and add: mathResult (64 bits) = mathOperandA * mathOperandB.
+C2:2B2F head   Saves P; 8-bit index for the loop counter.
+C2:2B68 head Signed 8 x 8 multiply (unreferenced): signs from the mathOperandA / mathOperandB bytes, Math_Multiply8,
+C2:2B68 head   then the product is negated when the signs differ. That negation is written for 16-bit A but runs
+C2:2B68 head   with M = 8 (sep #$20 at the start, no rep): an original slip; the bpl skips it for positive results.
+C2:2B94 head Signed 16 x 16 multiply: |A| * |B| with Math_Multiply16, mathResult (32 bits) negated when the signs differ.
+C2:2BC3 head Signed 32 x 32 multiply: |A| * |B| with Math_Multiply32, mathResult (64 bits) negated when the signs differ.
+C2:2C0A head Signed 8 x 8 multiply on the PPU (M7A = sign-extended mathOperandA byte, M7B = mathOperandB byte):
+C2:2C0A head   mathResult = MPYL/MPYM. Unreferenced. Enter with M = 8.
+C2:2C2F head Signed 16 x 16 multiply on the PPU: two 16 x 8 products (M7A/M7B), mathResult = 32-bit product.
+C2:2C2F head   Unreferenced. Returns with M = 16.
+C2:2C91 head Unsigned 8 / 8 divide with the CPU divider: mathResult = mathOperandA / mathOperandB, mathRemainder =
+C2:2C91 head   remainder (bytes). Enter with M = 8. Out: A = 0, or A = $FF (Z clear) when the divisor is 0.
+C2:2CBF head Unsigned 16 / 16 divide by shift and subtract: mathResult = mathOperandA / mathOperandB, mathRemainder =
+C2:2CBF head   remainder (mathOperandA is shifted out). Out: A = 0 (Z set), or A = $FFFF when the divisor is 0.
+C2:2CE6 head Unsigned 32 / 32 divide: mathResult (32) = mathOperandA / mathOperandB, mathRemainder (32) = remainder.
+C2:2CE6 head   Out: A = 0, or $FFFF when the divisor is 0.
+C2:2D2E head Signed 8 / 8 divide (unreferenced): Math_Divide8 on the magnitudes, quotient negated when the signs
+C2:2D2E head   differ, remainder takes the dividend's sign. Out: A = 0, $FF on a zero divisor. M = 8.
+C2:2D69 head Signed 16 / 16 divide: Math_Divide16 on the magnitudes, quotient negated when the signs differ,
+C2:2D69 head   remainder takes the dividend's sign. Out: A = 0 (Z set), $FFFF on a zero divisor.
+C2:2DA5 head Signed 32 / 32 divide (Math_Divide32 on the magnitudes, signs as in Math_DivideSigned16).
+C2:2DF9 head Integer square root: mathOperandB (word) = floor(sqrt(mathOperandA, 32 bits)), two bits per step;
+C2:2DF9 head   $024A holds the remainder. mathOperandA is consumed. Returns with 16-bit index.
+C2:2E2A head Direction (0-3) from the point (mathResult, mathRemainder) to (mathOperandA, mathOperandB):
+C2:2E2A head   quadrant, then which axis is longer. Out: A = 0-3 (as SetupObj_GetDirection4ToTarget returns it).
+C2:2E50 head Direction (0-7) from (mathResult, mathRemainder) to (mathOperandA, mathOperandB): quadrant * 2 plus the
+C2:2E50 head   sector of Math_SplitQuadrant3 (an axis ratio beyond 2:1 counts as straight). Out: A = 0-7.
+C2:2E77 head Angle (0-$FF) from (mathResult, mathRemainder) to (mathOperandA, mathOperandB): quadrant * 64 plus a
+C2:2E77 head   0-$3F angle inside it (Math_SplitQuadrant64). Out: A = angle.
+C2:2EA0 head mathOperandA -= mathResult, mathOperandB -= mathRemainder: the vector dx, dy.
+C2:2EAF head mathQuadrant = quadrant of (dx = mathOperandA, dy = mathOperandB): 0 = +x +y, 1 = -x +y, 2 = -x -y, 3 = +x -y.
+C2:2ECC head mathOperandA = |mathOperandA|, mathOperandB = |mathOperandB|.
+C2:2EE3 head mathSector = 0 when |dy| >= |dx|, else 1.
+C2:2EF4 head mathSector = 0 when |dy| / 2 >= |dx|, 2 when |dx| / 2 >= |dy|, else 1 (the diagonal).
+C2:2F1A head mathSector = an angle 0-$3F inside the quadrant: $1F minus or plus min(larger / smaller, 31) (Math_Divide16).
+C2:2F61 head Unit vector from ($0295, $0299) to ($029D, $02A1): $02A5/$02A7 = dx / distance and $02A9/$02AB = dy /
+C2:2F61 head   distance as 16.16 fixed point, $02AD = distance (Math_Distance); a vertical vector (dx = 0) gives
+C2:2F61 head   0 and +-1 directly. $029D / $02A1 are overwritten with dx, dy.
+C2:2FCC head $02AD = sqrt(dx^2 + dy^2) for dx = $029D, dy = $02A1 (Math_MultiplySigned16, Math_SquareRoot32).
+C2:300B head Random number in 0..A: SetupRng_NextByte * (A + 1) / 256; with A = 0 the byte itself (0-255).
+C2:300B head   In: A = range (low byte). Out: A = result, 16-bit A and index. Works with DB = $00 or $7E.
+C2:302C head Next byte of the generator: advances setupRngIndexA / setupRngIndexB (mod 55) and XORs entry B into
+C2:302C head   entry A. Out: A = new entry (8-bit A and index, as SetupRng_Range calls it).
+C2:3048 head Advances the index at setupRngIndexA + X (mod 55); X + 1. 8-bit A and index.
+C2:3057 head Seeds the generator: copies SetupRng_SeedTable to setupRngTable, setupRngIndexA = A * 55 / 256,
+C2:3057 head   setupRngIndexB = 31 entries further. In: A = seed byte (called from Setup_InitGame).
+C2:308B head Initial contents of setupRngTable (55 bytes).
+C2:30C2 head Starts a song: soundCommand = SOUND_CMD_PLAY_SONG, operands = A (low byte), 4, $0F; Sound_Command.
+C2:30C2 head   Target of the set-up script opcode sound.
+C2:30E3 head Plays a sound effect: soundCommand = SOUND_CMD_PLAY_SFX, operands = A (low byte), X (word: the
+C2:30E3 head   callers pass $000F, or 0); Sound_Command.
+C2:30FD head Sends sound command A (low byte) without operands. Unreferenced.
+C2:310A head Sends SOUND_CMD_MUSIC_VOLUME with operand A (low byte).
+C2:311D head Handler of a shadow object (spawned by SetupObj_SpawnShadow): runs SetupShadow_States[state].
+C2:3125 head States of the shadow object.
+C2:3129 head Shadow state 0: clears the sub-pixels and z, selfDraw = 1, sprite script SetupShadow_Anims[shadowSize],
+C2:3129 head   actionHandler = SetupShadow_StickToParent; runs on into state 1.
+C2:3151 head Shadow state 1: follows the parent's shadowSize (params+0 = parent): 0 frees the shadow (carry set);
+C2:3151 head   a new value changes its sprite script. Carry clear otherwise.
+C2:3172 head Sprite script of the shadow for each shadowSize.
+C2:3182 head Action handler of the shadow: mapX = parent's mapX, mapY = parent's mapY + groundOffset, i.e. the
+C2:3182 head   ground point under the parent whatever its z.
+C2:3197 head Handler of an explosion (spawned by SetupObj_SpawnAtRandomOffset, object_1): SetupExplosion_States[state].
+C2:319F head States of the explosion object.
+C2:31A3 head Explosion state 0: screenY = $7FFF (sorted last), layerFlags = 1, sub-pixels and z cleared,
+C2:31A3 head   slotState = 1, sprite script $15C; runs on into state 1.
+C2:31C9 head Explosion state 1: frees itself (carry set) once the sprite script has ended (animDelay = 0).
+C2:31D4 head Handler of a child sprite (ObjAnim_SpawnChild*, object_1): SetupChild_States[state].
+C2:31DC head States of the child sprite.
+C2:31E0 head Child state 0: slotState = 1, screenY = $07FF, starts sprite script animScript (set by the spawner).
+C2:31F7 head Child state 1: position = parent (params+0) mapX + params+2, mapY + params+4; frees itself when
+C2:31F7 head   its sprite script has ended.
+C2:3224 head Nearest character: of slots 0-2 with slotState 1 and not STATUS_DEAD, the one with the smallest
+C2:3224 head   |dx| + |dy| to self (SetupObj_GetDistanceTo). Out: A = slot (0 if none), $021A = its distance.
+C2:325A head Farthest character (as SetupObj_FindNearestCharacter, largest distance). Out: A = slot, $021A = distance.
+C2:328D head First active, living character whose status has bit 1 or bit 4 set (part of STATUS_FLINCH, STATUS_UNCONSCIOUS).
+C2:328D head   Out: A = slot, or $FFFF. No static caller.
+C2:32BC head Adds an acceleration to xSpeed / ySpeed and clamps both to +-$021A.
+C2:32BC head   In: [$020C] = table of (x, y) word pairs indexed by targetDir, $021A = maximum speed.
+C2:3313 head Aims the speed at the target character: xSpeed / ySpeed = unit vector (Math_UnitVector) to actor
+C2:3313 head   targetSlot times A (Math_MultiplySigned32, integer part). In: A = speed, X = self.
+C2:3372 head thinkDelay = (100 - agility) / 2 (Actor::agility of self). In: X = self.
+C2:3385 head Spawns the shadow of self: shadowSize = sizeIndex = A, allocates a SetupShadow_Update record (flags
+C2:3385 head   self's camera bits | $2800) placed at self, params+0 = self. In: A = shadow size, X = self. Out: A = self.
+C2:33BE head Spawns a projectile of kind A at self + (dx, dy) toward the character Y.
+C2:33BE head In: A = kind, Y = target slot, X = self, $0295/$0297 = dx, dy (dy is also raised by z / 2).
+C2:33BE head Handler = DC:E683[kind], flags = self's camera bits | $AA20; Projectile::parent = self, target = target record,
+C2:33BE head targetSlot = Y, kind = A, paletteId = DC:E6C1[kind] (struct Projectile, object_4); loads the kind's graphics set
+C2:33BE head (Setup_UnpackSetListToRam) and colour row 15. Carry set (from SetupObj_Allocate) if no record.
+C2:3438 head Spawns a scripted object from record A of D0:BC34 (13 words in bank $C2; set-up opcode
+C2:3438 head   spawn_main_record): word 0 = allocation flags, handler ScriptedObj_Update; then drawFlags,
+C2:3438 head   initRoutine, idleRoutine, decideRoutine, hitRoutine, startList, hitList, actionTable, shadowSize,
+C2:3438 head   deathRoutine, centerYOffset (Actor::height = its negation), extraStates. Out: X = record.
+C2:34B0 head Carry set when self is dead (Actor::status bit 15).
+C2:34B9 head Carry clear while a hit display is due: stateTimer < 60 and (an HP change is pending or the damage
+C2:34B9 head   number effect (effectState $40) runs); carry set otherwise.
+C2:34D8 head Handler of the scripted objects (records from SetupObj_SpawnFromRecord): states 0-3 run action lists
+C2:34D8 head   (ScriptedObj_States); states 4 and up go to extraStates[state - 4] (JMP ($020C)) when extraStates
+C2:34D8 head   is set, else to the death states. Format: docs/formats/action-scripts.md.
+C2:3504 head States of a scripted object: 0 start, 1 choose a list, 2 next action, 3 perform it, 4-6 death
+C2:3504 head   (SetupObj_CheckDefeated, SetupObj_DeathExplosions, SetupObj_DeathFadeWithCall).
+C2:3512 head State 0: thinkDelay, frameCounter = 0, currentAction = $FF, shadow (shadowSize), initRoutine;
+C2:3512 head   actionList = startList, listKind = ACTION_LIST_IDLE, state 2; runs on into ScriptedObj_RunNextAction.
+C2:3551 head State 1: actionList = ScriptedObj_PickList, position 0, state 2; falls into ScriptedObj_RunNextAction.
+C2:3561 head State 2: reads the next action number of actionList (bank $C2). $FF: back to state 1 (new list).
+C2:3561 head   Else ScriptedObj_RunAction, stateTimer = 0, state 3; runs on into ScriptedObj_PerformAction.
+C2:3594 head State 3: calls actionStepRoutine, then ScriptedObj_TestActionDone; when the action is done, requests
+C2:3594 head   the spell cast if castPending was set and goes back to state 2. Carry clear (keep the record).
+C2:35B9 head setupPendingCaster = self: Setup_UpdateObjects starts self's prepared spell.
+C2:35BF head Calls initRoutine (JMP ($020C)) if it is set.
+C2:35CC head Chooses the next action list. listKind HIT and dead: state 4 and on to SetupObj_CheckDefeated (pops its
+C2:35CC head   caller's return address). After an attack list: restarts thinkDelay. When frameCounter has reached
+C2:35CC head   thinkDelay: decideRoutine; carry clear = its list (listKind ATTACK). Otherwise listKind IDLE and the list
+C2:35CC head   of idleRoutine. Out: A = list address.
+C2:3617 head Calls decideRoutine (JMP ($020C)); returns at once if it is 0.
+C2:3622 head Calls hitRoutine (JMP ($020C)); returns at once if it is 0. Unreferenced.
+C2:362D head Carry set when the running action is over. actionEndTest (if set) decides alone. Otherwise: a hit
+C2:362D head   (SetupObj_TakeHitReaction) during an idle list, or death, starts the hit list (hitRoutine's list or
+C2:362D head   hitList, listKind HIT); death during a hit list goes to state 4; actionDuration frames, or else the end
+C2:362D head   of the sprite script, end the action; an idle list also ends when thinkDelay has passed (unless actionFlags bit 0).
+C2:36B3 head Calls the routine at address A in bank $C2 (stores it in setupScriptPtr, JMP ($0230)); it returns with RTS.
+C2:36BC head Moves self by xSpeed / ySpeed (whole pixels): each axis is undone and nudged
+C2:36BC head   (SetupObj_NudgeVertical / Horizontal) when map or character collision blocks it.
+C2:36FF head As SetupObj_MoveWithCollision with sub-pixel speeds (xSpeedSub / ySpeedSub added to mapXSub / mapYSub).
+C2:3766 head Action end test: carry set (and z, zSub, actionHandler cleared) once z is 0 or below: the object has landed.
+C2:377A head The action-script interpreter: starts action A of self. Same as currentAction: nothing. Otherwise
+C2:377A head   currentAction = A, script = actionTable[A] (bank $C2, pointer in setupScriptPtr), clears actionHandler,
+C2:377A head   the six speeds, actionDuration, actionStepRoutine, actionEndTest and actionFlags, then runs the whole
+C2:377A head   script at once: opcode bytes through ActionOp_Handlers, $FF ends. In: A = action, X = self. Y = script offset.
+C2:37C7 head Jumps to the handler of opcode A (ActionOp_Handlers). Handlers get Y = offset of the first operand and
+C2:37C7 head   return Y past their operands (operands are words read with lda [$30],y unless stated).
+C2:37CC head Opcode handlers of the action-script interpreter, opcodes $00-$15.
+C2:37F8 head Op $00 w: start sprite script w (SetupObj_SetAnimation).
+C2:3802 head Op $01 w1..w6: xSpeedSub, xSpeed, ySpeedSub, ySpeed, zSpeedSub, zSpeed = w1..w6.
+C2:382F head Op $02 w: actionHandler = w (movement routine run by SetupObj_RunActionHandler each frame).
+C2:3839 head Op $03 w: actionStepRoutine = w (called each update frame while the action runs).
+C2:3843 head Op $04 w: actionEndTest = w (carry set from it ends the action).
+C2:384D head Op $05 w: actionDuration = w frames.
+C2:3857 head Op $06: sets SETUPOBJ_HFLIP.
+C2:3866 head Op $07: sets SETUPOBJ_VFLIP.
+C2:3875 head Op $08: toggles SETUPOBJ_HFLIP.
+C2:3881 head Op $09: toggles SETUPOBJ_VFLIP.
+C2:388D head Op $0A: clears SETUPOBJ_HFLIP.
+C2:3899 head Op $0B: clears SETUPOBJ_VFLIP.
+C2:38A5 head Op $0C w: word at Actor::attackRecord = w (attackRecord and weaponType).
+C2:38AF head Op $0D w: shadowSize = w (0 removes the shadow).
+C2:38B9 head Op $0E w: prepares spell w (SetupObj_SetSpellTargets: low byte spell, high byte target bits);
+C2:38B9 head   castPending = 1, so the spell is cast when the action ends.
+C2:38CB head Op $0F k, dx, dy (three bytes): spawns projectile kind k at self + (dx, dy) toward targetSlot
+C2:38CB head   (SetupObj_SpawnProjectile); dx is negated when SETUPOBJ_HFLIP is set.
+C2:390F head Op $10 w: calls routine w (ActionOp_JumpToRoutine), which returns with RTS.
+C2:391D head Jumps to routine A (setupScriptArg, JMP ($0233)).
+C2:3922 head Op $11 o, v: word at self + o = v.
+C2:3934 head Op $12 w: Setup_RunAnimCommand w (an engine_3 animation command on setupAnimCommandActor).
+C2:3940 head Op $13 w: loads attack entry w for self (Stub_Stats_LoadSpecialAttack, A = w, X = self).
+C2:394F head Op $14 w: Setup_PlaySfx w (X = $000F).
+C2:395C head Op $15 w: continues the script at address w (bank $C2), Y = 0.
+C2:3963 head Runs one engine_3 animation-script command on actor setupAnimCommandActor (nothing when it is negative):
+C2:3963 head   Stub_AnimScript_ExecCmdFar with A = command << 8 | operand. Not the action-script interpreter.
+C2:396D head Prepares a spell cast by self: spellId = A low byte, clears spellSpirit and spellTargets, and sets
+C2:396D head   spellTargets / spellTargetCount from the high byte: bit 1 clear = characters (bit 0 clear: targetSlot;
+C2:396D head   set: every active living one), bit 1 set = set-up objects (bit 0 clear: self; set: every active one in
+C2:396D head   slots 3-5). Targets are stored as slot + 1. In: A = spell word, X = self. M = 8 inside.
+C2:3A41 head targetSlot = nearest character, targetDir = its direction 0-7 (SetupObj_GetDirection8ToTarget).
+C2:3A52 head targetSlot = nearest character, targetDir = its direction 0-3 (SetupObj_GetDirection4ToTarget).
+C2:3A63 head Carry clear when character A is lined up with self: |dx| < 16 or |dy| < 8.
+C2:3A9A head Death effects (called by SetupObj_DeathFade / DeathFadeWithCall): sprite script 0 (or $133 for a
+C2:3A9A head   SETUPOBJ_BG_FRAME object), then spawns the burst (SetupBurst_Update, at mapX, mapY + centerYOffset) and
+C2:3A9A head   its canvas-clearing object (SetupCanvas_Update).
+C2:3ADB head Handler of the death burst: SetupBurst_States[state].
+C2:3AE3 head States of the death burst.
+C2:3AE7 head Burst state 0: colours 14/15 of sprite row 7 = red / white, colorCycle = $EFB4, paletteRows = row 15,
+C2:3AE7 head   slotState 1, screenY $07FF, sprite script 1, 256 particles (SetupBurst_InitParticles), uploads the
+C2:3AE7 head   canvas, sound effect $15.
+C2:3B2A head Burst state 1, 75 frames: moves the particles (fewer each frame: 256 - 3 * stateTimer) by their
+C2:3B2A head   speeds and plots those still inside the canvas (SetupBurst_PlotParticle); requests the upload. Then
+C2:3B2A head   frees itself.
+C2:3B98 head Fills burstParticles: 256 entries at the canvas origin with speed (cos, sin) of a random angle times a
+C2:3B98 head   random radius times $2C0 (SetupRng_Range, Math_Cos / Math_Sin, Math_Multiply16).
+C2:3C0E head Sets one pixel of the canvas (setupGfxBuffer, 4bpp tiles in 16 x 16 cells) in plane 1, and in plane 0
+C2:3C0E head   for particles in the second half of each 16-byte pair. In: A = x | y << 8 (whole pixels), $021A = particle.
+C2:3C70 head Bit of each pixel 0-7 in a tile row.
+C2:3C78 head Handler of the canvas clearer spawned with the death burst: SetupCanvas_States[state].
+C2:3C80 head States of the canvas clearer.
+C2:3C84 head Canvas state 0: state + 1, then runs on into state 1.
+C2:3C89 head Canvas state 1: for 84 frames clears setupGfxBuffer ($2000 bytes in bank $7F); then frees itself.
+C2:3CAB head Marks a contact between self and its target (targetSlot): self's bit in the target's pendingHits, the
+C2:3CAB head   target's bit in self's struckMask. Used by action scripts (routine address in op $02/$03).
+C2:3CE8 head For a projectile: when SetupObj_FindStruckCharacter finds a character not yet in the parent's (params+0)
+C2:3CE8 head   struckMask, records the hit for the parent (its struckMask, the character's pendingHits). Carry set then.
+C2:3D34 head Handler that keeps a dialogue window bound to its record: state 0 calls Dialogue_BindWindowObjectFar
+C2:3D34 head   once, then (C0:00A2, an RTL) nothing. Never frees itself; Setup_RunPhase2 clears these records.
+C2:3D48 head Mantis Ant / Metal Mantis initRoutine: frame bank $C7; for spawnParam 0 spawns MantisProp_Update.
+C2:3D5A head Mantis idleRoutine: aims (dir 8); near (distance class < 2) and on a 1-in-3 chance list $D0AA (2/3) or
+C2:3D5A head   $D09E (1/3) (bank $C2), else the walk list DC:E000[targetDir]. Out: A = list.
+C2:3D8C head Mantis decideRoutine: Mantis_AttackChoosers[spawnParam] (0 = Mantis Ant, 1 = Metal Mantis).
+C2:3D94 head Attack choosers of the two Mantis variants.
+C2:3D98 head Mantis Ant attack choice: none (carry set) when targetDir = 6; far: list $D0BA or $D0BD; middle: $D0BF;
+C2:3D98 head   near: DC:E010[targetDir]. Out: carry clear, A = list.
+C2:3DDB head Metal Mantis attack choice: far: $D0BA or DC:E020[random]; middle: DC:E024[random]; near: DC:E010[targetDir].
+C2:3E27 head Handler of the object Mantis_Init spawns: MantisProp_States[state].
+C2:3E2F head States of the Mantis companion object.
+C2:3E37 head State 0: placed at map (334, 318), slotState 1, sprite script $E7, shadow size 1.
+C2:3E5A head State 1: after 16 frames, state + 1.
+C2:3E69 head State 2: when eventFlags byte $FF bit 0 is clear: sprite script $E6, state 3.
+C2:3E7D head State 3: nothing (keeps the record).
+C2:3E7F head Spawns a homing shot (HomingShot_Update, flags $2801) at self + (-12, +4), speed DC:E028[targetDir],
+C2:3E7F head   targetSlot copied, params+0 = self. Called from a Mantis action script (op $10).
+C2:3ED6 head Handler of the homing shot: HomingShot_States[state].
+C2:3EE0 head States of the homing shot.
+C2:3EE4 head Shot state 0: sprite script $17, slotState 1, layerFlags of its target, actionHandler
+C2:3EE4 head   SetupObj_MoveAndTestMap; runs on into state 1.
+C2:3F12 head Shot state 1: every 3rd frame turns toward the target (dir 8) and accelerates (SetupObj_AccelerateInDirection,
+C2:3F12 head   table DC:E048, maximum 4); screenY = mapY; carry set (free) when SetupObj_TestShotDone.
+C2:3F4C head Action handler: mapX += xSpeed, mapY += ySpeed, then SetupObj_TestMapCollision (carry = blocked).
+C2:3F64 head Carry set when the shot should end: its parent (params+0) is dead or it hit a character
+C2:3F64 head   (SetupObj_RegisterHitForParent).
+C2:3F78 head Kilroy initRoutine: frame bank $C7, z = 16, mode = 0, spawns its upper part (KilroyTop_Update,
+C2:3F78 head   flags $3801, params+0 = self).
+C2:3F93 head Kilroy idleRoutine: aims (dir 4), checks for half HP, list = DC:E068[targetDir * 2 + mode].
+C2:3FB5 head When HP <= hpMax / 2: mode = 8, z = 32, carry set. Carry clear otherwise.
+C2:3FD9 head Kilroy decideRoutine: far (distance >= 4): list $D25C ($D270 at half HP) on a 1-in-256 chance, else carry
+C2:3FD9 head   set; near: one of three lists DC:E078 / E080 / E088 (DC:E090 / E098 / E0A0 at half HP) by targetDir.
+C2:4083 head Kilroy hitRoutine: list $D226, or $D228 at half HP.
+C2:4090 head Kilroy deathRoutine: nothing.
+C2:4091 head Handler of Kilroy's upper part (also spawned by Kettle Kin): KilroyTop_States[state].
+C2:4099 head States of the upper part.
+C2:409D head State 0: frame bank $C7, z = 0, sprite script $34, slotState 1, actionHandler KilroyTop_FollowParent.
+C2:40C3 head State 1: frees itself when the parent's state is 6 or more; when the parent's currentAction or targetDir
+C2:40C3 head   changes, picks the sprite script from DC:E0A8 / DC:E0D0 (by spawnParam) and flip bits from DC:E103
+C2:40C3 head   (0 = keep, $FF = hide: slotState 0).
+C2:4143 head Action handler: position of the parent, screenY 8 above the parent's.
+C2:415D head Handler of a colour-rotating task (set-up scripts of Kilroy and Kettle Kin): ColorRotateTask_States.
+C2:4165 head States of the colour-rotating task.
+C2:4169 head State 0: state + 1, stateTimer = 0.
+C2:4173 head State 1: every 2nd frame rotates sprite colours 12-15 of row 6 (spritePaletteShadow + $D8..$DE) by one.
+C2:41A0 head Handler of a blinking task (set-up script of Kilroy): BlinkTask_States[state].
+C2:41A8 head States of the blinking task.
+C2:41AE head State 0: state + 1, stateTimer = 0.
+C2:41B8 head State 1: after 6 frames starts a 3-step palette task (palette $15, row/options $8F0D), state 2.
+C2:41D8 head State 2: after 6 frames the same with palette $12, back to state 1.
+C2:41F8 head Kettle Kin initRoutine (same code as Kilroy_Init).
+C2:4213 head Kettle Kin idleRoutine: as Kilroy's with table DC:E136.
+C2:4235 head Kettle Kin decideRoutine: far: $D4B3 ($D4CB at half HP) on a 1-in-256 chance, else carry set; near:
+C2:4235 head   DC:E146 / DC:E14E [targetDir] or $D4B5 (DC:E156 / E15E or $D4CD at half HP).
+C2:42D3 head Kettle Kin hitRoutine: $D46D, or $D46F at half HP.
+C2:42E0 head Kettle Kin deathRoutine: nothing.
+C2:42E1 head Minotaur / Gorgon Bull initRoutine: frame bank $C7, mode = 0.
+C2:42E8 head Minotaur idleRoutine: aims (dir 4); near: DC:E166 or DC:E16E by chance, far: DC:E176 [targetDir].
+C2:4330 head When HP <= hpMax / 2: mode = 8, carry set.
+C2:4341 head Minotaur decideRoutine: on reaching half HP DC:E17E[spawnParam]; else by distance class and chance one of
+C2:4341 head   DC:E182 / E18A / E1AA / E1CA (indexed with spawnParam * 16 + mode, kept in $0358); otherwise, on a
+C2:4341 head   1-in-17 chance, $D6A3 / $D6A5 / $D6C8, else carry set (idle list).
+C2:4412 head Minotaur deathRoutine: nothing.
+C2:4413 head Action end test: done at once for spawnParam 0; else after 60 frames, or from frame 24 on when the
+C2:4413 head   target is closer than 5 (SetupObj_GetTargetDistance16).
+C2:4437 head For spawnParam 1: paletteRowIds 13/14 = $1C/$1D and palette tasks fading rows 13 and 14 to them (16 steps).
+C2:4467 head Action end test: done at once for spawnParam 0, else after 16 frames.
+C2:4477 head paletteRowIds 13/14 = $1E/$1F and palette tasks fading rows 13 and 14 to palette $1E (22 steps).
+C2:44A2 head SetupObj_StepWithSlide with A = 0 (action-script routine).
+C2:44A8 head Handler of Tropicallo / Boreal Face (set-up spawn_main): Y = offset of its piece list in 7E:F800,
+C2:44A8 head   then Tropicallo_States[state]. Several states move pieces 3 and 4 of its frame (bytes $F80D-$F813 + Y),
+C2:44A8 head   name-n called the limb; review-c renamed its routines to "pieces" (identity not shown).
+C2:44B7 head States of Tropicallo (17).
+C2:44D9 head State 0: frame bank $C7, params cleared, sizeIndex 3, sprite script 0, centerYOffset -16 / height 16,
+C2:44D9 head   attack entry $1C + spawnParam, state $0B.
+C2:4517 head State 1: when the sprite script ends: state 2, sizeIndex 3.
+C2:454E head State 2: after 12 frames: if params+2 is set, faces the nearest character (flip bits DC:E5FB[dir 8]),
+C2:454E head   sprite script $72, state 4; else state 3.
+C2:4596 head State 3: spawns a Brambler in record 4 and/or 5 when free (Tropicallo_BramblerSpots, flags $1811/$1911);
+C2:4596 head   Tropicallo (spawnParam 0) stops after two; then state 2.
+C2:4628 head Out: $0295/$0297 = Brambler spot A (0 or 4) of spawnParam.
+C2:4653 head State 4: when the sprite script ends: limb at $A0/$D0, state 5.
+C2:4682 head State 5: unless hit: moves the limb out (Tropicallo_MovePiecesOut); after 6 frames state $0C.
+C2:46B4 head Accelerates the limb ($02C0, $0160) and moves it (params+4 / +6 as 8.8 positions) into the piece bytes.
+C2:46ED head State 6: unless dead: on frame 3 loads attack $1C + spawnParam and throws a shot (TropicalloShot_Update,
+C2:46ED head   flags $A801, sound $3D); when the sprite script ends, state $0C (or $0D).
+C2:478F head State 7: raises the limb until its y >= $D8, then sprite script $73, state 8.
+C2:47BD head State 8: when the sprite script ends: state $0B.
+C2:47D2 head State 9: the limb circles (Tropicallo_CirclePieces) for 24 frames, then Tropicallo_CastSpell and state $0C.
+C2:4812 head Picks a spell word from Tropicallo_SpellWords (by damage level and the target's status), prepares it
+C2:4812 head   (SetupObj_SetSpellTargets) and starts it (Spell_BeginCastFar; result 0: Stub_Spell_CastFar).
+C2:4865 head Moves the limb on a circle (Math_Sin, Math_MultiplySigned16), flashing its attribute every 4th frame.
+C2:48F1 head State $0A: pulls the limb back; at x >= $C2 resets it, state 7 (or $0E when dead).
+C2:492C head Moves the limb fast ($0600, $0400 acceleration).
+C2:4965 head Carry set (and knock-back started) when self is dead.
+C2:496C head Carry set (knock-back started) on a hit (sub_C2051C, SetupObj_TakeHitReaction).
+C2:4974 head Starts the knock-back: state $0A, limb speeds and position reset, attribute $80. Carry set.
+C2:49AF head State $0B: after 24 frames reappears: state 1, sprite script $74, position from Tropicallo_ReappearSpots.
+C2:4A63 head State $0C: unless hit, when thinkDelay has passed: aims; for spawnParam 1, far and on a chance, state 9
+C2:4A63 head   (limb swing); else state 6, sprite script $76 (throw).
+C2:4AD6 head State $0D: unless hit, state 7 when params+8 is set.
+C2:4AEA head State $10: SetupObj_DeathFade, then triggers defeatEvent and frees the record.
+C2:4AFB head Handler of a Brambler (spawned by Tropicallo): counts the parent's params+$0C up (alive signal), Y = piece
+C2:4AFB head   list offset, Brambler_States[state].
+C2:4B13 head States of the Brambler.
+C2:4B27 head State 0: slotState 1, screenY = mapY, sizeIndex 2, Stats_InitMonster $67 (Brambler), attack entry $1E,
+C2:4B27 head   facing 1, state 3.
+C2:4B7F head State 1: when the sprite script ends: vine end = pieces + 3, six segments, nearest target, state 4.
+C2:4BC5 head State 2: when the sprite script ends: state 3, sprite script 0.
+C2:4BEC head A = nearest character slot.
+C2:4BF0 head State 3: after 36 frames: sprite script $77, state 1.
+C2:4C0D head State 4: every 4 frames adds a vine segment (up to 12), then state 5.
+C2:4C43 head State 5: after 6 frames: state 6.
+C2:4C74 head State 6: every 4 frames removes a segment; then sprite script $78 and state 2, or state 8.
+C2:4CEF head State 7: after the hit display (SetupObj_TestHitDisplayDone): state 6, or 9 when dead or the parent dies.
+C2:4D20 head State 8: after 32 frames: new target, state 1.
+C2:4D4C head State 9: seven frames of death tiles (Brambler_DeathTiles) into the segment pieces; then slotState 0,
+C2:4D4C head   combatEvents bit 7 cleared, carry set (free).
+C2:4DB9 head Carry set (state 7) on a hit or when the parent is in state $0F.
+C2:4DDE head Adds a vine segment piece toward the target (Brambler_BendLastSegment, Brambler_StepVineEnd,
+C2:4DDE head   Brambler_AimVineSegment) and makes it the weapon box.
+C2:4E35 head Changes the last segment to its bent tile (DC:E633).
+C2:4E4F head Moves the vine end by DC:E643/E645[direction] with the flip signs.
+C2:4E98 head Direction of the next segment toward the target (Math_Direction8, Brambler_TurnToward); tile and offset
+C2:4E98 head   from DC:E62B..E655.
+C2:4F22 head Turns the vine direction (params+$0A, 0-7) one step toward direction A; random on an opposite direction.
+C2:4F7D head Handler of Tropicallo's shot: screenY = mapY, TropicalloShot_States[state] (states 1-2 are in object_3).
+C2:4F8B head States of Tropicallo's shot.
+C2:4F91 head State 0: z = $80, slotState 1, sprite script $75, actionHandler C2:507D, speeds cleared, zSpeed $10,
+C2:4F91 head   shadow size 1, colour row 15 from the parent's spawnParam ($22 + 3n).
+C2:36B8 head Action end test (address in a script at C2:D81C): carry = sub_C2051C (Actor +$35 set, then cleared). Left automatic like sub_C2051C.
+C2:3E26 head Stray RTS between Mantis_ChooseAttackMetal and MantisProp_Update; nothing refers to it.
+C2:4411 head Stray RTS before Minotaur_OnDeath; nothing refers to it.
+C2:4535 head Spawns an object with handler C2:50BA (object_3, flags $2000) carrying self's spawnParam, params+4 = self.
+C2:4535 head   No reference found (no static caller, its address is not in the bank $C2 data); purpose of the child unknown.

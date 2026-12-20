@@ -682,7 +682,7 @@ Globe_InitPpu:
     bne @loc_C0A87E
 @loc_C0A883:
     ldy #$40
-    lda f:data_C64780,x
+    lda f:Mode7Scene_Sine+150,x
 @loc_C0A889:
     sta a:VMDATAH
     dey
@@ -1356,7 +1356,7 @@ FlatMap_InitPpu:
     .i8
     ldx #$00
 @loc_C0AD95:
-    lda f:data_C64780,x
+    lda f:Mode7Scene_Sine+150,x
     pha
     and #$07
     sta f:ram_7FD800,x
@@ -2108,7 +2108,7 @@ Actor_StartAttack:
     sta f:actors+Actor::xSpeed,x
     sta f:actors+Actor::ySpeed,x
     asl z:ram_7E0000
-    jsl sub_C1E40E
+    jsl AttackAnim_Choose
     sep #$20
     sta f:actors+Actor::animId,x
     jsr Actor_SetPaletteCycleOn
@@ -2181,7 +2181,7 @@ Actor_StartSwing:
     bra @loc_C0B2E2
 @loc_C0B2DB:
     clc
-    jsl sub_C1E40E
+    jsl AttackAnim_Choose
     sep #$20
 @loc_C0B2E2:
     sta f:actors+Actor::animId,x
@@ -2237,7 +2237,7 @@ Party_ClearBarrelStatus:
     lda #$7E
     pha
     plb
-    jsl Party_ReloadWeaponsIfFlagged
+    jsl Party_ClearBarrelStatusFar
     plb
     rts
 
