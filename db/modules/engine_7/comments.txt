@@ -30,14 +30,14 @@ C2:A699 head caller (Sprite_SetupPieceMorph, C2:A4B7) returns at once with carry
 C2:A6C9 head Applies the map's scroll preset (scrollPreset): clears layerScrollState, reads the 4-byte
 C2:A6C9 head record C8:0000 + 4 * n and sets the per-layer follow / auto-scroll modes and speeds.
 C2:A765 head Sets one layer axis's scroll mode and speed.
-C2:A7AD head Wave scroll: parameters from the table at C8:0000 + 2 * n.
+C2:A7AD head Wave scroll: parameters from the table Map_ScrollPresets + 2 * n.
 C2:A7D5 head Stores the wave amplitude / speed in layerScrollState.
 C2:A801 head Copies the position marker sprites to OAM on the globe screen (Globe_Nmi).
 C2:A852 head Copies the marker sprites to OAM on the flat map screen.
 C2:A8C8 head Marker position on the flat map from the world position.
 C2:A914 head Starts the world-map music (WorldMap_Init).
-C2:A943 head Picks the next character a controller can switch to (Field_HandleActionButtons).
-C2:A943 head Out: X = actor, carry.
+C2:A943 head Picks the next character controller X can switch to (Field_HandleMenuButtons).
+C2:A943 head Out: carry clear = found, X = actor; carry set = none available.
 C2:A9F4 head Tests whether a character can be selected (present, not switched off, no blocking status).
 C2:AA17 head Resets the field state at start-up and on loading: $F2-$FC, flightMode from eventFlags + 2.
 C2:AA60 head Writes the map's display settings (the Map_DisplaySettings entry, copied to $20-$28) to the PPU shadows.
@@ -48,7 +48,7 @@ C2:AB30 head Restores spritePaletteShadow from the copy at $C600 (Menu_CallAndAp
 C2:AB42 head Saves spritePaletteShadow to $C600. RTL.
 C2:AB54 head Copies a piece list twice into the actor's piece buffer (7E:C000 + X / 2) and mirrors
 C2:AB54 head the first copy through the centre (x, y -> -(n + 15), both flips toggled). Out: X =
-C2:AB54 head buffer, $02 doubled. RTL.
+C2:AB54 head buffer, drawPieceCount doubled. RTL.
 C2:ABA9 head Copies $02 pieces from Y to the piece buffer at 7E:C000 + X.
 C2:ABCA head Builds a swing arc: decodes a piece list from [$10] (like Actor_DecodeWeaponPieces) into
 C2:ABCA head the piece buffer, then starts Actor_StepSwingArc. RTL.
@@ -86,7 +86,7 @@ C2:B287 head Projects the world point ($0C, $0E) to the screen with the current 
 C2:B287 head Out: carry set = not visible; else A = direction index 0-7, $08/$09 = screen point.
 C2:B453 head Signed multiply: X (16-bit, signed) * WRMPYA. Out: X.
 # --- items, trigger tiles, controllers, PPU reset, dash
-C2:B49C head Starts the effect of an item used on a character (C1:DC48): effect record D0:4157 + X,
+C2:B49C head Starts the effect of an item used on a character (Menu_StartItemEffect): effect record Stats_Items+7 + X,
 C2:B49C head effectState = $C0, the action state is saved in +$128-$135 and an action started. RTL.
 C2:B517 head Copies a layer 1 trigger tile (properties 7F:B800, metatile 7F:C000) to trigger tile
 C2:B517 head number $C0 + n (Map_NumberTriggerTiles). RTL.
@@ -143,9 +143,9 @@ C2:C7B2 head DMA channels 2 / 3 for the split-screen HDMA (window from 7E:EF00, 
 C2:C7DD head Swaps bgPaletteShadow with tintedPalette while paletteAltSource is set (Menu_CallAndApply).
 C2:C806 head Copies bgPaletteShadow to tintedPalette before a tint fade (C1:ED35). RTL.
 C2:C820 head Field phase task: builds tintedPalette = bgPaletteShadow + tintColour (or minus, when
-C2:C820 head fadeTargetColour bit 15), colours 16-255 (all 256 when paletteAltSource bit 6), and steps
-C2:C820 head tintColour toward fadeTargetColour; with paletteAltSource bit 7 it steps back to 0 and
-C2:C820 head clears paletteAltSource there. RTL.
+C2:C820 head fadeTargetColour bit 15) for colours 16-127 (16-255 when paletteAltSource bit 6); colours
+C2:C820 head 1-15 are copied untinted and colour 0 takes tinted colour 16. Steps tintColour toward
+C2:C820 head fadeTargetColour; with paletteAltSource bit 7 it steps back to 0 and clears paletteAltSource there. RTL.
 # --- iris effect
 C2:C976 head Circle window effect around character 0 with 20 sparkle sprites (Event_OpIncFlag):
 C2:C976 head the circle grows to full size and shrinks again, then the window is switched off. RTL.

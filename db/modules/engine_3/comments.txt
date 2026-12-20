@@ -20,7 +20,7 @@ C0:D65D head Moves a character with tile collision and records the tile under it
 C0:D65D head triggerTile) for the trigger test. In: X = actor.
 C0:D6C8 head Keeps a character inside the area the camera can follow (cancels the step otherwise).
 C0:D74F head Tests the tile the actor is about to enter: layer cells 7F:0000 / 7F:4000 and tile
-C0:D74F head properties 7F:B800 / 7F:BC00, then C1:B93E. Out: carry set = blocked.
+C0:D74F head properties 7F:B800 / 7F:BC00, then Map_TestActorStep. Out: carry set = blocked.
 C0:D890 head Commits a step: stores the layer flags, wraps the position at the layer size and sets
 C0:D890 head cameraStepX / cameraStepY when the leader passes the scroll margins.
 C0:D962 head Tests whether the step would take the character off the horizontal screen window.
@@ -54,6 +54,8 @@ C0:DDE3 head Spawns one entity into a free object slot. Types $57-$7F are set-up
 C0:DDE3 head script runs through the interpreter at C2:0000 ($0300/$0302 = position, objectSetupMode
 C0:DDE3 head = $80). Others: Object_CheckFlagCondition, type record, frame bank $D2/$D3, palette,
 C0:DDE3 head monster stats and AI (Object_InitPaletteAndMonster).
+C0:DDE3 head Out: carry set = spawned, clear = not. The path at C0:DF45 (no AI start) falls through into
+C0:DDE3 head Object_InitPaletteAndMonster.
 C0:DF48 head Actor_LoadPaletteFar + Object_InitMonster. Out: carry set.
 C0:DF55 head Sets the OAM priority bits (oamAttr bits 4-5) from the entity flags.
 C0:DF85 head Tests whether an entity's position lies inside the current spawn window. Out: carry.

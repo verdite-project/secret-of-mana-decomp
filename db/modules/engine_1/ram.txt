@@ -112,14 +112,14 @@
 7E:0004 2 perspRowStep           in=C0:908B-C0:929C note=map distance added per line: $0F00 / (altitude / 4)
 7E:0006 3 perspLineRow           in=C0:908B-C0:929C note=map row of the current line, 16.8 fixed point (+2 = high byte): starts at flightY - $28 and grows by perspRowStep; bytes +1..+2 go into the row table ($1300 / $1700)
 7E:0010 1 perspLastLine          in=C0:908B-C0:929C note=end of the second table part (X bound): altitude / 4 + 1 - $18, at least 0
-7E:0000 1 matrixUnitTerm         in=WorldMap_SetRotationMatrix note=the scale again when the cosine / sine is $100 (high byte set): the 8x8 multiplier leaves that term out
+7E:0000 2 matrixUnitTerm         in=WorldMap_SetRotationMatrix,WorldMap_CalcFlatScale,Globe_CalcMatrix note=cleared (both bytes, read as a word) by the callers; the scale again when the cosine / sine is $100 (high byte set): the 8x8 multiplier leaves that term out
 7E:0000 2 sinCosAngle            in=WorldMap_LookupSinCos note=the 10-bit angle; bit 8 swaps the sine and cosine lookups, the high byte is the quadrant WorldMap_SetQuadrantSigns reads
 7E:0001 1 headingQuadrant        in=WorldMap_SetQuadrantSigns note=high byte of the angle WorldMap_LookupSinCos left: bits 0-1 = quadrant
 # Auto-flight helpers (ctx2-a).
 7E:0004 2 targetPixelX           in=WorldMap_CalcTargetDistance note=target cell x (7E:0110) * 16
 7E:0006 2 targetPixelY           in=WorldMap_CalcTargetDistance note=target cell y (7E:0111) * 16
-7E:0000 2 targetDistX            in=WorldMap_CalcTargetDistance note=|flightX - target x| the short way round the 4096-pixel world; half of it goes to autoFlightX
-7E:0002 2 targetDistY            in=WorldMap_CalcTargetDistance note=|flightY - target y|, the same way
+7E:0000 2 targetDistX            in=WorldMap_CalcTargetDistance,WorldMap_StartDirectFlight note=|flightX - target x| the short way round the 4096-pixel world; half of it goes to autoFlightX
+7E:0002 2 targetDistY            in=WorldMap_CalcTargetDistance,WorldMap_StartDirectFlight note=|flightY - target y|, the same way
 7E:0000 2 orbitOffsetX           in=WorldMap_OrbitStep note=sine of the heading (quarter-wave table), then autoFlightRadius * sine, signed by the quadrant; added to autoFlightX
 7E:0002 2 orbitOffsetY           in=WorldMap_OrbitStep note=cosine of the heading, then radius * cosine, signed; added to autoFlightY
 7E:0000 2 aimNumerator           in=WorldMap_AimAtTarget note=the smaller of the two distances after the swap (both halved until below $100); * 16 / aimDenominator indexes WorldMap_ArctanTable
@@ -142,7 +142,7 @@
 7E:0010 2 shadowCentrePtr        in=WorldMap_UpdateShadowWindow note=row of WorldMap_ShadowCentreTables by the left / right buttons held
 7E:000C 2 shadowLinePtr          in=WorldMap_UpdateShadowWindow note=next window line to write in shadowWindowLines (left, right byte pair)
 7E:0006 1 shadowRow              in=WorldMap_UpdateShadowWindow note=row of the shape being built (0-15)
-7E:0000 1 shadowHalfWidth        in=WorldMap_UpdateShadowWindow note=width * scale of this row; the window runs from centre - it to centre + it
+7E:0000 1 shadowHalfWidth        in=WorldMap_UpdateShadowWindow,WorldMap_InitShadowWindow note=(WorldMap_InitShadowWindow: the WorldMap_ShadowScaleTables byte, edges $80 +- it) width * scale of this row; the window runs from centre - it to centre + it
 7E:0000 3 packedPads             in=Joy_Poll note=this frame's buttons of pads 1-3, one byte each (joypadHeld high nibble moved down and or-ed with the low byte); compared with joypadPrevious for controllerNewButtons
 7E:006A 1 altitudeCoast          scope=worldMap note=WorldMap_UpdateAltitude: bits 0-1 = last altitude button (1 = A, climbing; 2 = B, descending); after release +4 per frame, and each time it reaches altitudeCoastMask the step shrinks
 7E:006B 1 altitudeCoastMask      scope=worldMap note=4 on a press; shifted left each time the coast counter reaches it (slows the climb / descent to a stop); 0 = no coasting
@@ -179,3 +179,24 @@
 7E:0111 1 flightTargetCellY      note=target cell y (ctx3-a)
 # sweep (ctx3-a item 7E:009E bit 4): WorldMap_UpdateAltitude is the only world-map user of the byte
 7E:009E 1 lowFlightViewSwitch    in=WorldMap_UpdateAltitude note=bit 4 set when descending below $2B in the perspective view starts the switch to the overhead view (WorldMap_StartViewFade); when a climb reaches $32 the bit is cleared and $10 (R, the view-toggle button of WorldMap_HandleButtons) is re-queued into controllerNewButtons, switching back
+# --- world map row unpacker in RAM (ctx4): WorldMap_InstallUnpacker copies WorldMap_RowUnpacker (49 bytes of code,
+# 64 copied) to $0B00; WorldMap_UnpackRowAt patches its two source operands and runs it with D = $0B00
+7E:0B00 $31 rowUnpackerRam       note=RAM copy of WorldMap_RowUnpacker (jsr $0B00 from WorldMap_UnpackRowAt)
+7E:0B01 2 unpackLiteralSrc       note=operand of the unpacker's first lda abs,y (literal bytes): the row's source pointer & $FF00 (Y = low byte)
+7E:0B17 2 unpackRunSrc           note=operand of the unpacker's second lda abs,y (byte of a run): the same page
+7E:0B3A 2 unpackRowStart         in=WorldMap_UnpackRowAt note=low byte of the row's source pointer (high byte cleared): Y for the unpacker
+7E:0B3A 1 unpackRunLength        in=WorldMap_RowUnpacker note=run byte & $3F: bytes after the first in the run (also subtracted from the byte count in X)
+7E:0B3C 1 unpackRowBankBits      in=WorldMap_UnpackRowAt note=WorldMap_RowBanks byte for row / 8: bit (row & 7) selects bank $C7 over $C6
+7E:0B3E 1 unpackRowBank          in=WorldMap_UnpackRowAt note=$C6 or $C7: bank of the row's packed data (DB while the unpacker runs)
+7E:0B80 $80 columnTileBuffer     note=the 128 tiles of the world map column being uploaded: WorldMap_PrepareColumn gathers them from the bank-$7F ring (stride $200), WorldMap_UploadColumn DMAs them (VRAM increment 128)
+7E:0000 3 columnGatherPtr        in=WorldMap_PrepareColumn note=long pointer into the ring at 7F:0000: low byte the column (0-$1FF in the first word), the page byte +2 per tile row
+# --- WorldMap_UpdateSpeed (ctx4)
+7E:0000 1 speedLimit             in=WorldMap_UpdateSpeed note=speedLimitBack or speedLimitForward by moveDirection bit 2: speedDivisor is lowered toward it by 3
+# --- WorldMap_CalcFlatScale (ctx4)
+7E:0002 1 spinScaleQuarter       in=WorldMap_CalcFlatScale note=($3F - spin count) / 4 during the landing spin; the scale is 1.5 times it (+1)
+# --- WorldMap_RunAutoFlight (ctx4)
+7E:0000 2 headingSwaySign        in=WorldMap_RunAutoFlight note=$FFFF while autoFlightTimer bit 8 is set: the sine sway is subtracted from autoFlightHeading instead of added
+7E:0000 1 autoStepWholeY         in=WorldMap_AutoFlightStep note=high byte of autoFlightY + the fraction accumulator: the whole pixels of this frame's y step (low nibble used, sign from autoFlightSigns bit 6)
+7E:0000 1 altitudeEighth         in=C0:8284-C0:828C note=~(altitude + n) / 8: the horizon IRQ helper ($0F04) gets 1.5 times it + 8
+7E:0011 1 skyStepsLeft           in=WorldMap_DrawInitialView note=sky scroll steps still to run (64) to fill both sky layers
+7F:0000 $10000 worldTileRing     in=WorldMap_TryLand note=world map tiles unpacked in bank $7F, one byte per tile: $200 per row (column = x / 8), 128 rows (row = y / 8 mod 128), refilled by the row unpacker as the view moves

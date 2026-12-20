@@ -77,7 +77,7 @@
 7E:0002 2 wideWrapRow            in=C1:C491-C1:C583 note=TileAnim2_WideShiftColumnsUp/Down: the row that wraps from one end of the column to the other
 7E:0000 2 reversedBits           in=TileAnim2_ReverseBits16 note=the input word's bits shifted in from the other end (bit-reversed result)
 # --- tile expanders (scope=tileExpand, C1:C583-C9F1; ctx-a)
-7E:0008 1 expandTileCount        scope=tileExpand note=tiles left to expand; A low byte at Gfx_ExpandTilesWithColorSet (dec per tile)
+7E:0008 1 expandTileCount        scope=tileExpand,effectTiles note=tiles left to expand; A low byte at Gfx_ExpandTilesWithColorSet (dec per tile)
 7E:0000 1 expandPlaneMask        scope=tileExpand note=Gfx_ExpandTilesColorSet0: ~(plane 1 & plane 2) of the row; masks the planes written for colour set 0
 # --- generated tile animations (ctx-a)
 7F:8200 $100 tileAnim2Records    of=TileAnim2Record note=16 records (TileAnim2_Setup / Update; uploaded by Field_NmiUploadHudAndTiles)
@@ -105,3 +105,13 @@
 7E:0002 2 centreShiftY1          in=Camera_BuildSavedState note=actor screenY - 112, for layer 1 y (layerScrollState+16)
 7E:0004 2 centreShiftX2          in=Camera_BuildSavedState note=the x shift for layer 2 (layerScrollState+32)
 7E:0006 2 centreShiftY2          in=Camera_BuildSavedState note=the y shift for layer 2 (layerScrollState+48)
+# --- Gfx_ExpandTilesForActor (ctx4)
+7E:0002 2 expandActor            in=Gfx_ExpandTilesForActor note=X on entry: the actor; its high byte / 2 is the slot number
+7E:0004 1 expandActorSlot        in=Gfx_ExpandTilesForActor note=actor slot number: * $1000 into expandDestOffset; mod 3 picks the colour-set expander
+# --- Menu_CallAndApply (ctx4)
+7E:0010 2 menuArgX               in=Menu_CallAndApply note=X on entry, passed on in X to the ring menu
+7E:0012 2 menuArgY               in=Menu_CallAndApply note=Y on entry, passed on in Y to the ring menu
+# --- TileAnim_Setup / TileAnim_AddEntry (ctx4, audit names; "bytes left" read as entries left: one list byte per entry)
+7E:0000 1 tileAnimEntryIndex     in=TileAnim_Setup,TileAnim_AddEntry note=index of the entry being added: VRAM $3600 + (index & 7) * $40
+7E:0001 1 tileAnimEntriesLeft    in=TileAnim_Setup note=entries still to add: 2 * (next set start - this set start), at least 2
+7E:0000 2 paletteShiftMask       in=Oam_RemapSpritePalettes note=the word at spritePaletteShift * 16, tested with bit: bit 15 set = sprites on palettes 0-3 move to palette 4, clear = sprites on palettes 4-7 move to palette 0

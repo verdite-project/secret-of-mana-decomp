@@ -88,3 +88,17 @@ C1:91E1-C1:91F1 X=Actor:onTarget
 C1:920E-C1:9211 X=Actor:onTarget
 C1:922E-C1:9231 X=Actor:pieceAnim
 C1:9243-C1:9246 X=Actor:pieceAnim
+# effect-tile loaders and the effect starters that set the actor in $14 (scope effectTiles, ctx4)
+C1:810E-C1:818F scope=+effectTiles
+C1:83DB-C1:8425 scope=+effectTiles
+C1:85D8-C1:86C6 scope=+effectTiles
+C1:8707-C1:8775 scope=+effectTiles
+C1:88C7-C1:894D scope=+effectTiles
+C1:8C96-C1:8D09 scope=+effectTiles
+# Effect_StepScript / Effect_ExecScriptCommand read the effect script through animScriptPtr and call the
+# AnimScript command handlers (scope animScript, engine_6; ctx4)
+C1:8276-C1:833A scope=+animScript
+C1:86C6-C1:86D1 scope=+effectTiles
+C1:8775-C1:87C2 scope=+effectTiles
+C1:8A2C-C1:8A2E scope=+effectTiles
+C1:8DAB-C1:8DC5 scope=+effectTiles

@@ -68,3 +68,6 @@ C0:9260 matrixSigns-1
 C0:9278 matrixSigns-1
 C0:9306 matrixSigns-1
 C0:9322 matrixSigns-1
+# ctx4: world map column buffer and RAM unpacker
+C0:986A .loword(columnTileBuffer)
+C0:9A53 .loword(rowUnpackerRam)
