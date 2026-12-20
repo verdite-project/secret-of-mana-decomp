@@ -1,0 +1,13 @@
+# The game itself and everything derived from it stays out of the repository.
+baserom.sfc
+*.sfc
+*.smc
+*.spc
+*.brr
+*.pkl
+*.bin
+build/
+assets/
+tools/ext/
+__pycache__/
+*.pyc
