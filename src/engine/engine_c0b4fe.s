@@ -502,21 +502,21 @@ Field_HandleActionButtons:
     bpl @done
     lda f:actors+Actor::controllerMask
     bne @aiSecond
-    lda f:actors+133
+    lda f:actors+Actor::aiHoldCharge
     beq @aiSecond
     lda #$01
     jsr Character_ChargeAttackA8
 @aiSecond:
     lda f:actors+1*.sizeof(Actor)+Actor::controllerMask
     bne @aiThird
-    lda f:actors+645
+    lda f:actors+$200+Actor::aiHoldCharge
     beq @aiThird
     lda #$02
     jsr Character_ChargeAttackA8
 @aiThird:
     lda f:actors+2*.sizeof(Actor)+Actor::controllerMask
     bne @done
-    lda f:actors+1157
+    lda f:actors+$400+Actor::aiHoldCharge
     beq @done
     lda #$04
     jsr Character_ChargeAttackA8

@@ -12,11 +12,11 @@
 
 ; Chooses the animation of an attack: AttackAnim_GetTargetRange gives the target and a
 ; distance band (0-3); index = band * 144 + attackLevel * 16 + status kind (bit 0 / 1 / 4 of the
-; target's status -> 1 / 2 / 3) * 4 + target combatFlags bit 1 + frameCounter bit 0. Characters:
-; AttackAnim_CharChoice then AttackAnim_ByWeaponType (weapon type at +$68 * 40); monsters:
-; AttackAnim_MonsterChoice (+$10 while weaponType bit 7) then AttackAnim_ByMonsterType (typeId * 32).
-; In: X = attacker, carry as for AttackAnim_GetTargetRange. Out: A = animId; the target actor
-; is stored in the attacker's +$5E. Sets DB = $7E for the call. RTL. (format: animation-scripts.md)
+; target's status -> 1 / 2 / 3) * 4 + (target combatFlags & 2) + frameCounter bit 0 (status and combatFlags
+; only for a live target). Characters: AttackAnim_CharChoice then AttackAnim_ByWeaponType (Actor +$68 * 40);
+; monsters: AttackAnim_MonsterChoice (+$10 while weaponType bit 7) then AttackAnim_ByMonsterType (typeId * 32).
+; In: X = attacker, carry as for AttackAnim_GetTargetRange. Out: A = animId, X preserved; the target actor
+; is stored in the attacker's animReturnPos. DB = $7E inside. RTL. (format: animation-scripts.md)
 AttackAnim_Choose:
     sep #$20
     .a8
@@ -121,11 +121,11 @@ AttackAnim_Choose:
     plb
     rtl
 
-; Finds the target of an attack and its distance band. Carry set: the target is the slot in
-; aiTargetA (high nibble). Carry clear: the nearest of the three opposing slots that is present
-; (objects 3-5 for a character, characters 0-2 for a monster; slots skipped in objectSetupMode).
-; Distance = the larger of the two per-character distance bytes (+$50/+$53/+$56 of the object).
-; Out: Y = target actor offset, A = distance / 16, capped at 3.
+; Finds the target of an attack and its distance band. Carry set: the target is the slot in aiTargetA's
+; low nibble (* $200). Carry clear: the nearest present slot of the opposing three (objects 3-5 for a
+; character, characters 0-2 for a monster; the second and third are skipped in objectSetupMode).
+; Distance = the larger of the two distance bytes the monster keeps per character (+$50/+$53/+$56 of the
+; monster, by character). In: X = attacker, carry. Out: Y = target actor, A = distance / 16, capped at 3. RTS.
 AttackAnim_GetTargetRange:
     bcc @nearest
     lda a:.loword(actors+Actor::aiTargetA),x
@@ -315,7 +315,9 @@ Hud_DrawIconSpritesFar:
     jsr Hud_DrawIconSprites
     rtl
 
-; Adds the HUD icon sprites of the three characters to oamBuffer.
+; Adds the HUD icon sprites of the characters shown (hudCharacters x byte non-zero) to oamBuffer:
+; Hud_AddIconSprite with that x byte, the character's framePieces+3 byte and tile $1E8 / $1EA / $1EC.
+; Skipped while eventFlags byte 0 is zero, bg3SceneState is non-zero or mapChangeFlags = 3. RTS.
 Hud_DrawIconSprites:
     sep #$20
     .a8
@@ -356,8 +358,10 @@ Hud_DrawIconSprites:
 @done:
     rts
 
-; Adds one 16x16 HUD icon sprite at oamIndex (y = $C7, tiles $1E8/$1EA/$1EC,
-; palette from the type record), sets its high-table bits.
+; Adds one HUD icon sprite at oamIndex: x = ((HUD x byte & $1F) - 2) * 8, y = $C7, tile Y, priority 3,
+; palette from bits 1-3 of the framePieces+3 byte; oamIndex += 4 and oamHighBit / oamHighIndex step to the
+; next sprite (the high table itself is not written here).
+; In: A low = framePieces+3 byte, B (high) = HUD x byte, Y = tile number. RTS.
 Hud_AddIconSprite:
     xba
     .a8
@@ -408,7 +412,8 @@ Hud_LoadIconTilesSyncedFar:
     jsr Hud_LoadIconTilesSynced
     rtl
 
-; Hud_LoadIconTiles between two NMIs.
+; Waits for one NMI (nmiRequest = 2 until the handler clears it), then falls through into
+; Hud_LoadIconTiles.
 Hud_LoadIconTilesSynced:
     sep #$20
     .a8
@@ -418,7 +423,8 @@ Hud_LoadIconTilesSynced:
     bit z:nmiRequest
     bne @waitNmi
 
-; Loads the HUD icon tiles of the three characters to VRAM $7E80.
+; Loads the HUD icon tiles of the three characters (by typeId) to VRAM from $7E80, $20 words apart
+; (Hud_LoadIconForType); VMAIN = $80. RTS.
 Hud_LoadIconTiles:
     sep #$20
     .a8
@@ -436,7 +442,9 @@ Hud_LoadIconTiles:
     jsr Hud_LoadIconForType
     rts
 
-; Loads the icon of one type (D2:C600 + type * size). In: X = actor.
+; Loads the 2x2-tile HUD icon of one type: icon = type & 3 for types below $EC, else type - $E9; its 4 tile
+; words (Hud_IconTiles + icon * 8) are DMAed at hudIconVram (top row) and +$100 (bottom row), then
+; hudIconVram += $20. In: A (8-bit) = typeId. X clobbered. RTS.
 Hud_LoadIconForType:
     .a8
     cmp #$EC
@@ -476,7 +484,8 @@ Hud_LoadIconForType:
     .a8
     rts
 
-; Queues a DMA of one tile to VRAM.
+; DMAs one 4bpp tile (32 bytes) to VMDATA at once on channel 7 (not queued): source = bank $D5 + bits 12-14
+; of A, offset (A & $7FF) * 32. In: A (16-bit) = tile word, VMADD already set. Returns with 16-bit A. RTS.
 Hud_DmaTile:
     pha
     .a16
@@ -534,7 +543,7 @@ Event_TriggerFarResetDP:
     plp
     rtl
 
-; Far entry of Event_Trigger: sets DB = $7E. In: A = script id.
+; Far entry of Event_Trigger: sets DB = $7E. In: A (16-bit) = event id. X preserved. RTL.
 Event_TriggerFar:
     sep #$20
     .a8
@@ -548,10 +557,15 @@ Event_TriggerFar:
     plb
     rtl
 
-; Starts event script A unless one is already running (state other than idle
-; or in-call). Ids below EVENT_ID_DOOR are scripts in banks $C9/$CA; $0800-$0BFF
-; take a door (C8:3000); $0C00-$0CFF and $0D00-$0D7F use records at C6:7A80/C6:7C80.
-; In: A (16 bit) = id. Sets eventScriptPtr and eventState = RUNNING.
+; Starts event A. Ids below EVENT_ID_DOOR are scripts (EventScripts_Low in bank $C9, from
+; EVENT_ID_SECOND_BANK EventScripts_High in $CA), started only when eventState is idle or in-call: it sets
+; eventScriptPtr and eventState = RUNNING; from idle it also marks eventTriggerActor's controller in
+; controllerCharMask (bit 7), stops that actor unless a map change runs, and calls Event_ResetActorState.
+; $0800-$0BFF take door id & $3FF (lastDoor; mapId, doorTargetX/Y from Map_Doors; mapChangeState = $40,
+; mapChangeFlags = 0, Camera_SaveStateAndBackup first). $0C00-$0CFF: flight to the Map_SpotsC00 cell
+; (flightX/Y, heading 0, mapChangeFlags = 4, Camera_SaveState); $0D00-$0D7F: landing at the Map_SpotsD00
+; record (flightX/Y, flightTargetCellX, Field_RequestWorldMapLanding); both skipped while flightSpin
+; bit 7. Higher ids: nothing. Every path clears controllerNewButtons. In: A (16-bit) = id. X preserved. RTS.
 Event_Trigger:
     rep #$30
     .a16
@@ -750,10 +764,11 @@ Event_UpdateFar:
     plb
     rtl
 
-; Runs the event VM for one frame: a wait state's handler while eventState
-; has bit 7 set, otherwise the handler of the next opcode (all opcodes $50
-; and up are text). Handlers run with A/X/Y 8 bit and jump back here to
-; continue, or rts to end the frame. Skipped during map changes.
+; Runs the event VM for one frame: a wait state's handler (Event_WaitHandlers) while eventState has bit 7
+; set, otherwise the handler of the next opcode (eventOpcode = the next 2 script bytes; all opcodes $50
+; and up are text). Handlers run with A/X/Y 8 bit and jump back here to continue, or rts to end the
+; frame. Skipped while a fade runs (screenEffects bit 0), mapChangeState or bg3SceneState is non-zero, or
+; mapChangeFlags bit 2.
 Event_Update:
     sep #$30
     .a8
@@ -892,9 +907,9 @@ Event_OpcodeHandlers:
     .addr .loword(Event_OpStall4F)
     .addr .loword(Event_OpText)
 
-; Opcode $00: ends the script and releases the party (clears eventState,
-; partyScriptControl, eventGatherPending, eventOtherActor, bit 7 of
-; controllerCharMask).
+; Opcode $00: ends the script and releases the party (clears eventState, partyScriptControl,
+; eventGatherPending, eventOtherActor, controllerNewButtons and bit 7 of each controllerCharMask byte);
+; ends the frame (RTS). Also the tail of Event_OpTriggerSpot and Event_OpSystem 3/4.
 Event_OpEnd:
     stz z:partyScriptControl
     stz z:eventState
@@ -923,7 +938,7 @@ Event_OpYield:
     inc z:eventScriptPtr
     rts
 
-; Opcode $02: returns from a script call (eventReturnPtr).
+; Opcode $02: returns from a script call (eventScriptPtr = eventReturnPtr) and continues with the next opcode.
 Event_OpReturn:
     lda z:eventReturnPtr
     sta z:eventScriptPtr
@@ -933,7 +948,8 @@ Event_OpReturn:
     sta z:eventScriptPtr+2
     brl Event_Update
 
-; Opcode $03: walks the other two characters to the leader and waits.
+; Opcode $03: stops the characters other than eventTriggerActor (Actor_StopMotion), sets eventGatherPending
+; and enters wait state EVENT_WAIT_GATHER (Event_WaitGather); steps 1 byte and ends the frame.
 Event_OpGatherParty:
     .a8
     lda #EVENT_WAIT_GATHER
@@ -979,8 +995,8 @@ Event_OpToggleCharacterDisplayBit7:
     inc z:eventScriptPtr
     rts
 
-; Opcode $06: takes control of the party (partyScriptControl bit 7) once it
-; stands still (C2:B053).
+; Opcode $06: sets partyScriptControl bit 7 and calls Party_StopIfIdle; when it returns carry clear the
+; opcode is stepped over (Event_YieldNext), otherwise it is retried next frame. Ends the frame.
 Event_OpHoldParty:
     .a8
     lda #$80
@@ -989,7 +1005,8 @@ Event_OpHoldParty:
     bcc Event_YieldNext
     rts
 
-; Opcode $07: gives the party back to the player.
+; Opcode $07: gives the party back to the player (clears partyScriptControl bit 7); falls through into
+; Event_YieldNext.
 Event_OpReleaseParty:
     lda z:partyScriptControl
     .a8
@@ -1013,7 +1030,8 @@ Event_OpWaitMoves:
     inc z:eventScriptPtr
     rts
 
-; Opcode $09: refreshes the objects of the map (Event_RefreshObject each).
+; Opcode $09: re-checks the objects of the map (Event_RefreshObject) from slot 11 (slot 5 when mapEntityMode
+; bit 7) down to slot 3; steps 1 byte and ends the frame.
 Event_OpRefreshObjects:
     rep #$10
     .i16
@@ -1035,8 +1053,8 @@ Event_OpRefreshObjects:
     inc z:eventScriptPtr
     rts
 
-; Re-evaluates one object's flag condition (C2:C757); removes it (C0:E00C)
-; when the condition fails. In: X = object.
+; Re-evaluates one object's flag condition (Object_CheckFlagCondition with Y = entityOffset) and removes it
+; (Object_Remove) when the condition fails or the slot is already empty. In: X = object. RTS.
 Event_RefreshObject:
     sep #$20
     .a8
@@ -1050,8 +1068,8 @@ Event_RefreshObject:
 @done:
     rts
 
-; Opcode $0A: Map_RefreshLayersFar with carry set (rebuilds every frame of the map and the trigger
-; tiles, then redraws the screen); ends the frame.
+; Opcode $0A: steps 1 byte, then Map_RefreshLayersFar with carry set (reloads the map frames, renumbers the
+; trigger tiles and redraws the screen); ends the frame.
 Event_OpRebuildMap:
     rep #$20
     .a16
@@ -1060,7 +1078,7 @@ Event_OpRebuildMap:
     jsl Map_RefreshLayersFar
     rts
 
-; Opcode $0B: stores lastDoor in returnDoor.
+; Opcode $0B: stores lastDoor in returnDoor; steps 1 byte and ends the frame.
 Event_OpSaveMap:
     rep #$20
     .a16
@@ -1068,14 +1086,15 @@ Event_OpSaveMap:
     sta a:returnDoor
     bra Event_AdvanceYield
 
-; Opcode $0C: clears returnDoor.
+; Opcode $0C: clears returnDoor; steps 1 byte and ends the frame.
 Event_OpClearSavedMap:
     rep #$20
     .a16
     stz a:returnDoor
     bra Event_AdvanceYield
 
-; Opcode $0D: changes map to returnDoor.
+; Opcode $0D: steps 1 byte and changes map through door returnDoor (tail-jumps to Event_Trigger with
+; returnDoor | $0800).
 Event_OpWarpSavedMap:
     rep #$20
     .a16
@@ -1084,7 +1103,8 @@ Event_OpWarpSavedMap:
     ora #$0800
     brl Event_Trigger
 
-; Opcode $0E: opens the sell menu (C0:004B).
+; Opcode $0E: opens the sell menu: Event_BeginShopMenu (X = eventOtherActor), Stub_Shop_OpenSell with
+; A = mapHeaderBit8, then Event_EndShopMenu. Steps 1 byte.
 Event_OpShopSell:
     rep #$30
     .a16
@@ -1097,7 +1117,8 @@ Event_OpShopSell:
     jsl Stub_Shop_OpenSell
     brl Event_EndShopMenu
 
-; Opcode $0F: opens the forge menu (C0:004E).
+; Opcode $0F: opens the forge menu: Event_BeginShopMenu (X = eventOtherActor), Stub_Shop_OpenForge with
+; A = mapHeaderBit8, then Event_EndShopMenu. Steps 1 byte.
 Event_OpShopForge:
     rep #$30
     .a16
@@ -1117,7 +1138,9 @@ Event_AdvanceYield:
     inc z:eventScriptPtr
     rts
 
-; Opcodes $10-$17: jump to the script id in the low 3 bits and the operand.
+; Opcodes $10-$17: jump to script (opcode & 7) * $100 + operand: clears eventState so that Event_Trigger
+; starts it, and continues with it in the same frame when it started (eventState non-zero); otherwise
+; (a door or spot id) the script ends and the frame ends.
 Event_OpJump:
     stz z:eventState
     rep #$20
@@ -1134,7 +1157,8 @@ Event_OpJump:
 @continue:
     brl Event_Update
 
-; Opcodes $18-$1B: change map (id $0800 + low bits and operand).
+; Opcodes $18-$1B: steps 2 bytes and changes map through door (opcode & 3) * $100 + operand (tail-jumps to
+; Event_Trigger with $0800 added).
 Event_OpWarp:
     rep #$20
     .a16
@@ -1146,8 +1170,8 @@ Event_OpWarp:
     ora #$0800
     brl Event_Trigger
 
-; Opcode $1C: triggers id $0C00 + operand (Event_Trigger: spot record at C6:7A80, Mode 7 scene
-; request), then ends the script (Event_OpEnd).
+; Opcode $1C: steps 2 bytes, triggers id $0C00 + operand (Event_Trigger: flight to the Map_SpotsC00 cell),
+; then ends the script (Event_OpEnd).
 Event_OpTriggerSpot:
     rep #$20
     .a16
@@ -1161,9 +1185,9 @@ Event_OpTriggerSpot:
     .a8
     brl Event_OpEnd
 
-; Opcode $1D: copies operand bit 6 to bit 0 of $E3 (flightMode; high nibble kept, bits 1-3 cleared)
-; and triggers id $0D00 + (operand & $3F) (Event_Trigger: spot record at C6:7C80 gives flightX/Y,
-; then Field_RequestWorldMapLanding: the party flies off to the world map).
+; Opcode $1D: steps 2 bytes, sets flightMode = (flightMode & $F0) | operand bit 6 (as bit 0) and tail-jumps
+; to Event_Trigger with id $0D00 + (operand & $3F) (landing at the Map_SpotsD00 record,
+; Field_RequestWorldMapLanding).
 Event_OpTriggerWorldSpot:
     rep #$20
     .a16
@@ -1185,7 +1209,8 @@ Event_OpTriggerWorldSpot:
     ora #$0D00
     brl Event_Trigger
 
-; Opcode $1E: gives an item (operand) to the party.
+; Opcode $1E: steps 2 bytes, gives item operand (Stub_Inventory_AddItem, X = eventTriggerActor) and
+; continues with the next opcode.
 Event_OpGiveItem:
     rep #$10
     .i16
@@ -1198,7 +1223,12 @@ Event_OpGiveItem:
     jsl Stub_Inventory_AddItem
     brl Event_Update
 
-; Opcode $1F: system sub-commands selected by the operand.
+; Opcode $1F: steps 2 bytes and runs system command operand: 0-2 Stub_Menu_RunScreen (X = command, A = 0)
+; then Screen_RestoreAfterMenu; 3 / 4 flightX = flightY = $0D80, flightMode = 2 / $84,
+; Field_RequestWorldMapLanding and Event_OpEnd; 5 nothing; 6 Stub_Menu_RunSaveScreen (A = lastDoor) then
+; Screen_RestoreAfterMenu; 7 jml Reset_Entry; 8-11 Stub_Party_ReequipWeapons; 12 Stub_Treasure_Open
+; (A = eventTriggerActor, X = eventOtherActor); 16 Stub_Party_SaveTriggerPosition (A = eventTriggerActor);
+; 13-15 and 17+ jml Stub_Boot_ReloadProgram. Ends the frame.
 Event_OpSystem:
     rep #$20
     .a16
@@ -1286,7 +1316,9 @@ Event_OpSystem:
 @reloadProgram:
     jml Stub_Boot_ReloadProgram
 
-; Opcodes $20-$27: call a script and come back (one level; eventReturnPtr).
+; Opcodes $20-$27: call script (opcode & 7) * $100 + operand and come back (one level): eventReturnPtr =
+; the next opcode, eventState = EVENT_STATE_IN_CALL, Event_Trigger; continues with the called script in
+; the same frame when eventState is non-zero.
 Event_OpCall:
     lda z:eventScriptPtr+2
     sta z:eventReturnPtr+2
@@ -1313,7 +1345,9 @@ Event_OpCall:
 @continue:
     brl Event_Update
 
-; Opcode $28: operand 0 waits for a button, otherwise waits that many frames.
+; Opcode $28: operand 0 waits for a button (EVENT_WAIT_BUTTON; clears controllerNewButtons of
+; eventTriggerActor's controller), otherwise waits operand frames (eventWaitTimer, EVENT_WAIT_TIMER).
+; Steps 2 bytes and ends the frame.
 Event_OpWait:
     lda z:eventOperand
     bne @timed
@@ -1345,7 +1379,10 @@ Event_OpWait:
     inc z:eventScriptPtr
     rts
 
-; Opcode $29: increments the 4-bit value of event flag n (stops at 15).
+; Opcode $29: increments the low nibble of eventFlags[operand] (stops at 15) and continues. Flag 0 at 0
+; is special: with mapEntityMode bit 7 clear it sets that bit, clears controllerNewButtons and leaves the
+; flag 0 (continues); with bit 7 set it sets the flag to 1, runs IrisEffect_Run and tail-jumps to
+; Hud_RebuildSynced (ends the frame).
 Event_OpIncFlag:
     ldx z:eventOperand
     beq @flag0
@@ -1380,7 +1417,8 @@ Event_OpIncFlag:
     jsl IrisEffect_Run
     jmp Hud_RebuildSynced
 
-; Opcode $2A: decrements the 4-bit value of event flag n (stops at 0).
+; Opcode $2A: decrements the low nibble of eventFlags[operand] (stops at 0), falls into
+; Event_StoreFlagNibble and continues.
 Event_OpDecFlag:
     ldx z:eventOperand
     lda a:.loword(eventFlags),x
@@ -1392,7 +1430,7 @@ Event_OpDecFlag:
 @storeValue:
     sta z:flagNibble
 
-; Stores the new value in the low nibble of eventFlags,x and continues.
+; Stores flagNibble in the low nibble of eventFlags,x, steps 2 bytes and continues with the next opcode.
 Event_StoreFlagNibble:
     lda a:.loword(eventFlags),x
     .a8
@@ -1405,7 +1443,10 @@ Event_StoreFlagNibble:
     inc z:eventScriptPtr
     brl Event_Update
 
-; Opcode $2B: adds a character to the party.
+; Opcode $2B: adds character (operand & $0F) to the party: slotState = 1 (word store: +1 cleared),
+; position of eventOtherActor, speeds 0, layerFlags / +$8E / groundTile of eventTriggerActor, facing opposite
+; to eventTriggerActor's, animKey = $FF; starts its AI (Ai_StartFar) and tail-jumps to Hud_RebuildSynced.
+; Steps 2 bytes.
 Event_OpPartyAdd:
     rep #$30
     .a16
@@ -1432,8 +1473,8 @@ Event_OpPartyAdd:
     .a8
     lda a:.loword(actors+Actor::layerFlags),y
     sta a:.loword(actors+Actor::layerFlags),x
-    lda a:.loword(actors+142),y
-    sta a:.loword(actors+142),x
+    lda a:.loword(actors+Actor::groundAttr),y
+    sta a:.loword(actors+Actor::groundAttr),x
     lda a:.loword(actors+Actor::groundTile),y
     sta a:.loword(actors+Actor::groundTile),x
     lda a:.loword(actors+Actor::facing),y
@@ -1451,7 +1492,9 @@ Event_OpPartyAdd:
     jsl Ai_StartFar
     jmp Hud_RebuildSynced
 
-; Opcode $2C: removes a character from the party.
+; Opcode $2C: removes character (operand & $0F) from the party: slotState = $80 (word store: +1 cleared);
+; if a controller drove it, clears its controllerMask and that controller's controllerCharMask byte and calls
+; Controller_ToggleCharacterFar. Steps 2 bytes and tail-jumps to Hud_RebuildSynced.
 Event_OpPartyRemove:
     rep #$30
     .a16
@@ -1484,12 +1527,12 @@ Event_OpPartyRemove:
 @rebuildHud:
     jmp Hud_RebuildSynced
 
-; Opcode $2D: screen and palette functions by the operand: 0 start a flash (screenEffects bit 2),
-; 1 effectCounter = 1, 2 / 3 / 4 screenShake = $E0 / $60 / 0, 5 / 6 / $80-$8F start a tint fade
-; toward the colour word that follows (paletteAltSource = $20 / $60 / low nibble; Palette_SaveForFade),
-; 7 fade the tint back (paletteAltSource bit 7), 8 screenEffects bit 3 (camera recentre) and wait
-; (EVENT_WAIT_SCREEN). 0-4 and other values continue with Event_Update; 5-8 end the frame.
-; (event-script.md, op_2D)
+; Opcode $2D: screen and palette functions by the operand: 0 start a flash (effectCounter = 0, brightness saved
+; in flashSavedBrightness, screenEffects bit 2), 1 effectCounter = 1, 2 / 3 / 4 screenShake = $E0 / $60 / 0,
+; 5 / 6 / $80-$8F start a tint fade toward the colour word that follows (paletteAltSource = $20 / $60 / low
+; nibble; Palette_SaveForFade; tintColour = 0; steps 4), 7 fade the tint back (paletteAltSource bit 7, only
+; when it is non-zero), 8 screenEffects bit 3 (camera recentre) and wait (EVENT_WAIT_SCREEN). 5, 6, $80-$8F,
+; 8 and 7 with a tint end the frame; the rest step 2 and continue with Event_Update. (event-script.md, op_2D)
 Event_OpScreenEffect:
     lda z:eventOperand
     bpl @below80
@@ -1588,7 +1631,8 @@ Event_OpScreenEffect:
     inc z:eventScriptPtr
     brl Event_Update
 
-; Opcode $2E: opens the buy menu (C0:0048).
+; Opcode $2E: opens the buy menu: Event_BeginShopMenu (X = eventOtherActor), Stub_Shop_OpenBuy with
+; A = mapHeaderBit8, Y = operand (shop), then Event_EndShopMenu. Steps 2 bytes.
 Event_OpShopBuy:
     rep #$30
     .a16
@@ -1605,8 +1649,9 @@ Event_OpShopBuy:
     jsl Stub_Shop_OpenBuy
     brl Event_EndShopMenu
 
-; Opcode $2F: restores the party: bit 0 HP (hp = hpMax), bit 7 MP
-; (mp = mpMax), bit 6 status (C1:80BA with A = $FF).
+; Opcode $2F: restores HP (operand bits 6-7 clear: hp = hpMax), MP (bit 7: mp = mpMax) or status (bit 6:
+; Event_RunCombatUpdate). Target from the low bits: 0 eventTriggerActor, 1-3 character n-1, 4+ all three.
+; Steps 2 bytes and continues.
 Event_OpRestore:
     rep #$10
     .i16
@@ -1690,7 +1735,7 @@ Event_OpRestore:
     jsr Event_RunCombatUpdate
     brl Event_Update
 
-; Runs Actor_RunCombatUpdate (A = $FF) on actor X, so a restored status takes effect (Event_OpRestore).
+; Runs Actor_RunCombatUpdate with A = $FF on actor X (Event_OpRestore's status restore). RTS.
 Event_RunCombatUpdate:
     sep #$20
     .a8
@@ -1698,7 +1743,8 @@ Event_RunCombatUpdate:
     jsl Actor_RunCombatUpdate
     rts
 
-; Opcode $30: sets event flag n to the 4-bit value in the operand.
+; Opcode $30: sets the low nibble of eventFlags[operand] to the value byte that follows (ORed in after
+; clearing the low nibble). Steps 3 bytes and ends the frame.
 Event_OpSetFlag:
     .i8
     ldy #$02
@@ -1718,14 +1764,15 @@ Event_OpSetFlag:
     sta z:eventScriptPtr
     rts
 
-; Opcode $31: starts an action on an actor and waits for it (Event_StartActorAction).
+; Opcode $31: starts an action on an actor (Event_StartActorAction, which sets scriptedActionPending for
+; a later wait) and continues with the next opcode.
 Event_OpStartAction:
     jsr Event_StartActorAction
     brl Event_Update
 
-; Starts a scripted action on the actor named by the operand: stops it (C1:CA6C),
-; sets $1C = $40, $11 = action, $30 = $FF and scriptedActionPending = 1.
-; Out: X = actor.
+; Starts a scripted action on the actor named by the operand (0 eventTriggerActor, bit 7 eventOtherActor,
+; else character n-1): Actor_StopMotion, actionKind = $40, animId = the byte after the operand,
+; animKey = $FF, scriptedActionPending = 1. Steps 3 bytes. Out: X = actor, 8-bit A. RTS.
 Event_StartActorAction:
     .i8
     ldy #$02
@@ -1763,7 +1810,11 @@ Event_StartActorAction:
     sta a:.loword(actors+Actor::scriptedActionPending),x
     rts
 
-; Opcode $32: walks an actor to a position.
+; Opcode $32: walks an actor (operand 0 eventTriggerActor, negative eventOtherActor, else character n-1)
+; by the byte that follows: bits 6-7 direction (0 up, $40 down, $80 right, $C0 left; sets facing), bits 0-5
+; moveTimer at speed 2 (0: one frame, speed 0 = turn only). Clears actionKind, +$13, +$67; sets
+; scriptedActionPending. Objects (slots 3+) also get animKey $FF and animId 1 (0 when turning, or when
+; typeRecord+1 bits 5-6 say so; bit 6 also facing 0). Steps 3 bytes and continues.
 Event_OpWalk:
     rep #$10
     .i16
@@ -1872,7 +1923,8 @@ Event_OpWalk:
 @continue:
     brl Event_Update
 
-; Opcode $33: sets the backdrop colour (bgPaletteShadow colour 0, fadeTargetColour).
+; Opcode $33: sets the backdrop colour (bgPaletteShadow colour 0) to the word operand + next byte * $100.
+; Steps 3 bytes and continues.
 Event_OpSetBackdrop:
     rep #$10
     .i16
@@ -1890,7 +1942,8 @@ Event_OpSetBackdrop:
     sta a:bgPaletteShadow
     brl Event_Update
 
-; Opcode $34: starts an action on an actor without waiting for it.
+; Opcode $34: starts an action on an actor (Event_StartActorAction), then sets actionKind = $30 and clears
+; scriptedActionPending so nothing waits for it; continues.
 Event_OpStartActionNoWait:
     jsr Event_StartActorAction
     .a8
@@ -1899,7 +1952,7 @@ Event_OpStartActionNoWait:
     stz a:.loword(actors+Actor::scriptedActionPending),x
     brl Event_Update
 
-; Opcode $35: redraws the HUD numbers.
+; Opcode $35: steps 1 byte, redraws the HUD numbers (Hud_RedrawNumbers) and ends the frame.
 Event_OpRedrawHud:
     rep #$20
     .a16
@@ -1907,7 +1960,8 @@ Event_OpRedrawHud:
     jsr Hud_RedrawNumbers
     rts
 
-; Opcodes $36/$37: add or subtract gold.
+; Opcodes $36/$37: add or subtract gold: Stub_Gold_AddOrSubtract with A (16-bit) = the 2 bytes after the
+; opcode and X (8-bit) = the opcode. Steps 3 bytes and ends the frame.
 Event_OpAddSubGold:
     rep #$20
     .a16
@@ -1921,11 +1975,12 @@ Event_OpAddSubGold:
     jsl Stub_Gold_AddOrSubtract
     rts
 
-; Opcode $38: jumps if the script was started by a given trigger.
+; Opcode $38: runs the 2-byte opcode that follows only when eventTriggerActor is character operand (0-2);
+; otherwise skips it (steps 4 instead of 2). Continues. A on entry is stored in opIfTriggerUnusedA, never read.
 Event_OpIfTrigger:
     rep #$10
     .i16
-    sta z:ram_7E0000
+    sta z:opIfTriggerUnusedA
     ldy z:eventScriptPtr
     iny
     iny
@@ -1939,7 +1994,8 @@ Event_OpIfTrigger:
     sty z:eventScriptPtr
     brl Event_Update
 
-; Opcode $39: writes a byte into an actor record.
+; Opcode $39: writes the 4th byte into Actor field $100 + the 3rd byte of the actor named by the operand
+; (0 eventTriggerActor, bit 7 eventOtherActor, else character n-1). Steps 4 bytes and ends the frame.
 Event_OpSetActorByte:
     rep #$30
     .a16
@@ -1976,7 +2032,8 @@ Event_OpSetActorByte:
     sta a:.loword(actors),x
     rts
 
-; Opcode $3A: sets animStep of the trigger actor (operand 0) or character n-1.
+; Opcode $3A: sets animStep (word after the operand) of the trigger actor (operand 0) or character n-1.
+; Steps 4 bytes and ends the frame.
 Event_OpSetAnimStep:
     rep #$30
     .a16
@@ -2001,7 +2058,10 @@ Event_OpSetAnimStep:
     sta a:.loword(actors+Actor::animStep),x
     rts
 
-; Opcode $3B: jumps on which controller drives a character.
+; Opcode $3B: runs the 2-byte opcode that follows only when a controller test matches, else skips it.
+; Operand high nibble n: test controllerCharMask byte n-1 (n = 0: byte 2; see the trap below); low nibble =
+; character bits to test (3 means 4); 0 matches when the byte is 0, else when any tested bit is set.
+; Trap: with n = 0, controllerCharMask byte 0 or 1 having bit 7 branches back to @storeTestMask and loops forever.
 Event_OpIfController:
     lda z:eventOperand
     .a8
@@ -2061,7 +2121,8 @@ Event_OpIfController:
     sta z:eventScriptPtr
     brl Event_Update
 
-; Opcode $3C: jumps on the number of players.
+; Opcode $3C: runs the 2-byte opcode that follows only when the player count equals the operand, else skips
+; it (steps 2 or 4). The count is the number of leading non-zero controllerCharMask bytes (0-3). Continues.
 Event_OpIfPlayerCount:
     .i8
     ldx #$00
@@ -2101,7 +2162,8 @@ Event_OpStall3E:
 Event_OpStall3F:
     rts
 
-; Opcode $40: sends a sound command (soundCommand = operand, then two bytes).
+; Opcode $40: sends a sound command: soundCommand = operand, soundOperands = the next three bytes.
+; Steps 5 bytes, Sound_Command, ends the frame.
 Event_OpSound:
     lda z:eventOperand
     sta a:soundCommand
@@ -2121,9 +2183,9 @@ Event_OpSound:
     jsl Sound_Command
     rts
 
-; Opcode $41 v1 v2 ww: $00 = v1, $01 = v2, $12 = ww repacked (bytes swapped, 7 bits of each kept
-; plus the top bit; see the code), then Map_RefreshLayersFar with carry clear (draws that one piece
-; and redraws the screen); ends the frame.
+; Opcode $41 v1 v2 ww: drawPieceId = v1, v2; pieceRowAddr = ww repacked ((hi & $7F) | (lo & $7F) << 7 |
+; hi bit 7 << 14, hi/lo = the word's high/low byte), then Map_RefreshLayersFar with carry clear (draws that one
+; piece and redraws the screen). Steps 5 bytes and ends the frame.
 Event_OpDrawMapPiece:
     lda z:eventOperand
     sta z:drawPieceId
@@ -2157,7 +2219,8 @@ Event_OpDrawMapPiece:
     jsl Map_RefreshLayersFar
     rts
 
-; Opcode $42: jumps if event flag n is in a range.
+; Opcode $42: runs the 2-byte opcode that follows only when the whole byte eventFlags[operand] lies in
+; min..max (next byte: high nibble min, low nibble max), else skips it (steps 3 or 5). Continues.
 Event_OpIfFlagInRange:
     .i8
     ldy #$02
@@ -2192,9 +2255,10 @@ Event_OpIfFlagInRange:
     sty z:eventScriptPtr
     brl Event_Update
 
-; Opcode $43: combines the 4-bit value of event flag n with the operand (or /
-; eor per the operand bits), stores it when bit 7 is set, and jumps when the
-; result is not zero.
+; Opcode $43 v f: combines the low nibble of eventFlags[f] with v: bit 4 or bit 5 of v = OR, bit 6 = EOR,
+; none = the flag value itself (the low nibble of v is the value); bit 7 stores the result back. A non-zero
+; result steps 3 bytes and continues; a zero result returns without stepping, so the opcode is retried
+; next frame (a wait until the result is non-zero). Falls into Event_CombineFlag.
 Event_OpCombineFlag:
     .i8
     ldy #$02
@@ -2214,19 +2278,19 @@ Event_CombineFlag:
     lsr a
     lsr a
     lsr a
-    bcs @opBit3Or
-    lsr a
     bcs @opBit4Or
+    lsr a
+    bcs @opBit5Or
     lsr a
     bcc @testWrite
     lda z:eventOperand
     eor z:combinedFlagValue
     bra @storeResult
-@opBit4Or:
+@opBit5Or:
     lda z:eventOperand
     ora z:combinedFlagValue
     bra @storeResult
-@opBit3Or:
+@opBit4Or:
     lda z:eventOperand
     ora z:combinedFlagValue
 @storeResult:
@@ -2265,20 +2329,25 @@ Event_StorePtrContinue:
     sta z:eventScriptPtr
     brl Event_Update
 
-; Opcodes $44-$47: unused, rts without stepping.
+; Opcode $44: unused, rts without stepping (the VM stalls on it).
 Event_OpStall44:
     rts
 
+; Opcode $45: unused, rts without stepping.
 Event_OpStall45:
     rts
 
+; Opcode $46: unused, rts without stepping.
 Event_OpStall46:
     rts
 
+; Opcode $47: unused, rts without stepping.
 Event_OpStall47:
     rts
 
-; Opcode $48: as Event_OpCombineFlag with the value taken from a second flag.
+; Opcode $48 v f g: as Event_OpCombineFlag on flag f, with the low nibble of v replaced by the low nibble of
+; eventFlags[g]. Steps 1 byte and branches to Event_CombineFlag (3 more on success). Trap: on a zero result
+; the 1-byte step is kept, so the retry next frame starts one byte into the instruction.
 Event_OpCombineFlags:
     .i8
     ldy #$02
@@ -2302,7 +2371,10 @@ Event_OpCombineFlags:
     .a8
     brl Event_CombineFlag
 
-; Opcodes $49-$4E: jump on a byte of an actor record.
+; Opcodes $49-$4E: run the 2-byte opcode that follows only when Actor field $100 + byte 2 of the actor named by
+; the operand (0 eventTriggerActor, $80+ eventOtherActor, else character n-1) passes the test against byte 3:
+; $49 >=, $4A <=, $4B AND non-zero, $4C OR non-zero, $4D not equal, $4E equal (unsigned). Steps 4 when true,
+; 6 when false; continues.
 Event_OpIfActorByte:
     .i8
     ldy #$02
@@ -2394,8 +2466,8 @@ Event_OpIfActorByte:
 Event_OpStall4F:
     rts
 
-; Opcodes $50 and up: text. Points textStreamPtr at the script, sets textBusy
-; and waits until the dialogue engine is done (EVENT_WAIT_TEXT).
+; Opcodes $50 and up: text. Points textStreamPtr at the script, sets dialogueBgMode from mapHeaderFlags
+; bits 7-6, sets textBusy and waits until the dialogue engine is done (EVENT_WAIT_TEXT). Ends the frame.
 Event_OpText:
     lda z:eventScriptPtr
     sta a:textStreamPtr
@@ -2433,7 +2505,7 @@ Field_InitDialogueWindowHdma:
 
 ; Copies bgPaletteShadow colours 1-7 to bgPaletteCopy, then the HDMA tables Field_DialogueWindowHdma
 ; to 7E:05D0 (mvn, 40 bytes; the copy runs 7 bytes past the tables into the code after them), the
-; tables Field_NmiDialogueWindow uses for the open dialogue window. Needs DB = $7E.
+; tables Field_NmiDialogueWindow uses for the open dialogue window. Needs DB = $7E; mvn leaves DB = $7E. RTS.
 Field_CopyDialogueWindowHdma:
     rep #$20
     .a16
@@ -2500,7 +2572,8 @@ Event_WaitTimer:
     sta z:eventState
     brl Event_Update
 
-; Wait $83: until a button is pressed.
+; Wait $83: until a button (new-button bits $FC) is pressed on eventTriggerActor's controller (controller 0
+; when it has none); then clears that controller's controllerNewButtons and continues.
 Event_WaitButton:
     rep #$10
     .i16
@@ -2534,7 +2607,8 @@ Event_WaitNone:
     sta z:eventState
     brl Event_Update
 
-; Wait $85: until no character has scriptedActionPending.
+; Wait $85: until no live actor has scriptedActionPending: slots 11..0, or 5..0 with mapEntityMode bit 7
+; (2..0 when objectSetupMode bit 7 too). Then eventState = RUNNING and continues.
 Event_WaitMovesDone:
     rep #$10
     .i16
@@ -2566,7 +2640,7 @@ Event_WaitMovesDone:
     sta z:eventState
     brl Event_Update
 
-; Wait $86: until the screen request ($E2 bit 3) is served.
+; Wait $86: until the screen request (screenEffects bit 3, camera recentre) is served; then continues.
 Event_WaitScreenRequest:
     lda z:screenEffects
     .a8
@@ -2585,8 +2659,9 @@ Event_WaitNoneUnused:
     sta z:eventState
     brl Event_Update
 
-; Clears the action state of actor X (the one that triggered the script) and its
-; hudCharacters record. In: X = actor.
+; Clears the action state of actor X (the character that triggered the script): chargeGauge,
+; animStepActive, actionKind, +$1D, animId, +$13, +$63 (animKey = $FF), and resets its hudCharacters
+; record (character * 16): bytes 0-4 cleared, bytes 6/7 = $17/$28. In: X = character actor (slot 0-2). RTS.
 Event_ResetActorState:
     rep #$20
     .a16
@@ -2625,13 +2700,14 @@ Field_DialogueWindowHdma:
     .byte $7F, $10, $20, $10, $8F, $01, $02, $03, $04, $05, $06
     .byte $07, $08, $09, $0A, $0B, $0C, $0D, $0E, $0F, $00, $00
 
-; After a shop menu opened by a script: C0:E351, C2:AB30.
+; After a shop menu opened by a script: Oam_ClearFar, then Palette_RestoreSprites. RTS.
 Event_EndShopMenu:
     jsl Oam_ClearFar
     jsl Palette_RestoreSprites
     rts
 
-; Before a shop menu opened by a script: C0:E328, C1:CB88. Keeps X and Y.
+; Before a shop menu opened by a script: Oam_RedrawObjectsForMenuFar, then Oam_RemapSpritePalettes.
+; X and Y preserved; returns with 16-bit A and index. RTS.
 Event_BeginShopMenu:
     phy
     phx
@@ -2646,7 +2722,7 @@ Event_BeginShopMenu:
     rts
 
 ; Loads the graphics of the current map: animated tiles, BG palettes, BG3, object
-; tiles, then the tile graphics list. In: $1C / $1B = map header bytes 0 / 1.
+; tiles, then the tile graphics list. In: mapHeaderArg / mapHeaderByte1 = map header bytes 0 / 1. RTL.
 Map_LoadTileGraphics:
     jsr TileGfx_LoadAnimatedTiles
     jsr Map_LoadBgPalettes

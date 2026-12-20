@@ -132,7 +132,7 @@ Object_Move:
     lda z:targetTileProps+1
     and #$07
     beq @applyMove
-    sta a:.loword(actors+142),x
+    sta a:.loword(actors+Actor::groundAttr),x
 @applyMove:
     jsr Actor_ApplyMove
 @done:
@@ -753,7 +753,7 @@ Party_MoveWithCollision:
     lda z:targetTileProps+1
     and #$07
     beq @applyMove
-    sta a:.loword(actors+142),x
+    sta a:.loword(actors+Actor::groundAttr),x
 @applyMove:
     jsr Actor_ApplyMove
     jsr Camera_ScrollWithParty

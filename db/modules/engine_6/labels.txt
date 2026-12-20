@@ -555,8 +555,8 @@ C1:F0E4 local   storePtr
 C1:F137 local   storeWord
 C1:F168 local   outOfRange
 C1:F16A local   storePtr
-C1:F193 local   opBit4Or
-C1:F199 local   opBit3Or
+C1:F193 local   opBit5Or
+C1:F199 local   opBit4Or
 C1:F19D local   storeResult
 C1:F1A1 local   testWrite
 C1:F1AF local   testResult

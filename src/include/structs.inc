@@ -33,7 +33,8 @@
     moveOverride         .res 1
     animListPtr          .res 2
     controllerMask       .res 2
-                         .res 2
+    trailHitMask         .res 1
+                         .res 1
     animKey              .res 2
     .union
         .struct    ; view aiSpawn
@@ -81,14 +82,16 @@
     tileBank             .res 1
     framePieceCount      .res 1
     effectPieceCount     .res 1
-                         .res 1
+    aiHoldCharge         .res 1
     effectTileWord       .res 2
     frameFlip            .res 1
     shadowSize           .res 1
     frameTile            .res 1
     oamAttr              .res 1
     heldControllerMask   .res 1
-                         .res 3
+    trailRestream        .res 1
+    groundAttr           .res 1
+                         .res 1
     .union
         .struct    ; view frame
             framePieces          .res 16
