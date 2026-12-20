@@ -414,7 +414,9 @@ class Finder:
             if reg is None or ins.ln != 3:
                 continue
             r = p.routine_of(off)
-            if reg in ("X", "Y") and not ins.x:
+            if reg in ("X", "Y") and not ins.x and ins.val >= 0x100:
+                # (an index below $100 is a table index, not a pointer: C3:0083 ldx #$0000 into
+                # lda f:Sound_UploadSources,x)
                 ib = self._index_base(off + ins.ln, reg)
                 if ib is not None:
                     o = _is_rom_addr(p, (ib[0] << 16) | ins.val)
