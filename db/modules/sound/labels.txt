@@ -122,3 +122,5 @@ C3:06A1 local   wordLoop
 C3:06B5 local   waitWordAck
 C3:06BE local   nextWord
 # --- end of local labels (loc-c)
+C3:0003 local   vectorPadding
+C3:05DF routine Unused_Sound_RebaseSrcPtr

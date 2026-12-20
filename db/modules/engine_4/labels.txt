@@ -435,3 +435,4 @@ C1:A92A local   lastPiecePair
 C1:A97C local   extraTiles
 C1:A98F local   done
 # --- end of local labels (loc-a2)
+C1:8380 local   unreachedRtl

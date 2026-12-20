@@ -546,3 +546,7 @@ C2:2790 local   wholeRow
 C2:27B0 local   copyColor
 C2:27C1 local   runState
 # --- end of local labels (loc-b)
+C2:051C routine SetupObj_TakeEntityOffsetHigh
+C2:2389 local   unreachedRts
+C2:0A3F routine Unused_SetupObj_ReturnMinusOne
+C2:0A43 routine Unused_SetupObj_ReturnMinusOneB

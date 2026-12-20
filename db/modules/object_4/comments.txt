@@ -383,3 +383,4 @@ C2:F00C head Scripted-object record 11 (13 words, docs/formats/action-scripts.md
 C2:F00C head   scripts follow (action table at C2:F056); left to the action-script codec.
 C2:F19C head Palette rows, 32 bytes each, addressed by the word table D0:BB24 (palette ids; reader C2:26C7 /
 C2:F19C head   C2:2720); 114 rows up to C2:FFDC. Graphics content: stays an .incbin.
+C2:9FF8 head Repeats the last three instructions of the routine (sta struckMask,y / rep #$20 / rts); unreached.

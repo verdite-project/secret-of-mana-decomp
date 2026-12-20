@@ -70,3 +70,5 @@ DB:F920 local   cellLoop
 DB:F92E local   nextCell
 DB:F95A local   addSheetBase
 # --- end of local labels (loc-c)
+CC:0AA1 routine Credits_LoadTiles
+C9:FF21 routine CreditsDup_LoadTiles

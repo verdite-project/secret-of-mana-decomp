@@ -746,3 +746,12 @@ C0:11CA entry Print_PlaceLineSpriteWindowDone
 C0:2BF7 entry WindowEdit_AdjustComponent
 C0:2E3C entry Menu_TwoColumnCursorLeftDone
 # --- end of local labels (loc-c)
+C0:0033 routine Stub_Combat_NoOp
+C0:0042 routine Stub_Combat_NoOpB
+C0:0069 routine Stub_Combat_NoOpC
+C0:266D routine Menu_WidgetBlock4x4
+C0:267B routine Menu_WidgetMagicLevelsBlock
+C0:2689 routine Menu_WidgetWeaponLevelsBlock
+C0:26A5 routine Menu_WidgetSliderTrack
+C0:2985 routine WeaponLevels_FillTopStrip
+C0:0078 local   unreachedRtl

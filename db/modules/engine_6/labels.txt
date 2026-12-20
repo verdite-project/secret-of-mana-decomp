@@ -667,3 +667,12 @@ C1:FEC7 local   storeSprite
 C1:FED8 local   skipSprite
 C1:FFF4 local   restoreBackdrop
 # --- end of local labels (loc-a2)
+C1:FEF2 data    World_ObjectSpriteListData
+C1:F3C9 data    Field_DialogueWindowHdma
+C1:F29C routine Field_InitDialogueWindowHdma
+C1:F2AC routine Field_CopyDialogueWindowHdma
+C1:FDB8 routine WorldMap_UploadCompassTiles
+C1:FAAF routine World_SyncArrivalBottomRows
+C1:DC37 local   unreachedRts
+C1:E2BC routine Unused_Hud_ClearForAiAllies
+C1:F1BE routine Unused_Event_SkipFiveBytes

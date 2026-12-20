@@ -515,3 +515,14 @@ C0:5DA1 local   next
 C0:3AC8 entry Combat_UpdateActorCheckKind
 C0:5591 entry Item_CureStatusDone
 # --- end of local labels (loc-c)
+C0:381B routine Combat_NoOpEntry
+C0:382A routine Combat_NoOpEntryB
+C0:3830 routine Combat_NoOpEntryC
+C0:3833 routine Combat_NoOpEntryD
+C0:3836 routine Combat_NoOpEntryE
+C0:3839 routine Combat_NoOpEntryF
+C0:3851 routine Combat_NoOpEntryG
+C0:3F27 local   unreachedRts
+C0:4459 local   unreachedIndex16
+C0:457A local   unreachedIndex16
+C0:4BF7 local   unreachedIndex16

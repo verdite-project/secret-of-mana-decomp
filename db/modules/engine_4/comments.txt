@@ -51,7 +51,6 @@ C1:82F9 head Runs an effect script command ($F0-$FF): loop start, loop back, sub
 C1:82F9 head call/return (animCallActive, animReturnPos), end.
 C1:833A head Per-frame motion of an actor's effect: number pop-up rise, missile or
 C1:833A head on-target movement, chosen by effectState. In: X = actor. Entered with jsl.
-C1:8380 head Lone rtl; nothing branches or jumps here.
 C1:8381 head Moves the number pop-up along an arc: offset = sine (C0:FD22, phase $11E) *
 C1:8381 head amplitude $11D, stored in $11A. Reached by jmp from Effect_UpdateMotion (jsl
 C1:8381 head frame), so it returns with rtl.
@@ -161,3 +160,4 @@ C1:99CB head Streams the three characters' effect tiles.
 C1:9D7F head Streams object 3's frame tiles; entry ...EffectTiles streams its effect tiles.
 C1:A185 head Streams object 4's frame tiles.
 C1:A58B head Streams object 5's frame tiles.
+C1:8380 head Lone RTL after the routine's last instruction; nothing branches, jumps or points here.

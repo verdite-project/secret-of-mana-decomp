@@ -6,213 +6,213 @@
 # start    length    path of the built binary
 C2:B8D6    +$200    {build}/assets/gfx/sprites/unused_C2B8D6.bin
 C2:D057    +$20     {build}/assets/gfx/ui/field_flash_tiles.bin  label=Field_FlashTileGraphics
-C2:FFDC    +$24     {build}/assets/gfx/sprites/unused_colours_C2FFDC.bin
+C2:FFDC    +$24     {build}/assets/gfx/sprites/unused_colours_C2FFDC.bin  label=Unused_GreyRampColours
 C6:0000    +$2000   {build}/assets/gfx/world/mode7_tiles.bin  label=Gfx_WorldMode7Tiles
-C6:2000    +$1000   {build}/assets/gfx/world/C62000.bin
-C6:3000    +$1000   {build}/assets/gfx/world/C63000.bin
-C6:4840    +$1C0    {build}/assets/gfx/world/unused_colours_C64840.bin
+C6:2000    +$1000   {build}/assets/gfx/world/C62000.bin  label=Gfx_WorldBgTiles
+C6:3000    +$1000   {build}/assets/gfx/world/C63000.bin  label=Gfx_WorldSpriteTiles
+C6:4840    +$1C0    {build}/assets/gfx/world/unused_colours_C64840.bin  label=Unused_ColourGradients
 C6:6700    +$300    {build}/assets/gfx/world/scene_sprites_C66700.bin  label=Mode7Scene_SpriteTiles
 C6:6A00    +$200    {build}/assets/gfx/world/scene_mode7_C66A00.bin  label=Mode7Scene_Tiles
-C6:6C00    +$800    {build}/assets/gfx/world/C66C00.bin
-C6:75B0    +$20     {build}/assets/gfx/world/C675B0.bin
+C6:6C00    +$800    {build}/assets/gfx/world/C66C00.bin  label=Gfx_Bg3ExtraTiles
+C6:75B0    +$20     {build}/assets/gfx/world/C675B0.bin  label=Pal_Bg3ExtraColours
 C6:75D0    +$20     {build}/assets/gfx/world/scene_C675D0.bin  label=Mode7Scene_Colours
 C6:75F0    +$10     {build}/assets/gfx/world/scene_sprites_C675F0.bin  label=Mode7Scene_SpriteColours
 C6:7E00    +$1C0    {build}/assets/gfx/world/palette.bin  label=Pal_World
-C7:FB00    +$A0     {build}/assets/gfx/world/compass_tiles_C7FB00.bin
-C7:FBE0    +$20     {build}/assets/gfx/ui/menu_colours_C7FBE0.bin
-C7:FC00    +$400    {build}/assets/gfx/ui/menu_bg_C7FC00.bin
+C7:FB00    +$A0     {build}/assets/gfx/world/compass_tiles_C7FB00.bin  label=Gfx_WorldMapCompassTiles
+C7:FBE0    +$20     {build}/assets/gfx/ui/menu_colours_C7FBE0.bin  label=Pal_Menu
+C7:FC00    +$400    {build}/assets/gfx/ui/menu_bg_C7FC00.bin  label=Gfx_MenuBgTiles
 C8:1000    +$1E00   {build}/assets/gfx/sprites/palettes_C81000.bin  label=Pal_Sprites
-C9:FFDB    +$6      {build}/assets/gfx/ui/credits_colours_C9FFDB.bin
-CC:0B5B    +$6      {build}/assets/gfx/ui/credits_colours_CC0B5B.bin
+C9:FFDB    +$6      {build}/assets/gfx/ui/credits_colours_C9FFDB.bin  label=CreditsDup_Colours
+CC:0B5B    +$6      {build}/assets/gfx/ui/credits_colours_CC0B5B.bin  label=Credits_Colours
 CC:93B0    +$4EC0   {build}/assets/gfx/bg/palettes_CC93B0.bin  label=Pal_Maps
-CC:FD80    +$280    {build}/assets/gfx/ui/menu_char_colours_CCFD80.bin
+CC:FD80    +$280    {build}/assets/gfx/ui/menu_char_colours_CCFD80.bin  label=Pal_MenuCharacters
 D0:DF00    +$20D0   {build}/assets/gfx/sprites/caster_D0DF00.bin  label=Gfx_CasterTiles
-D1:F118    +$498    {build}/assets/gfx/sprites/D1F118.bin
+D1:F118    +$498    {build}/assets/gfx/sprites/D1F118.bin  label=Gfx_EffectDigitTiles
 D1:F5B0    +$50     {build}/assets/gfx/sprites/D1F5B0.bin  label=Gfx_MirroredObjectTiles
 D1:F600    +$A00    {build}/assets/gfx/sprites/colorsets_D1F600.bin  label=Anim_ColorSets
 D2:0000    +$7D0C   {build}/assets/gfx/frames/D20000.bin  label=SpriteFrames_D2
-D2:7D0C    +$F4     {build}/assets/gfx/frames/D27D0C.bin
-D2:7E00    +$30     {build}/assets/gfx/ui/hud_colours_D27E00.bin
-D2:7E70    +$90     {build}/assets/gfx/ui/bg3_shift_tiles_D27E70.bin
-D2:7F00    +$300    {build}/assets/gfx/ui/bg3_tiles_D27F00.bin
+D2:7D0C    +$F4     {build}/assets/gfx/frames/D27D0C.bin  label=Unused_SpriteFrameRecords
+D2:7E00    +$30     {build}/assets/gfx/ui/hud_colours_D27E00.bin  label=Pal_HudColours
+D2:7E70    +$90     {build}/assets/gfx/ui/bg3_shift_tiles_D27E70.bin  label=Gfx_Bg3ShiftTiles
+D2:7F00    +$300    {build}/assets/gfx/ui/bg3_tiles_D27F00.bin  label=Gfx_Bg3Tiles
 D2:8400    +$4200   {build}/assets/gfx/ui/icons.bin  label=Gfx_MenuIcons
-D2:C680    +$280    {build}/assets/gfx/ui/unused_sprites_D2C680.bin
+D2:C680    +$280    {build}/assets/gfx/ui/unused_sprites_D2C680.bin  label=Unused_Sprites16x16
 D2:C900    +$780    {build}/assets/gfx/ui/icon_colours_D2C900.bin  label=RingMenu_IconColours
-D2:D080    +$400    {build}/assets/gfx/ui/D2D080_2bpp.bin
-D2:D480    +$400    {build}/assets/gfx/ui/D2D480_2bpp.bin
-D2:D880    +$1D0    {build}/assets/gfx/ui/menu_tiles_D2D880.bin
-D2:DB80    +$30     {build}/assets/gfx/ui/D2DB80.bin
-D2:DBC0    +$36     {build}/assets/gfx/ui/D2DBC0.bin
+D2:D080    +$400    {build}/assets/gfx/ui/D2D080_2bpp.bin  label=Gfx_SpriteWindowTiles
+D2:D480    +$400    {build}/assets/gfx/ui/D2D480_2bpp.bin  label=Gfx_TextBlendMasks
+D2:D880    +$1D0    {build}/assets/gfx/ui/menu_tiles_D2D880.bin  label=Gfx_MenuFrameTiles
+D2:DB80    +$30     {build}/assets/gfx/ui/D2DB80.bin  label=Pal_WindowColourSets
+D2:DBC0    +$36     {build}/assets/gfx/ui/D2DBC0.bin  label=Pal_MenuColourSets
 D2:DC00    +$3E4    {build}/assets/gfx/ui/font_dialogue.bin  label=Gfx_DialogueFont
-D2:DFE4    +$552    {build}/assets/gfx/ui/unused_font12_D2DFE4.bin
+D2:DFE4    +$552    {build}/assets/gfx/ui/unused_font12_D2DFE4.bin  label=Unused_Glyphs12
 D2:E536    +$18C8   {build}/assets/gfx/title/picture_stream.bin  label=Gfx_TitlePictureStream
-D2:FDFE    +$202    {build}/assets/gfx/ui/unused_font12_D2FDFE.bin
+D2:FDFE    +$202    {build}/assets/gfx/ui/unused_font12_D2FDFE.bin  label=Unused_Glyphs12Kanji
 D3:0000    +$6668   {build}/assets/gfx/frames/D30000.bin  label=SpriteFrames_D3
 D4:0000    +$2FD0   {build}/assets/gfx/sprites/weapons_D40000.bin  label=Gfx_WeaponTiles
 D4:4D28    +$72D8   {build}/assets/gfx/sprites/weapons_D44D28.bin  label=Gfx_WeaponTiles2
-D5:0000    +$8000   {build}/assets/gfx/sprites/D50000.bin
-D5:8000    +$8000   {build}/assets/gfx/sprites/D58000.bin
-D6:0000    +$8000   {build}/assets/gfx/sprites/D60000.bin
-D6:8000    +$2C0    {build}/assets/gfx/sprites/D68000.bin
-D6:82C0    +$440    {build}/assets/gfx/sprites/D682C0.bin
-D6:8700    +$380    {build}/assets/gfx/sprites/D68700.bin
-D6:8A80    +$180    {build}/assets/gfx/sprites/D68A80.bin
-D6:8C00    +$240    {build}/assets/gfx/sprites/D68C00.bin
-D6:8E40    +$200    {build}/assets/gfx/sprites/D68E40.bin
-D6:9040    +$180    {build}/assets/gfx/sprites/D69040.bin
-D6:91C0    +$380    {build}/assets/gfx/sprites/D691C0.bin
-D6:9540    +$8C0    {build}/assets/gfx/sprites/D69540.bin
-D6:9E00    +$B80    {build}/assets/gfx/sprites/D69E00.bin
-D6:A980    +$8C0    {build}/assets/gfx/sprites/D6A980.bin
-D6:B240    +$300    {build}/assets/gfx/sprites/D6B240.bin
-D6:B540    +$780    {build}/assets/gfx/sprites/D6B540.bin
-D6:BCC0    +$C00    {build}/assets/gfx/sprites/D6BCC0.bin
-D6:C8C0    +$8C0    {build}/assets/gfx/sprites/D6C8C0.bin
-D6:D180    +$240    {build}/assets/gfx/sprites/D6D180.bin
-D6:D3C0    +$400    {build}/assets/gfx/sprites/D6D3C0.bin
-D6:D7C0    +$C40    {build}/assets/gfx/sprites/D6D7C0.bin
-D6:E400    +$700    {build}/assets/gfx/sprites/D6E400.bin
-D6:EB00    +$800    {build}/assets/gfx/sprites/D6EB00.bin
-D6:F300    +$700    {build}/assets/gfx/sprites/D6F300.bin
-D6:FA00    +$600    {build}/assets/gfx/sprites/D6FA00.bin
-D7:0000    +$BC0    {build}/assets/gfx/sprites/D70000.bin
-D7:0BC0    +$800    {build}/assets/gfx/sprites/D70BC0.bin
-D7:13C0    +$1040   {build}/assets/gfx/sprites/D713C0.bin
-D7:2400    +$A00    {build}/assets/gfx/sprites/D72400.bin
-D7:2E00    +$880    {build}/assets/gfx/sprites/D72E00.bin
-D7:3680    +$AC0    {build}/assets/gfx/sprites/D73680.bin
-D7:4140    +$B40    {build}/assets/gfx/sprites/D74140.bin
-D7:4C80    +$E00    {build}/assets/gfx/sprites/D74C80.bin
-D7:5A80    +$F40    {build}/assets/gfx/sprites/D75A80.bin
-D7:69C0    +$AC0    {build}/assets/gfx/sprites/D769C0.bin
-D7:7480    +$B80    {build}/assets/gfx/sprites/D77480.bin
-D7:8000    +$A00    {build}/assets/gfx/sprites/D78000.bin
-D7:8A00    +$740    {build}/assets/gfx/sprites/D78A00.bin
-D7:9140    +$740    {build}/assets/gfx/sprites/D79140.bin
-D7:9880    +$700    {build}/assets/gfx/sprites/D79880.bin
-D7:9F80    +$8C0    {build}/assets/gfx/sprites/D79F80.bin
-D7:A840    +$900    {build}/assets/gfx/sprites/D7A840.bin
-D7:B140    +$B00    {build}/assets/gfx/sprites/D7B140.bin
-D7:BC40    +$540    {build}/assets/gfx/sprites/D7BC40.bin
-D7:C180    +$600    {build}/assets/gfx/sprites/D7C180.bin
-D7:C780    +$840    {build}/assets/gfx/sprites/D7C780.bin
-D7:CFC0    +$700    {build}/assets/gfx/sprites/D7CFC0.bin
-D7:D6C0    +$A00    {build}/assets/gfx/sprites/D7D6C0.bin
-D7:E0C0    +$1C0    {build}/assets/gfx/sprites/D7E0C0.bin
-D7:E280    +$300    {build}/assets/gfx/sprites/D7E280.bin
-D7:E580    +$2C0    {build}/assets/gfx/sprites/D7E580.bin
-D7:E840    +$C40    {build}/assets/gfx/sprites/D7E840.bin
-D7:F480    +$B80    {build}/assets/gfx/sprites/D7F480.bin
-D8:0000    +$540    {build}/assets/gfx/sprites/D80000.bin
-D8:0540    +$740    {build}/assets/gfx/sprites/D80540.bin
-D8:0C80    +$5C0    {build}/assets/gfx/sprites/D80C80.bin
-D8:1240    +$5C0    {build}/assets/gfx/sprites/D81240.bin
-D8:1800    +$380    {build}/assets/gfx/sprites/D81800.bin
-D8:1B80    +$9C0    {build}/assets/gfx/sprites/D81B80.bin
-D8:2540    +$8C0    {build}/assets/gfx/sprites/D82540.bin
-D8:2E00    +$C40    {build}/assets/gfx/sprites/D82E00.bin
-D8:3A40    +$8C0    {build}/assets/gfx/sprites/D83A40.bin
-D8:4300    +$880    {build}/assets/gfx/sprites/D84300.bin
-D8:4B80    +$600    {build}/assets/gfx/sprites/D84B80.bin
-D8:5180    +$4C0    {build}/assets/gfx/sprites/D85180.bin
-D8:5640    +$700    {build}/assets/gfx/sprites/D85640.bin
-D8:5D40    +$800    {build}/assets/gfx/sprites/D85D40.bin
-D8:6540    +$10C0   {build}/assets/gfx/sprites/D86540.bin
-D8:8000    +$B00    {build}/assets/gfx/sprites/D88000.bin
-D8:8B00    +$8C0    {build}/assets/gfx/sprites/D88B00.bin
-D8:93C0    +$800    {build}/assets/gfx/sprites/D893C0.bin
-D8:9BC0    +$1040   {build}/assets/gfx/sprites/D89BC0.bin
-D8:AC00    +$580    {build}/assets/gfx/sprites/D8AC00.bin
-D8:B180    +$940    {build}/assets/gfx/sprites/D8B180.bin
-D8:BAC0    +$C00    {build}/assets/gfx/sprites/D8BAC0.bin
-D8:C6C0    +$1980   {build}/assets/gfx/sprites/D8C6C0.bin
-D8:E040    +$DC0    {build}/assets/gfx/sprites/D8E040.bin
-D8:EE00    +$B00    {build}/assets/gfx/sprites/D8EE00.bin
-D8:F900    +$280    {build}/assets/gfx/sprites/D8F900.bin
-D9:0000    +$500    {build}/assets/gfx/sprites/D90000.bin
-D9:0500    +$1240   {build}/assets/gfx/sprites/D90500.bin
-D9:1740    +$680    {build}/assets/gfx/sprites/D91740.bin
-D9:1DC0    +$1380   {build}/assets/gfx/sprites/D91DC0.bin
-D9:3140    +$1BC0   {build}/assets/gfx/sprites/D93140.bin
-D9:4D00    +$12C0   {build}/assets/gfx/sprites/D94D00.bin
-D9:5FC0    +$580    {build}/assets/gfx/sprites/D95FC0.bin
-D9:6540    +$A80    {build}/assets/gfx/sprites/D96540.bin
-D9:6FC0    +$440    {build}/assets/gfx/sprites/D96FC0.bin
-D9:7400    +$440    {build}/assets/gfx/sprites/D97400.bin
-D9:7840    +$560    {build}/assets/gfx/sprites/D97840.bin
-D9:8000    +$EC0    {build}/assets/gfx/sprites/D98000.bin
-D9:8EC0    +$C40    {build}/assets/gfx/sprites/D98EC0.bin
-D9:9B00    +$380    {build}/assets/gfx/sprites/D99B00.bin
-D9:9E80    +$A00    {build}/assets/gfx/sprites/D99E80.bin
-D9:A880    +$C00    {build}/assets/gfx/sprites/D9A880.bin
-D9:B480    +$400    {build}/assets/gfx/sprites/D9B480.bin
-D9:B880    +$1B40   {build}/assets/gfx/sprites/D9B880.bin
-D9:D3C0    +$11C0   {build}/assets/gfx/sprites/D9D3C0.bin
-D9:E580    +$1100   {build}/assets/gfx/sprites/D9E580.bin
-D9:F680    +$80     {build}/assets/gfx/sprites/D9F680.bin
-D9:F700    +$4A0    {build}/assets/gfx/sprites/D9F700.bin
-D9:FF08    +$D7     {build}/assets/gfx/ui/unused_hexfont_D9FF08.bin
-DA:0000    +$600    {build}/assets/gfx/sprites/DA0000.bin
-DA:0600    +$300    {build}/assets/gfx/sprites/DA0600.bin
-DA:0900    +$460    {build}/assets/gfx/sprites/DA0900.bin
-DA:1000    +$27F8   {build}/assets/gfx/packed/mh_DA1000.bin
-DA:37F8    +$2D33   {build}/assets/gfx/packed/mh_DA37F8.bin
-DA:652B    +$1F5F   {build}/assets/gfx/packed/mh_DA652B.bin
-DA:848A    +$471    {build}/assets/gfx/packed/mh_DA848A.bin
-DA:88FB    +$12CE   {build}/assets/gfx/packed/mh_DA88FB.bin
-DA:9BC9    +$1A71   {build}/assets/gfx/packed/mh_DA9BC9.bin
-DA:F3C7    +$1CC    {build}/assets/gfx/packed/mh_DAF3C7.bin
-DA:F593    +$1B7    {build}/assets/gfx/packed/mh_DAF593.bin
-DA:F74A    +$6C0    {build}/assets/gfx/packed/mh_DAF74A.bin
-DA:FE0A    +$198    {build}/assets/gfx/packed/mh_DAFE0A.bin
-DB:0BE4    +$1F96   {build}/assets/gfx/packed/mh_DB0BE4.bin
-DB:2B7A    +$A37    {build}/assets/gfx/packed/mh_DB2B7A.bin
-DB:35B1    +$F01    {build}/assets/gfx/packed/mh_DB35B1.bin
-DB:44B2    +$16EC   {build}/assets/gfx/packed/mh_DB44B2.bin
-DB:5B9E    +$1BB2   {build}/assets/gfx/packed/mh_DB5B9E.bin
-DB:7750    +$1736   {build}/assets/gfx/packed/mh_DB7750.bin
-DB:D846    +$143    {build}/assets/gfx/packed/mh_DBD846.bin
-DB:D989    +$4B6    {build}/assets/gfx/packed/mh_DBD989.bin
-DB:DE3F    +$261    {build}/assets/gfx/packed/mh_DBDE3F.bin
-DB:E0A0    +$2EA    {build}/assets/gfx/packed/mh_DBE0A0.bin
-DB:E38A    +$28D    {build}/assets/gfx/packed/mh_DBE38A.bin
-DB:E617    +$2F1    {build}/assets/gfx/packed/mh_DBE617.bin
-DB:E908    +$150    {build}/assets/gfx/packed/mh_DBE908.bin
-DB:EA58    +$F5     {build}/assets/gfx/packed/mh_DBEA58.bin
-DB:EB4D    +$2DC    {build}/assets/gfx/packed/mh_DBEB4D.bin
-DB:EE29    +$219    {build}/assets/gfx/packed/mh_DBEE29.bin
-DB:F042    +$1E1    {build}/assets/gfx/packed/mh_DBF042.bin
-DB:F223    +$200    {build}/assets/gfx/packed/mh_DBF223.bin
-DB:F423    +$1C5    {build}/assets/gfx/packed/mh_DBF423.bin
-DB:F5E8    +$1B5    {build}/assets/gfx/packed/mh_DBF5E8.bin
-DC:0000    +$140    {build}/assets/gfx/sprites/DC0000.bin
-DC:01C0    +$300    {build}/assets/gfx/sprites/DC01C0.bin
-DC:04C0    +$80     {build}/assets/gfx/sprites/DC04C0.bin
-DC:0900    +$980    {build}/assets/gfx/sprites/DC0900.bin
-DC:1280    +$600    {build}/assets/gfx/sprites/DC1280.bin
-DC:1880    +$980    {build}/assets/gfx/sprites/DC1880.bin
-DC:2200    +$A80    {build}/assets/gfx/sprites/DC2200.bin
-DC:2C80    +$4A0    {build}/assets/gfx/sprites/DC2C80.bin
-DC:3580    +$1180   {build}/assets/gfx/sprites/DC3580.bin
-DC:4700    +$4C0    {build}/assets/gfx/sprites/DC4700.bin
-DC:4BC0    +$680    {build}/assets/gfx/sprites/DC4BC0.bin
-DC:5240    +$6C0    {build}/assets/gfx/sprites/DC5240.bin
-DC:5900    +$800    {build}/assets/gfx/sprites/DC5900.bin
-DC:6100    +$180    {build}/assets/gfx/sprites/DC6100.bin
-DC:6280    +$3C0    {build}/assets/gfx/sprites/DC6280.bin
-DC:6640    +$380    {build}/assets/gfx/sprites/DC6640.bin
-DC:69C0    +$200    {build}/assets/gfx/sprites/DC69C0.bin
-DC:6BC0    +$CC0    {build}/assets/gfx/sprites/DC6BC0.bin
-DC:7880    +$440    {build}/assets/gfx/sprites/DC7880.bin
-DC:7E60    +$61A0   {build}/assets/gfx/bg/DC7E60.bin
-DC:FF80    +$80     {build}/assets/gfx/ui/credits_tiles_DCFF80.bin
-DD:0000    +$10000  {build}/assets/gfx/bg/DD0000.bin
-DE:0000    +$7060   {build}/assets/gfx/bg/DE0000.bin
-DE:7460    +$8BA0   {build}/assets/gfx/bg/DE7460.bin
-DF:0000    +$5F40   {build}/assets/gfx/bg/DF0000.bin
-DF:6000    +$798    {build}/assets/gfx/bg/DF6000_3bpp.bin
-DF:67A0    +$F80    {build}/assets/gfx/bg/DF67A0.bin
-DF:7728    +$6DF8   {build}/assets/gfx/bg/DF7728_3bpp.bin
-DF:E520    +$200    {build}/assets/gfx/bg/DFE520.bin
-DF:E7E0    +$20     {build}/assets/gfx/bg/DFE7E0_2bpp.bin
-DF:E800    +$1800   {build}/assets/gfx/bg/DFE800.bin
+D5:0000    +$8000   {build}/assets/gfx/sprites/D50000.bin  label=Gfx_ObjTiles_Type2E
+D5:8000    +$8000   {build}/assets/gfx/sprites/D58000.bin  label=Gfx_ObjTiles_Type3F
+D6:0000    +$8000   {build}/assets/gfx/sprites/D60000.bin  label=Gfx_ObjTiles_Type20
+D6:8000    +$2C0    {build}/assets/gfx/sprites/D68000.bin  label=Gfx_ObjTiles_Type90
+D6:82C0    +$440    {build}/assets/gfx/sprites/D682C0.bin  label=Gfx_ObjTiles_Type91
+D6:8700    +$380    {build}/assets/gfx/sprites/D68700.bin  label=Gfx_ObjTiles_Type92
+D6:8A80    +$180    {build}/assets/gfx/sprites/D68A80.bin  label=Gfx_ObjTiles_Type93
+D6:8C00    +$240    {build}/assets/gfx/sprites/D68C00.bin  label=Gfx_ObjTiles_Type94
+D6:8E40    +$200    {build}/assets/gfx/sprites/D68E40.bin  label=Gfx_ObjTiles_Type95
+D6:9040    +$180    {build}/assets/gfx/sprites/D69040.bin  label=Gfx_ObjTiles_Type96
+D6:91C0    +$380    {build}/assets/gfx/sprites/D691C0.bin  label=Gfx_ObjTiles_Type97
+D6:9540    +$8C0    {build}/assets/gfx/sprites/D69540.bin  label=Gfx_ObjTiles_Type99
+D6:9E00    +$B80    {build}/assets/gfx/sprites/D69E00.bin  label=Gfx_ObjTiles_Type9A
+D6:A980    +$8C0    {build}/assets/gfx/sprites/D6A980.bin  label=Gfx_ObjTiles_Type9B
+D6:B240    +$300    {build}/assets/gfx/sprites/D6B240.bin  label=Gfx_ObjTiles_Type9D
+D6:B540    +$780    {build}/assets/gfx/sprites/D6B540.bin  label=Gfx_ObjTiles_Type9F
+D6:BCC0    +$C00    {build}/assets/gfx/sprites/D6BCC0.bin  label=Gfx_ObjTiles_TypeA0
+D6:C8C0    +$8C0    {build}/assets/gfx/sprites/D6C8C0.bin  label=Gfx_ObjTiles_TypeA1
+D6:D180    +$240    {build}/assets/gfx/sprites/D6D180.bin  label=Gfx_ObjTiles_TypeA2
+D6:D3C0    +$400    {build}/assets/gfx/sprites/D6D3C0.bin  label=Gfx_ObjTiles_TypeA3
+D6:D7C0    +$C40    {build}/assets/gfx/sprites/D6D7C0.bin  label=Gfx_ObjTiles_TypeA4
+D6:E400    +$700    {build}/assets/gfx/sprites/D6E400.bin  label=Gfx_ObjTiles_TypeA5
+D6:EB00    +$800    {build}/assets/gfx/sprites/D6EB00.bin  label=Gfx_ObjTiles_TypeA6
+D6:F300    +$700    {build}/assets/gfx/sprites/D6F300.bin  label=Gfx_ObjTiles_TypeA7
+D6:FA00    +$600    {build}/assets/gfx/sprites/D6FA00.bin  label=Gfx_ObjTiles_TypeCF
+D7:0000    +$BC0    {build}/assets/gfx/sprites/D70000.bin  label=Gfx_ObjTiles_TypeA8
+D7:0BC0    +$800    {build}/assets/gfx/sprites/D70BC0.bin  label=Gfx_ObjTiles_TypeA9
+D7:13C0    +$1040   {build}/assets/gfx/sprites/D713C0.bin  label=Gfx_ObjTiles_TypeAA
+D7:2400    +$A00    {build}/assets/gfx/sprites/D72400.bin  label=Gfx_ObjTiles_TypeAC
+D7:2E00    +$880    {build}/assets/gfx/sprites/D72E00.bin  label=Gfx_ObjTiles_TypeAD
+D7:3680    +$AC0    {build}/assets/gfx/sprites/D73680.bin  label=Gfx_ObjTiles_TypeAE
+D7:4140    +$B40    {build}/assets/gfx/sprites/D74140.bin  label=Gfx_ObjTiles_TypeB0
+D7:4C80    +$E00    {build}/assets/gfx/sprites/D74C80.bin  label=Gfx_ObjTiles_TypeB1
+D7:5A80    +$F40    {build}/assets/gfx/sprites/D75A80.bin  label=Gfx_ObjTiles_TypeB2
+D7:69C0    +$AC0    {build}/assets/gfx/sprites/D769C0.bin  label=Gfx_ObjTiles_TypeB3
+D7:7480    +$B80    {build}/assets/gfx/sprites/D77480.bin  label=Gfx_ObjTiles_TypeB8
+D7:8000    +$A00    {build}/assets/gfx/sprites/D78000.bin  label=Gfx_ObjTiles_TypeC0
+D7:8A00    +$740    {build}/assets/gfx/sprites/D78A00.bin  label=Gfx_ObjTiles_TypeC1
+D7:9140    +$740    {build}/assets/gfx/sprites/D79140.bin  label=Gfx_ObjTiles_TypeC2
+D7:9880    +$700    {build}/assets/gfx/sprites/D79880.bin  label=Gfx_ObjTiles_TypeC3
+D7:9F80    +$8C0    {build}/assets/gfx/sprites/D79F80.bin  label=Gfx_ObjTiles_TypeC4
+D7:A840    +$900    {build}/assets/gfx/sprites/D7A840.bin  label=Gfx_ObjTiles_Type84
+D7:B140    +$B00    {build}/assets/gfx/sprites/D7B140.bin  label=Gfx_ObjTiles_TypeC6
+D7:BC40    +$540    {build}/assets/gfx/sprites/D7BC40.bin  label=Gfx_ObjTiles_Type85
+D7:C180    +$600    {build}/assets/gfx/sprites/D7C180.bin  label=Gfx_ObjTiles_Type86
+D7:C780    +$840    {build}/assets/gfx/sprites/D7C780.bin  label=Gfx_ObjTiles_Type87
+D7:CFC0    +$700    {build}/assets/gfx/sprites/D7CFC0.bin  label=Gfx_ObjTiles_TypeCA
+D7:D6C0    +$A00    {build}/assets/gfx/sprites/D7D6C0.bin  label=Gfx_ObjTiles_TypeCB
+D7:E0C0    +$1C0    {build}/assets/gfx/sprites/D7E0C0.bin  label=Gfx_ObjTiles_TypeD8
+D7:E280    +$300    {build}/assets/gfx/sprites/D7E280.bin  label=Gfx_ObjTiles_TypeB5
+D7:E580    +$2C0    {build}/assets/gfx/sprites/D7E580.bin  label=Gfx_ObjTiles_TypeCE
+D7:E840    +$C40    {build}/assets/gfx/sprites/D7E840.bin  label=Gfx_ObjTiles_TypeB6
+D7:F480    +$B80    {build}/assets/gfx/sprites/D7F480.bin  label=Gfx_ObjTiles_TypeBF
+D8:0000    +$540    {build}/assets/gfx/sprites/D80000.bin  label=Gfx_ObjTiles_Type15
+D8:0540    +$740    {build}/assets/gfx/sprites/D80540.bin  label=Gfx_ObjTiles_Type04
+D8:0C80    +$5C0    {build}/assets/gfx/sprites/D80C80.bin  label=Gfx_ObjTiles_Type33
+D8:1240    +$5C0    {build}/assets/gfx/sprites/D81240.bin  label=Gfx_ObjTiles_Type45
+D8:1800    +$380    {build}/assets/gfx/sprites/D81800.bin  label=Gfx_ObjTiles_Type0A
+D8:1B80    +$9C0    {build}/assets/gfx/sprites/D81B80.bin  label=Gfx_ObjTiles_Type01
+D8:2540    +$8C0    {build}/assets/gfx/sprites/D82540.bin  label=Gfx_ObjTiles_Type28
+D8:2E00    +$C40    {build}/assets/gfx/sprites/D82E00.bin  label=Gfx_ObjTiles_Type25
+D8:3A40    +$8C0    {build}/assets/gfx/sprites/D83A40.bin  label=Gfx_ObjTiles_Type18
+D8:4300    +$880    {build}/assets/gfx/sprites/D84300.bin  label=Gfx_ObjTiles_Type3A
+D8:4B80    +$600    {build}/assets/gfx/sprites/D84B80.bin  label=Gfx_ObjTiles_Type22
+D8:5180    +$4C0    {build}/assets/gfx/sprites/D85180.bin  label=Gfx_ObjTiles_Type21
+D8:5640    +$700    {build}/assets/gfx/sprites/D85640.bin  label=Gfx_ObjTiles_Type07
+D8:5D40    +$800    {build}/assets/gfx/sprites/D85D40.bin  label=Gfx_ObjTiles_Type13
+D8:6540    +$10C0   {build}/assets/gfx/sprites/D86540.bin  label=Gfx_ObjTiles_TypeEA
+D8:8000    +$B00    {build}/assets/gfx/sprites/D88000.bin  label=Gfx_ObjTiles_Type05
+D8:8B00    +$8C0    {build}/assets/gfx/sprites/D88B00.bin  label=Gfx_ObjTiles_Type09
+D8:93C0    +$800    {build}/assets/gfx/sprites/D893C0.bin  label=Gfx_ObjTiles_Type08
+D8:9BC0    +$1040   {build}/assets/gfx/sprites/D89BC0.bin  label=Gfx_ObjTiles_Type06
+D8:AC00    +$580    {build}/assets/gfx/sprites/D8AC00.bin  label=Gfx_ObjTiles_Type39
+D8:B180    +$940    {build}/assets/gfx/sprites/D8B180.bin  label=Gfx_ObjTiles_Type3B
+D8:BAC0    +$C00    {build}/assets/gfx/sprites/D8BAC0.bin  label=Gfx_ObjTiles_Type26
+D8:C6C0    +$1980   {build}/assets/gfx/sprites/D8C6C0.bin  label=Gfx_ObjTiles_Type3E
+D8:E040    +$DC0    {build}/assets/gfx/sprites/D8E040.bin  label=Gfx_ObjTiles_Type10
+D8:EE00    +$B00    {build}/assets/gfx/sprites/D8EE00.bin  label=Gfx_ObjTiles_Type23
+D8:F900    +$280    {build}/assets/gfx/sprites/D8F900.bin  label=Gfx_ObjTiles_TypeFC
+D9:0000    +$500    {build}/assets/gfx/sprites/D90000.bin  label=Gfx_ObjTiles_Type0D
+D9:0500    +$1240   {build}/assets/gfx/sprites/D90500.bin  label=Gfx_ObjTiles_Type02
+D9:1740    +$680    {build}/assets/gfx/sprites/D91740.bin  label=Gfx_ObjTiles_Type2D
+D9:1DC0    +$1380   {build}/assets/gfx/sprites/D91DC0.bin  label=Gfx_ObjTiles_Type16
+D9:3140    +$1BC0   {build}/assets/gfx/sprites/D93140.bin  label=Gfx_ObjTiles_Type48
+D9:4D00    +$12C0   {build}/assets/gfx/sprites/D94D00.bin  label=Gfx_ObjTiles_Type03
+D9:5FC0    +$580    {build}/assets/gfx/sprites/D95FC0.bin  label=Gfx_ObjTiles_Type17
+D9:6540    +$A80    {build}/assets/gfx/sprites/D96540.bin  label=Gfx_ObjTiles_Type00
+D9:6FC0    +$440    {build}/assets/gfx/sprites/D96FC0.bin  label=Gfx_ObjTiles_TypeFD
+D9:7400    +$440    {build}/assets/gfx/sprites/D97400.bin  label=Gfx_ObjTiles_TypeFE
+D9:7840    +$560    {build}/assets/gfx/sprites/D97840.bin  label=Gfx_ObjTiles_TypeFF
+D9:8000    +$EC0    {build}/assets/gfx/sprites/D98000.bin  label=Gfx_ObjTiles_Type0C
+D9:8EC0    +$C40    {build}/assets/gfx/sprites/D98EC0.bin  label=Gfx_ObjTiles_Type24
+D9:9B00    +$380    {build}/assets/gfx/sprites/D99B00.bin  label=Gfx_ObjTiles_Type32
+D9:9E80    +$A00    {build}/assets/gfx/sprites/D99E80.bin  label=Gfx_ObjTiles_Type37
+D9:A880    +$C00    {build}/assets/gfx/sprites/D9A880.bin  label=Gfx_ObjTiles_Type34
+D9:B480    +$400    {build}/assets/gfx/sprites/D9B480.bin  label=Gfx_ObjTiles_Type19
+D9:B880    +$1B40   {build}/assets/gfx/sprites/D9B880.bin  label=Gfx_ObjTiles_Type1F
+D9:D3C0    +$11C0   {build}/assets/gfx/sprites/D9D3C0.bin  label=Gfx_ObjTiles_Type1B
+D9:E580    +$1100   {build}/assets/gfx/sprites/D9E580.bin  label=Gfx_ObjTiles_Type12
+D9:F680    +$80     {build}/assets/gfx/sprites/D9F680.bin  label=Gfx_ObjTiles_Type55
+D9:F700    +$4A0    {build}/assets/gfx/sprites/D9F700.bin  label=Gfx_ObjTiles_TypeF9
+D9:FF08    +$D7     {build}/assets/gfx/ui/unused_hexfont_D9FF08.bin  label=Gfx_DebugHexFont
+DA:0000    +$600    {build}/assets/gfx/sprites/DA0000.bin  label=Gfx_ObjTiles_Type0F
+DA:0600    +$300    {build}/assets/gfx/sprites/DA0600.bin  label=Gfx_ObjTiles_TypeFA
+DA:0900    +$460    {build}/assets/gfx/sprites/DA0900.bin  label=Gfx_ObjTiles_TypeFB
+DA:1000    +$27F8   {build}/assets/gfx/packed/mh_DA1000.bin  label=SetupGfx_Entry24
+DA:37F8    +$2D33   {build}/assets/gfx/packed/mh_DA37F8.bin  label=SetupGfx_Entry25
+DA:652B    +$1F5F   {build}/assets/gfx/packed/mh_DA652B.bin  label=SetupGfx_Entry22
+DA:848A    +$471    {build}/assets/gfx/packed/mh_DA848A.bin  label=SetupGfx_Entry37
+DA:88FB    +$12CE   {build}/assets/gfx/packed/mh_DA88FB.bin  label=SetupGfx_Entry19
+DA:9BC9    +$1A71   {build}/assets/gfx/packed/mh_DA9BC9.bin  label=SetupGfx_Entry13
+DA:F3C7    +$1CC    {build}/assets/gfx/packed/mh_DAF3C7.bin  label=SetupGfx_Entry15
+DA:F593    +$1B7    {build}/assets/gfx/packed/mh_DAF593.bin  label=SetupGfx_Entry16
+DA:F74A    +$6C0    {build}/assets/gfx/packed/mh_DAF74A.bin  label=SetupGfx_Entry27
+DA:FE0A    +$198    {build}/assets/gfx/packed/mh_DAFE0A.bin  label=SetupGfx_Entry30
+DB:0BE4    +$1F96   {build}/assets/gfx/packed/mh_DB0BE4.bin  label=SetupGfx_Entry08
+DB:2B7A    +$A37    {build}/assets/gfx/packed/mh_DB2B7A.bin  label=SetupGfx_Entry17
+DB:35B1    +$F01    {build}/assets/gfx/packed/mh_DB35B1.bin  label=SetupGfx_Entry34
+DB:44B2    +$16EC   {build}/assets/gfx/packed/mh_DB44B2.bin  label=SetupGfx_Entry21
+DB:5B9E    +$1BB2   {build}/assets/gfx/packed/mh_DB5B9E.bin  label=SetupGfx_Entry14
+DB:7750    +$1736   {build}/assets/gfx/packed/mh_DB7750.bin  label=SetupGfx_Entry12
+DB:D846    +$143    {build}/assets/gfx/packed/mh_DBD846.bin  label=SetupGfx_Entry35
+DB:D989    +$4B6    {build}/assets/gfx/packed/mh_DBD989.bin  label=SetupGfx_Entry39
+DB:DE3F    +$261    {build}/assets/gfx/packed/mh_DBDE3F.bin  label=SetupGfx_Block00
+DB:E0A0    +$2EA    {build}/assets/gfx/packed/mh_DBE0A0.bin  label=SetupGfx_Block01
+DB:E38A    +$28D    {build}/assets/gfx/packed/mh_DBE38A.bin  label=SetupGfx_Block02
+DB:E617    +$2F1    {build}/assets/gfx/packed/mh_DBE617.bin  label=SetupGfx_Block03
+DB:E908    +$150    {build}/assets/gfx/packed/mh_DBE908.bin  label=SetupGfx_Block04
+DB:EA58    +$F5     {build}/assets/gfx/packed/mh_DBEA58.bin  label=SetupGfx_Block05
+DB:EB4D    +$2DC    {build}/assets/gfx/packed/mh_DBEB4D.bin  label=SetupGfx_Block06
+DB:EE29    +$219    {build}/assets/gfx/packed/mh_DBEE29.bin  label=SetupGfx_Block07
+DB:F042    +$1E1    {build}/assets/gfx/packed/mh_DBF042.bin  label=SetupGfx_Block08
+DB:F223    +$200    {build}/assets/gfx/packed/mh_DBF223.bin  label=SetupGfx_Block09
+DB:F423    +$1C5    {build}/assets/gfx/packed/mh_DBF423.bin  label=SetupGfx_Block10
+DB:F5E8    +$1B5    {build}/assets/gfx/packed/mh_DBF5E8.bin  label=SetupGfx_Block11
+DC:0000    +$140    {build}/assets/gfx/sprites/DC0000.bin  label=Gfx_ObjTiles_TypeDB
+DC:01C0    +$300    {build}/assets/gfx/sprites/DC01C0.bin  label=Gfx_ObjTiles_TypeD3
+DC:04C0    +$80     {build}/assets/gfx/sprites/DC04C0.bin  label=Gfx_ObjTiles_TypeD2
+DC:0900    +$980    {build}/assets/gfx/sprites/DC0900.bin  label=Gfx_ObjTiles_TypeB9
+DC:1280    +$600    {build}/assets/gfx/sprites/DC1280.bin  label=Gfx_ObjTiles_TypeBA
+DC:1880    +$980    {build}/assets/gfx/sprites/DC1880.bin  label=Gfx_ObjTiles_TypeBC
+DC:2200    +$A80    {build}/assets/gfx/sprites/DC2200.bin  label=Gfx_ObjTiles_TypeBD
+DC:2C80    +$4A0    {build}/assets/gfx/sprites/DC2C80.bin  label=Gfx_ObjTiles_TypeBE
+DC:3580    +$1180   {build}/assets/gfx/sprites/DC3580.bin  label=Gfx_ObjTiles_TypeB4
+DC:4700    +$4C0    {build}/assets/gfx/sprites/DC4700.bin  label=Gfx_ObjTiles_TypeE0
+DC:4BC0    +$680    {build}/assets/gfx/sprites/DC4BC0.bin  label=Gfx_ObjTiles_TypeE1
+DC:5240    +$6C0    {build}/assets/gfx/sprites/DC5240.bin  label=Gfx_ObjTiles_TypeE2
+DC:5900    +$800    {build}/assets/gfx/sprites/DC5900.bin  label=Gfx_ObjTiles_Type88
+DC:6100    +$180    {build}/assets/gfx/sprites/DC6100.bin  label=Gfx_ObjTiles_TypeEC
+DC:6280    +$3C0    {build}/assets/gfx/sprites/DC6280.bin  label=Gfx_ObjTiles_Type54
+DC:6640    +$380    {build}/assets/gfx/sprites/DC6640.bin  label=Gfx_ObjTiles_TypeCC
+DC:69C0    +$200    {build}/assets/gfx/sprites/DC69C0.bin  label=Gfx_ObjTiles_TypeDF
+DC:6BC0    +$CC0    {build}/assets/gfx/sprites/DC6BC0.bin  label=Gfx_ObjTiles_TypeD4
+DC:7880    +$440    {build}/assets/gfx/sprites/DC7880.bin  label=Gfx_ObjTiles_Type89
+DC:7E60    +$61A0   {build}/assets/gfx/bg/DC7E60.bin  label=Gfx_MapTiles4bpp
+DC:FF80    +$80     {build}/assets/gfx/ui/credits_tiles_DCFF80.bin  label=Gfx_CreditsTiles
+DD:0000    +$10000  {build}/assets/gfx/bg/DD0000.bin  label=Gfx_MapTiles4bppPart2
+DE:0000    +$7060   {build}/assets/gfx/bg/DE0000.bin  label=Gfx_MapTiles4bppPart3
+DE:7460    +$8BA0   {build}/assets/gfx/bg/DE7460.bin  label=Gfx_MapTiles4bppPart4
+DF:0000    +$5F40   {build}/assets/gfx/bg/DF0000.bin  label=Gfx_MapTiles4bppPart5
+DF:6000    +$798    {build}/assets/gfx/bg/DF6000_3bpp.bin  label=Gfx_MapTiles3bpp
+DF:67A0    +$F80    {build}/assets/gfx/bg/DF67A0.bin  label=Gfx_MapTiles4bppPart6
+DF:7728    +$6DF8   {build}/assets/gfx/bg/DF7728_3bpp.bin  label=Gfx_MapTiles3bppPart2
+DF:E520    +$200    {build}/assets/gfx/bg/DFE520.bin  label=Gfx_MapTiles4bppPart7
+DF:E7E0    +$20     {build}/assets/gfx/bg/DFE7E0_2bpp.bin  label=Gfx_MapTile2bpp
+DF:E800    +$1800   {build}/assets/gfx/bg/DFE800.bin  label=Gfx_MapTiles4bppPart8
