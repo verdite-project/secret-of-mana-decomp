@@ -3,6 +3,16 @@
 C3:3D39 +$C0 ptr24  # ptrfield, seeds.txt:126
 C3:3DF9 +$63 ptr24  # ptrfield, seeds.txt:127
 C7:780A +$42 ptr16 bank=C7  # ptrfield, seeds.txt:142
+C7:780C +$4 ptr16 bank=C7  # misc codec label words
+C7:7812 +$4 ptr16 bank=C7  # misc codec label words
+C7:7818 +$4 ptr16 bank=C7  # misc codec label words
+C7:781E +$4 ptr16 bank=C7  # misc codec label words
+C7:7824 +$4 ptr16 bank=C7  # misc codec label words
+C7:782A +$4 ptr16 bank=C7  # misc codec label words
+C7:7830 +$A ptr16 bank=C7  # misc codec label words
+C7:783C +$4 ptr16 bank=C7  # misc codec label words
+C7:7842 +$4 ptr16 bank=C7  # misc codec label words
+C7:7848 +$4 ptr16 bank=C7  # misc codec label words
 C7:E182 +$2 ptr16 bank=C1  # setup codec label words
 C7:E196 +$2 ptr16 bank=C1  # setup codec label words
 C7:E1AC +$2 ptr16 bank=C1  # setup codec label words
@@ -52,6 +62,7 @@ C7:F1D8 +$2 ptr16 bank=C1  # setup codec label words
 C7:F1E4 +$2 ptr16 bank=C1  # setup codec label words
 C7:F1F0 +$2 ptr16 bank=C1  # setup codec label words
 C8:0600 +$82 ptr16 bank=C8  # loaded at C1:B1B3, used as the index of C1:B1D0
+C8:0800 +$2 ptr16 bank=C8  # misc codec label words
 C8:0800 +$2 ptr16 bank=C8  # ptrfield, seeds.txt:190
 C8:4000 +$400 ptr16 bank=C8  # loaded at C0:BEEB, used as the index of C0:BEF0
 C8:5000 +$400 ptr16 bank=C8  # loaded at C0:CB96 into pointer $0020
@@ -2527,3 +2538,9 @@ DC:E487 +$22 ptr16 bank=C2  # setup codec label words
 DC:E4F9 +$2C ptr16 bank=C2  # setup codec label words
 DC:E567 +$2E ptr16 bank=C2  # setup codec label words
 DC:E5B5 +$26 ptr16 bank=C2  # setup codec label words
+DC:F822 +$2 ptr16 bank=DC  # misc codec label words
+DC:F8A7 +$2 ptr16 bank=DC  # misc codec label words
+DC:F8DB +$2 ptr16 bank=DC  # misc codec label words
+DC:FC36 +$2 ptr16 bank=DC  # misc codec label words
+DC:FD4E +$2 ptr16 bank=DC  # misc codec label words
+DC:FE76 +$2 ptr16 bank=DC  # misc codec label words
