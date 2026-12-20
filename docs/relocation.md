@@ -324,8 +324,118 @@ Stage 2d classified the raw-ROM heuristics of the audit (docs/handoff/reloc4.md 
 - **C1:00E9**: the old copy of `Ai_GetCounter1` is now traced from its start (`seed C1:00E9
   m8 x16 t2`, label `Unused_OldCopy_Ai_GetCounter1`), not from C1:00F0 inside `lda $0146,y`.
 
+## Unreferenced labels and forced-state runs (reloc5)
+
+A movable range that nothing references is either dead or reached through an address the
+database still writes as a number. `tools/unrefcheck.py` lists them for the whole tree:
+
+```
+python tools/unrefcheck.py              # the unreferenced labels, one line each, with evidence
+python tools/unrefcheck.py --summary    # counts per class only
+python tools/unrefcheck.py --all        # every label in a non-fixed file, with its class
+```
+
+It takes every global label in a non-`fixed` file and looks for a reference into the label's
+span (up to the next label) from outside that span: operands and pointer fields of the
+program (`prog.refs`) and operand-override expressions. Left out: code entered only by
+fall-through from the routine above it (counted as its own class), labels inside a `unit` that
+is referenced, and the interior labels of a referenced codec or typed range. Each line carries
+the evidence for the dead/alive question: CDL data and code bytes (merged and forced coverage)
+and the instructions that read it (`merged*.romread.tsv`). A second section lists unlabelled
+insertion points (typed/codec/table starts after data, where `--shift data=N` inserts bytes)
+that nothing references. It is not a lint class: the 103 dead labels below would be 103 standing
+warnings, and the useful signal is the change in that list, not its length.
+
+**State on 2026-12-20:** 5,592 referenced, 419 in `fixed` files, 45 interior labels of
+referenced codec ranges, 20 inside referenced units, 1 fall-through (`Controller_TakeCharacterFinish`,
+executed), 103 unreferenced, 2 unlabelled insertion points (C1:0000 fill and C1:000C stub
+bytes, never read). All 103 are dead by both tests: no code label among them executes, no data
+label is read by an instruction in either coverage set. 79 are code (`Unused_*`, old AI copies,
+stubs, free-list helpers, maths helpers, unreached boss branches); 24 are data: the unused
+status names, sky columns, stat words, old ring entries, kanji glyphs, direction vectors, grey
+ramp, frames `SetupFrames_CA_Unused`, `Sound_TablePointers` (a symbolic list nothing reads),
+`Window_Tables` (its first 12 bytes; the readers start at C7:7135), `Pieces_Effects`, the
+multitap signatures, and six one-to-five-byte `rts`/filler typed entries. The two
+`Stub_Combat_NoOp*` stubs carry 3 CDL data bytes each but no instruction reads them and they
+never execute.
+
+**Gaps closed (all in `db/seeds.txt`, `# (reloc5)` block, unless named):**
+
+| Range | How its address was formed | Now |
+| --- | --- | --- |
+| `Setup_CellTables` C1:651A | `poke $02CB, value` in the set-up scripts (C2:2269 `sta ($33)`), read at C2:0E7D/0E85 through `setupCellTableSource` | 9 `ptrfield` (the poke values), operand C2:0E6A `^Setup_CellTables` (object/operands.txt) |
+| `Anim_WeaponOffsets` D1:1040 | `adc #$1040` at C0:EAEF (Actor_LoadAttackRecord), read at C0:F62D with bank D1 | `ptrimm C0:EAEF bank=D1`; `unit D1:05C0-D1:2040` (AttackAnim_Choose C1:E4A1 reads past `AttackAnim_ByMonsterType`) |
+| `Pal_Maps` CC:93B0 | C1:F657 `lda f:$CC8000,x`, X = n * 210, n >= 24 | operand `Pal_Maps-24*210` (field/operands.txt); `unit CC:93B0-CC:F000` (index $7F reads into `Map_TileGraphicsLists`) |
+| `Map_SpotsD00Tail` C6:7D40 | the run-on of `Map_SpotsD00` (C1:E849 indexes (id & $7F) * 4) | `unit C6:7C80-C6:7D80` |
+| D3 piece tables, D0 caster/spirit tables | pointer columns of the tables codec (`Stats_Spells`, `Items`, `Spell_SpiritCasterTable`) written as numbers | `ptrfield` runs with stride/count per column |
+| Fx definitions DC:F81E-FE8A | `.fxeffect` frameColours (D1) and colours (C8) words, the `list=$FA8B` word | `ptrfield` per definition; label `Fx_BurstBlocks` (fx/labels.txt), `unit DC:FA8B-DC:FBE1` |
+| jml trampolines C0:835E, BC93, A646, AC22 | `jml` pairs a data pad could split | `unit` each |
+| D2:C900-E536 | out-of-bounds reads into `Unused_Glyphs12` (D0:CBA2 reads D2:E182-E198, C7:6117 reads D2:E380) | `unit D2:C900-D2:E536` |
+| `RingMenu_DisableRules` D9:FD10 | 2+2-byte rows a pad could split | `unit D9:FD10-D9:FD2C` |
+| `BitingLizard_ExtraStates` C2:DD51 | state 5 = `BitingLizard_DeathWaitKill`, an `entry` label; the set-up codec named only `routine` labels and wrote `$5FF1` | `tools/formats/setup/actions.py` `code_symbols()` takes `entry` labels too; the word is a codec pointer field now |
+| `Ai_TypeTable` records $83, $F9-$FF | +2 frame-table words declared bank D2 (type >= $80); monsters keep frameBank $D3 when frozen ($83, Combat_UpdateStatusForm) and when defeated ($F9 + (deathInfo & $1E) / 2, Monster_HandleDefeat) | `ptrfield D0:0802` split: $80-$82 and $84-$F8 D2, $83 and $F9-$FF D3 |
+
+The Aegagropilon list tables C2:DADA/DADE/DAE6 now have labels from their readers
+(`Aegagropilon_WallAttackLists` C2:5235, `Aegagropilon_FirstAttackListsMode1` C2:5264,
+`Aegagropilon_HitListsByMode` C2:5272; `LIST_TABLE_SPLITS` in
+`tools/formats/setup/pooltables.py`).
+
+The audit's "16-bit immediate next to a bank immediate" heuristic (59 hits in
+build/audit2/checks.txt, 58 on the current tree) has no missed pointer left: all 58 are numbers
+(counts, VRAM addresses, DMA parameters, RAM destinations, offsets added to a symbolic base,
+field values). Some bank immediates beside them stay raw (`lda #$C2` in
+World_LoadMarkerGraphics, `ldx #$C6`, `lda #$C8`); they matter only for a move to another bank.
+
+**Forced-state runs.** The recorded inputs never reach the set-up engine, spells, items or the
+Fx definitions, so three forced jobs ran on the base ROM and on a shifted ROM (power-on with
+`build/emu/states/party3w.srm`, `load_slot1.inp`, the partyF pokes as late pokes, the jobs.py
+event-VM warp; a savestate cannot be shared between two ROMs). Per-frame video, apu (port
+writes) and SPC hashes compared:
+
+| Job | Frames | video | apu | spc |
+| --- | --- | --- | --- | --- |
+| boss, warp 50 (map $0A6, set-up boss, `fight` profile, hp cuts) | 9,312 | identical | identical | 56 isolated frames 1,862-2,265 (timing) |
+| spells, warp 706 (map $169, `cast2`, 30 casts) | 14,312 | identical | identical | 6 isolated frames (5,939, 7,178, 7,836-7,838, 14,220) |
+| Aegagropilon area, warp 644 (maps $06F, $076, `fight`) | 12,812 | 4 isolated frames (8,841, 8,846, 8,858, 8,876) | identical | identical |
+
+The shifted ROM is the rotate build minus `BANK_C7` (see the parity hazard below). The 4 video
+frames: an instruction trace of frames 8,838-8,842 has no divergence (same path, same
+scanlines for every PPU and DMA write); CGRAM differs in 4 bytes (colours 38, 58, 220), and
+those bytes are bytes of the event VM's script pointers ($D1/$D6: C0 vs moved CA script
+addresses), high bit dropped as CGRAM does. The game copies that RAM into CGRAM; the pointer
+values differ legitimately. The jobs read (base ROM CDL): the set-up scripts and
+`Setup_CellTables`, `Anim_WeaponOffsets`, `Pal_Maps`, `Stats_Spells`, `Spell_SpiritCasterTable`,
+the Fx definitions and `Fx_BurstBlocks`, trampoline C0:BC93, `RingMenu_DisableRules`,
+`BitingLizard_ExtraStates`, `SetupFrames_C7`.
+
+Before the last two fixes the same runs failed: in the spells job Biting Lizard's state 5
+jumped to the old `$5FF1`, the middle of a moved routine (video from frame 9,686), and the
+Aegagropilon job drew a defeated monster from the D2 frame table (video from frame 8,608).
+`Pal_Maps`, `Map_SpotsD00Tail` and trampolines C0:835E/BC93 are also read by newgame and
+sword (play_sword compare). Read by neither, so proven statically only: the `Items`
+piece/missile columns, trampolines C0:A646/AC22, the out-of-bounds D2 bytes, and the three
+Aegagropilon tables (the forced coverage has their readers C2:5235/5264/5272, from boss
+jobs started from `partyF.mss`; this job did not trigger them).
+
 ## Open
 
+- **Set-up frame addresses must stay even.** A sprite script tells frame entries from commands
+  by bit 0 of the first byte (`SetupObj_StepAnimScript` C2:13FF/1404: odd = command), so every
+  frame address it names (`SetupFrames_CA`, `_C7`, `_DB`) must be even. `--shift rotate` moves
+  `BANK_C7` by 553 bytes: `SetupFrames_C7` lands on odd addresses and the boss job runs the
+  frame word's low byte as a command (crash at frame 1,877). `SHIFTED BUILD OK` does not see
+  it. pad builds insert 16-byte steps and keep parity. Needed: an alignment rule (for example
+  `align C7:C4F5-C7:FA22 2` honoured by the layout planner, with a check in shiftcheck); until
+  then a shifted build that moves a frame bank by an odd amount is not a valid test of the
+  set-up engine.
+- **C7:6117** reads D3:0780, 8D80, 9B80, A180 and D180 with an index whose high byte is left in
+  B: not pinned by a unit.
+- **Run-on reads past units**: `Map_SpotsD00` ids $D40 and up would read the fixed C6:7D80;
+  `AttackAnim_ByMonsterType` type ids above about $B3 would read `Anim_CharFrameLists`. None
+  seen.
+- **Records used in two frame banks**: an AI spawn or transform (`aiActionArgs`) can give a
+  cloned monster (frameBank $D3) a type of $80 or more; such a record's +2 word would need to
+  be valid in both D2 and D3. Not checked against the AI scripts.
 - **WRAM: 7 bytes in 9 frames** (the same on newgame, sword, play_blind and play_sword; attract
   and the pad builds have none): timing of the CC piece reader and the C8 tileset stream (see
   "Timing differences"). Proven by instruction traces for both windows; 7F:D018 (frame 2,927,
