@@ -6,29 +6,34 @@
 
 .segment "BANK_C2_2"
 
-.export sub_C2D3F9, data_C2DAD2, data_C2DADA, data_C2DADE, data_C2DAE6
+.export ColorPulseTask_Update, data_C2DAD2, data_C2DADA, data_C2DADE, data_C2DAE6
 
-sub_C2D3F9:
-    lda a:ram_7E0094,x
+; Handler spawned by the set-up script of type $70 (Kettle Kin, `spawn $2000, code:C2D3F9`):
+; ColorPulseTask_States[state].
+ColorPulseTask_Update:
+    lda a:SetupObject::state,x
     asl a
     tax
-    jmp (.loword(data_C2D401),x)
+    jmp (.loword(ColorPulseTask_States),x)
 
-data_C2D401:
-    .addr .loword(sub_C2D407)
-    .addr .loword(sub_C2D411)
-    .addr .loword(sub_C2D431)
+ColorPulseTask_States:
+    .addr .loword(ColorPulseTask_Start)
+    .addr .loword(ColorPulseTask_FadeUp)
+    .addr .loword(ColorPulseTask_FadeDown)
 
-sub_C2D407:
+; State 0: state 1, stateTimer 0.
+ColorPulseTask_Start:
     ldx z:<setupCurObject
-    inc a:ram_7E0094,x
-    stz a:tileAnimVram,x
+    inc a:SetupObject::state,x
+    stz a:SetupObject::stateTimer,x
     clc
     rts
 
-sub_C2D411:
+; State 1: at frame 6 fades colour 15 of row 13 to palette $19 in 3 steps (palette task, Y = $8F0D:
+; one colour), state 2, stateTimer 0.
+ColorPulseTask_FadeUp:
     ldx z:<setupCurObject
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0006
     bne @loc_C2D42F
@@ -38,15 +43,16 @@ sub_C2D411:
     ldy #$8F0D
     jsr SetupObj_SpawnPaletteTask
     ldx z:<setupCurObject
-    inc a:ram_7E0094,x
-    stz a:tileAnimVram,x
+    inc a:SetupObject::state,x
+    stz a:SetupObject::stateTimer,x
 @loc_C2D42F:
     clc
     rts
 
-sub_C2D431:
+; State 2: at frame 6 fades the colour back to palette $16, state 1.
+ColorPulseTask_FadeDown:
     ldx z:<setupCurObject
-    lda a:tileAnimVram,x
+    lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0006
     bne @loc_C2D44F
@@ -56,8 +62,8 @@ sub_C2D431:
     ldy #$8F0D
     jsr SetupObj_SpawnPaletteTask
     ldx z:<setupCurObject
-    dec a:ram_7E0094,x
-    stz a:tileAnimVram,x
+    dec a:SetupObject::state,x
+    stz a:SetupObject::stateTimer,x
 @loc_C2D44F:
     clc
     rts

@@ -70,10 +70,9 @@ immptr C2:8A11 C2:3F4C
 code C2:8A91-C2:8A99 m16 x16 t1
 jumptable C2:8A99-C2:8A9D site=C2:8A96 bank=C2 m16 x16
 code C2:8A9D-C2:8AF6 m16 x16 t1
-code C2:8B00-C2:8B31 m16 x16 t3
+code C2:8AFC-C2:8B39 m16 x16 t2
 immptr C2:8B17 C2:8DCA slot=$008E
 immptr C2:8B25 C2:8E38 slot=$008E
-code C2:8B31-C2:8B39 m16 x16 t2
 jumptable C2:8B39-C2:8B3F site=C2:8B36 bank=C2 m16 x16
 code C2:8B3F-C2:8C28 m16 x16 t2
 jumptable C2:8C28-C2:8C2E site=C2:8C25 bank=C2 m16 x16

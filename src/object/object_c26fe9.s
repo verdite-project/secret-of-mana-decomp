@@ -1140,13 +1140,13 @@ GreatViperSegment_Update:
 ; States of GreatViperSegment_Update: GreatViperSegment_Start, then routines in object_4 (C2:7802...).
 GreatViperSegment_States:
     .addr .loword(GreatViperSegment_Start)
-    .addr .loword(sub_C27831)
-    .addr .loword(sub_C27886)
-    .addr .loword(sub_C27886)
-    .addr .loword(sub_C27886)
-    .addr .loword(sub_C27886)
-    .addr .loword(sub_C27886)
-    .addr .loword(sub_C2789C)
+    .addr .loword(GreatViperSegment_Follow)
+    .addr .loword(GreatViperSegment_StartBurst)
+    .addr .loword(GreatViperSegment_StartBurst)
+    .addr .loword(GreatViperSegment_StartBurst)
+    .addr .loword(GreatViperSegment_StartBurst)
+    .addr .loword(GreatViperSegment_StartBurst)
+    .addr .loword(GreatViperSegment_WaitBurstEnd)
 
 ; Handler of the last two Great Viper pieces: dispatches state (GreatViperTail_States).
 GreatViperTail_Update:
@@ -1157,14 +1157,14 @@ GreatViperTail_Update:
 
 ; States of GreatViperTail_Update: GreatViperSegment_Start, then routines in object_4.
 GreatViperTail_States:
-    .addr .loword(sub_C27802)
-    .addr .loword(sub_C2785D)
-    .addr .loword(sub_C27886)
-    .addr .loword(sub_C27886)
-    .addr .loword(sub_C27886)
-    .addr .loword(sub_C27886)
-    .addr .loword(sub_C27886)
-    .addr .loword(sub_C2789C)
+    .addr .loword(GreatViperTail_Start)
+    .addr .loword(GreatViperTail_Follow)
+    .addr .loword(GreatViperSegment_StartBurst)
+    .addr .loword(GreatViperSegment_StartBurst)
+    .addr .loword(GreatViperSegment_StartBurst)
+    .addr .loword(GreatViperSegment_StartBurst)
+    .addr .loword(GreatViperSegment_StartBurst)
+    .addr .loword(GreatViperSegment_WaitBurstEnd)
 
 ; Segment state 0: frame bank C7, at the position of the piece before it, animation $13C, slotState 1,
 ; state + 1, action handler C2:7938 (object_4). Carry clear.
@@ -1182,7 +1182,7 @@ GreatViperSegment_Start:
     lda #$0001
     sta a:Actor::slotState,x
     inc a:SetupObject::state,x
-    lda #.loword(sub_C27938)
+    lda #.loword(GreatViperSegment_FollowPath)
     sta a:SetupObject::actionHandler,x
     clc
     rts
