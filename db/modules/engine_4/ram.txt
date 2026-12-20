@@ -32,3 +32,5 @@
 7E:0002 2 popupDigitMiddle     in=Effect_SplitNumberDigits,C1:8516-C1:8522,Effect_BuildNumberTiles note=digit in the middle place (tens; blank = $CB00)
 7E:0004 2 popupDigitLeft       in=Effect_SplitNumberDigits,Effect_BuildNumberTiles note=digit in the left place (hundreds; blank = $CB00)
 7E:0008 2 popupTileBase        in=Effect_BuildNumberTiles note=VRAM tile word of digit 0 in the chosen style: $2800 + actor * 8, +$280 / +$500 for the styles
+# --- Spell_GetEffectBlockOffset (ctx3-a)
+7E:0018 2 effectBlockBase        in=Spell_GetEffectBlockOffset note=block index (A low byte, 0-127) * 64; the kind's offset (A high byte) is or-ed in for the result in A

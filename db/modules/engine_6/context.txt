@@ -41,3 +41,6 @@ C1:FFB5-C1:FFB7 scope=+worldMap
 # flightHeading) and test flightSpin before a world map trip - ctx2-a.
 C1:E808-C1:E86A scope=+worldMap
 C1:EB86-C1:EBA2 scope=+worldMap
+# Actor_LoadAnimFrameTiles sets the frame bank in $12 and the actor in $14 for Sprite_ParseFrameFar
+# (scope spriteFrame, engine_3; ctx3-a).
+C1:FB79-C1:FBDC scope=+spriteFrame

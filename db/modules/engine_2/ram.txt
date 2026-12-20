@@ -169,3 +169,23 @@
 7E:0001 1 chargeMaxLevel       in=Character_ChargeAttack note=highest level the character may charge to (weaponLevel or aiChargeLevel)
 7E:0002 1 chargeLevel          in=C0:B3BF-C0:B483 note=level part of the gauge (chargeGauge high byte), raised when the steps wrap
 7E:0004 1 chargeSteps          in=Character_ChargeAttack note=step part of the gauge (0-$2C), divided by 9 for the HUD gauge
+# --- Controller_SwitchCharacter (ctx3-a): the other two characters in the order tried, as actor offsets
+# (high byte = character * 2)
+7E:0000 2 switchFirstChoice      in=Controller_SwitchCharacter note=actor offset of the next character after the current one; Controller_TakeCharacter is tried with it first
+7E:0002 2 switchSecondChoice     in=Controller_SwitchCharacter note=actor offset of the character after that, tried when the first one cannot be taken
+7E:0004 2 switchFromActor        in=Controller_SwitchCharacter note=actor offset of the character the controller had
+# --- ctx3-a
+7E:002B 1 debugComboCount        note=counted up each time the debug button combination is pressed (Field_HandleMenuButtons, only while eventFlags byte 0 is nonzero); at $27 Field_UpdateMapChange flashes the marker tiles (Field_FlashMarkerTiles) while button $10 is held, outside mapEntityMode bit 7 it is cleared
+7E:0118 1 soundPanNibble         note=high nibble of the actor's screenX (Field_QueueActorSound, Actor_ScreenXToPan)
+7E:0119 1 soundPan               note=pan byte: that nibble in both halves; third operand of the sound command Field_UpdateMapChange sends
+7E:0120 2 oamUsedEnd             note=OAM buffer offset where the previous frame's sprites ended: Oam_HideUnused hides the entries from oamIndex up to it, then stores this frame's oamIndex; Map_Load sets $0200 (the whole table)
+7E:0000 2 triggerListOffset      in=C0:B64D-C0:B66E note=(tile - firstTriggerTile) * 2, + 1 with mapHeaderFlags bit 2: offset in the map's trigger list (Map_TriggerPointers)
+7E:0000 2 triggerEventWord       in=C0:B673-C0:B693 note=trigger list word; low 12 bits = event number (Event_Trigger)
+# --- Field_ApplyPads / Field_PadToActor (ctx3-a): one pad at a time
+7E:0010 1 padHigh                in=Field_ApplyPads,Field_PadToActor note=joypadHeld high byte of the pad: B Y Select Start Up Down Left Right
+7E:0011 1 padCharacters          in=Field_ApplyPads,Field_PadToActor note=controllerCharMask byte of the pad: bit n = it drives character n (shifted out to pick the actor)
+7E:0012 1 padLow                 in=Field_ApplyPads,Field_PadToActor note=joypadHeld low byte: A X L R; L/R (bits 5-4) are dropped unless B is held
+# --- Map_LoadFrame (ctx3-a): a frame is placed only while its event flag lies in a range
+7E:0000 1 frameFlagValue         in=C0:CC31-C0:CC4E note=value of the frame's event flag (eventFlags + list byte)
+7E:0001 1 frameFlagMax           in=C0:CC39-C0:CC4E note=low nibble of the next list byte: highest flag value that shows the frame
+7E:0002 1 frameFlagMin           in=C0:CC40-C0:CC4E note=high nibble: lowest flag value that shows the frame
