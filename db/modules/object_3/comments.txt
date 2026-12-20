@@ -1,0 +1,524 @@
+# object_3 comments (name-o). Format: docs/database.md.
+# All routines run with D = $0200, DB = $7E, M = X = 16 bits unless a header says otherwise;
+# "self" = the record in setupCurObject (X = setupCurObject on entry of handlers, state routines and
+# scripted-object hooks). Hook roles (Init / ChooseIdleList / ChooseAttack / ChooseHitList / OnDeath) are
+# the routine words of the 26-byte scripted-object records at D0:BC34 (SetupObj_SpawnFromRecord, object_2):
+# ChooseIdleList returns A = action list; ChooseAttack returns carry clear + A = attack list, carry set =
+# use the idle list; ChooseHitList returns A = list run when hit. Action lists (A = $Dxxx / $Exxx) are in
+# bank DC (ScriptedObj_RunAction). Routines named "step", "end test" and "move" are installed by action
+# ops 3 / 4 / 2 of those lists (actionStepRoutine, actionEndTest, actionHandler); an end test returns
+# carry set when the action is over. State routines return carry set to free the record.
+# Creature names: docs/modules/object_3.md, "Who is who".
+
+# --- Tropicallo shot and blinker
+C2:4FEB head TropicalloShot state 1 (state table of TropicalloShot_Update, object_2): flies toward the
+C2:4FEB head   Tropicallo shot's target (linkedSlot) with SetupObj_AccelerateInDirection (8 directions,
+C2:4FEB head   speed table DC:E663) until it is within $20 of it and lower than $40 above the ground; then
+C2:4FEB head   lands: state + 1, shadow and action handler off, burst animation $170, palette row 15 = $48.
+C2:5041 head TropicalloShot state 2: registers one hit for the parent (SetupObj_RegisterHitForParent, once:
+C2:5041 head   params+2 = done) while the burst animation plays; when animDelay reaches 0 it gives palette
+C2:5041 head   row 15 back to the parent's colours (3 * parent spawnParam + $22), sets the parent's
+C2:5041 head   params+8 = 1 (shot finished) and frees itself (carry set).
+C2:507D head TropicalloShot action handler: z += zSpeed (8.8 with zSub); on reaching the ground it plays
+C2:507D head   sound $1C and reverses zSpeed (bounce); steps on the map without speed (SetupObj_StepWithSlide)
+C2:507D head   and pulls zSpeed down by 1 (gravity).
+C2:50BA head Handler of a palette blinker spawned by the Tropicallo code (C2:4535): dispatches state
+C2:50BA head   (TropicalloBlink_States). params+4 = the Tropicallo record.
+C2:50C2 head States of TropicalloBlink_Update: Start, ShowFirst, ShowSecond (the last two alternate).
+C2:50C8 head TropicalloBlink state 0: palette ids params = 5 * spawnParam + $22, params+2 = 5 * spawnParam
+C2:50C8 head   + $20; state + 1.
+C2:50EE head TropicalloBlink state 1: every 12 frames fades palette row 15 to params (SetupObj_SpawnPaletteTask,
+C2:50EE head   8 steps) and goes to state 2; frees itself (carry set) once the Tropicallo reaches state 4 (dying).
+C2:511F head TropicalloBlink state 2: the same with params+2, back to state 1.
+
+# --- Aegagropilon (record 14)
+C2:5150 head Aegagropilon Init hook: frame bank C7, groundOffset $2A, sizeIndex $11, special attack $5F;
+C2:5150 head   spawns two AegagropilonPart records (flags $3801) with params = self, params+2 = part index 0 / 1.
+C2:5193 head Aegagropilon ChooseIdleList hook: by the low byte of mode (Aegagropilon_IdleListRoutines).
+C2:519E head Word table: idle-list routines for mode 0 and 1.
+C2:51A2 head Idle list in mode 0: targets the nearest character (4 directions); once mode bit 15 is set (Aegagropilon_AttackMode1)
+C2:51A2 head   or one time in three list $D902, else the walk list for targetDir (table DC:DAD2).
+C2:51C9 head Idle list in mode 1: list $D900.
+C2:51CD head Aegagropilon ChooseAttack hook: by the low byte of mode (Aegagropilon_AttackRoutines).
+C2:51D8 head Word table: attack routines for mode 0 and 1.
+C2:51DC head Attack in mode 0: with mode bit 15 set, facing up (targetDir 1) and closer than 2 tiles:
+C2:51DC head   $D916 (land on the target); target below (direction8 >= 4): $D908; not combatFlags bit 6:
+C2:51DC head   $D906; else one of two lists at DC:DADA when the target's status is clear, $D902 when not.
+C2:51DC head   Always carry clear.
+C2:5248 head Attack in mode 1: once (sets mode bit 15) one of four lists at DC:DADE (carry clear); after
+C2:5248 head   that $D911 with carry unchanged.
+C2:526A head Aegagropilon ChooseHitList hook: list for the low byte of mode (table DC:DAE6).
+C2:5277 head Aegagropilon OnDeath hook: nothing.
+C2:5278 head Aegagropilon move routine: z += zSpeed (32-bit), clamped at the ground (all z words cleared);
+C2:5278 head   zSpeed += setupGravity, then SetupObj_MoveSubpixelWithCollision.
+C2:52B0 head Aegagropilon end test: carry set while z >= $200 (high in the air).
+C2:52B7 head Aegagropilon step routine: holds the swallowed target (SetupObj_SwallowTarget) at its own map
+C2:52B7 head   position; when the target is free (status, effectState and displayFlags clear) puts it into
+C2:52B7 head   reaction $24 (status bit 0, flinchTimer $20). Y = target actor.
+C2:52F0 head Marks a hit on the target (BossObject::targetSlot): its bit in the target's pendingHits and self's
+C2:52F0 head   bit (record index from E600) in the target actor's struckMask. Same as SetupObj_MarkHitOnTarget
+C2:52F0 head   but without its tests.
+C2:5329 head Lets the target go: reaction $0E (unless the target has an effect or self's status bit 7 is set),
+C2:5329 head   flinchTimer 1, displayFlags bit 7 cleared.
+C2:5354 head Handler of the two Aegagropilon parts: dispatches state (AegagropilonPart_States).
+C2:535C head States of AegagropilonPart_Update: Start, Run.
+C2:5360 head AegagropilonPart state 0: frame bank C7, slotState 1, animation $87 (kept in params+4), action
+C2:5360 head   handler AegagropilonPart_FollowParent; part 1 gets flags bit 6 (drawn mirrored); falls into Run.
+C2:538B head AegagropilonPart state 1: follows the parent's current action (MatchParentAction) until the
+C2:538B head   parent (params) reaches state 6 (death over), then frees itself (carry set).
+C2:539F head AegagropilonPart action handler: stays at the parent's map position, y + $28, z + $50.
+C2:53BD head Sets the part's animation from the parent's currentAction: table DC:E1EA for part 0, DC:E21C
+C2:53BD head   for part 1; only when it changed (params+4). Y = parent.
+C2:53F1 head Spikey Tiger / Blue Spike Init hook (record 12; types $5B spawnParam 0, $6B spawnParam 1): frame
+C2:53F1 head   bank C7, mode 0, params+14 = 0 (Blue Spike's low-hp attack not used yet), z = $400 (starts in
+C2:53F1 head   the air), shadowSize 5.
+C2:540C head Spikey Tiger ChooseIdleList hook: targets the nearest character (4 directions); list for targetDir
+C2:540C head   from DC:E24E when closer than 3 tiles, else from DC:E256.
+C2:542E head Spikey Tiger ChooseAttack hook: targets the nearest character, then by spawnParam
+C2:542E head   (SpikeyTiger_AttackRoutines: Tiger, Blue Spike).
+C2:5439 head Word table: attack routines for spawnParam 0 (Spikey Tiger) and 1 (Blue Spike).
+C2:543D head Spikey Tiger attack choice. Mode 0 (on the ground): one time in four clears hitReaction bits
+C2:543D head   4-7 and takes one of two lists at DC:E262; else, closer than 3 tiles with the target in front
+C2:543D head   (direction8 outside 3-6) $DB26, otherwise one of two lists at DC:E25E. Mode != 0: two times in
+C2:543D head   three, if hitReaction bits 5-6 are clear, one of three lists at DC:E266; else clears hitReaction
+C2:543D head   bits 4-7 and returns $DB29. Carry clear.
+C2:54C7 head Blue Spike attack choice: the first time its damage level reaches 3 (hp <= 1/3 of hpMax,
+C2:54C7 head   SetupObj_GetDamageLevel) sets params+14 and returns $DB38; otherwise as the Tiger with the
+C2:54C7 head   tables DC:E270 / DC:E26C / DC:E274 and $DB48 in place of $DB29.
+C2:556D head Spikey Tiger ChooseHitList hook: list $DB08.
+C2:5571 head Spikey Tiger OnDeath hook: nothing.
+C2:5572 head Spikey Tiger death step: SetupObj_StartDeath.
+C2:5576 head Spikey Tiger death step routine: every 4th frame spawns an explosion at a random spot
+C2:5576 head   (SetupObj_SpawnAtRandomWithPalette); cycles the palette rows. Carry clear.
+C2:5586 head Ends an effect on self: effectState 0, animation command $8A00, palette rows 13 and 14 = $2F.
+C2:55A2 head Spikey Tiger step routine: pins the target (BossObject::targetSlot) when it is free (status
+C2:55A2 head   bits $C568 and effectState clear): reaction 7, status bit 0, flinchTimer $20, position = own
+C2:55A2 head   map position + (16, 1).
+C2:55E3 head Lets the pinned target go: y + 2, reaction $0E unless it has an effect, flinchTimer 1.
+
+# --- movement helpers
+C2:560B head Action step: aims the velocity at the target with speed 12 (SetupObj_AimVelocityAtTarget).
+C2:5612 head Action move routine: moves x then y by xSpeed / ySpeed; on a map wall or a character
+C2:5612 head   (SetupObj_TestMapCollision / SetupObj_TestCharacterCollision) undoes that axis's step and
+C2:5612 head   reverses its speed (rebounds).
+C2:5663 head Action move routine: speed toward the target (BossObject::targetSlot) by its 8-way direction
+C2:5663 head   (Math_Direction8) from SetupObj_SteerSpeeds, then SetupObj_MoveWithCollision.
+C2:56A3 head 8 pairs of words: xSpeed, ySpeed for each Math_Direction8 direction (read with stride 4;
+C2:56A3 head   SetupObj_SteerSpeedsY is the second word of each pair).
+C2:56C3 head Action end test: when z <= $20 lands (z, zSub, actionHandler cleared) and returns carry set;
+C2:56C3 head   carry clear while higher. Executed at run time (coverage).
+
+# --- Jabberwocky / Hydra
+C2:56DB head Jabberwocky / Hydra state 0 (handler installed by the set-up scripts of types $5C spawnParam 0 and
+C2:56DB head   $6D spawnParam 1; not a scripted-object record): frame bank C7, cooldown $20, Hydra gets flags
+C2:56DB head   bits 0-1 = 2 (palette); hp threshold, think delay; on the ground, shadowSize and sizeIndex 4;
+C2:56DB head   spawns a shadow (SetupShadow_Update, size 4) and two heads (JabberHead_Start, flags $3821,
+C2:56DB head   headIndex 1 then 0, screenY $7FF, layerFlags 1, body = self) whose records go into head0 / head1;
+C2:56DB head   animation $18, handler Jabberwocky_Update, state + 1, special attack $60.
+C2:5775 head Jabberwocky handler: faces the target; while neither head has a command pending decides an attack
+C2:5775 head   (Jabberwocky_Decide), then checks damage. Carry clear.
+C2:578A head Carry set when either head still has a command (JabberHead::command != 0).
+C2:579E head Targets the nearest character (linkedSlot). While self is hit / stunned (status bits $8003,
+C2:579E head   effectState bits 5-7) or the cooldown runs (decremented here), keeps the rest animation $18;
+C2:579E head   else sets targetDir = 8-way direction to the target and the facing animation $18 + low nibble of
+C2:579E head   Jabberwocky_FacingAnims[dir], whose high byte gives the flags bits 6-7 (mirroring).
+C2:580D head 8 words, one per direction: low nibble = animation offset, bits 14-15 = flip bits for flags.
+C2:581D head Jabberwocky decision, once frameCounter passes thinkDelay (then reset): target closer than 8 tiles
+C2:581D head   and 7 times in 8: cooldown 8, special attack $60-$63, the head on the target's side (head1
+C2:581D head   when the target's x >= own x, else head0) gets JABBERHEAD_LUNGE and the target slot. Else:
+C2:581D head   cooldown $20, both heads JABBERHEAD_RETURN; then two times in three fires a projectile
+C2:581D head   (Jabberwocky_FireAtTarget: $09 for Jabberwocky; Hydra alternates $00 / $1B); otherwise casts
+C2:581D head   a spell: $0107 while hp > hpMax / 4, $020B when lower (Jabberwocky_CastSpell).
+C2:58EF head Loads special attack A and spawns its projectile (SetupObj_SpawnProjectile) at the target in
+C2:58EF head   linkedSlot with no offset ($0295 / $0297 = 0).
+C2:5906 head Casts spell A (low byte = spell, high byte = target mode; SetupObj_SetSpellTargets) and marks self
+C2:5906 head   as the pending caster; with 0 MP it pulls the return address and so returns from its caller.
+C2:5920 head hpThreshold = hp - hpMax / 2 (Jabberwocky) or hp - hpMax / 6 (Hydra), at least 0, with the
+C2:5920 head   hardware divider: the hp at which a head is lost next. In: X = body record.
+C2:5951 head Damage check: when hp has fallen to hpThreshold a head withers (JABBERHEAD_WITHER): the one on the
+C2:5951 head   target's side if it is not lost, else the other, else head0 again (none if all lost); new
+C2:5951 head   threshold, params+10 saved in savedValue. Otherwise, when SetupObj_TakeHitReaction reports a hit,
+C2:5951 head   both heads recoil. When status bit 15 (dead) is set, both heads get JABBERHEAD_DIE and the
+C2:5951 head   handler becomes Jabberwocky_DeathUpdate, state 0.
+C2:59DD head Jabberwocky death handler: dispatches state (Jabberwocky_DeathStates).
+C2:59E5 head Death states of the body (3 words): SetupObj_CheckDefeated, SetupObj_DeathExplosions,
+C2:59E5 head   SetupObj_DeathFade. The third word is also entry 0 of JabberHead_CommandHandlers (never used).
+C2:59E9 head Word table indexed by 2 * JabberHead::command (JabberHead_TakeCommand; entry 0 overlaps the body's
+C2:59E9 head   last death state): 1 StartIdle, 2 StartRecoil, 3 StartLunge, 4 WaitBodyDeath, 5 StartReturn,
+C2:59E9 head   6 StartWither (JABBERHEAD_* constants).
+C2:59F7 head JabberHead handler, start: clears its motion, offsets, lost flag and weapon box, slotState 1,
+C2:59F7 head   handler JabberHead_StartIdle; clears the 128-word neck history at actors + $1500 + $200 * headIndex
+C2:59F7 head   and builds the sprite pieces. Also re-entered after a head regrows.
+C2:5A39 head Rest offset of each head from the body: x word for head 0 / 1 (2 bytes, with ...Y overlapping).
+C2:5A3B head Rest offset table, y words (head 0 / 1) and further words read with the head index.
+C2:5A41 head Command 6 (head lost): lost = $FFFF, no action handler, step 0, handler JabberHead_Wither;
+C2:5A41 head   regrow timer $40 for the Hydra, $FFFF (never) for the Jabberwocky.
+C2:5A66 head Withering head: each frame moves the tile numbers of the 6 neck pieces (setupCurPieces + $14,
+C2:5A66 head   from the end) along a sequence $1AA4.. capped at $1AAA (step + 2 per frame), plays sound $15;
+C2:5A66 head   when the last piece is done the handler becomes JabberHead_WaitRegrow. A pending
+C2:5A66 head   JABBERHEAD_DIE is still obeyed. Carry clear.
+C2:5ACF head Lost head: hides the pieces (slotState 0) and counts the timer down; at 0 the head regrows
+C2:5ACF head   (handler JabberHead_Start, lost cleared, new body hp threshold). Obeys JABBERHEAD_DIE.
+C2:5AFC head Command 2 (body hit): action handler JabberHead_Recoil, step 0, handler JabberHead_Wait.
+C2:5B0E head Head handler that only waits (the action handler moves the head). Carry clear.
+C2:5B10 head Recoil action handler: after $40 frames, or as soon as the body is no longer hit (status bits 0-1),
+C2:5B10 head   the head goes on with a lunge (when the body's frameCounter has passed half its thinkDelay)
+C2:5B10 head   or idles. Meanwhile every 32 steps picks a new sway point as velocity, shows the head tile of
+C2:5B10 head   the step (JabberHead_DirectionTiles), moves, updates the neck and opens the mouth.
+C2:5B74 head Command 4 (body dying): no action handler; frees the head (carry set) once the body reaches death
+C2:5B74 head   state 2.
+C2:5B86 head Command 3: aims a lunge at the target in linkedSlot from the head's position (body + offset high
+C2:5B86 head   bytes, Math_Angle256): targetX/Y = 8 * cos / sin (the push), velocity = -4 * cos / sin (a
+C2:5B86 head   short pull-back first); action handler JabberHead_Lunge, handler JabberHead_LungeUpdate.
+C2:5C06 head Head handler during a lunge: keeps facing the target. Carry clear.
+C2:5C0B head Lunge action handler: advances the neck history, places and redraws the neck, open mouth, arms
+C2:5C0B head   the bite box, steers toward the lunge velocity; when |offsetX| or |offsetY| reaches $3800 closes
+C2:5C0B head   the mouth, stops and returns (handler JabberHead_StartReturn). A new command interrupts it.
+C2:5C61 head Command 5 / end of a lunge: action handler JabberHead_Return, handler JabberHead_WaitReturn.
+C2:5C70 head Head handler while returning: after 16 frames handler JabberHead_StartIdle. Carry clear.
+C2:5C80 head Return action handler: velocity = (rest offset for headIndex - offset) / 16 on both axes; moves.
+C2:5CC8 head Command 1: action handler JabberHead_Sway, handler JabberHead_WaitIdle (offsetX nudged by 1).
+C2:5CD7 head Idle head handler: nothing (JabberHead_Sway moves the head). Carry clear.
+C2:5CD9 head Idle action handler: every 32 frames a new sway point (JabberHead_PickSwayTarget); faces the
+C2:5CD9 head   target, updates the neck, steers toward the sway point.
+C2:5CF1 head Adds velocityX/Y to offsetX/Y (8.8), each axis only while |result| < $5000; skipped while the body
+C2:5CF1 head   is in an effect (effectState bits 5-7, except exactly $40).
+C2:5D2D head Velocity += (target - velocity) / 32 on both axes, then JabberHead_ApplyVelocity.
+C2:5D5C head Puts the head record at the base of its neck: body x - 6 (head 0) or + 6 (head 1), body y - $20.
+C2:5D87 head Finds the nearest character from the head's real position (record + offset high bytes, restored
+C2:5D87 head   after): linkedSlot, targetDir, headTile = JabberHead_DirectionTiles[targetDir].
+C2:5DDF head 8 words: head tile and attribute word for each 8-way direction.
+C2:5DEF head Picks a sway point: angle from the current offset toward the head's rest offset (Math_Angle256)
+C2:5DEF head   plus a random -$40..$3F; targetX = 2 * cos, targetY = sin + random 0-$7F.
+C2:5E44 head Neck update: advances the history index (16 entries), takes a pending command, places the head at
+C2:5E44 head   the neck base, follows the neck and rebuilds the pieces.
+C2:5E5D head Arms the bite: weapon box at the head's offset (high bytes), size 16 x 16, and registers a hit for
+C2:5E5D head   the body (SetupObj_RegisterHitForParent).
+C2:5E7B head Sets bit 6 of the head piece's tile word (piece 5 of setupCurPieces): open mouth.
+C2:5E8C head Clears that bit: closed mouth.
+C2:5E9D head When the head has a command: clears the weapon box and action handler, consumes the command and sets
+C2:5E9D head   handler (and state) to JabberHead_CommandHandlers[command], closes the mouth. Y = self. Carry clear.
+C2:5EC3 head Arithmetic shift right of A by one (keeps the sign). Leaf maths helper.
+C2:5EC9 head Neck physics: for each of the 4 neck joints the new position is the average of the joint's previous
+C2:5EC9 head   position (history entry before the current one) and the next joint's new position, starting from
+C2:5EC9 head   the head offset; the 4th joint is half of the 3rd (pulled toward the base). Writes the current
+C2:5EC9 head   history entry: actors + $1500 + $200 * headIndex + 4 * historyIndex + $40 * joint (x, y words).
+C2:5F60 head Builds the 6-piece sprite list of a head at setupCurPieces: the base piece ($1AA0 at -8,-9), 4 neck
+C2:5F60 head   pieces at the joint positions of the current history entry (- 8), the head (offset - $10, tile
+C2:5F60 head   headTile).
+
+# --- Tonpole / Biting Lizard / Snap Dragon (record 5)
+C2:5FE0 head Death state 4 of record 5 (extra state table DD4F, BossObject::extraStates): death animation $AE,
+C2:5FE0 head   state + 1, lets a held target go (BitingLizard_ReleaseTarget); falls into DeathWaitKill.
+C2:5FF1 head Death state 5: after $24 frames triggers the defeat event (SetupObj_TriggerEvent) and calls
+C2:5FF1 head   C0:006F (stub), state + 1. Carry clear.
+C2:600F head Death state 6: after $18 frames sets drawFlags bit 2 and removes the shadow; state + 1.
+C2:602D head Death state 7: after another $18 frames frees the record (carry set).
+C2:603B head Record 5 Init hook (Tonpole $71 and Biting Lizard $7A with spawnParam 0, Snap Dragon $5F with 1):
+C2:603B head   frame bank C7, mode = spawnParam, sizeIndex $10. Executed (coverage).
+C2:604B head Record 5 ChooseIdleList hook: by mode (BitingLizard_IdleListRoutines). Executed (coverage).
+C2:6053 head Word table: idle-list routines for mode 0 (tadpole), 1 (lizard), 2 (holding a target).
+C2:6059 head Idle list in mode 0: $DD60 while damage level < 2; at half hp mode 1 and list $DD63 (the
+C2:6059 head   change into the lizard form; its stats come from BitingLizard_LoadLizardStats).
+C2:6073 head Idle list in mode 1: targets the nearest character; closer than 3 tiles the list for targetDir from
+C2:6073 head   DC:E27A unless it equals params (the last one), then DC:E282; 3 tiles: DC:E282; farther:
+C2:6073 head   DC:E28A.
+C2:60B7 head Idle list in mode 2: $DD77.
+C2:60BB head Record 5 ChooseAttack hook: by mode (BitingLizard_AttackRoutines). Executed (coverage).
+C2:60C3 head Word table: attack routines for mode 0, 1, 2.
+C2:60C9 head Attack in mode 0: list $DD82, carry clear.
+C2:60CE head Attack in mode 1: near (distance class < 2) one time in three the list for targetDir at DC:E27A;
+C2:60CE head   up to class 3, when not aligned, self on screen (x $40-$BF, y $40-$9F), on the target's layer and
+C2:60CE head   the target free (no effect, not displayFlags, reaction not $24): mode 2 and the grab list for
+C2:60CE head   targetDir at DC:E29A; else at damage level >= 2 $DD84 (spawnParam 0) or $DD92 (1), carry clear;
+C2:60CE head   otherwise carry set (idle list).
+C2:6170 head Attack in mode 2: list $DD60, carry clear.
+C2:6175 head Record 5 ChooseHitList hook: list for mode from DC:E2A2.
+C2:617F head Record 5 OnDeath hook: lets a held target go.
+C2:6183 head Action call: loads special attack $25 (spawnParam 0) or $26 (spawnParam 1).
+C2:619A head Action end test: carry set for spawnParam 1, or when the nearest character is closer than 4 tiles.
+C2:619A head   Executed (coverage).
+C2:61B1 head Action step: random xSpeed and ySpeed, each -1, 0 or 1 (SetupRng_Range 2, minus 1). The local
+C2:61B1 head   randomYSpeed entry sets only the y part from a random value (x from $0295). Executed (coverage).
+C2:61D0 head Grab step: when the target is free (no effect, displayFlags clear, reaction not $24) puts it into
+C2:61D0 head   reaction $24 (status bit 0, flinchTimer $20); otherwise skips the next list byte (actionListNext + 1)
+C2:61D0 head   and goes back to mode 1.
+C2:620D head Swallow step shared with Aegagropilon: when the target shows animation $A4 (grabbed) and has no
+C2:620D head   effect and no displayFlags, hides it (displayFlags bit 7), status bit 0, flinchTimer $20.
+C2:620D head   Out: Y = target actor.
+C2:6242 head Spits the target out: mode 1; reaction $0E unless the target has an effect or self's status bit 7
+C2:6242 head   is set; flinchTimer 1, displayFlags bit 7 cleared (visible again).
+C2:6273 head Lets the target go (flinchTimer 1, visible again) and restores palette and music
+C2:6273 head   (BitingLizard_RestorePalette).
+C2:6292 head Action call: re-initialises self's stats as monster type $7A (Biting Lizard, Stub_Stats_InitMonster):
+C2:6292 head   the Tonpole's grown-up form.
+C2:629C head Palette row from paletteRows (low byte) = $31 + 2 * spawnParam; plays song 4.
+
+# --- Gigas (record 3)
+C2:62B8 head Gigas Init hook (record 3; Frost Gigas $5E spawnParam 0, Fire Gigas $74 1, Thunder Gigas $7D 2):
+C2:62B8 head   currentAction 1, mode 0.
+C2:62C2 head Gigas ChooseIdleList hook: right after an attack (mode != 0, cleared here) one time in two, else one
+C2:62C2 head   time in five, picks a random character slot 0-2 as target and returns $DFC2; otherwise targets
+C2:62C2 head   the nearest character and returns the list for its 4-way direction ($DFBC for odd directions,
+C2:62C2 head   $DFBE / $DFC0 by bit 1).
+C2:630F head Gigas ChooseAttack hook: mode = $FFFF; targets the nearest character; facing up (direction 1) and
+C2:630F head   near (distance class < 3): list for spawnParam from DC:E2BD. Else one time in three the list for
+C2:630F head   spawnParam from DC:E2B7; otherwise a random one of two lists per kind (DC:E2A9 Frost, DC:E2AD Fire)
+C2:630F head   or, for the Thunder Gigas, one of three at DC:E2B1 where $DFD4 is only taken when the target's
+C2:630F head   status is clear (else mode 0, carry set). Carry clear when a list is returned.
+C2:63AB head Gigas OnDeath hook: nothing.
+C2:63AC head Gigas move routine: targets the nearest character and accelerates toward it in its 8-way direction
+C2:63AC head   (SetupObj_AccelerateInDirection, step 4, speed table DC:E2F3), then steps with slide.
+C2:63D4 head Action call: spawns up to 6 GigasOrb records (flags $A901): per orb its centre offset (params+6/+8,
+C2:63D4 head   from DC:E2C3), start angles (params / params+2, from DC:E2DB / DC:E2E7) and params+10 = self.
+C2:641D head Handler of a Gigas orb: frees itself (carry set) when the Gigas (params+10) is dead (status bit 15);
+C2:641D head   else dispatches state (GigasOrb_States).
+C2:642F head States of GigasOrb_Update: Start, Expand, Hold, Shrink.
+C2:6437 head GigasOrb state 0: animation $C0, slotState 1, radius (params+4) 1; state + 1, falls into Expand.
+C2:644B head GigasOrb state 1: radius + 4 per frame up to $50 while circling; then state + 1, timer 0.
+C2:646C head GigasOrb state 2: circles at full radius for $50 frames, then state + 1.
+C2:6483 head GigasOrb state 3: radius - 4 per frame while circling; frees itself (carry set) below 0.
+C2:649D head Advances the orb's angles (params + $2A, params+2 + $20) and returns their sine in $0295 and cosine
+C2:649D head   in $0297 (Math_Sin / Math_Cos): different speeds give a looping (Lissajous) path.
+C2:64BE head Places the orb: Gigas position + centre offset + radius * sin (x) / radius * cos (y), 8.8 products
+C2:64BE head   (Math_MultiplySigned16).
+
+# --- Hexas (record 9)
+C2:6501 head Hexas Init hook (record 9, type $6F): z $3F; spawns the HexasPart record (flags $B901, params =
+C2:6501 head   self); mode 0; special attack $64.
+C2:6520 head Hexas ChooseIdleList hook: targets the nearest character (8 directions); closer than 6 tiles the
+C2:6520 head   list for targetDir from DC:E314, 8 or more from DC:E31C, else $E146.
+C2:654B head Hexas ChooseAttack hook: when mode bit 15 is set, one time in three a random one of five lists
+C2:654B head   (DC:E324) other than the current mode number; otherwise by the low byte of mode
+C2:654B head   (Hexas_AttackRoutines). Carry clear.
+C2:6589 head Word table: attack routines for mode 0-4.
+C2:6593 head Attack in mode 0: one of two lists at DC:E32E.
+C2:65A1 head Attack in mode 1: one of three lists at DC:E332.
+C2:65AF head Attack in mode 2: one of three lists at DC:E338.
+C2:65BD head Attack in mode 3: one of three lists at DC:E33E.
+C2:65CB head Attack in mode 4: one of three lists at DC:E344.
+C2:65DC head Hexas OnDeath hook: nothing.
+C2:65DD head Action call: palette row 15 = $38.
+C2:65E7 head Action move routine: SetupObj_StepWithSlide without speed (setupZero).
+C2:65ED head Action call: palette row 14 fades to palette $78 + mode (paletteRowIds[14] set, SetupObj_SpawnPaletteTask
+C2:65ED head   over $20 steps); sound $86.
+C2:6610 head Handler of the Hexas part: dispatches state (HexasPart_States).
+C2:6618 head States of HexasPart_Update: Start, FollowParent.
+C2:661C head HexasPart state 0: slotState 1, animation $C7, z 0, state + 1; falls into FollowParent.
+C2:6630 head HexasPart state 1: registers hits for the parent; stays at the parent's map position with its
+C2:6630 head   mirroring (flags bits 6-7) and matches its frame; frees itself (carry set) once the parent reaches
+C2:6630 head   state 6.
+C2:6678 head Looks the parent's pieceXOffset (in $0299) up in the 4 bytes at DC:E34A; when found sets the animation
+C2:6678 head   from DC:E34E for that index (carry clear), else carry set. Runs with 8-bit A and index inside.
+
+# --- Spring Beak / Axe Beak (record 13)
+C2:66A0 head Spring Beak Init hook (record 13; Spring Beak $5D spawnParam 0, Axe Beak $76 1): frame bank C7, z $80,
+C2:66A0 head   mode 0; spawns two SpringBeakPart records (flags $3821, params = self, params+2 = 0 / 1);
+C2:66A0 head   setupAnimCommandActor = $FFFF.
+C2:66D9 head Spring Beak ChooseIdleList hook: by mode bits 4-7 (SpringBeak_IdleListRoutines).
+C2:66E5 head Word table: idle-list routines for mode bits 4-7 = 0, 1, 2.
+C2:66EB head Idle list (mode group 0): targets the nearest character (8 directions); one time in two the list for
+C2:66EB head   targetDir from DC:E356, else one of six at DC:E366.
+C2:6713 head Idle list (group 1): one time in two the list for targetDir (DC:E356), else the list for mode bits
+C2:6713 head   0-3 from DC:E372.
+C2:673D head Idle list (group 2): one time in two the list for targetDir (DC:E356), else $E347.
+C2:675A head Spring Beak ChooseAttack hook: targets the nearest character, then by spawnParam
+C2:675A head   (SpringBeak_AttackRoutines).
+C2:6765 head Word table: attack routines for spawnParam 0 (Spring Beak) and 1 (Axe Beak).
+C2:6769 head Spring Beak attack: one time in three, when the target's status is clear, one of two lists at DC:E386;
+C2:6769 head   else one of four at DC:E37E. Carry clear.
+C2:679E head Axe Beak attack: one of seven lists at DC:E38A. Carry clear.
+C2:67AD head Spring Beak OnDeath hook: nothing.
+C2:67AE head Action call: rotates five colours of the sprite palette shadow (offsets $CE-$D6) by one place.
+C2:67D1 head Action call: starts a leap from the own position to the leap point (SpringBeak_GetLeapPoint,
+C2:67D1 head   Math_UnitVector) and computes the speeds (SpringBeak_ComputeLeapSpeeds).
+C2:67E5 head Leap point by spawnParam (SpringBeak_LeapPointRoutines). Out: $029D / $02A1 = target x / y.
+C2:67ED head Word table: leap-point routines for the Spring Beak and the Axe Beak.
+C2:67F1 head Spring Beak leap point: mode 0: the fixed point DC:E398/E39A; mode bit 5 clear: point (mode bits 0-3)
+C2:67F1 head   from DC:E3A0; set: from DC:E3D0.
+C2:6834 head Axe Beak leap point: the same with DC:E39C, DC:E3B8 and DC:E3D8.
+C2:6877 head Leap speeds for a flight of 60 frames: t = length ($02AD) / 60 (16.16, Math_Divide32); xSpeed /
+C2:6877 head   ySpeed (with Sub) = t * unit vector ($02A5 / $02A9, Math_MultiplySigned32); zSpeed = |setupGravity| * 30
+C2:6877 head   (half the flight up, half down).
+C2:68FB head Action call: puts self exactly on the leap point, by spawnParam (SpringBeak_SnapRoutines).
+C2:6903 head Word table: snap routines for the Spring Beak and the Axe Beak.
+C2:6907 head Spring Beak: map position = its leap point (same choice as SpringBeak_GetLeapPointSpring).
+C2:6960 head Axe Beak: map position = its leap point (same choice as SpringBeak_GetLeapPointAxe).
+C2:69B9 head Leap move routine: z += zSpeed (32-bit) but not below $80 (its flying height; speeds cleared there);
+C2:69B9 head   zSpeed += setupGravity; SetupObj_MoveSubpixelWithCollision.
+C2:69F7 head Leap end test: when z is back at or below $81 sets z = $80, clears zSub and the action handler and
+C2:69F7 head   returns carry set; carry clear while higher.
+C2:6A11 head Handler of the two Spring Beak parts: dispatches state (SpringBeakPart_States).
+C2:6A19 head States of SpringBeakPart_Update: Start, Run.
+C2:6A1D head SpringBeakPart state 0: frame bank C7, slotState 1, state + 1, animation $14A, action handler
+C2:6A1D head   SpringBeakPart_FollowParent; falls into Run.
+C2:6A37 head SpringBeakPart state 1: copies the parent's mirroring (flags bit 6); when the parent's pieceYOffset
+C2:6A37 head   byte changes (kept in params+4) looks it up in SpringBeakPart_FrameKeys and sets the matching
+C2:6A37 head   animation from SpringBeakPart_Anims; frees itself (carry set) once the parent reaches state 6.
+C2:6A8A head 4 bytes: parent frame values (pieceYOffset) that select a part animation.
+C2:6A8E head 5 words: part animation for each frame key (the 5th when none matched).
+C2:6A98 head SpringBeakPart action handler: position = parent + offset for the part index (SpringBeakPart_Offsets,
+C2:6A98 head   x negated when the parent is mirrored) + the parent's pieceYOffset on y; same z and layer; part 0
+C2:6A98 head   is drawn 8 lines in front (screenY + 8), part 1 8 behind.
+C2:6B13 head x, y offset words of the two Spring Beak parts from the body (stride 4).
+C2:6B15 head The y words of SpringBeakPart_Offsets.
+
+# --- Vampire / Buffy (record 4)
+C2:6B1B head Vampire Init hook (record 4; Vampire $62 spawnParam 0, Buffy $78 1): z $40; Buffy gets flags bits 0-1
+C2:6B1B head   = 1 (palette).
+C2:6B33 head Vampire ChooseIdleList hook: targets the nearest character (4 directions). Mode 0: two times in three
+C2:6B33 head   the list for targetDir from DC:E3E0, else $E5D6. Mode != 0: $E5D9 one time in four, else $E5DC.
+C2:6B63 head Vampire ChooseAttack hook: mode 0: closer than 4 tiles and not targetDir 3, the list for targetDir from
+C2:6B63 head   DC:E3E8, else $E5F0. Mode != 0: one of three lists at DC:E3EE (Vampire) or one of six at DC:E3F4
+C2:6B63 head   (Buffy). Carry clear.
+C2:6BAD head Vampire OnDeath hook: nothing.
+C2:6BAE head Action call: spawns a VampireShot (flags $A901) 32 above self with the speed for targetDir (DC:E440),
+C2:6BAE head   the same target slot and params = self.
+C2:6BFF head Action call: spawns a VampireEffect (flags $A920 + own palette bits) at the own position and z,
+C2:6BFF head   params = self.
+C2:6C35 head Grab step: when the target is free (status bits $C568 and effectState clear) puts it into reaction $19
+C2:6C35 head   (status bit 0, flinchTimer $20, height $18) at the own position, y + 1 (held up by the Vampire).
+C2:6C77 head Lets the grabbed target go: y + 2, reaction $0E unless it has an effect, flinchTimer 1.
+C2:6C9F head Handler of the Vampire effect sprite: dispatches state (VampireEffect_States).
+C2:6CA7 head States of VampireEffect_Update: Start, Wait.
+C2:6CAB head VampireEffect state 0: animation $D9, slotState 1, screenY $7FF (drawn in front); falls into Wait.
+C2:6CC2 head VampireEffect state 1: carry set (free) after $26 frames.
+C2:6CCB head Action move routine: z += zSpeed, then SetupObj_MoveWithCollision.
+C2:6CD9 head Action end test: carry set once z >= $60.
+C2:6CE0 head Action move routine: targetDir = 4-way direction to the target; adds the acceleration for it
+C2:6CE0 head   (DC:E400, 4 words: x, y as 16.16) to the speeds and moves with collision.
+C2:6D2F head Action move routine: speed toward the target by its 8-way direction from DC:E420, move with collision.
+C2:6D6F head Handler of the Vampire's shot: dispatches state (VampireShot_States).
+C2:6D79 head States of VampireShot_Update: Start, Home.
+C2:6D7D head VampireShot state 0: animation $E5, z 0, slotState 1, the target's layer, action handler
+C2:6D7D head   SetupObj_MoveAndTestMap; falls into Home.
+C2:6DAE head VampireShot state 1: every third frame re-aims at the target (linkedSlot) with
+C2:6DAE head   SetupObj_AccelerateInDirection (step 2, table DC:E440); draws at its map y; the carry of
+C2:6DAE head   SetupObj_TestShotDone is returned (set = free).
+
+# --- Dark Lich (record 8)
+C2:6DE7 head Dark Lich Init hook (record 8, type $79): spawns the DarkLichPart record (flags $2909, params = self);
+C2:6DE7 head   mode 0.
+C2:6DFB head Dark Lich ChooseIdleList hook. Mode bit 0 clear: one time in five $E85C, else the list for the
+C2:6DFB head   target's 4-way direction from DC:E461 (closer than 8 tiles) or DC:E469. Bit 0 set: targets the
+C2:6DFB head   nearest character; bit 15 clear: one time in five $E860, else DC:E479 for targetDir (0 = one of
+C2:6DFB head   two at DC:E471); bit 15 set: DC:E481 for targetDir (0 = one of two at DC:E475).
+C2:6E82 head Dark Lich ChooseAttack hook. Mode bit 0 clear: toggles bit 15 and takes one of seven lists at DC:E489
+C2:6E82 head   (bit 15 now clear) or one of nine at DC:E497 (now set). Bit 0 set: $E894 while bit 15 is clear,
+C2:6E82 head   else carry set (idle list).
+C2:6EBA head Dark Lich ChooseHitList hook: $E84A (mode bit 0 clear) or $E84C (set).
+C2:6ECA head Dark Lich OnDeath hook: nothing.
+C2:6ECB head Action call: BG2 off the main screen and on the sub screen, colour math on BG1 (TM / TS / CGADSUB
+C2:6ECB head   from their shadows with bit 1 cleared / set, bit 0 set): the Dark Lich's see-through phase.
+C2:6EEB head Action call: writes the TM / TS / CGADSUB shadows back to the registers.
+C2:6F05 head Action call: palette rows 6 and 7 fade to palette 0 over $36 steps (paletteRowIds 0, two palette tasks).
+C2:6F2E head Action call: palette row 13 = $44; rows 6 and 7 fade to $44 / $3F over $36 steps; unpacks entry $25
+C2:6F2E head   to RAM (Setup_UnpackEntryToRam).
+C2:6F68 head Action call: palette row 13 = $3C; rows 6 and 7 fade to $42 / $3F over $36 steps.
+C2:6F9C head Handler of the Dark Lich part: dispatches state (DarkLichPart_States).
+C2:6FA4 head States of DarkLichPart_Update: Start, FollowParent, WaitParentDeath, End.
+C2:6FAC head DarkLichPart state 0: animation $FA, slotState 1, palette step and animation memory 0; falls into
+C2:6FAC head   FollowParent.
+C2:6FC3 head DarkLichPart state 1: at the parent's map position, matches its action and cycles the palettes;
+C2:6FC3 head   when the parent reaches state 4 (dying) state + 1.
+C2:6FE9 head DarkLichPart state 2: when the parent reaches state 6, animation $133 and state + 1.
+C2:7001 head DarkLichPart state 3: frees the record (carry set).
+C2:7003 head Sets the part's animation from the parent's currentAction (table DC:E4A9) when it changed (params+4).
+C2:701A head On odd frames, while the parent has an animation: animation $133 cycles row 13 only
+C2:701A head   (DarkLichPart_CycleRow13); else by animation - $FA (DarkLichPart_CycleRoutines).
+C2:703B head Word table: palette-cycle routines for part animations $FA, $FB, $FC (all three rows).
+C2:7041 head Sets palette rows 6, 7 and 13 from the step (params+2, 0-3) of DarkLichPart_Row6Ids / Row7Ids / Row13Ids;
+C2:7041 head   step + 1.
+C2:7081 head Sets palette row 13 from DarkLichPart_Row13AltIds[step]; step + 1.
+C2:70A3 head 4 palette ids for row 6, one per cycle step.
+C2:70A7 head 4 palette ids for row 7.
+C2:70AB head 4 palette ids for row 13.
+C2:70AF head 4 palette ids for row 13 during the death animation.
+
+# --- Mech Rider (record 7)
+C2:70B3 head Mech Rider Init hook (record 7; three fights: type $60 spawnParam 0, $64 1, $72 2): z $20; the third
+C2:70B3 head   clears extraStates (uses the default death states, not MechRider_DeathStart...).
+C2:70C5 head Mech Rider ChooseIdleList hook: targets the character in the nearest row (MechRider_TargetNearestRow);
+C2:70C5 head   by side (target x left / right of self) and whether the target is 0-$1F above self in y:
+C2:70C5 head   $EB6F / $EB73 (left) or $EB6D / $EB71 (right).
+C2:7110 head Mech Rider ChooseAttack hook: targets the nearest row, Y = target actor (also in $0295), then by
+C2:7110 head   spawnParam (MechRider_AttackRoutines).
+C2:7127 head Word table: attack routines for the first, second and third Mech Rider fight.
+C2:712D head First fight: target 0-$1F above: list DC:E4F9 (target to the right) or DC:E4FB; else with no buffs
+C2:712D head   (Actor::buffs low byte) $EB99, otherwise DC:E4FD / DC:E4FF by side. Carry clear.
+C2:7172 head Second fight: target 0-$1F above: one of three lists by side (DC:E501 / DC:E507); else no buffs: $EB99;
+C2:7172 head   otherwise by side DC:E50D / DC:E511, choosing between two only at damage level >= 2. Carry clear.
+C2:71F3 head Third fight: target 0-$1F above: one of two by side (DC:E515 / DC:E519); else without combatFlags bit 6
+C2:71F3 head   $EB9B; no buffs $EB99; otherwise by side and damage level (< 2 / >= 2) DC:E51D / E51F, E521 / E523.
+C2:7272 head Mech Rider OnDeath hook: nothing.
+C2:7273 head Action call: palette row 15 = $58.
+C2:727D head Death state 4 of the first two Mech Riders (extra state table EB63): waits until self has no effect;
+C2:727D head   then state + 1, animation $10A, mirroring from mode (flags bit 6 = mode != 0, bits 7 and 10
+C2:727D head   cleared), palette rows shifted down one byte, SetupObj_StartDeath. Carry clear.
+C2:72C1 head Death state 5: at frame $18 triggers event $7F8 and calls C0:006F; until frame $30 an explosion at a
+C2:72C1 head   random offset every 4th frame and palette-row cycling; then no shadow, state + 1, animation
+C2:72C1 head   command $8A00.
+C2:72FF head Death states 6 and 7: SetupObj_DeathFadeWithCall.
+C2:7303 head Targets the living character (slotState 1, status bit 15 clear) of slots 0-2 whose y is closest to
+C2:7303 head   self's y (BossObject::targetSlot; slot 0 when none).
+C2:734B head Action move routine / end test: when the target is not 0-$1F above self, steps 2 pixels toward its y
+C2:734B head   (SetupObj_StepWithSlide, ySpeed restored to 0) and returns carry clear; carry set when aligned.
+C2:7388 head Action end test: carry set when the target is closer than $40 in x.
+C2:73A7 head Action move routine: SetupObj_StepWithSlide without speed.
+C2:73AD head Action call: starts the bob: setupWorkB = own y (centre), setupWorkA = 0 (angle).
+C2:73B7 head Action move routine: y moves toward centre + 32 * sin(angle) (ySpeed = the difference, step with
+C2:73B7 head   slide); angle + $20 per frame.
+C2:73E6 head Action call: spawns a MechRiderShot (flags $B801) at own position + (30, -40) with speed (4, -4) (x
+C2:73E6 head   offset and speed negated when mirrored), the same target slot, params = self; palette row 15 = $58.
+C2:7456 head Handler of the Mech Rider's homing shot: dispatches state (MechRiderShot_States).
+C2:745E head States of MechRiderShot_Update: Start, Home, WaitEnd.
+C2:7464 head MechRiderShot state 0: animation $104, slotState 1, action handler SetupObj_MoveAndTestMap; state + 1.
+C2:7480 head MechRiderShot state 1: accelerates toward the target (step 4, table DC:E545); animation and mirroring
+C2:7480 head   for the 8-way direction of its speed (DC:E525 / DC:E535); drawn at its map y; when
+C2:7480 head   SetupObj_TestShotDone says done: explosion animation $15C, unpacks entry $27 to RAM, state + 1,
+C2:7480 head   no action handler.
+C2:74EE head MechRiderShot state 2: frees the record (carry set) when the animation has ended (animDelay 0).
+
+# --- Great Viper / Dragon Worm (record 10)
+C2:74F9 head Great Viper Init hook (record 10; Great Viper $69 spawnParam 0, Dragon Worm $7B 1): frame bank C7, path
+C2:74F9 head   origin (setupWorkA / setupWorkB) = own position, sizeIndex 2, layerFlags 2, z 0; spawns the body
+C2:74F9 head   chain: GreatViperSegment records (5 for the Dragon Worm, 6 for the Great Viper; flags $1801 for
+C2:74F9 head   the first two, $3801 after), then two GreatViperTail records (spawnParam 0 / 1). Each piece gets
+C2:74F9 head   params = the piece before it (the head for the first), params+2 = its lag (multiples of $CC) and
+C2:74F9 head   params+4 = a size / spacing value (1, 2, 4, then 8).
+C2:7605 head Great Viper ChooseIdleList hook: one time in four the list for the current targetDir (DC:E56F); else
+C2:7605 head   targets the nearest character, takes its quadrant (mathQuadrant), and when that is opposite to
+C2:7605 head   the current direction turns by one quadrant either way at random; list for the new targetDir
+C2:7605 head   from DC:E567. Carry clear.
+C2:7661 head Great Viper ChooseAttack hook: targets the nearest character, targetDir = its quadrant. Great Viper:
+C2:7661 head   closer than 3 tiles DC:E585[dir]; 6 tiles or more one time in eight $ED63; else DC:E577[dir].
+C2:7661 head   Dragon Worm: closer than 3 tiles DC:E58D[dir], else one of three at DC:E57F. Carry clear.
+C2:76D1 head Great Viper ChooseHitList hook: GreatViper_HitLists[targetDir].
+C2:76DB head 4 words: action-list addresses (bank DC) of the hit list per quadrant.
+C2:76E3 head Swallow step: when the target has no effect and no displayFlags puts it into reaction $24, hidden
+C2:76E3 head   (displayFlags bit 7), status bit 0, flinchTimer $20.
+C2:7716 head Action move routine: moves the path origin by the speeds, advances the wave angle (mode + $20) and
+C2:7716 head   sets x = origin x + 8 * sin, y = origin y + 8 * sin (a diagonal weave).
+C2:772A head The same weave mirrored in y (y = origin y - 8 * sin).
+C2:773E head Path origin (setupWorkA / setupWorkB) += xSpeed / ySpeed.
+C2:7753 head mapX = setupWorkA + 8 * sin(mode) (8.8 product, Math_MultiplySigned16).
+C2:776F head mapY = setupWorkB + 8 * sin(mode).
+C2:778B head mapY = setupWorkB - 8 * sin(mode).
+C2:77A7 head Handler of a Great Viper body segment: dispatches state (GreatViperSegment_States).
+C2:77AF head States of GreatViperSegment_Update: GreatViperSegment_Start, then routines in object_4 (C2:7802...).
+C2:77BF head Handler of the last two Great Viper pieces: dispatches state (GreatViperTail_States).
+C2:77C7 head States of GreatViperTail_Update: GreatViperSegment_Start, then routines in object_4.
+C2:77D7 head Segment state 0: frame bank C7, at the position of the piece before it, animation $13C, slotState 1,
+C2:77D7 head   state + 1, action handler C2:7938 (object_4). Carry clear.
+
+# --- leftovers (no static or table references found; left with automatic names)
+C2:56A5 head The ySpeed words of SetupObj_SteerSpeeds (second word of each pair).
+C2:52EF head Lone RTS between two routines; nothing references it (likely an emptied hook).
+C2:60AD head Unreferenced: returns the list for targetDir from DC:E292 (a fourth idle-list choice of record 5
+C2:60AD head   that no table entry points at).
+C2:63AA head Lone RTS; nothing references it.
+C2:65D9 head Unreferenced CLC / RTS (would act as an end test that never ends).
+C2:65DB head Lone RTS; nothing references it.
+C2:67AC head Lone RTS; nothing references it.
+C2:6BAC head Lone RTS; nothing references it.
+C2:7271 head Lone RTS; nothing references it.

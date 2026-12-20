@@ -1,0 +1,7 @@
+# object_3 contexts (name-o). Format: docs/database.md.
+# The module holds object handlers and their state / hook routines. They run under the far
+# entries of C2:0000 (Setup_UpdateObjects -> SetupObj_UpdateAll -> SetupObj_CallHandler, the
+# main-record handler C2:34D8 hooks, the action-script interpreter C2:377A), which set
+# DB = $7E and D = $0200 (see db/modules/object_1/context.txt); the coverage rows of this
+# module all show d=0200 db=7E.
+C2:4FEB-C2:7802 D=$0200 DB=$7E scope=setupObj

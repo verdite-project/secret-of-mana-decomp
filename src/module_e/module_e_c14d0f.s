@@ -52,9 +52,9 @@ Boot_LoadProgram:
 
 Setup_Scripts:
     .incbin "assets/vm/setup_scripts.bin", $0, $3D
-    .addr .loword(sub_C256DB)
+    .addr .loword(Jabberwocky_Start)
     .incbin "assets/vm/setup_scripts.bin", $3F, $F
-    .addr .loword(sub_C256DB)
+    .addr .loword(Jabberwocky_Start)
     .incbin "assets/vm/setup_scripts.bin", $50, $12
     .addr .loword(BlinkTask_Update)
     .incbin "assets/vm/setup_scripts.bin", $64, $3

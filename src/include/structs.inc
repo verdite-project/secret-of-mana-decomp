@@ -235,6 +235,12 @@
                          .res 320
 .endstruct
 
+.struct BossVars
+                         .res 126
+    mode                 .res 2
+                         .res 384
+.endstruct
+
 .struct FxBeamSegment
     sprite               .res 2
     posY                 .res 2
@@ -443,6 +449,42 @@
     spawnTimer           .res 2
 .endstruct
 
+.struct JabberHead
+                         .res 21
+    timer                .res 2
+                         .res 50
+    step                 .res 2
+                         .res 43
+    targetX              .res 2
+    targetY              .res 2
+    headIndex            .res 2
+                         .res 5
+    command              .res 2
+    lost                 .res 2
+                         .res 43
+    body                 .res 2
+                         .res 2
+    headTile             .res 2
+    historyIndex         .res 2
+    offsetX              .res 2
+    offsetY              .res 2
+    velocityX            .res 2
+    velocityY            .res 2
+                         .res 320
+.endstruct
+
+.struct Jabberwocky
+                         .res 176
+    head0                .res 2
+    head1                .res 2
+                         .res 4
+    cooldown             .res 2
+                         .res 2
+    savedValue           .res 2
+    hpThreshold          .res 2
+                         .res 320
+.endstruct
+
 .struct PaletteTask
                          .res 41
     rowAddress           .res 2
@@ -456,6 +498,11 @@
                          .res 1
     targetRgb            .res 2
                          .res 347
+.endstruct
+
+.struct PieceList
+    count                .res 1
+                         .res 127
 .endstruct
 
 .struct RingEntrySprite
@@ -557,4 +604,10 @@
     guardBoxOffset       .res 2
     guardBoxSize         .res 2
                          .res 304
+.endstruct
+
+.struct SpritePiece
+    offsetX              .res 1
+    offsetY              .res 1
+    tile                 .res 2
 .endstruct

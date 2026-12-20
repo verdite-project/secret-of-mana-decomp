@@ -1,0 +1,53 @@
+# object_3 structs (name-o). Format: docs/database.md.
+#
+# The handlers of this module run on set-up object records (7E:E600 + $200 * n): the common
+# fields are SetupObject (object_1), the scripted-object fields BossObject (object_2) and the
+# actor fields Actor (global). These structs name what single handlers keep in the record
+# their own way; they are bound through operands.txt.
+
+# BossVars: the one scripted-object field these bosses use differently from BossObject.
+struct BossVars size=$200
+  $7E 2 mode                  # behaviour word (BossObject::phaseOffset's byte): set by the init/decide routines and poked by action scripts; each routine's header says how it reads it (list-set number, flag bits; GreatViper_MoveWeaving steps it by $20 as an angle)
+end
+
+# Jabberwocky: the body record of Jabberwocky / Hydra (handler Jabberwocky_Start / _Update).
+struct Jabberwocky size=$200
+  $B0 2 head0                 # record of head 0 (JabberHead, headIndex 0)
+  $B2 2 head1                 # record of head 1
+  $B8 2 cooldown              # frames before the body faces the target again (8 after a lunge order, $20 after a breath or spell)
+  $BC 2 savedValue            # copy of params+10 when a damage threshold is passed (read nowhere in this module)
+  $BE 2 hpThreshold           # when hp falls to this value a head withers (Jabberwocky_SetHpThreshold); 0 = none
+end
+
+# JabberHead: a head of Jabberwocky / Hydra (handler JabberHead_Start and the JabberHead_*
+# routines it switches to). The head hangs on a neck of 5 pieces from a base above the body;
+# its position is the base plus offsetX / offsetY. The last 16 positions of the 4 neck joints
+# are kept at actors + $1500 + $200 * headIndex (16 slots x 4 joints x (x, y) words).
+struct JabberHead size=$200
+  $15 2 timer                 # JabberHead_Sway: counted down each frame, a new sway target every 32; after a wither: frames until the head regrows ($FFFF Jabberwocky = never, $40 Hydra)
+  $49 2 step                  # JabberHead_Wither: twice the number of neck pieces replaced so far; JabberHead_Recoil: frame count that turns the head round
+  $76 2 targetX               # offset (8.8) the velocity is steered toward: sway target, or lunge reach
+  $78 2 targetY
+  $7A 2 headIndex             # 0 = left head (base x - 6), 1 = right head (base x + 6)
+  $81 2 command               # JABBERHEAD_* order from the body; JabberHead_TakeCommand starts the handler of JabberHead_CommandHandlers and clears it
+  $83 2 lost                  # negative once the head has withered (JabberHead_StartWither decrements it); Jabberwocky_CheckDamage skips lost heads
+  $B0 2 body                  # body record (Jabberwocky)
+  $B4 2 headTile              # tile word of the head piece (JabberHead_DirectionTiles); bit 6 set = open mouth
+  $B6 2 historyIndex          # 0-15: neck history slot written this frame
+  $B8 2 offsetX               # head offset from the neck base, signed 8.8 pixels
+  $BA 2 offsetY
+  $BC 2 velocityX             # signed 8.8, added to offsetX each frame (JabberHead_ApplyVelocity)
+  $BE 2 velocityY
+end
+
+# PieceList / SpritePiece: a set-up object's sprite piece list (setupCurPieces, 7E:F800 + $80 * n; read by
+# the piece drawer at C2:1C37): a count byte, then 4 bytes per piece. JabberHead_BuildPieces writes the
+# neck and head of a Jabberwocky head this way.
+struct PieceList size=$80
+  $00 1 count                 # number of pieces
+end
+struct SpritePiece size=4
+  $00 1 offsetX               # signed x offset from the object
+  $01 1 offsetY               # signed y offset
+  $02 2 tile                  # tile and attribute word (bit 6 = the Jabberwocky head's open-mouth tile)
+end
