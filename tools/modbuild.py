@@ -134,6 +134,7 @@ def resolve(prog, build_dir, assets_dir, quiet, boot_blob=None):
         out[(o, e)] = inc
         if data != old:
             plan.add(ModAsset(prog, o, e, a, inc, old, data))
+    plan.codec_label_corr(assets_dir)
     return out, plan
 
 
@@ -294,6 +295,30 @@ class ModPlan:
 
     def add(self, a):
         self.changed[(a.o, a.e)] = a
+
+    def codec_label_corr(self, assets_dir):
+        """Where the labels of a codec's text went in the edited tree: the codec assembles its texts
+        from `assets_dir` and from the ROM (tools/formats/codeclabels.py, the same providers that write
+        db/assets/labels/), and every text label found in both gives old offset -> new offset in the
+        changed range that holds it. This places the interior labels (and references to them) of an
+        edited layout, also inside the edited part."""
+        sys.path.insert(0, os.path.join(HERE, "formats"))
+        import codeclabels
+        codecs = sorted(set(a.man.codec for a in self.changed.values()) & set(codeclabels.PROVIDERS))
+        if not codecs:
+            return
+        rom = codeclabels.read_rom()
+        for c in codecs:
+            old = {src: addr for (addr, _k, _n, src) in codeclabels.PROVIDERS[c](rom, None)}
+            new = {src: addr for (addr, _k, _n, src) in codeclabels.PROVIDERS[c](rom, os.path.join(assets_dir, c))}
+            for src, oa in old.items():
+                o, na = to_off(oa), new.get(src)
+                a = self.containing(o) if o is not None else None
+                if a is None or a.man.codec != c or na is None or to_off(na) is None:
+                    continue
+                rel = to_off(na) - a.o
+                if 0 <= rel <= len(a.new):
+                    a.corr[o - a.o] = rel
 
     def same_codec(self, a, off, new_layout=False):
         """The codec range of `a`'s manifest that holds image offset `off` -> (start, length), or

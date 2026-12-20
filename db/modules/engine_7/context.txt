@@ -71,3 +71,25 @@ C2:AA33-C2:AA4E scope=+worldMap
 # Actor_BuildSwingArc is reached by jsl from Actor_BuildWeaponPieces (C0:F37C) with the frame pointer
 # in $10 and the actor in $14 still set (scope spriteFrame, engine_3; ctx3-a).
 C2:ABCA-C2:ACAC scope=spriteFrame
+
+# Actor work-area views for the of=Actor array (actors+$110..$13F, $32, $90..$9F): the context
+# selects the view (and the MissileSlot view trail) for the indexed operands in the range (gen2;
+# fields and evidence: ctx3-a, docs/handoff/ctx3-a.md). Replaces the per-instruction overrides.
+C2:A494-C2:A497 X=Actor:pieceAnim
+C2:A4A1-C2:A4A4 X=Actor:pieceAnim
+C2:A5D7-C2:A5DA X=Actor:pieceAnim
+C2:ABD9-C2:ABDC X=Actor:pieceAnim
+C2:AC90-C2:ACA4 X=Actor:pieceAnim
+C2:ACAE-C2:ACCB X=Actor:pieceAnim
+C2:ACE6-C2:AD19 X=Actor:pieceAnim
+C2:AD24-C2:AD27 X=Actor:pieceAnim
+C2:B4AD-C2:B4B0 Y=Actor:onTarget
+C2:B4B3-C2:B4B6 Y=Actor:onTarget
+C2:B4BD-C2:B4C0 Y=Actor:pieceAnim
+C2:B4D4-C2:B4D7 Y=Actor:onTarget
+C2:B4DA-C2:B4DD Y=Actor:onTarget
+C2:B4E0-C2:B4E3 Y=Actor:onTarget
+C2:B4E6-C2:B4E9 Y=Actor:onTarget
+C2:B4EC-C2:B4EF Y=Actor:onTarget
+C2:B50C-C2:B512 Y=Actor:onTarget
+C2:C04F-C2:C052 X=Actor:frame

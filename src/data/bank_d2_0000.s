@@ -1344,7 +1344,10 @@ Pal_HudColours:
     .incbin "assets/gfx/ui/hud_colours_D27E00.bin"
 
 Hud_FrameRows:
-    .incbin "assets/misc/hud_frame.bin"
+    .incbin "assets/misc/hud_frame.bin", $0, $3C
+
+Hud_FramePad:
+    .incbin "assets/misc/hud_frame.bin", $3C, $4
 
 Gfx_Bg3ShiftTiles:
     .incbin "assets/gfx/ui/bg3_shift_tiles_D27E70.bin"

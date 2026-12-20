@@ -226,7 +226,7 @@ Field_DrawBg3SceneColumn:
     tax
     ldy #$01
 @attributeLoop:
-    lda f:Bg3Scene_PictureTiles+288,x
+    lda f:Bg3Scene_PictureAttrs,x
     bit z:ram_7E0000
     bpl @lowNibble
     lsr a
@@ -682,7 +682,7 @@ Globe_InitPpu:
     bne @clearDp
 @tileRowLoop:
     ldy #$40
-    lda f:Mode7Scene_Sine+150,x
+    lda f:Globe_Gradient,x
 @tileLoop:
     sta a:VMDATAH
     dey
@@ -1356,7 +1356,7 @@ FlatMap_InitPpu:
     .i8
     ldx #$00
 @splitColours:
-    lda f:Mode7Scene_Sine+150,x
+    lda f:Globe_Gradient,x
     pha
     and #$07
     sta f:flatMapBits012,x

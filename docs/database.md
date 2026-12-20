@@ -153,6 +153,15 @@ C0:2B9A routine
   address into a name once the thing is understood (CLAUDE.md, "Naming style").
 - Ranges rebuilt by a codec get their label from the manifest (`label=` in
   `db/assets/<codec>.txt`); a line here overrides it.
+- Labels *inside* codec ranges (sub-tables, lists, records the code refers to) come from
+  `db/assets/labels/<codec>/labels.txt`, same format, written by
+  `python tools/formats/codeclabels.py write` from the codecs' text labels (never edit them).
+  They have the lowest precedence: an address or a name that a module's `labels.txt`, a RAM
+  symbol, a constant, a struct or a manifest `label=` already has is left out (the loader warns;
+  a module label at such an address simply wins). They belong to no module (no filing check),
+  their style and uniqueness are checked, and `lint.py` reports an error when a file is not what
+  `codeclabels.py write` would write now (a codec change, or a module label added at one of their
+  addresses: rerun `write`). A line without a name gets the automatic name (`data_D9FE2D`).
 
 ## Comments: `comments.txt`
 
@@ -255,6 +264,11 @@ struct Actor size=$200
 end
 ```
 
+A field line may end with `of=Struct`: the field holds records of that struct
+(`$110 $30 missileSlots view=missiles of=MissileSlot`). Operands inside it are written
+`Actor::missileSlots+$10+MissileSlot::kind` (record 1), and a context may name the inner
+struct's views too (`X=Actor:missiles:trail`). `structs.inc` is not changed by it.
+
 A field with a view is used for operands only where a register context selects the view
 (`X=Actor:swingArc`, see [Register context](#register-context-contexttxt)); there the
 view's fields win over the plain fields wherever they cover the offset. Without a view the
@@ -302,7 +316,7 @@ into a name: it is the piece of information static analysis does not have.
 | `D=` | a struct name | direct-page operand `$nn` is `Struct::field` (D points at a record) |
 | `X=`, `Y=` | a struct name | `operand,x` / `operand,y` with an operand smaller than the struct is a field of the record X/Y points at |
 | `X=`, `Y=`, `D=` | `A\|B\|...` | a list of views tried left to right: the first struct with a field at the offset wins (`SetupObject\|Actor`: a set-up record is also an actor record) |
-| `X=`, `Y=`, `D=` | `Struct:view` | the struct with the fields of that view (see [Structs](#structs-structstxt)); `Struct:v1:v2` for two views |
+| `X=`, `Y=`, `D=` | `Struct:view` | the struct with the fields of that view (see [Structs](#structs-structstxt)); `Struct:v1:v2` for two views. For `X=`/`Y=` the views also apply to an indexed operand into an `of=Struct` RAM array of that struct (`actors+Actor::pieceAnimFlags,x` under `X=Actor:pieceAnim`) |
 | `X=`, `Y=` | `ptr` | the register holds an address: an indexed operand is a displacement and is written as a plain number (`sta a:$0004,y`), never as a RAM name |
 | `X=`, `Y=` | `offset` | the register is a plain offset: the operand names the table it indexes, so an `of=Struct` RAM array is written `actors+$1500,x`, without record fields |
 | `scope=` | a name | RAM symbols with the same `scope=` are visible here |
@@ -442,7 +456,10 @@ Where a hand-written context and the runtime disagree, the hand-written one is w
 RAM symbols for indexed operands (`z:$95,x` only under `D=$0000`). `X=offset` switches the
 record naming of an `of=` array off where the index is not a record base. A RAM symbol with `of=Struct` in `ram.txt`
 (`7E:E000 $1600 actors of=Actor`) makes every operand inside it `actors+$N+Actor::field`
-(`$N` = record start), so fixed-slot references need no per-operand override.
+(`$N` = record start), so fixed-slot references need no per-operand override. An indexed
+operand into such an array takes the views an `X=`/`Y=Struct:view` context selects
+(`lda a:.loword(actors+Actor::missileSlots+MissileSlot::kind),x` under `X=Actor:missiles`); a
+fixed-slot operand with no index register needs an operand override for a view field.
 A struct can include another one with the same layout from offset 0:
 `struct SetupObject size=$200 include=Actor` names the offsets SetupObject defines with its own
 fields and every other offset with the Actor field that covers it (`Actor::hp`).
@@ -591,6 +608,7 @@ tablelen C0:1763 10              # the jump table read at this dispatch site has
 preserve C1:4C30                 # calls to this routine return with the caller's M/X
 skipcall C7:D000                 # do not trace into this call target; continue after the call
 nobranch 7E:B856                 # do not follow the taken edge of this conditional branch
+setmx 00:E903 m8 x16             # decode this instruction with 8-bit A, 16-bit index whatever path reaches it
 noexit 7E:A74A                   # this RTS/RTL is not a return of its routine
 immslot C2:0000-C2:A000 $008E m16 x16
 overlay 7E:8000 lz C7:7C00
@@ -603,6 +621,7 @@ overlay 7E:8000 lz C7:7C00
 | `tablelen <site> <n>` | Fixes the length of the jump table used by the `jmp (abs,x)` / `jsr (abs,x)` at `site`. |
 | `preserve <addr>` | The routine leaves M/X as the caller had them (context switches, routines that return through several paths with different flags but restore P). |
 | `skipcall <addr>` | A call target that is data or outside the game; the call is treated as returning with unchanged flags. |
+| `setmx <addr> m8\|m16 [x8\|x16]` | The instruction at `addr` is decoded with this A and/or index width whatever path reaches it, and the code map starts a range there. For a width the propagation gets wrong (a fall-through that never happens, a heuristic seed with the wrong state); give the proof in a comment. |
 | `nobranch <addr>` | The taken edge of this branch is not followed (an original bug that reaches code with the wrong register width). |
 | `noexit <addr>` | An `RTS`/`RTL` used as a jump to a pushed address: not a return, its flags do not count as the routine's exit state. |
 | `immslot <range> <operand> m16 x16` | Inside `range`, a 16-bit immediate that is stored to this operand (`lda #imm / sta $008E,x`) is the address of code in the same bank, entered with the given widths. Records that a variable holds handler addresses. |
@@ -693,7 +712,9 @@ the SHA-1 is not compared, the SNES header checksum is recomputed, and a report 
 ranges that changed, their size change, where they ended up and the free space of each area
 touched. What follows a range that grew or shrank moves (the linker lays out each area in
 order) and every reference the database knows follows it; references *into* a changed range
-(`Label+N`, pointer fields, labels inside it) are written with the new offset. A size change
+(`Label+N`, pointer fields, labels inside it) are written with the new offset; the codec labels
+of `db/assets/labels/` are placed where the codec puts them in the edited tree (the label
+providers of `tools/formats/codeclabels.py` run on the edited texts). A size change
 in a `fixed` file or inside a `unit`, or growth beyond the free space of the area (free space
 at its end, then `$00`/`$FF` padding runs inside it), stops the build with a message naming
 the range, the area and the byte counts; no ROM is written then. A normal build (no `--mod`)
@@ -782,7 +803,9 @@ symbols, labels, structs and constants, an `in=` that is not a routine or range,
 struct does not have, `X=ptr` on an operand that refers to a label. Warnings: style
 (CLAUDE.md, "Naming style"), entries filed under the wrong module, comments that did not
 attach, a context view list (`A|B`, `Struct:view`, `ptr`, `offset`) that changes no operand
-in its range, a `scope=` name that no RAM symbol uses. Exit status 1 when there are errors.
+in its range, a `scope=` name that no RAM symbol uses. Also an error: a
+`db/assets/labels/<codec>/labels.txt` that `tools/formats/codeclabels.py write` would change.
+Exit status 1 when there are errors.
 `--module` limits the output to the files of one module.
 
 ## What the generated source looks like

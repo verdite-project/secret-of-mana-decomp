@@ -55,3 +55,22 @@ C0:FAE6-C0:FAE9 Y=ptr
 C0:E3CF-C0:E40E scope=+pieceDraw
 C0:E4C1-C0:E760 scope=+pieceDraw
 C0:E88A-C0:E8D7 scope=+pieceDraw
+
+# Actor work-area views for the of=Actor array (actors+$110..$13F, $32, $90..$9F): the context
+# selects the view (and the MissileSlot view trail) for the indexed operands in the range (gen2;
+# fields and evidence: ctx3-a, docs/handoff/ctx3-a.md). Replaces the per-instruction overrides.
+C0:E518-C0:E51B X=Actor:pieceAnim
+C0:E6D5-C0:E6D8 X=Actor:pieceAnim
+C0:E704-C0:E707 X=Actor:pieceAnim
+C0:F315-C0:F318 X=Actor:frame
+C0:F360-C0:F363 X=Actor:missiles:trail
+C0:F416-C0:F419 X=Actor:pieceAnim
+C0:F742-C0:F768 X=Actor:frame
+C0:FA8C-C0:FA8F X=Actor:missiles:trail
+C0:FA9E-C0:FAA1 X=Actor:missiles:trail
+C0:FAB5-C0:FAC0 X=Actor:missiles:trail
+C0:FAD4-C0:FADF X=Actor:missiles:trail
+C0:FAF4-C0:FAFE X=Actor:missiles:trail
+C0:FB05-C0:FB5C X=Actor:missiles:trail
+C0:FC7A-C0:FC7D X=Actor:aiSpawn
+C0:FC82-C0:FC85 X=Actor:aiSpawn

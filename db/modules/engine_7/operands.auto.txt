@@ -14,8 +14,8 @@ C2:BFAE .loword(WeaponTrail_TileRows+24)  # xptr X holds the address, used as th
 C2:BFB3 .loword(WeaponTrail_TileRows+32)  # xptr X holds the address, used as the index of C2:BFDB
 C2:BFBA .loword(WeaponTrail_TileRows+40)  # xptr X holds the address, used as the index of C2:BFDB
 C2:BFC1 .loword(WeaponTrail_TileRows+48)  # xptr X holds the address, used as the index of C2:BFDB
-C2:CED0 .loword(SplitScreen_Tables+64)  # ptr24 low word to C2:CED0, used by [$4372]
-C2:CED6 ^(SplitScreen_Tables+64)  # ptr24 bank byte of the pointer at C2:CED0
+C2:CED0 .loword(SplitScreen_Tiles)  # ptr24 low word to C2:CED0, used by [$4372]
+C2:CED6 ^SplitScreen_Tiles  # ptr24 bank byte of the pointer at C2:CED0
 C2:CFFB .loword(Gfx_Bg3Tiles+240)  # ptr24 low word to C2:CFFB, used by [$4372]
 C2:D001 ^(Gfx_Bg3Tiles+240)  # ptr24 bank byte of the pointer at C2:CFFB
 C2:D017 .loword(Gfx_Bg3Tiles+512)  # ptr24 low word to C2:D017, used by [$4372]

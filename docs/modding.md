@@ -154,6 +154,10 @@ into it, it needs to know where the old byte ended up:
   the new value. The same holds for a pointer another codec changed because it asked this codec
   for its labels (the `tables` codec writes anim script addresses). These pointers also tell where
   the targets went (old offset -> new offset).
+- **The codec's interior labels** (`db/assets/labels/<codec>/labels.txt`, codecs `misc`, `setup`,
+  `anim`): the build assembles the codec's texts from the edited tree with the same label providers
+  that write those files (`tools/formats/codeclabels.py`), and each text label gives the old and the
+  new position of the bytes it names. Labels inside the edited part are placed this way too.
 - **Everything else** (code operands, pointer tables, pointer fields of other codecs) holds an
   address in the original layout. Its target is mapped: before the edited part an offset stays,
   after it it moves by the size change, a target the codec's own pointers place is placed there.

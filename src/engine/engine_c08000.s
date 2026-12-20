@@ -399,7 +399,7 @@ WorldMap_SetDestination:
     asl a
     adc z:destinationIndex
     tax
-    lda f:WorldMap_LandingBits+384,x
+    lda f:WorldMap_Destinations,x
     .a16
     and #$01FF
     sta z:mapId

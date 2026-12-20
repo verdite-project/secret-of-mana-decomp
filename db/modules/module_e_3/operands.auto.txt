@@ -1,8 +1,8 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
-D3:EA2A .loword(Fx_EffectData+30)  # ptrarg X of the call at D3:EA2D
-D3:EE76 .loword(Fx_EffectData+163)  # ptrarg X of the call at D3:EE79
-D3:F242 .loword(Fx_EffectData2+45)  # ptrarg X of the call at D3:F245
-D3:F84B .loword(Fx_EffectData2+325)  # ptrarg X of the call at D3:F84E
-D3:FD5F .loword(Fx_EffectData2+621)  # ptrarg X of the call at D3:FD62
-DC:F953 .loword(Fx_EffectData+215)  # ptrarg X of the call at DC:F956
+D3:EA2A .loword(Fx_DarkForceEffect)  # ptrarg X of the call at D3:EA2D
+D3:EE76 .loword(Fx_FireballEffect)  # ptrarg X of the call at D3:EE79
+D3:F242 .loword(Fx_FireBouquetEffect)  # ptrarg X of the call at D3:F245
+D3:F84B .loword(Fx_LucentBeamEffect)  # ptrarg X of the call at D3:F84E
+D3:FD5F .loword(Fx_StreakEffect)  # ptrarg X of the call at D3:FD62
+DC:F953 .loword(Fx_EvilGateEffect)  # ptrarg X of the call at DC:F956

@@ -864,6 +864,8 @@ SpriteFrames_D3:
 
 Pieces_Effects:
     .incbin "assets/anim/pieces_d3.bin", $0, $18
+
+Pieces_Spell00_B1:
     .addr .loword(Pieces_Effects+2482)
     .addr .loword(Pieces_Effects+2504)
     .addr .loword(Pieces_Effects+2526)
@@ -878,6 +880,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+2727)
     .addr .loword(Pieces_Effects+2750)
     .addr .loword(Pieces_Effects+2773)
+
+Pieces_Spell00_B3:
     .addr .loword(Pieces_Effects+2796)
     .addr .loword(Pieces_Effects+2819)
     .addr .loword(Pieces_Effects+2842)
@@ -894,6 +898,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+3077)
     .addr .loword(Pieces_Effects+3094)
     .addr .loword(Pieces_Effects+3111)
+
+Pieces_Spell00_B5:
     .addr .loword(Pieces_Effects+3124)
     .addr .loword(Pieces_Effects+3141)
     .addr .loword(Pieces_Effects+3158)
@@ -910,6 +916,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+3357)
     .addr .loword(Pieces_Effects+3378)
     .addr .loword(Pieces_Effects+3399)
+
+Pieces_Spell01_B1:
     .addr .loword(Pieces_Effects+3416)
     .addr .loword(Pieces_Effects+3429)
     .addr .loword(Pieces_Effects+3442)
@@ -933,6 +941,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+3939)
     .addr .loword(Pieces_Effects+3974)
     .addr .loword(Pieces_Effects+3999)
+
+Pieces_Spell01_B3:
     .addr .loword(Pieces_Effects+4024)
     .addr .loword(Pieces_Effects+4037)
     .addr .loword(Pieces_Effects+4050)
@@ -956,6 +966,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+4482)
     .addr .loword(Pieces_Effects+4515)
     .addr .loword(Pieces_Effects+4540)
+
+Pieces_Spell01_B5:
     .addr .loword(Pieces_Effects+4565)
     .addr .loword(Pieces_Effects+4576)
     .addr .loword(Pieces_Effects+4610)
@@ -966,6 +978,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+4809)
     .addr .loword(Pieces_Effects+4843)
     .addr .loword(Pieces_Effects+4877)
+
+Pieces_Spell02_B1:
     .addr .loword(Pieces_Effects+4911)
     .addr .loword(Pieces_Effects+4918)
     .addr .loword(Pieces_Effects+4923)
@@ -976,6 +990,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+5031)
     .addr .loword(Pieces_Effects+5052)
     .addr .loword(Pieces_Effects+5073)
+
+Pieces_Spell02_B3:
     .addr .loword(Pieces_Effects+5094)
     .addr .loword(Pieces_Effects+5101)
     .addr .loword(Pieces_Effects+5106)
@@ -1002,6 +1018,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+5640)
     .addr .loword(Pieces_Effects+5677)
     .addr .loword(Pieces_Effects+5716)
+
+Pieces_Spell02_B5:
     .addr .loword(Pieces_Effects+5753)
     .addr .loword(Pieces_Effects+5760)
     .addr .loword(Pieces_Effects+5765)
@@ -1029,6 +1047,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+6268)
     .addr .loword(Pieces_Effects+6305)
     .addr .loword(Pieces_Effects+6342)
+
+Pieces_Spell03_B1:
     .addr .loword(Pieces_Effects+6379)
     .addr .loword(Pieces_Effects+6418)
     .addr .loword(Pieces_Effects+6457)
@@ -1044,6 +1064,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+6933)
     .addr .loword(Pieces_Effects+6950)
     .addr .loword(Pieces_Effects+6967)
+
+Pieces_Spell03_B5:
     .addr .loword(Pieces_Effects+6565)
     .addr .loword(Pieces_Effects+6603)
     .addr .loword(Pieces_Effects+6641)
@@ -1059,6 +1081,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+6933)
     .addr .loword(Pieces_Effects+6950)
     .addr .loword(Pieces_Effects+6967)
+
+Pieces_Spell04_B1:
     .addr .loword(Pieces_Effects+6984)
     .addr .loword(Pieces_Effects+6989)
     .addr .loword(Pieces_Effects+6994)
@@ -1071,6 +1095,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+7233)
     .addr .loword(Pieces_Effects+7282)
     .addr .loword(Pieces_Effects+7307)
+
+Pieces_Spell04_B5:
     .addr .loword(Pieces_Effects+7332)
     .addr .loword(Pieces_Effects+7337)
     .addr .loword(Pieces_Effects+7358)
@@ -1087,12 +1113,16 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+7739)
     .addr .loword(Pieces_Effects+7770)
     .addr .loword(Pieces_Effects+7809)
+
+Pieces_Spell05_B1:
     .addr .loword(Pieces_Effects+7834)
     .addr .loword(Pieces_Effects+7851)
     .addr .loword(Pieces_Effects+7868)
     .addr .loword(Pieces_Effects+7885)
     .addr .loword(Pieces_Effects+7902)
     .addr .loword(Pieces_Effects+7927)
+
+Pieces_Spell05_B3:
     .addr .loword(Pieces_Effects+7952)
     .addr .loword(Pieces_Effects+7969)
     .addr .loword(Pieces_Effects+7986)
@@ -1102,6 +1132,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+8054)
     .addr .loword(Pieces_Effects+8071)
     .addr .loword(Pieces_Effects+8096)
+
+Pieces_Spell05_B5:
     .addr .loword(Pieces_Effects+8121)
     .addr .loword(Pieces_Effects+8126)
     .addr .loword(Pieces_Effects+8159)
@@ -1111,6 +1143,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+8291)
     .addr .loword(Pieces_Effects+8324)
     .addr .loword(Pieces_Effects+8373)
+
+Pieces_Spell06_B1:
     .addr .loword(Pieces_Effects+8420)
     .addr .loword(Pieces_Effects+8425)
     .addr .loword(Pieces_Effects+8430)
@@ -1124,6 +1158,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+8582)
     .addr .loword(Pieces_Effects+8601)
     .addr .loword(Pieces_Effects+8620)
+
+Pieces_Spell06_B3:
     .addr .loword(Pieces_Effects+8637)
     .addr .loword(Pieces_Effects+8642)
     .addr .loword(Pieces_Effects+8647)
@@ -1140,6 +1176,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+8948)
     .addr .loword(Pieces_Effects+8983)
     .addr .loword(Pieces_Effects+9012)
+
+Pieces_Spell06_B5:
     .addr .loword(Pieces_Effects+9033)
     .addr .loword(Pieces_Effects+9054)
     .addr .loword(Pieces_Effects+9075)
@@ -1155,6 +1193,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+9511)
     .addr .loword(Pieces_Effects+9546)
     .addr .loword(Pieces_Effects+9581)
+
+Pieces_Spell07_B1:
     .addr .loword(Pieces_Effects+9610)
     .addr .loword(Pieces_Effects+9617)
     .addr .loword(Pieces_Effects+9630)
@@ -1180,6 +1220,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+10487)
     .addr .loword(Pieces_Effects+10516)
     .addr .loword(Pieces_Effects+10543)
+
+Pieces_Spell08_B1:
     .addr .loword(Pieces_Effects+10568)
     .addr .loword(Pieces_Effects+10573)
     .addr .loword(Pieces_Effects+10582)
@@ -1204,6 +1246,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+11614)
     .addr .loword(Pieces_Effects+11637)
     .addr .loword(Pieces_Effects+11658)
+
+Pieces_Spell08_B3:
     .addr .loword(Pieces_Effects+10810)
     .addr .loword(Pieces_Effects+10815)
     .addr .loword(Pieces_Effects+10824)
@@ -1228,6 +1272,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+11828)
     .addr .loword(Pieces_Effects+11851)
     .addr .loword(Pieces_Effects+11872)
+
+Pieces_Spell08_B5:
     .addr .loword(Pieces_Effects+11052)
     .addr .loword(Pieces_Effects+11061)
     .addr .loword(Pieces_Effects+11078)
@@ -1254,6 +1300,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+12189)
     .addr .loword(Pieces_Effects+12222)
     .addr .loword(Pieces_Effects+12253)
+
+Pieces_Spell0A_B1:
     .addr .loword(Pieces_Effects+12282)
     .addr .loword(Pieces_Effects+12301)
     .addr .loword(Pieces_Effects+12320)
@@ -1267,6 +1315,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+12602)
     .addr .loword(Pieces_Effects+12637)
     .addr .loword(Pieces_Effects+12672)
+
+Pieces_Spell0B_B1:
     .addr .loword(Pieces_Effects+12703)
     .addr .loword(Pieces_Effects+12709)
     .addr .loword(Pieces_Effects+12715)
@@ -1283,6 +1333,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+12860)
     .addr .loword(Pieces_Effects+12879)
     .addr .loword(Pieces_Effects+12899)
+
+Pieces_Spell0B_B3:
     .addr .loword(Pieces_Effects+12908)
     .addr .loword(Pieces_Effects+12915)
     .addr .loword(Pieces_Effects+12922)
@@ -1301,6 +1353,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+13181)
     .addr .loword(Pieces_Effects+13209)
     .addr .loword(Pieces_Effects+13237)
+
+Pieces_Spell0B_B5:
     .addr .loword(Pieces_Effects+13265)
     .addr .loword(Pieces_Effects+13272)
     .addr .loword(Pieces_Effects+13279)
@@ -1328,9 +1382,17 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+13810)
     .addr .loword(Pieces_Effects+13838)
     .addr .loword(Pieces_Effects+13866)
+
+Pieces_Spell0C_B1:
     .addr .loword(Pieces_Effects+13894)
+
+Pieces_Spell0C_B2:
     .addr .loword(Pieces_Effects+13931)
+
+Pieces_Spell0C_B3:
     .addr .loword(Pieces_Effects+13964)
+
+Pieces_Spell0C_B4:
     .addr .loword(Pieces_Effects+13997)
     .addr .loword(Pieces_Effects+32871)
     .addr .loword(Pieces_Effects+32877)
@@ -1339,6 +1401,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+32940)
     .addr .loword(Pieces_Effects+32965)
     .addr .loword(Pieces_Effects+33007)
+
+Pieces_Spell0D_B1:
     .addr .loword(Pieces_Effects+14042)
     .addr .loword(Pieces_Effects+14047)
     .addr .loword(Pieces_Effects+14073)
@@ -1355,6 +1419,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+14572)
     .addr .loword(Pieces_Effects+14595)
     .addr .loword(Pieces_Effects+14606)
+
+Pieces_Spell0D_B3:
     .addr .loword(Pieces_Effects+14618)
     .addr .loword(Pieces_Effects+14640)
     .addr .loword(Pieces_Effects+14657)
@@ -1370,6 +1436,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+15023)
     .addr .loword(Pieces_Effects+15040)
     .addr .loword(Pieces_Effects+15057)
+
+Pieces_Spell0E_B1:
     .addr .loword(Pieces_Effects+15078)
     .addr .loword(Pieces_Effects+15099)
     .addr .loword(Pieces_Effects+15130)
@@ -1382,6 +1450,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+15397)
     .addr .loword(Pieces_Effects+15418)
     .addr .loword(Pieces_Effects+15429)
+
+Pieces_Spell0E_B3:
     .addr .loword(Pieces_Effects+15440)
     .addr .loword(Pieces_Effects+15465)
     .addr .loword(Pieces_Effects+15502)
@@ -1395,6 +1465,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+15882)
     .addr .loword(Pieces_Effects+15907)
     .addr .loword(Pieces_Effects+15920)
+
+Pieces_Spell0E_B5:
     .addr .loword(Pieces_Effects+15933)
     .addr .loword(Pieces_Effects+15940)
     .addr .loword(Pieces_Effects+15959)
@@ -1407,6 +1479,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+16224)
     .addr .loword(Pieces_Effects+16249)
     .addr .loword(Pieces_Effects+16266)
+
+Pieces_Spell10_B1:
     .addr .loword(Pieces_Effects+16275)
     .addr .loword(Pieces_Effects+16280)
     .addr .loword(Pieces_Effects+16287)
@@ -1418,6 +1492,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+16379)
     .addr .loword(Pieces_Effects+16388)
     .addr .loword(Pieces_Effects+16395)
+
+Pieces_Spell10_B3:
     .addr .loword(Pieces_Effects+16400)
     .addr .loword(Pieces_Effects+16405)
     .addr .loword(Pieces_Effects+16418)
@@ -1429,6 +1505,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+16682)
     .addr .loword(Pieces_Effects+16723)
     .addr .loword(Pieces_Effects+16756)
+
+Pieces_Spell11_B1:
     .addr .loword(Pieces_Effects+16773)
     .addr .loword(Pieces_Effects+16778)
     .addr .loword(Pieces_Effects+16783)
@@ -1450,6 +1528,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+17083)
     .addr .loword(Pieces_Effects+17104)
     .addr .loword(Pieces_Effects+17113)
+
+Pieces_Spell11_B3:
     .addr .loword(Pieces_Effects+17122)
     .addr .loword(Pieces_Effects+17127)
     .addr .loword(Pieces_Effects+17132)
@@ -1472,6 +1552,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+17483)
     .addr .loword(Pieces_Effects+17500)
     .addr .loword(Pieces_Effects+17507)
+
+Pieces_Spell11_B5:
     .addr .loword(Pieces_Effects+17514)
     .addr .loword(Pieces_Effects+17519)
     .addr .loword(Pieces_Effects+17528)
@@ -1496,10 +1578,18 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+18097)
     .addr .loword(Pieces_Effects+18108)
     .addr .loword(Pieces_Effects+18133)
+
+Pieces_Spell12_B1:
     .addr .loword(Pieces_Effects+18174)
     .addr .loword(Pieces_Effects+18181)
+
+Pieces_Spell12_B2:
     .addr .loword(Pieces_Effects+18188)
+
+Pieces_Spell12_B4:
     .addr .loword(Pieces_Effects+18201)
+
+Pieces_Spell12_B5:
     .addr .loword(Pieces_Effects+18214)
     .addr .loword(Pieces_Effects+18267)
     .addr .loword(Pieces_Effects+18320)
@@ -1512,6 +1602,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+18691)
     .addr .loword(Pieces_Effects+18744)
     .addr .loword(Pieces_Effects+18797)
+
+Pieces_Spell13_B1:
     .addr .loword(Pieces_Effects+18850)
     .addr .loword(Pieces_Effects+18908)
     .addr .loword(Pieces_Effects+18921)
@@ -1519,6 +1611,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+18999)
     .addr .loword(Pieces_Effects+19034)
     .addr .loword(Pieces_Effects+19056)
+
+Pieces_Spell13_B2:
     .addr .loword(Pieces_Effects+19079)
     .addr .loword(Pieces_Effects+19167)
     .addr .loword(Pieces_Effects+19180)
@@ -1527,6 +1621,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+19326)
     .addr .loword(Pieces_Effects+19382)
     .addr .loword(Pieces_Effects+19426)
+
+Pieces_Spell13_B3:
     .addr .loword(Pieces_Effects+19449)
     .addr .loword(Pieces_Effects+19514)
     .addr .loword(Pieces_Effects+19536)
@@ -1534,6 +1630,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+19607)
     .addr .loword(Pieces_Effects+19645)
     .addr .loword(Pieces_Effects+19662)
+
+Pieces_Spell13_B4:
     .addr .loword(Pieces_Effects+19679)
     .addr .loword(Pieces_Effects+19786)
     .addr .loword(Pieces_Effects+19808)
@@ -1544,6 +1642,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+19972)
     .addr .loword(Pieces_Effects+20010)
     .addr .loword(Pieces_Effects+20027)
+
+Pieces_Spell13_B5:
     .addr .loword(Pieces_Effects+20044)
     .addr .loword(Pieces_Effects+20189)
     .addr .loword(Pieces_Effects+20211)
@@ -1555,6 +1655,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+20429)
     .addr .loword(Pieces_Effects+20467)
     .addr .loword(Pieces_Effects+20500)
+
+Pieces_Spell14_B1:
     .addr .loword(Pieces_Effects+20517)
     .addr .loword(Pieces_Effects+20522)
     .addr .loword(Pieces_Effects+20531)
@@ -1573,6 +1675,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+20724)
     .addr .loword(Pieces_Effects+20745)
     .addr .loword(Pieces_Effects+20766)
+
+Pieces_Spell14_B3:
     .addr .loword(Pieces_Effects+20787)
     .addr .loword(Pieces_Effects+20792)
     .addr .loword(Pieces_Effects+20801)
@@ -1595,6 +1699,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+21166)
     .addr .loword(Pieces_Effects+21187)
     .addr .loword(Pieces_Effects+21208)
+
+Pieces_Spell14_B5:
     .addr .loword(Pieces_Effects+21229)
     .addr .loword(Pieces_Effects+21234)
     .addr .loword(Pieces_Effects+21243)
@@ -1619,6 +1725,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+21654)
     .addr .loword(Pieces_Effects+21675)
     .addr .loword(Pieces_Effects+21696)
+
+Pieces_Spell16_B1:
     .addr .loword(Pieces_Effects+21717)
     .addr .loword(Pieces_Effects+21722)
     .addr .loword(Pieces_Effects+21743)
@@ -1628,6 +1736,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+21899)
     .addr .loword(Pieces_Effects+21940)
     .addr .loword(Pieces_Effects+21961)
+
+Pieces_Spell16_B5:
     .addr .loword(Pieces_Effects+21982)
     .addr .loword(Pieces_Effects+21987)
     .addr .loword(Pieces_Effects+22012)
@@ -1640,6 +1750,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+22359)
     .addr .loword(Pieces_Effects+22400)
     .addr .loword(Pieces_Effects+22421)
+
+Pieces_Spell18_B1:
     .addr .loword(Pieces_Effects+22442)
     .addr .loword(Pieces_Effects+22447)
     .addr .loword(Pieces_Effects+22468)
@@ -1652,6 +1764,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+22691)
     .addr .loword(Pieces_Effects+22732)
     .addr .loword(Pieces_Effects+22753)
+
+Pieces_Spell18_B3:
     .addr .loword(Pieces_Effects+22774)
     .addr .loword(Pieces_Effects+22795)
     .addr .loword(Pieces_Effects+22806)
@@ -1664,6 +1778,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+23008)
     .addr .loword(Pieces_Effects+23030)
     .addr .loword(Pieces_Effects+23042)
+
+Pieces_Spell18_B5:
     .addr .loword(Pieces_Effects+23054)
     .addr .loword(Pieces_Effects+23059)
     .addr .loword(Pieces_Effects+23074)
@@ -1676,17 +1792,27 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+23298)
     .addr .loword(Pieces_Effects+23321)
     .addr .loword(Pieces_Effects+23343)
+
+Pieces_Spell1C_B1:
     .addr .loword(Pieces_Effects+23354)
+
+Pieces_Spell1C_B3:
     .addr .loword(Pieces_Effects+23371)
+
+Pieces_Spell1C_B5:
     .addr .loword(Pieces_Effects+23404)
     .addr .loword(Pieces_Effects+23445)
     .addr .loword(Pieces_Effects+23486)
+
+Pieces_Spell1D_B1:
     .addr .loword(Pieces_Effects+23527)
     .addr .loword(Pieces_Effects+23532)
     .addr .loword(Pieces_Effects+23537)
     .addr .loword(Pieces_Effects+23542)
     .addr .loword(Pieces_Effects+23547)
     .addr .loword(Pieces_Effects+23552)
+
+Pieces_Spell1E_B1:
     .addr .loword(Pieces_Effects+23557)
     .addr .loword(Pieces_Effects+23563)
     .addr .loword(Pieces_Effects+23574)
@@ -1708,6 +1834,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+23850)
     .addr .loword(Pieces_Effects+23866)
     .addr .loword(Pieces_Effects+23872)
+
+Pieces_Spell1E_B3:
     .addr .loword(Pieces_Effects+23878)
     .addr .loword(Pieces_Effects+23883)
     .addr .loword(Pieces_Effects+23892)
@@ -1729,6 +1857,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+24128)
     .addr .loword(Pieces_Effects+24142)
     .addr .loword(Pieces_Effects+24147)
+
+Pieces_Spell1E_B5:
     .addr .loword(Pieces_Effects+24152)
     .addr .loword(Pieces_Effects+24157)
     .addr .loword(Pieces_Effects+24166)
@@ -1758,6 +1888,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+24589)
     .addr .loword(Pieces_Effects+24598)
     .addr .loword(Pieces_Effects+24607)
+
+Pieces_Spell20_B1:
     .addr .loword(Pieces_Effects+24616)
     .addr .loword(Pieces_Effects+24627)
     .addr .loword(Pieces_Effects+24650)
@@ -1796,6 +1928,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+25629)
     .addr .loword(Pieces_Effects+25670)
     .addr .loword(Pieces_Effects+25711)
+
+Pieces_Spell21_B1:
     .addr .loword(Pieces_Effects+25738)
     .addr .loword(Pieces_Effects+25747)
     .addr .loword(Pieces_Effects+25756)
@@ -1815,6 +1949,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+25916)
     .addr .loword(Pieces_Effects+25937)
     .addr .loword(Pieces_Effects+25958)
+
+Pieces_Spell22_B1:
     .addr .loword(Pieces_Effects+25977)
     .addr .loword(Pieces_Effects+26022)
     .addr .loword(Pieces_Effects+26039)
@@ -1825,6 +1961,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+26127)
     .addr .loword(Pieces_Effects+26150)
     .addr .loword(Pieces_Effects+26173)
+
+Pieces_Spell22_B3:
     .addr .loword(Pieces_Effects+26197)
     .addr .loword(Pieces_Effects+26246)
     .addr .loword(Pieces_Effects+26279)
@@ -1835,6 +1973,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+26451)
     .addr .loword(Pieces_Effects+26491)
     .addr .loword(Pieces_Effects+26536)
+
+Pieces_Spell22_B5:
     .addr .loword(Pieces_Effects+26583)
     .addr .loword(Pieces_Effects+26632)
     .addr .loword(Pieces_Effects+26665)
@@ -1857,8 +1997,14 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+27116)
     .addr .loword(Pieces_Effects+27149)
     .addr .loword(Pieces_Effects+27180)
+
+Pieces_Spell24_B1:
     .addr .loword(Pieces_Effects+27197)
+
+Pieces_Spell24_B3:
     .addr .loword(Pieces_Effects+27214)
+
+Pieces_Spell25_B1:
     .addr .loword(Pieces_Effects+27255)
     .addr .loword(Pieces_Effects+27264)
     .addr .loword(Pieces_Effects+27281)
@@ -1886,6 +2032,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+28165)
     .addr .loword(Pieces_Effects+28199)
     .addr .loword(Pieces_Effects+28210)
+
+Pieces_Spell25_B3:
     .addr .loword(Pieces_Effects+27255)
     .addr .loword(Pieces_Effects+27264)
     .addr .loword(Pieces_Effects+27281)
@@ -1917,6 +2065,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+28710)
     .addr .loword(Pieces_Effects+28727)
     .addr .loword(Pieces_Effects+28744)
+
+Pieces_Spell26_B1:
     .addr .loword(Pieces_Effects+28765)
     .addr .loword(Pieces_Effects+28782)
     .addr .loword(Pieces_Effects+28799)
@@ -1938,6 +2088,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+29075)
     .addr .loword(Pieces_Effects+29092)
     .addr .loword(Pieces_Effects+29109)
+
+Pieces_Spell26_B3:
     .addr .loword(Pieces_Effects+29126)
     .addr .loword(Pieces_Effects+29143)
     .addr .loword(Pieces_Effects+29160)
@@ -1957,6 +2109,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+29510)
     .addr .loword(Pieces_Effects+29527)
     .addr .loword(Pieces_Effects+29544)
+
+Pieces_Spell26_B5:
     .addr .loword(Pieces_Effects+29561)
     .addr .loword(Pieces_Effects+29578)
     .addr .loword(Pieces_Effects+29595)
@@ -1981,6 +2135,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+30166)
     .addr .loword(Pieces_Effects+30183)
     .addr .loword(Pieces_Effects+30200)
+
+Pieces_Spell28_B1:
     .addr .loword(Pieces_Effects+30217)
     .addr .loword(Pieces_Effects+30234)
     .addr .loword(Pieces_Effects+30251)
@@ -1993,6 +2149,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+30465)
     .addr .loword(Pieces_Effects+30494)
     .addr .loword(Pieces_Effects+30553)
+
+Pieces_Spell28_B3:
     .addr .loword(Pieces_Effects+30608)
     .addr .loword(Pieces_Effects+30625)
     .addr .loword(Pieces_Effects+30642)
@@ -2005,6 +2163,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+30856)
     .addr .loword(Pieces_Effects+30885)
     .addr .loword(Pieces_Effects+30944)
+
+Pieces_Spell1A_B1:
     .addr .loword(Pieces_Effects+30999)
     .addr .loword(Pieces_Effects+31004)
     .addr .loword(Pieces_Effects+31009)
@@ -2021,6 +2181,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+31204)
     .addr .loword(Pieces_Effects+31217)
     .addr .loword(Pieces_Effects+31230)
+
+Pieces_Spell1A_B3:
     .addr .loword(Pieces_Effects+31243)
     .addr .loword(Pieces_Effects+31248)
     .addr .loword(Pieces_Effects+31253)
@@ -2043,6 +2205,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+31605)
     .addr .loword(Pieces_Effects+31618)
     .addr .loword(Pieces_Effects+31631)
+
+Pieces_Spell1A_B5:
     .addr .loword(Pieces_Effects+31644)
     .addr .loword(Pieces_Effects+31649)
     .addr .loword(Pieces_Effects+31654)
@@ -2069,6 +2233,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+32266)
     .addr .loword(Pieces_Effects+32291)
     .addr .loword(Pieces_Effects+32304)
+
+Pieces_Spell17_B1:
     .addr .loword(Pieces_Effects+32317)
     .addr .loword(Pieces_Effects+32338)
     .addr .loword(Pieces_Effects+32359)
@@ -2082,6 +2248,8 @@ Pieces_Effects:
     .addr .loword(Pieces_Effects+32706)
     .addr .loword(Pieces_Effects+32757)
     .addr .loword(Pieces_Effects+32814)
+
+Pieces_Item06:
     .addr .loword(Pieces_Effects+33049)
     .addr .loword(Pieces_Effects+33054)
     .addr .loword(Pieces_Effects+33065)

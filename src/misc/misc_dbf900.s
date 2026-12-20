@@ -78,7 +78,7 @@ Vram_UploadTileBlock:
     lda z:<tileBlockDestSlot
     asl a
     tax
-    lda f:Math_SineQuarterBytes+341,x
+    lda f:SetupObj_CellVramTiles,x
     asl a
     asl a
     asl a

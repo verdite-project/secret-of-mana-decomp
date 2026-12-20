@@ -2,7 +2,7 @@
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
 C1:25F5 Ai_TypeTable+9  # banktable runtime reads D0:0009-D0:0F99, inside the object at D0:0000
 C1:2674 Ai_TypeTable+9  # banktable runtime reads D0:0069-D0:0829, inside the object at D0:0000
-C1:2C33 .loword(Fx_BurstData+108)  # ptrarg X of the call at C1:2C5D
+C1:2C33 .loword(Fx_BurstEffects)  # ptrarg X of the call at C1:2C5D
 C1:2C3D .loword(Fx_BurstData+124)  # ptrarg X of the call at C1:2C5D
 C1:2C49 .loword(Fx_BurstData+156)  # ptrarg X of the call at C1:2C5D
 C1:2C5A .loword(Fx_BurstData+140)  # ptrarg X of the call at C1:2C5D

@@ -434,7 +434,7 @@ Fx_NewRegisterWrite:
     sta a:FxRegWrite::register,x
     txy
     tax
-    lda f:Fx_EffectData2+137,x
+    lda f:Fx_RegisterHighTargets,x
     and #$00FF
     beq @readShadow
     cmp #$0001
@@ -559,7 +559,7 @@ Fx_WriteQueuedRegisters:
     ora #$80
 @persistWrite:
     sta [$01],y
-    lda f:Fx_EffectData2+137,x
+    lda f:Fx_RegisterHighTargets,x
     beq @persistNext
     cmp #$01
     bne @persistHighByte
@@ -596,7 +596,7 @@ Fx_WriteQueuedRegisters:
     ora #$80
 @frameWrite:
     sta [$01],y
-    lda f:Fx_EffectData2+137,x
+    lda f:Fx_RegisterHighTargets,x
     beq @frameNext
     cmp #$01
     bne @frameHighByte
@@ -658,7 +658,7 @@ Fx_CommitRegisterShadows:
     .a8
     sta ($01),y
     tyx
-    lda f:Fx_EffectData2+137,x
+    lda f:Fx_RegisterHighTargets,x
     beq @persistNext
     cmp #$01
     bne @persistAltShadow
@@ -671,7 +671,7 @@ Fx_CommitRegisterShadows:
     rep #$20
     .a16
     pha
-    lda f:Fx_EffectData2+137,x
+    lda f:Fx_RegisterHighTargets,x
     and #$00FF
     tay
     pla
@@ -707,7 +707,7 @@ Fx_CommitRegisterShadows:
     .a8
     sta ($01),y
     tyx
-    lda f:Fx_EffectData2+137,x
+    lda f:Fx_RegisterHighTargets,x
     beq @frameNext
     cmp #$01
     bne @frameAltShadow
@@ -720,7 +720,7 @@ Fx_CommitRegisterShadows:
     rep #$20
     .a16
     pha
-    lda f:Fx_EffectData2+137,x
+    lda f:Fx_RegisterHighTargets,x
     and #$00FF
     tay
     pla
@@ -1222,7 +1222,7 @@ Fx_Sine:
 @lookup:
     asl a
     tax
-    lda f:Fx_FieldSpawnIntervals+30,x
+    lda f:Fx_SineTable,x
     asl z:$01
     bcc @positive
     ora #$FF00

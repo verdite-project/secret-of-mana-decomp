@@ -242,7 +242,7 @@ Jump_Ui_NoOp:
     jmp Ui_NoOp
 
 ; Far wrapper of Dialogue_BindWindowObject: saves B, X, A, P, sets DB = $7E, X = 16-bit.
-; M/X: entered with 16-bit A and index (DialogueAnchor_Update; runtime: only that), so the pushes are words; the listing's 8-bit state comes from a heuristic seed.
+; M/X: entered with 16-bit A and index (DialogueAnchor_Update; runtime: only that), so the pushes are words (forced by `setmx` in ui_1/trace.txt; the heuristic seed said 8-bit).
 Dialogue_BindWindowObjectFar:
     phb
     phx
@@ -832,7 +832,7 @@ SpriteWindow_DrawBorderTiles:
     sta a:.loword(swTileFlags)
     lda #$00
     xba
-    lda f:Window_Tables+64,x
+    lda f:Window_EdgeTiles,x
     pha
     lda a:.loword(windowOpenStep)
     cmp #$05
@@ -1043,7 +1043,7 @@ SpriteWindow_LoadColours:
     lda a:.loword(windowStyle)
     tax
     phx
-    lda f:Window_Tables+56,x
+    lda f:Window_StyleColoursA,x
     rep #$20
     .a16
     asl a
@@ -1061,7 +1061,7 @@ SpriteWindow_LoadColours:
     xba
     lda a:.loword(windowStyle)
     tax
-    lda f:Window_Tables+48,x
+    lda f:Window_StyleColoursB,x
     rep #$20
     .a16
     asl a
@@ -1527,7 +1527,7 @@ Window_LoadColours:
     xba
     lda a:.loword(windowStyle)
     tax
-    lda f:Window_Tables+56,x
+    lda f:Window_StyleColoursA,x
     rep #$20
     .a16
     asl a
@@ -1546,7 +1546,7 @@ Window_LoadColours:
     xba
     lda a:.loword(windowStyle)
     tax
-    lda f:Window_Tables+48,x
+    lda f:Window_StyleColoursB,x
     rep #$20
     .a16
     asl a
@@ -1792,10 +1792,10 @@ Window_OpenDrawEdges:
     .a8
     phx
 @topLeftHalf:
-    lda f:Window_Tables+64,x
+    lda f:Window_EdgeTiles,x
     xba
     inx
-    lda f:Window_Tables+64,x
+    lda f:Window_EdgeTiles,x
     inx
     xba
     txy
@@ -1816,11 +1816,11 @@ Window_OpenDrawEdges:
 @mirrorStart:
     dex
 @topRightHalf:
-    lda f:Window_Tables+64,x
+    lda f:Window_EdgeTiles,x
     eor #$40
     xba
     dex
-    lda f:Window_Tables+64,x
+    lda f:Window_EdgeTiles,x
     dex
     txy
     tax
@@ -1844,10 +1844,10 @@ Window_OpenDrawEdges:
     sta a:.loword(tileColumn)
     plx
 @bottomLeftHalf:
-    lda f:Window_Tables+64,x
+    lda f:Window_EdgeTiles,x
     xba
     inx
-    lda f:Window_Tables+64,x
+    lda f:Window_EdgeTiles,x
     inx
     eor #$80
     txy
@@ -1869,11 +1869,11 @@ Window_OpenDrawEdges:
 @bottomMirrorStart:
     dex
 @bottomRightHalf:
-    lda f:Window_Tables+64,x
+    lda f:Window_EdgeTiles,x
     eor #$C0
     xba
     dex
-    lda f:Window_Tables+64,x
+    lda f:Window_EdgeTiles,x
     dex
     txy
     tax
@@ -1914,10 +1914,10 @@ Window_OpenGrowHeight:
     tax
     sep #$20
     .a8
-    lda f:Window_Tables+304,x
+    lda f:Window_SideTiles,x
     inx
     xba
-    lda f:Window_Tables+304,x
+    lda f:Window_SideTiles,x
     xba
     tax
     phx
@@ -2082,11 +2082,11 @@ Window_LoadGeometry:
     lda f:windowKind
     asl a
     tax
-    lda a:Window_Tables+30,x
+    lda a:Window_Size,x
     xba
     lda a:Window_Tables+31,x
     tay
-    lda a:Window_Tables+42,x
+    lda a:Window_TilemapSize,x
     sta f:dialogueTilemapSize
     lda a:Window_Tables+43,x
     sta f:dialogueTilemapSize+1
@@ -2105,18 +2105,18 @@ Window_LoadGeometry:
     beq @closePosition
     rep #$20
     .a16
-    lda a:Window_Tables+36,x
+    lda a:Window_TextSize,x
     sta f:windowTextRows
-    lda a:Window_Tables+24,x
+    lda a:Window_Origin,x
     sta f:windowOriginRow
     sep #$20
     .a8
-    lda a:Window_Tables+12,x
+    lda a:Window_OpenPosition,x
     xba
     lda a:Window_Tables+13,x
     bra @setSize
 @closePosition:
-    lda a:Window_Tables+18,x
+    lda a:Window_ClosePosition,x
     xba
     lda a:Window_Tables+19,x
 @setSize:
@@ -2245,7 +2245,7 @@ Window_InitColourTable:
     phx
     lda #$00
     xba
-    lda f:Window_Tables+56,x
+    lda f:Window_StyleColoursA,x
     asl a
     sta a:.loword(uiScratch)
     asl a

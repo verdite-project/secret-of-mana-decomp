@@ -923,7 +923,7 @@ TileAnim_Setup:
     stz a:.loword(tileAnimEntries+$30+TileAnimEntry::framesAddr+1)
     stz a:.loword(tileAnimEntries+$38+TileAnimEntry::framesAddr+1)
 @nextEntry:
-    lda f:TileAnim_Sets+65,x            ; next entry
+    lda f:TileAnim_Entries,x            ; next entry
     jsr TileAnim_AddEntry
     inx
     inc z:ram_7E0000
