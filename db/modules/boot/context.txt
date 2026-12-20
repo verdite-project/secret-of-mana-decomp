@@ -155,6 +155,7 @@
 7E:AADC-7E:AADF X=TaskBlock
 7E:AAF6-7E:AAF9 Y=TaskBlock
 7E:AB30-7E:AB7F X=TaskBlock
+7E:AB0A-7E:AB87 D=TaskCreateFrame
 7E:ABA2-7E:ABA5 X=TaskBlock
 7E:ABBD-7E:ABC0 Y=TaskBlock
 7E:ABCA-7E:ABCD Y=TaskBlock

@@ -1,16 +1,23 @@
 #!/usr/bin/env python3
-"""After tools/dis/relayout.py: rebuild docs/modules/ and rewrite the old module names in the text.
+"""After tools/dis/relayout.py: rewrite the old module names in the text (and, on request, write the
+docs/modules/ page of a new module).
 
     python tools/dis/relayout_text.py --from REV            apply (REV = the commit before the relayout)
     python tools/dis/relayout_text.py --from REV --check    print what would change, write nothing
     python tools/dis/relayout_text.py --from REV --list     print every rewritten mention (old -> new, file:line)
+    python tools/dis/relayout_text.py --from REV --new-docs also write docs/modules/<m>.md for a module
+                                                            that has no page yet (step 1 below)
+
+The docs/modules/ pages are hand-written since PR #70: by default step 1 is not run and no page is
+written or removed. --new-docs runs it only for modules without a page; an existing page is never
+overwritten and no old page is removed (step 2 still rewrites old module names in every page).
 
 REV is a git revision whose db/modules.txt and docs/modules/ are those of the placeholder modules
 (`ui_1`, `engine_3`, `module_e_2`, ...): during the final application it is HEAD, since relayout.py
 leaves its result uncommitted. The new module map is the current db/modules.txt. Re-running with the
 same REV gives the same result.
 
-1. **docs/modules/.** Every old docs/modules/<old>.md (read from REV) is cut into its sections (`##`
+1. **docs/modules/ (only with --new-docs, only for modules without a page).** Every old docs/modules/<old>.md (read from REV) is cut into its sections (`##`
    headings, with everything under them) and the text before the first section. A section goes to
    the new module that owns its subject: the addresses it names (`C1:E77B`, a bank-less `E753-F403`
    in backquotes, which is read in the old module's banks) and the routines and tables it names,
@@ -818,7 +825,9 @@ def main(argv):
     ap.add_argument("--from", dest="rev", required=True, help="revision with the old module map and docs")
     ap.add_argument("--check", action="store_true", help="write nothing")
     ap.add_argument("--list", action="store_true", help="print every rewritten mention")
-    ap.add_argument("--no-docs", action="store_true", help="leave docs/modules/ as it is")
+    ap.add_argument("--new-docs", action="store_true",
+                    help="write docs/modules/<m>.md for modules that have no page yet (never overwrites a page)")
+    ap.add_argument("--no-docs", action="store_true", help=argparse.SUPPRESS)   # the default now; kept for old scripts
     args = ap.parse_args(argv)
     old_text = git_show(args.rev, "db/modules.txt")
     if old_text is None:
@@ -834,9 +843,9 @@ def main(argv):
     listing = []
     changes = {}
     removed = []
-    if not args.no_docs:
-        written, removed = build_docs(maps, args.rev, ROOT, meta_mods, meta_files, report)
-        changes.update(written)
+    if args.new_docs and not args.no_docs:
+        written, _removed = build_docs(maps, args.rev, ROOT, meta_mods, meta_files, report)
+        changes.update({p: t for p, t in written.items() if not os.path.exists(p)})
     for p in sorted(set(text_targets(ROOT)) | set(changes)):
         if p in removed:
             continue

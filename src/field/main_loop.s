@@ -364,8 +364,8 @@ Actor_StartAttack:
     lda #ACTION_CHARGED_ATTACK
     sta f:actors+Actor::actionKind,x
     lda #$00
-    sta f:actors+54,x
-    sta f:actors+29,x
+    sta f:actors+Actor::moveSkipDelay,x
+    sta f:actors+Actor::padButtons,x
     sta f:actors+Actor::xSpeed,x
     sta f:actors+Actor::ySpeed,x
     asl z:useAiTarget
@@ -430,7 +430,7 @@ Actor_StartSwing:
     lda #ACTION_SWING
     sta f:actors+Actor::actionKind,x
     lda #$00
-    sta f:actors+54,x
+    sta f:actors+Actor::moveSkipDelay,x
     sta f:actors+Actor::xSpeed,x
     sta f:actors+Actor::ySpeed,x
     lda f:actors+Actor::status+1,x

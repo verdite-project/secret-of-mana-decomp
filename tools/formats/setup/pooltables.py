@@ -1,9 +1,9 @@
 """The tables of the scripted objects' constant pool (`ScriptedObj_ConstPool`, DC:E000-E7FF).
 
-The boss and projectile routines of object_2-4 read the pool as `lda f:$DCxxxx[,x]` (the
-generated source wrote `ScriptedObj_ConstPool+N`), and six move routines pass the address of a
-direction table to SetupObj_AccelerateInDirection in setupCallVector (`lda #$DC00 / sta
-setupCallVector+1 / lda #lo / sta setupCallVector`).  Each table starts where its reader reads it
+The boss and projectile routines (module bosses, src/object/bosses/) read the pool as
+`lda f:$DCxxxx[,x]` (the generated source wrote `ScriptedObj_ConstPool+N`), and six move
+routines pass the address of a direction table to SetupObj_AccelerateInDirection in
+setupCallVector (`lda #$DC00 / sta setupCallVector+1 / lda #lo / sta setupCallVector`).  Each table starts where its reader reads it
 and runs to the next table; the name comes from the reader (`python tools/show.py <routine>`):
 owner = the routine's object, what = what the routine does with the entry, index = what the
 routine indexes it by (targetDir, mode, spawnParam = `ParamN`, a random number, an action number).
@@ -25,7 +25,7 @@ POOL = 0xDCE000
 POOL_END = 0xDCE800
 
 POOL_TABLES = [
-    # ---- Mantis Ant / Metal Mantis (record 0; routines object_2)
+    # ---- Mantis Ant / Metal Mantis (record 0; routines in object/bosses/mantis_ant.s)
     (0x000, "Mantis_IdleListsByDirection", "lists", "Mantis_ChooseIdleList [targetDir 0-7]"),
     (0x010, "Mantis_AttackListsByDirection", "lists", "Mantis_ChooseAttackAnt / Mantis_ChooseAttackMetal [targetDir], near"),
     (0x020, "Mantis_MetalFarAttackLists", "lists", "Mantis_ChooseAttackMetal [random 0-1], distance class >= 3"),
@@ -164,7 +164,7 @@ POOL_TABLES = [
     (0x5D1, "Dragon_BlueAttackLists", "lists", "Dragon_ChooseAttackBlue, other directions [random 0-2]"),
     (0x5D7, "Dragon_AttackListsDir1To3", "lists", "Dragon_ChooseAttackSnow / Red / Blue, targetDir 1-3 [random 0-1]"),
     (0x5DB, "Dragon_AccelByDirection", "words", "Dragon_MoveAccelerating: setupCallVector table of SetupObj_AccelerateInDirection [targetDir]"),
-    # ---- Tropicallo and its Bramblers (object_2)
+    # ---- Tropicallo and its Bramblers (object/bosses/tropicallo.s, brambler.s)
     (0x5FB, "Tropicallo_FlipByDirection", "words", "Tropicallo_Ready: flip bits [dir 8 to the nearest character]"),
     (0x60B, None, "unread", "no reader"),
     (0x62B, "Brambler_VineTileByDirection", "bytes", "Brambler_AimVineSegment: tile byte [direction]"),

@@ -93,7 +93,7 @@ Controller_TakeCharacter:
 @storeActorMask:
     sta a:.loword(actors+Actor::controllerMask),x
     lda #$00
-    sta a:.loword(actors+19),x
+    sta a:.loword(actors+Actor::diagonalMove),x
     ldx z:switchFromActor
     stz a:.loword(actors+Actor::controllerMask),x
     lda a:.loword(actors+Actor::heldControllerMask),x
@@ -319,7 +319,7 @@ Controller_ReassignCharacter:
     bne @hold
     lda z:takeControllerBit
     sta a:.loword(actors+Actor::controllerMask),x
-    stz a:.loword(actors+19),x
+    stz a:.loword(actors+Actor::diagonalMove),x
     bra @done
 @hold:
     lda z:takeControllerBit
@@ -378,7 +378,7 @@ Trigger_SetupForMap:
     tax
     lda f:Map_TriggerPointers,x
     tax
-    lda f:$C80000,x
+    lda f:^Map_TriggerPointers << 16,x
     and #$0FFF
     jsl Event_TriggerFar
     rts

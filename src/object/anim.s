@@ -75,45 +75,45 @@ ObjAnim_SetVFlip:
 ObjAnim_Move:
     sep #$20
     .a8
-    stz z:<(setupWorkArea+45)
-    stz z:<(setupWorkArea+47)
+    stz z:<(moveDx+1)
+    stz z:<(moveDy+1)
     ldx z:<setupCurObject
-    lda [<setupWorkPtr],y
-    sta z:<(setupWorkArea+44)
+    lda [<spriteScriptPtr],y
+    sta z:<moveDx
     lda a:SetupObject::flags,x
     bit #$40
     beq @noHflip
-    lda z:<(setupWorkArea+44)
+    lda z:<moveDx
     eor #$FF
     inc a
-    sta z:<(setupWorkArea+44)
+    sta z:<moveDx
 @noHflip:
     iny
-    lda [<setupWorkPtr],y
-    sta z:<(setupWorkArea+46)
+    lda [<spriteScriptPtr],y
+    sta z:<moveDy
     lda a:SetupObject::flags,x
     bit #$80
     beq @extendDx
-    lda z:<(setupWorkArea+46)
+    lda z:<moveDy
     eor #$FF
     inc a
-    sta z:<(setupWorkArea+46)
+    sta z:<moveDy
 @extendDx:
-    lda z:<(setupWorkArea+44)
+    lda z:<moveDx
     bpl @extendDy
     lda #$FF
-    sta z:<(setupWorkArea+45)
+    sta z:<(moveDx+1)
 @extendDy:
-    lda z:<(setupWorkArea+46)
+    lda z:<moveDy
     bpl @move
     lda #$FF
-    sta z:<(setupWorkArea+47)
+    sta z:<(moveDy+1)
 @move:
     iny
     phy
     rep #$20
     .a16
-    lda z:<(setupWorkArea+44)
+    lda z:<moveDx
     clc
     adc a:SetupObject::mapX,x
     sta a:SetupObject::mapX,x
@@ -124,11 +124,11 @@ ObjAnim_Move:
 @undoX:
     lda a:SetupObject::mapX,x
     sec
-    sbc z:<(setupWorkArea+44)
+    sbc z:<moveDx
     sta a:SetupObject::mapX,x
     jsr SetupObj_NudgeVertical
 @moveY:
-    lda z:<(setupWorkArea+46)
+    lda z:<moveDy
     clc
     adc a:SetupObject::mapY,x
     sta a:SetupObject::mapY,x
@@ -139,7 +139,7 @@ ObjAnim_Move:
 @undoY:
     lda a:SetupObject::mapY,x
     sec
-    sbc z:<(setupWorkArea+46)
+    sbc z:<moveDy
     sta a:SetupObject::mapY,x
     jsr SetupObj_NudgeHorizontal
 @done:
@@ -233,7 +233,7 @@ SetupObj_TestMapCollision:
     lda a:SetupObject::mapX,x
     cmp a:layer1PixelWidth
     bcs @offMap
-    sta z:<setupWorkArea
+    sta z:<footX
     lda a:SetupObject::mapY,x
     clc
     adc a:SetupObject::groundOffset,x
@@ -242,17 +242,17 @@ SetupObj_TestMapCollision:
 @offMap:
     rts
 @onMap:
-    sta z:<(setupWorkArea+2)
+    sta z:<footY
     lda a:SetupObject::sizeIndex,x
     asl a
     tax
     lda f:SetupObj_MapBoxSizes,x
     .a16
     and #$00FF
-    sta z:<(setupWorkArea+4)
+    sta z:<mapBoxHalfWidth
     lda f:SetupObj_MapBoxSizes+1,x
     and #$00FF
-    sta z:<(setupWorkArea+6)
+    sta z:<mapBoxHalfHeight
     lda #$7F00
     sta z:<(setupSrcPtr+1)
     sta z:<(setupDestPtr+1)
@@ -290,47 +290,47 @@ SetupObj_TestMapCollision:
     bit #SETUPOBJ_MAP_COLLISION
     beq @done
     lda #$0001
-    sta z:<(setupWorkArea+52)
-    lda z:<setupWorkArea
+    sta z:<probeDirBit
+    lda z:<footX
     clc
-    adc z:<(setupWorkArea+4)
-    sta z:<(setupWorkArea+48)
-    lda z:<(setupWorkArea+2)
-    sta z:<(setupWorkArea+50)
+    adc z:<mapBoxHalfWidth
+    sta z:<probeX
+    lda z:<footY
+    sta z:<probeY
     jsr SetupObj_TestTileAt
     bcs @done
     lda #$0004
-    sta z:<(setupWorkArea+52)
-    lda z:<setupWorkArea
+    sta z:<probeDirBit
+    lda z:<footX
     sec
-    sbc z:<(setupWorkArea+4)
-    sta z:<(setupWorkArea+48)
+    sbc z:<mapBoxHalfWidth
+    sta z:<probeX
     jsr SetupObj_TestTileAt
     bcs @done
     lda #$0002
-    sta z:<(setupWorkArea+52)
-    lda z:<setupWorkArea
-    sta z:<(setupWorkArea+48)
-    lda z:<(setupWorkArea+2)
+    sta z:<probeDirBit
+    lda z:<footX
+    sta z:<probeX
+    lda z:<footY
     clc
-    adc z:<(setupWorkArea+6)
-    sta z:<(setupWorkArea+50)
+    adc z:<mapBoxHalfHeight
+    sta z:<probeY
     jsr SetupObj_TestTileAt
     bcs @done
     lda #$0008
-    sta z:<(setupWorkArea+52)
-    lda z:<(setupWorkArea+2)
+    sta z:<probeDirBit
+    lda z:<footY
     sec
-    sbc z:<(setupWorkArea+6)
-    sta z:<(setupWorkArea+50)
+    sbc z:<mapBoxHalfHeight
+    sta z:<probeY
     jsr SetupObj_TestTileAt
 @done:
     ldx z:<setupCurObject
     rts
 
-; Stores the layer bits (0-1) of the tile under ($3C, $3E) in the object's layerFlags.
+; Stores the layer bits (0-1) of the tile under (footX, footY) in the object's layerFlags.
 SetupObj_ReadGroundLayer:
-    lda z:<(setupWorkArea+2)
+    lda z:<footY
     lsr a
     lsr a
     lsr a
@@ -344,7 +344,7 @@ SetupObj_ReadGroundLayer:
     jsr Math_Multiply8
     rep #$20
     .a16
-    lda z:<setupWorkArea
+    lda z:<footX
     lsr a
     lsr a
     lsr a
@@ -366,11 +366,11 @@ SetupObj_ReadGroundLayer:
     .a16
     rts
 
-; Out: carry set if the tile at ($6C, $6E) is a wall for the object: (attribute bits 0-1 | layerFlags) = 3, or
-; the high nibble of attribute byte 2 is 1; then contactBits |= z:$70, the direction is blocked
+; Out: carry set if the tile at (probeX, probeY) is a wall for the object: (attribute bits 0-1 | layerFlags) = 3, or
+; the high nibble of attribute byte 2 is 1; then contactBits |= probeDirBit, the direction is blocked
 ; (SetupObj_SetBlockedDir) and X = setupCurObject.
 SetupObj_TestTileAt:
-    lda z:<(setupWorkArea+50)
+    lda z:<probeY
     lsr a
     lsr a
     lsr a
@@ -384,7 +384,7 @@ SetupObj_TestTileAt:
     jsr Math_Multiply8
     rep #$20
     .a16
-    lda z:<mathSector
+    lda z:<probeX
     lsr a
     lsr a
     lsr a
@@ -411,7 +411,7 @@ SetupObj_TestTileAt:
     clc
     rts
 @wall:
-    lda z:<(setupWorkArea+52)
+    lda z:<probeDirBit
     ora a:SetupObject::contactBits,x
     sta a:SetupObject::contactBits,x
     jsr SetupObj_SetBlockedDir
@@ -419,12 +419,12 @@ SetupObj_TestTileAt:
     sec
     rts
 
-; Records direction z:$70 (1 right, 2 down, 4 left, 8 up) in blockedDirs, clearing the opposite one
+; Records direction probeDirBit (1 right, 2 down, 4 left, 8 up) in blockedDirs, clearing the opposite one
 ; (SetupObj_DirKeepMasks). Out: X = setupCurObject.
 SetupObj_SetBlockedDir:
     sep #$20
     .a8
-    lda z:<(setupWorkArea+52)
+    lda z:<probeDirBit
     lsr a
     tax
     lda f:SetupObj_DirKeepMasks,x
@@ -433,7 +433,7 @@ SetupObj_SetBlockedDir:
     sta a:SetupObject::blockedDirs,x
     rep #$20
     .a16
-    lda z:<(setupWorkArea+52)
+    lda z:<probeDirBit
     ora a:SetupObject::blockedDirs,x
     sta a:SetupObject::blockedDirs,x
     rts
@@ -556,20 +556,20 @@ ObjAnim_Nop:
 ; Script command (word): continues the script at that position.
 ObjAnim_Jump:
     ldx z:<setupCurObject
-    lda [<setupWorkPtr],y
+    lda [<spriteScriptPtr],y
     tay
     sta a:SetupObject::animPos,x
     rts
 
 ; Script command (offset word, value word): params[offset] = value.
 ObjAnim_SetParam:
-    lda [<setupWorkPtr],y
+    lda [<spriteScriptPtr],y
     clc
     adc z:<setupCurObject
     tax
     iny
     iny
-    lda [<setupWorkPtr],y
+    lda [<spriteScriptPtr],y
     sta a:SetupObject::params,x
     iny
     iny
@@ -579,13 +579,13 @@ ObjAnim_SetParam:
 ; Script command (word): switches to sprite script n from its start.
 ObjAnim_StartScript:
     ldx z:<setupCurObject
-    lda [<setupWorkPtr],y
+    lda [<spriteScriptPtr],y
     sta a:SetupObject::animScript,x
     stz a:SetupObject::animPos,x
     asl a
     tax
     lda f:SetupAnim_ScriptTable,x
-    sta z:<setupWorkPtr
+    sta z:<spriteScriptPtr
     .i16
     ldy #$0000
     ldx z:<setupCurObject
@@ -593,7 +593,7 @@ ObjAnim_StartScript:
 
 ; Script command (word): plays sound n (Setup_PlaySfx, X = $0F).
 ObjAnim_Sound:
-    lda [<setupWorkPtr],y
+    lda [<spriteScriptPtr],y
     iny
     iny
     .i16
@@ -605,7 +605,7 @@ ObjAnim_Sound:
 ; Script command (byte): sets the frame bank (framePtr+2).
 ObjAnim_SetFrameBank:
     ldx z:<setupCurObject
-    lda [<setupWorkPtr],y
+    lda [<spriteScriptPtr],y
     iny
     sep #$20
     .a8
@@ -639,7 +639,7 @@ ObjAnim_SetLinkedReaction:
     lda a:Actor::effectState,x
     and #$00FF
     bne @skipByte
-    lda [<setupWorkPtr],y
+    lda [<spriteScriptPtr],y
     iny
     phy
     sep #$20
@@ -660,25 +660,25 @@ ObjAnim_SetLinkedReaction:
 ObjAnim_PlaceLinked:
     ldx z:<setupCurObject
     lda a:SetupObject::mapX,x
-    sta z:<setupScratch
+    sta z:<objectX
     lda a:SetupObject::mapY,x
-    sta z:<(setupScratch+2)
+    sta z:<objectY
     sep #$20
     .a8
-    stz z:<(setupScratch+5)
-    stz z:<(setupScratch+7)
-    lda [<setupWorkPtr],y
-    sta z:<(setupScratch+4)
+    stz z:<(linkDx+1)
+    stz z:<(linkDy+1)
+    lda [<spriteScriptPtr],y
+    sta z:<linkDx
     bpl @extendDy
     lda #$FF
-    sta z:<(setupScratch+5)
+    sta z:<(linkDx+1)
 @extendDy:
     iny
-    lda [<setupWorkPtr],y
-    sta z:<(setupScratch+6)
+    lda [<spriteScriptPtr],y
+    sta z:<linkDy
     bpl @mirror
     lda #$FF
-    sta z:<(setupScratch+7)
+    sta z:<(linkDy+1)
 @mirror:
     iny
     rep #$20
@@ -686,33 +686,33 @@ ObjAnim_PlaceLinked:
     lda a:SetupObject::flags,x
     bit #SETUPOBJ_HFLIP
     beq @noHflip
-    lda z:<(setupScratch+4)
+    lda z:<linkDx
     eor #$FFFF
     inc a
-    sta z:<(setupScratch+4)
+    sta z:<linkDx
 @noHflip:
     lda a:SetupObject::flags,x
     bit #SETUPOBJ_VFLIP
     beq @place
-    lda z:<(setupScratch+6)
+    lda z:<linkDy
     eor #$FFFF
     inc a
-    sta z:<(setupScratch+6)
+    sta z:<linkDy
 @place:
     lda a:SetupObject::targetSlot,x
     and #$00FF
     xba
     asl a
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
-    lda z:<setupScratch
+    lda z:<objectX
     clc
-    adc z:<(setupScratch+4)
+    adc z:<linkDx
     sta a:Actor::xPos,x
-    lda z:<(setupScratch+2)
+    lda z:<objectY
     clc
-    adc z:<(setupScratch+6)
+    adc z:<linkDy
     sta a:Actor::yPos,x
     ldx z:<setupCurObject
     rts
@@ -731,15 +731,15 @@ ObjAnim_SetLinkedAnimStep:
     tax
     sep #$20
     .a8
-    lda [<setupWorkPtr],y
+    lda [<spriteScriptPtr],y
     iny
     sta a:Actor::animStep,x
-    lda [<setupWorkPtr],y
+    lda [<spriteScriptPtr],y
     sta a:Actor::animStepActive,x
     asl a
     asl a
     clc
-    adc [<setupWorkPtr],y
+    adc [<spriteScriptPtr],y
     iny
     sta a:Actor::moveTimer,x
     stz a:Actor::xSpeed,x
@@ -762,17 +762,17 @@ ObjAnim_SetLinkedSpeed:
     tax
     sep #$20
     .a8
-    lda [<setupWorkPtr],y
+    lda [<spriteScriptPtr],y
     iny
     sta a:Actor::xSpeed,x
-    lda [<setupWorkPtr],y
+    lda [<spriteScriptPtr],y
     iny
     sta a:Actor::ySpeed,x
-    lda [<setupWorkPtr],y
+    lda [<spriteScriptPtr],y
     asl a
     asl a
     clc
-    adc [<setupWorkPtr],y
+    adc [<spriteScriptPtr],y
     iny
     sta a:Actor::moveTimer,x
     rep #$20
@@ -784,12 +784,12 @@ ObjAnim_SetLinkedSpeed:
 ; | $0220) at the offset with sprite script n; params = parent record, dx, dy. The allocation's carry is not
 ; checked: with no free record the fields are written at X = 9.
 ObjAnim_SpawnChild:
-    stz z:<(setupScratch+5)
-    stz z:<(setupScratch+7)
-    lda [<setupWorkPtr],y
+    stz z:<(childDx+1)
+    stz z:<(childDy+1)
+    lda [<spriteScriptPtr],y
     iny
     iny
-    sta z:<(setupScratch+2)
+    sta z:<childScript
     jsr SetupObj_GetChildPosition
     phy
     lda a:SetupObject::flags,x
@@ -800,41 +800,41 @@ ObjAnim_SpawnChild:
     .i16
     ldx #.loword(SetupChild_Update)
     jsr SetupObj_Allocate
-    lda z:<(setupScratch+2)
+    lda z:<childScript
     sta a:SetupObject::animScript,x
-    lda z:<(setupScratch+10)
+    lda z:<childX
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+12)
+    lda z:<childY
     sta a:SetupObject::mapY,x
-    lda z:<(setupScratch+8)
+    lda z:<childZ
     sta a:SetupObject::z,x
-    lda z:<(setupScratch+14)
+    lda z:<childParent
     sta a:SetupObject::params,x
-    lda z:<(setupScratch+4)
+    lda z:<childDx
     sta a:SetupObject::params+2,x
-    lda z:<(setupScratch+6)
+    lda z:<childDy
     sta a:SetupObject::params+4,x
     ldx z:<setupCurObject
     ply
     rts
 
-; Reads a signed dx, dy (mirrored by the flip flags) and returns the child position in $9F/$A1,
-; z in $9D, the parent record in $A3.
+; Reads a signed dx, dy (mirrored by the flip flags) and returns the child position in childX / childY,
+; z in childZ, the parent record in childParent.
 SetupObj_GetChildPosition:
     sep #$20
     .a8
-    lda [<setupWorkPtr],y
-    sta z:<(setupScratch+4)
+    lda [<spriteScriptPtr],y
+    sta z:<childDx
     bpl @extendDy
     lda #$FF
-    sta z:<(setupScratch+5)
+    sta z:<(childDx+1)
 @extendDy:
     iny
-    lda [<setupWorkPtr],y
-    sta z:<(setupScratch+6)
+    lda [<spriteScriptPtr],y
+    sta z:<childDy
     bpl @mirror
     lda #$FF
-    sta z:<(setupScratch+7)
+    sta z:<(childDy+1)
 @mirror:
     iny
     phy
@@ -844,30 +844,30 @@ SetupObj_GetChildPosition:
     lda a:SetupObject::flags,x
     bit #SETUPOBJ_HFLIP
     beq @noHflip
-    lda z:<(setupScratch+4)
+    lda z:<childDx
     eor #$FFFF
     inc a
-    sta z:<(setupScratch+4)
+    sta z:<childDx
 @noHflip:
     lda a:SetupObject::flags,x
     bit #SETUPOBJ_VFLIP
     beq @store
-    lda z:<(setupScratch+6)
+    lda z:<childDy
     eor #$FFFF
     inc a
-    sta z:<(setupScratch+6)
+    sta z:<childDy
 @store:
     lda a:SetupObject::mapX,x
     clc
-    adc z:<(setupScratch+4)
-    sta z:<(setupScratch+10)
+    adc z:<childDx
+    sta z:<childX
     lda a:SetupObject::mapY,x
     clc
-    adc z:<(setupScratch+6)
-    sta z:<(setupScratch+12)
+    adc z:<childDy
+    sta z:<childY
     lda a:SetupObject::z,x
-    sta z:<(setupScratch+8)
-    stx z:<(setupScratch+14)
+    sta z:<childZ
+    stx z:<childParent
     ply
     rts
 
@@ -917,7 +917,7 @@ ObjAnim_StopFlicker:
 ; Script command (word): Setup_RunAnimCommand (object) with it: actor animation command (high byte) with
 ; its operand (low byte) on actor setupAnimCommandActor.
 ObjAnim_RunActorAnimCommand:
-    lda [<setupWorkPtr],y
+    lda [<spriteScriptPtr],y
     iny
     iny
     phy
@@ -928,7 +928,7 @@ ObjAnim_RunActorAnimCommand:
 
 ; Script command (word): sets screenY.
 ObjAnim_SetScreenY:
-    lda [<setupWorkPtr],y
+    lda [<spriteScriptPtr],y
     iny
     iny
     ldx z:<setupCurObject
@@ -937,7 +937,7 @@ ObjAnim_SetScreenY:
 
 ; Script command (word): sets pieceXOffset/pieceYOffset.
 ObjAnim_SetPieceOffset:
-    lda [<setupWorkPtr],y
+    lda [<spriteScriptPtr],y
     ldx z:<setupCurObject
     sta a:SetupObject::pieceXOffset,x
     iny
@@ -947,35 +947,35 @@ ObjAnim_SetPieceOffset:
 ; Script command (script word, flags word, dx, dy): ObjAnim_SpawnChild with explicit flags (also no check for a
 ; failed allocation).
 ObjAnim_SpawnChildWithFlags:
-    stz z:<(setupScratch+5)
-    stz z:<(setupScratch+7)
-    lda [<setupWorkPtr],y
+    stz z:<(childDx+1)
+    stz z:<(childDy+1)
+    lda [<spriteScriptPtr],y
     iny
     iny
-    sta z:<(setupScratch+2)
-    lda [<setupWorkPtr],y
+    sta z:<childScript
+    lda [<spriteScriptPtr],y
     iny
     iny
-    sta z:<(setupScratch+16)
+    sta z:<childFlags
     jsr SetupObj_GetChildPosition
     phy
-    ldy z:<(setupScratch+16)
+    ldy z:<childFlags
     .i16
     ldx #.loword(SetupChild_Update)
     jsr SetupObj_Allocate
-    lda z:<(setupScratch+2)
+    lda z:<childScript
     sta a:SetupObject::animScript,x
-    lda z:<(setupScratch+10)
+    lda z:<childX
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+12)
+    lda z:<childY
     sta a:SetupObject::mapY,x
-    lda z:<(setupScratch+8)
+    lda z:<childZ
     sta a:SetupObject::z,x
-    lda z:<(setupScratch+14)
+    lda z:<childParent
     sta a:SetupObject::params,x
-    lda z:<(setupScratch+4)
+    lda z:<childDx
     sta a:SetupObject::params+2,x
-    lda z:<(setupScratch+6)
+    lda z:<childDy
     sta a:SetupObject::params+4,x
     ldx z:<setupCurObject
     ply

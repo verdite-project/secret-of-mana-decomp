@@ -1728,10 +1728,1116 @@ Stats_Monsters:
 
 ; 8 records of 4 bytes by spellSpirit: caster colour-set nibbles and piece table (Spell_StartEffect).
 Spell_SpiritCasterTable:
-    .incbin "assets/tables/spell_2a80.bin"
+    .incbin "assets/tables/spell_2a80.bin", $0, $2
+    .addr .loword(Pieces_Caster)
+    .incbin "assets/tables/spell_2a80.bin", $4, $2
+    .addr .loword(Pieces_Spirit1)
+    .incbin "assets/tables/spell_2a80.bin", $8, $2
+    .addr .loword(Pieces_Spirit2)
+    .incbin "assets/tables/spell_2a80.bin", $C, $2
+    .addr .loword(Pieces_Spirit3)
+    .incbin "assets/tables/spell_2a80.bin", $10, $2
+    .addr .loword(Pieces_Spirit4)
+    .incbin "assets/tables/spell_2a80.bin", $14, $2
+    .addr .loword(Pieces_Spirit5)
+    .incbin "assets/tables/spell_2a80.bin", $18, $2
+    .addr .loword(Pieces_Spirit6)
+    .incbin "assets/tables/spell_2a80.bin", $1C, $2
+    .addr .loword(Pieces_Spirit7)
 
 Stats_Spells:
-    .incbin "assets/tables/spells.bin"
+    .addr .loword(Anim_Scripts+10802)
+    .incbin "assets/tables/spells.bin", $2, $8
+    .addr .loword(Pieces_Spell00_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+11654)
+    .incbin "assets/tables/spells.bin", $10, $2
+    .addr .loword(Pieces_Spell00_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+11654)
+    .incbin "assets/tables/spells.bin", $18, $2
+    .addr .loword(Pieces_Spell00_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+11721)
+    .incbin "assets/tables/spells.bin", $20, $2
+    .addr .loword(Pieces_Spell00_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+11721)
+    .incbin "assets/tables/spells.bin", $28, $2
+    .addr .loword(Pieces_Spell00_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+11721)
+    .incbin "assets/tables/spells.bin", $30, $2
+    .addr .loword(Pieces_Spell00_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+11721)
+    .incbin "assets/tables/spells.bin", $38, $8
+    .addr .loword(Anim_Scripts+10802)
+    .incbin "assets/tables/spells.bin", $42, $8
+    .addr .loword(Pieces_Spell01_B1)
+    .addr .loword(Anim_Scripts+15084)
+    .addr .loword(Anim_Scripts+11788)
+    .incbin "assets/tables/spells.bin", $50, $2
+    .addr .loword(Pieces_Spell01_B1)
+    .addr .loword(Anim_Scripts+15084)
+    .addr .loword(Anim_Scripts+11788)
+    .incbin "assets/tables/spells.bin", $58, $2
+    .addr .loword(Pieces_Spell01_B3)
+    .addr .loword(Anim_Scripts+15085)
+    .addr .loword(Anim_Scripts+11788)
+    .incbin "assets/tables/spells.bin", $60, $2
+    .addr .loword(Pieces_Spell01_B3)
+    .addr .loword(Anim_Scripts+15085)
+    .addr .loword(Anim_Scripts+11788)
+    .incbin "assets/tables/spells.bin", $68, $2
+    .addr .loword(Pieces_Spell01_B5)
+    .addr .loword(Anim_Scripts+15085)
+    .addr .loword(Anim_Scripts+11833)
+    .incbin "assets/tables/spells.bin", $70, $2
+    .addr .loword(Pieces_Spell01_B5)
+    .addr .loword(Anim_Scripts+15085)
+    .addr .loword(Anim_Scripts+11833)
+    .incbin "assets/tables/spells.bin", $78, $8
+    .addr .loword(Anim_Scripts+10802)
+    .incbin "assets/tables/spells.bin", $82, $8
+    .addr .loword(Pieces_Spell02_B1)
+    .addr .loword(Anim_Scripts+15085)
+    .addr .loword(Anim_Scripts+11909)
+    .incbin "assets/tables/spells.bin", $90, $2
+    .addr .loword(Pieces_Spell02_B1)
+    .addr .loword(Anim_Scripts+15085)
+    .addr .loword(Anim_Scripts+11909)
+    .incbin "assets/tables/spells.bin", $98, $2
+    .addr .loword(Pieces_Spell02_B3)
+    .addr .loword(Anim_Scripts+15085)
+    .addr .loword(Anim_Scripts+11939)
+    .incbin "assets/tables/spells.bin", $A0, $2
+    .addr .loword(Pieces_Spell02_B3)
+    .addr .loword(Anim_Scripts+15085)
+    .addr .loword(Anim_Scripts+11939)
+    .incbin "assets/tables/spells.bin", $A8, $2
+    .addr .loword(Pieces_Spell02_B5)
+    .addr .loword(Anim_Scripts+15085)
+    .addr .loword(Anim_Scripts+11975)
+    .incbin "assets/tables/spells.bin", $B0, $2
+    .addr .loword(Pieces_Spell02_B5)
+    .addr .loword(Anim_Scripts+15085)
+    .addr .loword(Anim_Scripts+11975)
+    .incbin "assets/tables/spells.bin", $B8, $8
+    .addr .loword(Anim_Scripts+10802)
+    .incbin "assets/tables/spells.bin", $C2, $8
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15086)
+    .addr .loword(Anim_Scripts+12013)
+    .incbin "assets/tables/spells.bin", $D0, $2
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15086)
+    .addr .loword(Anim_Scripts+12013)
+    .incbin "assets/tables/spells.bin", $D8, $2
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15086)
+    .addr .loword(Anim_Scripts+12013)
+    .incbin "assets/tables/spells.bin", $E0, $2
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15086)
+    .addr .loword(Anim_Scripts+12013)
+    .incbin "assets/tables/spells.bin", $E8, $2
+    .addr .loword(Pieces_Spell03_B5)
+    .addr .loword(Anim_Scripts+15086)
+    .addr .loword(Anim_Scripts+12013)
+    .incbin "assets/tables/spells.bin", $F0, $2
+    .addr .loword(Pieces_Spell03_B5)
+    .addr .loword(Anim_Scripts+15086)
+    .addr .loword(Anim_Scripts+12013)
+    .incbin "assets/tables/spells.bin", $F8, $8
+    .addr .loword(Anim_Scripts+10802)
+    .incbin "assets/tables/spells.bin", $102, $8
+    .addr .loword(Pieces_Spell04_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12034)
+    .incbin "assets/tables/spells.bin", $110, $2
+    .addr .loword(Pieces_Spell04_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12034)
+    .incbin "assets/tables/spells.bin", $118, $2
+    .addr .loword(Pieces_Spell04_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12034)
+    .incbin "assets/tables/spells.bin", $120, $2
+    .addr .loword(Pieces_Spell04_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12034)
+    .incbin "assets/tables/spells.bin", $128, $2
+    .addr .loword(Pieces_Spell04_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12051)
+    .incbin "assets/tables/spells.bin", $130, $2
+    .addr .loword(Pieces_Spell04_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12051)
+    .incbin "assets/tables/spells.bin", $138, $8
+    .addr .loword(Anim_Scripts+10802)
+    .incbin "assets/tables/spells.bin", $142, $8
+    .addr .loword(Pieces_Spell05_B1)
+    .addr .loword(Anim_Scripts+12087)
+    .addr .loword(Anim_Scripts+12068)
+    .incbin "assets/tables/spells.bin", $150, $2
+    .addr .loword(Pieces_Spell05_B1)
+    .addr .loword(Anim_Scripts+12087)
+    .addr .loword(Anim_Scripts+12068)
+    .incbin "assets/tables/spells.bin", $158, $2
+    .addr .loword(Pieces_Spell05_B3)
+    .addr .loword(Anim_Scripts+12087)
+    .addr .loword(Anim_Scripts+12087)
+    .incbin "assets/tables/spells.bin", $160, $2
+    .addr .loword(Pieces_Spell05_B3)
+    .addr .loword(Anim_Scripts+12087)
+    .addr .loword(Anim_Scripts+12087)
+    .incbin "assets/tables/spells.bin", $168, $2
+    .addr .loword(Pieces_Spell05_B5)
+    .addr .loword(Anim_Scripts+12087)
+    .addr .loword(Anim_Scripts+12087)
+    .incbin "assets/tables/spells.bin", $170, $2
+    .addr .loword(Pieces_Spell05_B5)
+    .addr .loword(Anim_Scripts+12087)
+    .addr .loword(Anim_Scripts+12087)
+    .incbin "assets/tables/spells.bin", $178, $8
+    .addr .loword(Anim_Scripts+10694)
+    .incbin "assets/tables/spells.bin", $182, $8
+    .addr .loword(Pieces_Spell06_B1)
+    .addr .loword(Anim_Scripts+15094)
+    .addr .loword(Anim_Scripts+12108)
+    .incbin "assets/tables/spells.bin", $190, $2
+    .addr .loword(Pieces_Spell06_B1)
+    .addr .loword(Anim_Scripts+15094)
+    .addr .loword(Anim_Scripts+12108)
+    .incbin "assets/tables/spells.bin", $198, $2
+    .addr .loword(Pieces_Spell06_B3)
+    .addr .loword(Anim_Scripts+15094)
+    .addr .loword(Anim_Scripts+12118)
+    .incbin "assets/tables/spells.bin", $1A0, $2
+    .addr .loword(Pieces_Spell06_B3)
+    .addr .loword(Anim_Scripts+15094)
+    .addr .loword(Anim_Scripts+12118)
+    .incbin "assets/tables/spells.bin", $1A8, $2
+    .addr .loword(Pieces_Spell06_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12128)
+    .incbin "assets/tables/spells.bin", $1B0, $2
+    .addr .loword(Pieces_Spell06_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12128)
+    .incbin "assets/tables/spells.bin", $1B8, $8
+    .addr .loword(Anim_Scripts+10694)
+    .incbin "assets/tables/spells.bin", $1C2, $8
+    .addr .loword(Pieces_Spell07_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12192)
+    .incbin "assets/tables/spells.bin", $1D0, $2
+    .addr .loword(Pieces_Spell07_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12192)
+    .incbin "assets/tables/spells.bin", $1D8, $2
+    .addr .loword(Pieces_Spell07_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12238)
+    .incbin "assets/tables/spells.bin", $1E0, $2
+    .addr .loword(Pieces_Spell07_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12238)
+    .incbin "assets/tables/spells.bin", $1E8, $2
+    .addr .loword(Pieces_Spell07_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12302)
+    .incbin "assets/tables/spells.bin", $1F0, $2
+    .addr .loword(Pieces_Spell07_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12302)
+    .incbin "assets/tables/spells.bin", $1F8, $8
+    .addr .loword(Anim_Scripts+10694)
+    .incbin "assets/tables/spells.bin", $202, $8
+    .addr .loword(Pieces_Spell08_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12422)
+    .incbin "assets/tables/spells.bin", $210, $2
+    .addr .loword(Pieces_Spell08_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12422)
+    .incbin "assets/tables/spells.bin", $218, $2
+    .addr .loword(Pieces_Spell08_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12422)
+    .incbin "assets/tables/spells.bin", $220, $2
+    .addr .loword(Pieces_Spell08_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12422)
+    .incbin "assets/tables/spells.bin", $228, $2
+    .addr .loword(Pieces_Spell08_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12454)
+    .incbin "assets/tables/spells.bin", $230, $2
+    .addr .loword(Pieces_Spell08_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12454)
+    .incbin "assets/tables/spells.bin", $238, $8
+    .addr .loword(Anim_Scripts+10694)
+    .incbin "assets/tables/spells.bin", $242, $8
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15098)
+    .addr .loword(Anim_Scripts+12486)
+    .incbin "assets/tables/spells.bin", $250, $2
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15098)
+    .addr .loword(Anim_Scripts+12486)
+    .incbin "assets/tables/spells.bin", $258, $2
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15098)
+    .addr .loword(Anim_Scripts+12486)
+    .incbin "assets/tables/spells.bin", $260, $2
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15098)
+    .addr .loword(Anim_Scripts+12486)
+    .incbin "assets/tables/spells.bin", $268, $2
+    .addr .loword(Pieces_Spell03_B5)
+    .addr .loword(Anim_Scripts+15098)
+    .addr .loword(Anim_Scripts+12486)
+    .incbin "assets/tables/spells.bin", $270, $2
+    .addr .loword(Pieces_Spell03_B5)
+    .addr .loword(Anim_Scripts+15098)
+    .addr .loword(Anim_Scripts+12486)
+    .incbin "assets/tables/spells.bin", $278, $8
+    .addr .loword(Anim_Scripts+10694)
+    .incbin "assets/tables/spells.bin", $282, $8
+    .addr .loword(Pieces_Spell0A_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12507)
+    .incbin "assets/tables/spells.bin", $290, $2
+    .addr .loword(Pieces_Spell0A_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12507)
+    .incbin "assets/tables/spells.bin", $298, $2
+    .addr .loword(Pieces_Spell0A_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12507)
+    .incbin "assets/tables/spells.bin", $2A0, $2
+    .addr .loword(Pieces_Spell0A_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12507)
+    .incbin "assets/tables/spells.bin", $2A8, $2
+    .addr .loword(Pieces_Spell0A_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12507)
+    .incbin "assets/tables/spells.bin", $2B0, $2
+    .addr .loword(Pieces_Spell0A_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12507)
+    .incbin "assets/tables/spells.bin", $2B8, $8
+    .addr .loword(Anim_Scripts+10694)
+    .incbin "assets/tables/spells.bin", $2C2, $8
+    .addr .loword(Pieces_Spell0B_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12527)
+    .incbin "assets/tables/spells.bin", $2D0, $2
+    .addr .loword(Pieces_Spell0B_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12527)
+    .incbin "assets/tables/spells.bin", $2D8, $2
+    .addr .loword(Pieces_Spell0B_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12546)
+    .incbin "assets/tables/spells.bin", $2E0, $2
+    .addr .loword(Pieces_Spell0B_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12546)
+    .incbin "assets/tables/spells.bin", $2E8, $2
+    .addr .loword(Pieces_Spell0B_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12569)
+    .incbin "assets/tables/spells.bin", $2F0, $2
+    .addr .loword(Pieces_Spell0B_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12569)
+    .incbin "assets/tables/spells.bin", $2F8, $8
+    .addr .loword(Anim_Scripts+10720)
+    .incbin "assets/tables/spells.bin", $302, $8
+    .addr .loword(Pieces_Spell0C_B1)
+    .addr .loword(Anim_Scripts+15106)
+    .addr .loword(Anim_Scripts+12601)
+    .incbin "assets/tables/spells.bin", $310, $2
+    .addr .loword(Pieces_Spell0C_B2)
+    .addr .loword(Anim_Scripts+15106)
+    .addr .loword(Anim_Scripts+12626)
+    .incbin "assets/tables/spells.bin", $318, $2
+    .addr .loword(Pieces_Spell0C_B3)
+    .addr .loword(Anim_Scripts+15106)
+    .addr .loword(Anim_Scripts+12655)
+    .incbin "assets/tables/spells.bin", $320, $2
+    .addr .loword(Pieces_Spell0C_B4)
+    .addr .loword(Anim_Scripts+15106)
+    .addr .loword(Anim_Scripts+12688)
+    .incbin "assets/tables/spells.bin", $328, $2
+    .addr .loword(Pieces_Spell0C_B4)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12688)
+    .incbin "assets/tables/spells.bin", $330, $2
+    .addr .loword(Pieces_Spell0C_B4)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12688)
+    .incbin "assets/tables/spells.bin", $338, $8
+    .addr .loword(Anim_Scripts+10720)
+    .incbin "assets/tables/spells.bin", $342, $8
+    .addr .loword(Pieces_Spell0D_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12728)
+    .incbin "assets/tables/spells.bin", $350, $2
+    .addr .loword(Pieces_Spell0D_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12728)
+    .incbin "assets/tables/spells.bin", $358, $2
+    .addr .loword(Pieces_Spell0D_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12753)
+    .incbin "assets/tables/spells.bin", $360, $2
+    .addr .loword(Pieces_Spell0D_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12753)
+    .incbin "assets/tables/spells.bin", $368, $2
+    .addr .loword(Pieces_Spell0D_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12808)
+    .incbin "assets/tables/spells.bin", $370, $2
+    .addr .loword(Pieces_Spell0D_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+12808)
+    .incbin "assets/tables/spells.bin", $378, $8
+    .addr .loword(Anim_Scripts+10720)
+    .incbin "assets/tables/spells.bin", $382, $8
+    .addr .loword(Pieces_Spell0E_B1)
+    .addr .loword(Anim_Scripts+15117)
+    .addr .loword(Anim_Scripts+12809)
+    .incbin "assets/tables/spells.bin", $390, $2
+    .addr .loword(Pieces_Spell0E_B1)
+    .addr .loword(Anim_Scripts+15117)
+    .addr .loword(Anim_Scripts+12833)
+    .incbin "assets/tables/spells.bin", $398, $2
+    .addr .loword(Pieces_Spell0E_B3)
+    .addr .loword(Anim_Scripts+15117)
+    .addr .loword(Anim_Scripts+12871)
+    .incbin "assets/tables/spells.bin", $3A0, $2
+    .addr .loword(Pieces_Spell0E_B3)
+    .addr .loword(Anim_Scripts+15117)
+    .addr .loword(Anim_Scripts+12925)
+    .incbin "assets/tables/spells.bin", $3A8, $2
+    .addr .loword(Pieces_Spell0E_B5)
+    .addr .loword(Anim_Scripts+15117)
+    .addr .loword(Anim_Scripts+12988)
+    .incbin "assets/tables/spells.bin", $3B0, $2
+    .addr .loword(Pieces_Spell0E_B5)
+    .addr .loword(Anim_Scripts+15117)
+    .addr .loword(Anim_Scripts+12988)
+    .incbin "assets/tables/spells.bin", $3B8, $8
+    .addr .loword(Anim_Scripts+10720)
+    .incbin "assets/tables/spells.bin", $3C2, $8
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15117)
+    .addr .loword(Anim_Scripts+13081)
+    .incbin "assets/tables/spells.bin", $3D0, $2
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15117)
+    .addr .loword(Anim_Scripts+13081)
+    .incbin "assets/tables/spells.bin", $3D8, $2
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15117)
+    .addr .loword(Anim_Scripts+13081)
+    .incbin "assets/tables/spells.bin", $3E0, $2
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15117)
+    .addr .loword(Anim_Scripts+13081)
+    .incbin "assets/tables/spells.bin", $3E8, $2
+    .addr .loword(Pieces_Spell03_B5)
+    .addr .loword(Anim_Scripts+15117)
+    .addr .loword(Anim_Scripts+13081)
+    .incbin "assets/tables/spells.bin", $3F0, $2
+    .addr .loword(Pieces_Spell03_B5)
+    .addr .loword(Anim_Scripts+15117)
+    .addr .loword(Anim_Scripts+13081)
+    .incbin "assets/tables/spells.bin", $3F8, $8
+    .addr .loword(Anim_Scripts+10720)
+    .incbin "assets/tables/spells.bin", $402, $8
+    .addr .loword(Pieces_Spell10_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13101)
+    .incbin "assets/tables/spells.bin", $410, $2
+    .addr .loword(Pieces_Spell10_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13101)
+    .incbin "assets/tables/spells.bin", $418, $2
+    .addr .loword(Pieces_Spell10_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13101)
+    .incbin "assets/tables/spells.bin", $420, $2
+    .addr .loword(Pieces_Spell10_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13101)
+    .incbin "assets/tables/spells.bin", $428, $2
+    .addr .loword(Pieces_Spell10_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13141)
+    .incbin "assets/tables/spells.bin", $430, $2
+    .addr .loword(Pieces_Spell10_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13141)
+    .incbin "assets/tables/spells.bin", $438, $8
+    .addr .loword(Anim_Scripts+10720)
+    .incbin "assets/tables/spells.bin", $442, $8
+    .addr .loword(Pieces_Spell11_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13142)
+    .incbin "assets/tables/spells.bin", $450, $2
+    .addr .loword(Pieces_Spell11_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13142)
+    .incbin "assets/tables/spells.bin", $458, $2
+    .addr .loword(Pieces_Spell11_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13169)
+    .incbin "assets/tables/spells.bin", $460, $2
+    .addr .loword(Pieces_Spell11_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13169)
+    .incbin "assets/tables/spells.bin", $468, $2
+    .addr .loword(Pieces_Spell11_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13189)
+    .incbin "assets/tables/spells.bin", $470, $2
+    .addr .loword(Pieces_Spell11_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13189)
+    .incbin "assets/tables/spells.bin", $478, $8
+    .addr .loword(Anim_Scripts+10748)
+    .incbin "assets/tables/spells.bin", $482, $8
+    .addr .loword(Pieces_Spell12_B1)
+    .addr .loword(Anim_Scripts+15126)
+    .addr .loword(Anim_Scripts+13220)
+    .incbin "assets/tables/spells.bin", $490, $2
+    .addr .loword(Pieces_Spell12_B2)
+    .addr .loword(Anim_Scripts+15138)
+    .addr .loword(Anim_Scripts+13220)
+    .incbin "assets/tables/spells.bin", $498, $2
+    .addr .loword(Pieces_Spell12_B2)
+    .addr .loword(Anim_Scripts+15138)
+    .addr .loword(Anim_Scripts+13220)
+    .incbin "assets/tables/spells.bin", $4A0, $2
+    .addr .loword(Pieces_Spell12_B4)
+    .addr .loword(Anim_Scripts+15138)
+    .addr .loword(Anim_Scripts+13220)
+    .incbin "assets/tables/spells.bin", $4A8, $2
+    .addr .loword(Pieces_Spell12_B5)
+    .addr .loword(Anim_Scripts+15152)
+    .addr .loword(Anim_Scripts+13236)
+    .incbin "assets/tables/spells.bin", $4B0, $2
+    .addr .loword(Pieces_Spell12_B5)
+    .addr .loword(Anim_Scripts+15152)
+    .addr .loword(Anim_Scripts+13236)
+    .incbin "assets/tables/spells.bin", $4B8, $8
+    .addr .loword(Anim_Scripts+10748)
+    .incbin "assets/tables/spells.bin", $4C2, $8
+    .addr .loword(Pieces_Spell13_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13259)
+    .incbin "assets/tables/spells.bin", $4D0, $2
+    .addr .loword(Pieces_Spell13_B2)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13304)
+    .incbin "assets/tables/spells.bin", $4D8, $2
+    .addr .loword(Pieces_Spell13_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13354)
+    .incbin "assets/tables/spells.bin", $4E0, $2
+    .addr .loword(Pieces_Spell13_B4)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13399)
+    .incbin "assets/tables/spells.bin", $4E8, $2
+    .addr .loword(Pieces_Spell13_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13444)
+    .incbin "assets/tables/spells.bin", $4F0, $2
+    .addr .loword(Pieces_Spell13_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13444)
+    .incbin "assets/tables/spells.bin", $4F8, $8
+    .addr .loword(Anim_Scripts+10748)
+    .incbin "assets/tables/spells.bin", $502, $8
+    .addr .loword(Pieces_Spell14_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13499)
+    .incbin "assets/tables/spells.bin", $510, $2
+    .addr .loword(Pieces_Spell14_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13499)
+    .incbin "assets/tables/spells.bin", $518, $2
+    .addr .loword(Pieces_Spell14_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13521)
+    .incbin "assets/tables/spells.bin", $520, $2
+    .addr .loword(Pieces_Spell14_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13521)
+    .incbin "assets/tables/spells.bin", $528, $2
+    .addr .loword(Pieces_Spell14_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13551)
+    .incbin "assets/tables/spells.bin", $530, $2
+    .addr .loword(Pieces_Spell14_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13551)
+    .incbin "assets/tables/spells.bin", $538, $8
+    .addr .loword(Anim_Scripts+10748)
+    .incbin "assets/tables/spells.bin", $542, $8
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15152)
+    .addr .loword(Anim_Scripts+13576)
+    .incbin "assets/tables/spells.bin", $550, $2
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15152)
+    .addr .loword(Anim_Scripts+13576)
+    .incbin "assets/tables/spells.bin", $558, $2
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15152)
+    .addr .loword(Anim_Scripts+13576)
+    .incbin "assets/tables/spells.bin", $560, $2
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15152)
+    .addr .loword(Anim_Scripts+13576)
+    .incbin "assets/tables/spells.bin", $568, $2
+    .addr .loword(Pieces_Spell03_B5)
+    .addr .loword(Anim_Scripts+15152)
+    .addr .loword(Anim_Scripts+13576)
+    .incbin "assets/tables/spells.bin", $570, $2
+    .addr .loword(Pieces_Spell03_B5)
+    .addr .loword(Anim_Scripts+15152)
+    .addr .loword(Anim_Scripts+13576)
+    .incbin "assets/tables/spells.bin", $578, $8
+    .addr .loword(Anim_Scripts+10748)
+    .incbin "assets/tables/spells.bin", $582, $8
+    .addr .loword(Pieces_Spell16_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13597)
+    .incbin "assets/tables/spells.bin", $590, $2
+    .addr .loword(Pieces_Spell16_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13597)
+    .incbin "assets/tables/spells.bin", $598, $2
+    .addr .loword(Pieces_Spell16_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13611)
+    .incbin "assets/tables/spells.bin", $5A0, $2
+    .addr .loword(Pieces_Spell16_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13611)
+    .incbin "assets/tables/spells.bin", $5A8, $2
+    .addr .loword(Pieces_Spell16_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13625)
+    .incbin "assets/tables/spells.bin", $5B0, $2
+    .addr .loword(Pieces_Spell16_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13625)
+    .incbin "assets/tables/spells.bin", $5B8, $8
+    .addr .loword(Anim_Scripts+10748)
+    .incbin "assets/tables/spells.bin", $5C2, $8
+    .addr .loword(Pieces_Spell17_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13639)
+    .incbin "assets/tables/spells.bin", $5D0, $2
+    .addr .loword(Pieces_Spell17_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13639)
+    .incbin "assets/tables/spells.bin", $5D8, $2
+    .addr .loword(Pieces_Spell17_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13639)
+    .incbin "assets/tables/spells.bin", $5E0, $2
+    .addr .loword(Pieces_Spell17_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13639)
+    .incbin "assets/tables/spells.bin", $5E8, $2
+    .addr .loword(Pieces_Spell17_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13639)
+    .incbin "assets/tables/spells.bin", $5F0, $2
+    .addr .loword(Pieces_Spell17_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13639)
+    .incbin "assets/tables/spells.bin", $5F8, $8
+    .addr .loword(Anim_Scripts+10780)
+    .incbin "assets/tables/spells.bin", $602, $8
+    .addr .loword(Pieces_Spell18_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13662)
+    .incbin "assets/tables/spells.bin", $610, $2
+    .addr .loword(Pieces_Spell18_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13662)
+    .incbin "assets/tables/spells.bin", $618, $2
+    .addr .loword(Pieces_Spell18_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13662)
+    .incbin "assets/tables/spells.bin", $620, $2
+    .addr .loword(Pieces_Spell18_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13662)
+    .incbin "assets/tables/spells.bin", $628, $2
+    .addr .loword(Pieces_Spell18_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13675)
+    .incbin "assets/tables/spells.bin", $630, $2
+    .addr .loword(Pieces_Spell18_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13675)
+    .incbin "assets/tables/spells.bin", $638, $8
+    .addr .loword(Anim_Scripts+10780)
+    .incbin "assets/tables/spells.bin", $642, $8
+    .addr .loword(Pieces_Spell08_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13691)
+    .incbin "assets/tables/spells.bin", $650, $2
+    .addr .loword(Pieces_Spell08_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13691)
+    .incbin "assets/tables/spells.bin", $658, $2
+    .addr .loword(Pieces_Spell08_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13691)
+    .incbin "assets/tables/spells.bin", $660, $2
+    .addr .loword(Pieces_Spell08_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13691)
+    .incbin "assets/tables/spells.bin", $668, $2
+    .addr .loword(Pieces_Spell08_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13717)
+    .incbin "assets/tables/spells.bin", $670, $2
+    .addr .loword(Pieces_Spell08_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13717)
+    .incbin "assets/tables/spells.bin", $678, $8
+    .addr .loword(Anim_Scripts+10780)
+    .incbin "assets/tables/spells.bin", $682, $8
+    .addr .loword(Pieces_Spell1A_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13743)
+    .incbin "assets/tables/spells.bin", $690, $2
+    .addr .loword(Pieces_Spell1A_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13743)
+    .incbin "assets/tables/spells.bin", $698, $2
+    .addr .loword(Pieces_Spell1A_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13801)
+    .incbin "assets/tables/spells.bin", $6A0, $2
+    .addr .loword(Pieces_Spell1A_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13801)
+    .incbin "assets/tables/spells.bin", $6A8, $2
+    .addr .loword(Pieces_Spell1A_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13871)
+    .incbin "assets/tables/spells.bin", $6B0, $2
+    .addr .loword(Pieces_Spell1A_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13871)
+    .incbin "assets/tables/spells.bin", $6B8, $8
+    .addr .loword(Anim_Scripts+10780)
+    .incbin "assets/tables/spells.bin", $6C2, $8
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15160)
+    .addr .loword(Anim_Scripts+13969)
+    .incbin "assets/tables/spells.bin", $6D0, $2
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15160)
+    .addr .loword(Anim_Scripts+13969)
+    .incbin "assets/tables/spells.bin", $6D8, $2
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15160)
+    .addr .loword(Anim_Scripts+13969)
+    .incbin "assets/tables/spells.bin", $6E0, $2
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15160)
+    .addr .loword(Anim_Scripts+13969)
+    .incbin "assets/tables/spells.bin", $6E8, $2
+    .addr .loword(Pieces_Spell03_B5)
+    .addr .loword(Anim_Scripts+15160)
+    .addr .loword(Anim_Scripts+13969)
+    .incbin "assets/tables/spells.bin", $6F0, $2
+    .addr .loword(Pieces_Spell03_B5)
+    .addr .loword(Anim_Scripts+15160)
+    .addr .loword(Anim_Scripts+13969)
+    .incbin "assets/tables/spells.bin", $6F8, $8
+    .addr .loword(Anim_Scripts+10780)
+    .incbin "assets/tables/spells.bin", $702, $8
+    .addr .loword(Pieces_Spell1C_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13989)
+    .incbin "assets/tables/spells.bin", $710, $2
+    .addr .loword(Pieces_Spell1C_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13989)
+    .incbin "assets/tables/spells.bin", $718, $2
+    .addr .loword(Pieces_Spell1C_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13989)
+    .incbin "assets/tables/spells.bin", $720, $2
+    .addr .loword(Pieces_Spell1C_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+13989)
+    .incbin "assets/tables/spells.bin", $728, $2
+    .addr .loword(Pieces_Spell1C_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14008)
+    .incbin "assets/tables/spells.bin", $730, $2
+    .addr .loword(Pieces_Spell1C_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14008)
+    .incbin "assets/tables/spells.bin", $738, $8
+    .addr .loword(Anim_Scripts+10780)
+    .incbin "assets/tables/spells.bin", $742, $8
+    .addr .loword(Pieces_Spell1D_B1)
+    .addr .loword(Anim_Scripts+15168)
+    .addr .loword(Anim_Scripts+14046)
+    .incbin "assets/tables/spells.bin", $750, $2
+    .addr .loword(Pieces_Spell1D_B1)
+    .addr .loword(Anim_Scripts+15168)
+    .addr .loword(Anim_Scripts+14046)
+    .incbin "assets/tables/spells.bin", $758, $2
+    .addr .loword(Pieces_Spell1D_B1)
+    .addr .loword(Anim_Scripts+15168)
+    .addr .loword(Anim_Scripts+14046)
+    .incbin "assets/tables/spells.bin", $760, $2
+    .addr .loword(Pieces_Spell1D_B1)
+    .addr .loword(Anim_Scripts+15168)
+    .addr .loword(Anim_Scripts+14046)
+    .incbin "assets/tables/spells.bin", $768, $2
+    .addr .loword(Pieces_Spell1D_B1)
+    .addr .loword(Anim_Scripts+15168)
+    .addr .loword(Anim_Scripts+14046)
+    .incbin "assets/tables/spells.bin", $770, $2
+    .addr .loword(Pieces_Spell1D_B1)
+    .addr .loword(Anim_Scripts+15168)
+    .addr .loword(Anim_Scripts+14046)
+    .incbin "assets/tables/spells.bin", $778, $8
+    .addr .loword(Anim_Scripts+10802)
+    .incbin "assets/tables/spells.bin", $782, $8
+    .addr .loword(Pieces_Spell1E_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14067)
+    .incbin "assets/tables/spells.bin", $790, $2
+    .addr .loword(Pieces_Spell1E_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14067)
+    .incbin "assets/tables/spells.bin", $798, $2
+    .addr .loword(Pieces_Spell1E_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14067)
+    .incbin "assets/tables/spells.bin", $7A0, $2
+    .addr .loword(Pieces_Spell1E_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14067)
+    .incbin "assets/tables/spells.bin", $7A8, $2
+    .addr .loword(Pieces_Spell1E_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14089)
+    .incbin "assets/tables/spells.bin", $7B0, $2
+    .addr .loword(Pieces_Spell1E_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14089)
+    .incbin "assets/tables/spells.bin", $7B8, $8
+    .addr .loword(Anim_Scripts+10802)
+    .incbin "assets/tables/spells.bin", $7C2, $8
+    .addr .loword(Pieces_Spell0D_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14118)
+    .incbin "assets/tables/spells.bin", $7D0, $2
+    .addr .loword(Pieces_Spell0D_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14118)
+    .incbin "assets/tables/spells.bin", $7D8, $2
+    .addr .loword(Pieces_Spell0D_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14159)
+    .incbin "assets/tables/spells.bin", $7E0, $2
+    .addr .loword(Pieces_Spell0D_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14159)
+    .incbin "assets/tables/spells.bin", $7E8, $2
+    .addr .loword(Pieces_Spell0D_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14195)
+    .incbin "assets/tables/spells.bin", $7F0, $2
+    .addr .loword(Pieces_Spell0D_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14195)
+    .incbin "assets/tables/spells.bin", $7F8, $8
+    .addr .loword(Anim_Scripts+10802)
+    .incbin "assets/tables/spells.bin", $802, $8
+    .addr .loword(Pieces_Spell20_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14196)
+    .incbin "assets/tables/spells.bin", $810, $2
+    .addr .loword(Pieces_Spell20_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14196)
+    .incbin "assets/tables/spells.bin", $818, $2
+    .addr .loword(Pieces_Spell20_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14196)
+    .incbin "assets/tables/spells.bin", $820, $2
+    .addr .loword(Pieces_Spell20_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14196)
+    .incbin "assets/tables/spells.bin", $828, $2
+    .addr .loword(Pieces_Spell20_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14196)
+    .incbin "assets/tables/spells.bin", $830, $2
+    .addr .loword(Pieces_Spell20_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14196)
+    .incbin "assets/tables/spells.bin", $838, $8
+    .addr .loword(Anim_Scripts+10802)
+    .incbin "assets/tables/spells.bin", $842, $8
+    .addr .loword(Pieces_Spell21_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14241)
+    .incbin "assets/tables/spells.bin", $850, $2
+    .addr .loword(Pieces_Spell21_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14241)
+    .incbin "assets/tables/spells.bin", $858, $2
+    .addr .loword(Pieces_Spell21_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14241)
+    .incbin "assets/tables/spells.bin", $860, $2
+    .addr .loword(Pieces_Spell21_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14241)
+    .incbin "assets/tables/spells.bin", $868, $2
+    .addr .loword(Pieces_Spell21_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14282)
+    .incbin "assets/tables/spells.bin", $870, $2
+    .addr .loword(Pieces_Spell21_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14282)
+    .incbin "assets/tables/spells.bin", $878, $8
+    .addr .loword(Anim_Scripts+10802)
+    .incbin "assets/tables/spells.bin", $882, $8
+    .addr .loword(Pieces_Spell22_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14383)
+    .incbin "assets/tables/spells.bin", $890, $2
+    .addr .loword(Pieces_Spell22_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14383)
+    .incbin "assets/tables/spells.bin", $898, $2
+    .addr .loword(Pieces_Spell22_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14383)
+    .incbin "assets/tables/spells.bin", $8A0, $2
+    .addr .loword(Pieces_Spell22_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14383)
+    .incbin "assets/tables/spells.bin", $8A8, $2
+    .addr .loword(Pieces_Spell22_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14411)
+    .incbin "assets/tables/spells.bin", $8B0, $2
+    .addr .loword(Pieces_Spell22_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14411)
+    .incbin "assets/tables/spells.bin", $8B8, $8
+    .addr .loword(Anim_Scripts+10802)
+    .incbin "assets/tables/spells.bin", $8C2, $8
+    .addr .loword(Pieces_Spell20_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14447)
+    .incbin "assets/tables/spells.bin", $8D0, $2
+    .addr .loword(Pieces_Spell20_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14447)
+    .incbin "assets/tables/spells.bin", $8D8, $2
+    .addr .loword(Pieces_Spell20_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14447)
+    .incbin "assets/tables/spells.bin", $8E0, $2
+    .addr .loword(Pieces_Spell20_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14447)
+    .incbin "assets/tables/spells.bin", $8E8, $2
+    .addr .loword(Pieces_Spell20_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14447)
+    .incbin "assets/tables/spells.bin", $8F0, $2
+    .addr .loword(Pieces_Spell20_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14447)
+    .incbin "assets/tables/spells.bin", $8F8, $8
+    .addr .loword(Anim_Scripts+10826)
+    .incbin "assets/tables/spells.bin", $902, $8
+    .addr .loword(Pieces_Spell24_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14492)
+    .incbin "assets/tables/spells.bin", $910, $2
+    .addr .loword(Pieces_Spell24_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14492)
+    .incbin "assets/tables/spells.bin", $918, $2
+    .addr .loword(Pieces_Spell24_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14492)
+    .incbin "assets/tables/spells.bin", $920, $2
+    .addr .loword(Pieces_Spell24_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14492)
+    .incbin "assets/tables/spells.bin", $928, $2
+    .addr .loword(Pieces_Spell24_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14582)
+    .incbin "assets/tables/spells.bin", $930, $2
+    .addr .loword(Pieces_Spell24_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14582)
+    .incbin "assets/tables/spells.bin", $938, $8
+    .addr .loword(Anim_Scripts+10826)
+    .incbin "assets/tables/spells.bin", $942, $8
+    .addr .loword(Pieces_Spell25_B1)
+    .addr .loword(Anim_Scripts+14820)
+    .addr .loword(Anim_Scripts+14583)
+    .incbin "assets/tables/spells.bin", $950, $2
+    .addr .loword(Pieces_Spell25_B1)
+    .addr .loword(Anim_Scripts+14820)
+    .addr .loword(Anim_Scripts+14583)
+    .incbin "assets/tables/spells.bin", $958, $2
+    .addr .loword(Pieces_Spell25_B3)
+    .addr .loword(Anim_Scripts+14820)
+    .addr .loword(Anim_Scripts+14688)
+    .incbin "assets/tables/spells.bin", $960, $2
+    .addr .loword(Pieces_Spell25_B3)
+    .addr .loword(Anim_Scripts+14820)
+    .addr .loword(Anim_Scripts+14688)
+    .incbin "assets/tables/spells.bin", $968, $2
+    .addr .loword(Pieces_Spell25_B3)
+    .addr .loword(Anim_Scripts+14820)
+    .addr .loword(Anim_Scripts+14820)
+    .incbin "assets/tables/spells.bin", $970, $2
+    .addr .loword(Pieces_Spell25_B3)
+    .addr .loword(Anim_Scripts+14820)
+    .addr .loword(Anim_Scripts+14820)
+    .incbin "assets/tables/spells.bin", $978, $8
+    .addr .loword(Anim_Scripts+10826)
+    .incbin "assets/tables/spells.bin", $982, $8
+    .addr .loword(Pieces_Spell26_B1)
+    .addr .loword(Anim_Scripts+15174)
+    .addr .loword(Anim_Scripts+14821)
+    .incbin "assets/tables/spells.bin", $990, $2
+    .addr .loword(Pieces_Spell26_B1)
+    .addr .loword(Anim_Scripts+15174)
+    .addr .loword(Anim_Scripts+14821)
+    .incbin "assets/tables/spells.bin", $998, $2
+    .addr .loword(Pieces_Spell26_B3)
+    .addr .loword(Anim_Scripts+15174)
+    .addr .loword(Anim_Scripts+14859)
+    .incbin "assets/tables/spells.bin", $9A0, $2
+    .addr .loword(Pieces_Spell26_B3)
+    .addr .loword(Anim_Scripts+15174)
+    .addr .loword(Anim_Scripts+14859)
+    .incbin "assets/tables/spells.bin", $9A8, $2
+    .addr .loword(Pieces_Spell26_B5)
+    .addr .loword(Anim_Scripts+15174)
+    .addr .loword(Anim_Scripts+14895)
+    .incbin "assets/tables/spells.bin", $9B0, $2
+    .addr .loword(Pieces_Spell26_B5)
+    .addr .loword(Anim_Scripts+15174)
+    .addr .loword(Anim_Scripts+14895)
+    .incbin "assets/tables/spells.bin", $9B8, $8
+    .addr .loword(Anim_Scripts+10856)
+    .incbin "assets/tables/spells.bin", $9C2, $8
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15174)
+    .addr .loword(Anim_Scripts+14935)
+    .incbin "assets/tables/spells.bin", $9D0, $2
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15174)
+    .addr .loword(Anim_Scripts+14935)
+    .incbin "assets/tables/spells.bin", $9D8, $2
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15174)
+    .addr .loword(Anim_Scripts+14935)
+    .incbin "assets/tables/spells.bin", $9E0, $2
+    .addr .loword(Pieces_Spell03_B1)
+    .addr .loword(Anim_Scripts+15174)
+    .addr .loword(Anim_Scripts+14935)
+    .incbin "assets/tables/spells.bin", $9E8, $2
+    .addr .loword(Pieces_Spell03_B5)
+    .addr .loword(Anim_Scripts+15174)
+    .addr .loword(Anim_Scripts+14935)
+    .incbin "assets/tables/spells.bin", $9F0, $2
+    .addr .loword(Pieces_Spell03_B5)
+    .addr .loword(Anim_Scripts+15174)
+    .addr .loword(Anim_Scripts+14935)
+    .incbin "assets/tables/spells.bin", $9F8, $8
+    .addr .loword(Anim_Scripts+10856)
+    .incbin "assets/tables/spells.bin", $A02, $8
+    .addr .loword(Pieces_Spell28_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14955)
+    .incbin "assets/tables/spells.bin", $A10, $2
+    .addr .loword(Pieces_Spell28_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14955)
+    .incbin "assets/tables/spells.bin", $A18, $2
+    .addr .loword(Pieces_Spell28_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14955)
+    .incbin "assets/tables/spells.bin", $A20, $2
+    .addr .loword(Pieces_Spell28_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+14955)
+    .incbin "assets/tables/spells.bin", $A28, $2
+    .addr .loword(Pieces_Spell28_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+15021)
+    .incbin "assets/tables/spells.bin", $A30, $2
+    .addr .loword(Pieces_Spell28_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+15021)
+    .incbin "assets/tables/spells.bin", $A38, $8
+    .addr .loword(Anim_Scripts+10856)
+    .incbin "assets/tables/spells.bin", $A42, $8
+    .addr .loword(Pieces_Spell22_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+15022)
+    .incbin "assets/tables/spells.bin", $A50, $2
+    .addr .loword(Pieces_Spell22_B1)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+15022)
+    .incbin "assets/tables/spells.bin", $A58, $2
+    .addr .loword(Pieces_Spell22_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+15022)
+    .incbin "assets/tables/spells.bin", $A60, $2
+    .addr .loword(Pieces_Spell22_B3)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+15022)
+    .incbin "assets/tables/spells.bin", $A68, $2
+    .addr .loword(Pieces_Spell22_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+15049)
+    .incbin "assets/tables/spells.bin", $A70, $2
+    .addr .loword(Pieces_Spell22_B5)
+    .addr .loword(AttackAnim_CharChoice)
+    .addr .loword(Anim_Scripts+15049)
+    .incbin "assets/tables/spells.bin", $A78, $518
 
 ; 16 words, mostly 0 with single bits set, between the spell filler and Stats_MonsterDrops; no reader.
 Unused_Stats_FlagWords:
@@ -1748,7 +2854,43 @@ Stats_Armor:
     .incbin "assets/tables/armor.bin"
 
 Stats_Items:
-    .incbin "assets/tables/items.bin"
+    .incbin "assets/tables/items.bin", $0, $A
+    .addr .loword(Pieces_Spell0B_B1)
+    .addr .loword(Anim_Scripts+12527)
+    .incbin "assets/tables/items.bin", $E, $C
+    .addr .loword(Pieces_Spell0B_B3)
+    .addr .loword(Anim_Scripts+12546)
+    .incbin "assets/tables/items.bin", $1E, $C
+    .addr .loword(Pieces_Spell0B_B5)
+    .addr .loword(Anim_Scripts+12569)
+    .incbin "assets/tables/items.bin", $2E, $C
+    .addr .loword(Pieces_Spell0B_B3)
+    .addr .loword(Anim_Scripts+15182)
+    .incbin "assets/tables/items.bin", $3E, $C
+    .addr .loword(Pieces_Spell0A_B1)
+    .addr .loword(Anim_Scripts+12507)
+    .incbin "assets/tables/items.bin", $4E, $C
+    .addr .loword(Pieces_Spell21_B1)
+    .addr .loword(Anim_Scripts+14241)
+    .incbin "assets/tables/items.bin", $5E, $C
+    .addr .loword(Pieces_Item06)
+    .addr .loword(Anim_Scripts+10697)
+    .incbin "assets/tables/items.bin", $6E, $C
+    .addr .loword(Pieces_Spell0B_B1)
+    .addr .loword(Anim_Scripts+12527)
+    .incbin "assets/tables/items.bin", $7E, $C
+    .addr .loword(Pieces_Spell18_B3)
+    .addr .loword(Anim_Scripts+13662)
+    .incbin "assets/tables/items.bin", $8E, $C
+    .addr .loword(Pieces_Spell18_B1)
+    .addr .loword(Anim_Scripts+13662)
+    .incbin "assets/tables/items.bin", $9E, $C
+    .addr .loword(Pieces_Spell18_B3)
+    .addr .loword(Anim_Scripts+13662)
+    .incbin "assets/tables/items.bin", $AE, $C
+    .addr .loword(Pieces_Spell0B_B1)
+    .addr .loword(Anim_Scripts+12527)
+    .incbin "assets/tables/items.bin", $BE, $2
 
 Stats_CharacterLevels:
     .incbin "assets/tables/levels.bin"

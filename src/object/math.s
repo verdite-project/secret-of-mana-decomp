@@ -43,7 +43,7 @@ Math_SinWithSign:
     rts
 
 ; Sine for an angle 0-$1FF: angles from $FF up are mirrored ($200 - A) onto the first quarter.
-; Uses setupWorkArea+42 as scratch.
+; Keeps the angle in mirroredAngle.
 Math_SinHalfTurn:
     .a16
     cmp #$00FF
@@ -51,10 +51,10 @@ Math_SinHalfTurn:
     jsr Math_SinQuarterTurn
     rts
 @mirror:
-    sta a:setupWorkArea+42
+    sta a:mirroredAngle
     lda #$0200
     sec
-    sbc a:setupWorkArea+42
+    sbc a:mirroredAngle
     jsr Math_SinQuarterTurn
     rts
 
@@ -618,21 +618,21 @@ Math_DivideSigned32:
     rts
 
 ; Integer square root: mathOperandB (word) = floor(sqrt(mathOperandA, 32 bits)), two bits per step;
-; setupWorkArea+14 holds the remainder. mathOperandA is consumed. Returns with 16-bit index.
+; sqrtRemainder holds the remainder. mathOperandA is consumed. Returns with 16-bit index.
 Math_SquareRoot32:
     sep #$10
     .i8
     stz z:<mathOperandB
-    stz z:<(setupWorkArea+14)
+    stz z:<sqrtRemainder
     ldx #$10
 @nextBitPair:
     lda z:<(mathOperandA+2)
     .a16
     cmp #$4000
-    lda z:<(setupWorkArea+14)
+    lda z:<sqrtRemainder
     sbc z:<mathOperandB
     bcc @shiftResultBit
-    sta z:<(setupWorkArea+14)
+    sta z:<sqrtRemainder
     lda z:<(mathOperandA+2)
     sbc #$4000
     sta z:<(mathOperandA+2)
@@ -641,10 +641,10 @@ Math_SquareRoot32:
     rol z:<mathOperandB
     asl z:<mathOperandA
     rol z:<(mathOperandA+2)
-    rol z:<(setupWorkArea+14)
+    rol z:<sqrtRemainder
     asl z:<mathOperandA
     rol z:<(mathOperandA+2)
-    rol z:<(setupWorkArea+14)
+    rol z:<sqrtRemainder
     dex
     bne @nextBitPair
     rep #$10
@@ -867,101 +867,101 @@ Math_SplitQuadrant64:
     sta z:<mathSector
     rts
 
-; Unit vector from (setupScratch+0, +4) to (setupScratch+8, +12): dx / distance into setupScratch+16 (fraction)
-; and +18 (integer), dy / distance into +20 / +22 (16.16 fixed point, Math_DivideSigned32), distance into
-; +24 (Math_Distance). A vertical vector (dx = 0) gives 0 and +-1.0 directly. +8 / +12 are overwritten
+; Unit vector from (vecFromX, vecFromY) to (vecToX, vecToY): dx / distance into unitX (fraction word
+; then integer word), dy / distance into unitY (16.16 fixed point, Math_DivideSigned32), distance into
+; vecLength (Math_Distance). A vertical vector (dx = 0) gives 0 and +-1.0 directly. vecToX / vecToY are overwritten
 ; with dx, dy.
 Math_UnitVector:
     sec
-    lda z:<(setupScratch+12)
-    sbc z:<(setupScratch+4)
-    sta z:<(setupScratch+12)
+    lda z:<vecToY
+    sbc z:<vecFromY
+    sta z:<vecToY
     sec
-    lda z:<(setupScratch+8)
-    sbc z:<setupScratch
-    sta z:<(setupScratch+8)
-    lda z:<(setupScratch+8)
+    lda z:<vecToX
+    sbc z:<vecFromX
+    sta z:<vecToX
+    lda z:<vecToX
     bne @notVertical
-    lda z:<(setupScratch+12)
-    sta z:<(setupScratch+24)
-    lda z:<(setupScratch+24)
+    lda z:<vecToY
+    sta z:<vecLength
+    lda z:<vecLength
     bpl @verticalUnit
     sec
     lda z:<setupZero
-    sbc z:<(setupScratch+24)
-    sta z:<(setupScratch+24)
+    sbc z:<vecLength
+    sta z:<vecLength
 @verticalUnit:
-    stz z:<(setupScratch+16)
-    stz z:<(setupScratch+18)
-    lda z:<(setupScratch+12)
+    stz z:<unitX
+    stz z:<(unitX+2)
+    lda z:<vecToY
     bmi @negativeY
     .a16
     lda #$0001
-    sta z:<(setupScratch+22)
-    stz z:<(setupScratch+20)
+    sta z:<(unitY+2)
+    stz z:<unitY
     rts
 @negativeY:
     lda #$FFFF
-    sta z:<(setupScratch+22)
-    stz z:<(setupScratch+20)
+    sta z:<(unitY+2)
+    stz z:<unitY
     rts
 @notVertical:
     jsr Math_Distance
     stz z:<mathOperandA
-    lda z:<(setupScratch+8)
+    lda z:<vecToX
     sta z:<(mathOperandA+2)
     stz z:<(mathOperandB+2)
-    lda z:<(setupScratch+24)
+    lda z:<vecLength
     sta z:<mathOperandB
     jsr Math_DivideSigned32
     lda z:<mathResult
-    sta z:<(setupScratch+16)
+    sta z:<unitX
     lda z:<(mathResult+2)
-    sta z:<(setupScratch+18)
+    sta z:<(unitX+2)
     stz z:<mathOperandA
-    lda z:<(setupScratch+12)
+    lda z:<vecToY
     sta z:<(mathOperandA+2)
     stz z:<(mathOperandB+2)
-    lda z:<(setupScratch+24)
+    lda z:<vecLength
     sta z:<mathOperandB
     jsr Math_DivideSigned32
     lda z:<mathResult
-    sta z:<(setupScratch+20)
+    sta z:<unitY
     lda z:<(mathResult+2)
-    sta z:<(setupScratch+22)
+    sta z:<(unitY+2)
     rts
 
-; setupScratch+24 = sqrt(dx^2 + dy^2) for dx = setupScratch+8, dy = setupScratch+12 (Math_MultiplySigned16,
-; Math_SquareRoot32); setupScratch+16 to +26 are used as scratch.
+; vecLength = sqrt(dx^2 + dy^2) for dx = vecToX, dy = vecToY (Math_MultiplySigned16,
+; Math_SquareRoot32); squareSum and dxSquared (over unitX / unitY) are used as scratch.
 Math_Distance:
-    lda z:<(setupScratch+12)
+    lda z:<vecToY
     sta z:<mathOperandA
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<mathResult
-    sta z:<(setupScratch+16)
+    sta z:<squareSum
     lda z:<(mathResult+2)
-    sta z:<(setupScratch+18)
-    lda z:<(setupScratch+8)
+    sta z:<(squareSum+2)
+    lda z:<vecToX
     sta z:<mathOperandA
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<mathResult
-    sta z:<(setupScratch+24)
+    sta z:<dxSquared
     lda z:<(mathResult+2)
-    sta z:<(setupScratch+26)
+    sta z:<(dxSquared+2)
     clc
-    lda z:<(setupScratch+16)
-    adc z:<(setupScratch+24)
-    sta z:<(setupScratch+16)
-    lda z:<(setupScratch+18)
-    adc z:<(setupScratch+26)
-    sta z:<(setupScratch+18)
-    lda z:<(setupScratch+16)
+    lda z:<squareSum
+    adc z:<dxSquared
+    sta z:<squareSum
+    lda z:<(squareSum+2)
+    adc z:<(dxSquared+2)
+    sta z:<(squareSum+2)
+    lda z:<squareSum
     sta z:<mathOperandA
-    lda z:<(setupScratch+18)
+    lda z:<(squareSum+2)
     sta z:<(mathOperandA+2)
     jsr Math_SquareRoot32
     lda z:<mathOperandB
-    sta z:<(setupScratch+24)
+    sta z:<vecLength
     rts

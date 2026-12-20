@@ -112,3 +112,6 @@ C2:AA59-C2:AA5B scope=+worldMap
 C2:AA33-C2:AA4E scope=+worldMap
 # IrisEffect_LoadSparkleGraphics passes actor $0200 in effectActor to Effect_LoadCommonTilesFar
 C2:CD70-C2:CD75 scope=+effectTiles
+# Camera_SaveStateAndBackup / Camera_RestoreBackup copy the whole cameraSaveState block with X as a byte offset (struct2)
+C1:CBDE-C1:CBE1 X=offset
+C1:CD04-C1:CD07 X=offset

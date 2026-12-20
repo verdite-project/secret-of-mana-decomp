@@ -221,9 +221,9 @@ Party_TryStartDash:
     lda a:.loword(actors+Actor::chargeGauge),x
     ora a:.loword(actors+Actor::chargeGauge+1),x
     bne @done
-    lda a:.loword(actors+99),x
+    lda a:.loword(actors+Actor::dashGaugeFlags),x
     ora #$01
-    sta a:.loword(actors+99),x
+    sta a:.loword(actors+Actor::dashGaugeFlags),x
     lda #$02
     sta a:.loword(actors+Actor::animId),x
     lda a:.loword(actors+Actor::xSpeed),x
@@ -260,9 +260,9 @@ Party_TryStartDash:
 @done:
     rts
 @busy:
-    lda a:.loword(actors+99),x
+    lda a:.loword(actors+Actor::dashGaugeFlags),x
     and #$F0
-    sta a:.loword(actors+99),x
+    sta a:.loword(actors+Actor::dashGaugeFlags),x
     lda #$80
     trb z:dashNewButtons
     lda #$80

@@ -20,7 +20,7 @@ World_LoadGraphics:
     jsr World_LoadTiles
     rtl
 
-; Writes the 256 Mode 7 tiles to VRAM high bytes from word 0: 2 pixels per byte of C6:0000-C6:1FFF (low
+; Writes the 256 Mode 7 tiles to VRAM high bytes from word 0: 2 pixels per byte of Gfx_WorldMode7Tiles ($2000 bytes; low
 ; nibble first), each ORed with its tile's colour base from WorldMap_TileHighNibbles (unpacked first into a
 ; 256-byte table in bgPaletteShadow, used as scratch). Tail-jumps to World_ReadBackVram.
 World_ExpandMode7Tiles:
@@ -154,7 +154,7 @@ World_LoadPalette:
     stz a:bgPaletteShadow
     stz a:.loword(bgPaletteCopy)
 @copyColor:
-    lda f:$C60000,x
+    lda f:^Pal_World << 16,x
     sta a:bgPaletteShadow,y
     and #$FFE0
     sta a:.loword(bgPaletteCopy),y

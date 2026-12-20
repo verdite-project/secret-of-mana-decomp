@@ -190,7 +190,7 @@ Camera_BuildSavedState:
     bcc @storeX1
     sbc z:layer1PixelWidth
 @storeX1:
-    sta a:.loword(cameraSaveState)
+    sta a:.loword(cameraSaveState+CameraSaveState::cameraX1)
     lda z:cameraY1
     clc
     adc z:centreShiftY1
@@ -202,7 +202,7 @@ Camera_BuildSavedState:
     bcc @storeY1
     sbc z:layer1PixelHeight
 @storeY1:
-    sta a:.loword(cameraSaveState+2)
+    sta a:.loword(cameraSaveState+CameraSaveState::cameraY1)
     lda z:cameraX2
     clc
     adc z:centreShiftX2
@@ -214,7 +214,7 @@ Camera_BuildSavedState:
     bcc @storeX2
     sbc z:layer2PixelWidth
 @storeX2:
-    sta a:.loword(cameraSaveState+4)
+    sta a:.loword(cameraSaveState+CameraSaveState::cameraX2)
     lda z:cameraY2
     clc
     adc z:centreShiftY2
@@ -226,27 +226,27 @@ Camera_BuildSavedState:
     bcc @storeY2
     sbc z:layer2PixelHeight
 @storeY2:
-    sta a:.loword(cameraSaveState+6)
+    sta a:.loword(cameraSaveState+CameraSaveState::cameraY2)
     lda z:mapId
-    sta a:.loword(cameraSaveState+8)
+    sta a:.loword(cameraSaveState+CameraSaveState::mapId)
     sep #$20
     .a8
     lda a:.loword(actors+Actor::layerFlags),x
-    sta a:.loword(cameraSaveState+10)
+    sta a:.loword(cameraSaveState+CameraSaveState::layerFlags)
     ldx #$0000
     txy
 @nextEntity:
     sep #$20
-    lda a:.loword(entityTable),x
+    lda a:.loword(entityTable+EntityRecord::state),x
     bpl @copyEntityState
     jsr Entity_StorePosition
 @copyEntityState:
-    lda a:.loword(entityTable+12),x
-    sta a:.loword(cameraSaveState+114),y
+    lda a:.loword(entityTable+EntityRecord::placement),x
+    sta a:.loword(cameraSaveState+CameraSaveState::entityPositions+SavedEntityPos::placement),y
     rep #$20
     .a16
-    lda a:.loword(entityTable+10),x
-    sta a:.loword(cameraSaveState+112),y
+    lda a:.loword(entityTable+EntityRecord::tileX),x
+    sta a:.loword(cameraSaveState+CameraSaveState::entityPositions+SavedEntityPos::tileX),y
     txa
     clc
     adc #$0010
@@ -263,7 +263,7 @@ Camera_BuildSavedState:
 ; | cell y << 8, and bit 3 of byte +12 = the actor's layerFlags bit 7. Y preserved.
 Entity_StorePosition:
     phy
-    ldy a:.loword(entityTable+2),x
+    ldy a:.loword(entityTable+EntityRecord::actorOffset),x
     rep #$20
     .a16
     lda a:.loword(actors+Actor::xPos),y
@@ -281,7 +281,7 @@ Entity_StorePosition:
     xba
     and #$7F00
     ora z:entityCellX
-    sta a:.loword(entityTable+10),x
+    sta a:.loword(entityTable+EntityRecord::tileX),x
     sep #$20
     .a8
     lda a:.loword(actors+Actor::layerFlags),y
@@ -291,10 +291,10 @@ Entity_StorePosition:
     lsr a
     lsr a
     sta z:entityLayerBit
-    lda a:.loword(entityTable+12),x
+    lda a:.loword(entityTable+EntityRecord::placement),x
     and #$F7
     ora z:entityLayerBit
-    sta a:.loword(entityTable+12),x
+    sta a:.loword(entityTable+EntityRecord::placement),x
     ply
     rts
 
@@ -317,7 +317,7 @@ Camera_RestoreBackup:
     dex
     dex
     bpl @copyLoop
-    lda a:.loword(cameraSaveState+8)
+    lda a:.loword(cameraSaveState+CameraSaveState::mapId)
     sta z:mapId
     lda #$0000
     sta z:doorTargetY
@@ -337,19 +337,19 @@ Camera_RestoreSaved:
     plb
     rep #$20
     .a16
-    lda a:.loword(cameraSaveState)
+    lda a:.loword(cameraSaveState+CameraSaveState::cameraX1)
     sta z:cameraX1
     and #$FFF0
     sta z:drawnX1
-    lda a:.loword(cameraSaveState+2)
+    lda a:.loword(cameraSaveState+CameraSaveState::cameraY1)
     sta z:cameraY1
     and #$FFF0
     sta z:drawnY1
-    lda a:.loword(cameraSaveState+4)
+    lda a:.loword(cameraSaveState+CameraSaveState::cameraX2)
     sta z:cameraX2
     and #$FFF0
     sta z:drawnX2
-    lda a:.loword(cameraSaveState+6)
+    lda a:.loword(cameraSaveState+CameraSaveState::cameraY2)
     sta z:cameraY2
     and #$FFF0
     sta z:drawnY2

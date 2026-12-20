@@ -673,7 +673,7 @@ Rng_Seed:
 @storeSeed:
     sta z:@lfsr
 @fillLoop:
-    ldx #$02E5
+    ldx #.loword(rngState)
     sep #$20
     .a8
     lda #$0F
@@ -706,7 +706,7 @@ Rng_Seed:
     dec z:@bytesLeft
     bne @byteLoop
     sep #$20
-    ldx #$02E5
+    ldx #.loword(rngState)
     lda #$0F
     sta z:@bytesLeft
     lda #$00

@@ -525,9 +525,6 @@ Task_FreeSlot:
 ; block (Mem_AllocFilled, when the size is nonzero). In: A low = descriptor bank, X = address.
 ; Out: X = task block, 0 when none is free.
 Task_Create:
-@block = $02                            ; TaskBlock taken from taskFreeHead
-@priority = $07                         ; descriptor +3 (the descriptor is copied to $04-$0D)
-@privateBlockSize = $0C                 ; descriptor +8
     phd
     php
     rep #$30
@@ -561,7 +558,7 @@ Task_Create:
     tcs
     ldx a:.loword(taskFreeHead)
     beq @return
-    stx z:@block
+    stx z:TaskCreateFrame::newTask
     ldy a:TaskBlock::link,x
     sty a:.loword(taskFreeHead)
     stz a:TaskBlock::link,x
@@ -572,7 +569,7 @@ Task_Create:
     beq @storeCreator
     lda a:TaskBlock::id,x
 @storeCreator:
-    ldx z:@block
+    ldx z:TaskCreateFrame::newTask
     sta a:TaskBlock::creatorId,x
     rep #$20
     .a16
@@ -584,7 +581,7 @@ Task_Create:
     .a8
     lda a:TaskBlock::creatorId,x
     jsr Task_AllocSlot
-    lda z:@priority
+    lda z:TaskCreateFrame::descriptor+TaskRecord::priority
     sta a:TaskBlock::priority,x
     lda #$08
     sta a:TaskBlock::state,x
@@ -593,14 +590,14 @@ Task_Create:
     .a16
     jsr Timer_Alloc
     txa
-    ldx z:@block
+    ldx z:TaskCreateFrame::newTask
     sta a:TaskBlock::timer,x
-    ldx z:@privateBlockSize
+    ldx z:TaskCreateFrame::descriptor+TaskRecord::privateSize
     beq @storeBlock
     jsr Mem_AllocFilled
 @storeBlock:
     txa
-    ldx z:@block
+    ldx z:TaskCreateFrame::newTask
     sta a:TaskBlock::privateBlock,x
 @return:
     tsc

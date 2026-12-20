@@ -301,7 +301,7 @@ TileAnim2_Setup:
 ; 7F:tileAnimSrcFrame (DMA channel 7), then by mode: 0/1 = rows left/right, 2/3 = shift left/right,
 ; 4/5 = horizontal/vertical wave, 6/7 = columns up/down; 8 and up -> TileAnim2_BuildWideFrames.
 TileAnim2_BuildFrames:
-    lda f:$C80000,x
+    lda f:^TileAnim2_FramePtrs << 16,x
     pha
     ldx z:tileAnimRecordOffset
     .a16
@@ -957,7 +957,7 @@ TileAnim2_ShiftEvenColumnsDown:
 
 ; Vertical wave: transposes the two-tile frame at tileAnimSrcFrame, builds 16 horizontal-wave frames
 ; from it (TileAnim2_BuildHorizontalWave), then transposes each of the 16 frames back ($40 apart).
-; tileAnimSrcFrame is left at the start of the frames.
+; tileAnimSrcFrame ends $400 past the start (16 frames x $40); callers that need the start must reload it.
 TileAnim2_BuildVerticalWave:
     rep #$20
     .a16

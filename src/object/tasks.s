@@ -46,10 +46,10 @@ SetupRng_NextByte:
     jsr SetupRng_AdvanceIndex
     ldx a:setupRngIndexB
     lda a:setupRngTable,x
-    sta z:<(setupWorkArea+10)
+    sta z:<rngEntryB
     ldx a:setupRngIndexA
     lda a:setupRngTable,x
-    eor z:<(setupWorkArea+10)
+    eor z:<rngEntryB
     sta a:setupRngTable,x
     rts
 
@@ -308,15 +308,15 @@ SetupChild_FollowParent:
     lda a:SetupObject::params,x
     tax
     lda a:SetupObject::mapX,x
-    sta z:<setupScratch
+    sta z:<parentX
     lda a:SetupObject::mapY,x
-    sta z:<(setupScratch+2)
+    sta z:<parentY
     ldx z:<setupCurObject
-    lda z:<setupScratch
+    lda z:<parentX
     clc
     adc a:SetupObject::params+2,x
     sta a:SetupObject::mapX,x
-    lda z:<(setupScratch+2)
+    lda z:<parentY
     clc
     adc a:SetupObject::params+4,x
     sta a:SetupObject::mapY,x
@@ -330,14 +330,14 @@ SetupChild_FollowParent:
 
 ; Nearest character: of slots 0-2 with slotState 1 and not STATUS_DEAD, the one with the smallest
 ; |dx| + |dy| to the current object (SetupObj_GetDistanceTo). Out: A = slot (0 if none),
-; setupTemp = its distance ($7FFF if none), X = setupCurObject.
+; bestDistance = its distance ($7FFF if none), bestSlot = A, X = setupCurObject.
 SetupObj_FindNearestCharacter:
     .i16
     ldy #$0000
     .a16
     lda #$7FFF
-    sta z:<setupTemp
-    stz z:<(setupTemp+2)
+    sta z:<bestDistance
+    stz z:<bestSlot
 @nextCharacter:
     tya
     xba
@@ -352,24 +352,24 @@ SetupObj_FindNearestCharacter:
     lda a:Actor::status,x
     bmi @skipCharacter
     jsr SetupObj_GetDistanceTo
-    cmp z:<setupTemp
+    cmp z:<bestDistance
     bcs @skipCharacter
-    sta z:<setupTemp
-    sty z:<(setupTemp+2)
+    sta z:<bestDistance
+    sty z:<bestSlot
 @skipCharacter:
     iny
     cpy #$0003
     bne @nextCharacter
-    lda z:<(setupTemp+2)
+    lda z:<bestSlot
     rts
 
 ; Farthest character (as SetupObj_FindNearestCharacter, largest distance). Out: A = slot (0 if none),
-; setupTemp = distance, X = setupCurObject.
+; bestDistance = distance, bestSlot = A, X = setupCurObject.
 SetupObj_FindFarthestCharacter:
     .i16
     ldy #$0000
-    stz z:<setupTemp
-    stz z:<(setupTemp+2)
+    stz z:<bestDistance
+    stz z:<bestSlot
 @nextCharacter:
     tya
     xba
@@ -385,15 +385,15 @@ SetupObj_FindFarthestCharacter:
     lda a:Actor::status,x
     bmi @skipCharacter
     jsr SetupObj_GetDistanceTo
-    cmp z:<setupTemp
+    cmp z:<bestDistance
     bcc @skipCharacter
-    sta z:<setupTemp
-    sty z:<(setupTemp+2)
+    sta z:<bestDistance
+    sty z:<bestSlot
 @skipCharacter:
     iny
     cpy #$0003
     bne @nextCharacter
-    lda z:<(setupTemp+2)
+    lda z:<bestSlot
     rts
 
 ; First active, living character whose status has bit 1 or bit 4 set (part of STATUS_FLINCH, STATUS_UNCONSCIOUS).
@@ -427,55 +427,55 @@ SetupObj_FindStunnedCharacter:
     lda #$FFFF
     rts
 
-; Adds an acceleration to xSpeed / ySpeed and clamps both to +-setupTemp.
+; Adds an acceleration to xSpeed / ySpeed and clamps both to +-maxAxisSpeed.
 ; In: X = self, setupCallVector = long pointer to a table of (x, y) word pairs indexed by targetDir,
-; setupTemp = maximum speed. Uses setupTemp+2 and setupScratch+0/+2.
+; maxAxisSpeed = maximum speed. Uses minAxisSpeed and accelX / accelY.
 SetupObj_AccelerateInDirection:
-    lda z:<setupTemp
+    lda z:<maxAxisSpeed
     .a16
     eor #$FFFF
     inc a
-    sta z:<(setupTemp+2)
+    sta z:<minAxisSpeed
     lda a:BossObject::targetDir,x
     asl a
     asl a
     tay
     lda [<setupCallVector],y
-    sta z:<setupScratch
+    sta z:<accelX
     iny
     iny
     lda [<setupCallVector],y
-    sta z:<(setupScratch+2)
-    lda z:<setupScratch
+    sta z:<accelY
+    lda z:<accelX
     clc
     adc a:SetupObject::xSpeed,x
     sta a:SetupObject::xSpeed,x
     bmi @xNegative
-    cmp z:<setupTemp
+    cmp z:<maxAxisSpeed
     bcc @clampY
-    lda z:<setupTemp
+    lda z:<maxAxisSpeed
     sta a:SetupObject::xSpeed,x
     bra @clampY
 @xNegative:
-    cmp z:<(setupTemp+2)
+    cmp z:<minAxisSpeed
     bcs @clampY
-    lda z:<(setupTemp+2)
+    lda z:<minAxisSpeed
     sta a:SetupObject::xSpeed,x
 @clampY:
-    lda z:<(setupScratch+2)
+    lda z:<accelY
     clc
     adc a:SetupObject::ySpeed,x
     sta a:SetupObject::ySpeed,x
     bmi @yNegative
-    cmp z:<setupTemp
+    cmp z:<maxAxisSpeed
     bcc @done
-    lda z:<setupTemp
+    lda z:<maxAxisSpeed
     sta a:SetupObject::ySpeed,x
     bra @done
 @yNegative:
-    cmp z:<(setupTemp+2)
+    cmp z:<minAxisSpeed
     bcs @done
-    lda z:<(setupTemp+2)
+    lda z:<minAxisSpeed
     sta a:SetupObject::ySpeed,x
 @done:
     rts
@@ -484,7 +484,7 @@ SetupObj_AccelerateInDirection:
 ; mapX / mapY to actor targetSlot's xPos / yPos, times A (Math_MultiplySigned32, integer part).
 ; In: A = speed, X = self (= setupCurObject). Out: X = self.
 SetupObj_AimVelocityAtTarget:
-    sta z:<setupWorkArea
+    sta z:<aimSpeed
     lda a:BossObject::targetSlot,x
     .a16
     and #$00FF
@@ -494,38 +494,38 @@ SetupObj_AimVelocityAtTarget:
     adc #$E000
     tax
     lda a:Actor::xPos,x
-    sta z:<(setupScratch+8)
+    sta z:<vecToX
     lda a:Actor::yPos,x
-    sta z:<(setupScratch+12)
+    sta z:<vecToY
     ldx z:<setupCurObject
     lda a:SetupObject::mapX,x
-    sta z:<setupScratch
+    sta z:<vecFromX
     lda a:SetupObject::mapY,x
-    sta z:<(setupScratch+4)
+    sta z:<vecFromY
     jsr Math_UnitVector
-    lda z:<(setupScratch+16)
+    lda z:<unitX
     sta z:<mathOperandA
-    lda z:<(setupScratch+18)
+    lda z:<(unitX+2)
     sta z:<(mathOperandA+2)
-    lda z:<setupWorkArea
+    lda z:<aimSpeed
     sta z:<(mathOperandB+2)
     stz z:<mathOperandB
     jsr Math_MultiplySigned32
     lda z:<(mathResult+4)
-    sta z:<setupScratch
-    lda z:<(setupScratch+20)
+    sta z:<aimSpeedX
+    lda z:<unitY
     sta z:<mathOperandA
-    lda z:<(setupScratch+22)
+    lda z:<(unitY+2)
     sta z:<(mathOperandA+2)
-    lda z:<setupWorkArea
+    lda z:<aimSpeed
     sta z:<(mathOperandB+2)
     stz z:<mathOperandB
     jsr Math_MultiplySigned32
     lda z:<(mathResult+4)
-    sta z:<(setupScratch+2)
+    sta z:<aimSpeedY
     ldx z:<setupCurObject
-    lda z:<setupScratch
+    lda z:<aimSpeedX
     sta a:SetupObject::xSpeed,x
-    lda z:<(setupScratch+2)
+    lda z:<aimSpeedY
     sta a:SetupObject::ySpeed,x
     rts

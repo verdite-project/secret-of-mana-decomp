@@ -16,8 +16,7 @@ D1:3040    +$0EC0      {build}/assets/anim/tables_a.bin         label=Anim_CharA
 D1:3F00    +$0AB6      {build}/assets/anim/frame_lists.bin      label=Anim_FrameLists          note=frame lists of the monster types (type record +$B / +$D)
 D1:49B6    +$124A      {build}/assets/anim/tables_b.bin         label=Anim_MonsterTables       note=animation (type +5) and attack (type +7) tables of the monster types
 D1:5C00    +$9501      {build}/assets/anim/scripts.bin          label=Anim_Scripts             note=actor animation scripts, effect scripts (D1:85C6-97C7), actor scripts
-D0:C0E6    +$05A9      {build}/assets/anim/pieces_d0.bin        label=Pieces_Caster            note=piece tables (one per spirit, D0:2A80 +2) and records of the spell caster (effectState $80-$BF)
-D0:C68F    +$0171      {build}/assets/anim/pieces_d0_b.bin      label=Pieces_Caster_b          note=the rest of the caster piece records (split at the data source-file start)
+D0:C0E6    +$071A      {build}/assets/anim/pieces_d0.bin        label=Pieces_Caster            note=piece tables (one per spirit, D0:2A80 +2) and records of the spell caster (effectState $80-$BF)
 D3:6668    +$8398      {build}/assets/anim/pieces_d3.bin        label=Pieces_Effects           note=piece tables (spell block +2, item +$A) and records of spell and item effects (effectState $C0+)
 D4:3000    +$1D1C      {build}/assets/anim/pieces_d4_tables.bin label=Pieces_WeaponTables      note=weapon piece tables (D4:C002[set * 4])
 D4:C000    +$3DB6      {build}/assets/anim/pieces_d4.bin        label=Pieces_Weapons           note=73 weapon sets (tile base, piece table; Actor_LoadAttackRecord) and the weapon piece records

@@ -7,6 +7,7 @@
 .segment "BANK_02"
 
 .export World_LoadMarkerGraphics, WorldMap_RoamerPieceLists, WorldMap_RoamerBlinkLists
+.export WorldMap_RoamerPieceData
 
 ; Loads the world-map marker sprite graphics unless autoFlightActive with flightMode bits 1-2 clear:
 ; DMA of World_MarkerTiles ($200 bytes) to VRAM word $7800 (channel 7), and 16 words from

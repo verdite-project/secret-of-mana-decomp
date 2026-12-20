@@ -65,18 +65,21 @@ git add -A
 git commit -m "Apply the subsystem layout: move the database (tools/dis/relayout.py)"
 ```
 
-## 5. Docs and old names in the text (generated commit 2)
+## 5. Old names in the text (generated commit 2)
 
 ```
-python tools/dis/relayout_text.py --from HEAD~1
+python tools/dis/relayout_text.py --from HEAD~1 [--new-docs]
 git add -A
-git commit -m "Apply the subsystem layout: docs/modules and old names (tools/dis/relayout_text.py --from HEAD~1)"
+git commit -m "Apply the subsystem layout: old names in the text (tools/dis/relayout_text.py --from HEAD~1)"
 ```
 
 `HEAD~1` is commit A (the last commit with the placeholder modules). The tool reads the old module
-map and the old `docs/modules/*.md` from there, so `docs/modules/` changes on main since the first
-layout pass are taken in automatically. `--list` prints every decision (which section went where)
-and every rewritten mention.
+map from there and rewrites mentions of old modules and files in db/, docs/, tools/ and CLAUDE.md.
+The `docs/modules/*.md` pages are hand-written (since PR #70): the tool does not write or remove
+them. Only when the layout creates a module that has no page yet, add `--new-docs`: it writes a
+first `docs/modules/<module>.md` for that module (cut from the old pages at `HEAD~1`) and never
+overwrites an existing page; then edit the new page by hand. `--list` prints every decision and
+every rewritten mention.
 
 ## 6. Trace, relocation, source, docs/layout.md (generated commit 3)
 
@@ -100,7 +103,7 @@ python tools/build.py --build-dir build/final/rot --shift rotate        # SHIFTE
 python tools/build.py --build-dir build/final/mod --mod                 # MOD BUILD OK ... identical to baserom.sfc
 python tools/dis/relayout_verify.py compare build/final/snap --src build/final/full/src   # relayout_verify: OK
 python tools/dis/relayout.py --check                                    # nothing moved
-python tools/dis/relayout_text.py --from HEAD~3 --check                 # 0 file(s) would change
+python tools/dis/relayout_text.py --from HEAD~3 --check                 # 0 file(s) would change (add --new-docs if step 5 used it)
 python tools/dis/layoutdoc.py --check                                   # up to date
 ```
 

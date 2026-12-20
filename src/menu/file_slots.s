@@ -14,6 +14,7 @@
 .export Menu_DrawCharacter1Sprite, Status_DrawCharacter0Sprite, Status_DrawCharacter1Sprite
 .export Status_DrawCharacter2Sprite, Menu_DrawCharacter2Sprite, FileMenu_StartOrContinue
 .export SaveConfirm_FieldBuilders, SaveConfirm_FieldVramAddresses, SaveConfirm_FieldSizes
+.export Menu_SpriteTiles
 
 ; Draws the four save slots of the file screens (called by Menu_DrawScreen): per slot the
 ; level, the name of character 0 (or the empty-slot word), HP, the location and the save
@@ -793,7 +794,7 @@ Menu_SelectActiveController:
     sta f:menuController
     rts
 
-; Loads the menu sprite graphics: $100 bytes each from D5:0000, D5:8000 and D6:0000 to VRAM
+; Loads the menu sprite graphics: the first $100 bytes of each of Gfx_ObjTiles_ShadowX1, ShadowX2 and ShadowX3 to VRAM
 ; $4300 on; on the status screen also $200 bytes from CC:FE00 and the 128 bytes of
 ; Pal_MenuCharacters to CGRAM $C0; then 3 palettes to CGRAM $90: colour 0 gets junk ($C8C8,
 ; transparent anyway), colours 1-15 come from Pal_Sprites+$F00 on (DB = $C8 for that copy).
@@ -963,7 +964,7 @@ Menu_DrawWideCharacterSprite:
     lda a:.loword(menuSpriteRow)
     pha
     .i16
-    ldx #$5FC7
+    ldx #.loword(Menu_SpriteTiles+$20)
     jsr Menu_PutSprite16x32
     pla
     sta a:.loword(menuSpriteRow)
@@ -971,10 +972,10 @@ Menu_DrawWideCharacterSprite:
     jsr Menu_PutSprite16x32
     .a8
     lda #$F8
-    sta a:.loword(menuOam+105)
-    sta a:.loword(menuOam+109)
-    sta a:.loword(menuOam+137)
-    sta a:.loword(menuOam+141)
+    sta a:.loword(menuOam+OamBuffer::entries+$68+OamEntry::posY)
+    sta a:.loword(menuOam+OamBuffer::entries+$6C+OamEntry::posY)
+    sta a:.loword(menuOam+OamBuffer::entries+$88+OamEntry::posY)
+    sta a:.loword(menuOam+OamBuffer::entries+$8C+OamEntry::posY)
     rts
 
 ; Puts a 16x32 sprite (two Menu_PutSprite16x16 blocks, one under the other) at column

@@ -6,7 +6,7 @@
 
 .segment "BANK_CC"
 
-.export Credits_Colours, Credits_StepHandlers, Credits_CharHandlers, MapPieces_Data_CC
+.export Credits_Colours, Credits_StepHandlers, Credits_CharHandlers, MapPieces_Data_CC, Pal_Maps
 .export Map_TileGraphicsLists, MapPieces_Data_CC_Added, Pal_MenuCharacters
 
 Credits_Colours:

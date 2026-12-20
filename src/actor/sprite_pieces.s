@@ -236,7 +236,7 @@ Actor_ApplyRefreshFlags:
 @testDown:
     lda a:.loword(actors+Actor::status+1),x
     bpl @checkPartyWiped
-    stz a:.loword(actors+103),x
+    stz a:.loword(actors+Actor::aiMoveActive),x
     cpx #$0600
     bcs @return
     lda a:.loword(actors+Actor::controllerMask),x
@@ -326,8 +326,8 @@ Actor_ApplyRefreshFlags:
 @giveToAi:
     sta a:.loword(actors+Actor::heldControllerMask),x
     stz a:.loword(actors+Actor::controllerMask),x
-    stz a:.loword(actors+100),x
-    stz a:.loword(actors+98),x
+    stz a:.loword(actors+Actor::aiWaitAnimEnd),x
+    stz a:.loword(actors+Actor::aiMoveFrames),x
     stz a:.loword(actors+Actor::xSpeed),x
     stz a:.loword(actors+Actor::ySpeed),x
     phx
@@ -358,7 +358,7 @@ Actor_ApplyRefreshFlags:
     beq @noRegain
     lda z:regainControllerMask
     sta a:.loword(actors+Actor::controllerMask),x
-    stz a:.loword(actors+19),x
+    stz a:.loword(actors+Actor::diagonalMove),x
     phx
     pla
     pla
@@ -384,7 +384,7 @@ Actor_ClearActionState:
     stz a:.loword(actors+Actor::effectPieceCount),x
     stz a:.loword(actors+Actor::effectState),x
     stz a:.loword(actors+Actor::weaponTrailActive),x
-    stz a:.loword(actors+100),x
-    stz a:.loword(actors+98),x
+    stz a:.loword(actors+Actor::aiWaitAnimEnd),x
+    stz a:.loword(actors+Actor::aiMoveFrames),x
     stz a:.loword(actors+Actor::moveTimer),x
     rts

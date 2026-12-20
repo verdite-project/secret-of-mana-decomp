@@ -12,7 +12,7 @@
 .export GreatViper_DeathCyclePalettes, GreatViper_StartBurst, GreatViper_WaitBurstEnd
 .export GreatViper_KillAfterBurst, GreatViper_TriggerDefeatEvent
 
-; GreatViper_Record Init hook: frame bank C7, path origin (setupWorkA / setupWorkB) = own position, sizeIndex 2,
+; GreatViper_Record Init hook: frame bank C7, path origin (pathOriginX / pathOriginY) = own position, sizeIndex 2,
 ; layerFlags 2, z 0; spawns the body chain: GreatViperSegment records (6 for spawnParam 0, 5 otherwise;
 ; flags $1801 for the first two, $3801 after), then two GreatViperTail records (spawnParam 0 / 1). Each
 ; piece gets params = the piece before it (the head for the first), params+2 = its lag (multiples of
@@ -21,9 +21,9 @@
 GreatViper_Init:
     jsr SetupObj_SelectFrameBankC7
     lda a:SetupObject::mapX,x
-    sta a:setupWorkA
+    sta a:pathOriginX
     lda a:SetupObject::mapY,x
-    sta a:setupWorkB
+    sta a:pathOriginY
     .a16
     lda #$0002
     sta a:SetupObject::sizeIndex,x
@@ -39,76 +39,76 @@ GreatViper_Init:
     sta a:SetupObject::params+2,x
     lda #$0001
     sta a:SetupObject::params+4,x
-    stx z:<setupScratch
+    stx z:<prevPiece
     ldy #$1801
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
-    lda z:<setupScratch
+    lda z:<prevPiece
     sta a:SetupObject::params,x
     lda #$00CC
     sta a:SetupObject::params+2,x
     lda #$0002
     sta a:SetupObject::params+4,x
-    stx z:<setupScratch
+    stx z:<prevPiece
     ldy #$3801
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
-    lda z:<setupScratch
+    lda z:<prevPiece
     sta a:SetupObject::params,x
     lda #$0198
     sta a:SetupObject::params+2,x
     lda #$0004
     sta a:SetupObject::params+4,x
-    stx z:<setupScratch
+    stx z:<prevPiece
     ldy #$3801
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
-    lda z:<setupScratch
+    lda z:<prevPiece
     sta a:SetupObject::params,x
     lda #$0264
     sta a:SetupObject::params+2,x
     lda #$0008
     sta a:SetupObject::params+4,x
-    stx z:<setupScratch
+    stx z:<prevPiece
     ldy #$3801
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
-    lda z:<setupScratch
+    lda z:<prevPiece
     sta a:SetupObject::params,x
     lda #$0330
     sta a:SetupObject::params+2,x
     lda #$0008
     sta a:SetupObject::params+4,x
-    stx z:<setupScratch
+    stx z:<prevPiece
     ldx z:<setupCurObject
     lda a:SetupObject::spawnParam,x
     bne @tails
     ldy #$3801
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
-    lda z:<setupScratch
+    lda z:<prevPiece
     sta a:SetupObject::params,x
     lda #$03FC
     sta a:SetupObject::params+2,x
     lda #$0008
     sta a:SetupObject::params+4,x
-    stx z:<setupScratch
+    stx z:<prevPiece
 @tails:
     ldy #$3801
     ldx #.loword(GreatViperTail_Update)
     jsr SetupObj_Allocate
-    lda z:<setupScratch
+    lda z:<prevPiece
     sta a:SetupObject::params,x
     lda #$04C8
     sta a:SetupObject::params+2,x
     lda #$0008
     sta a:SetupObject::params+4,x
     stz a:SetupObject::spawnParam,x
-    stx z:<setupScratch
+    stx z:<prevPiece
     ldy #$3801
     ldx #.loword(GreatViperTail_Update)
     jsr SetupObj_Allocate
-    lda z:<setupScratch
+    lda z:<prevPiece
     sta a:SetupObject::params,x
     lda #$0594
     sta a:SetupObject::params+2,x
@@ -116,7 +116,7 @@ GreatViper_Init:
     sta a:SetupObject::params+4,x
     lda #$0001
     sta a:SetupObject::spawnParam,x
-    stx z:<setupScratch
+    stx z:<prevPiece
     rts
 
 ; GreatViper_Record ChooseIdleList hook: one time in four the list for the current targetDir
@@ -140,7 +140,7 @@ GreatViper_ChooseIdleList:
     sta a:BossObject::targetSlot,x
     jsr SetupObj_GetDirection4ToTarget
     lda z:<mathQuadrant
-    sta z:<setupScratch
+    sta z:<newDirection
     ldx z:<setupCurObject
     sec
     sbc a:BossObject::targetDir,x
@@ -153,18 +153,18 @@ GreatViper_ChooseIdleList:
     lda #$0001
     jsr SetupRng_Range
     bne @turnBack
-    lda z:<setupScratch
+    lda z:<newDirection
     inc a
     and #$0003
-    sta z:<setupScratch
+    sta z:<newDirection
     bra @setDir
 @turnBack:
-    lda z:<setupScratch
+    lda z:<newDirection
     dec a
     and #$0003
-    sta z:<setupScratch
+    sta z:<newDirection
 @setDir:
-    lda z:<setupScratch
+    lda z:<newDirection
     ldx z:<setupCurObject
     sta a:BossObject::targetDir,x
     asl a
@@ -306,19 +306,19 @@ GreatViper_MoveWeavingMirrored:
     jsr GreatViper_SetYFromPathMirrored
     rts
 
-; Path origin (setupWorkA / setupWorkB) += xSpeed / ySpeed.
+; Path origin (pathOriginX / pathOriginY) += xSpeed / ySpeed.
 GreatViper_MovePathOrigin:
-    lda a:setupWorkA
+    lda a:pathOriginX
     clc
     adc a:SetupObject::xSpeed,x
-    sta a:setupWorkA
-    lda a:setupWorkB
+    sta a:pathOriginX
+    lda a:pathOriginY
     clc
     adc a:SetupObject::ySpeed,x
-    sta a:setupWorkB
+    sta a:pathOriginY
     rts
 
-; mapX = setupWorkA + 8 * sin(mode) (8.8 product, Math_MultiplySigned16).
+; mapX = pathOriginX + 8 * sin(mode) (8.8 product, Math_MultiplySigned16).
 GreatViper_SetXFromPath:
     lda a:BossObject::mode,x
     jsr Math_Sin
@@ -330,11 +330,11 @@ GreatViper_SetXFromPath:
     ldx z:<setupCurObject
     lda z:<(mathResult+1)
     clc
-    adc a:setupWorkA
+    adc a:pathOriginX
     sta a:SetupObject::mapX,x
     rts
 
-; mapY = setupWorkB + 8 * sin(mode).
+; mapY = pathOriginY + 8 * sin(mode).
 GreatViper_SetYFromPath:
     lda a:BossObject::mode,x
     jsr Math_Sin
@@ -344,13 +344,13 @@ GreatViper_SetYFromPath:
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     ldx z:<setupCurObject
-    lda a:setupWorkB
+    lda a:pathOriginY
     clc
     adc z:<(mathResult+1)
     sta a:SetupObject::mapY,x
     rts
 
-; mapY = setupWorkB - 8 * sin(mode).
+; mapY = pathOriginY - 8 * sin(mode).
 GreatViper_SetYFromPathMirrored:
     lda a:BossObject::mode,x
     jsr Math_Sin
@@ -360,7 +360,7 @@ GreatViper_SetYFromPathMirrored:
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     ldx z:<setupCurObject
-    lda a:setupWorkB
+    lda a:pathOriginY
     sec
     sbc z:<(mathResult+1)
     sta a:SetupObject::mapY,x
@@ -545,12 +545,12 @@ GreatViperSegment_FaceLeader:
     asl a
     tax
     lda f:GreatViperSegment_FlipByDirection,x
-    sta z:<setupScratch
+    sta z:<flipBits
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
     .a16
     and #$FF3F
-    ora z:<setupScratch
+    ora z:<flipBits
     sta a:SetupObject::flags,x
     rts
 
@@ -577,7 +577,7 @@ GreatViperTail_FaceLeader:
     asl a
     tax
     lda f:GreatViperTail_FlipByDirection,x
-    sta z:<setupScratch
+    sta z:<flipBits
     lda f:GreatViperTail_AnimByDirectionParam0,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
@@ -587,7 +587,7 @@ GreatViperTail_FaceLeader:
     asl a
     tax
     lda f:GreatViperTail_FlipByDirection,x
-    sta z:<setupScratch
+    sta z:<flipBits
     lda f:GreatViperTail_AnimByDirectionParam1,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
@@ -595,7 +595,7 @@ GreatViperTail_FaceLeader:
     lda a:SetupObject::flags,x
     .a16
     and #$FF3F
-    ora z:<setupScratch
+    ora z:<flipBits
     sta a:SetupObject::flags,x
     rts
 

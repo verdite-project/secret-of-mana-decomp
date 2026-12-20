@@ -10,6 +10,13 @@ struct TaskRecord size=$0A
   $08 2 privateSize        # bytes of the private block, 0 = none
 end
 
+# Task_Create's stack frame (D = S - $0B after its pha): the new task block, then the
+# descriptor copied by Util_CopyFar (its last two bytes overlay the saved A).
+struct TaskCreateFrame size=$0E
+  $02 2 newTask            # task block taken from taskFreeHead
+  $04 $0A descriptor       of=TaskRecord
+end
+
 # Task control block (20 of them, 16 bytes each, heap). The list heads taskReadyHead and the
 # waiting list head are bare link words, so link must stay at offset 0.
 struct TaskBlock size=$10

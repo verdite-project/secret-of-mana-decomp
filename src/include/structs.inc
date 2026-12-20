@@ -11,18 +11,20 @@
     moveTimer            .res 1
     layerFlags           .res 1
     frameChanged         .res 1
-                         .res 1
+    drawJitter           .res 1
     displayFlags         .res 1
     hideTimer            .res 1
     facing               .res 1
     animId               .res 1
     animDelay            .res 1
-                         .res 3
+    diagonalMove         .res 1
+                         .res 2
     animScriptPos        .res 2
     animScriptStart      .res 2
     chargeGauge          .res 2
     actionKind           .res 1
-                         .res 3
+    padButtons           .res 1
+                         .res 2
     screenX              .res 2
     screenY              .res 2
     weaponPieceHeader    .res 1
@@ -33,7 +35,7 @@
     animListPtr          .res 2
     controllerMask       .res 2
     trailHitMask         .res 1
-                         .res 1
+    forcedAnimId         .res 1
     animKey              .res 2
     .union
         .struct    ; view aiSpawn
@@ -42,9 +44,12 @@
     .endunion
     frameBank            .res 1
     entityOffset         .res 2
-                         .res 3
+    moveSkipDelay        .res 1
+    moveSkipTimer        .res 1
+                         .res 1
     shakeTimer           .res 1
-                         .res 2
+    pushSpeedX           .res 1
+    pushSpeedY           .res 1
     spawnPlacement       .res 1
     spawnTypeId          .res 1
     objectEvent          .res 2
@@ -57,28 +62,31 @@
     initClearedByte      .res 1
     colorCycle2Delay     .res 1
     groundEffect         .res 1
-                         .res 1
+    groundEventHigh      .res 1
     returnTileFlag       .res 1
     triggerTile          .res 1
     groundTile           .res 1
     lastGroundEffect     .res 1
-                         .res 1
+    contactLatches       .res 1
     effectColorSet       .res 1
-                         .res 9
+    charOffsets          .res 9
     pendingHits          .res 1
     struckMask           .res 1
-                         .res 2
+    pushedBy             .res 2
     animCallActive       .res 1
     animReturnPos        .res 2
     effectState          .res 1
     weaponTrailActive    .res 1
-                         .res 3
+    aiMoveFrames         .res 1
+    dashGaugeFlags       .res 1
+    aiWaitAnimEnd        .res 1
     attackAnimTable      .res 2
-                         .res 2
+    aiMoveActive         .res 1
+    attackWeaponKind     .res 1
     baseColorSet         .res 1
     weaponPieceTable     .res 2
     effectStreamPtr      .res 2
-                         .res 2
+    frameStreamPtr       .res 2
     typeRecord           .res 16
     tileBase             .res 2
     tileBank             .res 1
@@ -281,7 +289,7 @@
                                  .res 1
             refreshFlags         .res 1
             kindFlags            .res 1
-                                 .res 1
+            castPoseFrames       .res 1
             spellPower           .res 2
                                  .res 1
         .endstruct
@@ -345,6 +353,17 @@
     ySpeed               .res 2
 .endstruct
 
+.struct CameraSaveState
+    cameraX1             .res 2
+    cameraY1             .res 2
+    cameraX2             .res 2
+    cameraY2             .res 2
+    mapId                .res 2
+    layerFlags           .res 1
+                         .res 101
+    entityPositions      .res 144
+.endstruct
+
 .struct DeferNode
     .union
         .struct
@@ -389,6 +408,21 @@
     actors               .res 32
     sortKeys             .res 30
     entryBytes           .res 2
+.endstruct
+
+.struct EntityRecord
+    state                .res 1
+                         .res 1
+    actorOffset          .res 2
+                         .res 3
+    flags                .res 1
+    flagIndex            .res 1
+    flagRange            .res 1
+    tileX                .res 1
+    tileY                .res 1
+    placement            .res 1
+    typeId               .res 1
+    event                .res 2
 .endstruct
 
 .struct FxBeamSegment
@@ -834,11 +868,30 @@
     payload              .res 5
 .endstruct
 
+.struct OamBuffer
+    entries              .res 512
+    highTable            .res 32
+.endstruct
+
 .struct OamEntry
     posX                 .res 1
     posY                 .res 1
     tile                 .res 1
     attr                 .res 1
+.endstruct
+
+.struct PaletteAnimEntry
+    kind                 .res 1
+    direction            .res 1
+    delay                .res 1
+    delayReload          .res 1
+    rowOffset            .res 2
+    step                 .res 2
+    dataPtr              .res 2
+    firstColour          .res 1
+    lastColour           .res 1
+    colourSpan           .res 1
+                         .res 3
 .endstruct
 
 .struct PaletteTask
@@ -865,7 +918,8 @@
 
 .struct PieceList
     count                .res 1
-                         .res 127
+    pieces               .res 124
+                         .res 3
 .endstruct
 
 .struct PpuWriteNode
@@ -932,6 +986,12 @@
     savedReturnDoor      .res 2
     tailMarker           .res 1
                          .res 324
+.endstruct
+
+.struct SavedEntityPos
+    tileX                .res 1
+    tileY                .res 1
+    placement            .res 1
 .endstruct
 
 .struct SceneSprite
@@ -1017,6 +1077,12 @@
                          .res 1
 .endstruct
 
+.struct ShopPriceGroup
+    firstId              .res 2
+                         .res 2
+    priceTable           .res 2
+.endstruct
+
 .struct SprGroup
     objects              .res 8
     inUse                .res 1
@@ -1047,6 +1113,11 @@
     tile                 .res 2
 .endstruct
 
+.struct StartingEquipment
+    armor                .res 3
+    weapon               .res 1
+.endstruct
+
 .struct SwapFlight
     posX                 .res 1
     posY                 .res 1
@@ -1073,6 +1144,12 @@
     messageQueue         .res 2
     timer                .res 2
                          .res 2
+.endstruct
+
+.struct TaskCreateFrame
+                         .res 2
+    newTask              .res 2
+    descriptor           .res 10
 .endstruct
 
 .struct TaskRecord
@@ -1209,4 +1286,25 @@
     eye                  .res 2
     wall                 .res 2
                          .res 332
+.endstruct
+
+.struct WeaponTrail
+    kindAndDelay         .res 1
+    direction            .res 1
+    posX                 .res 2
+    posY                 .res 2
+    height               .res 1
+    lingerTimer          .res 1
+    advancePhase         .res 1
+    risePhase            .res 1
+    phaseStep            .res 1
+    startHeightUnread    .res 1
+    piece                .res 4
+.endstruct
+
+.struct WeaponTrailSlot
+    records              .res 48
+    kind                 .res 1
+                         .res 7
+    doublePieces         .res 8
 .endstruct

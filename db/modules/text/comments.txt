@@ -278,7 +278,7 @@ C0:18BA head Code $5B [choose]: records the end column of the last choice (one l
 C0:18BA head   character is ')'), sets choiceSlotPtr = Y and dialogueFlags bit 7 (page ends).
 C0:18FB head textColumn = textBufferPos = A (the column to continue at). DB saved.
 C0:190A head Redirects the stream to entry choiceSlotPtr + 2 * nn of the EventScripts_High pointer
-C0:190A head   table (CA:0000), saving the operand position in textSavedStream (Text_BuildLine resumes
+C0:190A head   table (bank $CA), saving the operand position in textSavedStream (Text_BuildLine resumes
 C0:190A head   at +1). Out: Y = new offset, DB = $CA (textStreamPtr+2 is not changed).
 C0:1936 head dialogueTileSize = A (16-bit value; P preserved).
 # ---------------------------------------------------------------- choices
@@ -289,8 +289,8 @@ C0:197C head Resets the per-line state: textPlaceIndex and swRowFlags = 0, textT
 C0:197C head   textGlyphRows, and the write-only cells printWidthUnused, printUnusedA/B.
 C0:1999 head Copies the 4 bytes of gold to goldDigits, converts them to decimal (Gold_ToDecimal),
 C0:1999 head   encodes the digits (Text_FormatGoldDigits) and points textStreamPtr at goldText (bank $7E).
-C0:19C7 head Encodes the 6 goldDigits into goldText (leading zeros as spaces $80, at least one digit,
-C0:19C7 head   digits $B5+) and appends the zero-terminated suffix at Text_StatusScreen+798.
+C0:19C7 head Encodes the 7 goldDigits into goldText (up to 6 leading zeros as spaces $80, the last digit
+C0:19C7 head   always printed, digits $B5+) and appends the zero-terminated suffix at Text_StatusScreen+798.
 C0:1A46 head Control code $5A in the dispatcher (after [choose]): runs one Choice_Steps step (choiceStep).
 C0:1A52 head Choice step 0: finds the controller that triggered the event (the highest of the three
 C0:1A52 head   controllerCharMask bytes with bit 7, controller 0 if none), stores its joypad offset

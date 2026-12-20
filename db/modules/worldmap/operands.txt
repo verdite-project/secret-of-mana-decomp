@@ -96,3 +96,16 @@ C1:FAF8 arrivalTiles+$3C0
 # --- Actor view fields removeWhenOffscreen (view aiSpawn) and framePieces (view frame) (ctx3-a)
 # WeaponTrail_SetPosition
 
+# World_LoadPalette: X = .loword(Pal_World / Pal_WorldAlt); bank $C6 is the fixed area C6:7D80-C7:5000 (struct2)
+C1:F90A ^Pal_World << 16
+# World_BuildOam / World_AddObjectSprites: X = a sprite list from World_ObjectSpriteLists, read through
+# the bank-$01 mirror of $C1 the code runs in (struct2)
+C1:FE04 $3FFFFF & (^World_ObjectSpriteLists << 16)
+C1:FECD $3FFFFF & (^World_ObjectSpriteLists << 16)
+# WorldMap_DrawRoamingSprite / Oam_AddPieceList: X = a list in WorldMap_RoamerPieceData (from
+# WorldMap_RoamerPieceLists / WorldMap_RoamerBlinkLists): count byte, then pieces of y offset,
+# x offset, tile word (struct2)
+C2:B1F9 $C00000 | (^WorldMap_RoamerPieceData << 16)
+C2:B249 $C00000 | (^WorldMap_RoamerPieceData << 16)
+C2:B25C 1 + ($C00000 | (^WorldMap_RoamerPieceData << 16))
+C2:B273 2 + ($C00000 | (^WorldMap_RoamerPieceData << 16))

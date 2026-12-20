@@ -715,7 +715,7 @@ Ai_CheckSpellMp:
     rts
 
 ; Opcode E9 act_44 $a, $s: if target B is valid, mp covers spell s, the actor is
-; not confused and field $0060 is not $E0: aiAction = AI_ACTION_CAST, aiActionArgs
+; not confused and its effectState is not EFFECT_MISSILES: aiAction = AI_ACTION_CAST, aiActionArgs
 ; = a, spellId = s, one target (aiTargetB + 1), Ai_BeginSpellCast; otherwise
 ; Ai_SetFacingMoveAction. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = 0 (the script yields until the next frame).
@@ -728,8 +728,8 @@ Ai_OpCastSpell:
     .a8
     and #.lobyte(STATUS_CONFUSED)
     bne @fail
-    lda a:$0060,y
-    cmp #$E0
+    lda a:Actor::effectState,y
+    cmp #EFFECT_MISSILES
     beq @fail
     lda #AI_ACTION_CAST
     sta a:Actor::aiAction,y
@@ -757,7 +757,7 @@ Ai_OpCastSpell:
 
 ; Opcode EA act_44_all $a, $s: as Ai_OpCastSpell with target B's group
 ; (slots 0-2 when aiTargetB < 3, else 3-5) as targets. Original slips: with
-; enough MP the confusion / $0060 tests are skipped, without enough MP the cast
+; enough MP the confusion / effectState tests are skipped, without enough MP the cast
 ; still goes ahead unless one of them fails; and the target loop never advances
 ; X, so it tests the group's first record three times (all three targets or
 ; none). Needs no valid target B. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
@@ -765,9 +765,9 @@ Ai_OpCastSpell:
 Ai_OpCastSpellOnGroup:
     jsr Ai_CheckSpellMp
     bcs @pickTargets
-    lda a:$0060,y
+    lda a:Actor::effectState,y
     .a8
-    cmp #$E0
+    cmp #EFFECT_MISSILES
     beq @blocked
     lda a:Actor::status,y
     and #.lobyte(STATUS_CONFUSED)

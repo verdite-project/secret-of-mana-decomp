@@ -78,7 +78,7 @@ ActionGrid_DrawLevelBar:
     jsr WeaponLevels_PutLevel
     rep #$20
     .a16
-    lda a:.loword(menuOam)
+    lda a:.loword(menuOam+OamBuffer::entries+OamEntry::posX)
     sec
     sbc #$00B5
     inc a
@@ -209,20 +209,20 @@ Menu_PutSprite8x8:
     asl a
     asl a
     asl a
-    sta a:.loword(menuOam),y
+    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::posX),y
     iny
     lda a:.loword(menuSpriteRow)
     asl a
     asl a
     asl a
-    sta a:.loword(menuOam),y
+    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::posX),y
     iny
-    lda f:$C70000,x
-    sta a:.loword(menuOam),y
+    lda f:^Menu_SpriteTiles << 16,x
+    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::posX),y
     iny
     inx
-    lda f:$C70000,x
-    sta a:.loword(menuOam),y
+    lda f:^Menu_SpriteTiles << 16,x
+    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::posX),y
     iny
     inx
     rts

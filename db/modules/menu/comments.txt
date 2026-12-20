@@ -158,8 +158,19 @@ C0:2AB8 head Menu_StateInits entry of state 10 (save confirmation): SaveConfirm_
 C0:2ABD head Menu_StateInits entry of state 5 (window edit): WindowEdit_Init.
 C0:2AC2 head Menu_StateInits entry of state 6 (controller edit): ControllerEdit_Init.
 C0:2AC7 head JSL wrappers (C0:2AC7-2B05) of the routines named without "Far", for bank C7.
+C0:2ACB head JSL wrapper of Menu_DrawScreen (jsr, rtl); registers as Menu_DrawScreen takes them.
+C0:2ACF head JSL wrapper of Menu_HideAllSprites (jsr, rtl); registers as Menu_HideAllSprites takes them.
+C0:2AD3 head JSL wrapper of Menu_UploadOam (jsr, rtl); registers as Menu_UploadOam takes them.
+C0:2AD7 head JSL wrapper of Menu_UploadTilemap (jsr, rtl); registers as Menu_UploadTilemap takes them.
+C0:2ADB head JSL wrapper of Menu_RenderTextLine (jsr, rtl); registers as Menu_RenderTextLine takes them.
+C0:2ADF head JSL wrapper of Menu_UploadTiles (jsr, rtl); registers as Menu_UploadTiles takes them.
 C0:2AE3 head JSL form of Menu_RedrawLayout that first clears menuItemCount.
+C0:2AEA head JSL wrapper of Ui_WaitForVblank (jsr, rtl).
 C0:2AEE head JSL form of Menu_DmaVram (A = source bank).
+C0:2AF2 head JSL wrapper of Ui_PlayCursorSound (jsr, rtl); registers as Ui_PlayCursorSound takes them.
+C0:2AFA head JSL wrapper of Menu_UploadWindowPreview (jsr, rtl); registers as Menu_UploadWindowPreview takes them.
+C0:2AFE head JSL wrapper of Menu_WidenTiles (jsr, rtl); registers as Menu_WidenTiles takes them.
+C0:2B02 head JSL wrapper of Ui_PlaySoundEffect (jsr, rtl); registers as Ui_PlaySoundEffect takes them.
 C0:2B06 head Calls the Menu_ButtonHandlers entry of every button held on the menu controller (A, X,
 C0:2B06 head   L, R, B, Y, Select, Start, Up, Down, Left, Right) for menuState, the idle handler when
 C0:2B06 head   none is held, then saves the pads in menuPreviousPads. D = 0.
@@ -280,12 +291,12 @@ C0:33B5 head 24-bit pointers to the help texts (title_help) and the status texts
 C0:33D0 head 16-bit pointers into the status text (bank C7).
 C0:2AF6 head JSL form of Menu_WidgetOptionPicture (Y = widget record, DB = $C7 set by the caller).
 C0:266D head Widget 4: reads the tilemap position from the widget record at Y (Y += 2) and draws the 4x4 tile
-C0:266D head block C7:76AF (Menu_DrawTileBlock). Used by the file, window-edit and controller screens.
-C0:267B head Widget 5: as Menu_WidgetBlock4x4 with the 4x2 tile block C7:76E3; only the magic levels screen's
+C0:266D head block Menu_TileBlocks (Menu_DrawTileBlock). Used by the file, window-edit and controller screens.
+C0:267B head Widget 5: as Menu_WidgetBlock4x4 with the 4x2 tile block Menu_MagicLevelsBlock; only the magic levels screen's
 C0:267B head widget list uses it.
-C0:2689 head Widget 6: as Menu_WidgetBlock4x4 with the 4x2 tile block C7:76D1 (same tiles as C7:76E3); only the
+C0:2689 head Widget 6: as Menu_WidgetBlock4x4 with the 4x2 tile block Menu_WeaponLevelsBlock (same tiles as Menu_MagicLevelsBlock); only the
 C0:2689 head weapon levels screen's widget list uses it.
-C0:26A5 head Widget 8: as Menu_WidgetBlock4x4 with the 9x1 tile block C7:77D1 (end, ticks, centre mark, end);
+C0:26A5 head Widget 8: as Menu_WidgetBlock4x4 with the 9x1 tile block Menu_SliderTrackBlock (end, ticks, centre mark, end);
 C0:26A5 head the window-edit screen draws it three times, rows 4, 6 and 8, beside its colour widgets.
 # Routine headers and line comments of menu. Format: docs/database.md.
 # All routines run with DB = $7E and D = 0 unless a header says otherwise; "JSL" = called
@@ -479,7 +490,7 @@ C7:5D9A head   Menu_RenderTextLine, waits for vblank and uploads the tiles to te
 C7:5D9A head   textRowVramStep).
 C7:5DDC head Picks the first controller (0-2) whose controllerCharMask has bit 7 set (0 if none) as
 C7:5DDC head   menuCharacterController and menuController.
-C7:5DF9 head Loads the menu sprite graphics: $100 bytes each from D5:0000, D5:8000 and D6:0000 to VRAM
+C7:5DF9 head Loads the menu sprite graphics: the first $100 bytes of each of Gfx_ObjTiles_ShadowX1, ShadowX2 and ShadowX3 to VRAM
 C7:5DF9 head   $4300 on; on the status screen also $200 bytes from CC:FE00 and the 128 bytes of
 C7:5DF9 head   Pal_MenuCharacters to CGRAM $C0; then 3 palettes to CGRAM $90: colour 0 gets junk ($C8C8,
 C7:5DF9 head   transparent anyway), colours 1-15 come from Pal_Sprites+$F00 on (DB = $C8 for that copy).
@@ -680,11 +691,14 @@ C7:6E36 head Draws the 4 button pictures (ControllerEdit_ButtonTiles by controll
 C7:6E36 head   their frames (menuFrameList + $42), keeping the palette bits.
 C7:6E8B head Changes the button at menuCursor to the next picture. JSL.
 C7:6E8F head Changes the button at menuCursor to the previous picture. JSL.
-C7:6E91 head The position that showed the new picture gets the old one; redraws, change pending.
+C7:6E91 head In: A = step ($01 next, $FF previous). Steps the picture at menuCursor in controllerButtonOrder +0; in the
+C7:6E91 head   edited order (+4, first re-copied from the pre-edit copy at +8) the position that showed the new picture
+C7:6E91 head   gets the old one; redraws, change pending (menuFlags bit 1, menuModeFlags bit 7).
 C7:6ED6 head Finds the swap mask (ControllerEdit_SwapMasks, 24 tries) whose order equals the edited
 C7:6ED6 head   order (controllerButtonOrder+4) and stores it in the working config, keeping the option
 C7:6ED6 head   bits; when none matches, the last mask stays. JSL (ControllerEdit_Release).
-C7:6F15 head Compares controllerButtonOrder with its copy at +4. Out: Z set when equal.
+C7:6F15 head Compares controllerButtonOrder +0-3 (the order built from the config) with the edited order at +4.
+C7:6F15 head   Out: Z set when equal. A 8-bit, X 16-bit.
 C7:6F29 head Copies controllerButtonOrder to +4 and +8. JSL.
 C7:6F39 head Applies to controllerButtonOrder the swaps (ControllerEdit_SwapPairs) selected by bits
 C7:6F39 head   0-6 of A.

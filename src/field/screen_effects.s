@@ -17,13 +17,13 @@ Object_CheckFlagCondition:
     .a8
     lda #$00
     xba
-    lda a:.loword(entityTable+8),y
+    lda a:.loword(entityTable+EntityRecord::flagIndex),y
     phx
     tax
     lda a:.loword(eventFlags),x
     plx
     sta z:condFlagValue
-    lda a:.loword(entityTable+9),y
+    lda a:.loword(entityTable+EntityRecord::flagRange),y
     pha
     and #$0F
     sta z:condFlagMax

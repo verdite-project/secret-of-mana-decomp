@@ -12,8 +12,8 @@ C0:D229 head (Actor_ApplyMove). A blocked step is dropped. In: X = actor (16-bit
 C0:D2C2 head Adds A (zSpeed) to the actor's height, clamping to 0-$7F; zSpeed is zeroed when it clamps.
 C0:D2C2 head In: A (8-bit) = zSpeed with N set from it (the caller's lda), X = actor.
 C0:D2E0 head Applies moveOverride and the ground tile to the move speeds of actor moveActor (X is reloaded
-C0:D2E0 head from it). moveOverride bits 0/1 zero moveSpeedX/Y, bits 2/3 force them from +$3A/+$3B; only bit 7
-C0:D2E0 head is kept. Unless the actor is busy (effectState, actionKind), the party is scripted or it is the
+C0:D2E0 head from it). moveOverride bits 0/1 zero moveSpeedX/Y (and cancel bit 2/3 for that axis), bits 2/3 force them
+C0:D2E0 head from +$3A/+$3B; only bit 7 is kept. Unless the actor is busy (effectState, actionKind), the party is scripted or it is the
 C0:D2E0 head event's actor: a charge gauge of 2 or more slows both speeds to 1; groundEffect high nibble $D0
 C0:D2E0 head triggers the tile's event (Event_TriggerFar; eventTriggerActor = +$5B, eventOtherActor = X) when
 C0:D2E0 head typeRecord+1 bit 7 and no event runs; $20 deflects or stops the step by frame phase (sound $EF
@@ -27,8 +27,8 @@ C0:D482 head it). Objects (slot 3+), busy actors (actionKind, effectState, +$67,
 C0:D482 head moveOverride cleared (Actor_ClearForcedMove). +$2F nonzero is used as the animId. Facing comes from
 C0:D482 head xSpeed/ySpeed unless +$1D bits 4-5. animId: 0 standing, 1 walking (speed < 3), 2 running, 3
 C0:D482 head standing ready in mapEntityMode bit 7, 4 charging there, 8 when moveOverride bit 7. Status $8404:
-C0:D482 head status bit 15 caps moveSpeedX/Y to 3 and status bit 2 / bit 10 caps them to 2 (unless
-C0:D482 head mapChangeState), with their own animIds (0/1, or 0/4).
+C0:D482 head status bit 15 turns a moveSpeedX/Y of 3+ into 2, status bit 2 / bit 10 turns 2+ into 1 (sign kept;
+C0:D482 head not while mapChangeState), with their own animIds (bit 15: 0/1; bit 10: always 4; bit 2 only: 0/4).
 C0:D5C0 head Field step for all actors (Field_RunFrame): skipped while partyScriptControl bit 6. Sets DB = $7E
 C0:D5C0 head (restored on exit), runs Party_UpdateObjectContacts, moves the three characters
 C0:D5C0 head (Party_MoveCharacter) and the objects (Object_MoveAll).
@@ -47,7 +47,9 @@ C0:D6C8 head passes the scroll margin (Move_TestLeaveScreenX): an uncontrolled c
 C0:D6C8 head controlled one keeps it unless the camera scroll would push one of the other two characters out
 C0:D6C8 head of the window (Move_CancelIfOtherLeavesX). The same for y. Out: carry is what the last test
 C0:D6C8 head left: set when a step passed the margin, but the Move_CancelIfOtherLeaves* calls can leave
-C0:D6C8 head either value; Actor_CheckTargetTile cancels the step on carry set. Ends A 8-bit, X 16-bit.
+C0:D6C8 head either value; Actor_CheckTargetTile cancels the step on carry set. Widths at exit depend on the
+C0:D6C8 head path: X stays 8-bit when no margin test passed (mapChangeState, no step, carry clear), and the
+C0:D6C8 head Move_CancelIfOtherLeavesY tail exit leaves A 16-bit unless it cancelled.
 C0:D74F head Collision test for the step of actor moveActor. Runs Map_TestActorStep (for a character not
 C0:D74F head when eventFlags+1 bit 0, a door walk below mode 5, partyScriptControl / eventGatherPending bit 7,
 C0:D74F head or an event while a character has displayFlags bit 7); for a character whose step was deflected

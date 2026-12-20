@@ -159,7 +159,7 @@ RingMenu_LoadShopEntries:
     sbc a:shopListPtr
     cmp #$000C
     beq @endList
-    lda f:$D80000,x
+    lda f:^Shop_Data << 16,x
     inx
     and #$00FF
     cmp #$00FF
@@ -322,12 +322,12 @@ RingMenu_AddSpellEntry:
     clc
     adc a:ringEntryGroup
     tax
-    lda f:$D80000,x
+    lda f:^RingMenu_Entries << 16,x
     and #$FF7F
     sta a:$0000,y
     sep #$20
     .a8
-    lda f:$D80000,x
+    lda f:^RingMenu_Entries << 16,x
     and #$80
     sta a:.loword(ringEntryFlags-ringEntryWords+1),y
     lda a:slSpellId
@@ -965,7 +965,7 @@ RingMenu_SetNameCode:
     clc
     adc a:shopListPtr
     tax
-    lda f:$D80000,x
+    lda f:^Shop_Data << 16,x
     sep #$20
     .a8
     cmp #$BA

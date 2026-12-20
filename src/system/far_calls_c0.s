@@ -195,18 +195,23 @@ Stub_Boot_ReloadProgram:
 Jump_Ui_Init:
     jmp Ui_Init
 
+; -> Dialogue_Update (reached from Stub_Dialogue_Update).
 Jump_Dialogue_Update:
     jmp Dialogue_Update
 
+; -> Dialogue_UploadVram (reached from Stub_Dialogue_UploadVram).
 Jump_Dialogue_UploadVram:
     jmp Dialogue_UploadVram
 
+; -> Title_RunFileSelect (reached from Stub_Title_RunFileSelect).
 Jump_Title_RunFileSelect:
     jmp Title_RunFileSelect
 
+; -> Menu_RunSaveScreen (reached from Stub_Menu_RunSaveScreen).
 Jump_Menu_RunSaveScreen:
     jmp Menu_RunSaveScreen
 
+; -> Menu_RunScreen (reached from Stub_Menu_RunScreen).
 Jump_Menu_RunScreen:
     jmp Menu_RunScreen
 
@@ -222,6 +227,7 @@ Jump_Dialogue_ResetState:
 Jump_Dialogue_Reset:
     jmp Dialogue_Reset
 
+; -> Boot_ResetToAlternateFar by jml (reached from Stub_Boot_ReloadProgram); does not return.
 Jump_Boot_ReloadProgram:
     jml Boot_ResetToAlternateFar
 

@@ -197,7 +197,7 @@ Inventory_AddEquippedItem:
     sep #$30
     .a8
     .i8
-    stx a:ringTemp+1
+    stx a:newItemOwner
     bra Inventory_AddItemForOwner
 
 ; Adds an item to the inventory. In: A = item: armour 0-62, item $40 + n, weapon $80 + n
@@ -209,17 +209,17 @@ Inventory_AddItem:
     phd
     sep #$20
     .a8
-    stz a:ringTemp+1
+    stz a:newItemOwner
 
-; Common tail of the two add-item entries: ringTemp = A, D = DB = 0, Inventory_StoreItem,
+; Common tail of the two add-item entries: newItemId = A, D = DB = 0, Inventory_StoreItem,
 ; RingMenu_ReturnFar.
 Inventory_AddItemForOwner:
-    sta a:ringTemp
+    sta a:newItemId
     jsl RingMenu_ZeroDpAndBank
     jsr Inventory_StoreItem
     bra RingMenu_ReturnFar
 
-; Stores item ringTemp (owner character + 1 in ringTemp+1) in its inventory list:
+; Stores item newItemId (owner character + 1 in newItemOwner) in its inventory list:
 ; armour 1-20 / 22-41 / 43-62 into the first $FF slot of inventoryHead / Body / Accessory
 ; (11 slots looked at) with the owner in bits 6-7; armour 0, 21, 42 (the "none" pieces)
 ; are ignored; items $40-$4B add one to the count (bits 5-7, at most 4) of their slot in
@@ -231,7 +231,7 @@ Inventory_StoreItem:
     sep #$20
     .a8
     ldy #$0000
-    lda a:ringTemp
+    lda a:newItemId
     beq @done
     cmp #$15
     beq @done
@@ -248,13 +248,13 @@ Inventory_StoreItem:
     bcc @findFreeArmorSlot
     sec
     sbc #$40
-    sta a:ringTemp
+    sta a:newItemId
     ldx #$0048
     cmp #$0C
     bcc @findItemSlot
     sec
     sbc #$40
-    sta a:ringTemp
+    sta a:newItemId
     ldx #$0054
     cmp #$48
     bcc @divideByNine
@@ -271,15 +271,15 @@ Inventory_StoreItem:
     lda #$01
     bra @setResult
 @storeNew:
-    lda a:ringTemp
+    lda a:newItemId
     bra @storeWithOwner
 @findItemSlot:
-    stz a:ringTemp+1
+    stz a:newItemOwner
     lda f:inventoryHead-$24,x
     cmp #$FF
     beq @newItemSlot
     and #$1F
-    cmp a:ringTemp
+    cmp a:newItemId
     beq @addToStack
     inx
     iny
@@ -289,7 +289,7 @@ Inventory_StoreItem:
     lda #$02
     bra @setResult
 @newItemSlot:
-    lda a:ringTemp
+    lda a:newItemId
     ora #$20
     bra @storeWithOwner
 @addToStack:
@@ -308,15 +308,15 @@ Inventory_StoreItem:
 @storeGrade:
     clc
     adc #$09
-    sta a:ringTemp
+    sta a:newItemId
     lda f:inventoryHead-$24,x
     cmp #$FF
     beq @storeNew
     and #$C0
-    ora a:ringTemp
+    ora a:newItemId
 @storeWithOwner:
     pha
-    lda a:ringTemp+1
+    lda a:newItemOwner
     asl a
     asl a
     asl a
@@ -334,7 +334,7 @@ Inventory_StoreItem:
     rts
 
 ; Field ring menu. Far (through Stub_RingMenu_Run), runs until it is closed.
-; In: A = ringTemp argument (0 selects the second icon palette set), X = actor whose
+; In: A = ringPaletteArg (0 selects the second icon palette set), X = actor whose
 ; rings are shown first, Y = actor whose controller opened the menu.
 ; Out: menuResultKind / Id / Characters / Target for Menu_ApplyResult. If
 ; RingMenu_SetupCharacters fails (non-zero) returns at once; else falls into RingMenu_Close.
@@ -346,10 +346,10 @@ RingMenu_Run:
     phd
     rep #$20
     .a16
-    sta a:ringTemp
+    sta a:ringPaletteArg
     tsc
     sta a:ringSavedStack
-    lda a:ringTemp
+    lda a:ringPaletteArg
     sep #$20
     .a8
     stz a:shopMode
@@ -516,13 +516,13 @@ Shop_MainLoop:
     bne Shop_MainLoop
     jmp RingMenu_EndLoop
 
-; Starts a session: ringTemp = A, clears ringFlags / ringModeFlags / ringResultFlags /
+; Starts a session: ringPaletteArg = A, clears ringFlags / ringModeFlags / ringResultFlags /
 ; ringRunning, resets the result, ringArgX = X, ringArgY = Y. Also sets D = 0, DB = 0.
 RingMenu_BeginSession:
     jsl RingMenu_ZeroDpAndBank
     sep #$20
     .a8
-    sta a:ringTemp
+    sta a:ringPaletteArg
     stz a:ringFlags
     stz a:ringModeFlags
     stz a:ringResultFlags
@@ -984,7 +984,7 @@ RingMenu_NextCharacter:
     sep #$30
     .a8
     .i8
-    stz a:ringTemp
+    stz a:slotsTried
     ldy a:ringLastCharacter
     dey
 @nextSlot:
@@ -995,8 +995,8 @@ RingMenu_NextCharacter:
     ldy #$00
 @checkCount:
     ldx #$00
-    lda a:ringTemp
-    inc a:ringTemp
+    lda a:slotsTried
+    inc a:slotsTried
     cmp #$03
     beq @done
     cpy a:ringCharacter
@@ -1123,14 +1123,14 @@ RingMenu_SetCharacterRecord:
     and #$8000
     rts
 
-; Sets ringFlags bit 0 when ringTemp is 0, clears it otherwise. Preserves X.
+; Sets ringFlags bit 0 when ringPaletteArg is 0, clears it otherwise. Preserves X.
 RingMenu_SetPaletteBank:
     sep #$30
     .a8
     .i8
     phx
     lda a:ringFlags
-    ldx a:ringTemp
+    ldx a:ringPaletteArg
     cpx #$00
     bne @clearBit
     ora #$01
@@ -1214,6 +1214,6 @@ Shop_Setup:
     clc
     adc f:Shop_Data
     tax
-    lda f:$D80000,x
+    lda f:^Shop_Data << 16,x
     sta a:shopListPtr
     rts

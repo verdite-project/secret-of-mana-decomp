@@ -56,7 +56,7 @@ ControllerEdit_BuildOrder:
     .i16
     ldx #$0004
 @identityOrder:
-    sta a:.loword(controllerOrderWork-1),x
+    sta a:.loword(controllerButtonOrder-1),x
     dec a
     dex
     bne @identityOrder
@@ -70,7 +70,7 @@ ControllerEdit_BuildOrder:
 
 ; Redraws the option picture (widget at C7:75D2) and mirrors it when the option is set. JSL.
 ControllerEdit_RedrawOption:
-    stz a:.loword(uiTemp4)
+    stz a:.loword(menuBlockAttr)
     phb
     .a8
     lda #$C7
@@ -150,14 +150,16 @@ ControllerEdit_RotatePrevious:
     .a8
     lda #$FF
 
-; The position that showed the new picture gets the old one; redraws, change pending.
+; In: A = step ($01 next, $FF previous). Steps the picture at menuCursor in controllerButtonOrder +0; in the
+; edited order (+4, first re-copied from the pre-edit copy at +8) the position that showed the new picture
+; gets the old one; redraws, change pending (menuFlags bit 1, menuModeFlags bit 7).
 ControllerEdit_Rotate:
     sta a:.loword(uiLoopCount)
     .i16
     ldx #$0004
 @copyOrder:
     lda a:.loword(controllerButtonOrder+7),x
-    sta a:.loword(controllerOrderWork+3),x
+    sta a:.loword(controllerButtonOrder+3),x
     dex
     bne @copyOrder
     .a8
@@ -165,11 +167,11 @@ ControllerEdit_Rotate:
     xba
     lda a:.loword(menuCursor)
     tax
-    lda a:.loword(controllerOrderWork),x
+    lda a:.loword(controllerButtonOrder),x
     clc
     adc a:.loword(uiLoopCount)
     and #$03
-    sta a:.loword(controllerOrderWork),x
+    sta a:.loword(controllerButtonOrder),x
     pha
     txy
     ldx #$FFFF
@@ -221,7 +223,8 @@ ControllerEdit_FindConfig:
 @done:
     rtl
 
-; Compares controllerButtonOrder with its copy at +4. Out: Z set when equal.
+; Compares controllerButtonOrder +0-3 (the order built from the config) with the edited order at +4.
+; Out: Z set when equal. A 8-bit, X 16-bit.
 ControllerEdit_CompareOrders:
     .a8
     lda #$04
@@ -229,7 +232,7 @@ ControllerEdit_CompareOrders:
     ldx #$0000
 @compareByte:
     xba
-    lda a:.loword(controllerOrderWork),x
+    lda a:.loword(controllerButtonOrder),x
     cmp a:.loword(controllerButtonOrder+4),x
     bne @done
     inx
@@ -244,8 +247,8 @@ ControllerEdit_CopyOrder:
     .i16
     ldx #$0004
 @copyByte:
-    lda a:.loword(controllerOrderWork-1),x
-    sta a:.loword(controllerOrderWork+3),x
+    lda a:.loword(controllerButtonOrder-1),x
+    sta a:.loword(controllerButtonOrder+3),x
     sta a:.loword(controllerButtonOrder+7),x
     dex
     bne @copyByte
@@ -272,12 +275,12 @@ ControllerEdit_ApplySwaps:
     tay
     lda f:ControllerEdit_SwapPairs+1,x
     tax
-    lda a:.loword(controllerOrderWork),x
+    lda a:.loword(controllerButtonOrder),x
     pha
-    lda a:.loword(controllerOrderWork),y
-    sta a:.loword(controllerOrderWork),x
+    lda a:.loword(controllerButtonOrder),y
+    sta a:.loword(controllerButtonOrder),x
     pla
-    sta a:.loword(controllerOrderWork),y
+    sta a:.loword(controllerButtonOrder),y
     ply
     pla
 @next:

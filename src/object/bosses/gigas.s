@@ -155,7 +155,7 @@ Gigas_OnDeath:
     rts
 
 ; Action step (op $03): targets the nearest character and accelerates toward it in its 8-way direction
-; (SetupObj_AccelerateInDirection, setupTemp 4, speed table Gigas_ChaseAccelByDirection), then steps
+; (SetupObj_AccelerateInDirection, maxAxisSpeed 4, speed table Gigas_ChaseAccelByDirection), then steps
 ; with slide (SetupObj_StepWithSlide, no speed).
 Gigas_ChaseTarget:
     jsr SetupObj_FindNearestCharacter
@@ -166,7 +166,7 @@ Gigas_ChaseTarget:
     sta a:BossObject::targetDir,x
     .a16
     lda #$0004
-    sta z:<setupTemp
+    sta z:<maxAxisSpeed
     lda #.bankbyte(Gigas_ChaseAccelByDirection) << 8
     sta z:<(setupCallVector+1)
     lda #.loword(Gigas_ChaseAccelByDirection)
@@ -181,10 +181,10 @@ Gigas_ChaseTarget:
 ; params+2, from GigasOrb_StartAnglesX / GigasOrb_StartAnglesY) and params+10 = self.
 Gigas_SpawnOrbs:
     lda z:<setupCurObject
-    sta z:<setupScratch
+    sta z:<orbOwner
     .a16
     lda #$0000
-    sta z:<setupTemp
+    sta z:<orbIndex
 @nextOrb:
     .i16
     ldy #$A901
@@ -192,7 +192,7 @@ Gigas_SpawnOrbs:
     jsr SetupObj_Allocate
     bcs @done
     txy
-    lda z:<setupTemp
+    lda z:<orbIndex
     asl a
     asl a
     tax
@@ -200,17 +200,17 @@ Gigas_SpawnOrbs:
     sta a:SetupObject::params+6,y
     lda f:GigasOrb_CenterOffsets+2,x
     sta a:SetupObject::params+8,y
-    lda z:<setupTemp
+    lda z:<orbIndex
     asl a
     tax
     lda f:GigasOrb_StartAnglesX,x
     sta a:SetupObject::params,y
     lda f:GigasOrb_StartAnglesY,x
     sta a:SetupObject::params+2,y
-    lda z:<setupScratch
+    lda z:<orbOwner
     sta a:SetupObject::params+10,y
-    inc z:<setupTemp
-    lda z:<setupTemp
+    inc z:<orbIndex
+    lda z:<orbIndex
     cmp #$0006
     bne @nextOrb
 @done:
@@ -302,8 +302,8 @@ GigasOrb_Shrink:
     sec
     rts
 
-; Advances the orb's angles (params + $2A, params+2 + $20) and returns their sine in setupScratch and
-; cosine in setupScratch+2 (Math_Sin / Math_Cos): different speeds give a looping (Lissajous) path.
+; Advances the orb's angles (params + $2A, params+2 + $20) and returns their sine in orbSin and
+; cosine in orbCos (Math_Sin / Math_Cos): different speeds give a looping (Lissajous) path.
 ; In: X = orb.
 GigasOrb_AdvanceAngles:
     lda a:SetupObject::params,x
@@ -312,14 +312,14 @@ GigasOrb_AdvanceAngles:
     adc #$002A
     sta a:SetupObject::params,x
     jsr Math_Sin
-    sta z:<setupScratch
+    sta z:<orbSin
     ldx z:<setupCurObject
     lda a:SetupObject::params+2,x
     clc
     adc #$0020
     sta a:SetupObject::params+2,x
     jsr Math_Cos
-    sta z:<(setupScratch+2)
+    sta z:<orbCos
     rts
 
 ; Places the orb: Gigas position + centre offset + radius * sin (x) / radius * cos (y), 8.8 products
@@ -328,30 +328,30 @@ GigasOrb_Place:
     lda a:SetupObject::params+10,x
     tax
     lda a:SetupObject::mapX,x
-    sta z:<(setupScratch+4)
+    sta z:<orbCentreX
     lda a:SetupObject::mapY,x
-    sta z:<(setupScratch+6)
+    sta z:<orbCentreY
     ldx z:<setupCurObject
     lda a:SetupObject::params+4,x
     sta z:<mathOperandA
-    lda z:<setupScratch
+    lda z:<orbSin
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
     ldx z:<setupCurObject
     clc
     adc a:SetupObject::params+6,x
-    adc z:<(setupScratch+4)
+    adc z:<orbCentreX
     sta a:SetupObject::mapX,x
     lda a:SetupObject::params+4,x
     sta z:<mathOperandA
-    lda z:<(setupScratch+2)
+    lda z:<orbCos
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     lda z:<(mathResult+1)
     ldx z:<setupCurObject
     clc
     adc a:SetupObject::params+8,x
-    adc z:<(setupScratch+6)
+    adc z:<orbCentreY
     sta a:SetupObject::mapY,x
     rts

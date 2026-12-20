@@ -221,9 +221,6 @@
 7E:AA77  $01  1  creatorId                    # A low at entry
 7E:AA77  $02  2  block                        # X at entry
 7E:AA77  $04  2  descriptor                   # Y at entry
-7E:AAFF  $02  2  block                        # TaskBlock taken from taskFreeHead
-7E:AAFF  $07  1  priority                     # descriptor +3 (the descriptor is copied to $04-$0D)
-7E:AAFF  $0C  2  privateBlockSize             # descriptor +8
 7E:AD02  $01  2  id
 7E:AE37  $01  1  markerShown                  # $FF / 0, toggled when the timer expires
 7E:AE37  $02  2  timer                        # Timer_Alloc slot

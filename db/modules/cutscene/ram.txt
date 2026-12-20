@@ -18,7 +18,7 @@
 7E:1020 $20 sceneColourHdma      scope=mode7Scene note=HDMA table of channel 7 (CGDATA, colour 0)
 7E:1040 $30 sceneSavedDirectPage scope=mode7Scene note=copy of 7E:0020-004F while the scene runs
 7E:1100 $280 sceneSprites        scope=mode7Scene note=5-byte sprite records: high bits, x, y, tile word
-7E:15E0 $220 sceneOam            scope=mode7Scene note=OAM image (512 + 32 bytes), DMAed by Mode7Scene_UploadOam
+7E:15E0 $220 sceneOam            scope=mode7Scene of=OamBuffer note=OAM image (512 + 32 bytes), DMAed by Mode7Scene_UploadOam
 # review-b: scratch bytes that showed the engine's unscoped names (hdmaenShadow, rowDrawRequest, displaySettingByte)
 7E:002C 1 sceneStepFrames        scope=mode7Scene note=phase 2: frames left at the current scroll speed (3 per speed)
 7E:002E 2 sceneScrollSpeed       scope=mode7Scene note=phase 2: added to sceneScroll each frame, 16 down to 1
@@ -28,8 +28,8 @@
 7E:0032 2 sceneHighTablePtr      scope=mode7Scene note=Mode7Scene_BuildOam: OAM high-table byte being filled (sceneOam + $200 on)
 7E:0034 1 sceneHighSlot          scope=mode7Scene note=Mode7Scene_BuildOam: 2-bit pair of that byte that comes next (0-3)
 7E:0032 2 sdDivisor              scope=sceneDivide note=input (A): the divisor
-7E:0034 2 sdQuotient             scope=sceneDivide note=output: |value| * $100 / divisor, clamped to $7FFF
-7E:0036 2 sdDividend             scope=sceneDivide note=|value|, shifted out into the quotient
+7E:0034 2 sdQuotient             scope=sceneDivide note=output: |value| * $80 / divisor, clamped to $7FFF
+7E:0036 2 sdDividend             scope=sceneDivide note=|value|, shifted out into the remainder
 7E:0038 2 sdRemainder            scope=sceneDivide
 7E:0032 1 smProductHigh          scope=sceneMultiply note=out: bits 16-23 of the product
 7E:0033 1 smFactor               scope=sceneMultiply note=in: 8-bit multiplier

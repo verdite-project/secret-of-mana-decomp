@@ -206,7 +206,7 @@ Fx_PickSetupObjPalettes:
     xba
     asl a
     clc
-    adc #$E000
+    adc #.loword(actors)
     sta z:@setupObject
     ldx #$0020
     lda #$0000

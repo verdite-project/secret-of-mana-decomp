@@ -390,7 +390,7 @@ Map_LoadBgPalettes:
     sta z:rowColoursLeft
     ldx a:RDMPYL
 @copyColor:
-    lda f:MapPieces_Data_CC+29696,x
+    lda f:Pal_Maps-24*210,x
     sta a:bgPaletteShadow,y
     inx
     inx

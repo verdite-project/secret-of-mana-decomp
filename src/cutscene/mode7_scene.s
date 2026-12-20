@@ -691,8 +691,8 @@ Mode7Scene_SetMatrix:
     rts
 
 ; Out: A = sceneMathValue (sine) divided by A (sign of the sine kept, positive results
-; capped at $7FFF); 24-step long division of |sine| * $100 by A. sceneMathValue kept,
-; X = 0. A 16-bit.
+; capped at $7FFF); 24-step long division of |sine| * $80 by A (the 48-bit rol chain
+; stops one shift short of * $100). sceneMathValue kept, X = 0. A 16-bit.
 Mode7Scene_DivideSine:
     sta z:sdDivisor
     lda z:sceneMathValue

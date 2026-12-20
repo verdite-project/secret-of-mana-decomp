@@ -200,7 +200,7 @@ RingMenu_DisableRules:
     .addr .loword(RingMenu_DisableByStatus)
 
 ; Status-mask column of RingMenu_DisableRules (stride 4): RingMenu_DisableByStatus reads it with X = ring * 4.
-; (A label of its own: the jump table the tracer reads at D9:FD10 ends here and cuts the typed rows.)
+; (A label of its own: the jump table the tracer reads at RingMenu_DisableRules ends here and cuts the typed rows.)
 RingMenu_DisableRuleMasks:
     .word $C170
     .addr .loword(RingMenu_DisableSpellsByState)
@@ -239,7 +239,7 @@ RingMenu_DisableSpellsByState:
 ; When the character's status & the ring's mask (RingMenu_DisableRuleMasks + X) is non-zero:
 ; settings ring per entry (RingMenu_DisableSettingsByStatus), other rings all entries
 ; (RingMenu_DisableAll); otherwise the weapon ring goes on to RingMenu_DisableUnusableWeapons and the
-; others disable nothing. In: X = ring * 4. Leaves ringTemp = status.
+; others disable nothing. In: X = ring * 4. Leaves ringCharStatus = status.
 RingMenu_DisableByStatus:
     rep #$30
     .a16
@@ -247,10 +247,10 @@ RingMenu_DisableByStatus:
     phx
     ldx a:ringCharRecord
     lda f:$7E0000+Actor::status-Actor::typeId,x
-    sta a:ringTemp
+    sta a:ringCharStatus
     plx
     lda f:RingMenu_DisableRuleMasks,x
-    and a:ringTemp
+    and a:ringCharStatus
     bne RingMenu_DisableStatusBlocked
     sep #$20
     .a8
@@ -350,7 +350,7 @@ RingMenu_DisableSettingsByStatus:
     ldx #$0000
 @nextSetting:
     lda f:RingMenu_SettingStatusMasks,x
-    and a:ringTemp
+    and a:ringCharStatus
     beq @next
     jsr RingMenu_DisableEntry
 @next:

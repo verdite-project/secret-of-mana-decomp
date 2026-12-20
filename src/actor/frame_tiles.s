@@ -16,7 +16,7 @@ Actor_LoadAnimFrameTiles:
     sep #$20
     .a8
     lda #$0E
-    sta a:.loword(actors+111),x
+    sta a:.loword(actors+Actor::frameStreamPtr+1),x
     stz a:.loword(actors+Actor::groundAttr),x
     lda #$D1
     sta z:animStepFramePtr+2
@@ -75,7 +75,7 @@ Actor_DmaFrameTiles:
     .a16
     .i16
     ldx z:spriteActor
-    ldy a:.loword(actors+110),x
+    ldy a:.loword(actors+Actor::frameStreamPtr),x
     lda a:.loword(actors+Actor::frameTile),x
     and #$01FF
     asl a

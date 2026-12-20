@@ -6,7 +6,7 @@
 
 .segment "BANK_C2_2"
 
-.export ColorPulseTask_Update, ScriptedObj_Data_b, KettleKin_HitList, KettleKin_HitListHalfHp
+.export ColorPulseTask_Update, KettleKin_Record, KettleKin_HitList, KettleKin_HitListHalfHp
 .export KettleKin_IdleList01, KettleKin_IdleList02, KettleKin_IdleList03, KettleKin_IdleList04
 .export KettleKin_IdleList05, KettleKin_IdleList06, KettleKin_IdleList07, KettleKin_IdleList08
 .export KettleKin_AttackList01, KettleKin_AttackList02, KettleKin_AttackList03
@@ -149,7 +149,7 @@ ColorPulseTask_FadeDown:
     clc
     rts
 
-ScriptedObj_Data_b:
+KettleKin_Record:
     .incbin "assets/setup/actions_b.bin", $0, $4
     .addr .loword(KettleKin_Init)
     .addr .loword(KettleKin_ChooseIdleList)

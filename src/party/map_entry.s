@@ -34,17 +34,17 @@ Party_InitForMap:
     bpl @fillStreamList
     ldx #$01FE
 @clearTrails:
-    stz a:.loword(weaponTrails),x
+    stz a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::kindAndDelay),x
     dex
     dex
     bpl @clearTrails
     rep #$20
     lda #$0C00
-    sta a:.loword(actors+110)
+    sta a:.loword(actors+Actor::frameStreamPtr)
     lda #$0C20
-    sta a:.loword(actors+622)
+    sta a:.loword(actors+$200+Actor::frameStreamPtr)
     lda #$0C40
-    sta a:.loword(actors+1134)
+    sta a:.loword(actors+$400+Actor::frameStreamPtr)
     lda #$0C60
     sta a:.loword(actors+Actor::effectStreamPtr)
     lda #$0CB0
@@ -626,7 +626,7 @@ Party_InitCharacter:
     jsl Actor_ClearMotionState
     sep #$20
     .a8
-    stz a:.loword(actors+47),x
+    stz a:.loword(actors+Actor::forcedAnimId),x
     stz a:.loword(actors+Actor::attackLevel),x
     lda z:doorMode
     bpl @setFrameBank
@@ -649,7 +649,7 @@ Party_InitCharacter:
     lda z:doorOnLayer2
     bit z:mapChangeFlags
     bpl @storeLayer
-    lda a:.loword(cameraSaveState+10)
+    lda a:.loword(cameraSaveState+CameraSaveState::layerFlags)
 @storeLayer:
     and #$80
     sta a:.loword(actors+Actor::layerFlags),x

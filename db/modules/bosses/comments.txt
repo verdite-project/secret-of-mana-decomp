@@ -74,8 +74,8 @@ C2:42E8 head Minotaur idleRoutine: aims (dir 4); distance class < 2: word Minota
 C2:42E8 head   (1/3) [targetDir]; farther: Minotaur_FarIdleLists [targetDir]. Out: A = list.
 C2:4330 head When hp <= hpMax / 2: mode = 8, carry set. Carry clear otherwise. In: X = self.
 C2:4341 head Minotaur decideRoutine. On first reaching half HP: list Minotaur_HalfHpAttackLists[spawnParam]. Else aims
-C2:4341 head   (dir 4), setupWorkA = spawnParam * 16 + mode, and by distance class: 0, on a coin flip: Minotaur_CloseAttackLists
-C2:4341 head   [spawnParam * 2 + random 0-1]; 0 or 1: Minotaur_NearAttackLists1 or Minotaur_NearAttackLists2 (coin flip) [targetDir + setupWorkA / 2];
+C2:4341 head   (dir 4), attackListRow = spawnParam * 16 + mode, and by distance class: 0, on a coin flip: Minotaur_CloseAttackLists
+C2:4341 head   [spawnParam * 2 + random 0-1]; 0 or 1: Minotaur_NearAttackLists1 or Minotaur_NearAttackLists2 (coin flip) [targetDir + attackListRow / 2];
 C2:4341 head   2 and up: Minotaur_AlignedAttackLists [same index] when lined up (SetupObj_TestAlignedWith) and that entry is non-zero,
 C2:4341 head   else on a 1-in-17 chance Minotaur_AttackList11 (1/3) or Minotaur_AttackList12 / Minotaur_AttackList27 (by spawnParam), else
 C2:4341 head   carry set (no attack). Out: carry clear, A = list. (Word tables; indices above are word indices.)
@@ -105,7 +105,7 @@ C2:4596 head   actor slot 4 is not active, allocates a Brambler (Brambler_Update
 C2:4596 head   Tropicallo_BramblerSpots, targetSlot 0, hp 1, params+0 = self) and the same for slot 5 (flags $1911,
 C2:4596 head   spot 4, targetSlot 1); params+0 counts them. Then state 2, params+2 = 1. Original slip: after the
 C2:4596 head   first spawn X = 1, so the second spot is looked up with the byte at 7E:0043 as spawnParam.
-C2:4628 head Brambler spot: setupScratch+0 / +2 = x, y at Tropicallo_BramblerSpots + spawnParam * 8 + A.
+C2:4628 head Brambler spot: bramblerSpotX / bramblerSpotY = x, y at Tropicallo_BramblerSpots + spawnParam * 8 + A.
 C2:4628 head   In: A = 0 or 4, X = Tropicallo record (spawnParam). Out: X = setupCurObject.
 C2:4653 head State 4: when the sprite script ends: y offsets of pieces 4 and 3 = $A0 / $D0 (also kept as 8.8 in
 C2:4653 head   params+4 / +6), speeds and stateTimer 0, state 5. In: Y = piece-list offset.
@@ -191,8 +191,8 @@ C2:4E35 head   when there is a segment. In: Y = address of that tile word.
 C2:4E4F head Moves the vine end (params+4 / +6) by the (x, y) step Brambler_VineSteps / Brambler_VineSteps+2 [direction nibble
 C2:4E4F head   of the last tile], negated per axis by the tile's h-flip / v-flip bits. In: Y = address of the tile word.
 C2:4E98 head Direction of the next segment, from the vine end to the target (Math_Direction8, Brambler_TurnToward), into
-C2:4E98 head   params+10. Out: setupScratch = tile word (bytes from Brambler_VineTileByDirection / Brambler_VineAttrByDirection [direction],
-C2:4E98 head   | $1C00), setupScratch+2 / +4 = the piece's x, y offset (Brambler_VinePieceOffsets / Brambler_VinePieceOffsets+2 [tile
+C2:4E98 head   params+10. Out: vineTileWord = tile word (bytes from Brambler_VineTileByDirection / Brambler_VineAttrByDirection [direction],
+C2:4E98 head   | $1C00), vinePieceX / vinePieceY = the piece's x, y offset (Brambler_VinePieceOffsets / Brambler_VinePieceOffsets+2 [tile
 C2:4E98 head   nibble], mirrored as -16 - offset by the flips, plus the vine end). In: X = self.
 C2:4F22 head One step of the vine direction (params+10, 0-7) toward direction A, the shorter way round; at random
 C2:4F22 head   when A is opposite. Out: A = the new direction (not stored), X = setupCurObject.
@@ -304,7 +304,7 @@ C2:581D head   and the target slot. Else: cooldown $20, both heads JABBERHEAD_RE
 C2:581D head   targetSlot = 4 and fires (Jabberwocky_FireAtTarget: $09 for the Jabberwocky, $00 or $1B at random for
 C2:581D head   the Hydra); otherwise casts $0107 while hp > hpMax / 4, $020B when lower (Jabberwocky_CastSpell).
 C2:58EF head Loads attack entry A and spawns projectile kind A (SetupObj_SpawnProjectile) at self, no offset
-C2:58EF head   (setupScratch+0 / +2 = 0), toward the character in targetSlot.
+C2:58EF head   (shotX / shotY = 0), toward the character in targetSlot.
 C2:5906 head Prepares spell A (low byte = spell, high byte = target mode; SetupObj_SetSpellTargets) and sets
 C2:5906 head   setupPendingCaster = self; with 0 MP it pulls its return address and so returns from its caller.
 C2:5920 head hpThreshold = hp - hpMax / 2 (Jabberwocky) or hp - hpMax / 6 (Hydra), at least 0, with the
@@ -428,7 +428,7 @@ C2:6183 head Action call: loads special attack $25 (spawnParam 0) or $26 (spawnP
 C2:619A head Action end test: carry set for spawnParam 1, or when the nearest character is closer than 4 tiles.
 C2:619A head   In: X = self. Executed (coverage).
 C2:61B1 head Action call (op $10): xSpeed and ySpeed each random -1, 0 or 1 (SetupRng_Range 2, minus 1). The local
-C2:61B1 head   randomYSpeed entry makes only the y part random and takes x from setupScratch. Executed (coverage).
+C2:61B1 head   randomYSpeed entry makes only the y part random and takes x from newXSpeed. Executed (coverage).
 C2:61D0 head Action call (op $10): when the target is free (no effect, displayFlags clear, reaction not $24) puts it
 C2:61D0 head   into reaction $24 (status bit 0, flinchTimer $20); otherwise skips the next list byte
 C2:61D0 head   (actionListNext + 1) and goes back to mode 1. In: X = self.
@@ -458,7 +458,7 @@ C2:630F head   (Gigas_AttackListsParam1), or for spawnParam 2 one of three at Gi
 C2:630F head   target's status word is clear (else mode 0 and carry set). Carry clear when a list is returned.
 C2:63AB head Gigas OnDeath hook: nothing.
 C2:63AC head Action step (op $03): targets the nearest character and accelerates toward it in its 8-way direction
-C2:63AC head   (SetupObj_AccelerateInDirection, setupTemp 4, speed table Gigas_ChaseAccelByDirection), then steps
+C2:63AC head   (SetupObj_AccelerateInDirection, maxAxisSpeed 4, speed table Gigas_ChaseAccelByDirection), then steps
 C2:63AC head   with slide (SetupObj_StepWithSlide, no speed).
 C2:63D4 head Action call (op $10): spawns up to 6 GigasOrb records (flags $A901; stops when no record is free): per
 C2:63D4 head   orb its centre offset (params+6 / +8, from GigasOrb_CenterOffsets), start angles (params /
@@ -472,8 +472,8 @@ C2:644B head   falling through into GigasOrb_Hold.
 C2:646C head GigasOrb state 2: circles at full radius for $50 frames, then state + 1 and falls through into
 C2:646C head   GigasOrb_Shrink.
 C2:6483 head GigasOrb state 3: radius - 4 per frame while circling; frees itself (carry set) below 0.
-C2:649D head Advances the orb's angles (params + $2A, params+2 + $20) and returns their sine in setupScratch and
-C2:649D head   cosine in setupScratch+2 (Math_Sin / Math_Cos): different speeds give a looping (Lissajous) path.
+C2:649D head Advances the orb's angles (params + $2A, params+2 + $20) and returns their sine in orbSin and
+C2:649D head   cosine in orbCos (Math_Sin / Math_Cos): different speeds give a looping (Lissajous) path.
 C2:649D head   In: X = orb.
 C2:64BE head Places the orb: Gigas position + centre offset + radius * sin (x) / radius * cos (y), 8.8 products
 C2:64BE head   (Math_MultiplySigned16).
@@ -506,7 +506,7 @@ C2:6630 head   mirroring (flags bits 6-7) and matches its frame; frees itself (c
 C2:6630 head   state 6.
 
 # --- Spring Beak / Axe Beak (record 13)
-C2:6678 head Looks the low byte of the parent's pieceXOffset (in setupScratch+4) up in the 4 bytes at
+C2:6678 head Looks the low byte of the parent's pieceXOffset (in parentPieceXOffset) up in the 4 bytes at
 C2:6678 head   HexasPart_ParentOffsets; when found sets the animation from the word table at HexasPart_AnimByParentOffset for that index
 C2:6678 head   (carry clear, X = self), else carry set. Runs with 8-bit A and index inside.
 C2:66A0 head SpringBeak_Record Init hook: frame bank C7, z $80, mode 0; spawns two SpringBeakPart records (flags $3821,
@@ -528,15 +528,15 @@ C2:679E head Attack for spawnParam 1: one of seven lists at SpringBeak_AxeAttack
 C2:67AD head Spring Beak OnDeath hook: nothing.
 C2:67AE head Action step (op $03): rotates five colours of the sprite palette shadow (offsets $CE-$D6) by one place
 C2:67AE head   toward the lower offset (the first goes to $D6).
-C2:67D1 head Action call (op $10): starts a leap from the own position (setupScratch / setupScratch+4) to the leap point
+C2:67D1 head Action call (op $10): starts a leap from the own position (vecFromX / vecFromY) to the leap point
 C2:67D1 head   (SpringBeak_GetLeapPoint, Math_UnitVector) and computes the speeds (SpringBeak_ComputeLeapSpeeds).
-C2:67E5 head Leap point by spawnParam (SpringBeak_LeapPointRoutines). Out: setupScratch+8 / +12 = target x / y.
+C2:67E5 head Leap point by spawnParam (SpringBeak_LeapPointRoutines). Out: vecToX / vecToY = target x / y.
 C2:67ED head Word table: leap-point routines for the Spring Beak and the Axe Beak.
 C2:67F1 head Leap point for spawnParam 0: mode 0: the fixed point at SpringBeak_SpringLeapPoint0 / SpringBeak_SpringLeapPoint0+2; mode bit 5
-C2:67F1 head   clear: the point for mode bits 0-3 at SpringBeak_SpringLeapPoints; set: at SpringBeak_SpringLeapPointsBit5. Out: setupScratch+8 / +12, X = self.
+C2:67F1 head   clear: the point for mode bits 0-3 at SpringBeak_SpringLeapPoints; set: at SpringBeak_SpringLeapPointsBit5. Out: vecToX / vecToY, X = self.
 C2:6834 head Leap point for spawnParam 1: the same with SpringBeak_AxeLeapPoint0, SpringBeak_AxeLeapPoints and SpringBeak_AxeLeapPointsBit5.
-C2:6877 head Leap speeds for a flight of 60 frames: t = length (setupScratch+24) / 60 (16.16, Math_Divide32); xSpeed /
-C2:6877 head   ySpeed (with Sub) = t * unit vector (setupScratch+16 / +20, Math_MultiplySigned32); zSpeed =
+C2:6877 head Leap speeds for a flight of 60 frames: t = length (vecLength) / 60 (16.16, Math_Divide32); xSpeed /
+C2:6877 head   ySpeed (with Sub) = t * unit vector (unitX / unitY, Math_MultiplySigned32); zSpeed =
 C2:6877 head   |setupGravity| * 30 (half the flight up, half down).
 C2:68FB head Action call: puts self exactly on the leap point, by spawnParam (SpringBeak_SnapRoutines).
 C2:6903 head Word table: snap routines for the Spring Beak and the Axe Beak.
@@ -596,7 +596,7 @@ C2:6D79 head States of VampireShot_Update: Start, Home.
 # --- Dark Lich (record 8)
 C2:6D7D head VampireShot state 0: animation $E5, params+2 and z 0, slotState 1, the target's layer, action handler
 C2:6D7D head   SetupObj_MoveAndTestMap; falls through into VampireShot_Home.
-C2:6DAE head VampireShot state 1: re-aims at the target (targetSlot) with SetupObj_AccelerateInDirection (setupTemp 2,
+C2:6DAE head VampireShot state 1: re-aims at the target (targetSlot) with SetupObj_AccelerateInDirection (maxAxisSpeed 2,
 C2:6DAE head   table VampireShot_SpeedByDirection) every frame (the counter in params+2 is cleared each time it is
 C2:6DAE head   below 3, so it never reaches 3); draws at its map y; the carry of SetupObj_TestShotDone is returned
 C2:6DAE head   (set = free).
@@ -647,7 +647,7 @@ C2:70B3 head MechRider_Record Init hook: z $20; for spawnParam 2 clears BossObje
 C2:70C5 head MechRider_Record ChooseIdleList hook: targets the character in the nearest row (MechRider_TargetNearestRow);
 C2:70C5 head   by side (target x left / right of self) and whether the target is 0-$1F above self in y:
 C2:70C5 head   MechRider_IdleList02 / MechRider_IdleList04 (left) or MechRider_IdleList01 / MechRider_IdleList03 (right).
-C2:7110 head MechRider_Record ChooseAttack hook: targets the nearest row, Y = target actor (also in setupScratch), then
+C2:7110 head MechRider_Record ChooseAttack hook: targets the nearest row, Y = target actor (also in attackTargetActor), then
 C2:7110 head   by spawnParam (MechRider_AttackRoutines).
 C2:7127 head Word table: attack routines for the first, second and third Mech Rider fight.
 C2:712D head Attack for spawnParam 0: target 0-$1F above: list at MechRider_FirstAttackLists (target to the right) or
@@ -675,7 +675,7 @@ C2:734B head Action end test (op $04) that also moves: when the target is not 0-
 C2:734B head   its y (SetupObj_StepWithSlide, ySpeed restored to 0) and returns carry clear; carry set when aligned.
 C2:7388 head Action end test: carry set when the target is closer than $40 in x.
 C2:73A7 head Action move routine: SetupObj_StepWithSlide without speed.
-C2:73AD head Action call: starts the bob: setupWorkB = own y (centre), setupWorkA = 0 (angle).
+C2:73AD head Action call: starts the bob: bobCentreY = own y (centre), bobAngle = 0 (angle).
 C2:73B7 head Action move routine: y moves toward centre + 32 * sin(angle) (ySpeed = the difference, step with
 C2:73B7 head   slide); angle + $20 per frame.
 C2:73E6 head Action call: spawns a MechRiderShot (flags $B801) at own position + (30, -40) with speed (4, -4) (x
@@ -684,14 +684,14 @@ C2:7456 head Handler of the Mech Rider's homing shot: dispatches state (MechRide
 C2:745E head States of MechRiderShot_Update: Start, Home, WaitEnd.
 C2:7464 head MechRiderShot state 0: animation $104, params+2 0, slotState 1, action handler SetupObj_MoveAndTestMap;
 C2:7464 head   state + 1. Carry clear.
-C2:7480 head MechRiderShot state 1: accelerates toward the target (setupTemp 4, table MechRiderShot_AccelByDirection);
+C2:7480 head MechRiderShot state 1: accelerates toward the target (maxAxisSpeed 4, table MechRiderShot_AccelByDirection);
 C2:7480 head   animation and mirroring for the 8-way direction of its speed (Math_Direction8; MechRiderShot_AnimByDirection / MechRiderShot_FlipByDirection); drawn
 C2:7480 head   at its map y; when SetupObj_TestShotDone says done: explosion animation $15C, unpacks entry $27 to
 C2:7480 head   RAM, state + 1, no action handler. Carry clear.
 C2:74EE head MechRiderShot state 2: frees the record (carry set) when the animation has ended (animDelay 0).
 
 # --- Great Viper / Dragon Worm (record 10)
-C2:74F9 head GreatViper_Record Init hook: frame bank C7, path origin (setupWorkA / setupWorkB) = own position, sizeIndex 2,
+C2:74F9 head GreatViper_Record Init hook: frame bank C7, path origin (pathOriginX / pathOriginY) = own position, sizeIndex 2,
 C2:74F9 head   layerFlags 2, z 0; spawns the body chain: GreatViperSegment records (6 for spawnParam 0, 5 otherwise;
 C2:74F9 head   flags $1801 for the first two, $3801 after), then two GreatViperTail records (spawnParam 0 / 1). Each
 C2:74F9 head   piece gets params = the piece before it (the head for the first), params+2 = its lag (multiples of
@@ -712,10 +712,10 @@ C2:76E3 head   (displayFlags bit 7), status bit 0, flinchTimer $20. In: X = self
 C2:7716 head Action move routine: moves the path origin by the speeds, advances the wave angle (mode + $20) and
 C2:7716 head   sets x = origin x + 8 * sin, y = origin y + 8 * sin (a diagonal weave).
 C2:772A head The same weave mirrored in y (y = origin y - 8 * sin).
-C2:773E head Path origin (setupWorkA / setupWorkB) += xSpeed / ySpeed.
-C2:7753 head mapX = setupWorkA + 8 * sin(mode) (8.8 product, Math_MultiplySigned16).
-C2:776F head mapY = setupWorkB + 8 * sin(mode).
-C2:778B head mapY = setupWorkB - 8 * sin(mode).
+C2:773E head Path origin (pathOriginX / pathOriginY) += xSpeed / ySpeed.
+C2:7753 head mapX = pathOriginX + 8 * sin(mode) (8.8 product, Math_MultiplySigned16).
+C2:776F head mapY = pathOriginY + 8 * sin(mode).
+C2:778B head mapY = pathOriginY - 8 * sin(mode).
 C2:77A7 head Handler of a Great Viper body segment: dispatches state (GreatViperSegment_States).
 C2:77AF head States of GreatViperSegment_Update: GreatViperSegment_Start, GreatViperSegment_Follow, five times
 C2:77AF head   GreatViperSegment_StartBurst, GreatViperSegment_WaitBurstEnd (all but the first in bosses).
@@ -789,7 +789,7 @@ C2:7D5B head 50%: targets the farthest character and, if it is within 8 (SetupOb
 C2:7D5B head 28 (ProjectilePull_Update) with attack $2E; shotSide is toggled either way. Else the nearest
 C2:7D5B head character in 8 directions gets kind 30 (ProjectileDrop_Update) with attack $2E.
 C2:7DB5 head Casts spell $21 (REVIVIFIER in the spell table, assets/tables/spells.tsv) from self on target
-C2:7DB5 head setupScratch (slot + 1): spellId, one target, spirit 0; Stub_Spell_BeginCast and, if it returns 0,
+C2:7DB5 head reviveTarget (slot + 1): spellId, one target, spirit 0; Stub_Spell_BeginCast and, if it returns 0,
 C2:7DB5 head Stub_Spell_CastFar (X = self & $1FFF). M = 8 while the spell fields are written.
 C2:7DE7 head While ySpeedSub is set moves the wall down (WallFace_MoveDown); at mapY >= $118 with self alive sets
 C2:7DE7 head the hp of the three characters to 0 (crushed). In: X = self.
@@ -804,8 +804,8 @@ C2:7ED5 head into the intro wait.
 C2:827D head State 2: when the animation ends back to state 1, sprite script $11D, and the attack runs.
 C2:82C0 head Fires a projectile from the eye: clears self's struckMask, loads attack A for the eye
 C2:82C0 head (Stub_Stats_LoadAttackRecord), then SetupObj_SpawnProjectile of kind A from the eye at offset
-C2:82C0 head (setupScratch, setupScratch + 2) toward self's targetSlot. In: A = kind (= attack), setupScratch /
-C2:82C0 head + 2 = dx, dy.
+C2:82C0 head (shotX, shotY) toward self's targetSlot. In: A = kind (= attack), shotX /
+C2:82C0 head shotY = dx, dy.
 C2:82E4 head The eye casts spell A at the eye's targetSlot (spellTargets = slot + 1, one target, spirit 0), then
 C2:82E4 head Stub_Spell_BeginCast and, if it returns 0, Stub_Spell_CastFar. M = 8 while the spell fields are
 C2:82E4 head written.
@@ -833,7 +833,7 @@ C2:89E1 head State 0: slotState 1, state 1, sprite script $10C; runs on into Lim
 C2:8A9D head State 0: position ($C0, $C0), state 1, slotState 1, sprite script $173, step 0, drawFlags = 8, word $22
 C2:8A9D head (Actor::screenY) = 0; runs on into LimeSlimeFlash_Cycle.
 C2:8AFC head Init routine of record 11 (Dragon_Record; Snow / Red / Blue Dragon, types $73 / $75 / $77 =
-C2:8AFC head spawnParam 0-2): z $60 (also setupWorkC, the hover base), setupWorkA and setupWorkB 0, side 0,
+C2:8AFC head spawnParam 0-2): z $60 (also hoverBaseZ, the hover base), hoverBaseZSub and hoverPhase 0, side 0,
 C2:8AFC head groundOffset $20; allocates DragonLowPart_Update and DragonOverlay_Update (dragon = self).
 C2:8B3F head Snow Dragon idle list: targets the nearest character; |dy| >= $50: list $F032; |dx| >= $20: $F034;
 C2:8B3F head else the turn list if the side changed (Dragon_TestTurn), else the word at ScriptedObj_ConstPool
@@ -847,10 +847,10 @@ C2:8C69 head [random 0-1], else $F052; other directions Dragon_RedAttackLists [r
 C2:8CB1 head Blue Dragon: as the Red Dragon's with Dragon_BlueAttackLists for the other directions.
 C2:8CFB head Action-script move routine (op $02) of the dragon, from Dragon_ActionTable entries (Dragon_Action02,
 C2:8CFB head 03, 10, 16, 18 and others) and Dragon_MoveAccelerating / Dragon_HoverAndMove: hover phase
-C2:8CFB head (setupWorkB) + 8; z.zSub = base (setupWorkC.setupWorkA) + 16 * sin(phase) (8.8).
+C2:8CFB head (hoverPhase) + 8; z.zSub = base (hoverBaseZ.hoverBaseZSub) + 16 * sin(phase) (8.8).
 C2:8D29 head Move routine (op $02, Dragon_Action17): accelerates along the direction table at Dragon_AccelByDirection
 C2:8D29 head (passed in setupCallVector) by targetDir (SetupObj_AccelerateInDirection,
-C2:8D29 head max speed 2 in setupTemp), hovers (Dragon_Hover), moves (SetupObj_MoveAndTestMap).
+C2:8D29 head max speed 2 in maxAxisSpeed), hovers (Dragon_Hover), moves (SetupObj_MoveAndTestMap).
 C2:8DC1 head End test (op $04, Dragon_Action1B): carry set once |dx| or |dy| to targetSlot is $30 or more
 C2:8DC1 head (Dragon_TestNearX, then Dragon_TestNearY).
 C2:8DD6 head State 0: slotState 1, sprite script $157, state 1, actionHandler = DragonLowPart_StickToDragon,
@@ -1012,7 +1012,7 @@ C2:8AC6 head State 1: every 2 frames colour row 14 = LimeSlimeFlash_PaletteIds[s
 # --- dragons (record 11)
 C2:8B31 head Idle routine: Dragon_IdleChoosers[spawnParam]. Out: A = action list (bank $C2).
 C2:8B85 head Red Dragon: as the Snow Dragon's with x and y swapped ($F032, then $F036).
-C2:8BF7 head side = 1 if the target is left of the dragon (or at the same x), else 0. Out: carry set and A = $F030 (turn list) when
+C2:8BF7 head side = 1 if the target is left of the dragon (or at the same x), else 0. Out: carry set and A = .loword(Dragon_TurnList) when
 C2:8BF7 head   side changed; carry clear otherwise.
 C2:8C20 head Decide routine: Dragon_AttackChoosers[spawnParam]. Out: carry clear and A = attack list, or carry set.
 C2:8CF9 head Lone RTS, not referenced.

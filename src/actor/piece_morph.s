@@ -33,7 +33,7 @@ Actor_ClearMotionState:
     sta a:.loword(actors+Actor::controllerMask),x
     sta a:.loword(actors+Actor::trailHitMask),x
     sta a:.loword(actors+Actor::animKey),x
-    sta a:.loword(actors+54),x
+    sta a:.loword(actors+Actor::moveSkipDelay),x
     sta a:.loword(actors+56),x
     sta a:.loword(actors+Actor::animStep),x
     sta a:.loword(actors+Actor::scriptedActionPending),x
@@ -42,12 +42,12 @@ Actor_ClearMotionState:
     sta a:.loword(actors+Actor::groundEffect),x
     sta a:.loword(actors+Actor::returnTileFlag),x
     sta a:.loword(actors+Actor::groundTile),x
-    sta a:.loword(actors+78),x
-    sta a:.loword(actors+80),x
-    sta a:.loword(actors+82),x
-    sta a:.loword(actors+84),x
-    sta a:.loword(actors+86),x
-    sta a:.loword(actors+88),x
+    sta a:.loword(actors+Actor::contactLatches),x
+    sta a:.loword(actors+Actor::charOffsets),x
+    sta a:.loword(actors+Actor::charOffsets+2),x
+    sta a:.loword(actors+Actor::charOffsets+4),x
+    sta a:.loword(actors+Actor::charOffsets+6),x
+    sta a:.loword(actors+Actor::charOffsets+8),x
     sta a:.loword(actors+Actor::effectState),x
     sta a:.loword(actors+Actor::framePieceCount),x
     sta a:.loword(actors+Actor::colorCycle),x
@@ -157,8 +157,8 @@ Object_CloneActor:
     stz a:.loword(actors+Actor::effectPieceCount),x
     stz a:.loword(actors+Actor::actionKind),x
     stz a:.loword(actors+Actor::moveTimer),x
-    stz a:.loword(actors+100),x
-    stz a:.loword(actors+98),x
+    stz a:.loword(actors+Actor::aiWaitAnimEnd),x
+    stz a:.loword(actors+Actor::aiMoveFrames),x
     rtl
 
 ; Steps a piece morph one frame: each of the spritePieceBuffers+$60 pieces of effectPieces moves by its

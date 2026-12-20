@@ -1,6 +1,6 @@
 7E:19FE 1 menuCharacter           note=character 0-2 the menu screen shows
 7E:9000 $800 menuTilemap          scope=menu note=BG2 tilemap of the menu screen, uploaded to VRAM $5800
-7E:9C00 $220 menuOam              scope=menu note=OAM copy of the menu screen
+7E:9C00 $220 menuOam              scope=menu of=OamBuffer note=OAM copy of the menu screen
 7E:A136 1 actionGridCell          scope=menu note=cursor cell 0-15 of the 4x4 action grid
 7E:A159 1 menuSpriteX             note=pixel x of a menu sprite; the word menuSpriteX (x, then menuSpriteY) is read by NameEntry_DrawCursor and Status_PutSprite16x16: naming cursor x ($13-$DB, steps of 8), status flag sprites, action-grid level cursor ($E3)
 7E:A159 1 menuSpriteRow           in=C7:5EEB-C7:5F4A,ActionGrid_PlaceCharacterSprite,Menu_PutSprite16x16,Menu_PutSprite8x8,LevelsPage_InitSprites,LevelsPage_NextIconPosition,LevelsPage_PutIcon note=row (8-pixel units, OAM y = row * 8) of the 8x8-cell sprite helpers Menu_PutSprite8x8 and its callers
@@ -46,14 +46,13 @@
 7E:A16E 1 statusLevelShown        scope=menuText note=level + 1 printed by Status_PutLevel, compared with 99 by Status_PutExpToNext
 7E:A1E0 $12 statusValues          scope=menuText note=attribute values as words, filled by Status_Copy* for Status_DrawAttributes
 7E:A146 4 goldBcd                 note=packed-decimal gold amount built by Gold_ToDecimal (shift-and-add), least significant byte first
-7E:9C00 4 controllerOrderWork     scope=controllerEdit note=button order 0-3 built by ControllerEdit_BuildOrder (indexed 1-4)
 7E:A17A 2 summaryField            scope=menuText note=index (2 per field) of the save-summary field being built (SaveConfirm_DrawSummary)
 7E:A1CB 1 uiOrBits                note=byte ORed into a value: tile palette bits (Menu_SetItemPalette, $18 = highlight), option mask (ControllerEdit_FindConfig), high nibble (Save_WritePackedFlags)
 7E:A171 1 tileStripsLeft          in=Menu_LoadGraphics note=strips left in the current band of 8
 7E:A171 1 paletteSetsLeft         in=Menu_LoadPalette note=colour sets left to copy (10)
 7E:A171 1 widenBytesLeft          in=Menu_WidenTiles note=bytes left in the current tile (16)
 7E:A171 1 frameTilesLeft          in=Menu_CopyFrameTiles note=tiles left to copy ($1C)
-7E:A198 1 menuBlockAttr           in=Menu_DrawScreen,Menu_WidgetBlockWithAttr,Menu_DrawTileBlock note=attribute byte ORed into every tile of a Menu_DrawTileBlock block; 0 except for widget 2
+7E:A198 1 menuBlockAttr           in=Menu_DrawScreen,Menu_WidgetBlockWithAttr,Menu_DrawTileBlock,ControllerEdit_RedrawOption note=attribute byte ORed into every tile of a Menu_DrawTileBlock block; 0 except for widget 2 (ControllerEdit_RedrawOption clears it before Menu_DrawOptionPictureFar draws through Menu_DrawTileBlock)
 7E:A1C7 2 menuWidgetTileBase      in=Menu_RedrawLayout,Menu_DrawLayoutTiles,Menu_FillFrameInterior note=tile word of the next frame-interior tile (attribute $20 in the high byte), set after the layout tiles
 7E:A1A0 2 helpLineCount           in=Menu_DrawHelpText note=help lines drawn; its parity picks the next line position
 7E:A173 2 labelTextWidth          in=Menu_DrawLabelText note=textColumn of the row just built; labelTextPos moves on by twice this
@@ -78,7 +77,7 @@
 7E:A136 7 menuDigits             scope=menuText note=decimal digits 0-9 of a number, most significant first (Gold_ToDecimal)
 7E:A136 16 windowColoursBackup   scope=windowEdit note=windowColours when the window-edit screen opened
 7E:A1D1 3 editColourRgb          scope=windowEdit note=red, green, blue (0-31) of the edited window colour
-7E:9C00 12 controllerButtonOrder scope=controllerEdit note=button picture (0-3) shown at each of the 4 positions; +4 = copy before the edit, +8 = second copy
+7E:9C00 12 controllerButtonOrder scope=controllerEdit note=+0-3 = button picture (0-3) shown at each of the 4 positions (ControllerEdit_DrawButtons; built from the config by ControllerEdit_BuildOrder, offsets 0-3); +4 = the order being edited (ControllerEdit_Rotate); +8 = copy before the edit (ControllerEdit_CopyOrder)
 # review-b: the controller and window-edit screens keep two copies of controllerConfig in the bytes of
 # textNameCopy (Menu_BackupControllerConfig); used through operand overrides (the routines are not all
 # inside the controllerEdit context ranges).
@@ -99,6 +98,12 @@
 7E:A171 1 namesDiffer             in=NameEntry_CheckDuplicate,NameEntry_CompareNames note=0 before the compare, 1 when a byte of the two names differs
 7E:A171 2 charFieldOffset         in=Menu_GetCharacterFieldIndex,MagicLevels_PutLevel,WeaponLevels_PutLevel,MagicLevels_GetKnownSpells,WeaponLevels_PutExp,MagicLevels_PutExp note=offset of the Actor field from $180 ($40 weapon levels, $44 magic levels, $48 known spells, $50 weapon exp, $58 magic exp)
 7E:A171 2 previewTilesLeft        in=WindowEdit_DrawPreview note=tiles left in the current preview row
+7E:A176 1 stripBandsLeft          in=Menu_LoadGraphics note=bands of 8 tile strips left (8)
+7E:A176 1 widenTilesLeft          in=Menu_WidenTiles note=tiles left to widen ($1C)
+7E:A176 1 glyphPairsLeft          in=Menu_ConvertGlyphsTo2bpp note=glyph pairs left to convert (32)
+7E:A176 1 cellColumnsLeft         in=Menu_FillTileCell note=tiles left in the current row of the 4x4 cell
+7E:A176 1 blockRowsLeft           in=Menu_DrawTileBlock note=rows of the tile block left (from its height byte)
+7E:A176 1 borderTilesLeft         in=WindowEdit_CopyPreviewTiles note=border tiles left to copy (8)
 7E:A173 1 cellBehaviourBits       in=ActionGrid_Apply note=ActionGrid_CellBehaviour of the cell, ORed into aiBehaviour
 7E:A173 2 keptTileAttr            in=ControllerEdit_DrawButtons note=palette bits ($1C00) of the tilemap word being replaced, ORed into the new button tile
 7E:A173 2 tilemapRowPos           in=Menu_SkipFrameInterior note=X on entry, added to 2 * windowWidth

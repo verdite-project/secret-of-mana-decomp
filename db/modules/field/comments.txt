@@ -512,7 +512,7 @@ C1:B546 head Builds the next frame (+$20): even pixel columns moved down one row
 C1:B546 head copied; then tileAnimSrcFrame = the new frame.
 C1:B5AD head Vertical wave: transposes the two-tile frame at tileAnimSrcFrame, builds 16 horizontal-wave frames
 C1:B5AD head from it (TileAnim2_BuildHorizontalWave), then transposes each of the 16 frames back ($40 apart).
-C1:B5AD head tileAnimSrcFrame is left at the start of the frames.
+C1:B5AD head tileAnimSrcFrame ends $400 past the start (16 frames x $40); callers that need the start must reload it.
 C1:B5D4 head Transposes (rows <-> columns) both 8x8 4bpp tiles of the $40-byte frame at tileAnimSrcFrame,
 C1:B5D4 head each bitplane by TileAnim2_TransposePlane. Y = 0 on exit.
 C1:B609 head Transposes one bitplane in place: the 8 bytes at tileAnimSrcFrame + Y, Y+2 ... Y+14, through

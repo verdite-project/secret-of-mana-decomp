@@ -24,19 +24,19 @@ Aegagropilon_Init:
     lda #$005F
     jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
-    stx z:<setupScratch
+    stx z:<selfObject
     .i16
     ldx #.loword(AegagropilonPart_Update)
     ldy #$3801
     jsr SetupObj_Allocate
-    lda z:<setupScratch
+    lda z:<selfObject
     sta a:SetupObject::params,x
     lda #$0000
     sta a:SetupObject::params+2,x
     ldx #.loword(AegagropilonPart_Update)
     ldy #$3801
     jsr SetupObj_Allocate
-    lda z:<setupScratch
+    lda z:<selfObject
     sta a:SetupObject::params,x
     lda #$0001
     sta a:SetupObject::params+2,x
@@ -103,7 +103,7 @@ Aegagropilon_AttackRoutines:
 ; Attack in mode 0: aims (dir 4); with mode bit 15 set, targetDir 1 and target distance
 ; (SetupObj_GetTargetDistance16) < 2: Aegagropilon_AttackList04; else when the 8-way direction to the target is 4 or
 ; more: Aegagropilon_AttackList02; else without Actor::combatFlags bit 6: Aegagropilon_AttackList01; else when the target's status
-; is clear one of the two words at C2:DADA (ScriptedObj_Data_b+$689) at random, otherwise Aegagropilon_IdleList02.
+; is clear one of the two words at C2:DADA (Aegagropilon_WalkLists+8) at random, otherwise Aegagropilon_IdleList02.
 ; Out: carry clear, A = list.
 Aegagropilon_AttackMode0:
     jsr SetupObj_TargetNearestDir4
@@ -162,8 +162,8 @@ Aegagropilon_AttackMode0:
     clc
     rts
 
-; Attack in mode 1: the first time (sets mode bit 15) one of the four words at C2:DADE (ScriptedObj_Data_b
-; +$68D) at random, carry clear; after that Aegagropilon_AttackList03 with the carry left by Aegagropilon_ChooseAttack
+; Attack in mode 1: the first time (sets mode bit 15) one of the four words at C2:DADE (Aegagropilon_WalkLists
+; +$C) at random, carry clear; after that Aegagropilon_AttackList03 with the carry left by Aegagropilon_ChooseAttack
 ; (its asl of mode's low byte: clear for mode 1). Out: A = list.
 Aegagropilon_AttackMode1:
     ldx z:<setupCurObject
@@ -184,7 +184,7 @@ Aegagropilon_AttackMode1:
     clc
     rts
 
-; Aegagropilon hitRoutine: the word at C2:DAE6 (ScriptedObj_Data_b+$695) indexed by the low byte of mode.
+; Aegagropilon hitRoutine: the word at C2:DAE6 (Aegagropilon_WalkLists+$14) indexed by the low byte of mode.
 ; Out: A = list.
 Aegagropilon_ChooseHitList:
     lda a:BossObject::mode,x

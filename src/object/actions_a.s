@@ -6,7 +6,7 @@
 
 .segment "BANK_02"
 
-.export Field_FlashTileGraphics, ScriptedObj_Data, Mantis_IdleList01, Mantis_IdleList02
+.export Field_FlashTileGraphics, Mantis_Record, Mantis_IdleList01, Mantis_IdleList02
 .export Mantis_IdleList03, Mantis_IdleList04, Mantis_IdleList05, Mantis_IdleList06
 .export Mantis_IdleList07, Mantis_IdleList08, Mantis_AttackList01, Mantis_AttackList02
 .export Mantis_AttackList03, Mantis_AttackList04, Mantis_AttackList05, Mantis_AttackList06
@@ -24,7 +24,7 @@ Field_FlashTileGraphics:
     .incbin "assets/gfx/ui/field_flash_tiles.bin"
     .incbin "rom/C2D077.bin"
 
-ScriptedObj_Data:
+Mantis_Record:
     .incbin "assets/setup/actions_a.bin", $0, $4
     .addr .loword(Mantis_Init)
     .addr .loword(Mantis_ChooseIdleList)

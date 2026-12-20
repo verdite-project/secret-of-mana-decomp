@@ -266,7 +266,7 @@
 7E:0002 1 bg3BlocksLeft          in=Bg3_LoadTiles note=16-byte blocks still to copy and expand into shifted copies (8)
 7E:0000 1 rotatedByte            in=Gfx_RotateBytesLeft note=copy of the source byte: lsr moves its bit 0 into carry, rol puts it at bit 0 of the original (rotate left by one bit)
 7E:BE00 $200 tintedPalette    note=palette built by Palette_StepTint / saved by Palette_SaveForFade; Field_Nmi uploads it instead of bgPaletteShadow while paletteAltSource is set
-7E:D200 $100 paletteAnimEntries note=16-byte palette animation entries (PaletteAnim_Setup / PaletteAnim_Update)
+7E:D200 $100 paletteAnimEntries of=PaletteAnimEntry note=16-byte palette animation entries (PaletteAnim_Setup / PaletteAnim_Update)
 7E:C600 $100 spritePaletteSave  note=copy of spritePaletteShadow kept across the ring menu / shop (Palette_SaveSprites, Palette_RestoreSprites) (review-a)
 # --- iris effect (scope=iris, C2:C976-CEC1; ctx-a)
 7E:0018 1 irisRadius            scope=iris note=circle radius: counted 0-255 up, then down to 0 (IrisEffect_Animate); scales irisCircleTable

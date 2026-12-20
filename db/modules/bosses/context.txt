@@ -430,7 +430,7 @@ C2:5663-C2:56C3 scope=setupMath  # SetupObj_SteerTowardTarget
 C2:5B86-C2:5C0B scope=setupMath  # JabberHead_StartLunge
 C2:5DEF-C2:5E44 scope=setupMath  # JabberHead_PickSwayTarget
 C2:64BE-C2:6501 scope=setupMath  # GigasOrb_Place
-C2:6877-C2:68FB scope=setupMath  # SpringBeak_ComputeLeapSpeeds
+C2:6877-C2:68FB scope=setupMath,unitVector  # SpringBeak_ComputeLeapSpeeds
 C2:6D2F-C2:6D6F scope=setupMath  # Vampire_SteerTowardTarget
 C2:73B7-C2:73E6 scope=setupMath  # MechRider_Bob
 C2:7480-C2:74EE scope=setupMath  # MechRiderShot_Home
@@ -693,3 +693,7 @@ C2:971F-C2:9743 X=ManaBeast|SetupObject|Actor
 # item (read from a record word or a list), so its indexed operands are displacements and print as numbers.
 C2:7EF4-C2:7EFA X=Actor|ptr  # WallFaceEye_StartLeft
 C2:8043-C2:8049 X=SetupObject|Actor|ptr  # WallFaceEye_StartRight
+
+# scratch2: scope unitVector (Math_UnitVector cells, object ram.txt) pushed onto the routines that fill or read them
+C2:67D1-C2:6877 scope=+unitVector  # SpringBeak_StartLeap, SpringBeak_GetLeapPoint, SpringBeak_GetLeapPointSpring, SpringBeak_GetLeapPointAxe
+C2:7E39-C2:7EC3 scope=+setupBodyBox  # WallFace_PushCharacters fills the body and character boxes of SetupObj_TestCharacterOverlap

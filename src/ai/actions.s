@@ -19,7 +19,7 @@ Ai_RunAndApplyAction:
     sep #$20
     .a8
     phx
-    stz a:.loword(actors+100),x
+    stz a:.loword(actors+Actor::aiWaitAnimEnd),x
     jsl Ai_RunFar
     plx
     sep #$20
@@ -67,18 +67,18 @@ Ai_RunAndApplyAction:
     rtl
 @startAttack:
     lda #$80
-    sta a:.loword(actors+100),x
+    sta a:.loword(actors+Actor::aiWaitAnimEnd),x
     stz a:.loword(actors+Actor::aiHoldCharge),x
     jml Actor_StartAttackFar
 @stopMoving:
-    lda a:.loword(actors+103),x
+    lda a:.loword(actors+Actor::aiMoveActive),x
     beq @done
     stz a:.loword(actors+Actor::xSpeed),x
     stz a:.loword(actors+Actor::ySpeed),x
     stz a:.loword(actors+Actor::zSpeed),x
-    stz a:.loword(actors+19),x
+    stz a:.loword(actors+Actor::diagonalMove),x
     stz a:.loword(actors+Actor::animId),x
-    stz a:.loword(actors+103),x
+    stz a:.loword(actors+Actor::aiMoveActive),x
     lda #$FF
     sta a:.loword(actors+Actor::animKey),x
 @done:
@@ -106,7 +106,7 @@ Ai_RunAndApplyAction:
     ora a:.loword(actors+Actor::chargeGauge+1),x
     bne @done
     lda #$80
-    sta a:.loword(actors+100),x
+    sta a:.loword(actors+Actor::aiWaitAnimEnd),x
     sta a:.loword(actors+Actor::aiHoldCharge),x
     jml Actor_StartSwingFar
 @castSpell:
@@ -115,7 +115,7 @@ Ai_RunAndApplyAction:
     lda #$40
     sta a:.loword(actors+Actor::actionKind),x
     lda #$80
-    sta a:.loword(actors+100),x
+    sta a:.loword(actors+Actor::aiWaitAnimEnd),x
     lda #$FF
     sta a:.loword(actors+Actor::animKey),x
     stz a:.loword(actors+Actor::xSpeed),x
@@ -139,7 +139,7 @@ Ai_RunAndApplyAction:
     lda #$40
     sta a:.loword(actors+Actor::actionKind),x
     lda #$80
-    sta a:.loword(actors+100),x
+    sta a:.loword(actors+Actor::aiWaitAnimEnd),x
     lda #$FF
     sta a:.loword(actors+Actor::animKey),x
     stz a:.loword(actors+Actor::xSpeed),x
@@ -186,8 +186,8 @@ Ai_RunAndApplyAction:
     stz a:.loword(actors+Actor::effectPieceCount),x
     stz a:.loword(actors+Actor::actionKind),x
     stz a:.loword(actors+Actor::moveTimer),x
-    stz a:.loword(actors+100),x
-    stz a:.loword(actors+98),x
+    stz a:.loword(actors+Actor::aiWaitAnimEnd),x
+    stz a:.loword(actors+Actor::aiMoveFrames),x
     rtl
 @actionC0OrC1:
     cmp #$C0
@@ -205,8 +205,8 @@ Ai_RunAndApplyAction:
     rts                                 ; rts in a routine entered with jsl (retail bug or unreachable path)
 @moveInDirection:
     lda #$80
-    sta a:.loword(actors+103),x
-    stz a:.loword(actors+19),x
+    sta a:.loword(actors+Actor::aiMoveActive),x
+    stz a:.loword(actors+Actor::diagonalMove),x
     lda a:.loword(actors+Actor::facing),x
     sta z:prevFacing
     lda a:.loword(actors+Actor::animId),x
@@ -216,10 +216,10 @@ Ai_RunAndApplyAction:
     lda a:.loword(actors+Actor::aiActionArgs+2),x
     bne @storeMoveArg
     lda #$80
-    sta a:.loword(actors+100),x
+    sta a:.loword(actors+Actor::aiWaitAnimEnd),x
     lda #$00
 @storeMoveArg:
-    sta a:.loword(actors+98),x
+    sta a:.loword(actors+Actor::aiMoveFrames),x
     jsr Ai_DirectionToFacing
     sta a:.loword(actors+Actor::facing),x
     lda a:.loword(actors+Actor::animKey),x
@@ -255,7 +255,7 @@ Ai_DirectionToFacing:
     beq @returnFacing2
     lda #$80
 @bit0StoreDiagonal:
-    sta a:.loword(actors+19),x
+    sta a:.loword(actors+Actor::diagonalMove),x
 @returnFacing2:
     lda #$02
     rts
@@ -271,7 +271,7 @@ Ai_DirectionToFacing:
     beq @returnFacing82
     lda #$01
 @bit1StoreDiagonal:
-    sta a:.loword(actors+19),x
+    sta a:.loword(actors+Actor::diagonalMove),x
 @returnFacing82:
     lda #$82
     rts
@@ -376,7 +376,7 @@ Menu_ApplyItemResult:
     sta a:.loword(actors+Actor::effectColorSet),x
     stz a:.loword(actors+Actor::colorCycle2),x
     lda #$05
-    sta a:.loword(actors+47),x
+    sta a:.loword(actors+Actor::forcedAnimId),x
     stz a:.loword(actors+Actor::frameChanged),x
     stz a:.loword(actors+Actor::effectPieceCount),x
     stz a:.loword(actors+Actor::xSpeed)
