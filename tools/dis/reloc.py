@@ -33,6 +33,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 AUTO_CTX = "context.auto.txt"
 AUTO_OPS = "operands.auto.txt"
+AUTO_DATA = "data.auto.txt"
+HEAD_DATA = ("# Pointer fields derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.\n"
+             "# Words/longs inside data or codec ranges that the generator writes as label references.\n")
 HEAD_OPS = ("# Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.\n"
             "# A hand-written operands.txt line for the same address always wins. After `#`: the evidence.\n")
 HEAD = ("# Register contexts derived by tools/dis/reloc.py -- do not edit; generated from the code map.\n"
@@ -124,6 +127,13 @@ def render_operands(database, prog, found):
     return out
 
 
+def render_tables(database, prog, tables):
+    per = collections.defaultdict(list)
+    for to, (n, bank, why) in sorted(tables.items()):
+        per[prog.region_of(to).module].append("%s +$%X ptr16 bank=%02X  # %s\n" % (fa(canon(to)), 2 * n, bank, why))
+    return {mod: HEAD_DATA + "".join(per.get(mod, ())) for mod in database.module_names()}
+
+
 def counts(prog, rc, by_module=False):
     """Instructions with a DP operand (D) and with an absolute data operand (DB): known / ..."""
     res = collections.defaultdict(collections.Counter)
@@ -154,8 +164,10 @@ def main(argv):
     fnd = ptrs.Finder(prog, rc, ptrs.load_coverage(ROOT) if "--cov" in argv else None)
     found = fnd.run()
     opers = render_operands(database, prog, found)
+    tabs = render_tables(database, prog, fnd.tables)
     changed = []
-    todo = [(mod, AUTO_CTX, text) for mod, text in per.items()] + [(mod, AUTO_OPS, text) for mod, text in opers.items()]
+    todo = [(mod, AUTO_CTX, text) for mod, text in per.items()] + [(mod, AUTO_OPS, text) for mod, text in opers.items()] + \
+        [(mod, AUTO_DATA, text) for mod, text in tabs.items()]
     for mod, fname, text in todo:
         path = os.path.join(database.dir, "modules", mod, fname)
         try:
@@ -163,7 +175,7 @@ def main(argv):
                 old = f.read()
         except OSError:
             old = None
-        if old == text or (old is None and fname == AUTO_OPS and text == HEAD_OPS):
+        if old == text or (old is None and text in (HEAD_OPS, HEAD_DATA)):
             continue
         changed.append("%s/%s" % (mod, fname))
         if not check and os.path.isdir(os.path.dirname(path)):
@@ -184,6 +196,7 @@ def main(argv):
                 mod, c["D const"], c["D frame"], c["D unknown"], c["D conflict"],
                 c["DB const"], c["DB unknown"], c["DB conflict"]))
     print("pointer immediates: %d (%s)" % (len(found), ", ".join("%s %d" % kv for kv in sorted(fnd.why.items()))))
+    print("pointer tables: %d (%d entries)" % (len(fnd.tables), sum(t[0] for t in fnd.tables.values())))
     print("%s %s" % ("would change:" if check else "changed:", ", ".join(changed) if changed else "nothing"))
     print("time %.1fs" % (time.time() - t0))
     return 0

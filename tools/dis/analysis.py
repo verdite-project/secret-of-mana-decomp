@@ -367,7 +367,7 @@ class Program:
                 if addr is not None:
                     t = to_off(addr)
                     kind = "data"
-                    if mode in ("ax", "ay", "alx") and (addr & 0xFFFF) < 0x10 and t is not None and t < ROMSIZE:
+                    if mode in ("ax", "ay", "alx") and not ins.x and (addr & 0xFFFF) < 0x10 and t is not None and t < ROMSIZE:
                         # `lda $0000,x` / `lda f:$C20000,x`: X holds the whole address inside the
                         # bank; the operand is the bank start, not a reference to what is there
                         t = None
@@ -537,6 +537,27 @@ class Program:
             taken.append((o, e))
             self.assets.append((o, e, a))
         self.assets.sort(key=lambda t: t[0])
+        # pointer fields (data.auto.txt): inside untyped data or codec ranges, not in code/typed data
+        self.ptr_fields = {}          # off -> (size, target off, run bank of the value)
+        for (s0, e0, size, bank, file, line) in self.db.ptrfields:
+            o0 = to_off(s0)
+            if o0 is None or o0 >= ROMSIZE or (e0 - s0) % size:
+                self.problem("error", "pointer field %s: bad range" % fa(s0), file, line)
+                continue
+            reg = self.region_of(o0)
+            for o in range(o0, o0 + (e0 - s0), size):
+                if reg is None or o + size > reg.offend or any(kind[i] for i in range(o, o + size)) or \
+                        any(d.args["_off"] <= o < d.args["_end"] for d in self.datadefs) or o in self.table_at:
+                    continue
+                im = self.img
+                v = im[o] | (im[o + 1] << 8) | ((im[o + 2] << 16) if size == 3 else 0)
+                a24 = v if size == 3 else (((bank if bank is not None else self.run_bank(o)) << 16) | v)
+                t = to_off(a24)
+                if t is None or t >= self.n or self.region_of(t) is None:
+                    continue
+                self.ptr_fields[o] = (size, t, a24)
+                self._add_ref(t, o, "data")
+        self.ptr_field_offs = sorted(self.ptr_fields)
         # typed ranges and codec ranges: a reference into the middle is written as start+offset
         self._ranges = sorted([(d.args["_off"], d.args["_end"]) for d in self.datadefs] +
                               [(o, e) for (o, e, _a) in self.assets])

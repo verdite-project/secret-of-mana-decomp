@@ -113,6 +113,7 @@ class Finder:
         return q.off
 
     def run(self):
+        self.tables = {}         # table start off -> (entries, bank, reason)
         self.retaddr()
         self.mvn()
         self.ptr_cells()
@@ -236,6 +237,29 @@ class Finder:
                             for e in (s.ea or ()):
                                 banks.add(e >> 16)
                     uses[r][c].add(("s", tuple(sorted(banks))))
+        # a cell may be filled in one routine and dereferenced in a callee: add the database-wide uses
+        # of long pointer cells, and of short ones whose every use has the same single bank
+        glob = collections.defaultdict(set)
+        for r_, cu in uses.items():
+            for c, ks in cu.items():
+                glob[c] |= ks
+        gextra = {}
+        for c, ks in glob.items():
+            if ("l",) in ks:
+                gextra[c] = {("l",)}
+            else:
+                banks = set()
+                for k in ks:
+                    banks.update(k[1] if isinstance(k[1], tuple) else (k[1],))
+                if len(banks) == 1:
+                    gextra[c] = {("s", tuple(banks))}
+        allr = set(p.routine_of(o) for o in p.insn_offs)
+        for r_ in allr:
+            cu = uses[r_]
+            for c, ks in gextra.items():
+                if c not in cu:
+                    cu[c] = ks
+        self.ptr_table_loads(uses)
         for off in p.insn_offs:
             ins = p.insn[off]
             reg = LD_IMM.get(ins.op)
@@ -294,6 +318,124 @@ class Finder:
                 if E is None:
                     continue
                 self.add(off, ".loword(%s)" % E, "ptr16 stored to $%04X, used as (%s) at a known data bank" % (cell, "$%04X" % cell))
+
+    def _cell_bank(self, r, cell, kinds):
+        """Bank a pointer in `cell` points into, from its uses in routine r, or None."""
+        if ("l",) in kinds:
+            bank, _bs, _bv = self._bank_store(r, cell + 2)
+            return bank
+        banks = set()
+        for k in kinds:
+            if k[0] == "s":
+                banks.update(k[1] if isinstance(k[1], tuple) else (k[1],))
+        return banks.pop() if len(banks) == 1 else None
+
+    def ptr_table_loads(self, uses):
+        """`lda table,x` (16-bit) whose value is stored to a pointer cell: the table holds pointers."""
+        p = self.p
+        for off in p.insn_offs:
+            ins = p.insn[off]
+            if ins.op not in (0xBF, 0xBD, 0xB9) or ins.m:
+                continue
+            if ins.op == 0xBF:
+                base = ins.val
+            else:
+                db = self.rc.db.get(off)
+                if db is None or db[0] != "const":
+                    continue
+                base = (db[1] << 16) | ins.val
+            to = _is_rom_addr(p, base)
+            if to is None:
+                continue
+            r = p.routine_of(off)
+            ib = self._index_base(off + ins.ln, "A")
+            if ib is not None:
+                self._table(to, ib[0], "loaded at %s, used as the index of %s" % (fa(canon(off)), fa(canon(ib[1]))))
+                continue
+            u = uses.get(r)
+            if not u:
+                continue
+            q = off + ins.ln
+            cell = None
+            for _ in range(10):
+                ni = p.insn.get(q)
+                if ni is None or p.kind[q] != 1:
+                    break
+                mn = OPS[ni.op][0]
+                if ST_REG.get(ni.op) == "A" and not ni.m:
+                    cell = self._cell(ni, q)
+                    break
+                if mn in CHANGES["A"] or mn in STOP:
+                    break
+                q += ni.ln
+            if cell is None or cell not in u:
+                continue
+            bank = self._cell_bank(r, cell, u[cell])
+            if bank is None:
+                continue
+            self._table(to, bank, "loaded at %s into pointer $%04X" % (fa(canon(off)), cell))
+
+    def _index_base(self, q, reg):
+        """Follow a value in `reg` (straight line) through TAX/TAY to an indexed load whose operand is
+        a bank start (`lda f:$C80000,x`, `lda $0000,y` under DB=$C8): -> (bank, site) or None."""
+        p = self.p
+        for _ in range(8):
+            ni = p.insn.get(q)
+            if ni is None or p.kind[q] != 1:
+                return None
+            mn, mode = OPS[ni.op]
+            if reg == "A" and mn in ("TAX", "TAY"):
+                reg = mn[2]
+            elif reg in ("X", "Y") and mode in ("alx", "ax", "ay") and \
+                    ((mode in ("alx", "ax") and reg == "X") or (mode == "ay" and reg == "Y")) and (ni.val & 0xFFFF) < 0x10:
+                if mode == "alx":
+                    bank = ni.val >> 16
+                else:
+                    db = self.rc.db.get(q)
+                    if db is None or db[0] != "const":
+                        return None
+                    bank = db[1]
+                if _is_rom_addr(self.p, (bank << 16) | 0x8000) is None and bank < 0x40:
+                    return None
+                return bank, q
+            elif mn in CHANGES.get(reg, ()) or mn in STOP:
+                return None
+            q += ni.ln
+        return None
+
+    def _table(self, to, bank, why):
+        """Entries of a ptr16 table at image offset `to` into `bank`: while plausible."""
+        p = self.p
+        reg = p.region_of(to)
+        lim = reg.offend
+        for (a, e) in p._ranges:
+            if a <= to < e:
+                lim = min(lim, e)
+        o = to
+        n = 0
+        bad = 0
+        while o + 2 <= lim:
+            if o != to and o in p.labels:
+                break
+            if any(p.kind[i] for i in (o, o + 1)):
+                break
+            v = p.img[o] | (p.img[o + 1] << 8)
+            if v in (0x0000, 0xFFFF):
+                bad += 1
+                if bad > 8:
+                    break
+            else:
+                t = _is_rom_addr(p, (bank << 16) | v)
+                if t is None:
+                    break
+                bad = 0
+            n += 1
+            o += 2
+        n -= bad
+        if n > 0:
+            old = self.tables.get(to)
+            if old is None or old[0] < n:
+                self.tables[to] = (n, bank, why)
 
     def _bank_store(self, r, cell):
         """`lda #b / sta cell` in routine r: -> (bank, site of the immediate, immediate value)."""

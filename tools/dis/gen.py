@@ -69,6 +69,7 @@ class Generator:
         self._emitted = set()
         self.sym_sites = set()               # instructions whose operand was written as an expression
         self.sym_data = set()                # offsets of pointer-table entries written as label references
+        self.sym_data_size = {}              # their sizes where not 3
         self.stats = {"insn_bytes": 0, "insn": 0, "table_bytes": 0, "typed_bytes": 0, "inline_bytes": 0,
                       "fill_bytes": 0, "incbin_bytes": 0, "asset_bytes": 0, "sym_operands": 0}
         self._segments()
@@ -857,7 +858,10 @@ class Generator:
         o = s
         while o < e:
             self._data_label(o, out, state)
-            stop = self._next_label(o, e)
+            if self._ptr_field(o, out):
+                o += self.p.ptr_fields[o][0]
+                continue
+            stop = self._next_field(o, self._next_label(o, e))
             if o == s and stop == e:
                 text = '    .incbin "%s"' % inc
             else:
@@ -865,6 +869,37 @@ class Generator:
             out.append((o, self._with_eol(text, self._comment(canon(o), "eol"))))
             o = stop
         self.stats[stat] += e - s
+
+    def _next_field(self, o, e):
+        """First pointer field offset in (o, e), or e."""
+        fo = self.p.ptr_field_offs
+        i = bisect.bisect_right(fo, o)
+        return fo[i] if i < len(fo) and fo[i] < e else e
+
+    def _ptr_field(self, o, out):
+        """Emit the pointer field at o (data.auto.txt) as a label reference; -> True if there is one."""
+        f = self.p.ptr_fields.get(o)
+        if f is None:
+            return False
+        size, t, a24 = f
+        rt = self.p.ref_text(t, o)
+        text = None
+        if rt is not None:
+            E, V = rt
+            if size == 2 and (V & 0xFFFF) == (a24 & 0xFFFF):
+                text = "    .addr .loword(%s)" % E
+            elif size == 3:
+                lf = long_form(E, V, a24)
+                if lf is not None:
+                    text = "    .faraddr %s" % lf
+        if text is None:
+            img = self.p.img
+            text = "    .byte " + ", ".join("$%02X" % b for b in img[o:o + size])
+        else:
+            self.sym_data.add(o)
+            self.sym_data_size[o] = size
+        out.append((o, text))
+        return True
 
     def _emit_slice(self, s, e, rs, re_, out, state):
         """Emit [s, e) as .incbin of the ROM slice [rs, re_)."""
@@ -875,7 +910,10 @@ class Generator:
         o = s
         while o < e:
             self._data_label(o, out, state)
-            stop = self._next_label(o, e)
+            if self._ptr_field(o, out):
+                o += self.p.ptr_fields[o][0]
+                continue
+            stop = self._next_field(o, self._next_label(o, e))
             if o == rs and stop == re_:
                 text = '    .incbin "%s"' % name
             else:
@@ -910,7 +948,7 @@ class Generator:
             self._item_start(a, out)
             if fill:
                 self._emit_fill(a, b, out, state)
-            elif has_code and e - s <= RAW_INLINE_MAX:
+            elif has_code and e - s <= RAW_INLINE_MAX and self._next_field(a - 1, b) == b:
                 self._rows(a, b, 1, 16, ".byte", out, state)
                 self.stats["inline_bytes"] += b - a
             else:

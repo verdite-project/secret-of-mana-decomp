@@ -198,6 +198,24 @@ class DB:
             if mod not in self.module_names():
                 self.problem("error", self.extra[mod][0][1], self.extra[mod][0][2], "extra: no module %r" % mod)
         # database-wide symbol files (shared; coordinator-owned)
+        # generated pointer fields (tools/dis/reloc.py): words/longs inside data -- also inside codec
+        # ranges -- that the generator writes as label references
+        self.ptrfields = []         # (start, end, size 2|3, bank or None, file, line)
+        if load_code:
+            for mod in self.module_names():
+                path = os.path.join(dbdir, "modules", mod, "data.auto.txt")
+                for n, s in _lines(path):
+                    t = s.split()
+                    nxt = t[1] if len(t) > 1 and t[1].startswith("+") else None
+                    rg = self._range(t[0], path, n, nxt)
+                    if rg is None:
+                        continue
+                    pos, kv = _kv(t[2:] if nxt else t[1:])
+                    if not pos or pos[0] not in ("ptr16", "ptr24"):
+                        self.problem("error", path, n, "want: <range> ptr16|ptr24 [bank=BB]")
+                        continue
+                    bank = int(kv["bank"], 16) if "bank" in kv else None
+                    self.ptrfields.append((rg[0], rg[1], 2 if pos[0] == "ptr16" else 3, bank, path, n))
         # generated operand expressions (tools/dis/reloc.py): used where no hand-written override is
         self.operands_auto = set()
         if load_code:

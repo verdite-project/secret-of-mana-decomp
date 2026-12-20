@@ -42,7 +42,7 @@ def diff(prog, g, built):
         for i in range(1, ins.ln):
             sym_bytes.add(off + i)
     for off in g.sym_data:
-        for i in range(3):
+        for i in range(g.sym_data_size.get(off, 3)):
             sym_bytes.add(off + i)
     asset_ranges = sorted((o, e) for (o, e, a) in prog.assets)
     astarts = [o for (o, e) in asset_ranges]
