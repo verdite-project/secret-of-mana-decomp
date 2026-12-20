@@ -210,7 +210,15 @@ class Generator:
                 else:
                     self.shift_report.append((area[0], "no room", len(want), need, budget))
             if shift.get("rotate"):
-                cut = self._rotation_cut(regs)
+                # a `fixed` file keeps its address: rotate only what follows the leading fixed files
+                rregs = list(regs)
+                while rregs and getattr(rregs[0], "fixed", False):
+                    rregs.pop(0)
+                if any(getattr(r, "fixed", False) for r in rregs) or any(
+                        rregs and rregs[0].off <= to_off(us) < rregs[-1].offend for (us, _ue, _f, _l) in self.db.units
+                        if to_off(us) is not None):
+                    rregs = []
+                cut = self._rotation_cut(rregs) if rregs else None
                 if cut is None:
                     self.shift_report.append((area[0], "not rotated", 0, 0, 0))
                 elif cut[1] is None:
