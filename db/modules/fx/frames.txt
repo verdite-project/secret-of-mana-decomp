@@ -1,0 +1,74 @@
+# Names of stack-frame locals and stack arguments (docs/database.md, "Frame locals").
+# <routine address | range>[,...]  <offset>  <size>  <name>  [# note, copied into the source]
+C1:2997  $01  2  descriptor                 # X at entry (pushed X)
+C1:2B80  $01  2  descriptorsLeft            # counts fxDmaRunCount down
+C1:2C19  $01  1  targetsLeft
+C1:2C19  $02  2  spellEffect                # Y at entry
+C1:2C19  $04  2  effectSlot                 # FxEffectSlot of the current target
+C1:2C19  $07  2  paletteLayer               # from Fx_LoadEffectFar
+C1:2C19  $09  1  burstTarget                # $FF: each slot's own target; else the caster's target
+C1:2C19  $0A  1  newRepeat                  # written to FxSpellEffect::repeat
+C1:2CC7  $01  1  target                     # A at entry
+C1:2CC7  $02  2  burst
+C1:2CC7  $04  1  spritePalette              # colourSelect bits 4-6 of the layer
+C1:2D38  $01  2  burst                      # X at entry (pushed X)
+C1:2D63  $01  1  frameIndex
+C1:2D63  $02  2  sprite                     # current sprite slot of the list
+C1:2D63  $04  1  spritesLeft
+C1:2DB0  $01  2  burstHalf
+C1:2DB0  $03  2  position
+C1:2E06  $01  2  burst
+C1:2E06  $03  2  burstHalf
+C1:302E  $01  2  blocksLeft
+C1:302E  $03  2  sourceBase                 # X at entry
+C1:302E  $05  2  entry                      # offset of the current 3-byte list entry in Fx_EffectData
+C1:30E2  $01  1  mask                       # A low byte at entry, shifted right per word
+C1:3113  $01  1  effectArg                  # A low byte at entry
+C1:3113  $02  2  paletteLayer               # X at entry
+C1:3113  $04  2  spellEffect                # Y at entry
+C1:3113  $06  2  candidates                 # 16 palette slots allocated for the choice
+C1:3113  $08  2  setupObject                # record of the target, advanced by one per paletteRows byte
+C1:3113  $0A  2  itemsLeft                  # count of the current loop
+C1:3113  $0C  2  paletteCursor              # next word of candidates, then of the layer's palettes
+C1:31E4  $01  1  effectArg                  # A low byte at entry
+C1:31E4  $02  2  paletteLayer               # X at entry
+C1:31E4  $04  2  spellEffect                # Y at entry
+C1:31E4  $06  2  paletteCursor              # next word of the layer's palettes
+C1:31E4  $08  2  itemsLeft                  # count of the current loop
+C1:31E4  $0A  2  effectSlot                 # FxEffectSlot of the current target
+C1:3297  $01  1  effectArg                  # A low byte at entry, passed on to the pickers
+C1:3297  $02  2  paletteLayer               # X at entry
+C1:3297  $04  2  spellEffect                # Y at entry
+C1:3297  $06  1  palettesLeft
+C1:332C  $01  2  colourSelect
+C1:332C  $03  2  paletteLayer
+C1:332C  $05  2  definition                 # X at entry: offset in Fx_EffectData
+C1:332C  $07  2  spellEffect                # Y at entry
+C1:332C  $09  2  palettesLeft
+C1:332C  $0B  2  targetColours              # definition word 12: colours loaded into each target's palette
+C1:332C  $0D  1  coldataValue
+C1:332C  $0E  1  cgadsubValue
+C1:345A  $01  1  palettesLeft
+C1:345A  $02  2  paletteCursor
+C1:345A  $04  2  paletteLayer               # X at entry
+C1:345A  $06  2  spellEffect                # Y at entry
+C1:34E1  $01  2  paletteLayer               # Y at entry
+C1:3527  $01  2  paletteLayer               # Y at entry
+C1:356D  $01  2  paletteLayer               # Y at entry
+C1:3597  $01  2  paletteLayer               # Y at entry
+C1:36D4  $01  2  palettesLeft
+C1:36D4  $03  2  paletteCursor
+C1:3711  $01  2  paletteLayer               # X at entry
+C1:2E94  $08  2  argPosX                    # stack argument: posX the far caller pushed last
+C1:2E94  $0A  2  argPosY                    # stack argument: posY the far caller pushed first
+C1:37E7  $01  2  spellEffect                # Y at entry
+C1:37E7  $03  2  tileBuffer                 # Fx_Alloc of tileCount * 32 bytes
+C1:37E7  $05  2  definition                 # X at entry, then its offset in Fx_EffectData
+C1:37E7  $07  2  tileCount                  # definition byte 0
+C1:386F  $01  2  frameWord                  # low byte: tile bits 0-5, flags bits 6-7; high byte: x / y offset nibbles
+C1:386F  $08  2  argPosX                    # stack argument pushed last by the caller
+C1:386F  $0A  2  argPosY                    # stack argument pushed first by the caller
+C1:38EA  $01  2  height                     # Actor::height of the slot
+C1:392B  $01  1  spritesLeft                # A low byte at entry
+C1:392B  $02  1  palette                    # A high byte at entry
+C1:395B  $01  1  spritesLeft                # A low byte at entry
