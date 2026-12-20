@@ -717,11 +717,11 @@ Party_ResetCombatState:
     bne @clearCharacter
     sep #$20
     .a8
-    lda a:$00EE
+    lda a:controllerConfig
     sta a:$CC6D
-    lda a:$00EF
+    lda a:controllerConfig+1
     sta a:$CC6E
-    lda a:$00F0
+    lda a:controllerConfig+2
     sta a:$CC6F
     ldx #$0000
     jsl Stats_Recalculate

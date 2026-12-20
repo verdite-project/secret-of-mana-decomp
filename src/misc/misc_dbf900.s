@@ -6,9 +6,12 @@
 
 .segment "BANK_DB"
 
-.export sub_DBF900
+.export Vram_UploadTileBlocks
 
-sub_DBF900:
+; Uploads 16x16 tile blocks to VRAM, called once by sub_C2019E (C2:01DB): for each of
+; the $4D bytes of 7E:0F55 without bit 7, Vram_UploadTileBlock with the byte as source
+; cell and its index as destination. DMA channels 6 and 7, DB = 0. JSL; returns 16-bit.
+Vram_UploadTileBlocks:
     sep #$30
     .a8
     .i8
@@ -31,7 +34,7 @@ sub_DBF900:
     sta z:$68
     txa
     phx
-    jsr sub_DBF936
+    jsr Vram_UploadTileBlock
     plx
 @loc_DBF92E:
     inx
@@ -42,7 +45,10 @@ sub_DBF900:
     .i16
     rtl
 
-sub_DBF936:
+; Uploads one 16x16 block: source = cell z:$68 of a sheet in bank 7F at $2000 (16 cells per
+; $800, sheet rows of 8 cells, $2000-$3FFF skipped), destination VRAM word address $6000 +
+; 16 * D9:7F35[index A]; the two 64-byte rows go to dest and dest + $100. Uses 7E:0E7D/0E7F.
+Vram_UploadTileBlock:
     sta z:$6A
     rep #$20
     .a16

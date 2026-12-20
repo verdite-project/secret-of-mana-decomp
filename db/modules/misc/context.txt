@@ -1,0 +1,9 @@
+# Register context of misc. Credits_Update sets DB = $7E itself (CC:0900) and is called from
+# Dialogue_Update, which runs with D = 0. The C9 copy is the same code.
+CC:0900-CC:0B5B DB=$7E D=$0000 scope=credits
+CC:096A-CC:0992 DB=$00
+CC:0B16-CC:0B35 DB=?
+C9:FD80-C9:FFDB DB=$7E D=$0000 scope=credits
+C9:FDEA-C9:FE12 DB=$00
+C9:FF96-C9:FFB5 DB=?
+DB:F900-DB:F9A8 DB=$00

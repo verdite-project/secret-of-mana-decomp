@@ -1,0 +1,6 @@
+# RAM of misc. Format: docs/database.md. The staff roll reuses window-engine RAM; these names
+# hold only inside the credits code (scope=credits).
+7E:A161 1 creditsStep            scope=credits note=step of Credits_Update (Credits_StepHandlers at CC:0B61)
+7E:A171 1 creditsScrollCount     scope=credits note=pixels scrolled; every 16 a row is done, 0 again = scrolled out
+7E:A18F 2 creditsRowOffset       scope=credits note=offset of the current row in the tilemap buffer 7E:9400 ($80 per row, wraps at $800 to 2)
+7E:A19B 2 creditsPutOffset       scope=credits note=offset in 7E:9400 where the next glyph goes

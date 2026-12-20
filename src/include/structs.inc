@@ -198,3 +198,26 @@
     priority             .res 1
                          .res 4
 .endstruct
+
+.struct SaveSlot
+    headMarker           .res 1
+    checksum             .res 2
+    gameState            .res 128
+    packedFlags          .res 128
+    character0           .res 128
+    character1           .res 128
+    character2           .res 128
+    actorHead0           .res 6
+    actorHead1           .res 6
+    actorHead2           .res 6
+    savedControllerConfig .res 3
+    controllerMask       .res 1
+    windowSettings       .res 17
+    entrance             .res 2
+    patternsAndGrid      .res 11
+    saveCount            .res 1
+    latestSaveCount      .res 1
+    savedReturnDoor      .res 2
+    tailMarker           .res 1
+                         .res 324
+.endstruct

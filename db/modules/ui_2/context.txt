@@ -1,0 +1,32 @@
+# Register context of ui_2. Format: docs/database.md.
+# Every routine is reached from the menu code (Menu_RunScreen: D = 0, DB = $7E) or, for
+# Gold_ToDecimal, from Text_BuildGoldString (DB = $7E, D = 0). Narrower ranges: scopes, and
+# where the code switches DB itself (PHB / LDA #bank / PHA / PLB).
+C7:5000-C7:7129 DB=$7E D=$0000 scope=menu
+# text building (9C00 = menuTextBuffer, A136 = menuDigits)
+C7:530C-C7:541E scope=menuText
+C7:541E-C7:553F scope=menuText
+C7:5979-C7:5BCA scope=menuText
+C7:5D17-C7:5DDC scope=menuText
+C7:6401-C7:6AD2 scope=menuText
+C7:6BCF-C7:6BDD scope=menuText
+# window edit colour components (A136 = windowColoursBackup, A1D1 = editColourRgb)
+C7:6045-C7:6057 scope=windowEdit
+C7:6081-C7:60C7 scope=windowEdit
+C7:626A-C7:62FD scope=windowEdit
+# controller edit (9C00 = controllerButtonOrder)
+C7:6DFC-C7:6E17 scope=controllerEdit
+C7:6E8B-C7:6F74 scope=controllerEdit
+# data bank switches
+C7:51C3-C7:5216 DB=$7E
+C7:5735-C7:574D DB=$00
+C7:58D5-C7:58E9 DB=$00
+C7:5A68-C7:5A85 DB=$CA
+C7:5C7C-C7:5CD6 DB=$30
+C7:5D28-C7:5D65 DB=$00
+C7:5E71-C7:5E93 DB=$C8
+C7:67EA-C7:681D DB=$00
+C7:681F-C7:684D DB=?
+C7:6851-C7:688E DB=$00
+C7:6AC3-C7:6AD0 DB=?
+C7:6E1E-C7:6E26 DB=$C7

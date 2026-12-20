@@ -158,6 +158,17 @@ SOUND_CMD_SWAP_SFX_SIDES     = $FC
 SOUND_CMD_TRANSFER           = $FE
 SOUND_CMD_LEVEL_METER        = $FF
 
+; Sram
+SAVE_SLOT_COUNT              = $04
+SAVE_TAIL_MARKER             = $3A
+SAVE_HEAD_MARKER             = $C5
+SAVE_CHECKSUM_BYTES          = $2B8
+SAVE_SLOT_SIZE               = $400
+SAVE_BACKUP_OFFSET           = $1000
+SRAM_SLOTS                   = $306000
+SRAM_SLOTS_BACKUP            = $307000
+SRAM_LAST_SLOT               = $307FFF
+
 ; Status
 STATUS_FLINCH                = $03
 STATUS_TANGLED               = $04

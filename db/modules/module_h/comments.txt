@@ -1,0 +1,45 @@
+# Routine headers of module_h. Format: docs/database.md.
+# A self-contained BG mode 7 scene: a 32x32-pixel mode 7 picture (16 tiles from C6:6A00) with a
+# backdrop colour band made by HDMA and sprites from the C7:FBA0/FBB8 tables, first scrolled,
+# then rotated and shrunk until it vanishes, then faded out. It drives the PPU directly with
+# NMI off and waits for vblank itself. What the scene shows in the game was not checked in an
+# emulator, so the names describe the mechanics only.
+C6:4000 head Runs the scene: saves direct page 7E:0020-004F to sceneSavedDirectPage (MVN, which also
+C6:4000 head   sets DB = 0), runs Mode7Scene_Main and restores it. JSL from C0:B5B3, which then sets
+C6:4000 head   $E8 = $83 and continues at C0:B03F.
+C6:4028 head Scene body: screen off, NMI off (joypad auto-read only), BG mode 7 with identity matrix,
+C6:4028 head   BG1 and sprites on the main screen, loads the graphics, sets up HDMA channels 6 (CGADD)
+C6:4028 head   and 7 (CGDATA) on the band tables, plays sound command $01 / $28 $0E $FF, screen on.
+C6:4028 head   Three phases: (1) sceneScroll += $10 per frame up to $E0 (band and sprites move);
+C6:4028 head   (2) HDMA off, backdrop = sceneBackdropColour, sceneScroll grows by a slowing step
+C6:4028 head   ($10 down to 2, three frames each); (3) BG1 scrolled to the picture, angle $30, then per
+C6:4028 head   frame BG1VOFS -1, angle -1 (wrapping $47), scale = sceneZoomStep * (1 + phase / 4),
+C6:4028 head   sceneZoomStep doubling every 4 frames until it overflows. Ends with Mode7Scene_FadeOut.
+C6:40E3 pre  Phase 1: band and sprites scroll.
+C6:411C pre  Phase 2: slowing scroll.
+C6:418B pre  Phase 3: rotate and shrink.
+C6:41F6 head Writes the two HDMA tables for the backdrop band: a top band of sceneScroll lines with
+C6:41F6 head   colour sceneBackdropColour, then $E0 - sceneScroll lines of black (each part split in
+C6:41F6 head   two entries when longer than $7F lines).
+C6:4285 head Builds the sprites of the frame: clears the record count; while on screen, a 32x32 block
+C6:4285 head   of four 16x16 sprites at x $B4 (tiles 0, 2, $22, $20); then the 8 entries of C7:FBA0
+C6:4285 head   (x byte, y word: 32x8 strips of four 8x8 sprites from tile 4) and the 8 of C7:FBB8
+C6:4285 head   (one 16x16 sprite, tile 8), each y relative to sceneCameraY; then Mode7Scene_BuildOam.
+C6:438F head Loads the scene graphics: mode 7 tilemap with tiles 1-16 in a 4x4 block at the top left
+C6:438F head   and 0 elsewhere; the 16 mode 7 tiles from C6:6A00 (two pixels per byte, low nibble first);
+C6:438F head   16 colours from C6:75D0 (the first kept in sceneBackdropColour) and 8 sprite colours
+C6:438F head   from C6:75F0 (CGRAM $80); sprite tiles from C6:6700 to VRAM $4000-$4380.
+C6:44DB head Sets the mode 7 matrix from sceneAngle and the scales: M7A = cos / sceneScaleA,
+C6:44DB head   M7B = sin / sceneScaleA, M7C = -sin / sceneScaleD, M7D = cos / sceneScaleD (sine table
+C6:44DB head   C6:46EA, 72 words, cosine = entry + $12).
+C6:4556 head Out: A = sine value z:$30 divided by A (sign of the sine kept, positive results capped at
+C6:4556 head   $7FFF); 24-step long division of |sine| * $100 by A.
+C6:459C head Waits for the start of the next vblank (HVBJOY bit 7, DB = 0).
+C6:45A9 head Same as Mode7Scene_WaitVblank with long addressing (used while DB = $C6).
+C6:45BA head Fades the screen out: two frames, then INIDISP brightness $0F down to 0, one step a frame.
+C6:45D3 head Out: z:$30-$32 = the 16-bit z:$30 times the 8-bit z:$33 (hardware multiplier).
+C6:4604 head Appends a sprite record (sceneSpriteHigh, sceneSpriteX, sceneSpriteY, sceneSpriteTile)
+C6:4604 head   to sceneSprites. JSL.
+C6:462B head Builds sceneOam: all 128 sprites hidden (y $E0), high table cleared, then one entry per
+C6:462B head   record with its two high bits packed four to a byte. JSL.
+C6:46C5 head DMAs sceneOam ($220 bytes) to OAM. JSL.

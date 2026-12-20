@@ -271,7 +271,7 @@ Title_RunFileSelect:
     cmp #$0707
     beq @restartTitle
     jsr Title_SendMusicVolume
-    lda f:$7EA23C
+    lda f:loadedSaveChecksum
     jsl sub_C2000F
     lda f:menuEntrance
     plp
@@ -370,7 +370,7 @@ Dialogue_UpdateBody:
     lda f:dialogueCode
     cmp #$7D
     bne @checkPending
-    jsl sub_CC0900                      ; continue a staff-roll block
+    jsl Credits_Update                  ; continue a staff-roll block
     bra @done
 @checkPending:
     cmp #$00
@@ -378,7 +378,7 @@ Dialogue_UpdateBody:
     lda a:$0000,y
     cmp #$7D
     bne @classifyByte
-    jsl sub_CC0900
+    jsl Credits_Update
     bra @done
 @classifyByte:
     cmp #$50
@@ -1542,7 +1542,7 @@ Window_LoadColours:
 Window_LoadTileGraphics:
     .i16
     ldy #$0000
-    sty a:$A199
+    sty a:.loword(textRowVramStep)
     ldy #$9400
     rep #$20
     .a16
@@ -1560,7 +1560,7 @@ Window_LoadTileGraphics:
     mvn $D20000,$7E0000
     tya
     clc
-    adc a:$A199
+    adc a:.loword(textRowVramStep)
     tay
     lda a:.loword(uiScratch)
     dec a
@@ -1587,7 +1587,7 @@ Window_LoadTileGraphics:
     mvn $D20000,$7E0000
     tya
     clc
-    adc a:$A199
+    adc a:.loword(textRowVramStep)
     tay
     lda a:.loword(uiScratch)
     dec a
