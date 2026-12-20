@@ -44,8 +44,8 @@ C2:ACAC routine Actor_StepSwingArc
 C2:AD52 data    WorldMap_HdmaSetup
 C2:ADAA routine WorldMap_InitHdma
 C2:ADEE routine Map_InitMarkerSprites
-C2:AE1D routine Map_UploadMarkerTilesTop
-C2:AE39 routine Map_UploadMarkerTilesBottom
+C2:AE1D routine Map_UploadMarkerTilePlane0
+C2:AE39 routine Map_UploadMarkerTilePlane1
 C2:AE55 routine Oam_InitBuffers
 C2:AEA5 routine Oam_DmaBuffer
 C2:AEF4 routine AnimScript_LoadSpeedTable

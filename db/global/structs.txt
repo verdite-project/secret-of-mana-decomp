@@ -31,6 +31,7 @@ struct Actor size=$200
   $29 1 moveOverride         # bits 0/1: x/y motion blocked this frame (SetupObj_SetCharacterBlockBits, C1:D017 collision); bits 2/3: x/y motion taken from +$3A/+$3B (a push); cleared each frame except bit 7 (Actor_ApplyGroundEffects; review-c)
   $2A 2 animListPtr          # list of frame ids, indexed by animStep
   $2C 2 controllerMask       # controllers that drive this actor
+  $2E 1 trailHitMask         # targets this attack's weapon trail already hit: bits 0-2 = characters 0-2 (object's trail) or slots 3-5 (character's trail); WeaponTrail_HitTargets sets, WeaponTrail_Start clears
   $30 2 animKey              # facing/animId word the script was looked up for; $FF forces a new lookup (AnimScript_Restart)
   $32 1 removeWhenOffscreen view=aiSpawn  # set-up objects use $32 as SetupObject::mapY, hence a view (operand overrides). 1 for actors the AI spawned (Ai_RunAndApplyAction clone / transform): Object_DespawnIfOffscreen frees them off screen instead of setting offscreen (ctx3-a)
   $33 1 frameBank            # bank of the frame pointer tables
@@ -64,12 +65,15 @@ struct Actor size=$200
   $82 1 tileBank             # graphics bank from typeRecord ($D5 + n)
   $83 1 framePieceCount      # 16x16 pieces of the current frame whose tiles the NMI streams (Sprite_Stream*)
   $84 1 effectPieceCount     # effect pieces (spell graphics, damage digits) streamed from the effect tile buffer
+  $85 1 aiHoldCharge         # non-zero: the AI keeps charging this character's attack (Field_HandleActionButtons, mapEntityMode bit 7); Ai_RunAndApplyAction writes 0 / $80, cleared by Actor_ResetAttackCharge
   $86 2 effectTileWord       # OAM tile/attribute word of the actor's first effect tile (Party_InitForMap per character): weapon pieces are numbered from it (Actor_BuildWeaponPieces); number digits and weapon trails use it with the priority bits of framePieces+2 (ctx3-a)
   $88 1 frameFlip            # flip bits (6-7) from the frame list entry (Actor_UpdateAnimation)
   $89 1 shadowSize           # shadow sprite size 0-3 from a frame entry with delay >= 4 (Object_DrawShadow)
   $8A 1 frameTile            # low byte of the OAM tile/attribute word whose high byte is oamAttr: first tile of the frame pieces (Party_InitForMap per character); Sprite_ParseFrame numbers the pieces from it, Actor_DmaFrameTiles takes the VRAM address from it, Actor_LoadAnimFrameTiles steps it (ctx3-a)
   $8B 1 oamAttr              # OAM attribute byte: bits 1-3 palette, bits 4-5 priority (Object_SetSpritePriority)
   $8C 1 heldControllerMask     # controllerMask set aside while the actor is frozen or petrified (Actor_ApplyRefreshFlags); blocks Controller_TakeCharacter
+  $8D 1 trailRestream        # raised by WeaponTrail_Start; Sprite_StreamCharacterTiles clears it and streams the last tile pair once more
+  $8E 1 groundAttr           # attribute byte 1 & 7 of the tile under the actor (Actor_ReadGroundTile); copied by Event_OpPartyAdd, cleared by Actor_LoadAnimFrameTiles
   $90 16 framePieces  view=frame  # set-up objects keep their state at $90-$9F (SetupObject), hence a view (operand overrides). The frame's sprite pieces, 4 bytes each (x/y offset word, OAM tile/attribute word), built by Sprite_ParseFrame; Actor_CopyFramePieces handles up to 4 and parks the unused ones at $7F7F (ctx3-a)
   $C0 2 weaponBoxOffset      # signed x, y offset of the weapon box from the actor (x, y - height) (C2:0855, C1:D14A)
   $C2 2 weaponBoxSize        # half width, half height (signed bytes); 0 = no weapon box

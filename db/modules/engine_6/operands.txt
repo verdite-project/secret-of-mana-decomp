@@ -104,3 +104,11 @@ C1:F515 tileGfxSource-1
 C1:F518 tileGfxSource-1
 C1:F51B tileGfxSource-1
 C1:F51E tileGfxSource-1
+C1:FAC6 arrivalTiles+$3C0
+C1:FACA arrivalTilesShown+$3C0
+C1:FAD8 arrivalTilesShown+$3C0
+C1:FADC arrivalTiles+$3C0
+C1:FAEA arrivalTilesShown+$3C0
+C1:FAEF arrivalTiles+$3C0
+C1:FAF3 arrivalTilesShown+$3C0
+C1:FAF8 arrivalTiles+$3C0
