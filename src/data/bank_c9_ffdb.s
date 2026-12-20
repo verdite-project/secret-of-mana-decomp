@@ -12,18 +12,18 @@ data_C9FFDB:
     .incbin "rom/C9FFDB.bin"
 
 data_C9FFE1:
-    .addr .loword(sub_C9FD9D)
-    .addr .loword(sub_C9FDDC)
-    .addr .loword(sub_C9FE17)
-    .addr .loword(sub_C9FEAB)
-    .addr .loword(sub_C9FECD)
-    .addr .loword(sub_C9FF05)
+    .addr .loword(CreditsDup_LoadFont)
+    .addr .loword(CreditsDup_ClearScreen)
+    .addr .loword(CreditsDup_PrintLine)
+    .addr .loword(CreditsDup_ScrollLine)
+    .addr .loword(CreditsDup_ScrollOut)
+    .addr .loword(CreditsDup_Finish)
     .addr .loword(sub_C9FF21)
 
 data_C9FFEF:
-    .addr .loword(sub_C9FE4D)
-    .addr .loword(sub_C9FE62)
-    .addr .loword(sub_C9FE68)
-    .addr .loword(sub_C9FE74)
-    .addr .loword(sub_C9FE7A)
+    .addr .loword(CreditsDup_CharColumn)
+    .addr .loword(CreditsDup_CharSkip)
+    .addr .loword(CreditsDup_CharEndBlock)
+    .addr .loword(CreditsDup_CharEndRow)
+    .addr .loword(CreditsDup_CharGlyph)
     .incbin "rom/C9FFF9.bin"

@@ -977,7 +977,7 @@ Combat_ClearTransientState:
     bra @loc_C05DA1
 @loc_C05D9B:
     lda #$01
-    jsl sub_C10024
+    jsl Ai_CallReactionFar
 @loc_C05DA1:
     dec z:$B5
     dec z:$B5

@@ -10,7 +10,7 @@
 
 sub_C2D411:
     ldx z:$87
-    lda a:$0096,x
+    lda a:tileAnimVram,x
     .a16
     cmp #$0006
     bne @loc_C2D42F
@@ -21,14 +21,14 @@ sub_C2D411:
     jsr sub_C2272D
     ldx z:$87
     inc a:$0094,x
-    stz a:$0096,x
+    stz a:tileAnimVram,x
 @loc_C2D42F:
     clc
     rts
 
 sub_C2D431:
     ldx z:$87
-    lda a:$0096,x
+    lda a:tileAnimVram,x
     .a16
     cmp #$0006
     bne @loc_C2D44F
@@ -39,7 +39,7 @@ sub_C2D431:
     jsr sub_C2272D
     ldx z:$87
     dec a:$0094,x
-    stz a:$0096,x
+    stz a:tileAnimVram,x
 @loc_C2D44F:
     clc
     rts

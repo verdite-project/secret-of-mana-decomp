@@ -1,0 +1,6 @@
+# module_c_1 trace overrides (name-g).
+# C0:640E: stub JMP C0:642E (JSL D0:CA10 / RTL) in the public jump table; nothing references it.
+seed C0:640E m8 x16 t2
+# C0:7EDF-8000: unreachable leftovers after Shop_ShowMessage (byte copies of the tails of
+# Shop_RemoveSoldItem and RingMenu_RequestTextRedraw with stray bytes between); nothing jumps in.
+notcode C0:7EDF-C0:8000

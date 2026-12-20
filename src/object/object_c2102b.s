@@ -30,10 +30,10 @@ sub_C2102B:
     clc
     adc a:$0FB4
     sec
-    sbc a:$00A8
+    sbc a:cameraX1
     eor #$FFFF
     inc a
-    sta a:$00B0,x
+    sta a:bg1ScrollX,x
     sta a:$0FBE
     lda z:$8D
     bit #$0004
@@ -47,18 +47,18 @@ sub_C2102B:
     bmi @loc_C21079
 @loc_C21073:
     lda #$FEF0
-    sta a:$00B0,x
+    sta a:bg1ScrollX,x
 @loc_C21079:
-    lda a:$00AA
+    lda a:cameraY1
     sta z:$95
-    lda a:$00C2
+    lda a:layer1PixelHeight
     sec
     sbc #$00E0
     cmp z:$95
     bcs @loc_C21092
-    lda a:$00AA
+    lda a:cameraY1
     sec
-    sbc a:$00C2
+    sbc a:layer1PixelHeight
     sta z:$95
 @loc_C21092:
     lda a:$0FB2
@@ -69,7 +69,7 @@ sub_C2102B:
     sta a:$0FBC
     eor #$FFFF
     inc a
-    sta a:$00B2,x
+    sta a:bg1ScrollY,x
     ldx z:$87
     jsr sub_C22005
     rts
@@ -318,7 +318,7 @@ sub_C211F4:
     and #$00FF
     cmp #$00C0
     beq @loc_C21225
-    lda a:$0090,x
+    lda a:tileAnimFlags,x
     beq @loc_C21225
     sta z:$76
     jmp ($0276)
@@ -326,26 +326,26 @@ sub_C211F4:
     rts
 
 sub_C21226:
-    lda a:$00C4,x
+    lda a:layer2PixelWidth,x
     clc
     adc a:$0064,x
     sta a:$0064,x
-    lda a:$00C6,x
+    lda a:layer2PixelHeight,x
     adc a:$0066,x
     sta a:$0066,x
     bpl @loc_C21247
     stz a:$0064,x
     stz a:$0066,x
-    stz a:$00C4,x
-    stz a:$00C6,x
+    stz a:layer2PixelWidth,x
+    stz a:layer2PixelHeight,x
 @loc_C21247:
-    lda a:$00C4,x
+    lda a:layer2PixelWidth,x
     clc
     adc a:$0FC0
-    sta a:$00C4,x
-    lda a:$00C6,x
+    sta a:layer2PixelWidth,x
+    lda a:layer2PixelHeight,x
     adc a:$0FC2
-    sta a:$00C6,x
+    sta a:layer2PixelHeight,x
     rts
 
 sub_C2125B:
@@ -360,7 +360,7 @@ sub_C2125B:
     sta z:$46
     lda a:$0032,x
     clc
-    adc a:$00A5,x
+    adc a:row2Vram+1,x
     sta z:$4E
     lda a:$001E,x
     beq @loc_C212A0
@@ -402,7 +402,7 @@ sub_C212A2:
     sta z:$5E
     lda a:$0006,x
     sta z:$5A
-    lda a:$0089,x
+    lda a:drawnX1+1,x
     and #$0003
     inc a
     asl a
@@ -494,14 +494,14 @@ sub_C2133F:
     adc #$E600
     sta z:$87
     tax
-    lda a:$008C,x
+    lda a:drawnX2,x
     beq @loc_C21380
-    lda a:$00ED
+    lda a:mapEntityMode
     bit #$0040
     bne @loc_C21378
-    lda a:$008C,x
+    lda a:drawnX2,x
     eor #$0002
-    sta a:$008C,x
+    sta a:drawnX2,x
     bit #$0002
     beq @loc_C21380
 @loc_C21378:
@@ -522,11 +522,11 @@ sub_C2133F:
     rts
 
 sub_C21394:
-    sta a:$009A,x
+    sta a:tileAnim2Count,x
     .a16
     lda #$0001
     sta a:$009E,x
-    stz a:$009C,x
+    stz a:layer1Width,x
     sep #$20
     .a8
     stz a:$005A,x
@@ -575,7 +575,7 @@ sub_C213AD:
 sub_C213EB:
     rep #$20
     .a16
-    lda a:$009A,x
+    lda a:tileAnim2Count,x
     asl a
     tax
     lda f:data_DBF9A8,x
@@ -583,7 +583,7 @@ sub_C213EB:
     ldx z:$87
     sep #$20
     .a8
-    ldy a:$009C,x
+    ldy a:layer1Width,x
 @loc_C213FF:
     lda [$76],y
     sta z:$66
@@ -594,9 +594,9 @@ sub_C213EB:
     sep #$20
     bra @loc_C213FF
 @loc_C2140F:
-    sta a:$00A0,x
+    sta a:layer2Width,x
     lda [$76],y
-    sta a:$00A1,x
+    sta a:layer2Height,x
     iny
     lda [$76],y
     sta a:$009E,x
@@ -604,7 +604,7 @@ sub_C213EB:
     rep #$20
     .a16
     tya
-    sta a:$009C,x
+    sta a:layer1Width,x
     rts
 
 sub_C21425:
@@ -842,13 +842,13 @@ sub_C215B7:
     lda a:$0098,x
     sta z:$8D
     lda a:$002B,x
-    cmp a:$00C0
+    cmp a:layer1PixelWidth
     bcs @loc_C215D2
     sta z:$3C
     lda a:$0032,x
     clc
-    adc a:$00A5,x
-    cmp a:$00C2
+    adc a:row2Vram+1,x
+    cmp a:layer1PixelHeight
     bcc @loc_C215D3
 @loc_C215D2:
     rts
@@ -1055,7 +1055,7 @@ sub_C21723:
     sta z:$46
     lda a:$0032,x
     clc
-    adc a:$00A5,x
+    adc a:row2Vram+1,x
     sta z:$4E
     lda a:$001E,x
     asl a
@@ -1085,7 +1085,7 @@ sub_C21723:
     sta z:$56
     lda a:$0004,x
     sta z:$5E
-    lda a:$0089,x
+    lda a:drawnX1+1,x
     and #$0003
     inc a
     asl a
@@ -1157,7 +1157,7 @@ sub_C217E7:
     ldx z:$87
     lda [$76],y
     tay
-    sta a:$009C,x
+    sta a:layer1Width,x
     rts
 
 sub_C217F0:
@@ -1168,7 +1168,7 @@ sub_C217F0:
     iny
     iny
     lda [$76],y
-    sta a:$00B0,x
+    sta a:bg1ScrollX,x
     iny
     iny
     ldx z:$87
@@ -1177,8 +1177,8 @@ sub_C217F0:
 sub_C21802:
     ldx z:$87
     lda [$76],y
-    sta a:$009A,x
-    stz a:$009C,x
+    sta a:tileAnim2Count,x
+    stz a:layer1Width,x
     asl a
     tax
     lda f:data_DBF9A8,x
@@ -1217,7 +1217,7 @@ sub_C21834:
 
 sub_C2183A:
     ldx z:$87
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     .a16
     and #$00FF
     xba
@@ -1289,7 +1289,7 @@ sub_C2186C:
     inc a
     sta z:$9B
 @loc_C218B6:
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     and #$00FF
     xba
     asl a
@@ -1309,7 +1309,7 @@ sub_C2186C:
 
 sub_C218D6:
     ldx z:$87
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     .a16
     and #$00FF
     xba
@@ -1339,7 +1339,7 @@ sub_C218D6:
 
 sub_C21906:
     ldx z:$87
-    lda a:$00A9,x
+    lda a:cameraX1+1,x
     .a16
     and #$00FF
     xba
@@ -1385,7 +1385,7 @@ sub_C21933:
     ldx #$31D4
     jsr sub_C20D53
     lda z:$97
-    sta a:$009A,x
+    sta a:tileAnim2Count,x
     lda z:$9F
     sta a:$002B,x
     lda z:$A1
@@ -1393,11 +1393,11 @@ sub_C21933:
     lda z:$9D
     sta a:$0066,x
     lda z:$A3
-    sta a:$00B0,x
+    sta a:bg1ScrollX,x
     lda z:$99
-    sta a:$00B2,x
+    sta a:bg1ScrollY,x
     lda z:$9B
-    sta a:$00B4,x
+    sta a:bg2ScrollX,x
     ldx z:$87
     ply
     rts
@@ -1514,7 +1514,7 @@ sub_C21A2A:
 sub_C21A34:
     lda [$76],y
     ldx z:$87
-    sta a:$0088,x
+    sta a:drawnX1,x
     iny
     iny
     rts
@@ -1537,7 +1537,7 @@ sub_C21A3E:
     ldx #$31D4
     jsr sub_C20D53
     lda z:$97
-    sta a:$009A,x
+    sta a:tileAnim2Count,x
     lda z:$9F
     sta a:$002B,x
     lda z:$A1
@@ -1545,11 +1545,11 @@ sub_C21A3E:
     lda z:$9D
     sta a:$0066,x
     lda z:$A3
-    sta a:$00B0,x
+    sta a:bg1ScrollX,x
     lda z:$99
-    sta a:$00B2,x
+    sta a:bg1ScrollY,x
     lda z:$9B
-    sta a:$00B4,x
+    sta a:bg2ScrollX,x
     ldx z:$87
     ply
     rts
@@ -1566,7 +1566,7 @@ sub_C21A81:
     rts
 
 sub_C21A91:
-    lda a:$00A0,x
+    lda a:layer2Width,x
     sta z:$6E
     sep #$20
     .a8
@@ -1605,7 +1605,7 @@ sub_C21A91:
     rts
 
 sub_C21ACA:
-    lda a:$00A0,x
+    lda a:layer2Width,x
     sta z:$6E
     sep #$20
     .a8
@@ -1861,13 +1861,13 @@ sub_C21BE5:
     rts
 
 sub_C21C37:
-    lda a:$00A0,x
+    lda a:layer2Width,x
     sta z:$79
     lda a:$00A2,x
     sta z:$7B
     lda [$79]
     bmi @loc_C21C6F
-    lda a:$0088,x
+    lda a:drawnX1,x
     sta z:$93
     lda z:$89
     sta z:$7C
@@ -1889,7 +1889,7 @@ sub_C21C37:
     jsr sub_C21E06
     rts
 @loc_C21C6F:
-    lda a:$0088,x
+    lda a:drawnX1,x
     sta z:$93
     sep #$10
     .i8
@@ -2005,21 +2005,21 @@ sub_C21CCF:
     clc
     adc a:$0FB4
     sec
-    sbc a:$00A8
+    sbc a:cameraX1
     eor #$FFFF
     inc a
-    sta a:$00B0,x
+    sta a:bg1ScrollX,x
     sta a:$0FBE
-    lda a:$00AA
+    lda a:cameraY1
     sta z:$95
-    lda a:$00C2
+    lda a:layer1PixelHeight
     sec
     sbc #$00E0
     cmp z:$95
     bcs @loc_C21D61
-    lda a:$00AA
+    lda a:cameraY1
     sec
-    sbc a:$00C2
+    sbc a:layer1PixelHeight
     sta z:$95
 @loc_C21D61:
     lda a:$0FB2
@@ -2030,7 +2030,7 @@ sub_C21CCF:
     sta a:$0FBC
     eor #$FFFF
     inc a
-    sta a:$00B2,x
+    sta a:bg1ScrollY,x
     ldx z:$87
     jsr sub_C22005
     stz z:$95
@@ -2131,22 +2131,22 @@ sub_C21E06:
     .i16
     ldy #$0000
     lda [$79],y
-    sta a:$00CA,x
+    sta a:layer2Origin,x
     beq @loc_C21E17
     iny
     iny
     lda [$79],y
-    sta a:$00C8,x
+    sta a:layer1Origin,x
 @loc_C21E17:
     iny
     iny
     lda [$79],y
-    sta a:$00C2,x
+    sta a:layer1PixelHeight,x
     beq @loc_C21E27
     iny
     iny
     lda [$79],y
-    sta a:$00C0,x
+    sta a:layer1PixelWidth,x
 @loc_C21E27:
     iny
     iny
@@ -2163,14 +2163,14 @@ sub_C21E06:
     lda a:$0098,x
     bit #$40
     beq @loc_C21E5B
-    lda a:$00C0,x
+    lda a:layer1PixelWidth,x
     eor #$FF
     inc a
-    sta a:$00C0,x
-    lda a:$00C8,x
+    sta a:layer1PixelWidth,x
+    lda a:layer1Origin,x
     eor #$FF
     inc a
-    sta a:$00C8,x
+    sta a:layer1Origin,x
     lda a:controllerNewButtons,x
     eor #$FF
     inc a
@@ -2179,14 +2179,14 @@ sub_C21E06:
     lda a:$0098,x
     bit #$80
     beq @loc_C21E7D
-    lda a:$00C1,x
+    lda a:layer1PixelWidth+1,x
     eor #$FF
     inc a
-    sta a:$00C1,x
-    lda a:$00C9,x
+    sta a:layer1PixelWidth+1,x
+    lda a:layer1Origin+1,x
     eor #$FF
     inc a
-    sta a:$00C9,x
+    sta a:layer1Origin+1,x
     lda a:controllerNewButtons+1,x
     eor #$FF
     inc a
@@ -2458,7 +2458,7 @@ sub_C22005:
     tay
     lda z:$8F
     sec
-    sbc a:$00A8,y
+    sbc a:cameraX1,y
     sta z:$8F
 @loc_C22020:
     lda z:$8F
@@ -2475,16 +2475,16 @@ sub_C22005:
     tay
     lda z:$91
     sec
-    sbc a:$00AA,y
+    sbc a:cameraY1,y
     sta z:$91
-    lda a:$00C2,y
+    lda a:layer1PixelHeight,y
     sec
     sbc #$0070
-    cmp a:$00AA,y
+    cmp a:cameraY1,y
     bcs @loc_C22054
     lda z:$91
     clc
-    adc a:$00C2,y
+    adc a:layer1PixelHeight,y
     sta z:$91
 @loc_C22054:
     lda a:$0098,x
@@ -2886,13 +2886,13 @@ sub_C22293:
     lda #$0001
     sta a:$0000,x
     stz a:bgModeShadow,x
-    stz a:$0030,x
-    stz a:$00A5,x
+    stz a:displaySettingByte,x
+    stz a:row2Vram+1,x
     lda a:$0032,x
     sta a:tsShadow,x
     stz a:$0034,x
     lda #$3000
-    sta a:$0092,x
+    sta a:tileAnimSource,x
     stz a:$0060,x
     sep #$20
     .a8
@@ -3371,7 +3371,7 @@ sub_C22614:
     lda #$007F
     sta z:$9E
     lda z:$9D
-    jsl sub_C10014
+    jsl Lz_DecompressFar
     sep #$20
     .a8
     lda #$7F
@@ -3409,7 +3409,7 @@ sub_C22660:
     lda #$007F
     sta z:$9E
     lda z:$9D
-    jsl sub_C10014
+    jsl Lz_DecompressFar
     sep #$20
     .a8
     lda #$7F
@@ -3517,9 +3517,9 @@ sub_C2272D:
     pla
     sta a:$009E,x
     pla
-    sta a:$009C,x
+    sta a:layer1Width,x
     pla
-    sta a:$009A,x
+    sta a:tileAnim2Count,x
     rts
 @loc_C22748:
     ply
@@ -3528,7 +3528,7 @@ sub_C2272D:
     rts
 
 sub_C2274C:
-    lda a:$009A,x
+    lda a:tileAnim2Count,x
     beq @loc_C22754
     jmp @loc_C227C1
 @loc_C22754:
@@ -3539,7 +3539,7 @@ sub_C2274C:
     xba
     asl a
     sta z:$66
-    lda a:$009C,x
+    lda a:layer1Width,x
     asl a
     tax
     lda z:$66
@@ -3576,7 +3576,7 @@ sub_C2274C:
     clc
     adc #$0600
     sta z:$76
-    lda a:$009C,x
+    lda a:layer1Width,x
     asl a
     tax
     lda #$C200

@@ -1,0 +1,13 @@
+# Operand overrides of module_h. Format: docs/database.md.
+C6:4007 sceneSavedDirectPage
+C6:4017 sceneSavedDirectPage
+C6:40A3 sceneCgaddHdma
+C6:40B6 sceneColourHdma
+C6:41F6 sceneCgaddHdma
+C6:41F9 sceneColourHdma
+C6:460E sceneSprites
+C6:4659 sceneSprites
+C6:462D sceneOam
+C6:465C sceneOam
+C6:465F sceneOam+$200
+C6:46D5 sceneOam

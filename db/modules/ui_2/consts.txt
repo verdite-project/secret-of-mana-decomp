@@ -1,0 +1,10 @@
+# Constants of ui_2. Format: docs/database.md.
+SRAM_SLOTS          $306000 Sram
+SRAM_SLOTS_BACKUP   $307000 Sram
+SRAM_LAST_SLOT      $307FFF Sram
+SAVE_SLOT_SIZE      $0400   Sram
+SAVE_BACKUP_OFFSET  $1000   Sram
+SAVE_HEAD_MARKER    $C5     Sram
+SAVE_TAIL_MARKER    $3A     Sram
+SAVE_CHECKSUM_BYTES $02B8   Sram
+SAVE_SLOT_COUNT     $04     Sram

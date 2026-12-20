@@ -1,0 +1,462 @@
+# sword.inp -- power-on to "sword in hand, first bushes cut" (map $080, the waterfall area).
+#
+# After newgame.inp the hero stands in the pool below the waterfall. The way on is closed
+# by bushes that only the sword cuts, and the sword stands in a pond that is entered from
+# one place only. The route (found with flood.py, nav by position, and the map/event
+# tables under docs/formats/): down the channel out of the pool, down the small cascade
+# into the meadow, along the left bank (the voice calls at the bank: B closes the text),
+# over the log bridge, north along the right bank to the "I have to find something to cut
+# through" sign text, on north and up the second small cascade into the pond, wade to the
+# spot just north of the sword, face down, press B. The sword scene takes about 3,000
+# frames of text; then back out of the pond and three swings to cut the bushes to the east.
+#
+# The pad lines below are a recorded run (tools/emu/inputs.py compact); they only work
+# after newgame.inp because they are positions replayed blind.
+include newgame.inp
+mark route_start
+# r1: pool -> meadow
+wait 1
+hold Down 74
+hold Left 35
+hold Down 24
+wait 2
+hold Down 23
+hold Left 8
+hold Down 2
+hold Left 30
+hold Down 5
+hold Left 43
+hold Down 5
+hold Left 35
+hold Down 12
+wait 2
+hold Left 14
+hold Down 42
+wait 3
+# r2: meadow -> left bank -> bridge -> right bank -> pond -> sword
+wait 1
+hold Down 14
+hold Right 53
+hold Down 78
+hold B 3
+wait 14
+hold B 3
+wait 14
+hold B 3
+wait 14
+hold B 3
+wait 14
+hold B 3
+wait 14
+hold B 3
+wait 14
+hold B 3
+wait 14
+hold B 3
+wait 14
+hold B 3
+wait 14
+hold B 3
+wait 14
+hold B 3
+wait 14
+hold B 3
+wait 14
+hold Down 44
+hold Right 9
+hold Down 17
+hold Right 8
+hold Down 6
+hold Right 82
+hold Up 13
+hold Right 25
+hold Up 91
+wait 30
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 22
+hold Up 20
+hold Left 19
+hold Up 40
+hold Left 37
+hold Down 67
+wait 2
+hold Down 4
+hold B 3
+wait 75
+mark sword_scene
+# from r3.inlog
+wait 1
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 22
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 22
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 22
+hold Up 20
+wait 3
+# r4: rest of the scene, control again
+wait 1
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 22
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 22
+hold Up 16
+hold Down 16
+wait 3
+mark sword
+save sword
+# r5: out of the pond, back to the bushes, cut through to the east
+wait 1
+hold Up 135
+hold Right 97
+hold Down 12
+hold Right 8
+hold Down 33
+hold Right 18
+hold Down 38
+wait 42
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 20
+hold B 3
+wait 22
+hold Right 6
+hold B 3
+wait 44
+hold Right 10
+hold B 3
+wait 42
+hold Right 10
+hold B 3
+wait 44
+hold Right 20
+hold B 3
+wait 42
+hold Right 20
+wait 3
+mark bushes_cut
+save bushes_cut
+wait 20

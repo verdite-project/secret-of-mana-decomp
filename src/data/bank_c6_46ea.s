@@ -6,10 +6,11 @@
 
 .segment "BANK_C6"
 
-.export data_C64780, data_C67400, data_C67520, data_C675B0, data_C67600, data_C67780, data_C67781
-.export data_C67782, Map_SpotsC00, Map_SpotsD00, data_C67C82, data_C67D80, WorldMap_RowBanks
-.export WorldMap_RowPointers
+.export data_C646EA, data_C64780, data_C67400, data_C67520, data_C675B0, data_C67600, data_C67780
+.export data_C67781, data_C67782, Map_SpotsC00, Map_SpotsD00, data_C67C82, data_C67D80
+.export WorldMap_RowBanks, WorldMap_RowPointers
 
+data_C646EA:
     .incbin "rom/C646EA.bin", $0, $96
 
 data_C64780:

@@ -202,7 +202,7 @@ sub_C2019E:
     bne @loc_C201DB
     stz a:$F000
 @loc_C201DB:
-    jsl sub_DBF900
+    jsl Vram_UploadTileBlocks
     plb
     pld
     plp
@@ -945,7 +945,7 @@ sub_C206EF:
     rts
 
 sub_C206FE:
-    lda a:$00CA,x
+    lda a:layer2Origin,x
     ora a:controllerNewButtons+2,x
     bne @loc_C20708
     sec
@@ -969,7 +969,7 @@ sub_C206FE:
     .i16
     ldx #$0000
 @loc_C20726:
-    lda a:$00C8,y
+    lda a:layer1Origin,y
     sta z:$46,x
     bpl @loc_C20733
     lda #$FF
@@ -1022,7 +1022,7 @@ sub_C206FE:
     rts
 
 sub_C20779:
-    lda a:$00C2,x
+    lda a:layer1PixelHeight,x
     beq @loc_C207C5
     lda a:$002B,x
     sta z:$5E
@@ -1042,7 +1042,7 @@ sub_C20779:
     .i16
     ldx #$0000
 @loc_C2079C:
-    lda a:$00C0,y
+    lda a:layer1PixelWidth,y
     sta z:$56,x
     bpl @loc_C207A9
     lda #$FF
@@ -1106,7 +1106,7 @@ sub_C207C7:
     .i16
     ldx #$0000
 @loc_C20801:
-    lda a:$00C8,y
+    lda a:layer1Origin,y
     sta z:$46,x
     bpl @loc_C2080E
     lda #$FF
@@ -1181,7 +1181,7 @@ sub_C20855:
     rep #$20
     .a16
     bne @loc_C208BA
-    lda a:$00C2,y
+    lda a:layer1PixelHeight,y
     beq @loc_C208BA
     lda a:$0002,y
     sta z:$5E
@@ -1195,7 +1195,7 @@ sub_C20855:
     .i16
     ldx #$0000
 @loc_C20891:
-    lda a:$00C0,y
+    lda a:layer1PixelWidth,y
     sta z:$56,x
     bpl @loc_C2089E
     lda #$FF
@@ -1535,10 +1535,10 @@ sub_C20A9A:
     sbc a:$003C,x
     sta a:$002B,x
 @loc_C20ACC:
-    lda a:$0030,x
+    lda a:displaySettingByte,x
     clc
     adc a:$003E,x
-    sta a:$0030,x
+    sta a:displaySettingByte,x
     lda a:$0032,x
     adc a:$0040,x
     sta a:$0032,x
@@ -1547,10 +1547,10 @@ sub_C20A9A:
     jsr sub_C21723
     bcc @loc_C20AFC
 @loc_C20AE9:
-    lda a:$0030,x
+    lda a:displaySettingByte,x
     sec
     sbc a:$003E,x
-    sta a:$0030,x
+    sta a:displaySettingByte,x
     lda a:$0032,x
     sbc a:$0040,x
     sta a:$0032,x
@@ -1578,7 +1578,7 @@ sub_C20B14:
     sta a:$0060,x
     rep #$20
     .a16
-    stz a:$0096,x
+    stz a:tileAnimVram,x
     .i16
     ldy #$0000
 @loc_C20B23:
@@ -1610,7 +1610,7 @@ sub_C20B4F:
 
 sub_C20B50:
     ldx z:$87
-    lda a:$0096,x
+    lda a:tileAnimVram,x
     .a16
     cmp #$0080
     bcs @loc_C20B67
@@ -1643,7 +1643,7 @@ sub_C20B50:
 
 sub_C20B8B:
     ldx z:$87
-    lda a:$0096,x
+    lda a:tileAnimVram,x
     .a16
     cmp #$0018
     bne @loc_C20BA6
@@ -1652,7 +1652,7 @@ sub_C20B8B:
     ldx z:$87
     jsl sub_C0006F
     ldx z:$87
-    lda a:$0096,x
+    lda a:tileAnimVram,x
 @loc_C20BA6:
     cmp #$0034
     bcs @loc_C20BB8
@@ -1664,9 +1664,9 @@ sub_C20B8B:
     clc
     rts
 @loc_C20BB8:
-    stz a:$00A7,x
+    stz a:column2Vram+1,x
     inc a:$0094,x
-    stz a:$0096,x
+    stz a:tileAnimVram,x
     lda #$8A00
     jsr sub_C23963
     clc
@@ -1678,13 +1678,13 @@ sub_C20BC9:
 
 sub_C20BCE:
     ldx z:$87
-    lda a:$0096,x
+    lda a:tileAnimVram,x
     .a16
     cmp #$0080
     bcs @loc_C20BED
     cmp #$0008
     bne @loc_C20BE8
-    lda a:$0078,x
+    lda a:column1Vram,x
     beq @loc_C20BE5
     jsr sub_C20BC9
 @loc_C20BE5:
@@ -1932,15 +1932,15 @@ sub_C20D53:
     sta a:$0098,x
     lda z:$66
     stz a:$0059,x
-    sta a:$008E,x
+    sta a:drawnY2,x
     stz a:$0094,x
-    stz a:$0096,x
-    stz a:$00AD,x
-    stz a:$0090,x
+    stz a:tileAnimVram,x
+    stz a:cameraX2+1,x
+    stz a:tileAnimFlags,x
     stz a:$0070,x
     stz a:$0062,x
     stz a:$00A3,x
-    stz a:$0088,x
+    stz a:drawnX1,x
     stz a:$0018
     stz a:$001A
     pla
@@ -1951,7 +1951,7 @@ sub_C20DB2:
     stz a:$0E69
     sep #$20
     .a8
-    lda a:$0056
+    lda a:fieldFramePhase
     sta a:$02C9
     bne @loc_C20DC2
     jsr sub_C20E6A
@@ -2211,9 +2211,9 @@ sub_C20F59:
     rts
 
 sub_C20F83:
-    inc a:$0096,x
-    inc a:$00AD,x
-    lda a:$008E,x
+    inc a:tileAnimVram,x
+    inc a:cameraX2+1,x
+    lda a:drawnY2,x
     sta z:$76
     jmp ($0276)
 
@@ -2239,7 +2239,7 @@ sub_C20F91:
     jsr sub_C2102B
 @loc_C20FB4:
     ldx z:$87
-    lda a:$00ED
+    lda a:mapEntityMode
     bit #$0040
     beq @loc_C20FC7
     lda a:$0098,x

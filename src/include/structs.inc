@@ -38,7 +38,8 @@
     aiActionArgs         .res 3
     aiScriptPos          .res 2
     aiCounters           .res 2
-                         .res 4
+    aiMarkX              .res 2
+    aiMarkY              .res 2
     aiFlags              .res 1
     aiLastAction         .res 1
                          .res 1
@@ -196,4 +197,37 @@
                          .res 2
     priority             .res 1
                          .res 4
+.endstruct
+
+.struct RingEntrySprite
+    state                .res 2
+    screenX              .res 2
+    screenY              .res 2
+    tileAttr             .res 2
+    angle                .res 2
+    markerOam            .res 2
+                         .res 4
+.endstruct
+
+.struct SaveSlot
+    headMarker           .res 1
+    checksum             .res 2
+    gameState            .res 128
+    packedFlags          .res 128
+    character0           .res 128
+    character1           .res 128
+    character2           .res 128
+    actorHead0           .res 6
+    actorHead1           .res 6
+    actorHead2           .res 6
+    savedControllerConfig .res 3
+    controllerMask       .res 1
+    windowSettings       .res 17
+    entrance             .res 2
+    patternsAndGrid      .res 11
+    saveCount            .res 1
+    latestSaveCount      .res 1
+    savedReturnDoor      .res 2
+    tailMarker           .res 1
+                         .res 324
 .endstruct

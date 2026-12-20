@@ -6,9 +6,13 @@
 
 .segment "BANK_00"
 
-.export sub_C0A5CC, sub_C0B03F, sub_C0B21C, sub_C0B287, sub_C0B295, sub_C0B29F, sub_C0B31F
-.export sub_C0B32A, sub_C0B330
+.export Globe_Show, Field_RunMainLoop, sub_C0B21C, Actor_StartAttackFar, sub_C0B295, sub_C0B29F
+.export sub_C0B31F, sub_C0B32A, sub_C0B330
 
+; Field overlay state machine on $52 (called every field frame from Field_RunFrame).
+; It scrolls BG3 ($3E/$40), builds a table at 7F:FF00 from C6:7400/C6:7520 that
+; Field_NmiUploadHudAndTiles uploads, and in state 5 sets mapChangeState = $80
+; (enter the world map) and fades out. Purpose of the sequence not settled.
 sub_C0A462:
     sep #$30
     .a8
@@ -85,7 +89,7 @@ sub_C0A462:
     sta z:$FF
     lda #$00
     sta z:$E0
-    jsr sub_C08B16
+    jsr Fade_Out
     sep #$30
 
 sub_C0A4EE:
@@ -242,8 +246,11 @@ sub_C0A4EE:
     plb
     rts
 
-sub_C0A5CC:
-    jsr sub_C087C4
+; World overview, globe view (Start during flight). Forces blank, Globe_InitPpu
+; (BGMODE 7), installs Globe_Nmi in place of the world-map NMI (the old vector
+; is kept on the stack), draws the map and runs Globe_Run.
+Globe_Show:
+    jsr Screen_ForceBlank
     sep #$30
     .a8
     .i8
@@ -253,10 +260,10 @@ sub_C0A5CC:
     pha
     lda a:nmiVector+2
     pha
-    jsr sub_C0A841
+    jsr Globe_InitPpu
     jsl sub_C2ADEE
-    jsr sub_C09985
-    jsr sub_C0AAD2
+    jsr WorldMap_InstallUnpacker
+    jsr Globe_BuildRowTables
     rep #$20
     .a16
     sep #$10
@@ -271,18 +278,19 @@ sub_C0A5CC:
     lsr a
     sta z:$0A
     stz z:$1E
-    jsr sub_C0A638
+    jsr Globe_InstallNmi
     rep #$20
     lda #$0001
     stz z:$0E
     sta z:$0C
     sep #$20
     .a8
-    jsr sub_C0A615
-    jsr sub_C0AA14
-    jmp sub_C0A733
+    jsr Globe_ClearMap
+    jsr Globe_DrawMap
+    jmp Globe_Run
 
-sub_C0A615:
+; Clears the globe map buffer and recomputes the rotation matrix (Globe_CalcMatrix).
+Globe_ClearMap:
     sep #$30
     .a8
     .i8
@@ -301,9 +309,10 @@ sub_C0A615:
     bne @loc_C0A62C
     dex
     bne @loc_C0A62C
-    jmp sub_C0A9E1
+    jmp Globe_CalcMatrix
 
-sub_C0A638:
+; Copies the jml at Globe_NmiTrampoline to nmiVector ($0100).
+Globe_InstallNmi:
     sep #$30
     .a8
     .i8
@@ -315,10 +324,12 @@ sub_C0A638:
     bpl @loc_C0A63C
     rts
 
-sub_C0A646:
-    jml sub_C0A64A
+; Data: jml Globe_Nmi, copied to $0100 by Globe_InstallNmi; never executed here.
+Globe_NmiTrampoline:
+    jml Globe_Nmi
 
-sub_C0A64A:
+; Globe NMI: Mode 7 matrix, fade, map upload, then C2:A801.
+Globe_Nmi:
     rep #$30
     .a16
     .i16
@@ -348,7 +359,7 @@ sub_C0A64A:
     beq @loc_C0A679
     lda z:$0C
     beq @loc_C0A679
-    jsr sub_C0A6D4
+    jsr Globe_NmiFade
     bra @loc_C0A686
 @loc_C0A679:
     lda z:$0E
@@ -357,9 +368,9 @@ sub_C0A64A:
     inc a
     and #$03
     sta z:$0E
-    jsr sub_C0A6F5
+    jsr Globe_NmiUploadMap
 @loc_C0A686:
-    jsr sub_C0A691
+    jsr Globe_NmiSetMatrix
     rep #$30
     .a16
     .i16
@@ -370,7 +381,8 @@ sub_C0A64A:
     pla
     rti
 
-sub_C0A691:
+; NMI part: writes M7A-M7D and the centre from the values of Globe_CalcMatrix.
+Globe_NmiSetMatrix:
     sep #$30
     .a8
     .i8
@@ -407,7 +419,8 @@ sub_C0A691:
     sta a:M7C
     rts
 
-sub_C0A6D4:
+; NMI part: steps the INIDISP brightness towards the target (fade in / out).
+Globe_NmiFade:
     tax
     bmi @loc_C0A6DE
     inc a
@@ -434,7 +447,8 @@ sub_C0A6D4:
 @loc_C0A6F4:
     rts
 
-sub_C0A6F5:
+; NMI part: DMA of the rebuilt globe rows to VRAM.
+Globe_NmiUploadMap:
     stz a:VMAIN
     .a8
     lda #$7F
@@ -468,7 +482,9 @@ sub_C0A6F5:
     stx a:MDMAEN
     rts
 
-sub_C0A733:
+; Globe main loop: input, matrix, wait for NMI; L/R switches to FlatMap_Show, B
+; returns to the flight with the saved NMI vector.
+Globe_Run:
     sep #$20
     .a8
 @loc_C0A735:
@@ -491,7 +507,7 @@ sub_C0A733:
     lda z:$0C
     bne @loc_C0A748
 @loc_C0A750:
-    jsr sub_C0A7D8
+    jsr Globe_HandleInput
     bcs @loc_C0A772
     sep #$20
     cmp #$01
@@ -508,7 +524,7 @@ sub_C0A733:
     beq @loc_C0A767
     bra @loc_C0A750
 @loc_C0A76D:
-    jsr sub_C0AA14
+    jsr Globe_DrawMap
     bra @loc_C0A744
 @loc_C0A772:
     sep #$20
@@ -521,7 +537,7 @@ sub_C0A733:
     sta a:nmiVector+1
     pla
     sta a:nmiVector
-    jmp sub_C0ABB3
+    jmp FlatMap_Show
 @loc_C0A789:
     sep #$20
     pla
@@ -533,8 +549,9 @@ sub_C0A733:
     rts
     .incbin "rom/C0A798.bin"
 
-sub_C0A7D8:
-    jsr sub_C087E0
+; Globe input: reads the pad and updates the globe angle used by Globe_CalcMatrix.
+Globe_HandleInput:
+    jsr Joy_PollForLeader
     sep #$30
     .a8
     .i8
@@ -558,8 +575,8 @@ sub_C0A7D8:
     lda z:$1F
     bne @loc_C0A803
     inc z:$1F
-    jsr sub_C083E7
-    jsr sub_C0A9E1
+    jsr WorldMap_Turn
+    jsr Globe_CalcMatrix
 @loc_C0A803:
     sep #$30
     lda z:$43
@@ -570,7 +587,7 @@ sub_C0A7D8:
 @loc_C0A80D:
     ldx #$0B
     stx z:$5E
-    jsr sub_C08700
+    jsr WorldMap_CalcVelocity
     sep #$30
     lda z:$43
     and #$04
@@ -600,7 +617,9 @@ sub_C0A7D8:
     clc
     rts
 
-sub_C0A841:
+; PPU set-up for the globe: BGMODE 7, Mode 7 tile data, palette, DMA channel 4
+; parameters from C0:A92A.
+Globe_InitPpu:
     sep #$30
     .a8
     .i8
@@ -719,13 +738,14 @@ sub_C0A92A:
     rti
     .incbin "rom/C0A92B.bin"
 
-sub_C0A9E1:
+; Rotation / scale matrix of the globe from the current angle.
+Globe_CalcMatrix:
     rep #$30
     .a16
     .i16
     lda z:$F6
-    jsr sub_C09368
-    jsr sub_C09332
+    jsr WorldMap_LookupSinCos
+    jsr WorldMap_SetQuadrantSigns
     sep #$30
     .a8
     .i8
@@ -735,7 +755,7 @@ sub_C0A9E1:
     lda #$00
     xba
     lda #$FF
-    jsr sub_C092E8
+    jsr WorldMap_SetRotationMatrix
     rep #$20
     .a16
     lda z:$36
@@ -754,7 +774,8 @@ sub_C0A9E1:
     sta z:$38
     rts
 
-sub_C0AA14:
+; Draws the visible part of the world map onto the globe.
+Globe_DrawMap:
     rep #$20
     .a16
     stz z:$10
@@ -793,7 +814,7 @@ sub_C0AA14:
     tcd
     lda #$FE00
     sta a:WMADDL
-    jsr sub_C09A06
+    jsr WorldMap_UnpackRowAt
     sep #$30
     .a8
     .i8
@@ -877,7 +898,8 @@ sub_C0AA14:
     stz z:$1E
     rts
 
-sub_C0AAD2:
+; Builds the per-row lookup tables used by Globe_DrawMap.
+Globe_BuildRowTables:
     sep #$10
     .i8
     rep #$20
@@ -975,8 +997,10 @@ sub_C0AAD2:
     rts
     .incbin "rom/C0AB73.bin"
 
-sub_C0ABB3:
-    jsr sub_C087C4
+; World overview, flat map (BGMODE 3). Same shape as Globe_Show: blank, PPU set-up,
+; FlatMap_Nmi installed, map rendered to VRAM, FlatMap_Run.
+FlatMap_Show:
+    jsr Screen_ForceBlank
     sep #$30
     .a8
     .i8
@@ -986,9 +1010,9 @@ sub_C0ABB3:
     pha
     lda a:nmiVector+2
     pha
-    jsr sub_C0AD17
+    jsr FlatMap_InitPpu
     jsl sub_C2ADEE
-    jsr sub_C09985
+    jsr WorldMap_InstallUnpacker
     rep #$20
     .a16
     sep #$10
@@ -1003,7 +1027,7 @@ sub_C0ABB3:
     lsr a
     sta z:$0A
     stz z:$1E
-    jsr sub_C0AC14
+    jsr FlatMap_InstallNmi
     rep #$20
     lda #$0F00
     sta z:$0C
@@ -1018,18 +1042,19 @@ sub_C0ABB3:
     bmi @loc_C0ABF5
     lda #$81
     sta a:NMITIMEN
-    jsr sub_C0AFAE
+    jsr FlatMap_Build
     rep #$20
     .a16
     lda z:$0A
     and #$01FE
     cmp #$0180
     bcc @loc_C0AC11
-    jsr sub_C0ADE3
+    jsr FlatMap_ShowLowerHalf
 @loc_C0AC11:
-    jmp sub_C0AC5E
+    jmp FlatMap_Run
 
-sub_C0AC14:
+; Copies the jml at FlatMap_NmiTrampoline to nmiVector ($0100).
+FlatMap_InstallNmi:
     sep #$30
     .a8
     .i8
@@ -1041,10 +1066,12 @@ sub_C0AC14:
     bpl @loc_C0AC18
     rts
 
-sub_C0AC22:
-    jml sub_C0AC26
+; Data: jml FlatMap_Nmi, copied to $0100 by FlatMap_InstallNmi.
+FlatMap_NmiTrampoline:
+    jml FlatMap_Nmi
 
-sub_C0AC26:
+; Flat map NMI: fade step and the half-screen scroll.
+FlatMap_Nmi:
     sep #$20
     .a8
     pha
@@ -1053,12 +1080,12 @@ sub_C0AC26:
     pha
     plb
     lda a:RDNMI
-    inc a:$00F4
+    inc a:frameCounter
     lda a:$000E
     and a:$000F
     beq @loc_C0AC41
     bmi @loc_C0AC41
-    jsr sub_C0AC49
+    jsr FlatMap_NmiFade
 @loc_C0AC41:
     lda #$00
     sta a:$000E
@@ -1066,7 +1093,8 @@ sub_C0AC26:
     pla
     rti
 
-sub_C0AC49:
+; NMI part: brightness step towards the target.
+FlatMap_NmiFade:
     lda a:$000C
     cmp a:$000D
     beq @loc_C0AC5A
@@ -1081,7 +1109,8 @@ sub_C0AC49:
     sta a:INIDISP
     rts
 
-sub_C0AC5E:
+; Flat map main loop; L/R switches to Globe_Show, B returns to the flight.
+FlatMap_Run:
     sep #$30
     .a8
     .i8
@@ -1091,8 +1120,8 @@ sub_C0AC5E:
     bit z:$0E
     bne @loc_C0AC64
     jsl sub_C2A852
-    jsr sub_C0AC95
-    bcc sub_C0AC5E
+    jsr FlatMap_HandleInput
+    bcc FlatMap_Run
     cmp #$00
     beq @loc_C0AC86
     sep #$20
@@ -1102,7 +1131,7 @@ sub_C0AC5E:
     sta a:nmiVector+1
     pla
     sta a:nmiVector
-    jmp sub_C0A5CC
+    jmp Globe_Show
 @loc_C0AC86:
     sep #$20
     pla
@@ -1113,8 +1142,9 @@ sub_C0AC5E:
     sta a:nmiVector
     rts
 
-sub_C0AC95:
-    jsr sub_C087E0
+; Flat map input: chooses between the upper and the lower half of the map.
+FlatMap_HandleInput:
+    jsr Joy_PollForLeader
     sep #$30
     .a8
     .i8
@@ -1176,7 +1206,7 @@ sub_C0AC95:
     lsr a
     bcc @loc_C0ACF9
 @loc_C0ACF6:
-    jsr sub_C0ADF0
+    jsr FlatMap_ShowUpperHalf
 @loc_C0ACF9:
     clc
     rts
@@ -1193,12 +1223,13 @@ sub_C0AC95:
     lsr a
     bcs @loc_C0ACF9
 @loc_C0AD12:
-    jsr sub_C0ADE3
+    jsr FlatMap_ShowLowerHalf
 @loc_C0AD15:
     clc
     rts
 
-sub_C0AD17:
+; PPU set-up for the flat map: BGMODE 3 (256-colour BG1).
+FlatMap_InitPpu:
     sep #$30
     .a8
     .i8
@@ -1295,7 +1326,8 @@ sub_C0AD17:
     stz a:CGDATA
     rts
 
-sub_C0ADE3:
+; Scrolls to the lower half of the map.
+FlatMap_ShowLowerHalf:
     sep #$20
     .a8
     lda #$01
@@ -1303,9 +1335,10 @@ sub_C0ADE3:
     rep #$20
     .a16
     lda #$2000
-    bra loc_C0ADF9
+    bra FlatMap_UploadHalf
 
-sub_C0ADF0:
+; Scrolls to the upper half of the map.
+FlatMap_ShowUpperHalf:
     sep #$20
     .a8
     stz z:$15
@@ -1313,7 +1346,7 @@ sub_C0ADF0:
     .a16
     lda #$1000
 
-loc_C0ADF9:
+FlatMap_UploadHalf:
     sta a:A1TL7
     .a16
     lda #$1801
@@ -1345,7 +1378,8 @@ loc_C0ADF9:
     stz a:BG1VOFS
     rts
 
-sub_C0AE35:
+; Renders the whole flat map into VRAM, a block row at a time.
+FlatMap_RenderAll:
     rep #$20
     .a16
     lda #$001E
@@ -1354,7 +1388,7 @@ sub_C0AE35:
     sta z:$14
     stz z:$10
 
-loc_C0AE43:
+FlatMap_RenderRows:
     sep #$20
     .a8
     lda #$80
@@ -1387,7 +1421,7 @@ loc_C0AE43:
     rep #$30
     lda #$0B00
     tcd
-    jsr sub_C09A06
+    jsr WorldMap_UnpackRowAt
     plb
     rep #$30
     lda z:$10
@@ -1395,14 +1429,15 @@ loc_C0AE43:
     sta z:$10
     and #$000F
     bne @loc_C0AE5D
-    jsr sub_C0AE96
+    jsr FlatMap_RenderBlockRow
     sep #$20
     .a8
     dec z:$12
     bne @loc_C0AE5D
     rts
 
-sub_C0AE96:
+; Renders one row of 8x8 blocks of the flat map from the world map rows.
+FlatMap_RenderBlockRow:
     rep #$20
     .a16
     lda z:$10
@@ -1515,7 +1550,7 @@ sub_C0AE96:
     lsr a
     rol a:tmShadow,x
     lsr a
-    rol a:$0030,x
+    rol a:displaySettingByte,x
     lsr a
     rol a:$0031,x
     rep #$20
@@ -1534,7 +1569,7 @@ sub_C0AE96:
     tay
     and #$003F
     bne @loc_C0AF99
-    jsr sub_C0AFA3
+    jsr FlatMap_WaitNmi
     rep #$20
     lda #$0100
     sta f:DASL7
@@ -1554,7 +1589,8 @@ sub_C0AE96:
     plb
     rts
 
-sub_C0AFA3:
+; Requests an NMI and waits for it.
+FlatMap_WaitNmi:
     sep #$20
     .a8
     lda #$01
@@ -1564,18 +1600,20 @@ sub_C0AFA3:
     bne @loc_C0AFA9
     rts
 
-sub_C0AFAE:
-    jsr sub_C0AFF9
+; Builds the flat map: saves VRAM it overwrites, clears it, renders the rows.
+FlatMap_Build:
+    jsr FlatMap_RenderTopRows
     rep #$20
     .a16
     lda #$2000
-    jsr sub_C0AFC4
-    jsr sub_C0B00D
-    jsr sub_C0AE35
+    jsr FlatMap_SaveVram
+    jsr FlatMap_ClearVram
+    jsr FlatMap_RenderAll
     rep #$20
     lda #$1000
 
-sub_C0AFC4:
+; Saves the VRAM area used by the flat map so the flight can be restored.
+FlatMap_SaveVram:
     sta a:A1TL7
     .a16
     lda #$3981
@@ -1601,7 +1639,8 @@ sub_C0AFC4:
     sta a:MDMAEN
     rts
 
-sub_C0AFF9:
+; Renders the first block rows (shown while the rest is built).
+FlatMap_RenderTopRows:
     rep #$20
     .a16
     lda #$0002
@@ -1610,9 +1649,10 @@ sub_C0AFF9:
     sta z:$14
     lda #$01E0
     sta z:$10
-    brl loc_C0AE43
+    brl FlatMap_RenderRows
 
-sub_C0B00D:
+; Clears the VRAM area used by the flat map.
+FlatMap_ClearVram:
     sep #$20
     .a8
     lda #$80
@@ -1639,17 +1679,22 @@ sub_C0B00D:
     sta z:$0F
     rts
 
-sub_C0B03F:
+; Field main loop (entered with jmp; never returns). S = $01FF, sei,
+; Screen_ForceBlank, Field_ClearDirectPage, Map_Load, C0:E9F8, Trigger_SetupForMap;
+; waits for vblank, NMITIMEN = $B1 (NMI + V/H IRQ + auto pad read), then per frame:
+; Field_RunFrame, nmiRequest bit 0 and wait for Field_Nmi to clear it, then
+; fieldFramePhase = (fieldFramePhase + 1) mod 5.
+Field_RunMainLoop:
     rep #$10
     .i16
     ldx #$01FF
     txs
     sei
-    jsr sub_C087C4
-    jsr sub_C0BC9B
-    jsr sub_C0BC0B
+    jsr Screen_ForceBlank
+    jsr Field_ClearDirectPage
+    jsr Map_Load
     jsr sub_C0E9F8
-    jsr sub_C0BEAA
+    jsr Trigger_SetupForMap
     sep #$30
     .a8
     .i8
@@ -1660,62 +1705,70 @@ sub_C0B03F:
     lda #$B1
     sta a:NMITIMEN
     lda #$02
-    sta z:$EC
+    sta z:nmiRequest
 @loc_C0B068:
-    bit z:$EC
+    bit z:nmiRequest
     bne @loc_C0B068
-    stz z:$56
+    stz z:fieldFramePhase
     stz z:$57
 @loc_C0B070:
-    jsr sub_C0B08C
+    jsr Field_RunFrame
     sep #$20
     lda #$01
-    tsb z:$EC
+    tsb z:nmiRequest
 @loc_C0B079:
-    bit z:$EC
+    bit z:nmiRequest
     bne @loc_C0B079
-    lda z:$56
+    lda z:fieldFramePhase
     inc a
-    sta z:$56
+    sta z:fieldFramePhase
     cmp #$05
     bcc @loc_C0B08A
     lda #$00
-    sta z:$56
+    sta z:fieldFramePhase
 @loc_C0B08A:
     bra @loc_C0B070
 
-sub_C0B08C:
+; One field frame, in this order: C2:C786; Event_UpdateFar (when an event runs,
+; only in phase 3); Oam_BeginFrame; the $52 overlay (C0:A462);
+; Screen_UpdateEffects; C0:DB1E; Joy_Poll; Field_ApplyPads; C0:D5C0;
+; Field_UpdateMapChange; Map_UpdateScrollRequests; C1:B033; C1:BFE0; C2:BAD6;
+; C0:EB06; Field_RunPhaseTask; C0:E38E; Oam_HideUnused.
+Field_RunFrame:
     jsl sub_C2C786
     sep #$20
     .a8
-    lda z:$D0
+    lda z:eventState
     beq @loc_C0B0A0
-    lda z:$56
+    lda z:fieldFramePhase
     cmp #$03
     bne @loc_C0B0A0
     jsl Event_UpdateFar
 @loc_C0B0A0:
-    jsr sub_C0BCCC
+    jsr Oam_BeginFrame
     jsr sub_C0A462
-    jsr sub_C08B5E
+    jsr Screen_UpdateEffects
     jsr sub_C0DB1E
-    jsr sub_C093B9
-    jsr sub_C0B69C
+    jsr Joy_Poll
+    jsr Field_ApplyPads
     jsr sub_C0D5C0
-    jsr sub_C0B4FE
-    jsr sub_C0C59F
+    jsr Field_UpdateMapChange
+    jsr Map_UpdateScrollRequests
     jsl sub_C1B033
     jsl sub_C1BFE0
     jsl sub_C2BAD6
     jsr sub_C0EB06
-    jsr sub_C0B0D3
+    jsr Field_RunPhaseTask
     jsr sub_C0E38E
-    brl sub_C0BCAB
+    brl Oam_HideUnused
 
-sub_C0B0D3:
+; Spreads the slower jobs over the 5 phases: 0 C0:FC8C + C0:E8D7, 1 C0:B102 +
+; C0:FCB5, 2 C0:FCDE + Field_HandleMenuButtons, 3 C0:F4AB, 4 C2:C820 (when $2A)
+; then C0:F1AE.
+Field_RunPhaseTask:
     sep #$20
     .a8
-    lda z:$56
+    lda z:fieldFramePhase
     beq @loc_C0B0F0
     dec a
     beq @loc_C0B0F6
@@ -1723,7 +1776,7 @@ sub_C0B0D3:
     beq @loc_C0B0FC
     dec a
     beq @loc_C0B0ED
-    lda z:$2A
+    lda z:paletteAltSource
     beq @loc_C0B0EA
     jsl sub_C2C820
 @loc_C0B0EA:
@@ -1738,12 +1791,12 @@ sub_C0B0D3:
     jmp sub_C0FCB5
 @loc_C0B0FC:
     jsr sub_C0FCDE
-    jmp sub_C0B136
+    jmp Field_HandleMenuButtons
 
 sub_C0B102:
     sep #$20
     .a8
-    bit z:$F1
+    bit z:partyScriptControl
     bvs @loc_C0B109
 @loc_C0B108:
     rts
@@ -1751,7 +1804,7 @@ sub_C0B102:
     rep #$10
     .i16
     ldx #$0A00
-    bit z:$ED
+    bit z:mapEntityMode
     bmi @loc_C0B115
     ldx #$0400
 @loc_C0B115:
@@ -1772,10 +1825,12 @@ sub_C0B102:
     .a8
     bpl @loc_C0B115
     lda #$40
-    trb z:$F1
+    trb z:partyScriptControl
     rts
 
-sub_C0B136:
+; Menu buttons of each controller, run in phase 2: opens the ring menu
+; (Field_OpenRingMenu) or changes the controller's character (Controller_ToggleCharacter).
+Field_HandleMenuButtons:
     sep #$30
     .a8
     .i8
@@ -1783,121 +1838,121 @@ sub_C0B136:
     bne @loc_C0B13F
     rts
 @loc_C0B13F:
-    lda z:$D0
+    lda z:eventState
     bne @loc_C0B151
     lda #$10
-    trb z:$CC
+    trb z:controllerNewButtons
     beq @loc_C0B151
-    eor z:$42
+    eor z:joypadHeld
     eor #$A0
     bne @loc_C0B151
     inc z:$2B
 @loc_C0B151:
-    lda z:$E2
+    lda z:screenEffects
     asl a
     asl a
-    ora z:$E8
+    ora z:mapChangeFlags
     and #$04
-    ora z:$F1
-    ora z:$FF
-    ora z:$D0
+    ora z:partyScriptControl
+    ora z:mapChangeState
+    ora z:eventState
     ora z:$52
     beq @loc_C0B164
     rts
 @loc_C0B164:
     ldx #$00
-    bit z:$43
+    bit z:joypadHeld+1
     bpl @loc_C0B170
     lda #$F7
-    trb z:$CC
+    trb z:controllerNewButtons
     bra @loc_C0B191
 @loc_C0B170:
-    lda z:$D9
+    lda z:controllerCharMask
     beq @loc_C0B191
     lda #$04
-    trb z:$CC
+    trb z:controllerNewButtons
     beq @loc_C0B17D
     brl @loc_C0B207
 @loc_C0B17D:
     lda #$40
-    trb z:$CC
+    trb z:controllerNewButtons
     beq @loc_C0B186
     brl @loc_C0B215
 @loc_C0B186:
     lda #$02
-    trb z:$CC
+    trb z:controllerNewButtons
     beq @loc_C0B191
     ldy #$00
-    brl sub_C0BCF3
+    brl Controller_SwitchCharacter
 @loc_C0B191:
     lda #$01
-    trb z:$CC
+    trb z:controllerNewButtons
     beq @loc_C0B19A
-    brl sub_C0BDC5
+    brl Controller_ToggleCharacter
 @loc_C0B19A:
     ldx #$01
-    bit z:$45
+    bit z:joypadHeld+3
     bpl @loc_C0B1A6
     lda #$F7
-    trb z:$CD
+    trb z:controllerNewButtons+1
     bra @loc_C0B1C7
 @loc_C0B1A6:
-    lda z:$DA
+    lda z:controllerCharMask+1
     beq @loc_C0B1C7
     lda #$04
-    trb z:$CD
+    trb z:controllerNewButtons+1
     beq @loc_C0B1B3
     brl @loc_C0B207
 @loc_C0B1B3:
     lda #$40
-    trb z:$CD
+    trb z:controllerNewButtons+1
     beq @loc_C0B1BC
     brl @loc_C0B215
 @loc_C0B1BC:
     lda #$02
-    trb z:$CD
+    trb z:controllerNewButtons+1
     beq @loc_C0B1C7
     ldy #$01
-    brl sub_C0BCF3
+    brl Controller_SwitchCharacter
 @loc_C0B1C7:
     lda #$01
-    trb z:$CD
+    trb z:controllerNewButtons+1
     beq @loc_C0B1D0
-    brl sub_C0BDC5
+    brl Controller_ToggleCharacter
 @loc_C0B1D0:
     ldx #$02
-    bit z:$47
+    bit z:joypadHeld+5
     bpl @loc_C0B1DC
     lda #$F7
-    trb z:$CE
+    trb z:controllerNewButtons+2
     bra @loc_C0B1FD
 @loc_C0B1DC:
-    lda z:$DB
+    lda z:controllerCharMask+2
     beq @loc_C0B1FD
     lda #$04
-    trb z:$CE
+    trb z:controllerNewButtons+2
     beq @loc_C0B1E9
     brl @loc_C0B207
 @loc_C0B1E9:
     lda #$40
-    trb z:$CE
+    trb z:controllerNewButtons+2
     beq @loc_C0B1F2
     brl @loc_C0B215
 @loc_C0B1F2:
     lda #$02
-    trb z:$CE
+    trb z:controllerNewButtons+2
     beq @loc_C0B1FD
     ldy #$02
-    brl sub_C0BCF3
+    brl Controller_SwitchCharacter
 @loc_C0B1FD:
     lda #$01
-    trb z:$CE
+    trb z:controllerNewButtons+2
     beq @loc_C0B206
-    brl sub_C0BDC5
+    brl Controller_ToggleCharacter
 @loc_C0B206:
     rts
 @loc_C0B207:
-    lda z:$D9,x
+    lda z:controllerCharMask,x
     and #$06
     xba
     lda #$00
@@ -1907,7 +1962,7 @@ sub_C0B136:
     tax
     tay
 @loc_C0B212:
-    brl sub_C0BEFC
+    brl Field_OpenRingMenu
 @loc_C0B215:
     jsl sub_C2A943
     bcc @loc_C0B212
@@ -1932,13 +1987,16 @@ sub_C0B21C:
     beq @loc_C0B247
     lda #$00
     sta f:actors+26,x
-    brl sub_C0B2F6
+    brl Hud_ClearCharacterRecord
 @loc_C0B247:
     rts
 @loc_C0B248:
     stz z:$00
 
-sub_C0B24A:
+; Starts an attack for actor X when it is idle (+$60, +$61, +$1C all zero):
+; +$30 = $FF, +$1C = $80, stops it, direction from C1:E40E to +$11, then
+; C1:CA04 (through C0:B313).
+Actor_StartAttack:
     lda f:actors+96,x
     ora f:actors+97,x
     ora f:actors+28,x
@@ -1962,7 +2020,8 @@ sub_C0B24A:
     jsr sub_C0B313
     rts
 
-sub_C0B287:
+; Far entry (jml from Ai_RunAndApplyAction for AI_ACTION_ATTACK) with DB = 0.
+Actor_StartAttackFar:
     .a8
     lda #$FF
     sta z:$00
@@ -1970,7 +2029,7 @@ sub_C0B287:
     lda #$00
     pha
     plb
-    jsr sub_C0B24A
+    jsr Actor_StartAttack
     plb
     rtl
 
@@ -2011,7 +2070,7 @@ sub_C0B2A7:
     lda f:actors+401,x
     bit #$02
     beq @loc_C0B2DB
-    lda z:$F4
+    lda z:frameCounter
     lsr a
     and #$01
     bra @loc_C0B2E2
@@ -2023,12 +2082,13 @@ sub_C0B2A7:
     sta f:actors+17,x
     jsr sub_C0B313
     lda f:actors+493,x
-    bne sub_C0B2F6
+    bne Hud_ClearCharacterRecord
     lda #$01
     sta f:actors+26,x
     rts
 
-sub_C0B2F6:
+; Resets the HUD record of the character in X (hudCharacters + 16 * n).
+Hud_ClearCharacterRecord:
     rep #$20
     .a16
     txa
@@ -2099,17 +2159,17 @@ sub_C0B330:
 @loc_C0B35C:
     cpx #$0000
     bne @loc_C0B369
-    lda f:$7ECC7D
+    lda f:aiChargeLevel
     beq @loc_C0B37C
     bne @loc_C0B381
 @loc_C0B369:
     cpx #$0200
     bne @loc_C0B376
-    lda f:$7ECC7E
+    lda f:aiChargeLevel+1
     beq @loc_C0B37C
     bne @loc_C0B381
 @loc_C0B376:
-    lda f:$7ECC7F
+    lda f:aiChargeLevel+2
     bne @loc_C0B381
 @loc_C0B37C:
     sta f:actors+133,x
@@ -2205,7 +2265,7 @@ sub_C0B330:
     adc a:RDMPYL
     sta a:hudCharacters,y
     xba
-    lda z:$29
+    lda z:bgModeShadow
     bit #$04
     bne @loc_C0B44F
     bit #$02
@@ -2281,7 +2341,7 @@ sub_C0B330:
     tya
     lsr a
     tax
-    lda z:$F4
+    lda z:frameCounter
     lsr a
     bcc @loc_C0B4D9
     iny

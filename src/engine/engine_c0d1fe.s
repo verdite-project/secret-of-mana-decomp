@@ -284,7 +284,7 @@ sub_C0D2E0:
     and #$07
     bne @loc_C0D3D3
     lda #$EF
-    jsr sub_C0BB11
+    jsr Field_QueueActorSound
 @loc_C0D3D3:
     brl sub_C0D482
 @loc_C0D3D6:
@@ -2067,7 +2067,7 @@ sub_C0DDE3:
     sep #$20
     .a8
     lda a:$E03D,x
-    jsl sub_C10020
+    jsl Ai_StartFar
     plx
     sec
     rts
@@ -2244,7 +2244,7 @@ sub_C0E038:
     sep #$20
     lda a:$E03D,x
     phx
-    jsl sub_C10020
+    jsl Ai_StartFar
     plx
     rts
 

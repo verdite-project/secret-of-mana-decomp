@@ -1,0 +1,65 @@
+# RAM used by engine_2 (field engine, D = $0000). Format: docs/database.md.
+# Evidence: docs/modules/engine_2.md, docs/handoff/maps.md (RAM table), docs/formats/maps.md.
+# The world map reuses many of these direct-page bytes with other meanings; those are
+# declared with scope=worldMap in db/modules/engine_1/ram.txt and win inside that scope.
+# --- map identity and doors
+7E:00DC 2 mapId                  note=current / target map, 9 bits (Map_LoadHeader, Map_LoadFrames)
+7E:00DE 1 doorTargetX            note=arrival x in metatiles (door record byte 1 >> 1); Map_BuildLayers centres the camera on it
+7E:00DF 1 doorTargetY            note=arrival y << 1 | layer bit (door record byte 2)
+7E:00E0 1 doorMode               note=door record byte 3: low 5 bits = transition (Door_StartTransition)
+7E:00E8 1 mapChangeFlags         note=bit 7 keep the saved camera; bit 2 run the Mode 7 scene first; bit 0 BG3SC choice
+7E:00B8 1 mapHeaderFlags         note=map header byte 3: bits 0-1 shared trigger tiles, bit 2 run the entry trigger
+7E:00BF 1 doorOnLayer2           note=bit 7 = the arrival point is on layer 2 (Map_BuildLayers)
+7E:00ED 1 mapEntityMode          note=bit 7 = header byte 7 is $FF (only 3 object slots)
+7E:004D 1 firstTriggerTile       note=$C0 - shared trigger tiles; tiles >= this run a trigger
+7E:0030 1 displaySettingByte     note=map header byte 5
+7E:0080 1 scrollPreset           note=header byte 4 & $1F, then the preset mode byte
+# --- layers (bank $7F metatile maps)
+7E:00B9 1 layer2Present          note=nonzero when the map has a layer 2
+7E:009C 1 layer1Width            note=metatiles
+7E:009D 1 layer1Height
+7E:00A0 1 layer2Width
+7E:00A1 1 layer2Height
+7E:00C0 2 layer1PixelWidth       note=wrap point of cameraX1
+7E:00C2 2 layer1PixelHeight
+7E:00C4 2 layer2PixelWidth
+7E:00C6 2 layer2PixelHeight
+7E:00C8 2 layer1Origin           note=address in bank $7F of the first layer 1 cell (0)
+7E:00CA 2 layer2Origin           note=address in bank $7F of the first layer 2 cell ($4000)
+# --- camera and scroll
+7E:00A8 2 cameraX1               note=layer 1 camera, pixels, wraps at layer1PixelWidth
+7E:00AA 2 cameraY1
+7E:00AC 2 cameraX2               note=layer 2 camera
+7E:00AE 2 cameraY2
+7E:0088 2 drawnX1                note=cameraX1 & $FFF0 the tilemap was last built for
+7E:008A 2 drawnY1
+7E:008C 2 drawnX2
+7E:008E 2 drawnY2
+7E:00B0 2 bg1ScrollX             note=BG1HOFS (Field_NmiSetScroll)
+7E:00B2 2 bg1ScrollY             note=BG1VOFS
+7E:00B4 2 bg2ScrollX             note=BG2HOFS
+7E:00B6 2 bg2ScrollY             note=BG2VOFS
+7E:005E 1 shakeOffsetX           note=bits 1 (BG1) and 2 (BG2) are XORed into the H scroll by Field_NmiSetScroll
+7E:005F 1 shakeOffsetY           note=same for the V scroll
+7E:0084 1 cameraStepX            note=signed step for Camera_Move
+7E:0086 1 cameraStepY            note=signed step for Camera_Move
+# --- tilemap strips (built in 7F:D000-D2FF, uploaded by Map_UploadTilemapStrips)
+7E:0076 2 row1Vram               note=VRAM word address of the layer 1 row strip (7F:D000)
+7E:0078 2 column1Vram            note=VRAM word address of the layer 1 column strip (7F:D200)
+7E:00A4 2 row2Vram               note=VRAM word address of the layer 2 row strip (7F:D100)
+7E:00A6 2 column2Vram            note=VRAM word address of the layer 2 column strip (7F:D280)
+7E:006C 1 row1LengthA            note=bytes of the layer 1 row before the 32-tile wrap
+7E:006D 1 row1LengthB            note=bytes after the wrap
+7E:006E 1 row2LengthA
+7E:006F 1 row2LengthB
+7E:0082 1 pendingRowFlags        note=a row queued outside the scroll check: bit 7 layer 2, bit 6 one more row (Map_BuildPendingRow)
+7E:0083 1 pendingRowOffset       note=pixel offset of that row, stepped by -$10
+# --- frame loop, NMI
+7E:0056 1 fieldFramePhase        note=0-4, advanced once per field frame; picks the task in Field_RunPhaseTask
+7E:002A 1 paletteAltSource       note=nonzero: Field_Nmi uploads CGRAM from 7E:BE00 instead of bgPaletteShadow
+7E:0090 1 tileAnimFlags          note=bit 7 = upload the animated tile block this frame (Field_NmiUploadHudAndTiles)
+7E:0092 2 tileAnimSource         note=address in bank $DC of the $80 animated-tile bytes
+7E:0096 2 tileAnimVram
+7E:009A 1 tileAnim2Count         note=bit 7 = upload; low nibble = records at 7F:8200
+7E:009B 1 paletteAnimCount
+7E:0095 1 queuedSound            note=sound effect played by Field_UpdateMapChange, panned by $0119

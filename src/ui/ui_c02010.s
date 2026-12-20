@@ -326,7 +326,7 @@ Menu_DrawScreen:
     bit a:.loword(menuModeFlags)
     beq Menu_RedrawLayout
     trb a:.loword(menuModeFlags)
-    jsl sub_C75979
+    jsl FileMenu_DrawSlotList
 
 ; Redraws the layout of menuState: clears the buffers, draws its tiles and widgets
 ; (window-edit state: C7:6170 first) and uploads the tilemap.
@@ -336,7 +336,7 @@ Menu_RedrawLayout:
     .a8
     cmp #MENU_STATE_WINDOW_EDIT
     bne @loc_C02207
-    jsl sub_C76170
+    jsl WindowEdit_DrawPreview
 @loc_C02207:
     .i16
     ldx #$2050
@@ -1011,7 +1011,7 @@ Menu_WidgetControllerBlock:
     cmp z:controllerCharMask,x
     bne @loc_C02654
 @loc_C0265E:
-    lda z:$EE,x
+    lda z:controllerConfig,x
     .a8
     and #$03
     beq @loc_C02667
@@ -1530,11 +1530,11 @@ Menu_DrawCharacterName:
     ldx #$0180
     stx a:.loword(uiDmaSize)
     ldx #$00C0
-    stx a:$A199
+    stx a:.loword(textRowVramStep)
     lda #$01
     sta a:$A171
     plx
-    jsl sub_C75D96
+    jsl MenuText_RenderFar
     rtl
 
 ; Plays UI sound A: copies the 4-byte command Ui_SoundCommands[A] to soundCommand and
@@ -1671,57 +1671,57 @@ Menu_StateInits:
 
 ; Set-up of the paged screen state 8 (C7:62FD).
 Menu_InitPageR:
-    jsl sub_C762FD
+    jsl MagicLevels_Init
     rts
 
 ; Set-up of the paged screen state 9 (C7:6304).
 Menu_InitPageL:
-    jsl sub_C76304
+    jsl WeaponLevels_Init
     rts
 
 ; Set-up of the status screen (C7:633C).
 Menu_InitStatus:
-    jsl sub_C7633C
+    jsl Status_Init
     rts
 
 ; Set-up of the action grid (C7:6BE3).
 Menu_InitActionGrid:
-    jsl sub_C76BE3
+    jsl ActionGrid_Init
     rts
 
 ; Set-up of the naming screen (C7:5000).
 Menu_InitNaming:
-    jsl sub_C75000
+    jsl NameEntry_Init
     rts
 
 ; Set-up of the file screen (C7:5229).
 Menu_InitFileSelect:
-    jsl sub_C75229
+    jsl FileMenu_Init
     rts
 
 ; Set-up of file-screen state 2 (C7:5278).
 Menu_InitFileSubmenu:
-    jsl sub_C75278
+    jsl FileSubmenu_Init
     rts
 
 ; Set-up of the save screen (C7:5273).
 Menu_InitSave:
-    jsl sub_C75273
+    jsl SaveMenu_Init
     rts
 
 ; Set-up of the save confirmation (C7:52AF).
 Menu_InitSaveConfirm:
-    jsl sub_C752AF
+    jsl SaveConfirm_Init
     rts
 
 ; Set-up of the window-edit screen (C7:5FFD).
 Menu_InitWindowEdit:
-    jsl sub_C75FFD
+    jsl WindowEdit_Init
     rts
 
 ; Set-up of the controller-edit screen (C7:6DAB).
 Menu_InitControllerEdit:
-    jsl sub_C76DAB
+    jsl ControllerEdit_Init
     rts
 
 ; JSL wrappers (C0:2AC7-2B05) of the routines named without "Far", for bank C7.
@@ -1893,13 +1893,13 @@ WindowEdit_AdjustColour:
     .a8
     and #$02
     beq @loc_C02BC8
-    jsl sub_C762A5
+    jsl WindowEdit_DecreaseComponent
 @loc_C02BC8:
     plx
     lda z:joypadHeld+1,x
     and #$01
     beq @loc_C02BD8
-    jsl sub_C76292
+    jsl WindowEdit_IncreaseComponent
     lda #$80
     tsb a:.loword(menuModeFlags)
 @loc_C02BD8:
@@ -1914,7 +1914,7 @@ Menu_ReadPads:
     bne Menu_ReadPads
     sep #$10
     .i8
-    jsl sub_C08000
+    jsl Joy_PollFar
     rep #$10
     .i16
     rts
@@ -1946,7 +1946,7 @@ WindowEdit_Accept:
     lda z:joypadHeld+1,x
     cmp a:.loword(menuPreviousPads+1),x
     beq @loc_C02C0E
-    jsl sub_C76FA7
+    jsl Menu_StoreControllerConfig
     .a8
     lda #$01
     tsb a:.loword(menuFlags)
@@ -1959,20 +1959,20 @@ WindowEdit_Revert:
     lda z:joypadHeld+1,x
     cmp a:.loword(menuPreviousPads+1),x
     beq @loc_C02C3B
-    jsl sub_C7626A
+    jsl WindowEdit_RestoreSettings
     .a8
     lda #$80
     bit a:.loword(menuModeFlags)
     beq @loc_C02C32
     jsr Ui_PlayCancelSound
-    jsl sub_C76256
+    jsl WindowEdit_RedrawPreview
     lda #$80
     trb a:.loword(menuModeFlags)
     bra @loc_C02C3B
 @loc_C02C32:
     lda #$01
     tsb a:.loword(menuFlags)
-    jsl sub_C76FA7
+    jsl Menu_StoreControllerConfig
 @loc_C02C3B:
     rts
 
@@ -1990,7 +1990,7 @@ WindowEdit_NextStyle:
     inc a
     and #$07
     sta a:.loword(windowStyle)
-    jsl sub_C76256
+    jsl WindowEdit_RedrawPreview
 @loc_C02C58:
     rts
 
@@ -2008,7 +2008,7 @@ WindowEdit_PrevStyle:
     dec a
     and #$07
     sta a:.loword(windowStyle)
-    jsl sub_C76256
+    jsl WindowEdit_RedrawPreview
 @loc_C02C75:
     rts
 
@@ -2030,7 +2030,7 @@ WindowEdit_PrevPattern:
     dec a
     and #$07
     sta a:.loword(windowPatterns),x
-    jsl sub_C76256
+    jsl WindowEdit_RedrawPreview
 @loc_C02C99:
     rts
 
@@ -2052,7 +2052,7 @@ WindowEdit_NextPattern:
     inc a
     and #$07
     sta a:.loword(windowPatterns),x
-    jsl sub_C76256
+    jsl WindowEdit_RedrawPreview
 @loc_C02CBD:
     rts
 
@@ -2068,11 +2068,11 @@ FileMenu_CursorUp:
     lda f:menuState
     cmp #MENU_STATE_FILE_SELECT
     bne @loc_C02CDB
-    lda f:$7EA215
+    lda f:saveSlotStatus
     inc a
     beq FileMenu_CursorDone
 @loc_C02CDB:
-    jsl sub_C757D5
+    jsl Menu_UnhighlightItem
     lda a:.loword(menuCursor)
     dec a
     cmp #$FF
@@ -2081,7 +2081,7 @@ FileMenu_CursorUp:
     dec a
 @loc_C02CEB:
     sta a:.loword(menuCursor)
-    jsl sub_C757DC
+    jsl Menu_HighlightItem
 
 FileMenu_CursorDone:
     rts
@@ -2098,11 +2098,11 @@ FileMenu_CursorDown:
     lda f:menuState
     cmp #MENU_STATE_FILE_SELECT
     bne @loc_C02D10
-    lda f:$7EA215
+    lda f:saveSlotStatus
     inc a
     beq @loc_C02D26
 @loc_C02D10:
-    jsl sub_C757D5
+    jsl Menu_UnhighlightItem
     lda a:.loword(menuCursor)
     inc a
     cmp a:.loword(menuItemCount)
@@ -2110,7 +2110,7 @@ FileMenu_CursorDown:
     lda #$00
 @loc_C02D1F:
     sta a:.loword(menuCursor)
-    jsl sub_C757DC
+    jsl Menu_HighlightItem
 @loc_C02D26:
     rts
 
@@ -2120,7 +2120,7 @@ FileMenu_Confirm:
     cmp a:.loword(menuPreviousPads+1)
     beq @loc_C02D35
     jsr Ui_PlayConfirmSound
-    jsl sub_C75F4A
+    jsl FileMenu_StartOrContinue
 @loc_C02D35:
     rts
 
@@ -2176,7 +2176,7 @@ Menu_SelectOrConfirmItem:
     pha
     lda #MENU_STATE_CONTROLLER
     sta a:.loword(menuState)
-    jsl sub_C757DC
+    jsl Menu_HighlightItem
     pla
     jsr Ui_PlayConfirmSound
     sta a:.loword(menuState)
@@ -2185,7 +2185,7 @@ Menu_SelectOrConfirmItem:
     bra @loc_C02DAC
 @loc_C02DA5:
     jsr Ui_PlayConfirmSound
-    jsl sub_C76401
+    jsl LevelsPage_ShowDetail
 @loc_C02DAC:
     rts
 
@@ -2199,7 +2199,7 @@ Menu_TwoColumnCursorUp:
     lda z:joypadHeld+1,x
     cmp a:.loword(menuPreviousPads+1),x
     beq @loc_C02DE1
-    jsl sub_C757D5
+    jsl Menu_UnhighlightItem
     lda a:.loword(menuCursor)
     beq @loc_C02DD6
     cmp #$01
@@ -2217,7 +2217,7 @@ Menu_TwoColumnCursorUp:
     dec a
 @loc_C02DDA:
     sta a:.loword(menuCursor)
-    jsl sub_C757DC
+    jsl Menu_HighlightItem
 @loc_C02DE1:
     rts
 
@@ -2231,7 +2231,7 @@ Menu_TwoColumnCursorDown:
     lda z:joypadHeld+1,x
     cmp a:.loword(menuPreviousPads+1),x
     beq loc_C02E3C
-    jsl sub_C757D5
+    jsl Menu_UnhighlightItem
     lda a:.loword(menuCursor)
     cmp #$06
     beq @loc_C02E06
@@ -2247,7 +2247,7 @@ Menu_TwoColumnCursorDown:
     lda #$00
 @loc_C02E0C:
     sta a:.loword(menuCursor)
-    jsl sub_C757DC
+    jsl Menu_HighlightItem
 @loc_C02E13:
     rts
 
@@ -2261,7 +2261,7 @@ Menu_TwoColumnCursorLeft:
     lda z:joypadHeld+1,x
     cmp a:.loword(menuPreviousPads+1),x
     beq loc_C02E3C
-    jsl sub_C757D5
+    jsl Menu_UnhighlightItem
     lda a:.loword(menuCursor)
     dec a
     cmp #$FF
@@ -2270,7 +2270,7 @@ Menu_TwoColumnCursorLeft:
     dec a
 @loc_C02E35:
     sta a:.loword(menuCursor)
-    jsl sub_C757DC
+    jsl Menu_HighlightItem
 
 loc_C02E3C:
     rts
@@ -2285,7 +2285,7 @@ Menu_TwoColumnCursorRight:
     lda z:joypadHeld+1,x
     cmp a:.loword(menuPreviousPads+1),x
     beq @loc_C02E64
-    jsl sub_C757D5
+    jsl Menu_UnhighlightItem
     lda a:.loword(menuCursor)
     inc a
     cmp a:.loword(menuItemCount)
@@ -2293,7 +2293,7 @@ Menu_TwoColumnCursorRight:
     lda #$00
 @loc_C02E5D:
     sta a:.loword(menuCursor)
-    jsl sub_C757DC
+    jsl Menu_HighlightItem
 @loc_C02E64:
     rts
 
@@ -2320,7 +2320,7 @@ SaveMenu_ConfirmSave:
     .a8
     bit #$80
     bne @loc_C02EA1
-    jsl sub_C755D6
+    jsl Save_WriteSlot
     lda a:.loword(menuCursor)
     sta f:$307FFF
     lda #$01
@@ -2352,13 +2352,13 @@ SaveMenu_CancelConfirm:
 FileSubmenu_Confirm:
     jsr Menu_ComparePadHigh
     beq @loc_C02EDA
-    jsl sub_C7557A
+    jsl Save_LoadSlot
     lda a:.loword(menuModeFlags)
     .a8
     bit #$04
     beq @loc_C02ED5
     stz a:.loword(menuCursor)
-    jsl sub_C75F4A
+    jsl FileMenu_StartOrContinue
     bra @loc_C02EDA
 @loc_C02ED5:
     lda #$01
@@ -2374,14 +2374,14 @@ Status_NextCharacter:
     jsr Menu_ComparePadHigh
     beq @loc_C02F13
     lda f:menuCharacter
-    jsl sub_C76BC7
+    jsl Menu_NextCharacterIndex
     tay
-    jsl sub_C76BB7
+    jsl Menu_TestCharacterPresent
     beq @loc_C02F01
     tya
-    jsl sub_C76BC7
+    jsl Menu_NextCharacterIndex
     tay
-    jsl sub_C76BB7
+    jsl Menu_TestCharacterPresent
     bne @loc_C02F13
 @loc_C02F01:
     tya
@@ -2406,12 +2406,12 @@ ActionGrid_ToggleEdit:
     bne @loc_C02F32
     jsr Ui_PlayConfirmSound
     jsr Menu_RaiseSpritePriority
-    jsl sub_C76D5C
+    jsl ActionGrid_DrawCaptionEdit
     lda #$20
     tsb a:.loword(menuModeFlags)
     bra @loc_C02F40
 @loc_C02F32:
-    jsl sub_C76CA7
+    jsl ActionGrid_Apply
     lda #$01
     tsb a:.loword(menuFlags)
     lda #$20
@@ -2438,7 +2438,7 @@ ActionGrid_Up:
 @loc_C02F5B:
     and #$0F
     sta a:.loword(actionGridCell)
-    jsl sub_C75217
+    jsl Menu_DrawArgumentCharacter
     lda #$04
     tsb a:.loword(menuFlags)
     bra @loc_C02F82
@@ -2451,8 +2451,8 @@ ActionGrid_Up:
     dec a
 @loc_C02F77:
     sta a:.loword(menuCursor)
-    jsl sub_C76C45
-    jsl sub_C7503D
+    jsl ActionGrid_PlaceLevelCursor
+    jsl NameEntry_DrawCursor
 @loc_C02F82:
     rts
 
@@ -2477,7 +2477,7 @@ ActionGrid_Down:
 @loc_C02FA1:
     and #$0F
     sta a:.loword(actionGridCell)
-    jsl sub_C75217
+    jsl Menu_DrawArgumentCharacter
     lda #$04
     tsb a:.loword(menuFlags)
     bra @loc_C02FC7
@@ -2489,8 +2489,8 @@ ActionGrid_Down:
     lda #$00
 @loc_C02FBC:
     sta a:.loword(menuCursor)
-    jsl sub_C76C45
-    jsl sub_C7503D
+    jsl ActionGrid_PlaceLevelCursor
+    jsl NameEntry_DrawCursor
 @loc_C02FC7:
     rts
 
@@ -2506,7 +2506,7 @@ ActionGrid_Left:
     dec a
     and #$0F
     sta a:.loword(actionGridCell)
-    jsl sub_C75217
+    jsl Menu_DrawArgumentCharacter
     lda #$04
     tsb a:.loword(menuFlags)
     jsr Ui_PlayCursorSound
@@ -2525,7 +2525,7 @@ ActionGrid_Right:
     inc a
     and #$0F
     sta a:.loword(actionGridCell)
-    jsl sub_C75217
+    jsl Menu_DrawArgumentCharacter
     lda #$04
     tsb a:.loword(menuFlags)
     jsr Ui_PlayCursorSound
@@ -2540,17 +2540,17 @@ ControllerEdit_Revert:
     beq Menu_ExitOnPress
     trb a:.loword(menuModeFlags)
     jsr Ui_PlayCancelSound
-    jsl sub_C76FB7
-    jsl sub_C76DFC
-    jsl sub_C76E17
-    jsl sub_C76F29
+    jsl Menu_RevertControllerConfig
+    jsl ControllerEdit_BuildOrder
+    jsl ControllerEdit_RedrawOption
+    jsl ControllerEdit_CopyOrder
     lda #$02
     tsb a:.loword(menuFlags)
     rts
 
 ; Controller edit, Start: C7:6FA7, leave on a new press.
 ControllerEdit_Exit:
-    jsl sub_C76FA7
+    jsl Menu_StoreControllerConfig
     jsr Menu_ComparePadHigh
     beq @loc_C03042
     .a8
@@ -2572,7 +2572,7 @@ ActionGrid_CancelOrExit:
     pla
     trb a:.loword(menuModeFlags)
     jsr Ui_PlayCancelSound
-    jsl sub_C76D57
+    jsl ActionGrid_DrawCaptionNormal
     rts
 
 ; Leaves the state on a new press of the high pad byte (menuFlags bit 0).
@@ -2679,7 +2679,7 @@ ControllerEdit_PickButton:
     pha
 @loc_C030F6:
     pla
-    jsl sub_C757DC
+    jsl Menu_HighlightItem
     jsr ControllerEdit_HandleDpad
 
 ControllerEdit_PickDone:
@@ -2697,9 +2697,9 @@ ControllerEdit_Release:
     and #$C0
     beq @loc_C03133
     jsr Ui_PlayConfirmSound
-    jsl sub_C757D5
-    jsl sub_C76ED6
-    jsl sub_C76DFC
+    jsl Menu_UnhighlightItem
+    jsl ControllerEdit_FindConfig
+    jsl ControllerEdit_BuildOrder
     stz a:.loword(textLine)
     lda #$04
     sta a:.loword(controllerEditPick+1)
@@ -2717,7 +2717,7 @@ ControllerEdit_ToggleOption:
     cmp a:.loword(menuPreviousPads),x
     beq @loc_C0314A
     jsr Ui_PlayConfirmSound
-    jsl sub_C76F69
+    jsl ControllerEdit_FlipOption
     .a8
     lda #$80
     tsb a:.loword(menuModeFlags)
@@ -2738,7 +2738,7 @@ ControllerEdit_HandleDpad:
     lda z:joypadHeld+1,x
     bit #$01
     beq @loc_C03169
-    jsl sub_C76E8B
+    jsl ControllerEdit_RotateNext
     jsr Ui_PlayCursorSound
 @loc_C03169:
     plx
@@ -2747,7 +2747,7 @@ ControllerEdit_HandleDpad:
     beq @loc_C0317C
     bit #$02
     beq @loc_C0317C
-    jsl sub_C76E8F
+    jsl ControllerEdit_RotatePrevious
     jsr Ui_PlayCursorSound
 @loc_C0317C:
     plx
@@ -2774,9 +2774,9 @@ NameEntry_AddChar:
     lda a:.loword(nameLength)
     cmp #$06
     beq NameEntry_AddCharDone
-    jsl sub_C750E0
+    jsl NameEntry_GetCharUnderCursor
     bcs NameEntry_AddCharDone
-    jsl sub_C75124
+    jsl NameEntry_PutPickedChar
     inc a:.loword(tileColumn)
     inc a:.loword(tileColumn)
     inc a:.loword(nameLength)
@@ -2807,7 +2807,7 @@ NameEntry_DeleteChar:
     beq NameEntry_AddCharDone
     dec a:.loword(tileColumn)
     dec a:.loword(tileColumn)
-    jsl sub_C75119
+    jsl NameEntry_ErasePickedChar
     dec a:.loword(nameLength)
     jsr Ui_PlayCancelSound
 
@@ -2823,8 +2823,8 @@ NameEntry_Finish:
     bne @loc_C0320F
     lda a:.loword(nameLength)
     beq @loc_C0320A
-    jsl sub_C7507F
-    jsl sub_C75162
+    jsl NameEntry_StoreName
+    jsl NameEntry_CheckDuplicate
     lda a:$A171
     beq @loc_C0320A
     lda #UI_SFX_NAME_DONE
@@ -2863,7 +2863,7 @@ NameEntry_CursorRight:
 
 NameEntry_StoreCursor:
     sta a:.loword(nameEntryCursor)
-    jsl sub_C7503D
+    jsl NameEntry_DrawCursor
     jsr Menu_GetPadOffset
     lda z:joypadHeld+1,x
     .a8

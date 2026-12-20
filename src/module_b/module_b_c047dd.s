@@ -717,11 +717,11 @@ Party_ResetCombatState:
     bne @clearCharacter
     sep #$20
     .a8
-    lda a:$00EE
+    lda a:controllerConfig
     sta a:$CC6D
-    lda a:$00EF
+    lda a:controllerConfig+1
     sta a:$CC6E
-    lda a:$00F0
+    lda a:controllerConfig+2
     sta a:$CC6F
     ldx #$0000
     jsl Stats_Recalculate
@@ -919,26 +919,26 @@ Character_Init:
     lda f:Stub_Ui_Init,x
     beq @loc_C04DF6
     ldx z:$BA
-    jsl sub_C06423
+    jsl Inventory_AddEquippedItemEntry
 @loc_C04DF6:
     ldx z:$B4
     lda f:Stub_Ui_Init+1,x
     beq @loc_C04E04
     ldx z:$BA
-    jsl sub_C06423
+    jsl Inventory_AddEquippedItemEntry
 @loc_C04E04:
     ldx z:$B4
     lda f:Stub_Ui_Init+2,x
     beq @loc_C04E12
     ldx z:$BA
-    jsl sub_C06423
+    jsl Inventory_AddEquippedItemEntry
 @loc_C04E12:
     ldx z:$B4
     lda f:Stub_Dialogue_Update,x
     clc
     adc #$80
     ldx z:$BA
-    jsl sub_C06423
+    jsl Inventory_AddEquippedItemEntry
     ldx z:$BD
     jsl Stats_Recalculate
     plp

@@ -73,7 +73,7 @@ sub_C1803D:
     .a8
     pha
     plb
-    jsl sub_C0CB8C
+    jsl Map_DrawScreenFar
     pld
     plb
     plp
@@ -1829,7 +1829,7 @@ sub_C18C96:
     plx
     pla
     stx z:$14
-    jsl sub_C10038
+    jsl Fx_RunSpellEffectFar
     jsl sub_C0E351
     sep #$20
     ldx z:$14

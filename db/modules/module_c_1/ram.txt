@@ -1,0 +1,85 @@
+# RAM used by module_c_1 / module_c_2 (ring menu, shops, inventory). Names by name-g.
+# The module runs with D = 0 and DB = 0 (RingMenu_ZeroDpAndBank), so absolute $18xx/$19xx
+# operands are 7E:18xx/19xx. Evidence: docs/modules/module_c_1.md, docs/modules/module_c_2.md.
+#
+# --- inventory (bank 7E, used by many modules)
+7E:CC24 12 inventoryHead          note=armour 0-20 owned: bits 0-5 armour index, bits 6-7 character+1 wearing it, $FF empty
+7E:CC30 12 inventoryBody          note=armour 21-41 owned, same layout
+7E:CC3C 12 inventoryAccessory     note=armour 42-62 owned, same layout
+7E:CC48 12 inventoryItems         note=items: bits 0-4 item id, bits 5-7 count 1-4, $FF empty; list kept packed
+# --- saved palettes while the ring menu dims the screen
+7E:8000 $100 savedBgPalette       note=bgPaletteShadow before RingMenu_DimPalette halved it
+7E:8100 $80 savedIconPalettes     note=icon palettes (spritePaletteShadow+$100 or +$180) for the colour animation
+# --- ring menu state, bank 0 page $18
+7E:1800 2 ringPad                 note=joypadHeld of ringController this frame (high byte: B Y Sel Start Up Down Left Right)
+7E:1802 1 ringFlags               note=bit0 set when the A given to the entry was 0 (selects the second icon palette set), bit2 help line needs redraw, bit4 digit printed (no more zero suppression), bits5-7 controller bit
+7E:1803 1 ringModeFlags           note=bit0 text window off, bit1 selection finished, bit3 equipment rings, bit5 choosing a target, bit6 entry picked (second press pending), bit7 spell list of a spirit
+7E:1804 1 ringResultFlags         note=bit3 Y held when opened, bit4 selection refused, bit5 swap between characters done, bit6 shop deal done, bit7 keep the shop message
+7E:1805 1 ringOwnerCharacter      note=character 0-2 of the actor whose controller opened the menu
+7E:1806 1 ringRotateDir           note=requested rotation: $FF one way, 1 the other, 0 none
+7E:1807 1 ringStepActive          note=1 while a rotation step is running
+7E:1808 1 ringCharacter           note=character 0-2 whose rings are shown
+7E:1809 1 ringIndex               note=RING_*: ring shown
+7E:180A 1 ringCursor              note=entry under the cursor, counted from ringFirstEntry
+7E:180B 1 ringEntryCount
+7E:180C 2 ringEntriesHidden       note=1 when no entry was placed on screen this frame
+7E:180C 2 iconVramAddr            scope=ringIcons note=VRAM word address of the next icon
+7E:180E 2 ringAngleTable          note=address in bank D8 of the angle list for ringEntryCount entries (RingMenu_Angles)
+7E:1810 2 iconPaletteOffset       scope=ringIcons note=colour offset 0/5/10 added by Icons_ConvertTile
+7E:1812 2 ringAnimState           note=RING_STATE_*: animation state, 0 = idle
+7E:1812 8 targetCandidates        scope=target note=actor addresses of up to three targets, then $FFFF (all) or $FFFE (no 'all' entry); 0 = none
+7E:1814 2 ringAnimDir             note=+1 / -1: direction of the animation (ring order)
+7E:1816 2 ringRotation            note=angle added to every entry ($400 = full turn)
+7E:181A 2 ringCentreX             note=screen x of the ring centre (the character's screenX - 8)
+7E:181C 2 ringCentreY
+7E:181E 2 ringRadius
+7E:181E 2 targetBlink             scope=target note=cursor blink phase 0/1 while 'all' is selected
+7E:1820 2 ringTemp                note=scratch used by most routines of the module
+7E:1824 2 ringTurnSpeed           note=angle step per frame of a rotation ($12, less near the end)
+7E:1826 2 ringRunning             note=the main loop runs while non-zero
+7E:1828 2 ringEntryGroup          note=address in bank D8 of the entry words of the ring being listed
+7E:182A 2 equipSlotPtr            note=address of the character's equipment field (actor + $1E0-$1E3)
+7E:182C 2 inventoryEntry          note=offset from 7E:CC00 of the selected inventory byte
+7E:182E 1 ringFirstEntry          note=list index of the entry at the cursor position 0
+7E:1832 2 ringOamPtr              note=next OAM entry to fill (oamBuffer + n)
+7E:1832 16 swapFlightA            scope=swap note=icon flying to the second character (RingMenu_StepFlight)
+7E:1834 1 targetCount             scope=target
+7E:1835 1 ringSelectedIndex       note=(ringCursor + ringFirstEntry) mod ringEntryCount
+7E:1836 1 ringController          note=controller 0-2 that drives the menu
+7E:1837 1 paletteAnimTimer
+7E:1838 1 paletteAnimTimer2
+7E:1839 1 ringSelectedId          note=spell id (magic ring) or weapon id (forge)
+7E:183C 2 shopListPtr             note=address in bank D8 of the current shop list
+7E:183E 2 ringArgX                note=X given to RingMenu_Run (actor shown first) or to a shop (shopkeeper actor)
+7E:1840 2 ringArgY                note=Y given to RingMenu_Run (actor whose controller opened it) or to a shop (shop id)
+7E:1842 1 menuTargeting           note=forge: grade of the weapon; else targeting byte of the spell / item (bit0 'all' allowed, bit5 enemies of type $EA, bit6 only character 0 while it wears the sword (weaponGrades+1), bit7 enemies)
+7E:1842 16 swapFlightB            scope=swap note=icon flying to the first character
+7E:1843 1 menuSpellCost           note=forge: weapon type of the cursor; else MP cost of the spell
+7E:1844 2 ringCharRecord          note=address of actor + $180 of ringCharacter
+7E:1846 1 ringSubIndex            note=spirit of the spell list (magic) / saved cursor (forge)
+7E:1847 1 shopMode                note=SHOP_MODE_*: 0 = field ring menu
+7E:1848 1 ringRepeatDelay         note=frames before a held direction rotates again
+7E:1849 2 ringCharOffset          note=ringCharacter * $200 (actor record offset)
+7E:185B 1 shopkeeperType          note=typeId of the shopkeeper actor; $99 doubles buying prices
+7E:185C 1 pickedCursor            note=cursor of the first press of a two-press equipment action
+7E:185D 1 pickedOwner             note=owner class of that entry (RingMenu_ClassifyOwner)
+7E:1860 4 savedLastRings          note=ringLastRing kept over a shop visit
+7E:1868 2 polarAngle              scope=polar
+7E:186A 2 polarX                  scope=polar note=centre x in, x out
+7E:186C 2 polarY                  scope=polar
+7E:186E 2 polarRadius             scope=polar
+7E:1870 3 ringLastRing            note=per character: ring shown when the menu opens
+7E:1873 4 ringCursors             note=saved selected index: items, magic of character 1, magic of character 2, settings
+7E:1877 1 ringLastCharacter       note=last character other than the owner whose rings were shown
+7E:1878 8 spellCursors            note=per spirit: spell index for character 1 (bits 4-5) and character 2 (bits 0-1)
+7E:1880 32 ringEntryWords         note=entry word per entry (low byte icon, high byte icon palette), $FFFF ends
+7E:18A0 32 ringEntryFlags         note=per entry: low nibble character+1 owning it, $4000 disabled, $8000 no colour cycling
+7E:18C0 $C0 ringEntrySprites      note=12 RingEntrySprite records; also icon ids from callers of Icons_UploadList
+7E:18C0 $40 iconTileBuffer        scope=ringIcons note=one 3bpp tile being converted
+7E:1900 $80 iconBuffer            note=one 16x16 icon in 4bpp: top two tiles, then bottom two
+7E:19CE 2 ringSavedStack          note=stack pointer at RingMenu_Run, restored to leave from a full-screen menu
+7E:19D0 16 ringHelpText           note=text stream of the help line (line break, clear, name code, details)
+7E:19F0 1 menuResultKind          note=0 item, 1 spell, 2 equipment changed, $80 nothing, $C0 full-screen menu opened (Menu_ApplyResult)
+7E:19F1 1 menuResultId            note=item or spell id
+7E:19F2 1 menuResultCharacters    note=character bits whose equipment changed / caster
+7E:19F3 1 menuResultTarget        note=target slot, or $20 + bits of the three candidates ($40 + for enemies)

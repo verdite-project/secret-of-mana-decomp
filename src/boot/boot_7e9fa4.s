@@ -150,7 +150,7 @@ sub_7EA061:
     lda #$00
     ldx #$0600
     jsr Mem_AllocFilled
-    stx a:$008A
+    stx a:drawnY1
     plb
     plp
     pld
@@ -168,7 +168,7 @@ sub_7EA07B:
     lda #$7F
     pha
     plb
-    ldx a:$008A
+    ldx a:drawnY1
     jsr Mem_Free
     plb
     plp
@@ -210,7 +210,7 @@ sub_7EA090:
     sta z:$04
     iny
     iny
-    ldx a:$008A
+    ldx a:drawnY1
     txa
     clc
     adc #$03FC
@@ -323,7 +323,7 @@ sub_7EA14E:
     sta z:$01
     lda a:$0002,x
     sta z:$03
-    ldy a:$008A
+    ldy a:drawnY1
 @loc_7EA166:
     lda a:$0006,x
     bit #$00FF
@@ -435,7 +435,7 @@ Irq_Install:
     sta f:$000107
     lda #$40
     sta f:nmiVector
-    inc a:$008C
+    inc a:drawnX2
     lda f:TIMEUP
     lda f:RDNMI
 @loc_7EA221:
@@ -446,9 +446,9 @@ Irq_Install:
     lda f:HVBJOY
     bit #$80
     beq @loc_7EA229
-    lda a:$0090
+    lda a:tileAnimFlags
     ora #$20
-    sta a:$0090
+    sta a:tileAnimFlags
     sta f:NMITIMEN
     plb
     plp
@@ -467,14 +467,14 @@ Irq_Release:
     lda #$7F
     pha
     plb
-    lda a:$008C
+    lda a:drawnX2
     beq @loc_7EA256
-    dec a:$008C
+    dec a:drawnX2
     bne @loc_7EA262
 @loc_7EA256:
-    lda a:$0090
+    lda a:tileAnimFlags
     and #$DF
-    sta a:$0090
+    sta a:tileAnimFlags
     sta f:NMITIMEN
 @loc_7EA262:
     plb
@@ -505,14 +505,14 @@ Irq_Handler:
     tcd
     sep #$20
     .a8
-    lda a:$008C
+    lda a:drawnX2
     bne @loc_7EA286
     jmp @loc_7EA2E2
 @loc_7EA286:
     lda z:$11
-    lda a:$0090
+    lda a:tileAnimFlags
     ora #$80
-    sta a:$0090
+    sta a:tileAnimFlags
     sta z:$00
     jsr Spr_QueueOamUpload
     jsr Dma_Kick
@@ -538,9 +538,9 @@ Irq_Handler:
     jsr Task_ReapDead
     lda z:$10
     lda z:$11
-    lda a:$0090
+    lda a:tileAnimFlags
     and #$7F
-    sta a:$0090
+    sta a:tileAnimFlags
     sta z:$00
     jsr Task_Preempt
     cpx #$0000
@@ -575,11 +575,11 @@ Joy_Init:
     lda #$00
     ldx #$0050
     jsr Mem_AllocFilled
-    stx a:$0092
+    stx a:tileAnimSource
     jsr sub_7EA4E9
-    lda a:$0090
+    lda a:tileAnimFlags
     ora #$01
-    sta a:$0090
+    sta a:tileAnimFlags
     sta f:NMITIMEN
     plb
     plp
@@ -598,11 +598,11 @@ Joy_Shutdown:
     lda #$7F
     pha
     plb
-    ldx a:$0092
+    ldx a:tileAnimSource
     jsr Mem_Free
-    lda a:$0090
+    lda a:tileAnimFlags
     and #$FE
-    sta a:$0090
+    sta a:tileAnimFlags
     sta f:NMITIMEN
     plb
     plp
@@ -621,7 +621,7 @@ sub_7EA335:
     asl a
     asl a
     clc
-    adc a:$0092
+    adc a:tileAnimSource
     pha
     sep #$20
     .a8
@@ -665,7 +665,7 @@ Joy_Claim:
     asl a
     asl a
     clc
-    adc a:$0092
+    adc a:tileAnimSource
     tax
     sep #$20
     .a8
@@ -675,7 +675,7 @@ Joy_Claim:
 @loc_7EA385:
     lda #$05
     sta z:$01
-    ldx a:$0092
+    ldx a:tileAnimSource
 @loc_7EA38C:
     lda z:$02
     sta a:$0001,x
@@ -730,7 +730,7 @@ Joy_Release:
     asl a
     asl a
     clc
-    adc a:$0092
+    adc a:tileAnimSource
     tax
     sep #$20
     .a8
@@ -739,7 +739,7 @@ Joy_Release:
 @loc_7EA3D7:
     lda #$05
     sta z:$01
-    ldx a:$0092
+    ldx a:tileAnimSource
 @loc_7EA3DE:
     lda z:$02
     cmp a:$0001,x
@@ -796,7 +796,7 @@ Joy_SetMask:
     asl a
     asl a
     clc
-    adc a:$0092
+    adc a:tileAnimSource
     tax
     lda z:$01
     sta a:$0008,x
@@ -806,7 +806,7 @@ Joy_SetMask:
     and #$00FF
     sta z:$03
     ldy #$0005
-    ldx a:$0092
+    ldx a:tileAnimSource
 @loc_7EA43D:
     lda a:$0001,x
     and #$00FF
@@ -865,7 +865,7 @@ sub_7EA45F:
     asl a
     asl a
     clc
-    adc a:$0092
+    adc a:tileAnimSource
     tax
     lda z:$01
     sta a:$000A,x
@@ -875,7 +875,7 @@ sub_7EA45F:
     and #$00FF
     sta z:$03
     ldy #$0005
-    ldx a:$0092
+    ldx a:tileAnimSource
 @loc_7EA4A0:
     lda a:$0001,x
     and #$00FF
@@ -915,7 +915,7 @@ sub_7EA4C2:
     pha
     plb
     jsr Task_GetCurrentId
-    sta a:$0097
+    sta a:tileAnimVram+1
     plb
     plp
     pld
@@ -933,7 +933,7 @@ sub_7EA4D7:
     lda #$7F
     pha
     plb
-    stz a:$0097
+    stz a:tileAnimVram+1
     plb
     plp
     pld
@@ -1004,10 +1004,10 @@ sub_7EA4E9:
     asl a
     asl a
     asl a
-    cmp a:$0096
+    cmp a:tileAnimVram
     beq @loc_7EA570
-    sta a:$0096
-    lda a:$0097
+    sta a:tileAnimVram
+    lda a:tileAnimVram+1
     beq @loc_7EA570
     jsr Msg_Alloc
     lda #$FE
@@ -1016,9 +1016,9 @@ sub_7EA4E9:
     sta a:$0004,x
     lda $01,s
     sta a:$0005,x
-    lda a:$0097
+    lda a:tileAnimVram+1
     jsr Msg_Send
-    lda a:$0096
+    lda a:tileAnimVram
 @loc_7EA570:
     plp
     pld
@@ -1280,7 +1280,7 @@ Joy_ReadPad:
     .i16
     sep #$20
     .a8
-    lda a:$0096
+    lda a:tileAnimVram
     bit #$40
     beq @loc_7EA6D8
     cpx #$0008
@@ -1343,7 +1343,7 @@ Joy_Update:
     plb
     rep #$20
     .a16
-    lda a:$0090
+    lda a:tileAnimFlags
     and #$0001
     bne @loc_7EA71E
     jmp @loc_7EA80A
@@ -1352,7 +1352,7 @@ Joy_Update:
     lda #$0005
     sta z:$01
     ldx #$0000
-    ldy a:$0092
+    ldy a:tileAnimSource
 @loc_7EA72C:
     stx z:$07
     sty z:$09
@@ -1485,7 +1485,7 @@ sub_7EA814:
     lda #$7F
     pha
     plb
-    lda a:$0096
+    lda a:tileAnimVram
     plb
     plp
     pld
@@ -1511,8 +1511,8 @@ Task_InitPool:
     ldx #$0140
     lda #$0000
     jsr Mem_AllocFilled
-    stx a:$009C
-    stx a:$00A6
+    stx a:layer1Width
+    stx a:column2Vram
     ldy #$0013
 @loc_7EA848:
     txa
@@ -1522,15 +1522,15 @@ Task_InitPool:
     tax
     dey
     bne @loc_7EA848
-    stz a:$00A0
+    stz a:layer2Width
     stz a:$00A2
-    stz a:$00AA
+    stz a:cameraY1
     ldx #$00AA
     ldy #$00AB
     lda #$0013
     jsr Util_Copy
     stz a:$009E
-    stz a:$00A0
+    stz a:layer2Width
     stz a:$00A2
     plb
     sep #$20
@@ -1553,7 +1553,7 @@ Task_FreePool:
     lda #$7F
     pha
     plb
-    ldx a:$009C
+    ldx a:layer1Width
     jsr Mem_Free
     plb
     plp
@@ -1586,7 +1586,7 @@ Task_RunScheduler:
     sta a:$00BE
     rep #$20
     .a16
-    lda a:$00A0
+    lda a:layer2Width
     sta a:$0000,x
     jmp loc_7EA961
 
@@ -1597,7 +1597,7 @@ Task_IdleMain:
     .i16
     ldx #$0000
     jsr Task_WaitMessage
-    lda a:$009A
+    lda a:tileAnim2Count
     bne @loc_7EA8C0
     lda a:$0098
     tcs
@@ -1690,7 +1690,7 @@ Task_Yield:
 loc_7EA948:
     rep #$20
     .a16
-    ldx a:$00A0
+    ldx a:layer2Width
     bne loc_7EA961
     sep #$20
     .a8
@@ -1705,7 +1705,7 @@ loc_7EA948:
 
 loc_7EA961:
     lda a:$0000,x
-    sta a:$00A0
+    sta a:layer2Width
     stz a:$0000,x
     stx a:$009E
     lda a:$0006,x
@@ -1735,9 +1735,9 @@ loc_7EA961:
     .a8
     lda #$01
     sta a:$0002,x
-    inc a:$008E
+    inc a:drawnY2
     cli
-    dec a:$008E
+    dec a:drawnY2
     rtl
 @loc_7EA9A4:
     rep #$20
@@ -1756,9 +1756,9 @@ loc_7EA961:
     sta z:$F9
     lda #$01
     sta a:$0002,x
-    inc a:$008E
+    inc a:drawnY2
     cli
-    dec a:$008E
+    dec a:drawnY2
     rtl
 
 Task_ReapDead:
@@ -1778,10 +1778,10 @@ Task_ReapDead:
     plb
     rep #$20
     .a16
-    ldx a:$00A4
+    ldx a:row2Vram
     beq @loc_7EAA1A
     lda a:$0000,x
-    sta a:$00A4
+    sta a:row2Vram
     stx z:$01
     lda a:$0004,x
     jsr Mem_FreeOwnedBy
@@ -1826,10 +1826,10 @@ Task_ReturnTrampoline:
     sta a:$0002,x
     rep #$20
     .a16
-    lda a:$00A4
+    lda a:row2Vram
     sta a:$0000,x
-    stx a:$00A4
-    dec a:$009A
+    stx a:row2Vram
+    dec a:tileAnim2Count
     jmp loc_7EA948
 
 Task_InitStack:
@@ -1950,9 +1950,9 @@ Task_FreeSlot:
     stz a:$0000,x
     rep #$20
     .a16
-    lda a:$00A6
+    lda a:column2Vram
     sta a:$0000,y
-    sty a:$00A6
+    sty a:column2Vram
     plp
     pld
     rts
@@ -1989,11 +1989,11 @@ Task_Create:
     clc
     adc #$0008
     tcs
-    ldx a:$00A6
+    ldx a:column2Vram
     beq @loc_7EAB7F
     stx z:$02
     ldy a:$0000,x
-    sty a:$00A6
+    sty a:column2Vram
     stz a:$0000,x
     sep #$20
     .a8
@@ -2064,7 +2064,7 @@ Task_Spawn:
     beq @loc_7EABA8
     jsr Task_InsertReady
     lda a:$0004,x
-    inc a:$009A
+    inc a:tileAnim2Count
 @loc_7EABA8:
     plp
     plb
@@ -2337,7 +2337,7 @@ Task_FindById:
     beq @loc_7EAD36
     sta z:$01
     ldy #$0014
-    ldx a:$009C
+    ldx a:layer1Width
 @loc_7EAD23:
     lda a:$0004,x
     and #$00FF
@@ -2433,7 +2433,7 @@ Boot_Init:
     xba
     ora #$00C7
     ldx #$B480
-    jsl sub_C10014
+    jsl Lz_DecompressFar
     jsr Ppu_InitQueue
     jsr Ppu_LoadDefaults
     jsr Ppu_FlushQueue
@@ -2460,19 +2460,19 @@ Boot_Init:
     xba
     ora #$00DC
     ldx #$F240
-    jsl sub_C10014
+    jsl Lz_DecompressFar
     lda #$007E
     ldy #$4000
     xba
     ora #$00DC
     ldx #$E800
-    jsl sub_C10014
+    jsl Lz_DecompressFar
     lda #$007E
     ldy #$4C00
     xba
     ora #$00C7
     ldx #$C1C0
-    jsl sub_C10014
+    jsl Lz_DecompressFar
     lda #$0000
     jsr Ppu_BeginWrite
     lda #$0000

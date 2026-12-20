@@ -516,7 +516,7 @@ sub_C1939C:
     jsr sub_C194EA
     sep #$20
     lda a:$E180,x
-    jsl sub_C10020
+    jsl Ai_StartFar
     plx
     .i16
     cpx #$0600
@@ -588,7 +588,7 @@ sub_C1939C:
 @loc_C19425:
     tax
     stz z:$D9,x
-    jsl sub_C0BDBB
+    jsl Controller_ToggleCharacterFar
     rep #$10
     .i16
     plx
@@ -664,7 +664,7 @@ sub_C1939C:
     stz a:$E007,x
     phx
     lda a:$E180,x
-    jsl sub_C10020
+    jsl Ai_StartFar
     plx
     rts
 @loc_C194B5:
@@ -738,10 +738,10 @@ sub_C1950D:
     sta z:$70
     ldx #$80
     stx a:VMAIN
-    lda a:$0056
+    lda a:fieldFramePhase
     asl a
     tax
-    ldy a:$00ED
+    ldy a:mapEntityMode
     bne @loc_C1953D
     jmp (.loword(data_C1955C),x)
 @loc_C1953D:

@@ -7,6 +7,29 @@ ACTOR_KIND_NONCOMBAT         = $20
 ACTOR_KIND_BOSS              = $40
 ACTOR_KIND_CHARACTER         = $80
 
+; AiAction
+AI_ACTION_STOP               = $01
+AI_ACTION_ATTACK             = $02
+AI_ACTION_DEACTIVATE         = $04
+AI_ACTION_CAST               = $44
+AI_ACTION_CHANGE_TYPE        = $81
+AI_ACTION_SOUND              = $C0
+AI_ACTION_MOVE               = $C1
+
+; AiDirection
+AI_DIR_RIGHT                 = $01
+AI_DIR_LEFT                  = $02
+AI_DIR_DOWN                  = $04
+AI_DIR_UP                    = $08
+
+; AiDistance
+AI_DIST_WITHIN_16            = $01
+AI_DIST_WITHIN_32            = $02
+AI_DIST_WITHIN_48            = $04
+AI_DIST_WITHIN_64            = $08
+AI_DIST_WITHIN_96            = $10
+AI_DIST_FAR                  = $30
+
 ; AiType
 AI_TYPE_FIRST_CHARACTER      = $80
 
@@ -76,6 +99,13 @@ MENU_MODE_NAMING             = $00
 MENU_MODE_FILE_SELECT        = $06
 MENU_MODE_SAVE               = $07
 
+; MenuResult
+MENU_RESULT_ITEM             = $00
+MENU_RESULT_SPELL            = $01
+MENU_RESULT_EQUIPMENT        = $02
+MENU_RESULT_NONE             = $80
+MENU_RESULT_SCREEN           = $C0
+
 ; MenuState
 MENU_STATE_FILE_SELECT       = $00
 MENU_STATE_SAVE              = $01
@@ -94,6 +124,30 @@ MENU_STATE_EXIT              = $FF
 REFRESH_TYPE                 = $01
 REFRESH_STATUS               = $02
 REFRESH_STATS                = $04
+
+; Ring
+RING_ITEMS                   = $00
+RING_MAGIC                   = $01
+RING_SETTINGS                = $02
+RING_WEAPONS                 = $03
+RING_HEAD                    = $04
+RING_BODY                    = $05
+RING_ACCESSORY               = $06
+
+; RingState
+RING_STATE_IDLE              = $00
+RING_STATE_GROW              = $01
+RING_STATE_FLY_OUT           = $02
+RING_STATE_FLY_IN            = $03
+RING_STATE_SHRINK            = $04
+RING_STATE_ENTER             = $05
+RING_STATE_EXIT              = $06
+
+; ShopMode
+SHOP_MODE_FIELD              = $00
+SHOP_MODE_BUY                = $01
+SHOP_MODE_SELL               = $02
+SHOP_MODE_FORGE              = $03
 
 ; SoundAram
 SOUND_ECHO_BUFFER_END_HI     = $FA
@@ -134,6 +188,17 @@ SOUND_CMD_SIGNAL             = $FB
 SOUND_CMD_SWAP_SFX_SIDES     = $FC
 SOUND_CMD_TRANSFER           = $FE
 SOUND_CMD_LEVEL_METER        = $FF
+
+; Sram
+SAVE_SLOT_COUNT              = $04
+SAVE_TAIL_MARKER             = $3A
+SAVE_HEAD_MARKER             = $C5
+SAVE_CHECKSUM_BYTES          = $2B8
+SAVE_SLOT_SIZE               = $400
+SAVE_BACKUP_OFFSET           = $1000
+SRAM_SLOTS                   = $306000
+SRAM_SLOTS_BACKUP            = $307000
+SRAM_LAST_SLOT               = $307FFF
 
 ; Status
 STATUS_FLINCH                = $03

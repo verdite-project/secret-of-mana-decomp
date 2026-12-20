@@ -1190,7 +1190,7 @@ Combat_SendStatusReaction:
     bmi @loc_C03F1E
     inc a
 @loc_C03F1E:
-    jsl sub_C10024
+    jsl Ai_CallReactionFar
     ldx z:$85
 @done:
     sep #$20
@@ -1208,11 +1208,11 @@ Party_ApplyConfusionControlsFar:
 ; of the byte of each controller whose character is STATUS_CONFUSED.
 Party_ApplyConfusionControls:
     lda a:$CC6D
-    sta a:$00EE
+    sta a:controllerConfig
     lda a:$CC6E
-    sta a:$00EF
+    sta a:controllerConfig+1
     lda a:$CC6F
-    sta a:$00F0
+    sta a:controllerConfig+2
     stz z:$B4
     .a8
     lda #$04
@@ -1231,9 +1231,9 @@ Party_ApplyConfusionControls:
     dec a
 @loc_C03F59:
     tay
-    lda a:$00EE,y
+    lda a:controllerConfig,y
     eor #$03
-    sta a:$00EE,y
+    sta a:controllerConfig,y
 @skip:
     dec z:$B5
     dec z:$B5

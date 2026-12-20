@@ -65,8 +65,8 @@ Dialogue_BindWindowObject:
     sta a:$002B,x
     stz a:$0032,x
     lda #$017A
-    sta a:$009A,x
-    stz a:$009C,x
+    sta a:tileAnim2Count,x
+    stz a:layer1Width,x
     lda #$0001
     sta a:$009E,x
     sep #$20
@@ -1300,10 +1300,10 @@ Text_CodeName:
     and #$00FF
     asl a
     asl a
-    sta a:$A199
+    sta a:.loword(textRowVramStep)
     asl a
     clc
-    adc a:$A199
+    adc a:.loword(textRowVramStep)
     tax
     lda #$A22F
     sta f:textStreamPtr
@@ -1528,7 +1528,7 @@ Text_BuildGoldString:
     xba
     dec a
     bne @loc_C019A1
-    jsl sub_C754DB
+    jsl Gold_ToDecimal
     jsr Text_FormatGoldDigits
     rep #$20
     .a16
@@ -1688,7 +1688,7 @@ Choice_Finish:
 Choice_ReadInput:
     sep #$10
     .i8
-    jsl sub_C08000
+    jsl Joy_PollFar
     rep #$10
     .i16
     ldx a:$A182
@@ -2273,7 +2273,7 @@ Menu_RunScreen:
     lda #$01
     sta f:dialogueBgMode
     lda #WINDOW_KIND_DIALOGUE
-    sta f:windowKind
+    sta f:fileListSlot
     sta f:dialogueRequests
     sta f:dialogueFlags
     lda a:.loword(menuSavedCharacter)
@@ -2309,9 +2309,9 @@ Menu_UploadPending:
     jsr Menu_UploadOam
     lda #$1E
     sta f:CGADD
-    lda a:$A22D
+    lda a:.loword(windowPreviewColour)
     sta f:CGDATA
-    lda a:$A22E
+    lda a:.loword(windowPreviewColour+1)
     sta f:CGDATA
 @loc_C01ECB:
     lda #$06

@@ -1,0 +1,7 @@
+# engine_2 contexts. Format: docs/database.md.
+# The field code runs with D = $0000: Field_RunMainLoop never changes D after the reset
+# path (Field_StartFromFileSelect sets D = 0), Field_Nmi sets D = 0 itself (C0:C0AF tcd),
+# and the event VM that calls Map_RefreshLayersFar runs with D = 0 (engine_6 contexts).
+# The globe / flat map screens (C0:A5CC-B03F) are left without context for now: they reuse
+# the world-map direct page and their variables are not named yet.
+C0:B03F-C0:D1FE D=$0000

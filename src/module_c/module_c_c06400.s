@@ -6,61 +6,85 @@
 
 .segment "BANK_C0"
 
-.export sub_C06400, sub_C06403, sub_C06409, data_C0640C, sub_C06411, sub_C06414, sub_C06417
-.export sub_C0641A, sub_C0641D, sub_C06420, sub_C06423, sub_C06426, loc_C0645C, sub_C06481
-.export sub_C064A4, sub_C068EA, sub_C068F1, sub_C068FF, sub_C0692D, sub_C0693F, sub_C06943
-.export sub_C0695A, sub_C0695E, sub_C06BE2, sub_C06BF8, sub_C070A3, sub_C070DB, sub_C070DF
-.export sub_C07271, loc_C07275, sub_C073AC
+.export RingMenu_InitEntry, RingMenu_RunEntry, Icons_UploadListEntry, data_C0640C, Shop_OpenBuyEntry
+.export Shop_OpenSellEntry, Shop_OpenForgeEntry, RingMenu_DimPaletteEntry
+.export RingMenu_RestorePaletteEntry, Inventory_AddItemEntry, Inventory_AddEquippedItemEntry
+.export Inventory_GetWeaponIdEntry, RingMenu_ReturnFar, Inventory_GetWeaponId
+.export RingMenu_ZeroDpAndBank, RingMenu_ReopenFar, RingMenu_AnimateUntilIdle
+.export RingMenu_LeaveSpellListAndReopen, RingMenu_ResetResult, RingMenu_WaitFrameFar
+.export RingMenu_WaitFrame, RingMenu_NextFrameFar, RingMenu_NextFrame, RingMenu_GetSelectedIndex
+.export RingMenu_Animate, RingMenu_SetOwnerMarker, RingMenu_GetSpriteAttrFar
+.export RingMenu_GetPaletteIndexFar, RingMenu_Refuse, RingMenu_CancelSelection
+.export RingMenu_CheckSpellCost
 
-sub_C06400:
-    jmp sub_C06433
+; Public jump table of the module (JSL from other banks or JMP from the ui_1 stubs):
+; 6400 RingMenu_Init (C0:0012, boot program 7E:AF20); 6403 RingMenu_Run (C0:0015,
+; from C1:CB38); 6406 Inventory_AdjustItemCount (no static caller); 6409
+; Icons_UploadListFar (C7:703B); 640E Icons_ExpandTileFar (no caller); 6411/6414/6417
+; shops (C0:0048/004B/004E, event ops shop_buy/sell/forge); 641A/641D palette dim and
+; restore (C1:3318, C1:3325); 6420 Inventory_AddItem (C0:0051, Treasure_GiveDrop);
+; 6423 Inventory_AddEquippedItem (Character_Init); 6426 Inventory_GetWeaponId (ui_2).
+RingMenu_InitEntry:
+    jmp RingMenu_Init
 
-sub_C06403:
-    jmp sub_C06594
+RingMenu_RunEntry:
+    jmp RingMenu_Run
 
-sub_C06406:
-    jmp sub_C078C3
+Inventory_AdjustItemCountEntry:
+    jmp Inventory_AdjustItemCount
 
-sub_C06409:
-    jmp sub_C06429
+Icons_UploadListEntry:
+    jmp Icons_UploadListFar
 
 data_C0640C:
-    .byte $C0, $18, $4C, $2E, $64
+    .byte $C0, $18
 
-sub_C06411:
-    jmp sub_C06617
+Icons_ExpandTileEntry:
+    jmp Icons_ExpandTileFar
 
-sub_C06414:
-    jmp sub_C0663E
+Shop_OpenBuyEntry:
+    jmp Shop_OpenBuy
 
-sub_C06417:
-    jmp sub_C06653
+Shop_OpenSellEntry:
+    jmp Shop_OpenSell
 
-sub_C0641A:
-    jmp sub_C06460
+Shop_OpenForgeEntry:
+    jmp Shop_OpenForge
 
-sub_C0641D:
-    jmp sub_C06474
+RingMenu_DimPaletteEntry:
+    jmp RingMenu_DimPaletteFar
 
-sub_C06420:
-    jmp sub_C064BD
+RingMenu_RestorePaletteEntry:
+    jmp RingMenu_RestorePaletteFar
 
-sub_C06423:
-    jmp sub_C064B3
+Inventory_AddItemEntry:
+    jmp Inventory_AddItem
 
-sub_C06426:
-    jmp sub_C06481
+Inventory_AddEquippedItemEntry:
+    jmp Inventory_AddEquippedItem
 
-sub_C06429:
-    jsl sub_D0C856
+Inventory_GetWeaponIdEntry:
+    jmp Inventory_GetWeaponId
+
+; JSL form of Icons_UploadList (D0:C856). In: X = VRAM word address, 12 icon ids at
+; ringEntrySprites (7E:18C0), $FF = blank.
+Icons_UploadListFar:
+    jsl Icons_UploadList
     rtl
-    .byte $22, $10, $CA, $D0, $6B
 
-sub_C06433:
+; JSL form of Icons_ExpandTile (D0:CA10); reached only from the unreferenced stub C0:640E.
+Icons_ExpandTileFar:
+    jsl Icons_ExpandTile
+    rtl
+
+; Resets the ring menu memory: ringRotateDir, ringStepActive and 7E:1870-187F (saved
+; cursors), then sets ringLastRing of all three characters to RING_WEAPONS. Far, JSL
+; through C0:0012 / C0:6400 (boot program, new game or load).
+RingMenu_Init:
     php
     phb
     phd
-    jsl sub_C064A4
+    jsl RingMenu_ZeroDpAndBank
     rep #$30
     .a16
     .i16
@@ -68,62 +92,69 @@ sub_C06433:
     tax
     sep #$20
     .a8
-    sta a:$1806
-    sta a:$1807
+    sta a:ringRotateDir
+    sta a:ringStepActive
 @loc_C06448:
-    sta a:$1870,x
+    sta a:ringLastRing,x
     inx
     cpx #$0010
     bcc @loc_C06448
     lda #$03
-    sta a:$1870
-    sta a:$1871
-    sta a:$1872
+    sta a:ringLastRing
+    sta a:ringLastRing+1
+    sta a:ringLastRing+2
 
-loc_C0645C:
+; Shared exit of the far entries: PLD / PLB / PLP / RTL (they all start PHP / PHB / PHD).
+RingMenu_ReturnFar:
     pld
     plb
     plp
     rtl
 
-sub_C06460:
+; Dims the background palette as the ring menu does (RingMenu_DimPalette) and sets
+; ringModeFlags bit 0 (no text window). Far; callers C1:3318 (unreferenced code).
+RingMenu_DimPaletteFar:
     php
     phb
     phd
-    jsl sub_C064A4
+    jsl RingMenu_ZeroDpAndBank
     sep #$20
     .a8
     lda #$01
-    tsb a:$1803
-    jsl sub_D0CD2A
-    bra loc_C0645C
+    tsb a:ringModeFlags
+    jsl RingMenu_DimPalette
+    bra RingMenu_ReturnFar
 
-sub_C06474:
+; Restores the palette saved by RingMenu_DimPalette. Far; caller C1:3325 (unreferenced code).
+RingMenu_RestorePaletteFar:
     php
     phb
     phd
-    jsl sub_C064A4
-    jsl sub_D0CD6D
-    bra loc_C0645C
+    jsl RingMenu_ZeroDpAndBank
+    jsl RingMenu_RestorePalette
+    bra RingMenu_ReturnFar
 
-sub_C06481:
+; Weapon record of the owned weapon of one type.
+; In: Y = weapon type 0-7. Out: A = type * 9 + grade (RingMenu_GetEntryItemId on
+; weaponGrades+Y). Far; preserves X, Y, D, DB. Callers ui_2 (status / forge screens).
+Inventory_GetWeaponId:
     phx
     phy
     php
     phb
     phd
-    jsl sub_C064A4
+    jsl RingMenu_ZeroDpAndBank
     sep #$30
     .a8
     .i8
-    lda #$03
-    sta a:$1809
+    lda #RING_WEAPONS
+    sta a:ringIndex
     tya
     clc
     adc #$54
     tax
     lda f:$7ECC00,x
-    jsl sub_D0D1FB
+    jsl RingMenu_GetEntryItemId
     pld
     plb
     plp
@@ -131,7 +162,8 @@ sub_C06481:
     plx
     rtl
 
-sub_C064A4:
+; Sets D = 0 and DB = 0 without changing A. Far (JSL); leaves A and index 16-bit.
+RingMenu_ZeroDpAndBank:
     rep #$30
     .a16
     .i16
@@ -147,122 +179,133 @@ sub_C064A4:
     pla
     rtl
 
-sub_C064B3:
+; Adds an item to the inventory already marked as worn by a character.
+; In: A = item (see Inventory_StoreItem), X = character + 1. Far; result in event flag $0F.
+Inventory_AddEquippedItem:
     php
     phb
     phd
     sep #$30
     .a8
     .i8
-    stx a:$1821
-    bra loc_C064C5
+    stx a:ringTemp+1
+    bra Inventory_AddItemForOwner
 
-sub_C064BD:
+; Adds an item to the inventory. In: A = item: armour 0-62, item $40 + n, weapon $80 + n
+; (type * 9 + grade). Far. Out: event flag $0F (7E:CF0F) = 0 stored, 1 armour list full,
+; 2 item list full or the stack already holds 4 (Treasure_GiveDrop then says "won't fit").
+Inventory_AddItem:
     php
     phb
     phd
     sep #$20
     .a8
-    stz a:$1821
+    stz a:ringTemp+1
 
-loc_C064C5:
-    sta a:$1820
-    jsl sub_C064A4
-    jsr sub_C064D1
-    bra loc_C0645C
+Inventory_AddItemForOwner:
+    sta a:ringTemp
+    jsl RingMenu_ZeroDpAndBank
+    jsr Inventory_StoreItem
+    bra RingMenu_ReturnFar
 
-sub_C064D1:
+; Stores item ringTemp (owner character + 1 in ringTemp+1) in its inventory list:
+; armour 1-20 / 22-41 / 43-62 into the first $FF slot of inventoryHead / Body / Accessory
+; (11 slots looked at) with the owner in bits 6-7; armour 0, 21, 42 (the "none" pieces)
+; are ignored; items $40-$4B add one to the count (bits 5-7, at most 4) of their slot in
+; inventoryItems or take a new slot; weapons $80-$C7 set weaponGrades[id / 9] to the grade
+; (id mod 9), keeping its owner bits. Out: event flag $0F as Inventory_AddItem.
+Inventory_StoreItem:
     rep #$10
     .i16
     sep #$20
     .a8
     ldy #$0000
-    lda a:$1820
-    beq @loc_C06514
+    lda a:ringTemp
+    beq @done
     cmp #$15
-    beq @loc_C06514
+    beq @done
     cmp #$2A
-    beq @loc_C06514
+    beq @done
     ldx #$0024
     cmp #$15
-    bcc @loc_C06516
+    bcc @findFreeArmorSlot
     ldx #$0030
     cmp #$2A
-    bcc @loc_C06516
+    bcc @findFreeArmorSlot
     ldx #$003C
     cmp #$3F
-    bcc @loc_C06516
+    bcc @findFreeArmorSlot
     sec
     sbc #$40
-    sta a:$1820
+    sta a:ringTemp
     ldx #$0048
     cmp #$0C
-    bcc @loc_C0652E
+    bcc @findItemSlot
     sec
     sbc #$40
-    sta a:$1820
+    sta a:ringTemp
     ldx #$0054
     cmp #$48
-    bcc @loc_C0655F
-@loc_C06514:
-    bra @loc_C0658D
-@loc_C06516:
+    bcc @divideByNine
+@done:
+    bra @success
+@findFreeArmorSlot:
     lda f:$7ECC00,x
     cmp #$FF
-    beq @loc_C06529
+    beq @storeNew
     inx
     iny
     cpy #$000B
-    bcc @loc_C06516
+    bcc @findFreeArmorSlot
     lda #$01
-    bra @loc_C0658F
-@loc_C06529:
-    lda a:$1820
-    bra @loc_C0657A
-@loc_C0652E:
-    stz a:$1821
+    bra @setResult
+@storeNew:
+    lda a:ringTemp
+    bra @storeWithOwner
+@findItemSlot:
+    stz a:ringTemp+1
     lda f:$7ECC00,x
     cmp #$FF
-    beq @loc_C0654B
+    beq @newItemSlot
     and #$1F
-    cmp a:$1820
-    beq @loc_C06552
+    cmp a:ringTemp
+    beq @addToStack
     inx
     iny
     cpy #$000C
-    bcc @loc_C0652E
-@loc_C06547:
+    bcc @findItemSlot
+@itemsFull:
     lda #$02
-    bra @loc_C0658F
-@loc_C0654B:
-    lda a:$1820
+    bra @setResult
+@newItemSlot:
+    lda a:ringTemp
     ora #$20
-    bra @loc_C0657A
-@loc_C06552:
+    bra @storeWithOwner
+@addToStack:
     lda f:$7ECC00,x
     clc
     adc #$20
     cmp #$9F
-    bcs @loc_C06547
-    bra @loc_C0657A
-@loc_C0655F:
+    bcs @itemsFull
+    bra @storeWithOwner
+@divideByNine:
     sec
     sbc #$09
     bmi @loc_C06567
     inx
-    bra @loc_C0655F
+    bra @divideByNine
 @loc_C06567:
     clc
     adc #$09
-    sta a:$1820
+    sta a:ringTemp
     lda f:$7ECC00,x
     cmp #$FF
-    beq @loc_C06529
+    beq @storeNew
     and #$C0
-    ora a:$1820
-@loc_C0657A:
+    ora a:ringTemp
+@storeWithOwner:
     pha
-    lda a:$1821
+    lda a:ringTemp+1
     asl a
     asl a
     asl a
@@ -273,587 +316,645 @@ sub_C064D1:
     sta $01,s
     pla
     sta f:$7ECC00,x
-@loc_C0658D:
+@success:
     lda #$00
-@loc_C0658F:
+@setResult:
     sta f:eventFlags+15
     rts
 
-sub_C06594:
+; Field ring menu. Far (JSL through C0:0015 from C1:CB38), runs until it is closed.
+; In: A = ringTemp argument (0 selects the second icon palette set), X = actor whose
+; rings are shown first, Y = actor whose controller opened the menu.
+; Out: menuResultKind / Id / Characters / Target (7E:19F0-19F3) for Menu_ApplyResult.
+; Saves S in ringSavedStack: a full-screen menu chosen from the settings ring returns
+; through RingMenu_SelectSetting, which reloads S and leaves by RingMenu_ReturnFar.
+RingMenu_Run:
     php
     phb
     phd
     rep #$20
     .a16
-    sta a:$1820
+    sta a:ringTemp
     tsc
-    sta a:$19CE
-    lda a:$1820
+    sta a:ringSavedStack
+    lda a:ringTemp
     sep #$20
     .a8
-    stz a:$1847
-    jsr sub_C06696
-    jsr sub_C069F0
-    bne loc_C065D4
-    jsl sub_D0DE29
-    jsr sub_C066B5
-    jsr sub_C065D7
-    jsl sub_D0DCBE
+    stz a:shopMode
+    jsr RingMenu_BeginSession
+    jsr RingMenu_SetupCharacters
+    bne RingMenu_Return
+    jsl Debug_ShowLeaderPosition
+    jsr RingMenu_OpenScreen
+    jsr RingMenu_MainLoop
+    jsl RingMenu_AnimateSwap
 
-loc_C065BE:
+; Closing of a menu session: outside shops calls C2:0018; unless a full-screen menu was
+; opened ($C0) resets the dialogue engine. Then leaves through RingMenu_ReturnFar.
+RingMenu_Close:
     sep #$20
     .a8
-    lda a:$1847
+    lda a:shopMode
     bne @loc_C065C9
     jsl sub_C20018
 @loc_C065C9:
-    lda a:$19F0
-    cmp #$C0
-    beq loc_C065D4
+    lda a:menuResultKind
+    cmp #MENU_RESULT_SCREEN
+    beq RingMenu_Return
     jsl Jump_Dialogue_ResetState
 
-loc_C065D4:
-    jmp loc_C0645C
+RingMenu_Return:
+    jmp RingMenu_ReturnFar
 
-sub_C065D7:
-    jsr sub_C0695E
-    jsr sub_C06BF8
+; Main loop of the field ring menu: one frame (RingMenu_NextFrame, RingMenu_Animate), and
+; while the ring is idle the rotate, switch-ring, character and button handlers, until
+; ringRunning is 0 or a full-screen menu was opened. Then closes the text window and
+; restores the palette; clears controllerNewButtons so the field does not see the press.
+RingMenu_MainLoop:
+    jsr RingMenu_NextFrame
+    jsr RingMenu_Animate
     sep #$30
     .a8
     .i8
-    lda a:$1812
+    lda a:ringAnimState
     bne @loc_C065ED
-    jsr sub_C06740
-    jsr sub_C066F3
-    jsr sub_C06775
+    jsr RingMenu_HandleSwitchInput
+    jsr RingMenu_HandleRotateInput
+    jsr RingMenu_HandleCharacterInput
 @loc_C065ED:
     sep #$20
-    lda a:$19F0
-    cmp #$C0
+    lda a:menuResultKind
+    cmp #MENU_RESULT_SCREEN
     beq @loc_C065FD
-    lda a:$1826
-    beq loc_C06608
-    bra sub_C065D7
+    lda a:ringRunning
+    beq RingMenu_EndLoop
+    bra RingMenu_MainLoop
 @loc_C065FD:
-    lda a:$19F1
-    bmi loc_C06610
-    jsr sub_C0692D
-    stz a:$1826
+    lda a:menuResultId
+    bmi RingMenu_ClearNewButtons
+    jsr RingMenu_ResetResult
+    stz a:ringRunning
 
-loc_C06608:
-    jsl sub_D0D5A0
-    jsl sub_D0CD6D
+RingMenu_EndLoop:
+    jsl RingMenu_CloseTextWindow
+    jsl RingMenu_RestorePalette
 
-loc_C06610:
+RingMenu_ClearNewButtons:
     rep #$20
     .a16
-    stz z:$CC
-    stz z:$CD
+    stz z:controllerNewButtons
+    stz z:controllerNewButtons+1
     rts
 
-sub_C06617:
+; Buy shop. Far (C0:0048 / C0:6411, event op shop_buy). In: X = shopkeeper actor, Y = shop id.
+; Sets shopMode 1, Shop_Setup, opens the ring and runs Shop_MainLoop; ringLastRing is
+; saved over the visit (savedLastRings).
+Shop_OpenBuy:
     php
     phb
     phd
-    jsr sub_C06696
+    jsr RingMenu_BeginSession
     sep #$20
     .a8
-    lda #$01
-    sta a:$1847
+    lda #SHOP_MODE_BUY
+    sta a:shopMode
 
-loc_C06624:
-    jsr sub_C06AA5
+Shop_SetupAndOpen:
+    jsr Shop_Setup
 
-loc_C06627:
-    jsr sub_C066B5
-    jsr sub_C0666F
+Shop_Open:
+    jsr RingMenu_OpenScreen
+    jsr Shop_MainLoop
 
-loc_C0662D:
+Shop_Close:
     rep #$30
     .a16
     .i16
-    lda a:$1860
-    sta a:$1870
-    lda a:$1862
-    sta a:$1872
-    jmp loc_C065BE
+    lda a:savedLastRings
+    sta a:ringLastRing
+    lda a:savedLastRings+2
+    sta a:ringLastRing+2
+    jmp RingMenu_Close
 
-sub_C0663E:
+; Sell shop (C0:004B / C0:6414). Does nothing unless Inventory_HasEntries finds something to
+; sell; then as Shop_OpenBuy with shopMode 2.
+Shop_OpenSell:
     php
     phb
     phd
-    jsr sub_C06696
-    jsl sub_D9FC90
-    beq loc_C0662D
+    jsr RingMenu_BeginSession
+    jsl Inventory_HasEntries
+    beq Shop_Close
     sep #$20
     .a8
-    lda #$02
-    sta a:$1847
-    bra loc_C06624
+    lda #SHOP_MODE_SELL
+    sta a:shopMode
+    bra Shop_SetupAndOpen
 
-sub_C06653:
+; Weapon forge (C0:004E / C0:6417). As Shop_OpenBuy with shopMode 3, starting on the weapon
+; ring (RING_WEAPONS).
+Shop_OpenForge:
     php
     phb
     phd
-    jsr sub_C06696
+    jsr RingMenu_BeginSession
     sep #$20
     .a8
-    lda #$03
-    sta a:$1847
-    stz a:$1846
-    jsr sub_C06AA5
+    lda #SHOP_MODE_FORGE
+    sta a:shopMode
+    stz a:ringSubIndex
+    jsr Shop_Setup
     sep #$20
-    lda #$03
-    sta a:$1809
-    bra loc_C06627
+    lda #RING_WEAPONS
+    sta a:ringIndex
+    bra Shop_Open
 
-sub_C0666F:
-    jsr sub_C0695E
-    jsr sub_C06BF8
+; Main loop of a shop: one frame, then while idle the switch-ring input (sell only), rotate
+; input and button handler, until ringRunning is 0.
+Shop_MainLoop:
+    jsr RingMenu_NextFrame
+    jsr RingMenu_Animate
     sep #$30
     .a8
     .i8
-    lda a:$1812
+    lda a:ringAnimState
     bne @loc_C0668C
-    lda a:$1847
+    lda a:shopMode
     cmp #$02
     bne @loc_C06686
-    jsr sub_C06740
+    jsr RingMenu_HandleSwitchInput
 @loc_C06686:
-    jsr sub_C066F3
-    jsr sub_C067A8
+    jsr RingMenu_HandleRotateInput
+    jsr RingMenu_HandleButtons
 @loc_C0668C:
     rep #$30
     .a16
     .i16
-    lda a:$1826
-    bne sub_C0666F
-    jmp loc_C06608
+    lda a:ringRunning
+    bne Shop_MainLoop
+    jmp RingMenu_EndLoop
 
-sub_C06696:
-    jsl sub_C064A4
+; Starts a session: ringTemp = A, clears ringFlags / ringModeFlags / ringResultFlags, resets
+; the result, ringArgX = X, ringArgY = Y. Also sets D = 0, DB = 0.
+RingMenu_BeginSession:
+    jsl RingMenu_ZeroDpAndBank
     sep #$20
     .a8
-    sta a:$1820
-    stz a:$1802
-    stz a:$1803
-    stz a:$1804
-    jsr sub_C0692D
-    stz a:$1826
-    stx a:$183E
-    sty a:$1840
+    sta a:ringTemp
+    stz a:ringFlags
+    stz a:ringModeFlags
+    stz a:ringResultFlags
+    jsr RingMenu_ResetResult
+    stz a:ringRunning
+    stx a:ringArgX
+    sty a:ringArgY
     rts
 
-sub_C066B5:
-    jsl sub_D0CD27
-    jsl sub_D0D576
-    jsl sub_D0CDF9
-    jsr sub_C0692D
-    jsr sub_C06961
+; Opens the ring screen: sprite palette and dimmed background (RingMenu_DimScreen), text
+; window, frame tiles, reads the pad (Y already held -> ringResultFlags bit 3), starts the
+; opening animation (state 5, direction -1) and lays the ring out (RingMenu_Rebuild).
+RingMenu_OpenScreen:
+    jsl RingMenu_DimScreen
+    jsl RingMenu_OpenTextWindow
+    jsl RingMenu_UploadFrameTiles
+    jsr RingMenu_ResetResult
+    jsr RingMenu_ReadPad
     sep #$20
     .a8
     xba
     bit #$40
     beq @loc_C066D3
     lda #$08
-    tsb a:$1804
+    tsb a:ringResultFlags
 @loc_C066D3:
     rep #$30
     .a16
     .i16
-    lda #$0005
-    sta a:$1812
+    lda #RING_STATE_ENTER
+    sta a:ringAnimState
     lda #$FFFF
-    sta a:$1814
+    sta a:ringAnimDir
     stz a:$1830
-    lda a:$1870
-    sta a:$1860
-    lda a:$1872
-    sta a:$1862
-    jmp sub_C06F72
+    lda a:ringLastRing
+    sta a:savedLastRings
+    lda a:ringLastRing+2
+    sta a:savedLastRings+2
+    jmp RingMenu_Rebuild
 
-sub_C066F3:
+; Left / Right (ringPad+1 bits 1 / 0) start a rotation step: ringRotateDir = +1 / -1 and a
+; 30-frame repeat delay on the first press. With no direction held a pending rotation
+; is finished (cursor saved, help line redrawn). Only while the ring is idle.
+RingMenu_HandleRotateInput:
     sep #$30
     .a8
     .i8
-    lda a:$1814
+    lda a:ringAnimDir
     bne @loc_C0673F
-    lda a:$1801
+    lda a:ringPad+1
     ldx #$FF
     bit #$01
-    bne @loc_C06720
+    bne @directionPressed
     ldx #$01
     bit #$02
-    bne @loc_C06720
-    lda a:$1807
+    bne @directionPressed
+    lda a:ringStepActive
     bne @loc_C0673F
-    lda a:$1806
-    beq @loc_C0673A
+    lda a:ringRotateDir
+    beq @noRotation
     lda #$04
-    tsb a:$1802
-    stz a:$1806
-    jsl sub_C06B4C
+    tsb a:ringFlags
+    stz a:ringRotateDir
+    jsl RingMenu_SaveCursor
     rts
-@loc_C06720:
-    lda a:$1806
-    beq @loc_C06731
-    cpx a:$1806
-    beq @loc_C0673A
-    lda a:$1807
-    bne @loc_C0673A
+@directionPressed:
+    lda a:ringRotateDir
+    beq @startRotation
+    cpx a:ringRotateDir
+    beq @noRotation
+    lda a:ringStepActive
+    bne @noRotation
     bra @loc_C06736
-@loc_C06731:
+@startRotation:
     lda #$1E
-    sta a:$1848
+    sta a:ringRepeatDelay
 @loc_C06736:
     txa
-    sta a:$1806
-@loc_C0673A:
+    sta a:ringRotateDir
+@noRotation:
     lda #$04
-    trb a:$1802
+    trb a:ringFlags
 @loc_C0673F:
     rts
 
-sub_C06740:
+; Up / Down (ringPad+1 bits 3 / 2) switch to the next / previous ring: animation state 2
+; with direction +1, or state 4 with direction -1. Not during a rotation or a pick.
+RingMenu_HandleSwitchInput:
     sep #$30
     .a8
     .i8
-    lda a:$1806
+    lda a:ringRotateDir
     bne @loc_C06774
-    lda a:$1803
+    lda a:ringModeFlags
     bit #$80
     bne @loc_C06774
     rep #$10
     .i16
-    lda a:$1801
+    lda a:ringPad+1
     ldx #$0001
     ldy #$0002
     bit #$08
-    bne @loc_C06767
+    bne @startSwitch
     ldx #$FFFF
     ldy #$0004
     bit #$04
     beq @loc_C06774
-@loc_C06767:
+@startSwitch:
     tya
-    sta a:$1812
+    sta a:ringAnimState
     txa
-    sta a:$1814
+    sta a:ringAnimDir
     lda #$40
-    trb a:$1803
+    trb a:ringModeFlags
 @loc_C06774:
     rts
 
-sub_C06775:
+; X (ringPad bit 6) shows the rings of the next character (RingMenu_NextCharacter):
+; reloads that character's ring, flies the ring in again and waits for X to be released.
+RingMenu_HandleCharacterInput:
     sep #$30
     .a8
     .i8
-    lda a:$1812
-    bne sub_C067A8
-    lda a:$1800
+    lda a:ringAnimState
+    bne RingMenu_HandleButtons
+    lda a:ringPad
     bit #$40
-    beq sub_C067A8
-    jsl sub_C06B4C
-    jsr sub_C06986
-    beq sub_C067A8
-    jsr sub_C06914
-    jsr sub_C068FF
+    beq RingMenu_HandleButtons
+    jsl RingMenu_SaveCursor
+    jsr RingMenu_NextCharacter
+    beq RingMenu_HandleButtons
+    jsr RingMenu_LoadCharacterRing
+    jsr RingMenu_LeaveSpellListAndReopen
     sep #$20
     lda #$48
-    trb a:$1803
-@loc_C06799:
-    jsr sub_C0695E
-    jsr sub_C06BF8
+    trb a:ringModeFlags
+@waitRelease:
+    jsr RingMenu_NextFrame
+    jsr RingMenu_Animate
     sep #$20
-    lda a:$1800
+    lda a:ringPad
     and #$40
-    bne @loc_C06799
+    bne @waitRelease
 
-sub_C067A8:
+; Y and B. Y (ringPad bit 14): cancels a pick, leaves the spell list or the equipment
+; rings, switches back to the owner's character, or closes the ring (state 6). B (bit 15)
+; on the magic ring opens the spell list of the spirit, otherwise selects the entry
+; (RingMenu_HandleSelect -> RingMenu_ConfirmSelection). Waits for the buttons to be released.
+RingMenu_HandleButtons:
     sep #$20
     .a8
-    lda a:$1804
+    lda a:ringResultFlags
     bit #$08
-    beq @loc_C067BD
-    lda a:$1801
+    beq @checkY
+    lda a:ringPad+1
     bit #$40
     bne @loc_C0680D
     lda #$08
-    trb a:$1804
-@loc_C067BD:
+    trb a:ringResultFlags
+@checkY:
     rep #$30
     .a16
     .i16
-    lda a:$1800
+    lda a:ringPad
     bit #$4000
     beq @loc_C0680D
-    jsl sub_C06B4C
+    jsl RingMenu_SaveCursor
     sep #$20
     .a8
     lda #$40
-    bit a:$1803
-    beq @loc_C067E4
-    trb a:$1803
-    jsr sub_C07908
+    bit a:ringModeFlags
+    beq @checkSubRing
+    trb a:ringModeFlags
+    jsr RingMenu_ClearHighlight
     rep #$20
     .a16
-    stz a:$1800
-    jsr sub_C06BF8
-    bra @loc_C06823
-@loc_C067E4:
+    stz a:ringPad
+    jsr RingMenu_Animate
+    bra @waitYRelease
+@checkSubRing:
     sep #$20
     .a8
-    lda a:$1803
+    lda a:ringModeFlags
     bit #$88
-    beq @loc_C0680F
-    jsl sub_C06B4C
+    beq @checkOwner
+    jsl RingMenu_SaveCursor
     sep #$20
-    lda a:$1803
+    lda a:ringModeFlags
     bit #$08
     beq @loc_C06804
     lda #$C8
-    trb a:$1803
-    lda #$02
-    sta a:$1809
+    trb a:ringModeFlags
+    lda #RING_SETTINGS
+    sta a:ringIndex
 @loc_C06804:
-    jsr sub_C068FF
-    jsr sub_C068F1
-    jsr sub_C06896
+    jsr RingMenu_LeaveSpellListAndReopen
+    jsr RingMenu_AnimateUntilIdle
+    jsr RingMenu_WaitButtonsReleased
 @loc_C0680D:
-    bra @loc_C06847
-@loc_C0680F:
-    lda a:$1805
-    cmp a:$1808
-    beq @loc_C0682F
-    sta a:$1808
-    jsr sub_C06914
-    jsr sub_C06906
-    jsr sub_C068F1
-@loc_C06823:
+    bra @checkB
+@checkOwner:
+    lda a:ringOwnerCharacter
+    cmp a:ringCharacter
+    beq @closeRing
+    sta a:ringCharacter
+    jsr RingMenu_LoadCharacterRing
+    jsr RingMenu_Reopen
+    jsr RingMenu_AnimateUntilIdle
+@waitYRelease:
     rep #$20
     .a16
-    jsr sub_C0695E
+    jsr RingMenu_NextFrame
     and #$4000
-    bne @loc_C06823
-    bra @loc_C06847
-@loc_C0682F:
+    bne @waitYRelease
+    bra @checkB
+@closeRing:
     rep #$20
-    jsl sub_D0CF18
-    lda #$0006
-    sta a:$1812
+    jsl RingMenu_SoundSwitchRing
+    lda #RING_STATE_EXIT
+    sta a:ringAnimState
     lda #$0001
-    sta a:$1814
-    jsr sub_C068F1
-    stz a:$1826
-@loc_C06847:
+    sta a:ringAnimDir
+    jsr RingMenu_AnimateUntilIdle
+    stz a:ringRunning
+@checkB:
     sep #$20
     .a8
-    lda a:$1806
+    lda a:ringRotateDir
     bne loc_C06894
-    lda a:$1812
+    lda a:ringAnimState
     bne loc_C06894
     rep #$20
     .a16
-    lda a:$1800
+    lda a:ringPad
     bit #$8000
     beq loc_C06894
-    jsl sub_C06B4C
+    jsl RingMenu_SaveCursor
     sep #$20
     .a8
-    lda a:$1809
+    lda a:ringIndex
     dec a
-    bne loc_C068A7
+    bne RingMenu_HandleSelect
     lda #$80
-    bit a:$1803
-    bne loc_C068A7
-    tsb a:$1803
+    bit a:ringModeFlags
+    bne RingMenu_HandleSelect
+    tsb a:ringModeFlags
     bra loc_C06887
 
-loc_C06875:
-    jsl sub_D9FC90
+RingMenu_LeaveEquipmentRings:
+    jsl Inventory_HasEntries
     bne loc_C06887
     sep #$20
     .a8
-    lda #$02
-    sta a:$1809
+    lda #RING_SETTINGS
+    sta a:ringIndex
     lda #$CA
-    trb a:$1803
+    trb a:ringModeFlags
 
 loc_C06887:
-    jsr sub_C06906
+    jsr RingMenu_Reopen
     sep #$20
     .a8
     lda #$04
-    tsb a:$1802
-    jsr sub_C06896
+    tsb a:ringFlags
+    jsr RingMenu_WaitButtonsReleased
 
 loc_C06894:
-    bra loc_C068E0
+    bra RingMenu_ClearSelectPending
 
-sub_C06896:
-    jsr sub_C0695E
-    jsr sub_C06BF8
+; Runs frames (with the ring animation) until B and Y are released.
+RingMenu_WaitButtonsReleased:
+    jsr RingMenu_NextFrame
+    jsr RingMenu_Animate
     rep #$20
     .a16
-    lda a:$1800
+    lda a:ringPad
     and #$C000
-    bne sub_C06896
+    bne RingMenu_WaitButtonsReleased
     rts
 
-loc_C068A7:
-    jsr sub_C071A2
+RingMenu_HandleSelect:
+    jsr RingMenu_ConfirmSelection
     sep #$30
     .a8
     .i8
-    lda a:$1826
+    lda a:ringRunning
     bne @loc_C068B6
-    jsl sub_D0C83F
+    jsl RingMenu_HideSprites
     rts
 @loc_C068B6:
     lda #$40
-    bit a:$1804
-    bne loc_C068E0
+    bit a:ringResultFlags
+    bne RingMenu_ClearSelectPending
     lda #$10
-    bit a:$1804
+    bit a:ringResultFlags
     bne @loc_C068D4
-    lda a:$1803
+    lda a:ringModeFlags
     bit #$40
     bne @loc_C068D4
     bit #$02
-    beq loc_C06875
-    jsr sub_C06896
-    bra loc_C068E0
+    beq RingMenu_LeaveEquipmentRings
+    jsr RingMenu_WaitButtonsReleased
+    bra RingMenu_ClearSelectPending
 @loc_C068D4:
     sep #$20
-    lda a:$19F0
-    cmp #$C0
-    beq loc_C068E0
-    jsr sub_C06896
+    lda a:menuResultKind
+    cmp #MENU_RESULT_SCREEN
+    beq RingMenu_ClearSelectPending
+    jsr RingMenu_WaitButtonsReleased
 
-loc_C068E0:
+RingMenu_ClearSelectPending:
     sep #$20
     .a8
     lda #$02
-    trb a:$1803
+    trb a:ringModeFlags
     rep #$30
     .a16
     .i16
     rts
 
-sub_C068EA:
-    jsr sub_C06906
-    jsr sub_C068F1
+; JSL form of RingMenu_Reopen + RingMenu_AnimateUntilIdle (after a target selection).
+RingMenu_ReopenFar:
+    jsr RingMenu_Reopen
+    jsr RingMenu_AnimateUntilIdle
     rtl
 
-sub_C068F1:
-    jsr sub_C06943
-    jsr sub_C06BF8
+; Runs frames (RingMenu_WaitFrame, RingMenu_Animate) until ringAnimState is 0.
+RingMenu_AnimateUntilIdle:
+    jsr RingMenu_WaitFrame
+    jsr RingMenu_Animate
     rep #$30
     .a16
     .i16
-    lda a:$1812
-    bne sub_C068F1
+    lda a:ringAnimState
+    bne RingMenu_AnimateUntilIdle
     rts
 
-sub_C068FF:
+; Clears ringModeFlags bit 7 (spell list) and falls into RingMenu_Reopen.
+RingMenu_LeaveSpellListAndReopen:
     sep #$20
     .a8
     lda #$80
-    trb a:$1803
+    trb a:ringModeFlags
 
-sub_C06906:
+; Starts the opening animation of the current ring (state 1, direction 1) and lays it out.
+RingMenu_Reopen:
     rep #$20
     .a16
-    lda #$0001
-    sta a:$1812
-    sta a:$1814
-    jmp sub_C06F72
+    lda #RING_STATE_GROW
+    sta a:ringAnimState
+    sta a:ringAnimDir
+    jmp RingMenu_Rebuild
 
-sub_C06914:
+; ringIndex = ringLastRing of ringCharacter.
+RingMenu_LoadCharacterRing:
     sep #$30
     .a8
     .i8
-    ldx a:$1808
-    lda a:$1870,x
-    sta a:$1809
+    ldx a:ringCharacter
+    lda a:ringLastRing,x
+    sta a:ringIndex
     rep #$30
     .a16
     .i16
     rts
 
-sub_C06922:
+; Runs frames until Y (ringPad bit 14) is released. No static caller.
+RingMenu_WaitYReleased:
     rep #$20
     .a16
-    jsr sub_C0695E
+    jsr RingMenu_NextFrame
     and #$4000
-    bne sub_C06922
+    bne RingMenu_WaitYReleased
     rts
 
-sub_C0692D:
+; ringRunning = 1, menuResultKind .. menuResultTarget = $80 (nothing chosen).
+RingMenu_ResetResult:
     rep #$20
     .a16
     lda #$0001
-    sta a:$1826
-    lda #$8080
-    sta a:$19F0
-    sta a:$19F2
+    sta a:ringRunning
+    lda #MENU_RESULT_NONE * $101
+    sta a:menuResultKind
+    sta a:menuResultCharacters
     rts
 
-sub_C0693F:
-    jsr sub_C06943
+; JSL form of RingMenu_WaitFrame.
+RingMenu_WaitFrameFar:
+    jsr RingMenu_WaitFrame
     rtl
 
-sub_C06943:
+; Waits for the start of the next vertical blank (HVBJOY bit 7), requests the OAM upload
+; (nmiRequest bit 3) and refreshes the help line (RingMenu_UpdateHelpText). Returns A 16-bit.
+RingMenu_WaitFrame:
     sep #$20
     .a8
-@loc_C06945:
+@waitVblankEnd:
     lda a:HVBJOY
-    bmi @loc_C06945
-@loc_C0694A:
+    bmi @waitVblankEnd
+@waitVblankStart:
     lda a:HVBJOY
-    bpl @loc_C0694A
+    bpl @waitVblankStart
     lda #$08
-    tsb z:$EC
-    jsl sub_D0D397
+    tsb z:nmiRequest
+    jsl RingMenu_UpdateHelpText
     rep #$20
     .a16
     rts
 
-sub_C0695A:
-    jsr sub_C0695E
+; JSL form of RingMenu_NextFrame.
+RingMenu_NextFrameFar:
+    jsr RingMenu_NextFrame
     rtl
 
-sub_C0695E:
-    jsr sub_C06943
+; One frame: RingMenu_WaitFrame, then RingMenu_ReadPad.
+RingMenu_NextFrame:
+    jsr RingMenu_WaitFrame
 
-sub_C06961:
+; Reads the pads (Joy_ReadPadsFar) and copies joypadHeld of ringController to ringPad.
+; Out: A = X = ..., A 16-bit.
+RingMenu_ReadPad:
     rep #$30
     .a16
     .i16
-    jsl sub_C08000
-    lda a:$1836
+    jsl Joy_PollFar
+    lda a:ringController
     and #$00FF
     asl a
     tax
     lda f:joypadHeld,x
-    sta a:$1800
+    sta a:ringPad
     rts
 
-sub_C06977:
-    jsr sub_C06943
-    jsl sub_D0C8FB
-    jsr sub_C06943
-    jsl sub_D0CB1F
+; Uploads the icons of the ring (RingMenu_UploadIconsFar) and builds their palettes
+; (RingMenu_BuildPalettes), each after a vertical blank.
+RingMenu_UploadIconsAndPalettes:
+    jsr RingMenu_WaitFrame
+    jsl RingMenu_UploadIconsFar
+    jsr RingMenu_WaitFrame
+    jsl RingMenu_BuildPalettes
     rts
 
-sub_C06986:
+; Next character for the X button: from ringLastCharacter onward, the first slot other
+; than ringCharacter whose actor byte 0 is 1 (present), that is not dead (status bit 15)
+; and that no controller drives (RingMenu_GetDrivenMask). Out: A = 1 and ringCharacter
+; set when one was found, else A = 0 (16-bit, zero flag).
+RingMenu_NextCharacter:
     sep #$30
     .a8
     .i8
-    stz a:$1820
-    ldy a:$1877
+    stz a:ringTemp
+    ldy a:ringLastCharacter
     dey
-@loc_C0698F:
+@nextSlot:
     sep #$30
     iny
     cpy #$03
@@ -861,12 +962,12 @@ sub_C06986:
     ldy #$00
 @loc_C06998:
     ldx #$00
-    lda a:$1820
-    inc a:$1820
+    lda a:ringTemp
+    inc a:ringTemp
     cmp #$03
-    beq @loc_C069E9
-    cpy a:$1808
-    beq @loc_C0698F
+    beq @done
+    cpy a:ringCharacter
+    beq @nextSlot
     rep #$30
     .a16
     .i16
@@ -879,10 +980,10 @@ sub_C06986:
     lda f:$7E0000,x
     and #$00FF
     cmp #$0001
-    bne @loc_C0698F
-    lda f:$7E0190,x
+    bne @nextSlot
+    lda f:$7E0000+Actor::status,x
     and #$8000
-    bne @loc_C0698F
+    bne @nextSlot
     sep #$30
     .a8
     .i8
@@ -895,17 +996,17 @@ sub_C06986:
     asl a
 @loc_C069D6:
     pha
-    jsr sub_C06B03
+    jsr RingMenu_GetDrivenMask
     and $01,s
     tax
     pla
     txa
     ora #$00
-    bne @loc_C0698F
+    bne @nextSlot
     ldx #$01
     tya
-    sta a:$1808
-@loc_C069E9:
+    sta a:ringCharacter
+@done:
     rep #$30
     .a16
     .i16
@@ -913,17 +1014,21 @@ sub_C06986:
     and #$00FF
     rts
 
-sub_C069F0:
+; Session set-up from ringArgX / ringArgY (actor offsets): ringCharacter = character of X,
+; ringOwnerCharacter = character of Y, ringController = controller driving Y
+; (RingMenu_FindController); RingMenu_PickShownCharacter; ringIndex from ringLastRing;
+; then RingMenu_SetCharacterRecord. Out: zero flag clear when ringCharacter is dead.
+RingMenu_SetupCharacters:
     rep #$30
     .a16
     .i16
-    lda a:$183E
+    lda a:ringArgX
     xba
     tax
-    lda a:$1840
+    lda a:ringArgY
     xba
     tay
-    jsr sub_C06A5B
+    jsr RingMenu_SetPaletteBank
     sep #$30
     .a8
     .i8
@@ -935,7 +1040,7 @@ sub_C069F0:
     beq @loc_C06A0D
     inc a
 @loc_C06A0D:
-    sta a:$1808
+    sta a:ringCharacter
     phx
     ldx #$00
     lda #$01
@@ -948,16 +1053,16 @@ sub_C069F0:
     inx
     asl a
 @loc_C06A21:
-    stx a:$1805
+    stx a:ringOwnerCharacter
     plx
     pha
-    jsr sub_C06ADE
+    jsr RingMenu_PickShownCharacter
     pla
-    jsr sub_C06A73
+    jsr RingMenu_FindController
     rep #$30
     .a16
     .i16
-    lda a:$1808
+    lda a:ringCharacter
     and #$00FF
     clc
     adc #$1870
@@ -965,31 +1070,33 @@ sub_C069F0:
     sep #$20
     .a8
     lda z:$00,x
-    sta a:$1809
+    sta a:ringIndex
 
-sub_C06A41:
+; ringCharRecord = actor + $180 of ringCharacter. Out: A = status & $8000 (dead), 16-bit.
+RingMenu_SetCharacterRecord:
     rep #$30
     .a16
     .i16
-    lda a:$1808
+    lda a:ringCharacter
     and #$00FF
     xba
     asl a
     clc
     adc #$E180
-    sta a:$1844
+    sta a:ringCharRecord
     tax
-    lda f:$7E0010,x
+    lda f:$7E0000+Actor::status-Actor::typeId,x
     and #$8000
     rts
 
-sub_C06A5B:
+; Sets ringFlags bit 0 when ringTemp is 0, clears it otherwise. Preserves X.
+RingMenu_SetPaletteBank:
     sep #$30
     .a8
     .i8
     phx
-    lda a:$1802
-    ldx a:$1820
+    lda a:ringFlags
+    ldx a:ringTemp
     cpx #$00
     bne @loc_C06A6C
     ora #$01
@@ -997,22 +1104,25 @@ sub_C06A5B:
 @loc_C06A6C:
     and #$FE
 @loc_C06A6E:
-    sta a:$1802
+    sta a:ringFlags
     plx
     rts
 
-sub_C06A73:
+; Finds the controller that drives a character. In: A = character bit (1, 2, 4).
+; Compares it with controllerCharMask 0-2 (default controller 2); sets ringFlags bits 5-7
+; to the controller bit and ringController = 0-2.
+RingMenu_FindController:
     sep #$30
     .a8
     .i8
     pha
     ldx #$01
-    lda z:$D9
+    lda z:controllerCharMask
     and #$07
     cmp $01,s
     beq @loc_C06A8C
     ldx #$02
-    lda z:$DA
+    lda z:controllerCharMask+1
     and #$07
     cmp $01,s
     beq @loc_C06A8C
@@ -1026,86 +1136,96 @@ sub_C06A73:
     asl a
     asl a
     pha
-    lda a:$1802
+    lda a:ringFlags
     and #$1F
     ora $01,s
-    sta a:$1802
+    sta a:ringFlags
     pla
     txa
     lsr a
-    sta a:$1836
+    sta a:ringController
     rts
 
-sub_C06AA5:
+; Shop set-up: the character of controller 0 (first controllerCharMask entry with bit 7
+; set, else the third) becomes ringCharacter / ringOwnerCharacter, ringController from
+; it, ringIndex 0, shopListPtr = word D8:[Shop_Data] + 2 * shop id (ringArgY).
+Shop_Setup:
     sep #$30
     .a8
     .i8
-    stz a:$1809
-    jsr sub_C06A5B
-    lda z:$D9
+    stz a:ringIndex
+    jsr RingMenu_SetPaletteBank
+    lda z:controllerCharMask
     bmi @loc_C06AB7
-    lda z:$DA
+    lda z:controllerCharMask+1
     bmi @loc_C06AB7
-    lda z:$DB
+    lda z:controllerCharMask+2
 @loc_C06AB7:
     and #$07
     lsr a
-    sta a:$1808
-    sta a:$1805
+    sta a:ringCharacter
+    sta a:ringOwnerCharacter
     asl a
     bne @loc_C06AC4
     inc a
 @loc_C06AC4:
-    jsr sub_C06A73
+    jsr RingMenu_FindController
     rep #$30
     .a16
     .i16
-    lda a:$1840
+    lda a:ringArgY
     and #$00FF
     asl a
     clc
     adc f:Shop_Data
     tax
     lda f:data_D80000,x
-    sta a:$183C
+    sta a:shopListPtr
     rts
 
-sub_C06ADE:
+; When the shown character (X) is not the owner (Y), shows ringLastCharacter or the next
+; free character instead (RingMenu_TestFreeCharacter), else the third mask of the table.
+; In: X, Y = characters 0-2. Out: ringCharacter.
+RingMenu_PickShownCharacter:
     sep #$30
     .a8
     .i8
     txa
-    sta a:$1820
+    sta a:ringTemp
     tya
-    cmp a:$1820
+    cmp a:ringTemp
     bne @loc_C06AEB
     rts
 @loc_C06AEB:
-    lda a:$1877
+    lda a:ringLastCharacter
     tax
-    jsr sub_C06B0A
+    jsr RingMenu_TestFreeCharacter
     bne @loc_C06AFE
     inx
-    jsr sub_C06B0A
+    jsr RingMenu_TestFreeCharacter
     bne @loc_C06AFE
     lda f:data_C06B47,x
 @loc_C06AFE:
     lsr a
-    sta a:$1808
+    sta a:ringCharacter
     rts
 
-sub_C06B03:
-    lda z:$D9
-    ora z:$DA
-    ora z:$DB
+; Out: A = controllerCharMask 0 | 1 | 2 (characters some controller drives). A 8-bit.
+RingMenu_GetDrivenMask:
+    lda z:controllerCharMask
+    ora z:controllerCharMask+1
+    ora z:controllerCharMask+2
     rts
 
-sub_C06B0A:
-    jsr sub_C06B03
+; Tests character RingMenu_CharacterMasks[X]: Out: A = its bit (non-zero) when no controller
+; drives it, its actor byte 0 is 1 and it is not dead (status bit 15, read back through
+; ringTemp+1); else A = 0.
+RingMenu_TestFreeCharacter:
+    jsr RingMenu_GetDrivenMask
     .a8
     eor #$FF
-    and f:data_C06B46,x
-    beq @loc_C06B43
+    and f:RingMenu_CharacterMasks,x
+    beq @notFree
     pha
     phx
     rep #$30
@@ -1118,36 +1238,41 @@ sub_C06B0A:
     tax
     lda f:$7E0000,x
     tay
-    lda f:$7E0190,x
+    lda f:$7E0000+Actor::status,x
     and #$8000
-    sta a:$1820
+    sta a:ringTemp
     sep #$30
     .a8
     .i8
     plx
     pla
     cpy #$01
-    bne @loc_C06B43
-    ldy a:$1821
+    bne @notFree
+    ldy a:ringTemp+1
     cpy #$00
-    bne @loc_C06B43
+    bne @notFree
     ora #$00
     rts
-@loc_C06B43:
+@notFree:
     lda #$00
     rts
 
-data_C06B46:
+; Character bits 1, 2, 4, then 1, 2, 4 again (index 0-5, wraps the character order).
+RingMenu_CharacterMasks:
     .byte $01
 
 data_C06B47:
     .byte $02, $04, $01, $02, $04
 
-sub_C06B4C:
+; Remembers the menu position: ringLastRing[ringCharacter] = ringIndex and, for rings 0-2,
+; ringCursors[ring] = ringSelectedIndex (the magic ring per character; in a spell list
+; the spell index goes into spellCursors[spirit]). ringLastCharacter = ringCharacter unless
+; it is the owner. Far (RTL), called with JSL from this bank.
+RingMenu_SaveCursor:
     rep #$30
     .a16
     .i16
-    lda a:$1808
+    lda a:ringCharacter
     and #$00FF
     clc
     adc #$1870
@@ -1155,14 +1280,14 @@ sub_C06B4C:
     sep #$20
     .a8
     lda #$08
-    bit a:$1803
+    bit a:ringModeFlags
     beq @loc_C06B65
     jmp @loc_C06BD2
 @loc_C06B65:
-    lda a:$1809
+    lda a:ringIndex
     sta z:$00,x
-    jsl sub_C06BE2
-    lda a:$1809
+    jsl RingMenu_GetSelectedIndex
+    lda a:ringIndex
     cmp #$03
     bcs @loc_C06BD2
     ldx #$1873
@@ -1171,180 +1296,193 @@ sub_C06B4C:
     ldx #$1876
     dec a
     bne @loc_C06BCD
-    lda a:$1808
+    lda a:ringCharacter
     cmp #$01
     bne @loc_C06BAA
     ldx #$1874
-    lda a:$1803
+    lda a:ringModeFlags
     bpl @loc_C06BCD
     rep #$20
     .a16
-    jsl sub_D0D0B0
+    jsl Magic_FindSpiritOfSlot1
     sep #$20
     .a8
-    lda a:$1835
+    lda a:ringSelectedIndex
     and #$03
     asl a
     asl a
     asl a
     asl a
     pha
-    lda a:$1878,x
+    lda a:spellCursors,x
     and #$03
     bra @loc_C06BC5
 @loc_C06BAA:
     ldx #$1875
-    lda a:$1803
+    lda a:ringModeFlags
     bpl @loc_C06BCD
     rep #$20
     .a16
-    jsl sub_D0D0DA
+    jsl Magic_FindSpiritOfSlot2
     sep #$20
     .a8
-    lda a:$1835
+    lda a:ringSelectedIndex
     and #$03
     pha
-    lda a:$1878,x
+    lda a:spellCursors,x
     and #$30
 @loc_C06BC5:
     ora $01,s
-    sta a:$1878,x
+    sta a:spellCursors,x
     pla
     bra @loc_C06BD2
 @loc_C06BCD:
-    lda a:$1835
+    lda a:ringSelectedIndex
     sta z:$00,x
 @loc_C06BD2:
     sep #$20
-    lda a:$1808
-    cmp a:$1805
+    lda a:ringCharacter
+    cmp a:ringOwnerCharacter
     beq @loc_C06BDF
-    sta a:$1877
+    sta a:ringLastCharacter
 @loc_C06BDF:
     rep #$20
     .a16
     rtl
 
-sub_C06BE2:
+; Out: A = ringSelectedIndex = (ringCursor + ringFirstEntry) mod ringEntryCount. Far (RTL).
+RingMenu_GetSelectedIndex:
     sep #$20
     .a8
-    lda a:$180A
+    lda a:ringCursor
     clc
-    adc a:$182E
-    cmp a:$180B
+    adc a:ringFirstEntry
+    cmp a:ringEntryCount
     bcc @loc_C06BF4
     sec
-    sbc a:$180B
+    sbc a:ringEntryCount
 @loc_C06BF4:
-    sta a:$1835
+    sta a:ringSelectedIndex
     rtl
 
-sub_C06BF8:
+; One frame of the ring animation: runs the handler of ringAnimState from
+; RingMenu_AnimationStates with A = ringRadius. Sets ringEntriesHidden / ringStepActive to 1
+; first (the drawing clears them).
+RingMenu_Animate:
     sep #$30
     .a8
     .i8
     lda #$01
-    sta a:$180C
-    sta a:$1807
-    lda a:$1812
+    sta a:ringEntriesHidden
+    sta a:ringStepActive
+    lda a:ringAnimState
     asl a
     tax
     rep #$30
     .a16
     .i16
-    lda a:$181E
-    jmp (.loword(data_C06C0F),x)
+    lda a:ringRadius
+    jmp (.loword(RingMenu_AnimationStates),x)
 
-data_C06C0F:
-    .addr .loword(sub_C06C6D)
-    .addr .loword(sub_C06C28)
-    .addr .loword(sub_C06C33)
-    .addr .loword(sub_C06C3E)
-    .addr .loword(sub_C06C1D)
-    .addr .loword(sub_C06C3E)
-    .addr .loword(sub_C06C33)
+; Handlers of ringAnimState: 0 idle, 1 open, 2 fly out, 3 fly in, 4 shrink, 5 fly in, 6 fly out.
+RingMenu_AnimationStates:
+    .addr .loword(RingMenu_StateIdle)
+    .addr .loword(RingMenu_StateOpen)
+    .addr .loword(RingMenu_StateFlyOut)
+    .addr .loword(RingMenu_StateFlyIn)
+    .addr .loword(RingMenu_StateShrink)
+    .addr .loword(RingMenu_StateFlyIn)
+    .addr .loword(RingMenu_StateFlyOut)
 
-sub_C06C1D:
+; State 4: radius - 10 per frame down to $10, then RingMenu_EndAnimationState.
+RingMenu_StateShrink:
     .a16
     cmp #$0010
-    bcc loc_C06C4C
+    bcc RingMenu_StateDone
     clc
     adc #$FFF6
-    bra loc_C06C47
+    bra RingMenu_SetRadiusAndDraw
 
-sub_C06C28:
+; State 1: radius + 10 per frame up to $24, then the ring settles (idle).
+RingMenu_StateOpen:
     .a16
     cmp #$0024
-    bcs loc_C06C4F
+    bcs RingMenu_SettleRing
     clc
     adc #$000A
-    bra loc_C06C47
+    bra RingMenu_SetRadiusAndDraw
 
-sub_C06C33:
+; States 2 and 6: radius + 10 per frame up to $FE, then RingMenu_EndAnimationState.
+RingMenu_StateFlyOut:
     .a16
     cmp #$00FE
-    bcs loc_C06C4C
+    bcs RingMenu_StateDone
     clc
     adc #$000A
-    bra loc_C06C47
+    bra RingMenu_SetRadiusAndDraw
 
-sub_C06C3E:
+; States 3 and 5: radius - 10 per frame down to $24, then the ring settles (idle).
+RingMenu_StateFlyIn:
     .a16
     cmp #$0024
-    bcc loc_C06C4F
+    bcc RingMenu_SettleRing
     clc
     adc #$FFF6
 
-loc_C06C47:
-    sta a:$181E
-    bra sub_C06C6D
+RingMenu_SetRadiusAndDraw:
+    sta a:ringRadius
+    bra RingMenu_StateIdle
 
-loc_C06C4C:
-    jmp sub_C06E9F
+RingMenu_StateDone:
+    jmp RingMenu_EndAnimationState
 
-loc_C06C4F:
-    stz a:$1812
-    stz a:$1814
+; Ring settled: state 0, radius $24, no rotation, help line redraw requested.
+RingMenu_SettleRing:
+    stz a:ringAnimState
+    stz a:ringAnimDir
     .a16
     lda #$0024
-    sta a:$181E
+    sta a:ringRadius
     sep #$20
     .a8
-    lda a:$1801
+    lda a:ringPad+1
     and #$FC
-    sta a:$1801
+    sta a:ringPad+1
     lda #$04
-    tsb a:$1802
-    stz a:$1806
+    tsb a:ringFlags
+    stz a:ringRotateDir
 
-sub_C06C6D:
+; State 0 (and the drawing of every state): copies centre and radius to the polar inputs,
+; places the cursor sprites (OAM $0838) above the ring centre (hidden while animating),
+; shortens the last rotation step so the turn stops on an entry, and draws the entries.
+RingMenu_StateIdle:
     rep #$30
     .a16
     .i16
-    lda a:$181C
-    sta a:$186C
-    lda a:$181E
-    sta a:$186E
+    lda a:ringCentreY
+    sta a:polarY
+    lda a:ringRadius
+    sta a:polarRadius
     lda #$0012
-    sta a:$1824
+    sta a:ringTurnSpeed
     lda #$0848
-    sta a:$1832
+    sta a:ringOamPtr
     sep #$20
     .a8
     ldx #$0838
-    lda a:$1812
-    bne @loc_C06CB3
-    lda a:$1847
+    lda a:ringAnimState
+    bne @cursorHidden
+    lda a:shopMode
     dec a
     bne @loc_C06CA0
-    lda a:$181C
+    lda a:ringCentreY
     clc
-    adc a:$186E
+    adc a:polarRadius
     bra @loc_C06CA7
 @loc_C06CA0:
-    lda a:$181C
+    lda a:ringCentreY
     sec
-    sbc a:$186E
+    sbc a:polarRadius
 @loc_C06CA7:
     sec
     sbc #$08
@@ -1353,7 +1491,7 @@ sub_C06C6D:
     clc
     adc #$10
     bra @loc_C06CB9
-@loc_C06CB3:
+@cursorHidden:
     lda #$E8
     sta z:$01,x
     sta z:$05,x
@@ -1362,14 +1500,14 @@ sub_C06C6D:
     sta z:$0D,x
     sep #$30
     .i8
-    lda a:$1812
-    bne @loc_C06D16
-    lda a:$1806
-    beq @loc_C06D16
-    lda a:$1801
+    lda a:ringAnimState
+    bne @drawAll
+    lda a:ringRotateDir
+    beq @drawAll
+    lda a:ringPad+1
     and #$03
-    bne @loc_C06D16
-    jsr sub_C06D37
+    bne @drawAll
+    jsr RingMenu_GetNeighbourIndex
     rep #$30
     .a16
     .i16
@@ -1383,171 +1521,181 @@ sub_C06C6D:
     tax
     sep #$20
     .a8
-    lda a:$1806
+    lda a:ringRotateDir
     bmi @loc_C06CF9
     rep #$20
     .a16
-    lda z:$08,x
+    lda z:RingEntrySprite::angle,x
     sec
     sbc #$0012
     and #$FC00
-    beq @loc_C06D16
-    lda z:$08,x
+    beq @drawAll
+    lda z:RingEntrySprite::angle,x
     bra @loc_C06D0C
 @loc_C06CF9:
     rep #$20
-    lda z:$08,x
+    lda z:RingEntrySprite::angle,x
     clc
     adc #$0012
     cmp #$0400
-    bcc @loc_C06D16
+    bcc @drawAll
     lda #$0400
     sec
-    sbc z:$08,x
+    sbc z:RingEntrySprite::angle,x
 @loc_C06D0C:
-    sta a:$1824
+    sta a:ringTurnSpeed
     sep #$20
     .a8
-    lda a:$1848
-    bne loc_C06D55
-@loc_C06D16:
-    jsr sub_C06D1C
-    jmp sub_C06E9F
+    lda a:ringRepeatDelay
+    bne RingMenu_DrawWithRepeatDelay
+@drawAll:
+    jsr RingMenu_DrawEntries
+    jmp RingMenu_EndAnimationState
 
-sub_C06D1C:
+; Draws all ringEntryCount entries (RingMenu_DrawEntry on each ringEntrySprites record).
+RingMenu_DrawEntries:
     rep #$30
     .a16
     .i16
     ldx #$18C0
-    lda a:$180B
+    lda a:ringEntryCount
     and #$00FF
-@loc_C06D27:
+@nextEntry:
     pha
     phx
-    jsr sub_C06D74
+    jsr RingMenu_DrawEntry
     pla
     clc
     adc #$0010
     tax
     pla
     dec a
-    bne @loc_C06D27
+    bne @nextEntry
     rts
 
-sub_C06D37:
+; Out: A = index of the entry next to the cursor in the direction of ringRotateDir (wraps).
+RingMenu_GetNeighbourIndex:
     sep #$30
     .a8
     .i8
-    ldx a:$180A
+    ldx a:ringCursor
     dex
-    lda a:$1806
+    lda a:ringRotateDir
     bmi @loc_C06D44
     inx
     inx
 @loc_C06D44:
     txa
-    cpx a:$180B
+    cpx a:ringEntryCount
     bcc @loc_C06D54
     php
     lda #$00
     plp
     bpl @loc_C06D54
-    lda a:$180B
+    lda a:ringEntryCount
     dec a
 @loc_C06D54:
     rts
 
-loc_C06D55:
+; Draws the ring and holds the next rotation step for ringRepeatDelay frames while
+; Left/Right stays held.
+RingMenu_DrawWithRepeatDelay:
     rep #$20
     .a16
-    jsr sub_C06D1C
+    jsr RingMenu_DrawEntries
 @loc_C06D5A:
     sep #$20
     .a8
-    lda a:$1848
+    lda a:ringRepeatDelay
     beq @loc_C06D73
-    dec a:$1848
-    jsr sub_C0695E
+    dec a:ringRepeatDelay
+    jsr RingMenu_NextFrame
     sep #$20
-    lda a:$1801
+    lda a:ringPad+1
     bit #$03
     bne @loc_C06D5A
-    stz a:$1848
+    stz a:ringRepeatDelay
 @loc_C06D73:
     rts
 
-sub_C06D74:
+; Moves and draws one entry. In: X = its RingEntrySprite. Turns its angle by ringTurnSpeed
+; (by ringRotateDir, or by the animation direction); when the turn reaches an entry
+; position updates ringCursor and plays the rotate sound. Converts angle and radius to a
+; screen position (RingMenu_PolarToScreen; the buy ring is drawn turned by $200), hides
+; it when off screen, bobs a highlighted entry, writes its OAM entry at ringOamPtr and
+; places its owner marker 5 pixels down-right.
+RingMenu_DrawEntry:
     sep #$20
     .a8
-    lda a:$1812
+    lda a:ringAnimState
     beq @loc_C06D81
     cmp #$03
-    bcs @loc_C06D93
-    bra @loc_C06D88
+    bcs @turnForward
+    bra @turnBackward
 @loc_C06D81:
-    lda a:$1806
-    beq @loc_C06DDF
-    bmi @loc_C06D93
-@loc_C06D88:
+    lda a:ringRotateDir
+    beq @place
+    bmi @turnForward
+@turnBackward:
     rep #$20
     .a16
-    lda z:$08,x
+    lda z:RingEntrySprite::angle,x
     tay
     sec
-    sbc a:$1824
+    sbc a:ringTurnSpeed
     bra @loc_C06D9C
-@loc_C06D93:
+@turnForward:
     rep #$20
-    lda z:$08,x
+    lda z:RingEntrySprite::angle,x
     tay
     clc
-    adc a:$1824
+    adc a:ringTurnSpeed
 @loc_C06D9C:
     pha
     and #$03FF
-    sta z:$08,x
-    beq @loc_C06DB2
+    sta z:RingEntrySprite::angle,x
+    beq @stepFinished
     pla
     and #$FC00
-    beq @loc_C06DDF
+    beq @place
     tya
     cmp #$0000
-    beq @loc_C06DDF
+    beq @place
     bra @loc_C06DB8
-@loc_C06DB2:
+@stepFinished:
     pla
     sep #$20
     .a8
-    stz a:$1807
+    stz a:ringStepActive
 @loc_C06DB8:
     sep #$20
-    lda a:$1806
+    lda a:ringRotateDir
     clc
-    adc a:$180A
-    stz a:$180A
-    cmp a:$180B
+    adc a:ringCursor
+    stz a:ringCursor
+    cmp a:ringEntryCount
     bcc @loc_C06DCF
     bpl @loc_C06DD2
-    lda a:$180B
+    lda a:ringEntryCount
     dec a
 @loc_C06DCF:
-    sta a:$180A
+    sta a:ringCursor
 @loc_C06DD2:
     sep #$20
-    lda a:$1812
-    bne @loc_C06DDF
+    lda a:ringAnimState
+    bne @place
     rep #$20
     .a16
-    jsl sub_D0CF10
-@loc_C06DDF:
+    jsl RingMenu_SoundRotate
+@place:
     rep #$30
     .i16
     phx
-    lda a:$181A
-    sta a:$186A
-    lda z:$08,x
+    lda a:ringCentreX
+    sta a:polarX
+    lda z:RingEntrySprite::angle,x
     pha
-    lda a:$1847
+    lda a:shopMode
     and #$00FF
     dec a
     bne @loc_C06DFC
@@ -1557,23 +1705,23 @@ sub_C06D74:
     sta $01,s
 @loc_C06DFC:
     pla
-    sta a:$1868
-    jsl sub_D9FC00
+    sta a:polarAngle
+    jsl RingMenu_PolarToScreen
     plx
-    sta z:$04,x
-    sty z:$02,x
-    jsr sub_C06E8D
+    sta z:RingEntrySprite::screenY,x
+    sty z:RingEntrySprite::screenX,x
+    jsr RingMenu_IsOffScreen
     bcc @loc_C06E15
     lda #$00E8
-    sta z:$04,x
+    sta z:RingEntrySprite::screenY,x
     bra @loc_C06E18
 @loc_C06E15:
-    stz a:$180C
+    stz a:ringEntriesHidden
 @loc_C06E18:
-    ldy a:$1832
+    ldy a:ringOamPtr
     sep #$20
     .a8
-    lda z:$00,x
+    lda z:RingEntrySprite::state,x
     bpl @loc_C06E36
     inc a:$1822
     lda a:$1822
@@ -1584,11 +1732,11 @@ sub_C06D74:
     stz a:$1822
 @loc_C06E32:
     lda #$E8
-    sta z:$04,x
+    sta z:RingEntrySprite::screenY,x
 @loc_C06E36:
-    lda z:$04,x
+    lda z:RingEntrySprite::screenY,x
     xba
-    lda z:$02,x
+    lda z:RingEntrySprite::screenX,x
     rep #$20
     .a16
     sta a:$0000,y
@@ -1596,38 +1744,38 @@ sub_C06D74:
     iny
     lda a:$1822
     beq @loc_C06E53
-    lda z:$00,x
+    lda z:RingEntrySprite::state,x
     bpl @loc_C06E53
-    lda z:$06,x
+    lda z:RingEntrySprite::tileAttr,x
     clc
     adc a:$1822
     bra @loc_C06E55
 @loc_C06E53:
-    lda z:$06,x
+    lda z:RingEntrySprite::tileAttr,x
 @loc_C06E55:
     sta a:$0000,y
     iny
     iny
-    sty a:$1832
-    lda z:$0A,x
+    sty a:ringOamPtr
+    lda z:RingEntrySprite::markerOam,x
     beq @loc_C06E8A
     tay
     sep #$20
     .a8
-    lda a:$1847
+    lda a:shopMode
     dec a
     beq @loc_C06E8A
-    lda z:$04,x
+    lda z:RingEntrySprite::screenY,x
     cmp #$E8
     beq @loc_C06E83
     xba
-    lda z:$02,x
+    lda z:RingEntrySprite::screenX,x
     rep #$20
     .a16
     clc
     adc #$0505
     sta a:$0000,y
-    lda z:$02,x
+    lda z:RingEntrySprite::screenX,x
     cmp #$00FB
     bcc @loc_C06E8A
 @loc_C06E83:
@@ -1640,12 +1788,13 @@ sub_C06D74:
     .a16
     rts
 
-sub_C06E8D:
-    lda z:$02,x
+; Out: carry set when the entry's screenX >= $100 or screenY >= $E8.
+RingMenu_IsOffScreen:
+    lda z:RingEntrySprite::screenX,x
     .a16
     cmp #$0100
     bcs @loc_C06E9D
-    lda z:$04,x
+    lda z:RingEntrySprite::screenY,x
     cmp #$00E8
     bcs @loc_C06E9D
     clc
@@ -1654,54 +1803,63 @@ sub_C06E8D:
     sec
     rts
 
-sub_C06E9F:
-    lda a:$180C
-    beq @loc_C06EE4
-    jsl sub_C06B4C
-    lda a:$1812
+; When every entry left the screen (ringEntriesHidden): saves the cursor and moves to the
+; next state (RingMenu_NextAnimationState), switching ring for states 2 and 4; state 5
+; waits for the radius $24; state 6 hides the sprites and ends the animation. Then animates
+; the icon palettes.
+RingMenu_EndAnimationState:
+    lda a:ringEntriesHidden
+    beq @done
+    jsl RingMenu_SaveCursor
+    lda a:ringAnimState
     rep #$10
     .i16
     .a16
     cmp #$0003
-    beq @loc_C06EE4
+    beq @done
     tay
     clc
-    adc #$6EE9
+    adc #.loword(RingMenu_NextAnimationState)
     tax
-    lda f:Stub_Ui_Init,x
+    lda f:RingMenu_NextAnimationState & $FF0000,x
     and #$00FF
     tax
-    lda a:$181E
+    lda a:ringRadius
     cpy #$0005
     bne @loc_C06ECF
     cmp #$0024
     beq @loc_C06EDE
-    bra @loc_C06EE4
+    bra @done
 @loc_C06ECF:
     cpy #$0006
     bne @loc_C06EDE
-    jsl sub_D0C83F
-    stz a:$1812
-    jmp sub_C06943
+    jsl RingMenu_HideSprites
+    stz a:ringAnimState
+    jmp RingMenu_WaitFrame
 @loc_C06EDE:
-    stx a:$1812
-    jsr sub_C06F77
-@loc_C06EE4:
-    jsl sub_D0CBF6
+    stx a:ringAnimState
+    jsr RingMenu_SwitchRing
+@done:
+    jsl RingMenu_AnimatePalettes
     rts
+
+; Next ringAnimState after states 0-6.
+RingMenu_NextAnimationState:
     .byte $00, $02, $01, $04, $03, $00, $00
 
-sub_C06EF0:
+; ringIndex += ringAnimDir: rings 0-3 wrap; the equipment rings (ringModeFlags bit 3) are
+; 4-6; the sell shop cycles rings 0, 4, 5, 6; character 0 going back from ring 1 lands on 0.
+RingMenu_StepRingIndex:
     sep #$30
     .a8
     .i8
     lda #$08
-    bit a:$1803
+    bit a:ringModeFlags
     beq @loc_C06F0F
-    lda a:$1814
+    lda a:ringAnimDir
     ldx #$06
     clc
-    adc a:$1809
+    adc a:ringIndex
     cmp #$04
     bcc @loc_C06F57
     tax
@@ -1710,118 +1868,127 @@ sub_C06EF0:
     ldx #$04
     bra @loc_C06F57
 @loc_C06F0F:
-    lda a:$1847
+    lda a:shopMode
     cmp #$02
     bne @loc_C06F35
 @loc_C06F16:
-    lda a:$1809
+    lda a:ringIndex
     ldx #$06
     clc
-    adc a:$1814
+    adc a:ringAnimDir
     bmi @loc_C06F28
     tax
     cmp #$07
     bcc @loc_C06F28
     ldx #$00
 @loc_C06F28:
-    stx a:$1809
+    stx a:ringIndex
     cpx #$00
     beq @loc_C06F57
     cpx #$04
     bcc @loc_C06F16
     bra @loc_C06F57
 @loc_C06F35:
-    lda a:$1809
+    lda a:ringIndex
     ldx #$03
     clc
-    adc a:$1814
+    adc a:ringAnimDir
     bmi @loc_C06F47
     tax
     cmp #$04
     bcc @loc_C06F47
     ldx #$00
 @loc_C06F47:
-    lda a:$1808
+    lda a:ringCharacter
     bne @loc_C06F57
     cpx #$01
     bne @loc_C06F57
-    lda a:$1814
+    lda a:ringAnimDir
     bpl @loc_C06F57
     ldx #$00
 @loc_C06F57:
     txa
-    sta a:$1809
+    sta a:ringIndex
     rep #$20
     .a16
     rts
 
-sub_C06F5E:
+; Plays the ring-switch sound (RingMenu_SoundSwitchRingBack in state 3, else
+; RingMenu_SoundSwitchRing).
+RingMenu_PlaySwitchSound:
     sep #$20
     .a8
-    lda a:$1812
+    lda a:ringAnimState
     cmp #$03
     bne @loc_C06F6D
-    jsl sub_D0CF20
+    jsl RingMenu_SoundSwitchRingBack
     bra @loc_C06F71
 @loc_C06F6D:
-    jsl sub_D0CF18
+    jsl RingMenu_SoundSwitchRing
 @loc_C06F71:
     rts
 
-sub_C06F72:
-    jsr sub_C06F5E
-    bra loc_C06F7D
+; Sound, then RingMenu_Layout of the current ring.
+RingMenu_Rebuild:
+    jsr RingMenu_PlaySwitchSound
+    bra RingMenu_Layout
 
-sub_C06F77:
-    jsr sub_C06F5E
+; Sound, then the next ring in ringAnimDir that is not empty, then RingMenu_Layout.
+RingMenu_SwitchRing:
+    jsr RingMenu_PlaySwitchSound
 
-loc_C06F7A:
-    jsr sub_C06EF0
+RingMenu_SwitchToNonEmptyRing:
+    jsr RingMenu_StepRingIndex
 
-loc_C06F7D:
+; Lays a ring out: hides the sprites, loads its entries (RingMenu_LoadEntries), centre and
+; count (RingMenu_MeasureRing), uploads icons and palettes, radius 0 for state 1 (else $E8)
+; and start angle $48 (else -$168), owner marker and cursor sprites, and one
+; ringEntrySprites record per entry (tile, palette: three icons per palette row, angle
+; from the angle table + ringRotation).
+RingMenu_Layout:
     sep #$20
     .a8
-    stz a:$1848
-    stz a:$1806
-    jsr sub_C06A41
-    jsl sub_D0C83F
-    jsl sub_D0CF48
-    jsr sub_C07108
-    beq loc_C06F7A
-    jsr sub_C06977
+    stz a:ringRepeatDelay
+    stz a:ringRotateDir
+    jsr RingMenu_SetCharacterRecord
+    jsl RingMenu_HideSprites
+    jsl RingMenu_LoadEntries
+    jsr RingMenu_MeasureRing
+    beq RingMenu_SwitchToNonEmptyRing
+    jsr RingMenu_UploadIconsAndPalettes
     rep #$30
     .a16
     .i16
     ldx #$0000
     ldy #$0048
-    lda a:$1812
+    lda a:ringAnimState
     cmp #$0001
     beq @loc_C06FAE
     ldx #$00E8
     ldy #$FE98
 @loc_C06FAE:
-    stx a:$181E
-    sty a:$1816
+    stx a:ringRadius
+    sty a:ringRotation
     stz a:$1822
-    jsl sub_C0793D
+    jsl RingMenu_HideMarkerSprites
     ldx #$082C
     lda #$0001
-    jsr sub_C070E3
+    jsr RingMenu_GetSpriteAttr
     clc
     adc #$010A
     sta z:$02,x
     lda #$0002
-    jsr sub_C070E3
+    jsr RingMenu_GetSpriteAttr
     clc
     adc #$010C
     sta z:$06,x
     lda #$0003
-    jsr sub_C070E3
+    jsr RingMenu_GetSpriteAttr
     clc
     adc #$010E
     sta z:$0A,x
     ldx #$0838
-    lda a:$181A
+    lda a:ringCentreX
     and #$00FF
     ora #$E800
     sec
@@ -1832,10 +1999,10 @@ loc_C06F7D:
     adc #$0010
     sta z:$04,x
     sta z:$0C,x
-    lda a:$1808
+    lda a:ringCharacter
     and #$00FF
     inc a
-    jsr sub_C070E3
+    jsr RingMenu_GetSpriteAttr
     clc
     adc #$0108
     sta z:$02,x
@@ -1847,15 +2014,15 @@ loc_C06F7D:
     sta z:$0A,x
     ldx #$18C0
     ldy #$0000
-    lda a:$180B
+    lda a:ringEntryCount
     and #$00FF
 @loc_C07029:
     pha
-    stz z:$00,x
-    stz z:$02,x
+    stz z:RingEntrySprite::state,x
+    stz z:RingEntrySprite::screenX,x
     lda #$00E8
-    sta z:$04,x
-    jsr sub_C070A3
+    sta z:RingEntrySprite::screenY,x
+    jsr RingMenu_SetOwnerMarker
     tya
     asl a
     cpy #$0008
@@ -1866,7 +2033,7 @@ loc_C06F7D:
     clc
     adc #$00E0
     pha
-    lda a:$1802
+    lda a:ringFlags
     and #$0001
     beq @loc_C07051
     lda #$0800
@@ -1875,31 +2042,31 @@ loc_C06F7D:
     adc $01,s
     ora #$3000
     cpy #$0003
-    jsr sub_C0709C
+    jsr RingMenu_NextPaletteIfCarry
     cpy #$0006
-    jsr sub_C0709C
+    jsr RingMenu_NextPaletteIfCarry
     cpy #$0009
-    jsr sub_C0709C
-    sta z:$06,x
+    jsr RingMenu_NextPaletteIfCarry
+    sta z:RingEntrySprite::tileAttr,x
     lda a:$1810
     bpl @loc_C07077
-    lda z:$00,x
+    lda z:RingEntrySprite::state,x
     ora #$8000
-    sta z:$00,x
+    sta z:RingEntrySprite::state,x
 @loc_C07077:
     pla
     tya
     asl a
     clc
-    adc a:$180E
+    adc a:ringAngleTable
     phx
     tax
     lda f:data_D80000,x
     plx
     clc
-    adc a:$1816
+    adc a:ringRotation
     and #$03FF
-    sta z:$08,x
+    sta z:RingEntrySprite::angle,x
     txa
     clc
     adc #$0010
@@ -1910,7 +2077,8 @@ loc_C06F7D:
     beq loc_C070EB
     jmp @loc_C07029
 
-sub_C0709C:
+; A + $200 (next palette in the OAM attribute word) when carry is set.
+RingMenu_NextPaletteIfCarry:
     bcc @loc_C070A2
     clc
     .a16
@@ -1918,16 +2086,19 @@ sub_C0709C:
 @loc_C070A2:
     rts
 
-sub_C070A3:
+; Owner marker of entry Y: copies ringEntryFlags[Y] to 7E:1810; when its owner nibble names
+; a character whose actor byte 0 is 1, markerOam = that character's marker OAM entry
+; ($082E + 2 * (owner - 1)). In: X = RingEntrySprite record.
+RingMenu_SetOwnerMarker:
     rep #$30
     .a16
     .i16
-    stz z:$0A,x
+    stz z:RingEntrySprite::markerOam,x
     phx
     tya
     asl a
     tax
-    lda a:$18A0,x
+    lda a:ringEntryFlags,x
     sta a:$1810
     and #$0003
     plx
@@ -1952,21 +2123,24 @@ sub_C070A3:
     clc
     adc #$082C
 @loc_C070D7:
-    sta z:$0A,x
+    sta z:RingEntrySprite::markerOam,x
     pla
 @loc_C070DA:
     rts
 
-sub_C070DB:
-    jsr sub_C070E3
+; JSL form of RingMenu_GetSpriteAttr.
+RingMenu_GetSpriteAttrFar:
+    jsr RingMenu_GetSpriteAttr
     rtl
 
-sub_C070DF:
-    jsr sub_C070EC
+; JSL form of RingMenu_GetPaletteIndex.
+RingMenu_GetPaletteIndexFar:
+    jsr RingMenu_GetPaletteIndex
     rtl
 
-sub_C070E3:
-    jsr sub_C070EC
+; Out: A = (palette index of A) << 9 | $3000 (OAM attribute word, priority 3).
+RingMenu_GetSpriteAttr:
+    jsr RingMenu_GetPaletteIndex
     xba
     asl a
     .a16
@@ -1975,11 +2149,12 @@ sub_C070E3:
 loc_C070EB:
     rts
 
-sub_C070EC:
+; Out: A = A + 4, or A unchanged when ringFlags bit 0 is set; 0-7, A 16-bit.
+RingMenu_GetPaletteIndex:
     sep #$20
     .a8
     pha
-    lda a:$1802
+    lda a:ringFlags
     and #$01
     beq @loc_C070FA
     lda #$00
@@ -1996,12 +2171,16 @@ sub_C070EC:
     and #$0007
     rts
 
-sub_C07108:
+; Measures the ring: centre from ringCharacter's actor (screenX - 8, screenY - $15 / - $12;
+; buy shop: the shopkeeper ringArgX, y - $31; sell / forge: y - 8), ringEntryCount from the $FFFF end
+; of ringEntryWords, ringAngleTable = RingMenu_Angles[count - 1], ringCharOffset.
+; Out: zero flag set when the ring is empty (no entry, or only the discard entry).
+RingMenu_MeasureRing:
     rep #$30
     .a16
     .i16
     ldy #$FFEB
-    lda a:$1808
+    lda a:ringCharacter
     and #$000F
     xba
     asl a
@@ -2010,58 +2189,59 @@ sub_C07108:
     bcc @loc_C0711E
     ldy #$FFEE
 @loc_C0711E:
-    jsr sub_C07134
-    lda a:$1847
+    jsr RingMenu_SetCentre
+    lda a:shopMode
     and #$00FF
     beq loc_C0715D
     dec a
     beq loc_C0714C
     ldy #$FFF8
-    jsr sub_C07134
+    jsr RingMenu_SetCentre
     bra loc_C0715D
 
-sub_C07134:
-    lda f:actors+32,x
+; ringCentreX = screenX - 8 and ringCentreY = screenY + Y of the actor at X (actor offset).
+RingMenu_SetCentre:
+    lda f:actors+Actor::screenX,x
     sec
     .a16
     sbc #$0008
-    sta a:$181A
+    sta a:ringCentreX
     phy
-    lda f:actors+34,x
+    lda f:actors+Actor::screenY,x
     clc
     adc $01,s
-    sta a:$181C
+    sta a:ringCentreY
     ply
     rts
 
 loc_C0714C:
-    ldx a:$183E
+    ldx a:ringArgX
     txa
     clc
     .a16
     adc #$E180
-    sta a:$1844
+    sta a:ringCharRecord
     .i16
     ldy #$FFCF
-    jsr sub_C07134
+    jsr RingMenu_SetCentre
 
 loc_C0715D:
     .i16
     ldx #$0000
-@loc_C07160:
-    lda a:$1880,x
+@countEntries:
+    lda a:ringEntryWords,x
     .a16
     cmp #$FFFF
     beq @loc_C0716C
     inx
     inx
-    bra @loc_C07160
+    bra @countEntries
 @loc_C0716C:
     txa
     lsr a
     sep #$20
     .a8
-    sta a:$180B
+    sta a:ringEntryCount
     rep #$20
     .a16
     and #$00FF
@@ -2069,110 +2249,118 @@ loc_C0715D:
     asl a
     tax
     lda f:RingMenu_Angles,x
-    sta a:$180E
-    lda a:$1808
+    sta a:ringAngleTable
+    lda a:ringCharacter
     and #$00FF
     asl a
     xba
     and #$0600
-    sta a:$1849
-    lda a:$1880
+    sta a:ringCharOffset
+    lda a:ringEntryWords
     sec
     sbc #$FFFF
     beq @loc_C071A1
-    lda a:$1880
+    lda a:ringEntryWords
     sec
     sbc f:data_D8FF16
 @loc_C071A1:
     rts
 
-sub_C071A2:
+; Selection with B: shops go to Shop_Confirm; a disabled entry (ringEntryFlags $4000) is
+; refused; on an equipment ring the first press picks the entry (ringModeFlags bit 6,
+; pickedCursor / pickedOwner); else menuResultKind = ring and RingMenu_SelectHandlers.
+RingMenu_ConfirmSelection:
     sep #$30
     .a8
     .i8
     lda #$02
-    trb a:$1803
+    trb a:ringModeFlags
     lda #$F0
-    trb a:$1804
-    lda a:$1847
+    trb a:ringResultFlags
+    lda a:shopMode
     beq @loc_C071B6
-    jmp sub_C07AB5
+    jmp Shop_Confirm
 @loc_C071B6:
     sep #$30
-    lda a:$180A
+    lda a:ringCursor
     asl a
     tax
     rep #$30
     .a16
     .i16
-    lda a:$18A0,x
+    lda a:ringEntryFlags,x
     and #$4000
-    bne @loc_C071EB
+    bne @disabled
     sep #$20
     .a8
-    lda a:$1809
+    lda a:ringIndex
     cmp #$03
-    bcc @loc_C071EE
-    jsl sub_D0CF08
+    bcc @dispatch
+    jsl RingMenu_SoundConfirm
     lda #$40
-    bit a:$1803
-    bne @loc_C071EE
-    tsb a:$1803
-    lda a:$180A
-    sta a:$185C
-    jsr sub_C0794A
-    sta a:$185D
+    bit a:ringModeFlags
+    bne @dispatch
+    tsb a:ringModeFlags
+    lda a:ringCursor
+    sta a:pickedCursor
+    jsr RingMenu_MarkSelectedEntry
+    sta a:pickedOwner
     rts
-@loc_C071EB:
-    jmp sub_C07594
-@loc_C071EE:
+@disabled:
+    jmp RingMenu_RefuseEquip
+@dispatch:
     sep #$30
     .i8
-    stz a:$1826
-    lda a:$1809
+    stz a:ringRunning
+    lda a:ringIndex
     cmp #$04
     bcs @loc_C071FD
-    sta a:$19F0
+    sta a:menuResultKind
 @loc_C071FD:
     asl a
     tax
     rep #$30
     .a16
     .i16
-    jmp (.loword(data_C07204),x)
+    jmp (.loword(RingMenu_SelectHandlers),x)
 
-data_C07204:
-    .addr .loword(sub_C07212)
-    .addr .loword(sub_C072B3)
-    .addr .loword(sub_C073DB)
-    .addr .loword(sub_C0747F)
-    .addr .loword(sub_C0748A)
-    .addr .loword(sub_C0748A)
-    .addr .loword(sub_C0748A)
+; Handlers per ring for RingMenu_ConfirmSelection: item, spell, setting, weapon, armour x3.
+RingMenu_SelectHandlers:
+    .addr .loword(RingMenu_UseItem)
+    .addr .loword(RingMenu_CastSpell)
+    .addr .loword(RingMenu_SelectSetting)
+    .addr .loword(RingMenu_SelectWeapon)
+    .addr .loword(RingMenu_SelectEquipment)
+    .addr .loword(RingMenu_SelectEquipment)
+    .addr .loword(RingMenu_SelectEquipment)
 
-sub_C07212:
+; Uses the item under the cursor: items 6 and 7 are only allowed when 7E:011F bit 6 / 7
+; is set (else their message from CA:0B82 is shown); others pick a target
+; (Target_FindCandidates / Target_Choose), apply the effect (Item_ApplyEffect through
+; C0:002A with A = item, X = target actor) and take one from the stack (items 8 and 9 stay).
+RingMenu_UseItem:
     sep #$30
     .a8
     .i8
-    lda a:$1808
-    sta a:$19F2
-    ldx a:$1873
-    lda f:$7ECC48,x
+    lda a:ringCharacter
+    sta a:menuResultCharacters
+    ldx a:ringCursors
+    lda f:inventoryItems,x
     and #$1F
-    sta a:$19F1
+    sta a:menuResultId
     cmp #$06
-    beq loc_C0727F
+    beq RingMenu_UseFieldItem
     cmp #$07
-    beq loc_C0727F
+    beq RingMenu_UseFieldItem
     sep #$30
     lda #$00
-    sta a:$1842
-    jsl sub_D0DA60
-    beq sub_C07271
-    jsl sub_D0DB58
-    bne loc_C07275
-    jsl sub_D0CF08
-    jsr sub_C0787E
+    sta a:menuTargeting
+    jsl Target_FindCandidates
+    beq RingMenu_Refuse
+    jsl Target_Choose
+    bne RingMenu_CancelSelection
+    jsl RingMenu_SoundConfirm
+    jsr RingMenu_GetTargetResult
     rep #$30
     .a16
     .i16
@@ -2180,37 +2368,39 @@ sub_C07212:
     lda z:$00,x
     and #$0E00
     tax
-    lda a:$19F1
+    lda a:menuResultId
     jsl sub_C0002A
     sep #$30
     .a8
     .i8
-    lda a:$19F1
+    lda a:menuResultId
     cmp #$08
     beq @loc_C07270
     cmp #$09
     beq @loc_C07270
-    ldx a:$1873
+    ldx a:ringCursors
     lda #$FF
-    jsl sub_C078C3
+    jsl Inventory_AdjustItemCount
 @loc_C07270:
     rts
 
-sub_C07271:
-    jsl sub_D0CF00
+; Refuse sound, then RingMenu_CancelSelection.
+RingMenu_Refuse:
+    jsl RingMenu_SoundRefuse
 
-loc_C07275:
+; ringResultFlags bit 4 (refused) and RingMenu_ResetResult.
+RingMenu_CancelSelection:
     sep #$20
     .a8
     lda #$10
-    tsb a:$1804
-    jmp sub_C0692D
+    tsb a:ringResultFlags
+    jmp RingMenu_ResetResult
 
-loc_C0727F:
+RingMenu_UseFieldItem:
     sep #$30
     .a8
     .i8
-    ldx a:$19F1
+    ldx a:menuResultId
     lda #$80
     cpx #$07
     beq @loc_C07291
@@ -2222,10 +2412,10 @@ loc_C0727F:
     bit a:$011F
     beq @loc_C0729B
 @loc_C07296:
-    jsl sub_D0CF08
+    jsl RingMenu_SoundConfirm
     rts
 @loc_C0729B:
-    lda a:$19F1
+    lda a:menuResultId
     clc
     adc #$38
     asl a
@@ -2236,54 +2426,57 @@ loc_C0727F:
     lda f:data_CA0B82,x
     tax
     lda #$00CA
-    jsl sub_D0D5B5
-    bra sub_C07271
+    jsl RingMenu_PrintText
+    bra RingMenu_Refuse
 
-sub_C072B3:
-    jsl sub_C06B4C
-    jsl sub_D0CE5D
+; Casts the spell under the cursor: spell id from the spirit and index
+; (RingMenu_GetSelectedSpell), MP check (RingMenu_CheckSpellCost), target choice; then
+; RingMenu_WriteSpellCast and Spell_BeginCast (C0:001B) with X = caster actor.
+RingMenu_CastSpell:
+    jsl RingMenu_SaveCursor
+    jsl RingMenu_GetSelectedSpell
     sep #$20
     .a8
-    sta a:$19D3
+    sta a:ringHelpText+3
     rep #$30
     .a16
     .i16
-    jsl sub_C073AC
+    jsl RingMenu_CheckSpellCost
     bcs @loc_C072CF
-    jsl sub_D0CF00
-    jmp sub_C0692D
+    jsl RingMenu_SoundRefuse
+    jmp RingMenu_ResetResult
 @loc_C072CF:
     sep #$20
     .a8
-    sta a:$185B
-    stx a:$182C
-    jsl sub_D0DA60
+    sta a:shopkeeperType
+    stx a:inventoryEntry
+    jsl Target_FindCandidates
     beq @loc_C072E6
-    jsl sub_D0DB58
+    jsl Target_Choose
     beq @loc_C072FD
-    jmp loc_C07275
+    jmp RingMenu_CancelSelection
 @loc_C072E6:
-    jsl sub_D0CF00
+    jsl RingMenu_SoundRefuse
 @loc_C072EA:
     rep #$20
     .a16
-    jsr sub_C0695E
-    jsr sub_C06BF8
-    lda a:$1800
+    jsr RingMenu_NextFrame
+    jsr RingMenu_Animate
+    lda a:ringPad
     and #$8000
     bne @loc_C072EA
-    jmp loc_C07275
+    jmp RingMenu_CancelSelection
 @loc_C072FD:
-    jsl sub_D0CF08
+    jsl RingMenu_SoundConfirm
     sep #$20
     .a8
-    lda a:$1808
-    sta a:$19F1
-    jsr sub_C0787E
-    jsr sub_C0731F
+    lda a:ringCharacter
+    sta a:menuResultId
+    jsr RingMenu_GetTargetResult
+    jsr RingMenu_WriteSpellCast
     rep #$30
     .a16
-    lda a:$1808
+    lda a:ringCharacter
     and #$0003
     xba
     asl a
@@ -2291,25 +2484,28 @@ sub_C072B3:
     jsl sub_C0001B
     rts
 
-sub_C0731F:
+; Writes the cast into the caster's actor (ringCharRecord - $10 = actor + $170): spellId,
+; spellSpirit, spellTargetCount and spellTargets (slot + 1 of one target, or of every
+; candidate in targetCandidates, enemies + 3).
+RingMenu_WriteSpellCast:
     rep #$30
     .a16
     .i16
-    lda a:$1844
+    lda a:ringCharRecord
     clc
     adc #$FFF0
     tax
     sep #$20
     .a8
-    lda a:$1839
-    sta f:$7E0000,x
-    lda a:$1846
-    sta f:$7E0007,x
+    lda a:ringSelectedId
+    sta f:$7E0000+Actor::spellId-Actor::spellId,x
+    lda a:ringSubIndex
+    sta f:$7E0000+Actor::spellSpirit-Actor::spellId,x
     lda #$00
-    sta f:$7E0008,x
-    sta f:$7E0009,x
-    sta f:$7E000A,x
-    sta a:$1820
+    sta f:$7E0000+Actor::spellTargets-Actor::spellId,x
+    sta f:$7E0000+Actor::spellTargets+1-Actor::spellId,x
+    sta f:$7E0000+Actor::spellTargets+2-Actor::spellId,x
+    sta a:ringTemp
     phx
     ldx a:$1822
     lda z:$01,x
@@ -2319,13 +2515,13 @@ sub_C0731F:
     and #$0E
     lsr a
     inc a
-    sta f:$7E0008,x
+    sta f:$7E0000+Actor::spellTargets-Actor::spellId,x
     lda #$01
-    sta f:$7E0006,x
+    sta f:$7E0000+Actor::spellTargetCount-Actor::spellId,x
     rts
 @loc_C07364:
     ldy #$0000
-    lda a:$1842
+    lda a:menuTargeting
     bpl @loc_C0736F
     iny
     iny
@@ -2334,38 +2530,40 @@ sub_C0731F:
     tya
     phx
     inc a
-    ldy a:$1812
+    ldy a:targetCandidates
     cpy #$0000
     beq @loc_C07382
-    sta f:$7E0008,x
-    inc a:$1820
+    sta f:$7E0000+Actor::spellTargets-Actor::spellId,x
+    inc a:ringTemp
     inx
 @loc_C07382:
     inc a
-    ldy a:$1814
+    ldy a:targetCandidates+2
     cpy #$0000
     beq @loc_C07393
-    sta f:$7E0008,x
-    inc a:$1820
+    sta f:$7E0000+Actor::spellTargets-Actor::spellId,x
+    inc a:ringTemp
     inx
 @loc_C07393:
     inc a
-    ldy a:$1816
+    ldy a:targetCandidates+4
     cpy #$0000
     beq @loc_C073A3
-    sta f:$7E0008,x
-    inc a:$1820
+    sta f:$7E0000+Actor::spellTargets-Actor::spellId,x
+    inc a:ringTemp
 @loc_C073A3:
     plx
-    lda a:$1820
-    sta f:$7E0006,x
+    lda a:ringTemp
+    sta f:$7E0000+Actor::spellTargetCount-Actor::spellId,x
     rts
 
-sub_C073AC:
+; Out: carry set when the caster may cast: actor byte $60 is 0 or $40 and the mp of the
+; casting character (actor 1 for character 1, else actor 2) >= menuSpellCost. Far (RTL).
+RingMenu_CheckSpellCost:
     rep #$30
     .a16
     .i16
-    lda a:$1844
+    lda a:ringCharRecord
     clc
     adc #$FEE0
     tax
@@ -2377,14 +2575,14 @@ sub_C073AC:
     bne @loc_C073D9
 @loc_C073C2:
     ldx #$0186
-    lda a:$1808
+    lda a:ringCharacter
     and #$01
     bne @loc_C073CF
     ldx #$0386
 @loc_C073CF:
-    lda f:actors+512,x
+    lda f:actors+.sizeof(Actor),x
     sec
-    sbc a:$1843
+    sbc a:menuSpellCost
     bcs @loc_C073DA
 @loc_C073D9:
     clc

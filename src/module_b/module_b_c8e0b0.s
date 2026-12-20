@@ -139,7 +139,7 @@ Treasure_GiveDrop:
     sta z:$A4
     cmp #$00
     bmi @giveWeaponOrb
-    jsl sub_C06420
+    jsl Inventory_AddItemEntry
     lda a:.loword(eventFlags+15)
     bne @itemWontFit
     lda z:$A4
@@ -578,7 +578,7 @@ Combat_OnRevive:
     lda z:<subjectSlot
     clc
     adc #$80
-    jsl sub_C10020
+    jsl Ai_StartFar
     ldx z:<subjectActor
 @loc_C8E486:
     rts

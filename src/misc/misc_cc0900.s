@@ -6,29 +6,37 @@
 
 .segment "BANK_CC"
 
-.export sub_CC0900, sub_CC091D, sub_CC095C, sub_CC0997, sub_CC09CD, sub_CC09E2, sub_CC09E8
-.export sub_CC09F4, sub_CC09FA, sub_CC0A2B, sub_CC0A4D, sub_CC0A85, sub_CC0AA1
+.export Credits_Update, Credits_LoadFont, Credits_ClearScreen, Credits_PrintLine, Credits_CharColumn
+.export Credits_CharSkip, Credits_CharEndBlock, Credits_CharEndRow, Credits_CharGlyph
+.export Credits_ScrollLine, Credits_ScrollOut, Credits_Finish, sub_CC0AA1
 
-sub_CC0900:
+; Staff-roll frame update, called by Dialogue_Update every frame while the roll runs: sets
+; DB = $7E, dialogueCode = $7D (keeps the text engine busy), dialogueDmaFlags = 1, and runs
+; step creditsStep through the table at CC:0B61: LoadFont, ClearScreen, PrintLine,
+; ScrollLine, ScrollOut, Finish, and step 6 (CC:0AA1). JSL.
+Credits_Update:
     phb
     .a8
     lda #$7E
     pha
     plb
     lda #$7D
-    sta a:$A170
+    sta a:.loword(dialogueCode)
     lda #$01
     sta f:dialogueDmaFlags
     lda #$00
     xba
-    lda a:$A161
+    lda a:.loword(creditsStep)
     asl a
     tax
     jsr (.loword(data_CC0B61),x)
     plb
     rtl
 
-sub_CC091D:
+; Step 0: decompresses the staff-roll font (C7:C1C0) to 7E:9400 (Lz_DecompressFar), queues
+; it for VRAM $4800 ($400 bytes, tilemap $800 bytes, dialogueRequests bits 0-2), starts at
+; row offset 2 and copies the first text block. Next step.
+Credits_LoadFont:
     .a8
     lda #$7E
     xba
@@ -36,7 +44,7 @@ sub_CC091D:
     .i16
     ldx #$C1C0
     ldy #$9400
-    jsl sub_C10014
+    jsl Lz_DecompressFar
     rep #$20
     .a16
     lda #$4800
@@ -51,12 +59,15 @@ sub_CC091D:
     ora #$07
     sta f:dialogueRequests
     ldx #$0002
-    stx a:$A18F
-    jsr sub_CC0B00
-    inc a:$A161
+    stx a:.loword(creditsRowOffset)
+    jsr Credits_CopyBlock
+    inc a:.loword(creditsStep)
     rts
 
-sub_CC095C:
+; Step 1: clears the tilemap buffer 7E:9400-9BFF, requests its upload, sets the scroll
+; registers' shadows $3E = 0 and $40 = $1C, and loads the 3 colours at CC:0B5B into
+; bgPaletteShadow + 2. Next step.
+Credits_ClearScreen:
     .i16
     ldx #$0800
 @loc_CC095F:
@@ -90,14 +101,17 @@ sub_CC095C:
     dec a
     bne @loc_CC0984
     plb
-    inc a:$A161
+    inc a:.loword(creditsStep)
     rts
 
-sub_CC0997:
-    jsr sub_CC0B4E
-    ldx a:$A18F
-    stx a:$A19B
-    ldy a:$A173
+; Step 2: clears the current row, then prints characters of the block (from offset 7E:A173
+; in the copy at 7E:9000) through the table at CC:0B6F until a handler sets carry ($7E or
+; $7F); requests the tilemap upload, sets the frame toggle (7E:A20C = 3). Next step.
+Credits_PrintLine:
+    jsr Credits_ClearRow
+    ldx a:.loword(creditsRowOffset)
+    stx a:.loword(creditsPutOffset)
+    ldy a:.loword(uiScratch)
 @loc_CC09A3:
     .a8
     lda #$00
@@ -112,16 +126,17 @@ sub_CC0997:
     tax
     jsr (.loword(data_CC0B6F),x)
     bcc @loc_CC09A3
-    sty a:$A173
+    sty a:.loword(uiScratch)
     lda #$03
-    sta a:$A20C
+    sta a:.loword(menuNmiCount)
     lda f:dialogueRequests
     ora #$44
     sta f:dialogueRequests
-    inc a:$A161
+    inc a:.loword(creditsStep)
     rts
 
-sub_CC09CD:
+; Character $7C nn: moves the glyph position to column nn of the current row. Carry clear.
+Credits_CharColumn:
     iny
     rep #$20
     .a16
@@ -130,34 +145,40 @@ sub_CC09CD:
     and #$00FF
     asl a
     clc
-    adc a:$A18F
-    sta a:$A19B
+    adc a:.loword(creditsRowOffset)
+    sta a:.loword(creditsPutOffset)
     sep #$20
     .a8
     rts
 
-sub_CC09E2:
+; Character $7D: skipped; clears creditsScrollCount. Carry clear.
+Credits_CharSkip:
     iny
-    stz a:$A171
+    stz a:.loword(creditsScrollCount)
     clc
     rts
 
-sub_CC09E8:
+; Character $7E (end of the block): advances the step (to ScrollOut after ScrollLine) and
+; moves to the next row. Carry set.
+Credits_CharEndBlock:
     iny
-    inc a:$A161
-    stz a:$A171
-    jsr sub_CC0B37
+    inc a:.loword(creditsStep)
+    stz a:.loword(creditsScrollCount)
+    jsr Credits_NextRow
     sec
     rts
 
-sub_CC09F4:
+; Character $7F (end of row): moves to the next row. Carry set.
+Credits_CharEndRow:
     iny
-    jsr sub_CC0B37
+    jsr Credits_NextRow
     sec
     rts
 
-sub_CC09FA:
-    ldx a:$A19B
+; Any other character: puts its glyph at creditsPutOffset: space = tile 0, "." = $1B, others
+; code - $40 (letters from 1); tilemap word $2100 + 2 * glyph. Carry clear.
+Credits_CharGlyph:
+    ldx a:.loword(creditsPutOffset)
     lda a:$9000,y
     iny
     .a8
@@ -180,66 +201,73 @@ sub_CC09FA:
     asl a
     clc
     adc #$2100
-    sta a:$9400,x
+    sta a:.loword(uiTileStaging),x
     inx
     inx
     txa
-    sta a:$A19B
+    sta a:.loword(creditsPutOffset)
     sep #$20
     .a8
     clc
     rts
 
-sub_CC0A2B:
-    lda a:$A20C
+; Step 3: on every second frame scrolls one pixel ($40 += 1); after 16 pixels goes back to
+; PrintLine for the next row.
+Credits_ScrollLine:
+    lda a:.loword(menuNmiCount)
     dec a
     .a8
     and #$01
-    sta a:$A20C
-    bne loc_CC0A4C
+    sta a:.loword(menuNmiCount)
+    bne Credits_Return
     lda f:$000040
     inc a
     sta f:$000040
-    inc a:$A171
-    lda a:$A171
+    inc a:.loword(creditsScrollCount)
+    lda a:.loword(creditsScrollCount)
     and #$0F
-    bne loc_CC0A4C
-    dec a:$A161
+    bne Credits_Return
+    dec a:.loword(creditsStep)
 
-loc_CC0A4C:
+; Shared return (also used by Credits_ScrollOut).
+Credits_Return:
     rts
 
-sub_CC0A4D:
-    lda a:$A20C
+; Step 4: after the end of a block, keeps scrolling one pixel every second frame, clearing
+; a row every 16 pixels, until creditsScrollCount wraps to 0; then next step.
+Credits_ScrollOut:
+    lda a:.loword(menuNmiCount)
     dec a
     .a8
     and #$01
-    sta a:$A20C
+    sta a:.loword(menuNmiCount)
     bne @loc_CC0A84
     lda f:$000040
     inc a
     sta f:$000040
-    inc a:$A171
-    lda a:$A171
+    inc a:.loword(creditsScrollCount)
+    lda a:.loword(creditsScrollCount)
     pha
     and #$0F
     bne @loc_CC0A7C
-    jsr sub_CC0B4E
-    jsr sub_CC0B37
+    jsr Credits_ClearRow
+    jsr Credits_NextRow
     lda f:dialogueRequests
     ora #$44
     sta f:dialogueRequests
 @loc_CC0A7C:
     pla
     cmp #$00
-    bne loc_CC0A4C
-    inc a:$A161
+    bne Credits_Return
+    inc a:.loword(creditsStep)
 @loc_CC0A84:
     rts
 
-sub_CC0A85:
-    stz a:$A170
-    stz a:$A161
+; Step 5: ends the roll: dialogueCode = 0, creditsStep = 0, dialogueDmaFlags = 0, scroll
+; shadow $40 = 0 and the tilemap upload size back to $536.
+Credits_Finish:
+    stz a:.loword(dialogueCode)
+    stz a:.loword(creditsStep)
     .a8
     lda #$00
     sta f:dialogueDmaFlags
@@ -252,21 +280,24 @@ sub_CC0A85:
     .a8
     rts
 
+; Step 6 (no code in this module sets it): calls C1:0030, resets creditsStep, builds 4 x
+; (32 bytes from DC:FF80 + 32 zero bytes) at 7E:9400 and queues it, skips 2 bytes of the
+; text stream and clears dialogueCode. Purpose not settled, left automatic.
 sub_CC0AA1:
-    jsl sub_C10030
-    stz a:$A161
+    jsl Fx_InitFieldEffectFar
+    stz a:.loword(creditsStep)
     .i16
     ldx #$0000
     ldy #$0000
     .a8
     lda #$04
-    sta a:$A175
+    sta a:.loword(uiLoopCount)
 @loc_CC0AB3:
     lda #$20
 @loc_CC0AB5:
     xba
     lda f:data_DCFF80,x
-    sta a:$9400,y
+    sta a:.loword(uiTileStaging),y
     inx
     iny
     xba
@@ -276,14 +307,14 @@ sub_CC0AA1:
     lda #$00
     ldx #$0020
 @loc_CC0AC9:
-    sta a:$9400,y
+    sta a:.loword(uiTileStaging),y
     iny
     dex
     bne @loc_CC0AC9
     plx
-    dec a:$A175
+    dec a:.loword(uiLoopCount)
     bne @loc_CC0AB3
-    sta a:$9400,y
+    sta a:.loword(uiTileStaging),y
     lda #$05
     sta a:dialogueDmaFlags
     lda f:dialogueRequests
@@ -297,15 +328,17 @@ sub_CC0AA1:
     sta f:textStreamPtr
     sep #$20
     .a8
-    stz a:$A170
+    stz a:.loword(dialogueCode)
     lda #$04
     sta f:dialogueDmaFlags
     rts
 
-sub_CC0B00:
+; Copies the text stream up to and including $7E to 7E:9000 (zero-terminated), advances
+; textStreamPtr past it and resets the read offset 7E:A173.
+Credits_CopyBlock:
     .i16
     ldx #$0000
-    stx a:$A173
+    stx a:.loword(uiScratch)
     rep #$20
     .a16
     lda f:textStreamPtr
@@ -335,27 +368,29 @@ sub_CC0B00:
     plb
     rts
 
-sub_CC0B37:
+; Next row: creditsRowOffset += $80, wrapping at $800 back to 2.
+Credits_NextRow:
     rep #$20
     .a16
-    lda a:$A18F
+    lda a:.loword(creditsRowOffset)
     clc
     adc #$0080
     cmp #$0800
     bcc @loc_CC0B48
     lda #$0002
 @loc_CC0B48:
-    sta a:$A18F
+    sta a:.loword(creditsRowOffset)
     sep #$20
     .a8
     rts
 
-sub_CC0B4E:
-    ldx a:$A18F
+; Clears the 64 bytes of the current row in 7E:9400.
+Credits_ClearRow:
+    ldx a:.loword(creditsRowOffset)
     .a8
     lda #$40
 @loc_CC0B53:
-    stz a:$9400,x
+    stz a:.loword(uiTileStaging),x
     inx
     dec a
     bne @loc_CC0B53

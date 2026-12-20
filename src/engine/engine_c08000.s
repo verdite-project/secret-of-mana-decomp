@@ -6,23 +6,32 @@
 
 .segment "BANK_00"
 
-.export sub_C08000, sub_C08004, sub_C0800C, sub_C08038, sub_C08260, sub_C083E7, sub_C08455
-.export sub_C08700, sub_C087C4, sub_C087E0, sub_C08890, sub_C08B09, sub_C08B16, sub_C08B30
-.export sub_C08B5E
+.export Joy_PollFar, Reset_Entry, Field_StartFromFileSelect, WorldMap_Run
+.export WorldMap_EnterFieldAtDestination, WorldMap_Turn, WorldMap_ScrollSky, WorldMap_CalcVelocity
+.export Screen_ForceBlank, Joy_PollForLeader, WorldMap_UploadSkyColumns, Fade_OutFast, Fade_Out
+.export Fade_Start, Screen_UpdateEffects
 
-sub_C08000:
-    jsr sub_C0939F
+; Far wrapper of Joy_PollSaveRegs: reads the pads and updates joypadHeld and
+; controllerNewButtons. Called with jsl from the menu code.
+Joy_PollFar:
+    jsr Joy_PollSaveRegs
     rtl
 
-sub_C08004:
+; Emulation-mode RESET vector target (and the target of the event op that
+; resets the game): native mode, 8-bit A/X/Y, jml to the boot code in bank $C1.
+Reset_Entry:
     clc
     xce
     sep #$30
     .a8
     .i8
-    jml sub_C10010
+    jml Boot_ResetFar
 
-sub_C0800C:
+; Entered with jml from the file-select screen once a game is chosen. Resets the
+; stack (S = $01FF), D = 0, DB = 0, runs C2:B5E7 and C2:AA17, triggers event
+; A | $0800 (a door: the map the save was made on), sets mapChangeState = 0,
+; door mode $A0, and enters the field main loop. Does not return.
+Field_StartFromFileSelect:
     rep #$30
     .a16
     .i16
@@ -44,183 +53,201 @@ sub_C0800C:
     jsl Event_TriggerFar
     sep #$20
     .a8
-    stz z:$FF
+    stz z:mapChangeState
     lda #$A0
-    sta z:$E0
-    jmp sub_C0B03F
+    sta z:doorMode
+    jmp Field_RunMainLoop
 
-sub_C08038:
+; World map (Mode 7 flight) main loop; entered with jmp from the field frame
+; (C0:B5E3). Calls C2:B0D7, then WorldMap_Restart: blanks the screen, runs
+; WorldMap_Init, BGMODE 7, waits two vblanks, NMITIMEN = $B1 (NMI, H+V IRQ,
+; auto-joypad), then once per frame: screen effects, flight input, line uploads,
+; Mode 7 matrix, shadow window, Flammie sprite, party OAM (World_BuildOam),
+; pads, view fade, spin/sound; sets nmiRequest = $81 and waits for the NMI to
+; clear bit 0. Does not return: leaves by jmp to the field (Field_RestartMainLoop).
+WorldMap_Run:
     jsl sub_C2B0D7
 
-loc_C0803C:
+WorldMap_Restart:
     rep #$10
     .i16
     ldx #$01FF
     txs
-    jsr sub_C087C4
-    jsr sub_C082C4
+    jsr Screen_ForceBlank
+    jsr WorldMap_Init
     sep #$30
     .a8
     .i8
     lda #$07
     sta a:BGMODE
     ldx #$02
-@loc_C08051:
+@waitVblank:
     bit a:RDNMI
-    bpl @loc_C08051
+    bpl @waitVblank
 @loc_C08056:
     bit a:RDNMI
     bmi @loc_C08056
     dex
-    bne @loc_C08051
+    bne @waitVblank
     ldx #$B1
     stx a:NMITIMEN
     cli
-@loc_C08064:
+@frameLoop:
     sep #$20
-    jsr sub_C08B5E
-    jsr sub_C083A8
-    jsr sub_C0983A
-    jsr sub_C0908B
-    jsr sub_C095A0
-    jsr sub_C09AB8
+    jsr Screen_UpdateEffects
+    jsr WorldMap_UpdateFlight
+    jsr WorldMap_PrepareLineUploads
+    jsr WorldMap_UpdateMode7
+    jsr WorldMap_UpdateShadowWindow
+    jsr WorldMap_DrawFlammie
     jsl World_BuildOam
-    jsr sub_C087E0
-    jsr sub_C08272
-    jsr sub_C08093
+    jsr Joy_PollForLeader
+    jsr WorldMap_UpdateViewFade
+    jsr WorldMap_UpdateSpinAndSound
     sep #$20
     lda #$81
-    sta z:$EC
+    sta z:nmiRequest
     lda #$01
-@loc_C0808D:
-    bit z:$EC
-    bne @loc_C0808D
-    bra @loc_C08064
+@waitNmi:
+    bit z:nmiRequest
+    bne @waitNmi
+    bra @frameLoop
 
-sub_C08093:
+; Per-frame world map housekeeping: advances the two 128-byte tile streams
+; (animTileSource / revealTileSource) and the landing or take-off spin
+; (flightSpin: bit 7 = landing, heading += $10 per frame, after 64 frames enters
+; the field; bit 6 = take-off, heading -= $10, then fakes an L press to switch
+; the view). Otherwise plays sound effect $16 every 256 frames while flying.
+WorldMap_UpdateSpinAndSound:
     rep #$20
     .a16
-    lda z:$A2
+    lda z:animTileSource
     clc
     adc #$0080
     ora #$F000
-    sta z:$A2
+    sta z:animTileSource
     and #$03FF
     clc
     adc #$2C00
-    sta z:$A4
+    sta z:animTileVram
     sep #$20
     .a8
-    lda z:$E3
+    lda z:flightMode
     and #$06
     beq @loc_C080CA
     rep #$20
     .a16
-    lda z:$92
+    lda z:revealTileSource
     clc
     adc #$0040
     and #$03FF
     ora #$EC00
-    sta z:$92
+    sta z:revealTileSource
     and #$03FF
     clc
     adc #$2800
-    sta z:$94
+    sta z:revealTileVram
 @loc_C080CA:
     sep #$30
     .a8
     .i8
-    bit z:$FE
-    bmi @loc_C080E5
-    bvs @loc_C08113
-    bit z:$E3
+    bit z:flightSpin
+    bmi @landingSpin
+    bvs @takeoffSpin
+    bit z:flightMode
     bvc @loc_C080E4
-    lda z:$F5
+    lda z:frameCounter+1
     bit #$01
     bne @loc_C080E4
-    lda z:$F4
+    lda z:frameCounter
     bne @loc_C080E4
     lda #$16
-    bra @loc_C08142
+    bra @playSound
 @loc_C080E4:
     rts
-@loc_C080E5:
+@landingSpin:
     rep #$20
     .a16
-    lda z:$F6
+    lda z:flightHeading
     clc
     adc #$0010
     and #$03FF
-    sta z:$F6
+    sta z:flightHeading
     sep #$20
     .a8
-    lda z:$FE
+    lda z:flightSpin
     inc a
-    sta z:$FE
+    sta z:flightSpin
     and #$3F
     beq @loc_C080FE
     rts
 @loc_C080FE:
     lda #$00
-    sta z:$FE
+    sta z:flightSpin
     lda #$00
     sta z:$2D
     lda #$44
-    sta z:$F8
+    sta z:flightAltitude
     rep #$10
     .i16
     lda #$00
-    sta z:$E2
-    jmp loc_C08255
-@loc_C08113:
+    sta z:screenEffects
+    jmp Field_RestartMainLoop
+@takeoffSpin:
     rep #$20
     .a16
-    lda z:$F6
+    lda z:flightHeading
     sec
     sbc #$0010
     and #$03FF
-    sta z:$F6
+    sta z:flightHeading
     sep #$20
     .a8
-    lda z:$FE
+    lda z:flightSpin
     dec a
-    sta z:$FE
+    sta z:flightSpin
     and #$3F
     beq @loc_C0812C
     rts
 @loc_C0812C:
     lda #$00
-    sta z:$FE
+    sta z:flightSpin
     lda #$20
-    tsb z:$CC
+    tsb z:controllerNewButtons
     rep #$20
     .a16
-    lda z:$F6
+    lda z:flightHeading
     sec
     sbc #$0010
     and #$03FF
-    sta z:$F6
+    sta z:flightHeading
     rts
-@loc_C08142:
+@playSound:
     sep #$20
     .a8
     sta a:soundOperands
     lda #$02
     sta a:soundCommand
     stz a:soundOperands+1
-    lda z:$F5
+    lda z:frameCounter+1
     sta a:soundOperands+2
     jsl Sound_Command
     rts
 
-sub_C08159:
+; Landing test (descending below $10 in the overhead view): looks up the world
+; map tile under flightX/flightY in the unpacked ring at 7F:0000 and the landing
+; bit table at C6:7600 (tiles $A0-$AE need screenEffects bit 7, $AF bit 6).
+; If allowed: with a view fade running re-queues the press (controllerNewButtons
+; bit 4), else starts the landing spin (flightSpin = $80; perspective view: also
+; the view fade).
+WorldMap_TryLand:
     sep #$30
     .a8
     .i8
-    lda z:$FD
+    lda z:flightY+1
     and #$0C
     sta z:$00
-    lda z:$FB
+    lda z:flightX+1
     lsr a
     lsr a
     and #$03
@@ -240,13 +267,13 @@ sub_C08159:
     .a16
     .i16
     sta z:$00
-    lda z:$FA
+    lda z:flightX
     lsr a
     lsr a
     lsr a
     and #$01FF
     sta z:$02
-    lda z:$FC
+    lda z:flightY
     lsr a
     lsr a
     and #$00FE
@@ -259,12 +286,12 @@ sub_C08159:
     bcc @loc_C081AD
     cmp #$00AF
     bne @loc_C081A7
-    bit z:$E2
+    bit z:screenEffects
     bvc @loc_C081D3
     bvs @loc_C081AD
 @loc_C081A7:
     bcs @loc_C081AD
-    bit z:$E2
+    bit z:screenEffects
     bpl @loc_C081D3
 @loc_C081AD:
     sta z:$02
@@ -292,36 +319,39 @@ sub_C08159:
     bne @loc_C081CB
 @loc_C081CF:
     and #$01
-    beq @loc_C081D4
+    beq @canLand
 @loc_C081D3:
     rts
-@loc_C081D4:
+@canLand:
     sep #$30
     lda #$03
-    bit z:$F2
+    bit z:flightView
     beq @loc_C081E1
     lda #$10
-    tsb z:$CC
+    tsb z:controllerNewButtons
     rts
 @loc_C081E1:
-    lda z:$F2
+    lda z:flightView
     bmi @loc_C081E9
     ora #$01
-    sta z:$F2
+    sta z:flightView
 @loc_C081E9:
     lda #$80
-    sta z:$FE
+    sta z:flightSpin
 
-sub_C081ED:
+; Picks the field destination for a landing from the 4x4 world region under
+; flightX/flightY (high bits of both) and falls into WorldMap_SetDestination.
+; Sets mapChangeFlags = 1.
+WorldMap_FindLandingDestination:
     sep #$30
     .a8
     .i8
     lda #$01
-    sta z:$E8
-    lda z:$FD
+    sta z:mapChangeFlags
+    lda z:flightY+1
     and #$0C
     sta z:$00
-    lda z:$FB
+    lda z:flightX+1
     and #$0C
     lsr a
     lsr a
@@ -336,12 +366,12 @@ sub_C081ED:
     .a16
     sep #$30
     .a8
-    lda z:$FD
+    lda z:flightY+1
     and #$03
     asl a
     asl a
     sta z:$02
-    lda z:$FB
+    lda z:flightX+1
     and #$03
     ora z:$02
     rep #$30
@@ -351,7 +381,10 @@ sub_C081ED:
     clc
     adc z:$00
 
-sub_C08223:
+; Loads destination record A (3 bytes at C6:7780 + 3 * A): mapId (9 bits),
+; lastDoor = map | $8000, doorTargetX = byte 1 >> 1, doorTargetY = byte 2,
+; doorMode = $E0. In: A = record index, 16-bit A and X.
+WorldMap_SetDestination:
     sta z:$00
     lda z:$00
     asl a
@@ -360,59 +393,70 @@ sub_C08223:
     lda f:data_C67780,x
     .a16
     and #$01FF
-    sta z:$DC
+    sta z:mapId
     ora #$8000
     sta a:lastDoor
     sep #$20
     .a8
     lda f:data_C67781,x
     lsr a
-    sta z:$DE
+    sta z:doorTargetX
     lda f:data_C67782,x
-    sta z:$DF
+    sta z:doorTargetY
     lda #$E0
-    sta z:$E0
+    sta z:doorMode
     rts
 
-sub_C0824E:
-    jsr sub_C081ED
+; Lands: destination from the region under Flammie, mapChangeFlags = 0, then
+; resets the stack and enters the field main loop. Does not return.
+WorldMap_LandAndEnterField:
+    jsr WorldMap_FindLandingDestination
     sep #$20
     .a8
-    stz z:$E8
+    stz z:mapChangeFlags
 
-loc_C08255:
+; Resets the stack to $01FF and jumps to the field main loop (C0:B03F).
+Field_RestartMainLoop:
     rep #$10
     .i16
     ldx #$01FF
     txs
     sep #$20
     .a8
-    jmp sub_C0B03F
+    jmp Field_RunMainLoop
 
-sub_C08260:
-    jsr sub_C08223
-    jmp sub_C0B03F
+; Far target (jml from C2:B1DB): sets destination record A and enters the field
+; main loop. Does not return.
+WorldMap_EnterFieldAtDestination:
+    jsr WorldMap_SetDestination
+    jmp Field_RunMainLoop
 
-sub_C08266:
+; If a landing spin is pending at start-up (flightSpin bit 7), clears it and
+; starts the scripted flight (WorldMap_StartAutoFlight).
+WorldMap_StartAutoFlightIfPending:
     sep #$20
     .a8
-    lda z:$FE
+    lda z:flightSpin
     bpl @loc_C08271
-    stz z:$FE
-    jmp sub_C08E3B
+    stz z:flightSpin
+    jmp WorldMap_StartAutoFlight
 @loc_C08271:
     rts
 
-sub_C08272:
+; View-switch fade: with no fade running sets the horizon IRQ line helper
+; $0F04 from the altitude. Fading in (flightView bit 1): viewFadeBrightness += 1
+; up to 15. Fading out (bit 0): -= 2; at 0 flips flightView ($83: view bit 7
+; toggles, fade-out ends, fade-in starts) and reloads the Flammie pose.
+WorldMap_UpdateViewFade:
     sep #$30
     .a8
     .i8
     lda #$03
-    and z:$F2
-    bne @loc_C08290
+    and z:flightView
+    bne @fading
     lda #$1F
     clc
-    adc z:$F8
+    adc z:flightAltitude
     eor #$FF
     lsr a
     lsr a
@@ -424,40 +468,44 @@ sub_C08272:
     adc #$08
     sta a:$0F04
     rts
-@loc_C08290:
+@fading:
     lsr a
-    bcs @loc_C082AB
-    lda z:$51
+    bcs @fadingOut
+    lda z:viewFadeBrightness
     clc
     adc #$01
     cmp #$10
     bcc @loc_C082A8
     lda #$02
-    eor z:$F2
-    sta z:$F2
+    eor z:flightView
+    sta z:flightView
     lda #$00
     sta a:MOSAIC
     rts
 @loc_C082A8:
-    sta z:$51
+    sta z:viewFadeBrightness
     rts
-@loc_C082AB:
-    lda z:$51
+@fadingOut:
+    lda z:viewFadeBrightness
     sec
     sbc #$02
     bcs @loc_C082A8
     lda #$83
-    eor z:$F2
-    sta z:$F2
-    and z:$BE
+    eor z:flightView
+    sta z:flightView
+    and z:flightNoViewSwitch
     bpl @loc_C082C0
     lda #$80
-    trb z:$BE
+    trb z:flightNoViewSwitch
 @loc_C082C0:
-    jsr sub_C09D67
+    jsr WorldMap_SetFlammiePoseNow
     rts
 
-sub_C082C4:
+; Sets up the world map: C1:FDB8, clears direct page $02-$CF, BG12NBA/BG1SC/BG2SC,
+; speed limits, tile stream pointers, H/V IRQ timer ($84, $60), then display,
+; C2:AF7D, World_LoadGraphics, the initial view, Flammie sprites, the NMI/IRQ
+; trampolines, the shadow window, a fade in (0 -> 15, 4 frames a step), C2:A914.
+WorldMap_Init:
     jsl sub_C1FDB8
     sep #$10
     .i8
@@ -465,13 +513,13 @@ sub_C082C4:
     .a16
     ldx #$CE
     lda #$0000
-@loc_C082D1:
+@clearDirectPage:
     sta z:$00,x
     dex
     dex
-    bne @loc_C082D1
+    bne @clearDirectPage
     lda #$2000
-    sta z:$C2
+    sta z:layer1PixelHeight
     ldx #$44
     stx a:BG12NBA
     ldx #$51
@@ -479,20 +527,20 @@ sub_C082C4:
     ldx #$59
     stx a:BG2SC
     lda #$8024
-    sta z:$5C
+    sta z:speedLimitForward
     ldx #$FF
-    stx z:$5E
-    lda z:$F5
+    stx z:speedDivisor
+    lda z:frameCounter+1
     ora #$0001
-    sta z:$F5
+    sta z:frameCounter+1
     lda #$2C00
-    sta z:$A4
+    sta z:animTileVram
     lda #$F000
-    sta z:$A2
+    sta z:animTileSource
     lda #$EC00
-    sta z:$92
+    sta z:revealTileSource
     lda #$2800
-    sta z:$94
+    sta z:revealTileVram
     ldx #$84
     stx a:HTIMEL
     ldx #$00
@@ -501,24 +549,26 @@ sub_C082C4:
     stx a:VTIMEL
     ldx #$00
     stx a:VTIMEH
-    jsr sub_C08266
-    jsr sub_C08566
-    jsr sub_C08366
+    jsr WorldMap_StartAutoFlightIfPending
+    jsr WorldMap_InitSkyColumns
+    jsr WorldMap_InitDisplay
     jsl sub_C2AF7D
     jsl World_LoadGraphics
-    jsr sub_C09996
-    jsr sub_C09CEF
-    jsr sub_C08350
-    jsr sub_C09550
+    jsr WorldMap_DrawInitialView
+    jsr WorldMap_InitFlammieSprite
+    jsr WorldMap_InstallInterruptVectors
+    jsr WorldMap_InitShadowWindow
     rep #$10
     .i16
     ldx #$0F00
     ldy #$0401
-    jsr sub_C08B30
+    jsr Fade_Start
     jsl sub_C2A914
     rts
 
-sub_C08350:
+; Copies the two jml instructions at WorldMap_NmiTrampoline to nmiVector ($0100)
+; and $0104, so the native NMI and IRQ vectors reach WorldMap_Nmi / WorldMap_Irq.
+WorldMap_InstallInterruptVectors:
     sep #$30
     .a8
     .i8
@@ -530,29 +580,34 @@ sub_C08350:
     bpl @loc_C08354
     rts
 
-sub_C0835E:
-    jml sub_C088CF
+; Not called: copied to $0100 by WorldMap_InstallInterruptVectors (NMI).
+WorldMap_NmiTrampoline:
+    jml WorldMap_Nmi
 
-sub_C08362:
-    jml sub_C08A4B
+; Not called: copied to $0104 by WorldMap_InstallInterruptVectors (IRQ).
+WorldMap_IrqTrampoline:
+    jml WorldMap_Irq
 
-sub_C08366:
+; Display set-up for the world map: last cell = position & ~7, BG1 scroll,
+; colour math (CGWSEL 2, CGADSUB $21, COLDATA, TS 2), C2:ADAA, clears the
+; HDMA table pointers at $1000/$1100/$1200/$1400.
+WorldMap_InitDisplay:
     sep #$10
     .i8
     rep #$20
     .a16
-    lda z:$FA
+    lda z:flightX
     and #$FFF8
-    sta z:$70
-    lda z:$FC
+    sta z:lastCellX
+    lda z:flightY
     and #$FFF8
-    sta z:$72
-    jsr sub_C083C8
+    sta z:lastCellY
+    jsr WorldMap_CalcBg1Scroll
     ldx #$02
     stx a:CGWSEL
     ldx #$21
     stx a:CGADSUB
-    stx z:$2A
+    stx z:paletteAltSource
     ldx #$E0
     stx a:COLDATA
     ldx #$02
@@ -566,63 +621,73 @@ sub_C08366:
     sta a:$1400
     rts
 
-sub_C083A8:
+; Per-frame flight control. Scripted flight (autoFlightActive) runs
+; WorldMap_RunAutoFlight; during a landing/take-off spin or with flightFrozen
+; nothing happens; otherwise altitude (A/B), turning (Left/Right), speed and
+; movement (Up/Down) and the buttons, then the BG1 scroll.
+WorldMap_UpdateFlight:
     sep #$30
     .a8
     .i8
-    lda z:$8C
+    lda z:autoFlightActive
     beq @loc_C083B3
-    jsr sub_C08C78
-    bra sub_C083C8
+    jsr WorldMap_RunAutoFlight
+    bra WorldMap_CalcBg1Scroll
 @loc_C083B3:
     lda #$C0
-    and z:$FE
-    ora z:$BF
+    and z:flightSpin
+    ora z:flightFrozen
     beq @loc_C083BC
     rts
 @loc_C083BC:
-    jsr sub_C08598
-    jsr sub_C083E7
-    jsr sub_C08638
-    jsr sub_C08779
+    jsr WorldMap_UpdateAltitude
+    jsr WorldMap_Turn
+    jsr WorldMap_MoveForward
+    jsr WorldMap_HandleButtons
 
-sub_C083C8:
+; BG1 (Mode 7) scroll from the position: bg1HScroll = (flightX & $3FF) - $80,
+; bg1VScroll = (flightY & $3FF) - $70; the old H value goes to bg1HScrollPrev
+; for the horizon IRQ.
+WorldMap_CalcBg1Scroll:
     rep #$20
     .a16
     sep #$10
     .i8
-    lda z:$3E
-    sta z:$3A
-    lda z:$FA
+    lda z:bg1HScroll
+    sta z:bg1HScrollPrev
+    lda z:flightX
     and #$03FF
     sec
     sbc #$0080
-    sta z:$3E
-    lda z:$FC
+    sta z:bg1HScroll
+    lda z:flightY
     and #$03FF
     sec
     sbc #$0070
-    sta z:$40
+    sta z:bg1VScroll
     rts
 
-sub_C083E7:
+; Turning with Left/Right (pad high byte bits 0-1): heading += / -= 4 (2 while
+; moving backward), the sky scrolls with it, turnDirection = $80 right / 1 left.
+; After release keeps turning for a few frames (turnHold / turnRamp).
+WorldMap_Turn:
     sep #$30
     .a8
     .i8
-    lda z:$43
+    lda z:joypadHeld+1
     and #$03
-    beq @loc_C08435
-    sta z:$3C
+    beq @notTurning
+    sta z:turnHold
     ldy #$04
-    ldx z:$5F
+    ldx z:moveDirection
     cpx #$04
     bne @loc_C083FB
     ldy #$02
 @loc_C083FB:
-    ldx z:$3D
+    ldx z:turnRamp
     bne @loc_C08403
     ldx #$08
-    stx z:$3D
+    stx z:turnRamp
 @loc_C08403:
     and #$01
     rep #$20
@@ -630,50 +695,53 @@ sub_C083E7:
     bne @loc_C0841D
     tya
     clc
-    adc z:$F6
+    adc z:flightHeading
     and #$03FF
-    sta z:$F6
+    sta z:flightHeading
     ldx #$00
-    jsr sub_C08455
+    jsr WorldMap_ScrollSky
     ldx #$80
-    stx z:$7A
+    stx z:turnDirection
     bra @loc_C08434
 @loc_C0841D:
     tya
     eor #$FFFF
     sec
-    adc z:$F6
+    adc z:flightHeading
     and #$03FF
-    sta z:$F6
+    sta z:flightHeading
     sty z:$01
     ldx #$20
-    jsr sub_C08455
+    jsr WorldMap_ScrollSky
     ldx #$01
-    stx z:$7A
+    stx z:turnDirection
 @loc_C08434:
     rts
-@loc_C08435:
+@notTurning:
     .a8
     lda #$00
-    sta z:$7A
-    lda z:$3D
+    sta z:turnDirection
+    lda z:turnRamp
     beq @loc_C08454
-    lda z:$3C
+    lda z:turnHold
     clc
     adc #$08
-    sta z:$3C
-    and z:$3D
+    sta z:turnHold
+    and z:turnRamp
     beq @loc_C08454
-    asl z:$3D
-    bit z:$F2
+    asl z:turnRamp
+    bit z:flightView
     bmi @loc_C08454
-    lda z:$3C
+    lda z:turnHold
     ldy #$02
     bra @loc_C08403
 @loc_C08454:
     rts
 
-sub_C08455:
+; Scrolls the two sky layers one step and queues the BG column that came into
+; view. In: X = 0 left / nonzero right, Y = 4 (else half speed). Updates skyScrollX
+; and skyScroll2X, and skyColumnSource/Vram, sky2ColumnSource/Vram (0 = none).
+WorldMap_ScrollSky:
     rep #$20
     .a16
     stx z:$00
@@ -689,29 +757,29 @@ sub_C08455:
 @loc_C0846B:
     ldx z:$00
     bne @loc_C0847C
-    lda z:$A8
+    lda z:skyScrollX
     sec
     sbc z:$02
-    sta z:$A8
+    sta z:skyScrollX
     bcs @loc_C08487
-    dec z:$AA
+    dec z:skyScrollX+2
     bra @loc_C08487
 @loc_C0847C:
-    lda z:$A8
+    lda z:skyScrollX
     clc
     adc z:$02
-    sta z:$A8
+    sta z:skyScrollX
     bcc @loc_C08487
-    inc z:$AA
+    inc z:skyScrollX+2
 @loc_C08487:
-    lda z:$A9
+    lda z:skyScrollX+1
     and #$01F8
-    cmp z:$B0
+    cmp z:skyDrawnColumn
     bne @loc_C08494
-    stz z:$B4
+    stz z:skyColumnSource
     bra @loc_C084E6
 @loc_C08494:
-    sta z:$B0
+    sta z:skyDrawnColumn
     lsr a
     lsr a
     lsr a
@@ -728,27 +796,27 @@ sub_C08455:
     and #$001F
     ora #$5400
 @loc_C084AF:
-    sta z:$B6
+    sta z:skyColumnVram
     sep #$20
     .a8
     lda z:$00
     bne @loc_C084C4
-    lda z:$BC
+    lda z:skyColumnIndex
     sec
     sbc #$01
     bcs @loc_C084C0
     adc #$E0
 @loc_C084C0:
-    sta z:$BC
+    sta z:skyColumnIndex
     bra @loc_C084D8
 @loc_C084C4:
-    lda z:$BC
+    lda z:skyColumnIndex
     inc a
     cmp #$E0
     bcc @loc_C084CD
     sbc #$E0
 @loc_C084CD:
-    sta z:$BC
+    sta z:skyColumnIndex
     clc
     adc z:$00
     cmp #$E0
@@ -763,35 +831,35 @@ sub_C08455:
     asl a
     asl a
     adc #$5700
-    sta z:$B4
+    sta z:skyColumnSource
 @loc_C084E6:
     ldx #$A0
     stx a:WRMPYB
     ldx z:$00
     bne @loc_C084FC
-    lda z:$AC
+    lda z:skyScroll2X
     sec
     sbc z:$04
-    sta z:$AC
+    sta z:skyScroll2X
     bcs @loc_C08507
-    dec z:$AE
+    dec z:skyScroll2X+2
     bra @loc_C08507
 @loc_C084FC:
-    lda z:$AC
+    lda z:skyScroll2X
     clc
     adc z:$04
-    sta z:$AC
+    sta z:skyScroll2X
     bcc @loc_C08507
-    inc z:$AE
+    inc z:skyScroll2X+2
 @loc_C08507:
-    lda z:$AD
+    lda z:skyScroll2X+1
     and #$01F8
-    cmp z:$B2
+    cmp z:sky2DrawnColumn
     bne @loc_C08513
-    stz z:$B8
+    stz z:sky2ColumnSource
     rts
 @loc_C08513:
-    sta z:$B2
+    sta z:sky2DrawnColumn
     lsr a
     lsr a
     lsr a
@@ -808,27 +876,27 @@ sub_C08455:
     and #$001F
     ora #$5C00
 @loc_C0852E:
-    sta z:$BA
+    sta z:sky2ColumnVram
     sep #$20
     .a8
     lda z:$00
     bne @loc_C08543
-    lda z:$BD
+    lda z:sky2ColumnIndex
     sec
     sbc #$01
     bcs @loc_C0853F
     adc #$A0
 @loc_C0853F:
-    sta z:$BD
+    sta z:sky2ColumnIndex
     bra @loc_C08557
 @loc_C08543:
-    lda z:$BD
+    lda z:sky2ColumnIndex
     inc a
     cmp #$A0
     bcc @loc_C0854C
     sbc #$A0
 @loc_C0854C:
-    sta z:$BD
+    sta z:sky2ColumnIndex
     clc
     adc z:$00
     cmp #$A0
@@ -843,17 +911,18 @@ sub_C08455:
     asl a
     asl a
     adc #$4A00
-    sta z:$B8
+    sta z:sky2ColumnSource
     rts
 
-sub_C08566:
+; Sets the sky column indices from the heading (multiplies by $E0 and $A0).
+WorldMap_InitSkyColumns:
     sep #$10
     .i8
     rep #$20
     .a16
-    lda z:$F6
+    lda z:flightHeading
     and #$03FC
-    sta z:$F6
+    sta z:flightHeading
     eor #$03FF
     lsr a
     lsr a
@@ -867,7 +936,7 @@ sub_C08566:
     nop
     nop
     lda a:RDMPYH
-    sta z:$BC
+    sta z:skyColumnIndex
     lda #$A0
     sta a:WRMPYB
     nop
@@ -875,23 +944,26 @@ sub_C08566:
     nop
     nop
     lda a:RDMPYH
-    sta z:$BD
+    sta z:sky2ColumnIndex
     rts
 
-sub_C08598:
+; Altitude: A held climbs, B held descends (flightAltitude, $10-$E0), with a
+; 4-frame ramp. Descending low in the perspective view starts the switch to the
+; overhead view; below $10 in the overhead view tries to land (WorldMap_TryLand).
+WorldMap_UpdateAltitude:
     sep #$30
     .a8
     .i8
     ldy #$02
-    bit z:$42
+    bit z:joypadHeld
     bpl @loc_C085A9
-    lda z:$F8
+    lda z:flightAltitude
     cmp #$30
     bcs @loc_C085C1
     dey
     bra @loc_C085C1
 @loc_C085A9:
-    lda z:$F8
+    lda z:flightAltitude
     cmp #$30
     bcs @loc_C085C1
     dey
@@ -902,14 +974,14 @@ sub_C08598:
     and #$03
     eor #$03
     ora #$01
-    and z:$F4
+    and z:frameCounter
     beq @loc_C085C1
     rts
 @loc_C085C1:
-    bit z:$42
-    bmi @loc_C085E8
-    bit z:$43
-    bmi @loc_C085FE
+    bit z:joypadHeld
+    bmi @climb
+    bit z:joypadHeld+1
+    bmi @descend
     lda z:$6B
     beq @loc_C085E7
     lda z:$6A
@@ -929,7 +1001,7 @@ sub_C08598:
     beq @loc_C08606
 @loc_C085E7:
     rts
-@loc_C085E8:
+@climb:
     lda #$04
     sta z:$6B
     lda #$01
@@ -937,13 +1009,13 @@ sub_C08598:
 @loc_C085F0:
     tya
     clc
-    adc z:$F8
-    sta z:$F8
+    adc z:flightAltitude
+    sta z:flightAltitude
     cmp #$32
     bcc @loc_C0861B
     cmp #$E0
     bcc @loc_C0862D
-@loc_C085FE:
+@descend:
     lda #$04
     sta z:$6B
     lda #$02
@@ -953,78 +1025,84 @@ sub_C08598:
     eor #$FF
     inc a
     clc
-    adc z:$F8
+    adc z:flightAltitude
     cmp #$2B
     bcs @loc_C08619
-    bit z:$F2
+    bit z:flightView
     bpl @loc_C0861F
     cmp #$10
     bcc @loc_C0861C
 @loc_C08619:
-    sta z:$F8
+    sta z:flightAltitude
 @loc_C0861B:
     rts
 @loc_C0861C:
-    jmp sub_C08159
+    jmp WorldMap_TryLand
 @loc_C0861F:
     lda #$03
-    bit z:$F2
+    bit z:flightView
     beq @loc_C08626
     rts
 @loc_C08626:
     lda #$10
     tsb z:$9E
-    jmp sub_C087B7
+    jmp WorldMap_StartViewFade
 @loc_C0862D:
     lda #$10
     trb z:$9E
     beq @loc_C08637
-    ora z:$CC
-    sta z:$CC
+    ora z:controllerNewButtons
+    sta z:controllerNewButtons
 @loc_C08637:
     rts
 
-sub_C08638:
-    jsr sub_C0869B
+; Moves Flammie by the velocity (backward while Down is the move direction),
+; then requests a row / column upload when the 8-pixel cell changes.
+WorldMap_MoveForward:
+    jsr WorldMap_UpdateSpeed
     sep #$30
     .a8
     .i8
     ldx #$00
     txy
-    lda z:$5F
+    lda z:moveDirection
     and #$04
     rep #$20
     .a16
-    beq loc_C08658
+    beq WorldMap_SubtractVelocity
 
-loc_C08648:
-    lda z:$FC
+; Entry: flightX/Y += velocityX/Y, then the line requests. Used by the scripted
+; flight.
+WorldMap_AddVelocity:
+    lda z:flightY
     clc
-    adc z:$68
-    sta z:$FC
-    lda z:$FA
+    adc z:velocityY
+    sta z:flightY
+    lda z:flightX
     clc
-    adc z:$66
-    sta z:$FA
-    bra loc_C08666
+    adc z:velocityX
+    sta z:flightX
+    bra WorldMap_RequestLineUploads
 
-loc_C08658:
-    lda z:$FC
+WorldMap_SubtractVelocity:
+    lda z:flightY
     sec
-    sbc z:$68
-    sta z:$FC
-    lda z:$FA
+    sbc z:velocityY
+    sta z:flightY
+    lda z:flightX
     sec
-    sbc z:$66
-    sta z:$FA
+    sbc z:velocityX
+    sta z:flightX
 
-loc_C08666:
-    lda z:$FA
+; Sets columnDrawRequest / rowDrawRequest (1 = forward, 2 = back) when flightX /
+; flightY & ~7 differ from lastCellX / lastCellY.
+WorldMap_RequestLineUploads:
+    lda z:flightX
     .a16
     and #$FFF8
-    cmp z:$70
+    cmp z:lastCellX
     beq @loc_C0867E
-    sta z:$70
+    sta z:lastCellX
     bmi @loc_C0867C
     .i8
     ldx #$01
@@ -1034,11 +1112,11 @@ loc_C08666:
 @loc_C0867C:
     ldx #$02
 @loc_C0867E:
-    lda z:$FC
+    lda z:flightY
     and #$FFF8
-    cmp z:$72
+    cmp z:lastCellY
     beq @loc_C08696
-    sta z:$72
+    sta z:lastCellY
     bmi @loc_C08694
     ldy #$01
     bcs @loc_C08696
@@ -1047,97 +1125,103 @@ loc_C08666:
 @loc_C08694:
     ldy #$02
 @loc_C08696:
-    stx z:$2F
-    sty z:$2E
+    stx z:columnDrawRequest
+    sty z:rowDrawRequest
     rts
 
-sub_C0869B:
+; Speed from Up/Down (pad high byte bits 2-3): speedDivisor goes down by 3 to the
+; limit for the direction (faster) while held, up by 4 to $FF (stopped) when
+; released; a reversal first brakes by 8, then sets moveDirection and the pose.
+WorldMap_UpdateSpeed:
     sep #$30
     .a8
     .i8
-    lda z:$43
+    lda z:joypadHeld+1
     and #$0C
     bne @loc_C086C3
-    lda z:$5E
+    lda z:speedDivisor
     cmp #$FF
     bne @loc_C086B4
-@loc_C086A9:
+@stop:
     lda #$00
-    sta z:$66
-    sta z:$67
-    sta z:$68
-    sta z:$69
+    sta z:velocityX
+    sta z:velocityX+1
+    sta z:velocityY
+    sta z:velocityY+1
     rts
 @loc_C086B4:
     clc
     adc #$04
     bcc @loc_C086BF
     lda #$FF
-    sta z:$5E
-    bra @loc_C086A9
+    sta z:speedDivisor
+    bra @stop
 @loc_C086BF:
-    sta z:$5E
-    bra sub_C08700
+    sta z:speedDivisor
+    bra WorldMap_CalcVelocity
 @loc_C086C3:
-    cmp z:$5F
+    cmp z:moveDirection
     beq @loc_C086E1
-    ldx z:$5E
+    ldx z:speedDivisor
     cpx #$FF
     beq @loc_C086DA
-    lda z:$5E
+    lda z:speedDivisor
     clc
     adc #$08
     bcc @loc_C086D6
     lda #$FF
 @loc_C086D6:
-    sta z:$5E
-    bra sub_C08700
+    sta z:speedDivisor
+    bra WorldMap_CalcVelocity
 @loc_C086DA:
-    sta z:$5F
+    sta z:moveDirection
     pha
-    jsr sub_C09D78
+    jsr WorldMap_SelectFlammiePose
     pla
 @loc_C086E1:
     sep #$30
-    ldx z:$5D
+    ldx z:speedLimitBack
     and #$04
     bne @loc_C086EB
-    ldx z:$5C
+    ldx z:speedLimitForward
 @loc_C086EB:
     stx z:$00
-    lda z:$5E
+    lda z:speedDivisor
     cmp z:$00
-    beq sub_C08700
-    lda z:$5E
+    beq WorldMap_CalcVelocity
+    lda z:speedDivisor
     sec
     sbc #$03
     cmp z:$00
     bcs @loc_C086FE
     lda z:$00
 @loc_C086FE:
-    sta z:$5E
+    sta z:speedDivisor
 
-sub_C08700:
+; Velocity: (cos + remainder) / speedDivisor and (sin + remainder) / speedDivisor
+; on the hardware divider, the remainders kept for next frame, signs from the
+; heading quadrant. Out: velocityX, velocityY.
+WorldMap_CalcVelocity:
     rep #$20
     .a16
-    lda z:$64
+    lda z:velRemainderY
     clc
-    adc z:$32
+    adc z:cosValue
     sta a:WRDIVL
-    ldx z:$5E
+    ldx z:speedDivisor
     stx a:WRDIVB
     nop
     nop
-    lda z:$62
+    lda z:velRemainderX
     clc
-    adc z:$30
+    adc z:sinValue
     pha
     ldy a:RDDIVL
     lda a:RDMPYL
-    sta z:$64
+    sta z:velRemainderY
     pla
     sta a:WRDIVL
-    ldx z:$5E
+    ldx z:speedDivisor
     stx a:WRDIVB
     rep #$10
     .i16
@@ -1151,103 +1235,111 @@ sub_C08700:
     nop
     ldx a:RDDIVL
     lda a:RDMPYL
-    sta z:$62
+    sta z:velRemainderX
     lda #$0200
-    bit z:$F6
+    bit z:flightHeading
     beq @loc_C0874A
     lda #$0100
-    bit z:$F6
+    bit z:flightHeading
     beq @loc_C08760
     bne @loc_C0876F
 @loc_C0874A:
     lda #$0100
-    bit z:$F6
+    bit z:flightHeading
     bne @loc_C08756
-    sty z:$68
-    stx z:$66
+    sty z:velocityY
+    stx z:velocityX
     rts
 @loc_C08756:
     tya
     eor #$FFFF
     inc a
-    sta z:$68
-    stx z:$66
+    sta z:velocityY
+    stx z:velocityX
     rts
 @loc_C08760:
     tya
     eor #$FFFF
     inc a
-    sta z:$68
+    sta z:velocityY
     txa
     eor #$FFFF
     inc a
-    sta z:$66
+    sta z:velocityX
     rts
 @loc_C0876F:
-    sty z:$68
+    sty z:velocityY
     txa
     eor #$FFFF
     inc a
-    sta z:$66
+    sta z:velocityX
     rts
 
-sub_C08779:
+; Buttons in flight (controllerNewButtons): L or R toggles the view (unless
+; flightNoViewSwitch); Start blanks the screen (C0:A5CC), runs the ring menu
+; (C2:B091) and restarts the world map (WorldMap_Restart).
+WorldMap_HandleButtons:
     sep #$30
     .a8
     .i8
     lda #$10
     ora #$20
-    trb z:$CC
+    trb z:controllerNewButtons
     beq @loc_C0878A
-    bit z:$BE
+    bit z:flightNoViewSwitch
     bmi @loc_C0878A
-    jsr sub_C087A2
+    jsr WorldMap_RequestViewToggle
 @loc_C0878A:
     lda #$02
-    trb z:$CC
+    trb z:controllerNewButtons
     beq @loc_C08790
 @loc_C08790:
     lda #$01
-    trb z:$CC
-    beq loc_C087A1
-    jsr sub_C0A5CC
+    trb z:controllerNewButtons
+    beq WorldMap_HandleButtonsReturn
+    jsr Globe_Show
     jsl sub_C2B091
-    jmp loc_C0803C
+    jmp WorldMap_Restart
 
 sub_C087A0:
     rts
 
-loc_C087A1:
+WorldMap_HandleButtonsReturn:
     rts
 
-sub_C087A2:
-    bit z:$F2
+; L/R: in the overhead view only above altitude $20; if a view fade is already
+; running re-queues the press (controllerNewButtons bit 4).
+WorldMap_RequestViewToggle:
+    bit z:flightView
     bpl @loc_C087AC
-    lda z:$F8
+    lda z:flightAltitude
     .a8
     cmp #$20
     bcc @loc_C087B6
 @loc_C087AC:
     lda #$03
-    bit z:$F2
-    beq sub_C087B7
+    bit z:flightView
+    beq WorldMap_StartViewFade
     lda #$10
-    tsb z:$CC
+    tsb z:controllerNewButtons
 @loc_C087B6:
     rts
 
-sub_C087B7:
+; Starts the view-switch fade out: flightView bit 0, viewFadeBrightness = 14.
+WorldMap_StartViewFade:
     sep #$30
     .a8
     .i8
-    lda z:$F2
+    lda z:flightView
     ora #$01
-    sta z:$F2
+    sta z:flightView
     lda #$0E
-    sta z:$51
+    sta z:viewFadeBrightness
     rts
 
-sub_C087C4:
+; Forced blank: INIDISP = $8F, NMITIMEN = 1 (only auto-joypad), HDMA off, windows
+; off. 8-bit A and X on exit.
+Screen_ForceBlank:
     sep #$30
     .a8
     .i8
@@ -1262,51 +1354,57 @@ sub_C087C4:
     stz a:WOBJSEL
     rts
 
-sub_C087E0:
+; Reads the pads for the actor eventTriggerActor drives: if its controllerMask
+; selects controller 2 or 3, that controller's held word and new presses are
+; copied over controller 1's after Joy_Poll.
+Joy_PollForLeader:
     sep #$20
     .a8
     rep #$10
     .i16
-    ldx z:$D4
+    ldx z:eventTriggerActor
     lda f:actors+44,x
     bit #$02
     bne @loc_C087F8
     bit #$04
     beq @loc_C087FC
-    lda z:$CC
-    sta z:$CE
+    lda z:controllerNewButtons
+    sta z:controllerNewButtons+2
     bra @loc_C087FC
 @loc_C087F8:
-    lda z:$CC
-    sta z:$CD
+    lda z:controllerNewButtons
+    sta z:controllerNewButtons+1
 @loc_C087FC:
-    jsr sub_C093B9
+    jsr Joy_Poll
     sep #$20
     rep #$10
-    ldx z:$D4
+    ldx z:eventTriggerActor
     lda f:actors+44,x
     bit #$02
     bne @loc_C0881E
     bit #$04
     beq @loc_C0881D
-    lda z:$CE
-    sta z:$CC
-    lda z:$46
-    sta z:$42
-    lda z:$47
-    sta z:$43
+    lda z:controllerNewButtons+2
+    sta z:controllerNewButtons
+    lda z:joypadHeld+4
+    sta z:joypadHeld
+    lda z:joypadHeld+5
+    sta z:joypadHeld+1
 @loc_C0881D:
     rts
 @loc_C0881E:
-    lda z:$CD
-    sta z:$CC
-    lda z:$44
-    sta z:$42
-    lda z:$45
-    sta z:$43
+    lda z:controllerNewButtons+1
+    sta z:controllerNewButtons
+    lda z:joypadHeld+2
+    sta z:joypadHeld
+    lda z:joypadHeld+3
+    sta z:joypadHeld+1
     rts
 
-sub_C0882B:
+; NMI part: OAM DMA ($0800, 544 bytes), 128 bytes from 7E:animTileSource to
+; VRAM animTileVram, while arriving 64 bytes from revealTileSource to
+; revealTileVram, then the sky columns.
+WorldMap_NmiUploadOamAndTiles:
     sep #$10
     .i8
     rep #$20
@@ -1326,29 +1424,30 @@ sub_C0882B:
     stx a:VMAIN
     lda #$1900
     sta a:DMAP7
-    lda z:$A2
+    lda z:animTileSource
     sta a:A1TL7
     ldx #$7E
     stx a:A1B7
-    lda z:$A4
+    lda z:animTileVram
     sta a:VMADDL
     lda #$0080
     sta a:DASL7
     ldx #$80
     stx a:MDMAEN
-    lda z:$E3
+    lda z:flightMode
     and #$0006
-    beq sub_C08890
-    lda z:$92
+    beq WorldMap_UploadSkyColumns
+    lda z:revealTileSource
     sta a:A1TL7
-    lda z:$94
+    lda z:revealTileVram
     sta a:VMADDL
     lda #$0040
     sta a:DASL7
     ldx #$80
     stx a:MDMAEN
 
-sub_C08890:
+; DMA of the queued sky columns (16 bytes each, VRAM increment 32) from bank $C6.
+WorldMap_UploadSkyColumns:
     .i8
     ldx #$01
     stx a:VMAIN
@@ -1357,20 +1456,20 @@ sub_C08890:
     .a16
     lda #$1800
     sta a:DMAP7
-    lda z:$B4
+    lda z:skyColumnSource
     beq @loc_C088B7
     sta a:A1TL7
-    lda z:$B6
+    lda z:skyColumnVram
     sta a:VMADDL
     lda #$0010
     sta a:DASL7
     ldx #$80
     stx a:MDMAEN
 @loc_C088B7:
-    lda z:$B8
+    lda z:sky2ColumnSource
     beq @loc_C088CE
     sta a:A1TL7
-    lda z:$BA
+    lda z:sky2ColumnVram
     sta a:VMADDL
     lda #$0010
     sta a:DASL7
@@ -1379,7 +1478,11 @@ sub_C08890:
 @loc_C088CE:
     rts
 
-sub_C088CF:
+; World map NMI handler (installed at $0100 by WorldMap_InstallInterruptVectors).
+; Saves A/X/Y/D/DB, D = 0, DB = 0, TMW = 0, INIDISP = brightness, counts
+; frameCounter, uploads OAM/tiles, Mode 7 lines, palette and shadow window,
+; and when the main loop finished a frame (nmiRequest bit 0) the PPU registers.
+WorldMap_Nmi:
     rep #$30
     .a16
     .i16
@@ -1398,18 +1501,18 @@ sub_C088CF:
     tcd
     lda #$0000
     sta a:TMW
-    ldx z:$E6
+    ldx z:brightness
     stx a:INIDISP
-    inc z:$F4
-    jsr sub_C0882B
-    jsr sub_C09840
-    jsr sub_C08A79
+    inc z:frameCounter
+    jsr WorldMap_NmiUploadOamAndTiles
+    jsr WorldMap_NmiUploadLines
+    jsr WorldMap_NmiPaletteAndWindow
     sep #$20
     .a8
-    lda z:$EC
+    lda z:nmiRequest
     lsr a
     bcc @loc_C08903
-    jsr sub_C0890B
+    jsr WorldMap_NmiSetPpu
 @loc_C08903:
     rep #$30
     .a16
@@ -1421,25 +1524,30 @@ sub_C088CF:
     pla
     rti
 
-sub_C0890B:
+; NMI part, once per finished frame: TM = $13. With new matrix data (hdmaState
+; bit 7): brightness for the view fade or spin, then in the overhead view the
+; Mode 7 matrix from m7Cos/m7Sin and the BG1 scroll; in the perspective view
+; BGMODE 1 above the horizon, the HDMA table pointers ($0FD8-$0FFF), the horizon
+; IRQ line (VTIMEL) and the sky layer scroll. Finally M7X/M7Y = position.
+WorldMap_NmiSetPpu:
     sep #$20
     .a8
     lda #$13
     sta a:TM
     lda #$80
-    trb z:$60
+    trb z:hdmaState
     bne @loc_C08919
     rts
 @loc_C08919:
     sep #$20
     lda #$03
-    bit z:$F2
+    bit z:flightView
     beq @loc_C08928
-    lda z:$51
+    lda z:viewFadeBrightness
     sta a:INIDISP
     bra @loc_C08935
 @loc_C08928:
-    lda z:$FE
+    lda z:flightSpin
     beq @loc_C08935
     lsr a
     lsr a
@@ -1448,45 +1556,45 @@ sub_C0890B:
     sta a:INIDISP
 @loc_C08935:
     stz a:M7SEL
-    bit z:$F2
-    bpl @loc_C08990
-    lda z:$2C
+    bit z:flightView
+    bpl @perspectiveView
+    lda z:hdmaenShadow
     and #$C0
     sta a:HDMAEN
-    lda z:$36
+    lda z:m7Cos
     sta a:M7A
-    lda z:$37
+    lda z:m7Cos+1
     sta a:M7A
-    lda z:$36
+    lda z:m7Cos
     sta a:M7D
-    lda z:$37
+    lda z:m7Cos+1
     sta a:M7D
-    lda z:$38
+    lda z:m7Sin
     sta a:M7B
-    lda z:$39
+    lda z:m7Sin+1
     sta a:M7B
-    lda z:$38
+    lda z:m7Sin
     eor #$FF
     clc
     adc #$01
     sta a:M7C
-    lda z:$39
+    lda z:m7Sin+1
     eor #$FF
     adc #$00
     sta a:M7C
-    lda z:$3E
+    lda z:bg1HScroll
     sta a:BG1HOFS
-    lda z:$3F
+    lda z:bg1HScroll+1
     sta a:BG1HOFS
-    lda z:$40
+    lda z:bg1VScroll
     sta a:BG1VOFS
-    lda z:$41
+    lda z:bg1VScroll+1
     sta a:BG1VOFS
     lda #$07
     sta a:BGMODE
-    jmp @loc_C08A2E
-@loc_C08990:
-    lda z:$60
+    jmp @setCentre
+@perspectiveView:
+    lda z:hdmaState
     lsr a
     lsr a
     ora #$0C
@@ -1495,7 +1603,7 @@ sub_C0890B:
     sta a:$0FEA
     sta a:$0FFE
     and #$C0
-    lda z:$60
+    lda z:hdmaState
     ora #$10
     sta a:$0FDA
     sta a:$0FDD
@@ -1508,11 +1616,11 @@ sub_C0890B:
     inc a
     sta a:$0FF8
     sta a:$0FFB
-    lda z:$F8
+    lda z:flightAltitude
     lsr a
     lsr a
     lsr a
-    sta z:$50
+    sta z:horizonLine
     eor #$1F
     clc
     adc #$4C
@@ -1525,57 +1633,59 @@ sub_C0890B:
     lda a:$0FD8
     and #$7F
     sta a:$0F00
-    lda z:$2C
+    lda z:hdmaenShadow
     ora #$3F
     sta a:HDMAEN
     lda #$01
     sta a:BGMODE
     rep #$20
     .a16
-    lda z:$A9
+    lda z:skyScrollX+1
     tax
     stx a:BG1HOFS
     xba
     tax
     stx a:BG1HOFS
-    lda z:$AD
+    lda z:skyScroll2X+1
     sep #$20
     .a8
     sta a:BG2HOFS
     xba
     sta a:BG2HOFS
-    lda z:$50
+    lda z:horizonLine
     eor #$1F
     sta a:$1300
     sta a:$1700
     lda #$00
     sta a:$1301
     sta a:$1701
-    lda z:$50
+    lda z:horizonLine
     lsr a
     clc
-    adc z:$50
+    adc z:horizonLine
     dec a
-    sta z:$50
+    sta z:horizonLine
     sta a:BG2VOFS
     lda #$00
     sta a:BG2VOFS
-@loc_C08A2E:
-    lda z:$FA
+@setCentre:
+    lda z:flightX
     sta a:M7X
-    lda z:$FB
+    lda z:flightX+1
     and #$03
     sta a:M7X
-    lda z:$FC
+    lda z:flightY
     sta a:M7Y
-    lda z:$FD
+    lda z:flightY+1
     and #$03
     sta a:M7Y
     lda #$01
-    trb z:$EC
+    trb z:nmiRequest
     rts
 
-sub_C08A4B:
+; World map IRQ handler (at $0104): at the horizon line in the perspective view
+; switches to BGMODE 7 with the Mode 7 BG1 scroll (bg1HScrollPrev).
+WorldMap_Irq:
     sep #$20
     .a8
     pha
@@ -1584,7 +1694,7 @@ sub_C08A4B:
     pha
     plb
     lda a:TIMEUP
-    lda a:$00F2
+    lda a:flightView
     bmi @loc_C08A76
     rep #$10
     .i16
@@ -1593,8 +1703,8 @@ sub_C08A4B:
     sep #$10
     .i8
     lda #$07
-    ldx a:eventOtherActor
-    ldy a:eventOtherActor+1
+    ldx a:bg1HScrollPrev
+    ldy a:bg1HScrollPrev+1
     sta a:BGMODE
     stx a:BG1HOFS
     sty a:BG1HOFS
@@ -1607,16 +1717,19 @@ sub_C08A4B:
     pla
     rti
 
-sub_C08A79:
+; NMI part: while arriving (flightMode bit 6) uploads the full palette from
+; bgPaletteCopy or bgPaletteShadow; runs the shadow window state: 1 -> turns
+; on window 1 on BG1 with the HDMA from WorldMap_WindowHdmaParams, even -> off.
+WorldMap_NmiPaletteAndWindow:
     sep #$30
     .a8
     .i8
-    bit z:$E3
+    bit z:flightMode
     bvc @loc_C08AC1
-    lda z:$F5
+    lda z:frameCounter+1
     bit #$01
     bne @loc_C08AC1
-    lda z:$F4
+    lda z:frameCounter
     bmi @loc_C08AC1
     bit #$22
     bne @loc_C08A9C
@@ -1659,9 +1772,9 @@ sub_C08A79:
     lda #$01
     sta a:TMW
     inc z:$2D
-    lda z:$2C
+    lda z:hdmaenShadow
     ora #$80
-    sta z:$2C
+    sta z:hdmaenShadow
     ldx #$00
 @loc_C08AE5:
     lda a:$8AF8,x
@@ -1671,108 +1784,125 @@ sub_C08A79:
     bcc @loc_C08AE5
     rts
 @loc_C08AF1:
-    lda z:$2C
+    lda z:hdmaenShadow
     and #$7F
-    sta z:$2C
+    sta z:hdmaenShadow
     rts
+
+; DMA channel 7 register values (8 bytes) for the shadow window HDMA.
+WorldMap_WindowHdmaParams:
     .byte $41, $26, $20, $18, $00, $00, $00, $00, $00, $00, $00, $00, $60
 
-sub_C08B05:
-    jsr sub_C08B09
+; Far wrapper of Fade_OutFast (no static caller).
+Fade_OutFastFar:
+    jsr Fade_OutFast
     rtl
 
-sub_C08B09:
+; Fades to black, one step every 2 frames (Screen_UpdateEffects).
+Fade_OutFast:
     sep #$20
     .a8
     rep #$10
     .i16
     lda #$00
-    sta z:$E7
+    sta z:fadeTarget
     ldy #$0201
-    bra loc_C08B36
+    bra Fade_StartWithDelay
 
-sub_C08B16:
+; Fades to black, one step every 4 frames.
+Fade_Out:
     sep #$20
     .a8
     rep #$10
     .i16
     lda #$00
-    sta z:$E7
+    sta z:fadeTarget
     ldy #$0401
-    bra loc_C08B36
+    bra Fade_StartWithDelay
 
-sub_C08B23:
+; Fades in to full brightness, one step every 4 frames (no static caller).
+Fade_In:
     sep #$20
     .a8
     rep #$10
     .i16
     lda #$0F
-    sta z:$E7
+    sta z:fadeTarget
     ldy #$0401
-    bra loc_C08B36
+    bra Fade_StartWithDelay
 
-sub_C08B30:
+; Starts a brightness fade. In: X = start brightness | target << 8, Y = step
+; delay | reload << 8, 8-bit A. Sets screenEffects bit 0.
+Fade_Start:
     sep #$20
     .a8
     rep #$10
     .i16
-    stx z:$E6
+    stx z:brightness
 
-loc_C08B36:
-    sty z:$E4
+Fade_StartWithDelay:
+    sty z:fadeDelay
     .a8
     lda #$01
-    tsb z:$E2
+    tsb z:screenEffects
     rts
 
-sub_C08B3D:
+; Starts a mosaic sweep (screenEffects bit 1): carry clear = grow from 0,
+; carry set = shrink. Counter in $1057. (No static caller.)
+Screen_StartMosaic:
     sep #$30
     .a8
     .i8
     lda #$00
     ror a
     eor #$80
-    sta a:$1057
+    sta a:effectCounter
     lda #$02
-    tsb z:$E2
+    tsb z:screenEffects
     rts
 
-sub_C08B4C:
+; Starts a flashing colour-math effect for $40 frames (screenEffects bit 2).
+; (No static caller.)
+Screen_StartFlash:
     sep #$30
     .a8
     .i8
     lda #$40
-    sta a:$1057
-    lda z:$E6
+    sta a:effectCounter
+    lda z:brightness
     sta a:$1058
     lda #$04
-    tsb z:$E2
+    tsb z:screenEffects
     rts
 
 sub_C08B5D:
     rts
 
-sub_C08B5E:
+; Runs the requested screen effects once per frame: bit 0 brightness fade
+; toward fadeTarget; bit 1 mosaic sweep; bit 2 flash (alternate colour math);
+; bit 3 scroll the camera 2 px toward the leader (C0:D1F9, returns carry set);
+; bit 4 restore TS / CGADSUB when the $105A timer runs out (every 4 frames).
+Screen_UpdateEffects:
     sep #$30
     .a8
     .i8
-    lda z:$E2
+    lda z:screenEffects
     bne @loc_C08B65
     rts
 @loc_C08B65:
     sep #$30
     lda #$01
-    bit z:$E2
-    beq @loc_C08B97
-    dec z:$E4
-    bne @loc_C08B97
-    lda z:$E5
-    sta z:$E4
-    lda z:$E6
+    bit z:screenEffects
+    beq @mosaic
+    dec z:fadeDelay
+    bne @mosaic
+    lda z:fadeDelayReload
+    sta z:fadeDelay
+    lda z:brightness
     bpl @loc_C08B7B
     lda #$00
 @loc_C08B7B:
-    cmp z:$E7
+    cmp z:fadeTarget
     beq @loc_C08B85
     bcc @loc_C08B84
     dec a
@@ -1780,21 +1910,21 @@ sub_C08B5E:
 @loc_C08B84:
     inc a
 @loc_C08B85:
-    sta z:$E6
-    cmp z:$E7
-    bne @loc_C08B97
+    sta z:brightness
+    cmp z:fadeTarget
+    bne @mosaic
     cmp #$00
     bne @loc_C08B93
     lda #$8F
-    sta z:$E6
+    sta z:brightness
 @loc_C08B93:
     lda #$01
-    trb z:$E2
-@loc_C08B97:
+    trb z:screenEffects
+@mosaic:
     lda #$02
-    bit z:$E2
-    beq @loc_C08BC8
-    lda a:$1057
+    bit z:screenEffects
+    beq @flash
+    lda a:effectCounter
     bpl @loc_C08BAE
     clc
     adc #$02
@@ -1808,10 +1938,10 @@ sub_C08B5E:
     bpl @loc_C08BB9
 @loc_C08BB3:
     lda #$02
-    trb z:$E2
-    bra @loc_C08BFE
+    trb z:screenEffects
+    bra @recentre
 @loc_C08BB9:
-    sta a:$1057
+    sta a:effectCounter
     bpl @loc_C08BC0
     eor #$FF
 @loc_C08BC0:
@@ -1819,26 +1949,26 @@ sub_C08B5E:
     and #$F0
     ora #$07
     sta a:MOSAIC
-@loc_C08BC8:
+@flash:
     lda #$04
-    bit z:$E2
-    beq @loc_C08BFE
-    lda a:$1057
+    bit z:screenEffects
+    beq @recentre
+    lda a:effectCounter
     beq @loc_C08BEC
-    dec a:$1057
+    dec a:effectCounter
     bne @loc_C08BEC
     lda #$04
-    trb z:$E2
+    trb z:screenEffects
 @loc_C08BDC:
     lda #$02
     sta a:CGWSEL
-    lda z:$23
+    lda z:cgadsubShadow
     sta a:CGADSUB
     lda #$E0
     sta a:COLDATA
     rts
 @loc_C08BEC:
-    lda z:$F4
+    lda z:frameCounter
     lsr a
     bcc @loc_C08BDC
     stz a:CGWSEL
@@ -1846,27 +1976,27 @@ sub_C08B5E:
     sta a:CGADSUB
     lda #$FF
     sta a:COLDATA
-@loc_C08BFE:
+@recentre:
     lda #$08
-    bit z:$E2
-    beq @loc_C08C52
+    bit z:screenEffects
+    beq @colourMathTimer
     rep #$10
     .i16
-    ldx z:$D4
+    ldx z:eventTriggerActor
     lda f:actors+32,x
-    stz z:$84
+    stz z:cameraStepX
     cmp #$7F
     bcc @loc_C08C29
     cmp #$82
     bcs @loc_C08C29
-    stz z:$86
+    stz z:cameraStepY
     lda f:actors+34,x
     cmp #$7F
     bcc @loc_C08C43
     cmp #$82
     bcs @loc_C08C43
     lda #$08
-    trb z:$E2
+    trb z:screenEffects
     rts
 @loc_C08C29:
     bcs @loc_C08C2F
@@ -1875,9 +2005,9 @@ sub_C08B5E:
 @loc_C08C2F:
     lda #$02
 @loc_C08C31:
-    sta z:$84
+    sta z:cameraStepX
     lda f:actors+34,x
-    stz z:$86
+    stz z:cameraStepY
     cmp #$7F
     bcc @loc_C08C43
     cmp #$82
@@ -1890,25 +2020,25 @@ sub_C08B5E:
 @loc_C08C49:
     lda #$02
 @loc_C08C4B:
-    sta z:$86
+    sta z:cameraStepY
 @loc_C08C4D:
-    jsr sub_C0D1F9
+    jsr Camera_Move
     sec
     rts
-@loc_C08C52:
+@colourMathTimer:
     lda #$10
-    bit z:$E2
+    bit z:screenEffects
     beq @loc_C08C77
-    lda z:$F4
+    lda z:frameCounter
     and #$03
     bne @loc_C08C76
-    dec a:$105A
+    dec a:colourMathTimer
     bne @loc_C08C76
     lda #$10
-    trb z:$E2
-    lda z:$22
+    trb z:screenEffects
+    lda z:tsShadow
     sta a:TS
-    lda z:$23
+    lda z:cgadsubShadow
     sta a:CGADSUB
     lda #$E0
     sta a:COLDATA
@@ -1917,62 +2047,67 @@ sub_C08B5E:
 @loc_C08C77:
     rts
 
-sub_C08C78:
+; Scripted flight, once per frame (autoFlightActive). Arriving from the field
+; (flightMode bits 1-2): orbit inward while descending, then ends: sound, event
+; flag 2 = flightMode bits 6-7, palette reload. Flying to a target (bit 0):
+; steps toward it, fading out at the end and landing there (view = overhead).
+; Otherwise spins down and lands.
+WorldMap_RunAutoFlight:
     sep #$20
     .a8
-    lda z:$8C
+    lda z:autoFlightActive
     bne @loc_C08C7F
     rts
 @loc_C08C7F:
-    lda z:$E3
+    lda z:flightMode
     bit #$06
-    beq @loc_C08D02
+    beq @notArriving
     bit #$04
     beq @loc_C08C8D
     lda #$0C
-    sta z:$E7
+    sta z:fadeTarget
 @loc_C08C8D:
     rep #$20
     .a16
-    lda z:$F6
+    lda z:flightHeading
     inc a
     and #$03FF
-    sta z:$F6
-    lda z:$F4
+    sta z:flightHeading
+    lda z:frameCounter
     lsr a
     bcs @loc_C08CA5
     sep #$10
     .i8
     ldx #$00
     ldy #$02
-    jsr sub_C08455
+    jsr WorldMap_ScrollSky
 @loc_C08CA5:
     sep #$10
-    lda z:$8E
+    lda z:autoFlightTimer
     dec a
-    sta z:$8E
+    sta z:autoFlightTimer
     sep #$20
     .a8
     bne @loc_C08CFF
     lda #$0D
     stz a:soundOperands+1
-    lda z:$E3
-    stz z:$E3
+    lda z:flightMode
+    stz z:flightMode
     and #$02
     cmp #$02
     bcs @loc_C08CC1
     lda #$03
 @loc_C08CC1:
     sta a:soundOperands
-    ror z:$E3
+    ror z:flightMode
     bmi @loc_C08CD1
     lda #$0B
     sta a:soundOperands+1
     lda #$40
-    tsb z:$E3
+    tsb z:flightMode
 @loc_C08CD1:
-    stz z:$8C
-    lda z:$E3
+    stz z:autoFlightActive
+    lda z:flightMode
     asl a
     rol a
     rol a
@@ -1983,7 +2118,7 @@ sub_C08C78:
     lda #$0F
     sta a:soundOperands+2
     stz a:NMITIMEN
-    bit z:$E3
+    bit z:flightMode
     bvc @loc_C08CF3
     jsl World_LoadPaletteFar
 @loc_C08CF3:
@@ -1993,27 +2128,27 @@ sub_C08C78:
     sta a:NMITIMEN
     rts
 @loc_C08CFF:
-    jmp sub_C08F24
-@loc_C08D02:
+    jmp WorldMap_OrbitStep
+@notArriving:
     lsr a
     bcs @loc_C08D08
-    brl @loc_C08D8E
+    brl @spinDown
 @loc_C08D08:
     rep #$20
     .a16
-    lda z:$8E
+    lda z:autoFlightTimer
     dec a
-    sta z:$8E
+    sta z:autoFlightTimer
     sep #$20
     .a8
     bne @loc_C08D1A
     lda #$80
-    sta z:$F2
-    jmp sub_C0824E
+    sta z:flightView
+    jmp WorldMap_LandAndEnterField
 @loc_C08D1A:
-    lda z:$8F
+    lda z:autoFlightTimer+1
     lsr a
-    lda z:$8E
+    lda z:autoFlightTimer
     bcs @loc_C08D2A
     cmp #$40
     bcs @loc_C08D2A
@@ -2021,9 +2156,9 @@ sub_C08C78:
     lsr a
     sta a:INIDISP
 @loc_C08D2A:
-    lda z:$8F
+    lda z:autoFlightTimer+1
     lsr a
-    lda z:$8E
+    lda z:autoFlightTimer
     ror a
     sta a:WRMPYA
     lda #$D0
@@ -2033,11 +2168,11 @@ sub_C08C78:
     nop
     nop
     adc a:RDMPYH
-    sta z:$F8
+    sta z:flightAltitude
     rep #$30
     .a16
     .i16
-    lda z:$8E
+    lda z:autoFlightTimer
     stz z:$00
     bit #$0100
     beq @loc_C08D4F
@@ -2058,49 +2193,49 @@ sub_C08C78:
     eor #$FFFF
 @loc_C08D68:
     clc
-    adc z:$96
+    adc z:autoFlightHeading
     and #$03FF
-    sta z:$F6
-    jsr sub_C08DEE
+    sta z:flightHeading
+    jsr WorldMap_AutoFlightStep
     sep #$30
     .a8
     .i8
-    lda z:$8F
+    lda z:autoFlightTimer+1
     lsr a
     ror a
-    eor z:$8E
+    eor z:autoFlightTimer
     eor #$80
     lsr a
     lsr a
     and #$20
     tax
     ldy #$02
-    lda z:$F4
+    lda z:frameCounter
     bit #$01
     beq @loc_C08D8B
     rts
 @loc_C08D8B:
-    jmp sub_C08455
-@loc_C08D8E:
+    jmp WorldMap_ScrollSky
+@spinDown:
     rep #$20
     .a16
     sep #$10
-    lda z:$F6
+    lda z:flightHeading
     sec
     sbc #$0004
-    sta z:$F6
-    lda z:$8E
+    sta z:flightHeading
+    lda z:autoFlightTimer
     sec
     sbc #$0001
-    sta z:$8E
+    sta z:autoFlightTimer
     bcs @loc_C08DAC
     ldx #$00
-    stx z:$8C
-    jmp sub_C0824E
+    stx z:autoFlightActive
+    jmp WorldMap_LandAndEnterField
 @loc_C08DAB:
     rts
 @loc_C08DAC:
-    sta z:$8E
+    sta z:autoFlightTimer
     cmp #$0100
     sep #$20
     .a8
@@ -2139,24 +2274,26 @@ sub_C08C78:
     nop
     lda a:RDMPYH
     ora #$01
-    sta z:$90
-    lda z:$8F
+    sta z:autoFlightScale
+    lda z:autoFlightTimer+1
     beq @loc_C08DAB
 
-sub_C08DEE:
+; One step of the straight scripted flight: adds the fixed-point step in $84-$8A,
+; signs from autoFlightSigns, to the position (WorldMap_AddVelocity).
+WorldMap_AutoFlightStep:
     rep #$30
     .a16
     .i16
-    lda z:$84
+    lda z:autoFlightX
     clc
-    adc z:$86
+    adc z:autoFlightRadius
     tax
-    lda z:$88
+    lda z:autoFlightY
     clc
-    adc z:$8A
+    adc z:autoFlightAngle
     sep #$20
     .a8
-    sta z:$8A
+    sta z:autoFlightAngle
     xba
     sta z:$00
     rep #$20
@@ -2165,72 +2302,75 @@ sub_C08DEE:
     sep #$30
     .a8
     .i8
-    sta z:$86
+    sta z:autoFlightRadius
     lda #$00
     xba
     and #$0F
-    bit z:$8D
+    bit z:autoFlightSigns
     rep #$20
     .a16
     bpl @loc_C08E18
     eor #$FFFF
     inc a
 @loc_C08E18:
-    sta z:$66
+    sta z:velocityX
     lda #$0000
     sep #$20
     .a8
     lda z:$00
     and #$0F
-    bit z:$8D
+    bit z:autoFlightSigns
     rep #$20
     .a16
     bvc @loc_C08E2D
     eor #$FFFF
     inc a
 @loc_C08E2D:
-    sta z:$68
+    sta z:velocityY
     sep #$10
     rep #$20
     lda #$0000
     tax
     tay
-    jmp loc_C08648
+    jmp WorldMap_AddVelocity
 
-sub_C08E3B:
+; Starts a scripted flight: arriving (flightMode bits 1-2) sets an orbit at
+; altitude $E0 around the current position; flying to a target sets the step from
+; the distance and aims the heading (WorldMap_AimAtTarget).
+WorldMap_StartAutoFlight:
     sep #$20
     .a8
     lda #$01
-    sta z:$8C
-    stz z:$8D
-    lda z:$E3
+    sta z:autoFlightActive
+    stz z:autoFlightSigns
+    lda z:flightMode
     bit #$06
     beq @loc_C08E68
     lda #$03
-    sta z:$8F
+    sta z:autoFlightTimer+1
     lda #$FF
-    sta z:$8E
+    sta z:autoFlightTimer
     lda #$E0
-    sta z:$F8
-    stz z:$F2
+    sta z:flightAltitude
+    stz z:flightView
     lda #$80
-    sta z:$86
+    sta z:autoFlightRadius
     rep #$20
     .a16
-    lda z:$FA
-    sta z:$84
-    lda z:$FC
-    sta z:$88
-    stz z:$8A
+    lda z:flightX
+    sta z:autoFlightX
+    lda z:flightY
+    sta z:autoFlightY
+    stz z:autoFlightAngle
     rts
 @loc_C08E68:
     lsr a
-    bcc loc_C08E92
-    jsr sub_C08E9E
+    bcc WorldMap_StartDirectFlight
+    jsr WorldMap_CalcTargetDistance
     sep #$20
     .a8
-    stz z:$F2
-    bit z:$8D
+    stz z:flightView
+    bit z:autoFlightSigns
     bmi @loc_C08E7A
     bvc @loc_C08E82
     bvs @loc_C08E7E
@@ -2249,21 +2389,25 @@ sub_C08E3B:
 @loc_C08E8A:
     lda #$00
 @loc_C08E8C:
-    sta z:$F7
-    jmp sub_C0900A
+    sta z:flightHeading+1
+    jmp WorldMap_AimAtTarget
 
 sub_C08E91:
     rts
 
-loc_C08E92:
-    jsr sub_C08E9E
+; Entry: distance to the target, used whole as the step.
+WorldMap_StartDirectFlight:
+    jsr WorldMap_CalcTargetDistance
     lda z:$00
-    sta z:$84
+    sta z:autoFlightX
     lda z:$02
-    sta z:$88
+    sta z:autoFlightY
     rts
 
-sub_C08E9E:
+; Distance from the position to the target cell in $0110/$0111 (x16), on the
+; wrapping 4096-pixel world (shortest way). Out: $00/$02 = |dx| / |dy|, half of
+; each in $84/$88, autoFlightSigns bit 7 / 6 = direction, timer $1FF.
+WorldMap_CalcTargetDistance:
     rep #$20
     .a16
     lda a:$0110
@@ -2280,7 +2424,7 @@ sub_C08E9E:
     asl a
     asl a
     sta z:$06
-    lda z:$FA
+    lda z:flightX
     sec
     sbc z:$04
     bcs @loc_C08ECE
@@ -2301,11 +2445,11 @@ sub_C08E9E:
     bra @loc_C08EE4
 @loc_C08EDB:
     sta z:$00
-    lda z:$8D
+    lda z:autoFlightSigns
     eor #$0080
-    sta z:$8D
+    sta z:autoFlightSigns
 @loc_C08EE4:
-    lda z:$FC
+    lda z:flightY
     sec
     sbc z:$06
     bcs @loc_C08EFA
@@ -2326,27 +2470,30 @@ sub_C08E9E:
     bra @loc_C08F10
 @loc_C08F07:
     sta z:$02
-    lda z:$8D
+    lda z:autoFlightSigns
     eor #$0040
-    sta z:$8D
+    sta z:autoFlightSigns
 @loc_C08F10:
     lda z:$00
     lsr a
-    sta z:$84
+    sta z:autoFlightX
     lda z:$02
     lsr a
-    sta z:$88
-    stz z:$86
-    stz z:$8A
+    sta z:autoFlightY
+    stz z:autoFlightRadius
+    stz z:autoFlightAngle
     lda #$01FF
-    sta z:$8E
+    sta z:autoFlightTimer
     rts
 
-sub_C08F24:
+; One orbit step: position = centre + radius * (sin, cos) of the heading; the
+; radius shrinks and the altitude drops every 8 frames; at radius $10 starts the
+; view fade. Then reveals one more byte of the arrival tile buffer (C0:8FF3).
+WorldMap_OrbitStep:
     rep #$30
     .a16
     .i16
-    lda z:$F6
+    lda z:flightHeading
     and #$00FF
     asl a
     tax
@@ -2354,7 +2501,7 @@ sub_C08F24:
     inc a
     inc a
     tay
-    lda z:$F6
+    lda z:flightHeading
     bit #$0100
     beq @loc_C08F3E
     phy
@@ -2368,30 +2515,30 @@ sub_C08F24:
     sta z:$02
     sep #$20
     .a8
-    lda z:$8E
+    lda z:autoFlightTimer
     and #$07
     bne @loc_C08F52
-    dec z:$F8
+    dec z:flightAltitude
 @loc_C08F52:
-    lda z:$8E
+    lda z:autoFlightTimer
     and #$07
     bne @loc_C08F6B
-    lda z:$86
+    lda z:autoFlightRadius
     beq @loc_C08F6B
     dec a
-    sta z:$86
+    sta z:autoFlightRadius
     cmp #$10
     bne @loc_C08F6B
     lda #$01
-    sta z:$F2
+    sta z:flightView
     lda #$0E
-    sta z:$51
+    sta z:viewFadeBrightness
 @loc_C08F6B:
-    lda z:$86
+    lda z:autoFlightRadius
     sta a:WRMPYA
     lda z:$01
     beq @loc_C08F78
-    lda z:$86
+    lda z:autoFlightRadius
     bra @loc_C08F84
 @loc_C08F78:
     lda z:$00
@@ -2405,7 +2552,7 @@ sub_C08F24:
     sta z:$00
     lda z:$03
     beq @loc_C08F8E
-    lda z:$86
+    lda z:autoFlightRadius
     bra @loc_C08F9A
 @loc_C08F8E:
     lda z:$02
@@ -2421,7 +2568,7 @@ sub_C08F24:
     stz z:$03
     rep #$20
     .a16
-    lda z:$F6
+    lda z:flightHeading
     and #$0300
     beq @loc_C08FD7
     cmp #$0100
@@ -2449,14 +2596,14 @@ sub_C08F24:
     inc a
     sta z:$00
 @loc_C08FD7:
-    lda z:$84
+    lda z:autoFlightX
     clc
     adc z:$00
-    sta z:$FA
-    lda z:$88
+    sta z:flightX
+    lda z:autoFlightY
     clc
     adc z:$02
-    sta z:$FC
+    sta z:flightY
     sep #$20
     .a8
     rep #$10
@@ -2471,11 +2618,11 @@ sub_C08F24:
 sub_C08FF3:
     rep #$20
     .a16
-    lda z:$8A
+    lda z:autoFlightAngle
     clc
     adc #$002D
     and #$03FF
-    sta z:$8A
+    sta z:autoFlightAngle
     tax
     sep #$20
     .a8

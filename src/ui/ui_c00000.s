@@ -52,10 +52,10 @@ Stub_Menu_RunScreen:
     jmp Jump_Menu_RunScreen
 
 sub_C00012:
-    jmp sub_C06400
+    jmp RingMenu_InitEntry
 
 sub_C00015:
-    jmp sub_C06403
+    jmp RingMenu_RunEntry
 
 ; -> C0:3800 -> C0:3872: random number (C0:38A0 with D = $0300). Callers in the AI VM.
 Stub_Random_Next:
@@ -110,19 +110,19 @@ sub_C00045:
 ; -> C0:6411 -> C0:6617: shop screen in mode 1 ($1847 = 1). Called by event op shop_buy
 ; (C1:EDE8); the shop kind is taken from the dialogue around the op (docs/handoff/event.md).
 Stub_Shop_Buy:
-    jmp sub_C06411
+    jmp Shop_OpenBuyEntry
 
 ; -> C0:6414 -> C0:663E: shop screen in mode 2. Called by event op shop_sell (C1:EACF).
 Stub_Shop_Sell:
-    jmp sub_C06414
+    jmp Shop_OpenSellEntry
 
 ; -> C0:6417 -> C0:6653: shop screen in mode 3. Called by event op shop_forge (C1:EAE4).
 Stub_Shop_Forge:
-    jmp sub_C06417
+    jmp Shop_OpenForgeEntry
 
 ; -> C0:6420 -> C0:64BD: gives item A (event op give_item, C1:EB5C).
 Stub_Item_Give:
-    jmp sub_C06420
+    jmp Inventory_AddItemEntry
 
 sub_C00054:
     jmp Spell_HitTargetEntry
@@ -201,7 +201,7 @@ Jump_Dialogue_Reset:
     jmp Dialogue_Reset
 
 Jump_Boot_ReloadProgram:
-    jml sub_C10018
+    jml Boot_ResetToAlternateFar
 
 ; -> Dialogue_BindWindowObjectFar (called from the object engine, C2:3D3C).
 Jump_Dialogue_BindWindowObjectFar:
@@ -271,15 +271,15 @@ Title_RunFileSelect:
     cmp #$0707
     beq @restartTitle
     jsr Title_SendMusicVolume
-    lda f:$7EA23C
+    lda f:loadedSaveChecksum
     jsl sub_C2000F
     lda f:menuEntrance
     plp
-    jml sub_C0800C
+    jml Field_StartFromFileSelect
 @restartTitle:
     ; idle timeout: back to the title program
     plp
-    jml sub_C10010
+    jml Boot_ResetFar
 
 ; Dialogue_Update for the one-line window: unless the gold window is current, selects
 ; WINDOW_KIND_SINGLE_LINE and sets bit 0 of $1D10, then runs Dialogue_UpdateBody.
@@ -370,7 +370,7 @@ Dialogue_UpdateBody:
     lda f:dialogueCode
     cmp #$7D
     bne @checkPending
-    jsl sub_CC0900                      ; continue a staff-roll block
+    jsl Credits_Update                  ; continue a staff-roll block
     bra @done
 @checkPending:
     cmp #$00
@@ -378,7 +378,7 @@ Dialogue_UpdateBody:
     lda a:$0000,y
     cmp #$7D
     bne @classifyByte
-    jsl sub_CC0900
+    jsl Credits_Update
     bra @done
 @classifyByte:
     cmp #$50
@@ -1542,7 +1542,7 @@ Window_LoadColours:
 Window_LoadTileGraphics:
     .i16
     ldy #$0000
-    sty a:$A199
+    sty a:.loword(textRowVramStep)
     ldy #$9400
     rep #$20
     .a16
@@ -1560,7 +1560,7 @@ Window_LoadTileGraphics:
     mvn $D20000,$7E0000
     tya
     clc
-    adc a:$A199
+    adc a:.loword(textRowVramStep)
     tay
     lda a:.loword(uiScratch)
     dec a
@@ -1587,7 +1587,7 @@ Window_LoadTileGraphics:
     mvn $D20000,$7E0000
     tya
     clc
-    adc a:$A199
+    adc a:.loword(textRowVramStep)
     tay
     lda a:.loword(uiScratch)
     dec a

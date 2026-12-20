@@ -1,0 +1,5 @@
+# New game, then 12,000 frames of seeded random play that does not look at game state.
+# Fully deterministic for any ROM (the pad stream does not depend on what the game does),
+# so it is the standard script for compare.py.
+include newgame.inp
+random 12000 seed=1 profile=blind

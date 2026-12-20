@@ -1,0 +1,32 @@
+"""mkpatch.py -- make a test ROM by poking bytes into a copy of the base ROM.
+
+    python tools/emu/mkpatch.py baserom.sfc build/emu/roms/poke1.sfc C1BEFC=0E [ADDR=HEX ...]
+
+ADDR is a 24-bit HiROM CPU address or a file offset; the value is one or more hex bytes.
+The header checksum is left alone (the game does not verify it). Output goes under build/
+(gitignored); test ROMs are never committed.
+"""
+import os
+import sys
+
+
+def main(argv):
+    if len(argv) < 4:
+        print(__doc__)
+        return 2
+    src, dst = argv[1], argv[2]
+    rom = bytearray(open(src, "rb").read())
+    for spec in argv[3:]:
+        a, v = spec.split("=")
+        off = int(a, 16) & (len(rom) - 1)
+        data = bytes.fromhex(v)
+        print("%06X: %s -> %s" % (off, rom[off:off + len(data)].hex().upper(), data.hex().upper()))
+        rom[off:off + len(data)] = data
+    os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)
+    with open(dst, "wb") as f:
+        f.write(rom)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -1,0 +1,37 @@
+# Labels of misc. Format: docs/database.md.
+# CC:0900-0B5B is the staff-roll renderer; C9:FD80-FFDB is a byte-for-byte relocated copy of it
+# that nothing calls (CreditsDup_*); DB:F900 uploads 16x16 tile blocks during set-up.
+CC:0900 routine Credits_Update
+CC:091D routine Credits_LoadFont
+CC:095C routine Credits_ClearScreen
+CC:0997 routine Credits_PrintLine
+CC:09CD routine Credits_CharColumn
+CC:09E2 routine Credits_CharSkip
+CC:09E8 routine Credits_CharEndBlock
+CC:09F4 routine Credits_CharEndRow
+CC:09FA routine Credits_CharGlyph
+CC:0A2B routine Credits_ScrollLine
+CC:0A4D routine Credits_ScrollOut
+CC:0A85 routine Credits_Finish
+CC:0B00 routine Credits_CopyBlock
+CC:0B37 routine Credits_NextRow
+CC:0B4E routine Credits_ClearRow
+CC:0A4C entry   Credits_Return
+C9:FD80 routine CreditsDup_Update
+C9:FD9D routine CreditsDup_LoadFont
+C9:FDDC routine CreditsDup_ClearScreen
+C9:FE17 routine CreditsDup_PrintLine
+C9:FE4D routine CreditsDup_CharColumn
+C9:FE62 routine CreditsDup_CharSkip
+C9:FE68 routine CreditsDup_CharEndBlock
+C9:FE74 routine CreditsDup_CharEndRow
+C9:FE7A routine CreditsDup_CharGlyph
+C9:FEAB routine CreditsDup_ScrollLine
+C9:FECD routine CreditsDup_ScrollOut
+C9:FF05 routine CreditsDup_Finish
+C9:FF80 routine CreditsDup_CopyBlock
+C9:FFB7 routine CreditsDup_NextRow
+C9:FFCE routine CreditsDup_ClearRow
+C9:FECC entry   CreditsDup_Return
+DB:F900 routine Vram_UploadTileBlocks
+DB:F936 routine Vram_UploadTileBlock

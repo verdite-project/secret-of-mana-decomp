@@ -1,0 +1,11 @@
+# Structs of the ring menu (name-g).
+
+# One ring entry on screen, 16 bytes, 12 records at ringEntrySprites (7E:18C0).
+struct RingEntrySprite size=$10
+  $00 2 state                # bit 7: highlighted (bobs up and down, RingMenu_DrawEntry); bit 15 copied from ringEntryFlags bit 15
+  $02 2 screenX              # OAM x of the icon (from RingMenu_PolarToScreen)
+  $04 2 screenY              # OAM y; $E8 = hidden
+  $06 2 tileAttr             # OAM tile number and attributes
+  $08 2 angle                # position on the ring, $400 = full turn
+  $0A 2 markerOam            # OAM entry of the owner marker drawn next to it, 0 = none
+end

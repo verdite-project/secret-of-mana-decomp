@@ -281,7 +281,7 @@ AnimScript_Cmd3Byte:
     lda z:$0D
     and #$7F
     inc a
-    sta a:$105A
+    sta a:colourMathTimer
     lda #$10
     tsb z:$E2
     rtl
@@ -537,7 +537,7 @@ AnimScript_ExecCmd2Byte:
     cmp #$B6
     bcs @loc_C1D78D
     lda z:$0C
-    sta a:$1057
+    sta a:effectCounter
     lda z:$E6
     sta a:$1058
     lda #$04
@@ -843,7 +843,7 @@ Ai_RunAndApplyAction:
     .a8
     phx
     stz a:$E064,x
-    jsl sub_C10028
+    jsl Ai_RunFar
     plx
     sep #$20
     lda a:.loword(actors+Actor::aiAction),x
@@ -892,7 +892,7 @@ Ai_RunAndApplyAction:
     lda #$80
     sta a:$E064,x
     stz a:$E085,x
-    jml sub_C0B287
+    jml Actor_StartAttackFar
 @loc_C1D9A7:
     lda a:$E067,x
     beq @loc_C1D9C3
@@ -1114,7 +1114,7 @@ Ai_DirectionToFacing:
 Menu_ApplyResult:
     sep #$20
     .a8
-    lda a:$19F0
+    lda a:menuResultKind
     bpl @loc_C1DB7D
     cmp #$C0
     bne @loc_C1DB7C
@@ -1134,20 +1134,20 @@ Menu_ApplyResult:
     beq @loc_C1DB8D
     rts
 @loc_C1DB8D:
-    lda a:$19F2
+    lda a:menuResultCharacters
     lsr a
     bcc @loc_C1DB98
     lda #$00
     jsr sub_C1DBAE
 @loc_C1DB98:
     sep #$20
-    lda a:$19F2
+    lda a:menuResultCharacters
     and #$02
     beq @loc_C1DBA4
     jsr sub_C1DBAE
 @loc_C1DBA4:
     sep #$20
-    lda a:$19F2
+    lda a:menuResultCharacters
     and #$04
     bne sub_C1DBAE
     rts
@@ -1171,11 +1171,11 @@ sub_C1DBAE:
     rts
 
 sub_C1DBC6:
-    lda a:$19F1
+    lda a:menuResultId
     .a8
     cmp #$07
     bne @loc_C1DC31
-    lda a:$19F2
+    lda a:menuResultCharacters
     and #$03
     asl a
     xba
@@ -1227,7 +1227,7 @@ sub_C1DC37:
     rts
 
 sub_C1DC38:
-    lda a:$19F1
+    lda a:menuResultId
     bpl @loc_C1DC3E
     rts
 @loc_C1DC3E:
@@ -1240,7 +1240,7 @@ sub_C1DC38:
     jmp sub_C188C7
 
 sub_C1DC48:
-    lda a:$19F3
+    lda a:menuResultTarget
     .a8
     and #$03
     asl a
@@ -1255,9 +1255,9 @@ sub_C1DC48:
     lda #$00
     sta a:$E110,y
     sta a:$E108,y
-    lda a:$19F1
+    lda a:menuResultId
     sta a:$E121,y
-    lda a:$19F2
+    lda a:menuResultCharacters
     and #$03
     asl a
     xba
@@ -1265,7 +1265,7 @@ sub_C1DC48:
     rep #$20
     .a16
     sta a:$E10C,y
-    lda a:$19F1
+    lda a:menuResultId
     and #$00FF
     asl a
     asl a
@@ -1488,7 +1488,7 @@ Actor_StartAiIfUncontrolled:
     lda a:.loword(actors+Actor::controllerMask),x
     bne @loc_C1DE26
     lda a:.loword(actors+Actor::typeId),x
-    jsl sub_C10020
+    jsl Ai_StartFar
 @loc_C1DE26:
     rts
 

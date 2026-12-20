@@ -1504,7 +1504,7 @@ sub_C0EBB6:
     rts
 @loc_C0EC02:
     lda #$A6
-    jmp sub_C0BB11
+    jmp Field_QueueActorSound
 @loc_C0EC07:
     sta f:WRMPYA
     lda #$64

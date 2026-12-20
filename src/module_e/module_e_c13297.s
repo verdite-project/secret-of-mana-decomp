@@ -101,7 +101,7 @@ sub_C13312:
     .a16
     sep #$20
     .a8
-    jsl sub_C0641A
+    jsl RingMenu_DimPaletteEntry
     plp
     pld
     rts
@@ -113,7 +113,7 @@ sub_C1331F:
     .a16
     sep #$20
     .a8
-    jsl sub_C0641D
+    jsl RingMenu_RestorePaletteEntry
     plp
     pld
     rts
@@ -176,7 +176,7 @@ Fx_StartPaletteLayer:
     ora #$E0
     sta z:$0D
     ldx z:$07
-    lda a:$002C,x
+    lda a:hdmaenShadow,x
     bne @noColourMath
     lda #$30
     jsr Fx_NewRegisterWrite
@@ -308,7 +308,7 @@ Fx_EndPaletteLayer:
     lda a:$0024,x
     beq @loc_C134C6
     ldx z:$06
-    lda a:$002C,x
+    lda a:hdmaenShadow,x
     bne @loc_C134C6
     lda #$30
     jsr Fx_NewRegisterWrite
