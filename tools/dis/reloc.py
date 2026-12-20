@@ -131,6 +131,13 @@ def render_tables(database, prog, tables, tables24):
     per = collections.defaultdict(list)
     rows = [(to, "%s +$%X ptr16 bank=%02X  # %s\n" % (fa(canon(to)), 2 * n, bank, why)) for to, (n, bank, why) in tables.items()]
     rows += [(to, "%s +$%X ptr24  # %s\n" % (fa(canon(to)), 3 * n, why)) for to, (n, why) in tables24.items()]
+    for (a, size, bank, file, line) in database.ptrfield_seeds:
+        to = to_off(a)
+        if to is None or prog.region_of(to) is None:
+            continue
+        rows.append((to, "%s +$%X %s%s  # ptrfield, %s:%d\n" % (
+            fa(a), size, "ptr16" if size == 2 else "ptr24", " bank=%02X" % bank if bank is not None else "",
+            os.path.basename(file), line)))
     for to, line in sorted(rows):
         per[prog.region_of(to).module].append(line)
     return {mod: HEAD_DATA + "".join(per.get(mod, ())) for mod in database.module_names()}

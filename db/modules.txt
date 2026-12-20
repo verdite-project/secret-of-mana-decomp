@@ -6,7 +6,9 @@
 # file    = source file the range is generated into; its directory is the subsystem
 # fixed   = the file starts a memory area of its own and stays at its address: the header (vectors),
 #           DC:0000 and DD:0000 (graphics pools addressed as bank start + computed offset: C1:F5E3
-#           DMAs from DC:0000 + n*$80; Map_TileGraphicsLists pool entries 1C:0000/1D:0000)
+#           DMAs from DC:0000 + n*$80; Map_TileGraphicsLists pool entries 1C:0000/1D:0000),
+#           D5:0000-DA:FFFF (sprite tile pools: type records give the first tile as a 64-byte unit
+#           number and bank - $D5, docs/formats/graphics.md)
 # run=BB  = bank the code executes in when that is not the bank of the range: the upper
 #           halves of $C0-$C2 run as $00-$02 (mirror banks)
 # image   = for programs that run from RAM (not part of the ROM layout)
@@ -98,14 +100,14 @@ D3:0000-D3:EA00  data        data/bank_d3_0000.s
 D3:EA00-D3:FFE0  module_e_3  module_e/module_e_d3ea00.s    
 D3:FFE0-D4:0000  data        data/bank_d3_ffe0.s           
 D4:0000-D5:0000  data        data/bank_d4_0000.s           
-D5:0000-D6:0000  data        data/bank_d5_0000.s           
-D6:0000-D7:0000  data        data/bank_d6_0000.s           
-D7:0000-D8:0000  data        data/bank_d7_0000.s           
-D8:0000-D9:0000  data        data/bank_d8_0000.s           
-D9:0000-D9:FC00  data        data/bank_d9_0000.s           
+D5:0000-D6:0000  data        data/bank_d5_0000.s            fixed
+D6:0000-D7:0000  data        data/bank_d6_0000.s            fixed
+D7:0000-D8:0000  data        data/bank_d7_0000.s            fixed
+D8:0000-D9:0000  data        data/bank_d8_0000.s            fixed
+D9:0000-D9:FC00  data        data/bank_d9_0000.s            fixed
 D9:FC00-D9:FE12  module_c_2  module_c/module_c_d9fc00.s    
 D9:FE12-DA:0000  data        data/bank_d9_fe12.s           
-DA:0000-DB:0000  data        data/bank_da_0000.s           
+DA:0000-DB:0000  data        data/bank_da_0000.s            fixed
 DB:0000-DB:F900  data        data/bank_db_0000.s           
 DB:F900-DB:F9A8  misc        misc/misc_dbf900.s            
 DB:F9A8-DC:0000  data        data/bank_db_f9a8.s           

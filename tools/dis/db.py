@@ -154,6 +154,7 @@ class DB:
         self.tablelen = {}          # site addr -> count
         self.notcode = []           # (start, end)
         self.immslots = []          # (start, end, operand, m, x): stores of code addresses
+        self.ptrfield_seeds = []    # (addr, size, bank, file, line) from `ptrfield`
         self.units = []             # (start, end, file, line): ranges that move only as one piece
         self.ptrargs = []           # (routine, register, bank spec, file, line): data pointers passed in a register
         self.immargs = []           # (routine, register, slot, m, x): routines that store a register into a code slot
@@ -378,6 +379,24 @@ class DB:
                 a = self._addr(t[1], path, n)
                 if a is not None:
                     self.skipcall.add(a)
+            elif cmd == "ptrfield" and len(t) >= 3:
+                # ptrfield <addr> ptr16|ptr24 [bank=BB] [stride=N count=K]: pointer words inside data
+                # (also inside codec ranges), proved from the code that reads them; tools/dis/reloc.py
+                # copies them into data.auto.txt
+                a = self._addr(t[1], path, n)
+                pos, kv = _kv(t[2:])
+                try:
+                    stride = parse_num(kv.get("stride", "0"))
+                    count = parse_num(kv.get("count", "1"))
+                    bank = int(kv["bank"], 16) if "bank" in kv else None
+                except ValueError:
+                    a = None
+                if a is None or pos not in (["ptr16"], ["ptr24"]):
+                    self.problem("error", path, n, "want: ptrfield <addr> ptr16|ptr24 [bank=BB] [stride=N count=K]")
+                    continue
+                size = 2 if pos[0] == "ptr16" else 3
+                for i in range(count):
+                    self.ptrfield_seeds.append((a + i * (stride or size), size, bank, path, n))
             elif cmd == "unit" and len(t) >= 2:
                 # unit <range>: data addressed as its start + a computed offset (a tile pool): it must
                 # stay in one piece -- the generator never inserts anything inside it
