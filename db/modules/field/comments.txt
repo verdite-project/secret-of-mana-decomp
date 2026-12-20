@@ -896,7 +896,8 @@ C2:C820 head fadeTargetColour; with paletteAltSource bit 7 it steps back to 0 an
 # --- iris effect
 C2:C976 head Circle window effect around character 0 with 20 sparkle sprites (Event_OpIncFlag):
 C2:C976 head the circle grows to full size and shrinks again, then the window is switched off. RTL.
-C2:C98B head Runs the iris frames: irisRadius 0 to 255 one IrisEffect_Step each, then irisShrinking = $FF and back
+C2:C98B head Runs the iris frames: irisRadius 0 to 255 one IrisEffect_Step each, then dec irisShrinking (bit 7 set
+C2:C98B head when it held 0; the byte is not cleared first) and back
 C2:C98B head down to 0; then IrisEffect_HideSparkles, hdmaenShadow = 0, WOBJSEL = 0, TM / CGADSUB from tmShadow /
 C2:C98B head cgadsubShadow, CGWSEL = 2, COLDATA = $E0. Leaves 8-bit A. RTS.
 C2:C9D7 head One frame: window table, hide sparkles, draw sparkles.
@@ -916,9 +917,10 @@ C2:CB6F head first $D0 take the value before them. Needs DB = $7E. Leaves 8-bit 
 C2:CBEF head Draws the 20 sparkles (IrisEffect_DrawSparkle for the 8-byte records 0-$98 of irisSparkles) from
 C2:CBEF head sprite 64 on (sparkleOamIndex = 0). RTS.
 C2:CC07 head Draws iris sparkle Y: every 4th radius step its tile cycles (animCounter += $55); pulsePhase +=
-C2:CC07 head pulseSpeed, and each wrap flips angle bit 3 and radius bit 4 (while shrinking below irisRadius $80 it
-C2:CC07 head stops at radius $FF instead). Position = radius scaled by the pulse (sine of the phase) times the
-C2:CC07 head cosine / sine of the angle, mirrored into its quadrant, around irisCenterX / Y - 4; on screen it goes
+C2:CC07 head pulseSpeed, and each wrap flips angle bit 3 and radius bit 4 and restarts the phase at 0 (while
+C2:CC07 head shrinking below irisRadius $80 radius then = $FF, pulseSpeed 0, phase $FF: it stops). Position =
+C2:CC07 head radius scaled by the pulse ($100 - sine of (255 - phase)) times the sine / cosine of the angle (x / y),
+C2:CC07 head mirrored into its quadrant, around irisCenterX / Y - 4; on screen it goes
 C2:CC07 head to oamBuffer + $100 + sparkleOamIndex (then + 4). Leaves 16-bit A. RTS.
 C2:CD55 head Hides sprites 64-83 (the 20 sparkles: y = $E0 in oamBuffer + $100). Leaves 16-bit A/X/Y. RTS.
 C2:CD67 head Sparkle graphics and records.

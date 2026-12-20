@@ -562,7 +562,8 @@ C2:C5B4 head A = owner bit, B = target bit. 8-bit A. RTS.
 C2:C64E head Tests whether the trail (trailScreenX / Y) is within 8 pixels of actor X (screenX, screenY - height; the
 C2:C64E head trail's owner when called from WeaponTrail_CheckHits). Out: carry clear = near. 8-bit A. RTS.
 C2:C681 head Steers a returning trail toward actor X (its owner): +10 += 8 (unless it would wrap), step = sine of +10
-C2:C681 head / 32; x / y each move by the step toward screenX / screenY - height (0 when within 8), the axis of the
+C2:C681 head / 32; x / y each move by the step toward screenX / screenY - height (by the distance itself when it
+C2:C681 head is -8..7), the axis of the
 C2:C681 head facing forced to point back (facing 0: down, 1: up, 2: left, 3: right). Positions wrap at
 C2:C681 head layer1PixelWidth / Height. In: Y = record. Leaves 16-bit A. RTS.
 C2:AD7A head Register blocks of DMA channels 0-5 (8 bytes each, DMAPn..), copied by WorldMap_InitHdma.
