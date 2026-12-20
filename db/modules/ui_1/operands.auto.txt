@@ -1,0 +1,9 @@
+# Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
+# A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+C0:2630 .loword(data_C777C7)  # xptr Y holds the address, used as the index of C0:272B
+C0:2664 .loword(data_C77765)  # xptr Y holds the address, used as the index of C0:272B
+C0:2673 .loword(data_C776AF)  # xptr Y holds the address, used as the index of C0:272B
+C0:2681 .loword(data_C776E3)  # xptr Y holds the address, used as the index of C0:272B
+C0:268F .loword(data_C776D1)  # xptr Y holds the address, used as the index of C0:272B
+C0:269D .loword(data_C776F5)  # xptr Y holds the address, used as the index of C0:272B
+C0:26AB .loword(data_C777D1)  # xptr Y holds the address, used as the index of C0:272B

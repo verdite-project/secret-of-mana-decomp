@@ -382,6 +382,7 @@ class Finder:
             # forward straight-line walk to the store of that register
             q = off + ins.ln
             cell = None
+            based = False
             for _ in range(10):
                 ni = p.insn.get(q)
                 if ni is None or p.kind[q] != 1:
@@ -392,6 +393,13 @@ class Finder:
                 if ST_REG.get(ni.op) == reg and ((reg == "A" and not ni.m) or (reg != "A" and not ni.x)):
                     cell = self._cell(ni, q)
                     break
+                if reg == "A" and mn == "ADC" and OPS[ni.op][1] != "im" and not based:
+                    # LDA #base / CLC / ADC offset / STA cell: the immediate is the base of the pointer
+                    pi = p.insn.get(self.prev(q))
+                    if pi is not None and OPS[pi.op][0] == "CLC":
+                        based = True
+                        q += ni.ln
+                        continue
                 if mn in CHANGES[reg] or mn in STOP:
                     break
                 q += ni.ln
@@ -411,7 +419,8 @@ class Finder:
                 E, V = target_expr(p, o)
                 if E is None:
                     continue
-                self.add(off, ".loword(%s)" % E, "ptr24 low word to %s, used by [%s]" % (fa(canon(off)), "$%04X" % cell))
+                self.add(off, ".loword(%s)" % E, "ptr24 %s to %s, used by [%s]" % (
+                    "base (+ADC offset)" if based else "low word", fa(canon(off)), "$%04X" % cell))
                 bf = _bank_byte_form(E, V, bval) if bsite is not None else None
                 if bf is not None:
                     self.add(bsite, bf, "ptr24 bank byte of the pointer at %s" % fa(canon(off)))
@@ -537,13 +546,24 @@ class Finder:
         """Follow a value in `reg` (straight line) through TAX/TAY to an indexed load whose operand is
         a bank start (`lda f:$C80000,x`, `lda $0000,y` under DB=$C8): -> (bank, site) or None."""
         p = self.p
-        for _ in range(8):
+        called = False
+        for _ in range(12):
             ni = p.insn.get(q)
             if ni is None or p.kind[q] != 1:
                 return None
             mn, mode = OPS[ni.op]
             if reg == "A" and mn in ("TAX", "TAY"):
                 reg = mn[2]
+            elif reg in ("X", "Y") and mn in ("JSR", "JSL") and mode in ("a", "al") and not called:
+                # into the callee (once): the index register is an argument (C1:B1C0 -> C1:B1D0)
+                tgt = to_off(ni.val if mode == "al" else (p.run_bank(q) << 16) | ni.val)
+                if tgt is None:
+                    return None
+                called = True
+                q = tgt
+                continue
+            elif mn in ("PHX", "PHY", "PHA", "PHP", "CLC", "SEC", "REP", "SEP") and mn not in CHANGES.get(reg, ()):
+                pass
             elif reg in ("X", "Y") and mode in ("alx", "ax", "ay") and \
                     ((mode in ("alx", "ax") and reg == "X") or (mode == "ay" and reg == "Y")) and (ni.val & 0xFFFF) < 0x10:
                 if mode == "alx":
@@ -572,8 +592,12 @@ class Finder:
         o = to
         n = 0
         bad = 0
+        lowest = None                     # a table ends before the first thing it points at
         while o + 2 <= lim:
-            if o != to and o in p.labels:
+            if lowest is not None and o >= lowest:
+                break
+            if o != to and o in p.labels and not (
+                    p.labels[o].auto and p.labels[o].name.startswith("data_") and lowest is not None):
                 break
             if any(p.kind[i] for i in (o, o + 1)):
                 break
@@ -586,6 +610,8 @@ class Finder:
                 t = _is_rom_addr(p, (bank << 16) | v)
                 if t is None:
                     break
+                if t > to and (t >> 16) == (to >> 16) and (lowest is None or t < lowest):
+                    lowest = t
                 bad = 0
             n += 1
             o += 2
