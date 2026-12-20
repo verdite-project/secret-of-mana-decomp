@@ -181,7 +181,7 @@ class Mesen:
     True (or reaching max_frames) ends the run.
     """
 
-    def __init__(self, home, ram_fill=RAM_ZEROS, allow_lua_io=True, quiet_native=True):
+    def __init__(self, home, ram_fill=RAM_ZEROS, allow_lua_io=True, quiet_native=True, port2=False):
         if not os.path.exists(DLL_PATH):
             raise RuntimeError("MesenCore.dll not found; run: python tools/emu/setup.py")
         self.home = os.path.abspath(home)
@@ -237,7 +237,7 @@ class Mesen:
 
         snes = SnesConfig()
         snes.Port1.Type = CONTROLLER_SNES
-        snes.Port2.Type = CONTROLLER_NONE
+        snes.Port2.Type = CONTROLLER_SNES if port2 else CONTROLLER_NONE   # second pad: set_input(..., port=1)
         snes.Region = 0                              # auto (NTSC for this ROM)
         snes.DisableFrameSkipping = True             # render every frame even at max speed
         snes.Overscan.Top, snes.Overscan.Bottom = 7, 8
@@ -300,6 +300,7 @@ class Mesen:
     # ---- lifecycle ---------------------------------------------------------------
     def load(self, rom_path, state=None, sram=None, debugger=True):
         rom_path = os.path.abspath(rom_path)
+        self.rom_path = rom_path
         if sram:
             os.makedirs(os.path.join(self.home, "Saves"), exist_ok=True)
             base = os.path.splitext(os.path.basename(rom_path))[0]
