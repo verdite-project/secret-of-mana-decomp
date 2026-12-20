@@ -1,0 +1,31 @@
+# Frame locals of the system module (form: docs/database.md, "Frame locals: frames.txt").
+
+# Lz_Decompress: the frame holds the copy of Lz_CopyLoopTemplate at $08-$31; most of these
+# cells are operands inside that copy, patched before the loop is entered (docs/formats/lz.md).
+# Lz_FetchToken and the copied loop run on this frame too but are reached by RTL, without a
+# frame context, so their z:$03/$05/$07 stay numeric.
+C1:4C30 $01 2 copyLength  # length word of the current run; the copied loop stores its low byte
+C1:4C30 $05 2 destinationEnd  # destination address + unpacked size; Lz_FetchToken stops at it
+C1:4C30 $07 1 distanceHighMask  # Lz_TypeMasks entry for the stream type; Lz_FetchToken ands the token with it
+C1:4C30 $1D 1 backRefDestBank  # first MVN of the copy (back-reference): destination bank operand
+C1:4C30 $1E 1 backRefSourceBank  # first MVN: source bank operand, also the destination bank
+C1:4C30 $2A 1 lengthShiftBranch  # displacement of the copied BNE; + type skips that many LSR A
+C1:4C30 $2C 1 literalDestBank  # second MVN of the copy (literal run): destination bank operand
+C1:4C30 $2D 1 literalSourceBank  # second MVN: source bank operand
+
+# Joy_ReadMultitap and the two helpers it calls with D unchanged (they run on its frame).
+CF:FE00,CF:FE70,CF:FF2A $01 1 multitapFlags  # bit 7 = multitap on port 1, bit 6 = on port 2 (Joy_DetectMultitap); Joy_ReadMultitapPort2 clears it after use
+CF:FE00,CF:FF2A $0A 2 pad1Buttons  # JOY1
+CF:FE00,CF:FF2A $08 2 pad2Buttons  # JOY2, multitap data line 1
+CF:FE00,CF:FF2A $06 2 pad3Buttons  # JOY4, multitap data line 2
+CF:FF2A $04 2 pad4Buttons  # clocked serially with WRIO bit 7 low; not copied out
+CF:FF2A $02 2 pad5Buttons  # clocked serially with WRIO bit 7 low; not copied out
+CF:FF2A $10 1 pad1Signature  # low nibble of the pad word plus one more serial bit; not read
+CF:FF2A $0F 1 pad2Signature  # as pad1Signature
+CF:FF2A $0E 1 pad3Signature  # as pad1Signature
+CF:FF2A $0D 1 pad4Signature  # as pad1Signature
+CF:FF2A $0C 1 pad5Signature  # as pad1Signature
+CF:FE70 $12 1 port1LatchedBits  # 8 bits of data line 2 of port 1 with the latch high
+CF:FE70 $11 1 port1ReleasedBits  # the next 8 bits with the latch released
+CF:FE70 $14 1 port2LatchedBits  # as port1LatchedBits, port 2
+CF:FE70 $13 1 port2ReleasedBits  # as port1ReleasedBits, port 2
