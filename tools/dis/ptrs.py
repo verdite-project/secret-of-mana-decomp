@@ -123,6 +123,7 @@ class Finder:
         self.mvn()
         self.ptr_cells()
         self.xcells()
+        self.ybases()
         if self.romread:
             self.banktables()
         return self.out
@@ -636,6 +637,63 @@ class Finder:
             if E is None:
                 continue
             self.add(off, ".loword(%s)" % E, "xcell stored to $%04X, which indexes %s" % (cell, fa(canon(site))))
+
+    def ybases(self):
+        """`ldy #imm / lda [cell],y` where the long pointer in `cell` holds only a computed offset (its low
+        word is never loaded from an immediate anywhere, its bank byte is one ROM bank stored as an
+        immediate): the immediate in Y is the base of the table (C0:4860 builds weaponRecordPtr =
+        $D0 : index * 12 from the multiplier, C0:48DC `ldy #$1000` = Stats_Weapons, C0:456D `ldy #$100B`
+        = Stats_Weapons + $0B)."""
+        p = self.p
+        banks = collections.defaultdict(set)      # cell -> banks stored to cell+2 as immediates
+        immlow = set()                            # cells whose low word is loaded from an immediate
+        for off in p.insn_offs:
+            ins = p.insn[off]
+            reg = ST_REG.get(ins.op)
+            if reg is None:
+                continue
+            c = self._cell(ins, off)
+            if c is None:
+                continue
+            ld = p.prev_insn(off)
+            while ld is not None and ST_REG.get(ld.op) == reg:
+                ld = p.prev_insn(ld.off)          # `lda #$D0 / sta $CB / sta $C8 / sta $C5 / sta $C2`
+            if ld is not None and LD_IMM.get(ld.op) == reg:
+                if ld.ln == 2 or not (ld.val >> 8):
+                    banks[c - 2].add(ld.val & 0xFF)
+                    banks[c - 1].add(None)        # a byte at cell+1 is not a bank byte of cell-1
+                if ld.ln == 3:
+                    immlow.add(c)
+        for off in p.insn_offs:
+            ins = p.insn[off]
+            if ins.op != 0xA0 or ins.ln != 3 or ins.val < 0x100 or off in self.out:
+                continue
+            q = off + ins.ln
+            site = None
+            for _ in range(4):
+                ni = p.insn.get(q)
+                if ni is None or p.kind[q] != 1:
+                    break
+                if OPS[ni.op][1] == "dily":
+                    site = (q, ni)
+                    break
+                if OPS[ni.op][0] in CHANGES["Y"] or OPS[ni.op][0] in STOP:
+                    break
+                q += ni.ln
+            if site is None:
+                continue
+            c = self._cell(site[1], site[0])
+            bs = banks.get(c)
+            if c is None or c in immlow or not bs or len(bs) != 1 or None in bs:
+                continue
+            b = next(iter(bs))
+            o = _is_rom_addr(p, (b << 16) | ins.val)
+            if o is None or p.kind[o] != 0:
+                continue
+            E, V = target_expr(p, o)
+            if E is None:
+                continue
+            self.add(off, ".loword(%s)" % E, "ybase table base in Y, [$%04X] holds an offset (bank $%02X)" % (c, b))
 
     def _cell_bank(self, r, cell, kinds):
         """Bank a pointer in `cell` points into, from its uses in routine r, or None."""

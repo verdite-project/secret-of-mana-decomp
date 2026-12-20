@@ -1,5 +1,26 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+C0:456D .loword(Stats_Weapons+11)  # ybase table base in Y, [$03C0] holds an offset (bank $D0)
+C0:45B1 .loword(Stats_Weapons+6)  # ybase table base in Y, [$03C0] holds an offset (bank $D0)
+C0:45BB .loword(Stats_Weapons+11)  # ybase table base in Y, [$03C0] holds an offset (bank $D0)
 C0:47EC Ai_TypeTable+15  # banktable runtime reads D0:000F-D0:0F9F, inside the object at D0:0000
+C0:48DC .loword(Stats_Weapons)  # ybase table base in Y, [$03C0] holds an offset (bank $D0)
+C0:49B2 .loword(Stats_Weapons+7)  # ybase table base in Y, [$03C0] holds an offset (bank $D0)
+C0:49C5 .loword(Stats_Weapons+8)  # ybase table base in Y, [$03C0] holds an offset (bank $D0)
+C0:49E6 .loword(Stats_Weapons+9)  # ybase table base in Y, [$03C0] holds an offset (bank $D0)
+C0:49F2 .loword(Stats_Weapons+5)  # ybase table base in Y, [$03C0] holds an offset (bank $D0)
+C0:49FC .loword(Stats_Weapons)  # ybase table base in Y, [$03C0] holds an offset (bank $D0)
+C0:4A16 .loword(Stats_Weapons+6)  # ybase table base in Y, [$03C0] holds an offset (bank $D0)
+C0:4A2D .loword(Stats_Armor+6)  # ybase table base in Y, [$03C9] holds an offset (bank $D0)
+C0:4A8E .loword(Stats_Armor+4)  # ybase table base in Y, [$03C9] holds an offset (bank $D0)
+C0:4AAA .loword(Stats_Armor+1)  # ybase table base in Y, [$03C9] holds an offset (bank $D0)
+C0:4ACF .loword(Stats_Armor+3)  # ybase table base in Y, [$03C9] holds an offset (bank $D0)
+C0:4AED .loword(Stats_Armor+7)  # ybase table base in Y, [$03C9] holds an offset (bank $D0)
+C0:4B04 .loword(Stats_Weapons+2)  # ybase table base in Y, [$03C0] holds an offset (bank $D0)
+C0:4B19 .loword(Stats_Weapons+1)  # ybase table base in Y, [$03C0] holds an offset (bank $D0)
+C0:4B32 .loword(Stats_Weapons+1)  # ybase table base in Y, [$03C0] holds an offset (bank $D0)
+C0:4B4B .loword(Stats_Weapons+1)  # ybase table base in Y, [$03C0] holds an offset (bank $D0)
+C0:4B62 .loword(Stats_Weapons+1)  # ybase table base in Y, [$03C0] holds an offset (bank $D0)
+C0:4B7D .loword(Stats_Armor)  # ybase table base in Y, [$03C9] holds an offset (bank $D0)
 C0:5A4A ^BattleMsg_ElementWeaknessTexts  # ptr24 bank byte of the pointer at C0:5A3D
 C0:5AB5 ^BattleMsg_StatusTexts  # ptr24 bank byte of the pointer at C0:5A91
