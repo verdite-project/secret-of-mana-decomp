@@ -12,6 +12,7 @@
 7E:ADFA .loword(TitleLogo_Lz)  # ptrarg X of the call at 7E:ADFD
 7E:AE08 ^TitleFont_Lz  # ptrarg bank of the call at 7E:AE0E
 7E:AE0B .loword(TitleFont_Lz)  # ptrarg X of the call at 7E:AE0E
+7E:BD27 .loword(Pal_FixedColours)  # ptrimm, seeds.txt:159
 7E:C3F8 .loword(Util_CopyResume-1)  # retaddr pushed for RTS/RTL, $C411+1 is a labelled instruction
 7E:C48C .loword(Util_CopyFarResume-1)  # retaddr pushed for RTS/RTL, $C4A5+1 is a labelled instruction
 7E:C524 .loword(Util_CopyBackwardResume-1)  # retaddr pushed for RTS/RTL, $C536+1 is a labelled instruction

@@ -1,4 +1,12 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
-C7:5F39 .loword(Menu_SpriteTiles)  # ptrimm, seeds.txt:151
-C7:6E1F .loword(Menu_Layouts+232)  # ptrimm, seeds.txt:253
+C7:5E04 .loword(Gfx_ObjTiles_Type2E)  # ptrarg $A194 of the call at C7:5E12
+C7:5E10 ^Gfx_ObjTiles_Type2E  # ptrarg bank of the call at C7:5E12
+C7:5E16 .loword(Gfx_ObjTiles_Type3F)  # ptrarg $A194 of the call at C7:5E1E
+C7:5E1C ^Gfx_ObjTiles_Type3F  # ptrarg bank of the call at C7:5E1E
+C7:5E22 .loword(Gfx_ObjTiles_Type20)  # ptrarg $A194 of the call at C7:5E2A
+C7:5E28 ^Gfx_ObjTiles_Type20  # ptrarg bank of the call at C7:5E2A
+C7:5E3B .loword(Pal_MenuCharacters+128)  # ptrarg $A194 of the call at C7:5E43
+C7:5E41 ^(Pal_MenuCharacters+128)  # ptrarg bank of the call at C7:5E43
+C7:5F39 .loword(Menu_SpriteTiles)  # ptrimm, seeds.txt:163
+C7:6E1F .loword(data_C775D1+1)  # ptrimm, seeds.txt:265

@@ -2460,7 +2460,7 @@ Pal_UploadFixed:
     jsr Dma_AllocRequest
     lda #$0020
     sta a:DmaRequest::byteCount,x
-    lda #$BCE9
+    lda #.loword(Pal_FixedColours)
     sta a:DmaRequest::source,x
     lda z:$01
     sec

@@ -799,6 +799,17 @@ class Program:
             if i >= 0:
                 s, e = self._ranges[i]
                 if s < off < e and canon(off) not in self.db.labels:
+                    # the nearest label of the database inside the range (a codec's interior label,
+                    # db/assets/labels/) is the anchor: `Menu_WidgetLists_75D1+1`, not
+                    # `Menu_Layouts+232`, so a reference follows an edit that moves that label
+                    il = getattr(self, "_db_label_offs", None)
+                    if il is None:
+                        il = sorted(o for o in (to_off(a) for a in self.db.labels)
+                                    if o is not None and o < self.n)
+                        self._db_label_offs = il
+                    j = bisect.bisect_right(il, off) - 1
+                    if j >= 0 and s < il[j] < off:
+                        return il[j], off - il[j]
                     return s, off - s
         return off, 0
 

@@ -407,10 +407,10 @@ WorldMap_SetDestination:
     sta a:lastDoor
     sep #$20
     .a8
-    lda f:WorldMap_LandingBits+385,x
+    lda f:WorldMap_Destinations+1,x
     lsr a
     sta z:doorTargetX
-    lda f:WorldMap_LandingBits+386,x
+    lda f:WorldMap_Destinations+2,x
     sta z:doorTargetY
     lda #$E0
     sta z:doorMode

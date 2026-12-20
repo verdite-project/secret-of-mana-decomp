@@ -145,6 +145,18 @@ ptrfield C7:780A ptr16 bank=C7 count=33
 # C7:FC00 / C7:FBE0 (Menu_LoadGraphics C0:1FA6 / C0:1FB7). Found by the rotated build (frame 1105).
 ptrarg C0:25C8 $A194 bank=C7
 ptrarg C0:25F7 $A194 bank=C7
+# Menu_DmaVramFar (C0:2AEE) jsr's to C0:25CE with the source bank in A (`sta f:A1B7`) and the
+# address in uiDmaSource (C0:25DB -> A1TL7). Menu_LoadCharacterSprites C7:5E3B `ldx #$FE00 /
+# stx uiDmaSource / lda #$CC / jsl` DMAs the status-screen tiles from CC:FE00 (bank CC moves).
+ptrarg C0:2AEE $A194 bank=A.lo
+# Gigas_ChooseAttack C2:6386 loads an action-list address from a pointer field of the constant pool
+# (ScriptedObj_ConstPool+689 = DC:E2B3 -> C2:DFD4, a codec pointer field) and C2:638A compares it with
+# `cmp #$DFD4`; C2:63A0 returns the same address (retptr). The compare must follow the list.
+ptrimm C2:638A bank=C2
+# Pal_UploadFixed (boot program, runs at 7E:BD09): `lda #$BCE9 / sta DmaRequest::source,x`, then
+# `lda #$7E / sta DmaRequest::source+2,x` (7E:BD3A): the DMA source is Pal_FixedColours inside the
+# boot program itself, which moves when the boot module changes size.
+ptrimm 7E:BD27 bank=7E
 # Immediates that are addresses where the use is after a return (no rule follows it):
 # C7:5F39 `clc / adc #$5FA7 / tax`, X survives the call to ActionGrid_PlaceCharacterSprite and the
 # return, then indexes Menu_PutSprite8x8 C7:6D44/6D4D (lda f:$C70000,x; runtime reads C7:5FA7-5FB6).

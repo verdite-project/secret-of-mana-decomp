@@ -896,7 +896,7 @@ WallFace_PushCharacters:
     .a16
     and #$00FF
     sta z:<(setupWorkArea+12)
-    lda f:Math_SineQuarterBytes+298,x
+    lda f:SetupObj_BodyBoxes+1,x
     and #$00FF
     sta z:<(setupWorkArea+20)
     .i16
@@ -923,7 +923,7 @@ WallFace_PushCharacters:
     lda f:SetupObj_BodyBoxes,x
     and #$00FF
     sta z:<(setupWorkArea+28)
-    lda f:Math_SineQuarterBytes+298,x
+    lda f:SetupObj_BodyBoxes+1,x
     and #$00FF
     sta z:<(setupWorkArea+36)
     jsr SetupObj_TestCharacterOverlap

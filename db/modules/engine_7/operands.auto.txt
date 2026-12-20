@@ -4,8 +4,8 @@ C2:A052 Tilesets_PropertiesAndData  # banktable runtime reads CB:0000-CB:01D8, i
 C2:A05A Tilesets_PropertiesAndData+2  # banktable runtime reads CB:0002-CB:01DA, inside the object at CB:0000
 C2:AEF7 .loword(AnimScript_SpeedTableRom)  # mvn source of C2:AF00
 C2:AF00 AnimScript_SpeedTableRom,$7E0000  # mvn bank of C2:AF00
-C2:B2E5 .loword(SineQuarterTable)  # ptrimm, seeds.txt:186
-C2:B2EA .loword(SineQuarterTable)  # ptrimm, seeds.txt:187
+C2:B2E5 .loword(SineQuarterTable)  # ptrimm, seeds.txt:198
+C2:B2EA .loword(SineQuarterTable)  # ptrimm, seeds.txt:199
 C2:B77D .loword(World_MarkerTiles)  # ptr24 low word to C2:B77D, used by [$4372]
 C2:BF94 .loword(WeaponTrail_TileRows)  # xptr X holds the address, used as the index of C2:BFDB
 C2:BF9B .loword(WeaponTrail_TileRows+8)  # xptr X holds the address, used as the index of C2:BFDB

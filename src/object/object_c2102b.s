@@ -389,7 +389,7 @@ SetupObj_MarkCharacterContacts:
     lda f:SetupObj_BodyBoxes,x
     and #$00FF
     sta z:<bodyBoxHalfWidth
-    lda f:Math_SineQuarterBytes+298,x
+    lda f:SetupObj_BodyBoxes+1,x
     and #$00FF
     sta z:<bodyBoxHalfHeight
     .i16
@@ -431,7 +431,7 @@ SetupObj_TestCharacterContact:
     lda f:SetupObj_BodyBoxes,x
     and #$00FF
     sta z:<charBoxHalfWidth
-    lda f:Math_SineQuarterBytes+298,x
+    lda f:SetupObj_BodyBoxes+1,x
     and #$00FF
     sta z:<charBoxHalfHeight
     jsr SetupObj_SetCharacterBlockBits
@@ -907,7 +907,7 @@ SetupObj_TestMapCollision:
     .a16
     and #$00FF
     sta z:<(setupWorkArea+4)
-    lda f:Math_SineQuarterBytes+262,x
+    lda f:SetupObj_MapBoxSizes+1,x
     and #$00FF
     sta z:<(setupWorkArea+6)
     lda #$7F00
@@ -1116,7 +1116,7 @@ SetupObj_TestCharacterCollision:
     lda f:SetupObj_BodyBoxes,x
     and #$00FF
     sta z:<bodyBoxHalfWidth
-    lda f:Math_SineQuarterBytes+298,x
+    lda f:SetupObj_BodyBoxes+1,x
     and #$00FF
     sta z:<bodyBoxHalfHeight
     .i16
@@ -1146,7 +1146,7 @@ SetupObj_TestCharacterCollision:
     lda f:SetupObj_BodyBoxes,x
     and #$00FF
     sta z:<charBoxHalfWidth
-    lda f:Math_SineQuarterBytes+298,x
+    lda f:SetupObj_BodyBoxes+1,x
     and #$00FF
     sta z:<charBoxHalfHeight
     jsr SetupObj_TestCharacterOverlap
@@ -1531,7 +1531,7 @@ ObjAnim_ClearBgMap:
     .a16
     lda #$BC00
     sta f:WMADDL
-    lda #$0D52
+    lda #.loword(Setup_ZeroByte)
     sta f:A1TL7
     lda #$0400
     sta f:DASL7
@@ -1543,7 +1543,7 @@ ObjAnim_ClearBgMap:
     sta f:DMAP7
     lda #$80
     sta f:BBAD7
-    lda #$C2
+    lda #^Setup_ZeroByte
     sta f:A1B7
     lda #$80
     sta f:MDMAEN
@@ -3142,7 +3142,7 @@ Setup_OpClearUpperObjects:
     .a16
     lda #$EC00
     sta f:WMADDL
-    lda #$0D52
+    lda #.loword(Setup_ZeroByte)
     sta f:A1TL7
     lda #$1080
     sta f:DASL7
@@ -3154,7 +3154,7 @@ Setup_OpClearUpperObjects:
     sta f:DMAP7
     lda #$80
     sta f:BBAD7
-    lda #$C2
+    lda #^Setup_ZeroByte
     sta f:A1B7
     lda #$80
     sta f:MDMAEN
@@ -3194,7 +3194,7 @@ Setup_OpClearVram:
     .a16
     lda #$BC00
     sta f:WMADDL
-    lda #$0D52
+    lda #.loword(Setup_ZeroByte)
     sta f:A1TL7
     lda #$0400
     sta f:DASL7
@@ -3206,7 +3206,7 @@ Setup_OpClearVram:
     sta f:DMAP7
     lda #$80
     sta f:BBAD7
-    lda #$C2
+    lda #^Setup_ZeroByte
     sta f:A1B7
     lda #$80
     sta f:MDMAEN
@@ -3214,7 +3214,7 @@ Setup_OpClearVram:
     .a16
     lda #$0000
     sta f:VMADDL
-    lda #$0D52
+    lda #.loword(Setup_ZeroByte)
     sta f:A1TL7
     lda #$8000
     sta f:DASL7
@@ -3224,7 +3224,7 @@ Setup_OpClearVram:
     sta f:DMAP7
     lda #$18
     sta f:BBAD7
-    lda #$C2
+    lda #^Setup_ZeroByte
     sta f:A1B7
     lda #$80
     sta f:MDMAEN

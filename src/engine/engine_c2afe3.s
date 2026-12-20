@@ -1553,7 +1553,7 @@ PaletteAnim_Setup:
     bne @copyPalettes
     sep #$20
     .a8
-    lda f:PaletteAnim_Data+3,x
+    lda f:PaletteAnim_Offsets+1,x
     sta z:paletteAnimEnd
     stz z:paletteAnimEnd+1
     lda f:PaletteAnim_Offsets,x

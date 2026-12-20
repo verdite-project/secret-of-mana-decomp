@@ -15,7 +15,8 @@
 .export SetupObj_GetDamageLevel, SetupObj_StepWithSlide, SetupObj_CheckDefeated, SetupObj_StartDeath
 .export SetupObj_DoNothing, SetupObj_DeathFade, SetupObj_DeathExplosions, SetupObj_DeathFadeWithCall
 .export SetupObj_TriggerEvent, SetupObj_SpawnAtRandomWithPalette, SetupObj_SpawnAtRandomOffset
-.export SetupObj_CyclePaletteRows, SetupObj_SelectFrameBankC7, SetupObj_ClearAll, SetupObj_Allocate
+.export SetupObj_CyclePaletteRows, SetupObj_SelectFrameBankC7, SetupObj_ClearAll, Setup_ZeroByte
+.export SetupObj_Allocate
 
 ; Far entry (JSL): Setup_RunMapObjects. Called by the map loader (C0) when a map is entered.
 Setup_RunMapObjectsFar:

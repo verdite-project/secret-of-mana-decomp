@@ -303,7 +303,7 @@ WindowEdit_DrawPreview:
     adc #$40
     sta a:.loword(menuTilemap),y
     sta a:.loword(menuTilemap+192),y
-    lda f:Window_Tables+65,x
+    lda f:Window_EdgeTiles+1,x
     and #$E0
     ora #$38
     sta a:.loword(menuTilemap+1),y
@@ -326,7 +326,7 @@ WindowEdit_DrawPreview:
     adc #$40
     sta a:.loword(menuTilemap),y
     sta a:.loword(menuTilemap+192),y
-    lda f:Window_Tables+65,x
+    lda f:Window_EdgeTiles+1,x
     and #$E0
     ora #$38
     eor #$40
@@ -359,7 +359,7 @@ WindowEdit_DrawPreview:
     sta a:.loword(menuTilemap+28),y
     sta a:.loword(menuTilemap+64),y
     sta a:.loword(menuTilemap+92),y
-    lda f:Window_Tables+305,x
+    lda f:Window_SideTiles+1,x
     and #$E0
     ora #$38
     sta a:.loword(menuTilemap+1),y
@@ -2233,7 +2233,7 @@ ControllerEdit_RedrawOption:
     pha
     plb
     .i16
-    ldy #.loword(Menu_Layouts+232)
+    ldy #.loword(data_C775D1+1)
     jsl Menu_DrawOptionPictureFar
     plb
     ldx a:.loword(menuCharacterController)
