@@ -13,7 +13,7 @@
 ; slotState 1, mapXSub / mapYSub / zSub / z 0, layer byte $0B = 1.
 Projectile_InitRecord:
     .a16
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     stz a:SetupObject::mapXSub,x
     stz a:SetupObject::mapYSub,x
@@ -32,7 +32,7 @@ Projectile_StartTargetReaction:
     ldy a:Projectile::target,x
     lda a:Actor::status,y
     .a16
-    and #$C568
+    and #STATUS_IMMOBILE|STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_BARREL|STATUS_ENGULFED|STATUS_DEAD
     bne @done
     sep #$20
     .a8
@@ -52,7 +52,7 @@ Projectile_HoldTarget:
     ldy a:Projectile::target,x
     lda a:Actor::status,y
     .a16
-    and #$C568
+    and #STATUS_IMMOBILE|STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_BARREL|STATUS_ENGULFED|STATUS_DEAD
     bne @done
     sep #$20
     .a8
@@ -309,7 +309,7 @@ Projectile_NextTarget:
     inc a:Projectile::targetSlot,x
     tax
     lda a:Actor::slotState,x
-    cmp #$0001
+    cmp #SLOT_ACTIVE
     bne Projectile_NextTarget
     lda a:Actor::status,x
     bmi Projectile_NextTarget
@@ -407,7 +407,7 @@ ProjectileShot_Aim:
     sta a:SetupObject::ySpeed,x
     lda a:SetupObject::flags,x
     .a16
-    and #$FF3F
+    and #$FFFF ^ (SETUPOBJ_HFLIP|SETUPOBJ_VFLIP)
     ora z:<shotDirFlips
     sta a:SetupObject::flags,x
     lda z:<shotDirAnim
@@ -678,7 +678,7 @@ ProjectilePull_Start:
     lda #$07FF
     sta a:Actor::screenY,x
     lda a:SetupObject::flags,x
-    and #$7FFF
+    and #$FFFF ^ SETUPOBJ_CELL_TILES
     sta a:SetupObject::flags,x
     jsr Projectile_InitRecord
     clc
@@ -768,7 +768,7 @@ Projectile_StartReleaseReaction:
     ldy a:Projectile::target,x
     lda a:Actor::status,y
     .a16
-    and #$C568
+    and #STATUS_IMMOBILE|STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_BARREL|STATUS_ENGULFED|STATUS_DEAD
     bne @done
     sep #$20
     .a8
@@ -853,7 +853,7 @@ ProjectileNoCellTiles_Start:
     lda #$07FF
     sta a:Actor::screenY,x
     lda a:SetupObject::flags,x
-    and #$7FFF
+    and #$FFFF ^ SETUPOBJ_CELL_TILES
     sta a:SetupObject::flags,x
     jsr Projectile_InitRecord
     clc
@@ -903,11 +903,11 @@ ProjectileDrop_Start:
     lda #$07FF
     sta a:Actor::screenY,x
     lda a:SetupObject::flags,x
-    and #$7FFF
+    and #$FFFF ^ SETUPOBJ_CELL_TILES
     sta a:SetupObject::flags,x
-    lda #$0001
+    lda #SETUPOBJ_DRAW_GRAVITY
     sta a:SetupObject::drawFlags,x
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     sep #$20
     .a8

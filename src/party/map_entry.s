@@ -122,14 +122,14 @@ Party_StartEntryWalk:
     .i16
     ldx z:eventTriggerActor
     lda z:mapChangeFlags
-    and #$03
+    and #MAP_CHANGE_BG3_SCENE
     bne @flagEntry
     lda z:doorWalkMode
     bne @walkIn
     rts
 @walkIn:
     pha
-    lda #$20
+    lda #MAP_STATE_DOOR_WALK
     sta z:mapChangeState
     pla
     cmp #$05
@@ -575,10 +575,10 @@ Actor_LoadPalette:
     .a8
     phy
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @typePalette
     lda a:.loword(actors+Actor::status+1),x
-    bit #$20
+    bit #.hibyte(STATUS_POISONED)
     beq @typePalette
     phx
     pla
@@ -637,7 +637,7 @@ Party_InitCharacter:
     and #$03
     cmp #$03
     bne @storeFacing
-    lda #$82
+    lda #FACING_LEFT
 @storeFacing:
     sta a:.loword(actors+Actor::facing),x
 @setFrameBank:

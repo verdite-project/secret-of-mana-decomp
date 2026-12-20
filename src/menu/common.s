@@ -15,11 +15,11 @@
 Ui_WaitForVblank:
     lda f:HVBJOY
     .a8
-    and #$80
+    and #HVBJOY_VBLANK
     bne Ui_WaitForVblank
 @waitStart:
     lda f:HVBJOY
-    and #$80
+    and #HVBJOY_VBLANK
     beq @waitStart
     rts
 
@@ -27,7 +27,7 @@ Ui_WaitForVblank:
 Menu_FadeOut:
     lda f:menuModeFlags
     .a8
-    bit #$10
+    bit #MENU_SKIP_FADES
     bne @done
     lda #$0F
 @fadeStep:
@@ -63,7 +63,7 @@ Menu_FadeIn:
     cmp #$0F
     bcc @fadeStep
     jsr Ui_WaitForVblank
-    lda #$0F
+    lda #INIDISP_BRIGHTNESS_MAX
     sta f:INIDISP
     rts
 

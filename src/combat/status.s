@@ -33,12 +33,12 @@ Combat_ApplyStatus:
     sta a:.loword(actors+Actor::status),x
     lda a:.loword(actors+Actor::statusApplied),x
     sta z:<saApplied
-    eor #$FFFC
+    eor #$FFFF ^ STATUS_FLINCH
     and a:.loword(actors+Actor::status),x
     ora z:<newStatus
     sta z:<newStatus
     lda a:.loword(actors+Actor::status),x
-    and #$FFFC
+    and #$FFFF ^ STATUS_FLINCH
     cmp a:.loword(actors+Actor::statusApplied),x
     bne @statusChanged
     lda z:<newStatus
@@ -67,7 +67,7 @@ Combat_ApplyStatus:
     and #STATUS_DEAD
     sta a:.loword(actors+Actor::status),x
     lda z:<newStatus
-    and #$8000
+    and #STATUS_DEAD
     sta z:<newStatus
 @checkNewDeath:
     lda z:<newStatus
@@ -78,7 +78,7 @@ Combat_ApplyStatus:
     stz z:<saNoReaction
 @resolveConflicts:
     lda a:.loword(actors+Actor::status),x
-    and #$FFFC
+    and #$FFFF ^ STATUS_FLINCH
     sta a:.loword(actors+Actor::statusApplied),x
     jsr Combat_ResolveImmobileStatus
     jsr Combat_ResolveFormStatus
@@ -86,7 +86,7 @@ Combat_ApplyStatus:
     lda z:<newStatus
     and a:.loword(actors+Actor::status),x
     sta z:<newStatus
-    bit #$4560
+    bit #STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_BARREL|STATUS_ENGULFED
     beq @statusDuration
     lda a:.loword(actors+Actor::kindFlags),x
     ora #$0002
@@ -111,13 +111,13 @@ Combat_ApplyStatus:
 @storeDuration:
     sta z:<statusDuration
     lda z:<(newStatus+1)
-    bit #$60
+    bit #.hibyte(STATUS_POISONED|STATUS_ENGULFED)
     beq @checkForm
     lda z:<statusDuration
     sta a:.loword(actors+Actor::poisonTimer),x
     lda z:<(newStatus+1)
 @checkForm:
-    bit #$1C
+    bit #.hibyte(STATUS_BARREL|STATUS_TRANSFORMED|STATUS_MOOGLE)
     beq @checkConfusion
     lda z:<statusDuration
     sta a:.loword(actors+Actor::formTimer),x
@@ -125,7 +125,7 @@ Combat_ApplyStatus:
     rep #$20
     .a16
     lda z:<newStatus
-    bit #$0180
+    bit #STATUS_CONFUSED|STATUS_SPACED_OUT
     sep #$20
     .a8
     beq @checkImmobile
@@ -133,14 +133,14 @@ Combat_ApplyStatus:
     sta a:.loword(actors+Actor::confusionTimer),x
 @checkImmobile:
     lda z:<newStatus
-    bit #$7C
+    bit #$FF ^ (STATUS_FLINCH|STATUS_CONFUSED)
     beq @checkReaction
     lda z:<statusDuration
     sta a:.loword(actors+Actor::immobileTimer),x
 @checkReaction:
     lda z:<saNoReaction
     bne @checkConfusionCleared
-    lda #$FF
+    lda #REACTION_NONE
     sta a:.loword(actors+Actor::reaction),x
 @checkConfusionCleared:
     lda z:<saCleared
@@ -154,7 +154,7 @@ Combat_ApplyStatus:
     jsr Combat_UpdateStatusForm
     jsr Combat_SelectAttackRecord
     lda z:<combatEvents
-    ora #$40
+    ora #COMBAT_EVENT_REFRESH_PARTY
     sta z:<combatEvents
     lda a:.loword(actors+Actor::slotState)
     beq @checkCharacter1
@@ -229,9 +229,9 @@ Combat_ResolveImmobileStatus:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::status),x
-    bit #$0040
+    bit #STATUS_PETRIFIED
     beq @checkFrozen
-    and #$9AC0
+    and #STATUS_PETRIFIED|STATUS_CONFUSED|STATUS_PYGMY|STATUS_TRANSFORMED|STATUS_MOOGLE|STATUS_DEAD
     sta a:.loword(actors+Actor::status),x
     lsr a:.loword(actors+Actor::hp),x
     inc a:.loword(actors+Actor::hp),x
@@ -239,13 +239,13 @@ Combat_ResolveImmobileStatus:
 @checkFrozen:
     bit #$0020
     beq @checkUnconscious
-    and #$9AE0
+    and #STATUS_FROZEN|STATUS_PETRIFIED|STATUS_CONFUSED|STATUS_PYGMY|STATUS_TRANSFORMED|STATUS_MOOGLE|STATUS_DEAD
     sta a:.loword(actors+Actor::status),x
     rts
 @checkUnconscious:
     bit #$0010
     beq @checkImmobile
-    and #$FBF0
+    and #$FFFF ^ (STATUS_FLINCH|STATUS_TANGLED|STATUS_IMMOBILE|STATUS_BARREL)
     sta a:.loword(actors+Actor::status),x
     lda a:.loword(actors+Actor::combatFlags),x
     ora #$0001
@@ -254,13 +254,13 @@ Combat_ResolveImmobileStatus:
 @checkImmobile:
     bit #$0008
     beq @checkTangled
-    and #$FBF0
+    and #$FFFF ^ (STATUS_FLINCH|STATUS_TANGLED|STATUS_IMMOBILE|STATUS_BARREL)
     sta a:.loword(actors+Actor::status),x
     rts
 @checkTangled:
     bit #$0004
     beq @done
-    and #$FFFC
+    and #$FFFF ^ STATUS_FLINCH
     sta a:.loword(actors+Actor::status),x
 @done:
     rts
@@ -272,9 +272,9 @@ Combat_ResolveImmobileStatus:
 Combat_ResolveFormStatus:
     lda a:.loword(actors+Actor::status),x
     .a16
-    bit #$1000
+    bit #STATUS_MOOGLE
     beq @checkTransformed
-    and #$92FF
+    and #$FFFF ^ (STATUS_SPACED_OUT|STATUS_BARREL|STATUS_TRANSFORMED|STATUS_POISONED|STATUS_ENGULFED)
     sta a:.loword(actors+Actor::status),x
     rts
 @checkTransformed:
@@ -282,11 +282,11 @@ Combat_ResolveFormStatus:
     beq @checkBarrel
     bit #$0260
     bne @dropTransformed
-    and #$9A13
+    and #STATUS_FLINCH|STATUS_UNCONSCIOUS|STATUS_PYGMY|STATUS_TRANSFORMED|STATUS_MOOGLE|STATUS_DEAD
     sta a:.loword(actors+Actor::status),x
     rts
 @dropTransformed:
-    and #$F7FF
+    and #$FFFF ^ STATUS_TRANSFORMED
     sta a:.loword(actors+Actor::status),x
     rts
 @checkBarrel:
@@ -294,7 +294,7 @@ Combat_ResolveFormStatus:
     beq @done
     bit #$617B
     beq @done
-    and #$FBFF
+    and #$FFFF ^ STATUS_BARREL
     sta a:.loword(actors+Actor::status),x
 @done:
     rts
@@ -304,9 +304,9 @@ Combat_ResolveFormStatus:
 Combat_ResolvePoisonStatus:
     lda a:.loword(actors+Actor::status),x
     .a16
-    bit #$4000
+    bit #STATUS_ENGULFED
     beq @checkPoisoned
-    and #$DAFF
+    and #$FFFF ^ (STATUS_SPACED_OUT|STATUS_BARREL|STATUS_POISONED)
     sta a:.loword(actors+Actor::status),x
     rts
 @checkPoisoned:
@@ -314,7 +314,7 @@ Combat_ResolvePoisonStatus:
     beq @done
     bit #$1860
     beq @done
-    and #$DFFF
+    and #$FFFF ^ STATUS_POISONED
     sta a:.loword(actors+Actor::status),x
 @done:
     rts
@@ -328,7 +328,7 @@ Combat_UpdateStatusForm:
     stz z:<sfVariant
     lda a:.loword(actors+Actor::status+1),x
     .a8
-    bit #$02
+    bit #.hibyte(STATUS_PYGMY)
     beq @checkKind
     inc z:<sfVariant
 @checkKind:
@@ -337,7 +337,7 @@ Combat_UpdateStatusForm:
     jmp @monster
 @character:
     lda a:.loword(actors+Actor::status),x
-    bit #$40
+    bit #STATUS_PETRIFIED
     beq @checkFrozen
     lda #$EC
     clc
@@ -397,13 +397,13 @@ Combat_UpdateStatusForm:
     rts
 @checkMonsterFrozen:
     lda a:.loword(actors+Actor::status),x
-    bit #$20
+    bit #STATUS_FROZEN
     beq @checkTransformed
     lda #$83
     bra @setType
 @checkTransformed:
     lda a:.loword(actors+Actor::status+1),x
-    bit #$08
+    bit #.hibyte(STATUS_TRANSFORMED)
     beq @useBaseType
     sep #$20
     jsl Random_NextLong
@@ -417,7 +417,7 @@ Combat_UpdateStatusForm:
     ldx z:<subjectActor
     sta a:.loword(actors+Actor::typeId),x
     lda a:.loword(actors+Actor::refreshFlags),x
-    ora #$07
+    ora #REFRESH_TYPE|REFRESH_STATUS|REFRESH_STATS
     sta a:.loword(actors+Actor::refreshFlags),x
     jsl Stats_Recalculate
     lda a:.loword(actors+Actor::weapon),x
@@ -451,7 +451,7 @@ Combat_SelectAttackRecordFar:
 Combat_SelectAttackRecord:
     lda a:.loword(actors+Actor::kindFlags),x
     .a8
-    bit #$40
+    bit #ACTOR_KIND_BOSS
     bne Combat_UpdateStatusFormDone
     stz z:<arVariant
     lda a:.loword(actors+Actor::status+1),x
@@ -481,7 +481,7 @@ Combat_SelectAttackRecord:
     bit #$40
     beq @checkFlinch
     lda a:.loword(actors+Actor::kindFlags),x
-    bit #$81
+    bit #ACTOR_KIND_SHADOW_X|ACTOR_KIND_CHARACTER
     bne @characterPetrified
     lda #$F6
     jmp @setRecord
@@ -498,7 +498,7 @@ Combat_SelectAttackRecord:
     lda #$F7
     sta z:<arBase
     lda a:.loword(actors+Actor::kindFlags),x
-    bit #$81
+    bit #ACTOR_KIND_SHADOW_X|ACTOR_KIND_CHARACTER
     bne @flinchLevel
     lda #$F2
     sta z:<arBase
@@ -520,12 +520,12 @@ Combat_SelectAttackRecord:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::status),x
-    bit #$1060
+    bit #STATUS_FROZEN|STATUS_PETRIFIED|STATUS_MOOGLE
     sep #$20
     .a8
     beq @checkBarrel
     lda a:.loword(actors+Actor::kindFlags),x
-    bit #$81
+    bit #ACTOR_KIND_SHADOW_X|ACTOR_KIND_CHARACTER
     bne @characterFrozen
     lda #$00
     bra @setRecord
@@ -534,10 +534,10 @@ Combat_SelectAttackRecord:
     bra @setRecord
 @checkBarrel:
     lda a:.loword(actors+Actor::status+1),x
-    bit #$04
+    bit #.hibyte(STATUS_BARREL)
     beq @checkPygmy
     lda a:.loword(actors+Actor::kindFlags),x
-    bit #$81
+    bit #ACTOR_KIND_SHADOW_X|ACTOR_KIND_CHARACTER
     bne @characterBarrel
     lda #$F5
     bra @setRecord

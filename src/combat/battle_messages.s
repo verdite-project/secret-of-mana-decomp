@@ -45,7 +45,7 @@ BattleMsg_Update:
     lda z:<combatEvents
     bmi @exit
     lda a:dialogueRequests
-    bit #$01
+    bit #DIALOGUE_REQ_STREAM
     beq @checkDelay
     jmp @waitWindow
 @checkDelay:
@@ -246,7 +246,7 @@ BattleMsg_QueueTrapName:
 BattleMsg_QueueBuffChanges:
     lda a:.loword(actors+Actor::baseType),x
     .a8
-    cmp #$83
+    cmp #AI_TYPE_FIRST_NONCOMBAT
     bcc @queueBuffs
     rtl
 @queueBuffs:
@@ -331,7 +331,7 @@ BattleMsg_QueueCritical:
 BattleMsg_QueueAnalysis:
     lda a:.loword(actors+Actor::baseType),x
     .a8
-    cmp #$83
+    cmp #AI_TYPE_FIRST_NONCOMBAT
     bcc @queueAnalysis
     rtl
 @queueAnalysis:
@@ -464,7 +464,7 @@ BattleMsg_ShortenDuration:
 BattleMsg_QueueStatusChanges:
     lda a:.loword(actors+Actor::baseType),x
     .a8
-    cmp #$83
+    cmp #AI_TYPE_FIRST_NONCOMBAT
     bcc @queueStatus
     rtl
 @queueStatus:
@@ -974,7 +974,7 @@ Combat_ClearTransientState:
     stz a:.loword(actors+Actor::pendingHeal),x
     stz a:.loword(actors+Actor::pendingMpLoss),x
     lda a:.loword(actors+Actor::status),x
-    and #$F7EC
+    and #$FFFF ^ (STATUS_FLINCH|STATUS_UNCONSCIOUS|STATUS_TRANSFORMED)
     sta a:.loword(actors+Actor::status),x
     sep #$20
     .a8
@@ -984,7 +984,7 @@ Combat_ClearTransientState:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::status),x
-    bit #$4160
+    bit #STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_ENGULFED
     sep #$20
     .a8
     bne @callReaction

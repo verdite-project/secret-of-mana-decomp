@@ -67,7 +67,7 @@ Stats_SkillExpPerLevel:
 Stats_AddWeaponExp:
     lda a:.loword(actors+Actor::slotState),y
     .a8
-    cmp #$01
+    cmp #SLOT_ACTIVE
     beq @checkAlive
     rts
 @checkAlive:
@@ -166,7 +166,7 @@ Stats_AwardPartyExp:
 @nextCharacter:
     ldx z:<sourceActor
     lda a:.loword(actors+Actor::slotState),x
-    cmp #$01
+    cmp #SLOT_ACTIVE
     bne @skipCharacter
     ldy a:.loword(actors+Actor::hp),x
     beq @skipCharacter
@@ -231,7 +231,7 @@ Stats_AwardPartyExp:
     sep #$20
     .a8
     lda z:<combatEvents
-    ora #$40
+    ora #COMBAT_EVENT_REFRESH_PARTY
     sta z:<combatEvents
     jmp @checkLevelUp
 @noLevelUp:
@@ -302,7 +302,7 @@ Stats_Recalculate:
     jsr Stats_ClassifyActor
     lda a:.loword(actors+Actor::kindFlags),x
     .a8
-    bit #$20
+    bit #ACTOR_KIND_NONCOMBAT
     beq @checkCharacter
     jmp Stats_RecalculateDone
 @checkCharacter:
@@ -418,7 +418,7 @@ Stats_ApplyAttackRecord:
     jsr Stats_ApplyMonsterElements
     lda a:.loword(actors+Actor::statusProtect+1),x
     .a8
-    ora #$12
+    ora #.hibyte(STATUS_PYGMY|STATUS_MOOGLE)
     sta a:.loword(actors+Actor::statusProtect+1),x
     txy
     lda a:.loword(actors+Actor::attackRecord),x
@@ -597,7 +597,7 @@ Stats_ReloadMonsterRecord:
     and #$FD
     sta a:.loword(actors+Actor::combatFlags),x
     lda a:.loword(actors+Actor::status+1),x
-    bit #$08
+    bit #.hibyte(STATUS_TRANSFORMED)
     beq @useBaseType
     lda a:.loword(actors+Actor::typeId),x
     bmi @useBaseType
@@ -668,7 +668,7 @@ Stats_ClassifyActor:
     ldx z:<statsActor
     sta a:.loword(actors+Actor::hitSound),x
     lda a:.loword(actors+Actor::kindFlags),x
-    and #$0E
+    and #$FF ^ (ACTOR_KIND_SHADOW_X|ACTOR_KIND_ORB_OR_CHEST|ACTOR_KIND_NONCOMBAT|ACTOR_KIND_BOSS|ACTOR_KIND_CHARACTER)
     sta a:.loword(actors+Actor::kindFlags),x
     lda a:.loword(actors+Actor::baseType),x
     bmi @character
@@ -688,7 +688,7 @@ Stats_ClassifyActor:
     lda a:.loword(eventFlags+251)
     sta a:.loword(actors+Actor::damageBonus),x
     lda a:.loword(actors+Actor::baseType),x
-    cmp #$57
+    cmp #AI_TYPE_FIRST_BOSS
     bcc @checkOrbOrChest
     lda a:.loword(actors+Actor::kindFlags),x
     ora #ACTOR_KIND_BOSS
@@ -706,7 +706,7 @@ Stats_ClassifyActor:
     rts
 @character:
     lda a:.loword(actors+Actor::baseType),x
-    cmp #$83
+    cmp #AI_TYPE_FIRST_NONCOMBAT
     bcs @nonCombat
     lda a:.loword(actors+Actor::kindFlags),x
     ora #ACTOR_KIND_CHARACTER
@@ -844,7 +844,7 @@ Stats_GetWeaponLevel:
     beq @computeManaPower
     rts
 @computeManaPower:
-    lda #$80
+    lda #ELEMENT_TREE
     sta a:.loword(actors+Actor::attackElement),x
     rep #$20
     .a16
@@ -1255,7 +1255,7 @@ Stats_AddArmorBonusBits:
 Stats_ClampAttributes:
     lda a:.loword(actors+Actor::status),x
     .a8
-    bit #$08
+    bit #STATUS_IMMOBILE
     beq @clampAttributes
     lda a:.loword(actors+Actor::agility),x
     lsr a

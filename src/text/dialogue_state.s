@@ -251,8 +251,8 @@ Dialogue_CodeGold:
     lda #TEXT_CODE_PRINT
     sta a:.loword(dialogueCode)
     lda f:dialogueFlags
-    ora #$04
-    and #$BF
+    ora #DIALOGUE_GOLD_PENDING
+    and #$FF ^ DIALOGUE_PAGE_CLEAR
     sta f:dialogueFlags
     rts
 
@@ -351,7 +351,7 @@ Dialogue_BindWindowObject:
     sep #$20
     .a8
     ldx a:setupCurObject
-    stz a:$0000,x
+    stz a:Actor::slotState,x
     rep #$20
     .a16
     txa
@@ -359,20 +359,20 @@ Dialogue_BindWindowObject:
     lda a:setupCurPieces
     sta f:windowObjectSprites
     lda #$07FF
-    sta a:$0022,x
+    sta a:Actor::screenY,x
     lda #$0068
-    sta a:$002B,x
-    stz a:$0032,x
+    sta a:SetupObject::mapX,x
+    stz a:SetupObject::mapY,x
     lda #$017A
-    sta a:$009A,x
-    stz a:$009C,x
+    sta a:SetupObject::animScript,x
+    stz a:SetupObject::animPos,x
     lda #$0001
-    sta a:$009E,x
+    sta a:SetupObject::animDelay,x
     sep #$20
     .a8
-    sta a:$000B,x
+    sta a:Actor::layerFlags,x
     lda #$CA
-    sta a:$00A2,x
+    sta a:SetupObject::framePtr+2,x
     rts
 
 ; Clears the window: dialogueRequests/Flags/RequestLog = 0 (stored with the caller's A
@@ -486,10 +486,10 @@ SpriteWindow_ClearRowVramAddrs:
 Dialogue_CodePrint:
     lda f:dialogueFlags
     .a8
-    and #$40
+    and #DIALOGUE_PAGE_CLEAR
     beq @runStep
     lda f:dialogueFlags
-    and #$BF
+    and #$FF ^ DIALOGUE_PAGE_CLEAR
     sta f:dialogueFlags
     lda #TEXT_CODE_CLEAR
     sta a:.loword(dialogueCode)

@@ -153,14 +153,14 @@ Field_EndSpellHold:
     beq @nextSlot
     bmi @nextSlot
     lda f:actors+Actor::effectState,x
-    cmp #$C0
+    cmp #EFFECT_ON_TARGET
     bcs @return
 @nextSlot:
     rep #$20
     .a16
     txa
     sec
-    sbc #$0200
+    sbc #.sizeof(Actor)
     tax
     sep #$20
     .a8
@@ -330,7 +330,7 @@ Character_ReleaseCharge:
     lda #$00
     tax
     lda f:actors+Actor::effectState,x
-    cmp #$40
+    cmp #EFFECT_NUMBER
     beq @return
     lda f:actors+Actor::attackLevel,x
     bne @release
@@ -359,7 +359,7 @@ Actor_StartAttack:
     rts
 @start:
     .a8
-    lda #$FF
+    lda #ANIM_KEY_RESTART
     sta f:actors+Actor::animKey,x
     lda #ACTION_CHARGED_ATTACK
     sta f:actors+Actor::actionKind,x
@@ -425,7 +425,7 @@ Actor_StartSwing:
     rts
 @start:
     .a8
-    lda #$FF
+    lda #ANIM_KEY_RESTART
     sta f:actors+Actor::animKey,x
     lda #ACTION_SWING
     sta f:actors+Actor::actionKind,x
@@ -434,7 +434,7 @@ Actor_StartSwing:
     sta f:actors+Actor::xSpeed,x
     sta f:actors+Actor::ySpeed,x
     lda f:actors+Actor::status+1,x
-    bit #$02
+    bit #.hibyte(STATUS_PYGMY)
     beq @chooseAnim
     lda z:frameCounter
     lsr a
@@ -567,7 +567,7 @@ Character_ChargeAttack:
 @canCharge:
     sta z:chargeMaxLevel
     lda f:actors+Actor::status+1,x
-    and #$02
+    and #.hibyte(STATUS_PYGMY)
     ora f:actors+Actor::actionKind,x
     ora f:actors+Actor::weaponTrailActive,x
     ora f:actors+Actor::attackRecoveryTimer,x
@@ -739,7 +739,7 @@ Character_ChargeAttack:
     iny
 @evenFrame:
     lda f:dialogueRequests
-    and #$0020
+    and #DIALOGUE_REQ_WINDOW
     bne @dialoguePalette
     lda a:hudCharacters+8,y
     sta a:bgPaletteShadow+12,x

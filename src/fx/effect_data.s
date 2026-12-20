@@ -11,13 +11,38 @@
 .export Fx_LucentBeamEffect, Fx_BeamSegmentFrames, Fx_BeamEndFramesA, Fx_BeamEndFramesB
 .export Fx_StreakEffect, Fx_StreakFrames, Fx_FieldSpawnIntervals, Fx_SineTable, Gfx_CreditsTiles
 
+Fx_BurstBlocks:
     .incbin "rom/DCFA8B.bin"
 
 Fx_BurstData:
     .incbin "assets/misc/fx_effects_fa91.bin", $0, $6C
 
 Fx_BurstEffects:
-    .incbin "assets/misc/fx_effects_fa91.bin", $6C, $40
+    .incbin "assets/misc/fx_effects_fa91.bin", $6C, $4
+    .addr .loword(Fx_BurstBlocks)
+    .incbin "assets/misc/fx_effects_fa91.bin", $72, $2
+    .addr .loword(Anim_ColorSets+1500)
+    .incbin "assets/misc/fx_effects_fa91.bin", $76, $2
+    .addr .loword(Pal_Sprites+3960)
+    .incbin "assets/misc/fx_effects_fa91.bin", $7A, $6
+    .addr .loword(Fx_BurstBlocks)
+    .incbin "assets/misc/fx_effects_fa91.bin", $82, $2
+    .addr .loword(Anim_ColorSets+1310)
+    .incbin "assets/misc/fx_effects_fa91.bin", $86, $2
+    .addr .loword(Pal_Sprites+4290)
+    .incbin "assets/misc/fx_effects_fa91.bin", $8A, $6
+    .addr .loword(Fx_BurstBlocks)
+    .incbin "assets/misc/fx_effects_fa91.bin", $92, $2
+    .addr .loword(Anim_ColorSets+1740)
+    .incbin "assets/misc/fx_effects_fa91.bin", $96, $2
+    .addr .loword(Map_ScrollPresets)
+    .incbin "assets/misc/fx_effects_fa91.bin", $9A, $6
+    .addr .loword(Fx_BurstBlocks)
+    .incbin "assets/misc/fx_effects_fa91.bin", $A2, $2
+    .addr .loword(Anim_ColorSets+1740)
+    .incbin "assets/misc/fx_effects_fa91.bin", $A6, $2
+    .addr .loword(Pal_Sprites+3960)
+    .incbin "assets/misc/fx_effects_fa91.bin", $AA, $2
 
 Fx_BurstFrames:
     .incbin "assets/misc/fx_effects_fa91.bin", $AC, $A4
@@ -29,7 +54,11 @@ Fx_EffectData2:
 Fx_FireBouquetEffect:
     .incbin "assets/misc/fx_effects_fc05.bin", $2D, $4
     .addr .loword(Fx_EffectData2)
-    .incbin "assets/misc/fx_effects_fc05.bin", $33, $A
+    .incbin "assets/misc/fx_effects_fc05.bin", $33, $2
+    .addr .loword(Anim_ColorSets+1360)
+    .incbin "assets/misc/fx_effects_fc05.bin", $37, $2
+    .addr .loword(Pal_Sprites+3960)
+    .incbin "assets/misc/fx_effects_fc05.bin", $3B, $2
 
 Fx_BouquetFlowerFrames:
     .incbin "assets/misc/fx_effects_fc05.bin", $3D, $28
@@ -52,7 +81,11 @@ Fx_LucentBeamBlocks:
 Fx_LucentBeamEffect:
     .incbin "assets/misc/fx_effects_fc05.bin", $145, $4
     .addr .loword(Fx_LucentBeamBlocks)
-    .incbin "assets/misc/fx_effects_fc05.bin", $14B, $A
+    .incbin "assets/misc/fx_effects_fc05.bin", $14B, $2
+    .addr .loword(Anim_ColorSets+1680)
+    .incbin "assets/misc/fx_effects_fc05.bin", $14F, $2
+    .addr .loword(Pal_Sprites+4260)
+    .incbin "assets/misc/fx_effects_fc05.bin", $153, $2
 
 Fx_BeamSegmentFrames:
     .incbin "assets/misc/fx_effects_fc05.bin", $155, $C0
@@ -69,7 +102,11 @@ Fx_StreakBlocks:
 Fx_StreakEffect:
     .incbin "assets/misc/fx_effects_fc05.bin", $26D, $4
     .addr .loword(Fx_StreakBlocks)
-    .incbin "assets/misc/fx_effects_fc05.bin", $273, $A
+    .incbin "assets/misc/fx_effects_fc05.bin", $273, $2
+    .addr .loword(Anim_ColorSets+1840)
+    .incbin "assets/misc/fx_effects_fc05.bin", $277, $2
+    .addr .loword(Pal_Sprites+4290)
+    .incbin "assets/misc/fx_effects_fc05.bin", $27B, $2
 
 Fx_StreakFrames:
     .incbin "assets/misc/fx_effects_fc05.bin", $27D, $8

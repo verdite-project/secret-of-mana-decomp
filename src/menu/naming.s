@@ -307,13 +307,13 @@ NewGame_InitState:
     ldx #$0000
     ldy #$0180
 @clearStats:
-    stz a:.loword(actors+$180),x
-    stz a:.loword(actors+$380),x
-    stz a:.loword(actors+$580),x
+    stz a:.loword(actors+Actor::statBlock),x
+    stz a:.loword(actors+1*.sizeof(Actor)+Actor::statBlock),x
+    stz a:.loword(actors+2*.sizeof(Actor)+Actor::statBlock),x
     inx
     dey
     bne @clearStats
-    lda #$80
+    lda #AI_TYPE_FIRST_CHARACTER
     sta a:.loword(actors)+Actor::typeId
     sta a:.loword(actors)+Actor::baseType
     inc a

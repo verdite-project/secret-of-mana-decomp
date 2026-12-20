@@ -172,9 +172,9 @@ Icons_UploadAll:
     .i8
     ldx #$C0
     stx a:CGADD
-    ldx #$00
+    ldx #DMAP_1REG
     stx a:DMAP5
-    ldx #$22
+    ldx #<CGDATA
     stx a:BBAD5
     lda #.loword(spritePaletteShadow+$80)
     sta a:A1TL5
@@ -182,7 +182,7 @@ Icons_UploadAll:
     stx a:A1B5
     lda #$0080
     sta a:DASL5
-    ldx #$20
+    ldx #DMA_CH5
     stx a:MDMAEN
     rts
 
@@ -298,9 +298,9 @@ Icons_Upload:
     .i8
     lda a:iconVramAddr
     sta a:VMADDL
-    ldx #$01
+    ldx #DMAP_2REGS
     stx a:DMAP5
-    ldx #$18
+    ldx #<VMDATAL
     stx a:BBAD5
     lda #$1900
     sta a:A1TL5
@@ -308,15 +308,15 @@ Icons_Upload:
     stx a:A1B5
     lda #$0040
     sta a:DASL5
-    ldx #$20
+    ldx #DMA_CH5
     stx a:MDMAEN
     lda a:iconVramAddr
     clc
     adc #$0100
     sta a:VMADDL
-    ldx #$01
+    ldx #DMAP_2REGS
     stx a:DMAP5
-    ldx #$18
+    ldx #<VMDATAL
     stx a:BBAD5
     lda #$1940
     sta a:A1TL5
@@ -324,7 +324,7 @@ Icons_Upload:
     stx a:A1B5
     lda #$0040
     sta a:DASL5
-    ldx #$20
+    ldx #DMA_CH5
     stx a:MDMAEN
     rep #$30
     .i16
@@ -702,7 +702,7 @@ RingMenu_AnimatePalettes:
     dec a
     bne @done
     lda a:ringModeFlags
-    and #$0080
+    and #RING_SPIRIT_SPELLS
     beq @pulse
     jsr RingMenu_CycleSpellColours
     rtl
@@ -740,16 +740,16 @@ RingMenu_PulseSpiritColours:
     lda f:RingMenu_SpiritPulseColours,x
     sta a:spColour
     .i16
-    ldx #$8100
+    ldx #.loword(savedIconPalettes)
     lda #$0003
 @setRowColours:
     pha
     inx
     inx
     lda a:spColour
-    sta f:$7E0000,x
-    sta f:$7E000A,x
-    sta f:$7E0014,x
+    sta f:^savedIconPalettes << 16,x
+    sta f:$0A + (^savedIconPalettes << 16),x
+    sta f:$14 + (^savedIconPalettes << 16),x
     txa
     clc
     adc #$001E
@@ -810,7 +810,7 @@ RingMenu_CycleSpellColours:
     .a16
     bne RingMenu_PulseSpiritColoursDone
     lda #$0000
-    ldx #$8102
+    ldx #.loword(savedIconPalettes+2)
     jsr RingMenu_RotateIconColours
     jsr RingMenu_RotateIconColours
     jsr RingMenu_RotateIconColours
@@ -842,18 +842,18 @@ RingMenu_RotateIconColours:
     .a16
     and #$0080
     bne @next
-    lda f:$7E0000,x
+    lda f:^savedIconPalettes << 16,x
     pha
-    lda f:$7E0002,x
-    sta f:$7E0000,x
-    lda f:$7E0004,x
-    sta f:$7E0002,x
-    lda f:$7E0006,x
-    sta f:$7E0004,x
-    lda f:$7E0008,x
-    sta f:$7E0006,x
+    lda f:2 + (^savedIconPalettes << 16),x
+    sta f:^savedIconPalettes << 16,x
+    lda f:4 + (^savedIconPalettes << 16),x
+    sta f:2 + (^savedIconPalettes << 16),x
+    lda f:6 + (^savedIconPalettes << 16),x
+    sta f:4 + (^savedIconPalettes << 16),x
+    lda f:8 + (^savedIconPalettes << 16),x
+    sta f:6 + (^savedIconPalettes << 16),x
     pla
-    sta f:$7E0008,x
+    sta f:8 + (^savedIconPalettes << 16),x
 @next:
     plx
     txa
@@ -1053,13 +1053,13 @@ RingMenu_UploadFrameTiles:
     sta a:DASL5
     sep #$20
     .a8
-    lda #$01
+    lda #DMAP_2REGS
     sta a:DMAP5
-    lda #$18
+    lda #<VMDATAL
     sta a:BBAD5
     lda a:frameTilesBank
     sta a:A1B5
-    lda #$20
+    lda #DMA_CH5
     sta a:MDMAEN
     rep #$30
     .a16

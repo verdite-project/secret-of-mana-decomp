@@ -246,7 +246,7 @@ Oam_Clear:
     ldx #$0000
     lda #$E0FF
 @hideLoop:
-    sta a:oamBuffer,x
+    sta a:oamBuffer+OamEntry::posX,x
     inx
     inx
     inx
@@ -341,13 +341,13 @@ Object_Draw:
     .a8
     stx z:drawActor
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc @normal
     bit z:objectSetupMode
     bpl @normal
     lda a:.loword(actors+Actor::slotState),x
     beq @return
-    cpx #$0C00
+    cpx #6*.sizeof(Actor)
     bcs @setupDraw
     lda a:.loword(actors+Actor::effectState),x
     beq @setupDraw
@@ -379,7 +379,7 @@ Object_Draw:
 ; Sets actor X's screenX/screenY from its position and the camera of its layer (cameraX2/Y2 when
 ; layerFlags bit 7; a negative result is wrapped by layer1PixelWidth/Height when that stays below
 ; $180/$140). Returns without drawing while hideTimer runs (Object_TickHideTimer) or displayFlags
-; bit 7. displayFlags bits 1-2 shake the sprite by 1 pixel on even frames until shakeTimer runs out
+; bit 7. displayFlags bits 0-1 (bit 0 x, bit 1 y) shake the sprite by 1 pixel on even frames until shakeTimer runs out
 ; (then the low nibble is cleared). Draws the weapon trail (WeaponTrail_DrawAll) while
 ; weaponTrailActive, except in mapEntityMode bit 6, and falls through into Object_DrawSprite.
 Object_UpdateScreenPos:
@@ -495,14 +495,14 @@ Object_DrawSprite:
     bmi @entityMode
     bvs @done
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @done
     lda a:.loword(actors+Actor::forcedAnimId),x
     bne @drawBoth
     lda a:.loword(actors+Actor::effectState),x
     bne @byEffectState
     lda a:.loword(actors+Actor::status+1),x
-    bit #$C5
+    bit #.hibyte(STATUS_SPACED_OUT|STATUS_BARREL|STATUS_ENGULFED|STATUS_DEAD)
     bne @drawBoth
 @done:
     brl Object_DrawSpriteDone
@@ -510,7 +510,7 @@ Object_DrawSprite:
     lda a:.loword(actors+Actor::effectState),x
     beq @drawBoth
 @byEffectState:
-    cmp #$E0
+    cmp #EFFECT_MISSILES
     bne @notMissile
     jmp Spell_DrawMissileSprites
 @notMissile:
@@ -711,7 +711,7 @@ Oam_AddPieces:
     bcs @oamFull
     lda #$00
     xba
-    lda a:$0001,x
+    lda a:SpritePiece::offsetY,x
     rep #$20
     .a16
     bpl @addOriginY
@@ -731,10 +731,10 @@ Oam_AddPieces:
 @storeY:
     sep #$20
     .a8
-    sta a:oamBuffer+1,y
+    sta a:oamBuffer+OamEntry::posY,y
     lda #$00
     xba
-    lda a:$0000,x
+    lda a:SpritePiece::offsetX,x
     rep #$20
     .a16
     bpl @addOriginX
@@ -752,7 +752,7 @@ Oam_AddPieces:
 @storeX:
     sep #$20
     .a8
-    sta a:oamBuffer,y
+    sta a:oamBuffer+OamEntry::posX,y
     xba
     beq @storeTileAttr
     lda #$00
@@ -766,8 +766,8 @@ Oam_AddPieces:
 @storeTileAttr:
     rep #$20
     .a16
-    lda a:$0002,x
-    sta a:oamBuffer+2,y
+    lda a:SpritePiece::tile,x
+    sta a:oamBuffer+OamEntry::tile,y
     tya
     clc
     adc #$0004
@@ -898,7 +898,7 @@ Object_DrawShadow:
     beq @return
     bne @checkFlags
 @partyHidden:
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc @return
 @checkFlags:
     lda a:.loword(actors+Actor::displayFlags),x
@@ -1014,9 +1014,9 @@ Oam_AddShadowPiece:
     .i16
     cpy #$0200
     bcs @offScreenX
-    sta a:oamBuffer,y
+    sta a:oamBuffer+OamEntry::posX,y
     lda z:shadowPieceY
-    sta a:oamBuffer+1,y
+    sta a:oamBuffer+OamEntry::posY,y
     xba
     beq @storeTileAttr
     lda #$00
@@ -1031,7 +1031,7 @@ Oam_AddShadowPiece:
     rep #$20
     .a16
     lda z:shadowPieceTile
-    sta a:oamBuffer+2,y
+    sta a:oamBuffer+OamEntry::tile,y
     tya
     clc
     adc #$0004
@@ -1089,7 +1089,7 @@ Object_DrawSpriteDone:
     .a8
     ldx z:drawActor
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc @framePieces
     bit z:objectSetupMode
     bmi @return
@@ -1157,7 +1157,7 @@ Object_SortDrawLists:
 @nextActor:
     tya
     sec
-    sbc #$0200
+    sbc #.sizeof(Actor)
     tay
     bpl @actorLoop
     pld
@@ -1385,7 +1385,7 @@ Actor_LoadAttackRecord:
     .a16
     and #$00FF
     .i16
-    cpy #$0600
+    cpy #3*.sizeof(Actor)
     bcs @loadPieces
     pha
     lda a:.loword(actors+Actor::attackWeaponKind),y
@@ -1422,7 +1422,7 @@ Actor_LoadAttackRecord:
     lda f:Pieces_Weapons+2,x
     sta a:.loword(actors+Actor::weaponPieceTable),y
     pla
-    cpy #$0600
+    cpy #3*.sizeof(Actor)
     bcc @characterFrames
     lda a:.loword(actors+Actor::attackRecord),y
     asl a

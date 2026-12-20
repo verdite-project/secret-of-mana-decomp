@@ -16,7 +16,7 @@ SetupObj_SpawnPaletteTask:
     phy
     .i16
     ldx #.loword(SetupObj_PaletteTaskHandler)
-    ldy #$6000
+    ldy #SETUPOBJ_UPPER_SLOT|SETUPOBJ_EVERY_FRAME
     jsr SetupObj_Allocate
     bcs @noRecord
     pla

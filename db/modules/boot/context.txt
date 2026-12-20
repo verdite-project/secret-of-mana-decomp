@@ -9,6 +9,8 @@
 # and the work buffers at 00:1600-1DFF).
 7E:991C-7E:9FA4 DB=$00
 7E:A01F-7E:A058 DB=?
+# Pic_Decode: DB = 0 from its plb (7E:A01E) at least up to the first call (struct2).
+7E:A01F-7E:A034 DB=$00
 7E:A585-7E:A599 DB=?
 7E:A5C4-7E:A5F7 DB=?
 7E:A627-7E:A63B DB=?
@@ -310,6 +312,9 @@
 7E:D3C4-7E:D3CC X=PpuWriteNode
 7E:D45C-7E:D45F X=PpuWriteNode
 7E:D588-7E:D5A6 X=DmaRequest
+# Flyer task routines: D = the task's stack page from Task_SetDirectPage (Flyer_TaskMain,
+# Flyer_TaskExit; the other three are only called from them) (struct2).
+7E:9793-7E:991C D=FlyerVars
 
 # The stack frame after a call to Spr_Alloc (7E:B6D0). regs.py has no D summary for it: its group
 # path (sprSingleObjects = 0) pulls two bytes more than it pushed (plx before the shared exit), so

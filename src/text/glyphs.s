@@ -322,7 +322,7 @@ Text_BuildLine:
     ldx #$0000
 @nextByte:
     lda f:dialogueFlags
-    and #$80
+    and #DIALOGUE_PAGE_ENDED
     beq @readByte
     brl Text_EndLineBreak
 @readByte:
@@ -367,7 +367,7 @@ Text_BuildLine:
 @controlCode:
     pha
     lda f:menuModeFlags
-    ora #$01
+    ora #MENU_TEXT_ENDED
     sta f:menuModeFlags
     pla
     sec
@@ -379,7 +379,7 @@ Text_BuildLine:
     cmp #$05
     bcs @runHandler
     lda f:dialogueFlags
-    ora #$08
+    ora #DIALOGUE_IN_SUBSTRING
     sta f:dialogueFlags
 @runHandler:
     pla
@@ -401,9 +401,9 @@ Text_BuildLine:
     brl @nextByte
 @endOfSubString:
     lda f:dialogueFlags
-    bit #$08
+    bit #DIALOGUE_IN_SUBSTRING
     beq @stopBeforeByte
-    and #$F7
+    and #$FF ^ DIALOGUE_IN_SUBSTRING
     sta f:dialogueFlags
     lda f:textSavedStream+2
     sta f:textStreamPtr+2
@@ -473,10 +473,10 @@ Text_PutChar:
     dec a
     bne @done
     lda f:dialogueFlags
-    bit #$08
+    bit #DIALOGUE_IN_SUBSTRING
     beq Text_LineFull
-    ora #$01
-    and #$F7
+    ora #DIALOGUE_ROW_FULL
+    and #$FF ^ DIALOGUE_IN_SUBSTRING
     sta f:dialogueFlags
     rep #$20
     .a16
@@ -627,7 +627,7 @@ Text_CodeChoose:
     sta f:choiceSlotPtr
     lda f:dialogueFlags
     .a16
-    ora #$0080
+    ora #DIALOGUE_PAGE_ENDED
     sta f:dialogueFlags
     phx
     phy

@@ -20,13 +20,13 @@ Oam_UploadAll:
     sta a:OAMADDL
     lda #$0800
     sta a:A1TL7
-    lda #$0400
+    lda #DMAP_1REG | (<OAMDATA << 8)
     sta a:DMAP7
     ldx #$00
     stx a:A1B7
     lda #$0220
     sta a:DASL7
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     rts
 
@@ -72,7 +72,7 @@ WorldMap_DrawFlammie:
     jmp WorldMap_DrawFlammieOverhead
 @perspective:
     lda z:moveDirection
-    and #$04
+    and #.hibyte(JOY_DOWN)
     beq @forward
     bra @backward
 @forward:
@@ -168,7 +168,7 @@ WorldMap_DrawFlammiePart1:
     lda #$F6F0
     ldx z:moveDirection
     .i8
-    cpx #$04
+    cpx #.hibyte(JOY_DOWN)
     bne @storeOffset
     lda #$F0F0
 @storeOffset:
@@ -197,7 +197,7 @@ WorldMap_DrawFlammiePart2:
     sta z:spriteBlockPtr
     txy
     lda z:joypadHeld+1
-    and #$000C
+    and #.hibyte(JOY_DOWN|JOY_UP)
     beq WorldMap_LoadFlammieFrame
     lda z:frameCounter
     lsr a
@@ -235,7 +235,7 @@ WorldMap_DrawFlammiePartAt:
     lda a:flammieOffset,y
     ldx z:moveDirection
     .i8
-    cpx #$04
+    cpx #.hibyte(JOY_DOWN)
     bne @addOffset
     sec
     sbc #$80
@@ -323,9 +323,9 @@ WorldMap_PutSpriteBlock:
     rep #$20
     .a16
     lda z:spriteBlockX
-    sta a:oamBuffer,x
+    sta a:oamBuffer+OamEntry::posX,x
     lda (spriteBlockPtr),y
-    sta a:oamBuffer+2,x
+    sta a:oamBuffer+OamEntry::tile,x
     inx
     inx
     inx
@@ -377,7 +377,7 @@ Oam_ClearAndUpload:
     ldx #$0000
     lda #$E0FF
 @hideLoop:
-    sta a:oamBuffer,x
+    sta a:oamBuffer+OamEntry::posX,x
     inx
     inx
     inx
@@ -440,7 +440,7 @@ WorldMap_AnimateFlammie:
     stz a:WRDIVH
     ldx #$04
     lda z:joypadHeld+1
-    and #$0C
+    and #.hibyte(JOY_DOWN|JOY_UP)
     bne @setDelay
     ldx #$06
 @setDelay:
@@ -511,8 +511,8 @@ WorldMap_SelectFlammiePose:
     cpx #$00
     beq @straight
     lda z:moveDirection
-    and #$04
-    cmp #$04
+    and #.hibyte(JOY_DOWN)
+    cmp #.hibyte(JOY_DOWN)
     txa
     bcc @testSide
     eor #$FE
@@ -572,7 +572,7 @@ Oam_HideRest:
     ldx z:oamIndex
 @hideLoop:
     lda #$E0FF
-    sta a:oamBuffer,x
+    sta a:oamBuffer+OamEntry::posX,x
     inx
     inx
     inx

@@ -28,9 +28,9 @@ Object_UpdateAll:
     plx
     txa
     sec
-    sbc #$0200
+    sbc #.sizeof(Actor)
     tax
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @slotLoop
 
 ; Shared rts (Object_UpdateOne's early exits).

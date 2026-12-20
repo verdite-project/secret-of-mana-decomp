@@ -67,7 +67,7 @@ Event_Trigger:
     lda z:eventState
     and #$00FF
     beq @idle
-    cmp #$00FF
+    cmp #EVENT_STATE_IN_CALL
     beq @idle
     brl @finish
 @idle:
@@ -125,7 +125,7 @@ Event_Trigger:
     sta z:doorTargetY
     sep #$20
     .a8
-    lda #$40
+    lda #MAP_STATE_DOOR
     sta z:mapChangeState
     stz z:mapChangeFlags
     brl @finish
@@ -156,7 +156,7 @@ Event_Trigger:
     stz z:flightHeading
     sep #$20
     .a8
-    lda #$04
+    lda #MAP_CHANGE_MODE7_SCENE
     sta z:mapChangeFlags
     jsl Camera_SaveState
 @spotC00Done:
@@ -264,7 +264,7 @@ Event_Update:
     .a8
     .i8
     lda z:screenEffects
-    and #$01
+    and #SCREEN_FX_FADE
     ora z:mapChangeState
     ora z:bg3SceneState
     beq @active
@@ -272,7 +272,7 @@ Event_Update:
     rts
 @active:
     lda z:mapChangeFlags
-    and #$04
+    and #MAP_CHANGE_MODE7_SCENE
     bne @done
     lda z:eventState
     bpl @runOpcode

@@ -443,9 +443,9 @@ Fx_CapturePalettes:
     sep #$20
     .a8
     lda f:actors+Actor::typeId,x
-    cmp #$57
+    cmp #AI_TYPE_FIRST_BOSS
     bcc @notSetupObject
-    cmp #$80
+    cmp #AI_TYPE_FIRST_CHARACTER
     bcs @notSetupObject
     lda z:@effectArg
     ldx z:@paletteLayer
@@ -596,17 +596,17 @@ Fx_StartPaletteLayer:
     ldx z:@spellEffect
     lda a:FxSpellEffect::repeat,x
     bne @noColourMath
-    lda #$30
+    lda #<CGWSEL
     jsr Fx_NewRegisterWrite
     lda #$00
     sta a:FxRegWrite::value,x
     jsr Fx_SubmitRegisterWrite
-    lda #$31
+    lda #<CGADSUB
     jsr Fx_NewRegisterWrite
     lda z:@cgadsubValue
     sta a:FxRegWrite::value,x
     jsr Fx_SubmitRegisterWrite
-    lda #$32
+    lda #<COLDATA
     jsr Fx_NewRegisterWrite
     lda z:@coldataValue
     sta a:FxRegWrite::value,x
@@ -734,17 +734,17 @@ Fx_EndPaletteLayer:
     ldx z:@spellEffect
     lda a:FxSpellEffect::repeat,x
     bne @freeLayer
-    lda #$30
+    lda #<CGWSEL
     jsr Fx_NewRegisterWrite
     lda #$02
     sta a:FxRegWrite::value,x
     jsr Fx_SubmitRegisterWrite
-    lda #$31
+    lda #<CGADSUB
     jsr Fx_NewRegisterWrite
     lda f:cgadsubShadow
     sta a:FxRegWrite::value,x
     jsr Fx_SubmitRegisterWrite
-    lda #$32
+    lda #<COLDATA
     jsr Fx_NewRegisterWrite
     lda #$E0
     sta a:FxRegWrite::value,x
@@ -905,7 +905,7 @@ Fx_StepPulseRed:
     sep #$20
     .a8
     sty z:@paletteLayer
-    lda #$32
+    lda #<COLDATA
     jsr Fx_NewRegisterWrite
     ldy z:@paletteLayer
     lda a:FxPaletteLayer::pulseStep,y
@@ -948,7 +948,7 @@ Fx_StepFadeInCyan:
     inc a
     ora #$C0
     pha
-    lda #$32
+    lda #<COLDATA
     jsr Fx_NewRegisterWrite
     pla
     sta a:FxRegWrite::value,x
@@ -971,7 +971,7 @@ Fx_StepSetCyan:
     and #$1F
     cmp #$17
     bcs @return
-    lda #$32
+    lda #<COLDATA
     jsr Fx_NewRegisterWrite
     lda #$D7
     sta a:FxRegWrite::value,x
@@ -996,7 +996,7 @@ Fx_StepFadeInWhite:
     bcs @return
     inc a
     pha
-    lda #$32
+    lda #<COLDATA
     jsr Fx_NewRegisterWrite
     pla
     sta a:FxRegWrite::value,x
@@ -1032,7 +1032,7 @@ Fx_StepFlashWhite:
 @brighten:
     inc a
     pha
-    lda #$32
+    lda #<COLDATA
     jsr Fx_NewRegisterWrite
     pla
     sta a:FxRegWrite::value,x
@@ -1057,7 +1057,7 @@ Fx_StepFadeInWhiteHalf:
     bcs @return
     inc a
     pha
-    lda #$32
+    lda #<COLDATA
     jsr Fx_NewRegisterWrite
     pla
     sta a:FxRegWrite::value,x
@@ -1082,7 +1082,7 @@ Fx_StepFadeOutWhite:
     beq @return
     dec a
     pha
-    lda #$32
+    lda #<COLDATA
     jsr Fx_NewRegisterWrite
     pla
     sta a:FxRegWrite::value,x

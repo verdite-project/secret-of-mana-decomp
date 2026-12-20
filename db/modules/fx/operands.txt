@@ -124,3 +124,37 @@ DC:F993 .loword(Fx_FreeEvilGateThunk)
 D3:FF94 .loword(fxStreakOffset)
 D3:FF9E .loword(fxStreakOffset)
 D3:FFA5 .loword(fxStreakOffset)
+# constants pass (consts): NmiRequest
+C1:48CF NMI_REQUEST_OAM
+# constants pass (consts): SoundCommand
+C1:377E SOUND_CMD_PLAY_SFX
+# constants pass (consts): AiType
+C1:32C2 AI_TYPE_FIRST_CHARACTER
+# constants pass (consts): DmaChannel
+C1:2B0E DMA_CH7
+# constants pass (consts): Hvbjoy
+C1:2B3B HVBJOY_VBLANK
+C1:2B52 HVBJOY_VBLANK
+# constants pass (consts): Inidisp
+C1:2F9E INIDISP_FORCE_BLANK
+C1:2FAD INIDISP_BRIGHTNESS_MAX
+# constants pass (consts): DMA parameters, B-bus and PPU register numbers
+C1:3394 <CGWSEL
+C1:33A1 <CGADSUB
+C1:33AE <COLDATA
+C1:349D <CGWSEL
+C1:34AA <CGADSUB
+C1:34B9 <COLDATA
+C1:35A2 <COLDATA
+C1:35E3 <COLDATA
+C1:3604 <COLDATA
+C1:3628 <COLDATA
+C1:365E <COLDATA
+C1:3681 <COLDATA
+C1:36A4 <COLDATA
+D3:FCB8 <CGADSUB
+D3:FCDA <CGADSUB
+# constants pass (consts): FACING_UP
+C1:3988 FACING_DOWN
+# constants pass (consts): AiType
+C1:32BE AI_TYPE_FIRST_BOSS

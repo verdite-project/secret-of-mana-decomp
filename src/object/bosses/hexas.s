@@ -17,7 +17,7 @@ Hexas_Init:
     lda #$003F
     sta a:SetupObject::z,x
     .i16
-    ldy #$B901
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|SETUPOBJ_CELL_TILES|$101
     ldx #.loword(HexasPart_Update)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
@@ -215,7 +215,7 @@ HexasPart_States:
 HexasPart_Start:
     ldx z:<setupCurObject
     .a16
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     lda #$00C7
     jsr SetupObj_SetAnimation
@@ -242,7 +242,7 @@ HexasPart_FollowParent:
     lda a:SetupObject::pieceXOffset,x
     sta z:<parentPieceXOffset
     lda a:SetupObject::flags,x
-    and #$00C0
+    and #SETUPOBJ_HFLIP|SETUPOBJ_VFLIP
     sta z:<parentFlipBits
     ldx z:<setupCurObject
     lda z:<parentX
@@ -250,7 +250,7 @@ HexasPart_FollowParent:
     lda z:<parentY
     sta a:SetupObject::mapY,x
     lda a:SetupObject::flags,x
-    and #$FF3F
+    and #$FFFF ^ (SETUPOBJ_HFLIP|SETUPOBJ_VFLIP)
     ora z:<parentFlipBits
     sta a:SetupObject::flags,x
     jsr HexasPart_MatchParentFrame

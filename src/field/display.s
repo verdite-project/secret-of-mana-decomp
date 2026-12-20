@@ -130,7 +130,7 @@ Party_IsCharacterAvailable:
     rep #$20
     .a16
     lda f:actors+Actor::status,x
-    bit #$C160
+    bit #STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_ENGULFED|STATUS_DEAD
     sep #$20
     .a8
     bne @unavailable
@@ -244,7 +244,7 @@ Map_ApplyDisplaySettings:
     sta a:TS
     stz a:TMW
     stz a:TSW
-    lda #$02
+    lda #CGWSEL_SUBSCREEN
     sta a:CGWSEL
     lda z:cgadsubShadow
     sta a:CGADSUB
@@ -277,7 +277,7 @@ Map_SetHeaderByte4:
     pla
     xba
     lda z:mapChangeFlags
-    cmp #$83
+    cmp #MAP_CHANGE_BG3_SCENE|MAP_CHANGE_KEEP_CAMERA
     beq @done
     lda a:mapHeaderByte4
     rep #$20

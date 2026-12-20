@@ -184,7 +184,19 @@ POOL_TABLES = [
     (0x7F7, None, "unread", "no reader ($FF and one $00 to the end of the pool)"),
 ]
 
-POOL_NAMES = {name for _, name, _, _ in POOL_TABLES if name}
+# Action-list tables inside a boss block of bank C2 (the trailing word tables after the action
+# scripts, actions.py `list_table_XXXX`) that their readers enter in the middle: (address, name,
+# reader). The codec text puts these labels inside the table, so the generated source names them.
+LIST_TABLE_SPLITS = [
+    (0xC2DADA, "Aegagropilon_WallAttackLists",
+     "Aegagropilon_AttackMode0 C2:5235: combatFlags bit 6 (COMBAT_FLAG_WALL) set, target status clear [random 0-1]"),
+    (0xC2DADE, "Aegagropilon_FirstAttackListsMode1",
+     "Aegagropilon_AttackMode1 C2:5264: the first time (sets mode bit 15) [random 0-3]"),
+    (0xC2DAE6, "Aegagropilon_HitListsByMode", "Aegagropilon_ChooseHitList C2:5272 [low byte of mode]"),
+]
+LIST_TABLE_SPLIT_NAMES = {a: name for a, name, _ in LIST_TABLE_SPLITS}
+
+POOL_NAMES = {name for _, name, _, _ in POOL_TABLES if name} | set(LIST_TABLE_SPLIT_NAMES.values())
 
 
 def spans():

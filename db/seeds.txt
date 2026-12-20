@@ -366,3 +366,47 @@ ptrfield D0:2AD6 ptr16 bank=D1 stride=$40 count=42
 ptrfield D0:415A ptr16 bank=D3 stride=16 count=12
 ptrfield D0:415C ptr16 bank=D1 stride=16 count=12
 ptrfield D0:2A82 ptr16 bank=D0 stride=4 count=8
+# Fx effect definitions (16 bytes, docs/formats/effects.md; misc codec, `.fxeffect`): +8 frameColours
+# is an address in bank D1 (Anim_ColorSets, Fx_LoadColours with A = #$D104, C1:3332-3342) and +C
+# colours an address in bank C8 (Pal_Sprites, A = #$C81E; 0 = none, left raw); the codec writes both
+# as numbers. Definitions DC:F81E, F8A3, F8D7 (fixed file, but the words point into movable files),
+# DC:FAFD, FB0D, FB1D, FB2D (Fx_StartTargetBursts), DC:FC32, FD4A, FE72.
+ptrfield DC:F826 ptr16 bank=D1
+ptrfield DC:F8AB ptr16 bank=D1
+ptrfield DC:F8DF ptr16 bank=D1
+ptrfield DC:FB05 ptr16 bank=D1 stride=16 count=4
+ptrfield DC:FC3A ptr16 bank=D1
+ptrfield DC:FD52 ptr16 bank=D1
+ptrfield DC:FE7A ptr16 bank=D1
+ptrfield DC:F82A ptr16 bank=C8
+ptrfield DC:F8AF ptr16 bank=C8
+ptrfield DC:F8E3 ptr16 bank=C8
+ptrfield DC:FB09 ptr16 bank=C8 stride=16 count=4
+ptrfield DC:FC3E ptr16 bank=C8
+ptrfield DC:FD56 ptr16 bank=C8
+ptrfield DC:FE7E ptr16 bank=C8
+# +4 list of the four target-burst definitions: the 38-block list at DC:FA8B, whose first four
+# bytes lie before the codec range Fx_BurstData (DC:FA91) in the raw tail of fx/effect_data.s; the
+# codec writes `list=$FA8B`. Read through Fx_QueueVramBlocks (X - $F800 into Fx_EffectData,
+# forced coverage reads DC:FA8F-FAFC at C1:305F-30B9). The raw head and the codec range: one piece.
+ptrfield DC:FB01 ptr16 bank=DC stride=16 count=4
+unit DC:FA8B-DC:FBE1
+# The two `jml` trampolines of each interrupt-vector installer are copied as one 8-byte block
+# (WorldMap_InstallInterruptVectors C0:8354, Map_InstallInterruptVectors C0:BC89: `lda NmiTrampoline,x`,
+# X = 7..0); the IRQ trampoline is reached only as the run-on of the NMI one.
+unit C0:835E-C0:8366
+unit C0:BC93-C0:BC9B
+# Out-of-bounds reads of bank D2 in the legit coverage: RingMenu_CopyIconColour (D0:CBA2, `lda f:
+# RingMenu_IconColours,x`) reads D2:E182-E198, $1882 past the table; WindowEdit_CopyColourTriple
+# (C7:6117, `lda f:Pal_WindowColourSets,x`, index high byte left over in B from the previous call)
+# reads D2:E380-E385 (and D3:0780-D3:D185, other bank, not pinned: docs/relocation.md). Both land in
+# Unused_Glyphs12. The tables from RingMenu_IconColours to the end of Unused_Glyphs12: one piece.
+unit D2:C900-D2:E536
+# The same for the globe / flat-map `jml` trampolines (4 bytes each, copied by C0:A63C / C0:AC18 with
+# one base: the ptr24 half is reached only through the `jml` byte's address).
+unit C0:A646-C0:A64A
+unit C0:AC22-C0:AC26
+# RingMenu_DisableRules (D9:FD10): 7 records of handler + mask, typed as 2 + 2 bytes each; the jump
+# `jmp (RingMenu_DisableRules,x)` and the mask reads (D9:FD54, `RingMenu_DisableRuleMasks,x`) index
+# the whole block with X = ring * 4, so its rows move only together.
+unit D9:FD10-D9:FD2C

@@ -123,7 +123,7 @@ Field_DrawBg3SceneColumn:
     sta z:bg3ScrollY
 @noVScroll:
     lda z:bg3SceneState
-    cmp #$03
+    cmp #BG3_SCENE_SCROLL_OUT
     bcs @scrollingOut
     lda z:bg3ScrollX
     lsr a

@@ -110,7 +110,7 @@ Target_CheckCandidate:
     rep #$20
     .a16
     lda f:$7E0000+Actor::status,x
-    bit #$73FC
+    bit #$FFFF ^ (STATUS_FLINCH|STATUS_BARREL|STATUS_TRANSFORMED|STATUS_DEAD)
     beq @next
     sep #$20
     .a8
@@ -145,7 +145,7 @@ Target_CheckCandidate:
     iny
     pla
     clc
-    adc #$0200
+    adc #.sizeof(Actor)
     tax
     rts
 
@@ -210,9 +210,9 @@ Target_ChooseLoop:
     sep #$20
     .a8
     lda a:ringPad+1
-    bit #$40
+    bit #.hibyte(JOY_Y)
     bne @finish
-    bit #$80
+    bit #.hibyte(JOY_B)
     beq @checkMove
     lda #$00
 @finish:
@@ -235,7 +235,7 @@ Target_ChooseLoop:
     lda a:ringPad+1
     .i16
     ldx #$FFFE
-    bit #$0A
+    bit #.hibyte(JOY_LEFT|JOY_UP)
     bne @move
     ldx #$0002
     bit #$05
@@ -253,7 +253,7 @@ Target_WaitRelease:
     sep #$20
     .a8
     lda a:ringPad+1
-    and #$8F
+    and #.hibyte($FFFF ^ (JOY_START|JOY_SELECT|JOY_Y))
     bne Target_WaitRelease
 
 Target_WaitReleaseDone:
@@ -373,7 +373,7 @@ RingMenu_AnimateSwap:
     sep #$20
     .a8
     lda a:menuResultKind
-    cmp #$02
+    cmp #MENU_RESULT_EQUIPMENT
     bne @done
     lda #$20
     bit a:ringResultFlags
@@ -605,9 +605,9 @@ Debug_ShowLeaderPosition:
     and #$00FF
     beq @done
     lda #$B010
-    sta a:oamBuffer+508
+    sta a:oamBuffer+$1FC+OamEntry::posX
     lda #$3350
-    sta a:oamBuffer+510
+    sta a:oamBuffer+$1FC+OamEntry::tile
     lda f:actors+Actor::xPos
     jsr Debug_SplitCoordinate
     sep #$30
@@ -679,9 +679,9 @@ Debug_UploadHexDigit:
     sep #$10
     .i8
     sta a:VMADDL
-    ldx #$01
+    ldx #DMAP_2REGS
     stx a:DMAP5
-    ldx #$18
+    ldx #<VMDATAL
     stx a:BBAD5
     lda #$8100
     sta a:A1TL5
@@ -689,7 +689,7 @@ Debug_UploadHexDigit:
     stx a:A1B5
     lda #$0020
     sta a:DASL5
-    ldx #$20
+    ldx #DMA_CH5
     stx a:MDMAEN
     rep #$30
     .i16

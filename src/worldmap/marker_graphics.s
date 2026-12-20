@@ -24,11 +24,11 @@ World_LoadMarkerGraphics:
 @load:
     rep #$10
     .i16
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     ldx #$7800
     stx a:VMADDL
-    ldx #$1801
+    ldx #DMAP_2REGS | (<VMDATAL << 8)
     stx a:DMAP7
     ldx #.loword(World_MarkerTiles)
     stx a:A1TL7
@@ -36,7 +36,7 @@ World_LoadMarkerGraphics:
     sta a:A1B7
     ldx #$0200
     stx a:DASL7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     ldx #$001E
     rep #$20

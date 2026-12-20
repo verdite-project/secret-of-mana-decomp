@@ -79,7 +79,7 @@ Field_Nmi:
     pha
     plb
     lda a:RDNMI
-    lda #$8F
+    lda #INIDISP_BRIGHTNESS_MAX|INIDISP_FORCE_BLANK
     sta a:INIDISP
     stz a:HDMAEN
     lda z:bgModeShadow
@@ -90,7 +90,7 @@ Field_Nmi:
     sta a:TM
 @paletteChoice:
     lda a:dialogueRequests
-    bit #$20
+    bit #DIALOGUE_REQ_WINDOW
     bne @uploadPalette
     lda a:lastDoor
     ora a:lastDoor+1
@@ -113,13 +113,13 @@ Field_Nmi:
     ldx #$BE00
 @setPaletteSource:
     stx a:A1TL7
-    ldx #$2200
+    ldx #DMAP_1REG | (<CGDATA << 8)
     stx a:DMAP7
     lda #$7E
     sta a:A1B7
     ldx #$0200
     stx a:DASL7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
 @checkOam:
     lda #NMI_REQUEST_FRAME|NMI_REQUEST_OAM
@@ -129,12 +129,12 @@ Field_Nmi:
     stx a:OAMADDL
     ldx #$0800
     stx a:A1TL7
-    ldx #$0400
+    ldx #DMAP_1REG | (<OAMDATA << 8)
     stx a:DMAP7
     stz a:A1B7
     ldx #$0220
     stx a:DASL7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
 @checkFrame:
     lda #NMI_REQUEST_FRAME
@@ -231,7 +231,7 @@ Field_Irq:
     lda a:TIMEUP
     lda #$09
     sta a:BGMODE
-    lda #$14
+    lda #LAYER_BG3|LAYER_OBJ
     sta a:TM
     pla
     plb
@@ -252,13 +252,13 @@ Field_NmiDialogueWindow:
 @checkWindow:
     sep #$20
     lda a:dialogueRequests
-    and #$20
+    and #DIALOGUE_REQ_WINDOW
     bne @windowOpen
 @return:
     rts
 @windowOpen:
     lda z:hdmaenShadow
-    and #$03
+    and #DMA_CH0|DMA_CH1
     bne @return
     rep #$20
     .a16
@@ -269,9 +269,9 @@ Field_NmiDialogueWindow:
     lda #$05DB
     sta a:A1TL0
     sta a:A2AL0
-    lda #$2242
+    lda #DMAP_1REG_TWICE|DMAP_INDIRECT | (<CGDATA << 8)
     sta a:DMAP1
-    lda #$2100
+    lda #DMAP_1REG | (<CGADD << 8)
     sta a:DMAP0
     sep #$20
     .a8
@@ -358,9 +358,9 @@ Field_NmiUploadHudAndTiles:
 @bg3Column:
     lda z:bg3SceneState
     beq @animTiles
-    lda #$81
+    lda #VMAIN_STEP_32|VMAIN_INCREMENT_HIGH
     sta a:VMAIN
-    ldx #$1801
+    ldx #DMAP_2REGS | (<VMDATAL << 8)
     stx a:DMAP7
     lda #$7F
     sta a:A1B7
@@ -370,7 +370,7 @@ Field_NmiUploadHudAndTiles:
     stx a:VMADDL
     lda #$18
     sta a:DASL7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
 @animTiles:
     sep #$30
@@ -381,7 +381,7 @@ Field_NmiUploadHudAndTiles:
     sta z:tileAnimFlags
     rep #$20
     .a16
-    ldx #$80
+    ldx #VMAIN_INCREMENT_HIGH
     stx a:VMAIN
     lda z:tileAnimSource
     beq @animList2
@@ -392,9 +392,9 @@ Field_NmiUploadHudAndTiles:
     sta a:VMADDL
     lda #$0080
     sta a:DASL7
-    lda #$1801
+    lda #DMAP_2REGS | (<VMDATAL << 8)
     sta a:DMAP7
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
 @animList2:
     sep #$30
@@ -406,13 +406,13 @@ Field_NmiUploadHudAndTiles:
     and #$0F
     sta z:tileAnim2Count
     tay
-    lda #$01
+    lda #DMAP_2REGS
     sta a:DMAP7
-    lda #$18
+    lda #<VMDATAL
     sta a:BBAD7
     lda #$7F
     sta a:A1B7
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     ldx #$00
 @recordLoop:
@@ -462,7 +462,7 @@ Field_NmiUploadHudAndTiles:
     sta a:DASL7
     sep #$20
     .a8
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     bra @nextRecord
 @modeAbove7:
@@ -483,7 +483,7 @@ Field_NmiUploadHudAndTiles:
     sta a:DASL7
     sep #$20
     .a8
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     jmp @nextRecord
 @fourWords:

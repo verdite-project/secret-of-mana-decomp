@@ -24,10 +24,10 @@ Controller_CanTakeCharacter:
     beq Controller_RefuseCharacter
     bmi Controller_RefuseCharacter
     lda a:.loword(actors+Actor::status+1),x
-    and #$C1
+    and #.hibyte(STATUS_SPACED_OUT|STATUS_ENGULFED|STATUS_DEAD)
     bne Controller_RefuseCharacter
     lda a:.loword(actors+Actor::status),x
-    and #$60
+    and #STATUS_FROZEN|STATUS_PETRIFIED
     bne Controller_RefuseCharacter
     lda a:.loword(actors+Actor::controllerMask),x
     ora a:.loword(actors+Actor::heldControllerMask),x
@@ -74,7 +74,7 @@ Ppu_ResetRegisters:
     sep #$30
     .a8
     .i8
-    lda #$8F
+    lda #INIDISP_BRIGHTNESS_MAX|INIDISP_FORCE_BLANK
     sta a:INIDISP
     stz a:NMITIMEN
     stz a:OBSEL
@@ -94,7 +94,7 @@ Ppu_ResetRegisters:
     inx
     cpx #$08
     bcc @clearScroll
-    ldx #$80
+    ldx #VMAIN_INCREMENT_HIGH
     stx a:VMAIN
     stx a:VMADDL
     stx a:VMADDH
@@ -120,9 +120,9 @@ Ppu_ResetRegisters:
     stx a:M7A
     sta a:M7D
     stx a:M7D
-    lda #$30
+    lda #CGWSEL_MATH_NEVER
     sta a:CGWSEL
-    lda #$E0
+    lda #COLDATA_RED|COLDATA_GREEN|COLDATA_BLUE
     sta a:COLDATA
     lda #$FF
     sta a:WRIO
@@ -205,7 +205,7 @@ Party_TryStartDash:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::status),x
-    bit #$C160
+    bit #STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_ENGULFED|STATUS_DEAD
     sep #$20
     .a8
     bne @blocked

@@ -550,7 +550,7 @@ Ai_OpStop:
 ; and aiAction = AI_ACTION_ATTACK (yields); with $01ED set it only continues.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 Ai_OpAttack:
-    lda a:$01ED,y
+    lda a:Actor::attackRecoveryTimer,y
     beq @attack
     jmp Ai_Advance1
 @attack:
@@ -566,7 +566,7 @@ Ai_OpAttack:
 ; and sets aiAction = AI_ACTION_ATTACK (yields); otherwise continues.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 Ai_OpAttackClearFlag:
-    lda a:$01ED,y
+    lda a:Actor::attackRecoveryTimer,y
     beq @attack
     jmp Ai_Advance1
 @attack:
@@ -583,7 +583,7 @@ Ai_OpAttackClearFlag:
 ; aiAction = AI_ACTION_ATTACK (yields); otherwise skips the operand and continues.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 Ai_OpAttackAtLevel:
-    lda a:$01ED,y
+    lda a:Actor::attackRecoveryTimer,y
     beq @attack
     jmp Ai_Advance2
 @attack:

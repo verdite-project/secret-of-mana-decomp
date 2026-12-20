@@ -25,7 +25,7 @@ Jabberwocky_Start:
     bra @setup
 @hydraPalette:
     lda a:SetupObject::flags,x
-    and #$FFFC
+    and #$FFFF ^ SETUPOBJ_CAMERA_MASK
     ora #$0002
     sta a:SetupObject::flags,x
 @setup:
@@ -36,10 +36,10 @@ Jabberwocky_Start:
     lda #$0004
     sta a:SetupObject::shadowSize,x
     sta a:SetupObject::sizeIndex,x
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     .i16
-    ldy #$3801
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$1
     ldx #.loword(SetupShadow_Update)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
@@ -50,7 +50,7 @@ Jabberwocky_Start:
     sta z:<spawnHeadIndex
 @nextHead:
     ldx #.loword(JabberHead_Start)
-    ldy #$3821
+    ldy #SETUPOBJ_FIXED_SCREEN_Y|SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$1
     jsr SetupObj_Allocate
     lda z:<spawnHeadIndex
     sta a:JabberHead::headIndex,x
@@ -120,10 +120,10 @@ Jabberwocky_FaceTarget:
     sta a:SetupObject::targetSlot,x
     lda a:Actor::status,x
     .a16
-    bit #$8003
+    bit #STATUS_FLINCH|STATUS_DEAD
     bne @restAnim
     lda a:Actor::effectState,x
-    bit #$00E0
+    bit #EFFECT_STATE_MASK
     bne @restAnim
     lda a:Jabberwocky::cooldown,x
     bne @cooldown
@@ -159,7 +159,7 @@ Jabberwocky_FaceTarget:
     beq @done
     jsr SetupObj_SetAnimation
     lda a:SetupObject::flags,x
-    and #$FF3F
+    and #$FFFF ^ (SETUPOBJ_HFLIP|SETUPOBJ_VFLIP)
     sta z:<flagsWithoutFlips
     lda z:<(facingEntry+1)
     and #$00C0
@@ -449,7 +449,7 @@ JabberHead_Start:
     stz a:JabberHead::offsetY,x
     stz a:JabberHead::historyIndex,x
     .a16
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     lda #.loword(JabberHead_StartIdle)
     sta a:SetupObject::updateHandler,x
@@ -551,7 +551,7 @@ JabberHead_Wither:
     jsr Setup_PlaySfx
     ldx z:<setupCurObject
     lda a:JabberHead::command,x
-    cmp #$0004
+    cmp #JABBERHEAD_DIE
     bne @done
     jsr JabberHead_TakeCommand
 @done:
@@ -577,7 +577,7 @@ JabberHead_WaitRegrow:
     jsr Jabberwocky_SetHpThreshold
 @checkCommand:
     lda a:JabberHead::command,x
-    cmp #$0004
+    cmp #JABBERHEAD_DIE
     bne @done
     jsr JabberHead_TakeCommand
 @done:
@@ -611,7 +611,7 @@ JabberHead_Recoil:
     beq @endRecoil
     ldy a:JabberHead::body,x
     lda a:Actor::status,y
-    bit #$0003
+    bit #STATUS_FLINCH
     bne @sway
 @endRecoil:
     ldy a:JabberHead::body,x
@@ -886,7 +886,7 @@ JabberHead_ApplyVelocity:
     lda a:Actor::effectState,y
     .a16
     and #$00FF
-    cmp #$0040
+    cmp #EFFECT_NUMBER
     beq @apply
     bit #$00E0
     beq @apply

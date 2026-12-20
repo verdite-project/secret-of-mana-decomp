@@ -33,3 +33,6 @@ SPELL_TARGETS_OBJECTS $02 SpellTargets # clear: characters (one = targetSlot); s
 # random number generator
 SETUP_RNG_SIZE       55  SetupRng     # entries of setupRngTable
 SETUP_RNG_LAG        31  SetupRng     # setupRngIndexB - setupRngIndexA (mod 55)
+# SetupObject::state values: index of the handler in the object's state table (consts)
+SCRIPTEDOBJ_RUN_NEXT_ACTION              2   ScriptedObjState       # ScriptedObj_States[2] = ScriptedObj_RunNextAction
+SCRIPTEDOBJ_CHECK_DEFEATED               4   ScriptedObjState       # ScriptedObj_States[4] = SetupObj_CheckDefeated

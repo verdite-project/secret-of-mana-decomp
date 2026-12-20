@@ -51,7 +51,7 @@ WorldMap_InitHdma:
 Map_InitMarkerSprites:
     sep #$20
     .a8
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     stz a:VMADDL
     lda #$7E
@@ -121,7 +121,7 @@ Oam_InitBuffers:
     ldx #$0000
     lda #$E0FF
 @hideLoop:
-    sta a:oamBuffer,x
+    sta a:oamBuffer+OamEntry::posX,x
     inx
     inx
     inx
@@ -129,20 +129,20 @@ Oam_InitBuffers:
     cpx #$0200
     bcc @hideLoop
 @clearHighLoop:
-    stz a:oamBuffer,x
+    stz a:oamBuffer+OamEntry::posX,x
     inx
     cpx #$0220
     bcc @clearHighLoop
     lda #$00AA
     sta a:oamHighBuffer
     lda #$3FE0
-    sta a:oamBuffer+2
+    sta a:oamBuffer+OamEntry::tile
     lda #$7FE0
-    sta a:oamBuffer+6
+    sta a:oamBuffer+$4+OamEntry::tile
     lda #$BFE0
-    sta a:oamBuffer+10
+    sta a:oamBuffer+$8+OamEntry::tile
     lda #$FFE0
-    sta a:oamBuffer+14
+    sta a:oamBuffer+$C+OamEntry::tile
     sep #$30
     .a8
     .i8
@@ -163,7 +163,7 @@ Oam_DmaBuffer:
     sta a:OAMADDL
     lda #$0800
     sta a:A1TL7
-    lda #$0400
+    lda #DMAP_1REG | (<OAMDATA << 8)
     sta a:DMAP7
     lda #$0220
     sta a:DASL7
@@ -172,7 +172,7 @@ Oam_DmaBuffer:
     .i8
     ldx #$00
     stx a:A1B7
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     rts
 

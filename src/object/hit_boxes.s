@@ -512,7 +512,7 @@ SetupObj_LoadCharacterHurtBoxes:
     tay
     lda a:Actor::slotState,y
     and #$00FF
-    cmp #$0001
+    cmp #SLOT_ACTIVE
     bne @unavailable
     sep #$20
     .a8
@@ -604,7 +604,7 @@ SetupObj_LoadCharacterWeaponBox:
     tay
     lda a:Actor::slotState,y
     and #$00FF
-    cmp #$0001
+    cmp #SLOT_ACTIVE
     bne @unavailable
     sep #$20
     .a8

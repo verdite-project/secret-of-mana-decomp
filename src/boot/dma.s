@@ -245,11 +245,11 @@ Dma_AllocRequest:
     dec a
     txy
     tax
-    lda f:$7E5EB4,x
+    lda f:dmaTypeDmap,x
     sta a:DmaRequest::dmap,y
-    lda f:$7E5EB9,x
+    lda f:dmaTypeVmainOrChannel,x
     sta a:DmaRequest::vmainOrChannel,y
-    lda f:$7E5EBE,x
+    lda f:dmaTypeBbad,x
     sta a:DmaRequest::bbad,y
     tyx
     lda a:DmaRequest::type,x
@@ -625,7 +625,7 @@ Dma_RunQueue:
     sep #$20
     .a8
 @startTransfer:
-    lda #$01
+    lda #DMA_CH0
     sta f:MDMAEN
     nop
     nop
@@ -639,7 +639,7 @@ Dma_RunQueue:
     lda #$4300
     tcd
     lda f:HVBJOY
-    bit #$0080
+    bit #HVBJOY_VBLANK
     beq @outOfTime
     lda z:<DASL0
     bne @outOfTime
@@ -652,7 +652,7 @@ Dma_RunQueue:
     sep #$20
     .a8
     lda f:HVBJOY
-    bit #$80
+    bit #HVBJOY_VBLANK
     bne @resubmitHdma0
     lda a:.loword(dmaRunImmediately)
     bne @resubmitHdma0

@@ -691,6 +691,9 @@ C2:DA9F data   Aegagropilon_Action17                    # obj14_act_17
 C2:DAAB data   Aegagropilon_Action18                    # obj14_act_18
 C2:DAB4 data   Aegagropilon_Action19                    # obj14_act_19
 C2:DAD2 table  Aegagropilon_WalkLists                   # list_table_DAD2
+C2:DADA table  Aegagropilon_WallAttackLists             # Aegagropilon_WallAttackLists
+C2:DADE table  Aegagropilon_FirstAttackListsMode1       # Aegagropilon_FirstAttackListsMode1
+C2:DAE6 table  Aegagropilon_HitListsByMode              # Aegagropilon_HitListsByMode
 C2:DAEA data   SpikeyTiger_Record                       # obj12_record
 C2:DB04 data   SpikeyTiger_StartList                    # SpikeyTiger_StartList
 C2:DB08 data   SpikeyTiger_HitList                      # SpikeyTiger_HitList

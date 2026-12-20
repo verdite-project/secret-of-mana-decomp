@@ -14,7 +14,7 @@
 Print_BuildLine:
     lda f:dialogueRequests
     .a8
-    ora #$01
+    ora #DIALOGUE_REQ_STREAM
     sta f:dialogueRequests
     jsr Text_BuildLine
     inc a:.loword(printStep)
@@ -220,12 +220,12 @@ Print_EndLine:
     stx a:.loword(textTileSource)
     lda f:dialogueFlags
     .a8
-    bit #$80
+    bit #DIALOGUE_PAGE_ENDED
     bne @endPage
-    and #$01
+    and #DIALOGUE_ROW_FULL
     beq @fetchMore
     lda f:dialogueFlags
-    and #$FE
+    and #$FF ^ DIALOGUE_ROW_FULL
     sta f:dialogueFlags
     lda a:.loword(windowHeight)
     lsr a
@@ -260,13 +260,13 @@ Print_EndPage:
     stz a:.loword(windowCloseStep)
     lda f:dialogueFlags
     .a8
-    ora #$50
+    ora #DIALOGUE_KEEP_POSITION|DIALOGUE_PAGE_CLEAR
     sta f:dialogueFlags
     lda f:dialogueFlags
-    and #$80
+    and #DIALOGUE_PAGE_ENDED
     beq @restoreStream
     lda f:dialogueFlags
-    and #$3F
+    and #$FF ^ (DIALOGUE_PAGE_CLEAR|DIALOGUE_PAGE_ENDED)
     sta f:dialogueFlags
     lda #TEXT_CODE_CHOOSE_STEP
     sta a:.loword(dialogueCode)
@@ -350,13 +350,13 @@ SpriteWindow_WriteOam:
     lda a:$0001,y
     sec
     sbc #$98
-    sta f:oamBuffer,x
+    sta f:oamBuffer+OamEntry::posX,x
     lda a:$0002,y
-    sta f:oamBuffer+1,x
+    sta f:oamBuffer+OamEntry::posY,x
     lda a:$0003,y
-    sta f:oamBuffer+2,x
+    sta f:oamBuffer+OamEntry::tile,x
     lda a:$0004,y
-    sta f:oamBuffer+3,x
+    sta f:oamBuffer+OamEntry::attr,x
     iny
     iny
     iny
@@ -410,7 +410,7 @@ Print_PlaceNextChar:
 Print_NewLine:
     lda f:dialogueFlags
     .a8
-    ora #$01
+    ora #DIALOGUE_ROW_FULL
     sta f:dialogueFlags
     lda a:.loword(windowOriginColumn)
     sta a:.loword(textCursorColumn)
@@ -531,7 +531,7 @@ Print_QueueLineUpload:
     sta a:.loword(textTileSource)
     lda a:.loword(windowKind)
     and #$00FF
-    cmp #$0002
+    cmp #WINDOW_KIND_GOLD
     bne @done
     ldx #$4F00
     stx a:dialogueTileVram
@@ -594,7 +594,7 @@ Print_ApplyBackground:
     bne @done
     jsr Window_LoadColours
     lda f:dialogueRequests
-    ora #$20
+    ora #DIALOGUE_REQ_WINDOW
     sta f:dialogueRequests
 @done:
     rts

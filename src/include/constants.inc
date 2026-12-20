@@ -42,12 +42,31 @@ AI_DIST_WITHIN_64            = $08
 AI_DIST_WITHIN_96            = $10
 AI_DIST_FAR                  = $30
 
+; AiTarget
+AI_TARGET_NONE               = $FF
+
 ; AiType
+AI_TYPE_FIRST_BOSS           = $57
 AI_TYPE_FIRST_CHARACTER      = $80
+AI_TYPE_FIRST_NONCOMBAT      = $83
+
+; AnimKey
+ANIM_KEY_RESTART             = $FF
 
 ; Bg3Scene
 BG3_SCENE_SCROLL_OUT         = $03
 BG3_SCENE_SHOWN_SCROLL       = $C0
+
+; BramblerState
+BRAMBLER_START_VINE          = $01
+BRAMBLER_END_ATTACK          = $02
+BRAMBLER_WAIT_EMERGE         = $03
+BRAMBLER_GROW_VINE           = $04
+BRAMBLER_HOLD_VINE           = $05
+BRAMBLER_RETRACT_VINE        = $06
+BRAMBLER_WAIT_HIT_DISPLAY    = $07
+BRAMBLER_REST                = $08
+BRAMBLER_DIE                 = $09
 
 ; Buff
 BUFF_DEFENSE_UP              = $01
@@ -59,14 +78,71 @@ BUFF_HIT_DOWN                = $20
 BUFF_ATTACK_UP               = $40
 BUFF_ATTACK_DOWN             = $80
 
+; Cgwsel
+CGWSEL_DIRECT_COLOUR         = $01
+CGWSEL_SUBSCREEN             = $02
+CGWSEL_MATH_INSIDE_WINDOW    = $10
+CGWSEL_MATH_OUTSIDE_WINDOW   = $20
+CGWSEL_MATH_NEVER            = $30
+
 ; ChargeGauge
 CHARGE_GAUGE_MAX             = $2C
+
+; Coldata
+COLDATA_RED                  = $20
+COLDATA_GREEN                = $40
+COLDATA_BLUE                 = $80
+
+; CombatEvent
+COMBAT_EVENT_REFRESH_PARTY   = $40
+COMBAT_EVENT_BOSS_DIED       = $80
 
 ; CombatFlag
 COMBAT_FLAG_BARRIER          = $10
 COMBAT_FLAG_WATCH_POSITION   = $20
 COMBAT_FLAG_WALL             = $40
 COMBAT_FLAG_CHEST            = $80
+
+; DialogueDma
+DIALOGUE_DMA_TILEMAP         = $01
+DIALOGUE_DMA_CREDITS_TILES   = $04
+DIALOGUE_DMA_CLEAR_TILEMAP   = $08
+
+; DialogueFlag
+DIALOGUE_ROW_FULL            = $01
+DIALOGUE_GOLD_PENDING        = $04
+DIALOGUE_IN_SUBSTRING        = $08
+DIALOGUE_KEEP_POSITION       = $10
+DIALOGUE_PAGE_CLEAR          = $40
+DIALOGUE_PAGE_ENDED          = $80
+
+; DialogueReq
+DIALOGUE_REQ_STREAM          = $01
+DIALOGUE_REQ_TILES           = $02
+DIALOGUE_REQ_WINDOW          = $20
+DIALOGUE_REQ_TILEMAP         = $40
+DIALOGUE_REQ_CHOICE          = $80
+
+; DmaChannel
+DMA_CH0                      = $01
+DMA_CH1                      = $02
+DMA_CH2                      = $04
+DMA_CH3                      = $08
+DMA_CH4                      = $10
+DMA_CH5                      = $20
+DMA_CH6                      = $40
+DMA_CH7                      = $80
+
+; Dmap
+DMAP_1REG                    = $00
+DMAP_2REGS                   = $01
+DMAP_1REG_TWICE              = $02
+DMAP_2REGS_TWICE             = $03
+DMAP_4REGS                   = $04
+DMAP_FIXED                   = $08
+DMAP_DECREMENT               = $10
+DMAP_INDIRECT                = $40
+DMAP_B_TO_A                  = $80
 
 ; DoorMode
 DOOR_MODE_TILES_FIRST        = $05
@@ -110,6 +186,13 @@ EVENT_WAIT_MOVES             = $85
 EVENT_WAIT_SCREEN            = $86
 EVENT_STATE_IN_CALL          = $FF
 
+; Facing
+FACING_UP                    = $00
+FACING_DOWN                  = $01
+FACING_RIGHT                 = $02
+FACING_LEFT_BIT              = $80
+FACING_LEFT                  = $82
+
 ; FieldPhase
 FIELD_PHASE_EVENT            = $03
 FIELD_PHASE_COUNT            = $05
@@ -126,13 +209,32 @@ FX_DMA_QUEUED                = $80
 ; Gold
 GOLD_SUBTRACT                = $37
 
+; GreatViperSegmentState
+GREATVIPERSEGMENT_WAIT_BURST_END = $07
+
+; GreatViperTailState
+GREATVIPERTAIL_WAIT_BURST_END = $07
+
 ; HpChange
 HP_CHANGE_HP_LOST            = $D0
 HP_CHANGE_HP_GAINED          = $D8
 HP_CHANGE_MP_LOST            = $E0
 HP_CHANGE_MP_GAINED          = $E8
 
+; Hvbjoy
+HVBJOY_JOYPAD_BUSY           = $01
+HVBJOY_HBLANK                = $40
+HVBJOY_VBLANK                = $80
+
+; Inidisp
+INIDISP_BRIGHTNESS_MAX       = $0F
+INIDISP_FORCE_BLANK          = $80
+
 ; Interrupts
+NMITIMEN_JOYPAD              = $01
+NMITIMEN_H_IRQ               = $10
+NMITIMEN_V_IRQ               = $20
+NMITIMEN_NMI                 = $80
 NMITIMEN_GAME                = $B1
 
 ; JabberHead
@@ -142,6 +244,56 @@ JABBERHEAD_LUNGE             = $03
 JABBERHEAD_DIE               = $04
 JABBERHEAD_RETURN            = $05
 JABBERHEAD_WITHER            = $06
+
+; Joypad
+JOY_R                        = $10
+JOY_L                        = $20
+JOY_X                        = $40
+JOY_A                        = $80
+JOY_RIGHT                    = $100
+JOY_LEFT                     = $200
+JOY_DOWN                     = $400
+JOY_UP                       = $800
+JOY_START                    = $1000
+JOY_SELECT                   = $2000
+JOY_Y                        = $4000
+JOY_B                        = $8000
+
+; Layer
+LAYER_BG1                    = $01
+LAYER_BG2                    = $02
+LAYER_BG3                    = $04
+LAYER_BG4                    = $08
+LAYER_OBJ                    = $10
+CGADSUB_BACKDROP             = $20
+CGADSUB_HALF                 = $40
+CGADSUB_SUBTRACT             = $80
+
+; LimeSlimeState
+LIMESLIME_CREEP              = $01
+LIMESLIME_HIT_PAUSE          = $03
+LIMESLIME_DEATH_FADE         = $06
+
+; M7sel
+M7SEL_HFLIP                  = $01
+M7SEL_VFLIP                  = $02
+M7SEL_OUTSIDE_TRANSPARENT    = $80
+M7SEL_OUTSIDE_TILE0          = $C0
+
+; ManaBeastState
+MANABEAST_ZOOM_OUT_OF_VIEW   = $01
+MANABEAST_SHRINK_AWAY        = $05
+MANABEAST_DESCEND_FROM_TOP   = $06
+MANABEAST_FLY_ACROSS         = $07
+MANABEAST_START_FLY_IN       = $08
+MANABEAST_RECOVER_FROM_DIVE  = $09
+MANABEAST_HOVER              = $0B
+MANABEAST_ASCEND_FROM_BOTTOM = $0D
+MANABEAST_SHOW_RISING_FORM   = $0E
+MANABEAST_SHOW_FLY_BY_FORM   = $0F
+MANABEAST_FINAL_ZOOM         = $10
+MANABEAST_RESTART_FLY_IN     = $11
+MANABEAST_CHECK_DEFEATED     = $12
 
 ; MapChangeFlags
 MAP_CHANGE_BG3_SCENE         = $03
@@ -154,10 +306,23 @@ MAP_STATE_DOOR_WALK          = $20
 MAP_STATE_DOOR               = $40
 MAP_STATE_FLIGHT             = $80
 
+; MenuFlags
+MENU_LEAVE_STATE             = $01
+MENU_UPLOAD_TILEMAP          = $02
+MENU_UPLOAD_OAM              = $04
+MENU_ITEM_CURSOR             = $40
+MENU_SETTING_UP              = $80
+
 ; MenuMode
 MENU_MODE_NAMING             = $00
 MENU_MODE_FILE_SELECT        = $06
 MENU_MODE_SAVE               = $07
+
+; MenuModeFlags
+MENU_TEXT_ENDED              = $01
+MENU_SKIP_FADES              = $10
+MENU_EDITING                 = $20
+MENU_VALUE_CHANGED           = $80
 
 ; MenuResult
 MENU_RESULT_ITEM             = $00
@@ -186,6 +351,10 @@ NMI_REQUEST_WAIT             = $02
 NMI_REQUEST_PALETTE          = $04
 NMI_REQUEST_OAM              = $08
 
+; Reaction
+REACTION_RELEASED            = $0E
+REACTION_NONE                = $FF
+
 ; Refresh
 REFRESH_TYPE                 = $01
 REFRESH_STATUS               = $02
@@ -199,6 +368,14 @@ RING_WEAPONS                 = $03
 RING_HEAD                    = $04
 RING_BODY                    = $05
 RING_ACCESSORY               = $06
+
+; RingModeFlags
+RING_TEXT_OFF                = $01
+RING_SELECTION_DONE          = $02
+RING_EQUIPMENT               = $08
+RING_CHOOSING_TARGET         = $20
+RING_ENTRY_PICKED            = $40
+RING_SPIRIT_SPELLS           = $80
 
 ; RingState
 RING_STATE_IDLE              = $00
@@ -215,6 +392,10 @@ SCREEN_FX_MOSAIC             = $02
 SCREEN_FX_FLASH              = $04
 SCREEN_FX_RECENTRE           = $08
 SCREEN_FX_COLOUR_MATH_TIMER  = $10
+
+; ScriptedObjState
+SCRIPTEDOBJ_RUN_NEXT_ACTION  = $02
+SCRIPTEDOBJ_CHECK_DEFEATED   = $04
 
 ; SetupObj
 SETUPOBJ_COUNT               = $09
@@ -250,6 +431,10 @@ SHOP_MODE_FIELD              = $00
 SHOP_MODE_BUY                = $01
 SHOP_MODE_SELL               = $02
 SHOP_MODE_FORGE              = $03
+
+; SlotState
+SLOT_ACTIVE                  = $01
+SLOT_OFF                     = $80
 
 ; Sound
 SFX_CHARGE_TICK              = $A7
@@ -295,6 +480,10 @@ SOUND_CMD_SWAP_SFX_SIDES     = $FC
 SOUND_CMD_TRANSFER           = $FE
 SOUND_CMD_LEVEL_METER        = $FF
 
+; Spell
+SPELL_CURE_WATER             = $0B
+SPELL_REVIVIFIER             = $21
+
 ; SpellTargets
 SPELL_TARGETS_ALL            = $01
 SPELL_TARGETS_OBJECTS        = $02
@@ -327,6 +516,14 @@ STATUS_POISONED              = $2000
 STATUS_ENGULFED              = $4000
 STATUS_DEAD                  = $8000
 
+; TaskState
+TASK_FREE                    = $00
+TASK_RUNNING                 = $01
+TASK_READY                   = $02
+TASK_WAITING                 = $04
+TASK_CREATED                 = $08
+TASK_ENDING                  = $10
+
 ; TextCode
 TEXT_CODE_OPEN               = $50
 TEXT_CODE_CLOSE              = $51
@@ -334,6 +531,26 @@ TEXT_CODE_CLEAR              = $52
 TEXT_CODE_PRINT              = $53
 TEXT_CODE_CHOOSE_STEP        = $5A
 TEXT_CODE_CREDITS            = $7D
+
+; TimerState
+TIMER_FREE                   = $00
+TIMER_STOPPED                = $01
+TIMER_COUNTING               = $02
+
+; TropicalloState
+TROPICALLO_WAIT_APPEAR       = $01
+TROPICALLO_READY             = $02
+TROPICALLO_SPAWN_BRAMBLERS   = $03
+TROPICALLO_START_THROW       = $04
+TROPICALLO_RELEASE_SHOT      = $06
+TROPICALLO_LOWER_PIECES      = $07
+TROPICALLO_END_THROW         = $08
+TROPICALLO_SWING_PIECES_THEN_CAST = $09
+TROPICALLO_PULL_PIECES_BACK  = $0A
+TROPICALLO_REAPPEAR          = $0B
+TROPICALLO_IDLE              = $0C
+TROPICALLO_CHECK_DEFEATED    = $0E
+TROPICALLO_DEATH_EXPLOSIONS  = $0F
 
 ; UiSound
 UI_SFX_OPEN                  = $00
@@ -344,6 +561,19 @@ UI_SFX_CURSOR                = $04
 UI_SFX_CANCEL                = $05
 UI_SFX_CONFIRM               = $06
 UI_SFX_NAME_DONE             = $07
+
+; Vmain
+VMAIN_STEP_32                = $01
+VMAIN_STEP_128               = $02
+VMAIN_INCREMENT_HIGH         = $80
+
+; WallFaceEyeState
+WALLFACEEYE_WAIT_INTRO_LEFT  = $01
+WALLFACEEYE_WAIT_INTRO_RIGHT = $01
+
+; WallFaceState
+WALLFACE_CHECK_DEFEATED      = $04
+WALLFACE_DEATH_FADE          = $06
 
 ; Weapon
 WEAPON_MANA_SWORD            = $11

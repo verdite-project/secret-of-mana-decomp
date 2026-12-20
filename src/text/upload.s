@@ -46,17 +46,17 @@ Dialogue_UploadTilemap:
     cmp #$07
     beq @done
     lda a:dialogueDmaFlags
-    and #$08
+    and #DIALOGUE_DMA_CLEAR_TILEMAP
     beq @checkRequest
     jsr Dialogue_ClearTilemapVram
 @checkRequest:
     lda a:dialogueRequests
-    and #$40
+    and #DIALOGUE_REQ_TILEMAP
     beq @done
     .i16
     ldx #$5820
     lda a:dialogueDmaFlags
-    and #$01
+    and #DIALOGUE_DMA_TILEMAP
     beq @windowTilemap
     ldx #$5800
     stx a:VMADDL
@@ -70,16 +70,16 @@ Dialogue_UploadTilemap:
     ldx a:dialogueTilemapSize
     stx a:DASL7
     sep #$20
-    lda #$01
+    lda #DMAP_2REGS
     sta a:DMAP7
-    lda #$18
+    lda #<VMDATAL
     sta a:BBAD7
     lda #$7E
     sta a:A1B7
     lda a:dialogueRequests
-    and #$BD
+    and #$FF ^ (DIALOGUE_REQ_TILES|DIALOGUE_REQ_TILEMAP)
     sta a:dialogueRequests
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
 @done:
     rts
@@ -112,13 +112,13 @@ Dialogue_ClearTilemapVram:
     sta a:DASL7
     sep #$20
     .a8
-    lda #$09
+    lda #DMAP_2REGS|DMAP_FIXED
     sta a:DMAP7
-    lda #$18
+    lda #<VMDATAL
     sta a:BBAD7
     lda #$7E
     sta a:A1B7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     rts
 
@@ -127,12 +127,12 @@ Dialogue_ClearTilemapVram:
 Dialogue_UploadTiles:
     lda a:dialogueDmaFlags
     .a8
-    and #$04
+    and #DIALOGUE_DMA_CREDITS_TILES
     beq @checkTiles
     jsr Dialogue_UploadCreditsTiles
 @checkTiles:
     lda a:dialogueRequests
-    and #$02
+    and #DIALOGUE_REQ_TILES
     beq @done
     jsr Dialogue_UploadTileRowsMode7
     jsr Dialogue_UploadTileBlock
@@ -159,14 +159,14 @@ Dialogue_UploadTileRowsMode7:
     stx a:VMADDL
     ldx a:dialogueTileSize
     stx a:DASL7
-    lda #$01
+    lda #DMAP_2REGS
     sta a:DMAP7
-    lda #$18
+    lda #<VMDATAL
     sta a:BBAD7
     sty a:A1TL7
     lda #$7E
     sta a:A1B7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     rep #$20
     .a16
@@ -196,16 +196,16 @@ Dialogue_UploadTileBlock:
     stx a:VMADDL
     ldx a:dialogueTileSize
     stx a:DASL7
-    lda #$01
+    lda #DMAP_2REGS
     sta a:DMAP7
-    lda #$18
+    lda #<VMDATAL
     sta a:BBAD7
     .i16
     ldx #.loword(uiTileStaging)
     stx a:A1TL7
     lda #$7E
     sta a:A1B7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
 @done:
     rts
@@ -216,19 +216,19 @@ Dialogue_UploadTileBlock:
 Dialogue_UploadCreditsTiles:
     lda f:dialogueDmaFlags
     .a8
-    and #$FB
+    and #$FF ^ DIALOGUE_DMA_CREDITS_TILES
     sta f:dialogueDmaFlags
     .i16
     ldx #$7440
     stx a:VMADDL
-    lda #$01
+    lda #DMAP_2REGS
     sta a:DMAP7
     ldx #.loword(uiTileStaging)
     stx a:A1TL7
     jsr Ui_StartVramDma256
     ldx #$7540
     stx a:VMADDL
-    lda #$09
+    lda #DMAP_2REGS|DMAP_FIXED
     sta a:DMAP7
     ldx #$9500
     stx a:A1TL7
@@ -239,10 +239,10 @@ Ui_StartVramDma256:
     ldx #$0100
     stx a:DASL7
     .a8
-    lda #$18
+    lda #<VMDATAL
     sta a:BBAD7
     lda #$7E
     sta a:A1B7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     rts

@@ -53,7 +53,7 @@ BitingLizard_DeathFlicker:
     stz a:SetupObject::stateTimer,x
     inc a:SetupObject::state,x
     lda a:SetupObject::drawFlags,x
-    ora #$0004
+    ora #SETUPOBJ_DRAW_FLICKER
     sta a:SetupObject::drawFlags,x
     stz a:SetupObject::shadowSize,x
 @done:
@@ -428,7 +428,7 @@ BitingLizard_SpitTarget:
     bne @setFlinch
     lda a:Actor::status,x
     bmi @setFlinch
-    lda #$0E
+    lda #REACTION_RELEASED
     sta a:Actor::reaction,y
 @setFlinch:
     lda #$01

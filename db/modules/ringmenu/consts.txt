@@ -17,3 +17,10 @@ SHOP_MODE_FIELD       0   ShopMode
 SHOP_MODE_BUY         1   ShopMode
 SHOP_MODE_SELL        2   ShopMode
 SHOP_MODE_FORGE       3   ShopMode
+# ringModeFlags bits (consts)
+RING_TEXT_OFF         $01 RingModeFlags   # text window off
+RING_SELECTION_DONE   $02 RingModeFlags
+RING_EQUIPMENT        $08 RingModeFlags   # the equipment rings
+RING_CHOOSING_TARGET  $20 RingModeFlags
+RING_ENTRY_PICKED     $40 RingModeFlags   # second press pending
+RING_SPIRIT_SPELLS    $80 RingModeFlags   # the spell list of a spirit

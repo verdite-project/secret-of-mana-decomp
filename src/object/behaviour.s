@@ -328,11 +328,11 @@ SetupObj_RunActionHandler:
     bit #$0001
     bne @done
     lda a:dialogueRequests
-    bit #$0040
+    bit #DIALOGUE_REQ_TILEMAP
     bne @done
     lda a:Actor::effectState,x
     and #$00FF
-    cmp #$00C0
+    cmp #EFFECT_ON_TARGET
     beq @done
     lda a:SetupObject::actionHandler,x
     beq @done
@@ -415,7 +415,7 @@ SetupObj_TestCharacterContact:
     sta z:<bodyContactActor
     tax
     lda a:Actor::slotState,x
-    cmp #$0001
+    cmp #SLOT_ACTIVE
     bne @done
     lda a:Actor::xPos,x
     sta z:<charBoxX

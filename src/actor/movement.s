@@ -28,17 +28,17 @@ Object_MoveAll:
     plx
     txa
     clc
-    adc #$0200
+    adc #.sizeof(Actor)
     tax
     sep #$20
     .a8
     bit z:mapEntityMode
     bmi @shortList
-    cpx #$1800
+    cpx #12*.sizeof(Actor)
     bcc @nextObject
     rts
 @shortList:
-    cpx #$0C00
+    cpx #6*.sizeof(Actor)
     bcc @nextObject
     rts
 
@@ -210,7 +210,7 @@ Actor_ApplyGroundEffects:
     bmi @selectAnimation
     lda z:eventState
     beq @checkCharge
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc @checkTriggerActor
     cpx z:eventOtherActor
     beq @selectAnimation
@@ -436,7 +436,7 @@ Actor_SelectMoveAnimation:
     rep #$10
     .i16
     ldx z:moveActor
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs Actor_ClearForcedMove
     lda a:.loword(actors+Actor::actionKind),x
     ora a:.loword(actors+Actor::effectState),x
@@ -448,9 +448,9 @@ Actor_SelectMoveAnimation:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::status),x
-    bit #$4160
+    bit #STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_ENGULFED
     bne Actor_ClearForcedMove
-    bit #$8404
+    bit #STATUS_TANGLED|STATUS_BARREL|STATUS_DEAD
     sep #$20
     .a8
     beq @normalMove
@@ -478,7 +478,7 @@ Actor_SelectMoveAnimation:
     lda #$01
     bra @storeFacing
 @faceUp:
-    lda #$00
+    lda #FACING_UP
 @storeFacing:
     sta a:.loword(actors+Actor::facing),x
 @pickAnim:
@@ -552,7 +552,7 @@ Actor_SelectMoveAnimation:
 @testSlowStatus:
     lda a:.loword(actors+Actor::status),x
     ora a:.loword(actors+Actor::status+1),x
-    bit #$04
+    bit #STATUS_TANGLED
     beq @statusFacing
     lda z:moveSpeedX
     asl a
@@ -587,7 +587,7 @@ Actor_SelectMoveAnimation:
     lda #$01
     bra @statusStoreFacing
 @statusFaceUp:
-    lda #$00
+    lda #FACING_UP
 @statusStoreFacing:
     sta a:.loword(actors+Actor::facing),x
 @statusPickAnim:
@@ -893,7 +893,7 @@ Actor_CheckTargetTile:
     lsr a
     bcs @skipStepTest
     lda z:mapChangeState
-    bit #$20
+    bit #MAP_STATE_DOOR_WALK
     beq @checkScriptControl
     lda z:doorWalkMode
     cmp #$05
@@ -1062,7 +1062,7 @@ Actor_ApplyMove:
     sep #$20
     .a8
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @storeLayerFlags
     lda z:moveLayerFlags
     and #$08
@@ -1111,7 +1111,7 @@ Actor_ApplyMove:
     adc z:layer1PixelWidth
 @storeX:
     sta a:.loword(actors+Actor::xPos),x
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @noScrollX
     sec
     sbc z:moveCameraX
@@ -1156,7 +1156,7 @@ Actor_ApplyMove:
     adc z:layer1PixelHeight
 @storeY:
     sta a:.loword(actors+Actor::yPos),x
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @done
     sec
     sbc z:moveCameraY

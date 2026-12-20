@@ -854,7 +854,11 @@ Fx_EffectData:
 Fx_DarkForceEffect:
     .incbin "assets/misc/fx_effects_f800.bin", $1E, $4
     .addr .loword(Fx_EffectData)
-    .incbin "assets/misc/fx_effects_f800.bin", $24, $A
+    .incbin "assets/misc/fx_effects_f800.bin", $24, $2
+    .addr .loword(Anim_ColorSets+1550)
+    .incbin "assets/misc/fx_effects_f800.bin", $28, $2
+    .addr .loword(Pal_Sprites+4290)
+    .incbin "assets/misc/fx_effects_f800.bin", $2C, $2
 
 Fx_DarkForceFrames:
     .incbin "assets/misc/fx_effects_f800.bin", $2E, $A
@@ -883,7 +887,11 @@ Fx_FireballTrailHistory:
 Fx_FireballEffect:
     .incbin "assets/misc/fx_effects_f800.bin", $A3, $4
     .addr .loword(Fx_FireballBlocks)
-    .incbin "assets/misc/fx_effects_f800.bin", $A9, $A
+    .incbin "assets/misc/fx_effects_f800.bin", $A9, $2
+    .addr .loword(Anim_ColorSets+1920)
+    .incbin "assets/misc/fx_effects_f800.bin", $AD, $2
+    .addr .loword(Pal_Sprites+3960)
+    .incbin "assets/misc/fx_effects_f800.bin", $B1, $2
 
 Fx_EvilGateBlocks:
     .incbin "assets/misc/fx_effects_f800.bin", $B3, $24
@@ -891,7 +899,11 @@ Fx_EvilGateBlocks:
 Fx_EvilGateEffect:
     .incbin "assets/misc/fx_effects_f800.bin", $D7, $4
     .addr .loword(Fx_EvilGateBlocks)
-    .incbin "assets/misc/fx_effects_f800.bin", $DD, $A
+    .incbin "assets/misc/fx_effects_f800.bin", $DD, $2
+    .addr .loword(Anim_ColorSets+1510)
+    .incbin "assets/misc/fx_effects_f800.bin", $E1, $2
+    .addr .loword(Pal_Sprites+4290)
+    .incbin "assets/misc/fx_effects_f800.bin", $E5, $2
 
 Fx_EvilGateFrames:
     .incbin "assets/misc/fx_effects_f800.bin", $E7, $20

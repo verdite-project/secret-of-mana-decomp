@@ -1,0 +1,12 @@
+# Constants of boot (the boot program's task kernel). Format: docs/database.md.
+# TaskBlock::state (Task_Yield, Task_Create, Task_MakeReady, Task_ReapDead)
+TASK_FREE            $00 TaskState
+TASK_RUNNING         $01 TaskState
+TASK_READY           $02 TaskState    # in the ready list (Task_InsertReady)
+TASK_WAITING         $04 TaskState    # waiting for a message; Task_MakeReady wakes it
+TASK_CREATED         $08 TaskState    # Task_Create; the first switch runs the entry routine
+TASK_ENDING          $10 TaskState    # the next switch runs the exit routine (Task_ReapDead)
+# TimerSlot::state (Timer_Alloc, Timer_TickBeforeVblank)
+TIMER_FREE           $00 TimerState
+TIMER_STOPPED        $01 TimerState   # stopped or expired
+TIMER_COUNTING       $02 TimerState

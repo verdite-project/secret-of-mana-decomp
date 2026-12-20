@@ -19,7 +19,7 @@ Kilroy_Init:
     sta a:SetupObject::z,x
     stz a:BossObject::mode,x
     .i16
-    ldy #$3801
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$1
     ldx #.loword(KilroyTop_Update)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
@@ -200,7 +200,7 @@ KilroyTop_Start:
     lda #$0034
     sta a:SetupObject::params+6,x
     jsr SetupObj_SetAnimation
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     inc a:SetupObject::state,x
     stz a:SetupObject::params+2,x
@@ -266,10 +266,10 @@ KilroyTop_MatchAction:
     sta z:<flipBits
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
-    and #$FF3F
+    and #$FFFF ^ (SETUPOBJ_HFLIP|SETUPOBJ_VFLIP)
     ora z:<flipBits
     sta a:SetupObject::flags,x
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
 @done:
     clc

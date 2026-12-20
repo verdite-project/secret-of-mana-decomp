@@ -277,7 +277,7 @@ SpikeyTiger_PinTarget:
     adc #$E000
     tay
     lda a:Actor::status,y
-    and #$C568
+    and #STATUS_IMMOBILE|STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_BARREL|STATUS_ENGULFED|STATUS_DEAD
     bne @done
     sep #$20
     .a8
@@ -321,7 +321,7 @@ SpikeyTiger_ReleaseTarget:
     .a8
     lda a:Actor::effectState,y
     bne @setFlinch
-    lda #$0E
+    lda #REACTION_RELEASED
     sta a:Actor::reaction,y
 @setFlinch:
     lda #$01

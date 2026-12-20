@@ -20,13 +20,13 @@ SpringBeak_Init:
     stz a:BossObject::mode,x
     stx z:<selfObject
     .i16
-    ldy #$3821
+    ldy #SETUPOBJ_FIXED_SCREEN_Y|SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$1
     ldx #.loword(SpringBeakPart_Update)
     jsr SetupObj_Allocate
     lda z:<selfObject
     sta a:SetupObject::params,x
     stz a:SetupObject::params+2,x
-    ldy #$3821
+    ldy #SETUPOBJ_FIXED_SCREEN_Y|SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$1
     ldx #.loword(SpringBeakPart_Update)
     jsr SetupObj_Allocate
     lda z:<selfObject
@@ -533,7 +533,7 @@ SpringBeakPart_Start:
     ldx z:<setupCurObject
     jsr SetupObj_SelectFrameBankC7
     .a16
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     inc a:SetupObject::state,x
     lda #$014A
@@ -554,10 +554,10 @@ SpringBeakPart_Run:
     bcs @free
     ldy a:SetupObject::params,x
     lda a:SetupObject::flags,y
-    and #$0040
+    and #SETUPOBJ_HFLIP
     sta z:<parentMirrorBit
     lda a:SetupObject::flags,x
-    and #$FFBF
+    and #$FFFF ^ SETUPOBJ_HFLIP
     ora z:<parentMirrorBit
     sta a:SetupObject::flags,x
     sep #$20
@@ -623,7 +623,7 @@ SpringBeakPart_FollowParent:
     sta z:<partOffsetY
     lda a:SetupObject::flags,y
     .a16
-    bit #$0040
+    bit #SETUPOBJ_HFLIP
     beq @notMirrored
     lda z:<partOffsetX
     eor z:<setupAllOnes

@@ -66,16 +66,16 @@ Menu_RunScreen:
     asl a
     tax
     jsr (.loword(Menu_StateInits),x)    ; state set-up routine (C7)
-    lda #$81
+    lda #NMITIMEN_JOYPAD|NMITIMEN_NMI
     sta f:NMITIMEN
     jsr Menu_FadeIn
 @waitVblankEnd:
     lda f:HVBJOY
-    and #$80
+    and #HVBJOY_VBLANK
     bne @waitVblankEnd
 @waitVblankStart:
     lda f:HVBJOY
-    and #$80
+    and #HVBJOY_VBLANK
     beq @waitVblankStart
     jsr Menu_UploadPending
     jsr Menu_CountIdleFrames
@@ -90,10 +90,10 @@ Menu_RunScreen:
     jsr Menu_DispatchButtons
 @checkExit:
     lda a:.loword(menuFlags)
-    and #$01
+    and #MENU_LEAVE_STATE
     beq @waitVblankEnd
     lda a:.loword(menuNextState)
-    cmp #$FF
+    cmp #MENU_STATE_EXIT
     beq @leaveScreen
     sta a:.loword(menuState)
     jmp @enterState
@@ -113,7 +113,7 @@ Menu_RunScreen:
     jsr Menu_UploadTilemap
     lda #$80
     trb a:.loword(menuFlags)
-    lda #$01
+    lda #NMITIMEN_JOYPAD
     sta f:NMITIMEN
     rep #$20
     .a16
@@ -226,7 +226,7 @@ Menu_RaiseSpritePriority:
 Menu_GetCursorSprites:
     lda a:.loword(menuModeFlags)
     .a8
-    bit #$20
+    bit #MENU_EDITING
     beq @currentCharacter
     lda #$03
     bra @lookUp
@@ -280,9 +280,9 @@ Menu_UploadOam:
     .i16
     ldx #$0000
     stx a:OAMADDL
-    lda #$00
+    lda #DMAP_1REG
     sta a:DMAP7
-    lda #$04
+    lda #<OAMDATA
     sta a:BBAD7
     ldx #$9C00
     stx a:A1TL7
@@ -290,7 +290,7 @@ Menu_UploadOam:
     sta a:A1B7
     ldx #$0220
     stx a:DASL7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     plb
     rts

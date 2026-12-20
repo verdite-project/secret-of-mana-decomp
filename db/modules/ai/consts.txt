@@ -30,3 +30,5 @@ AI_ACTION_MOVE        $C1 AiAction   # aiActionArgs = direction bits, two parame
 # AI: type ids of the three characters (Ai_Start / Ai_RecalculateCharacterStats test
 # typeId - $80 < 3)
 AI_TYPE_FIRST_CHARACTER $80 AiType
+AI_TYPE_FIRST_BOSS      $57 AiType   # types $57-$7F are bosses (Stats_ClassifyActor: ACTOR_KIND_BOSS)
+AI_TYPE_FIRST_NONCOMBAT $83 AiType   # types $83 and up have no stats (ACTOR_KIND_NONCOMBAT)

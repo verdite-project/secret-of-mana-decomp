@@ -79,7 +79,7 @@ Ai_RunAndApplyAction:
     stz a:.loword(actors+Actor::diagonalMove),x
     stz a:.loword(actors+Actor::animId),x
     stz a:.loword(actors+Actor::aiMoveActive),x
-    lda #$FF
+    lda #ANIM_KEY_RESTART
     sta a:.loword(actors+Actor::animKey),x
 @done:
     rtl
@@ -98,7 +98,7 @@ Ai_RunAndApplyAction:
     rtl
 @startSwing:
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @done
     bit z:mapEntityMode
     bpl @done
@@ -116,7 +116,7 @@ Ai_RunAndApplyAction:
     sta a:.loword(actors+Actor::actionKind),x
     lda #$80
     sta a:.loword(actors+Actor::aiWaitAnimEnd),x
-    lda #$FF
+    lda #ANIM_KEY_RESTART
     sta a:.loword(actors+Actor::animKey),x
     stz a:.loword(actors+Actor::xSpeed),x
     stz a:.loword(actors+Actor::ySpeed),x
@@ -140,7 +140,7 @@ Ai_RunAndApplyAction:
     sta a:.loword(actors+Actor::actionKind),x
     lda #$80
     sta a:.loword(actors+Actor::aiWaitAnimEnd),x
-    lda #$FF
+    lda #ANIM_KEY_RESTART
     sta a:.loword(actors+Actor::animKey),x
     stz a:.loword(actors+Actor::xSpeed),x
     stz a:.loword(actors+Actor::ySpeed),x
@@ -178,7 +178,7 @@ Ai_RunAndApplyAction:
     jsr Object_LoadTypeRecord
     jsl Object_InitPaletteAndMonsterFar
     sep #$20
-    lda #$FF
+    lda #ANIM_KEY_RESTART
     sta a:.loword(actors+Actor::animKey),x
     stz a:.loword(actors+Actor::colorCycle2),x
     stz a:.loword(actors+Actor::colorCycle),x
@@ -223,14 +223,14 @@ Ai_RunAndApplyAction:
     jsr Ai_DirectionToFacing
     sta a:.loword(actors+Actor::facing),x
     lda a:.loword(actors+Actor::animKey),x
-    cmp #$FF
+    cmp #ANIM_KEY_RESTART
     rep #$20
     .a16
     beq @storeAnimKey
     lda a:.loword(actors+Actor::facing),x
     cmp z:prevFacing
     beq @keepAnim
-    lda #$00FF
+    lda #ANIM_KEY_RESTART
 @storeAnimKey:
     sta a:.loword(actors+Actor::animKey),x
     stz a:.loword(actors+Actor::xSpeed),x
@@ -298,7 +298,7 @@ Menu_ApplyResult:
     .a8
     lda a:menuResultKind
     bpl @kindPositive
-    cmp #$C0
+    cmp #MENU_RESULT_SCREEN
     bne @done
     stz a:dialogueRequests
     jmp Screen_RestoreAfterMenu

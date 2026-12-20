@@ -595,9 +595,9 @@ Pic_BuildLookup:
 @offsetLoop:
     stx z:@offsetIndex
     ldy z:@offsetSlot
-    lda f:$7E59E0,x
+    lda f:picSeedOffsets,x
     sta a:PicColour::red,y
-    lda f:$7E59E2,x
+    lda f:picSeedOffsets+2,x
     sta a:PicColour::blue,y
     tyx
     jsr Pic_SpreadOffsetRotations

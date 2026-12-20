@@ -89,7 +89,7 @@ Joy_DetectMultitap:
     stz z:@multitapFlags
 @waitAutoRead:
     lda a:HVBJOY
-    and #$01
+    and #HVBJOY_JOYPAD_BUSY
     bne @waitAutoRead
     stz a:JOYSER0                       ; latch high
     lda #$01
@@ -168,7 +168,7 @@ Joy_ReadMultitapPort2:
     stz z:@multitapFlags
 @waitAutoRead:
     lda a:HVBJOY
-    and #$01
+    and #HVBJOY_JOYPAD_BUSY
     bne @waitAutoRead
     lda a:JOY1H
     sta z:@pad1Buttons+1

@@ -567,6 +567,7 @@ DC:FA25 routine Fx_DrawEvilGateFrame
 DC:FA54 local   nextSprite
 DC:FA6A routine Fx_StepEvilGateFar
 DC:FA6E routine Fx_StepEvilGate
+DC:FA8B data    Fx_BurstBlocks
 # --- local labels: branch targets inside routines (loc-b)
 D3:EB05 local   testOverflowY
 D3:EB07 local   negativeY

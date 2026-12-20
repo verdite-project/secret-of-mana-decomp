@@ -74,3 +74,103 @@ SOUND_CMD_SIGNAL            $FB SoundCommand
 SOUND_CMD_SWAP_SFX_SIDES    $FC SoundCommand
 SOUND_CMD_TRANSFER          $FE SoundCommand
 SOUND_CMD_LEVEL_METER       $FF SoundCommand
+# Joypad word as read from JOYnL/JOYnH (joypadHeld, ringPad, menuPreviousPads, ...); byte
+# accesses to the high byte are written .hibyte(JOY_...). Standard SNES button bits (consts).
+JOY_B                       $8000 Joypad
+JOY_Y                       $4000 Joypad
+JOY_SELECT                  $2000 Joypad
+JOY_START                   $1000 Joypad
+JOY_UP                      $0800 Joypad
+JOY_DOWN                    $0400 Joypad
+JOY_LEFT                    $0200 Joypad
+JOY_RIGHT                   $0100 Joypad
+JOY_A                       $0080 Joypad
+JOY_X                       $0040 Joypad
+JOY_L                       $0020 Joypad
+JOY_R                       $0010 Joypad
+# Standard SNES register bits (the register names themselves are built in: tools/dis/hardware.py).
+INIDISP_FORCE_BLANK         $80 Inidisp
+INIDISP_BRIGHTNESS_MAX      $0F Inidisp
+NMITIMEN_NMI                $80 Interrupts
+NMITIMEN_V_IRQ              $20 Interrupts
+NMITIMEN_H_IRQ              $10 Interrupts
+NMITIMEN_JOYPAD             $01 Interrupts      # automatic joypad read
+HVBJOY_VBLANK               $80 Hvbjoy
+HVBJOY_HBLANK               $40 Hvbjoy
+HVBJOY_JOYPAD_BUSY          $01 Hvbjoy          # automatic joypad read in progress
+VMAIN_INCREMENT_HIGH        $80 Vmain           # step the VRAM address after the high byte (VMDATAH)
+VMAIN_STEP_32               $01 Vmain
+VMAIN_STEP_128              $02 Vmain
+# DMAPn: transfer pattern (bits 0-2) and flags
+DMAP_1REG                   $00 Dmap            # one B-bus register
+DMAP_2REGS                  $01 Dmap            # two registers, alternating (VMDATAL / VMDATAH)
+DMAP_1REG_TWICE             $02 Dmap            # one register written twice (scroll, CGDATA)
+DMAP_2REGS_TWICE            $03 Dmap
+DMAP_4REGS                  $04 Dmap
+DMAP_FIXED                  $08 Dmap            # the A-bus address does not move
+DMAP_DECREMENT              $10 Dmap
+DMAP_INDIRECT               $40 Dmap            # HDMA: table entries point at the data
+DMAP_B_TO_A                 $80 Dmap            # read from the PPU into memory
+# MDMAEN / HDMAEN channel bits
+DMA_CH0                     $01 DmaChannel
+DMA_CH1                     $02 DmaChannel
+DMA_CH2                     $04 DmaChannel
+DMA_CH3                     $08 DmaChannel
+DMA_CH4                     $10 DmaChannel
+DMA_CH5                     $20 DmaChannel
+DMA_CH6                     $40 DmaChannel
+DMA_CH7                     $80 DmaChannel
+# TM / TS / TMW / TSW layers, also the low bits of CGADSUB
+LAYER_BG1                   $01 Layer
+LAYER_BG2                   $02 Layer
+LAYER_BG3                   $04 Layer
+LAYER_BG4                   $08 Layer
+LAYER_OBJ                   $10 Layer
+CGADSUB_BACKDROP            $20 Layer
+CGADSUB_HALF                $40 Layer
+CGADSUB_SUBTRACT            $80 Layer
+CGWSEL_DIRECT_COLOUR        $01 Cgwsel
+CGWSEL_SUBSCREEN            $02 Cgwsel          # colour math with the sub screen (else the fixed colour)
+CGWSEL_MATH_INSIDE_WINDOW   $10 Cgwsel
+CGWSEL_MATH_OUTSIDE_WINDOW  $20 Cgwsel
+CGWSEL_MATH_NEVER           $30 Cgwsel
+COLDATA_RED                 $20 Coldata
+COLDATA_GREEN               $40 Coldata
+COLDATA_BLUE                $80 Coldata
+M7SEL_HFLIP                 $01 M7sel
+M7SEL_VFLIP                 $02 M7sel
+M7SEL_OUTSIDE_TRANSPARENT   $80 M7sel
+M7SEL_OUTSIDE_TILE0         $C0 M7sel
+# Actor::slotState (read as a byte; often written as a word)
+SLOT_ACTIVE                 $01 SlotState       # the record is in use and updated
+SLOT_OFF                    $80 SlotState       # present but switched off: a character taken out of the party (Event_OpPartyRemove)
+# Actor::facing (Ai_FacingToDirection, Fx_FacingToHeading, Field_TryTalk); 2 and up = sideways
+FACING_UP                   $00 Facing
+FACING_DOWN                 $01 Facing
+FACING_RIGHT                $02 Facing
+FACING_LEFT                 $82 Facing
+FACING_LEFT_BIT             $80 Facing          # eor turns right into left and back
+# Actor::aiTargetA / aiTargetB: slot of the target
+AI_TARGET_NONE              $FF AiTarget        # no target (Combat_ForgetSlot, Ai_GetTargetB)
+# Actor::animKey
+ANIM_KEY_RESTART            $FF AnimKey         # matches no facing/animId pair: the next Actor_UpdateAnimation looks the script up again
+# dialogueRequests bits (Dialogue_RequestUpload; Field_Nmi / Field_NmiDialogueWindow act on them)
+DIALOGUE_REQ_STREAM         $01 DialogueReq     # the dialogue engine owns the text stream
+DIALOGUE_REQ_TILES          $02 DialogueReq     # upload the window tiles
+DIALOGUE_REQ_WINDOW         $20 DialogueReq     # a window is on screen (Print_ApplyBackground): the NMI uses its palette, death fades wait
+DIALOGUE_REQ_TILEMAP        $40 DialogueReq     # upload the window tilemap
+DIALOGUE_REQ_CHOICE         $80 DialogueReq     # a choice was made: jump to choiceSlotPtr
+# dialogueFlags bits
+DIALOGUE_ROW_FULL           $01 DialogueFlag
+DIALOGUE_GOLD_PENDING       $04 DialogueFlag    # a gold amount is waiting to be printed
+DIALOGUE_IN_SUBSTRING       $08 DialogueFlag
+DIALOGUE_KEEP_POSITION      $10 DialogueFlag    # keep the stream position
+DIALOGUE_PAGE_CLEAR         $40 DialogueFlag    # the page needs clearing
+DIALOGUE_PAGE_ENDED         $80 DialogueFlag    # close or choose
+# dialogueDmaFlags bits
+DIALOGUE_DMA_TILEMAP        $01 DialogueDma     # tilemap 7E:9400 to VRAM $5800
+DIALOGUE_DMA_CREDITS_TILES  $04 DialogueDma
+DIALOGUE_DMA_CLEAR_TILEMAP  $08 DialogueDma     # clear the window tilemap in VRAM
+# Actor::reaction
+REACTION_NONE               $FF Reaction        # no reaction animation to start
+REACTION_RELEASED           $0E Reaction        # set on the held character by every boss *_ReleaseTarget (and BitingLizard_SpitTarget)

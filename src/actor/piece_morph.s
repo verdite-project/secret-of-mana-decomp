@@ -53,7 +53,7 @@ Actor_ClearMotionState:
     sta a:.loword(actors+Actor::colorCycle),x
     sta a:.loword(actors+Actor::colorCycle2),x
     sta a:.loword(actors+Actor::pendingSpellHit),x
-    lda #$00FF
+    lda #ANIM_KEY_RESTART
     sta a:.loword(actors+Actor::animKey),x
     rtl
 
@@ -88,11 +88,11 @@ Object_FindFreeOrOffscreenSlot:
 @skipSlot:
     tya
     sec
-    sbc #$0200
+    sbc #.sizeof(Actor)
     tay
     sep #$20
     .a8
-    cpy #$0600
+    cpy #3*.sizeof(Actor)
     bcs @nextSlot
 @notFound:
     rtl
@@ -148,7 +148,7 @@ Object_CloneActor:
     and #$0F
     ora z:clonePriorityBits
     sta a:.loword(actors+Actor::oamAttr),y
-    lda #$FF
+    lda #ANIM_KEY_RESTART
     sta a:.loword(actors+Actor::animKey),y
     tyx
     stz a:.loword(actors+Actor::colorCycle2),x

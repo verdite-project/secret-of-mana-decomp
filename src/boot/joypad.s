@@ -45,11 +45,11 @@ Irq_Install:
     lda f:RDNMI
 @waitVblankEnd:
     lda f:HVBJOY
-    bit #$80
+    bit #HVBJOY_VBLANK
     bne @waitVblankEnd
 @waitVblank:
     lda f:HVBJOY
-    bit #$80
+    bit #HVBJOY_VBLANK
     beq @waitVblank
     lda a:.loword(nmitimenShadow)
     ora #$20

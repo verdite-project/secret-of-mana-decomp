@@ -35,7 +35,7 @@ SetupBurst_Start:
     sta a:Actor::colorCycle,x
     lda #$000F
     sta a:SetupObject::paletteRows,x
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     lda #$07FF
     sta a:Actor::screenY,x

@@ -39,8 +39,8 @@ SetupObj_SpawnShadow:
     sta z:<shadowY
     lda a:SetupObject::flags,x
     .a16
-    and #$0007
-    ora #$2800
+    and #SETUPOBJ_CAMERA_MASK|SETUPOBJ_MODE7
+    ora #SETUPOBJ_ANIMATED|SETUPOBJ_UPPER_SLOT
     tay
     .i16
     ldx #.loword(SetupShadow_Update)
@@ -88,8 +88,8 @@ SetupObj_SpawnProjectile:
     adc #$E000
     sta z:<shotTarget
     lda a:SetupObject::flags,x
-    and #$0003
-    ora #$AA20
+    and #SETUPOBJ_CAMERA_MASK
+    ora #SETUPOBJ_FIXED_SCREEN_Y|SETUPOBJ_ANIMATED|SETUPOBJ_UPPER_SLOT|SETUPOBJ_CELL_TILES|$200
     tay
     lda z:<shotKind
     asl a
@@ -224,7 +224,7 @@ SetupObj_TestHitDisplayDone:
     bne @displayDue
     lda a:Actor::effectState,x
     and #$00FF
-    cmp #$0040
+    cmp #EFFECT_NUMBER
     beq @displayDue
 @done:
     sec
@@ -240,7 +240,7 @@ SetupObj_TestHitDisplayDone:
 ScriptedObj_Update:
     lda a:SetupObject::state,x
     .a16
-    cmp #$0004
+    cmp #SCRIPTEDOBJ_CHECK_DEFEATED
     bcc @ownStates
     lda a:BossObject::extraStates,x
     beq @ownStates
@@ -291,7 +291,7 @@ ScriptedObj_Start:
     lda a:BossObject::startList,x
     sta a:BossObject::actionList,x
     stz a:BossObject::actionListPos,x
-    lda #$0002
+    lda #SCRIPTEDOBJ_RUN_NEXT_ACTION
     sta a:SetupObject::state,x
     stz a:BossObject::castPending,x
     stz a:BossObject::actionDuration,x
@@ -387,7 +387,7 @@ ScriptedObj_PickList:
     bne @notDying
     jsr SetupObj_TestDead
     bcc @notDying
-    lda #$0004
+    lda #SCRIPTEDOBJ_CHECK_DEFEATED
     sta a:SetupObject::state,x
     pla
     jmp SetupObj_CheckDefeated
@@ -480,7 +480,7 @@ ScriptedObj_TestActionDone:
 @dying:
     jsr SetupObj_TestDead
     bcc @notHit
-    lda #$0004
+    lda #SCRIPTEDOBJ_CHECK_DEFEATED
     sta a:SetupObject::state,x
     clc
     rts
@@ -775,8 +775,8 @@ ActionOp_SetHFlip:
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
     .a16
-    and #$FFBF
-    ora #$0040
+    and #$FFFF ^ SETUPOBJ_HFLIP
+    ora #SETUPOBJ_HFLIP
     sta a:SetupObject::flags,x
     rts
 
@@ -785,8 +785,8 @@ ActionOp_SetVFlip:
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
     .a16
-    and #$FF7F
-    ora #$0080
+    and #$FFFF ^ SETUPOBJ_VFLIP
+    ora #SETUPOBJ_VFLIP
     sta a:SetupObject::flags,x
     rts
 
@@ -813,7 +813,7 @@ ActionOp_ClearHFlip:
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
     .a16
-    and #$FFBF
+    and #$FFFF ^ SETUPOBJ_HFLIP
     sta a:SetupObject::flags,x
     rts
 
@@ -822,7 +822,7 @@ ActionOp_ClearVFlip:
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
     .a16
-    and #$FF7F
+    and #$FFFF ^ SETUPOBJ_VFLIP
     sta a:SetupObject::flags,x
     rts
 
@@ -890,7 +890,7 @@ ActionOp_SpawnProjectile:
     phy
     ldy a:BossObject::targetSlot,x
     lda a:SetupObject::flags,x
-    bit #$0040
+    bit #SETUPOBJ_HFLIP
     beq @spawn
     lda z:<shotX
     eor #$FFFF
@@ -1025,10 +1025,10 @@ SetupObj_SetSpellTargets:
     tay
     lda a:Actor::slotState,y
     and #$00FF
-    cmp #$0001
+    cmp #SLOT_ACTIVE
     bne @skipCharacter
     lda a:Actor::status,y
-    bit #$8000
+    bit #STATUS_DEAD
     bne @skipCharacter
     lda z:<setupCurObject
     clc
@@ -1076,10 +1076,10 @@ SetupObj_SetSpellTargets:
     tay
     lda a:Actor::slotState,y
     and #$00FF
-    cmp #$0001
+    cmp #SLOT_ACTIVE
     bne @skipObject
     lda a:Actor::status,y
-    bit #$8000
+    bit #STATUS_DEAD
     bne @skipObject
     lda z:<setupCurObject
     clc
@@ -1174,7 +1174,7 @@ SetupObj_TestAlignedWith:
 SetupObj_StartDeathEffects:
     lda a:SetupObject::flags,x
     .a16
-    bit #$0008
+    bit #SETUPOBJ_BG_FRAME
     bne @bgFrame
     lda #$0000
     jsr SetupObj_SetAnimation
@@ -1191,13 +1191,13 @@ SetupObj_StartDeathEffects:
     sta z:<burstY
     .i16
     ldx #.loword(SetupBurst_Update)
-    ldy #$2A21
+    ldy #SETUPOBJ_FIXED_SCREEN_Y|SETUPOBJ_ANIMATED|SETUPOBJ_UPPER_SLOT|$201
     jsr SetupObj_Allocate
     lda z:<burstX
     sta a:SetupObject::mapX,x
     lda z:<burstY
     sta a:SetupObject::mapY,x
     ldx #.loword(SetupCanvas_Update)
-    ldy #$2100
+    ldy #SETUPOBJ_UPPER_SLOT|$100
     jsr SetupObj_Allocate
     rts

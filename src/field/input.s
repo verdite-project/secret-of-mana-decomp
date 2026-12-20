@@ -30,7 +30,7 @@ Field_UpdateMapChange:
     bit z:mapEntityMode
     bpl @clearDebug
     lda z:joypadHeld
-    eor #$10
+    eor #JOY_R
     bne @shake
     jsl Field_FlashMarkerTiles
     sep #$20
@@ -93,7 +93,7 @@ Field_UpdateMapChange:
     and #$7F
     sta z:queuedSound
     sta a:soundOperands
-    lda #$02
+    lda #SOUND_CMD_PLAY_SFX
     sta a:soundCommand
     stz a:soundOperands+1
     lda a:soundPan
@@ -227,7 +227,7 @@ Field_UpdateMapChange:
     rep #$20
     txa
     sec
-    sbc #$0200
+    sbc #.sizeof(Actor)
     tax
     bpl @triggerLoop
     rts
@@ -260,10 +260,10 @@ Field_ApplyPads:
     ora z:bg3SceneState
     bne @clearPads
     lda z:screenEffects
-    and #$01
+    and #SCREEN_FX_FADE
     bne @clearPads
     lda z:mapChangeFlags
-    and #$04
+    and #MAP_CHANGE_MODE7_SCENE
     beq @applyPads
 @clearPads:
     rep #$20
@@ -335,7 +335,7 @@ Field_PadToActor:
     txy
     lda z:padHigh
     .a8
-    and #$03
+    and #.hibyte(JOY_RIGHT|JOY_LEFT)
     beq @readVertical
     ldx #$02
     and #$01
@@ -343,7 +343,7 @@ Field_PadToActor:
     ldx #$82
 @readVertical:
     lda z:padHigh
-    and #$0C
+    and #.hibyte(JOY_DOWN|JOY_UP)
     beq @checkBHeld
     ldy #$02
     and #$04
@@ -590,7 +590,7 @@ Field_TryTalk:
     sta z:talkReachX
     sta z:talkReachY
     lda a:.loword(actors+Actor::facing),x
-    cmp #$02
+    cmp #FACING_RIGHT
     bcs @facingSide
     lda #$01
     sta z:talkReachX
@@ -644,9 +644,9 @@ Field_TryTalk:
     cmp #$60
     bcc @testSide
     lda a:.loword(actors+Actor::facing),x
-    cmp #$02
+    cmp #FACING_RIGHT
     bcc @oppositeVertical
-    eor #$80
+    eor #FACING_LEFT_BIT
     bra @compareFacing
 @oppositeVertical:
     eor #$01
@@ -657,7 +657,7 @@ Field_TryTalk:
 @testSide:
     lda a:.loword(actors+Actor::facing),x
     beq @facingUp
-    cmp #$01
+    cmp #FACING_DOWN
     beq @facingDown
     cmp #$02
     beq @facingRight
@@ -680,7 +680,7 @@ Field_TryTalk:
     .a16
     tya
     sec
-    sbc #$0200
+    sbc #.sizeof(Actor)
     tay
     cmp #$0600
     bcc @noneFound
@@ -703,9 +703,9 @@ Field_TryTalk:
     sta a:.loword(actors+Actor::actionKind),y
     sta a:.loword(actors+Actor::animId),y
     lda a:.loword(actors+Actor::facing),x
-    cmp #$02
+    cmp #FACING_RIGHT
     bcc @turnVertical
-    eor #$80
+    eor #FACING_LEFT_BIT
     bra @storeFacing
 @turnVertical:
     eor #$01

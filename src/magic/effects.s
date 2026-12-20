@@ -111,7 +111,7 @@ Actor_StartActionAnim:
     lda #$40
     sta a:.loword(actors+Actor::actionKind),x
     lda #$80
-    sta a:.loword(actors+100),x
+    sta a:.loword(actors+Actor::aiWaitAnimEnd),x
     ply
     plp
     rtl
@@ -152,12 +152,12 @@ Actor_UpdateCombatIfActive:
     lda z:partyScriptControl
     bmi @return
     lda z:mapChangeFlags
-    and #$04
+    and #MAP_CHANGE_MODE7_SCENE
     bne @return
     lda z:eventState
     beq @testMapMode
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc @testTriggerActor
     cpx z:eventOtherActor
     bne @testMapMode
@@ -168,7 +168,7 @@ Actor_UpdateCombatIfActive:
 @testMapMode:
     bit z:mapEntityMode
     bmi @run
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc @run
 @return:
     rtl
@@ -206,7 +206,7 @@ Actor_RunCombatUpdate:
     sta a:.loword(actors+Actor::actionKind),x
     stz a:.loword(actors+Actor::xSpeed),x
     stz a:.loword(actors+Actor::ySpeed),x
-    lda #$FF
+    lda #ANIM_KEY_RESTART
     sta a:.loword(actors+Actor::animKey),x
     rtl
 @notReaction:
@@ -288,7 +288,7 @@ Effect_StartNumberPopup:
     sta a:.loword(actors+Actor::popupPhaseStep),x
     stz a:.loword(actors+Actor::popupPhase),x
     jsr Effect_BuildNumberTiles
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @done
     jsr Hud_RedrawNumbers
 @done:
@@ -704,7 +704,7 @@ Effect_CloseNumberDigits:
     rtl
 
 ; Ends the number pop-up of actor X: clears frameChanged, pendingHits, effectState and
-; effectPieceCount. Objects (X >= $600) while objectSetupMode bit 7 only get actors+1 = 1; others
+; effectPieceCount. Objects (X >= $600) while objectSetupMode bit 7 only get slotState+1 = 1; others
 ; get frameChanged = 1, effectActor = X, their base colour set back (Actor_LoadBaseColorSetFar) and
 ; their stream entries blanked (Effect_ClearStreamEntries; A 16-bit on exit). RTL.
 Effect_EndNumberPopup:
@@ -717,7 +717,7 @@ Effect_EndNumberPopup:
     bit z:objectSetupMode
     bpl @restoreActor
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc @restoreActor
     lda #$01
     sta a:.loword(actors+Actor::slotState+1),x
@@ -1034,7 +1034,7 @@ Actor_LoadBaseColorSetFar:
     jsr Actor_LoadColorSet
     rtl
 
-; Expands the 50 digit tiles (Anim_Scripts+38144) into actor X's effectTileBuffer slot at
+; Expands the 50 digit tiles (24 bytes each from Gfx_EffectDigitTiles-24: tile 0 is a dummy) into actor X's effectTileBuffer slot at
 ; offset $0800 (Gfx_ExpandTilesForActor). In: X = actor (-> effectActor).
 Effect_LoadDigitTiles:
     rep #$30
@@ -1250,7 +1250,7 @@ Spell_StartEffect:
     rtl
 @allowed:
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc @character
     jsr Spell_LaunchMissiles
     rtl
@@ -1342,8 +1342,8 @@ Spell_LaunchMissiles:
     tyx
     jmp Actor_LoadColorSet
 
-; Starts the spell effect on target Y (EFFECT_ON_TARGET) unless partyScriptControl bit 7 or Y is
-; held by a running event: clears effectItemId and pendingSpellHit, effectKind = pendingSpellKind,
+; Clears effectItemId and pendingSpellHit of target Y (always), then starts the spell effect on it
+; (EFFECT_ON_TARGET) unless partyScriptControl bit 7 or Y is held by a running event: effectKind = pendingSpellKind,
 ; loads tiles and the effect sub-record of pendingSpellId/pendingSpellFlags (effectColorSet +0,
 ; weaponPieceTable +2, effectScriptPtr +6); saves actionKind, animCallActive, colorCycle2,
 ; animReturnPos and speeds into the saved* fields, sets actionKind = $40 and clears motion and
@@ -1359,7 +1359,7 @@ Effect_StartOnTarget:
     lda z:eventState
     beq @start
     .i16
-    cpy #$0600
+    cpy #3*.sizeof(Actor)
     bcc @characterTarget
     cpy z:eventOtherActor
     bne @start

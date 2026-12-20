@@ -27,14 +27,14 @@ Aegagropilon_Init:
     stx z:<selfObject
     .i16
     ldx #.loword(AegagropilonPart_Update)
-    ldy #$3801
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$1
     jsr SetupObj_Allocate
     lda z:<selfObject
     sta a:SetupObject::params,x
     lda #$0000
     sta a:SetupObject::params+2,x
     ldx #.loword(AegagropilonPart_Update)
-    ldy #$3801
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$1
     jsr SetupObj_Allocate
     lda z:<selfObject
     sta a:SetupObject::params,x
@@ -103,7 +103,7 @@ Aegagropilon_AttackRoutines:
 ; Attack in mode 0: aims (dir 4); with mode bit 15 set, targetDir 1 and target distance
 ; (SetupObj_GetTargetDistance16) < 2: Aegagropilon_AttackList04; else when the 8-way direction to the target is 4 or
 ; more: Aegagropilon_AttackList02; else without Actor::combatFlags bit 6: Aegagropilon_AttackList01; else when the target's status
-; is clear one of the two words at C2:DADA (Aegagropilon_WalkLists+8) at random, otherwise Aegagropilon_IdleList02.
+; is clear one of the two words of Aegagropilon_WallAttackLists at random, otherwise Aegagropilon_IdleList02.
 ; Out: carry clear, A = list.
 Aegagropilon_AttackMode0:
     jsr SetupObj_TargetNearestDir4
@@ -132,7 +132,7 @@ Aegagropilon_AttackMode0:
 @notBelow:
     ldx z:<setupCurObject
     lda a:Actor::combatFlags,x
-    bit #$0040
+    bit #COMBAT_FLAG_WALL
     bne @hasCombatBit6
     lda #.loword(Aegagropilon_AttackList01)
     clc
@@ -150,7 +150,7 @@ Aegagropilon_AttackMode0:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:Aegagropilon_WalkLists+8,x
+    lda f:Aegagropilon_WallAttackLists,x
     clc
     rts
 @targetHasStatus:
@@ -162,8 +162,8 @@ Aegagropilon_AttackMode0:
     clc
     rts
 
-; Attack in mode 1: the first time (sets mode bit 15) one of the four words at C2:DADE (Aegagropilon_WalkLists
-; +$C) at random, carry clear; after that Aegagropilon_AttackList03 with the carry left by Aegagropilon_ChooseAttack
+; Attack in mode 1: the first time (sets mode bit 15) one of the four words of Aegagropilon_FirstAttackListsMode1
+; at random, carry clear; after that Aegagropilon_AttackList03 with the carry left by Aegagropilon_ChooseAttack
 ; (its asl of mode's low byte: clear for mode 1). Out: A = list.
 Aegagropilon_AttackMode1:
     ldx z:<setupCurObject
@@ -180,11 +180,11 @@ Aegagropilon_AttackMode1:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:Aegagropilon_WalkLists+12,x
+    lda f:Aegagropilon_FirstAttackListsMode1,x
     clc
     rts
 
-; Aegagropilon hitRoutine: the word at C2:DAE6 (Aegagropilon_WalkLists+$14) indexed by the low byte of mode.
+; Aegagropilon hitRoutine: the word of Aegagropilon_HitListsByMode indexed by the low byte of mode.
 ; Out: A = list.
 Aegagropilon_ChooseHitList:
     lda a:BossObject::mode,x
@@ -192,7 +192,7 @@ Aegagropilon_ChooseHitList:
     and #$00FF
     asl a
     tax
-    lda f:Aegagropilon_WalkLists+20,x
+    lda f:Aegagropilon_HitListsByMode,x
     rts
 
 ; Aegagropilon OnDeath hook: nothing.
@@ -320,7 +320,7 @@ Aegagropilon_ReleaseTarget:
     bne @setFlinch
     lda a:Actor::status,x
     bmi @setFlinch
-    lda #$0E
+    lda #REACTION_RELEASED
     sta a:Actor::reaction,y
 @setFlinch:
     lda #$01
@@ -351,7 +351,7 @@ AegagropilonPart_Start:
     jsr SetupObj_SelectFrameBankC7
     inc a:SetupObject::state,x
     .a16
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     lda #$0087
     sta a:SetupObject::params+4,x
@@ -361,7 +361,7 @@ AegagropilonPart_Start:
     lda a:SetupObject::params+2,x
     beq AegagropilonPart_Run
     lda a:SetupObject::flags,x
-    ora #$0040
+    ora #SETUPOBJ_HFLIP
     sta a:SetupObject::flags,x
 
 ; AegagropilonPart state 1: follows the parent's current action (AegagropilonPart_MatchParentAction) until

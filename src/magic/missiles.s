@@ -81,7 +81,7 @@ Spell_StartCasting:
     sta a:.loword(actors+Actor::castFlags),x
     stz a:.loword(actors+Actor::pendingSpellHit),x
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc @character
     jsr Spell_SetMissileStartOffset
     sep #$20
@@ -100,7 +100,7 @@ Spell_StartCasting:
     sta a:.loword(actors+Actor::effectColorSet),x
     lda #$40
     sta a:.loword(actors+Actor::actionKind),x
-    lda #$FF
+    lda #ANIM_KEY_RESTART
     sta a:.loword(actors+Actor::animKey),x
     lda #$94
     sta a:.loword(actors+Actor::animId),x
@@ -528,7 +528,7 @@ Spell_SetupMissiles:
     lda a:.loword(actors+Actor::facing),x
     bmi @facingLeft
     beq @facingUp
-    cmp #$01
+    cmp #FACING_DOWN
     beq @facingDown
     lda #$C0
     sta a:.loword(actors+Actor::missileSlots+MissileSlot::heading),x
@@ -617,7 +617,7 @@ Spell_HitAllTargets:
     txy
     jmp Effect_StartOnTarget
 @restoreCaster:
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @done
     lda a:.loword(actors+Actor::effectState),x
     bne @done
@@ -649,7 +649,7 @@ Spell_RecordPendingHit:
     bit z:mapEntityMode
     bmi @testSlot
     .i16
-    cpy #$0600
+    cpy #3*.sizeof(Actor)
     bcc @testSlot
 @notHit:
     clc
@@ -733,7 +733,7 @@ Spell_UpdateMissiles:
     sep #$20
     stz a:.loword(actors+Actor::effectState),x
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc Effect_RestoreActorGraphics
     bit z:mapEntityMode
     bpl Effect_RestoreGraphicsDone
@@ -745,7 +745,7 @@ Effect_RestoreActorGraphics:
     sep #$20
     .a8
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc @reload
     bit z:objectSetupMode
     bmi Effect_FlagSetupObjectRestore

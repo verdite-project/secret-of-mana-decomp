@@ -55,7 +55,7 @@ Spell_HandleOrbOrManaMagic:
     sta a:.loword(actors+Actor::hitCooldown),x
     sta a:.loword(actors+Actor::hitCooldown),y
     lda a:.loword(actors+Actor::kindFlags),y
-    bit #$10
+    bit #ACTOR_KIND_ORB_OR_CHEST
     beq @checkManaMagic
     lda a:.loword(actors+Actor::spellId),x
     sta a:.loword(actors+Actor::level),y
@@ -120,7 +120,7 @@ Combat_ApplyPendingChanges:
     bne @done
     lda a:.loword(actors+Actor::effectState),x
     .a8
-    bit #$E0
+    bit #EFFECT_STATE_MASK
     bne @done
     lda a:.loword(actors+Actor::status+1),x
     bpl @checkHeal
@@ -286,7 +286,7 @@ Combat_ApplyPendingChanges:
 ; Plays the subject's hitSound, panned by the high nibble of screenX.
 Combat_PlayHitSound:
     .a8
-    lda #$02
+    lda #SOUND_CMD_PLAY_SFX
     sta a:soundCommand
     lda a:.loword(actors+Actor::hitSound),x
     sta a:soundOperands
@@ -319,7 +319,7 @@ Combat_KillMonster:
     jsr Monster_HandleDefeat
     lda z:<combatEvents
     .a8
-    and #$7F
+    and #$FF ^ COMBAT_EVENT_BOSS_DIED
     sta z:<combatEvents
     stz a:.loword(actors+Actor::pendingHits)
     stz a:.loword(actors+$200+Actor::pendingHits)
@@ -409,21 +409,21 @@ Combat_OnHpZero:
     stz a:.loword(actors+Actor::buffs),x
     jsr Combat_ForgetSlot
     lda a:.loword(actors+Actor::kindFlags),x
-    bit #$40
+    bit #ACTOR_KIND_BOSS
     beq Monster_HandleDefeat
     lda z:<combatEvents
-    ora #$80
+    ora #COMBAT_EVENT_BOSS_DIED
     sta z:<combatEvents
     rep #$20
     .a16
     lda a:.loword(actors+Actor::status)
-    and #$8200
+    and #STATUS_PYGMY|STATUS_DEAD
     sta a:.loword(actors+Actor::status)
     lda a:.loword(actors+$200+Actor::status)
-    and #$8200
+    and #STATUS_PYGMY|STATUS_DEAD
     sta a:.loword(actors+$200+Actor::status)
     lda a:.loword(actors+$400+Actor::status)
-    and #$8200
+    and #STATUS_PYGMY|STATUS_DEAD
     sta a:.loword(actors+$400+Actor::status)
     lda #STATUS_DEAD
     sta a:.loword(actors+Actor::status),x
@@ -453,9 +453,9 @@ Monster_HandleDefeat:
     ldx z:<subjectActor
 @checkRemains:
     lda a:.loword(actors+Actor::kindFlags),x
-    bit #$C1
+    bit #ACTOR_KIND_SHADOW_X|ACTOR_KIND_BOSS|ACTOR_KIND_CHARACTER
     bne @done
-    lda #$80
+    lda #.hibyte(STATUS_DEAD)
     sta a:.loword(actors+Actor::status+1),x
     stz a:.loword(actors+Actor::status),x
     lda a:.loword(actors+Actor::deathInfo),x
@@ -466,7 +466,7 @@ Monster_HandleDefeat:
     sta a:.loword(actors+Actor::typeId),x
     stz a:.loword(actors+Actor::attackRecord),x
     lda a:.loword(actors+Actor::refreshFlags),x
-    ora #$07
+    ora #REFRESH_TYPE|REFRESH_STATUS|REFRESH_STATS
     sta a:.loword(actors+Actor::refreshFlags),x
     jsl Combat_ApplyStatus
     jsr Random_Next
@@ -553,13 +553,13 @@ Combat_ForgetSlot:
     lda z:<subjectSlot
     cmp a:.loword(actors+Actor::aiTargetA),y
     bne @checkTargetB
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:.loword(actors+Actor::aiTargetA),y
 @checkTargetB:
     lda z:<subjectSlot
     cmp a:.loword(actors+Actor::aiTargetB),y
     bne @checkLastHit
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:.loword(actors+Actor::aiTargetB),y
 @checkLastHit:
     lda z:<subjectSlot

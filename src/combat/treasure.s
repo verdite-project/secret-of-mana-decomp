@@ -242,7 +242,7 @@ Treasure_TriggerTrap:
     lda z:<sourceSlot
     sta a:.loword(actors+Actor::lastHitBy),x
     lda a:.loword(actors+Actor::status),x
-    and #$FC
+    and #$FF ^ STATUS_FLINCH
     sta a:.loword(actors+Actor::status),x
     stz a:.loword(actors+Actor::pendingDamage),x
     stz a:.loword(actors+Actor::pendingDamage+1),x
@@ -362,7 +362,7 @@ Treasure_TrapDoom:
     sta a:.loword(actors+Actor::hp),x
     stz a:.loword(actors+Actor::hp+1),x
     lda z:<combatEvents
-    ora #$40
+    ora #COMBAT_EVENT_REFRESH_PARTY
     sta z:<combatEvents
     jsl BattleMsg_QueueStillAlive
     rts

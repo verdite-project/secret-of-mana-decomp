@@ -501,7 +501,7 @@ Oam_HideUnused:
 @hideLoop:
     cpx a:oamUsedEnd
     bcs @last
-    sta a:oamBuffer,x
+    sta a:oamBuffer+OamEntry::posX,x
     inx
     inx
     inx
@@ -509,7 +509,7 @@ Oam_HideUnused:
     cpx #$01FC
     bcc @hideLoop
 @last:
-    sta a:oamBuffer,x
+    sta a:oamBuffer+OamEntry::posX,x
     lda z:oamIndex
     sta a:oamUsedEnd
     rts
@@ -528,7 +528,7 @@ Oam_BeginFrame:
     stz z:oamIndex+1
     ldx #$0200
 @clearHighLoop:
-    stz a:oamBuffer,x
+    stz a:oamBuffer+OamEntry::posX,x
     inx
     inx
     cpx #$0220

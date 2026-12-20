@@ -381,7 +381,7 @@ Combat_PlaySoundFar:
 Combat_PlaySound:
     sta a:soundOperands
     .a8
-    lda #$02
+    lda #SOUND_CMD_PLAY_SFX
     sta a:soundCommand
     lda #$0F
     sta a:soundOperands+1
@@ -565,7 +565,7 @@ Combat_UpdateActor:
     lsr a
     sta z:<subjectSlot
     lda a:.loword(actors+Actor::effectState),x
-    cmp #$20
+    cmp #EFFECT_CASTING
     bne @resetEffectCounter
     inc a:.loword(actors+Actor::castPoseFrames),x
     lda a:.loword(actors+Actor::castPoseFrames),x
@@ -595,9 +595,9 @@ Combat_UpdateActorCheckKind:
     bit #$02
     beq @checkWeaponHitter
     lda a:.loword(actors+Actor::effectState),x
-    cmp #$40
+    cmp #EFFECT_NUMBER
     beq @clearKindBit1
-    bit #$E0
+    bit #EFFECT_STATE_MASK
     bne @checkWeaponHitter
 @clearKindBit1:
     lda a:.loword(actors+Actor::kindFlags),x
@@ -666,9 +666,9 @@ Combat_UpdateActorFull:
     jmp Combat_UpdateActorCheckKind
 @checkEffectState:
     lda a:.loword(actors+Actor::effectState),x
-    cmp #$40
+    cmp #EFFECT_NUMBER
     beq @checkStatusChange
-    bit #$E0
+    bit #EFFECT_STATE_MASK
     beq @checkStatusChange
     jmp @checkPartyChange
 @checkStatusChange:
@@ -676,7 +676,7 @@ Combat_UpdateActorFull:
     .a16
     lda a:.loword(actors+Actor::status),x
     eor a:.loword(actors+Actor::statusSeen),x
-    bit #$D760
+    bit #$FFFF ^ (STATUS_FLINCH|STATUS_TANGLED|STATUS_IMMOBILE|STATUS_UNCONSCIOUS|STATUS_CONFUSED|STATUS_TRANSFORMED|STATUS_POISONED)
     sep #$20
     .a8
     bne @checkStatusSeen
@@ -686,17 +686,17 @@ Combat_UpdateActorFull:
     .a16
     lda a:.loword(actors+Actor::statusSeen),x
     ora a:.loword(actors+Actor::status),x
-    bit #$C570
+    bit #STATUS_UNCONSCIOUS|STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_BARREL|STATUS_ENGULFED|STATUS_DEAD
     sep #$20
     .a8
     beq @sendReaction
-    lda #$FF
+    lda #REACTION_NONE
     sta a:.loword(actors+Actor::reaction),x
     bra @checkHpChange
 @sendReaction:
     lda a:.loword(actors+Actor::reaction),x
     xba
-    lda #$FF
+    lda #REACTION_NONE
     sta a:.loword(actors+Actor::reaction),x
     lda #$02
     jmp Combat_UpdateActorReturn
@@ -715,7 +715,7 @@ Combat_UpdateActorFull:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::statusSeen),x
-    bit #$4560
+    bit #STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_BARREL|STATUS_ENGULFED
     sep #$20
     .a8
     bne @detectChanges
@@ -741,10 +741,10 @@ Combat_UpdateActorFull:
     and #$FE
     sta a:.loword(actors+Actor::combatFlags),x
     lda a:.loword(actors+Actor::status),x
-    bit #$10
+    bit #STATUS_UNCONSCIOUS
     beq @detectChanges
     lda a:.loword(actors+Actor::kindFlags),x
-    bit #$81
+    bit #ACTOR_KIND_SHADOW_X|ACTOR_KIND_CHARACTER
     rep #$20
     .a16
     beq @notCharacter
@@ -842,7 +842,7 @@ Stats_EndManaSword:
     jsl Combat_SelectAttackRecordFar
     lda a:.loword(actors+Actor::refreshFlags),x
     .a8
-    ora #$04
+    ora #REFRESH_STATS
     sta a:.loword(actors+Actor::refreshFlags),x
     jsl Stats_Recalculate
     jsl BattleMsg_QueueMagicFaded
@@ -858,7 +858,7 @@ Stats_EndManaSword:
 Combat_TickFlinch:
     lda a:.loword(actors+Actor::status),x
     .a8
-    bit #$03
+    bit #STATUS_FLINCH
     beq @noFlinch
     dec a:.loword(actors+Actor::flinchTimer),x
     bne @done
@@ -868,7 +868,7 @@ Combat_TickFlinch:
     rts
 @endFlinch:
     lda a:.loword(actors+Actor::status),x
-    and #$FC
+    and #$FF ^ STATUS_FLINCH
     sta a:.loword(actors+Actor::status),x
     ldy a:.loword(actors+Actor::hp),x
     bne @done
@@ -878,10 +878,10 @@ Combat_TickFlinch:
     lda #$2F
     sta a:.loword(actors+Actor::reaction),x
     lda z:<combatEvents
-    ora #$40
+    ora #COMBAT_EVENT_REFRESH_PARTY
     sta z:<combatEvents
 @markDead:
-    lda #$80
+    lda #.hibyte(STATUS_DEAD)
     sta a:.loword(actors+Actor::status+1),x
 @done:
     rts
@@ -898,10 +898,10 @@ Combat_TickFlinch:
     bmi @done
     ldy a:.loword(actors+Actor::hp),x
     bne @done
-    lda #$80
+    lda #.hibyte(STATUS_DEAD)
     sta a:.loword(actors+Actor::status+1),x
     lda a:.loword(actors+Actor::refreshFlags),x
-    ora #$02
+    ora #REFRESH_STATUS
     sta a:.loword(actors+Actor::refreshFlags),x
     rep #$20
     .a16
@@ -909,7 +909,7 @@ Combat_TickFlinch:
     sta a:.loword(actors+Actor::statusApplied),x
     sta a:.loword(actors+Actor::statusSeen),x
     lda a:.loword(actors+Actor::status),x
-    and #$8003
+    and #STATUS_FLINCH|STATUS_DEAD
     sta a:.loword(actors+Actor::status),x
     jsr Combat_OnHpZero
     rts
@@ -924,7 +924,7 @@ Combat_TickImmobileStatus:
     dec a:.loword(actors+Actor::immobileTimer),x
     bne @done
     lda a:.loword(actors+Actor::status),x
-    and #$83
+    and #STATUS_FLINCH|STATUS_CONFUSED
     sta a:.loword(actors+Actor::status),x
 @done:
     rts
@@ -934,7 +934,7 @@ Combat_TickConfusionStatus:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::status),x
-    bit #$0180
+    bit #STATUS_CONFUSED|STATUS_SPACED_OUT
     sep #$20
     .a8
     beq @done
@@ -942,7 +942,7 @@ Combat_TickConfusionStatus:
     bne @done
     rep #$20
     .a16
-    and #$FE7F
+    and #$FFFF ^ (STATUS_CONFUSED|STATUS_SPACED_OUT)
     sta a:.loword(actors+Actor::status),x
     sep #$20
     .a8
@@ -953,11 +953,11 @@ Combat_TickConfusionStatus:
 Combat_TickFormStatus:
     lda a:.loword(actors+Actor::status+1),x
     .a8
-    bit #$18
+    bit #.hibyte(STATUS_TRANSFORMED|STATUS_MOOGLE)
     beq @done
     dec a:.loword(actors+Actor::formTimer),x
     bne @done
-    and #$E7
+    and #.hibyte($FFFF ^ (STATUS_TRANSFORMED|STATUS_MOOGLE))
     sta a:.loword(actors+Actor::status+1),x
 @done:
     rts
@@ -968,12 +968,12 @@ Combat_TickFormStatus:
 Combat_TickPoisonStatus:
     lda a:.loword(actors+Actor::status+1),x
     .a8
-    bit #$60
+    bit #.hibyte(STATUS_POISONED|STATUS_ENGULFED)
     beq @done
     dec a:.loword(actors+Actor::poisonTimer),x
     beq @cure
     lda z:<combatEvents
-    ora #$40
+    ora #COMBAT_EVENT_REFRESH_PARTY
     sta z:<combatEvents
     rep #$20
     .a16
@@ -991,7 +991,7 @@ Combat_TickPoisonStatus:
 @cure:
     sep #$20
     lda a:.loword(actors+Actor::status+1),x
-    and #$9F
+    and #.hibyte($FFFF ^ (STATUS_POISONED|STATUS_ENGULFED))
     sta a:.loword(actors+Actor::status+1),x
     rts
 
@@ -1001,32 +1001,32 @@ Combat_TickBuffTimers:
     lda a:.loword(actors+Actor::buffs),x
     php
     .a8
-    bit #$03
+    bit #BUFF_DEFENSE_UP|BUFF_DEFENSE_DOWN
     beq @tickEvade
     dec a:.loword(actors+Actor::defenseBuffTimer),x
     bne @tickEvade
-    and #$FC
+    and #$FF ^ (BUFF_DEFENSE_UP|BUFF_DEFENSE_DOWN)
     sta a:.loword(actors+Actor::buffs),x
 @tickEvade:
     bit #$0C
     beq @tickHit
     dec a:.loword(actors+Actor::evadeBuffTimer),x
     bne @tickHit
-    and #$F3
+    and #$FF ^ (BUFF_EVADE_UP|BUFF_EVADE_DOWN)
     sta a:.loword(actors+Actor::buffs),x
 @tickHit:
     bit #$30
     beq @tickAttack
     dec a:.loword(actors+Actor::hitBuffTimer),x
     bne @tickAttack
-    and #$CF
+    and #$FF ^ (BUFF_HIT_UP|BUFF_HIT_DOWN)
     sta a:.loword(actors+Actor::buffs),x
 @tickAttack:
     bit #$C0
     beq @checkAllFaded
     dec a:.loword(actors+Actor::attackBuffTimer),x
     bne @checkAllFaded
-    and #$3F
+    and #$FF ^ (BUFF_ATTACK_UP|BUFF_ATTACK_DOWN)
     sta a:.loword(actors+Actor::buffs),x
 @checkAllFaded:
     plp
@@ -1157,16 +1157,16 @@ Combat_DetectStatusChanges:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::refreshFlags),x
-    bit #$05
+    bit #REFRESH_TYPE|REFRESH_STATS
     beq @checkStatusRefresh
     stz a:.loword(actors+Actor::saberHits),x
     jsl Stats_Recalculate
 @checkStatusRefresh:
     lda a:.loword(actors+Actor::refreshFlags),x
-    bit #$02
+    bit #REFRESH_STATUS
     beq @noChange
     lda a:.loword(actors+Actor::kindFlags),x
-    bit #$40
+    bit #ACTOR_KIND_BOSS
     bne @noChange
     rep #$20
     .a16

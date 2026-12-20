@@ -368,13 +368,13 @@ TileAnim2_BuildFrames:
     lda #$00
     pha
     plb
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     pla
     rep #$20
     .a16
     sta a:VMADDL
-    lda #$3981
+    lda #DMAP_2REGS|DMAP_B_TO_A | (<VMDATALREAD << 8)
     sta a:DMAP7
     lda z:tileAnimSrcFrame
     sta a:A1TL7
@@ -386,7 +386,7 @@ TileAnim2_BuildFrames:
     .i8
     lda #$7F
     sta a:A1B7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     lda #$7F
     pha

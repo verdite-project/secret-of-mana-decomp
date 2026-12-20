@@ -21,16 +21,16 @@ WorldMap_NmiUploadOamAndTiles:
     sta a:OAMADDL
     lda #$0800
     sta a:A1TL7
-    lda #$0400
+    lda #DMAP_1REG | (<OAMDATA << 8)
     sta a:DMAP7
     ldx #$00
     stx a:A1B7
     lda #$0220
     sta a:DASL7
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     stx a:VMAIN
-    lda #$1900
+    lda #DMAP_1REG | (<VMDATAH << 8)
     sta a:DMAP7
     lda z:animTileSource
     sta a:A1TL7
@@ -40,7 +40,7 @@ WorldMap_NmiUploadOamAndTiles:
     sta a:VMADDL
     lda #$0080
     sta a:DASL7
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     lda z:flightMode
     and #$0006
@@ -51,19 +51,19 @@ WorldMap_NmiUploadOamAndTiles:
     sta a:VMADDL
     lda #$0040
     sta a:DASL7
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
 
 ; DMA of the queued sky columns (16 bytes each, VRAM increment 32) from bank $C6.
 ; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_UploadSkyColumns:
     .i8
-    ldx #$01
+    ldx #VMAIN_STEP_32
     stx a:VMAIN
     ldx #$C6
     stx a:A1B7
     .a16
-    lda #$1800
+    lda #DMAP_1REG | (<VMDATAL << 8)
     sta a:DMAP7
     lda z:skyColumnSource
     beq @column2
@@ -72,7 +72,7 @@ WorldMap_UploadSkyColumns:
     sta a:VMADDL
     lda #$0010
     sta a:DASL7
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
 @column2:
     lda z:sky2ColumnSource
@@ -82,7 +82,7 @@ WorldMap_UploadSkyColumns:
     sta a:VMADDL
     lda #$0010
     sta a:DASL7
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
 @done:
     rts
@@ -146,7 +146,7 @@ WorldMap_Nmi:
 WorldMap_NmiSetPpu:
     sep #$20
     .a8
-    lda #$13
+    lda #LAYER_BG1|LAYER_BG2|LAYER_OBJ
     sta a:TM
     lda #$80
     trb z:hdmaState
@@ -166,14 +166,14 @@ WorldMap_NmiSetPpu:
     lsr a
     lsr a
     and #$0F
-    eor #$0F
+    eor #INIDISP_BRIGHTNESS_MAX
     sta a:INIDISP
 @setMatrix:
     stz a:M7SEL
     bit z:flightView
     bpl @perspectiveView
     lda z:hdmaenShadow
-    and #$C0
+    and #DMA_CH6|DMA_CH7
     sta a:HDMAEN
     lda z:m7Cos
     sta a:M7A
@@ -248,7 +248,7 @@ WorldMap_NmiSetPpu:
     and #$7F
     sta a:horizonFadeHdma
     lda z:hdmaenShadow
-    ora #$3F
+    ora #$FF ^ (DMA_CH6|DMA_CH7)
     sta a:HDMAEN
     lda #$01
     sta a:BGMODE
@@ -367,11 +367,11 @@ WorldMap_NmiPaletteAndWindow:
 @uploadPalette:
     ldx #$00
     stx a:CGADD
-    lda #$2200
+    lda #DMAP_1REG | (<CGDATA << 8)
     sta a:DMAP7
     lda #$0200
     sta a:DASL7
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     sep #$20
     .a8
@@ -387,11 +387,11 @@ WorldMap_NmiPaletteAndWindow:
 @windowOn:
     lda #$02
     sta a:W12SEL
-    lda #$01
+    lda #LAYER_BG1
     sta a:TMW
     inc z:shadowWindowState
     lda z:hdmaenShadow
-    ora #$80
+    ora #DMA_CH7
     sta z:hdmaenShadow
     ldx #$00
 @paramLoop:
@@ -403,7 +403,7 @@ WorldMap_NmiPaletteAndWindow:
     rts
 @windowOff:
     lda z:hdmaenShadow
-    and #$7F
+    and #$FF ^ DMA_CH7
     sta z:hdmaenShadow
     rts
 

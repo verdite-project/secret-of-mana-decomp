@@ -36,7 +36,7 @@ Party_ResetCombatState:
     sta a:.loword(actors+Actor::reaction),x
     sta a:.loword(actors+Actor::saberHits),x
     sta a:.loword(actors+Actor::hpChangeKind),x
-    lda #$FF
+    lda #REACTION_NONE
     sta a:.loword(actors+Actor::reaction),x
     sta a:.loword(actors+Actor::weaponHitBy),x
     rep #$20
@@ -160,7 +160,7 @@ Party_ReequipWeapons:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::status),y
-    bit #$C760
+    bit #STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_PYGMY|STATUS_BARREL|STATUS_ENGULFED|STATUS_DEAD
     sep #$20
     .a8
     bne @next
@@ -239,7 +239,7 @@ Character_Init:
     ldy z:<statsActor
     sep #$20
     .a8
-    lda #$80
+    lda #ACTOR_KIND_CHARACTER
     sta a:.loword(actors+Actor::kindFlags),y
     lda f:StartingEquipment::armor + (^Character_StartingEquipment << 16),x
     sta a:.loword(actors+Actor::armor),y

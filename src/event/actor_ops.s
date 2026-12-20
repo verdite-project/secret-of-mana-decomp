@@ -86,7 +86,7 @@ Event_StartActorAction:
     sta a:.loword(actors+Actor::actionKind),x
     lda z:actionAnimId
     sta a:.loword(actors+Actor::animId),x
-    lda #$FF
+    lda #ANIM_KEY_RESTART
     sta a:.loword(actors+Actor::animKey),x
     lda #$01
     sta a:.loword(actors+Actor::scriptedActionPending),x
@@ -148,9 +148,9 @@ Event_OpWalk:
     sta a:.loword(actors+Actor::xSpeed),x
     lda #$00
     sta a:.loword(actors+Actor::ySpeed),x
-    lda #$82
+    lda #FACING_LEFT
     sta a:.loword(actors+Actor::facing),x
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc @continue
     bra @objectAnim
 @walkRight:
@@ -159,9 +159,9 @@ Event_OpWalk:
     sta a:.loword(actors+Actor::xSpeed),x
     lda #$00
     sta a:.loword(actors+Actor::ySpeed),x
-    lda #$02
+    lda #FACING_RIGHT
     sta a:.loword(actors+Actor::facing),x
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc @continue
     bra @objectAnim
 @walkUp:
@@ -170,9 +170,9 @@ Event_OpWalk:
     lda #$82
     and z:walkSpeedMask
     sta a:.loword(actors+Actor::ySpeed),x
-    lda #$00
+    lda #FACING_UP
     sta a:.loword(actors+Actor::facing),x
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc @continue
     bra @objectAnim
 @walkDown:
@@ -181,12 +181,12 @@ Event_OpWalk:
     lda #$02
     and z:walkSpeedMask
     sta a:.loword(actors+Actor::ySpeed),x
-    lda #$01
+    lda #FACING_DOWN
     sta a:.loword(actors+Actor::facing),x
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc @continue
 @objectAnim:
-    lda #$FF
+    lda #ANIM_KEY_RESTART
     sta a:.loword(actors+Actor::animKey),x
     lda a:.loword(actors+Actor::typeRecord+1),x
     and #$60
@@ -822,7 +822,7 @@ Event_WaitGather:
     rts
 @gathered:
     .a8
-    lda #$01
+    lda #EVENT_STATE_RUNNING
     sta z:eventState
     brl Event_Update
 
@@ -839,7 +839,7 @@ Event_WaitText:
     lda a:textStreamPtr+2
     sta z:eventScriptPtr+2
     .a8
-    lda #$01
+    lda #EVENT_STATE_RUNNING
     sta z:eventState
     brl Event_Update
 
@@ -850,7 +850,7 @@ Event_WaitTimer:
     rts
 @expired:
     .a8
-    lda #$01
+    lda #EVENT_STATE_RUNNING
     sta z:eventState
     brl Event_Update
 
@@ -878,14 +878,14 @@ Event_WaitButton:
 @pressed:
     lda #$00
     sta z:controllerNewButtons,x
-    lda #$01
+    lda #EVENT_STATE_RUNNING
     sta z:eventState
     brl Event_Update
 
 ; Wait $84: continues at once.
 Event_WaitNone:
     .a8
-    lda #$01
+    lda #EVENT_STATE_RUNNING
     sta z:eventState
     brl Event_Update
 
@@ -913,12 +913,12 @@ Event_WaitMovesDone:
     .a16
     txa
     sec
-    sbc #$0200
+    sbc #.sizeof(Actor)
     tax
     sep #$20
     .a8
     bpl @nextActor
-    lda #$01
+    lda #EVENT_STATE_RUNNING
     sta z:eventState
     brl Event_Update
 
@@ -926,18 +926,18 @@ Event_WaitMovesDone:
 Event_WaitScreenRequest:
     lda z:screenEffects
     .a8
-    bit #$08
+    bit #SCREEN_FX_RECENTRE
     beq @served
     rts
 @served:
-    lda #$01
+    lda #EVENT_STATE_RUNNING
     sta z:eventState
     brl Event_Update
 
 ; Waits $87-$8F: not used; continue at once.
 Event_WaitNoneUnused:
     .a8
-    lda #$01
+    lda #EVENT_STATE_RUNNING
     sta z:eventState
     brl Event_Update
 
@@ -968,7 +968,7 @@ Event_ResetActorState:
     sta a:.loword(actors+Actor::padButtons),x
     sta a:.loword(actors+Actor::animId),x
     sta a:.loword(actors+Actor::diagonalMove),x
-    lda #$FF
+    lda #ANIM_KEY_RESTART
     sta a:.loword(actors+Actor::animKey),x
     stz a:.loword(actors+Actor::dashGaugeFlags),x
     rts

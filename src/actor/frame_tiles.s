@@ -102,11 +102,11 @@ Actor_DmaFrameTiles:
     sta a:A1B5
     sta a:A1B6
     sta a:A1B7
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     rep #$20
     .a16
-    lda #$1801
+    lda #DMAP_2REGS | (<VMDATAL << 8)
     sta a:DMAP0
     sta a:DMAP1
     sta a:DMAP2

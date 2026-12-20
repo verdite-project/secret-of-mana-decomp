@@ -752,7 +752,7 @@ Fx_LucentBeamColourAdd:
     xba
     lda #$C1
     jsl Fx_PlaySoundFar
-    lda #$31
+    lda #<CGADSUB
     jsl Fx_NewRegisterWriteFar
     lda #$03
     sta a:FxRegWrite::value,x
@@ -775,7 +775,7 @@ Fx_LucentBeamColourSubtract:
     sep #$20
     .a8
     phy
-    lda #$31
+    lda #<CGADSUB
     jsl Fx_NewRegisterWriteFar
     lda #$83
     sta a:FxRegWrite::value,x

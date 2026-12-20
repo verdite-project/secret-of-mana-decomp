@@ -69,7 +69,7 @@ Title_DrawTextLine:
     tcd
     sep #$20
     .a8
-    lda f:$7E59F8,x
+    lda f:titleCrawlStrings,x
     beq @listEnded
     sta z:@indentLeft
     sta z:@column
@@ -82,7 +82,7 @@ Title_DrawTextLine:
     bne @indentLoop
 @charLoop:
     inx
-    lda f:$7E59F8,x
+    lda f:titleCrawlStrings,x
     beq @lineEnded
     cmp #$20
     bne @putChar
@@ -343,32 +343,32 @@ Crawl_StartHdma:
     lda #$00
     sta a:DmaRequest::dmap,x
     jsr Dma_Submit
-    lda #$26
+    lda #<WH0
     jsr Ppu_BeginWrite
     lda #$00
     sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
-    lda #$27
+    lda #<WH1
     jsr Ppu_BeginWrite
     lda #$FF
     sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
-    lda #$30
+    lda #<CGWSEL
     jsr Ppu_BeginWrite
     lda #$02
     sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
-    lda #$31
+    lda #<CGADSUB
     jsr Ppu_BeginWrite
     lda #$31
     sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
-    lda #$2E
+    lda #<TMW
     jsr Ppu_BeginWrite
     lda #$02
     sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
-    lda #$23
+    lda #<W12SEL
     jsr Ppu_BeginWrite
     lda #$30
     sta a:PpuWriteNode::value,x
@@ -519,25 +519,25 @@ Crawl_SetColourStep:
     tsc
     tcd
     stx z:@stepOffset
-    lda f:$7E5DA0,x
+    lda f:crawlFadeSteps,x
     ldx a:.loword(titleGradientSlots+HdmaTableSlot::table)
     beq @secondTable
     sta a:$0004,x
 @secondTable:
     ldx z:@stepOffset
-    lda f:$7E5DE0,x
+    lda f:crawlFadeSteps+64,x
     ldx a:.loword(titleGradientSlots+$4+HdmaTableSlot::table)
     beq @thirdTable
     sta a:$0004,x
 @thirdTable:
     ldx z:@stepOffset
-    lda f:$7E5E20,x
+    lda f:crawlFadeSteps+128,x
     ldx a:.loword(titleGradientSlots+$8+HdmaTableSlot::table)
     beq @fourthTable
     sta a:$0004,x
 @fourthTable:
     ldx z:@stepOffset
-    lda f:$7E5E60,x
+    lda f:crawlFadeSteps+192,x
     ldx a:.loword(titleGradientSlots+$C+HdmaTableSlot::table)
     beq @done
     sta a:$0004,x
@@ -564,25 +564,25 @@ Caption_SetColourStep:
     tsc
     tcd
     stx z:@stepOffset
-    lda f:$7E5DA0,x
+    lda f:crawlFadeSteps,x
     ldx a:.loword(titleGradientSlots+HdmaTableSlot::table)
     beq @secondTable
     sta a:$0007,x
 @secondTable:
     ldx z:@stepOffset
-    lda f:$7E5DE0,x
+    lda f:crawlFadeSteps+64,x
     ldx a:.loword(titleGradientSlots+$4+HdmaTableSlot::table)
     beq @thirdTable
     sta a:$0007,x
 @thirdTable:
     ldx z:@stepOffset
-    lda f:$7E5E20,x
+    lda f:crawlFadeSteps+128,x
     ldx a:.loword(titleGradientSlots+$8+HdmaTableSlot::table)
     beq @fourthTable
     sta a:$0007,x
 @fourthTable:
     ldx z:@stepOffset
-    lda f:$7E5E60,x
+    lda f:crawlFadeSteps+192,x
     ldx a:.loword(titleGradientSlots+$C+HdmaTableSlot::table)
     beq @done
     sta a:$0007,x
@@ -651,7 +651,7 @@ Crawl_ScrollLine:
     rep #$20
     ldx a:.loword(titleGradientSlots+$4+HdmaTableSlot::table)
     lda a:$0004,x
-    cmp f:$7E5E1E
+    cmp f:crawlFadeSteps+126
     beq @openWindow
     lda z:@rowBuffer
     clc
@@ -760,27 +760,27 @@ Crawl_StopHdma:
     jsr Dma_FreeRequest
     ldx a:.loword(crawlWindowHdma)
     jsr Dma_FreeRequest
-    lda #$26
+    lda #<WH0
     jsr Ppu_BeginWrite
     lda #$00
     sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
+    lda #<CGWSEL
+    jsr Ppu_BeginWrite
     lda #$30
-    jsr Ppu_BeginWrite
-    lda #$30
     sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
-    lda #$31
+    lda #<CGADSUB
     jsr Ppu_BeginWrite
     lda #$00
     sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
-    lda #$2E
+    lda #<TMW
     jsr Ppu_BeginWrite
     lda #$00
     sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
-    lda #$23
+    lda #<W12SEL
     jsr Ppu_BeginWrite
     lda #$00
     sta a:PpuWriteNode::value,x

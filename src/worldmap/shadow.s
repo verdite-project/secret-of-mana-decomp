@@ -91,10 +91,10 @@ WorldMap_UpdateShadowWindow:
     sep #$20
     .a8
     lda z:joypadHeld+1
-    and #$03
+    and #.hibyte(JOY_RIGHT|JOY_LEFT)
     bne @checkAltitude
     lda z:joypadHeld+1
-    and #$0C
+    and #.hibyte(JOY_DOWN|JOY_UP)
     beq @checkAltitude
     rep #$20
     .a16
@@ -158,10 +158,10 @@ WorldMap_UpdateShadowWindow:
     sep #$30
     lda z:joypadHeld+1
     tay
-    and #$03
+    and #.hibyte(JOY_RIGHT|JOY_LEFT)
     tax
     lda z:moveDirection
-    cmp #$04
+    cmp #.hibyte(JOY_DOWN)
     bne @pickCentre
     rep #$20
     .a16
@@ -298,7 +298,7 @@ WorldMap_UploadColumn:
     stx z:columnDrawRequest
     ldx #$03
     stx a:VMAIN
-    lda #$1800
+    lda #DMAP_1REG | (<VMDATAL << 8)
     sta a:DMAP7
     ldx #$00
     stx a:A1B7
@@ -308,7 +308,7 @@ WorldMap_UploadColumn:
     sta a:VMADDL
     lda #$0080
     sta a:DASL7
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     rts
 
@@ -328,7 +328,7 @@ WorldMap_UploadRow:
     stx z:rowDrawRequest
     ldx #$00
     stx a:VMAIN
-    lda #$1800
+    lda #DMAP_1REG | (<VMDATAL << 8)
     sta a:DMAP7
     ldx #$7F
     stx a:A1B7
@@ -340,7 +340,7 @@ WorldMap_UploadRow:
     eor #$007F
     inc a
     sta a:DASL7
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     cmp #$0080
     bne @wrapPart
@@ -360,7 +360,7 @@ WorldMap_UploadRow:
     and #$FE00
     sta a:A1TL7
 @startSecond:
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     rts
 

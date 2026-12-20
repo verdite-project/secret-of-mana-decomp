@@ -425,6 +425,21 @@
     event                .res 2
 .endstruct
 
+.struct FlyerVars
+    pieceFlipBits        .res 1
+    frame                .res 1
+    velocityY            .res 2
+    velocityX            .res 2
+    posYFrac             .res 1
+    posY                 .res 2
+    posXFrac             .res 1
+    posX                 .res 2
+    objects              .res 18
+    moveCount            .res 2
+    piecesLeft           .res 2
+    pieceIndexOrTile     .res 2
+.endstruct
+
 .struct FxBeamSegment
     sprite               .res 2
     posY                 .res 2

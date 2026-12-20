@@ -45,7 +45,7 @@ LimeSlime_Start:
     inc a:SetupObject::state,x
     lda #$010B
     jsr SetupObj_SetAnimation
-    lda #$0008
+    lda #SETUPOBJ_DRAW_LOW_PRIORITY
     sta a:SetupObject::drawFlags,x
     lda #$0008
     sta a:SetupObject::sizeIndex,x
@@ -72,7 +72,7 @@ LimeSlime_Start:
     sta z:<bodySlime
     .i16
     ldx #.loword(LimeSlimeBody_Update)
-    ldy #$290D
+    ldy #SETUPOBJ_MODE7|SETUPOBJ_BG_FRAME|SETUPOBJ_ANIMATED|SETUPOBJ_UPPER_SLOT|$101
     jsr SetupObj_Allocate
     lda z:<spawnX
     sta a:SetupObject::mapX,x
@@ -87,10 +87,10 @@ LimeSlime_Start:
     sta a:LimeSlime::body,x
     jsr LimeSlime_UpdateSize
     ldx #.loword(LimeSlimeFlash_Update)
-    ldy #$B821
+    ldy #SETUPOBJ_FIXED_SCREEN_Y|SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|SETUPOBJ_CELL_TILES|$1
     jsr SetupObj_Allocate
     ldx #.loword(DialogueAnchor_Update)
-    ldy #$2A20
+    ldy #SETUPOBJ_FIXED_SCREEN_Y|SETUPOBJ_ANIMATED|SETUPOBJ_UPPER_SLOT|$200
     jsr SetupObj_Allocate
 
 ; State 1: a hit goes to state 3; at thinkDelay state 2; Lime Slime changes its element after a blob was
@@ -172,7 +172,7 @@ LimeSlime_TestHit:
     bcc @done
     ldx z:<setupCurObject
     .a16
-    lda #$0003
+    lda #LIMESLIME_HIT_PAUSE
     sta a:SetupObject::state,x
     lda z:<setupAllOnes
     sta a:LimeSlime::hitFlag,x
@@ -379,7 +379,7 @@ LimeSlime_ThrowBlob:
     sta z:<blobTarget
     .i16
     ldx #.loword(LimeSlimeBlob_Update)
-    ldy #$AA01
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_UPPER_SLOT|SETUPOBJ_CELL_TILES|$201
     jsr SetupObj_Allocate
     lda z:<spawnX
     sta a:SetupObject::mapX,x
@@ -413,7 +413,7 @@ LimeSlime_HitPause:
     clc
     rts
 @alive:
-    lda #$0001
+    lda #LIMESLIME_CREEP
     sta a:SetupObject::state,x
     stz a:LimeSlime::hitFlag,x
     jsr LimeSlime_UpdateSize
@@ -569,7 +569,7 @@ LimeSlime_TriggerDefeatEventUnused:
     bit #$0080
     bne @wait
     lda a:dialogueRequests
-    bit #$0020
+    bit #DIALOGUE_REQ_WINDOW
     bne @wait
     ldx z:<setupCurObject
     lda a:SetupObject::defeatEvent,x
@@ -600,7 +600,7 @@ LimeSlimeBody_States:
 LimeSlimeBody_Start:
     ldx z:<setupCurObject
     .a16
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     inc a:SetupObject::state,x
     lda #$010F
@@ -619,7 +619,7 @@ LimeSlimeBody_Start:
     sta a:setupMode7Matrix+10
     sep #$20
     .a8
-    lda #$C0
+    lda #M7SEL_OUTSIDE_TILE0
     sta f:M7SEL
     rep #$20
     .a16
@@ -707,7 +707,7 @@ LimeSlimeBody_Follow:
     ldx z:<setupCurObject
     ldy a:LimeSlimeBody::slime,x
     lda a:SetupObject::state,y
-    cmp #$0006
+    cmp #LIMESLIME_DEATH_FADE
     bne @done
     inc a:SetupObject::state,x
     lda #$017B
@@ -776,7 +776,7 @@ LimeSlimeBlob_States:
 LimeSlimeBlob_Start:
     ldx z:<setupCurObject
     .a16
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     inc a:SetupObject::state,x
     lda #$010C
@@ -877,12 +877,12 @@ LimeSlimeFlash_Start:
     lda #$00C0
     sta a:SetupObject::mapY,x
     inc a:SetupObject::state,x
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     lda #$0173
     jsr SetupObj_SetAnimation
     stz a:LimeSlimeFlash::step,x
-    lda #$0008
+    lda #SETUPOBJ_DRAW_LOW_PRIORITY
     sta a:SetupObject::drawFlags,x
     stz a:Actor::screenY,x
 

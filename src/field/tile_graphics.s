@@ -25,7 +25,7 @@ TileGfx_LoadList:
     sep #$30
     .a8
     .i8
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     lda #$CC
     sta z:tileGfxListPtr+2
@@ -44,7 +44,7 @@ TileGfx_LoadList:
     lda #$0000
     ldy #$00
     sta a:VMADDL
-    lda #$1801
+    lda #DMAP_2REGS | (<VMDATAL << 8)
     sta a:DMAP7
 @nextRun:
     rep #$30
@@ -165,7 +165,7 @@ TileGfx_LoadRun:
     sta a:DASL7
     sep #$20
     .a8
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     pla
     inc a
@@ -177,7 +177,7 @@ TileGfx_LoadRun:
 @startDma:
     sep #$20
     .a8
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     rts
 @testDmaKind6:
@@ -329,7 +329,7 @@ TileGfx_LoadAnimatedTiles:
     asl a
     ora #$80
     xba
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     lda #$DC
     sta a:A1B7
@@ -337,7 +337,7 @@ TileGfx_LoadAnimatedTiles:
     rep #$20
     .a16
     sta a:A1TL7
-    lda #$1801
+    lda #DMAP_2REGS | (<VMDATAL << 8)
     sta a:DMAP7
     lda #$0080
     sta a:DASL7
@@ -352,7 +352,7 @@ TileGfx_LoadAnimatedTiles:
     sta a:VMADDL
     sep #$20
     .a8
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     inx
     inc z:animTilePage
@@ -443,15 +443,15 @@ Map_InitBg3:
     sta a:A1TL7
     ldx #$00
     stx a:A1B7
-    lda #$1809
+    lda #DMAP_2REGS|DMAP_FIXED | (<VMDATAL << 8)
     sta a:DMAP7
     lda #$1000
     sta a:DASL7
-    ldx #$80
+    ldx #VMAIN_INCREMENT_HIGH
     stx a:VMAIN
     lda #$5800
     sta a:VMADDL
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     jsr Bg3_LoadTiles
     sep #$20
@@ -466,17 +466,17 @@ Map_InitBg3:
     .a16
     lda #.loword(Gfx_Bg3ExtraTiles)
     sta a:A1TL7
-    lda #$1801
+    lda #DMAP_2REGS | (<VMDATAL << 8)
     sta a:DMAP7
     lda #$0800
     sta a:DASL7
     ldx #^Gfx_Bg3ExtraTiles
     stx a:A1B7
-    ldx #$80
+    ldx #VMAIN_INCREMENT_HIGH
     stx a:VMAIN
     lda #$4900
     sta a:VMADDL
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     rts
 
@@ -486,7 +486,7 @@ Obj_LoadMirroredTiles:
     sep #$30
     .a8
     .i8
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     rep #$20
     .a16
@@ -554,19 +554,19 @@ Bg3_LoadTiles:
     sta a:DASL7
     lda #$4000
     sta a:VMADDL
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     lda #.loword(Gfx_Bg3Tiles)
     sta a:A1TL7
-    lda #$1801
+    lda #DMAP_2REGS | (<VMDATAL << 8)
     sta a:DMAP7
     ldx #^Gfx_Bg3Tiles
     stx a:A1B7
-    ldx #$80
+    ldx #VMAIN_INCREMENT_HIGH
     stx a:VMAIN
     lda #$0300
     sta a:DASL7
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     lda #$FF00
     sta a:A1TL7
@@ -622,7 +622,7 @@ Bg3_ExpandShiftedTiles:
     sta f:A1TL7
     lda #$90
     sta f:DASL7
-    lda #$80
+    lda #DMA_CH7
     sta f:MDMAEN
     rts
 

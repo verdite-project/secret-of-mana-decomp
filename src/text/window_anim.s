@@ -25,7 +25,7 @@ Window_CloseCollapseRows:
     cmp #WINDOW_KIND_SINGLE_LINE
     bne @loadGeometry
     lda f:dialogueDmaFlags
-    ora #$08
+    ora #DIALOGUE_DMA_CLEAR_TILEMAP
     sta f:dialogueDmaFlags
     lda f:dialogueRequests
     ora #$05
@@ -253,7 +253,7 @@ Window_CloseFinish:
     stz a:.loword(swTileFlags)
     stz a:.loword(dialogueCode)
     lda f:dialogueRequests
-    bit #$80
+    bit #DIALOGUE_REQ_CHOICE
     bne @markClosed
     rep #$20
     .a16
@@ -264,7 +264,7 @@ Window_CloseFinish:
     .a8
 @markClosed:
     lda f:dialogueFlags
-    ora #$80
+    ora #DIALOGUE_PAGE_ENDED
     sta f:dialogueFlags
     lda a:.loword(windowKind)
     cmp #WINDOW_KIND_GOLD
@@ -318,7 +318,7 @@ Window_OpenStart:
     sta a:.loword(windowOpenStep)
     jsr Window_LoadGeometry
 @requestUpload:
-    lda #$20
+    lda #DIALOGUE_REQ_WINDOW
     jsr Dialogue_RequestUpload
     rts
 
@@ -855,7 +855,7 @@ Window_OpenFinish:
     stz a:.loword(dialogueCode)
     lda f:dialogueFlags
     .a8
-    and #$FA
+    and #$FF ^ (DIALOGUE_ROW_FULL|DIALOGUE_GOLD_PENDING)
     sta f:dialogueFlags
     lda f:dialogueSingleLine
     and #$FC

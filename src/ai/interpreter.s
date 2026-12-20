@@ -291,11 +291,11 @@ Ai_CheckPartyControl:
     ldx #$E000
 @loop1:
     lda a:Actor::status,x
-    and #$C57B
+    and #$FFFF ^ (STATUS_TANGLED|STATUS_CONFUSED|STATUS_PYGMY|STATUS_TRANSFORMED|STATUS_MOOGLE|STATUS_POISONED)
     bne @letScriptRun
     clc
     txa
-    adc #$0200
+    adc #.sizeof(Actor)
     tax
     dec z:@charactersLeft
     bne @loop1
@@ -370,13 +370,13 @@ Ai_ReverseActionDirection:
     sep #$20
     .a8
     lda a:Actor::aiAction,y
-    cmp #$C1
+    cmp #AI_ACTION_MOVE
     beq @testReversed
     cmp #$40
     bne @done
 @testReversed:
     lda a:Actor::status,y
-    and #$80
+    and #STATUS_CONFUSED
     beq @done
     stz z:@flipMask
     lda a:Actor::aiActionArgs,y
@@ -433,7 +433,7 @@ Ai_SetFacingMoveAction:
     .a16
     sep #$20
     .a8
-    lda #$C1
+    lda #AI_ACTION_MOVE
     sta a:Actor::aiAction,y
     jsr Ai_FacingToDirection
     sta a:Actor::aiActionArgs,y
@@ -592,7 +592,7 @@ Ai_Start:
     cmp #$0003
     bcs @notify
     lda a:Actor::status,y
-    and #$5760
+    and #STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_PYGMY|STATUS_BARREL|STATUS_MOOGLE|STATUS_ENGULFED
     beq @notify
     tyx
     lda #$0001

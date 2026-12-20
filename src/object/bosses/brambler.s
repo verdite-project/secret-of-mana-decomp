@@ -43,12 +43,12 @@ Brambler_States:
 Brambler_Start:
     ldx z:<setupCurObject
     .a16
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     stz a:SetupObject::groundOffset,x
     lda a:SetupObject::mapY,x
     sta a:Actor::screenY,x
-    lda #$0003
+    lda #BRAMBLER_WAIT_EMERGE
     sta a:SetupObject::state,x
     lda #$0000
     jsr SetupObj_SetAnimation
@@ -64,7 +64,7 @@ Brambler_Start:
     stz a:Actor::initClearedByte,x
     stz a:Actor::colorCycle2Delay,x
     stz a:Actor::typeRecord+4,x
-    lda #$01
+    lda #FACING_DOWN
     sta a:Actor::facing,x
     rep #$20
     .a16
@@ -90,7 +90,7 @@ Brambler_StartVine:
     lda a:SetupObject::animDelay,x
     bne @done
     .a16
-    lda #$0004
+    lda #BRAMBLER_GROW_VINE
     sta a:SetupObject::state,x
     lda #$0002
     sta a:SetupObject::sizeIndex,x
@@ -147,7 +147,7 @@ Brambler_WaitEmerge:
     .a16
     cmp #$0024
     bcc @waiting
-    lda #$0001
+    lda #BRAMBLER_START_VINE
     sta a:SetupObject::state,x
     lda #$0077
     jsr SetupObj_SetAnimation
@@ -182,7 +182,7 @@ Brambler_GrowVine:
     rts
 @vineFull:
     stz a:SetupObject::weaponBoxSize,x
-    lda #$0005
+    lda #BRAMBLER_HOLD_VINE
     sta a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
     clc
@@ -203,7 +203,7 @@ Brambler_HoldVine:
     cmp #$0006
     bne @done
     stz a:SetupObject::stateTimer,x
-    lda #$0006
+    lda #BRAMBLER_RETRACT_VINE
     sta a:SetupObject::state,x
     lda a:SetupObject::params+2,x
     asl a
@@ -275,12 +275,12 @@ Brambler_RetractVine:
     beq @rest
     lda #$0078
     jsr SetupObj_SetAnimation
-    lda #$0002
+    lda #BRAMBLER_END_ATTACK
     sta a:SetupObject::state,x
     clc
     rts
 @rest:
-    lda #$0008
+    lda #BRAMBLER_REST
     sta a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
     clc
@@ -293,7 +293,7 @@ Brambler_WaitHitDisplay:
     jsr SetupObj_TestHitDisplayDone
     bcc @done
     .a16
-    lda #$0006
+    lda #BRAMBLER_RETRACT_VINE
     sta a:SetupObject::state,x
     sta a:SetupObject::params+12,x
     stz a:SetupObject::stateTimer,x
@@ -302,12 +302,12 @@ Brambler_WaitHitDisplay:
     lda a:SetupObject::params,x
     tax
     lda a:SetupObject::state,x
-    cmp #$000F
+    cmp #TROPICALLO_DEATH_EXPLOSIONS
     bne @done
 @die:
     ldx z:<setupCurObject
     stz a:SetupObject::stateTimer,x
-    lda #$0009
+    lda #BRAMBLER_DIE
     sta a:SetupObject::state,x
 @done:
     clc
@@ -333,7 +333,7 @@ Brambler_Rest:
     jsr Brambler_FindTarget
     ldx z:<setupCurObject
     sta a:BossObject::targetSlot,x
-    lda #$0001
+    lda #BRAMBLER_START_VINE
     sta a:SetupObject::state,x
 @done:
     clc
@@ -392,7 +392,7 @@ Brambler_Die:
     sep #$20
     .a8
     lda a:combatEvents
-    and #$7F
+    and #$FF ^ COMBAT_EVENT_BOSS_DIED
     sta a:combatEvents
     rep #$20
     .a16
@@ -412,11 +412,11 @@ Brambler_TestHit:
     tax
     lda a:SetupObject::state,x
     .a16
-    cmp #$000F
+    cmp #TROPICALLO_DEATH_EXPLOSIONS
     bne @notHit
 @hit:
     ldx z:<setupCurObject
-    lda #$0007
+    lda #BRAMBLER_WAIT_HIT_DISPLAY
     sta a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
     sec

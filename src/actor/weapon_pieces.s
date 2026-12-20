@@ -46,7 +46,8 @@ Party_BuildWeaponPiecesSlot0:
 ; ends in Actor_DecodeWeaponPieces (brl); $C0 with header bit 5 and effectKind 5 in
 ; Actor_BuildSwingArc; other $C0 frames clear pieceAnimFlags and start Sprite_StartPieceMorph when
 ; header bit 5. Without an effectState, header bit 6 gives the weapon hit box (weaponBoxOffset,
-; weaponBoxSize; explicit bytes when header bit 4, else packed nibbles * 4); otherwise it is cleared.
+; weaponBoxSize; offset as explicit y/x bytes when header bit 4, else one byte of signed nibbles * 4;
+; the size is always one byte of nibbles * 4); otherwise it is cleared.
 Actor_BuildWeaponPieces:
     sep #$20
     .a8
@@ -59,7 +60,7 @@ Actor_BuildWeaponPieces:
     beq @noEffect
     bit z:mapEntityMode
     bmi @effectFrame
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @noRebuild
 @effectFrame:
     cmp #$20
@@ -69,7 +70,7 @@ Actor_BuildWeaponPieces:
     lda #$D4
     sta z:spriteFramePtr+2
     lda a:.loword(actors+Actor::effectState),x
-    and #$E0
+    and #EFFECT_STATE_MASK
     bpl @testChanged
     dec z:spriteFramePtr+2
     cmp #$C0
@@ -84,7 +85,7 @@ Actor_BuildWeaponPieces:
     rts
 @noEffect:
     lda a:.loword(actors+Actor::status+1),x
-    bit #$C5
+    bit #.hibyte(STATUS_SPACED_OUT|STATUS_BARREL|STATUS_ENGULFED|STATUS_DEAD)
     bne @checkFrameChanged
     bit z:mapEntityMode
     bpl @noRebuild
@@ -395,7 +396,7 @@ Actor_BuildWeaponPieces:
     ldx z:spriteActor
     lda a:.loword(actors+Actor::effectState),x
     beq @noEffectBox
-    cmp #$C0
+    cmp #EFFECT_ON_TARGET
     bne @clearBox
     stz a:.loword(actors+Actor::pieceAnimFlags),x
     bit z:weaponHeaderFlags

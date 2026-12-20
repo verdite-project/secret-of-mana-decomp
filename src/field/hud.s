@@ -37,7 +37,7 @@ Hud_RebuildSynced:
 Nmi_RequestAndWait:
     sep #$20
     .a8
-    lda #$02
+    lda #NMI_REQUEST_WAIT
     sta z:nmiRequest
 @wait:
     bit z:nmiRequest
@@ -186,7 +186,7 @@ Hud_DrawFrame:
     stx z:hudFrameVram
     stx a:VMADDL
     .a8
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     rep #$20
     .a16
@@ -290,7 +290,7 @@ Unused_Hud_ClearForAiAllies:
     .a16
     txa
     clc
-    adc #$0200
+    adc #.sizeof(Actor)
     cmp #$0600
     bcc @nextCharacter
     plb
@@ -300,7 +300,7 @@ Unused_Hud_ClearForAiAllies:
 Hud_ClearTilemap:
     sep #$20
     .a8
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     rep #$30
     .a16
@@ -560,7 +560,7 @@ AttackAnim_Choose:
     sep #$20
     .a8
     .i16
-    cpy #$0600
+    cpy #3*.sizeof(Actor)
     bcc @character
     lda a:.loword(actors+Actor::typeId),y
     sta f:WRMPYA
@@ -617,7 +617,7 @@ AttackAnim_GetTargetRange:
     asl a
     tay
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @attackerMonster
     cpx #$0000
     bne @attackerNotChar0
@@ -654,7 +654,7 @@ AttackAnim_GetTargetRange:
 @haveDistance:
     brl @toBand
 @nearest:
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc @characterAttacker
     brl @monsterNearest
 @characterAttacker:
@@ -814,7 +814,7 @@ Hud_DrawIconSprites:
     rts
 @noScene:
     lda z:mapChangeFlags
-    cmp #$03
+    cmp #MAP_CHANGE_BG3_SCENE
     beq @return
     lda a:hudCharacters+5
     beq @testChar1
@@ -863,9 +863,9 @@ Hud_AddIconSprite:
     tya
     ldy z:oamIndex
     ora z:iconAttrBits
-    sta a:oamBuffer+2,y
+    sta a:oamBuffer+OamEntry::tile,y
     lda z:iconScreenX
-    sta a:oamBuffer,y
+    sta a:oamBuffer+OamEntry::posX,y
     tya
     clc
     adc #$0004
@@ -898,7 +898,7 @@ Hud_LoadIconTilesSyncedFar:
 Hud_LoadIconTilesSynced:
     sep #$20
     .a8
-    lda #$02
+    lda #NMI_REQUEST_WAIT
     sta z:nmiRequest
 @waitNmi:
     bit z:nmiRequest
@@ -911,7 +911,7 @@ Hud_LoadIconTiles:
     .a8
     rep #$10
     .i16
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     ldy #$7E80
     sty z:hudIconVram
@@ -977,7 +977,7 @@ Hud_DmaTile:
     asl a
     asl a
     sta a:A1TL7
-    lda #$1801
+    lda #DMAP_2REGS | (<VMDATAL << 8)
     sta a:DMAP7
     lda #$0020
     sta a:DASL7
@@ -993,7 +993,7 @@ Hud_DmaTile:
     clc
     adc #$D5
     sta a:A1B7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     rep #$20
     .a16

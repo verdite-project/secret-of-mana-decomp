@@ -14,7 +14,7 @@ Menu_StartRepeatDelay:
     jsr Menu_GetPadOffset
     lda a:.loword(menuPreviousPads+1),x
     .a8
-    and #$0F
+    and #.hibyte(JOY_RIGHT|JOY_LEFT|JOY_DOWN|JOY_UP)
     bne @done
     lda #$F2
     sta a:.loword(menuPollTimer)

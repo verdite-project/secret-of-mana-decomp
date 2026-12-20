@@ -535,7 +535,7 @@ Fx_ExecuteDmaQueue:
     sep #$20
     .a8
 @startTransfer:
-    lda #$80
+    lda #DMA_CH7
     sta f:MDMAEN
     nop
     nop
@@ -559,7 +559,7 @@ Fx_ExecuteDmaQueue:
     cmp #$E000
     bcc @outOfVblank
     lda f:HVBJOY
-    bit #$0080
+    bit #HVBJOY_VBLANK
     beq @outOfVblank
     lda z:<DASL7
     bne @outOfVblank
@@ -572,7 +572,7 @@ Fx_ExecuteDmaQueue:
     sep #$20
     .a8
     lda f:HVBJOY
-    bit #$80
+    bit #HVBJOY_VBLANK
     bne @done
     lda a:.loword(fxDmaImmediate)
     bne @done

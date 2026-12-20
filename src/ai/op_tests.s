@@ -349,7 +349,7 @@ Ai_FacingToDirection:
     .a8
     lda a:Actor::facing,y
     beq @facingUp
-    cmp #$01
+    cmp #FACING_DOWN
     beq @facingDown
     cmp #$02
     beq @facingRight
@@ -463,7 +463,7 @@ Ai_IsValidSpecial:
     bne @invalid
     lda a:Actor::typeId,x
     .a8
-    cmp #$83
+    cmp #AI_TYPE_FIRST_NONCOMBAT
     rts
 @invalid:
     clc
@@ -475,7 +475,7 @@ Ai_IsValidSpecial:
 Ai_GetTargetA:
     lda a:Actor::aiTargetA,y
     .a8
-    cmp #$FF
+    cmp #AI_TARGET_NONE
     beq @none
     asl a
     clc
@@ -492,7 +492,7 @@ Ai_GetTargetA:
 Ai_GetTargetB:
     lda a:Actor::aiTargetB,y
     .a8
-    cmp #$FF
+    cmp #AI_TARGET_NONE
     beq @none
     asl a
     clc

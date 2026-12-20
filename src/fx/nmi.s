@@ -117,12 +117,12 @@ Fx_Nmi:
     lda f:RDNMI
     lda #$00
     sta f:nmiRequest
-    lda #$80
+    lda #INIDISP_FORCE_BLANK
     sta f:INIDISP
     jsr Fx_KickDmaQueue
     jsr Fx_ExecuteDmaQueue
     jsr Fx_WriteQueuedRegisters
-    lda #$0F
+    lda #INIDISP_BRIGHTNESS_MAX
     sta f:INIDISP
     jsr Fx_RetireDmaQueue
     jsr Fx_CommitRegisterShadows

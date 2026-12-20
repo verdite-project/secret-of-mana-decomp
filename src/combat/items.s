@@ -147,7 +147,7 @@ Item_ApplyEffect:
     lda #$10
     sta a:.loword(actors+Actor::hitCooldown),x
     lda z:<combatEvents
-    ora #$40
+    ora #COMBAT_EVENT_REFRESH_PARTY
     sta z:<combatEvents
     lda z:<ieEffect
     asl a
@@ -233,7 +233,7 @@ Item_CureStatus:
     lda #$00
     sta a:.loword(actors+Actor::status),y
     lda a:.loword(actors+Actor::status+1),y
-    and #$80
+    and #.hibyte(STATUS_DEAD)
     sta a:.loword(actors+Actor::status+1),y
 
 ; Exit of Item_CureStatus, also reached from the toggles when their bit was cleared.
@@ -244,7 +244,7 @@ Item_CureStatusDone:
 Item_Revive:
     lda a:.loword(actors+Actor::status+1),y
     .a8
-    and #$7F
+    and #.hibyte($FFFF ^ STATUS_DEAD)
     sta a:.loword(actors+Actor::status+1),y
     rep #$20
     .a16
@@ -420,7 +420,7 @@ Stats_InitActor:
     sta a:.loword(actors+Actor::chestChance),y
     ldx z:<sourceActor
     lda a:.loword(actors+Actor::kindFlags),x
-    bit #$01
+    bit #ACTOR_KIND_SHADOW_X
     bne @setFrameBank
 @return:
     plp

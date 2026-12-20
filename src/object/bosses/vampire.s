@@ -18,7 +18,7 @@ Vampire_Init:
     lda a:SetupObject::spawnParam,x
     beq @done
     lda a:SetupObject::flags,x
-    and #$FFFC
+    and #$FFFF ^ SETUPOBJ_CAMERA_MASK
     ora #$0001
     sta a:SetupObject::flags,x
 @done:
@@ -123,7 +123,7 @@ Vampire_SpawnShot:
     lda f:VampireShot_SpeedByDirection+2,x
     sta z:<spawnYSpeed
     .i16
-    ldy #$A901
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_UPPER_SLOT|SETUPOBJ_CELL_TILES|$101
     ldx #.loword(VampireShot_Update)
     jsr SetupObj_Allocate
     bcs @done
@@ -157,8 +157,8 @@ Vampire_SpawnEffect:
     stx z:<effectParent
     lda a:SetupObject::flags,x
     .a16
-    and #$0003
-    ora #$A920
+    and #SETUPOBJ_CAMERA_MASK
+    ora #SETUPOBJ_FIXED_SCREEN_Y|SETUPOBJ_ANIMATED|SETUPOBJ_UPPER_SLOT|SETUPOBJ_CELL_TILES|$100
     tay
     .i16
     ldx #.loword(VampireEffect_Update)
@@ -185,7 +185,7 @@ Vampire_GrabTarget:
     adc #$E000
     tay
     lda a:Actor::status,y
-    and #$C568
+    and #STATUS_IMMOBILE|STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_BARREL|STATUS_ENGULFED|STATUS_DEAD
     bne @done
     sep #$20
     .a8
@@ -228,7 +228,7 @@ Vampire_ReleaseTarget:
     .a8
     lda a:Actor::effectState,y
     bne @setFlinch
-    lda #$0E
+    lda #REACTION_RELEASED
     sta a:Actor::reaction,y
 @setFlinch:
     lda #$01
@@ -257,7 +257,7 @@ VampireEffect_Start:
     .a16
     lda #$00D9
     jsr SetupObj_SetAnimation
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     lda #$07FF
     sta a:Actor::screenY,x
@@ -380,7 +380,7 @@ VampireShot_Start:
     jsr SetupObj_SetAnimation
     stz a:SetupObject::params+2,x
     stz a:SetupObject::z,x
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     lda a:SetupObject::targetSlot,x
     xba

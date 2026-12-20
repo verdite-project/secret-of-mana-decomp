@@ -27,7 +27,7 @@
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetAPartyDist1:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jsr Ai_FindPartyDist1
     cmp #$FF
@@ -40,7 +40,7 @@ Ai_OpSetTargetAPartyDist1:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetAPartyDist2:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jsr Ai_FindPartyDist2
     cmp #$FF
@@ -53,7 +53,7 @@ Ai_OpSetTargetAPartyDist2:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetAPartyDist4:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jsr Ai_FindPartyDist4
     cmp #$FF
@@ -66,7 +66,7 @@ Ai_OpSetTargetAPartyDist4:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetAPartyDist8:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jsr Ai_FindPartyDist8
     cmp #$FF
@@ -79,7 +79,7 @@ Ai_OpSetTargetAPartyDist8:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetAPartyDistGe10:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jsr Ai_FindPartyDistGe10
     cmp #$FF
@@ -92,7 +92,7 @@ Ai_OpSetTargetAPartyDistGe10:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetAPartyDistLe2:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jsr Ai_FindPartyDistLe2
     cmp #$FF
@@ -105,7 +105,7 @@ Ai_OpSetTargetAPartyDistLe2:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetAPartyDistLe4:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jsr Ai_FindPartyDistLe4
     cmp #$FF
@@ -118,7 +118,7 @@ Ai_OpSetTargetAPartyDistLe4:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetAPartyDistLe8:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jsr Ai_FindPartyDistLe8
     cmp #$FF
@@ -131,7 +131,7 @@ Ai_OpSetTargetAPartyDistLe8:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetAMonsterDist1:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jsr Ai_FindMonsterDist1
     cmp #$FF
@@ -144,7 +144,7 @@ Ai_OpSetTargetAMonsterDist1:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetAMonsterDist2:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jsr Ai_FindMonsterDist2
     cmp #$FF
@@ -157,7 +157,7 @@ Ai_OpSetTargetAMonsterDist2:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetAMonsterDist4:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jsr Ai_FindMonsterDist4
     cmp #$FF
@@ -170,7 +170,7 @@ Ai_OpSetTargetAMonsterDist4:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetAMonsterDist8:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jsr Ai_FindMonsterDist8
     cmp #$FF
@@ -183,7 +183,7 @@ Ai_OpSetTargetAMonsterDist8:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetAMonsterDistLe2:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jsr Ai_FindMonsterDistLe2
     cmp #$FF
@@ -196,7 +196,7 @@ Ai_OpSetTargetAMonsterDistLe2:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetAMonsterDistLe4:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jsr Ai_FindMonsterDistLe4
     cmp #$FF
@@ -209,7 +209,7 @@ Ai_OpSetTargetAMonsterDistLe4:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetAMonsterDistLe8:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jsr Ai_FindMonsterDistLe8
     cmp #$FF
@@ -222,7 +222,7 @@ Ai_OpSetTargetAMonsterDistLe8:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetASpecialDist1:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jsr Ai_FindSpecialDist1
     cmp #$FF
@@ -235,7 +235,7 @@ Ai_OpSetTargetASpecialDist1:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetASpecialDist2:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jsr Ai_FindSpecialDist2
     cmp #$FF
@@ -248,7 +248,7 @@ Ai_OpSetTargetASpecialDist2:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetASpecialDist4:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jsr Ai_FindSpecialDist4
     cmp #$FF
@@ -261,7 +261,7 @@ Ai_OpSetTargetASpecialDist4:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetASpecialDist8:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jsr Ai_FindSpecialDist8
     cmp #$FF
@@ -274,7 +274,7 @@ Ai_OpSetTargetASpecialDist8:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetASpecialDistLe2:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jsr Ai_FindSpecialDistLe2
     cmp #$FF
@@ -287,7 +287,7 @@ Ai_OpSetTargetASpecialDistLe2:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetASpecialDistLe4:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jsr Ai_FindSpecialDistLe4
     cmp #$FF
@@ -300,7 +300,7 @@ Ai_OpSetTargetASpecialDistLe4:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetASpecialDistLe8:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jsr Ai_FindSpecialDistLe8
     cmp #$FF
@@ -335,7 +335,7 @@ Ai_OpSetTargetAFromB:
 ; Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpClearTargetA:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetA,y
     jmp Ai_Advance1
 
@@ -343,7 +343,7 @@ Ai_OpClearTargetA:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetBPartyDist1:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetB,y
     jsr Ai_FindPartyDist1
     cmp #$FF
@@ -356,7 +356,7 @@ Ai_OpSetTargetBPartyDist1:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetBPartyDist2:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetB,y
     jsr Ai_FindPartyDist2
     cmp #$FF
@@ -369,7 +369,7 @@ Ai_OpSetTargetBPartyDist2:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetBPartyDist4:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetB,y
     jsr Ai_FindPartyDist4
     cmp #$FF
@@ -382,7 +382,7 @@ Ai_OpSetTargetBPartyDist4:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetBPartyDist8:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetB,y
     jsr Ai_FindPartyDist8
     cmp #$FF
@@ -395,7 +395,7 @@ Ai_OpSetTargetBPartyDist8:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetBPartyDistGe10:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetB,y
     jsr Ai_FindPartyDistGe10
     cmp #$FF
@@ -408,7 +408,7 @@ Ai_OpSetTargetBPartyDistGe10:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetBPartyDistLe2:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetB,y
     jsr Ai_FindPartyDistLe2
     cmp #$FF
@@ -421,7 +421,7 @@ Ai_OpSetTargetBPartyDistLe2:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetBPartyDistLe4:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetB,y
     jsr Ai_FindPartyDistLe4
     cmp #$FF
@@ -434,7 +434,7 @@ Ai_OpSetTargetBPartyDistLe4:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetBPartyDistLe8:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetB,y
     jsr Ai_FindPartyDistLe8
     cmp #$FF
@@ -447,7 +447,7 @@ Ai_OpSetTargetBPartyDistLe8:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetBMonsterDist1:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetB,y
     jsr Ai_FindMonsterDist1
     cmp #$FF
@@ -460,7 +460,7 @@ Ai_OpSetTargetBMonsterDist1:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetBMonsterDist2:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetB,y
     jsr Ai_FindMonsterDist2
     cmp #$FF
@@ -473,7 +473,7 @@ Ai_OpSetTargetBMonsterDist2:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetBMonsterDist4:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetB,y
     jsr Ai_FindMonsterDist4
     cmp #$FF
@@ -486,7 +486,7 @@ Ai_OpSetTargetBMonsterDist4:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetBMonsterDist8:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetB,y
     jsr Ai_FindMonsterDist8
     cmp #$FF
@@ -499,7 +499,7 @@ Ai_OpSetTargetBMonsterDist8:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetBMonsterDistLe2:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetB,y
     jsr Ai_FindMonsterDistLe2
     cmp #$FF
@@ -512,7 +512,7 @@ Ai_OpSetTargetBMonsterDistLe2:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetBMonsterDistLe4:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetB,y
     jsr Ai_FindMonsterDistLe4
     cmp #$FF
@@ -525,7 +525,7 @@ Ai_OpSetTargetBMonsterDistLe4:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetBMonsterDistLe8:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetB,y
     jsr Ai_FindMonsterDistLe8
     cmp #$FF
@@ -538,7 +538,7 @@ Ai_OpSetTargetBMonsterDistLe8:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetBSpecialDist1:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetB,y
     jsr Ai_FindSpecialDist1
     cmp #$FF
@@ -551,7 +551,7 @@ Ai_OpSetTargetBSpecialDist1:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetBSpecialDist2:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetB,y
     jsr Ai_FindSpecialDist2
     cmp #$FF
@@ -564,7 +564,7 @@ Ai_OpSetTargetBSpecialDist2:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetBSpecialDist4:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetB,y
     jsr Ai_FindSpecialDist4
     cmp #$FF
@@ -577,7 +577,7 @@ Ai_OpSetTargetBSpecialDist4:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetBSpecialDist8:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetB,y
     jsr Ai_FindSpecialDist8
     cmp #$FF
@@ -590,7 +590,7 @@ Ai_OpSetTargetBSpecialDist8:
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpSetTargetBSpecialDistLe2:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetB,y
     jsr Ai_FindSpecialDistLe2
     cmp #$FF
@@ -625,6 +625,6 @@ Ai_OpSetTargetBFromA:
 ; Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpClearTargetB:
     .a8
-    lda #$FF
+    lda #AI_TARGET_NONE
     sta a:Actor::aiTargetB,y
     jmp Ai_Advance1

@@ -532,7 +532,7 @@ C1:B729 head only x -> Actor_SidestepVertically, only y -> Actor_SidestepHorizon
 C1:B729 head Actor_ReverseVerticalSpeed, none -> nothing. In: Y = actor. Entered with jsl; D = $0000; RTL.
 # --- map collision for a movement step (C0:D74F)
 C1:B78D head Follower moving only vertically: sidestepSideCell = the cell one row ahead in its y direction
-C1:B78D head (wrapping at layer1Height). Toggles actors+46 bit 0 to pick one side per call (alternating right
+C1:B78D head (wrapping at layer1Height). Toggles trailHitMask bit 0 to pick one side per call (alternating right
 C1:B78D head and left) and tests up to 4 columns that way; at the first free one sets xSpeed = 3 (right) or $83
 C1:B78D head (left) and moveTimer = 6 * columns + 2. All 4 blocked: nothing. In: X = actor, sidestepCell.
 C1:B810 head Moves sidestepCell and sidestepSideCell one column left (wrapping at layer1Width) and tests both
@@ -547,7 +547,7 @@ C1:B84B head Tests whether the cell Y of [moveLayerCells] is solid for the sides
 C1:B84B head [moveTileProps] + tile * 4: shape (byte 0 & 7) 3, or 1/2 when shape ^ sidestepLayerBits = 3, or
 C1:B84B head byte 2 high nibble $1 = solid. Out: carry set = solid; A 8-bit.
 C1:B877 head Follower moving only horizontally: sidestepSideCell = the cell one column ahead in its x
-C1:B877 head direction. Toggles actors+46 bit 0 to pick down or up (alternating) and tests up to 4 rows that way;
+C1:B877 head direction. Toggles trailHitMask bit 0 to pick down or up (alternating) and tests up to 4 rows that way;
 C1:B877 head at the first free one sets ySpeed = 3 (down) or $83 (up) and moveTimer = 6 * rows + 8. All 4
 C1:B877 head blocked: nothing. In: X = actor, sidestepCell.
 C1:B8F9 head Moves sidestepCell and sidestepSideCell one row up (wrapping at layer1Height) and tests both
@@ -562,7 +562,8 @@ C1:B93E head Tests the move in moveX/moveY by moveSpeedX/Y (sign-magnitude, low 
 C1:B93E head [moveLayerCells]/[moveTileProps] for actor moveActor. Destination tile at or above
 C1:B93E head firstTriggerTile: blocks objects, AI-driven characters unless its properties bit 14, and
 C1:B93E head player-driven ones while eventState or actionKind (not during mapChangeState). Property bit 12
-C1:B93E head blocks objects and busy characters too; bit 3 = free; else Map_TestStepByAxes.
+C1:B93E head blocks objects and busy characters too; bit 3 = free (only tested when bit 12 is clear: with bit 12 set
+C1:B93E head the and #$08 sees the zero busy test); else Map_TestStepByAxes.
 C1:B93E head Out: carry set = blocked; X = moveActor. Entered with jsl (Actor_CheckTargetTile); D = $0000.
 C1:B9EA head Tests the horizontal part of the move: probe point x = moveX + moveSpeedX + half moveFootprint
 C1:B9EA head ahead, y = moveY + 4 + y speed; Map_TestTileShapeHorizontal on that tile (stepTileX,
@@ -591,8 +592,9 @@ C1:BC37 head Collision shape test for a vertical step (from Map_TestVerticalStep
 C1:BC37 head (stepTileX/Y, stepCellProps, stepCellSubShape) and, while the moveFootprint span reaches past
 C1:BC37 head its left edge, the cells to the left. Layer walls (shape 3, or 1/2 opposite moveLayerFlags) block;
 C1:BC37 head moving straight up/down near a wall corner (x < 8 here, >= 8 in the left cell) gives
-C1:BC37 head stepBlockShape 8/9 for a slide; slope sub-shapes 4-7 block by comparing x and y in the tile and
-C1:BC37 head set stepBlockShape = the shape. Out: carry set = blocked, stepBlockShape (0 = plain stop).
+C1:BC37 head stepBlockShape 8/9 for a slide (probe tile: 9 down, 8 up; left cell: the reverse); slope sub-shapes
+C1:BC37 head 4-7 set stepBlockShape = the shape and block by comparing x and y in the tile (in a left cell 5 and 7
+C1:BC37 head block outright, keeping a slide shape already set). Out: carry set = blocked, stepBlockShape (0 = plain stop).
 C1:BE15 head Collision shape test for a horizontal step (from Map_TestHorizontalStep): as
 C1:BE15 head Map_TestTileShapeVertical with the axes swapped: an 8-pixel span checked upward from stepTileY
 C1:BE15 head into the cells above; wall corners give stepBlockShape 8/9, slopes 4-7 their shape.

@@ -87,7 +87,7 @@ Dialogue_RunFrame:
 SplitScreen_SetupDma:
     rep #$20
     .a16
-    lda #$2641
+    lda #DMAP_2REGS|DMAP_INDIRECT | (<WH0 << 8)
     sta a:DMAP3
     lda #.loword(splitWindowHdma)
     sta a:A1TL3
@@ -95,7 +95,7 @@ SplitScreen_SetupDma:
     sta a:A1B3
     xba
     sta a:DASH3
-    lda #$0500
+    lda #DMAP_1REG | (<BGMODE << 8)
     sta a:DMAP2
     lda #.loword(splitBgModeHdma)
     sta a:A1TL2
@@ -409,11 +409,11 @@ IrisEffect_Animate:
     sta f:WOBJSEL
     lda z:tmShadow
     sta f:TM
-    lda #$02
+    lda #CGWSEL_SUBSCREEN
     sta f:CGWSEL
     lda z:cgadsubShadow
     sta f:CGADSUB
-    lda #$E0
+    lda #COLDATA_RED|COLDATA_GREEN|COLDATA_BLUE
     sta f:COLDATA
     rts
 
@@ -574,7 +574,7 @@ IrisEffect_BuildWindowTable:
     inx
     dec z:irisRowsLeft
     bne @lowerLoop
-    lda #$04
+    lda #DMA_CH2
     sta z:hdmaenShadow
     lda z:irisRadius
     lsr a
@@ -582,7 +582,7 @@ IrisEffect_BuildWindowTable:
     lsr a
     ora #$E0
     pha
-    lda #$0C
+    lda #NMI_REQUEST_PALETTE|NMI_REQUEST_OAM
     sta z:nmiRequest
 @waitNmi:
     bit z:nmiRequest
@@ -591,11 +591,11 @@ IrisEffect_BuildWindowTable:
     sta f:COLDATA
     lda #$30
     sta f:WOBJSEL
-    lda #$20
+    lda #CGWSEL_MATH_OUTSIDE_WINDOW
     sta f:CGWSEL
-    lda #$13
+    lda #LAYER_BG1|LAYER_BG2|LAYER_OBJ
     sta f:TM
-    lda #$33
+    lda #LAYER_BG1|LAYER_BG2|LAYER_OBJ|CGADSUB_BACKDROP
     sta f:CGADSUB
     ldx #$0000
     rep #$20
@@ -616,7 +616,7 @@ IrisEffect_BuildWindowTable:
 IrisEffect_InitHdma:
     rep #$20
     .a16
-    lda #$2641
+    lda #DMAP_2REGS|DMAP_INDIRECT | (<WH0 << 8)
     sta f:DMAP2
     lda #.loword(irisHdmaTable)
     sta f:A1TL2
@@ -916,9 +916,9 @@ IrisEffect_DrawSparkle:
     sta z:sparkleX+1
     ldx z:sparkleOamIndex
     lda z:sparkleX
-    sta a:oamBuffer+256,x
+    sta a:oamBuffer+$100+OamEntry::posX,x
     lda a:.loword(irisSparkles+IrisSparkle::oamTileAttr),y
-    sta a:oamBuffer+258,x
+    sta a:oamBuffer+$100+OamEntry::tile,x
     inx
     inx
     inx
@@ -934,7 +934,7 @@ IrisEffect_HideSparkles:
     ldx #$004C
     lda #$E0FF
 @hideLoop:
-    sta a:oamBuffer+256,x
+    sta a:oamBuffer+$100+OamEntry::posX,x
     dex
     dex
     dex
@@ -982,20 +982,20 @@ IrisEffect_LoadSparkleGraphics:
     lda #$00
     pha
     plb
-    ldy #$1801
+    ldy #DMAP_2REGS | (<VMDATAL << 8)
     sty a:DMAP7
     sty a:DMAP6
     lda #$7E
     sta a:A1B7
     sta a:A1B6
-    lda #$02
+    lda #NMI_REQUEST_WAIT
     sta z:nmiRequest
 @waitNmi:
     bit z:nmiRequest
     bne @waitNmi
     ldy #$39E0
     sty a:A1TL7
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     ldy #$7200
     sty a:VMADDL
@@ -1005,11 +1005,11 @@ IrisEffect_LoadSparkleGraphics:
     ldy #$0020
     sty a:DASL7
     sty a:DASL6
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     ldy #$CB00
     sty a:A1TL6
-    lda #$40
+    lda #DMA_CH6
     sta a:MDMAEN
     pla
     dec a
@@ -1023,7 +1023,7 @@ IrisEffect_LoadSparkleGraphics:
     sty a:A1TL6
     ldy #$0020
     sty a:DASL6
-    lda #$40
+    lda #DMA_CH6
     sta a:MDMAEN
     pla
     dec a
@@ -1088,15 +1088,15 @@ SplitScreen_Setup:
     sta a:A1TL7
     ldx #^SplitScreen_Tiles
     stx a:A1B7
-    lda #$1801
+    lda #DMAP_2REGS | (<VMDATAL << 8)
     sta a:DMAP7
     lda #$0060
     sta a:DASL7
-    ldx #$80
+    ldx #VMAIN_INCREMENT_HIGH
     stx a:VMAIN
     lda #$4100
     sta a:VMADDL
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     lda f:SplitScreen_Tables
     and #$00FF
@@ -1168,13 +1168,13 @@ SplitScreen_Setup:
     sta f:splitWindowHdma+6
     lda #$40
     sta f:splitWindowHdma+9
-    lda #$0C
+    lda #DMA_CH2|DMA_CH3
     sta z:hdmaenShadow
     lda #$22
     sta a:W12SEL
     lda #$03
     sta a:W34SEL
-    lda #$01
+    lda #LAYER_BG1
     sta a:TMW
     rtl
 
@@ -1205,7 +1205,7 @@ Field_FlashMarkerTiles:
 Field_WaitFrame:
     sep #$20
     .a8
-    lda #$02
+    lda #NMI_REQUEST_WAIT
     sta z:nmiRequest
 @wait:
     bit z:nmiRequest
@@ -1219,11 +1219,11 @@ Field_UploadMarkerTiles:
     xba
     jsr Field_WaitFrame
     .a8
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     rep #$10
     .i16
-    ldy #$1801
+    ldy #DMAP_2REGS | (<VMDATAL << 8)
     sty a:DMAP7
     xba
     lsr a
@@ -1236,7 +1236,7 @@ Field_UploadMarkerTiles:
     sta a:A1B7
     ldy #$0010
     sty a:DASL7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     ldy #$4140
     sty a:VMADDL
@@ -1244,7 +1244,7 @@ Field_UploadMarkerTiles:
     sty a:A1TL7
     ldy #$0010
     sty a:DASL7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     rts
 @flashTiles:
@@ -1256,12 +1256,12 @@ Field_UploadMarkerTiles:
     sta a:A1B7
     ldy #$0010
     sty a:DASL7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     ldy #$4140
     sty a:VMADDL
     ldy #$0010
     sty a:DASL7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     rts

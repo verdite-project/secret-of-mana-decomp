@@ -115,3 +115,20 @@
 7F:0024 2 viewArgXUnread scope=boot note=View_Init's X ($100 from both callers, the screen width); never read
 7F:0026 1 viewClearedByte scope=boot note=cleared (8-bit) by View_Init; never read
 7F:0034 1 viewClearedByte2 scope=boot note=cleared (8-bit) by View_Init; never read
+# Objects of the initialised data segment 7E:5000-6BE5 (LZ blob C7:B480, db/boot/dataseg.txt) that
+# the code reads with long indexed operands (struct2). scope=boot keeps them away from the game's
+# names for the same addresses (effectTileBuffer). Sizes: from the reader where it walks a known
+# count, else up to the next known object (noted).
+7E:59E0 $18 picSeedOffsets scope=boot note=8 colour offsets of 3 bytes (red, green, blue) that Pic_BuildLookup spreads from every palette colour
+7E:59F8 $25B titleCrawlStrings scope=boot note=string list of the text crawl (Title_DrawTextLine): indent byte, characters, 0; a 0 indent ends the list. Size up to the gradient data at 7E:5C53 (not traced)
+7E:5DA0 $100 crawlFadeSteps scope=boot note=four tables of 32 colour words, one per titleGradientSlots slot: +0, +$40, +$80, +$C0 (Crawl_SetColourStep; Crawl_ScrollLine compares the last word of the second, +$7E)
+7E:5EB4 5 dmaTypeDmap scope=boot note=DMAP byte per request type 1-5 (Dma_AllocRequest -> DmaRequest::dmap)
+7E:5EB9 5 dmaTypeVmainOrChannel scope=boot note=VMAIN byte per request type (Dma_AllocRequest -> DmaRequest::vmainOrChannel)
+7E:5EBE 5 dmaTypeBbad scope=boot note=B-bus register per request type: $18 $22 $80 $04 $2C (Dma_AllocRequest -> DmaRequest::bbad)
+7E:5EEE $24 altSpriteSets scope=boot note=three 12-byte sets of 4 sprites, 3 bytes each: y (+ $38), x, tile | flags (AltSeq_PlaceSceneSprites)
+7E:5F26 $14 flyerFrames scope=boot note=offset (from this table) of each of the 10 flyer frames' 9 two-byte pieces: y offset 0-63 + flip bit, x offset 0-63 + flip bit (Flyer_PlaceObjects); the pieces follow, extent not traced
+7E:6028 $12 altSceneSpritePos scope=boot note=9 (x, y) byte pairs: positions of the scene's sprite objects (AltScene_Create adds y + $86, x + $60)
+7E:603A 4 altSceneFrameTiles scope=boot note=first tile of each of the 4 scene frames; object n adds n (AltScene_Animate)
+7E:603E $34 ppuRegWriteKind scope=boot note=per PPU register $2100+n: 0 one byte, 1 two registers, else the shadow offset of the second write (Ppu_BeginWrite, Ppu_FlushQueue)
+7E:60C8 $3A0 altLayerTileNumbers scope=boot note=tile numbers of the first 29 rows of the alternative scene's BG1 tilemap (AltLayer_Load)
+7E:64A6 $740 titleTextPages scope=boot note=two text pages of 29 rows of 32 tile numbers, at +0 and +$3A0 (Title_DrawTextPage)

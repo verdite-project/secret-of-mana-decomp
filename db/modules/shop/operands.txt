@@ -19,3 +19,6 @@ C0:7CAD ShopPriceGroup::firstId + (^Shop_Data << 16)
 C0:7CBC ShopPriceGroup::firstId + (^Shop_Data << 16)
 C0:7CC2 ShopPriceGroup::priceTable + (^Shop_Data << 16)
 C0:7CCB ^Shop_Data << 16
+# constants pass (consts): Joypad
+C0:7E55 .hibyte(JOY_B)
+C0:7E59 .hibyte(JOY_Y)

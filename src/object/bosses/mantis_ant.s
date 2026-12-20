@@ -17,7 +17,7 @@ Mantis_Init:
     bne @done
     .i16
     ldx #.loword(MantisProp_Update)
-    ldy #$2901
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_UPPER_SLOT|$101
     jsr SetupObj_Allocate
 @done:
     rts
@@ -175,7 +175,7 @@ MantisProp_Start:
     lda #$013E
     sta a:SetupObject::mapY,x
     inc a:SetupObject::state,x
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     lda #$00E7
     jsr SetupObj_SetAnimation
@@ -231,7 +231,7 @@ Mantis_SpawnHomingShot:
     lda f:Mantis_HomingShotSpeeds+2,x
     sta z:<spawnYSpeed
     .i16
-    ldy #$2801
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_UPPER_SLOT|$1
     ldx #.loword(HomingShot_Update)
     jsr SetupObj_Allocate
     bcs @done
@@ -278,7 +278,7 @@ HomingShot_Start:
     lda #$0017
     jsr SetupObj_SetAnimation
     stz a:SetupObject::params+2,x
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     lda a:BossObject::targetSlot,x
     xba
