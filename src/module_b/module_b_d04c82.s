@@ -299,15 +299,15 @@ Spell_GetMagicLevel:
     php
     ldy z:<mxIndex
     lda a:.loword(actors+Actor::magicLevels),y
-    sta z:<goldWork
+    sta z:<mxLevelPair
     plp
     bcs @lowNibble
-    lsr z:<goldWork
-    lsr z:<goldWork
-    lsr z:<goldWork
-    lsr z:<goldWork
+    lsr z:<mxLevelPair
+    lsr z:<mxLevelPair
+    lsr z:<mxLevelPair
+    lsr z:<mxLevelPair
 @lowNibble:
-    lda z:<goldWork
+    lda z:<mxLevelPair
     .a8
     and #$0F
     sta z:<skillLevel

@@ -12,4 +12,4 @@ RingMenu_SettingStatusMasks:
     .incbin "assets/misc/ring_messages.bin"
 
 Gfx_DebugHexFont:
-    .incbin "assets/gfx/ui/unused_hexfont_D9FF08.bin"
+    .incbin "assets/gfx/ui/debug_hexfont_D9FF08.bin"

@@ -6,8 +6,8 @@
 
 .segment "BANK_D8"
 
-.export Shop_Data, RingMenu_EntryGroupOffsets, RingMenu_SpiritSpellGroups, RingMenu_Entries
-.export RingMenu_DiscardEntryWord, RingMenu_Angles
+.export SetupGfx_Entry36, Shop_Data, RingMenu_EntryGroupOffsets, RingMenu_SpiritSpellGroups
+.export RingMenu_Entries, RingMenu_DiscardEntryWord, RingMenu_Angles
 
 Gfx_ObjTiles_Type15:
     .incbin "assets/gfx/sprites/D80000.bin"

@@ -132,7 +132,7 @@ T.append(Table(
     "spell_2a80", 0xD02A80, 4, 8,
     [bits(0, 1, ("colors_c01", 0, 4, "hex"), ("colors_c2", 4, 4, "hex")), unk(1),
      pieces(2, "pieces", 0xD0)],
-    None, "by spellSpirit (Spell_StartEffect C1:8707): caster colour-set nibbles, piece table"))
+    "Spell_SpiritCasterTable", "by spellSpirit (Spell_StartEffect C1:8707): caster colour-set nibbles, piece table"))
 
 # D0:2AA0  spells: 42 x 64 (index & $7F, C1:8654 ...), then $FF filler to D0:3A30
 T.append(Table(
@@ -158,7 +158,7 @@ T.append(Table(
 # D0:3A30  32 bytes, no reader found
 T.append(Table(
     "unref_3a30", 0xD03A30, 2, 16, [unk(0, 2)],
-    None, "16 words between the spell filler and the drop table; no reader found"))
+    "Unused_Stats_FlagWords", "16 words between the spell filler and the drop table; no reader found"))
 
 # D0:3A50  drops: 128 x 5 (index = object type: C0:56FE byte 0, C8:E0B0 bytes 1-4)
 T.append(Table(
@@ -178,7 +178,7 @@ T.append(Table(
 # D0:3CD0  256 increasing words, no reader found
 T.append(Table(
     "unref_3cd0", 0xD03CD0, 2, 256, [u16(0, "unk_00")],
-    None, "256 increasing words; no reader found"))
+    "Unused_Stats_RisingWords", "256 increasing words; no reader found"))
 
 # D0:3ED0  armour: 64 x 10 (index & $3F, C0:7A02 / C0:4860), record 63 all $FF
 T.append(Table(
@@ -266,12 +266,12 @@ def _shop_id_name(rom, i):
 # for the ids of the list at $18C0; D0:CFA5 reads entry $1809); last word $FFFF
 T.append(Table(
     "ring_offsets", 0xD8FD60, 2, 8, [u16(0, "offset", "hex")],
-    None, "offsets from D8:FD60 into the ring entry words (D0:C893, D0:CFA5)"))
+    "RingMenu_EntryGroupOffsets", "offsets from D8:FD60 into the ring entry words (D0:C893, D0:CFA5)"))
 
 # D8:FD70  7 words: addresses of 6-word groups of the entry table (D0:D047, index X)
 T.append(Table(
     "ring_groups", 0xD8FD70, 2, 7, [u16(0, "address", "hex")],
-    None, "addresses (bank $D8) of the 6-entry spell groups of the ring entry words, one per spirit (D0:D047)"))
+    "RingMenu_SpiritSpellGroups", "addresses (bank $D8) of the 6-entry spell groups of the ring entry words, one per spirit (D0:D047)"))
 
 # D8:FD7E  204 words, index = item id - 1 (D0:CF61 for shop lists; also reached through
 # ring_offsets / ring_groups).  Low byte = icon number (96-byte icons of Gfx_MenuIcons,

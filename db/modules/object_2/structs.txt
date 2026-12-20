@@ -20,7 +20,7 @@ struct BossObject size=$200
   $7E 2 mode                  # per-boss behaviour word set by init/decide routines and poked by action scripts (op $11): Kilroy / Minotaur: 0, or 8 once HP fell to half (Kilroy_CheckHalfHp, Minotaur_CheckHalfHp), added to the list-table index; object_3 bosses: list-set number, flag bits, or an angle (GreatViper_MoveWeaving); was phaseOffset (review-c)
   $80 2 castPending           # set by action script op $0E: when the action ends, setupPendingCaster = this object (the spell is cast)
   $82 2 listKind              # ACTION_LIST_* : which kind of action list runs (attack, idle, hit reaction)
-  $A9 1 targetSlot            # actor slot (0-2) of the character the object aims at (SetupObj_TargetNearestDir4/8); same byte as SetupObject::linkedSlot
+  $A9 1 targetSlot            # actor slot (0-2) of the character the object aims at (SetupObj_TargetNearestDir4/8); same byte and use as SetupObject::targetSlot
   $AB 1 targetDir             # direction to the target: 0-3 (Math_Direction4) or 0-7 (Math_Direction8)
   $B0 2 actionList            # address (bank $C2) of the running action list: action numbers, $FF ends
   $B2 2 actionListPos         # offset of the next byte of actionList

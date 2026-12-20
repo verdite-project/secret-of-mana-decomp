@@ -213,6 +213,7 @@ D9:FCC1 routine RingMenu_DisableEntries
 D9:FCD0 local   nextWeapon
 D9:FCEB local   advanceWeapon
 D9:FD10 table   RingMenu_DisableRules
+D9:FD12 data    RingMenu_DisableRuleMasks
 D9:FD2C routine RingMenu_DisableSpellsByState
 D9:FD46 routine RingMenu_DisableByStatus
 D9:FD72 entry   RingMenu_DisableAll

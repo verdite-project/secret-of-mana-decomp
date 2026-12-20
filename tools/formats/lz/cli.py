@@ -24,7 +24,32 @@ import somlz  # noqa: E402
 ROM = os.path.join(ROOT, "baserom.sfc")
 ASSETS = os.path.join(os.environ.get("SOM_ASSETS") or os.path.join(ROOT, "assets"), "lz")
 MANIFEST = os.path.join(ROOT, "db", "assets", "lz.txt")
-LABELS = {"boot_program": "BootProgram_Lz", "boot_data": "BootData_Lz"}
+# Manifest labels by blob name (the manifest is generated, so the names live here). The SetupGfx_EntryNN
+# names use the lowest D0:BC52 entry index that loads the blob (datanames, PR #47).
+LABELS = {
+    "boot_program": "BootProgram_Lz",
+    "boot_data": "BootData_Lz",
+    "lz_C7C1C0": "TitleFont_Lz",
+    "lz_DCE800": "TitleLogo_Lz",
+    "lz_DCF240": "TitleFoliage_Lz",
+    "lz_DAE598": "SetupGfx_Entry00",
+    "lz_DAC294": "SetupGfx_Entry01",
+    "lz_DACEF6": "SetupGfx_Entry02",
+    "lz_DAB63A": "SetupGfx_Entry03",
+    "lz_DABC9C": "SetupGfx_Entry04",
+    "lz_DBD1FA": "SetupGfx_Entry05",
+    "lz_DB9B69": "SetupGfx_Entry06",
+    "lz_DB8E86": "SetupGfx_Entry07",
+    "lz_DBA467": "SetupGfx_Entry09",
+    "lz_DBA683": "SetupGfx_Entry10",
+    "lz_DADA27": "SetupGfx_Entry11",
+    "lz_DBBC2C": "SetupGfx_Entry20",
+    "lz_DBC64A": "SetupGfx_Entry23",
+    "lz_DB0000": "SetupGfx_Entry26",
+    "lz_DBADA1": "SetupGfx_Entry28",
+    "lz_DBB31C": "SetupGfx_Entry29",
+    "lz_D877E0": "SetupGfx_Entry36",
+}
 
 
 class Blob:

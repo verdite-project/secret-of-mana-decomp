@@ -36,7 +36,7 @@
 7F:02CC 2   sprOamBuffer          note=$220 bytes, sent to OAM every frame
 7F:02CE 1   sprSingleObjects      note=non-zero: Spr_Alloc hands out single objects, else groups of four
 7F:02CF 1   sprKeepHighTable      note=non-zero: Spr_WriteOam leaves the OAM high table alone
-7F:02D0 1   sprOrderDirty         note=set by Spr_SetGroupOrder, cleared by Spr_ApplyOrder
+7F:02D0 1   sprOrderDirty         note=set by Spr_SetGroupKind, cleared by Spr_ApplyOrder
 7F:02D2 2   palBuffers            note=16 palettes of 16 colours
 7F:02D4 2   picTilemap            note=tilemap of the decoded picture (Pic_InitOutput)
 7F:02D6 2   ppuWritePool          note=64 nodes of 4 bytes
@@ -59,7 +59,7 @@
 7F:0018 2   picSearchOffsets      note=$34-byte list of lookup search offsets (Pic_InitColours)
 7F:001A 2   picPalette            note=232 colours of 4 bytes (Pic_ReadPalette)
 7F:001C 2   picPackedPalette      note=CGRAM image of the picture palette (Pic_UploadPalette)
-7F:0032 2   viewBuffer            note=32-byte block allocated by View_Init, not otherwise used
+7F:0030 2   viewBufferPtr         note=address of the 32-byte block View_Init allocates (Mem_Alloc); nothing reads it
 7F:0068 2   dmaGroups             note=32-byte table of group allocation bytes (Dma_AllocGroup)
 7F:0094 2   joyForcedBits         note=ORed into every pad read
 7F:0096 1   joyTapStatus          note=multitap detection bits 5-6 (Joy_PollTapStatus); bit 6 = pause condition

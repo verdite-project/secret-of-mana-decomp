@@ -18,7 +18,7 @@ step through `Credits_StepHandlers` (CC:0B61, 7 words) indexed by `creditsStep` 
 | 3 | `Credits_ScrollLine` | scroll 1 pixel every second frame; after 16 pixels back to step 2 |
 | 4 | `Credits_ScrollOut` | after the end of a block: scroll until 256 pixels have passed |
 | 5 | `Credits_Finish` | back to the text engine (step 0, `dialogueCode` 0, normal upload size) |
-| 6 | `sub_CC0AA1` | see below |
+| 6 | `Credits_LoadTiles` | see below |
 
 The text is ASCII in the text stream (`textStreamPtr`). `Credits_CopyBlock` copies one block
 (up to the end byte $7E) to 7E:9000. In a block, `$7C nn` sets the column, `$7D` is
@@ -28,7 +28,7 @@ at `creditsPutOffset`. Rows are $80 bytes apart in the buffer (`creditsRowOffset
 at $800). The tiles and tilemap go to VRAM through the window engine's upload requests
 (`dialogueRequests`, `dialogueDmaFlags`; `ui_1` C0:1D52).
 
-Step 6 (`sub_CC0AA1`) is in the table but nothing in this module sets it: it calls C1:0030,
+Step 6 (`Credits_LoadTiles`) is in the table but nothing in this module sets it: it calls C1:0030,
 resets the step, builds 4 x (32 bytes from DC:FF80 + 32 zero bytes) at 7E:9400, queues
 them, skips two bytes of the text stream and gives control back. Its purpose is not
 settled, so it stays automatic.
@@ -42,7 +42,7 @@ C9:FF21 stays automatic like CC:0AA1.
 
 ### Tile-block upload, DB:F900-F9A8
 
-`Vram_UploadTileBlocks` is called once by `sub_C2019E` (C2:01DB). For each of the $4D
+`Vram_UploadTileBlocks` is called once by `Setup_RunPhase2` (C2:01DB). For each of the $4D
 bytes at 7E:0F55 without bit 7 it calls `Vram_UploadTileBlock`, which DMAs a 16x16 cell
 (two 64-byte rows) of a sheet in bank 7F at $2000 to VRAM word address $6000 + 16 *
 D9:7F35[index] and +$100, using DMA channels 6 and 7. What the $4D entries are (7E:0F55
@@ -57,7 +57,7 @@ scratch at D = $0200 is `tileBlockSourceCell` / `tileBlockDestSlot` / `tileBlock
 
 ## Left automatic
 
-`sub_CC0AA1` and its copy `sub_C9FF21`: step 6 of the staff roll, not reached from this
+`Credits_LoadTiles` and its copy `CreditsDup_LoadTiles`: step 6 of the staff roll, not reached from this
 module and its effect not settled (2 of 34).
 
 ## Proposed name and split

@@ -72,6 +72,6 @@
 7E:0000 1 walkOperand            in=Event_OpWalk note=script byte 2: bits 6-7 direction (0 up, $40 down, $80 right, $C0 left), bits 0-5 frames to walk (moveTimer); 0 frames = turn only
 7E:0001 1 walkSpeedMask          in=Event_OpWalk note=$FF, or 0 when the frame count is 0: and-ed into the speeds and the walk animation
 # --- Actor_LoadAnimFrameTiles (ctx3-a)
-7E:0000 3 animStepFramePtr       in=Actor_LoadAnimFrameTiles note=long pointer to the animList entry of animStep (bank $D1), then to the frame's entry in the type's frame table (bank frameBank)
+7E:0000 3 animStepFramePtr       in=Actor_LoadAnimFrameTiles note=long pointer to the animListPtr entry of animStep (bank $D1), then to the frame's entry in the type's frame table (bank frameBank)
 # --- AttackAnim_Choose (ctx3-a)
 7E:0000 2 attackAnimKey          in=C1:E429-C1:E471 note=offset added to the attack-animation record: target bits << 4, status kind << 2, the target's combatFlags bit 1, frameCounter bit 0

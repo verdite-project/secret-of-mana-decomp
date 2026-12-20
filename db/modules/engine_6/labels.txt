@@ -24,7 +24,7 @@ C1:DC8F routine Party_InitForMap
 C1:DD66 routine Party_StartEntryWalk
 C1:DE00 routine Party_StartAiForUncontrolled
 C1:DE11 routine Actor_StartAiIfUncontrolled
-C1:DE27 routine Party_SetEntryDirection
+C1:DE27 routine Party_SetEntryWalkSpeeds
 C1:DE69 routine Party_EnterFromTop
 C1:DE87 routine Party_EnterFromBottom
 C1:DEAF routine Party_EnterFromLeft

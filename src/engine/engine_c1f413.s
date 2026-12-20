@@ -765,7 +765,7 @@ World_LoadPalette:
     ldx #.loword(Pal_World)
     bit z:screenEffects
     bvc @haveSource
-    ldx #.loword(Unused_ColourGradients)
+    ldx #.loword(Pal_WorldAlt)
 @haveSource:
     ldy #$0002
     stz a:bgPaletteShadow
@@ -901,7 +901,7 @@ World_VramFills:
 
 ; Reads VRAM back into WRAM for the world map: $2C00 (4 KB, high bytes) to 7E:F000, the two
 ; $400-byte tile-number blocks at VRAM $2800 / $3C00 to arrivalTiles (7E:E800) and arrivalTilesShown
-; (7E:EC00), order swapped by screenEffects bit 7; patches them (sub_C1FAAF), then writes 7E:EC00
+; (7E:EC00), order swapped by screenEffects bit 7; patches them (World_SyncArrivalBottomRows), then writes 7E:EC00
 ; back to VRAM $2800 (high bytes). Entered with jmp from World_ExpandMode7Tiles.
 World_ReadBackVram:
     sep #$30

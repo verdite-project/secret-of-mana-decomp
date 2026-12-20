@@ -5,7 +5,7 @@
 # variables in bank 7F (7F:0000-032D, db/boot/ram.txt) or heap records.
 7E:8000-7E:D6D3 DB=$7F
 # Stretches that switch DB to 0 for hardware access (between their PLB and the restore).
-# The picture decoder runs inside sub_7EA009's DB = 0 stretch (its variables are 00:0110-0116
+# The picture decoder runs inside Pic_Decode's DB = 0 stretch (its variables are 00:0110-0116
 # and the work buffers at 00:1600-1DFF).
 7E:991C-7E:9FA4 DB=$00
 7E:A01F-7E:A058 DB=?

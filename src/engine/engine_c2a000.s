@@ -564,7 +564,7 @@ Actor_ClearMotionState:
     sta a:.loword(actors+Actor::scriptedActionPending),x
     sta a:.loword(actors+Actor::entityFlags),x
     sta a:.loword(actors+70),x
-    sta a:.loword(actors+72),x
+    sta a:.loword(actors+Actor::groundEffect),x
     sta a:.loword(actors+Actor::returnTileFlag),x
     sta a:.loword(actors+Actor::groundTile),x
     sta a:.loword(actors+78),x
@@ -1692,7 +1692,7 @@ Map_ApplyDisplaySettingsFar:
     jsr Map_ApplyDisplaySettings
     rtl
 
-; Writes the map's display settings (displaySetting copy at $20-$28) to the PPU shadows.
+; Writes the map's display settings (the Map_DisplaySettings entry, copied to $20-$28) to the PPU shadows.
 Map_ApplyDisplaySettings:
     rep #$30
     .a16
@@ -1766,7 +1766,9 @@ Map_ApplyDisplaySettings:
     sta a:OBSEL
     rts
 
-; Header byte 4 handler: keeps the door number in returnDoor.
+; Header byte 4 handler (A = the byte): bits 0-4 -> scrollPreset. Unless mapChangeFlags = $83, moves
+; mapHeaderByte4 to prevMapHeaderByte4 and stores the new byte; when bit 5 is set in exactly one of
+; the two, returnDoor = lastDoor (set only in the new map) or 0 (set only in the old one). JSL, A 8-bit.
 Map_SetHeaderByte4:
     pha
     .a8
@@ -1777,10 +1779,10 @@ Map_SetHeaderByte4:
     lda z:mapChangeFlags
     cmp #$83
     beq @done
-    lda a:ram_7E011F
+    lda a:mapHeaderByte4
     rep #$20
     .a16
-    sta a:ram_7E011E
+    sta a:prevMapHeaderByte4
     and #$2020
     beq @done
     cmp #$2020

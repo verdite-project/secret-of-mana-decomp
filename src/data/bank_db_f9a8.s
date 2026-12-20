@@ -6,7 +6,7 @@
 
 .segment "BANK_DB"
 
-.export SetupAnim_ScriptTable, SetupFrames_DB, data_DBFF9C, data_DBFFBC
+.export SetupAnim_ScriptTable, SetupFrames_DB
 
 SetupAnim_ScriptTable:
     .addr .loword(SetupAnim_Scripts)
@@ -392,10 +392,4 @@ SetupAnim_ScriptTable:
 
 SetupFrames_DB:
     .incbin "assets/setup/frames_db.bin"
-    .incbin "rom/DBFF8A.bin", $0, $12
-
-data_DBFF9C:
-    .incbin "rom/DBFF8A.bin", $12, $20
-
-data_DBFFBC:
-    .incbin "rom/DBFF8A.bin", $32, $33
+    .incbin "rom/DBFF8A.bin"

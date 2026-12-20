@@ -52,7 +52,7 @@ PaletteFade_StartRow:
     lda a:PaletteTask::paletteId,x
     asl a
     tax
-    lda f:SetupGfx_Sets+100,x
+    lda f:SetupGfx_PaletteAddrs,x
     sta z:<setupWorkPtr
     ldx z:<setupZero
     txy
@@ -117,7 +117,7 @@ PaletteFade_StartColor:
     tax
     lda z:<(setupWorkArea+44)
     clc
-    adc f:SetupGfx_Sets+100,x
+    adc f:SetupGfx_PaletteAddrs,x
     tax
     .i16
     ldy #$0295

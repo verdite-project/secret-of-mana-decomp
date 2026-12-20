@@ -40,8 +40,10 @@ C2:A943 head Picks the next character a controller can switch to (Field_HandleAc
 C2:A943 head Out: X = actor, carry.
 C2:A9F4 head Tests whether a character can be selected (present, not switched off, no blocking status).
 C2:AA17 head Resets the field state at start-up and on loading: $F2-$FC, flightMode from eventFlags + 2.
-C2:AA60 head Writes the map's display settings (displaySetting copy at $20-$28) to the PPU shadows.
-C2:AB03 head Header byte 4 handler: keeps the door number in returnDoor.
+C2:AA60 head Writes the map's display settings (the Map_DisplaySettings entry, copied to $20-$28) to the PPU shadows.
+C2:AB03 head Header byte 4 handler (A = the byte): bits 0-4 -> scrollPreset. Unless mapChangeFlags = $83, moves
+C2:AB03 head mapHeaderByte4 to prevMapHeaderByte4 and stores the new byte; when bit 5 is set in exactly one of
+C2:AB03 head the two, returnDoor = lastDoor (set only in the new map) or 0 (set only in the old one). JSL, A 8-bit.
 C2:AB30 head Restores spritePaletteShadow from the copy at $C600 (Menu_CallAndApply). RTL.
 C2:AB42 head Saves spritePaletteShadow to $C600. RTL.
 C2:AB54 head Copies a piece list twice into the actor's piece buffer (7E:C000 + X / 2) and mirrors

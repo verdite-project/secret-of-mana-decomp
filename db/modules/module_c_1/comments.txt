@@ -84,7 +84,7 @@ C0:6943 head Waits for the start of the next vertical blank (HVBJOY bit 7), requ
 C0:6943 head   (nmiRequest bit 3) and refreshes the help line (RingMenu_UpdateHelpText). Returns A 16-bit.
 C0:695A head JSL form of RingMenu_NextFrame.
 C0:695E head One frame: RingMenu_WaitFrame, then RingMenu_ReadPad.
-C0:6961 head Reads the pads (Joy_ReadPadsFar) and copies joypadHeld of ringController to ringPad.
+C0:6961 head Reads the pads (Joy_PollFar) and copies joypadHeld of ringController to ringPad.
 C0:6961 head   Out: A = X = ..., A 16-bit.
 C0:6977 head Uploads the icons of the ring (RingMenu_UploadIconsFar) and builds their palettes
 C0:6977 head   (RingMenu_BuildPalettes), each after a vertical blank.
@@ -214,6 +214,7 @@ C0:7598 head Ends the pick without a change (highlight cleared, result reset).
 C0:759E head menuResultCharacters = ringCharacter (unless no result kind) and Equip_ApplyWeaponType.
 C0:75AE head Discards the inventory entry (Inventory_RemoveEntry) unless the piece in equipSlotPtr
 C0:75AE head   is unremovable.
+C0:75AE head M/X: @removeEntry is reached with 8-bit A/X from the bne at C0:75C8 and 16-bit A/X after RingMenu_GetInventoryEntry (C0:75CD; runtime: only this one), so X is loaded as a byte or a word.
 C0:75E4 head After an equipment change: recalculates the character's stats (Equip_RecalculateStats),
 C0:75E4 head   refreshes the ring, menuResultCharacters = character bit.
 C0:761A head Refreshes the ring after an equipment change: help line, highlight and markers cleared,

@@ -25,7 +25,7 @@ UTF-8; pictures are indexed PNG (pixel indices only; the PNG palette is ignored)
 
 ## Codecs
 
-Byte counts are the ROM bytes claimed by each manifest (state of agent data5's pass; recount
+Byte counts are the ROM bytes claimed by each manifest (state of agent data6's pass; recount
 with `python tools/formats/gfx/cli.py list` or by summing the manifest).
 
 | Codec (`tools/formats/`) | Manifest ranges / bytes | Covers (main ranges) | Assets (`assets/...`) | Format pages | Extra commands |
@@ -35,12 +35,32 @@ with `python tools/formats/gfx/cli.py list` or by summing the manifest).
 | `setup` | 16 / 60,802 | set-up object sprite scripts, frames, BG blocks, cell tables, graphics sets, palettes (`C1:4D80-7FFF`, `C7:C4F5-FA21`, `CA:B57C-FF6F`, `DB:F9A8-FF89`, `D0:BAC0-BDC0`, `C2:F19C-FFDB`); scripted-object records, action lists and scripts (`C2:D080-F19B`, `D0:BC34`), boss constant pool `DC:E000-E7FF` | `setup/*.txt` | [setup-sprites.md](setup-sprites.md), [action-scripts.md](action-scripts.md) | `report`, `ptrfields` |
 | `anim` | 16 / 120,501 | animation tables, frame lists and scripts `D1:0000-F100`, frame list pointers `D0:FFD0`; sprite piece lists `D0:C0E6-C7FF`, `D3:6668-E9FF`, `D4:3000-4D1B`, `D4:C000-FDB5` (data5: `$F9` sound is 3 bytes; scripts in `scripts_v2.txt`) | `anim/*.txt` | [animation-scripts.md](animation-scripts.md) | `report` |
 | `tables` | 17 / 17,310 | stat records `D0:1000-4C81` (weapons, monsters, spells, armour, items, levels, experience), special attacks `D0:BDC1-C0E5`, shops `D8:FB80-FD0C`, ring menu `D8:FD60-FFCB` | `tables/*.tsv` | [tables.md](tables.md) | `manifest` |
-| `misc` | 41 / 15,614 | small engine tables: split screen, tile and palette animation (`C8:0340-0CFD`), mode 7 scene and world map tables (`C6:46EA`, `C6:7400-7DFF`, `C6:7600-7A7F`, `C7:FBA0`), Flammie sprite blocks `C0:A0B2-A461`, HUD tables `D2:7E30`, `D2:C600`, set-up shape tables `D9:7DE0-7FCE`, Fx tables `DC:FE8A-FF29`, weapon trail rows `D4:FFC8`, unused maps `C6:4A00-66B7`, multitap strings in `CF`; data5: window and menu tables `C7:7129-7312`, `C7:74EA-784B`, Fx effect data `DC:F800-F906`, `DC:FA91-FBE0`, `DC:FC05-FE89`, ring menu tables and shop messages `D9:FE12-FF07`, leftover text and tables `C0:36A2`, `C0:637D`, `C7:7BB7`, `CC:0B79`, `D2:8200` | `misc/*.txt` (`tables.txt`, `hud.txt`, `worldmap.txt`, `setup_shapes.txt`, `fx.txt`, `weapon_trail.txt`, `unused.txt`, `menus.txt`, `fx_effects.txt`, `ring_messages.txt`, `leftovers.txt`) | [tables.md](tables.md#engine-tables-toolsformatsmisc-agent-data3), [menus.md](menus.md), [effects.md](effects.md), [text.md](text.md) | `manifest`, `report` |
-| `gfx` | 212 / 858,515 | tile pools `D5:0000-DA:0D5F`, `DC:0000-DF:FFFF`, weapon and caster tiles (`D4`, `D0:DF00`, `D1:F118`), world map / mode 7 tiles `C6:0000-3FFF`, `C6:6700-75FF`, palettes (`C8:1000-2DFF`, `CC:93B0-E26F`, `D1:F600-FFFF`, ...), sprite frame tables `D2:0000-7D0B`, `D3:0000-6667`, menu icons, font and window tiles in `D2`, mask-and-history streams `DA:1000-DB:F79C`, title picture `D2:E536-FDFD`, HUD / menu / credits tiles and colours (data4), unused frame records `D2:7D0C` and hex font `D9:FF08` (data5) | `gfx/<group>/*.png`, `*.pal.txt`, `frames/*.txt`, `*.bin` | [graphics.md](graphics.md) | `manifest`, `list`, `picture` |
+| `misc` | 37 / 17,141 | small engine tables: split screen, tile and palette animation (`C8:0340-0CFD`), mode 7 scene and world map tables (`C6:46EA`, `C6:7400-7DFF`, `C6:7600-7A7F`, `C7:FBA0`), Flammie sprite blocks `C0:A0B2-A461`, HUD tables `D2:7E30`, `D2:C600`, set-up shape tables `D9:7DE0-7FCE`, Fx tables `DC:FE8A-FF29`, weapon trail rows `D4:FFC8`, world map sky layers `C6:4A00-66FF` (data6: typed unused by data4, read by `WorldMap_ScrollSky`), multitap strings in `CF`; data5: window and menu tables `C7:7129-7312`, `C7:74EA-784B`, Fx effect data `DC:F800-F906`, `DC:FA91-FBE0`, `DC:FC05-FE89`, ring menu tables and shop messages `D9:FE12-FF07`, leftover text and tables `C0:36A2`, `C0:637D`, `C7:7BB7`, `CC:0B79`, `D2:8200` | `misc/*.txt` (`tables.txt`, `hud.txt`, `worldmap.txt`, `setup_shapes.txt`, `fx.txt`, `weapon_trail.txt`, `world_sky.txt`, `unused_v2.txt`, `menus.txt`, `fx_effects.txt`, `ring_messages.txt`, `leftovers.txt`) | [tables.md](tables.md#engine-tables-toolsformatsmisc-agent-data3), [menus.md](menus.md), [effects.md](effects.md), [text.md](text.md) | `manifest`, `report` |
+| `gfx` | 212 / 858,515 | tile pools `D5:0000-DA:0D5F`, `DC:0000-DF:FFFF`, weapon and caster tiles (`D4`, `D0:DF00`, `D1:F118`), world map / mode 7 tiles `C6:0000-3FFF`, `C6:6700-75FF`, palettes (`C8:1000-2DFF`, `CC:93B0-E26F`, `D1:F600-FFFF`, ...), sprite frame tables `D2:0000-7D0B`, `D3:0000-6667`, menu icons, font and window tiles in `D2`, mask-and-history streams `DA:1000-DB:F79C`, title picture `D2:E536-FDFD`, HUD / menu / credits tiles and colours (data4), unused frame records `D2:7D0C` and debug hex font `D9:FF08` (data5; reader `Debug_UploadHexDigit`), world map palette `Pal_WorldAlt` `C6:4840` (typed unused by data4, read by `World_LoadPalette`) | `gfx/<group>/*.png`, `*.pal.txt`, `frames/*.txt`, `*.bin` | [graphics.md](graphics.md) | `manifest`, `list`, `picture` |
 | `lz` | 22 / 61,234 | the 22 LZ blobs (boot program `C7:7C00`, boot data `C7:B480`, title tiles `C7:C1C0`, `DC:E800`, `DC:F240`, packed graphics in `D8`, `DA`, `DB`) | `lz/*.bin` (decompressed contents) | [lz.md](lz.md) | `manifest`, `compress`, `decompress` |
 | `maps` | 27 / 410,160 | world map rows and spots (`C6:7A80-7D3F`, `C6:7FC0-C7:4FFF`), map headers, doors, triggers, frames, objects (`C8:0000-FFFF`), tilesets and map pieces (`CB:0000-CF:FDFF`, `CC:E270` graphics lists) | `maps/*.json`, `maps/maps/`, `maps/pieces/`, `maps/raw/` | [maps.md](maps.md) | `manifest`, `selftest`, `render` |
 | `sound` | 17 / 194,872 | sound driver block, sequences, samples, instruments (`C3:06C8-FFFF`, `C4`, `C5`); the SPC700 driver source itself is hand-maintained under `src/sound/spc/` | `sound/` (songs, sfx, samples as WAV + BRR, instruments) | [sound.md](sound.md) | `gen-driver` |
-| **all** | **381 / 1,886,551** | | | | |
+| **all** | **377 / 1,888,078** | | | | |
+
+### Labels inside codec ranges (data6)
+
+A manifest line labels only the start of its range. The tables, lists and records inside a
+range carry labels in the codec's text form; `python tools/formats/codeclabels.py write` turns
+them into project names and writes them in `labels.txt` format to
+`db/assets/labels/<codec>/labels.txt` (`python tools/formats/<codec>/cli.py labels` prints one
+codec's file; `codeclabels.py check` says whether the files are up to date and drops names that
+clash with the database). Text labels that carry an address (items of a list run,
+`Menu_TileBlocks_76E3`, `obj0_list_D09A`) are published without a name: the label exists, the
+generator gives it the automatic name. The generator does not read these files yet (the hook is
+described in `docs/handoff/data6.md`); until it does, code reaches the sub-tables as
+`Window_Tables+N`.
+
+| Codec | Labels (named) | What |
+|---|---|---|
+| `misc` | 193 (67) | window, menu, Fx, ring menu, HUD, world map sub-tables; shop messages, menu list items, Flammie frame items (unnamed) |
+| `setup` | 1,297 (876) | per boss: record, action table, extra states, start / hit list, actions by number, list tables (`Aegagropilon_WalkLists`); sprite scripts and palettes by index; other action lists and scripts unnamed |
+| `anim` | 347 (347) | animation and attack tables by type and weapon, frame lists, piece tables, weapon offset tables |
+| `tables`, `gfx` | 0 | every sub-table is a range of its own / no text labels |
 
 ### Formats by page
 
