@@ -69,22 +69,23 @@ WindowEdit_SaveColours:
     bne @copyByte
     rts
 
-; Puts the three slider sprites (tile $20) on rows y = $20, $30, $40.
+; Puts the three slider sprites (tile $20) on rows y = $20, $30, $40 (windowSliderY); writes only
+; their y, tile and attribute bytes.
 WindowEdit_PlaceSliders:
     .a8
     lda #$20
-    sta a:.loword(menuSpriteX)
+    sta a:.loword(windowSliderY)
     .i16
     ldx #$0001
     lda #$03
 @placeSlider:
     xba
-    lda a:.loword(menuSpriteX)
+    lda a:.loword(windowSliderY)
     sta a:.loword(menuOam),x
     inx
     clc
     adc #$10
-    sta a:.loword(menuSpriteX)
+    sta a:.loword(windowSliderY)
     lda #$20
     sta a:.loword(menuOam),x
     inx
@@ -1028,7 +1029,7 @@ WeaponLevels_PutLevel:
 
 ; Appends nibble uiLoopCount of the 4-byte nibble table at Actor offset $180 + uiTemp of
 ; menuCharacter (even index = high nibble) as a digit; the value is also left in
-; menuSpriteY.
+; shownSkillNibble.
 Menu_PutSkillNibble:
     lda f:menuCharacter
     rep #$20
@@ -1060,7 +1061,7 @@ Menu_PutSkillNibble:
     lsr a
     lsr a
 @putDigit:
-    sta a:.loword(menuSpriteY)
+    sta a:.loword(shownSkillNibble)
     clc
     adc #$B5
     plx
@@ -1930,7 +1931,7 @@ Status_CharacterDrawers:
 ; Set-up of the action grid (state 4): help text 4, menuArgument = menuCharacter,
 ; actionGridCell = its saved cell, draws the screen and the level bar, the cursor, the
 ; character picture at the cell; menuCursor = aiChargeLevel capped by the weapon level
-; (menuSpriteY as left by ActionGrid_DrawLevelBar); menuBlinkTimer = 10, menuModeFlags
+; (shownSkillNibble as left by ActionGrid_DrawLevelBar); menuBlinkTimer = 10, menuModeFlags
 ; bit 5 cleared. JSL.
 ActionGrid_Init:
     .a8
@@ -1948,7 +1949,7 @@ ActionGrid_Init:
     jsl Menu_UploadTilemapFar
     jsl Menu_HideAllSpritesFar
     jsr Menu_LoadCharacterSprites
-    lda a:.loword(menuSpriteY)
+    lda a:.loword(shownSkillNibble)
     sta a:.loword(uiLoopCount)
     lda #$00
     xba
@@ -2077,8 +2078,8 @@ ActionGrid_Apply:
     jsl Ai_StartFar
     rtl
 
-; On the action grid: moves the character picture to the selected cell (menuSpriteY =
-; column (cell & 3) * 4 + 6, menuSpriteX = row (cell & $FC) + 6; character 2 one column
+; On the action grid: moves the character picture to the selected cell (menuSpriteColumn =
+; (cell & 3) * 4 + 6, menuSpriteRow = (cell & $FC) + 6; character 2 one column
 ; left and one row down).
 ActionGrid_PlaceCharacterSprite:
     lda a:.loword(menuState)
@@ -2092,44 +2093,43 @@ ActionGrid_PlaceCharacterSprite:
     asl a
     clc
     adc #$06
-    sta a:.loword(menuSpriteY)
+    sta a:.loword(menuSpriteColumn)
     pla
     and #$FC
     clc
     adc #$06
-    sta a:.loword(menuSpriteX)
+    sta a:.loword(menuSpriteRow)
     lda a:.loword(menuArgument)
     cmp #$02
     bne @done
-    dec a:.loword(menuSpriteY)
-    inc a:.loword(menuSpriteX)
+    dec a:.loword(menuSpriteColumn)
+    inc a:.loword(menuSpriteRow)
 @done:
     rts
 
-; Puts a 16x16 sprite (four Menu_PutSprite8x8, tile words at C7:X) at column menuSpriteY,
-; row menuSpriteX (8-pixel units; in these helpers the two names are swapped). Leaves
-; both one higher.
+; Puts a 16x16 sprite (four Menu_PutSprite8x8, tile words at C7:X) at column
+; menuSpriteColumn, row menuSpriteRow (8-pixel units). Leaves both one higher.
 Menu_PutSprite16x16:
     jsr Menu_PutSprite8x8
-    inc a:.loword(menuSpriteY)
+    inc a:.loword(menuSpriteColumn)
     jsr Menu_PutSprite8x8
-    dec a:.loword(menuSpriteY)
-    inc a:.loword(menuSpriteX)
+    dec a:.loword(menuSpriteColumn)
+    inc a:.loword(menuSpriteRow)
     jsr Menu_PutSprite8x8
-    inc a:.loword(menuSpriteY)
+    inc a:.loword(menuSpriteColumn)
     jsr Menu_PutSprite8x8
     rts
 
-; Puts one 8x8 sprite at menuOam + Y: x = menuSpriteY * 8, y = menuSpriteX * 8, tile word
+; Puts one 8x8 sprite at menuOam + Y: x = menuSpriteColumn * 8, y = menuSpriteRow * 8, tile word
 ; from C7:X. Out: X += 2, Y += 4.
 Menu_PutSprite8x8:
-    lda a:.loword(menuSpriteY)
+    lda a:.loword(menuSpriteColumn)
     asl a
     asl a
     asl a
     sta a:.loword(menuOam),y
     iny
-    lda a:.loword(menuSpriteX)
+    lda a:.loword(menuSpriteRow)
     asl a
     asl a
     asl a
@@ -2606,14 +2606,14 @@ LevelsPage_FinishSprites:
     jsl Icons_UploadListEntry
     rts
 
-; Starts the icon column at row 4 (menuSpriteX), column 1 (menuSpriteY); icon list pointer
+; Starts the icon column at row 4 (menuSpriteRow), column 1 (menuSpriteColumn); icon list pointer
 ; uiTemp2 from RingMenu_EntrySpritesAddr; tile uiTemp3 = $3030; icon counters cleared.
 LevelsPage_InitSprites:
     .a8
     lda #$04
-    sta a:.loword(menuSpriteX)
+    sta a:.loword(menuSpriteRow)
     lda #$01
-    sta a:.loword(menuSpriteY)
+    sta a:.loword(menuSpriteColumn)
     lda #$00
     sta a:.loword(levelsIconCount)
     stz a:.loword(levelsIconStep)
@@ -2682,28 +2682,28 @@ MagicLevels_PutIcons:
     bne @nextSpirit
     rts
 
-; Next icon position: column $11, or 1 for every second icon (then row + 4).
+; Next icon position: menuSpriteColumn $11, or 1 for every second icon (then menuSpriteRow + 4).
 LevelsPage_NextIconPosition:
     .a8
     lda #$11
-    sta a:.loword(menuSpriteY)
+    sta a:.loword(menuSpriteColumn)
     lda a:.loword(levelsIconStep)
     bit #$01
     beq @advance
     lda #$01
-    sta a:.loword(menuSpriteY)
-    lda a:.loword(menuSpriteX)
+    sta a:.loword(menuSpriteColumn)
+    lda a:.loword(menuSpriteRow)
     inc a
     inc a
     inc a
     inc a
-    sta a:.loword(menuSpriteX)
+    sta a:.loword(menuSpriteRow)
 @advance:
     inc a:.loword(levelsIconStep)
     rts
 
-; Puts the next icon sprite (OAM entry levelsIconCount) at column menuSpriteY, row
-; menuSpriteX (times 8) with tile uiTemp3 (+2 per icon) and palette 4 + levelsIconIndex / 3.
+; Puts the next icon sprite (OAM entry levelsIconCount) at column menuSpriteColumn,
+; row menuSpriteRow (times 8) with tile uiTemp3 (+2 per icon) and palette 4 + levelsIconIndex / 3.
 LevelsPage_PutIcon:
     lda a:.loword(levelsIconIndex)
     sta f:WRDIVL
@@ -2717,13 +2717,13 @@ LevelsPage_PutIcon:
     asl a
     asl a
     tax
-    lda a:.loword(menuSpriteY)
+    lda a:.loword(menuSpriteColumn)
     asl a
     asl a
     asl a
     sta a:.loword(menuOam),x
     inx
-    lda a:.loword(menuSpriteX)
+    lda a:.loword(menuSpriteRow)
     asl a
     asl a
     asl a

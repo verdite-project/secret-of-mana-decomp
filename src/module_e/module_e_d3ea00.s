@@ -17,11 +17,11 @@ Fx_StartDarkForceFar:
     jsr Fx_StartDarkForce
     rtl
 
-; Starts Dark Force (kind 3, spell $25). First round: loads effect DC:F81E into
-; slot 3 with the palette layer handlers, sets repeat, and gives every target slot
-; a Dark Force record (Fx_AllocDarkForce) with the step / end thunks C1:2805 /
-; C1:280A. Second round (repeat set): starts the target bursts and clears repeat.
-; In: Y = FxSpellEffect.
+; Starts Dark Force (kind 3, spell $25). First round: loads Fx_DarkForceEffect into slot 3 with
+; the palette layer handlers, sets repeat, frameLimit = 0 (65536 frames), and gives each of the
+; first targetCount slots a Dark Force record (Fx_AllocDarkForce; order = targetCount down to 1)
+; with Fx_StepDarkForceThunk / Fx_FreeDarkForceThunk. Second round (repeat set): starts the
+; target bursts (Fx_StartTargetBurstsFar) and clears repeat. In: Y = FxSpellEffect.
 Fx_StartDarkForce:
     phd
     php
@@ -247,9 +247,10 @@ Fx_RespawnDarkForceParticle:
     pld
     rts
 
-; Allocates a Dark Force record for one target: target position, lifetime 50, and
-; five particles with a sprite each, spawned with random delays of up to 128 frames.
-; In: A = target slot, X = loaded effect (palette from its byte $18). Out: X = record.
+; Allocates a Dark Force record for one target ($58 bytes zeroed): target position, lifetime 50,
+; and five particles with a sprite each (priority $0F), spawned with random delays of 0-127 frames.
+; In: A low byte = target slot, X = loaded effect. Out: X = record. The sprite palette it
+; works out from the effect's colourSelect (bits 4-6) is never used.
 Fx_AllocDarkForce:
     phd
     php
@@ -320,7 +321,7 @@ Fx_AllocDarkForce:
     pld
     rts
 
-; Far wrapper of Fx_FreeDarkForce (reached through the end-handler thunk C1:280A).
+; Far wrapper of Fx_FreeDarkForce (reached through Fx_FreeDarkForceThunk).
 Fx_FreeDarkForceFar:
     jsr Fx_FreeDarkForce
     rtl
@@ -371,8 +372,8 @@ Fx_FreeDarkForce:
     rts
 
 ; Moves one Dark Force particle: while its age is negative it counts up hidden;
-; otherwise adds its velocity (age+1) times, picks the animation frame from age^2/37
-; (entries from DC:F82E), and respawns it after 20 frames.
+; otherwise adds its velocity (age+1) times, shows frame (age^2/37, even) of
+; Fx_DarkForceFrames (Fx_SetSpriteFromFrameFar) and respawns it once age reaches 20.
 ; In: X = FxDarkForce, Y = particle. Out: A = 0 when the particle is waiting or
 ; finished, $FFFF when it moved.
 Fx_StepDarkForceParticle:
@@ -484,13 +485,14 @@ Fx_StepDarkForceParticle:
     pld
     rts
 
-; Far wrapper of Fx_StepDarkForce (step-handler thunk C1:2805).
+; Far wrapper of Fx_StepDarkForce (reached through Fx_StepDarkForceThunk).
 Fx_StepDarkForceFar:
     jsr Fx_StepDarkForce
     rtl
 
 ; Step handler of Dark Force: moves the five particles.
-; In: X = FxDarkForce. Out: A = $FF while particles move or lifetime remains, else 0.
+; In: X = FxDarkForce. Out: A low byte = $FF while a particle moved or lifetime (low byte) is
+; non-zero, else 0.
 Fx_StepDarkForce:
     phd
     php
@@ -550,11 +552,12 @@ Fx_StepDarkForce:
     pld
     rts
 
-; Allocates a fireball for one target ($240 bytes filled with $F0): start position,
-; heading, target position and ten trail sprites, whose frame bases and start delays
-; come from DC:F88F / DC:F899.
+; Allocates a fireball for one target ($240 bytes filled with $F0): start position (also history
+; entry 0), heading, target position and ten trail sprites (priority 3, palette = colourSelect
+; bits 4-6), whose frame bases and start delays come from Fx_FireballTrailFrameBases /
+; Fx_FireballTrailHistory (in reverse order).
 ; In: A low = heading, A high = target slot, X low = start x, X high = start y,
-; Y = loaded effect (palette from its byte $18). Out: X = FxFireball.
+; Y = loaded effect. Out: X = FxFireball.
 Fx_AllocFireball:
     phd
     php
@@ -656,7 +659,7 @@ Fx_AllocFireball:
     pld
     rts
 
-; Far wrapper of Fx_FreeFireball (end-handler thunk C1:2BF2).
+; Far wrapper of Fx_FreeFireball (reached through Fx_FreeFireballThunk).
 Fx_FreeFireballFar:
     jsr Fx_FreeFireball
     rtl
@@ -713,10 +716,10 @@ Fx_StartFireballFar:
     jsr Fx_StartFireball
     rtl
 
-; Starts Fireball (kind 0, spell $0C): loads effect DC:F8A3 into slot 3 with the
-; palette layer, frame limit $F0, and launches one fireball per target from the
-; caster, headings heading+$C0, +$100, +$140, ... Slots 1 and 2 get a fireball
-; (aimed at the slot's target) even when the cast had fewer targets, so there are
+; Starts Fireball (kind 0, spell $0C): loads Fx_FireballEffect into slot 3 with the palette
+; layer, frame limit $F0, and launches one fireball per target from the effect position,
+; headings heading - $40, heading, heading + $40. Slots 1 and 2 get a fireball (aimed at the
+; slot's target, heading / heading + $40) even when the cast had fewer targets, so there are
 ; always three; their phase counters start at 2, 3 and 6 to stagger them.
 ; In: Y = FxSpellEffect.
 Fx_StartFireball:
@@ -872,7 +875,7 @@ Fx_StartFireball:
     pld
     rts
 
-; Draws one trail sprite of a fireball: frame (A*3 + frameBase)*2 from DC:F859 at
+; Draws one trail sprite of a fireball: frame (A*3 + frameBase)*2 of Fx_FireballTrailFrames at
 ; the trail entry's position. Stack frame without locals (D = S+1).
 ; In: A = frame step (0-8), X = FxFireballTrail.
 Fx_DrawFireballTrailSprite:
@@ -942,10 +945,10 @@ Fx_GetFireballHistoryEntry:
     rts
 
 ; Moves a fireball A pixels along its heading (Fx_ScaleByteBySine / Cosine into the
-; fixed position), writes the new position into the history ring, and moves each
-; started trail sprite to the history entry it follows; the first seven use frame
-; step 8, the last three the heading's octant.
-; In: A = speed, X = FxFireball.
+; fixed position), writes the new position into the history ring (120 entries), and moves each
+; started trail sprite to the history entry it follows; the first seven use frame step 8, the
+; last three the heading's octant. Waiting trail sprites (historyIndex bit 7) count up to 0.
+; In: A low byte = speed, X = FxFireball.
 Fx_MoveFireball:
     phd
     php
@@ -1081,10 +1084,11 @@ Fx_MoveFireball:
     pld
     rts
 
-; Plays sound $52 (panned by the fireball's x) and turns the offset from the
-; fireball to its target into the fireball's own frame of reference.
-; In: X = FxFireball. Out: X = distance ahead (along the heading), Y = sideways
-; distance (signed).
+; Plays sound $52 (panned by the fireball's x) and turns the offset from the fireball to its
+; target into the fireball's own frame of reference, at half scale: |dx| and |dy| (low bytes
+; only) are halved before the sine / cosine products.
+; In: X = FxFireball. Out: X = distance ahead (along the heading), Y = sideways distance,
+; both signed 8.8 of the half distance.
 Fx_GetFireballTargetOffset:
     phd
     php
@@ -1187,16 +1191,17 @@ Fx_GetFireballTargetOffset:
     pld
     rts
 
-; Far wrapper of Fx_StepFireball (step-handler thunk C1:2BED).
+; Far wrapper of Fx_StepFireball (reached through Fx_StepFireballThunk).
 Fx_StepFireballFar:
     jsr Fx_StepFireball
     rtl
 
-; Step handler of a fireball: on four of every six frames (phase 5, 4, 3, 1) it
-; steers toward the target: when no turn is pending and sideways*256/ahead is
-; below $20 it starts a turn of 32 (applied 8 per update), otherwise it turns 8 at
-; once; then moves 5 pixels, or 2 when the distance ahead has stopped shrinking. Always returns A = $FF (the frame limit ends
-; the effect). In: X = FxFireball.
+; Step handler of a fireball: on four of every six frames (phase 5, 4, 3, 1) it steers: when
+; no turn is pending and |sideways| / (|ahead| / 256) is below $20 it starts a turn of 32
+; against the sideways sign (applied 8 per update), otherwise it turns 8 toward that sign
+; at once; then moves 5 pixels, or 2 when |ahead| has not shrunk since the last steering
+; step (on updates that only apply a pending turn, the local holding |ahead| is never set).
+; Always returns A low byte = $FF (the frame limit ends the effect). In: X = FxFireball.
 Fx_StepFireball:
     phd
     php
@@ -1327,9 +1332,9 @@ Fx_StartFireBouquetFar:
     jsr Fx_StartFireBouquet
     rtl
 
-; Starts Fire Bouquet (kind 4, spell $10): loads effect DC:FC32 into slot 3 with the
-; palette layer, frame limit $EB, and puts one Fire Bouquet record on slot 0's
-; target with the step / end thunks C1:2EE7 / C1:2EE2. In: Y = FxSpellEffect.
+; Starts Fire Bouquet (kind 4, spell $10): loads Fx_FireBouquetEffect into slot 3 with the
+; palette layer, frame limit $EB, and puts one Fire Bouquet record on slot 0's target with
+; Fx_StepFireBouquetThunk / Fx_FreeFireBouquetThunk. In: Y = FxSpellEffect.
 Fx_StartFireBouquet:
     phd
     php
@@ -1383,10 +1388,9 @@ Fx_StartFireBouquet:
     pld
     rts
 
-; Allocates the Fire Bouquet record: target position, eight groups of two flowers
-; of four sprites each, angle step 16, first launch next frame.
-; In: A = target slot, X = loaded effect (palette from its byte $18).
-; Out: X = FxFireBouquet.
+; Allocates the Fire Bouquet record ($EE bytes zeroed): target position, eight groups of two
+; flowers of four sprites each (palette = colourSelect bits 4-6), angle step 16, first
+; launch next frame. In: A low byte = target slot, X = loaded effect. Out: X = FxFireBouquet.
 Fx_AllocFireBouquet:
     phd
     php
@@ -1466,7 +1470,7 @@ Fx_AllocFireBouquet:
     pld
     rts
 
-; Far wrapper of Fx_FreeFireBouquet (end-handler thunk C1:2EE2).
+; Far wrapper of Fx_FreeFireBouquet (reached through Fx_FreeFireBouquetThunk).
 Fx_FreeFireBouquetFar:
     jsr Fx_FreeFireBouquet
     rtl
@@ -1518,9 +1522,9 @@ Fx_FreeFireBouquet:
     pld
     rts
 
-; Draws one flower: frame A (0-4, 8-byte entries from DC:FC42) on its four sprites
-; around the flower's centre; frame 5 and later draw nothing.
-; In: A = frame, X = FxBouquetFlower. Stack frame without locals.
+; Draws one flower: frame A (0-4, 8-byte entries of Fx_BouquetFlowerFrames) on its four
+; sprites around the flower's centre; frame 5 and later draw nothing.
+; In: A low byte = frame, X = FxBouquetFlower. Stack frame without locals.
 Fx_DrawBouquetFlower:
     phd
     php
@@ -1577,11 +1581,11 @@ Fx_DrawBouquetFlower:
     pld
     rts
 
-; Launches the next group every 5 frames: advances the angle by angleStep and
-; places the group's two flowers $30 pixels from the centre on opposite sides.
-; After eight groups a round ends; at the third round sound $49 plays and the
-; direction is reversed, and from round 2 on nothing more is launched.
-; In: X = FxFireBouquet.
+; Called when launchTimer runs out; sets it to 5 and launches group groupIndex (its two
+; flowers $30 pixels from the centre on opposite sides at angle, frame 0, first draw next
+; frame), then angle += angleStep. Every eight calls round advances: while it is 2 nothing
+; is launched; when it would reach 3, sound $49 plays, angleStep is negated and round is 0
+; again. In: X = FxFireBouquet.
 Fx_LaunchBouquetFlowers:
     phd
     php
@@ -1737,7 +1741,7 @@ Fx_AnimateBouquetFlowers:
     pld
     rts
 
-; Far wrapper of Fx_StepFireBouquet (step-handler thunk C1:2EE7).
+; Far wrapper of Fx_StepFireBouquet (reached through Fx_StepFireBouquetThunk).
 Fx_StepFireBouquetFar:
     jsr Fx_StepFireBouquet
     rtl
@@ -1787,10 +1791,10 @@ Fx_StepFireBouquet:
     pld
     rts
 
-; Allocates the field particle record (called with JSL by Fx_InitFieldEffect, which
-; keeps it in fxFieldEffect): reserves 40 sprites it never uses, then one sprite for
-; each of the 24 particles. Ends with RTL.
-; Out: X and A = FxFieldParticles.
+; Allocates the field particle record ($112 bytes zeroed; spawnTimer = $FFFF, driftTimer = 1;
+; called with JSL by Fx_InitFieldEffect, which keeps it in fxFieldEffect): reserves 40
+; sprites it never uses, then one sprite for each of the 24 particles. Ends with RTL.
+; Out: X = FxFieldParticles.
 Fx_InitFieldParticles:
     phd
     php
@@ -1916,9 +1920,10 @@ Fx_AccelerateFieldDrift:
     rts
 
 ; Damps a drift velocity: estimates its length as (max + min/2)/2 of |vx| and |vy|,
-; scales it by A with the Mode 7 multiplier (M7A/M7B -> MPYL) and multiplies both
-; components by the resulting factor (out of 128).
-; In: A = damping factor (3-5), X = FxFieldDrift.
+; multiplies it by A with the Mode 7 multiplier (M7A/M7B -> MPYL) and multiplies both
+; components by the factor 128 - length*A/64 (kept to 7 bits; out of 128). A component
+; that comes out 0 is cleared with its top byte; otherwise its top byte is kept.
+; In: A low byte = damping factor (3-5), X = FxFieldDrift.
 Fx_DampFieldDrift:
     phd
     php
@@ -2298,10 +2303,10 @@ Fx_StartLucentBeamFar:
     jsr Fx_StartLucentBeam
     rtl
 
-; Starts Lucent Beam (kind 6, spell $28): loads effect DC:FD4A into slot 3 with the
-; palette layer, and gives every target slot a beam that starts at the caster,
-; first direction from heading + $40 per target, with the step / end thunks
-; C1:480B / C1:4806. In: Y = FxSpellEffect.
+; Starts Lucent Beam (kind 6, spell $28): loads Fx_LucentBeamEffect into slot 3 with the
+; palette layer, frameLimit = 0 (65536 frames), and gives each of the first targetCount slots a
+; beam that starts at the effect position, target n (1-3) at heading + n * $40, with
+; Fx_StepLucentBeamThunk / Fx_FreeLucentBeamThunk. In: Y = FxSpellEffect.
 Fx_StartLucentBeam:
     phd
     php
@@ -2383,11 +2388,11 @@ Fx_StartLucentBeam:
     pld
     rts
 
-; Allocates a Lucent Beam record: target position, head at the start position, the
-; first direction (heading / 64) with its 16-pixel velocity, a first segment of 2-5
-; steps, and 20 segment sprites.
-; In: A low = target slot, A high = heading, Y low = start x, Y high = start y,
-; X = loaded effect (palette from its byte $18). Out: X = FxLucentBeam.
+; Allocates a Lucent Beam record ($156 bytes zeroed): target position, head at the start
+; position, the first direction (heading / 64: 0 +x, 1 +y, 2 -x, 3 -y) with its 16-pixel
+; velocity, a first segment of 2-5 steps, and 20 segment sprites (priority $0F, palette =
+; colourSelect bits 4-6). In: A low = target slot, A high = heading, Y low = start x,
+; Y high = start y, X = loaded effect. Out: X = FxLucentBeam.
 Fx_AllocLucentBeam:
     phd
     php
@@ -2498,7 +2503,7 @@ Fx_AllocLucentBeam:
     pld
     rts
 
-; Far wrapper of Fx_FreeLucentBeam (end-handler thunk C1:4806).
+; Far wrapper of Fx_FreeLucentBeam (reached through Fx_FreeLucentBeamThunk).
 Fx_FreeLucentBeamFar:
     jsr Fx_FreeLucentBeam
     rtl
@@ -2542,9 +2547,9 @@ Fx_FreeLucentBeam:
     pld
     rts
 
-; Animates the beam segments: when a segment's frame timer runs out it draws the
-; next frame; after the third-last frame it holds for 32 frames, after the last the
-; segment stops. In: X = first FxBeamSegment. Out: A = number of frames drawn.
+; Animates the 20 beam segments: when a segment's frame timer runs out it draws its next frame;
+; when 3 frames are left it holds for 32 frames, after the last the segment stops.
+; In: X = first FxBeamSegment. Out: A = number of frames drawn.
 Fx_AnimateLucentBeam:
     phd
     php
@@ -2658,9 +2663,9 @@ Fx_TurnLucentBeam:
     pld
     rts
 
-; Sets the beam velocity for its direction and the length of the next straight run
-; (2-5 segments, one more or less when the target is 16-31 pixels away on the
-; other axis). In: X = FxLucentBeam. Out: A = velY.
+; Sets the beam velocity for its direction and the length of the next straight run: 2-5 segments,
+; one less when the target is 16-31 pixels ahead along the new direction, one more when it is
+; 16-31 pixels behind. In: X = FxLucentBeam. Out: A = velY.
 Fx_SetLucentBeamVelocity:
     phd
     php
@@ -2776,10 +2781,10 @@ Fx_SetLucentBeamVelocity:
     pld
     rts
 
-; Lays the next beam segment: when the straight run is used up it turns and picks a
-; new run, and the segment gets the corner frame for the old and new directions;
-; otherwise the straight frame (DC:FD5A + 12 * frame number). Six frames.
-; In: X = FxLucentBeam. Out: Y = the segment.
+; Lays the next beam segment (segmentIndex + 1, ring of 20): when the straight run is used up it
+; turns (Fx_TurnLucentBeam) and picks a new run, and the segment gets the corner frame for the
+; old and new directions; otherwise the straight one. Frame = Fx_BeamSegmentFrames + 12 *
+; (old direction * 4 + new), six frames. In: X = FxLucentBeam. Out: Y = the segment.
 Fx_AdvanceLucentBeam:
     phd
     php
@@ -2849,8 +2854,9 @@ Fx_AdvanceLucentBeam:
     pld
     rts
 
-; Lays the last segment when the head reaches the target (end frame from DC:FE3A or
-; DC:FE1A by approach side), stops the head and moves to phase 1 after 120 frames.
+; Lays the last segment when the head reaches the target (end frames Fx_BeamEndFramesB while
+; the target is still ahead along the direction, else Fx_BeamEndFramesA; 8 bytes per
+; direction; four frames), stops the head and moves to phase 1 after 120 frames.
 ; In: X = FxLucentBeam. Out: Y = the segment.
 Fx_EndLucentBeam:
     phd
@@ -2993,8 +2999,10 @@ Fx_LucentBeamTravel:
     pld
     rts
 
-; Phase 1: plays sound $C1 (panned by the target x) and sets CGADSUB = $03 (add to
-; BG1 and BG2) through the per-frame register list. In: X = FxLucentBeam (also Y).
+; Phase 1: plays sound $C1 and sets CGADSUB = $03 (add to BG1 and BG2) through the frame
+; register list; next phase on the next frame. In: Y = FxLucentBeam, X = 2 (phase * 2 from
+; Fx_StepLucentBeam), so the pan byte meant to be the target x is read from 7E:0144 (targetX
+; offset + 2). Out: X = FxLucentBeam.
 Fx_LucentBeamColourAdd:
     phd
     php
@@ -3020,8 +3028,8 @@ Fx_LucentBeamColourAdd:
     pld
     rts
 
-; Phase 2: sets CGADSUB = $83 (subtract) through the register list.
-; In: X = FxLucentBeam (also Y).
+; Phase 2: sets CGADSUB = $83 (subtract, BG1 and BG2) through the frame register list; next
+; phase on the next frame. In: Y = FxLucentBeam. Out: X = FxLucentBeam.
 Fx_LucentBeamColourSubtract:
     phd
     php
@@ -3043,7 +3051,8 @@ Fx_LucentBeamColourSubtract:
     pld
     rts
 
-; Phase 3: ends the beam (phase 4). In: Y = FxLucentBeam.
+; Phase 3: ends the beam (phase 4; phaseTimer low byte 0, so no further phase runs).
+; In: Y = FxLucentBeam. Out: X = FxLucentBeam.
 Fx_LucentBeamFinish:
     phd
     php
@@ -3065,13 +3074,14 @@ Fx_LucentBeamPhaseHandlers:
     .addr .loword(Fx_LucentBeamColourSubtract)
     .addr .loword(Fx_LucentBeamFinish)
 
-; Far wrapper of Fx_StepLucentBeam (step-handler thunk C1:480B).
+; Far wrapper of Fx_StepLucentBeam (reached through Fx_StepLucentBeamThunk).
 Fx_StepLucentBeamFar:
     jsr Fx_StepLucentBeam
     rtl
 
-; Step handler of Lucent Beam: every phaseTimer frames (2 after each call) runs the
-; phase handler, then animates the segments.
+; Step handler of Lucent Beam: every phaseTimer frames (2 after each call, unless the phase
+; handler sets it) runs the phase handler with Y = beam, X = phase * 2 (each handler leaves
+; X = beam), then animates the segments.
 ; In: X = FxLucentBeam. Out: A = 0 in phase 4, else $FFFF. No frame.
 Fx_StepLucentBeam:
     phd
@@ -3101,16 +3111,16 @@ Fx_StepLucentBeam:
     pld
     rts
 
-; Far wrapper of Fx_StartStreaks (from Fx_StartEvilGate, and the unreferenced thunk
-; Fx_StartStreaksThunk, C1:4810).
+; Far wrapper of Fx_StartStreaks (from Fx_StartEvilGate, and the unreferenced
+; Fx_StartStreaksThunk).
 Fx_StartStreaksFar:
     jsr Fx_StartStreaks
     rtl
 
 ; Starts the streaks effect, which Fx_StartEvilGate runs instead of its own one time
-; in 64: loads effect DC:FE72 into slot 3 with the palette layer, resets
-; fxStreakOffset to 1 and gives every target slot a streaks record with the
-; step / end thunks C1:481A / C1:4815. In: Y = FxSpellEffect.
+; in 64: loads Fx_StreakEffect into slot 3 with the palette layer, frameLimit = 0 (65536
+; frames), resets fxStreakOffset to 1 and gives each of the first targetCount slots a streaks
+; record with Fx_StepStreaksThunk / Fx_FreeStreaksThunk. In: Y = FxSpellEffect.
 Fx_StartStreaks:
     phd
     php
@@ -3182,10 +3192,9 @@ Fx_StartStreaks:
     pld
     rts
 
-; Allocates a streaks record: target position, 20 streak sprites (all unused),
-; 20 streaks to spawn, the first next frame.
-; In: A = target slot, X = loaded effect (palette from its byte $18).
-; Out: X = FxStreaks.
+; Allocates a streaks record ($14A bytes zeroed): target position, 20 streak sprites (palette =
+; colourSelect bits 4-6; every streak frame $FFFF = not in use), 20 streaks to spawn, the
+; first next frame. In: A low byte = target slot, X = loaded effect. Out: X = FxStreaks.
 Fx_AllocStreaks:
     phd
     php
@@ -3259,7 +3268,7 @@ Fx_AllocStreaks:
     pld
     rts
 
-; Far wrapper of Fx_FreeStreaks (end-handler thunk C1:4815).
+; Far wrapper of Fx_FreeStreaks (reached through Fx_FreeStreaksThunk).
 Fx_FreeStreaksFar:
     jsr Fx_FreeStreaks
     rtl
@@ -3301,9 +3310,9 @@ Fx_FreeStreaks:
     pld
     rts
 
-; Moves the streaks left by their velocity and animates them (4 frames from DC:FE82,
-; 4 frames each); a streak whose x passes -8 is retired.
-; In: X = first FxStreak. Out: A = number of streaks drawn.
+; Moves the streaks left by their velocity and animates them (frames 0-3 of Fx_StreakFrames,
+; 4 frames each); a streak whose x passes -8 is retired (frame $FFFF, not drawn again).
+; In: X = first FxStreak. Out: A low byte = number of streaks drawn.
 Fx_MoveStreaks:
     phd
     php
@@ -3387,11 +3396,11 @@ Fx_MoveStreaks:
     pld
     rts
 
-; Spawns the next streak at x = $110 (right of the screen), y = target y +/- 32 at
-; random, moving left at 1-2 pixels plus a random fraction; the next spawn follows in
-; 4-35 frames. The last streak starts fxStreakOffset further right with no fraction,
-; and fxStreakOffset is multiplied by 16 for the next target.
-; In: X = FxStreaks.
+; Spawns the next streak (nextStreak + 1, ring of 20; nothing while that streak is still in
+; use) at x = $110 (right of the screen), y = target y - 32 .. +31 at random, velocity -2 plus a
+; random fraction (moving left 1-2 pixels); the next spawn follows in 4-35 frames. The last
+; streak starts fxStreakOffset further right with no fraction, spawning stops, and
+; fxStreakOffset is multiplied by 16 for the next target. In: X = FxStreaks.
 Fx_SpawnStreak:
     phd
     php
@@ -3490,7 +3499,7 @@ Fx_SpawnStreak:
     pld
     rts
 
-; Far wrapper of Fx_StepStreaks (step-handler thunk C1:481A).
+; Far wrapper of Fx_StepStreaks (reached through Fx_StepStreaksThunk).
 Fx_StepStreaksFar:
     jsr Fx_StepStreaks
     rtl

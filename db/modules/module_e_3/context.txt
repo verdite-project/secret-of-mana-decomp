@@ -1,4 +1,4 @@
-# Register contexts of module_e_3 (ctx-b). Format: docs/database.md.
+# Register contexts of module_e_3. Format: docs/database.md.
 # Struct bindings: each range runs from one load of the index register to the next and names the
 # record the index points at there (the spell-effect record, an effect slot, a particle), as the
 # loads show and as the hand-checked field overrides of the same instructions in operands.txt

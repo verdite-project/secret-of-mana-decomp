@@ -37,7 +37,7 @@
 7E:842A 4 fxRegPersistentList    note=head node and tail pointer of the register writes repeated every NMI
 7E:842E 4 fxRegFrameList         note=head node and tail pointer of the register writes for the next NMI only
 7E:8432 2 fxRegShadows           note=heap block of $60 bytes: last value written per PPU register $21xx
-7E:8436 2 fxFieldEffect          note=record returned by the field effect start routine at D3:F4F1
+7E:8436 2 fxFieldEffect          note=FxFieldParticles record returned by Fx_InitFieldParticles
 
 # --- ctx-b
 7E:0104 4 irqVector              note=JML trampoline the native IRQ vector ($FFEE = $0104) jumps through; Irq_Install writes JML 7E:A266, Boot_LoadProgram an RTI ($40)

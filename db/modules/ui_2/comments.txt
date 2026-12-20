@@ -209,9 +209,9 @@ C7:5EEB head Draws sprite picture 6 (character 2, save confirmation).
 C7:5EED head Draws sprite picture A as two 16x32 columns with the tile list at Menu_SpriteTiles+$20,
 C7:5EED head   then hides four of its 8x8 sprites (y = $F8).
 C7:5F13 head Puts a 16x32 sprite (two Menu_PutSprite16x16 blocks, one under the other) at column
-C7:5F13 head   menuSpriteY, row menuSpriteX (8-pixel units; these helpers use the two names the other way
-C7:5F13 head   round). In: X = tile list, Y = OAM offset; both advanced.
-C7:5F20 head Sets up sprite picture A: menuSpriteX (row) and menuSpriteY (column) from
+C7:5F13 head   menuSpriteColumn, row menuSpriteRow (8-pixel units). In: X = tile list, Y = OAM offset;
+C7:5F13 head   both advanced.
+C7:5F20 head Sets up sprite picture A: menuSpriteRow and menuSpriteColumn from
 C7:5F20 head   Menu_SpritePositions[A], X = tile list Menu_SpriteTiles + (A & 3) * 16, Y = OAM offset
 C7:5F20 head   ((A & 3) + 1) * 16; on the action grid the position follows the selected cell
 C7:5F20 head   (ActionGrid_PlaceCharacterSprite).
@@ -232,7 +232,8 @@ C7:5FFD head   preview window, the screen and the preview tiles, places the thre
 C7:5FFD head   backs up the window settings for Select (revert). JSL.
 C7:602B head Backs up windowStyle, windowColours and windowPatterns (for WindowEdit_RestoreSettings).
 C7:6045 head Copies windowColours (16 bytes) to windowColoursBackup.
-C7:6057 head Puts the three slider sprites (tile $20) on rows y = $20, $30, $40.
+C7:6057 head Puts the three slider sprites (tile $20) on rows y = $20, $30, $40 (windowSliderY); writes only
+C7:6057 head   their y, tile and attribute bytes.
 C7:6081 head Splits the colour of the selected style into red, green, blue (editColourRgb) and moves the
 C7:6081 head   three slider sprites to x = $A7 + 2 * component. Runs with X 8-bit inside.
 C7:60BA head Stores the low 5 bits of A as component X of editColourRgb (X 8-bit, advanced). Out: A =
@@ -296,7 +297,7 @@ C7:6670 head Appends the magic level of spirit uiLoopCount (magicLevels nibble) 
 C7:6679 head Appends the weapon level of type uiLoopCount (weaponLevels nibble) as a digit.
 C7:6680 head Appends nibble uiLoopCount of the 4-byte nibble table at Actor offset $180 + uiTemp of
 C7:6680 head   menuCharacter (even index = high nibble) as a digit; the value is also left in
-C7:6680 head   menuSpriteY.
+C7:6680 head   shownSkillNibble.
 C7:66BF head Out: X = menuCharacter * $200 + uiLoopCount + uiTemp (index of an Actor byte from $180),
 C7:66BF head   A = 0.
 C7:66E1 head Status attributes: copies strength..wisdom, attack and hit values, evade, defense and magic
@@ -356,7 +357,7 @@ C7:6BDD head Status pictures of characters 0-2.
 C7:6BE3 head Set-up of the action grid (state 4): help text 4, menuArgument = menuCharacter,
 C7:6BE3 head   actionGridCell = its saved cell, draws the screen and the level bar, the cursor, the
 C7:6BE3 head   character picture at the cell; menuCursor = aiChargeLevel capped by the weapon level
-C7:6BE3 head   (menuSpriteY as left by ActionGrid_DrawLevelBar); menuBlinkTimer = 10, menuModeFlags
+C7:6BE3 head   (shownSkillNibble as left by ActionGrid_DrawLevelBar); menuBlinkTimer = 10, menuModeFlags
 C7:6BE3 head   bit 5 cleared. JSL.
 C7:6C45 head Places the level cursor: menuSpriteY = menuCursor * 16 + $30, menuSpriteX = $E3. JSL.
 C7:6C58 head Draws the level bar: its height (menuItemCount) is the weapon level + 1 of the equipped
@@ -366,13 +367,12 @@ C7:6CA7 head Applies the grid: stores actionGridCell in actionGridCells, aiBehav
 C7:6CA7 head   ActionGrid_CellBehaviour, aiGridCell (ActionGrid_CellIndex), aiChargeLevel = menuCursor,
 C7:6CA7 head   then Ai_StartFar with A = $80 + character, X = its Actor ($E000 + character * $200).
 C7:6CA7 head   JSL (ActionGrid_ToggleEdit).
-C7:6CEB head On the action grid: moves the character picture to the selected cell (menuSpriteY =
-C7:6CEB head   column (cell & 3) * 4 + 6, menuSpriteX = row (cell & $FC) + 6; character 2 one column
+C7:6CEB head On the action grid: moves the character picture to the selected cell (menuSpriteColumn =
+C7:6CEB head   (cell & 3) * 4 + 6, menuSpriteRow = (cell & $FC) + 6; character 2 one column
 C7:6CEB head   left and one row down).
-C7:6D17 head Puts a 16x16 sprite (four Menu_PutSprite8x8, tile words at C7:X) at column menuSpriteY,
-C7:6D17 head   row menuSpriteX (8-pixel units; in these helpers the two names are swapped). Leaves
-C7:6D17 head   both one higher.
-C7:6D30 head Puts one 8x8 sprite at menuOam + Y: x = menuSpriteY * 8, y = menuSpriteX * 8, tile word
+C7:6D17 head Puts a 16x16 sprite (four Menu_PutSprite8x8, tile words at C7:X) at column
+C7:6D17 head   menuSpriteColumn, row menuSpriteRow (8-pixel units). Leaves both one higher.
+C7:6D30 head Puts one 8x8 sprite at menuOam + Y: x = menuSpriteColumn * 8, y = menuSpriteRow * 8, tile word
 C7:6D30 head   from C7:X. Out: X += 2, Y += 4.
 C7:6D57 head Draws the caption row with the tiles from $2090 (grid not being edited). JSL.
 C7:6D5C head Draws the caption row with the tiles from $2108 (editing). JSL.
@@ -416,13 +416,13 @@ C7:7001 head Magic page icons: OAM size bits, an icon per spirit with a known sp
 C7:7019 head Weapon page icons: OAM size bits, an icon per owned weapon type, icon tiles loaded.
 C7:702F head Ends the icon list with $FF and loads the icon graphics to VRAM $4300
 C7:702F head   (Icons_UploadListEntry).
-C7:7040 head Starts the icon column at row 4 (menuSpriteX), column 1 (menuSpriteY); icon list pointer
+C7:7040 head Starts the icon column at row 4 (menuSpriteRow), column 1 (menuSpriteColumn); icon list pointer
 C7:7040 head   uiTemp2 from RingMenu_EntrySpritesAddr; tile uiTemp3 = $3030; icon counters cleared.
 C7:7067 head For each of the 8 weapon types owned (weaponGrades not $FF): icon number
 C7:7067 head   (Inventory_GetWeaponIdEntry) + 8 into the list and a sprite; the position advances for
 C7:7067 head   every type.
 C7:7092 head For each of the 8 spirits with a known spell: icon number = spirit into the list and a
 C7:7092 head   sprite; the position advances for every spirit.
-C7:70BA head Next icon position: column $11, or 1 for every second icon (then row + 4).
-C7:70D9 head Puts the next icon sprite (OAM entry levelsIconCount) at column menuSpriteY, row
-C7:70D9 head   menuSpriteX (times 8) with tile uiTemp3 (+2 per icon) and palette 4 + levelsIconIndex / 3.
+C7:70BA head Next icon position: menuSpriteColumn $11, or 1 for every second icon (then menuSpriteRow + 4).
+C7:70D9 head Puts the next icon sprite (OAM entry levelsIconCount) at column menuSpriteColumn,
+C7:70D9 head   row menuSpriteRow (times 8) with tile uiTemp3 (+2 per icon) and palette 4 + levelsIconIndex / 3.

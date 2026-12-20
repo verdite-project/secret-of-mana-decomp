@@ -20,8 +20,8 @@
 Pieces_Caster_b:
     .incbin "assets/anim/pieces_d0_b.bin"
 
-; Inventory list of the current ring. Out: X = offset from 7E:CC00 of the list
-; (RING_HEAD $24, RING_BODY $30, RING_ACCESSORY $3C, other rings $54 = weaponGrades),
+; Inventory list of the current ring (ringIndex). Out: X = offset from 7E:CC00 of the list
+; (RING_HEAD $24, RING_BODY and ring 7 $30, RING_ACCESSORY $3C, other rings $54 = weaponGrades),
 ; Y = offset from actor + $180 of the character's slot ($60-$63 = $1E0-$1E3),
 ; A = armour index of the ring's first piece (0, 21, 42; 0 for weapons). Far (RTL), 16-bit.
 RingMenu_GetInventoryList:
@@ -80,9 +80,10 @@ RingMenu_HideSprites:
     .a16
     rtl
 
-; Uploads 12 icons and their palettes for another screen (status / forge screens of
-; bank C7, through C0:6409). In: X = VRAM word address, icon ids at ringEntrySprites
-; (7E:18C0), $FF = blank. Far; saves P, DB, D.
+; Uploads 12 icons and their palettes for the levels page (LevelsPage_FinishSprites, through
+; Icons_UploadListEntry / Icons_UploadListFar). In: X = VRAM word address; the 12 icon ids at
+; ringEntrySprites, $FF = blank. Far; saves P, DB, D and sets D = DB = 0 (RingMenu_ZeroDpAndBank).
+; Icons_UploadListDone is also the common exit of Icons_ExpandTile.
 Icons_UploadList:
     php
     phb
@@ -101,14 +102,15 @@ Icons_UploadListDone:
     plp
     rtl
 
-; Turns the 12 ids at 7E:18C0 into entry words at ringEntryWords: D8:FD60 + word
-; D8:FD62 (second group of RingMenu_EntryGroupOffsets) + 2 * id; $FF gives $FFFF.
+; Turns the 12 ids at ringEntrySprites into entry words at ringEntryWords: the word at
+; RingMenu_EntryGroupOffsets + (second group offset, RingMenu_EntryGroupOffsets+2) + 2 * id;
+; $FF gives $FFFF. Called with A 16-bit; leaves A 8-bit.
 Icons_LoadEntryWords:
     sep #$20
     .a8
     .i16
-    ldy #$18C0
-    ldx #$1880
+    ldy #.loword(ringEntrySprites)
+    ldx #.loword(ringEntryWords)
     lda #$0C
 @nextId:
     pha
@@ -142,15 +144,15 @@ Icons_LoadEntryWords:
     rts
 
 ; Uploads the 12 icons of ringEntryWords to iconVramAddr (8 on a row, then the next
-; tile row), builds their palettes (Icons_BuildPalettes) and copies 128 bytes of
-; spritePaletteShadow+$80 to CGRAM $C0 by DMA channel 5.
+; tile row), palette offsets 0, 5, 10 in turn, builds their palettes (Icons_BuildPalettes) and copies
+; the 128 bytes of spritePaletteShadow+$80 to CGRAM colours 192-255 by DMA channel 5.
 Icons_UploadAll:
     sep #$20
     .a8
     lda #$FB
     sta a:iconPaletteOffset
     .i16
-    ldx #$1880
+    ldx #.loword(ringEntryWords)
     lda #$0C
 @nextIcon:
     pha
@@ -183,7 +185,7 @@ Icons_UploadAll:
     stx a:DMAP5
     ldx #$22
     stx a:BBAD5
-    lda #$0780
+    lda #.loword(spritePaletteShadow+$80)
     sta a:A1TL5
     ldx #$00
     stx a:A1B5
@@ -193,7 +195,8 @@ Icons_UploadAll:
     stx a:MDMAEN
     rts
 
-; JSL form of RingMenu_UploadIcons.
+; JSL form of RingMenu_UploadIcons: sets iconPaletteOffset so that the first icon gets offset 0
+; and X = ringEntryWords.
 RingMenu_UploadIconsFar:
     rep #$10
     .i16
@@ -201,13 +204,13 @@ RingMenu_UploadIconsFar:
     .a8
     lda #$FB
     sta a:iconPaletteOffset
-    ldx #$1880
+    ldx #.loword(ringEntryWords)
     jsr RingMenu_UploadIcons
     rtl
 
-; Uploads the icons of the ring's entries (ringEntryWords): 8 at VRAM $6E00 and 3 at
-; $7000; in a spell list (ringModeFlags bit 7) the three spell icons, each followed by
-; icon + 1 at iconVramAddr + $1E0 when its ringEntryFlags high byte is non-zero.
+; Uploads the icons of the ring's entries from X (= ringEntryWords): 8 at VRAM $6E00 and 3 at
+; $7000 (RingMenu_UploadEntryIcons); in a spell list (ringModeFlags bit 7) three spell icons at
+; $6E00 through RingMenu_UploadSpiritIcon (called twice, then falls through into it).
 RingMenu_UploadIcons:
     lda a:ringModeFlags
     bpl RingMenu_UploadEntryIcons
@@ -218,8 +221,11 @@ RingMenu_UploadIcons:
     jsr RingMenu_UploadSpiritIcon
     jsr RingMenu_UploadSpiritIcon
 
-; Uploads one spell-list icon and, when its ringEntryFlags high byte is non-zero, icon + 1 at
-; iconVramAddr + $1E0.
+; Uploads one spell-list icon (RingMenu_UploadNextIcon) and, when its entry word is not $FFFF and
+; its ringEntryFlags high byte is non-zero, icon + 1 at iconVramAddr + $1E0 (iconVramAddr restored).
+; In/Out: X = entry word pointer, += 2.
+; RingMenu_UploadEntryIcons (inside): the normal ring, 8 icons at VRAM $6E00 and 3 at $7000,
+; ending with a bra into RingMenu_UploadNextIcon.
 RingMenu_UploadSpiritIcon:
     rep #$20
     .a16
@@ -269,7 +275,8 @@ RingMenu_UploadEntryIcons:
 RingMenu_UploadIconAt:
     sta a:iconVramAddr
 
-; Uploads the icon of entry word X ($FF = icon 0) with the next palette offset; X += 2.
+; Uploads the icon of entry word X (low byte; $FF = icon 0) with the next palette offset; falls
+; through into Icons_Upload. X += 2.
 RingMenu_UploadNextIcon:
     jsr Icons_NextPaletteOffset
     sep #$20
@@ -356,9 +363,10 @@ Icons_NextPaletteOffset:
     .i16
     rts
 
-; Expands one 3bpp tile of Gfx_WeaponTiles (D4:0000 + X) to 4bpp at 7E:0000 + Y.
-; In: A = colour offset, X = source offset, Y = destination. Out: X = next tile.
-; Far (saves P, DB, D; D = 0, DB = 0); only reachable from the unreferenced stub C0:640E.
+; Expands one 3bpp tile of Gfx_WeaponTiles (offset X) to 4bpp at 7E:0000 + Y, colour offset A.
+; In: A (low byte) = colour offset, X = source offset, Y = destination. Out: X = X + 24 (next tile),
+; Y = Y + 32. Far (saves P, DB, D; D = DB = 0; exits through Icons_UploadListDone). Only
+; reachable from the unreferenced stub Icons_ExpandTileEntry.
 Icons_ExpandTile:
     php
     phb
@@ -414,7 +422,8 @@ Icons_ExpandTile:
     tax
     jmp Icons_UploadListDone
 
-; Builds icon A (8-bit) into iconBuffer: the four 24-byte tiles at Gfx_MenuIcons + A * 96.
+; Builds icon A (low byte) into iconBuffer: the four 24-byte tiles at Gfx_MenuIcons + A * 96
+; (three calls, then falls through into Icons_ExpandIconTile).
 Icons_Build:
     rep #$30
     .a16
@@ -487,8 +496,9 @@ Icons_ExpandIconTile:
     tax
     rts
 
-; Converts the 8 rows at iconTileBuffer from 3bpp to 4bpp in place: colour 7 becomes 0
-; (transparent), others get iconPaletteOffset added.
+; Converts the 3bpp tile at iconTileBuffer (planes 0/1 interleaved at +0/+1, plane 2 at +$10)
+; into a 4bpp tile at iconTileBuffer + $20: colour 7 becomes 0 (transparent), others get
+; iconPaletteOffset added. The source rows are shifted out (left zero). D = 0.
 Icons_ConvertTile:
     sep #$20
     .a8
@@ -548,10 +558,13 @@ Icons_BuildPalettes:
     .i16
     bra RingMenu_BuildPalettesAt
 
-; Builds the icon palettes of the ring: for each entry the 5 colours of its palette
-; (D2:C900 + 10 * high byte of the entry word), grey (RingMenu_DisabledColours) when the
-; entry is disabled; colour 0 of each palette row before entries 3, 6, 9; written to
-; spritePaletteShadow + 2 + $100 (or + $180 with ringFlags bit 0). Far (RTL).
+; Builds the icon palettes of the ring: for each of ringEntryCount entries the 5 colours of its
+; palette (RingMenu_IconColours + 10 * high byte of the entry word), the first 5 greys of
+; RingMenu_DisabledColours when ringEntryFlags bit 14 (disabled); colour 0 of the palette row before
+; entries 3, 6, 9. Written through pbWritePtr from spritePaletteShadow+2 (or +$82 with ringFlags
+; bit 0; RingMenu_BuildPalettesAt always +$82), then requests the upload and saves the result
+; (RingMenu_SaveIconPalettes). An empty entry ($FFFF) leaves X at its RAM address, so 5 unrelated
+; words are copied for it. Far (RTL).
 RingMenu_BuildPalettes:
     rep #$30
     .a16
@@ -629,7 +642,8 @@ RingMenu_BuildPalettesFrom:
     jsr RingMenu_SaveIconPalettes
     rtl
 
-; Copies one icon colour (D2:C900 + X) or the matching grey when the entry is disabled.
+; Copies one icon colour (RingMenu_IconColours + X), or the grey at RingMenu_DisabledColours + X when
+; the entry at ringTemp has ringEntryFlags bit 14; X += 2. Falls through into RingMenu_StoreColour.
 RingMenu_CopyIconColour:
     lda f:RingMenu_IconColours,x
     phx
@@ -649,7 +663,7 @@ RingMenu_CopyIconColour:
     inx
     inx
 
-; Writes colour A at 7E:1822 and advances it.
+; Stores colour A at the address in pbWritePtr (bank 0) and advances pbWritePtr by 2. X preserved.
 RingMenu_StoreColour:
     phx
     ldx a:pbWritePtr
@@ -664,11 +678,12 @@ RingMenu_StoreColour:
 RingMenu_DisabledColours:
     .word $5294, $4210, $35AD, $294A, $1084
 
-; Copies the 128 bytes of icon palettes to savedIconPalettes (base of the colour animation).
+; Copies the 128 bytes of icon palettes (RingMenu_GetPaletteShadow) to savedIconPalettes, the base
+; of the colour animation; also clears ringTemp (pulse colour index) and 7E:1810.
 RingMenu_SaveIconPalettes:
     rep #$20
     .a16
-    stz a:ram_7E1810
+    stz a:spColour
     stz a:ringTemp
     jsr RingMenu_GetPaletteShadow
     tay
@@ -705,8 +720,10 @@ RingMenu_AnimatePalettes:
 @done:
     rtl
 
-; Every third frame sets colour 1 of the three icons of each palette row to the next of
-; ten colours (D9:FEF4) in savedIconPalettes and copies them to the palette shadow.
+; Every third frame sets colour 1 of each of the three icons of the first three palette rows of
+; savedIconPalettes to the next of ten colours (RingMenu_SpiritPulseColours, index in ringTemp)
+; and copies all 128 bytes to the palette shadow, then requests the upload.
+; RingMenu_PulseSpiritColoursDone (the rts) is also the early exit of RingMenu_CycleSpellColours.
 RingMenu_PulseSpiritColours:
     sep #$20
     .a8
@@ -766,8 +783,10 @@ RingMenu_PulseSpiritColours:
 RingMenu_PulseSpiritColoursDone:
     rts
 
-; Every sixth frame rotates the five colours of each spell icon (not for entries with
-; ringEntryFlags bit 15) and copies the first palette row back.
+; Every twelfth frame toggles scPhase between 0 and $20; every sixth frame rotates the five
+; colours of each of the three spell icons in savedIconPalettes (not for entries with
+; ringEntryFlags bit 15) and copies the first palette row (32 bytes) back; tail-jumps to
+; Palette_RequestUpload.
 RingMenu_CycleSpellColours:
     sep #$20
     .a8
@@ -819,7 +838,9 @@ RingMenu_CycleSpellColours:
     bcc @copyLoop
     jmp Palette_RequestUpload
 
-; Rotates the 5 colours at 7E:0000 + X one place down unless entry A is flagged; X += 10.
+; Rotates the 5 colours at 7E:0000 + X one place toward the first (the first moves to the end)
+; unless entry A / 2 has ringEntryFlags bit 15. In: A = 2 * entry, X = first colour.
+; Out: A += 2, X += 10.
 RingMenu_RotateIconColours:
     pha
     phx
@@ -865,11 +886,12 @@ RingMenu_GetPaletteShadow:
     adc #$0700
     rts
 
-; Loads the ring's sprite palette (RingMenu_LoadSpritePalette), then RingMenu_DimPalette.
+; Loads the ring's sprite palette (RingMenu_LoadSpritePalette), then falls through into
+; RingMenu_DimPalette.
 RingMenu_DimScreen:
     jsr RingMenu_LoadSpritePalette
 
-; Saves bgPaletteShadow to savedBgPalette and halves every colour (colours 0-15 kept when
+; Saves and halves the background palette (Palette_SaveAndDim: colours 1-15 kept unless
 ; ringModeFlags bit 0), requests the upload and waits a frame. Far (RTL).
 RingMenu_DimPalette:
     jsr Palette_SaveAndDim
@@ -877,7 +899,8 @@ RingMenu_DimPalette:
     jsl RingMenu_WaitFrameFar
     rtl
 
-; Saves bgPaletteShadow to savedBgPalette and halves colours (16-127, or 0-127).
+; Saves bgPaletteShadow to savedBgPalette and halves colour 0 and colours 16-127; colours 1-15 are
+; only saved. With ringModeFlags bit 0 all 128 colours are halved.
 Palette_SaveAndDim:
     rep #$30
     .a16
@@ -913,7 +936,7 @@ Palette_SaveAndDimColour:
     rts
 
 ; Copies savedBgPalette back to bgPaletteShadow (colour 0, then 16-127) and requests the
-; upload. Far (RTL).
+; upload. Colours 1-15 are not restored (they stay halved after a ringModeFlags bit 0 dim). Far (RTL).
 RingMenu_RestorePalette:
     rep #$30
     .a16
@@ -932,9 +955,11 @@ RingMenu_RestorePalette:
     jsr Palette_RequestUpload
     rtl
 
-; Ring sprite palette: in the field menu the 15 colours at C8:1E6A into palette row 0;
-; in a shop the 15 colours of the shopkeeper's type (C8:1000 + typeId * 30) into the
-; palette of RingMenu_GetPaletteIndex(0); shopkeeperType = its typeId.
+; Ring sprite palette: in the field menu the 15 colours at Pal_Sprites+3690 into spritePaletteShadow
+; colours 1-15 (row 0), then falls through into Palette_RequestUpload. In a shop (shopMode)
+; RingMenu_LoadShopkeeperPalette: shopkeeperType = typeId of actor ringArgX and 16 colours from
+; Pal_Sprites + typeId * 30 to spritePaletteShadow+2 + index * $200, index =
+; RingMenu_GetPaletteIndex(0) (0 when ringFlags bit 0); no upload request on that path.
 RingMenu_LoadSpritePalette:
     rep #$30
     .a16
@@ -951,7 +976,8 @@ RingMenu_LoadSpritePalette:
     cpx #$001E
     bcc @copyLoop
 
-; Requests the palette upload (nmiRequest bit 2). Returns A 16-bit.
+; Requests the palette upload (nmiRequest bit 2). Returns A 16-bit. Contains
+; RingMenu_LoadShopkeeperPalette (see RingMenu_LoadSpritePalette).
 Palette_RequestUpload:
     sep #$20
     .a8
@@ -1002,8 +1028,8 @@ RingMenu_LoadShopkeeperPalette:
     bne @copyLoop
     rts
 
-; Uploads the 10 64-byte blocks of D2:C680 (cursor and marker tiles) to VRAM $6000 +
-; 16 * (RingMenu_FrameTileSlots[i] + $100). Far (RTL).
+; Uploads the 10 64-byte blocks of Unused_Sprites16x16 (bank D2; cursor and marker tiles) to VRAM
+; $6000 + 16 * (RingMenu_FrameTileSlots[i] + $100) by DMA channel 5. Far (RTL).
 RingMenu_UploadFrameTiles:
     rep #$30
     .a16
@@ -1059,9 +1085,10 @@ RingMenu_UploadFrameTiles:
 RingMenu_FrameTileSlots:
     .byte $08, $18, $0A, $1A, $0C, $1C, $0E, $1E, $20, $30
 
-; Spell under the cursor of a spell list: spell = spirit * 6 + spell index (+3 for
-; character 1; spirit 7 counts 6 less), index from spellCursors; ringSelectedId =
-; menuResultId = spell, ringSubIndex = spirit. Then falls into Spell_GetMenuInfo.
+; Spell under the cursor of a spell list: spell = spirit * 6 + spell index. ringCharacter odd:
+; spirit from Magic_FindSpiritOfSlot1, index = spellCursors bits 4-5 + 3, and spirit 7 counts 6
+; less; even: Magic_FindSpiritOfSlot2, index = bits 0-1. ringSelectedId = menuResultId = spell,
+; ringSubIndex = spirit. Then falls into Spell_GetMenuInfo.
 RingMenu_GetSelectedSpell:
     rep #$30
     .a16
@@ -1127,8 +1154,8 @@ RingMenu_GetSelectedSpell:
     sta a:ringSubIndex
     lda a:ringSelectedId
 
-; Spell record of A (64 bytes at D0:2AA0): menuSpellCost = byte $3F, menuTargeting =
-; byte $38. Out: A = ringSelectedId. Far (RTL).
+; Spell record of A (64 bytes in Stats_Spells): menuSpellCost = byte $3F, menuTargeting =
+; byte $38. In: A (low byte) = spell. Out: A = ringSelectedId (8-bit), X = spell * 64. Far (RTL).
 Spell_GetMenuInfo:
     rep #$30
     .a16
@@ -1151,7 +1178,7 @@ Spell_GetMenuInfo:
     rtl
 
 ; Plays sound effect A (sound command 2, operands A, $0F, 0), then PLP / PLA / RTL: the
-; tail of the RingMenu_Sound* entries, which push A and P first.
+; tail of RingMenu_SoundCursor and its nine siblings, which push A and P first.
 ; M/X: the closing pla runs with the caller's widths restored by plp (runtime: every combination).
 RingMenu_PlaySound:
     sep #$20
@@ -1215,7 +1242,7 @@ RingMenu_SoundSwitchRing:
     lda #$2A
     bra RingMenu_PlaySound
 
-; Sound $2B, ring switch in state 3. Far.
+; Sound $2B, ring switch while ringAnimState is 3 (RingMenu_PlaySwitchSound). Far; preserves A and P.
 RingMenu_SoundSwitchRingBack:
     pha
     php
@@ -1260,8 +1287,8 @@ RingMenu_SoundAccept:
     lda #$A3
     bra RingMenu_PlaySound
 
-; Loads the entries of the current ring into ringEntryWords: cursor 0, first entry 0;
-; the buy shop from the shop list, else per ring. Far (RTL).
+; Loads the entries of the current ring into ringEntryWords: ringFirstEntry and ringCursor = 0;
+; shopMode 1 (buy) from the shop list, else per ring. Far (RTL).
 RingMenu_LoadEntries:
     rep #$30
     .a16
@@ -1279,8 +1306,9 @@ RingMenu_LoadEntries:
     jsr RingMenu_LoadShopEntries
     rtl
 
-; Buy shop entries: one RingMenu_Entries word per id of the shop list (at most 12,
-; $FF ends), then RingMenu_RotateToCursor.
+; Buy shop entries: for each id of the shop list in bank D8 (at shopListPtr; at most 12, $FF
+; ends) the word RingMenu_Entries[id - 1], then $FFFF; flags cleared first. Tail-jumps to
+; RingMenu_RotateToCursor.
 RingMenu_LoadShopEntries:
     rep #$30
     .a16
@@ -1336,8 +1364,9 @@ RingMenu_LoadRingEntries:
     jsl RingMenu_DisableEntriesFar
     jmp RingMenu_RotateToCursor
 
-; Builds the entry list of the ring through RingMenu_EntryLoaders, or the spell list of
-; a spirit (ringModeFlags bit 7). The sell shop lists nothing on rings 1-3.
+; Builds the entry list of the ring at Y (ringEntryWords) through RingMenu_EntryLoaders, or the
+; spell list of a spirit (ringModeFlags bit 7), after clearing the flags. The sell shop (shopMode 2)
+; lists nothing on rings 1-3 (returns at once, A 8-bit). Out: Y = past the last entry word.
 RingMenu_CollectEntries:
     sep #$20
     .a8
@@ -1373,9 +1402,10 @@ RingMenu_EntryLoaders:
     .addr .loword(RingMenu_LoadArmorEntries)
     .addr .loword(RingMenu_LoadArmorEntries)
 
-; Spell list of the spirit under the cursor: the spirit's known-spell bits (7E:E3C8 +
-; spirit bits 3-5 for character 1, 7E:E5C8 + spirit bits 0-2 for character 2), group
-; RingMenu_SpiritSpellGroups[spirit], three RingMenu_AddSpellEntry.
+; Spell list of the spirit under the cursor (inside RingMenu_CollectEntries): known-spell bits
+; from Magic_FindSpiritOfSlot1 (ringCharacter 1) or Magic_FindSpiritOfSlot2, ringFirstEntry from
+; spellCursors (bits 4-7 / 0-3), slSpellId = spirit * 6 (+3 for odd ringCharacter; spirit 7 as 6),
+; ringEntryGroup = RingMenu_SpiritSpellGroups[spirit], then three RingMenu_AddSpellEntry.
 RingMenu_LoadSpellEntries:
     lda a:ringCharacter
     .a16
@@ -1431,9 +1461,11 @@ RingMenu_LoadSpellEntries:
     jsr RingMenu_AddSpellEntry
     jsr RingMenu_AddSpellEntry
 
-; Adds spell entry X/2 of the group when bit 0 of A is set: entry word (bit 7 of the low
-; byte moved to the flags high byte), disabled when RingMenu_CheckSpellCost fails.
-; Out: A >> 1 (next bit), 7E:184F + 1.
+; Adds spell entry X / 2 of the group (X / 2 + 3 when ringCharacter is 1) when bit 0 of A is set:
+; entry word from bank D8 at ringEntryGroup + X with bit 7 cleared, that bit moved to
+; ringEntryFlags bit 15 (no colour cycling); bit 14 (disabled) when RingMenu_CheckSpellCost
+; returns carry clear for spell slSpellId. Out: A >> 1 (next bit), X += 2, slSpellId + 1,
+; Y += 2 when an entry was added.
 RingMenu_AddSpellEntry:
     pha
     phx
@@ -1485,8 +1517,9 @@ RingMenu_AddSpellEntry:
     lsr a
     rts
 
-; Spirit at the magic cursor of character 1: the (cursor + 1)-th spirit (at most the 7th)
-; with a non-zero 7E:E3C8 + n & $38. Out: X = spirit, A = that byte >> 3. Far (RTL).
+; Spirit at the magic cursor of character 1: the n-th spirit, n = min(ringCursors+1 + 1, 7), whose
+; byte at actor 1 + $1C8 + spirit has bits 3-5 set (does not end if fewer). Out: X = spirit,
+; A = that byte >> 3 (16-bit). Far (RTL).
 Magic_FindSpiritOfSlot1:
     rep #$10
     .i16
@@ -1517,7 +1550,8 @@ Magic_FindSpiritOfSlot1:
     .a16
     rtl
 
-; As Magic_FindSpiritOfSlot1 for character 2 (7E:E5C8 + n & $07). Far (RTL).
+; As Magic_FindSpiritOfSlot1 for character 2: n = ringCursors+2 + 1 (not capped), bits 0-2 of the
+; byte at actor 2 + $1C8 + spirit. Out: X = spirit, A = the whole byte (16-bit). Far (RTL).
 Magic_FindSpiritOfSlot2:
     rep #$10
     .i16
@@ -1542,7 +1576,9 @@ Magic_FindSpiritOfSlot2:
     .a16
     rtl
 
-; Item ring: one entry per inventoryItems slot holding an item id below $0D.
+; Item ring: one entry (RingMenu_AddEntry, A = id) per inventoryItems slot (12) whose id (low 5
+; bits, $FF = empty) is below $0D; ringFirstEntry = ringCursors. RingMenu_LoadItemEntriesDone (the
+; rts) is also the empty exit of RingMenu_LoadSpiritEntries.
 RingMenu_LoadItemEntries:
     .i16
     ldx #$0000
@@ -1570,8 +1606,10 @@ RingMenu_LoadItemEntries:
 RingMenu_LoadItemEntriesDone:
     rts
 
-; Magic ring of character 1 or 2 (none for character 0): one entry per spirit with known
-; spells (the seventh reads the eighth byte for character 1); cursor from ringCursors.
+; Magic ring of character 1 or 2 (nothing for character 0): one entry per spirit (7) whose
+; byte at actor + $1C8 is non-zero (character 1's seventh reads the eighth byte); the entry word
+; is group entry = spirit, except that character 1's seventh takes group entry 7.
+; ringFirstEntry = ringCursors+1 (character 1) or ringCursors+2.
 RingMenu_LoadSpiritEntries:
     lda a:ringCharacter
     .a16
@@ -1736,8 +1774,10 @@ RingMenu_GetEntryItemId:
     plp
     rtl
 
-; Armour rings: one entry per owned piece of the ring's list (armour index - first index
-; of the ring), with its owner.
+; Armour rings: for each of the 11 bytes of the ring's inventory list (RingMenu_GetInventoryList;
+; $FF = empty) an entry = armour index - first index of the ring, with its owner
+; (RingMenu_SetEntryOwner). Keeps the list offset in inventoryEntry, the slot in equipSlotPtr and
+; the first index in shopListPtr (reused as scratch).
 RingMenu_LoadArmorEntries:
     rep #$30
     .a16
@@ -1767,7 +1807,7 @@ RingMenu_LoadArmorEntries:
     bne @nextPiece
     rts
 
-; Appends entry A of ringEntryGroup to the list at Y.
+; Appends entry A (16-bit) of ringEntryGroup to the list at Y (Y += 2). X preserved.
 RingMenu_AddEntry:
     phx
     asl a
@@ -1786,9 +1826,10 @@ RingMenu_SetEntryOwnerFar:
     jsr RingMenu_SetEntryOwner
     rtl
 
-; ringEntryFlags of the entry of inventory byte X: owner (bits 6-7 >> 6); the entry worn by
-; ringCharacter becomes ringFirstEntry; with ringModeFlags bit 1 the index is taken
-; relative to ringFirstEntry. Preserves A, X, Y, P.
+; ringEntryFlags of the entry of inventory byte X (on the weapon ring: the count of owned types
+; before X): owner = byte bits 6-7 >> 6 (character + 1, 0 = none). The entry worn by ringCharacter
+; becomes ringFirstEntry unless ringModeFlags bit 1; with bit 1 the index is taken relative to
+; ringFirstEntry (negative wraps by ringEntryCount - 1). Preserves A, X, Y, P.
 RingMenu_SetEntryOwner:
     php
     rep #$30
@@ -1890,7 +1931,7 @@ RingMenu_SetEntryOwner:
     plp
     rts
 
-; Clears the 16 ringEntryFlags.
+; Clears the 16 ringEntryFlags. Returns A/X 16-bit, X = $20.
 RingMenu_ClearEntryFlags:
     rep #$30
     .a16
@@ -1905,9 +1946,9 @@ RingMenu_ClearEntryFlags:
     bcc @clearLoop
     rts
 
-; Rotates the entry list (words and flags) so that ringFirstEntry comes first (forge:
-; ringSubIndex); field armour rings get the discard entry (RingMenu_Entries last word) at
-; the end.
+; Rotates the entry list (words and flags) so that ringFirstEntry comes first (forge, shopMode 3:
+; ringSubIndex); field armour rings (ringIndex 4-6, shopMode 0) get RingMenu_DiscardEntryWord
+; appended before the $FFFF end.
 RingMenu_RotateToCursor:
     sep #$20
     .a8
@@ -1975,10 +2016,10 @@ RingMenu_RotateToCursor:
 @done:
     rts
 
-; Per frame: when ringFlags bit 2 asks for it (and no target is being chosen), builds the
-; help line ringHelpText (line break, clear, name of the selected entry, details) and
-; prints it in the one-line window. Far (RTL); preserves X, Y, P.
-; M/X: phx/phy and ply/plx run with the caller's index width (runtime: 8- and 16-bit).
+; Per frame: when ringFlags bit 2 asks for it (cleared here; skipped with ringModeFlags bit 4),
+; builds the help line ringHelpText (line break, clear, name code of the selected entry, details)
+; and starts printing it in the one-line window; while dialogueRequests bit 0 is set it keeps
+; the line updating. Far (RTL); preserves X, Y, P.
 RingMenu_UpdateHelpText:
     phx
     phy
@@ -2008,7 +2049,7 @@ RingMenu_UpdateHelpText:
     jsr RingMenu_AppendDetails
     rep #$30
     .a16
-    ldx #$19D0
+    ldx #.loword(ringHelpText)
     lda #$0000
     jsr RingMenu_SetTextStream
     bra @printLine
@@ -2028,10 +2069,11 @@ RingMenu_UpdateHelpText:
     plx
     rtl
 
-; Name code of the help line (ringHelpText+2 code, +3 index): a target's name while
-; choosing ($57 character name, $54 monster name of its typeId, "All"), the shop item, or
-; per ring the string of the item / spell / setting / weapon / armour (RingMenu_NameSources).
-; M/X: @storeIndex (D0:D4D9) is jumped to with 16-bit A (D0:D43F, D0:D469) and reached with 8-bit A (D0:D4BC), so ringHelpText+3 is stored as a word or a byte.
+; Name code of the help line (ringHelpText+2 code, +3 index): while choosing a target
+; (ringModeFlags bit 5) $57 + character for a party member, $54 + typeId for a monster (code
+; $54 $56 for typeId $EA), $55 $9C for "all"; in the buy shop the shop item; otherwise per ring
+; the string of the item / spirit or spell / setting / weapon / armour (RingMenu_NameSources);
+; an empty slot gives $9B, or no name (code 0) in a shop.
 RingMenu_SetNameCode:
     sep #$20
     .a8
@@ -2209,7 +2251,11 @@ RingMenu_SetNameCode:
     jsl RingMenu_GetEntryItemId
     bra @storeIndexByte
 
-; Adds the list position of the entry at the cursor (wrapping) to A.
+; Adds the list position of the entry at the cursor to A: RingMenu_GetSelectedIndex in the sell
+; shop, else ringCursor + ringFirstEntry with wrap (past the end: + 1 - ringEntryCount, and
+; ringEntryCount - 1 when that lands on ringFirstEntry). Leaves A/X/Y 8-bit.
+; Followed by the RingMenu_NameSources table and RingMenu_WaitDialogueThenOpen (waits a frame and
+; falls into RingMenu_OpenTextWindow).
 RingMenu_GetListPosition:
     sep #$30
     .a8
@@ -2257,9 +2303,9 @@ RingMenu_NameSources:
 RingMenu_WaitDialogueThenOpen:
     jsl RingMenu_WaitFrameFar
 
-; Opens the one-line text window (RingMenu_WindowCodes [open]) in the field menu after
-; the dialogue engine is idle; skipped (ringModeFlags bit 0) when dialogueRequestLog bit 5.
-; Far (RTL).
+; Opens the one-line text window (RingMenu_WindowCodes [open]): in a shop at once; in the field
+; menu after the dialogue engine is idle (loops through RingMenu_WaitDialogueThenOpen), or not
+; at all when dialogueRequestLog bit 5 (then sets ringModeFlags bit 0). Far (RTL).
 RingMenu_OpenTextWindow:
     sep #$20
     .a8
@@ -2289,7 +2335,8 @@ RingMenu_ShowGold:
     ldx #.loword(RingMenu_WindowCodes+4)
     bra RingMenu_PrintBankD0
 
-; Closes the text window ([close]) unless it was never opened. Far.
+; Closes the text window ([close]) unless it was never opened (ringModeFlags bit 0). Far.
+; RingMenu_PrintBankD0 (at the end): A = $D0, falls into RingMenu_PrintText.
 RingMenu_CloseTextWindow:
     sep #$20
     .a8
@@ -2306,7 +2353,8 @@ RingMenu_PrintBankD0:
     .a16
     lda #$00D0
 
-; Prints text at A:X through the dialogue engine (one line) and waits until it is done.
+; Prints text at A:X through the dialogue engine (one line), then falls into RingMenu_WaitDialogue
+; to wait until it is done. Far (RTL).
 RingMenu_PrintText:
     jsr RingMenu_SetTextStream
     sep #$20
@@ -2355,8 +2403,9 @@ RingMenu_SetTextStream:
     .a16
     rts
 
-; Details after the name: shops -> Shop_AppendPrice; in the field per ring
-; (RingMenu_DetailHandlers) unless the name is blank.
+; Details after the name: shops -> Shop_AppendPrice (tail jump); in the field per ring
+; (RingMenu_DetailHandlers) unless a target is being chosen (ringModeFlags bit 5) or the name is
+; the empty one ($9B).
 RingMenu_AppendDetails:
     sep #$30
     .a8
@@ -2391,7 +2440,8 @@ RingMenu_DetailHandlers:
     .addr .loword(RingMenu_AppendArmorDefense)
     .addr .loword(RingMenu_AppendArmorDefense)
 
-; Item count ("x n") after the name, for items other than 6-9.
+; Item count after the name: code $59 $1A, the 'x' character and one digit (Inventory_GetItemCount),
+; then the end; not for items 6-9 (id low 5 bits).
 RingMenu_AppendItemCount:
     jsl RingMenu_GetSelectedIndex
     rep #$30
