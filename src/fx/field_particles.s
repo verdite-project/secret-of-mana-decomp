@@ -13,6 +13,9 @@
 ; sprites it never uses, then one sprite for each of the 24 particles. Ends with RTL.
 ; Out: X = FxFieldParticles.
 Fx_InitFieldParticles:
+@spritesLeft = $01                      ; 40 reserved sprites, then the 24 particles
+@particles = $03                        ; the new FxFieldParticles record
+@particle = $05
     phd
     php
     rep #$30
@@ -38,37 +41,37 @@ Fx_InitFieldParticles:
     ldx #$0112
     lda #$0000
     jsl Fx_AllocFilledFar
-    stx z:$03
+    stx z:@particles
     lda #$FFFF
     sta a:FxFieldParticles::spawnTimer,x
     lda #$0001
     sta a:FxFieldParticles::driftTimer,x
-    stx z:$05
+    stx z:@particle
     lda #$0028
-    sta z:$01
+    sta z:@spritesLeft
 @reserveSprites:
     lda #$000F
     jsl Fx_AllocSpriteFar
-    dec z:$01
+    dec z:@spritesLeft
     bne @reserveSprites
     lda #$0018
-    sta z:$01
+    sta z:@spritesLeft
 @nextParticle:
     lda #$000F
     jsl Fx_AllocSpriteFar
     lda #$0000
     sta a:FxSprite::flags,x
     txa
-    ldx z:$05
+    ldx z:@particle
     sta a:FxFieldParticle::sprite,x
     clc
     txa
     adc #$000A
     tax
-    stx z:$05
-    dec z:$01
+    stx z:@particle
+    dec z:@spritesLeft
     bne @nextParticle
-    ldx z:$03
+    ldx z:@particles
     plb
     sta $05,s
     tsc
@@ -84,6 +87,8 @@ Fx_InitFieldParticles:
 ; the y velocity (clearing its top byte on overflow), the signed random byte to the
 ; x velocity. In: X = FxFieldDrift, Y = FxFieldParticles::driftChange.
 Fx_AccelerateFieldDrift:
+@deltaX = $01                           ; signed random byte; +1 is its sign extension
+@deltaY = $03                           ; $100 + the random byte
     phd
     php
     rep #$20
@@ -96,14 +101,14 @@ Fx_AccelerateFieldDrift:
     sep #$20
     .a8
     lda #$01
-    sta z:$04
+    sta z:@deltaY+1
     lda a:FxFieldDrift::velY,y
-    sta z:$03
+    sta z:@deltaY
     rep #$20
     .a16
     lda a:FxFieldDrift::velY,x
     clc
-    adc z:$03
+    adc z:@deltaY
     sta a:FxFieldDrift::velY,x
     sep #$20
     .a8
@@ -111,22 +116,22 @@ Fx_AccelerateFieldDrift:
     stz a:FxFieldDrift::velY+2,x
 @accelerateX:
     lda a:FxFieldDrift::velX,y
-    sta z:$01
-    stz z:$02
+    sta z:@deltaX
+    stz z:@deltaX+1
     bit #$80
     beq @addX
-    dec z:$02
+    dec z:@deltaX+1
 @addX:
     rep #$20
     .a16
     lda a:FxFieldDrift::velX,x
     clc
-    adc z:$01
+    adc z:@deltaX
     sta a:FxFieldDrift::velX,x
     sep #$20
     .a8
     lda a:FxFieldDrift::velX+2,x
-    adc z:$02
+    adc z:@deltaX+1
     sta a:FxFieldDrift::velX+2,x
     pla
     pla
@@ -142,6 +147,12 @@ Fx_AccelerateFieldDrift:
 ; that comes out 0 is cleared with its top byte; otherwise its top byte is kept.
 ; In: A low byte = damping factor (3-5), X = FxFieldDrift.
 Fx_DampFieldDrift:
+@absX = $01
+@absY = $03
+@larger = $05                           ; max(absX, absY)
+@smaller = $07                          ; min(absX, absY)
+@dampingFactor = $09                    ; A low byte at entry
+@scale = $09                            ; 128 - length * factor / 64, 7 bits
     phd
     php
     rep #$30
@@ -155,41 +166,41 @@ Fx_DampFieldDrift:
     tcs
     lda $09,s
     and #$00FF
-    sta z:$09
+    sta z:@dampingFactor
     lda a:FxFieldDrift::velX,x
     bpl @storeAbsX
     eor #$FFFF
     inc a
 @storeAbsX:
-    sta z:$01
+    sta z:@absX
     lda a:FxFieldDrift::velY,x
     bpl @storeAbsY
     eor #$FFFF
     inc a
 @storeAbsY:
-    sta z:$03
-    cmp z:$01
+    sta z:@absY
+    cmp z:@absX
     bcs @yIsMax
-    sta z:$07
-    lda z:$01
-    sta z:$05
+    sta z:@smaller
+    lda z:@absX
+    sta z:@larger
     bra @estimate
 @yIsMax:
-    sta z:$05
-    lda z:$01
-    sta z:$07
+    sta z:@larger
+    lda z:@absX
+    sta z:@smaller
 @estimate:
-    lda z:$07
+    lda z:@smaller
     lsr a
     clc
-    adc z:$05
+    adc z:@larger
     lsr a
     sep #$20
     .a8
     sta f:M7A
     xba
     sta f:M7A
-    lda z:$09
+    lda z:@dampingFactor
     sta f:M7B
     sta f:M7B
     rep #$20
@@ -204,7 +215,7 @@ Fx_DampFieldDrift:
     eor #$FFFF
     inc a
     and #$007F
-    sta z:$09
+    sta z:@scale
     lda a:FxFieldDrift::velX,x
     asl a
     sep #$20
@@ -212,7 +223,7 @@ Fx_DampFieldDrift:
     sta f:M7A
     xba
     sta f:M7A
-    lda z:$09
+    lda z:@scale
     sta f:M7B
     sta f:M7B
     rep #$20
@@ -230,7 +241,7 @@ Fx_DampFieldDrift:
     sta f:M7A
     xba
     sta f:M7A
-    lda z:$09
+    lda z:@scale
     sta f:M7B
     sta f:M7B
     rep #$20
@@ -291,6 +302,8 @@ Fx_MoveFieldParticle:
 ; Every 1-16 frames (random) picks a new random drift change and applies it to the
 ; three drift velocities, damping them by 5, 4 and 3. In: X = FxFieldParticles.
 Fx_UpdateFieldDrift:
+@driftsLeft = $01                       ; of the three drift velocities; + 2 = the damping factor
+@particles = $03                        ; X at entry
     phd
     php
     rep #$20
@@ -304,19 +317,19 @@ Fx_UpdateFieldDrift:
     .a8
     dec a:FxFieldParticles::driftTimer,x
     bne @return
-    stx z:$03
+    stx z:@particles
     lda #$10
     jsl Fx_RandomBelowFar
-    ldx z:$03
+    ldx z:@particles
     inc a
     sta a:FxFieldParticles::driftTimer,x
     lda #$00
     jsl Fx_RandomBelowFar
-    ldx z:$03
+    ldx z:@particles
     sta a:FxFieldParticles::driftChange+3,x
     lda #$00
     jsl Fx_RandomBelowFar
-    ldx z:$03
+    ldx z:@particles
     sta a:FxFieldParticles::driftChange,x
     txy
     rep #$20
@@ -330,24 +343,24 @@ Fx_UpdateFieldDrift:
     adc #$00F0
     tax
     lda #$0003
-    sta z:$01
+    sta z:@driftsLeft
 @accelerateLoop:
     jsr Fx_AccelerateFieldDrift
     clc
     txa
     adc #$0006
     tax
-    dec z:$01
+    dec z:@driftsLeft
     bne @accelerateLoop
-    ldx z:$03
+    ldx z:@particles
     clc
     txa
     adc #$00F0
     tax
     lda #$0003
-    sta z:$01
+    sta z:@driftsLeft
 @dampLoop:
-    lda z:$01
+    lda z:@driftsLeft
     inc a
     inc a
     jsr Fx_DampFieldDrift
@@ -355,7 +368,7 @@ Fx_UpdateFieldDrift:
     txa
     adc #$0006
     tax
-    dec z:$01
+    dec z:@driftsLeft
     bne @dampLoop
 @return:
     sep #$20
@@ -372,6 +385,7 @@ Fx_UpdateFieldDrift:
 ; tiles ($144 + 2n) and a random drift set (0-2; tile 3 gets a random set too).
 ; In: X = FxFieldParticle. Stack frame without locals.
 Fx_SpawnFieldParticle:
+@particle = $01                         ; X at entry
     phd
     php
     rep #$30
@@ -385,7 +399,7 @@ Fx_SpawnFieldParticle:
     phx
     sep #$20
     .a8
-    stx z:$01
+    stx z:@particle
     lda #$FF
     sta a:FxFieldParticle::posY+2,x
     rep #$20
@@ -394,7 +408,7 @@ Fx_SpawnFieldParticle:
     sta a:FxFieldParticle::posY,x
     lda #$0000
     jsl Fx_RandomBelowFar
-    ldx z:$01
+    ldx z:@particle
     sta a:FxFieldParticle::posX+1,x
     lda #$0004
     jsl Fx_RandomBelowFar
@@ -402,7 +416,7 @@ Fx_SpawnFieldParticle:
     asl a
     clc
     adc #$0144
-    ldx z:$01
+    ldx z:@particle
     ldy a:FxFieldParticle::sprite,x
     sta a:FxSprite::tile,y
     pla
@@ -410,7 +424,7 @@ Fx_SpawnFieldParticle:
     bcc @storeDriftSet
     lda #$0003
     jsl Fx_RandomBelowFar
-    ldx z:$01
+    ldx z:@particle
 @storeDriftSet:
     sta a:FxFieldParticle::driftSet,x
     sep #$20
@@ -428,6 +442,10 @@ Fx_SpawnFieldParticle:
 ; grows by one up to 24; the drift is updated; each active particle moves. Ends
 ; with RTL. In: X = FxFieldParticles.
 Fx_UpdateFieldParticles:
+@particlesLeft = $01
+@particles = $03                        ; X at entry
+@particle = $05
+@drifts = $07                           ; the three FxFieldDrift records (particles + $F0)
     phd
     php
     rep #$20
@@ -445,7 +463,7 @@ Fx_UpdateFieldParticles:
     plb
     rep #$20
     .a16
-    stx z:$03
+    stx z:@particles
     dec a:FxFieldParticles::spawnTimer,x
     bne @updateDrift
     lda a:FxFieldParticles::spawnInterval,x
@@ -473,37 +491,37 @@ Fx_UpdateFieldParticles:
     pla
     lda f:RDMPYL
     clc
-    adc z:$03
+    adc z:@particles
     tax
     jsr Fx_SpawnFieldParticle
-    ldx z:$03
+    ldx z:@particles
     inc a:FxFieldParticles::nextParticle,x
 @updateDrift:
     jsr Fx_UpdateFieldDrift
-    ldx z:$03
+    ldx z:@particles
     txa
     clc
     adc #$00F0
-    sta z:$07
+    sta z:@drifts
     lda a:FxFieldParticles::activeCount,x
     beq @return
-    sta z:$01
+    sta z:@particlesLeft
 @nextParticle:
-    stx z:$05
+    stx z:@particle
     lda a:FxFieldParticle::driftSet,x
     asl a
     clc
     adc a:FxFieldParticle::driftSet,x
     asl a
     clc
-    adc z:$07
+    adc z:@drifts
     tay
     jsr Fx_MoveFieldParticle
-    lda z:$05
+    lda z:@particle
     clc
     adc #$000A
     tax
-    dec z:$01
+    dec z:@particlesLeft
     bne @nextParticle
 @return:
     plb

@@ -65,6 +65,7 @@ class Program:
         self._find_routines()
         self._local_scopes()
         self._assign_labels()
+        self._frames()
         self._symbols()
 
     # ------------------------------------------------------------------ regions
@@ -964,6 +965,140 @@ class Program:
 
     def scope_of(self, off):
         return bisect.bisect_right(self.scope_bounds, off)
+
+    # ------------------------------------------------------------------ frame locals
+    def frame_spans(self, specs):
+        """frames.txt code specs -> ([(start off, end off)], [bad spec]). An address is the routine that
+        starts there (to the next routine start); a range is taken as written."""
+        spans, bad = [], []
+        for spec in specs:
+            try:
+                if "-" in spec or "+" in spec:
+                    s, e = c816.parse_range(spec)
+                    o = to_off(s)
+                    e = None if o is None else o + (e - s)
+                else:
+                    o, e = to_off(c816.parse_addr(spec)), None
+            except ValueError:
+                o = None
+            if o is None or o >= self.n or self.region_of(o) is None:
+                bad.append((spec, "not an address or range in the code"))
+                continue
+            if e is None:
+                if o not in self.routines:
+                    bad.append((spec, "not the start of a routine (use a range)"))
+                    continue
+                e = self.routine_end(o)
+            spans.append((o, e))
+        return spans, bad
+
+    def _frames(self):
+        """frames.txt: names of stack-frame offsets. Every direct-page operand under a D=frame context
+        inside a line's code whose value falls in offset..offset+size-1 is written `@name[+k]`; the name is
+        defined as a cheap-local constant at the start of each cheap-local scope that uses it.
+            self.frame_ref[insn off] = (FrameName, k)
+            self.frame_defs[scope] = {name: (value, FrameName)}
+            self.frame_uses[id(FrameName)] = number of operands"""
+        self.frame_ref = {}
+        self.frame_defs = {}
+        self.frame_uses = {}
+        offs = self.insn_offs
+        dctx = self.ctx["D"]
+        claimed = {}                           # (insn off) -> FrameName, for overlaps
+        spans_of = []
+        for f in self.db.frames:
+            spans, bad = self.frame_spans(f.specs)
+            for (spec, why) in bad:
+                self.problem("error", "frame name %s: %s is %s" % (f.name, spec, why), f.file, f.line)
+            if bad:
+                continue
+            if f.module is not None:
+                home = self.db.module_at(canon(spans[0][0]))
+                if home is not None and home != f.module:
+                    self.problem("warning", "frame name %s at %s belongs to module %s (move the line to "
+                                 "db/modules/%s/)" % (f.name, fa(canon(spans[0][0])), home, home), f.file, f.line)
+            if not re.match(r"^[a-z][A-Za-z0-9]*$", f.name):
+                self.problem("warning", "frame name %s: want lowerCamelCase (written without the @)" % f.name,
+                             f.file, f.line)
+            spans_of.append((f, spans))
+        # overlaps: two lines whose code and bytes intersect
+        by_code = []
+        for (f, spans) in spans_of:
+            for (o, e) in spans:
+                by_code.append((o, e, f))
+        by_code.sort(key=lambda x: x[0])
+        for i, (o, e, f) in enumerate(by_code):
+            for (o2, e2, f2) in by_code[i + 1:]:
+                if o2 >= e:
+                    break
+                if f2 is f:
+                    continue
+                if f2.name == f.name and f2.off != f.off:
+                    self.problem("error", "frame name %s is given to $%02X and to $%02X (line %d) in %s-%s: one name "
+                                 "per routine" % (f2.name, f2.off, f.off, f.line, fa(canon(max(o, o2))),
+                                                  fa(canon(min(e, e2)))), f2.file, f2.line)
+                    continue
+                if f2.off >= f.off + f.size or f.off >= f2.off + f2.size:
+                    continue
+                self.problem("error", "frame name %s overlaps %s (line %d) in %s-%s: give the two meanings "
+                             "ranges that do not intersect" % (f2.name, f.name, f.line, fa(canon(max(o, o2))),
+                                                                fa(canon(min(e, e2)))), f2.file, f2.line)
+        bad_names = set()
+        for (f, spans) in spans_of:
+            for (o, e) in spans:
+                for sc in range(self.scope_of(o), self.scope_of(e - 1) + 1):
+                    if (sc, f.name) in self.cheap_names and id(f) not in bad_names:
+                        bad_names.add(id(f))
+                        self.problem("error", "frame name %s collides with the local label @%s at %s" % (
+                            f.name, f.name, fa(canon(self.cheap_names[(sc, f.name)]))), f.file, f.line)
+        for (f, spans) in spans_of:
+            if id(f) in bad_names:
+                continue
+            nframe = 0
+            mixed = set()
+            used = 0
+            for (o, e) in spans:
+                ks = set()
+                lo, hi = bisect.bisect_left(offs, o), bisect.bisect_left(offs, e)
+                for i in range(lo, hi):
+                    io = offs[i]
+                    d = dctx.get(io)
+                    if d is None or d[0] != "frame":
+                        continue
+                    nframe += 1
+                    ins = self.insn[io]
+                    if OPS[ins.op][1] not in DP_MODES or not f.off <= ins.val < f.off + f.size:
+                        continue
+                    if io in claimed:
+                        continue                   # reported as an overlap
+                    claimed[io] = f
+                    ks.add(d[1])
+                    self.frame_ref[io] = (f, ins.val - f.off)
+                    used += 1
+                if len(ks) > 1:
+                    mixed |= ks
+            self.frame_uses[id(f)] = used
+            if nframe == 0:
+                self.problem("error", "frame name %s: its code holds no instruction with a D=frame context" % f.name,
+                             f.file, f.line)
+            elif used == 0:
+                self.problem("warning", "frame name %s ($%02X) names no operand" % (f.name, f.off), f.file, f.line)
+            if mixed:
+                self.problem("error", "frame name %s: operands of one routine or range run on different frames (%s): "
+                             "split the range" % (f.name, ", ".join("D=frame%+d" % k for k in sorted(mixed))), f.file, f.line)
+        # definitions per cheap-local scope; collisions with each other and with local labels
+        for io, (f, k) in sorted(self.frame_ref.items()):
+            sc = self.scope_of(io)
+            defs = self.frame_defs.setdefault(sc, {})
+            old = defs.get(f.name)
+            if old is not None and old[1] is not f:
+                if old[1].off != f.off:
+                    del self.frame_ref[io]             # reported above (one name per routine)
+                continue
+            if (sc, f.name) in self.cheap_names:      # reported above
+                del self.frame_ref[io]
+                continue
+            defs[f.name] = (f.off, f)
 
     def override_refs(self):
         """{label offset: [instruction offsets]} of the labels named in operand overrides

@@ -136,6 +136,7 @@ Fx_FreePalette:
 ; Queues a CGRAM DMA of a palette slot's 32 bytes to its 16 colours (slot n -> colours 16n-16n+15);
 ; sets colour0 = 0 first. In: X = slot. Out: A low byte = n.
 Fx_UploadPalette:
+@palette = $01                          ; X at entry: the slot
     phd
     php
     rep #$20
@@ -151,15 +152,15 @@ Fx_UploadPalette:
     plb
     rep #$20
     .a16
-    stx z:$01
+    stx z:@palette
     stz a:FxPalette::colour0,x
     lda #FX_DMA_CGRAM
     jsr Fx_AllocDmaDescriptor
     lda #$0020
     sta a:FxDma::size,x
-    lda z:$01
+    lda z:@palette
     sta a:FxDma::source,x
-    lda z:$01
+    lda z:@palette
     sec
     sbc a:.loword(fxPalettes)
     lsr a
@@ -186,6 +187,7 @@ Fx_UploadPalette:
 ; Queues a CGRAM read (dmap $80, CGDATAREAD) of the slot's 16 colours into the slot and sets
 ; colour0 = 0 at once (before the queued read runs). In: X = slot. Out: A low byte = slot number.
 Fx_ReadPaletteFromCgram:
+@palette = $01                          ; X at entry: the slot
     phd
     php
     rep #$20
@@ -201,14 +203,14 @@ Fx_ReadPaletteFromCgram:
     plb
     rep #$20
     .a16
-    stx z:$01
+    stx z:@palette
     lda #FX_DMA_CGRAM
     jsr Fx_AllocDmaDescriptor
     lda #$0020
     sta a:FxDma::size,x
-    lda z:$01
+    lda z:@palette
     sta a:FxDma::source,x
-    lda z:$01
+    lda z:@palette
     sec
     sbc a:.loword(fxPalettes)
     lsr a
@@ -223,7 +225,7 @@ Fx_ReadPaletteFromCgram:
     lda #$3B
     sta a:FxDma::bbad,x
     jsr Fx_SubmitDmaDescriptor
-    ldx z:$01
+    ldx z:@palette
     stz a:FxPalette::colour0,x
     stz a:FxPalette::colour0+1,x
     pla
@@ -242,6 +244,10 @@ Fx_ReadPaletteFromCgram:
 ; Copies colours into a palette slot. In: X = slot, Y = source address, A low byte = first colour
 ; (bits 4-7) and count - 1 (bits 0-3), A high byte = source bank.
 Fx_LoadColours:
+@colourSpec = $01                       ; A low byte at entry: first colour (bits 4-7), count - 1 (bits 0-3)
+@coloursLeft = $01
+@source = $03                           ; Y at entry, bank from A high byte
+@palette = $06                          ; X at entry: the slot
     phd
     php
     rep #$30
@@ -262,12 +268,12 @@ Fx_LoadColours:
     pha
     plb
     pla
-    sta z:$01
+    sta z:@colourSpec
     xba
-    sta z:$05
+    sta z:@source+2
     xba
-    sty z:$03
-    stx z:$06
+    sty z:@source
+    stx z:@palette
     rep #$20
     .a16
     and #$00F0
@@ -275,21 +281,21 @@ Fx_LoadColours:
     lsr a
     lsr a
     clc
-    adc z:$06
+    adc z:@palette
     tax
-    lda z:$01
+    lda z:@colourSpec
     and #$000F
     inc a
-    sta z:$01
+    sta z:@coloursLeft
     ldy #$0000
 @loop:
-    lda [$03],y
+    lda [@source],y
     sta a:$0000,x
     iny
     iny
     inx
     inx
-    dec z:$01
+    dec z:@coloursLeft
     bne @loop
     plb
     tsc
@@ -303,6 +309,11 @@ Fx_LoadColours:
 ; Rotates colours first..last of a slot one place down (colour first moves to last); nothing
 ; unless last > first. In: X = slot, A low byte = first, A high byte = last.
 Fx_RotateColoursBackward:
+@palette = $01                          ; X at entry: the slot
+@firstOffset = $03                      ; first colour, doubled to a byte offset
+@savedColour = $03                      ; colour first, written back at last
+@coloursLeft = $05                      ; last - first
+@firstLast = $05                        ; A at entry: first (low byte), last (high byte)
     phd
     php
     rep #$30
@@ -325,33 +336,33 @@ Fx_RotateColoursBackward:
     pla
     rep #$20
     .a16
-    stx z:$01
-    sta z:$05
+    stx z:@palette
+    sta z:@firstLast
     and #$00FF
-    sta z:$03
-    lda z:$05
+    sta z:@firstOffset
+    lda z:@firstLast
     xba
     and #$00FF
     sec
-    sbc z:$03
+    sbc z:@firstOffset
     beq @return
     bcc @return
-    sta z:$05
-    asl z:$03
+    sta z:@coloursLeft
+    asl z:@firstOffset
     clc
     txa
-    adc z:$03
+    adc z:@firstOffset
     tax
     lda a:$0000,x
-    sta z:$03
+    sta z:@savedColour
 @loop:
     lda a:$0002,x
     sta a:$0000,x
     inx
     inx
-    dec z:$05
+    dec z:@coloursLeft
     bne @loop
-    lda z:$03
+    lda z:@savedColour
     sta a:$0000,x
 @return:
     plb
@@ -366,6 +377,12 @@ Fx_RotateColoursBackward:
 ; Rotates colours first..last of a slot one place up (colour last moves to first); nothing
 ; unless last > first. In: X = slot, A low byte = first, A high byte = last.
 Fx_RotateColoursForward:
+@palette = $01                          ; X at entry: the slot
+@coloursLeft = $03                      ; last - first
+@firstColour = $03
+@firstLast = $05                        ; A at entry: first (low byte), last (high byte)
+@lastOffset = $05                       ; last colour, doubled to a byte offset
+@savedColour = $05                      ; colour last, written back at first
     phd
     php
     rep #$30
@@ -388,34 +405,34 @@ Fx_RotateColoursForward:
     pla
     rep #$20
     .a16
-    stx z:$01
-    sta z:$05
+    stx z:@palette
+    sta z:@firstLast
     and #$00FF
-    sta z:$03
-    lda z:$05
+    sta z:@firstColour
+    lda z:@firstLast
     xba
     and #$00FF
-    sta z:$05
+    sta z:@lastOffset
     sec
-    sbc z:$03
+    sbc z:@firstColour
     beq @return
     bcc @return
-    sta z:$03
-    asl z:$05
+    sta z:@coloursLeft
+    asl z:@lastOffset
     clc
     txa
-    adc z:$05
+    adc z:@lastOffset
     tax
     lda a:$0000,x
-    sta z:$05
+    sta z:@savedColour
 @loop:
     dex
     dex
     lda a:$0000,x
     sta a:$0002,x
-    dec z:$03
+    dec z:@coloursLeft
     bne @loop
-    lda z:$05
+    lda z:@savedColour
     sta a:$0000,x
 @return:
     plb

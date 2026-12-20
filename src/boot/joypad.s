@@ -251,6 +251,8 @@ Joy_SetPadOwner:
 
 ; Makes the current task the owner of a pad. In: A low = pad 0-4, or 5 and up for all 5.
 Joy_Claim:
+@padsLeft = $01
+@taskId = $02                           ; Task_GetCurrentId
     phd
     php
     rep #$30
@@ -271,7 +273,7 @@ Joy_Claim:
     pla
     pha
     jsr Task_GetCurrentId
-    sta z:$02
+    sta z:@taskId
     pla
     cmp #$05
     bcs @claimAll
@@ -287,15 +289,15 @@ Joy_Claim:
     tax
     sep #$20
     .a8
-    lda z:$02
+    lda z:@taskId
     sta a:JoyPadRecord::owner,x
     bra @return
 @claimAll:
     lda #$05
-    sta z:$01
+    sta z:@padsLeft
     ldx a:.loword(joyPads)
 @claimLoop:
-    lda z:$02
+    lda z:@taskId
     sta a:JoyPadRecord::owner,x
     clc
     rep #$20
@@ -305,7 +307,7 @@ Joy_Claim:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@padsLeft
     bne @claimLoop
 @return:
     plb
@@ -317,6 +319,8 @@ Joy_Claim:
 
 ; Clears a pad's owner. In: A low = pad 0-4, or 5 and up for every pad the current task owns.
 Joy_Release:
+@padsLeft = $01
+@taskId = $02                           ; Task_GetCurrentId
     phd
     php
     rep #$30
@@ -337,7 +341,7 @@ Joy_Release:
     pla
     pha
     jsr Task_GetCurrentId
-    sta z:$02
+    sta z:@taskId
     pla
     cmp #$05
     bcs @releaseAll
@@ -357,10 +361,10 @@ Joy_Release:
     bra @return
 @releaseAll:
     lda #$05
-    sta z:$01
+    sta z:@padsLeft
     ldx a:.loword(joyPads)
 @releaseLoop:
-    lda z:$02
+    lda z:@taskId
     cmp a:JoyPadRecord::owner,x
     bne @nextPad
     stz a:JoyPadRecord::owner,x
@@ -373,7 +377,7 @@ Joy_Release:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@padsLeft
     bne @releaseLoop
 @return:
     plb
@@ -386,6 +390,8 @@ Joy_Release:
 ; Sets JoyPadRecord::pressMask (the buttons whose presses are sent to the owner as messages).
 ; In: A low = pad 0-4, or 5 and up for every pad the current task owns; X = mask (16-bit).
 Joy_SetMask:
+@mask = $01                             ; X at entry
+@taskId = $03                           ; Task_GetCurrentId
     phd
     php
     rep #$30
@@ -408,7 +414,7 @@ Joy_SetMask:
     pla
     rep #$20
     .a16
-    stx z:$01
+    stx z:@mask
     and #$00FF
     cmp #$0005
     bcs @ownedPads
@@ -419,21 +425,21 @@ Joy_SetMask:
     clc
     adc a:.loword(joyPads)
     tax
-    lda z:$01
+    lda z:@mask
     sta a:JoyPadRecord::pressMask,x
     bra @return
 @ownedPads:
     jsr Task_GetCurrentId
     and #$00FF
-    sta z:$03
+    sta z:@taskId
     ldy #$0005
     ldx a:.loword(joyPads)
 @padLoop:
     lda a:JoyPadRecord::owner,x
     and #$00FF
-    cmp z:$03
+    cmp z:@taskId
     bne @nextPad
-    lda z:$01
+    lda z:@mask
     sta a:JoyPadRecord::pressMask,x
 @nextPad:
     clc
@@ -457,6 +463,8 @@ Joy_SetMask:
 ; As Joy_SetMask for JoyPadRecord::releaseMask: A low = pad 0-4, or 5 and up for every pad
 ; the current task owns; X = mask. Unreferenced.
 Joy_SetSecondMask:
+@mask = $01                             ; X at entry
+@taskId = $03                           ; Task_GetCurrentId
     phd
     php
     rep #$30
@@ -479,7 +487,7 @@ Joy_SetSecondMask:
     pla
     rep #$20
     .a16
-    stx z:$01
+    stx z:@mask
     and #$00FF
     cmp #$0005
     bcs @ownedPads
@@ -490,21 +498,21 @@ Joy_SetSecondMask:
     clc
     adc a:.loword(joyPads)
     tax
-    lda z:$01
+    lda z:@mask
     sta a:JoyPadRecord::releaseMask,x
     bra @return
 @ownedPads:
     jsr Task_GetCurrentId
     and #$00FF
-    sta z:$03
+    sta z:@taskId
     ldy #$0005
     ldx a:.loword(joyPads)
 @padLoop:
     lda a:JoyPadRecord::owner,x
     and #$00FF
-    cmp z:$03
+    cmp z:@taskId
     bne @nextPad
-    lda z:$01
+    lda z:@mask
     sta a:JoyPadRecord::releaseMask,x
 @nextPad:
     clc
@@ -657,6 +665,8 @@ Joy_PollTapStatus:
 ; Port-1 reader for a plain pad: Out: A = JOY1 (auto-read). Also stores 0 to 00:0094 (DB = 0),
 ; not to joyForcedBits (7F:0094). Entry 0 of Joy_Port1ReadHandlers.
 Joy_ReadPort1Auto:
+@padWord = $02
+@line2Word = $04                        ; always 0 here (stored to 00:0094)
     phd
     php
     rep #$30
@@ -675,13 +685,13 @@ Joy_ReadPort1Auto:
     plb
     rep #$20
     .a16
-    stz z:$02
-    stz z:$04
+    stz z:@padWord
+    stz z:@line2Word
     lda f:JOY1L
-    sta z:$02
-    lda z:$04
+    sta z:@padWord
+    lda z:@line2Word
     sta a:$0094
-    lda z:$02
+    lda z:@padWord
     plb
     sep #$20
     .a8
@@ -712,6 +722,9 @@ Joy_ReadPort1Data2:
 ; JOYSER0, data line 1 into A and line 2 into 00:0094 (DB = 0; joyForcedBits is 7F:0094).
 ; Out: A = the line-1 pad word. Entry 2 of Joy_Port1ReadHandlers.
 Joy_ReadPort1Serial:
+@bitsLeft = $01
+@padWord = $02                          ; data line 1
+@line2Word = $04                        ; data line 2 (stored to 00:0094)
     phd
     php
     rep #$30
@@ -730,33 +743,33 @@ Joy_ReadPort1Serial:
     plb
     rep #$20
     .a16
-    stz z:$02
-    stz z:$04
+    stz z:@padWord
+    stz z:@line2Word
     sep #$20
     .a8
     lda #$BF
     sta f:WRIO
     lda #$10
-    sta z:$01
+    sta z:@bitsLeft
 @bitLoop:
     lda a:$4016
     ror a
     rep #$20
     .a16
-    rol z:$02
+    rol z:@padWord
     ror a
-    rol z:$04
+    rol z:@line2Word
     sep #$20
     .a8
-    dec z:$01
+    dec z:@bitsLeft
     bne @bitLoop
     lda #$FF
     sta f:WRIO
     rep #$20
     .a16
-    lda z:$04
+    lda z:@line2Word
     sta a:$0094
-    lda z:$02
+    lda z:@padWord
     plb
     sta $04,s
     tsc
@@ -790,6 +803,8 @@ Joy_Port1ReadHandlers:
 ; Port-2 reader for a plain pad: Out: A = JOY2 (auto-read). Also stores 0 to 00:0094 (DB = 0),
 ; not to joyForcedBits. Entry 0 of Joy_Port2ReadHandlers.
 Joy_ReadPort2Auto:
+@padWord = $02
+@line2Word = $04                        ; always 0 here (stored to 00:0094)
     phd
     php
     rep #$30
@@ -808,13 +823,13 @@ Joy_ReadPort2Auto:
     plb
     rep #$20
     .a16
-    stz z:$02
-    stz z:$04
+    stz z:@padWord
+    stz z:@line2Word
     lda f:JOY2L
-    sta z:$02
-    lda z:$04
+    sta z:@padWord
+    lda z:@line2Word
     sta a:$0094
-    lda z:$02
+    lda z:@padWord
     plb
     sep #$20
     .a8
@@ -845,6 +860,9 @@ Joy_ReadPort2Data2:
 ; JOYSER1, data line 1 into A and line 2 into 00:0094 (DB = 0). Out: A = the line-1 pad word.
 ; Entry 2 of Joy_Port2ReadHandlers.
 Joy_ReadPort2Serial:
+@bitsLeft = $01
+@padWord = $02                          ; data line 1
+@line2Word = $04                        ; data line 2 (stored to 00:0094)
     phd
     php
     rep #$30
@@ -863,33 +881,33 @@ Joy_ReadPort2Serial:
     plb
     rep #$20
     .a16
-    stz z:$02
-    stz z:$04
+    stz z:@padWord
+    stz z:@line2Word
     sep #$20
     .a8
     lda #$7F
     sta f:WRIO
     lda #$10
-    sta z:$01
+    sta z:@bitsLeft
 @bitLoop:
     lda a:$4017
     ror a
     rep #$20
     .a16
-    rol z:$02
+    rol z:@padWord
     ror a
-    rol z:$04
+    rol z:@line2Word
     sep #$20
     .a8
-    dec z:$01
+    dec z:@bitsLeft
     bne @bitLoop
     lda #$FF
     sta f:WRIO
     rep #$20
     .a16
-    lda z:$04
+    lda z:@line2Word
     sta a:$0094
-    lda z:$02
+    lda z:@padWord
     plb
     sta $04,s
     tsc
@@ -981,6 +999,11 @@ Joy_ReadPad:
 ; +2 pad number; +3 the bits) to the pad's owner (task id 2 or more) for bits in pressMask /
 ; releaseMask. L+R+Select+Start soft-resets through Header_ResetVector.
 Joy_Update:
+@padsLeft = $01                         ; 5 - padsLeft = pad number
+@releasedCandidates = $03               ; held word ^ $FFF0: buttons up now
+@heldNow = $05                          ; Joy_ReadPad word, 0 when no pad
+@padIndex = $07                         ; pad * 2 (Joy_ReadPad argument)
+@pad = $09                              ; JoyPadRecord
     phd
     php
     rep #$30
@@ -1006,12 +1029,12 @@ Joy_Update:
 @pollPads:
     jsr Joy_PollTapStatus
     lda #$0005
-    sta z:$01
+    sta z:@padsLeft
     ldx #$0000
     ldy a:.loword(joyPads)
 @padLoop:
-    stx z:$07
-    sty z:$09
+    stx z:@padIndex
+    sty z:@pad
     jsr Joy_ReadPad
     cmp #$3030
     beq @softReset
@@ -1026,12 +1049,12 @@ Joy_Update:
     pha
     rtl
 @padPresent:
-    sta z:$05
+    sta z:@heldNow
     eor #$FFF0
-    sta z:$03
+    sta z:@releasedCandidates
     lda a:JoyPadRecord::held,y
-    eor z:$05
-    and z:$05
+    eor z:@heldNow
+    and z:@heldNow
     sta a:JoyPadRecord::pressed,y
     and a:JoyPadRecord::pressMask,y
     beq @checkReleased
@@ -1048,21 +1071,21 @@ Joy_Update:
     sta a:MsgRecord::payload+1,x
     lda #$05
     sec
-    sbc z:$01
+    sbc z:@padsLeft
     sta a:MsgRecord::payload+2,x
     rep #$20
     .a16
-    ldy z:$09
+    ldy z:@pad
     lda a:JoyPadRecord::pressed,y
     and a:JoyPadRecord::pressMask,y
     sta a:MsgRecord::payload+3,x
     lda a:JoyPadRecord::owner,y
     jsr Msg_Send
-    ldy z:$09
+    ldy z:@pad
 @checkReleased:
     lda a:JoyPadRecord::held,y
-    eor z:$05
-    and z:$03
+    eor z:@heldNow
+    and z:@releasedCandidates
     sta a:JoyPadRecord::released,y
     and a:JoyPadRecord::releaseMask,y
     beq @markConnected
@@ -1079,17 +1102,17 @@ Joy_Update:
     sta a:MsgRecord::payload+1,x
     lda #$05
     sec
-    sbc z:$01
+    sbc z:@padsLeft
     sta a:MsgRecord::payload+2,x
     rep #$20
     .a16
-    ldy z:$09
+    ldy z:@pad
     lda a:JoyPadRecord::released,y
     and a:JoyPadRecord::releaseMask,y
     sta a:MsgRecord::payload+3,x
     lda a:JoyPadRecord::owner,y
     jsr Msg_Send
-    ldy z:$09
+    ldy z:@pad
 @markConnected:
     sep #$20
     .a8
@@ -1099,7 +1122,7 @@ Joy_Update:
     .a16
     bra @storeHeld
 @noPad:
-    stz z:$05
+    stz z:@heldNow
     sep #$20
     .a8
     lda #$00
@@ -1107,16 +1130,16 @@ Joy_Update:
     rep #$20
     .a16
 @storeHeld:
-    lda z:$05
+    lda z:@heldNow
     sta a:JoyPadRecord::held,y
-    ldx z:$07
+    ldx z:@padIndex
     inx
     inx
     clc
     tya
     adc #$0010
     tay
-    dec z:$01
+    dec z:@padsLeft
     beq @return
     jmp @padLoop
 @return:

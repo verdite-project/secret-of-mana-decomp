@@ -333,6 +333,8 @@ Ai_OpMoveFromTargetASigns:
 ; byte of the stack frame), not bit #$80: an original slip. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = 0 (the script yields until the next frame).
 Ai_OpMoveAlongVelocity:
+@direction = $01                        ; AI_DIR_* bits from the speed signs
+@staleStackByte = $80                   ; whatever lies 124 bytes above the entry S: read by bit z:$80, meant as bit #$80
     phd
     php
     rep #$20
@@ -342,32 +344,32 @@ Ai_OpMoveAlongVelocity:
     tcd
     sep #$20
     .a8
-    stz z:$01
+    stz z:@direction
     lda a:Actor::xSpeed,y
     beq @testY
-    bit z:$80                           ; bit z:$80 tests a stack-frame byte, not the sign of the speed (original slip)
+    bit z:@staleStackByte               ; bit z:$80 tests a stack-frame byte, not the sign of the speed (original slip)
     beq @right
     lda #$02
-    sta z:$01
+    sta z:@direction
     bra @testY
 @right:
     lda #$01
-    sta z:$01
+    sta z:@direction
 @testY:
     lda a:Actor::ySpeed,y
     beq @testNone
-    bit z:$80                           ; same slip for ySpeed
+    bit z:@staleStackByte               ; same slip for ySpeed
     beq @down
-    lda z:$01
+    lda z:@direction
     ora #$08
-    sta z:$01
+    sta z:@direction
     bra @testNone
 @down:
-    lda z:$01
+    lda z:@direction
     ora #$04
-    sta z:$01
+    sta z:@direction
 @testNone:
-    lda z:$01
+    lda z:@direction
     bne @setAction
     jsr Ai_FacingToDirection
 @setAction:
@@ -416,6 +418,8 @@ Ai_OpMove:
 ; AI_DIST_FAR from the actor. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpJmonsterAndPartyNear:
+@controllersLeft = $01                  ; 3 - it = the controller to test
+@monstersLeft = $01                     ; monster slots left to test
     phd
     php
     rep #$20
@@ -426,7 +430,7 @@ Ai_OpJmonsterAndPartyNear:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@monstersLeft
     .i16
     ldx #.loword(actors)+3*.sizeof(Actor)
 @loop:
@@ -440,16 +444,16 @@ Ai_OpJmonsterAndPartyNear:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@monstersLeft
     bne @loop
     bra @skipBranch
 @checkParty:
     lda #$03
-    sta z:$01
+    sta z:@controllersLeft
 @partyLoop:
     lda #$03
     sec
-    sbc z:$01
+    sbc z:@controllersLeft
     jsr Ai_GetControllerCharacter
     cpx #$0000
     beq @nextCharacter
@@ -457,7 +461,7 @@ Ai_OpJmonsterAndPartyNear:
     bit #AI_DIST_FAR ^ AI_DIST_WITHIN_96
     bne @skipBranch
 @nextCharacter:
-    dec z:$01
+    dec z:@controllersLeft
     bne @partyLoop
     jsr Ai_TakeBranchAt1
     bra @exit
@@ -474,6 +478,8 @@ Ai_OpJmonsterAndPartyNear:
 ; no controller-driven character is nearer than AI_DIST_FAR. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpJnoMonsterOrPartyFar:
+@controllersLeft = $01                  ; 3 - it = the controller to test
+@monstersLeft = $01                     ; monster slots left to test
     phd
     php
     rep #$20
@@ -484,7 +490,7 @@ Ai_OpJnoMonsterOrPartyFar:
     sep #$20
     .a8
     lda #$03
-    sta z:$01
+    sta z:@monstersLeft
     .i16
     ldx #.loword(actors)+3*.sizeof(Actor)
 @loop:
@@ -499,17 +505,17 @@ Ai_OpJnoMonsterOrPartyFar:
     sep #$20
     .a8
     sep #$20
-    dec z:$01
+    dec z:@monstersLeft
     bne @loop
     bra @takeBranch
 @checkParty:
     sep #$20
     lda #$03
-    sta z:$01
+    sta z:@controllersLeft
 @partyLoop:
     lda #$03
     sec
-    sbc z:$01
+    sbc z:@controllersLeft
     jsr Ai_GetControllerCharacter
     cpx #$0000
     beq @nextCharacter
@@ -517,7 +523,7 @@ Ai_OpJnoMonsterOrPartyFar:
     bit #AI_DIST_FAR ^ AI_DIST_WITHIN_96
     beq @skipBranch
 @nextCharacter:
-    dec z:$01
+    dec z:@controllersLeft
     bne @partyLoop
 @takeBranch:
     jsr Ai_TakeBranchAt1

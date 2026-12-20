@@ -10,7 +10,8 @@ Contents: [Quick start](#quick-start) · [Layout](#layout) · [Addresses](#addre
 [Comments](#comments-commentstxt) · [RAM symbols](#ram-symbols-ramtxt) ·
 [Structs](#structs-structstxt) · [Constants](#constants-conststxt) ·
 [Register context](#register-context-contexttxt) ·
-[Operand overrides](#operand-overrides-operandstxt) · [Data](#data-datatxt) ·
+[Operand overrides](#operand-overrides-operandstxt) · [Frame locals](#frame-locals-framestxt) ·
+[Data](#data-datatxt) ·
 [Tracing](#tracing) · [Asset manifests](#asset-manifests-dbassetscodectxt) ·
 [Build and check](#build-and-check) ·
 [What the generated source looks like](#what-the-generated-source-looks-like) ·
@@ -57,6 +58,7 @@ db/
     consts.txt                named constants                                    hand-written
     context.txt               register context (D, DB, X, Y) per code range      hand-written
     operands.txt              per-instruction operand expressions                hand-written
+    frames.txt                names of stack-frame locals and stack arguments    hand-written
     data.txt                  types of data ranges                               hand-written
     trace.txt                 extra trace seeds / overrides for this module      hand-written
     code.txt                  code map (ranges, M/X, tier, jump tables)          written by tools/dis/trace.py
@@ -155,7 +157,7 @@ re-partitions the database:
    falls into, or in data outside every typed range, codec range, jump table and `unit`, and
    no 8-bit branch may cross it.
 3. **Address-keyed files.** Every line of `labels`, `comments`, `data`, `operands`, `context`,
-   `trace`, `code.txt`, `seeds.auto.txt`, `*.auto.txt` (and any other `*.txt` of a module
+   `frames` (by the first address of its list), `trace`, `code.txt`, `seeds.auto.txt`, `*.auto.txt` (and any other `*.txt` of a module
    directory whose lines start with an address) goes to the directory of the module that now
    owns its address (`trace.txt` and `seeds.auto.txt` are read with run addresses). Comment
    lines go with the entry below them, a file's trailing comments with its last entry; lines
@@ -464,6 +466,98 @@ prefix. Do not write `#`, `a:` or `,x`.
 - 16-bit immediates that the tracer proved to be code addresses (handler addresses stored
   into object fields) are already written as `#.loword(label)`; no override needed.
 
+## Frame locals: `frames.txt`
+
+```
+# <routine address | range>[,<routine address | range>...]  <offset>  <size>  <name>  [# note]
+C1:3D48          $01  1  fillByte          # A low byte at entry
+C1:3D48          $02  2  address
+C1:4297-C1:42CA  $01  1  colourSpec        # A low byte at entry: first colour, count - 1
+C1:42CA-C1:42E6  $01  2  coloursLeft
+C1:2E94          $08  2  argPosX           # stack argument: posX the far caller pushed last
+```
+
+Names for the direct-page operands of code that runs on a stack frame (a `D=frame-$NN`
+context, see [Contexts](#contexts-contextautotxt)). Every direct-page operand under
+`D=frame` inside the line's code whose value lies in `offset ... offset+size-1` is written
+with the name: `sta z:@fillByte`, `lda z:@address+1` (the high byte of the word at `$02`),
+`lda [@source],y`, `sta z:@buffer+3,x`.
+
+- **Code.** An address is the routine that starts there (its start to the next routine
+  start, like `in=` in `ram.txt`); a range (`start-end`, end exclusive, or `start+len`) is
+  taken as written. Several, separated by commas, name one offset in a routine and the helper
+  that runs on its frame (a routine called with `JSR` that does not set D: `show.py --frame`
+  says "on the caller's frame" for it). Only addresses, not routine names, so that
+  `tools/dis/relayout.py` can move the line with its code (it keys the line by the first
+  address of the list).
+- **Offset** is the direct-page operand as written in the code (`$07` for `lda z:$07`), not a
+  RAM address: frame offsets are numbers, they never enter the relocation machinery and never
+  become RAM symbols.
+- **Size** in bytes: 1, 2 (a word: an access to its high byte is written `name+1`), 3 (a long
+  pointer), more for a buffer.
+- **Name**: `lowerCamelCase`, by what the cell holds (`spritesLeft`, `paletteLayer`,
+  `savedColour`), never by position (`local7`) and never `temp`. A cell that is pure scratch
+  for one computation is named after the value (`lowProduct`). Names are local to the
+  routine: the same word may be used in every routine. Inside one routine a name stands for one
+  offset, and it must not be the name of one of the routine's local labels (`@loop`).
+- **Note**: the text after `#` is copied into the source as the comment of the definition.
+- **Two meanings of one cell** in one routine: two lines whose ranges do not intersect (as
+  above for `$01` at `C1:4297`). A range boundary is the address of the first instruction of
+  the new meaning (the store that starts it).
+- **Stack arguments, saved registers.** Offsets above the frame are not locals: under
+  `D=frame-$NN` the operand `$oo` is the byte at `S at routine entry + ($oo - $NN)`. Position
+  0 is the byte S pointed at on entry, 1-2 the return address (1-3 after `JSL`), higher
+  positions are the caller's: the arguments it pushed before the call (pushed last = lowest
+  position). Positions 0, -1, ... are what the routine pushed, in push order (the `PHD` of the
+  prologue first, at 0 and -1, then `PHP`, ...), then the locals the `SBC #n` reserved.
+  `python tools/show.py --frame <routine>` prints this layout for the routine's prologue
+  (with `phd / php / pha / tsc / sec / sbc #7 / tcd / tcs`: saved D at -1..0, saved P at -2,
+  pushed A at -4..-3, locals at -11..-5, so `D=frame-$0C` puts the locals at `$01-$07`, A at
+  `$08-$09`, the return address at `$0D-$0E` and the first stack argument at `$0F`). Name
+  stack arguments `arg...` by meaning (`argPosX`, `argCount`); a slot the prologue pushed
+  (`pushed A`, `saved DB`) that the body uses as a local gets a local's name, with the
+  register it starts with in the note (`# A low byte at entry`).
+
+**Source form.** A name becomes a ca65 cheap-local constant, defined after the routine's
+label (and after every global label inside the routine whose part uses it, because a
+cheap-local scope ends at each global label, exactly as for `@loop`):
+
+```
+Fx_AllocFilled:
+@fillByte = $01                         ; A low byte at entry
+@address = $02
+@size = $04                             ; X at entry
+    phd
+    ...
+    sta z:@fillByte
+```
+
+Why this form (tested with the ca65 of `tools/ext/cc65`, V2.18): `@name = expr` is accepted
+and defines a constant whose scope is that of the cheap-local labels: from the previous global
+label to the next one, so it is private to the routine part without `.proc`/`.scope` (which
+would change the scope of every global label inside the routine) and without prefixes
+(`Fx_AllocFilled_fillByte`). The same name in two routines does not collide; a second
+definition of one name in one scope, or a name equal to a local label of that scope, is an
+assembler error (`Symbol '@x' is already defined`), which `lint.py` reports first. `z:@name`,
+`(@name),y`, `[@name],y` and `@name+1` assemble to the same bytes as the number.
+
+**Checks** (`lint.py`): a code spec that is not a routine start or range (error), code with no
+instruction under `D=frame` (error), two lines naming intersecting bytes in intersecting code
+(error), one name for two offsets in one routine or a name equal to a local label (error), a
+line that names no operand (warning), a line filed under the wrong module (warning), a name
+that is not `lowerCamelCase` (warning), and operands inside one routine or range of a line
+that run on two different frames (error: split the range; the routines of a comma list may
+each have their own frame size, since the name stands for the D offset). `lint.py` prints `frames: frame operands named N of M`
+(per module, or for `--module`).
+
+**Helpers.** `python tools/show.py --frames <module>` lists the routines with frame operands:
+frame value (`frame-12`; `caller-23` for a helper on its caller's frame), named / total, the
+offsets still unnamed. `python tools/show.py --frame <routine>` prints the prologue, the
+position of every pushed register, and for every offset used: its position, its name, the
+number of uses and the access widths (`r8` read byte, `w16` word write, `ptr24` used as a long
+pointer), what the byte is (local, saved register, return address, argument) and the
+addresses of the instructions.
+
 ## Data: `data.txt`
 
 Everything that is not code is data. Untyped data is generated as `.incbin` of a slice cut
@@ -538,7 +632,10 @@ and entry states that all callers agree on. Extra value:
 
 - `D=frame-$0D`: the direct page is the routine's stack frame (D = S at entry - `$0D`, from
   `PHD / TSC / SEC / SBC #n / TCD / TCS`). Direct-page operands there are frame locals and
-  are written as `z:$nn` with no RAM symbol (never `ram_` names).
+  never get a RAM symbol (never `ram_` names): they are written `z:$nn`, or `z:@name` where
+  `frames.txt` names the offset ([Frame locals](#frame-locals-framestxt)). A hand-written
+  `context.txt` line may say `D=frame-$NN` too, where the analysis loses the frame for a
+  reason the code proves (the comment says why).
 
 Where a hand-written context and the runtime disagree, the hand-written one is wrong
 (the generator follows it anyway). The emulator harness's coverage file
@@ -919,6 +1016,8 @@ python tools/show.py --dp 12 --module text   direct-page operand $12 in a module
 python tools/show.py --list text        routines of a module: address, size, callers, name
 python tools/show.py --unnamed text     routines with automatic names, most-called first
 python tools/show.py --modules          modules: files, code bytes, heuristic bytes, routines, named, ranges
+python tools/show.py --frame C1:3D48    stack-frame layout of a routine (frames.txt)
+python tools/show.py --frames fx        routines with frame operands: named / total, unnamed offsets
 ```
 
 The listing is the generated source with a margin: address, `?` for tier 2 code and `??`
@@ -948,7 +1047,8 @@ line. Errors: unparsable lines, duplicate or conflicting names, overlapping rang
 at addresses that do not exist or are not what the entry needs, operand overrides that do
 not evaluate to the ROM bytes, names ca65 reserves (`a`, `x`, `y`, `s`) for fields, RAM
 symbols, labels, structs and constants, an `in=` that is not a routine or range, a view a
-struct does not have, `X=ptr` on an operand that refers to a label. Warnings: style
+struct does not have, `X=ptr` on an operand that refers to a label, the frames.txt errors
+([Frame locals](#frame-locals-framestxt)). Warnings: style
 (CLAUDE.md, "Naming style"), entries filed under the wrong module, comments that did not
 attach, a context view list (`A|B`, `Struct:view`, `ptr`, `offset`) that changes no operand
 in its range, a `scope=` name that no RAM symbol uses. Also an error: a

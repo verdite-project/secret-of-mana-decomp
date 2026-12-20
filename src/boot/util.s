@@ -116,6 +116,11 @@ Util_Fill:
 ; with interrupts off during each run; Util_CopyResume is where it returns. Out: X, Y
 ; past the end; A clobbered.
 Util_Copy:
+@stubOpcode = $01                       ; MVN ($54)
+@stubDestBank = $02
+@stubSourceBank = $03
+@stubReturn = $04                       ; RTL ($6B)
+@byteCount = $05                        ; A at entry, then count - 1: low byte = run length - 1, high byte + 1 = runs left
     phd
     php
     rep #$30
@@ -136,20 +141,21 @@ Util_Copy:
     bcc Util_CopySmall
     phb
     dec a
-    sta z:$05
+    sta z:@byteCount
     sep #$20
     .a8
     lda #$54
-    sta z:$01
+    sta z:@stubOpcode
     lda $01,s
-    sta z:$02
+    sta z:@stubDestBank
     lda $01,s
-    sta z:$03
+    sta z:@stubSourceBank
     lda #$6B
-    sta z:$04
-    inc z:$06
+    sta z:@stubReturn
+    inc z:@byteCount+1
 
 Util_CopyMoveChunk:
+@byteCount = $05                        ; A at entry, then count - 1: low byte = run length - 1, high byte + 1 = runs left
     php
     .a8
     lda #$7E
@@ -172,16 +178,17 @@ Util_CopyMoveChunk:
     .a8
     lda #$00
     xba
-    lda z:$05
+    lda z:@byteCount
     sei
     rtl
 
 ; Resumes Util_Copy after the MVN it built in its stack frame: that code ends with RTL to this
 ; address (pushed as Util_CopyResume-1), so no instruction branches here.
 Util_CopyResume:
+@byteCount = $05                        ; A at entry, then count - 1: low byte = run length - 1, high byte + 1 = runs left
     plp
-    sta z:$05
-    dec z:$06
+    sta z:@byteCount
+    dec z:@byteCount+1
     bne Util_CopyMoveChunk
     plb
     rep #$20
@@ -189,6 +196,7 @@ Util_CopyResume:
     bra Util_CopyDone
 
 Util_CopySmall:
+@wordsLeft = $05
     .a16
     bit #$0001
     beq @wordCopy
@@ -206,7 +214,7 @@ Util_CopySmall:
     beq Util_CopyDone
 @wordCopy:
     lsr a
-    sta z:$05
+    sta z:@wordsLeft
 @wordLoop:
     lda a:$0000,x
     sta a:$0000,y
@@ -214,7 +222,7 @@ Util_CopySmall:
     inx
     iny
     iny
-    dec z:$05
+    dec z:@wordsLeft
     bne @wordLoop
 
 Util_CopyDone:
@@ -232,6 +240,13 @@ Util_CopyDone:
 ; (pushed in that order). Over 16 bytes it runs an MVN built in the stack frame in runs of
 ; at most 256 bytes with interrupts off (returns at Util_CopyFarResume). A, X, Y clobbered.
 Util_CopyFar:
+@stubOpcode = $01                       ; MVN ($54)
+@stubDestBank = $02
+@stubSourceBank = $03
+@stubReturn = $04                       ; RTL ($6B)
+@argDestination = $0A
+@argSource = $0D
+@argCount = $10                         ; bytes; on the long path count - 1: low byte = run length - 1, high byte + 1 = runs left
     phd
     php
     rep #$30
@@ -250,27 +265,28 @@ Util_CopyFar:
     plb
     rep #$20
     .a16
-    lda z:$10
+    lda z:@argCount
     beq Util_CopyFarDone
     cmp #$0011
     bcc Util_CopyFarSmall
     dec a
-    sta z:$10
+    sta z:@argCount
     sep #$20
     .a8
     lda #$54
-    sta z:$01
-    lda z:$0C
-    sta z:$02
-    lda z:$0F
-    sta z:$03
+    sta z:@stubOpcode
+    lda z:@argDestination+2
+    sta z:@stubDestBank
+    lda z:@argSource+2
+    sta z:@stubSourceBank
     lda #$6B
-    sta z:$04
-    ldy z:$0A
-    ldx z:$0D
-    inc z:$11
+    sta z:@stubReturn
+    ldy z:@argDestination
+    ldx z:@argSource
+    inc z:@argCount+1
 
 Util_CopyFarMoveChunk:
+@argCount = $10                         ; bytes; on the long path count - 1: low byte = run length - 1, high byte + 1 = runs left
     php
     .a8
     lda #$7E
@@ -293,23 +309,26 @@ Util_CopyFarMoveChunk:
     .a8
     lda #$00
     xba
-    lda z:$10
+    lda z:@argCount
     sei
     rtl
 
 ; Resumes Util_CopyFar after the MVN built in its stack frame (return address pushed at 7E:C48C).
 Util_CopyFarResume:
+@argCount = $10                         ; bytes; on the long path count - 1: low byte = run length - 1, high byte + 1 = runs left
     xba
     plp
     xba
-    sta z:$10
-    dec z:$11
+    sta z:@argCount
+    dec z:@argCount+1
     bne Util_CopyFarMoveChunk
     rep #$20
     .a16
     bra Util_CopyFarDone
 
 Util_CopyFarSmall:
+@argDestination = $0A
+@argSource = $0D
     .i16
     ldy #$0000
     .a16
@@ -317,8 +336,8 @@ Util_CopyFarSmall:
     beq @wordCopy
     sep #$20
     .a8
-    lda [$0D],y
-    sta [$0A],y
+    lda [@argSource],y
+    sta [@argDestination],y
     rep #$20
     .a16
     iny
@@ -328,8 +347,8 @@ Util_CopyFarSmall:
     lsr a
     tax
 @wordLoop:
-    lda [$0D],y
-    sta [$0A],y
+    lda [@argSource],y
+    sta [@argDestination],y
     iny
     iny
     dex
@@ -352,6 +371,11 @@ Util_CopyFarDone:
 ; MVP built in the stack frame, entered and left with RTS (returns at
 ; Util_CopyBackwardResume). Out: X, Y at the block starts.
 Util_CopyBackward:
+@stubOpcode = $01                       ; MVP ($44)
+@stubDestBank = $02
+@stubSourceBank = $03
+@stubReturn = $04                       ; RTS ($60)
+@byteCount = $05                        ; A at entry, then count - 1: low byte = run length - 1, high byte + 1 = runs left
     phd
     php
     rep #$30
@@ -372,22 +396,22 @@ Util_CopyBackward:
     bcc Util_CopyBackwardSmall
     phb
     dec a
-    sta z:$05
+    sta z:@byteCount
     sep #$20
     .a8
     lda #$44
-    sta z:$01
+    sta z:@stubOpcode
     lda $01,s
-    sta z:$02
+    sta z:@stubDestBank
     lda $01,s
-    sta z:$03
+    sta z:@stubSourceBank
     lda #$60
-    sta z:$04
+    sta z:@stubReturn
     clc
     rep #$20
     .a16
     txa
-    adc z:$05
+    adc z:@byteCount
     tax
     sep #$20
     .a8
@@ -395,13 +419,14 @@ Util_CopyBackward:
     rep #$20
     .a16
     tya
-    adc z:$05
+    adc z:@byteCount
     tay
     sep #$20
     .a8
-    inc z:$06
+    inc z:@byteCount+1
 
 Util_CopyBackwardMoveChunk:
+@byteCount = $05                        ; A at entry, then count - 1: low byte = run length - 1, high byte + 1 = runs left
     php
     rep #$20
     .a16
@@ -415,17 +440,18 @@ Util_CopyBackwardMoveChunk:
     .a8
     lda #$00
     xba
-    lda z:$05
+    lda z:@byteCount
     sei
     rts
 
 ; Resumes Util_CopyBackward after the MVP built in its stack frame (return address pushed at 7E:C524).
 Util_CopyBackwardResume:
+@byteCount = $05                        ; A at entry, then count - 1: low byte = run length - 1, high byte + 1 = runs left
     xba
     plp
     xba
-    sta z:$05
-    dec z:$06
+    sta z:@byteCount
+    dec z:@byteCount+1
     bne Util_CopyBackwardMoveChunk
     plb
     rep #$20
@@ -433,16 +459,18 @@ Util_CopyBackwardResume:
     bra Util_CopyBackwardDone
 
 Util_CopyBackwardSmall:
-    sta z:$05
+@byteCount = $05
+@wordsLeft = $05
+    sta z:@byteCount
     clc
     txa
-    adc z:$05
+    adc z:@byteCount
     tax
     clc
     tya
-    adc z:$05
+    adc z:@byteCount
     tay
-    lda z:$05
+    lda z:@byteCount
     .a16
     bit #$0001
     beq @wordCopy
@@ -454,12 +482,12 @@ Util_CopyBackwardSmall:
     sta a:$0000,y
     rep #$20
     .a16
-    lda z:$05
+    lda z:@byteCount
     dec a
     beq Util_CopyBackwardDone
 @wordCopy:
     lsr a
-    sta z:$05
+    sta z:@wordsLeft
 @wordLoop:
     dex
     dex
@@ -467,7 +495,7 @@ Util_CopyBackwardSmall:
     dey
     lda a:$0000,x
     sta a:$0000,y
-    dec z:$05
+    dec z:@wordsLeft
     bne @wordLoop
 
 Util_CopyBackwardDone:
@@ -483,6 +511,8 @@ Util_CopyBackwardDone:
 ; In: X = sorted word array, A = count, Y = value. Binary search (unsigned). Out: X =
 ; position of the value or where it would be inserted, Y = the value if found, else 0.
 Util_SearchSorted:
+@lowBound = $01                         ; address of the first entry still in range
+@highBound = $03                        ; address past the last entry still in range
     phd
     php
     rep #$30
@@ -495,14 +525,14 @@ Util_SearchSorted:
     tcd
     tcs
     lda $03,s
-    stx z:$01
+    stx z:@lowBound
     asl a
     beq @notFound
     clc
-    adc z:$01
-    sta z:$03
+    adc z:@lowBound
+    sta z:@highBound
     clc
-    adc z:$01
+    adc z:@lowBound
 @searchLoop:
     ror a
     and #$FFFE
@@ -513,20 +543,20 @@ Util_SearchSorted:
     bcc @lowerHalf
     inx
     inx
-    stx z:$01
+    stx z:@lowBound
     txa
-    cmp z:$03
+    cmp z:@highBound
     beq @notFound
     clc
-    adc z:$03
+    adc z:@highBound
     bra @searchLoop
 @lowerHalf:
-    stx z:$03
+    stx z:@highBound
     txa
-    cmp z:$01
+    cmp z:@lowBound
     beq @notFound
     clc
-    adc z:$01
+    adc z:@lowBound
     bra @searchLoop
 @notFound:
     ldy #$0000
@@ -545,6 +575,9 @@ Util_SearchSorted:
 ; the tail up one word (Util_CopyBackward). Out: A = value, X = its position.
 ; Unreferenced.
 Util_InsertSorted:
+@array = $01
+@value = $03
+@count = $05                            ; A at entry
     phd
     php
     rep #$30
@@ -567,18 +600,18 @@ Util_InsertSorted:
     pla
     rep #$20
     .a16
-    stx z:$01
-    sty z:$03
-    sta z:$05
+    stx z:@array
+    sty z:@value
+    sta z:@count
     cmp #$0000
     beq @store
     jsr Util_SearchSorted
     txa
     sec
-    sbc z:$01
+    sbc z:@array
     lsr a
     sec
-    sbc z:$05
+    sbc z:@count
     beq @store
     eor #$FFFF
     inc a
@@ -590,7 +623,7 @@ Util_InsertSorted:
     jsr Util_CopyBackward
     plx
 @store:
-    lda z:$03
+    lda z:@value
     sta a:$0000,x
     plb
     sta $05,s
@@ -606,6 +639,11 @@ Util_InsertSorted:
 ; In: X, Y = rectangles (+0 left, +2 top, +4 right, +6 bottom), A = result. Writes
 ; their intersection and returns 1, or zeroes and 0 when they do not overlap. Unreferenced.
 Util_IntersectRects:
+@resultRect = $01                       ; A at entry
+@overlapLeft = $03
+@overlapTop = $05
+@overlapRight = $07
+@overlapBottom = $09                    ; in the cell of A at entry
     phd
     php
     rep #$30
@@ -628,48 +666,48 @@ Util_IntersectRects:
     pla
     rep #$20
     .a16
-    sta z:$01
+    sta z:@resultRect
     lda a:Rect::right,x
     cmp a:Rect::right,y
     bcc @storeRight
     lda a:Rect::right,y
 @storeRight:
-    sta z:$07
+    sta z:@overlapRight
     lda a:Rect::bottom,x
     cmp a:Rect::bottom,y
     bcc @storeBottom
     lda a:Rect::bottom,y
 @storeBottom:
-    sta z:$09
+    sta z:@overlapBottom
     lda a:Rect::left,x
     cmp a:Rect::left,y
     bcs @checkWidth
     lda a:Rect::left,y
 @checkWidth:
-    cmp z:$07
+    cmp z:@overlapRight
     bcs @noOverlap
-    sta z:$03
+    sta z:@overlapLeft
     lda a:Rect::top,x
     cmp a:Rect::top,y
     bcs @checkHeight
     lda a:Rect::top,y
 @checkHeight:
-    cmp z:$09
+    cmp z:@overlapBottom
     bcs @noOverlap
-    sta z:$05
-    ldx z:$01
-    lda z:$03
+    sta z:@overlapTop
+    ldx z:@resultRect
+    lda z:@overlapLeft
     sta a:Rect::left,x
-    lda z:$05
+    lda z:@overlapTop
     sta a:Rect::top,x
-    lda z:$07
+    lda z:@overlapRight
     sta a:Rect::right,x
-    lda z:$09
+    lda z:@overlapBottom
     sta a:Rect::bottom,x
     lda #$0001
     bra @return
 @noOverlap:
-    ldx z:$01
+    ldx z:@resultRect
     stz a:Rect::left,x
     stz a:Rect::top,x
     stz a:Rect::right,x

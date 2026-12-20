@@ -79,6 +79,8 @@ Ppu_InitQueue:
 ; Queues the 38 default register writes from the (register, value) byte pairs at
 ; 7E:6072 (value high byte 0).
 Ppu_LoadDefaults:
+@writesLeft = $01                       ; of the 38 defaults
+@defaultPair = $02                      ; 7E:6072 + 2 per write: register, value
     phd
     php
     rep #$30
@@ -96,24 +98,24 @@ Ppu_LoadDefaults:
     pha
     plb
     ldx #$6072
-    stx z:$02
+    stx z:@defaultPair
     lda #$7E
-    sta z:$04
+    sta z:@defaultPair+2
     lda #$26
-    sta z:$01
+    sta z:@writesLeft
 @defaultLoop:
-    lda [$02]
+    lda [@defaultPair]
     jsr Ppu_BeginWrite
     ldy #$0001
-    lda [$02],y
+    lda [@defaultPair],y
     sta a:PpuWriteNode::value,x
     stz a:PpuWriteNode::value+1,x
     jsr Ppu_QueueWrite
-    ldx z:$02
+    ldx z:@defaultPair
     inx
     inx
-    stx z:$02
-    dec z:$01
+    stx z:@defaultPair
+    dec z:@writesLeft
     bne @defaultLoop
     plb
     pla
@@ -311,6 +313,7 @@ Ppu_CountQueued:
 ; byte to the same register (write-twice registers). Lists are left as they are.
 ; ppuFlushList is never filled in this program.
 Ppu_FlushQueue:
+@registerBase = $01                     ; 00:2100
     phd
     php
     rep #$30
@@ -330,9 +333,9 @@ Ppu_FlushQueue:
     rep #$20
     .a16
     lda #$2100
-    sta z:$01
+    sta z:@registerBase
     lda #$0000
-    sta z:$03
+    sta z:@registerBase+2
     ldy #$02DA
 @flushListLoop:
     lda a:PpuWriteNode::next,y
@@ -349,7 +352,7 @@ Ppu_FlushQueue:
     sep #$20
     .a8
     txy
-    sta [$01],y
+    sta [@registerBase],y
     lda f:$7E603E,x
     beq @nextFlush
     cmp #$01
@@ -357,7 +360,7 @@ Ppu_FlushQueue:
     iny
 @writeSecondByte:
     xba
-    sta [$01],y
+    sta [@registerBase],y
 @nextFlush:
     ply
     rep #$20
@@ -380,7 +383,7 @@ Ppu_FlushQueue:
     sep #$20
     .a8
     txy
-    sta [$01],y
+    sta [@registerBase],y
     lda f:$7E603E,x
     beq @nextQueued
     cmp #$01
@@ -388,7 +391,7 @@ Ppu_FlushQueue:
     iny
 @writeQueuedSecond:
     xba
-    sta [$01],y
+    sta [@registerBase],y
 @nextQueued:
     ply
     rep #$20
@@ -410,6 +413,7 @@ Ppu_FlushQueue:
 ; write-twice registers keep the whole word at their 7E:603E shadow offset), frees the
 ; nodes of ppuQueuedList and empties it. X clobbered.
 Ppu_CommitShadow:
+@shadow = $01                           ; ppuShadow
     phd
     php
     rep #$30
@@ -427,7 +431,7 @@ Ppu_CommitShadow:
     rep #$20
     .a16
     lda a:.loword(ppuShadow)
-    sta z:$01
+    sta z:@shadow
     ldy #$02DA
 @flushListLoop:
     lda a:PpuWriteNode::next,y
@@ -443,7 +447,7 @@ Ppu_CommitShadow:
     lda a:PpuWriteNode::value,x
     sep #$20
     .a8
-    sta ($01),y
+    sta (@shadow),y
     tyx
     lda f:$7E603E,x
     beq @nextFlush
@@ -451,10 +455,10 @@ Ppu_CommitShadow:
     bne @secondShadowByte
     iny
     xba
-    sta ($01),y
+    sta (@shadow),y
     bra @nextFlush
 @secondShadowByte:
-    lda ($01),y
+    lda (@shadow),y
     rep #$20
     .a16
     pha
@@ -462,7 +466,7 @@ Ppu_CommitShadow:
     and #$00FF
     tay
     pla
-    sta ($01),y
+    sta (@shadow),y
     sep #$20
     .a8
 @nextFlush:
@@ -492,7 +496,7 @@ Ppu_CommitShadow:
     lda a:PpuWriteNode::value,x
     sep #$20
     .a8
-    sta ($01),y
+    sta (@shadow),y
     tyx
     lda f:$7E603E,x
     beq @nextQueued
@@ -500,10 +504,10 @@ Ppu_CommitShadow:
     bne @queuedSecondShadow
     iny
     xba
-    sta ($01),y
+    sta (@shadow),y
     bra @nextQueued
 @queuedSecondShadow:
-    lda ($01),y
+    lda (@shadow),y
     rep #$20
     .a16
     pha
@@ -511,7 +515,7 @@ Ppu_CommitShadow:
     and #$00FF
     tay
     pla
-    sta ($01),y
+    sta (@shadow),y
     sep #$20
     .a8
 @nextQueued:
@@ -577,6 +581,8 @@ Rng_Step:
 ; Random number below n. In: A low = n (0 means 256). Draws Rng_Step bytes masked to the
 ; bit length of n - 1 until one is below n. Out: A = 0..n-1 (high byte 0).
 Rng_Below:
+@limit = $01                            ; n; 256 when A low was 0
+@drawMask = $03                         ; bit length of n - 1, as a mask
     phd
     php
     rep #$30
@@ -603,7 +609,7 @@ Rng_Below:
     bne @storeRange
     lda #$0100
 @storeRange:
-    sta z:$01
+    sta z:@limit
     dec a
     beq @return
     tax
@@ -618,11 +624,11 @@ Rng_Below:
     lsr a
     dey
     bne @maskLoop
-    sta z:$03
+    sta z:@drawMask
 @drawLoop:
     jsr Rng_Step
-    and z:$03
-    cmp z:$01
+    and z:@drawMask
+    cmp z:@limit
     bcs @drawLoop
 @return:
     plb
@@ -641,6 +647,8 @@ Rng_Below:
 ; 16-bit LFSR (bit 0 xor bit 14 shifted in at the top; each byte waits for a set bit 0),
 ; repeating the fill until every bit is set in some byte; rngIndex = 0.
 Rng_Seed:
+@bytesLeft = $01                        ; of the 15 rngState bytes
+@lfsr = $03
     phd
     php
     rep #$30
@@ -663,30 +671,30 @@ Rng_Seed:
     bne @storeSeed
     lda #$7524
 @storeSeed:
-    sta z:$03
+    sta z:@lfsr
 @fillLoop:
     ldx #.loword(rngState)
     sep #$20
     .a8
     lda #$0F
-    sta z:$01
+    sta z:@bytesLeft
 @byteLoop:
     rep #$20
     .a16
-    lda z:$03
+    lda z:@lfsr
     and #$4001
     beq @shiftZero
     eor #$4001
     beq @shiftZero
-    lda z:$03
+    lda z:@lfsr
     ora #$8000
     lsr a
-    sta z:$03
+    sta z:@lfsr
     bra @checkBit
 @shiftZero:
-    lda z:$03
+    lda z:@lfsr
     lsr a
-    sta z:$03
+    sta z:@lfsr
 @checkBit:
     bit #$0001
     beq @byteLoop
@@ -695,17 +703,17 @@ Rng_Seed:
     .a8
     sta a:$0000,x
     inx
-    dec z:$01
+    dec z:@bytesLeft
     bne @byteLoop
     sep #$20
     ldx #.loword(rngState)
     lda #$0F
-    sta z:$01
+    sta z:@bytesLeft
     lda #$00
 @orLoop:
     ora a:$0000,x
     inx
-    dec z:$01
+    dec z:@bytesLeft
     bne @orLoop
     cmp #$FF
     bne @fillLoop

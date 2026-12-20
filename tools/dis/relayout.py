@@ -343,7 +343,7 @@ def split_items(lines, keyfn, generated=False):
 
 def addr_token(tok):
     """First address of an address / range token -> canonical address, or None."""
-    t = tok.split("-")[0].split("+")[0]
+    t = tok.split(",")[0].split("-")[0].split("+")[0]      # frames.txt: a list of addresses / ranges
     try:
         a = parse_addr(t)
     except ValueError:

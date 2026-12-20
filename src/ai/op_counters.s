@@ -119,6 +119,7 @@ Ai_OpSetC3:
 ; Returns A = random number 0..n, n = low nibble of the byte after the opcode
 ; (draws Ai_Random & 15 until it is <= n; 0 when n = 0). Y is preserved.
 Ai_RandomUpToOperand:
+@maximum = $01                          ; n: the operand's low nibble
     phd
     php
     rep #$20
@@ -133,11 +134,11 @@ Ai_RandomUpToOperand:
     lda f:Ai_Scripts+1,x
     and #$0F
     beq @return
-    sta z:$01
+    sta z:@maximum
 @retry:
     jsr Ai_Random
     and #$0F
-    cmp z:$01
+    cmp z:@maximum
     beq @return
     bcs @retry
 @return:

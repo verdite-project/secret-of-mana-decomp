@@ -46,6 +46,11 @@ Fx_InitHeap:
 ; or X = 0 when no run is free. Marks the run with owner 1 and updates fxHeapFirstFree and
 ; fxHeapHighWater.
 Fx_AllocBlocks:
+@blocksLeft = $01                       ; blocks left to scan, then to mark
+@runLength = $02                        ; A low byte at entry; high byte cleared for the word add
+@runStart = $04                         ; block index of the run
+@freeNeeded = $06                       ; free blocks still needed for the run
+@owner = $07                            ; written to fxHeapOwners (always 1)
     phd
     php
     rep #$30
@@ -66,38 +71,38 @@ Fx_AllocBlocks:
     pha
     plb
     pla
-    sta z:$02
-    stz z:$03
+    sta z:@runLength
+    stz z:@runLength+1
     lda #$01
-    sta z:$07
+    sta z:@owner
     ldx a:.loword(fxHeapFirstFree)
-    stx z:$04
+    stx z:@runStart
     lda #$F0
     sec
     sbc a:.loword(fxHeapFirstFree)
-    sta z:$01
-    lda z:$02
-    sta z:$06
+    sta z:@blocksLeft
+    lda z:@runLength
+    sta z:@freeNeeded
 @scan:
     lda a:.loword(fxHeapRuns),x
     bne @runUsed
-    dec z:$06
+    dec z:@freeNeeded
     beq @foundRun
     bra @nextBlock
 @runUsed:
-    lda z:$02
-    sta z:$06
-    stx z:$04
+    lda z:@runLength
+    sta z:@freeNeeded
+    stx z:@runStart
 @nextBlock:
     inx
-    dec z:$01
+    dec z:@blocksLeft
     bne @scan
     ldx #$0000
     bra @return
 @foundRun:
     lda #$F0
     sec
-    sbc z:$01
+    sbc z:@blocksLeft
     cmp a:.loword(fxHeapHighWater)
     beq @checkFirstFree
     bcc @checkFirstFree
@@ -105,11 +110,11 @@ Fx_AllocBlocks:
 @checkFirstFree:
     rep #$20
     .a16
-    lda z:$04
+    lda z:@runStart
     cmp a:.loword(fxHeapFirstFree)
     bne @markStart
     clc
-    adc z:$02
+    adc z:@runLength
     tay
     sep #$20
     .a8
@@ -117,34 +122,34 @@ Fx_AllocBlocks:
     lda a:.loword(fxHeapRuns),y
     beq @setFirstFree
     iny
-    dec z:$01
+    dec z:@blocksLeft
     bne @loop
     ldy #$0000
 @setFirstFree:
     sty a:.loword(fxHeapFirstFree)
     rep #$20
     .a16
-    lda z:$04
+    lda z:@runStart
     dec a
 @markStart:
     inc a
     tax
-    sta z:$04
+    sta z:@runStart
     sep #$20
     .a8
-    lda z:$02
-    sta z:$01
+    lda z:@runLength
+    sta z:@blocksLeft
 @markRun:
-    lda z:$01
+    lda z:@blocksLeft
     sta a:.loword(fxHeapRuns),x
-    lda z:$07
+    lda z:@owner
     sta a:.loword(fxHeapOwners),x
     inx
-    dec z:$01
+    dec z:@blocksLeft
     bne @markRun
     rep #$20
     .a16
-    lda z:$04
+    lda z:@runStart
     asl a
     asl a
     asl a
@@ -171,6 +176,10 @@ Fx_AllocBlocks:
 ; Frees the run of blocks at X: clears its run byte, shortens the run lengths of the
 ; free blocks before it and lowers fxHeapFirstFree. X = 0 or not on a block boundary: nothing.
 Fx_FreeBlocks:
+@blockIndex = $01
+@address = $02                          ; X at entry
+@runLength = $04
+@blocksLeft = $06
     phd
     php
     rep #$20
@@ -180,14 +189,14 @@ Fx_FreeBlocks:
     sbc #$0006
     tcd
     tcs
-    stx z:$02
+    stx z:@address
     txa
     beq @return
     sec
     sbc #$8200
     and #$003F
     bne @return
-    lda z:$02
+    lda z:@address
     sec
     sbc #$8200
     lsr a
@@ -198,7 +207,7 @@ Fx_FreeBlocks:
     lsr a
     sep #$20
     .a8
-    sta z:$01
+    sta z:@blockIndex
     rep #$20
     .a16
     and #$00FF
@@ -206,30 +215,30 @@ Fx_FreeBlocks:
     sep #$20
     .a8
     lda a:.loword(fxHeapRuns),x
-    sta z:$04
+    sta z:@runLength
     beq @done
     lda a:.loword(fxHeapRuns),x
-    sta z:$06
+    sta z:@blocksLeft
     phx
 @loop1:
     stz a:.loword(fxHeapRuns),x
     stz a:.loword(fxHeapOwners),x
     inx
-    dec z:$06
+    dec z:@blocksLeft
     bne @loop1
     plx
-    lda z:$04
+    lda z:@runLength
 @loop2:
     dex
     lda a:.loword(fxHeapRuns),x
     sec
-    sbc z:$04
+    sbc z:@runLength
     beq @updateFirstFree
     bcc @updateFirstFree
     sta a:.loword(fxHeapRuns),x
     bra @loop2
 @updateFirstFree:
-    lda z:$01
+    lda z:@blockIndex
     cmp a:.loword(fxHeapFirstFree)
     bcs @done
     sta a:.loword(fxHeapFirstFree)
@@ -278,6 +287,9 @@ Fx_Alloc:
 ; Allocates memory and fills it. In: X = size in bytes, A low byte = fill byte.
 ; Out: X = address.
 Fx_AllocFilled:
+@fillByte = $01                         ; A low byte at entry
+@address = $02
+@size = $04                             ; X at entry
     phd
     php
     rep #$30
@@ -298,14 +310,14 @@ Fx_AllocFilled:
     pha
     plb
     pla
-    sta z:$01
-    stx z:$04
+    sta z:@fillByte
+    stx z:@size
     jsr Fx_Alloc
-    stx z:$02
-    lda z:$01
-    ldy z:$04
+    stx z:@address
+    lda z:@fillByte
+    ldy z:@size
     jsr Fx_FillBytes
-    ldx z:$02
+    ldx z:@address
     plb
     rep #$20
     .a16

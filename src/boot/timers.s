@@ -53,6 +53,12 @@ AltLayer_TaskExit:
 ; first 29 rows take their tile numbers from the bytes at 7E:60C8 (attribute =
 ; palette, priority).
 AltLayer_Load:
+@rowsLeft = $01
+@tilemap = $03                          ; Tmap_Alloc buffer
+@unsetTileByte = $05                    ; never written; its one load is overwritten at once (dead)
+@tileAttribute = $06                    ; palette << 2 | priority
+@tileVram = $07                         ; Tile_AllocArea
+@tilesLeft = $09                        ; in the row
     phd
     php
     rep #$30
@@ -66,10 +72,10 @@ AltLayer_Load:
     lda #$0042
     ldx #$0011
     jsr Tile_AllocArea
-    stx z:$07
+    stx z:@tileVram
     lda #$0001
     jsr Dma_AllocRequest
-    lda z:$07
+    lda z:@tileVram
     sta a:DmaRequest::dest,x
     lda #$57C0
     sta a:DmaRequest::source,x
@@ -93,35 +99,35 @@ AltLayer_Load:
     asl a
     asl a
     ora #$20
-    sta z:$06
+    sta z:@tileAttribute
     rep #$20
     .a16
     lda #$0010
     jsr Tmap_Alloc
-    stx z:$03
+    stx z:@tilemap
     txy
     ldx #$0000
     sep #$20
     .a8
     lda #$1D
-    sta z:$01
+    sta z:@rowsLeft
 @rowLoop:
     lda #$20
-    sta z:$09
-    lda z:$05
+    sta z:@tilesLeft
+    lda z:@unsetTileByte
 @tileLoop:
     lda f:$7E60C8,x
     inx
     sta a:$0000,y
     iny
-    lda z:$06
+    lda z:@tileAttribute
     sta a:$0000,y
     iny
-    dec z:$09
+    dec z:@tilesLeft
     bne @tileLoop
-    dec z:$01
+    dec z:@rowsLeft
     bne @rowLoop
-    ldx z:$03
+    ldx z:@tilemap
     jsr Tmap_Upload
     rep #$20
     .a16
@@ -239,6 +245,7 @@ Timer_FreePool:
 ; Claims a free TimerSlot (state 0), with interrupts off. In: A low = owner task id.
 ; Out: X = slot (owner set, state 1 = stopped), 0 if all are taken; A low = entry DB.
 Timer_Alloc:
+@ownerId = $01
     phd
     php
     rep #$30
@@ -258,7 +265,7 @@ Timer_Alloc:
     pha
     plb
     pla
-    sta z:$01
+    sta z:@ownerId
     ldy #$0020
     ldx a:.loword(timerPool)
     php
@@ -279,7 +286,7 @@ Timer_Alloc:
     ldx #$0000
     bra @return
 @claim:
-    lda z:$01
+    lda z:@ownerId
     sta a:TimerSlot::owner,x
     lda #$01
     sta a:TimerSlot::state,x
@@ -313,6 +320,7 @@ Timer_Free:
 ; Frees every timer owned by a task, with interrupts off. In: A low = task id.
 ; A, X, Y clobbered.
 Timer_FreeOwnedBy:
+@taskId = $01
     phd
     php
     rep #$30
@@ -332,13 +340,13 @@ Timer_FreeOwnedBy:
     pha
     plb
     pla
-    sta z:$01
+    sta z:@taskId
     ldy #$0020
     ldx a:.loword(timerPool)
     php
     sei
 @scanLoop:
-    lda z:$01
+    lda z:@taskId
     cmp a:TimerSlot::owner,x
     bne @nextSlot
     stz a:TimerSlot::state,x
@@ -363,6 +371,7 @@ Timer_FreeOwnedBy:
 ; Starts a timer. In: X = slot, Y = frames. State 2 (counting), or 1 at once when Y = 0
 ; (no message is sent then). A clobbered.
 Timer_Start:
+@framesHigh = $01                       ; high byte of Y, to test Y = 0
     phd
     php
     rep #$30
@@ -384,11 +393,11 @@ Timer_Start:
     sep #$20
     .a8
     xba
-    sta z:$01
+    sta z:@framesHigh
     lda #$02
     sta a:TimerSlot::state,x
     tya
-    ora z:$01
+    ora z:@framesHigh
     bne @return
     lda #$01
     sta a:TimerSlot::state,x
@@ -470,6 +479,7 @@ Timer_StopAlt:
 ; address at payload+1, and sets state 1. In: X = slot. Out: X preserved (the tick loops
 ; rely on it).
 Timer_Expire:
+@slot = $01                             ; X at entry
     phd
     php
     rep #$30
@@ -478,9 +488,9 @@ Timer_Expire:
     phx
     tsc
     tcd
-    ldx z:$01
+    ldx z:@slot
     jsr Msg_Alloc
-    lda z:$01
+    lda z:@slot
     sta a:MsgRecord::payload+1,x
     tay
     sep #$20
@@ -489,7 +499,7 @@ Timer_Expire:
     sta a:MsgRecord::kind,x
     lda a:TimerSlot::owner,y
     jsr Msg_Send
-    ldx z:$01
+    ldx z:@slot
     lda #$01
     sta a:TimerSlot::state,x
     pla
@@ -502,6 +512,7 @@ Timer_Expire:
 ; is below $DE; counting timers lose a frame and expire at 0 (Timer_Expire). Leaves the
 ; number of slots not reached in timerTickRemaining (0 when all were done).
 Timer_TickBeforeVblank:
+@slotsLeft = $01
     phd
     php
     rep #$30
@@ -518,7 +529,7 @@ Timer_TickBeforeVblank:
     plb
     ldx a:.loword(timerPool)
     lda #$20
-    sta z:$01
+    sta z:@slotsLeft
 @slotLoop:
     lda f:SLHV
     lda f:OPVCT
@@ -542,10 +553,10 @@ Timer_TickBeforeVblank:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@slotsLeft
     bne @slotLoop
 @saveRemaining:
-    lda z:$01
+    lda z:@slotsLeft
     sta a:.loword(timerTickRemaining)
     plb
     pla
@@ -556,6 +567,7 @@ Timer_TickBeforeVblank:
 ; Interrupt tick, second part: steps the last timerTickRemaining slots that
 ; Timer_TickBeforeVblank did not reach (timerTickRemaining is not cleared).
 Timer_TickRemaining:
+@slotsLeft = $01
     phd
     php
     rep #$30
@@ -574,7 +586,7 @@ Timer_TickRemaining:
     .a16
     lda a:.loword(timerTickRemaining)
     beq @return
-    sta z:$01
+    sta z:@slotsLeft
     sec
     sbc #$0020
     eor #$FFFF
@@ -597,7 +609,7 @@ Timer_TickRemaining:
     txa
     adc #$0004
     tax
-    dec z:$01
+    dec z:@slotsLeft
     bne @slotLoop
 @return:
     plb

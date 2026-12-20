@@ -210,6 +210,12 @@ def main():
                 nerr += 1
             else:
                 nwarn += 1
+    import frames
+    fc = frames.counts(prog)
+    mods = [args.module] if args.module else sorted(fc)
+    print("frames: frame operands named %d of %d%s" % (
+        sum(fc[m][0] for m in mods if m in fc), sum(fc[m][1] for m in mods if m in fc),
+        "" if args.module else " (" + ", ".join("%s %d/%d" % (m, fc[m][0], fc[m][1]) for m in mods) + ")"))
     named = sum(1 for l in prog.labels.values() if not l.auto)
     print("lint: %d error(s), %d warning(s); %d labels named of %d; %d RAM symbols, %d structs, %d constants" % (
         nerr, nwarn, named, len(prog.labels), len(prog.ram_syms), len(database.structs), len(database.consts)))

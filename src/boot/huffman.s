@@ -55,6 +55,13 @@ Huff_FreeTree:
 ; c + 1 nodes past the current one (4 bytes per node) or, past the node area, to a leaf slot
 ; at huffTree + $3FC; then n + 1 leaf values (stored as words). Out: A = the first word.
 Huff_BuildTree:
+@description = $01                      ; X, A low at entry
+@leavesLeft = $04
+@nodesLeft = $04
+@leafCount = $06                        ; node count + 1
+@node = $08                             ; huffTree node being filled
+@leafArea = $0A                         ; huffTree + $3FC
+@childPair = $0C                        ; the node's two child bytes: zero child, one child
     phd
     php
     rep #$30
@@ -77,79 +84,79 @@ Huff_BuildTree:
     pla
     rep #$20
     .a16
-    sta z:$03
-    stx z:$01
+    sta z:@description+2
+    stx z:@description
     ldy #$0000
-    lda [$01],y
+    lda [@description],y
     xba
     and #$00FF
     inc a
-    sta z:$06
+    sta z:@leafCount
     dec a
-    sta z:$04
+    sta z:@nodesLeft
     iny
     iny
     ldx a:.loword(huffTree)
     txa
     clc
     adc #$03FC
-    sta z:$0A
+    sta z:@leafArea
 @nodeLoop:
-    stx z:$08
-    lda [$01],y
+    stx z:@node
+    lda [@description],y
     iny
     iny
-    sta z:$0C
+    sta z:@childPair
     and #$00FF
     inc a
     asl a
     asl a
     clc
-    adc z:$08
-    cmp z:$0A
+    adc z:@node
+    cmp z:@leafArea
     bcc @storeZeroChild
     sec
-    sbc z:$0A
+    sbc z:@leafArea
     lsr a
     clc
-    adc z:$0A
+    adc z:@leafArea
 @storeZeroChild:
     sta a:HuffNode::zeroChild,x
-    lda z:$0D
+    lda z:@childPair+1
     and #$00FF
     inc a
     asl a
     asl a
     clc
-    adc z:$08
-    cmp z:$0A
+    adc z:@node
+    cmp z:@leafArea
     bcc @storeOneChild
     sec
-    sbc z:$0A
+    sbc z:@leafArea
     lsr a
     clc
-    adc z:$0A
+    adc z:@leafArea
 @storeOneChild:
     sta a:HuffNode::oneChild,x
     clc
     txa
     adc #$0004
     tax
-    dec z:$04
+    dec z:@nodesLeft
     bne @nodeLoop
-    lda z:$06
-    sta z:$04
-    ldx z:$0A
+    lda z:@leafCount
+    sta z:@leavesLeft
+    ldx z:@leafArea
 @leafLoop:
-    lda [$01],y
+    lda [@description],y
     iny
     and #$00FF
     sta a:$0000,x
     inx
     inx
-    dec z:$04
+    dec z:@leavesLeft
     bne @leafLoop
-    lda [$01]
+    lda [@description]
     plb
     sta $0C,s
     tsc
@@ -192,6 +199,7 @@ Huff_InitStream:
 ; In: X = bit reader. Walks the Huffman tree from the root one bit at a time (refilling
 ; 16 bits at a time) until a leaf. Out: A = leaf value.
 Huff_DecodeSymbol:
+@streamPointer = $01                    ; HuffReader::pointer
     phd
     php
     rep #$30
@@ -203,9 +211,9 @@ Huff_DecodeSymbol:
     tcd
     tcs
     lda a:HuffReader::pointer,x
-    sta z:$01
+    sta z:@streamPointer
     lda a:HuffReader::pointer+2,x
-    sta z:$03
+    sta z:@streamPointer+2
     ldy a:.loword(huffTree)
 @bitLoop:
     lda a:HuffReader::bitsLeft,x
@@ -214,11 +222,11 @@ Huff_DecodeSymbol:
     clc
     adc #$0010
     sta a:HuffReader::bitsLeft,x
-    lda [$01]
+    lda [@streamPointer]
     xba
     sta a:HuffReader::bitBuffer,x
-    inc z:$01
-    inc z:$01
+    inc z:@streamPointer
+    inc z:@streamPointer
 @takeBit:
     dec a:HuffReader::bitsLeft,x
     asl a:HuffReader::bitBuffer,x
@@ -232,7 +240,7 @@ Huff_DecodeSymbol:
     bit #$FF00
     bne @bitLoop
     tay
-    lda z:$01
+    lda z:@streamPointer
     sta a:HuffReader::pointer,x
     tya
     sep #$20

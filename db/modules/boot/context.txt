@@ -310,3 +310,21 @@
 7E:D3C4-7E:D3CC X=PpuWriteNode
 7E:D45C-7E:D45F X=PpuWriteNode
 7E:D588-7E:D5A6 X=DmaRequest
+
+# The stack frame after a call to Spr_Alloc (7E:B6D0). regs.py has no D summary for it: its group
+# path (sprSingleObjects = 0) pulls two bytes more than it pushed (plx before the shared exit), so
+# the stack is unknown at its PLD. That path never runs: sprSingleObjects is written only by
+# Spr_Init (A bit 0), and both callers of Spr_Init pass A with bit 0 set ($0B01, $0F01). The path
+# that runs restores D with PLD, so D stays the caller's frame up to and including its own PLD.
+7E:939E-7E:93F3 D=frame-$09
+7E:9473-7E:94BE D=frame-$07
+7E:B35E-7E:B3A7 D=frame-$07
+7E:B9B8-7E:BA00 D=frame-$0D  # from the loop head, which the call path re-enters
+
+# Util_Copy, Util_CopyFar, Util_CopyBackward: each chunk runs an MVN stub built in the routine's own
+# frame (bytes at D+1..D+4: MVN opcode, banks, RTL) and comes back by RTL to the Resume entry, which
+# branches back to the MoveChunk entry. Nothing in the stub writes D, so the routine's frame holds
+# on the whole loop; the trace cannot follow the RTL and loses D at the Resume/MoveChunk merge.
+7E:C3F2-7E:C41E D=frame-$09
+7E:C486-7E:C4B3 D=frame-$07
+7E:C521-7E:C545 D=frame-$09

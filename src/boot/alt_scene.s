@@ -9,6 +9,7 @@
 ; Main of task record 7E:601E (started by AltSeq_Init): builds the scene and animates
 ; it for ever (AltScene_Run does not return).
 AltScene_TaskMain:
+@scene = $01                            ; AltScene record
     phd
     php
     rep #$30
@@ -26,8 +27,8 @@ AltScene_TaskMain:
     rep #$20
     .a16
     jsr AltScene_Create
-    stx z:$01
-    ldx z:$01
+    stx z:@scene
+    ldx z:@scene
     jsr AltScene_Run
     plb
     sep #$20
@@ -61,6 +62,11 @@ AltScene_TaskExit:
 ; its 9 sprite objects with the palette from 7E:5180 at the positions of the table at
 ; 7E:6028 (y + $86, x + $60). Out: X = record.
 AltScene_Create:
+@spritesLeft = $01
+@scene = $03                            ; AltScene record (Mem_AllocFilled)
+@palette = $05                          ; Pal_Upload result
+@positionIndex = $07                    ; into the table at 7E:6028, 2 bytes per sprite
+@spriteSlot = $09                       ; scene + 2 * sprite: the AltScene::sprites entry
     phd
     php
     rep #$30
@@ -77,7 +83,7 @@ AltScene_Create:
     ldx #$0018
     lda #$00
     jsr Mem_AllocFilled
-    stx z:$03
+    stx z:@scene
     lda #$08
     jsr Pal_Alloc
     phx
@@ -88,21 +94,21 @@ AltScene_Create:
     jsr Pal_Load
     plx
     jsr Pal_Upload
-    ldx z:$03
+    ldx z:@scene
     sta a:AltScene::palette,x
-    sta z:$05
+    sta z:@palette
     lda #$09
-    sta z:$01
-    stz z:$07
-    stz z:$08
+    sta z:@spritesLeft
+    stz z:@positionIndex
+    stz z:@positionIndex+1
 @spriteLoop:
-    stx z:$09
+    stx z:@spriteSlot
     jsr Spr_Alloc
-    lda z:$05
+    lda z:@palette
     sta a:SprObject::palette,x
     stz a:SprObject::yPos+1,x
     txy
-    ldx z:$07
+    ldx z:@positionIndex
     lda f:$7E6028,x
     inx
     clc
@@ -116,17 +122,17 @@ AltScene_Create:
     clc
     adc #$0060
     sta a:SprObject::xPos,y
-    stx z:$07
-    ldx z:$09
+    stx z:@positionIndex
+    ldx z:@spriteSlot
     tya
     sta a:AltScene::sprites,x
     inx
     inx
     sep #$20
     .a8
-    dec z:$01
+    dec z:@spritesLeft
     bne @spriteLoop
-    ldx z:$03
+    ldx z:@scene
     rep #$20
     .a16
     tsc
@@ -139,6 +145,7 @@ AltScene_Create:
 
 ; In: X = scene record. Endless: AltScene_Animate, then wait +$14 frames.
 AltScene_Run:
+@scene = $01                            ; X at entry
     phd
     php
     rep #$30
@@ -149,11 +156,11 @@ AltScene_Run:
     tcd
     sep #$20
     .a8
-    stx z:$01
+    stx z:@scene
 @frameLoop:
-    ldx z:$01
+    ldx z:@scene
     jsr AltScene_Animate
-    ldx z:$01
+    ldx z:@scene
     ldy a:AltScene::waitFrames,x
     tyx
     jsr Task_WaitMessage
@@ -168,6 +175,8 @@ AltScene_Run:
 ; Steps the scene's frame 0-3; after the last it goes back to 0 and picks a wait of 8
 ; (one time in 4) or 16 frames. Object n gets tile (table at 7E:603A)[frame] + n.
 AltScene_Animate:
+@spritesLeft = $01
+@scene = $03                            ; X at entry
     phd
     php
     rep #$30
@@ -178,7 +187,7 @@ AltScene_Animate:
     sbc #$0004
     tcd
     tcs
-    stx z:$03
+    stx z:@scene
     lda a:AltScene::frame,x
     inc a
     cmp #$0004
@@ -191,17 +200,17 @@ AltScene_Animate:
 @storeWait:
     clc
     adc #$0008
-    ldx z:$03
+    ldx z:@scene
     sta a:AltScene::waitFrames,x
     lda #$0000
 @storeFrame:
     sta a:AltScene::frame,x
     tax
     lda #$0009
-    sta z:$01
+    sta z:@spritesLeft
     lda f:$7E603A,x
     and #$00FF
-    ldx z:$03
+    ldx z:@scene
 @spriteLoop:
     ldy a:AltScene::sprites,x
     sta a:SprObject::tile,y
@@ -214,7 +223,7 @@ AltScene_Animate:
     inc a
     inx
     inx
-    dec z:$01
+    dec z:@spritesLeft
     bne @spriteLoop
     sep #$20
     .a8
@@ -231,6 +240,10 @@ AltScene_Animate:
 ; first 14 rows count up 16 tiles per row (left half; the right half the same tiles + $100),
 ; the rest $210F; uploads it and queues BG3VOFS = $FFC8, BG3HOFS = 0.
 AltScene_LoadBackground:
+@rowsLeft = $01
+@tilemap = $03                          ; Tmap_Alloc buffer
+@tileEntry = $05                        ; next tilemap word: attribute | tile number
+@tileVram = $07                         ; Tile_AllocArea
     phd
     php
     rep #$30
@@ -244,10 +257,10 @@ AltScene_LoadBackground:
     lda #$0049
     ldx #$0200
     jsr Tile_AllocArea
-    stx z:$07
+    stx z:@tileVram
     lda #$0001
     jsr Dma_AllocRequest
-    lda z:$07
+    lda z:@tileVram
     sta a:DmaRequest::dest,x
     lda #$2000
     sta a:DmaRequest::source,x
@@ -262,7 +275,7 @@ AltScene_LoadBackground:
     jsr Dma_Submit
     lda #$0001
     jsr Dma_AllocRequest
-    lda z:$07
+    lda z:@tileVram
     clc
     adc #$0800
     sta a:DmaRequest::dest,x
@@ -292,15 +305,15 @@ AltScene_LoadBackground:
     lda #$00
     rep #$20
     .a16
-    sta z:$05
+    sta z:@tileEntry
     lda #$0019
     jsr Tmap_Alloc
-    stx z:$03
+    stx z:@tilemap
     lda #$000E
-    sta z:$01
+    sta z:@rowsLeft
 @rowLoop:
     ldy #$0010
-    lda z:$05
+    lda z:@tileEntry
 @tileLoop:
     sta a:$0000,x
     eor #$0100
@@ -311,12 +324,12 @@ AltScene_LoadBackground:
     inc a
     dey
     bne @tileLoop
-    sta z:$05
+    sta z:@tileEntry
     clc
     txa
     adc #$0020
     tax
-    dec z:$01
+    dec z:@rowsLeft
     bne @rowLoop
     ldy #$0640
     lda #$210F
@@ -326,7 +339,7 @@ AltScene_LoadBackground:
     inx
     dey
     bne @fillLoop
-    ldx z:$03
+    ldx z:@tilemap
     jsr Tmap_Upload
     lda #$0012
     jsr Ppu_BeginWrite

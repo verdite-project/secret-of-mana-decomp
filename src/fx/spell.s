@@ -113,6 +113,10 @@ Fx_PlayEffectSound:
 ; starts its palette layer (Fx_StartPaletteLayer). In: X = definition address in the
 ; Fx_EffectData bank, Y = FxSpellEffect. Out: X = palette layer.
 Fx_LoadEffect:
+@spellEffect = $01                      ; Y at entry
+@tileBuffer = $03                       ; Fx_Alloc of tileCount * 32 bytes
+@definition = $05                       ; X at entry, then its offset in Fx_EffectData
+@tileCount = $07                        ; definition byte 0
     phd
     php
     rep #$20
@@ -128,22 +132,22 @@ Fx_LoadEffect:
     lda #$7E
     pha
     plb
-    stx z:$05
-    sty z:$01
+    stx z:@definition
+    sty z:@spellEffect
     lda #$0F
     xba
     lda #$01
     jsr Fx_InitSprites
     rep #$20
     .a16
-    lda z:$05
+    lda z:@definition
     sec
     sbc #.loword(Fx_EffectData)
-    sta z:$05
+    sta z:@definition
     tax
     lda f:Fx_EffectData,x
     and #$00FF
-    sta z:$07
+    sta z:@tileCount
     asl a
     asl a
     asl a
@@ -151,36 +155,36 @@ Fx_LoadEffect:
     asl a
     tax
     jsr Fx_Alloc
-    stx z:$03
-    ldx z:$05
+    stx z:@tileBuffer
+    ldx z:@definition
     lda f:Fx_EffectData+1,x
     tay
     sep #$20
     .a8
-    ldx z:$01
+    ldx z:@spellEffect
     lda a:FxSpellEffect::caster+1,x
     sec
     sbc #$E0
     lsr a
     xba
-    lda z:$07
-    ldx z:$03
+    lda z:@tileCount
+    ldx z:@tileBuffer
     jsr Fx_ExpandEffectTiles
     jsr Fx_WaitFrame
-    ldx z:$05
+    ldx z:@definition
     rep #$20
     .a16
     lda f:Fx_EffectData+4,x
     tay
     lda f:Fx_EffectData+3,x
-    ldx z:$03
+    ldx z:@tileBuffer
     jsr Fx_QueueVramBlocks
-    ldx z:$05
+    ldx z:@definition
     lda f:Fx_EffectData+14,x
-    ldx z:$01
+    ldx z:@spellEffect
     jsr Fx_PlayEffectSound
-    ldy z:$01
-    ldx z:$05
+    ldy z:@spellEffect
+    ldx z:@definition
     jsr Fx_StartPaletteLayer
     plb
     tsc
@@ -196,6 +200,9 @@ Fx_LoadEffect:
 ; arguments (x at z:$08, y at z:$0A) + 4 * the high byte's low / high nibble - 32; then
 ; Fx_DrawSprite. The palette is not touched. Out: X += 2.
 Fx_SetSpriteFromFrame:
+@frameWord = $01                        ; low byte: tile bits 0-5, flags bits 6-7; high byte: x / y offset nibbles
+@argPosX = $08                          ; stack argument pushed last by the caller
+@argPosY = $0A                          ; stack argument pushed first by the caller
     phd
     php
     rep #$20
@@ -213,11 +220,11 @@ Fx_SetSpriteFromFrame:
     .a16
     phx
     lda f:Fx_EffectData,x
-    sta z:$01
+    sta z:@frameWord
     ldx a:$0000,y
     sep #$20
     .a8
-    lda z:$01
+    lda z:@frameWord
     cmp #$FF
     beq @hide
     rep #$20
@@ -233,10 +240,10 @@ Fx_SetSpriteFromFrame:
     sta a:FxSprite::tile,x
     sep #$20
     .a8
-    lda z:$01
+    lda z:@frameWord
     and #$C0
     sta a:FxSprite::flags,x
-    lda z:$02
+    lda z:@frameWord+1
     lsr a
     lsr a
     rep #$20
@@ -245,11 +252,11 @@ Fx_SetSpriteFromFrame:
     sec
     sbc #$0020
     clc
-    adc z:$0A
+    adc z:@argPosY
     sta a:FxSprite::posY,x
     sep #$20
     .a8
-    lda z:$02
+    lda z:@frameWord+1
     asl a
     asl a
     rep #$20
@@ -258,7 +265,7 @@ Fx_SetSpriteFromFrame:
     sec
     sbc #$0020
     clc
-    adc z:$08
+    adc z:@argPosX
     sta a:FxSprite::posX,x
     sep #$20
     .a8
@@ -280,6 +287,7 @@ Fx_SetSpriteFromFrame:
 ; Gets the effect position of actor slot A: posX = screenX, posY = screenY - height - 8.
 ; In: A low byte = actor slot, X = FxPosition record.
 Fx_GetActorPosition:
+@height = $01                           ; Actor::height of the slot
     phd
     php
     rep #$30
@@ -307,12 +315,12 @@ Fx_GetActorPosition:
     tax
     lda f:actors+Actor::height,x
     and #$00FF
-    sta z:$01
+    sta z:@height
     lda f:actors+Actor::screenX,x
     sta a:FxPosition::posX,y
     lda f:actors+Actor::screenY,x
     sec
-    sbc z:$01
+    sbc z:@height
     sec
     sbc #$0008
     sta a:FxPosition::posY,y
@@ -328,6 +336,8 @@ Fx_GetActorPosition:
 ; Allocates a list of sprites and stores their addresses as words at X.
 ; In: A low = count, A high = palette, X = list.
 Fx_AllocSpriteList:
+@spritesLeft = $01                      ; A low byte at entry
+@palette = $02                          ; A high byte at entry
     phd
     php
     rep #$30
@@ -340,14 +350,14 @@ Fx_AllocSpriteList:
     phx
     sep #$20
     .a8
-    sta z:$01
+    sta z:@spritesLeft
     xba
-    sta z:$02
+    sta z:@palette
 @loop:
     phx
     lda #$0F
     jsl Fx_AllocSpriteFar
-    lda z:$02
+    lda z:@palette
     sta a:FxSprite::palette,x
     rep #$20
     .a16
@@ -358,7 +368,7 @@ Fx_AllocSpriteList:
     .a8
     inx
     inx
-    dec z:$01
+    dec z:@spritesLeft
     bne @loop
     pla
     pla
@@ -368,6 +378,7 @@ Fx_AllocSpriteList:
 
 ; Frees a list of sprites (Fx_FreeSpriteFar). In: A low byte = count, X = list of sprite words.
 Fx_FreeSpriteList:
+@spritesLeft = $01                      ; A low byte at entry
     phd
     php
     rep #$30
@@ -381,7 +392,7 @@ Fx_FreeSpriteList:
     phb
     sep #$20
     .a8
-    sta z:$01
+    sta z:@spritesLeft
     txy
 @loop:
     phy
@@ -390,7 +401,7 @@ Fx_FreeSpriteList:
     ply
     iny
     iny
-    dec z:$01
+    dec z:@spritesLeft
     bne @loop
     pla
     plp
@@ -596,6 +607,9 @@ Fx_BeginSpellEffect:
 ; unchanged for another round; otherwise frees the effect, restores the VRAM blocks and
 ; the NMI vector and returns X = 0. In: X = effect or 0 (0 only restores).
 Fx_EndSpellEffectRound:
+@slotsLeft = $01
+@spellEffect = $03                      ; X at entry
+@effectSlot = $05
     phd
     php
     rep #$20
@@ -608,26 +622,26 @@ Fx_EndSpellEffectRound:
     .i16
     cpx #$0000
     beq @finish
-    stx z:$03
+    stx z:@spellEffect
     lda #$0004
-    sta z:$01
+    sta z:@slotsLeft
     clc
     txa
     adc #$0000
     tax
 @nextSlot:
-    stx z:$05
+    stx z:@effectSlot
     lda a:FxEffectSlot::endHandler,x
     beq @clearSlot
     pea .loword(@clearSlot-1)
     txy
     ldx a:FxEffectSlot::arg,y
-    ldy z:$03
+    ldy z:@spellEffect
     dec a
     pha
     rts
 @clearSlot:
-    ldx z:$05
+    ldx z:@effectSlot
     stz a:FxEffectSlot::stepHandler,x
     stz a:FxEffectSlot::arg,x
     stz a:FxEffectSlot::endHandler,x
@@ -635,12 +649,12 @@ Fx_EndSpellEffectRound:
     txa
     adc #$0008
     tax
-    dec z:$01
+    dec z:@slotsLeft
     bne @nextSlot
-    ldx z:$03
+    ldx z:@spellEffect
     lda a:FxSpellEffect::repeat,x
     bne @return
-    ldx z:$03
+    ldx z:@spellEffect
     jsr Fx_Free
     jsr Fx_WaitFrame
 @finish:
@@ -672,6 +686,11 @@ Fx_SpellKindHandlers:
 ; frame until none returns $FF or frameLimit frames have passed (0 = 65536), then
 ; Fx_EndSpellEffectRound. In: X = caster (any actor address; reduced to its record).
 Fx_RunSpellEffect:
+@framesLeft = $01                       ; from frameLimit (0 = 65536)
+@spellEffect = $03
+@effectSlot = $05
+@slotsLeft = $07
+@allFinished = $09                      ; low byte $FF until a step handler returns $FF
     phd
     php
     rep #$20
@@ -698,31 +717,31 @@ Fx_RunSpellEffect:
     .i16
     cpx #$0000
     beq @checkRepeat
-    stx z:$03
+    stx z:@spellEffect
 @nextRound:
     jsr Fx_WaitFrame
-    ldx z:$03
+    ldx z:@spellEffect
     lda a:FxSpellEffect::kind,x
     and #$00FF
     asl a
     txy
     tax
     jsr (.loword(Fx_SpellKindHandlers),x)
-    ldx z:$03
+    ldx z:@spellEffect
     lda a:FxSpellEffect::frameLimit,x
-    sta z:$01
+    sta z:@framesLeft
     jsr Fx_WaitFrame
 @frameLoop:
-    ldx z:$03
+    ldx z:@spellEffect
     lda #$00FF
-    sta z:$09
+    sta z:@allFinished
     lda #$0004
-    sta z:$07
+    sta z:@slotsLeft
     txa
     clc
     adc #$0000
 @nextSlot:
-    sta z:$05
+    sta z:@effectSlot
     tay
     lda a:FxEffectSlot::stepHandler,y
     beq @slotDone
@@ -733,21 +752,21 @@ Fx_RunSpellEffect:
     rts
 @slotDone:
     eor #$00FF
-    and z:$09
-    sta z:$09
-    lda z:$05
+    and z:@allFinished
+    sta z:@allFinished
+    lda z:@effectSlot
     clc
     adc #$0008
-    dec z:$07
+    dec z:@slotsLeft
     bne @nextSlot
     jsr Fx_WaitFrame
-    lda z:$09
+    lda z:@allFinished
     and #$00FF
     bne @endRound
-    dec z:$01
+    dec z:@framesLeft
     bne @frameLoop
 @endRound:
-    ldx z:$03
+    ldx z:@spellEffect
 @checkRepeat:
     jsr Fx_EndSpellEffectRound
     cpx #$0000

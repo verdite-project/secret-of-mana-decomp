@@ -54,6 +54,13 @@ Vram_Shutdown:
 ; units: 4 for BG, 8 for OBJ). Finds that many free consecutive units at an aligned start and
 ; marks them with the owner. Out: A low = first unit, $FF if none.
 Vram_AllocUnits:
+@candidatesLeft = $01                   ; aligned start units left to try: 32 halved per alignment bit
+@unitsToMark = $01
+@unitCount = $02                        ; A low at entry
+@runLeft = $03                          ; free units still to find from the candidate
+@owner = $04                            ; A high at entry
+@alignStep = $05                        ; owner >> 4 (high byte cleared)
+@candidate = $07                        ; vramOwners address of the start unit tried
     phd
     php
     rep #$30
@@ -74,63 +81,63 @@ Vram_AllocUnits:
     pha
     plb
     pla
-    sta z:$02
+    sta z:@unitCount
     xba
-    sta z:$04
+    sta z:@owner
     lsr a
     lsr a
     lsr a
     lsr a
-    sta z:$05
-    stz z:$06
+    sta z:@alignStep
+    stz z:@alignStep+1
     lda #$20
-    sta z:$01
-    lda z:$05
+    sta z:@candidatesLeft
+    lda z:@alignStep
     ldx a:.loword(vramOwners)
 @alignLoop:
     lsr a
     bcs @scanLoop
-    lsr z:$01
+    lsr z:@candidatesLeft
     bra @alignLoop
 @scanLoop:
     lda a:$0000,x
     bne @nextCandidate
-    stx z:$07
-    lda z:$02
-    sta z:$03
+    stx z:@candidate
+    lda z:@unitCount
+    sta z:@runLeft
 @runLoop:
-    dec z:$03
+    dec z:@runLeft
     beq @runFound
     inx
     lda a:$0000,x
     beq @runLoop
-    ldx z:$07
+    ldx z:@candidate
 @nextCandidate:
     clc
     rep #$20
     .a16
     txa
-    adc z:$05
+    adc z:@alignStep
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@candidatesLeft
     bne @scanLoop
     lda #$FF
     bra @return
 @runFound:
-    lda z:$02
-    sta z:$01
-    ldx z:$07
-    lda z:$04
+    lda z:@unitCount
+    sta z:@unitsToMark
+    ldx z:@candidate
+    lda z:@owner
 @markLoop:
     sta a:$0000,x
     inx
-    dec z:$01
+    dec z:@unitsToMark
     bne @markLoop
     rep #$20
     .a16
-    lda z:$07
+    lda z:@candidate
     sec
     sbc a:.loword(vramOwners)
     sep #$20
@@ -152,6 +159,7 @@ Vram_AllocUnits:
 ; In: A low = unit. Frees every unit whose owner byte equals that unit's (all VRAM of the
 ; same layer code). A, X clobbered.
 Vram_FreeUnits:
+@unitsLeft = $01
     phd
     php
     rep #$30
@@ -180,7 +188,7 @@ Vram_FreeUnits:
     sep #$20
     .a8
     lda #$20
-    sta z:$01
+    sta z:@unitsLeft
     lda a:$0000,x
     ldx a:.loword(vramOwners)
 @scanLoop:
@@ -189,7 +197,7 @@ Vram_FreeUnits:
     stz a:$0000,x
 @nextUnit:
     inx
-    dec z:$01
+    dec z:@unitsLeft
     bne @scanLoop
     plb
     pla

@@ -1,0 +1,304 @@
+# Names of stack-frame locals and stack arguments (docs/database.md, "Frame locals").
+# <routine address | range>[,...]  <offset>  <size>  <name>  [# note, copied into the source]
+
+# Util_Copy / Util_CopyFar / Util_CopyBackward: the four bytes at $01-$04 are the stub the long
+# path runs (MVN or MVP with both banks, then RTL or RTS); the count's low byte is the stub's
+# length - 1 and its high byte + 1 the number of runs.
+7E:C3BF                  $01  1  stubOpcode   # MVN ($54)
+7E:C4DC                  $01  1  stubOpcode   # MVP ($44)
+7E:C44E                  $01  1  stubOpcode   # MVN ($54)
+7E:C3BF,7E:C44E,7E:C4DC  $02  1  stubDestBank
+7E:C3BF,7E:C44E,7E:C4DC  $03  1  stubSourceBank
+7E:C3BF                  $04  1  stubReturn   # RTL ($6B)
+7E:C4DC                  $04  1  stubReturn   # RTS ($60)
+7E:C44E                  $04  1  stubReturn   # RTL ($6B)
+7E:C3BF-7E:C41E  $05  2  byteCount            # A at entry, then count - 1: low byte = run length - 1, high byte + 1 = runs left
+7E:C41E-7E:C445  $05  2  wordsLeft
+7E:C44E  $0A  3  argDestination
+7E:C44E  $0D  3  argSource
+7E:C44E  $10  2  argCount                     # bytes; on the long path count - 1: low byte = run length - 1, high byte + 1 = runs left
+7E:C4DC-7E:C545  $05  2  byteCount            # A at entry, then count - 1: low byte = run length - 1, high byte + 1 = runs left
+7E:C545-7E:C569  $05  2  byteCount
+7E:C569-7E:C57A  $05  2  wordsLeft
+7E:C583  $01  2  lowBound                     # address of the first entry still in range
+7E:C583  $03  2  highBound                    # address past the last entry still in range
+7E:C5D1  $01  2  array
+7E:C5D1  $03  2  value
+7E:C5D1  $05  2  count                        # A at entry
+7E:C621  $01  2  resultRect                   # A at entry
+7E:C621  $03  2  overlapLeft
+7E:C621  $05  2  overlapTop
+7E:C621  $07  2  overlapRight
+7E:C621  $09  2  overlapBottom                # in the cell of A at entry
+7E:C288  $01  2  limit                        # n; 256 when A low was 0
+7E:C288  $03  2  drawMask                     # bit length of n - 1, as a mask
+7E:C2D9  $01  1  bytesLeft                    # of the 15 rngState bytes
+7E:C2D9  $03  2  lfsr
+7E:C6CB  $01  1  recordsLeft
+7E:C73B  $01  2  recordsLeft
+7E:C73B  $03  2  buffer
+7E:C76D  $01  1  layerAndSize                 # A low at entry: bits 0-1 size, bits 2-3 layer
+7E:C76D  $02  2  record                       # Tmap_GetRecord
+7E:C76D  $04  1  layer                        # bits 2-3 of layerAndSize: picks BGnSC and the scroll registers
+7E:C76D  $06  1  scValue                      # BGnSC: VRAM unit << 2 | size
+7E:C826  $01  2  record
+7E:C870  $01  2  vramAddress                  # VRAM unit * $400
+7E:C870  $03  2  buffer
+7E:C870  $05  2  byteCount                    # size byte * $100
+7E:C985  $01  1  bytesLeft
+7E:C985  $02  3  destination
+7E:CA65  $01  1  rowsLeft
+7E:CA65  $03  2  tilemap                      # Tmap_Alloc buffer
+7E:CA65  $05  1  unsetTileByte                # never written; its one load is overwritten at once (dead)
+7E:CA65  $06  1  tileAttribute                # palette << 2 | priority
+7E:CA65  $07  2  tileVram                     # Tile_AllocArea
+7E:CA65  $09  1  tilesLeft                    # in the row
+7E:CB86  $01  1  ownerId
+7E:CBDC  $01  1  taskId
+7E:CC16  $01  1  framesHigh                   # high byte of Y, to test Y = 0
+7E:CC8C  $01  2  slot                         # X at entry
+7E:CCB7  $01  1  slotsLeft
+7E:CD05  $01  2  slotsLeft
+7E:CD82  $01  1  tilesLeft                    # in the row
+7E:CD82  $02  1  rowsLeft
+7E:CD82  $03  1  tileAttribute                # titleTextAttribute
+7E:CE6B  $01  2  topLine
+7E:CE6B  $03  2  bottomLine
+7E:CE6B-7E:CE98  $05  2  bandHeight           # X at entry
+7E:CE6B  $07  2  tmWrite                      # PpuWriteNode of the TM write (Ppu_BeginWrite $2C)
+7E:CE98-7E:CFE2  $05  2  linesInBand          # bottomLine - topLine
+7E:CFE2  $01  1  messageType                  # payload byte 0
+7E:CFE2  $02  1  payloadParam                 # payload byte 1; the reply carries 1 when it is 4
+7E:D023  $01  1  slotsLeft                    # of the 20 titleChildTasks bytes
+7E:D023  $02  1  senderTaskId                 # MsgRecord::kind of the message
+7E:D051  $01  1  flyersLeft
+7E:D2FC  $02  2  bandHeight
+7E:D377  $02  2  bandHeight
+7E:D3AA  $01  1  slotsLeft                    # of the 20 titleChildTasks bytes
+7E:D473  $01  1  wavesLeft
+7E:D473  $02  1  flyerRoundsLeft              # Title_StartFlyers calls left in the wave
+7E:D5F3-7E:D64F  $01  1  candidatesLeft       # aligned start units left to try: 32 halved per alignment bit
+7E:D64F-7E:D678  $01  1  unitsToMark
+7E:D5F3  $02  1  unitCount                    # A low at entry
+7E:D5F3  $03  1  runLeft                      # free units still to find from the candidate
+7E:D5F3  $04  1  owner                        # A high at entry
+7E:D5F3  $05  2  alignStep                    # owner >> 4 (high byte cleared)
+7E:D5F3  $07  2  candidate                    # vramOwners address of the start unit tried
+7E:D678  $01  1  unitsLeft
+7E:801A  $01  1  areasLeft
+7E:805F  $01  1  layerCodeDiv4                # ored with layer code >> 4 for the area index
+7E:809B  $01  1  layerAndDepth                # A low at entry: layer code | depth
+7E:809B-7E:80E0  $02  2  tileCount            # X at entry
+7E:80E0-7E:81AA  $02  2  sizeIn2bppTiles      # tileCount doubled per depth step (16-byte units)
+7E:809B  $04  2  area                         # Tile_GetArea
+7E:809B  $06  1  baseNibble                   # VRAM unit / 4, moved to the register's nibble (OBSEL: / 8)
+7E:81D6  $02  2  ownerMap
+7E:81D6-7E:8249  $04  2  position             # owner map byte being tried; starts at TileArea::nextTile
+7E:81D6  $06  2  ownerMapEnd
+7E:81D6  $08  2  area                         # Tile_GetArea
+7E:8249-7E:8277  $04  2  tileWordOffset       # (position - ownerMap) * 32 >> (3 - depth)
+7E:8277  $01  2  area                         # Tile_GetArea; stored, never read back
+7E:8277  $03  2  vramAddress                  # X at entry
+7E:8277  $05  2  depthSteps                   # depth, counted down to pick the shift
+7E:82D4  $01  1  sourceBank                   # A low at entry
+7E:82D4  $02  2  vramAddress
+7E:82D4  $04  2  sourceAddress
+7E:82D4  $06  2  request                      # Dma_AllocRequest
+7E:837E  $01  1  valuesLeft                   # A at entry
+7E:837E  $02  1  component                    # running sum of the deltas
+7E:83AD  $01  2  reader                       # HuffReader (X at entry)
+7E:83E2  $01  2  lookupIndex                  # built up red, green
+7E:8411  $01  2  colourWord                   # built up red, green
+7E:8444  $01  1  coloursLeft                  # 232 down; $F7 - coloursLeft = $0F + palette index
+7E:8444  $02  2  filledCount
+7E:8444  $04  2  shiftedColour                # picSearchOffsets: palette colour + offset
+7E:8444  $06  2  offset                       # X at entry
+7E:8444  $08  2  paletteColour
+7E:84AE  $01  2  listEnd                      # X at entry
+7E:84EB  $01  1  signMask                     # bit 0/1/2: negate red/green/blue
+7E:84EB  $02  2  filledCount
+7E:84EB  $04  2  variantSlot                  # next free entry of the variant list
+7E:84EB  $06  2  offset                       # X at entry
+7E:84EB  $08  2  listStart                    # picSearchOffsets + 4
+7E:8577  $02  2  filledCount
+7E:8577  $04  2  rotationSlot                 # list entry of the rotation being built
+7E:8577  $06  2  offset                       # X at entry
+7E:8577  $08  2  listStart                    # picSearchOffsets + $24
+7E:8621  $01  2  offsetsLeft                  # of the 8 at 7E:59E0
+7E:8621  $03  2  filledCount                  # done at $8000
+7E:8621  $05  2  offsetIndex                  # 3 bytes per offset
+7E:8621  $07  2  offsetSlot                   # picSearchOffsets + $30
+7E:8686  $01  2  coloursLeft
+7E:86F1  $01  1  coloursLeft                  # 232 down
+7E:86F1  $02  2  bestDistance                 # starts with only the low byte set to $FF
+7E:86F1  $04  1  bestColoursLeft              # coloursLeft of the best; $F7 - it = colour number
+7E:86F1  $06  1  componentDistance            # |palette - target|, squared by the multiplier
+7E:86F1  $07  1  targetRed
+7E:86F1  $08  1  targetGreen
+7E:86F1  $09  1  targetBlue
+7E:86F1  $0A  2  distance                     # sum of squares so far
+7E:8820  $01  1  indentLeft
+7E:8820  $02  1  column                       # tiles written; padded to 32
+7E:886E,7E:8A54  $01  2  slot                 # HdmaTableSlot (X at entry)
+7E:886E,7E:8A54  $03  2  table                # Mem_Alloc block the table is copied to
+7E:8B15,7E:8B5D  $01  2  stepOffset           # X at entry: step * 2
+7E:8BA5  $01  2  stepsLeft                    # of the 32 fade steps
+7E:8BA5  $03  2  rowBuffer                    # X at entry
+7E:8BA5  $05  2  stepOffset                   # step * 2 for Crawl_SetColourStep
+7E:8D1A,7E:8DCD  $01  1  parentTaskId         # Task_GetParentId: receives the reports
+7E:8D1A,7E:8DCD  $02  2  tilemap              # buffer from the first message (payload + 1)
+7E:8D1A  $04  2  stringOffset                 # next line of the string list (Title_DrawTextLine)
+7E:8DCD  $04  2  captionRow                   # tilemap + $440
+7E:8DCD  $06  1  fadeStepsLeft                # 31 down
+7E:8DCD  $08  2  stringOffset                 # next line of the string list (Title_DrawTextLine)
+7E:8EA6  $01  2  buffer                       # X at entry
+7E:8F8F  $01  2  request                      # X at entry
+7E:90DA  $01  2  request                      # X at entry
+7E:92E9  $01  2  requestsLeft                 # dmaActiveCount
+7E:9373  $01  2  spritesLeft
+7E:9373  $03  2  setIndex                     # Rng_Below(3) * 12, then 3 bytes per sprite
+7E:9373  $05  2  listSlot                     # next altSceneSprites entry
+7E:93F4  $03  2  tileVram                     # Tile_AllocArea
+7E:945D  $01  2  starsLeft                    # also the altStarList entry: starsLeft - 1
+7E:945D  $03  2  star                         # Spr_Alloc object
+7E:94BF  $01  1  entriesLeft
+7E:94BF  $03  2  table                        # Mem_Alloc block of the CGDATA table
+7E:94BF  $05  3  cgaddTable                   # 7E:5ECD: line counts at every other byte
+7E:94BF  $08  3  colourTable                  # 7E:51C0
+7E:95E8  $01  2  hiddenStar                   # object hidden last frame, 0 if none
+7E:968D  $01  2  leafCount                    # node count + 1 (high byte of the stream's first word + 1)
+7E:968D  $03  1  parentTaskId                 # read as a word; only the low byte counts
+7E:968D  $04  2  streamHeader                 # first word of the stream (Huff_BuildTree); not read back
+7E:9716  $01  1  palettesLeft
+7E:9D1E  $01  1  pixelsLeft
+7E:9D1E  $02  2  buffer                       # X at entry
+7E:9D1E  $04  2  rowPixels                    # palette numbers of the row being packed
+7E:9D1E  $06  2  rowTile                      # tile bytes of the row (+ $C0)
+7E:9D1E  $08  1  planePairsLeft
+7E:9D1E  $09  1  rowsLeft
+7E:9D1E  $0A  1  bitsLeft
+7E:9DF5  $01  2  pixelsLeft
+7E:9DF5  $03  2  crQuarter                    # Cr / 4
+7E:9E3D  $01  1  bandsLeft                    # loop counters: 4 x 2 x 4 x 2 = 64 pixels
+7E:9E3D  $02  1  halvesLeft
+7E:9E3D  $03  1  rowsLeft
+7E:9E3D  $04  1  pixelsLeft
+7E:9E3D  $05  1  componentsLeft
+7E:9E3D  $06  2  block                        # X at entry; pixels written through (block),y
+7E:9E3D  $08  2  offsetPointer                # picColourOffsets entry (low byte stepped, Y low + $70)
+7E:9E3D  $0A  1  lumaQuarter                  # luminance / 4
+7E:9E3D  $0B  1  extreme                      # component furthest outside 0-$3F, then the excess to remove
+7E:9FA4  $01  2  creatorTaskId                # X at entry
+7E:9FA4  $03  2  blockRow                     # A at entry
+7E:A009  $01  2  macroblocksLeft              # of the 16 in the row
+7E:A009  $03  2  blockRow
+7E:A009  $05  2  creatorTaskId                # A at entry (low byte)
+7E:A090  $01  3  description                  # X, A low at entry
+7E:A090-7E:A10A  $04  2  nodesLeft
+7E:A10A-7E:A12E  $04  2  leavesLeft
+7E:A090  $06  2  leafCount                    # node count + 1
+7E:A090  $08  2  node                         # huffTree node being filled
+7E:A090  $0A  2  leafArea                     # huffTree + $3FC
+7E:A090  $0C  2  childPair                    # the node's two child bytes: zero child, one child
+7E:A14E  $01  3  streamPointer                # HuffReader::pointer
+7E:A351,7E:A3A5  $01  1  padsLeft
+7E:A351,7E:A3A5  $02  1  taskId               # Task_GetCurrentId
+7E:A3FC,7E:A45F  $01  2  mask                 # X at entry
+7E:A3FC,7E:A45F  $03  2  taskId               # Task_GetCurrentId
+7E:A573,7E:A615  $02  2  padWord
+7E:A573,7E:A615  $04  2  line2Word            # always 0 here (stored to 00:0094)
+7E:A5B2,7E:A654  $01  1  bitsLeft
+7E:A5B2,7E:A654  $02  2  padWord              # data line 1
+7E:A5B2,7E:A654  $04  2  line2Word            # data line 2 (stored to 00:0094)
+7E:A6FF  $01  2  padsLeft                     # 5 - padsLeft = pad number
+7E:A6FF  $03  2  releasedCandidates           # held word ^ $FFF0: buttons up now
+7E:A6FF  $05  2  heldNow                      # Joy_ReadPad word, 0 when no pad
+7E:A6FF  $07  2  padIndex                     # pad * 2 (Joy_ReadPad argument)
+7E:A6FF  $09  2  pad                          # JoyPadRecord
+7E:A8D6-7E:A8FA  $01  2  previousBlock        # block whose link the new one follows (taskReadyHead - link at first)
+7E:A8FA-7E:A90D  $01  2  nextBlock            # the old link of previousBlock
+7E:A9C7  $01  2  deadBlock                    # TaskBlock taken from taskDeadHead
+7E:AA77  $01  1  creatorId                    # A low at entry
+7E:AA77  $02  2  block                        # X at entry
+7E:AA77  $04  2  descriptor                   # Y at entry
+7E:AD02  $01  2  id
+7E:AE37  $01  1  markerShown                  # $FF / 0, toggled when the timer expires
+7E:AE37  $02  2  timer                        # Timer_Alloc slot
+7E:AF59-7E:AFE0  $01  1  blocksToScan         # 256 - heapFirstFree, down; 0 - it = index past the run
+7E:AFE0-7E:B00F  $01  1  blocksToMark         # n..1, also the heapBlockRun value
+7E:AF59  $02  2  blockCount                   # A low at entry (high byte cleared)
+7E:AF59  $04  2  runStart                     # block index
+7E:AF59  $06  1  runNeeded                    # free blocks still missing from the run
+7E:AF59  $07  1  ownerId                      # Task_GetCurrentId
+7E:B00F  $01  1  blockIndex
+7E:B00F  $02  2  address                      # X at entry
+7E:B00F  $04  1  runLength                    # heapBlockRun of the first block (n)
+7E:B00F  $06  1  blocksToClear
+7E:B0A1  $01  1  fillValue                    # A low at entry
+7E:B0A1  $02  2  block                        # Mem_Alloc
+7E:B0A1  $04  2  size                         # X at entry
+7E:B0E8  $01  1  blocksLeft                   # 256 down (0 = 256)
+7E:B16F  $01  2  taskId
+7E:B1A9  $01  2  message
+7E:B258,7E:B2AB  $01  2  message              # X at entry
+7E:B312  $01  2  star                         # ShootStar record
+7E:B342  $01  2  star                         # ShootStar record (Mem_AllocFilled)
+7E:B342  $03  2  sprite                       # Spr_Alloc object
+7E:B3A8  $01  2  star                         # X at entry
+7E:B42B-7E:B4B9  $01  1  objectsLeft          # 128 - objectsLeft = OAM slot
+7E:B4B9-7E:B51C  $01  1  groupsLeft
+7E:B42B  $03  1  kindByte                     # A high at entry: group kind; objects get it >> 2
+7E:B53D  $01  1  oamSlot
+7E:B53D  $02  1  shiftsLeft                   # (oamSlot & 3) + 1
+7E:B53D  $03  1  highBitsMask                 # the entry's two high-table bits, then inverted to keep the rest
+7E:B612,7E:B671  $01  1  kind                 # A low at entry (the type)
+7E:B6D0  $01  1  objectsLeft                  # of the group's 4
+7E:B6D0  $02  1  kind                         # A low at entry (the type)
+7E:B786  $01  1  objectsLeft                  # of the group's 4
+7E:B7CB  $01  1  objectsLeft                  # of the group's 4
+7E:B840  $01  2  groupsLeft                   # also counted down by the copy loop (the bug)
+7E:B840  $03  2  wordsLeft                    # the copy loop's intended counter: set to 8, never counted
+7E:B840  $05  2  oamCopy                      # Mem_Alloc copy of the OAM buffer
+7E:B8CF-7E:B91E  $01  2  objectsLeft          # of the first 32
+7E:B91E-7E:B949  $01  1  nextOrder            # $80, then $7C, $78 ... 0
+7E:B8CF  $03  2  slotTable                    # Mem_AllocFilled table indexed by oamSlot / 4
+7E:B949  $01  2  scene                        # AltScene record
+7E:B97A  $01  1  spritesLeft
+7E:B97A  $03  2  scene                        # AltScene record (Mem_AllocFilled)
+7E:B97A  $05  1  palette                      # Pal_Upload result
+7E:B97A  $07  2  positionIndex                # into the table at 7E:6028, 2 bytes per sprite
+7E:B97A  $09  2  spriteSlot                   # scene + 2 * sprite: the AltScene::sprites entry
+7E:BA01  $01  2  scene                        # X at entry
+7E:BA21  $01  2  spritesLeft
+7E:BA21  $03  2  scene                        # X at entry
+7E:BA7F  $01  2  rowsLeft
+7E:BA7F  $03  2  tilemap                      # Tmap_Alloc buffer
+7E:BA7F  $05  2  tileEntry                    # next tilemap word: attribute | tile number
+7E:BA7F  $07  2  tileVram                     # Tile_AllocArea
+7E:BBFE,7E:BC43  $01  2  buffer               # X at entry
+7E:BC9A-7E:BCCD  $01  1  colourSpec           # A low at entry: first colour << 4 | count - 1
+7E:BCCD-7E:BCE9  $01  2  coloursLeft
+7E:BC9A  $03  3  source                       # Y, A high at entry
+7E:BC9A  $06  2  buffer                       # X at entry
+7E:BD09  $01  2  buffer                       # X at entry
+7E:BD4F,7E:BDA7  $01  2  buffer               # X at entry; not read back
+7E:BD4F-7E:BD8A  $03  2  firstColour          # A low at entry, doubled into a byte offset
+7E:BD8A-7E:BDA7  $03  2  savedColour          # the first colour, stored at the end
+7E:BD4F-7E:BD7E  $05  2  colourRange          # A at entry: first | last << 8
+7E:BD7E-7E:BDA7  $05  2  shiftsLeft           # last - first
+7E:BDA7-7E:BDD8  $03  2  firstColour          # A low at entry
+7E:BDD8-7E:BE01  $03  2  shiftsLeft           # last - first
+7E:BDA7-7E:BDCF  $05  2  colourRange          # A at entry: first | last << 8
+7E:BDCF-7E:BDE4  $05  2  lastColour           # doubled into a byte offset
+7E:BDE4-7E:BE01  $05  2  savedColour          # the last colour, stored at the start
+7E:BE5B  $01  2  blocksLeft                   # of the 16 in the block row
+7E:BE5B  $03  2  blockRowsLeft
+7E:BE5B  $05  2  tileVram                     # Tile_AllocArea; not read back
+7E:BE5B  $07  2  tileNumber                   # next block's first tile
+7E:BE5B  $09  2  blockRowStart                # tilemap address of the block row
+7E:BEDD  $01  2  tilesLeft                    # X at entry
+7E:BF2A  $01  2  tileCopy                     # Mem_Alloc block the tile is copied to
+7E:BFDA  $01  1  writesLeft                   # of the 38 defaults
+7E:BFDA  $02  3  defaultPair                  # 7E:6072 + 2 per write: register, value
+7E:C0FD  $01  3  registerBase                 # 00:2100
+7E:C18B  $01  2  shadow                       # ppuShadow

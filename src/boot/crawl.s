@@ -57,6 +57,8 @@ View_Init:
 ; In: X = offset in the list, Y = row address. Out: X = offset of the next line,
 ; 0 when the list has ended (first byte 0). Stack frame without locals.
 Title_DrawTextLine:
+@indentLeft = $01
+@column = $02                           ; tiles written; padded to 32
     phd
     php
     rep #$30
@@ -69,14 +71,14 @@ Title_DrawTextLine:
     .a8
     lda f:$7E59F8,x
     beq @listEnded
-    sta z:$01
-    sta z:$02
+    sta z:@indentLeft
+    sta z:@column
     lda #$60
 @indentLoop:
     sta a:$0000,y
     iny
     iny
-    dec z:$01
+    dec z:@indentLeft
     bne @indentLoop
 @charLoop:
     inx
@@ -89,19 +91,19 @@ Title_DrawTextLine:
     sta a:$0000,y
     iny
     iny
-    inc z:$02
+    inc z:@column
     bra @charLoop
 @lineEnded:
     inx
 @padLoop:
-    lda z:$02
+    lda z:@column
     cmp #$20
     bcs @return
     lda #$60
     sta a:$0000,y
     iny
     iny
-    inc z:$02
+    inc z:@column
     bra @padLoop
 @listEnded:
     ldx #$0000
@@ -116,6 +118,8 @@ Title_DrawTextLine:
 ; HDMA channel writing it to CGDATA (mode 2). In: X = 7F variable pair to receive
 ; the block and the request, Y = source in bank 7E.
 Crawl_StartColourHdma:
+@slot = $01                             ; HdmaTableSlot (X at entry)
+@table = $03                            ; Mem_Alloc block the table is copied to
     phd
     php
     rep #$30
@@ -128,14 +132,14 @@ Crawl_StartColourHdma:
     tcs
     sep #$20
     .a8
-    stx z:$01
+    stx z:@slot
     ldx #$0034
     phx
     lda #$7E
     pha
     phy
     jsr Mem_Alloc
-    stx z:$03
+    stx z:@table
     lda #$7F
     pha
     phx
@@ -152,9 +156,9 @@ Crawl_StartColourHdma:
     jsr Dma_AllocRequest
     rep #$20
     .a16
-    lda z:$03
+    lda z:@table
     sta a:DmaRequest::source,x
-    ldy z:$01
+    ldy z:@slot
     sta a:HdmaTableSlot::table,y
     txa
     sta a:HdmaTableSlot::request,y
@@ -375,6 +379,8 @@ Crawl_StartHdma:
 
 ; As Crawl_StartColourHdma for a 13-byte table (the captions).
 Caption_StartColourHdma:
+@slot = $01                             ; HdmaTableSlot (X at entry)
+@table = $03                            ; Mem_Alloc block the table is copied to
     phd
     php
     rep #$30
@@ -387,14 +393,14 @@ Caption_StartColourHdma:
     tcs
     sep #$20
     .a8
-    stx z:$01
+    stx z:@slot
     ldx #$000D
     phx
     lda #$7E
     pha
     phy
     jsr Mem_Alloc
-    stx z:$03
+    stx z:@table
     lda #$7F
     pha
     phx
@@ -411,9 +417,9 @@ Caption_StartColourHdma:
     jsr Dma_AllocRequest
     rep #$20
     .a16
-    lda z:$03
+    lda z:@table
     sta a:DmaRequest::source,x
-    ldy z:$01
+    ldy z:@slot
     sta a:HdmaTableSlot::table,y
     txa
     sta a:HdmaTableSlot::request,y
@@ -503,6 +509,7 @@ Title_WaitFramesWhilePaused:
 ; tables from the step tables at 7E:5DA0/5DE0/5E20/5E60 (32 words each); a slot whose table
 ; is 0 (the fourth is never started) is skipped. In: X = step * 2. X preserved.
 Crawl_SetColourStep:
+@stepOffset = $01                       ; X at entry: step * 2
     phd
     php
     rep #$30
@@ -511,31 +518,31 @@ Crawl_SetColourStep:
     phx
     tsc
     tcd
-    stx z:$01
+    stx z:@stepOffset
     lda f:$7E5DA0,x
     ldx a:.loword(titleGradientSlots+HdmaTableSlot::table)
     beq @secondTable
     sta a:$0004,x
 @secondTable:
-    ldx z:$01
+    ldx z:@stepOffset
     lda f:$7E5DE0,x
     ldx a:.loword(titleGradientSlots+$4+HdmaTableSlot::table)
     beq @thirdTable
     sta a:$0004,x
 @thirdTable:
-    ldx z:$01
+    ldx z:@stepOffset
     lda f:$7E5E20,x
     ldx a:.loword(titleGradientSlots+$8+HdmaTableSlot::table)
     beq @fourthTable
     sta a:$0004,x
 @fourthTable:
-    ldx z:$01
+    ldx z:@stepOffset
     lda f:$7E5E60,x
     ldx a:.loword(titleGradientSlots+$C+HdmaTableSlot::table)
     beq @done
     sta a:$0004,x
 @done:
-    ldx z:$01
+    ldx z:@stepOffset
     sep #$20
     .a8
     pla
@@ -547,6 +554,7 @@ Crawl_SetColourStep:
 ; As Crawl_SetColourStep for the captions: word +7 of each gradient table, same step
 ; tables. In: X = step * 2. X preserved.
 Caption_SetColourStep:
+@stepOffset = $01                       ; X at entry: step * 2
     phd
     php
     rep #$30
@@ -555,31 +563,31 @@ Caption_SetColourStep:
     phx
     tsc
     tcd
-    stx z:$01
+    stx z:@stepOffset
     lda f:$7E5DA0,x
     ldx a:.loword(titleGradientSlots+HdmaTableSlot::table)
     beq @secondTable
     sta a:$0007,x
 @secondTable:
-    ldx z:$01
+    ldx z:@stepOffset
     lda f:$7E5DE0,x
     ldx a:.loword(titleGradientSlots+$4+HdmaTableSlot::table)
     beq @thirdTable
     sta a:$0007,x
 @thirdTable:
-    ldx z:$01
+    ldx z:@stepOffset
     lda f:$7E5E20,x
     ldx a:.loword(titleGradientSlots+$8+HdmaTableSlot::table)
     beq @fourthTable
     sta a:$0007,x
 @fourthTable:
-    ldx z:$01
+    ldx z:@stepOffset
     lda f:$7E5E60,x
     ldx a:.loword(titleGradientSlots+$C+HdmaTableSlot::table)
     beq @done
     sta a:$0007,x
 @done:
-    ldx z:$01
+    ldx z:@stepOffset
     sep #$20
     .a8
     pla
@@ -594,6 +602,9 @@ Caption_SetColourStep:
 ; scroll normally; line $2B closes the window, fades out and draws string $19E.
 ; In: X = tilemap row buffer. All waits go through Title_WaitFramesWhilePaused.
 Crawl_ScrollLine:
+@stepsLeft = $01                        ; of the 32 fade steps
+@rowBuffer = $03                        ; X at entry
+@stepOffset = $05                       ; step * 2 for Crawl_SetColourStep
     phd
     php
     rep #$30
@@ -606,7 +617,7 @@ Crawl_ScrollLine:
     tcs
     sep #$20
     .a8
-    stx z:$03
+    stx z:@rowBuffer
     lda a:.loword(crawlLineCount)
     inc a
     sta a:.loword(crawlLineCount)
@@ -642,7 +653,7 @@ Crawl_ScrollLine:
     lda a:$0004,x
     cmp f:$7E5E1E
     beq @openWindow
-    lda z:$03
+    lda z:@rowBuffer
     clc
     adc #$0080
     tay
@@ -653,23 +664,23 @@ Crawl_ScrollLine:
     lda #$FFF8
     sta a:.loword(crawlScrollFine)
     lda #$0020
-    sta z:$01
-    stz z:$05
+    sta z:@stepsLeft
+    stz z:@stepOffset
 @fadeInLoop:
     ldx #$0002
     jsr Title_WaitFramesWhilePaused
-    ldx z:$05
+    ldx z:@stepOffset
     jsr Crawl_SetColourStep
     inx
     inx
-    stx z:$05
-    lda z:$01
+    stx z:@stepOffset
+    lda z:@stepsLeft
     and #$0003
     dec a
     bne @nextFadeInStep
     inc a:.loword(crawlScrollFine)
 @nextFadeInStep:
-    dec z:$01
+    dec z:@stepsLeft
     bne @fadeInLoop
     bra @return
 @lastLine:
@@ -690,26 +701,26 @@ Crawl_ScrollLine:
     lda #$FFF8
     sta a:.loword(crawlScrollFine)
     lda #$0020
-    sta z:$01
+    sta z:@stepsLeft
     asl a
-    sta z:$05
+    sta z:@stepOffset
 @fadeOutLoop:
     ldx #$0002
     jsr Title_WaitFramesWhilePaused
-    ldx z:$05
+    ldx z:@stepOffset
     dex
     dex
     jsr Crawl_SetColourStep
-    stx z:$05
-    lda z:$01
+    stx z:@stepOffset
+    lda z:@stepsLeft
     and #$0003
     dec a
     bne @nextFadeOutStep
     inc a:.loword(crawlScrollFine)
 @nextFadeOutStep:
-    dec z:$01
+    dec z:@stepsLeft
     bne @fadeOutLoop
-    lda z:$03
+    lda z:@rowBuffer
     clc
     adc #$0080
     tay
@@ -783,6 +794,9 @@ Crawl_StopHdma:
 ; raster effects and scrolls in line after line until the string list ends, then
 ; stops them and reports again (type 2). Ends with RTL.
 Crawl_TaskMain:
+@parentTaskId = $01                     ; Task_GetParentId: receives the reports
+@tilemap = $02                          ; buffer from the first message (payload + 1)
+@stringOffset = $04                     ; next line of the string list (Title_DrawTextLine)
     phd
     php
     rep #$30
@@ -797,52 +811,52 @@ Crawl_TaskMain:
     .a8
     stz a:.loword(crawlLineCount)
     jsr Task_GetParentId
-    sta z:$01
+    sta z:@parentTaskId
     jsr Msg_Alloc
     lda #$01
     sta a:MsgRecord::payload,x
-    lda z:$01
+    lda z:@parentTaskId
     jsr Msg_Send
     jsr Msg_Receive
     rep #$20
     .a16
     lda a:MsgRecord::payload+1,x
-    sta z:$02
+    sta z:@tilemap
     jsr Msg_Free
     jsr Crawl_StartHdma
     ldx #$0000
-    stx z:$04
+    stx z:@stringOffset
 @lineLoop:
-    lda z:$02
+    lda z:@tilemap
     clc
     adc #$0480
     tay
-    lda z:$02
+    lda z:@tilemap
     clc
     adc #$04C0
     tax
     lda #$0200
     jsr Util_Copy
-    ldx z:$02
+    ldx z:@tilemap
     jsr Tmap_Upload
-    lda z:$02
+    lda z:@tilemap
     clc
     adc #$0680
     tay
-    ldx z:$04
+    ldx z:@stringOffset
     jsr Title_DrawTextLine
-    stx z:$04
-    ldx z:$02
+    stx z:@stringOffset
+    ldx z:@tilemap
     jsr Crawl_ScrollLine
-    lda z:$04
+    lda z:@stringOffset
     bne @lineLoop
-    ldx z:$02
+    ldx z:@tilemap
     jsr Tmap_Upload
     jsr Crawl_StopHdma
     jsr Msg_Alloc
     lda #$0002
     sta a:MsgRecord::payload,x
-    lda z:$01
+    lda z:@parentTaskId
     jsr Msg_Send
     tsc
     clc
@@ -891,6 +905,11 @@ Caption_StopHdma:
 ; shows one line at a time from string $1BE on: fades it in over 31 steps, holds 240
 ; frames, fades out; ends with string $19E. Ends with RTL.
 Caption_TaskMain:
+@parentTaskId = $01                     ; Task_GetParentId: receives the reports
+@tilemap = $02                          ; buffer from the first message (payload + 1)
+@captionRow = $04                       ; tilemap + $440
+@fadeStepsLeft = $06                    ; 31 down
+@stringOffset = $08                     ; next line of the string list (Title_DrawTextLine)
     phd
     php
     rep #$30
@@ -904,20 +923,20 @@ Caption_TaskMain:
     sep #$20
     .a8
     jsr Task_GetParentId
-    sta z:$01
+    sta z:@parentTaskId
     jsr Msg_Alloc
     lda #$01
     sta a:MsgRecord::payload,x
-    lda z:$01
+    lda z:@parentTaskId
     jsr Msg_Send
     jsr Msg_Receive
     rep #$20
     .a16
     lda a:MsgRecord::payload+1,x
-    sta z:$02
+    sta z:@tilemap
     clc
     adc #$0440
-    sta z:$04
+    sta z:@captionRow
     jsr Msg_Free
     ldx #$003C
     jsr Title_WaitFramesWhilePaused
@@ -925,23 +944,23 @@ Caption_TaskMain:
     sep #$20
     .a8
     ldx #$01BE
-    stx z:$08
+    stx z:@stringOffset
 @captionLoop:
-    ldy z:$04
+    ldy z:@captionRow
     jsr Title_DrawTextLine
     cpx #$0000
     beq @finished
-    stx z:$08
-    ldx z:$02
+    stx z:@stringOffset
+    ldx z:@tilemap
     jsr Tmap_Upload
     lda #$1F
-    sta z:$06
+    sta z:@fadeStepsLeft
 @fadeInLoop:
     ldx #$0001
     jsr Title_WaitFramesWhilePaused
     lda #$20
     sec
-    sbc z:$06
+    sbc z:@fadeStepsLeft
     asl a
     rep #$20
     .a16
@@ -950,16 +969,16 @@ Caption_TaskMain:
     jsr Caption_SetColourStep
     sep #$20
     .a8
-    dec z:$06
+    dec z:@fadeStepsLeft
     bne @fadeInLoop
     ldx #$00F0
     jsr Title_WaitFramesWhilePaused
     lda #$1F
-    sta z:$06
+    sta z:@fadeStepsLeft
 @fadeOutLoop:
     ldx #$0001
     jsr Title_WaitFramesWhilePaused
-    lda z:$06
+    lda z:@fadeStepsLeft
     dec a
     asl a
     rep #$20
@@ -969,15 +988,15 @@ Caption_TaskMain:
     jsr Caption_SetColourStep
     sep #$20
     .a8
-    dec z:$06
+    dec z:@fadeStepsLeft
     bne @fadeOutLoop
-    ldx z:$08
+    ldx z:@stringOffset
     bne @captionLoop
 @finished:
     ldx #$019E
-    ldy z:$04
+    ldy z:@captionRow
     jsr Title_DrawTextLine
-    ldx z:$02
+    ldx z:@tilemap
     jsr Tmap_Upload
     ldx #$0001
     jsr Title_WaitFramesWhilePaused
@@ -985,7 +1004,7 @@ Caption_TaskMain:
     jsr Msg_Alloc
     lda #$02
     sta a:MsgRecord::payload,x
-    lda z:$01
+    lda z:@parentTaskId
     jsr Msg_Send
     rep #$20
     .a16
@@ -1019,6 +1038,7 @@ Caption_TaskExit:
 ; Draws the 50 Hz warning: three text lines from string $215 on into tilemap rows 15, 17
 ; and 19 (offsets $3C0/$440/$4C0) of a buffer. In: X = buffer.
 Title_DrawRegionMessage:
+@buffer = $01                           ; X at entry
     phd
     php
     rep #$30
@@ -1036,18 +1056,18 @@ Title_DrawRegionMessage:
     rep #$20
     .a16
     txa
-    sta z:$01
+    sta z:@buffer
     clc
     adc #$03C0
     tay
     ldx #$0215
     jsr Title_DrawTextLine
-    lda z:$01
+    lda z:@buffer
     clc
     adc #$0440
     tay
     jsr Title_DrawTextLine
-    lda z:$01
+    lda z:@buffer
     clc
     adc #$04C0
     tay

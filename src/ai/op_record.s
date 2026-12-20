@@ -15,6 +15,7 @@
 ; c = bits 9-10 of the running record's address (0-3; the code adds c, not $100 * c). The byte is then
 ; read as typeId,x. In: Y = running record; called with A 8- or 16-bit (saves P and D). Frame: $01 = offset.
 Ai_GetObjectOperand:
+@offset = $01                           ; operand byte 2
     phd
     php
     rep #$20
@@ -25,7 +26,7 @@ Ai_GetObjectOperand:
     ldx a:Actor::aiScriptPos,y
     lda f:Ai_Scripts+2,x
     and #$00FF
-    sta z:$01
+    sta z:@offset
     sep #$20
     .a8
     lda f:Ai_Scripts+1,x
@@ -64,7 +65,7 @@ Ai_GetObjectOperand:
     tya
 @addOffset:
     clc
-    adc z:$01
+    adc z:@offset
     tax
     sep #$20
     .a8

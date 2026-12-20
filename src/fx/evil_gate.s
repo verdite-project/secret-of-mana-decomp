@@ -18,6 +18,10 @@ Fx_StartEvilGateFar:
 ; layer, frame limit $10E, and gives each of the first targetCount slots an Evil Gate record
 ; with Fx_StepEvilGateThunk / Fx_FreeEvilGateThunk. In: Y = FxSpellEffect.
 Fx_StartEvilGate:
+@targetsLeft = $01
+@spellEffect = $02                      ; Y at entry
+@effectSlot = $04
+@paletteLayer = $07                     ; from Fx_LoadEffectFar
     phd
     php
     rep #$20
@@ -35,10 +39,10 @@ Fx_StartEvilGate:
     plb
     rep #$20
     .a16
-    sty z:$02
+    sty z:@spellEffect
     lda #$0040
     jsl Fx_RandomBelowFar
-    ldy z:$02
+    ldy z:@spellEffect
     tax
     bne @evilGate
     jsl Fx_StartStreaksFar
@@ -47,9 +51,9 @@ Fx_StartEvilGate:
     .i16
     ldx #.loword(Fx_EvilGateEffect)
     jsl Fx_LoadEffectFar
-    stx z:$07
+    stx z:@paletteLayer
     txa
-    ldx z:$02
+    ldx z:@spellEffect
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
     lda #$010E
     sta a:FxSpellEffect::frameLimit,x
@@ -60,16 +64,16 @@ Fx_StartEvilGate:
     sep #$20
     .a8
     lda a:FxSpellEffect::targetCount,x
-    sta z:$01
+    sta z:@targetsLeft
 @nextTarget:
-    stx z:$04
+    stx z:@effectSlot
     lda a:FxEffectSlot::target,x
-    ldx z:$07
+    ldx z:@paletteLayer
     jsr Fx_AllocEvilGate
     rep #$20
     .a16
     txa
-    ldx z:$04
+    ldx z:@effectSlot
     sta a:FxEffectSlot::arg,x
     lda #.loword(Fx_StepEvilGateThunk)
     sta a:FxEffectSlot::stepHandler,x
@@ -81,7 +85,7 @@ Fx_StartEvilGate:
     tax
     sep #$20
     .a8
-    dec z:$01
+    dec z:@targetsLeft
     bne @nextTarget
 @done:
     plb
@@ -99,6 +103,9 @@ Fx_StartEvilGate:
 ; (palette = colourSelect bits 4-6), phase = target slot & 1.
 ; In: A low byte = target slot, X = loaded effect. Out: X = FxEvilGate.
 Fx_AllocEvilGate:
+@target = $01                           ; A low byte at entry
+@evilGate = $02
+@spritePalette = $04                    ; colourSelect bits 4-6
     phd
     php
     rep #$30
@@ -113,18 +120,18 @@ Fx_AllocEvilGate:
     lda $03,s
     sep #$20
     .a8
-    sta z:$01
+    sta z:@target
     lda a:FxPaletteLayer::colourSelect,x
     lsr a
     lsr a
     lsr a
     lsr a
     and #$07
-    sta z:$04
+    sta z:@spritePalette
     ldx #$0026
     lda #$00
     jsl Fx_AllocFilledFar
-    stx z:$02
+    stx z:@evilGate
     clc
     rep #$20
     .a16
@@ -133,17 +140,17 @@ Fx_AllocEvilGate:
     tax
     sep #$20
     .a8
-    lda z:$01
+    lda z:@target
     jsl Fx_GetActorPositionFar
-    ldx z:$02
-    lda z:$01
+    ldx z:@evilGate
+    lda z:@target
     and #$01
     sta a:FxEvilGate::phase,x
-    lda z:$04
+    lda z:@spritePalette
     xba
     lda #$10
     jsl Fx_AllocSpriteListFar
-    ldx z:$02
+    ldx z:@evilGate
     pla
     pla
     pla
@@ -159,6 +166,7 @@ Fx_FreeEvilGateFar:
 
 ; End handler of Evil Gate: frees the sprite list and the record. In: X = FxEvilGate.
 Fx_FreeEvilGate:
+@evilGate = $01                         ; X at entry
     phd
     php
     rep #$20
@@ -166,10 +174,10 @@ Fx_FreeEvilGate:
     phx
     tsc
     tcd
-    stx z:$01
+    stx z:@evilGate
     lda #$0010
     jsl Fx_FreeSpriteListFar
-    ldx z:$01
+    ldx z:@evilGate
     jsl Fx_FreeFar
     sep #$20
     .a8
@@ -182,6 +190,8 @@ Fx_FreeEvilGate:
 ; Draws the 16 sprites of an Evil Gate at its position with picture frame phase (32-byte
 ; frame sets of Fx_EvilGateFrames). In: X = FxEvilGate. Stack frame without locals.
 Fx_DrawEvilGateFrame:
+@spritesLeft = $01
+@sprite = $02                           ; the gate's current sprite word
     phd
     php
     rep #$20
@@ -214,14 +224,14 @@ Fx_DrawEvilGateFrame:
     sep #$20
     .a8
     lda #$10
-    sta z:$01
+    sta z:@spritesLeft
 @nextSprite:
-    sty z:$02
+    sty z:@sprite
     jsl Fx_SetSpriteFromFrameFar
-    ldy z:$02
+    ldy z:@sprite
     iny
     iny
-    dec z:$01
+    dec z:@spritesLeft
     bne @nextSprite
     ply
     ply

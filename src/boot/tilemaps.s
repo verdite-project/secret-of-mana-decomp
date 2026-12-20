@@ -33,6 +33,7 @@ Tmap_Init:
 
 ; Frees every tilemap buffer and its VRAM units, then the records. Unreferenced.
 Tmap_Shutdown:
+@recordsLeft = $01
     phd
     php
     rep #$30
@@ -50,7 +51,7 @@ Tmap_Shutdown:
     ldy a:.loword(tmapRecords)
     beq @return
     lda #$04
-    sta z:$01
+    sta z:@recordsLeft
 @recordLoop:
     ldx a:TilemapRecord::buffer,y
     beq @freeVram
@@ -72,7 +73,7 @@ Tmap_Shutdown:
     tay
     sep #$20
     .a8
-    dec z:$01
+    dec z:@recordsLeft
     bne @recordLoop
     ldx a:.loword(tmapRecords)
     jsr Mem_Free
@@ -122,6 +123,8 @@ Tmap_GetRecord:
 
 ; In: X = buffer. Out: X = the tilemap record using it, 0 if none.
 Tmap_FindByBuffer:
+@recordsLeft = $01
+@buffer = $03
     phd
     php
     rep #$30
@@ -133,18 +136,18 @@ Tmap_FindByBuffer:
     tcd
     tcs
     lda #$0004
-    sta z:$01
-    stx z:$03
+    sta z:@recordsLeft
+    stx z:@buffer
     ldx a:.loword(tmapRecords)
 @scanLoop:
     lda a:TilemapRecord::buffer,x
-    cmp z:$03
+    cmp z:@buffer
     beq @return
     clc
     txa
     adc #$0008
     tax
-    dec z:$01
+    dec z:@recordsLeft
     bne @scanLoop
     ldx #$0000
 @return:
@@ -162,6 +165,10 @@ Tmap_FindByBuffer:
 ; Allocates a zeroed buffer ($800/$1000/$2000 bytes) and VRAM units, queues the BGnSC
 ; register and zero scroll registers. Out: X = buffer.
 Tmap_Alloc:
+@layerAndSize = $01                     ; A low at entry: bits 0-1 size, bits 2-3 layer
+@record = $02                           ; Tmap_GetRecord
+@layer = $04                            ; bits 2-3 of layerAndSize: picks BGnSC and the scroll registers
+@scValue = $06                          ; BGnSC: VRAM unit << 2 | size
     phd
     php
     rep #$30
@@ -184,12 +191,12 @@ Tmap_Alloc:
     pla
     rep #$20
     .a16
-    sta z:$01
+    sta z:@layerAndSize
     jsr Tmap_GetRecord
-    sta z:$02
+    sta z:@record
     sep #$20
     .a8
-    lda z:$01
+    lda z:@layerAndSize
     and #$03
     ldx #$0800
     cmp #$00
@@ -207,7 +214,7 @@ Tmap_Alloc:
     rep #$20
     .a16
     txa
-    ldx z:$02
+    ldx z:@record
     sta a:TilemapRecord::buffer,x
     stz a:TilemapRecord::clearedWord,x
     stz a:TilemapRecord::clearedWord2,x
@@ -220,31 +227,31 @@ Tmap_Alloc:
     lsr a
     lsr a
     xba
-    lda z:$01
+    lda z:@layerAndSize
     and #$FC
     xba
     jsr Vram_AllocUnits
-    ldx z:$02
+    ldx z:@record
     sta a:TilemapRecord::vramUnit,x
     asl a
     asl a
-    sta z:$06
-    lda z:$01
+    sta z:@scValue
+    lda z:@layerAndSize
     and #$03
-    ora z:$06
-    sta z:$06
-    lda z:$01
+    ora z:@scValue
+    sta z:@scValue
+    lda z:@layerAndSize
     lsr a
     lsr a
     and #$03
-    sta z:$04
+    sta z:@layer
     clc
     adc #$07
     jsr Ppu_BeginWrite
-    lda z:$06
+    lda z:@scValue
     sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
-    lda z:$04
+    lda z:@layer
     asl a
     clc
     adc #$0D
@@ -253,14 +260,14 @@ Tmap_Alloc:
     .a16
     stz a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
-    lda z:$04
+    lda z:@layer
     asl a
     clc
     adc #$000E
     jsr Ppu_BeginWrite
     stz a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
-    ldy z:$02
+    ldy z:@record
     ldx a:TilemapRecord::buffer,y
     plb
     tsc
@@ -273,6 +280,7 @@ Tmap_Alloc:
 
 ; In: X = buffer. Frees a tilemap buffer and its VRAM units.
 Tmap_Free:
+@record = $01
     phd
     php
     rep #$30
@@ -290,12 +298,12 @@ Tmap_Free:
     rep #$20
     .a16
     jsr Tmap_FindByBuffer
-    stx z:$01
+    stx z:@record
     ldy a:TilemapRecord::buffer,x
     stz a:TilemapRecord::buffer,x
     tyx
     jsr Mem_Free
-    ldx z:$01
+    ldx z:@record
     lda a:TilemapRecord::vramUnit,x
     stz a:TilemapRecord::vramUnit,x
     jsr Vram_FreeUnits
@@ -336,6 +344,9 @@ Tmap_GetBuffer:
 ; In: X = buffer. Queues the VRAM DMA (type 1) of a tilemap buffer to its VRAM units
 ; (record size byte * $100 bytes).
 Tmap_Upload:
+@vramAddress = $01                      ; VRAM unit * $400
+@buffer = $03
+@byteCount = $05                        ; size byte * $100
     phd
     php
     rep #$30
@@ -354,25 +365,25 @@ Tmap_Upload:
     plb
     rep #$20
     .a16
-    stx z:$03
+    stx z:@buffer
     jsr Tmap_FindByBuffer
     lda a:TilemapRecord::vramUnit,x
     and #$00FF
     xba
     asl a
     asl a
-    sta z:$01
+    sta z:@vramAddress
     lda a:TilemapRecord::sizeCode,x
     and #$00FF
     xba
-    sta z:$05
+    sta z:@byteCount
     lda #$0001
     jsr Dma_AllocRequest
-    lda z:$01
+    lda z:@vramAddress
     sta a:DmaRequest::dest,x
-    lda z:$03
+    lda z:@buffer
     sta a:DmaRequest::source,x
-    lda z:$05
+    lda z:@byteCount
     sta a:DmaRequest::byteCount,x
     sep #$20
     .a8
@@ -542,6 +553,8 @@ Defer_Queue:
 ; held in the node from +5, larger counts copy from the 24-bit source at +5
 ; (Util_CopyFar). A, X, Y clobbered.
 Defer_Apply:
+@bytesLeft = $01
+@destination = $02
     phd
     php
     rep #$30
@@ -559,20 +572,20 @@ Defer_Apply:
 @checkSize:
     cmp #$0004
     bcs @copyBlock
-    sta z:$01
+    sta z:@bytesLeft
     lda a:DeferNode::dest,x
-    sta z:$02
+    sta z:@destination
     sep #$20
     .a8
     lda a:DeferNode::dest+2,x
-    sta z:$04
+    sta z:@destination+2
     ldy #$0000
 @byteLoop:
     lda a:DeferNode::data,x
-    sta [$02],y
+    sta [@destination],y
     inx
     iny
-    dec z:$01
+    dec z:@bytesLeft
     bne @byteLoop
     bra @return
 @copyBlock:

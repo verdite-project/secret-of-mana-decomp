@@ -290,6 +290,7 @@ Fx_ReleaseDmaDescriptor:
 ; DMAP / BBAD / source written at DMAP7 + 16 * (highest set bit of the channel mask in vmain),
 ; the mask ORed into fxHdmaChannels, fxHdmaChannel7Desc = X for mask $80.
 Fx_SubmitDmaDescriptor:
+@descriptor = $01                       ; X at entry (pushed X)
     phd
     php
     rep #$20
@@ -308,7 +309,7 @@ Fx_SubmitDmaDescriptor:
     bne @haveDescriptor
     jmp @done
 @haveDescriptor:
-    stx z:$01
+    stx z:@descriptor
     lda a:FxDma::kind,x
     cmp #FX_DMA_HDMA
     beq @programHdma
@@ -321,7 +322,7 @@ Fx_SubmitDmaDescriptor:
     clc
     adc a:.loword(fxDmaPending)
     tax
-    lda z:$01
+    lda z:@descriptor
     sta a:$0000,x
     sep #$20
     .a8
@@ -339,7 +340,7 @@ Fx_SubmitDmaDescriptor:
     asl a
     asl a
     tax
-    ldy z:$01
+    ldy z:@descriptor
     lda a:FxDma::dmap,y
     sta f:DMAP7,x
     lda a:FxDma::bbad,y
@@ -605,6 +606,7 @@ Fx_ExecuteDmaQueue:
 ; FX_DMA_FREE_SOURCE (Fx_Free), releases each (Fx_ReleaseDmaDescriptor), moves the rest of
 ; fxDmaPending to its start, fxDmaPendingCount -= fxDmaRunCount and fxDmaRunCount = 0.
 Fx_RetireDmaQueue:
+@descriptorsLeft = $01                  ; counts fxDmaRunCount down
     phd
     php
     rep #$20
@@ -623,7 +625,7 @@ Fx_RetireDmaQueue:
     .a16
     lda a:.loword(fxDmaRunCount)
     beq @done
-    sta z:$01
+    sta z:@descriptorsLeft
     ldy a:.loword(fxDmaPending)
 @nextDescriptor:
     phy
@@ -642,7 +644,7 @@ Fx_RetireDmaQueue:
     ply
     iny
     iny
-    dec z:$01
+    dec z:@descriptorsLeft
     bne @nextDescriptor
     lda a:.loword(fxDmaRunCount)
     asl a

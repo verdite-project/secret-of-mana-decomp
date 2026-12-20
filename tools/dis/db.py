@@ -21,7 +21,7 @@ COMMENT_TAGS = ("head", "pre", "eol")
 IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 # hand-written files of a module directory, in load order
 MODULE_FILES = ("trace.txt", "labels.txt", "comments.txt", "data.txt", "operands.txt", "context.txt",
-                "ram.txt", "structs.txt", "consts.txt")
+                "ram.txt", "structs.txt", "consts.txt", "frames.txt")
 
 
 class Problem:
@@ -80,6 +80,12 @@ class Struct:
         for v in sorted(self.views):
             out += self.views[v]
         return out
+
+
+class FrameName:
+    """A name for a stack-frame offset (frames.txt): specs = [address or range token], off, size, name,
+    note (the text after `#`, copied into the source)."""
+    __slots__ = ("specs", "off", "size", "name", "note", "module", "file", "line")
 
 
 class Const:
@@ -188,6 +194,7 @@ class DB:
         self.ram = []
         self.structs = {}
         self.consts = {}
+        self.frames = []            # FrameName: frame-relative direct-page names (frames.txt)
         self.assets = []
         self.asset_cmds = []        # (codec, command, file, line)
         self._load_modules()
@@ -196,7 +203,7 @@ class DB:
                    "comments.txt": self._load_comments, "data.txt": self._load_data,
                    "operands.txt": self._load_operands, "context.txt": self._load_context,
                    "ram.txt": self._load_ram, "structs.txt": self._load_structs,
-                   "consts.txt": self._load_consts}
+                   "consts.txt": self._load_consts, "frames.txt": self._load_frames}
         assert set(loaders) == set(MODULE_FILES)
         for mod in self.module_names():
             d = os.path.join(dbdir, "modules", mod)
@@ -805,6 +812,37 @@ class DB:
             r.scope = kv.get("scope")
             r.module, r.file, r.line = mod, path, n
             self.ram.append(r)
+
+    def _load_frames(self, path, mod):
+        """<address|range>[,<address|range>...] <offset> <size> <name> [# note] (docs/database.md, "Frame
+        locals"). The code is checked by the analysis (analysis.Program._frames)."""
+        for n, s in _lines(path, keep_hash=True):
+            note = None
+            for sep in (" #", "\t#"):
+                i = s.find(sep)
+                if i >= 0:
+                    s, note = s[:i].rstrip(), s[i + 2:].strip() or None
+                    break
+            t = s.split()
+            if len(t) != 4:
+                self.problem("error", path, n, "want: <address|range>[,...] <offset> <size> <name> [# note]")
+                continue
+            specs = [x for x in t[0].split(",") if x]
+            try:
+                off, size = parse_num(t[1]), parse_num(t[2])
+            except ValueError:
+                self.problem("error", path, n, "bad offset or size %r %r" % (t[1], t[2]))
+                continue
+            if not 0 <= off <= 0xFF or size < 1 or off + size > 0x100:
+                self.problem("error", path, n, "frame offset $%X size %d: the bytes must lie in $00-$FF" % (off, size))
+                continue
+            if not IDENT_RE.match(t[3]) or t[3].lower() in CA65_RESERVED:
+                self.problem("error", path, n, "frame name %r is not usable (not an identifier or reserved by ca65)" % t[3])
+                continue
+            f = FrameName()
+            f.specs, f.off, f.size, f.name, f.note = specs, off, size, t[3], note
+            f.module, f.file, f.line = mod, path, n
+            self.frames.append(f)
 
     def _load_structs(self, path, mod):
         cur = None

@@ -70,6 +70,9 @@ Pic_TaskExit:
 ; waits for the reply, decodes the picture (Pic_Decode), reports again (type 4), waits for
 ; the reply and cleans up. RTL.
 Pic_TaskMain:
+@leafCount = $01                        ; node count + 1 (high byte of the stream's first word + 1)
+@parentTaskId = $03                     ; read as a word; only the low byte counts
+@streamHeader = $04                     ; first word of the stream (Huff_BuildTree); not read back
     phd
     php
     rep #$30
@@ -89,19 +92,19 @@ Pic_TaskMain:
     rep #$20
     .a16
     jsr Task_GetParentId
-    sta z:$03
+    sta z:@parentTaskId
     jsr Pic_BeginDecode
     ldx #.loword(Gfx_TitlePictureStream)
     lda #^Gfx_TitlePictureStream
     jsr Huff_BuildTree
-    sta z:$04
+    sta z:@streamHeader
     xba
     and #$00FF
     inc a
-    sta z:$01
+    sta z:@leafCount
     asl a
     clc
-    adc z:$01
+    adc z:@leafCount
     clc
     adc #.loword(Gfx_TitlePictureStream)
     tay
@@ -115,17 +118,17 @@ Pic_TaskMain:
     jsr Msg_Alloc
     lda #$0002
     sta a:MsgRecord::payload,x
-    lda z:$03
+    lda z:@parentTaskId
     jsr Msg_Send
     jsr Msg_Receive
     jsr Msg_Free
-    lda z:$03
+    lda z:@parentTaskId
     ldx #$0080
     jsr Pic_Decode
     jsr Msg_Alloc
     lda #$0004
     sta a:MsgRecord::payload,x
-    lda z:$03
+    lda z:@parentTaskId
     jsr Msg_Send
     jsr Msg_Receive
     jsr Msg_Free
@@ -142,6 +145,7 @@ Pic_TaskMain:
 ; In: X = tilemap. Copies $C0 bytes from 7E:5000 into the tilemap, allocates 8
 ; palettes and loads the last one from 7E:5140. Called by Title_LoadGraphics.
 Title_InitTilemapAndPalettes:
+@palettesLeft = $01
     phd
     php
     rep #$30
@@ -175,11 +179,11 @@ Title_InitTilemapAndPalettes:
     sep #$20
     .a8
     lda #$08
-    sta z:$01
+    sta z:@palettesLeft
 @paletteLoop:
     lda #$08
     jsr Pal_Alloc
-    dec z:$01
+    dec z:@palettesLeft
     bne @paletteLoop
     phx
     lda #$7E

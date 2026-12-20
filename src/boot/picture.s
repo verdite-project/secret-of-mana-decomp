@@ -62,6 +62,8 @@ Pic_FreeColours:
 ; stream (Huff_ReadValue), each added to the previous, stored every 4 bytes.
 ; In: A = count, X = bit reader, Y = destination. Stack frame without locals.
 Pic_ReadColourComponent:
+@valuesLeft = $01                       ; A at entry
+@component = $02                        ; running sum of the deltas
     phd
     php
     rep #$30
@@ -74,16 +76,16 @@ Pic_ReadColourComponent:
     phx
     sep #$20
     .a8
-    sta z:$01
-    stz z:$02
+    sta z:@valuesLeft
+    stz z:@component
 @readLoop:
     phy
     jsr Huff_ReadValue
     ply
     clc
-    adc z:$02
+    adc z:@component
     sta a:$0000,y
-    sta z:$02
+    sta z:@component
     clc
     rep #$20
     .a16
@@ -92,7 +94,7 @@ Pic_ReadColourComponent:
     tay
     sep #$20
     .a8
-    dec z:$01
+    dec z:@valuesLeft
     bne @readLoop
     pla
     pla
@@ -103,6 +105,7 @@ Pic_ReadColourComponent:
 ; Reads the 232-colour palette at the start of the picture stream: three passes, one
 ; per component, into picPalette. In: X = bit reader (HuffReader).
 Pic_ReadPalette:
+@reader = $01                           ; HuffReader (X at entry)
     phd
     php
     rep #$30
@@ -117,19 +120,19 @@ Pic_ReadPalette:
     lda #$7F
     pha
     plb
-    stx z:$01
+    stx z:@reader
     ldy a:.loword(picPalette)
     lda #$E8
     jsr Pic_ReadColourComponent
     ldy a:.loword(picPalette)
     iny
-    ldx z:$01
+    ldx z:@reader
     lda #$E8
     jsr Pic_ReadColourComponent
     ldy a:.loword(picPalette)
     iny
     iny
-    ldx z:$01
+    ldx z:@reader
     lda #$E8
     jsr Pic_ReadColourComponent
     plb
@@ -142,6 +145,7 @@ Pic_ReadPalette:
 ; Turns a colour (3 bytes, components 0-31) into its index in the colour lookup
 ; table picColourLookup: the top 4 bits of each component. In: X = colour. Out: X = index.
 Pic_GetLookupIndex:
+@lookupIndex = $01                      ; built up red, green
     phd
     php
     rep #$30
@@ -153,19 +157,19 @@ Pic_GetLookupIndex:
     lda a:PicColour::red,x
     and #$001E
     lsr a
-    sta z:$01
+    sta z:@lookupIndex
     lda a:PicColour::green,x
     and #$001E
     asl a
     asl a
     asl a
-    ora z:$01
-    sta z:$01
+    ora z:@lookupIndex
+    sta z:@lookupIndex
     lda a:PicColour::blue,x
     and #$001E
     xba
     lsr a
-    ora z:$01
+    ora z:@lookupIndex
     tax
     sep #$20
     .a8
@@ -178,6 +182,7 @@ Pic_GetLookupIndex:
 ; Packs a colour (3 bytes, components 0-31) into a BGR555 word.
 ; In: X = colour. Out: A = colour word.
 Pic_PackColour:
+@colourWord = $01                       ; built up red, green
     phd
     php
     rep #$30
@@ -188,7 +193,7 @@ Pic_PackColour:
     tcd
     lda a:PicColour::red,x
     and #$001F
-    sta z:$01
+    sta z:@colourWord
     lda a:PicColour::green,x
     and #$001F
     asl a
@@ -196,14 +201,14 @@ Pic_PackColour:
     asl a
     asl a
     asl a
-    ora z:$01
-    sta z:$01
+    ora z:@colourWord
+    sta z:@colourWord
     lda a:PicColour::blue,x
     and #$001F
     xba
     asl a
     asl a
-    ora z:$01
+    ora z:@colourWord
     tax
     sep #$20
     .a8
@@ -218,6 +223,11 @@ Pic_PackColour:
 ; 0 get that palette colour's number ($0F + index). Components that leave 0-31 are
 ; skipped. In: X = offset (3 signed bytes). Out: A = number of entries filled.
 Pic_SpreadOffset:
+@coloursLeft = $01                      ; 232 down; $F7 - coloursLeft = $0F + palette index
+@filledCount = $02
+@shiftedColour = $04                    ; picSearchOffsets: palette colour + offset
+@offset = $06                           ; X at entry
+@paletteColour = $08
     phd
     php
     rep #$30
@@ -228,52 +238,52 @@ Pic_SpreadOffset:
     sbc #$0009
     tcd
     tcs
-    stx z:$06
+    stx z:@offset
     lda a:.loword(picSearchOffsets)
-    sta z:$04
+    sta z:@shiftedColour
     lda a:.loword(picPalette)
-    sta z:$08
-    stz z:$02
+    sta z:@paletteColour
+    stz z:@filledCount
     sep #$20
     .a8
     lda #$E8
-    sta z:$01
+    sta z:@coloursLeft
 @colourLoop:
     ldy #$0000
     ldx #$0003
 @componentLoop:
-    lda ($08),y
+    lda (@paletteColour),y
     clc
-    adc ($06),y
+    adc (@offset),y
     bit #$E0
     bne @nextColour
-    sta ($04),y
+    sta (@shiftedColour),y
     iny
     dex
     bne @componentLoop
-    ldx z:$04
+    ldx z:@shiftedColour
     jsr Pic_GetLookupIndex
     lda f:picColourLookup,x
     bne @nextColour
     lda #$F7
     sec
-    sbc z:$01
+    sbc z:@coloursLeft
     sta f:picColourLookup,x
-    inc z:$02
+    inc z:@filledCount
 @nextColour:
     rep #$20
     .a16
-    lda z:$08
+    lda z:@paletteColour
     clc
     adc #$0004
-    sta z:$08
+    sta z:@paletteColour
     sep #$20
     .a8
-    dec z:$01
+    dec z:@coloursLeft
     bne @colourLoop
     rep #$20
     .a16
-    lda z:$02
+    lda z:@filledCount
     sta $08,s
     tsc
     clc
@@ -287,6 +297,7 @@ Pic_SpreadOffset:
 ; Checks whether an offset is already in a list. In: X = offset, Y = list start
 ; (scanned up to X, 4 bytes per entry). Out: A = 0 if found.
 Pic_FindOffset:
+@listEnd = $01                          ; X at entry
     phd
     php
     rep #$30
@@ -297,9 +308,9 @@ Pic_FindOffset:
     tcd
     sep #$20
     .a8
-    stx z:$01
+    stx z:@listEnd
 @scanLoop:
-    cpy z:$01
+    cpy z:@listEnd
     bcs @notFound
     lda a:PicColour::red,y
     cmp a:PicColour::red,x
@@ -334,6 +345,11 @@ Pic_FindOffset:
 ; Spreads an offset with every combination of component signs (8 variants), skipping
 ; variants already used. In: X = offset. Out: A = entries filled.
 Pic_SpreadOffsetSigns:
+@signMask = $01                         ; bit 0/1/2: negate red/green/blue
+@filledCount = $02
+@variantSlot = $04                      ; next free entry of the variant list
+@offset = $06                           ; X at entry
+@listStart = $08                        ; picSearchOffsets + 4
     phd
     php
     rep #$30
@@ -344,20 +360,20 @@ Pic_SpreadOffsetSigns:
     sbc #$0009
     tcd
     tcs
-    stx z:$06
+    stx z:@offset
     lda a:.loword(picSearchOffsets)
     clc
     adc #$0004
     tax
-    sta z:$04
-    sta z:$08
-    stz z:$02
+    sta z:@variantSlot
+    sta z:@listStart
+    stz z:@filledCount
     sep #$20
     .a8
     lda #$00
 @signLoop:
-    sta z:$01
-    ldy z:$06
+    sta z:@signMask
+    ldy z:@offset
     xba
     lda a:PicColour::red,y
     xba
@@ -392,7 +408,7 @@ Pic_SpreadOffsetSigns:
 @storeBlue:
     xba
     sta a:PicColour::blue,x
-    ldy z:$08
+    ldy z:@listStart
     jsr Pic_FindOffset
     cmp #$00
     beq @nextSign
@@ -400,23 +416,23 @@ Pic_SpreadOffsetSigns:
     rep #$20
     .a16
     clc
-    adc z:$02
-    sta z:$02
-    lda z:$04
+    adc z:@filledCount
+    sta z:@filledCount
+    lda z:@variantSlot
     clc
     adc #$0004
-    sta z:$04
+    sta z:@variantSlot
     tax
     sep #$20
     .a8
 @nextSign:
-    lda z:$01
+    lda z:@signMask
     inc a
     cmp #$08
     bcc @signLoop
     rep #$20
     .a16
-    lda z:$02
+    lda z:@filledCount
     sta $08,s
     tsc
     clc
@@ -431,6 +447,10 @@ Pic_SpreadOffsetSigns:
 ; each with all signs; the rotations are skipped when the first is already listed.
 ; In: X = offset. Out: A = entries filled.
 Pic_SpreadOffsetRotations:
+@filledCount = $02
+@rotationSlot = $04                     ; list entry of the rotation being built
+@offset = $06                           ; X at entry
+@listStart = $08                        ; picSearchOffsets + $24
     phd
     php
     rep #$30
@@ -441,14 +461,14 @@ Pic_SpreadOffsetRotations:
     sbc #$0009
     tcd
     tcs
-    stx z:$06
+    stx z:@offset
     txy
     lda a:.loword(picSearchOffsets)
     clc
     adc #$0024
     tax
-    sta z:$04
-    sta z:$08
+    sta z:@rotationSlot
+    sta z:@listStart
     sep #$20
     .a8
     lda a:PicColour::red,y
@@ -458,20 +478,20 @@ Pic_SpreadOffsetRotations:
     lda a:PicColour::green,y
     sta a:PicColour::green,x
     jsr Pic_SpreadOffsetSigns
-    sta z:$02
-    lda z:$04
+    sta z:@filledCount
+    lda z:@rotationSlot
     clc
     adc #$0004
-    sta z:$04
+    sta z:@rotationSlot
     tax
-    ldy z:$06
+    ldy z:@offset
     lda a:PicColour::red,y
     sta a:PicColour::green,x
     sep #$20
     .a8
     lda a:PicColour::blue,y
     sta a:PicColour::red,x
-    ldy z:$08
+    ldy z:@listStart
     jsr Pic_FindOffset
     cmp #$00
     beq @return
@@ -479,14 +499,14 @@ Pic_SpreadOffsetRotations:
     rep #$20
     .a16
     clc
-    adc z:$02
-    sta z:$02
-    lda z:$04
+    adc z:@filledCount
+    sta z:@filledCount
+    lda z:@rotationSlot
     clc
     adc #$0004
-    sta z:$04
+    sta z:@rotationSlot
     tax
-    ldy z:$06
+    ldy z:@offset
     lda a:PicColour::green,y
     sta a:PicColour::red,x
     sep #$20
@@ -497,14 +517,14 @@ Pic_SpreadOffsetRotations:
     .a16
     jsr Pic_SpreadOffsetSigns
     clc
-    adc z:$02
-    sta z:$02
+    adc z:@filledCount
+    sta z:@filledCount
     sep #$20
     .a8
 @return:
     rep #$20
     .a16
-    lda z:$02
+    lda z:@filledCount
     sta $08,s
     tsc
     clc
@@ -541,6 +561,10 @@ Pic_ClearLookup:
 ; 7E:59E0 from every palette colour, nearest first, until all $8000 entries are set.
 ; Out: A = 0 when the offsets ran out first, else the count.
 Pic_BuildLookup:
+@offsetsLeft = $01                      ; of the 8 at 7E:59E0
+@filledCount = $03                      ; done at $8000
+@offsetIndex = $05                      ; 3 bytes per offset
+@offsetSlot = $07                       ; picSearchOffsets + $30
     phd
     php
     rep #$30
@@ -563,14 +587,14 @@ Pic_BuildLookup:
     lda a:.loword(picSearchOffsets)
     clc
     adc #$0030
-    sta z:$07
+    sta z:@offsetSlot
     lda #$0008
-    sta z:$01
+    sta z:@offsetsLeft
     ldx #$0000
-    stz z:$03
+    stz z:@filledCount
 @offsetLoop:
-    stx z:$05
-    ldy z:$07
+    stx z:@offsetIndex
+    ldy z:@offsetSlot
     lda f:$7E59E0,x
     sta a:PicColour::red,y
     lda f:$7E59E2,x
@@ -578,15 +602,15 @@ Pic_BuildLookup:
     tyx
     jsr Pic_SpreadOffsetRotations
     clc
-    adc z:$03
-    sta z:$03
+    adc z:@filledCount
+    sta z:@filledCount
     cmp #$8000
     bcs @done
-    lda z:$05
+    lda z:@offsetIndex
     clc
     adc #$0003
     tax
-    dec z:$01
+    dec z:@offsetsLeft
     bne @offsetLoop
     lda #$0000
 @done:
@@ -604,6 +628,7 @@ Pic_BuildLookup:
 ; Packs the 232 palette colours into a $200-byte buffer (picPackedPalette) and queues a
 ; CGRAM DMA (type $0A) of it to colours $0F-$F6.
 Pic_UploadPalette:
+@coloursLeft = $01
     phd
     php
     rep #$30
@@ -628,7 +653,7 @@ Pic_UploadPalette:
     stx a:.loword(picPackedPalette)
     txy
     lda #$00E8
-    sta z:$01
+    sta z:@coloursLeft
     ldx a:.loword(picPalette)
 @packLoop:
     phx
@@ -642,7 +667,7 @@ Pic_UploadPalette:
     clc
     adc #$0004
     tax
-    dec z:$01
+    dec z:@coloursLeft
     bne @packLoop
     lda #$000A
     jsr Dma_AllocRequest
@@ -672,6 +697,14 @@ Pic_UploadPalette:
 ; and stores its number in picColourLookup. In: X = lookup index, Y = colour (read
 ; with the caller's DB). Out: A low = colour number ($0F-$F6).
 Pic_FindNearestColour:
+@coloursLeft = $01                      ; 232 down
+@bestDistance = $02                     ; starts with only the low byte set to $FF
+@bestColoursLeft = $04                  ; coloursLeft of the best; $F7 - it = colour number
+@componentDistance = $06                ; |palette - target|, squared by the multiplier
+@targetRed = $07
+@targetGreen = $08
+@targetBlue = $09
+@distance = $0A                         ; sum of squares so far
     phd
     php
     rep #$30
@@ -685,31 +718,31 @@ Pic_FindNearestColour:
     sep #$20
     .a8
     lda a:PicColour::red,y
-    sta z:$07
+    sta z:@targetRed
     lda a:PicColour::green,y
-    sta z:$08
+    sta z:@targetGreen
     lda a:PicColour::blue,y
-    sta z:$09
+    sta z:@targetBlue
     phb
     lda #$7F
     pha
     plb
     lda #$F7
-    sta z:$04
+    sta z:@bestColoursLeft
     lda #$FF
-    sta z:$02
+    sta z:@bestDistance
     lda #$E8
-    sta z:$01
+    sta z:@coloursLeft
     ldy a:.loword(picPalette)
 @colourLoop:
     lda a:PicColour::red,y
     sec
-    sbc z:$07
+    sbc z:@targetRed
     bcs @squareRed
     eor #$FF
     inc a
 @squareRed:
-    sta z:$06
+    sta z:@componentDistance
     rep #$20
     .a16
     php
@@ -717,7 +750,7 @@ Pic_FindNearestColour:
     sep #$20
     .a8
     xba
-    lda z:$06
+    lda z:@componentDistance
     rep #$20
     .a16
     sta f:WRMPYA
@@ -725,17 +758,17 @@ Pic_FindNearestColour:
     pla
     lda f:RDMPYL
     plp
-    sta z:$0A
+    sta z:@distance
     sep #$20
     .a8
     lda a:PicColour::green,y
     sec
-    sbc z:$08
+    sbc z:@targetGreen
     bcs @squareGreen
     eor #$FF
     inc a
 @squareGreen:
-    sta z:$06
+    sta z:@componentDistance
     rep #$20
     .a16
     php
@@ -743,7 +776,7 @@ Pic_FindNearestColour:
     sep #$20
     .a8
     xba
-    lda z:$06
+    lda z:@componentDistance
     rep #$20
     .a16
     sta f:WRMPYA
@@ -752,18 +785,18 @@ Pic_FindNearestColour:
     lda f:RDMPYL
     plp
     clc
-    adc z:$0A
-    sta z:$0A
+    adc z:@distance
+    sta z:@distance
     sep #$20
     .a8
     lda a:PicColour::blue,y
     sec
-    sbc z:$09
+    sbc z:@targetBlue
     bcs @squareBlue
     eor #$FF
     inc a
 @squareBlue:
-    sta z:$06
+    sta z:@componentDistance
     rep #$20
     .a16
     php
@@ -771,7 +804,7 @@ Pic_FindNearestColour:
     sep #$20
     .a8
     xba
-    lda z:$06
+    lda z:@componentDistance
     rep #$20
     .a16
     sta f:WRMPYA
@@ -780,12 +813,12 @@ Pic_FindNearestColour:
     lda f:RDMPYL
     plp
     clc
-    adc z:$0A
-    cmp z:$02
+    adc z:@distance
+    cmp z:@bestDistance
     bcs @nextColour
-    sta z:$02
-    lda z:$01
-    sta z:$04
+    sta z:@bestDistance
+    lda z:@coloursLeft
+    sta z:@bestColoursLeft
 @nextColour:
     clc
     tya
@@ -793,13 +826,13 @@ Pic_FindNearestColour:
     tay
     sep #$20
     .a8
-    dec z:$01
+    dec z:@coloursLeft
     beq @storeNearest
     jmp @colourLoop
 @storeNearest:
     lda #$F7
     sec
-    sbc z:$04
+    sbc z:@bestColoursLeft
     sta f:picColourLookup,x
     plb
     rep #$20

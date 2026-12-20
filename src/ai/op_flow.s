@@ -316,6 +316,7 @@ Ai_SkipBranchAt5:
 ; 0sxxxxxx yyyyyyyy = 15-bit signed. Frame: stack local $01 = operand end.
 ; In: X = script address of the operand, Y = actor. Returns A = $FFFF (continue with the next instruction this frame).
 Ai_TakeBranch:
+@operandEnd = $01                       ; script address after the operand (X at entry is the operand)
     phd
     php
     rep #$20
@@ -348,9 +349,9 @@ Ai_TakeBranch:
     rep #$20
     .a16
     inc a
-    stx z:$01
+    stx z:@operandEnd
     clc
-    adc z:$01
+    adc z:@operandEnd
     sta a:Actor::aiScriptPos,y
     lda #$FFFF
     sep #$20
@@ -414,6 +415,7 @@ Ai_TakeBranchAt5:
 ; restarted instead (Ai_OpEnd). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = $FF (continue) or 0 after a restart.
 Ai_OpCall:
+@stackSlot = $01                        ; Actor::aiCallStack + 2 * aiCallDepth (with Y = the actor)
     phd
     php
     rep #$20
@@ -426,12 +428,12 @@ Ai_OpCall:
     and #$00FF
     clc
     adc #Actor::aiCallStack
-    sta z:$01
+    sta z:@stackSlot
     lda a:Actor::aiScriptPos,y
     tax
     clc
     adc #$0003
-    sta ($01),y
+    sta (@stackSlot),y
     lda f:Ai_Scripts+1,x
     xba
     sta a:Actor::aiScriptPos,y
@@ -458,6 +460,7 @@ Ai_OpCall:
 ; restarted (Ai_OpEnd). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = $FF (continue) or 0 after a restart.
 Ai_OpReturn:
+@stackSlot = $01                        ; Actor::aiCallStack + 2 * the new aiCallDepth (with Y = the actor)
     phd
     php
     rep #$20
@@ -478,8 +481,8 @@ Ai_OpReturn:
     and #$00FF
     clc
     adc #Actor::aiCallStack
-    sta z:$01
-    lda ($01),y
+    sta z:@stackSlot
+    lda (@stackSlot),y
     sta a:Actor::aiScriptPos,y
     lda #$FFFF
     bra @return

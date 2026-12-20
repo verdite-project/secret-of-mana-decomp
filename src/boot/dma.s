@@ -113,6 +113,7 @@ Dma_AllocGroup:
 ; records the current task as owner and stores the channel bit in DmaRequest::vmainOrChannel.
 ; Out: X = request, or X = 0 (and DmaRequest::type cleared) when all 8 are taken.
 Dma_AllocHdmaChannel:
+@request = $01                          ; X at entry
     phd
     php
     rep #$30
@@ -123,14 +124,14 @@ Dma_AllocHdmaChannel:
     tcd
     sep #$20
     .a8
-    stx z:$01
+    stx z:@request
     ldx #$0008
 @scanLoop:
     lda a:.loword(hdmaChannelOwners-1),x
     beq @claimChannel
     dex
     bne @scanLoop
-    ldx z:$01
+    ldx z:@request
     stz a:DmaRequest::type,x
     ldx #$0000
     bra @return
@@ -143,7 +144,7 @@ Dma_AllocHdmaChannel:
     dec a
     jsr Util_BitMask
     txa
-    ldx z:$01
+    ldx z:@request
     sta a:DmaRequest::vmainOrChannel,x
 @return:
     pla
@@ -344,6 +345,7 @@ Dma_FreeRequest:
 ; sets hdmaChannel0Request). Other types: sets type bit 7 and appends X to dmaQueue
 ; with interrupts off.
 Dma_Submit:
+@request = $01                          ; X at entry
     phd
     php
     rep #$30
@@ -362,7 +364,7 @@ Dma_Submit:
     bne @submit
     jmp @return
 @submit:
-    stx z:$01
+    stx z:@request
     lda a:DmaRequest::type,x
     cmp #$05
     beq @startHdma
@@ -377,7 +379,7 @@ Dma_Submit:
     clc
     adc a:.loword(dmaQueue)
     tax
-    lda z:$01
+    lda z:@request
     sta a:$0000,x
     sep #$20
     .a8
@@ -396,7 +398,7 @@ Dma_Submit:
     asl a
     asl a
     tax
-    ldy z:$01
+    ldy z:@request
     lda a:DmaRequest::dmap,y
     sta f:DMAP0,x
     lda a:DmaRequest::bbad,y
@@ -689,6 +691,7 @@ Dma_RunQueue:
 ; (Dma_FreeRequest); then moves the rest of dmaQueue down, lowers dmaQueuedCount and clears
 ; dmaActiveCount.
 Dma_ReleaseDone:
+@requestsLeft = $01                     ; dmaActiveCount
     phd
     php
     rep #$30
@@ -707,7 +710,7 @@ Dma_ReleaseDone:
     .a16
     lda a:.loword(dmaActiveCount)
     beq @done
-    sta z:$01
+    sta z:@requestsLeft
     ldy a:.loword(dmaQueue)
 @requestLoop:
     phy
@@ -726,7 +729,7 @@ Dma_ReleaseDone:
     ply
     iny
     iny
-    dec z:$01
+    dec z:@requestsLeft
     bne @requestLoop
     lda a:.loword(dmaActiveCount)
     asl a

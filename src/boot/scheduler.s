@@ -138,6 +138,8 @@ Task_IdleMain:
 ; Inserts task block X into the ready list (taskReadyHead) in ascending TaskBlock::priority,
 ; after the tasks of equal priority. X preserved.
 Task_InsertReady:
+@nextBlock = $01                        ; the old link of previousBlock
+@previousBlock = $01                    ; block whose link the new one follows (taskReadyHead - link at first)
     phd
     php
     rep #$30
@@ -152,7 +154,7 @@ Task_InsertReady:
     phx
     ldx #$00A0
 @findLoop:
-    stx z:$01
+    stx z:@previousBlock
     ldy a:TaskBlock::link,x
     beq @insert
     tyx
@@ -161,13 +163,13 @@ Task_InsertReady:
 @insert:
     rep #$20
     .a16
-    ldx z:$01
+    ldx z:@previousBlock
     lda a:TaskBlock::link,x
-    sta z:$01
+    sta z:@nextBlock
     pla
     sta a:TaskBlock::link,x
     tax
-    lda z:$01
+    lda z:@nextBlock
     sta a:TaskBlock::link,x
     sep #$20
     .a8
@@ -305,6 +307,7 @@ Task_Resume:
 ; messages and private block, then clears it and gives back its block and stack slot
 ; (Task_FreeSlot).
 Task_ReapDead:
+@deadBlock = $01                        ; TaskBlock taken from taskDeadHead
     phd
     php
     rep #$30
@@ -325,24 +328,24 @@ Task_ReapDead:
     beq @return
     lda a:TaskBlock::link,x
     sta a:.loword(taskDeadHead)
-    stx z:$01
+    stx z:@deadBlock
     lda a:TaskBlock::id,x
     jsr Mem_FreeOwnedBy
-    ldx z:$01
+    ldx z:@deadBlock
     lda a:TaskBlock::id,x
     jsr Timer_FreeOwnedBy
-    ldy z:$01
+    ldy z:@deadBlock
     ldx a:TaskBlock::messageQueue,y
     jsr Msg_FreeQueue
-    ldx z:$01
+    ldx z:@deadBlock
     lda a:TaskBlock::id,x
     jsr Msg_FreeHeldBy
-    ldy z:$01
+    ldy z:@deadBlock
     ldx a:TaskBlock::privateBlock,y
     beq @markFree
     jsr Mem_Free
 @markFree:
-    ldx z:$01
+    ldx z:@deadBlock
     lda #$0000
     sta a:TaskBlock::state,x
     stz a:TaskBlock::id,x
@@ -421,6 +424,9 @@ Task_InitStack:
 ; and builds the start frame (Task_InitStack). In: A low = creator id, X = block, Y = descriptor.
 ; Out: X = block, or 0 when all 20 slots are taken.
 Task_AllocSlot:
+@creatorId = $01                        ; A low at entry
+@block = $02                            ; X at entry
+@descriptor = $04                       ; Y at entry
     phd
     php
     rep #$30
@@ -435,9 +441,9 @@ Task_AllocSlot:
     lda $04,s
     sep #$20
     .a8
-    sty z:$04
-    sta z:$01
-    stx z:$02
+    sty z:@descriptor
+    sta z:@creatorId
+    stx z:@block
     ldx #$00AA
     ldy #$0014
 @scanLoop:
@@ -449,13 +455,13 @@ Task_AllocSlot:
     ldx #$0000
     bra @return
 @claimSlot:
-    lda z:$01
+    lda z:@creatorId
     sta a:$0000,x
     tya
     sec
     sbc #$17
     eor #$FF
-    ldx z:$02
+    ldx z:@block
     sta a:TaskBlock::id,x
     dec a
     xba
@@ -468,11 +474,11 @@ Task_AllocSlot:
     sec
     sbc #$00F6
     tax
-    ldy z:$04
+    ldy z:@descriptor
     jsr Task_InitStack
     sep #$20
     .a8
-    ldx z:$02
+    ldx z:@block
 @return:
     rep #$20
     .a16
@@ -892,6 +898,7 @@ Task_GetCurrentId:
 
 ; Finds the task block with an id. In: A low = id. Out: X = block, 0 when not found (or A = 0).
 Task_FindById:
+@id = $01
     phd
     php
     rep #$30
@@ -914,13 +921,13 @@ Task_FindById:
     .a16
     and #$00FF
     beq @notFound
-    sta z:$01
+    sta z:@id
     ldy #$0014
     ldx a:.loword(taskPool)
 @scanLoop:
     lda a:TaskBlock::id,x
     and #$00FF
-    cmp z:$01
+    cmp z:@id
     beq @return
     clc
     txa
@@ -1096,6 +1103,8 @@ Boot_Finish:
 ; other messages back to itself, until the bit clears; removes the marker, sound command $F7.
 ; X preserved (Title_WaitForMessage's timeout).
 Title_HandlePause:
+@markerShown = $01                      ; $FF / 0, toggled when the timer expires
+@timer = $02                            ; Timer_Alloc slot
     phd
     php
     rep #$30
@@ -1120,14 +1129,14 @@ Title_HandlePause:
     jsl Sound_Command
     jsr Task_GetCurrentId
     jsr Timer_Alloc
-    stx z:$02
+    stx z:@timer
     lda #$FF
-    sta z:$01
+    sta z:@markerShown
 @toggleMarker:
-    lda z:$01
+    lda z:@markerShown
     jsr Title_UpdatePauseMarker
     ldy #$0030
-    ldx z:$02
+    ldx z:@timer
     jsr Timer_Start
 @waitLoop:
     jsr Joy_GetTapStatus
@@ -1149,17 +1158,17 @@ Title_HandlePause:
     bra @waitLoop
 @timerExpired:
     jsr Msg_Free
-    lda z:$01
+    lda z:@markerShown
     eor #$FF
-    sta z:$01
+    sta z:@markerShown
     bra @toggleMarker
 @unpaused:
-    lda z:$01
+    lda z:@markerShown
     beq @freeTimer
     eor #$FF
     jsr Title_UpdatePauseMarker
 @freeTimer:
-    ldx z:$02
+    ldx z:@timer
     jsr Timer_Free
     lda #$F7
     sta f:soundCommand

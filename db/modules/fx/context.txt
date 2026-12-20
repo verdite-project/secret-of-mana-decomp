@@ -302,3 +302,15 @@ D3:F10B-D3:F129 X=FxFireball
 D3:F15D-D3:F180 X=FxFireball
 D3:F187-D3:F18E X=FxFireball
 D3:F1AF-D3:F212 X=FxFireball
+
+# The stack frame after a call to Fx_AllocSpriteFar (C1:2E80 -> Fx_AllocSprite C1:402F). regs.py has
+# no D summary for Fx_AllocSprite: its group path (fxSingleSprites = 0) pulls two bytes more than it
+# pushed, so the stack is unknown at its PLD. That path never runs (both callers of Fx_InitSprites set
+# bit 0, fxSingleSprites = 1); the path that runs restores D with PLD. So D stays the caller's frame
+# across the call, up to and including the caller's own PLD.
+C1:393B-C1:395A D=frame-$05
+D3:EBC6-D3:EBFE D=frame-$0B
+D3:EDCE-D3:EE13 D=frame-$0C
+D3:F529-D3:F566 D=frame-$09
+D3:F958-D3:F97E D=frame-$0C
+D3:FE00-D3:FE38 D=frame-$0A

@@ -34,6 +34,7 @@ Tile_InitAreas:
 
 ; Frees every area's owner map and VRAM units, then the area table. Unreferenced.
 Tile_FreeAreas:
+@areasLeft = $01
     phd
     php
     rep #$30
@@ -51,7 +52,7 @@ Tile_FreeAreas:
     ldy a:.loword(tileAreas)
     beq @noAreas
     lda #$08
-    sta z:$01
+    sta z:@areasLeft
 @areaLoop:
     ldx a:TileArea::ownerMap,y
     beq @freeVram
@@ -73,7 +74,7 @@ Tile_FreeAreas:
     tay
     sep #$20
     .a8
-    dec z:$01
+    dec z:@areasLeft
     bne @areaLoop
     ldx a:.loword(tileAreas)
     jsr Mem_Free
@@ -88,6 +89,7 @@ Tile_FreeAreas:
 ; Returns the area record for a layer code. In: A = layer code ($80 objects, $40/$44/
 ; $48/$4C BG1-BG4; bits 0-1 ignored). Out: A = record address. No locals (D = S+1).
 Tile_GetArea:
+@layerCodeDiv4 = $01                    ; ored with layer code >> 4 for the area index
     phd
     php
     rep #$30
@@ -103,10 +105,10 @@ Tile_GetArea:
     .a8
     lsr a
     lsr a
-    sta z:$01
+    sta z:@layerCodeDiv4
     lsr a
     lsr a
-    ora z:$01
+    ora z:@layerCodeDiv4
     and #$07
     php
     sei
@@ -140,6 +142,11 @@ Tile_GetArea:
 ; base-address register (OBSEL size bits, BG12NBA or BG34NBA nibble).
 ; In: A = layer code | depth (1-3), X = number of tiles. Out: X = VRAM word address.
 Tile_AllocArea:
+@layerAndDepth = $01                    ; A low at entry: layer code | depth
+@sizeIn2bppTiles = $02                  ; tileCount doubled per depth step (16-byte units)
+@tileCount = $02                        ; X at entry
+@area = $04                             ; Tile_GetArea
+@baseNibble = $06                       ; VRAM unit / 4, moved to the register's nibble (OBSEL: / 8)
     phd
     php
     rep #$30
@@ -162,21 +169,21 @@ Tile_AllocArea:
     pla
     rep #$20
     .a16
-    sta z:$01
-    stx z:$02
+    sta z:@layerAndDepth
+    stx z:@tileCount
     jsr Tile_GetArea
     rep #$20
-    sta z:$04
-    ldx z:$02
+    sta z:@area
+    ldx z:@tileCount
     lda #$0000
     jsr Mem_AllocFilled
     txa
-    ldx z:$04
+    ldx z:@area
     sta a:TileArea::ownerMap,x
     sta a:TileArea::nextTile,x
     sep #$20
     .a8
-    lda z:$01
+    lda z:@layerAndDepth
     and #$03
     sta a:TileArea::depth,x
     dec a
@@ -187,10 +194,10 @@ Tile_AllocArea:
 @sizeLoop:
     lsr a
     bcs @tilesSized
-    asl z:$02
+    asl z:@sizeIn2bppTiles
     bra @sizeLoop
 @tilesSized:
-    lda z:$02
+    lda z:@sizeIn2bppTiles
     clc
     adc #$007F
     and #$FF80
@@ -203,19 +210,19 @@ Tile_AllocArea:
     lsr a
     sep #$20
     .a8
-    ldx z:$04
+    ldx z:@area
     sta a:TileArea::unitCount,x
     xba
-    lda z:$01
+    lda z:@layerAndDepth
     and #$FC
     xba
     jsr Vram_AllocUnits
-    ldx z:$04
+    ldx z:@area
     sta a:TileArea::vramUnit,x
     lsr a
     lsr a
-    sta z:$06
-    lda z:$01
+    sta z:@baseNibble
+    lda z:@layerAndDepth
     and #$FC
     cmp #$80
     beq @layerObj
@@ -225,17 +232,17 @@ Tile_AllocArea:
     beq @layerBg2
     cmp #$48
     beq @layerBg3
-    lda z:$06
+    lda z:@baseNibble
     asl a
     asl a
     asl a
     asl a
-    sta z:$06
+    sta z:@baseNibble
     lda #$0C
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     and #$0F
-    ora z:$06
+    ora z:@baseNibble
     sta a:PpuWriteNode::value,x
     bra @queueRegister
 @layerBg3:
@@ -243,21 +250,21 @@ Tile_AllocArea:
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     and #$F0
-    ora z:$06
+    ora z:@baseNibble
     sta a:PpuWriteNode::value,x
     bra @queueRegister
 @layerBg2:
-    lda z:$06
+    lda z:@baseNibble
     asl a
     asl a
     asl a
     asl a
-    sta z:$06
+    sta z:@baseNibble
     lda #$0B
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     and #$0F
-    ora z:$06
+    ora z:@baseNibble
     sta a:PpuWriteNode::value,x
     bra @queueRegister
 @layerBg1:
@@ -265,22 +272,22 @@ Tile_AllocArea:
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     and #$F0
-    ora z:$06
+    ora z:@baseNibble
     sta a:PpuWriteNode::value,x
     bra @queueRegister
 @layerObj:
-    lda z:$06
+    lda z:@baseNibble
     lsr a
-    sta z:$06
+    sta z:@baseNibble
     lda #$01
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     and #$F8
-    ora z:$06
+    ora z:@baseNibble
     sta a:PpuWriteNode::value,x
 @queueRegister:
     jsr Ppu_QueueWrite
-    ldx z:$04
+    ldx z:@area
     lda a:TileArea::vramUnit,x
     asl a
     asl a
@@ -337,6 +344,11 @@ Tile_FreeArea:
 ; a free byte and marks it with the current task id.
 ; In: A = layer code. Out: X = VRAM word address of the tile, $FFFF if full.
 Tile_AllocTile:
+@ownerMap = $02
+@position = $04                         ; owner map byte being tried; starts at TileArea::nextTile
+@tileWordOffset = $04                   ; (position - ownerMap) * 32 >> (3 - depth)
+@ownerMapEnd = $06
+@area = $08                             ; Tile_GetArea
     phd
     php
     rep #$30
@@ -360,12 +372,12 @@ Tile_AllocTile:
     rep #$20
     .a16
     jsr Tile_GetArea
-    sta z:$08
+    sta z:@area
     tax
     lda a:TileArea::nextTile,x
-    sta z:$04
+    sta z:@position
     lda a:TileArea::ownerMap,x
-    sta z:$02
+    sta z:@ownerMap
     lda a:TileArea::depth,x
     and #$00FF
     tay
@@ -377,48 +389,48 @@ Tile_AllocTile:
     dey
     bne @shiftByDepth
     clc
-    adc z:$02
-    sta z:$06
-    ldx z:$04
+    adc z:@ownerMap
+    sta z:@ownerMapEnd
+    ldx z:@position
     sep #$20
     .a8
 @searchLoop:
     lda a:$0000,x
     beq @found
     inx
-    cpx z:$06
+    cpx z:@ownerMapEnd
     bcc @checkWrapped
-    ldx z:$02
+    ldx z:@ownerMap
 @checkWrapped:
-    cpx z:$04
+    cpx z:@position
     bne @searchLoop
     ldx #$FFFF
     bra @return
 @found:
-    stx z:$04
+    stx z:@position
     jsr Task_GetCurrentId
-    ldy z:$04
+    ldy z:@position
     sta a:$0000,y
     rep #$20
     .a16
     tya
-    ldx z:$08
+    ldx z:@area
     sta a:TileArea::nextTile,x
     sec
-    sbc z:$02
+    sbc z:@ownerMap
     asl a
     asl a
     asl a
     asl a
     asl a
-    sta z:$04
+    sta z:@tileWordOffset
     lda a:TileArea::depth,x
     cmp #$0003
     beq @addUnitBase
-    lsr z:$04
+    lsr z:@tileWordOffset
     cmp #$0002
     beq @addUnitBase
-    lsr z:$04
+    lsr z:@tileWordOffset
 @addUnitBase:
     lda a:TileArea::vramUnit,x
     and #$00FF
@@ -426,7 +438,7 @@ Tile_AllocTile:
     asl a
     xba
     clc
-    adc z:$04
+    adc z:@tileWordOffset
     tax
     sep #$20
     .a8
@@ -445,6 +457,9 @@ Tile_AllocTile:
 ; Gives a tile back: clears its owner byte and restarts the search there. Unreferenced.
 ; In: X = VRAM word address of the tile.
 Tile_FreeTile:
+@area = $01                             ; Tile_GetArea; stored, never read back
+@vramAddress = $03                      ; X at entry
+@depthSteps = $05                       ; depth, counted down to pick the shift
     phd
     php
     rep #$30
@@ -463,30 +478,30 @@ Tile_FreeTile:
     plb
     rep #$20
     .a16
-    stx z:$03
+    stx z:@vramAddress
     jsr Vram_GetOwner
     jsr Tile_GetArea
-    sta z:$01
+    sta z:@area
     tax
     lda a:TileArea::depth,x
     and #$0003
-    sta z:$05
+    sta z:@depthSteps
     lda a:TileArea::vramUnit,x
     and #$00FF
     xba
     asl a
     asl a
     sec
-    sbc z:$03
+    sbc z:@vramAddress
     eor #$FFFF
     inc a
     lsr a
     lsr a
     lsr a
-    dec z:$05
+    dec z:@depthSteps
     beq @addOwnerMap
     lsr a
-    dec z:$05
+    dec z:@depthSteps
     beq @addOwnerMap
     lsr a
 @addOwnerMap:
@@ -513,6 +528,10 @@ Tile_FreeTile:
 ; In: A low = source bank, A high nonzero = request type 9 instead of 1,
 ; X = VRAM word address, Y = source address.
 Tile_UploadTile:
+@sourceBank = $01                       ; A low at entry
+@vramAddress = $02
+@sourceAddress = $04
+@request = $06                          ; Dma_AllocRequest
     phd
     php
     rep #$30
@@ -533,9 +552,9 @@ Tile_UploadTile:
     pha
     plb
     pla
-    stx z:$02
-    sty z:$04
-    sta z:$01
+    stx z:@vramAddress
+    sty z:@sourceAddress
+    sta z:@sourceBank
     xba
     rep #$20
     .a16
@@ -547,8 +566,8 @@ Tile_UploadTile:
     lda #$0009
 @allocRequest:
     jsr Dma_AllocRequest
-    stx z:$06
-    ldx z:$02
+    stx z:@request
+    ldx z:@vramAddress
     jsr Vram_GetOwner
     jsr Tile_GetArea
     tax
@@ -558,15 +577,15 @@ Tile_UploadTile:
     asl a
     asl a
     asl a
-    ldx z:$06
+    ldx z:@request
     sta a:DmaRequest::byteCount,x
-    lda z:$02
+    lda z:@vramAddress
     sta a:DmaRequest::dest,x
-    lda z:$04
+    lda z:@sourceAddress
     sta a:DmaRequest::source,x
     sep #$20
     .a8
-    lda z:$01
+    lda z:@sourceBank
     sta a:DmaRequest::source+2,x
     jsr Dma_Submit
     plb
