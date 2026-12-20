@@ -18,11 +18,11 @@ Object_MoveAll:
     sep #$20
     .a8
     bit z:objectSetupMode
-    bpl @loc_C0D207
+    bpl @start
     rts
-@loc_C0D207:
+@start:
     ldx #$0600
-@loc_C0D20A:
+@nextObject:
     phx
     jsr Object_Move
     rep #$30
@@ -35,13 +35,13 @@ Object_MoveAll:
     sep #$20
     .a8
     bit z:mapEntityMode
-    bmi @loc_C0D223
+    bmi @shortList
     cpx #$1800
-    bcc @loc_C0D20A
+    bcc @nextObject
     rts
-@loc_C0D223:
+@shortList:
     cpx #$0C00
-    bcc @loc_C0D20A
+    bcc @nextObject
     rts
 
 ; Moves one object by its speeds: Actor_ApplyZSpeed, Actor_ApplyGroundEffects, then the
@@ -51,25 +51,25 @@ Object_Move:
     .a8
     stx z:moveActor
     lda a:.loword(actors+Actor::slotState),x
-    bne @loc_C0D233
-@loc_C0D232:
+    bne @active
+@return:
     rts
-@loc_C0D233:
-    bmi @loc_C0D232
+@active:
+    bmi @return
     lda a:.loword(actors+54),x
-    beq @loc_C0D243
+    beq @applyZ
     dec a:.loword(actors+55),x
-    bmi @loc_C0D240
+    bmi @reloadSkip
     rts
-@loc_C0D240:
+@reloadSkip:
     sta a:.loword(actors+55),x
-@loc_C0D243:
+@applyZ:
     lda a:.loword(actors+Actor::effectState),x
-    bmi @loc_C0D250
+    bmi @loadSpeeds
     lda a:.loword(actors+Actor::zSpeed),x
-    beq @loc_C0D250
+    beq @loadSpeeds
     jsr Actor_ApplyZSpeed
-@loc_C0D250:
+@loadSpeeds:
     lda a:.loword(actors+Actor::xSpeed),x
     sta z:moveSpeedX
     lda a:.loword(actors+Actor::ySpeed),x
@@ -88,12 +88,12 @@ Object_Move:
     sta z:moveFootprint
     lda a:.loword(actors+Actor::layerFlags),x
     sta z:moveLayerFlags
-    bpl @loc_C0D27E
+    bpl @loadPosition
     ldy z:cameraX2
     sty z:moveCameraX
     ldy z:cameraY2
     sty z:moveCameraY
-@loc_C0D27E:
+@loadPosition:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::xPos),x
@@ -105,52 +105,52 @@ Object_Move:
     .a8
     lda z:moveSpeedY
     ora z:moveSpeedX
-    bne @loc_C0D296
+    bne @moving
     rts
-@loc_C0D296:
+@moving:
     ldx z:moveActor
     sep #$20
     bit z:mapEntityMode
-    bpl @loc_C0D2A4
+    bpl @checkTile
     lda a:.loword(actors+Actor::typeRecord+4),x
     asl a
-    bcc @loc_C0D2BE
-@loc_C0D2A4:
+    bcc @applyMove
+@checkTile:
     jsr Actor_CheckTargetTile
-    bcs @loc_C0D2C1
+    bcs @done
     sep #$20
     rep #$10
     .i16
     ldx z:moveActor
     lda z:ram_7E0000
     and #$04
-    bne @loc_C0D2BE
+    bne @applyMove
     lda z:ram_7E0001
     and #$07
-    beq @loc_C0D2BE
+    beq @applyMove
     sta a:.loword(actors+142),x
-@loc_C0D2BE:
+@applyMove:
     jsr Actor_ApplyMove
-@loc_C0D2C1:
+@done:
     rts
 
 ; Adds A (zSpeed) to height, clamped to 0-$7F; zSpeed is zeroed at either limit.
 Actor_ApplyZSpeed:
-    bmi @loc_C0D2D1
+    bmi @falling
     clc
     adc a:.loword(actors+Actor::height),x
-    bpl @loc_C0D2DC
+    bpl @store
     stz a:.loword(actors+Actor::zSpeed),x
     .a8
     lda #$7F
-    bra @loc_C0D2DC
-@loc_C0D2D1:
+    bra @store
+@falling:
     clc
     adc a:.loword(actors+Actor::height),x
-    bpl @loc_C0D2DC
+    bpl @store
     stz a:.loword(actors+Actor::zSpeed),x
     lda #$00
-@loc_C0D2DC:
+@store:
     sta a:.loword(actors+Actor::height),x
     rts
 
@@ -164,143 +164,143 @@ Actor_ApplyGroundEffects:
     .i16
     ldx z:moveActor
     lda a:.loword(actors+Actor::moveOverride),x
-    beq @loc_C0D316
+    beq @checkTileEffects
     bit #$01
-    beq @loc_C0D2F3
+    beq @testLockY
     and #$8A
     stz z:moveSpeedX
-@loc_C0D2F3:
+@testLockY:
     bit #$02
-    beq @loc_C0D2FB
+    beq @testForceX
     and #$85
     stz z:moveSpeedY
-@loc_C0D2FB:
+@testForceX:
     bit #$04
-    beq @loc_C0D306
+    beq @testForceY
     xba
     lda a:.loword(actors+58),x
     sta z:moveSpeedX
     xba
-@loc_C0D306:
+@testForceY:
     bit #$08
-    beq @loc_C0D311
+    beq @keepOverrideFlag
     xba
     lda a:.loword(actors+59),x
     sta z:moveSpeedY
     xba
-@loc_C0D311:
+@keepOverrideFlag:
     and #$80
     sta a:.loword(actors+Actor::moveOverride),x
-@loc_C0D316:
+@checkTileEffects:
     sep #$20
     lda a:.loword(actors+Actor::effectState),x
-    bne @loc_C0D38E
+    bne @selectAnimation
     lda a:.loword(actors+Actor::actionKind),x
-    bne @loc_C0D38E
+    bne @selectAnimation
     lda z:partyScriptControl
-    bmi @loc_C0D38E
+    bmi @selectAnimation
     lda z:eventState
-    beq @loc_C0D339
+    beq @checkCharge
     cpx #$0600
-    bcc @loc_C0D335
+    bcc @checkTriggerActor
     cpx z:eventOtherActor
-    beq @loc_C0D38E
-    bne @loc_C0D359
-@loc_C0D335:
+    beq @selectAnimation
+    bne @readTileKind
+@checkTriggerActor:
     cpx z:eventTriggerActor
-    beq @loc_C0D38E
-@loc_C0D339:
+    beq @selectAnimation
+@checkCharge:
     lda a:.loword(actors+Actor::chargeGauge+1),x
-    bne @loc_C0D345
+    bne @chargeSlowX
     lda a:.loword(actors+Actor::chargeGauge),x
     cmp #$02
-    bcc @loc_C0D359
-@loc_C0D345:
+    bcc @readTileKind
+@chargeSlowX:
     lda z:moveSpeedX
-    beq @loc_C0D34F
+    beq @chargeSlowY
     asl a
     lda #$02
     ror a
     sta z:moveSpeedX
-@loc_C0D34F:
+@chargeSlowY:
     lda z:moveSpeedY
-    beq @loc_C0D359
+    beq @readTileKind
     asl a
     lda #$02
     ror a
     sta z:moveSpeedY
-@loc_C0D359:
+@readTileKind:
     lda a:.loword(actors+72),x
     sta z:ram_7E0000
     and #$F0
-    beq @loc_C0D38E
+    beq @selectAnimation
     cmp #$D0
-    bne @loc_C0D372
+    bne @notEventTile
     bit a:.loword(actors+Actor::typeRecord+1),x
-    bpl @loc_C0D38E
+    bpl @selectAnimation
     lda z:eventState
-    bne @loc_C0D38E
-    brl @loc_C0D449
-@loc_C0D372:
+    bne @selectAnimation
+    brl @eventTile
+@notEventTile:
     cmp #$20
-    beq @loc_C0D391
+    beq @tileKind20
     cmp #$30
-    beq @loc_C0D3DD
+    beq @conveyor
     cmp #$40
-    bne @loc_C0D38E
+    bne @selectAnimation
     lda z:ram_7E0000
     and #$0F
     ora #$70
     cmp z:queuedSound
-    beq @loc_C0D38E
+    beq @selectAnimation
     ora #$80
     jsl Field_QueueActorSoundIfIdleFar
-@loc_C0D38E:
+@selectAnimation:
     brl Actor_SelectMoveAnimation
-@loc_C0D391:
+@tileKind20:
     lda z:frameCounter
     and #$04
-    beq @loc_C0D3B1
+    beq @kind20StopPhase
     lda #$02
     and z:ram_7E0000
-    beq @loc_C0D3AE
+    beq @driftDone
     lda z:frameCounter
     lsr a
-    bcs @loc_C0D3AE
+    bcs @driftDone
     lsr z:ram_7E0000
     lda z:moveSpeedX
-    beq @loc_C0D3AE
-    bcs @loc_C0D3AC
+    beq @driftDone
+    bcs @storeDriftY
     eor #$80
-@loc_C0D3AC:
+@storeDriftY:
     sta z:moveSpeedY
-@loc_C0D3AE:
+@driftDone:
     brl Actor_SelectMoveAnimation
-@loc_C0D3B1:
+@kind20StopPhase:
     lda z:ram_7E0000
     and #$02
-    beq @loc_C0D3D6
+    beq @testMovingY
     lda z:moveSpeedX
-    beq @loc_C0D3D3
-@loc_C0D3BB:
+    beq @stopDone
+@stopAndBuzz:
     stz z:moveSpeedX
     stz z:moveSpeedY
     bit z:queuedSound
-    bmi @loc_C0D3D3
+    bmi @stopDone
     lda a:.loword(actors+Actor::controllerMask),x
-    beq @loc_C0D3D3
+    beq @stopDone
     lda z:frameCounter
     and #$07
-    bne @loc_C0D3D3
+    bne @stopDone
     lda #$EF
     jsr Field_QueueActorSound
-@loc_C0D3D3:
+@stopDone:
     brl Actor_SelectMoveAnimation
-@loc_C0D3D6:
+@testMovingY:
     lda z:moveSpeedY
-    bne @loc_C0D3BB
+    bne @stopAndBuzz
     brl Actor_SelectMoveAnimation
-@loc_C0D3DD:
+@conveyor:
     lda z:ram_7E0000
     pha
     jsr Actor_SelectMoveAnimation
@@ -314,74 +314,74 @@ Actor_ApplyGroundEffects:
     sta z:ram_7E0000
     pla
     and #$03
-    beq @loc_C0D435
+    beq @conveyorYMinus
     dec a
-    beq @loc_C0D421
+    beq @conveyorYPlus
     dec a
-    beq @loc_C0D40D
+    beq @conveyorXMinus
     lda z:moveSpeedX
-    bpl @loc_C0D400
+    bpl @addPushX
     eor #$7F
     inc a
-@loc_C0D400:
+@addPushX:
     clc
     adc z:ram_7E0000
-    bpl @loc_C0D40A
+    bpl @storeAddX
     eor #$7F
     inc a
     ora #$80
-@loc_C0D40A:
+@storeAddX:
     sta z:moveSpeedX
     rts
-@loc_C0D40D:
+@conveyorXMinus:
     lda z:moveSpeedX
-    bpl @loc_C0D414
+    bpl @subPushX
     eor #$7F
     inc a
-@loc_C0D414:
+@subPushX:
     sec
     sbc z:ram_7E0000
-    bpl @loc_C0D41E
+    bpl @storeSubX
     eor #$7F
     inc a
     ora #$80
-@loc_C0D41E:
+@storeSubX:
     sta z:moveSpeedX
     rts
-@loc_C0D421:
+@conveyorYPlus:
     lda z:moveSpeedY
-    bpl @loc_C0D428
+    bpl @addPushY
     eor #$7F
     inc a
-@loc_C0D428:
+@addPushY:
     clc
     adc z:ram_7E0000
-    bpl @loc_C0D432
+    bpl @storeAddY
     eor #$7F
     inc a
     ora #$80
-@loc_C0D432:
+@storeAddY:
     sta z:moveSpeedY
     rts
-@loc_C0D435:
+@conveyorYMinus:
     lda z:moveSpeedY
-    bpl @loc_C0D43C
+    bpl @subPushY
     eor #$7F
     inc a
-@loc_C0D43C:
+@subPushY:
     sec
     sbc z:ram_7E0000
-    bpl @loc_C0D446
+    bpl @storeSubY
     eor #$7F
     inc a
     ora #$80
-@loc_C0D446:
+@storeSubY:
     sta z:moveSpeedY
     rts
-@loc_C0D449:
+@eventTile:
     lda a:.loword(actors+Actor::actionKind),x
     ora a:.loword(actors+Actor::height),x
-    bne @loc_C0D479
+    bne @noTrigger
     rep #$20
     .a16
     lda a:.loword(actors+91),x
@@ -402,7 +402,7 @@ Actor_ApplyGroundEffects:
     and #$0FF0
     ora z:ram_7E0000
     jsl Event_TriggerFar
-@loc_C0D479:
+@noTrigger:
     rts
 
 ; Clears the forced-move byte +$29 (shared exit of Actor_SelectMoveAnimation).
@@ -427,7 +427,7 @@ Actor_SelectMoveAnimation:
     ora a:.loword(actors+Actor::effectState),x
     bne Actor_ClearForcedMove
     lda a:.loword(actors+47),x
-    bne @loc_C0D4F8
+    bne @useFixedAnim
     lda a:.loword(actors+103),x
     bne Actor_ClearForcedMove
     rep #$20
@@ -438,164 +438,164 @@ Actor_SelectMoveAnimation:
     bit #$8404
     sep #$20
     .a8
-    beq @loc_C0D4B3
-    brl @loc_C0D531
-@loc_C0D4B3:
+    beq @normalMove
+    brl @statusMove
+@normalMove:
     lda a:.loword(actors+29),x
     bit #$30
-    beq @loc_C0D4C1
+    beq @faceFromSpeed
     and #$80
     sta a:.loword(actors+29),x
-    bra @loc_C0D4E0
-@loc_C0D4C1:
+    bra @pickAnim
+@faceFromSpeed:
     lda a:.loword(actors+Actor::xSpeed),x
-    beq @loc_C0D4D0
-    bmi @loc_C0D4CC
+    beq @faceFromY
+    bmi @faceLeft
     lda #$02
-    bra @loc_C0D4DD
-@loc_C0D4CC:
+    bra @storeFacing
+@faceLeft:
     lda #$82
-    bra @loc_C0D4DD
-@loc_C0D4D0:
+    bra @storeFacing
+@faceFromY:
     lda a:.loword(actors+Actor::ySpeed),x
-    beq @loc_C0D4E0
-    bmi @loc_C0D4DB
+    beq @pickAnim
+    bmi @faceUp
     lda #$01
-    bra @loc_C0D4DD
-@loc_C0D4DB:
+    bra @storeFacing
+@faceUp:
     lda #$00
-@loc_C0D4DD:
+@storeFacing:
     sta a:.loword(actors+Actor::facing),x
-@loc_C0D4E0:
+@pickAnim:
     lda z:moveSpeedX
-    bne @loc_C0D4FE
+    bne @moving
     lda z:moveSpeedY
-    bne @loc_C0D4FE
+    bne @moving
     lda a:.loword(actors+Actor::moveOverride),x
-    bmi @loc_C0D52A
+    bmi @overrideAnim
     bit z:mapEntityMode
-    bpl @loc_C0D4FA
+    bpl @standing
     lda a:.loword(actors+Actor::attackRecoveryTimer),x
-    bne @loc_C0D4FA
+    bne @standing
     lda #$03
-@loc_C0D4F8:
-    bra @loc_C0D526
-@loc_C0D4FA:
+@useFixedAnim:
+    bra @storeAnim
+@standing:
     lda #$00
-    bra @loc_C0D526
-@loc_C0D4FE:
+    bra @storeAnim
+@moving:
     xba
     lda a:.loword(actors+Actor::moveOverride),x
-    bpl @loc_C0D50B
+    bpl @notOverride
     stz a:.loword(actors+Actor::moveOverride),x
     lda #$08
-    bne @loc_C0D526
-@loc_C0D50B:
+    bne @storeAnim
+@notOverride:
     bit z:mapEntityMode
-    bpl @loc_C0D51B
+    bpl @walkOrRun
     lda a:.loword(actors+Actor::chargeGauge),x
     ora a:.loword(actors+Actor::chargeGauge+1),x
-    beq @loc_C0D51B
+    beq @walkOrRun
     lda #$04
-    bra @loc_C0D526
-@loc_C0D51B:
+    bra @storeAnim
+@walkOrRun:
     xba
     and #$7F
     cmp #$03
     lda #$01
-    bcc @loc_C0D526
+    bcc @storeAnim
     lda #$02
-@loc_C0D526:
+@storeAnim:
     sta a:.loword(actors+Actor::animId),x
     rts
-@loc_C0D52A:
+@overrideAnim:
     stz a:.loword(actors+Actor::moveOverride),x
     lda #$08
-    bne @loc_C0D526
-@loc_C0D531:
+    bne @storeAnim
+@statusMove:
     lda z:mapChangeState
-    bne @loc_C0D57C
+    bne @statusFacing
     lda a:.loword(actors+Actor::status+1),x
-    bpl @loc_C0D556
+    bpl @testSlowStatus
     lda z:moveSpeedX
     asl a
     cmp #$06
-    bcc @loc_C0D548
+    bcc @capYTo3
     lda #$04
     asl z:moveSpeedX
     ror a
     sta z:moveSpeedX
-@loc_C0D548:
+@capYTo3:
     lda z:moveSpeedY
     asl a
     cmp #$06
-    bcc @loc_C0D556
+    bcc @testSlowStatus
     lda #$04
     asl z:moveSpeedY
     ror a
     sta z:moveSpeedY
-@loc_C0D556:
+@testSlowStatus:
     lda a:.loword(actors+Actor::status),x
     ora a:.loword(actors+Actor::status+1),x
     bit #$04
-    beq @loc_C0D57C
+    beq @statusFacing
     lda z:moveSpeedX
     asl a
     cmp #$04
-    bcc @loc_C0D56E
+    bcc @capYTo2
     lda #$02
     asl z:moveSpeedX
     ror a
     sta z:moveSpeedX
-@loc_C0D56E:
+@capYTo2:
     lda z:moveSpeedY
     asl a
     cmp #$04
-    bcc @loc_C0D57C
+    bcc @statusFacing
     lda #$02
     asl z:moveSpeedY
     ror a
     sta z:moveSpeedY
-@loc_C0D57C:
+@statusFacing:
     lda a:.loword(actors+Actor::xSpeed),x
-    beq @loc_C0D58B
-    bmi @loc_C0D587
+    beq @statusFaceFromY
+    bmi @statusFaceLeft
     lda #$02
-    bra @loc_C0D598
-@loc_C0D587:
+    bra @statusStoreFacing
+@statusFaceLeft:
     lda #$82
-    bra @loc_C0D598
-@loc_C0D58B:
+    bra @statusStoreFacing
+@statusFaceFromY:
     lda a:.loword(actors+Actor::ySpeed),x
-    beq @loc_C0D59B
-    bmi @loc_C0D596
+    beq @statusPickAnim
+    bmi @statusFaceUp
     lda #$01
-    bra @loc_C0D598
-@loc_C0D596:
+    bra @statusStoreFacing
+@statusFaceUp:
     lda #$00
-@loc_C0D598:
+@statusStoreFacing:
     sta a:.loword(actors+Actor::facing),x
-@loc_C0D59B:
+@statusPickAnim:
     lda a:.loword(actors+Actor::status+1),x
-    bpl @loc_C0D5AC
+    bpl @statusSlowAnim
     lda z:moveSpeedX
     ora z:moveSpeedY
     cmp #$01
     lda #$00
     rol a
-    brl @loc_C0D526
-@loc_C0D5AC:
+    brl @storeAnim
+@statusSlowAnim:
     bit #$04
-    beq @loc_C0D5B5
+    beq @statusOtherAnim
     lda #$04
-    brl @loc_C0D526
-@loc_C0D5B5:
+    brl @storeAnim
+@statusOtherAnim:
     lda z:moveSpeedX
     ora z:moveSpeedY
-    beq @loc_C0D5BD
+    beq @statusStoreAnim
     lda #$04
-@loc_C0D5BD:
-    brl @loc_C0D526
+@statusStoreAnim:
+    brl @storeAnim
 
 ; Field step for all actors (Field_RunFrame): skipped while partyScriptControl bit 6;
 ; sets DB = $7E, runs C1:CD4E, moves the three characters (Party_MoveCharacter) and the
@@ -604,9 +604,9 @@ Field_MoveActors:
     sep #$20
     .a8
     bit z:partyScriptControl
-    bvc @loc_C0D5C7
+    bvc @run
     rts
-@loc_C0D5C7:
+@run:
     phb
     lda #$7E
     pha
@@ -634,28 +634,28 @@ Party_MoveCharacter:
     .i16
     stx z:moveActor
     lda a:.loword(actors+Actor::hideTimer),x
-    beq @loc_C0D5FB
-    bmi @loc_C0D5FB
-@loc_C0D5FA:
+    beq @checkSlot
+    bmi @checkSlot
+@return:
     rts
-@loc_C0D5FB:
+@checkSlot:
     lda a:.loword(actors+Actor::slotState),x
-    beq @loc_C0D5FA
-    bmi @loc_C0D5FA
+    beq @return
+    bmi @return
     lda a:.loword(actors+54),x
-    beq @loc_C0D610
+    beq @applyZ
     dec a:.loword(actors+55),x
-    bmi @loc_C0D60D
+    bmi @reloadSkip
     rts
-@loc_C0D60D:
+@reloadSkip:
     sta a:.loword(actors+55),x
-@loc_C0D610:
+@applyZ:
     lda a:.loword(actors+Actor::effectState),x
-    bmi @loc_C0D61D
+    bmi @loadSpeeds
     lda a:.loword(actors+Actor::zSpeed),x
-    beq @loc_C0D61D
+    beq @loadSpeeds
     jsr Actor_ApplyZSpeed
-@loc_C0D61D:
+@loadSpeeds:
     lda a:.loword(actors+Actor::xSpeed),x
     sta z:moveSpeedX
     lda a:.loword(actors+Actor::ySpeed),x
@@ -668,12 +668,12 @@ Party_MoveCharacter:
     sta z:moveFootprint
     lda a:.loword(actors+Actor::layerFlags),x
     sta z:moveLayerFlags
-    bpl @loc_C0D642
+    bpl @loadPosition
     ldy z:cameraX2
     sty z:moveCameraX
     ldy z:cameraY2
     sty z:moveCameraY
-@loc_C0D642:
+@loadPosition:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::xPos),x
@@ -685,9 +685,9 @@ Party_MoveCharacter:
     .a8
     lda z:moveSpeedY
     ora z:moveSpeedX
-    beq @loc_C0D65C
+    beq @done
     jsr Party_MoveWithCollision
-@loc_C0D65C:
+@done:
     rts
 
 ; Moves a character with tile collision and records the tile under it (groundTile,
@@ -695,7 +695,7 @@ Party_MoveCharacter:
 Party_MoveWithCollision:
     jsr Party_LimitToScreen
     jsr Actor_CheckTargetTile
-    bcs @loc_C0D6B1
+    bcs @blocked
     rep #$10
     .i16
     sep #$20
@@ -703,49 +703,49 @@ Party_MoveWithCollision:
     ldx z:moveActor
     lda z:mapChangeState
     ora z:eventState
-    bne @loc_C0D695
+    bne @clearContact
     lda a:.loword(actors+Actor::controllerMask),x
-    beq @loc_C0D695
+    beq @clearContact
     lda a:.loword(actors+Actor::displayFlags),x
-    bmi @loc_C0D695
+    bmi @clearContact
     lda z:ram_7E0006
     cmp a:.loword(actors+Actor::groundTile),x
-    beq @loc_C0D688
+    beq @sameTile
     sta a:.loword(actors+Actor::triggerTile),x
     sta a:.loword(actors+Actor::groundTile),x
-@loc_C0D688:
+@sameTile:
     lda z:ram_7E0001
     and #$10
-    beq @loc_C0D695
+    beq @clearContact
     stx z:eventTriggerActor
     lda #$80
     sta a:.loword(actors+Actor::returnTileFlag),x
-@loc_C0D695:
+@clearContact:
     lda #$00
     sta a:.loword(actors+Actor::controllerMask+1),x
     lda z:ram_7E0000
     and #$04
-    bne @loc_C0D6A9
+    bne @applyMove
     lda z:ram_7E0001
     and #$07
-    beq @loc_C0D6A9
+    beq @applyMove
     sta a:.loword(actors+142),x
-@loc_C0D6A9:
+@applyMove:
     jsr Actor_ApplyMove
     jsr Camera_ScrollWithParty
     clc
     rts
-@loc_C0D6B1:
+@blocked:
     rep #$10
     sep #$20
     ldx z:moveActor
     lda a:.loword(actors+Actor::controllerMask),x
     ora a:.loword(actors+Actor::moveTimer),x
-    bne @loc_C0D6C6
+    bne @returnBlocked
     lda a:.loword(actors+Actor::controllerMask+1),x
     inc a
     sta a:.loword(actors+Actor::controllerMask+1),x
-@loc_C0D6C6:
+@returnBlocked:
     sec
     rts
 
@@ -755,74 +755,74 @@ Party_LimitToScreen:
     .a8
     .i8
     lda z:mapChangeState
-    beq @loc_C0D6CF
+    beq @testX
     rts
-@loc_C0D6CF:
+@testX:
     lda z:moveSpeedX
-    beq @loc_C0D70E
+    beq @testY
     jsr Move_TestLeaveScreenX
-    bcc @loc_C0D70E
+    bcc @testY
     sep #$20
     rep #$10
     .i16
     ldx z:moveActor
     lda a:.loword(actors+Actor::controllerMask),x
-    bne @loc_C0D6E7
+    bne @checkOthersX
     stz z:moveSpeedX
-    bra @loc_C0D70E
-@loc_C0D6E7:
+    bra @testY
+@checkOthersX:
     lda z:moveActor+1
-    beq @loc_C0D702
+    beq @slot0X
     cmp #$02
-    beq @loc_C0D6FA
+    beq @slot1X
     ldx #$0000
     jsr Move_CancelIfOtherLeavesX
     ldx #$0200
-    bra @loc_C0D70B
-@loc_C0D6FA:
+    bra @checkLastX
+@slot1X:
     ldx #$0000
     jsr Move_CancelIfOtherLeavesX
-    bra @loc_C0D708
-@loc_C0D702:
+    bra @checkSlot2X
+@slot0X:
     ldx #$0200
     jsr Move_CancelIfOtherLeavesX
-@loc_C0D708:
+@checkSlot2X:
     ldx #$0400
-@loc_C0D70B:
+@checkLastX:
     jsr Move_CancelIfOtherLeavesX
-@loc_C0D70E:
+@testY:
     sep #$20
     lda z:moveSpeedY
-    beq @loc_C0D74B
+    beq @return
     jsr Move_TestLeaveScreenY
-    bcc @loc_C0D74B
+    bcc @return
     sep #$20
     rep #$10
     ldx z:moveActor
     lda a:.loword(actors+Actor::controllerMask),x
-    beq @loc_C0D74C
+    beq @stopY
     lda z:moveActor+1
-    beq @loc_C0D73F
+    beq @slot0Y
     cmp #$02
-    beq @loc_C0D737
+    beq @slot1Y
     ldx #$0000
     jsr Move_CancelIfOtherLeavesY
     ldx #$0200
-    bra @loc_C0D748
-@loc_C0D737:
+    bra @checkLastY
+@slot1Y:
     ldx #$0000
     jsr Move_CancelIfOtherLeavesY
-    bra @loc_C0D745
-@loc_C0D73F:
+    bra @checkSlot2Y
+@slot0Y:
     ldx #$0200
     jsr Move_CancelIfOtherLeavesY
-@loc_C0D745:
+@checkSlot2Y:
     ldx #$0400
-@loc_C0D748:
+@checkLastY:
     jmp Move_CancelIfOtherLeavesY
-@loc_C0D74B:
+@return:
     rts
-@loc_C0D74C:
+@stopY:
     stz z:moveSpeedY
     rts
 
@@ -837,88 +837,88 @@ Actor_CheckTargetTile:
     sta z:moveTileProps+2
     sta z:moveLayerCells+2
     lda z:moveLayerFlags
-    bmi @loc_C0D769
+    bmi @layer2
     ldx #$0000
     stx z:moveLayerCells
     ldx #$B800
     stx z:moveTileProps
-    bra @loc_C0D773
-@loc_C0D769:
+    bra @setUp
+@layer2:
     ldx #$4000
     stx z:moveLayerCells
     ldx #$BC00
     stx z:moveTileProps
-@loc_C0D773:
+@setUp:
     ldx #$0000
     stx z:moveDeflectedY
     sep #$20
     lda z:moveActor+1
     cmp #$06
-    bcs @loc_C0D7AA
+    bcs @testStep
     lda a:.loword(eventFlags+1)
     lsr a
-    bcs @loc_C0D7A7
+    bcs @skipStepTest
     lda z:mapChangeState
     bit #$20
-    beq @loc_C0D792
+    beq @checkScriptControl
     lda z:doorWalkMode
     cmp #$05
-    bcc @loc_C0D7A7
-@loc_C0D792:
+    bcc @skipStepTest
+@checkScriptControl:
     lda z:partyScriptControl
     ora z:eventGatherPending
-    bmi @loc_C0D7A7
+    bmi @skipStepTest
     lda z:eventState
-    beq @loc_C0D7AA
+    beq @testStep
     lda a:.loword(actors+Actor::displayFlags)
     ora a:.loword(actors+1*.sizeof(Actor)+Actor::displayFlags)
     ora a:.loword(actors+2*.sizeof(Actor)+Actor::displayFlags)
-    bpl @loc_C0D7AA
-@loc_C0D7A7:
-    brl @loc_C0D7F3
-@loc_C0D7AA:
+    bpl @testStep
+@skipStepTest:
+    brl @readTile
+@testStep:
     jsl Map_TestActorStep
-    bcc @loc_C0D7B7
+    bcc @stepOpen
     rts
-@loc_C0D7B1:
+@cancelStep:
     rep #$20
     .a16
     stz z:moveSpeedX
     sec
     rts
-@loc_C0D7B7:
+@stepOpen:
     sep #$20
     .a8
     lda z:moveActor+1
     cmp #$06
-    bcs @loc_C0D7F3
+    bcs @readTile
     lda z:moveDeflectedY
-    beq @loc_C0D7DA
+    beq @testDeflectX
     lda z:moveSpeedX
-    beq @loc_C0D7F3
+    beq @readTile
     lda z:moveSpeedY
     sta z:moveDeflectedY
     stz z:moveSpeedY
     jsr Party_LimitToScreen
-    bcs @loc_C0D7B1
+    bcs @cancelStep
     sep #$20
     lda z:moveDeflectedY
     sta z:moveSpeedY
-    bra @loc_C0D7F3
-@loc_C0D7DA:
+    bra @readTile
+@testDeflectX:
     lda z:moveDeflectedX
-    beq @loc_C0D7F3
+    beq @readTile
     lda z:moveSpeedY
-    beq @loc_C0D7F3
+    beq @readTile
     lda z:moveSpeedX
     sta z:moveDeflectedX
     stz z:moveSpeedX
     jsr Party_LimitToScreen
-    bcs @loc_C0D7B1
+    bcs @cancelStep
     sep #$20
     lda z:moveDeflectedX
     sta z:moveSpeedX
-@loc_C0D7F3:
+@readTile:
     sep #$20
     rep #$10
     lda z:moveSpeedX
@@ -926,21 +926,21 @@ Actor_CheckTargetTile:
     rep #$20
     .a16
     and #$007F
-    bcs @loc_C0D80D
+    bcs @stepLeft
     clc
     adc z:moveX
     cmp z:layer1PixelWidth
-    bcc @loc_C0D818
+    bcc @storeColumn
     sbc z:layer1PixelWidth
-    bra @loc_C0D818
-@loc_C0D80D:
+    bra @storeColumn
+@stepLeft:
     eor #$FFFF
     sec
     adc z:moveX
-    bpl @loc_C0D818
+    bpl @storeColumn
     clc
     adc z:layer1PixelWidth
-@loc_C0D818:
+@storeColumn:
     lsr a
     lsr a
     lsr a
@@ -953,21 +953,21 @@ Actor_CheckTargetTile:
     rep #$20
     .a16
     and #$007F
-    bcs @loc_C0D836
+    bcs @stepUp
     clc
     adc z:moveY
     cmp z:layer1PixelHeight
-    bcc @loc_C0D841
+    bcc @makeIndex
     sbc z:layer1PixelHeight
-    bra @loc_C0D841
-@loc_C0D836:
+    bra @makeIndex
+@stepUp:
     eor #$FFFF
     sec
     adc z:moveY
-    bpl @loc_C0D841
+    bpl @makeIndex
     clc
     adc z:layer1PixelHeight
-@loc_C0D841:
+@makeIndex:
     and #$0FF0
     asl a
     asl a
@@ -991,30 +991,30 @@ Actor_CheckTargetTile:
     .a8
     lda z:ram_7E0000
     and #$08
-    beq @loc_C0D876
+    beq @notLayerSwitch
     and z:moveLayerFlags
-    bne @loc_C0D88E
+    bne @done
     lda z:moveLayerFlags
     eor #$88
     and #$F8
     sta z:moveLayerFlags
-    bra @loc_C0D88E
-@loc_C0D876:
+    bra @done
+@notLayerSwitch:
     lda z:ram_7E0000
     and #$07
     cmp #$03
-    bcc @loc_C0D884
+    bcc @setLayerLevel
     lda z:moveLayerFlags
     and #$F7
-    bra @loc_C0D88C
-@loc_C0D884:
+    bra @storeLayerFlags
+@setLayerLevel:
     sta z:ram_7E0000
     lda z:moveLayerFlags
     and #$F0
     ora z:ram_7E0000
-@loc_C0D88C:
+@storeLayerFlags:
     sta z:moveLayerFlags
-@loc_C0D88E:
+@done:
     clc
     rts
 
@@ -1025,12 +1025,12 @@ Actor_ApplyMove:
     .a8
     .i16
     cpx #$0600
-    bcs @loc_C0D8AE
+    bcs @storeLayerFlags
     lda z:moveLayerFlags
     and #$08
-    beq @loc_C0D8AE
+    beq @storeLayerFlags
     lda a:.loword(actors+Actor::controllerMask),x
-    bne @loc_C0D8AE
+    bne @storeLayerFlags
     phx
     ldx z:leaderActor
     asl z:moveLayerFlags
@@ -1038,106 +1038,106 @@ Actor_ApplyMove:
     asl a
     ror z:moveLayerFlags
     plx
-@loc_C0D8AE:
+@storeLayerFlags:
     lda z:moveLayerFlags
     sta a:.loword(actors+Actor::layerFlags),x
     lda z:ram_7E0004
     cmp a:.loword(actors+77),x
-    beq @loc_C0D8C5
+    beq @stepX
     sta a:.loword(actors+77),x
     sta a:.loword(actors+72),x
     lda z:ram_7E0005
     sta a:.loword(actors+73),x
-@loc_C0D8C5:
+@stepX:
     lda z:moveSpeedX
     sta z:cameraStepX
-    beq @loc_C0D912
-    bmi @loc_C0D8DE
+    beq @stepY
+    bmi @stepLeft
     rep #$20
     .a16
     and #$007F
     clc
     adc a:.loword(actors+Actor::xPos),x
     cmp z:layer1PixelWidth
-    bcc @loc_C0D8EF
+    bcc @storeX
     sbc z:layer1PixelWidth
-    bra @loc_C0D8EF
-@loc_C0D8DE:
+    bra @storeX
+@stepLeft:
     rep #$20
     and #$007F
     eor #$FFFF
     sec
     adc a:.loword(actors+Actor::xPos),x
-    bpl @loc_C0D8EF
+    bpl @storeX
     clc
     adc z:layer1PixelWidth
-@loc_C0D8EF:
+@storeX:
     sta a:.loword(actors+Actor::xPos),x
     cpx #$0600
-    bcs @loc_C0D90E
+    bcs @noScrollX
     sec
     sbc z:moveCameraX
-    bcs @loc_C0D8FE
+    bcs @testMarginX
     adc z:layer1PixelWidth
-@loc_C0D8FE:
+@testMarginX:
     bit z:moveDeflectedX
-    bpl @loc_C0D909
+    bpl @movingRight
     cmp #$0038
-    bcs @loc_C0D90E
-    bcc @loc_C0D912
-@loc_C0D909:
+    bcs @noScrollX
+    bcc @stepY
+@movingRight:
     cmp #$00C8
-    bcs @loc_C0D912
-@loc_C0D90E:
+    bcs @stepY
+@noScrollX:
     sep #$20
     .a8
     stz z:cameraStepX
-@loc_C0D912:
+@stepY:
     sep #$20
     lda z:moveSpeedY
     sta z:cameraStepY
-    beq @loc_C0D961
-    bmi @loc_C0D92D
+    beq @done
+    bmi @stepUp
     rep #$20
     .a16
     and #$007F
     clc
     adc a:.loword(actors+Actor::yPos),x
     cmp z:layer1PixelHeight
-    bcc @loc_C0D93E
+    bcc @storeY
     sbc z:layer1PixelHeight
-    bra @loc_C0D93E
-@loc_C0D92D:
+    bra @storeY
+@stepUp:
     rep #$20
     and #$007F
     eor #$FFFF
     sec
     adc a:.loword(actors+Actor::yPos),x
-    bpl @loc_C0D93E
+    bpl @storeY
     clc
     adc z:layer1PixelHeight
-@loc_C0D93E:
+@storeY:
     sta a:.loword(actors+Actor::yPos),x
     cpx #$0600
-    bcs @loc_C0D961
+    bcs @done
     sec
     sbc z:moveCameraY
-    bcs @loc_C0D94D
+    bcs @testMarginY
     adc z:layer1PixelHeight
-@loc_C0D94D:
+@testMarginY:
     bit z:moveSpeedX
-    bpl @loc_C0D958
+    bpl @movingDown
     cmp #$0048
-    bcs @loc_C0D95D
-    bcc @loc_C0D961
-@loc_C0D958:
+    bcs @noScrollY
+    bcc @done
+@movingDown:
     cmp #$00B0
-    bcs @loc_C0D961
-@loc_C0D95D:
+    bcs @done
+@noScrollY:
     sep #$20
     .a8
     stz z:cameraStepY
-@loc_C0D961:
+@done:
     rts
 
 ; Tests whether the step would take the character off the horizontal screen window.
@@ -1150,40 +1150,40 @@ Move_TestLeaveScreenX:
     rep #$20
     .a16
     and #$007F
-    bcs @loc_C0D97B
+    bcs @stepLeft
     sta z:ram_7E0000
     adc z:moveX
     cmp z:layer1PixelWidth
-    bcc @loc_C0D989
+    bcc @toScreen
     sbc z:layer1PixelWidth
-    bra @loc_C0D989
-@loc_C0D97B:
+    bra @toScreen
+@stepLeft:
     eor #$FFFF
     inc a
     sta z:ram_7E0000
     clc
     adc z:moveX
-    bpl @loc_C0D989
+    bpl @toScreen
     clc
     adc z:layer1PixelWidth
-@loc_C0D989:
+@toScreen:
     sec
     sbc z:moveCameraX
-    bcs @loc_C0D990
+    bcs @testMargin
     adc z:layer1PixelWidth
-@loc_C0D990:
+@testMargin:
     bit z:moveDeflectedX
-    bmi @loc_C0D99B
+    bmi @movingLeft
     cmp #$00C8
-    bcs @loc_C0D9A2
+    bcs @leaves
     clc
     rts
-@loc_C0D99B:
+@movingLeft:
     cmp #$0038
-    bcc @loc_C0D9A2
+    bcc @leaves
     clc
     rts
-@loc_C0D9A2:
+@leaves:
     rep #$20
     lda z:ram_7E0000
     eor #$FFFF
@@ -1197,36 +1197,36 @@ Move_CancelIfOtherLeavesX:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::slotState),x
-    beq @loc_C0D9E2
-    bmi @loc_C0D9E2
+    beq @done
+    bmi @done
     rep #$20
     .a16
     lda z:ram_7E0000
     clc
-    bpl @loc_C0D9C8
+    bpl @stepRight
     adc a:.loword(actors+Actor::xPos),x
-    bpl @loc_C0D9D1
+    bpl @toScreen
     clc
     adc z:layer1PixelWidth
-    bra @loc_C0D9D1
-@loc_C0D9C8:
+    bra @toScreen
+@stepRight:
     adc a:.loword(actors+Actor::xPos),x
     cmp z:layer1PixelWidth
-    bcc @loc_C0D9D1
+    bcc @toScreen
     sbc z:layer1PixelWidth
-@loc_C0D9D1:
+@toScreen:
     sec
     sbc z:moveCameraX
-    bcs @loc_C0D9D8
+    bcs @testWindow
     adc z:layer1PixelWidth
-@loc_C0D9D8:
+@testWindow:
     cmp #$0038
-    bcc @loc_C0D9E3
+    bcc @cancel
     cmp #$00C8
-    bcs @loc_C0D9E3
-@loc_C0D9E2:
+    bcs @cancel
+@done:
     rts
-@loc_C0D9E3:
+@cancel:
     sep #$20
     .a8
     stz z:moveSpeedX
@@ -1242,40 +1242,40 @@ Move_TestLeaveScreenY:
     rep #$20
     .a16
     and #$007F
-    bcs @loc_C0DA01
+    bcs @stepUp
     sta z:ram_7E0000
     adc z:moveY
     cmp z:layer1PixelHeight
-    bcc @loc_C0DA0F
+    bcc @toScreen
     sbc z:layer1PixelHeight
-    bra @loc_C0DA0F
-@loc_C0DA01:
+    bra @toScreen
+@stepUp:
     eor #$FFFF
     inc a
     sta z:ram_7E0000
     clc
     adc z:moveY
-    bpl @loc_C0DA0F
+    bpl @toScreen
     clc
     adc z:layer1PixelHeight
-@loc_C0DA0F:
+@toScreen:
     sec
     sbc z:moveCameraY
-    bcs @loc_C0DA16
+    bcs @testMargin
     adc z:layer1PixelHeight
-@loc_C0DA16:
+@testMargin:
     bit z:moveSpeedX
-    bmi @loc_C0DA21
+    bmi @movingUp
     cmp #$00B0
-    bcs @loc_C0DA28
+    bcs @leaves
     clc
     rts
-@loc_C0DA21:
+@movingUp:
     cmp #$0048
-    bcc @loc_C0DA28
+    bcc @leaves
     clc
     rts
-@loc_C0DA28:
+@leaves:
     rep #$20
     lda z:ram_7E0000
     eor #$FFFF
@@ -1289,36 +1289,36 @@ Move_CancelIfOtherLeavesY:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::slotState),x
-    beq @loc_C0DA68
-    bmi @loc_C0DA68
+    beq @done
+    bmi @done
     rep #$20
     .a16
     lda z:ram_7E0000
     clc
-    bpl @loc_C0DA4E
+    bpl @stepDown
     adc a:.loword(actors+Actor::yPos),x
-    bpl @loc_C0DA57
+    bpl @toScreen
     clc
     adc z:layer1PixelHeight
-    bra @loc_C0DA57
-@loc_C0DA4E:
+    bra @toScreen
+@stepDown:
     adc a:.loword(actors+Actor::yPos),x
     cmp z:layer1PixelHeight
-    bcc @loc_C0DA57
+    bcc @toScreen
     sbc z:layer1PixelHeight
-@loc_C0DA57:
+@toScreen:
     sec
     sbc z:moveCameraY
-    bcs @loc_C0DA5E
+    bcs @testWindow
     adc z:layer1PixelHeight
-@loc_C0DA5E:
+@testWindow:
     cmp #$0048
-    bcc @loc_C0DA69
+    bcc @cancel
     cmp #$00B0
-    bcs @loc_C0DA69
-@loc_C0DA68:
+    bcs @cancel
+@done:
     rts
-@loc_C0DA69:
+@cancel:
     sep #$20
     .a8
     stz z:moveSpeedY
@@ -1331,80 +1331,80 @@ Camera_ScrollWithParty:
     .a8
     .i8
     lda z:mapChangeState
-    beq @loc_C0DA75
-@loc_C0DA74:
+    beq @checkDoor
+@return:
     rts
-@loc_C0DA75:
+@checkDoor:
     lda a:lastDoor
     ora a:lastDoor+1
-    beq @loc_C0DA74
+    beq @return
     lda z:ram_7E001B
     bmi Camera_ApplyStepLayer2First     ; bit 7 of $1B: scroll layer 2 before layer 1
 
 ; Entry used by engine_2 (C0:D1FB): apply the pending camera step.
 Camera_ApplyStep:
     lda z:cameraStepX
-    beq @loc_C0DA88
+    beq @layer1Y
     jsr Camera_ScrollLayer1X
-@loc_C0DA88:
+@layer1Y:
     sep #$30
     .a8
     .i8
     lda z:cameraStepY
-    beq @loc_C0DA91
+    beq @layer2X
     jsr Camera_ScrollLayer1Y
-@loc_C0DA91:
+@layer2X:
     sep #$30
     lda z:cameraStepX
-    beq @loc_C0DAA5
+    beq @layer2Y
     ldx #$20
     jsr Camera_ScaleStepForLayer
-    bcs @loc_C0DAA5
+    bcs @layer2Y
     sta z:cameraStepX
     jsr Camera_ScrollLayer2X
     sep #$30
-@loc_C0DAA5:
+@layer2Y:
     lda z:cameraStepY
-    beq @loc_C0DAB5
+    beq @done
     ldx #$30
     jsr Camera_ScaleStepForLayer
-    bcs @loc_C0DAB5
+    bcs @done
     sta z:cameraStepY
     jsr Camera_ScrollLayer2Y
-@loc_C0DAB5:
+@done:
     rts
 
 ; Same as Camera_ApplyStep but scrolls layer 2 before layer 1 (taken when $1B bit 7 is set).
 Camera_ApplyStepLayer2First:
     lda z:cameraStepX
-    beq @loc_C0DABD
+    beq @layer2Y
     jsr Camera_ScrollLayer2X
-@loc_C0DABD:
+@layer2Y:
     sep #$30
     .a8
     .i8
     lda z:cameraStepY
-    beq @loc_C0DAC8
+    beq @layer1X
     jsr Camera_ScrollLayer2Y
     sep #$30
-@loc_C0DAC8:
+@layer1X:
     lda z:cameraStepX
-    beq @loc_C0DADA
+    beq @layer1Y
     ldx #$00
     jsr Camera_ScaleStepForLayer
-    bcs @loc_C0DADA
+    bcs @layer1Y
     sta z:cameraStepX
     jsr Camera_ScrollLayer1X
     sep #$30
-@loc_C0DADA:
+@layer1Y:
     lda z:cameraStepY
-    beq @loc_C0DAEA
+    beq @done
     ldx #$10
     jsr Camera_ScaleStepForLayer
-    bcs @loc_C0DAEA
+    bcs @done
     sta z:cameraStepY
     jsr Camera_ScrollLayer1Y
-@loc_C0DAEA:
+@done:
     rts
 
 ; Scales a camera step by the layer's follow mode in layerScrollState: 0 locked,
@@ -1412,33 +1412,33 @@ Camera_ApplyStepLayer2First:
 Camera_ScaleStepForLayer:
     sta z:ram_7E0000
     lda a:layerScrollState,x
-    bne @loc_C0DAF4
+    bne @notLocked
     sec
     rts
-@loc_C0DAF4:
+@notLocked:
     .a8
     cmp #$01
-    bne @loc_C0DB0D
+    bne @notHalf
     lda z:ram_7E0000
     and #$7F
     lsr a
-    bne @loc_C0DB07
+    bne @applySign
     inc a:layerScrollState+1,x
     lda a:layerScrollState+1,x
     and #$01
-@loc_C0DB07:
+@applySign:
     asl a
     asl z:ram_7E0000
     ror a
     clc
     rts
-@loc_C0DB0D:
+@notHalf:
     cmp #$02
-    bne @loc_C0DB15
+    bne @double
     lda z:ram_7E0000
     clc
     rts
-@loc_C0DB15:
+@double:
     lda z:ram_7E0000
     asl a
     asl a
@@ -1453,28 +1453,28 @@ Layer_AutoScroll:
     .a8
     .i8
     ldx #$00
-@loc_C0DB22:
+@nextLayer:
     lda a:layerScrollState+2,x
-    beq @loc_C0DB3C
+    beq @advance
     cmp #$01
-    bne @loc_C0DB30
+    bne @notWave
     jsr Layer_AutoScrollWave
-    bra @loc_C0DB3C
-@loc_C0DB30:
+    bra @advance
+@notWave:
     cmp #$02
-    bne @loc_C0DB39
+    bne @otherMode
     jsr Layer_AutoScrollConstant
-    bra @loc_C0DB3C
-@loc_C0DB39:
+    bra @advance
+@otherMode:
     jsr Layer_AutoScrollWave
-@loc_C0DB3C:
+@advance:
     sep #$30
     txa
     clc
     adc #$10
     tax
     cmp #$40
-    bcc @loc_C0DB22
+    bcc @nextLayer
     rts
 
 ; Automatic scroll with a sine wave (SineQuarterTable, multiplied with M7A/M7B).
@@ -1491,10 +1491,10 @@ Layer_AutoScrollWave:
     sep #$20
     .a8
     lsr z:ram_7E0001
-    bcc @loc_C0DB62
+    bcc @quarterIndex
     eor #$FF
     inc a
-@loc_C0DB62:
+@quarterIndex:
     rep #$20
     .a16
     and #$00FF
@@ -1516,16 +1516,16 @@ Layer_AutoScrollWave:
     lda a:MPYM
     ldy a:MPYH
     adc #$00
-    beq @loc_C0DB9D
+    beq @noStep
     cmp #$09
-    bcc @loc_C0DB95
+    bcc @applySign
     lda #$08
-@loc_C0DB95:
+@applySign:
     lsr z:ram_7E0001
     bcc Layer_AddAutoScroll
     ora #$80
     bra Layer_AddAutoScroll
-@loc_C0DB9D:
+@noStep:
     rts
 
 ; Automatic scroll at a constant speed.
@@ -1540,31 +1540,31 @@ Layer_AutoScrollConstant:
     .a8
     sta a:layerScrollState+4,x
     lda a:layerScrollState+5,x
-    bpl @loc_C0DBB9
+    bpl @positive
     xba
     ora #$80
     bra Layer_AddAutoScroll
-@loc_C0DBB9:
+@positive:
     xba
 
 ; Adds the computed scroll step to the layer (shared tail of the two above).
 Layer_AddAutoScroll:
     .i8
     cpx #$00
-    bne @loc_C0DBC3
+    bne @notLayer1X
     sta z:cameraStepX
     jmp Camera_ScrollLayer1X
-@loc_C0DBC3:
+@notLayer1X:
     cpx #$10
-    bne @loc_C0DBCC
+    bne @notLayer1Y
     sta z:cameraStepY
     jmp Camera_ScrollLayer1Y
-@loc_C0DBCC:
+@notLayer1Y:
     cpx #$20
-    bne @loc_C0DBD5
+    bne @layer2Y
     sta z:cameraStepX
     jmp Camera_ScrollLayer2X
-@loc_C0DBD5:
+@layer2Y:
     sta z:cameraStepY
     jmp Camera_ScrollLayer2Y
 
@@ -1574,7 +1574,7 @@ Camera_ScrollLayer1X:
     .a8
     .i8
     lda z:cameraStepX
-    bmi @loc_C0DBFB
+    bmi @scrollLeft
     rep #$20
     .a16
     and #$000F
@@ -1582,9 +1582,9 @@ Camera_ScrollLayer1X:
     clc
     adc z:cameraX1
     cmp z:layer1PixelWidth
-    bcc @loc_C0DBEF
+    bcc @storeCamera
     sbc z:layer1PixelWidth
-@loc_C0DBEF:
+@storeCamera:
     sta z:cameraX1
     pla
     clc
@@ -1592,7 +1592,7 @@ Camera_ScrollLayer1X:
     and #$01FF
     sta z:bg1ScrollX
     rts
-@loc_C0DBFB:
+@scrollLeft:
     rep #$20
     and #$007F
     sta z:ram_7E0000
@@ -1604,9 +1604,9 @@ Camera_ScrollLayer1X:
     lda z:cameraX1
     sec
     sbc z:ram_7E0000
-    bcs @loc_C0DC15
+    bcs @storeCameraLeft
     adc z:layer1PixelWidth
-@loc_C0DC15:
+@storeCameraLeft:
     sta z:cameraX1
     rts
 
@@ -1616,7 +1616,7 @@ Camera_ScrollLayer1Y:
     .a8
     .i8
     lda z:cameraStepY
-    bmi @loc_C0DC39
+    bmi @scrollUp
     rep #$20
     .a16
     and #$000F
@@ -1624,9 +1624,9 @@ Camera_ScrollLayer1Y:
     clc
     adc z:cameraY1
     cmp z:layer1PixelHeight
-    bcc @loc_C0DC2D
+    bcc @storeCamera
     sbc z:layer1PixelHeight
-@loc_C0DC2D:
+@storeCamera:
     sta z:cameraY1
     pla
     clc
@@ -1634,7 +1634,7 @@ Camera_ScrollLayer1Y:
     and #$01FF
     sta z:bg1ScrollY
     rts
-@loc_C0DC39:
+@scrollUp:
     rep #$20
     and #$000F
     sta z:ram_7E0000
@@ -1646,9 +1646,9 @@ Camera_ScrollLayer1Y:
     lda z:cameraY1
     sec
     sbc z:ram_7E0000
-    bcs @loc_C0DC53
+    bcs @storeCameraUp
     adc z:layer1PixelHeight
-@loc_C0DC53:
+@storeCameraUp:
     sta z:cameraY1
     rts
 
@@ -1658,11 +1658,11 @@ Camera_ScrollLayer2X:
     .a8
     .i8
     lda z:layer2Present
-    bne @loc_C0DC5D
+    bne @present
     rts
-@loc_C0DC5D:
+@present:
     lda z:cameraStepX
-    bmi @loc_C0DC7C
+    bmi @scrollLeft
     rep #$20
     .a16
     and #$000F
@@ -1670,9 +1670,9 @@ Camera_ScrollLayer2X:
     clc
     adc z:cameraX2
     cmp z:layer2PixelWidth
-    bcc @loc_C0DC70
+    bcc @storeCamera
     sbc z:layer2PixelWidth
-@loc_C0DC70:
+@storeCamera:
     sta z:cameraX2
     pla
     clc
@@ -1680,7 +1680,7 @@ Camera_ScrollLayer2X:
     and #$01FF
     sta z:bg2ScrollX
     rts
-@loc_C0DC7C:
+@scrollLeft:
     rep #$20
     and #$000F
     sta z:ram_7E0000
@@ -1692,9 +1692,9 @@ Camera_ScrollLayer2X:
     lda z:cameraX2
     sec
     sbc z:ram_7E0000
-    bcs @loc_C0DC96
+    bcs @storeCameraLeft
     adc z:layer2PixelWidth
-@loc_C0DC96:
+@storeCameraLeft:
     sta z:cameraX2
     rts
 
@@ -1704,11 +1704,11 @@ Camera_ScrollLayer2Y:
     .a8
     .i8
     lda z:layer2Present
-    bne @loc_C0DCA0
+    bne @present
     rts
-@loc_C0DCA0:
+@present:
     lda z:cameraStepY
-    bmi @loc_C0DCBF
+    bmi @scrollUp
     rep #$20
     .a16
     and #$000F
@@ -1716,9 +1716,9 @@ Camera_ScrollLayer2Y:
     clc
     adc z:cameraY2
     cmp z:layer2PixelHeight
-    bcc @loc_C0DCB3
+    bcc @storeCamera
     sbc z:layer2PixelHeight
-@loc_C0DCB3:
+@storeCamera:
     sta z:cameraY2
     pla
     clc
@@ -1726,7 +1726,7 @@ Camera_ScrollLayer2Y:
     and #$01FF
     sta z:bg2ScrollY
     rts
-@loc_C0DCBF:
+@scrollUp:
     rep #$20
     and #$000F
     sta z:ram_7E0000
@@ -1738,9 +1738,9 @@ Camera_ScrollLayer2Y:
     lda z:cameraY2
     sec
     sbc z:ram_7E0000
-    bcs @loc_C0DCD9
+    bcs @storeCameraUp
     adc z:layer2PixelHeight
-@loc_C0DCD9:
+@storeCameraUp:
     sta z:cameraY2
     rts
 
@@ -1755,9 +1755,9 @@ Entity_LoadList:
     plb
     lda a:.loword(entityListCount)
     sta z:entityCount
-@loc_C0DCE8:
+@hangIfTooMany:
     cmp #$31
-    bcs @loc_C0DCE8
+    bcs @hangIfTooMany
     lda a:.loword(entityListPointer+2)
     sta z:ram_7E000F
     jsr Object_ClearAll
@@ -1777,11 +1777,11 @@ Entity_CopyList:
     stz z:entityScanIndex
     lda z:entityCount
     sta z:ram_7E0004
-    bne @loc_C0DD10
+    bne @copyLoop
     lda #$80
     trb z:mapChangeFlags
     rts
-@loc_C0DD10:
+@copyLoop:
     jsr Entity_CopyRecord
     rep #$20
     .a16
@@ -1796,17 +1796,17 @@ Entity_CopyList:
     sep #$20
     .a8
     dec z:ram_7E0004
-    bne @loc_C0DD10
+    bne @copyLoop
     lda #$80
     trb z:mapChangeFlags
-    bne @loc_C0DD30
+    bne @restorePositions
     rts
-@loc_C0DD30:
+@restorePositions:
     rep #$20
     .a16
     ldx #$0000
     txy
-@loc_C0DD36:
+@restoreLoop:
     lda a:.loword(cameraSaveState+112),y
     sta a:.loword(entityTable+10),x
     sep #$20
@@ -1823,7 +1823,7 @@ Entity_CopyList:
     iny
     iny
     cpy #$0090
-    bcc @loc_C0DD36
+    bcc @restoreLoop
     rts
 
 ; Copies one 8-byte entity record into entityTable and sets its flags.
@@ -1871,11 +1871,11 @@ Entity_SpawnInitial:
     lda z:mapEntityMode
     asl a
     lda #$09
-    bcc @loc_C0DD9B
+    bcc @setSlotCount
     lda #$03
-@loc_C0DD9B:
+@setSlotCount:
     ldy #$0000
-@loc_C0DD9E:
+@nextSlot:
     pha
     lda z:entityCount
     sta z:ram_7E000C
@@ -1893,10 +1893,10 @@ Entity_SpawnInitial:
     .a8
     pla
     bit z:objectSetupMode
-    bmi @loc_C0DDBD
+    bmi @done
     dec a
-    bne @loc_C0DD9E
-@loc_C0DDBD:
+    bne @nextSlot
+@done:
     rts
 
 ; Scans entityTable from entityScanIndex for an entity that may spawn now.
@@ -1904,18 +1904,18 @@ Entity_FindSpawnable:
     sep #$20
     .a8
     lda a:.loword(entityTable),y
-    beq @loc_C0DDCD
-    bmi @loc_C0DDCF
+    beq @noneLeft
+    bmi @nextEntity
     jsr Entity_TrySpawn
-    bcc @loc_C0DDCF
+    bcc @nextEntity
     rts
-@loc_C0DDCD:
+@noneLeft:
     clc
     rts
-@loc_C0DDCF:
+@nextEntity:
     sep #$20
     dec z:ram_7E000C
-    beq @loc_C0DDCD
+    beq @noneLeft
     rep #$20
     .a16
     tya
@@ -1935,24 +1935,24 @@ Entity_TrySpawn:
     .a8
     lda a:.loword(entityTable+7),y
     and #$40
-    beq @loc_C0DDF4
+    beq @windowed
     jsl Object_CheckFlagCondition
-    bcs @loc_C0DE00
-    bcc @loc_C0DDFF
-@loc_C0DDF4:
+    bcs @spawn
+    bcc @noSpawn
+@windowed:
     jsl Object_CheckFlagCondition
-    bcc @loc_C0DDFF
+    bcc @noSpawn
     jsr Entity_IsInWindow
-    bcs @loc_C0DE00
-@loc_C0DDFF:
+    bcs @spawn
+@noSpawn:
     rts
-@loc_C0DE00:
+@spawn:
     sep #$20
     lda a:.loword(entityTable+13),y
     cmp #$57
-    bcc @loc_C0DE3B
+    bcc @normalObject
     cmp #$80
-    bcs @loc_C0DE3B
+    bcs @normalObject
     lda #$80
     sta z:objectSetupMode
     rep #$20
@@ -1978,26 +1978,26 @@ Entity_TrySpawn:
     .a8
     sec
     rts
-@loc_C0DE3B:
+@normalObject:
     lda #$01
     sta a:.loword(actors+Actor::slotState),x
     stz a:.loword(actors+1),x
     lda a:.loword(actors+67),x
-    beq @loc_C0DE4B
+    beq @clearRecord
     jsr Entity_SavePosition
-@loc_C0DE4B:
+@clearRecord:
     rep #$20
     .a16
     phx
     phy
     .i16
     ldy #$0030
-@loc_C0DE52:
+@clearLoop:
     stz a:.loword(actors+Actor::xPos),x
     inx
     inx
     dey
-    bne @loc_C0DE52
+    bne @clearLoop
     ply
     plx
     lda a:.loword(entityTable+14),y
@@ -2017,9 +2017,9 @@ Entity_TrySpawn:
     sta a:.loword(actors+Actor::typeId),x
     asl a
     lda #$D2
-    bcs @loc_C0DE89
+    bcs @setFrameBank
     inc a
-@loc_C0DE89:
+@setFrameBank:
     sta a:.loword(actors+Actor::frameBank),x
     lda #$00
     sta a:.loword(actors+Actor::framePieceCount),x
@@ -2069,30 +2069,30 @@ Entity_TrySpawn:
     rol a
     and #$03
     cmp #$03
-    bne @loc_C0DEEB
+    bne @testFaceLeft
     lda #$02
-    bra @loc_C0DEF1
-@loc_C0DEEB:
+    bra @storeFacing
+@testFaceLeft:
     cmp #$02
-    bne @loc_C0DEF1
+    bne @storeFacing
     lda #$82
-@loc_C0DEF1:
+@storeFacing:
     sta a:.loword(actors+Actor::facing),x
     lda a:.loword(actors+Actor::typeRecord+1),x
     and #$20
-    beq @loc_C0DF00
+    beq @initAnim
     lda #$00
     sta a:.loword(actors+Actor::facing),x
-@loc_C0DF00:
+@initAnim:
     lda #$00
     sta a:.loword(actors+Actor::animId),x
     lda #$FF
     sta a:.loword(actors+Actor::animKey),x
     pla
     bit z:mapEntityMode
-    bpl @loc_C0DF12
-    brl @loc_C0DF45
-@loc_C0DF12:
+    bpl @setPalette
+    brl @entityModeSkipAi
+@setPalette:
     and #$30
     lsr a
     lsr a
@@ -2123,7 +2123,7 @@ Entity_TrySpawn:
     plx
     sec
     rts
-@loc_C0DF45:
+@entityModeSkipAi:
     jsr Object_SetSpritePriority
 
 ; Actor_LoadPaletteFar + Object_InitMonster. Out: carry set.
@@ -2144,7 +2144,7 @@ Object_SetSpritePriority:
     lda a:.loword(actors+60),x
     and #$07
     cmp #$04
-    bcs @loc_C0DF71
+    bcs @priorityFromFlags
     lda #$20
     lda a:.loword(actors+Actor::oamAttr),x
     and #$CF
@@ -2152,7 +2152,7 @@ Object_SetSpritePriority:
     sta a:.loword(actors+Actor::oamAttr),x
     jsl Actor_ReadGroundTileFar
     rts
-@loc_C0DF71:
+@priorityFromFlags:
     and #$03
     lsr a
     ror a
@@ -2172,49 +2172,49 @@ Entity_IsInWindow:
     .a8
     lda a:.loword(entityTable+12),y
     and #$08
-    bne @loc_C0DFB2
+    bne @layer2Window
     lda a:.loword(entityTable+10),y
     and #$7F
     sec
     sbc z:spawnLeft1
-    bcs @loc_C0DF9A
+    bcs @testWidth
     adc z:layer1Width
-@loc_C0DF9A:
+@testWidth:
     cmp z:spawnWidth
-    bcs @loc_C0DFB0
+    bcs @outside
     lda a:.loword(entityTable+11),y
     and #$7F
     sec
     sbc z:spawnTop1
-    bcs @loc_C0DFAA
+    bcs @testHeight
     adc z:layer1Height
-@loc_C0DFAA:
+@testHeight:
     cmp z:spawnHeight
-    bcs @loc_C0DFB0
+    bcs @outside
     sec
     rts
-@loc_C0DFB0:
+@outside:
     clc
     rts
-@loc_C0DFB2:
+@layer2Window:
     lda a:.loword(entityTable+10),y
     and #$7F
     sec
     sbc z:spawnLeft2
-    bcs @loc_C0DFBE
+    bcs @testWidth2
     adc z:layer1Width
-@loc_C0DFBE:
+@testWidth2:
     cmp z:spawnWidth
-    bcs @loc_C0DFB0
+    bcs @outside
     lda a:.loword(entityTable+11),y
     and #$7F
     sec
     sbc z:spawnTop2
-    bcs @loc_C0DFCE
+    bcs @testHeight2
     adc z:layer1Height
-@loc_C0DFCE:
+@testHeight2:
     cmp z:spawnHeight
-    bcs @loc_C0DFB0
+    bcs @outside
     sec
     rts
 
@@ -2224,15 +2224,15 @@ Entity_SpawnScrolledIn:
     .a8
     lda z:mapChangeState
     ora z:bg3SceneState
-    bne @loc_C0DFE6
+    bne @return
     lda z:mapChangeFlags
     and #$04
-    bne @loc_C0DFE6
+    bne @return
     lda z:entityCount
-    bne @loc_C0DFE7
-@loc_C0DFE6:
+    bne @scan
+@return:
     rts
-@loc_C0DFE7:
+@scan:
     jsr Entity_SetScrollWindow
     sep #$20
     lda z:entityCount
@@ -2244,9 +2244,9 @@ Entity_SpawnScrolledIn:
     clc
     adc z:entityScanIndex
     cmp z:entityCount
-    bcc @loc_C0DFFD
+    bcc @storeIndex
     sbc z:entityCount
-@loc_C0DFFD:
+@storeIndex:
     sta z:entityScanIndex
     rep #$20
     .a16
@@ -2264,10 +2264,10 @@ Object_Remove:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::slotState),x
-    beq @loc_C0E019
+    beq @freed
     stz a:.loword(actors+Actor::slotState),x
     jsr Entity_SavePosition
-@loc_C0E019:
+@freed:
     sep #$20
     stz a:.loword(actors+67),x
     lda z:entityCount
@@ -2318,77 +2318,77 @@ Entity_SetScrollWindow:
     sep #$20
     .a8
     xba
-    bne @loc_C0E06B
+    bne @movingVertically
     xba
-    beq @loc_C0E07B
-    bpl @loc_C0E0D3
-    bmi @loc_C0E0DF
-@loc_C0E06B:
-    bpl @loc_C0E074
+    beq @standing
+    bpl @right
+    bmi @left
+@movingVertically:
+    bpl @movingDown
     xba
-    beq @loc_C0E0BB
-    bmi @loc_C0E0AF
-    bpl @loc_C0E0A3
-@loc_C0E074:
+    beq @up
+    bmi @upLeft
+    bpl @upRight
+@movingDown:
     xba
-    beq @loc_C0E0C7
-    bmi @loc_C0E097
-    bpl @loc_C0E08B
-@loc_C0E07B:
+    beq @down
+    bmi @downLeft
+    bpl @downRight
+@standing:
     lda z:frameCounter
     lsr a
     lsr a
     and #$03
-    beq @loc_C0E0DF
+    beq @left
     dec a
-    beq @loc_C0E0D3
+    beq @right
     dec a
-    beq @loc_C0E0BB
-    bra @loc_C0E0C7
-@loc_C0E08B:
+    beq @up
+    bra @down
+@downRight:
     rep #$20
     .a16
     lda #$0612
     sta z:spawnOffsetX
     lda #$1008
     bra Entity_ClampSpawnWindow
-@loc_C0E097:
+@downLeft:
     rep #$20
     lda #$06F8
     sta z:spawnOffsetX
     lda #$1008
     bra Entity_ClampSpawnWindow
-@loc_C0E0A3:
+@upRight:
     rep #$20
     lda #$0612
     sta z:spawnOffsetX
     lda #$10F8
     bra Entity_ClampSpawnWindow
-@loc_C0E0AF:
+@upLeft:
     rep #$20
     lda #$06F8
     sta z:spawnOffsetX
     lda #$10F8
     bra Entity_ClampSpawnWindow
-@loc_C0E0BB:
+@up:
     rep #$20
     lda #$14FE
     sta z:spawnOffsetX
     lda #$06F8
     bra Entity_ClampSpawnWindow
-@loc_C0E0C7:
+@down:
     rep #$20
     lda #$14FE
     sta z:spawnOffsetX
     lda #$0612
     bra Entity_ClampSpawnWindow
-@loc_C0E0D3:
+@right:
     rep #$20
     lda #$0612
     sta z:spawnOffsetX
     lda #$12FE
     bra Entity_ClampSpawnWindow
-@loc_C0E0DF:
+@left:
     rep #$20
     lda #$06F8
     sta z:spawnOffsetX
@@ -2401,10 +2401,10 @@ Entity_SetSpawnWindow:
     .a8
     lda z:entityCount
     bit z:mapEntityMode
-    bpl @loc_C0E103
+    bpl @normalMode
     cmp #$04
-    bcs @loc_C0E107
-@loc_C0E0F7:
+    bcs @aroundScreen
+@wholeMap:
     rep #$20
     .a16
     stz z:spawnLeft1
@@ -2412,11 +2412,11 @@ Entity_SetSpawnWindow:
     lda #$FFFF
     sta z:spawnWidth
     rts
-@loc_C0E103:
+@normalMode:
     .a8
     cmp #$0A
-    bcc @loc_C0E0F7
-@loc_C0E107:
+    bcc @wholeMap
+@aroundScreen:
     rep #$20
     .a16
     lda #$20F8
@@ -2444,17 +2444,17 @@ Entity_ClampSpawnWindow:
     .a8
     clc
     bit z:spawnOffsetX
-    bpl @loc_C0E134
+    bpl @addRight1
     adc z:spawnOffsetX
-    bpl @loc_C0E13C
+    bpl @storeLeft1
     adc z:layer1Width
-    bra @loc_C0E13C
-@loc_C0E134:
+    bra @storeLeft1
+@addRight1:
     adc z:spawnOffsetX
     cmp z:layer1Width
-    bcc @loc_C0E13C
+    bcc @storeLeft1
     sbc z:layer1Width
-@loc_C0E13C:
+@storeLeft1:
     sta z:spawnLeft1
     rep #$20
     .a16
@@ -2467,17 +2467,17 @@ Entity_ClampSpawnWindow:
     .a8
     clc
     bit z:spawnOffsetY
-    bpl @loc_C0E155
+    bpl @addDown1
     adc z:spawnOffsetY
-    bpl @loc_C0E15D
+    bpl @storeTop1
     adc z:layer1Height
-    bra @loc_C0E15D
-@loc_C0E155:
+    bra @storeTop1
+@addDown1:
     adc z:spawnOffsetY
     cmp z:layer1Height
-    bcc @loc_C0E15D
+    bcc @storeTop1
     sbc z:layer1Height
-@loc_C0E15D:
+@storeTop1:
     sta z:spawnTop1
     rep #$20
     .a16
@@ -2490,17 +2490,17 @@ Entity_ClampSpawnWindow:
     .a8
     clc
     bit z:spawnOffsetX
-    bpl @loc_C0E176
+    bpl @addRight2
     adc z:spawnOffsetX
-    bpl @loc_C0E17E
+    bpl @storeLeft2
     adc z:layer2Width
-    bra @loc_C0E17E
-@loc_C0E176:
+    bra @storeLeft2
+@addRight2:
     adc z:spawnOffsetX
     cmp z:layer2Width
-    bcc @loc_C0E17E
+    bcc @storeLeft2
     sbc z:layer2Width
-@loc_C0E17E:
+@storeLeft2:
     sta z:spawnLeft2
     rep #$20
     .a16
@@ -2513,17 +2513,17 @@ Entity_ClampSpawnWindow:
     .a8
     clc
     bit z:spawnOffsetY
-    bpl @loc_C0E197
+    bpl @addDown2
     adc z:spawnOffsetY
-    bpl @loc_C0E19F
+    bpl @storeTop2
     adc z:layer2Height
-    bra @loc_C0E19F
-@loc_C0E197:
+    bra @storeTop2
+@addDown2:
     adc z:spawnOffsetY
     cmp z:layer2Height
-    bcc @loc_C0E19F
+    bcc @storeTop2
     sbc z:layer2Height
-@loc_C0E19F:
+@storeTop2:
     sta z:spawnTop2
     rts
 
