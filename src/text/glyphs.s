@@ -268,10 +268,10 @@ Text_DrawLineGlyphs:
     sbc #$0080
     asl a
     asl a
-    sta a:.loword(uiTemp3)
+    sta a:.loword(glyphRowsPartial)
     asl a
     clc
-    adc a:.loword(uiTemp3)
+    adc a:.loword(glyphRowsPartial)
     tax
     sep #$20
     .a8

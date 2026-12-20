@@ -20,7 +20,8 @@
 ; (menuNextState, $FF = leave). On leaving: close sound (not after save-confirm or naming),
 ; tilemap cleared, NMI vector restored, dialogueBgMode = 1, windowKind, dialogueRequests and
 ; dialogueFlags = 0, menuCharacter restored; with eventFlags+246 set also calls C7:D000
-; (SetupFrames_C7+2827). D = 0 inside.
+; (MENU_LEAVE_HOOK: a fixed address, not a label; C7:D000 holds sprite frame data in this build,
+; inside SetupFrames_C7, so the call would run data; it stays at C7:D000 in shifted builds). D = 0 inside.
 Menu_RunScreen:
     php
     phb
@@ -132,7 +133,7 @@ Menu_RunScreen:
     sta f:menuCharacter
     lda f:eventFlags+246
     beq @return
-    jsl SetupFrames_C7+2827
+    jsl MENU_LEAVE_HOOK
 @return:
     pld
     plb

@@ -1298,8 +1298,8 @@ RingMenu_CastSpell:
 @chooseTarget:
     sep #$20
     .a8
-    sta a:shopkeeperType
-    stx a:inventoryEntry
+    sta a:castMpLeftUnread
+    stx a:castMpFieldUnread
     jsl Target_FindCandidates
     beq @noTarget
     jsl Target_Choose

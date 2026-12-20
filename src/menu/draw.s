@@ -90,10 +90,10 @@ Menu_DrawHelpText:
     bne @loadText
     jmp @done
 @loadText:
-    sta a:.loword(uiScratch)
+    sta a:.loword(mulPartial)
     asl a
     clc
-    adc a:.loword(uiScratch)
+    adc a:.loword(mulPartial)
     tax
     lda f:Menu_HelpTextPointers+1,x
     sta f:textStreamPtr+1
@@ -483,9 +483,9 @@ Menu_SkipFrameInterior:
     .a16
     and #$00FF
     asl a
-    stx a:.loword(uiScratch)
+    stx a:.loword(tilemapRowPos)
     clc
-    adc a:.loword(uiScratch)
+    adc a:.loword(tilemapRowPos)
     tax
     rts
 
@@ -1067,10 +1067,10 @@ Menu_EnterState:
     lda a:.loword(menuState)
     and #$00FF
     asl a
-    sta a:.loword(uiScratch)
+    sta a:.loword(mulPartial)
     asl a
     clc
-    adc a:.loword(uiScratch)
+    adc a:.loword(mulPartial)
     adc #.loword(Menu_LayoutRecords)
     sta a:.loword(menuLayoutPtr)
     sep #$20

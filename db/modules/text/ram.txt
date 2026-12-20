@@ -50,5 +50,8 @@
 7E:A198 1 bitReverseAcc           in=Ui_ReverseBits note=bits shifted in from the top while A is shifted out at the top
 7E:A173 2 windowTilesLeft         in=Window_LoadTileGraphics note=tiles left to copy (8 per set)
 7E:A173 2 textPairChars           in=C0:1717-C0:172B note=the two characters of a letter pair from Text_PairTable
-7E:A173 2 textBufferPos           in=C0:1755-C0:176F,Text_CodeColumn,Text_SetColumn note=textLineBuffer index (X) kept across a code handler; [col] codes set it to the new column
+7E:A173 2 textBufferPos           in=C0:1755-C0:176F,Text_CodeColumn,Text_SetColumn,Print_OutlineGlyphs note=Print_OutlineGlyphs clears it before the next line is built; textLineBuffer index (X) kept across a code handler; [col] codes set it to the new column
 7E:A173 2 choiceStartColumn       in=Choice_ToggleHighlight note=start column of the choice (high byte cleared), added twice for the tilemap offset
+# --- tail: routine-local names for the remaining uiScratch / uiTemp3 uses of the text code
+7E:A173 2 borderTileIndex         in=SpriteWindow_DrawBorderTiles note=edge tile number - $10 (Window_EdgeTiles entry), added to style * 8 for the offset in Gfx_SpriteWindowTiles
+7E:A1C7 2 glyphRowsPartial        in=Text_DrawLineGlyphs note=(character - $80) * 4, added to its double: offset (* 12) of the glyph in Gfx_DialogueFont

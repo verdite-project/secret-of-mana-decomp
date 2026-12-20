@@ -4,7 +4,7 @@
 
 # Actor record, $200 bytes, 7E:E000 + n * $200 (n = 0-2: the three characters).
 struct Actor size=$200
-  $00 1 slotState            # 0 = slot free; bit 7 = present but switched off (Object_FindFreeOrOffscreenSlot, Controller_CanTakeCharacter)
+  $00 2 slotState            # 0 = slot free; bit 7 = present but switched off (Object_FindFreeOrOffscreenSlot, Controller_CanTakeCharacter); read as a byte, often written as a word (lda #$0001 / sta), so +$01 is always 0 and nothing reads it (tail)
   $02 2 xPos
   $04 2 yPos
   $06 1 xSpeed               # signed, flipped with facing bit 7 (AnimScript $F8)
@@ -37,12 +37,16 @@ struct Actor size=$200
   $33 1 frameBank            # bank of the frame pointer tables
   $34 2 entityOffset         # offset of the actor's record in entityTable (Entity_SavePosition)
   $39 1 shakeTimer           # frames left of the displayFlags shake (AnimScript $84/$85 set 16)
+  $3C 1 spawnPlacement       # entity record byte 12 (Entity_TrySpawn): bits 0-2 OAM priority select (Object_SetSpritePriority), bit 3 -> layerFlags bit 7, bits 6-7 initial facing (tail)
+  $3D 1 spawnTypeId          # entity record byte 13: type given to Stub_Stats_InitActor and Ai_StartFar (Object_InitMonster, Entity_TrySpawn); AI clone / transform store the new typeId here too; bit 7 set = the talk scan of Field_* considers the object (tail)
+  $3E 2 objectEvent          # entity record bytes 14-15: bits 0-11 event run on contact or talk (Event_TriggerFar, Combat item path), bits 12-14 contact kind ($10 near, $20 touch, $30 facing; Party_TestObjectContactInRange), bit 15 pushable (tail)
   $40 1 animStep
   $41 1 animStepActive       # nonzero: animStep replaces the frame index of every frame entry (Event_OpSetAnimStep)
   $42 1 scriptedActionPending # nonzero until an action started by a script finishes
   $43 1 offscreen            # 1 = more than 64 px off screen and kept (Object_DespawnIfOffscreen, cleared when on screen); Actor_UpdateAnimation then runs Entity_SpawnScrolledIn, Entity_TrySpawn saves the position of such an actor before reusing its slot (ctx3-a)
   $44 1 entityFlags          # entity record flags (bit 7 from record byte 3)
   $45 1 height               # subtracted from screenY for the AI and effect position (Fx_GetActorPosition)
+  $46 1 initClearedByte      # only written 0: by Setup_InitMainObject, Brambler_Start and WallFaceEye_StartLeft/Right (8-bit) and by Actor_ClearMotionState (word with height); nothing reads it (tail)
   $47 1 colorCycle2Delay     # high nibble: frames between colorCycle2 steps (AnimScript $B9), low nibble: countdown reloaded from it (Actor_StepPaletteCycle2) (ctx3-a)
   $48 1 groundEffect         # ground effect byte of the cell stepped on: Actor_ApplyMove latches 7E:0004 here (and 7E:0005 in +$49) when it differs from lastGroundEffect; Actor_ApplyGroundEffects reads the high nibble (effect kind) / low nibble (parameter) and clears it after an event trigger; Actor_ClearMotionState clears it (sweep)
   $4A 1 returnTileFlag         # bit 7: stepped on a tile with attribute bit 4 (Party_MoveWithCollision); Field_ReturnToSavedMap reloads the saved map
@@ -132,6 +136,7 @@ struct Actor size=$200
   $14A 2 aiMarkY             # screenY - height remembered by Ai_OpMark
   $14C 1 aiFlags             # bit 1: set while Ai_CheckPartyControl holds the script; cleared by Ai_Start
   $14D 1 aiLastAction        # copy of aiAction after the frame's AI steps (Ai_Run)
+  $14E 1 aiClearedByte       # written 0 by Ai_Start and Ai_Restart (with aiCallDepth); nothing reads it (tail)
   $14F 1 aiCallDepth         # AI call stack depth 0-15
   $150 32 aiCallStack        # 16 AI return positions (Ai_CallReaction pushes aiScriptPos here)
   $170 1 spellId              # spell being cast (index of the 64-byte spell records at D0:2AA0)

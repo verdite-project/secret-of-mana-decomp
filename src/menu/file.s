@@ -135,16 +135,16 @@ SaveConfirm_PutCharacterLine:
     rep #$20
     .a16
     jsr Save_GetListSlotOffset
-    stx a:.loword(uiTemp)
+    stx a:.loword(savedSlotOffset)
     lda a:.loword(savedCharIndex)
     and #$00FF
     asl a
-    sta a:.loword(uiScratch)
+    sta a:.loword(mulPartial)
     asl a
     clc
-    adc a:.loword(uiScratch)
+    adc a:.loword(mulPartial)
     clc
-    adc a:.loword(uiTemp)
+    adc a:.loword(savedSlotOffset)
     tax
     sep #$20
     .a8
@@ -187,7 +187,7 @@ SaveConfirm_RenderCharacterLines:
     stx a:.loword(textRowVramStep)
     .a8
     lda #$09
-    sta a:.loword(uiTemp)
+    sta a:.loword(renderRowsLeft)
     plx
     jsr MenuText_Render
     rts
@@ -220,17 +220,17 @@ MenuText_PutSavedName:
     rep #$20
     .a16
     jsr Save_GetListSlotOffset
-    stx a:.loword(uiTemp)
+    stx a:.loword(savedSlotOffset)
     lda a:.loword(savedCharIndex)
     and #$00FF
     asl a
     asl a
-    sta a:.loword(uiScratch)
+    sta a:.loword(mulPartial)
     asl a
     clc
-    adc a:.loword(uiScratch)
+    adc a:.loword(mulPartial)
     clc
-    adc a:.loword(uiTemp)
+    adc a:.loword(savedSlotOffset)
     tax
     sep #$20
     .a8
@@ -338,7 +338,7 @@ SaveConfirm_DrawSummary:
     sep #$20
     .a8
     lda #$01
-    sta a:.loword(uiTemp)
+    sta a:.loword(renderRowsLeft)
     jsr MenuText_Render
     lda a:.loword(summaryField)
     inc a
@@ -507,11 +507,11 @@ SaveConfirm_MapTextArea:
     rep #$20
     .a16
     lda #$0009
-    sta a:.loword(uiTemp)
+    sta a:.loword(mapRowsLeft)
     ldy #$2218
 @nextRow:
     lda #$000C
-    sta a:.loword(uiScratch)
+    sta a:.loword(mapCellsLeft)
     tya
     phx
 @nextCell:
@@ -523,7 +523,7 @@ SaveConfirm_MapTextArea:
     inc a
     inx
     inx
-    dec a:.loword(uiScratch)
+    dec a:.loword(mapCellsLeft)
     bne @nextCell
     tay
     pla
@@ -531,7 +531,7 @@ SaveConfirm_MapTextArea:
     adc #$0080
     tax
     tya
-    dec a:.loword(uiTemp)
+    dec a:.loword(mapRowsLeft)
     bne @nextRow
     sep #$20
     .a8

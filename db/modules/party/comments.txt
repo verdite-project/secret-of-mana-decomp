@@ -166,13 +166,13 @@ C1:CE72 head Measures the wrapped x/y distance (contactDistX/Y, side bits contac
 C1:CE72 head beyond the range (contactGapX = dx - contactRange, contactGapY = dy - 8, 0 when inside, capped at $80);
 C1:CE72 head stores the side bits and gapX in the object at actors+80/82 (character 0), +83/85 (1), +86/88 (2).
 C1:CE72 head A gap of $80 (or $18+ after the tests) clears the character's two bits in the object's actors+78.
-C1:CE72 head Battle map: Combat_TestWeaponBoxes. Within $18: contact kind = object actors+63 bits 4-6:
+C1:CE72 head Battle map: Combat_TestWeaponBoxes. Within $18: contact kind = object objectEvent bits 12-14 (byte +1 bits 4-6):
 C1:CE72 head $10 records the object event once when a controlled character comes near (Party_LatchContactBit,
 C1:CE72 head low bit); touching (gaps < 8, aligned on the facing axis within 3) $20 records it once (high bit),
 C1:CE72 head $30 when the two face each other and Party_TestFacingContact latches. A recorded event (contactEvent
-C1:CE72 head = actors+62 & $0FFF, contactObject = Y, contactActor = X, only when none yet) returns; otherwise a
+C1:CE72 head = objectEvent & $0FFF, contactObject = Y, contactActor = X, only when none yet) returns; otherwise a
 C1:CE72 head solid object (typeRecord+4 bit 7, both heights < $18) blocks the movement towards it in
-C1:CE72 head moveOverride, or is pushed when actors+63 bit 7 allows it (not eventOtherActor, effectState bit 7
+C1:CE72 head moveOverride, or is pushed when objectEvent bit 15 allows it (not eventOtherActor, effectState bit 7
 C1:CE72 head clear): both get the push direction in actors+58/59 and the object stores X in actors+91.
 C1:CE72 head In: X = character, Y = object, contactRange; exits with A 8- or 16-bit; RTS.
 C1:D107 head Tests whether character X faces object Y (facing against the signs in contactObjectSideX/Y).

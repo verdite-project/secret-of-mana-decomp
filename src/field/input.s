@@ -570,9 +570,9 @@ Field_TryTalk:
     lda a:.loword(actors+Actor::actionKind),y
     ora a:.loword(actors+Actor::effectState),y
     bne @toNextObject
-    lda a:.loword(actors+61),y
+    lda a:.loword(actors+Actor::spawnTypeId),y
     bpl @toNextObject
-    lda a:.loword(actors+63),y
+    lda a:.loword(actors+Actor::objectEvent+1),y
     sta z:talkObjectType
     and #$70
     cmp #$40
@@ -721,7 +721,7 @@ Field_TryTalk:
     sta a:.loword(actors+Actor::zSpeed),x
     sta a:.loword(actors+Actor::xSpeed),y
     sta a:.loword(actors+Actor::zSpeed),y
-    lda a:.loword(actors+62),y
+    lda a:.loword(actors+Actor::objectEvent),y
     and #$0FFF
     jsl Event_TriggerFar
     plb

@@ -38,14 +38,14 @@ Print_ConvertGlyphs:
     inc a:.loword(printStep)
     rts
 
-; Print step 4: adds the outline and clears uiDmaSize and uiScratch (Text_BuildLine sets uiScratch
+; Print step 4: adds the outline and clears uiDmaSize and textBufferPos (Text_BuildLine sets textBufferPos
 ; again before reading it).
 Print_OutlineGlyphs:
     jsr Text_AddOutline
     .i16
     ldx #$0000
     stx a:.loword(uiDmaSize)
-    stx a:.loword(uiScratch)
+    stx a:.loword(textBufferPos)
     inc a:.loword(printStep)
     rts
 

@@ -1,5 +1,7 @@
 ; Constants (db/**/consts.txt).
 
+MENU_LEAVE_HOOK              = $C7D000
+
 ; ActionKind
 ACTION_SWING                 = $20
 ACTION_CHARGED_ATTACK        = $80

@@ -564,14 +564,14 @@ WallFaceEye_StartLeft:
     lda #$0001
     sta a:Actor::slotState,x
     lda #$3000
-    sta a:$0092,x
+    sta a:Actor::framePieces+2,x
     lda #$0000
     jsr SetupObj_SetAnimation
     stz a:SetupObject::z,x
     inc a:SetupObject::state,x
     sep #$20
     .a8
-    stz a:$0046,x
+    stz a:Actor::initClearedByte,x
     stz a:Actor::colorCycle2Delay,x
     stz a:Actor::typeRecord+4,x
     lda #$01
@@ -743,7 +743,7 @@ WallFaceEye_StartRight:
     lda #$0001
     sta a:Actor::slotState,x
     lda #$3000
-    sta a:$0092,x
+    sta a:Actor::framePieces+2,x
     lda a:SetupObject::flags,x
     ora #$0040
     sta a:SetupObject::flags,x
@@ -753,7 +753,7 @@ WallFaceEye_StartRight:
     inc a:SetupObject::state,x
     sep #$20
     .a8
-    stz a:$0046,x
+    stz a:Actor::initClearedByte,x
     stz a:Actor::colorCycle2Delay,x
     stz a:Actor::typeRecord+4,x
     lda #$01

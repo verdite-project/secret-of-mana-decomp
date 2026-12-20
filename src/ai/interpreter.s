@@ -576,7 +576,7 @@ Ai_Start:
     sta a:Actor::aiFlags,y
     sep #$20
     .a8
-    sta a:ram_7E014E,y
+    sta a:Actor::aiClearedByte,y
     sta a:Actor::aiCallDepth,y
     rep #$20
     .a16
@@ -659,7 +659,7 @@ Ai_Restart:
     sta a:Actor::aiFlags,y
     sep #$20
     .a8
-    sta a:ram_7E014E,y
+    sta a:Actor::aiClearedByte,y
     sta a:Actor::aiCallDepth,y
     plb
     sta $02,s

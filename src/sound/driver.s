@@ -373,10 +373,10 @@ Sound_PlaySong:
     and #$00FF
     pha
     asl a
-    sta z:<soundTemp
+    sta z:<songMulPartial
     pla
     clc
-    adc z:<soundTemp
+    adc z:<songMulPartial
     tax
     sep #$20
     .a8
@@ -504,10 +504,10 @@ Sound_PlaySong:
     and #$00FF
     pha
     asl a
-    sta z:<soundTemp
+    sta z:<songMulPartial
     pla
     clc
-    adc z:<soundTemp
+    adc z:<songMulPartial
     tax
     sep #$20
     .a8
@@ -707,10 +707,10 @@ Sound_PlaySong:
     and #$00FF
     pha
     asl a
-    sta z:<soundTemp
+    sta z:<songMulPartial
     pla
     clc
-    adc z:<soundTemp
+    adc z:<songMulPartial
     tax
     sep #$20
     .a8

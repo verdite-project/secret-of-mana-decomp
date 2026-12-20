@@ -185,7 +185,7 @@ C0:113F head Print step 0: builds the next row of text (Text_BuildLine); the eng
 C0:1150 head Print step 1: draws the row's glyphs into textGlyphRows.
 C0:1157 head Print step 2: does nothing but advance.
 C0:115E head Print step 3: converts the glyph rows to 2bpp tiles.
-C0:1165 head Print step 4: adds the outline and clears uiDmaSize and uiScratch (Text_BuildLine sets uiScratch
+C0:1165 head Print step 4: adds the outline and clears uiDmaSize and textBufferPos (Text_BuildLine sets textBufferPos
 C0:1165 head   again before reading it).
 C0:1175 head Print step 6: places the row's characters in the window and queues their tiles.
 C0:1175 head   Dialogue window: one character per frame (Print_QueueCharUpload, Print_PlaceNextChar),

@@ -72,7 +72,7 @@ C2:4653 routine Tropicallo_StartThrow
 C2:4682 routine Tropicallo_ExtendPieces
 C2:46B4 routine Tropicallo_MovePiecesOut
 C2:46ED routine Tropicallo_ReleaseShot
-C2:478F routine Tropicallo_RaisePieces
+C2:478F routine Tropicallo_LowerPieces
 C2:47BD routine Tropicallo_EndThrow
 C2:47D2 routine Tropicallo_SwingPiecesThenCast
 C2:4812 routine Tropicallo_CastSpell

@@ -30,3 +30,4 @@
 7E:1FC0 64 soundAdsrBuffer          note=ADSR words staged for upload
 # --- ctx-c
 7E:1EFA 2 soundPtrBias              note=$C300, set by Sound_InitBody; Unused_Sound_RebaseSrcPtr adds ((soundSrcPtr+1) and $FF80) minus this to soundSrcPtr+1
+7E:1EEA 2 songMulPartial          in=Sound_PlaySong note=tail: n * 2, added to n for n * 3 (three-byte table entries)

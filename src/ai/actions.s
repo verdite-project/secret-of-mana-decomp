@@ -155,7 +155,7 @@ Ai_RunAndApplyAction:
     jsl Object_CloneActor
     sep #$20
     lda a:.loword(actors+Actor::aiActionArgs),x
-    sta a:.loword(actors+61),x
+    sta a:.loword(actors+Actor::spawnTypeId),x
     sta a:.loword(actors+Actor::typeId),x
     lda #$01
     sta a:.loword(actors+Actor::removeWhenOffscreen),x
@@ -171,7 +171,7 @@ Ai_RunAndApplyAction:
     lda #$00
     sta a:.loword(actors+Actor::offscreen),x
     lda a:.loword(actors+Actor::aiActionArgs+1),x
-    sta a:.loword(actors+61),x
+    sta a:.loword(actors+Actor::spawnTypeId),x
     sta a:.loword(actors+Actor::typeId),x
     lda #$01
     sta a:.loword(actors+Actor::removeWhenOffscreen),x

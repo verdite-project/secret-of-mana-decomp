@@ -81,7 +81,7 @@ C0:6696 head Starts a session: ringTemp = A, clears ringFlags / ringModeFlags / 
 C0:6696 head   ringRunning, resets the result, ringArgX = X, ringArgY = Y. Also sets D = 0, DB = 0.
 C0:66B5 head Opens the ring screen: sprite palette and dimmed background (RingMenu_DimScreen), text
 C0:66B5 head   window, frame tiles, result reset, reads the pad (Y already held -> ringResultFlags bit 3),
-C0:66B5 head   starts the opening animation (state 5, direction -1), clears ram_7E1830, copies
+C0:66B5 head   starts the opening animation (state 5, direction -1), clears ringOpenClearedWord, copies
 C0:66B5 head   ringLastRing (4 bytes) to savedLastRings and jumps to RingMenu_Rebuild.
 C0:66F3 head Left / Right (ringPad+1 bits 1 / 0) start a rotation step: ringRotateDir = +1 / -1 and a
 C0:66F3 head   30-frame repeat delay on the first press. With no direction held a pending rotation
@@ -341,7 +341,7 @@ C0:7A54 head   instead when attackRecord >= $F1. Preserves X, P.
 C0:7A7D head Writes item A into equipment slot X (as Equip_GetSlotItem; attackRecord below $F1 is
 C0:7A7D head   written together with weapon). Preserves X, P.
 C0:640C head Word $18C0, the address of ringEntrySprites; LevelsPage_InitSprites loads it as its sprite list
-C0:640C head pointer (uiTemp2).
+C0:640C head pointer (levelsIconListPtr).
 # ringmenu routine headers (name-g). Unless a header says otherwise a routine expects
 # D = 0, DB = 0 (set by the far entries of ringmenu), so $18xx / $19xx are 7E:18xx / 7E:19xx.
 # Entry words (RingMenu_Entries...): low byte = icon (Gfx_MenuIcons, 96 bytes each),

@@ -50,7 +50,7 @@
 # ctx-c: scoped scratch / local variables (scope set in context.txt)
 7E:03CC 2 mxIndex scope=magicExp note=Y index: the source actor offset with the spirit (or spirit/2) as low byte
 7E:03D0 1 mxLevelPair scope=magicExp note=magicLevels byte holding two 4-bit levels (Spell_GetMagicLevel; low nibble for an odd spirit)
-7E:03A6 1 mxLevelCap scope=magicExp note=highest level that still gains experience (8, 9 with the extra orb flag)
+7E:03A6 1 mxLevelCap scope=magicExp note=Spell_GainMagicExp: a magic level below this value gains experience, from it on not; copied from the byte eventFlags+252 with 8 raised to 9 (Stats_ClassifyActor gives the same byte to the characters as damageBonus, so it is one progress value used two ways, not a magic-only cap) (tail)
 7E:03A8 1 mxNewExp scope=magicExp note=the experience value written back
 7E:03AC 1 mxGain scope=magicExp note=experience gained: 9 - level, halved outside mode bit 7
 7E:03B2 1 rtCandidatesLeft scope=reflectTarget note=reflect candidates still to test (3)

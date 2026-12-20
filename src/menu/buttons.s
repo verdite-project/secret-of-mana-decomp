@@ -566,7 +566,7 @@ SaveMenu_SelectSlot:
     rts
 
 ; Save confirmation, B/Start, unless B was held the frame before: Save_WriteSlot, stores menuCursor
-; in SRAM 30:7FFF, leaves (menuFlags bit 0, menuModeFlags bit 5 cleared), sound UI_SFX_SAVED.
+; in SRAM_LAST_SLOT, leaves (menuFlags bit 0, menuModeFlags bit 5 cleared), sound UI_SFX_SAVED.
 SaveMenu_ConfirmSave:
     jsr Menu_GetPadOffset
     lda a:.loword(menuPreviousPads+1),x
@@ -575,7 +575,7 @@ SaveMenu_ConfirmSave:
     bne @done
     jsl Save_WriteSlot
     lda a:.loword(menuCursor)
-    sta f:$307FFF
+    sta f:SRAM_LAST_SLOT
     lda #$01
     tsb a:.loword(menuFlags)
     lda #$20
@@ -586,7 +586,7 @@ SaveMenu_ConfirmSave:
     rts
 
 ; Save confirmation, Y/Select (Menu_ComparePadHigh): back to the save state, stores menuCursor in
-; SRAM 30:7FFF, leaves, cancel sound.
+; SRAM_LAST_SLOT, leaves, cancel sound.
 SaveMenu_CancelConfirm:
     jsr Menu_ComparePadHigh
     beq @done
@@ -594,7 +594,7 @@ SaveMenu_CancelConfirm:
     lda #MENU_STATE_SAVE
     sta a:.loword(menuNextState)
     lda a:.loword(menuCursor)
-    sta f:$307FFF
+    sta f:SRAM_LAST_SLOT
     lda #$01
     tsb a:.loword(menuFlags)
     jsr Ui_PlayCancelSound

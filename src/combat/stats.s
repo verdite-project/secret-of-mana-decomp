@@ -459,7 +459,8 @@ Stats_ApplyAttackRecord:
 ; Loads the character level row: hpMax, mpMax, the five attributes (Stats_CharacterLevels +
 ; (baseType - $80) * $318 + level * 8) and expNext (Stats_ExpToNextLevel + level * 3). A character
 ; whose bit is not exactly the low nibble of any controllerCharMask byte gets the 2-bit fields
-; of Stats_AllyAttributeBonus[aiGridCell + statsSlot] on strength, agility and constitution
+; of Stats_AllyAttributeBonus[aiGridCell[statsSlot]] (the action-grid cell chosen for that
+; character) on strength, agility and constitution
 ; (1 = +1, 2 = +2, 3 = -1). In: X = statsActor. Out: X = statsActor.
 Stats_LoadCharacterLevel:
     lda a:.loword(actors+Actor::baseType),x
@@ -471,13 +472,13 @@ Stats_LoadCharacterLevel:
     and #$00FF
     tay
     lda #$0318
-    sta z:<clTemp
+    sta z:<levelRowStride
     lda #$0000
 @multiplyRow:
     dey
     bmi @haveRowOffset
     clc
-    adc z:<clTemp
+    adc z:<levelRowStride
     bra @multiplyRow
 @haveRowOffset:
     sta z:<clCharOffset
@@ -530,18 +531,18 @@ Stats_LoadCharacterLevel:
     bne @findController
     inc a
 @findController:
-    sta z:<clTemp
+    sta z:<wantedCharBit
     lda a:controllerCharMask
     and #$0F
-    cmp z:<clTemp
+    cmp z:<wantedCharBit
     beq @done
     lda a:controllerCharMask+1
     and #$0F
-    cmp z:<clTemp
+    cmp z:<wantedCharBit
     beq @done
     lda a:controllerCharMask+2
     and #$0F
-    cmp z:<clTemp
+    cmp z:<wantedCharBit
     beq @done
     bra @applyAllyBonus
 @done:
@@ -554,12 +555,12 @@ Stats_LoadCharacterLevel:
     lda a:.loword(aiGridCell),y
     tax
     lda f:Stats_AllyAttributeBonus,x
-    sta z:<clTemp
+    sta z:<allyBonusBits
     lda #$03
     sta z:<clAttributesLeft
     ldx z:<statsActor
 @nextAttribute:
-    lda z:<clTemp
+    lda z:<allyBonusBits
     and #$03
     beq @nextBonus
     cmp #$01
@@ -575,8 +576,8 @@ Stats_LoadCharacterLevel:
 @minusOne:
     dec a:.loword(actors+Actor::strength),x
 @nextBonus:
-    lsr z:<clTemp
-    lsr z:<clTemp
+    lsr z:<allyBonusBits
+    lsr z:<allyBonusBits
     inx
     dec z:<clAttributesLeft
     bne @nextAttribute

@@ -431,7 +431,7 @@ C0:DDE3 head (Object_CheckFlagCondition) and, unless entityTable+7 bit 6, it mus
 C0:DDE3 head (Entity_IsInWindow). Types $57-$7F are set-up objects: objectSetupMode = $80, setupSpawnX/Y =
 C0:DDE3 head tile x/y * 16, Setup_RunMapObjectsFar runs the type's script. Other types fill actor X:
 C0:DDE3 head slotState 1, a previous offscreen occupant's position saved (Entity_SavePosition), fields
-C0:DDE3 head +$02-$61 cleared, +$3C-$3F = entityTable+12-15, typeId, frameBank ($D2 when type bit 7, else
+C0:DDE3 head +$02-$61 cleared, spawnPlacement, spawnTypeId, objectEvent (+$3C-$3F) = entityTable+12-15, typeId, frameBank ($D2 when type bit 7, else
 C0:DDE3 head $D3), type record, position tile * 16 + 8, facing and layer from +$3C, entity links (entityOffset,
 C0:DDE3 head entityTable+2, +0 = $81). Normally it then sets palette bits from +$3C, Object_SetSpritePriority and
 C0:DDE3 head Ai_StartFar; in mapEntityMode bit 7 it calls Object_SetSpritePriority and falls through into
@@ -439,7 +439,7 @@ C0:DDE3 head Object_InitPaletteAndMonster (palette, monster stats, AI). Out: car
 C0:DF48 head Actor_LoadPaletteFar, then Object_InitMonster (stats, weapon graphics, AI) for actor X.
 C0:DF48 head Out: carry set; X = effectActor (see Object_InitMonster).
 C0:DF51 head Far entry of Object_InitPaletteAndMonster. RTL.
-C0:DF55 head Sets the OAM priority bits (oamAttr bits 4-5) of actor X from +$3C bits 0-2: values 4-7 give
+C0:DF55 head Sets the OAM priority bits (oamAttr bits 4-5) of actor X from spawnPlacement bits 0-2: values 4-7 give
 C0:DF55 head priority (value & 3); values 0-3 give priority 2, then Actor_ReadGroundTileFar.
 C0:DF85 head Tests whether entity Y's tile position lies in the spawn window: spawnLeft1/spawnTop1, or
 C0:DF85 head spawnLeft2/spawnTop2 when entityTable+12 bit 3, with size spawnWidth x spawnHeight. Both wrap
@@ -452,8 +452,8 @@ C0:E00C head Removes object X (Event_RefreshObject): when its slot is active, fr
 C0:E00C head (Entity_SavePosition); clears offscreen; then rescans the whole entity list with a whole-map
 C0:E00C head window so a waiting entity can take slot X. RTL.
 C0:E034 head Far entry of Object_InitMonster. RTL.
-C0:E038 head Monster set-up of object X: Stub_Stats_InitActor with A = type (+$3D), Actor_LoadWeaponGraphics,
-C0:E038 head then Ai_StartFar with A = +$3D of the actor in effectActor. Out: X = effectActor.
+C0:E038 head Monster set-up of object X: Stub_Stats_InitActor with A = spawnTypeId, Actor_LoadWeaponGraphics,
+C0:E038 head then Ai_StartFar with A = spawnTypeId of the actor in effectActor. Out: X = effectActor.
 C0:E058 head Sets the spawn strip for scroll spawning on the side the leader (leaderActor) is moving to
 C0:E058 head (8 directions, from its xSpeed/ySpeed); a standing leader cycles left/right/up/down every 4
 C0:E058 head frames. Each case branches to Entity_PositionSpawnWindow with A = height << 8 | y offset and

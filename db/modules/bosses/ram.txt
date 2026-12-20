@@ -21,4 +21,4 @@
 # ctx2-b: the Jabberwocky heads borrow 7E:F500 + $200 * headIndex (actor slot 10's upper half and up) for their
 # neck history: 16 entries of 4 joints, entry n of joint j at + 4 * n + $40 * j (x, y words). JabberHead_Start
 # clears 128 words of it; JabberHead_FollowNeck writes the current entry; JabberHead_BuildPieces reads it.
-7E:F500 $100 jabberNeckHistory in=JabberHead_Start,JabberHead_FollowNeck,JabberHead_BuildPieces
+7E:F500 $300 jabberNeckHistory in=JabberHead_Start,JabberHead_FollowNeck,JabberHead_BuildPieces note=neck joint history of the two heads, $100 bytes per head at + $200 * headIndex (head 0 F500-F5FF = upper half of actor slot 10, head 1 F700-F7FF = upper half of slot 11; this code does not touch F600-F6FF): 16 entries of 4 bytes (x, y words) per joint, $40 per joint. The same RAM holds irisRowHalfWidths and irisCircleTable while the iris effect runs (another scene) (tail)

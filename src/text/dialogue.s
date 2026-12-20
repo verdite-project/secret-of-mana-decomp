@@ -133,7 +133,7 @@ Dialogue_Update:
     lda f:dialogueCode
     cmp #TEXT_CODE_CLOSE
     beq @forceReopen
-    lda a:$1D12
+    lda a:dialogueRequestLog
     bit #$20
     beq @clearKind
 @forceReopen:

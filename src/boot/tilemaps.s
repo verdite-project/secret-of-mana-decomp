@@ -209,8 +209,8 @@ Tmap_Alloc:
     txa
     ldx z:$02
     sta a:TilemapRecord::buffer,x
-    stz a:.loword(ram_7F0004),x
-    stz a:.loword(ram_7F0006),x
+    stz a:TilemapRecord::clearedWord,x
+    stz a:TilemapRecord::clearedWord2,x
     pla
     xba
     sep #$20

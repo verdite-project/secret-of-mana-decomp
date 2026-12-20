@@ -61,7 +61,7 @@ Spell_HandleOrbOrManaMagic:
     sta a:.loword(actors+Actor::level),y
     rep #$20
     .a16
-    lda a:.loword(actors+62),y
+    lda a:.loword(actors+Actor::objectEvent),y
     and #$0FFF
     jsl Stub_Event_TriggerFarResetDP
     bra Combat_RestoreAndReturnFar

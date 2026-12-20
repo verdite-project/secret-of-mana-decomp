@@ -1,6 +1,7 @@
 C0:1E36 MENU_STATE_SAVE_CONFIRM
 C0:1E3E UI_SFX_CLOSE
 C0:1E71 WINDOW_KIND_DIALOGUE
+C0:1E8C MENU_LEAVE_HOOK    # tail: fixed address, not a label: C7:D000 holds sprite frame data in this build
 C0:1E9E MENU_STATE_WINDOW_EDIT
 C0:1ED4 MENU_STATE_ACTION_GRID
 C0:21E4 MENU_STATE_NAMING
@@ -184,3 +185,7 @@ C7:6F2C .loword(controllerOrderWork-1)
 # X = $100..1: the 256 eventFlags (FileMenu_StartOrContinue)
 C7:5F68 .loword(eventFlags-1)
 C7:6A34 .loword(Text_StatusScreen+$2D8)
+# tail: SRAM operands (save code)
+C0:2A1A SRAM_SLOTS+SaveSlot::packedFlags+$48    # flags $90-$97 of the slot at X (two per byte)
+C0:2E8E SRAM_LAST_SLOT
+C0:2EAF SRAM_LAST_SLOT

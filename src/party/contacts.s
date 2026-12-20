@@ -201,13 +201,13 @@ Party_TestObjectContact:
 ; beyond the range (contactGapX = dx - contactRange, contactGapY = dy - 8, 0 when inside, capped at $80);
 ; stores the side bits and gapX in the object at actors+80/82 (character 0), +83/85 (1), +86/88 (2).
 ; A gap of $80 (or $18+ after the tests) clears the character's two bits in the object's actors+78.
-; Battle map: Combat_TestWeaponBoxes. Within $18: contact kind = object actors+63 bits 4-6:
+; Battle map: Combat_TestWeaponBoxes. Within $18: contact kind = object objectEvent bits 12-14 (byte +1 bits 4-6):
 ; $10 records the object event once when a controlled character comes near (Party_LatchContactBit,
 ; low bit); touching (gaps < 8, aligned on the facing axis within 3) $20 records it once (high bit),
 ; $30 when the two face each other and Party_TestFacingContact latches. A recorded event (contactEvent
-; = actors+62 & $0FFF, contactObject = Y, contactActor = X, only when none yet) returns; otherwise a
+; = objectEvent & $0FFF, contactObject = Y, contactActor = X, only when none yet) returns; otherwise a
 ; solid object (typeRecord+4 bit 7, both heights < $18) blocks the movement towards it in
-; moveOverride, or is pushed when actors+63 bit 7 allows it (not eventOtherActor, effectState bit 7
+; moveOverride, or is pushed when objectEvent bit 15 allows it (not eventOtherActor, effectState bit 7
 ; clear): both get the push direction in actors+58/59 and the object stores X in actors+91.
 ; In: X = character, Y = object, contactRange; exits with A 8- or 16-bit; RTS.
 Party_TestObjectContactInRange:
@@ -335,7 +335,7 @@ Party_TestObjectContactInRange:
     lda z:contactGapY
     cmp #$18
     bcs @clearContactBits
-    lda a:.loword(actors+63),y
+    lda a:.loword(actors+Actor::objectEvent+1),y
     sta z:contactObjectFlags
     and #$70
     cmp #$10
@@ -414,7 +414,7 @@ Party_TestObjectContactInRange:
     .a16
     lda z:contactEvent
     bne @blockMovement
-    lda a:.loword(actors+62),y
+    lda a:.loword(actors+Actor::objectEvent),y
     and #$0FFF
     sta z:contactEvent
     sty z:contactObject

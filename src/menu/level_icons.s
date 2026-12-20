@@ -38,7 +38,7 @@ WeaponLevels_DrawSprites:
 LevelsPage_FinishSprites:
     .a8
     lda #$FF
-    ldx a:.loword(uiTemp2)
+    ldx a:.loword(levelsIconListPtr)
     sta f:$000000,x
     .i16
     ldx #$4300
@@ -46,7 +46,7 @@ LevelsPage_FinishSprites:
     rts
 
 ; Starts the icon column at row 4 (menuSpriteRow), column 1 (menuSpriteColumn); icon list pointer
-; uiTemp2 from RingMenu_EntrySpritesAddr; tile uiTemp3 = $3030; icon counters cleared.
+; levelsIconListPtr from RingMenu_EntrySpritesAddr; tile levelsIconTile = $3030; icon counters cleared.
 LevelsPage_InitSprites:
     .a8
     lda #$04
@@ -60,12 +60,12 @@ LevelsPage_InitSprites:
     rep #$20
     .a16
     lda f:RingMenu_EntrySpritesAddr
-    sta a:.loword(uiTemp2)
+    sta a:.loword(levelsIconListPtr)
     sep #$20
     .a8
     .i16
     ldx #$3030
-    stx a:.loword(uiTemp3)
+    stx a:.loword(levelsIconTile)
     rts
 
 ; For each of the 8 weapon types owned (weaponGrades not $FF): icon number
@@ -84,10 +84,10 @@ WeaponLevels_PutIcons:
     .a8
     adc #$08
     phx
-    ldx a:.loword(uiTemp2)
+    ldx a:.loword(levelsIconListPtr)
     sta f:$000000,x
     inx
-    stx a:.loword(uiTemp2)
+    stx a:.loword(levelsIconListPtr)
     jsr LevelsPage_PutIcon
     plx
 @nextPosition:
@@ -109,10 +109,10 @@ MagicLevels_PutIcons:
     and #$3F
     beq @nextPosition
     lda a:.loword(uiLoopCount)
-    ldx a:.loword(uiTemp2)
+    ldx a:.loword(levelsIconListPtr)
     sta f:$000000,x
     inx
-    stx a:.loword(uiTemp2)
+    stx a:.loword(levelsIconListPtr)
     jsr LevelsPage_PutIcon
 @nextPosition:
     jsr LevelsPage_NextIconPosition
@@ -142,7 +142,7 @@ LevelsPage_NextIconPosition:
     rts
 
 ; Puts the next icon sprite (OAM entry levelsIconCount) at column menuSpriteColumn,
-; row menuSpriteRow (times 8) with tile uiTemp3 (+2 per icon) and palette 4 + levelsIconIndex / 3.
+; row menuSpriteRow (times 8) with tile levelsIconTile (+2 per icon) and palette 4 + levelsIconIndex / 3.
 LevelsPage_PutIcon:
     lda a:.loword(levelsIconIndex)
     sta f:WRDIVL
@@ -174,10 +174,10 @@ LevelsPage_PutIcon:
     xba
     asl a
     adc #$0800
-    ora a:.loword(uiTemp3)
+    ora a:.loword(levelsIconTile)
     sta a:.loword(menuOam),x
-    inc a:.loword(uiTemp3)
-    inc a:.loword(uiTemp3)
+    inc a:.loword(levelsIconTile)
+    inc a:.loword(levelsIconTile)
     inx
     inx
     sep #$20

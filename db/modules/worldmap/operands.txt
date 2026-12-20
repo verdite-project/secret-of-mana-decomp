@@ -96,10 +96,3 @@ C1:FAF8 arrivalTiles+$3C0
 # --- Actor view fields removeWhenOffscreen (view aiSpawn) and framePieces (view frame) (ctx3-a)
 # WeaponTrail_SetPosition
 
-# FlatMap_GetMarkerPosition reads the flat-map view (globeViewX/Y, flatLowerHalf: worldmap names, scoped there to the
-# globe / flat-map routines; same D = 0 cells, written by FlatMap_Show / FlatMap_HandleInput) (hdr-i)
-C2:A8CA flatLowerHalf
-C2:A8F7 globeViewX+1
-C2:A8FA globeViewX
-C2:A902 globeViewY+1
-C2:A905 globeViewY

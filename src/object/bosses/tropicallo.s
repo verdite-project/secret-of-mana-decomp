@@ -31,7 +31,7 @@ Tropicallo_States:
     .addr .loword(Tropicallo_StartThrow)
     .addr .loword(Tropicallo_ExtendPieces)
     .addr .loword(Tropicallo_ReleaseShot)
-    .addr .loword(Tropicallo_RaisePieces)
+    .addr .loword(Tropicallo_LowerPieces)
     .addr .loword(Tropicallo_EndThrow)
     .addr .loword(Tropicallo_SwingPiecesThenCast)
     .addr .loword(Tropicallo_PullPiecesBack)
@@ -403,7 +403,7 @@ Tropicallo_ReleaseShot:
 
 ; State 7: moves pieces 4 and 3 down by 2 / 1 pixels a frame (y offsets grow) until piece 4's y offset
 ; is $D8 or more, then sprite script $73, state 8. In: Y = piece-list offset.
-Tropicallo_RaisePieces:
+Tropicallo_LowerPieces:
     ldx z:<setupCurObject
     sep #$20
     .a8

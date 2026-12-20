@@ -335,10 +335,10 @@ Window_LoadColours:
     rep #$20
     .a16
     asl a
-    sta a:.loword(uiScratch)
+    sta a:.loword(mulPartial)
     asl a
     clc
-    adc a:.loword(uiScratch)
+    adc a:.loword(mulPartial)
     tay
     sep #$20
     .a8
@@ -354,10 +354,10 @@ Window_LoadColours:
     rep #$20
     .a16
     asl a
-    sta a:.loword(uiScratch)
+    sta a:.loword(mulPartial)
     asl a
     clc
-    adc a:.loword(uiScratch)
+    adc a:.loword(mulPartial)
     tay
     ldx #$0008
     sep #$20
@@ -591,13 +591,13 @@ Window_OpenDrawEdges:
     rep #$20
     .a16
     asl a
-    sta a:.loword(uiScratch)
+    sta a:.loword(mulPartial)
     asl a
     asl a
     asl a
     asl a
     sec
-    sbc a:.loword(uiScratch)
+    sbc a:.loword(mulPartial)
     tax
     sep #$20
     .a8

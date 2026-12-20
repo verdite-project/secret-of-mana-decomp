@@ -763,7 +763,7 @@ Effect_RestoreGraphicsDone:
 Effect_FlagSetupObjectRestore:
     .a8
     lda #$02
-    sta a:.loword(actors+1),x
+    sta a:.loword(actors+Actor::slotState+1),x
     rts
 
 ; Runs Spell_UpdateMissile for slots Y = 0, $10, $20 (the last by falling through); nothing when

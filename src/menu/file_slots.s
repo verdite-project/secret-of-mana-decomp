@@ -145,7 +145,7 @@ SaveConfirm_PutLocation:
     asl a
     asl a
     asl a
-    sta a:.loword(uiScratch)
+    sta a:.loword(locationIdHigh)
     lda f:SRAM_SLOTS+SaveSlot::packedFlags+$7F,x
     and #$F0
     lsr a
@@ -153,7 +153,7 @@ SaveConfirm_PutLocation:
     lsr a
     lsr a
     clc
-    adc a:.loword(uiScratch)
+    adc a:.loword(locationIdHigh)
     asl a
     tay
     plx
@@ -316,13 +316,13 @@ Save_GetSavedLevel:
     .a16
     phx
     jsr Save_GetListSlotOffset
-    stx a:.loword(uiTemp)
+    stx a:.loword(savedSlotOffset)
     lda a:.loword(savedCharIndex)
     and #$00FF
     xba
     lsr a
     clc
-    adc a:.loword(uiTemp)
+    adc a:.loword(savedSlotOffset)
     tax
     lda f:SRAM_SLOTS+SaveSlot::character0+Actor::level-$180,x
     inc a
@@ -339,13 +339,13 @@ Save_GetSavedHp:
     .a16
     phx
     jsr Save_GetListSlotOffset
-    stx a:.loword(uiTemp)
+    stx a:.loword(savedSlotOffset)
     lda a:.loword(savedCharIndex)
     and #$00FF
     xba
     lsr a
     clc
-    adc a:.loword(uiTemp)
+    adc a:.loword(savedSlotOffset)
     tax
     lda f:SRAM_SLOTS+SaveSlot::character0+Actor::hp-$180,x
     plx
@@ -360,13 +360,13 @@ Save_GetSavedHpMax:
     .a16
     phx
     jsr Save_GetListSlotOffset
-    stx a:.loword(uiTemp)
+    stx a:.loword(savedSlotOffset)
     lda a:.loword(savedCharIndex)
     and #$00FF
     xba
     lsr a
     clc
-    adc a:.loword(uiTemp)
+    adc a:.loword(savedSlotOffset)
     tax
     lda f:SRAM_SLOTS+SaveSlot::character0+Actor::hpMax-$180,x
     plx
@@ -381,13 +381,13 @@ Save_GetSavedMp:
     .a16
     phx
     jsr Save_GetListSlotOffset
-    stx a:.loword(uiTemp)
+    stx a:.loword(savedSlotOffset)
     lda a:.loword(savedCharIndex)
     and #$00FF
     xba
     lsr a
     clc
-    adc a:.loword(uiTemp)
+    adc a:.loword(savedSlotOffset)
     tax
     lda f:SRAM_SLOTS+SaveSlot::character0+Actor::mp-$180,x
     and #$00FF
@@ -403,13 +403,13 @@ Save_GetSavedMpMax:
     .a16
     phx
     jsr Save_GetListSlotOffset
-    stx a:.loword(uiTemp)
+    stx a:.loword(savedSlotOffset)
     lda a:.loword(savedCharIndex)
     and #$00FF
     xba
     lsr a
     clc
-    adc a:.loword(uiTemp)
+    adc a:.loword(savedSlotOffset)
     tax
     lda f:SRAM_SLOTS+SaveSlot::character0+Actor::mpMax-$180,x
     and #$00FF
@@ -512,10 +512,10 @@ Save_CheckSlotChecksums:
     ror a:.loword(saveSlotBits)
     bcs @bad
     jsr Save_ComputeChecksum
-    lda a:.loword(uiScratch)
+    lda a:.loword(saveChecksum)
     cmp f:SRAM_SLOTS+SaveSlot::checksum,x
     bne @bad
-    lda a:.loword(uiScratch+1)
+    lda a:.loword(saveChecksum+1)
     cmp f:SRAM_SLOTS+SaveSlot::checksum+1,x
     bne @bad
     clc
@@ -605,23 +605,23 @@ Save_CompareCopies:
     sta a:.loword(saveSlotBits)
     rts
 
-; Out: uiScratch = 16-bit sum of the SAVE_CHECKSUM_BYTES bytes from gameState of the slot at
-; X. X preserved; uiTemp clobbered.
+; Out: saveChecksum = 16-bit sum of the SAVE_CHECKSUM_BYTES bytes from gameState of the slot at
+; X. X preserved; checksumBytesLeft clobbered.
 Save_ComputeChecksum:
     phx
     rep #$20
     .a16
     lda #SAVE_CHECKSUM_BYTES
-    sta a:.loword(uiTemp)
-    stz a:.loword(uiScratch)
+    sta a:.loword(checksumBytesLeft)
+    stz a:.loword(saveChecksum)
 @add:
     lda f:SRAM_SLOTS+SaveSlot::gameState,x
     and #$00FF
     clc
-    adc a:.loword(uiScratch)
-    sta a:.loword(uiScratch)
+    adc a:.loword(saveChecksum)
+    sta a:.loword(saveChecksum)
     inx
-    dec a:.loword(uiTemp)
+    dec a:.loword(checksumBytesLeft)
     bne @add
     sep #$20
     .a8
@@ -727,7 +727,7 @@ FileMenu_RenderSlotRows:
     ldx #$01C0
     stx a:.loword(textRowVramStep)
     lda #$02
-    sta a:.loword(uiTemp)
+    sta a:.loword(renderRowsLeft)
     plx
     jsr MenuText_Render
     rts
@@ -737,7 +737,7 @@ MenuText_RenderFar:
     jsr MenuText_Render
     rtl
 
-; Terminates the menu text at X with 0 and renders uiTemp rows of it: points textStreamPtr
+; Terminates the menu text at X with 0 and renders renderRowsLeft rows of it: points textStreamPtr
 ; at menuTextBuffer, clears menuModeFlags bit 0 and dialogueFlags, and per row runs
 ; Menu_RenderTextLine, waits for vblank and uploads the tiles to textVramAddr (advanced by
 ; textRowVramStep).
@@ -769,7 +769,7 @@ MenuText_Render:
     sta a:.loword(textVramAddr)
     sep #$20
     .a8
-    dec a:.loword(uiTemp)
+    dec a:.loword(renderRowsLeft)
     bne @nextRow
     rts
 

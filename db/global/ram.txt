@@ -30,6 +30,7 @@
 7E:9400 $700 uiTileStaging        note=tiles staged for a VRAM upload
 7E:A156 1 tileRow                 note=row used by Window_PutTile (1-based)
 7E:A157 1 tileColumn              note=column used by Window_PutTile
+7E:A158 1 tileColumnHigh          note=cleared by NameEntry_Init; NameEntry_PutPickedChar and the choice highlight code add tileColumn as a word and rely on this byte being 0 (tail)
 7E:A162 1 windowKind              note=WINDOW_KIND_*: geometry row of the C7:7135 tables
 7E:A163 1 loopRows                note=rows left in a drawing loop
 7E:A164 1 loopColumns             note=columns left in a drawing loop
@@ -39,7 +40,7 @@
 7E:A16B 1 windowHeight
 7E:A16C 1 windowWidth
 7E:A170 1 dialogueCode            note=control code in progress (0 = fetch the next byte)
-7E:A173 2 uiScratch
+7E:A173 2 uiScratch               note=generic name of the word; every use in the source now has a routine-local name (in=) that says what it holds there (tail)
 7E:A175 1 uiLoopCount
 7E:A176 1 uiLoopCount2
 7E:A17E 2 textNextTile            note=tile number of the next character cell
@@ -282,7 +283,12 @@
 # --- shared with other banks
 7E:00EE 3 controllerConfig       note=per controller: bits 0-1 option flipped by ControllerEdit_FlipOption, bits 2-7 button-swap mask (ControllerEdit_ApplySwaps); saved in the save slot
 7E:CC6D 3 controllerConfigCopy   note=copy of controllerConfig inside the CC00 game-state block, written by Menu_StoreControllerConfig
+7E:CC70 1 newGameClearedByte     note=inside the saved block CC00-CC7F; cleared by NewGame_InitState, no other static reference (it is saved and loaded with the block) (tail)
 7E:CC73 3 aiBehaviour            note=per character: bits 0-1 = ActionGrid_CellBehaviour of the chosen grid cell, bit 7 kept (ActionGrid_Apply)
-7E:CC7A 3 aiGridCell             note=per character: action-grid cell 0-15 (ActionGrid_Apply)
+7E:CC7A 3 aiGridCell             note=per character (index = character slot 0-2): action-grid cell 0-15 chosen for it (ActionGrid_Apply, through the identity table ActionGrid_CellIndex); Stats_LoadCharacterLevel indexes Stats_AllyAttributeBonus with it for a character no controller drives
 7E:A199 2 textRowVramStep        note=VRAM words between two rendered text rows (MenuText_Render)
 7E:A23C 2 loadedSaveChecksum     note=checksum of the save slot loaded last (Save_LoadSlot); passed to C2:000F by Title_RunFileSelect
+
+# --- tail: partial product of a multiply by shifts (lda n / asl / sta cell / asl ... / adc|sbc cell),
+# routine-local in the text and menu routines that use 7E:A173 only for that.
+7E:A173 2 mulPartial              in=Window_InitColourTable,SpriteWindow_OpenStart,SpriteWindow_LoadColours,Window_LoadColours,Window_OpenDrawEdges,Menu_DrawHelpText,Menu_EnterState,Menu_ButtonHandlerIndex,SaveConfirm_PutCharacterLine,MenuText_PutSavedName,NameEntry_StoreName,NameEntry_CompareNames,MagicLevels_ShowDetail,Status_PutName,WindowEdit_CopyColourTriple,WindowEdit_DrawPreview note=n * 2 (or * 4), added to or subtracted from a further shifted copy of n: menu state * 6, button * 12, style * 6 or * 30, name * 12, colour set * 6
