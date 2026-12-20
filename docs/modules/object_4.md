@@ -36,7 +36,7 @@ bit 2 of the slot = all characters in turn). Per-kind tables in bank `$DC`: spri
   signal word down a 3-stage delay line; `$FFFF` makes each segment play its hurt script in turn.
 - Wall Face: the wall gives turns to wall / left eye / right eye in order, skipping dead parts.
   An eye's turn is an order word (`WallFace::eyeOrder`) carried out by its caster (projectile
-  kinds `$0A $10 $17`, spells 6, 8, `$13`, `$0B` on the wall). The wall casts spell `$21` on a dead
+  kinds `$0A $10 $17`, spells 6 Freeze, 8 Energy Absorb, `$13` Thunderbolt, `$0B` Cure Water on the wall; names from assets/tables/spells.tsv). The wall casts spell `$21` (Revivifier, `WallFace_ReviveEye`) on a dead
   eye (the eye returns to life when its status clears). With both eyes dead Wall Face advances;
   at `mapY >= $118` the characters' HP is set to 0. Doom's Wall instead fires kinds 28 / 30.
 - Lime Slime changes element after each blob (absorb/element word from `LimeSlime_Elements`,

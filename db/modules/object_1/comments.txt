@@ -40,7 +40,11 @@ C2:0439 head VMAIN = 0) from 7F:BC00. 8-bit X/Y, DB = $00.
 # --- hits
 C2:0501 head Out: carry set if the object is dead (status bit 15) or a pending hit reaction (hitReaction
 C2:0501 head bit 0) was taken now (the bit is cleared). In: X = object.
-C2:051C head Used by state routines in object_2-4 (C2:36B8, 496C, 4DB9, 7FE5, 857D). Out: carry set (and the byte cleared) if Actor +$35 is non-zero. In: X = record.
+C2:051C head Out: carry set if Actor byte +$35 (high byte of entityOffset) is non-zero, and the byte is cleared; carry clear
+C2:051C head otherwise. In: X = record. No writer of the byte was found in the generated source (an entityOffset word store
+C2:051C head sets it). The carry is used only by the action end test C2:36B8; Tropicallo_TestHit, Brambler_TestHit,
+C2:051C head WallFaceEye_TestHit and LimeSlime_TestHit call it only to clear the byte (they ignore the carry and call
+C2:051C head SetupObj_TakeHitReaction next). Left automatic: what sets the byte is not known (review-c).
 C2:052E head If a character's weapon box hits the current object (SetupObj_FindCharacterStrike), marks the
 C2:052E head object in the character's struckMask and the character in the object's pendingHits; carry set.
 C2:055E head Out: carry set and z:$24 = the first character (0-2) whose weapon box overlaps the current
@@ -73,25 +77,34 @@ C2:08F1 head Out: A = |dx| + |dy| from the current object to actor X; z:$95 = |d
 C2:091D head Out: A = the 4-way direction from the current object to actor slot A (C2:2E2A).
 C2:0941 head Out: A = the 8-way direction from the current object to actor slot A (C2:2E50).
 C2:0965 head Out: A = the 256-step angle from the current object to actor slot A (C2:2E77).
-C2:0989 head Unreferenced: HP fraction (hp / hpMax via C2:2CBF, halved, max 4) of actor slot A; 0 if dead.
-C2:09B4 head Out: A = the current object's hp / hpMax quotient from C2:2CBF, max 4; 0 if dead.
-C2:09D6 head Unreferenced: classifies actor slot A's status bits masked with Y into 0-5, $FFFF if none.
-C2:0A25 head Unreferenced: A = 0 if actor slot A has a non-zero attackLevel, else $FFFF.
+C2:0989 head Unreferenced. A = hpMax / hp of actor slot A (Math_Divide16), halved and capped at 4: 0 above half hp,
+C2:0989 head 1 at half or less, 2 at a quarter, ... 4 at an eighth; 0 if dead (status bit 15). In: A = slot (low byte).
+C2:09B4 head Out: A = hpMax / hp of the current object (Math_Divide16 with mathOperandA = hpMax, mathOperandB = hp),
+C2:09B4 head capped at 4: 1 = more than half hp left, 2 = at most 1/2, 3 = at most 1/3, 4 = at most 1/4; 0 if dead (status bit 15).
+C2:09B4 head Bigger = more damaged. hp = 0 on a live object would leave mathResult unchanged (divide by zero).
+C2:09D6 head Unreferenced. Classifies the status word of actor slot A masked with Y: bit 15 -> 0, bit 9 -> 1,
+C2:09D6 head bits 0-6 -> 2, bits 7-8 -> 3, bits 10-12 -> 4, bits 13-14 -> 5 (first match), $FFFF if none or status = 0.
+C2:09D6 head In: A = slot (low byte), Y = mask (kept in ram_7E0295).
+C2:0A25 head Unreferenced. A = 0 if actor slot A has a non-zero attackLevel, else $FFFF. In: A = slot (low byte).
+C2:0A3F head Unreferenced: returns A = $FFFF (one of two identical stubs, C2:0A43). Left automatic: nothing to name.
+C2:0A43 head Unreferenced: returns A = $FFFF (copy of C2:0A3F). Left automatic.
 C2:0A47 head Steps the object by xSpeed then ySpeed; a step that hits the map or a character is undone,
 C2:0A47 head and unless A bit 0 is set the object is nudged along the other axis to slide round corners.
 C2:0A47 head In: X = object, A = flags (bit 0 = no slide).
-C2:0A9A head Unreferenced: SetupObj_StepWithSlide with sub-pixel speeds and no slide.
+C2:0A9A head Unreferenced. Steps the object by the 8.8 speeds (xSpeedSub/xSpeed, then ySpeedSub/ySpeed); a step that hits
+C2:0A9A head the map or a character is undone. Unlike SetupObj_StepWithSlide there is no slide: A is stored to ram_7E02C3
+C2:0A9A head but not read. In: X = object.
 # --- death sequence (entries of the objects' state tables in object_2-4)
-C2:0AFD head State routine: when effectState is 0 and +$48 (groundTile) is 0, advances state and starts the
+C2:0AFD head State routine: when effectState is 0 and groundTile (+$4C) is 0, advances state and starts the
 C2:0AFD head death (SetupObj_StartDeath). Out: carry clear (keep the record).
 C2:0B14 head Starts the death: effectState = $20, stateTimer = 0, palette rows of paletteRows set to $49,
-C2:0B14 head unpack entry $27 to RAM, C2:3963 with $8B00. In: X = object.
+C2:0B14 head unpack entry $27 to RAM, Setup_RunAnimCommand with $8B00. In: X = object.
 C2:0B4F head Empty routine (RTS), used as a do-nothing entry in state tables.
 C2:0B50 head State routine: cycles the palette rows for $80 frames (C2:3A9A at frame 8); then, unless a
 C2:0B50 head controller is busy (bit 7) or dialogueRequests bit 5, triggers defeatEvent and returns carry
 C2:0B50 head set (free the record).
 C2:0B8B head State routine: at frame $18 triggers event $07F8 and kills the monster (C0:006F); every 4th
-C2:0B8B head frame below $34 spawns an explosion; then advances state and runs C2:3963 with $8A00.
+C2:0B8B head frame below $34 spawns an explosion; then advances state and runs Setup_RunAnimCommand with $8A00.
 C2:0BC9 head Calls the routine at A (JMP (setupCallVector)); it returns to our caller.
 C2:0BCE head SetupObj_DeathFade that also calls deathRoutine (if set) at frame 8.
 C2:0C11 head Marks the controller busy and triggers event A (Stub_Event_TriggerFarResetDP).
@@ -147,7 +160,7 @@ C2:1226 head Adds zSpeed to z (clamped at 0, which also stops the fall) and setu
 C2:125B head For a SETUPOBJ_SOLID object below z $40: tests each character against the object's size
 C2:125B head (D9:7F09 by sizeIndex, at mapY + groundOffset) and sets its block bits. Out: carry clear.
 C2:12A2 head Character Y against the box in $46-$50: loads its position and size (D9:7F09 by shadowSize).
-C2:12E2 head If the boxes overlap, sets bit 0 (x) / bit 1 (y) in the character's byte +$29 when it moves
+C2:12E2 head If the boxes overlap, sets bit 0 (x) / bit 1 (y) in the character's moveOverride (+$29) when it moves
 C2:12E2 head toward the object, so the character's movement code blocks that axis. In: z:$95 = character.
 C2:133F head Runs the action handler and draws the pieces of every record with a selfDraw word; selfDraw
 C2:133F head bit 1 toggles each frame (drawn every other frame) unless mapEntityMode bit 6.
@@ -191,13 +204,13 @@ C2:1802 head Script command (word): switches to sprite script n from its start.
 C2:181A head Script command (word): plays sound n (C2:30E3, X = $0F).
 C2:1827 head Script command (byte): sets the frame bank (framePtr+2).
 C2:1834 head Script command: restarts the script from position 0.
-C2:183A head Script command (byte): sets the reaction byte of the linked actor (linkedSlot) unless it is
-C2:183A head disabled (status & $C568) or has an effect running.
+C2:183A head Script command (byte): sets Actor::reaction of the linked actor (linkedSlot) unless it is disabled
+C2:183A head (status & $C568) or has an effect running; the byte is skipped either way.
 C2:186C head Script command (dx, dy signed bytes, mirrored by the flip flags): places the linked actor at
 C2:186C head the object's position plus the offset.
-C2:18D6 head Script command (step, active): sets the linked actor's animStep, animStepActive and byte +$0A,
+C2:18D6 head Script command (step, active): sets the linked actor's animStep, animStepActive and moveTimer (+$0A),
 C2:18D6 head and stops it.
-C2:1906 head Script command (x, y, n bytes): sets the linked actor's xSpeed, ySpeed and byte +$0A.
+C2:1906 head Script command (x, y, n bytes): sets the linked actor's xSpeed, ySpeed and moveTimer (+$0A: frames to keep moving).
 C2:1933 head Script command (script word, dx, dy): spawns child object $31D4 (object_2) at the offset with
 C2:1933 head sprite script n; params = parent record, dx, dy.
 C2:1978 head Reads a signed dx, dy (mirrored by the flip flags) and returns the child position in $9F/$A1,
@@ -205,7 +218,9 @@ C2:1978 head z in $9D, the parent record in $A3.
 C2:19CE head Script command: clears the frame map buffer 7F:BC00-BFFF by fixed-source DMA.
 C2:1A06 head Script command: sets SETUPOBJ_DRAW_FLICKER.
 C2:1A12 head Script command: clears SETUPOBJ_DRAW_FLICKER and SETUPOBJ_DRAW_HIDDEN.
-C2:1A1E head Script command (word): runs C2:3963 with it (the third interpreter's action, object_2).
+C2:1A1E head Script command (word): Setup_RunAnimCommand (object_2) with it: engine_3 animation command (high byte) with
+C2:1A1E head its operand (low byte) on actor setupAnimCommandActor. Was ObjAnim_RunAnimScriptCommand; the header said "third
+C2:1A1E head interpreter", which is ScriptedObj_RunAction (C2:377A), not this (review-c).
 C2:1A2A head Script command (word): sets screenY.
 C2:1A34 head Script command (word): sets pieceXOffset/pieceYOffset.
 C2:1A3E head Script command (script word, flags word, dx, dy): ObjAnim_SpawnChild with explicit flags.

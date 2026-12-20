@@ -4,6 +4,8 @@
 # the routine address itself)
 # C1:2C78 = .loword(Fx_StepPaletteLayer), C1:2C7E = .loword(Fx_EndPaletteLayer): not applied, the
 # generator does not export a label referenced only by an override from another file.
+C1:2C78 .loword(Fx_StepPaletteLayer)
+C1:2C7E .loword(Fx_EndPaletteLayer)
 C1:2CA3 .loword(Fx_StepTargetBurstHandler)
 C1:2CA9 .loword(Fx_EndTargetBurstHandler)
 C1:30A5 .loword(Fx_ZeroWord)
@@ -13,6 +15,10 @@ C1:2F16 .lobyte(Fx_Nmi)
 C1:2F1C .hibyte(Fx_Nmi)
 C1:2F22 .bankbyte(Fx_Nmi)
 # LZ: the loop template copied to the stack, and the pushed return address of the exit
+C1:338F $002C
+C1:3498 $002C
+C1:35A9 $0022
+C1:35B3 $0022
 C1:4C52 .loword(Lz_CopyLoopTemplate)
 C1:4C9D .loword(Lz_Exit)-1
 
@@ -150,7 +156,7 @@ C1:39FD FxDma::size
 C1:3A19 FxSpellEffect::flags
 C1:3A1D Actor::spellId
 C1:3A60 FxSpellEffect::kind
-C1:3A66 FxSpellEffect::flipBits
+C1:3A66 FxSpellEffect::heading
 C1:3A69 Actor::spellTargets
 C1:3A6D FxSpellEffect::slots
 C1:3A70 FxSpellEffect::targetCount
@@ -165,7 +171,7 @@ C1:3A90 FxSpellEffect::posX
 C1:3A93 Actor::screenY
 C1:3A96 FxSpellEffect::posY
 C1:3A9A FxSpellEffect::caster
-C1:3AA0 FxSpellEffect::flipBits
+C1:3AA0 FxSpellEffect::heading
 C1:3AB2 FxSpellEffect::posY
 C1:3AB5 FxSpellEffect::posY
 C1:3ABC FxSpellEffect::posX

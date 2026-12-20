@@ -64,9 +64,13 @@ C2:08F1 routine SetupObj_GetDistanceTo
 C2:091D routine SetupObj_GetDirection4ToTarget
 C2:0941 routine SetupObj_GetDirection8ToTarget
 C2:0965 routine SetupObj_GetAngleToTarget
+C2:0989 routine SetupObj_GetSlotDamageLevelHalved
 C2:09B4 routine SetupObj_GetDamageLevel
+C2:09D6 routine SetupObj_ClassifySlotStatus
+C2:0A25 routine SetupObj_TestSlotAttackLevel
 C2:0A47 routine SetupObj_StepWithSlide
 # --- death sequence (state handlers listed in the objects' state tables)
+C2:0A9A routine SetupObj_StepSubpixel
 C2:0AFD routine SetupObj_CheckDefeated
 C2:0B14 routine SetupObj_StartDeath
 C2:0B4F routine SetupObj_DoNothing
@@ -144,7 +148,7 @@ C2:1802 routine ObjAnim_StartScript
 C2:181A routine ObjAnim_Sound
 C2:1827 routine ObjAnim_SetFrameBank
 C2:1834 routine ObjAnim_Restart
-C2:183A routine ObjAnim_SetLinkedByte
+C2:183A routine ObjAnim_SetLinkedReaction
 C2:186C routine ObjAnim_PlaceLinked
 C2:18D6 routine ObjAnim_SetLinkedAnimStep
 C2:1906 routine ObjAnim_SetLinkedSpeed
@@ -153,7 +157,7 @@ C2:1978 routine SetupObj_GetChildPosition
 C2:19CE routine ObjAnim_ClearBgMap
 C2:1A06 routine ObjAnim_StartFlicker
 C2:1A12 routine ObjAnim_StopFlicker
-C2:1A1E routine ObjAnim_RunAnimScriptCommand
+C2:1A1E routine ObjAnim_RunActorAnimCommand
 C2:1A2A routine ObjAnim_SetScreenY
 C2:1A34 routine ObjAnim_SetPieceOffset
 C2:1A3E routine ObjAnim_SpawnChildWithFlags

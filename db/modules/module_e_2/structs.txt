@@ -51,7 +51,7 @@ struct FxSpellEffect size=$2E
   $00 32 slots               # four FxEffectSlot; slot n's target = target n of the cast
   $20 2 posY                 # caster screenY (+/- $14 when facing up or down)
   $22 2 posX                 # caster screenX (+/- $14 when facing left or right)
-  $24 1 flipBits             # Fx_FacingToFlipBits of the caster
+  $24 1 heading              # 256-step angle of the caster's facing ($00 = +x, $40 = +y, $80 = -x, $C0 = -y; Fx_FacingToHeading); sets the side of the $14 posX/posY offset, Fireball / Lucent Beam start from it (was flipBits, review-c)
   $25 1 kind                 # 0-6: index into Fx_SpellKindHandlers
   $26 1 flags                # bit 3 copied from 7E:0099
   $27 1 targetCount

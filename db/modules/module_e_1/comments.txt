@@ -13,6 +13,22 @@ C1:0028 head Ai_RunAndApplyAction.
 C1:0030 head Far entry: jsr Fx_InitFieldEffect, rtl.
 C1:0034 head Far entry: jsr Fx_UpdateFieldEffect, rtl.
 C1:0038 head Far entry: jsr Fx_RunSpellEffect, rtl.
+C1:0085 head Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
+C1:0085 head the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
+C1:0091 head Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
+C1:0091 head the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
+C1:00A1 head Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
+C1:00A1 head the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
+C1:00AB head Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
+C1:00AB head the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
+C1:00BB head Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
+C1:00BB head the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
+C1:00CB head Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
+C1:00CB head the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
+C1:00DB head Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
+C1:00DB head the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
+C1:00F0 head Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
+C1:00F0 head the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
 C1:0100 head Restarts the script of the actor's type (Ai_Restart with typeId) and clears
 C1:0100 head aiAction. Opcode end (7D-9C, A2, A3, C2, C3, D9, DD, DE, F8); also used on call
 C1:0100 head stack overflow/underflow and by Ai_Run after 256 steps. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
@@ -91,6 +107,8 @@ C1:0526 head Enter with A 8-bit; returns A 8-bit.
 C1:054A head Like Ai_IsActiveOnScreen for the record in X, and also X is not the running
 C1:054A head record (Y) and status has none of dead, barrel, petrified, frozen.
 C1:054A head Returns A = 0 / Z set when valid, A = $FF otherwise.
+C1:057E head Unreferenced. Carry clear if record X is active on screen (Ai_IsActiveOnScreen) and its typeId is below
+C1:057E head AI_TYPE_FIRST_CHARACTER (a monster); carry set otherwise. Unlike Ai_IsValidMonster it skips the Ai_IsValidOther tests.
 C1:058B head Ai_IsValidOther and typeId < AI_TYPE_FIRST_CHARACTER for the record in X.
 C1:058B head Returns carry clear when it is a valid monster, set otherwise.
 C1:0598 head Ai_IsValidOther and typeId >= $83 (types above the three characters) for
@@ -630,10 +648,13 @@ C1:20F2 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_S
 C1:20F2 head Returns A = $FFFF (continue with the next instruction this frame).
 C1:210E head Opcode DA vor obj, $off, $v: byte |= v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:210E head Returns A = $FFFF (continue with the next instruction this frame).
+C1:2123 head Lone RTS before Ai_OpVand; nothing refers to it. Left automatic.
 C1:2124 head Opcode DB vand obj, $off, $v: byte &= v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:2124 head Returns A = $FFFF (continue with the next instruction this frame).
+C1:2139 head Lone RTS before Ai_OpVset; nothing refers to it. Left automatic.
 C1:213A head Opcode DC vset obj, $off, $v: byte = v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:213A head Returns A = $FFFF (continue with the next instruction this frame).
+C1:214C head Lone RTS before Ai_OpJstill; nothing refers to it. Left automatic.
 C1:214D head Opcode 9D jstill L: branches when screenX and Ai_GetSelfY equal the position
 C1:214D head remembered by Ai_OpMark. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:214D head Returns A = $FFFF (continue with the next instruction this frame).

@@ -128,12 +128,12 @@ C2:7E73 Actor::xPos
 C2:7E78 Actor::yPos
 C2:7E7D Actor::shadowSize
 C2:7EA9 Actor::ySpeed
-C2:7EAC $000A
+C2:7EAC Actor::moveTimer
 C2:7EDD Actor::slotState
 C2:7EE3 $0092
 C2:7EF4 $0046
 C2:7EF7 $0047
-C2:7EFA $0074
+C2:7EFA Actor::typeRecord+4
 C2:7EFF Actor::facing
 C2:7F04 WallFaceEye::wall
 C2:7F19 WallFaceCaster::eye
@@ -151,7 +151,7 @@ C2:8023 Actor::slotState
 C2:8029 $0092
 C2:8043 $0046
 C2:8046 $0047
-C2:8049 $0074
+C2:8049 Actor::typeRecord+4
 C2:804E Actor::facing
 C2:8053 WallFaceEye::wall
 C2:8068 WallFaceCaster::eye
