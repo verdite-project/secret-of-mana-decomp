@@ -134,3 +134,6 @@
 # dash code clears the bits it uses, and the copies are written back
 7E:0000 1 dashNewButtons         in=Party_HandleDashInput,Party_TryStartDash note=copy of the controller's controllerNewButtons byte (bit 7 starts a dash)
 7E:0001 2 dashHeldButtons        in=Party_HandleDashInput,Party_TryStartDash note=copy of the controller's joypadHeld word
+# sweep (ctx3-a item 7E:011E/011F): Map_SetHeaderByte4 keeps the last two header bytes 4 as one word
+7E:011E 1 prevMapHeaderByte4     note=header byte 4 of the previous map: Map_SetHeaderByte4 stores the old mapHeaderByte4 here (16-bit store of old/new); bit 5 of the two decides returnDoor
+7E:011F 1 mapHeaderByte4         note=header byte 4 of the current map (Map_SetHeaderByte4; not while mapChangeFlags = $83); RingMenu_UseFieldItem allows item 7 only with bit 7 set and item 6 only with bit 6 set; $FF after Title_RunFileSelect, $FE after Save_LoadSlot

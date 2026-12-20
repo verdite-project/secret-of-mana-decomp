@@ -300,6 +300,7 @@ C0:C45E head Entered with A 8-bit, X/Y 8-bit (traced); returns with rtl.
 C0:C481 head Reads the 8-byte header of map mapId from Map_ObjectPointers and runs each
 C0:C481 head byte's handler; stores the object list address and count in 7E:E802 / E800.
 C0:C481 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
+C0:C4F1 eol  7E:0099 = 8 (header byte 5 bits 6-7 = 1): A of the ring menu / shops, bit 3 for Fx_BeginSpellEffect; not cleared here
 C0:C524 head Header byte 7: mapEntityMode, then four NPC palettes from Map_NpcPaletteSets.
 C0:C524 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:C568 head Copies sprite palette A (30 bytes from C8:1000) to spritePaletteShadow and
@@ -354,6 +355,7 @@ C0:CBC2 head Zeroes the stamp table 7F:FF00-FFFF.
 C0:CBC2 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:CBD1 head One frame: layer marker, event flag range test, destination, Map_DrawPiece.
 C0:CBD1 head Entered with A 16-bit, X/Y 16-bit (traced); falls through into the next routine.
+C0:CBD8 eol  7E:0017: cleared here only; no reader found in any module
 C0:CC72 head Draws piece A (10 bits) into the current layer; the first piece sets the size.
 C0:CC72 head Entered with A 8-bit, X/Y 8-bit (traced); ends with bra @stampLoop.
 C0:CD93 head Token decoder of the piece format (docs/formats/maps.md).

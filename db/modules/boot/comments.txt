@@ -208,8 +208,9 @@
 7E:B75F head Hides a sprite object and marks it free.
 7E:B786 head Frees a sprite object or, in group mode, a group and its four objects.
 7E:B7B9 head In: X = sprite object. Writes it to the OAM buffer (Spr_WriteOam) with DB = $7F.
-7E:B7CB head In: A = order, X = group. Stores the order in the group (+B) and its four objects
-7E:B7CB head (A / 4) and marks the OAM order dirty (7F:02D0). Unreferenced.
+7E:B7CB head In: A = value, X = group. When A differs from SprGroup::kind (+$0B): stores A there, A / 4 in
+7E:B7CB head SprObject::kind (+$0B, bits 0-1 = OAM priority) of the group's four objects, and sets
+7E:B7CB head sprOrderDirty (7F:02D0). The order fields (+$09) are not written here. Unreferenced.
 7E:B840 head Rewrites the OAM buffer in group order: copies it, then moves each group's four
 7E:B840 head entries and high-table byte to the slot given by the group's +9.
 7E:B8CF head If the order is dirty, gives the groups consecutive slots by their order values and
@@ -240,9 +241,9 @@
 7E:BE1F head Copies the 32 bytes of the palette buffer at X to X + $200. Unreferenced.
 7E:BE3C head Copies X + $200 back to the palette buffer at X. Unreferenced.
 7E:87DF head In: A = two signed bytes (low -> 7F:0020/21, high -> 7F:001E/1F), X -> 7F:0024,
-7E:87DF head Y -> 7F:0026; clears 7F:0034 and allocates a 32-byte block into 7F:0032. Called with
-7E:87DF head A = 0, X = $100, Y = $E0 (screen size) by both sequences; nothing else in the program
-7E:87DF head reads these variables.
+7E:87DF head Y -> 7F:0022; clears 7F:0026 and 7F:0034 and stores the address of a 32-byte block
+7E:87DF head (Mem_Alloc) in viewBufferPtr (7F:0030). Called with A = 0, X = $100, Y = $E0 (screen
+7E:87DF head size) by both sequences; nothing else in the program reads these variables.
 7E:A335 head In: A = pad (0-7). Makes the current task the pad's owner (+1). Unreferenced.
 7E:A45F head As Joy_SetMask for the pad record's second mask (+$A): A = pad 0-4, or 5 = every pad
 7E:A45F head owned by the current task; X = mask. Unreferenced.

@@ -1,0 +1,2 @@
+# Tables in the data banks that need a hand-written type (see docs/database.md)
+C8:0600 +$82 ptr16 bank=C8          # TileAnim2_FramePtrs: 65 words into TileAnim2_Frames (TileAnim2_Setup reads entry n and n + 1)

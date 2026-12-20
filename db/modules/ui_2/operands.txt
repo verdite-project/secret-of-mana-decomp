@@ -123,12 +123,6 @@ C7:6FC5 controllerConfig-1
 C7:6FC7 .loword(controllerConfigEdit-1)
 C7:6FCA .loword(controllerConfigSaved-1)
 C7:6FCF controllerConfig-1
-C7:66A3 .loword(actors)+$180
-C7:66AA .loword(actors)+$180
-# Y = actor offset + Actor field offset (Status_DrawAttributes value list), X = byte counter (NewGame stat clear)
-C7:67BF .loword(actors)+$180
-C7:67CF .loword(actors)+$180
-C7:51CD .loword(actors)+$180
 # index registers hold full RAM addresses (save buffers, OAM high-table pointer): raw offsets
 C7:56E4 $0000
 C7:56FB $0000

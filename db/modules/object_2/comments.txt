@@ -323,7 +323,7 @@ C2:4865 head Moves the limb on a circle (Math_Sin, Math_MultiplySigned16), flash
 C2:48F1 head State $0A: pulls the limb back; at x >= $C2 resets it, state 7 (or $0E when dead).
 C2:492C head Moves the limb fast ($0600, $0400 acceleration).
 C2:4965 head Carry set (and knock-back started) when self is dead.
-C2:496C head Carry set (knock-back started) on a hit (sub_C2051C, SetupObj_TakeHitReaction).
+C2:496C head Carry set (knock-back started) on a hit (SetupObj_TakeEntityOffsetHigh, SetupObj_TakeHitReaction).
 C2:4974 head Starts the knock-back: state $0A, limb speeds and position reset, attribute $80. Carry set.
 C2:49AF head State $0B: after 24 frames reappears: state 1, sprite script $74, position from Tropicallo_ReappearSpots.
 C2:4A63 head State $0C: unless hit, when thinkDelay has passed: aims; for spawnParam 1, far and on a chance, state 9

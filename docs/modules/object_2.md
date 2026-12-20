@@ -45,7 +45,7 @@ Fields: `struct BossObject` (`structs.txt`, an overlay of the set-up record);
   by the tracer are labelled `*_States`.
 - Record-field operands are written `SetupObject::` / `BossObject::` / `PaletteTask::` /
   `Actor::` through `X=`/`Y=` struct contexts (lists such as `BossObject|SetupObject|Actor`,
-  ctx-b / ctx2-b); about 17 overrides are left (pointer walks and `targetSlot`/`linkedSlot` reads).
+  ctx-b / ctx2-b); about 17 overrides are left (pointer walks and `targetSlot` reads).
 
 ## Code-map corrections (trace.txt)
 
@@ -67,7 +67,7 @@ projectile handlers), `D9:7DE0` sine table.
 
 ## Not understood / left automatic
 
-- `36B8` (wraps object_1's `sub_C2051C`; used as an end test; review-c kept both automatic), `3E26` and `4411` (stray RTS),
+- `36B8` (wraps object_1's `SetupObj_TakeEntityOffsetHigh`; used as an end test; review-c kept both automatic), `3E26` and `4411` (stray RTS),
   `4535` (spawns a C2:50BA child; no reference found).
 - The Mantis companion object (`MantisProp_*`, waits for event flag `$FF` bit 0) and the
   Tropicallo pieces 3-4 of its frame (name-n's "limb"; review-c renamed the routines `Tropicallo_*Pieces*`) are named by what the code does; what they

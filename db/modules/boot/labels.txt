@@ -114,7 +114,7 @@
 7E:B75F routine Spr_ReleaseObject
 7E:B786 routine Spr_Free
 7E:B7B9 routine Spr_Update
-7E:B7CB routine Spr_SetGroupOrder
+7E:B7CB routine Spr_SetGroupKind
 7E:B840 routine Spr_RebuildOam
 7E:B8CF routine Spr_ApplyOrder
 # Second sequence scene, task 601E (B949-BB66)

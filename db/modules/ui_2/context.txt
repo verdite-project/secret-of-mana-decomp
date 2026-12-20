@@ -37,3 +37,11 @@ C7:6BA5-C7:6BB7 DB=$00
 C7:6623-C7:6626 X=offset
 C7:6658-C7:665B X=offset
 C7:666B-C7:666E X=offset
+# sweep (ctx-c proposal): the index is an offset into the actor array, not a record base.
+# NewGame_InitState clears the $180-byte stats blocks of actors 0-2 with X = byte counter 0..$17F.
+C7:51CD-C7:51D6 X=offset
+# Status_DrawAttributes digit fetch: X = actor offset + stats-block field offset.
+C7:66A3-C7:66AD X=offset
+# Status_CopyByteValue / Status_CopyByte: Y = actor offset + Actor field offset (value list).
+C7:67BF-C7:67C2 Y=offset
+C7:67CF-C7:67D2 Y=offset

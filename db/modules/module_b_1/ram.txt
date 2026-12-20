@@ -29,7 +29,7 @@
 7E:03BD 2 statsActor            note=record offset being recalculated
 7E:03C0 3 weaponRecordPtr       note=long pointer, bank D0, weapon index * 12; read with Y = $1000 + byte
 7E:03C3 9 armorRecordPtrs       note=three long pointers, bank D0, index * 10, for armor+2, armor+1, armor+0; read with Y = $3ED0 + byte
-7E:03D0 3 goldWork              note=24-bit sum clamped to 9,999,999 by Gold_ClampWork
+7E:03D0 3 numberWork            note=24-bit number cell of the combat page: gold or exp sum clamped to 9,999,999 by Gold_ClampWork (Gold_AddOrSubtract, Gold_AwardMonsterGold, Stats_AwardPartyExp), number printed by BattleMsg_PutNumber16
 7E:03DC 3 spellRecordPtr        note=long pointer, bank D0, spell * 64; read with Y = $2AA0 + byte
 7E:03F0 1 randomIndex           note=position in randomState (0-14)
 7E:03F1 15 randomState          note=lagged-Fibonacci state of Random_Next
@@ -56,7 +56,7 @@
 7E:03AC 1 ccChargeDivisor scope=critCharge note=80 + (99 - agility) / 2
 7E:03A8 1 ccRecoveryLeft scope=critCharge note=attackRecoveryTimer of the attacker
 7E:03CC 3 ccChargeProduct scope=critCharge note=damage * (divisor - recovery left)
-7E:03D8 3 ccChargeQuotient scope=critCharge note=chargeProduct / divisor, the new damage
+7E:03D8 3 ccChargeQuotient scope=critCharge note=ccChargeProduct / ccChargeDivisor, the new damage
 7E:03A6 1 weGain scope=weaponExpAdd note=input: weapon experience to add
 7E:03D8 1 weExpNeeded scope=weaponExpAdd note=Stats_SkillExpPerLevel of the current level; reused for the weapon type at the level-up
 7E:03B0 1 weLevelCap scope=weaponExpAdd note=event flag of the weapon type + 1
