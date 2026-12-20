@@ -38,3 +38,52 @@ Append; do not rewrite other entries.
 - Not used: any Secret of Mana disassembly, bank listing or symbol file. The code map comes
   from `tools/dis/trace.py` and `tools/dis/discover.py` run on the ROM; the starting point
   was the project's own scoping tracer in `tools/survey/`.
+
+## Record tables (agent `tables`)
+
+- `https://wiki.superfamicom.org/seiken-densetsu-2` (struct notes for monsters, weapons,
+  armour, items, magic, level tables, chest drops). Taken: the table start addresses as
+  leads (`D0:1000`, `D0:1C00`, `D0:2AA0`, `D0:3A50`, `D0:3ED0`, `D0:4150`, `D0:4210`,
+  `D0:4B58`; the page gives file offsets `10xxxx`, which are the USA ROM's), and field
+  names as hypotheses. Checked: every boundary and record size against the code that
+  indexes the table, every column name against the code that reads the column (reader
+  addresses in `docs/formats/tables.md`). Where the page disagreed with the code the code
+  won: the magic record is 64 bytes, not 40 (byte `$3F` = cost, `C1:1E42`); armour byte 0
+  has four bonus bits read (`C0:4B90`), not five; the weapon table is 256 records, not 190;
+  the page's item price address (`0A7E1C`) is dialogue text in this ROM, the prices were
+  found at `D8:FB9C` from the shop code (`C0:7CA5`). Element and race bit orders on the
+  page were not used; element bits were fixed from the spell records.
+
+## Maps (agent `maps`)
+
+- `https://hackofmana.com/maps` (map format notes of a hacking site). Taken: the fact
+  that there are 512 maps; the bank-`C8` table addresses (trigger pointers `C8:4000`,
+  display settings `C8:0100` as 64 x 9 bytes, frame pointers `C8:5000`, object pointers
+  `C8:7000`, object data `C8:9000`, door table `C8:3000` as 4-byte records); the sizes of
+  the records (5-byte frames, 8-byte header, 8-byte entities, 2-byte triggers); and the
+  page's bit-field names for the header, entity and door records as a cross-check.
+  Checked against the ROM: every table address and record size is the operand of a
+  loader instruction (`C0:C481`, `C0:CB90`, `C0:B630`, `C2:AA60`, `C1:E77B`; listed in
+  `docs/formats/maps.md`), and all tables round-trip. Field names in
+  `tools/formats/maps/maptables.py` follow what the code does with each bit; where the
+  page names a bit that I did not trace (header byte 3 bits 3-7, byte 4 bits 6-7, entity
+  byte 3 bit 7) the field has a neutral name and `docs/handoff/maps.md` quotes the page's
+  reading as unverified. Differences found: entity byte 4 is facing (bits 6-7), palette
+  slot (4-5), layer (3) and a 3-bit variant, not "orientation / layer type" nibbles; the
+  trigger list order and the per-map renumbering of trigger tiles (`C0:D037`) are not on
+  the page; the US ROM's second data areas (`C8:7408`, `C8:8A00`) are not on the page.
+- `https://wiki.superfamicom.org/seiken-densetsu-2` (ROM notes, mixing JP and US
+  addresses). Taken: the piece table at `CD:0000` / `CD:0006` and the idea of three piece
+  areas; the two header bytes of a piece; the token table for `$00-$F7` (the page lists
+  `$F8-$FF` as unknown); the bit codes of the 16x16 tileset compression and the tileset
+  pointer table at `CB:4000`; RAM notes for `$DC-$E8`. Checked against the ROM: the
+  Python decoders were compared with the game's own routines run in an interpreter
+  (`cli.py selftest`: `C0:CC72` for all pieces, `C2:A069` for all tilesets, no
+  differences), and every range rebuilds byte-identically. Beyond the page: `$F8-$FF`
+  are stamp placements with stamp definitions in the piece header; the exact rules of
+  the original compressor; the bank words at `CD:0000-0005`; which set each layer gets
+  from header byte 2 bits 6-7.
+- Not used: any Secret of Mana disassembly or the Data Crystal bank listings. The world
+  map packing (`C0:99F3`), the tile graphics run lists and the scroll presets were read
+  from the code only (the run-list description in `docs/formats/graphics.md` is the
+  graphics agent's own).
