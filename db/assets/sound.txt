@@ -1,0 +1,24 @@
+# db/assets/sound.txt -- ROM ranges rebuilt by tools/formats/sound/cli.py
+# (SPC700 driver from src/sound/spc/, everything else from assets/sound/).
+# Format: docs/database.md.  Contents of each range: docs/formats/sound.md.
+#
+# start    length    path of the built binary                     fields
+!build {python} tools/formats/sound/cli.py build --build-dir {build}
+
+C3:06C8    +$40      {build}/assets/sound/command_macros.bin      label=Sound_CommandMacros
+C3:0708    +$40      {build}/assets/sound/echo_presets.bin        label=Sound_EchoPresets
+C3:0748    +$139A    {build}/assets/sound/driver.bin              label=Sound_DriverBlock
+C3:1AE2    +$5F3     {build}/assets/sound/sfx_brr.bin             label=Sound_SfxSampleBlock
+C3:20D5    +$2E      {build}/assets/sound/sfx_dir.bin             label=Sound_SfxDirectoryBlock
+C3:2103    +$1A      {build}/assets/sound/static_adsr.bin         label=Sound_StaticAdsrBlock
+C3:211D    +$1A      {build}/assets/sound/static_tuning.bin       label=Sound_StaticTuningBlock
+C3:2137    +$1C02    {build}/assets/sound/sfx_seq.bin             label=Sound_SfxSequenceBlock
+C3:3D39    +$C0      {build}/assets/sound/song_pointers.bin       label=Sound_SongPointers
+C3:3DF9    +$63      {build}/assets/sound/sample_pointers.bin     label=Sound_SamplePointers
+C3:3E5C    +$42      {build}/assets/sound/sample_loops.bin        label=Sound_SampleLoopOffsets
+C3:3E9E    +$42      {build}/assets/sound/sample_tuning.bin       label=Sound_SampleTuning
+C3:3EE0    +$42      {build}/assets/sound/sample_adsr.bin         label=Sound_SampleAdsr
+C3:3F22    +$860     {build}/assets/sound/song_instruments.bin    label=Sound_SongInstruments
+C3:4782    +$B87E    {build}/assets/sound/bulk_C3.bin             label=Sound_SampleData        note=instrument samples (continue in C4)
+C4:0000    +$10000   {build}/assets/sound/bulk_C4.bin             label=Sound_SampleData_C4     note=instrument samples, then song data from C4:D33D
+C5:0000    +$10000   {build}/assets/sound/bulk_C5.bin             label=Sound_SongData_C5       note=song data to C5:FF64, 132 stale bytes, $FF padding from C5:FFE9

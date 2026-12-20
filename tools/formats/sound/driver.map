@@ -1,0 +1,1178 @@
+# Map of the Secret of Mana (USA) SPC700 sound driver (ROM C3:074A, 5,016 bytes, ARAM $0200).
+# Input of tools/spc700/gensrc.py (run through: python tools/formats/sound/cli.py gen-driver).
+# Syntax: see the docstring of gensrc.py.  Names follow the project rule: named only
+# where the code shows the behaviour; everything else keeps its automatic name.
+
+org 0200
+top driver.s
+inc spc700.inc
+
+# ---------------------------------------------------------------------------------------
+# hardware (defined in spc700.inc)
+ext F0 TEST
+ext F1 CONTROL
+ext F2 DSPADDR
+ext F3 DSPDATA
+ext F4 CPUIO0
+ext F5 CPUIO1
+ext F6 CPUIO2
+ext F7 CPUIO3
+ext FA T0DIV
+ext FB T1DIV
+ext FC T2DIV
+ext FD T0OUT
+ext FE T1OUT
+ext FF T2OUT
+
+# ---------------------------------------------------------------------------------------
+# constants
+const - Channels are indexed by X = channel * 2.  0-$0E are the eight music channels,
+const - $10-$1E the eight sound-effect channels; both sets drive the same eight voices and a
+const - sound effect takes its voice away from the music channel.
+const SFX_CHANNELS $10
+const -
+const - Sequence bytes: $00-$D1 are notes (pitch * 15 + length index), $D2-$FF commands.
+const NOTE_LENGTHS 15
+const NOTE_TIE $B4              ; first "tie" byte (pitch 12)
+const NOTE_REST $C3             ; first "rest" byte (pitch 13)
+const FIRST_COMMAND $D2
+const CMD_LOOP_END $F1
+const CMD_END $F2
+const CMD_JUMP_ON_PASS $F9
+const CMD_JUMP $FA
+const CMD_JUMP_ON_SIGNAL $FB
+const -
+const - Commands from the 65816 that Host_Poll handles itself (the others: HostCmd_Handlers).
+const HOSTCMD_PLAY_SONG $01
+const HOSTCMD_PLAY_SFX $02
+const HOSTCMD_BUILTIN_SFX $10    ; $10-$1F
+const HOSTCMD_VOLUME_REPORT $83
+const HOSTCMD_TRANSFER $FE
+const -
+const - Bits of the "flags" variable.
+const FLAG_MONO 0               ; host command $F4: no panning
+const FLAG_FAST 1               ; host commands $F8/$F9: a sequencer tick on every pass
+const FLAG_METER_HALF 2         ; level meter: voices 4-7 are reported next
+const FLAG_SFX_SWAP 3           ; host command $FC: sound effects swap left and right
+const FLAG_SFX_NOISE 4          ; a sound-effect channel has noise on: use its noise clock
+const FLAG_REPORT_FADE 5        ; host command $83: CPUIO1 shows the music fade progress
+const FLAG_METER 7              ; host command $FF: level meter instead of the status ports
+const -
+const - Timer 0 dividers: the main loop runs once per timer 0 tick.
+const TICK_DIVIDER $24          ; 8000 / 36 = 222 Hz
+const TICK_DIVIDER_FAST $01
+const SFX_TEMPO $78             ; fixed tempo of the sound-effect channels
+const SFX_VOLUME $90            ; fixed master volume of the sound-effect channels
+const ECHO_BUFFER_END $FA       ; high byte: the echo buffer ends at $FA00
+
+# ---------------------------------------------------------------------------------------
+# RAM
+rcmt ---- direct page
+var 00 zero 2 always 0 (page 0 is cleared at reset and this word is never written)
+var 02 chanScanBits 1 channel-enable bits still to visit in the per-channel loops
+var 03 pitchOctave 1 Note_CalcPitch: octave of the note
+var 04 seqByte 1 last byte read from the sequence (note or operand)
+var 05 curChan 1 channel index (X) of the channel being processed
+var 06 songAddrDelta 2 songData - (base word of the song header): added to jump operands
+var 08 pitchResult 2 Note_CalcPitch result
+var 0A pitchBase 2 Note_CalcPitch: table pitch of the semitone
+var 0C chanSeqPtr 32 sequence read pointer, one word per channel
+var 2C workPtr 2 scratch pointer (look-ahead, sound-effect table entry, transfer target)
+var 2E workPtr2 2 Xfer_MoveBlock destination
+var 30 sfxStart 2 start address of the sound-effect voice being set up
+var 34 scratch 2 scratch word
+var 36 scratch2 2 scratch word
+var 38 scratch3 2 scratch word
+var 3A scratch4 1 scratch byte
+var 3C chanTicksLeft 1 [X] ticks until the channel reads its next note
+var 3D chanOctave 1 [X]
+var 5C chanLoopLevel 1 [X] index of the innermost open loop (channel * 4 + depth)
+var 5D chanInstrument 1 [X] instrument slot (also the voice's SRCN)
+var 7C tempo 2 music tempo, 8.8 fixed point (high byte = value)
+var 7E tempoCounter 1 music tick accumulator
+var 7F sfxTempoCounter 1 sound-effect tick accumulator
+var 80 tempoFadeTicks 1
+var 81 tempoFadeStep 2
+var 83 musicVolume 2 master volume of the music channels, 8.8 (host commands $80/$83)
+var 87 musicVolumeStep 2
+var 8B musicVolumeFade 1 fade steps left
+var 8F tempoScale 2 8.8, $80 = normal speed (host command $86)
+var 93 tempoScaleStep 2
+var 97 tempoScaleFade 1 fade steps left
+var 9B pitchScale 2 8.8, $80 = normal pitch (host command $89)
+var 9F pitchScaleStep 2
+var A3 pitchScaleFade 1 fade steps left
+var A7 echoVolume 1 EVOLL/EVOLR value of the echo preset
+var AC groupVolume 1 sequence command $F8
+var AD musicChans 1 music channels that are playing (bit n = channel n)
+var AE sfxChans 1 voices taken by sound effects
+var AF keyOnBits 1 written to KON on the next main-loop pass
+var B0 keyOffBits 1 written to KOF on the next main-loop pass
+var B1 flags 1 FLAG_ bits above
+var B2 chanBit 1 voice bit of the channel being processed
+var B3 muteBits 1 voices forced to volume 0 (host command $F5)
+var B4 hostCmd 4 command and three operands latched from CPUIO0-3
+var B8 echoBits 1 EON shadow
+var B9 noiseBits 1 NON shadow
+var BA pitchModBits 1 PMON shadow
+var BB flgShadow 1 FLG shadow (noise clock in the low 5 bits)
+var BC musicEchoBits 1
+var BD sfxEchoBits 1
+var BE musicNoiseBits 1
+var BF sfxNoiseBits 1
+var C0 musicPitchModBits 1
+var C1 sfxPitchModBits 1
+var C2 musicTieBits 1 the channel's next note is a tie: do not key off
+var C3 sfxTieBits 1
+var C4 signalBits 1 music channels with a pending host signal (command $FB)
+var C5 musicNoiseClock 1
+var C6 sfxNoiseClock 1
+var C7 echoFirPreset 1
+var C8 echoFeedback 1
+var C9 volumeDirty 1 channels whose VOLL/VOLR must be rewritten
+var CA pitchDirty 1 channels whose PITCH must be rewritten
+var CB pausedChans 2 musicChans/sfxChans saved while paused
+var CD voiceVolume 16 last VOLL/VOLR level computed for each voice (before halving)
+var DD fadeDivider 1 the global fades advance every 7th tick
+var DE peekLoopLevel 1 Seq_PeekNextNote: its own copy of chanLoopLevel
+var DF echoDelay 1 EDL wanted
+var E0 echoDelayOld 1 EDL that was in effect
+var E1 echoBuffer 2 start of the echo buffer
+
+rcmt
+rcmt ---- page 1, per channel [X]; reached as "<name+x" after SETP
+var 0100 chanVibratoWait 1 ticks before the vibrato starts on this note
+var 0101 chanTremoloWait 1
+var 0120 chanSlideNotes 1 semitones still to be turned into a pitch slide
+var 0121 chanVibratoDepth 1 0 = off
+var 0140 chanTremoloDepth 1 0 = off
+var 0141 chanPanSweepDepth 1 0 = off
+var 0160 chanVibratoDelay 1
+var 0161 chanTremoloDelay 1
+
+rcmt
+rcmt ---- high RAM, per channel [X]
+var FC00 chanVolume 2 8.8
+var FC20 chanVolumeStep 2
+var FC40 chanPan 2 8.8, $80 = centre
+var FC60 chanPanStep 2
+var FC80 chanVolumeFade 1 ticks left
+var FC81 chanPanFade 1 ticks left
+var FCA0 chanVibratoPeriod 1
+var FCA1 chanTremoloPeriod 1
+var FCC0 chanPanSweepPeriod 1
+var FCC1 chanSlideTicks 1
+var FCE0 chanVibratoTimer 1
+var FCE1 chanTremoloTimer 1
+var FD00 chanPanSweepTimer 1
+var FD01 chanTremoloLevel 1 current tremolo output (sign + magnitude)
+var FD20 chanTuning 2 fine tune and scale of the instrument
+var FD40 chanDetune 1 sequence command $E9
+var FD41 chanNote 1 note number being played (semitones)
+var FD61 chanTranspose 1
+var FD80 chanSlideStep 2 pitch change per tick
+var FDA0 chanPanSweepStep 2
+var FDC0 chanVibratoPhase 1
+var FDC1 chanTremoloPhase 1
+var FDE0 chanPanSweep 2 current pan offset, 8.8
+var FE00 chanVibratoRamp 1 fade-in stages left
+var FE01 chanTremoloRamp 1
+var FE40 chanVibratoPitch 2 current vibrato offset added to the pitch
+var FE60 chanPitch 2 pitch register value of the note (without vibrato)
+var FE80 chanAdsr 2 ADSR1, ADSR2
+var FEA0 chanPassCount 1 music only: counter of sequence command $F9
+
+rcmt
+rcmt ---- high RAM, other
+var FEC0 loopCount 64 [chanLoopLevel] passes left + 1, 0 = endless
+var FF00 loopStart 128 [chanLoopLevel * 2] address of the first byte in the loop
+var FF80 sfxVoiceId 8 [voice] sound-effect number playing on the voice, $FF = none
+var FF88 groupExempt 1 instrument slot that ignores groupVolume (sequence command $FD)
+
+rcmt
+rcmt ---- data the 65816 uploads next to the driver (docs/formats/sound.md)
+var 1800 instrumentTuning 128 2 bytes per instrument slot: fine tune, scale
+var 1880 instrumentAdsr 128 2 bytes per instrument slot: ADSR1, ADSR2
+var 1900 sampleDirectory 256 S-DSP DIR table, 4 bytes per instrument slot
+var 1A00 songHeader 20 base address, 8 track pointers, end address
+var 1A14 songData 1 track data of the current song
+var 2C00 sfxTable 1024 2 voice pointers per sound effect; the sequences follow
+
+# ---------------------------------------------------------------------------------------
+# files
+file 0200 main.s Reset, the main loop and the sequencer tick.
+file 03B1 sequence.s Reading a channel's sequence: notes, pitch, command dispatch, look-ahead.
+file 0620 commands.s Sequence command handlers ($D2-$FF).
+file 09DF channel.s Per-tick channel effects and the volume / pitch output to the S-DSP.
+file 0CAF host.s Commands from the 65816: song start, sound effects, data transfer.
+file 12DE echo.s Echo set-up, the level meter and the global fades.
+file 1418 tables.s Dispatch tables and constant data.
+
+# ---------------------------------------------------------------------------------------
+# data
+ptrs 1418 8 Xfer_ModeHandlers 1
+ptrs 1428 46 SeqCmd_Handlers 1
+bytes 1484 46 SeqCmd_OperandCounts 16
+ptrs 14B2 32 HostCmd_Handlers 1
+words 14F2 13 Note_PitchTable 6
+bytes 150C 32 Echo_FirPresets 8
+bytes 152C 15 Note_LengthTicks 15
+words 153B 16 BuiltinSfx_Pointers 4
+bytes 155B 15 BuiltinSfx_0 16
+bytes 156A 16 BuiltinSfx_1 16
+bytes 157A 18 BuiltinSfx_2 18
+bytes 158C 6 Dsp_FlushRegisters 6
+bytes 1592 6 Dsp_FlushShadows 6
+
+entry 0200
+
+# ---------------------------------------------------------------------------------------
+# main.s
+cmt 0200 Entry point (the loader jumps here after the upload, and again after a warm start).
+label 0200 Driver_Reset
+local 0208 clearPage
+local 023D gainLoop
+local 0274 freeVoices
+cmt 0279 One pass per timer 0 tick (222 Hz): write the latched key on/off and voice-enable
+cmt 0279 registers, report to the 65816, step fades and sequences, refresh voice outputs.
+cmt 0279 Host commands are polled while waiting for the tick.
+label 0279 Driver_MainLoop
+local 0282 flushDsp
+local 02A2 reportFade
+local 02A8 setPort1
+local 02AC meter
+local 02AF fades
+local 02BD sequence
+local 02CD musicLoop
+local 02D6 musicNext
+local 02E5 sfxLoop
+local 02EE sfxNext
+cmt 02F7 Add the tempo to the tick accumulators; on overflow every active channel counts its
+cmt 02F7 note down by one tick, reads its next note when it reaches 0, and steps its fades.
+cmt 02F7 A note is keyed off when 2 ticks are left unless the next note is a tie.
+label 02F7 Seq_Tick
+local 030C slower
+local 030F accumulate
+local 0319 musicTick
+local 0321 musicLoop
+local 0330 musicHeld
+local 0344 musicWaits
+local 034B musicTremoloWait
+local 0351 musicEffects
+local 0355 musicNext
+local 0367 sfx
+local 0373 sfxTick
+local 037C sfxLoop
+local 038B sfxHeld
+local 0399 sfxWaits
+local 03A0 sfxTremoloWait
+local 03A6 sfxEffects
+local 03AA sfxNext
+local 03B0 done
+
+# ---------------------------------------------------------------------------------------
+# sequence.s
+cmt 03B1 Run the channel's sequence up to and including its next note.  X = curChan.
+cmt 03B1 Commands are executed on the way; SeqCmd_End leaves through the caller's caller.
+label 03B1 Seq_NextNote
+local 03BD note
+local 03D9 done
+local 03DA pitched
+local 03E4 start
+local 041D vibratoHigh
+local 041F vibratoPhase
+local 0432 vibratoNoRamp
+local 0434 vibratoRamp
+local 0437 tremolo
+local 0444 tremoloHigh
+local 0446 tremoloPhase
+local 0459 tremoloNoRamp
+local 045B tremoloRamp
+local 0460 clearOffsets
+local 0479 keyOn
+local 0485 slide
+local 04B0 slideRate
+local 04BD slideDivide
+local 04CA slideMin
+local 04D0 slideSign
+local 04DB slideStore
+local 04EC slideDone
+cmt 04ED A = note number (octave * 12 + semitone).  Returns the S-DSP pitch in pitchResult:
+cmt 04ED table pitch of the semitone, scaled by the instrument tuning (chanTuning) and the
+cmt 04ED channel detune, then shifted by the octave (the table is for octave 4).
+label 04ED Note_CalcPitch
+local 0528 noScale
+local 052A addBase
+local 052F octave
+local 053B shiftUp
+local 0545 shiftDown
+local 054A shiftDownTest
+local 054D done
+cmt 054E A = command byte ($D2-$FF).  Pushes the handler address and "returns" into it with
+cmt 054E the first operand (if the command has any) in A and seqByte.
+label 054E Seq_DispatchCommand
+cmt 0562 Next byte of the channel's sequence -> A and seqByte.
+label 0562 Seq_ReadByte
+label 056C Seq_ReadByteDone
+cmt 056D Look ahead in the sequence, following jumps and loops without executing anything,
+cmt 056D and record in musicTieBits / sfxTieBits whether the next note is a tie.
+label 056D Seq_PeekNextNote
+local 0577 next
+local 0579 peek
+local 0589 follow
+local 0597 notJump
+local 05B3 loopBack
+local 05C2 notLoopEnd
+local 05D3 passNoJump
+local 05D7 notPassJump
+local 05E5 other
+local 05EF skip
+local 05F5 found
+local 0609 sfxTie
+local 060E noTie
+local 0617 sfxNoTie
+local 061A done
+cmt 061B Write A to S-DSP register Y.
+label 061B Dsp_Write
+
+# ---------------------------------------------------------------------------------------
+# commands.s
+cmt 0620 $F3 tempo: music only.
+label 0620 SeqCmd_Tempo
+label 062A SeqCmd_TempoNoFade
+label 062C SeqCmd_TempoDone
+cmt 062D $F4 tempo_fade ticks, target: music only.
+label 062D SeqCmd_TempoFade
+local 0645 divide
+local 065E store
+local 0664 done
+cmt 0665 $F8 group_volume.
+label 0665 SeqCmd_GroupVolume
+cmt 0668 $D2 volume.
+label 0668 SeqCmd_Volume
+label 0670 SeqCmd_VolumeNoFade
+cmt 0674 $D3 volume_fade ticks, target.
+label 0674 SeqCmd_VolumeFade
+local 068C divide
+local 06A5 store
+cmt 06B0 $F6: two operands, no effect.
+label 06B0 SeqCmd_UnusedF6
+cmt 06B3 $F5: one operand, no effect.
+label 06B3 SeqCmd_UnusedF5
+cmt 06B4 $D4 pan.  Music: sets the pan.  Sound effects: moves the pan the effect was started
+cmt 06B4 with by (operand - $80).
+label 06B4 SeqCmd_Pan
+label 06B8 SeqCmd_PanSet
+label 06C0 SeqCmd_PanNoFade
+label 06C4 SeqCmd_PanSfx
+local 06D5 below
+local 06E0 store
+cmt 06E4 $D5 pan_fade ticks, target.
+label 06E4 SeqCmd_PanFade
+local 06FC divide
+local 0715 store
+cmt 0720 $D6 pitch_slide ticks, semitones: takes effect on the next note or tie.
+label 0720 SeqCmd_PitchSlide
+cmt 072B $E8 transpose_add.
+label 072B SeqCmd_TransposeAdd
+cmt 072F $E7 transpose.
+label 072F SeqCmd_Transpose
+cmt 0733 $F7: two operands, no effect.
+label 0733 SeqCmd_UnusedF7
+cmt 0737 $D7 vibrato delay, period, depth.
+label 0737 SeqCmd_Vibrato
+cmt 0749 $D8 vibrato_off (A = 0).
+label 0749 SeqCmd_VibratoOff
+cmt 074D $D9 tremolo delay, period, depth.
+label 074D SeqCmd_Tremolo
+cmt 075F $DA tremolo_off (A = 0).
+label 075F SeqCmd_TremoloOff
+cmt 0763 $DB pan_sweep period, depth.
+label 0763 SeqCmd_PanSweep
+local 076B halve
+local 076F setTimer
+local 077F gotDepth
+local 0789 divide
+local 079C sign
+local 07A6 store
+cmt 07B4 $DC pan_sweep_off (A = 0).
+label 07B4 SeqCmd_PanSweepOff
+cmt 07C0 $E5 octave up.
+label 07C0 SeqCmd_OctaveUp
+cmt 07C6 $E6 octave down.
+label 07C6 SeqCmd_OctaveDown
+cmt 07CA $E4 octave.
+label 07CA SeqCmd_Octave
+cmt 07CE $E2 echo_on.
+label 07CE SeqCmd_EchoOn
+local 07D7 sfx
+cmt 07DA echoBits = music bits of the voices not taken by sound effects, plus the sfx bits.
+label 07DA Echo_UpdateBits
+cmt 07E5 $E3 echo_off.
+label 07E5 SeqCmd_EchoOff
+local 07F0 sfx
+cmt 07F5 $DE noise_on.
+label 07F5 SeqCmd_NoiseOn
+local 07FE sfx
+cmt 0803 Rebuild the NON shadow and the noise clock in the FLG shadow; the sound-effect
+cmt 0803 noise clock wins while any sound-effect channel has noise on (flags bit 4).
+label 0803 Noise_UpdateBits
+local 080E sfxClock
+local 0810 store
+cmt 081D $DF noise_off.
+label 081D SeqCmd_NoiseOff
+local 0828 sfx
+cmt 0831 $DD noise_clock.
+label 0831 SeqCmd_NoiseClock
+local 083B sfx
+cmt 083F $E0 pitch_mod_on.
+label 083F SeqCmd_PitchModOn
+local 0848 sfx
+label 084B PitchMod_UpdateBits
+cmt 0856 $E1 pitch_mod_off.
+label 0856 SeqCmd_PitchModOff
+local 0861 sfx
+cmt 0866 $EA instrument: loads the slot's tuning and ADSR; SRCN is written at the next key on.
+label 0866 SeqCmd_Instrument
+cmt 0883 Write the channel's instrument to SRCN and its ADSR to the voice.
+label 0883 Chan_WriteInstrument
+cmt 0890 $EB attack.
+label 0890 SeqCmd_Attack
+cmt 08A0 Write chanAdsr to the voice unless a sound effect has taken it from this music channel.
+label 08A0 Chan_WriteAdsr
+local 08AB write
+cmt 08BE $EC decay.
+label 08BE SeqCmd_Decay
+cmt 08D1 $ED sustain_level.
+label 08D1 SeqCmd_SustainLevel
+cmt 08E3 $EE sustain_rate.
+label 08E3 SeqCmd_SustainRate
+cmt 08F3 $EF adsr_default: back to the instrument's ADSR.
+label 08F3 SeqCmd_AdsrDefault
+cmt 0905 $FA jump address: music only (operands are skipped on a sound-effect channel).
+label 0905 SeqCmd_Jump
+local 0916 done
+cmt 0917 $F9 jump_on_pass n, address: counts its executions and jumps on the n-th. Music only.
+label 0917 SeqCmd_JumpOnPass
+local 0939 done
+cmt 093A $FC pass_reset: clears the counter of $F9.  Music only.
+label 093A SeqCmd_PassReset
+local 0943 done
+cmt 0944 $F0 loop n: opens a loop (4 levels per channel, the 5th wraps to the 1st).
+cmt 0944 The body is played n + 1 times; n = 0 repeats for ever.
+label 0944 SeqCmd_Loop
+local 0953 open
+local 095A store
+cmt 096B $F1 loop_end.
+label 096B SeqCmd_LoopEnd
+local 0984 again
+local 0987 restart
+local 0994 done
+cmt 0995 $FB jump_on_signal address: jumps once if the host sent command $FB since the last
+cmt 0995 time this channel tested it.  Music only.
+label 0995 SeqCmd_JumpOnSignal
+local 09AF done
+cmt 09B0 $E9 detune.
+label 09B0 SeqCmd_Detune
+cmt 09B4 $FD group_volume_except: music only.
+label 09B4 SeqCmd_GroupVolumeExcept
+local 09BB done
+cmt 09BC $F2 / $FE / $FF end: stops the channel.  Drops the return address into Seq_NextNote,
+cmt 09BC so the final RET goes back to Seq_Tick.
+label 09BC SeqCmd_End
+local 09C9 sfx
+local 09D6 voiceOff
+
+# ---------------------------------------------------------------------------------------
+# channel.s
+cmt 09DF Once per sequencer tick: volume fade, pan fade, pitch slide, pan sweep.
+label 09DF Chan_TickEffects
+local 0A0A pan
+local 0A35 slide
+local 0A4F slideStore
+local 0A65 sweep
+local 0A8F sweepDown
+local 0A96 sweepStore
+local 0AA1 sweepTimer
+local 0ABC sweepSetTimer
+local 0ABF done
+cmt 0AC0 Once per main-loop pass: advance vibrato and tremolo, then rewrite the voice's
+cmt 0AC0 VOLL/VOLR and PITCH registers if the channel is flagged in volumeDirty / pitchDirty.
+label 0AC0 Chan_UpdateOutput
+local 0AE7 vibratoScale
+local 0B21 vibratoStore
+local 0B2E vibratoTimer
+local 0B31 tremolo
+local 0B60 tremoloTimer
+local 0B63 output
+local 0B68 dirty
+local 0B7A volume
+local 0B94 panBelow
+local 0B98 panStore
+local 0B9C level
+local 0BAD tremoloMul
+local 0BB7 tremoloSet
+local 0BB8 master
+local 0BCA sfxMaster
+local 0BCC masterMul
+local 0BCD masterDone
+local 0BD9 sides
+local 0BDB sideLoop
+local 0BE7 sideStore
+local 0BFA sideWrite
+local 0C0A pitch
+local 0C48 pitchWrite
+local 0C55 clean
+cmt 0C5E One step of the vibrato / tremolo oscillator, a two-level wave.
+cmt 0C5E In: Y and scratch+1 = depth byte, scratch = ramp stages left, scratch2 = phase.
+cmt 0C5E Out: A = new phase (bit 7 = negative, bits 0-6 = magnitude); scratch = ramp left.
+cmt 0C5E Depth byte: amplitude = (low 6 bits) * 2 + 1.  Bits 7 and 6 both set: the output
+cmt 0C5E alternates between +amplitude and -amplitude.  Otherwise it alternates between 0 and
+cmt 0C5E the amplitude, positive if bit 6 is set, negative if it is clear.
+label 0C5E Lfo_Step
+local 0C6F toggle
+local 0C83 half
+local 0C8E threeQuarters
+local 0C9C rest
+local 0C9E sign
+local 0CAA negate
+local 0CAE done
+
+# ---------------------------------------------------------------------------------------
+# host.s
+cmt 0CAF Check CPUIO0 for a command from the 65816.  The command and its operands are latched
+cmt 0CAF into hostCmd, the command byte is echoed on CPUIO0 as the acknowledge, and the routine
+cmt 0CAF waits until the 65816 writes something else (0, or the next byte of a longer exchange).
+label 0CAF Host_Poll
+local 0CC1 acknowledge
+local 0CC3 waitRelease
+local 0CD1 highCommand
+local 0CD7 lowCommand
+local 0CE5 builtin
+local 0CF0 done
+cmt 0CF1 Command $01: load and start a song.  Two more handshakes deliver the echo preset,
+cmt 0CF1 then Xfer_Begin receives the song (to songHeader), samples and instrument tables.
+cmt 0CF1 hostCmd+2 high nibble = fade-in time, hostCmd+3 = start volume / target volume nibbles.
+label 0CF1 Host_PlaySong
+local 0D03 waitTick
+local 0D1E waitEcho1
+local 0D2C waitEcho2
+local 0D6D startEcho
+local 0D76 start
+local 0D78 copyTracks
+local 0D9F trackLoop
+local 0DB8 trackNext
+local 0DDD restart
+cmt 0DE5 Clear the per-note and per-song effect state of channel X.
+label 0DE5 Chan_Reset
+cmt 0E10 Command $02: play sound effect hostCmd+1.  An effect has one or two voice sequences;
+cmt 0E10 two-voice effects take two neighbouring voices (searched from voice 6/7 downward).
+label 0E10 Host_PlaySfx
+local 0E37 hasFirst
+local 0E3F single
+local 0E4B done
+local 0E4C pair
+local 0E61 pairNew
+local 0E67 pairSearch
+local 0E6C pairLoop
+local 0E79 pairNext
+local 0E80 pairStart
+local 0EC0 pairInit
+cmt 0EF6 Commands $10-$1F: play one of the sequences built into the driver.
+label 0EF6 Host_PlayBuiltinSfx
+local 0F01 start
+cmt 0F11 Start a one-voice sound effect at sfxStart on the highest free voice.
+label 0F11 Sfx_StartSingle
+local 0F26 search
+local 0F32 start
+local 0F90 done
+cmt 0F91 Turn the pan operands of the sound-effect command into start pan (hostCmd+3),
+cmt 0F91 fade length (hostCmd+2) and pan step (hostCmd, hostCmd+1).
+label 0F91 Sfx_SetupPan
+local 0F9A gotTarget
+local 0FA3 gotStart
+local 0FB1 positive
+local 0FB8 divide
+local 0FCD done
+cmt 0FCE Is sound effect hostCmd+1 already playing?  No: Y = 0.  Yes: if the low nibble of
+cmt 0FCE hostCmd+2 is 0 the request is dropped (returns to the caller's caller), otherwise
+cmt 0FCE X / chanBit are moved to the voice that plays it and Y is not 0.
+label 0FCE Sfx_FindPlaying
+local 0FD2 loop
+local 0FDB found
+local 0FEC lower
+local 0FF0 lowerTest
+local 0FF6 drop
+local 0FF8 done
+cmt 0FF9 Commands $80-$8F and $F0-$FF go through HostCmd_Handlers.
+label 0FF9 Host_DispatchCommand
+local 1001 dispatch
+local 100E done
+cmt 100F Command $83: like $80, and report the fade steps left on CPUIO1 until it is done.
+label 100F HostCmd_MusicVolumeReport
+cmt 1011 Command $80: music master volume.  hostCmd+1: high nibble = fade length (x16 steps),
+cmt 1011 low nibble = volume (x17).
+label 1011 HostCmd_MusicVolume
+local 1024 setFade
+local 1035 fade
+local 1041 divide
+local 1053 sign
+local 105E store
+local 1065 done
+cmt 1066 Command $86: tempo scale.  hostCmd+1: high nibble = fade length, low nibble = speed
+cmt 1066 (0 normal, 1-7 faster, 9-15 slower).
+label 1066 HostCmd_TempoScale
+local 1070 scale
+local 1076 above
+local 1078 gotValue
+local 1081 setFade
+local 108F fade
+local 109B divide
+local 10AD sign
+local 10B8 store
+local 10BF done
+cmt 10C0 Command $89: pitch scale of the music channels, operands as for $86.
+label 10C0 HostCmd_PitchScale
+local 10CC scale
+local 10D2 above
+local 10D4 gotValue
+local 10DD setFade
+local 10EE fade
+local 10FA divide
+local 110C sign
+local 1117 store
+local 111E done
+cmt 111F Commands $F3 (stereo) and $F4 (mono).
+label 111F HostCmd_StereoMono
+local 1126 mono
+local 1128 refresh
+cmt 112C Commands $F0 (stop everything), $F1 (stop the music), $F2 (stop the sound effects).
+label 112C HostCmd_Stop
+local 1153 sfx
+local 1174 freeVoices
+local 1179 done
+cmt 117A Command $F5: hostCmd+1 = voices to silence.
+label 117A HostCmd_MuteVoices
+cmt 1181 Command $FB: raise the signal tested by sequence command $FB on every music channel.
+label 1181 HostCmd_Signal
+cmt 1185 Command $FC: hostCmd+1 not 0 = swap left and right for the sound effects.
+label 1185 HostCmd_SfxSwapSides
+cmt 118E Commands $F6 (pause: freeze the envelopes, silence the voices, stop the sequences)
+cmt 118E and $F7 (resume).
+label 118E HostCmd_Pause
+local 1193 freeze
+local 11A6 silence
+local 11C0 clearLevels
+local 11C4 clearLoop
+local 11CB resume
+local 11CD thaw
+local 11E9 done
+cmt 11EA Data transfer from the 65816 (command $FE, and the tail of command $01).
+cmt 11EA Each block starts with CPUIO1 = mode and CPUIO2/3 = target address; mode 0 ends the
+cmt 11EA transfer.  Within a block the 65816 changes CPUIO0 for every unit and the driver echoes
+cmt 11EA it; CPUIO0 = 0 ends the block.
+label 11EA Xfer_Begin
+local 11F8 block
+local 120D wait
+local 1213 done
+cmt 1214 Mode 3: three bytes per handshake (CPUIO1-3).
+label 1214 Xfer_Bytes3
+local 122D wait
+cmt 1237 Mode 2: two bytes per handshake (CPUIO2-3).
+label 1237 Xfer_Bytes2
+local 1247 wait
+cmt 1251 Mode 1: one byte per handshake (CPUIO3).
+label 1251 Xfer_Bytes1
+local 1259 wait
+cmt 1263 Modes 4-6: handshakes are acknowledged, nothing is stored.
+label 1263 Xfer_Skip
+local 1265 wait
+cmt 1270 Mode 7: move memory inside ARAM.  Per handshake group: source (from the block
+cmt 1270 header or the previous group), destination, length.
+label 1270 Xfer_MoveBlock
+local 1276 waitLength
+local 1284 copy
+local 128F count
+local 1293 waitNext
+local 12A1 waitSource
+local 12A9 done
+cmt 12AC Commands $F8/$F9 (fast-forward: a tick on every main-loop pass, timer divider 1)
+cmt 12AC and $FA (normal speed).
+label 12AC HostCmd_FastForward
+local 12BB fast
+local 12BD setTimer
+cmt 12C6 Command $FF with operands $FE $FD $FC switches the level meter on; any other $FF
+cmt 12C6 switches it off.
+label 12C6 HostCmd_MeterMode
+local 12DA off
+local 12DC done
+label 12DD HostCmd_None
+
+# ---------------------------------------------------------------------------------------
+# echo.s
+cmt 12DE Silence the echo and move the echo buffer for the delay in echoDelay
+cmt 12DE (buffer start = $FA00 - delay * $800).  Starts timer 1 (16 ms) for Echo_Start.
+label 12DE Echo_Stop
+local 1310 nonZero
+cmt 132F Clear the new echo buffer, wait out the old and the new delay with echo writes
+cmt 132F off / on, then set echo volume, FIR filter and feedback.
+label 132F Echo_Start
+local 1332 clear
+local 1342 waitOld
+local 1347 waitOldTest
+local 1358 waitNew
+local 135D waitNewTest
+local 1378 firLoop
+cmt 138E Level meter (host command $FF): instead of the normal status, CPUIO0-3 carry the
+cmt 138E output levels of four voices, alternating between voices 0-3 and 4-7 each pass.
+cmt 138E Each byte: bits 4-6 left, bits 0-2 right (voiceVolume x OUTX), bit 7 = voices 4-7.
+label 138E Meter_Report
+local 139F upper
+local 13A7 run
+local 13AE loop
+cmt 13E5 Step the music volume, tempo scale and pitch scale fades (every 7th main-loop pass).
+label 13E5 Global_TickFades
+local 13F8 tempo
+local 1404 pitch
+local 1417 done
+
+# ---------------------------------------------------------------------------------------
+# symbolic operands
+bit B1 0 FLAG_MONO
+bit B1 1 FLAG_FAST
+bit B1 2 FLAG_METER_HALF
+bit B1 3 FLAG_SFX_SWAP
+bit B1 4 FLAG_SFX_NOISE
+bit B1 5 FLAG_REPORT_FADE
+bit B1 7 FLAG_METER
+
+imm 020F DSP_MVOLL
+imm 0214 DSP_MVOLR
+imm 0219 DSP_EVOLL
+imm 021E DSP_EVOLR
+imm 0223 DSP_PMON
+imm 0228 DSP_NON
+imm 022D DSP_EON
+imm 0232 DSP_DIR
+imm 0234 >sampleDirectory
+imm 0239 DSP_GAIN
+imm 024B TICK_DIVIDER
+imm 025C DSP_MVOLL
+imm 0261 DSP_MVOLR
+opnd 0274 0 sfxVoiceId-1
+opnd 0282 0 Dsp_FlushRegisters-1
+opnd 0287 0 Dsp_FlushShadows-1
+imm 02DC SFX_CHANNELS
+imm 0367 SFX_TEMPO
+imm 0373 SFX_CHANNELS
+imm 03B4 FIRST_COMMAND
+imm 03BF NOTE_LENGTHS
+imm 03CC NOTE_TIE
+imm 03D1 NOTE_REST
+imm 03DA SFX_CHANNELS
+imm 03E8 NOTE_LENGTHS
+imm 046F SFX_CHANNELS
+imm 054E FIRST_COMMAND
+imm 057B FIRST_COMMAND
+imm 0581 CMD_END
+imm 0585 CMD_JUMP
+imm 0597 CMD_LOOP_END
+imm 05C2 CMD_JUMP_ON_PASS
+imm 05D7 CMD_JUMP_ON_SIGNAL
+imm 05E6 FIRST_COMMAND
+imm 05F8 NOTE_REST
+imm 05FC NOTE_TIE
+imm 0600 SFX_CHANNELS
+imm 060E SFX_CHANNELS
+imm 0620 SFX_CHANNELS
+imm 0632 SFX_CHANNELS
+imm 06B4 SFX_CHANNELS
+imm 07CE SFX_CHANNELS
+imm 07E7 SFX_CHANNELS
+imm 07F5 SFX_CHANNELS
+imm 081F SFX_CHANNELS
+imm 0833 SFX_CHANNELS
+imm 083F SFX_CHANNELS
+imm 0858 SFX_CHANNELS
+imm 0888 DSP_SRCN
+imm 08A0 SFX_CHANNELS
+imm 08AE DSP_ADSR1
+imm 0909 SFX_CHANNELS
+imm 0923 SFX_CHANNELS
+imm 093A SFX_CHANNELS
+imm 0999 SFX_CHANNELS
+imm 09B4 SFX_CHANNELS
+imm 09C0 SFX_CHANNELS
+imm 0BB8 SFX_CHANNELS
+imm 0BCA SFX_VOLUME
+imm 0BCF SFX_CHANNELS
+imm 0BF1 SFX_CHANNELS
+imm 0C27 SFX_CHANNELS
+imm 0CBB HOSTCMD_VOLUME_REPORT
+imm 0CCA HOSTCMD_TRANSFER
+imm 0CD7 HOSTCMD_PLAY_SONG
+imm 0CDE HOSTCMD_PLAY_SFX
+imm 0CE5 HOSTCMD_BUILTIN_SFX
+imm 0CE9 HOSTCMD_BUILTIN_SFX+$10
+imm 0CF3 DSP_KOF
+imm 0D0A TICK_DIVIDER
+opnd 0D7B 0 chanSeqPtr-1
+imm 0D8A <songData
+imm 0D8C >songData
+imm 0E1E <sfxTable
+imm 0E20 >sfxTable
+imm 0E4F SFX_CHANNELS+12
+imm 0E57 SFX_CHANNELS
+imm 0E6A SFX_CHANNELS+12
+opnd 0EB6 0 sfxVoiceId-1
+imm 0F14 SFX_CHANNELS+14
+imm 0F24 SFX_CHANNELS+14
+opnd 0FD2 0 sfxVoiceId-1
+opnd 1174 0 sfxVoiceId-1
+imm 1191 DSP_ADSR1
+imm 11A4 DSP_VOLL
+opnd 11C4 0 a:voiceVolume-1
+imm 11CB DSP_ADSR1
+imm 12B7 TICK_DIVIDER
+imm 12BB TICK_DIVIDER_FAST
+imm 12DE DSP_FLG
+imm 12E3 FLG_ECHO_OFF
+imm 12E9 DSP_EON
+imm 12EE DSP_EFB
+imm 12F3 DSP_EVOLL
+imm 12F8 DSP_EVOLR
+imm 12FD DSP_EDL
+imm 1317 ECHO_BUFFER_END
+imm 1319 DSP_ESA
+imm 1339 ECHO_BUFFER_END
+imm 134B DSP_FLG
+imm 1350 $FF^FLG_ECHO_OFF
+imm 1363 DSP_EVOLL
+imm 1368 DSP_EVOLR
+imm 1376 DSP_FIR
+imm 1387 DSP_EFB
+imm 138E scratch
+imm 1392 voiceVolume
+imm 139A DSP_OUTX
+imm 139F $40+DSP_OUTX
+row 158C .byte DSP_KON, DSP_KOF, DSP_PMON, DSP_NON, DSP_EON, DSP_FLG
+row 1592 .byte keyOnBits, keyOffBits, pitchModBits, noiseBits, echoBits, flgShadow
+cmt 1484 Number of operand bytes of each sequence command, $D2-$FF.
+cmt 14F2 S-DSP pitch for note numbers 48-59 (other octaves are shifted from these).  Entry 11,
+cmt 14F2 $1000, plays a sample at its recorded rate; with the -10 applied in Seq_NextNote that
+cmt 14F2 is the note "a" of octave 5.  The 13th entry is never read.
+cmt 150C Four sets of the eight echo FIR coefficients (echo preset byte 3).
+cmt 152C Note length in ticks for each of the 15 length indexes (a whole note is 192).
+cmt 153B Sequences for host commands $10-$1F (0 = none).
+cmt 158C The registers written from their shadows at the start of every main-loop pass,
+cmt 158C read from the last entry to the first (KON is written last).
+
+# ---------------------------------------------------------------------------------------
+# tables.s (generated comments)
+eol 1418 mode 0 is the end marker and never dispatched
+eol 141A mode 1
+eol 141C mode 2
+eol 141E mode 3
+eol 1420 mode 4
+eol 1422 mode 5
+eol 1424 mode 6
+eol 1426 mode 7
+eol 1428 $D2 volume  (1 operand byte)
+eol 142A $D3 volume_fade  (2 operand bytes)
+eol 142C $D4 pan  (1 operand byte)
+eol 142E $D5 pan_fade  (2 operand bytes)
+eol 1430 $D6 pitch_slide  (2 operand bytes)
+eol 1432 $D7 vibrato  (3 operand bytes)
+eol 1434 $D8 vibrato_off
+eol 1436 $D9 tremolo  (3 operand bytes)
+eol 1438 $DA tremolo_off
+eol 143A $DB pan_sweep  (2 operand bytes)
+eol 143C $DC pan_sweep_off
+eol 143E $DD noise_clock  (1 operand byte)
+eol 1440 $DE noise_on
+eol 1442 $DF noise_off
+eol 1444 $E0 pitch_mod_on
+eol 1446 $E1 pitch_mod_off
+eol 1448 $E2 echo_on
+eol 144A $E3 echo_off
+eol 144C $E4 octave  (1 operand byte)
+eol 144E $E5 octave up
+eol 1450 $E6 octave down
+eol 1452 $E7 transpose  (1 operand byte)
+eol 1454 $E8 transpose_add  (1 operand byte)
+eol 1456 $E9 detune  (1 operand byte)
+eol 1458 $EA instrument  (1 operand byte)
+eol 145A $EB attack  (1 operand byte)
+eol 145C $EC decay  (1 operand byte)
+eol 145E $ED sustain_level  (1 operand byte)
+eol 1460 $EE sustain_rate  (1 operand byte)
+eol 1462 $EF adsr_default
+eol 1464 $F0 loop  (1 operand byte)
+eol 1466 $F1 loop_end
+eol 1468 $F2 end
+eol 146A $F3 tempo  (1 operand byte)
+eol 146C $F4 tempo_fade  (2 operand bytes)
+eol 146E $F5 unused_f5  (1 operand byte)
+eol 1470 $F6 unused_f6  (2 operand bytes)
+eol 1472 $F7 unused_f7  (2 operand bytes)
+eol 1474 $F8 group_volume  (1 operand byte)
+eol 1476 $F9 jump_on_pass  (3 operand bytes)
+eol 1478 $FA jump  (2 operand bytes)
+eol 147A $FB jump_on_signal  (2 operand bytes)
+eol 147C $FC pass_reset
+eol 147E $FD group_volume_except  (1 operand byte)
+eol 1480 $FE end_fe
+eol 1482 $FF end_ff
+eol 14B2 $80 music volume
+eol 14B4 $81
+eol 14B6 $82
+eol 14B8 $83 music volume, fade progress reported
+eol 14BA $84
+eol 14BC $85
+eol 14BE $86 tempo scale
+eol 14C0 $87
+eol 14C2 $88
+eol 14C4 $89 pitch scale
+eol 14C6 $8A
+eol 14C8 $8B
+eol 14CA $8C
+eol 14CC $8D
+eol 14CE $8E
+eol 14D0 $8F
+eol 14D2 $F0 stop music and sound effects
+eol 14D4 $F1 stop music
+eol 14D6 $F2 stop sound effects
+eol 14D8 $F3 stereo
+eol 14DA $F4 mono
+eol 14DC $F5 mute voices
+eol 14DE $F6 pause
+eol 14E0 $F7 resume
+eol 14E2 $F8 fast-forward on
+eol 14E4 $F9 fast-forward on
+eol 14E6 $FA fast-forward off
+eol 14E8 $FB signal
+eol 14EA $FC swap sound-effect sides
+eol 14EC $FD
+eol 14EE $FE data transfer (taken by Host_Poll before the table is used)
+eol 14F0 $FF level meter
+cmt 155B Built-in sound effect 0 (host command $10):
+cmt 155B   volume 255
+cmt 155B   instrument 3
+cmt 155B   octave 8
+cmt 155B   pitch_slide 40, 116
+cmt 155B   vibrato 0, 4, 255
+cmt 155B   f24
+cmt 155B   end
+cmt 156A Built-in sound effect 1 (host command $11):
+cmt 156A   volume 255
+cmt 156A   instrument 0
+cmt 156A   octave 4
+cmt 156A   vibrato 0, 0, 255
+cmt 156A   pitch_slide 4, 12
+cmt 156A   c24 c+32
+cmt 156A   end
+cmt 157A Built-in sound effect 2 (host command $12):
+cmt 157A   volume 255
+cmt 157A   instrument 3
+cmt 157A   octave 7
+cmt 157A   vibrato 0, 24, 221
+cmt 157A   a48
+cmt 157A   pitch_slide 24, 126
+cmt 157A   sustain_rate 20
+cmt 157A   g8
+cmt 157A   end
+
+# ---------------------------------------------------------------------------------------
+# line comments
+eol 0248 clear the input ports, stop the timers
+eol 024E start timer 0
+eol 0266 key off every voice on the first pass
+eol 026C tempoScale and pitchScale = $80: no change
+eol 0272 no sound effect on any voice
+eol 027C wait for the next timer 0 tick
+eol 0280 FLG, EON, NON, PMON, KOF, KON from their shadows
+eol 0290 Y = 0: the key on / key off requests are done
+eol 0297 status: CPUIO2 = musicChans, CPUIO3 = sfxChans
+eol 029E CPUIO1 = 0, or the fade steps left after command $83
+eol 02AF no global fades while paused
+eol 02C5 music channels whose voice is not taken by a sound effect
+eol 02F9 A = high byte of tempo * (tempoScale ^ $80)
+eol 02FF scale below $80: that product is the tempo (at least 1)
+eol 0302 scale $80 and above: tempo + 2 * product, at most $FF
+eol 0314 fast-forward: a tick on every pass
+eol 0330 the voice is playing a sound effect
+eol 0336 2 ticks left: key off, unless the next note is a tie
+eol 035B tempo fade
+eol 038B 2 ticks left: key off, unless the next note is a tie
+eol 03BD A = pitch (0-11 note, 12 tie, 13 rest), Y = length index
+eol 03D1 rest
+eol 03D6 tie: only a pending pitch slide is started
+eol 03DE the voice is playing a sound effect: no note
+eol 03EF note number = octave * 12 + pitch + transpose - 10
+eol 040E 7: fade in over three stages when there is a delay (Lfo_Step)
+eol 0415 depth $C0 and above (two-sided wave) starts from phase $80
+eol 0473 the voice is playing a sound effect: no key on
+eol 0485 pending pitch_slide: retarget the note ...
+eol 049E ... and spread the pitch difference over chanSlideTicks
+eol 04CA a slide moves by at least 1 per tick
+eol 04ED A = note / 12 (octave), Y = note % 12
+eol 0504 fine tune + detune, signed
+eol 050D pitchResult = pitchBase * fine / 256
+eol 051B scale: add (high byte of that) * scale / 256
+eol 052B fine < 0: the product is the pitch, ratio (256 + fine) / 256
+eol 052D fine >= 0: add the table pitch, ratio 1 + fine / 256
+eol 0531 Note_PitchTable is for note / 12 = 4: shift by the difference
+eol 054E carry is set: the caller compared with FIRST_COMMAND
+eol 0560 no operand: RET enters the handler with A = 0
+eol 0581 end of the track: not a tie
+eol 059B loop_end: does the real pass go back?
+eol 05A5 last pass: leave the loop (the level wraps like SeqCmd_LoopEnd)
+cmt 05C6 jump_on_pass.  SeqCmd_JumpOnPass tests chanPassCount+x against the operand; this copy
+cmt 05C6 indexes the counter and the sequence with the loop level in Y instead, so it only
+cmt 05C6 predicts the jump correctly where that level is 0 (channel 0, outside its loops).
+eol 05DB jump_on_signal: will jump if the signal is pending
+eol 05E9 any other command: skip its operands
+eol 05F8 tie if NOTE_TIE <= byte < NOTE_REST
+eol 063B fade: step = (target - tempo) / ticks, 8.8
+eol 0680 step = (target - volume) / ticks, 8.8
+eol 06C4 sound effect: pan += operand - $80, clamped to $FF
+eol 06D5 operand below $80: pan + ($80 - operand) if that carries, else 0
+eol 06F0 step = (target - pan) / ticks, 8.8
+eol 0720 ticks + 1
+eol 0763 period + 1; the first half sweep takes half of it
+eol 0776 bit 7 of the depth: start towards the other side
+eol 078C step = depth * 256 / period
+eol 0803 keep the top three bits of FLG, replace the noise clock
+eol 0885 A = voice * $10 + SRCN
+eol 08AB Y = voice * $10 + ADSR1
+eol 090D target = operand + songAddrDelta
+eol 0944 next level; the 5th wraps to the channel's first
+eol 0955 stored count = operand + 1, 0 stays 0 (endless)
+eol 095D remember where the body starts
+eol 0970 0: endless
+eol 0972 passes left
+eol 0975 last pass done: close the level (wrapping like SeqCmd_Loop)
+eol 09BC drop the return address into Seq_NextNote
+eol 09CC free the voice for Sfx_FindPlaying
+eol 09E8 volume fade
+eol 0A05 rewrite the voice volume only when the integer part changed
+eol 0A13 pan fade
+eol 0A43 pitch slide
+eol 0A49 last tick: clear the step
+eol 0A6A pan sweep: offset += step, clamped to -128..127
+eol 0AA1 at the end of the half period turn round
+eol 0ACB vibrato: a step every chanVibratoPeriod passes, after the delay
+eol 0AEF scratch2 = pitch * 15 / 256
+eol 0B04 offset = that * magnitude * 2 / 256, negated if phase bit 7 is set
+eol 0B3C tremolo: a step every chanTremoloPeriod passes, after the delay
+eol 0B63 anything to rewrite?
+eol 0B6D scratch+1 = voice * $10 (VOLL register)
+eol 0B7A centre when mono
+eol 0B80 pan + sweep offset, clamped to 0..$FF
+eol 0B98 left uses 255 - pan, right uses pan
+eol 0BA2 tremolo: volume * (1 + m / 128) one way, volume * (1 - m / 128) the other
+eol 0BBC music: x musicVolume ...
+eol 0BBF ... x groupVolume unless the instrument is the exempt one
+eol 0BCA sound effect: fixed master volume
+eol 0BD3 sound effects with swapped sides: store the levels swapped
+eol 0BDF muted voice
+eol 0BED VOLL / VOLR = level / 2
+eol 0BF5 swapped sides: write the other register
+eol 0C0A scratch+1 = voice * $10 + PITCHL
+eol 0C12 pitch = chanPitch + vibrato offset
+eol 0C2B music: pitchScale.  Below $80: pitch * (scale + $80) / 256 ...
+eol 0C40 ... from $80: pitch + 2 * pitch * (scale - $80) / 256
+eol 0C5E amplitude = (depth & $3F) * 2 + 1
+eol 0C63 depth bits 7 and 6 set: flip the sign of the last level
+eol 0C73 ramp stages left: 1/4, then 1/2, then 3/4 of the amplitude
+eol 0C9E bit 7 of the result = not (depth bit 6)
+eol 0CB3 latch the command and its operands
+eol 0CBB command $83: operand to CPUIO1 at once (the 65816 waits for 0 there)
+eol 0CC1 acknowledge: echo the command
+eol 0CC3 wait for the 65816 to change CPUIO0
+eol 0CD1 $80-$FF
+eol 0CF1 key off every voice
+eol 0CFB one 8 ms tick for the voices to release
+eol 0D10 handshake 1: CPUIO2 = echo delay, CPUIO3 = echo volume
+eol 0D22 handshake 2: CPUIO2 = echo feedback, CPUIO3 = FIR preset
+eol 0D33 the song, missing samples and the instrument tables
+eol 0D68 the level meter keeps its mute bits
+eol 0D70 transfer closed with mode byte 8: no song to start
+eol 0D76 copy the 8 track pointers of the header
+eol 0D8A songAddrDelta = songData - base
+eol 0D97 tracks that point at the end address are unused
+eol 0DBE musicVolume = high nibble of operand 3, x17
+eol 0DC8 then fade to its low nibble; length = high nibble of operand 2
+eol 0DDD back to the main loop with an empty stack
+eol 0DE5 no open loop: level = channel * 4
+eol 0E0D 1 tick: the first note is read on the next tick
+eol 0E10 workPtr = sfxTable + number * 4
+eol 0E28 high byte of the first voice pointer
+eol 0E2E high byte of the second voice pointer
+eol 0E61 voices 1-7 all busy
+eol 0E6C two free neighbours, from voices 6+7 down
+eol 0E80 key off both voices and clear their state
+eol 0EB1 both voices carry the effect number
+eol 0EBE second voice pointer to the upper voice, first to the lower
+eol 0ECC 2 ticks before the first note
+eol 0ECE volume 100
+eol 0ED3 pan start, fade length and step from Sfx_SetupPan
+eol 0EE8 instrument slot 4 until the sequence selects one
+eol 0F08 number $FE, restart allowed, centre pan
+eol 0F1C all 8 voices busy
+eol 0F26 highest free voice
+eol 0F91 low nibble of operand 3: pan at the end (0 = centre)
+eol 0F9C high nibble of operand 3: pan at the start (0 = centre)
+eol 0FA3 high nibble of operand 2: fade length in ticks
+eol 0FB5 no fade
+eol 0FB8 step = (end - start) / length, 8.8
+eol 0FDB low nibble of operand 2 = 0: no restart while it plays
+eol 0FE1 channel index of the voice that plays it
+eol 1001 $80-$8F -> entries 0-15, $F0-$FF -> entries 16-31
+eol 1016 volume nibble x17 -> 0..255
+eol 101D CPUIO1 = fade length (see command $83)
+eol 1028 no fade: set the volume now
+eol 1035 step = (target - volume) / length, 8.8, at least 1
+eol 1066 low nibble n: 0 or 8 normal ($80), 1-7 $80 + n * 18, 9-15 (n - 9) * 18
+eol 10C0 (the command byte is not used afterwards)
+eol 111F bit 0 of the command: $F3 stereo, $F4 mono
+eol 1128 rewrite every voice volume
+eol 112C bit 1 of the command: $F2 leaves the music alone
+eol 1150 bit 0 of the command: $F1 leaves the sound effects alone
+eol 117D rewrite every voice volume
+eol 1185 carry = operand not 0
+eol 118E bit 0 of the command: $F7 resume
+eol 1191 ADSR1 bit 7 off: GAIN mode, and GAIN was set to hold the level at reset
+eol 11A2 VOLL = VOLR = 0 on every voice
+eol 11B6 remember which channels were active and stop them
+eol 11CB ADSR1 bit 7 back on
+eol 11EC kept for Host_PlaySong (bit 3)
+eol 11F4 mode 0: acknowledge, transfer done
+eol 11FA target address
+eol 1207 acknowledge and wait for the first unit
+eol 1233 CPUIO0 = 0 ends the block
+eol 1270 destination
+eol 127C length
+eol 1299 another move: its source
+eol 12AC flags.FLAG_FAST = not bit 1 of the command
+eol 12E1 no echo writes while the buffer moves
+eol 1301 the delay in effect until now
+eol 130C a delay of 0 still needs a 4-byte buffer: treat as 1
+eol 1310 ESA = $FA - delay * 8
+eol 1326 timer 1: 128 / 8000 Hz = 16 ms, the unit of EDL
+eol 132F clear from echoBuffer to $F9FF
+eol 133E wait echoDelayOld * 16 ms: the DSP may still write the old buffer
+eol 134B echo writes on
+eol 1354 wait echoDelay * 16 ms
+eol 136D 8 coefficients of the chosen preset to FIR0-FIR7
+eol 1397 this pass: voices 0-3 or 4-7
+eol 13B7 left level * OUTX -> bits 4-6
+eol 13BF right level * OUTX -> bits 0-2
+eol 13D9 the four bytes go out on CPUIO0-3
+eol 13E5 music volume
+eol 13F8 tempo scale
+eol 1404 pitch scale
+eol 1394 (pitchOctave is scratch here: bit 7 marks voices 4-7)
+eol 139A (chanBit is scratch here: the OUTX register number)
+eol 0C6F the last level was not 0: this one is 0
+eol 0CAA same magnitude, negative
