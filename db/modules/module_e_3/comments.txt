@@ -1,9 +1,10 @@
 # module_e_3: routine headers. Every routine uses the frame prologue (PHD / PHP / REP #$20 /
 # TSC / SEC / SBC #n / TCD / TCS) unless noted: direct-page operands are stack locals.
-# The spell effects are started by Fx_RunSpellEffect (C1:3B3C) through the JSL thunks of
+# The spell effects are started by Fx_RunSpellEffect through the JSL thunks of
 # Fx_SpellKindHandlers; their step/end handlers are stored as the bank-C1 thunks next to
-# those (C1:2805, C1:2BED, ...), which jump here. Step handlers get X = their record and
-# Y = the FxSpellEffect and return A = $FF (or $FFFF) while running, 0 when done.
+# those (Fx_StepDarkForceThunk, Fx_StepFireballThunk, ...), which jump here. Step handlers get
+# X = their record and Y = their FxEffectSlot and return A low byte = $FF while running, 0 when
+# done; end handlers get X = their record and Y = the FxSpellEffect.
 CF:FE00 head Reads the controllers through a multitap when one is plugged into port 2
 CF:FE00 head (Joy_DetectMultitap): pads 1-3 into joypadHeld, joypadHeld+2, joypadHeld+4.
 CF:FE00 head Without a multitap it copies JOY1 and JOY2 and clears the third word.
@@ -11,9 +12,9 @@ CF:FE00 head   Called with JSL from Joy_ReadHardware. Out: A = $FFFF with a mult
 CF:FE00 head   Sets DB = 0 for the reads; 8-bit A, 16-bit index on entry.
 CF:FE34 pre  no multitap: the two auto-read pads, no third pad
 CF:FE47 eol  keep A through the epilogue
-CF:FE70 head Detects multitaps: with the latch held high, reads 8 bits of data line 2 of each
-CF:FE70 head port, then 8 more with it released. A port whose first byte is $FF and second
-CF:FE70 head is not is a multitap. Uses the caller's frame (D unchanged).
+CF:FE70 head Detects multitaps: waits for auto-read to end, then with the latch held high reads 8 bits of
+CF:FE70 head   data line 2 of each port, then 8 more with it released. A port whose first byte is $FF and
+CF:FE70 head   second is not is a multitap. Uses the caller's frame (D unchanged; z:$11-$14 scratch).
 CF:FE70 head   Out: caller's z:$01 bit 7 = multitap on port 1, bit 6 = on port 2.
 CF:FE7C eol  latch high
 CF:FE97 eol  latch low
@@ -25,99 +26,104 @@ CF:FF2A head   z:$0C-$10 the signature nibbles plus one more bit per pad.
 CF:FF6F eol  select the second pair of multitap pads
 CF:FF9B eol  select the first pair again
 D3:EA00 head Far wrapper of Fx_StartDarkForce (Fx_SpellKindHandlers kind 3, spell $25).
-D3:EA04 head Starts Dark Force (kind 3, spell $25). First round: loads effect DC:F81E into
-D3:EA04 head slot 3 with the palette layer handlers, sets repeat, and gives every target slot
-D3:EA04 head a Dark Force record (Fx_AllocDarkForce) with the step / end thunks C1:2805 /
-D3:EA04 head C1:280A. Second round (repeat set): starts the target bursts and clears repeat.
-D3:EA04 head   In: Y = FxSpellEffect.
+D3:EA04 head Starts Dark Force (kind 3, spell $25). First round: loads Fx_DarkForceEffect into slot 3 with
+D3:EA04 head   the palette layer handlers, sets repeat, frameLimit = 0 (65536 frames), and gives each of the
+D3:EA04 head   first targetCount slots a Dark Force record (Fx_AllocDarkForce; order = targetCount down to 1)
+D3:EA04 head   with Fx_StepDarkForceThunk / Fx_FreeDarkForceThunk. Second round (repeat set): starts the
+D3:EA04 head   target bursts (Fx_StartTargetBurstsFar) and clears repeat. In: Y = FxSpellEffect.
 D3:EA93 head Respawns one Dark Force particle at a random angle (multiple of 16) $60 pixels from
 D3:EA93 head the target, with a velocity that brings it to the target in 20 frames when it is
 D3:EA93 head added 1, 2, ... 20 times (1+2+...+20 = 210 = $D2). When the record's lifetime has
 D3:EA93 head run out the particle is marked finished (age $8000) instead.
 D3:EA93 head   In: X = FxDarkForce, Y = FxDarkForceParticle.
-D3:EB83 head Allocates a Dark Force record for one target: target position, lifetime 50, and
-D3:EB83 head five particles with a sprite each, spawned with random delays of up to 128 frames.
-D3:EB83 head   In: A = target slot, X = loaded effect (palette from its byte $18). Out: X = record.
-D3:EBFF head Far wrapper of Fx_FreeDarkForce (reached through the end-handler thunk C1:280A).
+D3:EB83 head Allocates a Dark Force record for one target ($58 bytes zeroed): target position, lifetime 50,
+D3:EB83 head   and five particles with a sprite each (priority $0F), spawned with random delays of 0-127 frames.
+D3:EB83 head   In: A low byte = target slot, X = loaded effect. Out: X = record. The sprite palette it
+D3:EB83 head   works out from the effect's colourSelect (bits 4-6) is never used.
+D3:EBFF head Far wrapper of Fx_FreeDarkForce (reached through Fx_FreeDarkForceThunk).
 D3:EC03 head End handler of Dark Force: frees the five sprites and the record. In: X = FxDarkForce.
 D3:EC44 head Moves one Dark Force particle: while its age is negative it counts up hidden;
-D3:EC44 head otherwise adds its velocity (age+1) times, picks the animation frame from age^2/37
-D3:EC44 head (entries from DC:F82E), and respawns it after 20 frames.
+D3:EC44 head   otherwise adds its velocity (age+1) times, shows frame (age^2/37, even) of
+D3:EC44 head   Fx_DarkForceFrames (Fx_SetSpriteFromFrameFar) and respawns it once age reaches 20.
 D3:EC44 head   In: X = FxDarkForce, Y = particle. Out: A = 0 when the particle is waiting or
 D3:EC44 head   finished, $FFFF when it moved.
-D3:ED09 head Far wrapper of Fx_StepDarkForce (step-handler thunk C1:2805).
+D3:ED09 head Far wrapper of Fx_StepDarkForce (reached through Fx_StepDarkForceThunk).
 D3:ED0D head Step handler of Dark Force: moves the five particles.
-D3:ED0D head   In: X = FxDarkForce. Out: A = $FF while particles move or lifetime remains, else 0.
-D3:ED5F head Allocates a fireball for one target ($240 bytes filled with $F0): start position,
-D3:ED5F head heading, target position and ten trail sprites, whose frame bases and start delays
-D3:ED5F head come from DC:F88F / DC:F899.
+D3:ED0D head   In: X = FxDarkForce. Out: A low byte = $FF while a particle moved or lifetime (low byte) is
+D3:ED0D head   non-zero, else 0.
+D3:ED5F head Allocates a fireball for one target ($240 bytes filled with $F0): start position (also history
+D3:ED5F head   entry 0), heading, target position and ten trail sprites (priority 3, palette = colourSelect
+D3:ED5F head   bits 4-6), whose frame bases and start delays come from Fx_FireballTrailFrameBases /
+D3:ED5F head   Fx_FireballTrailHistory (in reverse order).
 D3:ED5F head   In: A low = heading, A high = target slot, X low = start x, X high = start y,
-D3:ED5F head   Y = loaded effect (palette from its byte $18). Out: X = FxFireball.
-D3:EE14 head Far wrapper of Fx_FreeFireball (end-handler thunk C1:2BF2).
+D3:ED5F head   Y = loaded effect. Out: X = FxFireball.
+D3:EE14 head Far wrapper of Fx_FreeFireball (reached through Fx_FreeFireballThunk).
 D3:EE18 head End handler of a fireball: frees the ten trail sprites and the record.
 D3:EE18 head   In: X = FxFireball.
 D3:EE5C head Far wrapper of Fx_StartFireball (Fx_SpellKindHandlers kind 0, spell $0C).
-D3:EE60 head Starts Fireball (kind 0, spell $0C): loads effect DC:F8A3 into slot 3 with the
-D3:EE60 head palette layer, frame limit $F0, and launches one fireball per target from the
-D3:EE60 head caster, headings heading+$C0, +$100, +$140, ... Slots 1 and 2 get a fireball
-D3:EE60 head (aimed at the slot's target) even when the cast had fewer targets, so there are
-D3:EE60 head always three; their phase counters start at 2, 3 and 6 to stagger them.
+D3:EE60 head Starts Fireball (kind 0, spell $0C): loads Fx_FireballEffect into slot 3 with the palette
+D3:EE60 head   layer, frame limit $F0, and launches one fireball per target from the effect position,
+D3:EE60 head   headings heading - $40, heading, heading + $40. Slots 1 and 2 get a fireball (aimed at the
+D3:EE60 head   slot's target, heading / heading + $40) even when the cast had fewer targets, so there are
+D3:EE60 head   always three; their phase counters start at 2, 3 and 6 to stagger them.
 D3:EE60 head   In: Y = FxSpellEffect.
-D3:EF74 head Draws one trail sprite of a fireball: frame (A*3 + frameBase)*2 from DC:F859 at
-D3:EF74 head the trail entry's position. Stack frame without locals (D = S+1).
+D3:EF74 head Draws one trail sprite of a fireball: frame (A*3 + frameBase)*2 of Fx_FireballTrailFrames at
+D3:EF74 head   the trail entry's position. Stack frame without locals (D = S+1).
 D3:EF74 head   In: A = frame step (0-8), X = FxFireballTrail.
 D3:EFAE head Returns the address of an entry of the fireball's position history.
 D3:EFAE head   In: A = entry index (0-119), X = FxFireball. Out: Y = FxFireball::history + 4*A.
 D3:EFC4 head Moves a fireball A pixels along its heading (Fx_ScaleByteBySine / Cosine into the
-D3:EFC4 head fixed position), writes the new position into the history ring, and moves each
-D3:EFC4 head started trail sprite to the history entry it follows; the first seven use frame
-D3:EFC4 head step 8, the last three the heading's octant.
-D3:EFC4 head   In: A = speed, X = FxFireball.
-D3:F0B1 head Plays sound $52 (panned by the fireball's x) and turns the offset from the
-D3:F0B1 head fireball to its target into the fireball's own frame of reference.
-D3:F0B1 head   In: X = FxFireball. Out: X = distance ahead (along the heading), Y = sideways
-D3:F0B1 head   distance (signed).
-D3:F159 head Far wrapper of Fx_StepFireball (step-handler thunk C1:2BED).
-D3:F15D head Step handler of a fireball: on four of every six frames (phase 5, 4, 3, 1) it
-D3:F15D head steers toward the target: when no turn is pending and sideways*256/ahead is
-D3:F15D head below $20 it starts a turn of 32 (applied 8 per update), otherwise it turns 8 at
-D3:F15D head once; then moves 5 pixels, or 2 when the distance ahead has stopped shrinking. Always returns A = $FF (the frame limit ends
-D3:F15D head the effect). In: X = FxFireball.
+D3:EFC4 head   fixed position), writes the new position into the history ring (120 entries), and moves each
+D3:EFC4 head   started trail sprite to the history entry it follows; the first seven use frame step 8, the
+D3:EFC4 head   last three the heading's octant. Waiting trail sprites (historyIndex bit 7) count up to 0.
+D3:EFC4 head   In: A low byte = speed, X = FxFireball.
+D3:F0B1 head Plays sound $52 (panned by the fireball's x) and turns the offset from the fireball to its
+D3:F0B1 head   target into the fireball's own frame of reference, at half scale: |dx| and |dy| (low bytes
+D3:F0B1 head   only) are halved before the sine / cosine products.
+D3:F0B1 head   In: X = FxFireball. Out: X = distance ahead (along the heading), Y = sideways distance,
+D3:F0B1 head   both signed 8.8 of the half distance.
+D3:F159 head Far wrapper of Fx_StepFireball (reached through Fx_StepFireballThunk).
+D3:F15D head Step handler of a fireball: on four of every six frames (phase 5, 4, 3, 1) it steers: when
+D3:F15D head   no turn is pending and |sideways| / (|ahead| / 256) is below $20 it starts a turn of 32
+D3:F15D head   against the sideways sign (applied 8 per update), otherwise it turns 8 toward that sign
+D3:F15D head   at once; then moves 5 pixels, or 2 when |ahead| has not shrunk since the last steering
+D3:F15D head   step (on updates that only apply a pending turn, the local holding |ahead| is never set).
+D3:F15D head   Always returns A low byte = $FF (the frame limit ends the effect). In: X = FxFireball.
 D3:F228 head Far wrapper of Fx_StartFireBouquet (Fx_SpellKindHandlers kind 4, spell $10).
-D3:F22C head Starts Fire Bouquet (kind 4, spell $10): loads effect DC:FC32 into slot 3 with the
-D3:F22C head palette layer, frame limit $EB, and puts one Fire Bouquet record on slot 0's
-D3:F22C head target with the step / end thunks C1:2EE7 / C1:2EE2. In: Y = FxSpellEffect.
-D3:F287 head Allocates the Fire Bouquet record: target position, eight groups of two flowers
-D3:F287 head of four sprites each, angle step 16, first launch next frame.
-D3:F287 head   In: A = target slot, X = loaded effect (palette from its byte $18).
-D3:F287 head   Out: X = FxFireBouquet.
-D3:F306 head Far wrapper of Fx_FreeFireBouquet (end-handler thunk C1:2EE2).
+D3:F22C head Starts Fire Bouquet (kind 4, spell $10): loads Fx_FireBouquetEffect into slot 3 with the
+D3:F22C head   palette layer, frame limit $EB, and puts one Fire Bouquet record on slot 0's target with
+D3:F22C head   Fx_StepFireBouquetThunk / Fx_FreeFireBouquetThunk. In: Y = FxSpellEffect.
+D3:F287 head Allocates the Fire Bouquet record ($EE bytes zeroed): target position, eight groups of two
+D3:F287 head   flowers of four sprites each (palette = colourSelect bits 4-6), angle step 16, first
+D3:F287 head   launch next frame. In: A low byte = target slot, X = loaded effect. Out: X = FxFireBouquet.
+D3:F306 head Far wrapper of Fx_FreeFireBouquet (reached through Fx_FreeFireBouquetThunk).
 D3:F30A head End handler of Fire Bouquet: frees the 16 sprite lists and the record.
 D3:F30A head   In: X = FxFireBouquet.
-D3:F34F head Draws one flower: frame A (0-4, 8-byte entries from DC:FC42) on its four sprites
-D3:F34F head around the flower's centre; frame 5 and later draw nothing.
-D3:F34F head   In: A = frame, X = FxBouquetFlower. Stack frame without locals.
-D3:F398 head Launches the next group every 5 frames: advances the angle by angleStep and
-D3:F398 head places the group's two flowers $30 pixels from the centre on opposite sides.
-D3:F398 head After eight groups a round ends; at the third round sound $49 plays and the
-D3:F398 head direction is reversed, and from round 2 on nothing more is launched.
-D3:F398 head   In: X = FxFireBouquet.
+D3:F34F head Draws one flower: frame A (0-4, 8-byte entries of Fx_BouquetFlowerFrames) on its four
+D3:F34F head   sprites around the flower's centre; frame 5 and later draw nothing.
+D3:F34F head   In: A low byte = frame, X = FxBouquetFlower. Stack frame without locals.
+D3:F398 head Called when launchTimer runs out; sets it to 5 and launches group groupIndex (its two
+D3:F398 head   flowers $30 pixels from the centre on opposite sides at angle, frame 0, first draw next
+D3:F398 head   frame), then angle += angleStep. Every eight calls round advances: while it is 2 nothing
+D3:F398 head   is launched; when it would reach 3, sound $49 plays, angleStep is negated and round is 0
+D3:F398 head   again. In: X = FxFireBouquet.
 D3:F47C head Draws both flowers of a group at its current frame, advances the frame and waits
 D3:F47C head 6 frames. In: X = FxBouquetGroup.
-D3:F4AF head Far wrapper of Fx_StepFireBouquet (step-handler thunk C1:2EE7).
+D3:F4AF head Far wrapper of Fx_StepFireBouquet (reached through Fx_StepFireBouquetThunk).
 D3:F4B3 head Step handler of Fire Bouquet: launches groups (Fx_LaunchBouquetFlowers) and
 D3:F4B3 head animates the eight groups. Always returns $FF. In: X = FxFireBouquet.
-D3:F4F1 head Allocates the field particle record (called with JSL by Fx_InitFieldEffect, which
-D3:F4F1 head keeps it in fxFieldEffect): reserves 40 sprites it never uses, then one sprite for
-D3:F4F1 head each of the 24 particles. Ends with RTL.
-D3:F4F1 head   Out: X and A = FxFieldParticles.
+D3:F4F1 head Allocates the field particle record ($112 bytes zeroed; spawnTimer = $FFFF, driftTimer = 1;
+D3:F4F1 head   called with JSL by Fx_InitFieldEffect, which keeps it in fxFieldEffect): reserves 40
+D3:F4F1 head   sprites it never uses, then one sprite for each of the 24 particles. Ends with RTL.
+D3:F4F1 head   Out: X = FxFieldParticles.
 D3:F567 head Adds the current drift change to one drift velocity: $100 plus the random byte to
 D3:F567 head the y velocity (clearing its top byte on overflow), the signed random byte to the
 D3:F567 head x velocity. In: X = FxFieldDrift, Y = FxFieldParticles::driftChange.
 D3:F5B8 head Damps a drift velocity: estimates its length as (max + min/2)/2 of |vx| and |vy|,
-D3:F5B8 head scales it by A with the Mode 7 multiplier (M7A/M7B -> MPYL) and multiplies both
-D3:F5B8 head components by the resulting factor (out of 128).
-D3:F5B8 head   In: A = damping factor (3-5), X = FxFieldDrift.
+D3:F5B8 head   multiplies it by A with the Mode 7 multiplier (M7A/M7B -> MPYL) and multiplies both
+D3:F5B8 head   components by the factor 128 - length*A/64 (kept to 7 bits; out of 128). A component
+D3:F5B8 head   that comes out 0 is cleared with its top byte; otherwise its top byte is kept.
+D3:F5B8 head   In: A low byte = damping factor (3-5), X = FxFieldDrift.
 D3:F683 head Moves a field particle by its drift velocity and draws its sprite there.
 D3:F683 head   In: X = FxFieldParticle, Y = FxFieldDrift. No frame (D unchanged).
 D3:F6C9 head Every 1-16 frames (random) picks a new random drift change and applies it to the
@@ -130,83 +136,87 @@ D3:F79F head every spawnInterval frames the next particle is respawned and the a
 D3:F79F head grows by one up to 24; the drift is updated; each active particle moves. Ends
 D3:F79F head with RTL. In: X = FxFieldParticles.
 D3:F831 head Far wrapper of Fx_StartLucentBeam (Fx_SpellKindHandlers kind 6, spell $28).
-D3:F835 head Starts Lucent Beam (kind 6, spell $28): loads effect DC:FD4A into slot 3 with the
-D3:F835 head palette layer, and gives every target slot a beam that starts at the caster,
-D3:F835 head first direction from heading + $40 per target, with the step / end thunks
-D3:F835 head C1:480B / C1:4806. In: Y = FxSpellEffect.
-D3:F8C2 head Allocates a Lucent Beam record: target position, head at the start position, the
-D3:F8C2 head first direction (heading / 64) with its 16-pixel velocity, a first segment of 2-5
-D3:F8C2 head steps, and 20 segment sprites.
-D3:F8C2 head   In: A low = target slot, A high = heading, Y low = start x, Y high = start y,
-D3:F8C2 head   X = loaded effect (palette from its byte $18). Out: X = FxLucentBeam.
-D3:F97F head Far wrapper of Fx_FreeLucentBeam (end-handler thunk C1:4806).
+D3:F835 head Starts Lucent Beam (kind 6, spell $28): loads Fx_LucentBeamEffect into slot 3 with the
+D3:F835 head   palette layer, frameLimit = 0 (65536 frames), and gives each of the first targetCount slots a
+D3:F835 head   beam that starts at the effect position, target n (1-3) at heading + n * $40, with
+D3:F835 head   Fx_StepLucentBeamThunk / Fx_FreeLucentBeamThunk. In: Y = FxSpellEffect.
+D3:F8C2 head Allocates a Lucent Beam record ($156 bytes zeroed): target position, head at the start
+D3:F8C2 head   position, the first direction (heading / 64: 0 +x, 1 +y, 2 -x, 3 -y) with its 16-pixel
+D3:F8C2 head   velocity, a first segment of 2-5 steps, and 20 segment sprites (priority $0F, palette =
+D3:F8C2 head   colourSelect bits 4-6). In: A low = target slot, A high = heading, Y low = start x,
+D3:F8C2 head   Y high = start y, X = loaded effect. Out: X = FxLucentBeam.
+D3:F97F head Far wrapper of Fx_FreeLucentBeam (reached through Fx_FreeLucentBeamThunk).
 D3:F983 head End handler of Lucent Beam: frees the 20 segment sprites and the record.
 D3:F983 head   In: X = FxLucentBeam.
-D3:F9B8 head Animates the beam segments: when a segment's frame timer runs out it draws the
-D3:F9B8 head next frame; after the third-last frame it holds for 32 frames, after the last the
-D3:F9B8 head segment stops. In: X = first FxBeamSegment. Out: A = number of frames drawn.
+D3:F9B8 head Animates the 20 beam segments: when a segment's frame timer runs out it draws its next frame;
+D3:F9B8 head   when 3 frames are left it holds for 32 frames, after the last the segment stops.
+D3:F9B8 head   In: X = first FxBeamSegment. Out: A = number of frames drawn.
 D3:FA1D head Turns the beam 90 degrees toward the target: when moving vertically it picks right
 D3:FA1D head or left by the target's x, otherwise down or up by its y. The old direction moves
 D3:FA1D head to bits 2-3. In: X = FxLucentBeam. Stack frame without locals.
-D3:FA6F head Sets the beam velocity for its direction and the length of the next straight run
-D3:FA6F head (2-5 segments, one more or less when the target is 16-31 pixels away on the
-D3:FA6F head other axis). In: X = FxLucentBeam. Out: A = velY.
-D3:FB3F head Lays the next beam segment: when the straight run is used up it turns and picks a
-D3:FB3F head new run, and the segment gets the corner frame for the old and new directions;
-D3:FB3F head otherwise the straight frame (DC:FD5A + 12 * frame number). Six frames.
-D3:FB3F head   In: X = FxLucentBeam. Out: Y = the segment.
-D3:FBB6 head Lays the last segment when the head reaches the target (end frame from DC:FE3A or
-D3:FBB6 head DC:FE1A by approach side), stops the head and moves to phase 1 after 120 frames.
+D3:FA6F head Sets the beam velocity for its direction and the length of the next straight run: 2-5 segments,
+D3:FA6F head   one less when the target is 16-31 pixels ahead along the new direction, one more when it is
+D3:FA6F head   16-31 pixels behind. In: X = FxLucentBeam. Out: A = velY.
+D3:FB3F head Lays the next beam segment (segmentIndex + 1, ring of 20): when the straight run is used up it
+D3:FB3F head   turns (Fx_TurnLucentBeam) and picks a new run, and the segment gets the corner frame for the
+D3:FB3F head   old and new directions; otherwise the straight one. Frame = Fx_BeamSegmentFrames + 12 *
+D3:FB3F head   (old direction * 4 + new), six frames. In: X = FxLucentBeam. Out: Y = the segment.
+D3:FBB6 head Lays the last segment when the head reaches the target (end frames Fx_BeamEndFramesB while
+D3:FBB6 head   the target is still ahead along the direction, else Fx_BeamEndFramesA; 8 bytes per
+D3:FBB6 head   direction; four frames), stops the head and moves to phase 1 after 120 frames.
 D3:FBB6 head   In: X = FxLucentBeam. Out: Y = the segment.
 D3:FC44 head Phase 0 of Lucent Beam: moves the head one step and lays a segment there, or the
 D3:FC44 head end segment once it is within 16 pixels of the target on both axes.
 D3:FC44 head   In: Y = FxLucentBeam. Stack frame without locals.
-D3:FCA7 head Phase 1: plays sound $C1 (panned by the target x) and sets CGADSUB = $03 (add to
-D3:FCA7 head BG1 and BG2) through the per-frame register list. In: X = FxLucentBeam (also Y).
-D3:FCD3 head Phase 2: sets CGADSUB = $83 (subtract) through the register list.
-D3:FCD3 head   In: X = FxLucentBeam (also Y).
-D3:FCF5 head Phase 3: ends the beam (phase 4). In: Y = FxLucentBeam.
+D3:FCA7 head Phase 1: plays sound $C1 and sets CGADSUB = $03 (add to BG1 and BG2) through the frame
+D3:FCA7 head   register list; next phase on the next frame. In: Y = FxLucentBeam, X = 2 (phase * 2 from
+D3:FCA7 head   Fx_StepLucentBeam), so the pan byte meant to be the target x is read from 7E:0144 (targetX
+D3:FCA7 head   offset + 2). Out: X = FxLucentBeam.
+D3:FCD3 head Phase 2: sets CGADSUB = $83 (subtract, BG1 and BG2) through the frame register list; next
+D3:FCD3 head   phase on the next frame. In: Y = FxLucentBeam. Out: X = FxLucentBeam.
+D3:FCF5 head Phase 3: ends the beam (phase 4; phaseTimer low byte 0, so no further phase runs).
+D3:FCF5 head   In: Y = FxLucentBeam. Out: X = FxLucentBeam.
 D3:FD05 head Phase handlers of Lucent Beam, indexed by FxLucentBeam::phase (Fx_StepLucentBeam).
-D3:FD0D head Far wrapper of Fx_StepLucentBeam (step-handler thunk C1:480B).
-D3:FD11 head Step handler of Lucent Beam: every phaseTimer frames (2 after each call) runs the
-D3:FD11 head phase handler, then animates the segments.
+D3:FD0D head Far wrapper of Fx_StepLucentBeam (reached through Fx_StepLucentBeamThunk).
+D3:FD11 head Step handler of Lucent Beam: every phaseTimer frames (2 after each call, unless the phase
+D3:FD11 head   handler sets it) runs the phase handler with Y = beam, X = phase * 2 (each handler leaves
+D3:FD11 head   X = beam), then animates the segments.
 D3:FD11 head   In: X = FxLucentBeam. Out: A = 0 in phase 4, else $FFFF. No frame.
-D3:FD3F head Far wrapper of Fx_StartStreaks (from Fx_StartEvilGate, and the unreferenced thunk
-D3:FD3F head Fx_StartStreaksThunk, C1:4810).
+D3:FD3F head Far wrapper of Fx_StartStreaks (from Fx_StartEvilGate, and the unreferenced
+D3:FD3F head   Fx_StartStreaksThunk).
 D3:FD43 head Starts the streaks effect, which Fx_StartEvilGate runs instead of its own one time
-D3:FD43 head in 64: loads effect DC:FE72 into slot 3 with the palette layer, resets
-D3:FD43 head fxStreakOffset to 1 and gives every target slot a streaks record with the
-D3:FD43 head step / end thunks C1:481A / C1:4815. In: Y = FxSpellEffect.
-D3:FDBD head Allocates a streaks record: target position, 20 streak sprites (all unused),
-D3:FDBD head 20 streaks to spawn, the first next frame.
-D3:FDBD head   In: A = target slot, X = loaded effect (palette from its byte $18).
-D3:FDBD head   Out: X = FxStreaks.
-D3:FE39 head Far wrapper of Fx_FreeStreaks (end-handler thunk C1:4815).
+D3:FD43 head   in 64: loads Fx_StreakEffect into slot 3 with the palette layer, frameLimit = 0 (65536
+D3:FD43 head   frames), resets fxStreakOffset to 1 and gives each of the first targetCount slots a streaks
+D3:FD43 head   record with Fx_StepStreaksThunk / Fx_FreeStreaksThunk. In: Y = FxSpellEffect.
+D3:FDBD head Allocates a streaks record ($14A bytes zeroed): target position, 20 streak sprites (palette =
+D3:FDBD head   colourSelect bits 4-6; every streak frame $FFFF = not in use), 20 streaks to spawn, the
+D3:FDBD head   first next frame. In: A low byte = target slot, X = loaded effect. Out: X = FxStreaks.
+D3:FE39 head Far wrapper of Fx_FreeStreaks (reached through Fx_FreeStreaksThunk).
 D3:FE3D head End handler of the streaks: frees the 20 sprites and the record. In: X = FxStreaks.
-D3:FE71 head Moves the streaks left by their velocity and animates them (4 frames from DC:FE82,
-D3:FE71 head 4 frames each); a streak whose x passes -8 is retired.
-D3:FE71 head   In: X = first FxStreak. Out: A = number of streaks drawn.
-D3:FEFB head Spawns the next streak at x = $110 (right of the screen), y = target y +/- 32 at
-D3:FEFB head random, moving left at 1-2 pixels plus a random fraction; the next spawn follows in
-D3:FEFB head 4-35 frames. The last streak starts fxStreakOffset further right with no fraction,
-D3:FEFB head and fxStreakOffset is multiplied by 16 for the next target.
-D3:FEFB head   In: X = FxStreaks.
-D3:FFB9 head Far wrapper of Fx_StepStreaks (step-handler thunk C1:481A).
+D3:FE71 head Moves the streaks left by their velocity and animates them (frames 0-3 of Fx_StreakFrames,
+D3:FE71 head   4 frames each); a streak whose x passes -8 is retired (frame $FFFF, not drawn again).
+D3:FE71 head   In: X = first FxStreak. Out: A low byte = number of streaks drawn.
+D3:FEFB head Spawns the next streak (nextStreak + 1, ring of 20; nothing while that streak is still in
+D3:FEFB head   use) at x = $110 (right of the screen), y = target y - 32 .. +31 at random, velocity -2 plus a
+D3:FEFB head   random fraction (moving left 1-2 pixels); the next spawn follows in 4-35 frames. The last
+D3:FEFB head   streak starts fxStreakOffset further right with no fraction, spawning stops, and
+D3:FEFB head   fxStreakOffset is multiplied by 16 for the next target. In: X = FxStreaks.
+D3:FFB9 head Far wrapper of Fx_StepStreaks (reached through Fx_StepStreaksThunk).
 D3:FFBD head Step handler of the streaks: spawns when the timer runs out and moves them.
 D3:FFBD head   In: X = FxStreaks. Out: A = $FFFF while streaks are drawn or left to spawn, else 0.
 D3:FFBD head No frame.
 DC:F927 head Far wrapper of Fx_StartEvilGate (Fx_SpellKindHandlers kind 2, spell $24).
-DC:F92B head Starts Evil Gate (kind 2, spell $24). One time in 64 (Fx_RandomBelow(64) = 0) it
-DC:F92B head runs Fx_StartStreaks instead. Otherwise loads effect DC:F8D7 into slot 3 with the
-DC:F92B head palette layer, frame limit $10E, and gives every target slot an Evil Gate record
-DC:F92B head with the step / end thunks C1:2C01 / C1:2BFC. In: Y = FxSpellEffect.
-DC:F9B1 head Allocates an Evil Gate record: target position, a list of 16 sprites, phase =
-DC:F9B1 head target slot & 1. In: A = target slot, X = loaded effect (palette from its byte $18).
-DC:F9B1 head   Out: X = FxEvilGate.
-DC:FA04 head Far wrapper of Fx_FreeEvilGate (end-handler thunk C1:2BFC).
+DC:F92B head Starts Evil Gate (kind 2, spell $24). One time in 64 (Fx_RandomBelow(64) = 0) it runs
+DC:F92B head   Fx_StartStreaks instead. Otherwise loads Fx_EvilGateEffect into slot 3 with the palette
+DC:F92B head   layer, frame limit $10E, and gives each of the first targetCount slots an Evil Gate record
+DC:F92B head   with Fx_StepEvilGateThunk / Fx_FreeEvilGateThunk. In: Y = FxSpellEffect.
+DC:F9B1 head Allocates an Evil Gate record ($26 bytes zeroed): target position, a list of 16 sprites
+DC:F9B1 head   (palette = colourSelect bits 4-6), phase = target slot & 1.
+DC:F9B1 head   In: A low byte = target slot, X = loaded effect. Out: X = FxEvilGate.
+DC:FA04 head Far wrapper of Fx_FreeEvilGate (reached through Fx_FreeEvilGateThunk).
 DC:FA08 head End handler of Evil Gate: frees the sprite list and the record. In: X = FxEvilGate.
-DC:FA25 head Draws the 16 sprites of an Evil Gate at its position with picture frame phase
-DC:FA25 head (32-byte frame sets from DC:F8E7). In: X = FxEvilGate. Stack frame without locals.
-DC:FA6A head Far wrapper of Fx_StepEvilGate (step-handler thunk C1:2C01).
+DC:FA25 head Draws the 16 sprites of an Evil Gate at its position with picture frame phase (32-byte
+DC:FA25 head   frame sets of Fx_EvilGateFrames). In: X = FxEvilGate. Stack frame without locals.
+DC:FA6A head Far wrapper of Fx_StepEvilGate (reached through Fx_StepEvilGateThunk).
 DC:FA6E head Step handler of Evil Gate: draws the picture and toggles the frame. Always
 DC:FA6E head returns $FF (the frame limit ends the effect). In: X = FxEvilGate. No frame.

@@ -1,10 +1,9 @@
 # module_e_1 comments (format: docs/database.md). Opcodes and operand forms: docs/formats/ai-scripts.md.
-C1:0010 head Far entry of the reset path: jml Boot_Reset (decompresses the boot program to
-C1:0010 head 7E:8000 and runs it). Reached from the reset vector code (C0:8008), the soft
-C1:0010 head reset in the joypad reader and the return to the title (C0:010F). Does not return.
+C1:0010 head Far entry of the reset path: jml Boot_Reset (resets S and DB, loads the boot program and jumps to
+C1:0010 head Boot_Main). Reached from Reset_Entry, the soft reset in Joy_PollSaveRegs and Title_RunFileSelect. Does not return.
 C1:0014 head Far entry: jsr Lz_Decompress, rtl. Registers as Lz_Decompress expects.
-C1:0018 head Far entry: jml Boot_ResetToAlternate (decompresses the boot program and runs its
-C1:0018 head second entry). Reached from C0:009B. Does not return.
+C1:0018 head Far entry: jml Boot_ResetToAlternate (loads the boot program and runs its second entry). Reached
+C1:0018 head from Jump_Boot_ReloadProgram. Does not return.
 C1:0020 head Far entry: jsr Ai_Start, rtl. In: A = AI type id, X = actor record.
 C1:0020 head Combat_OnRevive calls it with A = $80 + slot.
 C1:0024 head Far entry: jsr Ai_CallReaction, rtl. In: A = reaction index 0-2, X = actor.
@@ -13,6 +12,9 @@ C1:0028 head Ai_RunAndApplyAction.
 C1:0030 head Far entry: jsr Fx_InitFieldEffect, rtl.
 C1:0034 head Far entry: jsr Fx_UpdateFieldEffect, rtl.
 C1:0038 head Far entry: jsr Fx_RunSpellEffect, rtl.
+C1:0085 head C1:0080-00FF is an older copy of C1:0100-017F, byte for byte except the low byte of this jsr's operand
+C1:0085 head ($26E0, now Ai_CommitCallDepth, instead of Ai_Restart's $263C), reached by nothing. This label is 5 bytes
+C1:0085 head into the copy of Ai_OpEnd (the tracer started at the jsr).
 C1:0100 head Restarts the script of the actor's type (Ai_Restart with typeId) and clears
 C1:0100 head aiAction. Opcode end (7D-9C, A2, A3, C2, C3, D9, DD, DE, F8); also used on call
 C1:0100 head stack overflow/underflow and by Ai_Run after 256 steps. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
@@ -32,9 +34,11 @@ C1:0169 head Returns A = counter c1 (aiCounters bits 4-7). In: Y = actor. Saves 
 C1:0179 head Returns A = counter c2 (aiCounters+1 bits 0-3). In: Y = actor. Saves P and D.
 C1:0187 head Returns A = counter c3 (aiCounters+1 bits 4-7). In: Y = actor. Saves P and D.
 C1:0197 head Sets counter c0 to A & 15; A is preserved. In: Y = actor. Saves P and D.
-C1:01AE head Sets counter c1 to A & 15 (the value is shifted into bits 4-7). In: Y = actor.
+C1:01AE head Sets counter c1 to A & 15 (shifted into bits 4-7). In: Y = actor. Out: A = the value << 4 (not
+C1:01AE head preserved). Saves P and D.
 C1:01C7 head Sets counter c2 to A & 15; A is preserved. In: Y = actor. Saves P and D.
-C1:01DE head Sets counter c3 to A & 15 (the value is shifted into bits 4-7). In: Y = actor.
+C1:01DE head Sets counter c3 to A & 15 (shifted into bits 4-7). In: Y = actor. Out: A = the value << 4 (not
+C1:01DE head preserved). Saves P and D.
 C1:01F7 head Sets aiScriptPos past the branch operand at Ai_Scripts + X (1 byte when
 C1:01F7 head bit 7 of its first byte is set, else 2). In: X = script address of the
 C1:01F7 head operand, Y = actor. Returns A = $FFFF (continue with the next instruction this frame).
@@ -59,9 +63,9 @@ C1:0296 head Ai_TakeBranch for the branch operand at aiScriptPos + 3. In: Y = ac
 C1:0296 head Not referenced.
 C1:02A0 head Ai_TakeBranch for the branch operand at aiScriptPos + 4. In: Y = actor. Returns A = $FFFF (continue with the next instruction this frame).
 C1:02AB head Ai_TakeBranch for the branch operand at aiScriptPos + 5. In: Y = actor. Returns A = $FFFF (continue with the next instruction this frame).
-C1:02B7 head Opcode FF call L: pushes aiScriptPos + 3 on aiCallStack and continues at the
-C1:02B7 head big-endian script address in the operand. On the 17th level (aiCallDepth would
-C1:02B7 head reach 16) the script is restarted instead (Ai_OpEnd). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:02B7 head Opcode FF call L: pushes aiScriptPos + 3 on aiCallStack and continues at the big-endian script
+C1:02B7 head address in the operand. When aiCallDepth would reach 16 (a call made at depth 15) the script is
+C1:02B7 head restarted instead (Ai_OpEnd). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:02B7 head Returns A = $FF (continue) or 0 after a restart.
 C1:02F8 head Opcode 00 return: pops aiScriptPos from aiCallStack. On underflow the script is
 C1:02F8 head restarted (Ai_OpEnd). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
@@ -69,37 +73,37 @@ C1:02F8 head Returns A = $FF (continue) or 0 after a restart.
 C1:032E head Returns A (16-bit) = screenY - height of the record in Y: the y the AI measures
 C1:032E head distances and directions with. Saves P and D.
 C1:0343 head Returns A (16-bit) = screenY - height of the record in X. Saves P and D.
-C1:0358 head Returns A = distance class between the records in X and Y from the squared
-C1:0358 head distance (x = screenX, y = Ai_GetSelfY), computed with the multiplier:
-C1:0358 head AI_DIST_WITHIN_16 / 32 / 48 / 64 / 96 or AI_DIST_FAR. An axis difference of
-C1:0358 head 256 or more gives AI_DIST_WITHIN_64 (original quirk). Stack frame of 4 bytes:
-C1:0358 head $01 = |d| then square, $03 = dx squared. Saves P and D; returns A 8-bit.
-C1:0404 head Classifies the position of the record in X relative to the record in Y.
-C1:0404 head Direction bits AI_DIR_RIGHT/LEFT/DOWN/UP. Returns A (16-bit): high byte bits 0-3
-C1:0404 head = main-axis direction (larger of |dx|, |dy|), bits 4-7 = offset along the other
-C1:0404 head axis / 16; low byte bits 0-3 = direction including the minor axis when
-C1:0404 head 0.75 * (major - minor) < minor, bits 4-7 = both sign bits. Differences of 256
-C1:0404 head or more are clamped. Stack frame of 14 bytes ($0B = sign bits). Saves P and D.
+C1:0358 head Returns A = distance class between the records in X and Y from the squared distance (x = screenX,
+C1:0358 head y = screenY - height), computed with the multiplier: AI_DIST_WITHIN_16 / 32 / 48 / 64 / 96 or
+C1:0358 head AI_DIST_FAR. An axis difference of 256 or more gives AI_DIST_WITHIN_64, and dx^2 + dy^2 is summed in
+C1:0358 head 16 bits, so a sum of 65536 or more wraps to a nearer class (original quirks). Stack frame of 4 bytes:
+C1:0358 head $01 = |dx|, then |dy|; $03 = dx squared. Saves P and D; returns the class in the low byte (high byte 0).
+C1:0404 head Classifies the position of the record in X relative to the record in Y. Direction bits
+C1:0404 head AI_DIR_RIGHT/LEFT/DOWN/UP. Returns A (16-bit): high byte bits 0-3 = main-axis direction (the larger
+C1:0404 head of |dx|, |dy|; horizontal on a tie), bits 4-7 = offset along the other axis rounded down to 16; low
+C1:0404 head byte bits 0-3 = direction including the minor axis when 0.75 * (major - minor) < minor, bits 4-7 =
+C1:0404 head the direction bits of both axes. An axis difference of 256 or more is replaced by 256 - its low byte
+C1:0404 head with that axis's direction flipped. Stack frame of 14 bytes ($0B = sign bits). Saves P and D.
 C1:04D3 head Returns X = record of the character driven by controller A (0-2): the
 C1:04D3 head highest set bit of controllerCharMask[A] & 7 (Ai_HighestSetBit) selects
 C1:04D3 head actor 0-2; X = 0 when the controller drives none. Y is preserved.
 C1:0502 head Returns A = direction bit for the facing of the record in Y: facing 0 ->
 C1:0502 head AI_DIR_UP, 1 -> AI_DIR_DOWN, 2 -> AI_DIR_RIGHT, anything else -> AI_DIR_LEFT.
-C1:0526 head Tests the record in X: byte 0 = 1 (active), screenX < 256 and
-C1:0526 head screenY - height < 224. Returns A = 0 / Z set when all hold, A = $FF otherwise.
-C1:0526 head Enter with A 8-bit; returns A 8-bit.
-C1:054A head Like Ai_IsActiveOnScreen for the record in X, and also X is not the running
-C1:054A head record (Y) and status has none of dead, barrel, petrified, frozen.
-C1:054A head Returns A = 0 / Z set when valid, A = $FF otherwise.
+C1:0526 head Tests the record in X: byte 0 = 1 (active), screenX < 256 and screenY - height < 224.
+C1:0526 head Out: Z set (A = 0) when all hold; Z clear otherwise (A = $FF, or byte 0 itself when it is not 1).
+C1:0526 head X and Y preserved. Enter with A 8-bit; returns A 8-bit.
+C1:054A head Like Ai_IsActiveOnScreen for the record in X, and also X is not the running record (Y) and status
+C1:054A head has none of dead, barrel, petrified, frozen. Out: Z set (A = 0) when valid; Z clear otherwise
+C1:054A head (A = $FF, or byte 0 itself when it is not 1). Enter with A 8-bit.
 C1:057E head Unreferenced. Carry clear if record X is active on screen (Ai_IsActiveOnScreen) and its typeId is below
 C1:057E head AI_TYPE_FIRST_CHARACTER (a monster); carry set otherwise. Unlike Ai_IsValidMonster it skips the Ai_IsValidOther tests.
 C1:058B head Ai_IsValidOther and typeId < AI_TYPE_FIRST_CHARACTER for the record in X.
 C1:058B head Returns carry clear when it is a valid monster, set otherwise.
 C1:0598 head Ai_IsValidOther and typeId >= $83 (types above the three characters) for
 C1:0598 head the record in X. Returns carry set when valid, clear otherwise.
-C1:05A5 head X = record of the slot in aiTargetA, then Ai_IsActiveOnScreen on it.
-C1:05A5 head Returns Z set (A = 0) when the target is valid; A = $FF when aiTargetA is $FF
-C1:05A5 head (X unchanged then) or the target is inactive/off screen.
+C1:05A5 head X = record of the slot in aiTargetA, then Ai_IsActiveOnScreen on it. Out: Z set (A = 0) when the
+C1:05A5 head target is valid; Z clear when aiTargetA is $FF (A = $FF, X unchanged) or the target is inactive or
+C1:05A5 head off screen. In: Y = running record, A 8-bit.
 C1:05BA head X = record of the slot in aiTargetB; otherwise as Ai_GetTargetA.
 C1:05CF head Returns A = slot number ((X - actors) / $200) of the record in X. Leaves A 8-bit.
 C1:05DA head Opcode 1A inc c0: counter c0 + 1 (wraps in 4 bits). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
@@ -129,16 +133,18 @@ C1:070D head Returns A = slot of the first of the slots 0-2 that pass Ai_IsValid
 C1:070D head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 C1:0745 head jnfind party, L: branches when no party has Ai_GetDirection main axis horizontal with an offset under 16 pixels (Ai_FindPartyInRow).
 C1:0745 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
-C1:0755 head Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose Ai_GetDirection main axis vertical with an offset under 16 pixels
-C1:0755 head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
-C1:0755 head Original slip: the loop starts at actors + 6 instead of slot 3, so it tests records 0-2
-C1:0755 head (their byte 6 as the active byte) with the monster test; nothing in it can match a monster.
+C1:0755 head Meant to return the slot of the first monster (slots 3-5, Ai_IsValidMonster) whose Ai_GetDirection main
+C1:0755 head axis is vertical with an offset under 16 pixels relative to the actor, A = $FF when none. Original slip:
+C1:0755 head the loop starts at actors + 6 (not slot 3) and steps by $200, so it tests the addresses actors+6,
+C1:0755 head +$206, +$406 as records (byte 6 of slots 0-2 as the active byte) and a match would give slot 0-2.
+C1:0755 head In: Y = actor. Frame: $01 = loop count.
 C1:078D head jnfind monster, L: branches when no monster has Ai_GetDirection main axis vertical with an offset under 16 pixels (Ai_FindMonsterInColumn).
 C1:078D head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
-C1:079D head Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose Ai_GetDirection main axis horizontal with an offset under 16 pixels
-C1:079D head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
-C1:079D head Original slip: the loop starts at actors + 6 instead of slot 3, so it tests records 0-2
-C1:079D head (their byte 6 as the active byte) with the monster test; nothing in it can match a monster.
+C1:079D head Meant to return the slot of the first monster (slots 3-5, Ai_IsValidMonster) whose Ai_GetDirection main
+C1:079D head axis is horizontal with an offset under 16 pixels relative to the actor, A = $FF when none. Original slip:
+C1:079D head the loop starts at actors + 6 (not slot 3) and steps by $200, so it tests the addresses actors+6,
+C1:079D head +$206, +$406 as records (byte 6 of slots 0-2 as the active byte) and a match would give slot 0-2.
+C1:079D head In: Y = actor. Frame: $01 = loop count.
 C1:07D5 head jnfind monster, L: branches when no monster has Ai_GetDirection main axis horizontal with an offset under 16 pixels (Ai_FindMonsterInRow).
 C1:07D5 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 C1:07E5 head Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose Ai_GetDirection main axis vertical with an offset under 16 pixels
@@ -460,12 +466,12 @@ C1:164F head Opcode C0 setb none: aiTargetB = $FF. In: Y = running actor record,
 C1:164F head Returns A = $FFFF (continue with the next instruction this frame).
 C1:1657 head Opcode FB set_19b c0: attackLevel = counter c0. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:1657 head Returns A = $FFFF (continue with the next instruction this frame).
-C1:1660 head jsl Stats_RecalculateMonster (C0:003C) with DB = $7E for the record in X.
+C1:1660 head jsl Stub_Stats_RecalculateMonster (-> Stats_RecalculateMonster) with DB = $7E for the record in X.
 C1:1660 head Saves P, D and DB.
-C1:1673 head Opcode FC: unless status has any bit other than poisoned in its high byte,
-C1:1673 head toggles weaponType bit 7, sets attackRecord to weaponAlt (bit now set) or
-C1:1673 head weapon, ORs byte 0 of that Stats_Weapons record into weaponType and
-C1:1673 head recalculates the stats (Ai_RecalculateMonsterStats). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1673 head Opcode FC: unless status has any bit other than poisoned in its high byte, toggles weaponType bit 7, sets
+C1:1673 head attackRecord to weaponAlt (bit now set) or weapon, and sets weaponType = bit 7 | byte 0 of that 12-byte
+C1:1673 head Stats_Weapons record (the old low 7 bits are dropped); then recalculates the stats
+C1:1673 head (Ai_RecalculateMonsterStats). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:1673 head Returns A = $FFFF (continue with the next instruction this frame).
 C1:16B8 head Opcode 25 set c0, $v: counter c0 = v & 15. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 C1:16C7 head Opcode 26 set c1, $v: counter c1 = v & 15. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
@@ -556,16 +562,18 @@ C1:1D8E head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_S
 C1:1DAA head Opcode EC act_03: aiAction = 3 (carried out by Ai_RunAndApplyAction for characters
 C1:1DAA head only). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:1DAA head Returns A = 0 (the script yields until the next frame).
-C1:1DB4 head Opcode F4 act_07: if aiFlags bit 0 is set, clears it and sets aiAction = 7
-C1:1DB4 head (yields); otherwise continues. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
-C1:1DCD head Opcode F3 act_06: if aiChargeLevel of the actor's slot is non-zero and aiFlags
-C1:1DCD head bit 0 is clear, sets the bit and aiAction = 6 (yields); otherwise continues.
-C1:1DCD head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1DB4 head Opcode F4 act_07: if aiFlags bit 0 is set, clears it and sets aiAction = 7 (yields; Ai_RunAndApplyAction
+C1:1DB4 head then calls Actor_ResetAttackCharge); otherwise continues. In: Y = running actor record, DB = $7E, A 8-bit,
+C1:1DB4 head index 16-bit (Ai_Step).
+C1:1DCD head Opcode F3 act_06: if aiChargeLevel of the actor's slot is non-zero and aiFlags bit 0 is clear, sets the
+C1:1DCD head bit and aiAction = 6 (yields; Ai_RunAndApplyAction treats 6 like 3, a swing for slots 0-2); otherwise
+C1:1DCD head continues. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:1DF8 head Opcode EE act_04: aiAction = AI_ACTION_DEACTIVATE. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:1DF8 head Returns A = 0 (the script yields until the next frame).
-C1:1E02 head Opcode E2 act_40 $v: aiAction = $40, aiActionArgs = v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1E02 head Opcode E2 act_40 $v: aiAction = $40, aiActionArgs = v (Ai_RunAndApplyAction plays animation v and stops
+C1:1E02 head the actor). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:1E02 head Returns A = 0 (the script yields until the next frame).
-C1:1E16 head jsl Stub_Spell_BeginCast (C0:001B, reaching Spell_BeginCast) with X = the running actor (Y) and DB = $7E.
+C1:1E16 head jsl Stub_Spell_BeginCast (-> Spell_BeginCast) with X = the running actor (Y) and DB = $7E.
 C1:1E16 head Saves P, D, DB and Y.
 C1:1E2C head Compares the actor's mp with the MP cost (Stats_Spells byte $3F) of the spell
 C1:1E2C head in the second operand byte. Returns carry set when mp >= cost.
@@ -581,9 +589,10 @@ C1:1E98 head still goes ahead unless one of them fails; and the target loop neve
 C1:1E98 head X, so it tests the group's first record three times (all three targets or
 C1:1E98 head none). Needs no valid target B. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:1E98 head Returns A = 0 (the script yields until the next frame).
-C1:1F37 head Opcode ED act_43 $v: aiAction = $43, aiActionArgs = v (Ai_RunAndApplyAction makes
-C1:1F37 head v the actor's typeId and reactivates it). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
-C1:1F37 head Returns A = 0 (the script yields until the next frame).
+C1:1F37 head Opcode ED act_43 $v: aiAction = $43, aiActionArgs = v. Ai_RunAndApplyAction then copies the actor into a
+C1:1F37 head free or off-screen slot (Object_FindFreeOrOffscreenSlot, Object_CloneActor) and gives the copy typeId v,
+C1:1F37 head slotState 1 and removeWhenOffscreen; the actor itself is unchanged. In: Y = running actor record,
+C1:1F37 head DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = 0 (the script yields until the next frame).
 C1:1F4B head Opcode EF act_81 $a, $t: aiAction = AI_ACTION_CHANGE_TYPE, aiActionArgs = a, t
 C1:1F4B head (Ai_RunAndApplyAction makes t the actor's typeId). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:1F4B head Returns A = 0 (the script yields until the next frame).
@@ -591,9 +600,10 @@ C1:1F66 head Opcode EB act_c0 $a, $b: aiAction = AI_ACTION_SOUND, aiActionArgs =
 C1:1F66 head pan clamp((screenX / 2 + 4) / 8, 1, 15) (Ai_RunAndApplyAction sends them as
 C1:1F66 head soundCommand / soundOperands). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:1F66 head Returns A = 0 (the script yields until the next frame).
-C1:1F98 head Opcode F7 act_82 $a, $b: aiAction = $82, aiActionArgs = a, b. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+C1:1F98 head Opcode F7 act_82 $a, $b: aiAction = $82, aiActionArgs = a, b (Ai_RunAndApplyAction has no case for $82
+C1:1F98 head and ignores it). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:1F98 head Returns A = 0 (the script yields until the next frame).
-C1:1FB3 head jsl Treasure_TriggerTrap (C0:0024) with DB = $7E, X as given, Y preserved.
+C1:1FB3 head jsl Stub_Treasure_TriggerTrap (-> Treasure_TriggerTrap) with DB = $7E, X as given, Y preserved.
 C1:1FB3 head Saves P, D and DB.
 C1:1FC8 head Opcode 61 op_61: Ai_GetTargetA, then Ai_ApplyTreasureTrap with X = that
 C1:1FC8 head record (not checked for validity) and Y = the actor. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
@@ -602,10 +612,10 @@ C1:1FD1 head Opcode F0 seta $s: aiTargetA = s. In: Y = running actor record, DB 
 C1:1FD1 head Returns A = $FFFF (continue with the next instruction this frame).
 C1:1FDE head Opcode F1 setb $s: aiTargetB = s. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:1FDE head Returns A = $FFFF (continue with the next instruction this frame).
-C1:1FEB head Returns X = object + offset for the object selector (byte 1) and offset
-C1:1FEB head (byte 2) after the opcode: $80 = self, $81 / $82 = record of target A / B
-C1:1FEB head (not validated), $00-$7F = slot, $83-$FF = 7E:CA80 + $100 * character index
-C1:1FEB head of the running record. The byte is then read as typeId,x. Frame: $01 = offset.
+C1:1FEB head Returns X = object + offset for the object selector (byte 1) and offset (byte 2) after the opcode:
+C1:1FEB head $80 = self, $81 / $82 = record of target A / B (not validated), $00-$7F = slot, $83-$FF = 7E:CA80 + c,
+C1:1FEB head c = bits 9-10 of the running record's address (0-3; the code adds c, not $100 * c). The byte is then
+C1:1FEB head read as typeId,x. In: Y = running record; called with A 8- or 16-bit (saves P and D). Frame: $01 = offset.
 C1:2042 head Opcode 2D jvset obj, $off, $mask, L: branches when the byte & mask is not 0.
 C1:2042 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:2042 head Returns A = $FFFF (continue with the next instruction this frame).
@@ -649,9 +659,9 @@ C1:2194 head x 8..248 or y - height 8..216 (signed tests). The selector comes fr
 C1:2194 head Ai_GetObjectOperand (whose offset, the branch byte, is discarded by & $FE00).
 C1:2194 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:2194 head Returns A = $FFFF (continue with the next instruction this frame).
-C1:21DD head Opcode 60 jonscreen obj, L: branches when the object's record is inside
-C1:21DD head x 8..248 or y - height 8..216. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
-C1:21DD head Returns A = $FFFF (continue with the next instruction this frame).
+C1:21DD head Opcode 60 jonscreen obj, L: branches when the object's record is inside x 8..248 and y - height 8..216
+C1:21DD head (signed tests; the selector as in Ai_OpJoffscreen). In: Y = running actor record, DB = $7E, A 8-bit,
+C1:21DD head index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 C1:2226 head Opcode F2 op_F2 $v, L: compares aiChargeLevel of the actor's slot with
 C1:2226 head attackLevel: v = 0 branches when it is > attackLevel, v != 0 branches when it
 C1:2226 head is <= attackLevel. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
@@ -663,9 +673,6 @@ C1:003C head repeats C1:0111-015A), reached by nothing. The tier 2/3 routines th
 C1:003C head Unused_OldCopy_<original name> after the routine they copy.
 C1:1C34 eol  bit z:$80 tests a stack-frame byte, not the sign of the speed (original slip)
 C1:1C47 eol  same slip for ySpeed
-C1:0085 head C1:0080-00FF is an older copy of C1:0100-017F, byte for byte except the jsr operand ($26E0 instead of
-C1:0085 head $263C, the older address of Ai_Restart), reached by nothing. This label is 5 bytes into the copy of
-C1:0085 head Ai_OpEnd (the tracer started at the jsr).
 C1:0091 head Older copy of Ai_AdvanceAndYield (C1:0080-00FF repeats C1:0100-017F); unreferenced.
 C1:00A1 head Older copy of Ai_Advance1 (C1:0080-00FF repeats C1:0100-017F); unreferenced.
 C1:00AB head Older copy of Ai_Advance2 (C1:0080-00FF repeats C1:0100-017F); unreferenced.

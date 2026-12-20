@@ -1,10 +1,12 @@
 # module_c_1 operand overrides (name-g). Long operands $7E0000+n,x with X = an actor address
 # (7E:E000 + ...) are written as $7E0000 + field offset relative to what X points at.
 C0:69BF $7E0000+Actor::status
+C0:6A4C .loword(actors+Actor::typeId)
 C0:6A53 $7E0000+Actor::status-Actor::typeId
 C0:6B27 $7E0000+Actor::status
 C0:6EB4 .loword(RingMenu_NextAnimationState)
 C0:6EB8 RingMenu_NextAnimationState & $FF0000
+C0:7151 .loword(actors+Actor::typeId)
 C0:732E $7E0000+Actor::spellId-Actor::spellId
 C0:7335 $7E0000+Actor::spellSpirit-Actor::spellId
 C0:733B $7E0000+Actor::spellTargets-Actor::spellId
@@ -18,6 +20,7 @@ C0:739C $7E0000+Actor::spellTargets-Actor::spellId
 C0:73A7 $7E0000+Actor::spellTargetCount-Actor::spellId
 C0:73CF actors+.sizeof(Actor)
 C0:7466 $7E0000+Actor::aiTargetA-Actor::typeId
+C0:74A3 .loword(actors+Actor::typeId)
 C0:76AF $7E0000+Actor::weaponType-Actor::attackRecord
 C0:76BE $7E0000+Actor::attackElement-Actor::typeId
 C0:76C2 $7E0000+Actor::saberHits-Actor::typeId

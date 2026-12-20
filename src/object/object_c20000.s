@@ -18,44 +18,49 @@
 .export SetupObj_CyclePaletteRows, SetupObj_SelectFrameBankC7, SetupObj_ClearAll, Setup_ZeroByte
 .export SetupObj_Allocate
 
-; Far entry (JSL): Setup_RunMapObjects. Called by the map loader (C0) when a map is entered.
+; Far entry (JSL): Setup_RunMapObjects. Called from Entity_TrySpawn (with A = the entity's type, which
+; Setup_RunMapObjects does not read).
 Setup_RunMapObjectsFar:
     jmp Setup_RunMapObjects
 
-; Far entry (JSL): Setup_UpdateObjects, once per frame from the field loop (engine_7).
+; Far entry (JSL): Setup_UpdateObjects. Called from Object_AnimateOne.
 Setup_UpdateObjectsFar:
     jmp Setup_UpdateObjects
 
-; Far entry (JSL): Setup_DrawObject, from the sprite pass (engine_3) when objectSetupMode bit 7.
+; Far entry (JSL): Setup_DrawObject. Called from Object_Draw for records from slot 3 on when objectSetupMode
+; bit 7 is set, with A = slot - 3.
 Setup_DrawObjectFar:
     jmp Setup_DrawObject
 
-; Far entry (JSL): Setup_UploadVram, from the NMI handler when objectSetupMode bit 7 (name-i).
+; Far entry (JSL): Setup_UploadVram. Called from Sprite_StreamAltObject5 when the record's
+; weaponTrailActive (+$61, set by Setup_FlagNumberObjects) is non-zero; it clears it first.
 Setup_UploadVramFar:
     jmp Setup_UploadVram
 
-; Far entry (JSL): Setup_DrawAll, the self-drawn objects ($8C) after the sprite pass.
+; Far entry (JSL): Setup_DrawAll, the self-drawn objects. Called from Object_DrawAll.
 Setup_DrawAllFar:
     jmp Setup_DrawAll
 
-; Far entry (JSL): Setup_InitGame. In: A = the seed passed on to C2:3057 and C0:0045.
+; Far entry (JSL): Setup_InitGame. Called from Title_RunFileSelect. In: A = the seed passed on to
+; SetupRng_Seed and Stub_Combat_InitWorkArea.
 Setup_InitGameFar:
     jmp Setup_InitGame
 
-; Far entry (JSL): Setup_RunPhase2, the object's second set-up script (name-e, C2:019E caller).
+; Far entry (JSL): Setup_RunPhase2, the object's second set-up script. Called from Screen_ReloadState.
 Setup_RunPhase2Far:
     jmp Setup_RunPhase2
 
-; Far entry (JSL): Setup_UpdateContacts, from the frame code when objectSetupMode bit 7.
+; Far entry (JSL): Setup_UpdateContacts. Called from Party_UpdateObjectContacts.
 Setup_UpdateContactsFar:
     jmp Setup_UpdateContacts
 
-; Far entry (JSL): Setup_FlagNumberObjects, called when a field ring closes (module_c_1).
+; Far entry (JSL): Setup_FlagNumberObjects. Called from RingMenu_Run and RingMenu_SelectSetting.
 Setup_FlagNumberObjectsFar:
     jmp Setup_FlagNumberObjects
 
-; Sets the constants setupZero = 0 and setupAllOnes = $FFFF, copies the 55-byte table with
-; C2:3057 and calls C0:0045 (combat work area) with A. Far: preserves P, D, DB.
+; Seeds the set-up random generator with A (SetupRng_Seed), sets the constants setupZero = 0 and
+; setupAllOnes = $FFFF, then calls Stub_Combat_InitWorkArea with A. D = $0200, DB = $7E inside;
+; preserves P, D, DB. RTL.
 Setup_InitGame:
     php
     phd
@@ -84,10 +89,12 @@ Setup_InitGame:
     plp
     rtl
 
-; Map entry: runs set-up script $61BA, clears the upload requests, the Mode 7 matrix and
-; paletteRowIds, then walks entityTable (16-byte entries) and, for each entity of type $57-$7F
-; whose event flag nibble lies in its +9 range, stores the type in setupObjectType and runs
-; Setup_StartScripts[type - $54]. setupPaletteBase counts the objects started.
+; Map entry: runs the first set-up script (Setup_Scripts); clears the upload requests, setupPendingCaster,
+; setupAnimCommandActor, setupPhase2Flag, the Mode 7 matrix and paletteRowIds; then walks entityTable
+; (16-byte entries, ended by type byte +13 = 0) and, for each entity of type $57-$7F whose event flag
+; nibble (eventFlags[+8] & 15) lies between the high and low nibble of +9, stores the type in
+; setupObjectType and runs Setup_StartScripts[type - $54]. setupPaletteBase counts the objects started.
+; A is not read. D = $0200, DB = $7E inside; preserves P, D, DB. RTL.
 Setup_RunMapObjects:
     php
     phd
@@ -276,7 +283,8 @@ Setup_Phase2Scripts:
     .addr .loword(Setup_Scripts+837)
 
 ; Sets setupPhase2Flag and runs Setup_Phase2Scripts[setupObjectType - $54], reloads the
-; palettes, frees records 10/11 whose updateHandler is $3D34, and uploads the tile blocks.
+; palettes, frees actor slots 7 and 8 when their updateHandler is DialogueAnchor_Update,
+; and uploads the tile blocks.
 Setup_RunPhase2:
     php
     phd
@@ -301,13 +309,13 @@ Setup_RunPhase2:
     lda f:Setup_Phase2Scripts,x
     jsr Setup_RunScript
     jsr Setup_ReloadPalettes
-    lda a:.loword(actors+3726)
-    cmp #$3D34
-    bne @checkRecord11
+    lda a:.loword(actors+7*.sizeof(Actor)+SetupObject::updateHandler)
+    cmp #.loword(DialogueAnchor_Update)
+    bne @checkSlot8
     stz a:.loword(actors+$E00+Actor::slotState)
-@checkRecord11:
-    lda a:.loword(actors+4238)
-    cmp #$3D34
+@checkSlot8:
+    lda a:.loword(actors+8*.sizeof(Actor)+SetupObject::updateHandler)
+    cmp #.loword(DialogueAnchor_Update)
     bne @upload
     stz a:.loword(actors+$1000+Actor::slotState)
 @upload:
@@ -335,8 +343,10 @@ Setup_ReloadPalettes:
     bne @nextRow
     rts
 
-; Per frame: SetupObj_UpdateAll, then, once no cells wait for upload, starts the spell of the
-; pending caster (Stub_Spell_BeginCast; Stub_Spell_CastFar when it returns 0) and clears setupPendingCaster.
+; Per frame: SetupObj_UpdateAll, then, once no cells wait for upload, starts the spell of the pending
+; caster (Stub_Spell_BeginCast with X = setupPendingCaster; when it returns 0, clears the caster's
+; effectState and calls Stub_Spell_CastFar with X = caster & $1FFF) and clears setupPendingCaster.
+; D = $0200, DB = $7E inside; preserves P, D, DB. RTL.
 Setup_UpdateObjects:
     php
     phd
@@ -375,7 +385,8 @@ Setup_UpdateObjects:
     plp
     rtl
 
-; Draws the current object (SetupObj_Draw). Far: preserves P, D, DB.
+; Draws one object (SetupObj_Draw). In: A = object index (slot - 3, from Object_Draw). D = $0200,
+; DB = $7E inside; preserves P, D, DB. RTL.
 Setup_DrawObject:
     php
     phd
@@ -396,7 +407,8 @@ Setup_DrawObject:
     plp
     rtl
 
-; Runs every object's self-draw routine (SetupObj_DrawSelfDrawn). Far: preserves P, D, DB.
+; Runs every object's self-draw routine (SetupObj_DrawSelfDrawn). D = $0200, DB = $7E inside;
+; preserves P, D, DB. RTL.
 Setup_DrawAll:
     php
     phd
@@ -417,10 +429,12 @@ Setup_DrawAll:
     plp
     rtl
 
-; NMI-time uploads, DB = $00: the queued frame cells (cellUploadQueue, 2 x $40 bytes each from
-; bank $7F), the BG frame (Setup_UploadBgMapRows or Setup_UploadMode7 by setupBgUploadMode),
-; the BG map high bytes (setupMapUploadPending) and the $800-byte graphics block 7F:6000 ->
-; VRAM $6200 (setupGfxUploadPending, held while dialogueRequests bit 6). Then C2:300B.
+; DMA uploads for the set-up objects, DB = $00, X 8-bit: the queued frame cells (cellUploadQueue: per
+; cell $40 bytes from 7F:src to the VRAM word address and $40 from src + $200 to address + $100), the BG
+; frame (setupBgUploadMode bit 1: Setup_UploadMode7; else Setup_UploadBgMapRows when setupBgScreenX is
+; in -$120..$9F), the BG map high bytes ($800 bytes, setupMapUploadSource -> setupMapUploadDest, when
+; setupMapUploadPending) and the $800-byte graphics block 7F:6000 -> VRAM $6200 (setupGfxUploadPending,
+; held while dialogueRequests bit 6). Then SetupRng_Range. Preserves P, D, DB. RTL.
 Setup_UploadVram:
     php
     phd
@@ -539,8 +553,8 @@ Setup_UploadVram:
     plp
     rtl
 
-; Calls SetupObj_MarkCharacterContacts for each live object record among records 3-5 (slots
-; 0-2 relative to E600).
+; Calls SetupObj_MarkCharacterContacts for each live record (slotState non-zero) of slots 3-5, with
+; X = setupCurObject = the record. D = $0200, DB = $7E inside; preserves P, D, DB. RTL.
 Setup_UpdateContacts:
     php
     phd
@@ -579,8 +593,9 @@ Setup_UpdateContacts:
     plp
     rtl
 
-; Sets byte +$61 to 1 in every record 3-5 whose +$60 is $40 and whose type byte +$180 is a set-up
-; object ($57-$7F).
+; Sets weaponTrailActive (+$61) to 1 in every record of slots 3-5 whose effectState is $40 and whose
+; typeId is a set-up object ($57-$7F); Sprite_StreamAltObject5 takes +$61 as a request to call
+; Setup_UploadVramFar. D = $0200, DB = $7E inside; preserves P, D, DB. RTL.
 Setup_FlagNumberObjects:
     php
     phd
@@ -624,8 +639,9 @@ Setup_FlagNumberObjects:
     plp
     rtl
 
-; Uploads 16 rows of the BG2 frame map ($40 bytes each) from 7F:BC00 to VRAM $3800, or the blank
-; row for rows outside the screen. 8-bit X/Y, DB = $00.
+; Uploads 16 rows of the BG frame map ($40 bytes each, 7F:BC00 + row * $40) to VRAM $3800 + row * $20,
+; or the blank row (Setup_BlankMapRow) for rows whose setupBgScreenY is outside -16..$EF.
+; Uses setupBgUploadMode as scratch (row * $20) and adds 8 to setupBgScreenY per row. X/Y 8-bit, A 16-bit, DB = $00.
 Setup_UploadBgMapRows:
     .i8
     ldx #$18
@@ -681,8 +697,9 @@ Setup_UploadBgMapRows:
     bne @nextRow
     rts
 
-; Writes the Mode 7 matrix from setupMode7Matrix and DMAs 16 rows of the Mode 7 map (low bytes,
-; VMAIN = 0) from 7F:BC00. 8-bit X/Y, DB = $00.
+; Writes the Mode 7 matrix and centre (M7A-M7Y) from setupMode7Matrix and DMAs 16 rows of the Mode 7 map,
+; low bytes only (VMAIN = 0): row n = 32 bytes from 7F:BC00 + n * $40 to VRAM n * $80. Uses setupBgUploadMode
+; as scratch; VMAIN = $80 on exit. X/Y 8-bit, A 16-bit, DB = $00.
 Setup_UploadMode7:
     ldx a:setupMode7Matrix
     stx a:M7A
@@ -852,8 +869,9 @@ SetupObj_FindCharacterStrike:
     clc
     rts
 
-; If the current object's weapon box hits a character (SetupObj_FindStruckCharacter), marks the
-; character in pendingHits/struckMask; carry set.
+; If the current object's weapon box hits a character (SetupObj_FindStruckCharacter), ORs the object's bit
+; (SetupObj_BitMasks[setupCurIndex]) into the character's pendingHits and the character's bit into the
+; object's struckMask. Out: carry set = hit; X = setupCurObject either way.
 SetupObj_RecordStrikeOnCharacter:
     jsr SetupObj_FindStruckCharacter
     bcc @done
@@ -954,9 +972,10 @@ SetupObj_TestHurtBox:
     clc
     rts
 
-; Guard box test of the object against character A. Out: carry set if the character already
-; struck this object (struckMask bit) or the weapon box touches the guard box ($4E-$54); the
-; touch marks the object in struckMask and plays sound 0, so the blow is spent.
+; Guard box test of the current object against character A (0-2). Out: carry set if the character's
+; struckMask already has this object's bit (it struck the object before) or the weapon box touches the guard box
+; ($4E-$54); a touch ORs the object's bit into the character's struckMask and plays sound 0 (Setup_PlaySfx),
+; so the blow is spent. Y = the character's record on return.
 SetupObj_TestGuardBox:
     xba
     asl a
@@ -1056,8 +1075,8 @@ SetupObj_TestCharacterGuardBox:
 @done:
     rts
 
-; Out: carry set if the heights are out of reach. When both records have layerFlags bits 0-1 = 3
-; the result is inverted. In: z:$24 = character.
+; Out: carry set if the heights are out of reach (SetupObj_CompareHeights). When layerFlags bits 0-1 of the
+; object and the character ORed together give 3 the result is inverted. In: z:$24 = character; X = setupCurObject.
 SetupObj_CheckHeightReach:
     ldx z:<setupCurObject
     lda z:<hitCharacter
@@ -1232,8 +1251,9 @@ SetupObj_LoadWeaponBox:
     sec
     rts
 
-; Loads character Y's hurt and guard boxes (as SetupObj_LoadHurtBoxes, height * 2 to $62). Out:
-; carry set if the character is not alive (slotState != 1) or already struck the object.
+; Loads character Y's (0-2) hurt and guard boxes like SetupObj_LoadHurtBoxes, but centred on xPos, yPos, with
+; height * 2 to $62. Out: carry set if the character's slotState is not 1 or the object's struckMask already
+; has the character's bit (the object already hit it).
 SetupObj_LoadCharacterHurtBoxes:
     tya
     xba
@@ -1323,8 +1343,9 @@ SetupObj_LoadCharacterHurtBoxes:
     sec
     rts
 
-; Loads character Y's weapon box to $56-$5C (height * 2 to $64). Out: carry set if the character
-; is not alive, is already marked as struck by this object, or has no weapon box.
+; Loads character Y's (0-2) weapon box to $56-$5C, centred on xPos, yPos (height * 2 to $64). Out: carry set
+; if the character's slotState is not 1, its struckMask already has this object's bit (it already struck the
+; object), or it has no weapon box.
 SetupObj_LoadCharacterWeaponBox:
     tya
     xba
@@ -1389,7 +1410,8 @@ SetupObj_LoadCharacterWeaponBox:
     sec
     rts
 
-; Out: A = (distance to actor A) / 16 - 1, clamped 0-4; z:$99 = the distance.
+; Out: A = (|dx| + |dy| from the current object to actor slot A) / 16 - 1, clamped 0-4; z:$99 = the
+; distance; X = setupCurObject.
 SetupObj_GetTargetDistanceClass:
     jsr SetupObj_GetTargetDistance
     sta z:<(setupScratch+4)
@@ -1461,7 +1483,7 @@ SetupObj_GetDistanceTo:
     adc z:<setupScratch
     rts
 
-; Out: A = the 4-way direction from the current object to actor slot A (C2:2E2A).
+; Out: A = the 4-way direction from the current object to actor slot A (Math_Direction4). X = setupCurObject.
 SetupObj_GetDirection4ToTarget:
     .a16
     and #$00FF
@@ -1482,7 +1504,7 @@ SetupObj_GetDirection4ToTarget:
     jsr Math_Direction4
     rts
 
-; Out: A = the 8-way direction from the current object to actor slot A (C2:2E50).
+; Out: A = the 8-way direction from the current object to actor slot A (Math_Direction8). X = setupCurObject.
 SetupObj_GetDirection8ToTarget:
     .a16
     and #$00FF
@@ -1503,7 +1525,7 @@ SetupObj_GetDirection8ToTarget:
     jsr Math_Direction8
     rts
 
-; Out: A = the 256-step angle from the current object to actor slot A (C2:2E77).
+; Out: A = the 256-step angle from the current object to actor slot A (Math_Angle256). X = setupCurObject.
 SetupObj_GetAngleToTarget:
     .a16
     and #$00FF
@@ -1698,9 +1720,9 @@ SetupObj_StepWithSlide:
 @done:
     rts
 
-; Unreferenced. Steps the object by the 8.8 speeds (xSpeedSub/xSpeed, then ySpeedSub/ySpeed); a step that hits
-; the map or a character is undone. Unlike SetupObj_StepWithSlide there is no slide: A is stored to ram_7E02C3
-; but not read. In: X = object.
+; Unreferenced. Steps the object by the 8.8 speeds (xSpeedSub/xSpeed, then ySpeedSub/ySpeed); a step that
+; hits the map or a character is undone. Unlike SetupObj_StepWithSlide there is no slide: A is stored to
+; setupNoNudge but not read. In: X = object.
 SetupObj_StepSubpixel:
     sta z:<setupNoNudge
     lda a:SetupObject::mapXSub,x
@@ -1761,8 +1783,9 @@ SetupObj_CheckDefeated:
     clc
     rts
 
-; Starts the death: effectState = $20, stateTimer = 0, palette rows of paletteRows set to $49,
-; unpack entry $27 to RAM, Setup_RunAnimCommand with $8B00. In: X = object.
+; Starts the death: effectState = $20, stateTimer = 0, each palette row id in paletteRows (up to 4, ending at
+; 0) set to $49 (Setup_SetPaletteRow), unpack entry $27 to RAM, Setup_RunAnimCommand with $8B00.
+; In: X = object. Out: X = setupCurObject.
 SetupObj_StartDeath:
     sep #$20
     .a8
@@ -1801,9 +1824,10 @@ SetupObj_StartDeath:
 SetupObj_DoNothing:
     rts
 
-; State routine: cycles the palette rows for $80 frames (C2:3A9A at frame 8); then, unless a
-; controller is busy (bit 7) or dialogueRequests bit 5, triggers defeatEvent and returns carry
-; set (free the record).
+; State routine: cycles the palette rows (SetupObj_CyclePaletteRows) while stateTimer < $80, starting the
+; death effects (SetupObj_StartDeathEffects) at 8; then, unless a controllerCharMask byte has bit 7 or
+; dialogueRequests bit 5, triggers defeatEvent (when non-zero) and returns carry set (free the record);
+; carry clear otherwise.
 SetupObj_DeathFade:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
@@ -1837,8 +1861,10 @@ SetupObj_DeathFade:
     clc
     rts
 
-; State routine: at frame $18 triggers event $07F8 and kills the monster (Stub_Combat_KillMonster); every 4th
-; frame below $34 spawns an explosion; then advances state and runs Setup_RunAnimCommand with $8A00.
+; State routine: at stateTimer $18 triggers event $07F8 and kills the monster (Stub_Combat_KillMonster);
+; below $34 cycles the palette rows (SetupObj_CyclePaletteRows) and every 4th frame spawns an explosion
+; (SetupObj_SpawnAtRandomWithPalette); from $34 clears shadowSize, advances state and runs Setup_RunAnimCommand
+; with $8A00. Out: carry clear.
 SetupObj_DeathExplosions:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
@@ -1951,8 +1977,8 @@ SetupObj_SpawnAtRandomWithPalette:
     ldx #$000F
     jsr Setup_SetPaletteRow
 
-; Spawns object $3197 (an explosion, object_2) at a random offset (-32..+31, -64..-1) from the
-; current object, with the object's camera bits and flags $A920.
+; Spawns an explosion (SetupExplosion_Update, object_2) at a random offset from the current object's
+; mapX/mapY (x -31..+32, y -64..-1), with the object's camera bits and flags $A920. Out: X = setupCurObject.
 SetupObj_SpawnAtRandomOffset:
     .a16
     lda #$0040
@@ -2105,9 +2131,9 @@ SetupObj_ClearAll:
 Setup_ZeroByte:
     .byte $00
 
-; Allocates an object record. In: X = updateHandler, Y = flags (SETUPOBJ_UPPER_SLOT searches
-; records 3-8 only). Out: carry clear, X = record, the record's state cleared; carry set if
-; all records are busy. Note: the original clears 7E:0018/001A (no ,x), not paletteRows.
+; Allocates an object record. In: X = updateHandler, Y = flags (SETUPOBJ_UPPER_SLOT searches records 3-8
+; only). Out: carry clear, X = record, A = record number, flags, handler and state fields set or cleared;
+; carry set if all records are busy. The clears of setupAllocClearedWord/2 are absolute (no ,x).
 SetupObj_Allocate:
     stx z:<(setupWorkArea+42)
     sty z:<(setupWorkArea+44)
@@ -2155,16 +2181,17 @@ SetupObj_Allocate:
     stz a:SetupObject::centerYOffset,x
     stz a:SetupObject::paletteBase,x
     stz a:SetupObject::pieceXOffset,x
-    stz a:ram_7E0018
-    stz a:ram_7E001A
+    stz a:setupAllocClearedWord
+    stz a:setupAllocClearedWord2
     pla
     clc
     rts
 
-; Runs one frame of every busy object: loads the cell table on phase 0, skips objects not in this
-; frame's phase (SETUPOBJ_EVERY_FRAME overrides), and objects with a state during events or
-; dialogue; then character offsets, combat, and the handler (SetupObj_CallHandler). Carry set
-; from the handler frees the record, else SetupObj_PostUpdate.
+; Runs one frame of every busy object: loads the cell table on phase 0, skips objects not in this frame's
+; phase (SETUPOBJ_EVERY_FRAME overrides). A SETUPOBJ_UPPER_SLOT object goes straight to its handler; the
+; others, if their state is non-zero, are skipped during events (eventFlags+255 bit 0) or dialogue
+; (dialogueRequests bit 6), and run character offsets and combat first. Carry set from the handler frees the
+; record, else SetupObj_PostUpdate.
 SetupObj_UpdateAll:
     stz a:setupObjectClearedWord
     sep #$20
@@ -2385,8 +2412,8 @@ SetupObj_MeasureCharacterOffsets:
     ldx z:<setupCurObject
     rts
 
-; Records strikes both ways, then runs the combat update (C0:002D): result 1 shows the damage
-; number (Actor_ShowNumberFar), 2 starts a hit reaction.
+; Records strikes both ways, then runs the combat update (Stub_Combat_UpdateActor): result 1 shows the
+; number (Actor_ShowNumberFar, X = the object's actor offset), 2 starts a hit reaction. In: none (uses setupCurObject).
 SetupObj_UpdateCombat:
     ldx z:<setupCurObject
     jsr SetupObj_RecordStrikeOnCharacter
@@ -2478,7 +2505,7 @@ SetupObj_Draw:
 @notBgFrame:
     ldx z:<setupCurObject
     lda a:mapEntityMode
-    bit #SETUPOBJ_HFLIP
+    bit #$0040                          ; mapEntityMode bit 6
     beq @runCommands
     lda a:SetupObject::flags,x
     bit #SETUPOBJ_LOW_CELLS
@@ -2507,9 +2534,9 @@ SetupObj_Draw:
     lsr a
     sta z:<setupOamSlot
     lda a:oamHighBit
-    sta z:<ram_7E0281
+    sta z:<setupOamHighBitCopy
     lda #$0080
-    sta z:<ram_7E0283
+    sta z:<setupOamHighInit
     jsr SetupObj_DrawPieces
     lda z:<setupOamSlot
     asl a

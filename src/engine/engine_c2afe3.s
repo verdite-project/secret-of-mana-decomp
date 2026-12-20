@@ -752,7 +752,7 @@ Math_MultiplySigned:
     .a8
     rts
 
-; Starts the effect of an item used on a character (C1:DC48): effect record D0:4157 + X,
+; Starts the effect of an item used on a character (Menu_StartItemEffect): effect record Stats_Items+7 + X,
 ; effectState = $C0, the action state is saved in +$128-$135 and an action started. RTL.
 Item_BeginUseEffect:
     sep #$20
@@ -2007,7 +2007,7 @@ WeaponTrail_Start:
 ; Loads the trail tiles (Gfx_WeaponTiles).
 WeaponTrail_LoadTiles:
     phx
-    stx z:ram_7E000A
+    stx z:trailActor
     lda a:.loword(weaponTrails),y
     phy
     ldy a:.loword(actors+Actor::effectStreamPtr),x
@@ -2045,13 +2045,13 @@ WeaponTrail_LoadTiles:
     clc
     adc #$0040
     tay
-    lda z:ram_7E000A
+    lda z:trailActor
     asl a
     asl a
     asl a
     clc
     adc #$2000
-    sta z:ram_7E000A
+    sta z:trailTileBase
     lda #$0008
 @nextTile:
     pha
@@ -2067,7 +2067,7 @@ WeaponTrail_LoadTiles:
     asl a
     asl a
     asl a
-    adc z:ram_7E000A
+    adc z:trailTileBase
 @storeTile:
     sta a:$0000,y
     iny

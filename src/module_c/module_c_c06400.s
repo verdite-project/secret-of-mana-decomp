@@ -17,22 +17,20 @@
 .export RingMenu_GetPaletteIndexFar, RingMenu_Refuse, RingMenu_CancelSelection
 .export RingMenu_CheckSpellCost
 
-; Public jump table of the module (JSL from other banks or JMP from the ui_1 stubs):
-; 6400 RingMenu_Init (C0:0012, boot program 7E:AF20); 6403 RingMenu_Run (C0:0015,
-; from C1:CB38); 6406 Inventory_AdjustItemCount (no static caller); 6409
-; Icons_UploadListFar (C7:703B); 640E Icons_ExpandTileFar (no caller); 6411/6414/6417
-; shops (C0:0048/004B/004E, event ops shop_buy/sell/forge); 641A/641D palette dim and
-; restore (C1:3318, C1:3325); 6420 Inventory_AddItem (C0:0051, Treasure_GiveDrop);
-; 6423 Inventory_AddEquippedItem (Character_Init); 6426 Inventory_GetWeaponId (ui_2).
+; Public jump table of the module, one JMP per entry (JSL from other banks, or JMP from the
+; ui_1 stubs). This entry: RingMenu_Init (from Stub_RingMenu_Init).
 RingMenu_InitEntry:
     jmp RingMenu_Init
 
+; Jump-table entry: RingMenu_Run (from Stub_RingMenu_Run).
 RingMenu_RunEntry:
     jmp RingMenu_Run
 
+; Jump-table entry: Inventory_AdjustItemCount (no static caller).
 Inventory_AdjustItemCountEntry:
     jmp Inventory_AdjustItemCount
 
+; Jump-table entry: Icons_UploadListFar (from LevelsPage_FinishSprites).
 Icons_UploadListEntry:
     jmp Icons_UploadListFar
 
@@ -41,47 +39,56 @@ Icons_UploadListEntry:
 RingMenu_EntrySpritesAddr:
     .byte $C0, $18
 
+; Jump-table entry: Icons_ExpandTileFar (no static caller).
 Icons_ExpandTileEntry:
     jmp Icons_ExpandTileFar
 
+; Jump-table entry: Shop_OpenBuy (from Stub_Shop_OpenBuy).
 Shop_OpenBuyEntry:
     jmp Shop_OpenBuy
 
+; Jump-table entry: Shop_OpenSell (from Stub_Shop_OpenSell).
 Shop_OpenSellEntry:
     jmp Shop_OpenSell
 
+; Jump-table entry: Shop_OpenForge (from Stub_Shop_OpenForge).
 Shop_OpenForgeEntry:
     jmp Shop_OpenForge
 
+; Jump-table entry: RingMenu_DimPaletteFar (from Unused_Fx_DimRingMenuPalette).
 RingMenu_DimPaletteEntry:
     jmp RingMenu_DimPaletteFar
 
+; Jump-table entry: RingMenu_RestorePaletteFar (from Unused_Fx_RestoreRingMenuPalette).
 RingMenu_RestorePaletteEntry:
     jmp RingMenu_RestorePaletteFar
 
+; Jump-table entry: Inventory_AddItem (from Stub_Inventory_AddItem and Treasure_GiveDrop).
 Inventory_AddItemEntry:
     jmp Inventory_AddItem
 
+; Jump-table entry: Inventory_AddEquippedItem (from Character_Init).
 Inventory_AddEquippedItemEntry:
     jmp Inventory_AddEquippedItem
 
+; Jump-table entry: Inventory_GetWeaponId (from the WeaponLevels screens).
 Inventory_GetWeaponIdEntry:
     jmp Inventory_GetWeaponId
 
-; JSL form of Icons_UploadList (D0:C856). In: X = VRAM word address, 12 icon ids at
-; ringEntrySprites (7E:18C0), $FF = blank.
+; JSL form of Icons_UploadList. In: X = VRAM word address, 12 icon ids at ringEntrySprites,
+; $FF = blank.
 Icons_UploadListFar:
     jsl Icons_UploadList
     rtl
 
-; JSL form of Icons_ExpandTile (D0:CA10); reached only from the unreferenced stub C0:640E.
+; JSL form of Icons_ExpandTile; reached only from the unreferenced entry Icons_ExpandTileEntry.
 Icons_ExpandTileFar:
     jsl Icons_ExpandTile
     rtl
 
-; Resets the ring menu memory: ringRotateDir, ringStepActive and 7E:1870-187F (saved
-; cursors), then sets ringLastRing of all three characters to RING_WEAPONS. Far, JSL
-; through C0:0012 / C0:6400 (boot program, new game or load).
+; Resets the ring menu memory: ringRotateDir, ringStepActive and the 16 bytes from ringLastRing,
+; then ringLastRing of all three characters = RING_WEAPONS. Far, through Stub_RingMenu_Init;
+; falls through into RingMenu_ReturnFar.
 RingMenu_Init:
     php
     phb
@@ -114,7 +121,7 @@ RingMenu_ReturnFar:
     rtl
 
 ; Dims the background palette as the ring menu does (RingMenu_DimPalette) and sets
-; ringModeFlags bit 0 (no text window). Far; callers C1:3318 (unreferenced code).
+; ringModeFlags bit 0 (no text window). Far; only caller Unused_Fx_DimRingMenuPalette.
 RingMenu_DimPaletteFar:
     php
     phb
@@ -127,7 +134,8 @@ RingMenu_DimPaletteFar:
     jsl RingMenu_DimPalette
     bra RingMenu_ReturnFar
 
-; Restores the palette saved by RingMenu_DimPalette. Far; caller C1:3325 (unreferenced code).
+; Restores the palette saved by RingMenu_DimPalette. Far; only caller
+; Unused_Fx_RestoreRingMenuPalette.
 RingMenu_RestorePaletteFar:
     php
     phb
@@ -136,9 +144,9 @@ RingMenu_RestorePaletteFar:
     jsl RingMenu_RestorePalette
     bra RingMenu_ReturnFar
 
-; Weapon record of the owned weapon of one type.
-; In: Y = weapon type 0-7. Out: A = type * 9 + grade (RingMenu_GetEntryItemId on
-; weaponGrades+Y). Far; preserves X, Y, D, DB. Callers ui_2 (status / forge screens).
+; Weapon record of the owned weapon of one type. In: Y = weapon type 0-7. Out: A = type * 9
+; + grade (RingMenu_GetEntryItemId on weaponGrades+Y); ringIndex = RING_WEAPONS. Far;
+; preserves X, Y, D, DB. Callers: the WeaponLevels screens (through the entry), Shop_Forge.
 Inventory_GetWeaponId:
     phx
     phy
@@ -181,8 +189,9 @@ RingMenu_ZeroDpAndBank:
     pla
     rtl
 
-; Adds an item to the inventory already marked as worn by a character.
-; In: A = item (see Inventory_StoreItem), X = character + 1. Far; result in event flag $0F.
+; Adds an item to the inventory already marked as worn by a character. In: A = item (see
+; Inventory_StoreItem), X = character + 1, both stored with the caller's DB. Far; result in
+; eventFlags+15 as Inventory_AddItem.
 Inventory_AddEquippedItem:
     php
     phb
@@ -194,8 +203,8 @@ Inventory_AddEquippedItem:
     bra Inventory_AddItemForOwner
 
 ; Adds an item to the inventory. In: A = item: armour 0-62, item $40 + n, weapon $80 + n
-; (type * 9 + grade). Far. Out: event flag $0F (7E:CF0F) = 0 stored, 1 armour list full,
-; 2 item list full or the stack already holds 4 (Treasure_GiveDrop then says "won't fit").
+; (type * 9 + grade), stored with the caller's DB. Far. Out: eventFlags+15 = 0 stored, 1
+; armour list full, 2 item list full or the stack already holds 4.
 Inventory_AddItem:
     php
     phb
@@ -204,6 +213,8 @@ Inventory_AddItem:
     .a8
     stz a:ringTemp+1
 
+; Common tail of the two add-item entries: ringTemp = A, D = DB = 0, Inventory_StoreItem,
+; RingMenu_ReturnFar.
 Inventory_AddItemForOwner:
     sta a:ringTemp
     jsl RingMenu_ZeroDpAndBank
@@ -324,10 +335,11 @@ Inventory_StoreItem:
     sta f:eventFlags+15
     rts
 
-; Field ring menu. Far (JSL through C0:0015 from C1:CB38), runs until it is closed.
+; Field ring menu. Far (through Stub_RingMenu_Run), runs until it is closed.
 ; In: A = ringTemp argument (0 selects the second icon palette set), X = actor whose
 ; rings are shown first, Y = actor whose controller opened the menu.
-; Out: menuResultKind / Id / Characters / Target (7E:19F0-19F3) for Menu_ApplyResult.
+; Out: menuResultKind / Id / Characters / Target for Menu_ApplyResult. If
+; RingMenu_SetupCharacters fails (non-zero) returns at once; else falls into RingMenu_Close.
 ; Saves S in ringSavedStack: a full-screen menu chosen from the settings ring returns
 ; through RingMenu_SelectSetting, which reloads S and leaves by RingMenu_ReturnFar.
 RingMenu_Run:
@@ -351,8 +363,9 @@ RingMenu_Run:
     jsr RingMenu_MainLoop
     jsl RingMenu_AnimateSwap
 
-; Closing of a menu session: outside shops calls C2:0018; unless a full-screen menu was
-; opened ($C0) resets the dialogue engine. Then leaves through RingMenu_ReturnFar.
+; Closing of a menu session: with shopMode 0 calls Setup_FlagNumberObjectsFar; unless a
+; full-screen menu was opened (MENU_RESULT_SCREEN) resets the dialogue engine. Then leaves
+; through RingMenu_ReturnFar.
 RingMenu_Close:
     sep #$20
     .a8
@@ -365,13 +378,15 @@ RingMenu_Close:
     beq RingMenu_Return
     jsl Jump_Dialogue_ResetState
 
+; Leaves the session: jumps to RingMenu_ReturnFar.
 RingMenu_Return:
     jmp RingMenu_ReturnFar
 
 ; Main loop of the field ring menu: one frame (RingMenu_NextFrame, RingMenu_Animate), and
-; while the ring is idle the rotate, switch-ring, character and button handlers, until
-; ringRunning is 0 or a full-screen menu was opened. Then closes the text window and
-; restores the palette; clears controllerNewButtons so the field does not see the press.
+; while the ring is idle the switch-ring, rotate and character handlers, until ringRunning
+; is 0 or a full-screen result appears. Then closes the text window and restores the palette
+; (skipped for a full-screen result with menuResultId bit 7; one with bit 7 clear is reset
+; by RingMenu_ResetResult); always clears controllerNewButtons.
 RingMenu_MainLoop:
     jsr RingMenu_NextFrame
     jsr RingMenu_Animate
@@ -397,10 +412,13 @@ RingMenu_MainLoop:
     jsr RingMenu_ResetResult
     stz a:ringRunning
 
+; End of the menu loops: closes the text window, restores the palette, then falls into
+; RingMenu_ClearNewButtons.
 RingMenu_EndLoop:
     jsl RingMenu_CloseTextWindow
     jsl RingMenu_RestorePalette
 
+; Clears controllerNewButtons (both bytes) so the field does not see the press; RTS.
 RingMenu_ClearNewButtons:
     rep #$20
     .a16
@@ -408,9 +426,9 @@ RingMenu_ClearNewButtons:
     stz z:controllerNewButtons+1
     rts
 
-; Buy shop. Far (C0:0048 / C0:6411, event op shop_buy). In: X = shopkeeper actor, Y = shop id.
-; Sets shopMode 1, Shop_Setup, opens the ring and runs Shop_MainLoop; ringLastRing is
-; saved over the visit (savedLastRings).
+; Buy shop. Far (through Stub_Shop_OpenBuy). In: X = shopkeeper actor, Y = shop id.
+; Sets shopMode 1, Shop_Setup, opens the ring and runs Shop_MainLoop, then falls into
+; Shop_Close: ringLastRing (4 bytes) back from savedLastRings, then RingMenu_Close.
 Shop_OpenBuy:
     php
     phb
@@ -421,13 +439,16 @@ Shop_OpenBuy:
     lda #SHOP_MODE_BUY
     sta a:shopMode
 
+; Shop_Setup, then falls into Shop_Open.
 Shop_SetupAndOpen:
     jsr Shop_Setup
 
+; Opens the ring screen and runs Shop_MainLoop, then falls into Shop_Close.
 Shop_Open:
     jsr RingMenu_OpenScreen
     jsr Shop_MainLoop
 
+; ringLastRing (4 bytes) back from savedLastRings, then jumps to RingMenu_Close.
 Shop_Close:
     rep #$30
     .a16
@@ -438,8 +459,9 @@ Shop_Close:
     sta a:ringLastRing+2
     jmp RingMenu_Close
 
-; Sell shop (C0:004B / C0:6414). Does nothing unless Inventory_HasEntries finds something to
-; sell; then as Shop_OpenBuy with shopMode 2.
+; Sell shop (through Stub_Shop_OpenSell). As Shop_OpenBuy with shopMode 2; when
+; Inventory_HasEntries finds nothing to sell it goes straight to Shop_Close (ringLastRing
+; reloaded from savedLastRings, RingMenu_Close).
 Shop_OpenSell:
     php
     phb
@@ -453,8 +475,8 @@ Shop_OpenSell:
     sta a:shopMode
     bra Shop_SetupAndOpen
 
-; Weapon forge (C0:004E / C0:6417). As Shop_OpenBuy with shopMode 3, starting on the weapon
-; ring (RING_WEAPONS).
+; Weapon forge (through Stub_Shop_OpenForge). As Shop_OpenBuy with shopMode 3 and
+; ringSubIndex 0, starting on the weapon ring (RING_WEAPONS).
 Shop_OpenForge:
     php
     phb
@@ -472,7 +494,7 @@ Shop_OpenForge:
     bra Shop_Open
 
 ; Main loop of a shop: one frame, then while idle the switch-ring input (sell only), rotate
-; input and button handler, until ringRunning is 0.
+; input and button handler, until ringRunning is 0; then jumps to RingMenu_EndLoop.
 Shop_MainLoop:
     jsr RingMenu_NextFrame
     jsr RingMenu_Animate
@@ -496,8 +518,8 @@ Shop_MainLoop:
     bne Shop_MainLoop
     jmp RingMenu_EndLoop
 
-; Starts a session: ringTemp = A, clears ringFlags / ringModeFlags / ringResultFlags, resets
-; the result, ringArgX = X, ringArgY = Y. Also sets D = 0, DB = 0.
+; Starts a session: ringTemp = A, clears ringFlags / ringModeFlags / ringResultFlags /
+; ringRunning, resets the result, ringArgX = X, ringArgY = Y. Also sets D = 0, DB = 0.
 RingMenu_BeginSession:
     jsl RingMenu_ZeroDpAndBank
     sep #$20
@@ -513,8 +535,9 @@ RingMenu_BeginSession:
     rts
 
 ; Opens the ring screen: sprite palette and dimmed background (RingMenu_DimScreen), text
-; window, frame tiles, reads the pad (Y already held -> ringResultFlags bit 3), starts the
-; opening animation (state 5, direction -1) and lays the ring out (RingMenu_Rebuild).
+; window, frame tiles, result reset, reads the pad (Y already held -> ringResultFlags bit 3),
+; starts the opening animation (state 5, direction -1), clears ram_7E1830, copies
+; ringLastRing (4 bytes) to savedLastRings and jumps to RingMenu_Rebuild.
 RingMenu_OpenScreen:
     jsl RingMenu_DimScreen
     jsl RingMenu_OpenTextWindow
@@ -589,7 +612,8 @@ RingMenu_HandleRotateInput:
     rts
 
 ; Up / Down (ringPad+1 bits 3 / 2) switch to the next / previous ring: animation state 2
-; with direction +1, or state 4 with direction -1. Not during a rotation or a pick.
+; with direction +1, or state 4 with direction -1, and drop a pending pick (ringModeFlags
+; bit 6). Not during a rotation or in a spell list (ringModeFlags bit 7).
 RingMenu_HandleSwitchInput:
     sep #$30
     .a8
@@ -620,8 +644,9 @@ RingMenu_HandleSwitchInput:
 @done:
     rts
 
-; X (ringPad bit 6) shows the rings of the next character (RingMenu_NextCharacter):
-; reloads that character's ring, flies the ring in again and waits for X to be released.
+; X (ringPad bit 6), with the ring idle, shows the rings of the next character
+; (RingMenu_NextCharacter): reloads that character's ring, flies the ring in again and waits
+; for X to be released. Always falls through into RingMenu_HandleButtons.
 RingMenu_HandleCharacterInput:
     sep #$30
     .a8
@@ -647,10 +672,11 @@ RingMenu_HandleCharacterInput:
     and #$40
     bne @waitRelease
 
-; Y and B. Y (ringPad bit 14): cancels a pick, leaves the spell list or the equipment
-; rings, switches back to the owner's character, or closes the ring (state 6). B (bit 15)
-; on the magic ring opens the spell list of the spirit, otherwise selects the entry
-; (RingMenu_HandleSelect -> RingMenu_ConfirmSelection). Waits for the buttons to be released.
+; Y and B. A Y held since the ring opened (ringResultFlags bit 3) counts only after release.
+; Y (ringPad bit 14): cancels a pick, leaves the spell list or the equipment rings (back to
+; RING_SETTINGS), switches back to the owner's character, or closes the ring (state 6,
+; ringRunning 0). B (bit 15), with the ring still: on the magic ring opens the spell list of
+; the spirit, otherwise RingMenu_HandleSelect. Ends through RingMenu_ClearSelectPending.
 RingMenu_HandleButtons:
     sep #$20
     .a8
@@ -751,6 +777,8 @@ RingMenu_HandleButtons:
     tsb a:ringModeFlags
     bra RingMenu_ReopenAndWait
 
+; After a pick on the equipment rings: when Inventory_HasEntries finds nothing left, back to
+; RING_SETTINGS (ringModeFlags bits 1, 3, 6, 7 cleared); then RingMenu_ReopenAndWait.
 RingMenu_LeaveEquipmentRings:
     jsl Inventory_HasEntries
     bne RingMenu_ReopenAndWait
@@ -761,6 +789,7 @@ RingMenu_LeaveEquipmentRings:
     lda #$CA
     trb a:ringModeFlags
 
+; Reopens the ring, sets ringFlags bit 2, waits for B and Y to be released.
 RingMenu_ReopenAndWait:
     jsr RingMenu_Reopen
     sep #$20
@@ -769,6 +798,7 @@ RingMenu_ReopenAndWait:
     tsb a:ringFlags
     jsr RingMenu_WaitButtonsReleased
 
+; Exit of RingMenu_HandleButtons through RingMenu_ClearSelectPending.
 RingMenu_HandleButtonsDone:
     bra RingMenu_ClearSelectPending
 
@@ -783,6 +813,8 @@ RingMenu_WaitButtonsReleased:
     bne RingMenu_WaitButtonsReleased
     rts
 
+; B on an entry: RingMenu_ConfirmSelection. If that ended the menu (ringRunning 0) hides the
+; sprites and returns; else waits for release when needed and clears the pending selection.
 RingMenu_HandleSelect:
     jsr RingMenu_ConfirmSelection
     sep #$30
@@ -813,6 +845,7 @@ RingMenu_HandleSelect:
     beq RingMenu_ClearSelectPending
     jsr RingMenu_WaitButtonsReleased
 
+; Clears ringModeFlags bit 1 (selection finished); returns with A and index 16-bit.
 RingMenu_ClearSelectPending:
     sep #$20
     .a8
@@ -917,12 +950,12 @@ RingMenu_NextFrameFar:
     jsr RingMenu_NextFrame
     rtl
 
-; One frame: RingMenu_WaitFrame, then RingMenu_ReadPad.
+; One frame: RingMenu_WaitFrame, then falls into RingMenu_ReadPad.
 RingMenu_NextFrame:
     jsr RingMenu_WaitFrame
 
 ; Reads the pads (Joy_PollFar) and copies joypadHeld of ringController to ringPad.
-; Out: A = X = ..., A 16-bit.
+; Out: A = ringPad, X = ringController * 2, A and index 16-bit.
 RingMenu_ReadPad:
     rep #$30
     .a16
@@ -1016,10 +1049,11 @@ RingMenu_NextCharacter:
     and #$00FF
     rts
 
-; Session set-up from ringArgX / ringArgY (actor offsets): ringCharacter = character of X,
-; ringOwnerCharacter = character of Y, ringController = controller driving Y
-; (RingMenu_FindController); RingMenu_PickShownCharacter; ringIndex from ringLastRing;
-; then RingMenu_SetCharacterRecord. Out: zero flag clear when ringCharacter is dead.
+; Session set-up from ringArgX / ringArgY (actor offsets, high byte 0/2/4):
+; RingMenu_SetPaletteBank; ringCharacter = character of X, ringOwnerCharacter = character of
+; Y; RingMenu_PickShownCharacter; RingMenu_FindController with Y's character bit; ringIndex
+; from ringLastRing; falls into RingMenu_SetCharacterRecord. Out: zero flag clear when
+; ringCharacter is dead.
 RingMenu_SetupCharacters:
     rep #$30
     .a16
@@ -1084,7 +1118,7 @@ RingMenu_SetCharacterRecord:
     xba
     asl a
     clc
-    adc #$E180
+    adc #.loword(actors+Actor::typeId)
     sta a:ringCharRecord
     tax
     lda f:$7E0000+Actor::status-Actor::typeId,x
@@ -1148,9 +1182,10 @@ RingMenu_FindController:
     sta a:ringController
     rts
 
-; Shop set-up: the character of controller 0 (first controllerCharMask entry with bit 7
-; set, else the third) becomes ringCharacter / ringOwnerCharacter, ringController from
-; it, ringIndex 0, shopListPtr = word D8:[Shop_Data] + 2 * shop id (ringArgY).
+; Shop set-up: ringIndex 0, RingMenu_SetPaletteBank; the character of the first
+; controllerCharMask entry with bit 7 set (else the third entry) becomes ringCharacter /
+; ringOwnerCharacter, ringController from it (RingMenu_FindController); shopListPtr = the
+; word at D8:(word at Shop_Data + 2 * shop id (ringArgY)).
 Shop_Setup:
     sep #$30
     .a8
@@ -1186,8 +1221,8 @@ Shop_Setup:
     rts
 
 ; When the shown character (X) is not the owner (Y), shows ringLastCharacter or the next
-; free character instead (RingMenu_TestFreeCharacter), else the third mask of the table.
-; In: X, Y = characters 0-2. Out: ringCharacter.
+; one if free (RingMenu_TestFreeCharacter), else the mask at RingMenu_CharacterMasks +
+; ringLastCharacter + 2 unchecked. In: X, Y = characters 0-2. Out: ringCharacter.
 RingMenu_PickShownCharacter:
     sep #$30
     .a8
@@ -1265,8 +1300,9 @@ RingMenu_CharacterMasks:
 
 ; Remembers the menu position: ringLastRing[ringCharacter] = ringIndex and, for rings 0-2,
 ; ringCursors[ring] = ringSelectedIndex (the magic ring per character; in a spell list
-; the spell index goes into spellCursors[spirit]). ringLastCharacter = ringCharacter unless
-; it is the owner. Far (RTL), called with JSL from this bank.
+; the spell index goes into spellCursors[spirit]); both skipped on the equipment rings
+; (ringModeFlags bit 3). ringLastCharacter = ringCharacter unless it is the owner. Far
+; (RTL), called with JSL from this bank.
 RingMenu_SaveCursor:
     rep #$30
     .a16
@@ -1428,14 +1464,17 @@ RingMenu_StateFlyIn:
     clc
     adc #$FFF6
 
+; ringRadius = A, then draws the ring (RingMenu_StateIdle).
 RingMenu_SetRadiusAndDraw:
     sta a:ringRadius
     bra RingMenu_StateIdle
 
+; Animation finished: jumps to RingMenu_EndAnimationState.
 RingMenu_StateDone:
     jmp RingMenu_EndAnimationState
 
-; Ring settled: state 0, radius $24, no rotation, help line redraw requested.
+; Ring settled: state 0, direction 0, radius $24, Left/Right dropped from ringPad, help line
+; redraw requested (ringFlags bit 2), no rotation; falls into RingMenu_StateIdle.
 RingMenu_SettleRing:
     stz a:ringAnimState
     stz a:ringAnimDir
@@ -1452,8 +1491,11 @@ RingMenu_SettleRing:
     stz a:ringRotateDir
 
 ; State 0 (and the drawing of every state): copies centre and radius to the polar inputs,
-; places the cursor sprites (OAM $0838) above the ring centre (hidden while animating),
-; shortens the last rotation step so the turn stops on an entry, and draws the entries.
+; ringTurnSpeed $12, ringOamPtr = oamBuffer + $48; places the cursor sprites (oamBuffer +
+; $38) above the ring centre (below it in the buy shop; hidden while animating), shortens
+; the last rotation step so the turn stops on an entry, draws the entries and jumps to
+; RingMenu_EndAnimationState; while ringRepeatDelay runs it goes to
+; RingMenu_DrawWithRepeatDelay instead.
 RingMenu_StateIdle:
     rep #$30
     .a16
@@ -1621,8 +1663,9 @@ RingMenu_DrawWithRepeatDelay:
 ; (by ringRotateDir, or by the animation direction); when the turn reaches an entry
 ; position updates ringCursor and plays the rotate sound. Converts angle and radius to a
 ; screen position (RingMenu_PolarToScreen; the buy ring is drawn turned by $200), hides
-; it when off screen, bobs a highlighted entry, writes its OAM entry at ringOamPtr and
-; places its owner marker 5 pixels down-right.
+; it when off screen; an entry with state bit 7 blinks (entryBlinkTimer: hidden on counts
+; 5-8, tile + timer). Writes its OAM entry at ringOamPtr and, outside the buy shop, its owner
+; marker 5 pixels down-right (hidden with the entry or at X >= $FB).
 RingMenu_DrawEntry:
     sep #$20
     .a8
@@ -1802,10 +1845,11 @@ RingMenu_IsOffScreen:
     sec
     rts
 
-; When every entry left the screen (ringEntriesHidden): saves the cursor and moves to the
-; next state (RingMenu_NextAnimationState), switching ring for states 2 and 4; state 5
-; waits for the radius $24; state 6 hides the sprites and ends the animation. Then animates
-; the icon palettes.
+; When every entry left the screen (ringEntriesHidden): saves the cursor; state 3 then does
+; nothing more; state 6 hides the sprites, sets state 0 and jumps to RingMenu_WaitFrame (no
+; palette animation); state 5 goes on only at radius $24; otherwise the state becomes its
+; RingMenu_NextAnimationState entry and RingMenu_SwitchRing runs. Then animates the icon
+; palettes.
 RingMenu_EndAnimationState:
     lda a:ringEntriesHidden
     beq @done
@@ -1847,7 +1891,8 @@ RingMenu_NextAnimationState:
     .byte $00, $02, $01, $04, $03, $00, $00
 
 ; ringIndex += ringAnimDir: rings 0-3 wrap; the equipment rings (ringModeFlags bit 3) are
-; 4-6; the sell shop cycles rings 0, 4, 5, 6; character 0 going back from ring 1 lands on 0.
+; 4-6; the sell shop cycles rings 0, 4, 5, 6; for character 0 a backward step onto ring 1
+; (the magic ring) lands on ring 0 instead.
 RingMenu_StepRingIndex:
     sep #$30
     .a8
@@ -1936,6 +1981,8 @@ RingMenu_Rebuild:
 RingMenu_SwitchRing:
     jsr RingMenu_PlaySwitchSound
 
+; Entry: RingMenu_StepRingIndex, then falls into RingMenu_Layout (which comes back here while
+; the ring is empty).
 RingMenu_SwitchToNonEmptyRing:
     jsr RingMenu_StepRingIndex
 
@@ -2085,9 +2132,9 @@ RingMenu_NextPaletteIfCarry:
 @done:
     rts
 
-; Owner marker of entry Y: copies ringEntryFlags[Y] to 7E:1810; when its owner nibble names
-; a character whose actor byte 0 is 1, markerOam = that character's marker OAM entry
-; ($082E + 2 * (owner - 1)). In: X = RingEntrySprite record.
+; Owner marker of entry Y: copies ringEntryFlags[Y] to rlEntryFlags; when its owner (bits 0-1)
+; names a character whose actor slotState is 1, markerOam = that character's marker OAM
+; entry (oamBuffer + $2C + 4 * (owner - 1)), else 0. In: X = RingEntrySprite record.
 RingMenu_SetOwnerMarker:
     rep #$30
     .a16
@@ -2145,6 +2192,7 @@ RingMenu_GetSpriteAttr:
     .a16
     ora #$3000
 
+; Shared RTS (end of RingMenu_Layout's entry loop).
 RingMenu_GetSpriteAttrDone:
     rts
 
@@ -2171,9 +2219,8 @@ RingMenu_GetPaletteIndex:
     rts
 
 ; Measures the ring: centre from ringCharacter's actor (screenX - 8, screenY - $15 / - $12;
-; buy shop: the shopkeeper ringArgX, y - $31; sell / forge: y - 8), ringEntryCount from the $FFFF end
-; of ringEntryWords, ringAngleTable = RingMenu_Angles[count - 1], ringCharOffset.
-; Out: zero flag set when the ring is empty (no entry, or only the discard entry).
+; buy shop: the shopkeeper ringArgX, y - $31, and ringCharRecord = its actor + $180; sell /
+; forge: y - 8), then RingMenu_CountEntries.
 RingMenu_MeasureRing:
     rep #$30
     .a16
@@ -2213,17 +2260,22 @@ RingMenu_SetCentre:
     ply
     rts
 
+; Buy shop: ringCharRecord = actor ringArgX + $180, centre on that actor (y - $31), then falls
+; into RingMenu_CountEntries.
 RingMenu_CentreOnShopkeeper:
     ldx a:ringArgX
     txa
     clc
     .a16
-    adc #$E180
+    adc #.loword(actors+Actor::typeId)
     sta a:ringCharRecord
     .i16
     ldy #$FFCF
     jsr RingMenu_SetCentre
 
+; ringEntryCount from the $FFFF end of ringEntryWords, ringAngleTable = RingMenu_Angles[count -
+; 1], ringCharOffset = ringCharacter * $200. Out: zero flag set when the ring is empty (first
+; word $FFFF, or the first entry is RingMenu_DiscardEntryWord).
 RingMenu_CountEntries:
     .i16
     ldx #$0000
@@ -2265,9 +2317,11 @@ RingMenu_CountEntries:
 @done:
     rts
 
-; Selection with B: shops go to Shop_Confirm; a disabled entry (ringEntryFlags $4000) is
-; refused; on an equipment ring the first press picks the entry (ringModeFlags bit 6,
-; pickedCursor / pickedOwner); else menuResultKind = ring and RingMenu_SelectHandlers.
+; Selection with B: clears ringModeFlags bit 1 and ringResultFlags bits 4-7; shops go to
+; Shop_Confirm; a disabled entry (ringEntryFlags $4000) goes to RingMenu_RefuseEquip; on
+; rings 3-6 the confirm sound plays and the first press only picks the entry (ringModeFlags
+; bit 6, pickedCursor / pickedOwner). Else ringRunning = 0, menuResultKind = ring (rings
+; 0-3 only) and jumps through RingMenu_SelectHandlers.
 RingMenu_ConfirmSelection:
     sep #$30
     .a8
@@ -2333,10 +2387,11 @@ RingMenu_SelectHandlers:
     .addr .loword(RingMenu_SelectEquipment)
     .addr .loword(RingMenu_SelectEquipment)
 
-; Uses the item under the cursor: items 6 and 7 are only allowed when 7E:011F bit 6 / 7
-; is set (else their message from CA:0B82 is shown); others pick a target
-; (Target_FindCandidates / Target_Choose), apply the effect (Item_ApplyEffect through
-; C0:002A with A = item, X = target actor) and take one from the stack (items 8 and 9 stay).
+; Uses the item under the cursor (ringCursors entry of the item ring): menuResultCharacters =
+; ringCharacter, menuResultId = item. Items 6 and 7 go to RingMenu_UseFieldItem; others pick a
+; target (Target_FindCandidates: none -> RingMenu_Refuse; Target_Choose: cancel ->
+; RingMenu_CancelSelection), apply the effect (Stub_Item_ApplyEffect with A = item, X =
+; target actor) and take one from the stack (items 8 and 9 stay).
 RingMenu_UseItem:
     sep #$30
     .a8
@@ -2395,6 +2450,9 @@ RingMenu_CancelSelection:
     tsb a:ringResultFlags
     jmp RingMenu_ResetResult
 
+; Items 6 and 7: allowed only with mapHeaderByte4 bit 6 / 7 set (confirm sound, return);
+; else prints the item's message (pointer table at EventScripts_High+2946, bank CA) and
+; branches to RingMenu_Refuse.
 RingMenu_UseFieldItem:
     sep #$30
     .a8
@@ -2428,9 +2486,11 @@ RingMenu_UseFieldItem:
     jsl RingMenu_PrintText
     bra RingMenu_Refuse
 
-; Casts the spell under the cursor: spell id from the spirit and index
-; (RingMenu_GetSelectedSpell), MP check (RingMenu_CheckSpellCost), target choice; then
-; RingMenu_WriteSpellCast and Spell_BeginCast (C0:001B) with X = caster actor.
+; Casts the spell under the cursor: RingMenu_SaveCursor, spell id from the spirit and index
+; (RingMenu_GetSelectedSpell, also to ringHelpText+3), MP check (RingMenu_CheckSpellCost;
+; fails: refuse sound, result reset), target choice (none: refuse sound, wait for B
+; released; none or cancel -> RingMenu_CancelSelection); then menuResultId = ringCharacter,
+; RingMenu_WriteSpellCast and Stub_Spell_BeginCast with X = caster actor.
 RingMenu_CastSpell:
     jsl RingMenu_SaveCursor
     jsl RingMenu_GetSelectedSpell

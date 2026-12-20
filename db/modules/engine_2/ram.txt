@@ -64,7 +64,7 @@
 7E:009B 1 paletteAnimCount
 7E:0095 1 queuedSound            note=sound effect played by Field_UpdateMapChange, panned by $0119
 # --- added by name-k
-7E:003E 1 bg3ScrollX             note=BG3HOFS written by Field_NmiSetScroll; stepped by the BG3 picture overlay
+7E:003E 2 bg3ScrollX             note=BG3HOFS: Field_NmiSetScroll writes the low byte, then the high byte (+1); stepped by the BG3 picture overlay
 7E:0040 1 bg3ScrollY             note=BG3VOFS written by Field_NmiSetScroll
 7E:0052 1 bg3SceneState          note=BG3 picture overlay state 0-4 (Field_UpdateBg3Scene), from mapChangeFlags & 3 at Map_Load; nonzero holds pads and AI
 7E:0074 2 bg3SceneVram           note=VRAM word address of the BG3 picture column at 7F:FF00 (Field_NmiUploadHudAndTiles)
@@ -122,9 +122,9 @@
 7E:0002 1 pieceCopyCount       in=C0:CF05-C0:CF63 note=cells copied from the row above (token $E0-$E7)
 7E:0002 1 pieceRepeatTile      in=C0:D00D-C0:D037 note=tile repeated by token $C0-$DF
 # --- flat map rendering: routine-local temporaries (ctx2-a)
-7E:0010 2 flatRowsUnpacked     in=FlatMap_RenderAll,FlatMap_RenderBlockRow note=world map rows unpacked so far (16 per block row; picks the bank-$7F row buffer and, minus flatRowsPerBlock, the VRAM address)
-7E:0012 1 flatBlockRowsLeft    in=FlatMap_RenderAll note=block rows still to render (starts at 30)
-7E:0014 2 flatRowsPerBlock     in=FlatMap_RenderAll,FlatMap_RenderBlockRow note=16: rows unpacked per block row
+7E:0010 2 flatRowsUnpacked     in=FlatMap_RenderAll,FlatMap_RenderBlockRow,FlatMap_RenderTopRows note=world map rows unpacked so far (16 per block row; picks the bank-$7F row buffer and, minus flatRowVramBase, the VRAM address)
+7E:0012 1 flatBlockRowsLeft    in=FlatMap_RenderAll,FlatMap_RenderTopRows note=block rows still to render (starts at 30)
+7E:0014 2 flatRowVramBase      in=FlatMap_RenderAll,FlatMap_RenderBlockRow,FlatMap_RenderTopRows note=subtracted from flatRowsUnpacked after a block row: the difference * 64 is the VRAM address of the block row (16 in FlatMap_RenderAll, so rows 0-15 go to VRAM 0; $1F0 in FlatMap_RenderTopRows, so rows $1E0-$1FF go to the top first) (ctx4: was flatRowsPerBlock)
 7E:0000 1 flatBits012Sum       in=C0:AE96-C0:AF0E note=sum of the four samples' bit 0-2 fields (flatMapBits012)
 7E:0001 1 flatBits345Sum       in=C0:AE96-C0:AF2A note=sum of the four samples' bit 3-5 fields
 7E:0002 1 flatBits67Sum        in=C0:AE96-C0:AF2A note=sum of the four samples' bit 6-7 fields
@@ -167,13 +167,13 @@
 # --- Character_ChargeAttack (ctx2-a)
 7E:0000 1 chargeFull           in=Character_ChargeAttack note=set when the gauge reached the highest level this frame
 7E:0001 1 chargeMaxLevel       in=Character_ChargeAttack note=highest level the character may charge to (weaponLevel or aiChargeLevel)
-7E:0002 1 chargeLevel          in=C0:B3BF-C0:B483 note=level part of the gauge (chargeGauge high byte), raised when the steps wrap
+7E:0002 1 chargeLevel          in=C0:B3BF-C0:B48B note=level part of the gauge (chargeGauge high byte), raised when the steps wrap
 7E:0004 1 chargeSteps          in=Character_ChargeAttack note=step part of the gauge (0-$2C), divided by 9 for the HUD gauge
 # --- Controller_SwitchCharacter (ctx3-a): the other two characters in the order tried, as actor offsets
 # (high byte = character * 2)
 7E:0000 2 switchFirstChoice      in=Controller_SwitchCharacter note=actor offset of the next character after the current one; Controller_TakeCharacter is tried with it first
 7E:0002 2 switchSecondChoice     in=Controller_SwitchCharacter note=actor offset of the character after that, tried when the first one cannot be taken
-7E:0004 2 switchFromActor        in=Controller_SwitchCharacter note=actor offset of the character the controller had
+7E:0004 2 switchFromActor        in=Controller_SwitchCharacter,Controller_TakeCharacter note=actor offset of the character the controller had
 # --- ctx3-a
 7E:002B 1 debugComboCount        note=counted up each time the debug button combination is pressed (Field_HandleMenuButtons, only while eventFlags byte 0 is nonzero); at $27 Field_UpdateMapChange flashes the marker tiles (Field_FlashMarkerTiles) while button $10 is held, outside mapEntityMode bit 7 it is cleared
 7E:0118 1 soundPanNibble         note=high nibble of the actor's screenX (Field_QueueActorSound, Actor_ScreenXToPan)
@@ -189,3 +189,47 @@
 7E:0000 1 frameFlagValue         in=C0:CC31-C0:CC4E note=value of the frame's event flag (eventFlags + list byte)
 7E:0001 1 frameFlagMax           in=C0:CC39-C0:CC4E note=low nibble of the next list byte: highest flag value that shows the frame
 7E:0002 1 frameFlagMin           in=C0:CC40-C0:CC4E note=high nibble: lowest flag value that shows the frame
+# --- Map_Build* (ctx4): Map_BuildRows / Map_BuildColumns / Map_BuildPendingRow pass the edge offset in $00
+7E:0000 2 buildEdgeOffset        in=Map_BuildRows,Map_BuildColumns,Map_BuildPendingRow,C0:C859-C0:C8EF,C0:D0C2-C0:D158,C0:C945-C0:C993,C0:D158-C0:D1A6 note=pixel offset from the camera of the row / column to build: 0 = top or left edge, $F0 = bottom row, $100 = right column, pendingRowOffset for a queued row
+7E:0004 1 buildCellX             in=C0:C859-C0:C8EF,C0:D0C2-C0:D158 note=row builders: cell column of the next metatile (camera x / 16, wraps at the layer width)
+7E:0004 2 columnTopY             in=C0:C94E-C0:C960,C0:D161-C0:D173 note=column builders: camera y rounded down to a cell row (& $7F0), in pixels
+7E:0004 2 columnRowsBeforeWrap   in=C0:C960-C0:C9E6,C0:D173-C0:D1F9 note=cells left before the layer's bottom edge: (layer height - columnTopY) / 16; at 0 the cell pointer restarts at the layer's top row
+7E:0000 2 columnCellsLeft        in=C0:C993-C0:C9E6,C0:D1A6-C0:D1F9 note=cells still to build in the column (16)
+# --- FlatMap_ClearVram (audit)
+7E:0000 2 vramClearWord          in=FlatMap_ClearVram,C0:AD54-C0:ADE3 note=zero word used as the fixed DMA source (A1T7 = 00:0000, DMAP $09) that clears $1000 bytes of VRAM
+# --- Field_DrawBg3SceneColumn (ctx4)
+7E:0004 1 sceneAttrFlip          in=Field_DrawBg3SceneColumn note=0 while scrolling in, 4 while scrolling out: eor-ed into each attribute nibble
+7E:0002 1 scenePictureColumn     in=C0:A55E-C0:A5A5 note=picture column being drawn (0-23): index into the tile rows, / 2 into the attribute rows
+7E:0000 1 sceneOddColumn         in=Field_DrawBg3SceneColumn note=bit 7 = odd picture column: its attribute is the high nibble of the byte
+7E:0002 1 sceneAttrNibble        in=C0:A5A5-C0:A5CC note=the row's attribute nibble eor sceneAttrFlip; bits 2-3 and bits 0-1 are placed separately in the tilemap high byte
+7E:0003 1 sceneAttrLowBits       in=Field_DrawBg3SceneColumn note=sceneAttrNibble & 3
+# --- Map_RefreshLayersFar (ctx4): Map_RefreshLayers reuses $20-$26 as map-frame scratch (scope mapFrames)
+7E:0020 $10 displayStateBlock    in=Map_RefreshLayersFar note=$20-$2F: the display-setting shadows (mosaicShadow, tmShadow, tsShadow, cgadsubShadow, backdropColour, bgModeShadow), hdmaenShadow and the strip requests; saved in savedDisplayState around Map_RefreshLayers
+7E:05F0 $10 savedDisplayState    note=copy of $20-$2F kept by Map_RefreshLayersFar while Map_RefreshLayers runs
+# --- piece drawing (ctx4): Map_LoadFrame / Event_OpDrawMapPiece pass the piece number in $00-$01
+7E:0000 2 drawPieceId            in=C0:CC56-C0:CC72,C0:CC72-C0:CCA4,Event_OpDrawMapPiece note=piece number (10 bits: the frame byte plus two bits rotated in from the next bytes); Map_DrawPiece picks the bank and the MapPieces pointer from it
+7E:0000 1 pieceStampFlags        in=C0:CCA4-C0:CD92 note=bit 0 of the piece's width and height bytes rotated into bits 0-1: nonzero = stamp definitions follow the size bytes
+# --- Controller_ReassignCharacter (ctx4)
+7E:0000 1 reassignController     in=C0:BDD2-C0:BDF0 note=controller number (X on entry), saved while the character's actor is tested
+7E:0000 1 takeControllerBit      in=C0:BE34-C0:BEAA note=controller bit (1, 2, 4 for controllers 0-2) stored into the taken character's controllerMask or heldControllerMask
+# --- Character_ChargeAttack (ctx4)
+7E:0003 1 chargeLevelBefore      in=Character_ChargeAttack note=level at the start of the step (stored as one word with chargeSteps); HUD gauge tile = it * 9 + steps / 9 + $38
+# --- Globe_InitPpu (ctx4): its own tables in the RAM the world map uses for the perspective HDMA tables
+7E:0000 $CF lowDirectPage        in=Globe_InitPpu,C0:AD1F-C0:AD26,C0:82D1-C0:82D3,C0:BCA4-C0:BCA6 note=the direct page $01-$CE, cleared byte by byte (sta $00,x with X = $CE down to 1) before the globe or the flat map starts; WorldMap_Init and Field_ClearDirectPage clear it by words (X = $CE down to 2, so $02-$CF)
+7E:1080 $30 globeColourHdma      in=Globe_InitPpu note=copy of Globe_ColourHdmaTable: the indirect HDMA table of channel 4 (Globe_ColourHdmaParams: DMAP $40, COLDATA, table $1080, bank 0); line counts with addresses in globeColourValues
+7E:1100 $100 globeRowScales      in=Globe_InitPpu note=128 words: Globe_RowScaleTable * 8, written mirrored (7E:117E down to 7E:1100, and 7E:1180 up to 7E:11FE); no static reader found
+7E:1200 $30 globeColourValues    in=Globe_InitPpu note=copy of Globe_ColourValues: the COLDATA bytes the channel 4 table points at
+# --- flat map rows (ctx4): FlatMap_RenderAll unpacks 16 world map rows through WMDATA to 7F:E000 + $200 * n
+7F:E000 $2000 flatRowBuffer      in=FlatMap_RenderAll,FlatMap_RenderBlockRow note=16 unpacked world map rows of $200 cells; FlatMap_RenderBlockRow averages 2x2 cells (+0, +1, +$200, +$201) into one flat map pixel
+# --- globe / flat map fades (ctx4)
+7E:000C 1 globeFadeCounter       in=Globe_Show,Globe_Run,Globe_Nmi,Globe_NmiFade note=fade step: 1-$3F counts up (fade in, INIDISP = counter / 4), negative counts up to 0 (fade out); 0 = no fade; Globe_Run waits for 0
+7E:000D 1 globeMapUploaded       in=Globe_Nmi,Globe_NmiSetMatrix,Globe_NmiUploadMap note=set to 1 by Globe_NmiUploadMap once a map upload has started; until then the NMI neither fades nor loads the matrix
+7E:000C 1 flatBrightness         in=FlatMap_Show,FlatMap_NmiFade note=INIDISP brightness of the flat map, stepped by 1 per NMI toward flatFadeTarget (0 at the start)
+7E:000D 1 flatFadeTarget         in=FlatMap_Show,FlatMap_NmiFade note=brightness the flat map fades to ($0F at the start)
+7E:000F 1 flatFadeEnable         in=FlatMap_Nmi,FlatMap_ClearVram note=and-ed with flatNmiWait: FlatMap_Nmi steps the fade only when the result is nonzero and positive; $FF after the VRAM clear
+7E:0000 2 takeActor              in=Controller_TakeCharacter note=X on entry: the actor taken; its high byte (0 / 2 / 4) is the character's bit in controllerCharMask (0 becomes 1)
+# --- small ones (ctx4)
+7E:0000 2 copyRowBack            in=C0:CDF3-C0:CE05 note=bit 7 of the copy token's argument: $80 = take the source one more row ($80 bytes) further back
+7E:0000 1 doorWalkDirection      in=Door_StartTransition note=doorMode - 1 (0-3): which way the party walks out (picks the speed words)
+7E:001F 1 panFramesLeft          in=Field_ShiftPartyAndPanCamera note=frames of the camera pan still to run (128, 8 pixels each)
+7E:0000 1 useAiTarget            in=Actor_StartAttackFar,Actor_StartAttack,C0:B248-C0:B24A note=$FF from the AI (Actor_StartAttackFar), 0 from the pad (Character_ReleaseCharge); asl moves bit 7 into the carry, which makes AttackAnim_GetTargetRange take the target in aiTargetA instead of the nearest opponent

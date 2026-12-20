@@ -247,7 +247,7 @@ C2:27CE table   SetupObj_PaletteTaskStates
 C2:27DC entry   SetupObj_PaletteTaskRunAltState
 C2:27E4 table   SetupObj_PaletteTaskStatesAlt
 # --- local labels: branch targets inside routines (loc-b)
-C2:01D0 local   checkRecord11
+C2:01D0 local   checkSlot8
 C2:01DB local   upload
 C2:01E5 local   nextRow
 C2:01F2 local   skipRow

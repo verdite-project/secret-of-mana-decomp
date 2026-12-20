@@ -30,7 +30,9 @@
 7E:A136 1 actionGridCell          scope=menu note=cursor cell 0-15 of the 4x4 action grid
 7E:A156 1 tileRow                 note=row used by Window_PutTile (1-based)
 7E:A157 1 tileColumn              note=column used by Window_PutTile
-7E:A159 1 menuSpriteX             note=x position used by the Menu_PutSprite* helpers (Menu_PutSprite8x8/16x16/16x32, Status_PutSprite16x16, LevelsPage_PutIcon); the naming screen keeps its cursor x here ($13-$DB, steps of 8)
+7E:A159 1 menuSpriteX             note=pixel x of a menu sprite; the word menuSpriteX (x, then menuSpriteY) is read by NameEntry_DrawCursor and Status_PutSprite16x16: naming cursor x ($13-$DB, steps of 8), status flag sprites, action-grid level cursor ($E3)
+7E:A159 1 menuSpriteRow           in=C7:5EEB-C7:5F4A,ActionGrid_PlaceCharacterSprite,Menu_PutSprite16x16,Menu_PutSprite8x8,LevelsPage_InitSprites,LevelsPage_NextIconPosition,LevelsPage_PutIcon note=row (8-pixel units, OAM y = row * 8) of the 8x8-cell sprite helpers Menu_PutSprite8x8 and its callers
+7E:A159 1 windowSliderY           in=WindowEdit_PlaceSliders note=OAM y of the next window-colour slider sprite ($20, $30, $40)
 7E:A15C 1 windowOpenStep
 7E:A15D 1 printStep
 7E:A15E 1 windowCloseStep
@@ -116,7 +118,9 @@
 7E:A186 1 swRowFlags              scope=dialogue note=sprite window: flip bits of the current row (bit 1 = bottom edge); cleared by Print_ResetLine
 7E:A182 2 swInteriorIndex         scope=dialogue note=pattern offset: sprite-window interior (SpriteWindow_DrawInnerRow), glyph pattern (Text_GetPatternOffset/Text_BlendTilePair), joypad offset of the choice controller (Choice_*)
 7E:A217 2 labelTextPos            note=tile offset of the label or help-text line being drawn (Menu_DrawLabelText, Menu_DrawHelpText)
-7E:A15A 1 menuSpriteY             note=y position (in 8-pixel units for Menu_PutSprite8x8) used by the Menu_PutSprite* helpers; x is menuSpriteX (7E:A159)
+7E:A15A 1 menuSpriteY             note=pixel y of a menu sprite, the high byte of the word menuSpriteX (naming cursor, status flag sprites, action-grid level cursor)
+7E:A15A 1 menuSpriteColumn        in=C7:5EEB-C7:5F4A,ActionGrid_PlaceCharacterSprite,Menu_PutSprite16x16,Menu_PutSprite8x8,LevelsPage_InitSprites,LevelsPage_NextIconPosition,LevelsPage_PutIcon note=column (8-pixel units, OAM x = column * 8) of the 8x8-cell sprite helpers Menu_PutSprite8x8 and its callers
+7E:A15A 1 shownSkillNibble        in=WeaponLevels_PutLevel,ActionGrid_Init note=value of the last nibble Menu_PutSkillNibble appended as a digit; ActionGrid_Init reads it as the weapon level left by ActionGrid_DrawLevelBar
 7E:A177 1 uiLoopCount3            note=third loop counter: character 0-2 of the save list (SaveConfirm_*, Save_GetSaved*), value counter in Status_DrawAttributes
 7E:A1C5 1 textLineUnused          note=only written: cleared before a text line is rendered (MenuText_Render, Menu_Draw*Text) and by Text_LineFull
 7E:A1C6 1 textLineFullEnds        note=non-zero: Text_LineFull goes to Text_EndLine; zero: it sets it and takes the line-break path (1 from Ui_Init)
@@ -140,3 +144,28 @@
 7E:A1CB 1 uiOrBits                note=byte ORed into a value: tile palette bits (Menu_SetItemPalette, $18 = highlight), option mask (ControllerEdit_FindConfig), high nibble (Save_WritePackedFlags)
 7E:A21B 1 savedWindowPattern      scope=dialogue note=windowPatterns entry of the style, kept while Window_OpenStart uses pattern 4; Window_CloseDrawBar puts it back
 7E:A193 1 printWidthUnused        scope=dialogue note=only written (windowWidth, by Print_ResetLine); nothing reads it
+# --- hdr-b: routine-local names for the generic uiScratch/uiTemp* cells (in=, docs/database.md)
+7E:A171 1 swPlane1Mask            in=C0:02BD-C0:0515 note=sprite window: mask ANDed with plane 1 before it is ORed into plane 2 by SpriteWindow_ExpandTilePlain ($FF border tiles, 0 interior)
+7E:A171 2 windowSideTileOffset    in=Window_OpenDrawEdges,Window_OpenGrowHeight note=offset into the style's Window_SideTiles row, 0 after the edges are drawn, +2 per grow step
+7E:A171 1 copyBlockCount          in=Ui_CopyBlocks16,Print_CopyCharTiles,Print_QueueLineUpload note=16-byte blocks left to copy
+7E:A198 1 bitReverseAcc           in=Ui_ReverseBits note=bits shifted in from the top while A is shifted out at the top
+7E:A173 2 windowTilesLeft         in=Window_LoadTileGraphics note=tiles left to copy (8 per set)
+7E:A173 2 textPairChars           in=C0:1717-C0:172B note=the two characters of a letter pair from Text_PairTable
+7E:A173 2 textBufferPos           in=C0:1755-C0:176F,Text_CodeColumn,Text_SetColumn note=textLineBuffer index (X) kept across a code handler; [col] codes set it to the new column
+7E:A173 2 choiceStartColumn       in=Choice_ToggleHighlight note=start column of the choice (high byte cleared), added twice for the tilemap offset
+7E:A171 1 tileStripsLeft          in=Menu_LoadGraphics note=strips left in the current band of 8
+7E:A171 1 paletteSetsLeft         in=Menu_LoadPalette note=colour sets left to copy (10)
+7E:A171 1 widenBytesLeft          in=Menu_WidenTiles note=bytes left in the current tile (16)
+7E:A171 1 frameTilesLeft          in=Menu_CopyFrameTiles note=tiles left to copy ($1C)
+7E:A198 1 menuBlockAttr           in=Menu_DrawScreen,Menu_WidgetBlockWithAttr,Menu_DrawTileBlock note=attribute byte ORed into every tile of a Menu_DrawTileBlock block; 0 except for widget 2
+7E:A1C7 2 menuWidgetTileBase      in=Menu_RedrawLayout,Menu_DrawLayoutTiles,Menu_FillFrameInterior note=tile word of the next frame-interior tile (attribute $20 in the high byte), set after the layout tiles
+7E:A1A0 2 helpLineCount           in=Menu_DrawHelpText note=help lines drawn; its parity picks the next line position
+7E:A173 2 labelTextWidth          in=Menu_DrawLabelText note=textColumn of the row just built; labelTextPos moves on by twice this
+7E:A171 1 gridCellsLeft           in=Menu_WidgetCheckerGrid note=cells left in the current row (4)
+7E:A178 1 gridRowsLeft            in=Menu_WidgetCheckerGrid note=cell rows left (4)
+7E:A173 1 blockWidth              in=Menu_DrawTileBlock note=tile columns of the block (first byte of the block)
+7E:A174 1 blockHeight             in=Menu_DrawTileBlock note=tile rows of the block (second byte)
+7E:A171 1 blockColumnsLeft        in=Menu_DrawTileBlock note=columns left in the current row
+7E:A173 2 previewVramAddr         in=Menu_UploadPreviewTilemap note=VRAM address of the next preview row ($58C1, +$20 per row)
+7E:A173 1 targetCharMask          in=Menu_FindCharacterController note=bit of menuCharacter (1, 2 or 4) looked for in controllerCharMask
+7E:A171 1 nameCheckResult         in=NameEntry_Finish note=result left by NameEntry_CheckDuplicate; 0 = name rejected

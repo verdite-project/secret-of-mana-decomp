@@ -1306,7 +1306,7 @@ Ai_OpSetAttackLevelC0:
     sta a:Actor::attackLevel,y
     jmp Ai_Advance1
 
-; jsl Stats_RecalculateMonster (C0:003C) with DB = $7E for the record in X.
+; jsl Stub_Stats_RecalculateMonster (-> Stats_RecalculateMonster) with DB = $7E for the record in X.
 ; Saves P, D and DB.
 Ai_RecalculateMonsterStats:
     phd
@@ -1325,10 +1325,10 @@ Ai_RecalculateMonsterStats:
     pld
     rts
 
-; Opcode FC: unless status has any bit other than poisoned in its high byte,
-; toggles weaponType bit 7, sets attackRecord to weaponAlt (bit now set) or
-; weapon, ORs byte 0 of that Stats_Weapons record into weaponType and
-; recalculates the stats (Ai_RecalculateMonsterStats). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Opcode FC: unless status has any bit other than poisoned in its high byte, toggles weaponType bit 7, sets
+; attackRecord to weaponAlt (bit now set) or weapon, and sets weaponType = bit 7 | byte 0 of that 12-byte
+; Stats_Weapons record (the old low 7 bits are dropped); then recalculates the stats
+; (Ai_RecalculateMonsterStats). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpToggleWeapon:
     lda a:Actor::status+1,y
@@ -2492,8 +2492,9 @@ Ai_OpAct03:
     lda #$01
     jmp Ai_AdvanceAndYield
 
-; Opcode F4 act_07: if aiFlags bit 0 is set, clears it and sets aiAction = 7
-; (yields); otherwise continues. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Opcode F4 act_07: if aiFlags bit 0 is set, clears it and sets aiAction = 7 (yields; Ai_RunAndApplyAction
+; then calls Actor_ResetAttackCharge); otherwise continues. In: Y = running actor record, DB = $7E, A 8-bit,
+; index 16-bit (Ai_Step).
 Ai_OpAct07:
     lda a:Actor::aiFlags,y
     .a8
@@ -2508,9 +2509,9 @@ Ai_OpAct07:
 @continue:
     jmp Ai_Advance1
 
-; Opcode F3 act_06: if aiChargeLevel of the actor's slot is non-zero and aiFlags
-; bit 0 is clear, sets the bit and aiAction = 6 (yields); otherwise continues.
-; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Opcode F3 act_06: if aiChargeLevel of the actor's slot is non-zero and aiFlags bit 0 is clear, sets the
+; bit and aiAction = 6 (yields; Ai_RunAndApplyAction treats 6 like 3, a swing for slots 0-2); otherwise
+; continues. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 Ai_OpAct06:
     rep #$20
     .a16
@@ -2545,7 +2546,8 @@ Ai_OpDeactivate:
     lda #$01
     jmp Ai_AdvanceAndYield
 
-; Opcode E2 act_40 $v: aiAction = $40, aiActionArgs = v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Opcode E2 act_40 $v: aiAction = $40, aiActionArgs = v (Ai_RunAndApplyAction plays animation v and stops
+; the actor). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = 0 (the script yields until the next frame).
 Ai_OpAct40:
     .a8
@@ -2557,7 +2559,7 @@ Ai_OpAct40:
     lda #$02
     jmp Ai_AdvanceAndYield
 
-; jsl Stub_Spell_BeginCast (C0:001B, reaching Spell_BeginCast) with X = the running actor (Y) and DB = $7E.
+; jsl Stub_Spell_BeginCast (-> Spell_BeginCast) with X = the running actor (Y) and DB = $7E.
 ; Saves P, D, DB and Y.
 Ai_BeginSpellCast:
     phd
@@ -2733,9 +2735,10 @@ Ai_OpCastSpellOnGroup:
     lda #$03
     jmp Ai_AdvanceAndYield
 
-; Opcode ED act_43 $v: aiAction = $43, aiActionArgs = v (Ai_RunAndApplyAction makes
-; v the actor's typeId and reactivates it). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
-; Returns A = 0 (the script yields until the next frame).
+; Opcode ED act_43 $v: aiAction = $43, aiActionArgs = v. Ai_RunAndApplyAction then copies the actor into a
+; free or off-screen slot (Object_FindFreeOrOffscreenSlot, Object_CloneActor) and gives the copy typeId v,
+; slotState 1 and removeWhenOffscreen; the actor itself is unchanged. In: Y = running actor record,
+; DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = 0 (the script yields until the next frame).
 Ai_OpAct43:
     .a8
     lda #$43
@@ -2792,7 +2795,8 @@ Ai_OpPlaySound:
     lda #$03
     jmp Ai_AdvanceAndYield
 
-; Opcode F7 act_82 $a, $b: aiAction = $82, aiActionArgs = a, b. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Opcode F7 act_82 $a, $b: aiAction = $82, aiActionArgs = a, b (Ai_RunAndApplyAction has no case for $82
+; and ignores it). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = 0 (the script yields until the next frame).
 Ai_OpAct82:
     .a8
@@ -2806,7 +2810,7 @@ Ai_OpAct82:
     lda #$03
     jmp Ai_AdvanceAndYield
 
-; jsl Treasure_TriggerTrap (C0:0024) with DB = $7E, X as given, Y preserved.
+; jsl Stub_Treasure_TriggerTrap (-> Treasure_TriggerTrap) with DB = $7E, X as given, Y preserved.
 ; Saves P, D and DB.
 Ai_ApplyTreasureTrap:
     phd
@@ -2851,10 +2855,10 @@ Ai_OpSetTargetBSlot:
     sta a:Actor::aiTargetB,y
     jmp Ai_Advance2
 
-; Returns X = object + offset for the object selector (byte 1) and offset
-; (byte 2) after the opcode: $80 = self, $81 / $82 = record of target A / B
-; (not validated), $00-$7F = slot, $83-$FF = 7E:CA80 + $100 * character index
-; of the running record. The byte is then read as typeId,x. Frame: $01 = offset.
+; Returns X = object + offset for the object selector (byte 1) and offset (byte 2) after the opcode:
+; $80 = self, $81 / $82 = record of target A / B (not validated), $00-$7F = slot, $83-$FF = 7E:CA80 + c,
+; c = bits 9-10 of the running record's address (0-3; the code adds c, not $100 * c). The byte is then
+; read as typeId,x. In: Y = running record; called with A 8- or 16-bit (saves P and D). Frame: $01 = offset.
 Ai_GetObjectOperand:
     phd
     php
@@ -3200,9 +3204,9 @@ Ai_OpJoffscreen:
 @return:
     rts
 
-; Opcode 60 jonscreen obj, L: branches when the object's record is inside
-; x 8..248 or y - height 8..216. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
-; Returns A = $FFFF (continue with the next instruction this frame).
+; Opcode 60 jonscreen obj, L: branches when the object's record is inside x 8..248 and y - height 8..216
+; (signed tests; the selector as in Ai_OpJoffscreen). In: Y = running actor record, DB = $7E, A 8-bit,
+; index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpJonscreen:
     rep #$20
     .a16

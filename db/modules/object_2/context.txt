@@ -258,7 +258,7 @@ C2:300B-C2:302C scope=setupMath  # SetupRng_Range
 C2:3057-C2:30C2 scope=setupMath  # SetupRng_Seed
 C2:3313-C2:3372 scope=setupMath  # SetupObj_AimVelocityAtTarget
 C2:3B98-C2:3C0E scope=setupMath  # SetupBurst_InitParticles
-C2:4865-C2:48F1 scope=setupMath  # Tropicallo_CirclePieces
+C2:4865-C2:48F1 scope=setupMath  # Tropicallo_SwingPieces
 C2:4E98-C2:4F22 scope=setupMath  # Brambler_AimVineSegment
 # ctx-b: burst particles, Y = $2000 + 8 * n with DB = $7F (C2:3B57, C2:3BEB)
 C2:3B59-C2:3B7C Y=BurstParticle

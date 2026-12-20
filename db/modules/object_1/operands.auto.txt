@@ -2,11 +2,3 @@
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
 C2:004F .loword(Setup_Scripts)  # ptrarg A of the call at C2:0052
 C2:1157 .loword(Pal_Sprites)  # ptr24 table base added to an offset, stored to [$0276] (bank $C8)
-C2:19D5 .loword(Setup_ZeroByte)  # ptr24 low word to C2:19D5, used by [$4372]
-C2:19F7 ^Setup_ZeroByte  # ptr24 bank byte of the pointer at C2:19D5
-C2:2391 .loword(Setup_ZeroByte)  # ptr24 low word to C2:2391, used by [$4372]
-C2:23B3 ^Setup_ZeroByte  # ptr24 bank byte of the pointer at C2:2391
-C2:23F7 .loword(Setup_ZeroByte)  # ptr24 low word to C2:23F7, used by [$4372]
-C2:2419 ^Setup_ZeroByte  # ptr24 bank byte of the pointer at C2:23F7
-C2:242E .loword(Setup_ZeroByte)  # ptr24 low word to C2:242E, used by [$4372]
-C2:244A ^Setup_ZeroByte  # ptr24 bank byte of the pointer at C2:242E

@@ -77,9 +77,10 @@ NameEntry_DrawCursor:
     tsb a:.loword(menuFlags)
     rtl
 
-; Stores the entered name: clears the 12-byte name record of menuArgument at 7E:CC00 + 12 * n,
-; then converts each of the nameLength tiles of the name row (menuTilemap + $D2) back to a
-; text code through the table at C7:74B2, and calls C0:0039 with X = n * $200. JSL.
+; Stores the entered name: clears the 12-byte record of character menuArgument in
+; characterNames, converts each of the nameLength tiles of the name row (menuTilemap +
+; $D2) back to a text code through the table at Text_MenuLabels+415, and calls
+; Stub_Character_Init with X = menuArgument * $200. JSL.
 NameEntry_StoreName:
     lda a:.loword(nameLength)
     pha
@@ -145,9 +146,9 @@ NameEntry_StoreName:
     plp
     rtl
 
-; Reads the character tile under the naming cursor from the letter grid at 7E:9246:
-; 7E:A1A0 = tile, 7E:A1A2 = tile + 2 (lower half). Out: carry set when the cell is blank.
-; JSL; returns with A 8-bit.
+; Reads the character tile under the naming cursor from the letter grid at menuTilemap+582:
+; pickedCharTopTile = tile, pickedCharBottomTile = tile + 2. Out: carry set when the cell
+; is blank (nothing stored). JSL; returns with A 8-bit.
 NameEntry_GetCharUnderCursor:
     .a8
     lda #$00
@@ -185,8 +186,8 @@ NameEntry_GetCharUnderCursor:
     .a8
     rtl
 
-; Blanks the picked character (7E:A1A0/A1A2 = 0) and falls into NameEntry_PutPickedChar,
-; which then erases the cell at tileRow/tileColumn. JSL.
+; Blanks the picked character (pickedCharTopTile/BottomTile = 0) and falls into
+; NameEntry_PutPickedChar, which then erases the cell at tileRow/tileColumn. JSL.
 NameEntry_ErasePickedChar:
     rep #$20
     .a16
@@ -194,8 +195,9 @@ NameEntry_ErasePickedChar:
     sta a:.loword(pickedCharTopTile)
     sta a:.loword(pickedCharBottomTile)
 
-; Writes the picked character (7E:A1A0 upper, 7E:A1A2 lower tile) into menuTilemap at
-; tileRow (64 bytes per row) and tileColumn, and requests the tilemap upload. JSL.
+; Writes pickedCharTopTile and pickedCharBottomTile (row below) into menuTilemap at tileRow
+; (64 bytes per row) + tileColumn (read as a word: relies on the byte after it being 0,
+; NameEntry_Init clears it) and requests the tilemap upload. JSL.
 NameEntry_PutPickedChar:
     rep #$20
     .a16
@@ -217,8 +219,8 @@ NameEntry_PutPickedChar:
     tsb a:.loword(menuFlags)
     rtl
 
-; Writes one OAM entry at menuOam + X: x = 7E:A173, y = 7E:A174, tile = low byte of Y,
-; attributes = high byte of Y. Out: X += 4.
+; Writes one OAM entry at menuOam + X: x = uiScratch, y = uiScratch+1, tile = low byte of Y,
+; attributes = high byte of Y. Out: X += 4; Y kept.
 Menu_PutOamEntry:
     phy
     lda a:.loword(uiScratch)
@@ -236,8 +238,8 @@ Menu_PutOamEntry:
     rts
 
 ; Compares the entered name (record menuArgument) with the names of the other two
-; characters. Out: 7E:A171 = 0 when it equals one of them (NameEntry_Finish refuses
-; the name then), nonzero otherwise. JSL.
+; characters. Out: uiTemp = 0 when it equals one of them (NameEntry_Finish refuses the
+; name then), nonzero otherwise. JSL.
 NameEntry_CheckDuplicate:
     .a8
     lda #$03
@@ -257,8 +259,8 @@ NameEntry_CheckDuplicate:
 @done:
     rtl
 
-; Compares the 12-byte name records of characters menuArgument and 7E:A175 - 1; sets
-; 7E:A171 = 1 if any byte differs.
+; Compares the 12-byte name records of characters menuArgument and uiLoopCount - 1; sets
+; uiTemp = 1 if any byte differs.
 NameEntry_CompareNames:
     rep #$20
     .a16
@@ -477,9 +479,10 @@ SaveConfirm_Init:
     jsl Menu_ClearTimersFar
     rtl
 
-; Builds the text line of saved character 7E:A177 (0-2) of slot fileListSlot at X: when the
-; character is present (SaveSlot::actorHead0 byte 0 = 1) and the slot usable: name, level, HP and
-; (not character 0) MP lines; otherwise three empty rows. In/out: X = buffer offset.
+; Builds the text line of saved character savedCharIndex (0-2) of slot fileListSlot at X:
+; when the character is present (SaveSlot::actorHead0 byte 0 = 1) and the slot usable:
+; name, level, HP line and MP line (MenuText_PutSavedMpLine leaves it empty for character
+; 0); otherwise three empty rows. In/out: X = buffer offset.
 SaveConfirm_PutCharacterLine:
     phx
     rep #$20
@@ -542,7 +545,7 @@ SaveConfirm_RenderCharacterLines:
     jsr MenuText_Render
     rts
 
-; Appends two spaces ($80) to the menu text at X.
+; Appends two spaces ($80) to the menu text at X (falls into MenuText_PutSpace).
 MenuText_PutTwoSpaces:
     jsr MenuText_PutSpace
 
@@ -563,7 +566,8 @@ MenuText_PutByte:
     inx
     rts
 
-; Appends the saved name (up to 12 bytes, ends at 0) of character 7E:A177 of slot fileListSlot.
+; Appends the saved name (up to 12 bytes, ends at 0) of character savedCharIndex of slot
+; fileListSlot.
 MenuText_PutSavedName:
     txy
     rep #$20
@@ -598,7 +602,8 @@ MenuText_PutSavedName:
     tyx
     rts
 
-; Appends the level mark ($A6), a space and the 2-digit saved level of character 7E:A177.
+; Appends the level mark ($A6), a space and the 2-digit saved level of character
+; savedCharIndex.
 MenuText_PutSavedLevel:
     .a8
     lda #$A6
@@ -609,7 +614,7 @@ MenuText_PutSavedLevel:
     jsr MenuText_PutSavedLevelValue
     rts
 
-; Appends "HP" ($A2 $AA), column 12 and the saved HP / max HP of character 7E:A177.
+; Appends "HP" ($A2 $AA), column 12 and the saved HP / max HP of character savedCharIndex.
 MenuText_PutSavedHpLine:
     .a8
     lda #$A2
@@ -623,8 +628,8 @@ MenuText_PutSavedHpLine:
     jsr MenuText_PutSavedHp
     rts
 
-; For characters 1 and 2 (7E:A177 not 0): appends "MP" ($A7 $AA), column 12, a space and the
-; saved MP / max MP.
+; For characters 1 and 2 (savedCharIndex not 0): appends "MP" ($A7 $AA), column 12, a space
+; and the saved MP / max MP.
 MenuText_PutSavedMpLine:
     lda a:.loword(savedCharIndex)
     beq @done
@@ -783,9 +788,11 @@ MenuText_PutDecimal:
     bne @nextDigit
     rts
 
-; Converts the 24-bit number at 7E:A136 to 7 decimal digits (one per byte, most significant
-; first) in place, by doubling a BCD accumulator at 7E:A146 in decimal mode for each of the
-; 24 bits. JSL (also from Text_BuildGoldString in the dialogue engine). X, Y 16-bit.
+; Converts the 24-bit number at menuDigits to 7 decimal digits (one per byte, most
+; significant first) in place, by doubling a BCD accumulator at goldBcd in decimal mode for
+; each of the 24 bits; the first byte is the whole top BCD byte, so only numbers below
+; 10,000,000 come out as digits. Clobbers uiLoopCount (0). JSL (also from
+; Text_BuildGoldString in the dialogue engine). X, Y 16-bit.
 Gold_ToDecimal:
     .i16
     ldy #$0000
@@ -885,9 +892,10 @@ SaveConfirm_MapTextArea:
     rts
 
 ; Loads save slot menuCursor (from its backup copy if the primary is bad): writes the slot
-; number to SRAM_LAST_SLOT; if the slot is unusable sets menuModeFlags bit 2 and returns;
-; otherwise copies every SaveSlot block back to RAM, calls C0:0021 with X = slot + 1, sets
-; 7E:011F = $FE and loadedSaveChecksum. JSL (FileSubmenu_Confirm).
+; number to SRAM_LAST_SLOT; if the slot is unusable (menuModeFlags bit 2 from
+; Save_LocateCursorSlot) returns; otherwise copies every SaveSlot block back to RAM, calls
+; Stub_Party_ResetCombatState with X = slot offset + 1, sets mapHeaderByte4 = $FE and
+; loadedSaveChecksum. JSL (FileSubmenu_Confirm).
 Save_LoadSlot:
     lda a:.loword(menuCursor)
     sta f:SRAM_LAST_SLOT
@@ -961,9 +969,9 @@ Save_WriteSlot:
     jsr Save_SealSlot
     rtl
 
-; Save counters: saveCount and latestSaveCount of slot menuCursor = (latest count over all
-; usable slots) + 1, wrapping from 100 to 1; then that value is copied into every usable slot.
-; In: X = slot offset. menuCursor is preserved.
+; Save counters: saveCount and latestSaveCount of slot menuCursor = latestSaveCount of the
+; first usable slot + 1 (Save_FindLatestCounter; 100 wraps to 1), then that value goes into
+; every usable slot (Save_StoreLatestCounter). menuCursor is preserved. Out: X = slot offset.
 Save_UpdateCounters:
     lda a:.loword(menuCursor)
     sta a:.loword(uiTemp2)
@@ -990,7 +998,8 @@ Save_UpdateCounters:
     sta a:.loword(menuCursor)
     rts
 
-; Writes 7E:A175 into latestSaveCount of every usable slot (both copies) and reseals it.
+; Writes uiLoopCount into latestSaveCount of every usable slot (both copies) and reseals it;
+; clears menuModeFlags bit 2, leaves menuCursor = 4. X preserved.
 Save_StoreLatestCounter:
     phx
     .i16
@@ -1016,7 +1025,8 @@ Save_StoreLatestCounter:
     plx
     rts
 
-; Out: 7E:A175 = latestSaveCount of the first usable slot (0 when none). Changes menuCursor.
+; Out: uiLoopCount = latestSaveCount of the first usable slot (0 when none), X = its
+; offset; menuCursor = that slot (4 when none).
 Save_FindLatestCounter:
     stz a:.loword(menuCursor)
 @nextSlot:
@@ -1261,7 +1271,7 @@ Menu_HighlightItem:
     lda #$18
     sta a:.loword(uiOrBits)
 
-; Common body: A = palette bits ($00 or $18) in 7E:A1CB.
+; Common body: uiOrBits = palette bits ($00 or $18).
 Menu_SetItemPalette:
     rep #$20
     .a16
@@ -1545,7 +1555,8 @@ Save_ReadActionGridCells:
     bne @copyByte
     rts
 
-; Loads 3 colours from D2:DBF0 into CGRAM 25-27 (palette 6, used for the highlight). JSL.
+; Loads 3 colours from Pal_MenuColourSets+$30 into CGRAM 25-27 (palette 6, used for the
+; highlight). JSL.
 Menu_LoadHighlightColours:
     .a8
     lda #$19
@@ -1634,7 +1645,8 @@ FileMenu_PutSlotLevel:
 @done:
     rts
 
-; For a usable slot: saved HP, "/", saved max HP of character 7E:A177 (3 digits each).
+; For a usable slot: saved HP, "/", saved max HP of character savedCharIndex (3 digits
+; each).
 MenuText_PutSavedHp:
     lda a:.loword(saveSlotBits)
     .a8
@@ -1760,7 +1772,8 @@ FileMenu_PutSaveCount:
 @done:
     rts
 
-; Column 5 and the saved name of character 0, or the 5-byte empty-slot word at C7:7805.
+; Column 5 and the saved name of character 0, or the 5-byte empty-slot word at
+; Menu_Layouts+795.
 FileMenu_PutSlotName:
     .a8
     lda #$05
@@ -1808,7 +1821,8 @@ FileMenu_PutSlotName:
 @done:
     rts
 
-; Appends a space and the level mark, then the level of character 0 (7E:A177 = 0).
+; Appends a space and the level mark, then (falling into MenuText_PutSavedLevelValue) the
+; level of character 0 (savedCharIndex = 0).
 FileMenu_PutLevelMark:
     jsr MenuText_PutSpace
     .a8
@@ -1816,12 +1830,14 @@ FileMenu_PutLevelMark:
     sta a:.loword(menuTextBuffer),x
     stz a:.loword(savedCharIndex)
 
-; Skips one byte, then appends the 2-digit saved level of character 7E:A177.
+; Steps over one byte, then appends the 2-digit saved level of character savedCharIndex
+; (falls into MenuText_PutNumber).
 MenuText_PutSavedLevelValue:
     inx
     jsr Save_GetSavedLevel
 
-; Appends the number Y as two digits (Menu_FormatNumber, MenuText_PutTwoDigits).
+; Appends the number Y as two digits (Menu_FormatNumber, then falls into
+; MenuText_PutTwoDigits).
 MenuText_PutNumber:
     jsr Menu_FormatNumber
 
@@ -1842,7 +1858,8 @@ MenuText_PutTwoDigits:
     inx
     rts
 
-; Out: Y = number of event flags $90-$97 equal to 1 in slot fileListSlot (C0:2A14).
+; Out: Y = number of event flags $90-$97 equal to 1 in slot fileListSlot
+; (Save_CountSlotFlags). X preserved.
 Save_CountSavedFlags:
     rep #$20
     .a16
@@ -1854,7 +1871,7 @@ Save_CountSavedFlags:
     plx
     rts
 
-; Out: Y = saved level + 1 of character 7E:A177 of slot fileListSlot.
+; Out: Y = saved level + 1 of character savedCharIndex of slot fileListSlot. X preserved.
 Save_GetSavedLevel:
     rep #$20
     .a16
@@ -1877,7 +1894,7 @@ Save_GetSavedLevel:
     .a8
     rts
 
-; Out: Y = saved HP of character 7E:A177.
+; Out: Y = saved HP of character savedCharIndex of slot fileListSlot. X preserved.
 Save_GetSavedHp:
     rep #$20
     .a16
@@ -1898,7 +1915,7 @@ Save_GetSavedHp:
     .a8
     rts
 
-; Out: Y = saved max HP of character 7E:A177.
+; Out: Y = saved max HP of character savedCharIndex of slot fileListSlot. X preserved.
 Save_GetSavedHpMax:
     rep #$20
     .a16
@@ -1919,7 +1936,7 @@ Save_GetSavedHpMax:
     .a8
     rts
 
-; Out: Y = saved MP of character 7E:A177.
+; Out: Y = saved MP of character savedCharIndex of slot fileListSlot. X preserved.
 Save_GetSavedMp:
     rep #$20
     .a16
@@ -1941,7 +1958,7 @@ Save_GetSavedMp:
     .a8
     rts
 
-; Out: Y = saved max MP of character 7E:A177.
+; Out: Y = saved max MP of character savedCharIndex of slot fileListSlot. X preserved.
 Save_GetSavedMpMax:
     rep #$20
     .a16
@@ -2149,7 +2166,8 @@ Save_CompareCopies:
     sta a:.loword(saveSlotBits)
     rts
 
-; Out: 7E:A173 = 16-bit sum of the SAVE_CHECKSUM_BYTES bytes from gameState of the slot at X.
+; Out: uiScratch = 16-bit sum of the SAVE_CHECKSUM_BYTES bytes from gameState of the slot at
+; X. X preserved; uiTemp clobbered.
 Save_ComputeChecksum:
     phx
     rep #$20
@@ -2247,7 +2265,9 @@ Menu_FormatNumber:
     plx
     rts
 
-; Renders two text rows of slot fileListSlot at FileMenu_SlotVramAddresses + textRowVramStep.
+; Renders two text rows of the slot being listed (fileListSlot, named windowKind in this
+; code) at FileMenu_SlotVramAddresses[slot] + textRowVramStep; leaves textRowVramStep =
+; $1C0. In: X = end of the text.
 FileMenu_RenderSlotRows:
     rep #$20
     .a16
@@ -2278,9 +2298,10 @@ MenuText_RenderFar:
     jsr MenuText_Render
     rtl
 
-; Terminates the menu text at X with 0 and renders 7E:A171 rows of it: points textStreamPtr
-; at menuTextBuffer and, per row, runs Menu_RenderTextLine, waits for vblank and uploads the
-; tiles to textVramAddr (advanced by textRowVramStep).
+; Terminates the menu text at X with 0 and renders uiTemp rows of it: points textStreamPtr
+; at menuTextBuffer, clears menuModeFlags bit 0 and dialogueFlags, and per row runs
+; Menu_RenderTextLine, waits for vblank and uploads the tiles to textVramAddr (advanced by
+; textRowVramStep).
 MenuText_Render:
     stz a:.loword(menuTextBuffer),x
     .a8
@@ -2333,9 +2354,10 @@ Menu_SelectActiveController:
     sta f:menuController
     rts
 
-; Loads the menu sprite graphics: three blocks from banks D5/D6 to VRAM $4300; on the status
-; screen also CC:FE00 and 128 bytes of colours from CC:FD80 (CGRAM $C0); then 3 palettes
-; from C8:1F00 to CGRAM $90 (DB = $C8 for that copy).
+; Loads the menu sprite graphics: $100 bytes each from D5:0000, D5:8000 and D6:0000 to VRAM
+; $4300 on; on the status screen also $200 bytes from CC:FE00 and the 128 bytes of
+; Pal_MenuCharacters to CGRAM $C0; then 3 palettes to CGRAM $90: colour 0 gets junk ($C8C8,
+; transparent anyway), colours 1-15 come from Pal_Sprites+$F00 on (DB = $C8 for that copy).
 Menu_LoadCharacterSprites:
     rep #$20
     .a16
@@ -2495,18 +2517,18 @@ SaveConfirm_DrawCharacter2Sprite:
     .a8
     lda #$06
 
-; Draws sprite picture A as two 16x32 columns with the tiles at C7:5FC7, then hides four of
-; its 8x8 sprites (y = $F8).
+; Draws sprite picture A as two 16x32 columns with the tile list at Menu_SpriteTiles+$20,
+; then hides four of its 8x8 sprites (y = $F8).
 Menu_DrawWideCharacterSprite:
     jsr Menu_LocateCharacterSprite
-    lda a:.loword(menuSpriteX)
+    lda a:.loword(menuSpriteRow)
     pha
     .i16
     ldx #$5FC7
     jsr Menu_PutSprite16x32
     pla
-    sta a:.loword(menuSpriteX)
-    inc a:.loword(menuSpriteY)
+    sta a:.loword(menuSpriteRow)
+    inc a:.loword(menuSpriteColumn)
     jsr Menu_PutSprite16x32
     .a8
     lda #$F8
@@ -2517,17 +2539,19 @@ Menu_DrawWideCharacterSprite:
     rts
 
 ; Puts a 16x32 sprite (two Menu_PutSprite16x16 blocks, one under the other) at column
-; 7E:A15A, row 7E:A159 (in 8-pixel units). In: X = tile list, Y = OAM offset.
+; menuSpriteColumn, row menuSpriteRow (8-pixel units). In: X = tile list, Y = OAM offset;
+; both advanced.
 Menu_PutSprite16x32:
     jsr Menu_PutSprite16x16
-    inc a:.loword(menuSpriteX)
-    dec a:.loword(menuSpriteY)
+    inc a:.loword(menuSpriteRow)
+    dec a:.loword(menuSpriteColumn)
     jsr Menu_PutSprite16x16
     rts
 
-; Sets up sprite picture A: position from Menu_SpritePositions[A] (7E:A159 row, 7E:A15A
-; column), X = tile list Menu_SpriteTiles + (A & 3) * 16, Y = OAM offset ((A & 3) + 1) * 16;
-; on the action grid the position follows the selected cell.
+; Sets up sprite picture A: menuSpriteRow and menuSpriteColumn from
+; Menu_SpritePositions[A], X = tile list Menu_SpriteTiles + (A & 3) * 16, Y = OAM offset
+; ((A & 3) + 1) * 16; on the action grid the position follows the selected cell
+; (ActionGrid_PlaceCharacterSprite).
 Menu_LocateCharacterSprite:
     rep #$20
     .a16
@@ -2536,7 +2560,7 @@ Menu_LocateCharacterSprite:
     asl a
     tax
     lda f:Menu_SpritePositions,x
-    sta a:.loword(menuSpriteX)
+    sta a:.loword(menuSpriteRow)
     pla
     and #$0003
     asl a
@@ -2560,8 +2584,9 @@ Menu_LocateCharacterSprite:
     rts
 
 ; File screen, confirm: new-game state (NewGame_InitState), last slot made valid. menuCursor
-; 0 (new game): clears the event flags, calls C0:0030 and goes to the naming screen;
-; otherwise goes to the slot list (state 2). JSL (FileMenu_Confirm, FileSubmenu_Confirm).
+; 0 (new game): clears the 256 eventFlags, calls Stub_Party_InitNewGame and goes to the
+; naming screen; otherwise goes to the slot list (state 2). Sets menuNextState, menuCursor
+; = 0, menuFlags bit 0. JSL (FileMenu_Confirm, FileSubmenu_Confirm).
 FileMenu_StartOrContinue:
     jsr NewGame_InitState
     lda f:SRAM_LAST_SLOT
@@ -2579,7 +2604,7 @@ FileMenu_StartOrContinue:
     ldx #$0100
     lda #$00
 @clearFlags:
-    sta a:.loword(cameraSaveBackup+255),x
+    sta a:.loword(eventFlags-1),x
     dex
     bne @clearFlags
     php

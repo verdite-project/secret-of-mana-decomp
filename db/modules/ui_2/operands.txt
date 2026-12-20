@@ -117,6 +117,9 @@ C7:5F57 SRAM_LAST_SLOT
 # review-b: controllerConfig copies in the textNameCopy bytes; loops with X = 3..1 address base-1
 C7:6DCF .loword(controllerConfigEdit)
 C7:6E2A .loword(controllerConfigEdit)
+C7:6FAA .loword(controllerConfigEdit-1)
+C7:6FAD controllerConfig-1
+C7:6FAF controllerConfigCopy-1
 C7:6FBA .loword(controllerConfigSaved-1)
 C7:6FBD controllerConfig-1
 C7:6FC5 controllerConfig-1
@@ -146,3 +149,6 @@ C7:6773 .loword(menuTextBuffer-4)
 # Y = 1-4 (button order work, indexed from 1)
 C7:6E01 .loword(controllerOrderWork-1)
 C7:6F2C .loword(controllerOrderWork-1)
+# X = $100..1: the 256 eventFlags (FileMenu_StartOrContinue)
+C7:5F68 .loword(eventFlags-1)
+C7:6A34 .loword(Text_StatusScreen+$2D8)

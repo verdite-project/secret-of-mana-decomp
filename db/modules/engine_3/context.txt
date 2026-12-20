@@ -74,3 +74,8 @@ C0:FAF4-C0:FAFE X=Actor:missiles:trail
 C0:FB05-C0:FB5C X=Actor:missiles:trail
 C0:FC7A-C0:FC7D X=Actor:aiSpawn
 C0:FC82-C0:FC85 X=Actor:aiSpawn
+# Actor_LoadWeaponGraphics loads the weapon tiles like the effect loaders (scope effectTiles, engine_4; ctx4)
+C0:EA19-C0:EA3D scope=+effectTiles
+C0:E038-C0:E058 scope=+effectTiles
+# Camera_ScrollWithParty is called by Party_MoveWithCollision (actorMove scope): $1B bit 7 = the moving actor is on layer 2
+C0:DA7D-C0:DA7F scope=+actorMove

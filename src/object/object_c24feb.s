@@ -16,10 +16,11 @@
 .export SpikeyTiger_ReleaseTarget, SetupObj_AimAtTargetSpeed12, SetupObj_MoveRebounding
 .export SetupObj_SteerTowardTarget, SetupObj_LandBelowHeight32, Jabberwocky_Start
 
-; TropicalloShot state 1 (state table of TropicalloShot_Update, object_2): flies toward the
-; Tropicallo shot's target (targetSlot) with SetupObj_AccelerateInDirection (8 directions,
-; speed table DC:E663) until it is within $20 of it and lower than $40 above the ground; then
-; lands: state + 1, shadow and action handler off, burst animation $170, palette row 15 = $48.
+; TropicalloShot state 1 (state table of TropicalloShot_Update, object_2): flies toward the shot's target
+; (targetSlot) with SetupObj_AccelerateInDirection (8 directions, table ScriptedObj_ConstPool+$663,
+; maximum speed 2) until it is within $20 of it (SetupObj_GetTargetDistance) and lower than $40 above
+; the ground; then lands: state + 1, shadow, action handler, z and params+2 cleared, sprite script
+; $170 (burst), palette row 15 = $48. Carry clear.
 TropicalloShot_Chase:
     ldx z:<setupCurObject
     lda a:SetupObject::targetSlot,x
@@ -129,7 +130,7 @@ TropicalloShot_Bounce:
     sta a:SetupObject::zSpeed,x
     rts
 
-; Handler of a palette blinker spawned by the Tropicallo code (C2:4535): dispatches state
+; Handler of a palette blinker (spawned by Tropicallo_SpawnBlink, which nothing calls): dispatches state
 ; (TropicalloBlink_States). params+4 = the Tropicallo record.
 TropicalloBlink_Update:
     lda a:SetupObject::state,x
@@ -167,8 +168,9 @@ TropicalloBlink_Start:
     clc
     rts
 
-; TropicalloBlink state 1: every 12 frames fades palette row 15 to params (SetupObj_SpawnPaletteTask,
-; 8 steps) and goes to state 2; frees itself (carry set) once the Tropicallo reaches state 4 (dying).
+; TropicalloBlink state 1: at stateTimer 12 fades palette row 15 to palette params (SetupObj_SpawnPaletteTask,
+; 8 steps) and goes to state 2; frees itself (carry set) once the Tropicallo (params+4) is in state 4 or
+; later (Tropicallo_StartThrow on).
 TropicalloBlink_ShowFirst:
     ldx z:<setupCurObject
     lda a:SetupObject::params+4,x
@@ -226,8 +228,9 @@ TropicalloBlink_ShowSecond:
     sec
     rts
 
-; Aegagropilon Init hook: frame bank C7, groundOffset $2A, sizeIndex $11, special attack $5F;
-; spawns two AegagropilonPart records (flags $3801) with params = self, params+2 = part index 0 / 1.
+; Aegagropilon initRoutine: frame bank $C7, groundOffset $2A, sizeIndex $11, attack entry $5F
+; (Stub_Stats_LoadAttackRecord); spawns two AegagropilonPart_Update records (flags $3801) with
+; params+0 = self, params+2 = part index 0 / 1. Failed allocations are not tested.
 Aegagropilon_Init:
     jsr SetupObj_SelectFrameBankC7
     .a16
@@ -270,8 +273,8 @@ Aegagropilon_IdleListRoutines:
     .addr .loword(Aegagropilon_IdleListMode0)
     .addr .loword(Aegagropilon_IdleListMode1)
 
-; Idle list in mode 0: targets the nearest character (4 directions); once mode bit 15 is set (Aegagropilon_AttackMode1)
-; or one time in three list $D902, else the walk list for targetDir (table DC:DAD2).
+; Idle list in mode 0: targets the nearest character (4 directions); data_C2D902 once mode bit 15 is set
+; (Aegagropilon_AttackMode1) or on a 1-in-3 chance, else Aegagropilon_WalkLists[targetDir]. Out: A = list.
 Aegagropilon_IdleListMode0:
     jsr SetupObj_TargetNearestDir4
     lda a:BossObject::mode,x
@@ -294,7 +297,7 @@ Aegagropilon_IdleListMode0:
     lda f:Aegagropilon_WalkLists,x
     rts
 
-; Idle list in mode 1: list $D900.
+; Idle list in mode 1: data_C2D900.
 Aegagropilon_IdleListMode1:
     .a16
     lda #.loword(data_C2D900)
@@ -314,10 +317,11 @@ Aegagropilon_AttackRoutines:
     .addr .loword(Aegagropilon_AttackMode0)
     .addr .loword(Aegagropilon_AttackMode1)
 
-; Attack in mode 0: with mode bit 15 set, facing up (targetDir 1) and closer than 2 tiles:
-; $D916 (land on the target); target below (direction8 >= 4): $D908; not combatFlags bit 6:
-; $D906; else one of two lists at DC:DADA when the target's status is clear, $D902 when not.
-; Always carry clear.
+; Attack in mode 0: aims (dir 4); with mode bit 15 set, targetDir 1 and target distance
+; (SetupObj_GetTargetDistance16) < 2: data_C2D916; else when the 8-way direction to the target is 4 or
+; more: data_C2D908; else without Actor::combatFlags bit 6: data_C2D906; else when the target's status
+; is clear one of the two words at C2:DADA (ScriptedObj_Data_b+$689) at random, otherwise data_C2D902.
+; Out: carry clear, A = list.
 Aegagropilon_AttackMode0:
     jsr SetupObj_TargetNearestDir4
     lda a:BossObject::mode,x
@@ -375,8 +379,9 @@ Aegagropilon_AttackMode0:
     clc
     rts
 
-; Attack in mode 1: once (sets mode bit 15) one of four lists at DC:DADE (carry clear); after
-; that $D911 with carry unchanged.
+; Attack in mode 1: the first time (sets mode bit 15) one of the four words at C2:DADE (ScriptedObj_Data_b
+; +$68D) at random, carry clear; after that data_C2D911 with the carry left by Aegagropilon_ChooseAttack
+; (its asl of mode's low byte: clear for mode 1). Out: A = list.
 Aegagropilon_AttackMode1:
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
@@ -396,7 +401,8 @@ Aegagropilon_AttackMode1:
     clc
     rts
 
-; Aegagropilon ChooseHitList hook: list for the low byte of mode (table DC:DAE6).
+; Aegagropilon hitRoutine: the word at C2:DAE6 (ScriptedObj_Data_b+$695) indexed by the low byte of mode.
+; Out: A = list.
 Aegagropilon_ChooseHitList:
     lda a:BossObject::mode,x
     .a16
@@ -410,8 +416,8 @@ Aegagropilon_ChooseHitList:
 Aegagropilon_OnDeath:
     rts
 
-; Aegagropilon move routine: z += zSpeed (32-bit), clamped at the ground (all z words cleared);
-; zSpeed += setupGravity, then SetupObj_MoveSubpixelWithCollision.
+; Aegagropilon move routine (op $02): z += zSpeed (16.16 with zSub), clamped at the ground (z, zSub and
+; both zSpeed words cleared); zSpeed += setupGravity, then SetupObj_MoveSubpixelWithCollision. In: X = self.
 Aegagropilon_MoveWithGravity:
     lda a:SetupObject::zSpeedSub,x
     clc
@@ -436,16 +442,16 @@ Aegagropilon_MoveWithGravity:
     jsr SetupObj_MoveSubpixelWithCollision
     rts
 
-; Aegagropilon end test: carry set while z >= $200 (high in the air).
+; Aegagropilon end test (op $04): carry set while z >= $200 (high in the air). In: X = self.
 Aegagropilon_TestHigh:
     lda a:SetupObject::z,x
     .a16
     cmp #$0200
     rts
 
-; Aegagropilon step routine: holds the swallowed target (SetupObj_SwallowTarget) at its own map
-; position; when the target is free (status, effectState and displayFlags clear) puts it into
-; reaction $24 (status bit 0, flinchTimer $20). Y = target actor.
+; Op $10 routine (Aegagropilon_Action14 / 15): holds the swallowed target (SetupObj_SwallowTarget, which
+; leaves Y = target actor) at self's map position; when the target is free (status, effectState and
+; displayFlags clear) puts it into reaction $24 (status bit 0, flinchTimer $20). In: X = self.
 Aegagropilon_SwallowTarget:
     jsr SetupObj_SwallowTarget
     lda a:SetupObject::mapX,x
@@ -477,9 +483,10 @@ Aegagropilon_SwallowTarget:
 @unreachedRts:
     rts
 
-; Marks a hit on the target (BossObject::targetSlot): its bit in the target's pendingHits and self's
-; bit (record index from E600) in the target actor's struckMask. Same as SetupObj_MarkHitOnTarget
-; but without its tests.
+; Marks a hit on the target (BossObject::targetSlot): ORs the target slot's bit into self's pendingHits and
+; self's bit (record index from actors+$600) into the target actor's struckMask. The mirror of
+; SetupObj_MarkHitOnTarget, which puts self's bit into the target's pendingHits. Called by op $10 of
+; Aegagropilon_Action16. In: X = self. Out: X = setupCurObject.
 Aegagropilon_MarkHitOnTarget:
     lda a:BossObject::targetSlot,x
     txy
@@ -496,11 +503,11 @@ Aegagropilon_MarkHitOnTarget:
     xba
     asl a
     clc
-    adc #$E000
+    adc #.loword(actors)
     tay
     lda z:<setupCurObject
     sec
-    sbc #$E600
+    sbc #.loword(actors+$600)
     lsr a
     xba
     tax
@@ -514,8 +521,8 @@ Aegagropilon_MarkHitOnTarget:
     ldx z:<setupCurObject
     rts
 
-; Lets the target go: reaction $0E (unless the target has an effect or self's status bit 7 is set),
-; flinchTimer 1, displayFlags bit 7 cleared.
+; Lets the target go: reaction $0E (unless the target has an effect, or bit 7 of self's status low byte is
+; set), flinchTimer 1, displayFlags bit 7 cleared. Op $10 of Aegagropilon_Action16. In: X = self.
 Aegagropilon_ReleaseTarget:
     lda a:BossObject::targetSlot,x
     xba
@@ -554,8 +561,8 @@ AegagropilonPart_States:
     .addr .loword(AegagropilonPart_Start)
     .addr .loword(AegagropilonPart_Run)
 
-; AegagropilonPart state 0: frame bank C7, slotState 1, animation $87 (kept in params+4), action
-; handler AegagropilonPart_FollowParent; part 1 gets flags bit 6 (drawn mirrored); falls into Run.
+; AegagropilonPart state 0: frame bank $C7, slotState 1, sprite script $87 (kept in params+4), action
+; handler AegagropilonPart_FollowParent; part 1 gets SETUPOBJ_HFLIP; falls through into AegagropilonPart_Run.
 AegagropilonPart_Start:
     ldx z:<setupCurObject
     jsr SetupObj_SelectFrameBankC7
@@ -574,8 +581,8 @@ AegagropilonPart_Start:
     ora #$0040
     sta a:SetupObject::flags,x
 
-; AegagropilonPart state 1: follows the parent's current action (MatchParentAction) until the
-; parent (params) reaches state 6 (death over), then frees itself (carry set).
+; AegagropilonPart state 1: follows the parent's current action (AegagropilonPart_MatchParentAction) until
+; the parent (params+0) reaches state 6 (its death fade), then frees itself (carry set).
 AegagropilonPart_Run:
     ldx z:<setupCurObject
     ldy a:SetupObject::params,x
@@ -606,8 +613,8 @@ AegagropilonPart_FollowParent:
     sta a:SetupObject::z,x
     rts
 
-; Sets the part's animation from the parent's currentAction: table DC:E1EA for part 0, DC:E21C
-; for part 1; only when it changed (params+4). Y = parent.
+; Sets the part's sprite script from the parent's currentAction: word table ScriptedObj_ConstPool+$1EA for
+; part 0, +$21C for part 1; only when it changed (params+4). In: X = part, Y = parent. Out: X = part.
 AegagropilonPart_MatchParentAction:
     lda a:SetupObject::params+2,x
     bne @part1
@@ -634,9 +641,8 @@ AegagropilonPart_MatchParentAction:
 @done:
     rts
 
-; Spikey Tiger / Blue Spike Init hook (record 12; types $5B spawnParam 0, $6B spawnParam 1): frame
-; bank C7, mode 0, params+14 = 0 (Blue Spike's low-hp attack not used yet), z = $400 (starts in
-; the air), shadowSize 5.
+; Spikey Tiger / Blue Spike initRoutine: frame bank $C7, mode 0, params+14 = 0 (Blue Spike's low-HP list
+; not given yet), z = $400 (starts in the air), shadowSize 5. In: X = self.
 SpikeyTiger_Init:
     jsr SetupObj_SelectFrameBankC7
     stz a:BossObject::mode,x
@@ -686,11 +692,11 @@ SpikeyTiger_AttackRoutines:
     .addr .loword(SpikeyTiger_ChooseAttackTiger)
     .addr .loword(SpikeyTiger_ChooseAttackBlueSpike)
 
-; Spikey Tiger attack choice. Mode 0 (on the ground): one time in four clears hitReaction bits
-; 4-7 and takes one of two lists at DC:E262; else, closer than 3 tiles with the target in front
-; (direction8 outside 3-6) $DB26, otherwise one of two lists at DC:E25E. Mode != 0: two times in
-; three, if hitReaction bits 5-6 are clear, one of three lists at DC:E266; else clears hitReaction
-; bits 4-7 and returns $DB29. Carry clear.
+; Spikey Tiger attack choice. Mode 0: on a 1-in-4 chance clears hitReaction bits 4-7 and takes one of the two
+; words at ScriptedObj_ConstPool+$262; else, target distance < 3 and 8-way direction 0-2 or 7:
+; data_C2DB26, otherwise one of the two words at +$25E. Mode non-zero: on a 2-in-3 chance, if hitReaction
+; bits 5-6 are clear, one of the three words at +$266; else clears hitReaction bits 4-7 and returns
+; data_C2DB29. Out: carry clear, A = list.
 SpikeyTiger_ChooseAttackTiger:
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
@@ -760,8 +766,9 @@ SpikeyTiger_ChooseAttackTiger:
     rts
 
 ; Blue Spike attack choice: the first time its damage level reaches 3 (hp <= 1/3 of hpMax,
-; SetupObj_GetDamageLevel) sets params+14 and returns $DB38; otherwise as the Tiger with the
-; tables DC:E270 / DC:E26C / DC:E274 and $DB48 in place of $DB29.
+; SetupObj_GetDamageLevel) sets params+14 and returns data_C2DB38; otherwise as the Tiger with the word
+; tables ScriptedObj_ConstPool+$270 / +$26C / +$274 and data_C2DB48 in place of data_C2DB29.
+; Out: carry clear, A = list.
 SpikeyTiger_ChooseAttackBlueSpike:
     ldx z:<setupCurObject
     lda a:SetupObject::params+14,x
@@ -843,7 +850,7 @@ SpikeyTiger_ChooseAttackBlueSpike:
     clc
     rts
 
-; Spikey Tiger ChooseHitList hook: list $DB08.
+; Spikey Tiger hitRoutine: data_C2DB08.
 SpikeyTiger_ChooseHitList:
     .a16
     lda #.loword(data_C2DB08)
@@ -853,13 +860,13 @@ SpikeyTiger_ChooseHitList:
 SpikeyTiger_OnDeath:
     rts
 
-; Spikey Tiger death step: SetupObj_StartDeath.
+; Op $10 routine (SpikeyTiger_Action02): SetupObj_StartDeath.
 SpikeyTiger_StartDeath:
     jsr SetupObj_StartDeath
     rts
 
-; Spikey Tiger death step routine: every 4th frame spawns an explosion at a random spot
-; (SetupObj_SpawnAtRandomWithPalette); cycles the palette rows. Carry clear.
+; Op $03 step routine (SpikeyTiger_Action02): every 4th frame an explosion at a random spot
+; (SetupObj_SpawnAtRandomWithPalette); cycles the palette rows (SetupObj_CyclePaletteRows). Carry clear.
 SpikeyTiger_DeathStep:
     lda a:SetupObject::stateTimer,x
     .a16
@@ -871,7 +878,8 @@ SpikeyTiger_DeathStep:
     clc
     rts
 
-; Ends an effect on self: effectState 0, animation command $8A00, palette rows 13 and 14 = $2F.
+; Op $10 routine (SpikeyTiger_Action0D): ends an effect on self: effectState 0, animation command $8A00
+; (Setup_RunAnimCommand), palette rows 13 and 14 = $2F.
 SpikeyTiger_EndEffect:
     stz a:Actor::effectState,x
     .a16
@@ -886,9 +894,9 @@ SpikeyTiger_EndEffect:
     jsr Setup_SetPaletteRow
     rts
 
-; Spikey Tiger step routine: pins the target (BossObject::targetSlot) when it is free (status
-; bits $C568 and effectState clear): reaction 7, status bit 0, flinchTimer $20, position = own
-; map position + (16, 1).
+; Op $03 step routine (SpikeyTiger_Action15): pins the target (BossObject::targetSlot) when it is free (status
+; bits $C568 and effectState clear): reaction 7, status bit 0, flinchTimer $20, position = self's map
+; position + (16, 1). In: X = self.
 SpikeyTiger_PinTarget:
     lda a:BossObject::targetSlot,x
     xba
@@ -924,7 +932,8 @@ SpikeyTiger_PinTarget:
     rep #$20
     rts
 
-; Lets the pinned target go: y + 2, reaction $0E unless it has an effect, flinchTimer 1.
+; Op $10 routine (SpikeyTiger_Action16): lets the pinned target go: y + 2, reaction $0E unless it has an
+; effect, flinchTimer 1. In: X = self.
 SpikeyTiger_ReleaseTarget:
     lda a:BossObject::targetSlot,x
     xba
@@ -950,16 +959,17 @@ SpikeyTiger_ReleaseTarget:
     .a16
     rts
 
-; Action step: aims the velocity at the target with speed 12 (SetupObj_AimVelocityAtTarget).
+; Op $10 routine (Aegagropilon_Action0D / 0E, SpikeyTiger_Action14): aims the speed at the target once,
+; speed 12 (SetupObj_AimVelocityAtTarget).
 SetupObj_AimAtTargetSpeed12:
     .a16
     lda #$000C
     jsr SetupObj_AimVelocityAtTarget
     rts
 
-; Action move routine: moves x then y by xSpeed / ySpeed; on a map wall or a character
-; (SetupObj_TestMapCollision / SetupObj_TestCharacterCollision) undoes that axis's step and
-; reverses its speed (rebounds).
+; Action move routine (op $02): moves x then y by xSpeed / ySpeed; on a map wall or a character
+; (SetupObj_TestMapCollision / SetupObj_TestCharacterCollision) undoes that axis's step and reverses
+; its speed (rebounds). In: X = self.
 SetupObj_MoveRebounding:
     lda a:SetupObject::mapX,x
     clc
@@ -1000,8 +1010,9 @@ SetupObj_MoveRebounding:
 @done:
     rts
 
-; Action move routine: speed toward the target (BossObject::targetSlot) by its 8-way direction
-; (Math_Direction8) from SetupObj_SteerSpeeds, then SetupObj_MoveWithCollision.
+; Action move routine (op $02): speed toward the target (BossObject::targetSlot) by its 8-way direction
+; (Math_Direction8) from SetupObj_SteerSpeeds / SetupObj_SteerSpeedsY, then SetupObj_MoveWithCollision.
+; In: X = self.
 SetupObj_SteerTowardTarget:
     lda a:BossObject::targetSlot,x
     xba
@@ -1050,8 +1061,8 @@ SetupObj_SteerSpeedsY:
     .word $FFFE, $0002
     .word $FFFE
 
-; Action end test: when z <= $20 lands (z, zSub, actionHandler cleared) and returns carry set;
-; carry clear while higher. Executed at run time (coverage).
+; Action end test (op $04, SpikeyTiger_Action11): when z <= $20 lands (z, zSub, actionHandler cleared) and
+; returns carry set; carry clear while higher.
 SetupObj_LandBelowHeight32:
     lda a:SetupObject::z,x
     sec
@@ -1069,12 +1080,13 @@ SetupObj_LandBelowHeight32:
     clc
     rts
 
-; Jabberwocky / Hydra state 0 (handler installed by the set-up scripts of types $5C spawnParam 0 and
-; $6D spawnParam 1; not a scripted-object record): frame bank C7, cooldown $20, Hydra gets flags
-; bits 0-1 = 2 (palette); hp threshold, think delay; on the ground, shadowSize and sizeIndex 4;
-; spawns a shadow (SetupShadow_Update, size 4) and two heads (JabberHead_Start, flags $3821,
-; headIndex 1 then 0, screenY $7FF, layerFlags 1, body = self) whose records go into head0 / head1;
-; animation $18, handler Jabberwocky_Update, state + 1, special attack $60.
+; Jabberwocky / Hydra first update handler (installed by set-up scripts, Setup_Scripts; not a scripted-object
+; record): frame bank $C7, cooldown $20; Hydra (spawnParam non-zero) gets camera bits (SETUPOBJ_CAMERA_MASK)
+; = 2; hp threshold, think delay; z and groundOffset 0, shadowSize and sizeIndex 4, slotState 1;
+; spawns a shadow (SetupShadow_Update, flags $3801, size 4) and two heads (JabberHead_Start, flags $3821,
+; headIndex 1 then 0, screenY $7FF, layerFlags 1, body = self) whose records go into head1 / head0;
+; sprite script $18, updateHandler = Jabberwocky_Update, state + 1, attack entry $60. Failed allocations
+; are not tested. In: X = self.
 Jabberwocky_Start:
     jsr SetupObj_SelectFrameBankC7
     .a16
@@ -1141,8 +1153,9 @@ Jabberwocky_Start:
     clc
     rts
 
-; Jabberwocky handler: faces the target; while neither head has a command pending decides an attack
-; (Jabberwocky_Decide), then checks damage. Carry clear.
+; Jabberwocky update handler: faces the target; when no head has a command pending, decides
+; (Jabberwocky_Decide), and when still no head has one, checks damage (Jabberwocky_CheckDamage).
+; In: X = self. Carry clear.
 Jabberwocky_Update:
     jsr Jabberwocky_FaceTarget
     jsr Jabberwocky_TestHeadsBusy
@@ -1155,7 +1168,7 @@ Jabberwocky_Update:
     clc
     rts
 
-; Carry set when either head still has a command (JabberHead::command != 0).
+; Carry set when either head still has a command (JabberHead::command != 0). In: X = body.
 Jabberwocky_TestHeadsBusy:
     ldy a:Jabberwocky::head0,x
     lda a:JabberHead::command,y
@@ -1169,10 +1182,10 @@ Jabberwocky_TestHeadsBusy:
     sec
     rts
 
-; Targets the nearest character (targetSlot). While self is hit / stunned (status bits $8003,
-; effectState bits 5-7) or the cooldown runs (decremented here), keeps the rest animation $18;
-; else sets targetDir = 8-way direction to the target and the facing animation $18 + low nibble of
-; Jabberwocky_FacingAnims[dir], whose high byte gives the flags bits 6-7 (mirroring).
+; Targets the nearest character (targetSlot). While self is hit / stunned (status bits $8003, effectState
+; bits 5-7), while the cooldown runs (decremented here) or when thinkDelay is 0, keeps sprite script
+; $18; else targetDir = 8-way direction to the target and sprite script $18 + low nibble of
+; Jabberwocky_FacingAnims[dir], whose high byte gives flags bits 6-7 (flips) when the script changes.
 Jabberwocky_FaceTarget:
     jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
@@ -1231,12 +1244,12 @@ Jabberwocky_FaceTarget:
 Jabberwocky_FacingAnims:
     .word $0004, $0003, $0001, $4003, $4004, $0002, $0002, $0002
 
-; Jabberwocky decision, once frameCounter passes thinkDelay (then reset): target closer than 8 tiles
-; and 7 times in 8: cooldown 8, special attack $60-$63, the head on the target's side (head1
-; when the target's x >= own x, else head0) gets JABBERHEAD_LUNGE and the target slot. Else:
-; cooldown $20, both heads JABBERHEAD_RETURN; then two times in three fires a projectile
-; (Jabberwocky_FireAtTarget: $09 for Jabberwocky; Hydra alternates $00 / $1B); otherwise casts
-; a spell: $0107 while hp > hpMax / 4, $020B when lower (Jabberwocky_CastSpell).
+; Jabberwocky decision, once frameCounter passes thinkDelay (then reset): target distance
+; (SetupObj_GetTargetDistance16) < 8 and 7 times in 8: cooldown 8, attack entry $60-$63 at random,
+; the head on the target's side (head1 when the target's x >= own x, else head0) gets JABBERHEAD_LUNGE
+; and the target slot. Else: cooldown $20, both heads JABBERHEAD_RETURN; then 2 times in 3 sets
+; targetSlot = 4 and fires (Jabberwocky_FireAtTarget: $09 for the Jabberwocky, $00 or $1B at random for
+; the Hydra); otherwise casts $0107 while hp > hpMax / 4, $020B when lower (Jabberwocky_CastSpell).
 Jabberwocky_Decide:
     ldx z:<setupCurObject
     lda a:BossObject::thinkDelay,x
@@ -1333,8 +1346,8 @@ Jabberwocky_Decide:
     jsr Jabberwocky_CastSpell
     rts
 
-; Loads special attack A and spawns its projectile (SetupObj_SpawnProjectile) at the target in
-; targetSlot with no offset ($0295 / $0297 = 0).
+; Loads attack entry A and spawns projectile kind A (SetupObj_SpawnProjectile) at self, no offset
+; (setupScratch+0 / +2 = 0), toward the character in targetSlot.
 Jabberwocky_FireAtTarget:
     sta z:<bossTemp
     ldx z:<setupCurObject
@@ -1347,8 +1360,8 @@ Jabberwocky_FireAtTarget:
     jsr SetupObj_SpawnProjectile
     rts
 
-; Casts spell A (low byte = spell, high byte = target mode; SetupObj_SetSpellTargets) and marks self
-; as the pending caster; with 0 MP it pulls the return address and so returns from its caller.
+; Prepares spell A (low byte = spell, high byte = target mode; SetupObj_SetSpellTargets) and sets
+; setupPendingCaster = self; with 0 MP it pulls its return address and so returns from its caller.
 Jabberwocky_CastSpell:
     ldx z:<setupCurObject
     sta z:<bossTemp
@@ -1399,10 +1412,12 @@ Jabberwocky_SetHpThreshold:
     sta a:Jabberwocky::hpThreshold,x
     rts
 
-; Damage check: when hp has fallen to hpThreshold a head withers (JABBERHEAD_WITHER): the one on the
-; target's side if it is not lost, else the other, else head0 again (none if all lost); new
-; threshold, params+10 saved in savedValue. Otherwise, when SetupObj_TakeHitReaction reports a hit,
-; both heads recoil. When status bit 15 (dead) is set, both heads get JABBERHEAD_DIE and the
+; Damage check (X = body). When hp has fallen to hpThreshold (non-zero): new threshold
+; (Jabberwocky_SetHpThreshold), params+10 saved in savedValue, and a head that is not lost withers
+; (JABBERHEAD_WITHER): head0 first when the compared x is >= own x, else head1 first, then head0 again;
+; all lost: the hit check below. The x is read at 7E:0002 + $200 * targetSlot (the actors base is never
+; added: an original slip). Otherwise, when SetupObj_TakeHitReaction reports a hit, both heads get
+; JABBERHEAD_RECOIL. When status bit 15 (dead) is set, both heads get JABBERHEAD_DIE and the update
 ; handler becomes Jabberwocky_DeathUpdate, state 0.
 Jabberwocky_CheckDamage:
     ldx z:<setupCurObject
@@ -1492,9 +1507,9 @@ JabberHead_CommandHandlers:
     .addr .loword(JabberHead_StartReturn)
     .addr .loword(JabberHead_StartWither)
 
-; JabberHead handler, start: clears its motion, offsets, lost flag and weapon box, slotState 1,
-; handler JabberHead_StartIdle; clears the 128-word neck history at jabberNeckHistory (7E:F500) + $200 * headIndex
-; and builds the sprite pieces. Also re-entered after a head regrows.
+; First update handler of a head (also after it regrows): clears its motion, offsets, lost flag, history
+; index and weapon box, slotState 1, update handler JabberHead_StartIdle; clears the 128 words of neck
+; history at jabberNeckHistory + $200 * headIndex and builds the sprite pieces. In: X = head. Carry clear.
 JabberHead_Start:
     stz a:SetupObject::animDelay,x
     stz a:JabberHead::lost,x
@@ -1537,8 +1552,8 @@ JabberHead_RestOffsetX:
 JabberHead_RestOffsetY:
     .word $E800, $0400, $E800
 
-; Command 6 (head lost): lost = $FFFF, no action handler, step 0, handler JabberHead_Wither;
-; regrow timer $40 for the Hydra, $FFFF (never) for the Jabberwocky.
+; Command 6 (head lost): lost = $FFFF, no action handler, step 0, update handler JabberHead_Wither; regrow timer
+; $40 for the Hydra, $FFFF for the Jabberwocky (65535 frames). Falls through into JabberHead_Wither.
 JabberHead_StartWither:
     dec a:JabberHead::lost,x
     stz a:SetupObject::actionHandler,x
@@ -1556,10 +1571,10 @@ JabberHead_StartWither:
     lda #$0040
     sta a:JabberHead::timer,x
 
-; Withering head: each frame moves the tile numbers of the 6 neck pieces (setupCurPieces + $14,
-; from the end) along a sequence $1AA4.. capped at $1AAA (step + 2 per frame), plays sound $15;
-; when the last piece is done the handler becomes JabberHead_WaitRegrow. A pending
-; JABBERHEAD_DIE is still obeyed. Carry clear.
+; Withering head: each frame writes tile words of a sequence $1AA4 + step, capped at $1AAA, 2 lower per piece,
+; into pieces 5 down to 0 (setupCurPieces + $14 backward) while the value stays >= $xA4; step + 2 per
+; frame, sound $15; when all 6 are written the update handler becomes JabberHead_WaitRegrow. A pending
+; JABBERHEAD_DIE is obeyed, any other command dropped. Carry clear.
 JabberHead_Wither:
     .a16
     lda #$1AA4
@@ -1616,8 +1631,9 @@ JabberHead_Wither:
     clc
     rts
 
-; Lost head: hides the pieces (slotState 0) and counts the timer down; at 0 the head regrows
-; (handler JabberHead_Start, lost cleared, new body hp threshold). Obeys JABBERHEAD_DIE.
+; Lost head: piece count 0 (nothing drawn) and counts timer down; at 0 the head regrows (update handler
+; JabberHead_Start, lost cleared, new body hp threshold; X is left on the body, so that frame's command
+; test and clear hit the body record's byte $81). Obeys JABBERHEAD_DIE, drops other commands.
 JabberHead_WaitRegrow:
     ldy z:<setupCurPieces
     .a16
@@ -1656,10 +1672,10 @@ JabberHead_Wait:
     clc
     rts
 
-; Recoil action handler: after $40 frames, or as soon as the body is no longer hit (status bits 0-1),
-; the head goes on with a lunge (when the body's frameCounter has passed half its thinkDelay)
-; or idles. Meanwhile every 32 steps picks a new sway point as velocity, shows the head tile of
-; the step (JabberHead_DirectionTiles), moves, updates the neck and opens the mouth.
+; Recoil action handler: after $40 frames, or as soon as the body's status bits 0-1 are clear, the update
+; handler becomes JabberHead_StartLunge (the body's frameCounter past half its thinkDelay) or
+; JabberHead_StartIdle. Every frame: every 32 steps picks a new sway point as velocity, shows the
+; head tile of the step (JabberHead_DirectionTiles), moves, updates the neck and opens the mouth.
 JabberHead_Recoil:
     lda a:SetupObject::stateTimer,x
     .a16
@@ -1721,9 +1737,10 @@ JabberHead_WaitBodyDeath:
     clc
     rts
 
-; Command 3: aims a lunge at the target in targetSlot from the head's position (body + offset high
-; bytes, Math_Angle256): targetX/Y = 8 * cos / sin (the push), velocity = -4 * cos / sin (a
-; short pull-back first); action handler JabberHead_Lunge, handler JabberHead_LungeUpdate.
+; Command 3: aims a lunge at the character in targetSlot from the head record's mapX / mapY plus the signed
+; high bytes of offsetX / offsetY (Math_Angle256): targetX/Y = 8 * cos / sin (the push), velocity =
+; -4 * cos / sin (a short pull-back first); action handler JabberHead_Lunge, update handler
+; JabberHead_LungeUpdate, into which it falls through.
 JabberHead_StartLunge:
     lda a:SetupObject::targetSlot,x
     asl a
@@ -1801,9 +1818,11 @@ JabberHead_LungeUpdate:
     clc
     rts
 
-; Lunge action handler: advances the neck history, places and redraws the neck, open mouth, arms
-; the bite box, steers toward the lunge velocity; when |offsetX| or |offsetY| reaches $3800 closes
-; the mouth, stops and returns (handler JabberHead_StartReturn). A new command interrupts it.
+; Lunge action handler: advances the neck history, places the head at the neck base, follows the neck,
+; rebuilds the pieces, opens the mouth, arms the bite box and steers toward the lunge push (targetX/Y).
+; When |offsetX| or |offsetY| reaches $3800: closes the mouth, clears target and velocity, update
+; handler JabberHead_StartReturn, takes a pending command and clears the weapon box; otherwise only
+; takes a pending command (which can cut the lunge short).
 JabberHead_Lunge:
     lda a:JabberHead::historyIndex,x
     inc a
@@ -1846,7 +1865,8 @@ JabberHead_Lunge:
     stz a:SetupObject::weaponBoxSize,x
     rts
 
-; Command 5 / end of a lunge: action handler JabberHead_Return, handler JabberHead_WaitReturn.
+; Command 5 / end of a lunge: action handler JabberHead_Return, update handler JabberHead_WaitReturn,
+; stateTimer 0; falls through into JabberHead_WaitReturn.
 JabberHead_StartReturn:
     .a16
     lda #.loword(JabberHead_Return)
@@ -1867,7 +1887,8 @@ JabberHead_WaitReturn:
     clc
     rts
 
-; Return action handler: velocity = (rest offset for headIndex - offset) / 16 on both axes; moves.
+; Return action handler: updates the neck (JabberHead_UpdateNeck), then velocity = (rest offset for
+; headIndex - offset) / 16 on both axes and moves (JabberHead_ApplyVelocity). Carry clear.
 JabberHead_Return:
     jsr JabberHead_UpdateNeck
     ldx z:<setupCurObject
@@ -2170,8 +2191,10 @@ JabberHead_CloseMouth:
     sta a:SpritePiece::tile,y
     rts
 
-; When the head has a command: clears the weapon box and action handler, consumes the command and sets
-; handler (and state) to JabberHead_CommandHandlers[command], closes the mouth. Y = self. Carry clear.
+; When the head (setupCurObject) has a command: clears the weapon box and action handler at X (the
+; head, except on JabberHead_WaitRegrow's regrow frame), consumes the command, sets update handler and
+; state to JabberHead_CommandHandlers[command] and closes the mouth. Out: Y = head; X = 2 * command
+; when one was taken. Carry clear.
 JabberHead_TakeCommand:
     ldy z:<setupCurObject
     lda a:JabberHead::command,y
@@ -2202,10 +2225,11 @@ Math_HalveSigned:
     ror a
     rts
 
-; Neck physics: for each of the 4 neck joints the new position is the average of the joint's previous
-; position (history entry before the current one) and the next joint's new position, starting from
-; the head offset; the 4th joint is half of the 3rd (pulled toward the base). Writes the current
-; history entry: jabberNeckHistory + $200 * headIndex + 4 * historyIndex + $40 * joint (x, y words).
+; Neck physics: writes the 4 joint positions of the current history entry (jabberNeckHistory + $200 *
+; headIndex + 4 * historyIndex + $40 * joint; x, y words): joint 0 = average of the head offset and
+; joint 1's previous position, joints 1-2 = average of the previous positions of the two neighbouring
+; joints, joint 3 = half of joint 2's previous position (pulled toward the base). "Previous" is the
+; history entry before the current one.
 JabberHead_FollowNeck:
     ldx z:<setupCurObject
     lda a:JabberHead::headIndex,x
@@ -2294,9 +2318,9 @@ JabberHead_FollowNeck:
     bne @nextJoint
     rts
 
-; Builds the 6-piece sprite list of a head at setupCurPieces: the base piece ($1AA0 at -8,-9), 4 neck
-; pieces at the joint positions of the current history entry (- 8), the head (offset - $10, tile
-; headTile).
+; Builds the 6-piece sprite list of a head at setupCurPieces: the base piece (tile $1AA0 at -8, -9), 4 neck
+; pieces (tile $1AA0) at the high bytes - 8 of joints 3 down to 0 of the current history entry, then the
+; head (offset high bytes - $10, tile headTile). Out: X = head.
 JabberHead_BuildPieces:
     ldy z:<setupCurObject
     lda a:JabberHead::headIndex,y

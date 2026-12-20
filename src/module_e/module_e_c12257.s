@@ -279,10 +279,12 @@ Ai_OpcodeHandlers:
     .addr .loword(Ai_OpMoveFromTargetASigns)
     .addr .loword(Ai_OpCall)
 
-; Holds a character's AI script while no party member can act. Walks the three
-; character records; if none is free of the blocking status bits ($C57B) the script
-; waits (aiFlags bit 1 set) and is restarted with Ai_Restart when the hold ends.
-; In: Y = actor. Called by Ai_Run for actors with typeId >= $80.
+; Party hold for a character's AI (Ai_Run, actor slots 0-2): when none of the three characters
+; has a status bit of $C57B and the character of some pad (Ai_GetControllerCharacter 0-2) has
+; animId 2 and actionKind 0, restarts this actor's script (Ai_Restart), sets aiAction to 7 on the
+; first such frame and 1 while aiFlags bit 1 is already set, sets aiFlags bit 1 and returns A = 0
+; (no script step this frame). Otherwise clears aiFlags bit 1 and returns A = $FF.
+; In: Y = actor, DB = $7E. X is clobbered.
 Ai_CheckPartyControl:
     phd
     php
@@ -407,8 +409,9 @@ Ai_ReverseActionDirection:
     pld
     rts
 
-; Runs one AI instruction: reads the opcode at Ai_Scripts + aiScriptPos and
-; calls its handler through Ai_OpcodeHandlers. In: Y = actor.
+; Runs one AI instruction: reads the opcode at Ai_Scripts + aiScriptPos and calls its handler
+; through Ai_OpcodeHandlers (A 8-bit, X = opcode * 2). In: Y = actor. Out: A = the handler's
+; result (0 ends the frame in Ai_Run).
 Ai_Step:
     phd
     php
@@ -428,8 +431,8 @@ Ai_Step:
     pld
     rts
 
-; Sets the actor's action to move ($C1) in the direction from C1:0502, with
-; argument bytes 0 and 5. In: Y = actor.
+; Sets the actor's action to move ($C1) in its facing direction (Ai_FacingToDirection), with
+; argument bytes 1 = 0 and 2 = 5. In: Y = actor.
 Ai_SetFacingMoveAction:
     phd
     php
@@ -449,11 +452,11 @@ Ai_SetFacingMoveAction:
     pld
     rts
 
-; Runs the AI of one actor for this frame (far entry C1:0028).
-; In: X = actor (any mirror; Y = X & $1FFF | $E000). Characters first pass
-; Ai_CheckPartyControl. Steps the script until a handler ends the frame (at most
-; 256 steps, then the script is restarted through C1:0100), copies aiAction to
-; aiLastAction and applies Ai_ReverseActionDirection.
+; Runs the AI of one actor for this frame (far entry Ai_RunFar), DB = $7E.
+; In: X = actor (any mirror; Y = X & $1FFF | $E000). Actor slots 0-2 first pass
+; Ai_CheckPartyControl. Steps the script until a handler returns 0 (at most 256 steps, then
+; Ai_OpEnd restarts it), applies Ai_ReverseActionDirection and copies aiAction to aiLastAction.
+; Out: A = aiAction.
 Ai_Run:
     phd
     php
@@ -502,8 +505,7 @@ Ai_Run:
     pld
     rts
 
-; For character types $80-$82: jsl C0:0036 (Stats_RecalculateEntry) with
-; X = actor. In: A = AI type, Y = actor.
+; For character types $80-$82: Stub_Stats_Recalculate with X = actor. In: A = AI type, Y = actor.
 Ai_RecalculateCharacterStats:
     phd
     php
@@ -530,10 +532,10 @@ Ai_RecalculateCharacterStats:
     pld
     rts
 
-; Starts an actor's AI script (far entry C1:0020): aiScriptPos = word +9 of the
-; 16-byte AI type record A at D0:0000; clears aiTargetA/B, counters, aiFlags,
-; $014E and the call depth. A character (types $80-$82) with a status bit of
-; $5760 set also enters reaction 1. In: A = AI type, X = actor.
+; Starts an actor's AI script (far entry Ai_StartFar): aiScriptPos = word +9 of the 16-byte
+; Ai_TypeTable record A; aiTargetA word = $FFFF; clears aiCounters, aiFlags (word), byte $14E and
+; aiCallDepth. A character (types $80-$82) with a status bit of $5760 also enters reaction 1
+; (Ai_CallReaction); then Ai_RecalculateCharacterStats. In: A = AI type, X = actor.
 Ai_Start:
     phd
     php
@@ -615,9 +617,9 @@ Ai_Start:
     pld
     rts
 
-; Restarts an actor's AI script: as Ai_Start, but at the type's position + 3
-; (skips the opening call). In: A = AI type, X = actor.
-; Used by opcode $00 (end), by Ai_CheckPartyControl and on call-stack overflow.
+; Restarts an actor's AI script: the same field resets as Ai_Start, but at the type's position + 3
+; (skips the opening call), without the reaction and the stats recalculation.
+; In: A = AI type, X = actor. Used by Ai_OpEnd, Ai_CheckPartyControl and on call-stack overflow.
 Ai_Restart:
     phd
     php
@@ -677,8 +679,9 @@ Ai_Restart:
     pld
     rts
 
-; Calls reaction script A: pushes aiScriptPos on aiCallStack and sets aiScriptPos
-; from Ai_ReactionScripts (D0:4ED3) entry A. In: A = reaction, Y = actor.
+; Calls reaction script A: pushes aiScriptPos on aiCallStack (actor + $150 + 2 * aiCallDepth) and
+; sets aiScriptPos from Ai_ReactionScripts entry A; aiCallDepth + 1, or Ai_Restart when it would
+; reach 16. In: A = reaction, X = actor (any mirror).
 Ai_CallReaction:
     phd
     php
@@ -749,7 +752,7 @@ Ai_CommitCallDepth:
     pld
     rts
 
-; Returns a random byte (jsl C0:0018) with DB = $7E.
+; Returns a random byte (Stub_Random_Next) with DB = $7E.
 Ai_Random:
     phd
     php
@@ -797,7 +800,7 @@ Ai_HighestSetBit:
 @unreachedRts:
     rts
 
-; Byte-identical copy of Ai_HighestSetBit (C1:2710); unreferenced.
+; Byte-identical copy of Ai_HighestSetBit; unreferenced.
 Unused_OldCopy_Ai_HighestSetBit:
     phd
     php
@@ -822,7 +825,7 @@ Unused_OldCopy_Ai_HighestSetBit:
     rts
     .incbin "rom/C12741.bin"
 
-; Byte-identical copy of Ai_Random (C1:26FB); unreferenced.
+; Byte-identical copy of Ai_Random; unreferenced.
 Unused_OldCopy_Ai_Random:
     phd
     php
@@ -843,7 +846,7 @@ Unused_OldCopy_Ai_Random:
     pld
     rts
 
-; Byte-identical copy of Ai_HighestSetBit (C1:2710); unreferenced.
+; Byte-identical copy of Ai_HighestSetBit; unreferenced.
 Unused_OldCopy2_Ai_HighestSetBit:
     phd
     php
@@ -867,8 +870,9 @@ Unused_OldCopy2_Ai_HighestSetBit:
     pld
     rts
 
-; Older copy of Ai_CommitCallDepth from its bcs (C1:26E3) on, byte for byte except the jsr operand
-; ($26E0 instead of $263C); unreferenced. C1:2741-2759 holds another copy (jsr $269B).
+; Older copy of Ai_CommitCallDepth from its bcs on, byte for byte except that its jsr goes to
+; Ai_CommitCallDepth instead of Ai_Restart; unreferenced. C1:2741-2759 holds another copy (jsr to
+; Ai_CallReaction + 3).
 Unused_OldCopy_Ai_CommitCallDepth:
     bcs @commit
     sta a:Actor::aiCallDepth,y
@@ -888,7 +892,7 @@ Unused_OldCopy_Ai_CommitCallDepth:
     pld
     rts
 
-; Byte-identical copy of Ai_Random (C1:26FB); unreferenced.
+; Byte-identical copy of Ai_Random; unreferenced.
 Unused_OldCopy2_Ai_Random:
     phd
     php
@@ -909,7 +913,7 @@ Unused_OldCopy2_Ai_Random:
     pld
     rts
 
-; Byte-identical copy of Ai_HighestSetBit (C1:2710); unreferenced.
+; Byte-identical copy of Ai_HighestSetBit; unreferenced.
 Unused_OldCopy3_Ai_HighestSetBit:
     phd
     php
@@ -934,23 +938,24 @@ Unused_OldCopy3_Ai_HighestSetBit:
     rts
     .res 52, $FF
 
-; JSL D3:EA00 Fx_StartDarkForceFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 3.
+; JSL Fx_StartDarkForceFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 3.
 Fx_StartDarkForceThunk:
     jsl Fx_StartDarkForceFar
     rts
 
-; JSL D3:ED09 Fx_StepDarkForceFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartDarkForce (D3:EA6F).
+; JSL Fx_StepDarkForceFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartDarkForce.
 Fx_StepDarkForceThunk:
     jsl Fx_StepDarkForceFar
     rts
 
-; JSL D3:EBFF Fx_FreeDarkForceFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartDarkForce (D3:EA75).
+; JSL Fx_FreeDarkForceFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartDarkForce.
 Fx_FreeDarkForceThunk:
     jsl Fx_FreeDarkForceFar
     rts
 
-; Allocates the DMA descriptor array (32 x 16 bytes) on the Fx heap and resets
-; the queue counters and HDMA channel use.
+; Allocates the Fx DMA queue on the Fx heap: the descriptor array (32 x 16 bytes, zeroed),
+; fxDmaPending ($60 bytes zeroed; fxDmaGroupCounts = its last $20 bytes) and fxDmaSpareBlock
+; ($C0 bytes); fxDmaPendingCount = 0. HDMA channel use is not touched.
 Fx_InitDmaQueue:
     phd
     php
@@ -987,7 +992,7 @@ Fx_InitDmaQueue:
     pld
     rts
 
-; Frees the DMA descriptor array.
+; Frees the descriptor array, fxDmaPending and fxDmaSpareBlock.
 Fx_FreeDmaQueue:
     phd
     php
@@ -1046,7 +1051,10 @@ Unused_Fx_FindFreeDmaGroup:
     pld
     rts
 
-; Returns a free DMA descriptor. Out: X = descriptor (kind 0 = free).
+; Claims a free DMA descriptor (kind 0) of the 32; when none is free it kicks the queue
+; (Fx_KickDmaQueue), waits a frame and searches again. In: A low byte = kind, high byte = group
+; (1-$20 counted in fxDmaGroupCounts). Out: X = descriptor with kind, group and the kind's
+; default dmap / vmain / bbad (Fx_DmaKindDmap / Fx_DmaKindVmain / Fx_DmaKindBbad).
 Fx_AllocDmaDescriptor:
     phd
     php
@@ -1143,8 +1151,10 @@ Fx_AllocDmaDescriptor:
     pld
     rts
 
-; Releases a DMA descriptor; frees its source block when FX_DMA_FREE_SOURCE is set.
-; In: X = descriptor.
+; Releases DMA descriptor X (0 = nothing): uncounts its group (a count that would drop to 1 or
+; below becomes 0); for FX_DMA_HDMA removes the channel mask (held in vmain) from fxHdmaChannels,
+; clears its fxHdmaChannelUse byte and, for mask $80, fxHdmaChannel7Desc; then kind = 0.
+; Frees no memory.
 Fx_ReleaseDmaDescriptor:
     phd
     php
@@ -1217,8 +1227,10 @@ Fx_ReleaseDmaDescriptor:
     pld
     rts
 
-; Queues a filled-in DMA descriptor (sets FX_DMA_QUEUED, counts it in its group);
-; HDMA descriptors get a free channel. In: X = descriptor.
+; Queues a filled-in DMA descriptor X (0 = nothing): sets FX_DMA_QUEUED and appends it to
+; fxDmaPending (fxDmaPendingCount + 1). FX_DMA_HDMA descriptors are programmed at once instead:
+; DMAP / BBAD / source written at DMAP7 + 16 * (highest set bit of the channel mask in vmain),
+; the mask ORed into fxHdmaChannels, fxHdmaChannel7Desc = X for mask $80.
 Fx_SubmitDmaDescriptor:
     phd
     php
@@ -1296,7 +1308,8 @@ Fx_SubmitDmaDescriptor:
     pld
     rts
 
-; Runs the queue now if fxDmaImmediate is set, else schedules it for the NMI.
+; When the queue exists and has pending descriptors: runs it now if fxDmaImmediate is set,
+; else schedules it for the NMI (Fx_ScheduleDmaQueue). Interrupts are off meanwhile.
 Fx_KickDmaQueue:
     phd
     php
@@ -1329,7 +1342,7 @@ Fx_KickDmaQueue:
     pld
     rts
 
-; Marks the queue to run at the next NMI.
+; Marks the queue to run at the next NMI: fxDmaRunCount = fxDmaPendingCount.
 Fx_ScheduleDmaQueue:
     phd
     php
@@ -1370,9 +1383,12 @@ Fx_RunDmaQueueNow:
     pld
     rts
 
-; Executes every queued descriptor: programs the DMA registers from the
-; per-kind tables at DC:F838 (DMAP), DC:F83D (VMAIN), DC:F842 (BBAD); HDMA
-; descriptors program their channel and are enabled in HDMAEN.
+; Executes the first fxDmaRunCount descriptors of fxDmaPending on DMA channel 7, each with the
+; dmap / bbad / vmain / source / size stored in it and the destination register chosen by kind
+; (1 VRAM address, 2 CGRAM, 3 WRAM 24-bit, others OAM address); D = $4300 / $2100 meanwhile.
+; After each transfer it stops once the vertical blank is over (scanline below $E0, HVBJOY bit 7
+; clear or DASL7 not 0) and stores the number of loop steps run in fxDmaRunCount. HDMA descriptors
+; never reach this queue.
 Fx_ExecuteDmaQueue:
     phd
     php
@@ -1527,7 +1543,9 @@ Fx_ExecuteDmaQueue:
     pld
     rts
 
-; Releases the descriptors that have run.
+; Retires the fxDmaRunCount descriptors that have run: frees the source block of those with
+; FX_DMA_FREE_SOURCE (Fx_Free), releases each (Fx_ReleaseDmaDescriptor), moves the rest of
+; fxDmaPending to its start, fxDmaPendingCount -= fxDmaRunCount and fxDmaRunCount = 0.
 Fx_RetireDmaQueue:
     phd
     php
@@ -1594,37 +1612,37 @@ Fx_RetireDmaQueue:
     pld
     rts
 
-; JSL D3:EE5C Fx_StartFireballFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 0.
+; JSL Fx_StartFireballFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 0.
 Fx_StartFireballThunk:
     jsl Fx_StartFireballFar
     rts
 
-; JSL D3:F159 Fx_StepFireballFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartFireball (D3:EED4).
+; JSL Fx_StepFireballFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartFireball.
 Fx_StepFireballThunk:
     jsl Fx_StepFireballFar
     rts
 
-; JSL D3:EE14 Fx_FreeFireballFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartFireball (D3:EEDA).
+; JSL Fx_FreeFireballFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartFireball.
 Fx_FreeFireballThunk:
     jsl Fx_FreeFireballFar
     rts
 
-; JSL DC:F927 Fx_StartEvilGateFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 2.
+; JSL Fx_StartEvilGateFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 2.
 Fx_StartEvilGateThunk:
     jsl Fx_StartEvilGateFar
     rts
 
-; JSL DC:FA04 Fx_FreeEvilGateFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartEvilGate (DC:F993).
+; JSL Fx_FreeEvilGateFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartEvilGate.
 Fx_FreeEvilGateThunk:
     jsl Fx_FreeEvilGateFar
     rts
 
-; JSL DC:FA6A Fx_StepEvilGateFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartEvilGate (DC:F98D).
+; JSL Fx_StepEvilGateFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartEvilGate.
 Fx_StepEvilGateThunk:
     jsl Fx_StepEvilGateFar
     rts
 
-; JSL C1:2C15 Fx_StartTargetBurstsFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kinds 1 and 5.
+; JSL Fx_StartTargetBurstsFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kinds 1 and 5.
 Fx_StartTargetBurstsThunk:
     jsl Fx_StartTargetBurstsFar
     rts
@@ -1644,8 +1662,11 @@ Fx_StartTargetBurstsFar:
     jsr Fx_StartTargetBursts
     rtl
 
-; Starts one burst per spell target: fills an effect slot per target with the
-; burst step/end handlers. In: X = FxSpellEffect.
+; Starts the bursts of a spell effect: loads a palette layer into slot 3 (Fx_LoadEffectFar of
+; Fx_BurstEffects for kind 1, Fx_BurstData+124 for kind 3, +156 when repeat is set, else +140),
+; then one target burst (Fx_AllocTargetBurst) per target into slots 0.. with the burst step/end
+; handlers. For other kinds with repeat 0 every burst is on the caster and repeat is set to 1.
+; In: Y = FxSpellEffect.
 Fx_StartTargetBursts:
     phd
     php
@@ -1744,7 +1765,10 @@ Fx_StartTargetBursts:
     pld
     rts
 
-; Allocates a burst record and its sprites.
+; Allocates a target burst: a zeroed $3A-byte record, the target's position at +$34
+; (Fx_GetActorPositionFar), burstsLeft 20, both half frames 10 (so both start at once) and two
+; lists of 10 sprites (+0 and +$1A) in palette colourSelect bits 4-6 of the layer.
+; In: A = target, X = palette layer. Out: X = burst.
 Fx_AllocTargetBurst:
     phd
     php
@@ -1818,7 +1842,7 @@ Fx_FreeTargetBurstFar:
     jsr Fx_FreeTargetBurst
     rtl
 
-; Frees a burst record and its sprites.
+; Frees target burst X: its two sprite lists and the record.
 Fx_FreeTargetBurst:
     phd
     php
@@ -1846,7 +1870,8 @@ Fx_FreeTargetBurst:
     pld
     rts
 
-; Draws the current frame of a burst.
+; Draws one half of a burst (10 sprites from X) at its position with the frame's pieces
+; (Fx_BurstFrames + frame * 20). In: X = FxBurstHalf.
 Fx_DrawBurstFrame:
     phd
     php
@@ -1902,7 +1927,8 @@ Fx_DrawBurstFrame:
     pld
     rts
 
-; Gives a burst a random offset and speed (Fx_RandomBelow).
+; Restarts a burst half at a random place within +-32 pixels of the target position and with a
+; random start delay of 0-3 frames (frame = -n). In: X = FxBurstHalf, Y = FxPosition.
 Fx_RandomizeBurst:
     phd
     php
@@ -1954,7 +1980,9 @@ Fx_StepTargetBurstFar:
     jsr Fx_StepTargetBurst
     rtl
 
-; Advances a burst one frame. Out: A = $FF while running, 0 when done.
+; Advances a burst one frame, one half per call in turn: a half whose frame passed 9 restarts
+; (Fx_RandomizeBurst) and costs one of burstsLeft; the last ones park at frame $80. In: X = burst.
+; Out: A = $FF while burstsLeft is not 0, else 0.
 Fx_StepTargetBurst:
     phd
     php
@@ -2029,7 +2057,7 @@ Fx_StepTargetBurst:
     pld
     rts
 
-; Far wrappers (jsr + rtl) of the Fx services, called by the effect code in D3/DC.
+; Far wrapper: JSR Fx_AllocFilled, RTL (for the effect code in D3/DC).
 Fx_AllocFilledFar:
     jsr Fx_AllocFilled
     rtl
@@ -2148,23 +2176,24 @@ Fx_SubmitRegisterWriteFar:
     jsr Fx_SubmitRegisterWrite
     rtl
 
-; JSL D3:F228 Fx_StartFireBouquetFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 4.
+; JSL Fx_StartFireBouquetFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 4.
 Fx_StartFireBouquetThunk:
     jsl Fx_StartFireBouquetFar
     rts
 
-; JSL D3:F306 Fx_FreeFireBouquetFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartFireBouquet (D3:F277).
+; JSL Fx_FreeFireBouquetFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartFireBouquet.
 Fx_FreeFireBouquetThunk:
     jsl Fx_FreeFireBouquetFar
     rts
 
-; JSL D3:F4AF Fx_StepFireBouquetFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartFireBouquet (D3:F271).
+; JSL Fx_StepFireBouquetFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartFireBouquet.
 Fx_StepFireBouquetThunk:
     jsl Fx_StepFireBouquetFar
     rts
 
-; Installs Fx_Nmi: saves the NMI vector bytes (fxSavedNmiVector) and writes a
-; JML Fx_Nmi in their place. Nested calls only count fxNmiDepth.
+; Installs Fx_Nmi: saves the 4 NMI vector bytes (fxSavedNmiVector), writes a JML Fx_Nmi in their
+; place, increments fxNmiDepth, sets VTIME = $C0 and clears RDNMI. Every call saves and rewrites
+; the vector (a second call would save the JML itself).
 Fx_InstallNmiHandler:
     phd
     php
@@ -2201,7 +2230,7 @@ Fx_InstallNmiHandler:
     pld
     rts
 
-; Restores the saved NMI vector when fxNmiDepth drops to 0.
+; Restores the saved NMI vector when fxNmiDepth drops to 0 (or is already 0).
 Fx_RestoreNmiHandler:
     phd
     php
@@ -2232,8 +2261,11 @@ Fx_RestoreNmiHandler:
     pld
     rts
 
-; NMI handler of the effect engine: runs the DMA queue, writes the queued PPU
-; registers and counts fxFramesPending.
+; NMI handler of the effect engine: copies the TM / TS / BGMODE shadows, then, while fxNmiDepth is
+; not 0 and no frame is pending (fxFramesPending 0), under forced blank: kicks and executes the DMA
+; queue, writes the queued PPU registers, then retires the queue, commits the register shadows,
+; queues the OAM upload and a CGRAM upload of colours 0-11 from bgPaletteShadow; fxFramesPending + 1.
+; Clears nmiRequest. RTI.
 Fx_Nmi:
     phd
     php
@@ -2301,7 +2333,8 @@ Fx_Nmi:
     pld
     rti
 
-; Waits for the next NMI (fxWaitingForFrame / fxFramesPending).
+; Waits for the next Fx_Nmi frame: fxWaitingForFrame + 1 while waiting, then consumes one
+; fxFramesPending.
 Fx_WaitFrame:
     phd
     php
@@ -2365,8 +2398,11 @@ Fx_ExpandEffectTiles:
 Fx_ZeroWord:
     .word $0000
 
-; Queues VRAM blocks from the DC:FC6A/FC7C list as DMA descriptors (bit 7 of a
-; block = read back into fxVramSave instead of clear).
+; Queues VRAM blocks as DMA descriptors from the 3-byte list at Y (bank of Fx_EffectData):
+; byte 0 = VRAM word $7000 + 16 * n; byte 1 = source X + 32 * n in bank $7E, or $FF to clear
+; the block (fixed source Fx_ZeroWord); byte 2 bits 0-6 = size in 32-byte units, bit 7 = read the
+; block from VRAM into the source instead (dmap $81, bbad $39). In: A low byte = block count,
+; X = source base, Y = list.
 Fx_QueueVramBlocks:
     phd
     php
@@ -2478,7 +2514,8 @@ Fx_QueueVramBlocks:
     pld
     rts
 
-; Frees the palette slots whose bit is set in the mask. In: A = mask.
+; Frees the palettes of the words at X whose bit is set in the mask (Fx_FreePalette) and clears
+; those words. In: A low byte = mask (bit 0 = first word), X = word array.
 Fx_FreePalettesByMask:
     phd
     php
@@ -2519,8 +2556,10 @@ Fx_FreePalettesByMask:
     pld
     rts
 
-; Picks palette slots for a set-up object target (type $57-$7F): allocates 16 slots, keeps
-; the ones the object's paletteRows name (per the effect argument, below or from $C0) and frees the rest.
+; Picks palettes for a set-up object target (actor = slot 0 target): allocates 8 palettes with
+; Fx_AllocPalette(0) and 8 with (8), gives the layer the 9th (13th when the effect argument is
+; $C0 or more), then the ones the object's 4 paletteRows bytes name, and frees the rest.
+; In: A = effect argument, X = FxPaletteLayer, Y = FxSpellEffect.
 Fx_PickSetupObjPalettes:
     phd
     php
@@ -2640,8 +2679,11 @@ Fx_PickSetupObjPalettes:
     pld
     rts
 
-; Picks palette slots for any other target: allocates 8 slots, frees by Fx_FreePalettesByMask
-; (mask $E1 first when the argument is $C0 or more, then $1E, then $F0) and keeps one slot per target.
+; Picks palettes for any other target: allocates 8 palettes (Fx_AllocPalette(8)) into the layer;
+; with an effect argument of $C0 or more frees slots 0 and 5-7 and moves slot 4 to 0 and 1-3 to
+; 5-7; frees slots 1-4; then gives each target the palette of slot 4 + (target & 7) - 2 (moved up
+; behind slot 0) and frees what is left of slots 4-7 (Fx_FreePalettesByMask).
+; In: A = effect argument, X = FxPaletteLayer, Y = FxSpellEffect.
 Fx_PickActorPalettes:
     phd
     php

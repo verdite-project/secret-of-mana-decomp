@@ -40,9 +40,9 @@ struct SprObject size=$10
   $06 1 tile
   $07 1 tilePage           # bit 0
   $08 1 inUse
+  $09 1 order              # ctx-c: OAM order value written by Spr_ApplyOrder
   $0A 1 oamSlot
   $0B 1 kind               # type given to Spr_Alloc; bits 0-1 OAM priority
-  $09 1 order              # ctx-c: OAM order value written by Spr_ApplyOrder
   $0C 2 group              # ctx-c: the SprGroup the object belongs to (Spr_Init)
 end
 
@@ -52,13 +52,13 @@ struct DeferNode size=8
   $01 3 dest               # 24-bit destination
   $04 1 count              # 0 = 256
   $05 3 data               # up to 3 bytes inline, else the 24-bit source address
-  $00 2 freeLink           # ctx-c: while on the free list, the address of the next free node (16-bit)
+  $00 2 freeLink view=freeList  # ctx-c: while on the free list, the address of the next free node (16-bit)
 end
 
 # Tilemap record (4 of 8 bytes, one per BG; Tmap_Init).
 struct TilemapRecord size=8
   $00 1 vramUnit
-  $01 1 sizeCode           # 0 = 32x32, 1/2 = 64x32 or 32x64, 3 = 64x64
+  $01 1 sizeCode           # buffer size / $100: $08 = 32x32, $10 = 64x32 or 32x64, $20 = 64x64
   $02 2 buffer
 end
 
@@ -91,7 +91,7 @@ struct PpuWriteNode size=4
   $00 1 register           # low byte of the $21xx register
   $01 1 next               # offset of the next node from ppuWritePool, 0 = end of list
   $02 2 value
-  $00 2 freeLink           # while on the free list: address of the next free node
+  $00 2 freeLink view=freeList  # while on the free list: address of the next free node
 end
 
 # Task timer (32 of 4 bytes at timerPool; Timer_Alloc, Timer_TickBeforeVblank).

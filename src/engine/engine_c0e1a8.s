@@ -20,7 +20,7 @@ Object_ClearAll:
     .a16
     .i16
     lda a:.loword(entityListPointer)
-    sta z:ram_7E000D
+    sta z:entityRecordPtr
     lda #$0000
     ldx #$11FE
 @clearSlots:
@@ -163,7 +163,7 @@ Entity_SavePosition:
     lsr a
     lsr a
     and #$007F
-    sta z:ram_7E0000
+    sta z:entityCellX
     lda a:.loword(actors+Actor::yPos),x
     lsr a
     lsr a
@@ -171,7 +171,7 @@ Entity_SavePosition:
     lsr a
     xba
     and #$7F00
-    ora z:ram_7E0000
+    ora z:entityCellX
     phy
     ldy a:.loword(actors+Actor::entityOffset),x
     sta a:.loword(entityTable+10),y
@@ -183,10 +183,10 @@ Entity_SavePosition:
     lsr a
     lsr a
     lsr a
-    sta z:ram_7E0000
+    sta z:entityLayerBit
     lda a:.loword(entityTable+12),y
     and #$F7
-    ora z:ram_7E0000
+    ora z:entityLayerBit
     sta a:.loword(entityTable+12),y
     lda a:.loword(entityTable),y
     and #$7F
@@ -840,7 +840,7 @@ Object_DrawShadow:
     .a8
     .i16
     ldy #$FFF8
-    sty z:ram_7E0004
+    sty z:shadowOffsetY
     lda a:.loword(actors+Actor::hideTimer),x
     beq @visible
 @return:
@@ -863,7 +863,7 @@ Object_DrawShadow:
     bmi @return
     lda a:.loword(actors+Actor::typeRecord+4),x
     bpl @return
-    stz z:ram_7E000E
+    stz z:shadowPriority
     lda a:.loword(actors+142),x
     beq @useOamPriority
     asl a
@@ -875,7 +875,7 @@ Object_DrawShadow:
     lda a:.loword(actors+Actor::oamAttr),x
 @storePriority:
     and #$30
-    sta z:ram_7E000F
+    sta z:shadowPriority+1
     lda a:.loword(actors+Actor::shadowSize),x
     and #$03
     beq @sizeSmall
@@ -924,10 +924,10 @@ Object_DrawShadow:
 ; Adds one shadow piece to OAM.
 Oam_AddShadowPiece:
     ora z:spritePaletteShift
-    sty z:ram_7E0002
-    ora z:ram_7E000E
-    sta z:ram_7E0000
-    lda z:ram_7E0004
+    sty z:shadowPieceX
+    ora z:shadowPriority
+    sta z:shadowPieceTile
+    lda z:shadowOffsetY
     clc
     adc a:.loword(actors+Actor::screenY),x
     bmi @aboveScreen
@@ -945,10 +945,10 @@ Oam_AddShadowPiece:
 @storeY:
     sep #$20
     .a8
-    sta z:ram_7E0008
+    sta z:shadowPieceY
     rep #$20
     .a16
-    lda z:ram_7E0002
+    lda z:shadowPieceX
     clc
     adc a:.loword(actors+Actor::screenX),x
     bmi @leftOfScreen
@@ -970,7 +970,7 @@ Oam_AddShadowPiece:
     cpy #$0200
     bcs @offScreenX
     sta a:oamBuffer,y
-    lda z:ram_7E0008
+    lda z:shadowPieceY
     sta a:oamBuffer+1,y
     xba
     beq @storeTileAttr
@@ -985,7 +985,7 @@ Oam_AddShadowPiece:
 @storeTileAttr:
     rep #$20
     .a16
-    lda z:ram_7E0000
+    lda z:shadowPieceTile
     sta a:oamBuffer+2,y
     tya
     clc
@@ -1254,7 +1254,7 @@ Party_LoadWeaponGraphics:
 
 ; Loads an actor's weapon graphics (C1:C599, C1:85E4). In: X = actor.
 Actor_LoadWeaponGraphics:
-    stx z:ram_7E0014
+    stx z:effectActor
     sep #$20
     .a8
     stz a:.loword(actors+Actor::effectPieceCount),x
@@ -1263,9 +1263,9 @@ Actor_LoadWeaponGraphics:
     rep #$20
     .a16
     lda #$0040
-    sta z:ram_7E0008
-    ldy z:ram_7E0000
-    stz z:ram_7E0000
+    sta z:expandTileCount
+    ldy z:weaponTileSource
+    stz z:expandDestOffset
     lda #$00D4
     jsl Gfx_ExpandTilesForActor
     jsl Actor_LoadBaseColorSetFar
@@ -1287,11 +1287,11 @@ Actor_LoadAttackRecord:
     and #$00FF
     asl a
     asl a
-    sta z:ram_7E0000
+    sta z:attackRecordTimes4
     asl a
     asl a
     sec
-    sbc z:ram_7E0000
+    sbc z:attackRecordTimes4
     tax
     sep #$20
     .a8
@@ -1333,7 +1333,7 @@ Actor_LoadAttackRecord:
     lda a:.loword(actors+104),y
     xba
     and #$FF00
-    sta z:ram_7E0000
+    sta z:attackAnimRowBase
     xba
     asl a
     asl a
@@ -1342,7 +1342,7 @@ Actor_LoadAttackRecord:
     eor #$FFFF
     inc a
     clc
-    adc z:ram_7E0000
+    adc z:attackAnimRowBase
     clc
     adc a:.loword(actors+Actor::typeRecord+7),y
     sta a:.loword(actors+Actor::attackAnimTable),y
@@ -1356,11 +1356,11 @@ Actor_LoadAttackRecord:
     asl a
     asl a
     asl a
-    sta z:ram_7E0000
+    sta z:weaponTileSource
     asl a
     clc
-    adc z:ram_7E0000
-    sta z:ram_7E0000
+    adc z:weaponTileSource
+    sta z:weaponTileSource
     lda f:Pieces_Weapons+2,x
     sta a:.loword(actors+Actor::weaponPieceTable),y
     pla
@@ -1453,11 +1453,11 @@ Party_UpdateCharacter:
     sep #$20
     lda a:.loword(actors+Actor::attackRecoveryTimer),x
     beq @paletteCycle
-    sta z:ram_7E0000
+    sta z:recoveryTimerCopy
     lda a:.loword(actors+Actor::actionKind),x
     bit #$A0
     bne @paletteCycle
-    lda z:ram_7E0000
+    lda z:recoveryTimerCopy
     dec a
     sta a:.loword(actors+Actor::attackRecoveryTimer),x
     jsr Party_UpdateAttackGauge
@@ -1559,10 +1559,10 @@ Party_UpdateAttackGauge:
     .a8
     xba
     lsr a
-    sta z:ram_7E0000
+    sta z:gaugeSlotNumber
     lda z:frameCounter
     and #$03
-    cmp z:ram_7E0000
+    cmp z:gaugeSlotNumber
     beq @slotFrame
     rts
 @slotFrame:
@@ -1572,14 +1572,14 @@ Party_UpdateAttackGauge:
     lsr a
     clc
     adc #$32
-    sta z:ram_7E0000
+    sta z:gaugeDivisor
     rep #$20
     .a16
     lda f:RDMPYL
     sta f:WRDIVL
     sep #$20
     .a8
-    lda z:ram_7E0000
+    lda z:gaugeDivisor
     sta f:WRDIVB
     lda #$14
     sta a:hudCharacters,y
@@ -1587,15 +1587,15 @@ Party_UpdateAttackGauge:
     sta a:hudCharacters+4,y
     jsr Hud_ConvertPercentDigits
     sep #$20
-    lda z:ram_7E0002
+    lda z:percentHundreds
     clc
     adc #$08
     sta a:hudCharacters+1,y
-    lda z:ram_7E0001
+    lda z:percentTens
     clc
     adc #$08
     sta a:hudCharacters+2,y
-    lda z:ram_7E0000
+    lda z:percentOnes
     clc
     adc #$08
     sta a:hudCharacters+3,y
@@ -1639,9 +1639,9 @@ Party_UpdateAttackGauge:
 Hud_ConvertPercentDigits:
     .a8
     lda #$0B
-    sta z:ram_7E0000
-    sta z:ram_7E0001
-    sta z:ram_7E0002
+    sta z:percentOnes
+    sta z:percentTens
+    sta z:percentHundreds
     lda #$65
     sec
     sbc f:RDDIVL
@@ -1651,23 +1651,23 @@ Hud_ConvertPercentDigits:
 @clamped:
     cmp #$0A
     bcs @twoDigits
-    sta z:ram_7E0000
+    sta z:percentOnes
     rts
 @twoDigits:
     jsr Hud_DivideBy10
     lda f:RDMPYL
-    sta z:ram_7E0000
+    sta z:percentOnes
     lda f:RDDIVL
     cmp #$0A
     bcs @threeDigits
-    sta z:ram_7E0001
+    sta z:percentTens
     rts
 @threeDigits:
     jsr Hud_DivideBy10
     lda f:RDMPYL
-    sta z:ram_7E0001
+    sta z:percentTens
     lda f:RDDIVL
-    sta z:ram_7E0002
+    sta z:percentHundreds
     rts
 
 ; Divides A by 10. Out: quotient and remainder.
@@ -1777,22 +1777,22 @@ Actor_StepPaletteCycle:
 
 ; Rotates a range of colours in spritePaletteShadow by one.
 Palette_RotateColours:
-    sty z:ram_7E000E
+    sty z:rotateRowBase
     rep #$20
     .a16
     pha
     and #$000F
     asl a
     clc
-    adc z:ram_7E000E
+    adc z:rotateRowBase
     tay
     pla
     xba
     and #$000F
     asl a
     clc
-    adc z:ram_7E000E
-    sta z:ram_7E000E
+    adc z:rotateRowBase
+    sta z:rotateRangeEnd
     lda a:spritePaletteShadow,y
     pha
 @shiftLoop:
@@ -1800,7 +1800,7 @@ Palette_RotateColours:
     sta a:spritePaletteShadow,y
     iny
     iny
-    cpy z:ram_7E000E
+    cpy z:rotateRangeEnd
     bcc @shiftLoop
     pla
     sta a:spritePaletteShadow,y
@@ -2315,14 +2315,14 @@ Party_ComputeFollowSpeed:
     asl a
     cmp z:layer1PixelWidth
     bcc @subtractGapX
-    sta z:ram_7E0000
+    sta z:followDistDoubled
     txa
     eor #$0080
     tax
     lda z:layer1PixelWidth
     asl a
     sec
-    sbc z:ram_7E0000
+    sbc z:followDistDoubled
 @subtractGapX:
     sec
     sbc z:followGapX
@@ -2358,14 +2358,14 @@ Party_ComputeFollowSpeed:
     asl a
     cmp z:layer1PixelHeight
     bcc @subtractGapY
-    sta z:ram_7E0000
+    sta z:followDistDoubled
     txa
     eor #$0080
     tax
     lda z:layer1PixelHeight
     asl a
     sec
-    sbc z:ram_7E0000
+    sbc z:followDistDoubled
 @subtractGapY:
     sec
     sbc z:followGapY

@@ -340,14 +340,19 @@
     ySpeed               .res 2
 .endstruct
 
-; DeferNode has overlapping fields: written as offsets
-.scope DeferNode
-    link                 = $00
-    freeLink             = $00
-    dest                 = $01
-    count                = $04
-    data                 = $05
-.endscope
+.struct DeferNode
+    .union
+        .struct
+            link                 .res 1
+            dest                 .res 3
+        .endstruct
+        .struct    ; view freeList
+            freeLink             .res 2
+        .endstruct
+    .endunion
+    count                .res 1
+    data                 .res 3
+.endstruct
 
 .struct DmaRequest
     dmap                 .res 1
@@ -615,7 +620,8 @@
 .struct FxSpriteGroup
     sprites              .res 8
     active               .res 1
-                         .res 2
+    firstOamIndex        .res 1
+    groupTimes8          .res 1
     priority             .res 1
                          .res 4
 .endstruct
@@ -857,13 +863,18 @@
                          .res 127
 .endstruct
 
-; PpuWriteNode has overlapping fields: written as offsets
-.scope PpuWriteNode
-    register             = $00
-    freeLink             = $00
-    next                 = $01
-    value                = $02
-.endscope
+.struct PpuWriteNode
+    .union
+        .struct
+            register             .res 1
+            next                 .res 1
+        .endstruct
+        .struct    ; view freeList
+            freeLink             .res 2
+        .endstruct
+    .endunion
+    value                .res 2
+.endstruct
 
 .struct Projectile
                          .res 176

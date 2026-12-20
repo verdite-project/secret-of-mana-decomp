@@ -31,27 +31,27 @@ Tileset_Load:
     rep #$30
     .a16
     .i16
-    sta z:ram_7E0010
+    sta z:tilesetPropsFirst
     lsr a
-    adc z:ram_7E0010
-    sta z:ram_7E0010
+    adc z:tilesetPropsFirst
+    sta z:tilesetPropsFirst
     tax
     clc
     adc #$00C0
-    sta z:ram_7E0012
+    sta z:tilesetPropsSecond
     lda #$B800
-    sta z:ram_7E0014
+    sta z:propertyTableDest
     bit z:mapHeaderByte1
     bvc @expandFirst
-    ldx z:ram_7E0012
+    ldx z:tilesetPropsSecond
 @expandFirst:
     jsr Tileset_ExpandProperties
     lda #$BC00
-    sta z:ram_7E0014
-    ldx z:ram_7E0012
+    sta z:propertyTableDest
+    ldx z:tilesetPropsSecond
     bit z:mapHeaderByte1
     bmi @expandSecond
-    ldx z:ram_7E0010
+    ldx z:tilesetPropsFirst
 @expandSecond:
     jsr Tileset_ExpandProperties
     jsr Tileset_UnpackMetatiles
@@ -75,11 +75,11 @@ Tileset_ExpandProperties:
     phx
     tax
     lda f:Tilesets_PropertiesAndData,x
-    sta (ram_7E0014),y
+    sta (propertyTableDest),y
     iny
     iny
     lda f:Tilesets_PropertiesAndData+2,x
-    sta (ram_7E0014),y
+    sta (propertyTableDest),y
     iny
     iny
     plx
@@ -93,7 +93,7 @@ Tileset_UnpackMetatiles:
     sep #$30
     .a8
     .i8
-    lda z:ram_7E001C
+    lda z:mapHeaderArg
     and #$3F
     sta z:tilesetCodeBits
     asl a
@@ -154,7 +154,7 @@ Tileset_UnpackMetatiles:
     rep #$20
     .a16
     lda z:tilesetPrevWord
-    bit z:ram_7E001B
+    bit z:mapHeaderByte1
     bpl @layerBit7Clear
     bvc @firstUntilSplit
     dec z:tilesetWordsBeforeSplit
@@ -219,7 +219,7 @@ Tileset_UnpackMetatiles:
     and #$03
     cmp #$02
     bcs @extendedCode2Up
-    sta z:ram_7E0001
+    sta z:deltaSign
     jsr Tileset_ReadDelta
     jsr Tileset_AddDelta
     jmp @storeWord
@@ -238,7 +238,7 @@ Tileset_AddDelta:
     sep #$30
     .a8
     .i8
-    lsr z:ram_7E0001
+    lsr z:deltaSign
     bcs @subtract
     clc
     adc z:tilesetPrevWord
@@ -250,10 +250,10 @@ Tileset_AddDelta:
 @subtract:
     eor #$3F
     inc a
-    sta z:ram_7E0001
+    sta z:deltaMagnitude
     lda z:tilesetPrevWord
     sec
-    sbc z:ram_7E0001
+    sbc z:deltaMagnitude
     sta z:tilesetPrevWord
     bcs @subDone
     dec z:tilesetPrevWord+1
@@ -277,10 +277,10 @@ Tileset_AddDeltaWithAttributes:
 @subtract:
     eor #$3F
     inc a
-    sta z:ram_7E0001
+    sta z:deltaMagnitude
     lda z:tilesetPrevWord
     sec
-    sbc z:ram_7E0001
+    sbc z:deltaMagnitude
     sta z:tilesetPrevWord
     bcs @subDone
     dec z:tilesetPrevWord+1
@@ -290,7 +290,7 @@ Tileset_AddDeltaWithAttributes:
 ; Reads a raw 16-bit metatile word from the bit stream.
 Tileset_ReadRawWord:
     lda z:tilesetCodeBits
-    sta z:ram_7E0002
+    sta z:rawWord+1
     rep #$20
     .a16
     iny
@@ -305,7 +305,7 @@ Tileset_ReadRawWord:
     bcc @storeWord
     inc z:tilesetStreamPtr+2
 @storeWord:
-    lda z:ram_7E0001
+    lda z:rawWord
     sta z:tilesetPrevWord
     .i8
     cpx #$04
@@ -434,7 +434,7 @@ Tileset_ReadDelta:
     beq @storeHighBits
     and #$30
 @storeHighBits:
-    sta z:ram_7E0002
+    sta z:deltaHighBits
     inc z:tilesetStreamPtr
     bne @readNextByte
     inc z:tilesetStreamPtr+1
@@ -459,7 +459,7 @@ Tileset_ReadDelta:
     and #$0F
     ldx #$02
 @combine:
-    ora z:ram_7E0002
+    ora z:deltaHighBits
     rts
 
 ; Reads new attribute bits (flip / priority / palette) from the bit stream.
@@ -496,20 +496,20 @@ Tileset_ReadAttributeBits:
     asl a
     cmp #$20
     bcs @highAttribute
-    sta z:ram_7E0001
+    sta z:attrBitsPlaced
     lda z:tilesetPrevWord+1
     and #$E3
-    ora z:ram_7E0001
+    ora z:attrBitsPlaced
     sta z:tilesetPrevWord+1
     rts
 @highAttribute:
     asl a
     asl a
     asl a
-    sta z:ram_7E0001
+    sta z:attrBitsPlaced
     lda z:tilesetPrevWord+1
     and #$1F
-    ora z:ram_7E0001
+    ora z:attrBitsPlaced
     sta z:tilesetPrevWord+1
     rts
 @onePairLeft:
@@ -519,7 +519,7 @@ Tileset_ReadAttributeBits:
     rol a
     asl a
     asl a
-    sta z:ram_7E0001
+    sta z:attrPairFromOldByte
     inc z:tilesetStreamPtr
     bne @readNextByte
     inc z:tilesetStreamPtr+1
@@ -533,7 +533,7 @@ Tileset_ReadAttributeBits:
     rol a
     and #$03
     ldx #$03
-    ora z:ram_7E0001
+    ora z:attrPairFromOldByte
     bra @applyBits
 
 ; Clears an actor's motion, animation and display state (Party_InitCharacter); animKey =
@@ -596,8 +596,8 @@ Object_FindFreeOrOffscreenSlot:
     beq @found
     rep #$20
     .a16
-    stx z:ram_7E0000
-    cpy z:ram_7E0000
+    stx z:cloneSourceActor
+    cpy z:cloneSourceActor
     beq @skipSlot
     lda a:.loword(actors+Actor::screenX),y
     cmp #$0120
@@ -666,10 +666,10 @@ Object_CloneActor:
     .a8
     lda a:.loword(actors+Actor::oamAttr),x
     and #$F0
-    sta z:ram_7E0000
+    sta z:clonePriorityBits
     lda a:.loword(actors+Actor::oamAttr),y
     and #$0F
-    ora z:ram_7E0000
+    ora z:clonePriorityBits
     sta a:.loword(actors+Actor::oamAttr),y
     lda #$FF
     sta a:.loword(actors+Actor::animKey),y
@@ -978,10 +978,10 @@ Sprite_SetupPieceMorph:
 @storeTargetCount:
     sta a:.loword(spritePieceBuffers+96),y
     lda a:.loword(actors+Actor::animDelay),x
-    sta z:ram_7E0000
+    sta z:morphDelay
     asl a
     asl a
-    adc z:ram_7E0000
+    adc z:morphDelay
     adc #$05
     sta z:morphStepDivisor
     sta a:.loword(spritePieceBuffers+97),y
@@ -1133,8 +1133,8 @@ AnimScript_SkipCommand:
     .a16
     and #$0007
     clc
-    adc z:ram_7E0000
-    sta z:ram_7E0000
+    adc z:animScriptPtr
+    sta z:animScriptPtr
     rts
 
 Map_ApplyScrollPresetFar:
@@ -1281,7 +1281,7 @@ Layer_SetScrollMode:
     and #$13FF
     jmp Layer_SetWaveParams
 
-; Wave scroll: parameters from the table at C8:0000 + 2 * n.
+; Wave scroll: parameters from the table Map_ScrollPresets + 2 * n.
 Layer_SetWaveFromTable:
     .a8
     and #$0F
@@ -1454,13 +1454,13 @@ FlatMap_GetMarkerPosition:
     bvc @worldPosition
     rep #$20
     .a16
-    lda a:ram_7E0128
+    lda a:roamerX
     lsr a
     lsr a
     lsr a
     lsr a
     sta z:$00
-    lda a:ram_7E012A
+    lda a:roamerY
     lsr a
     lsr a
     lsr a
@@ -1522,8 +1522,8 @@ WorldMap_PlayMusic:
 @done:
     rtl
 
-; Picks the next character a controller can switch to (Field_HandleActionButtons).
-; Out: X = actor, carry.
+; Picks the next character controller X can switch to (Field_HandleMenuButtons).
+; Out: carry clear = found, X = actor; carry set = none available.
 Field_SelectNextCharacter:
     lda z:controllerCharMask,x
     .a8
@@ -1699,15 +1699,15 @@ Map_ApplyDisplaySettings:
     .i16
     lda z:displaySettingByte
     and #$003F
-    sta z:ram_7E0000
+    sta z:displaySettingIndex
     asl a
     asl a
     asl a
     clc
-    adc z:ram_7E0000
+    adc z:displaySettingIndex
     tax
     lda f:Map_DisplaySettings,x
-    sta z:ram_7E0020
+    sta z:mosaicShadow
     lda f:Map_DisplaySettings+2,x
     sta z:tsShadow
     lda f:Map_DisplaySettings+4,x
@@ -1715,7 +1715,7 @@ Map_ApplyDisplaySettings:
     lda f:Map_DisplaySettings+5,x
     sta z:ram_7E0025
     lda f:Map_DisplaySettings+7,x
-    sta z:ram_7E0027
+    sta z:backdropColour
     sta a:bgPaletteShadow
     sta f:bgPaletteCopy
     stz z:hdmaenShadow
@@ -1731,7 +1731,7 @@ Map_ApplyDisplaySettings:
     sep #$30
     .a8
     .i8
-    lda z:ram_7E0020
+    lda z:mosaicShadow
     sta a:MOSAIC
     stz a:W12SEL
     stz a:W34SEL
@@ -1762,7 +1762,7 @@ Map_ApplyDisplaySettings:
     lsr a
     lsr a
     ora #$60
-    sta z:ram_7E0091
+    sta z:obselShadow
     sta a:OBSEL
     rts
 
@@ -1831,7 +1831,7 @@ Palette_SaveSprites:
 
 ; Copies a piece list twice into the actor's piece buffer (7E:C000 + X / 2) and mirrors
 ; the first copy through the centre (x, y -> -(n + 15), both flips toggled). Out: X =
-; buffer, $02 doubled. RTL.
+; buffer, drawPieceCount doubled. RTL.
 Sprite_AddMirroredPieces:
     rep #$20
     .a16
@@ -1847,8 +1847,8 @@ Sprite_AddMirroredPieces:
     phx
     sep #$20
     .a8
-    lda z:ram_7E0002
-    asl z:ram_7E0002
+    lda z:drawPieceCount
+    asl z:drawPieceCount
 @nextPiece:
     pha
     lda a:.loword(spritePieceBuffers),x
@@ -1892,7 +1892,7 @@ Sprite_AddMirroredPieces:
 Sprite_CopyPiecesToBuffer:
     rep #$20
     .a16
-    lda z:ram_7E0002
+    lda z:drawPieceCount
     and #$00FF
 @copyLoop:
     pha

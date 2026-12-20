@@ -11,8 +11,10 @@
 .export Fx_Alloc, Fx_AllocFilled, Fx_Free, Fx_InitSprites, Fx_AllocSprite, Fx_HideSprite
 .export Fx_FreeSprite, Fx_DrawSprite, Fx_QueueOamUpload, Fx_AllocPalette, Fx_FreePalette
 
-; Captures the palettes the effect uses into palette slots (the slot selection
-; is done by Fx_PickSetupObjPalettes / Fx_PickActorPalettes).
+; Picks the layer's palettes (Fx_PickSetupObjPalettes when slot 0's target has typeId $57-$7F,
+; else Fx_PickActorPalettes), reads each of the 8 from CGRAM (Fx_ReadPaletteFromCgram), waits a
+; frame and saves them (Fx_SavePalette). In: A = colour select, X = FxPaletteLayer,
+; Y = FxSpellEffect. Out: X = layer.
 Fx_CapturePalettes:
     phd
     php
@@ -120,8 +122,14 @@ Unused_Fx_RestoreRingMenuPalette:
     pld
     rts
 
-; Starts a palette layer effect: allocates its record and sets its step handler
-; from Fx_PaletteStepHandlers / Fx_ColourStepHandlers.
+; Starts the palette layer of an effect definition: allocates the $28-byte record; colourSelect =
+; caster slot * 5 + 1 (+ $40 with FxSpellEffect flags bit 2); with colourMath (definition byte 11)
+; and repeat 0 queues CGWSEL = 0, CGADSUB = colourMath & $C0 | 3, COLDATA = colourMath | $E0;
+; captures the palettes (Fx_CapturePalettes); loads definition word 12 colours into each target's
+; palette; stepKinds / palette and colour intervals / frameColours from definition bytes 6, 7, 10
+; and word 8; loads the first colour frame into palette 0 at colour colourSelect & $F and uploads
+; it; rotateTimer = 2 when word 12 is set. In: X = definition offset in Fx_EffectData,
+; Y = FxSpellEffect. Out: X = layer.
 Fx_StartPaletteLayer:
     phd
     php
@@ -270,7 +278,9 @@ Fx_StartPaletteLayer:
     pld
     rts
 
-; Ends a palette layer effect: restores the saved palettes and frees the record.
+; Ends a palette layer: restores and uploads the first four saved palettes (up to the first empty
+; one); with colourMath and repeat 0 queues CGWSEL = 2, CGADSUB = cgadsubShadow, COLDATA = $E0;
+; waits a frame, frees all 8 palettes and the record. In: X = FxPaletteLayer, Y = FxSpellEffect.
 Fx_EndPaletteLayer:
     phd
     php
@@ -345,7 +355,8 @@ Fx_EndPaletteLayer:
     pld
     rts
 
-; Palette step: cycles through 5 palette frames.
+; Palette step: next of 5 colour frames (frameColours + 10 * frame) into palette 0 from colour
+; colourSelect & $F (Fx_LoadColours), then uploads palette 0. In: Y = FxPaletteLayer.
 Fx_StepPaletteFrames5:
     phd
     php
@@ -390,7 +401,7 @@ Fx_StepPaletteFrames5:
     pld
     rts
 
-; Palette step: cycles through 3 palette frames.
+; Palette step: as Fx_StepPaletteFrames5 with 3 frames. In: Y = FxPaletteLayer.
 Fx_StepPaletteFrames3:
     phd
     php
@@ -435,7 +446,8 @@ Fx_StepPaletteFrames3:
     pld
     rts
 
-; Palette step: rotates the layer palettes (Fx_RotateLayerPalettes).
+; Palette step: rotates the caster's 5 colours of palette 0 (colourSelect & $F to + 4) one place
+; (Fx_RotateColoursForward) and uploads it. In: Y = FxPaletteLayer.
 Fx_StepRotatePalette:
     phd
     php
@@ -464,7 +476,8 @@ Fx_StepRotatePalette:
     pld
     rts
 
-; Colour step: pulses the red component.
+; Colour step: pulses the fixed colour's red (COLDATA red = 4 * |pulseStep - 5|, pulseStep 0-9).
+; In: Y = FxPaletteLayer.
 Fx_StepPulseRed:
     phd
     php
@@ -503,7 +516,7 @@ Fx_StepPulseRed:
     pld
     rts
 
-; Colour step: fades in towards cyan.
+; Colour step: raises the fixed colour's green and blue by 1 (COLDATA) until they reach $17.
 Fx_StepFadeInCyan:
     phd
     php
@@ -529,7 +542,7 @@ Fx_StepFadeInCyan:
     pld
     rts
 
-; Colour step: sets cyan.
+; Colour step: sets the fixed colour's green and blue to $17 (COLDATA $D7) unless already there.
 Fx_StepSetCyan:
     phd
     php
@@ -552,7 +565,7 @@ Fx_StepSetCyan:
     pld
     rts
 
-; Colour step: fades in towards white.
+; Colour step: raises all three fixed-colour channels by 1 (COLDATA) until they reach $17.
 Fx_StepFadeInWhite:
     phd
     php
@@ -577,7 +590,8 @@ Fx_StepFadeInWhite:
     pld
     rts
 
-; Colour step: flashes white.
+; Colour step: raises all three fixed-colour channels by 1 until $17; once there sets
+; colourTimer = 120 and switches the colour kind to 3 (Fx_StepFadeOutWhite). In: Y = FxPaletteLayer.
 Fx_StepFlashWhite:
     phd
     php
@@ -612,7 +626,7 @@ Fx_StepFlashWhite:
     pld
     rts
 
-; Colour step: fades in towards half white.
+; Colour step: raises all three fixed-colour channels by 1 until they reach $0B.
 Fx_StepFadeInWhiteHalf:
     phd
     php
@@ -637,7 +651,7 @@ Fx_StepFadeInWhiteHalf:
     pld
     rts
 
-; Colour step: fades out from white.
+; Colour step: lowers all three fixed-colour channels by 1 until they reach 0.
 Fx_StepFadeOutWhite:
     phd
     php
@@ -692,7 +706,8 @@ Fx_ColourStepHandlers:
     .addr .loword(Fx_StepFadeInCyan)
     .addr .loword(Fx_StepSetCyan)
 
-; Rotates the colours of every palette in the layer by one.
+; Rotates colours 1-15 of every palette of the layer except the first (palettes 1-7, up to the
+; first empty one) forward by one and uploads them; rotateTimer = 2. In: X = FxPaletteLayer.
 Fx_RotateLayerPalettes:
     phd
     php
@@ -733,8 +748,10 @@ Fx_RotateLayerPalettes:
     pld
     rts
 
-; Step handler of the palette layer: runs its palette and colour steps.
-; Out: A = $FF while running, 0 when done.
+; Step handler of the palette layer: every paletteInterval frames the palette step of stepKinds
+; bits 0-3 (Fx_PaletteStepHandlers), every colourInterval frames the colour step of bits 4-7
+; (Fx_ColourStepHandlers), and Fx_RotateLayerPalettes when rotateTimer runs out. In: X = layer.
+; Out: A = 0 always.
 Fx_StepPaletteLayer:
     phd
     php
@@ -792,7 +809,8 @@ Fx_StepPaletteLayer:
     pld
     rts
 
-; Plays a sound effect. In: A = sound id.
+; Plays sound effect A (sound command 2): In: A low byte = sound id (0 = none), A high byte =
+; screen x; the third operand is (x + 8, capped at $FF) / 16 (at least 1) in both nibbles. DB = 0.
 Fx_PlaySound:
     phd
     php
@@ -841,7 +859,8 @@ Fx_PlaySound:
     pld
     rts
 
-; Plays the sound effect of the current effect.
+; Plays the effect's sound: In: A low byte = sound id (0 = none), A high byte non-zero = pan by
+; the screenX of slot 0's target, 0 = by the effect's posX; X = FxSpellEffect.
 Fx_PlayEffectSound:
     phd
     php
@@ -888,9 +907,11 @@ Fx_PlayEffectSound:
     pld
     rts
 
-; Loads an effect: sets up the sprite pool, allocates its record (size from the
-; entry's first byte * 32) and queues its VRAM data. In: X = entry address in
-; the DC:F800 table, Y = destination.
+; Loads an effect definition: Fx_InitSprites, allocates a tile buffer of byte 0 * 32 bytes,
+; expands its tiles (Fx_ExpandEffectTiles, source word 1, colour set of the caster slot), waits
+; a frame, queues its VRAM blocks (count byte 3, list word 4), plays its sound (word 14) and
+; starts its palette layer (Fx_StartPaletteLayer). In: X = definition address in the
+; Fx_EffectData bank, Y = FxSpellEffect. Out: X = palette layer.
 Fx_LoadEffect:
     phd
     php
@@ -970,7 +991,10 @@ Fx_LoadEffect:
     pld
     rts
 
-; Sets an FxSprite's tile, palette and flags from an animation frame.
+; Places sprite *Y from frame word X (offset in Fx_EffectData): $FF hides it (Fx_HideSprite);
+; else tile = bits 0-5 (+ $10 from $30) + $100, flags = bits 6-7, and posX / posY = the stack
+; arguments (x at z:$08, y at z:$0A) + 4 * the high byte's low / high nibble - 32; then
+; Fx_DrawSprite. The palette is not touched. Out: X += 2.
 Fx_SetSpriteFromFrame:
     phd
     php
@@ -1053,8 +1077,8 @@ Fx_SetSpriteFromFrame:
     pld
     rts
 
-; Gets the effect position of an actor: screenX, and screenY - height.
-; In: Y = actor. Out: posX / posY of the caller's record.
+; Gets the effect position of actor slot A: posX = screenX, posY = screenY - height - 8.
+; In: A low byte = actor slot, X = FxPosition record.
 Fx_GetActorPosition:
     phd
     php
@@ -1142,7 +1166,7 @@ Fx_AllocSpriteList:
     pld
     rts
 
-; Frees a list of sprites.
+; Frees a list of sprites (Fx_FreeSpriteFar). In: A low byte = count, X = list of sprite words.
 Fx_FreeSpriteList:
     phd
     php
@@ -1203,7 +1227,8 @@ Fx_FacingToHeading:
     pld
     rts
 
-; Saves the VRAM blocks the spell effect overwrites (Fx_QueueVramBlocks).
+; Allocates $380 bytes at fxVramSave and queues read-back of the 6 VRAM blocks of
+; Fx_VramSaveBlocks into it (Fx_QueueVramBlocks).
 Fx_SaveVramBlocks:
     phd
     php
@@ -1220,7 +1245,7 @@ Fx_SaveVramBlocks:
     pld
     rts
 
-; Restores the saved VRAM blocks.
+; Queues the 6 VRAM blocks of Fx_VramRestoreBlocks back from fxVramSave (the buffer is not freed here).
 Fx_RestoreVramBlocks:
     phd
     php
@@ -1235,8 +1260,12 @@ Fx_RestoreVramBlocks:
     pld
     rts
 
-; Begins a spell effect: allocates the FxSpellEffect, records caster, position,
-; flip bits and targets (Actor spellTargets).
+; Begins a spell effect: sets up heap ($238 engine bytes), register writes, palette pool,
+; DMA queue (first job: colours 0-11 from bgPaletteShadow to CGRAM), NMI handler and VRAM save,
+; then allocates a zeroed FxSpellEffect: flags = ram_7E0099 bit 3, kind 0-6 from
+; spellId $0C/$0D/$24/$25/$10/$1F/$28, heading, up to 3 targets, position = caster's
+; screen position moved $14 pixels along the heading, caster. In: X = caster.
+; Out: X = effect, or X = 0 for any other spell (the effect is freed again).
 Fx_BeginSpellEffect:
     phd
     php
@@ -1362,7 +1391,10 @@ Fx_BeginSpellEffect:
     pld
     rts
 
-; Ends one round of a spell effect; repeats while repeat is non-zero.
+; Ends one round of a spell effect: calls the end handler of each of the 4 slots
+; (X = slot arg, Y = effect) and clears them. While repeat is non-zero X is returned
+; unchanged for another round; otherwise frees the effect, restores the VRAM blocks and
+; the NMI vector and returns X = 0. In: X = effect or 0 (0 only restores).
 Fx_EndSpellEffectRound:
     phd
     php
@@ -1435,10 +1467,10 @@ Fx_SpellKindHandlers:
     .addr .loword(Fx_StartTargetBurstsThunk)
     .addr .loword(Fx_StartLucentBeamThunk)
 
-; Runs the visual effect of a spell (far entry C1:0038, from C1:8CAD and
-; C1:CAFD). Maps Actor spellId $0C/$0D/$24/$25/$10/$1F/$28 to kind 0-6, installs
-; the NMI handler, runs the effect frame by frame until every step handler has
-; returned 0, then restores everything. In: X = caster.
+; Runs the visual effect of a spell (Fx_RunSpellEffectFar). Each round calls the kind
+; handler (Y = effect), then steps the 4 slots' step handlers (X = arg, Y = slot) once per
+; frame until none returns $FF or frameLimit frames have passed (0 = 65536), then
+; Fx_EndSpellEffectRound. In: X = caster (any actor address; reduced to its record).
 Fx_RunSpellEffect:
     phd
     php
@@ -1529,8 +1561,8 @@ Fx_RunSpellEffect:
     pld
     rts
 
-; Initialises the heap: clears the run map and reserves the engine's variables
-; (7E:8200-8437) and the game's region 7E:9000-A25F.
+; Initialises the heap: clears the first X bytes at 7E:8200 (engine variables and run
+; map) and reserves them, then reserves 7E:9000-A25F (blocks $38 on). In: X = byte count.
 Fx_InitHeap:
     phd
     php
@@ -1563,8 +1595,9 @@ Fx_InitHeap:
     pld
     rts
 
-; Allocates a run of blocks. In: A = size in bytes. Out: X = address, carry
-; set on failure. Updates fxHeapFirstFree and fxHeapHighWater.
+; Allocates a run of 64-byte blocks. In: A (low byte) = number of blocks. Out: X = address,
+; or X = 0 when no run is free. Marks the run with owner 1 and updates fxHeapFirstFree and
+; fxHeapHighWater.
 Fx_AllocBlocks:
     phd
     php
@@ -1688,7 +1721,8 @@ Fx_AllocBlocks:
     pld
     rts
 
-; Frees the run of blocks at X.
+; Frees the run of blocks at X: clears its run byte, shortens the run lengths of the
+; free blocks before it and lowers fxHeapFirstFree. X = 0 or not on a block boundary: nothing.
 Fx_FreeBlocks:
     phd
     php
@@ -1794,7 +1828,7 @@ Fx_Alloc:
     pld
     rts
 
-; Allocates memory and fills it. In: X = size in bytes, A = fill byte.
+; Allocates memory and fills it. In: X = size in bytes, A low byte = fill byte.
 ; Out: X = address.
 Fx_AllocFilled:
     phd
@@ -1836,7 +1870,7 @@ Fx_AllocFilled:
     pld
     rts
 
-; Frees memory allocated with Fx_Alloc.
+; Frees memory allocated with Fx_Alloc (Fx_FreeBlocks). In: X = address.
 Fx_Free:
     phd
     php
@@ -1854,8 +1888,10 @@ Fx_Free:
     pld
     rts
 
-; Initialises the sprite pool: 64 FxSprite and 16 groups of 4, plus a local
-; OAM buffer.
+; Initialises the sprite pool: 64 FxSprite ($400 heap bytes, OAM entries 0-63, hidden) and 16
+; FxSpriteGroup ($100 bytes) of 4 consecutive sprites; fxOamBuffer = oamBuffer (not allocated).
+; In: A low byte = mode (bit 0 -> fxSingleSprites, bit 1 -> fxNoOamHighWrites; both callers
+; set bit 0), A high byte = group priority (sprite priority = it / 4).
 Fx_InitSprites:
     phd
     php
@@ -1973,9 +2009,9 @@ Fx_InitSprites:
     sbc z:$01
     asl a
     asl a
-    sta a:ram_7E0009,x
+    sta a:FxSpriteGroup::firstOamIndex,x
     asl a
-    sta a:ram_7E000A,x
+    sta a:FxSpriteGroup::groupTimes8,x
     lda z:$03
     sta a:FxSpriteGroup::priority,x
     rep #$20
@@ -1997,7 +2033,8 @@ Fx_InitSprites:
     pld
     rts
 
-; Frees the sprite pool.
+; Frees fxSprites and fxSpriteGroups, and passes fxOamBuffer (oamBuffer, not a heap block) to
+; Fx_Free too.
 Fx_FreeSprites:
     phd
     php
@@ -2020,8 +2057,10 @@ Fx_FreeSprites:
     pld
     rts
 
-; Writes the active sprites to the OAM buffer in priority order, including the
-; high-table bits unless fxNoOamHighWrites is set.
+; Writes one sprite to its OAM entry (oamIndex) in fxOamBuffer: Y = $F0 if inactive or off screen
+; (posY + 16 >= $F0 or posX + 16 >= $110); else tile, position and attributes (flip bits, priority,
+; palette, tileHigh), plus the size and x bit 8 in the high table unless fxNoOamHighWrites.
+; In: X = FxSprite.
 Fx_WriteSpriteToOam:
     phd
     php
@@ -2144,7 +2183,8 @@ Fx_WriteSpriteToOam:
     pld
     rts
 
-; Finds a free single sprite. Out: X = FxSprite or 0.
+; Finds a free sprite, last first: an inactive one of priority A, else any inactive one.
+; In: A low byte = priority. Out: X = FxSprite, or 0 (none, or no pool).
 Fx_FindFreeSprite:
     phd
     php
@@ -2217,7 +2257,8 @@ Fx_FindFreeSprite:
     pld
     rts
 
-; Finds a free group of 4 sprites. Out: X = FxSpriteGroup or 0.
+; Finds a free sprite group, last first: an inactive one of priority A, else any inactive one.
+; In: A low byte = priority. Out: X = FxSpriteGroup, or 0 (none, or no pool).
 Fx_FindFreeSpriteGroup:
     phd
     php
@@ -2290,7 +2331,10 @@ Fx_FindFreeSpriteGroup:
     pld
     rts
 
-; Allocates a sprite (single or group). Out: X = FxSprite.
+; Allocates a sprite and marks it active with priority A. In: A low byte = priority.
+; Out: X = FxSprite, or 0 when none is free. With fxSingleSprites = 0 it allocates a group
+; instead, but that path pulls 2 bytes more than it pushed (plx) and cannot return; both pools
+; are set up with fxSingleSprites = 1.
 Fx_AllocSprite:
     phd
     php
@@ -2352,7 +2396,8 @@ Fx_AllocSprite:
     pld
     rts
 
-; Hides a sprite (moves it off screen).
+; Hides a sprite: posY = -16, posX = 0 and its OAM entry's y = $F0 (it stays allocated).
+; In: X = FxSprite. Out: X = its OAM entry.
 Fx_HideSprite:
     phd
     php
@@ -2385,7 +2430,8 @@ Fx_HideSprite:
     pld
     rts
 
-; Marks a sprite entry free.
+; Frees a sprite: posY = -16, posX = 0, active = 0 and its OAM entry's y = $F0.
+; In: X = FxSprite (DB = $7E). Out: X = its OAM entry.
 Fx_FreeSpriteEntry:
     phd
     php
@@ -2410,7 +2456,8 @@ Fx_FreeSpriteEntry:
     pld
     rts
 
-; Frees a sprite and, for the last sprite of a group, the group.
+; Frees a sprite (fxSingleSprites set) or a group with its 4 sprites. In: X = FxSprite or
+; FxSpriteGroup.
 Fx_FreeSprite:
     phd
     php
@@ -2450,7 +2497,7 @@ Fx_FreeSprite:
     pld
     rts
 
-; Draws the sprites: Fx_WriteSpriteToOam and Fx_QueueOamUpload.
+; Writes the sprite to its OAM entry (Fx_WriteSpriteToOam with DB = $7E). In: X = FxSprite.
 Fx_DrawSprite:
     phd
     php
@@ -2468,7 +2515,8 @@ Fx_DrawSprite:
     pld
     rts
 
-; Queues an OAM DMA of the OAM buffer.
+; Queues a DMA of the $220 bytes at fxOamBuffer to OAM address 0 (kind FX_DMA_OAM, group $FF);
+; nothing when fxOamBuffer is 0.
 Fx_QueueOamUpload:
     phd
     php
@@ -2504,7 +2552,8 @@ Fx_QueueOamUpload:
     pld
     rts
 
-; Allocates the palette slot pool and marks every slot free (bit $8000).
+; Allocates fxPalettes ($400 bytes zeroed: 16 slots of 16 colours, then their saved copies) and
+; marks the 16 slots free (colour0 = $8000).
 Fx_InitPalettePool:
     phd
     php
@@ -2538,7 +2587,7 @@ Fx_InitPalettePool:
     pld
     rts
 
-; Frees the palette slot pool.
+; Frees fxPalettes.
 Fx_FreePalettePool:
     phd
     php
@@ -2557,7 +2606,8 @@ Fx_FreePalettePool:
     pld
     rts
 
-; Allocates a palette slot. Out: X = slot.
+; Claims the first free palette slot (colour0 bit 15 set; set to 0) among the 8 from slot A on.
+; In: A low byte bits 0-3 = first slot. Out: X = slot, or 0 when none is free.
 Fx_AllocPalette:
     phd
     php
@@ -2625,7 +2675,8 @@ Fx_FreePalette:
     pld
     rts
 
-; Queues a CGRAM DMA of a palette slot.
+; Queues a CGRAM DMA of a palette slot's 32 bytes to its 16 colours (slot n -> colours 16n-16n+15);
+; sets colour0 = 0 first. In: X = slot. Out: A low byte = n.
 Fx_UploadPalette:
     phd
     php
@@ -2674,7 +2725,8 @@ Fx_UploadPalette:
     pld
     rts
 
-; Queues a CGRAM read of a palette into its slot.
+; Queues a CGRAM read (dmap $80, CGDATAREAD) of the slot's 16 colours into the slot and sets
+; colour0 = 0 at once (before the queued read runs). In: X = slot. Out: A low byte = slot number.
 Fx_ReadPaletteFromCgram:
     phd
     php

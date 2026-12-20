@@ -69,22 +69,23 @@ WindowEdit_SaveColours:
     bne @copyByte
     rts
 
-; Puts the three slider sprites (tile $20) on rows y = $20, $30, $40.
+; Puts the three slider sprites (tile $20) on rows y = $20, $30, $40 (windowSliderY); writes only
+; their y, tile and attribute bytes.
 WindowEdit_PlaceSliders:
     .a8
     lda #$20
-    sta a:.loword(menuSpriteX)
+    sta a:.loword(windowSliderY)
     .i16
     ldx #$0001
     lda #$03
 @placeSlider:
     xba
-    lda a:.loword(menuSpriteX)
+    lda a:.loword(windowSliderY)
     sta a:.loword(menuOam),x
     inx
     clc
     adc #$10
-    sta a:.loword(menuSpriteX)
+    sta a:.loword(windowSliderY)
     lda #$20
     sta a:.loword(menuOam),x
     inx
@@ -139,7 +140,8 @@ WindowEdit_UpdateSliders:
     .i16
     rts
 
-; Stores the low 5 bits of A as component X of editColourRgb. Out: A = slider x position.
+; Stores the low 5 bits of A as component X of editColourRgb (X 8-bit, advanced). Out: A =
+; slider x position ($A7 + 2 * component).
 WindowEdit_StoreComponent:
     .a16
     and #$001F
@@ -161,8 +163,9 @@ WindowEdit_LoadPreviewTiles:
     tsb a:.loword(menuModeFlags)
     rts
 
-; Copies the two colour triples of the selected style (indexes C7:7159 / C7:7161 into D2:DB80)
-; to 7E:A1A6 / 7E:A1AC, and its colour to 7E:A1B0 and windowPreviewColour.
+; Copies the two colour triples of the selected style (indexes Window_Tables+48 / +56 into
+; Pal_WindowColourSets) to textLineBuffer+2 / +8, and its colour to textLineBuffer+12 and
+; windowPreviewColour.
 WindowEdit_LoadPreviewColours:
     .a8
     lda #$00
@@ -193,7 +196,7 @@ WindowEdit_LoadPreviewColours:
     .a8
     rts
 
-; Copies colour triple A (6 bytes at D2:DB80 + 6 * A) to 7E:A1A6 + Y.
+; Copies colour triple A (6 bytes at Pal_WindowColourSets + 6 * A) to textLineBuffer+2 + Y.
 WindowEdit_CopyColourTriple:
     rep #$20
     .a16
@@ -217,8 +220,9 @@ WindowEdit_CopyColourTriple:
     bne @copyByte
     rts
 
-; Copies the 16 bytes of the selected style's background pattern (D2:D480) and its 8 border
-; tiles (D2:D080, 16 bytes each) to 7E:9000 for widening.
+; Copies to menuTilemap (as a work buffer for widening): the 16 bytes of background pattern
+; windowPatterns[style] from Gfx_TextBlendMasks, then the style's 8 border tiles (16 bytes
+; each) from Gfx_SpriteWindowTiles.
 WindowEdit_CopyPreviewTiles:
     lda a:.loword(windowStyle)
     rep #$20
@@ -271,7 +275,8 @@ WindowEdit_CopyPreviewTiles:
     rts
 
 ; Draws the preview window of the selected style into menuTilemap: top and bottom rows from
-; C7:7169 (mirrored halves), side tiles from C7:7259, interior filled with $3C3E. JSL.
+; Window_Tables+64 (left half as stored, right half mirrored, bottom row flipped), side tiles
+; from Window_Tables+304, two interior rows filled with $3C3E. JSL.
 WindowEdit_DrawPreview:
     .i16
     ldy #$0182
@@ -556,7 +561,8 @@ Status_Init:
     rtl
 
 ; When the character has no ailment: a 16x16 sprite for each event flag $90-$97 that is 1
-; (tiles $1848) or 2 (tiles $1850), 12 pixels apart from x = $10, y = $90.
+; (tiles from $1848) or 2 (tiles from $1850), each with its own tile/palette offset
+; (Status_DrawFlagSprite), 12 pixels apart from x = $10, y = $90.
 Status_DrawFlagSprites:
     rep #$20
     .a16
@@ -597,7 +603,8 @@ Status_DrawFlagSprites:
     sep #$20
     rts
 
-; Picks the tile pair of flag Y (Status_PutSprite16x16).
+; Adds the offsets of flag Y to textNextTile (palette bits Y & $0E in the high byte, tile + 4
+; for odd flags) and puts the sprite (Status_PutSprite16x16).
 Status_DrawFlagSprite:
     tya
     .a8
@@ -614,8 +621,8 @@ Status_DrawFlagSprite:
     jsr Status_PutSprite16x16
     rts
 
-; Puts four OAM entries (16x16) at menuOam + $100 + X with the tiles in 7E:A17E + $1848;
-; X decreases by 16.
+; Puts four OAM entries (16x16) at menuOam + X with the tiles textNextTile + $1848 on, at the
+; position word menuSpriteX (x, y); X decreases by 16.
 Status_PutSprite16x16:
     rep #$20
     .a16
@@ -663,7 +670,8 @@ LevelsPage_ShowDetail:
 
 ; Weapon detail of type menuCursor (when owned, weaponGrades not $FF): caption C7:7BA5, the
 ; type name, caption C7:7BAA with the values of event flags $B0 + n and $B8 + n (+ 1), the
-; weapon name from the CA:0A9E table (C0:6426); then renders it.
+; weapon name from the word table at CA:0A9E (index from Inventory_GetWeaponIdEntry); then
+; renders it (LevelsPage_RenderDetail).
 WeaponLevels_ShowDetail:
     jsr Menu_ClearTextRows
     .a8
@@ -810,8 +818,9 @@ MagicLevels_ShowDetail:
     jsr LevelsPage_RenderDetail
     rts
 
-; Renders 6 detail rows to VRAM $6500, redraws the layout, highlights the item and sets
-; menuFlags bit 6 (item cursor shown).
+; Renders 6 detail rows to VRAM $6500, redraws the layout, highlights the item (with
+; menuState briefly MENU_STATE_CONTROLLER, so no cursor sound) and sets menuFlags bit 6
+; (item cursor shown). In: X = end of the text.
 LevelsPage_RenderDetail:
     phx
     .i16
@@ -892,8 +901,9 @@ MagicLevels_DrawList:
     jsr MenuText_Render
     rts
 
-; Weapon page list: for each of the 8 weapon types owned: weapon level, ".", exp value and the
-; weapon name ($55 code, C0:6426); renders 8 rows to VRAM $7040.
+; Weapon page list: for each of the 8 weapon types owned (weaponGrades not $FF): weapon
+; level, ".", exp value and the weapon name ($55 code, id from Inventory_GetWeaponIdEntry);
+; renders 8 rows to VRAM $7040.
 WeaponLevels_DrawList:
     .i16
     ldx #$0000
@@ -943,7 +953,8 @@ WeaponLevels_DrawList:
     jsr MenuText_Render
     rts
 
-; Appends the weapon exp of type 7E:A175 (weaponExp) converted by C0:0063, two digits.
+; Appends the weapon exp of type uiLoopCount (weaponExp, Actor byte $1D0 + n) converted by
+; Stub_Stats_SkillExpPercent, two digits.
 WeaponLevels_PutExp:
     phx
     .i16
@@ -976,7 +987,7 @@ WeaponLevels_PutExp:
     jsr MenuText_PutNumber
     rts
 
-; Appends the magic exp of spirit 7E:A175 (magicExp), two digits.
+; Appends the magic exp of spirit uiLoopCount (magicExp, Actor byte $1D8 + n), two digits.
 MagicLevels_PutExp:
     phx
     .i16
@@ -989,7 +1000,8 @@ MagicLevels_PutExp:
     jsr MenuText_PutNumber
     rts
 
-; Out: A = known-spell byte of spirit 7E:A175 of menuCharacter (Actor byte $1C8 + n).
+; Out: A = known-spell byte of spirit uiLoopCount of menuCharacter (Actor byte $1C8 + n).
+; X preserved.
 MagicLevels_GetKnownSpells:
     phx
     .i16
@@ -1000,7 +1012,7 @@ MagicLevels_GetKnownSpells:
     plx
     rts
 
-; Appends the magic level of spirit 7E:A175 (magicLevels nibble) as a digit.
+; Appends the magic level of spirit uiLoopCount (magicLevels nibble) as a digit.
 MagicLevels_PutLevel:
     phx
     .i16
@@ -1008,15 +1020,16 @@ MagicLevels_PutLevel:
     stx a:.loword(uiTemp)
     bra Menu_PutSkillNibble
 
-; Appends the weapon level of type 7E:A175 (weaponLevels nibble) as a digit.
+; Appends the weapon level of type uiLoopCount (weaponLevels nibble) as a digit.
 WeaponLevels_PutLevel:
     phx
     .i16
     ldx #$0040
     stx a:.loword(uiTemp)
 
-; Appends nibble 7E:A175 of the 4-byte nibble table at Actor offset 7E:A171 of menuCharacter
-; (even index = high nibble) as a digit; the value is also left in 7E:A15A.
+; Appends nibble uiLoopCount of the 4-byte nibble table at Actor offset $180 + uiTemp of
+; menuCharacter (even index = high nibble) as a digit; the value is also left in
+; shownSkillNibble.
 Menu_PutSkillNibble:
     lda f:menuCharacter
     rep #$20
@@ -1048,7 +1061,7 @@ Menu_PutSkillNibble:
     lsr a
     lsr a
 @putDigit:
-    sta a:.loword(menuSpriteY)
+    sta a:.loword(shownSkillNibble)
     clc
     adc #$B5
     plx
@@ -1056,7 +1069,8 @@ Menu_PutSkillNibble:
     inx
     rts
 
-; Out: X = menuCharacter * $200 + 7E:A175 + 7E:A171 (index of an Actor byte from $180).
+; Out: X = menuCharacter * $200 + uiLoopCount + uiTemp (index of an Actor byte from $180),
+; A = 0.
 Menu_GetCharacterFieldIndex:
     rep #$20
     .a16
@@ -1077,8 +1091,8 @@ Menu_GetCharacterFieldIndex:
     rts
 
 ; Status attributes: copies strength..wisdom, attack and hit values, evade, defense and magic
-; defense into 7E:A1E0 (words), then appends each value with its bar (VRAM from $5898) in
-; three rows of five; renders them to VRAM $68C0.
+; defense into statusValues (words), then appends each value with its bar (VRAM from $5898)
+; in three rows of five; renders them to VRAM $68C0.
 Status_DrawAttributes:
     .i16
     ldx #$5898
@@ -1180,7 +1194,7 @@ Status_DrawAttributes:
     jsr MenuText_Render
     rts
 
-; Swaps value words 5/6 and 7/8 of the list at 7E:A1E0.
+; Swaps value words 5/6 and 7/8 of statusValues.
 Status_SwapAttributeValues:
     ldx a:.loword(statusValues+10)
     ldy a:.loword(statusValues+12)
@@ -1214,7 +1228,7 @@ Status_CopyByte:
     iny
     rts
 
-; For values 0-9 (7E:A175): scales the value and writes its bar.
+; For values 0-9 (uiLoopCount): scales the value Y and writes its bar.
 Status_DrawAttributeBar:
     lda a:.loword(uiLoopCount)
     .a8
@@ -1225,8 +1239,8 @@ Status_DrawAttributeBar:
 @done:
     rts
 
-; Writes a bar of Y / 16 full tiles and one partial tile for the remainder to VRAM at 7E:A1C7
-; (next call 64 words further). DB = 0.
+; Writes a bar of Y / 16 full tiles and one partial tile for the remainder to VRAM at
+; uiTemp3 (then advanced 64 words); tile palette from menuCharacter. DB = 0.
 Status_WriteAttributeBar:
     phb
     .a8
@@ -1261,7 +1275,8 @@ Status_WriteAttributeBar:
     plb
     rts
 
-; Writes Y full bar tiles and, when A is not 0, the partial tile for A (VMDATA).
+; Writes Y full bar tiles (tile word X) to VMDATA and, when A is not 0, the partial tile
+; $2030 + 2 * A with the palette of menuCharacter (read as 00:19FE: needs DB = 0). A 16-bit.
 Status_WriteBarTiles:
     pha
     .i16
@@ -1386,7 +1401,9 @@ Status_DrawVitals:
     jsr MenuText_Render
     rts
 
-; Appends the names (Menu_StatusTextPointers) of up to four ailments set in Actor status.
+; Appends the name (Menu_StatusTextPointers) of every ailment bit set in A, from bit 15 down,
+; then four empty rows (windowTextRows is never counted up, so the list is not capped).
+; In: A (16-bit) = ailment bits (Status_GetAilments).
 Status_PutAilments:
     rep #$20
     .a16
@@ -1439,7 +1456,7 @@ Status_PutAilments:
     .a8
     rts
 
-; Appends caption C7:7B39 and the experience (7 digits).
+; Appends caption Text_StatusScreen+$2ED and the experience (7 digits).
 Status_PutExp:
     .i16
     ldy #$7B39
@@ -1464,7 +1481,8 @@ Status_PutExp:
     jsr MenuText_EndRow
     rts
 
-; Below level 99: caption C7:7B41 and the experience still needed for the next level.
+; Below level 99: caption Text_StatusScreen+$2F5 and the experience still needed for the
+; next level.
 Status_PutExpToNext:
     lda a:.loword(statusLevelShown)
     .a8
@@ -1482,7 +1500,7 @@ Status_PutExpToNext:
     jsr MenuText_EndRow
     rts
 
-; Appends caption C7:7B53 and the number of event flags $90-$97 equal to 1.
+; Appends caption Text_StatusScreen+$307 and the number of event flags $90-$97 equal to 1.
 Status_PutFlagCount:
     .i16
     ldy #$7B53
@@ -1491,7 +1509,7 @@ Status_PutFlagCount:
     jsr MenuText_PutDigit
     rts
 
-; Appends a space and digit A.
+; Appends a space and digit A, then ends the row.
 MenuText_PutDigit:
     clc
     .a8
@@ -1504,7 +1522,7 @@ MenuText_PutDigit:
     jsr MenuText_EndRow
     rts
 
-; Appends caption C7:7B61, the gold (7 digits) and C7:7B6A.
+; Appends caption Text_StatusScreen+$315, the gold (7 digits) and Text_StatusScreen+$31E.
 Status_PutGold:
     .i16
     ldy #$7B61
@@ -1530,7 +1548,7 @@ Status_PutGold:
     jsr MenuText_PutMenuString
     rts
 
-; Appends column 8, caption C7:7B2D and HP / max HP of menuCharacter.
+; Appends column 8, caption Text_StatusScreen+$2E1 and HP / max HP of menuCharacter.
 Status_PutHp:
     .a8
     lda #$04
@@ -1563,7 +1581,7 @@ Status_PutHp:
     jsr MenuText_EndRow
     rts
 
-; For characters 1 and 2: column 8, caption C7:7B33 and MP / max MP.
+; For characters 1 and 2: column 8, caption Text_StatusScreen+$2E7 and MP / max MP.
 Status_PutMp:
     lda f:menuCharacter
     beq @endRow
@@ -1594,13 +1612,14 @@ Status_PutMp:
     jsr MenuText_EndRow
     rts
 
-; Appends column 8, caption C7:7B24 and level + 1 (also kept in 7E:A16E).
+; Appends column 8, caption Text_StatusScreen+$2D8 and level + 1 (also kept in
+; statusLevelShown).
 Status_PutLevel:
     .a8
     lda #$04
     jsr MenuText_PutColumn
     .i16
-    ldy #$7B24
+    ldy #.loword(Text_StatusScreen+$2D8)
     jsr MenuText_PutMenuString
     jsr Menu_GetCharacterOffset
     lda #$00
@@ -1643,7 +1662,7 @@ Status_PutName:
     jsr MenuText_EndRow
     rts
 
-; Out: 7E:A136-A138 = expNext - exp (24-bit) of menuCharacter.
+; Out: menuDigits (24-bit) = expNext - exp of menuCharacter. X clobbered.
 Status_GetExpToNext:
     jsr Menu_GetCharacterOffset
     .a8
@@ -1730,8 +1749,10 @@ Status_DrawCharacterSprite:
     jsr (.loword(Status_CharacterDrawers),x)
     rts
 
-; Maps the status text areas (5 and 2 rows of 10 cells from tile $2050); with an ailment also
-; the ailment area in palette 5 with its border tiles. Uploads the tilemap.
+; Maps the status text areas from tile $2050: 10 rows of 5 cells and 10 rows of 2 cells
+; (a cell is two tilemap entries one above the other, rows $80 bytes apart); with an
+; ailment also 4 rows of 14 cells at menuTilemap+$402 in palette 5 with border tiles
+; $2022/$6022. Uploads the tilemap.
 Status_MapTextAreas:
     rep #$20
     .a16
@@ -1762,14 +1783,15 @@ Status_MapTextAreas:
     jsl Menu_UploadTilemapFar
     rts
 
-; Maps Y rows of 4 cells at menuTilemap + X from tile A.
+; Maps 4 rows of Y cells at menuTilemap + X from tile A.
 Status_MapAilmentArea:
     sty a:.loword(uiScratch)
     .i16
     ldy #$0004
     bra Status_MapAreaRows
 
-; Maps Y rows of 10 cells at menuTilemap + X from tile A (cells of 2x2 tiles).
+; Maps 10 rows of Y cells at menuTilemap + X from tile A (a cell = two entries, one above
+; the other).
 Status_MapTextArea:
     sty a:.loword(uiScratch)
     .i16
@@ -1861,7 +1883,8 @@ Menu_Divide:
     ldy a:RDDIVL
     rts
 
-; Out: A = Actor byte 0 of character A - 1; Z set when the character is present. JSL.
+; Out: A = slotState (Actor byte 0) of character A minus 1; Z set when the character is
+; present. JSL.
 Menu_TestCharacterPresent:
     rep #$20
     .a16
@@ -1907,7 +1930,9 @@ Status_CharacterDrawers:
 
 ; Set-up of the action grid (state 4): help text 4, menuArgument = menuCharacter,
 ; actionGridCell = its saved cell, draws the screen and the level bar, the cursor, the
-; character picture at the cell; menuCursor = aiChargeLevel capped by the bar. JSL.
+; character picture at the cell; menuCursor = aiChargeLevel capped by the weapon level
+; (shownSkillNibble as left by ActionGrid_DrawLevelBar); menuBlinkTimer = 10, menuModeFlags
+; bit 5 cleared. JSL.
 ActionGrid_Init:
     .a8
     lda #$04
@@ -1924,7 +1949,7 @@ ActionGrid_Init:
     jsl Menu_UploadTilemapFar
     jsl Menu_HideAllSpritesFar
     jsr Menu_LoadCharacterSprites
-    lda a:.loword(menuSpriteY)
+    lda a:.loword(shownSkillNibble)
     sta a:.loword(uiLoopCount)
     lda #$00
     xba
@@ -1947,7 +1972,7 @@ ActionGrid_Init:
     trb a:.loword(menuModeFlags)
     rtl
 
-; Places the level cursor (7E:A159 = $E3, 7E:A15A = menuCursor * 16 + $30). JSL.
+; Places the level cursor: menuSpriteY = menuCursor * 16 + $30, menuSpriteX = $E3. JSL.
 ActionGrid_PlaceLevelCursor:
     lda a:.loword(menuCursor)
     asl a
@@ -1997,7 +2022,7 @@ ActionGrid_DrawLevelBar:
     bne @nextCell
     rts
 
-; Out: 7E:A175 = Actor weaponType of menuCharacter.
+; Out: uiLoopCount = Actor weaponType of menuCharacter; X = its Actor offset.
 ActionGrid_GetWeaponType:
     lda f:menuCharacter
     rep #$20
@@ -2012,9 +2037,10 @@ ActionGrid_GetWeaponType:
     sta a:.loword(uiLoopCount)
     rts
 
-; Applies the grid: stores actionGridCell in actionGridCells, aiBehaviour bits 0-1 from
-; ActionGrid_CellBehaviour, aiGridCell, aiChargeLevel = menuCursor, then calls C1:0020 with
-; A = $80 + character, X = its actor. JSL (ActionGrid_ToggleEdit).
+; Applies the grid: stores actionGridCell in actionGridCells, aiBehaviour = its bit 7 |
+; ActionGrid_CellBehaviour, aiGridCell (ActionGrid_CellIndex), aiChargeLevel = menuCursor,
+; then Ai_StartFar with A = $80 + character, X = its Actor ($E000 + character * $200).
+; JSL (ActionGrid_ToggleEdit).
 ActionGrid_Apply:
     .a8
     lda #$00
@@ -2052,8 +2078,9 @@ ActionGrid_Apply:
     jsl Ai_StartFar
     rtl
 
-; On the action grid: moves the character picture to the selected cell (column (cell & 3) * 4
-; + 6, row (cell & $FC) + 6; character 2 one up and one right).
+; On the action grid: moves the character picture to the selected cell (menuSpriteColumn =
+; (cell & 3) * 4 + 6, menuSpriteRow = (cell & $FC) + 6; character 2 one column
+; left and one row down).
 ActionGrid_PlaceCharacterSprite:
     lda a:.loword(menuState)
     .a8
@@ -2066,42 +2093,43 @@ ActionGrid_PlaceCharacterSprite:
     asl a
     clc
     adc #$06
-    sta a:.loword(menuSpriteY)
+    sta a:.loword(menuSpriteColumn)
     pla
     and #$FC
     clc
     adc #$06
-    sta a:.loword(menuSpriteX)
+    sta a:.loword(menuSpriteRow)
     lda a:.loword(menuArgument)
     cmp #$02
     bne @done
-    dec a:.loword(menuSpriteY)
-    inc a:.loword(menuSpriteX)
+    dec a:.loword(menuSpriteColumn)
+    inc a:.loword(menuSpriteRow)
 @done:
     rts
 
-; Puts a 16x16 sprite (four Menu_PutSprite8x8) at column 7E:A15A, row 7E:A159.
+; Puts a 16x16 sprite (four Menu_PutSprite8x8, tile words at C7:X) at column
+; menuSpriteColumn, row menuSpriteRow (8-pixel units). Leaves both one higher.
 Menu_PutSprite16x16:
     jsr Menu_PutSprite8x8
-    inc a:.loword(menuSpriteY)
+    inc a:.loword(menuSpriteColumn)
     jsr Menu_PutSprite8x8
-    dec a:.loword(menuSpriteY)
-    inc a:.loword(menuSpriteX)
+    dec a:.loword(menuSpriteColumn)
+    inc a:.loword(menuSpriteRow)
     jsr Menu_PutSprite8x8
-    inc a:.loword(menuSpriteY)
+    inc a:.loword(menuSpriteColumn)
     jsr Menu_PutSprite8x8
     rts
 
-; Puts one 8x8 sprite at column 7E:A15A, row 7E:A159 (times 8) with the tile word at C7:X.
-; X += 2, Y += 4.
+; Puts one 8x8 sprite at menuOam + Y: x = menuSpriteColumn * 8, y = menuSpriteRow * 8, tile word
+; from C7:X. Out: X += 2, Y += 4.
 Menu_PutSprite8x8:
-    lda a:.loword(menuSpriteY)
+    lda a:.loword(menuSpriteColumn)
     asl a
     asl a
     asl a
     sta a:.loword(menuOam),y
     iny
-    lda a:.loword(menuSpriteX)
+    lda a:.loword(menuSpriteRow)
     asl a
     asl a
     asl a
@@ -2169,8 +2197,9 @@ ActionGrid_CellIndex:
     .byte $00, $01, $02, $03, $04, $05, $06, $07, $08, $09, $0A, $0B, $0C, $0D, $0E, $0F
 
 ; Set-up of the controller-edit screen (state 6): help text 7, backs up controllerConfig,
-; draws the screen, builds the button order, mirrors the option picture when set; menuCursor
-; = 0, menuPreviousPads cleared, no button picked. JSL.
+; draws the screen, builds the button order, mirrors the option picture when set;
+; menuCursor = 0, textLine = 0, menuPreviousPads cleared, no button picked
+; (controllerEditPick+1 = 4), menuModeFlags bit 7 cleared. JSL.
 ControllerEdit_Init:
     .a8
     lda #$07
@@ -2224,7 +2253,7 @@ ControllerEdit_BuildOrder:
     jsr ControllerEdit_DrawButtons
     rtl
 
-; Redraws the option picture (widget C7:75D2) and mirrors it when the option is set. JSL.
+; Redraws the option picture (widget at C7:75D2) and mirrors it when the option is set. JSL.
 ControllerEdit_RedrawOption:
     stz a:.loword(uiTemp4)
     phb
@@ -2244,8 +2273,8 @@ ControllerEdit_RedrawOption:
 @done:
     rtl
 
-; Draws the 4 button pictures (C7:6FE1 by controllerButtonOrder) into their frames
-; (menuFrameList + $42), keeping the palette bits.
+; Draws the 4 button pictures (ControllerEdit_ButtonTiles by controllerButtonOrder) into
+; their frames (menuFrameList + $42), keeping the palette bits.
 ControllerEdit_DrawButtons:
     rep #$20
     .a16
@@ -2344,8 +2373,9 @@ ControllerEdit_Rotate:
     tsb a:.loword(menuModeFlags)
     rtl
 
-; Finds the swap mask (C7:6FE9, 24 tries) whose order equals the edited order and stores it in
-; the working config, keeping the option bits. JSL (ControllerEdit_Release).
+; Finds the swap mask (ControllerEdit_SwapMasks, 24 tries) whose order equals the edited
+; order (controllerButtonOrder+4) and stores it in the working config, keeping the option
+; bits; when none matches, the last mask stays. JSL (ControllerEdit_Release).
 ControllerEdit_FindConfig:
     .i16
     ldx #$0000
@@ -2406,7 +2436,8 @@ ControllerEdit_CopyOrder:
     bne @copyByte
     rtl
 
-; Applies to controllerButtonOrder the swaps (C7:6FD5 pairs) selected by bits 0-6 of A.
+; Applies to controllerButtonOrder the swaps (ControllerEdit_SwapPairs) selected by bits
+; 0-6 of A.
 ControllerEdit_ApplySwaps:
     xba
     .i16
@@ -2440,7 +2471,8 @@ ControllerEdit_ApplySwaps:
     bne @nextSwap
     rts
 
-; Flips the option bits of the working config and mirrors the option picture. JSL.
+; Flips the option bits of the working config, then falls through into
+; ControllerEdit_SwapOptionTiles to mirror the option picture. JSL.
 ControllerEdit_FlipOption:
     ldx a:.loword(menuCharacterController)
     .a8
@@ -2448,7 +2480,8 @@ ControllerEdit_FlipOption:
     eor a:.loword(controllerConfigEdit),x
     sta a:.loword(controllerConfigEdit),x
 
-; Mirrors the option picture: swaps 3 tilemap words between offsets $6C and $B0, flipping them.
+; Mirrors the option picture: swaps the tilemap words at $6C/$B0, $6E/$AE and $70/$AC,
+; flipping each (eor $C000), and requests the tilemap upload (menuFlags bit 1). JSL.
 ControllerEdit_SwapOptionTiles:
     .i16
     ldx #$006C
@@ -2478,19 +2511,20 @@ ControllerEdit_SwapOptionTiles:
     tsb a:.loword(menuFlags)
     rtl
 
-; Stores the working configs (7E:A22F-A231) into controllerConfig and controllerConfigCopy. JSL.
+; Stores controllerConfigEdit into controllerConfig and controllerConfigCopy. JSL.
 Menu_StoreControllerConfig:
     .i16
     ldx #$0003
 @storeConfig:
-    lda a:.loword(windowPreviewColour+1),x
-    sta z:mapEntityMode,x
-    sta f:gold+2,x
+    lda a:.loword(controllerConfigEdit-1),x
+    sta z:controllerConfig-1,x
+    sta f:controllerConfigCopy-1,x
     dex
     bne @storeConfig
     rtl
 
-; Restores controllerConfig from the original copy (7E:A237-A239), then backs it up again.
+; Restores controllerConfig from controllerConfigSaved, then falls through into
+; Menu_BackupControllerConfig. JSL.
 Menu_RevertControllerConfig:
     .i16
     ldx #$0003
@@ -2500,8 +2534,8 @@ Menu_RevertControllerConfig:
     dex
     bne @restoreConfig
 
-; Backs up controllerConfig to 7E:A22F and 7E:A237 and keeps only its option bits while the
-; menu runs (default button layout). JSL.
+; Backs up controllerConfig to controllerConfigEdit and controllerConfigSaved and keeps
+; only its option bits while the menu runs (default button layout). JSL.
 Menu_BackupControllerConfig:
     .i16
     ldx #$0003
@@ -2560,7 +2594,8 @@ WeaponLevels_DrawSprites:
     jsl Menu_UploadOamFar
     rts
 
-; Ends the icon list with $FF and loads the icon graphics to VRAM $4300 (C0:6409).
+; Ends the icon list with $FF and loads the icon graphics to VRAM $4300
+; (Icons_UploadListEntry).
 LevelsPage_FinishSprites:
     .a8
     lda #$FF
@@ -2571,13 +2606,14 @@ LevelsPage_FinishSprites:
     jsl Icons_UploadListEntry
     rts
 
-; Starts the icon column at row 4, column 1; icon list pointer from C0:640C; tiles $3030.
+; Starts the icon column at row 4 (menuSpriteRow), column 1 (menuSpriteColumn); icon list pointer
+; uiTemp2 from RingMenu_EntrySpritesAddr; tile uiTemp3 = $3030; icon counters cleared.
 LevelsPage_InitSprites:
     .a8
     lda #$04
-    sta a:.loword(menuSpriteX)
+    sta a:.loword(menuSpriteRow)
     lda #$01
-    sta a:.loword(menuSpriteY)
+    sta a:.loword(menuSpriteColumn)
     lda #$00
     sta a:.loword(levelsIconCount)
     stz a:.loword(levelsIconStep)
@@ -2593,7 +2629,9 @@ LevelsPage_InitSprites:
     stx a:.loword(uiTemp3)
     rts
 
-; For each owned weapon type: icon number C0:6426(type) + 8 into the list, sprite.
+; For each of the 8 weapon types owned (weaponGrades not $FF): icon number
+; (Inventory_GetWeaponIdEntry) + 8 into the list and a sprite; the position advances for
+; every type.
 WeaponLevels_PutIcons:
     .i16
     ldx #$0008
@@ -2620,7 +2658,8 @@ WeaponLevels_PutIcons:
     bne @nextType
     rts
 
-; For each spirit with a known spell: icon number = spirit into the list, sprite.
+; For each of the 8 spirits with a known spell: icon number = spirit into the list and a
+; sprite; the position advances for every spirit.
 MagicLevels_PutIcons:
     stz a:.loword(uiLoopCount)
     .i16
@@ -2643,28 +2682,28 @@ MagicLevels_PutIcons:
     bne @nextSpirit
     rts
 
-; Next icon position: column $11, or 1 for every second icon (then row + 4).
+; Next icon position: menuSpriteColumn $11, or 1 for every second icon (then menuSpriteRow + 4).
 LevelsPage_NextIconPosition:
     .a8
     lda #$11
-    sta a:.loword(menuSpriteY)
+    sta a:.loword(menuSpriteColumn)
     lda a:.loword(levelsIconStep)
     bit #$01
     beq @advance
     lda #$01
-    sta a:.loword(menuSpriteY)
-    lda a:.loword(menuSpriteX)
+    sta a:.loword(menuSpriteColumn)
+    lda a:.loword(menuSpriteRow)
     inc a
     inc a
     inc a
     inc a
-    sta a:.loword(menuSpriteX)
+    sta a:.loword(menuSpriteRow)
 @advance:
     inc a:.loword(levelsIconStep)
     rts
 
-; Puts the next icon sprite (OAM entry 7E:A15B) with tile 7E:A1C7 (+2 per icon) and a palette
-; that changes every three icons.
+; Puts the next icon sprite (OAM entry levelsIconCount) at column menuSpriteColumn,
+; row menuSpriteRow (times 8) with tile uiTemp3 (+2 per icon) and palette 4 + levelsIconIndex / 3.
 LevelsPage_PutIcon:
     lda a:.loword(levelsIconIndex)
     sta f:WRDIVL
@@ -2678,13 +2717,13 @@ LevelsPage_PutIcon:
     asl a
     asl a
     tax
-    lda a:.loword(menuSpriteY)
+    lda a:.loword(menuSpriteColumn)
     asl a
     asl a
     asl a
     sta a:.loword(menuOam),x
     inx
-    lda a:.loword(menuSpriteX)
+    lda a:.loword(menuSpriteRow)
     asl a
     asl a
     asl a

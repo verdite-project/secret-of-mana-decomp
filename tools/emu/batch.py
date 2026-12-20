@@ -189,7 +189,7 @@ def run(args):
         queue[:0] = back
         say("worker %d lost (%s); %d jobs back in the queue" % (wid, why.strip().splitlines()[-1][:160] if why.strip() else "died", len(back)))
 
-    for wid in range(min(args.workers, 3)):
+    for wid in range(min(args.workers, 6)):
         spawn(wid)
     t0 = time.time()
     nres = 0
@@ -301,8 +301,8 @@ def main(argv=None):
     s.add_argument("name")
     args = ap.parse_args(argv)
     if args.cmd == "run":
-        if args.workers > 3:
-            raise SystemExit("at most 3 emulator instances")
+        if args.workers > 6:
+            raise SystemExit("at most 6 emulator instances")
         return run(args)
     return status(args)
 

@@ -120,9 +120,9 @@ C0:B21C head In: A = character bit, 8-bit A. Out: X = actor offset, index 16-bit
 C0:B24A head Starts a charged attack for actor X when it is idle (effectState, weaponTrailActive, actionKind all zero):
 C0:B24A head animKey = $FF, actionKind = $80, +$36 = +$1D = 0, speeds 0, animId from C1:E40E
 C0:B24A head (carry = bit 7 of $00 shifted out), then Actor_SetPaletteCycleOn.
-C0:B24A head In: X = actor offset (16-bit index), 8-bit A, $00 = $FF from the AI / 0 from the pad
+C0:B24A head In: X = actor offset (16-bit index), 8-bit A, useAiTarget = $FF from the AI / 0 from the pad
 C0:B24A head (Character_ReleaseCharge). DB = 0.
-C0:B287 head Far entry (jml from Ai_RunAndApplyAction for AI_ACTION_ATTACK): $00 = $FF, DB = 0, then
+C0:B287 head Far entry (jml from Ai_RunAndApplyAction for AI_ACTION_ATTACK): useAiTarget = $FF, DB = 0, then
 C0:B287 head Actor_StartAttack. In: X = actor. Returns with rtl.
 C0:B295 head Far entry (jml from Ai_RunAndApplyAction for AI actions 3 and 6): DB = 0, then
 C0:B295 head Actor_StartSwing. In: X = actor. Returns with rtl.
@@ -210,7 +210,8 @@ C0:BC01 head Field_UpdateMapChange then enters the world map in a landing spin (
 C0:BC01 head flightX/flightY the caller set (spot triggers $0D00+, Event_OpSystem 3/4). Was Map_RequestLoad:
 C0:BC01 head it does not load a field map. 16-bit A on entry; returns with rtl.
 C0:BC0B head Loads map mapId: Map_InstallInterruptVectors, Map_LoadHeader, Map_BuildLayers,
-C0:BC0B head C2:AA5C, C1:FD4E, C2:A6C5, C1:DC8F, C0:DCDC, C1:E0D7, C0:E355, then BG1 scroll and
+C0:BC0B head Map_ApplyDisplaySettingsFar, Map_SetBgRegistersFar, Map_ApplyScrollPresetFar, Party_InitForMap,
+C0:BC0B head Entity_LoadList, Hud_RebuildFar, Oam_Clear, then BG1 scroll and
 C0:BC0B head the IRQ line.
 C0:BC0B head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 C0:BC85 head Copies the two jml at Field_NmiTrampoline / Field_IrqTrampoline to nmiVector.

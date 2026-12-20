@@ -122,10 +122,10 @@ Object_Move:
     rep #$10
     .i16
     ldx z:moveActor
-    lda z:ram_7E0000
+    lda z:targetTileProps
     and #$04
     bne @applyMove
-    lda z:ram_7E0001
+    lda z:targetTileProps+1
     and #$07
     beq @applyMove
     sta a:.loword(actors+142),x
@@ -708,13 +708,13 @@ Party_MoveWithCollision:
     beq @clearContact
     lda a:.loword(actors+Actor::displayFlags),x
     bmi @clearContact
-    lda z:ram_7E0006
+    lda z:targetTileNumber
     cmp a:.loword(actors+Actor::groundTile),x
     beq @sameTile
     sta a:.loword(actors+Actor::triggerTile),x
     sta a:.loword(actors+Actor::groundTile),x
 @sameTile:
-    lda z:ram_7E0001
+    lda z:targetTileProps+1
     and #$10
     beq @clearContact
     stx z:eventTriggerActor
@@ -723,10 +723,10 @@ Party_MoveWithCollision:
 @clearContact:
     lda #$00
     sta a:.loword(actors+Actor::controllerMask+1),x
-    lda z:ram_7E0000
+    lda z:targetTileProps
     and #$04
     bne @applyMove
-    lda z:ram_7E0001
+    lda z:targetTileProps+1
     and #$07
     beq @applyMove
     sta a:.loword(actors+142),x
@@ -827,7 +827,7 @@ Party_LimitToScreen:
     rts
 
 ; Tests the tile the actor is about to enter: layer cells 7F:0000 / 7F:4000 and tile
-; properties 7F:B800 / 7F:BC00, then C1:B93E. Out: carry set = blocked.
+; properties 7F:B800 / 7F:BC00, then Map_TestActorStep. Out: carry set = blocked.
 Actor_CheckTargetTile:
     sep #$20
     .a8
@@ -1041,12 +1041,12 @@ Actor_ApplyMove:
 @storeLayerFlags:
     lda z:moveLayerFlags
     sta a:.loword(actors+Actor::layerFlags),x
-    lda z:ram_7E0004
+    lda z:targetTileProps2
     cmp a:.loword(actors+Actor::lastGroundEffect),x
     beq @stepX
     sta a:.loword(actors+Actor::lastGroundEffect),x
     sta a:.loword(actors+Actor::groundEffect),x
-    lda z:ram_7E0005
+    lda z:targetTileProps2+1
     sta a:.loword(actors+73),x
 @stepX:
     lda z:moveSpeedX
@@ -1151,7 +1151,7 @@ Move_TestLeaveScreenX:
     .a16
     and #$007F
     bcs @stepLeft
-    sta z:ram_7E0000
+    sta z:leaveStepX
     adc z:moveX
     cmp z:layer1PixelWidth
     bcc @toScreen
@@ -1160,7 +1160,7 @@ Move_TestLeaveScreenX:
 @stepLeft:
     eor #$FFFF
     inc a
-    sta z:ram_7E0000
+    sta z:leaveStepX
     clc
     adc z:moveX
     bpl @toScreen
@@ -1185,10 +1185,10 @@ Move_TestLeaveScreenX:
     rts
 @leaves:
     rep #$20
-    lda z:ram_7E0000
+    lda z:leaveStepX
     eor #$FFFF
     inc a
-    sta z:ram_7E0000
+    sta z:leaveStepX
     sec
     rts
 
@@ -1201,7 +1201,7 @@ Move_CancelIfOtherLeavesX:
     bmi @done
     rep #$20
     .a16
-    lda z:ram_7E0000
+    lda z:leaveStepX
     clc
     bpl @stepRight
     adc a:.loword(actors+Actor::xPos),x
@@ -1243,7 +1243,7 @@ Move_TestLeaveScreenY:
     .a16
     and #$007F
     bcs @stepUp
-    sta z:ram_7E0000
+    sta z:leaveStepY
     adc z:moveY
     cmp z:layer1PixelHeight
     bcc @toScreen
@@ -1252,7 +1252,7 @@ Move_TestLeaveScreenY:
 @stepUp:
     eor #$FFFF
     inc a
-    sta z:ram_7E0000
+    sta z:leaveStepY
     clc
     adc z:moveY
     bpl @toScreen
@@ -1277,10 +1277,10 @@ Move_TestLeaveScreenY:
     rts
 @leaves:
     rep #$20
-    lda z:ram_7E0000
+    lda z:leaveStepY
     eor #$FFFF
     inc a
-    sta z:ram_7E0000
+    sta z:leaveStepY
     sec
     rts
 
@@ -1293,7 +1293,7 @@ Move_CancelIfOtherLeavesY:
     bmi @done
     rep #$20
     .a16
-    lda z:ram_7E0000
+    lda z:leaveStepY
     clc
     bpl @stepDown
     adc a:.loword(actors+Actor::yPos),x
@@ -1338,7 +1338,7 @@ Camera_ScrollWithParty:
     lda a:lastDoor
     ora a:lastDoor+1
     beq @return
-    lda z:ram_7E001B
+    lda z:moveLayerFlags
     bmi Camera_ApplyStepLayer2First     ; bit 7 of $1B: scroll layer 2 before layer 1
 
 ; Entry used by engine_2 (C0:D1FB): apply the pending camera step.
@@ -1410,7 +1410,7 @@ Camera_ApplyStepLayer2First:
 ; Scales a camera step by the layer's follow mode in layerScrollState: 0 locked,
 ; 1 half speed, 2 same speed, 3 double.
 Camera_ScaleStepForLayer:
-    sta z:ram_7E0000
+    sta z:layerStepIn
     lda a:layerScrollState,x
     bne @notLocked
     sec
@@ -1419,7 +1419,7 @@ Camera_ScaleStepForLayer:
     .a8
     cmp #$01
     bne @notHalf
-    lda z:ram_7E0000
+    lda z:layerStepIn
     and #$7F
     lsr a
     bne @applySign
@@ -1428,21 +1428,21 @@ Camera_ScaleStepForLayer:
     and #$01
 @applySign:
     asl a
-    asl z:ram_7E0000
+    asl z:layerStepIn
     ror a
     clc
     rts
 @notHalf:
     cmp #$02
     bne @double
-    lda z:ram_7E0000
+    lda z:layerStepIn
     clc
     rts
 @double:
-    lda z:ram_7E0000
+    lda z:layerStepIn
     asl a
     asl a
-    asl z:ram_7E0000
+    asl z:layerStepIn
     ror a
     clc
     rts
@@ -1487,10 +1487,10 @@ Layer_AutoScrollWave:
     adc a:layerScrollState+10,x
     and #$03FF
     sta a:layerScrollState+10,x
-    sta z:ram_7E0000
+    sta z:wavePhase
     sep #$20
     .a8
-    lsr z:ram_7E0001
+    lsr z:wavePhase+1
     bcc @quarterIndex
     eor #$FF
     inc a
@@ -1521,7 +1521,7 @@ Layer_AutoScrollWave:
     bcc @applySign
     lda #$08
 @applySign:
-    lsr z:ram_7E0001
+    lsr z:wavePhase+1
     bcc Layer_AddAutoScroll
     ora #$80
     bra Layer_AddAutoScroll
@@ -1595,15 +1595,15 @@ Camera_ScrollLayer1X:
 @scrollLeft:
     rep #$20
     and #$007F
-    sta z:ram_7E0000
+    sta z:scrollBackDistance
     lda z:bg1ScrollX
     sec
-    sbc z:ram_7E0000
+    sbc z:scrollBackDistance
     and #$01FF
     sta z:bg1ScrollX
     lda z:cameraX1
     sec
-    sbc z:ram_7E0000
+    sbc z:scrollBackDistance
     bcs @storeCameraLeft
     adc z:layer1PixelWidth
 @storeCameraLeft:
@@ -1637,15 +1637,15 @@ Camera_ScrollLayer1Y:
 @scrollUp:
     rep #$20
     and #$000F
-    sta z:ram_7E0000
+    sta z:scrollBackDistance
     lda z:bg1ScrollY
     sec
-    sbc z:ram_7E0000
+    sbc z:scrollBackDistance
     and #$01FF
     sta z:bg1ScrollY
     lda z:cameraY1
     sec
-    sbc z:ram_7E0000
+    sbc z:scrollBackDistance
     bcs @storeCameraUp
     adc z:layer1PixelHeight
 @storeCameraUp:
@@ -1683,15 +1683,15 @@ Camera_ScrollLayer2X:
 @scrollLeft:
     rep #$20
     and #$000F
-    sta z:ram_7E0000
+    sta z:scrollBackDistance
     lda z:bg2ScrollX
     sec
-    sbc z:ram_7E0000
+    sbc z:scrollBackDistance
     and #$01FF
     sta z:bg2ScrollX
     lda z:cameraX2
     sec
-    sbc z:ram_7E0000
+    sbc z:scrollBackDistance
     bcs @storeCameraLeft
     adc z:layer2PixelWidth
 @storeCameraLeft:
@@ -1729,15 +1729,15 @@ Camera_ScrollLayer2Y:
 @scrollUp:
     rep #$20
     and #$000F
-    sta z:ram_7E0000
+    sta z:scrollBackDistance
     lda z:bg2ScrollY
     sec
-    sbc z:ram_7E0000
+    sbc z:scrollBackDistance
     and #$01FF
     sta z:bg2ScrollY
     lda z:cameraY2
     sec
-    sbc z:ram_7E0000
+    sbc z:scrollBackDistance
     bcs @storeCameraUp
     adc z:layer2PixelHeight
 @storeCameraUp:
@@ -1759,7 +1759,7 @@ Entity_LoadList:
     cmp #$31
     bcs @hangIfTooMany
     lda a:.loword(entityListPointer+2)
-    sta z:ram_7E000F
+    sta z:entityRecordPtr+2
     jsr Object_ClearAll
     jsr Entity_CopyList
     jsr Entity_SpawnInitial
@@ -1776,7 +1776,7 @@ Entity_CopyList:
     ldx #$0000
     stz z:entityScanIndex
     lda z:entityCount
-    sta z:ram_7E0004
+    sta z:entityRecordsLeft
     bne @copyLoop
     lda #$80
     trb z:mapChangeFlags
@@ -1785,17 +1785,17 @@ Entity_CopyList:
     jsr Entity_CopyRecord
     rep #$20
     .a16
-    lda z:ram_7E000D
+    lda z:entityRecordPtr
     clc
     adc #$0008
-    sta z:ram_7E000D
+    sta z:entityRecordPtr
     txa
     clc
     adc #$0010
     tax
     sep #$20
     .a8
-    dec z:ram_7E0004
+    dec z:entityRecordsLeft
     bne @copyLoop
     lda #$80
     trb z:mapChangeFlags
@@ -1832,29 +1832,29 @@ Entity_CopyRecord:
     ldy #$0000
     rep #$20
     .a16
-    lda [ram_7E000D],y
+    lda [entityRecordPtr],y
     sta a:.loword(entityTable+8),x
     iny
     iny
-    lda [ram_7E000D],y
+    lda [entityRecordPtr],y
     sta a:.loword(entityTable+10),x
     pha
     iny
     iny
-    lda [ram_7E000D],y
+    lda [entityRecordPtr],y
     sta a:.loword(entityTable+12),x
     iny
     iny
-    lda [ram_7E000D],y
+    lda [entityRecordPtr],y
     sta a:.loword(entityTable+14),x
     pla
     sep #$20
     .a8
     lsr a
-    sta z:ram_7E0000
+    sta z:entityXFlagBit
     xba
     and #$80
-    ora z:ram_7E0000
+    ora z:entityXFlagBit
     and #$C0
     sta a:.loword(entityTable+7),x
     lda #$01
@@ -1878,7 +1878,7 @@ Entity_SpawnInitial:
 @nextSlot:
     pha
     lda z:entityCount
-    sta z:ram_7E000C
+    sta z:entityScanLeft
     phy
     jsr Entity_SetSpawnWindow
     jsr Entity_FindSpawnable
@@ -1914,7 +1914,7 @@ Entity_FindSpawnable:
     rts
 @nextEntity:
     sep #$20
-    dec z:ram_7E000C
+    dec z:entityScanLeft
     beq @noneLeft
     rep #$20
     .a16
@@ -1930,6 +1930,8 @@ Entity_FindSpawnable:
 ; script runs through the interpreter at C2:0000 ($0300/$0302 = position, objectSetupMode
 ; = $80). Others: Object_CheckFlagCondition, type record, frame bank $D2/$D3, palette,
 ; monster stats and AI (Object_InitPaletteAndMonster).
+; Out: carry set = spawned, clear = not. The path at C0:DF45 (no AI start) falls through into
+; Object_InitPaletteAndMonster.
 Entity_TrySpawn:
     sep #$20
     .a8
@@ -1963,14 +1965,14 @@ Entity_TrySpawn:
     asl a
     asl a
     asl a
-    sta a:ram_7E0300
+    sta a:setupSpawnX
     lda a:.loword(entityTable+11),y
     and #$007F
     asl a
     asl a
     asl a
     asl a
-    sta a:ram_7E0302
+    sta a:setupSpawnY
     lda a:.loword(entityTable+13),y
     and #$00FF
     jsl Setup_RunMapObjectsFar
@@ -2097,10 +2099,10 @@ Entity_TrySpawn:
     lsr a
     lsr a
     lsr a
-    sta z:ram_7E0000
+    sta z:oamAttrBits
     lda a:.loword(actors+Actor::oamAttr),x
     and #$F9
-    ora z:ram_7E0000
+    ora z:oamAttrBits
     sta a:.loword(actors+Actor::oamAttr),x
     and #$0E
     asl a
@@ -2159,10 +2161,10 @@ Object_SetSpritePriority:
     ror a
     lsr a
     lsr a
-    sta z:ram_7E0000
+    sta z:oamAttrBits
     lda a:.loword(actors+Actor::oamAttr),x
     and #$CF
-    ora z:ram_7E0000
+    ora z:oamAttrBits
     sta a:.loword(actors+Actor::oamAttr),x
     rts
 
@@ -2240,7 +2242,7 @@ Entity_SpawnScrolledIn:
     lsr a
     lsr a
     inc a
-    sta z:ram_7E000C
+    sta z:entityScanLeft
     clc
     adc z:entityScanIndex
     cmp z:entityCount
@@ -2271,15 +2273,15 @@ Object_Remove:
     sep #$20
     stz a:.loword(actors+Actor::offscreen),x
     lda z:entityCount
-    sta z:ram_7E000C
+    sta z:entityScanLeft
     .i16
     ldy #$0000
     rep #$20
     .a16
-    stz z:ram_7E0004
-    stz z:ram_7E0006
+    stz z:spawnLeft1
+    stz z:spawnLeft2
     lda #$FFFF
-    sta z:ram_7E0008
+    sta z:spawnWidth
     jsr Entity_FindSpawnable
     rtl
 
@@ -2300,7 +2302,7 @@ Object_InitMonster:
     plx
     jsr Actor_LoadWeaponGraphics
     rep #$10
-    ldx z:ram_7E0014
+    ldx z:effectActor
     sep #$20
     lda a:.loword(actors+61),x
     phx

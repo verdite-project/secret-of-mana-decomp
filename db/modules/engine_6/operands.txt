@@ -94,3 +94,13 @@ C1:E640 actors+Actor::framePieces+3
 C1:E650 actors+$200+Actor::framePieces+3
 C1:E660 actors+$400+Actor::framePieces+3
 # Actor_CopyFramePieces
+# ctx4: the piece buffer of the world-map party frames, not actor 3's colorCycle
+C1:FCE3 .loword(worldPartyFramePieces)
+# ctx4: TileGfx_LoadRun rotates the run offset into the 16-bit word below tileGfxSource+1 (its low byte drops out)
+C1:F4AA tileGfxSource-1
+C1:F4AD tileGfxSource-1
+C1:F4B0 tileGfxSource-1
+C1:F515 tileGfxSource-1
+C1:F518 tileGfxSource-1
+C1:F51B tileGfxSource-1
+C1:F51E tileGfxSource-1

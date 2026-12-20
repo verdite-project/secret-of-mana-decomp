@@ -11,6 +11,10 @@
 .export Spr_Alloc, Spr_Free, Spr_Update, Spr_QueueOamUpload, Pal_Init, Pal_Alloc, Pal_Upload
 .export Pal_Load, Pic_InitOutput, Pic_StartRowTiles, Pic_FreeOutput, Pic_UploadBlockTiles
 
+; Allocates a run of 128-byte heap blocks in bank 7F: the first run of free heapBlockRun
+; entries from heapFirstFree, marked with the blocks left (n..1) and the current task in
+; heapBlockOwner; updates heapPeakBlocks and, when the run starts at heapFirstFree, moves that
+; past it. In: A low = number of blocks. Out: X = address, 0 when no run fits.
 Mem_AllocBlocks:
     phd
     php
@@ -135,6 +139,9 @@ Mem_AllocBlocks:
     pld
     rts
 
+; Frees the heap run that starts at address X (ignored when X is 0, not 128-byte aligned or not
+; the start of a run): clears its n heapBlockRun / heapBlockOwner entries, walks back over
+; preceding entries whose count exceeds n, lowering them by n, and lowers heapFirstFree.
 Mem_FreeBlocks:
     phd
     php
@@ -212,6 +219,8 @@ Mem_FreeBlocks:
     pld
     rts
 
+; Allocates X bytes on the bank-7F heap, rounded up to 128-byte blocks (Mem_AllocBlocks).
+; Out: X = address, 0 when no run fits.
 Mem_Alloc:
     phd
     php
@@ -242,6 +251,8 @@ Mem_Alloc:
     pld
     rts
 
+; Mem_Alloc then fill. In: A (low byte) = fill value, X = size. Out: X = address
+; (Mem_Alloc's result, not checked before the fill). DB = $7F inside.
 Mem_AllocFilled:
     phd
     php
@@ -282,6 +293,7 @@ Mem_AllocFilled:
     pld
     rts
 
+; Frees the heap block at X (Mem_FreeBlocks; 0 is ignored).
 Mem_Free:
     phd
     php
@@ -300,6 +312,8 @@ Mem_Free:
     pld
     rts
 
+; Frees every heap block whose heapBlockOwner is A (low byte) and lowers heapFirstFree to
+; the lowest block freed. Out: X = 0 (not preserved).
 Mem_FreeOwnedBy:
     phd
     php
@@ -349,6 +363,8 @@ Mem_FreeOwnedBy:
     pld
     rts
 
+; Allocates the zeroed message pool (256 records of 8 bytes, msgPool) and links all of them
+; into msgFreeHead.
 Msg_InitPool:
     phd
     php
@@ -383,6 +399,7 @@ Msg_InitPool:
     pld
     rts
 
+; Frees the message pool. Unreferenced.
 Msg_FreePool:
     phd
     php
@@ -402,6 +419,8 @@ Msg_FreePool:
     pld
     rts
 
+; Frees every message held by a task (MsgRecord::link = its id, set by Msg_Take).
+; In: A low = task id.
 Msg_FreeHeldBy:
     phd
     php
@@ -448,6 +467,8 @@ Msg_FreeHeldBy:
     pld
     rts
 
+; Takes a record from msgFreeHead (no check for an empty pool), with interrupts off: link 0,
+; kind = the current task's id (the sender), first payload word 0. Out: X = message.
 Msg_Alloc:
     phd
     php
@@ -486,6 +507,7 @@ Msg_Alloc:
     pld
     rts
 
+; Gives message X back to msgFreeHead (kind cleared); X = 0 or $FFFF is ignored.
 Msg_Free:
     phd
     php
@@ -521,6 +543,9 @@ Msg_Free:
     pld
     rts
 
+; Takes the first message of a queue: marks it held by the current task (link = task id).
+; In: X = queue head. Out: X = message, A = rest of the queue; X = A = 0 when the queue is
+; 0 or $FFFF (empty marker).
 Msg_Take:
     phd
     php
@@ -557,6 +582,7 @@ Msg_Take:
     pld
     rts
 
+; Frees every message of a queue (Msg_Take / Msg_Free), interrupts off. In: X = queue head.
 Msg_FreeQueue:
     phd
     php
@@ -585,6 +611,9 @@ Msg_FreeQueue:
     pld
     rts
 
+; Appends message X to a task's queue; when the queue was empty (0 or $FFFF) it becomes the
+; head and the task is woken (Task_MakeReady). Interrupts off meanwhile. In: A low = task id,
+; X = message. Out: A = $FFFF when delivered, 0 when there is no such task (message not freed).
 Msg_Send:
     phd
     php
@@ -644,6 +673,8 @@ Msg_Send:
     pld
     rts
 
+; As Msg_Send but puts the message at the front of the queue (Irq_Handler, to give a
+; preempted task its message back). In: A low = task id, X = message. Out: A = $FFFF / 0.
 Msg_SendFront:
     phd
     php
@@ -701,6 +732,7 @@ Msg_SendFront:
     pld
     rts
 
+; Waits (Task_Yield, state 4) until a message arrives. Out: X = message (never 0).
 Msg_Receive:
     phd
     php
@@ -772,7 +804,8 @@ ShootStar_TaskExit:
     rtl
 
 ; Allocates the 6-byte star record (+0 sprite object, +2 phase, +4 hold counter) and a
-; sprite object of type $0B: palette 4, tile $20, y $38-$67, x $80-$EF, hold 1-16.
+; sprite object of type $0B: palette byte 8 (Spr_WriteOam uses bits 0-2, so palette 0),
+; tile $20, y $38-$67, x $80-$EF, hold 1-16. Out: X = record.
 ShootStar_Create:
     phd
     php
@@ -921,6 +954,10 @@ ShootStar_Free:
     pld
     rts
 
+; Sets up the sprite system: sprKeepHighTable = A bit 1, sprSingleObjects = A bit 0; zeroed
+; pools of 128 objects (sprObjects, 16 bytes each, hidden at y $FFF0, OAM slot = index, kind =
+; A high >> 2, each written to OAM), the OAM buffer (sprOamBuffer, $220) and 32 groups of four
+; consecutive objects (sprGroups; order i*4, index i*8, kind = A high). In: A (16-bit).
 Spr_Init:
     phd
     php
@@ -1088,12 +1125,10 @@ Spr_Shutdown:
     pld
     rts
 
-; In: X = sprite object. Writes it to its OAM buffer entry (+A = slot): y, x, tile and
-; attributes from the record (+0 bits 6-7 flip, +1 palette, +7 bit 0 tile page, +B bits
-; 0-1 priority); hidden (y $F0) if not in use or off screen. Unless 7F:02CF is set, also
-; updates the entry's two bits in the high table (+0 bit 1 size, +5 bit 0 x bit 8).
-; Object record (16 bytes): +0 flags, +1 palette, +2 y, +4 x, +6 tile, +8 in use,
-; +A OAM slot, +B type.
+; In: X = sprite object. Writes it to its OAM buffer entry (SprObject::oamSlot): y, x, tile
+; and attributes (flags bits 6-7 flip, palette bits 0-2, tilePage bit 0, kind bits 0-1
+; priority); hidden (y $F0) if not in use or off screen. Unless sprKeepHighTable is set, also
+; updates the entry's two bits in the high table (flags bit 1 size, x bit 8).
 Spr_WriteOam:
     phd
     php
@@ -1364,8 +1399,8 @@ Spr_FindFreeGroup:
     pld
     rts
 
-; In: A = type. Allocates a sprite object (7F:02CE set) or a group of four objects
-; and marks it in use with that type. Out: X = record, 0 if none.
+; In: A low = type. Allocates a sprite object (when sprSingleObjects) or a group of four
+; objects and marks it (and its objects) in use with that type. Out: X = object or group, 0 if none.
 Spr_Alloc:
     phd
     php
@@ -1461,7 +1496,8 @@ Spr_Hide:
     pld
     rts
 
-; Hides a sprite object and marks it free.
+; Hides a sprite object (y $FFF0, x 0, OAM y $F0) and marks it free; the 16-bit store to
+; inUse also clears SprObject::order.
 Spr_ReleaseObject:
     phd
     php
@@ -1547,9 +1583,9 @@ Spr_Update:
     pld
     rts
 
-; In: A = value, X = group. When A differs from SprGroup::kind (+$0B): stores A there, A / 4 in
-; SprObject::kind (+$0B, bits 0-1 = OAM priority) of the group's four objects, and sets
-; sprOrderDirty (7F:02D0). The order fields (+$09) are not written here. Unreferenced.
+; In: A = value, X = group. When A differs from SprGroup::kind: stores A there, A / 4 in
+; SprObject::kind (bits 0-1 = OAM priority) of the group's four objects, and sets
+; sprOrderDirty. The order fields are not written here. Unreferenced.
 Spr_SetGroupKind:
     phd
     php
@@ -1595,6 +1631,8 @@ Spr_SetGroupKind:
     pld
     rts
 
+; Queues the OAM upload: a type-4 request (group $FF: no waiting) of the $220-byte
+; sprOamBuffer to OAM address 0. Nothing when the buffer or a request is missing.
 Spr_QueueOamUpload:
     phd
     php
@@ -1633,8 +1671,10 @@ Spr_QueueOamUpload:
     pld
     rts
 
-; Rewrites the OAM buffer in group order: copies it, then moves each group's four
-; entries and high-table byte to the slot given by the group's +9.
+; Meant to rewrite the OAM buffer in group order (a copy, then each group's four entries
+; and high-table byte moved to SprGroup::order), but the copy loop counts down the group
+; counter z:$01 instead of z:$03, so it does not work as written. Reached only from the
+; unreferenced Spr_ApplyOrder.
 Spr_RebuildOam:
     phd
     php
@@ -1727,8 +1767,9 @@ Spr_RebuildOam:
     pld
     rts
 
-; If the order is dirty, gives the groups consecutive slots by their order values and
-; rebuilds the OAM buffer (Spr_RebuildOam). Unreferenced.
+; When sprOrderDirty: indexes a temporary table by (16-bit oamSlot) / 4 of the first 32
+; objects, hands out SprObject::order values $7C, $78 ... 0 in table order, then calls
+; Spr_RebuildOam. Unreferenced; the indexing looks unfinished.
 Spr_ApplyOrder:
     phd
     php
@@ -1967,7 +2008,7 @@ AltScene_Run:
     rts
 
 ; Steps the scene's frame 0-3; after the last it goes back to 0 and picks a wait of 8
-; (one time in 4) or 16 frames. Sets the 9 objects' tiles from the table at 7E:603A.
+; (one time in 4) or 16 frames. Object n gets tile (table at 7E:603A)[frame] + n.
 AltScene_Animate:
     phd
     php
@@ -2027,10 +2068,10 @@ AltScene_Animate:
     pld
     rts
 
-; Allocates a BG3 tile area of $200 tiles and queues 7E:2000-3FFF to it, loads a
-; palette from 7E:5150, fills a tilemap: 14 rows of 16 tiles counting up (each row
-; doubled below with the other tile page), the rest $210F; uploads it and queues PPU
-; writes $12 = $FFC8 and $11 = 0 (BG3 scroll).
+; Background of the alternative scene: a BG3 2bpp tile area of $200 tiles filled from
+; 7E:2000-3FFF, colours 1-3 of a BG palette from 7E:5150, and a 64x32 BG3 tilemap whose
+; first 14 rows count up 16 tiles per row (left half; the right half the same tiles + $100),
+; the rest $210F; uploads it and queues BG3VOFS = $FFC8, BG3HOFS = 0.
 AltScene_LoadBackground:
     phd
     php
@@ -2147,6 +2188,8 @@ AltScene_LoadBackground:
     pld
     rts
 
+; Allocates palBuffers ($400 zeroed bytes: 16 buffers of 32 bytes, save copies at +$200)
+; and marks the 16 buffers free (first word $8000).
 Pal_Init:
     phd
     php
@@ -2180,6 +2223,7 @@ Pal_Init:
     pld
     rts
 
+; Frees the palBuffers block. Unreferenced.
 Pal_Shutdown:
     phd
     php
@@ -2199,6 +2243,9 @@ Pal_Shutdown:
     pld
     rts
 
+; Claims a free palette buffer. In: A low = first palette to try (low nibble; 0 = BG
+; palettes, 8 = sprite palettes); the 8 buffers from there are scanned. Out: X = buffer
+; (first word cleared = used), 0 if all 8 are taken.
 Pal_Alloc:
     phd
     php
@@ -2267,6 +2314,8 @@ Pal_Free:
     pld
     rts
 
+; Queues a CGRAM DMA (type 2) of the 32 bytes of a palette buffer to its slot.
+; In: X = buffer. Out: A low = palette number 0-15; X, Y clobbered.
 Pal_Upload:
     phd
     php
@@ -2316,7 +2365,8 @@ Pal_Upload:
     rts
 
 ; In: X = palette buffer. Queues a DMA that reads the buffer's 16 colours back from
-; CGRAM, marks the buffer used. Out: A = palette number. Unreferenced.
+; CGRAM (DMAP $80, CGDATAREAD), marks the buffer used. Out: A low = palette number.
+; Unreferenced.
 Pal_ReadBack:
     phd
     php
@@ -2372,6 +2422,8 @@ Pal_ReadBack:
     pld
     rts
 
+; Copies colours into a palette buffer. In: X = buffer, A low = first colour << 4 |
+; (count - 1), A high = source bank, Y = source address. A, X, Y clobbered.
 Pal_Load:
     phd
     php
@@ -2436,8 +2488,8 @@ Pal_FixedColours:
     .word $0000, $7FFF, $0000, $0000, $0000, $0000, $0000, $0000
     .word $0000, $0000, $0000, $0000, $0000, $0000, $0000, $0000
 
-; As Pal_ReadBack, but writes the 16 colours at 7E:BCE9 to the buffer's CGRAM slot.
-; Unreferenced.
+; Queues a CGRAM DMA of Pal_FixedColours to the slot of the palette buffer at X (the
+; buffer itself is not changed). Out: A low = palette number. Unreferenced.
 Pal_UploadFixed:
     phd
     php
@@ -2698,8 +2750,10 @@ Pal_RestoreCopy:
 Unused_PalTrailingByte:
     .byte $07
 
-; Picture output set-up: BG1 tile area of $180 8bpp tiles, a tilemap (7F:02D4) whose 12
-; block rows of 16 entries count up from the bottom, the 7E:50C0 rows below it, uploaded.
+; Picture output set-up: the BG1 8bpp tile area ($180 tiles) and a 32x32 tilemap
+; (picTilemap) whose top 24 rows hold 12 rows of 16 2x2 blocks numbered upwards from the
+; bottom (each block TL, BL, BR, TR = n..n+3); the rows below come from
+; Pic_CopyTilemapRows; uploads it.
 Pic_InitOutput:
     phd
     php
@@ -2778,7 +2832,8 @@ Pic_InitOutput:
     pld
     rts
 
-; In: X = tiles. Frees and re-allocates the picture's tile area and claims X tiles.
+; In: X = tiles (nonzero). Frees the picture's BG1 tile area, re-allocates it with
+; $300 tiles and claims the first X of them, so Tile_AllocTile continues after them.
 Pic_StartRowTiles:
     phd
     php
@@ -2838,7 +2893,9 @@ Pic_FreeOutput:
     pld
     rts
 
-; In: A:X = 64-byte tile. Copies it to the heap, claims a picture tile and uploads it.
+; In: A low = bank, X = address of a 64-byte 8bpp tile. Copies it to a heap block,
+; claims the next picture tile and queues its upload with request type 9 (the heap
+; block is freed after the transfer).
 Pic_UploadBlockTiles:
     phd
     php

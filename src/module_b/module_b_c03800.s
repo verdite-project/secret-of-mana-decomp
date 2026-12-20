@@ -19,33 +19,41 @@
 .export Party_ApplyConfusionControlsFar, Spell_CheckMpCost, Stats_SelectActor, Stats_Recalculate
 .export Stats_RecalculateMonster, Stats_LoadCharacterLevel
 
-; Public jump table of the combat module. ui_1's stubs at C0:0018-0072 JMP here
-; (C0:0018 -> C0:3800, C0:001B -> C0:3803, ...); callers JSL the ui_1 stub. Entries
-; that only reach Combat_NoOp (C0:381B, 382A, 3830-3839, 3851) are left unnamed.
+; Public jump table of the combat module: one 3-byte JMP per slot, reached from ui_1's
+; Stub_* JMPs at C0:0018-C0:0072 (Stub_Random_Next -> here, ...); callers JSL the stub, so
+; every target returns with RTL. Slots with no body go to Combat_NoOp (Combat_NoOpEntry...G).
 Random_NextEntry:
     jmp Random_NextFar
 
+; Jump-table slot (Stub_Spell_BeginCast): JMP Spell_BeginCastFar.
 Spell_BeginCastEntry:
     jmp Spell_BeginCastFar
 
+; Jump-table slot (Stub_Spell_HandleOrbOrManaMagic): JMP Spell_HandleOrbOrManaMagicFar.
 Spell_HandleOrbOrManaMagicEntry:
     jmp Spell_HandleOrbOrManaMagicFar
 
+; Jump-table slot (Stub_Party_ResetCombatState): JMP Party_ResetCombatState.
 Party_ResetCombatStateEntry:
     jmp Party_ResetCombatState
 
+; Jump-table slot (Stub_Treasure_TriggerTrap): JMP Treasure_TriggerTrapFar.
 Treasure_TriggerTrapEntry:
     jmp Treasure_TriggerTrapFar
 
+; Jump-table slot (Stub_BattleMsg_QueueAttackName): JMP BattleMsg_QueueAttackName.
 BattleMsg_QueueAttackNameEntry:
     jmp BattleMsg_QueueAttackName
 
+; Jump-table slot (Stub_Item_ApplyEffect): JMP Item_ApplyEffect.
 Item_ApplyEffectEntry:
     jmp Item_ApplyEffect
 
+; Jump-table slot (Stub_Combat_UpdateActor): JMP Combat_UpdateActor.
 Combat_UpdateActorEntry:
     jmp Combat_UpdateActor
 
+; Jump-table slot (Stub_Party_InitNewGame): JMP Party_InitNewGame.
 Party_InitNewGameEntry:
     jmp Party_InitNewGame
 
@@ -53,15 +61,19 @@ Party_InitNewGameEntry:
 Combat_NoOpEntry:
     jmp Combat_NoOp
 
+; Jump-table slot (Stub_Stats_Recalculate): JMP Stats_Recalculate.
 Stats_RecalculateEntry:
     jmp Stats_Recalculate
 
+; Jump-table slot (Stub_Character_Init): JMP Character_Init.
 Character_InitEntry:
     jmp Character_Init
 
+; Jump-table slot (Stub_Stats_RecalculateMonster): JMP Stats_RecalculateMonster.
 Stats_RecalculateMonsterEntry:
     jmp Stats_RecalculateMonster
 
+; Jump-table slot (Stub_Stats_InitActor): JMP Stats_InitActor.
 Stats_InitActorEntry:
     jmp Stats_InitActor
 
@@ -69,6 +81,7 @@ Stats_InitActorEntry:
 Combat_NoOpEntryB:
     jmp Combat_NoOp
 
+; Jump-table slot (Stub_Combat_InitWorkArea): JMP Combat_InitWorkArea.
 Combat_InitWorkAreaEntry:
     jmp Combat_InitWorkArea
 
@@ -88,24 +101,31 @@ Combat_NoOpEntryE:
 Combat_NoOpEntryF:
     jmp Combat_NoOp
 
+; Jump-table slot (Stub_Spell_HitTarget): JMP Spell_HitTargetFar.
 Spell_HitTargetEntry:
     jmp Spell_HitTargetFar
 
+; Jump-table slot (Stub_Gold_AddOrSubtract): JMP Gold_AddOrSubtract.
 Gold_AddOrSubtractEntry:
     jmp Gold_AddOrSubtract
 
+; Jump-table slot (Stub_Party_ReequipWeapons): JMP Party_ReequipWeapons.
 Party_ReequipWeaponsEntry:
     jmp Party_ReequipWeapons
 
+; Jump-table slot (Stub_BattleMsg_Update): JMP BattleMsg_Update.
 BattleMsg_UpdateEntry:
     jmp BattleMsg_Update
 
+; Jump-table slot (Stub_Combat_ClearTransientState): JMP Combat_ClearTransientState.
 Combat_ClearTransientStateEntry:
     jmp Combat_ClearTransientState
 
+; Jump-table slot (Stub_Stats_SkillExpPercent): JMP Stats_SkillExpPercent.
 Stats_SkillExpPercentEntry:
     jmp Stats_SkillExpPercent
 
+; Jump-table slot (Stub_Treasure_Open): JMP Treasure_OpenFar.
 Treasure_OpenEntry:
     jmp Treasure_OpenFar
 
@@ -113,12 +133,15 @@ Treasure_OpenEntry:
 Combat_NoOpEntryG:
     jmp Combat_NoOp
 
+; Jump-table slot (Stub_Stats_LoadAttackRecord): JMP Stats_LoadAttackRecord.
 Stats_LoadAttackRecordEntry:
     jmp Stats_LoadAttackRecord
 
+; Jump-table slot (Stub_Combat_KillMonster): JMP Combat_KillMonster.
 Combat_KillMonsterEntry:
     jmp Combat_KillMonster
 
+; Jump-table slot (Stub_Party_SaveTriggerPosition): JMP Party_SaveTriggerPosition.
 Party_SaveTriggerPositionEntry:
     jmp Party_SaveTriggerPosition
 
@@ -126,24 +149,28 @@ Party_SaveTriggerPositionEntry:
 Combat_NoOp:
     rtl
 
-; JML trampolines from the jump table into banks C0, C8 and D0.
+; JML trampolines from the jump table into banks C0, C8 and D0; this one -> Spell_HandleOrbOrManaMagic.
 Spell_HandleOrbOrManaMagicFar:
     jml Spell_HandleOrbOrManaMagic
 
+; JML to Spell_BeginCast (bank D0).
 Spell_BeginCastFar:
     jml Spell_BeginCast
 
+; JML to Spell_HitTarget (bank D0).
 Spell_HitTargetFar:
     jml Spell_HitTarget
 
+; JML to Treasure_Open (bank C8).
 Treasure_OpenFar:
     jml Treasure_Open
 
+; JML to Treasure_TriggerTrap (bank C8).
 Treasure_TriggerTrapFar:
     jml Treasure_TriggerTrap
 
-; Random_Next callable with JSL from any context: saves D, DB and P, sets D = $0300.
-; Out: A = random byte.
+; JSL form of Random_Next: saves D, DB and P, sets D = $0300 (DB is not set: it must map
+; low RAM, bank $00-$3F or $7E). Out: A (8-bit) = random byte; X, Y preserved.
 Random_NextFar:
     phd
     phb
@@ -185,8 +212,8 @@ Random_NextLong:
     rtl
 
 ; Next byte of a lagged-Fibonacci generator: adds randomState[i] to randomState[i-1]
-; (15 bytes, wrapping) and advances randomIndex. Uses z:$CC (D = $0300).
-; Out: A = random byte. Preserves X, Y and P (other than A).
+; (15 bytes, wrapping) and advances randomIndex. Uses z:$CC (D = $0300); DB must map low RAM.
+; In: A 8-bit. Out: A = the new randomState[i-1]. Preserves X, Y and P.
 Random_Next:
     phx
     phy
@@ -218,9 +245,10 @@ Random_Next:
     plx
     rts
 
-; Clears the combat work area $0380-$03FF and the battle message records, then seeds
-; randomState with a 16-bit LFSR, retrying until every bit appears in some state byte.
-; In: A (16-bit) = seed, 0 = use $7524. Far (JSL), entry Combat_InitWorkAreaEntry.
+; Clears the combat work area $0380-$03FF and the first $C6 bytes of battleMessages
+; (records 0-5 and part of 6; DB is not set, so it relies on DB = $7E), then seeds randomState
+; with a 16-bit LFSR, retrying until every bit appears in some state byte; randomIndex = 0.
+; In: A (16-bit) = seed, 0 = use $7524. RTL (jump-table slot Combat_InitWorkAreaEntry).
 Combat_InitWorkArea:
     phd
     phb
@@ -243,7 +271,7 @@ Combat_InitWorkArea:
     inx
     dey
     bne @clearWorkArea
-    ldx #$FE00
+    ldx #.loword(battleMessages)
     ldy #$0063
 @clearMessages:
     sta a:$0000,x
@@ -505,8 +533,11 @@ Combat_UpdateActorStatusOnly:
     jmp Combat_UpdateActorReturn
 
 ; Per-frame combat update of one actor; returns one event for the caller to act on.
-; In: X = actor (masked to $1FFF), A = $FF for the status-only path. Far (JSL).
-; Does nothing while hitCooldown runs (clears pendingHits when it ends). Otherwise
+; In: X = actor (masked to $1FFF), A low byte = $FF for the status-only path
+; (Combat_UpdateActorStatusOnly). RTL (jump-table slot Combat_UpdateActorEntry); D = $0300 inside.
+; While effectState = $20 it counts actors+$1FC to $40 and then clears effectState. Does nothing
+; while hitCooldown runs (clears pendingHits when it ends). kindFlags & $36 set: only the
+; bit 1 / bit 2 checks of Combat_UpdateActorCheckKind (code 2 or 0). Otherwise
 ; (Combat_UpdateActorFull) checks the trigger area, confusion, applies status, resolves
 ; weapon hits, ticks status timers, applies pending HP/MP changes and reactions.
 ; Out: A = 0 nothing; 1 show an HP/MP change (X = hpChangeKind, Y = hpChangeValue);
@@ -558,6 +589,8 @@ Combat_UpdateActor:
     bit #$36
     beq Combat_UpdateActorFull
 
+; kindFlags bit 1 (cleared once effectState is $40 or has no bit of $E0 set) and bit 2 (cleared
+; unless weaponHitBy is a live type-$EA actor): returns code 2 while the bit stays, else 0.
 Combat_UpdateActorCheckKind:
     .a8
     bit #$02
@@ -612,6 +645,7 @@ Combat_UpdateActorReturn:
     pld
     rtl
 
+; Full update path of Combat_UpdateActor (see its header); ends at Combat_UpdateActorReturn.
 Combat_UpdateActorFull:
     jsr Party_CheckLeftTriggerArea
     lda a:.loword(actors+Actor::status),x
@@ -742,10 +776,12 @@ Combat_UpdateActorFull:
 @returnCode:
     jmp Combat_UpdateActorReturn
 
-; Ticks the status timers of the subject actor. statusTickCounter counts frames; on
-; every fourth frame the immobile, confusion, form, poison and buff timers tick and,
-; for character 0, the two Mana Magic timers (Stats_EndManaSword when one runs out).
-; In: X = subjectActor, D = $0300.
+; Ticks the status timers of the subject actor. Every frame: statusTickCounter counts down
+; (when it reaches 0 on a dead character: REFRESH_STATS and attackRecord = $F1) and the flinch
+; ticks. Every fourth frame the immobile, confusion, form, poison and buff timers tick, for
+; actor slot 0 the two Mana Magic timers (Stats_EndManaSword when one runs out), and a set
+; combatFlags bit 2 is cleared, queueing the "recovery failed" message if any status remains.
+; In: X = subjectActor, D = $0300, A 8-bit.
 Combat_TickStatusTimers:
     dec a:.loword(actors+Actor::statusTickCounter),x
     bne @tickFlinch
@@ -814,10 +850,12 @@ Stats_EndManaSword:
     ldx z:<subjectActor
     rts
 
-; Ticks flinchTimer while STATUS_FLINCH is set; when it runs out with HP 0 the actor is
-; marked dead (status high byte $80) and characters get the knock-out reaction $2F.
+; Ticks flinchTimer while STATUS_FLINCH is set (held at 1 while an hpChangeKind is pending);
+; when it runs out the flinch bits clear and, with HP 0, the actor is marked dead (status
+; high byte = $80); characters also get the knock-out reaction $2F and combatEvents bit 6.
 ; HP at 0 without a flinch: characters are knocked out the same way; others become dead,
-; get REFRESH_STATUS, keep only the $8003 status bits and run Combat_OnHpZero.
+; get REFRESH_STATUS, statusApplied/statusSeen cleared, keep only the $8003 status bits and
+; run Combat_OnHpZero. In: X = subjectActor.
 Combat_TickFlinch:
     lda a:.loword(actors+Actor::status),x
     .a8
@@ -877,7 +915,8 @@ Combat_TickFlinch:
     jsr Combat_OnHpZero
     rts
 
-; Ticks immobileTimer; clears status bits 2-6 when it runs out.
+; Ticks immobileTimer while any of status bits 1-6 is set; clears bits 2-6 (tangled ..
+; petrified) when it runs out.
 Combat_TickImmobileStatus:
     lda a:.loword(actors+Actor::status),x
     .a8
@@ -924,8 +963,9 @@ Combat_TickFormStatus:
 @done:
     rts
 
-; Ticks poisonTimer for STATUS_POISONED / STATUS_ENGULFED: each tick takes 1 HP (not
-; below 1), plays sound $39 and sets combatEvents bit 6; clears both at the end.
+; Ticks poisonTimer for STATUS_POISONED / STATUS_ENGULFED: each tick sets combatEvents bit 6,
+; takes 1 HP and plays sound $39; clears both bits when the timer ends or HP is down to 1
+; (HP never goes below 1).
 Combat_TickPoisonStatus:
     lda a:.loword(actors+Actor::status+1),x
     .a8
@@ -1053,9 +1093,10 @@ Party_CheckLeftTriggerArea:
 @done:
     rts
 
-; For the controller whose controllerCharMask has bit 7 (the one that triggered the
-; event), sets COMBAT_FLAG_WATCH_POSITION on its character and stores the character's
-; position in triggerPositions. Far (JSL); called by the event VM.
+; For the controller whose controllerCharMask has bit 7 (the one that triggered the event),
+; turns the character bit in the mask's low nibble into a character index, sets
+; COMBAT_FLAG_WATCH_POSITION on that character and stores its position in triggerPositions.
+; Does nothing when no controller has bit 7. RTL (jump-table slot; caller Event_OpSystem).
 Party_SaveTriggerPosition:
     phd
     phb
@@ -1106,10 +1147,13 @@ Party_SaveTriggerPosition:
     pld
     rtl
 
-; Handles refreshFlags and compares status with statusSeen: recalculates stats when
-; REFRESH_TYPE or REFRESH_STATS is set; on REFRESH_STATUS marks kindFlags bits 1 / 3
-; for newly set $4160 / $5760 statuses (sent to the AI by Combat_SendStatusReaction).
-; Out: Y = changed status bits (0 when nothing to do).
+; Handles refreshFlags and compares status with statusSeen. REFRESH_TYPE or REFRESH_STATS:
+; clears saberHits and recalculates stats. REFRESH_STATUS (skipped for kindFlags bit 6):
+; a character whose dead bit changed gets combatFlags bit 3; newly set $4160 statuses set
+; kindFlags bit 1; kindFlags bit 3 (for Combat_SendStatusReaction) is set by new $5760
+; statuses on an actor no controller drives, by new $4160 statuses on a controlled one;
+; then statusSeen = status. refreshFlags are not cleared. In: X = actor, D = $0300.
+; Out: Y = status ^ statusSeen before the update (0 when REFRESH_STATUS was not handled); A 8-bit.
 Combat_DetectStatusChanges:
     sep #$20
     .a8
@@ -1182,8 +1226,8 @@ Combat_DetectStatusChanges:
     ldy #$0000
     rts
 
-; If kindFlags bit 3 is set, clears it and calls the AI reaction (Ai_CallReactionFar,
-; C1:0024) with A = 1 for characters, 2 for others.
+; If kindFlags bit 3 is set, clears it and calls the AI reaction (Ai_CallReactionFar) with A = 1
+; for characters (kindFlags bit 7), 2 for others; X reloaded from subjectActor. A 8-bit on return.
 Combat_SendStatusReaction:
     lda a:.loword(actors+Actor::kindFlags),x
     .a8
@@ -1212,8 +1256,8 @@ Party_ApplyConfusionControlsFar:
     jsr Party_ApplyConfusionControls
     rtl
 
-; Copies the three per-controller bytes at 7E:CC6D to $00EE-$00F0 and flips bits 0-1
-; of the byte of each controller whose character is STATUS_CONFUSED.
+; Copies the three per-controller bytes of controllerConfigCopy to controllerConfig and flips
+; bits 0-1 of the byte of each controller whose character (slots 2, 1, 0) is STATUS_CONFUSED.
 Party_ApplyConfusionControls:
     lda a:.loword(controllerConfigCopy)
     sta a:controllerConfig
@@ -1277,10 +1321,13 @@ Spell_CheckMpCost:
     lda #$00
     bra Combat_RestoreAndReturnFar
 
-; Called when a spell lands. In: X = caster, Y = target. Clears both hitCooldowns.
-; An ACTOR_KIND_ORB_OR_CHEST target stores the caster's spellId in its level byte and
-; runs C1:8000 with its entity id (field $3E & $FFF). A Mana Magic spell ($20, $23) with
-; both Mana Magic timers running gives character 0 the Mana Sword (WEAPON_MANA_SWORD).
+; Called when a spell effect ends on its target (Effect_RestoreTargetState, through the jump
+; table). In: X = target, Y = caster (swapped by Combat_SetActorPair, so inside X = caster,
+; Y = target). Clears both hitCooldowns. An ACTOR_KIND_ORB_OR_CHEST target stores the caster's
+; spellId in its level byte and triggers the event in its field $3E & $FFF
+; (Stub_Event_TriggerFarResetDP). A Mana Magic spell ($20, $23) with both Mana Magic timers
+; running gives character 0 the Mana Sword (WEAPON_MANA_SWORD, old weapon saved in
+; manaSwordSavedWeapon), reselects its attack record, recalculates and triggers event 8. RTL.
 Spell_HandleOrbOrManaMagic:
     phd
     phb
@@ -1344,9 +1391,11 @@ Combat_RestoreAndReturnFar:
     rtl
 
 ; Applies one pending change of the subject per frame, first match wins: pendingHeal
-; (capped 999) to HP, pendingDamage (999) to the barrier or HP, pendingMpGain (99),
-; pendingMpLoss (99). Sets hpChangeKind / hpChangeValue and queues the reaction.
-; Skipped while a reaction or an hpChangeKind is pending, the actor is dead, or field $60 has $E0 bits.
+; (capped 999) to HP; pendingDamage (999) to barrierHp when the barrier is up (combatFlags
+; bit 4) and weaponHitBy is set (plays sound $2F, drops the barrier at 0, no hpChangeKind),
+; else to HP (Combat_OnHpZero at 0); pendingMpGain (99); pendingMpLoss (99). Sets hpChangeKind /
+; hpChangeValue and queues the reaction. Skipped while a reaction or an hpChangeKind is
+; pending, effectState has an $E0 bit, or the actor is dead. In: X = subjectActor, D = $0300.
 Combat_ApplyPendingChanges:
     lda a:.loword(actors+Actor::reaction),x
     bpl @done
@@ -1535,9 +1584,10 @@ Combat_PlayHitSound:
     jsl Sound_Command
     rts
 
-; Kills a monster outright: clears the battle message state, runs Monster_HandleDefeat,
-; clears combatEvents bit 7 and the pendingHits of the three characters.
-; In: X = attacker, Y = monster (passed to Combat_SetActorPair). Far (JSL).
+; Kills a monster outright: clears the transient combat state (Combat_ClearTransientState),
+; runs Monster_HandleDefeat, clears combatEvents bit 7 and the pendingHits of the three
+; characters. In: X = monster (copied to Y, so the monster is both source and subject of
+; Combat_SetActorPair; the caller's Y is ignored). RTL (jump-table slot).
 Combat_KillMonster:
     phd
     phb
@@ -1631,10 +1681,10 @@ Stats_SkillExpPercent:
     pld
     rtl
 
-; Called when HP has reached 0: clears the buffs and combat flags, removes the slot from
-; every target list (Combat_ForgetSlot). Non-bosses go to Monster_HandleDefeat; a boss
-; sets combatEvents bit 7, clears the characters' statuses except $8200, becomes
-; STATUS_DEAD and resets the battle state (Combat_ClearTransientState).
+; Called when HP has reached 0 (In: X = subjectActor, D = $0300): clears the buffs and combat
+; flags, removes the slot from every target list (Combat_ForgetSlot). Non-bosses branch into
+; Monster_HandleDefeat; a boss sets combatEvents bit 7, clears the characters' statuses except
+; $8200, becomes STATUS_DEAD and resets the battle state (Combat_ClearTransientState).
 Combat_OnHpZero:
     sep #$20
     .a8
@@ -1773,7 +1823,8 @@ Monster_HandleDefeat:
 Treasure_TrapByLevelBand:
     .byte $02, $03, $04, $01, $05, $07, $06, $00
 
-; Removes subjectSlot from aiTargetA / aiTargetB / lastHitBy of the records of slots 0-5.
+; Removes subjectSlot from the records of slots 0-5: a matching aiTargetA / aiTargetB becomes $FF,
+; a matching lastHitBy $0F; a matching weaponHitBy writes $FF into lastHitBy (not weaponHitBy).
 Combat_ForgetSlot:
     stz z:<fsActor
     stz z:<(fsActor+1)
@@ -1812,10 +1863,9 @@ Combat_ForgetSlot:
     bne @nextRecord
     rts
 
-; Weapon experience for a kill: (9 - killer's weaponLevel), halved when the monster's
-; level is below the killer's, goes to the killer, half of it to the other two
-; characters (weaponHitBy of the monster tells which two).
-; In: X = monster, Y = killer.
+; Weapon experience for a kill: (9 - killer's weaponLevel), halved when the monster's level is
+; below the killer's, goes to the killer, half of that to the two characters other than the
+; monster's weaponHitBy. Nothing when weaponHitBy is negative. In: X = monster, Y = killer.
 Stats_AwardWeaponExp:
     .a8
     lda #$09
@@ -1862,9 +1912,11 @@ Stats_AwardWeaponExp:
 Stats_SkillExpPerLevel:
     .byte $63, $63, $63, $63, $63, $63, $63, $63, $63, $63, $63
 
-; Adds dA6 weapon experience to character Y for its weapon type, if active and alive.
-; At the level cap (7E:CFB0 + type, + 1) nothing is added. Reaching 99 raises the level
-; nibble (up to 8), recalculates stats, queues "Weapon Skill up" and plays sound $CE.
+; Adds awGain weapon experience to character Y for the type of its current weapon, if its
+; slotState is 1 and it is alive. At the level cap (weaponLevel = eventFlags+176[type] + 1) the
+; experience is set to 0. Reaching Stats_SkillExpPerLevel (99) raises the type's nibble of
+; weaponLevels (exp capped instead at level 8), recalculates stats, queues "Weapon Skill up"
+; and plays sound $CE.
 Stats_AddWeaponExp:
     lda a:.loword(actors+Actor::slotState),y
     .a8
@@ -1943,7 +1995,7 @@ Stats_AddWeaponExp:
     jsr Combat_PlaySound
     rts
 
-; Stores dD0 as the weapon experience of the weapon type of character dCC.
+; Stores weNewExp as the weapon experience of the current weapon type of character weActor.
 Stats_StoreWeaponExp:
     ldy z:<weActor
     lda a:.loword(actors+Actor::weaponType),y
@@ -1957,9 +2009,9 @@ Stats_StoreWeaponExp:
     rep #$10
     .i16
 
-; Adds the monster's exp to every active, living character (clamped to 9,999,999) and
-; raises the level while exp >= expNext (level 99 at most): stats, full HP, message
-; "reaches Lv", sound $AF, combatEvents bit 6.
+; Adds the monster's (subjectActor) exp to every character with slotState 1 and HP > 0
+; (clamped to 9,999,999) and raises the level while exp >= expNext, up to level byte $62:
+; stats, full HP, message "reaches Lv", sound $AF, combatEvents bit 6.
 Stats_AwardPartyExp:
     .a8
     lda #$04
@@ -2129,6 +2181,7 @@ Stats_Recalculate:
     ply
     sta a:.loword(actors+Actor::statusChance),x
 
+; Common exit of the Stats_Recalculate family: PLP / PLB / PLD / RTL.
 Stats_RecalculateDone:
     plp
     plb
@@ -2159,6 +2212,7 @@ Stats_RecalculateMonster:
     ora #REFRESH_STATS
     sta a:.loword(actors+Actor::refreshFlags),x
 
+; Monster part of Stats_Recalculate / Stats_RecalculateMonster (see Stats_RecalculateMonster).
 Stats_RecalculateMonsterBody:
     lda a:.loword(actors+Actor::kindFlags),x
     .a8
@@ -2191,9 +2245,11 @@ Stats_RecalculateMonsterBody:
     pld
     rtl
 
-; Loads an attack record (D0:BDC1, 7 bytes) as the actor's attack: species, hit, attack
-; + strength, status, status chance; attackLevel and weaponLevel from weaponLevels.
-; In: A = record, X = actor. Far (JSL), entry Stats_LoadAttackRecordEntry.
+; Loads an attack record (Stats_SpecialAttacks, 7 bytes each) as the actor's attack: A is
+; stored as attackRecord and weapon, then (Stats_ApplyAttackRecord) the monster record is
+; reloaded, attributes clamped, elements applied, statusProtect |= $1200, and from the record:
+; species, hit, attack + strength, status, status chance; attackLevel and weaponLevel from
+; weaponLevels. In: A = record, X = actor. RTL (jump-table slot).
 Stats_LoadAttackRecord:
     phd
     phb
@@ -2206,6 +2262,7 @@ Stats_LoadAttackRecord:
     sta a:.loword(actors+Actor::attackRecord),x
     sta a:.loword(actors+Actor::weapon),x
 
+; Second half of Stats_LoadAttackRecord; also the boss path of Stats_RecalculateMonster.
 Stats_ApplyAttackRecord:
     jsr Stats_ClassifyActor
     jsr Stats_ReloadMonsterRecord
@@ -2252,10 +2309,11 @@ Stats_ApplyAttackRecord:
     pld
     rtl
 
-; Loads the character level row: hpMax, mpMax, the five attributes (D0:4210 + (type -
-; $80) * $318 + level * 8) and expNext (D0:4B58 + level * 3). A character no controller
-; drives gets the 2-bit bonuses of Stats_AllyAttributeBonus[7E:CC7A + slot] on
-; strength, agility and constitution.
+; Loads the character level row: hpMax, mpMax, the five attributes (Stats_CharacterLevels +
+; (baseType - $80) * $318 + level * 8) and expNext (Stats_ExpToNextLevel + level * 3). A character
+; whose bit is not exactly the low nibble of any controllerCharMask byte gets the 2-bit fields
+; of Stats_AllyAttributeBonus[aiGridCell + statsSlot] on strength, agility and constitution
+; (1 = +1, 2 = +2, 3 = -1). In: X = statsActor. Out: X = statsActor.
 Stats_LoadCharacterLevel:
     lda a:.loword(actors+Actor::baseType),x
     sec
@@ -2381,9 +2439,10 @@ Stats_LoadCharacterLevel:
 Stats_AllyAttributeBonus:
     .byte $35, $04, $04, $17, $32, $00, $00, $23, $32, $00, $00, $23, $35, $04, $04, $17
 
-; Copies the combat fields of the monster record (D0:1C00, 29 bytes) of baseType, or of
-; typeId while STATUS_TRANSFORMED: attributes, evade, defences, absorbFlags,
-; baseElements, spellPower, statusProtect, weapon / weaponAlt, combatFlags bit 1.
+; Copies the combat fields of the monster record (Stats_Monsters, 29 bytes) of baseType, or of
+; typeId while STATUS_TRANSFORMED (unless typeId >= $80): the five attributes, evade, defences,
+; absorbFlags/baseElements, spellPower, statusProtect, weapon / weaponAlt, and combatFlags bit 1
+; (cleared first) from record byte 25 bit 0. In/Out: X = statsActor.
 Stats_ReloadMonsterRecord:
     lda a:.loword(actors+Actor::combatFlags),x
     .a8

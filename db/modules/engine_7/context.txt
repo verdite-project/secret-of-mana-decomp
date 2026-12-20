@@ -34,7 +34,7 @@ C2:CEC1-C2:CFB8 scope=splitScreen
 # the stream pointer, the code shift register, the previous metatile word and the two destination
 # pointers keep their meaning across them (scope tilesetUnpack, ctx-a). Tileset_Load uses $10/$12
 # for property-record offsets and stays out.
-C2:A069-C2:A2E8 scope=tilesetUnpack
+C2:A069-C2:A2E8 scope=tilesetUnpack,mapHeader
 # Field_SelectNextCharacter counts the available other characters in $00 (ctx-a).
 C2:A943-C2:A9F4 scope=selectCharacter
 # Map_AddTriggerTileLayer1/2: called by Map_NumberTriggerTiles (C0:D037) with its walk variables
@@ -93,3 +93,18 @@ C2:B4E6-C2:B4E9 Y=Actor:onTarget
 C2:B4EC-C2:B4EF Y=Actor:onTarget
 C2:B50C-C2:B512 Y=Actor:onTarget
 C2:C04F-C2:C052 X=Actor:frame
+# Sprite_AddMirroredPieces / Sprite_CopyPiecesToBuffer: jsl from Object_DrawMorphPieces with the piece
+# count in drawPieceCount (scope pieceDraw, engine_3; ctx4).
+C2:AB54-C2:ABCA scope=+pieceDraw
+# WeaponTrail_ReadTileProperty / WeaponTrail_CheckTileTrigger read bank $7F with X = a full address (cell, then property record) (ctx4)
+C2:C20B-C2:C20F X=ptr
+C2:C21A-C2:C21E X=ptr
+C2:C195-C2:C199 X=ptr
+C2:C1AB-C2:C1B4 X=ptr
+# ctx4: FlatMap_GetMarkerPosition reads the roaming sprite's position (scope worldMap); AnimScript_SkipCommand
+# advances animScriptPtr (scope animScript, engine_6); WeaponTrail_Draw passes the piece count to Oam_AddPiecesFar
+C2:A8C8-C2:A914 scope=+worldMap
+C2:A69C-C2:A6C5 scope=+animScript
+C2:C3E5-C2:C485 scope=+pieceDraw
+# IrisEffect_LoadSparkleGraphics passes actor $0200 in effectActor to Effect_LoadCommonTilesFar
+C2:CD70-C2:CD75 scope=+effectTiles

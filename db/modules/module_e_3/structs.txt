@@ -27,7 +27,7 @@ struct FxFireballTrail size=8
   $00 2 sprite               # FxSprite
   $02 2 posY
   $04 2 posX
-  $06 1 frameBase            # from DC:F88F
+  $06 1 frameBase            # from Fx_FireballTrailFrameBases
   $07 1 historyIndex         # entry of FxFireball::history shown; bit 7 = not yet started
 end
 
@@ -67,10 +67,10 @@ struct FxFireBouquet size=$EE
   $E0 2 centreY              # Fx_GetActorPosition of the target
   $E2 2 centreX
   $E4 2 angle
-  $E6 2 angleStep            # negated after each round of eight groups
+  $E6 2 angleStep            # negated when round would reach 3 (Fx_LaunchBouquetFlowers)
   $E8 2 launchTimer          # frames until the next group is launched
   $EA 2 groupIndex
-  $EC 2 round                # rounds of eight groups; launching stops at 2
+  $EC 2 round                # advances every eight launch calls; no launches while 2; back to 0 after 2
 end
 
 # Field particle (FxFieldParticles::particles).
@@ -87,7 +87,7 @@ struct FxFieldDrift size=6
   $03 3 velX                 # fixed
 end
 
-# Field particle effect ($112 bytes; Fx_InitFieldEffect keeps it in 7E:8436).
+# Field particle effect ($112 bytes; Fx_InitFieldEffect keeps it in fxFieldEffect).
 struct FxFieldParticles size=$112
   $000 240 particles         # 24 FxFieldParticle
   $0F0 18 drift              # 3 FxFieldDrift
@@ -95,7 +95,7 @@ struct FxFieldParticles size=$112
   $108 2 activeCount         # particles in use, grows to 24
   $10A 2 nextParticle        # particle respawned next
   $10C 2 spawnTimer
-  $10E 2 spawnInterval       # set by Fx_UpdateFieldEffect from DC:FE8A
+  $10E 2 spawnInterval       # set by Fx_UpdateFieldEffect from Fx_FieldSpawnIntervals
   $110 1 driftTimer          # frames until the next change of the drift
 end
 
@@ -104,7 +104,7 @@ struct FxBeamSegment size=$10
   $00 2 sprite               # FxSprite
   $02 2 posY
   $04 2 posX
-  $06 2 frame                # offset of the current frame in the DC:F800 table
+  $06 2 frame                # offset of the current frame in Fx_EffectData
   $08 2 frameTimer
   $0A 2 direction            # FxLucentBeam::direction when it was laid
   $0C 2 framesLeft

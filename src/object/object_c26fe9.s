@@ -35,7 +35,8 @@ DarkLichPart_End:
     sec
     rts
 
-; Sets the part's animation from the parent's currentAction (table DC:E4A9) when it changed (params+4).
+; Sets the part's animation from the parent's currentAction (word table ScriptedObj_ConstPool+$4A9) when it
+; differs from the last one (params+4). In: Y = parent.
 DarkLichPart_MatchParentAction:
     lda a:BossObject::currentAction,y
     asl a
@@ -49,8 +50,9 @@ DarkLichPart_MatchParentAction:
 @done:
     rts
 
-; On odd frames, while the parent has an animation: animation $133 cycles row 13 only
-; (DarkLichPart_CycleRow13); else by animation - $FA (DarkLichPart_CycleRoutines).
+; On odd frames (stateTimer bit 0), while the parent (Y) has an animation: when the part's own animation is
+; $133 cycles row 13 only (DarkLichPart_CycleRow13); else by own animation - $FA
+; (DarkLichPart_CycleRoutines; below $FA nothing). In: X = part, Y = parent.
 DarkLichPart_CyclePalettes:
     lda a:SetupObject::stateTimer,x
     .a16
@@ -70,7 +72,7 @@ DarkLichPart_CyclePalettes:
 @done:
     rts
 
-; Word table: palette-cycle routines for part animations $FA, $FB, $FC (all three rows).
+; Word table indexed by animation - $FA: $FA and $FB cycle all three rows, $FC row 13 only.
 DarkLichPart_CycleRoutines:
     .addr .loword(DarkLichPart_CycleThreeRows)
     .addr .loword(DarkLichPart_CycleThreeRows)
@@ -141,8 +143,7 @@ DarkLichPart_Row13Ids:
 DarkLichPart_Row13AltIds:
     .byte $44, $45, $46, $45
 
-; Mech Rider Init hook (record 7; three fights: type $60 spawnParam 0, $64 1, $72 2): z $20; the third
-; clears extraStates (uses the default death states, not MechRider_DeathStart...).
+; MechRider_Record Init hook: z $20; for spawnParam 2 clears BossObject::extraStates (no extra death states).
 MechRider_Init:
     .a16
     lda #$0020
@@ -154,9 +155,9 @@ MechRider_Init:
 @done:
     rts
 
-; Mech Rider ChooseIdleList hook: targets the character in the nearest row (MechRider_TargetNearestRow);
+; MechRider_Record ChooseIdleList hook: targets the character in the nearest row (MechRider_TargetNearestRow);
 ; by side (target x left / right of self) and whether the target is 0-$1F above self in y:
-; $EB6F / $EB73 (left) or $EB6D / $EB71 (right).
+; data_C2EB6F / data_C2EB73 (left) or data_C2EB6D / data_C2EB71 (right).
 MechRider_ChooseIdleList:
     jsr MechRider_TargetNearestRow
     lda a:BossObject::targetSlot,x
@@ -199,8 +200,8 @@ MechRider_ChooseIdleList:
     lda #.loword(data_C2EB71)
     rts
 
-; Mech Rider ChooseAttack hook: targets the nearest row, Y = target actor (also in $0295), then by
-; spawnParam (MechRider_AttackRoutines).
+; MechRider_Record ChooseAttack hook: targets the nearest row, Y = target actor (also in setupScratch), then
+; by spawnParam (MechRider_AttackRoutines).
 MechRider_ChooseAttack:
     jsr MechRider_TargetNearestRow
     lda a:BossObject::targetSlot,x
@@ -222,8 +223,9 @@ MechRider_AttackRoutines:
     .addr .loword(MechRider_ChooseAttackSecond)
     .addr .loword(MechRider_ChooseAttackThird)
 
-; First fight: target 0-$1F above: list DC:E4F9 (target to the right) or DC:E4FB; else with no buffs
-; (Actor::buffs low byte) $EB99, otherwise DC:E4FD / DC:E4FF by side. Carry clear.
+; Attack for spawnParam 0: target 0-$1F above: list at ScriptedObj_ConstPool+$4F9 (target to the right) or
+; +$4FB; else, when self's Actor::buffs low byte is 0, data_C2EB99, otherwise +$4FD / +$4FF by side.
+; In: Y = target actor. Carry clear.
 MechRider_ChooseAttackFirst:
     ldx z:<setupCurObject
     lda a:SetupObject::mapY,x
@@ -262,8 +264,9 @@ MechRider_ChooseAttackFirst:
     clc
     rts
 
-; Second fight: target 0-$1F above: one of three lists by side (DC:E501 / DC:E507); else no buffs: $EB99;
-; otherwise by side DC:E50D / DC:E511, choosing between two only at damage level >= 2. Carry clear.
+; Attack for spawnParam 1: target 0-$1F above: one of three lists by side (ScriptedObj_ConstPool+$501 target
+; to the right, +$507 left); else, when self's Actor::buffs low byte is 0, data_C2EB99; otherwise by side
+; +$50D / +$511, choosing between two only at damage level >= 2. In: Y = target actor. Carry clear.
 MechRider_ChooseAttackSecond:
     ldx z:<setupCurObject
     lda a:SetupObject::mapY,x
@@ -332,8 +335,10 @@ MechRider_ChooseAttackSecond:
     clc
     rts
 
-; Third fight: target 0-$1F above: one of two by side (DC:E515 / DC:E519); else without combatFlags bit 6
-; $EB9B; no buffs $EB99; otherwise by side and damage level (< 2 / >= 2) DC:E51D / E51F, E521 / E523.
+; Attack for spawnParam 2: target 0-$1F above: one of two by side (ScriptedObj_ConstPool+$515 right / +$519
+; left); else without self's combatFlags bit 6 data_C2EB9B; when self's buffs low byte is 0 data_C2EB99;
+; otherwise by side and damage level (< 2 / >= 2): right +$51D / +$51F, left +$521 / +$523.
+; In: Y = target actor. Carry clear.
 MechRider_ChooseAttackThird:
     ldx z:<setupCurObject
     lda a:SetupObject::mapY,x
@@ -417,9 +422,9 @@ MechRider_SetShotPalette:
     jsr Setup_SetPaletteRow
     rts
 
-; Death state 4 of the first two Mech Riders (extra state table EB63): waits until self has no effect;
-; then state + 1, animation $10A, mirroring from mode (flags bit 6 = mode != 0, bits 7 and 10
-; cleared), palette rows shifted down one byte, SetupObj_StartDeath. Carry clear.
+; Death state 4 (MechRider_ExtraStates; spawnParam 0 and 1 only, spawnParam 2 has none): waits until self
+; has no effect; then state + 1, animation $10A, mirroring from mode (flags bit 6 = mode != 0, bits 7 and
+; 10 cleared), palette rows shifted down one byte, SetupObj_StartDeath. Carry clear.
 MechRider_DeathStart:
     ldx z:<setupCurObject
     lda a:Actor::effectState,x
@@ -537,8 +542,8 @@ MechRider_TargetNearestRow:
     sta a:BossObject::targetSlot,x
     rts
 
-; Action move routine / end test: when the target is not 0-$1F above self, steps 2 pixels toward its y
-; (SetupObj_StepWithSlide, ySpeed restored to 0) and returns carry clear; carry set when aligned.
+; Action end test (op $04) that also moves: when the target is not 0-$1F above self, steps 2 pixels toward
+; its y (SetupObj_StepWithSlide, ySpeed restored to 0) and returns carry clear; carry set when aligned.
 MechRider_AlignWithTargetRow:
     ldx z:<setupCurObject
     lda a:BossObject::targetSlot,x
@@ -707,7 +712,8 @@ MechRiderShot_States:
     .addr .loword(MechRiderShot_Home)
     .addr .loword(MechRiderShot_WaitEnd)
 
-; MechRiderShot state 0: animation $104, slotState 1, action handler SetupObj_MoveAndTestMap; state + 1.
+; MechRiderShot state 0: animation $104, params+2 0, slotState 1, action handler SetupObj_MoveAndTestMap;
+; state + 1. Carry clear.
 MechRiderShot_Start:
     ldx z:<setupCurObject
     inc a:SetupObject::state,x
@@ -722,10 +728,10 @@ MechRiderShot_Start:
     clc
     rts
 
-; MechRiderShot state 1: accelerates toward the target (step 4, table DC:E545); animation and mirroring
-; for the 8-way direction of its speed (DC:E525 / DC:E535); drawn at its map y; when
-; SetupObj_TestShotDone says done: explosion animation $15C, unpacks entry $27 to RAM, state + 1,
-; no action handler.
+; MechRiderShot state 1: accelerates toward the target (setupTemp 4, table ScriptedObj_ConstPool+$545);
+; animation and mirroring for the 8-way direction of its speed (Math_Direction8; +$525 / +$535); drawn
+; at its map y; when SetupObj_TestShotDone says done: explosion animation $15C, unpacks entry $27 to
+; RAM, state + 1, no action handler. Carry clear.
 MechRiderShot_Home:
     ldx z:<setupCurObject
     lda a:SetupObject::targetSlot,x
@@ -785,12 +791,12 @@ MechRiderShot_WaitEnd:
     clc
     rts
 
-; Great Viper Init hook (record 10; Great Viper $69 spawnParam 0, Dragon Worm $7B 1): frame bank C7, path
-; origin (setupWorkA / setupWorkB) = own position, sizeIndex 2, layerFlags 2, z 0; spawns the body
-; chain: GreatViperSegment records (5 for the Dragon Worm, 6 for the Great Viper; flags $1801 for
-; the first two, $3801 after), then two GreatViperTail records (spawnParam 0 / 1). Each piece gets
-; params = the piece before it (the head for the first), params+2 = its lag (multiples of $CC) and
-; params+4 = a size / spacing value (1, 2, 4, then 8).
+; GreatViper_Record Init hook: frame bank C7, path origin (setupWorkA / setupWorkB) = own position, sizeIndex 2,
+; layerFlags 2, z 0; spawns the body chain: GreatViperSegment records (6 for spawnParam 0, 5 otherwise;
+; flags $1801 for the first two, $3801 after), then two GreatViperTail records (spawnParam 0 / 1). Each
+; piece gets params = the piece before it (the head for the first), params+2 = its lag (multiples of
+; $CC; the tails keep $4C8 / $594 also when the sixth segment is missing) and params+4 = a size /
+; spacing value (1, 2, 4, then 8). Allocation failures are not checked.
 GreatViper_Init:
     jsr SetupObj_SelectFrameBankC7
     lda a:SetupObject::mapX,x
@@ -892,10 +898,10 @@ GreatViper_Init:
     stx z:<setupScratch
     rts
 
-; Great Viper ChooseIdleList hook: one time in four the list for the current targetDir (DC:E56F); else
-; targets the nearest character, takes its quadrant (mathQuadrant), and when that is opposite to
-; the current direction turns by one quadrant either way at random; list for the new targetDir
-; from DC:E567. Carry clear.
+; GreatViper_Record ChooseIdleList hook: one time in four the list for the current targetDir
+; (ScriptedObj_ConstPool+$56F); else targets the nearest character, takes its quadrant (mathQuadrant),
+; and when that is opposite to the current direction turns by one quadrant either way at random; list
+; for the new targetDir at +$567 (carry clear on this path only).
 GreatViper_ChooseIdleList:
     .a16
     lda #$0003
@@ -946,9 +952,10 @@ GreatViper_ChooseIdleList:
     clc
     rts
 
-; Great Viper ChooseAttack hook: targets the nearest character, targetDir = its quadrant. Great Viper:
-; closer than 3 tiles DC:E585[dir]; 6 tiles or more one time in eight $ED63; else DC:E577[dir].
-; Dragon Worm: closer than 3 tiles DC:E58D[dir], else one of three at DC:E57F. Carry clear.
+; GreatViper_Record ChooseAttack hook: targets the nearest character, targetDir = its quadrant. spawnParam 0:
+; closer than 3 tiles the list for targetDir at ScriptedObj_ConstPool+$585; 6 tiles or more one time in
+; eight data_C2ED63; else the one at +$577. spawnParam non-zero: closer than 3 tiles the one at +$58D,
+; else one of three at +$57F. Carry clear.
 GreatViper_ChooseAttack:
     jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
@@ -1019,8 +1026,8 @@ GreatViper_ChooseHitList:
 GreatViper_HitLists:
     .word $ED25, $ED27, $ED2B, $ED29
 
-; Swallow step: when the target has no effect and no displayFlags puts it into reaction $24, hidden
-; (displayFlags bit 7), status bit 0, flinchTimer $20.
+; Action step (op $03): when the target has no effect and no displayFlags puts it into reaction $24, hidden
+; (displayFlags bit 7), status bit 0, flinchTimer $20. In: X = self.
 GreatViper_SwallowTarget:
     lda a:BossObject::targetSlot,x
     xba
@@ -1142,7 +1149,8 @@ GreatViperSegment_Update:
     tax
     jmp (.loword(GreatViperSegment_States),x)
 
-; States of GreatViperSegment_Update: GreatViperSegment_Start, then routines in object_4 (C2:7802...).
+; States of GreatViperSegment_Update: GreatViperSegment_Start, GreatViperSegment_Follow, five times
+; GreatViperSegment_StartBurst, GreatViperSegment_WaitBurstEnd (all but the first in object_4).
 GreatViperSegment_States:
     .addr .loword(GreatViperSegment_Start)
     .addr .loword(GreatViperSegment_Follow)
@@ -1160,7 +1168,8 @@ GreatViperTail_Update:
     tax
     jmp (.loword(GreatViperTail_States),x)
 
-; States of GreatViperTail_Update: GreatViperSegment_Start, then routines in object_4.
+; States of GreatViperTail_Update: GreatViperTail_Start, GreatViperTail_Follow, five times
+; GreatViperSegment_StartBurst, GreatViperSegment_WaitBurstEnd (all in object_4).
 GreatViperTail_States:
     .addr .loword(GreatViperTail_Start)
     .addr .loword(GreatViperTail_Follow)
@@ -1172,7 +1181,7 @@ GreatViperTail_States:
     .addr .loword(GreatViperSegment_WaitBurstEnd)
 
 ; Segment state 0: frame bank C7, at the position of the piece before it, animation $13C, slotState 1,
-; state + 1, action handler C2:7938 (object_4). Carry clear.
+; state + 1, action handler GreatViperSegment_FollowPath. Carry clear.
 GreatViperSegment_Start:
     ldx z:<setupCurObject
     jsr SetupObj_SelectFrameBankC7

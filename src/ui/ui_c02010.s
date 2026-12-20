@@ -17,8 +17,9 @@
 .export Menu_DrawOptionPictureFar, Menu_UploadWindowPreviewFar, Menu_WidenTilesFar
 .export Ui_PlaySoundEffectFar, Menu_DispatchButtons, Menu_ReadPads, Menu_StatusTextPointers
 
-; Uploads two tiles (D2:DA30, planes 2/3 zero) to VRAM $4200 (sprite tiles $20-$21 with
-; OBSEL = 2) and 3 colours from D2:DBF0 to CGRAM $81 (sprite palette 0). DB = 0.
+; Uploads two tiles (Gfx_MenuFrameTiles+432, planes 2/3 zero) to VRAM $4200 (sprite tiles
+; $20-$21 with OBSEL = 2) and 3 colours from Pal_MenuColourSets+$30 to CGRAM $81 (sprite
+; palette 0). DB = 0 inside, saved.
 Menu_LoadSpriteTiles:
     phb
     .a8
@@ -65,7 +66,8 @@ Menu_LoadSpriteTiles:
     plb
     rts
 
-; Copies 4 rows of 8 bytes from C7:77E5 to menuTilemap+Y with a stride of $40.
+; Copies the 4 rows of 8 bytes of Menu_FileTileStrip (from its start each call) to
+; menuTilemap+Y with a stride of $40. Out: Y += $100 (Menu_LoadGraphics keeps its own Y).
 Menu_CopyTileStrip:
     .i16
     ldx #$0000
@@ -95,8 +97,8 @@ Menu_CopyTileStrip:
     bne @nextRow
     rts
 
-; Window-edit state: uploads the preview window tiles ($120 bytes to VRAM $61F0) and its
-; 16 colours (from 7E:A1A4) to CGRAM $18.
+; Window-edit state: uploads the preview window tiles ($120 bytes of uiTileStaging to VRAM $61F0)
+; and its 8 colours ($10 bytes at 7E:A1A4) to CGRAM $18. A 8-bit, X 16-bit.
 Menu_UploadWindowPreview:
     .i16
     ldx #$0120
@@ -152,8 +154,10 @@ Menu_Nmi:
     plx
     rti
 
-; Loads the menu palette (colour 0 from C7:FBE0, 10 colour sets from D2:DBC0) and the
-; extra colours of modes 4/5 (A = menu mode), then DMAs 64 colours to CGRAM 0.
+; Builds the menu palette in menuTilemap: colour 0 from Pal_Menu, then 10 sets of 3 colours
+; from Pal_MenuColourSets at colours 1-3 of each 4-colour palette, the mode 4/5 extras
+; (Menu_LoadModeColours, In A = menu mode), and DMAs the first $40 bytes (32 colours, so
+; sets 1-8) to CGRAM 0. A 8-bit, X/Y 16-bit.
 Menu_LoadPalette:
     pha
     lda f:Pal_Menu
@@ -165,7 +169,7 @@ Menu_LoadPalette:
     ldy #$0002
     .a8
     lda #$0A
-    sta a:.loword(uiTemp)
+    sta a:.loword(paletteSetsLeft)
 @nextSet:
     lda #$06
 @copyByte:
@@ -179,20 +183,21 @@ Menu_LoadPalette:
     bne @copyByte
     iny
     iny
-    dec a:.loword(uiTemp)
+    dec a:.loword(paletteSetsLeft)
     bne @nextSet
     pla
     jsr Menu_LoadModeColours
     lda #$00
     sta f:CGADD
-    ldx #$9000
+    ldx #.loword(menuTilemap)
     stx a:.loword(uiDmaSource)
     ldx #$0040
     stx a:.loword(uiDmaSize)
     jsr Menu_DmaCgramFromRam
     rts
 
-; Modes 4 and 5: copies two more colour sets from D2:DBC0 into the palette buffer.
+; Menu modes 4 and 5 (In A = mode): copies set 3 of Pal_MenuColourSets (+$0C) to palettes 3
+; and 5 and set 7 (+$24) to palettes 2 and 4 of the buffer built by Menu_LoadPalette.
 Menu_LoadModeColours:
     .a8
     cmp #$04
@@ -231,8 +236,8 @@ Menu_LoadModeColours:
 @done:
     rts
 
-; Widens the $1C x 16 bytes at menuTilemap into uiTileStaging, every pixel doubled
-; horizontally (for the BG mode 5 hi-res layer).
+; Widens the $1C tiles (16 bytes each) at menuTilemap into uiTileStaging for the BG mode 5
+; hi-res layer: every pixel doubled, each tile becoming a left and a right tile ($20 bytes).
 Menu_WidenTiles:
     .i16
     ldx #$0000
@@ -242,10 +247,10 @@ Menu_WidenTiles:
     sta a:.loword(uiLoopCount2)
 @nextTile:
     lda #$10
-    sta a:.loword(uiTemp)
+    sta a:.loword(widenBytesLeft)
 @nextByte:
     jsr Menu_WidenByte
-    dec a:.loword(uiTemp)
+    dec a:.loword(widenBytesLeft)
     bne @nextByte
     rep #$20
     .a16
@@ -259,7 +264,8 @@ Menu_WidenTiles:
     bne @nextTile
     rts
 
-; Widens one byte (Menu_WidenTiles). Out: X += 1, Y += 1.
+; Widens the byte at menuTilemap+Y: high nibble doubled into uiTileStaging+X, low nibble into
+; uiTileStaging+$10+X. Out: X += 1, Y += 1; A 8-bit.
 Menu_WidenByte:
     stz a:.loword(menuTilemap+1024),x
     stz a:.loword(menuTilemap+1040),x
@@ -292,13 +298,14 @@ Menu_WidenByte:
     inx
     rts
 
-; Copies the 448-byte 2bpp tile block D2:D880 to menuTilemap (source of Menu_WidenTiles).
+; Copies the $1C 2bpp tiles (448 bytes) of Gfx_MenuFrameTiles to menuTilemap (source of
+; Menu_WidenTiles).
 Menu_CopyFrameTiles:
     .i16
     ldx #$0000
     .a8
     lda #$1C
-    sta a:.loword(uiTemp)
+    sta a:.loword(frameTilesLeft)
 @nextTile:
     lda #$10
 @copyByte:
@@ -309,13 +316,15 @@ Menu_CopyFrameTiles:
     xba
     dec a
     bne @copyByte
-    dec a:.loword(uiTemp)
+    dec a:.loword(frameTilesLeft)
     bne @nextTile
     rts
 
-; Draws the whole screen of menuState: label text, help text, layout, uploads it.
+; Draws the whole screen of menuState: clears menuBlockAttr, draws the label and help text,
+; the save-slot list (FileMenu_DrawSlotList) when menuModeFlags bit 1 (cleared), then falls
+; through into Menu_RedrawLayout.
 Menu_DrawScreen:
-    stz a:.loword(uiTemp4)
+    stz a:.loword(menuBlockAttr)
     jsr Menu_DrawLabelText
     lda a:.loword(menuState)
     .a8
@@ -329,8 +338,10 @@ Menu_DrawScreen:
     trb a:.loword(menuModeFlags)
     jsl FileMenu_DrawSlotList
 
-; Redraws the layout of menuState: clears the buffers, draws its tiles and widgets
-; (window-edit state: C7:6170 first) and uploads the tilemap.
+; Redraws the layout of menuState: clears the buffers, draws the window preview first in the
+; window-edit state (WindowEdit_DrawPreview), the layout tiles (they set menuWidgetTileBase;
+; the status state then forces $2184), the widgets and WeaponLevels_FillTopStrip, and
+; uploads the tilemap. A 8-bit, X/Y 16-bit.
 Menu_RedrawLayout:
     jsr Menu_ClearBuffers
     lda a:.loword(menuState)
@@ -341,21 +352,22 @@ Menu_RedrawLayout:
 @drawTiles:
     .i16
     ldx #$2050
-    stx a:.loword(uiTemp3)
+    stx a:.loword(menuWidgetTileBase)
     jsr Menu_DrawLayoutTiles
     lda a:.loword(menuState)
     cmp #MENU_STATE_STATUS
     bne @drawWidgets
     ldx #$2184
-    stx a:.loword(uiTemp3)
+    stx a:.loword(menuWidgetTileBase)
 @drawWidgets:
     jsr Menu_DrawLayoutWidgets
     jsr WeaponLevels_FillTopStrip
     jsr Menu_UploadTilemap
     rts
 
-; Draws the label text of the layout (stream = first word of menuLayoutPtr, bank C7),
-; one row at a time, until the text ends (menuModeFlags bit 0).
+; Draws the label text of the layout (stream = first word at menuLayoutPtr, bank C7) one row
+; at a time until menuModeFlags bit 0: labelTextPos starts at $50, each row goes to VRAM
+; $6000 + 8 * labelTextPos ($400 bytes) and moves labelTextPos on by twice its width.
 Menu_DrawLabelText:
     stz a:.loword(textPlaceIndex)
     .a8
@@ -394,11 +406,11 @@ Menu_DrawLabelText:
     sta a:.loword(textVramAddr)
     lda a:.loword(textColumn)
     and #$007F
-    sta a:.loword(uiScratch)
+    sta a:.loword(labelTextWidth)
     pla
     clc
-    adc a:.loword(uiScratch)
-    adc a:.loword(uiScratch)
+    adc a:.loword(labelTextWidth)
+    adc a:.loword(labelTextWidth)
     sta a:.loword(labelTextPos)
     sep #$20
     .a8
@@ -411,8 +423,10 @@ Menu_DrawLabelText:
     beq @nextLine
     rts
 
-; Draws help text menuHelpText (Menu_HelpTextPointers), alternating two columns when
-; menuFlags bit 4 is set.
+; Draws help text menuHelpText ($FF = none; 3-byte stream pointers in Menu_HelpTextPointers,
+; bank C0), continuing at labelTextPos, until menuModeFlags bit 0. One column: rows $38 apart,
+; +8 after odd lines; menuFlags bit 4: two columns (+$40, then back +$14), the bit cleared
+; after 16 lines. Out: A 8-bit.
 Menu_DrawHelpText:
     stz a:.loword(loopRows)
     .a8
@@ -420,7 +434,7 @@ Menu_DrawHelpText:
     sta f:textStreamPtr+2
     rep #$20
     .a16
-    stz a:.loword(uiTemp5)
+    stz a:.loword(helpLineCount)
     lda a:.loword(menuHelpText)
     and #$00FF
     cmp #$00FF
@@ -463,9 +477,9 @@ Menu_DrawHelpText:
     clc
     adc #$0040
     sta a:.loword(labelTextPos)
-    lda a:.loword(uiTemp5)
+    lda a:.loword(helpLineCount)
     inc a
-    sta a:.loword(uiTemp5)
+    sta a:.loword(helpLineCount)
     and #$0001
     bne @upload
     txa
@@ -478,9 +492,9 @@ Menu_DrawHelpText:
     clc
     adc #$0038
     sta a:.loword(labelTextPos)
-    lda a:.loword(uiTemp5)
+    lda a:.loword(helpLineCount)
     inc a
-    sta a:.loword(uiTemp5)
+    sta a:.loword(helpLineCount)
     and #$0001
     beq @upload
     lda a:.loword(labelTextPos)
@@ -519,7 +533,9 @@ Menu_RenderTextLine:
     jsr Menu_ConvertGlyphsTo2bpp
     rts
 
-; Converts the 32 glyphs in textGlyphRows to 2bpp tiles in uiTileStaging.
+; Converts 64 12-byte glyphs from 7E:9000 into $800 bytes of 2bpp tiles at uiTileStaging, two
+; glyphs per $40 bytes (top tiles +$00/+$10, bottom tiles +$20/+$30); only the first $400
+; are uploaded by the callers.
 Menu_ConvertGlyphsTo2bpp:
     .i16
     ldx #$0000
@@ -542,7 +558,9 @@ Menu_ConvertGlyphsTo2bpp:
     bne @nextGlyph
     rts
 
-; Converts 6 glyph rows at Y to the two tiles of a cell at X.
+; Converts the 8x12 glyph at menuTilemap+Y into a tile pair at uiTileStaging+X, both planes
+; set: rows 0-5 into rows 2-7 of the top tile, rows 6-11 into rows 0-5 of the tile at +$20
+; (Menu_ClearGlyphPadding zeroes the other rows). Out: X += $10, Y += 12.
 Menu_ConvertGlyphRows:
     jsr Menu_ClearGlyphPadding
     .a8
@@ -569,7 +587,7 @@ Menu_ConvertGlyphRows:
     iny
     rts
 
-; Zeroes 4 bytes at uiTileStaging+X and +$2C (padding rows).
+; Zeroes 4 bytes at uiTileStaging+X and +$2C+X (the blank rows of a glyph tile pair). Out: X += 4.
 Menu_ClearGlyphPadding:
     .a8
     lda #$04
@@ -587,15 +605,17 @@ Menu_UploadTiles:
     .a16
     lda a:.loword(textVramAddr)
     sta f:VMADDL
-    lda #$9400
+    lda #.loword(uiTileStaging)
     sta a:.loword(uiDmaSource)
     sep #$20
     .a8
     jsr Menu_DmaVramFromRam
     rts
 
-; Draws the tile list of the layout (third word of menuLayoutPtr, bank C7): single 1x2
-; tiles, then runs. Out: 7E:A1C7 = tile base for the widgets.
+; Draws the tile list of the layout (third word at menuLayoutPtr, bank C7) into menuTilemap,
+; attribute $20: single entries (tile byte, 0 ends; position word; tile+2 below), then runs
+; (count byte, 0 ends; first tile; position word; +4 per column). Out: menuWidgetTileBase =
+; $20 : tile after the last run ($2050 when there are no runs); DB kept.
 Menu_DrawLayoutTiles:
     ldx a:.loword(menuLayoutPtr)
     inx
@@ -666,11 +686,12 @@ Menu_DrawLayoutTiles:
     lda #$50
 @storeBase:
     tax
-    stx a:.loword(uiTemp3)
+    stx a:.loword(menuWidgetTileBase)
     rts
 
-; Runs the widget list of the layout (second word): low 5 bits = widget (Menu_WidgetHandlers),
-; bit 7 = frame without interior, bit 6 = record the frame. DB = $C7 for the handlers.
+; Runs the widget list of the layout (second word at menuLayoutPtr, DB = $C7): low 5 bits =
+; widget (1-based, Menu_WidgetHandlers), bit 7 = frame without interior (menuFlags |= $18),
+; bit 6 = record the frame (menuFlags |= $20); menuFlags bit 3 is cleared before each.
 Menu_DrawLayoutWidgets:
     ldx a:.loword(menuLayoutPtr)
     inx
@@ -716,8 +737,9 @@ Menu_DrawLayoutWidgets:
     plb
     rts
 
-; Widget 1: frame at the position word, size word = height/width; optionally recorded
-; in menuFrameList (menuItemCount).
+; Widget 1: a frame at the record's position word with height (low byte) and width (high
+; byte) from the next word (Y += 4); when menuFlags bit 5 the position and size are recorded
+; in menuFrameList[menuItemCount++] and the bit is cleared; clears menuFlags bit 6. DB = $7E inside.
 Menu_WidgetFrame:
     ldx a:$0000,y
     iny
@@ -768,7 +790,9 @@ Menu_WidgetFrame:
     ply
     rts
 
-; Draws the middle rows of a frame.
+; Draws the middle rows of a frame, two tilemap rows per pass, loopRows / 2 passes: edge tile
+; $22 (right edge h-flipped), interior filled (Menu_FillFrameInterior) or skipped when menuFlags
+; bit 3. In: X = tilemap offset; Out: X past the last row, A 8-bit.
 ; M/X: @rightEdge is reached with 8-bit A from Menu_FillFrameInterior and 16-bit A from Menu_SkipFrameInterior (runtime: both), so loopColumns is stored as a byte or a word there.
 Menu_DrawFrameMiddle:
     phx
@@ -804,7 +828,7 @@ Menu_DrawFrameMiddle:
     bne Menu_DrawFrameMiddle
     rts
 
-; Skips the interior of a frame row (X += 2 * windowWidth).
+; Skips the interior of a frame row: X += 2 * windowWidth. A 16-bit.
 Menu_SkipFrameInterior:
     lda a:.loword(windowWidth)
     .a16
@@ -816,9 +840,11 @@ Menu_SkipFrameInterior:
     tax
     rts
 
-; Fills the interior of a frame row with consecutive tiles from 7E:A1C7.
+; Fills the interior of a frame row (loopColumns tiles) from menuWidgetTileBase: top tile,
+; tile+2 below, +4 per column; stores the next tile (attribute bit $2000 set) back so the next
+; row continues. In: A 16-bit; Out: X advanced, A 8-bit.
 Menu_FillFrameInterior:
-    lda a:.loword(uiTemp3)
+    lda a:.loword(menuWidgetTileBase)
 @putTile:
     rep #$20
     .a16
@@ -837,12 +863,13 @@ Menu_FillFrameInterior:
     rep #$20
     .a16
     ora #$2000
-    sta a:.loword(uiTemp3)
+    sta a:.loword(menuWidgetTileBase)
     sep #$20
     .a8
     rts
 
-; Draws the top edge of a frame (tiles $20/$24).
+; Draws the top edge of a frame: corner $20, loopColumns edge tiles $24, h-flipped corner.
+; Out: X = start + $40, A 8-bit.
 Menu_DrawFrameTop:
     rep #$20
     .a16
@@ -863,7 +890,7 @@ Menu_DrawFrameTop:
     .a8
     rts
 
-; Draws the bottom edge of a frame (vertically flipped tiles).
+; Draws the bottom edge of a frame: as Menu_DrawFrameTop with the tiles v-flipped.
 Menu_DrawFrameBottom:
     rep #$20
     .a16
@@ -884,7 +911,8 @@ Menu_DrawFrameBottom:
     .a8
     rts
 
-; Writes tile word A loopColumns times at menuTilemap+X.
+; Writes tile word A loopColumns times at menuTilemap+X, then reloads loopColumns from
+; windowWidth. Out: X advanced, A 16-bit.
 Menu_DrawFrameEdge:
     rep #$20
     .a16
@@ -909,7 +937,7 @@ Menu_UploadTilemap:
     sta f:VMADDL
     lda #$0800
     sta a:.loword(uiDmaSize)
-    lda #$9000
+    lda #.loword(menuTilemap)
     sta a:.loword(uiDmaSource)
     sep #$20
     .a8
@@ -957,6 +985,7 @@ Menu_DmaCgramFromRam:
     .a8
     lda #$7E
 
+; DMA uiDmaSource (bank A) -> CGDATA, uiDmaSize bytes; channel 7.
 Menu_DmaCgram:
     sta f:A1B7
     rep #$20
@@ -975,7 +1004,8 @@ Menu_DmaCgram:
     sta f:MDMAEN
     rts
 
-; Widget 2: tile block C7:77C7 with an attribute byte ORed into every entry.
+; Widget 2: tile block data_C777C7 at the record's position word with the record's third byte
+; as menuBlockAttr (cleared afterwards). Y += 3.
 Menu_WidgetBlockWithAttr:
     ldx a:$0000,y
     iny
@@ -985,16 +1015,16 @@ Menu_WidgetBlockWithAttr:
     phy
     .i16
     ldy #.loword(data_C777C7)
-    sta f:uiTemp4
+    sta f:menuBlockAttr
     jsr Menu_DrawTileBlock
     .a8
     lda #$00
-    sta f:uiTemp4
+    sta f:menuBlockAttr
     ply
     rts
 
-; Widget 3: tile block C7:7703, or C7:7765 when the controller of menuCharacter has a
-; nonzero mode in $EE.
+; Widget 3: tile block data_C77703, or data_C77765 when the controller whose
+; controllerCharMask equals menuCharacter + 1 has controllerConfig bits 0-1 set. Y += 2.
 Menu_WidgetControllerBlock:
     ldx a:$0000,y
     iny
@@ -1063,9 +1093,8 @@ Menu_WidgetWeaponLevelsBlock:
     ply
     rts
 
-; Widget 6: the option picture of the controller screen. Reads the tilemap position from
-; the widget record at Y (Y += 2) and draws the tile block C7:76F5 (Menu_DrawTileBlock).
-; Only record C7:75D2 uses it (ControllerEdit_RedrawOption through Menu_DrawOptionPictureFar).
+; Widget 7: the option picture of the controller screen: tile block data_C776F5 at the record's
+; position word (Y += 2); also called by Menu_DrawOptionPictureFar.
 Menu_WidgetOptionPicture:
     ldx a:$0000,y
     iny
@@ -1090,7 +1119,8 @@ Menu_WidgetSliderTrack:
     ply
     rts
 
-; Widget 9: a 4x4 grid of 4x4-tile cells in alternating attributes (the action grid).
+; Widget 9: a 4x4 grid of 4x4-tile cells (tile $26) at the record's position word, attributes
+; $38/$3C alternating like a checkerboard (the action grid). Y += 2; DB = $7E inside.
 Menu_WidgetCheckerGrid:
     ldx a:$0000,y
     iny
@@ -1104,11 +1134,11 @@ Menu_WidgetCheckerGrid:
     .i16
     ldy #$0038
     lda #$04
-    sta a:.loword(uiTemp2)
+    sta a:.loword(gridRowsLeft)
 @nextRow:
     phx
     lda #$04
-    sta a:.loword(uiTemp)
+    sta a:.loword(gridCellsLeft)
 @nextCell:
     phx
     tya
@@ -1126,7 +1156,7 @@ Menu_WidgetCheckerGrid:
     tya
     eor #$04
     tay
-    dec a:.loword(uiTemp)
+    dec a:.loword(gridCellsLeft)
     bne @nextCell
     rep #$20
     .a16
@@ -1139,13 +1169,13 @@ Menu_WidgetCheckerGrid:
     tya
     eor #$04
     tay
-    dec a:.loword(uiTemp2)
+    dec a:.loword(gridRowsLeft)
     bne @nextRow
     ply
     plb
     rts
 
-; Fills a 4x4 cell with tile $26, attribute B.
+; Fills a 4x4 cell at menuTilemap+X with tile $26, attribute byte A. Out: X = start + $100.
 Menu_FillTileCell:
     xba
     .a8
@@ -1179,32 +1209,32 @@ Menu_FillTileCell:
     bne @nextRow
     rts
 
-; Draws a tile block (C7: width, height, tile words) at menuTilemap+X, attribute byte
-; 7E:A198 ORed in. DB = $C7.
+; Draws a tile block (width byte, height byte, tile words; DB = $C7) at menuTilemap+X with
+; menuBlockAttr ORed into every attribute byte. In: Y = block. A 8-bit.
 Menu_DrawTileBlock:
     lda a:$0001,y
-    sta f:uiScratch+1
+    sta f:blockHeight
     lda a:$0000,y
-    sta f:uiScratch
-    lda f:uiScratch+1
+    sta f:blockWidth
+    lda f:blockHeight
     sta f:uiLoopCount2
 @nextRow:
     phx
-    lda f:uiScratch
-    sta f:uiTemp
+    lda f:blockWidth
+    sta f:blockColumnsLeft
 @putTile:
     lda a:$0002,y
     sta f:menuTilemap,x
     lda a:$0003,y
-    ora f:uiTemp4
+    ora f:menuBlockAttr
     sta f:menuTilemap+1,x
     inx
     inx
     iny
     iny
-    lda f:uiTemp
+    lda f:blockColumnsLeft
     dec a
-    sta f:uiTemp
+    sta f:blockColumnsLeft
     bne @putTile
     rep #$20
     .a16
@@ -1220,7 +1250,7 @@ Menu_DrawTileBlock:
     bne @nextRow
     rts
 
-; Clears $536 bytes at 7E:9C00 (menuOam) and menuTilemap.
+; Clears $536 bytes of menuOam and $800 bytes of menuTilemap. Out: A 8-bit.
 Menu_ClearBuffers:
     .i16
     ldx #$0000
@@ -1241,20 +1271,21 @@ Menu_ClearBuffers:
     bne @clearTilemap
     rts
 
-; Uploads the 4 tilemap rows of the window preview to VRAM $58C1.
+; Uploads the window preview: 4 tilemap rows of $78 bytes from menuTilemap+$182 (stride $40)
+; to VRAM $58C1 (stride $20).
 Menu_UploadPreviewTilemap:
     .a8
     lda #$04
     sta a:.loword(uiLoopCount)
     .i16
     ldy #$58C1
-    sty a:.loword(uiScratch)
-    ldy #$9182
+    sty a:.loword(previewVramAddr)
+    ldy #.loword(menuTilemap+$182)
     sty a:.loword(uiDmaSource)
 @nextRow:
     rep #$20
     .a16
-    lda a:.loword(uiScratch)
+    lda a:.loword(previewVramAddr)
     pha
     sta f:VMADDL
     lda #$0078
@@ -1267,7 +1298,7 @@ Menu_UploadPreviewTilemap:
     pla
     clc
     adc #$0020
-    sta a:.loword(uiScratch)
+    sta a:.loword(previewVramAddr)
     lda a:.loword(uiDmaSource)
     clc
     adc #$0040
@@ -1279,7 +1310,7 @@ Menu_UploadPreviewTilemap:
     rts
 
 ; Sets up the PPU for menus: BG mode 5, BG1 map $4800, BG2 map $5800, tiles $4000/$6000,
-; main and sub screen BG1+BG2+OBJ, OBSEL = 2.
+; BG2 scroll 0/-1, mosaic off, CGWSEL $30, main and sub screen BG1+BG2+OBJ, OBSEL = 2. DB = 0 inside.
 Menu_SetupPpu:
     phb
     .a8
@@ -1310,8 +1341,11 @@ Menu_SetupPpu:
     plb
     rts
 
-; Sets up a menu screen (A = mode): NMI only, forced blank, graphics, PPU, palette;
-; saves nmiVector in menuSavedNmiVector and installs JML Menu_Nmi. Sets DB = $7E (kept).
+; Sets up a menu screen (In A = menu mode): sets DB = $7E (kept), NMI only, no HDMA, clears
+; menuScroll, menuFlags, menuCursor, savedMagicCursor and the dialogue requests, dialogueBgMode
+; = 5, sets menuModeFlags bit 4, forced blank; loads graphics, PPU, frame tiles (widened, $420
+; bytes to VRAM $6000), sprite tiles and palette; saves nmiVector in menuSavedNmiVector and
+; installs JML Menu_Nmi.
 Menu_InitScreen:
     pha
     .a8
@@ -1366,7 +1400,8 @@ Menu_InitScreen:
     sta f:nmiVector
     rts
 
-; Enters menuState: forced blank, menuNextState = $FF, menuFlags = $80, menuLayoutPtr.
+; Enters menuState: NMI only, forced blank, menuItemCount = 0, menuNextState = $FF, menuFlags =
+; $80, menuLayoutPtr = Menu_LayoutRecords + 6 * menuState. Out: A 8-bit.
 Menu_EnterState:
     .a8
     lda #$01
@@ -1393,8 +1428,8 @@ Menu_EnterState:
     .a8
     rts
 
-; File-screen state: counts titleIdleFrames while no button is held; at $0708 leaves the
-; screen (Title_RunFileSelect then restarts the title).
+; File-screen state: counts titleIdleFrames while no button is held (menuPreviousPads = 0;
+; reset otherwise); on reaching $0708 sets menuFlags bit 0 (leave the screen) instead.
 Menu_CountIdleFrames:
     lda a:.loword(menuState)
     .a8
@@ -1474,8 +1509,8 @@ Menu_FadeIn:
     sta f:INIDISP
     rts
 
-; menuCharacterController = the controller whose controllerCharMask has the bit of
-; menuCharacter (0 if none).
+; menuCharacterController = the first controller (0-2) whose controllerCharMask (bits 0-6)
+; equals the bit of menuCharacter (1, 2 or 4), 0 if none; clears 7E:A221. DB = $7E inside.
 Menu_FindCharacterController:
     phb
     .a8
@@ -1489,11 +1524,11 @@ Menu_FindCharacterController:
 @findController:
     .i16
     ldx #$0000
-    sta a:.loword(uiScratch)
+    sta a:.loword(targetCharMask)
 @nextController:
     lda z:controllerCharMask,x
     and #$7F
-    cmp a:.loword(uiScratch)
+    cmp a:.loword(targetCharMask)
     beq @store
     inx
     cpx #$0003
@@ -1507,8 +1542,8 @@ Menu_FindCharacterController:
     plb
     rts
 
-; From Menu_RedrawLayout: on the weapon levels screen (menuState 9) with menuCharacter 0, fills
-; two 10-word strips of menuTilemap (offset $68 and $A8, row 1-2 from column 20) with $1414.
+; From Menu_RedrawLayout: on the weapon levels screen with menuCharacter 0, fills two 10-word
+; strips of menuTilemap (offset $68 and $A8, rows 1-2 from column 20) with $1414.
 WeaponLevels_FillTopStrip:
     lda a:.loword(menuState)
     .a8
@@ -1529,8 +1564,9 @@ WeaponLevels_FillTopStrip:
 @done:
     rts
 
-; Writes "[name menuCharacter]" to 7E:9C00 and draws it with C7:5D96 (VRAM $6360).
-; JSL (from C7:630D); returns RTL.
+; Writes the 2-byte text stream $57, menuCharacter (the character's name) to menuOam and draws
+; it with MenuText_RenderFar at VRAM $6360 (X = 2, uiTemp = 1, $180 bytes, row step $C0).
+; JSL, returns RTL.
 Menu_DrawCharacterName:
     .a8
     lda #$57
@@ -1586,14 +1622,15 @@ Ui_PlaySoundEffect:
     jsl Sound_Command
     rts
 
-; Out: A = how many of the event flags $90-$97 (7E:CF90-CF97) equal 1. JSL, returns RTL.
+; Out: A = how many of the event flags $90-$97 (eventFlags, DB = $7E) equal 1; Y = A. JSL,
+; returns RTL.
 Event_CountFlagsEqualOne:
     phx
     .i16
     ldx #$0000
     ldy #$0000
 @nextFlag:
-    lda a:$CF90,x
+    lda a:.loword(eventFlags+$90),x
     inx
     .a8
     cmp #$01
@@ -1684,57 +1721,57 @@ Menu_StateInits:
     .addr .loword(Menu_InitWeaponLevels)
     .addr .loword(Menu_InitSaveConfirm)
 
-; Set-up of the magic-level page, state 8 (MagicLevels_Init, C7:62FD).
+; Menu_StateInits entry of state 8 (magic levels): MagicLevels_Init.
 Menu_InitMagicLevels:
     jsl MagicLevels_Init
     rts
 
-; Set-up of the weapon-level page, state 9 (WeaponLevels_Init, C7:6304).
+; Menu_StateInits entry of state 9 (weapon levels): WeaponLevels_Init.
 Menu_InitWeaponLevels:
     jsl WeaponLevels_Init
     rts
 
-; Set-up of the status screen (C7:633C).
+; Menu_StateInits entry of state 7 (status): Status_Init.
 Menu_InitStatus:
     jsl Status_Init
     rts
 
-; Set-up of the action grid (C7:6BE3).
+; Menu_StateInits entry of state 4 (action grid): ActionGrid_Init.
 Menu_InitActionGrid:
     jsl ActionGrid_Init
     rts
 
-; Set-up of the naming screen (C7:5000).
+; Menu_StateInits entry of state 3 (naming): NameEntry_Init.
 Menu_InitNaming:
     jsl NameEntry_Init
     rts
 
-; Set-up of the file screen (C7:5229).
+; Menu_StateInits entry of state 0 (file select): FileMenu_Init.
 Menu_InitFileSelect:
     jsl FileMenu_Init
     rts
 
-; Set-up of file-screen state 2 (C7:5278).
+; Menu_StateInits entry of state 2 (file submenu): FileSubmenu_Init.
 Menu_InitFileSubmenu:
     jsl FileSubmenu_Init
     rts
 
-; Set-up of the save screen (C7:5273).
+; Menu_StateInits entry of state 1 (save): SaveMenu_Init.
 Menu_InitSave:
     jsl SaveMenu_Init
     rts
 
-; Set-up of the save confirmation (C7:52AF).
+; Menu_StateInits entry of state 10 (save confirmation): SaveConfirm_Init.
 Menu_InitSaveConfirm:
     jsl SaveConfirm_Init
     rts
 
-; Set-up of the window-edit screen (C7:5FFD).
+; Menu_StateInits entry of state 5 (window edit): WindowEdit_Init.
 Menu_InitWindowEdit:
     jsl WindowEdit_Init
     rts
 
-; Set-up of the controller-edit screen (C7:6DAB).
+; Menu_StateInits entry of state 6 (controller edit): ControllerEdit_Init.
 Menu_InitControllerEdit:
     jsl ControllerEdit_Init
     rts
@@ -1768,6 +1805,7 @@ Menu_UploadTilesFar:
     jsr Menu_UploadTiles
     rtl
 
+; JSL form of Menu_RedrawLayout that first clears menuItemCount.
 Menu_RedrawLayoutFar:
     stz a:.loword(menuItemCount)
     jsr Menu_RedrawLayout
@@ -1777,6 +1815,7 @@ Ui_WaitForVblankFar:
     jsr Ui_WaitForVblank
     rtl
 
+; JSL form of Menu_DmaVram (A = source bank).
 Menu_DmaVramFar:
     jsr Menu_DmaVram
     rtl
@@ -1901,7 +1940,8 @@ Menu_CallIdleHandler:
     plx
     rts
 
-; Window edit: with Left / Right held calls C7:62A5 / C7:6292 (Y = colour component).
+; Window edit: with Left held calls WindowEdit_DecreaseComponent, with Right held
+; WindowEdit_IncreaseComponent and sets menuModeFlags bit 7 (change pending); In: Y = component.
 WindowEdit_AdjustColour:
     jsr Menu_GetPadOffset
     phx
@@ -1921,8 +1961,8 @@ WindowEdit_AdjustColour:
 @done:
     rts
 
-; Waits until the automatic joypad read is finished (HVBJOY bit 0), then reads the pads
-; (C0:8000, X 8-bit) into joypadHeld.
+; Waits until the automatic joypad read is finished (HVBJOY bit 0), then reads the pads into
+; joypadHeld (Joy_PollFar, called with X 8-bit). Out: A 8-bit, X/Y 16-bit.
 Menu_ReadPads:
     lda f:HVBJOY
     .a8
@@ -1956,7 +1996,8 @@ WindowEdit_AdjustComponent:
     jsr WindowEdit_AdjustColour
     rts
 
-; Window edit, B/Start pressed: C7:6FA7, leave.
+; Window edit, B/Start (high pad byte changed): Menu_StoreControllerConfig, then leave
+; (menuFlags bit 0).
 WindowEdit_Accept:
     jsr Menu_GetPadOffset
     lda z:joypadHeld+1,x
@@ -1969,7 +2010,9 @@ WindowEdit_Accept:
 @done:
     rts
 
-; Window edit, Select pressed: C7:626A; undoes the change if one is pending, else leaves.
+; Window edit, Select (high pad byte changed): WindowEdit_RestoreSettings; if a change is pending
+; (menuModeFlags bit 7, cleared) cancel sound and WindowEdit_RedrawPreview, else leave
+; (menuFlags bit 0) and Menu_StoreControllerConfig.
 WindowEdit_Revert:
     jsr Menu_GetPadOffset
     lda z:joypadHeld+1,x
@@ -1992,7 +2035,7 @@ WindowEdit_Revert:
 @done:
     rts
 
-; Window edit, Up (no A/X/Y): next windowStyle.
+; Window edit, Up without A, X or Y held: windowStyle + 1 (mod 8), WindowEdit_RedrawPreview.
 WindowEdit_NextStyle:
     jsr Menu_GetPadOffset
     lda z:joypadHeld,x
@@ -2010,7 +2053,7 @@ WindowEdit_NextStyle:
 @done:
     rts
 
-; Window edit, Down: previous windowStyle.
+; Window edit, Down without A, X or Y held: windowStyle - 1 (mod 8), WindowEdit_RedrawPreview.
 WindowEdit_PrevStyle:
     jsr Menu_GetPadOffset
     lda z:joypadHeld,x
@@ -2028,7 +2071,8 @@ WindowEdit_PrevStyle:
 @done:
     rts
 
-; Window edit, Left: previous pattern of the style.
+; Window edit, Left without A, X or Y held: windowPatterns[windowStyle] - 1 (mod 8),
+; WindowEdit_RedrawPreview.
 WindowEdit_PrevPattern:
     jsr Menu_GetPadOffset
     lda z:joypadHeld,x
@@ -2050,7 +2094,8 @@ WindowEdit_PrevPattern:
 @done:
     rts
 
-; Window edit, Right: next pattern of the style.
+; Window edit, Right without A, X or Y held: windowPatterns[windowStyle] + 1 (mod 8),
+; WindowEdit_RedrawPreview.
 WindowEdit_NextPattern:
     jsr Menu_GetPadOffset
     lda z:joypadHeld,x
@@ -2072,7 +2117,10 @@ WindowEdit_NextPattern:
 @done:
     rts
 
-; File/save screens, Up/Select pressed alone: menuCursor - 1 (wraps), redrawing the cursor.
+; File, save and file-submenu states, Up (high pad byte changed, B/Y/Select/Start not held):
+; menuCursor - 1, wrapping to menuItemCount - 1, redrawing the highlight; in the file-select
+; state nothing when saveSlotStatus = $FF. Also the Select entry of state 0, which therefore
+; never moves the cursor.
 FileMenu_CursorUp:
     jsr Menu_GetPadOffset
     lda z:joypadHeld+1,x
@@ -2102,7 +2150,8 @@ FileMenu_CursorUp:
 FileMenu_CursorDone:
     rts
 
-; File/save screens, Down pressed alone: menuCursor + 1 (wraps).
+; File, save and file-submenu states, Down: as FileMenu_CursorUp with menuCursor + 1, wrapping
+; to 0 at menuItemCount.
 FileMenu_CursorDown:
     jsr Menu_GetPadOffset
     lda z:joypadHeld+1,x
@@ -2130,7 +2179,8 @@ FileMenu_CursorDown:
 @done:
     rts
 
-; File screen, B/Start pressed (controller 0): confirm sound, C7:5F4A.
+; File-select state, B/Start (controller 0's high pad byte changed): confirm sound,
+; FileMenu_StartOrContinue.
 FileMenu_Confirm:
     lda z:joypadHeld+1
     cmp a:.loword(menuPreviousPads+1)
@@ -2140,7 +2190,9 @@ FileMenu_Confirm:
 @done:
     rts
 
-; Level pages, R: to the magic-level page, state 8 (not for character 0), keeping each page's cursor.
+; Weapon-level page, R: to the magic-level page (not for menuCharacter 0), saving the cursor in
+; savedWeaponCursor and restoring savedMagicCursor; continues in Menu_SwitchPage (confirm
+; sound, hides the item cursor (menuFlags bit 6), leaves (bit 0)).
 Menu_PageToMagicLevels:
     lda f:menuCharacter
     beq @done
@@ -2155,7 +2207,8 @@ Menu_PageToMagicLevels:
 @done:
     rts
 
-; Level pages, L: to the weapon-level page, state 9.
+; Magic-level page, L: to the weapon-level page, swapping the saved cursors the other way;
+; falls through into Menu_SwitchPage.
 Menu_PageToWeaponLevels:
     .a8
     lda #MENU_STATE_WEAPON_LEVELS
@@ -2174,7 +2227,9 @@ Menu_SwitchPage:
     tsb a:.loword(menuFlags)
     rts
 
-; Paged screens, B/Start: first press shows the item cursor, the second confirms (C7:6401).
+; Level pages, B/Start (high pad byte changed): the first press sets menuModeFlags bit 3 and
+; shows the item cursor (Menu_HighlightItem run with menuState = 6, confirm sound, menuFlags
+; bit 6); once bit 3 is set: confirm sound, LevelsPage_ShowDetail.
 Menu_SelectOrConfirmItem:
     jsr Menu_GetPadOffset
     lda z:joypadHeld+1,x
@@ -2205,7 +2260,8 @@ Menu_SelectOrConfirmItem:
 @done:
     rts
 
-; Two-column item cursor up (menuCursor - 2, wraps). Only while the cursor is shown.
+; Level pages, Up while the item cursor is shown: menuCursor - 2; 0 wraps to menuItemCount - 1,
+; 1 to menuItemCount - 2.
 Menu_TwoColumnCursorUp:
     lda a:.loword(menuFlags)
     .a8
@@ -2237,7 +2293,7 @@ Menu_TwoColumnCursorUp:
 @done:
     rts
 
-; Two-column item cursor down (menuCursor + 2, wraps for 8 items).
+; Level pages, Down while the item cursor is shown: menuCursor + 2; 6 wraps to 1, 7 to 0.
 Menu_TwoColumnCursorDown:
     lda a:.loword(menuFlags)
     .a8
@@ -2267,7 +2323,8 @@ Menu_TwoColumnCursorDown:
 @done:
     rts
 
-; Item cursor left (menuCursor - 1, wraps).
+; Level pages, Left while the item cursor is shown (menuFlags bit 6), high pad byte changed:
+; menuCursor - 1, wrapping to menuItemCount - 1.
 Menu_TwoColumnCursorLeft:
     lda a:.loword(menuFlags)
     .a8
@@ -2291,7 +2348,7 @@ Menu_TwoColumnCursorLeft:
 Menu_TwoColumnCursorLeftDone:
     rts
 
-; Item cursor right (menuCursor + 1, wraps).
+; Level pages, Right while the item cursor is shown: menuCursor + 1, wrapping to 0 at menuItemCount.
 Menu_TwoColumnCursorRight:
     lda a:.loword(menuFlags)
     .a8
@@ -2313,7 +2370,8 @@ Menu_TwoColumnCursorRight:
 @done:
     rts
 
-; Save screen, B/Start: to the confirmation (state $0A), confirm sound.
+; Save state, B/Start (Menu_ComparePadHigh): menuNextState = save confirmation, leave (menuFlags
+; bit 0), clears menuModeFlags bit 5, confirm sound.
 SaveMenu_SelectSlot:
     jsr Menu_ComparePadHigh
     beq @done
@@ -2328,8 +2386,8 @@ SaveMenu_SelectSlot:
 @done:
     rts
 
-; Save confirmation, B/Start (new press): saves (C7:55D6), stores the slot in SRAM $307FFF,
-; leaves with sound 2.
+; Save confirmation, B/Start, unless B was held the frame before: Save_WriteSlot, stores menuCursor
+; in SRAM 30:7FFF, leaves (menuFlags bit 0, menuModeFlags bit 5 cleared), sound UI_SFX_SAVED.
 SaveMenu_ConfirmSave:
     jsr Menu_GetPadOffset
     lda a:.loword(menuPreviousPads+1),x
@@ -2348,7 +2406,8 @@ SaveMenu_ConfirmSave:
 @done:
     rts
 
-; Save confirmation, Y/Select: back to the save screen, cancel sound.
+; Save confirmation, Y/Select (Menu_ComparePadHigh): back to the save state, stores menuCursor in
+; SRAM 30:7FFF, leaves, cancel sound.
 SaveMenu_CancelConfirm:
     jsr Menu_ComparePadHigh
     beq @done
@@ -2363,8 +2422,8 @@ SaveMenu_CancelConfirm:
 @done:
     rts
 
-; File-screen state 2, B/Start (new press): C7:557A; then C7:5F4A with menuCursor = 0
-; when menuModeFlags bit 2 is set, otherwise leaves the state.
+; File submenu, B/Start (Menu_ComparePadHigh): Save_LoadSlot; then FileMenu_StartOrContinue with
+; menuCursor = 0 when menuModeFlags bit 2, otherwise leaves the state; bit 2 is cleared always.
 FileSubmenu_Confirm:
     jsr Menu_ComparePadHigh
     beq @clearFlag
@@ -2384,7 +2443,9 @@ FileSubmenu_Confirm:
     trb a:.loword(menuModeFlags)
     rts
 
-; Status screen, B/Start: the next valid menuCharacter (C7:6BC7 / C7:6BB7), redraw.
+; Status screen, B/Start (Menu_ComparePadHigh): the next character after menuCharacter that is
+; present (Menu_NextCharacterIndex, Menu_TestCharacterPresent; two tries), then redraws the status
+; state with confirm sound. Y preserved.
 Status_NextCharacter:
     phy
     jsr Menu_ComparePadHigh
@@ -2412,7 +2473,9 @@ Status_NextCharacter:
     ply
     rts
 
-; Action grid, B/Start: starts editing (cursor stops blinking), or ends it and leaves.
+; Action grid, B/Start (Menu_ComparePadHigh): when not editing (menuModeFlags bit 5) starts editing:
+; confirm sound, Menu_RaiseSpritePriority, ActionGrid_DrawCaptionEdit, sets bit 5; while editing:
+; ActionGrid_Apply, leave, clears bit 5.
 ActionGrid_ToggleEdit:
     jsr Menu_ComparePadHigh
     beq @done
@@ -2435,7 +2498,9 @@ ActionGrid_ToggleEdit:
 @done:
     rts
 
-; Action grid, Up: cell - 4 (or previous choice while editing).
+; Action grid, Up (Menu_ComparePadHigh), cursor sound: actionGridCell - 4 (wrapping into the previous
+; column), Menu_DrawArgumentCharacter, menuFlags bit 2; while editing instead menuCursor - 1
+; (wraps), ActionGrid_PlaceLevelCursor, NameEntry_DrawCursor.
 ActionGrid_Up:
     jsr Menu_ComparePadHigh
     beq @done
@@ -2472,7 +2537,8 @@ ActionGrid_Up:
 @done:
     rts
 
-; Action grid, Down: cell + 4 (or next choice while editing).
+; Action grid, Down: as ActionGrid_Up with actionGridCell + 4 (wrapping into the next column) and
+; menuCursor + 1.
 ActionGrid_Down:
     jsr Menu_ComparePadHigh
     beq @done
@@ -2510,7 +2576,8 @@ ActionGrid_Down:
 @done:
     rts
 
-; Action grid, Left: cell - 1.
+; Action grid, Left when not editing (Menu_ComparePadHigh): actionGridCell - 1 (mod 16),
+; Menu_DrawArgumentCharacter, menuFlags bit 2, cursor sound.
 ActionGrid_Left:
     jsr Menu_ComparePadHigh
     beq @done
@@ -2529,7 +2596,7 @@ ActionGrid_Left:
 @done:
     rts
 
-; Action grid, Right: cell + 1.
+; Action grid, Right when not editing: actionGridCell + 1 (mod 16), as ActionGrid_Left.
 ActionGrid_Right:
     jsr Menu_ComparePadHigh
     beq @done
@@ -2548,7 +2615,9 @@ ActionGrid_Right:
 @done:
     rts
 
-; Controller edit, Select: undoes a pending change (C7:6FB7 ...), else leaves.
+; Controller edit, Select: if a change is pending (menuModeFlags bit 7, cleared): cancel sound,
+; Menu_RevertControllerConfig, ControllerEdit_BuildOrder, ControllerEdit_RedrawOption,
+; ControllerEdit_CopyOrder, menuFlags bit 1; otherwise branches to Menu_ExitOnPress.
 ControllerEdit_Revert:
     .a8
     lda #$80
@@ -2564,7 +2633,8 @@ ControllerEdit_Revert:
     tsb a:.loword(menuFlags)
     rts
 
-; Controller edit, Start: C7:6FA7, leave on a new press.
+; Controller edit, Start: Menu_StoreControllerConfig, then leave when Menu_ComparePadHigh
+; (menuFlags bit 0, menuModeFlags bit 5 cleared).
 ControllerEdit_Exit:
     jsl Menu_StoreControllerConfig
     jsr Menu_ComparePadHigh
@@ -2577,7 +2647,8 @@ ControllerEdit_Exit:
 @done:
     rts
 
-; Action grid, Y/Select: stops editing (C7:6D57), or leaves.
+; Action grid, Y/Select: while editing (menuModeFlags bit 5, cleared): Menu_RaiseSpritePriority,
+; cancel sound, ActionGrid_DrawCaptionNormal; otherwise branches to Menu_ExitOnPress.
 ActionGrid_CancelOrExit:
     .a8
     lda #$20
@@ -2591,7 +2662,8 @@ ActionGrid_CancelOrExit:
     jsl ActionGrid_DrawCaptionNormal
     rts
 
-; Leaves the state on a new press of the high pad byte (menuFlags bit 0).
+; Leaves the state when Menu_ComparePadHigh (menuFlags bit 0, menuModeFlags bit 5 cleared). Y/Select
+; of the save and status states.
 Menu_ExitOnPress:
     jsr Menu_ComparePadHigh
     beq @done
@@ -2603,7 +2675,7 @@ Menu_ExitOnPress:
 @done:
     rts
 
-; Back to the file screen (state 0), cancel sound.
+; File submenu, Y/Select: menuNextState = file select, cancel sound, leave.
 Menu_ReturnToFileSelect:
     .a8
     lda #MENU_STATE_FILE_SELECT
@@ -2613,7 +2685,7 @@ Menu_ReturnToFileSelect:
     tsb a:.loword(menuFlags)
     rts
 
-; Controller edit, A alone: picks button 3.
+; Controller edit, A as the only face button held: picks button 3 (ControllerEdit_PickButton).
 ControllerEdit_PickA:
     jsr Menu_GetPadOffset
     lda z:joypadHeld,x
@@ -2627,7 +2699,7 @@ ControllerEdit_PickA:
     lda #$03
     bra ControllerEdit_PickButton
 
-; Controller edit, B alone: picks button 2.
+; Controller edit, B as the only face button held: picks button 2.
 ControllerEdit_PickB:
     jsr Menu_GetPadOffset
     lda z:joypadHeld,x
@@ -2641,7 +2713,7 @@ ControllerEdit_PickB:
     lda #$02
     bra ControllerEdit_PickButton
 
-; Controller edit, X alone: picks button 1.
+; Controller edit, X as the only face button held: picks button 1.
 ControllerEdit_PickX:
     jsr Menu_GetPadOffset
     lda z:joypadHeld,x
@@ -2655,7 +2727,7 @@ ControllerEdit_PickX:
     lda #$01
     bra ControllerEdit_PickButton
 
-; Controller edit, Y alone: picks button 0.
+; Controller edit, Y as the only face button held: picks button 0.
 ControllerEdit_PickY:
     jsr Menu_GetPadOffset
     lda z:joypadHeld,x
@@ -2668,7 +2740,9 @@ ControllerEdit_PickY:
     bne ControllerEdit_PickDone
     lda #$00
 
-; Records the picked button; the same button picked twice selects it (C7:57DC).
+; Records the picked button A in controllerEditPick, and in controllerEditPick+1 when that is 4
+; (none yet); while the two match: the first time sets menuModeFlags bit 6, cursor sound and
+; menuCursor = A; Menu_HighlightItem, ControllerEdit_HandleDpad.
 ControllerEdit_PickButton:
     pha
     xba
@@ -2701,7 +2775,9 @@ ControllerEdit_PickButton:
 ControllerEdit_PickDone:
     rts
 
-; Controller edit, nothing held after a face button: resets the pick.
+; Controller edit, idle handler: when nothing is held and a face button was held the frame before:
+; confirm sound, Menu_UnhighlightItem, ControllerEdit_FindConfig, ControllerEdit_BuildOrder,
+; clears textLine, controllerEditPick+1 = 4, menuFlags bit 1, clears menuModeFlags bit 6.
 ControllerEdit_Release:
     jsr Menu_GetPadOffset
     lda z:joypadHeld,x
@@ -2726,7 +2802,8 @@ ControllerEdit_Release:
 @done:
     rts
 
-; Controller edit, L/R pressed: confirm sound, C7:6F69, change pending.
+; Controller edit, L/R (low pad byte changed): confirm sound, ControllerEdit_FlipOption, change
+; pending (menuModeFlags bit 7).
 ControllerEdit_ToggleOption:
     jsr Menu_GetPadOffset
     lda z:joypadHeld,x
@@ -2740,7 +2817,9 @@ ControllerEdit_ToggleOption:
 @done:
     rts
 
-; Controller edit, Right / Left pressed with a face button: C7:6E8B / C7:6E8F.
+; Controller edit, high pad byte changed with a face button held: Right ControllerEdit_RotateNext,
+; Left ControllerEdit_RotatePrevious, each with cursor sound. When Left is not held X is pulled
+; twice, dropping the return into ControllerEdit_PickButton (harmless: its next instruction is rts).
 ControllerEdit_HandleDpad:
     jsr Menu_GetPadOffset
     phx
@@ -2769,7 +2848,7 @@ ControllerEdit_HandleDpad:
     plx
     rts
 
-; Paged screens, Y/Select: hides the item cursor and leaves.
+; Level pages, Y/Select: hides the item cursor (menuFlags bit 6), clears menuModeFlags bit 3, leaves.
 Menu_ExitSelection:
     .a8
     lda #$40
@@ -2780,7 +2859,9 @@ Menu_ExitSelection:
     tsb a:.loword(menuFlags)
     rts
 
-; Naming, B: adds the character under the cursor (C7:50E0, C7:5124), up to 6.
+; Naming, B, unless B was held the frame before: with fewer than 6 characters, adds the character
+; under the cursor (NameEntry_GetCharUnderCursor, carry set = none; NameEntry_PutPickedChar),
+; tileColumn += 2, nameLength + 1, confirm sound.
 NameEntry_AddChar:
     jsr Menu_GetPadOffset
     lda a:.loword(menuPreviousPads+1),x
@@ -2830,7 +2911,9 @@ NameEntry_DeleteChar:
 NameEntry_DeleteDone:
     rts
 
-; Naming, Start: accepts a non-empty name (C7:507F, C7:5162; sound 7) or plays sound 3.
+; Naming, Start, unless Start was held the frame before: with a non-empty name NameEntry_StoreName
+; and NameEntry_CheckDuplicate; if that leaves nameCheckResult nonzero, sound UI_SFX_NAME_DONE and
+; leave (menuFlags bit 0), otherwise (or with no characters) sound UI_SFX_ERROR.
 NameEntry_Finish:
     jsr Menu_GetPadOffset
     lda a:.loword(menuPreviousPads+1),x
@@ -2841,7 +2924,7 @@ NameEntry_Finish:
     beq @rejectName
     jsl NameEntry_StoreName
     jsl NameEntry_CheckDuplicate
-    lda a:.loword(uiTemp)
+    lda a:.loword(nameCheckResult)
     beq @rejectName
     lda #UI_SFX_NAME_DONE
     jsr Ui_PlaySoundEffect
@@ -2877,6 +2960,8 @@ NameEntry_CursorRight:
     bcc NameEntry_StoreCursor
     lda #$13
 
+; Stores the naming cursor X position A in menuSpriteX, NameEntry_DrawCursor, cursor sound unless
+; Up or Down is held.
 NameEntry_StoreCursor:
     sta a:.loword(menuSpriteX)
     jsl NameEntry_DrawCursor
@@ -2908,8 +2993,8 @@ Menu_StartRepeatDelay:
 @done:
     rts
 
-; X = pad offset of menuController. Out: Z set when the pad's high byte equals the
-; previous dispatch (no new press).
+; Out: X = 2 * menuController (pad offset); Z set when the pad's high byte equals its value at the
+; previous dispatch (menuPreviousPads+1). A 8-bit, high byte cleared.
 Menu_ComparePadHigh:
     .a8
     lda #$00

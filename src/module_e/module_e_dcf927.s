@@ -13,10 +13,10 @@ Fx_StartEvilGateFar:
     jsr Fx_StartEvilGate
     rtl
 
-; Starts Evil Gate (kind 2, spell $24). One time in 64 (Fx_RandomBelow(64) = 0) it
-; runs Fx_StartStreaks instead. Otherwise loads effect DC:F8D7 into slot 3 with the
-; palette layer, frame limit $10E, and gives every target slot an Evil Gate record
-; with the step / end thunks C1:2C01 / C1:2BFC. In: Y = FxSpellEffect.
+; Starts Evil Gate (kind 2, spell $24). One time in 64 (Fx_RandomBelow(64) = 0) it runs
+; Fx_StartStreaks instead. Otherwise loads Fx_EvilGateEffect into slot 3 with the palette
+; layer, frame limit $10E, and gives each of the first targetCount slots an Evil Gate record
+; with Fx_StepEvilGateThunk / Fx_FreeEvilGateThunk. In: Y = FxSpellEffect.
 Fx_StartEvilGate:
     phd
     php
@@ -95,9 +95,9 @@ Fx_StartEvilGate:
     pld
     rts
 
-; Allocates an Evil Gate record: target position, a list of 16 sprites, phase =
-; target slot & 1. In: A = target slot, X = loaded effect (palette from its byte $18).
-; Out: X = FxEvilGate.
+; Allocates an Evil Gate record ($26 bytes zeroed): target position, a list of 16 sprites
+; (palette = colourSelect bits 4-6), phase = target slot & 1.
+; In: A low byte = target slot, X = loaded effect. Out: X = FxEvilGate.
 Fx_AllocEvilGate:
     phd
     php
@@ -152,7 +152,7 @@ Fx_AllocEvilGate:
     pld
     rts
 
-; Far wrapper of Fx_FreeEvilGate (end-handler thunk C1:2BFC).
+; Far wrapper of Fx_FreeEvilGate (reached through Fx_FreeEvilGateThunk).
 Fx_FreeEvilGateFar:
     jsr Fx_FreeEvilGate
     rtl
@@ -179,8 +179,8 @@ Fx_FreeEvilGate:
     pld
     rts
 
-; Draws the 16 sprites of an Evil Gate at its position with picture frame phase
-; (32-byte frame sets from DC:F8E7). In: X = FxEvilGate. Stack frame without locals.
+; Draws the 16 sprites of an Evil Gate at its position with picture frame phase (32-byte
+; frame sets of Fx_EvilGateFrames). In: X = FxEvilGate. Stack frame without locals.
 Fx_DrawEvilGateFrame:
     phd
     php
@@ -232,7 +232,7 @@ Fx_DrawEvilGateFrame:
     pld
     rts
 
-; Far wrapper of Fx_StepEvilGate (step-handler thunk C1:2C01).
+; Far wrapper of Fx_StepEvilGate (reached through Fx_StepEvilGateThunk).
 Fx_StepEvilGateFar:
     jsr Fx_StepEvilGate
     rtl

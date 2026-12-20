@@ -291,9 +291,9 @@ Spell_GetMissileFrameOffset:
     rep #$20
     .a16
     and #$00FF
-    sta z:ram_7E0000
+    sta z:frameOffsetBits
     txa
-    ora z:ram_7E0000
+    ora z:frameOffsetBits
     tax
     rts
 
@@ -690,12 +690,12 @@ Actor_ApplyRefreshFlags:
     rts
 @restoreController:
     stz a:.loword(actors+Actor::heldControllerMask),x
-    sta z:ram_7E0000
+    sta z:regainControllerMask
     lda a:.loword(actors+Actor::controllerMask),x
     bne @noRegain
     lda #$00
     xba
-    lda z:ram_7E0000
+    lda z:regainControllerMask
     dec a
     cmp #$03
     bcc @haveControllerIndex
@@ -704,7 +704,7 @@ Actor_ApplyRefreshFlags:
     tay
     lda a:controllerCharMask,y
     beq @noRegain
-    lda z:ram_7E0000
+    lda z:regainControllerMask
     sta a:.loword(actors+Actor::controllerMask),x
     stz a:.loword(actors+19),x
     phx

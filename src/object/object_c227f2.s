@@ -20,10 +20,10 @@
 .export SetupObj_TestEntityOffsetHigh, SetupObj_MoveWithCollision
 .export SetupObj_MoveSubpixelWithCollision, SetupObj_TestLanded
 
-; Palette task state 0 (SetupObj_PaletteTaskStates): prepares a fade of a whole palette row.
-; rowAddress = 7E:0600 + 32 * row (low byte of target); splits the row's current colours into
-; record + $100 and the colours of paletteId (D0:BB24, bank $C2, copied to $0295) into record + $160
-; (PaletteFade_SplitColors). Out: state = 1, carry clear.
+; Palette task state 0 (SetupObj_PaletteTaskStates): prepares the fade of a whole palette row.
+; rowAddress = bgPaletteShadow row (7E:0600 + 32 * low byte of target); the row's 16 colours are split
+; into record + $100 (currentRgb), the 16 colours of paletteId (SetupGfx_PaletteAddrs, bank $C2, copied
+; to setupScratch first) into record + $160 (targetRgb). In: setupCurObject. Out: state = 1, carry clear.
 PaletteFade_StartRow:
     ldx z:<setupCurObject
     .a16
@@ -80,9 +80,10 @@ PaletteFade_StartRow:
     clc
     rts
 
-; Palette task state 0 with option bit 15 (...StatesAlt): the same for one colour (index in bits 8-11 of
-; target, row in bits 0-3): splits it into record + $30, the target colour (one word copied by MVN to
-; $0295) into record + $36. Out: state + 1, carry clear.
+; Palette task state 0 with option bit 15 (SetupObj_PaletteTaskStatesAlt): the same for one colour (index
+; in bits 8-11 of target, row in bits 0-3): rowAddress points at that colour; it is split into
+; record + $30, the same colour of paletteId (one word, MVN to setupScratch) into record + $36.
+; In: setupCurObject. Out: state + 1, carry clear.
 PaletteFade_StartColor:
     ldx z:<setupCurObject
     inc a:PaletteTask::state,x
@@ -137,8 +138,9 @@ PaletteFade_StartColor:
     clc
     rts
 
-; Splits BGR555 colours into three 8.8 words each (red, green, blue: component << 8).
-; In: $0276 = source colours, $0279 = destination (advanced), $0266 = byte count. Runs with 8-bit index.
+; Splits BGR555 colours into three 8.8 words each, in the order blue, green, red (component << 8).
+; In: setupWorkPtr = source colours (not advanced), setupSrcPtr = destination (advanced by 6 per colour),
+; setupWorkArea+42 = source byte count (2 per colour). Switches to 8-bit index and back.
 PaletteFade_SplitColors:
     sep #$10
     .i8
@@ -174,7 +176,7 @@ PaletteFade_SplitColors:
     .i16
     rts
 
-; Palette task state 1: per-step deltas of colours 0-3 (PaletteFade_ComputeSteps over 24 bytes). State + 1.
+; Palette task state 1: per-step deltas of colours 0-3 (PaletteFade_ComputeSteps over 24 bytes). State + 1, carry clear.
 PaletteFade_StepsColors0To3:
     ldx z:<setupCurObject
     inc a:PaletteTask::state,x
@@ -189,7 +191,7 @@ PaletteFade_StepsColors0To3:
     clc
     rts
 
-; Palette task state 2: per-step deltas of colours 4-7. State + 1.
+; Palette task state 2: per-step deltas of colours 4-7. State + 1, carry clear.
 PaletteFade_StepsColors4To7:
     ldx z:<setupCurObject
     inc a:PaletteTask::state,x
@@ -208,7 +210,7 @@ PaletteFade_StepsColors4To7:
     clc
     rts
 
-; Palette task state 3: per-step deltas of colours 8-11. State + 1.
+; Palette task state 3: per-step deltas of colours 8-11. State + 1, carry clear.
 PaletteFade_StepsColors8To11:
     ldx z:<setupCurObject
     inc a:PaletteTask::state,x
@@ -227,7 +229,7 @@ PaletteFade_StepsColors8To11:
     clc
     rts
 
-; Palette task state 4: per-step deltas of colours 12-15. State + 1.
+; Palette task state 4: per-step deltas of colours 12-15. State + 1, carry clear.
 PaletteFade_StepsColors12To15:
     ldx z:<setupCurObject
     inc a:PaletteTask::state,x
@@ -246,7 +248,7 @@ PaletteFade_StepsColors12To15:
     clc
     rts
 
-; Palette task state 1 (one colour): per-step deltas of its three components; state = 2.
+; Palette task state 1 (one colour): per-step deltas of its three components; state = 2, carry clear.
 PaletteFade_StepsOneColor:
     ldx z:<setupCurObject
     .a16
@@ -262,15 +264,16 @@ PaletteFade_StepsOneColor:
     clc
     rts
 
-; Palette task states 2-4 of the one-colour fade: nothing to do, state + 1.
+; Palette task states 2-4 of the one-colour fade: nothing to do, state + 1, carry clear.
 PaletteFade_NextState:
     ldx z:<setupCurObject
     inc a:PaletteTask::state,x
     clc
     rts
 
-; Replaces each target component with (target - current) / stepsLeft (Math_DivideSigned16).
-; In: $0276 = current components, $0279 = target components (overwritten), $0266 = byte count.
+; Replaces each target component word with (target - current) / stepsLeft (Math_DivideSigned16).
+; In: X = task record (stepsLeft), setupWorkPtr = current components, setupSrcPtr = target components
+; (overwritten with the deltas), setupWorkArea+42 = byte count. Uses setupWorkArea+44; 8-bit index inside.
 PaletteFade_ComputeSteps:
     lda a:PaletteTask::stepsLeft,x
     sta z:<(setupWorkArea+44)
@@ -295,8 +298,8 @@ PaletteFade_ComputeSteps:
     .i16
     rts
 
-; Palette task state 5: adds the deltas to the 16 current colours and writes them back joined
-; (PaletteFade_JoinColors) to rowAddress; when stepsLeft counts down to 0, state + 1.
+; Palette task state 5: adds the deltas to the 16 current colours and writes them joined
+; (PaletteFade_JoinColors) to rowAddress; when stepsLeft counts down to 0, state + 1. Carry clear.
 PaletteFade_StepRow:
     ldx z:<setupCurObject
     lda a:PaletteTask::currentRgb,x
@@ -320,7 +323,7 @@ PaletteFade_StepRow:
     clc
     rts
 
-; Palette task state 5 (one colour): the same for one colour.
+; Palette task state 5 (one colour): the same for the one colour.
 PaletteFade_StepColor:
     ldx z:<setupCurObject
     lda a:PaletteTask::currentRgb,x
@@ -344,7 +347,7 @@ PaletteFade_StepColor:
     clc
     rts
 
-; Adds the words at $0279 to the words at $0276, $0266 bytes.
+; Adds the words at (setupSrcPtr) to the words at (setupWorkPtr); setupWorkArea+42 = byte count.
 PaletteFade_AddSteps:
     ldy z:<setupZero
 @nextWord:
@@ -358,7 +361,8 @@ PaletteFade_AddSteps:
     bne @nextWord
     rts
 
-; Joins 8.8 red, green, blue words at $0276 into BGR555 colours stored at ($0279) (advanced); $0266 bytes.
+; Joins 8.8 blue, green, red words at (setupWorkPtr) into BGR555 colours stored at (setupSrcPtr), which
+; is advanced by 2 per colour; setupWorkArea+42 = source byte count (6 per colour). Uses setupWorkArea+44.
 PaletteFade_JoinColors:
     ldy z:<setupZero
 @nextColor:
@@ -408,7 +412,7 @@ Math_Cos:
     rep #$20
     .a16
 
-; Sine of a 1024-step angle. In: A = angle (bits 0-9 used). Out: A = sin in 8.8, -$100..$100.
+; Sine of a 1024-step angle. In: A = angle (bits 0-9 used). Out: A = sin in 8.8, -$100..$100; X clobbered.
 Math_Sin:
     .a16
     and #$03FF
@@ -430,7 +434,7 @@ Math_SinWithSign:
     rts
 
 ; Sine for an angle 0-$1FF: angles from $FF up are mirrored ($200 - A) onto the first quarter.
-; Uses $0266 as scratch (absolute operand).
+; Uses setupWorkArea+42 as scratch.
 Math_SinHalfTurn:
     .a16
     cmp #$00FF
@@ -445,8 +449,8 @@ Math_SinHalfTurn:
     jsr Math_SinQuarterTurn
     rts
 
-; Quarter-wave sine table lookup: A = angle 0-$FF; below $F6 the byte at D9:7DE0 + A (the sine table the
-; ring-menu code also uses), else $100 (1.0). Out: A 16-bit.
+; Quarter-wave sine table lookup: A = angle 0-$FF; below $F6 the byte of Math_SineQuarterBytes at A,
+; else $100 (1.0). Out: A 16-bit, X = angle.
 Math_SinQuarterTurn:
     tax
     .a16
@@ -478,7 +482,9 @@ Math_Multiply8:
     rts
 
 ; Unsigned 16 x 16 multiply: mathResult (32 bits) = mathOperandA * mathOperandB (words), from four
-; 8 x 8 products of the CPU multiplier (DB = $00 meanwhile). Returns with M = 16 bits.
+; 8 x 8 products of the CPU multiplier (DB = $00 meanwhile). The carry out of byte 2 when the low x high
+; product is added is dropped, so for large operands the top byte can come out one short.
+; Enter with any M; returns with M = 16 bits.
 Math_Multiply16:
     sep #$20
     .a8
@@ -535,8 +541,8 @@ Math_Multiply16:
     sta z:<(mathResult+2)
     rts
 
-; Unsigned 32 x 32 multiply by shift and add: mathResult (64 bits) = mathOperandA * mathOperandB.
-; Saves P; 8-bit index for the loop counter.
+; Unsigned 32 x 32 multiply by shift and add: mathResult (64 bits) = mathOperandA * mathOperandB;
+; mathOperandB is shifted out (0 afterwards). Saves P; 8-bit index for the loop counter.
 Math_Multiply32:
     php
     sep #$10
@@ -702,8 +708,9 @@ Math_MultiplySigned8Ppu:
     sta z:<(mathResult+1)
     rts
 
-; Signed 16 x 16 multiply on the PPU: two 16 x 8 products (M7A/M7B), mathResult = 32-bit product.
-; Unreferenced. Returns with M = 16.
+; Signed 16 x 16 multiply on the PPU: mathOperandA times the low, then the high byte of mathOperandB
+; (M7A/M7B), mathResult = 32-bit sum. M7B takes a signed byte, so the low-byte product is wrong when
+; mathOperandB's low byte is $80 or more. Unreferenced. Enter with any M; returns with M = 16.
 Math_MultiplySigned16Ppu:
     sep #$20
     .a8
@@ -1002,7 +1009,7 @@ Math_DivideSigned32:
     rts
 
 ; Integer square root: mathOperandB (word) = floor(sqrt(mathOperandA, 32 bits)), two bits per step;
-; $024A holds the remainder. mathOperandA is consumed. Returns with 16-bit index.
+; setupWorkArea+14 holds the remainder. mathOperandA is consumed. Returns with 16-bit index.
 Math_SquareRoot32:
     sep #$10
     .i8
@@ -1181,6 +1188,7 @@ Math_SplitQuadrant2:
     rts
 
 ; mathSector = 0 when |dy| / 2 >= |dx|, 2 when |dx| / 2 >= |dy|, else 1 (the diagonal).
+; In: mathOperandA = |dx|, mathOperandB = |dy|. Uses mathResult and mathRemainder as scratch.
 Math_SplitQuadrant3:
     .a16
     lda #$0002
@@ -1206,7 +1214,9 @@ Math_SplitQuadrant3:
 @done:
     rts
 
-; mathSector = an angle 0-$3F inside the quadrant: $1F minus or plus min(larger / smaller, 31) (Math_Divide16).
+; mathSector = an angle 0-$3E inside the quadrant: $1F - min(|dx| / |dy|, 31) when |dx| >= |dy|, else
+; $1F + min(|dy| / |dx|, 31) (Math_Divide16; |dx| = 0 counts as 31). In: mathOperandA = |dx|,
+; mathOperandB = |dy|. With |dy| = 0 the divide is refused and the stale mathResult (the origin x) is used.
 Math_SplitQuadrant64:
     .a16
     lda #$001F
@@ -1248,9 +1258,10 @@ Math_SplitQuadrant64:
     sta z:<mathSector
     rts
 
-; Unit vector from ($0295, $0299) to ($029D, $02A1): $02A5/$02A7 = dx / distance and $02A9/$02AB = dy /
-; distance as 16.16 fixed point, $02AD = distance (Math_Distance); a vertical vector (dx = 0) gives
-; 0 and +-1 directly. $029D / $02A1 are overwritten with dx, dy.
+; Unit vector from (setupScratch+0, +4) to (setupScratch+8, +12): dx / distance into setupScratch+16 (fraction)
+; and +18 (integer), dy / distance into +20 / +22 (16.16 fixed point, Math_DivideSigned32), distance into
+; +24 (Math_Distance). A vertical vector (dx = 0) gives 0 and +-1.0 directly. +8 / +12 are overwritten
+; with dx, dy.
 Math_UnitVector:
     sec
     lda z:<(setupScratch+12)
@@ -1311,7 +1322,8 @@ Math_UnitVector:
     sta z:<(setupScratch+22)
     rts
 
-; $02AD = sqrt(dx^2 + dy^2) for dx = $029D, dy = $02A1 (Math_MultiplySigned16, Math_SquareRoot32).
+; setupScratch+24 = sqrt(dx^2 + dy^2) for dx = setupScratch+8, dy = setupScratch+12 (Math_MultiplySigned16,
+; Math_SquareRoot32); setupScratch+16 to +26 are used as scratch.
 Math_Distance:
     lda z:<(setupScratch+12)
     sta z:<mathOperandA
@@ -1346,7 +1358,8 @@ Math_Distance:
     rts
 
 ; Random number in 0..A: SetupRng_NextByte * (A + 1) / 256; with A = 0 the byte itself (0-255).
-; In: A = range (low byte). Out: A = result, 16-bit A and index. Works with DB = $00 or $7E.
+; In: A = range (low byte). Out: A = result; returns with 16-bit A and index, X clobbered.
+; Works with DB = $00 or $7E (setupRngTable is in the low 8 KB).
 SetupRng_Range:
     sep #$30
     .a8
@@ -1459,8 +1472,8 @@ Setup_PlaySong:
     .a16
     rts
 
-; Plays a sound effect: soundCommand = SOUND_CMD_PLAY_SFX, operands = A (low byte), X (word: the
-; callers pass $000F, or 0); Sound_Command.
+; Plays a sound effect: soundCommand = SOUND_CMD_PLAY_SFX, operand 0 = A (low byte), operands 1-2 = X (word);
+; Sound_Command. Returns with M = 16.
 Setup_PlaySfx:
     sep #$20
     .a8
@@ -1511,7 +1524,7 @@ SetupShadow_States:
     .addr .loword(SetupShadow_Follow)
 
 ; Shadow state 0: clears the sub-pixels and z, selfDraw = 1, sprite script SetupShadow_Anims[shadowSize],
-; actionHandler = SetupShadow_StickToParent; runs on into state 1.
+; actionHandler = SetupShadow_StickToParent; falls through into SetupShadow_Follow (state 1).
 SetupShadow_Start:
     ldx z:<setupCurObject
     inc a:SetupObject::state,x
@@ -1556,8 +1569,8 @@ SetupShadow_Follow:
 SetupShadow_Anims:
     .word $0000, $0003, $0004, $0005, $0006, $0000, $0006, $0005
 
-; Action handler of the shadow: mapX = parent's mapX, mapY = parent's mapY + groundOffset, i.e. the
-; ground point under the parent whatever its z.
+; Action handler of the shadow: mapX = parent's mapX, mapY = parent's mapY + parent's groundOffset, i.e. the
+; ground point under the parent whatever its z. In: X = shadow record, params+0 = parent record.
 SetupShadow_StickToParent:
     lda a:SetupObject::params,x
     tay
@@ -1582,7 +1595,7 @@ SetupExplosion_States:
     .addr .loword(SetupExplosion_WaitEnd)
 
 ; Explosion state 0: screenY = $7FFF (sorted last), layerFlags = 1, sub-pixels and z cleared,
-; slotState = 1, sprite script $15C; runs on into state 1.
+; slotState = 1, sprite script $15C; falls through into SetupExplosion_WaitEnd (state 1).
 SetupExplosion_Start:
     ldx z:<setupCurObject
     inc a:SetupObject::state,x
@@ -1622,7 +1635,8 @@ SetupChild_States:
     .addr .loword(SetupChild_Start)
     .addr .loword(SetupChild_FollowParent)
 
-; Child state 0: slotState = 1, screenY = $07FF, starts sprite script animScript (set by the spawner).
+; Child state 0: slotState = 1, screenY = $07FF, starts sprite script animScript (set by the spawner);
+; falls through into SetupChild_FollowParent (state 1).
 SetupChild_Start:
     ldx z:<setupCurObject
     inc a:SetupObject::state,x
@@ -1662,7 +1676,8 @@ SetupChild_FollowParent:
     rts
 
 ; Nearest character: of slots 0-2 with slotState 1 and not STATUS_DEAD, the one with the smallest
-; |dx| + |dy| to self (SetupObj_GetDistanceTo). Out: A = slot (0 if none), $021A = its distance.
+; |dx| + |dy| to the current object (SetupObj_GetDistanceTo). Out: A = slot (0 if none),
+; setupTemp = its distance ($7FFF if none), X = setupCurObject.
 SetupObj_FindNearestCharacter:
     .i16
     ldy #$0000
@@ -1695,7 +1710,8 @@ SetupObj_FindNearestCharacter:
     lda z:<(setupTemp+2)
     rts
 
-; Farthest character (as SetupObj_FindNearestCharacter, largest distance). Out: A = slot, $021A = distance.
+; Farthest character (as SetupObj_FindNearestCharacter, largest distance). Out: A = slot (0 if none),
+; setupTemp = distance, X = setupCurObject.
 SetupObj_FindFarthestCharacter:
     .i16
     ldy #$0000
@@ -1758,8 +1774,9 @@ SetupObj_FindStunnedCharacter:
     lda #$FFFF
     rts
 
-; Adds an acceleration to xSpeed / ySpeed and clamps both to +-$021A.
-; In: [$020C] = table of (x, y) word pairs indexed by targetDir, $021A = maximum speed.
+; Adds an acceleration to xSpeed / ySpeed and clamps both to +-setupTemp.
+; In: X = self, setupCallVector = long pointer to a table of (x, y) word pairs indexed by targetDir,
+; setupTemp = maximum speed. Uses setupTemp+2 and setupScratch+0/+2.
 SetupObj_AccelerateInDirection:
     lda z:<setupTemp
     .a16
@@ -1810,8 +1827,9 @@ SetupObj_AccelerateInDirection:
 @done:
     rts
 
-; Aims the speed at the target character: xSpeed / ySpeed = unit vector (Math_UnitVector) to actor
-; targetSlot times A (Math_MultiplySigned32, integer part). In: A = speed, X = self.
+; Aims the speed at the target character: xSpeed / ySpeed = unit vector (Math_UnitVector) from self's
+; mapX / mapY to actor targetSlot's xPos / yPos, times A (Math_MultiplySigned32, integer part).
+; In: A = speed, X = self (= setupCurObject). Out: X = self.
 SetupObj_AimVelocityAtTarget:
     sta z:<setupWorkArea
     lda a:BossObject::targetSlot,x
@@ -1872,8 +1890,9 @@ ScriptedObj_SetThinkDelay:
     sta a:BossObject::thinkDelay,x
     rts
 
-; Spawns the shadow of self: shadowSize = sizeIndex = A, allocates a SetupShadow_Update record (flags
-; self's camera bits | $2800) placed at self, params+0 = self. In: A = shadow size, X = self. Out: A = self.
+; Spawns the shadow of self: shadowSize = sizeIndex = A, allocates a SetupShadow_Update record (flags =
+; self's flags & 7 | $2800) placed at self, params+0 = setupCurObject. In: A = shadow size, X = self
+; (= setupCurObject). Out: X = shadow record, A = self. A failed allocation is not tested.
 SetupObj_SpawnShadow:
     sta a:SetupObject::shadowSize,x
     sta a:SetupObject::sizeIndex,x
@@ -1902,10 +1921,11 @@ SetupObj_SpawnShadow:
     rts
 
 ; Spawns a projectile of kind A at self + (dx, dy) toward the character Y.
-; In: A = kind, Y = target slot, X = self, $0295/$0297 = dx, dy (dy is also raised by z / 2).
-; Handler = DC:E683[kind], flags = self's camera bits | $AA20; Projectile::parent = self, target = target record,
-; targetSlot = Y, kind = A, paletteId = DC:E6C1[kind] (struct Projectile, object_4); loads the kind's graphics set
-; (Setup_UnpackSetListToRam) and colour row 15. Carry set (from SetupObj_Allocate) if no record.
+; In: A = kind, Y = target slot (low 2 bits), X = self, setupScratch+0 / +2 = dx, dy (dy is also raised
+; by z / 2). Handler = word DC:E683[kind], flags = self's flags & 3 | $AA20; Projectile::parent = self,
+; target = target actor record, targetSlot = Y, kind = A, paletteId = word DC:E6C1[kind] (struct
+; Projectile, object_4); loads the kind's graphics set (Setup_UnpackSetListToRam) and the palette into
+; colour row 15. Out: carry set (from SetupObj_Allocate) if no record was free, else X = projectile.
 SetupObj_SpawnProjectile:
     sta z:<(setupScratch+8)
     sty z:<(setupScratch+10)
@@ -1969,10 +1989,11 @@ SetupObj_SpawnProjectile:
 @done:
     rts
 
-; Spawns a scripted object from record A of D0:BC34 (13 words in bank $C2; set-up opcode
+; Spawns a scripted object from record A of ScriptedObj_Records (13 words in bank $C2; set-up opcode
 ; spawn_main_record): word 0 = allocation flags, handler ScriptedObj_Update; then drawFlags,
 ; initRoutine, idleRoutine, decideRoutine, hitRoutine, startList, hitList, actionTable, shadowSize,
 ; deathRoutine, centerYOffset (Actor::height = its negation), extraStates. Out: X = record.
+; A failed allocation is not tested.
 SetupObj_SpawnFromRecord:
     asl a
     tax
@@ -2044,7 +2065,7 @@ SetupObj_SpawnFromRecord:
     iny
     rts
 
-; Carry set when self is dead (Actor::status bit 15).
+; Carry set when the object X is dead (Actor::status bit 15).
 SetupObj_TestDead:
     lda a:Actor::status,x
     bmi @isDead
@@ -2055,7 +2076,8 @@ SetupObj_TestDead:
     rts
 
 ; Carry clear while a hit display is due: stateTimer < 60 and (an HP change is pending or the damage
-; number effect (effectState $40) runs); carry set otherwise.
+; number effect (effectState $40) runs); carry set otherwise. In: X = self. Also an action-script end
+; test (op $04) of many bosses' hit-reaction actions (Mantis_Action03, Kilroy_Action22, ...).
 SetupObj_TestHitDisplayDone:
     lda a:SetupObject::stateTimer,x
     .a16
@@ -2076,8 +2098,9 @@ SetupObj_TestHitDisplayDone:
     rts
 
 ; Handler of the scripted objects (records from SetupObj_SpawnFromRecord): states 0-3 run action lists
-; (ScriptedObj_States); states 4 and up go to extraStates[state - 4] (JMP ($020C)) when extraStates
-; is set, else to the death states. Format: docs/formats/action-scripts.md.
+; (ScriptedObj_States); states 4 and up jump through extraStates[state - 4] (bank $C2, via
+; setupCallVector) when extraStates is set, else to the death states. In: X = self.
+; Format: docs/formats/action-scripts.md.
 ScriptedObj_Update:
     lda a:SetupObject::state,x
     .a16
@@ -2114,7 +2137,8 @@ ScriptedObj_States:
     .addr .loword(SetupObj_DeathFadeWithCall)
 
 ; State 0: thinkDelay, frameCounter = 0, currentAction = $FF, shadow (shadowSize), initRoutine;
-; actionList = startList, listKind = ACTION_LIST_IDLE, state 2; runs on into ScriptedObj_RunNextAction.
+; actionList = startList, castPending / actionDuration / actionStepRoutine / actionEndTest cleared,
+; listKind = ACTION_LIST_IDLE, state 2; tail-jumps to ScriptedObj_RunNextAction.
 ScriptedObj_Start:
     ldx z:<setupCurObject
     jsr ScriptedObj_SetThinkDelay
@@ -2176,8 +2200,8 @@ ScriptedObj_RunNextAction:
     dec a:SetupObject::state,x
     jmp ScriptedObj_ChooseList
 
-; State 3: calls actionStepRoutine, then ScriptedObj_TestActionDone; when the action is done, requests
-; the spell cast if castPending was set and goes back to state 2. Carry clear (keep the record).
+; State 3: calls actionStepRoutine (if set), then ScriptedObj_TestActionDone; when the action is done,
+; requests the spell cast if castPending was set and goes back to state 2. Carry clear (keep the record).
 ScriptedObj_PerformAction:
     ldx z:<setupCurObject
     lda a:BossObject::actionStepRoutine,x
@@ -2199,13 +2223,13 @@ ScriptedObj_PerformAction:
     clc
     rts
 
-; setupPendingCaster = self: Setup_UpdateObjects starts self's prepared spell.
+; setupPendingCaster = self (setupCurObject): Setup_UpdateObjects then casts self's prepared spell.
 ScriptedObj_RequestCast:
     lda z:<setupCurObject
     sta a:setupPendingCaster
     rts
 
-; Calls initRoutine (JMP ($020C)) if it is set.
+; Calls initRoutine through setupCallVector if it is set (the routine returns with RTS).
 ScriptedObj_CallInitRoutine:
     ldx z:<setupCurObject
     lda a:BossObject::initRoutine,x
@@ -2215,10 +2239,11 @@ ScriptedObj_CallInitRoutine:
 @done:
     rts
 
-; Chooses the next action list. listKind HIT and dead: state 4 and on to SetupObj_CheckDefeated (pops its
-; caller's return address). After an attack list: restarts thinkDelay. When frameCounter has reached
-; thinkDelay: decideRoutine; carry clear = its list (listKind ATTACK). Otherwise listKind IDLE and the list
-; of idleRoutine. Out: A = list address.
+; Chooses the next action list. In: X = self. listKind HIT and dead: state 4, drops its return address and
+; jumps to SetupObj_CheckDefeated (which then returns to ScriptedObj_ChooseList's caller). After an attack
+; list (listKind 0): restarts thinkDelay and frameCounter. When frameCounter has reached thinkDelay:
+; decideRoutine; carry clear = A is its list (listKind ATTACK). Otherwise listKind IDLE and tail-jump to
+; idleRoutine, which returns the list. Out: A = list address (0 when idleRoutine is 0).
 ScriptedObj_PickList:
     lda a:BossObject::listKind,x
     .a16
@@ -2258,7 +2283,7 @@ ScriptedObj_PickList:
 @noIdleRoutine:
     rts
 
-; Calls decideRoutine (JMP ($020C)); returns at once if it is 0.
+; Calls decideRoutine through setupCallVector; returns at once (carry unchanged) if it is 0.
 ScriptedObj_CallDecideRoutine:
     lda a:BossObject::decideRoutine,x
     beq @done
@@ -2267,7 +2292,7 @@ ScriptedObj_CallDecideRoutine:
 @done:
     rts
 
-; Calls hitRoutine (JMP ($020C)); returns at once if it is 0. Unreferenced.
+; Calls hitRoutine through setupCallVector; returns at once if it is 0. Unreferenced.
 ScriptedObj_CallHitRoutine:
     lda a:BossObject::hitRoutine,x
     beq @done
@@ -2276,10 +2301,13 @@ ScriptedObj_CallHitRoutine:
 @done:
     rts
 
-; Carry set when the running action is over. actionEndTest (if set) decides alone. Otherwise: a hit
-; (SetupObj_TakeHitReaction) during an idle list, or death, starts the hit list (hitRoutine's list or
-; hitList, listKind HIT); death during a hit list goes to state 4; actionDuration frames, or else the end
-; of the sprite script, end the action; an idle list also ends when thinkDelay has passed (unless actionFlags bit 0).
+; Carry set when the running action is over. In: X = self. actionEndTest (if set) is called first: carry
+; set ends the action; with carry clear the other checks still run, except the two time-outs below. A
+; hit (SetupObj_TakeHitReaction) during an idle list, or a fatal one during an attack list, starts the
+; hit list (hitRoutine's list or hitList, listKind HIT, thinkDelay = 0; carry set); death during a hit
+; list sets state 4 (carry clear). actionDuration frames (stateTimer) end the action. Without an end
+; test: an idle or hit list's action ends once frameCounter >= thinkDelay (unless actionFlags bit 0),
+; otherwise, with no actionDuration, when the sprite script ends (animDelay = 0).
 ScriptedObj_TestActionDone:
     lda a:BossObject::actionEndTest,x
     beq @noEndTest
@@ -2350,18 +2378,19 @@ ScriptedObj_TestActionDone:
     clc
     rts
 
-; Calls the routine at address A in bank $C2 (stores it in setupScriptPtr, JMP ($0230)); it returns with RTS.
+; Calls the routine at address A in bank $C2 (stores it in setupScriptPtr and jumps through it); it returns with RTS.
 ScriptedObj_CallRoutine:
     sta z:<setupScriptPtr
     jmp (setupScriptPtr)
 
-; Action end test (the `until` of the action script at C2:D81C): carry = SetupObj_TakeEntityOffsetHigh.
+; Action end test (op $04 of the action script data_C2D815): carry = SetupObj_TakeEntityOffsetHigh.
 SetupObj_TestEntityOffsetHigh:
     jsr SetupObj_TakeEntityOffsetHigh
     rts
 
 ; Moves self by xSpeed / ySpeed (whole pixels): each axis is undone and nudged
-; (SetupObj_NudgeVertical / Horizontal) when map or character collision blocks it.
+; (SetupObj_NudgeVertical / Horizontal) when map or character collision blocks it. In: X = self.
+; Also an action move routine (op $02) of many bosses' actions.
 SetupObj_MoveWithCollision:
     lda a:SetupObject::mapX,x
     clc
@@ -2441,7 +2470,8 @@ SetupObj_MoveSubpixelWithCollision:
 @done:
     rts
 
-; Action end test: carry set (and z, zSub, actionHandler cleared) once z is 0 or below: the object has landed.
+; Action end test (op $04): carry set (and z, zSub, actionHandler cleared) once z is 0 or below: the object
+; has landed. In: X = self.
 SetupObj_TestLanded:
     lda a:SetupObject::z,x
     beq @landed
@@ -2498,7 +2528,8 @@ ScriptedObj_RunAction:
     rts
 
 ; Jumps to the handler of opcode A (ActionOp_Handlers). Handlers get Y = offset of the first operand and
-; return Y past their operands (operands are words read with lda [$30],y unless stated).
+; return Y past their operands (operands are words read with lda [setupScriptPtr],y unless stated). X is
+; clobbered; the handlers reload it from setupCurObject.
 ScriptedObj_DispatchOp:
     asl a
     tax

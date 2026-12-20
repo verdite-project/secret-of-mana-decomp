@@ -35,7 +35,7 @@
 7E:000F 1 animFacingBit          scope=animScript note=facing & $80 of the actor: XORed into the x speeds the commands set
 # --- AttackAnim_GetTargetRange (scope=attackRange; ctx-a)
 7E:0000 3 targetDistances        scope=attackRange note=distance byte to each opposing slot (larger of the two distance fields), $FD / $FE / $FF when the slot is absent
-# --- TileGfx_LoadRun (ctx2-a). $03 is only the low half of the 16-bit rotates that build tileGfxSource and stays unnamed.
+# --- TileGfx_LoadRun (ctx2-a). $03 is only the low half of the 16-bit rotates that build tileGfxSource: written tileGfxSource-1 (ctx4 overrides).
 7E:0000 2 tileGfxPlaneFill     in=TileGfx_LoadRun note=2bpp / 3bpp runs: bytes written for the missing upper bitplanes ($FF or 0 from run bits 6 / 5)
 7E:0004 3 tileGfxSource        in=TileGfx_LoadRun note=offset of the run's first tile in its graphics set (tile * bytes per tile; added to the Map_TileGraphicsLists address), then the long pointer read through
 7E:0008 2 tileGfxTilesLeft     in=TileGfx_LoadRun note=tiles in the run (list byte + 1); counts down in the 2bpp / 3bpp loops
@@ -57,8 +57,8 @@
 7E:0004 3 groundMapPtr           in=Actor_ReadGroundTile note=long pointer to the layer's tile map (7F:0000 layer 1, 7F:4000 layer 2 from layerFlags bit 7)
 7E:0007 3 groundPropsPtr         in=Actor_ReadGroundTile note=long pointer to the layer's tile properties (layer1TileProps 7F:B800 / layer2TileProps 7F:BC00), 4 bytes per tile
 # --- Actor_LoadPaletteById (ctx3-a)
-7E:000C 1 paletteLoadId          in=Actor_LoadPaletteById note=palette number read at entry (C8:1000 + id * 30)
-7E:000A 2 paletteColoursLeft     in=Actor_LoadPaletteById note=colours left to copy (15)
+7E:000C 1 paletteLoadId          in=Actor_LoadPaletteById,Character_SetPaletteCycle,Character_LoadPalette8DIfCycling note=palette number read at entry (C8:1000 + id * 30)
+7E:000A 2 paletteColoursLeft     in=Actor_LoadPaletteById,Actor_RestorePalette note=colours left to copy (15)
 7E:000D 3 paletteSourcePtr       in=Actor_LoadPaletteById note=long pointer into Pal_Sprites for the copy
 # --- World_ExpandMode7Tiles (ctx3-a)
 7E:0000 3 m7PixelSource          in=World_ExpandMode7Tiles note=long pointer to the packed pixels (two 4-bit pixels a byte, bank $C6 from $0000); the page byte runs up to $20
@@ -75,3 +75,55 @@
 7E:0000 3 animStepFramePtr       in=Actor_LoadAnimFrameTiles note=long pointer to the animListPtr entry of animStep (bank $D1), then to the frame's entry in the type's frame table (bank frameBank)
 # --- AttackAnim_Choose (ctx3-a)
 7E:0000 2 attackAnimKey          in=C1:E429-C1:E471 note=offset added to the attack-animation record: target bits << 4, status kind << 2, the target's combatFlags bit 1, frameCounter bit 0
+# --- world-map party frames (ctx4): World_LoadPartySpriteTilesBody loads 4 frames of the 3 characters;
+# Actor_DmaFrameTiles DMAs each frame's tiles and Actor_CopyFramePieces stores its piece words in a buffer
+7E:0000 2 frameTileVramAddr      in=Actor_DmaFrameTiles,Dma_TileRowsTo8Channels note=VRAM word address of the frame's tiles ($6000 + frameTile * 16); +$100 (inc of the high byte) for the second tile row
+7E:0000 2 framePiecesLeft        in=Actor_CopyFramePieces note=piece words still to copy (of 8)
+7E:001C 2 framePieceOffset       in=Actor_CopyFramePieces,World_LoadPartySpriteTilesBody note=byte offset in worldPartyFramePieces of the next frame's pieces; starts at 0, +$10 per frame copied
+7E:001E 1 partyFramesLeft        in=World_LoadPartySpriteTilesBody note=animation frames still to load for the three characters (4)
+7E:E700 $C0 worldPartyFramePieces note=4 frames x 3 characters, 16 bytes each: the 8 piece words of each world-map character frame (Actor_CopyFramePieces; unused pieces $7F7F). Inside actor slot 3's record, which the world map does not use
+# --- World_BuildOam / World_AddObjectSprites (ctx4, audit names adapted): the 8 entries of World_ObjectSpriteLists
+7E:0000 2 objectBearing          in=World_BuildOam,World_AddObjectSprites note=first word of the object's sprite list: its angle on the horizon, compared with flightHeading (difference wraps at $400; drawn within +-$80); bit 7 also selects 4 sprites instead of 3
+7E:0002 2 objSpriteX             in=World_AddObjectSprites note=screen x of the next sprite: $80 - 1.5 * (angle difference), then -16 or -12 for the first and +8 per sprite
+7E:0004 2 objSpritesLeft         in=World_AddObjectSprites note=sprites left to add (4 or 3)
+7E:0012 2 objectListOffset       in=World_BuildOam note=word offset of the object in World_ObjectSpriteLists (0-$E)
+# --- Event_CombineFlag (ctx4)
+7E:0002 1 combinedFlagValue      in=Event_OpCombineFlag note=the flag's low nibble, then combined with the operand (or / eor by operand bits 5-7); stored when operand bit 7, jump taken when nonzero
+# --- Event_OpIfFlagInRange (ctx4)
+7E:0001 1 flagRangeByte          in=C1:F144-C1:F150 note=script byte 2: low nibble the highest, high nibble the lowest flag value of the range
+7E:0000 1 flagRangeMax           in=Event_OpIfFlagInRange note=highest flag value in the range (byte 2 low nibble)
+7E:0001 1 flagRangeMin           in=C1:F150-C1:F16F note=lowest flag value in the range (byte 2 high nibble)
+7E:0002 2 eventPieceWord         in=Event_OpDrawMapPiece note=script word ww: bytes swapped, repacked into pieceRowAddr like Map_LoadFrame's destination
+# --- Hud_DrawFrame (ctx4)
+7E:0000 2 hudFrameVram           in=Hud_DrawFrame note=X on entry: VRAM address of the frame's top-left tile; rows at +$20 / +$40, pad tile at +1, attributes at +$24
+# --- Hud_AddIconSprite (ctx4)
+7E:0002 1 iconScreenX            in=Hud_AddIconSprite note=(B & $1F - 2) * 8: screen x of the icon; stored with iconScreenY as the OAM position word
+7E:0003 1 iconScreenY            in=Hud_AddIconSprite note=$C7
+7E:0000 2 iconAttrBits           in=Hud_AddIconSprite note=palette bits (A & $0E00) | priority $3000, or-ed with the tile in Y
+# --- Event_OpSetActorByte (ctx4)
+7E:0000 1 actorByteOffset        in=Event_OpSetActorByte note=script byte 2: offset in the second half of the actor record (+$100)
+7E:0001 1 actorByteValue         in=Event_OpSetActorByte note=script byte 3: the value written
+7E:0002 2 actorByteTarget        in=Event_OpSetActorByte note=offset of the actor written (trigger actor, other actor or character n by the operand)
+# --- Event_OpIfController (ctx4)
+7E:0002 1 testCharacterBits      in=Event_OpIfController note=operand low nibble (3 -> 4): character bits to test; 0 = test that the controller drives nobody
+7E:0003 1 controllerCharBits     in=Event_OpIfController note=controllerCharMask of the controller in the operand's high nibble (0 = the first with bit 7 set, else controller 2)
+# --- TileGfx_LoadAnimatedTiles / Obj_LoadMirroredTiles (ctx4)
+7E:0000 1 animTilePage           in=TileGfx_LoadAnimatedTiles note=animated tile page being loaded (0-7): VRAM $3600 + page * $40
+7E:0002 2 mirroredTileVram       in=Obj_LoadMirroredTiles note=VRAM address of the next tile ($6000, +$10 per tile); its mirrored copy goes to +$100
+# --- HUD icons (ctx4)
+7E:0000 2 hudIconVram            in=Hud_LoadIconTiles,Hud_LoadIconForType note=VRAM address of the next character's icon ($7E80, +$20 per icon; second tile row at +$100)
+# --- palette row copies (ctx4): one row of 15 colours (colour 0 skipped)
+7E:0000 2 rowColoursLeft         in=Map_CopySpritePalette,Map_LoadBgPalettes,World_LoadPalette,Palette_LoadSpriteRow,Actor_LoadPalette note=colours still to copy into the current palette row (15)
+# --- Ai_RunAndApplyAction, move in a direction (ctx4)
+7E:000C 1 prevFacing             in=C1:DAE5-C1:DB27 note=facing before the move action; compared as one word with prevAnimId against facing / animId: animKey is reset ($FF) only when either changed
+7E:000D 1 prevAnimId             in=C1:DAE5-C1:DB27 note=animId before the move action
+# --- event flag ops (ctx4, audit name flagNibble)
+7E:0000 1 flagNibble             in=Event_OpIncFlag,Event_OpDecFlag,Event_OpSetFlag note=new low-nibble value stored into eventFlags,x (Event_StoreFlagNibble keeps the high nibble)
+7E:0010 2 refreshActor           in=Event_OpRefreshObjects note=actor being refreshed: from the last object slot ($1600, or $0A00 in the small entity mode) down to $0600
+7E:0000 2 typeRecordWordsLeft    in=Object_LoadTypeRecord note=words of the 16-byte type record still to copy (8)
+7E:0002 1 actionAnimId           in=Event_StartActorAction note=script byte 2: the animation the actor is given (animId)
+7E:0000 2 newAnimStep            in=Event_OpSetAnimStep note=script word 2-3, stored as the actor's animStep word
+7E:0002 1 bg3BlocksLeft          in=Bg3_LoadTiles note=16-byte blocks still to copy and expand into shifted copies (8)
+7E:0000 1 rotatedByte            in=Gfx_RotateBytesLeft note=copy of the source byte: lsr moves its bit 0 into carry, rol puts it at bit 0 of the original (rotate left by one bit)
+7E:0000 2 vramFillValue          in=World_LoadTiles,Map_InitBg3 note=Map_InitBg3: 0, clearing the $1000 bytes of the BG3 tilemap at VRAM $5800. World_LoadTiles: value the fixed-source DMA reads (A1T7 = 00:0000): 0 for the $1000 bytes at VRAM $5000, then each World_VramFills entry's byte
+7E:0002 1 bgTileBaseNibble       in=C1:FD78-C1:FD80 note=the BG tile base nibble (here the constant 0), placed in both halves of BG12NBA

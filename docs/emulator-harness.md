@@ -264,7 +264,7 @@ then runs the script with the game's own handlers:
 |---|---|---|
 | `{"warp": n}` (door record n, `C8:3000`) | `18+(n>>8)` `n`, `00` | `Event_OpWarp` -> `Event_Trigger` `$800+n`: door record to `mapId` / `doorTargetX/Y` / `doorMode`, `Camera_SaveStateAndBackup`, `mapChangeState = $40`; the field loop runs the door transition and `Map_Load` (header, layers, entity spawn, the map's entry trigger) |
 | `{"event": n}` (`$000-$7FF`) | `10+(n>>8)` `n` | `Event_OpJump` -> `Event_Trigger` n: the script table lookup (`C9:0000` / `CA:0000`); the VM continues in the ROM script |
-| `{"trigger": t}` | `$800+`: as warp; `$C00+`: `1C t`; `$D00+`: `1D t&$3F`, `00` | spot triggers: `$C00+` sets `mapChangeFlags = 4` (the Mode 7 scene at `C6:4000`), `$D00+` calls `Map_RequestLoad` (`mapChangeState = $81`: Flammie and the world map) |
+| `{"trigger": t}` | `$800+`: as warp; `$C00+`: `1C t`; `$D00+`: `1D t&$3F`, `00` | spot triggers: `$C00+` sets `mapChangeFlags = 4` (the Mode 7 scene at `C6:4000`), `$D00+` calls `Field_RequestWorldMapLanding` (`mapChangeState = $81`: Flammie and the world map) |
 | `{"script": "hex"}` | the bytes | anything else, e.g. `1E80` = `give_item $80`, `2B01` = `party_add 1` |
 
 After the action the job plays `frames` frames of seeded input (`explore.py` profiles:
@@ -433,6 +433,42 @@ Per module and all findings: `docs/handoff/coverage.md`; what each batch reached
 | `misc1` | legit | 8 | 8 | staff roll (event `$4FD`, 30,000 frames), second controller (x4, `--port2`), save screen, load of slot 0/1 through the real load screen |
 | `spells1`, `spells2` | forced | 384 | 116 | `partyF` (poked party, spells, MP) warped to maps, `cast` profile |
 | `t1`, `mtest` | legit, forced | 5 | 5 | tests |
+
+**After the second round (`cover2`, 2026-12-20).** Legit set 76,335 addresses, forced set
+66,103; of 190,890 database code bytes **142,505 executed in the legit set (74.7%), 169,300
+in legit+forced (88.7%)**; tier 2: 10,758 bytes confirmed, tier 3: 5,003. Details, findings
+and what is still missing: `docs/handoff/cover2.md`.
+
+| Batch | Set | Jobs | Results | What |
+|---|---|---|---|---|
+| `spells3`, `rare2` | forced | 11 | 11 | `cast2` through the ring menu at magic level 8 with magicExp `$FF` (the only level whose effect blocks run the Fx engine); 100 Evil Gates for the 1-in-64 Streaks variant |
+| `bosses2`, `bosses2r`, `bosses3`, `bosses3b` | forced | 155 | 155 | every boss type `$57-$7F` in its map, entity flag poked into range, party kept alive, `fight`, monster hp cut in steps (3 crashed runs left out) |
+| `monsters2` | forced | 50 | 50 | 25 maps placing every monster type, `fight` |
+| `weapons2` | forced | 6 | 6 | every weapon-ring entry equipped, charged attacks; item ring |
+| `flight2`, `flight3` | legit | 34 | 34 | Flammie Drum from `party3w`, free flight, globe / flat map, landing; spot-2 auto flights |
+| `misc2` | legit | 6 | 6 | save over an occupied slot, naming screens, game over |
+
+### Second-round tools and job fields (`cover2`)
+
+- `mkcover2.py bosses|spells|monsters|weapons|flight|list-bosses NAME` writes these job
+  lists (door records and map entities are read at generation time; see its docstring).
+- `profiles2.py`: profiles `cast2` (ring menu caster that polls `ringRunning` / `ringAnimState`
+  / `ringModeFlags` every frame; `profile_opt` `chars`, `spirits`, `spells`, `combos`,
+  `rounds`), `fight` (walk to the nearest live monster actor, attack, charge to a gauge level,
+  occasional casts), `weapons`, `items`, `fly` (`land` = share of long B holds), `drum`
+  (item-ring entry `entry`, then `fly`). `jobs.py` registers them.
+- New job fields (`jobs.py`): `repoke` (WRAM writes every frame after the action fired),
+  `late_pokes` (`[frame, addr, hex]`, once), `monster_hp` (`[frame, percent]`: hp of every live
+  monster actor in slots 3-15 set to that share of hpMax). A job whose program counter is in
+  `$00:FF00-FFFF` at a frame end stops and its result gets `"crash"`; leave its coverage chunk
+  out of the merge (`build/cover2/polluted.py` lists such chunks).
+- `SOM_COV_MERGED_DIR=DIR` makes `coverage.py`, `batch.py` and `dbreport.py` read and write
+  the merged sets in `DIR` (per-run files stay in `build/emu/coverage/`): a round can merge
+  beside the published files and replace them once at the end. `batch.py` now allows up to
+  6 workers.
+- `probe.py JOB` runs one job untraced and lists which routines ran (from the emulator's
+  code/data log; note it marks operand bytes as code too); `unexec.py` lists database
+  routines by never-executed bytes, `--ranges` the tier-2/3 ranges never executed.
 
 The tables below are the first runs (before `cover`), measured against the old survey
 pickle; kept for the record.
@@ -663,7 +699,9 @@ trigger tile at (40, 54) on the right bank.
 - **Interrupt handlers** are entered with whatever M/X the interrupted code had, so their
   first instructions show several flag states (the `flags` findings at `C0:8A4B` and
   `C0:C0A8`). That is real, not an error of the trace.
-- **Coverage is what play reached.** See the numbers above for how far that is. Not
+- **Coverage is what play reached.** See the numbers above for how far that is. (The second
+  round reached the spell effects, the boss fights, the flight and the overview screens; what
+  is still missing is listed in `docs/handoff/cover2.md`.) Before it, not
   exercised (or barely): spell effect playback (`Fx_RunSpellEffect` `C1:3B3C` never ran;
   module_e_3 15%, module_e_2 21%), the world map / flight / mode 7 scene (batch `spots1`,
   304 jobs from `mkjobs.py spots`, prepared in `build/emu/batch/spots1` but not run),

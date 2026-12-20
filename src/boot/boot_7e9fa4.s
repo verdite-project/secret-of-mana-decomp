@@ -12,9 +12,9 @@
 .export Task_GetParentId, Task_GetCurrentId, Task_FindById, Task_SetDirectPage, Title_WaitForMessage
 .export Boot_Main, Boot_MainAlternate
 
-; In: A = block row, X = task to ask. Sends message type 3 with the row and waits for
-; the reply; if its payload is non-zero, re-uploads the palette and restarts the output
-; tiles for row * $20 tiles.
+; Asks the creator for the next block row: sends message type 3 with the row and waits for
+; the reply; if its payload is non-zero, re-uploads the palette and restarts the output tiles
+; at tile row * $40 (Pic_StartRowTiles). In: A = block row, X = task to ask.
 Pic_RequestRow:
     phd
     php
@@ -83,8 +83,9 @@ Pic_RequestRow:
     pld
     rts
 
-; In: A = creator task, X = bit stream. Decodes 12 rows of 16 macroblocks (DB = 0); the
-; high byte of the creator word seeds the luminance DC (00:0110). Stream in 00:0116.
+; Decodes the picture: 12 rows of 16 macroblocks, asking the creator before each row
+; (Pic_RequestRow). In: A = creator task, X = bit stream (kept in picBitReader). The high byte
+; of A seeds picDcLuma; picDcCb and picDcCr start at 0. DB = 0 inside.
 Pic_Decode:
     phd
     php
@@ -141,7 +142,7 @@ Pic_Decode:
     pld
     rts
 
-; Allocates $600 bytes for the Huffman tree (7F:008A).
+; Allocates $600 zeroed bytes for the Huffman tree (huffTree).
 Huff_AllocTree:
     phd
     php
@@ -183,9 +184,10 @@ Huff_FreeTree:
     pld
     rts
 
-; In: A = bank, X = address of the tree description. Reads a node count and, per node,
-; two child bytes, turned into pointers into the node table (values past the node
-; range become leaf slots); then the leaf values. Out: A = first word of the stream.
+; Builds the Huffman tree in huffTree from a description. In: A = bank, X = address. The
+; first word's high byte n is the node count; then n pairs of child bytes, each c pointing
+; c + 1 nodes past the current one (4 bytes per node) or, past the node area, to a leaf slot
+; at huffTree + $3FC; then n + 1 leaf values (stored as words). Out: A = the first word.
 Huff_BuildTree:
     phd
     php
@@ -425,6 +427,9 @@ Huff_ReadValue:
     pld
     rts
 
+; Installs the frame IRQ: V-IRQ at line $C0 (VTIME), irqVector = JML Irq_Handler, the NMI
+; vector's first byte = RTI; counts irqUseCount up, acknowledges TIMEUP/RDNMI, waits for
+; the start of a vblank and enables the V-IRQ (nmitimenShadow bit 5).
 Irq_Install:
     phd
     php
@@ -473,6 +478,8 @@ Irq_Install:
     pld
     rts
 
+; Releases the frame IRQ: lowers irqUseCount and, when it reaches 0 (or was 0), clears the
+; V-IRQ enable (nmitimenShadow bit 5) in NMITIMEN.
 Irq_Release:
     phd
     php
@@ -500,6 +507,12 @@ Irq_Release:
     pld
     rts
 
+; Frame IRQ (line $C0; JML from irqVector), saving A/X/Y/D/DB/P: does nothing while
+; irqUseCount is 0. Otherwise queues the OAM upload, kicks the DMA queue, ticks timers, waits
+; for vblank (RDNMI, with NMITIMEN bit 7 set meanwhile), runs the DMA queue with a scanline
+; limit from Ppu_CountQueued, flushes the PPU write queue, runs deferred calls, releases
+; finished DMAs, commits shadows, ticks timers, reads the pads, reaps dead tasks; then
+; Task_Preempt, and when it returns a task (X) sends it a front message from the current one. RTI.
 Irq_Handler:
     phd
     php
@@ -578,6 +591,8 @@ Irq_Handler:
     pld
     rti
 
+; Allocates the 5 zeroed pad records ($10 bytes each, joyPads), polls the multitap
+; (Joy_PollTapStatus) and enables auto-joypad reading (nmitimenShadow bit 0).
 Joy_Init:
     phd
     php
@@ -604,6 +619,7 @@ Joy_Init:
     pld
     rts
 
+; Frees the pad records and disables auto-joypad reading. Unreferenced.
 Joy_Shutdown:
     phd
     php
@@ -651,6 +667,7 @@ Joy_SetPadOwner:
     pld
     rts
 
+; Makes the current task the owner of a pad. In: A low = pad 0-4, or 5 and up for all 5.
 Joy_Claim:
     phd
     php
@@ -716,6 +733,7 @@ Joy_Claim:
     pld
     rts
 
+; Clears a pad's owner. In: A low = pad 0-4, or 5 and up for every pad the current task owns.
 Joy_Release:
     phd
     php
@@ -783,6 +801,8 @@ Joy_Release:
     pld
     rts
 
+; Sets JoyPadRecord::pressMask (the buttons whose presses are sent to the owner as messages).
+; In: A low = pad 0-4, or 5 and up for every pad the current task owns; X = mask (16-bit).
 Joy_SetMask:
     phd
     php
@@ -852,8 +872,8 @@ Joy_SetMask:
     pld
     rts
 
-; As Joy_SetMask for the pad record's second mask (+$A): A = pad 0-4, or 5 = every pad
-; owned by the current task; X = mask. Unreferenced.
+; As Joy_SetMask for JoyPadRecord::releaseMask: A low = pad 0-4, or 5 and up for every pad
+; the current task owns; X = mask. Unreferenced.
 Joy_SetSecondMask:
     phd
     php
@@ -923,7 +943,7 @@ Joy_SetSecondMask:
     pld
     rts
 
-; Makes the current task the receiver of tap-status messages (7F:0097).
+; Makes the current task the receiver of tap-status messages (joyNotifyTask).
 Joy_SetNotifyTask:
     phd
     php
@@ -962,9 +982,11 @@ Joy_ClearNotifyTask:
     pld
     rts
 
-; Polls the multitap detection lines: with WRIO = $FF and = $00, reads bit 1 of JOYSER0
-; and JOYSER1 up to 8 times each; the result (bits 5 and 6) goes to 7F:0096. When it
-; changes, sends message type $FE, payload 3 and the status to the task in 7F:0097.
+; Polls the multitap detection line (bit 1 of JOYSER0 / JOYSER1, up to 8 reads each) with
+; the latch ($4016) high, then low; D = $4000 inside. Port 1 gives bit 6, port 2 bit 7 of the
+; status. When it changed, stores it in joyTapStatus and, if joyNotifyTask is set, sends
+; that task message kind $FE with payload+1 = 3; payload+2 is read from the stack after the
+; status was pulled, so it gets the saved P byte, not the status. Out: A = new status.
 Joy_PollTapStatus:
     phd
     php
@@ -1050,6 +1072,8 @@ Joy_PollTapStatus:
     pld
     rts
 
+; Port-1 reader for a plain pad: Out: A = JOY1 (auto-read). Also stores 0 to 00:0094 (DB = 0),
+; not to joyForcedBits (7F:0094). Entry 0 of Joy_Port1ReadHandlers.
 Joy_ReadPort1Auto:
     phd
     php
@@ -1088,7 +1112,8 @@ Joy_ReadPort1Auto:
     pld
     rts
 
-; Port-1 reader for the second pad of the port: JOY3 | 7F:0094. Table 7E:A60D.
+; Port-1 reader for the second pad of a multitap: Out: A = JOY3 | joyForcedBits. Entry 1 of
+; Joy_Port1ReadHandlers.
 Joy_ReadPort1Data2:
     phd
     php
@@ -1101,6 +1126,9 @@ Joy_ReadPort1Data2:
     pld
     rts
 
+; Port-1 reader for the multitap's other pads: with WRIO bit 6 low clocks 16 bits from
+; JOYSER0, data line 1 into A and line 2 into 00:0094 (DB = 0; joyForcedBits is 7F:0094).
+; Out: A = the line-1 pad word. Entry 2 of Joy_Port1ReadHandlers.
 Joy_ReadPort1Serial:
     phd
     php
@@ -1158,7 +1186,7 @@ Joy_ReadPort1Serial:
     pld
     rts
 
-; Port-1 reader for no pad: returns 7F:0094. Table 7E:A60D.
+; Port-1 reader for no pad: Out: A = joyForcedBits. Entry 3 of Joy_Port1ReadHandlers.
 Joy_ReadPort1None:
     phd
     php
@@ -1177,6 +1205,8 @@ Joy_Port1ReadHandlers:
     .addr .loword(Joy_ReadPort1Serial)
     .addr .loword(Joy_ReadPort1None)
 
+; Port-2 reader for a plain pad: Out: A = JOY2 (auto-read). Also stores 0 to 00:0094 (DB = 0),
+; not to joyForcedBits. Entry 0 of Joy_Port2ReadHandlers.
 Joy_ReadPort2Auto:
     phd
     php
@@ -1215,7 +1245,8 @@ Joy_ReadPort2Auto:
     pld
     rts
 
-; Port-2 reader for the second pad of the port: JOY4 | 7F:0094. Table 7E:A6AF.
+; Port-2 reader for the second pad of a multitap: Out: A = JOY4 | joyForcedBits. Entry 1 of
+; Joy_Port2ReadHandlers.
 Joy_ReadPort2Data2:
     phd
     php
@@ -1228,6 +1259,9 @@ Joy_ReadPort2Data2:
     pld
     rts
 
+; Port-2 reader for the multitap's other pads: with WRIO bit 7 low clocks 16 bits from
+; JOYSER1, data line 1 into A and line 2 into 00:0094 (DB = 0). Out: A = the line-1 pad word.
+; Entry 2 of Joy_Port2ReadHandlers.
 Joy_ReadPort2Serial:
     phd
     php
@@ -1285,7 +1319,7 @@ Joy_ReadPort2Serial:
     pld
     rts
 
-; Port-2 reader for no pad: returns 7F:0094. Table 7E:A6AF.
+; Port-2 reader for no pad: Out: A = joyForcedBits. Entry 3 of Joy_Port2ReadHandlers.
 Joy_ReadPort2None:
     phd
     php
@@ -1304,6 +1338,10 @@ Joy_Port2ReadHandlers:
     .addr .loword(Joy_ReadPort2Serial)
     .addr .loword(Joy_ReadPort2None)
 
+; Reads pad X/2 (0-4). With a port-1 multitap (joyTapStatus bit 6) pads 0-3 use
+; Joy_Port1ReadHandlers and pad 4 moves to port 2; with a port-2 multitap (bit 7) pads 1-4
+; use Joy_Port2ReadHandlers; otherwise pad 0 = JOY1, pad 1 = JOY2, others $0001 (absent).
+; In: X = pad * 2. Out: A (16-bit) = pad bits; bits 0-3 nonzero = no pad.
 Joy_ReadPad:
     phd
     php
@@ -1356,6 +1394,10 @@ Joy_ReadPad:
     pld
     rts
 
+; Reads the 5 pads (when nmitimenShadow bit 0): updates JoyPadRecord held, pressed,
+; released and connected, and sends a $FE message (payload+1: 1 = pressed, 2 = released;
+; +2 pad number; +3 the bits) to the pad's owner (task id 2 or more) for bits in pressMask /
+; releaseMask. L+R+Select+Start soft-resets through Header_ResetVector.
 Joy_Update:
     phd
     php
@@ -1505,7 +1547,7 @@ Joy_Update:
     pld
     rts
 
-; Out: A = the tap status (7F:0096; bit 6 is the pause condition, see Title_HandlePause).
+; Out: A = joyTapStatus (bit 6 is the pause condition, see Title_HandlePause).
 Joy_GetTapStatus:
     phd
     php
@@ -1524,6 +1566,8 @@ Joy_GetTapStatus:
     pld
     rts
 
+; Sets up the task system: a zeroed pool of 20 task blocks of $10 bytes (taskPool) linked
+; into taskFreeHead; clears taskSlotInUse, the ready and yielded lists and taskCurrent.
 Task_InitPool:
     phd
     php
@@ -1574,6 +1618,7 @@ Task_InitPool:
     pld
     rts
 
+; Frees the task pool. Unreferenced.
 Task_FreePool:
     phd
     php
@@ -1593,6 +1638,10 @@ Task_FreePool:
     pld
     rts
 
+; Runs the task system until every spawned task has ended: installs the frame IRQ, keeps S
+; in schedCallerStack, creates the idle task (descriptor 7E:600A) in front of the ready list
+; and jumps into Task_Resume. Control comes back through Task_IdleMain, which returns from
+; here once taskLiveCount is 0 (after releasing the IRQ).
 Task_RunScheduler:
     phd
     php
@@ -1623,6 +1672,8 @@ Task_RunScheduler:
     sta a:TaskBlock::link,x
     jmp Task_Resume
 
+; Idle task: yields (Task_WaitMessage with X = 0) until taskLiveCount is 0, then restores
+; schedCallerStack, releases the IRQ and returns from Task_RunScheduler.
 Task_IdleMain:
     rep #$20
     .a16
@@ -1640,6 +1691,8 @@ Task_IdleMain:
     pld
     rts
 
+; Inserts task block X into the ready list (taskReadyHead) in ascending TaskBlock::priority,
+; after the tasks of equal priority. X preserved.
 Task_InsertReady:
     phd
     php
@@ -1680,10 +1733,15 @@ Task_InsertReady:
     pld
     rts
 
+; Far wrapper of Task_Yield. Unreferenced.
 Task_YieldFar:
     jsr Task_Yield
     rtl
 
+; Suspends the current task (interrupts off; S saved in its block): with messages queued it
+; goes back into the ready list (state 2), else onto taskYieldedHead (state 4, waiting).
+; Falls into Task_SwitchNext / Task_Resume, which start the head of the ready list.
+; Out, when the task runs again: X = the message taken from its queue (Msg_Take).
 Task_Yield:
     phd
     php
@@ -1720,6 +1778,7 @@ Task_Yield:
     sta a:TaskBlock::link,x
     stx a:.loword(taskYieldedHead)
 
+; Takes the head of the ready list, creating a new idle task (7E:600A) when it is empty.
 Task_SwitchNext:
     rep #$20
     .a16
@@ -1736,6 +1795,10 @@ Task_SwitchNext:
     rep #$20
     .a16
 
+; Makes task X current and switches to its stack. State 8 (new): starts its entry by RTL
+; (stack from Task_InitStack); state $10 (ending): resets D and S to its stack page and
+; starts its exit routine by RTL; otherwise state 1 and returns from its Task_Yield with X =
+; the next queued message.
 Task_Resume:
     lda a:TaskBlock::link,x
     sta a:.loword(taskReadyHead)
@@ -1749,7 +1812,7 @@ Task_Resume:
     cmp #$08
     beq @startEntry
     cmp #$10
-    beq @startFramed
+    beq @startExitRoutine
     lda #$01
     sta a:TaskBlock::state,x
     rep #$20
@@ -1772,7 +1835,7 @@ Task_Resume:
     cli
     dec a:.loword(irqWindowCount)
     rtl
-@startFramed:
+@startExitRoutine:
     rep #$20
     .a16
     tsc
@@ -1794,6 +1857,9 @@ Task_Resume:
     dec a:.loword(irqWindowCount)
     rtl
 
+; Frees one task from taskDeadHead per call: its heap blocks, timers, message queue, held
+; messages and private block, then clears it and gives back its block and stack slot
+; (Task_FreeSlot).
 Task_ReapDead:
     phd
     php
@@ -1847,6 +1913,9 @@ Task_ReapDead:
     pld
     rts
 
+; A task's entry or exit routine returns here (Task_InitStack puts it on the task stack):
+; marks the current task ending (state $10), moves it to taskDeadHead, lowers taskLiveCount
+; and switches to the next task.
 Task_ReturnTrampoline:
     sep #$20
     .a8
@@ -1865,6 +1934,10 @@ Task_ReturnTrampoline:
     dec a:.loword(taskLiveCount)
     jmp Task_SwitchNext
 
+; Builds a new task's start frame at the top of its stack page (bank 0, DB = 0 inside):
+; $F7 entry - 1 and bank, $FA Task_ReturnTrampoline - 1 (bank $7E), $FD exit - 1 and bank,
+; so RTL from S = page + $F6 starts the entry. In: X = stack page, Y = task descriptor in bank 0
+; (+0 entry, +2 bank, +4 exit routine).
 Task_InitStack:
     phd
     php
@@ -1899,6 +1972,10 @@ Task_InitStack:
     pld
     rts
 
+; Gives task block X a stack slot: the first free byte of taskSlotInUse (set to A), which
+; gives the task id (2-21) and its stack page (id * $100, TaskBlock::savedStack = page + $F6),
+; and builds the start frame (Task_InitStack). In: A low = creator id, X = block, Y = descriptor.
+; Out: X = block, or 0 when all 20 slots are taken.
 Task_AllocSlot:
     phd
     php
@@ -1963,6 +2040,8 @@ Task_AllocSlot:
     pld
     rts
 
+; Gives back task block X: clears its taskSlotInUse byte (from the page of savedStack) and
+; pushes the block onto taskFreeHead.
 Task_FreeSlot:
     phd
     php
@@ -1990,6 +2069,11 @@ Task_FreeSlot:
     pld
     rts
 
+; Creates a task (not yet ready) from a 10-byte descriptor, copied to the frame: +0 entry,
+; +2 bank, +3 priority, +4 exit routine, +8 private block size. Takes a block from taskFreeHead,
+; sets creatorId (current task, or 1), stack slot, priority, state 8, a timer and the private
+; block (Mem_AllocFilled, when the size is nonzero). In: A low = descriptor bank, X = address.
+; Out: X = task block, 0 when none is free.
 Task_Create:
     phd
     php
@@ -2074,6 +2158,9 @@ Task_Create:
     pld
     rts
 
+; Creates a task (Task_Create) and makes it ready, counting it in taskLiveCount; interrupts off
+; meanwhile. In: A low = descriptor bank, X = descriptor. Out: X = task block (0 = failed),
+; A low = its id.
 Task_Spawn:
     phd
     php
@@ -2144,6 +2231,9 @@ Task_WaitOnTimer:
     pld
     rts
 
+; Waits for a message with a timeout: X = frames on the task's timer; X = 0 just yields once
+; (an empty queue is marked $FFFF so the task stays ready). Out: X = message, or 0 when the
+; timeout or nothing came (the task's own $FF timer message is freed).
 Task_WaitMessage:
     phd
     php
@@ -2199,6 +2289,8 @@ Task_WaitMessageDone:
     pld
     rts
 
+; Gives up the rest of the frame (from Irq_Handler): marks an empty message queue $FFFF so
+; the current task stays ready, then Task_Yield. Out: X = a message taken from the queue, or 0.
 Task_Preempt:
     phd
     php
@@ -2228,6 +2320,9 @@ Task_Preempt:
     pld
     rts
 
+; Wakes task X: when it is waiting (state 4) unlinks it from taskYieldedHead, sets state 2
+; and inserts it into the ready list; a waiting task missing from that list gets state $80.
+; Other states are left alone. X preserved.
 Task_MakeReady:
     phd
     php
@@ -2274,6 +2369,8 @@ Task_MakeReady:
     pld
     rts
 
+; Kills a task: finds it, wakes it and sets state $10, so that its next run starts its exit
+; routine (Task_Resume). In: A low = task id. Interrupts off meanwhile.
 Task_Kill:
     phd
     php
@@ -2303,6 +2400,7 @@ Task_Kill:
     pld
     rts
 
+; Out: A low = the current task's creatorId (1 when no task runs). X = taskCurrent.
 Task_GetParentId:
     phd
     php
@@ -2325,6 +2423,7 @@ Task_GetParentId:
     pld
     rts
 
+; Out: A low = the current task's id (1 when no task runs). X = taskCurrent.
 Task_GetCurrentId:
     phd
     php
@@ -2347,6 +2446,7 @@ Task_GetCurrentId:
     pld
     rts
 
+; Finds the task block with an id. In: A low = id. Out: X = block, 0 when not found (or A = 0).
 Task_FindById:
     phd
     php
@@ -2396,6 +2496,8 @@ Task_FindById:
     pld
     rts
 
+; Points D at the current task's stack page (S & $1F00), so a task can keep variables at the
+; bottom of its page. A is clobbered.
 Task_SetDirectPage:
     php
     rep #$20
@@ -2446,6 +2548,12 @@ Task_GetTimer:
     pld
     rts
 
+; Boot set-up: clears and reserves 7F:0000-032D (Boot_ClearBss), unpacks BootData_Lz to 7E:5000,
+; resets the PPU write queue and registers, Defer_Init, seeds the RNG from four SRAM words
+; (30:6001/6401/6801/6C01 XORed), sets up the task, message, timer, pad, DMA, VRAM, palette,
+; tile-area and tilemap systems, unpacks TitleFoliage_Lz (7E:2000), TitleLogo_Lz (7E:4000)
+; and TitleFont_Lz (7E:4C00) and queues INIDISP = 0. DMAs run at once meanwhile
+; (dmaRunImmediately).
 Boot_Init:
     phd
     php
@@ -2539,9 +2647,10 @@ Boot_Finish:
     pld
     rts
 
-; In: X = frames. If tap-status bit 6 is set while the screen is at full brightness:
-; sound command $F6, then toggles the pause marker every $30 frames, passing other
-; messages back to itself, until the bit clears; removes the marker, sound command $F7.
+; If tap-status bit 6 is set while the screen is at full brightness: sound command $F6, then
+; toggles the pause marker every $30 frames (own timer), dropping pad messages and passing
+; other messages back to itself, until the bit clears; removes the marker, sound command $F7.
+; X preserved (Title_WaitForMessage's timeout).
 Title_HandlePause:
     phd
     php
@@ -2670,6 +2779,8 @@ Title_WaitForMessage:
     pld
     rts
 
+; Boot entry (C1:4CF6): Boot_Init, runs the title task (descriptor 7E:6488) under the scheduler,
+; then enters the game: Stub_Ui_Init, Stub_RingMenu_Init and JML Stub_Title_RunFileSelect.
 Boot_Main:
     jsr Boot_Init
     .i16
@@ -2683,6 +2794,8 @@ Boot_Main:
     jsl Stub_RingMenu_Init
     jml Stub_Title_RunFileSelect
 
+; Alternative boot entry (C1:4D0B): Boot_Init and runs the second sequence (task 7E:5EC3)
+; under the scheduler, then continues with Boot_Main (set-up again, title).
 Boot_MainAlternate:
     jsr Boot_Init
     .i16
@@ -2694,6 +2807,8 @@ Boot_MainAlternate:
     jsr Boot_Finish
     jmp Boot_Main
 
+; Zero-fills 7F:0000 to X - 1 (Util_Fill) and reserves that range as the first heap blocks
+; (Mem_Alloc). In: X = size.
 Boot_ClearBss:
     phd
     php

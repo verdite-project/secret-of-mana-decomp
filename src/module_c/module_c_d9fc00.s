@@ -9,7 +9,8 @@
 .export RingMenu_PolarToScreen, Inventory_HasEntries, RingMenu_DisableEntriesFar
 
 ; Polar to screen: polarAngle (0-$3FF, quadrant in bits 8-9) and polarRadius around
-; polarX / polarY. Out: A = y, Y = x. Far (RTL), 16-bit.
+; polarX / polarY (angle 0 = straight up, clockwise). Out: A = y, Y = x; polarX is overwritten
+; with x. Far (RTL), 16-bit.
 RingMenu_PolarToScreen:
     rep #$30
     .a16
@@ -54,7 +55,7 @@ RingMenu_PolarToScreen:
     ldy a:polarX
     rtl
 
-; polarX -= A.
+; polarX -= A (negates A, then falls through into RingMenu_AddToX).
 RingMenu_SubtractFromX:
     .a16
     eor #$FFFF
@@ -83,7 +84,8 @@ RingMenu_CosineTerm:
     and #$00FF
     rts
 
-; Out: A = sine table (D9:7DE0 + X) * polarRadius / 256.
+; Out: A = Math_SineQuarterBytes[X] * polarRadius / 256 (X = Y at RingMenu_SineTerm; RingMenu_SineTermAt
+; takes X as it is).
 RingMenu_SineTerm:
     tyx
 
@@ -141,9 +143,9 @@ RingMenu_DisableEntriesFar:
     jsr RingMenu_DisableEntries
     rtl
 
-; Marks unusable entries disabled (ringEntryFlags $4000): forge: weapons at level 8 or at
-; their limit; field rings: all entries when the character's status matches the ring's
-; mask (RingMenu_DisableRules), weapons, settings per entry (RingMenu_SettingStatusMasks).
+; Marks unusable entries disabled (ringEntryFlags bit 14): forge (shopMode 3): owned weapon types
+; at level 8 or at their limit (eventFlags+176 / +184 per type); otherwise: every entry when the
+; character's status has bit 10, else the ring's handler of RingMenu_DisableRules (X = ring * 4).
 RingMenu_DisableEntries:
     rep #$30
     .a16
@@ -214,7 +216,8 @@ RingMenu_DisableRuleMasks:
     .addr .loword(RingMenu_DisableNothing)
     .word $D778
 
-; Magic ring: everything disabled when actor byte $60 has bits 5-7 set (other than $40).
+; Magic ring: everything disabled (RingMenu_DisableStatusBlocked) when the character's actor byte $60
+; has bits 5-7 set and is not $40; otherwise falls through into RingMenu_DisableByStatus.
 RingMenu_DisableSpellsByState:
     rep #$30
     .a16
@@ -233,7 +236,10 @@ RingMenu_DisableSpellsByState:
     bit #$E0
     bne RingMenu_DisableStatusBlocked
 
-; Disables all entries when the character's status & the ring's mask; else per ring.
+; When the character's status & the ring's mask (RingMenu_DisableRuleMasks + X) is non-zero:
+; settings ring per entry (RingMenu_DisableSettingsByStatus), other rings all entries
+; (RingMenu_DisableAll); otherwise the weapon ring goes on to RingMenu_DisableUnusableWeapons and the
+; others disable nothing. In: X = ring * 4. Leaves ringTemp = status.
 RingMenu_DisableByStatus:
     rep #$30
     .a16
@@ -274,8 +280,9 @@ RingMenu_DisableAll:
     bcc @disableLoop
     rts
 
-; Weapon ring: disables weapons worn by another character that is busy (actor byte $1C)
-; and, while the Mana Magic timers run, every type but the sword for the others.
+; Weapon ring: disables each owned type whose owner (bits 6-7) has a non-zero actionKind; while
+; manaMagicTimerA runs (tested twice), character 0 gets every type but the sword (type 1) disabled
+; (unowned types are counted as entries there too) and the others get the sword disabled.
 RingMenu_DisableUnusableWeapons:
     rep #$30
     .a16

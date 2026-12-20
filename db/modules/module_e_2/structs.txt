@@ -1,7 +1,7 @@
 # Structs of the effect engine (module_e_2). Format: docs/database.md.
 
 # DMA descriptor, 32 of them in the heap block fxDmaDescriptors (Fx_InitDmaQueue).
-# Fx_AllocDmaDescriptor fills dmap/vmain/bbad from DC:F838 by kind; the caller sets
+# Fx_AllocDmaDescriptor fills dmap/vmain/bbad from Fx_DmaKindDmap / Fx_DmaKindVmain / Fx_DmaKindBbad by kind; the caller sets
 # source/size/dest and passes it to Fx_SubmitDmaDescriptor.
 struct FxDma size=$10
   $00 1 dmap                 # DMAPx value
@@ -33,12 +33,14 @@ end
 struct FxSpriteGroup size=$10
   $00 8 sprites              # four FxSprite addresses
   $08 1 active
+  $09 1 firstOamIndex        # oamIndex of its first sprite (group * 4); written by Fx_InitSprites, never read
+  $0A 1 groupTimes8          # group number * 8; written by Fx_InitSprites, never read
   $0B 1 priority
 end
 
 # One of the four handler slots of a spell effect record. Fx_RunSpellEffect calls
-# stepHandler every frame (with X = arg, Y = effect record) until it returns 0;
-# Fx_EndSpellEffectRound calls endHandler.
+# stepHandler every frame (X = arg, Y = this slot) until no slot returns $FF;
+# Fx_EndSpellEffectRound calls endHandler (X = arg, Y = effect record).
 struct FxEffectSlot size=8
   $00 1 target               # actor slot the slot works on
   $02 2 arg                  # passed in X to the handlers
@@ -51,7 +53,7 @@ struct FxSpellEffect size=$2E
   $00 32 slots               # four FxEffectSlot; slot n's target = target n of the cast
   $20 2 posY                 # caster screenY (+/- $14 when facing up or down)
   $22 2 posX                 # caster screenX (+/- $14 when facing left or right)
-  $24 1 heading              # 256-step angle of the caster's facing ($00 = +x, $40 = +y, $80 = -x, $C0 = -y; Fx_FacingToHeading); sets the side of the $14 posX/posY offset, Fireball / Lucent Beam start from it (was flipBits, review-c)
+  $24 1 heading              # 256-step angle of the caster's facing ($00 = +x, $40 = +y, $80 = -x, $C0 = -y; Fx_FacingToHeading); sets the side of the $14 posX/posY offset, Fireball / Lucent Beam start from it
   $25 1 kind                 # 0-6: index into Fx_SpellKindHandlers
   $26 1 flags                # bit 3 copied from 7E:0099
   $27 1 targetCount
@@ -61,21 +63,21 @@ struct FxSpellEffect size=$2E
 end
 
 # Palette layer record ($28 bytes from the heap): set up by Fx_StartPaletteLayer for an effect
-# definition (DC:F800 table entry); Fx_LoadEffect returns it in X. Its slot handlers
+# definition (an Fx_EffectData entry); Fx_LoadEffect returns it in X. Its slot handlers
 # Fx_StepPaletteLayer / Fx_EndPaletteLayer run with X = this record, the step handlers of
-# Fx_PaletteStepHandlers / Fx_ColourStepHandlers with Y = this record (ctx-b).
+# Fx_PaletteStepHandlers / Fx_ColourStepHandlers with Y = this record.
 struct FxPaletteLayer size=$28
   $00 16 palettes            # 8 FxPalette slots (Fx_CapturePalettes), 0 = none; the palette steps work on the first
-  $10 2 stepKinds            # low nibble: Fx_PaletteStepHandlers index; bits 4-7: Fx_ColourStepHandlers index (definition byte DC:F806; Fx_StepFlashWhite switches to 3)
+  $10 2 stepKinds            # low nibble: Fx_PaletteStepHandlers index; bits 4-7: Fx_ColourStepHandlers index (definition byte 6; Fx_StepFlashWhite switches to 3)
   $12 2 paletteTimer         # frames to the next palette step; reloaded from paletteInterval
-  $14 2 paletteInterval      # definition byte DC:F807
+  $14 2 paletteInterval      # definition byte 7
   $16 2 paletteFrame         # frame 0-2 / 0-4 of Fx_StepPaletteFrames3 / Fx_StepPaletteFrames5
   $18 2 colourSelect         # low nibble: first colour the palette steps write in palettes+0; bits 4-6: sprite palette of the bursts (Fx_AllocTargetBurst)
-  $1A 2 frameColours         # address in bank $D1 of the palette frames, 5 colours (10 bytes) per frame (definition word DC:F808)
+  $1A 2 frameColours         # address in bank $D1 of the palette frames, 5 colours (10 bytes) per frame (definition word 8)
   $1E 2 colourTimer          # frames to the next colour step; reloaded from colourInterval
-  $20 2 colourInterval       # definition byte DC:F80A
+  $20 2 colourInterval       # definition byte $0A
   $22 1 pulseStep            # 0-9 counter of Fx_StepPulseRed
-  $24 1 colourMath           # definition byte DC:F80B; nonzero: the layer writes CGWSEL / CGADSUB / COLDATA and Fx_EndPaletteLayer restores them
+  $24 1 colourMath           # definition byte $0B; nonzero: the layer writes CGWSEL / CGADSUB / COLDATA and Fx_EndPaletteLayer restores them
   $26 2 rotateTimer          # frames to the next Fx_RotateLayerPalettes (set to 2)
 end
 
@@ -91,7 +93,7 @@ struct FxRegWrite size=4
   $00 1 register             # PPU register ($21xx low byte)
   $00 2 nextFree view=freeList  # while free: address of the next free node, 0 = none
   $01 1 next                 # offset from fxRegNodes of the next queued node, 0 = end; the list heads fxRegPersistentList / fxRegFrameList keep theirs at +1 too
-  $02 2 value                # value written; the high byte goes where DC:FC8E says
+  $02 2 value                # value written; the high byte goes where Fx_RegisterHighTargets says
 end
 
 # Last value queued for each PPU register $2100-$215F (heap block fxRegShadows, indexed by the

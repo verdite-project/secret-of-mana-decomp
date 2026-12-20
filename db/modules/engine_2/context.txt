@@ -32,3 +32,6 @@ C0:AF42-C0:AF61 X=ptr
 C0:BC4C-C0:BC4E scope=+worldMap
 # Field_UpdateMapChange sets flightSpin and flightAltitude right before jmp WorldMap_Run - ctx2-a.
 C0:B5DB-C0:B5E3 scope=+worldMap
+# Map_ReloadTileGraphics reads the map header like Map_LoadHeader before calling Map_LoadTileGraphics (scope mapHeader; ctx4)
+C0:C45E-C0:C481 scope=+mapHeader
+C0:CB3D-C0:CB3F scope=+mapFrames

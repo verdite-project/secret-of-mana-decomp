@@ -73,8 +73,11 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 COV_DIR = os.path.join(ROOT, "build", "emu", "coverage")
-MERGED = os.path.join(COV_DIR, "merged.cov.tsv")
-MERGED_FORCED = os.path.join(COV_DIR, "merged_forced.cov.tsv")   # runs from poked (forced) states only
+# SOM_COV_MERGED_DIR: keep the merged sets somewhere else (a second coverage round merges beside
+# the published files and replaces them once at the end); per-run files stay in COV_DIR
+MERGED_DIR = os.environ.get("SOM_COV_MERGED_DIR") or COV_DIR
+MERGED = os.path.join(MERGED_DIR, "merged.cov.tsv")
+MERGED_FORCED = os.path.join(MERGED_DIR, "merged_forced.cov.tsv")   # runs from poked (forced) states only
 ROM_SIZE = 0x200000
 
 CAP_D = CAP_DB = CAP_EA = 16
@@ -533,9 +536,9 @@ def _replace(src, dst, tries=60):
 def _write_set(acc, cdl, out, sources):
     """Write OUT (.cov.tsv), its .romread.tsv and .cdl under temporary names, then rename all
     three into place, so readers always see complete files."""
-    tmpdir = os.path.join(COV_DIR, "tmp")
+    tmpdir = os.path.join(os.path.dirname(os.path.abspath(out)), "tmp")
     os.makedirs(tmpdir, exist_ok=True)
-    tbase = os.path.join(tmpdir, os.path.basename(_stem(out)) + ".new")
+    tbase = os.path.join(tmpdir, os.path.basename(_stem(out)) + ".new%d" % os.getpid())
     acc.write_tsv(tbase + ".cov.tsv", header=["merged from: " + ", ".join(sources)])
     # (the header key of that line is `merged`, which is how base_rom_files() recognises a merge)
     acc.write_romread(tbase + ".romread.tsv")

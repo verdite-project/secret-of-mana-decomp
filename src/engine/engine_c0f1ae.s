@@ -571,7 +571,7 @@ Actor_RunAnimScript:
     stz a:.loword(actors+Actor::struckMask),x
     and #$0F
     sta z:animFacingIndex
-    stz z:ram_7E0004
+    stz z:animFacingIndex+1
     lda a:.loword(actors+Actor::actionKind),x
     beq @noAction
     stz a:.loword(actors+19),x
@@ -727,7 +727,7 @@ Sprite_ParseFrame:
     ldy a:.loword(actors+110),x
     sep #$20
     .a8
-    stz z:frameTileCount+1
+    stz z:pieceRaisePriority
     lda [spriteFramePtr]
     sta z:frameHeader
     and #$0F
@@ -804,13 +804,13 @@ Sprite_ParseFrame:
     sta z:framePieceTile
     sep #$20
     .a8
-    stz z:ram_7E0001
+    stz z:pieceRaisePriority
     lda a:.loword(actors+142),x
     beq @flipAndHeight
     cmp #$04
     bcs @paletteFromTile
     sec
-    ror z:ram_7E0001
+    ror z:pieceRaisePriority
     cmp #$02
     beq @flipAndHeight
     lda #$30
@@ -884,7 +884,7 @@ Sprite_ParseFrame:
     .a8
     lda z:frameOffsetSigns
     bpl @plainAttr
-    bit z:ram_7E0001
+    bit z:pieceRaisePriority
     bpl @plainAttr
     and #$40
     eor z:frameFlipBits

@@ -92,9 +92,8 @@
 .export SetupAnim_Script373, SetupAnim_Script374, SetupAnim_Script375, SetupAnim_Script376
 .export SetupAnim_Script377, SetupAnim_Script378, SetupAnim_Script379
 
-; Disables NMI, forces blank, points the NMI/IRQ vector bytes at RTI ($40),
-; clears $4200-$420D, sets WRIO and decompresses the boot program C7:7C00 to
-; 7E:8000.
+; Disables NMI, forces blank, sets the NMI/IRQ vector bytes to RTI ($40), clears $4200-$420D,
+; sets WRIO = $FF and decompresses BootProgram_Lz to 7E:8000. In: DB = 0.
 Boot_LoadProgram:
     .a8
     lda #$00

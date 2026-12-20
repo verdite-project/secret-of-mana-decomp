@@ -187,7 +187,7 @@ Actor_RunCombatUpdate:
     txa
     plx
     sta a:.loword(actors+Actor::effectColorSet),x
-    sty z:ram_7E001E
+    sty z:popupNumber
     jsr Effect_StartNumberPopup
     rtl
 @notNumber:
@@ -229,9 +229,9 @@ Actor_RunCombatUpdate:
 
 ; Starts the number pop-up effect (EFFECT_NUMBER) on actor X; loads the digit
 ; tiles first if no effect was running, then builds the number tiles. Returns
-; at once if another effect is running. In: X = actor, z:$1E = number.
+; at once if another effect is running. In: X = actor, popupNumber = number.
 Effect_StartNumberPopup:
-    stx z:ram_7E0014
+    stx z:effectActor
     sep #$20
     .a8
     lda a:.loword(actors+Actor::effectState),x
@@ -242,11 +242,11 @@ Effect_StartNumberPopup:
 @loadDigits:
     jsr Effect_LoadDigitTiles
 @build:
-    ldx z:ram_7E0014
+    ldx z:effectActor
     jsr Actor_LoadEffectColorSet
     rep #$10
     .i16
-    ldx z:ram_7E0014
+    ldx z:effectActor
     sep #$20
     lda #$03
     sta a:.loword(actors+Actor::effectPieceCount),x
@@ -287,7 +287,7 @@ Effect_StartNumberPopup:
     jsr Hud_RedrawNumbers
 @done:
     rep #$10
-    ldx z:ram_7E0014
+    ldx z:effectActor
     rts
 
 ; Per-frame effect animation, chosen by effectState bits 5-7: casting
@@ -317,6 +317,9 @@ Effect_UpdateAnimation:
 
 ; Effect on target (EFFECT_ON_TARGET): steps the effect script, moves the
 ; target, and when the script ends restores the target's saved state.
+; Skips the step for effectKind 5 with pieceAnimFlags. When the script ends it clears effectState,
+; frameChanged and effectPieceCount, then Effect_RestoreTargetState and Effect_RestoreActorGraphics;
+; after item effect 6 it triggers event returnDoor | $800 (when returnDoor is set) and clears doorMode.
 Effect_AnimateOnTarget:
     lda a:.loword(actors+Actor::effectKind),x
     .a8
@@ -356,8 +359,10 @@ Effect_AnimateOnTarget:
 @done:
     rts
 
-; Ends the on-target effect: restores the actor fields saved at $121-$135,
-; graphics and colour set, and clears effectState.
+; Ends the on-target effect for actor Y: calls Stub_Combat_NoOp (A = effectItemId) when effectX = 1,
+; else Stub_Spell_HandleOrbOrManaMagic; then restores the colour set (Actor_RestorePalettesOfY) and the
+; actor fields saved at $121-$135. Does not clear effectState or reload graphics: Effect_AnimateOnTarget
+; does that.
 Effect_RestoreTargetState:
     phx
     phy
@@ -436,7 +441,7 @@ Effect_AnimateMissiles:
 Effect_StepScript:
     .a8
     lda #$D1
-    sta z:ram_7E0002
+    sta z:animScriptPtr+2
     lda a:.loword(actors+Actor::animDelay),x
     beq @readScript
     dec a
@@ -447,11 +452,11 @@ Effect_StepScript:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::effectScriptPtr),x
-    sta z:ram_7E0000
+    sta z:animScriptPtr
 @nextCommand:
     sep #$20
     .a8
-    lda [ram_7E0000]
+    lda [animScriptPtr]
     bpl @notCommand
     jsr Effect_ExecScriptCommand
     bcs @nextCommand
@@ -470,7 +475,7 @@ Effect_StepScript:
     stz a:.loword(actors+54),x
 @frameByte:
     rep #$20
-    lda z:ram_7E0000
+    lda z:animScriptPtr
     inc a
     inc a
     sta a:.loword(actors+Actor::effectScriptPtr),x
@@ -479,7 +484,7 @@ Effect_StepScript:
     inc a:.loword(actors+Actor::frameChanged),x
     rep #$20
     .a16
-    lda [ram_7E0000]
+    lda [animScriptPtr]
     sep #$20
     .a8
     pha
@@ -531,7 +536,7 @@ Effect_ExecScriptCommand:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::animReturnPos),x
-    sta z:ram_7E0000
+    sta z:animScriptPtr
     sec
     rts
 @scriptEnded:
@@ -698,7 +703,7 @@ Effect_EndNumberPopup:
 @restoreActor:
     lda #$01
     sta a:.loword(actors+Actor::frameChanged),x
-    stx z:ram_7E0014
+    stx z:effectActor
     jsl Actor_LoadBaseColorSetFar
     jsr Effect_ClearStreamEntries
     rtl
@@ -976,23 +981,23 @@ Actor_LoadColorSet:
     .a8
     rts
 
-; Loads actor z:$14's effectColorSet. Jumps to Actor_LoadColorSet.
+; Loads actor effectActor's effectColorSet. Jumps to Actor_LoadColorSet.
 Actor_LoadEffectColorSet:
     rep #$10
     .i16
     sep #$20
     .a8
-    ldx z:ram_7E0014
+    ldx z:effectActor
     lda a:.loword(actors+Actor::effectColorSet),x
     jmp Actor_LoadColorSet
 
-; Far: loads actor z:$14's baseColorSet. Entered with jsl.
+; Far: loads actor effectActor's baseColorSet. Entered with jsl.
 Actor_LoadBaseColorSetFar:
     rep #$10
     .i16
     sep #$20
     .a8
-    ldx z:ram_7E0014
+    ldx z:effectActor
     lda a:.loword(actors+Actor::baseColorSet),x
     jsr Actor_LoadColorSet
     rtl
@@ -1002,11 +1007,11 @@ Effect_LoadDigitTiles:
     rep #$30
     .a16
     .i16
-    stx z:ram_7E0014
+    stx z:effectActor
     lda #$0032
-    sta z:ram_7E0008
+    sta z:expandTileCount
     lda #$0800
-    sta z:ram_7E0000
+    sta z:expandDestOffset
     ldy #.loword(Gfx_EffectDigitTiles-24)
     lda #^(Gfx_EffectDigitTiles-24)
     jsl Gfx_ExpandTilesForActor
@@ -1018,22 +1023,22 @@ Spell_LoadCasterTiles:
     rep #$30
     .a16
     .i16
-    stx z:ram_7E0014
+    stx z:effectActor
     lda #$0040
-    sta z:ram_7E0008
-    lda z:ram_7E0001
+    sta z:expandTileCount
+    lda z:spiritCasterEntry+1
     and #$00FF
     asl a
     asl a
     asl a
     asl a
-    sta z:ram_7E0000
+    sta z:casterBlockTimes16
     asl a
-    adc z:ram_7E0000
+    adc z:casterBlockTimes16
     adc #.loword(Gfx_CasterTiles)
     tay
     lda #$0000
-    sta z:ram_7E0000
+    sta z:expandDestOffset
     lda #^Gfx_CasterTiles
     jsl Gfx_ExpandTilesForActor
     jmp Actor_LoadEffectColorSet
@@ -1043,11 +1048,11 @@ Effect_LoadCommonTiles:
     rep #$30
     .a16
     .i16
-    ldx z:ram_7E0014
+    ldx z:effectActor
     lda #$0040
-    sta z:ram_7E0008
+    sta z:expandTileCount
     lda #$0800
-    sta z:ram_7E0000
+    sta z:expandDestOffset
     ldy #.loword(Gfx_WeaponTiles2+27864)
     lda #^(Gfx_WeaponTiles2+27864)
     jsl Gfx_ExpandTilesForActor
@@ -1062,7 +1067,7 @@ Effect_LoadCommonTilesFar:
 ; Loads a block of effect tiles: A = tile index (bits 0-6, $40 bytes each),
 ; B = source bank/offset selector. In: X = actor.
 Spell_LoadEffectTiles:
-    stx z:ram_7E0014
+    stx z:effectActor
     rep #$20
     .a16
     pha
@@ -1073,20 +1078,20 @@ Spell_LoadEffectTiles:
     asl a
     asl a
     asl a
-    sta z:ram_7E0008
+    sta z:spellRecordOffset
     pla
     sep #$20
     .a8
     .i16
     ldy #$0002
     xba
-    sta z:ram_7E000A
+    sta z:effectTileSelector
     and #$0F
     cmp #$08
     bcc @readRecord
     iny
     iny
-    bit z:ram_7E000A
+    bit z:effectTileSelector
     bpl @readRecord
     iny
     iny
@@ -1095,50 +1100,50 @@ Spell_LoadEffectTiles:
     .a16
     tya
     clc
-    adc z:ram_7E0008
+    adc z:spellRecordOffset
     tax
     lda f:Stats_Spells,x
 
 ; Second entry: loads tiles from a 16-bit word in A (C1:86C6).
 Gfx_LoadEffectTilesByWord:
-    ldx z:ram_7E0014
+    ldx z:effectActor
     pha
     .a16
     and #$07FF
     asl a
     asl a
     asl a
-    sta z:ram_7E0000
+    sta z:tileIndexTimes8
     asl a
-    adc z:ram_7E0000
+    adc z:tileIndexTimes8
     tay
     pla
     bit #$0800
     bne @withCommonTiles
     lda #$007F
-    sta z:ram_7E0008
+    sta z:expandTileCount
     lda #$0000
-    sta z:ram_7E0000
+    sta z:expandDestOffset
     lda #$00D4
     jsl Gfx_ExpandTilesForActor
-    ldx z:ram_7E0014
+    ldx z:effectActor
     rts
 @withCommonTiles:
     lda #$0040
-    sta z:ram_7E0008
+    sta z:expandTileCount
     lda #$0000
-    sta z:ram_7E0000
+    sta z:expandDestOffset
     lda #$00D4
     jsl Gfx_ExpandTilesForActor
     jsr Effect_LoadCommonTiles
-    ldx z:ram_7E0014
+    ldx z:effectActor
     rts
 
 ; Loads an item's effect tiles: word from D0:4158 + X. In: Y = actor.
 Item_LoadEffectTiles:
     rep #$20
     .a16
-    sty z:ram_7E0014
+    sty z:effectActor
     lda f:Stats_Items+8,x
     jmp Gfx_LoadEffectTilesByWord
 
@@ -1207,7 +1212,7 @@ Spell_StartEffect:
     jsr Spell_LaunchMissiles
     rtl
 @character:
-    stx z:ram_7E0014
+    stx z:effectActor
     jsr Spell_SetMissileStartOffset
     sep #$20
     lda #EFFECT_CAST_ANIM
@@ -1235,7 +1240,7 @@ Spell_StartEffect:
     lda f:Spell_SpiritCasterTable+2,x
     sta a:.loword(actors+Actor::weaponPieceTable),y
     lda f:Spell_SpiritCasterTable,x
-    sta z:ram_7E0000
+    sta z:spiritCasterEntry
     sep #$20
     .a8
     cpy #$0400
@@ -1255,7 +1260,7 @@ Spell_StartEffect:
 
 ; Launches the missiles of a spell (EFFECT_MISSILES on the missile actor).
 Spell_LaunchMissiles:
-    stx z:ram_7E0014
+    stx z:effectActor
     sep #$20
     .a8
     stz a:.loword(actors+Actor::animDelay),x
@@ -1424,7 +1429,7 @@ Spell_SetMissileStartOffset:
 Spell_StartCasting:
     sep #$20
     .a8
-    stx z:ram_7E0014
+    stx z:effectActor
     bit z:partyScriptControl
     bmi @cannotCast
     lda z:eventState
@@ -1461,7 +1466,7 @@ Spell_StartCasting:
     lda #EFFECT_CASTING
     sta a:.loword(actors+Actor::effectState),x
     rep #$10
-    ldx z:ram_7E0014
+    ldx z:effectActor
     rts
 @character:
     sep #$20
@@ -1485,7 +1490,7 @@ Spell_StartCasting:
     jsr Effect_LoadCommonTiles
     jsr Actor_LoadEffectColorSet
     rep #$10
-    ldx z:ram_7E0014
+    ldx z:effectActor
     rts
 
 ; Steers each missile toward its target for one frame.
@@ -1612,7 +1617,7 @@ Spell_SteerMissilesStep:
     phx
     jsr Spell_RecordPendingHit
     plx
-    stx z:ram_7E0014
+    stx z:effectActor
     bcs @storeNewTarget
     rep #$20
     .a16
@@ -1677,13 +1682,13 @@ Spell_SetupSpreadMissiles:
     lsr a
     tay
     lda #$0010
-    sta z:ram_7E0000
+    sta z:streamWordsLeft
     lda #$CB00
 @fillStream:
     sta a:.loword(spritePieceBuffers+96),y
     iny
     iny
-    dec z:ram_7E0000
+    dec z:streamWordsLeft
     bne @fillStream
     sep #$20
     .a8
@@ -1919,7 +1924,7 @@ Spell_SetupMissiles:
 ; missiles have arrived; kinds $110 >= 8 first run Fx_RunSpellEffectFar.
 ; In: z:$14 = caster.
 Spell_HitAllTargets:
-    ldx z:ram_7E0014
+    ldx z:effectActor
     sep #$20
     .a8
     lda a:.loword(actors+Actor::effectKind),x
@@ -1931,11 +1936,11 @@ Spell_HitAllTargets:
     sep #$20
     plx
     pla
-    stx z:ram_7E0014
+    stx z:effectActor
     jsl Fx_RunSpellEffectFar
     jsl Oam_ClearFar
     sep #$20
-    ldx z:ram_7E0014
+    ldx z:effectActor
 @hitTargets:
     stz a:.loword(actors+Actor::effectState),x
     ldy a:.loword(actors+Actor::missileSlots+MissileSlot::target),x
@@ -2098,7 +2103,7 @@ Effect_RestoreActorGraphics:
 @reload:
     jsl Actor_LoadWeaponGraphicsFar
     rep #$10
-    ldx z:ram_7E0014
+    ldx z:effectActor
 
 Effect_RestoreGraphicsDone:
     rts
@@ -2276,26 +2281,26 @@ Spell_SteerTowardTarget:
     lda #$00C0
 @swapAxes:
     pha
-    lda z:ram_7E000A
+    lda z:steerDistX
     pha
-    lda z:ram_7E0008
-    sta z:ram_7E000A
+    lda z:steerDistY
+    sta z:steerAdjacentLeg
     pla
-    sta z:ram_7E0008
+    sta z:steerOppositeLeg
     pla
     bra @storeQuadrant
 @rightDown:
     lda #$0000
 @storeQuadrant:
     sta z:steerTargetAngle
-    lda z:ram_7E0008
-    cmp z:ram_7E000A
+    lda z:steerOppositeLeg
+    cmp z:steerAdjacentLeg
     bcc @divide
     pha
-    lda z:ram_7E000A
-    sta z:ram_7E0008
+    lda z:steerAdjacentLeg
+    sta z:steerOppositeLeg
     pla
-    sta z:ram_7E000A
+    sta z:steerAdjacentLeg
     lda #$8000
     tsb z:steerTargetAngle
     lda z:steerMinorDist

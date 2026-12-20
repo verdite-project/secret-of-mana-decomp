@@ -33,14 +33,19 @@ C1:80FE eol code 4: refresh flags in the low nibble
 # --- effect state machine (effectState)
 C1:810E head Starts the number pop-up effect (EFFECT_NUMBER) on actor X; loads the digit
 C1:810E head tiles first if no effect was running, then builds the number tiles. Returns
-C1:810E head at once if another effect is running. In: X = actor, z:$1E = number.
+C1:810E head at once if another effect is running. In: X = actor, popupNumber = number.
 C1:818F head Per-frame effect animation, chosen by effectState bits 5-7: casting
 C1:818F head animation, missiles or effect on target. In: A = effectState, X = actor.
 C1:818F head Entered with jsl (C0:F1EC).
 C1:81AF head Effect on target (EFFECT_ON_TARGET): steps the effect script, moves the
 C1:81AF head target, and when the script ends restores the target's saved state.
-C1:81F2 head Ends the on-target effect: restores the actor fields saved at $121-$135,
-C1:81F2 head graphics and colour set, and clears effectState.
+C1:81AF head Skips the step for effectKind 5 with pieceAnimFlags. When the script ends it clears effectState,
+C1:81AF head frameChanged and effectPieceCount, then Effect_RestoreTargetState and Effect_RestoreActorGraphics;
+C1:81AF head after item effect 6 it triggers event returnDoor | $800 (when returnDoor is set) and clears doorMode.
+C1:81F2 head Ends the on-target effect for actor Y: calls Stub_Combat_NoOp (A = effectItemId) when effectX = 1,
+C1:81F2 head else Stub_Spell_HandleOrbOrManaMagic; then restores the colour set (Actor_RestorePalettesOfY) and the
+C1:81F2 head actor fields saved at $121-$135. Does not clear effectState or reload graphics: Effect_AnimateOnTarget
+C1:81F2 head does that.
 C1:8245 head Character cast animation (EFFECT_CAST_ANIM): steps the effect script.
 C1:824E head Missile effect (EFFECT_MISSILES): steps the script and updates the missiles.
 C1:8276 head Steps actor X's effect script (bank $D1, effectScriptPtr): waits animDelay
@@ -76,8 +81,8 @@ C1:8564 head Actor_LoadColorSet.
 # --- colour sets and effect tiles
 C1:859B head Copies colour set A (D1:F600 + A * 10, 5 colours) into spritePaletteShadow at
 C1:859B head the actor's colorSetOffset. In: A = colour set, X = actor.
-C1:85D8 head Loads actor z:$14's effectColorSet. Jumps to Actor_LoadColorSet.
-C1:85E4 head Far: loads actor z:$14's baseColorSet. Entered with jsl.
+C1:85D8 head Loads actor effectActor's effectColorSet. Jumps to Actor_LoadColorSet.
+C1:85E4 head Far: loads actor effectActor's baseColorSet. Entered with jsl.
 C1:85F1 head Loads the digit tiles for a number pop-up into effectTileBuffer.
 C1:860A head Loads the caster's spell-effect tiles (spellId and $111). Jumps on to the
 C1:860A head common tiles.
