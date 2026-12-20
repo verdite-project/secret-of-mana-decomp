@@ -106,7 +106,7 @@ All seeds were traced in the emulator. Their store sites are in the comments in
 | `wramptr 7E:000D ptrlo bank=D1` | `Actor_StepPaletteCycle2` (C0:EE65-EE73) puts the colour-set source `Anim_ColorSets+n` in $0C-$0D (from frame 12,096) |
 | `wramptr 7E:0013 ptrlo bank=C8` | `Tileset_UnpackMetatiles` (C2:A07E) reads the bank byte of a 3-byte C8 list entry with 16-bit A: the next entry's low byte lands in $13 (frames 2,918-2,923) |
 
-## What is proven (2026-12-20, branch `reloc/stage2d`)
+## What is proven (2026-12-20, branch `reloc/stage2d`, main merged at 25770b5)
 
 On the final commit:
 - the default build gives MATCH;

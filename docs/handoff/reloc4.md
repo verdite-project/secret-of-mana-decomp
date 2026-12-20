@@ -17,6 +17,9 @@ stage 2d", "Open").
   bank bytes C2:19F7/23B3/2419/244A, rule "DMA registers written with long addressing" in
   `ptrs.py`); 4 more through the `ptrarg C0:2AEE $A194 bank=A.lo` seed (C7:5E3B, 5E04, 5E16, 5E22,
   `Menu_DmaVramFar`; the bank immediate before each call is now `#^Label`).
+- After merging main (25770b5): main had meanwhile hand-written the same 8 C2:19D5... operands
+  in db/modules/object_1/operands.txt, so the rule's auto lines for them are dropped (hand lines
+  win); the result is identical and the rule still covers new sites of the same pattern.
 - By seed: 2 `ptrimm` (C2:638A bank=C2, 7E:BD27 bank=7E), plus the `ptrarg` above.
 - Rejected candidates: imm-data 6 (C2:927F, C2:967C, C7:5E16 as imm-data, C6:4593, C8:EFA0,
   C8:EFB6); long-rom 39 (bank-start bases indexed by full pointers); abs-rom? 7 (C0:17C3, C0:2A03,
@@ -93,7 +96,7 @@ updated). Old hand-off files (docs/handoff/datanames.md) keep the old name as hi
 
 | ROM | Input | Frames | video | apu | spc | WRAM unexplained frames |
 |---|---|---|---|---|---|---|
-| rotate (final) | play_sword | 25,592 | identical | identical | 19 frames from 1,875 (timing) | 9 |
+| rotate (final, after the merge of main, 25770b5) | play_sword | 25,592 | identical | identical | 19 frames from 1,875 (timing) | 9 (the same 7 bytes); compare.py wram_safe with the harness default exclude list first differs at frame 4 (26 at c41c05d): all those bytes are explained by wramptr.py |
 | rotate (c41c05d) | attract / newgame / sword / play_blind | 12,000 / 7,649 / 13,592 / 19,649 | identical | identical | 0 / 19 / 19 / 19 frames | 0 / 9 / 9 / 9 |
 | pad=16,data=16,cdl (larger) | play_sword | 25,592 | identical | identical | identical | 0 |
 | pad=16,data=16,cdl (larger) | attract | 12,000 | identical | identical | identical | 0 |
@@ -123,3 +126,12 @@ tools/, docs/ and generated files.
   symbolic store by store.
 - Areas without a single free byte (most banks) cannot be padded; only `rotate` moves them.
 - `jsr $0B00` (RAM copy of the world-map unpacker) has no RAM label.
+
+## Commits (branch `reloc/stage2d`, not pushed)
+
+- c41c05d reloc: DMA long stores, cell+A.lo ptrarg, interior-label anchors, two seeds
+- 8d8f982 wramptr: field-table banks, fall-through sources, stack high bytes, end pointers
+- a6c2a1f reloc: C1:00E9 old copy traced, D1:F100 tiles as a real reference, RingMenu_FrameTiles (also the WRAM seeds)
+- docs commit (stage 2d proof, hand-off)
+- 25770b5 merge of origin/main (clean except a generated src file, regenerated)
+- this hand-off update
