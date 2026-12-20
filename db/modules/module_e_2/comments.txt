@@ -118,10 +118,12 @@ C1:302E head Queues VRAM blocks from the DC:FC6A/FC7C list as DMA descriptors (b
 C1:302E head block = read back into fxVramSave instead of clear).
 # --- Fx engine: palettes and the palette layer
 C1:30E2 head Frees the palette slots whose bit is set in the mask. In: A = mask.
-C1:3113 head Palette-slot selection for Fx_CapturePalettes (one caller); not fully traced, left automatic.
-C1:31E4 head Palette-slot selection for Fx_CapturePalettes (one caller); not fully traced, left automatic.
+C1:3113 head Picks palette slots for a set-up object target (type $57-$7F): allocates 16 slots, keeps
+C1:3113 head the ones the object's paletteRows name (per the effect argument, below or from $C0) and frees the rest.
+C1:31E4 head Picks palette slots for any other target: allocates 8 slots, frees by Fx_FreePalettesByMask
+C1:31E4 head (mask $E1 first when the argument is $C0 or more, then $1E, then $F0) and keeps one slot per target.
 C1:3297 head Captures the palettes the effect uses into palette slots (the slot selection
-C1:3297 head is done by C1:3113 / C1:31E4, not fully traced).
+C1:3297 head is done by Fx_PickSetupObjPalettes / Fx_PickActorPalettes).
 C1:3312 head Unreferenced: JSL RingMenu_DimPaletteEntry with 8-bit A, saving D and P. Left automatic (no caller).
 C1:331F head Unreferenced: JSL RingMenu_RestorePaletteEntry with 8-bit A, saving D and P. Left automatic (no caller).
 C1:332C head Starts a palette layer effect: allocates its record and sets its step handler

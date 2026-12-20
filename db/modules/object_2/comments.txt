@@ -362,4 +362,5 @@ C2:36B8 head Action end test (address in a script at C2:D81C): carry = sub_C2051
 C2:3E26 head Stray RTS between Mantis_ChooseAttackMetal and MantisProp_Update; nothing refers to it.
 C2:4411 head Stray RTS before Minotaur_OnDeath; nothing refers to it.
 C2:4535 head Spawns an object with handler C2:50BA (object_3, flags $2000) carrying self's spawnParam, params+4 = self.
-C2:4535 head   No reference found (no static caller, its address is not in the bank $C2 data); purpose of the child unknown.
+C2:4535 head   The child is the palette blinker TropicalloBlink_Update. No reference found (no static caller, its
+C2:4535 head   address is not in the bank $C2 data).
