@@ -87,7 +87,7 @@
     hurtBoxSize          .res 2
     guardBoxOffset       .res 2
     guardBoxSize         .res 2
-                         .res 40
+    effectPieces         .res 40
     paletteOffset        .res 2
     colorSetOffset       .res 2
     effectScriptPtr      .res 2

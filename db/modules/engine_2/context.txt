@@ -25,3 +25,10 @@ C0:D037-C0:D0C2 scope=triggerTiles
 # to the set-up routines in $1C (TileAnim_Setup C1:B0EC, Tileset_Load C2:A000 also get this scope;
 # scope mapHeader, ctx-a).
 C0:C481-C0:C524 scope=mapHeader
+# The index register holds a pointer here (a piece buffer, a tile stream entry, a DMA list or a
+# bank-$7F buffer), so the operands are plain offsets (replaces ctx-a's numeric overrides; ctx2-a).
+C0:AF42-C0:AF61 X=ptr
+# Map_Load clears the low nibble of flightMode (scope worldMap) when a field map loads - ctx2-a.
+C0:BC4C-C0:BC4E scope=+worldMap
+# Field_UpdateMapChange sets flightSpin and flightAltitude right before jmp WorldMap_Run - ctx2-a.
+C0:B5DB-C0:B5E3 scope=+worldMap

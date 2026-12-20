@@ -14,3 +14,48 @@
 # --- sprite frame / weapon piece building (scope=spriteFrame; context block in docs/handoff/ctx-a.md; ctx-a)
 7E:0010 3 spriteFramePtr         scope=spriteFrame note=long pointer into the frame or weapon piece list being parsed (bank = frameBank; Sprite_ParseFrame, Actor_BuildWeaponPieces, Actor_DecodeWeaponPieces)
 7E:0014 2 spriteActor            scope=spriteFrame note=offset of the actor being animated (Actor_UpdateAnimation stx; read back by the parsers)
+# --- frame / weapon piece parsers: routine-local temporaries (ctx2-a). Sprite_ParseFrame copies the
+# tile list (C0:F645-F6C0) then decodes the pieces (F6C0-F8B3); Actor_BuildWeaponPieces does the same
+# for the weapon (tile list F1CF-F2F9, pieces F2F9-F4AB) and hands 2-byte lists to Actor_DecodeWeaponPieces.
+7E:0004 1 frameHeader          in=Sprite_ParseFrame,Actor_BuildWeaponPieces note=first byte of the frame record: low nibble piece count, bit 6 hit boxes present, bit 5 any box, bit 4 hurt box
+7E:0005 1 weaponHeaderFlags    in=Actor_BuildWeaponPieces,C0:F9F1-C0:FA79 note=frameHeader << 2: bit 6 full-size offsets (else halved), bit 7 start a piece morph
+7E:0000 2 frameTileCount       in=C0:F645-C0:F6C0,C0:F1CF-C0:F2F9 note=piece count * 4: tiles left to copy (X)
+7E:0002 2 frameTileRun         in=C0:F645-C0:F6C0,C0:F276-C0:F2F9 note=tiles left in the current consecutive run
+7E:000A 2 frameTileBase        in=C0:F645-C0:F6C0,C0:F1CF-C0:F2F9 note=VRAM tile base added to each listed tile (actor tileBase / weapon slot)
+7E:0000 1 frameOffsetSigns     in=C0:F6C0-C0:F8B3 note=bit 7 / bit 6: sign of the piece's x / y offset
+7E:0001 1 weaponOffsetSigns    in=C0:F2F9-C0:F4AB,C0:F9F1-C0:FA79 note=bit 7 / bit 6: sign of the piece's x / y offset
+7E:0002 1 frameFlipBits        in=C0:F6C0-C0:F8B3,C0:F261-C0:F276,C0:F2F9-C0:F4AB,C0:F9F1-C0:FA79 note=actor flip bits (bit 7 v, bit 6 h) applied to every piece
+7E:0003 1 frameBaseHeight      in=C0:F6C0-C0:F8B3,C0:F261-C0:F276,C0:F2F9-C0:F4AB note=type record +4 & $7F, subtracted from the hit-box y offsets
+7E:000C 2 framePieceTile       in=C0:F6C0-C0:F8B3,C0:F2F9-C0:F4AB,C0:F9F1-C0:FA79 note=OAM tile/attribute word of the next piece (advances 2 tiles, skipping odd rows)
+7E:000A 1 weaponOffsetX        in=C0:F2F9-C0:F4AB,C0:F9F1-C0:FA79 note=signed weapon x offset (Actor::weaponOffset low nibble) added to each piece
+7E:000B 1 weaponOffsetY        in=C0:F2F9-C0:F4AB,C0:F9F1-C0:FA79 note=signed weapon y offset (Actor::weaponOffset high nibble)
+7E:0000 2 pieceCopyLeft        in=C0:FA79-C0:FB8F note=words left to copy between the effect stream and the piece buffer
+7E:0002 2 pieceBufferSlot      in=C0:FA79-C0:FB8F note=actor offset / 2, ORed into each piece buffer index
+7E:0004 2 pieceNextTile        in=C0:FA79-C0:FB8F note=tile number given to the next copied piece (+2, skipping odd rows)
+# --- Actor_UpdateAnimation / Actor_RunAnimScript (ctx2-a); all pointers are long, bank $D1 unless noted
+7E:0000 3 animTableEntryPtr    in=C0:F52D-C0:F589 note=pointer to the entry of the animation table (attackAnimTable or type record +5) for this animation and facing; bank $D1 in $02
+7E:0003 1 animFacingIndex      in=C0:F54C-C0:F585 note=facing & $0F: picks the script of the animation for this direction (3 per animation)
+7E:0000 3 animStepPtr          in=C0:F5F1-C0:F60B note=pointer to this step's entry in the actor's animation list (animListPtr + step * 2)
+7E:0000 3 animFrameEntry       in=C0:F60B-C0:F645 note=frame number * 2; then, with bank frameBank, pointer to the frame's entry in the type's frame table
+7E:0003 3 animWeaponOffsetPtr  in=C0:F5DE-C0:F645 note=pointer to the step's weapon offset byte (type record +14 list)
+# --- Party_FollowLeader / Party_ComputeFollowSpeed (ctx2-a)
+7E:001C 2 followLeaderX        in=Party_FollowLeader,Party_ComputeFollowSpeed note=leader's xPos
+7E:001E 2 followLeaderY        in=Party_FollowLeader,Party_ComputeFollowSpeed note=leader's yPos
+7E:0016 2 followLeaderSpeed    in=Party_FollowLeader,Party_ComputeFollowSpeed note=leader's xSpeed / ySpeed bytes without direction bits ($7F7F); copied to the follower when it is far behind
+7E:0018 2 followGapX           in=Party_FollowLeader,Party_ComputeFollowSpeed note=x distance a follower keeps ($40; 0 while the leader walks straight up or down, during a gather or on layer bit 3)
+7E:001A 2 followGapY           in=Party_FollowLeader,Party_ComputeFollowSpeed note=y distance a follower keeps ($40; 0 while the leader walks straight left or right)
+7E:000C 2 followerX            in=Party_FollowLeader,Party_ComputeFollowSpeed note=follower's xPos
+7E:000E 2 followerY            in=Party_FollowLeader,Party_ComputeFollowSpeed note=follower's yPos
+7E:0006 2 followSpeed          in=Party_FollowLeader,Party_ComputeFollowSpeed note=speed word computed for the follower (x byte, y byte; 0 = close enough)
+7E:0014 2 followSecondActor    in=Party_FollowLeader note=offset of the second follower (handled after the first, Y)
+# --- entity spawn window (ctx2-a): Entity_SetScrollWindow / Entity_SetSpawnWindow pick a window of cells
+# around the camera (per layer, wrapped to the layer size); Entity_IsInWindow tests an entity against it.
+7E:0000 1 spawnOffsetX         in=Entity_SetScrollWindow,Entity_SetSpawnWindow note=signed column offset of the window from the camera
+7E:0001 1 spawnWidthArg        in=C0:E058-C0:E11B note=window width as handed to Entity_ClampSpawnWindow (moved to spawnWidth)
+7E:0001 1 spawnOffsetY         in=C0:E11B-C0:E1A2 note=signed row offset of the window from the camera
+7E:0004 1 spawnLeft1           in=Entity_SetSpawnWindow,Entity_IsInWindow note=left column of the window on layer 1
+7E:0005 1 spawnTop1            in=Entity_SetSpawnWindow,Entity_IsInWindow note=top row of the window on layer 1
+7E:0006 1 spawnLeft2           in=Entity_SetSpawnWindow,Entity_IsInWindow note=left column of the window on layer 2 (entities with flag bit 3)
+7E:0007 1 spawnTop2            in=Entity_SetSpawnWindow,Entity_IsInWindow note=top row of the window on layer 2
+7E:0008 1 spawnWidth           in=Entity_SetSpawnWindow,Entity_IsInWindow note=window width in cells ($FF = everything: few entities)
+7E:0009 1 spawnHeight          in=Entity_SetSpawnWindow,Entity_IsInWindow note=window height in cells

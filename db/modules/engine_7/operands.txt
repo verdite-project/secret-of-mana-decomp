@@ -23,22 +23,5 @@ C2:CF62 .loword(splitWindowValues+2)
 # the operand is the plain base address, not an Actor field (ctx-a).
 C2:ACDA .loword(actors)
 C2:ACE0 .loword(actors+2)
-# The index register holds a pointer here (a piece buffer, a tile stream entry, a DMA list), so
-# the operand is a plain offset, not a low-RAM variable (ctx-a).
-C2:ABB1 $0000
-C2:ABB7 $0002
-C2:BFF3 $0000
-C2:C42E $0000
-C2:C431 $0004
-C2:C437 $0002
-C2:C43A $0006
-C2:C44C $0004
-C2:C454 $0004
-C2:C45A $0004
-C2:C45D $0007
-C2:C462 $0007
-C2:C467 $0005
-C2:C46F $0005
-C2:C475 $0005
-C2:C478 $0007
-C2:C47D $0007
+# PaletteAnim_StepEntry rotates a colour range down: each colour comes from the one before it (ctx2-a).
+C2:BC53 bgPaletteShadow-2

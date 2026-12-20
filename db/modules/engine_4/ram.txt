@@ -2,3 +2,33 @@
 7E:0C00 $380 tileStreamList     note=per-frame tile sources the NMI streams to VRAM (Sprite_Stream*): 4 words per 16x16 piece; actor effect entries at Actor::effectStreamPtr
 7E:2000 $6000 effectTileBuffer  note=4bpp effect tiles built by Gfx_ExpandTilesForActor: $1000 bytes per actor slot (offset slot * $1000 + caller's offset)
 7E:C000 $600 spritePieceBuffers note=$100 bytes per actor slot (offset = actor offset / 2): sprite pieces (4 bytes) built for OAM; missiles use +$60. Only slots 0-5 seen at run time (writes 7E:C000-C5xx); slots 6-11 would land on Palette_SaveSprites (7E:C600), animSpeedTable (7E:C700) and entityTable (7E:C800), so the symbol stops at C600 (review-a)
+# --- missile steering: Spell_UpdateMissile loads one missile record (actor $110-$13F area) into
+# $02-$0D, Spell_SteerTowardTarget turns it and returns the step (ctx2-a)
+7E:0000 1 missileSlotOffset    in=C1:8DDE-C1:8E1B note=offset of the missile record inside the actor (Y on entry), or-ed with the actor offset
+7E:0002 1 missileHeading       in=Spell_UpdateMissile,Spell_SteerTowardTarget note=heading: bits 0-5 angle inside the quadrant, bits 6-7 quadrant
+7E:0003 1 missileSpeed         in=Spell_UpdateMissile,Spell_SteerTowardTarget note=speed; below $20 the missile flies straight
+7E:000C 1 missileFracX         in=Spell_UpdateMissile,Spell_SteerTowardTarget note=fraction carried between frames for the x step
+7E:000D 1 missileFracY         in=Spell_UpdateMissile,Spell_SteerTowardTarget note=fraction carried between frames for the y step
+7E:0004 2 missileScreenX       in=C1:8E2D-C1:8E4F,C1:8E93-C1:8FCF,C1:8971-C1:89A9 note=screen x of the missile (owner screenX + record x)
+7E:0004 2 missileStepX         in=C1:8FCF-C1:9006,C1:8E53-C1:8E73 note=signed x step of this frame
+7E:0006 2 missileScreenY       in=C1:8E44-C1:8E4F,C1:8E93-C1:9002,C1:8987-C1:89A1 note=screen y of the missile
+7E:0006 2 missileStepY         in=C1:9002-C1:9006,C1:8E53-C1:8E73 note=signed y step of this frame
+7E:0000 2 steerTargetAngle     in=Spell_SteerTowardTarget note=quadrant of the target direction ($00/$40/$80/$C0); bit 15 = legs swapped (angle mirrored)
+7E:0008 2 steerDistY           in=C1:8E93-C1:8EDE note=y distance to the target (made positive)
+7E:000A 2 steerDistX           in=C1:8E93-C1:8EDE note=x distance to the target (made positive)
+7E:0008 2 steerMinorDist       in=C1:8F04-C1:8F18 note=the shorter leg (divided by the longer for the arctangent)
+7E:000A 2 steerMajorDist       in=C1:8F04-C1:8F18 note=the longer leg; below $18 the missile has arrived
+7E:000A 1 steerTurnStep        in=C1:8F29-C1:8F6B note=largest heading change this frame (more when near, at least 3)
+7E:000A 2 steerSineY           in=C1:8F90-C1:9006 note=sine factor of the y step (quarter-wave table / 2)
+# --- Spell_SteerMissilesStep: missiles that follow each other through three records ($110/$120/$130) (ctx2-a)
+7E:000E 2 chainSlotNew         in=C1:8952-C1:89B0 note=offset of the record written this frame (actor+286: 0, $10, $20 in turn)
+7E:000C 2 chainSlotPrev        in=C1:8952-C1:896A note=offset of the record written the frame before (new - $10, wrapping to $20)
+7E:0004 2 chainDistX           in=C1:89A9-C1:8A24 note=x distance from the missile to its target (clamped to +-$1E for the step)
+7E:0006 2 chainDistY           in=C1:89A1-C1:8A24 note=y distance from the missile to its target
+# --- damage / heal number pop-ups (ctx2-a). The digit slots hold digit numbers, or $CB00 (negative) for a blank place;
+# Effect_CenterOneDigit moves a lone digit from the right place to the middle one.
+7E:001E 2 popupNumber          in=Actor_ShowNumberFar,Effect_BuildNumberTiles,Effect_SplitNumberDigits note=the value shown (Y on entry to Actor_ShowNumberFar); 50 and 200 pick bigger digit styles
+7E:0000 2 popupDigitRight      in=Effect_SplitNumberDigits,C1:8516-C1:8522,Effect_BuildNumberTiles note=digit in the right place (ones)
+7E:0002 2 popupDigitMiddle     in=Effect_SplitNumberDigits,C1:8516-C1:8522,Effect_BuildNumberTiles note=digit in the middle place (tens; blank = $CB00)
+7E:0004 2 popupDigitLeft       in=Effect_SplitNumberDigits,Effect_BuildNumberTiles note=digit in the left place (hundreds; blank = $CB00)
+7E:0008 2 popupTileBase        in=Effect_BuildNumberTiles note=VRAM tile word of digit 0 in the chosen style: $2800 + actor * 8, +$280 / +$500 for the styles

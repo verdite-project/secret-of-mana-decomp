@@ -19,19 +19,19 @@ TileGfx_LoadList:
     lda #$80
     sta a:VMAIN
     lda #$CC
-    sta z:ram_7E0012
-    lda z:ram_7E001C
+    sta z:tileGfxListPtr+2
+    lda z:mapHeaderArg
     and #$3F
     asl a
     tax
     rep #$20
     .a16
     lda f:Map_TileGraphicsLists+14,x
-    sta z:ram_7E0010
+    sta z:tileGfxListPtr
     lda f:Map_TileGraphicsLists+16,x
     sec
-    sbc z:ram_7E0010
-    sta z:ram_7E0014
+    sbc z:tileGfxListPtr
+    sta z:tileGfxListEnd
     lda #$0000
     ldy #$00
     sta a:VMADDL
@@ -40,7 +40,7 @@ TileGfx_LoadList:
 @loc_C1F443:
     rep #$30
     .i16
-    lda [ram_7E0010],y
+    lda [tileGfxListPtr],y
     iny
     iny
     phy
@@ -48,7 +48,7 @@ TileGfx_LoadList:
     rep #$30
     ply
     iny
-    cpy z:ram_7E0014
+    cpy z:tileGfxListEnd
     bcc @loc_C1F443
     rts
 
@@ -58,14 +58,14 @@ TileGfx_LoadRun:
     pha
     sep #$20
     .a8
-    lda [ram_7E0010],y
-    stz z:ram_7E0009
+    lda [tileGfxListPtr],y
+    stz z:tileGfxTilesLeft+1
     inc a
-    sta z:ram_7E0008
+    sta z:tileGfxTilesLeft
     bne @loc_C1F464
-    inc z:ram_7E0009
+    inc z:tileGfxTilesLeft+1
 @loc_C1F464:
-    stz z:ram_7E0004
+    stz z:tileGfxSource
     xba
     and #$E0
     .i16
@@ -77,13 +77,13 @@ TileGfx_LoadRun:
     beq @loc_C1F477
     lda #$FF
 @loc_C1F477:
-    sta z:ram_7E0000
+    sta z:tileGfxPlaneFill
     pla
     and #$20
     beq @loc_C1F480
     lda #$FF
 @loc_C1F480:
-    sta z:ram_7E0001
+    sta z:tileGfxPlaneFill+1
     bra @loc_C1F49F
 @loc_C1F484:
     cmp #$C0
@@ -92,7 +92,7 @@ TileGfx_LoadRun:
     beq @loc_C1F48E
     lda #$FF
 @loc_C1F48E:
-    sta z:ram_7E0000
+    sta z:tileGfxPlaneFill
     ldx #$0003
     bra @loc_C1F49F
 @loc_C1F495:
@@ -113,8 +113,8 @@ TileGfx_LoadRun:
     ror z:ram_7E0003
     lsr a
     ror z:ram_7E0003
-    sta z:ram_7E0005
-    lda z:ram_7E0008
+    sta z:tileGfxSource+1
+    lda z:tileGfxTilesLeft
     asl a
 @loc_C1F4B7:
     asl a
@@ -125,13 +125,13 @@ TileGfx_LoadRun:
     sta a:DASL7
     lda f:Map_TileGraphicsLists,x
     clc
-    adc z:ram_7E0004
+    adc z:tileGfxSource
     sta a:A1TL7
     sep #$20
     .a8
     lda f:Map_TileGraphicsLists+2,x
     ora #$C0
-    adc z:ram_7E0006
+    adc z:tileGfxSource+2
     sta a:A1B7
     rep #$20
     .a16
@@ -178,8 +178,8 @@ TileGfx_LoadRun:
     ror z:ram_7E0003
     lsr a
     ror z:ram_7E0003
-    sta z:ram_7E0005
-    lda z:ram_7E0008
+    sta z:tileGfxSource+1
+    lda z:tileGfxTilesLeft
     bra @loc_C1F4B7
 @loc_C1F526:
     cpx #$0000
@@ -191,105 +191,105 @@ TileGfx_LoadRun:
     php
     clc
     adc f:Map_TileGraphicsLists,x
-    stz z:ram_7E0004
+    stz z:tileGfxSource
     tay
     plp
     sep #$20
     lda f:Map_TileGraphicsLists+2,x
     ora #$C0
     adc #$00
-    sta z:ram_7E0006
+    sta z:tileGfxSource+2
     rep #$30
     .a16
 @loc_C1F547:
     ldx #$0008
 @loc_C1F54A:
-    lda [ram_7E0004],y
+    lda [tileGfxSource],y
     sta a:VMDATAL
     iny
     bne @loc_C1F554
-    inc z:ram_7E0006
+    inc z:tileGfxSource+2
 @loc_C1F554:
     iny
     bne @loc_C1F559
-    inc z:ram_7E0006
+    inc z:tileGfxSource+2
 @loc_C1F559:
     dex
     bne @loc_C1F54A
     ldx #$0008
-    lda z:ram_7E0000
+    lda z:tileGfxPlaneFill
 @loc_C1F561:
     sta a:VMDATAL
     dex
     bne @loc_C1F561
-    dec z:ram_7E0008
+    dec z:tileGfxTilesLeft
     bne @loc_C1F547
     rts
 @loc_C1F56C:
     asl a
     asl a
     asl a
-    sta z:ram_7E0004
+    sta z:tileGfxSource
     asl a
     pha
     sep #$20
     .a8
     lda #$00
     adc #$00
-    sta z:ram_7E0006
+    sta z:tileGfxSource+2
     rep #$20
     .a16
     pla
     clc
-    adc z:ram_7E0004
+    adc z:tileGfxSource
     bcc @loc_C1F586
-    inc z:ram_7E0006
+    inc z:tileGfxSource+2
     clc
 @loc_C1F586:
     adc f:Map_TileGraphicsLists,x
-    stz z:ram_7E0004
+    stz z:tileGfxSource
     tay
     sep #$20
     .a8
     lda f:Map_TileGraphicsLists+2,x
     ora #$C0
-    adc z:ram_7E0006
-    sta z:ram_7E0006
+    adc z:tileGfxSource+2
+    sta z:tileGfxSource+2
     rep #$30
     .a16
 @loc_C1F59B:
     ldx #$0008
 @loc_C1F59E:
-    lda [ram_7E0004],y
+    lda [tileGfxSource],y
     sta a:VMDATAL
     iny
     bne @loc_C1F5A8
-    inc z:ram_7E0006
+    inc z:tileGfxSource+2
 @loc_C1F5A8:
     iny
     bne @loc_C1F5AD
-    inc z:ram_7E0006
+    inc z:tileGfxSource+2
 @loc_C1F5AD:
     dex
     bne @loc_C1F59E
     ldx #$0008
     sep #$20
     .a8
-    lda z:ram_7E0000
+    lda z:tileGfxPlaneFill
     xba
 @loc_C1F5B8:
     sep #$20
-    lda [ram_7E0004],y
+    lda [tileGfxSource],y
     rep #$20
     .a16
     sta a:VMDATAL
     iny
     bne @loc_C1F5C6
-    inc z:ram_7E0006
+    inc z:tileGfxSource+2
 @loc_C1F5C6:
     dex
     bne @loc_C1F5B8
-    dec z:ram_7E0008
+    dec z:tileGfxTilesLeft
     bne @loc_C1F59B
     rts
 
@@ -718,7 +718,7 @@ World_LoadSpriteTiles:
     sta a:OBSEL
     lda z:drawnX2
     beq @loc_C1F8BB
-    lda z:ram_7E00E3
+    lda z:flightMode
     and #$0F
     bne @loc_C1F8BB
     jmp World_LoadPartySpriteTiles
@@ -797,7 +797,7 @@ World_LoadPalette:
     plb
     lda z:drawnX2
     beq @loc_C1F943
-    lda z:ram_7E00E3
+    lda z:flightMode
     and #$0F
     bne @loc_C1F943
     jsr World_LoadPartyPalettes
@@ -981,7 +981,7 @@ World_ReadBackVram:
 ; swaps them; other values do nothing. Left automatic: what the last 64 bytes of each block hold was
 ; not established.
 sub_C1FAAF:
-    lda z:ram_7E00E3
+    lda z:flightMode
     .a8
     cmp #$80
     beq @loc_C1FAC1
@@ -1670,7 +1670,7 @@ Screen_ReloadState:
     lda z:ram_7E0091
     sta a:OBSEL
     lda #$0F
-    trb z:ram_7E00E3
+    trb z:flightMode
     lda z:bg1ScrollX
     sta a:BG1HOFS
     stz a:BG1HOFS

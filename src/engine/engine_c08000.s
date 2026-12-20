@@ -254,19 +254,19 @@ WorldMap_TryLand:
     .i8
     lda z:flightY+1
     and #$0C
-    sta z:ram_7E0000
+    sta z:landingBitsOffset
     lda z:flightX+1
     lsr a
     lsr a
     and #$03
-    ora z:ram_7E0000
+    ora z:landingBitsOffset
     asl a
     asl a
     asl a
-    sta z:ram_7E0000
+    sta z:landingBitsOffset
     asl a
     clc
-    adc z:ram_7E0000
+    adc z:landingBitsOffset
     xba
     rol a
     and #$01
@@ -274,19 +274,19 @@ WorldMap_TryLand:
     rep #$30
     .a16
     .i16
-    sta z:ram_7E0000
+    sta z:landingBitsOffset
     lda z:flightX
     lsr a
     lsr a
     lsr a
     and #$01FF
-    sta z:ram_7E0002
+    sta z:landingColumn
     lda z:flightY
     lsr a
     lsr a
     and #$00FE
     xba
-    ora z:ram_7E0002
+    ora z:landingColumn
     tax
     lda f:ram_7F0000,x
     and #$00FF
@@ -302,23 +302,23 @@ WorldMap_TryLand:
     bit z:screenEffects
     bpl @loc_C081D3
 @loc_C081AD:
-    sta z:ram_7E0002
+    sta z:landingTile
     lsr a
     lsr a
     lsr a
     clc
-    adc z:ram_7E0000
+    adc z:landingBitsOffset
     tax
     sep #$20
     .a8
     lda f:WorldMap_LandingBits,x
     sep #$10
     .i8
-    sta z:ram_7E0000
-    lda z:ram_7E0002
+    sta z:landingBitsByte
+    lda z:landingTile
     and #$07
     tax
-    lda z:ram_7E0000
+    lda z:landingBitsByte
     cpx #$00
     beq @loc_C081CF
 @loc_C081CB:
@@ -359,18 +359,18 @@ WorldMap_FindLandingDestination:
     sta z:mapChangeFlags
     lda z:flightY+1
     and #$0C
-    sta z:ram_7E0000
+    sta z:landingRegionOffset
     lda z:flightX+1
     and #$0C
     lsr a
     lsr a
-    ora z:ram_7E0000
+    ora z:landingRegionOffset
     asl a
     asl a
     asl a
     asl a
-    sta z:ram_7E0000
-    stz z:ram_7E0001
+    sta z:landingRegionOffset
+    stz z:landingRegionOffset+1
     rep #$20
     .a16
     sep #$30
@@ -379,25 +379,25 @@ WorldMap_FindLandingDestination:
     and #$03
     asl a
     asl a
-    sta z:ram_7E0002
+    sta z:landingSubRegion
     lda z:flightX+1
     and #$03
-    ora z:ram_7E0002
+    ora z:landingSubRegion
     rep #$30
     .a16
     .i16
     and #$00FF
     clc
-    adc z:ram_7E0000
+    adc z:landingRegionOffset
 
 ; Loads destination record A (3 bytes at C6:7780 + 3 * A): mapId (9 bits),
 ; lastDoor = map | $8000, doorTargetX = byte 1 >> 1, doorTargetY = byte 2,
 ; doorMode = $E0. In: A = record index, 16-bit A and X.
 WorldMap_SetDestination:
-    sta z:ram_7E0000
-    lda z:ram_7E0000
+    sta z:destinationIndex
+    lda z:destinationIndex
     asl a
-    adc z:ram_7E0000
+    adc z:destinationIndex
     tax
     lda f:WorldMap_LandingBits+384,x
     .a16
@@ -765,22 +765,22 @@ WorldMap_Turn:
 WorldMap_ScrollSky:
     rep #$20
     .a16
-    stx z:ram_7E0000
+    stx z:skyScrollDir
     lda #$0700
-    sta z:ram_7E0002
+    sta z:skyScrollStep
     lda #$0500
-    sta z:ram_7E0004
+    sta z:sky2ScrollStep
     .i8
     cpy #$04
     beq @loc_C0846B
-    lsr z:ram_7E0002
-    lsr z:ram_7E0004
+    lsr z:skyScrollStep
+    lsr z:sky2ScrollStep
 @loc_C0846B:
-    ldx z:ram_7E0000
+    ldx z:skyScrollDir
     bne @loc_C0847C
     lda z:skyScrollX
     sec
-    sbc z:ram_7E0002
+    sbc z:skyScrollStep
     sta z:skyScrollX
     bcs @loc_C08487
     dec z:skyScrollX+2
@@ -788,7 +788,7 @@ WorldMap_ScrollSky:
 @loc_C0847C:
     lda z:skyScrollX
     clc
-    adc z:ram_7E0002
+    adc z:skyScrollStep
     sta z:skyScrollX
     bcc @loc_C08487
     inc z:skyScrollX+2
@@ -807,7 +807,7 @@ WorldMap_ScrollSky:
     sep #$20
     .a8
     clc
-    adc z:ram_7E0000
+    adc z:skyScrollDir
     and #$3F
     cmp #$20
     rep #$20
@@ -820,7 +820,7 @@ WorldMap_ScrollSky:
     sta z:skyColumnVram
     sep #$20
     .a8
-    lda z:ram_7E0000
+    lda z:skyScrollDir
     bne @loc_C084C4
     lda z:skyColumnIndex
     sec
@@ -839,7 +839,7 @@ WorldMap_ScrollSky:
 @loc_C084CD:
     sta z:skyColumnIndex
     clc
-    adc z:ram_7E0000
+    adc z:skyScrollDir
     cmp #$E0
     bcc @loc_C084D8
     sbc #$E0
@@ -856,11 +856,11 @@ WorldMap_ScrollSky:
 @loc_C084E6:
     ldx #$A0
     stx a:WRMPYB
-    ldx z:ram_7E0000
+    ldx z:skyScrollDir
     bne @loc_C084FC
     lda z:skyScroll2X
     sec
-    sbc z:ram_7E0004
+    sbc z:sky2ScrollStep
     sta z:skyScroll2X
     bcs @loc_C08507
     dec z:skyScroll2X+2
@@ -868,7 +868,7 @@ WorldMap_ScrollSky:
 @loc_C084FC:
     lda z:skyScroll2X
     clc
-    adc z:ram_7E0004
+    adc z:sky2ScrollStep
     sta z:skyScroll2X
     bcc @loc_C08507
     inc z:skyScroll2X+2
@@ -887,7 +887,7 @@ WorldMap_ScrollSky:
     sep #$20
     .a8
     clc
-    adc z:ram_7E0000
+    adc z:skyScrollDir
     and #$3F
     cmp #$20
     rep #$20
@@ -900,7 +900,7 @@ WorldMap_ScrollSky:
     sta z:sky2ColumnVram
     sep #$20
     .a8
-    lda z:ram_7E0000
+    lda z:skyScrollDir
     bne @loc_C08543
     lda z:sky2ColumnIndex
     sec
@@ -919,7 +919,7 @@ WorldMap_ScrollSky:
 @loc_C0854C:
     sta z:sky2ColumnIndex
     clc
-    adc z:ram_7E0000
+    adc z:skyScrollDir
     cmp #$A0
     bcc @loc_C08557
     sbc #$A0
@@ -1005,30 +1005,30 @@ WorldMap_UpdateAltitude:
     bmi @climb
     bit z:joypadHeld+1
     bmi @descend
-    lda z:ram_7E006B
+    lda z:altitudeCoastMask
     beq @loc_C085E7
-    lda z:ram_7E006A
+    lda z:altitudeCoast
     clc
     adc #$04
-    sta z:ram_7E006A
-    and z:ram_7E006B
+    sta z:altitudeCoast
+    and z:altitudeCoastMask
     beq @loc_C085E7
-    asl z:ram_7E006B
+    asl z:altitudeCoastMask
     dey
     bpl @loc_C085DF
     ldy #$00
 @loc_C085DF:
     lda #$01
-    bit z:ram_7E006A
+    bit z:altitudeCoast
     bne @loc_C085F0
     beq @loc_C08606
 @loc_C085E7:
     rts
 @climb:
     lda #$04
-    sta z:ram_7E006B
+    sta z:altitudeCoastMask
     lda #$01
-    sta z:ram_7E006A
+    sta z:altitudeCoast
 @loc_C085F0:
     tya
     clc
@@ -1040,9 +1040,9 @@ WorldMap_UpdateAltitude:
     bcc @loc_C0862D
 @descend:
     lda #$04
-    sta z:ram_7E006B
+    sta z:altitudeCoastMask
     lda #$02
-    sta z:ram_7E006A
+    sta z:altitudeCoast
 @loc_C08606:
     tya
     eor #$FF
@@ -2471,17 +2471,17 @@ WorldMap_CalcTargetDistance:
     asl a
     asl a
     asl a
-    sta z:ram_7E0004
+    sta z:targetPixelX
     lda a:ram_7E0111
     and #$00FF
     asl a
     asl a
     asl a
     asl a
-    sta z:ram_7E0006
+    sta z:targetPixelY
     lda z:flightX
     sec
-    sbc z:ram_7E0004
+    sbc z:targetPixelX
     bcs @loc_C08ECE
     eor #$FFFF
     inc a
@@ -2496,17 +2496,17 @@ WorldMap_CalcTargetDistance:
     eor #$0FFF
     inc a
 @loc_C08ED7:
-    sta z:ram_7E0000
+    sta z:targetDistX
     bra @loc_C08EE4
 @loc_C08EDB:
-    sta z:ram_7E0000
+    sta z:targetDistX
     lda z:autoFlightSigns
     eor #$0080
     sta z:autoFlightSigns
 @loc_C08EE4:
     lda z:flightY
     sec
-    sbc z:ram_7E0006
+    sbc z:targetPixelY
     bcs @loc_C08EFA
     eor #$FFFF
     inc a
@@ -2521,18 +2521,18 @@ WorldMap_CalcTargetDistance:
     eor #$0FFF
     inc a
 @loc_C08F03:
-    sta z:ram_7E0002
+    sta z:targetDistY
     bra @loc_C08F10
 @loc_C08F07:
-    sta z:ram_7E0002
+    sta z:targetDistY
     lda z:autoFlightSigns
     eor #$0040
     sta z:autoFlightSigns
 @loc_C08F10:
-    lda z:ram_7E0000
+    lda z:targetDistX
     lsr a
     sta z:autoFlightX
-    lda z:ram_7E0002
+    lda z:targetDistY
     lsr a
     sta z:autoFlightY
     stz z:autoFlightRadius
@@ -2566,9 +2566,9 @@ WorldMap_OrbitStep:
     plx
 @loc_C08F3E:
     lda a:.loword(SineQuarterTable),x
-    sta z:ram_7E0000
+    sta z:orbitOffsetX
     lda a:.loword(SineQuarterTable),y
-    sta z:ram_7E0002
+    sta z:orbitOffsetY
     sep #$20
     .a8
     lda z:autoFlightTimer
@@ -2592,12 +2592,12 @@ WorldMap_OrbitStep:
 @loc_C08F6B:
     lda z:autoFlightRadius
     sta a:WRMPYA
-    lda z:ram_7E0001
+    lda z:orbitOffsetX+1
     beq @loc_C08F78
     lda z:autoFlightRadius
     bra @loc_C08F84
 @loc_C08F78:
-    lda z:ram_7E0000
+    lda z:orbitOffsetX
     sta a:WRMPYB
     nop
     nop
@@ -2605,13 +2605,13 @@ WorldMap_OrbitStep:
     nop
     lda a:RDMPYH
 @loc_C08F84:
-    sta z:ram_7E0000
-    lda z:ram_7E0003
+    sta z:orbitOffsetX
+    lda z:orbitOffsetY+1
     beq @loc_C08F8E
     lda z:autoFlightRadius
     bra @loc_C08F9A
 @loc_C08F8E:
-    lda z:ram_7E0002
+    lda z:orbitOffsetY
     sta a:WRMPYB
     nop
     nop
@@ -2619,9 +2619,9 @@ WorldMap_OrbitStep:
     nop
     lda a:RDMPYH
 @loc_C08F9A:
-    sta z:ram_7E0002
-    stz z:ram_7E0001
-    stz z:ram_7E0003
+    sta z:orbitOffsetY
+    stz z:orbitOffsetX+1
+    stz z:orbitOffsetY+1
     rep #$20
     .a16
     lda z:flightHeading
@@ -2629,36 +2629,36 @@ WorldMap_OrbitStep:
     beq @loc_C08FD7
     cmp #$0100
     bne @loc_C08FB8
-    lda z:ram_7E0002
+    lda z:orbitOffsetY
     eor #$FFFF
     inc a
-    sta z:ram_7E0002
+    sta z:orbitOffsetY
     bra @loc_C08FD7
 @loc_C08FB8:
     cmp #$0300
     bne @loc_C08FC7
-    lda z:ram_7E0000
+    lda z:orbitOffsetX
     eor #$FFFF
     inc a
-    sta z:ram_7E0000
+    sta z:orbitOffsetX
     bra @loc_C08FD7
 @loc_C08FC7:
-    lda z:ram_7E0002
+    lda z:orbitOffsetY
     eor #$FFFF
     inc a
-    sta z:ram_7E0002
-    lda z:ram_7E0000
+    sta z:orbitOffsetY
+    lda z:orbitOffsetX
     eor #$FFFF
     inc a
-    sta z:ram_7E0000
+    sta z:orbitOffsetX
 @loc_C08FD7:
     lda z:autoFlightX
     clc
-    adc z:ram_7E0000
+    adc z:orbitOffsetX
     sta z:flightX
     lda z:autoFlightY
     clc
-    adc z:ram_7E0002
+    adc z:orbitOffsetY
     sta z:flightY
     sep #$20
     .a8

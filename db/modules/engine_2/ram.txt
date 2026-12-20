@@ -114,3 +114,58 @@
 7E:001B 1 mapHeaderByte1         scope=mapHeader note=copy of header byte 1; bits 6 / 7 decide which metatile set goes to which layer (Tileset_Load, Tileset_UnpackMetatiles)
 7E:001C 1 mapHeaderArg           scope=mapHeader note=the header byte handed to the set-up routine being called: byte 0 (Map_LoadTileGraphics; TileAnim_Setup bit 7, TileAnim2_Setup bit 6), byte 1 (PaletteAnim_Setup), byte 2 (Tileset_Load: tileset number)
 7E:001D 3 mapHeaderPtr           scope=mapHeader note=long pointer to the map's 8-byte header in bank $C8 (Map_ObjectPointers); the entity list follows it
+# --- Map_DecodePieceTokens: routine-local temporaries (ctx2-a). C0:CDF3-CE02 briefly uses $00 for the
+# "one more row up" flag of token $E0 and is left unnamed.
+7E:0000 2 pieceSourceRow       in=C0:CD93-C0:CDF3,C0:CE02-C0:D037 note=address of the bank-$7F row copied from (row above / earlier row; mvn source)
+7E:0002 1 pieceCopyDistance    in=C0:CDCC-C0:CDE0,C0:CE22-C0:CE4C,C0:CF94-C0:CF99,C0:CFF1-C0:D00D note=how many cells back the copy / repeat source lies
+7E:0002 1 pieceSourceColumn    in=C0:CF99-C0:CFF1 note=column of the next cell copied from the source row
+7E:0002 1 pieceCopyCount       in=C0:CF05-C0:CF63 note=cells copied from the row above (token $E0-$E7)
+7E:0002 1 pieceRepeatTile      in=C0:D00D-C0:D037 note=tile repeated by token $C0-$DF
+# --- flat map rendering: routine-local temporaries (ctx2-a)
+7E:0010 2 flatRowsUnpacked     in=FlatMap_RenderAll,FlatMap_RenderBlockRow note=world map rows unpacked so far (16 per block row; picks the bank-$7F row buffer and, minus flatRowsPerBlock, the VRAM address)
+7E:0012 1 flatBlockRowsLeft    in=FlatMap_RenderAll note=block rows still to render (starts at 30)
+7E:0014 2 flatRowsPerBlock     in=FlatMap_RenderAll,FlatMap_RenderBlockRow note=16: rows unpacked per block row
+7E:0000 1 flatBits012Sum       in=C0:AE96-C0:AF0E note=sum of the four samples' bit 0-2 fields (flatMapBits012)
+7E:0001 1 flatBits345Sum       in=C0:AE96-C0:AF2A note=sum of the four samples' bit 3-5 fields
+7E:0002 1 flatBits67Sum        in=C0:AE96-C0:AF2A note=sum of the four samples' bit 6-7 fields
+7E:0000 1 flatPixelColour      in=C0:AF0E-C0:AFA3 note=averaged colour of the 2x2 sample, rotated into the tile's bitplanes
+7E:0002 2 flatTileRowOffset    in=C0:AF2A-C0:AFA3 note=offset of the pixel's tile row in the bank-$7F tile buffer
+# --- globe / flat map screens: values that keep one meaning in the listed routines (ctx2-a)
+7E:0008 2 globeViewX           in=Globe_Show,Globe_DrawMap,Globe_HandleInput,FlatMap_Show,FlatMap_HandleInput note=x of the view centre in world map cells (flightX / 8, 0-$1FF)
+7E:000A 2 globeViewY           in=Globe_Show,Globe_DrawMap,Globe_HandleInput,FlatMap_Show,FlatMap_HandleInput note=y of the view centre in world map cells (flightY / 8)
+7E:000E 1 globeUploadPart      in=Globe_Show,Globe_Run,Globe_Nmi,Globe_NmiSetMatrix,Globe_DrawMap note=0 = idle; 1-3 = next part of the redrawn map Globe_Nmi uploads (Globe_DrawMap sets 1)
+7E:000E 1 flatNmiWait          in=FlatMap_Show,FlatMap_Run,FlatMap_Nmi,FlatMap_ClearVram,FlatMap_SaveVram,FlatMap_WaitNmi,FlatMap_ShowUpperHalf note=set by the main code, cleared by FlatMap_Nmi: wait for the next NMI
+7E:0015 1 flatLowerHalf        in=FlatMap_HandleInput,FlatMap_ShowUpperHalf,FlatMap_ShowLowerHalf note=0 = upper half of the flat map shown, 1 = lower half (sets BG1VOFS)
+7E:001E 1 globeRedrawing       in=Globe_Show,Globe_ClearMap,Globe_DrawMap,Globe_NmiSetMatrix,FlatMap_Show note=nonzero from Globe_ClearMap until Globe_DrawMap finishes; Globe_NmiSetMatrix waits meanwhile
+7E:001F 1 globeTurnPending     in=Globe_HandleInput,Globe_NmiSetMatrix note=set after a turn, cleared when Globe_NmiSetMatrix loads the new matrix: one turn step per matrix update
+# --- globe row tables: Globe_BuildRowTables writes, per screen row pair, the address of a column
+# table (from 7F:5100 on) and the row's half width; Globe_DrawMap reads them back (ctx2-a)
+7E:0005 1 globeRow             in=Globe_BuildRowTables note=row of the globe (0, 2 .. $7E; wraps negative to stop)
+7E:0007 1 globeRowHalfWidth    in=Globe_BuildRowTables note=half width of the row in cells: cos(arcsin(row)) / 4, at most $40
+7E:0008 2 globeColumnTablePtr  in=Globe_BuildRowTables note=bank-$7F address of the row's column table (2 bytes per column)
+7F:5000 $80 globeRowTables     in=Globe_BuildRowTables,Globe_DrawMap note=word per row: address of its column table
+7F:5080 $80 globeRowHalfWidths in=Globe_BuildRowTables,Globe_DrawMap note=word per row: its half width in cells
+7F:FE00 $200 globeRowCells     in=Globe_DrawMap note=the world map row WorldMap_UnpackRowAt unpacked (WMADD 7F:FE00)
+7E:0010 2 globeDrawRow         in=Globe_DrawMap note=signed screen row being drawn (-$80 .. $7E, step 2)
+7E:0000 2 globeDrawHalfWidth   in=Globe_DrawMap note=half width of that row (globeRowHalfWidths)
+7E:0002 2 globeDrawColumns     in=Globe_DrawMap note=address of the row's column table ((ptr),y)
+7E:0004 2 globeDrawWidth       in=Globe_DrawMap note=globeDrawHalfWidth * 2: end of the column table
+# --- RingMenu_ScrollCamera (ctx2-a): $1F first holds the highest party member's screen y, then the
+# distance the camera moved; the carry-set call moves it back by that amount.
+7E:001F 1 ringPartyTopY        in=C0:BFA6-C0:BFFA,C0:C000-C0:C00B note=smallest screenY of the controllable party members
+7E:001F 1 ringCameraShift      in=C0:BFFA-C0:C000,C0:C00B-C0:C037 note=pixels the camera was moved down for the ring menu (0-$1C); moved back on close
+# --- Field_TryTalk (ctx2-a)
+7E:0012 1 talkCharacterBits    in=Field_TryTalk note=A on entry: bit 0 / 1 / 2 picks the character that pressed; handed on to Character_StartSwing when nothing is in reach
+7E:0001 1 talkObjectType       in=Field_TryTalk note=byte +63 of the object looked at: bits 4-6 = interaction type ($40 near, $50 / $60 wider reach, $60+ must face each other)
+7E:0002 1 talkReachX           in=Field_TryTalk note=largest x distance that still counts as in front (1 when facing up / down)
+7E:0003 1 talkReachY           in=Field_TryTalk note=largest y distance that still counts (3 when facing left / right)
+7E:0000 1 talkSideFlags        in=Field_TryTalk note=sign byte of the character-to-object distance: bit 7 / bit 6 = which side the object is on
+# --- Door_ReplaceTilesAbove (ctx2-a)
+7E:0000 2 doorLayerBase        in=C0:BB50-C0:BB6F note=offset of the actor's layer cells in bank $7F ($0000 layer 1, $4000 layer 2)
+7E:0000 3 doorCellPtr          in=C0:BB38-C0:BB3C,C0:BB6F-C0:BBD1 note=long pointer to the cell above the actor (bank $7F)
+7E:0004 2 doorColumn           in=C0:BB5B-C0:BB68 note=the actor's cell column (xPos / 16)
+# --- Character_ChargeAttack (ctx2-a)
+7E:0000 1 chargeFull           in=Character_ChargeAttack note=set when the gauge reached the highest level this frame
+7E:0001 1 chargeMaxLevel       in=Character_ChargeAttack note=highest level the character may charge to (weaponLevel or aiChargeLevel)
+7E:0002 1 chargeLevel          in=C0:B3BF-C0:B483 note=level part of the gauge (chargeGauge high byte), raised when the steps wrap
+7E:0004 1 chargeSteps          in=Character_ChargeAttack note=step part of the gauge (0-$2C), divided by 9 for the HUD gauge

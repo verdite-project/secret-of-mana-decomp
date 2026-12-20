@@ -92,3 +92,57 @@
 # --- Joy_RemapButtons (scope=joyRemap; ctx-a)
 7E:0002 1 remapPadHigh           scope=joyRemap note=high byte of the pad word being rearranged (A on entry; Y holds the low byte)
 7E:0003 1 remapSwapMask          scope=joyRemap note=bits that differ between the two buttons being swapped
+# Flammie sprite blocks: WorldMap_DrawFlammie / WorldMap_DrawFlammieOverhead pick the pose, the
+# Draw*Part* routines set the block's position and data and WorldMap_PutSpriteBlock writes it to OAM
+# (C0:9AB8-9CAB, C0:9F02-A062; ctx2-a).
+7E:0000 2 spriteBlockPtr         in=C0:9AB8-C0:9CAB,C0:9F02-C0:A062 note=address of the sprite block data: count byte (width low nibble, rows high nibble) then tile/attribute words; parts 1, 2 and 5 first hold the address of the part's frame list here and pick a frame from it
+7E:0008 1 spriteBlockX           in=C0:9AB8-C0:9CAB,C0:9F02-C0:A062 note=x of the next sprite; the part sets the block's offset, DrawFlammiePartAt adds the slot's offset, PutSpriteBlock steps it by 8
+7E:0009 1 spriteBlockY           in=C0:9AB8-C0:9CAB,C0:9F02-C0:A062 note=y of the next sprite (part offset + bob table + $50 - roamerContact)
+7E:000A 1 spriteBlockWidth       in=WorldMap_PutSpriteBlock note=sprites per row (low nibble of the count byte)
+7E:000B 1 spriteBlockRowsLeft    in=WorldMap_PutSpriteBlock note=rows still to write (high nibble of the count byte)
+7E:000C 1 spriteBlockColumnsLeft in=WorldMap_PutSpriteBlock note=sprites still to write in this row
+7E:000D 1 spriteBlockRowX        in=WorldMap_PutSpriteBlock note=x of the first sprite of each row
+7E:000E 1 spriteBlockRowY        in=WorldMap_PutSpriteBlock note=y of the current row (+8 per row)
+7E:0010 2 flammiePose            in=C0:9AB8-C0:9CAB,C0:9F02-C0:A062 note=offset into the parts' frame pointer lists: 0 straight, 2 turning left, 4 turning right (turnDirection), 6 flying backwards (moveDirection bit 2)
+7E:0012 1 spriteBlockSkew        in=C0:9AB8-C0:9CAB,C0:9F02-C0:A062 note=signed y step per sprite column for a 4-wide block (overhead view: -1 / +1 while turning); 0 = none
+7E:0013 1 spriteBlockSkewStep    in=WorldMap_PutSpriteBlock note=spriteBlockSkew when the block is 4 wide, else 0; added to the y after each sprite
+# Perspective scale tables: WorldMap_UpdateMode7 sets up the per-line values that
+# WorldMap_FillPerspectiveTables0/1 step through (C0:908B-929C; ctx2-a).
+7E:0000 1 perspLineDivisor       in=C0:908B-C0:929C note=divisor of the current line: altitude / 4 + 1, +1 per line; the hardware divider gives the line's scale from it
+7E:0004 2 perspRowStep           in=C0:908B-C0:929C note=map distance added per line: $0F00 / (altitude / 4)
+7E:0006 3 perspLineRow           in=C0:908B-C0:929C note=map row of the current line, 16.8 fixed point (+2 = high byte): starts at flightY - $28 and grows by perspRowStep; bytes +1..+2 go into the row table ($1300 / $1700)
+7E:0010 1 perspLastLine          in=C0:908B-C0:929C note=end of the second table part (X bound): altitude / 4 + 1 - $18, at least 0
+7E:0000 1 matrixUnitTerm         in=WorldMap_SetRotationMatrix note=the scale again when the cosine / sine is $100 (high byte set): the 8x8 multiplier leaves that term out
+7E:0000 2 sinCosAngle            in=WorldMap_LookupSinCos note=the 10-bit angle; bit 8 swaps the sine and cosine lookups, the high byte is the quadrant WorldMap_SetQuadrantSigns reads
+7E:0001 1 headingQuadrant        in=WorldMap_SetQuadrantSigns note=high byte of the angle WorldMap_LookupSinCos left: bits 0-1 = quadrant
+# Auto-flight helpers (ctx2-a).
+7E:0004 2 targetPixelX           in=WorldMap_CalcTargetDistance note=target cell x (7E:0110) * 16
+7E:0006 2 targetPixelY           in=WorldMap_CalcTargetDistance note=target cell y (7E:0111) * 16
+7E:0000 2 targetDistX            in=WorldMap_CalcTargetDistance note=|flightX - target x| the short way round the 4096-pixel world; half of it goes to autoFlightX
+7E:0002 2 targetDistY            in=WorldMap_CalcTargetDistance note=|flightY - target y|, the same way
+7E:0000 2 orbitOffsetX           in=WorldMap_OrbitStep note=sine of the heading (quarter-wave table), then autoFlightRadius * sine, signed by the quadrant; added to autoFlightX
+7E:0002 2 orbitOffsetY           in=WorldMap_OrbitStep note=cosine of the heading, then radius * cosine, signed; added to autoFlightY
+7E:0000 2 aimNumerator           in=WorldMap_AimAtTarget note=the smaller of the two distances after the swap (both halved until below $100); * 16 / aimDenominator indexes WorldMap_ArctanTable
+7E:0002 2 aimDenominator         in=WorldMap_AimAtTarget note=the larger distance
+7E:0004 1 aimSwapped             in=WorldMap_AimAtTarget note=$FF when the two distances were swapped: the arctangent is mirrored (eor #$FF)
+7E:0000 1 skyScrollDir           in=WorldMap_ScrollSky note=X on entry: 0 = scroll left; otherwise right, and the value is added to the drawn column to reach the column coming into view
+7E:0002 2 skyScrollStep          in=WorldMap_ScrollSky note=sub-pixel step of the near sky layer: $0700, halved unless Y = 4
+7E:0004 2 sky2ScrollStep         in=WorldMap_ScrollSky note=step of the far sky layer: $0500, halved unless Y = 4
+# Landing test (ctx2-a).
+7E:0000 2 landingBitsOffset      in=C0:8159-C0:81BE note=offset of the 4x4 world region's part of WorldMap_LandingBits (region * 24)
+7E:0000 1 landingBitsByte        in=C0:81BE-C0:81D4 note=the WorldMap_LandingBits byte of the tile; bit (tile & 7) says whether landing is allowed (0 = allowed)
+7E:0002 2 landingColumn          in=C0:8159-C0:81AD note=map column under the position (flightX / 8 & $1FF), or-ed with the row to index the ring at 7F:0000
+7E:0002 2 landingTile            in=C0:81AD-C0:81D4 note=the map tile under the position
+7E:0000 2 landingRegionOffset    in=WorldMap_FindLandingDestination note=the 4x4 world region (high bits of flightX / flightY) * 16
+7E:0002 1 landingSubRegion       in=WorldMap_FindLandingDestination note=the 4x4 sub-region inside it (bits 8-9 of flightY * 4 + bits 8-9 of flightX)
+7E:0000 2 destinationIndex       in=WorldMap_SetDestination note=record index A; times 3 indexes the destination records
+# Flammie's shadow window (WorldMap_UpdateShadowWindow; ctx2-a).
+7E:0012 2 shadowScalePtr         in=WorldMap_UpdateShadowWindow note=row of WorldMap_ShadowScaleTables in use: +$20 on alternate frames while Up/Down is held (wobble), +$10 flying backwards
+7E:000E 2 shadowWidthPtr         in=WorldMap_UpdateShadowWindow note=row of WorldMap_ShadowWidthTables for the altitude (16 widths; 0 = no line)
+7E:0010 2 shadowCentrePtr        in=WorldMap_UpdateShadowWindow note=row of WorldMap_ShadowCentreTables by the left / right buttons held
+7E:000C 2 shadowLinePtr          in=WorldMap_UpdateShadowWindow note=next window line to write in shadowWindowLines (left, right byte pair)
+7E:0006 1 shadowRow              in=WorldMap_UpdateShadowWindow note=row of the shape being built (0-15)
+7E:0000 1 shadowHalfWidth        in=WorldMap_UpdateShadowWindow note=width * scale of this row; the window runs from centre - it to centre + it
+7E:0000 3 packedPads             in=Joy_Poll note=this frame's buttons of pads 1-3, one byte each (joypadHeld high nibble moved down and or-ed with the low byte); compared with joypadPrevious for controllerNewButtons
+7E:006A 1 altitudeCoast          scope=worldMap note=WorldMap_UpdateAltitude: bits 0-1 = last altitude button (1 = A, climbing; 2 = B, descending); after release +4 per frame, and each time it reaches altitudeCoastMask the step shrinks
+7E:006B 1 altitudeCoastMask      scope=worldMap note=4 on a press; shifted left each time the coast counter reaches it (slows the climb / descent to a stop); 0 = no coasting

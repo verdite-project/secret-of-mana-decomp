@@ -142,10 +142,10 @@ Field_UpdateMapChange:
 @loc_C0B5D9:
     lda #$7F
 @loc_C0B5DB:
-    sta z:ram_7E00FE
+    sta z:flightSpin
     stz z:mapChangeState
     lda #$44
-    sta z:ram_7E00F8
+    sta z:flightAltitude
     jmp WorldMap_Run
 @checkDoor:
     bit z:mapChangeState
@@ -510,7 +510,7 @@ Field_HandleActionButtons:
 Field_TryTalk:
     rep #$10
     .i16
-    sta z:ram_7E0012
+    sta z:talkCharacterBits
     ldx #$0000
     lsr a
     bcs @loc_C0B864
@@ -551,7 +551,7 @@ Field_TryTalk:
     lda a:.loword(actors+61),y
     bpl @loc_C0B88A
     lda a:.loword(actors+63),y
-    sta z:ram_7E0001
+    sta z:talkObjectType
     and #$70
     cmp #$40
     bne @loc_C0B8AB
@@ -565,46 +565,46 @@ Field_TryTalk:
 @loc_C0B8B3:
     lda #$1C
 @loc_C0B8B5:
-    sta z:ram_7E0002
-    sta z:ram_7E0003
+    sta z:talkReachX
+    sta z:talkReachY
     lda a:.loword(actors+Actor::facing),x
     cmp #$02
     bcs @loc_C0B8C6
     lda #$01
-    sta z:ram_7E0002
+    sta z:talkReachX
     bra @loc_C0B8CA
 @loc_C0B8C6:
     lda #$03
-    sta z:ram_7E0003
+    sta z:talkReachY
 @loc_C0B8CA:
     cpx #$0000
     beq @loc_C0B8EC
     cpx #$0200
     beq @loc_C0B8E0
     lda a:.loword(actors+88),y
-    sta z:ram_7E0000
+    sta z:talkSideFlags
     rep #$20
     .a16
     lda a:.loword(actors+86),y
     bra @loc_C0B8F6
 @loc_C0B8E0:
     lda a:.loword(actors+85),y
-    sta z:ram_7E0000
+    sta z:talkSideFlags
     rep #$20
     lda a:.loword(actors+83),y
     bra @loc_C0B8F6
 @loc_C0B8EC:
     lda a:.loword(actors+82),y
-    sta z:ram_7E0000
+    sta z:talkSideFlags
     rep #$20
     lda a:.loword(actors+80),y
 @loc_C0B8F6:
     sep #$20
     .a8
-    cmp z:ram_7E0002
+    cmp z:talkReachX
     bcs @loc_C0B959
     xba
-    cmp z:ram_7E0003
+    cmp z:talkReachY
     bcs @loc_C0B959
     lda a:.loword(actors+Actor::layerFlags),x
     eor a:.loword(actors+Actor::layerFlags),y
@@ -617,7 +617,7 @@ Field_TryTalk:
     adc a:.loword(actors+Actor::height),y
     cmp #$04
     bcs @loc_C0B959
-    lda z:ram_7E0001
+    lda z:talkObjectType
     and #$70
     cmp #$60
     bcc @loc_C0B936
@@ -639,19 +639,19 @@ Field_TryTalk:
     beq @loc_C0B955
     cmp #$02
     beq @loc_C0B949
-    bit z:ram_7E0000
+    bit z:talkSideFlags
     bvs @loc_C0B959
     bvc @loc_C0B976
 @loc_C0B949:
-    bit z:ram_7E0000
+    bit z:talkSideFlags
     bvc @loc_C0B959
     bvs @loc_C0B976
 @loc_C0B94F:
-    bit z:ram_7E0000
+    bit z:talkSideFlags
     bmi @loc_C0B959
     bpl @loc_C0B976
 @loc_C0B955:
-    bit z:ram_7E0000
+    bit z:talkSideFlags
     bmi @loc_C0B976
 @loc_C0B959:
     rep #$20
@@ -671,7 +671,7 @@ Field_TryTalk:
     bmi @loc_C0B971
     rts
 @loc_C0B971:
-    lda z:ram_7E0012
+    lda z:talkCharacterBits
     brl Character_StartSwing
 @loc_C0B976:
     lda z:eventState
@@ -946,7 +946,7 @@ Door_ReplaceTilesAbove:
     pha
     plb
     lda #$7F
-    sta z:ram_7E0002
+    sta z:doorCellPtr+2
     lda #$41
     sta z:pendingRowFlags
     lda a:.loword(actors+Actor::layerFlags),x
@@ -958,7 +958,7 @@ Door_ReplaceTilesAbove:
     sta z:pendingRowFlags
     ldy #$4000
 @loc_C0BB50:
-    sty z:ram_7E0000
+    sty z:doorLayerBase
     rep #$20
     .a16
     lda a:.loword(actors+Actor::xPos),x
@@ -966,18 +966,18 @@ Door_ReplaceTilesAbove:
     lsr a
     lsr a
     lsr a
-    sta z:ram_7E0004
+    sta z:doorColumn
     lda a:.loword(actors+Actor::yPos),x
     and #$0FF0
     asl a
     asl a
     asl a
-    ora z:ram_7E0004
+    ora z:doorColumn
     clc
-    adc z:ram_7E0000
+    adc z:doorLayerBase
     sec
     sbc #$0080
-    sta z:ram_7E0000
+    sta z:doorCellPtr
     sep #$20
     .a8
     pla
@@ -986,34 +986,34 @@ Door_ReplaceTilesAbove:
     beq @loc_C0BB98
     dec a
     beq @loc_C0BB81
-    ldy z:ram_7E0000
+    ldy z:doorCellPtr
     dey
-    sty z:ram_7E0000
+    sty z:doorCellPtr
 @loc_C0BB81:
     ldy #$0001
     lda #$B2
-    sta [ram_7E0000]
+    sta [doorCellPtr]
     lda #$B6
-    sta [ram_7E0000],y
+    sta [doorCellPtr],y
     ldy #$0080
     lda #$B3
-    sta [ram_7E0000],y
+    sta [doorCellPtr],y
     iny
     lda #$B7
     bra @loc_C0BBAC
 @loc_C0BB98:
     lda #$B6
-    sta [ram_7E0000]
+    sta [doorCellPtr]
     ldy #$0080
     lda #$B7
     bra @loc_C0BBAC
 @loc_C0BBA3:
     lda #$B2
-    sta [ram_7E0000]
+    sta [doorCellPtr]
     ldy #$0080
     lda #$B3
 @loc_C0BBAC:
-    sta [ram_7E0000],y
+    sta [doorCellPtr],y
     lda z:pendingRowFlags
     asl a
     rep #$20
@@ -1110,7 +1110,7 @@ Map_Load:
     sep #$30
     .i8
     lda #$0F
-    trb z:ram_7E00E3
+    trb z:flightMode
     lda z:bg1ScrollX
     sta a:BG1HOFS
     stz a:BG1HOFS
@@ -1705,16 +1705,16 @@ RingMenu_ScrollCamera:
     .a8
     bcs @loc_C0C024
     lda f:actors+Actor::screenY,x
-    sta z:ram_7E001F
+    sta z:ringPartyTopY
     lda f:actors+Actor::slotState
     beq @loc_C0BFC4
     bmi @loc_C0BFC4
     lda f:actors+Actor::controllerMask
     bne @loc_C0BFC4
     lda f:actors+Actor::screenY
-    cmp z:ram_7E001F
+    cmp z:ringPartyTopY
     bcs @loc_C0BFC4
-    sta z:ram_7E001F
+    sta z:ringPartyTopY
 @loc_C0BFC4:
     lda f:actors+1*.sizeof(Actor)+Actor::slotState
     beq @loc_C0BFDC
@@ -1722,9 +1722,9 @@ RingMenu_ScrollCamera:
     lda f:actors+1*.sizeof(Actor)+Actor::controllerMask
     bne @loc_C0BFDC
     lda f:actors+1*.sizeof(Actor)+Actor::screenY
-    cmp z:ram_7E001F
+    cmp z:ringPartyTopY
     bcs @loc_C0BFDC
-    sta z:ram_7E001F
+    sta z:ringPartyTopY
 @loc_C0BFDC:
     lda f:actors+2*.sizeof(Actor)+Actor::slotState
     beq @loc_C0BFF4
@@ -1732,26 +1732,26 @@ RingMenu_ScrollCamera:
     lda f:actors+2*.sizeof(Actor)+Actor::controllerMask
     bne @loc_C0BFF4
     lda f:actors+2*.sizeof(Actor)+Actor::screenY
-    cmp z:ram_7E001F
+    cmp z:ringPartyTopY
     bcs @loc_C0BFF4
-    sta z:ram_7E001F
+    sta z:ringPartyTopY
 @loc_C0BFF4:
-    lda z:ram_7E001F
+    lda z:ringPartyTopY
     cmp #$64
     bcc @loc_C0C000
     lda #$00
-    sta z:ram_7E001F
+    sta z:ringCameraShift
     clc
     rts
 @loc_C0C000:
     lda #$64
     sec
-    sbc z:ram_7E001F
+    sbc z:ringPartyTopY
     cmp #$1C
     bcc @loc_C0C00B
     lda #$1C
 @loc_C0C00B:
-    sta z:ram_7E001F
+    sta z:ringCameraShift
     cmp #$0F
     bcs @loc_C0C015
     ora #$80
@@ -1759,13 +1759,13 @@ RingMenu_ScrollCamera:
 @loc_C0C015:
     lda #$8E
     jsr Camera_StepAndRedraw
-    lda z:ram_7E001F
+    lda z:ringCameraShift
     sec
     sbc #$0E
     ora #$80
     brl Camera_StepAndRedraw
 @loc_C0C024:
-    lda z:ram_7E001F
+    lda z:ringCameraShift
     bne @loc_C0C029
     rts
 @loc_C0C029:
@@ -1773,7 +1773,7 @@ RingMenu_ScrollCamera:
     bcc Camera_StepAndRedraw
     lda #$0E
     jsr Camera_StepAndRedraw
-    lda z:ram_7E001F
+    lda z:ringCameraShift
     sec
     sbc #$0E
 

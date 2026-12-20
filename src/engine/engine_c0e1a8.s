@@ -1962,7 +1962,7 @@ Party_FollowLeader:
     .i16
     ldx #$0000
     ldy #$0200
-    sty z:ram_7E0014
+    sty z:followSecondActor
     ldy #$0400
     lda #$0000
     bra @loc_C0EF02
@@ -1970,7 +1970,7 @@ Party_FollowLeader:
     rep #$30
     ldx #$0200
     ldy #$0400
-    sty z:ram_7E0014
+    sty z:followSecondActor
     ldy #$0000
     lda #$0200
     bra @loc_C0EF02
@@ -1978,47 +1978,47 @@ Party_FollowLeader:
     rep #$30
     ldx #$0400
     ldy #$0200
-    sty z:ram_7E0014
+    sty z:followSecondActor
     ldy #$0000
     lda #$0400
 @loc_C0EF02:
     sta z:leaderActor
     stx z:ram_7E0012
     lda a:.loword(actors+Actor::xPos),x
-    sta z:ram_7E001C
+    sta z:followLeaderX
     lda a:.loword(actors+Actor::yPos),x
-    sta z:ram_7E001E
+    sta z:followLeaderY
     lda a:.loword(actors+Actor::xSpeed),x
     and #$7F7F
-    sta z:ram_7E0016
+    sta z:followLeaderSpeed
     lda z:eventGatherPending
     bne @loc_C0EF24
     lda a:.loword(actors+Actor::layerFlags),x
     and #$0008
     beq @loc_C0EF2A
 @loc_C0EF24:
-    stz z:ram_7E0018
-    stz z:ram_7E001A
+    stz z:followGapX
+    stz z:followGapY
     bra @loc_C0EF51
 @loc_C0EF2A:
     lda #$0040
-    sta z:ram_7E0018
+    sta z:followGapX
     lda #$0040
-    sta z:ram_7E001A
-    lda z:ram_7E0016
+    sta z:followGapY
+    lda z:followLeaderSpeed
     beq @loc_C0EF51
     and #$007F
     beq @loc_C0EF48
-    lda z:ram_7E0016
+    lda z:followLeaderSpeed
     and #$7F00
     bne @loc_C0EF51
-    stz z:ram_7E001A
+    stz z:followGapY
     bra @loc_C0EF51
 @loc_C0EF48:
-    lda z:ram_7E0016
+    lda z:followLeaderSpeed
     and #$7F00
     beq @loc_C0EF51
-    stz z:ram_7E0018
+    stz z:followGapX
 @loc_C0EF51:
     sep #$20
     .a8
@@ -2039,14 +2039,14 @@ Party_FollowLeader:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::xPos),y
-    sta z:ram_7E000C
+    sta z:followerX
     lda a:.loword(actors+Actor::yPos),y
-    sta z:ram_7E000E
+    sta z:followerY
     phy
     jsr Party_ComputeFollowSpeed
     rep #$30
     ply
-    lda z:ram_7E0006
+    lda z:followSpeed
     bne @loc_C0EF94
     sta a:.loword(actors+Actor::xSpeed),y
     sep #$20
@@ -2065,22 +2065,22 @@ Party_FollowLeader:
 @loc_C0EFA8:
     rep #$20
     .a16
-    lda z:ram_7E0006
+    lda z:followSpeed
     sta a:.loword(actors+Actor::xSpeed),y
 @loc_C0EFAF:
     rep #$20
-    lda z:ram_7E0018
+    lda z:followGapX
     beq @loc_C0EFBA
     lda #$0080
-    sta z:ram_7E0018
+    sta z:followGapX
 @loc_C0EFBA:
-    lda z:ram_7E001A
+    lda z:followGapY
     beq @loc_C0EFC3
     lda #$0080
-    sta z:ram_7E001A
+    sta z:followGapY
 @loc_C0EFC3:
     rep #$30
-    ldy z:ram_7E0014
+    ldy z:followSecondActor
     sep #$20
     .a8
     lda z:partyScriptControl
@@ -2100,14 +2100,14 @@ Party_FollowLeader:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::xPos),y
-    sta z:ram_7E000C
+    sta z:followerX
     lda a:.loword(actors+Actor::yPos),y
-    sta z:ram_7E000E
+    sta z:followerY
     phy
     jsr Party_ComputeFollowSpeed
     rep #$30
     ply
-    lda z:ram_7E0006
+    lda z:followSpeed
     bne @loc_C0F00A
     sta a:.loword(actors+Actor::xSpeed),y
     sep #$20
@@ -2126,7 +2126,7 @@ Party_FollowLeader:
 @loc_C0F01D:
     rep #$20
     .a16
-    lda z:ram_7E0006
+    lda z:followSpeed
     sta a:.loword(actors+Actor::xSpeed),y
 @loc_C0F024:
     rts
@@ -2301,11 +2301,11 @@ Party_ComputeFollowSpeed:
     .i8
     rep #$20
     .a16
-    stz z:ram_7E0006
+    stz z:followSpeed
     ldx #$00
-    lda z:ram_7E001C
+    lda z:followLeaderX
     sec
-    sbc z:ram_7E000C
+    sbc z:followerX
     bpl @loc_C0F139
     ldx #$80
     eor #$FFFF
@@ -2324,7 +2324,7 @@ Party_ComputeFollowSpeed:
     sbc z:ram_7E0000
 @loc_C0F14B:
     sec
-    sbc z:ram_7E0018
+    sbc z:followGapX
     bmi @loc_C0F16A
     beq @loc_C0F16A
     lsr a
@@ -2332,7 +2332,7 @@ Party_ComputeFollowSpeed:
     sep #$20
     .a8
     bcc @loc_C0F162
-    lda z:ram_7E0016
+    lda z:followLeaderSpeed
     cmp #$03
     bcs @loc_C0F162
     lda #$03
@@ -2341,14 +2341,14 @@ Party_ComputeFollowSpeed:
     bcc @loc_C0F168
     ora #$80
 @loc_C0F168:
-    sta z:ram_7E0006
+    sta z:followSpeed
 @loc_C0F16A:
     rep #$20
     .a16
     ldx #$00
-    lda z:ram_7E001E
+    lda z:followLeaderY
     sec
-    sbc z:ram_7E000E
+    sbc z:followerY
     bpl @loc_C0F17B
     ldx #$80
     eor #$FFFF
@@ -2367,7 +2367,7 @@ Party_ComputeFollowSpeed:
     sbc z:ram_7E0000
 @loc_C0F18D:
     sec
-    sbc z:ram_7E001A
+    sbc z:followGapY
     bmi @loc_C0F1AC
     beq @loc_C0F1AC
     lsr a
@@ -2375,7 +2375,7 @@ Party_ComputeFollowSpeed:
     sep #$20
     .a8
     bcc @loc_C0F1A4
-    lda z:ram_7E0017
+    lda z:followLeaderSpeed+1
     cmp #$03
     bcs @loc_C0F1A4
     lda #$03
@@ -2384,7 +2384,7 @@ Party_ComputeFollowSpeed:
     bcc @loc_C0F1AA
     ora #$80
 @loc_C0F1AA:
-    sta z:ram_7E0007
+    sta z:followSpeed+1
 @loc_C0F1AC:
     sec
     rts

@@ -1473,7 +1473,7 @@ Map_DecodePieceTokens:
     lsr a
     and #$03
     inc a
-    sta z:ram_7E0002
+    sta z:pieceCopyDistance
     jmp @repeatBack
 @tokenE0:
     bne @tokenCopyAbove
@@ -1498,7 +1498,7 @@ Map_DecodePieceTokens:
     sec
     sbc z:ram_7E0000
     sbc #$0080
-    sta z:ram_7E0000
+    sta z:pieceSourceRow
     sep #$20
     .a8
     jmp @copyFromAbove
@@ -1512,7 +1512,7 @@ Map_DecodePieceTokens:
     lda z:pieceRowAddr
     sec
     sbc #$0080
-    sta z:ram_7E0000
+    sta z:pieceSourceRow
     sep #$20
     .a8
     jmp @copyFromAbove
@@ -1520,7 +1520,7 @@ Map_DecodePieceTokens:
     cmp #$F0
     bcs @tokenF0
     and #$07
-    sta z:ram_7E0002
+    sta z:pieceCopyDistance
     lda [pieceDataPtr]
     inc z:pieceDataPtr
     bne @loc_C0CE36
@@ -1530,14 +1530,14 @@ Map_DecodePieceTokens:
 @loc_C0CE36:
     ldy z:pieceColumn
     cmp #$80
-    rol z:ram_7E0002
-    inc z:ram_7E0002
+    rol z:pieceCopyDistance
+    inc z:pieceCopyDistance
     and #$7F
     tax
     lda z:pieceRowAddr
-    sta z:ram_7E0000
+    sta z:pieceSourceRow
     lda z:pieceRowAddr+1
-    sta z:ram_7E0001
+    sta z:pieceSourceRow+1
     jmp @copyBack
 @tokenF0:
     bne @tokenCountUp
@@ -1597,10 +1597,10 @@ Map_DecodePieceTokens:
     lda z:pieceRowAddr
     sec
     sbc #$0080
-    sta z:ram_7E0000
+    sta z:pieceSourceRow
     sep #$20
     .a8
-    lda (ram_7E0000),y
+    lda (pieceSourceRow),y
 @loc_C0CEAE:
     ldy z:pieceColumn
     plp
@@ -1663,7 +1663,7 @@ Map_DecodePieceTokens:
     jmp @nextToken
 @copyFromAbove:
     txa
-    stx z:ram_7E0002
+    stx z:pieceCopyCount
     sec
     adc z:pieceColumn
     cmp z:pieceWidth
@@ -1674,13 +1674,13 @@ Map_DecodePieceTokens:
     .i16
     tya
     clc
-    adc z:ram_7E0000
+    adc z:pieceSourceRow
     tax
     tya
     clc
     adc z:pieceRowAddr
     tay
-    lda z:ram_7E0002
+    lda z:pieceCopyCount
     and #$007F
     mvn $7F0000,$7F0000
     sep #$30
@@ -1694,27 +1694,27 @@ Map_DecodePieceTokens:
     eor #$FF
     inc a
     clc
-    adc z:ram_7E0002
-    sta z:ram_7E0002
+    adc z:pieceCopyCount
+    sta z:pieceCopyCount
     rep #$30
     .a16
     .i16
     tya
     clc
-    adc z:ram_7E0000
+    adc z:pieceSourceRow
     tax
     tya
     clc
     adc z:pieceRowAddr
     tay
-    lda z:ram_7E0002
+    lda z:pieceCopyCount
     and #$007F
 @loc_C0CF49:
     mvn $7F0000,$7F0000
-    lda z:ram_7E0000
+    lda z:pieceSourceRow
     clc
     adc #$0080
-    sta z:ram_7E0000
+    sta z:pieceSourceRow
     lda z:pieceRowAddr
     clc
     adc #$0080
@@ -1736,7 +1736,7 @@ Map_DecodePieceTokens:
     rep #$30
     .a16
     .i16
-    ldx z:ram_7E0000
+    ldx z:pieceSourceRow
     ldy z:pieceRowAddr
     lda z:pieceWidth
     and #$007F
@@ -1744,7 +1744,7 @@ Map_DecodePieceTokens:
     bra @loc_C0CF49
 @loc_C0CF7E:
     rep #$30
-    ldx z:ram_7E0000
+    ldx z:pieceSourceRow
     ldy z:pieceRowAddr
     lda z:pieceColumn
     and #$007F
@@ -1759,36 +1759,36 @@ Map_DecodePieceTokens:
 @copyBack:
     lda z:pieceColumn
     sec
-    sbc z:ram_7E0002
-    sta z:ram_7E0002
+    sbc z:pieceCopyDistance
+    sta z:pieceSourceColumn
     bcs @loc_C0CFAD
     adc z:pieceWidth
-    sta z:ram_7E0002
+    sta z:pieceSourceColumn
     rep #$20
     .a16
-    lda z:ram_7E0000
+    lda z:pieceSourceRow
     sec
     sbc #$0080
-    sta z:ram_7E0000
+    sta z:pieceSourceRow
     sep #$20
     .a8
 @loc_C0CFAD:
-    ldy z:ram_7E0002
-    lda (ram_7E0000),y
+    ldy z:pieceSourceColumn
+    lda (pieceSourceRow),y
     ldy z:pieceColumn
     sta (pieceRowAddr),y
-    inc z:ram_7E0002
-    lda z:ram_7E0002
+    inc z:pieceSourceColumn
+    lda z:pieceSourceColumn
     cmp z:pieceWidth
     bcc @loc_C0CFCD
     sbc z:pieceWidth
-    sta z:ram_7E0002
+    sta z:pieceSourceColumn
     rep #$20
     .a16
-    lda z:ram_7E0000
+    lda z:pieceSourceRow
     clc
     adc #$0080
-    sta z:ram_7E0000
+    sta z:pieceSourceRow
     sep #$20
     .a8
 @loc_C0CFCD:
@@ -1818,7 +1818,7 @@ Map_DecodePieceTokens:
 @repeatBack:
     lda z:pieceColumn
     sec
-    sbc z:ram_7E0002
+    sbc z:pieceCopyDistance
     tay
     lda (pieceRowAddr),y
     bcs @loc_C0D00D
@@ -1830,12 +1830,12 @@ Map_DecodePieceTokens:
     lda z:pieceRowAddr
     sec
     sbc #$0080
-    sta z:ram_7E0000
+    sta z:pieceSourceRow
     sep #$20
     .a8
-    lda (ram_7E0000),y
+    lda (pieceSourceRow),y
 @loc_C0D00D:
-    sta z:ram_7E0002
+    sta z:pieceRepeatTile
     ldy z:pieceColumn
 @loc_C0D011:
     sta (pieceRowAddr),y
@@ -1857,7 +1857,7 @@ Map_DecodePieceTokens:
     bne @loc_C0D02D
     rts
 @loc_C0D02D:
-    lda z:ram_7E0002
+    lda z:pieceRepeatTile
 @loc_C0D02F:
     dex
     bpl @loc_C0D011

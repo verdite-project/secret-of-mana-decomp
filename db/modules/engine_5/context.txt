@@ -29,6 +29,9 @@ C1:C583-C1:C599 scope=tileExpand
 # transpose helpers C1:B5D4-B687 use $08-$0F as an 8-byte buffer and stay out.
 C1:B17E-C1:B5D4 scope=tileAnim2
 C1:B687-C1:B729 scope=tileAnim2
+# The transpose helpers read the frame through tileAnimSrcFrame too; their $08-$0F buffer has its own
+# in= name (transposeRows), which wins over tileAnimDstFrame there (ctx2-a).
+C1:B5D4-C1:B687 scope=tileAnim2
 C1:BFE0-C1:C583 scope=tileAnim2
 # TileAnim2_Setup first tests bit 6 of the header byte Map_LoadHeader leaves in $1C (mapHeaderArg):
 # tileAnim2 names first, mapHeader names for the rest (scope list; gen).

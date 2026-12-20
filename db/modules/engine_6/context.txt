@@ -15,3 +15,29 @@ C1:E4CC-C1:E61D scope=attackRange
 # Collision_TestBoxOverlap is called only by Combat_TestWeaponBoxes (C1:D14A), whose box variables it
 # reads (scope partyContact, names in engine_5/ram.txt; ctx-a).
 C1:D42A-C1:D48D scope=partyContact
+# Map_LoadTileGraphics / TileGfx_LoadList are called from Map_LoadHeader with the header byte in $1C
+# (mapHeaderArg) - ctx2-a.
+C1:F403-C1:F456 scope=mapHeader
+# The index register holds a pointer here (a piece buffer, a tile stream entry, a DMA list or a
+# bank-$7F buffer), so the operands are plain offsets (replaces ctx-a's numeric overrides; ctx2-a).
+C1:FC50-C1:FC53 Y=ptr
+C1:FC56-C1:FC59 Y=ptr
+C1:FC5C-C1:FC5F Y=ptr
+C1:FC62-C1:FC65 Y=ptr
+C1:FC68-C1:FC6B Y=ptr
+C1:FC6E-C1:FC71 Y=ptr
+C1:FC74-C1:FC77 Y=ptr
+C1:FC7A-C1:FC7D Y=ptr
+# These routines read or set flightMode (7E:00E3, scope worldMap): the event opcodes that start a
+# flight, the world map loaders and Screen_ReloadState - ctx2-a.
+C1:EB37-C1:EB39 scope=+worldMap
+C1:EB41-C1:EB43 scope=+worldMap
+C1:EBA6-C1:EBA8 scope=+worldMap
+C1:F8B2-C1:F8B4 scope=+worldMap
+C1:F93A-C1:F93C scope=+worldMap
+C1:FAAF-C1:FAB1 scope=+worldMap
+C1:FFB5-C1:FFB7 scope=+worldMap
+# Event_Trigger / Event_OpSystem set the flight start (flightX / flightY from the map spot tables,
+# flightHeading) and test flightSpin before a world map trip - ctx2-a.
+C1:E808-C1:E86A scope=+worldMap
+C1:EB86-C1:EBA2 scope=+worldMap

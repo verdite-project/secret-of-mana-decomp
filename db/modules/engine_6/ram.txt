@@ -35,3 +35,19 @@
 7E:000F 1 animFacingBit          scope=animScript note=facing & $80 of the actor: XORed into the x speeds the commands set
 # --- AttackAnim_GetTargetRange (scope=attackRange; ctx-a)
 7E:0000 3 targetDistances        scope=attackRange note=distance byte to each opposing slot (larger of the two distance fields), $FD / $FE / $FF when the slot is absent
+# --- TileGfx_LoadRun (ctx2-a). $03 is only the low half of the 16-bit rotates that build tileGfxSource and stays unnamed.
+7E:0000 2 tileGfxPlaneFill     in=TileGfx_LoadRun note=2bpp / 3bpp runs: bytes written for the missing upper bitplanes ($FF or 0 from run bits 6 / 5)
+7E:0004 3 tileGfxSource        in=TileGfx_LoadRun note=offset of the run's first tile in its graphics set (tile * bytes per tile; added to the Map_TileGraphicsLists address), then the long pointer read through
+7E:0008 2 tileGfxTilesLeft     in=TileGfx_LoadRun note=tiles in the run (list byte + 1); counts down in the 2bpp / 3bpp loops
+7E:0010 3 tileGfxListPtr       in=TileGfx_LoadList,TileGfx_LoadRun note=long pointer to the map's tile graphics list (bank $CC; 3 bytes per run)
+7E:0014 2 tileGfxListEnd       in=TileGfx_LoadList note=size of the list: the next map's list start minus this one
+# --- Event_OpIfActorByte (ctx2-a)
+7E:0002 1 ifFieldOffset        in=C1:F1F1-C1:F21B note=operand byte 2: offset of the byte inside the actor record
+7E:0002 1 ifFieldValue         in=C1:F21B-C1:F279 note=the actor byte read
+7E:0003 1 ifCompareValue       in=Event_OpIfActorByte note=operand byte 3: value compared / masked with
+# --- Hud_DrawHpPair / Hud_DrawNumber (ctx2-a): "current/max" numbers, the first padded on the left, the second on the right
+7E:0000 1 hudDigitShown        in=Hud_DrawNumber note=goes negative once a nonzero digit was written (later zeros are digits, not blanks)
+7E:0001 1 hudDigitOnes         in=Hud_DrawNumber note=ones digit
+7E:0002 1 hudDigitTens         in=Hud_DrawNumber note=tens digit
+7E:0008 1 hudLeftAlign         in=Hud_DrawHpPair,Hud_DrawNumber note=bit 7: skip leading blanks and write them after the number instead (second number of the pair)
+7E:0009 1 hudBlanksSkipped     in=Hud_DrawHpPair,Hud_DrawNumber note=leading blanks skipped in left-align mode, written after the digits
