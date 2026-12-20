@@ -120,90 +120,105 @@
     spellTargets         .res 3
     hpChangeValue        .res 2
     expNext              .res 3
-    typeId               .res 1
-    level                .res 1
-    hp                   .res 2
-    hpMax                .res 2
-    mp                   .res 1
-    mpMax                .res 1
-    strength             .res 1
-    agility              .res 1
-    constitution         .res 1
-    intelligence         .res 1
-    wisdom               .res 1
-    exp                  .res 3
-    status               .res 2
-    absorbFlags          .res 1
-    baseElements         .res 1
-    attackSpecies        .res 1
-    attackElement        .res 1
-    criticalRate         .res 1
-    hitRate              .res 1
-    attackPower          .res 1
-    attackStatus         .res 2
-    attackLevel          .res 1
-    weaponLevel          .res 1
-    saberHits            .res 1
-    statusSeen           .res 2
-    weakMask             .res 2
-    resistMask           .res 2
-    evade                .res 1
-    defense              .res 2
-    magicEvade           .res 1
-    magicDefense         .res 2
-    statusProtect        .res 2
-    aiTargetA            .res 1
-    aiTargetB            .res 1
-    saberPower           .res 1
-    hitSound             .res 1
-    buffs                .res 1
-    combatFlags          .res 1
-    immobileTimer        .res 1
-    confusionTimer       .res 1
-    flinchTimer          .res 1
-    formTimer            .res 1
-    poisonTimer          .res 1
-    attackBuffTimer      .res 1
-    wallCharges          .res 1
-    statusTickCounter    .res 1
-    hitBuffTimer         .res 1
-    evadeBuffTimer       .res 1
-    defenseBuffTimer     .res 1
-    barrierHp            .res 2
-    barrierReduction     .res 1
-    weaponLevels         .res 4
-    magicLevels          .res 4
-    reward               .res 2
-    deathInfo            .res 1
-                         .res 3
-    chestChance          .res 1
-    fixedTrap            .res 1
-    weaponExp            .res 8
-    magicExp             .res 8
-    armor                .res 3
-    attackRecord         .res 1
-    weaponType           .res 1
-    reaction             .res 1
-    damageBonus          .res 1
-    baseType             .res 1
-    weapon               .res 1
-    weaponAlt            .res 1
-                         .res 2
-    lastHitBy            .res 1
-    attackRecoveryTimer  .res 1
-    statusApplied        .res 2
-    weaponHitBy          .res 1
-    pendingDamage        .res 2
-    pendingHeal          .res 2
-    pendingMpLoss        .res 1
-    pendingMpGain        .res 1
-    statusChance         .res 1
-    hitCooldown          .res 1
-                         .res 1
-    refreshFlags         .res 1
-    kindFlags            .res 1
-                         .res 1
-    spellPower           .res 2
+    .union
+        .struct
+            typeId               .res 1
+            level                .res 1
+            hp                   .res 2
+            hpMax                .res 2
+            mp                   .res 1
+            mpMax                .res 1
+            strength             .res 1
+            agility              .res 1
+            constitution         .res 1
+            intelligence         .res 1
+            wisdom               .res 1
+            exp                  .res 3
+            status               .res 2
+            absorbFlags          .res 1
+            baseElements         .res 1
+            attackSpecies        .res 1
+            attackElement        .res 1
+            criticalRate         .res 1
+            hitRate              .res 1
+            attackPower          .res 1
+            attackStatus         .res 2
+            attackLevel          .res 1
+            weaponLevel          .res 1
+            saberHits            .res 1
+            statusSeen           .res 2
+            weakMask             .res 2
+            resistMask           .res 2
+            evade                .res 1
+            defense              .res 2
+            magicEvade           .res 1
+            magicDefense         .res 2
+            statusProtect        .res 2
+            aiTargetA            .res 1
+            aiTargetB            .res 1
+            saberPower           .res 1
+            hitSound             .res 1
+            buffs                .res 1
+            combatFlags          .res 1
+            immobileTimer        .res 1
+            confusionTimer       .res 1
+            flinchTimer          .res 1
+            formTimer            .res 1
+            poisonTimer          .res 1
+            attackBuffTimer      .res 1
+            wallCharges          .res 1
+            statusTickCounter    .res 1
+            hitBuffTimer         .res 1
+            evadeBuffTimer       .res 1
+            defenseBuffTimer     .res 1
+            barrierHp            .res 2
+            barrierReduction     .res 1
+            weaponLevels         .res 4
+            magicLevels          .res 4
+            reward               .res 2
+            deathInfo            .res 1
+                                 .res 3
+            chestChance          .res 1
+            fixedTrap            .res 1
+            weaponExp            .res 8
+            magicExp             .res 8
+            armor                .res 3
+            attackRecord         .res 1
+            weaponType           .res 1
+            reaction             .res 1
+            damageBonus          .res 1
+            baseType             .res 1
+            weapon               .res 1
+            weaponAlt            .res 1
+                                 .res 2
+            lastHitBy            .res 1
+            attackRecoveryTimer  .res 1
+            statusApplied        .res 2
+            weaponHitBy          .res 1
+            pendingDamage        .res 2
+            pendingHeal          .res 2
+            pendingMpLoss        .res 1
+            pendingMpGain        .res 1
+            statusChance         .res 1
+            hitCooldown          .res 1
+                                 .res 1
+            refreshFlags         .res 1
+            kindFlags            .res 1
+                                 .res 1
+            spellPower           .res 2
+                                 .res 1
+        .endstruct
+        .struct    ; view stats
+            statBlock            .res 128
+        .endstruct
+    .endunion
+.endstruct
+
+.struct AltScene
+    sprites              .res 18
+    frame                .res 2
+    waitFrames           .res 2
+    palette              .res 1
                          .res 1
 .endstruct
 
@@ -245,11 +260,26 @@
     ySpeed               .res 2
 .endstruct
 
-.struct DeferNode
-    link                 .res 1
+; DeferNode has overlapping fields: written as offsets
+.scope DeferNode
+    link                 = $00
+    freeLink             = $00
+    dest                 = $01
+    count                = $04
+    data                 = $05
+.endscope
+
+.struct DmaRequest
+    dmap                 .res 1
+    bbad                 .res 1
+    source               .res 3
+    byteCount            .res 2
+                         .res 2
+    vmainOrChannel       .res 1
     dest                 .res 3
-    count                .res 1
-    data                 .res 3
+    group                .res 1
+                         .res 1
+    type                 .res 1
 .endstruct
 
 .struct Dragon
@@ -460,13 +490,18 @@
                          .res 45
 .endstruct
 
-; FxRegWrite has overlapping fields: written as offsets
-.scope FxRegWrite
-    register             = $00
-    nextFree             = $00
-    next                 = $01
-    value                = $02
-.endscope
+.struct FxRegWrite
+    .union
+        .struct
+            register             .res 1
+            next                 .res 1
+        .endstruct
+        .struct    ; view freeList
+            nextFree             .res 2
+        .endstruct
+    .endunion
+    value                .res 2
+.endstruct
 
 .struct FxSpellEffect
     slots                .res 32
@@ -544,6 +579,24 @@
     burstsLeft           .res 1
 .endstruct
 
+.struct HdmaTableSlot
+    table                .res 2
+    request              .res 2
+.endstruct
+
+.struct HuffNode
+    zeroChild            .res 2
+    oneChild             .res 2
+.endstruct
+
+.struct HuffReader
+    pointer              .res 3
+                         .res 1
+    bitBuffer            .res 2
+    bitsLeft             .res 1
+    pendingRun           .res 1
+.endstruct
+
 .struct IrisSparkle
     radius               .res 1
     pulsePhase           .res 1
@@ -588,6 +641,17 @@
     savedValue           .res 2
     hpThreshold          .res 2
                          .res 320
+.endstruct
+
+.struct JoyPadRecord
+    connected            .res 1
+    owner                .res 1
+    held                 .res 2
+    pressed              .res 2
+    released             .res 2
+    pressMask            .res 2
+    releaseMask          .res 2
+                         .res 4
 .endstruct
 
 .struct LimeSlime
@@ -665,10 +729,25 @@
                          .res 347
 .endstruct
 
+.struct PicColour
+    red                  .res 1
+    green                .res 1
+    blue                 .res 1
+                         .res 1
+.endstruct
+
 .struct PieceList
     count                .res 1
                          .res 127
 .endstruct
+
+; PpuWriteNode has overlapping fields: written as offsets
+.scope PpuWriteNode
+    register             = $00
+    freeLink             = $00
+    next                 = $01
+    value                = $02
+.endscope
 
 .struct Projectile
                          .res 176
@@ -681,6 +760,13 @@
     flashColor           .res 2
     pullSide             .res 2
                          .res 320
+.endstruct
+
+.struct Rect
+    left                 .res 2
+    top                  .res 2
+    right                .res 2
+    bottom               .res 2
 .endstruct
 
 .struct RingEntrySprite
@@ -714,6 +800,13 @@
     savedReturnDoor      .res 2
     tailMarker           .res 1
                          .res 324
+.endstruct
+
+.struct SceneSprite
+    highBits             .res 1
+    posX                 .res 1
+    posY                 .res 1
+    tile                 .res 2
 .endstruct
 
 .struct SetupObject
@@ -784,6 +877,23 @@
                          .res 304
 .endstruct
 
+.struct ShootStar
+    sprite               .res 2
+    phase                .res 1
+                         .res 1
+    holdCount            .res 1
+                         .res 1
+.endstruct
+
+.struct SprGroup
+    objects              .res 8
+    inUse                .res 1
+    order                .res 1
+    index                .res 1
+    kind                 .res 1
+                         .res 4
+.endstruct
+
 .struct SprObject
     flags                .res 1
     palette              .res 1
@@ -792,16 +902,32 @@
     tile                 .res 1
     tilePage             .res 1
     inUse                .res 1
-                         .res 1
+    order                .res 1
     oamSlot              .res 1
     kind                 .res 1
-                         .res 4
+    group                .res 2
+                         .res 2
 .endstruct
 
 .struct SpritePiece
     offsetX              .res 1
     offsetY              .res 1
     tile                 .res 2
+.endstruct
+
+.struct SwapFlight
+    posX                 .res 1
+    posY                 .res 1
+    height               .res 1
+    liftSpeed            .res 1
+    velX                 .res 2
+    fracX                .res 1
+                         .res 1
+    velY                 .res 2
+    fracY                .res 1
+                         .res 1
+    oamEntry             .res 2
+                         .res 2
 .endstruct
 
 .struct TaskBlock
@@ -868,11 +994,26 @@
     frameOffset          .res 2
 .endstruct
 
+.struct TileArea
+    vramUnit             .res 1
+    unitCount            .res 1
+    depth                .res 1
+                         .res 1
+    nextTile             .res 2
+    ownerMap             .res 2
+.endstruct
+
 .struct TilemapRecord
     vramUnit             .res 1
     sizeCode             .res 1
     buffer               .res 2
                          .res 4
+.endstruct
+
+.struct TimerSlot
+    state                .res 1
+    owner                .res 1
+    frames               .res 2
 .endstruct
 
 .struct ViperSegment

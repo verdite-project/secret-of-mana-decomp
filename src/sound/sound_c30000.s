@@ -208,9 +208,9 @@ Sound_InitBody:
     sep #$20
     .a8
     lda #$00
-    sta z:<ram_7E1EFA
+    sta z:<soundPtrBias
     lda #$C3
-    sta z:<ram_7E1EFB
+    sta z:<(soundPtrBias+1)
     ; default echo delay 2; buffer start = end - delay * $800
     lda #$02
     sta z:<soundEchoDelay
@@ -445,7 +445,7 @@ Sound_PlaySong:
     cpx #$0020
     bne @clearLists
     ; build the list of instruments the new song wants
-    lda z:<ram_7E1E04
+    lda z:<(soundCurrentSong-1)
     and #$FF00
     lsr a
     lsr a
@@ -949,7 +949,7 @@ sub_C305DF:
     lda z:<(soundSrcPtr+1)
     and #$FF80
     sec
-    sbc z:<ram_7E1EFA
+    sbc z:<soundPtrBias
     clc
     adc z:<(soundSrcPtr+1)
     sta z:<(soundSrcPtr+1)

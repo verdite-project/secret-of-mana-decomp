@@ -113,13 +113,13 @@ BattleMsg_Update:
     stx a:textStreamPtr
     phy
     lda #$1E
-    sta z:<ram_7E03A4
+    sta z:<buBytesLeft
 @loc_C0586D:
     lda a:.loword(battleMessages+1),y
-    sta a:ram_7E0000,x
+    sta a:$0000,x
     iny
     inx
-    dec z:<ram_7E03A4
+    dec z:<buBytesLeft
     bne @loc_C0586D
     ply
     dec z:<battleMsgCount
@@ -193,7 +193,7 @@ BattleMsg_QueueItemObtained:
     lda #$55
     sta a:.loword(battleMessages),y
     iny
-    lda z:<ram_7E03A6
+    lda z:<imItem
     sta a:.loword(battleMessages),y
     iny
     .i16
@@ -208,7 +208,7 @@ BattleMsg_QueueItemWontFit:
     lda #$55
     sta a:.loword(battleMessages),y
     iny
-    lda z:<ram_7E03A6
+    lda z:<imItem
     sta a:.loword(battleMessages),y
     iny
     .i16
@@ -244,22 +244,22 @@ BattleMsg_QueueBuffChanges:
     bcc @loc_C05929
     rtl
 @loc_C05929:
-    sty z:<ram_7E03CC
+    sty z:<bcChangedBuffs
     lda #$07
-    sta z:<ram_7E03AA
-    stz z:<ram_7E03AB
+    sta z:<bcBuffIndex
+    stz z:<(bcBuffIndex+1)
 @loc_C05931:
     clc
-    rol z:<ram_7E03CC
+    rol z:<bcChangedBuffs
     bcs @loc_C0593B
 @loc_C05936:
-    dec z:<ram_7E03AA
+    dec z:<bcBuffIndex
     bpl @loc_C05931
     rtl
 @loc_C0593B:
     rep #$20
     .a16
-    lda z:<ram_7E03AA
+    lda z:<bcBuffIndex
     asl a
     tax
     lda f:BattleMsg_BuffTexts,x
@@ -284,7 +284,7 @@ BattleMsg_QueueMagicRepelled:
     ldx #$FFE2
     .a8
     lda #$0B
-    sta z:<ram_7E03B2
+    sta z:<mrRecordsLeft
 @loc_C05966:
     rep #$20
     .a16
@@ -301,7 +301,7 @@ BattleMsg_QueueMagicRepelled:
     bne @loc_C0597D
     rtl
 @loc_C0597D:
-    dec z:<ram_7E03B2
+    dec z:<mrRecordsLeft
     bne @loc_C05966
     jsr BattleMsg_NewAtHead
     lda #$01
@@ -339,7 +339,7 @@ BattleMsg_QueueAnalysis:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::hp),x
-    sta z:<goldWork
+    sta z:<anNumber
     sep #$20
     .a8
     jsr BattleMsg_PutNumber16
@@ -350,7 +350,7 @@ BattleMsg_QueueAnalysis:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::hpMax),x
-    sta z:<goldWork
+    sta z:<anNumber
     sep #$20
     .a8
     jsr BattleMsg_PutNumber16
@@ -360,7 +360,7 @@ BattleMsg_QueueAnalysis:
     jsr BattleMsg_PutString
     ldx z:<subjectActor
     lda a:.loword(actors+Actor::mp),x
-    sta z:<goldWork
+    sta z:<anNumber
     jsr BattleMsg_PutNumber8
     lda #$C1
     sta a:.loword(battleMessages),y
@@ -369,7 +369,7 @@ BattleMsg_QueueAnalysis:
     lda a:.loword(actors+Actor::kindFlags),x
     php
     lda a:.loword(actors+Actor::mpMax),x
-    sta z:<goldWork
+    sta z:<anNumber
     jsr BattleMsg_PutNumber8
     plp
     bmi @loc_C05A36
@@ -381,7 +381,7 @@ BattleMsg_QueueAnalysis:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::exp),x
-    sta z:<goldWork
+    sta z:<anNumber
     sep #$20
     .a8
     jsr BattleMsg_PutNumber16
@@ -391,7 +391,7 @@ BattleMsg_QueueAnalysis:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::reward),x
-    sta z:<goldWork
+    sta z:<anNumber
     sep #$20
     .a8
     jsr BattleMsg_PutNumber16
@@ -400,22 +400,22 @@ BattleMsg_QueueAnalysis:
 @loc_C05A36:
     ldx z:<subjectActor
     lda a:.loword(actors+Actor::weakMask+1),x
-    sta z:<ram_7E03D8
+    sta z:<anWeakBits
     ldy #.loword(BattleMsg_ElementWeaknessTexts)
-    sty z:<ram_7E03B4
+    sty z:<anTextPtr
     lda #$07
-    sta z:<goldWork
+    sta z:<anNumber
     lda #$80
-    sta z:<ram_7E03CC
+    sta z:<anBitMask
     lda #^BattleMsg_ElementWeaknessTexts
-    sta z:<ram_7E03B6
+    sta z:<(anTextPtr+2)
 @loc_C05A4E:
-    lda z:<ram_7E03CC
-    bit z:<ram_7E03D8
+    lda z:<anBitMask
+    bit z:<anWeakBits
     bne @loc_C05A5D
 @loc_C05A54:
-    dec z:<goldWork
-    lsr z:<ram_7E03CC
+    dec z:<anNumber
+    lsr z:<anBitMask
     bne @loc_C05A4E
     ply
     plx
@@ -423,13 +423,13 @@ BattleMsg_QueueAnalysis:
 @loc_C05A5D:
     lda #$00
     xba
-    lda z:<goldWork
+    lda z:<anNumber
     asl a
     phy
     tay
     rep #$20
     .a16
-    lda [<ram_7E03B4],y
+    lda [<anTextPtr],y
     sep #$20
     .a8
     ply
@@ -465,35 +465,35 @@ BattleMsg_QueueStatusChanges:
     phy
     .i16
     ldy #.loword(BattleMsg_StatusTexts)
-    sty z:<ram_7E03B4
+    sty z:<scTextPtr
     ldy z:<newStatus
-    sty z:<ram_7E03D8
+    sty z:<scChangedBits
     sep #$20
     lda a:.loword(actors+Actor::kindFlags),x
     bmi @loc_C05AA7
-    lda z:<ram_7E03D9
+    lda z:<(scChangedBits+1)
     and #$7F
-    sta z:<ram_7E03D9
+    sta z:<(scChangedBits+1)
 @loc_C05AA7:
     rep #$20
     .a16
     lda #$000F
-    sta z:<goldWork
+    sta z:<scBitIndex
     lda #$8000
-    sta z:<ram_7E03CC
+    sta z:<scBitMask
     sep #$20
     .a8
     lda #^BattleMsg_StatusTexts
-    sta z:<ram_7E03B6
+    sta z:<(scTextPtr+2)
     rep #$20
     .a16
 @loc_C05ABB:
-    lda z:<ram_7E03CC
-    bit z:<ram_7E03D8
+    lda z:<scBitMask
+    bit z:<scChangedBits
     bne @loc_C05ACC
 @loc_C05AC1:
-    dec z:<goldWork
-    lsr z:<ram_7E03CC
+    dec z:<scBitIndex
+    lsr z:<scBitMask
     bne @loc_C05ABB
     ply
     plx
@@ -501,11 +501,11 @@ BattleMsg_QueueStatusChanges:
     .a8
     rtl
 @loc_C05ACC:
-    lda z:<goldWork
+    lda z:<scBitIndex
     asl a
     phy
     tay
-    lda [<ram_7E03B4],y
+    lda [<scTextPtr],y
     ply
     tax
     sep #$20
@@ -553,13 +553,13 @@ BattleMsg_QueueSpellLevel:
 
 ; Queues "<name> reaches Lv<level + 1>." for actor X.
 BattleMsg_QueueLevelUp:
-    stx z:<ram_7E03B4
+    stx z:<luActor
     jsr BattleMsg_NewAtTail
     jsr BattleMsg_PutActorName
     .i16
     ldx #.loword(Text_BattleMessages+$3EB)
     jsr BattleMsg_PutString
-    ldx z:<ram_7E03B4
+    ldx z:<luActor
     lda a:.loword(actors+Actor::level),x
     inc a
 
@@ -569,19 +569,19 @@ BattleMsg_PutLevelNumber:
     .i16
     ldx #.loword(Text_BattleMessages+$3F8)
     jsr BattleMsg_PutString
-    ldx z:<ram_7E03B4
+    ldx z:<luActor
     rts
 
 ; Queues "<name>'s Weapon Skill up!" and "<weapon type> Lv<n>" for character X.
 BattleMsg_QueueWeaponSkillUp:
-    stx z:<ram_7E03B4
+    stx z:<luActor
     jsr BattleMsg_NewAtTail
     jsr BattleMsg_PutActorName
     .i16
     ldx #.loword(Text_BattleMessages+$3FA)
     jsr BattleMsg_PutString
     jsr BattleMsg_NewAtTail
-    ldx z:<ram_7E03B4
+    ldx z:<luActor
     lda a:.loword(actors+Actor::weaponLevel),x
     pha
     lda a:.loword(actors+Actor::weaponType),x
@@ -602,7 +602,7 @@ BattleMsg_QueueWeaponSkillUp:
 
 ; Queues "<name>'s Magic Skill up!" and "<spirit> Lv<skillLevel>" for character X.
 BattleMsg_QueueMagicSkillUp:
-    stx z:<ram_7E03B4
+    stx z:<luActor
     jsr BattleMsg_NewAtTail
     jsr BattleMsg_PutActorName
     .i16
@@ -613,7 +613,7 @@ BattleMsg_QueueMagicSkillUp:
     lda #$56
     sta a:.loword(battleMessages),y
     iny
-    ldx z:<ram_7E03B4
+    ldx z:<luActor
     lda a:.loword(actors+Actor::spellSpirit),x
     clc
     adc #$2A
@@ -740,15 +740,15 @@ BattleMsg_PutString:
 
 ; Appends A (0-99) as one or two digits ($B5 = '0').
 BattleMsg_PutNumber8:
-    sta z:<ram_7E03AC
-    stz z:<ram_7E03A4
-    stz z:<ram_7E03A6
+    sta z:<pn8Value
+    stz z:<pn8Tens
+    stz z:<pn8Ones
 @loc_C05C3E:
     sec
     .a8
     sbc #$0A
     bmi @loc_C05C47
-    inc z:<ram_7E03A4
+    inc z:<pn8Tens
     bra @loc_C05C3E
 @loc_C05C47:
     clc
@@ -756,20 +756,20 @@ BattleMsg_PutNumber8:
 @loc_C05C4A:
     dec a
     bmi @loc_C05C51
-    inc z:<ram_7E03A6
+    inc z:<pn8Ones
     bra @loc_C05C4A
 @loc_C05C51:
-    lda z:<ram_7E03A4
+    lda z:<pn8Tens
     clc
     adc #$B5
     cmp #$B5
     beq @loc_C05C62
-    sta z:<ram_7E03A4
-    lda z:<ram_7E03A4
+    sta z:<pn8Tens
+    lda z:<pn8Tens
     sta a:.loword(battleMessages),y
     iny
 @loc_C05C62:
-    lda z:<ram_7E03A6
+    lda z:<pn8Ones
     clc
     adc #$B5
     sta a:.loword(battleMessages),y
@@ -782,57 +782,57 @@ BattleMsg_PutNumber16:
     phy
     .a8
     lda #$C0
-    sta z:<ram_7E03B6
+    sta z:<pnPowersBank
     .i16
     ldy #.loword(BattleMsg_PowersOfTen)
     rep #$20
     .a16
-    stz z:<ram_7E03B4
+    stz z:<pnPowersPtr
     ldx #$0000
     lda #$0005
-    sta z:<ram_7E03B0
+    sta z:<pnDigitsLeft
 @loc_C05C81:
-    lda [<ram_7E03B4],y
-    sta z:<ram_7E03AC
+    lda [<pnPowersPtr],y
+    sta z:<pnPowerOfTen
     lda #$00B5
-    sta z:<ram_7E03A4,x
-    lda z:<goldWork
+    sta z:<pnDigits,x
+    lda z:<pnValue
 @loc_C05C8C:
     sec
-    sbc z:<ram_7E03AC
+    sbc z:<pnPowerOfTen
     bmi @loc_C05C95
-    inc z:<ram_7E03A4,x
+    inc z:<pnDigits,x
     bra @loc_C05C8C
 @loc_C05C95:
     clc
-    adc z:<ram_7E03AC
-    sta z:<goldWork
+    adc z:<pnPowerOfTen
+    sta z:<pnValue
     iny
     iny
     inx
-    dec z:<ram_7E03B0
+    dec z:<pnDigitsLeft
     bne @loc_C05C81
     sep #$20
     .a8
     lda #$04
-    sta z:<ram_7E03B2
+    sta z:<pnTilesLeft
     ldx #$0000
 @loc_C05CAA:
-    lda z:<ram_7E03A4,x
+    lda z:<pnDigits,x
     cmp #$B5
     bne @loc_C05CB5
     inx
-    dec z:<ram_7E03B2
+    dec z:<pnTilesLeft
     bne @loc_C05CAA
 @loc_C05CB5:
-    inc z:<ram_7E03B2
+    inc z:<pnTilesLeft
     ply
 @loc_C05CB8:
-    lda z:<ram_7E03A4,x
+    lda z:<pnDigits,x
     sta a:.loword(battleMessages),y
     iny
     inx
-    dec z:<ram_7E03B2
+    dec z:<pnTilesLeft
     bne @loc_C05CB8
     plx
     rts
@@ -946,15 +946,15 @@ Combat_ClearTransientState:
     lda #$0000
     ldy #$0100
 @loc_C05D60:
-    sta a:ram_7E0000,x
+    sta a:$0000,x
     inx
     inx
     dey
     bne @loc_C05D60
     lda #$0400
-    sta z:<ram_7E03B4
+    sta z:<ctActor
 @nextCharacter:
-    ldx z:<ram_7E03B4
+    ldx z:<ctActor
     rep #$20
     stz a:.loword(actors+Actor::pendingDamage),x
     stz a:.loword(actors+Actor::pendingHeal),x
@@ -979,8 +979,8 @@ Combat_ClearTransientState:
     lda #$01
     jsl Ai_CallReactionFar
 @loc_C05DA1:
-    dec z:<ram_7E03B5
-    dec z:<ram_7E03B5
+    dec z:<(ctActor+1)
+    dec z:<(ctActor+1)
     bpl @nextCharacter
     lda #$00
     sta z:<battleMsgDelay

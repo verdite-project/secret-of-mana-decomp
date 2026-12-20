@@ -33,6 +33,7 @@ import tiles      # noqa: E402
 import palette    # noqa: E402
 import maskhist   # noqa: E402
 import frames     # noqa: E402
+import bitmap     # noqa: E402
 import somlz      # noqa: E402
 
 ROM = os.path.join(ROOT, "baserom.sfc")
@@ -62,7 +63,7 @@ class Range:
         self.claims = kind not in ("lz1", "lz2")     # their ROM range belongs to db/assets/lz.txt
 
     def asset_ext(self):
-        if self.kind in ("tiles", "lz1", "lz2") or (self.kind == "mh" and self.opts.get("fmt") != "bin"):
+        if self.kind in ("tiles", "lz1", "lz2", "bits") or (self.kind == "mh" and self.opts.get("fmt") != "bin"):
             return ".png"
         if self.kind == "pal":
             return ".pal.txt"
@@ -142,6 +143,8 @@ def decode(rom, r):
         return ("text", frames.to_text(rom, r))
     if k == "bin":
         return ("bin", raw)
+    if k == "bits":
+        return ("bits", raw)
     raise ValueError("ranges.txt:%d: unknown kind %s" % (r.line, k))
 
 
@@ -166,6 +169,8 @@ def write_asset(rom, r, path):
         if len(data) % tb:
             raise ValueError("%s: %d bytes is not a whole number of %s tiles" % (r.name, len(data), fmt))
         tiles.write_png(tmp, fmt, data, cols, None, int(r.opts.get("block", "1")))
+    elif d[0] == "bits":
+        bitmap.to_png(tmp, d[1], int(r.opts["width"]), int(r.opts.get("rows", "120")))
     elif d[0] == "text":
         with open(tmp, "w", encoding="utf-8", newline="\n") as f:
             f.write(d[1])
@@ -195,6 +200,8 @@ def encode(rom, r, path):
         return frames.from_text(open(path, encoding="utf-8").read(), r)
     if k == "bin":
         return open(path, "rb").read()
+    if k == "bits":
+        return bitmap.from_png(path, r.size, int(r.opts["width"]), int(r.opts.get("rows", "120")))
     raise ValueError("unknown kind %s" % k)
 
 

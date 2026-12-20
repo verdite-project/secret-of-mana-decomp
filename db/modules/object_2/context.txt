@@ -18,8 +18,9 @@ C2:3C99-C2:3CA7 DB=$7F
 # as the loads show (ldx setupCurObject, ldy of a parent, child or character record) and as the
 # hand-checked field overrides of the same instructions in operands.txt confirm. Fields the bound
 # struct does not have (an Actor field of a set-up record, for example) keep their override.
-C2:27F4-C2:2829 X=PaletteTask
-C2:2841-C2:2859 X=PaletteTask
+# The copy loop at C2:2832 counts X over z:$95,x: with D = $0200 a dp,x operand is not a record field,
+# so it keeps its RAM name and the range need not be split there (gen).
+C2:27F4-C2:2859 X=PaletteTask
 C2:285D-C2:28C4 X=PaletteTask
 C2:28FC-C2:2911 X=PaletteTask
 C2:2915-C2:2932 X=PaletteTask

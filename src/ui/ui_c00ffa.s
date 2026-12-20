@@ -52,7 +52,7 @@ Dialogue_BindWindowObject:
     sep #$20
     .a8
     ldx a:setupCurObject
-    stz a:ram_7E0000,x
+    stz a:$0000,x
     rep #$20
     .a16
     txa
@@ -60,20 +60,20 @@ Dialogue_BindWindowObject:
     lda a:setupCurPieces
     sta f:windowObjectSprites
     lda #$07FF
-    sta a:tsShadow,x
+    sta a:$0022,x
     lda #$0068
-    sta a:ram_7E002B,x
-    stz a:ram_7E0032,x
+    sta a:$002B,x
+    stz a:$0032,x
     lda #$017A
-    sta a:tileAnim2Count,x
-    stz a:layer1Width,x
+    sta a:$009A,x
+    stz a:$009C,x
     lda #$0001
-    sta a:ram_7E009E,x
+    sta a:$009E,x
     sep #$20
     .a8
-    sta a:ram_7E000B,x
+    sta a:$000B,x
     lda #$CA
-    sta a:ram_7E00A2,x
+    sta a:$00A2,x
     rts
 
 ; Clears the window: dialogueRequests/Flags/RequestLog = 0, windowTilemap cleared, tilemap
@@ -94,7 +94,7 @@ Dialogue_Reset:
     plb
     ldx #$0536
 @loc_C0107E:
-    stz a:.loword(ram_7E9BFF),x
+    stz a:.loword(windowTilemap-1),x
     dex
     bne @loc_C0107E
     lda f:dialogueRequests
@@ -290,7 +290,7 @@ Print_PlaceLineSpriteWindow:
     tax
     sep #$20
     .a8
-    stz a:ram_7E0000,x
+    stz a:$0000,x
     jsr SpriteWindow_UploadTextPart
     lda #$57
     jsr Dialogue_RequestUpload
@@ -360,8 +360,8 @@ SpriteWindow_CopyTextRows:
     lda #$10
 @loc_C01237:
     xba
-    lda a:ram_7E0000,y
-    sta a:ram_7E0000,x
+    lda a:$0000,y
+    sta a:$0000,x
     inx
     iny
     xba
@@ -400,7 +400,7 @@ SpriteWindow_AdvanceTextSource:
 ; window is full; otherwise moves to the next row and fetches more text.
 Print_EndLine:
     stz a:.loword(printStep)
-    stz a:.loword(ram_7EA16D)
+    stz a:.loword(swTileFlags)
     .i16
     ldx #$9000
     stx a:.loword(textTileSource)
@@ -504,7 +504,7 @@ SpriteWindow_Show:
     sep #$20
     .a8
     lda #$01
-    sta a:ram_7E0000,x
+    sta a:$0000,x
     bra @loc_C0133B
 @loc_C01338:
     jsr SpriteWindow_WriteOam
@@ -518,7 +518,7 @@ SpriteWindow_WriteOam:
     .a16
     lda f:windowObjectPtr
     tax
-    lda a:ram_7E0000,x
+    lda a:$0000,x
     and #$00FF
     bne @loc_C0139D
     lda f:windowObjectSprites
@@ -530,15 +530,15 @@ SpriteWindow_WriteOam:
     lda #$08
 @loc_C01357:
     xba
-    lda a:ram_7E0001,y
+    lda a:$0001,y
     sec
     sbc #$98
     sta f:oamBuffer,x
-    lda a:ram_7E0002,y
+    lda a:$0002,y
     sta f:oamBuffer+1,x
-    lda a:ram_7E0003,y
+    lda a:$0003,y
     sta f:oamBuffer+2,x
-    lda a:ram_7E0004,y
+    lda a:$0004,y
     sta f:oamBuffer+3,x
     iny
     iny
@@ -651,7 +651,7 @@ Print_QueueCharUpload:
     .a16
     lda a:.loword(textVramAddr)
     sta f:dialogueTileVram
-    lda a:.loword(ram_7EA18E)
+    lda a:.loword(printTileCount)
     and #$00FF
     clc
     adc a:.loword(textVramAddr)
@@ -673,14 +673,14 @@ Print_AdvanceCharSource:
     .a8
     jsr Window_SetUploadSize
     lda #$10
-    sta a:.loword(ram_7EA18E)
+    sta a:.loword(printTileCount)
     rts
 
 ; Copies the next character's two 16-byte tiles from textTileSource to uiTileStaging.
 Print_CopyCharTiles:
     .a8
     lda #$02
-    sta a:.loword(ram_7EA171)
+    sta a:.loword(uiTemp)
     ldy a:.loword(textTileSource)
     .i16
     ldx #$9400
@@ -692,7 +692,7 @@ Print_CopyCharTiles:
 Print_QueueLineUpload:
     .a8
     lda #$38
-    sta a:.loword(ram_7EA171)
+    sta a:.loword(uiTemp)
     .i16
     ldy #$9000
     ldx #$9400
@@ -705,7 +705,7 @@ Print_QueueLineUpload:
     adc #$01C0
     sta a:.loword(textVramAddr)
     lda #$0000
-    sta a:.loword(ram_7EA18E)
+    sta a:.loword(printTileCount)
     lda #$0380
     jsr Window_SetUploadSize
     lda #$9000
@@ -730,14 +730,14 @@ Ui_CopyBlocks16:
     lda #$10
 @loc_C014C8:
     xba
-    lda a:ram_7E0000,y
-    sta a:ram_7E0000,x
+    lda a:$0000,y
+    sta a:$0000,x
     inx
     iny
     xba
     dec a
     bne @loc_C014C8
-    dec a:.loword(ram_7EA171)
+    dec a:.loword(uiTemp)
     bne Ui_CopyBlocks16
     rts
 
@@ -747,7 +747,7 @@ Ui_Clear16Bytes:
     .a16
     lda #$0008
 @loc_C014E0:
-    stz a:ram_7E0000,x
+    stz a:$0000,x
     inx
     inx
     dec a
@@ -817,7 +817,7 @@ Text_BlendTilePair:
     .a8
     lda #$08
     sta a:.loword(uiLoopCount)
-    ldx a:.loword(ram_7EA182)
+    ldx a:.loword(swInteriorIndex)
 @loc_C01541:
     lda #$FF
     sec
@@ -846,7 +846,7 @@ Text_BlendTilePair:
     tay
     sep #$20
     .a8
-    ldx a:.loword(ram_7EA182)
+    ldx a:.loword(swInteriorIndex)
 @loc_C01578:
     lda #$FF
     sec
@@ -882,7 +882,7 @@ Text_GetPatternOffset:
     rep #$20
     .a16
     lsr a
-    sta a:.loword(ram_7EA182)
+    sta a:.loword(swInteriorIndex)
     sep #$20
     .a8
     rts
@@ -1034,10 +1034,10 @@ Text_DrawLineGlyphs:
     sbc #$0080
     asl a
     asl a
-    sta a:.loword(ram_7EA1C7)
+    sta a:.loword(uiTemp3)
     asl a
     clc
-    adc a:.loword(ram_7EA1C7)
+    adc a:.loword(uiTemp3)
     tax
     sep #$20
     .a8
@@ -1188,13 +1188,13 @@ Text_BuildLine:
 ; Row full (entered by branch from Text_PutChar, which drops its return address).
 Text_LineFull:
     plx
-    lda f:ram_7EA1C6
+    lda f:textLineFullEnds
     bne Text_EndLine
     .a8
     lda #$00
-    sta f:ram_7EA1C5
+    sta f:textLineUnused
     inc a
-    sta f:ram_7EA1C6
+    sta f:textLineFullEnds
 
 ; Marks the row ended by a line break (textColumn bit 7).
 Text_EndLineBreak:
@@ -1499,17 +1499,17 @@ Print_ResetCursor:
 ; Resets the per-line state (textPlaceIndex, textTileSource = $9000, ...).
 Print_ResetLine:
     stz a:.loword(textPlaceIndex)
-    stz a:.loword(ram_7EA186)
+    stz a:.loword(swRowFlags)
     .i16
     ldx #$9000
     stx a:.loword(textTileSource)
     lda a:.loword(windowWidth)
-    sta a:.loword(ram_7EA193)
+    sta a:.loword(printWidthUnused)
     .a8
     lda #$68
-    sta a:.loword(ram_7EA15B)
+    sta a:.loword(printUnusedB)
     lda #$48
-    sta a:.loword(ram_7EA19F)
+    sta a:.loword(printUnusedA)
     rts
 
 ; Converts the gold (7E:CC6A, 4 bytes) to decimal (C7:54DB) and points the stream at the
@@ -1653,7 +1653,7 @@ Choice_Init:
     txa
     asl a
     tax
-    stx a:.loword(ram_7EA182)
+    stx a:.loword(swInteriorIndex)
     stz a:.loword(choiceHighlight)
     jsr Choice_ToggleHighlight
     stz a:.loword(ram_7EA201)
@@ -1692,7 +1692,7 @@ Choice_ReadInput:
     jsl Joy_PollFar
     rep #$10
     .i16
-    ldx a:.loword(ram_7EA182)
+    ldx a:.loword(swInteriorIndex)
     lda z:joypadHeld+1,x
     bne @loc_C01AAC
     .a8
@@ -1751,8 +1751,8 @@ Choice_Cancel:
     lda a:textStreamPtr+2
     pha
     plb
-    lda a:ram_7E0000,x
-    ora a:ram_7E0001,x
+    lda a:$0000,x
+    ora a:$0001,x
     beq @loc_C01B1D
     rep #$20
     .a16
@@ -1916,11 +1916,11 @@ Window_PutTile:
     clc
     adc #$9C00
     tay
-    lda a:ram_7E0000,y
+    lda a:$0000,y
     pha
     txa
     eor #$2000
-    sta a:ram_7E0000,y
+    sta a:$0000,y
     pla
     and #$DFFF
     tax
@@ -2326,7 +2326,7 @@ Menu_BlinkSprites:
     .a8
     cmp #MENU_STATE_ACTION_GRID
     bne @loc_C01EFC
-    dec a:.loword(ram_7EA19F)
+    dec a:.loword(menuBlinkTimer)
     bne @loc_C01EFC
     lda #$00
     xba
@@ -2342,7 +2342,7 @@ Menu_BlinkSprites:
     dey
     bne @loc_C01EE3
     lda #$0A
-    sta a:.loword(ram_7EA19F)
+    sta a:.loword(menuBlinkTimer)
     lda #$04
     tsb a:.loword(menuFlags)
 @loc_C01EFC:
@@ -2480,7 +2480,7 @@ Menu_LoadGraphics:
     sta a:.loword(uiLoopCount2)
 @loc_C01FCE:
     lda #$08
-    sta a:.loword(ram_7EA171)
+    sta a:.loword(uiTemp)
 @loc_C01FD3:
     phy
     jsr Menu_CopyTileStrip
@@ -2492,7 +2492,7 @@ Menu_LoadGraphics:
     tay
     sep #$20
     .a8
-    dec a:.loword(ram_7EA171)
+    dec a:.loword(uiTemp)
     bne @loc_C01FD3
     rep #$20
     .a16

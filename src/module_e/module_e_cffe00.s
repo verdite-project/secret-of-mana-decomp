@@ -64,7 +64,9 @@ Joy_ReadMultitap:
     plp
     pld
     rtl
-    .incbin "rom/CFFE53.bin"
+
+Multitap_Signature0:
+    .incbin "assets/misc/multitap_str0.bin"
 
 ; Detects multitaps: with the latch held high, reads 8 bits of data line 2 of each
 ; port, then 8 more with it released. A port whose first byte is $FF and second
@@ -129,7 +131,9 @@ Joy_DetectMultitap:
 @done:
     plp
     rts
-    .incbin "rom/CFFED1.bin"
+
+Multitap_Signature1:
+    .incbin "assets/misc/multitap_str1.bin"
 
 ; Reads five pads through a multitap on port 2: pad 1 = JOY1, pads 2 and 3 = JOY2 and
 ; JOY4 (data lines 1 and 2 of port 2), then with WRIO bit 7 low it clocks 16 bits of

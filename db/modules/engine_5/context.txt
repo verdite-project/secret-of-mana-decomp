@@ -30,6 +30,9 @@ C1:C583-C1:C599 scope=tileExpand
 C1:B17E-C1:B5D4 scope=tileAnim2
 C1:B687-C1:B729 scope=tileAnim2
 C1:BFE0-C1:C583 scope=tileAnim2
+# TileAnim2_Setup first tests bit 6 of the header byte Map_LoadHeader leaves in $1C (mapHeaderArg):
+# tileAnim2 names first, mapHeader names for the rest (scope list; gen).
+C1:B17E-C1:B1D0 scope=tileAnim2,mapHeader
 # Character / object contacts and weapon boxes (Party_UpdateObjectContacts .. Party_StrikeMapTile):
 # Party_UpdateObjectContacts sets up the half layer size, the contact event and the slot bits and
 # runs the tests for each character (scope partyContact, ctx-a).

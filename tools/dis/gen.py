@@ -65,6 +65,7 @@ class Generator:
         self.lab_offs = sorted(prog.labels)
         self.used_comments = set()
         self.used_operands = set()
+        self.ctx_used = set()                # id() of context lines with view lists that changed an operand
         self.auto_rejected = []              # generated overrides (operands.auto.txt) that did not fit
         self._emitted = set()
         self.sym_sites = set()               # instructions whose operand was written as an expression
@@ -473,8 +474,10 @@ class Generator:
             return None
         return text
 
-    def _ram_expr(self, ins, mode, addr):
-        """Expression for a RAM / hardware operand, or None."""
+    def _ram_expr(self, ins, mode, addr, no_of=False):
+        """Expression for a RAM / hardware operand, or None. `no_of`: the context line of an X=/Y=offset
+        that applies here (False when none): the index is a plain offset, so a RAM symbol with of=Struct
+        is written as name+$N, without record fields."""
         p = self.p
         P = ins.val
         b, a = addr >> 16, addr & 0xFFFF
@@ -504,6 +507,11 @@ class Generator:
             sym, k = hit
             E = sym.name if k == 0 else "%s+%d" % (sym.name, k)
             st = self.db.structs.get(sym.args.get("of", "")) if sym.args else None
+            if st is not None and no_of is not False:
+                if no_of is not None:
+                    self.ctx_used.add(id(no_of))
+                st = None
+                E = sym.name + ("+$%X" % k if k else "")       # an offset into the array, written like of= offsets
             if st is not None and st.size:
                 # an array of records: name+n*.sizeof(Struct)+Struct::field
                 n, r = divmod(k, st.size)
@@ -533,39 +541,64 @@ class Generator:
         return None
 
     def _struct_expr(self, ins, mode):
+        """What the X= / Y= / D= context says about an operand (docs/database.md, "Register context"):
+        None, ("field", text), ("ptr", context) or ("offset", context). The views of the register are
+        tried left to right; a struct applies when the operand is smaller than the struct and a field
+        covers it. A direct-page indexed operand (`$95,x`) is a field of the record X/Y points at only
+        where D = 0: with another direct page the record offset would be D + operand."""
         p = self.p
         P = ins.val
-        st = None
+        key = None
         if mode in DP_MODES:
             d = p.ctx["D"].get(ins.off)
-            if d is not None and d[0] == "struct":
-                st = self.db.structs[d[1]]
-        if st is None and mode in ("dx", "ax", "alx"):
-            x = p.ctx["X"].get(ins.off)
-            if x is not None and x[0] == "struct":
-                st = self.db.structs[x[1]]
-        if st is None and mode in ("dy", "ay"):
-            y = p.ctx["Y"].get(ins.off)
-            if y is not None and y[0] == "struct":
-                st = self.db.structs[y[1]]
-        if st is None or P >= st.size:
+            if d is not None and d[0] in ("struct", "views"):
+                key = "D"
+        if key is None and mode in ("dx", "ax", "alx"):
+            key = "X"
+        if key is None and mode in ("dy", "ay"):
+            key = "Y"
+        if key is None:
             return None
-        return self._field_expr(st, P)
+        raw = p.ctx[key].get(ins.off)
+        ctxline = raw[2] if raw is not None and raw[0] == "views" else None
+        if key != "D" and mode in ("dx", "dy"):
+            d = p.ctx["D"].get(ins.off)
+            dp0 = d is not None and d == ("const", 0)
+        else:
+            dp0 = True
+        for it in p.reg_views(key, ins.off):
+            if it[0] == "struct":
+                if not dp0:
+                    continue
+                st = self.db.structs[it[1]]
+                if P >= st.size:
+                    continue
+                f = self._field_expr(st, P, it[2])
+                if f is not None:
+                    if ctxline is not None:
+                        self.ctx_used.add(id(ctxline))
+                    return ("field", f)
+            else:
+                return (it[0], ctxline)
+        return None
 
     @staticmethod
-    def _field_expr(st, P):
-        """Struct::field[+k] for byte offset P inside a record, or None (no field covers it)."""
-        best = None
-        for (o, z, name) in st.fields:
-            if o <= P < o + z and (best is None or o > best[0]):
-                best = (o, name)
-        if best is None:
-            inc = getattr(st, "include", None)
-            if inc is not None and P < inc.size:
-                return Generator._field_expr(inc, P)
-            return None
-        k = P - best[0]
-        return "%s::%s" % (st.name, best[1]) + ("+%d" % k if k else "")
+    def _field_expr(st, P, views=()):
+        """Struct::field[+k] for byte offset P inside a record, or None (no field covers it). Fields of
+        the selected views win over the plain fields; among fields that cover P the one that starts
+        last wins, and at equal starts the one listed first."""
+        for group in [st.views.get(v, ()) for v in views] + [st.fields]:
+            best = None
+            for (o, z, name) in group:
+                if o <= P < o + z and (best is None or o > best[0]):
+                    best = (o, name)
+            if best is not None:
+                k = P - best[0]
+                return "%s::%s" % (st.name, best[1]) + ("+%d" % k if k else "")
+        inc = getattr(st, "include", None)
+        if inc is not None and P < inc.size:
+            return Generator._field_expr(inc, P)
+        return None
 
     def operand(self, ins):
         """-> (expression text, symbolic?) for the value part of the operand."""
@@ -610,11 +643,27 @@ class Generator:
         digits = 2 if mode in DP_MODES or mode in ("sr", "sry") else (6 if mode in LONG_MODES else 4)
         if mode in ("sr", "sry", "bm"):
             return _hex(P, digits), False
-        if mode in ("dx", "dy", "ax", "ay", "alx") or (mode in DP_MODES and p.ctx["D"].get(ins.off, ("",))[0] == "struct"):
+        no_of = False
+        if mode in ("dx", "dy", "ax", "ay", "alx") or (
+                mode in DP_MODES and p.ctx["D"].get(ins.off, ("",))[0] in ("struct", "views")):
             # a register that points at a record (context X=/Y=/D=Struct) wins over any address
             e = self._struct_expr(ins, mode)
-            if e is not None:
-                return e, True
+            if e is not None and e[0] == "field":
+                return e[1], True
+            if e is not None and e[0] == "ptr":
+                # X=ptr / Y=ptr: the register holds the address, the operand is a displacement
+                if ins.tgt is not None and p.ref_text(ins.tgt, ins.off) is not None:
+                    c = e[1]
+                    p.problem("error", "context %s at %s: the operand is a reference to %s, not a "
+                              "displacement; ptr ignored there" % (
+                                  "X=/Y=ptr", fa(addr), p.ref_text(ins.tgt, ins.off)[0]),
+                              c.file if c is not None else None, c.line if c is not None else 0)
+                else:
+                    if e[1] is not None:
+                        self.ctx_used.add(id(e[1]))
+                    return _hex(P, digits), False
+            if e is not None and e[0] == "offset":
+                no_of = e[1]
         if ins.tgt is not None:
             rt = p.ref_text(ins.tgt, ins.off)
             if rt is not None:
@@ -630,12 +679,9 @@ class Generator:
         else:
             maddr, _assumed = p.mem_address(ins)
             if maddr is not None:
-                e = self._ram_expr(ins, mode, maddr)
+                e = self._ram_expr(ins, mode, maddr, no_of)
                 if e is not None:
                     return e, True
-        e = self._struct_expr(ins, mode)
-        if e is not None:
-            return e, True
         return _hex(P, digits), False
 
     FORMS = {"d": "z:%s", "dx": "z:%s,x", "dy": "z:%s,y", "di": "(%s)", "dxi": "(%s,x)", "diy": "(%s),y",
@@ -1114,7 +1160,9 @@ class Generator:
             st.append("")
             fields = sorted(s.fields)
             flat = all(a[0] + a[1] <= b[0] for a, b in zip(fields, fields[1:])) and (not fields or fields[-1][0] + fields[-1][1] <= s.size)
-            if flat:
+            if s.views:
+                st.extend(self._union_struct(s))
+            elif flat:
                 st.append(".struct %s" % s.name)
                 pos = 0
                 for (o, z, name) in fields:
@@ -1144,6 +1192,83 @@ class Generator:
                 rm.append("%-28s = $%0*X" % (p.auto_ram_name(key), 4 if v < 0x10000 else 6, v))
         files["include/ram.inc"] = "\n".join(rm) + "\n"
         return files
+
+    @staticmethod
+    def _union_struct(s):
+        """.struct lines for a struct with views (docs/database.md, "Structs"): every byte range where
+        fields overlap -- a view against the plain fields, or plain fields against each other -- becomes
+        a .union of anonymous .structs, one per view (and per chain of non-overlapping plain fields)."""
+        plain = sorted(s.fields)
+        spans = [(o, o + z) for v in s.views.values() for (o, z, _n) in v]
+        for i, a in enumerate(plain):
+            for b in plain[i + 1:]:
+                if b[0] < a[0] + a[1]:
+                    spans.append((a[0], max(a[0] + a[1], b[0] + b[1])))
+        while True:                                    # merge, and swallow plain fields that cross a span
+            spans.sort()
+            merged = []
+            for (a, b) in spans:
+                if merged and a < merged[-1][1]:
+                    merged[-1][1] = max(merged[-1][1], b)
+                else:
+                    merged.append([a, b])
+            grow = False
+            for (o, z, _n) in plain:
+                for m in merged:
+                    if o < m[1] and m[0] < o + z and (o < m[0] or o + z > m[1]):
+                        m[0], m[1] = min(m[0], o), max(m[1], o + z)
+                        grow = True
+            spans = [tuple(m) for m in merged]
+            if not grow:
+                break
+
+        def chains(fs):
+            out = []
+            for f in sorted(fs):
+                for ch in out:
+                    if ch[-1][0] + ch[-1][1] <= f[0]:
+                        ch.append(f)
+                        break
+                else:
+                    out.append([f])
+            return out
+
+        def row(name, n, ind):
+            return "%s%-20s .res %d" % (" " * ind, name, n)
+
+        out = [".struct %s" % s.name]
+        pos = 0
+        items = [(o, 0, (o, z, n)) for (o, z, n) in plain if not any(a <= o < b for (a, b) in spans)]
+        items += [(a, 1, (a, b)) for (a, b) in spans]
+        for (o, kind, it) in sorted(items):
+            if o > pos:
+                out.append(row("", o - pos, 4))
+            if kind == 0:
+                out.append(row(it[2], it[1], 4))
+                pos = o + it[1]
+                continue
+            a, b = it
+            alts = [("", ch) for ch in chains([f for f in plain if a <= f[0] < b])]
+            for v in sorted(s.views):
+                alts += [(v, ch) for ch in chains([f for f in s.views[v] if a <= f[0] < b])]
+            out.append("    .union")
+            for i, (v, ch) in enumerate(alts):
+                out.append("        .struct" + ("    ; view %s" % v if v else ""))
+                q = a
+                for (fo, fz, fn) in ch:
+                    if fo > q:
+                        out.append(row("", fo - q, 12))
+                    out.append(row(fn, fz, 12))
+                    q = fo + fz
+                if i == 0 and q < b:
+                    out.append(row("", b - q, 12))
+                out.append("        .endstruct")
+            out.append("    .endunion")
+            pos = b
+        if s.size > pos:
+            out.append(row("", s.size - pos, 4))
+        out.append(".endstruct")
+        return out
 
     def generate(self, only=None):
         """-> {path relative to the output directory: text}."""

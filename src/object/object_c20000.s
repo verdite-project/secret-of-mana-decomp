@@ -2136,8 +2136,8 @@ SetupObj_UpdateAll:
 @handlerReturned:
     ldx z:<setupCurObject               ; JMP ($0276) handlers return here by RTS: carry set = free the record
     bcc @keepRecord
-    stz a:ram_7E0000,x
-    stz a:drawnX2,x
+    stz a:Actor::slotState,x
+    stz a:SetupObject::selfDraw,x
     plx
     sep #$20
     .a8
@@ -2435,7 +2435,7 @@ SetupObj_Draw:
     tay
     sep #$20
     .a8
-    lda f:data_D97F2D,x
+    lda f:Math_SineQuarterBytes+333,x
     sta a:oamHighBit
     tya
     sta a:oamHighIndex

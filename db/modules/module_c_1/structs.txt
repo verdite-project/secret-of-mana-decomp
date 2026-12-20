@@ -9,3 +9,17 @@ struct RingEntrySprite size=$10
   $08 2 angle                # position on the ring, $400 = full turn
   $0A 2 markerOam            # OAM entry of the owner marker drawn next to it, 0 = none
 end
+
+# One icon flying between two characters during an equipment swap (RingMenu_StepFlight), 16 bytes:
+# swapFlightA (7E:1832) and swapFlightB (7E:1842). Positions are 8.8: the integer byte plus a fraction byte.
+struct SwapFlight size=$10
+  $00 1 posX                 # screen x (RingMenu_SetFlightStart: actor screenX - 8)
+  $01 1 posY                 # screen y (actor screenY - $18)
+  $02 1 height               # lift above posY; the flight ends when it reaches $E8 or more
+  $03 1 liftSpeed            # starts at $50, falls by 3 a frame; /8 (signed) is added to height
+  $04 2 velX                 # x step per frame, 8.8 (RingMenu_SetFlightVelocity)
+  $06 1 fracX                # fraction byte of posX
+  $08 2 velY                 # y step per frame, 8.8
+  $0A 1 fracY                # fraction byte of posY
+  $0C 2 oamEntry             # OAM entry the flight draws into
+end

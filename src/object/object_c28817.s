@@ -342,7 +342,9 @@ LimeSlimeBlob_Land:
 @loc_C28A6F:
     clc
     rts
-    .incbin "rom/C28A71.bin"
+
+Unused_DirectionVectors:
+    .incbin "assets/misc/unused_dir_vectors.bin"
 
 ; Handler of the slime's palette cycler: LimeSlimeFlash_States[state].
 LimeSlimeFlash_Update:

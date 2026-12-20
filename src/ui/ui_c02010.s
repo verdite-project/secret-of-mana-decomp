@@ -157,14 +157,14 @@ Menu_LoadPalette:
     pha
     lda f:data_C7FBE0
     sta a:.loword(menuTilemap)
-    lda f:data_C7FBE1
+    lda f:data_C7FBE0+1
     sta a:.loword(menuTilemap+1)
     .i16
     ldx #$0000
     ldy #$0002
     .a8
     lda #$0A
-    sta a:.loword(ram_7EA171)
+    sta a:.loword(uiTemp)
 @loc_C020FE:
     lda #$06
 @loc_C02100:
@@ -178,7 +178,7 @@ Menu_LoadPalette:
     bne @loc_C02100
     iny
     iny
-    dec a:.loword(ram_7EA171)
+    dec a:.loword(uiTemp)
     bne @loc_C020FE
     pla
     jsr Menu_LoadModeColours
@@ -241,10 +241,10 @@ Menu_WidenTiles:
     sta a:.loword(uiLoopCount2)
 @loc_C02174:
     lda #$10
-    sta a:.loword(ram_7EA171)
+    sta a:.loword(uiTemp)
 @loc_C02179:
     jsr Menu_WidenByte
-    dec a:.loword(ram_7EA171)
+    dec a:.loword(uiTemp)
     bne @loc_C02179
     rep #$20
     .a16
@@ -297,7 +297,7 @@ Menu_CopyFrameTiles:
     ldx #$0000
     .a8
     lda #$1C
-    sta a:.loword(ram_7EA171)
+    sta a:.loword(uiTemp)
 @loc_C021C6:
     lda #$10
 @loc_C021C8:
@@ -308,13 +308,13 @@ Menu_CopyFrameTiles:
     xba
     dec a
     bne @loc_C021C8
-    dec a:.loword(ram_7EA171)
+    dec a:.loword(uiTemp)
     bne @loc_C021C6
     rts
 
 ; Draws the whole screen of menuState: label text, help text, layout, uploads it.
 Menu_DrawScreen:
-    stz a:.loword(ram_7EA198)
+    stz a:.loword(uiTemp4)
     jsr Menu_DrawLabelText
     lda a:.loword(menuState)
     .a8
@@ -340,13 +340,13 @@ Menu_RedrawLayout:
 @loc_C02207:
     .i16
     ldx #$2050
-    stx a:.loword(ram_7EA1C7)
+    stx a:.loword(uiTemp3)
     jsr Menu_DrawLayoutTiles
     lda a:.loword(menuState)
     cmp #MENU_STATE_STATUS
     bne @loc_C0221D
     ldx #$2184
-    stx a:.loword(ram_7EA1C7)
+    stx a:.loword(uiTemp3)
 @loc_C0221D:
     jsr Menu_DrawLayoutWidgets
     jsr sub_C02985
@@ -366,15 +366,15 @@ Menu_DrawLabelText:
     rep #$20
     .a16
     lda #$0050
-    sta f:ram_7EA217
+    sta f:labelTextPos
     lda f:menuLayoutPtr
     tay
-    lda a:ram_7E0000,y
+    lda a:$0000,y
     sta f:textStreamPtr
     sep #$20
     .a8
     plb
-    stz a:.loword(ram_7EA1C5)
+    stz a:.loword(textLineUnused)
     lda #$01
     trb a:.loword(menuModeFlags)
 @nextLine:
@@ -383,7 +383,7 @@ Menu_DrawLabelText:
     jsr Menu_RenderTextLine
     rep #$20
     .a16
-    lda a:.loword(ram_7EA217)
+    lda a:.loword(labelTextPos)
     pha
     asl a
     asl a
@@ -398,7 +398,7 @@ Menu_DrawLabelText:
     clc
     adc a:.loword(uiScratch)
     adc a:.loword(uiScratch)
-    sta a:.loword(ram_7EA217)
+    sta a:.loword(labelTextPos)
     sep #$20
     .a8
     .i16
@@ -419,7 +419,7 @@ Menu_DrawHelpText:
     sta f:textStreamPtr+2
     rep #$20
     .a16
-    stz a:.loword(ram_7EA1A0)
+    stz a:.loword(uiTemp5)
     lda a:.loword(menuHelpText)
     and #$00FF
     cmp #$00FF
@@ -437,7 +437,7 @@ Menu_DrawHelpText:
     sta f:textStreamPtr
     sep #$20
     .a8
-    stz a:.loword(ram_7EA1C5)
+    stz a:.loword(textLineUnused)
     lda #$01
     trb a:.loword(menuModeFlags)
 @nextLine:
@@ -446,7 +446,7 @@ Menu_DrawHelpText:
     jsr Menu_RenderTextLine
     rep #$20
     .a16
-    lda a:.loword(ram_7EA217)
+    lda a:.loword(labelTextPos)
     pha
     asl a
     asl a
@@ -461,31 +461,31 @@ Menu_DrawHelpText:
     tax
     clc
     adc #$0040
-    sta a:.loword(ram_7EA217)
-    lda a:.loword(ram_7EA1A0)
+    sta a:.loword(labelTextPos)
+    lda a:.loword(uiTemp5)
     inc a
-    sta a:.loword(ram_7EA1A0)
+    sta a:.loword(uiTemp5)
     and #$0001
     bne @upload
     txa
     clc
     adc #$0014
-    sta a:.loword(ram_7EA217)
+    sta a:.loword(labelTextPos)
     bra @upload
 @oneColumn:
     pla
     clc
     adc #$0038
-    sta a:.loword(ram_7EA217)
-    lda a:.loword(ram_7EA1A0)
+    sta a:.loword(labelTextPos)
+    lda a:.loword(uiTemp5)
     inc a
-    sta a:.loword(ram_7EA1A0)
+    sta a:.loword(uiTemp5)
     and #$0001
     beq @upload
-    lda a:.loword(ram_7EA217)
+    lda a:.loword(labelTextPos)
     clc
     adc #$0008
-    sta a:.loword(ram_7EA217)
+    sta a:.loword(labelTextPos)
 @upload:
     sep #$20
     .a8
@@ -665,7 +665,7 @@ Menu_DrawLayoutTiles:
     lda #$50
 @loc_C0243E:
     tax
-    stx a:.loword(ram_7EA1C7)
+    stx a:.loword(uiTemp3)
     rts
 
 ; Runs the widget list of the layout (second word): low 5 bits = widget (Menu_WidgetHandlers),
@@ -816,7 +816,7 @@ Menu_SkipFrameInterior:
 
 ; Fills the interior of a frame row with consecutive tiles from 7E:A1C7.
 Menu_FillFrameInterior:
-    lda a:.loword(ram_7EA1C7)
+    lda a:.loword(uiTemp3)
 @loc_C02536:
     rep #$20
     .a16
@@ -835,7 +835,7 @@ Menu_FillFrameInterior:
     rep #$20
     .a16
     ora #$2000
-    sta a:.loword(ram_7EA1C7)
+    sta a:.loword(uiTemp3)
     sep #$20
     .a8
     rts
@@ -983,11 +983,11 @@ Menu_WidgetBlockWithAttr:
     phy
     .i16
     ldy #.loword(data_C777C7)
-    sta f:ram_7EA198
+    sta f:uiTemp4
     jsr Menu_DrawTileBlock
     .a8
     lda #$00
-    sta f:ram_7EA198
+    sta f:uiTemp4
     ply
     rts
 
@@ -1094,11 +1094,11 @@ Menu_WidgetCheckerGrid:
     .i16
     ldy #$0038
     lda #$04
-    sta a:.loword(ram_7EA178)
+    sta a:.loword(uiTemp2)
 @loc_C026C6:
     phx
     lda #$04
-    sta a:.loword(ram_7EA171)
+    sta a:.loword(uiTemp)
 @loc_C026CC:
     phx
     tya
@@ -1116,7 +1116,7 @@ Menu_WidgetCheckerGrid:
     tya
     eor #$04
     tay
-    dec a:.loword(ram_7EA171)
+    dec a:.loword(uiTemp)
     bne @loc_C026CC
     rep #$20
     .a16
@@ -1129,7 +1129,7 @@ Menu_WidgetCheckerGrid:
     tya
     eor #$04
     tay
-    dec a:.loword(ram_7EA178)
+    dec a:.loword(uiTemp2)
     bne @loc_C026C6
     ply
     plb
@@ -1181,20 +1181,20 @@ Menu_DrawTileBlock:
 @loc_C02741:
     phx
     lda f:uiScratch
-    sta f:ram_7EA171
+    sta f:uiTemp
 @loc_C0274A:
     lda a:$0002,y
     sta f:menuTilemap,x
     lda a:$0003,y
-    ora f:ram_7EA198
+    ora f:uiTemp4
     sta f:menuTilemap+1,x
     inx
     inx
     iny
     iny
-    lda f:ram_7EA171
+    lda f:uiTemp
     dec a
-    sta f:ram_7EA171
+    sta f:uiTemp
     bne @loc_C0274A
     rep #$20
     .a16
@@ -1315,7 +1315,7 @@ Menu_InitScreen:
     stz a:.loword(menuScroll)
     stz a:.loword(menuFlags)
     stz a:.loword(menuCursor)
-    stz a:.loword(ram_7EA17B)
+    stz a:.loword(savedMagicCursor)
     lda #$05
     sta f:dialogueBgMode
     lda #$00
@@ -1535,7 +1535,7 @@ Menu_DrawCharacterName:
     ldx #$00C0
     stx a:.loword(textRowVramStep)
     lda #$01
-    sta a:.loword(ram_7EA171)
+    sta a:.loword(uiTemp)
     plx
     jsl MenuText_RenderFar
     rtl
@@ -2136,8 +2136,8 @@ Menu_PageToMagicLevels:
     lda #MENU_STATE_MAGIC_LEVELS
     sta a:.loword(menuNextState)
     lda a:.loword(menuCursor)
-    sta a:.loword(ram_7EA17A)
-    lda a:.loword(ram_7EA17B)
+    sta a:.loword(savedWeaponCursor)
+    lda a:.loword(savedMagicCursor)
     sta a:.loword(menuCursor)
     bra Menu_SwitchPage
 @loc_C02D4F:
@@ -2149,8 +2149,8 @@ Menu_PageToWeaponLevels:
     lda #MENU_STATE_WEAPON_LEVELS
     sta a:.loword(menuNextState)
     lda a:.loword(menuCursor)
-    sta a:.loword(ram_7EA17B)
-    lda a:.loword(ram_7EA17A)
+    sta a:.loword(savedMagicCursor)
+    lda a:.loword(savedWeaponCursor)
     sta a:.loword(menuCursor)
 
 Menu_SwitchPage:
@@ -2829,7 +2829,7 @@ NameEntry_Finish:
     beq @loc_C0320A
     jsl NameEntry_StoreName
     jsl NameEntry_CheckDuplicate
-    lda a:.loword(ram_7EA171)
+    lda a:.loword(uiTemp)
     beq @loc_C0320A
     lda #UI_SFX_NAME_DONE
     jsr Ui_PlaySoundEffect

@@ -7,17 +7,17 @@ C2:AF00 AnimScript_SpeedTableRom,$7E0000  # mvn bank of C2:AF00
 C2:B2E5 .loword(SineQuarterTable)  # ptrimm, seeds.txt:186
 C2:B2EA .loword(SineQuarterTable)  # ptrimm, seeds.txt:187
 C2:B77D .loword(World_MarkerTiles)  # ptr24 low word to C2:B77D, used by [$4372]
-C2:BF94 .loword(data_D4FFC8)  # xptr X holds the address, used as the index of C2:BFDB
-C2:BF9B .loword(data_D4FFD0)  # xptr X holds the address, used as the index of C2:BFDB
-C2:BFA7 .loword(data_D4FFD8)  # xptr X holds the address, used as the index of C2:BFDB
-C2:BFAE .loword(data_D4FFE0)  # xptr X holds the address, used as the index of C2:BFDB
-C2:BFB3 .loword(data_D4FFE8)  # xptr X holds the address, used as the index of C2:BFDB
-C2:BFBA .loword(data_D4FFF0)  # xptr X holds the address, used as the index of C2:BFDB
-C2:BFC1 .loword(data_D4FFF8)  # xptr X holds the address, used as the index of C2:BFDB
+C2:BF94 .loword(WeaponTrail_TileRows)  # xptr X holds the address, used as the index of C2:BFDB
+C2:BF9B .loword(WeaponTrail_TileRows+8)  # xptr X holds the address, used as the index of C2:BFDB
+C2:BFA7 .loword(WeaponTrail_TileRows+16)  # xptr X holds the address, used as the index of C2:BFDB
+C2:BFAE .loword(WeaponTrail_TileRows+24)  # xptr X holds the address, used as the index of C2:BFDB
+C2:BFB3 .loword(WeaponTrail_TileRows+32)  # xptr X holds the address, used as the index of C2:BFDB
+C2:BFBA .loword(WeaponTrail_TileRows+40)  # xptr X holds the address, used as the index of C2:BFDB
+C2:BFC1 .loword(WeaponTrail_TileRows+48)  # xptr X holds the address, used as the index of C2:BFDB
 C2:CED0 .loword(SplitScreen_Tables+64)  # ptr24 low word to C2:CED0, used by [$4372]
 C2:CED6 ^(SplitScreen_Tables+64)  # ptr24 bank byte of the pointer at C2:CED0
-C2:CFFB .loword(data_D27FF0)  # ptr24 low word to C2:CFFB, used by [$4372]
-C2:D001 ^data_D27FF0  # ptr24 bank byte of the pointer at C2:CFFB
-C2:D017 .loword(data_D28100)  # ptr24 low word to C2:D017, used by [$4372]
+C2:CFFB .loword(data_D27F00+240)  # ptr24 low word to C2:CFFB, used by [$4372]
+C2:D001 ^(data_D27F00+240)  # ptr24 bank byte of the pointer at C2:CFFB
+C2:D017 .loword(data_D27F00+512)  # ptr24 low word to C2:D017, used by [$4372]
 C2:D02F .loword(Field_FlashTileGraphics)  # ptr24 low word to C2:D02F, used by [$4372]
 C2:D035 ^Field_FlashTileGraphics  # ptr24 bank byte of the pointer at C2:D02F

@@ -333,3 +333,6 @@ C2:7661-C2:76D1 scope=setupMath  # GreatViper_ChooseAttack
 C2:7753-C2:776F scope=setupMath  # GreatViper_SetXFromPath
 C2:776F-C2:778B scope=setupMath  # GreatViper_SetYFromPath
 C2:778B-C2:77A7 scope=setupMath  # GreatViper_SetYFromPathMirrored
+# JabberHead_Start clears the table at 7E:F500 + headIndex * $200 (inside the actor array) with X a
+# plain byte offset: X=offset, not an Actor record base (gen).
+C2:5A2A-C2:5A2D X=offset

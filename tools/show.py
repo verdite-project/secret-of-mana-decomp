@@ -200,7 +200,7 @@ def show_routine(prog, g, off, maxlines, exact):
         ins_offs = [o for o in prog.insn_offs[bisect.bisect_left(prog.insn_offs, start):bisect.bisect_left(prog.insn_offs, end)]]
         tiers = sorted(set(prog.insn[o].tier for o in ins_offs))
         print("; routine %s   %s-%s (%d bytes, %d instructions)   module %s   file %s" % (
-            lab.name if lab else "?", fa(canon(start)), fa(canon(end)), end - start, len(ins_offs), reg.module, reg.path))
+            lab.name if lab else "?", fa(canon(start)), fa(canon(end - 1) + 1), end - start, len(ins_offs), reg.module, reg.path))
         if tiers and tiers != [1]:
             print("; trace tier %s: heuristic code (not reached from a vector by static tracing)" % "/".join(map(str, tiers)))
         callers = {}

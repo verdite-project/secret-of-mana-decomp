@@ -32,3 +32,5 @@
 7E:1F00 64 soundTuningBuffer        note=sample tuning words staged for upload
 7E:1F40 128 soundDirectoryBuffer    note=BRR directory entries staged for upload
 7E:1FC0 64 soundAdsrBuffer          note=ADSR words staged for upload
+# --- ctx-c
+7E:1EFA 2 soundPtrBias              note=$C300, set by Sound_InitBody; sub_C305DF adds ((soundSrcPtr+1) and $FF80) minus this to soundSrcPtr+1

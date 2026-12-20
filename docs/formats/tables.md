@@ -274,3 +274,55 @@ The `PaletteAnim_ColourBase` word is a label reference to `PaletteAnim_Colours`.
 The bit split of the palette entry byte is read from `PaletteAnim_SetupEntry` (`and #$07`
 x 32 -> `+4`; `lsr x3`, `and #$03` -> `+2/+3`; `lsr x2` -> kind `+0`, compared with 3 and 4);
 what the kinds look like on screen was not checked.
+
+### More engine tables (agent data4)
+
+Same codec and syntax; one text file per group under `assets/misc/` (`hud.txt`,
+`worldmap.txt`, `setup_shapes.txt`, `fx.txt`, `weapon_trail.txt`, `unused.txt`), defined in
+`tools/formats/misc/screens.py` with the generic writer `tools/formats/misc/layout.py`
+(kinds `b sb w sw p h a blocks`, see its docstring). Inner labels exist only in the text.
+
+| Range | Label | Layout | Reader |
+|---|---|---|---|
+| `D2:7E30-7E6B` | `Hud_FrameRows` | 3 rows of 10 tilemap words (`+$00`, `+$14`, `+$28`); `7E6C-7E6F` 4 bytes nothing reads | `Hud_DrawFrame` `C1:E238` / `E24F` / `E266` |
+| `D2:C600-C67F` | `Hud_IconTiles` | 16 icon types x 4 tile words (top-left, top-right, bottom-left, bottom-right); a word is a tile number (bits 0-10, * 32 bytes) and a bank (bits 12-14, + `$D5`) | `Hud_LoadIconForType` `C1:E6DA` (index = type & 3, or type - `$E9` for types `>= $EC`), `Hud_DmaTile` `C1:E723` |
+| `C6:7400-751F` | `Bg3Scene_PictureTiles` | 12 rows of 24 tile bytes; `$20` is added, `>= $80` = blank tile `$20` | `Field_DrawBg3SceneColumn` `C0:A56C` |
+| `C6:7520-75AF` | `Bg3Scene_PictureAttrs` | 12 rows of 12 bytes, one attribute nibble per tile | `Field_DrawBg3SceneColumn` `C0:A599` |
+| `C0:907A-908A` | `WorldMap_ArctanTable` | 17 heading bytes, index = slope * 16 (0-16) | `C0:9067` |
+| `C0:A0B2-A2BD` | `WorldMap_FlammieFrames` | sprite blocks and frame lists (below) | `WorldMap_FlammieFramePtrs` `C0:A082`, `WorldMap_PutSpriteBlock` `C0:9C2B` |
+| `C0:A2EE-A461` | `WorldMap_OverheadFrames` | the same for the overhead view | `WorldMap_OverheadFramePtrs` `C0:A2BE` |
+| `C6:7D40-7D7F` | `Map_SpotsD00Tail` | records 48-63 of `Map_SpotsD00` (`C6:7C80`, maps codec, which stops at record 47): x, y, value word | `Event_Trigger` `C1:E849` / `E863` (coverage reads record 62, id `$D3E`) |
+| `C6:7D80-7DFF` | `WorldMap_TileHighNibbles` | 256 nibbles, tile 2n low, 2n+1 high: added as the high nibble of every pixel of the mode 7 tile | `C1:F83C` / `F841` |
+| `C7:FBA0-FBB7` | `Mode7Scene_StripSprites` | 8 x (x byte, y word): 32x8 strips of four 8x8 sprites from tile 4 | `Mode7Scene_BuildSprites` `C6:42F2` |
+| `C7:FBB8-FBCF` | `Mode7Scene_Sprites` | 8 x (x byte, y word): one 16x16 sprite, tile 8 | `Mode7Scene_BuildSprites` `C6:4354` |
+| `D9:7DE0-7EDF` | `Math_SineQuarterBytes` | 256 bytes, sine * 256 over a quarter turn | `Math_SinQuarterTurn` (object_2), `RingMenu_SineTerm`, `D9:FC76` |
+| `D9:7EE0-7EE4` | `SetupObj_DirKeepMasks` | by direction >> 1 (directions 1, 2, 4, 8): the mask that clears the opposite direction | `SetupObj_SetBlockedDir` `C2:170C` |
+| `D9:7EE5-7F08` | `SetupObj_MapBoxSizes` | 18 x 2 bytes by `sizeIndex` | `SetupObj_TestMapCollision` `C2:15DA` |
+| `D9:7F09-7F2C` | `SetupObj_BodyBoxes` | 18 x (half width, half height) by `sizeIndex` (entry 0 unused: `sizeIndex` 0 skips); entries 1-4 also by character `shadowSize & 3` + 1 | `C2:1280`, `C2:12CC`, `C2:1746`, `C2:1786` |
+| `D9:7F2D-7F30` | `SetupObj_OamHighBitA` | by OAM slot & 3: bit or'ed into the OAM high table when `setupScratch+5` bit 7 is set | `SetupObj_SetOamAttr` `C2:2120`, `...LowPriority` `C2:2183` |
+| `D9:7F31-7F34` | `SetupObj_OamHighBitB` | by OAM slot & 3: bit or'ed in when `setupScratch+7` bit 5 is set | `C2:213C`, `C2:219F` |
+| `D9:7F35-7FCE` | `SetupObj_CellVramTiles` | 77 words by cell slot: tile number, `* 16 + $6000` = VRAM word address | `SetupObj_RegisterCellLow` `C2:1BD0`, `...High` `C2:1C22`, `SetupObj_SetPieceAttr` `C2:1F59`, `Vram_UploadTileBlock` `DB:F966` |
+| `DC:FE8A-FEA7` | `Fx_FieldSpawnIntervals` | 15 words by (`eventFlags+$F7` & 15) - 1 | `C1:48AD` (`Fx_UpdateFieldEffect`) |
+| `DC:FEA8-FF29` | `Fx_SineTable` | 65 words, sine * 256 for 0-64 of a 256-step turn | `Fx_Sine` `C1:48D9` (`Fx_Cosine` = sine of A + `$40`) |
+| `D4:FFC8-FFFF` | `WeaponTrail_TileRows` | 7 rows of 8 tile bytes, row `$FFC8 + 8n` chosen by trail kind and facing; byte -> word byte * 32 + `$2000` + 8 * X; `$FF` -> `$CB00` | `WeaponTrail_LoadTiles` `C2:BF83` (`lda f:$D40000,x`) |
+
+**World map sprite blocks.** A block is a header byte (width in the low nibble, rows in the
+high nibble, both at least 1) followed by width * rows OAM tile/attribute words, drawn left to
+right, top to bottom in 8x8 steps by `WorldMap_PutSpriteBlock` (width 4 skews the rows). A
+frame list is a run of words naming blocks of the same area; it ends where its lowest target
+starts (2 or 3 words here: `WorldMap_DrawFlammiePart2` picks word 0 or 2 by the frame counter;
+the overhead parts index 3-word lists by `WorldMap_OverheadPart5Frames`). The text writes lists
+as `.word` of labels, so blocks can be resized and the lists follow; the external pointer
+tables at `C0:A082` / `C0:A2BE` belong to `engine_1` and address the items by their original
+offsets (written `WorldMap_FlammieFrames+N` by the generator), so moving an item that one of
+them names needs those tables to follow (not automatic yet).
+
+**Unused, typed by shape** (no static reference, no coverage read, no computed index reaches
+them; `unused.txt`):
+
+| Range | Label | Shape |
+|---|---|---|
+| `C2:8A71-8A90` | `Unused_DirectionVectors` | 8 (dx, dy) signed word pairs: (1,0) (1,1) (0,1) (-1,1) (-1,0) (-1,-1) (0,-1) (1,-1) (object_4's file; object_4 found no reader either) |
+| `C6:4A00-56FF` | `Unused_C6Map0` | 208 rows of 16 bytes, every row ending in `$51`: a tile map |
+| `C6:5723-5AF2`, `5B41-5CE4`, `5E00-5EF0`, `5F70-6060`, `6166-6256`, `6356-6426`, `65C7-66B7` | `Unused_C6Map1` ... `7` | rows of 16 bytes whose tile numbers count down the columns (`$10+row`, `$20+row`, ...): tile maps of column-ordered pictures; the `$00` runs between them stay generated fill |
+| `CF:FE53-FE6F`, `CF:FED1-FF29`, `CF:FFA0-FFD2` | `Multitap_Signature0-2` | ASCII signatures of the multitap (MULTI5) library in `module_e_3`; written as bytes with the text in a comment |

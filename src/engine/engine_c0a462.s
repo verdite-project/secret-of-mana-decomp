@@ -196,7 +196,7 @@ Field_DrawBg3SceneColumn:
     pha
     plb
 @tileLoop:
-    lda f:data_C67400,x
+    lda f:Bg3Scene_PictureTiles,x
     bpl @tileNotBlank
     lda #$20
     bra @storeTile
@@ -226,7 +226,7 @@ Field_DrawBg3SceneColumn:
     tax
     ldy #$01
 @attributeLoop:
-    lda f:data_C67520,x
+    lda f:Bg3Scene_PictureTiles+288,x
     bit z:ram_7E0000
     bpl @lowNibble
     lsr a
@@ -2426,10 +2426,10 @@ Character_ChargeAttack:
     beq @notFull
     rep #$20
     .a16
-    lda f:data_D27E28
+    lda f:data_D27E00+40
     sta a:hudCharacters+8,y
     sta a:hudCharacters+10,y
-    lda f:data_D27E2A
+    lda f:data_D27E00+42
     sta a:hudCharacters+12,y
     sta a:hudCharacters+14,y
     bra @setPalette
@@ -2442,18 +2442,18 @@ Character_ChargeAttack:
     and #$003F
     tax
     bcc @oddStep
-    lda f:data_D27E04,x
+    lda f:data_D27E00+4,x
     sta a:hudCharacters+8,y
-    lda f:data_D27E06,x
+    lda f:data_D27E00+6,x
     sta a:hudCharacters+12,y
     lda f:data_D27E00,x
     sta a:hudCharacters+10,y
     sta a:hudCharacters+14,y
     bra @setPalette
 @oddStep:
-    lda f:data_D27E04,x
+    lda f:data_D27E00+4,x
     sta a:hudCharacters+10,y
-    lda f:data_D27E06,x
+    lda f:data_D27E00+6,x
     sta a:hudCharacters+14,y
     lda #$0000
     cpx #$0000

@@ -7,28 +7,45 @@
 .segment "BANK_C6"
 
 .export Mode7Scene_Sine, data_C64840, Mode7Scene_SpriteTiles, Mode7Scene_Tiles, data_C66C00
-.export data_C67400, data_C67520, data_C675B0, Mode7Scene_Colours, Mode7Scene_SpriteColours
+.export Bg3Scene_PictureTiles, data_C675B0, Mode7Scene_Colours, Mode7Scene_SpriteColours
 .export WorldMap_LandingBits, Map_SpotsC00, Map_SpotsD00
 
 Mode7Scene_Sine:
     .incbin "assets/misc/mode7_tables.bin"
 
 data_C64840:
-    .incbin "rom/C64840.bin"
+    .incbin "assets/gfx/world/unused_colours_C64840.bin"
+
+Unused_C6Map0:
+    .incbin "assets/misc/unused_c6_map0.bin"
     .res 35, $00
-    .incbin "rom/C65723.bin"
+
+Unused_C6Map1:
+    .incbin "assets/misc/unused_c6_map1.bin"
     .res 78, $00
-    .incbin "rom/C65B41.bin"
+
+Unused_C6Map2:
+    .incbin "assets/misc/unused_c6_map2.bin"
     .res 283, $00
-    .incbin "rom/C65E00.bin"
+
+Unused_C6Map3:
+    .incbin "assets/misc/unused_c6_map3.bin"
     .res 127, $00
-    .incbin "rom/C65F70.bin"
+
+Unused_C6Map4:
+    .incbin "assets/misc/unused_c6_map4.bin"
     .res 261, $00
-    .incbin "rom/C66166.bin"
+
+Unused_C6Map5:
+    .incbin "assets/misc/unused_c6_map5.bin"
     .res 255, $00
-    .incbin "rom/C66356.bin"
+
+Unused_C6Map6:
+    .incbin "assets/misc/unused_c6_map6.bin"
     .res 416, $00
-    .incbin "rom/C665C7.bin"
+
+Unused_C6Map7:
+    .incbin "assets/misc/unused_c6_map7.bin"
     .res 72, $00
 
 Mode7Scene_SpriteTiles:
@@ -40,12 +57,8 @@ Mode7Scene_Tiles:
 data_C66C00:
     .incbin "assets/gfx/world/C66C00.bin"
 
-data_C67400:
-    .res 33, $FF
-    .incbin "rom/C67421.bin", $0, $FF
-
-data_C67520:
-    .incbin "rom/C67421.bin", $FF, $90
+Bg3Scene_PictureTiles:
+    .incbin "assets/misc/bg3_picture.bin"
 
 data_C675B0:
     .incbin "assets/gfx/world/C675B0.bin"
@@ -64,4 +77,6 @@ Map_SpotsC00:
 
 Map_SpotsD00:
     .incbin "assets/maps/world_spots_2.bin"
-    .incbin "rom/C67D40.bin"
+
+Map_SpotsD00Tail:
+    .incbin "assets/misc/world_spots_tail.bin"

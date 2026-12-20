@@ -87,7 +87,7 @@ loc_DBF95B:
     lda z:<tileBlockDestSlot
     asl a
     tax
-    lda f:data_D97F35,x
+    lda f:Math_SineQuarterBytes+341,x
     asl a
     asl a
     asl a

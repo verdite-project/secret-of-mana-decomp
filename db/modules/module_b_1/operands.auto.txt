@@ -23,5 +23,7 @@ C0:4B32 .loword(Stats_Weapons+1)  # ybase table base in Y, [$03C0] holds an offs
 C0:4B4B .loword(Stats_Weapons+1)  # ybase table base in Y, [$03C0] holds an offset (bank $D0)
 C0:4B62 .loword(Stats_Weapons+1)  # ybase table base in Y, [$03C0] holds an offset (bank $D0)
 C0:4B7D .loword(Stats_Armor)  # ybase table base in Y, [$03C9] holds an offset (bank $D0)
+C0:5A3D .loword(BattleMsg_ElementWeaknessTexts)  # ptr24 low word to C0:5A3D, used by [$03B4]
 C0:5A4A ^BattleMsg_ElementWeaknessTexts  # ptr24 bank byte of the pointer at C0:5A3D
+C0:5A91 .loword(BattleMsg_StatusTexts)  # ptr24 low word to C0:5A91, used by [$03B4]
 C0:5AB5 ^BattleMsg_StatusTexts  # ptr24 bank byte of the pointer at C0:5A91

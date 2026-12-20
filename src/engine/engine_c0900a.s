@@ -91,7 +91,7 @@ WorldMap_AimAtTarget:
 
 ; 17 angle bytes: heading offset for a dy/dx ratio of n/16.
 WorldMap_ArctanTable:
-    .incbin "rom/C0907A.bin"
+    .incbin "assets/misc/world_arctan.bin"
 
 ; Builds the Mode 7 parameters for the frame: sin/cos of the heading, quadrant
 ; signs; overhead view: rotation matrix (WorldMap_CalcFlatScale); perspective
@@ -2512,196 +2512,58 @@ WorldMap_OverheadSwayTable:
 
 WorldMap_FlammieFramePtrs:
     .addr .loword(WorldMap_FlammieFrames)
-    .addr .loword(data_C0A1B0)
-    .addr .loword(data_C0A146)
-    .addr .loword(data_C0A21A)
-    .addr .loword(data_C0A0C5)
-    .addr .loword(data_C0A1C3)
-    .addr .loword(data_C0A159)
-    .addr .loword(data_C0A22D)
-    .addr .loword(data_C0A0EB)
-    .addr .loword(data_C0A1D8)
-    .addr .loword(data_C0A16E)
-    .addr .loword(data_C0A263)
-    .addr .loword(data_C0A121)
-    .addr .loword(data_C0A1F5)
-    .addr .loword(data_C0A18B)
-    .addr .loword(data_C0A299)
-    .addr .loword(data_C0A12A)
-    .addr .loword(data_C0A1FE)
-    .addr .loword(data_C0A194)
-    .addr .loword(data_C0A2A2)
-    .addr .loword(data_C0A133)
-    .addr .loword(data_C0A207)
-    .addr .loword(data_C0A19D)
-    .addr .loword(data_C0A2AB)
+    .addr .loword(WorldMap_FlammieFrames+254)
+    .addr .loword(WorldMap_FlammieFrames+148)
+    .addr .loword(WorldMap_FlammieFrames+360)
+    .addr .loword(WorldMap_FlammieFrames+19)
+    .addr .loword(WorldMap_FlammieFrames+273)
+    .addr .loword(WorldMap_FlammieFrames+167)
+    .addr .loword(WorldMap_FlammieFrames+379)
+    .addr .loword(WorldMap_FlammieFrames+57)
+    .addr .loword(WorldMap_FlammieFrames+294)
+    .addr .loword(WorldMap_FlammieFrames+188)
+    .addr .loword(WorldMap_FlammieFrames+433)
+    .addr .loword(WorldMap_FlammieFrames+111)
+    .addr .loword(WorldMap_FlammieFrames+323)
+    .addr .loword(WorldMap_FlammieFrames+217)
+    .addr .loword(WorldMap_FlammieFrames+487)
+    .addr .loword(WorldMap_FlammieFrames+120)
+    .addr .loword(WorldMap_FlammieFrames+332)
+    .addr .loword(WorldMap_FlammieFrames+226)
+    .addr .loword(WorldMap_FlammieFrames+496)
+    .addr .loword(WorldMap_FlammieFrames+129)
+    .addr .loword(WorldMap_FlammieFrames+341)
+    .addr .loword(WorldMap_FlammieFrames+235)
+    .addr .loword(WorldMap_FlammieFrames+505)
 
 WorldMap_FlammieFrames:
-    .incbin "rom/C0A0B2.bin", $0, $13
-
-data_C0A0C5:
-    .incbin "rom/C0A0B2.bin", $13, $26
-
-data_C0A0EB:
-    .incbin "rom/C0A0B2.bin", $39, $36
-
-data_C0A121:
-    .incbin "rom/C0A0B2.bin", $6F, $9
-
-data_C0A12A:
-    .incbin "rom/C0A0B2.bin", $78, $9
-
-data_C0A133:
-    .incbin "rom/C0A0B2.bin", $81, $13
-
-data_C0A146:
-    .incbin "rom/C0A0B2.bin", $94, $13
-
-data_C0A159:
-    .incbin "rom/C0A0B2.bin", $A7, $15
-
-data_C0A16E:
-    .incbin "rom/C0A0B2.bin", $BC, $1D
-
-data_C0A18B:
-    .incbin "rom/C0A0B2.bin", $D9, $9
-
-data_C0A194:
-    .incbin "rom/C0A0B2.bin", $E2, $9
-
-data_C0A19D:
-    .incbin "rom/C0A0B2.bin", $EB, $13
-
-data_C0A1B0:
-    .incbin "rom/C0A0B2.bin", $FE, $13
-
-data_C0A1C3:
-    .incbin "rom/C0A0B2.bin", $111, $15
-
-data_C0A1D8:
-    .incbin "rom/C0A0B2.bin", $126, $1D
-
-data_C0A1F5:
-    .incbin "rom/C0A0B2.bin", $143, $9
-
-data_C0A1FE:
-    .incbin "rom/C0A0B2.bin", $14C, $9
-
-data_C0A207:
-    .incbin "rom/C0A0B2.bin", $155, $13
-
-data_C0A21A:
-    .incbin "rom/C0A0B2.bin", $168, $13
-
-data_C0A22D:
-    .incbin "rom/C0A0B2.bin", $17B, $36
-
-data_C0A263:
-    .incbin "rom/C0A0B2.bin", $1B1, $36
-
-data_C0A299:
-    .incbin "rom/C0A0B2.bin", $1E7, $9
-
-data_C0A2A2:
-    .incbin "rom/C0A0B2.bin", $1F0, $9
-
-data_C0A2AB:
-    .incbin "rom/C0A0B2.bin", $1F9, $13
+    .incbin "assets/misc/flammie_blocks.bin"
 
 WorldMap_OverheadFramePtrs:
     .addr .loword(WorldMap_OverheadFrames)
-    .addr .loword(data_C0A3A8)
-    .addr .loword(data_C0A35C)
-    .addr .loword(data_C0A3F4)
-    .addr .loword(data_C0A2FB)
-    .addr .loword(data_C0A3B5)
-    .addr .loword(data_C0A369)
-    .addr .loword(data_C0A401)
-    .addr .loword(data_C0A321)
-    .addr .loword(data_C0A3CA)
-    .addr .loword(data_C0A37E)
-    .addr .loword(data_C0A427)
-    .addr .loword(data_C0A347)
-    .addr .loword(data_C0A3DF)
-    .addr .loword(data_C0A393)
-    .addr .loword(data_C0A44D)
-    .addr .loword(data_C0A34A)
-    .addr .loword(data_C0A3E2)
-    .addr .loword(data_C0A396)
-    .addr .loword(data_C0A450)
-    .addr .loword(data_C0A34D)
-    .addr .loword(data_C0A3E5)
-    .addr .loword(data_C0A399)
-    .addr .loword(data_C0A453)
+    .addr .loword(WorldMap_OverheadFrames+186)
+    .addr .loword(WorldMap_OverheadFrames+110)
+    .addr .loword(WorldMap_OverheadFrames+262)
+    .addr .loword(WorldMap_OverheadFrames+13)
+    .addr .loword(WorldMap_OverheadFrames+199)
+    .addr .loword(WorldMap_OverheadFrames+123)
+    .addr .loword(WorldMap_OverheadFrames+275)
+    .addr .loword(WorldMap_OverheadFrames+51)
+    .addr .loword(WorldMap_OverheadFrames+220)
+    .addr .loword(WorldMap_OverheadFrames+144)
+    .addr .loword(WorldMap_OverheadFrames+313)
+    .addr .loword(WorldMap_OverheadFrames+89)
+    .addr .loword(WorldMap_OverheadFrames+241)
+    .addr .loword(WorldMap_OverheadFrames+165)
+    .addr .loword(WorldMap_OverheadFrames+351)
+    .addr .loword(WorldMap_OverheadFrames+92)
+    .addr .loword(WorldMap_OverheadFrames+244)
+    .addr .loword(WorldMap_OverheadFrames+168)
+    .addr .loword(WorldMap_OverheadFrames+354)
+    .addr .loword(WorldMap_OverheadFrames+95)
+    .addr .loword(WorldMap_OverheadFrames+247)
+    .addr .loword(WorldMap_OverheadFrames+171)
+    .addr .loword(WorldMap_OverheadFrames+357)
 
 WorldMap_OverheadFrames:
-    .incbin "rom/C0A2EE.bin", $0, $D
-
-data_C0A2FB:
-    .incbin "rom/C0A2EE.bin", $D, $26
-
-data_C0A321:
-    .incbin "rom/C0A2EE.bin", $33, $26
-
-data_C0A347:
-    .incbin "rom/C0A2EE.bin", $59, $3
-
-data_C0A34A:
-    .incbin "rom/C0A2EE.bin", $5C, $3
-
-data_C0A34D:
-    .incbin "rom/C0A2EE.bin", $5F, $F
-
-data_C0A35C:
-    .incbin "rom/C0A2EE.bin", $6E, $D
-
-data_C0A369:
-    .incbin "rom/C0A2EE.bin", $7B, $15
-
-data_C0A37E:
-    .incbin "rom/C0A2EE.bin", $90, $15
-
-data_C0A393:
-    .incbin "rom/C0A2EE.bin", $A5, $3
-
-data_C0A396:
-    .incbin "rom/C0A2EE.bin", $A8, $3
-
-data_C0A399:
-    .incbin "rom/C0A2EE.bin", $AB, $F
-
-data_C0A3A8:
-    .incbin "rom/C0A2EE.bin", $BA, $D
-
-data_C0A3B5:
-    .incbin "rom/C0A2EE.bin", $C7, $15
-
-data_C0A3CA:
-    .incbin "rom/C0A2EE.bin", $DC, $15
-
-data_C0A3DF:
-    .incbin "rom/C0A2EE.bin", $F1, $3
-
-data_C0A3E2:
-    .incbin "rom/C0A2EE.bin", $F4, $3
-
-data_C0A3E5:
-    .incbin "rom/C0A2EE.bin", $F7, $F
-
-data_C0A3F4:
-    .incbin "rom/C0A2EE.bin", $106, $D
-
-data_C0A401:
-    .incbin "rom/C0A2EE.bin", $113, $26
-
-data_C0A427:
-    .incbin "rom/C0A2EE.bin", $139, $26
-
-data_C0A44D:
-    .incbin "rom/C0A2EE.bin", $15F, $3
-
-data_C0A450:
-    .incbin "rom/C0A2EE.bin", $162, $3
-
-data_C0A453:
-    .incbin "rom/C0A2EE.bin", $165, $F
+    .incbin "assets/misc/overhead_blocks.bin"

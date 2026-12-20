@@ -9,7 +9,7 @@
 .export data_C9FFDB, data_C9FFE1, data_C9FFEF
 
 data_C9FFDB:
-    .incbin "rom/C9FFDB.bin"
+    .incbin "assets/gfx/ui/credits_colours_C9FFDB.bin"
 
 data_C9FFE1:
     .addr .loword(CreditsDup_LoadFont)

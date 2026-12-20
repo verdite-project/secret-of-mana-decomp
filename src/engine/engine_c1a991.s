@@ -976,7 +976,7 @@ TileAnim2_Setup:
     sep #$30
     .a8
     .i8
-    ldx z:ram_7E001C
+    ldx z:mapHeaderArg
     txa
     and #$40
     bne @loc_C1B18A

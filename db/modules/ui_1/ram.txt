@@ -101,3 +101,42 @@
 7E:A24E 1 windowStyle             note=selected window style 0-7
 7E:A24F 8 windowPatterns          note=background pattern 0-7 chosen for each style
 7E:A25A 2 menuEntrance            note=entrance number given to the save screen / returned by the file screen
+# --- ctx-c: work variables of the window, text and menu code. The generic uiTemp* names are
+# --- reused with a different meaning per routine (like uiScratch); see the notes.
+7E:A171 2 uiTemp                  note=word temporary: fill byte (SpriteWindow), Actor field offset (Menu_GetCharacterFieldIndex), save slot offset (Save_GetSaved*), counts
+7E:A178 2 uiTemp2                 note=word temporary: row counter, saved menuCursor (Save_UpdateCounters), OAM high-table pointer (LevelsPage_*)
+7E:A178 2 swPatternBase           scope=dialogue note=sprite window: windowPatterns entry of the style * $80, base of the interior pattern tiles
+7E:A1C7 2 uiTemp3                 note=word temporary of the drawing helpers: VRAM address (Status_DrawAttributes), tilemap attribute word (Menu_FillFrameInterior, Menu_DrawLayoutTiles), OAM attributes (LevelsPage_PutIcon)
+7E:A198 1 uiTemp4                 note=byte temporary: attribute ORed into Menu_DrawTileBlock tiles, bit accumulator of Ui_ReverseBits, tries left in ControllerEdit_FindConfig
+7E:A1A0 2 uiTemp5                 note=word temporary: help-text line count (Menu_DrawHelpText), top tile of the picked character (NameEntry_*)
+7E:A1A0 2 swPatternIndex          scope=dialogue note=sprite window: index into the C7:7169 border pattern table, stepped by 2
+7E:A1A2 2 uiTemp6                 note=word temporary: bottom tile of the picked character (NameEntry_*), SwapMasks index (ControllerEdit_FindConfig)
+7E:A1A2 2 swPatternRow            scope=dialogue note=sprite window: pattern table offset of the window style (style * 30), then of the next edge row
+7E:A16D 1 swTileFlags             scope=dialogue note=sprite window: flip bits of the tile being expanded; also 1 once Window_CloseCollapseRows started collapsing
+7E:A186 1 swRowFlags              scope=dialogue note=sprite window: flip bits of the current row (bit 1 = bottom edge); cleared by Print_ResetLine
+7E:A182 2 swInteriorIndex         scope=dialogue note=pattern offset: sprite-window interior (SpriteWindow_DrawInnerRow), glyph pattern (Text_GetPatternOffset/Text_BlendTilePair), joypad offset of the choice controller (Choice_*)
+7E:A217 2 labelTextPos            note=tile offset of the label or help-text line being drawn (Menu_DrawLabelText, Menu_DrawHelpText)
+7E:A15A 1 menuSpriteY             note=y position (in 8-pixel units for Menu_PutSprite8x8) used by the Menu_PutSprite* helpers; x is nameEntryCursor (7E:A159)
+7E:A177 1 uiLoopCount3            note=third loop counter: character 0-2 of the save list (SaveConfirm_*, Save_GetSaved*), value counter in Status_DrawAttributes
+7E:A1C5 1 textLineUnused          note=only written: cleared before a text line is rendered (MenuText_Render, Menu_Draw*Text) and by Text_LineFull
+7E:A1C6 1 textLineFullEnds        note=non-zero: Text_LineFull goes to Text_EndLine; zero: it sets it and takes the line-break path (1 from Ui_Init)
+7E:A19F 1 menuBlinkTimer          scope=menu note=frames to the next sprite blink of the action grid (10)
+7E:A19F 1 printUnusedA            scope=dialogue note=only written ($48 by Print_ResetLine); nothing reads it
+7E:A15B 1 levelsIconCount         scope=menu note=icons placed so far on the levels page (LevelsPage_PutIcon)
+7E:A15B 1 printUnusedB            scope=dialogue note=only written ($68 by Print_ResetLine); nothing reads it
+7E:A184 1 levelsIconIndex         scope=menu note=icon number passed to the divide in LevelsPage_PutIcon
+7E:A185 1 levelsIconStep          scope=menu note=position step of LevelsPage_NextIconPosition (bit 0 picks the column)
+7E:A18E 2 printTileCount          scope=dialogue note=tile bytes added per character upload ($100 sprite window, $10 text, 0 after a line upload)
+7E:A17A 1 savedWeaponCursor       scope=menu note=menuCursor of the weapon-levels page, kept while the magic-levels page shows (Menu_PageTo*Levels)
+7E:A17B 1 savedMagicCursor        scope=menu note=menuCursor of the magic-levels page, kept while the weapon-levels page shows; 0 from Menu_InitScreen
+7E:A16E 1 windowOpenUnused        scope=dialogue note=only written when a window opens: 2 (Window_OpenStart), 4 (SpriteWindow_OpenStart); nothing reads it
+7E:A16E 1 statusLevelShown        scope=menuText note=level + 1 printed by Status_PutLevel, compared with 99 by Status_PutExpToNext
+7E:A19B 2 windowTilemapPtr        note=start of the window tilemap ($9C00), set by Ui_Init and Window_OpenStart
+7E:A1E0 $12 statusValues          scope=menuText note=attribute values as words, filled by Status_Copy* for Status_DrawAttributes
+7E:1D10 1 dialogueSingleLine      note=bit 0 set by Dialogue_UpdateSingleLine (stores WINDOW_KIND_SINGLE_LINE), cleared by Dialogue_Update and Dialogue_ResetState; bits 0-1 cleared by Window_OpenFinish
+7E:A146 4 goldBcd                 note=packed-decimal gold amount built by Gold_ToDecimal (shift-and-add), least significant byte first
+7E:9C00 4 controllerOrderWork     scope=controllerEdit note=button order 0-3 built by ControllerEdit_BuildOrder (indexed 1-4)
+7E:A17A 2 summaryField            scope=menuText note=index (2 per field) of the save-summary field being built (SaveConfirm_DrawSummary)
+7E:A1CB 1 uiOrBits                note=byte ORed into a value: tile palette bits (Menu_SetItemPalette, $18 = highlight), option mask (ControllerEdit_FindConfig), high nibble (Save_WritePackedFlags)
+7E:A21B 1 savedWindowPattern      scope=dialogue note=windowPatterns entry of the style, kept while Window_OpenStart uses pattern 4; Window_CloseDrawBar puts it back
+7E:A193 1 printWidthUnused        scope=dialogue note=only written (windowWidth, by Print_ResetLine); nothing reads it
