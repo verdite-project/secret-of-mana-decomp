@@ -145,3 +145,7 @@ ptrfield C7:780A ptr16 bank=C7 count=33
 # C7:FC00 / C7:FBE0 (Menu_LoadGraphics C0:1FA6 / C0:1FB7). Found by the rotated build (frame 1105).
 ptrarg C0:25C8 $A194 bank=C7
 ptrarg C0:25F7 $A194 bank=C7
+# Immediates that are addresses where the use is after a return (no rule follows it):
+# C7:5F39 `clc / adc #$5FA7 / tax`, X survives the call to ActionGrid_PlaceCharacterSprite and the
+# return, then indexes Menu_PutSprite8x8 C7:6D44/6D4D (lda f:$C70000,x; runtime reads C7:5FA7-5FB6).
+ptrimm C7:5F39 bank=C7

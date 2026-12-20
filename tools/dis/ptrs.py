@@ -116,6 +116,7 @@ class Finder:
     def run(self):
         self.tables = {}         # table start off -> (entries, bank, reason)
         self.tables24 = {}       # table start off -> (entries, reason)
+        self.ptrimms()
         self.retaddr()
         self.ptrargs()
         self.mvn()
@@ -172,6 +173,22 @@ class Finder:
         if site not in self.out:
             self.out[site] = (expr, reason)
             self.why[reason.split()[0]] += 1
+
+    def ptrimms(self):
+        """`ptrimm <site> bank=BB` lines (db/seeds.txt): the immediate is an address in bank BB."""
+        p = self.p
+        for (a, bank, f, line) in p.db.ptrimms:
+            o = to_off(a)
+            ins = p.insn.get(o) if o is not None else None
+            if ins is None or ins.ln != 3:
+                p.problem("error", "ptrimm %s: not a 16-bit immediate" % fa(a), f, line)
+                continue
+            t = _is_rom_addr(p, (bank << 16) | ins.val)
+            E = target_expr(p, t)[0] if t is not None else None
+            if E is None:
+                p.problem("error", "ptrimm %s: $%02X%04X is not a ROM address with a label" % (fa(a), bank, ins.val), f, line)
+                continue
+            self.add(o, ".loword(%s)" % E, "ptrimm, %s:%d" % (os.path.basename(f), line))
 
     # ---------------------------------------------------------------- pushed return addresses
     def retaddr(self):
@@ -426,6 +443,19 @@ class Finder:
         for off in p.insn_offs:
             ins = p.insn[off]
             reg = LD_IMM.get(ins.op)
+            if ins.op == 0x69 and ins.ln == 3 and ins.val >= 0x100:
+                # `clc / adc #base / tax`, X then indexes a bank-start read: the immediate is the base
+                # of a table (C7:5F39 adc #$5FA7 -> C7:6D44 lda f:$C70000,x)
+                pi = p.prev_insn(off)
+                if pi is not None and OPS[pi.op][0] == "CLC":
+                    ib = self._index_base(off + ins.ln, "A", branches=False)
+                    if ib is not None:
+                        o = _is_rom_addr(p, (ib[0] << 16) | ins.val)
+                        if o is not None and p.kind[o] == 0:
+                            E, V = target_expr(p, o)
+                            if E is not None:
+                                self.add(off, ".loword(%s)" % E, "xptr adc base, then the index of %s" % fa(canon(ib[1])))
+                continue
             if reg is None or ins.ln != 3:
                 continue
             r = p.routine_of(off)

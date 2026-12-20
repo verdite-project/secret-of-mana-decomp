@@ -157,6 +157,7 @@ class DB:
         self.ptrfield_seeds = []    # (addr, size, bank, file, line) from `ptrfield`
         self.units = []             # (start, end, file, line): ranges that move only as one piece
         self.ptrargs = []           # (routine, register, bank spec, file, line): data pointers passed in a register
+        self.ptrimms = []           # (site, bank, file, line): immediates that are addresses, by hand
         self.immargs = []           # (routine, register, slot, m, x): routines that store a register into a code slot
         self.ijumps = []            # (site, slot or None, [targets], file, line): indirect jump targets
         self.entries = []           # (addr, {"D": v, "DB": v}, file, line): asserted entry states
@@ -446,6 +447,16 @@ class DB:
                     self.problem("error", path, n, "want: ptrarg <routine> X|Y|A|$cell bank=A.lo|A.hi|BB|$addr")
                     continue
                 self.ptrargs.append((a, reg, bank, path, n))
+            elif cmd == "ptrimm" and len(t) >= 3:
+                # ptrimm <site> bank=BB: the 16-bit immediate of the instruction at <site> is an address
+                # in bank BB (a pointer whose use no rule can follow; the evidence goes in the comment)
+                a = self._addr(t[1], path, n)
+                pos, kv = _kv(t[2:])
+                bank = kv.get("bank", "")
+                if a is None or pos or not re.match(r"^[0-9A-Fa-f]{2}$", bank):
+                    self.problem("error", path, n, "want: ptrimm <site> bank=BB")
+                    continue
+                self.ptrimms.append((a, int(bank, 16), path, n))
             elif cmd == "immarg" and len(t) >= 3:
                 # immarg <routine> A|X|Y [slot=<operand>] m16 x16: a 16-bit immediate in the register at
                 # a call of <routine> is the address of code in the caller's bank (the routine stores it
