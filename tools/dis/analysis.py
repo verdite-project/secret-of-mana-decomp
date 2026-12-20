@@ -364,6 +364,10 @@ class Program:
                 if addr is not None:
                     t = to_off(addr)
                     kind = "data"
+                    if mode in ("ax", "ay", "alx") and (addr & 0xFFFF) < 0x10 and t is not None and t < ROMSIZE:
+                        # `lda $0000,x` / `lda f:$C20000,x`: X holds the whole address inside the
+                        # bank; the operand is the bank start, not a reference to what is there
+                        t = None
             if t is None or t >= n or self.region_of(t) is None:
                 continue
             if t >= ROMSIZE and off < ROMSIZE and (kind == "data" or self.kind[t] != 1):

@@ -54,6 +54,10 @@ class DataDef:
     __slots__ = ("start", "end", "type", "args", "module", "file", "line")
 
 
+# names ca65 takes as registers / address-size prefixes: never usable as a bare symbol
+CA65_RESERVED = frozenset(("a", "x", "y", "s", "z", "f", "abs", "far", "zp", "near", "dp", "long"))
+
+
 class Context:
     __slots__ = ("start", "end", "regs", "module", "file", "line", "auto")
 
@@ -607,8 +611,8 @@ class DB:
             except ValueError:
                 self.problem("error", path, n, "bad size %r" % t[1])
                 continue
-            if not IDENT_RE.match(t[2]):
-                self.problem("error", path, n, "RAM name %r is not an identifier" % t[2])
+            if not IDENT_RE.match(t[2]) or t[2].lower() in CA65_RESERVED:
+                self.problem("error", path, n, "RAM name %r is not usable (not an identifier or reserved by ca65)" % t[2])
                 continue
             pos, kv = _kv(t[3:])
             r = RamSym()
@@ -658,8 +662,9 @@ class DB:
                 except ValueError:
                     self.problem("error", path, n, "bad field offset/size")
                     continue
-                if not IDENT_RE.match(t[2]):
-                    self.problem("error", path, n, "field name %r is not an identifier" % t[2])
+                if not IDENT_RE.match(t[2]) or t[2].lower() in CA65_RESERVED:
+                    self.problem("error", path, n, "field name %r is not usable (not an identifier, or a name "
+                                 "ca65 reserves: a, x, y, s, z, f, ...); line skipped" % t[2])
                     continue
                 cur.fields.append((off, size, t[2]))
             else:
