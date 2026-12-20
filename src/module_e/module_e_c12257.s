@@ -1124,11 +1124,11 @@ Fx_AllocDmaDescriptor:
     dec a
     txy
     tax
-    lda f:data_DCF838,x
+    lda f:Fx_EffectData+56,x
     sta a:FxDma::dmap,y
-    lda f:data_DCF83D,x
+    lda f:Fx_EffectData+61,x
     sta a:FxDma::vmain,y
-    lda f:data_DCF842,x
+    lda f:Fx_EffectData+66,x
     sta a:FxDma::bbad,y
     tyx
     lda a:FxDma::kind,x
@@ -1666,16 +1666,16 @@ Fx_StartTargetBursts:
     lda #$FF
     sta z:$09
     .i16
-    ldx #.loword(data_DCFAFD)
+    ldx #.loword(Fx_BurstData+108)
     lda a:FxSpellEffect::kind,y
     cmp #$01
     beq @loadDefinition
-    ldx #.loword(data_DCFB0D)
+    ldx #.loword(Fx_BurstData+124)
     cmp #$03
     beq @loadDefinition
     lda a:FxSpellEffect::repeat,y
     beq @perCaster
-    ldx #.loword(data_DCFB2D)
+    ldx #.loword(Fx_BurstData+156)
     bra @loadDefinition
 @perCaster:
     lda #$01
@@ -1684,7 +1684,7 @@ Fx_StartTargetBursts:
     and #$1E
     lsr a
     sta z:$09
-    ldx #.loword(data_DCFB1D)
+    ldx #.loword(Fx_BurstData+140)
 @loadDefinition:
     jsl Fx_LoadEffectFar
     stx z:$07
@@ -2402,7 +2402,7 @@ Fx_QueueVramBlocks:
     jsr Fx_AllocDmaDescriptor
     txy
     ldx z:$05
-    lda f:data_DCF800,x
+    lda f:Fx_EffectData,x
     and #$00FF
     asl a
     asl a
@@ -2411,7 +2411,7 @@ Fx_QueueVramBlocks:
     clc
     adc #$7000
     sta a:FxDma::dest,y
-    lda f:data_DCF801,x
+    lda f:Fx_EffectData+1,x
     and #$00FF
     cmp #$00FF
     beq @clearBlock
@@ -2425,7 +2425,7 @@ Fx_QueueVramBlocks:
     sta a:FxDma::source,y
     sep #$20
     .a8
-    lda f:data_DCF802,x
+    lda f:Fx_EffectData+2,x
     and #$80
     beq @setSourceBank
     lda #$81
@@ -2450,7 +2450,7 @@ Fx_QueueVramBlocks:
     rep #$20
     .a16
 @setSize:
-    lda f:data_DCF802,x
+    lda f:Fx_EffectData+2,x
     and #$007F
     asl a
     asl a

@@ -1775,7 +1775,7 @@ FileMenu_PutSlotName:
     lda #$05
 @emptyWord:
     xba
-    lda f:data_C77805,x
+    lda f:Menu_Layouts+795,x
     sta a:.loword(menuTextBuffer),y
     iny
     inx

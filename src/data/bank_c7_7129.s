@@ -6,196 +6,57 @@
 
 .segment "BANK_C7"
 
-.export data_C77135, data_C77136, data_C7713B, data_C7713C, data_C77141, data_C77147, data_C77148
-.export data_C7714D, data_C77153, data_C77154, data_C77159, data_C77161, data_C77169, data_C7716A
-.export data_C77259, data_C7725A, data_C77299, Text_MenuLabels, data_C776AF, data_C776D1
-.export data_C776E3, data_C776F5, data_C77703, data_C77765, data_C777C7, data_C777D1, data_C777E5
-.export data_C77805, data_C7780A, Text_StatusScreen, data_C77BB7, BootProgram_Lz, BootData_Lz
-.export data_C7C1C0, SetupFrames_C7, data_C7FB00, Mode7Scene_StripSprites, data_C7FBE0, data_C7FC00
+.export Window_Tables, Text_MenuLabels, Menu_Layouts, Text_StatusScreen, WeaponLevels_TypeNamePtrs
+.export BootProgram_Lz, BootData_Lz, data_C7C1C0, SetupFrames_C7, data_C7FB00
+.export Mode7Scene_StripSprites, data_C7FBE0, data_C7FC00
 
-    .incbin "rom/C77129.bin", $0, $C
-
-data_C77135:
-    .incbin "rom/C77129.bin", $C, $1
-
-data_C77136:
-    .incbin "rom/C77129.bin", $D, $5
-
-data_C7713B:
-    .incbin "rom/C77129.bin", $12, $1
-
-data_C7713C:
-    .incbin "rom/C77129.bin", $13, $5
-
-data_C77141:
-    .incbin "rom/C77129.bin", $18, $6
-
-data_C77147:
-    .incbin "rom/C77129.bin", $1E, $1
-
-data_C77148:
-    .incbin "rom/C77129.bin", $1F, $5
-
-data_C7714D:
-    .incbin "rom/C77129.bin", $24, $6
-
-data_C77153:
-    .incbin "rom/C77129.bin", $2A, $1
-
-data_C77154:
-    .incbin "rom/C77129.bin", $2B, $5
-
-data_C77159:
-    .incbin "rom/C77129.bin", $30, $8
-
-data_C77161:
-    .incbin "rom/C77129.bin", $38, $8
-
-data_C77169:
-    .incbin "rom/C77129.bin", $40, $1
-
-data_C7716A:
-    .incbin "rom/C77129.bin", $41, $EF
-
-data_C77259:
-    .incbin "rom/C77129.bin", $130, $1
-
-data_C7725A:
-    .incbin "rom/C77129.bin", $131, $3F
-
-data_C77299:
-    .incbin "rom/C77129.bin", $170, $7A
+Window_Tables:
+    .incbin "assets/misc/window_tables.bin"
 
 Text_MenuLabels:
     .incbin "assets/event/menu_labels.bin"
 
-data_C774EA:
-    .incbin "rom/C774EA.bin", $0, $2
-
-data_C774EC:
-    .incbin "rom/C774EA.bin", $2, $6
-
-data_C774F2:
-    .incbin "rom/C774EA.bin", $8, $A
-
-data_C774FC:
-    .incbin "rom/C774EA.bin", $12, $A
-
-data_C77506:
-    .incbin "rom/C774EA.bin", $1C, $1C
-
-data_C77522:
-    .incbin "rom/C774EA.bin", $38, $16
-
-data_C77538:
-    .incbin "rom/C774EA.bin", $4E, $12
-
-data_C7754A:
-    .incbin "rom/C774EA.bin", $60, $E
-
-data_C77558:
-    .incbin "rom/C774EA.bin", $6E, $E
-
-data_C77566:
-    .incbin "rom/C774EA.bin", $7C, $18
-
-data_C7757E:
-    .incbin "rom/C774EA.bin", $94, $1D
-
-data_C7759B:
-    .incbin "rom/C774EA.bin", $B1, $10
-
-data_C775AB:
-    .incbin "rom/C774EA.bin", $C1, $26
-
-data_C775D1:
-    .incbin "rom/C774EA.bin", $E7, $35
-
-data_C77606:
-    .incbin "rom/C774EA.bin", $11C, $13
-
-data_C77619:
-    .incbin "rom/C774EA.bin", $12F, $31
-
-data_C7764A:
-    .incbin "rom/C774EA.bin", $160, $31
-
-data_C7767B:
-    .incbin "rom/C774EA.bin", $191, $15
-
-data_C77690:
-    .incbin "rom/C774EA.bin", $1A6, $1F
-
-data_C776AF:
-    .incbin "rom/C774EA.bin", $1C5, $22
-
-data_C776D1:
-    .incbin "rom/C774EA.bin", $1E7, $12
-
-data_C776E3:
-    .incbin "rom/C774EA.bin", $1F9, $12
-
-data_C776F5:
-    .incbin "rom/C774EA.bin", $20B, $E
-
-data_C77703:
-    .incbin "rom/C774EA.bin", $219, $62
-
-data_C77765:
-    .incbin "rom/C774EA.bin", $27B, $62
-
-data_C777C7:
-    .incbin "rom/C774EA.bin", $2DD, $A
-
-data_C777D1:
-    .incbin "rom/C774EA.bin", $2E7, $14
-
-data_C777E5:
-    .incbin "rom/C774EA.bin", $2FB, $20
-
-data_C77805:
-    .incbin "rom/C774EA.bin", $31B, $5
-
-data_C7780A:
+Menu_Layouts:
+    .incbin "assets/misc/menu_layouts.bin", $0, $320
     .addr .loword(Text_MenuLabels)
-    .addr .loword(data_C77566)
-    .addr .loword(data_C774F2)
+    .addr .loword(Menu_Layouts+124)
+    .addr .loword(Menu_Layouts+8)
     .addr .loword(Text_MenuLabels+45)
-    .addr .loword(data_C7757E)
-    .addr .loword(data_C774FC)
+    .addr .loword(Menu_Layouts+148)
+    .addr .loword(Menu_Layouts+18)
     .addr .loword(Text_MenuLabels+45)
-    .addr .loword(data_C7757E)
-    .addr .loword(data_C774FC)
+    .addr .loword(Menu_Layouts+148)
+    .addr .loword(Menu_Layouts+18)
     .addr .loword(Text_MenuLabels+410)
-    .addr .loword(data_C7759B)
-    .addr .loword(data_C774EC)
+    .addr .loword(Menu_Layouts+177)
+    .addr .loword(Menu_Layouts+2)
     .addr .loword(Text_MenuLabels+204)
-    .addr .loword(data_C77606)
-    .addr .loword(data_C77538)
+    .addr .loword(Menu_Layouts+284)
+    .addr .loword(Menu_Layouts+78)
     .addr .loword(Text_MenuLabels+169)
-    .addr .loword(data_C775AB)
-    .addr .loword(data_C77506)
+    .addr .loword(Menu_Layouts+193)
+    .addr .loword(Menu_Layouts+28)
     .addr .loword(Text_MenuLabels+237)
-    .addr .loword(data_C775D1)
-    .addr .loword(data_C77522)
-    .addr .loword(data_C774EA)
-    .addr .loword(data_C7767B)
-    .addr .loword(data_C774EA)
+    .addr .loword(Menu_Layouts+231)
+    .addr .loword(Menu_Layouts+56)
+    .addr .loword(Menu_Layouts)
+    .addr .loword(Menu_Layouts+401)
+    .addr .loword(Menu_Layouts)
     .addr .loword(Text_MenuLabels+369)
-    .addr .loword(data_C7764A)
-    .addr .loword(data_C7754A)
+    .addr .loword(Menu_Layouts+352)
+    .addr .loword(Menu_Layouts+96)
     .addr .loword(Text_MenuLabels+328)
-    .addr .loword(data_C77619)
-    .addr .loword(data_C77558)
+    .addr .loword(Menu_Layouts+303)
+    .addr .loword(Menu_Layouts+110)
     .addr .loword(Text_MenuLabels+60)
-    .addr .loword(data_C77690)
-    .addr .loword(data_C774EA)
+    .addr .loword(Menu_Layouts+422)
+    .addr .loword(Menu_Layouts)
 
 Text_StatusScreen:
     .incbin "assets/event/status_text.bin"
 
-data_C77BB7:
-    .incbin "rom/C77BB7.bin"
+WeaponLevels_TypeNamePtrs:
+    .incbin "assets/misc/weapon_type_ptrs.bin"
 
 BootProgram_Lz:
     .incbin "assets/lz/boot_program.lz"

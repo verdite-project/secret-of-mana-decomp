@@ -76,7 +76,7 @@ Menu_CopyTileStrip:
     lda #$08
 @loc_C02064:
     xba
-    lda f:data_C777E5,x
+    lda f:Menu_Layouts+763,x
     sta a:.loword(menuTilemap),y
     inx
     iny
@@ -982,7 +982,7 @@ Menu_WidgetBlockWithAttr:
     iny
     phy
     .i16
-    ldy #.loword(data_C777C7)
+    ldy #.loword(Menu_Layouts+733)
     sta f:uiTemp4
     jsr Menu_DrawTileBlock
     .a8
@@ -999,7 +999,7 @@ Menu_WidgetControllerBlock:
     iny
     phy
     .i16
-    ldy #.loword(data_C77703)
+    ldy #.loword(Menu_Layouts+537)
     phx
     lda f:menuCharacter
     inc a
@@ -1015,7 +1015,7 @@ Menu_WidgetControllerBlock:
     .a8
     and #$03
     beq @loc_C02667
-    ldy #.loword(data_C77765)
+    ldy #.loword(Menu_Layouts+635)
 @loc_C02667:
     plx
     jsr Menu_DrawTileBlock
@@ -1028,7 +1028,7 @@ sub_C0266D:
     iny
     phy
     .i16
-    ldy #.loword(data_C776AF)
+    ldy #.loword(Menu_Layouts+453)
     jsr Menu_DrawTileBlock
     ply
     rts
@@ -1039,7 +1039,7 @@ sub_C0267B:
     iny
     phy
     .i16
-    ldy #.loword(data_C776E3)
+    ldy #.loword(Menu_Layouts+505)
     jsr Menu_DrawTileBlock
     ply
     rts
@@ -1050,7 +1050,7 @@ sub_C02689:
     iny
     phy
     .i16
-    ldy #.loword(data_C776D1)
+    ldy #.loword(Menu_Layouts+487)
     jsr Menu_DrawTileBlock
     ply
     rts
@@ -1064,7 +1064,7 @@ Menu_WidgetOptionPicture:
     iny
     phy
     .i16
-    ldy #.loword(data_C776F5)
+    ldy #.loword(Menu_Layouts+523)
     jsr Menu_DrawTileBlock
     ply
     rts
@@ -1075,7 +1075,7 @@ sub_C026A5:
     iny
     phy
     .i16
-    ldy #.loword(data_C777D1)
+    ldy #.loword(Menu_Layouts+743)
     jsr Menu_DrawTileBlock
     ply
     rts
@@ -1377,7 +1377,7 @@ Menu_EnterState:
     asl a
     clc
     adc a:.loword(uiScratch)
-    adc #.loword(data_C7780A)
+    adc #.loword(Menu_Layouts+800)
     sta a:.loword(menuLayoutPtr)
     sep #$20
     .a8
@@ -3131,4 +3131,7 @@ Menu_StatusTextPointers:
 
 Text_TitleHelp:
     .incbin "assets/event/title_help.bin"
-    .incbin "rom/C036A2.bin"
+
+Unused_OldStatusNames:
+    .incbin "assets/misc/old_status_names.bin"
+    .incbin "rom/C037AD.bin"

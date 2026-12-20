@@ -64,7 +64,7 @@ FILES = [   # file name, sections (start, end) it holds
     ("attack_choice.txt", [(0xD10000, 0xD11040)]),
     ("weapon_offsets.txt", [(0xD11040, 0xD12040)]),
     ("tables.txt", [(0xD13040, 0xD13F00), (0xD149B6, 0xD15C00)]),
-    ("scripts.txt", [(0xD15C00, 0xD1F101)]),
+    ("scripts_v2.txt", [(0xD15C00, 0xD1F101)]),
 ]
 
 WEAPON_TYPES = ["glove", "sword", "axe", "spear", "whip", "bow", "boomerang", "javelin"]
@@ -454,7 +454,7 @@ HEADER = {
 # type's table; +7 = its attack table (characters: attack_<weapon type>).
 # Tables are cut where the next table starts; a table may run on into the next one.
 """,
-    "scripts.txt": """\
+    "scripts_v2.txt": """\
 # Animation scripts (.actor, AnimScript_Run) and effect scripts (.effect, Effect_StepScript).
 # frame N [d=0-7] [m=0-3] [h] [v]: two-byte frame entry; commands: see
 # docs/formats/animation-scripts.md.  Labels are names only.

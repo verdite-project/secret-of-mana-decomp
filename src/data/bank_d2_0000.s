@@ -1335,7 +1335,9 @@ SpriteFrames_D2:
     .addr .loword(SpriteFrames_D2+31891)
     .addr .loword(SpriteFrames_D2+31952)
     .incbin "assets/gfx/frames/D20000.bin", $A7A, $7292
-    .incbin "rom/D27D0C.bin"
+
+data_D27D0C:
+    .incbin "assets/gfx/frames/D27D0C.bin"
 
 data_D27E00:
     .incbin "assets/gfx/ui/hud_colours_D27E00.bin"
@@ -1348,7 +1350,9 @@ data_D27E70:
 
 data_D27F00:
     .incbin "assets/gfx/ui/bg3_tiles_D27F00.bin"
-    .incbin "rom/D28200.bin"
+
+Unused_OldRingEntries:
+    .incbin "assets/misc/old_ring_entries.bin"
     .res 102, $FF
 
 Gfx_MenuIcons:

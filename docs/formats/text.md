@@ -46,8 +46,9 @@ Source files are UTF-8. Any other byte is written `[$XX]`.
 The line builder (`$C0:16B8`) expands bytes `$60-$7E` and `$D3-$FF` into two characters
 from a 61-entry table of 2-byte pairs at `$C7:7299` (`$60 + n` and `$C3 + n` both select
 entry *n*, so entries `$10-$1E` have two codes). The table holds common English letter
-pairs. **No text in the USA ROM uses these codes**; the codec writes them as `[$XX]`
-and never produces them.
+pairs. **No text the USA game shows uses these codes**; the codec writes them as `[$XX]`
+and never produces them. Two unused leftovers (`$C0:36A2`, `$CC:0B79`, below) use pair codes
+of an older table.
 
 ### Line break
 
@@ -160,15 +161,28 @@ encoded length of every string.
 Names of spells, weapons, armour, items and monsters, the weapon and spell
 descriptions and the place names are in the string table of script block `ca`.
 
-Located but not decoded:
+More text in this encoding, rebuilt by the misc codec (data5; statements `.text "..."` and
+`.textz "..."`, the same notation, `.textz` adds the `$00`; bytes that are not characters are
+written `[$XX]`, so every byte string round-trips):
 
-- `$C0:36A2-37AD`: a second set of ailment names with letter-pair codes that do not
-  match the pair table at `$C7:7299` (it reads correctly only with a different pair
-  table, which is not in the ROM), partly repeated with the case inverted. Looks like
-  a leftover; no reference found yet.
-- `$C0:637D-63FF`: a short script fragment and strings in the pre-USA encoding
-  (leftover).
-- `$C7:7805`: the 5-character word shown for an empty save slot, without a terminator,
-  between two tables.
-- The large menu and credits fonts, and menu text drawn as tile maps rather than
-  through this engine, belong to the menu code and are not covered here.
+| Range | Asset (`assets/misc/`) | Contents | Reader |
+|---|---|---|---|
+| `$C7:7299-7312` | `menus.txt` (`Text_PairTable`) | the 61 letter pairs, one `.text` each | `Text_BuildLine` `$C0:1719` |
+| `$C7:7805-7809` | `menus.txt` | the empty-save-slot word, 5 characters, no terminator | `FileMenu_PutSlotName` `$C7:5AC0` |
+| `$D9:FE20-FEF3` | `ring_messages.txt` | 9 shop messages (`$7F`, `[clear]`, text, `$00`) | `Shop_ShowMessage` `$C0:7E95` (X = address, loaded as `ldx #$FExx` immediates in `module_c_1`) |
+| `$C0:637D-6380` | `leftovers.txt` | `[open]` `$00`, `[close]` `$00`: the codes the battle message window runs | `BattleMsg_OpenWindow` / `BattleMsg_CloseWindow` |
+| `$C0:36A2-37AC` | `leftovers.txt` | unused: 34 status names in the dialogue set using pair codes of an **older pair table** (they read correctly only if those codes stand for other pairs than `$C7:7299` gives, e.g. the code that the USA table expands to `ou` must be `on`), then copies of part of the list, one in inverted case | none (no reference, no coverage read) |
+| `$CC:0B79-0BF2` | `leftovers.txt` | unused: one help text (of the naming screen, by its words) in the dialogue set with the same older pair codes; it sits after the credits engine's character handler table but is **not** in the staff-roll encoding | none |
+
+Unused strings in an encoding that is not the USA one (character bytes outside the USA set
+where letters must be; written as `.byte` rows split at `$00`, kind `zb`):
+`$C0:6381-63FF` (after an event-opcode pair `$28 $04`; the last 6 bytes repeat `$C0:637D-6382`)
+and `$C7:7BD4-7BFF` (9 strings after the weapon type pointers `$C7:7BB7` and 13 bytes of
+pointer words of an older layout, `$C7:7BC7-7BD3`). No character table for them is in the
+ROM, so they stay bytes.
+
+Not decoded: the large menu and credits fonts, and menu text drawn as tile maps rather than
+through this engine, belong to the menu code. `$C0:37AD-37FF` (83 bytes after the old status
+names) is not text: a `$00`, two words, nine copies of the credits colour triple
+(`$7FFF $7FFF $5694`, as at `$C9:FFDB` / `$CC:0B5B`), then 24 bytes of no known shape; no reader.
+`$CC:0BF3-0BFF` (13 bytes after the old help text): no reader, no shape found.

@@ -93,10 +93,33 @@ class Expr:
 
 
 def split_args(rest):
+    """Operands separated by commas; a comma inside a double-quoted string does not split."""
     rest = rest.strip()
     if not rest:
         return []
-    return [a.strip() for a in rest.split(",")]
+    out, cur, quoted = [], [], False
+    for c in rest:
+        if c == '"':
+            quoted = not quoted
+        if c == "," and not quoted:
+            out.append("".join(cur).strip())
+            cur = []
+            continue
+        cur.append(c)
+    out.append("".join(cur).strip())
+    return out
+
+
+def strip_comment(raw):
+    """The statement part of a line: up to the first `;` that is not inside a double-quoted
+    string (strings are operands of statements such as the misc codec's `.text`)."""
+    quoted = False
+    for i, c in enumerate(raw):
+        if c == '"':
+            quoted = not quoted
+        elif c == ";" and not quoted:
+            return raw[:i]
+    return raw
 
 
 def word_bytes(v, where):
@@ -159,7 +182,7 @@ class Assembler:
         for fname, text in texts:
             for ln, raw in enumerate(text.splitlines(), 1):
                 where = "%s:%d" % (fname, ln)
-                line = raw.split(";", 1)[0].strip()
+                line = strip_comment(raw).strip()
                 while line:
                     m = LABEL_RE.match(line)
                     if m and not line.startswith("."):

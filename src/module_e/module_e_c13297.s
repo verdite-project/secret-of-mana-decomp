@@ -168,7 +168,7 @@ Fx_StartPaletteLayer:
     ldy z:$03
     sep #$20
     .a8
-    lda f:data_DCF80B,x
+    lda f:Fx_EffectData+11,x
     sta a:FxPaletteLayer::colourMath,y
     beq @noColourMath
     and #$C0
@@ -204,7 +204,7 @@ Fx_StartPaletteLayer:
     lda z:$01
     jsr Fx_CapturePalettes
     ldx z:$05
-    lda f:data_DCF80C,x
+    lda f:Fx_EffectData+12,x
     sta z:$0B
     ldx z:$07
     lda a:FxSpellEffect::targetCount,x
@@ -228,18 +228,18 @@ Fx_StartPaletteLayer:
 @setTimers:
     ldy z:$03
     ldx z:$05
-    lda f:data_DCF806,x
+    lda f:Fx_EffectData+6,x
     and #$00FF
     sta a:FxPaletteLayer::stepKinds,y
-    lda f:data_DCF807,x
+    lda f:Fx_EffectData+7,x
     and #$00FF
     sta a:FxPaletteLayer::paletteTimer,y
     sta a:FxPaletteLayer::paletteInterval,y
-    lda f:data_DCF80A,x
+    lda f:Fx_EffectData+10,x
     and #$00FF
     sta a:FxPaletteLayer::colourTimer,y
     sta a:FxPaletteLayer::colourInterval,y
-    lda f:data_DCF808,x
+    lda f:Fx_EffectData+8,x
     sta a:FxPaletteLayer::frameColours,y
     lda z:$01
     sta a:FxPaletteLayer::colourSelect,y
@@ -248,7 +248,7 @@ Fx_StartPaletteLayer:
     clc
     adc a:FxPaletteLayer::palettes,y
     tay
-    lda f:data_DCF808,x
+    lda f:Fx_EffectData+8,x
     tyx
     tay
     lda #$D104
@@ -920,7 +920,7 @@ Fx_LoadEffect:
     sbc #$F800
     sta z:$05
     tax
-    lda f:data_DCF800,x
+    lda f:Fx_EffectData,x
     and #$00FF
     sta z:$07
     asl a
@@ -932,7 +932,7 @@ Fx_LoadEffect:
     jsr Fx_Alloc
     stx z:$03
     ldx z:$05
-    lda f:data_DCF801,x
+    lda f:Fx_EffectData+1,x
     tay
     sep #$20
     .a8
@@ -949,13 +949,13 @@ Fx_LoadEffect:
     ldx z:$05
     rep #$20
     .a16
-    lda f:data_DCF804,x
+    lda f:Fx_EffectData+4,x
     tay
-    lda f:data_DCF803,x
+    lda f:Fx_EffectData+3,x
     ldx z:$03
     jsr Fx_QueueVramBlocks
     ldx z:$05
-    lda f:data_DCF80E,x
+    lda f:Fx_EffectData+14,x
     ldx z:$01
     jsr Fx_PlayEffectSound
     ldy z:$01
@@ -988,7 +988,7 @@ Fx_SetSpriteFromFrame:
     rep #$20
     .a16
     phx
-    lda f:data_DCF800,x
+    lda f:Fx_EffectData,x
     sta z:$01
     ldx a:$0000,y
     sep #$20

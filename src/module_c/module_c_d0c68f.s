@@ -729,7 +729,7 @@ RingMenu_PulseSpiritColours:
     sta a:ringTemp
     asl a
     tax
-    lda f:data_D9FEF4,x
+    lda f:RingMenu_SettingStatusMasks+226,x
     sta a:spColour
     .i16
     ldx #$8100

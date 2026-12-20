@@ -326,3 +326,22 @@ them; `unused.txt`):
 | `C6:4A00-56FF` | `Unused_C6Map0` | 208 rows of 16 bytes, every row ending in `$51`: a tile map |
 | `C6:5723-5AF2`, `5B41-5CE4`, `5E00-5EF0`, `5F70-6060`, `6166-6256`, `6356-6426`, `65C7-66B7` | `Unused_C6Map1` ... `7` | rows of 16 bytes whose tile numbers count down the columns (`$10+row`, `$20+row`, ...): tile maps of column-ordered pictures; the `$00` runs between them stay generated fill |
 | `CF:FE53-FE6F`, `CF:FED1-FF29`, `CF:FFA0-FFD2` | `Multitap_Signature0-2` | ASCII signatures of the multitap (MULTI5) library in `module_e_3`; written as bytes with the text in a comment |
+
+### Engine tables and text added by data5
+
+New misc parts, same listing syntax plus the statements of `tools/formats/misc/statements.py`
+(`.text` / `.textz` in the dialogue notation, `.tile` / `.run` / `.widget` / `.end` for menu
+layouts, `.vblock` / `.piece` / `.fxeffect` for effect data). The codec now rejects a table that
+grows past the end of its range.
+
+| File (`assets/misc/`) | Ranges | Contents | Format page |
+|---|---|---|---|
+| `menus.txt` | `C7:7129-7312`, `C7:74EA-784B` | window geometry and style tables, letter pairs, menu layouts, widget tile blocks | [menus.md](menus.md) |
+| `fx_effects.txt` | `DC:F800-F906`, `DC:FA91-FBE0`, `DC:FC05-FE89` | effect definitions, VRAM block lists, sprite frame pieces, DMA kind and register tables | [effects.md](effects.md) |
+| `ring_messages.txt` | `D9:FE12-FF07` | `RingMenu_SettingStatusMasks` (7 words by settings entry, `RingMenu_DisableSettingsByStatus` `D9:FDE4`), the shop messages, `RingMenu_SpiritPulseColours` (10 colours, `RingMenu_PulseSpiritColours` `D0:CC35`) | [text.md](text.md) |
+| `leftovers.txt` | `C0:36A2-37AC`, `C0:637D-63FF`, `C7:7BB7-7BFF`, `CC:0B79-0BF2`, `D2:8200-8399` | battle window codes and weapon type name pointers (read), old status names, old help text, strings in an older encoding, an older copy of `RingMenu_Entries` (unused) | [text.md](text.md) |
+
+`C7:7BB7` (`WeaponLevels_TypeNamePtrs`): 8 words by weapon type, addresses of the type names in
+`status_text` (`WeaponLevels_ShowDetail` `C7:643E`). `D2:8200` (`Unused_OldRingEntries`): 205
+words laid out like `RingMenu_Entries` (icon, icon palette); byte for byte the table in use
+except 37 bytes (mostly icon numbers of the first 40 entries); no reader.
