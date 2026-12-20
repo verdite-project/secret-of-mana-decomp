@@ -972,8 +972,8 @@ class Generator:
             else:
                 text = '    .incbin "%s", $%X, $%X' % (inc, o - s, stop - o)
             out.append((o, self._with_eol(text, self._comment(canon(o), "eol"))))
+            self.stats[stat] += stop - o          # only bytes emitted as .incbin (not pointer fields)
             o = stop
-        self.stats[stat] += e - s
 
     def _next_field(self, o, e):
         """First pointer field offset in (o, e), or e."""
@@ -1009,9 +1009,7 @@ class Generator:
     def _emit_slice(self, s, e, rs, re_, out, state):
         """Emit [s, e) as .incbin of the ROM slice [rs, re_)."""
         name = "rom/%06X.bin" % canon(rs)
-        old = self.slices.get(name)
-        if old is None or old[1] < re_ - rs:
-            self.slices[name] = (rs, re_ - rs)
+        used = False
         o = s
         while o < e:
             self._data_label(o, out, state)
@@ -1024,8 +1022,13 @@ class Generator:
             else:
                 text = '    .incbin "%s", $%X, $%X' % (name, o - rs, stop - o)
             out.append((o, self._with_eol(text, self._comment(canon(o), "eol"))))
+            self.stats["incbin_bytes"] += stop - o
+            used = True
             o = stop
-        self.stats["incbin_bytes"] += e - s
+        if used:                                  # a slice emitted entirely as pointer fields needs no file
+            old = self.slices.get(name)
+            if old is None or old[1] < re_ - rs:
+                self.slices[name] = (rs, re_ - rs)
 
     def _emit_raw(self, reg, s, e, out, state):
         img = self.p.img
