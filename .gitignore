@@ -6,8 +6,8 @@ baserom.sfc
 *.brr
 *.pkl
 *.bin
-build/
-assets/
+/build/
+/assets/
 tools/ext/
 __pycache__/
 *.pyc
