@@ -191,7 +191,7 @@ C2:390F head Op $10 w: calls routine w (ActionOp_JumpToRoutine), which returns w
 C2:391D head Jumps to routine A (setupScriptArg, JMP ($0233)).
 C2:3922 head Op $11 o, v: word at self + o = v.
 C2:3934 head Op $12 w: Setup_RunAnimCommand w (an engine_3 animation command on setupAnimCommandActor).
-C2:3940 head Op $13 w: loads attack entry w for self (Stub_Stats_LoadSpecialAttack, A = w, X = self).
+C2:3940 head Op $13 w: loads attack entry w for self (Stub_Stats_LoadAttackRecord, A = w, X = self).
 C2:394F head Op $14 w: Setup_PlaySfx w (X = $000F).
 C2:395C head Op $15 w: continues the script at address w (bank $C2), Y = 0.
 C2:3963 head Runs one engine_3 animation-script command on actor setupAnimCommandActor (nothing when it is negative):
@@ -333,7 +333,7 @@ C2:4AEA head State $10: SetupObj_DeathFade, then triggers defeatEvent and frees 
 C2:4AFB head Handler of a Brambler (spawned by Tropicallo): counts the parent's params+$0C up (alive signal), Y = piece
 C2:4AFB head   list offset, Brambler_States[state].
 C2:4B13 head States of the Brambler.
-C2:4B27 head State 0: slotState 1, screenY = mapY, sizeIndex 2, Stats_InitMonster $67 (Brambler), attack entry $1E,
+C2:4B27 head State 0: slotState 1, screenY = mapY, sizeIndex 2, Stats_InitActor $67 (Brambler), attack entry $1E,
 C2:4B27 head   facing 1, state 3.
 C2:4B7F head State 1: when the sprite script ends: vine end = pieces + 3, six segments, nearest target, state 4.
 C2:4BC5 head State 2: when the sprite script ends: state 3, sprite script 0.

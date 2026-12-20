@@ -22,7 +22,7 @@ C2:019E head Sets setupPhase2Flag and runs Setup_Phase2Scripts[setupObjectType -
 C2:019E head palettes, frees records 10/11 whose updateHandler is $3D34, and uploads the tile blocks.
 C2:01E3 head Reloads every palette row listed in paletteRowIds (16 bytes, 0 = unused).
 C2:01F9 head Per frame: SetupObj_UpdateAll, then, once no cells wait for upload, starts the spell of the
-C2:01F9 head pending caster (C0:001B; Stub_Spell_CastFar when it returns 0) and clears setupPendingCaster.
+C2:01F9 head pending caster (Stub_Spell_BeginCast; Stub_Spell_CastFar when it returns 0) and clears setupPendingCaster.
 C2:023A head Draws the current object (SetupObj_Draw). Far: preserves P, D, DB.
 C2:0250 head Runs every object's self-draw routine (SetupObj_DrawSelfDrawn). Far: preserves P, D, DB.
 C2:0266 head NMI-time uploads, DB = $00: the queued frame cells (cellUploadQueue, 2 x $40 bytes each from
@@ -103,7 +103,7 @@ C2:0B4F head Empty routine (RTS), used as a do-nothing entry in state tables.
 C2:0B50 head State routine: cycles the palette rows for $80 frames (C2:3A9A at frame 8); then, unless a
 C2:0B50 head controller is busy (bit 7) or dialogueRequests bit 5, triggers defeatEvent and returns carry
 C2:0B50 head set (free the record).
-C2:0B8B head State routine: at frame $18 triggers event $07F8 and kills the monster (C0:006F); every 4th
+C2:0B8B head State routine: at frame $18 triggers event $07F8 and kills the monster (Stub_Combat_KillMonster); every 4th
 C2:0B8B head frame below $34 spawns an explosion; then advances state and runs Setup_RunAnimCommand with $8A00.
 C2:0BC9 head Calls the routine at A (JMP (setupCallVector)); it returns to our caller.
 C2:0BCE head SetupObj_DeathFade that also calls deathRoutine (if set) at frame 8.
@@ -294,7 +294,7 @@ C2:227E head Opcode (flags word, handler word): allocates the map entity's main 
 C2:227E head (Setup_InitMainObject).
 C2:2293 head Initialises the main object X from its map entity (setupEntityOffset): position from entity
 C2:2293 head bytes 10/11 * 16, defeatEvent from bytes 14-15, spawnParam, alive, monster stats for
-C2:2293 head setupObjectType (Stub_Stats_InitMonster), its palettes; then a map collision test.
+C2:2293 head setupObjectType (Stub_Stats_InitActor), its palettes; then a map collision test.
 C2:2309 head Loads the palette list Setup_PaletteLists[type - $54] ((row, id) byte pairs to $FF): row +
 C2:2309 head setupPaletteBase goes to the object's paletteRows. In: A = object type, X = object.
 C2:234B head Opcode: fills the frame map 7F:BC00 with $0300 words and BG2 map VRAM $3800 ($800 words).

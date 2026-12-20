@@ -35,17 +35,17 @@ Fields: `struct BossObject` (`structs.txt`, an overlay of the set-up record);
 
 ## State and data
 
-- RAM (`ram.txt`): maths scratch `$0246-$026D` (scope `setupObj`), `setupRngTable` /
+- RAM (`ram.txt`): maths scratch `$0246-$026D` (scope `setupMath`, ctx-b), `setupRngTable` /
   `setupRngIndexA/B` (`$0306-$033E`), `setupAnimCommandActor` (`$0362`), `actionListNext`
   (`$0236`), bank `$7F`: `burstParticles` (`7F:2000`), `setupGfxBuffer` (`7F:6000`).
-- Structs: `BossObject`, `PaletteTask` (overlay for the palette task's fade states).
+- Structs: `BossObject` (view `tropicallo`: Tropicallo keeps saved piece x offsets at `$7A`/`$7B`, where the scripted objects keep `currentAction`), `PaletteTask` (overlay for the palette task's fade states), `BurstParticle`.
 - Constants: `ACTION_LIST_*`, `SPELL_TARGETS_*`, `SETUP_RNG_*`.
 - Tables typed (`data.txt`): `SetupRng_SeedTable`, `SetupShadow_Anims`, `SetupBurst_PixelMasks`,
   Tropicallo spots / spell words / reappear spots, `Brambler_DeathTiles`; state tables found
   by the tracer are labelled `*_States`.
 - Record-field operands are written `SetupObject::` / `BossObject::` / `PaletteTask::` /
-  `Actor::` (operands.txt, about 800 hand-written overrides made before the relocation
-  tooling of PR #25; some may now duplicate generated ones, hand-written lines win).
+  `Actor::` through `X=`/`Y=` struct contexts (lists such as `BossObject|SetupObject|Actor`,
+  ctx-b / ctx2-b); about 17 overrides are left (pointer walks and `targetSlot`/`linkedSlot` reads).
 
 ## Code-map corrections (trace.txt)
 
@@ -60,7 +60,7 @@ Fields: `struct BossObject` (`structs.txt`, an overlay of the set-up record);
 ## Neighbours
 
 object_1 (allocation, drawing, animation, death states, palette tasks), C0 stubs
-(`Stub_Stats_LoadSpecialAttack`, `Stub_Stats_InitMonster`, `C0:001B` spell start,
+(`Stub_Stats_LoadAttackRecord`, `Stub_Stats_InitActor`, `Stub_Spell_BeginCast`,
 `Stub_Spell_CastFar`), C1 (`Stub_AnimScript_ExecCmdFar` for `Setup_RunAnimCommand`),
 sound commands, bank `$DC` tables (`DC:E000-E6FF`: list tables, flip bits, vine tiles,
 projectile handlers), `D9:7DE0` sine table.

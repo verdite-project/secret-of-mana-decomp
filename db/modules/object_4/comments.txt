@@ -36,7 +36,7 @@ C2:7A6B head   shadow (shadowSize 0), state + 1.
 C2:7A82 head Extra state 6: flags $9811, sprite script $15C (burst), stateTimer 0, state + 1, SetupObj_DoNothing,
 C2:7A82 head   animation command $8A00 (Setup_RunAnimCommand), colour row 15 <- palette $48.
 C2:7AAA head Extra state 7: when the burst animation ends clears slotState and stateTimer and goes on to state 8.
-C2:7ABD head Extra state 8: after 24 frames state + 1 and the monster's death (C0:006F, Combat_KillMonsterFar).
+C2:7ABD head Extra state 8: after 24 frames state + 1 and the monster's death (Stub_Combat_KillMonster).
 C2:7AD0 head Extra state 9: unless a character's controller mask bit 7 is set or dialogueRequests bit 5 is pending,
 C2:7AD0 head   triggers defeatEvent (if any) and frees the record (carry set); otherwise waits (carry clear).
 C2:93EE head Attack spells, used once self has Wall: when the target character has COMBAT_FLAG_WALL, Dispel Magic (index 5);
@@ -49,7 +49,7 @@ C2:9433 head Spell word $0204: spell $04 (SPEED UP) on itself.
 C2:9438 head Spell word $0229: spell $29 (LUCID BARRIER) on itself.
 C2:943D head Spell word $0026: spell $26 (DISPEL MAGIC) on the target character.
 C2:9442 head Spell word $0028: spell $28 (LUCENT BEAM) on the target character; runs on into ManaBeast_CastSpell.
-C2:9445 head Prepares spell word A for self (SetupObj_SetSpellTargets) and starts it (C0:001B; when that returns 0,
+C2:9445 head Prepares spell word A for self (SetupObj_SetSpellTargets) and starts it (Stub_Spell_BeginCast; when that returns 0,
 C2:9445 head effectState = 0 and Stub_Spell_CastFar).
 C2:EFBE head Lets the swallowed character targetSlot go without a reaction: flinchTimer = 1, displayFlags bit 7
 C2:EFBE head   cleared (the tail of GreatViper_ReleaseTarget). M = 8 inside, 16 on return.
@@ -82,7 +82,7 @@ C2:7D5B head 50%: targets the farthest character and, if it is within 8 (SetupOb
 C2:7D5B head   28 (ProjectilePull_Update) with attack $2E and toggles shotSide; else the nearest character in 8
 C2:7D5B head   directions gets kind 30 (ProjectileDrop_Update) with attack $2E.
 C2:7DB5 head Casts spell $21 (REVIVIFIER in the spell table, assets/tables/spells.tsv) from self on target $0295 (slot + 1): spellId, one target, spirit 0; Spell_BeginCastFar
-C2:7DB5 head   (C0:001B) and, if it returns 0, Stub_Spell_CastFar. M = 8 while the spell fields are written.
+C2:7DB5 head   (Stub_Spell_BeginCast) and, if it returns 0, Stub_Spell_CastFar. M = 8 while the spell fields are written.
 C2:7DE7 head While ySpeedSub is set moves the wall down (WallFace_MoveDown); at mapY >= $118 with self alive sets
 C2:7DE7 head   the hp of the three characters to 0 (crushed).
 C2:7E08 head Adds ySpeedSub / ySpeed to mapYSub / mapY; if the map blocks the move (SetupObj_TestMapCollision) or a
@@ -92,7 +92,7 @@ C2:7E39 head   (SetupObj_TestCharacterOverlap): Actor ySpeed and moveTimer = 5 (
 C2:7EC3 head Handler of the left eye: WallFaceEye_LeftStates[state] (the right eye has the same states, x + $40).
 C2:7ED5 head State 0: frame bank $C7, slotState 1, +$92 = $3000, sprite script 0, z 0, state 1, clears bytes $46,
 C2:7ED5 head   $47, $74, facing 1; allocates WallFaceCaster_UpdateLeft (eye = self, wall), and makes self a monster
-C2:7ED5 head   of type WallFace_EyeTypes[spawnParam] (Stub_Stats_InitMonster); runs on into the intro wait.
+C2:7ED5 head   of type WallFace_EyeTypes[spawnParam] (Stub_Stats_InitActor); runs on into the intro wait.
 C2:7F3C head State 1: after 60 frames sprite script $11A, state 2.
 C2:7F54 head State 2: frees self when the wall is in state 6; on a hit goes to state 3 (WallFaceEye_TestHit); else
 C2:7F54 head   stands at the wall - $40, + $10 and copies its targetSlot and targetAngle.
@@ -128,7 +128,7 @@ C2:82AB head The eye casts spell 6 (FREEZE) at its target.
 C2:82B2 head The eye casts spell $13 (THUNDERBOLT) at its target.
 C2:82B9 head The eye casts spell 8 (ENERGY ABSORB) at its target (the Doom's Wall entry).
 C2:82C0 head Fires a projectile from the eye: clears self's struckMask, loads attack A for the eye
-C2:82C0 head   (Stub_Stats_LoadSpecialAttack), then SetupObj_SpawnProjectile of kind A from the eye at ($0295, $0297)
+C2:82C0 head   (Stub_Stats_LoadAttackRecord), then SetupObj_SpawnProjectile of kind A from the eye at ($0295, $0297)
 C2:82C0 head   toward self's targetSlot. In: A = kind (= attack), $0295/$0297 = dx, dy.
 C2:82E4 head The eye casts spell A at its targetSlot (spellTargets = slot + 1, one target, spirit 0), then
 C2:82E4 head   Spell_BeginCastFar / Stub_Spell_CastFar. M = 8 while the spell fields are written.
@@ -172,7 +172,7 @@ C2:867A head If byte +$0A (counterSpell) is one of the 10 ids of LimeSlime_Count
 C2:867A head   returns it in A with carry clear; else carry set. M = X = 8 inside (X = 16 on return).
 C2:86A5 head Spell ids the Dread Slime casts back (LimeSlime_TakeCounterSpell).
 C2:86B3 head Casts a random one of LimeSlime_LimeSpells (7 bytes, random 0-6) at the target.
-C2:86E4 head Throws a blob: clears struckMask, attack LimeSlime_BlobAttacks[element] (Stub_Stats_LoadSpecialAttack),
+C2:86E4 head Throws a blob: clears struckMask, attack LimeSlime_BlobAttacks[element] (Stub_Stats_LoadAttackRecord),
 C2:86E4 head   allocates LimeSlimeBlob_Update at self (targetSlot, slime = self, target record), gravity on.
 C2:874A head State 3: after 12 frames state 4 if dead (SetupObj_TestDead), else state 1, hitFlag 0, new size.
 C2:876C head LimeSlime_SizeRoutines[spawnParam]: sets the body's targetScale and self's sizeIndex from the HP.

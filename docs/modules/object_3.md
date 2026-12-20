@@ -56,7 +56,7 @@ routines are named after that grown form. A handler shared by several types is n
 (`struct Jabberwocky`) only decides and orders: it writes a command (`JABBERHEAD_*`) into a
 head's `command` field; the head's `JabberHead_TakeCommand` switches its handler through
 `JabberHead_CommandHandlers` (lunge, return, recoil, wither, die, idle). Each head keeps a
-16-entry history of 4 neck joints at `actors + $1500 + $200 * headIndex` and draws neck and head
+16-entry history of 4 neck joints at `jabberNeckHistory` (`7E:F500`) `+ $200 * headIndex` and draws neck and head
 as a 6-piece sprite list (`struct PieceList` / `SpritePiece`). Every time hp falls below
 `hpThreshold` (hpMax / 2 for the Jabberwocky, / 6 for the Hydra) a head withers; Hydra heads regrow
 after $40 frames, Jabberwocky heads never.

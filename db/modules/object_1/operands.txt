@@ -1,23 +1,6 @@
 # object_1 operand overrides (name-m): record fields indexed by X/Y = record base (7E:E600+$200*n or an
 # actor record), generated from SetupObject (db/modules/object_1/structs.txt) and Actor (db/global/structs.txt)
 # by build/name-m/genops.py and checked by hand. Fields shared with Actor use the Actor name.
-C2:0503 Actor::status+1
-C2:0B0C SetupObject::state
-C2:0D8B Actor::pendingHits
-C2:0F7D Actor::colorCycle
-C2:121B SetupObject::actionHandler
-C2:13A7 SetupObject::framePtr+2
-C2:16DE Actor::layerFlags
-C2:2005 SetupObject::mapX
-C2:2025 SetupObject::mapY
-C2:2054 SetupObject::flags
-C2:2061 SetupObject::z
-C2:22C4 Actor::slotState
-C2:22D3 Actor::screenY
-C2:22DC $0092
-C2:22DF Actor::effectState
-C2:22E4 $0046
-C2:22E7 $0047
 # Table addresses used as DMA sources.
 C2:0419 ^Setup_BlankMapRow
 C2:041E .loword(Setup_BlankMapRow)

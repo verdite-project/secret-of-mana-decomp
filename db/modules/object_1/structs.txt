@@ -2,11 +2,11 @@
 #
 # Set-up object record: the object engine of bank $C2 (SetupObj_*) keeps its objects in
 # the actor records 3-11 (7E:E600 + $200 * n, n = 0-8, busy bytes setupObjectBusy). The
-# records of slots 3-5 are real actors too (Stats_InitMonster runs on them, Combat_UpdateActor
+# records of slots 3-5 are real actors too (Stats_InitActor runs on them, Combat_UpdateActor
 # updates them), so the Actor fields keep their meaning there: slotState, xPos/yPos (copies of
 # x/y made by SetupObj_UpdateScreenPos), layerFlags, facing, screenX/Y, height, pendingHits,
-# struckMask, effectState, colorCycle, hp, hpMax, status. Those are written Actor::field in
-# operands.txt; this struct lists only the fields the set-up engine uses its own way.
+# struckMask, effectState, colorCycle, hp, hpMax, status. Contexts bind X=/Y=SetupObject|Actor
+# where a record is used both ways (ctx2-b); this struct lists only the fields the set-up engine uses its own way.
 struct SetupObject size=$200
   $18 4 paletteRows           # colour rows (0-15) of the object, 0 ends the list (Setup_LoadPaletteList)
   $1E 2 sizeIndex             # index of the half-width / half-height pairs at D9:7EE5 (map) and D9:7F09 (characters)
