@@ -6,12 +6,12 @@
 
 .segment "BANK_D0"
 
-.export data_D0FFD0, data_D0FFF0
+.export Anim_FrameListPointers, data_D0FFF0
 
-    .incbin "rom/D0DEEC.bin", $0, $20E4
+    .incbin "rom/D0DEEC.bin"
 
-data_D0FFD0:
-    .incbin "rom/D0DEEC.bin", $20E4, $20
+Anim_FrameListPointers:
+    .incbin "assets/anim/frame_list_ptrs.bin", $0, $20
 
 data_D0FFF0:
-    .incbin "rom/D0DEEC.bin", $2104, $10
+    .incbin "assets/anim/frame_list_ptrs.bin", $20, $10

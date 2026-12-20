@@ -8,7 +8,7 @@
 
 .export Map_ScrollPresets, data_C80001, data_C80002, data_C80003, Map_DisplaySettings, data_C80102
 .export data_C80104, data_C80105, data_C80107, data_C80340, data_C80400, data_C80401, data_C80441
-.export data_C80600, data_C80602, data_C80800, data_C80802, data_C80803, data_C8087B, data_C81000
+.export data_C80600, data_C80602, data_C80800, data_C80802, data_C80803, data_C8087B, Pal_Sprites
 .export data_C81E6A, Map_NpcPaletteSets, data_C82E01, data_C82E02, data_C82E03, Map_Doors
 .export data_C83001, data_C83002, Map_TriggerPointers, Map_FramePointers, data_C85002
 .export Map_ObjectPointers, data_C87002
@@ -75,13 +75,11 @@ data_C8087B:
     .incbin "rom/C80800.bin", $7B, $483
     .res 770, $FF
 
-data_C81000:
-    .incbin "rom/C81000.bin"
-    .res 210, $FF
-    .incbin "rom/C81D98.bin", $0, $D2
+Pal_Sprites:
+    .incbin "assets/gfx/sprites/palettes_C81000.bin", $0, $E6A
 
 data_C81E6A:
-    .incbin "rom/C81D98.bin", $D2, $F96
+    .incbin "assets/gfx/sprites/palettes_C81000.bin", $E6A, $F96
 
 Map_NpcPaletteSets:
     .incbin "assets/maps/npc_palette_sets.bin", $0, $1

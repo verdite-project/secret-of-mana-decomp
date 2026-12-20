@@ -8,7 +8,7 @@ Object record fields mentioned below are offsets into the $200-byte record at
 7E:E000 + $200 * slot (characters in slots 0-2, monsters and other objects after them).
 """
 
-from .codec import Table, u8, u16, u24, flags, bits, raw, unk
+from .codec import Table, Field, Sub, u8, u16, u24, flags, bits, raw, unk
 from . import names as N
 from .shops import Shops
 from .ring import RingAngles
@@ -37,7 +37,31 @@ ARMOR_FLAGS = [None, "int_bonus", "con_bonus", "agi_bonus", "str_bonus", None, N
 # Monster byte $19 (C0:5697 and C0:4278): bit 0 -> $1B1 bit 0, bit 7 -> $1B1 bit 1,
 # bit 6 -> $1B1 bit 2; bits 1-4 select the object type $F9 + n the monster turns into
 # when it dies (C0:4278).
-# Monster byte $1A: low nibble -> $1C4, high nibble -> $1C0 (weapon / magic level).
+# Monster byte $1A (C0:56C3): low nibble -> magicLevels ($1C4, read by Spell_GetMagicLevel),
+# high nibble -> weaponLevels ($1C0, read by Stats_GetWeaponLevel for monsters).
+# Monster byte $0E -> absorbFlags ($192): bit 5 / bit 6 reverse HP / MP absorption.
+ABSORB_FLAGS = [None, None, None, None, None, "reverse_hp_absorb", "reverse_mp_absorb", None]
+
+
+def pieces(off, name, bank):
+    """A piece table address (bank $D3 or $D0) as a label of the anim codec (pieces.txt)."""
+    return Field(off, 2, [Sub(name, 0, 16, "pieces_d%X" % (bank & 0xF))])
+
+
+def script(off, name):
+    """A word that addresses an animation / effect script in bank $D1 (anim codec label)."""
+    return Field(off, 2, [Sub(name, 0, 16, "script")])
+
+
+def spell_block(n):
+    """Spell record block n (1-6) at +8n: chosen by the cast level (Spell_GetEffectBlockOffset
+    C1:86DA: levels 0-1 -> 1, 2-3 -> 2, 4-5 -> 3, 6-7 -> 4, 8 -> 5, 8 on several targets -> 6)."""
+    o = 8 * n
+    return [u8(o, "b%d_colors" % n, "hex"),          # effectColorSet (C1:879A, C1:8802)
+            u8(o + 1, "b%d_kind" % n, "hex"),        # missile kind $110/$120/$130 (C1:8BB6)
+            pieces(o + 2, "b%d_pieces" % n, 0xD3),     # piece table, actor +$6A (C1:87A8, C1:885A)
+            script(o + 4, "b%d_missile" % n),        # missile effect script (C1:87AF)
+            script(o + 6, "b%d_target" % n)]         # effect script on the target (C1:8853)
 
 # Drop byte 2 bits 6-7 (C8:E12C): which of drop_a / drop_b is paid as gold (C0:39CF)
 # and which is given as an item (C0:58DB, or C8:E199 for values >= $80).
@@ -57,7 +81,8 @@ T.append(Table(
         bits(1, 1, ("wis_bonus", 0, 2, "bonus"), ("int_bonus", 2, 2, "bonus"),
              ("con_bonus", 4, 2, "bonus"), ("agi_bonus", 6, 2, "bonus")),
         bits(2, 1, ("str_bonus", 0, 2, "bonus"), ("unk_02_bits", 2, 6, "hex")),
-        unk(3), unk(4),
+        u8(3, "gfx_set", "hex"),
+        u8(4, "color_set", "hex"),
         flags(5, 1, "species", None),
         u8(6, "critical"),
         u8(7, "hit_pct"),
@@ -85,17 +110,18 @@ T.append(Table(
         u16(0x09, "defense"),
         u8(0x0B, "magic_evade_pct"),
         u16(0x0C, "magic_defense"),
-        unk(0x0E),
+        flags(0x0E, 1, "absorb_flags", ABSORB_FLAGS),
         flags(0x0F, 1, "elements", ELEMENTS),
         u16(0x10, "exp"),
-        unk(0x12, 2),
+        u8(0x12, "spell_power_lo"),
+        u8(0x13, "spell_power_hi"),
         u16(0x14, "status_protect", "hex"),
         unk(0x16),
         u8(0x17, "weapon", "hex"),
         u8(0x18, "weapon_far", "hex"),
         bits(0x19, 1, ("flag_0", 0, 1, "dec"), ("death_type", 1, 4, "dec"),
              ("unk_19_bit5", 5, 1, "dec"), ("flag_6", 6, 1, "dec"), ("flag_7", 7, 1, "dec")),
-        bits(0x1A, 1, ("weapon_level", 0, 4, "dec"), ("magic_level", 4, 4, "dec")),
+        bits(0x1A, 1, ("magic_level", 0, 4, "dec"), ("weapon_level", 4, 4, "dec")),
         u16(0x1B, "gold"),
     ],
     "Stats_Monsters", "monster stats",
@@ -104,19 +130,23 @@ T.append(Table(
 # D0:2A80  8 x 4, index = object field $177 & 7 (C1:8707)
 T.append(Table(
     "spell_2a80", 0xD02A80, 4, 8,
-    [unk(0, 2), unk(2, 2)],
-    None, "8 word pairs read by C1:8707 (index $177 & 7): +2 -> object $006A, +0 -> $00"))
+    [bits(0, 1, ("colors_c01", 0, 4, "hex"), ("colors_c2", 4, 4, "hex")), unk(1),
+     pieces(2, "pieces", 0xD0)],
+    None, "by spellSpirit (Spell_StartEffect C1:8707): caster colour-set nibbles, piece table"))
 
 # D0:2AA0  spells: 42 x 64 (index & $7F, C1:8654 ...), then $FF filler to D0:3A30
 T.append(Table(
     "spells", 0xD02AA0, 64, 42,
     [
-        unk(0x00), unk(0x01), unk(0x02, 2), unk(0x04, 2), unk(0x06, 2),
-        raw(0x08, 8, "unk_08"), raw(0x10, 8, "unk_10"), raw(0x18, 8, "unk_18"),
-        raw(0x20, 8, "unk_20"), raw(0x28, 8, "unk_28"), raw(0x30, 8, "unk_30"),
+        script(0x00, "cast_script"),                 # caster's effect script (Spell_StartEffect)
+        u16(0x02, "tiles", "hex"),                   # effect tiles, levels 0-7 (Spell_LoadEffectTiles)
+        u16(0x04, "tiles_l8", "hex"),                # level 8, one target
+        u16(0x06, "tiles_l8_multi", "hex"),          # level 8, several targets
+    ] + spell_block(1) + spell_block(2) + spell_block(3) + spell_block(4) + spell_block(5)
+      + spell_block(6) + [
         u8(0x38, "targeting", "hex"),
         unk(0x39),
-        unk(0x3A),
+        u8(0x3A, "char_power"),
         u8(0x3B, "hit_pct"),
         flags(0x3C, 1, "element", ELEMENTS),
         u16(0x3D, "status", "hex"),
@@ -173,8 +203,12 @@ T.append(Table(
     [
         unk(0x00), unk(0x01),
         u8(0x02, "amount"),
-        unk(0x03), unk(0x04), unk(0x05), unk(0x06), unk(0x07),
-        unk(0x08, 2), unk(0x0A, 2), unk(0x0C, 2), unk(0x0E, 2),
+        unk(0x03), unk(0x04), unk(0x05), unk(0x06),
+        u8(0x07, "color_set", "hex"),                # effectColorSet (C2:B49E)
+        u16(0x08, "tiles", "hex"),                   # effect tiles (Item_LoadEffectTiles C1:86C6)
+        pieces(0x0A, "pieces", 0xD3),                # piece table, actor +$6A (C2:B4F6)
+        script(0x0C, "effect_script"),               # effect script, bank $D1 (C2:B4EF)
+        unk(0x0E, 2),
     ],
     "Stats_Items", "items",
     row_names=N.group(N.ITEM, 0x0C)))
@@ -206,7 +240,8 @@ T.append(Table(
 T.append(Table(
     "attacks", 0xD0BDC1, 7, 115,
     [
-        u16(0, "species", "hex"),
+        u8(0, "species", "hex"),
+        flags(1, 1, "element", ELEMENTS),
         u8(2, "hit_pct"),
         u8(3, "attack"),
         u16(4, "status", "hex"),
@@ -236,12 +271,16 @@ T.append(Table(
 # D8:FD70  7 words: addresses of 6-word groups of the entry table (D0:D047, index X)
 T.append(Table(
     "ring_groups", 0xD8FD70, 2, 7, [u16(0, "address", "hex")],
-    None, "addresses (bank $D8) of 6-entry groups of the ring entry words (D0:D047)"))
+    None, "addresses (bank $D8) of the 6-entry spell groups of the ring entry words, one per spirit (D0:D047)"))
 
 # D8:FD7E  204 words, index = item id - 1 (D0:CF61 for shop lists; also reached through
-# ring_offsets / ring_groups).  Bit 7 is split off by D0:D058; meaning of the rest not read.
+# ring_offsets / ring_groups).  Low byte = icon number (96-byte icons of Gfx_MenuIcons,
+# Icons_Build), high byte = icon palette (5 colours at D2:C900 + 10 * n,
+# RingMenu_BuildPalettes); bit 7 of the low byte of a spell entry is split off as a flag
+# (RingMenu_AddSpellEntry, D0:D058).
 T.append(Table(
-    "ring_entries", 0xD8FD7E, 2, 204, [u16(0, "entry", "hex")],
+    "ring_entries", 0xD8FD7E, 2, 204,
+    [bits(0, 2, ("icon", 0, 8, "dec"), ("icon_palette", 8, 8, "dec"))],
     "RingMenu_Entries", "ring menu entry word per item id (index id - 1)",
     row_names=_shop_id_name,
     doc=["row n = item id n + 1 ($7B + k = armour k, $BA + k = item k, as in shops.txt)"]))

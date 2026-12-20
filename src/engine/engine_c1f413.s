@@ -485,7 +485,7 @@ Obj_LoadMirroredTiles:
     sta a:VMADDL
     ldy #$08
 @loc_C1F71C:
-    lda f:data_D1F5B0,x
+    lda f:Gfx_MirroredObjectTiles,x
     and #$00FF
     sta a:VMDATAL
     inx
@@ -503,7 +503,7 @@ Obj_LoadMirroredTiles:
     sta a:VMADDL
     ldy #$08
 @loc_C1F73E:
-    lda f:data_D1F5B0,x
+    lda f:Gfx_MirroredObjectTiles,x
     and #$00FF
     sta a:VMDATAL
     dex
@@ -1329,7 +1329,7 @@ Palette_LoadSpriteRow:
     .a16
     ldx a:RDMPYL
 @loc_C1FD25:
-    lda f:data_C81000,x
+    lda f:Pal_Sprites,x
     sta a:spritePaletteShadow,y
     iny
     iny

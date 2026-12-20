@@ -962,7 +962,7 @@ Actor_LoadColorSet:
     .a16
     lda f:RDMPYL
     tax
-    lda f:data_D1F600,x
+    lda f:Anim_ColorSets,x
     sta a:spritePaletteShadow,y
     lda f:data_D1F602,x
     sta a:spritePaletteShadow+2,y

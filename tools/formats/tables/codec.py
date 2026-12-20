@@ -23,7 +23,26 @@ the encoder.  Formats of a value:
     enum     a name from the field's list, or a $ hex number for values outside it
     bonus    the 2-bit stat bonus code of C0:4AFF / C0:4B79: 0, +1, +5, -5
     raw      the bytes as hex pairs (`00 1F 3C`), for opaque multi-byte fields
+    script   a 16-bit address in bank $D1 written as the label the animation codec
+             (tools/formats/anim/) gives it, `$XXXX` when there is no label there
+    pieces_d3, pieces_d0
+             the same for a piece table in bank $D3 / $D0 (anim codec, pieces.txt)
 """
+
+# Label maps of the animation codec, filled in by set_anim_labels() before a table with a
+# label column is converted: {ROM address: name} and {name: ROM address}.
+ANIM_NAMES = {}
+ANIM_LABELS = {}
+LABEL_BANKS = {"script": 0xD1, "pieces_d3": 0xD3, "pieces_d0": 0xD0}
+
+
+def set_anim_labels(labels):
+    """labels: {name: ROM address} from anim.cli.labels()."""
+    ANIM_LABELS.clear()
+    ANIM_NAMES.clear()
+    for name, addr in labels.items():
+        ANIM_LABELS[name] = addr
+        ANIM_NAMES.setdefault(addr, name)
 
 
 class TableError(Exception):
@@ -115,6 +134,8 @@ def _fmt(sub, v):
     if f == "raw":
         n = sub.width // 8
         return " ".join("%02X" % (v >> (8 * i) & 0xFF) for i in range(n))
+    if f in LABEL_BANKS:
+        return ANIM_NAMES.get(LABEL_BANKS[f] << 16 | v) or "$%04X" % v
     raise ValueError(f)
 
 
@@ -156,6 +177,14 @@ def _parse(sub, s):
         if s not in BONUS:
             raise TableError("bonus must be one of %s, not %r" % (", ".join(BONUS), s))
         v = BONUS.index(s)
+    elif f in LABEL_BANKS:
+        if s.startswith("$") or s.lower().startswith("0x"):
+            v = _num(s)
+        elif s in ANIM_LABELS and ANIM_LABELS[s] >> 16 == LABEL_BANKS[f]:
+            v = ANIM_LABELS[s] & 0xFFFF
+        else:
+            raise TableError("unknown label %r in column %s (assets/anim/, bank $%02X)"
+                             % (s, sub.name, LABEL_BANKS[f]))
     elif f == "raw":
         bs = bytes(int(t, 16) for t in s.split())
         if len(bs) != sub.width // 8:

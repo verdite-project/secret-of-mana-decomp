@@ -8,5 +8,6 @@
 
 SpriteFrames_D3:
     .incbin "assets/gfx/frames/D30000.bin"
-    .incbin "rom/D36668.bin"
-    .res 250, $FF
+
+Pieces_Effects:
+    .incbin "assets/anim/pieces_d3.bin"

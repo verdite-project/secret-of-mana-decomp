@@ -10,7 +10,9 @@ Data (all in bank $D0):
 Source files (under assets/vm/ai/):
 
     scripts.ais   the scripts: labels, instructions, `.byte` for unreferenced bytes
-    types.txt     one line per type record: the 14 other bytes raw, the script as a label
+    types.txt     one line per type record, one column per field (see write_types); the AI
+                  script is a label of scripts.ais, the animation fields are labels of the
+                  animation codec (tools/formats/anim/, bank $D1)
     reactions.txt the reaction table
 
 See docs/formats/ai-scripts.md for the language and the opcode reference.
@@ -286,15 +288,58 @@ def write_scripts(an):
     return "\n".join(out), names
 
 
+# Label maps of the animation codec (bank $D1), set by the vm cli before extract / build:
+# {bank offset: name} and {name: bank offset}.  Empty maps: the fields are written as numbers.
+ANIM_NAMES = {}
+ANIM_LABELS = {}
+
+
+def set_anim_labels(labels):
+    """labels: {name: ROM address} from anim.cli.labels()."""
+    ANIM_NAMES.clear()
+    ANIM_LABELS.clear()
+    for name, addr in labels.items():
+        if addr >> 16 == 0xD1:
+            ANIM_LABELS[name] = addr & 0xFFFF
+            ANIM_NAMES.setdefault(addr & 0xFFFF, name)
+
+
+# Columns of a type record (docs/formats/graphics.md "Object type records",
+# docs/formats/animation-scripts.md "Where the data is"): (offset, size, name, kind)
+TYPE_COLUMNS = [
+    (0x0, 2, "tiles", "hex"),        # bits 0-9 * 64 = first tile, bits 10-12 = bank - $D5 (Object_LoadTypeRecord)
+    (0x2, 2, "frames", "hex"),       # offset of the type's frame pointers, bank $D2 (types >= $80) / $D3
+    (0x4, 1, "unk_4", "hex"),        # bits 0-6 read with the weapon pieces (C0:F316); not understood
+    (0x5, 2, "anim", "anim"),        # animation table (Actor_UpdateAnimation)
+    (0x7, 2, "attack", "anim"),      # attack animation table (attackAnimTable; characters + weapon type * 240)
+    (0x9, 2, "ai", "ai"),            # AI script
+    (0xB, 2, "frame_list", "anim"),  # frame list (animListPtr; monsters, Actor_LoadAttackRecord)
+    (0xD, 2, "frame_list_alt", "anim"),  # frame list while weaponType bit 7 (weaponAlt) is set
+    (0xF, 1, "hit_sound", "hex"),    # hitSound ($1AF)
+]
+
+
 def write_types(rom, names):
-    out = ["; AI object type table D0:0000-D0:0FFF, 256 records of 16 bytes.",
-           "; type  bytes 0-8 (raw)               script     bytes 11-15 (raw)",
+    out = ["; AI object type table D0:0000-D0:0FFF, 256 records of 16 bytes (Object_LoadTypeRecord).",
+           "; tiles: first tile (bits 0-9 * 64) and bank (bits 10-12 + $D5); frames: frame pointer",
+           "; offset (bank $D2 for types >= $80, else $D3); anim / attack: animation tables; ai:",
+           "; AI script; frame_list(_alt): frame lists (bank $D1); hit_sound: actor $1AF.",
+           "; Labels in anim/attack/frame_list columns are those of assets/anim/ (bank $D1).",
+           ";",
+           "; type  " + "  ".join(c[2] for c in TYPE_COLUMNS),
            ""]
     for i in range(TYPES_N):
         rec = rom[TYPES_OFF + TYPES_REC * i:TYPES_OFF + TYPES_REC * (i + 1)]
-        sc = rec[9] | rec[10] << 8
-        out.append("$%02X  %s  %-9s  %s" % (i, rec[:9].hex(" "), names.get(sc, "$%04X" % sc),
-                                           rec[11:].hex(" ")))
+        cells = []
+        for off, size, _name, kind in TYPE_COLUMNS:
+            v = rec[off] | (rec[off + 1] << 8 if size == 2 else 0)
+            if kind == "ai":
+                cells.append("%-9s" % names.get(v, "$%04X" % v))
+            elif kind == "anim":
+                cells.append("%-16s" % ANIM_NAMES.get(v, "$%04X" % v))
+            else:
+                cells.append("$%0*X" % (2 * size, v))
+        out.append("$%02X  %s" % (i, "  ".join(cells).rstrip()))
     out.append("")
     return "\n".join(out)
 
@@ -487,11 +532,26 @@ def assemble_types(text, lab):
         s = line.split(";", 1)[0].split()
         if not s:
             continue
-        if len(s) != 1 + 9 + 1 + 5 or int(s[0].lstrip("$"), 16) != n:
-            raise AiError("types.txt line %d: expected record $%02X" % (ln, n))
-        sc = _resolve_field(s[10], lab, "types.txt", ln)
-        out += bytes(int(x, 16) for x in s[1:10]) + bytes([sc & 0xFF, sc >> 8])
-        out += bytes(int(x, 16) for x in s[11:])
+        if len(s) != 1 + len(TYPE_COLUMNS) or int(s[0].lstrip("$"), 16) != n:
+            raise AiError("types.txt line %d: expected record $%02X with %d columns"
+                          % (ln, n, len(TYPE_COLUMNS)))
+        rec = bytearray(TYPES_REC)
+        for (off, size, name, kind), cell in zip(TYPE_COLUMNS, s[1:]):
+            if kind == "ai":
+                v = _resolve_field(cell, lab, "types.txt", ln)
+            elif kind == "anim" and cell in ANIM_LABELS:
+                v = ANIM_LABELS[cell]
+            else:
+                m = _NUM_RE.match(cell)
+                if not m:
+                    raise AiError("types.txt line %d: column %s: unknown label %s" % (ln, name, cell))
+                v = int(m.group(1), 16)
+            if v >= 1 << (8 * size):
+                raise AiError("types.txt line %d: column %s: %s too large" % (ln, name, cell))
+            rec[off] = v & 0xFF
+            if size == 2:
+                rec[off + 1] = v >> 8
+        out += rec
         n += 1
     if n != TYPES_N:
         raise AiError("types.txt: %d records, expected %d" % (n, TYPES_N))

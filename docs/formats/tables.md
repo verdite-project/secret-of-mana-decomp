@@ -38,7 +38,7 @@ field list.
 |---|---|---|---|
 | `D0:1000-1BFF` | 256 x 12 | weapons and monster attacks | `weapons.tsv` |
 | `D0:1C00-2A7F` | 128 x 29 | monster stats | `monsters.tsv` |
-| `D0:2A80-2A9F` | 8 x 4 | word pairs used by the spell object code | `spell_2a80.tsv` |
+| `D0:2A80-2A9F` | 8 x 4 | caster colour sets and piece table per spirit | `spell_2a80.tsv` |
 | `D0:2AA0-3A2F` | 42 x 64 + 1,296 x `$FF` | spells | `spells.tsv` |
 | `D0:3A30-3A4F` | 16 x 2 | no reader found | `unref_3a30.tsv` |
 | `D0:3A50-3CCF` | 128 x 5 | monster treasure (chest) | `drops.tsv` |
@@ -50,14 +50,14 @@ field list.
 | `D0:BDC1-C0E5` | 115 x 7 | attack stats of non-weapon attackers | `attacks.tsv` |
 | `D8:FB80-FD0C` | (structured) | price groups and tables, shop lists, upgrade costs | `shops.txt` |
 | `D8:FD60-FD6F` | 8 x 2 | offsets into the ring entry words | `ring_offsets.tsv` |
-| `D8:FD70-FD7D` | 7 x 2 | addresses of 6-entry groups of the ring entry words | `ring_groups.tsv` |
+| `D8:FD70-FD7D` | 7 x 2 | addresses of the 6-entry spell groups, one per spirit | `ring_groups.tsv` |
 | `D8:FD7E-FF17` | 204 x 2 | ring menu entry word per item id | `ring_entries.tsv` |
 | `D8:FF18-FFCB` | (structured) | ring entry angles for rings of 1-12 entries | `ring_angles.tsv` |
 
 Boundaries: the record size and index come from the readers listed below; ends are the
 start of the next table read by code (`D0:1C00`, `D0:2A80`, `D0:2AA0`, `D0:3A50`,
 `D0:3ED0`, `D0:4150`, `D0:4210`, `D0:4B58`, `D8:FD70`, `D8:FD7E`, `D8:FF18`), the code at
-`D0:4C82`, the pointer table at `D0:C0E6` (88 words pointing into `D0:C196-C68E`), and the
+`D0:4C82`, the pointer table at `D0:C0E6` (88 words pointing into `D0:C196-C68E`; weapon piece records, read by `Actor_BuildWeaponPieces` for `effectState` `$80-$BF`, see `docs/handoff/data2.md`), and the
 zero fills core types at `D8:FD0D-FD5F` and `D8:FFCC-FFFF`. `D0:0000-0FFF` (object type table) belongs to the `vm` codec.
 
 Record order follows the string table of the `$CA` event block (`names.py`): weapon `n`
@@ -76,9 +76,9 @@ with `LDY #$10nn`; `C0:EA41` (graphics) reads bytes 0, 3, 4 by `$1E3`; `C1:16A5`
 | 0 | `weapon_type` | copied to `$1E4` for monsters (`C0:48DF`); `$1E4` selects the weapon-level nibble of `$1C0-$1C3` (`C0:48E6`) and halves the critical rate for types > 4 (`C0:4A0C`). Rows `$00-$47` are 8 groups of 9 with values 0-7, in the order of the weapon-type names of the status screen (glove, sword, axe, spear, whip, bow, boomerang, javelin) |
 | 1 | `wis_bonus` `int_bonus` `con_bonus` `agi_bonus` | bits 0-1, 2-3, 4-5, 6-7: bonus codes added to `$18C`, `$18B`, `$18A`, `$189` (`C0:4AFF`) |
 | 2 | `str_bonus`, `unk_02_bits` | bits 0-1 added to `$188` (`C0:4AFF`); bits 2-7 not read there |
-| 3 | `unk_03` | `C0:EA6B`: stored at `7E:D030 + slot`, `+$12` when >= 4; graphics |
-| 4 | `unk_04` | `C0:EA5C`: copied to object `$069` when that is 0 (palette?) |
-| 5 | `species` | `$194` (`C0:49F1`); `C0:50CA` tests it against the target's `$1A2` (result 1) and `$1A0` (result 4). Bit meanings not established |
+| 3 | `gfx_set` | `Actor_LoadAttackRecord` (`C0:EA41`, `C0:EA6B`): below 4 the weapon type is used, else byte 3 + `$12`; the result picks the frame list `D0:FFD0[set]`, the weapon offsets `D1:1040 + set * $100` and the piece table `D4:C002[set * 4]` (`docs/formats/animation-scripts.md`) |
+| 4 | `color_set` | `C0:EA5C`: copied to object `$069` when that is 0; `$81` in an animation script loads colour set byte 4 of the attack record (`D1:F600 + 10 * n`) |
+| 5 | `species` | `$194`, one byte (`C0:49F1`); `$195` is the attack element that saber spells add (names-name-c). `C0:50CA` reads `$194` as a word against the target's `$1A2` (result 1) and `$1A0` (result 4), so it tests species and element together. Bit meanings not established |
 | 6 | `critical` | `$196 = 3 * weapon level + byte 6`, halved for types 5-7 (`C0:4A0C`); `C0:5338`: a random number below `$196` doubles the damage (`ASL $89` at `C0:537C`) |
 | 7 | `hit_pct` | `$197 = byte 7 + agility / 4`, at most 99 (`C0:49AA`) |
 | 8 | `attack` | `$198 = byte 8 + strength` (`C0:49AA`) |
@@ -100,17 +100,22 @@ Readers: `C0:55EC` (object set-up, copies the record into the object), `C0:474F`
 | `09` | `defense` (word) | `$1A5` | constitution + armour byte 1 for characters (`C0:4A75`); capped at 999 (`C0:4BF9`) |
 | `0B` | `magic_evade_pct` | `$1A7` | wisdom / 4 + armour byte 4 for characters |
 | `0C` | `magic_defense` (word) | `$1A8` | wisdom + armour byte 3; capped at 999 |
-| `0E` | `unk_0E` | `$192` | bit 5 tested by `C0:51A4` and `C8:EB61` (HP absorption) |
+| `0E` | `absorb_flags` | `$192` (`absorbFlags`) | bit 5 `reverse_hp_absorb` (`C0:51A4`, `C8:EB61`), bit 6 `reverse_mp_absorb`; other bits kept as numbers |
 | `0F` | `elements` | `$193` -> `$1A3`, `$1A1` | `C0:4A53`; the same masks armour byte 6 builds; spell byte `$3C` is tested against them (`C8:E8A0`) |
 | `10` | `exp` (word) | `$18D` | |
-| `12` | `unk_12` (word) | `$1FD` | |
+| `12` `13` | `spell_power_lo`, `spell_power_hi` | `$1FD`, `$1FE` (`spellPower`) | byte 0 for the spells of the first three spirits, byte 1 for the rest (`db/global/structs.txt`) |
 | `14` | `status_protect` (word) | `$1AA` | the mask `C0:512A` tests the inflicted status against (armour bytes 7-8 for characters) |
 | `16` | `unk_16` | - | not read by either copier; 0 in every record |
 | `17` | `weapon` | `$1E8`, `$1E3` | weapon-table record used for the monster's attack (`C0:4860`) |
 | `18` | `weapon_far` | `$1E9` | used instead of `$17` when `$1E4` bit 7 is set (`C0:48B6`, read at `C0:48BC`) |
 | `19` | `flag_0` `death_type` `unk_19_bit5` `flag_6` `flag_7` | `$1CA`, `$1B1` | bit 0 -> `$1B1` bit 0, bit 7 -> `$1B1` bit 1, bit 6 -> `$1B1` bit 2 (`C0:5697`); at death bits 1-4 give the object type `$F9 + n` the monster turns into (`C0:426F`) |
-| `1A` | `weapon_level`, `magic_level` | `$1C4`, `$1C0` | low / high nibble (`C0:56C3`); `$1C0-$1C3` are the level nibbles `C0:48E6` reads |
+| `1A` | `magic_level`, `weapon_level` | `$1C4`, `$1C0` | low / high nibble (`C0:56C3`). The high nibble goes to `$1C0`, which `Stats_GetWeaponLevel` (`C0:48E6`) reads for monsters; the low nibble goes to `$1C4`, read by `Spell_GetMagicLevel` (`D0:4E6E`). (The two columns were swapped before; correction from names-name-c) |
 | `1B` | `gold` (word) | `$1C8` | |
+
+The actor kind byte `$1FB` (`kindFlags`) is not in the record; `Stats_ClassifyActor`
+(`C0:4841`) sets it from the type: bit 7 playable character (types `$80-$82`), bit 6 types
+`$57`+ (bosses), bit 5 types `$83`+, bit 4 types `$55`/`$56`, bit 0 the three Shadow X
+(names-name-c). Readers that test bit 7 therefore pick out characters, not monsters.
 
 ## Spells `D0:2AA0` (64 bytes, index & `$7F`)
 
@@ -121,22 +126,23 @@ pointer `$DC`, `LDY #$2ADn`). 42 records (`EARTH SLIDE` - `LUCID BARRIER`), then
 
 | Off | Column | Evidence |
 |---|---|---|
-| `00` | `unk_00` | object `$04F` (`C1:879A`, `C1:8802`) |
-| `01` | `unk_01` | object `$110`, `$120`, `$130` (`C1:8BB6`) |
-| `02` | `unk_02` (word) | object `$06A` (`C1:87A8`, `C1:885A`); low 11 bits x 24 used by `C1:8682` |
-| `04` | `unk_04` (word) | object `$0FC`, `$0FE` (`C1:87AF`) |
-| `06` | `unk_06` (word) | object `$0FC` (`C1:8853`) |
-| `08-37` | `unk_08` ... `unk_30` | six 8-byte blocks; no reader found with a fixed offset |
+| `00` | `cast_script` (word) | effect script of the caster, bank `$D1` (`Spell_StartEffect` `C1:8707`); a label of the anim codec |
+| `02` | `tiles` (word) | effect tiles for cast levels 0-7 (`Spell_LoadEffectTiles` `C1:8654`; low 11 bits x 24 used by `C1:8682`) |
+| `04` | `tiles_l8` (word) | the same for level 8 on one target |
+| `06` | `tiles_l8_multi` (word) | the same for level 8 on several targets |
+| `08-37` | `bN_colors` `bN_kind` `bN_pieces` `bN_missile` `bN_target` | six 8-byte blocks, N = 1-6, picked by `Spell_GetEffectBlockOffset` (`C1:86DA`): offset `(level & $0E) * 4 + 8`, level 8 on several targets `$30`, so levels 0-1 -> block 1, 2-3 -> 2, 4-5 -> 3, 6-7 -> 4, 8 -> 5, 8 multi -> 6. In a block: `+0` colour set (`effectColorSet`, `C1:879A`, `C1:8802`), `+1` missile kind (object `$110/$120/$130`, `C1:8BB6`), `+2` piece table (object `$06A`, `C1:87A8`, `C1:885A`), `+4` missile effect script (object `$0FC/$0FE`, `C1:87AF`), `+6` effect script on the target (`Effect_StartOnTarget`, `C1:8853`); scripts are anim labels |
 | `38` | `targeting` | `7E:1842` (`D0:CED4`), menu target selection; values `$81` `$01` `$80` `$A0` `$40` `$00` |
 | `39` | `unk_39` | |
-| `3A` | `unk_3A` | `$96` (`C8:E7D4`) when the caster is a monster (`$1FB` bit 7) |
+| `3A` | `char_power` | `effectPower` `$96` (`C8:E7CF`-`E7D4`) when the caster is a character (`$1FB` bit 7; earlier read as "monster") |
 | `3B` | `hit_pct` | `$8D` = byte `$3B` + `$91` / 4, at most 99 (`C8:E8C0`), the same shape as the weapon hit rate |
 | `3C` | `element` | tested against the target's `$1A3` (result 1) and `$1A1` (result 4) (`C8:E8A0`). Bit n is the element of the spells of one spirit, which fixes the bit names: earth wind water fire dark light moon tree |
 | `3D` | `status` (word) | OR-ed into the target's `$199` (`C8:EADF`), and `$9A` (`C8:E88E`) |
 | `3F` | `mp_cost` | subtracted from `$186` (`C8:E711`); compared with it (`C0:3F78`, `C1:1E42`) |
 
-`D0:2A80` (8 x 4): `C1:8707` reads `+2` into object `$06A` and `+0` into `$00`, index
-object `$177 & 7`; kept as `unk_00`, `unk_02`.
+`D0:2A80` (8 x 4, `spell_2a80.tsv`), index `spellSpirit` (object `$177 & 7`), read by
+`Spell_StartEffect` (`C1:8707`): byte 0 low nibble = caster colour set for characters 0-1,
+high nibble for character 2 (used as `n | $F0`), byte 1 not read, word 2 = piece table
+(object `$06A`) of the cast animation.
 
 ## Monster treasure `D0:3A50` (5 bytes, index = object type)
 
@@ -178,10 +184,10 @@ effect handlers `C0:551C` table (`C0:5536`, `C0:555A`: byte 2).
 | Off | Column | Evidence |
 |---|---|---|
 | 2 | `amount` | added to `$1F3` (`C0:5536`, items 0-1) or `$1F6` (`C0:555A`) |
-| 7 | `unk_07` | object `$04F` (`C2:B49E`) |
-| 8 | `unk_08` (word) | `C1:86CA` |
-| `A` | `unk_0A` (word) | object `$06A` (`C2:B4F6`) |
-| `C` | `unk_0C` (word) | object `$0FC` (`C2:B4EF`) |
+| 7 | `color_set` | `effectColorSet`, object `$04F` (`C2:B49E`) |
+| 8 | `tiles` (word) | effect tiles (`Item_LoadEffectTiles` `C1:86C6`) |
+| `A` | `pieces` (word) | piece table, object `$06A` (`C2:B4F6`) |
+| `C` | `effect_script` (word) | effect script, object `$0FC` (`C2:B4EF`); an anim label |
 
 Other bytes: no reader found.
 
@@ -197,7 +203,7 @@ labels at `C7:784C` and of the bonus bits). Experience: `D0:4B58 + level * 3`, 2
 ## Attack stats `D0:BDC1` (7 bytes, index = `$1E3`)
 
 `C0:45D6` (stub `C0:3854`, A = id stored to `$1E3` and `$1E8`) loads these over the weapon
-fields: word 0 -> `$194` (`species`), 2 -> `$197` (`hit_pct`), 3 + strength -> `$198`
+fields: byte 0 -> `$194` (`species`), byte 1 -> `$195` (`element`, bit names as the spell byte `$3C`), 2 -> `$197` (`hit_pct`), 3 + strength -> `$198`
 (`attack`), word 4 -> `$199` (`status`), 6 -> `$1F7` (`status_chance`).
 
 ## Shop data `D8:FB80-FD0C`
@@ -231,13 +237,13 @@ All addresses are regenerated from the section order and sizes; the total must s
 | Range | Contents | Reader |
 |---|---|---|
 | `D8:FD60` | 8 words: offsets from `D8:FD60` into the entry words, the last `$FFFF` | `D0:C893` (word +2 = base for the ids at `$18C0`), `D0:CFA5` (word `$1809`) |
-| `D8:FD70` | 7 words: addresses of 6-entry groups of the entry words | `D0:D047` |
+| `D8:FD70` | 7 words: addresses of the 6-entry spell groups of the entry words, one per spirit (the menu's spirit index) | `D0:D047` |
 | `D8:FD7E` | 204 words, index item id - 1: the ring entry word of each id | `D0:CF61` (shop lists); bit 7 split off by `D0:D058` |
 | `D8:FF18` | 12 words: address of the angle table for a ring of n entries, index n - 1 | `C0:717B` -> `$180E` |
 | `D8:FF30` | 12 tables of n words (n = 1-12): angle of entry k, `$400` = full circle | `C0:7086` adds the rotation `$1816`, `AND #$3FF` |
 
-The entry word itself (low byte = the id for armour, high byte = probably the icon) is
-kept as one hex column; the code that draws it was not read. The angle tables are
+The entry word: low byte = icon number (96-byte icons of `Gfx_MenuIcons`, `Icons_Build`),
+high byte = icon palette (5 colours at `D2:C900 + 10 * n`); columns `icon`, `icon_palette`. The angle tables are
 `k * $400 / n` rounded down; `ring_angles.tsv` holds one row per ring size and the address
 words are regenerated. `D8:FF16` (the last entry word) is also compared with ring list
 entries as a constant by `C0:719D` and `C0:7965`.
