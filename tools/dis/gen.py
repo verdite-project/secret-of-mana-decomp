@@ -71,6 +71,7 @@ class Generator:
         self.ctx_used = set()                # id() of context lines with view lists that changed an operand
         self.auto_rejected = []              # generated overrides (operands.auto.txt) that did not fit
         self._emitted = set()
+        self._frame_defs_done = set()        # offsets whose frame-name definitions are written
         self.sym_sites = set()               # instructions whose operand was written as an expression
         self.sym_data = set()                # offsets of pointer-table entries written as label references
         self.sym_data_size = {}              # their sizes where not 3
@@ -692,6 +693,10 @@ class Generator:
         digits = 2 if mode in DP_MODES or mode in ("sr", "sry") else (6 if mode in LONG_MODES else 4)
         if mode in ("sr", "sry", "bm"):
             return _hex(P, digits), False
+        fr = p.frame_ref.get(ins.off) if mode in DP_MODES else None
+        if fr is not None:
+            # a stack-frame local (frames.txt): a cheap-local constant, a number, not an address
+            return "@%s" % fr[0].name + ("+%d" % fr[1] if fr[1] else ""), False
         no_of = False
         if mode in ("dx", "dy", "ax", "ay", "alx") or (
                 mode in DP_MODES and p.ctx["D"].get(ins.off, ("",))[0] in ("struct", "views")):
@@ -804,6 +809,20 @@ class Generator:
             out.append((off, "; " + h if h else ";"))
         out.append((off, "%s:" % lab.name))
         state[0] = state[1] = None           # restate the register widths after a global label
+        self._frame_defs(off, out)
+
+    def _frame_defs(self, off, out):
+        """The frame names (frames.txt) used in the cheap-local scope that starts at `off`, as
+        cheap-local constants (`@count = $07`): their scope ends at the next global label, as the
+        scope of the routine's local labels does."""
+        p = self.p
+        defs = p.frame_defs.get(p.scope_of(off))
+        if not defs or off in self._frame_defs_done:
+            return
+        self._frame_defs_done.add(off)
+        for name, (v, f) in sorted(defs.items(), key=lambda x: (x[1][0], x[0])):
+            text = "@%s = $%02X" % (name, v)
+            out.append((off, self._with_eol(text, [f.note] if f.note else ())))
 
     def emit_region(self, reg):
         """-> [(offset or None, text)] for the body of one source file."""
@@ -813,6 +832,10 @@ class Generator:
         state = [None, None]                 # assembler's idea of (m, x)
         o = reg.off
         end = self.stop.get(reg.off, reg.offend)
+        self._frame_defs_done = set()
+        lab0 = p.labels.get(o)
+        if lab0 is None or lab0.cheap:
+            self._frame_defs(o, out)            # a scope that starts with the file, not at a label
         while o < end:
             if kind[o] == 1:
                 ins = p.insn[o]

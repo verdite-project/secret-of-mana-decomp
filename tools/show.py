@@ -11,6 +11,8 @@
     python tools/show.py --dp 12 [--module M]   instructions with direct-page operand $12
     python tools/show.py --refs <address|name>  only the cross-references
     python tools/show.py --unnamed <module>     routines still carrying an automatic name, most-called first
+    python tools/show.py --frame <routine>      stack-frame layout: prologue, offsets, names, uses (frames.txt)
+    python tools/show.py --frames <module>      routines with frame operands: named / total, unnamed offsets
 
 Margin of the listing:  address, `?`/`??` for heuristic code (tier 2/3), A/index width in
 bits, the bytes. Addresses are canonical ROM addresses (C0-DF), the keys the database uses.
@@ -100,6 +102,7 @@ def listing(prog, g, start, end, maxlines):
             out.append(margin(prog, None, t, False))
         pending = []
         is_item = not text.endswith(":") and not text.lstrip().startswith(";") and \
+            not (text.startswith("@") and " = " in text) and \
             text.strip() not in (".a8", ".a16", ".i8", ".i16")
         first = is_item and off not in seen_insn
         if first:
@@ -335,8 +338,13 @@ def main():
     ap.add_argument("--modules", action="store_true")
     ap.add_argument("--dp", metavar="HEX")
     ap.add_argument("--module", metavar="MODULE")
+    ap.add_argument("--frame", metavar="ROUTINE")
+    ap.add_argument("--frames", metavar="MODULE")
     args = ap.parse_args()
     database, prog, g = load()
+    if args.frame or args.frames:
+        import frames
+        return frames.show(prog, args.frame, args.frames, resolve)
     if args.modules:
         list_modules(prog)
         return 0
