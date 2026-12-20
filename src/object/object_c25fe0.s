@@ -24,8 +24,9 @@
 .export DarkLich_BlendLayer2, DarkLich_RestoreLayers, DarkLich_FadeRowsToZero
 .export DarkLich_FadeRowsToGlow, DarkLich_FadeRowsToNormal
 
-; Death state 4 of record 5 (extra state table DD4F, BossObject::extraStates): death animation $AE,
-; state + 1, lets a held target go (BitingLizard_ReleaseTarget); falls into DeathWaitKill.
+; Biting Lizard death state 4 (BitingLizard_ExtraStates, BossObject::extraStates): death animation $AE,
+; state + 1, stateTimer 0, lets a held target go (BitingLizard_ReleaseTarget); falls through into
+; BitingLizard_DeathWaitKill.
 BitingLizard_DeathStart:
     ldx z:<setupCurObject
     .a16
@@ -83,8 +84,8 @@ BitingLizard_DeathEnd:
     clc
     rts
 
-; Record 5 Init hook (Tonpole $71 and Biting Lizard $7A with spawnParam 0, Snap Dragon $5F with 1):
-; frame bank C7, mode = spawnParam, sizeIndex $10. Executed (coverage).
+; BitingLizard_Record Init hook: frame bank C7, mode = spawnParam (0 tadpole form, 1 lizard form),
+; sizeIndex $10. In: X = self. Executed (coverage).
 BitingLizard_Init:
     jsr SetupObj_SelectFrameBankC7
     lda a:SetupObject::spawnParam,x
@@ -107,8 +108,8 @@ BitingLizard_IdleListRoutines:
     .addr .loword(BitingLizard_IdleListMode1)
     .addr .loword(BitingLizard_IdleListMode2)
 
-; Idle list in mode 0: $DD60 while damage level < 2; at half hp mode 1 and list $DD63 (the
-; change into the lizard form; its stats come from BitingLizard_LoadLizardStats).
+; Idle list in mode 0: data_C2DD60 while damage level < 2; at half hp mode 1 and data_C2DD63 (the change
+; into the lizard form; its stats come from BitingLizard_LoadLizardStats).
 BitingLizard_IdleListMode0:
     ldx z:<setupCurObject
     jsr SetupObj_GetDamageLevel
@@ -124,9 +125,9 @@ BitingLizard_IdleListMode0:
     lda #.loword(data_C2DD63)
     rts
 
-; Idle list in mode 1: targets the nearest character; closer than 3 tiles the list for targetDir from
-; DC:E27A unless it equals params (the last one), then DC:E282; 3 tiles: DC:E282; farther:
-; DC:E28A.
+; Idle list in mode 1: targets the nearest character (SetupObj_TargetNearestDir4); closer than 3 tiles the
+; list for targetDir at ScriptedObj_ConstPool+$27A unless it equals params (the current list), then
+; the one at +$282; at 3 tiles the one at +$282; farther the one at +$28A. Out: A = list.
 BitingLizard_IdleListMode1:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir4
@@ -159,8 +160,8 @@ BitingLizard_IdleListMode1:
     lda f:ScriptedObj_ConstPool+650,x
     rts
 
-; Unreferenced: returns the list for targetDir from DC:E292, a fourth list table after the three that
-; BitingLizard_IdleListMode1 reads (E27A, E282, E28A); no table entry points at the routine.
+; Unreferenced: returns the list for targetDir at ScriptedObj_ConstPool+$292, a fourth table after the three
+; that BitingLizard_IdleListMode1 reads; no table entry points at the routine.
 Unused_BitingLizard_IdleListByDir:
     lda a:BossObject::targetDir,x
     asl a
@@ -168,7 +169,7 @@ Unused_BitingLizard_IdleListByDir:
     lda f:ScriptedObj_ConstPool+658,x
     rts
 
-; Idle list in mode 2: $DD77.
+; Idle list in mode 2 (holding a target): data_C2DD77.
 BitingLizard_IdleListMode2:
     .a16
     lda #.loword(data_C2DD77)
@@ -187,18 +188,19 @@ BitingLizard_AttackRoutines:
     .addr .loword(BitingLizard_AttackMode1)
     .addr .loword(BitingLizard_AttackMode2)
 
-; Attack in mode 0: list $DD82, carry clear.
+; Attack in mode 0: list data_C2DD82, carry clear.
 BitingLizard_AttackMode0:
     .a16
     lda #.loword(data_C2DD82)
     clc
     rts
 
-; Attack in mode 1: near (distance class < 2) one time in three the list for targetDir at DC:E27A;
-; up to class 3, when not aligned, self on screen (x $40-$BF, y $40-$9F), on the target's layer and
-; the target free (no effect, not displayFlags, reaction not $24): mode 2 and the grab list for
-; targetDir at DC:E29A; else at damage level >= 2 $DD84 (spawnParam 0) or $DD92 (1), carry clear;
-; otherwise carry set (idle list).
+; Attack in mode 1: near (distance class < 2) one time in three the list for targetDir at
+; ScriptedObj_ConstPool+$27A. Otherwise, at distance class < 4, when SetupObj_TestAlignedWith returns
+; carry clear, self is on screen (x $40-$BF, y $40-$9F), on the target's layer and the target is free
+; (no effect, no displayFlags, reaction not $24): mode 2 and the grab list for targetDir at +$29A.
+; Else at damage level >= 2 data_C2DD84 (spawnParam 0) or data_C2DD92 (1), carry clear; otherwise
+; carry set (no attack).
 BitingLizard_AttackMode1:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir4
@@ -278,14 +280,14 @@ BitingLizard_AttackMode1:
     sec
     rts
 
-; Attack in mode 2: list $DD60, carry clear.
+; Attack in mode 2: list data_C2DD60, carry clear.
 BitingLizard_AttackMode2:
     .a16
     lda #.loword(data_C2DD60)
     clc
     rts
 
-; Record 5 ChooseHitList hook: list for mode from DC:E2A2.
+; BitingLizard_Record ChooseHitList hook: the list for mode at ScriptedObj_ConstPool+$2A2.
 BitingLizard_ChooseHitList:
     lda a:BossObject::mode,x
     asl a
@@ -313,7 +315,7 @@ BitingLizard_LoadAttack:
     rts
 
 ; Action end test: carry set for spawnParam 1, or when the nearest character is closer than 4 tiles.
-; Executed (coverage).
+; In: X = self. Executed (coverage).
 BitingLizard_TestNearTarget:
     lda a:SetupObject::spawnParam,x
     bne @done
@@ -329,8 +331,8 @@ BitingLizard_TestNearTarget:
     sec
     rts
 
-; Action step: random xSpeed and ySpeed, each -1, 0 or 1 (SetupRng_Range 2, minus 1). The local
-; randomYSpeed entry sets only the y part from a random value (x from $0295). Executed (coverage).
+; Action call (op $10): xSpeed and ySpeed each random -1, 0 or 1 (SetupRng_Range 2, minus 1). The local
+; randomYSpeed entry makes only the y part random and takes x from setupScratch. Executed (coverage).
 SetupObj_SetRandomSpeed:
     .a16
     lda #$0002
@@ -349,9 +351,9 @@ SetupObj_SetRandomSpeed:
     sta a:SetupObject::ySpeed,x
     rts
 
-; Grab step: when the target is free (no effect, displayFlags clear, reaction not $24) puts it into
-; reaction $24 (status bit 0, flinchTimer $20); otherwise skips the next list byte (actionListNext + 1)
-; and goes back to mode 1.
+; Action call (op $10): when the target is free (no effect, displayFlags clear, reaction not $24) puts it
+; into reaction $24 (status bit 0, flinchTimer $20); otherwise skips the next list byte
+; (actionListNext + 1) and goes back to mode 1. In: X = self.
 BitingLizard_GrabTarget:
     lda a:BossObject::targetSlot,x
     xba
@@ -386,9 +388,9 @@ BitingLizard_GrabTarget:
     sta a:BossObject::mode,x
     rts
 
-; Swallow step shared with Aegagropilon: when the target shows animation $A4 (grabbed) and has no
-; effect and no displayFlags, hides it (displayFlags bit 7), status bit 0, flinchTimer $20.
-; Out: Y = target actor.
+; Action call (op $10) and step (op $03), also called by Aegagropilon_SwallowTarget: when the target
+; shows animation $A4 (grabbed) and has no effect and no displayFlags, hides it (displayFlags bit 7),
+; status bit 0, flinchTimer $20. In: X = self. Out: Y = target actor.
 SetupObj_SwallowTarget:
     lda a:BossObject::targetSlot,x
     xba
@@ -480,7 +482,8 @@ BitingLizard_LoadLizardStats:
     jsl Stub_Stats_InitActor
     rts
 
-; Palette row from paletteRows (low byte) = $31 + 2 * spawnParam; plays song 4.
+; Sets palette $31 + 2 * spawnParam into self's palette row (low byte of paletteRows; Setup_SetPaletteRow)
+; and plays song 4.
 BitingLizard_RestorePalette:
     ldx z:<setupCurObject
     lda a:SetupObject::paletteRows,x
@@ -497,8 +500,7 @@ BitingLizard_RestorePalette:
     jsr Setup_PlaySong
     rts
 
-; Gigas Init hook (record 3; Frost Gigas $5E spawnParam 0, Fire Gigas $74 1, Thunder Gigas $7D 2):
-; currentAction 1, mode 0.
+; Gigas_Record Init hook: currentAction 1, mode 0.
 Gigas_Init:
     .a16
     lda #$0001
@@ -506,10 +508,11 @@ Gigas_Init:
     stz a:BossObject::mode,x
     rts
 
-; Gigas ChooseIdleList hook: right after an attack (mode != 0, cleared here) one time in two, else one
-; time in five, picks a random character slot 0-2 as target and returns $DFC2; otherwise targets
-; the nearest character and returns the list for its 4-way direction ($DFBC for odd directions,
-; $DFBE / $DFC0 by bit 1).
+; Gigas_Record ChooseIdleList hook: right after an attack (mode != 0, cleared here) a 1-in-2 roll, then
+; (also when that fails, or not after an attack) a 1-in-5 roll; either success picks a random
+; character slot 0-2 as target and returns data_C2DFC2. Otherwise targets the nearest character and
+; returns the list for its 4-way direction (data_C2DFBC for odd directions, data_C2DFBE / data_C2DFC0
+; by bit 1).
 Gigas_ChooseIdleList:
     lda a:BossObject::mode,x
     beq @rollOneInFive
@@ -549,11 +552,11 @@ Gigas_ChooseIdleList:
     lda #.loword(data_C2DFC0)
     rts
 
-; Gigas ChooseAttack hook: mode = $FFFF; targets the nearest character; facing up (direction 1) and
-; near (distance class < 3): list for spawnParam from DC:E2BD. Else one time in three the list for
-; spawnParam from DC:E2B7; otherwise a random one of two lists per kind (DC:E2A9 Frost, DC:E2AD Fire)
-; or, for the Thunder Gigas, one of three at DC:E2B1 where $DFD4 is only taken when the target's
-; status is clear (else mode 0, carry set). Carry clear when a list is returned.
+; Gigas_Record ChooseAttack hook: mode = $FFFF; targets the nearest character; at 4-way direction 1 and
+; distance class < 3: the list for spawnParam at ScriptedObj_ConstPool+$2BD. Else one time in three
+; the list for spawnParam at +$2B7; otherwise a random one of two lists for spawnParam 0 (+$2A9) or 1
+; (+$2AD), or for spawnParam 2 one of three at +$2B1, where data_C2DFD4 is only taken when the
+; target's status word is clear (else mode 0 and carry set). Carry clear when a list is returned.
 Gigas_ChooseAttack:
     ldx z:<setupCurObject
     lda z:<setupAllOnes
@@ -642,8 +645,9 @@ Gigas_ChooseAttack:
 Gigas_OnDeath:
     rts
 
-; Gigas move routine: targets the nearest character and accelerates toward it in its 8-way direction
-; (SetupObj_AccelerateInDirection, step 4, speed table DC:E2F3), then steps with slide.
+; Action step (op $03): targets the nearest character and accelerates toward it in its 8-way direction
+; (SetupObj_AccelerateInDirection, setupTemp 4, speed table ScriptedObj_ConstPool+$2F3), then steps
+; with slide (SetupObj_StepWithSlide, no speed).
 Gigas_ChaseTarget:
     jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
@@ -663,8 +667,9 @@ Gigas_ChaseTarget:
     jsr SetupObj_StepWithSlide
     rts
 
-; Action call: spawns up to 6 GigasOrb records (flags $A901): per orb its centre offset (params+6/+8,
-; from DC:E2C3), start angles (params / params+2, from DC:E2DB / DC:E2E7) and params+10 = self.
+; Action call (op $10): spawns up to 6 GigasOrb records (flags $A901; stops when no record is free): per
+; orb its centre offset (params+6 / +8, from ScriptedObj_ConstPool+$2C3), start angles (params /
+; params+2, from +$2DB / +$2E7) and params+10 = self.
 Gigas_SpawnOrbs:
     lda z:<setupCurObject
     sta z:<setupScratch
@@ -734,7 +739,8 @@ GigasOrb_Start:
     sta a:Actor::slotState,x
     sta a:SetupObject::params+4,x
 
-; GigasOrb state 1: radius + 4 per frame up to $50 while circling; then state + 1, timer 0.
+; GigasOrb state 1: radius + 4 per frame while it stays below $50, circling; then state + 1, stateTimer 0,
+; falling through into GigasOrb_Hold.
 GigasOrb_Expand:
     ldx z:<setupCurObject
     jsr GigasOrb_AdvanceAngles
@@ -753,7 +759,8 @@ GigasOrb_Expand:
     inc a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
 
-; GigasOrb state 2: circles at full radius for $50 frames, then state + 1.
+; GigasOrb state 2: circles at full radius for $50 frames, then state + 1 and falls through into
+; GigasOrb_Shrink.
 GigasOrb_Hold:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
@@ -786,8 +793,9 @@ GigasOrb_Shrink:
     sec
     rts
 
-; Advances the orb's angles (params + $2A, params+2 + $20) and returns their sine in $0295 and cosine
-; in $0297 (Math_Sin / Math_Cos): different speeds give a looping (Lissajous) path.
+; Advances the orb's angles (params + $2A, params+2 + $20) and returns their sine in setupScratch and
+; cosine in setupScratch+2 (Math_Sin / Math_Cos): different speeds give a looping (Lissajous) path.
+; In: X = orb.
 GigasOrb_AdvanceAngles:
     lda a:SetupObject::params,x
     clc
@@ -839,8 +847,9 @@ GigasOrb_Place:
     sta a:SetupObject::mapY,x
     rts
 
-; Hexas Init hook (record 9, type $6F): z $3F; spawns the HexasPart record (flags $B901, params =
-; self); mode 0; special attack $64.
+; Hexas_Record Init hook: z $3F; spawns the HexasPart record (flags $B901, its params = self; allocation
+; failure is not checked). X is then left on the new part, so the following mode clear and the load of
+; special attack $64 (Stub_Stats_LoadAttackRecord) are done with X = the part.
 Hexas_Init:
     .a16
     lda #$003F
@@ -856,8 +865,8 @@ Hexas_Init:
     jsl Stub_Stats_LoadAttackRecord
     rts
 
-; Hexas ChooseIdleList hook: targets the nearest character (8 directions); closer than 6 tiles the
-; list for targetDir from DC:E314, 8 or more from DC:E31C, else $E146.
+; Hexas_Record ChooseIdleList hook: targets the nearest character (8 directions); closer than 6 tiles the
+; list for targetDir at ScriptedObj_ConstPool+$314, 8 or more at +$31C, else data_C2E146.
 Hexas_ChooseIdleList:
     jsr SetupObj_TargetNearestDir8
     lda a:BossObject::targetSlot,x
@@ -882,9 +891,9 @@ Hexas_ChooseIdleList:
     lda #.loword(data_C2E146)
     rts
 
-; Hexas ChooseAttack hook: when mode bit 15 is set, one time in three a random one of five lists
-; (DC:E324) other than the current mode number; otherwise by the low byte of mode
-; (Hexas_AttackRoutines). Carry clear.
+; Hexas_Record ChooseAttack hook: targets the nearest character; one time in three, when mode bit 15 is
+; set, a random one of five lists (ScriptedObj_ConstPool+$324) unless its number equals the low byte of
+; mode; otherwise by the low byte of mode (Hexas_AttackRoutines). Carry clear.
 Hexas_ChooseAttack:
     jsr SetupObj_TargetNearestDir8
     .a16
@@ -924,7 +933,7 @@ Hexas_AttackRoutines:
     .addr .loword(Hexas_AttackMode3)
     .addr .loword(Hexas_AttackMode4)
 
-; Attack in mode 0: one of two lists at DC:E32E.
+; Attack in mode 0: one of two lists at ScriptedObj_ConstPool+$32E.
 Hexas_AttackMode0:
     .a16
     lda #$0001
@@ -935,7 +944,7 @@ Hexas_AttackMode0:
     clc
     rts
 
-; Attack in mode 1: one of three lists at DC:E332.
+; Attack in mode 1: one of three lists at ScriptedObj_ConstPool+$332.
 Hexas_AttackMode1:
     .a16
     lda #$0002
@@ -946,7 +955,7 @@ Hexas_AttackMode1:
     clc
     rts
 
-; Attack in mode 2: one of three lists at DC:E338.
+; Attack in mode 2: one of three lists at ScriptedObj_ConstPool+$338.
 Hexas_AttackMode2:
     .a16
     lda #$0002
@@ -957,7 +966,7 @@ Hexas_AttackMode2:
     clc
     rts
 
-; Attack in mode 3: one of three lists at DC:E33E.
+; Attack in mode 3: one of three lists at ScriptedObj_ConstPool+$33E.
 Hexas_AttackMode3:
     .a16
     lda #$0002
@@ -968,7 +977,7 @@ Hexas_AttackMode3:
     clc
     rts
 
-; Attack in mode 4: one of three lists at DC:E344.
+; Attack in mode 4: one of three lists at ScriptedObj_ConstPool+$344.
 Hexas_AttackMode4:
     .a16
     lda #$0002
@@ -990,7 +999,7 @@ Hexas_AttackMode4:
 Hexas_OnDeath:
     rts
 
-; Action call: palette row 15 = $38.
+; Action call (op $10): palette $38 into palette row 15 (Setup_SetPaletteRow).
 Hexas_SetPaletteRow15:
     .a16
     lda #$0038
@@ -999,14 +1008,14 @@ Hexas_SetPaletteRow15:
     jsr Setup_SetPaletteRow
     rts
 
-; Action move routine: SetupObj_StepWithSlide without speed (setupZero).
+; Action step (op $03): SetupObj_StepWithSlide without speed (setupZero).
 Hexas_StepWithSlide:
     lda z:<setupZero
     jsr SetupObj_StepWithSlide
     rts
 
-; Action call: palette row 14 fades to palette $78 + mode (paletteRowIds[14] set, SetupObj_SpawnPaletteTask
-; over $20 steps); sound $86.
+; Action call (op $10): palette row 14 to palette $78 + mode (paletteRowIds[14] set, then
+; SetupObj_SpawnPaletteTask with mode $20); sound $86 (X = $0F).
 Hexas_StartRowFade:
     lda a:BossObject::mode,x
     clc
@@ -1089,8 +1098,9 @@ HexasPart_FollowParent:
     sec
     rts
 
-; Looks the parent's pieceXOffset (in $0299) up in the 4 bytes at DC:E34A; when found sets the animation
-; from DC:E34E for that index (carry clear), else carry set. Runs with 8-bit A and index inside.
+; Looks the low byte of the parent's pieceXOffset (in setupScratch+4) up in the 4 bytes at
+; ScriptedObj_ConstPool+$34A; when found sets the animation from the word table at +$34E for that index
+; (carry clear, X = self), else carry set. Runs with 8-bit A and index inside.
 HexasPart_MatchParentFrame:
     sep #$30
     .a8
@@ -1120,9 +1130,8 @@ HexasPart_MatchParentFrame:
     clc
     rts
 
-; Spring Beak Init hook (record 13; Spring Beak $5D spawnParam 0, Axe Beak $76 1): frame bank C7, z $80,
-; mode 0; spawns two SpringBeakPart records (flags $3821, params = self, params+2 = 0 / 1);
-; setupAnimCommandActor = $FFFF.
+; SpringBeak_Record Init hook: frame bank C7, z $80, mode 0; spawns two SpringBeakPart records (flags $3821,
+; params = self, params+2 = 0 / 1; allocation failure is not checked); setupAnimCommandActor = $FFFF.
 SpringBeak_Init:
     jsr SetupObj_SelectFrameBankC7
     .a16
@@ -1165,8 +1174,8 @@ SpringBeak_IdleListRoutines:
     .addr .loword(SpringBeak_IdleListMode1)
     .addr .loword(SpringBeak_IdleListMode2)
 
-; Idle list (mode group 0): targets the nearest character (8 directions); one time in two the list for
-; targetDir from DC:E356, else one of six at DC:E366.
+; Idle list (mode bits 4-7 = 0): targets the nearest character (8 directions); one time in two the list for
+; targetDir at ScriptedObj_ConstPool+$356, else one of six at +$366.
 SpringBeak_IdleListMode0:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir8
@@ -1189,8 +1198,8 @@ SpringBeak_IdleListMode0:
     lda f:ScriptedObj_ConstPool+870,x
     rts
 
-; Idle list (group 1): one time in two the list for targetDir (DC:E356), else the list for mode bits
-; 0-3 from DC:E372.
+; Idle list (mode bits 4-7 = 1): targets the nearest character; one time in two the list for targetDir
+; (ScriptedObj_ConstPool+$356), else the list for mode bits 0-3 at +$372.
 SpringBeak_IdleListMode1:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir8
@@ -1214,7 +1223,8 @@ SpringBeak_IdleListMode1:
     ldx z:<setupCurObject
     rts
 
-; Idle list (group 2): one time in two the list for targetDir (DC:E356), else $E347.
+; Idle list (mode bits 4-7 = 2): targets the nearest character; one time in two the list for targetDir
+; (ScriptedObj_ConstPool+$356), else data_C2E347.
 SpringBeak_IdleListMode2:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir8
@@ -1246,8 +1256,8 @@ SpringBeak_AttackRoutines:
     .addr .loword(SpringBeak_ChooseAttackSpring)
     .addr .loword(SpringBeak_ChooseAttackAxe)
 
-; Spring Beak attack: one time in three, when the target's status is clear, one of two lists at DC:E386;
-; else one of four at DC:E37E. Carry clear.
+; Attack for spawnParam 0: one time in three, when the target's status word is clear, one of two lists at
+; ScriptedObj_ConstPool+$386; else one of four at +$37E. Carry clear.
 SpringBeak_ChooseAttackSpring:
     .a16
     lda #$0002
@@ -1278,7 +1288,7 @@ SpringBeak_ChooseAttackSpring:
     clc
     rts
 
-; Axe Beak attack: one of seven lists at DC:E38A. Carry clear.
+; Attack for spawnParam 1: one of seven lists at ScriptedObj_ConstPool+$38A. Carry clear.
 SpringBeak_ChooseAttackAxe:
     .a16
     lda #$0006
@@ -1296,7 +1306,8 @@ SpringBeak_ChooseAttackAxe:
 SpringBeak_OnDeath:
     rts
 
-; Action call: rotates five colours of the sprite palette shadow (offsets $CE-$D6) by one place.
+; Action step (op $03): rotates five colours of the sprite palette shadow (offsets $CE-$D6) by one place
+; toward the lower offset (the first goes to $D6).
 SpringBeak_RotateColors:
     lda a:spritePaletteShadow+206
     sta z:<setupScratch
@@ -1312,8 +1323,8 @@ SpringBeak_RotateColors:
     sta a:spritePaletteShadow+214
     rts
 
-; Action call: starts a leap from the own position to the leap point (SpringBeak_GetLeapPoint,
-; Math_UnitVector) and computes the speeds (SpringBeak_ComputeLeapSpeeds).
+; Action call (op $10): starts a leap from the own position (setupScratch / setupScratch+4) to the leap point
+; (SpringBeak_GetLeapPoint, Math_UnitVector) and computes the speeds (SpringBeak_ComputeLeapSpeeds).
 SpringBeak_StartLeap:
     lda a:SetupObject::mapX,x
     sta z:<setupScratch
@@ -1324,7 +1335,7 @@ SpringBeak_StartLeap:
     jsr SpringBeak_ComputeLeapSpeeds
     rts
 
-; Leap point by spawnParam (SpringBeak_LeapPointRoutines). Out: $029D / $02A1 = target x / y.
+; Leap point by spawnParam (SpringBeak_LeapPointRoutines). Out: setupScratch+8 / +12 = target x / y.
 SpringBeak_GetLeapPoint:
     lda a:SetupObject::spawnParam,x
     asl a
@@ -1336,8 +1347,8 @@ SpringBeak_LeapPointRoutines:
     .addr .loword(SpringBeak_GetLeapPointSpring)
     .addr .loword(SpringBeak_GetLeapPointAxe)
 
-; Spring Beak leap point: mode 0: the fixed point DC:E398/E39A; mode bit 5 clear: point (mode bits 0-3)
-; from DC:E3A0; set: from DC:E3D0.
+; Leap point for spawnParam 0: mode 0: the fixed point at ScriptedObj_ConstPool+$398 / +$39A; mode bit 5
+; clear: the point for mode bits 0-3 at +$3A0; set: at +$3D0. Out: setupScratch+8 / +12, X = self.
 SpringBeak_GetLeapPointSpring:
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
@@ -1373,7 +1384,7 @@ SpringBeak_GetLeapPointSpring:
     ldx z:<setupCurObject
     rts
 
-; Axe Beak leap point: the same with DC:E39C, DC:E3B8 and DC:E3D8.
+; Leap point for spawnParam 1: the same with ScriptedObj_ConstPool+$39C, +$3B8 and +$3D8.
 SpringBeak_GetLeapPointAxe:
     ldx z:<setupCurObject
     lda a:BossObject::mode,x
@@ -1409,9 +1420,9 @@ SpringBeak_GetLeapPointAxe:
     ldx z:<setupCurObject
     rts
 
-; Leap speeds for a flight of 60 frames: t = length ($02AD) / 60 (16.16, Math_Divide32); xSpeed /
-; ySpeed (with Sub) = t * unit vector ($02A5 / $02A9, Math_MultiplySigned32); zSpeed = |setupGravity| * 30
-; (half the flight up, half down).
+; Leap speeds for a flight of 60 frames: t = length (setupScratch+24) / 60 (16.16, Math_Divide32); xSpeed /
+; ySpeed (with Sub) = t * unit vector (setupScratch+16 / +20, Math_MultiplySigned32); zSpeed =
+; |setupGravity| * 30 (half the flight up, half down).
 SpringBeak_ComputeLeapSpeeds:
     stz z:<mathOperandA
     lda z:<(setupScratch+24)
@@ -1650,9 +1661,10 @@ SpringBeakPart_Start:
     lda #.loword(SpringBeakPart_FollowParent)
     sta a:SetupObject::actionHandler,x
 
-; SpringBeakPart state 1: copies the parent's mirroring (flags bit 6); when the parent's pieceYOffset
-; byte changes (kept in params+4) looks it up in SpringBeakPart_FrameKeys and sets the matching
-; animation from SpringBeakPart_Anims; frees itself (carry set) once the parent reaches state 6.
+; SpringBeakPart state 1: copies the parent's mirroring (flags bit 6); when the low byte of the parent's
+; pieceYOffset changes (kept in params+4) looks it up in the 4 bytes of SpringBeakPart_FrameKeys and sets
+; the matching animation from SpringBeakPart_Anims (not found: entry 4, the word after the four); frees
+; itself (carry set) once the parent's state is 6 or more.
 SpringBeakPart_Run:
     ldx z:<setupCurObject
     ldy a:SetupObject::params,x
@@ -1782,8 +1794,7 @@ SpringBeakPart_OffsetsY:
     .word $000C, $0006
     .word $0008
 
-; Vampire Init hook (record 4; Vampire $62 spawnParam 0, Buffy $78 1): z $40; Buffy gets flags bits 0-1
-; = 1 (palette).
+; Vampire_Record Init hook: z $40; with spawnParam non-zero sets flags bits 0-1 (SETUPOBJ_CAMERA_MASK) to 1.
 Vampire_Init:
     .a16
     lda #$0040
@@ -1797,8 +1808,9 @@ Vampire_Init:
 @done:
     rts
 
-; Vampire ChooseIdleList hook: targets the nearest character (4 directions). Mode 0: two times in three
-; the list for targetDir from DC:E3E0, else $E5D6. Mode != 0: $E5D9 one time in four, else $E5DC.
+; Vampire_Record ChooseIdleList hook: targets the nearest character (4 directions). Mode 0: two times in
+; three the list for targetDir at ScriptedObj_ConstPool+$3E0, else data_C2E5D6. Mode != 0: data_C2E5D9
+; one time in four, else data_C2E5DC.
 Vampire_ChooseIdleList:
     jsr SetupObj_TargetNearestDir4
     lda a:BossObject::mode,x
@@ -1826,9 +1838,9 @@ Vampire_ChooseIdleList:
     lda #.loword(data_C2E5D9)
     rts
 
-; Vampire ChooseAttack hook: mode 0: closer than 4 tiles and not targetDir 3, the list for targetDir from
-; DC:E3E8, else $E5F0. Mode != 0: one of three lists at DC:E3EE (Vampire) or one of six at DC:E3F4
-; (Buffy). Carry clear.
+; Vampire_Record ChooseAttack hook: mode 0: closer than 4 tiles and not targetDir 3, the list for targetDir at
+; ScriptedObj_ConstPool+$3E8, else data_C2E5F0. Mode != 0: one of three lists at +$3EE (spawnParam
+; 0) or one of six at +$3F4 (spawnParam non-zero). Carry clear.
 Vampire_ChooseAttack:
     jsr SetupObj_TargetNearestDir4
     lda a:BossObject::mode,x
@@ -1876,8 +1888,8 @@ Vampire_ChooseAttack:
 Vampire_OnDeath:
     rts
 
-; Action call: spawns a VampireShot (flags $A901) 32 above self with the speed for targetDir (DC:E440),
-; the same target slot and params = self.
+; Action call (op $10): spawns a VampireShot (flags $A901) $20 above self (mapY - $20) with the speed for
+; targetDir (ScriptedObj_ConstPool+$440, x and y words), the same target slot and params = self.
 Vampire_SpawnShot:
     lda a:SetupObject::mapX,x
     sta z:<setupScratch
@@ -1917,8 +1929,8 @@ Vampire_SpawnShot:
 @done:
     rts
 
-; Action call: spawns a VampireEffect (flags $A920 + own palette bits) at the own position and z,
-; params = self.
+; Action call (op $10): spawns a VampireEffect (flags $A920 plus self's flags bits 0-1, the camera bits) at
+; the own position and z, params = self; allocation failure is not checked.
 Vampire_SpawnEffect:
     lda a:SetupObject::mapX,x
     sta z:<setupScratch
@@ -1945,8 +1957,9 @@ Vampire_SpawnEffect:
     sta a:SetupObject::params,x
     rts
 
-; Grab step: when the target is free (status bits $C568 and effectState clear) puts it into reaction $19
-; (status bit 0, flinchTimer $20, height $18) at the own position, y + 1 (held up by the Vampire).
+; Action step and mover (op $03 and op $02 of Vampire_Action0A): when the target is free (status bits $C568
+; and effectState clear) puts it into reaction $19 (status bit 0, flinchTimer $20, height $18) at the
+; own position, y + 1 (held up by the Vampire). In: X = self.
 Vampire_GrabTarget:
     lda a:BossObject::targetSlot,x
     xba
@@ -2020,7 +2033,8 @@ VampireEffect_States:
     .addr .loword(VampireEffect_Start)
     .addr .loword(VampireEffect_Wait)
 
-; VampireEffect state 0: animation $D9, slotState 1, screenY $7FF (drawn in front); falls into Wait.
+; VampireEffect state 0: state + 1, animation $D9, slotState 1, screenY $7FF (drawn in front); falls through
+; into VampireEffect_Wait.
 VampireEffect_Start:
     ldx z:<setupCurObject
     inc a:SetupObject::state,x
@@ -2056,8 +2070,8 @@ Vampire_TestRisen:
     cmp #$0060
     rts
 
-; Action move routine: targetDir = 4-way direction to the target; adds the acceleration for it
-; (DC:E400, 4 words: x, y as 16.16) to the speeds and moves with collision.
+; Action mover (op $02): targetDir = 4-way direction to the target; adds the acceleration for it
+; (ScriptedObj_ConstPool+$400, 4 words: x, y as 16.16) to the speeds and moves with collision.
 Vampire_AccelerateTowardTarget:
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetDirection4ToTarget
@@ -2093,7 +2107,8 @@ Vampire_AccelerateTowardTarget:
     jsr SetupObj_MoveWithCollision
     rts
 
-; Action move routine: speed toward the target by its 8-way direction from DC:E420, move with collision.
+; Action mover (op $02): speed toward the target by its 8-way direction (Math_Direction8, from self to the
+; target) from ScriptedObj_ConstPool+$420; moves with collision.
 Vampire_SteerTowardTarget:
     lda a:BossObject::targetSlot,x
     xba
@@ -2139,8 +2154,8 @@ VampireShot_States:
     .addr .loword(VampireShot_Start)
     .addr .loword(VampireShot_Home)
 
-; VampireShot state 0: animation $E5, z 0, slotState 1, the target's layer, action handler
-; SetupObj_MoveAndTestMap; falls into Home.
+; VampireShot state 0: animation $E5, params+2 and z 0, slotState 1, the target's layer, action handler
+; SetupObj_MoveAndTestMap; falls through into VampireShot_Home.
 VampireShot_Start:
     ldx z:<setupCurObject
     inc a:SetupObject::state,x
@@ -2166,9 +2181,10 @@ VampireShot_Start:
     lda #.loword(SetupObj_MoveAndTestMap)
     sta a:SetupObject::actionHandler,x
 
-; VampireShot state 1: every third frame re-aims at the target (targetSlot) with
-; SetupObj_AccelerateInDirection (step 2, table DC:E440); draws at its map y; the carry of
-; SetupObj_TestShotDone is returned (set = free).
+; VampireShot state 1: re-aims at the target (targetSlot) with SetupObj_AccelerateInDirection (setupTemp 2,
+; table ScriptedObj_ConstPool+$440) every frame (the counter in params+2 is cleared each time it is
+; below 3, so it never reaches 3); draws at its map y; the carry of SetupObj_TestShotDone is returned
+; (set = free).
 VampireShot_Home:
     ldx z:<setupCurObject
     inc a:SetupObject::params+2,x
@@ -2196,8 +2212,8 @@ VampireShot_Home:
 @done:
     rts
 
-; Dark Lich Init hook (record 8, type $79): spawns the DarkLichPart record (flags $2909, params = self);
-; mode 0.
+; DarkLich_Record Init hook: spawns the DarkLichPart record (flags $2909, its params = self; allocation
+; failure is not checked). X is then left on the new part, so the following mode clear hits the part.
 DarkLich_Init:
     stx z:<setupScratch
     .i16
@@ -2209,10 +2225,11 @@ DarkLich_Init:
     stz a:BossObject::mode,x
     rts
 
-; Dark Lich ChooseIdleList hook. Mode bit 0 clear: one time in five $E85C, else the list for the
-; target's 4-way direction from DC:E461 (closer than 8 tiles) or DC:E469. Bit 0 set: targets the
-; nearest character; bit 15 clear: one time in five $E860, else DC:E479 for targetDir (0 = one of
-; two at DC:E471); bit 15 set: DC:E481 for targetDir (0 = one of two at DC:E475).
+; DarkLich_Record ChooseIdleList hook. Mode bit 0 clear: one time in five data_C2E85C, else targets the
+; nearest character and takes the list for its 4-way direction at ScriptedObj_ConstPool+$461 (closer
+; than 8 tiles) or +$469. Bit 0 set: targets the nearest character; bit 15 clear: one time in five
+; data_C2E860, else the entry for targetDir at +$479 (an entry of 0 means one of two at +$471); bit 15
+; set: the entry at +$481 (0 means one of two at +$475).
 DarkLich_ChooseIdleList:
     lda a:BossObject::mode,x
     .a16
@@ -2283,9 +2300,9 @@ DarkLich_ChooseIdleList:
     lda f:ScriptedObj_ConstPool+1141,x
     rts
 
-; Dark Lich ChooseAttack hook. Mode bit 0 clear: toggles bit 15 and takes one of seven lists at DC:E489
-; (bit 15 now clear) or one of nine at DC:E497 (now set). Bit 0 set: $E894 while bit 15 is clear,
-; else carry set (idle list).
+; DarkLich_Record ChooseAttack hook. Mode bit 0 clear: toggles bit 15 and takes one of seven lists at
+; ScriptedObj_ConstPool+$489 (bit 15 now clear) or one of nine at +$497 (now set). Bit 0 set:
+; data_C2E894 while bit 15 is clear, else carry set (no attack).
 DarkLich_ChooseAttack:
     lda a:BossObject::mode,x
     .a16
@@ -2319,7 +2336,7 @@ DarkLich_ChooseAttack:
     sec
     rts
 
-; Dark Lich ChooseHitList hook: $E84A (mode bit 0 clear) or $E84C (set).
+; DarkLich_Record ChooseHitList hook: DarkLich_HitList (mode bit 0 clear) or data_C2E84C (set).
 DarkLich_ChooseHitList:
     lda a:BossObject::mode,x
     .a16
@@ -2335,7 +2352,7 @@ DarkLich_ChooseHitList:
 DarkLich_OnDeath:
     rts
 
-; Action call: BG2 off the main screen and on the sub screen, colour math on BG1 (TM / TS / CGADSUB
+; Action step (op $03): BG2 off the main screen and on the sub screen, colour math on BG1 (TM / TS / CGADSUB
 ; from their shadows with bit 1 cleared / set, bit 0 set): the Dark Lich's see-through phase.
 DarkLich_BlendLayer2:
     sep #$20
@@ -2367,7 +2384,8 @@ DarkLich_RestoreLayers:
     .a16
     rts
 
-; Action call: palette rows 6 and 7 fade to palette 0 over $36 steps (paletteRowIds 0, two palette tasks).
+; Action call (op $10): palette rows 6 and 7 to palette 0 (paletteRowIds 0, two palette tasks of mode $36,
+; SetupObj_SpawnPaletteTask).
 DarkLich_FadeRowsToZero:
     sep #$20
     .a8
@@ -2389,8 +2407,8 @@ DarkLich_FadeRowsToZero:
     jsr SetupObj_SpawnPaletteTask
     rts
 
-; Action call: palette row 13 = $44; rows 6 and 7 fade to $44 / $3F over $36 steps; unpacks entry $25
-; to RAM (Setup_UnpackEntryToRam).
+; Action call (op $10): palette row 13 = $44; rows 6 and 7 to palettes $44 / $3F by palette tasks of mode $36
+; (paletteRowIds 6 and 7 are both set to $44); unpacks entry $25 to RAM (Setup_UnpackEntryToRam).
 DarkLich_FadeRowsToGlow:
     .a16
     lda #$0044
@@ -2419,7 +2437,7 @@ DarkLich_FadeRowsToGlow:
     jsr Setup_UnpackEntryToRam
     rts
 
-; Action call: palette row 13 = $3C; rows 6 and 7 fade to $42 / $3F over $36 steps.
+; Action call (op $10): palette row 13 = $3C; rows 6 and 7 to palettes $42 / $3F by palette tasks of mode $36.
 DarkLich_FadeRowsToNormal:
     .a16
     lda #$003C
@@ -2473,8 +2491,8 @@ DarkLichPart_Start:
     stz a:SetupObject::params+2,x
     stz a:SetupObject::params+4,x
 
-; DarkLichPart state 1: at the parent's map position, matches its action and cycles the palettes;
-; when the parent reaches state 4 (dying) state + 1.
+; DarkLichPart state 1: at the parent's map position, matches its action and cycles the palettes (Y = parent
+; for both); when the parent's state is 4 or more (death states) state + 1.
 DarkLichPart_FollowParent:
     ldx z:<setupCurObject
     ldy a:SetupObject::params,x
