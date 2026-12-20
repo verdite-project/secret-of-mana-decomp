@@ -437,6 +437,32 @@ class Finder:
                 return ins.val & 0xFFFF
         return None
 
+    def _adc_base_cell(self, off, ins, uses):
+        """`... / adc #base / sta cell` where cell is a long pointer whose bank byte is one immediate:
+        the immediate is the base of a table indexed by the computed offset, when it is exactly a
+        labelled data object (SetupObj_LoadColorSet C2:1155 `adc #$1000` = Pal_Sprites, bank $C8)."""
+        p = self.p
+        nx = p.insn.get(off + ins.ln)
+        if nx is None or ST_REG.get(nx.op) != "A" or nx.m:
+            return
+        cell = self._cell(nx, off + ins.ln)
+        r = p.routine_of(off)
+        u = uses.get(r)
+        if cell is None or not u or ("l",) not in u.get(cell, ()):
+            return
+        bank, bsite, bval = self._near_bank_store(off, cell + 2)
+        if bank is None:
+            bank, bsite, bval = self._bank_store(r, cell + 2)
+        if bank is None:
+            return
+        o = _is_rom_addr(p, (bank << 16) | ins.val)
+        if o is None or p.kind[o] != 0 or o not in p.labels:
+            return
+        E, V = target_expr(p, o)
+        if E is not None:
+            self.add(off, ".loword(%s)" % E, "ptr24 table base added to an offset, stored to [%s] (bank $%02X)" % (
+                "$%04X" % cell, bank))
+
     def ptr_cells(self):
         p = self.p
         # uses of cells as indirect bases, per routine
@@ -508,6 +534,9 @@ class Finder:
                             E, V = target_expr(p, o)
                             if E is not None:
                                 self.add(off, ".loword(%s)" % E, "xptr adc base, then the index of %s" % fa(canon(ib[1])))
+                                continue
+                if not ins.m:
+                    self._adc_base_cell(off, ins, uses)
                 continue
             if reg is None or ins.ln != 3:
                 continue

@@ -1,3 +1,4 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
 C2:004F .loword(Setup_Scripts)  # ptrarg A of the call at C2:0052
+C2:1157 .loword(Pal_Sprites)  # ptr24 table base added to an offset, stored to [$0276] (bank $C8)
