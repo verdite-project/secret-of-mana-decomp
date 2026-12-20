@@ -299,7 +299,7 @@ TileGfx_LoadAnimatedTiles:
     .a8
     .i8
     ldx z:ram_7E001C
-    lda f:data_C80400,x
+    lda f:TileAnim_Sets,x
     rep #$30
     .a16
     .i16
@@ -311,7 +311,7 @@ TileGfx_LoadAnimatedTiles:
     lda #$00
     sta z:ram_7E0000
 @loc_C1F5E3:
-    lda f:data_C80441,x
+    lda f:TileAnim_Sets+65,x
     and #$3F
     asl a
     ora #$80

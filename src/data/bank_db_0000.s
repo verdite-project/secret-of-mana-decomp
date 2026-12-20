@@ -7,7 +7,9 @@
 .segment "BANK_DB"
 
 .export data_DBDE3F, data_DBE0A0, data_DBE38A, data_DBE617, data_DBE908, data_DBEA58, data_DBEB4D
-.export data_DBEE29, data_DBF042, data_DBF223, data_DBF423, data_DBF5E8
+.export data_DBEE29, data_DBF042, data_DBF223, data_DBF423, data_DBF5E8, data_DBF7BC, data_DBF7DC
+.export data_DBF7FC, data_DBF81C, data_DBF83C, data_DBF85C, data_DBF87C, data_DBF89C, data_DBF8BC
+.export data_DBF8DC, data_DBF8FC
 
 data_DB0000:
     .incbin "assets/lz/lz_DB0000.lz"
@@ -98,5 +100,38 @@ data_DBF423:
 
 data_DBF5E8:
     .incbin "assets/gfx/packed/mh_DBF5E8.bin"
-    .incbin "rom/DBF79D.bin"
-    .res 210, $FF
+    .incbin "rom/DBF79D.bin", $0, $1F
+
+data_DBF7BC:
+    .incbin "rom/DBF79D.bin", $1F, $20
+
+data_DBF7DC:
+    .incbin "rom/DBF79D.bin", $3F, $20
+
+data_DBF7FC:
+    .incbin "rom/DBF79D.bin", $5F, $20
+
+data_DBF81C:
+    .incbin "rom/DBF79D.bin", $7F, $12
+    .res 14, $FF
+
+data_DBF83C:
+    .res 32, $FF
+
+data_DBF85C:
+    .res 32, $FF
+
+data_DBF87C:
+    .res 32, $FF
+
+data_DBF89C:
+    .res 32, $FF
+
+data_DBF8BC:
+    .res 32, $FF
+
+data_DBF8DC:
+    .res 32, $FF
+
+data_DBF8FC:
+    .res 4, $FF

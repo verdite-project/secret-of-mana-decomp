@@ -10,7 +10,7 @@
 .export data_C7714D, data_C77153, data_C77154, data_C77159, data_C77161, data_C77169, data_C7716A
 .export data_C77259, data_C7725A, data_C77299, Text_MenuLabels, data_C776AF, data_C776D1
 .export data_C776E3, data_C776F5, data_C77765, data_C777C7, data_C777D1, data_C777E5, data_C77805
-.export Text_StatusScreen, data_C77BB7, BootProgram_Lz, BootData_Lz, data_C7C1C0, data_C7D000
+.export Text_StatusScreen, data_C77BB7, BootProgram_Lz, BootData_Lz, data_C7C1C0, SetupFrames_C7
 .export data_C7FB00, data_C7FBA0, data_C7FBB8, data_C7FBE0, data_C7FBE1
 
     .incbin "rom/C77129.bin", $0, $C
@@ -113,22 +113,22 @@ BootData_Lz:
 
 data_C7C1C0:
     .incbin "assets/lz/lz_C7C1C0.lz"
-    .incbin "rom/C7C4F5.bin", $0, $B0B
 
-data_C7D000:
-    .incbin "rom/C7C4F5.bin", $B0B, $2B00
+SetupFrames_C7:
+    .incbin "assets/setup/frames_c7.bin"
+    .incbin "rom/C7FA22.bin", $0, $DE
 
 data_C7FB00:
-    .incbin "rom/C7C4F5.bin", $360B, $A0
+    .incbin "rom/C7FA22.bin", $DE, $A0
 
 data_C7FBA0:
-    .incbin "rom/C7C4F5.bin", $36AB, $18
+    .incbin "rom/C7FA22.bin", $17E, $18
 
 data_C7FBB8:
-    .incbin "rom/C7C4F5.bin", $36C3, $28
+    .incbin "rom/C7FA22.bin", $196, $28
 
 data_C7FBE0:
-    .incbin "rom/C7C4F5.bin", $36EB, $1
+    .incbin "rom/C7FA22.bin", $1BE, $1
 
 data_C7FBE1:
-    .incbin "rom/C7C4F5.bin", $36EC, $41F
+    .incbin "rom/C7FA22.bin", $1BF, $41F

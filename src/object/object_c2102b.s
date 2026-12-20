@@ -608,7 +608,7 @@ SetupObj_StepAnimScript:
     lda a:SetupObject::animScript,x
     asl a
     tax
-    lda f:data_DBF9A8,x
+    lda f:SetupAnim_ScriptTable,x
     sta z:<setupWorkPtr
     ldx z:<setupCurObject
     sep #$20
@@ -1240,7 +1240,7 @@ ObjAnim_StartScript:
     stz a:SetupObject::animPos,x
     asl a
     tax
-    lda f:data_DBF9A8,x
+    lda f:SetupAnim_ScriptTable,x
     sta z:<setupWorkPtr
     .i16
     ldy #$0000
@@ -3257,7 +3257,7 @@ Setup_OpUnpackLzVramHigh:
 ; $400-byte block DB:(D0:BB0C[n]) into 7F:7000 + $400 * (index & 3). Called from C2:33BE (object_2).
 Setup_UnpackSetListToRam:
     tax
-    lda f:data_D0BAC0,x
+    lda f:SetupGfx_Sets,x
     .a16
     and #$00FF
     asl a
@@ -3265,13 +3265,13 @@ Setup_UnpackSetListToRam:
     sta z:<mathOperandA
 @loc_C22482:
     ldx z:<mathOperandA
-    lda f:data_D0BADF,x
+    lda f:SetupGfx_Sets+31,x
     and #$00FF
     cmp #$00FF
     beq @loc_C224C2
     asl a
     tax
-    lda f:data_D0BB0C,x
+    lda f:SetupGfx_Sets+76,x
     sta z:<setupSrcPtr
     lda #$0400
     sta z:<ram_7E0268
@@ -3308,17 +3308,17 @@ Setup_UnpackEntryToRam:
     tax
     sep #$20
     .a8
-    lda f:data_D0BC52,x
+    lda f:SetupGfx_Entries,x
     sta z:<(setupSrcPtr+2)
-    lda f:data_D0BC53,x
+    lda f:SetupGfx_Entries+1,x
     sta z:<(setupDestPtr+2)
     rep #$20
     .a16
-    lda f:data_D0BC54,x
+    lda f:SetupGfx_Entries+2,x
     sta z:<setupSrcPtr
-    lda f:data_D0BC56,x
+    lda f:SetupGfx_Entries+4,x
     sta z:<setupDestPtr
-    lda f:data_D0BC58,x
+    lda f:SetupGfx_Entries+6,x
     sta z:<ram_7E0268
     stz z:<mathQuadrant
     stz z:<mathSector
@@ -3382,15 +3382,15 @@ Setup_UnpackEntryToVram:
     tax
     sep #$20
     .a8
-    lda f:data_D0BC52,x
+    lda f:SetupGfx_Entries,x
     sta z:<(setupSrcPtr+2)
     rep #$20
     .a16
-    lda f:data_D0BC54,x
+    lda f:SetupGfx_Entries+2,x
     sta z:<setupSrcPtr
-    lda f:data_D0BC56,x
+    lda f:SetupGfx_Entries+4,x
     sta f:VMADDL
-    lda f:data_D0BC58,x
+    lda f:SetupGfx_Entries+6,x
     sta z:<ram_7E0268
     stz z:<mathQuadrant
     stz z:<mathSector
@@ -3458,17 +3458,17 @@ Setup_UnpackEntryToVramHigh:
     asl a
     asl a
     tax
-    lda f:data_D0BC56,x
+    lda f:SetupGfx_Entries+4,x
     sta f:VMADDL
-    lda f:data_D0BC54,x
+    lda f:SetupGfx_Entries+2,x
     sta z:<setupSrcPtr
-    lda f:data_D0BC58,x
+    lda f:SetupGfx_Entries+6,x
     sta z:<ram_7E0268
     stz z:<mathQuadrant
     stz z:<mathSector
     sep #$20
     .a8
-    lda f:data_D0BC52,x
+    lda f:SetupGfx_Entries,x
     sta z:<(setupSrcPtr+2)
     rep #$20
     .a16
@@ -3526,14 +3526,14 @@ Setup_UnpackLzEntryToVram:
     asl a
     asl a
     tax
-    lda f:data_D0BC52,x
+    lda f:SetupGfx_Entries,x
     sta z:<ram_7E0295
     sta z:<ram_7E029D
-    lda f:data_D0BC54,x
+    lda f:SetupGfx_Entries+2,x
     sta z:<ram_7E0297
-    lda f:data_D0BC56,x
+    lda f:SetupGfx_Entries+4,x
     sta z:<ram_7E0299
-    lda f:data_D0BC58,x
+    lda f:SetupGfx_Entries+6,x
     sta z:<ram_7E029B
     .i16
     ldy #$6000
@@ -3565,14 +3565,14 @@ Setup_UnpackLzEntryToVramHigh:
     asl a
     asl a
     tax
-    lda f:data_D0BC52,x
+    lda f:SetupGfx_Entries,x
     sta z:<ram_7E0295
     sta z:<ram_7E029D
-    lda f:data_D0BC54,x
+    lda f:SetupGfx_Entries+2,x
     sta z:<ram_7E0297
-    lda f:data_D0BC56,x
+    lda f:SetupGfx_Entries+4,x
     sta z:<ram_7E0299
-    lda f:data_D0BC58,x
+    lda f:SetupGfx_Entries+6,x
     sta z:<ram_7E029B
     .i16
     ldy #$6000
@@ -3619,7 +3619,7 @@ Setup_LoadPaletteRow:
     tya
     asl a
     tax
-    lda f:data_D0BB24,x
+    lda f:SetupGfx_Sets+100,x
     sta f:A1TL7
     lda #$0020
     sta f:DASL7
@@ -3665,7 +3665,7 @@ Setup_CopyPaletteRow:
     tya
     asl a
     tax
-    lda f:data_D0BB24,x
+    lda f:SetupGfx_Sets+100,x
     sta z:<setupWorkPtr
     .i16
     ldy #$0000
@@ -3726,7 +3726,7 @@ SetupObj_PaletteTaskHandler:
     tax
     lda z:<ram_7E0266
     clc
-    adc f:data_D0BB24,x
+    adc f:SetupGfx_Sets+100,x
     sta z:<setupWorkPtr
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
@@ -3763,7 +3763,7 @@ SetupObj_PaletteTaskHandler:
     tax
     lda #$C200
     sta z:<(setupSrcPtr+1)
-    lda f:data_D0BB24,x
+    lda f:SetupGfx_Sets+100,x
     sta z:<setupSrcPtr
     .i16
     ldy #$0000

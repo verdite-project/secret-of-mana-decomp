@@ -523,7 +523,7 @@ Mode7Scene_LoadGraphics:
     lda #$C6
     pha
     plb
-    ldx #.loword(data_C66A00)
+    ldx #.loword(Mode7Scene_Tiles)
     ldy #$0200
 @loc_C643FC:
     lda a:$0000,x
@@ -540,7 +540,7 @@ Mode7Scene_LoadGraphics:
     dey
     bne @loc_C643FC
     jsr Mode7Scene_WaitVblankLong
-    ldx #.loword(data_C675D0)
+    ldx #.loword(Mode7Scene_Colours)
     lda #$00
     sta f:CGADD
     lda a:$0000,x
@@ -559,7 +559,7 @@ Mode7Scene_LoadGraphics:
     bne @loc_C6442C
     lda #$80
     sta f:CGADD
-    ldx #.loword(data_C675F0)
+    ldx #.loword(Mode7Scene_SpriteColours)
     ldy #$0008
 @loc_C6444B:
     lda a:$0000,x
@@ -577,9 +577,9 @@ Mode7Scene_LoadGraphics:
     sta a:DMAP0
     lda #$18
     sta a:BBAD0
-    ldx #.loword(data_C66700)
+    ldx #.loword(Mode7Scene_SpriteTiles)
     stx a:A1TL0
-    lda #^data_C66700
+    lda #^Mode7Scene_SpriteTiles
     sta a:A1B0
     ldx #$0080
     stx a:DASL0
@@ -638,7 +638,7 @@ Mode7Scene_SetMatrix:
 @loc_C644F3:
     asl a
     tax
-    lda a:data_C646EA,x
+    lda a:Mode7Scene_Sine,x
     sta z:displaySettingByte
     lda z:sceneScaleA
     jsr Mode7Scene_DivideSine
@@ -662,7 +662,7 @@ Mode7Scene_SetMatrix:
     and #$00FF
     asl a
     tax
-    lda a:data_C646EA,x
+    lda a:Mode7Scene_Sine,x
     sta z:displaySettingByte
     lda z:sceneScaleA
     jsr Mode7Scene_DivideSine

@@ -631,7 +631,7 @@ loc_D0CB2F:
 
 ; Copies one icon colour (D2:C900 + X) or the matching grey when the entry is disabled.
 RingMenu_CopyIconColour:
-    lda f:data_D2C900,x
+    lda f:RingMenu_IconColours,x
     phx
     pha
     ldx a:ringTemp

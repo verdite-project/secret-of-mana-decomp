@@ -943,7 +943,7 @@ Mantis_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE000,x
+    lda f:ScriptedObj_ConstPool,x
     rts
 
 ; Mantis decideRoutine: Mantis_AttackChoosers[spawnParam] (0 = Mantis Ant, 1 = Metal Mantis).
@@ -995,7 +995,7 @@ Mantis_ChooseAttackAnt:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE010,x
+    lda f:ScriptedObj_ConstPool+16,x
     clc
     rts
 
@@ -1019,7 +1019,7 @@ Mantis_ChooseAttackMetal:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE020,x
+    lda f:ScriptedObj_ConstPool+32,x
     clc
     rts
 @loc_C23E06:
@@ -1029,7 +1029,7 @@ Mantis_ChooseAttackMetal:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE024,x
+    lda f:ScriptedObj_ConstPool+36,x
     clc
     rts
 @loc_C23E19:
@@ -1037,7 +1037,7 @@ Mantis_ChooseAttackMetal:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE010,x
+    lda f:ScriptedObj_ConstPool+16,x
     clc
     rts
 
@@ -1117,9 +1117,9 @@ Mantis_SpawnHomingShot:
     asl a
     asl a
     tax
-    lda f:data_DCE028,x
+    lda f:ScriptedObj_ConstPool+40,x
     sta z:<ram_7E0299
-    lda f:data_DCE02A,x
+    lda f:ScriptedObj_ConstPool+42,x
     sta z:<ram_7E029B
     .i16
     ldy #$2801
@@ -1276,7 +1276,7 @@ Kilroy_ChooseIdleList:
     clc
     adc a:BossObject::phaseOffset,x
     tax
-    lda f:data_DCE068,x
+    lda f:ScriptedObj_ConstPool+104,x
     rts
 
 ; When HP <= hpMax / 2: phaseOffset = 8, z = 32, carry set. Carry clear otherwise.
@@ -1332,7 +1332,7 @@ Kilroy_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE078,x
+    lda f:ScriptedObj_ConstPool+120,x
     clc
     rts
 @loc_C24018:
@@ -1341,14 +1341,14 @@ Kilroy_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE080,x
+    lda f:ScriptedObj_ConstPool+128,x
     clc
     rts
 @loc_C24028:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE088,x
+    lda f:ScriptedObj_ConstPool+136,x
     clc
     rts
 @halfHp:
@@ -1375,7 +1375,7 @@ Kilroy_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE090,x
+    lda f:ScriptedObj_ConstPool+144,x
     clc
     rts
 @loc_C24068:
@@ -1384,14 +1384,14 @@ Kilroy_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE098,x
+    lda f:ScriptedObj_ConstPool+152,x
     clc
     rts
 @loc_C24078:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE0A0,x
+    lda f:ScriptedObj_ConstPool+160,x
     clc
     rts
 
@@ -1471,12 +1471,12 @@ KilroyTop_MatchAction:
     bne @loc_C24103
     lda a:SetupObject::params+2,x
     tax
-    lda f:data_DCE0A8,x
+    lda f:ScriptedObj_ConstPool+168,x
     bra @loc_C2410B
 @loc_C24103:
     lda a:SetupObject::params+2,x
     tax
-    lda f:data_DCE0D0,x
+    lda f:ScriptedObj_ConstPool+208,x
 @loc_C2410B:
     and #$00FF
     beq @loc_C24141
@@ -1491,7 +1491,7 @@ KilroyTop_MatchAction:
     jsr SetupObj_SetAnimation
     lda a:SetupObject::params+2,x
     tax
-    lda f:data_DCE103,x
+    lda f:ScriptedObj_ConstPool+259,x
     and #$00C0
     sta z:<ram_7E0295
     ldx z:<setupCurObject
@@ -1651,7 +1651,7 @@ KettleKin_ChooseIdleList:
     clc
     adc a:BossObject::phaseOffset,x
     tax
-    lda f:data_DCE136,x
+    lda f:ScriptedObj_ConstPool+310,x
     rts
 
 ; Kettle Kin decideRoutine: far: $D4B3 ($D4CB at half HP) on a 1-in-256 chance, else carry set; near:
@@ -1685,7 +1685,7 @@ KettleKin_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE146,x
+    lda f:ScriptedObj_ConstPool+326,x
     clc
     rts
 @loc_C24274:
@@ -1694,7 +1694,7 @@ KettleKin_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE14E,x
+    lda f:ScriptedObj_ConstPool+334,x
     clc
     rts
 @loc_C24284:
@@ -1725,7 +1725,7 @@ KettleKin_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE156,x
+    lda f:ScriptedObj_ConstPool+342,x
     clc
     rts
 @loc_C242BE:
@@ -1734,7 +1734,7 @@ KettleKin_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE15E,x
+    lda f:ScriptedObj_ConstPool+350,x
     clc
     rts
 @loc_C242CE:
@@ -1783,21 +1783,21 @@ Minotaur_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE166,x
+    lda f:ScriptedObj_ConstPool+358,x
     rts
 @loc_C24318:
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE176,x
+    lda f:ScriptedObj_ConstPool+374,x
     rts
 @loc_C24324:
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE16E,x
+    lda f:ScriptedObj_ConstPool+366,x
     rts
 
 ; When HP <= hpMax / 2: phaseOffset = 8, carry set.
@@ -1824,7 +1824,7 @@ Minotaur_ChooseAttack:
     lda a:SetupObject::spawnParam,x
     asl a
     tax
-    lda f:data_DCE17E,x
+    lda f:ScriptedObj_ConstPool+382,x
     clc
     rts
 @loc_C24356:
@@ -1860,7 +1860,7 @@ Minotaur_ChooseAttack:
     clc
     adc z:<ram_7E021A
     tax
-    lda f:data_DCE182,x
+    lda f:ScriptedObj_ConstPool+386,x
     clc
     rts
 @loc_C2439F:
@@ -1875,7 +1875,7 @@ Minotaur_ChooseAttack:
     clc
     adc a:setupWorkA
     tax
-    lda f:data_DCE18A,x
+    lda f:ScriptedObj_ConstPool+394,x
     clc
     rts
 @loc_C243BD:
@@ -1885,7 +1885,7 @@ Minotaur_ChooseAttack:
     clc
     adc a:setupWorkA
     tax
-    lda f:data_DCE1AA,x
+    lda f:ScriptedObj_ConstPool+426,x
     clc
     rts
 @loc_C243CE:
@@ -1898,7 +1898,7 @@ Minotaur_ChooseAttack:
     clc
     adc a:setupWorkA
     tax
-    lda f:data_DCE1CA,x
+    lda f:ScriptedObj_ConstPool+458,x
     beq @loc_C243E9
     clc
     rts
@@ -2137,7 +2137,7 @@ Tropicallo_Ready:
     jsr SetupObj_GetDirection8ToTarget
     asl a
     tax
-    lda f:data_DCE5FB,x
+    lda f:ScriptedObj_ConstPool+1531,x
     sta z:<ram_7E0295
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
@@ -3071,7 +3071,7 @@ Brambler_RetractVine:
     beq @loc_C24CBD
     lsr a
     tax
-    lda f:data_DCE637,x
+    lda f:ScriptedObj_ConstPool+1591,x
     sta a:ram_7E0000,y
 @loc_C24CBD:
     rep #$20
@@ -3294,7 +3294,7 @@ Brambler_BendLastSegment:
     and #$0F
     lsr a
     tax
-    lda f:data_DCE633,x
+    lda f:ScriptedObj_ConstPool+1587,x
     sta a:ram_7E0000,y
     rep #$20
     .a16
@@ -3309,9 +3309,9 @@ Brambler_StepVineEnd:
     and #$000F
     asl a
     tax
-    lda f:data_DCE643,x
+    lda f:ScriptedObj_ConstPool+1603,x
     sta z:<ram_7E0295
-    lda f:data_DCE645,x
+    lda f:ScriptedObj_ConstPool+1605,x
     sta z:<ram_7E0297
     lda a:ram_7E0000,y
     bit #$4000
@@ -3368,9 +3368,9 @@ Brambler_AimVineSegment:
     tax
     sep #$20
     .a8
-    lda f:data_DCE62B,x
+    lda f:ScriptedObj_ConstPool+1579,x
     sta z:<ram_7E0295
-    lda f:data_DCE63B,x
+    lda f:ScriptedObj_ConstPool+1595,x
     sta z:<ram_7E0296
     lda z:<ram_7E0295
     and #$0F
@@ -3378,9 +3378,9 @@ Brambler_AimVineSegment:
     tax
     rep #$20
     .a16
-    lda f:data_DCE653,x
+    lda f:ScriptedObj_ConstPool+1619,x
     sta z:<ram_7E0297
-    lda f:data_DCE655,x
+    lda f:ScriptedObj_ConstPool+1621,x
     sta z:<ram_7E0299
     lda z:<ram_7E0295
     bit #$4000

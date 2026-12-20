@@ -51,7 +51,7 @@ PaletteFade_StartRow:
     lda a:PaletteTask::paletteId,x
     asl a
     tax
-    lda f:data_D0BB24,x
+    lda f:SetupGfx_Sets+100,x
     sta z:<setupWorkPtr
     ldx z:<setupZero
     txy
@@ -116,7 +116,7 @@ PaletteFade_StartColor:
     tax
     lda z:<ram_7E0268
     clc
-    adc f:data_D0BB24,x
+    adc f:SetupGfx_Sets+100,x
     tax
     .i16
     ldy #$0295
@@ -1937,7 +1937,7 @@ SetupObj_SpawnProjectile:
     lda z:<ram_7E029D
     asl a
     tax
-    lda f:data_DCE683,x
+    lda f:ScriptedObj_ConstPool+1667,x
     tax
     jsr SetupObj_Allocate
     bcs @loc_C23437
@@ -1959,7 +1959,7 @@ SetupObj_SpawnProjectile:
     lda z:<ram_7E029D
     asl a
     tax
-    lda f:data_DCE6C1,x
+    lda f:ScriptedObj_ConstPool+1729,x
     plx
     sta a:BossObject::idleRoutine,x
     .i16
@@ -1978,7 +1978,7 @@ SetupObj_SpawnFromRecord:
     .a16
     lda #$C200
     sta z:<(setupCallVector+1)
-    lda f:data_D0BC34,x
+    lda f:ScriptedObj_Records,x
     sta z:<setupCallVector
     .i16
     ldy #$0000

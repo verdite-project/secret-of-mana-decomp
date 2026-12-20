@@ -122,7 +122,7 @@ BitingLizard_IdleListMode1:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE27A,x
+    lda f:ScriptedObj_ConstPool+634,x
     ldx z:<setupCurObject
     cmp a:SetupObject::params,x
     beq @loc_C26099
@@ -134,13 +134,13 @@ BitingLizard_IdleListMode1:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE282,x
+    lda f:ScriptedObj_ConstPool+642,x
     rts
 @loc_C260A3:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE28A,x
+    lda f:ScriptedObj_ConstPool+650,x
     rts
 
 ; Unreferenced: returns the list for targetDir from DC:E292 (a fourth idle-list choice of record 5
@@ -149,7 +149,7 @@ sub_C260AD:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE292,x
+    lda f:ScriptedObj_ConstPool+658,x
     rts
 
 ; Idle list in mode 2: $DD77.
@@ -198,7 +198,7 @@ BitingLizard_AttackMode1:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE27A,x
+    lda f:ScriptedObj_ConstPool+634,x
     clc
     rts
 @loc_C260F3:
@@ -242,7 +242,7 @@ BitingLizard_AttackMode1:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE29A,x
+    lda f:ScriptedObj_ConstPool+666,x
     clc
     rts
 @loc_C26157:
@@ -274,7 +274,7 @@ BitingLizard_ChooseHitList:
     lda a:BossVars::mode,x
     asl a
     tax
-    lda f:data_DCE2A2,x
+    lda f:ScriptedObj_ConstPool+674,x
     rts
 
 ; Record 5 OnDeath hook: lets a held target go.
@@ -558,7 +558,7 @@ Gigas_ChooseAttack:
     lda a:SetupObject::spawnParam,x
     asl a
     tax
-    lda f:data_DCE2BD,x
+    lda f:ScriptedObj_ConstPool+701,x
     clc
     rts
 @loc_C26341:
@@ -569,7 +569,7 @@ Gigas_ChooseAttack:
     lda a:SetupObject::spawnParam,x
     asl a
     tax
-    lda f:data_DCE2B7,x
+    lda f:ScriptedObj_ConstPool+695,x
     clc
     rts
 @loc_C26356:
@@ -580,7 +580,7 @@ Gigas_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE2A9,x
+    lda f:ScriptedObj_ConstPool+681,x
     clc
     rts
 @loc_C2636B:
@@ -590,7 +590,7 @@ Gigas_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE2AD,x
+    lda f:ScriptedObj_ConstPool+685,x
     clc
     rts
 @loc_C2637E:
@@ -598,7 +598,7 @@ Gigas_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE2B1,x
+    lda f:ScriptedObj_ConstPool+689,x
     cmp #$DFD4
     bne @loc_C263A3
     ldx z:<setupCurObject
@@ -667,16 +667,16 @@ Gigas_SpawnOrbs:
     asl a
     asl a
     tax
-    lda f:data_DCE2C3,x
+    lda f:ScriptedObj_ConstPool+707,x
     sta a:SetupObject::params+6,y
-    lda f:data_DCE2C5,x
+    lda f:ScriptedObj_ConstPool+709,x
     sta a:SetupObject::params+8,y
     lda z:<ram_7E021A
     asl a
     tax
-    lda f:data_DCE2DB,x
+    lda f:ScriptedObj_ConstPool+731,x
     sta a:SetupObject::params,y
-    lda f:data_DCE2E7,x
+    lda f:ScriptedObj_ConstPool+743,x
     sta a:SetupObject::params+2,y
     lda z:<ram_7E0295
     sta a:SetupObject::params+10,y
@@ -853,7 +853,7 @@ Hexas_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE314,x
+    lda f:ScriptedObj_ConstPool+788,x
     rts
 @loc_C26538:
     cmp #$0008
@@ -861,7 +861,7 @@ Hexas_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE31C,x
+    lda f:ScriptedObj_ConstPool+796,x
     rts
 @loc_C26547:
     lda #$E146
@@ -890,7 +890,7 @@ Hexas_ChooseAttack:
     beq @loc_C2657C
     asl a
     tax
-    lda f:data_DCE324,x
+    lda f:ScriptedObj_ConstPool+804,x
     clc
     rts
 @loc_C2657C:
@@ -916,7 +916,7 @@ Hexas_AttackMode0:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE32E,x
+    lda f:ScriptedObj_ConstPool+814,x
     clc
     rts
 
@@ -927,7 +927,7 @@ Hexas_AttackMode1:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE332,x
+    lda f:ScriptedObj_ConstPool+818,x
     clc
     rts
 
@@ -938,7 +938,7 @@ Hexas_AttackMode2:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE338,x
+    lda f:ScriptedObj_ConstPool+824,x
     clc
     rts
 
@@ -949,7 +949,7 @@ Hexas_AttackMode3:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE33E,x
+    lda f:ScriptedObj_ConstPool+830,x
     clc
     rts
 
@@ -960,7 +960,7 @@ Hexas_AttackMode4:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE344,x
+    lda f:ScriptedObj_ConstPool+836,x
     clc
     rts
 
@@ -1084,7 +1084,7 @@ HexasPart_MatchParentFrame:
     .i8
     ldx #$00
 @loc_C2667C:
-    lda f:data_DCE34A,x
+    lda f:ScriptedObj_ConstPool+842,x
     cmp z:<ram_7E0299
     beq @loc_C2668D
     inx
@@ -1101,7 +1101,7 @@ HexasPart_MatchParentFrame:
     and #$00FF
     asl a
     tax
-    lda f:data_DCE34E,x
+    lda f:ScriptedObj_ConstPool+846,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
     clc
@@ -1165,7 +1165,7 @@ SpringBeak_IdleListMode0:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE356,x
+    lda f:ScriptedObj_ConstPool+854,x
     rts
 @loc_C26704:
     ldx z:<setupCurObject
@@ -1173,7 +1173,7 @@ SpringBeak_IdleListMode0:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE366,x
+    lda f:ScriptedObj_ConstPool+870,x
     rts
 
 ; Idle list (group 1): one time in two the list for targetDir (DC:E356), else the list for mode bits
@@ -1189,7 +1189,7 @@ SpringBeak_IdleListMode1:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE356,x
+    lda f:ScriptedObj_ConstPool+854,x
     rts
 @loc_C2672C:
     ldx z:<setupCurObject
@@ -1197,7 +1197,7 @@ SpringBeak_IdleListMode1:
     and #$000F
     asl a
     tax
-    lda f:data_DCE372,x
+    lda f:ScriptedObj_ConstPool+882,x
     ldx z:<setupCurObject
     rts
 
@@ -1213,7 +1213,7 @@ SpringBeak_IdleListMode2:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE356,x
+    lda f:ScriptedObj_ConstPool+854,x
     rts
 @loc_C26756:
     lda #$E347
@@ -1253,7 +1253,7 @@ SpringBeak_ChooseAttackSpring:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE386,x
+    lda f:ScriptedObj_ConstPool+902,x
     clc
     rts
 @loc_C26790:
@@ -1261,7 +1261,7 @@ SpringBeak_ChooseAttackSpring:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE37E,x
+    lda f:ScriptedObj_ConstPool+894,x
     clc
     rts
 
@@ -1272,7 +1272,7 @@ SpringBeak_ChooseAttackAxe:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE38A,x
+    lda f:ScriptedObj_ConstPool+906,x
     clc
     rts
 
@@ -1330,9 +1330,9 @@ SpringBeak_GetLeapPointSpring:
     ldx z:<setupCurObject
     lda a:BossVars::mode,x
     bne @loc_C26805
-    lda f:data_DCE398
+    lda f:ScriptedObj_ConstPool+920
     sta z:<ram_7E029D
-    lda f:data_DCE39A
+    lda f:ScriptedObj_ConstPool+922
     sta z:<ram_7E02A1
     rts
 @loc_C26805:
@@ -1343,9 +1343,9 @@ SpringBeak_GetLeapPointSpring:
     asl a
     asl a
     tax
-    lda f:data_DCE3A0,x
+    lda f:ScriptedObj_ConstPool+928,x
     sta z:<ram_7E029D
-    lda f:data_DCE3A2,x
+    lda f:ScriptedObj_ConstPool+930,x
     sta z:<ram_7E02A1
     ldx z:<setupCurObject
     rts
@@ -1354,9 +1354,9 @@ SpringBeak_GetLeapPointSpring:
     asl a
     asl a
     tax
-    lda f:data_DCE3D0,x
+    lda f:ScriptedObj_ConstPool+976,x
     sta z:<ram_7E029D
-    lda f:data_DCE3D2,x
+    lda f:ScriptedObj_ConstPool+978,x
     sta z:<ram_7E02A1
     ldx z:<setupCurObject
     rts
@@ -1366,9 +1366,9 @@ SpringBeak_GetLeapPointAxe:
     ldx z:<setupCurObject
     lda a:BossVars::mode,x
     bne @loc_C26848
-    lda f:data_DCE39C
+    lda f:ScriptedObj_ConstPool+924
     sta z:<ram_7E029D
-    lda f:data_DCE39E
+    lda f:ScriptedObj_ConstPool+926
     sta z:<ram_7E02A1
     rts
 @loc_C26848:
@@ -1379,9 +1379,9 @@ SpringBeak_GetLeapPointAxe:
     asl a
     asl a
     tax
-    lda f:data_DCE3B8,x
+    lda f:ScriptedObj_ConstPool+952,x
     sta z:<ram_7E029D
-    lda f:data_DCE3BA,x
+    lda f:ScriptedObj_ConstPool+954,x
     sta z:<ram_7E02A1
     ldx z:<setupCurObject
     rts
@@ -1390,9 +1390,9 @@ SpringBeak_GetLeapPointAxe:
     asl a
     asl a
     tax
-    lda f:data_DCE3D8,x
+    lda f:ScriptedObj_ConstPool+984,x
     sta z:<ram_7E029D
-    lda f:data_DCE3DA,x
+    lda f:ScriptedObj_ConstPool+986,x
     sta z:<ram_7E02A1
     ldx z:<setupCurObject
     rts
@@ -1481,9 +1481,9 @@ SpringBeak_SnapToLeapPointSpring:
     ldx z:<setupCurObject
     lda a:BossVars::mode,x
     bne @loc_C2691D
-    lda f:data_DCE398
+    lda f:ScriptedObj_ConstPool+920
     sta a:SetupObject::mapX,x
-    lda f:data_DCE39A
+    lda f:ScriptedObj_ConstPool+922
     sta a:SetupObject::mapY,x
     rts
 @loc_C2691D:
@@ -1494,9 +1494,9 @@ SpringBeak_SnapToLeapPointSpring:
     asl a
     asl a
     tax
-    lda f:data_DCE3A0,x
+    lda f:ScriptedObj_ConstPool+928,x
     sta z:<ram_7E0295
-    lda f:data_DCE3A2,x
+    lda f:ScriptedObj_ConstPool+930,x
     sta z:<ram_7E0297
     ldx z:<setupCurObject
     lda z:<ram_7E0295
@@ -1509,9 +1509,9 @@ SpringBeak_SnapToLeapPointSpring:
     asl a
     asl a
     tax
-    lda f:data_DCE3D0,x
+    lda f:ScriptedObj_ConstPool+976,x
     sta z:<ram_7E0295
-    lda f:data_DCE3D2,x
+    lda f:ScriptedObj_ConstPool+978,x
     sta z:<ram_7E0297
     ldx z:<setupCurObject
     lda z:<ram_7E0295
@@ -1525,9 +1525,9 @@ SpringBeak_SnapToLeapPointAxe:
     ldx z:<setupCurObject
     lda a:BossVars::mode,x
     bne @loc_C26976
-    lda f:data_DCE39C
+    lda f:ScriptedObj_ConstPool+924
     sta a:SetupObject::mapX,x
-    lda f:data_DCE39E
+    lda f:ScriptedObj_ConstPool+926
     sta a:SetupObject::mapY,x
     rts
 @loc_C26976:
@@ -1538,9 +1538,9 @@ SpringBeak_SnapToLeapPointAxe:
     asl a
     asl a
     tax
-    lda f:data_DCE3B8,x
+    lda f:ScriptedObj_ConstPool+952,x
     sta z:<ram_7E0295
-    lda f:data_DCE3BA,x
+    lda f:ScriptedObj_ConstPool+954,x
     sta z:<ram_7E0297
     ldx z:<setupCurObject
     lda z:<ram_7E0295
@@ -1553,9 +1553,9 @@ SpringBeak_SnapToLeapPointAxe:
     asl a
     asl a
     tax
-    lda f:data_DCE3D8,x
+    lda f:ScriptedObj_ConstPool+984,x
     sta z:<ram_7E0295
-    lda f:data_DCE3DA,x
+    lda f:ScriptedObj_ConstPool+986,x
     sta z:<ram_7E0297
     ldx z:<setupCurObject
     lda z:<ram_7E0295
@@ -1799,7 +1799,7 @@ Vampire_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE3E0,x
+    lda f:ScriptedObj_ConstPool+992,x
     rts
 @loc_C26B4F:
     lda #$E5D6
@@ -1831,7 +1831,7 @@ Vampire_ChooseAttack:
     beq @loc_C26B86
     asl a
     tax
-    lda f:data_DCE3E8,x
+    lda f:ScriptedObj_ConstPool+1000,x
     clc
     rts
 @loc_C26B86:
@@ -1845,7 +1845,7 @@ Vampire_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE3EE,x
+    lda f:ScriptedObj_ConstPool+1006,x
     clc
     rts
 @loc_C26B9E:
@@ -1853,7 +1853,7 @@ Vampire_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE3F4,x
+    lda f:ScriptedObj_ConstPool+1012,x
     clc
     rts
 
@@ -1879,9 +1879,9 @@ Vampire_SpawnShot:
     asl a
     asl a
     tax
-    lda f:data_DCE440,x
+    lda f:ScriptedObj_ConstPool+1088,x
     sta z:<ram_7E0299
-    lda f:data_DCE442,x
+    lda f:ScriptedObj_ConstPool+1090,x
     sta z:<ram_7E029B
     .i16
     ldy #$A901
@@ -2056,13 +2056,13 @@ Vampire_AccelerateTowardTarget:
     asl a
     asl a
     tax
-    lda f:data_DCE400,x
+    lda f:ScriptedObj_ConstPool+1024,x
     sta z:<ram_7E0295
-    lda f:data_DCE402,x
+    lda f:ScriptedObj_ConstPool+1026,x
     sta z:<ram_7E0297
-    lda f:data_DCE404,x
+    lda f:ScriptedObj_ConstPool+1028,x
     sta z:<ram_7E0299
-    lda f:data_DCE406,x
+    lda f:ScriptedObj_ConstPool+1030,x
     sta z:<ram_7E029B
     ldx z:<setupCurObject
     lda a:SetupObject::xSpeedSub,x
@@ -2103,9 +2103,9 @@ Vampire_SteerTowardTarget:
     asl a
     asl a
     tax
-    lda f:data_DCE420,x
+    lda f:ScriptedObj_ConstPool+1056,x
     sta z:<ram_7E0295
-    lda f:data_DCE422,x
+    lda f:ScriptedObj_ConstPool+1058,x
     sta z:<ram_7E0297
     ldx z:<setupCurObject
     lda z:<ram_7E0295
@@ -2219,13 +2219,13 @@ DarkLich_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE461,x
+    lda f:ScriptedObj_ConstPool+1121,x
     rts
 @loc_C26E25:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE469,x
+    lda f:ScriptedObj_ConstPool+1129,x
     rts
 @loc_C26E2F:
     lda #$E85C
@@ -2243,7 +2243,7 @@ DarkLich_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE479,x
+    lda f:ScriptedObj_ConstPool+1145,x
     beq @loc_C26E56
     rts
 @loc_C26E56:
@@ -2251,7 +2251,7 @@ DarkLich_ChooseIdleList:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE471,x
+    lda f:ScriptedObj_ConstPool+1137,x
     rts
 @loc_C26E63:
     lda #$E860
@@ -2261,7 +2261,7 @@ DarkLich_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE481,x
+    lda f:ScriptedObj_ConstPool+1153,x
     beq @loc_C26E75
     rts
 @loc_C26E75:
@@ -2269,7 +2269,7 @@ DarkLich_ChooseIdleList:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE475,x
+    lda f:ScriptedObj_ConstPool+1141,x
     rts
 
 ; Dark Lich ChooseAttack hook. Mode bit 0 clear: toggles bit 15 and takes one of seven lists at DC:E489
@@ -2287,7 +2287,7 @@ DarkLich_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE489,x
+    lda f:ScriptedObj_ConstPool+1161,x
     clc
     rts
 @loc_C26EA0:
@@ -2295,7 +2295,7 @@ DarkLich_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE497,x
+    lda f:ScriptedObj_ConstPool+1175,x
     clc
     rts
 @loc_C26EAE:

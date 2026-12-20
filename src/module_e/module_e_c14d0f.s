@@ -39,16 +39,9 @@ Boot_LoadProgram:
     jsr Lz_Decompress
     rts
     .res 60, $FF
-    .incbin "rom/C14D80.bin"
-    .res 63, $00
-    .incbin "rom/C158CF.bin"
-    .res 32, $00
-    .incbin "rom/C15A25.bin"
-    .res 38, $00
-    .incbin "rom/C15B9C.bin"
-    .res 33, $00
-    .incbin "rom/C15E0A.bin"
-    .res 127, $00
+
+SetupBg_Blocks:
+    .incbin "assets/setup/bg_blocks.bin"
 
 Setup_Scripts:
     .incbin "assets/vm/setup_scripts.bin", $0, $3D
@@ -80,5 +73,9 @@ Setup_Scripts:
     .incbin "assets/vm/setup_scripts.bin", $345, $2
     .addr .loword(ManaBeast_UnpackPhase2Graphics)
     .incbin "assets/vm/setup_scripts.bin", $349, $17
-    .res 47, $FF
-    .incbin "rom/C16549.bin"
+
+Setup_CellTables:
+    .incbin "assets/setup/cell_tables.bin"
+
+SetupAnim_Scripts:
+    .incbin "assets/setup/sprite_scripts.bin"

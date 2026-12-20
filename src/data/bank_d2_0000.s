@@ -8,8 +8,8 @@
 
 .export SpriteFrames_D2, data_D27E00, data_D27E02, data_D27E04, data_D27E06, data_D27E28
 .export data_D27E2A, data_D27E30, data_D27E70, data_D27F00, data_D27FF0, data_D28100, Gfx_MenuIcons
-.export data_D2C600, data_D2C602, data_D2C604, data_D2C606, data_D2C900, data_D2D080, data_D2D480
-.export data_D2D880, data_D2DB80, data_D2DBC0, Gfx_DialogueFont, Gfx_TitlePictureStream
+.export data_D2C600, data_D2C602, data_D2C604, data_D2C606, RingMenu_IconColours, data_D2D080
+.export data_D2D480, data_D2D880, data_D2DB80, data_D2DBC0, Gfx_DialogueFont, Gfx_TitlePictureStream
 
 SpriteFrames_D2:
     .addr .loword(SpriteFrames_D2+2682)
@@ -1405,10 +1405,10 @@ data_D2C604:
 data_D2C606:
     .incbin "rom/D2C600.bin", $6, $D0
     .res 52, $00
-    .incbin "rom/D2C70A.bin", $0, $1F6
+    .incbin "rom/D2C70A.bin"
 
-data_D2C900:
-    .incbin "rom/D2C70A.bin", $1F6, $780
+RingMenu_IconColours:
+    .incbin "assets/gfx/ui/icon_colours_D2C900.bin"
 
 data_D2D080:
     .incbin "assets/gfx/ui/D2D080_2bpp.bin"

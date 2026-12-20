@@ -6,7 +6,7 @@
 
 .segment "BANK_C2_2"
 
-.export ColorPulseTask_Update, data_C2DAD2, data_C2DADA, data_C2DADE, data_C2DAE6
+.export ColorPulseTask_Update, ScriptedObj_Data_b
 
 ; Handler spawned by the set-up script of type $70 (Kettle Kin, `spawn $2000, code:C2D3F9`):
 ; ColorPulseTask_States[state].
@@ -67,16 +67,6 @@ ColorPulseTask_FadeDown:
 @loc_C2D44F:
     clc
     rts
-    .incbin "rom/C2D451.bin", $0, $681
 
-data_C2DAD2:
-    .incbin "rom/C2D451.bin", $681, $8
-
-data_C2DADA:
-    .incbin "rom/C2D451.bin", $689, $4
-
-data_C2DADE:
-    .incbin "rom/C2D451.bin", $68D, $8
-
-data_C2DAE6:
-    .incbin "rom/C2D451.bin", $695, $14D8
+ScriptedObj_Data_b:
+    .incbin "assets/setup/actions_b.bin"

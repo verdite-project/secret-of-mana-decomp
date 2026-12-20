@@ -6,10 +6,9 @@
 
 .segment "BANK_C8"
 
-.export Map_ScrollPresets, Map_DisplaySettings, data_C80340, data_C80380, data_C80400, data_C80401
-.export data_C80441, data_C80600, data_C80602, data_C80800, data_C80802, data_C80803, data_C8087B
-.export Pal_Sprites, Map_NpcPaletteSets, Map_Doors, Map_TriggerPointers, Map_FramePointers
-.export Map_ObjectPointers
+.export Map_ScrollPresets, Map_DisplaySettings, SplitScreen_Tables, TileAnim_Sets, data_C80600
+.export data_C80602, PaletteAnim_Data, Pal_Sprites, Map_NpcPaletteSets, Map_Doors
+.export Map_TriggerPointers, Map_FramePointers, Map_ObjectPointers
 
 Map_ScrollPresets:
     .incbin "assets/maps/scroll_presets.bin"
@@ -18,137 +17,89 @@ Map_ScrollPresets:
 Map_DisplaySettings:
     .incbin "assets/maps/display_settings.bin"
 
-data_C80340:
-    .incbin "rom/C80340.bin", $0, $40
+SplitScreen_Tables:
+    .incbin "assets/misc/split_screen.bin"
+    .res 32, $FF
 
-data_C80380:
-    .incbin "rom/C80340.bin", $40, $5F
-    .res 33, $FF
-
-data_C80400:
-    .incbin "rom/C80400.bin", $0, $1
-
-data_C80401:
-    .incbin "rom/C80400.bin", $1, $40
-
-data_C80441:
-    .incbin "rom/C80400.bin", $41, $76
+TileAnim_Sets:
+    .incbin "assets/misc/tile_anim_sets.bin"
     .res 329, $FF
 
 data_C80600:
-    .addr .loword(data_C80682)
+    .addr .loword(TileAnim2_Frames)
 
 data_C80602:
-    .addr .loword(data_C80688)
-    .addr .loword(data_C8068C)
-    .addr .loword(data_C80694)
-    .addr .loword(data_C80694)
-    .addr .loword(data_C80694)
-    .addr .loword(data_C80698)
-    .addr .loword(data_C80698)
-    .addr .loword(data_C80698)
-    .addr .loword(data_C80698)
-    .addr .loword(data_C80698)
-    .addr .loword(data_C80698)
-    .addr .loword(data_C80698)
-    .addr .loword(data_C80698)
-    .addr .loword(data_C80698)
-    .addr .loword(data_C8069C)
-    .addr .loword(data_C806A0)
-    .addr .loword(data_C806A0)
-    .addr .loword(data_C806A0)
-    .addr .loword(data_C806A0)
-    .addr .loword(data_C806A0)
-    .addr .loword(data_C806A0)
-    .addr .loword(data_C806A0)
-    .addr .loword(data_C806AC)
-    .addr .loword(data_C806B8)
-    .addr .loword(data_C806B8)
-    .addr .loword(data_C806B8)
-    .addr .loword(data_C806BE)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
-    .addr .loword(data_C806C0)
+    .addr .loword(TileAnim2_Frames+6)
+    .addr .loword(TileAnim2_Frames+10)
+    .addr .loword(TileAnim2_Frames+18)
+    .addr .loword(TileAnim2_Frames+18)
+    .addr .loword(TileAnim2_Frames+18)
+    .addr .loword(TileAnim2_Frames+22)
+    .addr .loword(TileAnim2_Frames+22)
+    .addr .loword(TileAnim2_Frames+22)
+    .addr .loword(TileAnim2_Frames+22)
+    .addr .loword(TileAnim2_Frames+22)
+    .addr .loword(TileAnim2_Frames+22)
+    .addr .loword(TileAnim2_Frames+22)
+    .addr .loword(TileAnim2_Frames+22)
+    .addr .loword(TileAnim2_Frames+22)
+    .addr .loword(TileAnim2_Frames+26)
+    .addr .loword(TileAnim2_Frames+30)
+    .addr .loword(TileAnim2_Frames+30)
+    .addr .loword(TileAnim2_Frames+30)
+    .addr .loword(TileAnim2_Frames+30)
+    .addr .loword(TileAnim2_Frames+30)
+    .addr .loword(TileAnim2_Frames+30)
+    .addr .loword(TileAnim2_Frames+30)
+    .addr .loword(TileAnim2_Frames+42)
+    .addr .loword(TileAnim2_Frames+54)
+    .addr .loword(TileAnim2_Frames+54)
+    .addr .loword(TileAnim2_Frames+54)
+    .addr .loword(TileAnim2_Frames+60)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
+    .addr .loword(TileAnim2_Frames+62)
 
-data_C80682:
-    .incbin "rom/C80600.bin", $82, $6
-
-data_C80688:
-    .incbin "rom/C80600.bin", $88, $4
-
-data_C8068C:
-    .incbin "rom/C80600.bin", $8C, $8
-
-data_C80694:
-    .incbin "rom/C80600.bin", $94, $4
-
-data_C80698:
-    .incbin "rom/C80600.bin", $98, $4
-
-data_C8069C:
-    .incbin "rom/C80600.bin", $9C, $4
-
-data_C806A0:
-    .incbin "rom/C80600.bin", $A0, $C
-
-data_C806AC:
-    .incbin "rom/C80600.bin", $AC, $C
-
-data_C806B8:
-    .incbin "rom/C80600.bin", $B8, $6
-
-data_C806BE:
-    .incbin "rom/C80600.bin", $BE, $2
-
-data_C806C0:
-    .incbin "rom/C80600.bin", $C0, $2
+TileAnim2_Frames:
+    .incbin "assets/misc/tile_anim2_frames.bin"
     .res 318, $FF
 
-data_C80800:
-    .incbin "rom/C80800.bin", $0, $2
-
-data_C80802:
-    .incbin "rom/C80800.bin", $2, $1
-
-data_C80803:
-    .incbin "rom/C80800.bin", $3, $78
-
-data_C8087B:
-    .incbin "rom/C80800.bin", $7B, $483
+PaletteAnim_Data:
+    .incbin "assets/misc/palette_anim.bin"
     .res 770, $FF
 
 Pal_Sprites:

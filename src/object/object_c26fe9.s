@@ -34,7 +34,7 @@ DarkLichPart_MatchParentAction:
     lda a:BossObject::currentAction,y
     asl a
     tax
-    lda f:data_DCE4A9,x
+    lda f:ScriptedObj_ConstPool+1193,x
     ldx z:<setupCurObject
     cmp a:SetupObject::params+4,x
     beq @loc_C27019
@@ -230,11 +230,11 @@ MechRider_ChooseAttackFirst:
     lda a:SetupObject::mapX,x
     cmp a:Actor::xPos,y
     bcs @loc_C2714B
-    lda f:data_DCE4F9
+    lda f:ScriptedObj_ConstPool+1273
     clc
     rts
 @loc_C2714B:
-    lda f:data_DCE4FB
+    lda f:ScriptedObj_ConstPool+1275
     clc
     rts
 @loc_C27151:
@@ -248,11 +248,11 @@ MechRider_ChooseAttackFirst:
     lda a:SetupObject::mapX,x
     cmp a:Actor::xPos,y
     bcs @loc_C2716C
-    lda f:data_DCE4FD
+    lda f:ScriptedObj_ConstPool+1277
     clc
     rts
 @loc_C2716C:
-    lda f:data_DCE4FF
+    lda f:ScriptedObj_ConstPool+1279
     clc
     rts
 
@@ -274,7 +274,7 @@ MechRider_ChooseAttackSecond:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE501,x
+    lda f:ScriptedObj_ConstPool+1281,x
     clc
     rts
 @loc_C27198:
@@ -282,7 +282,7 @@ MechRider_ChooseAttackSecond:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE507,x
+    lda f:ScriptedObj_ConstPool+1287,x
     clc
     rts
 @loc_C271A6:
@@ -303,11 +303,11 @@ MechRider_ChooseAttackSecond:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE50D,x
+    lda f:ScriptedObj_ConstPool+1293,x
     clc
     rts
 @loc_C271D1:
-    lda f:data_DCE50D
+    lda f:ScriptedObj_ConstPool+1293
     clc
     rts
 @loc_C271D7:
@@ -318,11 +318,11 @@ MechRider_ChooseAttackSecond:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE511,x
+    lda f:ScriptedObj_ConstPool+1297,x
     clc
     rts
 @loc_C271ED:
-    lda f:data_DCE511
+    lda f:ScriptedObj_ConstPool+1297
     clc
     rts
 
@@ -344,7 +344,7 @@ MechRider_ChooseAttackThird:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE515,x
+    lda f:ScriptedObj_ConstPool+1301,x
     clc
     rts
 @loc_C27219:
@@ -352,7 +352,7 @@ MechRider_ChooseAttackThird:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE519,x
+    lda f:ScriptedObj_ConstPool+1305,x
     clc
     rts
 @loc_C27227:
@@ -376,22 +376,22 @@ MechRider_ChooseAttackThird:
     jsr SetupObj_GetDamageLevel
     cmp #$0002
     bcc @loc_C27257
-    lda f:data_DCE51F
+    lda f:ScriptedObj_ConstPool+1311
     clc
     rts
 @loc_C27257:
-    lda f:data_DCE51D
+    lda f:ScriptedObj_ConstPool+1309
     clc
     rts
 @loc_C2725D:
     jsr SetupObj_GetDamageLevel
     cmp #$0002
     bcc @loc_C2726B
-    lda f:data_DCE523
+    lda f:ScriptedObj_ConstPool+1315
     clc
     rts
 @loc_C2726B:
-    lda f:data_DCE521
+    lda f:ScriptedObj_ConstPool+1313
     clc
     rts
 
@@ -744,9 +744,9 @@ MechRiderShot_Home:
     jsr Math_Direction8
     asl a
     tax
-    lda f:data_DCE535,x
+    lda f:ScriptedObj_ConstPool+1333,x
     sta z:<ram_7E0297
-    lda f:data_DCE525,x
+    lda f:ScriptedObj_ConstPool+1317,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
     lda a:SetupObject::flags,x
@@ -900,7 +900,7 @@ GreatViper_ChooseIdleList:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE56F,x
+    lda f:ScriptedObj_ConstPool+1391,x
     rts
 @loc_C27619:
     jsr SetupObj_FindNearestCharacter
@@ -937,7 +937,7 @@ GreatViper_ChooseIdleList:
     sta a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE567,x
+    lda f:ScriptedObj_ConstPool+1383,x
     clc
     rts
 
@@ -962,7 +962,7 @@ GreatViper_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE585,x
+    lda f:ScriptedObj_ConstPool+1413,x
     clc
     rts
 @loc_C2768E:
@@ -979,7 +979,7 @@ GreatViper_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE577,x
+    lda f:ScriptedObj_ConstPool+1399,x
     clc
     rts
 @loc_C276AD:
@@ -990,7 +990,7 @@ GreatViper_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE58D,x
+    lda f:ScriptedObj_ConstPool+1421,x
     clc
     rts
 @loc_C276C3:
@@ -998,7 +998,7 @@ GreatViper_ChooseAttack:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE57F,x
+    lda f:ScriptedObj_ConstPool+1407,x
     clc
     rts
 

@@ -479,7 +479,7 @@ Dragon_ChooseIdleSnow:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE5B5,x
+    lda f:ScriptedObj_ConstPool+1461,x
 @loc_C28B84:
     rts
 
@@ -523,7 +523,7 @@ Dragon_ChooseIdleRed:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE5B5,x
+    lda f:ScriptedObj_ConstPool+1461,x
 @loc_C28BCC:
     rts
 
@@ -548,7 +548,7 @@ Dragon_ChooseIdleBlue:
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:data_DCE5B5,x
+    lda f:ScriptedObj_ConstPool+1461,x
 @loc_C28BF6:
     rts
 
@@ -612,7 +612,7 @@ Dragon_ChooseAttackSnow:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE5D7,x
+    lda f:ScriptedObj_ConstPool+1495,x
     clc
     rts
 @loc_C28C59:
@@ -620,7 +620,7 @@ Dragon_ChooseAttackSnow:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE5C5,x
+    lda f:ScriptedObj_ConstPool+1477,x
     clc
     rts
 @loc_C28C67:
@@ -649,7 +649,7 @@ Dragon_ChooseAttackRed:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE5D7,x
+    lda f:ScriptedObj_ConstPool+1495,x
     clc
     rts
 @loc_C28C9C:
@@ -661,7 +661,7 @@ Dragon_ChooseAttackRed:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE5CB,x
+    lda f:ScriptedObj_ConstPool+1483,x
     clc
     rts
 @loc_C28CAF:
@@ -689,7 +689,7 @@ Dragon_ChooseAttackBlue:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE5D7,x
+    lda f:ScriptedObj_ConstPool+1495,x
     clc
     rts
 @loc_C28CE4:
@@ -701,7 +701,7 @@ Dragon_ChooseAttackBlue:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:data_DCE5D1,x
+    lda f:ScriptedObj_ConstPool+1489,x
     clc
     rts
 @loc_C28CF7:
@@ -2451,7 +2451,7 @@ Projectile_Start:
     lda a:Projectile::kind,x
     asl a
     tax
-    lda f:data_DCE6FF,x
+    lda f:ScriptedObj_ConstPool+1791,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
     jsr Projectile_PlayStartSound
@@ -2468,7 +2468,7 @@ Projectile_PlayStartSound:
     lda a:Projectile::kind,x
     asl a
     tax
-    lda f:data_DCE77B,x
+    lda f:ScriptedObj_ConstPool+1915,x
     beq @loc_C29A3C
     .i16
     ldx #$000F
@@ -2551,7 +2551,7 @@ Projectile_ShowOnTarget:
     lda a:Projectile::kind,x
     asl a
     tax
-    lda f:data_DCE73D,x
+    lda f:ScriptedObj_ConstPool+1853,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
     jsr Projectile_PlayHitSound
@@ -2567,7 +2567,7 @@ Projectile_PlayHitSound:
     lda a:Projectile::kind,x
     asl a
     tax
-    lda f:data_DCE7B9,x
+    lda f:ScriptedObj_ConstPool+1977,x
     beq @loc_C29AE2
     .i16
     ldx #$000F
@@ -2884,7 +2884,7 @@ ProjectilePull_Start:
     lda a:Projectile::kind,x
     asl a
     tax
-    lda f:data_DCE6FF,x
+    lda f:ScriptedObj_ConstPool+1791,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
     jsr Projectile_PlayStartSound
@@ -3057,7 +3057,7 @@ ProjectileTouch_Start:
     lda a:Projectile::kind,x
     asl a
     tax
-    lda f:data_DCE6FF,x
+    lda f:ScriptedObj_ConstPool+1791,x
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
     jsr Projectile_PlayStartSound
