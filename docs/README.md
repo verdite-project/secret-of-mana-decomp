@@ -49,4 +49,3 @@ the data formats it reads.
 | [emulator-harness.md](emulator-harness.md) | the headless Mesen harness: traces, coverage, frame-by-frame comparison |
 | [sources.md](sources.md) | public documentation consulted |
 | [survey.md](survey.md) | the first survey of the ROM; historical, superseded by the pages above |
-| [handoff/](handoff/) | working reports from the analysis; historical, not maintained |

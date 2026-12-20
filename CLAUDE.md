@@ -86,7 +86,7 @@ Read before naming anything in an area: `docs/layout.md` and `docs/modules/<modu
 each file and module holds, and what the agents that named it found), `docs/survey.md`
 (structure), `docs/formats/*.md`
 (event scripts, text, AI scripts, object set-up scripts, sound, LZ, and others as they
-land), `docs/boot-program.md`, and `docs/handoff/*.md` (names, RAM variables and record
+land), `docs/boot-program.md`, and the working reports `docs/handoff/*.md` (local files, gitignored, not in the repository; names, RAM variables and record
 fields proposed by the data agents, with evidence; they name the placeholder modules of
 the time; the table "Old module names" in `docs/layout.md` maps them to today's). Hand-off names are proposals: apply
 one when the code you read agrees with it.
