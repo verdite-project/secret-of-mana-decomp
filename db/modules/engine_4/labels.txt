@@ -75,7 +75,7 @@ C1:8B26 routine Spell_RotateMissiles
 C1:8B82 routine Spell_SetupMissiles
 C1:8C96 routine Spell_HitAllTargets
 C1:8D09 routine Spell_HitTargetInA
-C1:8D12 routine Spell_ApplyToTarget
+C1:8D12 routine Spell_RecordPendingHit
 C1:8D1D local   notHit
 C1:8D80 routine Spell_UpdateMissiles
 C1:8DAB routine Effect_RestoreActorGraphics
