@@ -1262,7 +1262,7 @@ Fx_RestoreVramBlocks:
 
 ; Begins a spell effect: sets up heap ($238 engine bytes), register writes, palette pool,
 ; DMA queue (first job: colours 0-11 from bgPaletteShadow to CGRAM), NMI handler and VRAM save,
-; then allocates a zeroed FxSpellEffect: flags = ram_7E0099 bit 3, kind 0-6 from
+; then allocates a zeroed FxSpellEffect: flags = mapHeaderBit8 bit 3, kind 0-6 from
 ; spellId $0C/$0D/$24/$25/$10/$1F/$28, heading, up to 3 targets, position = caster's
 ; screen position moved $14 pixels along the heading, caster. In: X = caster.
 ; Out: X = effect, or X = 0 for any other spell (the effect is freed again).
@@ -1298,7 +1298,7 @@ Fx_BeginSpellEffect:
     ldx #$002E
     lda #$00
     jsr Fx_AllocFilled
-    lda f:ram_7E0099
+    lda f:mapHeaderBit8
     and #$08
     sta a:FxSpellEffect::flags,x
     ply

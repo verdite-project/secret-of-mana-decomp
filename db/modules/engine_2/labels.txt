@@ -148,7 +148,7 @@ C0:BB11 routine Field_QueueActorSound
 C0:BB27 routine Field_QueueControlledActorSound
 C0:BB32 routine Door_ReplaceTilesAbove
 C0:BBD1 routine Field_ReturnToSavedMap
-C0:BC00 local   unreachedRts
+C0:BC00 local   return
 C0:BC01 routine Field_RequestWorldMapLanding
 C0:BC0B routine Map_Load
 C0:BC85 routine Map_InstallInterruptVectors

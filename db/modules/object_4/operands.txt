@@ -14,3 +14,6 @@ C2:82DA WallFaceCaster::eye
 C2:8353 WallFaceEye::targetAngle
 C2:8356 WallFaceCaster::targetAngle
 C2:872C BossObject::targetSlot
+C2:7E57 SetupObj_BodyBoxes+1
+C2:7E8F SetupObj_BodyBoxes+1
+C2:8F20 .loword(actors+3*.sizeof(Actor)+ManaBeast::phase)

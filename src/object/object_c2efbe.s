@@ -16,7 +16,7 @@
 ; Lets the swallowed character targetSlot go without a reaction: flinchTimer = 1, displayFlags bit 7
 ; cleared (the tail of GreatViper_ReleaseTarget). M = 8 inside, 16 on return.
 GreatViper_ReleaseTargetQuiet:
-    ldx z:$87
+    ldx z:<setupCurObject
     lda a:BossObject::targetSlot,x
     xba
     asl a

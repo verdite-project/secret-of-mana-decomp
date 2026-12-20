@@ -1092,7 +1092,7 @@ Event_OpShopSell:
     inc z:eventScriptPtr
     ldx z:eventOtherActor
     jsr Event_BeginShopMenu
-    lda z:ram_7E0099
+    lda z:mapHeaderBit8
     and #$00FF
     jsl Stub_Shop_OpenSell
     brl Event_EndShopMenu
@@ -1105,7 +1105,7 @@ Event_OpShopForge:
     inc z:eventScriptPtr
     ldx z:eventOtherActor
     jsr Event_BeginShopMenu
-    lda z:ram_7E0099
+    lda z:mapHeaderBit8
     and #$00FF
     jsl Stub_Shop_OpenForge
     brl Event_EndShopMenu
@@ -1505,7 +1505,7 @@ Event_OpScreenEffect:
     lda #$00
     sta a:effectCounter
     lda z:brightness
-    sta a:ram_7E1058
+    sta a:flashSavedBrightness
     lda #$04
     tsb z:screenEffects
     bra @continue
@@ -1600,7 +1600,7 @@ Event_OpShopBuy:
     tay
     ldx z:eventOtherActor
     jsr Event_BeginShopMenu
-    lda z:ram_7E0099
+    lda z:mapHeaderBit8
     and #$00FF
     jsl Stub_Shop_OpenBuy
     brl Event_EndShopMenu

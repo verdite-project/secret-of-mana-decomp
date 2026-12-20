@@ -10,15 +10,17 @@
 .export Actor_StartSwingFar, Character_StartSwing, Party_ClearBarrelStatus, Character_ChargeAttackA8
 .export Character_ChargeAttack
 
-; BG3 picture overlay, run every field frame by Field_RunFrame; state in bg3SceneState ($52),
-; which Map_Load sets from mapChangeFlags & 3 (0 = off). While it is nonzero the pads, the
-; AI (C0:F8B3, C1:8089) and C0:DFD4 are held. States 1-2 scroll BG3 ($3E, BG3HOFS) by +8 a
-; frame and expose the picture column by column (Field_DrawBg3SceneColumn); the scroll
-; wrapping to 0 moves to the next state. At scroll $C0 (24 columns shown): state 1 runs
-; Field_ShiftPartyAndPanCamera (only when lastDoor = $80FF); state 2 ends: state 0, BG
-; palette colours 1-15 cleared and colours 2-3 from D2:7E00, BG3 scroll 0, BG3SC = $58.
-; States 3-4 scroll by -8; reaching 0 in state 3 sets mapChangeState = $80 (to the world
-; map), doorMode = 0 and Fade_Out; reaching 0 in state 4 ends (state 0).
+; BG3 picture overlay, run every field frame by Field_RunFrame; state in bg3SceneState, which
+; Map_Load sets from mapChangeFlags & 3 (0 = off). While it is nonzero the pads, the AI
+; (Actor_RunAiIfIdle, Actor_UpdateCombatIfActive) and Entity_SpawnScrolledIn are held. States 1-2
+; scroll BG3 (bg3ScrollX) by +8 a frame and expose the picture column by column; the scroll
+; wrapping to 0 moves to the next state. At scroll $C0 (24 columns shown): state 1 draws the
+; column and jumps to Field_ShiftPartyAndPanCamera; state 2 ends: state 0, BG colours 1-15
+; cleared in bgPaletteShadow and bgPaletteCopy, colours 2-3 from Pal_HudColours, waits for the
+; NMI, BG3 scroll 0, BG3SC = $58. States 3-4 scroll by -8; reaching 0 in state 3 moves to
+; state 4 with mapChangeState = MAP_STATE_FLIGHT, doorMode = 0 and Fade_Out; reaching 0 in state
+; 4 ends (state 0). Every other path ends in Field_DrawBg3SceneColumn (branch, or falling
+; through into it after Fade_Out).
 ; In: nothing (sets 8-bit A and index). D = 0, DB = 0. Out: A, X, Y changed.
 Field_UpdateBg3Scene:
     sep #$30
@@ -99,13 +101,14 @@ Field_UpdateBg3Scene:
     jsr Fade_Out
     sep #$30
 
-; Draws the BG3 picture column that the scroll in $3E has just exposed into 7F:FF00 and
-; sets $74 = VRAM address $5D00 + column; Field_NmiUploadHudAndTiles uploads 18 tilemap
-; words from there (VMAIN $81, a vertical strip) while bg3SceneState is nonzero. Picture
-; columns are 24 wide: tile bytes from C6:7400 (24 bytes a row, $20 added, >= $80 = blank
-; tile $20), attribute nibbles from C6:7520 (12 bytes a row); columns >= 24 are cleared.
-; In odd states also sets the BG3 V scroll ($40) from the H scroll (a rise and fall).
-; In: 8-bit A and index, D = 0. Uses $00-$04; DB saved and restored.
+; Draws the BG3 picture column that the scroll in bg3ScrollX has just exposed into the buffer at
+; 7F:FF00 (stampTable) and sets bg3SceneVram = $5D00 + VRAM column; Field_NmiUploadHudAndTiles
+; uploads 18 tilemap words from there (VMAIN $81, a vertical strip) while bg3SceneState is
+; nonzero. Picture columns are 24 wide: tile bytes from Bg3Scene_PictureTiles (24 bytes a row,
+; $20 added, >= $80 = blank tile $20) for 18 rows, attribute nibbles from Bg3Scene_PictureAttrs
+; (12 bytes a row, two columns a byte) for the first 12 rows; state 2, state 4 and columns >= 24
+; are cleared. In odd states also sets the BG3 V scroll (bg3ScrollY) from the H scroll (a rise
+; and fall). In: 8-bit A and index, D = 0. Uses $00-$04; DB saved and restored.
 Field_DrawBg3SceneColumn:
     lda z:bg3SceneState
     lsr a
@@ -260,10 +263,11 @@ Field_DrawBg3SceneColumn:
     plb
     rts
 
-; World overview, globe view (Start during flight). Forces blank, Globe_InitPpu
-; (BGMODE 7), installs Globe_Nmi in place of the world-map NMI (the old vector
-; is kept on the stack), draws the map and runs Globe_Run.
-; Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp Globe_Run.
+; World overview, globe view (Start during flight, or jmp from FlatMap_Run). Forces blank,
+; Globe_InitPpu (BGMODE 7), marker sprites, the unpacker, row tables, globeViewX/Y = flight
+; position / 8, installs Globe_Nmi in place of the world-map NMI (the old 3 vector bytes are
+; pushed; Globe_Run pulls them before it leaves), Globe_ClearMap, Globe_DrawMap, then jmp Globe_Run.
+; Entered with A 8-bit, X/Y 8-bit (traced).
 Globe_Show:
     jsr Screen_ForceBlank
     sep #$30
@@ -304,7 +308,8 @@ Globe_Show:
     jsr Globe_DrawMap
     jmp Globe_Run
 
-; Clears the globe map buffer and recomputes the rotation matrix (Globe_CalcMatrix).
+; Sets globeRedrawing (inc), fills 7F:0000-7F:3FFF (the globe tilemap) with tile $C0 through
+; WMDATA and jumps to Globe_CalcMatrix.
 ; Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp Globe_CalcMatrix.
 Globe_ClearMap:
     sep #$30
@@ -346,7 +351,9 @@ Globe_NmiTrampoline:
     .byte $5C
     .faraddr Globe_Nmi
 
-; Globe NMI: Mode 7 matrix, fade, map upload, then C2:A801.
+; Globe NMI: frameCounter + 1, Globe_UploadMarkerOam; then a fade step (Globe_NmiFade, when the
+; map is uploaded and globeFadeCounter is nonzero), or else the next map upload part (globeUploadPart
+; 1-3, Globe_NmiUploadMap); then Globe_NmiSetMatrix. Saves and restores A/X/Y/D/DB; D = 0, DB = 0.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rti.
 Globe_Nmi:
     rep #$30
@@ -400,8 +407,10 @@ Globe_Nmi:
     pla
     rti
 
-; NMI part: writes M7A-M7D and the centre from the values of Globe_CalcMatrix.
-; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
+; NMI part: when no upload part is pending, the map is uploaded and globeRedrawing is clear,
+; clears globeTurnPending and writes M7A-M7D from m7Cos / m7Sin (Globe_CalcMatrix); the centre
+; is not written here.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts, 8-bit A/X/Y.
 Globe_NmiSetMatrix:
     sep #$30
     .a8
@@ -468,7 +477,9 @@ Globe_NmiFade:
 @done:
     rts
 
-; NMI part: DMA of the rebuilt globe rows to VRAM.
+; NMI part: DMA of one third of the globe tilemap ($1556 bytes from 7F:0000, 7F:1555 or 7F:2AAA
+; to the same VRAM word address, low bytes). In: Y = part 1-3. Part 3 also turns HDMA off and
+; sets globeMapUploaded = 1.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Globe_NmiUploadMap:
     stz a:VMAIN
@@ -504,9 +515,12 @@ Globe_NmiUploadMap:
     stx a:MDMAEN
     rts
 
-; Globe main loop: input, matrix, wait for NMI; L/R switches to FlatMap_Show, B
-; returns to the flight with the saved NMI vector.
-; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
+; Globe main loop: waits for a vblank edge, NMITIMEN = $81, then per frame: waits until the
+; upload parts and the fade are done, Globe_HandleInput, redraws the map after a move
+; (Globe_DrawMap) or waits one frame. R (carry set, A = 1): restores the saved NMI vector bytes
+; from the stack and jumps to FlatMap_Show; B (A = 0): restores them and returns with rts to
+; Globe_Show's caller.
+; Entered with A 8-bit, X/Y 8-bit (traced).
 Globe_Run:
     sep #$20
     .a8
@@ -577,7 +591,10 @@ Globe_ArcsinTable:
     .byte $40, $43, $45, $47, $4A, $4C, $4E, $50, $53, $56, $58, $5B, $5D, $60, $62, $65
     .byte $68, $6B, $6E, $71, $74, $78, $7B, $7F, $82, $87, $8B, $90, $95, $9A, $A2, $AB
 
-; Globe input: reads the pad and updates the globe angle used by Globe_CalcMatrix.
+; Globe input (Joy_PollForLeader). R pressed: carry set, A = 1; B pressed: carry set, A = 0.
+; Left/Right: WorldMap_Turn and Globe_CalcMatrix, at most once per NMI (globeTurnPending).
+; Up/Down: velocity with speedDivisor $0B (WorldMap_CalcVelocity), globeViewX/Y += it (Down) or
+; -= it (Up); carry clear, A (16-bit) = 1. Otherwise carry clear, A = 0.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Globe_HandleInput:
     jsr Joy_PollForLeader
@@ -646,9 +663,12 @@ Globe_HandleInput:
     clc
     rts
 
-; PPU set-up for the globe: BGMODE 7, Mode 7 tile data, palette, DMA channel 4
-; parameters from C0:A92A.
-; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
+; PPU set-up for the globe: Mode 7 matrix (M7A $0600, M7D $0800), M7SEL $80, CGWSEL 1, TM $11;
+; clears direct page $01-$CE; writes 192 solid Mode 7 tiles, one per Globe_Gradient byte, and a
+; blank one; colour $F1 white, colour 0 black, colour $B0 = $7000; M7X/M7Y = $200, BGMODE 7,
+; BG1 scroll ($180, $190); globeRowScales from Globe_RowScaleTable (x8, mirrored), the colour
+; HDMA tables (globeColourHdma, globeColourValues) and DMA channel 4 from Globe_ColourHdmaParams.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts, 16-bit A.
 Globe_InitPpu:
     sep #$30
     .a8
@@ -785,7 +805,8 @@ Globe_RowScaleTable:
     .word $0184, $018F, $019B, $01A8, $01B9, $01CB, $01DF, $01F7
     .word $0213, $0236, $025F, $0298, $02E5, $0350, $0411, $05BF
 
-; Rotation / scale matrix of the globe from the current angle.
+; Rotation / scale matrix of the globe: sin/cos of flightHeading, quadrant signs, matrixUnitTerm =
+; 0, WorldMap_SetRotationMatrix with scale $FF, then m7Cos and m7Sin x 3.5.
 ; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 Globe_CalcMatrix:
     rep #$30
@@ -822,13 +843,18 @@ Globe_CalcMatrix:
     sta z:m7Sin
     rts
 
-; Draws the visible part of the world map onto the globe.
-; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
+; Draws the visible part of the world map onto the globe tilemap at 7F:0000: for each of the 64
+; rows (globeDrawRow -$80..+$7E in steps of 2) the map row globeViewY -/+ Globe_ArcsinTable is
+; unpacked into globeRowCells (WorldMap_UnpackRowAt, WMADDL = $FE00), then the row's columns
+; (globeRowTables / globeRowHalfWidths) are picked around globeViewX and written through WMDATA,
+; centred in the 128-tile row. Then globeUploadPart + 1 (the NMI uploads it) and globeRedrawing =
+; 0. DB = $7F inside, restored to 0.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts, 8-bit A/X/Y.
 Globe_DrawMap:
     rep #$20
     .a16
     stz z:globeDrawRow
-    stz z:ram_7E0012
+    stz z:globeDrawClearedWord
     sep #$20
     .a8
     lda #$01
@@ -947,14 +973,17 @@ Globe_DrawMap:
     stz z:globeRedrawing
     rts
 
-; Builds the per-row lookup tables used by Globe_DrawMap.
+; Builds the per-row tables Globe_DrawMap uses, for 64 rows (globeRow 0..$7E step 2): half width
+; = cosine of the row's Globe_ArcsinSineIndex angle / 4 (64 at the equator) into globeRowHalfWidths,
+; and a list of column offsets (Globe_ArcsinTable[col * 64 / half width], as words) written through
+; WMDATA from 7F:5100 on, its address in globeRowTables.
 ; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 Globe_BuildRowTables:
     sep #$10
     .i8
     rep #$20
     .a16
-    stz z:ram_7E0004
+    stz z:globeRowClearedByte
     lda #$5100
     sta z:globeColumnTablePtr
 @rowLoop:
@@ -988,7 +1017,7 @@ Globe_BuildRowTables:
 @storeHalfWidth:
     sta z:globeRowHalfWidth
     ldx z:globeRow
-    stz z:ram_7E0006
+    stz z:globeRowClearedByte2
     ldy #$00
     rep #$20
     .a16
@@ -1052,9 +1081,11 @@ Globe_ArcsinSineIndex:
     .byte $56, $59, $5C, $5F, $62, $65, $68, $6B, $6F, $72, $75, $79, $7C, $80, $83, $87
     .byte $8B, $8F, $93, $97, $9B, $A0, $A4, $A9, $AE, $B4, $B9, $C0, $C7, $CE, $D8, $E4
 
-; World overview, flat map (BGMODE 3). Same shape as Globe_Show: blank, PPU set-up,
-; FlatMap_Nmi installed, map rendered to VRAM, FlatMap_Run.
-; Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp FlatMap_Run.
+; World overview, flat map (BGMODE 3), from Globe_Run: blank, pushes the 3 NMI vector bytes,
+; FlatMap_InitPpu, marker sprites, the unpacker, globeViewX/Y = flight position / 8, installs
+; FlatMap_Nmi, flatBrightness = 0 with target 15, waits for a vblank edge, NMITIMEN = $81,
+; FlatMap_Build; shows the lower half when globeViewY >= $180; then jmp FlatMap_Run.
+; Entered with A 8-bit, X/Y 8-bit (traced).
 FlatMap_Show:
     jsr Screen_ForceBlank
     sep #$30
@@ -1128,7 +1159,8 @@ FlatMap_NmiTrampoline:
     .byte $5C
     .faraddr FlatMap_Nmi
 
-; Flat map NMI: fade step and the half-screen scroll.
+; Flat map NMI: frameCounter + 1; a fade step (FlatMap_NmiFade) when flatNmiWait & flatFadeEnable
+; is nonzero with bit 7 clear; then flatNmiWait = 0. Saves A and DB; DB = 0 inside.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rti.
 FlatMap_Nmi:
     sep #$20
@@ -1152,7 +1184,7 @@ FlatMap_Nmi:
     pla
     rti
 
-; NMI part: brightness step towards the target.
+; NMI part: flatBrightness one step towards flatFadeTarget, written to INIDISP.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 FlatMap_NmiFade:
     lda a:flatBrightness
@@ -1169,8 +1201,10 @@ FlatMap_NmiFade:
     sta a:INIDISP
     rts
 
-; Flat map main loop; L/R switches to Globe_Show, B returns to the flight.
-; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
+; Flat map main loop: per frame waits for the NMI (flatNmiWait = 1), FlatMap_UploadMarkerOam,
+; FlatMap_HandleInput. L (A = 1): restores the saved NMI vector bytes and jumps to Globe_Show;
+; B (A = 0): restores them and returns with rts to the caller of Globe_Show.
+; Entered with A 8-bit, X/Y 8-bit (traced).
 FlatMap_Run:
     sep #$30
     .a8
@@ -1203,7 +1237,10 @@ FlatMap_Run:
     sta a:nmiVector
     rts
 
-; Flat map input: chooses between the upper and the lower half of the map.
+; Flat map input (Joy_PollForLeader). L: carry set, A = 1; B: carry set, A = 0. Otherwise carry
+; clear, after Left/Right moving globeViewX by 4 and Up/Down globeViewY by 4 (& $1FC), switching
+; to the lower half (FlatMap_ShowLowerHalf) going up past 0 or down to $180, and to the upper half
+; going down past $1FC or up to $80 (each only when the other half is shown).
 ; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 FlatMap_HandleInput:
     jsr Joy_PollForLeader
@@ -1290,7 +1327,11 @@ FlatMap_HandleInput:
     clc
     rts
 
-; PPU set-up for the flat map: BGMODE 3 (256-colour BG1).
+; PPU set-up for the flat map: BGMODE 3 (256-colour BG1), BG1SC $78, BG12NBA 0, CGWSEL 1, TM $11,
+; BG1 scroll 0; clears direct page $01-$CE and VRAM ($F000 bytes from the zero word
+; vramClearWord); tilemap at $7800 = tile numbers 0-$3BF then 0-$3F; splits each Globe_Gradient
+; colour byte into flatMapBits012 / flatMapBits345 / flatMapBits67 (192 entries and a 0); colour
+; $F1 white, $F2 red ($001F), colour 0 black.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 FlatMap_InitPpu:
     sep #$30
@@ -1389,7 +1430,7 @@ FlatMap_InitPpu:
     stz a:CGDATA
     rts
 
-; Scrolls to the lower half of the map.
+; Shows the lower half of the map: flatLowerHalf = 1, then FlatMap_UploadHalf from 7F:2000.
 ; Entered with A 16-bit, X/Y 16-bit (traced); ends with bra FlatMap_UploadHalf.
 FlatMap_ShowLowerHalf:
     sep #$20
@@ -1401,7 +1442,7 @@ FlatMap_ShowLowerHalf:
     lda #$2000
     bra FlatMap_UploadHalf
 
-; Scrolls to the upper half of the map.
+; Shows the upper half of the map: flatLowerHalf = 0, then FlatMap_UploadHalf from 7F:1000.
 ; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 FlatMap_ShowUpperHalf:
     sep #$20
@@ -1411,8 +1452,9 @@ FlatMap_ShowUpperHalf:
     .a16
     lda #$1000
 
-; Entry: DMA of $1000 bytes from 7F:A to VRAM (channel 7) at the next NMI ($0E = $80
-; requests it). In: A = source address in bank $7F (16-bit A).
+; Entry: sets flatNmiWait = $80 and waits for the NMI to clear it (bit 7 also skips the fade
+; step), then DMAs $1000 bytes from 7F:A to VRAM $0000 (channel 7) and sets BG1VOFS =
+; flatLowerHalf * 32. In: A (16-bit) = source address in bank $7F.
 FlatMap_UploadHalf:
     sta a:A1TL7
     .a16
@@ -1445,7 +1487,9 @@ FlatMap_UploadHalf:
     stz a:BG1VOFS
     rts
 
-; Renders the whole flat map into VRAM, a block row at a time.
+; Renders map rows 0-$1DF of the flat map: 30 block rows (flatBlockRowsLeft), each 16 world map
+; rows unpacked into flatRowBuffer (WorldMap_UnpackRowAt) and then drawn by
+; FlatMap_RenderBlockRow; flatRowVramBase = $10 so the first lands at VRAM $0000.
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 FlatMap_RenderAll:
     rep #$20
@@ -1456,8 +1500,9 @@ FlatMap_RenderAll:
     sta z:flatRowVramBase
     stz z:flatRowsUnpacked
 
-; Entry of FlatMap_RenderAll with the block row counter already set: renders the
-; rows and uploads each through channel 7 from 7F:0040.
+; Entry of FlatMap_RenderAll with flatBlockRowsLeft / flatRowVramBase / flatRowsUnpacked already
+; set: VMAIN $80, DMA channel 7 to VMDATA from bank $7F (FlatMap_RenderBlockRow sets source and
+; size of each upload), then the row loop.
 FlatMap_RenderRows:
     sep #$20
     .a8
@@ -1506,7 +1551,11 @@ FlatMap_RenderRows:
     bne @rowLoop
     rts
 
-; Renders one row of 8x8 blocks of the flat map from the world map rows.
+; Renders one block row (8 pixel rows of 256) of the flat map from the 16 unpacked map rows in
+; flatRowBuffer: each pixel averages a 2 x 2 group of map cells (the colour split into
+; flatMapBits012 / 345 / 67, summed, divided by 4) and is rotated into 8bpp tile bitplanes at
+; 7F:0000; after every 4 tiles waits for the NMI (FlatMap_WaitNmi) and DMAs those $100 bytes to
+; VRAM at (flatRowsUnpacked - flatRowVramBase) * 64 onwards. DB = $7F inside.
 ; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
 FlatMap_RenderBlockRow:
     rep #$20
@@ -1660,8 +1709,8 @@ FlatMap_RenderBlockRow:
     plb
     rts
 
-; Requests an NMI and waits for it.
-; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
+; Sets flatNmiWait = 1 and waits for the NMI to clear it (with flatFadeEnable a fade step runs).
+; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts, 8-bit A.
 FlatMap_WaitNmi:
     sep #$20
     .a8
@@ -1672,8 +1721,12 @@ FlatMap_WaitNmi:
     bne @wait
     rts
 
-; Builds the flat map: saves VRAM it overwrites, clears it, renders the rows.
-; Entered with A 8-bit, X/Y 8-bit (traced); falls through into the next routine.
+; Builds the flat map: renders map rows $1E0-$1FF into VRAM words $0000-$07FF
+; (FlatMap_RenderTopRows) and copies them to 7F:2000 (FlatMap_SaveVram), clears that VRAM
+; (FlatMap_ClearVram, which also enables the fade), renders rows 0-$1DF (FlatMap_RenderAll), then
+; falls through into FlatMap_SaveVram with A = $1000 (VRAM words $0000-$07FF to 7F:1000).
+; FlatMap_UploadHalf later puts one of the two copies back.
+; Entered with A 8-bit, X/Y 8-bit (traced).
 FlatMap_Build:
     jsr FlatMap_RenderTopRows
     rep #$20
@@ -1685,8 +1738,9 @@ FlatMap_Build:
     rep #$20
     lda #$1000
 
-; Saves the VRAM area used by the flat map so the flight can be restored.
-; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
+; Copies VRAM words $0000-$07FF ($1000 bytes, read through VMDATAHREAD by DMA channel 7) to
+; 7F:A, after waiting for the NMI (flatNmiWait = $80). In: A (16-bit) = destination address.
+; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts, 8-bit A.
 FlatMap_SaveVram:
     sta a:A1TL7
     .a16
@@ -1713,7 +1767,8 @@ FlatMap_SaveVram:
     sta a:MDMAEN
     rts
 
-; Renders the first block rows (shown while the rest is built).
+; Renders the two block rows of map rows $1E0-$1FF (flatRowVramBase $1F0, so they land at VRAM
+; $0000) through FlatMap_RenderRows.
 ; Entered with A 8-bit, X/Y 8-bit (traced); ends with brl FlatMap_RenderRows.
 FlatMap_RenderTopRows:
     rep #$20
@@ -1726,7 +1781,8 @@ FlatMap_RenderTopRows:
     sta z:flatRowsUnpacked
     brl FlatMap_RenderRows
 
-; Clears the VRAM area used by the flat map.
+; Waits for the NMI (flatNmiWait = $80), clears VRAM words $0000-$07FF by DMA from the zero word
+; vramClearWord, and sets flatFadeEnable = $FF (the NMI fade steps from then on).
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 FlatMap_ClearVram:
     sep #$20
@@ -1755,11 +1811,11 @@ FlatMap_ClearVram:
     sta z:flatFadeEnable
     rts
 
-; Field main loop (entered with jmp; never returns). S = $01FF, sei,
-; Screen_ForceBlank, Field_ClearDirectPage, Map_Load, C0:E9F8, Trigger_SetupForMap;
-; waits for vblank, NMITIMEN = $B1 (NMI + V/H IRQ + auto pad read), then per frame:
+; Field main loop (entered with jmp; never returns). S = $01FF, sei, Screen_ForceBlank,
+; Field_ClearDirectPage, Map_Load, Party_LoadWeaponGraphics, Trigger_SetupForMap; waits for vblank,
+; NMITIMEN = NMITIMEN_GAME, waits for the first NMI, fieldFramePhase = 0; then per frame:
 ; Field_RunFrame, nmiRequest bit 0 and wait for Field_Nmi to clear it, then
-; fieldFramePhase = (fieldFramePhase + 1) mod 5.
+; fieldFramePhase = (fieldFramePhase + 1) mod FIELD_PHASE_COUNT.
 ; Entered with A 8-bit, X/Y 16-bit (traced); ends with bra @frameLoop.
 Field_RunMainLoop:
     rep #$10
@@ -1787,7 +1843,7 @@ Field_RunMainLoop:
     bit z:nmiRequest
     bne @waitFirstNmi
     stz z:fieldFramePhase
-    stz z:ram_7E0057
+    stz z:fieldLoopClearedByte
 @frameLoop:
     jsr Field_RunFrame
     sep #$20
@@ -1875,9 +1931,9 @@ Field_RunPhaseTask:
     jsr Field_AnimateObjectsGroup3
     jmp Field_HandleMenuButtons
 
-; Phase 1 task: ends the spell hold. partyScriptControl bit 6 is set by the spell code (C1:8BD0,
-; (effect kind 8); it is cleared here once no active object (slots 0-5 when
-; mapEntityMode bit 7 is set, else slots 0-2) has effectState >= $C0.
+; Phase 1 task: ends the spell hold. partyScriptControl bit 6 is set by the spell code
+; (Spell_SetupMissiles, effect kind 8); it is cleared here once no live actor (slotState 1-$7F; slots
+; 0-5 when mapEntityMode bit 7 is set, else slots 0-2) has effectState >= $C0.
 ; In: D = 0. Out: A 8-bit, X 16-bit changed.
 Field_EndSpellHold:
     sep #$20
@@ -1914,8 +1970,14 @@ Field_EndSpellHold:
     trb z:partyScriptControl
     rts
 
-; Menu buttons of each controller, run in phase 2: opens the ring menu
-; (Field_OpenRingMenu) or changes the controller's character (Controller_ToggleCharacter).
+; Menu buttons, run in phase 2. Only when eventFlags+0 is nonzero. Counts debugComboCount when R is
+; pressed with A+L+R held and no event runs. Nothing while a fade (screenEffects bit 0),
+; mapChangeFlags bit 2, partyScriptControl, mapChangeState, eventState or bg3SceneState is set.
+; Then for controllers 1-3 (X = controller): B held clears every new press but B; otherwise, if the
+; controller drives a character, Y opens the ring menu (Field_OpenRingMenu, X = Y = actor
+; (controllerCharMask & 6) << 8), X picks the next character (Field_SelectNextCharacter, ring menu
+; on carry clear), Select -> Controller_SwitchCharacter (Y = controller); Start (also without a
+; character) -> Controller_ToggleCharacter. The first action found leaves by brl.
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 Field_HandleMenuButtons:
     sep #$30
@@ -2055,11 +2117,11 @@ Field_HandleMenuButtons:
     bcc @toRingMenu
     rts
 
-; Attack button not held for the character with bit A (1, 2, 4): with a charge level
-; (attackLevel) falls into Actor_StartAttack ($00 = 0) to release the charged attack;
-; otherwise, when the actor is idle (actionKind 0) and chargeGauge is nonzero, clears the
-; gauge and the HUD record (Hud_ClearCharacterRecord). Nothing while effectState = $40.
-; In: A = character bit, 8-bit A. Out: X = actor offset, index 16-bit.
+; Attack button not held for the character with bit A (1, 2, 4): with a charge level (attackLevel)
+; sets useAiTarget = 0 and falls through into Actor_StartAttack to release the charged attack;
+; otherwise, when the actor is idle (actionKind 0) and chargeGauge is nonzero, clears the gauge and
+; the HUD record (Hud_ClearCharacterRecord). Nothing while effectState = $40.
+; In: A = character bit, 8-bit A. Out: X = actor offset ((A & 6) << 8), index 16-bit.
 Character_ReleaseCharge:
     rep #$10
     .i16
@@ -2085,11 +2147,11 @@ Character_ReleaseCharge:
 @release:
     stz z:useAiTarget
 
-; Starts a charged attack for actor X when it is idle (effectState, weaponTrailActive, actionKind all zero):
-; animKey = $FF, actionKind = $80, +$36 = +$1D = 0, speeds 0, animId from C1:E40E
-; (carry = bit 7 of $00 shifted out), then Actor_SetPaletteCycleOn.
-; In: X = actor offset (16-bit index), 8-bit A, useAiTarget = $FF from the AI / 0 from the pad
-; (Character_ReleaseCharge). DB = 0.
+; Starts a charged attack for actor X when it is idle (effectState, weaponTrailActive, actionKind all
+; zero): animKey = $FF, actionKind = ACTION_CHARGED_ATTACK, actor bytes $36 and $1D = 0, xSpeed /
+; ySpeed = 0, animId from AttackAnim_Choose (carry = bit 7 of useAiTarget, shifted out), then
+; Actor_SetPaletteCycleOn. In: X = actor offset (16-bit index), 8-bit A, useAiTarget = $FF from the
+; AI / 0 from the pad (Character_ReleaseCharge). DB = 0.
 Actor_StartAttack:
     lda f:actors+Actor::effectState,x
     ora f:actors+Actor::weaponTrailActive,x
@@ -2140,9 +2202,9 @@ Actor_StartSwingFar:
     plb
     rtl
 
-; Uncharged attack for the character with bit A (1, 2, 4): X = actor offset, then
-; Actor_StartSwing. Entered with brl from Field_TryTalk when nothing to talk to was found.
-; In: 8-bit A. Sets 16-bit index.
+; Uncharged attack for the character with bit A (1, 2, 4): X = actor offset ((A & 6) << 8), then
+; falls through into Actor_StartSwing. Entered with brl from Field_TryTalk when nothing to talk to
+; was found. In: 8-bit A. Sets 16-bit index.
 Character_StartSwing:
     rep #$10
     .i16
@@ -2152,11 +2214,11 @@ Character_StartSwing:
     lda #$00
     tax
 
-; Starts an uncharged attack (actionKind $20) for actor X when actionKind and weaponTrailActive are
-; 0: animKey = $FF, +$36 = 0, speeds 0, animId from C1:E40E (status STATUS_PYGMY:
-; alternates with frameCounter instead), Actor_SetPaletteCycleOn; then chargeGauge = 1
-; (the gauge starts filling), or, when attackRecoveryTimer is set, Hud_ClearCharacterRecord.
-; In: X = actor offset, 8-bit A, 16-bit index, DB = 0.
+; Starts an uncharged attack (ACTION_SWING) for actor X when actionKind and weaponTrailActive are 0:
+; animKey = $FF, actor byte $36 = 0, speeds 0, animId from AttackAnim_Choose with carry clear (status
+; STATUS_PYGMY: 0/1 alternating with frameCounter instead), Actor_SetPaletteCycleOn; then
+; chargeGauge = 1 (the gauge starts filling), or, when attackRecoveryTimer is set, branches into
+; Hud_ClearCharacterRecord. In: X = actor offset, 8-bit A, 16-bit index, DB = 0.
 Actor_StartSwing:
     lda f:actors+Actor::actionKind,x
     ora f:actors+Actor::weaponTrailActive,x
@@ -2192,7 +2254,8 @@ Actor_StartSwing:
     sta f:actors+Actor::chargeGauge,x
     rts
 
-; Resets the HUD record of the character in X (hudCharacters + 16 * n).
+; Resets the HUD record of the character in X (hudCharacters + 16 * slot): word +6 = $2817, bytes
+; +0-+4 = 0. Out: Y = record offset.
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 Hud_ClearCharacterRecord:
     rep #$20
@@ -2226,10 +2289,10 @@ Actor_SetPaletteCycleOn:
     plb
     rts
 
-; C2:AFD0 with DB = $7E: for each character whose status has STATUS_BARREL (and not
-; STATUS_DEAD, STATUS_ENGULFED, STATUS_SPACED_OUT) clears it, cancels a running action
-; other than $20 and reloads the weapon graphics. Called by Field_TryTalk first.
-; Preserves DB; X changed.
+; Party_ClearBarrelStatusFar with DB = $7E: Actor_ClearBarrelStatus for actor slots 0-2 (a live
+; character with STATUS_BARREL and none of the status+1 bits $C1 loses it; with effectState 0 also
+; an action other than ACTION_SWING is cancelled and the weapon graphics reloaded). Called by
+; Field_TryTalk. Preserves DB; X changed.
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 Party_ClearBarrelStatus:
     phb
@@ -2250,16 +2313,17 @@ Character_ChargeAttackA8:
     .a8
     rts
 
-; Fills the charge gauge of the character with bit A (1, 2, 4) while the attack button is
-; held (or the AI asked, +$85). The highest level is weaponLevel for a controlled
-; character, aiChargeLevel for an AI one (0: nothing, +$85 cleared). Nothing while
-; STATUS_PYGMY, actionKind, weaponTrailActive or attackRecoveryTimer is set. Every other frame (+$1F) chargeGauge
-; low byte steps 0-$2C; past $2C the level (high byte) goes up with sound $A8, at the
-; highest level the gauge stays full ($00 = 1); sound $A7 every 4 steps (controlled
-; characters only, Field_QueueControlledActorSound). attackLevel = level. Updates the
-; HUD gauge bytes (hudCharacters + 16 * n) and the two gauge palette colours (BG colours
-; 6-7 of the HUD row, or bgPaletteCopy while the dialogue path is active), flashing with
-; frameCounter when full. In: A = character bit, 8-bit A. Out: 16-bit A and index.
+; Fills the charge gauge of the character with bit A (1, 2, 4) while the attack button is held (or the
+; AI asked, actor byte $85). The highest level is weaponLevel for a controlled character (byte $85
+; cleared), aiChargeLevel[slot] for an AI one (0: nothing, $85 cleared). Nothing while STATUS_PYGMY,
+; actionKind, weaponTrailActive or attackRecoveryTimer is set. Every other frame (actor byte $1F)
+; the chargeGauge low byte steps 0-CHARGE_GAUGE_MAX; past it the level (high byte) goes up with
+; SFX_CHARGE_LEVEL, and at the highest level the gauge stays full (chargeFull = 1); SFX_CHARGE_TICK
+; every 4 steps (Field_QueueControlledActorSound plays them for controlled characters).
+; attackLevel = level. Updates the HUD gauge bytes (hudCharacters + 16 * slot) and two gauge colours
+; (BG colours 6-7 for slot 0, 10-11 slot 1, 14-15 slot 2, in bgPaletteShadow, or bgPaletteCopy
+; while dialogueRequests bit 5 is set), alternating with frameCounter. In: A = character bit,
+; 8-bit A. Out: 16-bit A and index.
 Character_ChargeAttack:
     rep #$10
     .i16

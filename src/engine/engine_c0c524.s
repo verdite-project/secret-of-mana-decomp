@@ -10,8 +10,10 @@
 .export Map_DrawFirstScreenFar, Map_BuildLayers, Map_RefreshLayersFar, Map_DrawScreenFar
 .export Camera_Move
 
-; Header byte 7: mapEntityMode, then four NPC palettes from Map_NpcPaletteSets.
-; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
+; Header byte 7 (A): mapEntityMode = $80 when it is $FF, else 0; then sprite palettes 4-7 (colours
+; 1-15, Y = $82 / $A2 / $C2 / $E2) from the four palette numbers at Map_NpcPaletteSets + (A & $7F) * 4
+; through Map_CopySpritePalette. DB = $7E inside, restored.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts (16-bit A and index).
 Map_LoadNpcPalettes:
     sep #$20
     .a8
@@ -49,8 +51,9 @@ Map_LoadNpcPalettes:
     plb
     rts
 
-; Copies sprite palette A (30 bytes from C8:1000) to spritePaletteShadow and
-; spritePaletteCopy at Y.
+; Copies sprite palette A (low byte; 15 colours, 30 bytes each, from Pal_Sprites) to
+; spritePaletteShadow and spritePaletteCopy at Y (Y ^ $80, the other half, when spritePaletteShift is
+; set). X preserved; uses rowColoursLeft.
 ; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
 Map_CopySpritePalette:
     phx
@@ -85,8 +88,10 @@ Map_CopySpritePalette:
     plx
     rts
 
-; Compares the cameras with drawn* in 16-pixel steps and sets rowDrawRequest /
-; columnDrawRequest (bits 0-1 layer 1, 2-3 layer 2), then builds the strips.
+; Compares cameraX1/Y1 (and cameraX2/Y2 with layer2Present) with drawnX1..drawnY2 in 16-pixel cells
+; and sets columnDrawRequest / rowDrawRequest (bits 0-1 layer 1, 2-3 layer 2: 1 = moved forward,
+; 2 = back, also across the wrap to 0), then Map_BuildRequestedRows and Map_BuildRequestedColumns.
+; With layer 2 and bgModeShadow bit 2 it clears both requests and returns without building.
 ; Entered with A 16-bit, X/Y 16-bit (traced); ends with jmp Map_BuildRequestedColumns.
 Map_UpdateScrollRequests:
     sep #$10
@@ -236,8 +241,11 @@ Map_UpdateScrollRequests:
     jsr Map_BuildRequestedRows
     jmp Map_BuildRequestedColumns
 
-; NMI: DMA of the built strips: columns (VMAIN $81) from 7F:D200/D280, rows
-; (VMAIN $80, split at the 32-tile wrap) from 7F:D000/D100.
+; NMI: DMA of the built strips, two tile lines each: columns (VMAIN $81, $40 bytes at column VRAM and
+; +1) from 7F:D200 (columnDrawRequest bit 7, column1Vram) / 7F:D280 (bit 6, column2Vram); rows
+; (VMAIN $80, split at the 32-tile wrap into row lengths A / B) from 7F:D000 (rowDrawRequest bit 7,
+; row1Vram) / 7F:D100 (bit 6, row2Vram; the row VRAM address is moved to the second line). Clears
+; both requests.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Map_UploadTilemapStrips:
     sep #$20
@@ -379,7 +387,8 @@ Map_UploadTilemapStrips:
     stz z:rowDrawRequest
     rts
 
-; Builds the requested rows, or a pending row when none is requested.
+; Builds the requested rows (Map_BuildRows with DB = $7F) when rowDrawRequest is non-zero and below
+; $C0; with no request, the pending row (Map_BuildPendingRow) when pendingRowFlags is set.
 ; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 Map_BuildRequestedRows:
     sep #$30
@@ -414,7 +423,9 @@ Map_BuildRowsInBank7F:
     plb
     rts
 
-; Row requests: layer 1 row (Map_BuildRowLayer1), layer 2 row (Map_BuildRowLayer2).
+; Row requests in A: layer 1 (bits 0-1) Map_BuildRowLayer1 and rowDrawRequest |= $80, layer 2
+; (bits 2-3 of rowDrawRequest) Map_BuildRowLayer2 and |= $40; buildEdgeOffset = $F0 (bottom edge)
+; for a forward move (1), 0 (top edge) otherwise. DB = $7F.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Map_BuildRows:
     .a8
@@ -456,7 +467,10 @@ Map_BuildRows:
     tsb z:rowDrawRequest
     rts
 
-; Builds the row queued in pendingRowFlags / pendingRowOffset.
+; Builds the row queued in pendingRowFlags / pendingRowOffset: buildEdgeOffset = pendingRowOffset,
+; which then moves up 16 pixels; bit 6 of pendingRowFlags is cleared (a second row follows next
+; time), else the flags are cleared; bit 7 picks layer 2 (rowDrawRequest = $40, Map_BuildRowLayer2)
+; over layer 1 ($80, Map_BuildRowLayer1). DB = $7F inside, restored.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Map_BuildPendingRow:
     phb
@@ -497,8 +511,12 @@ Map_BuildPendingRow:
     plb
     rts
 
-; Builds one layer 1 row of tilemap words in 7F:D000 / D044 from the metatiles.
-; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
+; Builds one layer 1 row of tilemap words: the metatile row at cameraY1 + buildEdgeOffset (wrapped at
+; layer1PixelHeight) from column cameraX1 / 16, 17 metatiles wrapping at layer1Width, words 0-1 of
+; each metatile to the top line (layer1RowTiles, 7F:D000) and words 2-3 to the bottom line (+$44).
+; Sets row1Vram ($5000 + row of bg1ScrollY + buildEdgeOffset, column of bg1ScrollX, +$400 for the
+; right screen) and the split lengths row1LengthA / row1LengthB (together $44 bytes). DB = $7F.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts (16-bit A and index).
 Map_BuildRowLayer1:
     sep #$10
     .i8
@@ -596,7 +614,8 @@ Map_BuildRowLayer1:
     bcc @cellLoop
     rts
 
-; Builds the requested columns.
+; Builds the requested columns (Map_BuildColumns with DB = $7F) when columnDrawRequest is non-zero and
+; below $C0.
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 Map_BuildRequestedColumns:
     sep #$30
@@ -625,7 +644,9 @@ Map_BuildColumnsInBank7F:
     plb
     rts
 
-; Column requests: layer 1 and layer 2.
+; Column requests in A: layer 1 (bits 0-1) Map_BuildColumnLayer1 and columnDrawRequest |= $80,
+; layer 2 (bits 2-3 of columnDrawRequest) Map_BuildColumnLayer2 and |= $40; buildEdgeOffset = $100
+; (right edge) for a forward move (1), 0 (left edge) otherwise. DB = $7F.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Map_BuildColumns:
     .a8
@@ -667,8 +688,13 @@ Map_BuildColumns:
     tsb z:columnDrawRequest
     rts
 
-; Builds one layer 1 column of tilemap words in 7F:D200.
-; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
+; Builds one layer 1 column of tilemap words: the metatile column at cameraX1 + buildEdgeOffset
+; (wrapped at layer1PixelWidth), 16 metatiles down from the row of cameraY1, wrapping at
+; layer1PixelHeight; words 0 / 2 to the left line (layer1ColumnTiles, 7F:D200) and 1 / 3 to the right
+; line (+$40), starting at the buffer position of bg1ScrollY so it lines up with the VRAM column.
+; column1Vram = $5000 (or $5400 for the right screen) + column of bg1ScrollX + buildEdgeOffset.
+; DB = $7F.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts (16-bit A and index).
 Map_BuildColumnLayer1:
     sep #$30
     .a8
@@ -780,9 +806,13 @@ Map_DrawFirstScreenFar:
     jsr Map_DrawFirstScreen
     rtl
 
-; Assembles the layers (Map_LoadFrames, Map_NumberTriggerTiles) and centres the
-; camera on the door target (or C1:CD17 when mapChangeFlags bit 7).
-; Entered with A 16-bit, X/Y 16-bit (traced); falls through into the next routine.
+; Assembles the layers: layer widths and layer2Present cleared, Map_LoadFrames,
+; Map_NumberTriggerTiles, layer1Origin = 0, layer2Origin = $4000. With mapChangeFlags bit 7 the
+; camera comes from Camera_RestoreSaved (bra Map_DrawFirstScreen); else it is centred on the door
+; target: cameraX1 = doorTargetX (bits 0-6) * 16 - $78, cameraY1 = (doorTargetY >> 1) * 16 - $68
+; (bit 0 of doorTargetY -> doorOnLayer2 bit 7), both wrapped, layer 2 cameras wrapped to its size,
+; drawnX1..drawnY2 = the cameras & $FFF0.
+; Entered with A 16-bit, X/Y 16-bit (traced); falls through into Map_DrawFirstScreen.
 Map_BuildLayers:
     sep #$20
     .a8
@@ -866,7 +896,10 @@ Map_BuildLayers:
     and #$FFF0
     sta z:drawnY2
 
-; Draws the first 16 rows of both layers with the display off.
+; Draws the first 16 metatile rows of layer 1 (and layer 2 with layer2Present) straight to VRAM, no
+; NMI wait (the display is off during Map_Load): bg scroll = camera & $0F, then per row
+; Map_BuildRequestedRows, Map_UploadTilemapStrips, Map_AdvanceDrawRow; camera Y and bg Y scroll are
+; restored afterwards.
 ; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 Map_DrawFirstScreen:
     rep #$20
@@ -959,8 +992,9 @@ Map_AdvanceDrawRow:
 @done:
     rts
 
-; Far (event ops $0A and $41): saves $20-$2F, Map_RefreshLayers, restores.
-; Entered with A 16-bit, X/Y 8-bit (traced); returns with rtl.
+; Far (Event_OpRebuildMap, Event_OpDrawMapPiece): DB = 0 (not restored), saves displayStateBlock
+; ($20-$2F) to savedDisplayState, Map_RefreshLayers with the caller's carry, restores.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rtl (16-bit A and index).
 Map_RefreshLayersFar:
     sep #$20
     .a8
@@ -1012,7 +1046,9 @@ Map_RefreshLayers:
     jsr Map_DrawPiece
     plb
 
-; Redraws the screen with the display on, a row per NMI.
+; Redraws the 16 metatile rows of the screen with the display on: per row Map_BuildRequestedRows,
+; an NMI wait (NMI_REQUEST_WAIT), Map_UploadTilemapStrips and Map_AdvanceDrawRow; camera Y and bg Y
+; scroll are restored afterwards.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Map_DrawScreen:
     sep #$10
@@ -1070,8 +1106,9 @@ Map_DrawScreenFar:
     jsr Map_DrawScreen
     rtl
 
-; Runs each 5-byte frame of map mapId from Map_FramePointers through Map_LoadFrame.
-; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
+; Runs each 5-byte frame record of map mapId (bank $C8, Map_FramePointers[mapId] up to the next map's
+; pointer) through Map_LoadFrame, with DB = $7F (restored).
+; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts (8-bit A and index).
 Map_LoadFrames:
     rep #$30
     .a16
@@ -1109,8 +1146,8 @@ Map_LoadFrames:
     plb
     rts
 
-; Zeroes the stamp table 7F:FF00-FFFF.
-; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
+; Zeroes the stamp table 7F:FF00-FFFF (256 bytes; needs DB = $7F).
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts (16-bit A).
 Map_ClearStampTable:
     rep #$20
     .a16
@@ -1125,15 +1162,21 @@ Map_ClearStampTable:
     bne @clearLoop
     rts
 
-; One frame: layer marker, event flag range test, destination, Map_DrawPiece.
-; Entered with A 16-bit, X/Y 16-bit (traced); falls through into the next routine.
+; One frame record at frameListPtr (DB = $7F): clears the stamp table and stampPlaceCount; a first
+; byte $FE / $FF is a layer 1 / layer 2 marker (skipped; record bytes 3-4 after it halved give the
+; layer's origin column / row -> layer1Origin or layer2Origin, the latter + $4000 and
+; layer2Present++). Then the event flag range test: event flag [byte 0] must lie between the high
+; and low nibble of byte 1, else rts. Then drawPieceId = byte 2 + bit 0 of byte 3 * $100 + bit 0
+; of byte 4 * $200, and pieceRowAddr = row (byte 4 >> 1) * $80 + column (byte 3 >> 1), + $4000 on
+; layer 2.
+; Entered with A 16-bit, X/Y 16-bit (traced); falls through into Map_DrawPiece.
 Map_LoadFrame:
     jsr Map_ClearStampTable
     sep #$30
     .a8
     .i8
     stz z:stampPlaceCount
-    stz z:ram_7E0017                    ; 7E:0017: cleared here only; no reader found in any module
+    stz z:stampPlaceCountHi
     ldy #$00
     lda [frameListPtr],y
     cmp #$FE
@@ -1235,8 +1278,14 @@ Map_LoadFrame:
     sta z:pieceRowAddr+1
     ror z:pieceRowAddr
 
-; Draws piece A (10 bits) into the current layer; the first piece sets the size.
-; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra @stampLoop.
+; Draws piece drawPieceId (10 bits) at pieceRowAddr (bank $7F): the piece's bank ($CD, $CE, $CF or
+; $CC by the limits in the first three words of MapPieces_TableAndData) and address (word table at
+; MapPieces_TableAndData + 4); header bytes 0-1 = width - 1 / height - 1 (* 2, bit 0 = stamp flags);
+; the first piece of a layer sets the layer's size (layerNWidth / Height and pixel sizes). With
+; stamp flags, the stamp definitions (size byte, then tokens up to $F8-$FE, list ended by $FF) go
+; into stampTable first. Then Map_DecodePieceTokens, then each stamp placed by tokens $F8-$FF
+; (stampPlacements) is decoded at its position.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts once the placements end.
 Map_DrawPiece:
     rep #$20
     .a16
@@ -1420,8 +1469,14 @@ Map_DrawPiece:
 Map_UnreachedRts:
     .byte $60
 
-; Token decoder of the piece format (docs/formats/maps.md).
-; Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp @nextToken.
+; Token decoder of the piece format (docs/formats/maps.md): writes cells of pieceWidth columns into
+; rows of $80 bytes at pieceRowAddr for pieceRowsLeft rows. Tokens: below $C0 one cell; $C0-$DF
+; repeat the cell 1-4 back ((t >> 3 & 3) + 1), (t & 7) + 1 times; $E0 n: copy (n & $7F) + 1 cells
+; from the row above (two rows up with n bit 7); $E1-$E7: copy (t & 7) + 1 cells from the row above;
+; $E8-$EF n: copy (n & $7F) + 1 cells from ((t & 7) * 2 + n bit 7) + 1 back; $F0 n: (n & $7F) + 1
+; cells counting from the previous cell, down with n bit 7, else up; $F1-$F7: (t & 7) + 1 cells
+; counting up; $F8-$FF: records stamp t & 7 at this cell in stampPlacements and skips the cell.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts after the last row.
 Map_DecodePieceTokens:
     sep #$30
     .a8
@@ -1864,7 +1919,10 @@ Map_DecodePieceTokens:
     sty z:pieceColumn
     jmp @nextToken
 
-; Gives every trigger metatile on both layers its own tile number from $C0 up.
+; Gives every trigger metatile (properties word bit 15 in layer1TileProps / layer2TileProps) on
+; layer 1, then layer 2 (when layer2Width is set), its own tile number from $C0 up, numbering again
+; from $C0 on each layer: each such cell goes through Map_AddTriggerTileLayer1 / Layer2, which
+; copies the metatile and rewrites the cell. DB = $7F inside, restored.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Map_NumberTriggerTiles:
     sep #$30
@@ -1954,8 +2012,10 @@ Map_NumberTriggerTiles:
     plb
     rts
 
-; Builds one layer 2 row in 7F:D100 / D144.
-; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
+; Builds one layer 2 row as Map_BuildRowLayer1 does for layer 1: cameraY2 / cameraX2, layer2Width,
+; layer2Metatiles to layer2RowTiles (7F:D100, bottom line + $44), row2Vram from $3800 with
+; bg2ScrollX/Y, row2LengthA / row2LengthB. DB = $7F.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts (16-bit A and index).
 Map_BuildRowLayer2:
     sep #$10
     .i8
@@ -2053,8 +2113,10 @@ Map_BuildRowLayer2:
     bcc @cellLoop
     rts
 
-; Builds one layer 2 column in 7F:D280.
-; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
+; Builds one layer 2 column as Map_BuildColumnLayer1 does for layer 1: cameraX2 / cameraY2,
+; layer2Metatiles to layer2ColumnTiles (7F:D280, right line + $40), column2Vram $3800 / $3C00 with
+; bg2ScrollX/Y. DB = $7F.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts (16-bit A and index).
 Map_BuildColumnLayer2:
     sep #$30
     .a8
@@ -2160,8 +2222,8 @@ Map_BuildColumnLayer2:
     bne @cellLoop
     rts
 
-; Moves the camera by cameraStepX / cameraStepY (code at C0:DA81).
-; Entered with A 8-bit, X/Y 16-bit (traced); ends with jmp Camera_ApplyStep.
+; Moves the camera by cameraStepX / cameraStepY: 8-bit A and index, then jmp Camera_ApplyStep.
+; Entered with A 8-bit, X/Y 16-bit (traced).
 Camera_Move:
     sep #$30
     .a8
