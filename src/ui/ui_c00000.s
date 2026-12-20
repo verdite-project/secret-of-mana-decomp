@@ -819,7 +819,7 @@ SpriteWindow_DrawBorderTiles:
     lda a:.loword(swRowFlags)
     sta a:.loword(swTileFlags)
     ldx a:.loword(swPatternIndex)
-    lda f:data_C7716A,x
+    lda f:Window_Tables+65,x
     clc
     rol a
     rol a
@@ -830,7 +830,7 @@ SpriteWindow_DrawBorderTiles:
     sta a:.loword(swTileFlags)
     lda #$00
     xba
-    lda f:data_C77169,x
+    lda f:Window_Tables+64,x
     pha
     lda a:.loword(windowOpenStep)
     cmp #$05
@@ -1041,7 +1041,7 @@ SpriteWindow_LoadColours:
     lda a:.loword(windowStyle)
     tax
     phx
-    lda f:data_C77161,x
+    lda f:Window_Tables+56,x
     rep #$20
     .a16
     asl a
@@ -1059,7 +1059,7 @@ SpriteWindow_LoadColours:
     xba
     lda a:.loword(windowStyle)
     tax
-    lda f:data_C77159,x
+    lda f:Window_Tables+48,x
     rep #$20
     .a16
     asl a
@@ -1525,7 +1525,7 @@ Window_LoadColours:
     xba
     lda a:.loword(windowStyle)
     tax
-    lda f:data_C77161,x
+    lda f:Window_Tables+56,x
     rep #$20
     .a16
     asl a
@@ -1544,7 +1544,7 @@ Window_LoadColours:
     xba
     lda a:.loword(windowStyle)
     tax
-    lda f:data_C77159,x
+    lda f:Window_Tables+48,x
     rep #$20
     .a16
     asl a
@@ -1790,10 +1790,10 @@ Window_OpenDrawEdges:
     .a8
     phx
 @loc_C00B7F:
-    lda f:data_C77169,x
+    lda f:Window_Tables+64,x
     xba
     inx
-    lda f:data_C77169,x
+    lda f:Window_Tables+64,x
     inx
     xba
     txy
@@ -1814,11 +1814,11 @@ Window_OpenDrawEdges:
 @loc_C00BA6:
     dex
 @loc_C00BA7:
-    lda f:data_C77169,x
+    lda f:Window_Tables+64,x
     eor #$40
     xba
     dex
-    lda f:data_C77169,x
+    lda f:Window_Tables+64,x
     dex
     txy
     tax
@@ -1842,10 +1842,10 @@ Window_OpenDrawEdges:
     sta a:.loword(tileColumn)
     plx
 @loc_C00BDB:
-    lda f:data_C77169,x
+    lda f:Window_Tables+64,x
     xba
     inx
-    lda f:data_C77169,x
+    lda f:Window_Tables+64,x
     inx
     eor #$80
     txy
@@ -1867,11 +1867,11 @@ Window_OpenDrawEdges:
 @loc_C00C04:
     dex
 @loc_C00C05:
-    lda f:data_C77169,x
+    lda f:Window_Tables+64,x
     eor #$C0
     xba
     dex
-    lda f:data_C77169,x
+    lda f:Window_Tables+64,x
     dex
     txy
     tax
@@ -1912,10 +1912,10 @@ Window_OpenGrowHeight:
     tax
     sep #$20
     .a8
-    lda f:data_C77259,x
+    lda f:Window_Tables+304,x
     inx
     xba
-    lda f:data_C77259,x
+    lda f:Window_Tables+304,x
     xba
     tax
     phx
@@ -2080,13 +2080,13 @@ Window_LoadGeometry:
     lda f:windowKind
     asl a
     tax
-    lda a:data_C77147,x
+    lda a:Window_Tables+30,x
     xba
-    lda a:data_C77148,x
+    lda a:Window_Tables+31,x
     tay
-    lda a:data_C77153,x
+    lda a:Window_Tables+42,x
     sta f:dialogueTilemapSize
-    lda a:data_C77154,x
+    lda a:Window_Tables+43,x
     sta f:dialogueTilemapSize+1
     lda f:windowKind
     cmp #WINDOW_KIND_GOLD
@@ -2103,20 +2103,20 @@ Window_LoadGeometry:
     beq @closePosition
     rep #$20
     .a16
-    lda a:data_C7714D,x
+    lda a:Window_Tables+36,x
     sta f:windowTextRows
-    lda a:data_C77141,x
+    lda a:Window_Tables+24,x
     sta f:windowOriginRow
     sep #$20
     .a8
-    lda a:data_C77135,x
+    lda a:Window_Tables+12,x
     xba
-    lda a:data_C77136,x
+    lda a:Window_Tables+13,x
     bra @loc_C00DEC
 @closePosition:
-    lda a:data_C7713B,x
+    lda a:Window_Tables+18,x
     xba
-    lda a:data_C7713C,x
+    lda a:Window_Tables+19,x
 @loc_C00DEC:
     plb
     rep #$20
@@ -2243,7 +2243,7 @@ Window_InitColourTable:
     phx
     lda #$00
     xba
-    lda f:data_C77161,x
+    lda f:Window_Tables+56,x
     asl a
     sta a:.loword(uiScratch)
     asl a

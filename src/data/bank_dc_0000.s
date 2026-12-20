@@ -6,10 +6,7 @@
 
 .segment "BANK_DC"
 
-.export data_DC0000, ScriptedObj_ConstPool, data_DCE800, data_DCF240, data_DCF800, data_DCF801
-.export data_DCF802, data_DCF803, data_DCF804, data_DCF806, data_DCF807, data_DCF808, data_DCF80A
-.export data_DCF80B, data_DCF80C, data_DCF80E, data_DCF81E, data_DCF838, data_DCF83D, data_DCF842
-.export data_DCF88F, data_DCF899, data_DCF8A3, data_DCF8D7
+.export data_DC0000, ScriptedObj_ConstPool, data_DCE800, data_DCF240, Fx_EffectData
 
 data_DC0000:
     .incbin "assets/gfx/sprites/DC0000.bin"
@@ -462,65 +459,8 @@ data_DCE800:
 
 data_DCF240:
     .incbin "assets/lz/lz_DCF240.lz"
-    .incbin "rom/DCF7FA.bin", $0, $6
+    .incbin "rom/DCF7FA.bin"
 
-data_DCF800:
-    .incbin "rom/DCF7FA.bin", $6, $1
-
-data_DCF801:
-    .incbin "rom/DCF7FA.bin", $7, $1
-
-data_DCF802:
-    .incbin "rom/DCF7FA.bin", $8, $1
-
-data_DCF803:
-    .incbin "rom/DCF7FA.bin", $9, $1
-
-data_DCF804:
-    .incbin "rom/DCF7FA.bin", $A, $2
-
-data_DCF806:
-    .incbin "rom/DCF7FA.bin", $C, $1
-
-data_DCF807:
-    .incbin "rom/DCF7FA.bin", $D, $1
-
-data_DCF808:
-    .incbin "rom/DCF7FA.bin", $E, $2
-
-data_DCF80A:
-    .incbin "rom/DCF7FA.bin", $10, $1
-
-data_DCF80B:
-    .incbin "rom/DCF7FA.bin", $11, $1
-
-data_DCF80C:
-    .incbin "rom/DCF7FA.bin", $12, $2
-
-data_DCF80E:
-    .incbin "rom/DCF7FA.bin", $14, $10
-
-data_DCF81E:
-    .incbin "rom/DCF7FA.bin", $24, $1A
-
-data_DCF838:
-    .incbin "rom/DCF7FA.bin", $3E, $5
-
-data_DCF83D:
-    .incbin "rom/DCF7FA.bin", $43, $5
-
-data_DCF842:
-    .incbin "rom/DCF7FA.bin", $48, $4D
-
-data_DCF88F:
-    .incbin "rom/DCF7FA.bin", $95, $A
-
-data_DCF899:
-    .incbin "rom/DCF7FA.bin", $9F, $A
-
-data_DCF8A3:
-    .incbin "rom/DCF7FA.bin", $A9, $34
-
-data_DCF8D7:
-    .incbin "rom/DCF7FA.bin", $DD, $30
+Fx_EffectData:
+    .incbin "assets/misc/fx_effects_f800.bin"
     .res 32, $FF

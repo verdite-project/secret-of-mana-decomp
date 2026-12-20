@@ -1100,7 +1100,7 @@ Text_BattleMessages:
     .incbin "assets/event/battle_messages.bin"
 
 BattleMsg_OpenWindowCode:
-    .incbin "rom/C0637D.bin", $0, $2
+    .incbin "assets/misc/battle_window_codes.bin", $0, $2
 
 BattleMsg_CloseWindowCode:
-    .incbin "rom/C0637D.bin", $2, $81
+    .incbin "assets/misc/battle_window_codes.bin", $2, $81

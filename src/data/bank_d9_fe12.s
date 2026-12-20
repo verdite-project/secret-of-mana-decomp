@@ -6,13 +6,10 @@
 
 .segment "BANK_D9"
 
-.export data_D9FE12, data_D9FEF4, data_D9FF08
+.export RingMenu_SettingStatusMasks, data_D9FF08
 
-data_D9FE12:
-    .incbin "rom/D9FE12.bin", $0, $E2
-
-data_D9FEF4:
-    .incbin "rom/D9FE12.bin", $E2, $14
+RingMenu_SettingStatusMasks:
+    .incbin "assets/misc/ring_messages.bin"
 
 data_D9FF08:
-    .incbin "rom/D9FE12.bin", $F6, $D7
+    .incbin "assets/gfx/ui/unused_hexfont_D9FF08.bin"

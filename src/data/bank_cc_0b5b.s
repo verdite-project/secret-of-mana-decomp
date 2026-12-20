@@ -27,7 +27,10 @@ data_CC0B6F:
     .addr .loword(Credits_CharEndBlock)
     .addr .loword(Credits_CharEndRow)
     .addr .loword(Credits_CharGlyph)
-    .incbin "rom/CC0B79.bin"
+
+Unused_OldNamingHelp:
+    .incbin "assets/misc/old_naming_help.bin"
+    .incbin "rom/CC0BF3.bin"
 
 MapPieces_Data_CC:
     .incbin "assets/maps/pieces_CC_low.bin"

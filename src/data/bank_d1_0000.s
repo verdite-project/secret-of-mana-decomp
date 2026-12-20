@@ -5943,7 +5943,13 @@ Anim_Scripts:
     .addr .loword(Anim_Scripts+7968)
     .incbin "assets/anim/scripts.bin", $1FAB, $C
     .addr .loword(Anim_Scripts+7984)
-    .incbin "assets/anim/scripts.bin", $1FB9, $CD
+    .incbin "assets/anim/scripts.bin", $1FB9, $7E
+    .addr .loword(Anim_Scripts+7952)
+    .incbin "assets/anim/scripts.bin", $2039, $1D
+    .addr .loword(Anim_Scripts+7968)
+    .incbin "assets/anim/scripts.bin", $2058, $1D
+    .addr .loword(Anim_Scripts+7984)
+    .incbin "assets/anim/scripts.bin", $2077, $F
     .addr .loword(Anim_Scripts+7952)
     .incbin "assets/anim/scripts.bin", $2088, $F
     .addr .loword(Anim_Scripts+7968)
@@ -6125,7 +6131,9 @@ Anim_Scripts:
     .addr .loword(Anim_Scripts+11109)
     .incbin "assets/anim/scripts.bin", $2E19, $57
     .addr .loword(Anim_Scripts+10902)
-    .incbin "assets/anim/scripts.bin", $2E72, $1B
+    .incbin "assets/anim/scripts.bin", $2E72, $E
+    .addr .loword(Anim_Scripts+10976)
+    .incbin "assets/anim/scripts.bin", $2E82, $B
     .addr .loword(Anim_Scripts+10902)
     .incbin "assets/anim/scripts.bin", $2E8F, $F
     .addr .loword(Anim_Scripts+10980)
@@ -6143,7 +6151,11 @@ Anim_Scripts:
     .addr .loword(Anim_Scripts+11010)
     .incbin "assets/anim/scripts.bin", $2F10, $F
     .addr .loword(Anim_Scripts+11091)
-    .incbin "assets/anim/scripts.bin", $2F21, $2C
+    .incbin "assets/anim/scripts.bin", $2F21, $11
+    .addr .loword(Anim_Scripts+10908)
+    .incbin "assets/anim/scripts.bin", $2F34, $13
+    .addr .loword(Anim_Scripts+10955)
+    .incbin "assets/anim/scripts.bin", $2F49, $4
     .addr .loword(Anim_Scripts+11262)
     .incbin "assets/anim/scripts.bin", $2F4F, $1
     .addr .loword(Anim_Scripts+11035)
@@ -6175,11 +6187,17 @@ Anim_Scripts:
     .addr .loword(Anim_Scripts+11035)
     .incbin "assets/anim/scripts.bin", $30EC, $8
     .addr .loword(Anim_Scripts+10902)
-    .incbin "assets/anim/scripts.bin", $30F6, $11
+    .incbin "assets/anim/scripts.bin", $30F6, $8
+    .addr .loword(Anim_Scripts+11134)
+    .incbin "assets/anim/scripts.bin", $3100, $7
     .addr .loword(Anim_Scripts+10902)
-    .incbin "assets/anim/scripts.bin", $3109, $19
+    .incbin "assets/anim/scripts.bin", $3109, $8
+    .addr .loword(Anim_Scripts+11134)
+    .incbin "assets/anim/scripts.bin", $3113, $F
     .addr .loword(Anim_Scripts+10902)
-    .incbin "assets/anim/scripts.bin", $3124, $7
+    .incbin "assets/anim/scripts.bin", $3124, $4
+    .addr .loword(Anim_Scripts+11134)
+    .incbin "assets/anim/scripts.bin", $312A, $1
     .addr .loword(Anim_Scripts+11155)
     .incbin "assets/anim/scripts.bin", $312D, $15
     .addr .loword(Anim_Scripts+10923)
@@ -6303,7 +6321,9 @@ Anim_Scripts:
     .addr .loword(Anim_Scripts+10947)
     .incbin "assets/anim/scripts.bin", $3533, $C
     .addr .loword(Anim_Scripts+11010)
-    .incbin "assets/anim/scripts.bin", $3541, $25
+    .incbin "assets/anim/scripts.bin", $3541, $E
+    .addr .loword(Anim_Scripts+10991)
+    .incbin "assets/anim/scripts.bin", $3551, $15
     .addr .loword(Anim_Scripts+11010)
     .incbin "assets/anim/scripts.bin", $3568, $B
     .addr .loword(Anim_Scripts+11010)
@@ -6375,7 +6395,11 @@ Anim_Scripts:
     .addr .loword(Anim_Scripts+11458)
     .incbin "assets/anim/scripts.bin", $3872, $27
     .addr .loword(Anim_Scripts+11597)
-    .incbin "assets/anim/scripts.bin", $389B, $118
+    .incbin "assets/anim/scripts.bin", $389B, $A4
+    .addr .loword(Anim_Scripts+11155)
+    .incbin "assets/anim/scripts.bin", $3941, $6F
+    .addr .loword(Anim_Scripts+11148)
+    .incbin "assets/anim/scripts.bin", $39B2, $1
     .addr .loword(Anim_Scripts+11155)
     .incbin "assets/anim/scripts.bin", $39B5, $38
     .addr .loword(Anim_Scripts+11062)
@@ -6409,7 +6433,9 @@ Anim_Scripts:
     .addr .loword(Anim_Scripts+11168)
     .incbin "assets/anim/scripts.bin", $3B4D, $6
     .addr .loword(Anim_Scripts+10902)
-    .incbin "assets/anim/scripts.bin", $3B55, $2F
+    .incbin "assets/anim/scripts.bin", $3B55, $8
+    .addr .loword(Anim_Scripts+11134)
+    .incbin "assets/anim/scripts.bin", $3B5F, $25
     .addr .loword(Anim_Scripts+11247)
     .incbin "assets/anim/scripts.bin", $3B86, $6
     .addr .loword(Anim_Scripts+11247)
@@ -6417,7 +6443,11 @@ Anim_Scripts:
     .addr .loword(Anim_Scripts+11247)
     .incbin "assets/anim/scripts.bin", $3B9C, $6
     .addr .loword(Anim_Scripts+10981)
-    .incbin "assets/anim/scripts.bin", $3BA4, $C0
+    .incbin "assets/anim/scripts.bin", $3BA4, $8
+    .addr .loword(Anim_Scripts+11213)
+    .incbin "assets/anim/scripts.bin", $3BAE, $11
+    .addr .loword(Anim_Scripts+11232)
+    .incbin "assets/anim/scripts.bin", $3BC1, $A3
     .addr .loword(Anim_Scripts+36270)
     .incbin "assets/anim/scripts.bin", $3C66, $1F
     .addr .loword(Anim_Scripts+36270)

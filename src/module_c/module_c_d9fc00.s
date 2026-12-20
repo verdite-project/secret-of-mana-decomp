@@ -340,7 +340,7 @@ RingMenu_DisableSettingsByStatus:
     .i16
     ldx #$0000
 @nextSetting:
-    lda f:data_D9FE12,x
+    lda f:RingMenu_SettingStatusMasks,x
     and a:ringTemp
     beq @loc_D9FDF5
     jsr RingMenu_DisableEntry

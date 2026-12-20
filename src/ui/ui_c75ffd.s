@@ -170,14 +170,14 @@ WindowEdit_LoadPreviewColours:
     lda a:.loword(windowStyle)
     tax
     phx
-    lda f:data_C77159,x
+    lda f:Window_Tables+48,x
     .i16
     ldy #$0000
     jsr WindowEdit_CopyColourTriple
     iny
     iny
     plx
-    lda f:data_C77161,x
+    lda f:Window_Tables+56,x
     phx
     jsr WindowEdit_CopyColourTriple
     plx
@@ -295,7 +295,7 @@ WindowEdit_DrawPreview:
     lda #$07
     sta a:.loword(uiTemp)
 @loc_C7618F:
-    lda f:data_C77169,x
+    lda f:Window_Tables+64,x
     sec
     sbc #$10
     asl a
@@ -303,7 +303,7 @@ WindowEdit_DrawPreview:
     adc #$40
     sta a:.loword(menuTilemap),y
     sta a:.loword(menuTilemap+192),y
-    lda f:data_C7716A,x
+    lda f:Window_Tables+65,x
     and #$E0
     ora #$38
     sta a:.loword(menuTilemap+1),y
@@ -318,7 +318,7 @@ WindowEdit_DrawPreview:
     lda #$08
     sta a:.loword(uiTemp)
 @loc_C761BE:
-    lda f:data_C77169,x
+    lda f:Window_Tables+64,x
     sec
     sbc #$10
     asl a
@@ -326,7 +326,7 @@ WindowEdit_DrawPreview:
     adc #$40
     sta a:.loword(menuTilemap),y
     sta a:.loword(menuTilemap+192),y
-    lda f:data_C7716A,x
+    lda f:Window_Tables+65,x
     and #$E0
     ora #$38
     eor #$40
@@ -349,7 +349,7 @@ WindowEdit_DrawPreview:
     asl a
     tax
     ldy #$01C2
-    lda f:data_C77259,x
+    lda f:Window_Tables+304,x
     sec
     sbc #$10
     asl a
@@ -359,7 +359,7 @@ WindowEdit_DrawPreview:
     sta a:.loword(menuTilemap+28),y
     sta a:.loword(menuTilemap+64),y
     sta a:.loword(menuTilemap+92),y
-    lda f:data_C7725A,x
+    lda f:Window_Tables+305,x
     and #$E0
     ora #$38
     sta a:.loword(menuTilemap+1),y
@@ -688,7 +688,7 @@ WeaponLevels_ShowDetail:
     and #$00FF
     asl a
     tax
-    lda f:data_C77BB7,x
+    lda f:WeaponLevels_TypeNamePtrs,x
     tay
     sep #$20
     .a8

@@ -50,7 +50,7 @@ Fx_StartDarkForce:
 @firstRound:
     sty z:$02
     .i16
-    ldx #.loword(data_DCF81E)
+    ldx #.loword(Fx_EffectData+30)
     jsl Fx_LoadEffectFar
     stx z:$06
     txa
@@ -631,9 +631,9 @@ Fx_AllocFireball:
     dex
     sep #$20
     .a8
-    lda f:data_DCF88F,x
+    lda f:Fx_EffectData+143,x
     sta a:FxFireballTrail::frameBase,y
-    lda f:data_DCF899,x
+    lda f:Fx_EffectData+153,x
     sta a:FxFireballTrail::historyIndex,y
     clc
     rep #$20
@@ -739,7 +739,7 @@ Fx_StartFireball:
     .a16
     sty z:$02
     .i16
-    ldx #.loword(data_DCF8A3)
+    ldx #.loword(Fx_EffectData+163)
     jsl Fx_LoadEffectFar
     stx z:$07
     inc a:FxPaletteLayer::paletteTimer,x
@@ -1350,7 +1350,7 @@ Fx_StartFireBouquet:
     .a16
     sty z:$01
     .i16
-    ldx #.loword(data_DCFC32)
+    ldx #.loword(Fx_EffectData2+45)
     jsl Fx_LoadEffectFar
     stx z:$03
     txa
@@ -2322,7 +2322,7 @@ Fx_StartLucentBeam:
     .a16
     sty z:$02
     .i16
-    ldx #.loword(data_DCFD4A)
+    ldx #.loword(Fx_EffectData2+325)
     jsl Fx_LoadEffectFar
     stx z:$07
     txa
@@ -3133,7 +3133,7 @@ Fx_StartStreaks:
     sta a:.loword(fxStreakOffset)
     sty z:$02
     .i16
-    ldx #.loword(data_DCFE72)
+    ldx #.loword(Fx_EffectData2+621)
     jsl Fx_LoadEffectFar
     stx z:$07
     txa
