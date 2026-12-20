@@ -346,7 +346,7 @@ Dialogue_UpdateBody:
     lda #$00
     pha
     plb
-    lda z:$29
+    lda z:bgModeShadow
     and #$07
     sta a:dialogueBgMode
     cmp #$07

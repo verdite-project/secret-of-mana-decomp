@@ -60,7 +60,7 @@ Dialogue_BindWindowObject:
     lda a:$0289
     sta f:windowObjectSprites
     lda #$07FF
-    sta a:$0022,x
+    sta a:tsShadow,x
     lda #$0068
     sta a:$002B,x
     stz a:$0032,x

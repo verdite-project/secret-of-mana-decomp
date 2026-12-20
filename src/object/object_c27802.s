@@ -1524,7 +1524,7 @@ sub_C28380:
     jsr sub_C21394
     stz a:$0066,x
     lda #$07FF
-    sta a:$0022,x
+    sta a:tsShadow,x
     inc a:$0094,x
 
 sub_C2839D:
@@ -1585,7 +1585,7 @@ sub_C283E6:
     jsr sub_C21394
     stz a:$0066,x
     lda #$07FF
-    sta a:$0022,x
+    sta a:tsShadow,x
     inc a:$0094,x
 
 sub_C28403:

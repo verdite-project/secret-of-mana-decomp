@@ -639,7 +639,7 @@ sub_D0DAA1:
     bcc @loc_D0DAE9
     cmp #$00F8
     bcs @loc_D0DAE9
-    lda f:$7E0022,x
+    lda f:$7E0000+tsShadow,x
     cmp #$00D8
     bcs @loc_D0DAE9
     sep #$20
@@ -886,7 +886,7 @@ sub_D0DC74:
     tax
     sep #$20
     .a8
-    lda f:$7E0022,x
+    lda f:$7E0000+tsShadow,x
     sec
     sbc #$16
     sec

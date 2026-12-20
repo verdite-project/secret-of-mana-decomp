@@ -1302,7 +1302,7 @@ sub_D0D058:
     .a8
     lda f:data_D80000,x
     and #$80
-    sta a:$0021,y
+    sta a:tmShadow,y
     lda a:$184F
     jsl sub_D0CEBF
     rep #$30

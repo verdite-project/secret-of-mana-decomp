@@ -6,9 +6,12 @@
 
 .segment "BANK_C1"
 
-.export sub_C14D0F
+.export Boot_LoadProgram
 
-sub_C14D0F:
+; Disables NMI, forces blank, points the NMI/IRQ vector bytes at RTI ($40),
+; clears $4200-$420D, sets WRIO and decompresses the boot program C7:7C00 to
+; 7E:8000.
+Boot_LoadProgram:
     .a8
     lda #$00
     sta a:NMITIMEN
@@ -21,11 +24,11 @@ sub_C14D0F:
     ldx #$4200
     ldy #$000E
     lda #$00
-@loc_C14D29:
+@clearRegisters:
     sta a:$0000,x
     inx
     dey
-    bne @loc_C14D29
+    bne @clearRegisters
     lda #$FF
     sta a:WRIO
     lda #$7E
@@ -33,7 +36,7 @@ sub_C14D0F:
     xba
     lda #$C7
     ldx #$7C00
-    jsr sub_C14C30
+    jsr Lz_Decompress
     rts
     .res 60, $FF
     .incbin "rom/C14D80.bin"

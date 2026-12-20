@@ -984,7 +984,7 @@ sub_C256DB:
     lda z:$02
     sta a:$007A,x
     lda #$07FF
-    sta a:$0022,x
+    sta a:tsShadow,x
     lda #$0001
     sta a:$000B,x
     lda z:$87

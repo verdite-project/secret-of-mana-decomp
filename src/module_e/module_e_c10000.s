@@ -27,44 +27,44 @@
     .byte $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $20, $40, $00, $6B
 
 sub_C10010:
-    jml sub_C14CE5
+    jml Boot_Reset
 
 sub_C10014:
-    jsr sub_C14C30
+    jsr Lz_Decompress
     rtl
 
 sub_C10018:
-    jml sub_C14CFA
+    jml Boot_ResetToAlternate
     .byte $00, $00, $00, $00
 
 sub_C10020:
-    jsr sub_C125B6
+    jsr Ai_Start
     rtl
 
 sub_C10024:
-    jsr sub_C12698
+    jsr Ai_CallReaction
     rtl
 
 sub_C10028:
-    jsr sub_C12552
+    jsr Ai_Run
     rtl
     .byte $FF, $FF, $FF, $FF
 
 sub_C10030:
-    jsr sub_C1481F
+    jsr Fx_InitFieldEffect
     rtl
 
 sub_C10034:
-    jsr sub_C14892
+    jsr Fx_UpdateFieldEffect
     rtl
 
 sub_C10038:
-    jsr sub_C13B3C
+    jsr Fx_RunSpellEffect
     rtl
     .incbin "rom/C1003C.bin"
 
 sub_C10085:
-    jsr sub_C126E0
+    jsr Ai_CommitCallDepth
     ply
     .a8
     lda #$00
@@ -149,7 +149,7 @@ sub_C10100:
     phy
     tyx
     lda a:$0180,y
-    jsr sub_C1263C
+    jsr Ai_Restart
     ply
     .a8
     lda #$00
@@ -583,7 +583,7 @@ sub_C1032E:
     eor #$FFFF
     inc a
     clc
-    adc a:$0022,y
+    adc a:tsShadow,y
     plp
     pld
     rts
@@ -598,7 +598,7 @@ sub_C10343:
     eor #$FFFF
     inc a
     clc
-    adc a:$0022,x
+    adc a:tsShadow,x
     plp
     pld
     rts
@@ -846,7 +846,7 @@ sub_C104D3:
     and #$0007
     tax
     phy
-    jsr sub_C12710
+    jsr Ai_HighestSetBit
     ply
     ldx #$0000
     sep #$20
