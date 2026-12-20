@@ -527,15 +527,15 @@ field (`why` = "misc codec label words").
 
 | Line | Use |
 |---|---|
-| `ptrarg <routine> X\|Y\|A\|$cell bank=A.lo\|A.hi\|BB\|$addr` | the routine takes a ROM pointer in that register (or RAM cell: the last `ld? #imm / st? $cell` before the call); the immediate loaded into it before each call (or jump into it) is a pointer, the bank comes from A's low/high byte, a constant bank or the last store to `$addr`; the walk back stops where the register is changed otherwise |
-| `ptrimm <site> bank=BB` | the 16-bit operand of the instruction at `site` (immediate or absolute) is an address in bank `BB`; write the data flow that proves the bank in the comment |
+| `ptrarg <routine> X\|Y\|A\|$cell bank=A.lo\|A.hi\|BB\|$addr` | the routine takes a ROM pointer in that register (or RAM cell: the last `ld? #imm / st? $cell` before the call); the immediate loaded into it before each call (or jump into it) is a pointer, the bank comes from A's low/high byte, a constant bank or the last store to `$addr` (with `$cell` and `bank=A.lo`, the `lda #BB` before the call is written `#^Label` too); the walk back stops where the register is changed otherwise |
+| `ptrimm <site> bank=BB` | the 16-bit operand of the instruction at `site` (immediate or absolute) is an address in bank `BB`; write the data flow that proves the bank in the comment; `BB` = `7E`/`7F` names an address inside the boot program (overlay) |
 | `ptrfield <addr> ptr16\|ptr24 [bank=BB\|bankat=+N\|bankat=-N] [stride=N count=K]` | pointer fields found by hand (written to `data.auto.txt`); `bankat=-2` takes each entry's bank from the ROM byte 2 before the word (records that keep bank and address apart, e.g. `SetupGfx_Entries` D0:BC52) |
 | `wramptr <ram> ptr16\|ptr24\|ptrlo bank=BB [stride=N count=K]` | a WRAM cell that holds a ROM address in bank `BB` (`ptr24`: bank from the cell, write `bank=00`; `ptrlo`: only the low byte is left). Not used by the build: input of `tools/emu/wramptr.py decl` for copies its data-flow rules cannot follow; evidence (store sites, trace) in the comment |
 | `wramstack <ram>-<ram> [banks=BB,..]` | stack memory for `tools/emu/wramptr.py`: return addresses, long pointers, pushed addresses in the listed banks and saved flags are accepted there |
 | `entry <addr> [D=..] [DB=..]` | documented entry convention (interrupts, VM handlers) |
 | `ijump <site> [slot=$off] <targets...>` | known targets of a `JMP (abs)` through RAM |
 | `immarg <routine> X slot=$off m16 x16` | immediates passed in X are handler addresses |
-| `unit <range>` | addressed by computed arithmetic (index * size): the shift test inserts nothing inside |
+| `unit <range>` | addressed by computed arithmetic (index * size), moves only as one piece: the shift test inserts nothing inside, a rotation cut never splits it, and a `--mod` size change inside it is refused |
 
 ### Layout
 
@@ -559,8 +559,9 @@ python tools/build.py ... --shift pad=16,cdl=build/emu/coverage/merged.cdl   # m
 The padding needs room in the bank: free space at its end, or runs of `$00`/`$FF` that end a file
 or are followed by code. With `cdl=FILE` (an emulator CDL of the original ROM) a run that ends an
 object (a label or range starts right after it) and was never read also counts. Most banks are
-full, so `pad` reaches only some areas (the report says `no room` for the others); `rotate` needs
-no room and moves something in every area that is not `fixed`.
+full, so `pad` reaches only some areas (the report says `no room` for those without a free byte;
+an area with room for only some insertions takes the ones that fit, in address order); `rotate`
+needs no room and moves something in every area that is not `fixed`.
 
 A shifted build is checked statically (`<build>/shift-report.txt`: every byte that differs
 from the original must be the operand of a symbolic reference; `SHIFTED BUILD OK`) and can
@@ -723,7 +724,11 @@ touched. What follows a range that grew or shrank moves (the linker lays out eac
 order) and every reference the database knows follows it; references *into* a changed range
 (`Label+N`, pointer fields, labels inside it) are written with the new offset; the codec labels
 of `db/assets/labels/` are placed where the codec puts them in the edited tree (the label
-providers of `tools/formats/codeclabels.py` run on the edited texts). A size change
+providers of `tools/formats/codeclabels.py` run on the edited texts). An operand that points into
+a codec range is written against the nearest label at or before its target inside the range
+(an interior codec label, `Menu_TileBlocks_77D1+4`, not `Menu_Layouts+n`), so it follows that
+label; a reference whose bytes from the range start to the target are unchanged by the edit is
+remapped by that offset. A size change
 in a `fixed` file or inside a `unit`, or growth beyond the free space of the area (free space
 at its end, then `$00`/`$FF` padding runs inside it), stops the build with a message naming
 the range, the area and the byte counts; no ROM is written then. A normal build (no `--mod`)

@@ -7,7 +7,7 @@
 .segment "BANK_D2"
 
 .export SpriteFrames_D2, Pal_HudColours, Hud_FrameRows, Gfx_Bg3ShiftTiles, Gfx_Bg3Tiles
-.export Gfx_MenuIcons, Hud_IconTiles, Unused_Sprites16x16, RingMenu_IconColours
+.export Gfx_MenuIcons, Hud_IconTiles, RingMenu_FrameTiles, RingMenu_IconColours
 .export Gfx_SpriteWindowTiles, Gfx_TextBlendMasks, Gfx_MenuFrameTiles, Pal_WindowColourSets
 .export Pal_MenuColourSets, Gfx_DialogueFont, Gfx_TitlePictureStream
 
@@ -1365,8 +1365,8 @@ Gfx_MenuIcons:
 Hud_IconTiles:
     .incbin "assets/misc/hud_icon_tiles.bin"
 
-Unused_Sprites16x16:
-    .incbin "assets/gfx/ui/unused_sprites_D2C680.bin"
+RingMenu_FrameTiles:
+    .incbin "assets/gfx/ui/ring_menu_frame_tiles_D2C680.bin"
 
 RingMenu_IconColours:
     .incbin "assets/gfx/ui/icon_colours_D2C900.bin"

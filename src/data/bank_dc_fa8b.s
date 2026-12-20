@@ -6,7 +6,7 @@
 
 .segment "BANK_DC"
 
-.export Fx_BurstData, Fx_BurstEffects, Fx_BurstFrames, Fx_FireBouquetEffect, Fx_BouquetFlowerFrames
+.export Fx_BurstEffects, Fx_BurstFrames, Fx_FireBouquetEffect, Fx_BouquetFlowerFrames
 .export Fx_VramSaveBlocks, Fx_VramRestoreBlocks, Fx_RegisterHighTargets, Fx_RegisterInitTable
 .export Fx_LucentBeamEffect, Fx_BeamSegmentFrames, Fx_BeamEndFramesA, Fx_BeamEndFramesB
 .export Fx_StreakEffect, Fx_StreakFrames, Fx_FieldSpawnIntervals, Fx_SineTable, Gfx_CreditsTiles

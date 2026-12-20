@@ -206,6 +206,23 @@ class Generator:
                         k = min(ln - 1, need - budget)
                         shrinks[fo] = k
                         budget += k
+                if budget < need and budget > 0:
+                    # not room for all: keep the insertions that fit (in address order) so that
+                    # every area with any room is shifted, then take only the fill bytes they need
+                    keep, total = [], 0
+                    for (o, n) in sorted(want):
+                        if total + n <= budget:
+                            keep.append((o, n))
+                            total += n
+                    if keep:
+                        want, need = keep, total
+                        budget, shrinks = free, {}
+                        for (ln, fo) in sorted(fills, reverse=True):
+                            if budget >= need:
+                                break
+                            k = min(ln - 1, need - budget)
+                            shrinks[fo] = k
+                            budget += k
                 if budget >= need:
                     for (o, n) in want:
                         self.pads[o] = self.pads.get(o, 0) + n
@@ -218,11 +235,14 @@ class Generator:
                 rregs = list(regs)
                 while rregs and getattr(rregs[0], "fixed", False):
                     rregs.pop(0)
-                if any(getattr(r, "fixed", False) for r in rregs) or any(
-                        rregs and rregs[0].off <= to_off(us) < rregs[-1].offend for (us, _ue, _f, _l) in self.db.units
-                        if to_off(us) is not None):
+                if any(getattr(r, "fixed", False) for r in rregs):
                     rregs = []
                 cut = self._rotation_cut(rregs) if rregs else None
+                # a unit moves only as one piece: moving whole files keeps it intact, a cut must not split it
+                if cut is not None and cut[1] is not None and any(
+                        to_off(us) is not None and to_off(us) < cut[1] < to_off(us) + (ue - us)
+                        for (us, ue, _f, _l) in self.db.units):
+                    cut = None
                 if cut is None:
                     self.shift_report.append((area[0], "not rotated", 0, 0, 0))
                 elif cut[1] is None:

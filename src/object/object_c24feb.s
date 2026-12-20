@@ -367,7 +367,7 @@ Aegagropilon_AttackMode0:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_Data_b+1673,x
+    lda f:Aegagropilon_WalkLists+8,x
     clc
     rts
 @targetHasStatus:
@@ -397,7 +397,7 @@ Aegagropilon_AttackMode1:
     jsr SetupRng_Range
     asl a
     tax
-    lda f:ScriptedObj_Data_b+1677,x
+    lda f:Aegagropilon_WalkLists+12,x
     clc
     rts
 
@@ -409,7 +409,7 @@ Aegagropilon_ChooseHitList:
     and #$00FF
     asl a
     tax
-    lda f:ScriptedObj_Data_b+1685,x
+    lda f:Aegagropilon_WalkLists+20,x
     rts
 
 ; Aegagropilon OnDeath hook: nothing.

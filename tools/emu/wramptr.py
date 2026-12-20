@@ -105,6 +105,15 @@ class ShiftMap:
             n = p + 1 if p is not None else None
         return n
 
+    def image_end(self, addr):
+        """The image of an address read as one past the end of the byte before it (a pointer left
+        at the end of a stream whose next byte belongs to another piece), or None."""
+        o = to_off(addr)
+        if o is None or o == 0:
+            return None
+        p = self.off(o - 1)
+        return p + 1 if p is not None else None
+
 
 # ---- WRAM delta streams ------------------------------------------------------------------------
 
@@ -298,12 +307,12 @@ def classify(args):
             return any((lambda n: n is not None and (n & 0xFF) == vb and (n >> 16) == (bk & 0x3F))(
                 sm.image((bk << 16) | (h << 8) | va)) for bk in banks for h in range(256))
         if size == 3:
-            n = sm.image(va)
-            return n is not None and to_off(vb) is not None and n == to_off(vb)
+            ob = to_off(vb)
+            return ob is not None and ob in (sm.image(va), sm.image_end(va))
         for bk in banks:
-            n = sm.image((bk << 16) | va)
-            if n is not None and (n & 0xFFFF) == vb and (n >> 16) == (to_off(bk << 16) >> 16):
-                return True
+            for n in (sm.image((bk << 16) | va), sm.image_end((bk << 16) | va)):
+                if n is not None and (n & 0xFFFF) == vb and (n >> 16) == (to_off(bk << 16) >> 16):
+                    return True
         return False
 
     def stack_check(o, k):
@@ -333,6 +342,15 @@ def classify(args):
                     continue
                 if ((bk << 16) | va) in rets or bk in stack_banks[k]:
                     return "ret"
+        # the high byte of an address in one of the region's banks whose low byte has been
+        # overwritten since (7E:05C6, frame 999 of play_sword: the Huffman reader's pushed D2 stream
+        # address $F152 -> $7446 one frame earlier at 7E:05CE, only $F1 -> $74 is left)
+        va, vb = int(wa[o]), int(wb[o])
+        for bk in stack_banks[k]:
+            for lo in range(256):
+                n = sm.image((bk << 16) | (va << 8) | lo)
+                if n is not None and (n >> 16) == (bk & 0x3F) and ((n >> 8) & 0xFF) == vb:
+                    return "hi"
         return None
 
     used = collections.Counter()
@@ -550,9 +568,14 @@ def derive(args):
         o = off
         steps = 0
         while steps < 24:
-            if o in breaks and o != off:
-                return None
             ins = prog.prev_insn(o)
+            if o in breaks and o != off:
+                # a routine entered by falling into it from the code above (C0:F643 `lda [$00]`
+                # falls into Sprite_ParseFrame C0:F645, which stores A to $10): follow that path
+                lab = prog.labels.get(o)
+                if ins is None or lab is None or lab.kind not in ("routine", "entry") or \
+                        OPS[ins.op][0] in ("RTS", "RTL", "RTI", "JMP", "JML", "BRA", "BRL", "STP"):
+                    return None
             if ins is None:
                 return None
             p = ins.off
@@ -578,9 +601,19 @@ def derive(args):
                 ro = to_off(a) if (a >> 16) not in (0x7E, 0x7F) and not ((a >> 16) & 0x7F < 0x40 and (a & 0xFFFF) < 0x8000) else None
                 if ro is not None:
                     if mode in ("ax", "ay", "alx"):
-                        # a table read: every field of the table must be a pointer field of one bank
+                        # a table read: the banks of every field of the table (the tileset pointers
+                        # CB:4000 point into CB, CC and C8; C2:A078)
                         f = field_at.get(ro)
-                        return ("field", f[2], p) if f is not None and f[0] == ro else None
+                        if f is None or f[0] != ro:
+                            return None
+                        banks, q = set(), ro
+                        while len(banks) < 8 and q - ro < 0x1000:
+                            g = field_at.get(q)
+                            if g is None or g[0] != q or g[1] != f[1]:
+                                break
+                            banks.add(g[2])
+                            q += g[1]
+                        return ("field", frozenset(banks) if len(banks) > 1 else f[2], p)
                     f = field_at.get(ro)
                     return ("field", f[2], p) if f is not None and f[0] == ro else None
                 k = analysis.Program.ram_key(a)

@@ -303,6 +303,11 @@ class ModPlan:
         changed range that holds it. This places the interior labels (and references to them) of an
         edited layout, also inside the edited part."""
         sys.path.insert(0, os.path.join(HERE, "formats"))
+        # tools/setup.py (the toolchain fetcher) may already be imported as `setup`; the codec
+        # label providers need the package tools/formats/setup
+        old_setup = sys.modules.get("setup")
+        if old_setup is not None and not hasattr(old_setup, "__path__"):
+            del sys.modules["setup"]
         import codeclabels
         codecs = sorted(set(a.man.codec for a in self.changed.values()) & set(codeclabels.PROVIDERS))
         if not codecs:
@@ -406,6 +411,12 @@ class ModPlan:
         r0 = o_lab - a.o
         n0 = a.ref(r0) if r0 else 0
         n1 = a.ref(r0 + d)
+        if n1 is None and n0 is not None and d > 0 and \
+                a.old[r0:r0 + d + 1] == a.new[n0:n0 + d + 1]:
+            # inside the edited part, but the label was placed (an interior codec label) and the
+            # bytes from it up to the target are unchanged: the target moved with its label
+            # (`ldy #.loword(Menu_WidgetLists_75D1+1)` after an edit earlier in Menu_Layouts)
+            n1 = n0 + d
         if n0 is None or n1 is None:
             self.errors.append("%s: %s to %s+%d points into the edited part; its new position is unknown" % (
                 a.where(), what, self.p.labels[o_lab].name, d))

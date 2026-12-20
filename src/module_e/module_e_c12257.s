@@ -1692,12 +1692,12 @@ Fx_StartTargetBursts:
     lda a:FxSpellEffect::kind,y
     cmp #$01
     beq @loadDefinition
-    ldx #.loword(Fx_BurstData+124)
+    ldx #.loword(Fx_BurstEffects+16)
     cmp #$03
     beq @loadDefinition
     lda a:FxSpellEffect::repeat,y
     beq @perCaster
-    ldx #.loword(Fx_BurstData+156)
+    ldx #.loword(Fx_BurstEffects+48)
     bra @loadDefinition
 @perCaster:
     lda #$01
@@ -1706,7 +1706,7 @@ Fx_StartTargetBursts:
     and #$1E
     lsr a
     sta z:$09
-    ldx #.loword(Fx_BurstData+140)
+    ldx #.loword(Fx_BurstEffects+32)
 @loadDefinition:
     jsl Fx_LoadEffectFar
     stx z:$07

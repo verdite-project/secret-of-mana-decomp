@@ -225,7 +225,11 @@ def render_tables(database, prog, tables, tables24, extra=()):
     rows = [(to, "%s +$%X ptr16 bank=%02X  # %s\n" % (fa(canon(to)), 2 * n, bank, why)) for to, (n, bank, why) in tables.items()]
     rows += [(to, "%s +$%X ptr16 bank=%02X  # %s\n" % (fa(canon(to)), 2 * n, bank, why)) for (to, n, bank, why) in extra]
     rows += [(to, "%s +$%X ptr24  # %s\n" % (fa(canon(to)), 3 * n, why)) for to, (n, why) in tables24.items()]
-    runs = []                     # consecutive fields of one seed line become one row
+    # a data-flow table that lies inside a codec feed run of the same bank says nothing new
+    feed = [(to, to + 2 * n, bank) for (to, n, bank, _w) in extra]
+    rows = [r for r in rows[:len(tables)] if not any(
+        a <= r[0] and r[0] + 2 * tables[r[0]][0] <= e and tables[r[0]][1] == b for (a, e, b) in feed)] + rows[len(tables):]
+    runs = []                    # consecutive fields of one seed line become one row
     rom = None
     for (a, size, bank, file, line) in database.ptrfield_seeds:
         to = to_off(a)

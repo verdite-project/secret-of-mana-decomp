@@ -25,6 +25,7 @@ C2:62E5 .loword(data_C2DFC2)  # retptr returned address of a labelled codec obje
 C2:62FE .loword(data_C2DFBC)  # retptr returned address of a labelled codec object
 C2:6307 .loword(data_C2DFBE)  # retptr returned address of a labelled codec object
 C2:630B .loword(data_C2DFC0)  # retptr returned address of a labelled codec object
+C2:638A .loword(data_C2DFD4)  # ptrimm, seeds.txt:155
 C2:63A0 .loword(data_C2DFD4)  # retptr returned address of a labelled codec object
 C2:6547 .loword(data_C2E146)  # retptr returned address of a labelled codec object
 C2:6756 .loword(data_C2E347)  # retptr returned address of a labelled codec object
@@ -45,10 +46,10 @@ C2:7159 .loword(data_C2EB99)  # retptr returned address of a labelled codec obje
 C2:71AE .loword(data_C2EB99)  # retptr returned address of a labelled codec object
 C2:722F .loword(data_C2EB9B)  # retptr returned address of a labelled codec object
 C2:723C .loword(data_C2EB99)  # retptr returned address of a labelled codec object
-C2:7517 .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:159
-C2:7533 .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:160
-C2:754F .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:161
-C2:756B .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:162
-C2:7587 .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:163
-C2:75AA .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:164
+C2:7517 .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:171
+C2:7533 .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:172
+C2:754F .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:173
+C2:756B .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:174
+C2:7587 .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:175
+C2:75AA .loword(GreatViperSegment_Update)  # ptrimm, seeds.txt:176
 C2:769B .loword(data_C2ED63)  # retptr returned address of a labelled codec object

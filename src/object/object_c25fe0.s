@@ -618,7 +618,7 @@ Gigas_ChooseAttack:
     asl a
     tax
     lda f:ScriptedObj_ConstPool+689,x
-    cmp #$DFD4
+    cmp #.loword(data_C2DFD4)
     bne @done
     ldx z:<setupCurObject
     lda a:BossObject::targetSlot,x

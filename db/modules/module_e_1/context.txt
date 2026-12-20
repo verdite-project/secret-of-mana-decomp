@@ -196,5 +196,5 @@ C1:21E7-C1:2205 X=Actor
 C1:2231-C1:2256 Y=Actor
 # Unreferenced stale copies of the AI flow helpers (C1:0085-00F0, review-c): byte-for-byte the
 # shape of the live helpers at C1:0100-0197, which run with Y = the actor record (tyx copies it).
-C1:0085-C1:00F0 Y=Actor
+C1:0085-C1:00F9 Y=Actor
 C1:00A4-C1:00A7 X=Actor

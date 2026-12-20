@@ -12,7 +12,7 @@ code C1:0085-C1:0091 m8 x16 t3
 code C1:0091-C1:00DB m8 x16 t2
 code C1:00DB-C1:00E7 m16 x16 t3
 code C1:00E7-C1:00E9 m16 x16 t3
-code C1:00F0-C1:00F9 m16 x16 t3
+code C1:00E9-C1:00F9 m8 x16 t2
 code C1:0100-C1:012B m8 x16 t1
 code C1:012B-C1:013B m8 x16 t1
 code C1:013B-C1:014B m16 x16 t2

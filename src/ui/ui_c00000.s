@@ -834,7 +834,7 @@ SpriteWindow_DrawBorderTiles:
     lda a:.loword(swRowFlags)
     sta a:.loword(swTileFlags)
     ldx a:.loword(swPatternIndex)
-    lda f:Window_Tables+65,x
+    lda f:Window_EdgeTiles+1,x
     clc
     rol a
     rol a
@@ -2121,11 +2121,11 @@ Window_LoadGeometry:
     tax
     lda a:Window_Size,x
     xba
-    lda a:Window_Tables+31,x
+    lda a:Window_Size+1,x
     tay
     lda a:Window_TilemapSize,x
     sta f:dialogueTilemapSize
-    lda a:Window_Tables+43,x
+    lda a:Window_TilemapSize+1,x
     sta f:dialogueTilemapSize+1
     lda f:windowKind
     cmp #WINDOW_KIND_GOLD
@@ -2150,12 +2150,12 @@ Window_LoadGeometry:
     .a8
     lda a:Window_OpenPosition,x
     xba
-    lda a:Window_Tables+13,x
+    lda a:Window_OpenPosition+1,x
     bra @setSize
 @closePosition:
     lda a:Window_ClosePosition,x
     xba
-    lda a:Window_Tables+19,x
+    lda a:Window_ClosePosition+1,x
 @setSize:
     plb
     rep #$20

@@ -9,7 +9,7 @@ Contents: [Quick start](#quick-start) · [Extract and edit](#extract-and-edit) �
 [Build](#build-with---mod) · [The report](#the-report) · [What can grow](#what-can-grow-and-what-cannot) ·
 [How references follow](#how-references-follow-an-edit) · [Checksum](#the-header-checksum) ·
 [Testing in the emulator](#testing-in-the-emulator) · [Limits](#limits) ·
-[Proof](#proof-six-edits)
+[Proof](#proof-edits-in-the-emulator)
 
 ## Quick start
 
@@ -161,7 +161,10 @@ into it, it needs to know where the old byte ended up:
 - **Everything else** (code operands, pointer tables, pointer fields of other codecs) holds an
   address in the original layout. Its target is mapped: before the edited part an offset stays,
   after it it moves by the size change, a target the codec's own pointers place is placed there.
-  `Label+N` operands are rewritten with the new `N`.
+  `Label+N` operands are rewritten with the new `N`. An operand that points into a codec range is written against the
+  nearest label at or before its target inside the range (an interior label: `#.loword(Menu_TileBlocks_77D1)`,
+  the shop message immediates `#.loword(...)` of bank D9), so a sub-table that moves inside an edited
+  range is followed through its label.
 - A reference, label or pointer field that lands *inside* the edited part, where no codec pointer
   says where it went, stops the build (`... points into the edited part; its new position is
   unknown`). For a same-size range whose own pointers show no movement the edit is taken as made
@@ -210,7 +213,7 @@ screen there.
 - Growth needs free space in the same bank: almost none is free. Nothing is moved to another bank.
 - `--mod` does not go with `--shift`, `--write-src` or `--no-assets`.
 
-## Proof: six edits
+## Proof: edits in the emulator
 
 Built with `--mod` from scratch copies of `assets/` (2026-12-20), run headless; frame numbers
 are from power-on. "Identical" = video, APU writes, SPC RAM and WRAM (outside the stack page) equal
@@ -227,3 +230,4 @@ for the whole input.
 | **d4.** LZ picture that grows | title font with noise: +28 bytes in `BANK_C7` -> **refused**, no room; title logo `DC:E800` +19 -> **refused**, `fixed`; `SetupGfx_Entry05` (`lz_DBD1FA`) +14 -> built, `BANK_DB` 17 -> 3, 16 ranges moved, warning for `DB:D846`, `DB:D989` | - | the warning is a real gap: the `D0:BC52` entries 35, 39, 43 still point at the old `DB:D846` / `DB:D989` (see Limits) |
 | **e.** map: piece `$007` (map `$080`, where the hero first gets control), row 31 cells 22-23 `$AC` -> `$18` | the maps codec lays the piece stream out anew: `MapPieces_*` CD:0000, CE:0000, CF:0000 same size, most bytes differ; nothing moves | newgame frame 7640: the two cells show the other metatile | newgame: video from 6972 (map `$080` on screen); SPC 13 single frames during that map load (timing); WRAM at 2376-2378 and 3408-3413 one byte, `7E:001D` (`$7C` -> `$7E`, the low byte of the piece read pointer: the piece moved 2 bytes), and from 6948 on. attract identical |
 | **f.** animation script: `sound $8B $0F` added to `anim_t20.00.up` (D1:5C02), the unreferenced script `unref_5DF9` (5 bytes) removed to make room | `Anim_Scripts` 38,145 -> 38,143 (-2), `BANK_D1` free 0 -> 2; the anim codec rewrote its tables (`Anim_CharAttackTables`, `Anim_MonsterTables`), the tables codec its script columns (`Stats_Spells`, `Stats_Items`); `D1:F118`, `D1:F5B0`, `D1:F600` moved -2. Without the removal (+3): **refused**, `BANK_D1` has no room | newgame: 5 more APU writes (the sound command) each time the animation plays: frames 1896, 2403, 2937, 3447 (story scenes) and every 20 frames from 6617 (bridge scene) | video identical over all 7,649 frames; WRAM 1395-1886 = animation pointers in actor records (relocated); the cumulative APU hash and count differ from 1896 by the added commands only. attract identical. Static: the anim and tables files re-extracted from the built ROM equal the edited ones (names derived from addresses aside); all 851 named anim pointers of the vm type table `D0:0000` point at the moved scripts |
+| **g.** sub-tables addressed by immediates: shop messages "Thank you!" -> "Thanks, friends!!", "Sorry, that's not enough." -> "Sorry, not enough." (`misc/ring_messages.txt`); a run added to `Menu_TileLists_74F2` and a block of `Menu_TileBlocks_77D1` cut from 9 to 7 words (`misc/menus.txt`) | `RingMenu_SettingStatusMasks` D9:FE12 and `Menu_Layouts` the same size, bytes inside moved; the immediates follow: C0:7B0D `#$FE2D` -> `#$FE34`, C0:2673 `#$76AF` -> `#$76B3`, C0:2648 `#$7703` -> `#$7707`, C0:26AB `#$77D1` -> `#$77D5`, C0:2630 `#$77C7` -> `#$77CB`, C7:6E1F `#$75D2` -> `#$75D6` | the shop (event jobs of the coverage batch from a party state) shows "Thanks, friends!!" and "Sorry, not enough." | shop jobs: video differs only while the text box is open, APU identical; newgame (name entry): video and APU identical for 7,649 frames. The same ROM with C0:2674 patched back to the old `$76AF`: video differs from 1,105 (the reference did not follow before stage 2d) |

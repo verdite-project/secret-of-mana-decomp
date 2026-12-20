@@ -67,3 +67,9 @@ C1:8D64 EFFECT_ON_TARGET
 
 # --- Actor view fields removeWhenOffscreen (view aiSpawn) and framePieces (view frame) (ctx3-a)
 # Effect_StartNumberPopup
+
+# (reloc4) The expanders read 50 tiles of 24 bytes from D1:F100: tile 0 starts on the last byte of
+# Anim_Scripts ($FF), tiles 1-49 are Gfx_EffectDigitTiles. Written against the tiles, not as
+# Anim_Scripts+38144; D1:F101-F5B0 is a `unit` (db/seeds.txt).
+C1:85FF .loword(Gfx_EffectDigitTiles-24)
+C1:8602 ^(Gfx_EffectDigitTiles-24)

@@ -6,7 +6,7 @@
 
 .segment "BANK_D6"
 
-.export Gfx_ObjTiles_Type91
+.export Gfx_ObjTiles_Type20, Gfx_ObjTiles_Type91
 
 Gfx_ObjTiles_Type20:
     .incbin "assets/gfx/sprites/D60000.bin"

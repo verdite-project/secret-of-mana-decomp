@@ -187,6 +187,12 @@ class Finder:
                 p.problem("error", "ptrimm %s: not a 16-bit immediate" % fa(a), f, line)
                 continue
             t = _is_rom_addr(p, (bank << 16) | ins.val)
+            if t is None and bank in (0x7E, 0x7F):
+                # an address inside a program that runs in RAM (the boot overlay): it moves with
+                # that program's own layout
+                t = to_off((bank << 16) | ins.val)
+                if t is not None and (t < ROMSIZE or p.region_of(t) is None):
+                    t = None
             E = target_expr(p, t)[0] if t is not None else None
             if E is None:
                 p.problem("error", "ptrimm %s: $%02X%04X is not a ROM address with a label" % (fa(a), bank, ins.val), f, line)
@@ -288,7 +294,14 @@ class Finder:
                     pi = p.insn[q]
                     mn = OPS[pi.op][0]
                     if cellarg is not None:
-                        # `ld? #imm / st? cell`, the last store to the cell before the call
+                        # the bank in A: the last immediate that set A before the call
+                        # (C7:5E3B `ldx #$FE00 / stx uiDmaSource / lda #$CC / jsl Menu_DmaVramFar`)
+                        if bank.startswith("A.") and aimm is None:
+                            if pi.op in (0xA9, 0x09):
+                                aimm = pi
+                                continue
+                            if mn in CHANGES["A"] and mn != "XBA":
+                                break
                         if src is None and ST_REG.get(pi.op) and self._cell(pi, q) == cellarg:
                             ld = p.prev_insn(q)
                             if ld is None or LD_IMM.get(ld.op) != ST_REG[pi.op] or ld.ln != 3:
@@ -435,6 +448,8 @@ class Finder:
             b = ins.val >> 16
             if b == 0x7E or (b < 0x40 and (ins.val & 0xFFFF) < 0x2000):
                 return ins.val & 0xFFFF
+            if (b < 0x40 or 0x80 <= b < 0xC0) and 0x4300 <= (ins.val & 0xFFFF) < 0x4380:
+                return ins.val & 0xFFFF               # DMA registers written with long addressing (C2:19D8 sta f:A1TL7)
         return None
 
     def _adc_base_cell(self, off, ins, uses):

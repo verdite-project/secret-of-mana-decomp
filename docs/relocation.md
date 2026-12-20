@@ -67,7 +67,13 @@ cell holds the relocated value. `wramptr.py classify` explains a differing byte 
   - part of a return address of a JSR/JSL of the database;
   - part of a long pointer that maps;
   - part of a pushed 16-bit address in one of the region's declared banks;
+  - the high byte alone of such an address whose low byte has been overwritten since (an 8-bit
+    push over it: 7E:05C6, frame 999 of play_sword);
   - a saved status byte that differs only in N/Z.
+
+An address equal to the start of a layout piece is also accepted as one past the end of the
+piece before it (a stream pointer left at the end of the stream: `HuffReader::pointer` 7F:0080
+holds D2:FDFE, the end of `Gfx_TitlePictureStream`, which the next piece starts at).
 
 Every other differing byte is unexplained. The exit status is 0 only if no byte of any frame
 is unexplained.
@@ -79,8 +85,8 @@ plain numbers. The rules:
 | Rule | A WRAM cell is a pointer of bank B when the code stores into it a value that was |
 |---|---|
 | imm | an immediate the database writes as a label of bank B, or `ADC/SBC #label` (table base + index) |
-| field | loaded from a pointer field or table of bank B; with the emulator's ROM-read log, also a load whose runtime reads all land on pointer fields (banks: all of theirs) |
-| copy | loaded from another declared cell (fixpoint; ADC/SBC/INC in between allowed); a direct-page scratch cell is followed to its last store before the load |
+| field | loaded from a pointer field or table of bank B; with the emulator's ROM-read log, also a load whose runtime reads all land on pointer fields (banks: all of theirs). An indexed table read (`lda f:T,x`, `lda T,y`) takes the banks of all pointer fields of the same size that follow each other from the field it starts at (up to 8 banks within $1000 bytes): `tilesetStreamPtr` 7E:0010, loaded at C2:A078 from a list of 3-byte entries whose words point into C8 |
+| copy | loaded from another declared cell (fixpoint; ADC/SBC/INC in between allowed); a direct-page scratch cell is followed to its last store before the load. The walk back crosses a routine or entry label that is entered by falling through from the instruction before it (not after RTS/RTL/RTI/JMP/JML/BRA/BRL): `lda [$00]` at C0:F643 falls into `Sprite_ParseFrame` (C0:F645), which stores $10 |
 | long copy | the low word of a direct-page long pointer whose bank byte the same routine sets to `#$BB` |
 | record copy | copied by an `lda f:T,x / sta a:D,y / inx inx iny iny / dec / bne` loop: pointer fields of T at offset k declare D + k |
 | long | stored to a cell whose byte +2 receives a bank immediate `C0-DF`; the bank is then read from the cell |
@@ -96,8 +102,11 @@ All seeds were traced in the emulator. Their store sites are in the comments in
 | `wramptr 7F:0080 ptr24` | `HuffReader::pointer` of the picture decoder's reader (`Huff_InitStream` 7E:A13B/A141) |
 | `wramptr 7E:E05E ptr16 bank=D1 stride=$200 count=12` | `Actor::animReturnPos`: the `$F1` call of the animation script VM (C1:D591) saves `animScriptPtr` (bank #$D1, C0:F532) |
 | `wramptr 7E:E07D ptrlo bank=D1 stride=$200 count=12` | low byte of the record's +$D animation pointer (record copy C1:DFEC from the D0 type records); C0:EAF2 overwrites +$7E-7F |
+| `wramptr 7E:000D ptrlo bank=C8` | `Entity_LoadList` (C0:DCEC/DCEF) and `Object_ClearAll` (C0:E1AA/E1AD) copy `entityListPtr` (7E:E802) to $0D-$0F; $0E/$0F are reused at once (C1:CD5A `stz $0E`, C0:E78F, C0:E7A1), the low byte stays (traced frames 1,387-1,392) |
+| `wramptr 7E:000D ptrlo bank=D1` | `Actor_StepPaletteCycle2` (C0:EE65-EE73) puts the colour-set source `Anim_ColorSets+n` in $0C-$0D (from frame 12,096) |
+| `wramptr 7E:0013 ptrlo bank=C8` | `Tileset_UnpackMetatiles` (C2:A07E) reads the bank byte of a 3-byte C8 list entry with 16-bit A: the next entry's low byte lands in $13 (frames 2,918-2,923) |
 
-## What is proven (2026-12-20, branch `reloc/stage2c`, main a573a1d merged)
+## What is proven (2026-12-20, branch `reloc/stage2d`, main merged at 25770b5)
 
 On the final commit:
 - the default build gives MATCH;
@@ -107,26 +116,54 @@ On the final commit:
 **Rotate build** (`--shift rotate`): 848,591 bytes moved, static check OK, 0 unexpected bytes.
 Compared with the original:
 
-| Input | Frames | video | apu | spc |
-|---|---|---|---|---|
-| attract | 12,000 | identical | identical | identical |
-| newgame | 7,649 | identical | identical | 19 frames in 1,875-2,946 (timing, below) |
-| sword | 13,592 | identical | identical | the same 19 frames |
-| play_blind | 19,649 | identical | identical | the same 19 frames |
-| play_sword | 25,592 | identical | identical | the same 19 frames |
+| Input | Frames | video | apu | spc | WRAM: frames with unexplained bytes |
+|---|---|---|---|---|---|
+| attract | 12,000 | identical | identical | identical | 0 |
+| newgame | 7,649 | identical | identical | 19 frames in 1,875-2,946 (timing, below) | 9 |
+| sword | 13,592 | identical | identical | the same 19 frames | 9 |
+| play_blind | 19,649 | identical | identical | the same 19 frames | 9 |
+| play_sword | 25,592 | identical | identical | the same 19 frames | 9 |
 
-WRAM over play_sword (25,592 frames, 82 declarations): 1,651 frames still have unexplained
-bytes. They are 12 WRAM bytes, all in short runs (see "Open" below). Before this work every
+The 9 frames are the same on every input: 1,872, 1,875, 1,889-1,890, 2,919, 2,923, 2,927,
+2,930-2,931; 7 bytes (7E:0000, 0001, 0002, 0004, 0008, 0014, 7F:D018). They are timing (below).
+Before stage 2d, 1,651 frames of play_sword had unexplained bytes (12 bytes); before stage 2c every
 frame from 26 on differed.
 
-**Pad build** (`--shift pad=16,data=16,cdl=merged.cdl`): banks C1, C8, CA and D2 have room
-(15 + 3 + 4 + 20 insertions of 16 bytes), 157,020 bytes moved, static check OK. Over all
-25,592 frames of play_sword:
-- video, apu and spc are identical;
-- WRAM has unexplained bytes in 27 single frames between 19,655 and 21,433, all in one cell:
-  `7E:0010`, the same scratch cell listed under "Open".
+**Pad build** (`--shift pad=16,data=16,cdl=merged.cdl`). An area that has room for some but not
+all of its insertions now takes the ones that fit (address order), so every area with any room is
+shifted: C1, 02, C8, CA, D2, D3, D9, DB and DC (63 insertions of 16 bytes), 297,478 bytes moved
+(157,020 before), static check OK. The other areas have no free byte at all.
 
-### Bugs found and fixed on this branch
+| Input | Frames | video | apu | spc | WRAM: frames with unexplained bytes |
+|---|---|---|---|---|---|
+| attract | 12,000 | identical | identical | identical | 0 |
+| play_sword | 25,592 | identical | identical | identical | 0 |
+
+**Data-only pad build** (`--shift data=16,cdl=merged.cdl`, insertions only in front of data
+ranges, 9 areas, 293,232 bytes moved): play_sword video, apu and spc identical, WRAM 0 frames with
+unexplained bytes.
+
+**Modified builds** (`--mod`, docs/modding.md):
+
+| Edit | Result |
+|---|---|
+| shop message "Thank you!" -> "Thanks, friends!!" (+7), "Sorry, that's not enough." -> "Sorry, not enough." (same range, `RingMenu_SettingStatusMasks` D9:FE12 the same size); a run added to `Menu_TileLists_74F2` and a block of `Menu_TileBlocks_77D1` cut from 9 to 7 words (`Menu_Layouts` the same size) | the immediates that address sub-tables follow: C0:7B0D `#$FE2D` -> `#$FE34`, C0:2673 `#$76AF` -> `#$76B3`, C0:2648 `#$7703` -> `#$7707`, C0:26AB `#$77D1` -> `#$77D5`, C0:2630 `#$77C7` -> `#$77CB`, C7:6E1F `#$75D2` -> `#$75D6`. In the emulator (event jobs of the coverage batch, party state) the shop shows the edited texts; against the base, video differs only while the text box is open (frames 268-306 and 401-441), apu identical. newgame (name entry uses the edited menu layout): video and apu identical for 7,649 frames. Negative control: the same ROM with C0:2674 patched back to `$76AF`: video differs from 1,105 |
+| event text `$400`: " strong..." -> " strong and proud..." (+10 bytes in bank CA) | newgame: video differs 1,548-1,804 (the longer line), then equals the original 10 frames later through the story (3,235 frames at lag 10; still screens equal at lag 0); scattered frames 4,600-5,180 and the bridge scene 5,808-6,934 differ (the script's presses land at other moments of the delayed scene); identical from 6,935 to 7,649. attract identical in all channels |
+
+### Found and fixed (stage 2d)
+
+- **Sub-table immediates.** Operands that address a table inside a codec range are written
+  against the interior label (`analysis.anchor` picks the nearest database label at or before
+  the target inside the range, so `Fx_BurstData+124` becomes `Fx_BurstEffects+16`). New
+  pointers: C2:19D5/2391/23F7/242E and their bank bytes (`Setup_ZeroByte` as DMA source, stored
+  with `sta f:A1TL7`, a rule in `ptrs.py`), C7:5E3B and C7:5E04/5E16/5E22 (`ptrarg C0:2AEE $A194
+  bank=A.lo`, `Menu_DmaVramFar`), C2:638A (`ptrimm`, compared with a pointer field), 7E:BD27
+  (`ptrimm`, a DMA source inside the boot program). `tools/modbuild.py` remaps a reference into
+  an edited range when the bytes from the range start to the target are unchanged.
+- **D2:C680** renamed `RingMenu_FrameTiles`.
+- **D1:F100** written against the tiles (below).
+
+### Bugs found and fixed (stage 2c)
 
 - **Bank C8 (video 6,972-6,977, 14,511-14,513, 25,154).**
   - Cause: `TileGfx_LoadAnimatedTiles` (C1:F5D0) indexes `TileAnim_Sets` with the unmasked map
@@ -145,8 +182,8 @@ frame from 26 on differed.
   - Cause: `RingMenu_UploadFrameTiles` DMAs from `lda #$C680 ... lda #$D2`.
   - Fix: `ptrimm D0:CE08 bank=D2`. The static check now reports this pattern (`imm-data` with
     a nearby bank immediate).
-  - The label at D2:C680 is currently named `Unused_Sprites16x16`. It is not unused: the ring
-    menu DMAs it.
+  - The label at D2:C680 was named `Unused_Sprites16x16`; it is now `RingMenu_FrameTiles`
+    (`tools/formats/gfx/ranges.txt`, stage 2d).
 - **Bank DC, Fx tables, and bank D9, shop texts.** `ptrarg`/`ptrimm` seeds for the
   `adc #base` / `sbc #$F800` arithmetic, plus `ptrimm C7:6E1F`.
 - **Misc codec ranges (PR #36).** They now feed their label words as pointer fields (39 runs).
@@ -167,6 +204,19 @@ The mechanism comes from instruction traces of both ROMs around frame 1,867:
    frame-end snapshot.
 
 Data alignment changes cycle counts; a moved build cannot avoid it.
+
+The 9 WRAM frames (stage 2d) are the same mechanism, now traced:
+- 1,872-1,890 come from bank CC alone (a rotate of every area but CC has none of them; a CC-only
+  rotate has them). An instruction trace of frames 1,866-1,890 in both ROMs differs only in the
+  carry pairs of the piece reader (C0:CDA1/CDA3 and C0:CDE8/CDEA: 18 vs 14 `inc / bne` falls
+  through) and in one extra iteration of `Gfx_ExpandTilesColorSet2` (C1:C8A9-C9ED) in the
+  original before the frame end. The differing bytes are direct-page scratch of the decoder,
+  sampled at different points.
+- 2,918-2,931 come from `BANK_C8_2` alone (a rotate of only that area reproduces them). The trace
+  of frames 2,917-2,918 differs in one `inc $11 / bne` pair at C2:A0B3/A0B5 (the tileset stream
+  pointer crossing C8:F0FF -> F100 in one ROM only) and one extra instruction at the frame end.
+- 7F:D018 at 2,927 appears only in the full rotate build, inside the same window; it was not
+  traced byte by byte.
 
 ## Areas that stay fixed
 
@@ -206,12 +256,15 @@ symbol). That changes bytes, so it is a stage-3 decision.
   - an address computed by arithmetic from a bank start.
 
   Those are what the runtime check finds.
-- **`Gfx_EffectDigitTiles` (D1:F118).** The expanders C1:C5D1/C731/C8A9 read 50 tiles from
-  D1:F100, which is the last byte of the animation scripts (`Anim_Scripts+38144`, operands
-  C1:85FF/8602). This works as long as the scripts and the tiles stay in one piece, as they do
-  now: D1 is one file and has no room for padding. It would break with either:
-  - a `--mod` build that changes the size of the animation scripts;
-  - padding between the two ranges.
+- **`Gfx_EffectDigitTiles` (D1:F118).** The expanders C1:C5D1/C731/C8A9 read 50 tiles of 24
+  bytes from D1:F100. Tile 0 begins on the last byte of the animation scripts (`$FF` at D1:F100);
+  tiles 1-49 are `Gfx_EffectDigitTiles`. The base (C1:85FF/8602) is written as
+  `Gfx_EffectDigitTiles-24` (engine_4 operand override), so it follows the tiles, and
+  `unit D1:F101-D1:F5B0` keeps the gap and the tiles in one piece (no padding inside, a size
+  change there is refused). A `--mod` edit of the animation scripts moves the tiles with them.
+  Still true: tile 0's first byte is the scripts' last byte, so an edit must keep it `$FF`, and
+  padding in front of D1:F101 (none of the current shift modes puts any there: D1 has no room)
+  would change that byte.
 - **`SetupFrames_CA_Unused` (CA:B57C-BE00).** It has no static reference and no runtime read in
   the merged coverage, so it is unreferenced. The only reads near it are by C2:2314, which reads
   `Setup_PaletteLists` (CA:BE00 on).
@@ -228,30 +281,52 @@ by category:
 
 The unexecuted ones are unproven.
 
+Stage 2d classified the raw-ROM heuristics of the audit (docs/handoff/reloc4.md has the list):
+- `imm-data` (12 sites): 6 were pointers and are now symbolic (C2:19D5/2391/23F7/242E by rule,
+  DMA registers written with long addressing; C2:638A and 7E:BD27 by `ptrimm`). The rest are not:
+  C2:927F/967C and C7:5E16 (fixed-area targets, C7:5E16 now symbolic anyway), C6:4593 (fixed
+  area), C8:EFA0/EFB6 (`ldy #$0400/#$0600` -> actor record offsets).
+- the 39 raw long operands `f:$BB0000,x`: bank-start bases indexed by a full pointer (X from a
+  declared pointer table or symbolic immediate, or a fixed area): not pointers.
+- the 7 bank-less `$8000+` operands: C0:17C3 (7E:A1D0) and C0:2A03 (7E:CF90) run with DB = $7E
+  (RAM); C1:8056/8064/8069 are actor RAM (and not executed); C0:9A60/9A76 `$8400,y` are in the
+  world-map unpacker copied to RAM, reading the fixed C6 area: not pointers.
+- `jsr $0B00`: the RAM copy of the world-map row unpacker (a fixed RAM address).
+- the 65 immediate candidates (130 with a looser filter): VRAM addresses, DMA parameters, text
+  codes, sprite piece bytes (C2:4994), a palette index (C7:5E6A), fixed-area targets.
+
+## Control flow checked in stage 2d
+
+- **PLP with an unknown pushed state** (21 sites, not 22: 7E:9361, 9648, A8D3, A992, A994, B968,
+  BA1E, C412, C44B, C4A7, C4D9, C538, C580, CA53, CB54, D5B2, C0:645E, C1:00F6, C1:26F8, C1:279C,
+  C1:4CBD): each is followed directly by RTS/RTL/PLP, or by a REP/SEP within at most 7
+  instructions with no width-dependent immediate in between. At run time, all 6,878 executed
+  width-dependent immediates (merged coverage) were decoded with the M/X the CPU had: none
+  disagrees.
+- **`JMP (abs)` through RAM** (11 sites): `setupCallVector` $020C (C2:0BCB, 34F9, 35C8, 3613,
+  361E, 3629), `setupWorkPtr` $0276 (C2:0F8E, 1222), `setupScriptArg` $0233 (C2:2461, 391F),
+  `setupScriptPtr` $0230 (C2:36B5). The code addresses stored there come from: immediates of
+  `immslot`/`immarg` seeds; `SetupObject` handler/routine fields filled from the `.addr` fields
+  of the boss records (`ScriptedObj_Records`, D0:BC34 -> e.g. `Minotaur_Record`), from typed
+  tables (`JabberHead_CommandHandlers`) or from set-up script words (setup codec label words);
+  every store of a handler field was listed (130): the non-immediate ones copy another field or
+  read those tables. Not proven store by store: the routine fields copied from object
+  parameters ($B4-$BA, shared with plain numbers).
+- **Boot DB disagreement (7E:83E9 / 86FE)**: `Pic_GetLookupIndex` (7E:83E2) and the first part
+  of `Pic_FindNearestColour` (7E:86F1-8712, 87BB-87DF) run with the caller's DB ($00 inside the
+  picture decoder's stretch) while the hand context says $7F for the whole program. Their
+  absolute operands are record offsets `a:PicColour::red,y` (Y/X hold full addresses) and
+  `.loword(picPalette)` read after `lda #$7F / pha / plb`: nothing depends on DB, no
+  relocation effect.
+- **C1:00E9**: the old copy of `Ai_GetCounter1` is now traced from its start (`seed C1:00E9
+  m8 x16 t2`, label `Unused_OldCopy_Ai_GetCounter1`), not from C1:00F0 inside `lda $0146,y`.
+
 ## Open
 
-- **WRAM, 12 unexplained bytes** (play_sword, rotate build):
-  - **7E:000D**: 1,609 frames, in runs of at most 9 frames from frame 1,392 on (value `$08` vs
-    `$58`). No CPU instruction reads or writes $0C/$0D in the first differing frame of a window
-    (traced at frame 2,400 in both ROMs). It is probably written by DMA or through WMDATA; the
-    source is not found yet.
-  - **7E:0000-0014 and 7F:D018**: single frames 1,872-2,927, all inside the CC timing window
-    above. They are direct-page scratch of the map piece decoder, sampled in the middle of its
-    work: traced at 1,872, the decoder at C0:CC2A-CFC9 is running at the frame end in both
-    runs, at different points. This is timing, but not proven byte by byte.
-  - **7E:0010**: 28 frames from 2,924 in the rotate build; 27 frames in the pad build.
-    - In the rotate build the shifted value is a C8 address, held in `tilesetStreamPtr`.
-    - Its load, C2:A078, reads a table whose entries the runtime-read rule does not see as
-      pointer fields of C8.
-  - **7E:05C6**: frame 999. The Huffman reader (7E:A26D) pushes this byte in 8-bit mode; the
-    stack rule only knows 16-bit pushes.
-- **Not looked at on this branch:**
-  - the 22 PLPs with unknown pushed state;
-  - the 12 `JMP (abs)` through RAM;
-  - the boot-module DB disagreement at 7E:83E9 / 86FE.
-- **Not done:**
-  - turning the sub-table immediates (`ldx #$F81E`, `ldy #$7703`, `adc #$780A`, shop messages
-    `#$FE20...`) into `.loword(Label)` operands, now that interior codec labels exist;
-  - the C1:00E9 M/X start.
-- **WRAM classification ran for play_sword only.** The other inputs were checked on video, apu
-  and spc only.
+- **WRAM: 7 bytes in 9 frames** (the same on newgame, sword, play_blind and play_sword; attract
+  and the pad builds have none): timing of the CC piece reader and the C8 tileset stream (see
+  "Timing differences"). Proven by instruction traces for both windows; 7F:D018 (frame 2,927,
+  full rotate build only) not traced byte by byte.
+- **Handler fields copied from object parameters** ($B4-$BA of the boss objects) are not
+  proven symbolic store by store (above).
+- **D1:F100**: tile 0 shares its first byte with the animation scripts (above).
