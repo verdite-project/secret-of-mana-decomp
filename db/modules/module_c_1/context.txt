@@ -1,0 +1,9 @@
+# Register context of module_c_1 (name-g). Every far entry calls RingMenu_ZeroDpAndBank
+# (D = 0, DB = 0); low-RAM absolute operands are bank 0 by default, so no DB= is needed.
+C0:6CBD-C0:6D16 X=RingEntrySprite
+C0:6D74-C0:6E9F X=RingEntrySprite
+C0:6C6D-C0:6E8D scope=polar
+C0:7029-C0:709C X=RingEntrySprite
+C0:70A3-C0:70DB X=RingEntrySprite
+C0:731F-C0:73AC scope=target
+C0:787E-C0:78C3 scope=target

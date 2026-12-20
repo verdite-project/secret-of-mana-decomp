@@ -1,0 +1,4 @@
+# module_c_1 data types (name-g).
+C0:640C +2      bytes                 # two stray bytes between the stubs C0:6409 and C0:640E
+C0:6B46 +6      bytes                 # RingMenu_CharacterMasks: character bit 1, 2, 4, repeated
+C0:6EE9 +7      bytes                 # RingMenu_NextAnimationState, index = ringAnimState

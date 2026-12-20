@@ -1,0 +1,214 @@
+# module_c_2 routine headers (name-g). Unless a header says otherwise a routine expects
+# D = 0, DB = 0 (set by the far entries of module_c_1), so $18xx / $19xx are 7E:18xx / 7E:19xx.
+# Entry words (RingMenu_Entries, D8:FD7E...): low byte = icon (Gfx_MenuIcons, 96 bytes each),
+# high byte = icon palette (5 colours at D2:C900 + 10 * n).
+D0:C800 head Inventory list of the current ring. Out: X = offset from 7E:CC00 of the list
+D0:C800 head   (RING_HEAD $24, RING_BODY $30, RING_ACCESSORY $3C, other rings $54 = weaponGrades),
+D0:C800 head   Y = offset from actor + $180 of the character's slot ($60-$63 = $1E0-$1E3),
+D0:C800 head   A = armour index of the ring's first piece (0, 21, 42; 0 for weapons). Far (RTL), 16-bit.
+D0:C83F head Hides OAM entries 11-29 (y = $E8). Far (RTL).
+D0:C856 head Uploads 12 icons and their palettes for another screen (status / forge screens of
+D0:C856 head   bank C7, through C0:6409). In: X = VRAM word address, icon ids at ringEntrySprites
+D0:C856 head   (7E:18C0), $FF = blank. Far; saves P, DB, D.
+D0:C86C head Turns the 12 ids at 7E:18C0 into entry words at ringEntryWords: D8:FD60 + word
+D0:C86C head   D8:FD62 (second group of RingMenu_RingOffsets) + 2 * id; $FF gives $FFFF.
+D0:C8A3 head Uploads the 12 icons of ringEntryWords to iconVramAddr (8 on a row, then the next
+D0:C8A3 head   tile row), builds their palettes (Icons_BuildPalettes) and copies 128 bytes of
+D0:C8A3 head   spritePaletteShadow+$80 to CGRAM $C0 by DMA channel 5.
+D0:C8FB head JSL form of RingMenu_UploadIcons.
+D0:C90B head Uploads the icons of the ring's entries (ringEntryWords): 8 at VRAM $6E00 and 3 at
+D0:C90B head   $7000; in a spell list (ringModeFlags bit 7) the three spell icons, each followed by
+D0:C90B head   icon + 1 at iconVramAddr + $1E0 when its ringEntryFlags high byte is non-zero.
+D0:C91E head Uploads one spell-list icon and, when its ringEntryFlags high byte is non-zero, icon + 1 at
+D0:C91E head   iconVramAddr + $1E0.
+D0:C976 head iconVramAddr = A, then RingMenu_UploadNextIcon.
+D0:C979 head Uploads the icon of entry word X ($FF = icon 0) with the next palette offset; X += 2.
+D0:C986 head Builds icon A (Icons_Build) into iconBuffer and uploads it by DMA channel 5: 64 bytes to
+D0:C986 head   iconVramAddr, 64 bytes to iconVramAddr + $100; waits for the vertical blank unless a
+D0:C986 head   full-screen menu was opened. iconVramAddr += $20, X += 2.
+D0:C9FC head iconPaletteOffset = (iconPaletteOffset + 5) mod 15: 0, 5, 10 for three icons a palette row.
+D0:CA10 head Expands one 3bpp tile of Gfx_WeaponTiles (D4:0000 + X) to 4bpp at 7E:0000 + Y.
+D0:CA10 head   In: A = colour offset, X = source offset, Y = destination. Out: X = next tile.
+D0:CA10 head   Far (saves P, DB, D; D = 0, DB = 0); only reachable from the unreferenced stub C0:640E.
+D0:CA6E head Builds icon A (8-bit) into iconBuffer: the four 24-byte tiles at Gfx_MenuIcons + A * 96.
+D0:CA8B head Expands one 3bpp row-interleaved tile (X = source offset in Gfx_MenuIcons) through
+D0:CA8B head   iconTileBuffer into 32 bytes of 4bpp at Y. Out: X += 24, Y += 32.
+D0:CAD6 head Converts the 8 rows at iconTileBuffer from 3bpp to 4bpp in place: colour 7 becomes 0
+D0:CAD6 head   (transparent), others get iconPaletteOffset added.
+D0:CB11 head Palettes of the 12 icons of Icons_UploadList: ringEntryCount 12, flags cleared, then
+D0:CB11 head   RingMenu_BuildPalettesAt with the second palette set.
+D0:CB1F head Builds the icon palettes of the ring: for each entry the 5 colours of its palette
+D0:CB1F head   (D2:C900 + 10 * high byte of the entry word), grey (RingMenu_DisabledColours) when the
+D0:CB1F head   entry is disabled; colour 0 of each palette row before entries 3, 6, 9; written to
+D0:CB1F head   spritePaletteShadow + 2 + $100 (or + $180 with ringFlags bit 0). Far (RTL).
+D0:CBA2 head Copies one icon colour (D2:C900 + X) or the matching grey when the entry is disabled.
+D0:CBBF head Writes colour A at 7E:1822 and advances it.
+D0:CBCC head Five greys used for the colours of a disabled entry.
+D0:CBD6 head Copies the 128 bytes of icon palettes to savedIconPalettes (base of the colour animation).
+D0:CBF6 head Animates the icon colours on the magic ring: spirit icons pulse (RingMenu_PulseSpiritColours),
+D0:CBF6 head   a spell list cycles its colours (RingMenu_CycleSpellColours). Far (RTL).
+D0:CC11 head Every third frame sets colour 1 of the three icons of each palette row to the next of
+D0:CC11 head   ten colours (D9:FEF4) in savedIconPalettes and copies them to the palette shadow.
+D0:CC79 head Every sixth frame rotates the five colours of each spell icon (not for entries with
+D0:CC79 head   ringEntryFlags bit 15) and copies the first palette row back.
+D0:CCD6 head Rotates the 5 colours at 7E:0000 + X one place down unless entry A is flagged; X += 10.
+D0:CD18 head Out: A = palette shadow of the icons, $0700 or $0780 (ringFlags bit 0).
+D0:CD27 head Loads the ring's sprite palette (RingMenu_LoadSpritePalette), then RingMenu_DimPalette.
+D0:CD2A head Saves bgPaletteShadow to savedBgPalette and halves every colour (colours 0-15 kept when
+D0:CD2A head   ringModeFlags bit 0), requests the upload and waits a frame. Far (RTL).
+D0:CD35 head Saves bgPaletteShadow to savedBgPalette and halves colours (16-127, or 0-127).
+D0:CD5C head Saves colour X and halves its three components; X += 2.
+D0:CD6D head Copies savedBgPalette back to bgPaletteShadow (colour 0, then 16-127) and requests the
+D0:CD6D head   upload. Far (RTL).
+D0:CD8E head Ring sprite palette: in the field menu the 15 colours at C8:1E6A into palette row 0;
+D0:CD8E head   in a shop the 15 colours of the shopkeeper's type (C8:1000 + typeId * 30) into the
+D0:CD8E head   palette of RingMenu_GetPaletteIndex(0); shopkeeperType = its typeId.
+D0:CDA9 head Requests the palette upload (nmiRequest bit 2). Returns A 16-bit.
+D0:CDF9 head Uploads the 10 64-byte blocks of D2:C680 (cursor and marker tiles) to VRAM $6000 +
+D0:CDF9 head   16 * (RingMenu_FrameTileSlots[i] + $100). Far (RTL).
+D0:CE53 head Tile slot of each block uploaded by RingMenu_UploadFrameTiles.
+D0:CE5D head Spell under the cursor of a spell list: spell = spirit * 6 + spell index (+3 for
+D0:CE5D head   character 1; spirit 7 counts 6 less), index from spellCursors; ringSelectedId =
+D0:CE5D head   menuResultId = spell, ringSubIndex = spirit. Then falls into Spell_GetMenuInfo.
+D0:CEBF head Spell record of A (64 bytes at D0:2AA0): menuSpellCost = byte $3F, menuTargeting =
+D0:CEBF head   byte $38. Out: A = ringSelectedId. Far (RTL).
+D0:CEDF head Plays sound effect A (sound command 2, operands A, $0F, 0), then PLP / PLA / RTL: the
+D0:CEDF head   tail of the RingMenu_Sound* entries, which push A and P first.
+D0:CEF8 head Sound $0C (cursor). Far; preserves A and P.
+D0:CF00 head Sound $0D (refused / cancel). Far; preserves A and P.
+D0:CF08 head Sound $0E (confirm). Far; preserves A and P.
+D0:CF10 head Sound $29, played at the end of each rotation step. Far.
+D0:CF18 head Sound $2A, ring switch. Far.
+D0:CF20 head Sound $2B, ring switch in state 3. Far.
+D0:CF28 head Sound $2C, paid in a shop. Far.
+D0:CF30 head Sound $4B, start of the equipment swap animation. Far.
+D0:CF38 head Sound $28, end of the equipment swap animation. Far.
+D0:CF40 head Sound $A3, a target given to the character's AI (settings ring entry 1). Far.
+D0:CF48 head Loads the entries of the current ring into ringEntryWords: cursor 0, first entry 0;
+D0:CF48 head   the buy shop from the shop list, else per ring. Far (RTL).
+D0:CF61 head Buy shop entries: one RingMenu_Entries word per id of the shop list (at most 12,
+D0:CF61 head   $FF ends), then RingMenu_RotateToCursor.
+D0:CF9C head Ring entries: ringEntryGroup = RingMenu_RingOffsets[ringIndex], the ring's list
+D0:CF9C head   (RingMenu_CollectEntries), $FFFF end, disabled entries marked, rotated to the cursor.
+D0:CFC1 head Builds the entry list of the ring through RingMenu_EntryLoaders, or the spell list of
+D0:CFC1 head   a spirit (ringModeFlags bit 7). The sell shop lists nothing on rings 1-3.
+D0:CFEC head Entry loaders per ring: items, spirits, settings, weapons, armour x3.
+D0:CFFA head Spell list of the spirit under the cursor: the spirit's known-spell bits (7E:E3C8 +
+D0:CFFA head   spirit bits 3-5 for character 1, 7E:E5C8 + spirit bits 0-2 for character 2), group
+D0:CFFA head   RingMenu_SpellGroups[spirit], three RingMenu_AddSpellEntry.
+D0:D058 head Adds spell entry X/2 of the group when bit 0 of A is set: entry word (bit 7 of the low
+D0:D058 head   byte moved to the flags high byte), disabled when RingMenu_CheckSpellCost fails.
+D0:D058 head   Out: A >> 1 (next bit), 7E:184F + 1.
+D0:D0B0 head Spirit at the magic cursor of character 1: the (cursor + 1)-th spirit (at most the 7th)
+D0:D0B0 head   with a non-zero 7E:E3C8 + n & $38. Out: X = spirit, A = that byte >> 3. Far (RTL).
+D0:D0DA head As Magic_FindSpiritOfSlot1 for character 2 (7E:E5C8 + n & $07). Far (RTL).
+D0:D0FB head Item ring: one entry per inventoryItems slot holding an item id below $0D.
+D0:D128 head Magic ring of character 1 or 2 (none for character 0): one entry per spirit with known
+D0:D128 head   spells (the seventh reads the eighth byte for character 1); cursor from ringCursors.
+D0:D1AE head Settings ring: the 7 fixed entries of the group; cursor from ringCursors.
+D0:D1CF head Weapon ring: one entry per owned weapon type (weaponGrades), with its owner.
+D0:D1FB head Item id of an inventory byte A & $3F; on the weapon ring the weapon record
+D0:D1FB head   (X - $54) * 9 + grade. Far (RTL); preserves X.
+D0:D22F head Armour rings: one entry per owned piece of the ring's list (armour index - first index
+D0:D22F head   of the ring), with its owner.
+D0:D263 head Appends entry A of ringEntryGroup to the list at Y.
+D0:D275 head JSL form of RingMenu_SetEntryOwner.
+D0:D279 head ringEntryFlags of the entry of inventory byte X: owner (bits 6-7 >> 6); the entry worn by
+D0:D279 head   ringCharacter becomes ringFirstEntry; with ringModeFlags bit 1 the index is taken
+D0:D279 head   relative to ringFirstEntry. Preserves A, X, Y, P.
+D0:D308 head Clears the 16 ringEntryFlags.
+D0:D319 head Rotates the entry list (words and flags) so that ringFirstEntry comes first (forge:
+D0:D319 head   ringSubIndex); field armour rings get the discard entry (RingMenu_Entries last word) at
+D0:D319 head   the end.
+D0:D397 head Per frame: when ringFlags bit 2 asks for it (and no target is being chosen), builds the
+D0:D397 head   help line ringHelpText (line break, clear, name of the selected entry, details) and
+D0:D397 head   prints it in the one-line window. Far (RTL); preserves X, Y, P.
+D0:D3F0 head Name code of the help line (ringHelpText+2 code, +3 index): a target's name while
+D0:D3F0 head   choosing ($57 character name, $54 monster name of its typeId, "All"), the shop item, or
+D0:D3F0 head   per ring the string of the item / spell / setting / weapon / armour (RingMenu_NameSources).
+D0:D530 head Adds the list position of the entry at the cursor (wrapping) to A.
+D0:D564 head Per ring: offset of its inventory list in 7E:CC00 and the string base of its names.
+D0:D576 head Opens the one-line text window (RingMenu_WindowCodes [open]) in the field menu after
+D0:D576 head   the dialogue engine is idle; skipped (ringModeFlags bit 0) when dialogueRequestLog bit 5.
+D0:D576 head   Far (RTL).
+D0:D599 head Shows the gold window ([gold]). Far.
+D0:D5A0 head Closes the text window ([close]) unless it was never opened. Far.
+D0:D5B5 head Prints text at A:X through the dialogue engine (one line) and waits until it is done.
+D0:D5C1 head Waits frames until the dialogue engine releases the stream (dialogueRequests bit 0). Far.
+D0:D5D1 head Three tiny texts: [open], [close], [gold], each followed by 0.
+D0:D5D7 head Points textStreamPtr at A:X (resetting the dialogue engine first when it is busy).
+D0:D5F3 head Details after the name: shops -> Shop_AppendPrice; in the field per ring
+D0:D5F3 head   (RingMenu_DetailHandlers) unless the name is blank.
+D0:D624 head Item count ("x n") after the name, for items other than 6-9.
+D0:D66F head Spell list: "MP cost / mp"; spirit ring: "MP mp / max" of the caster (actor 1 or 2).
+D0:D6C0 head Weapon ring: attackPower now -> attackPower with the weapon under the cursor (the
+D0:D6C0 head   weapon is put in for a Stats_Recalculate and put back).
+D0:D720 head Armour rings: defence of the worn piece -> defence of the piece under the cursor, or
+D0:D720 head   ".." when the character cannot wear it.
+D0:D787 head Appends number A, then '/' on the magic ring or the arrow elsewhere.
+D0:D7A9 head Appends number A and the end of text.
+D0:D7B8 head Appends A (0-999 on the magic ring, else 0-99) in decimal without leading zeros.
+D0:D7E2 head Hardware division: Out: A = Y / A, Y = remainder (Y 16-bit dividend). Far (RTL).
+D0:D7F9 head Math_Divide, then appends the quotient digit.
+D0:D7FD head Appends digit A at X (zero suppressed until ringFlags bit 4; bit 7 = literal byte). X += 1.
+D0:D822 head Shop details: forge "Lv n" of the weapon, then the price in decimal and "GP".
+D0:D89E head Appends A (0-65535) in five decimal places without leading zeros.
+D0:D8C6 head Appends the digit of Y / place (place on the stack) and leaves the remainder in Y.
+D0:D8DE head Shop_GetSelectedPrice preserving X, Y and P.
+D0:D8E8 head Price of the entry under the cursor: forge: upgrade cost of its level; sell: of the
+D0:D8E8 head   inventory entry; buy: of the shop item (also marks who can wear it, Shop_ShowWearers).
+D0:D9B4 head Out: A = count (bits 5-7) of item slot A.
+D0:D9BF head Out: A = inventoryItems[A & 15], 16-bit.
+D0:D9CE head Stats_Recalculate (C0:0036) for ringCharacter.
+D0:D9DE head Out: A = defense (byte 1) of armour A & $3F. Preserves X.
+D0:D9F6 head Buy shop, armour: shows a marker over each present character that can wear the piece
+D0:D9F6 head   (Armor_GetEquipFlags bits 6-4 for actors 0-2).
+D0:DA3D head Places a marker (OAM at Y) at 7E:1820 when the test before was true and actor X is
+D0:DA3D head   present; Y += 4, marker x + 10.
+D0:DA60 head Collects up to three targets into targetCandidates: allies (7E:E000) or enemies (7E:E600,
+D0:DA60 head   menuTargeting bit 7), each through Target_CheckCandidate; targetCandidates+6 = $FFFF
+D0:DA60 head   ('all' allowed, menuTargeting bit 0) or $FFFE. Out: A = targetCount (one target: no
+D0:DA60 head   'all'). Far (RTL).
+D0:DAA1 head Stores actor X in the candidate slot Y when it is on screen (x 8-$F7, y < $D8), present
+D0:DAA1 head   (byte 0 = 1) and fits the item / spell (status tests per item and spell); X += $200, Y += 2.
+D0:DB58 head Lets the player choose among targetCandidates (Left/Up and Right/Down move, B confirms,
+D0:DB58 head   Y cancels and reopens the ring). Out: 7E:1822 = chosen candidate slot; A bit 6 set when
+D0:DB58 head   cancelled (zero flag clear). Far (RTL).
+D0:DC14 head Moves the target cursor by 7E:1840 (+2 / -2) to the next non-empty candidate (wrapping).
+D0:DC44 head Draws the target cursor: on the chosen actor, or blinking on every candidate for 'all'.
+D0:DC74 head Draws the cursor sprite over actor X (left of it near the right edge, flipped).
+D0:DCBE head Equipment swap between two characters: when a swap was done (ringResultFlags bit 5 with
+D0:DCBE head   result 2) flies the two icons from one character to the other. Far (RTL).
+D0:DCF0 head Sets up the two flights (swapFlightA / B): start over each character, velocity towards
+D0:DCF0 head   the other, sprite of the picked entry and of the cursor entry.
+D0:DD38 head markerOam-style OAM pointer of a flight: $0848 + 4 * entry.
+D0:DD44 head Horizontal velocity of a flight: (distance << 8) / $33, signed; the partner gets the
+D0:DD44 head   negative.
+D0:DD8F head Start of a flight over the actor at X: x = screenX - 8, y = screenY - $18, vertical speed $50.
+D0:DDB0 head One frame of both flights.
+D0:DDBD head Moves one flight (vertical speed falling by 3 a frame) and writes its OAM entry; when it
+D0:DDBD head   leaves the screen increments ringRunning.
+D0:DE29 head When event flag $F5 is set, shows the leader's xPos and yPos (actor 0) as hex digits:
+D0:DE29 head   two sprites at OAM 127, digit tiles from D9:FF08 uploaded to VRAM $7500-$761F. Far (RTL).
+D0:DE82 head Uploads the 8x8 hex digit of nibble 7E:1880 + X to VRAM word address A.
+D0:DEE1 head Out: Y = A >> 4, A = A with its bytes swapped.
+D9:FC00 head Polar to screen: polarAngle (0-$3FF, quadrant in bits 8-9) and polarRadius around
+D9:FC00 head   polarX / polarY. Out: A = y, Y = x. Far (RTL), 16-bit.
+D9:FC50 head polarX -= A.
+D9:FC54 head polarX += A.
+D9:FC5C head Radius * sine of (256 - Y) (the cosine term); the full radius at Y = 0.
+D9:FC73 head Out: A = sine table (D9:7DE0 + X) * polarRadius / 256.
+D9:FC90 head Out: A = 1 when there is something to show: field menu: any armour in the inventory;
+D9:FC90 head   sell shop: any armour or item; buy / forge: always. Far (RTL).
+D9:FCBD head JSL form of RingMenu_DisableEntries.
+D9:FCC1 head Marks unusable entries disabled (ringEntryFlags $4000): forge: weapons at level 8 or at
+D9:FCC1 head   their limit; field rings: all entries when the character's status matches the ring's
+D9:FCC1 head   mask (RingMenu_DisableRules), weapons, settings per entry (RingMenu_SettingStatusMasks).
+D9:FD10 head Per ring (X = ring * 4): handler, status mask.
+D9:FD2C head Magic ring: everything disabled when actor byte $60 has bits 5-7 set (other than $40).
+D9:FD46 head Disables all entries when the character's status & the ring's mask; else per ring.
+D9:FD82 head Weapon ring: disables weapons worn by another character that is busy (actor byte $1C)
+D9:FD82 head   and, while the Mana Magic timers run, every type but the sword for the others.
+D9:FDE4 head Settings ring: disables entry n when status & RingMenu_SettingStatusMasks[n].
+D9:FDFD head RingMenu_DisableEntry on entry Y, preserving X and P.
+D9:FE08 head Sets ringEntryFlags[X] bit 14 (disabled).

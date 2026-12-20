@@ -8,7 +8,7 @@ code D0:C800-D0:C856 m16 x16 t1
 code D0:C856-D0:C85D m8 x16 t1
 code D0:C85D-D0:C865 m16 x16 t1
 code D0:C865-D0:C868 m8 x16 t1
-code D0:C868-D0:C86B m16 x8 t1
+code D0:C868-D0:C86B m16 x16 t1
 code D0:C86B-D0:C86C m8 x16 t1
 code D0:C86C-D0:C887 m16 x16 t1
 code D0:C887-D0:C8B3 m8 x16 t1
@@ -19,11 +19,12 @@ code D0:C90A-D0:C90B m16 x16 t1
 code D0:C90B-D0:C94B m8 x16 t1
 code D0:C94B-D0:C98A m8 x16 t1
 code D0:C98A-D0:CA10 m16 x16 t1
+code D0:CA10-D0:CA17 m8 x16 t2
+code D0:CA17-D0:CA6E m16 x16 t2
 code D0:CA6E-D0:CAD6 m16 x16 t1
 code D0:CAD6-D0:CB1B m8 x16 t1
 code D0:CB1B-D0:CBCC m16 x16 t1
 code D0:CBD6-D0:CE53 m16 x16 t1
-code D0:CE53-D0:CE5D m16 x16 t2
 code D0:CE5D-D0:CE6C m16 x16 t1
 code D0:CE6C-D0:CE96 m16 x16 t1
 code D0:CE96-D0:CF10 m16 x16 t1
@@ -88,8 +89,7 @@ code D0:DE29-D0:DEEC m16 x16 t1
 code D9:FC00-D9:FCBD m16 x16 t1
 code D9:FCBD-D9:FD10 m16 x16 t1
 jumptable D9:FD10-D9:FD12 site=D9:FD0D bank=D9 m16 x16
-code D9:FD46-D9:FD69 m16 x16 t1
-code D9:FD69-D9:FD82 m16 x16 t1
+code D9:FD2C-D9:FD82 m16 x16 t1
 code D9:FD82-D9:FDFD m8 x16 t1
 code D9:FDFD-D9:FE06 m8 x16 t1
 code D9:FE06-D9:FE08 m8 x16 t1
