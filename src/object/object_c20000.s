@@ -665,13 +665,13 @@ sub_C2052E:
     sep #$20
     .a8
     lda f:data_C205F0,x
-    ora a:$005A,y
-    sta a:$005A,y
+    ora a:oamHighIndex,y
+    sta a:oamHighIndex,y
     ldx z:$24
     ldy z:$87
     lda f:data_C205F0,x
-    ora a:$0059,y
-    sta a:$0059,y
+    ora a:oamHighBit,y
+    sta a:oamHighBit,y
     rep #$20
     .a16
     ldx z:$87
@@ -722,13 +722,13 @@ sub_C2058F:
     sep #$20
     .a8
     lda f:data_C205F0,x
-    ora a:$0059,y
-    sta a:$0059,y
+    ora a:oamHighBit,y
+    sta a:oamHighBit,y
     ldx z:$24
     ldy z:$87
     lda f:data_C205F0,x
-    ora a:$005A,y
-    sta a:$005A,y
+    ora a:oamHighIndex,y
+    sta a:oamHighIndex,y
     rep #$20
     .a16
     ldx z:$87
@@ -815,7 +815,7 @@ sub_C2062D:
     .a8
     ldx z:$8B
     lda f:data_C205F0,x
-    and a:$005A,y
+    and a:oamHighIndex,y
     rep #$20
     .a16
     bne @loc_C2068C
@@ -851,8 +851,8 @@ sub_C2062D:
     sep #$20
     .a8
     lda f:data_C205F0,x
-    ora a:$005A,y
-    sta a:$005A,y
+    ora a:oamHighIndex,y
+    sta a:oamHighIndex,y
     rep #$20
     .a16
     lda #$0000
@@ -1089,7 +1089,7 @@ sub_C207C7:
     ldx z:$24
     lda f:data_C205F0,x
     ldx z:$87
-    and a:$005A,x
+    and a:oamHighIndex,x
     rep #$20
     .a16
     bne @loc_C20853
@@ -1177,7 +1177,7 @@ sub_C20855:
     .a8
     ldx z:$8B
     lda f:data_C205F0,x
-    and a:$005A,y
+    and a:oamHighIndex,y
     rep #$20
     .a16
     bne @loc_C208BA
@@ -1931,7 +1931,7 @@ sub_C20D53:
     lda z:$68
     sta a:$0098,x
     lda z:$66
-    stz a:$0059,x
+    stz a:oamHighBit,x
     sta a:drawnY2,x
     stz a:$0094,x
     stz a:tileAnimVram,x
@@ -2268,7 +2268,7 @@ sub_C20F91:
     lsr a
     lsr a
     sta z:$7F
-    lda a:$0059
+    lda a:oamHighBit
     sta z:$81
     lda #$0080
     sta z:$83
@@ -2287,9 +2287,9 @@ sub_C20F91:
     sep #$20
     .a8
     lda f:data_D97F2D,x
-    sta a:$0059
+    sta a:oamHighBit
     tya
-    sta a:$005A
+    sta a:oamHighIndex
     rep #$20
     .a16
     lda #$0001

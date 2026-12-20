@@ -346,7 +346,7 @@ Effect_MoveOnTarget:
     .a8
     lda a:$E114,x
     bpl @loc_C19238
-    jsl sub_C2A407
+    jsl Sprite_StepPieceMorph
     rts
 @loc_C19238:
     bit #$40
@@ -358,7 +358,7 @@ Effect_MoveOnTarget:
 @loc_C19246:
     rts
 @loc_C19247:
-    jsl sub_C2ACA8
+    jsl Actor_StepSwingArcFar
     rts
 
 ; Builds mirrored sprite pieces in spritePieceBuffers for actor X. Entered with jsl.
@@ -549,7 +549,7 @@ Actor_ApplyRefreshFlags:
 @loc_C193C3:
     jsr Actor_LoadPalette
     jsr Object_LoadTypeRecord
-    jsl sub_C0EA3D
+    jsl Actor_LoadAttackRecordFar
     sep #$20
     pla
 @notTypeChange:
@@ -559,7 +559,7 @@ Actor_ApplyRefreshFlags:
     phx
     stz a:.loword(actors+Actor::baseColorSet),x
     jsr Actor_ClearActionState
-    jsl sub_C0E9F4
+    jsl Actor_LoadWeaponGraphicsFar
     sep #$20
     plx
     pla
@@ -580,7 +580,7 @@ Actor_ApplyRefreshFlags:
     jsr Actor_ClearActionState
     cpx #$0600
     bcs @loc_C193FE
-    jsl sub_C2B01E
+    jsl Actor_ResetAttackCharge
 @loc_C193FE:
     lda a:.loword(actors+Actor::status+1),x
     bpl @checkPartyWiped
@@ -765,7 +765,7 @@ Sprite_StreamTiles:
     bne @loc_C1953D
     jmp (.loword(Sprite_StreamHandlers9Objects),x)
 @loc_C1953D:
-    ldy a:$005C
+    ldy a:objectSetupMode
     bpl @loc_C19545
     jmp (.loword(Sprite_StreamHandlers3ObjectsAlt),x)
 @loc_C19545:

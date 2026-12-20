@@ -1866,7 +1866,7 @@ Map_NumberTriggerTiles:
     tax
     lda a:$B800,x
     bpl @loc_C0D067
-    jsl sub_C2B517
+    jsl Map_AddTriggerTileLayer1
 @loc_C0D067:
     iny
     cpy z:$12
@@ -1905,7 +1905,7 @@ Map_NumberTriggerTiles:
     tax
     lda a:$BC00,x
     bpl @loc_C0D0AA
-    jsl sub_C2B55A
+    jsl Map_AddTriggerTileLayer2
 @loc_C0D0AA:
     iny
     cpy z:$12
@@ -2133,4 +2133,4 @@ Camera_Move:
     sep #$30
     .a8
     .i8
-    jmp loc_C0DA81
+    jmp Camera_ApplyStep

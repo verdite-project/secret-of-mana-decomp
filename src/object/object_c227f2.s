@@ -1841,11 +1841,11 @@ sub_C23438:
     iny
     iny
     lda [$0C],y
-    sta a:$00BA,x
+    sta a:leaderActor,x
     iny
     iny
     lda [$0C],y
-    sta a:$00BC,x
+    sta a:entityCount,x
     iny
     iny
     lda [$0C],y
@@ -1951,7 +1951,7 @@ sub_C23512:
 @loc_C23528:
     jsr sub_C235BF
     ldx z:$87
-    lda a:$00BC,x
+    lda a:entityCount,x
     sta a:bg1ScrollX,x
     stz a:bg1ScrollY,x
     lda #$0002
@@ -2079,7 +2079,7 @@ sub_C23617:
     rts
 
 sub_C23622:
-    lda a:$00BA,x
+    lda a:leaderActor,x
     beq @loc_C2362C
     sta z:$0C
     jmp ($020C)
@@ -2106,7 +2106,7 @@ sub_C2362D:
     lda #$0002
     sta a:pendingRowFlags,x
     stz a:$002D,x
-    lda a:$00BA,x
+    lda a:leaderActor,x
     beq @loc_C23664
     jsr sub_C236B3
     .byte $A6, $87, $80, $03

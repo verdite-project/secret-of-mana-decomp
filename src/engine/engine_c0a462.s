@@ -261,7 +261,7 @@ Globe_Show:
     lda a:nmiVector+2
     pha
     jsr Globe_InitPpu
-    jsl sub_C2ADEE
+    jsl Map_InitMarkerSprites
     jsr WorldMap_InstallUnpacker
     jsr Globe_BuildRowTables
     rep #$20
@@ -352,7 +352,7 @@ Globe_Nmi:
     lda z:$F4
     inc a
     sta z:$F4
-    jsl sub_C2A801
+    jsl Globe_UploadMarkerOam
     sep #$20
     .a8
     lda z:$0D
@@ -1011,7 +1011,7 @@ FlatMap_Show:
     lda a:nmiVector+2
     pha
     jsr FlatMap_InitPpu
-    jsl sub_C2ADEE
+    jsl Map_InitMarkerSprites
     jsr WorldMap_InstallUnpacker
     rep #$20
     .a16
@@ -1119,7 +1119,7 @@ FlatMap_Run:
 @loc_C0AC64:
     bit z:$0E
     bne @loc_C0AC64
-    jsl sub_C2A852
+    jsl FlatMap_UploadMarkerOam
     jsr FlatMap_HandleInput
     bcc FlatMap_Run
     cmp #$00
@@ -1693,7 +1693,7 @@ Field_RunMainLoop:
     jsr Screen_ForceBlank
     jsr Field_ClearDirectPage
     jsr Map_Load
-    jsr sub_C0E9F8
+    jsr Party_LoadWeaponGraphics
     jsr Trigger_SetupForMap
     sep #$30
     .a8
@@ -1735,7 +1735,7 @@ Field_RunMainLoop:
 ; Field_UpdateMapChange; Map_UpdateScrollRequests; C1:B033; C1:BFE0; C2:BAD6;
 ; C0:EB06; Field_RunPhaseTask; C0:E38E; Oam_HideUnused.
 Field_RunFrame:
-    jsl sub_C2C786
+    jsl Dialogue_RunFrame
     sep #$20
     .a8
     lda z:eventState
@@ -1748,18 +1748,18 @@ Field_RunFrame:
     jsr Oam_BeginFrame
     jsr sub_C0A462
     jsr Screen_UpdateEffects
-    jsr sub_C0DB1E
+    jsr Layer_AutoScroll
     jsr Joy_Poll
     jsr Field_ApplyPads
-    jsr sub_C0D5C0
+    jsr Field_MoveActors
     jsr Field_UpdateMapChange
     jsr Map_UpdateScrollRequests
     jsl TileAnim_Update
     jsl TileAnim2_Update
-    jsl sub_C2BAD6
-    jsr sub_C0EB06
+    jsl PaletteAnim_Update
+    jsr Party_UpdateFrame
     jsr Field_RunPhaseTask
-    jsr sub_C0E38E
+    jsr Object_DrawAll
     brl Oam_HideUnused
 
 ; Spreads the slower jobs over the 5 phases: 0 C0:FC8C + C0:E8D7, 1 C0:B102 +
@@ -1778,19 +1778,19 @@ Field_RunPhaseTask:
     beq @loc_C0B0ED
     lda z:paletteAltSource
     beq @loc_C0B0EA
-    jsl sub_C2C820
+    jsl Palette_StepTint
 @loc_C0B0EA:
-    jmp sub_C0F1AE
+    jmp Party_BuildWeaponPiecesSlots12
 @loc_C0B0ED:
-    jmp sub_C0F4AB
+    jmp Field_AnimateParty
 @loc_C0B0F0:
-    jsr sub_C0FC8C
-    jmp sub_C0E8D7
+    jsr Field_AnimateObjectsGroup1
+    jmp Object_SortDrawLists
 @loc_C0B0F6:
     jsr sub_C0B102
-    jmp sub_C0FCB5
+    jmp Field_AnimateObjectsGroup2
 @loc_C0B0FC:
-    jsr sub_C0FCDE
+    jsr Field_AnimateObjectsGroup3
     jmp Field_HandleMenuButtons
 
 sub_C0B102:
@@ -1964,7 +1964,7 @@ Field_HandleMenuButtons:
 @loc_C0B212:
     brl Field_OpenRingMenu
 @loc_C0B215:
-    jsl sub_C2A943
+    jsl Field_SelectNextCharacter
     bcc @loc_C0B212
     rts
 
@@ -2124,7 +2124,7 @@ sub_C0B31F:
     lda #$7E
     pha
     plb
-    jsl sub_C2AFD0
+    jsl Party_ReloadWeaponsIfFlagged
     plb
     rts
 

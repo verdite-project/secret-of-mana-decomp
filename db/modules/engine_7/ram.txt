@@ -1,0 +1,12 @@
+# engine_7 RAM symbols (name-j). Format: docs/database.md.
+7E:010A 2 tintColour          note=BGR555 offsets added to (or taken from) bgPaletteShadow by Palette_StepTint, stepped one unit a frame toward fadeTargetColour
+7E:BE00 $200 tintedPalette    note=palette built by Palette_StepTint / saved by Palette_SaveForFade; Field_Nmi uploads it instead of bgPaletteShadow while paletteAltSource is set
+7E:C700 $70 animSpeedTable    note=28 x 4 bytes x/y/z speeds for animation-script commands $8F-$AA (AnimScript_LoadSpeedTable copies AnimScript_SpeedTableRom)
+7E:D000 $200 weaponTrails     note=$40 per actor slot (actor offset / 8): three 16-byte trail records, +$30 = trail kind from attack record byte 3 (WeaponTrail_*)
+7E:D200 $100 paletteAnimEntries note=16-byte palette animation entries (PaletteAnim_Setup / PaletteAnim_Update)
+7E:0126 2 roamerPhase         scope=worldMap note=orbit phase of the roaming world-map sprite (WorldMap_OrbitRoamingSprite)
+7E:0128 2 roamerX             scope=worldMap note=world x of the roaming sprite (0-$FFF)
+7E:012A 2 roamerY             scope=worldMap note=world y of the roaming sprite
+7E:00C6 1 roamerDriftTimer    scope=worldMap note=frames of drift left; bits 6-7 give the drift direction (WorldMap_DrawRoamingSprite)
+7E:00C7 1 roamerDriftSeed     scope=worldMap note=adds $4B each time a drift starts; low 6 bits = next drift length
+7E:00CF 1 roamerContact       scope=worldMap note=frames Flammie has stayed over the roaming sprite low enough; $5C jumps to WorldMap_EnterFieldAtDestination with destination $0A

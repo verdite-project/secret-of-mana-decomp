@@ -6,12 +6,17 @@
 
 .segment "BANK_02"
 
-.export sub_C2A000, sub_C2A2E8, sub_C2A360, sub_C2A39F, sub_C2A407, sub_C2A480, sub_C2A6C5
-.export sub_C2A801, sub_C2A852, sub_C2A914, sub_C2A943, sub_C2AA17, sub_C2AA5C, sub_C2AB03
-.export sub_C2AB30, sub_C2AB42, sub_C2AB54, sub_C2ABCA, sub_C2ACA8, sub_C2ADAA, sub_C2ADEE
-.export sub_C2AEF4, sub_C2AF7D, sub_C2AFD0
+.export Tileset_Load, Actor_ClearMotionState, Object_FindFreeOrOffscreenSlot, Object_CloneActor
+.export Sprite_StepPieceMorph, Sprite_StartPieceMorph, Map_ApplyScrollPresetFar
+.export Globe_UploadMarkerOam, FlatMap_UploadMarkerOam, WorldMap_PlayMusic
+.export Field_SelectNextCharacter, Field_ResetState, Map_ApplyDisplaySettingsFar, Map_SetHeaderByte4
+.export Palette_RestoreSprites, Palette_SaveSprites, Sprite_AddMirroredPieces, Actor_BuildSwingArc
+.export Actor_StepSwingArcFar, WorldMap_InitHdma, Map_InitMarkerSprites, AnimScript_LoadSpeedTable
+.export WorldMap_BuildHorizonHdma, Party_ReloadWeaponsIfFlagged
 
-sub_C2A000:
+; Loads the tileset of the current map: Tileset_UnpackMetatiles into 7F:C000 / 7F:C800,
+; then Tileset_ExpandProperties (DB = $7F).
+Tileset_Load:
     sep #$30
     .a8
     .i8
@@ -40,7 +45,7 @@ sub_C2A000:
     bvc @loc_C2A029
     ldx z:$12
 @loc_C2A029:
-    jsr sub_C2A043
+    jsr Tileset_ExpandProperties
     lda #$BC00
     sta z:$14
     ldx z:$12
@@ -48,15 +53,16 @@ sub_C2A000:
     bmi @loc_C2A039
     ldx z:$10
 @loc_C2A039:
-    jsr sub_C2A043
-    jsr sub_C2A069
+    jsr Tileset_ExpandProperties
+    jsr Tileset_UnpackMetatiles
     sep #$30
     .a8
     .i8
     plb
     rtl
 
-sub_C2A043:
+; Expands the tile property bytes into the 4-byte tables at 7F:B800 / 7F:BC00.
+Tileset_ExpandProperties:
     .i16
     ldy #$0000
 @loc_C2A046:
@@ -81,7 +87,9 @@ sub_C2A043:
     bcc @loc_C2A046
     rts
 
-sub_C2A069:
+; Unpacks a metatile stream (3-byte pointer from CB:4000) with the 2-bit code loop;
+; bits 6 / 7 of $1C choose the destination layer.
+Tileset_UnpackMetatiles:
     sep #$30
     .a8
     .i8
@@ -212,20 +220,21 @@ sub_C2A069:
     cmp #$02
     bcs @loc_C2A147
     sta z:$01
-    jsr sub_C2A227
-    jsr sub_C2A15B
+    jsr Tileset_ReadDelta
+    jsr Tileset_AddDelta
     jmp @loc_C2A0D1
 @loc_C2A147:
     bne @loc_C2A155
-    jsr sub_C2A282
-    jsr sub_C2A227
-    jsr sub_C2A17C
+    jsr Tileset_ReadAttributeBits
+    jsr Tileset_ReadDelta
+    jsr Tileset_AddDeltaWithAttributes
     jmp @loc_C2A0D1
 @loc_C2A155:
-    jsr sub_C2A19D
+    jsr Tileset_ReadRawWord
     jmp @loc_C2A0D1
 
-sub_C2A15B:
+; Adds a signed 6-bit delta (sign in $01) to the previous metatile word.
+Tileset_AddDelta:
     sep #$30
     .a8
     .i8
@@ -251,7 +260,8 @@ sub_C2A15B:
 @loc_C2A17B:
     rts
 
-sub_C2A17C:
+; Same after Tileset_ReadAttributeBits changed the attribute bits.
+Tileset_AddDeltaWithAttributes:
     sep #$30
     .a8
     .i8
@@ -277,7 +287,8 @@ sub_C2A17C:
 @loc_C2A19C:
     rts
 
-sub_C2A19D:
+; Reads a raw 16-bit metatile word from the bit stream.
+Tileset_ReadRawWord:
     lda z:$00
     sta z:$02
     rep #$20
@@ -384,7 +395,8 @@ sub_C2A19D:
     sta z:$04
     rts
 
-sub_C2A227:
+; Reads a 6-bit delta from the bit stream.
+Tileset_ReadDelta:
     .i8
     cpx #$03
     bcc @loc_C2A24C
@@ -450,7 +462,8 @@ sub_C2A227:
     ora z:$02
     rts
 
-sub_C2A282:
+; Reads new attribute bits (flip / priority / palette) from the bit stream.
+Tileset_ReadAttributeBits:
     .i8
     cpx #$02
     bcc @loc_C2A2C6
@@ -523,71 +536,76 @@ sub_C2A282:
     ora z:$01
     bra @loc_C2A2A5
 
-sub_C2A2E8:
+; Clears an actor's motion, animation and display state (Party_InitCharacter); animKey =
+; $FF so the next frame looks its script up. In: X = actor. RTL.
+Actor_ClearMotionState:
     rep #$20
     .a16
     lda #$0000
-    sta a:$E006,x
-    sta a:$E008,x
+    sta a:.loword(actors+Actor::xSpeed),x
+    sta a:.loword(actors+Actor::zSpeed),x
     sta a:$E00A,x
-    sta a:$E010,x
-    sta a:$E012,x
+    sta a:.loword(actors+Actor::facing),x
+    sta a:.loword(actors+Actor::animDelay),x
     sta a:$E014,x
-    sta a:$E016,x
-    sta a:$E018,x
+    sta a:.loword(actors+Actor::animScriptPos),x
+    sta a:.loword(actors+Actor::animScriptStart),x
     sta a:$E01A,x
-    sta a:$E01C,x
+    sta a:.loword(actors+Actor::actionKind),x
     sta a:$E01E,x
-    sta a:$E020,x
-    sta a:$E022,x
-    sta a:$E02C,x
+    sta a:.loword(actors+Actor::screenX),x
+    sta a:.loword(actors+Actor::screenY),x
+    sta a:.loword(actors+Actor::controllerMask),x
     sta a:$E02E,x
-    sta a:$E030,x
+    sta a:.loword(actors+Actor::animKey),x
     sta a:$E036,x
     sta a:$E038,x
-    sta a:$E040,x
-    sta a:$E042,x
-    sta a:$E044,x
+    sta a:.loword(actors+Actor::animStep),x
+    sta a:.loword(actors+Actor::scriptedActionPending),x
+    sta a:.loword(actors+Actor::entityFlags),x
     sta a:$E046,x
     sta a:$E048,x
     sta a:$E04A,x
-    sta a:$E04C,x
+    sta a:.loword(actors+Actor::groundTile),x
     sta a:$E04E,x
     sta a:$E050,x
     sta a:$E052,x
     sta a:$E054,x
     sta a:$E056,x
     sta a:$E058,x
-    sta a:$E060,x
-    sta a:$E083,x
-    sta a:$E100,x
-    sta a:$E104,x
-    sta a:$E108,x
+    sta a:.loword(actors+Actor::effectState),x
+    sta a:.loword(actors+Actor::framePieceCount),x
+    sta a:.loword(actors+Actor::colorCycle),x
+    sta a:.loword(actors+Actor::colorCycle2),x
+    sta a:.loword(actors+Actor::pendingSpellHit),x
     lda #$00FF
-    sta a:$E030,x
+    sta a:.loword(actors+Actor::animKey),x
     rtl
 
-sub_C2A360:
+; Finds an object slot for a cloned object (only when mapEntityMode bit 7): from slot 5
+; down to 3, a free slot or one more than 32 pixels off screen, not X itself.
+; Out: carry set = found, Y = slot. RTL.
+Object_FindFreeOrOffscreenSlot:
     clc
-    bit z:$ED
+    bit z:mapEntityMode
     bpl @loc_C2A39C
     .i16
     ldy #$0A00
 @loc_C2A368:
-    lda a:$E000,y
+    lda a:.loword(actors+Actor::slotState),y
     beq @loc_C2A39D
     rep #$20
     .a16
     stx z:$00
     cpy z:$00
     beq @loc_C2A38F
-    lda a:$E020,y
+    lda a:.loword(actors+Actor::screenX),y
     cmp #$0120
     bcc @loc_C2A382
     cmp #$FFE0
     bcc @loc_C2A39D
 @loc_C2A382:
-    lda a:$E022,y
+    lda a:.loword(actors+Actor::screenY),y
     cmp #$0100
     bcc @loc_C2A38F
     cmp #$FFE0
@@ -607,7 +625,9 @@ sub_C2A360:
     sec
     rtl
 
-sub_C2A39F:
+; Copies actor X to slot Y with MVN except +$6C-$6F and +$86-$8B; keeps Y's palette bits
+; of oamAttr and resets its animation, effect and action state. RTL.
+Object_CloneActor:
     rep #$20
     .a16
     phx
@@ -644,27 +664,28 @@ sub_C2A39F:
     plx
     sep #$20
     .a8
-    lda a:$E08B,x
+    lda a:.loword(actors+Actor::oamAttr),x
     and #$F0
     sta z:$00
-    lda a:$E08B,y
+    lda a:.loword(actors+Actor::oamAttr),y
     and #$0F
     ora z:$00
-    sta a:$E08B,y
+    sta a:.loword(actors+Actor::oamAttr),y
     lda #$FF
-    sta a:$E030,y
+    sta a:.loword(actors+Actor::animKey),y
     tyx
-    stz a:$E104,x
-    stz a:$E100,x
-    stz a:$E083,x
-    stz a:$E084,x
-    stz a:$E01C,x
+    stz a:.loword(actors+Actor::colorCycle2),x
+    stz a:.loword(actors+Actor::colorCycle),x
+    stz a:.loword(actors+Actor::framePieceCount),x
+    stz a:.loword(actors+Actor::effectPieceCount),x
+    stz a:.loword(actors+Actor::actionKind),x
     stz a:$E00A,x
     stz a:$E064,x
     stz a:$E062,x
     rtl
 
-sub_C2A407:
+; Steps a piece morph: moves every sprite piece toward its target position.
+Sprite_StepPieceMorph:
     rep #$20
     .a16
     phx
@@ -735,20 +756,21 @@ sub_C2A407:
     plx
     rtl
 
-sub_C2A480:
+; Starts a piece morph (C1:9233, Actor_BuildWeaponPieces).
+Sprite_StartPieceMorph:
     ldx z:$14
     lda a:$E110,x
     .a8
     cmp #$05
     bcs @loc_C2A48F
-    jsr sub_C2A4A5
+    jsr Sprite_SetupPieceMorph
     ldx z:$14
     rtl
 @loc_C2A48F:
-    stz a:$E012,x
+    stz a:.loword(actors+Actor::animDelay),x
     lda #$40
     sta a:$E114,x
-    lda a:$E084,x
+    lda a:.loword(actors+Actor::effectPieceCount),x
     sec
     sbc #$04
     bpl @loc_C2A4A1
@@ -757,19 +779,20 @@ sub_C2A480:
     sta a:$E116,x
     rtl
 
-sub_C2A4A5:
+; Sets up the start and target pieces and the per-piece steps of a morph.
+Sprite_SetupPieceMorph:
     rep #$20
     .a16
     lda #$00D1
     sta z:$02
-    lda a:$E0FC,x
+    lda a:.loword(actors+Actor::effectScriptPtr),x
     sta z:$00
 @loc_C2A4B1:
     sep #$20
     .a8
     lda [$00]
     bpl @loc_C2A4BC
-    jsr sub_C2A69C
+    jsr AnimScript_SkipCommand
     bra @loc_C2A4B1
 @loc_C2A4BC:
     rep #$20
@@ -784,7 +807,7 @@ sub_C2A4A5:
     .a16
     and #$00FF
     asl a
-    adc a:$E06A,x
+    adc a:.loword(actors+Actor::weaponPieceTable),x
     sta z:$10
     lda [$10]
     sta z:$10
@@ -843,7 +866,7 @@ sub_C2A4A5:
     rep #$30
     .i16
     ldx z:$14
-    lda a:$E084,x
+    lda a:.loword(actors+Actor::effectPieceCount),x
     and #$000F
     pha
     lda z:$0A
@@ -946,7 +969,7 @@ sub_C2A4A5:
     tay
     sep #$20
     .a8
-    lda a:$E084,x
+    lda a:.loword(actors+Actor::effectPieceCount),x
     and #$0F
     cmp z:$0A
     beq @loc_C2A5C2
@@ -954,7 +977,7 @@ sub_C2A4A5:
     sta z:$0A
 @loc_C2A5C2:
     sta a:$C060,y
-    lda a:$E012,x
+    lda a:.loword(actors+Actor::animDelay),x
     sta z:$00
     asl a
     asl a
@@ -995,7 +1018,7 @@ sub_C2A4A5:
     lda a:$E0D0,x
     sta z:$00
     lda a:$C000,y
-    jsr sub_C2A631
+    jsr Sprite_ComputePieceStep
     rep #$20
     sta a:$C000,y
     lda z:$02
@@ -1017,7 +1040,8 @@ sub_C2A4A5:
     bne @loc_C2A603
     rts
 
-sub_C2A631:
+; Computes one piece's step from the start / target distance.
+Sprite_ComputePieceStep:
     sep #$20
     .a8
     sec
@@ -1075,15 +1099,18 @@ sub_C2A631:
     xba
     rts
 
-loc_C2A699:
+; Drops the caller's return address and returns to its caller.
+AnimScript_DropCaller:
     ply
     sec
     rts
 
-sub_C2A69C:
+; Skips one animation-script command: 1 byte for $80-$AF, 2 for $B0-$EF, 3 for $F0-$F7,
+; 4 for $F8-$FE; $FF ends the scan (AnimScript_DropCaller).
+AnimScript_SkipCommand:
     .a8
     cmp #$FF
-    beq loc_C2A699
+    beq AnimScript_DropCaller
     cmp #$B0
     bcs @loc_C2A6A8
     lda #$01
@@ -1109,77 +1136,79 @@ sub_C2A69C:
     sta z:$00
     rts
 
-sub_C2A6C5:
-    jsr sub_C2A6C9
+Map_ApplyScrollPresetFar:
+    jsr Map_ApplyScrollPreset
     rtl
 
-sub_C2A6C9:
+; Applies the map's scroll preset (scrollPreset): clears layerScrollState, reads the 4-byte
+; record C8:0000 + 4 * n and sets the per-layer follow / auto-scroll modes and speeds.
+Map_ApplyScrollPreset:
     sep #$30
     .a8
     .i8
     lda #$00
     tax
 @loc_C2A6CE:
-    sta a:$0A80,x
+    sta a:layerScrollState,x
     inx
     cpx #$40
     bcc @loc_C2A6CE
-    lda z:$80
+    lda z:scrollPreset
     asl a
     asl a
     tax
     lda f:Map_ScrollPresets,x
-    ldy z:$9C
+    ldy z:layer1Width
     bne @loc_C2A6E5
     and #$F0
 @loc_C2A6E5:
-    ldy z:$A0
+    ldy z:layer2Width
     bne @loc_C2A6EB
     and #$0F
 @loc_C2A6EB:
-    sta z:$80
+    sta z:scrollPreset
     and #$03
-    sta a:$0A80
-    lda z:$80
-    lsr a
-    lsr a
-    and #$03
-    sta a:$0A90
-    lda z:$80
-    lsr a
-    lsr a
+    sta a:layerScrollState
+    lda z:scrollPreset
     lsr a
     lsr a
     and #$03
-    sta a:$0AA0
-    lda z:$80
+    sta a:layerScrollState+16
+    lda z:scrollPreset
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    and #$03
+    sta a:layerScrollState+32
+    lda z:scrollPreset
     asl a
     rol a
     rol a
     and #$03
-    sta a:$0AB0
+    sta a:layerScrollState+48
     ldy #$00
-    lda z:$9C
+    lda z:layer1Width
     beq @loc_C2A739
     lda f:data_C80003,x
     and #$0F
     beq @loc_C2A723
-    jsr sub_C2A7AD
+    jsr Layer_SetWaveFromTable
     bra @loc_C2A739
 @loc_C2A723:
     lda f:data_C80001,x
     and #$0F
-    jsr sub_C2A765
+    jsr Layer_SetScrollMode
     ldy #$10
     lda f:data_C80001,x
     lsr a
     lsr a
     lsr a
     lsr a
-    jsr sub_C2A765
+    jsr Layer_SetScrollMode
 @loc_C2A739:
     ldy #$20
-    lda z:$A0
+    lda z:layer2Width
     beq @loc_C2A764
     lda f:data_C80003,x
     lsr a
@@ -1187,23 +1216,24 @@ sub_C2A6C9:
     lsr a
     lsr a
     beq @loc_C2A74E
-    jsr sub_C2A7AD
+    jsr Layer_SetWaveFromTable
     bra @loc_C2A764
 @loc_C2A74E:
     lda f:data_C80002,x
     and #$0F
-    jsr sub_C2A765
+    jsr Layer_SetScrollMode
     ldy #$30
     lda f:data_C80002,x
     lsr a
     lsr a
     lsr a
     lsr a
-    jsr sub_C2A765
+    jsr Layer_SetScrollMode
 @loc_C2A764:
     rts
 
-sub_C2A765:
+; Sets one layer axis's scroll mode and speed.
+Layer_SetScrollMode:
     .a8
     and #$0F
     beq @loc_C2A799
@@ -1212,45 +1242,46 @@ sub_C2A765:
     bcc @loc_C2A776
     pha
     lda #$80
-    sta a:$0A85,y
+    sta a:layerScrollState+5,y
     pla
 @loc_C2A776:
     pha
     lda #$02
-    sta a:$0A82,y
+    sta a:layerScrollState+2,y
     pla
     and #$07
     dec a
     bne @loc_C2A788
     lda #$55
-    sta a:$0A86,y
+    sta a:layerScrollState+6,y
     rts
 @loc_C2A788:
     dec a
     bne @loc_C2A790
     lda #$80
-    sta a:$0A86,y
+    sta a:layerScrollState+6,y
 @loc_C2A790:
     cmp #$05
     bne @loc_C2A796
     lda #$08
 @loc_C2A796:
-    sta a:$0A87,y
+    sta a:layerScrollState+7,y
 @loc_C2A799:
     rts
 @loc_C2A79A:
     lda #$01
-    sta a:$0A82,y
+    sta a:layerScrollState+2,y
     sep #$10
     .i8
     rep #$20
     .a16
-    lda z:$F4
-    inc z:$F4
+    lda z:frameCounter
+    inc z:frameCounter
     and #$13FF
-    jmp sub_C2A7D5
+    jmp Layer_SetWaveParams
 
-sub_C2A7AD:
+; Wave scroll: parameters from the table at C8:0000 + 2 * n.
+Layer_SetWaveFromTable:
     .a8
     and #$0F
     asl a
@@ -1258,23 +1289,24 @@ sub_C2A7AD:
     rep #$20
     .a16
     lda f:$480000,x
-    jsr sub_C2A7D5
+    jsr Layer_SetWaveParams
     rep #$20
     tya
     clc
     adc #$0010
     tay
     lda f:$480002,x
-    jsr sub_C2A7D5
+    jsr Layer_SetWaveParams
     sep #$20
     .a8
     lda #$03
-    sta a:$0A82,y
-    sta a:$0A92,y
+    sta a:layerScrollState+2,y
+    sta a:layerScrollState+18,y
     plx
     rts
 
-sub_C2A7D5:
+; Stores the wave amplitude / speed in layerScrollState.
+Layer_SetWaveParams:
     rep #$20
     .a16
     pha
@@ -1283,7 +1315,7 @@ sub_C2A7D5:
     lsr a
     lsr a
     lsr a
-    sta a:$0A8A,y
+    sta a:layerScrollState+10,y
     pla
     sep #$20
     .a8
@@ -1293,20 +1325,21 @@ sub_C2A7D5:
     lsr a
     lsr a
     inc a
-    sta a:$0A8C,y
+    sta a:layerScrollState+12,y
     xba
     rep #$20
     .a16
     and #$00FF
     inc a
-    sta a:$0A8E,y
+    sta a:layerScrollState+14,y
     lda #$0000
-    sta a:$0A86,y
+    sta a:layerScrollState+6,y
     sep #$20
     .a8
     rts
 
-sub_C2A801:
+; Copies the position marker sprites to OAM on the globe screen (Globe_Nmi).
+Globe_UploadMarkerOam:
     .a16
     bit #$0010
     beq @loc_C2A817
@@ -1341,7 +1374,8 @@ sub_C2A801:
     stx a:MDMAEN
     rtl
 
-sub_C2A852:
+; Copies the marker sprites to OAM on the flat map screen.
+FlatMap_UploadMarkerOam:
     rep #$20
     .a16
     sep #$10
@@ -1364,7 +1398,7 @@ sub_C2A852:
     sta a:oamBuffer+8
     bra @loc_C2A8A2
 @loc_C2A87D:
-    jsr sub_C2A8C8
+    jsr FlatMap_GetMarkerPosition
     sta a:oamBuffer
     sep #$20
     .a8
@@ -1406,7 +1440,8 @@ sub_C2A852:
     stx a:MDMAEN
     rtl
 
-sub_C2A8C8:
+; Marker position on the flat map from the world position.
+FlatMap_GetMarkerPosition:
     sep #$20
     .a8
     lda z:$15
@@ -1458,14 +1493,15 @@ sub_C2A8C8:
     lda z:$00
     rts
 
-sub_C2A914:
+; Starts the world-map music (WorldMap_Init).
+WorldMap_PlayMusic:
     sep #$20
     .a8
-    lda z:$8C
+    lda z:autoFlightActive
     bne @loc_C2A942
     rep #$10
     .i16
-    bit z:$E3
+    bit z:flightMode
     bmi @loc_C2A932
     bvs @loc_C2A92A
     ldx #$0101
@@ -1485,8 +1521,10 @@ sub_C2A914:
 @loc_C2A942:
     rtl
 
-sub_C2A943:
-    lda z:$D9,x
+; Picks the next character a controller can switch to (Field_HandleActionButtons).
+; Out: X = actor, carry.
+Field_SelectNextCharacter:
+    lda z:controllerCharMask,x
     .a8
     and #$06
     xba
@@ -1500,12 +1538,12 @@ sub_C2A943:
     beq @loc_C2A986
     stz z:$00
     ldx #$0000
-    jsr sub_C2A9F4
+    jsr Party_IsCharacterAvailable
     bcs @loc_C2A963
     inc z:$00
 @loc_C2A963:
     ldx #$0200
-    jsr sub_C2A9F4
+    jsr Party_IsCharacterAvailable
     bcs @loc_C2A96F
     inc z:$00
     inc z:$00
@@ -1525,12 +1563,12 @@ sub_C2A943:
 @loc_C2A986:
     stz z:$00
     ldx #$0000
-    jsr sub_C2A9F4
+    jsr Party_IsCharacterAvailable
     bcs @loc_C2A992
     inc z:$00
 @loc_C2A992:
     ldx #$0400
-    jsr sub_C2A9F4
+    jsr Party_IsCharacterAvailable
     bcs @loc_C2A99E
     inc z:$00
     inc z:$00
@@ -1553,12 +1591,12 @@ sub_C2A943:
 @loc_C2A9B7:
     stz z:$00
     ldx #$0200
-    jsr sub_C2A9F4
+    jsr Party_IsCharacterAvailable
     bcs @loc_C2A9C3
     inc z:$00
 @loc_C2A9C3:
     ldx #$0400
-    jsr sub_C2A9F4
+    jsr Party_IsCharacterAvailable
     bcs @loc_C2A9CF
     inc z:$00
     inc z:$00
@@ -1589,7 +1627,8 @@ sub_C2A943:
     clc
     rtl
 
-sub_C2A9F4:
+; Tests whether a character can be selected (present, not switched off, no blocking status).
+Party_IsCharacterAvailable:
     lda f:actors,x
     beq @loc_C2AA15
     bmi @loc_C2AA15
@@ -1609,23 +1648,24 @@ sub_C2A9F4:
     sec
     rts
 
-sub_C2AA17:
+; Resets the field state at start-up and on loading: $F2-$FC, flightMode from eventFlags + 2.
+Field_ResetState:
     sep #$10
     .i8
     rep #$20
     .a16
-    stz z:$D0
-    stz z:$D2
-    stz z:$D4
-    stz z:$D6
-    stz z:$D7
-    stz z:$E0
-    stz z:$E2
-    stz z:$E4
-    stz z:$E6
-    stz z:$E8
-    stz z:$EA
-    stz z:$F1
+    stz z:eventState
+    stz z:eventScriptPtr+1
+    stz z:eventTriggerActor
+    stz z:eventReturnPtr
+    stz z:eventReturnPtr+1
+    stz z:doorMode
+    stz z:screenEffects
+    stz z:fadeDelay
+    stz z:brightness
+    stz z:mapChangeFlags
+    stz z:joypadPrevious+1
+    stz z:partyScriptControl
     stz z:$FE
     lda #$0000
     sta z:$F6
@@ -1647,15 +1687,16 @@ sub_C2AA17:
     sta z:$E3
     rtl
 
-sub_C2AA5C:
-    jsr sub_C2AA60
+Map_ApplyDisplaySettingsFar:
+    jsr Map_ApplyDisplaySettings
     rtl
 
-sub_C2AA60:
+; Writes the map's display settings (displaySetting copy at $20-$28) to the PPU shadows.
+Map_ApplyDisplaySettings:
     rep #$30
     .a16
     .i16
-    lda z:$30
+    lda z:displaySettingByte
     and #$003F
     sta z:$00
     asl a
@@ -1667,7 +1708,7 @@ sub_C2AA60:
     lda f:Map_DisplaySettings,x
     sta z:$20
     lda f:data_C80102,x
-    sta z:$22
+    sta z:tsShadow
     lda f:data_C80104,x
     sta z:$24
     lda f:data_C80105,x
@@ -1676,8 +1717,8 @@ sub_C2AA60:
     sta z:$27
     sta a:bgPaletteShadow
     sta f:bgPaletteCopy
-    stz z:$2C
-    stz z:$2E
+    stz z:hdmaenShadow
+    stz z:rowDrawRequest
     stz a:DASH0
     stz a:DASH1
     stz a:DASH2
@@ -1696,15 +1737,15 @@ sub_C2AA60:
     stz a:WOBJSEL
     stz a:WBGLOG
     stz a:WOBJLOG
-    lda z:$21
+    lda z:tmShadow
     sta a:TM
-    lda z:$22
+    lda z:tsShadow
     sta a:TS
     stz a:TMW
     stz a:TSW
     lda #$02
     sta a:CGWSEL
-    lda z:$23
+    lda z:cgadsubShadow
     sta a:CGADSUB
     stz a:COLDATA
     lda #$00
@@ -1724,14 +1765,15 @@ sub_C2AA60:
     sta a:OBSEL
     rts
 
-sub_C2AB03:
+; Header byte 4 handler: keeps the door number in returnDoor.
+Map_SetHeaderByte4:
     pha
     .a8
     and #$1F
-    sta z:$80
+    sta z:scrollPreset
     pla
     xba
-    lda z:$E8
+    lda z:mapChangeFlags
     cmp #$83
     beq @loc_C2AB2D
     lda a:$011F
@@ -1752,7 +1794,8 @@ sub_C2AB03:
     .a8
     rtl
 
-sub_C2AB30:
+; Restores spritePaletteShadow from the copy at $C600 (Menu_CallAndApply). RTL.
+Palette_RestoreSprites:
     rep #$30
     .a16
     .i16
@@ -1767,7 +1810,8 @@ sub_C2AB30:
     ply
     rtl
 
-sub_C2AB42:
+; Saves spritePaletteShadow to $C600. RTL.
+Palette_SaveSprites:
     rep #$30
     .a16
     .i16
@@ -1782,7 +1826,10 @@ sub_C2AB42:
     ply
     rtl
 
-sub_C2AB54:
+; Copies a piece list twice into the actor's piece buffer (7E:C000 + X / 2) and mirrors
+; the first copy through the centre (x, y -> -(n + 15), both flips toggled). Out: X =
+; buffer, $02 doubled. RTL.
+Sprite_AddMirroredPieces:
     rep #$20
     .a16
     txa
@@ -1790,9 +1837,9 @@ sub_C2AB54:
     tax
     phx
     phy
-    jsr sub_C2ABA9
+    jsr Sprite_CopyPiecesToBuffer
     ply
-    jsr sub_C2ABA9
+    jsr Sprite_CopyPiecesToBuffer
     plx
     phx
     sep #$20
@@ -1838,7 +1885,8 @@ sub_C2AB54:
     tax
     rtl
 
-sub_C2ABA9:
+; Copies $02 pieces from Y to the piece buffer at 7E:C000 + X.
+Sprite_CopyPiecesToBuffer:
     rep #$20
     .a16
     lda z:$02
@@ -1862,7 +1910,9 @@ sub_C2ABA9:
     bne @loc_C2ABB0
     rts
 
-sub_C2ABCA:
+; Builds a swing arc: decodes a piece list from [$10] (like Actor_DecodeWeaponPieces) into
+; the piece buffer, then starts Actor_StepSwingArc. RTL.
+Actor_BuildSwingArc:
     sep #$20
     .a8
     lda #$0A
@@ -2001,14 +2051,16 @@ sub_C2ABCA:
     stz a:$E126,x
     lda #$40
     sta a:$E114,x
-    jsr sub_C2ACAC
+    jsr Actor_StepSwingArc
     rtl
 
-sub_C2ACA8:
-    jsr sub_C2ACAC
+Actor_StepSwingArcFar:
+    jsr Actor_StepSwingArc
     rtl
 
-sub_C2ACAC:
+; Steps a swing arc: while +$117 counts down, copies one more piece into a ring of 10 at
+; actor +$D0; afterwards removes one piece a frame, clearing +$114 and effectPieceCount at 0.
+Actor_StepSwingArc:
     sep #$20
     .a8
     lda a:$E117,x
@@ -2067,7 +2119,7 @@ sub_C2ACAC:
     sta a:$E116,x
     bne @loc_C2AD1D
     stz a:$E114,x
-    stz a:$E084,x
+    stz a:.loword(actors+Actor::effectPieceCount),x
     rts
 @loc_C2AD1D:
     pha
@@ -2106,29 +2158,33 @@ sub_C2ACAC:
     plx
     rts
 
-sub_C2AD52:
-    rts
-    .incbin "rom/C2AD53.bin", $0, $27
+WorldMap_HdmaSetup:
+    .byte $60, $00, $10, $FF, $02, $10, $A0, $00
+    .byte $0C, $00, $60, $00, $11, $FF, $02, $11
+    .byte $A0, $40, $0C, $00, $60, $00, $12, $FF
+    .byte $02, $12, $A0, $80, $0C, $00, $60, $00
+    .byte $13, $FF, $02, $13, $A0, $C0, $0C, $00
 
 data_C2AD7A:
-    .incbin "rom/C2AD53.bin", $27, $8
+    .byte $42, $1B, $D8, $0F, $00, $00, $00, $00
 
 data_C2AD82:
-    .incbin "rom/C2AD53.bin", $2F, $8
+    .byte $42, $1C, $E2, $0F, $00, $00, $00, $00
 
 data_C2AD8A:
-    .incbin "rom/C2AD53.bin", $37, $8
+    .byte $42, $1D, $EC, $0F, $00, $00, $00, $00
 
 data_C2AD92:
-    .incbin "rom/C2AD53.bin", $3F, $8
+    .byte $42, $1E, $D8, $0F, $00, $00, $00, $00
 
 data_C2AD9A:
-    .incbin "rom/C2AD53.bin", $47, $8
+    .byte $42, $0E, $F6, $0F, $00, $00, $00, $00
 
 data_C2ADA2:
-    .incbin "rom/C2AD53.bin", $4F, $8
+    .byte $40, $32, $00, $0F, $00, $00, $00, $00
 
-sub_C2ADAA:
+; World map HDMA set-up: WorldMap_HdmaSetup to 7E:0FD8 and the DMA channel blocks after it.
+WorldMap_InitHdma:
     phb
     .i8
     ldx #$02
@@ -2136,7 +2192,7 @@ sub_C2ADAA:
     plb
     ldx #$26
 @loc_C2ADB1:
-    lda f:sub_C2AD52,x
+    lda f:WorldMap_HdmaSetup,x
     sta a:$0FD8,x
     dex
     dex
@@ -2161,7 +2217,8 @@ sub_C2ADAA:
     plb
     rtl
 
-sub_C2ADEE:
+; Loads the marker sprites of the globe / flat map screens (tiles from Map_MarkerTileRows).
+Map_InitMarkerSprites:
     sep #$20
     .a8
     lda #$80
@@ -2171,23 +2228,24 @@ sub_C2ADEE:
     sta a:VMADDH
     .i8
     ldx #$00
-    jsr sub_C2AE1D
-    jsr sub_C2AE1D
-    jsr sub_C2AE39
+    jsr Map_UploadMarkerTilesTop
+    jsr Map_UploadMarkerTilesTop
+    jsr Map_UploadMarkerTilesBottom
     stz a:VMADDL
     lda #$7F
     sta a:VMADDH
-    jsr sub_C2AE1D
-    jsr sub_C2AE1D
-    jsr sub_C2AE55
-    jsr sub_C2AEA5
+    jsr Map_UploadMarkerTilesTop
+    jsr Map_UploadMarkerTilesTop
+    jsr Oam_InitBuffers
+    jsr Oam_DmaBuffer
     rtl
 
-sub_C2AE1D:
+; Uploads the upper marker tile rows.
+Map_UploadMarkerTilesTop:
     .i8
     ldy #$00
 @loc_C2AE1F:
-    lda f:data_C2AECC,x
+    lda f:Map_MarkerTileRows,x
     sta a:VMDATAL
     stz a:VMDATAH
     inx
@@ -2201,12 +2259,13 @@ sub_C2AE1D:
     bne @loc_C2AE2F
     rts
 
-sub_C2AE39:
+; Uploads the lower marker tile rows.
+Map_UploadMarkerTilesBottom:
     .i8
     ldy #$00
 @loc_C2AE3B:
     stz a:VMDATAL
-    lda f:data_C2AECC,x
+    lda f:Map_MarkerTileRows,x
     sta a:VMDATAH
     inx
     iny
@@ -2219,7 +2278,8 @@ sub_C2AE39:
     bne @loc_C2AE4B
     rts
 
-sub_C2AE55:
+; Hides every sprite in oamBuffer ($E0FF) and clears oamHighBuffer.
+Oam_InitBuffers:
     rep #$30
     .a16
     .i16
@@ -2260,7 +2320,8 @@ sub_C2AE55:
     sta a:CGDATA
     rts
 
-sub_C2AEA5:
+; DMAs oamBuffer to OAM now (channel 7, $220 bytes); for forced blank.
+Oam_DmaBuffer:
     rep #$20
     .a16
     lda #$0000
@@ -2280,10 +2341,11 @@ sub_C2AEA5:
     stx a:MDMAEN
     rts
 
-data_C2AECC:
+Map_MarkerTileRows:
     .incbin "rom/C2AECC.bin"
 
-sub_C2AEF4:
+; Copies AnimScript_SpeedTableRom ($70 bytes) to animSpeedTable (7E:C700).
+AnimScript_LoadSpeedTable:
     phb
     rep #$30
     .a16
@@ -2294,18 +2356,50 @@ sub_C2AEF4:
     mvn $020000,$7E0000
     plb
     rtl
-    .incbin "rom/C2AF05.bin", $0, $70
 
-data_C2AF75:
-    .incbin "rom/C2AF05.bin", $70, $8
+; Speeds for animation-script commands $8F-$AA, 4 bytes each: x, y, z, unused. The x
+; speed is mirrored by facing; $80 leaves a speed unchanged.
+AnimScript_SpeedTableRom:
+    .byte $00, $00, $00, $00
+    .byte $01, $80, $80, $00
+    .byte $02, $80, $80, $00
+    .byte $03, $80, $80, $00
+    .byte $04, $80, $80, $00
+    .byte $81, $80, $80, $00
+    .byte $82, $80, $80, $00
+    .byte $83, $80, $80, $00
+    .byte $84, $80, $80, $00
+    .byte $80, $01, $80, $00
+    .byte $80, $02, $80, $00
+    .byte $80, $03, $80, $00
+    .byte $80, $04, $80, $00
+    .byte $80, $81, $80, $00
+    .byte $80, $82, $80, $00
+    .byte $80, $83, $80, $00
+    .byte $80, $84, $80, $00
+    .byte $80, $80, $01, $00
+    .byte $80, $80, $02, $00
+    .byte $80, $80, $03, $00
+    .byte $80, $80, $04, $00
+    .byte $80, $80, $FF, $00
+    .byte $80, $80, $FE, $00
+    .byte $80, $80, $FD, $00
+    .byte $80, $80, $FC, $00
+    .byte $00, $80, $80, $00
+    .byte $80, $00, $80, $00
+    .byte $80, $80, $00, $00
 
-sub_C2AF7D:
+WorldMap_HorizonHdmaHead:
+    .byte $60, $07, $0F, $C2, $08, $0F, $00, $E0
+
+; Builds the world-map horizon HDMA table (curve from Math_SquareDiv144).
+WorldMap_BuildHorizonHdma:
     sep #$30
     .a8
     .i8
     ldx #$07
 @loc_C2AF81:
-    lda f:data_C2AF75,x
+    lda f:WorldMap_HorizonHdmaHead,x
     sta a:tileStreamList+768,x
     dex
     bpl @loc_C2AF81
@@ -2314,7 +2408,7 @@ sub_C2AF7D:
     txa
     eor #$3F
     inc a
-    jsr sub_C2AFA9
+    jsr Math_SquareDiv144
     ora #$E0
     sta a:tileStreamList+776,x
     inx
@@ -2328,7 +2422,8 @@ sub_C2AF7D:
     bcc @loc_C2AFA0
     rtl
 
-sub_C2AFA9:
+; A * A / $90. In/out: A (8-bit).
+Math_SquareDiv144:
     sta a:WRMPYA
     sta a:WRMPYB
     nop
@@ -2353,12 +2448,13 @@ sub_C2AFA9:
     lda a:RDDIVL
     rts
 
-sub_C2AFD0:
+; Reloads the weapon of each character flagged in status + 1 bit 2. RTL.
+Party_ReloadWeaponsIfFlagged:
     .i16
     ldx #$0000
-    jsr sub_C2AFE3
+    jsr Actor_ReloadWeaponIfFlagged
     ldx #$0200
-    jsr sub_C2AFE3
+    jsr Actor_ReloadWeaponIfFlagged
     ldx #$0400
-    jsr sub_C2AFE3
+    jsr Actor_ReloadWeaponIfFlagged
     rtl

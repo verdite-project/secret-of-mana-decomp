@@ -621,7 +621,7 @@ Effect_PositionNumberPopup:
     asl a
     phx
     tax
-    lda f:data_C0FD22,x
+    lda f:SineQuarterTable,x
     plx
     cmp #$0100
     sep #$20
@@ -688,7 +688,7 @@ Effect_EndNumberPopup:
     stz a:.loword(actors+Actor::pendingHits),x
     stz a:.loword(actors+Actor::effectState),x
     stz a:.loword(actors+Actor::effectPieceCount),x
-    bit z:$5C
+    bit z:objectSetupMode
     bpl @loc_C18416
     .i16
     cpx #$0600
@@ -1928,13 +1928,13 @@ Spell_HitAllTargets:
     bcc @loc_C18CB9
     pha
     phx
-    jsl sub_C0E328
+    jsl Oam_RedrawObjectsForMenuFar
     sep #$20
     plx
     pla
     stx z:$14
     jsl Fx_RunSpellEffectFar
-    jsl sub_C0E351
+    jsl Oam_ClearFar
     sep #$20
     ldx z:$14
 @loc_C18CB9:
@@ -2094,10 +2094,10 @@ Effect_RestoreActorGraphics:
     .i16
     cpx #$0600
     bcc @loc_C18DB6
-    bit z:$5C
+    bit z:objectSetupMode
     bmi loc_C18DBF
 @loc_C18DB6:
-    jsl sub_C0E9F4
+    jsl Actor_LoadWeaponGraphicsFar
     rep #$10
     ldx z:$14
 
@@ -2385,11 +2385,11 @@ Spell_SteerTowardTarget:
     ply
     plx
 @loc_C18F8B:
-    lda f:data_C0FD22,x
+    lda f:SineQuarterTable,x
     lsr a
     sta z:$0A
     tyx
-    lda f:data_C0FD22,x
+    lda f:SineQuarterTable,x
     lsr a
     ply
     plx

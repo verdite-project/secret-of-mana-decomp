@@ -209,7 +209,7 @@ Actor_RestorePalettesOfY:
 Actor_ResetAttackIfActive:
     sep #$20
     .a8
-    bit z:$5C
+    bit z:objectSetupMode
     bpl @loc_C1CA63
     .i16
     cpx #$0600
@@ -227,7 +227,7 @@ Actor_ResetAttackIfActive:
 Actor_StopMotion:
     sep #$20
     .a8
-    bit z:$5C
+    bit z:objectSetupMode
     bpl @loc_C1CA7E
     .i16
     cpx #$0600
@@ -259,7 +259,7 @@ Actor_StopMotion:
 ; Restores the actor's palette when $100 bit 7 is set and reloads its base colour
 ; set when $104 bit 7 is set (objects in the $5C bit 7 mode skipped).
 Actor_RestorePalettes:
-    bit z:$5C
+    bit z:objectSetupMode
     bpl @loc_C1CAB5
     .i16
     cpx #$0600
@@ -301,7 +301,7 @@ sub_C1CAE7:
     phb
     phy
     phx
-    jsl sub_C0E328
+    jsl Oam_RedrawObjectsForMenuFar
     sep #$20
     .a8
     lda #$01
@@ -316,7 +316,7 @@ sub_C1CAE7:
     phx
     jsl Fx_RunSpellEffectFar
     plx
-    jsl sub_C0E351
+    jsl Oam_ClearFar
     plb
     sep #$20
     .a8
@@ -378,7 +378,7 @@ Menu_CallAndApply:
     bne @loc_C1CB48
     lda z:paletteAltSource
     pha
-    jsl sub_C2C7DD
+    jsl Palette_SwapFadeCopy
     stz z:paletteAltSource
     rep #$10
     .i16
@@ -392,8 +392,8 @@ Menu_CallAndApply:
     stz z:nmiRequest
     pla
     sta z:paletteAltSource
-    jsl sub_C2C7DD
-    jsl sub_C2AB30
+    jsl Palette_SwapFadeCopy
+    jsl Palette_RestoreSprites
     jsr Menu_ApplyResult
     plb
     sep #$20
@@ -414,7 +414,7 @@ Menu_RemapSpritePalettes:
 
 ; Remaps the palette bits of the sprites in the OAM buffer for the menu.
 Oam_RemapSpritePalettes:
-    jsl sub_C2AB42
+    jsl Palette_SaveSprites
     rep #$30
     .a16
     .i16
@@ -503,22 +503,22 @@ Camera_BuildSavedState:
     sbc #$0070
     sta z:$02
     sta z:$06
-    lda a:$0A80
+    lda a:layerScrollState
     and #$000F
     bne @loc_C1CC17
     stz z:$00
 @loc_C1CC17:
-    lda a:$0A90
+    lda a:layerScrollState+16
     and #$000F
     bne @loc_C1CC21
     stz z:$02
 @loc_C1CC21:
-    lda a:$0AA0
+    lda a:layerScrollState+32
     and #$000F
     bne @loc_C1CC2B
     stz z:$04
 @loc_C1CC2B:
-    lda a:$0AB0
+    lda a:layerScrollState+48
     and #$000F
     bne @loc_C1CC35
     stz z:$06
@@ -581,15 +581,15 @@ Camera_BuildSavedState:
     txy
 @nextEntity:
     sep #$20
-    lda a:.loword(spritePieceBuffers+2048),x
+    lda a:.loword(entityTable),x
     bpl @loc_C1CC9C
     jsr Entity_StorePosition
 @loc_C1CC9C:
-    lda a:.loword(spritePieceBuffers+2060),x
+    lda a:.loword(entityTable+12),x
     sta a:.loword(cameraSaveState+114),y
     rep #$20
     .a16
-    lda a:.loword(spritePieceBuffers+2058),x
+    lda a:.loword(entityTable+10),x
     sta a:.loword(cameraSaveState+112),y
     txa
     clc
@@ -722,7 +722,7 @@ Party_UpdateObjectContacts:
     bvs @loc_C1CD72
     bit z:partyScriptControl
     bmi @loc_C1CD72
-    bit z:$5C
+    bit z:objectSetupMode
     bpl @loc_C1CD73
     jsl sub_C20015
 @loc_C1CD72:

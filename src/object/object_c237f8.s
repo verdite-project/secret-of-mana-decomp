@@ -720,8 +720,8 @@ sub_C23CAB:
     sep #$20
     .a8
     lda f:data_C205F0,x
-    ora a:$0059,y
-    sta a:$0059,y
+    ora a:oamHighBit,y
+    sta a:oamHighBit,y
     rep #$20
     .a16
     ldx z:$87
@@ -735,8 +735,8 @@ sub_C23CAB:
     sep #$20
     .a8
     lda f:data_C205F0,x
-    ora a:$005A,y
-    sta a:$005A,y
+    ora a:oamHighIndex,y
+    sta a:oamHighIndex,y
     rep #$20
     .a16
     ldx z:$87
@@ -750,11 +750,11 @@ sub_C23CE8:
     .a8
     ldx z:$24
     lda f:data_C205F0,x
-    and a:$005A,y
+    and a:oamHighIndex,y
     bne @loc_C23D30
     lda f:data_C205F0,x
-    ora a:$005A,y
-    sta a:$005A,y
+    ora a:oamHighIndex,y
+    sta a:oamHighIndex,y
     rep #$20
     .a16
     lda z:$24
@@ -773,8 +773,8 @@ sub_C23CE8:
     lda f:data_C205F0,x
     sep #$20
     .a8
-    ora a:$0059,y
-    sta a:$0059,y
+    ora a:oamHighBit,y
+    sta a:oamHighBit,y
     rep #$20
     .a16
     ldx z:$87
@@ -1885,8 +1885,8 @@ sub_C244D9:
     ldx z:$87
     jsr sub_C20CE0
     stz a:bg1ScrollX,x
-    stz a:$00BA,x
-    stz a:$00BC,x
+    stz a:leaderActor,x
+    stz a:entityCount,x
     stz a:$00BE,x
     .a16
     lda #$0003
@@ -1966,7 +1966,7 @@ sub_C2454E:
 @loc_C2458B:
     lda #$0003
     sta a:$0094,x
-    stz a:$00BA,x
+    stz a:leaderActor,x
 @loc_C24594:
     clc
     rts
@@ -2626,7 +2626,7 @@ sub_C24AEA:
 sub_C24AFB:
     lda a:bg1ScrollX,x
     tax
-    inc a:$00BA,x
+    inc a:leaderActor,x
     lda z:$89
     sec
     .a16
@@ -2691,7 +2691,7 @@ sub_C24B7F:
     ldx z:$87
     lda a:bg1ScrollX,x
     tax
-    inc a:$00BC,x
+    inc a:entityCount,x
     ldx z:$87
     lda a:$009E,x
     bne @loc_C24BC3
@@ -2709,12 +2709,12 @@ sub_C24B7F:
     adc #$F803
     sta a:mapHeaderFlags,x
     lda #$0006
-    sta a:$00BA,x
-    stz a:$00BC,x
+    sta a:leaderActor,x
+    stz a:entityCount,x
     jsr sub_C24BEC
     ldx z:$87
     sta a:cameraX1+1,x
-    stz a:$0059,x
+    stz a:oamHighBit,x
 @loc_C24BC3:
     clc
     rts
@@ -2723,7 +2723,7 @@ sub_C24BC5:
     ldx z:$87
     lda a:bg1ScrollX,x
     tax
-    inc a:$00BC,x
+    inc a:entityCount,x
     ldx z:$87
     lda a:$009E,x
     bne @loc_C24BEA
@@ -2764,7 +2764,7 @@ sub_C24C0D:
     ldx z:$87
     lda a:bg1ScrollX,x
     tax
-    inc a:$00BC,x
+    inc a:entityCount,x
     ldx z:$87
     jsr sub_C24DB9
     bcs @loc_C24C33
@@ -2792,7 +2792,7 @@ sub_C24C43:
     ldx z:$87
     lda a:bg1ScrollX,x
     tax
-    inc a:$00BC,x
+    inc a:entityCount,x
     ldx z:$87
     jsr sub_C24DB9
     bcs @loc_C24C72
@@ -2818,7 +2818,7 @@ sub_C24C74:
     ldx z:$87
     lda a:bg1ScrollX,x
     tax
-    inc a:$00BC,x
+    inc a:entityCount,x
     ldx z:$87
     jsr sub_C24DB9
     bcs @loc_C24CCF
@@ -2865,7 +2865,7 @@ sub_C24C74:
     clc
     rts
 @loc_C24CD1:
-    lda a:$00BC,x
+    lda a:entityCount,x
     beq @loc_C24CE4
     lda #$0078
     jsr sub_C21394
@@ -2887,7 +2887,7 @@ sub_C24CEF:
     .a16
     lda #$0006
     sta a:$0094,x
-    sta a:$00BC,x
+    sta a:entityCount,x
     stz a:tileAnimVram,x
     jsr sub_C234B0
     bcs @loc_C24D13
@@ -2909,7 +2909,7 @@ sub_C24D20:
     ldx z:$87
     lda a:bg1ScrollX,x
     tax
-    inc a:$00BC,x
+    inc a:entityCount,x
     jsr sub_C24DB9
     bcs @loc_C24D4A
     .a16
@@ -3130,7 +3130,7 @@ sub_C24E98:
     sta z:$4E
     jsr sub_C22E50
     jsr sub_C24F22
-    sta a:$00BA,x
+    sta a:leaderActor,x
     tax
     sep #$20
     .a8
@@ -3181,7 +3181,7 @@ sub_C24E98:
 sub_C24F22:
     ldx z:$87
     sta z:$95
-    lda a:$00BA,x
+    lda a:leaderActor,x
     sta z:$97
     lda z:$95
     sec
@@ -3212,7 +3212,7 @@ sub_C24F22:
     bmi @loc_C24F69
     bra @loc_C24F73
 @loc_C24F5D:
-    lda a:$00BA,x
+    lda a:leaderActor,x
     rts
 @loc_C24F61:
     lda #$0001
@@ -3220,13 +3220,13 @@ sub_C24F22:
     beq @loc_C24F73
 @loc_C24F69:
     ldx z:$87
-    lda a:$00BA,x
+    lda a:leaderActor,x
     dec a
     and #$0007
     rts
 @loc_C24F73:
     ldx z:$87
-    lda a:$00BA,x
+    lda a:leaderActor,x
     inc a
     and #$0007
     rts
