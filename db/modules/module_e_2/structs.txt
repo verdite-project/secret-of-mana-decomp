@@ -59,3 +59,79 @@ struct FxSpellEffect size=$2E
   $2A 2 frameLimit           # frames a round may last
   $2C 1 repeat               # nonzero: Fx_EndSpellEffectRound keeps the record for another round
 end
+
+# Palette layer record ($28 bytes from the heap): set up by Fx_StartPaletteLayer for an effect
+# definition (DC:F800 table entry); Fx_LoadEffect returns it in X. Its slot handlers
+# Fx_StepPaletteLayer / Fx_EndPaletteLayer run with X = this record, the step handlers of
+# Fx_PaletteStepHandlers / Fx_ColourStepHandlers with Y = this record (ctx-b).
+struct FxPaletteLayer size=$28
+  $00 16 palettes            # 8 FxPalette slots (Fx_CapturePalettes), 0 = none; the palette steps work on the first
+  $10 2 stepKinds            # low nibble: Fx_PaletteStepHandlers index; bits 4-7: Fx_ColourStepHandlers index (definition byte DC:F806; Fx_StepFlashWhite switches to 3)
+  $12 2 paletteTimer         # frames to the next palette step; reloaded from paletteInterval
+  $14 2 paletteInterval      # definition byte DC:F807
+  $16 2 paletteFrame         # frame 0-2 / 0-4 of Fx_StepPaletteFrames3 / Fx_StepPaletteFrames5
+  $18 2 colourSelect         # low nibble: first colour the palette steps write in palettes+0; bits 4-6: sprite palette of the bursts (Fx_AllocTargetBurst)
+  $1A 2 frameColours         # address in bank $D1 of the palette frames, 5 colours (10 bytes) per frame (definition word DC:F808)
+  $1E 2 colourTimer          # frames to the next colour step; reloaded from colourInterval
+  $20 2 colourInterval       # definition byte DC:F80A
+  $22 1 pulseStep            # 0-9 counter of Fx_StepPulseRed
+  $24 1 colourMath           # definition byte DC:F80B; nonzero: the layer writes CGWSEL / CGADSUB / COLDATA and Fx_EndPaletteLayer restores them
+  $26 2 rotateTimer          # frames to the next Fx_RotateLayerPalettes (set to 2)
+end
+
+# Palette slot: 16 colours in the heap block fxPalettes (16 slots, saved copies at +$200).
+struct FxPalette size=$20
+  $00 2 colour0              # colour 0; bit 15 set while the slot is free (Fx_InitPalettePool, Fx_FreePalette), cleared when it is taken, read or uploaded
+  $02 30 colours             # colours 1-15
+end
+
+# Register-write node, 64 of them in the heap block fxRegNodes (Fx_InitRegisterWrites). Queued nodes
+# are linked by byte offsets from fxRegNodes; free nodes by address (fxRegFreeList).
+struct FxRegWrite size=4
+  $00 1 register             # PPU register ($21xx low byte)
+  $00 2 nextFree             # while free: address of the next free node, 0 = none
+  $01 1 next                 # offset from fxRegNodes of the next queued node, 0 = end; the list heads fxRegPersistentList / fxRegFrameList keep theirs at +1 too
+  $02 2 value                # value written; the high byte goes where DC:FC8E says
+end
+
+# Last value queued for each PPU register $2100-$215F (heap block fxRegShadows, indexed by the
+# register's low byte; Fx_GetRegisterShadows).
+struct FxRegShadows size=$60
+  $00 1 inidisp              # INIDISP; set to $0F by Fx_InitRegisterWrites
+  $30 1 cgwsel               # CGWSEL; $30 at init
+  $31 1 cgadsub              # CGADSUB
+  $32 1 coldata              # COLDATA; $E0 at init, stepped by the colour steps
+end
+
+# Target burst record ($3A bytes from the heap, Fx_AllocTargetBurst): two halves of 10 sprites
+# (FxBurstHalf at +$00 and +$1A) that step on alternate frames around the target's position.
+struct FxTargetBurst size=$3A
+  $00 20 sprites             # first half: 10 FxSprite addresses (Fx_AllocSpriteList)
+  $14 2 posY
+  $16 2 posX
+  $18 1 frame                # see FxBurstHalf::frame
+  $1A 20 sprites2            # second half, laid out as the first
+  $2E 2 posY2
+  $30 2 posX2
+  $32 1 frame2
+  $34 2 originY              # FxPosition of the target (Fx_GetActorPosition)
+  $36 2 originX
+  $38 1 phase                # toggled every step: nonzero steps the second half, 0 the first
+  $39 1 burstsLeft           # bursts still to start (20 at first); 0 = the effect is over
+end
+
+# One half of a target burst (FxTargetBurst + $00 or + $1A).
+struct FxBurstHalf size=$1A
+  $00 20 sprites             # 10 FxSprite addresses
+  $14 2 posY                 # centre of the burst: origin + random -32..31 (Fx_RandomizeBurst)
+  $16 2 posX
+  $18 1 frame                # animation frame 0-9 (Fx_DrawBurstFrame); negative = delay before the next burst, $80 = stopped
+end
+
+# OAM low-table entry (4 bytes); Fx_WriteSpriteToOam builds them in fxOamBuffer.
+struct OamEntry size=4
+  $00 1 posX                 # x, low 8 bits (bit 8 is in the high table)
+  $01 1 posY                 # y; $F0 hides the sprite
+  $02 1 tile
+  $03 1 attr                 # vhoopppN: flips, priority, palette, name-table bit
+end

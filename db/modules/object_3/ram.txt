@@ -4,3 +4,4 @@
 7E:0358 2 setupWorkA note=set-up object scratch word: Minotaur action-list index, MechRider_Bob angle, GreatViper path origin x, Dragon hover base fraction
 7E:035A 2 setupWorkC note=set-up object scratch word: Dragon hover base height in pixels (setupWorkC.setupWorkA is 8.8; Dragon_Init, Dragon_Hover; review-c)
 7E:035C 2 setupWorkB note=set-up object scratch word: MechRider_Bob centre y, GreatViper path origin y, Dragon hover phase
+7E:0200 $0C bossTemp note=scratch words of the Jabberwocky, JabberHead and Hexas handlers: timers, neck-segment sums, sway target (meaning per routine; ctx-b)
