@@ -114,9 +114,10 @@ Full rotate build (`--shift rotate`, 849,647 bytes moved, static check OK), comp
 | spc (SPC RAM snapshot) | 14 scattered single frames 1,875-2,946 (timing), then from 14,994 on |
 | wram_safe | differs from frame 26: relocated pointer cells (see above); not yet separated automatically from real differences |
 
-The other input files, same build: attract (12,000 frames) identical in video, apu and spc.
-newgame (7,649), sword (13,592) and play_blind (19,649) were last run before the `$F9` fix and
-then diverged at frame 7,100 (fixed since; not re-run).
+The other input files, same build (final commit): attract (12,000 frames) identical in video,
+apu and spc. newgame (7,649), sword (13,592) and play_blind (19,649): apu identical over the
+whole run; video differs only in frames 6,972-6,977 and spc only in the same 14 timing frames
+1,875-2,946 as play_sword.
 
 **Timing differences, not relocation bugs.** Frames 6,972-6,977: with only bank C8 rotated,
 WRAM (both banks, 128 KiB dumps at 6,971 and 6,972) is identical except two palette-animation
