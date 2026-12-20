@@ -2551,7 +2551,7 @@ Ai_OpAct40:
     lda #$02
     jmp Ai_AdvanceAndYield
 
-; jsl Spell_BeginCast (C0:001B) with X = the running actor (Y) and DB = $7E.
+; jsl Stub_Spell_BeginCast (C0:001B, reaching Spell_BeginCast) with X = the running actor (Y) and DB = $7E.
 ; Saves P, D, DB and Y.
 Ai_BeginSpellCast:
     phd

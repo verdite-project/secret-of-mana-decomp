@@ -1487,7 +1487,7 @@ JabberHead_CommandHandlers:
     .addr .loword(JabberHead_StartWither)
 
 ; JabberHead handler, start: clears its motion, offsets, lost flag and weapon box, slotState 1,
-; handler JabberHead_StartIdle; clears the 128-word neck history at actors + $1500 + $200 * headIndex
+; handler JabberHead_StartIdle; clears the 128-word neck history at jabberNeckHistory (7E:F500) + $200 * headIndex
 ; and builds the sprite pieces. Also re-entered after a head regrows.
 JabberHead_Start:
     stz a:SetupObject::animDelay,x
@@ -1513,7 +1513,7 @@ JabberHead_Start:
     tax
     lda #$0000
 @loc_C25A2A:
-    sta a:.loword(actors+$1500),x
+    sta a:.loword(jabberNeckHistory),x
     inx
     inx
     dey
@@ -2199,7 +2199,7 @@ Math_HalveSigned:
 ; Neck physics: for each of the 4 neck joints the new position is the average of the joint's previous
 ; position (history entry before the current one) and the next joint's new position, starting from
 ; the head offset; the 4th joint is half of the 3rd (pulled toward the base). Writes the current
-; history entry: actors + $1500 + $200 * headIndex + 4 * historyIndex + $40 * joint (x, y words).
+; history entry: jabberNeckHistory + $200 * headIndex + 4 * historyIndex + $40 * joint (x, y words).
 JabberHead_FollowNeck:
     ldx z:<setupCurObject
     lda a:JabberHead::headIndex,x
@@ -2231,9 +2231,9 @@ JabberHead_FollowNeck:
     adc z:<(bossTemp+6)
     adc z:<(bossTemp+8)
     tay
-    lda a:.loword(actors+$1400+Actor::colorCycle),y
+    lda a:.loword(jabberNeckHistory),y
     sta z:<bossTemp
-    lda a:.loword(actors+$1400+Actor::colorCycle+2),y
+    lda a:.loword(jabberNeckHistory+2),y
     sta z:<(bossTemp+2)
 @loc_C25F03:
     lda z:<(bossTemp+10)
@@ -2255,12 +2255,12 @@ JabberHead_FollowNeck:
     adc z:<(bossTemp+6)
     adc z:<(bossTemp+8)
     tay
-    lda a:.loword(actors+$1400+Actor::colorCycle),y
+    lda a:.loword(jabberNeckHistory),y
     clc
     adc z:<bossTemp
     jsr Math_HalveSigned
     sta z:<bossTemp
-    lda a:.loword(actors+$1400+Actor::colorCycle+2),y
+    lda a:.loword(jabberNeckHistory+2),y
     clc
     adc z:<(bossTemp+2)
     jsr Math_HalveSigned
@@ -2279,9 +2279,9 @@ JabberHead_FollowNeck:
     adc z:<(bossTemp+6)
     tay
     lda z:<bossTemp
-    sta a:.loword(actors+$1400+Actor::colorCycle),y
+    sta a:.loword(jabberNeckHistory),y
     lda z:<(bossTemp+2)
-    sta a:.loword(actors+$1400+Actor::colorCycle+2),y
+    sta a:.loword(jabberNeckHistory+2),y
     inc z:<(bossTemp+10)
     lda z:<(bossTemp+10)
     cmp #$0004
@@ -2328,11 +2328,11 @@ JabberHead_BuildPieces:
     tay
     sep #$20
     .a8
-    lda a:.loword(actors+$1400+Actor::colorCycle+1),y
+    lda a:.loword(jabberNeckHistory+1),y
     sec
     sbc #$08
     sta a:SpritePiece::offsetX,x
-    lda a:.loword(actors+$1400+Actor::colorCycle+3),y
+    lda a:.loword(jabberNeckHistory+3),y
     sec
     sbc #$08
     sta a:SpritePiece::offsetY,x

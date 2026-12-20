@@ -36,8 +36,9 @@ TCD`, or `TSC / SBC #n / TCD / TCS`): direct-page operands there are stack local
 `$01` in every search, the result returned through `sta $0n,s`). X is the "other" record in every
 geometry helper (`Ai_GetDistanceClass`, `Ai_GetDirection`, `Ai_Is*`).
 
-Actor fields are bound in `operands.txt` (`Actor::field` on every `abs,x` / `abs,y` operand),
-because struct contexts are not applied to absolute operands below `$2000`.
+Actor fields are bound by `X=`/`Y=` struct contexts in `context.txt` (ctx-b); the v* opcodes use
+the `Actor:stats` view. The overrides left in `operands.txt` are constants (`AI_*`, `.sizeof(Actor)`,
+`.loword(actors)`) and a few deliberately numeric fields (`$0000` compared with 1, `$01ED`, `$0060`).
 
 ## Structure (address order)
 

@@ -3008,7 +3008,7 @@ Setup_OpSpawnMain:
 
 ; Initialises the main object X from its map entity (setupEntityOffset): position from entity
 ; bytes 10/11 * 16, defeatEvent from bytes 14-15, spawnParam, alive, monster stats for
-; setupObjectType (Stub_Stats_InitMonster), its palettes; then a map collision test.
+; setupObjectType (Stub_Stats_InitActor), its palettes; then a map collision test.
 Setup_InitMainObject:
     stx z:<setupCurObject
     ldy a:setupEntityOffset

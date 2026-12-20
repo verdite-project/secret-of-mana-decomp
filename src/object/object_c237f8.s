@@ -267,7 +267,7 @@ ActionOp_AnimCommand:
     ldx z:<setupCurObject
     rts
 
-; Op $13 w: loads attack entry w for self (Stub_Stats_LoadSpecialAttack, A = w, X = self).
+; Op $13 w: loads attack entry w for self (Stub_Stats_LoadAttackRecord, A = w, X = self).
 ActionOp_LoadAttack:
     lda [<setupScriptPtr],y
     iny
@@ -2467,9 +2467,9 @@ Tropicallo_CirclePiecesThenCast:
     tay
     sep #$20
     .a8
-    lda a:ram_7E007A,x
+    lda a:BossObject::savedPiece4X,x
     sta a:.loword(setupPieceLists+17),y
-    lda a:ram_7E007B,x
+    lda a:BossObject::savedPiece3X,x
     sta a:.loword(setupPieceLists+13),y
     lda #$40
     sta a:.loword(setupPieceLists+19),y
@@ -2789,9 +2789,9 @@ Tropicallo_Idle:
     sep #$20
     .a8
     lda a:.loword(setupPieceLists+17),y
-    sta a:ram_7E007A,x
+    sta a:BossObject::savedPiece4X,x
     lda a:.loword(setupPieceLists+13),y
-    sta a:ram_7E007B,x
+    sta a:BossObject::savedPiece3X,x
     lda #$44
     sta a:.loword(setupPieceLists+19),y
     rep #$20
@@ -2864,7 +2864,7 @@ Brambler_States:
     .addr .loword(Brambler_Rest)
     .addr .loword(Brambler_Die)
 
-; State 0: slotState 1, screenY = mapY, sizeIndex 2, Stats_InitMonster $67 (Brambler), attack entry $1E,
+; State 0: slotState 1, screenY = mapY, sizeIndex 2, Stats_InitActor $67 (Brambler), attack entry $1E,
 ; facing 1, state 3.
 Brambler_Start:
     ldx z:<setupCurObject
