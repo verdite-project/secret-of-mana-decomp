@@ -2175,9 +2175,9 @@ SplitScreen_Setup:
     sta z:bg2ScrollY
     sep #$10
     .i8
-    lda #.loword(SplitScreen_Tables+64)
+    lda #.loword(SplitScreen_Tiles)
     sta a:A1TL7
-    ldx #^(SplitScreen_Tables+64)
+    ldx #^SplitScreen_Tiles
     stx a:A1B7
     lda #$1801
     sta a:DMAP7

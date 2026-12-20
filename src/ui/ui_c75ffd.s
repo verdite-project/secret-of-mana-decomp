@@ -170,14 +170,14 @@ WindowEdit_LoadPreviewColours:
     lda a:.loword(windowStyle)
     tax
     phx
-    lda f:Window_Tables+48,x
+    lda f:Window_StyleColoursB,x
     .i16
     ldy #$0000
     jsr WindowEdit_CopyColourTriple
     iny
     iny
     plx
-    lda f:Window_Tables+56,x
+    lda f:Window_StyleColoursA,x
     phx
     jsr WindowEdit_CopyColourTriple
     plx
@@ -295,7 +295,7 @@ WindowEdit_DrawPreview:
     lda #$07
     sta a:.loword(uiTemp)
 @leftHalf:
-    lda f:Window_Tables+64,x
+    lda f:Window_EdgeTiles,x
     sec
     sbc #$10
     asl a
@@ -318,7 +318,7 @@ WindowEdit_DrawPreview:
     lda #$08
     sta a:.loword(uiTemp)
 @rightHalf:
-    lda f:Window_Tables+64,x
+    lda f:Window_EdgeTiles,x
     sec
     sbc #$10
     asl a
@@ -349,7 +349,7 @@ WindowEdit_DrawPreview:
     asl a
     tax
     ldy #$01C2
-    lda f:Window_Tables+304,x
+    lda f:Window_SideTiles,x
     sec
     sbc #$10
     asl a

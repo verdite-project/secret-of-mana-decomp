@@ -170,20 +170,20 @@ SetupGfx_Sets:
 
 ScriptedObj_Records:
     .addr .loword(ScriptedObj_Data)
-    .addr .loword(ScriptedObj_Data_b+519)
-    .addr .loword(ScriptedObj_Data+394)
-    .addr .loword(ScriptedObj_Data_b+2893)
-    .addr .loword(ScriptedObj_Data_b+4444)
-    .addr .loword(ScriptedObj_Data_b+2276)
+    .addr .loword(Minotaur_Record)
+    .addr .loword(Kilroy_Record)
+    .addr .loword(Gigas_Record)
+    .addr .loword(Vampire_Record)
+    .addr .loword(BitingLizard_Record)
     .addr .loword(ScriptedObj_Data_b)
-    .addr .loword(ScriptedObj_Data_b+5880)
-    .addr .loword(ScriptedObj_Data_b+5085)
-    .addr .loword(ScriptedObj_Data_b+3279)
-    .addr .loword(ScriptedObj_Data_b+6316)
+    .addr .loword(MechRider_Record)
+    .addr .loword(DarkLich_Record)
+    .addr .loword(Hexas_Record)
+    .addr .loword(GreatViper_Record)
     .addr .loword(Dragon_Record)
-    .addr .loword(ScriptedObj_Data_b+1689)
-    .addr .loword(ScriptedObj_Data_b+3748)
-    .addr .loword(ScriptedObj_Data_b+1159)
+    .addr .loword(SpikeyTiger_Record)
+    .addr .loword(SpringBeak_Record)
+    .addr .loword(Aegagropilon_Record)
 
 SetupGfx_Entries:
     .incbin "assets/setup/gfx_entries.bin", $0, $2
@@ -293,6 +293,8 @@ Pieces_Caster:
     .addr .loword(Pieces_Caster+301)
     .addr .loword(Pieces_Caster+320)
     .addr .loword(Pieces_Caster+342)
+
+Pieces_Spirit1:
     .addr .loword(Pieces_Caster+359)
     .addr .loword(Pieces_Caster+376)
     .addr .loword(Pieces_Caster+395)
@@ -304,6 +306,8 @@ Pieces_Caster:
     .addr .loword(Pieces_Caster+499)
     .addr .loword(Pieces_Caster+524)
     .addr .loword(Pieces_Caster+544)
+
+Pieces_Spirit2:
     .addr .loword(Pieces_Caster+568)
     .addr .loword(Pieces_Caster+587)
     .addr .loword(Pieces_Caster+606)
@@ -316,6 +320,8 @@ Pieces_Caster:
     .addr .loword(Pieces_Caster+759)
     .addr .loword(Pieces_Caster+778)
     .addr .loword(Pieces_Caster+797)
+
+Pieces_Spirit3:
     .addr .loword(Pieces_Caster+818)
     .addr .loword(Pieces_Caster+827)
     .addr .loword(Pieces_Caster+848)
@@ -330,6 +336,8 @@ Pieces_Caster:
     .addr .loword(Pieces_Caster+1044)
     .addr .loword(Pieces_Caster+1055)
     .addr .loword(Pieces_Caster+1066)
+
+Pieces_Spirit4:
     .addr .loword(Pieces_Caster+1077)
     .addr .loword(Pieces_Caster+1098)
     .addr .loword(Pieces_Caster+1119)
@@ -339,6 +347,8 @@ Pieces_Caster:
     .addr .loword(Pieces_Caster+1197)
     .addr .loword(Pieces_Caster+1222)
     .addr .loword(Pieces_Caster+1243)
+
+Pieces_Spirit5:
     .addr .loword(Pieces_Caster+1264)
     .addr .loword(Pieces_Caster+1271)
     .addr .loword(Pieces_Caster+1276)
@@ -349,6 +359,8 @@ Pieces_Caster:
     .addr .loword(Pieces_Caster+1355)
     .addr .loword(Pieces_Caster+1376)
     .addr .loword(Pieces_Caster+1397)
+
+Pieces_Spirit6:
     .addr .loword(Pieces_Caster+1418)
     .addr .loword(Pieces_Caster+1431)
     .addr .loword(Pieces_Caster+1444)
@@ -362,6 +374,8 @@ Pieces_Caster:
     .addr .loword(Pieces_Caster_b+173)
     .addr .loword(Pieces_Caster_b+198)
     .addr .loword(Pieces_Caster_b+223)
+
+Pieces_Spirit7:
     .addr .loword(Pieces_Caster_b+248)
     .addr .loword(Pieces_Caster_b+255)
     .addr .loword(Pieces_Caster_b+271)

@@ -939,10 +939,10 @@ Mantis_ChooseIdleList:
     lda #$0002
     jsr SetupRng_Range
     beq @rareList
-    lda #.loword(ScriptedObj_Data+42)
+    lda #.loword(data_C2D0AA)
     rts
 @rareList:
-    lda #.loword(ScriptedObj_Data+30)
+    lda #.loword(data_C2D09E)
     rts
 @walkList:
     ldx z:<setupCurObject
@@ -983,17 +983,17 @@ Mantis_ChooseAttackAnt:
     lda #$0002
     jsr SetupRng_Range
     beq @farListB
-    lda #.loword(ScriptedObj_Data+58)
+    lda #.loword(data_C2D0BA)
     clc
     rts
 @farListB:
-    lda #.loword(ScriptedObj_Data+61)
+    lda #.loword(data_C2D0BD)
     clc
     rts
 @notFar:
     cmp #$0003
     bcc @nearTarget
-    lda #.loword(ScriptedObj_Data+63)
+    lda #.loword(data_C2D0BF)
     clc
     rts
 @nearTarget:
@@ -1017,7 +1017,7 @@ Mantis_ChooseAttackMetal:
     lda #$0002
     jsr SetupRng_Range
     beq @farRandomList
-    lda #.loword(ScriptedObj_Data+58)
+    lda #.loword(data_C2D0BA)
     clc
     rts
 @farRandomList:
@@ -1322,7 +1322,7 @@ Kilroy_ChooseAttack:
     lda #$0000
     jsr SetupRng_Range
     bne @noAttack
-    lda #.loword(ScriptedObj_Data+476)
+    lda #.loword(data_C2D25C)
     clc
     rts
 @noAttack:
@@ -1365,7 +1365,7 @@ Kilroy_ChooseAttack:
     lda #$0000
     jsr SetupRng_Range
     bne @noAttackHalfHp
-    lda #.loword(ScriptedObj_Data+496)
+    lda #.loword(data_C2D270)
     clc
     rts
 @noAttackHalfHp:
@@ -1405,10 +1405,10 @@ Kilroy_ChooseHitList:
     lda a:BossObject::mode,x
     bne @halfHp
     .a16
-    lda #.loword(ScriptedObj_Data+422)
+    lda #.loword(Kilroy_HitList)
     rts
 @halfHp:
-    lda #.loword(ScriptedObj_Data+424)
+    lda #.loword(data_C2D228)
     rts
 
 ; Kilroy deathRoutine: nothing.
@@ -1675,7 +1675,7 @@ KettleKin_ChooseAttack:
     lda #$0000
     jsr SetupRng_Range
     bne @noAttack
-    lda #.loword(ScriptedObj_Data_b+98)
+    lda #.loword(data_C2D4B3)
     clc
     rts
 @noAttack:
@@ -1703,7 +1703,7 @@ KettleKin_ChooseAttack:
     clc
     rts
 @thirdList:
-    lda #.loword(ScriptedObj_Data_b+100)
+    lda #.loword(data_C2D4B5)
     clc
     rts
 @halfHp:
@@ -1715,7 +1715,7 @@ KettleKin_ChooseAttack:
     lda #$0000
     jsr SetupRng_Range
     bne @noAttackHalfHp
-    lda #.loword(ScriptedObj_Data_b+122)
+    lda #.loword(data_C2D4CB)
     clc
     rts
 @noAttackHalfHp:
@@ -1743,7 +1743,7 @@ KettleKin_ChooseAttack:
     clc
     rts
 @thirdListHalfHp:
-    lda #.loword(ScriptedObj_Data_b+124)
+    lda #.loword(data_C2D4CD)
     clc
     rts
 
@@ -1752,10 +1752,10 @@ KettleKin_ChooseHitList:
     lda a:BossObject::mode,x
     bne @halfHp
     .a16
-    lda #.loword(ScriptedObj_Data_b+28)
+    lda #.loword(KettleKin_HitList)
     rts
 @halfHp:
-    lda #.loword(ScriptedObj_Data_b+30)
+    lda #.loword(data_C2D46F)
     rts
 
 ; Kettle Kin deathRoutine: nothing.
@@ -1914,18 +1914,18 @@ Minotaur_ChooseAttack:
     lda #$0002
     jsr SetupRng_Range
     bne @notRareA
-    lda #.loword(ScriptedObj_Data_b+594)
+    lda #.loword(data_C2D6A3)
     clc
     rts
 @notRareA:
     ldx z:<setupCurObject
     lda a:SetupObject::spawnParam,x
     bne @spawnParamSet
-    lda #.loword(ScriptedObj_Data_b+596)
+    lda #.loword(data_C2D6A5)
     clc
     rts
 @spawnParamSet:
-    lda #.loword(ScriptedObj_Data_b+631)
+    lda #.loword(data_C2D6C8)
     clc
     rts
 @noAttack:

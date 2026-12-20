@@ -1117,7 +1117,7 @@ Text_BuildLine:
 @expandPair:
     asl a
     tax
-    lda f:Window_Tables+368,x
+    lda f:Text_PairTable,x
     sta f:uiScratch
     plx
     sep #$20

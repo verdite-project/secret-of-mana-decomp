@@ -892,7 +892,7 @@ WallFace_PushCharacters:
     lda a:SetupObject::sizeIndex,x
     asl a
     tax
-    lda f:Math_SineQuarterBytes+297,x
+    lda f:SetupObj_BodyBoxes,x
     .a16
     and #$00FF
     sta z:<(setupWorkArea+12)
@@ -920,7 +920,7 @@ WallFace_PushCharacters:
     inc a
     asl a
     tax
-    lda f:Math_SineQuarterBytes+297,x
+    lda f:SetupObj_BodyBoxes,x
     and #$00FF
     sta z:<(setupWorkArea+28)
     lda f:Math_SineQuarterBytes+298,x

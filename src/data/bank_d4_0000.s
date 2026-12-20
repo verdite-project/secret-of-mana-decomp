@@ -254,6 +254,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet01:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -510,6 +512,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+1202)
     .addr .loword(Pieces_Weapons+1209)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet02:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -766,6 +770,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+2506)
     .addr .loword(Pieces_Weapons+2511)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet03:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -1022,6 +1028,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+3526)
     .addr .loword(Pieces_Weapons+3539)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet04:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -1278,6 +1286,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+5748)
     .addr .loword(Pieces_Weapons+5753)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet05:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -1534,6 +1544,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+6860)
     .addr .loword(Pieces_Weapons+6872)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet06:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -1790,6 +1802,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+7474)
     .addr .loword(Pieces_Weapons+7481)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet07:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -1809,6 +1823,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+8150)
     .addr .loword(Pieces_Weapons+8163)
     .addr .loword(Pieces_Weapons+8172)
+
+Pieces_WeaponSet08:
     .addr .loword(Pieces_Weapons+8181)
     .addr .loword(Pieces_Weapons+8190)
     .addr .loword(Pieces_Weapons+8203)
@@ -1858,6 +1874,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet10:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+8387)
@@ -1882,6 +1900,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+9129)
     .addr .loword(Pieces_Weapons+9149)
     .addr .loword(Pieces_Weapons+9160)
+
+Pieces_WeaponSet16:
     .addr .loword(Pieces_Weapons+9171)
     .addr .loword(Pieces_Weapons+9182)
     .addr .loword(Pieces_Weapons+9193)
@@ -1900,6 +1920,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+8780)
     .addr .loword(Pieces_Weapons+8827)
     .addr .loword(Pieces_Weapons+8868)
+
+Pieces_WeaponSet15:
     .addr .loword(Pieces_Weapons+9350)
     .addr .loword(Pieces_Weapons+9365)
     .addr .loword(Pieces_Weapons+9385)
@@ -1918,6 +1940,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+9695)
     .addr .loword(Pieces_Weapons+9720)
     .addr .loword(Pieces_Weapons+9735)
+
+Pieces_WeaponSet14:
     .addr .loword(Pieces_Weapons+9755)
     .addr .loword(Pieces_Weapons+9782)
     .addr .loword(Pieces_Weapons+9808)
@@ -2043,6 +2067,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+8088)
     .addr .loword(Pieces_Weapons+8097)
     .addr .loword(Pieces_Weapons+8106)
+
+Pieces_WeaponSet12:
     .addr .loword(Pieces_Weapons+8115)
     .addr .loword(Pieces_Weapons+8128)
     .addr .loword(Pieces_Weapons+15789)
@@ -2064,6 +2090,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+9938)
     .addr .loword(Pieces_Weapons+9903)
     .addr .loword(Pieces_Weapons+9938)
+
+Pieces_WeaponSet13:
     .addr .loword(Pieces_Weapons+9973)
     .addr .loword(Pieces_Weapons+9973)
     .addr .loword(Pieces_Weapons+9973)
@@ -2082,12 +2110,16 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+10057)
     .addr .loword(Pieces_Weapons+9992)
     .addr .loword(Pieces_Weapons+9997)
+
+Pieces_WeaponSet18:
     .addr .loword(Pieces_Weapons+9230)
     .addr .loword(Pieces_Weapons+9250)
     .addr .loword(Pieces_Weapons+9270)
     .addr .loword(Pieces_Weapons+9290)
     .addr .loword(Pieces_Weapons+9310)
     .addr .loword(Pieces_Weapons+9330)
+
+Pieces_WeaponSet11:
     .addr .loword(Pieces_Weapons+10082)
     .addr .loword(Pieces_Weapons+10082)
     .addr .loword(Pieces_Weapons+10087)
@@ -2095,12 +2127,16 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+10092)
     .addr .loword(Pieces_Weapons+10097)
     .addr .loword(Pieces_Weapons+10102)
+
+Pieces_WeaponSet17:
     .addr .loword(Pieces_Weapons+10117)
     .addr .loword(Pieces_Weapons+10142)
     .addr .loword(Pieces_Weapons+10117)
     .addr .loword(Pieces_Weapons+10142)
     .addr .loword(Pieces_Weapons+10117)
     .addr .loword(Pieces_Weapons+10142)
+
+Pieces_WeaponSet09:
     .addr .loword(Pieces_Weapons+10107)
     .addr .loword(Pieces_Weapons+10112)
     .addr .loword(Pieces_Weapons+10107)
@@ -2119,6 +2155,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+10112)
     .addr .loword(Pieces_Weapons+10107)
     .addr .loword(Pieces_Weapons+10112)
+
+Pieces_WeaponSet21:
     .addr .loword(Pieces_Weapons+10167)
     .addr .loword(Pieces_Weapons+10167)
     .addr .loword(Pieces_Weapons+10167)
@@ -2137,6 +2175,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+10205)
     .addr .loword(Pieces_Weapons+10167)
     .addr .loword(Pieces_Weapons+10205)
+
+Pieces_WeaponSet20:
     .addr .loword(Pieces_Weapons+10243)
     .addr .loword(Pieces_Weapons+10243)
     .addr .loword(Pieces_Weapons+10243)
@@ -2155,6 +2195,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+10276)
     .addr .loword(Pieces_Weapons+10243)
     .addr .loword(Pieces_Weapons+10276)
+
+Pieces_WeaponSet19:
     .addr .loword(Pieces_Weapons+10309)
     .addr .loword(Pieces_Weapons+10309)
     .addr .loword(Pieces_Weapons+10309)
@@ -2173,6 +2215,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+10357)
     .addr .loword(Pieces_Weapons+10309)
     .addr .loword(Pieces_Weapons+10357)
+
+Pieces_WeaponSet72:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2221,6 +2265,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet54:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2235,6 +2281,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+10435)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet25:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2260,6 +2308,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+10441)
     .addr .loword(Pieces_Weapons+10444)
     .addr .loword(Pieces_Weapons+10444)
+
+Pieces_WeaponSet26:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2311,6 +2361,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet27:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2328,6 +2380,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+11150)
     .addr .loword(Pieces_Weapons+11178)
     .addr .loword(Pieces_Weapons+11206)
+
+Pieces_WeaponSet28:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2341,6 +2395,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+10459)
     .addr .loword(Pieces_Weapons+10462)
     .addr .loword(Pieces_Weapons+10462)
+
+Pieces_WeaponSet29:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2367,6 +2423,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+15254)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet30:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2384,6 +2442,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+10471)
     .addr .loword(Pieces_Weapons+10474)
+
+Pieces_WeaponSet31:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2406,6 +2466,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+11900)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet32:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2465,6 +2527,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+14702)
     .addr .loword(Pieces_Weapons+14722)
     .addr .loword(Pieces_Weapons+14742)
+
+Pieces_WeaponSet33:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2509,6 +2573,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet34:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2544,6 +2610,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet35:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2562,6 +2630,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet36:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2576,6 +2646,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+10608)
+
+Pieces_WeaponSet37:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2620,6 +2692,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+13181)
     .addr .loword(Pieces_Weapons+10611)
     .addr .loword(Pieces_Weapons+10611)
+
+Pieces_WeaponSet38:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2638,6 +2712,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet39:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2669,6 +2745,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+11077)
     .addr .loword(Pieces_Weapons+11093)
     .addr .loword(Pieces_Weapons+11109)
+
+Pieces_WeaponSet40:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2747,6 +2825,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+15514)
     .addr .loword(Pieces_Weapons+15534)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet41:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2761,6 +2841,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet42:
     .addr .loword(Pieces_Weapons+13196)
     .addr .loword(Pieces_Weapons+13201)
     .addr .loword(Pieces_Weapons+13206)
@@ -2807,6 +2889,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet43:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2825,6 +2909,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet44:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2840,6 +2926,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+10647)
     .addr .loword(Pieces_Weapons+10647)
     .addr .loword(Pieces_Weapons+10647)
+
+Pieces_WeaponSet45:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2872,6 +2960,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+10659)
     .addr .loword(Pieces_Weapons+10659)
     .addr .loword(Pieces_Weapons+10659)
+
+Pieces_WeaponSet46:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2895,6 +2985,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+10677)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet69:
     .addr .loword(Pieces_Weapons+13935)
     .addr .loword(Pieces_Weapons+13935)
     .addr .loword(Pieces_Weapons+13966)
@@ -2938,6 +3030,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+15719)
     .addr .loword(Pieces_Weapons+15735)
     .addr .loword(Pieces_Weapons+15752)
+
+Pieces_WeaponSet47:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -2984,6 +3078,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+12694)
     .addr .loword(Pieces_Weapons+12721)
     .addr .loword(Pieces_Weapons+12740)
+
+Pieces_WeaponSet48:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -3008,6 +3104,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet49:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -3027,6 +3125,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+10731)
     .addr .loword(Pieces_Weapons+10731)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet50:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -3064,6 +3164,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+10738)
     .addr .loword(Pieces_Weapons+10738)
     .addr .loword(Pieces_Weapons+10738)
+
+Pieces_WeaponSet51:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -3083,6 +3185,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+10750)
     .addr .loword(Pieces_Weapons+10750)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet52:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -3139,6 +3243,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+10828)
     .addr .loword(Pieces_Weapons+10831)
     .addr .loword(Pieces_Weapons+10834)
+
+Pieces_WeaponSet53:
     .addr .loword(Pieces_Weapons+13383)
     .addr .loword(Pieces_Weapons+13390)
     .addr .loword(Pieces_Weapons+13396)
@@ -3185,6 +3291,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+13680)
     .addr .loword(Pieces_Weapons+13699)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet24:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -3214,6 +3322,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+15790)
     .addr .loword(Pieces_Weapons+15790)
     .addr .loword(Pieces_Weapons+15790)
+
+Pieces_WeaponSet55:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -3229,6 +3339,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet56:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -3247,6 +3359,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+10847)
     .addr .loword(Pieces_Weapons+10850)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet57:
     .addr .loword(Pieces_Weapons+11916)
     .addr .loword(Pieces_Weapons+11923)
     .addr .loword(Pieces_Weapons+11928)
@@ -3285,6 +3399,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+12013)
     .addr .loword(Pieces_Weapons+12020)
     .addr .loword(Pieces_Weapons+12025)
+
+Pieces_WeaponSet58:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -3320,6 +3436,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+10926)
     .addr .loword(Pieces_Weapons+10929)
     .addr .loword(Pieces_Weapons+10932)
+
+Pieces_WeaponSet59:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -3335,6 +3453,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet60:
     .addr .loword(Pieces_Weapons+12030)
     .addr .loword(Pieces_Weapons+12037)
     .addr .loword(Pieces_Weapons+15789)
@@ -3367,6 +3487,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+12086)
     .addr .loword(Pieces_Weapons+12030)
     .addr .loword(Pieces_Weapons+12037)
+
+Pieces_WeaponSet61:
     .addr .loword(Pieces_Weapons+13706)
     .addr .loword(Pieces_Weapons+13719)
     .addr .loword(Pieces_Weapons+13730)
@@ -3405,6 +3527,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+10939)
     .addr .loword(Pieces_Weapons+13881)
     .addr .loword(Pieces_Weapons+15789)
+
+Pieces_WeaponSet62:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -3425,6 +3549,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+10946)
     .addr .loword(Pieces_Weapons+10946)
     .addr .loword(Pieces_Weapons+10946)
+
+Pieces_WeaponSet63:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -3472,6 +3598,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+10985)
     .addr .loword(Pieces_Weapons+10982)
     .addr .loword(Pieces_Weapons+14551)
+
+Pieces_WeaponSet64:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -3498,6 +3626,8 @@ Pieces_WeaponTables:
     .addr .loword(Pieces_Weapons+10998)
     .addr .loword(Pieces_Weapons+11004)
     .addr .loword(Pieces_Weapons+10998)
+
+Pieces_WeaponSet65:
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
     .addr .loword(Pieces_Weapons+15789)
@@ -3552,149 +3682,149 @@ Pieces_Weapons:
     .incbin "assets/anim/pieces_d4.bin", $0, $2
     .addr .loword(Pieces_WeaponTables)
     .incbin "assets/anim/pieces_d4.bin", $4, $2
-    .addr .loword(Pieces_WeaponTables+482)
+    .addr .loword(Pieces_WeaponSet01)
     .incbin "assets/anim/pieces_d4.bin", $8, $2
-    .addr .loword(Pieces_WeaponTables+994)
+    .addr .loword(Pieces_WeaponSet02)
     .incbin "assets/anim/pieces_d4.bin", $C, $2
-    .addr .loword(Pieces_WeaponTables+1506)
+    .addr .loword(Pieces_WeaponSet03)
     .incbin "assets/anim/pieces_d4.bin", $10, $2
-    .addr .loword(Pieces_WeaponTables+2018)
+    .addr .loword(Pieces_WeaponSet04)
     .incbin "assets/anim/pieces_d4.bin", $14, $2
-    .addr .loword(Pieces_WeaponTables+2530)
+    .addr .loword(Pieces_WeaponSet05)
     .incbin "assets/anim/pieces_d4.bin", $18, $2
-    .addr .loword(Pieces_WeaponTables+3042)
+    .addr .loword(Pieces_WeaponSet06)
     .incbin "assets/anim/pieces_d4.bin", $1C, $2
-    .addr .loword(Pieces_WeaponTables+3554)
+    .addr .loword(Pieces_WeaponSet07)
     .incbin "assets/anim/pieces_d4.bin", $20, $2
-    .addr .loword(Pieces_WeaponTables+3592)
+    .addr .loword(Pieces_WeaponSet08)
     .incbin "assets/anim/pieces_d4.bin", $24, $2
-    .addr .loword(Pieces_WeaponTables+4176)
+    .addr .loword(Pieces_WeaponSet09)
     .incbin "assets/anim/pieces_d4.bin", $28, $2
-    .addr .loword(Pieces_WeaponTables+3690)
+    .addr .loword(Pieces_WeaponSet10)
     .incbin "assets/anim/pieces_d4.bin", $2C, $2
-    .addr .loword(Pieces_WeaponTables+4150)
+    .addr .loword(Pieces_WeaponSet11)
     .incbin "assets/anim/pieces_d4.bin", $30, $2
-    .addr .loword(Pieces_WeaponTables+4060)
+    .addr .loword(Pieces_WeaponSet12)
     .incbin "assets/anim/pieces_d4.bin", $34, $2
-    .addr .loword(Pieces_WeaponTables+4102)
+    .addr .loword(Pieces_WeaponSet13)
     .incbin "assets/anim/pieces_d4.bin", $38, $2
-    .addr .loword(Pieces_WeaponTables+3810)
+    .addr .loword(Pieces_WeaponSet14)
     .incbin "assets/anim/pieces_d4.bin", $3C, $2
-    .addr .loword(Pieces_WeaponTables+3774)
+    .addr .loword(Pieces_WeaponSet15)
     .incbin "assets/anim/pieces_d4.bin", $40, $2
-    .addr .loword(Pieces_WeaponTables+3738)
+    .addr .loword(Pieces_WeaponSet16)
     .incbin "assets/anim/pieces_d4.bin", $44, $2
-    .addr .loword(Pieces_WeaponTables+4164)
+    .addr .loword(Pieces_WeaponSet17)
     .incbin "assets/anim/pieces_d4.bin", $48, $2
-    .addr .loword(Pieces_WeaponTables+4138)
+    .addr .loword(Pieces_WeaponSet18)
     .incbin "assets/anim/pieces_d4.bin", $4C, $2
-    .addr .loword(Pieces_WeaponTables+4284)
+    .addr .loword(Pieces_WeaponSet19)
     .incbin "assets/anim/pieces_d4.bin", $50, $2
-    .addr .loword(Pieces_WeaponTables+4248)
+    .addr .loword(Pieces_WeaponSet20)
     .incbin "assets/anim/pieces_d4.bin", $54, $2
-    .addr .loword(Pieces_WeaponTables+4212)
+    .addr .loword(Pieces_WeaponSet21)
     .incbin "assets/anim/pieces_d4.bin", $58, $2
-    .addr .loword(Pieces_WeaponTables+3042)
+    .addr .loword(Pieces_WeaponSet06)
     .incbin "assets/anim/pieces_d4.bin", $5C, $2
-    .addr .loword(Pieces_WeaponTables+3042)
+    .addr .loword(Pieces_WeaponSet06)
     .incbin "assets/anim/pieces_d4.bin", $60, $2
-    .addr .loword(Pieces_WeaponTables+6344)
+    .addr .loword(Pieces_WeaponSet24)
     .incbin "assets/anim/pieces_d4.bin", $64, $2
-    .addr .loword(Pieces_WeaponTables+4444)
+    .addr .loword(Pieces_WeaponSet25)
     .incbin "assets/anim/pieces_d4.bin", $68, $2
-    .addr .loword(Pieces_WeaponTables+4494)
+    .addr .loword(Pieces_WeaponSet26)
     .incbin "assets/anim/pieces_d4.bin", $6C, $2
-    .addr .loword(Pieces_WeaponTables+4596)
+    .addr .loword(Pieces_WeaponSet27)
     .incbin "assets/anim/pieces_d4.bin", $70, $2
-    .addr .loword(Pieces_WeaponTables+4630)
+    .addr .loword(Pieces_WeaponSet28)
     .incbin "assets/anim/pieces_d4.bin", $74, $2
-    .addr .loword(Pieces_WeaponTables+4656)
+    .addr .loword(Pieces_WeaponSet29)
     .incbin "assets/anim/pieces_d4.bin", $78, $2
-    .addr .loword(Pieces_WeaponTables+4708)
+    .addr .loword(Pieces_WeaponSet30)
     .incbin "assets/anim/pieces_d4.bin", $7C, $2
-    .addr .loword(Pieces_WeaponTables+4742)
+    .addr .loword(Pieces_WeaponSet31)
     .incbin "assets/anim/pieces_d4.bin", $80, $2
-    .addr .loword(Pieces_WeaponTables+4786)
+    .addr .loword(Pieces_WeaponSet32)
     .incbin "assets/anim/pieces_d4.bin", $84, $2
-    .addr .loword(Pieces_WeaponTables+4904)
+    .addr .loword(Pieces_WeaponSet33)
     .incbin "assets/anim/pieces_d4.bin", $88, $2
-    .addr .loword(Pieces_WeaponTables+4992)
+    .addr .loword(Pieces_WeaponSet34)
     .incbin "assets/anim/pieces_d4.bin", $8C, $2
-    .addr .loword(Pieces_WeaponTables+5062)
+    .addr .loword(Pieces_WeaponSet35)
     .incbin "assets/anim/pieces_d4.bin", $90, $2
-    .addr .loword(Pieces_WeaponTables+5098)
+    .addr .loword(Pieces_WeaponSet36)
     .incbin "assets/anim/pieces_d4.bin", $94, $2
-    .addr .loword(Pieces_WeaponTables+5126)
+    .addr .loword(Pieces_WeaponSet37)
     .incbin "assets/anim/pieces_d4.bin", $98, $2
-    .addr .loword(Pieces_WeaponTables+5214)
+    .addr .loword(Pieces_WeaponSet38)
     .incbin "assets/anim/pieces_d4.bin", $9C, $2
-    .addr .loword(Pieces_WeaponTables+5250)
+    .addr .loword(Pieces_WeaponSet39)
     .incbin "assets/anim/pieces_d4.bin", $A0, $2
-    .addr .loword(Pieces_WeaponTables+5312)
+    .addr .loword(Pieces_WeaponSet40)
     .incbin "assets/anim/pieces_d4.bin", $A4, $2
-    .addr .loword(Pieces_WeaponTables+5468)
+    .addr .loword(Pieces_WeaponSet41)
     .incbin "assets/anim/pieces_d4.bin", $A8, $2
-    .addr .loword(Pieces_WeaponTables+5496)
+    .addr .loword(Pieces_WeaponSet42)
     .incbin "assets/anim/pieces_d4.bin", $AC, $2
-    .addr .loword(Pieces_WeaponTables+5588)
+    .addr .loword(Pieces_WeaponSet43)
     .incbin "assets/anim/pieces_d4.bin", $B0, $2
-    .addr .loword(Pieces_WeaponTables+5624)
+    .addr .loword(Pieces_WeaponSet44)
     .incbin "assets/anim/pieces_d4.bin", $B4, $2
-    .addr .loword(Pieces_WeaponTables+5654)
+    .addr .loword(Pieces_WeaponSet45)
     .incbin "assets/anim/pieces_d4.bin", $B8, $2
-    .addr .loword(Pieces_WeaponTables+5718)
+    .addr .loword(Pieces_WeaponSet46)
     .incbin "assets/anim/pieces_d4.bin", $BC, $2
-    .addr .loword(Pieces_WeaponTables+5850)
+    .addr .loword(Pieces_WeaponSet47)
     .incbin "assets/anim/pieces_d4.bin", $C0, $2
-    .addr .loword(Pieces_WeaponTables+5942)
+    .addr .loword(Pieces_WeaponSet48)
     .incbin "assets/anim/pieces_d4.bin", $C4, $2
-    .addr .loword(Pieces_WeaponTables+5990)
+    .addr .loword(Pieces_WeaponSet49)
     .incbin "assets/anim/pieces_d4.bin", $C8, $2
-    .addr .loword(Pieces_WeaponTables+6028)
+    .addr .loword(Pieces_WeaponSet50)
     .incbin "assets/anim/pieces_d4.bin", $CC, $2
-    .addr .loword(Pieces_WeaponTables+6102)
+    .addr .loword(Pieces_WeaponSet51)
     .incbin "assets/anim/pieces_d4.bin", $D0, $2
-    .addr .loword(Pieces_WeaponTables+6140)
+    .addr .loword(Pieces_WeaponSet52)
     .incbin "assets/anim/pieces_d4.bin", $D4, $2
-    .addr .loword(Pieces_WeaponTables+6252)
+    .addr .loword(Pieces_WeaponSet53)
     .incbin "assets/anim/pieces_d4.bin", $D8, $2
-    .addr .loword(Pieces_WeaponTables+4416)
+    .addr .loword(Pieces_WeaponSet54)
     .incbin "assets/anim/pieces_d4.bin", $DC, $2
-    .addr .loword(Pieces_WeaponTables+6402)
+    .addr .loword(Pieces_WeaponSet55)
     .incbin "assets/anim/pieces_d4.bin", $E0, $2
-    .addr .loword(Pieces_WeaponTables+6432)
+    .addr .loword(Pieces_WeaponSet56)
     .incbin "assets/anim/pieces_d4.bin", $E4, $2
-    .addr .loword(Pieces_WeaponTables+6468)
+    .addr .loword(Pieces_WeaponSet57)
     .incbin "assets/anim/pieces_d4.bin", $E8, $2
-    .addr .loword(Pieces_WeaponTables+6544)
+    .addr .loword(Pieces_WeaponSet58)
     .incbin "assets/anim/pieces_d4.bin", $EC, $2
-    .addr .loword(Pieces_WeaponTables+6614)
+    .addr .loword(Pieces_WeaponSet59)
     .incbin "assets/anim/pieces_d4.bin", $F0, $2
-    .addr .loword(Pieces_WeaponTables+6644)
+    .addr .loword(Pieces_WeaponSet60)
     .incbin "assets/anim/pieces_d4.bin", $F4, $2
-    .addr .loword(Pieces_WeaponTables+6708)
+    .addr .loword(Pieces_WeaponSet61)
     .incbin "assets/anim/pieces_d4.bin", $F8, $2
-    .addr .loword(Pieces_WeaponTables+6784)
+    .addr .loword(Pieces_WeaponSet62)
     .incbin "assets/anim/pieces_d4.bin", $FC, $2
-    .addr .loword(Pieces_WeaponTables+6824)
+    .addr .loword(Pieces_WeaponSet63)
     .incbin "assets/anim/pieces_d4.bin", $100, $2
-    .addr .loword(Pieces_WeaponTables+6918)
+    .addr .loword(Pieces_WeaponSet64)
     .incbin "assets/anim/pieces_d4.bin", $104, $2
-    .addr .loword(Pieces_WeaponTables+6970)
+    .addr .loword(Pieces_WeaponSet65)
     .incbin "assets/anim/pieces_d4.bin", $108, $2
-    .addr .loword(Pieces_WeaponTables+6644)
+    .addr .loword(Pieces_WeaponSet60)
     .incbin "assets/anim/pieces_d4.bin", $10C, $2
-    .addr .loword(Pieces_WeaponTables+4992)
+    .addr .loword(Pieces_WeaponSet34)
     .incbin "assets/anim/pieces_d4.bin", $110, $2
-    .addr .loword(Pieces_WeaponTables+5312)
+    .addr .loword(Pieces_WeaponSet40)
     .incbin "assets/anim/pieces_d4.bin", $114, $2
-    .addr .loword(Pieces_WeaponTables+5764)
+    .addr .loword(Pieces_WeaponSet69)
     .incbin "assets/anim/pieces_d4.bin", $118, $2
-    .addr .loword(Pieces_WeaponTables+5496)
+    .addr .loword(Pieces_WeaponSet42)
     .incbin "assets/anim/pieces_d4.bin", $11C, $2
-    .addr .loword(Pieces_WeaponTables+6252)
+    .addr .loword(Pieces_WeaponSet53)
     .incbin "assets/anim/pieces_d4.bin", $120, $2
-    .addr .loword(Pieces_WeaponTables+4320)
+    .addr .loword(Pieces_WeaponSet72)
     .incbin "assets/anim/pieces_d4.bin", $124, $3C92
     .res 530, $FF
 

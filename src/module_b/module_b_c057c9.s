@@ -1103,4 +1103,7 @@ BattleMsg_OpenWindowCode:
     .incbin "assets/misc/battle_window_codes.bin", $0, $2
 
 BattleMsg_CloseWindowCode:
-    .incbin "assets/misc/battle_window_codes.bin", $2, $81
+    .incbin "assets/misc/battle_window_codes.bin", $2, $2
+
+Unused_OldBattleStrings:
+    .incbin "assets/misc/battle_window_codes.bin", $4, $7F

@@ -278,26 +278,26 @@ Aegagropilon_IdleListMode0:
     .a16
     bit #$8000
     beq @rollChance
-    lda #.loword(ScriptedObj_Data_b+1201)
+    lda #.loword(data_C2D902)
     rts
 @rollChance:
     lda #$0002
     jsr SetupRng_Range
     bne @walkList
-    lda #.loword(ScriptedObj_Data_b+1201)
+    lda #.loword(data_C2D902)
     rts
 @walkList:
     ldx z:<setupCurObject
     lda a:BossObject::targetDir,x
     asl a
     tax
-    lda f:ScriptedObj_Data_b+1665,x
+    lda f:Aegagropilon_WalkLists,x
     rts
 
 ; Idle list in mode 1: list $D900.
 Aegagropilon_IdleListMode1:
     .a16
-    lda #.loword(ScriptedObj_Data_b+1199)
+    lda #.loword(data_C2D900)
     rts
 
 ; Aegagropilon ChooseAttack hook: by the low byte of mode (Aegagropilon_AttackRoutines).
@@ -331,7 +331,7 @@ Aegagropilon_AttackMode0:
     jsr SetupObj_GetTargetDistance16
     cmp #$0002
     bcs @notLanding
-    lda #.loword(ScriptedObj_Data_b+1221)
+    lda #.loword(data_C2D916)
     clc
     rts
 @notLanding:
@@ -339,7 +339,7 @@ Aegagropilon_AttackMode0:
     jsr SetupObj_GetDirection8ToTarget
     cmp #$0004
     bcc @notBelow
-    lda #.loword(ScriptedObj_Data_b+1207)
+    lda #.loword(data_C2D908)
     clc
     rts
 @notBelow:
@@ -347,7 +347,7 @@ Aegagropilon_AttackMode0:
     lda a:Actor::combatFlags,x
     bit #$0040
     bne @hasCombatBit6
-    lda #.loword(ScriptedObj_Data_b+1205)
+    lda #.loword(data_C2D906)
     clc
     rts
 @hasCombatBit6:
@@ -371,7 +371,7 @@ Aegagropilon_AttackMode0:
     jsr SetupRng_Range
     asl a
     tax
-    lda #.loword(ScriptedObj_Data_b+1201)
+    lda #.loword(data_C2D902)
     clc
     rts
 
@@ -383,7 +383,7 @@ Aegagropilon_AttackMode1:
     .a16
     bit #$8000
     beq @firstTime
-    lda #.loword(ScriptedObj_Data_b+1216)
+    lda #.loword(data_C2D911)
     rts
 @firstTime:
     ora #$8000
@@ -724,7 +724,7 @@ SpikeyTiger_ChooseAttackTiger:
     cmp #$0007
     bcc @otherList
 @inFront:
-    lda #.loword(ScriptedObj_Data_b+1749)
+    lda #.loword(data_C2DB26)
     clc
     rts
 @otherList:
@@ -755,7 +755,7 @@ SpikeyTiger_ChooseAttackTiger:
     lda a:SetupObject::hitReaction,x
     and #$FF0F
     sta a:SetupObject::hitReaction,x
-    lda #.loword(ScriptedObj_Data_b+1752)
+    lda #.loword(data_C2DB29)
     clc
     rts
 
@@ -773,7 +773,7 @@ SpikeyTiger_ChooseAttackBlueSpike:
     bcc @notLowHp
     lda #$0001
     sta a:SetupObject::params+14,x
-    lda #.loword(ScriptedObj_Data_b+1767)
+    lda #.loword(data_C2DB38)
     clc
     rts
 @notLowHp:
@@ -808,7 +808,7 @@ SpikeyTiger_ChooseAttackBlueSpike:
     cmp #$0007
     bcc @otherList
 @inFront:
-    lda #.loword(ScriptedObj_Data_b+1749)
+    lda #.loword(data_C2DB26)
     clc
     rts
 @otherList:
@@ -839,14 +839,14 @@ SpikeyTiger_ChooseAttackBlueSpike:
     lda a:SetupObject::hitReaction,x
     and #$FF0F
     sta a:SetupObject::hitReaction,x
-    lda #.loword(ScriptedObj_Data_b+1783)
+    lda #.loword(data_C2DB48)
     clc
     rts
 
 ; Spikey Tiger ChooseHitList hook: list $DB08.
 SpikeyTiger_ChooseHitList:
     .a16
-    lda #.loword(ScriptedObj_Data_b+1719)
+    lda #.loword(data_C2DB08)
     rts
 
 ; Spikey Tiger OnDeath hook: nothing.

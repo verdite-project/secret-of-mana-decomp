@@ -311,7 +311,7 @@ TileGfx_LoadAnimatedTiles:
     lda #$00
     sta z:ram_7E0000
 @nextPage:
-    lda f:TileAnim_Sets+65,x
+    lda f:TileAnim_Entries,x
     and #$3F
     asl a
     ora #$80

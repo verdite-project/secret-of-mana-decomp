@@ -1556,7 +1556,7 @@ PaletteAnim_Setup:
     lda f:PaletteAnim_Data+3,x
     sta z:paletteAnimEnd
     stz z:paletteAnimEnd+1
-    lda f:PaletteAnim_Data+2,x
+    lda f:PaletteAnim_Offsets,x
     tax
     rep #$20
     .a16
@@ -1567,7 +1567,7 @@ PaletteAnim_Setup:
     rep #$10
     .i16
 @nextEntry:
-    lda f:PaletteAnim_Data+123,x
+    lda f:PaletteAnim_Entries,x
     jsr PaletteAnim_SetupEntry
     rep #$20
     .a16
@@ -1589,7 +1589,7 @@ PaletteAnim_SetupEntry:
     pha
     bpl @decode
     inx
-    lda f:PaletteAnim_Data+123,x
+    lda f:PaletteAnim_Entries,x
     sta f:WRMPYA
     .a8
     lda #$1E

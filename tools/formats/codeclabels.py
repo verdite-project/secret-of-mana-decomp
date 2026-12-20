@@ -247,8 +247,10 @@ def collect(codecs=CODECS, src_root=None, rom=None):
 def validate(res, database=None):
     """Drop entries that clash with the database or each other -> (res, problems)."""
     d = database or _db()
+    # the database's own labels: db/modules (the loader adds these files' labels too, codec set)
+    mlabels = {a: lb for a, lb in d.labels.items() if getattr(lb, "codec", None) is None}
     taken = {}
-    for a, lb in d.labels.items():
+    for a, lb in mlabels.items():
         if lb.name:
             taken[lb.name] = a
     for a in d.assets:
@@ -258,7 +260,7 @@ def validate(res, database=None):
         taken.setdefault(r.name, None)
     for n in list(d.consts) + list(d.structs):
         taken.setdefault(n, None)
-    labelled = set(d.labels)
+    labelled = set(mlabels)
     asset_starts = {a.start for a in d.assets}
     probs, out, seen_n, seen_a = [], {}, {}, set()
     for c, items in res.items():
@@ -283,7 +285,7 @@ def validate(res, database=None):
                 probs.append("%s %s %s: name published twice (also %s)" % (c, fa(a), name, fa(seen_n[name])))
                 continue
             if a in labelled or a in asset_starts or a in seen_a:
-                lb = d.labels.get(a)
+                lb = mlabels.get(a)
                 probs.append("%s %s %s: address already labelled (%s)" % (
                     c, fa(a), name, lb.name if lb is not None and lb.name else "range start"))
                 continue

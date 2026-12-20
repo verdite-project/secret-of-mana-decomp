@@ -6,7 +6,8 @@
 
 .segment "BANK_D9"
 
-.export Math_SineQuarterBytes
+.export Math_SineQuarterBytes, SetupObj_DirKeepMasks, SetupObj_MapBoxSizes, SetupObj_BodyBoxes
+.export SetupObj_OamHighBitA, SetupObj_OamHighBitB, SetupObj_CellVramTiles
 
 Gfx_ObjTiles_Type0D:
     .incbin "assets/gfx/sprites/D90000.bin"
@@ -43,7 +44,25 @@ Gfx_ObjTiles_TypeFF:
     .res 64, $00
 
 Math_SineQuarterBytes:
-    .incbin "assets/misc/setup_shapes.bin"
+    .incbin "assets/misc/setup_shapes.bin", $0, $100
+
+SetupObj_DirKeepMasks:
+    .incbin "assets/misc/setup_shapes.bin", $100, $5
+
+SetupObj_MapBoxSizes:
+    .incbin "assets/misc/setup_shapes.bin", $105, $24
+
+SetupObj_BodyBoxes:
+    .incbin "assets/misc/setup_shapes.bin", $129, $24
+
+SetupObj_OamHighBitA:
+    .incbin "assets/misc/setup_shapes.bin", $14D, $4
+
+SetupObj_OamHighBitB:
+    .incbin "assets/misc/setup_shapes.bin", $151, $4
+
+SetupObj_CellVramTiles:
+    .incbin "assets/misc/setup_shapes.bin", $155, $9A
     .res 49, $00
 
 Gfx_ObjTiles_Type0C:

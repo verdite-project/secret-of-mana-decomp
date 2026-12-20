@@ -6,57 +6,187 @@
 
 .segment "BANK_C7"
 
-.export Window_Tables, Text_MenuLabels, Menu_Layouts, Text_StatusScreen, WeaponLevels_TypeNamePtrs
-.export BootProgram_Lz, BootData_Lz, TitleFont_Lz, SetupFrames_C7, Gfx_WorldMapCompassTiles
-.export Mode7Scene_StripSprites, Pal_Menu, Gfx_MenuBgTiles
+.export Window_Tables, Window_OpenPosition, Window_ClosePosition, Window_Origin, Window_Size
+.export Window_TextSize, Window_TilemapSize, Window_StyleColoursB, Window_StyleColoursA
+.export Window_EdgeTiles, Window_SideTiles, Text_PairTable, Text_MenuLabels, Menu_TileBlocks
+.export data_C776D1, data_C776E3, data_C776F5, data_C77703, data_C77765, data_C777C7, data_C777D1
+.export Menu_FileTileStrip, Menu_EmptySlotWord, Menu_LayoutRecords, Text_StatusScreen
+.export WeaponLevels_TypeNamePtrs, BootProgram_Lz, BootData_Lz, TitleFont_Lz, SetupFrames_C7
+.export Gfx_WorldMapCompassTiles, Mode7Scene_StripSprites, Mode7Scene_Sprites, Pal_Menu
+.export Gfx_MenuBgTiles
 
 Window_Tables:
-    .incbin "assets/misc/window_tables.bin"
+    .incbin "assets/misc/window_tables.bin", $0, $C
+
+Window_OpenPosition:
+    .incbin "assets/misc/window_tables.bin", $C, $6
+
+Window_ClosePosition:
+    .incbin "assets/misc/window_tables.bin", $12, $6
+
+Window_Origin:
+    .incbin "assets/misc/window_tables.bin", $18, $6
+
+Window_Size:
+    .incbin "assets/misc/window_tables.bin", $1E, $6
+
+Window_TextSize:
+    .incbin "assets/misc/window_tables.bin", $24, $6
+
+Window_TilemapSize:
+    .incbin "assets/misc/window_tables.bin", $2A, $6
+
+Window_StyleColoursB:
+    .incbin "assets/misc/window_tables.bin", $30, $8
+
+Window_StyleColoursA:
+    .incbin "assets/misc/window_tables.bin", $38, $8
+
+Window_EdgeTiles:
+    .incbin "assets/misc/window_tables.bin", $40, $F0
+
+Window_SideTiles:
+    .incbin "assets/misc/window_tables.bin", $130, $40
+
+Text_PairTable:
+    .incbin "assets/misc/window_tables.bin", $170, $7A
 
 Text_MenuLabels:
     .incbin "assets/event/menu_labels.bin"
 
 Menu_Layouts:
-    .incbin "assets/misc/menu_layouts.bin", $0, $320
+    .incbin "assets/misc/menu_layouts.bin", $0, $2
+
+data_C774EC:
+    .incbin "assets/misc/menu_layouts.bin", $2, $6
+
+data_C774F2:
+    .incbin "assets/misc/menu_layouts.bin", $8, $A
+
+data_C774FC:
+    .incbin "assets/misc/menu_layouts.bin", $12, $A
+
+data_C77506:
+    .incbin "assets/misc/menu_layouts.bin", $1C, $1C
+
+data_C77522:
+    .incbin "assets/misc/menu_layouts.bin", $38, $16
+
+data_C77538:
+    .incbin "assets/misc/menu_layouts.bin", $4E, $12
+
+data_C7754A:
+    .incbin "assets/misc/menu_layouts.bin", $60, $E
+
+data_C77558:
+    .incbin "assets/misc/menu_layouts.bin", $6E, $E
+
+Menu_WidgetLists:
+    .incbin "assets/misc/menu_layouts.bin", $7C, $18
+
+data_C7757E:
+    .incbin "assets/misc/menu_layouts.bin", $94, $1D
+
+data_C7759B:
+    .incbin "assets/misc/menu_layouts.bin", $B1, $10
+
+data_C775AB:
+    .incbin "assets/misc/menu_layouts.bin", $C1, $26
+
+data_C775D1:
+    .incbin "assets/misc/menu_layouts.bin", $E7, $35
+
+data_C77606:
+    .incbin "assets/misc/menu_layouts.bin", $11C, $13
+
+data_C77619:
+    .incbin "assets/misc/menu_layouts.bin", $12F, $31
+
+data_C7764A:
+    .incbin "assets/misc/menu_layouts.bin", $160, $31
+
+data_C7767B:
+    .incbin "assets/misc/menu_layouts.bin", $191, $15
+
+data_C77690:
+    .incbin "assets/misc/menu_layouts.bin", $1A6, $1F
+
+Menu_TileBlocks:
+    .incbin "assets/misc/menu_layouts.bin", $1C5, $22
+
+data_C776D1:
+    .incbin "assets/misc/menu_layouts.bin", $1E7, $12
+
+data_C776E3:
+    .incbin "assets/misc/menu_layouts.bin", $1F9, $12
+
+data_C776F5:
+    .incbin "assets/misc/menu_layouts.bin", $20B, $E
+
+data_C77703:
+    .incbin "assets/misc/menu_layouts.bin", $219, $62
+
+data_C77765:
+    .incbin "assets/misc/menu_layouts.bin", $27B, $62
+
+data_C777C7:
+    .incbin "assets/misc/menu_layouts.bin", $2DD, $A
+
+data_C777D1:
+    .incbin "assets/misc/menu_layouts.bin", $2E7, $14
+
+Menu_FileTileStrip:
+    .incbin "assets/misc/menu_layouts.bin", $2FB, $20
+
+Menu_EmptySlotWord:
+    .incbin "assets/misc/menu_layouts.bin", $31B, $5
+
+Menu_LayoutRecords:
     .addr .loword(Text_MenuLabels)
-    .addr .loword(Menu_Layouts+124)
-    .addr .loword(Menu_Layouts+8)
+    .addr .loword(Menu_WidgetLists)
+    .addr .loword(data_C774F2)
     .addr .loword(Text_MenuLabels+45)
-    .addr .loword(Menu_Layouts+148)
-    .addr .loword(Menu_Layouts+18)
+    .addr .loword(data_C7757E)
+    .addr .loword(data_C774FC)
     .addr .loword(Text_MenuLabels+45)
-    .addr .loword(Menu_Layouts+148)
-    .addr .loword(Menu_Layouts+18)
+    .addr .loword(data_C7757E)
+    .addr .loword(data_C774FC)
     .addr .loword(Text_MenuLabels+410)
-    .addr .loword(Menu_Layouts+177)
-    .addr .loword(Menu_Layouts+2)
+    .addr .loword(data_C7759B)
+    .addr .loword(data_C774EC)
     .addr .loword(Text_MenuLabels+204)
-    .addr .loword(Menu_Layouts+284)
-    .addr .loword(Menu_Layouts+78)
+    .addr .loword(data_C77606)
+    .addr .loword(data_C77538)
     .addr .loword(Text_MenuLabels+169)
-    .addr .loword(Menu_Layouts+193)
-    .addr .loword(Menu_Layouts+28)
+    .addr .loword(data_C775AB)
+    .addr .loword(data_C77506)
     .addr .loword(Text_MenuLabels+237)
-    .addr .loword(Menu_Layouts+231)
-    .addr .loword(Menu_Layouts+56)
+    .addr .loword(data_C775D1)
+    .addr .loword(data_C77522)
     .addr .loword(Menu_Layouts)
-    .addr .loword(Menu_Layouts+401)
+    .addr .loword(data_C7767B)
     .addr .loword(Menu_Layouts)
     .addr .loword(Text_MenuLabels+369)
-    .addr .loword(Menu_Layouts+352)
-    .addr .loword(Menu_Layouts+96)
+    .addr .loword(data_C7764A)
+    .addr .loword(data_C7754A)
     .addr .loword(Text_MenuLabels+328)
-    .addr .loword(Menu_Layouts+303)
-    .addr .loword(Menu_Layouts+110)
+    .addr .loword(data_C77619)
+    .addr .loword(data_C77558)
     .addr .loword(Text_MenuLabels+60)
-    .addr .loword(Menu_Layouts+422)
+    .addr .loword(data_C77690)
     .addr .loword(Menu_Layouts)
 
 Text_StatusScreen:
     .incbin "assets/event/status_text.bin"
 
 WeaponLevels_TypeNamePtrs:
-    .incbin "assets/misc/weapon_type_ptrs.bin"
+    .incbin "assets/misc/weapon_type_ptrs.bin", $0, $10
+
+Unused_OldTypeNamePtrs:
+    .incbin "assets/misc/weapon_type_ptrs.bin", $10, $D
+
+Unused_OldTypeNames:
+    .incbin "assets/misc/weapon_type_ptrs.bin", $1D, $2C
 
 BootProgram_Lz:
     .incbin "assets/lz/boot_program.lz"
@@ -174,7 +304,10 @@ Gfx_WorldMapCompassTiles:
     .incbin "assets/gfx/world/compass_tiles_C7FB00.bin"
 
 Mode7Scene_StripSprites:
-    .incbin "assets/misc/mode7_scene_sprites.bin"
+    .incbin "assets/misc/mode7_scene_sprites.bin", $0, $18
+
+Mode7Scene_Sprites:
+    .incbin "assets/misc/mode7_scene_sprites.bin", $18, $18
     .incbin "rom/C7FBD0.bin"
 
 Pal_Menu:

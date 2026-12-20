@@ -2523,7 +2523,7 @@ SetupObj_Draw:
     tay
     sep #$20
     .a8
-    lda f:Math_SineQuarterBytes+333,x
+    lda f:SetupObj_OamHighBitA,x
     sta a:oamHighBit
     tya
     sta a:oamHighIndex

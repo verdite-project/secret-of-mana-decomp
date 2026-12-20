@@ -47,7 +47,8 @@ class Region:
 
 
 class Label:
-    __slots__ = ("addr", "kind", "name", "module", "file", "line")
+    # codec: None, or the codec whose db/assets/labels/<codec>/labels.txt gave the label (module None)
+    __slots__ = ("addr", "kind", "name", "module", "file", "line", "codec")
 
 
 class DataDef:
@@ -264,6 +265,7 @@ class DB:
                     st.field_of[fname] = inner
         for path in sorted(glob.glob(os.path.join(dbdir, "assets", "*.txt"))):
             self._load_assets(path)
+        self._load_codec_labels()
         self.code.sort(key=lambda c: c.start)
         self.tables.sort(key=lambda t: t.start)
         self.data.sort(key=lambda d: d.start)
@@ -616,7 +618,39 @@ class DB:
                 continue
             lb = Label()
             lb.addr, lb.kind, lb.name, lb.module, lb.file, lb.line = a, t[1], name, mod, path, n
+            lb.codec = None
             self.labels[a] = lb
+
+    def _load_codec_labels(self):
+        """db/assets/labels/<codec>/labels.txt (tools/formats/codeclabels.py): labels inside codec ranges.
+        Lower precedence than the modules' labels.txt: an address or a name a module (or a RAM symbol,
+        constant, struct, manifest label=) already has is left out with a warning."""
+        taken = set(lb.name for lb in self.labels.values() if lb.name)
+        taken.update(r.name for r in self.ram)
+        taken.update(self.consts)
+        taken.update(self.structs)
+        taken.update(a.args["label"] for a in self.assets if a.args.get("label"))
+        mod_labels = self.labels
+        for path in sorted(glob.glob(os.path.join(self.dir, "assets", "labels", "*", "labels.txt"))):
+            codec = os.path.basename(os.path.dirname(path))
+            self.labels = {}
+            self._load_labels(path, None)
+            got, self.labels = self.labels, mod_labels
+            for a, lb in sorted(got.items()):
+                lb.codec = codec
+                if a in mod_labels:
+                    o = mod_labels[a]
+                    self.problem("warning", path, lb.line, "codec label at %s: address already labelled at %s:%d "
+                                 "(the module's label is used; run tools/formats/codeclabels.py write)" % (
+                                     fa(a), os.path.relpath(o.file, ROOT).replace("\\", "/"), o.line))
+                    continue
+                if lb.name is not None and lb.name in taken:
+                    self.problem("warning", path, lb.line, "codec label %s at %s: the name is already used (the label "
+                                 "gets the automatic name; run tools/formats/codeclabels.py write)" % (lb.name, fa(a)))
+                    lb.name = None
+                mod_labels[a] = lb
+                if lb.name is not None:
+                    taken.add(lb.name)
 
     def _load_comments(self, path, mod):
         for n, s in _lines(path, keep_hash=True):

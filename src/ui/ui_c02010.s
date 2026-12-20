@@ -76,7 +76,7 @@ Menu_CopyTileStrip:
     lda #$08
 @copyByte:
     xba
-    lda f:Menu_Layouts+763,x
+    lda f:Menu_FileTileStrip,x
     sta a:.loword(menuTilemap),y
     inx
     iny
@@ -982,7 +982,7 @@ Menu_WidgetBlockWithAttr:
     iny
     phy
     .i16
-    ldy #.loword(Menu_Layouts+733)
+    ldy #.loword(data_C777C7)
     sta f:uiTemp4
     jsr Menu_DrawTileBlock
     .a8
@@ -999,7 +999,7 @@ Menu_WidgetControllerBlock:
     iny
     phy
     .i16
-    ldy #.loword(Menu_Layouts+537)
+    ldy #.loword(data_C77703)
     phx
     lda f:menuCharacter
     inc a
@@ -1015,7 +1015,7 @@ Menu_WidgetControllerBlock:
     .a8
     and #$03
     beq @drawBlock
-    ldy #.loword(Menu_Layouts+635)
+    ldy #.loword(data_C77765)
 @drawBlock:
     plx
     jsr Menu_DrawTileBlock
@@ -1030,7 +1030,7 @@ Menu_WidgetBlock4x4:
     iny
     phy
     .i16
-    ldy #.loword(Menu_Layouts+453)
+    ldy #.loword(Menu_TileBlocks)
     jsr Menu_DrawTileBlock
     ply
     rts
@@ -1043,7 +1043,7 @@ Menu_WidgetMagicLevelsBlock:
     iny
     phy
     .i16
-    ldy #.loword(Menu_Layouts+505)
+    ldy #.loword(data_C776E3)
     jsr Menu_DrawTileBlock
     ply
     rts
@@ -1056,7 +1056,7 @@ Menu_WidgetWeaponLevelsBlock:
     iny
     phy
     .i16
-    ldy #.loword(Menu_Layouts+487)
+    ldy #.loword(data_C776D1)
     jsr Menu_DrawTileBlock
     ply
     rts
@@ -1070,7 +1070,7 @@ Menu_WidgetOptionPicture:
     iny
     phy
     .i16
-    ldy #.loword(Menu_Layouts+523)
+    ldy #.loword(data_C776F5)
     jsr Menu_DrawTileBlock
     ply
     rts
@@ -1083,7 +1083,7 @@ Menu_WidgetSliderTrack:
     iny
     phy
     .i16
-    ldy #.loword(Menu_Layouts+743)
+    ldy #.loword(data_C777D1)
     jsr Menu_DrawTileBlock
     ply
     rts
@@ -1385,7 +1385,7 @@ Menu_EnterState:
     asl a
     clc
     adc a:.loword(uiScratch)
-    adc #.loword(Menu_Layouts+800)
+    adc #.loword(Menu_LayoutRecords)
     sta a:.loword(menuLayoutPtr)
     sep #$20
     .a8
