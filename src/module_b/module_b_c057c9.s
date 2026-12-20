@@ -14,10 +14,14 @@
 .export BattleMsg_QueueMagicSkillUp, BattleMsg_QueueEffectText, BattleMsg_QueueWallStays
 .export BattleMsg_QueueStillAlive, BattleMsg_QueueAttackName, Combat_ClearTransientState
 
-; Per-frame update of the battle message queue: when the delay runs out, opens the
-; window or shows the head record (copied to battleMessageText, textStreamPtr set to
-; it); a record with duration bit 7 is shown only if its status is still on the actor.
-; Closes the window when the queue is empty. Far; also ticks Random_Next.
+; Per-frame update of the battle message queue: first runs Jump_Dialogue_UpdateSingleLine
+; (dialogueUpdating = 1) and ticks Random_Next; nothing more while combatEvents bit 7 or a
+; dialogue request (bit 0) is pending. When battleMsgDelay runs out: an empty head record
+; closes the window (if open); otherwise the window is opened first, then the head record is
+; shown (30 bytes copied to battleMessageText, textStreamPtr set to it) and
+; battleMsgDelay = duration * ~(battleMsgCount * 8) / 256. A record with duration bit 7 gets
+; duration $60 and, unless it is the first of the window, its text is blanked when its status
+; (+$12) is no longer on its actor (+$10). RTL (jump-table slot; caller Dialogue_RunFrame).
 BattleMsg_Update:
     sep #$20
     .a8
@@ -109,7 +113,7 @@ BattleMsg_Update:
     sep #$20
     lda #$7E
     sta a:textStreamPtr+2
-    ldx #$FF69
+    ldx #.loword(battleMessageText)
     stx a:textStreamPtr
     phy
     lda #$1E
@@ -173,7 +177,8 @@ BattleMsg_QueueMagicFaded:
     plx
     rtl
 
-; Queues "<A> GP inside".
+; Queues "<A> GP inside" at the head of the queue; A is 8-bit (0-255), shown through
+; BattleMsg_PutNumber16 with a zero high byte.
 BattleMsg_QueueGoldInside:
     pha
     jsr BattleMsg_NewAtHead
@@ -186,7 +191,7 @@ BattleMsg_QueueGoldInside:
     jsr BattleMsg_PutString
     rtl
 
-; Queues "<item dA6>!".
+; Queues "<item imItem>!" (control byte $55 + item).
 BattleMsg_QueueItemObtained:
     jsr BattleMsg_NewAtTail
     .a8
@@ -201,7 +206,7 @@ BattleMsg_QueueItemObtained:
     jsr BattleMsg_PutString
     rtl
 
-; Queues "<item dA6> won't fit".
+; Queues "<item imItem> won't fit" (control byte $55 + item).
 BattleMsg_QueueItemWontFit:
     jsr BattleMsg_NewAtTail
     .a8
@@ -235,8 +240,9 @@ BattleMsg_QueueTrapName:
     jsr BattleMsg_PutString
     rtl
 
-; Queues "<name>'s <buff> up/down" for each bit of Y (BUFF_* bits), bit 7 first, with a
-; short duration. X = actor (non-combat objects are skipped).
+; Queues "<name>'s <buff> up/down" for each bit of Y (BUFF_* bits), bit 7 first, each with its
+; duration halved; the name is subjectActor's. X = actor, used only to skip non-combat objects
+; (baseType >= $83).
 BattleMsg_QueueBuffChanges:
     lda a:.loword(actors+Actor::baseType),x
     .a8
@@ -278,7 +284,8 @@ BattleMsg_QueueBuffChanges:
     jsr BattleMsg_PutString
     bra @next
 
-; Queues "Repelled the magic" unless such a message is already waiting.
+; Queues "Repelled the magic" at the head (marker byte 1 at record +$1D) unless a record with that
+; marker and a nonzero duration is already waiting among records 0-10 (record 11 is not checked).
 BattleMsg_QueueMagicRepelled:
     .i16
     ldx #$FFE2
@@ -551,7 +558,7 @@ BattleMsg_QueueSpellLevel:
     sta a:.loword(battleMessages),y
     rtl
 
-; Queues "<name> reaches Lv<level + 1>." for actor X.
+; Queues "<name> reaches Lv<level + 1>." for actor X; falls through into BattleMsg_PutLevelNumber.
 BattleMsg_QueueLevelUp:
     stx z:<luActor
     jsr BattleMsg_NewAtTail
@@ -563,7 +570,7 @@ BattleMsg_QueueLevelUp:
     lda a:.loword(actors+Actor::level),x
     inc a
 
-; Appends the number A and the full stop to the record being written.
+; Appends the number A and the full stop to the record being written (Y). Out: X = luActor.
 BattleMsg_PutLevelNumber:
     jsr BattleMsg_PutNumber8
     .i16
@@ -572,7 +579,8 @@ BattleMsg_PutLevelNumber:
     ldx z:<luActor
     rts
 
-; Queues "<name>'s Weapon Skill up!" and "<weapon type> Lv<n>" for character X.
+; Queues "<name>'s Weapon Skill up!" and "<weapon type> Lv<weaponLevel>" for character X; ends by
+; jumping to BattleMsg_PutLevelNumber.
 BattleMsg_QueueWeaponSkillUp:
     stx z:<luActor
     jsr BattleMsg_NewAtTail
@@ -682,7 +690,7 @@ BattleMsg_QueueAttackName:
     pld
     rtl
 
-; Points textStreamPtr at the window-open code (C0:637D).
+; Starts the window: textStreamPtr = BattleMsg_OpenWindowCode (bank C0); battleMsgShown = 0.
 BattleMsg_OpenWindow:
     .i16
     ldy #.loword(BattleMsg_OpenWindowCode)
@@ -693,7 +701,7 @@ BattleMsg_OpenWindow:
     stz z:<battleMsgShown
     rts
 
-; Points textStreamPtr at the window-close code (C0:637F); clears battleMsgCount.
+; Closes the window: textStreamPtr = BattleMsg_CloseWindowCode (bank C0); battleMsgCount = 0.
 BattleMsg_CloseWindow:
     .i16
     ldy #.loword(BattleMsg_CloseWindowCode)
@@ -704,7 +712,8 @@ BattleMsg_CloseWindow:
     stz z:<battleMsgCount
     rts
 
-; Appends the name code of actor X: $57 + character slot, or $54 + monster type.
+; Appends the name code of actor X at battleMessages + Y: $57 followed by baseType - $80 for a
+; character, $54 followed by baseType otherwise. Out: Y += 2.
 BattleMsg_PutActorName:
     lda a:.loword(actors+Actor::kindFlags),x
     bmi @character
@@ -776,7 +785,8 @@ BattleMsg_PutNumber8:
     iny
     rts
 
-; Appends dD0 (16-bit) in decimal without leading zeros.
+; Appends pnValue (16-bit) in decimal (up to 5 digits from BattleMsg_PowersOfTen, $B5 = '0'),
+; without leading zeros, at battleMessages + Y. X preserved; Y advanced.
 BattleMsg_PutNumber16:
     phx
     phy
@@ -840,8 +850,9 @@ BattleMsg_PutNumber16:
 BattleMsg_PowersOfTen:
     .word $2710, $03E8, $0064, $000A, $0001
 
-; Starts a new record at battleMsgTail (Y = its offset; duration $60) and advances the
-; tail; battleMsgCount + 1.
+; Starts a new record at battleMsgTail: clears it, duration $60, Out: Y = record offset + 1 (its
+; text); battleMsgCount + 1, tail advanced (mod 12). A full queue is not handled: the Y = $0186
+; load for count 12 is overwritten at once.
 BattleMsg_NewAtTail:
     lda z:<battleMsgCount
     .a8
@@ -877,7 +888,8 @@ BattleMsg_NewAtTail:
 @done:
     rts
 
-; Starts a new record in front of battleMsgHead (shown next); battleMsgCount + 1.
+; Starts a new record in front of battleMsgHead (head - 1 mod 12, shown next): clears it,
+; duration $60, Out: Y = record offset + 1; battleMsgCount + 1. No full-queue check.
 BattleMsg_NewAtHead:
     lda z:<battleMsgHead
     dec a
@@ -923,9 +935,11 @@ BattleMsg_ClearRecord:
     plx
     rts
 
-; Clears the battle message queue and, for the three characters, pending changes, hits
-; and the flinch / unconscious / spaced-out / transformed statuses; characters no
-; controller drives (or under $4160 statuses) get AI reaction 1. Far, also from C0:0060.
+; Clears 7E:FE00-FFFF (battleMessages, battleMessageText, triggerPositions ...), resets the
+; battle message counters (Jump_Dialogue_Reset) and, for the three characters, clears the
+; pending changes and hits and the flinch, unconscious and transformed statuses ($F7EC mask);
+; characters no controller drives, or under a $4160 status, get AI reaction 1. RTL; also the
+; jump-table slot reached from Map_Load.
 Combat_ClearTransientState:
     phd
     phb
@@ -942,7 +956,7 @@ Combat_ClearTransientState:
     plb
     rep #$20
     .a16
-    ldx #$FE00
+    ldx #.loword(battleMessages)
     lda #$0000
     ldy #$0100
 @clearMessages:

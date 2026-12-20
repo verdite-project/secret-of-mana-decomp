@@ -9,12 +9,13 @@
 .export Treasure_Open, Treasure_TriggerTrap, Combat_ApplyStatus, Combat_SelectAttackRecordFar
 .export Spell_ApplyToTarget
 
-; Opens a treasure chest. In: A (16-bit) = record of the opener, X = the chest. Far,
-; entry Treasure_OpenEntry. The opener flinches and gets kindFlags bits 1-2 (marks it for
-; Treasure_TriggerTrap); the chest's weaponHitBy = opener slot. For a closed chest
-; (hpMax 0) with drop byte 1 bits 4-7 * 8 >= the opener's agility, an even random byte
-; leaves the trap armed (BattleMsg_QueueTrapName); otherwise the trap is disarmed
-; (reward byte 0 = 0) and Treasure_GiveDrop runs.
+; Opens a treasure chest. In: A (16-bit) = record of the opener, X = the chest. RTL (jump-table
+; slot; caller Event_OpSystem). The opener flinches (status bit 0, flinchTimer 2), gets kindFlags
+; bits 1-2 (marks it for Treasure_TriggerTrap) and weaponHitBy = the chest's slot. For a closed
+; chest (hpMax 0) with Stats_MonsterDrops byte 1 (of the type in deathInfo) bits 4-7 * 8 >= the
+; opener's agility, an even random byte leaves the trap armed (BattleMsg_QueueTrapName);
+; otherwise the trap is disarmed (reward byte 0 = 0, HP high byte = $FF) and Treasure_GiveDrop
+; runs.
 Treasure_Open:
     phd
     phb
@@ -80,17 +81,19 @@ Treasure_Open:
     ldx z:<subjectActor
     jsl BattleMsg_QueueTrapName
 
+; Shared exit (PLP / PLB / PLD / RTL) of Treasure_Open, also reached from Treasure_TriggerTrap.
 Treasure_Return:
     plp
     plb
     pld
     rtl
 
-; Gives the drop of the chest: random(64) < drop byte 2 bits 3-5 picks drop_b (byte 4),
-; else drop_a (byte 3); bits 6-7 say which of the two is gold. Items < $80 go to the
-; inventory (C0:6420; "<item>!" or "won't fit"), $80+ are weapon orbs (reward byte 1;
-; reward byte 0 = 8, or item $40 once the orbs of that weapon are complete), gold goes
-; to Gold_AddOrSubtract ("GP inside"). In: X = monster type * 5.
+; Gives the drop of the chest: random(64) < drop byte 2 bits 3-5 picks drop_b (byte 4), else
+; drop_a (byte 3); bits 6-7 say which kind they are (0 or 2: gold, 1: items, 3: a = item,
+; b = gold). Items < $80 go to the inventory (Inventory_AddItemEntry; "<item>!", or "won't fit"
+; when it sets eventFlags+15), $80+ are weapon orbs (reward byte 1 = orb; reward byte 0 = 8 for
+; Treasure_GiveWeaponOrb, or item $40 instead once eventFlags+184[orb] + 1 >= eventFlags+192[orb]),
+; gold goes to Gold_AddOrSubtract ("GP inside"). In: X = monster type * 5, subjectActor = chest.
 Treasure_GiveDrop:
     lda f:Stats_MonsterDrops+2,x
     sta z:<gdDropByte
@@ -199,10 +202,12 @@ Treasure_GiveDrop:
     jsl BattleMsg_QueueGoldInside
     rts
 
-; Springs the trap of a chest. In: X = chest, Y = opener (swapped before
-; Combat_SetActorPair). The character marked by Treasure_Open (kindFlags bit 2) is the
-; victim: its flinch, pending damage and hits are cleared, effectPower = level * 2,
-; then Treasure_TrapHandlers[reward byte 0] runs. Far, entry Treasure_TriggerTrapEntry.
+; Springs the trap of a chest. In: X = the opener (AI target A), Y = the chest (the actor running
+; the AI); they are swapped before Combat_SetActorPair, so the chest is the source and Y = chest
+; after it. The victim is the first character with kindFlags bit 2 (set by Treasure_Open), else
+; the opener: lastHitBy = chest slot, flinch, pending damage and hits are cleared, kindFlags
+; bit 2 cleared, effectPower = (level * 2) & $FF; then Treasure_TrapHandlers[chest's reward
+; byte 0] runs and Combat_ApplyStatus. RTL (jump-table slot).
 Treasure_TriggerTrap:
     phd
     phb
@@ -363,7 +368,8 @@ Treasure_TrapDoom:
     jsl BattleMsg_QueueStillAlive
     rts
 
-; Weapon orb (kind 8): runs C1:8000 with A = $05 << 8 | orb number.
+; Weapon orb (kind 8): triggers event $0500 | orb number (chest's reward byte 1) through
+; Stub_Event_TriggerFarResetDP. In: Y = chest.
 Treasure_GiveWeaponOrb:
     .a8
     lda #$05
@@ -372,11 +378,13 @@ Treasure_GiveWeaponOrb:
     jsl Stub_Event_TriggerFarResetDP
     rts
 
-; Applies inflictStatus (minus statusProtect) to actor X and settles the result:
-; revival (Combat_OnRevive), death (only STATUS_DEAD kept), conflicting statuses,
-; timers (statusDuration = effectPower / 4 - magicDefense / 2, at least 20), stats,
-; form and attack record; queues the status messages while a character is alive.
-; Out: newStatus = bits that took effect. Far (JSL).
+; Applies inflictStatus (minus statusProtect, which is also stripped from the current status) to
+; actor X and settles the result: revival (Combat_OnRevive), death (only STATUS_DEAD kept),
+; conflicting statuses, timers (statusDuration = effectPower / 4 - magicDefense / 2, at least
+; 20), a cleared confusion (Party_ApplyConfusionControlsFar), stats, statusTickCounter = 5, form
+; and attack record; queues the status messages while any character is present and alive.
+; Returns at once when nothing changed. In: X = actor, D = $0300. Out: newStatus = bits that
+; took effect. RTL.
 Combat_ApplyStatus:
     rep #$20
     .a16
@@ -538,9 +546,9 @@ Combat_ApplyStatus:
     jsl BattleMsg_QueueStatusChanges
     rtl
 
-; STATUS_DEAD was removed: clears status and pending changes; a character no controller
-; drives restarts its AI (C1:0020, A = $80 + slot). The controller test uses the
-; immediates #$D9-#$DB & 7 (1, 2, 3) instead of the RAM bytes, so only character 2 ever
+; STATUS_DEAD was removed: clears status, newStatus and pendingDamage / pendingMpLoss; a character
+; no controller drives restarts its AI (Ai_StartFar, A = $80 + slot). The controller test uses
+; the immediates #$D9-#$DB & 7 (1, 2, 3) instead of the RAM bytes, so only character 2 ever
 ; restarts (looks like an original bug: lda # for lda).
 Combat_OnRevive:
     .a16
@@ -583,8 +591,10 @@ Combat_OnRevive:
 @done:
     rts
 
-; Keeps one immobilising status: petrified (HP halved + 1) beats frozen beats
-; unconscious (sets combatFlags bit 0) beats immobile beats tangled.
+; Settles the immobilising statuses, first match wins: petrified keeps only the $9AC0 bits and
+; sets HP = HP / 2 + 1; frozen keeps only $9AE0; unconscious clears bits 0-3 and STATUS_BARREL
+; and sets combatFlags bit 0; immobile uses the same $FBF0 mask, which clears STATUS_IMMOBILE
+; itself; tangled clears the flinch bits.
 Combat_ResolveImmobileStatus:
     rep #$20
     .a16
@@ -625,7 +635,10 @@ Combat_ResolveImmobileStatus:
 @done:
     rts
 
-; Moogle beats transformed, transformed beats barrel; drops the losers.
+; Settles the form statuses, first match wins: STATUS_MOOGLE keeps only the $92FF bits (drops
+; spaced-out, barrel, transformed, poisoned, engulfed); STATUS_TRANSFORMED is dropped under
+; pygmy / frozen / petrified, else keeps only $9A13; STATUS_BARREL is dropped under any $617B
+; status. In: X = actor, A 16-bit.
 Combat_ResolveFormStatus:
     lda a:.loword(actors+Actor::status),x
     .a16
@@ -656,7 +669,8 @@ Combat_ResolveFormStatus:
 @done:
     rts
 
-; Engulfed clears poisoned; poisoned is dropped under $1860 statuses.
+; STATUS_ENGULFED clears spaced-out, barrel and poisoned ($DAFF); otherwise STATUS_POISONED is
+; dropped under $1860 statuses (moogle, frozen, petrified). In: X = actor, A 16-bit.
 Combat_ResolvePoisonStatus:
     lda a:.loword(actors+Actor::status),x
     .a16
@@ -675,10 +689,11 @@ Combat_ResolvePoisonStatus:
 @done:
     rts
 
-; Picks typeId from the status: characters petrified / frozen / dead / moogle / pygmy use
-; the special types $EC / $EE / $E4 + slot / baseType + $70 (+3) / + $76; monsters
-; frozen use $83 and transformed a random Combat_TransformTypes entry (stats reloaded).
-; Sets REFRESH_TYPE when typeId changes.
+; Picks typeId from the status. Characters: petrified $EC / frozen $EE (+1 each when also
+; pygmy), dead $E4 + slot, moogle baseType + $70 (+3 when pygmy), pygmy baseType + $76, else
+; baseType. Monsters: dead unchanged; frozen $83; transformed a random Combat_TransformTypes
+; entry (always: REFRESH_TYPE|STATUS|STATS, Stats_Recalculate, attackRecord = weapon or
+; weaponAlt), else baseType. Otherwise REFRESH_TYPE is set when typeId changes.
 Combat_UpdateStatusForm:
     stz z:<sfVariant
     lda a:.loword(actors+Actor::status+1),x
@@ -785,6 +800,7 @@ Combat_UpdateStatusForm:
     lda z:<sfRecord
     sta a:.loword(actors+Actor::attackRecord),x
 
+; Shared RTS (also the boss exit of Combat_SelectAttackRecord).
 Combat_UpdateStatusFormDone:
     rts
 
@@ -796,9 +812,12 @@ Combat_SelectAttackRecordFar:
     jsr Combat_SelectAttackRecord
     rtl
 
-; Picks attackRecord from the status (dead, petrified, flinching, frozen / moogle,
-; barrel, pygmy use fixed records $F1-$FF) or weapon / weaponAlt; sets REFRESH_STATS
-; when it changes. Bosses are left alone.
+; Picks attackRecord from the status, first match wins; bosses are left alone. Dead: a
+; character $FF when it just died (newStatus high byte; also statusTickCounter $1E,
+; hpChangeKind 0), else $F1; a monster 0 (Shadow X keep theirs). Petrified: $FD (+1 pygmy) for
+; characters and Shadow X, $F6 others. Flinch bit 0: $F7 / $F2 + 0-2 by skillLevel (< 4, < 8).
+; Frozen, petrified or moogle: $F1 / 0. Barrel: $FB (+1 pygmy) / $F5. Pygmy: $FA. Else weapon,
+; or weaponAlt when weaponType bit 7. Sets REFRESH_STATS when it changes. In: X = actor.
 Combat_SelectAttackRecord:
     lda a:.loword(actors+Actor::kindFlags),x
     .a8
@@ -919,12 +938,16 @@ Combat_SelectAttackRecord:
 @done:
     rts
 
-; Applies the caster's current spell to one target. In: X = caster, Y = target. Both get
-; hitCooldown $10; spellRecordPtr = the spell record. On the first target of the cast
-; the caster gains magic experience and pays the MP cost. A target already in
-; spellHitSlots is skipped; dead targets only for Revivifier. Orbs and chests flag the
-; caster's controller (controllerCharMask bit 7) instead. Then Spell_EffectHandlers
-; [spellId] runs and the buff changes are queued as messages. Far (JSL).
+; Applies the caster's current spell to one target. In: X = caster, Y = target (inside, after
+; Combat_SetActorPairFar, X = target and Y = caster). Both get hitCooldown $10;
+; spellRecordPtr = the spell record. On the first target of the cast (all spellHitSlots free)
+; the caster gains magic experience and pays the MP cost (byte $3F, MP not below 0). A target
+; already in spellHitSlots, or with no free slot left, is skipped; nothing for a dead caster;
+; dead targets only for spell $21 (Revivifier) or type $EA. Orbs and chests flag the caster's
+; controller (controllerCharMask bit 7) instead. Then lastHitBy / weaponHitBy are set, a boss
+; gets moveTimer = spellId, character targets/casters have pendingDamage cleared, and (when
+; spellTargetCount is nonzero) Spell_EffectHandlers[spellId] runs and newly set buffs are queued
+; as messages. RTL.
 Spell_ApplyToTarget:
     jsl Combat_SetActorPairFar
     .a8
@@ -1126,8 +1149,8 @@ Spell_EffectHandlers:
     .addr .loword(Spell_Damage)
     .addr .loword(Spell_LucidBarrier)
 
-; casterMagicStat / effectPower: intelligence and spellPower byte 0 for spells of the
-; first three spirits (spellId / 6 < 3), wisdom and byte 1 for the others.
+; casterMagicStat / effectPower: intelligence and spellPower byte 0 when spellId mod 6 < 3
+; (the remainder is read from RDMPYL after the division), wisdom and byte 1 otherwise. Y = caster.
 Spell_GetCasterMagicStats:
     lda a:.loword(actors+Actor::spellId),y
     sta f:WRDIVL
@@ -1196,10 +1219,11 @@ Spell_CheckElement:
     sta z:<damageMultiplier
     rts
 
-; Spell damage: hitChance = spell byte $3B + casterMagicStat / 4 (99 at most);
-; (effectPower + casterMagicStat) * (skillLevel + 2) / 2, hit-rate roll as for weapons,
-; * damageMultiplier / 2 / spellTargetCount, 999 at most -> damageAmount, effectPower;
-; statusDuration = damage / 4.
+; Spell damage: Spell_RollMagicDefense first; hitChance = spell byte $3B + casterMagicStat / 4
+; (99 at most); (effectPower + casterMagicStat, an 8-bit sum) * (skillLevel + 2) / 2, 999 at
+; most; then random(101) < hitChance adds damageBonus^2 + random(damage / 16), else damage *
+; hitChance %; * damageMultiplier / 2 / spellTargetCount, 999 at most -> damageAmount,
+; effectPower; statusDuration = damage / 4. X = target, Y = caster.
 Spell_ComputeDamage:
     jsr Spell_RollMagicDefense
     lda z:<casterMagicStat
@@ -1324,7 +1348,8 @@ Spell_ComputeDamage:
     sta z:<statusDuration
     rts
 
-; Magic defence roll (as Combat_RollDefense with magicEvade / magicDefense).
+; Magic defence roll: random(101) < magicEvade gives magicDefense + random(magicDefense / 16)
+; (999 at most), else magicDefense * 5/4 * magicEvade %. Out: defenseRoll. X = target.
 Spell_RollMagicDefense:
     .a8
     lda #$65
@@ -1394,8 +1419,10 @@ Spell_ApplyDamage:
     .a8
     rts
 
-; Clears STATUS_PYGMY and shortens the five status timers by effectPower / 4 (at least
-; 1); level 8, or level 4+ on a single target, ends them all. Sets combatFlags bit 2.
+; Clears STATUS_PYGMY. skillLevel 8, or 4+ on a single target: sets the five status timers to 1
+; and keeps only the dead and barrel status bits ($8400). Otherwise shortens the five timers
+; by effectPower / 4 (not below 1) and sets combatFlags bit 2 (the recovery check of
+; Combat_TickStatusTimers). X = target, Y = caster.
 Spell_ShortenStatusTimers:
     lda a:.loword(actors+Actor::status+1),x
     .a8
@@ -1496,44 +1523,51 @@ Spell_SpeedDown:
     jsr Spell_InflictStatusBits
     rts
 
-; Saber spells: A = element for Spell_ApplySaber.
+; Saber spells: push the element and branch to Spell_ApplySaber; this one ELEMENT_EARTH.
 Spell_StoneSaber:
     .a8
     lda #ELEMENT_EARTH
     pha
     bra Spell_ApplySaber
 
+; Saber spell: pushes ELEMENT_WATER, then Spell_ApplySaber.
 Spell_IceSaber:
     .a8
     lda #ELEMENT_WATER
     pha
     bra Spell_ApplySaber
 
+; Saber spell: pushes ELEMENT_FIRE, then Spell_ApplySaber.
 Spell_FlameSaber:
     .a8
     lda #ELEMENT_FIRE
     pha
     bra Spell_ApplySaber
 
+; Saber spell: pushes ELEMENT_WIND, then Spell_ApplySaber.
 Spell_ThunderSaber:
     .a8
     lda #ELEMENT_WIND
     pha
     bra Spell_ApplySaber
 
+; Saber spell: pushes ELEMENT_LIGHT, then Spell_ApplySaber.
 Spell_LightSaber:
     .a8
     lda #ELEMENT_LIGHT
     pha
     bra Spell_ApplySaber
 
+; Saber spell: pushes ELEMENT_MOON and falls through into Spell_ApplySaber.
 Spell_MoonSaber:
     .a8
     lda #ELEMENT_MOON
     pha
 
-; Gives the target's weapon the element (attackElement), the spell's status, saberHits =
-; 4 * (level + 1) and saberPower = level; ends the Mana Magic timers.
+; ORs the pushed element (pulled from the stack) into the target's attackElement and the
+; spell's status, after clearing saberHits and recalculating; damage computed with
+; damageMultiplier 4; skillLevel / spellTargetCount gives saberHits = 4 * (level + 1) and the
+; saberPower low nibble = level; ends both Mana Magic timers.
 Spell_ApplySaber:
     ldx z:<subjectActor
     stz a:.loword(actors+Actor::saberHits),x
@@ -1618,8 +1652,10 @@ Spell_AcidStorm:
     sta a:.loword(actors+Actor::defenseBuffTimer),x
     rts
 
-; HP drain: damage (at most the target's HP) to the target, the same to the caster's
-; pendingHeal; caster hitCooldown $20.
+; HP drain: caster hitCooldown $20; damage minus defenseRoll (at least 1, at most the victim's
+; HP) becomes the target's pendingDamage (stored, not added) and is added to the caster's
+; pendingHeal. With the target's absorbFlags bit 5 it is reversed: defence rolled against
+; the caster, who loses the HP to the target.
 Spell_EnergyAbsorb:
     ldx z:<subjectActor
     .a8
@@ -1879,8 +1915,9 @@ Spell_ManaMagicTimerA:
     sta a:.loword(manaMagicTimerA)
     rts
 
-; Revives a character or boss: cures statuses, clears STATUS_DEAD, pendingHeal =
-; damage / (9 - level).
+; Revives a character or boss (kindFlags $C0; others untouched): damage with damageMultiplier 4,
+; level per target, Spell_ShortenStatusTimers, clears STATUS_DEAD, pendingHeal =
+; damage / (9 - level), HP 0 becomes 1, pendingDamage cleared.
 Spell_Revivifier:
     ldx z:<subjectActor
     lda a:.loword(actors+Actor::kindFlags),x

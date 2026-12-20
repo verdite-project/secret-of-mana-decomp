@@ -8,11 +8,13 @@
 
 .export Spell_HitTarget, Spell_BeginCast, Spell_GainMagicExp
 
-; A spell reaches a target. In: X = caster, Y = target. Far, entry Spell_HitTargetEntry.
-; Unless the target has COMBAT_FLAG_WALL (and the spell is not Mana Magic or Dispel
-; Magic), runs Spell_ApplyToTarget and returns A = 0. A Wall uses a charge and, when an
-; opposing actor is within 240 pixels and RAM $00ED bit 7 is set, queues "Repelled the
-; magic" and returns A = $FF, X = the actor the spell bounces to.
+; A spell reaches a target. In: X = caster, Y = target. Far, entry Spell_HitTargetEntry; RTL.
+; A dead character target gets combatFlags bit 3. Without COMBAT_FLAG_WALL on the target, for
+; spellId $20/$23 (Mana Magic) or $26 (Dispel Magic), or when the target is not in the caster's
+; spellTargets, runs Spell_ApplyToTarget; Out A = 0, X = 0. Otherwise the Wall uses a charge
+; (flag cleared at 0); if mapEntityMode bit 7 is set and a living, active actor on the side
+; opposite the target (kindFlags $30 clear) is less than 240 pixels away (|dx| + |dy|), queues
+; "Repelled the magic" and returns A = $FF, X = that actor; else applies the spell normally.
 Spell_HitTarget:
     phd
     phb
@@ -160,9 +162,9 @@ Spell_ReflectSlotOffsets:
     .word $0400, $0200, $0000, $0000
     .word $0200, $0400, $0000, $0000
 
-; Starts a cast: clears spellHitSlots, takes the magic level (Spell_GetMagicLevel), sets
-; spellLevel and continues in Spell_CheckMpCost. In: X = caster. Far, entry
-; Spell_BeginCastEntry. Out: A = $FF not enough MP.
+; Starts a cast: spellHitSlots all $FF, Spell_GetMagicLevel, Spell_SetCastLevel, then starts
+; spellId * $40 on the multiplier and jumps on to Spell_CheckMpCost, which returns (RTL) for it.
+; In: X = caster, Y = target. Far, entry Spell_BeginCastEntry. Out: A = $FF not enough MP.
 Spell_BeginCast:
     phd
     phb
@@ -184,9 +186,10 @@ Spell_BeginCast:
     sta f:WRMPYB
     jml Spell_CheckMpCost
 
-; Magic experience for a character caster: 9 - skillLevel (halved unless RAM $00ED
-; bit 7) to magicExp of spellSpirit; 100 raises the level nibble (up to the cap
-; 7E:CFFC), "Magic Skill up", sound $CF. Y = caster.
+; Magic experience for a character caster (Y): below the cap (eventFlags+252, 8 counts as 9)
+; adds 9 - skillLevel (halved unless mapEntityMode bit 7) to the magicExp of spellSpirit; at
+; 100 the level nibble rises and exp restarts at 0, with "Magic Skill up" and sound $CF
+; (level 8 stays at 99). RTL; Out Y = sourceActor.
 Spell_GainMagicExp:
     lda a:.loword(actors+Actor::kindFlags),y
     bmi @character
@@ -277,8 +280,8 @@ Spell_GainMagicExp:
     ldy z:<sourceActor
     rtl
 
-; skillLevel / skillExp of the caster Y: the magicLevels nibble and magicExp of
-; spellSpirit (characters) or byte 0 of both (others).
+; skillLevel / skillExp of the caster Y: for characters the spellSpirit nibble of magicLevels
+; (high nibble for even spirits) and its magicExp; others byte 0 of both. Out: Y = sourceActor.
 Spell_GetMagicLevel:
     lda a:.loword(actors+Actor::kindFlags),y
     bmi @character
@@ -314,7 +317,8 @@ Spell_GetMagicLevel:
     ldy z:<sourceActor
     rts
 
-; spellLevel = skillLevel; characters and bosses at level 8 sometimes cast at 7.
+; spellLevel of caster X = skillLevel; a character or boss at level 8 casts at 7 unless
+; random(1-128) < skillExp.
 Spell_SetCastLevel:
     lda a:.loword(actors+Actor::kindFlags),x
     .a8

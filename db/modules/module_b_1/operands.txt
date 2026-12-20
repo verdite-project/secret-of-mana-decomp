@@ -1,5 +1,6 @@
 # module_b_1 operand overrides (name-c): Actor fields through the actors table, message text
 # offsets. Generated from the field list in db/global/structs.txt.
+C0:38F2 .loword(battleMessages)
 C0:39E4 GOLD_SUBTRACT
 C0:3DDF COMBAT_FLAG_WATCH_POSITION
 C0:3E2B $FF ^ COMBAT_FLAG_WATCH_POSITION
@@ -29,6 +30,7 @@ C0:55CA .hibyte(STATUS_PYGMY)
 C0:55D5 .hibyte(STATUS_PYGMY)
 C0:55E1 .hibyte(STATUS_BARREL)
 C0:5738 REFRESH_TYPE | REFRESH_STATUS | REFRESH_STATS
+C0:5862 .loword(battleMessageText)
 C0:58B2 .loword(Text_BattleMessages+$477)
 C0:58C0 .loword(Text_BattleMessages+$488)
 C0:58D4 .loword(Text_BattleMessages+$429)
@@ -60,6 +62,7 @@ C0:38EA combatEvents+$60
 C0:38F8 $0000
 C0:3938 $0000
 C0:394B $0000
+C0:5D57 .loword(battleMessages)
 C0:5D60 $0000
 C0:5870 $0000
 C0:575C $0000
