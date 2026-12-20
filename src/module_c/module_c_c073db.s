@@ -39,7 +39,7 @@ RingMenu_SelectSetting:
     jsl Jump_Dialogue_ResetState
     pla
     jsl Stub_Menu_RunScreen
-    jsl sub_C20018
+    jsl Setup_FlagNumberObjectsFar
     rep #$20
     .a16
     lda a:ringSavedStack

@@ -1795,7 +1795,7 @@ Object_AnimateOne:
     bmi @loc_C0FD1C
     rep #$20
     .a16
-    jsl sub_C20003
+    jsl Setup_UpdateObjectsFar
     rts
 @loc_C0FD17:
     jsr Actor_UpdateAnimation

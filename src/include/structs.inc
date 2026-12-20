@@ -52,7 +52,8 @@
     effectColorSet       .res 1
                          .res 9
     pendingHits          .res 1
-                         .res 3
+    struckMask           .res 1
+                         .res 2
     animCallActive       .res 1
     animReturnPos        .res 2
     effectState          .res 1
@@ -75,7 +76,15 @@
                          .res 1
     oamAttr              .res 1
     heldControllerMask   .res 1
-                         .res 107
+                         .res 51
+    weaponBoxOffset      .res 2
+    weaponBoxSize        .res 2
+                         .res 4
+    hurtBoxOffset        .res 2
+    hurtBoxSize          .res 2
+    guardBoxOffset       .res 2
+    guardBoxSize         .res 2
+                         .res 40
     paletteOffset        .res 2
     colorSetOffset       .res 2
     effectScriptPtr      .res 2
@@ -434,4 +443,71 @@
     savedReturnDoor      .res 2
     tailMarker           .res 1
                          .res 324
+.endstruct
+
+.struct SetupObject
+                         .res 24
+    paletteRows          .res 4
+                         .res 2
+    sizeIndex            .res 2
+                         .res 9
+    mapXSub              .res 2
+    mapX                 .res 2
+                         .res 3
+    mapYSub              .res 2
+    mapY                 .res 2
+    hitReaction          .res 1
+                         .res 5
+    xSpeedSub            .res 2
+    xSpeed               .res 2
+    ySpeedSub            .res 2
+    ySpeed               .res 2
+    spawnParam           .res 2
+                         .res 10
+    blockedDirs          .res 1
+                         .res 1
+    charOffsets          .res 9
+                         .res 2
+    contactBits          .res 1
+                         .res 8
+    zSub                 .res 2
+    z                    .res 2
+                         .res 8
+    drawFlags            .res 2
+    defeatEvent          .res 2
+                         .res 2
+    actionTable          .res 2
+    deathRoutine         .res 2
+                         .res 14
+    pieceXOffset         .res 1
+    pieceYOffset         .res 1
+                         .res 2
+    selfDraw             .res 2
+    updateHandler        .res 2
+    actionHandler        .res 2
+                         .res 2
+    state                .res 2
+    stateTimer           .res 2
+    flags                .res 2
+    animScript           .res 2
+    animPos              .res 2
+    animDelay            .res 2
+    framePtr             .res 3
+    paletteBase          .res 2
+    groundOffset         .res 2
+                         .res 2
+    linkedSlot           .res 1
+                         .res 3
+    frameCounter         .res 2
+                         .res 1
+    params               .res 16
+    weaponBoxOffset      .res 2
+    weaponBoxSize        .res 2
+    zSpeedSub            .res 2
+    zSpeed               .res 2
+    hurtBoxOffset        .res 2
+    hurtBoxSize          .res 2
+    guardBoxOffset       .res 2
+    guardBoxSize         .res 2
+                         .res 304
 .endstruct

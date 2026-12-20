@@ -827,7 +827,7 @@ Sprite_StreamAltObject:
     lda #$00
     sta f:actors+97,x
     phx
-    jsl sub_C20009
+    jsl Setup_UploadVramFar
     plx
 @loc_C19595:
     .i16
@@ -852,7 +852,7 @@ Sprite_StreamAltObject:
     pld
     rep #$30
     .i16
-    jsl sub_C20009
+    jsl Setup_UploadVramFar
     rtl
 
 ; Streams the three characters' frame tiles (DMA, D = $4300).

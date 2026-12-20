@@ -327,7 +327,7 @@ WorldMap_DrawRoamingSprite:
     tsb z:controllerNewButtons
 @loc_C2B1F7:
     sep #$20
-    lda f:sub_C20000,x
+    lda f:Setup_RunMapObjectsFar,x
     inx
     sta z:$02
     sta z:$04
@@ -376,7 +376,7 @@ WorldMap_DrawRoamingSprite:
 Oam_AddPieceList:
     sep #$20
     .a8
-    lda f:sub_C20000,x
+    lda f:Setup_RunMapObjectsFar,x
     bpl @loc_C2B256
     clc
     adc z:$09
@@ -388,7 +388,7 @@ Oam_AddPieceList:
     bcs @loc_C2B27E
 @loc_C2B25B:
     xba
-    lda f:sub_C20000+1,x
+    lda f:Setup_RunMapObjectsFar+1,x
     bpl @loc_C2B269
     clc
     adc z:$08
@@ -402,7 +402,7 @@ Oam_AddPieceList:
     rep #$20
     .a16
     sta a:oamBuffer,y
-    lda f:sub_C20000+2,x
+    lda f:Setup_RunMapObjectsFar+2,x
     sta a:oamBuffer+2,y
     iny
     iny

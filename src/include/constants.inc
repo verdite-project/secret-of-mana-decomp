@@ -200,6 +200,31 @@ SCREEN_FX_FLASH              = $04
 SCREEN_FX_RECENTRE           = $08
 SCREEN_FX_COLOUR_MATH_TIMER  = $10
 
+; SetupObj
+SETUPOBJ_COUNT               = $09
+
+; SetupObjDraw
+SETUPOBJ_DRAW_GRAVITY        = $01
+SETUPOBJ_DRAW_HIDDEN         = $02
+SETUPOBJ_DRAW_FLICKER        = $04
+SETUPOBJ_DRAW_LOW_PRIORITY   = $08
+
+; SetupObjFlags
+SETUPOBJ_CAMERA_MASK         = $03
+SETUPOBJ_MODE7               = $04
+SETUPOBJ_BG_FRAME            = $08
+SETUPOBJ_SOLID               = $10
+SETUPOBJ_FIXED_SCREEN_Y      = $20
+SETUPOBJ_HFLIP               = $40
+SETUPOBJ_VFLIP               = $80
+SETUPOBJ_PHASE_MASK          = $300
+SETUPOBJ_MAP_COLLISION       = $400
+SETUPOBJ_ANIMATED            = $800
+SETUPOBJ_LOW_CELLS           = $1000
+SETUPOBJ_UPPER_SLOT          = $2000
+SETUPOBJ_EVERY_FRAME         = $4000
+SETUPOBJ_CELL_TILES          = $8000
+
 ; ShopMode
 SHOP_MODE_FIELD              = $00
 SHOP_MODE_BUY                = $01

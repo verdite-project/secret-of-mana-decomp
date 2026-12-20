@@ -25,7 +25,8 @@ code C2:08BC-C2:0CEA m16 x16 t2
 code C2:0CEA-C2:0D52 m16 x16 t1
 code C2:0D53-C2:0D74 m16 x16 t1
 code C2:0D74-C2:0E21 m8 x16 t1
-code C2:0E33-C2:0E36 m16 x16 t3
+code C2:0E21-C2:0E33 m16 x16 t2
+code C2:0E33-C2:0E36 m16 x16 t2
 code C2:0E36-C2:0E42 m16 x16 t1
 code C2:0E42-C2:0E6A m16 x16 t2
 code C2:0E6A-C2:0E9B m8 x16 t1
@@ -50,7 +51,7 @@ code C2:1C37-C2:1CA4 m16 x16 t2
 code C2:1CA4-C2:1DB3 m16 x8 t2
 code C2:1DB3-C2:1E06 m8 x8 t2
 code C2:1E06-C2:1EE9 m16 x16 t2
-code C2:1EE9-C2:1F35 m8 x8 t2
+code C2:1EEB-C2:1F35 m8 x8 t2
 code C2:1F35-C2:1F80 m8 x8 t2
 code C2:1F80-C2:21B3 m16 x16 t1
 code C2:21B7-C2:21CF m16 x16 t1

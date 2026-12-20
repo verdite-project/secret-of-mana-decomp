@@ -317,7 +317,7 @@ Object_DrawAll:
     bpl @loc_C0E3CD
     rep #$20
     .a16
-    jsl sub_C2000C
+    jsl Setup_DrawAllFar
 @loc_C0E3CD:
     plb
     rts
@@ -349,7 +349,7 @@ Object_Draw:
     sbc #$0600
     lsr a
     xba
-    jsl sub_C20006
+    jsl Setup_DrawObjectFar
     rts
 @loc_C0E3FE:
     lda a:.loword(actors+Actor::slotState),x

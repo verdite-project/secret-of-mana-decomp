@@ -1,0 +1,54 @@
+# object_1 RAM (name-m). Format: docs/database.md.
+# The set-up engine runs with D = $0200 and DB = $7E (every far entry of C2:0000 sets
+# both), so its direct-page variables are $02xx.
+# --- direct page of the set-up engine (D = $0200)
+7E:020C 2 setupCallVector       note=SetupObj_CallVector jumps through it (JMP ($020C))
+7E:0230 3 setupScriptPtr        note=position of the set-up script interpreter, bank $C1
+7E:0233 3 setupScriptArg        note=operand of poke (address) and run (routine, JMP ($0233)); Setup_LoadPaletteList uses it as a long pointer into bank $C1
+7E:0276 3 setupWorkPtr          note=SetupObj_CallHandler jumps through the low word (JMP ($0276)); otherwise a long pointer (sprite scripts, colour sets, the cell table copy)
+7E:0279 3 setupSrcPtr           note=long pointer: frame data, unpacker source, piece list
+7E:027C 3 setupDestPtr          note=long pointer: piece list being written, unpacker destination
+7E:027F 2 setupOamSlot          note=next free OAM entry (oamIndex / 4) while set-up objects are drawn
+7E:0285 2 setupPieceCount       note=pieces of the frame being built or drawn
+7E:0287 2 setupCurObject        note=record (7E:E600 + $200 * n) of the object being processed
+7E:0289 2 setupCurPieces        note=its piece list, 7E:F800 + $80 * n: count byte, then 4 bytes per piece
+7E:028B 2 setupCurIndex         note=object number n (0-8); SetupObj_Draw stores the actor offset here instead
+7E:028D 2 setupCurFlags         note=copy of SetupObject::flags of the object being drawn
+7E:028F 2 setupScreenX          note=screen x of the object being drawn
+7E:0291 2 setupScreenY          note=screen y of the object being drawn (z / 2 already subtracted while pieces are emitted)
+7E:0293 2 setupPieceOffset      note=SetupObject::pieceXOffset / pieceYOffset of the frame being built
+7E:02C5 2 setupZero             note=always 0 (Setup_InitGame); read as a zero constant
+7E:02C7 2 setupAllOnes          note=always $FFFF (Setup_InitGame); EOR with it negates
+7E:02C9 1 setupFramePhase       note=fieldFramePhase of the current update (SetupObj_UpdateAll); selects the objects with SETUPOBJ_PHASE_MASK
+7E:02CA 1 cellUploadCount       note=entries in cellUploadQueue for the next Setup_UploadVram (at most 22)
+7E:02CB 2 setupCellTableSource  note=address in bank $C1 of the 77-byte block SetupObj_LoadCellTable copies to cellSlotTiles; set by poke $02CB in the set-up scripts
+7E:02CD 12 setupMode7Matrix     note=M7A M7B M7C M7D M7X M7Y words written by Setup_UploadMode7
+7E:0304 2 setupSpawnParam       note=set by poke $0304 in set-up scripts; copied to SetupObject::spawnParam
+7E:033F 16 paletteRowIds        note=palette id (D0:BB24 index) loaded in each colour row 0-15; Setup_ReloadPalettes loads them again
+7E:0351 1 setupGfxUploadPending note=nonzero: Setup_UploadVram copies 7F:6000 ($800 bytes) to VRAM $6200 (unless dialogueRequests bit 6)
+7E:0352 1 setupMapUploadPending note=nonzero: Setup_UploadVram copies $800 bytes from 7F:[setupMapUploadSource] to the VRAM high bytes at setupMapUploadDest
+7E:0353 2 setupMapUploadSource
+7E:0355 2 setupMapUploadDest
+7E:0360 2 setupPendingCaster    note=actor (7E:E000 + offset) whose spell Setup_UpdateObjects starts with Spell_BeginCast / Stub_Spell_CastFar; 0 = none
+7E:0364 2 setupPhase2Flag       note=set to setupAllOnes by Setup_RunPhase2 and to 0 by Setup_RunMapObjects
+# --- the set-up engine's part of tileStreamList (engine_4's per-frame stream list is not used
+#     while objectSetupMode bit 7 is set); scoped so other code keeps tileStreamList
+7E:0E60 9 setupObjectBusy       scope=setupObj note=1 = record 7E:E600 + $200 * n in use (SetupObj_Allocate)
+7E:0E7D 88 cellUploadQueue      scope=setupObj note=22 entries of 4 bytes: source in 7F, VRAM word address; a 16x16 cell = 64 bytes at source and source + $200 (Setup_UploadVram)
+7E:0ED5 128 cellSlotOfTile      scope=setupObj note=cell slot holding each 16x16 tile key (SetupObj_RegisterCellLow / High)
+7E:0F55 77 cellSlotTiles        scope=setupObj note=tile key held by each cell slot; $80 = free (high slots), bit 7 set except $FE/$80 = free (low slots); initial contents from setupCellTableSource
+7E:0FA2 2 setupObjectType       note=map object type ($57-$7F) being set up; selects the start / phase2 scripts and the palette list
+7E:0FA4 2 setupPaletteBase      note=colour row base of the object being set up, +1 per map object (Setup_RunMapObjects)
+7E:0FA6 2 setupEntityOffset     note=offset in entityTable of the map object being set up
+7E:0FA8 1 cellLowNext           note=next low cell slot to try (SetupObj_FindFreeSlotLow)
+7E:0FAA 1 cellHighNext          note=next high cell slot to try; starts at $30
+7E:0FAC 2 setupDrawnFlag        note=set to 1 after set-up objects were drawn (SetupObj_Draw, SetupObj_DrawSelfDrawn)
+7E:0FAE 2 setupBgUploadMode     note=nonzero requests the BG map upload in Setup_UploadVram: bit 1 = Mode 7 (Setup_UploadMode7), else Setup_UploadBgMapRows; used as scratch there
+7E:0FB0 2 setupBgOriginX        note=x of the BG-layer object (SETUPOBJ_BG_FRAME)
+7E:0FB2 2 setupBgOriginY        note=y - z / 2 of the BG-layer object
+7E:0FB4 2 setupBgFrameX         note=x offset of the current BG frame (frame header)
+7E:0FB6 2 setupBgFrameY         note=y offset of the current BG frame
+7E:0FBA 2 setupBgBlockRow       note=row byte of the block being drawn by SetupObj_DrawBgBlock
+7E:0FBC 2 setupBgScreenY        note=screen y of the BG layer; Setup_UploadBgMapRows steps it by 8 per row
+7E:0FBE 2 setupBgScreenX        note=screen x of the BG layer (negated BG scroll)
+7E:0FC0 4 setupGravity          note=added to SetupObject::zSpeedSub / zSpeed every frame by SetupObj_ApplyGravity (fraction word, then pixel word)

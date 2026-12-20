@@ -6,40 +6,56 @@
 
 .segment "BANK_C2"
 
-.export sub_C20000, sub_C20003, sub_C20006, sub_C20009, sub_C2000C, sub_C2000F, sub_C20012
-.export sub_C20015, sub_C20018, sub_C20501, sub_C2051C, sub_C205BF, data_C205F0, sub_C208BC
-.export sub_C208D9, sub_C208E3, sub_C208F1, sub_C2091D, sub_C20941, sub_C20965, sub_C209B4
-.export sub_C20A47, sub_C20AFD, sub_C20B14, sub_C20B4F, sub_C20B50, sub_C20B8B, sub_C20BCE
-.export sub_C20C11, sub_C20C33, sub_C20C3C, sub_C20C89, sub_C20CE0, sub_C20CEA, sub_C20D53
+.export Setup_RunMapObjectsFar, Setup_UpdateObjectsFar, Setup_DrawObjectFar, Setup_UploadVramFar
+.export Setup_DrawAllFar, Setup_InitGameFar, Setup_RunPhase2Far, Setup_UpdateContactsFar
+.export Setup_FlagNumberObjectsFar, SetupObj_TakeHitReaction, sub_C2051C
+.export SetupObj_FindStruckCharacter, SetupObj_BitMasks, SetupObj_GetTargetDistanceClass
+.export SetupObj_GetTargetDistance16, SetupObj_GetTargetDistance, SetupObj_GetDistanceTo
+.export SetupObj_GetDirection4ToTarget, SetupObj_GetDirection8ToTarget, SetupObj_GetAngleToTarget
+.export SetupObj_GetDamageLevel, SetupObj_StepWithSlide, SetupObj_CheckDefeated, SetupObj_StartDeath
+.export SetupObj_DoNothing, SetupObj_DeathFade, SetupObj_DeathExplosions, SetupObj_DeathFadeWithCall
+.export SetupObj_TriggerEvent, SetupObj_SpawnAtRandomWithPalette, SetupObj_SpawnAtRandomOffset
+.export SetupObj_CyclePaletteRows, SetupObj_SelectFrameBankC7, SetupObj_ClearAll, SetupObj_Allocate
 
-sub_C20000:
-    jmp sub_C20040
+; Far entry (JSL): Setup_RunMapObjects. Called by the map loader (C0) when a map is entered.
+Setup_RunMapObjectsFar:
+    jmp Setup_RunMapObjects
 
-sub_C20003:
-    jmp sub_C201F9
+; Far entry (JSL): Setup_UpdateObjects, once per frame from the field loop (engine_7).
+Setup_UpdateObjectsFar:
+    jmp Setup_UpdateObjects
 
-sub_C20006:
-    jmp sub_C2023A
+; Far entry (JSL): Setup_DrawObject, from the sprite pass (engine_3) when objectSetupMode bit 7.
+Setup_DrawObjectFar:
+    jmp Setup_DrawObject
 
-sub_C20009:
-    jmp sub_C20266
+; Far entry (JSL): Setup_UploadVram, from the NMI handler when objectSetupMode bit 7 (name-i).
+Setup_UploadVramFar:
+    jmp Setup_UploadVram
 
-sub_C2000C:
-    jmp sub_C20250
+; Far entry (JSL): Setup_DrawAll, the self-drawn objects ($8C) after the sprite pass.
+Setup_DrawAllFar:
+    jmp Setup_DrawAll
 
-sub_C2000F:
-    jmp sub_C2001B
+; Far entry (JSL): Setup_InitGame. In: A = the seed passed on to C2:3057 and C0:0045.
+Setup_InitGameFar:
+    jmp Setup_InitGame
 
-sub_C20012:
-    jmp sub_C2019E
+; Far entry (JSL): Setup_RunPhase2, the object's second set-up script (name-e, C2:019E caller).
+Setup_RunPhase2Far:
+    jmp Setup_RunPhase2
 
-sub_C20015:
-    jmp sub_C20363
+; Far entry (JSL): Setup_UpdateContacts, from the frame code when objectSetupMode bit 7.
+Setup_UpdateContactsFar:
+    jmp Setup_UpdateContacts
 
-sub_C20018:
-    jmp sub_C20396
+; Far entry (JSL): Setup_FlagNumberObjects, called when a field ring closes (module_c_1).
+Setup_FlagNumberObjectsFar:
+    jmp Setup_FlagNumberObjects
 
-sub_C2001B:
+; Sets the constants setupZero = 0 and setupAllOnes = $FFFF, copies the 55-byte table with
+; C2:3057 and calls C0:0045 (combat work area) with A. Far: preserves P, D, DB.
+Setup_InitGame:
     php
     phd
     phb
@@ -57,9 +73,9 @@ sub_C2001B:
     pla
     pha
     jsr sub_C23057
-    stz z:$C5
+    stz z:<setupZero
     lda #$FFFF
-    sta z:$C7
+    sta z:<setupAllOnes
     pla
     jsl sub_C00045
     plb
@@ -67,7 +83,11 @@ sub_C2001B:
     plp
     rtl
 
-sub_C20040:
+; Map entry: runs set-up script $61BA, clears the upload requests, the Mode 7 matrix and
+; paletteRowIds, then walks entityTable (16-byte entries) and, for each entity of type $57-$7F
+; whose event flag nibble lies in its +9 range, stores the type in setupObjectType and runs
+; Setup_StartScripts[type - $54]. setupPaletteBase counts the objects started.
+Setup_RunMapObjects:
     php
     phd
     phb
@@ -82,47 +102,47 @@ sub_C20040:
     lda #$0200
     tcd
     lda #$61BA
-    jsr sub_C221B7
-    stz a:$0FAE
-    stz a:$0352
-    stz a:$0351
-    stz a:$0360
+    jsr Setup_RunScript
+    stz a:setupBgUploadMode
+    stz a:setupMapUploadPending
+    stz a:setupGfxUploadPending
+    stz a:setupPendingCaster
     stz a:$0362
-    stz a:$02CD
-    stz a:$02CF
-    stz a:$02D1
-    stz a:$02D3
-    stz a:$02D5
-    stz a:$02D7
-    stz a:$0FA4
-    stz a:$0364
-    ldy z:$C5
-    lda z:$C5
-@loc_C20080:
-    sta a:$033F,y
+    stz a:setupMode7Matrix
+    stz a:setupMode7Matrix+2
+    stz a:setupMode7Matrix+4
+    stz a:setupMode7Matrix+6
+    stz a:setupMode7Matrix+8
+    stz a:setupMode7Matrix+10
+    stz a:setupPaletteBase
+    stz a:setupPhase2Flag
+    ldy z:<setupZero
+    lda z:<setupZero
+@clearPaletteIds:
+    sta a:paletteRowIds,y
     iny
     iny
     cpy #$0010
-    bne @loc_C20080
-    ldy z:$C5
-@loc_C2008C:
-    sty a:$0FA6
-    lda z:$C5
+    bne @clearPaletteIds
+    ldy z:<setupZero
+@nextEntity:
+    sty a:setupEntityOffset
+    lda z:<setupZero
     sep #$20
     .a8
-    lda a:$C80D,y
-    beq @loc_C200EA
+    lda a:.loword(entityTable+13),y
+    beq @done
     cmp #$57
-    bcc @loc_C200E0
+    bcc @skipEntity
     cmp #$80
-    bcs @loc_C200E0
+    bcs @skipEntity
     sta z:$1E
-    lda a:$C808,y
+    lda a:.loword(entityTable+8),y
     tax
-    lda a:$CF00,x
+    lda a:.loword(eventFlags),x
     and #$0F
     sta z:$1A
-    lda a:$C809,y
+    lda a:.loword(entityTable+9),y
     and #$F0
     lsr a
     lsr a
@@ -131,32 +151,32 @@ sub_C20040:
     sta z:$1C
     lda z:$1A
     cmp z:$1C
-    bcc @loc_C200E0
-    lda a:$C809,y
+    bcc @skipEntity
+    lda a:.loword(entityTable+9),y
     and #$0F
     cmp z:$1A
-    bcc @loc_C200E0
+    bcc @skipEntity
     lda z:$1E
     rep #$20
     .a16
-    sta a:$0FA2
+    sta a:setupObjectType
     sec
     sbc #$0054
     asl a
     tax
     lda f:Setup_StartScripts,x
     phy
-    jsr sub_C221B7
+    jsr Setup_RunScript
     ply
-    inc a:$0FA4
-@loc_C200E0:
+    inc a:setupPaletteBase
+@skipEntity:
     rep #$20
     tya
     clc
     adc #$0010
     tay
-    bra @loc_C2008C
-@loc_C200EA:
+    bra @nextEntity
+@done:
     plb
     pld
     plp
@@ -168,7 +188,9 @@ Setup_StartScripts:
 Setup_Phase2Scripts:
     .incbin "assets/vm/setup_phase2.bin"
 
-sub_C2019E:
+; Sets setupPhase2Flag and runs Setup_Phase2Scripts[setupObjectType - $54], reloads the
+; palettes, frees records 10/11 whose updateHandler is $3D34, and uploads the tile blocks.
+Setup_RunPhase2:
     php
     phd
     phb
@@ -182,25 +204,25 @@ sub_C2019E:
     .i16
     lda #$0200
     tcd
-    lda z:$C7
-    sta a:$0364
-    lda a:$0FA2
+    lda z:<setupAllOnes
+    sta a:setupPhase2Flag
+    lda a:setupObjectType
     sec
     sbc #$0054
     asl a
     tax
     lda f:Setup_Phase2Scripts,x
-    jsr sub_C221B7
-    jsr sub_C201E3
-    lda a:$EE8E
+    jsr Setup_RunScript
+    jsr Setup_ReloadPalettes
+    lda a:.loword(actors+3726)
     cmp #$3D34
     bne @loc_C201D0
-    stz a:$EE00
+    stz a:.loword(actors+3584)
 @loc_C201D0:
-    lda a:$F08E
+    lda a:.loword(actors+4238)
     cmp #$3D34
     bne @loc_C201DB
-    stz a:$F000
+    stz a:.loword(actors+4096)
 @loc_C201DB:
     jsl Vram_UploadTileBlocks
     plb
@@ -208,15 +230,16 @@ sub_C2019E:
     plp
     rtl
 
-sub_C201E3:
-    ldx z:$C5
+; Reloads every palette row listed in paletteRowIds (16 bytes, 0 = unused).
+Setup_ReloadPalettes:
+    ldx z:<setupZero
 @loc_C201E5:
-    lda a:$033F,x
+    lda a:paletteRowIds,x
     .a16
     and #$00FF
     beq @loc_C201F2
     phx
-    jsr sub_C226AC
+    jsr Setup_LoadPaletteRow
     plx
 @loc_C201F2:
     inx
@@ -225,7 +248,9 @@ sub_C201E3:
     bne @loc_C201E5
     rts
 
-sub_C201F9:
+; Per frame: SetupObj_UpdateAll, then, once no cells wait for upload, starts the spell of the
+; pending caster (C0:001B; Stub_Spell_CastFar when it returns 0) and clears setupPendingCaster.
+Setup_UpdateObjects:
     php
     phd
     phb
@@ -239,31 +264,32 @@ sub_C201F9:
     .i16
     lda #$0200
     tcd
-    jsr sub_C20DB2
-    lda a:$0360
+    jsr SetupObj_UpdateAll
+    lda a:setupPendingCaster
     beq @loc_C20236
-    lda a:$02CA
+    lda a:cellUploadCount
     and #$00FF
     bne @loc_C20236
-    ldx a:$0360
+    ldx a:setupPendingCaster
     jsl sub_C0001B
     and #$00FF
-    bne @loc_C20233
-    lda a:$0360
+    bne @clearCaster
+    lda a:setupPendingCaster
     tax
-    stz a:$0060,x
+    stz a:Actor::effectState,x
     and #$1FFF
     tax
     jsl Stub_Spell_CastFar
-@loc_C20233:
-    stz a:$0360
+@clearCaster:
+    stz a:setupPendingCaster
 @loc_C20236:
     plb
     pld
     plp
     rtl
 
-sub_C2023A:
+; Draws the current object (SetupObj_Draw). Far: preserves P, D, DB.
+Setup_DrawObject:
     php
     phd
     phb
@@ -277,13 +303,14 @@ sub_C2023A:
     .i16
     lda #$0200
     tcd
-    jsr sub_C20F91
+    jsr SetupObj_Draw
     plb
     pld
     plp
     rtl
 
-sub_C20250:
+; Runs every object's self-draw routine (SetupObj_DrawSelfDrawn). Far: preserves P, D, DB.
+Setup_DrawAll:
     php
     phd
     phb
@@ -297,13 +324,17 @@ sub_C20250:
     .i16
     lda #$0200
     tcd
-    jsr sub_C2133F
+    jsr SetupObj_DrawSelfDrawn
     plb
     pld
     plp
     rtl
 
-sub_C20266:
+; NMI-time uploads, DB = $00: the queued frame cells (cellUploadQueue, 2 x $40 bytes each from
+; bank $7F), the BG frame (Setup_UploadBgMapRows or Setup_UploadMode7 by setupBgUploadMode),
+; the BG map high bytes (setupMapUploadPending) and the $800-byte graphics block 7F:6000 ->
+; VRAM $6200 (setupGfxUploadPending, held while dialogueRequests bit 6). Then C2:300B.
+Setup_UploadVram:
     php
     phd
     phb
@@ -316,8 +347,8 @@ sub_C20266:
     ldx #$00
     phx
     plb
-    ldx z:$CA
-    beq @loc_C202CB
+    ldx z:<cellUploadCount
+    beq @bgMap
     ldx #$01
     stx a:DMAP6
     stx a:DMAP7
@@ -328,7 +359,7 @@ sub_C20266:
     stx a:A1B6
     stx a:A1B7
     ldy #$00
-@loc_C20293:
+@nextCell:
     tya
     asl a
     asl a
@@ -336,12 +367,12 @@ sub_C20266:
     lda #$0040
     sta a:DASL6
     sta a:DASL7
-    lda f:$7E0000+tileStreamList+637,x
+    lda f:$7E0000+cellUploadQueue,x
     sta a:A1TL6
     clc
     adc #$0200
     sta a:A1TL7
-    lda f:$7E0000+tileStreamList+639,x
+    lda f:$7E0000+cellUploadQueue+2,x
     sta a:VMADDL
     ldx #$40
     stx a:MDMAEN
@@ -351,29 +382,29 @@ sub_C20266:
     ldx #$80
     stx a:MDMAEN
     iny
-    cpy z:$CA
-    bne @loc_C20293
-@loc_C202CB:
-    lda a:$0FAE
-    beq @loc_C202EF
+    cpy z:<cellUploadCount
+    bne @nextCell
+@bgMap:
+    lda a:setupBgUploadMode
+    beq @mapHighBytes
     bit #$0002
     bne @loc_C202E9
-    lda a:$0FBE
+    lda a:setupBgScreenX
     clc
     adc #$0120
     bmi @loc_C202EC
     sec
     sbc #$01C0
     bpl @loc_C202EC
-    jsr sub_C203D1
+    jsr Setup_UploadBgMapRows
     bra @loc_C202EC
 @loc_C202E9:
-    jsr sub_C20439
+    jsr Setup_UploadMode7
 @loc_C202EC:
-    stz a:$0FAE
-@loc_C202EF:
-    ldx a:$0352
-    beq @loc_C2031F
+    stz a:setupBgUploadMode
+@mapHighBytes:
+    ldx a:setupMapUploadPending
+    beq @gfxBlock
     ldx #$00
     stx a:DMAP7
     ldx #$19
@@ -382,20 +413,20 @@ sub_C20266:
     stx a:A1B7
     lda #$0800
     sta a:DASL7
-    lda a:$0353
+    lda a:setupMapUploadSource
     sta a:A1TL7
-    lda a:$0355
+    lda a:setupMapUploadDest
     sta a:VMADDL
     ldx #$80
     stx a:MDMAEN
     ldx #$00
-    stx a:$0352
-@loc_C2031F:
-    ldx a:$0351
-    beq @loc_C20357
+    stx a:setupMapUploadPending
+@gfxBlock:
+    ldx a:setupGfxUploadPending
+    beq @done
     lda a:dialogueRequests
     bit #$0040
-    bne @loc_C20357
+    bne @done
     ldx #$01
     stx a:DMAP7
     ldx #$18
@@ -411,8 +442,8 @@ sub_C20266:
     ldx #$80
     stx a:MDMAEN
     ldx #$00
-    stx a:$0351
-@loc_C20357:
+    stx a:setupGfxUploadPending
+@done:
     ldx #$01
     stx a:DMAP7
     jsr sub_C2300B
@@ -421,7 +452,9 @@ sub_C20266:
     plp
     rtl
 
-sub_C20363:
+; Calls SetupObj_MarkCharacterContacts for each live object record among records 3-5 (slots
+; 0-2 relative to E600).
+Setup_UpdateContacts:
     php
     phd
     phb
@@ -443,12 +476,12 @@ sub_C20363:
     clc
     adc #$E600
     tax
-    stx z:$87
-    lda a:$0000,x
+    stx z:<setupCurObject
+    lda a:Actor::slotState,x
     and #$00FF
     beq @loc_C2038C
     phy
-    jsr sub_C2125B
+    jsr SetupObj_MarkCharacterContacts
     ply
 @loc_C2038C:
     iny
@@ -459,7 +492,9 @@ sub_C20363:
     plp
     rtl
 
-sub_C20396:
+; Sets byte +$61 to 1 in every record 3-5 whose +$60 is $40 and whose type byte +$180 is a set-up
+; object ($57-$7F).
+Setup_FlagNumberObjects:
     php
     phd
     phb
@@ -481,16 +516,16 @@ sub_C20396:
     tax
     sep #$20
     .a8
-    lda a:$E060,x
+    lda a:.loword(actors+96),x
     cmp #$40
     bne @loc_C203C5
-    lda a:$E180,x
+    lda a:.loword(actors+384),x
     cmp #$57
     bcc @loc_C203C5
     cmp #$80
     bcs @loc_C203C5
     lda #$01
-    sta a:$E061,x
+    sta a:.loword(actors+97),x
 @loc_C203C5:
     rep #$30
     .a16
@@ -502,12 +537,14 @@ sub_C20396:
     plp
     rtl
 
-sub_C203D1:
+; Uploads 16 rows of the BG2 frame map ($40 bytes each) from 7F:BC00 to VRAM $3800, or the blank
+; row for rows outside the screen. 8-bit X/Y, DB = $00.
+Setup_UploadBgMapRows:
     .i8
     ldx #$18
     stx a:BBAD7
     ldy #$00
-@loc_C203D8:
+@nextRow:
     .a16
     lda #$0040
     sta a:DASL7
@@ -517,70 +554,72 @@ sub_C203D1:
     asl a
     asl a
     asl a
-    sta a:$0FAE
+    sta a:setupBgUploadMode
     clc
     adc #$3800
     sta a:VMADDL
-    lda a:$0FBC
+    lda a:setupBgScreenY
     clc
     adc #$0010
-    bmi @loc_C20414
+    bmi @blankRow
     sec
     sbc #$0100
-    bpl @loc_C20414
+    bpl @blankRow
     ldx #$01
     stx a:DMAP7
     ldx #$7F
     stx a:A1B7
-    lda a:$0FAE
+    lda a:setupBgUploadMode
     asl a
     clc
     adc #$BC00
     sta a:A1TL7
     bra @loc_C20424
-@loc_C20414:
+@blankRow:
     ldx #$01
     stx a:DMAP7
-    ldx #$C2
+    ldx #^Setup_BlankMapRow
     stx a:A1B7
-    lda #$04C1
+    lda #.loword(Setup_BlankMapRow)
     sta a:A1TL7
 @loc_C20424:
     ldx #$80
     stx a:MDMAEN
-    lda a:$0FBC
+    lda a:setupBgScreenY
     clc
     adc #$0008
-    sta a:$0FBC
+    sta a:setupBgScreenY
     iny
     cpy #$10
-    bne @loc_C203D8
+    bne @nextRow
     rts
 
-sub_C20439:
-    ldx a:$02CD
+; Writes the Mode 7 matrix from setupMode7Matrix and DMAs 16 rows of the Mode 7 map (low bytes,
+; VMAIN = 0) from 7F:BC00. 8-bit X/Y, DB = $00.
+Setup_UploadMode7:
+    ldx a:setupMode7Matrix
     stx a:M7A
-    ldx a:$02CE
+    ldx a:setupMode7Matrix+1
     stx a:M7A
-    ldx a:$02CF
+    ldx a:setupMode7Matrix+2
     stx a:M7B
-    ldx a:$02D0
+    ldx a:setupMode7Matrix+3
     stx a:M7B
-    ldx a:$02D1
+    ldx a:setupMode7Matrix+4
     stx a:M7C
-    ldx a:$02D2
+    ldx a:setupMode7Matrix+5
     stx a:M7C
-    ldx a:$02D3
+    ldx a:setupMode7Matrix+6
     stx a:M7D
-    ldx a:$02D4
+    ldx a:setupMode7Matrix+7
     stx a:M7D
-    ldx a:$02D5
+    ldx a:setupMode7Matrix+8
     stx a:M7X
-    ldx a:$02D6
+    ldx a:setupMode7Matrix+9
     stx a:M7X
-    ldx a:$02D7
+    ldx a:setupMode7Matrix+10
     stx a:M7Y
-    ldx a:$02D8
+    ldx a:setupMode7Matrix+11
     stx a:M7Y
     .i8
     ldx #$00
@@ -595,13 +634,13 @@ sub_C20439:
     tya
     xba
     lsr a
-    sta a:$0FAE
+    sta a:setupBgUploadMode
     sta a:VMADDL
     ldx #$00
     stx a:DMAP7
     ldx #$7F
     stx a:A1B7
-    lda a:$0FAE
+    lda a:setupBgUploadMode
     lsr a
     clc
     adc #$BC00
@@ -614,18 +653,25 @@ sub_C20439:
     ldx #$80
     stx a:VMAIN
     rts
-    .incbin "rom/C204C1.bin"
 
-sub_C20501:
+Setup_BlankMapRow:
+    .word $0300, $0300, $0300, $0300, $0300, $0300, $0300, $0300
+    .word $0300, $0300, $0300, $0300, $0300, $0300, $0300, $0300
+    .word $0300, $0300, $0300, $0300, $0300, $0300, $0300, $0300
+    .word $0300, $0300, $0300, $0300, $0300, $0300, $0300, $0300
+
+; Out: carry set if the object is dead (status bit 15) or a pending hit reaction (hitReaction
+; bit 0) was taken now (the bit is cleared). In: X = object.
+SetupObj_TakeHitReaction:
     sep #$20
     .a8
-    lda a:$0191,x
+    lda a:Actor::status+1,x
     bmi @loc_C20514
-    lda a:$0034,x
+    lda a:SetupObject::hitReaction,x
     bit #$01
     beq @loc_C20518
     and #$FE
-    sta a:$0034,x
+    sta a:SetupObject::hitReaction,x
 @loc_C20514:
     rep #$20
     .a16
@@ -636,12 +682,13 @@ sub_C20501:
     clc
     rts
 
+; Used by state routines in object_2-4 (C2:36B8, 496C, 4DB9, 7FE5, 857D). Out: carry set (and the byte cleared) if Actor +$35 is non-zero. In: X = record.
 sub_C2051C:
     sep #$20
     .a8
-    lda a:$0035,x
+    lda a:Actor::entityOffset+1,x
     beq @loc_C2052A
-    stz a:$0035,x
+    stz a:Actor::entityOffset+1,x
     rep #$20
     .a16
     sec
@@ -651,10 +698,12 @@ sub_C2051C:
     clc
     rts
 
-sub_C2052E:
-    jsr sub_C2055E
+; If a character's weapon box hits the current object (SetupObj_FindCharacterStrike), marks the
+; object in the character's struckMask and the character in the object's pendingHits; carry set.
+SetupObj_RecordCharacterStrike:
+    jsr SetupObj_FindCharacterStrike
     bcc @loc_C2055D
-    ldx z:$8B
+    ldx z:<setupCurIndex
     lda z:$24
     xba
     asl a
@@ -664,54 +713,58 @@ sub_C2052E:
     tay
     sep #$20
     .a8
-    lda f:data_C205F0,x
-    ora a:oamHighIndex,y
-    sta a:oamHighIndex,y
+    lda f:SetupObj_BitMasks,x
+    ora a:Actor::struckMask,y
+    sta a:Actor::struckMask,y
     ldx z:$24
-    ldy z:$87
-    lda f:data_C205F0,x
-    ora a:oamHighBit,y
-    sta a:oamHighBit,y
+    ldy z:<setupCurObject
+    lda f:SetupObj_BitMasks,x
+    ora a:Actor::pendingHits,y
+    sta a:Actor::pendingHits,y
     rep #$20
     .a16
-    ldx z:$87
+    ldx z:<setupCurObject
     sec
 @loc_C2055D:
     rts
 
-sub_C2055E:
-    ldx z:$87
-    jsr sub_C206FE
+; Out: carry set and z:$24 = the first character (0-2) whose weapon box overlaps the current
+; object's hurt box at reach height, unless its guard box takes the blow.
+SetupObj_FindCharacterStrike:
+    ldx z:<setupCurObject
+    jsr SetupObj_LoadHurtBoxes
     bcs @loc_C2058B
     stz z:$24
-@loc_C20567:
+@nextCharacter:
     ldy z:$24
-    jsr sub_C20855
+    jsr SetupObj_LoadCharacterWeaponBox
     bcs @loc_C20582
     lda z:$24
-    jsr sub_C206C5
+    jsr SetupObj_CheckHeightReach
     bcs @loc_C20582
-    jsr sub_C2062D
+    jsr SetupObj_TestGuardBox
     bcs @loc_C20582
-    jsr sub_C205F8
+    jsr SetupObj_TestHurtBox
     bcc @loc_C20582
-    ldx z:$87
+    ldx z:<setupCurObject
     rts
 @loc_C20582:
     inc z:$24
     lda z:$24
     .a16
     cmp #$0003
-    bcc @loc_C20567
+    bcc @nextCharacter
 @loc_C2058B:
-    ldx z:$87
+    ldx z:<setupCurObject
     clc
     rts
 
-sub_C2058F:
-    jsr sub_C205BF
+; If the current object's weapon box hits a character (SetupObj_FindStruckCharacter), marks the
+; character in pendingHits/struckMask; carry set.
+SetupObj_RecordStrikeOnCharacter:
+    jsr SetupObj_FindStruckCharacter
     bcc @loc_C205BE
-    ldx z:$8B
+    ldx z:<setupCurIndex
     lda z:$24
     xba
     asl a
@@ -721,54 +774,58 @@ sub_C2058F:
     tay
     sep #$20
     .a8
-    lda f:data_C205F0,x
-    ora a:oamHighBit,y
-    sta a:oamHighBit,y
+    lda f:SetupObj_BitMasks,x
+    ora a:Actor::pendingHits,y
+    sta a:Actor::pendingHits,y
     ldx z:$24
-    ldy z:$87
-    lda f:data_C205F0,x
-    ora a:oamHighIndex,y
-    sta a:oamHighIndex,y
+    ldy z:<setupCurObject
+    lda f:SetupObj_BitMasks,x
+    ora a:Actor::struckMask,y
+    sta a:Actor::struckMask,y
     rep #$20
     .a16
-    ldx z:$87
+    ldx z:<setupCurObject
     sec
 @loc_C205BE:
     rts
 
-sub_C205BF:
-    ldx z:$87
-    jsr sub_C20779
+; Out: carry set and z:$24 = the first character (0-2) whose hurt box the current object's weapon
+; box overlaps, unless the character's guard box deflects it.
+SetupObj_FindStruckCharacter:
+    ldx z:<setupCurObject
+    jsr SetupObj_LoadWeaponBox
     bcs @loc_C205EC
     stz z:$24
-@loc_C205C8:
+@nextCharacter:
     ldy z:$24
-    jsr sub_C207C7
+    jsr SetupObj_LoadCharacterHurtBoxes
     bcs @loc_C205E3
     lda z:$24
-    jsr sub_C206C5
+    jsr SetupObj_CheckHeightReach
     bcs @loc_C205E3
-    jsr sub_C20690
+    jsr SetupObj_TestCharacterGuardBox
     bcs @loc_C205E3
-    jsr sub_C205F8
+    jsr SetupObj_TestHurtBox
     bcc @loc_C205E3
-    ldx z:$87
+    ldx z:<setupCurObject
     rts
 @loc_C205E3:
     inc z:$24
     lda z:$24
     .a16
     cmp #$0003
-    bcc @loc_C205C8
+    bcc @nextCharacter
 @loc_C205EC:
-    ldx z:$87
+    ldx z:<setupCurObject
     clc
     rts
 
-data_C205F0:
+SetupObj_BitMasks:
     .byte $01, $02, $04, $08, $10, $20, $40, $80
 
-sub_C205F8:
+; Out: carry set if weapon box ($56/$58 centre, $5A/$5C half sizes) overlaps hurt box ($46/$48,
+; $4A/$4C); a zero-sized hurt box never overlaps.
+SetupObj_TestHurtBox:
     lda z:$4A
     ora z:$4C
     beq @loc_C2062B
@@ -804,7 +861,10 @@ sub_C205F8:
     clc
     rts
 
-sub_C2062D:
+; Guard box test of the object against character A. Out: carry set if the character already
+; struck this object (struckMask bit) or the weapon box touches the guard box ($4E-$54); the
+; touch marks the object in struckMask and plays sound 0, so the blow is spent.
+SetupObj_TestGuardBox:
     xba
     asl a
     clc
@@ -813,9 +873,9 @@ sub_C2062D:
     tay
     sep #$20
     .a8
-    ldx z:$8B
-    lda f:data_C205F0,x
-    and a:oamHighIndex,y
+    ldx z:<setupCurIndex
+    lda f:SetupObj_BitMasks,x
+    and a:Actor::struckMask,y
     rep #$20
     .a16
     bne @loc_C2068C
@@ -850,9 +910,9 @@ sub_C2062D:
     bcc @loc_C2068E
     sep #$20
     .a8
-    lda f:data_C205F0,x
-    ora a:oamHighIndex,y
-    sta a:oamHighIndex,y
+    lda f:SetupObj_BitMasks,x
+    ora a:Actor::struckMask,y
+    sta a:Actor::struckMask,y
     rep #$20
     .a16
     lda #$0000
@@ -866,7 +926,8 @@ sub_C2062D:
     clc
     rts
 
-sub_C20690:
+; Out: carry set if the weapon box touches the character's guard box ($4E-$54).
+SetupObj_TestCharacterGuardBox:
     clc
     lda z:$52
     ora z:$54
@@ -902,8 +963,10 @@ sub_C20690:
 @loc_C206C4:
     rts
 
-sub_C206C5:
-    ldx z:$87
+; Out: carry set if the heights are out of reach. When both records have layerFlags bits 0-1 = 3
+; the result is inverted. In: z:$24 = character.
+SetupObj_CheckHeightReach:
+    ldx z:<setupCurObject
     lda z:$24
     xba
     asl a
@@ -913,14 +976,14 @@ sub_C206C5:
     tay
     sep #$20
     .a8
-    lda a:$000B,y
-    ora a:$000B,x
+    lda a:Actor::layerFlags,y
+    ora a:Actor::layerFlags,x
     and #$03
     cmp #$03
     bne @loc_C206E9
     rep #$20
     .a16
-    jsr sub_C206EF
+    jsr SetupObj_CompareHeights
     bcs @loc_C206E7
     sec
     rts
@@ -929,10 +992,11 @@ sub_C206C5:
     rts
 @loc_C206E9:
     rep #$20
-    jsr sub_C206EF
+    jsr SetupObj_CompareHeights
     rts
 
-sub_C206EF:
+; Out: carry set if |z:$62 - z:$64| >= $81.
+SetupObj_CompareHeights:
     lda z:$62
     sec
     sbc z:$64
@@ -944,24 +1008,26 @@ sub_C206EF:
     cmp #$0081
     rts
 
-sub_C206FE:
-    lda a:layer2Origin,x
-    ora a:controllerNewButtons+2,x
+; Loads the object's hurt box to $46-$4C and guard box to $4E-$54 (centre = mapX, mapY - z/2,
+; signed byte offsets) and its z to $62. Out: carry set if it has neither box. In: X = object.
+SetupObj_LoadHurtBoxes:
+    lda a:SetupObject::hurtBoxSize,x
+    ora a:SetupObject::guardBoxSize,x
     bne @loc_C20708
     sec
     rts
 @loc_C20708:
-    lda a:$002B,x
+    lda a:SetupObject::mapX,x
     sta z:$5E
-    lda a:$0066,x
+    lda a:SetupObject::z,x
     lsr a
     .a16
     eor #$FFFF
     inc a
     clc
-    adc a:$0032,x
+    adc a:SetupObject::mapY,x
     sta z:$60
-    lda a:$0066,x
+    lda a:SetupObject::z,x
     sta z:$62
     txy
     sep #$20
@@ -969,7 +1035,7 @@ sub_C206FE:
     .i16
     ldx #$0000
 @loc_C20726:
-    lda a:layer1Origin,y
+    lda a:SetupObject::hurtBoxOffset,y
     sta z:$46,x
     bpl @loc_C20733
     lda #$FF
@@ -983,10 +1049,10 @@ sub_C206FE:
     iny
     cpx #$0008
     bne @loc_C20726
-    ldy z:$87
+    ldy z:<setupCurObject
     ldx #$0000
 @loc_C20742:
-    lda a:controllerNewButtons,y
+    lda a:SetupObject::guardBoxOffset,y
     sta z:$4E,x
     bpl @loc_C2074F
     lda #$FF
@@ -1021,20 +1087,21 @@ sub_C206FE:
     clc
     rts
 
-sub_C20779:
-    lda a:layer1PixelHeight,x
+; Loads the object's weapon box to $56-$5C and its z to $64. Out: carry set if it has none.
+SetupObj_LoadWeaponBox:
+    lda a:SetupObject::weaponBoxSize,x
     beq @loc_C207C5
-    lda a:$002B,x
+    lda a:SetupObject::mapX,x
     sta z:$5E
-    lda a:$0066,x
+    lda a:SetupObject::z,x
     lsr a
     .a16
     eor #$FFFF
     inc a
     clc
-    adc a:$0032,x
+    adc a:SetupObject::mapY,x
     sta z:$60
-    lda a:$0066,x
+    lda a:SetupObject::z,x
     sta z:$64
     txy
     sep #$20
@@ -1042,7 +1109,7 @@ sub_C20779:
     .i16
     ldx #$0000
 @loc_C2079C:
-    lda a:layer1PixelWidth,y
+    lda a:SetupObject::weaponBoxOffset,y
     sta z:$56,x
     bpl @loc_C207A9
     lda #$FF
@@ -1072,7 +1139,9 @@ sub_C20779:
     sec
     rts
 
-sub_C207C7:
+; Loads character Y's hurt and guard boxes (as SetupObj_LoadHurtBoxes, height * 2 to $62). Out:
+; carry set if the character is not alive (slotState != 1) or already struck the object.
+SetupObj_LoadCharacterHurtBoxes:
     tya
     xba
     asl a
@@ -1080,24 +1149,24 @@ sub_C207C7:
     .a16
     adc #$E000
     tay
-    lda a:$0000,y
+    lda a:Actor::slotState,y
     and #$00FF
     cmp #$0001
     bne @loc_C20853
     sep #$20
     .a8
     ldx z:$24
-    lda f:data_C205F0,x
-    ldx z:$87
-    and a:oamHighIndex,x
+    lda f:SetupObj_BitMasks,x
+    ldx z:<setupCurObject
+    and a:Actor::struckMask,x
     rep #$20
     .a16
     bne @loc_C20853
-    lda a:$0002,y
+    lda a:Actor::xPos,y
     sta z:$5E
-    lda a:$0004,y
+    lda a:Actor::yPos,y
     sta z:$60
-    lda a:joypadHeld+3,y
+    lda a:Actor::height,y
     asl a
     sta z:$62
     phy
@@ -1106,7 +1175,7 @@ sub_C207C7:
     .i16
     ldx #$0000
 @loc_C20801:
-    lda a:layer1Origin,y
+    lda a:Actor::hurtBoxOffset,y
     sta z:$46,x
     bpl @loc_C2080E
     lda #$FF
@@ -1123,7 +1192,7 @@ sub_C207C7:
     ply
     ldx #$0000
 @loc_C2081C:
-    lda a:controllerNewButtons,y
+    lda a:Actor::guardBoxOffset,y
     sta z:$4E,x
     bpl @loc_C20829
     lda #$FF
@@ -1161,7 +1230,9 @@ sub_C207C7:
     sec
     rts
 
-sub_C20855:
+; Loads character Y's weapon box to $56-$5C (height * 2 to $64). Out: carry set if the character
+; is not alive, is already marked as struck by this object, or has no weapon box.
+SetupObj_LoadCharacterWeaponBox:
     tya
     xba
     asl a
@@ -1169,25 +1240,25 @@ sub_C20855:
     .a16
     adc #$E000
     tay
-    lda a:$0000,y
+    lda a:Actor::slotState,y
     and #$00FF
     cmp #$0001
     bne @loc_C208BA
     sep #$20
     .a8
-    ldx z:$8B
-    lda f:data_C205F0,x
-    and a:oamHighIndex,y
+    ldx z:<setupCurIndex
+    lda f:SetupObj_BitMasks,x
+    and a:Actor::struckMask,y
     rep #$20
     .a16
     bne @loc_C208BA
-    lda a:layer1PixelHeight,y
+    lda a:Actor::weaponBoxSize,y
     beq @loc_C208BA
-    lda a:$0002,y
+    lda a:Actor::xPos,y
     sta z:$5E
-    lda a:$0004,y
+    lda a:Actor::yPos,y
     sta z:$60
-    lda a:joypadHeld+3,y
+    lda a:Actor::height,y
     asl a
     sta z:$64
     sep #$20
@@ -1195,7 +1266,7 @@ sub_C20855:
     .i16
     ldx #$0000
 @loc_C20891:
-    lda a:layer1PixelWidth,y
+    lda a:Actor::weaponBoxOffset,y
     sta z:$56,x
     bpl @loc_C2089E
     lda #$FF
@@ -1225,8 +1296,9 @@ sub_C20855:
     sec
     rts
 
-sub_C208BC:
-    jsr sub_C208E3
+; Out: A = (distance to actor A) / 16 - 1, clamped 0-4; z:$99 = the distance.
+SetupObj_GetTargetDistanceClass:
+    jsr SetupObj_GetTargetDistance
     sta z:$99
     lsr a
     lsr a
@@ -1246,8 +1318,9 @@ sub_C208BC:
     lda #$0004
     rts
 
-sub_C208D9:
-    jsr sub_C208E3
+; Out: A = (distance to actor A) / 16; z:$99 = the distance.
+SetupObj_GetTargetDistance16:
+    jsr SetupObj_GetTargetDistance
     sta z:$99
     lsr a
     lsr a
@@ -1255,7 +1328,8 @@ sub_C208D9:
     lsr a
     rts
 
-sub_C208E3:
+; Out: A = |dx| + |dy| from the current object to actor slot A (low byte).
+SetupObj_GetTargetDistance:
     .a16
     and #$00FF
     xba
@@ -1263,16 +1337,17 @@ sub_C208E3:
     clc
     adc #$E000
     tax
-    jsr sub_C208F1
+    jsr SetupObj_GetDistanceTo
     rts
 
-sub_C208F1:
-    lda a:$0002,x
+; Out: A = |dx| + |dy| from the current object to actor X; z:$95 = |dx|, z:$97 = |dy|.
+SetupObj_GetDistanceTo:
+    lda a:Actor::xPos,x
     sta z:$95
-    lda a:$0004,x
+    lda a:Actor::yPos,x
     sta z:$97
-    ldx z:$87
-    lda a:$002B,x
+    ldx z:<setupCurObject
+    lda a:SetupObject::mapX,x
     sec
     sbc z:$95
     bpl @loc_C20909
@@ -1281,7 +1356,7 @@ sub_C208F1:
     inc a
 @loc_C20909:
     sta z:$95
-    lda a:$0032,x
+    lda a:SetupObject::mapY,x
     sec
     sbc z:$97
     bpl @loc_C20917
@@ -1293,7 +1368,8 @@ sub_C208F1:
     adc z:$95
     rts
 
-sub_C2091D:
+; Out: A = the 4-way direction from the current object to actor slot A (C2:2E2A).
+SetupObj_GetDirection4ToTarget:
     .a16
     and #$00FF
     xba
@@ -1301,19 +1377,20 @@ sub_C2091D:
     clc
     adc #$E000
     tax
-    lda a:$0002,x
+    lda a:Actor::xPos,x
     sta z:$46
-    lda a:$0004,x
+    lda a:Actor::yPos,x
     sta z:$4E
-    ldx z:$87
-    lda a:$002B,x
+    ldx z:<setupCurObject
+    lda a:SetupObject::mapX,x
     sta z:$56
-    lda a:$0032,x
+    lda a:SetupObject::mapY,x
     sta z:$5E
     jsr sub_C22E2A
     rts
 
-sub_C20941:
+; Out: A = the 8-way direction from the current object to actor slot A (C2:2E50).
+SetupObj_GetDirection8ToTarget:
     .a16
     and #$00FF
     xba
@@ -1321,19 +1398,20 @@ sub_C20941:
     clc
     adc #$E000
     tax
-    lda a:$0002,x
+    lda a:Actor::xPos,x
     sta z:$46
-    lda a:$0004,x
+    lda a:Actor::yPos,x
     sta z:$4E
-    ldx z:$87
-    lda a:$002B,x
+    ldx z:<setupCurObject
+    lda a:SetupObject::mapX,x
     sta z:$56
-    lda a:$0032,x
+    lda a:SetupObject::mapY,x
     sta z:$5E
     jsr sub_C22E50
     rts
 
-sub_C20965:
+; Out: A = the 256-step angle from the current object to actor slot A (C2:2E77).
+SetupObj_GetAngleToTarget:
     .a16
     and #$00FF
     xba
@@ -1341,18 +1419,19 @@ sub_C20965:
     clc
     adc #$E000
     tax
-    lda a:$0002,x
+    lda a:Actor::xPos,x
     sta z:$46
-    lda a:$0004,x
+    lda a:Actor::yPos,x
     sta z:$4E
-    ldx z:$87
-    lda a:$002B,x
+    ldx z:<setupCurObject
+    lda a:SetupObject::mapX,x
     sta z:$56
-    lda a:$0032,x
+    lda a:SetupObject::mapY,x
     sta z:$5E
     jsr sub_C22E77
     rts
 
+; Unreferenced: HP fraction (hp / hpMax via C2:2CBF, halved, max 4) of actor slot A; 0 if dead.
 sub_C20989:
     .a16
     and #$00FF
@@ -1361,14 +1440,14 @@ sub_C20989:
     clc
     adc #$E000
     tax
-    lda a:$0190,x
+    lda a:Actor::status,x
     bpl @loc_C2099B
-    lda z:$C5
+    lda z:<setupZero
     rts
 @loc_C2099B:
-    lda a:$0182,x
+    lda a:Actor::hp,x
     sta z:$4E
-    lda a:$0184,x
+    lda a:Actor::hpMax,x
     sta z:$46
     jsr sub_C22CBF
     lda z:$56
@@ -1379,16 +1458,17 @@ sub_C20989:
 @loc_C209B3:
     rts
 
-sub_C209B4:
-    ldx z:$87
-    lda a:$0190,x
+; Out: A = the current object's hp / hpMax quotient from C2:2CBF, max 4; 0 if dead.
+SetupObj_GetDamageLevel:
+    ldx z:<setupCurObject
+    lda a:Actor::status,x
     bpl @loc_C209BE
-    lda z:$C5
+    lda z:<setupZero
     rts
 @loc_C209BE:
-    lda a:$0182,x
+    lda a:Actor::hp,x
     sta z:$4E
-    lda a:$0184,x
+    lda a:Actor::hpMax,x
     sta z:$46
     jsr sub_C22CBF
     lda z:$56
@@ -1399,6 +1479,7 @@ sub_C209B4:
 @loc_C209D5:
     rts
 
+; Unreferenced: classifies actor slot A's status bits masked with Y into 0-5, $FFFF if none.
 sub_C209D6:
     sty z:$95
     .a16
@@ -1408,7 +1489,7 @@ sub_C209D6:
     clc
     adc #$E000
     tax
-    lda a:$0190,x
+    lda a:Actor::status,x
     beq @loc_C20A21
     and z:$95
     sta z:$95
@@ -1445,6 +1526,7 @@ sub_C209D6:
     lda #$FFFF
     rts
 
+; Unreferenced: A = 0 if actor slot A has a non-zero attackLevel, else $FFFF.
 sub_C20A25:
     .a16
     and #$00FF
@@ -1453,7 +1535,7 @@ sub_C20A25:
     clc
     adc #$E000
     tax
-    lda a:$019B,x
+    lda a:Actor::attackLevel,x
     and #$00FF
     beq @loc_C20A3B
     lda #$0000
@@ -1472,124 +1554,132 @@ sub_C20A43:
     lda #$FFFF
     rts
 
-sub_C20A47:
+; Steps the object by xSpeed then ySpeed; a step that hits the map or a character is undone,
+; and unless A bit 0 is set the object is nudged along the other axis to slide round corners.
+; In: X = object, A = flags (bit 0 = no slide).
+SetupObj_StepWithSlide:
     sta z:$C3
-    lda a:$002B,x
+    lda a:SetupObject::mapX,x
     clc
-    adc a:$003C,x
-    sta a:$002B,x
-    jsr sub_C215B7
+    adc a:SetupObject::xSpeed,x
+    sta a:SetupObject::mapX,x
+    jsr SetupObj_TestMapCollision
     bcs @loc_C20A5D
-    jsr sub_C21723
+    jsr SetupObj_TestCharacterCollision
     bcc @loc_C20A71
 @loc_C20A5D:
-    lda a:$002B,x
+    lda a:SetupObject::mapX,x
     sec
-    sbc a:$003C,x
-    sta a:$002B,x
+    sbc a:SetupObject::xSpeed,x
+    sta a:SetupObject::mapX,x
     lda z:$C3
     .a16
     bit #$0001
     bne @loc_C20A71
-    jsr sub_C2152B
+    jsr SetupObj_NudgeVertical
 @loc_C20A71:
-    lda a:$0032,x
+    lda a:SetupObject::mapY,x
     clc
-    adc a:bg3ScrollY,x
-    sta a:$0032,x
-    jsr sub_C215B7
+    adc a:SetupObject::ySpeed,x
+    sta a:SetupObject::mapY,x
+    jsr SetupObj_TestMapCollision
     bcs @loc_C20A85
-    jsr sub_C21723
+    jsr SetupObj_TestCharacterCollision
     bcc @loc_C20A99
 @loc_C20A85:
-    lda a:$0032,x
+    lda a:SetupObject::mapY,x
     sec
-    sbc a:bg3ScrollY,x
-    sta a:$0032,x
+    sbc a:SetupObject::ySpeed,x
+    sta a:SetupObject::mapY,x
     lda z:$C3
     bit #$0001
     bne @loc_C20A99
-    jsr sub_C21571
+    jsr SetupObj_NudgeHorizontal
 @loc_C20A99:
     rts
 
+; Unreferenced: SetupObj_StepWithSlide with sub-pixel speeds and no slide.
 sub_C20A9A:
     sta z:$C3
-    lda a:bgModeShadow,x
+    lda a:SetupObject::mapXSub,x
     clc
-    adc a:eventOtherActor,x
-    sta a:bgModeShadow,x
-    lda a:$002B,x
-    adc a:$003C,x
-    sta a:$002B,x
-    jsr sub_C215B7
+    adc a:SetupObject::xSpeedSub,x
+    sta a:SetupObject::mapXSub,x
+    lda a:SetupObject::mapX,x
+    adc a:SetupObject::xSpeed,x
+    sta a:SetupObject::mapX,x
+    jsr SetupObj_TestMapCollision
     bcs @loc_C20AB9
-    jsr sub_C21723
+    jsr SetupObj_TestCharacterCollision
     bcc @loc_C20ACC
 @loc_C20AB9:
-    lda a:bgModeShadow,x
+    lda a:SetupObject::mapXSub,x
     sec
-    sbc a:eventOtherActor,x
-    sta a:bgModeShadow,x
-    lda a:$002B,x
-    sbc a:$003C,x
-    sta a:$002B,x
+    sbc a:SetupObject::xSpeedSub,x
+    sta a:SetupObject::mapXSub,x
+    lda a:SetupObject::mapX,x
+    sbc a:SetupObject::xSpeed,x
+    sta a:SetupObject::mapX,x
 @loc_C20ACC:
-    lda a:displaySettingByte,x
+    lda a:SetupObject::mapYSub,x
     clc
-    adc a:bg3ScrollX,x
-    sta a:displaySettingByte,x
-    lda a:$0032,x
-    adc a:bg3ScrollY,x
-    sta a:$0032,x
-    jsr sub_C215B7
+    adc a:SetupObject::ySpeedSub,x
+    sta a:SetupObject::mapYSub,x
+    lda a:SetupObject::mapY,x
+    adc a:SetupObject::ySpeed,x
+    sta a:SetupObject::mapY,x
+    jsr SetupObj_TestMapCollision
     bcs @loc_C20AE9
-    jsr sub_C21723
+    jsr SetupObj_TestCharacterCollision
     bcc @loc_C20AFC
 @loc_C20AE9:
-    lda a:displaySettingByte,x
+    lda a:SetupObject::mapYSub,x
     sec
-    sbc a:bg3ScrollX,x
-    sta a:displaySettingByte,x
-    lda a:$0032,x
-    sbc a:bg3ScrollY,x
-    sta a:$0032,x
+    sbc a:SetupObject::ySpeedSub,x
+    sta a:SetupObject::mapYSub,x
+    lda a:SetupObject::mapY,x
+    sbc a:SetupObject::ySpeed,x
+    sta a:SetupObject::mapY,x
 @loc_C20AFC:
     rts
 
-sub_C20AFD:
-    ldx z:$87
-    lda a:$0060,x
+; State routine: when effectState is 0 and +$48 (groundTile) is 0, advances state and starts the
+; death (SetupObj_StartDeath). Out: carry clear (keep the record).
+SetupObj_CheckDefeated:
+    ldx z:<setupCurObject
+    lda a:Actor::effectState,x
     .a16
     and #$00FF
     bne @loc_C20B12
-    lda a:$004C,x
+    lda a:Actor::groundTile,x
     bne @loc_C20B12
-    inc a:$0094,x
-    jsr sub_C20B14
+    inc a:SetupObject::state,x
+    jsr SetupObj_StartDeath
 @loc_C20B12:
     clc
     rts
 
-sub_C20B14:
+; Starts the death: effectState = $20, stateTimer = 0, palette rows of paletteRows set to $49,
+; unpack entry $27 to RAM, C2:3963 with $8B00. In: X = object.
+SetupObj_StartDeath:
     sep #$20
     .a8
     lda #$20
-    sta a:$0060,x
+    sta a:Actor::effectState,x
     rep #$20
     .a16
-    stz a:tileAnimVram,x
+    stz a:SetupObject::stateTimer,x
     .i16
     ldy #$0000
 @loc_C20B23:
-    lda a:$0018,x
+    lda a:SetupObject::paletteRows,x
     and #$00FF
     beq @loc_C20B3D
     phx
     phy
     tax
     lda #$0049
-    jsr sub_C226F9
+    jsr Setup_SetPaletteRow
     ply
     plx
     inx
@@ -1598,19 +1688,23 @@ sub_C20B14:
     bcc @loc_C20B23
 @loc_C20B3D:
     lda #$0027
-    jsr sub_C224C3
+    jsr Setup_UnpackEntryToRam
     lda #$8B00
     jsr sub_C23963
-    jsr sub_C20B4F
-    ldx z:$87
+    jsr SetupObj_DoNothing
+    ldx z:<setupCurObject
     rts
 
-sub_C20B4F:
+; Empty routine (RTS), used as a do-nothing entry in state tables.
+SetupObj_DoNothing:
     rts
 
-sub_C20B50:
-    ldx z:$87
-    lda a:tileAnimVram,x
+; State routine: cycles the palette rows for $80 frames (C2:3A9A at frame 8); then, unless a
+; controller is busy (bit 7) or dialogueRequests bit 5, triggers defeatEvent and returns carry
+; set (free the record).
+SetupObj_DeathFade:
+    ldx z:<setupCurObject
+    lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0080
     bcs @loc_C20B67
@@ -1618,7 +1712,7 @@ sub_C20B50:
     bne @loc_C20B62
     jsr sub_C23A9A
 @loc_C20B62:
-    jsr sub_C20C89
+    jsr SetupObj_CyclePaletteRows
     clc
     rts
 @loc_C20B67:
@@ -1630,10 +1724,10 @@ sub_C20B50:
     lda a:dialogueRequests
     bit #$0020
     bne @loc_C20B89
-    ldx z:$87
-    lda a:$0072,x
+    ldx z:<setupCurObject
+    lda a:SetupObject::defeatEvent,x
     beq @loc_C20B87
-    jsr sub_C20C11
+    jsr SetupObj_TriggerEvent
 @loc_C20B87:
     sec
     rts
@@ -1641,56 +1735,60 @@ sub_C20B50:
     clc
     rts
 
-sub_C20B8B:
-    ldx z:$87
-    lda a:tileAnimVram,x
+; State routine: at frame $18 triggers event $07F8 and kills the monster (C0:006F); every 4th
+; frame below $34 spawns an explosion; then advances state and runs C2:3963 with $8A00.
+SetupObj_DeathExplosions:
+    ldx z:<setupCurObject
+    lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0018
     bne @loc_C20BA6
     lda #$07F8
-    jsr sub_C20C11
-    ldx z:$87
+    jsr SetupObj_TriggerEvent
+    ldx z:<setupCurObject
     jsl sub_C0006F
-    ldx z:$87
-    lda a:tileAnimVram,x
+    ldx z:<setupCurObject
+    lda a:SetupObject::stateTimer,x
 @loc_C20BA6:
     cmp #$0034
     bcs @loc_C20BB8
     and #$0003
     bne @loc_C20BB3
-    jsr sub_C20C33
+    jsr SetupObj_SpawnAtRandomWithPalette
 @loc_C20BB3:
-    jsr sub_C20C89
+    jsr SetupObj_CyclePaletteRows
     clc
     rts
 @loc_C20BB8:
     stz a:column2Vram+1,x
-    inc a:$0094,x
-    stz a:tileAnimVram,x
+    inc a:SetupObject::state,x
+    stz a:SetupObject::stateTimer,x
     lda #$8A00
     jsr sub_C23963
     clc
     rts
 
-sub_C20BC9:
-    sta z:$0C
-    jmp ($020C)
+; Calls the routine at A (JMP (setupCallVector)); it returns to our caller.
+SetupObj_CallVector:
+    sta z:<setupCallVector
+    jmp (setupCallVector)
 
-sub_C20BCE:
-    ldx z:$87
-    lda a:tileAnimVram,x
+; SetupObj_DeathFade that also calls deathRoutine (if set) at frame 8.
+SetupObj_DeathFadeWithCall:
+    ldx z:<setupCurObject
+    lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0080
     bcs @loc_C20BED
     cmp #$0008
     bne @loc_C20BE8
-    lda a:column1Vram,x
+    lda a:SetupObject::deathRoutine,x
     beq @loc_C20BE5
-    jsr sub_C20BC9
+    jsr SetupObj_CallVector
 @loc_C20BE5:
     jsr sub_C23A9A
 @loc_C20BE8:
-    jsr sub_C20C89
+    jsr SetupObj_CyclePaletteRows
     clc
     rts
 @loc_C20BED:
@@ -1702,10 +1800,10 @@ sub_C20BCE:
     lda a:dialogueRequests
     bit #$0020
     bne @loc_C20C0F
-    ldx z:$87
-    lda a:$0072,x
+    ldx z:<setupCurObject
+    lda a:SetupObject::defeatEvent,x
     beq @loc_C20C0D
-    jsr sub_C20C11
+    jsr SetupObj_TriggerEvent
 @loc_C20C0D:
     sec
     rts
@@ -1713,14 +1811,16 @@ sub_C20BCE:
     clc
     rts
 
-sub_C20C11:
+; Marks the controller busy and triggers event A (Stub_Event_TriggerFarResetDP).
+SetupObj_TriggerEvent:
     pha
-    jsr sub_C20C1B
+    jsr SetupObj_MarkControllerBusy
     pla
     jsl Stub_Event_TriggerFarResetDP
     rts
 
-sub_C20C1B:
+; Sets bit 7 of the first non-zero controllerCharMask byte. Returns with 16-bit A/X/Y.
+SetupObj_MarkControllerBusy:
     sep #$30
     .a8
     .i8
@@ -1741,14 +1841,17 @@ sub_C20C1B:
     .i16
     rts
 
-sub_C20C33:
+; Sets palette row $0F to $48, then falls into SetupObj_SpawnAtRandomOffset.
+SetupObj_SpawnAtRandomWithPalette:
     .a16
     lda #$0048
     .i16
     ldx #$000F
-    jsr sub_C226F9
+    jsr Setup_SetPaletteRow
 
-sub_C20C3C:
+; Spawns object $3197 (an explosion, object_2) at a random offset (-32..+31, -64..-1) from the
+; current object, with the object's camera bits and flags $A920.
+SetupObj_SpawnAtRandomOffset:
     .a16
     lda #$0040
     jsr sub_C2300B
@@ -1756,18 +1859,18 @@ sub_C20C3C:
     lda #$0040
     jsr sub_C2300B
     sta z:$9B
-    ldx z:$87
-    lda a:$002B,x
+    ldx z:<setupCurObject
+    lda a:SetupObject::mapX,x
     sta z:$95
-    lda a:$0032,x
+    lda a:SetupObject::mapY,x
     sta z:$97
-    lda a:$0098,x
-    and #$0003
+    lda a:SetupObject::flags,x
+    and #SETUPOBJ_CAMERA_MASK
     ora #$A920
     tay
     .i16
     ldx #$3197
-    jsr sub_C20D53
+    jsr SetupObj_Allocate
     bcs @loc_C20C86
     lda z:$99
     sec
@@ -1776,21 +1879,22 @@ sub_C20C3C:
     inc a
     clc
     adc z:$95
-    sta a:$002B,x
+    sta a:SetupObject::mapX,x
     lda z:$9B
     sec
     sbc #$0040
     clc
     adc z:$97
-    sta a:$0032,x
+    sta a:SetupObject::mapY,x
 @loc_C20C86:
-    ldx z:$87
+    ldx z:<setupCurObject
     rts
 
-sub_C20C89:
-    ldx z:$87
+; Rotates each palette row of paletteRows by one colour (bgPaletteShadow, colours 2-15).
+SetupObj_CyclePaletteRows:
+    ldx z:<setupCurObject
 @loc_C20C8B:
-    lda a:$0018,x
+    lda a:SetupObject::paletteRows,x
     .a16
     and #$00FF
     beq @loc_C20CDD
@@ -1803,13 +1907,13 @@ sub_C20C89:
     clc
     adc #$001E
     adc #$0600
-    sta z:$0C
+    sta z:<setupCallVector
     lda z:$1A
     clc
     adc #$0004
     adc #$0600
     sta z:$0F
-    lda ($0C)
+    lda (<setupCallVector)
     sta z:$95
     lda z:$1A
     clc
@@ -1837,23 +1941,26 @@ sub_C20C89:
     inx
     bra @loc_C20C8B
 @loc_C20CDD:
-    ldx z:$87
+    ldx z:<setupCurObject
     rts
 
-sub_C20CE0:
+; Sets the frame bank (framePtr+2) to $C7. In: X = object.
+SetupObj_SelectFrameBankC7:
     sep #$20
     .a8
     lda #$C7
-    sta a:$00A2,x
+    sta a:SetupObject::framePtr+2,x
     rep #$20
     .a16
     rts
 
-sub_C20CEA:
+; Clears the object records 7E:E600-F7FF, 7E:0800-0A1F and 7E:0E60-105F by fixed-source WRAM
+; DMA of Setup_ZeroByte.
+SetupObj_ClearAll:
     .a16
     lda #$E600
     sta f:WMADDL
-    lda #$0D52
+    lda #.loword(Setup_ZeroByte)
     sta f:A1TL7
     lda #$1200
     sta f:DASL7
@@ -1865,7 +1972,7 @@ sub_C20CEA:
     sta f:DMAP7
     lda #$80
     sta f:BBAD7
-    lda #$C2
+    lda #^Setup_ZeroByte
     sta f:A1B7
     lda #$80
     sta f:MDMAEN
@@ -1892,9 +1999,14 @@ sub_C20CEA:
     rep #$20
     .a16
     rts
+
+Setup_ZeroByte:
     .byte $00
 
-sub_C20D53:
+; Allocates an object record. In: X = updateHandler, Y = flags (SETUPOBJ_UPPER_SLOT searches
+; records 3-8 only). Out: carry clear, X = record, the record's state cleared; carry set if
+; all records are busy. Note: the original clears 7E:0018/001A (no ,x), not paletteRows.
+SetupObj_Allocate:
     stx z:$66
     sty z:$68
     sep #$20
@@ -1903,22 +2015,22 @@ sub_C20D53:
     ldx #$0000
     lda z:$69
     bit #$20
-    beq @loc_C20D65
+    beq @findFree
     ldx #$0003
-@loc_C20D65:
-    lda a:tileStreamList+608,x
-    beq @loc_C20D74
+@findFree:
+    lda a:setupObjectBusy,x
+    beq @found
     inx
     cpx #$0009
-    bne @loc_C20D65
+    bne @findFree
     rep #$20
     .a16
     sec
     rts
-@loc_C20D74:
+@found:
     .a8
     lda #$01
-    sta a:tileStreamList+608,x
+    sta a:setupObjectBusy,x
     rep #$20
     .a16
     txa
@@ -1929,165 +2041,178 @@ sub_C20D53:
     adc #$E600
     tax
     lda z:$68
-    sta a:$0098,x
+    sta a:SetupObject::flags,x
     lda z:$66
-    stz a:oamHighBit,x
-    sta a:drawnY2,x
-    stz a:$0094,x
-    stz a:tileAnimVram,x
-    stz a:cameraX2+1,x
-    stz a:tileAnimFlags,x
-    stz a:$0070,x
+    stz a:Actor::pendingHits,x
+    sta a:SetupObject::updateHandler,x
+    stz a:SetupObject::state,x
+    stz a:SetupObject::stateTimer,x
+    stz a:SetupObject::frameCounter,x
+    stz a:SetupObject::actionHandler,x
+    stz a:SetupObject::drawFlags,x
     stz a:$0062,x
-    stz a:$00A3,x
-    stz a:drawnX1,x
+    stz a:SetupObject::paletteBase,x
+    stz a:SetupObject::pieceXOffset,x
     stz a:$0018
     stz a:$001A
     pla
     clc
     rts
 
-sub_C20DB2:
+; Runs one frame of every busy object: loads the cell table on phase 0, skips objects not in this
+; frame's phase (SETUPOBJ_EVERY_FRAME overrides), and objects with a state during events or
+; dialogue; then character offsets, combat, and the handler (SetupObj_CallHandler). Carry set
+; from the handler frees the record, else SetupObj_PostUpdate.
+SetupObj_UpdateAll:
     stz a:tileStreamList+617
     sep #$20
     .a8
     lda a:fieldFramePhase
-    sta a:$02C9
+    sta a:setupFramePhase
     bne @loc_C20DC2
-    jsr sub_C20E6A
+    jsr SetupObj_LoadCellTable
 @loc_C20DC2:
-    stz z:$CA
+    stz z:<cellUploadCount
     .i16
     ldx #$0000
-
-loc_C20DC7:
-    lda a:tileStreamList+608,x
-    beq loc_C20E39
+@nextObject:
+    lda a:setupObjectBusy,x
+    beq @skip
     phx
     rep #$20
     .a16
     txa
-    sta z:$8B
+    sta z:<setupCurIndex
     xba
     asl a
     clc
     adc #$E600
     tax
-    stx z:$87
-    lda z:$8B
+    stx z:<setupCurObject
+    lda z:<setupCurIndex
     xba
     lsr a
     clc
     adc #$F800
-    sta z:$89
-    lda a:$0098,x
-    bit #$4000
+    sta z:<setupCurPieces
+    lda a:SetupObject::flags,x
+    bit #SETUPOBJ_EVERY_FRAME
     bne @loc_C20DF8
-    lda a:$0099,x
-    eor a:$02C9
+    lda a:SetupObject::flags+1,x
+    eor a:setupFramePhase
     and #$0003
-    bne loc_C20E36
+    bne @next
 @loc_C20DF8:
-    lda a:$0098,x
-    bit #$2000
-    bne @loc_C20E1E
-    lda a:$0094,x
+    lda a:SetupObject::flags,x
+    bit #SETUPOBJ_UPPER_SLOT
+    bne @callHandler
+    lda a:SetupObject::state,x
     beq @loc_C20E16
     lda f:eventFlags+255
     bit #$0001
-    bne loc_C20E36
+    bne @next
     lda a:dialogueRequests
     bit #$0040
-    bne loc_C20E36
+    bne @next
 @loc_C20E16:
-    jsr sub_C20E9B
-    jsr sub_C20F27
-    ldx z:$87
-@loc_C20E1E:
-    jsr sub_C20F83
-    .incbin "rom/C20E21.bin"
-
-sub_C20E33:
-    jsr sub_C20E42
-
-loc_C20E36:
+    jsr SetupObj_MeasureCharacterOffsets
+    jsr SetupObj_UpdateCombat
+    ldx z:<setupCurObject
+@callHandler:
+    jsr SetupObj_CallHandler
+@handlerReturned:
+    ldx z:<setupCurObject               ; JMP ($0276) handlers return here by RTS: carry set = free the record
+    bcc @keepRecord
+    stz a:$0000,x
+    stz a:drawnX2,x
     plx
     sep #$20
     .a8
-
-loc_C20E39:
+    stz a:setupObjectBusy,x
+    bra @skip
+@keepRecord:
+    jsr SetupObj_PostUpdate
+@next:
+    plx
+    sep #$20
+@skip:
     inx
-    .i16
     cpx #$0009
-    bne loc_C20DC7
+    bne @nextObject
     rep #$20
     .a16
     rts
 
-sub_C20E42:
-    lda a:$0098,x
+; After the handler: a SETUPOBJ_BG_FRAME object sets the BG origin to its position; an
+; SETUPOBJ_ANIMATED object steps its sprite script. In: X = object.
+SetupObj_PostUpdate:
+    lda a:SetupObject::flags,x
     .a16
-    bit #$0008
+    bit #SETUPOBJ_BG_FRAME
     beq @loc_C20E5E
-    lda a:$002B,x
-    sta a:$0FB0
-    lda a:$0066,x
+    lda a:SetupObject::mapX,x
+    sta a:setupBgOriginX
+    lda a:SetupObject::z,x
     lsr a
-    eor z:$C7
+    eor z:<setupAllOnes
     inc a
     clc
-    adc a:$0032,x
-    sta a:$0FB2
+    adc a:SetupObject::mapY,x
+    sta a:setupBgOriginY
 @loc_C20E5E:
-    lda a:$0098,x
-    bit #$0800
+    lda a:SetupObject::flags,x
+    bit #SETUPOBJ_ANIMATED
     beq @loc_C20E69
-    jsr sub_C213AD
+    jsr SetupObj_UpdateAnimation
 @loc_C20E69:
     rts
 
-sub_C20E6A:
+; Copies 77 bytes of the cell table from C1:(setupCellTableSource) to cellSlotTiles and resets
+; the low/high cell cursors (0, $30). 8-bit A on entry.
+SetupObj_LoadCellTable:
     .a8
     lda #$C1
-    sta z:$78
+    sta z:<(setupWorkPtr+2)
     lda #$00
     sta f:WMADDH
     rep #$20
     .a16
     lda #$0F55
     sta f:WMADDL
-    lda z:$CB
-    sta z:$76
+    lda z:<setupCellTableSource
+    sta z:<setupWorkPtr
     sep #$30
     .a8
     .i8
     ldy #$00
 @loc_C20E85:
-    lda [$76],y
+    lda [<setupWorkPtr],y
     sta f:WMDATA
     iny
     cpy #$4D
     bne @loc_C20E85
-    stz a:$0FA8
+    stz a:cellLowNext
     lda #$30
-    sta a:$0FAA
+    sta a:cellHighNext
     rep #$10
     .i16
     rts
 
-sub_C20E9B:
-    stz a:bg3SceneState,x
-    stz a:$0055,x
-    lda a:$002B,x
+; Stores, for each character 0-2, |dx| and |dy| (max $80) from the object in charOffsets; byte
+; +2 of each triple has bit 7 if the character is right of it, bit 6 if below.
+SetupObj_MeasureCharacterOffsets:
+    stz a:SetupObject::charOffsets+2,x
+    stz a:SetupObject::charOffsets+5,x
+    lda a:SetupObject::mapX,x
     sta z:$46
-    lda a:$0032,x
+    lda a:SetupObject::mapY,x
     sta z:$4E
     .i16
     ldy #$0000
 @loc_C20EAE:
     lda z:$46
     sec
-    sbc a:$E002,y
+    sbc a:.loword(actors+2),y
     bmi @loc_C20EC7
     .a16
     cmp #$0080
@@ -2096,7 +2221,7 @@ sub_C20E9B:
 @loc_C20EBE:
     sep #$20
     .a8
-    sta a:$0050,x
+    sta a:SetupObject::charOffsets,x
     rep #$20
     .a16
     bra @loc_C20EDF
@@ -2109,15 +2234,15 @@ sub_C20E9B:
 @loc_C20ED3:
     sep #$20
     .a8
-    sta a:$0050,x
+    sta a:SetupObject::charOffsets,x
     lda #$80
-    sta a:bg3SceneState,x
+    sta a:SetupObject::charOffsets+2,x
     rep #$20
     .a16
 @loc_C20EDF:
     lda z:$4E
     sec
-    sbc a:$E004,y
+    sbc a:.loword(actors+4),y
     bmi @loc_C20EF8
     cmp #$0080
     bcc @loc_C20EEF
@@ -2125,7 +2250,7 @@ sub_C20E9B:
 @loc_C20EEF:
     sep #$20
     .a8
-    sta a:$0051,x
+    sta a:SetupObject::charOffsets+1,x
     rep #$20
     .a16
     bra @loc_C20F13
@@ -2138,10 +2263,10 @@ sub_C20E9B:
 @loc_C20F04:
     sep #$20
     .a8
-    sta a:$0051,x
+    sta a:SetupObject::charOffsets+1,x
     lda #$40
-    ora a:bg3SceneState,x
-    sta a:bg3SceneState,x
+    ora a:SetupObject::charOffsets+2,x
+    sta a:SetupObject::charOffsets+2,x
     rep #$20
     .a16
 @loc_C20F13:
@@ -2155,13 +2280,15 @@ sub_C20E9B:
     tay
     cmp #$0600
     bcc @loc_C20EAE
-    ldx z:$87
+    ldx z:<setupCurObject
     rts
 
-sub_C20F27:
-    ldx z:$87
-    jsr sub_C2058F
-    jsr sub_C2052E
+; Records strikes both ways, then runs the combat update (C0:002D): result 1 shows the damage
+; number (Actor_ShowNumberFar), 2 starts a hit reaction.
+SetupObj_UpdateCombat:
+    ldx z:<setupCurObject
+    jsr SetupObj_RecordStrikeOnCharacter
+    jsr SetupObj_RecordCharacterStrike
     jsl sub_C0002D
     sta z:$56
     .a16
@@ -2171,12 +2298,12 @@ sub_C20F27:
     beq @loc_C20F48
     cmp #$0002
     bne @loc_C20F58
-    jsr sub_C20F59
+    jsr SetupObj_StartHitReaction
     rts
 @loc_C20F48:
     stx z:$46
     sty z:$4E
-    lda z:$87
+    lda z:<setupCurObject
     and #$1FFF
     tax
     lda z:$46
@@ -2184,7 +2311,9 @@ sub_C20F27:
 @loc_C20F58:
     rts
 
-sub_C20F59:
+; For a hit of kind 8 or 9 (high byte of z:$56): sets hitReaction bit 0 plus bits 5-7 from
+; bits 4-6, and colorCycle = $C0.
+SetupObj_StartHitReaction:
     lda z:$56
     xba
     .a16
@@ -2196,34 +2325,41 @@ sub_C20F59:
 @loc_C20F69:
     sep #$20
     .a8
-    ldx z:$87
-    lda a:$0034,x
+    ldx z:<setupCurObject
+    lda a:SetupObject::hitReaction,x
     and #$70
     asl a
     ora #$01
-    ora a:$0034,x
-    sta a:$0034,x
+    ora a:SetupObject::hitReaction,x
+    sta a:SetupObject::hitReaction,x
     lda #$C0
-    sta a:nmiVector,x
+    sta a:Actor::colorCycle,x
     rep #$20
     .a16
 @loc_C20F82:
     rts
 
-sub_C20F83:
-    inc a:tileAnimVram,x
-    inc a:cameraX2+1,x
-    lda a:drawnY2,x
-    sta z:$76
-    jmp ($0276)
+; Calls the object's updateHandler through JMP (setupWorkPtr) after counting stateTimer and
+; frameCounter. The handler returns by RTS to SetupObj_UpdateAll with carry set to free the
+; record. In: X = object, 16-bit A/X/Y.
+SetupObj_CallHandler:
+    inc a:SetupObject::stateTimer,x
+    inc a:SetupObject::frameCounter,x
+    lda a:SetupObject::updateHandler,x
+    sta z:<setupWorkPtr
+    jmp (setupWorkPtr)
 
-sub_C20F91:
+; Draws one object. In: X = record offset from 7E:E000. Sets the current object, scrolls the BG
+; for a SETUPOBJ_BG_FRAME object, skips non-LOW_CELLS objects while mapEntityMode bit 6, runs
+; the colour commands and the action handler, handles flicker (SETUPOBJ_DRAW_FLICKER: every
+; other frame hidden), then emits the sprite pieces at oamIndex and sets setupDrawnFlag.
+SetupObj_Draw:
     txa
-    sta z:$8B
+    sta z:<setupCurIndex
     clc
     .a16
     adc #$E000
-    sta z:$87
+    sta z:<setupCurObject
     tax
     sec
     sbc #$E600
@@ -2231,56 +2367,56 @@ sub_C20F91:
     lsr a
     clc
     adc #$F800
-    sta z:$89
-    lda a:$0098,x
-    sta z:$8D
-    bit #$0008
+    sta z:<setupCurPieces
+    lda a:SetupObject::flags,x
+    sta z:<setupCurFlags
+    bit #SETUPOBJ_BG_FRAME
     beq @loc_C20FB4
-    jsr sub_C2102B
+    jsr SetupObj_ScrollBgToObject
 @loc_C20FB4:
-    ldx z:$87
+    ldx z:<setupCurObject
     lda a:mapEntityMode
-    bit #$0040
+    bit #SETUPOBJ_HFLIP
     beq @loc_C20FC7
-    lda a:$0098,x
-    bit #$1000
+    lda a:SetupObject::flags,x
+    bit #SETUPOBJ_LOW_CELLS
     bne @loc_C20FC7
     rts
 @loc_C20FC7:
-    jsr sub_C210AC
-    jsr sub_C211F4
-    ldx z:$87
-    lda a:$0070,x
-    bit #$0004
+    jsr SetupObj_RunColorCommands
+    jsr SetupObj_RunActionHandler
+    ldx z:<setupCurObject
+    lda a:SetupObject::drawFlags,x
+    bit #SETUPOBJ_DRAW_FLICKER
     beq @loc_C20FEF
-    bit #$0002
+    bit #SETUPOBJ_DRAW_HIDDEN
     beq @loc_C20FE6
-    lda #$0002
-    eor a:$0070,x
-    sta a:$0070,x
+    lda #SETUPOBJ_DRAW_HIDDEN
+    eor a:SetupObject::drawFlags,x
+    sta a:SetupObject::drawFlags,x
     rts
 @loc_C20FE6:
-    lda #$0002
-    ora a:$0070,x
-    sta a:$0070,x
+    lda #SETUPOBJ_DRAW_HIDDEN
+    ora a:SetupObject::drawFlags,x
+    sta a:SetupObject::drawFlags,x
 @loc_C20FEF:
     lda a:oamIndex
     lsr a
     lsr a
-    sta z:$7F
+    sta z:<setupOamSlot
     lda a:oamHighBit
     sta z:$81
     lda #$0080
     sta z:$83
-    jsr sub_C21F80
-    lda z:$7F
+    jsr SetupObj_DrawPieces
+    lda z:<setupOamSlot
     asl a
     asl a
     sta a:oamIndex
-    lda z:$7F
+    lda z:<setupOamSlot
     and #$0003
     tax
-    lda z:$7F
+    lda z:<setupOamSlot
     lsr a
     lsr a
     tay
@@ -2293,5 +2429,5 @@ sub_C20F91:
     rep #$20
     .a16
     lda #$0001
-    sta a:$0FAC
+    sta a:setupDrawnFlag
     rts
