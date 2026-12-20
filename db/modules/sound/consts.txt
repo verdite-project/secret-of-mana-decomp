@@ -1,0 +1,39 @@
+# Host command ids written to soundCommand ($1E00) before jsl Sound_Command.
+# See docs/formats/sound.md for operands.
+SOUND_CMD_NONE              $00 SoundCommand
+SOUND_CMD_PLAY_SONG         $01 SoundCommand
+SOUND_CMD_PLAY_SFX          $02 SoundCommand
+SOUND_CMD_BUILTIN_SFX       $10 SoundCommand
+SOUND_CMD_MACRO             $70 SoundCommand
+SOUND_CMD_MUSIC_VOLUME      $80 SoundCommand
+SOUND_CMD_MUSIC_FADE_REPORT $83 SoundCommand
+SOUND_CMD_TEMPO             $86 SoundCommand
+SOUND_CMD_PITCH             $89 SoundCommand
+SOUND_CMD_STOP_ALL          $F0 SoundCommand
+SOUND_CMD_STOP_MUSIC        $F1 SoundCommand
+SOUND_CMD_STOP_SFX          $F2 SoundCommand
+SOUND_CMD_STEREO            $F3 SoundCommand
+SOUND_CMD_MONO              $F4 SoundCommand
+SOUND_CMD_MUTE_VOICES       $F5 SoundCommand
+SOUND_CMD_PAUSE             $F6 SoundCommand
+SOUND_CMD_RESUME            $F7 SoundCommand
+SOUND_CMD_FAST_FORWARD      $F8 SoundCommand
+SOUND_CMD_FAST_FORWARD_2    $F9 SoundCommand
+SOUND_CMD_FAST_FORWARD_OFF  $FA SoundCommand
+SOUND_CMD_SIGNAL            $FB SoundCommand
+SOUND_CMD_SWAP_SFX_SIDES    $FC SoundCommand
+SOUND_CMD_TRANSFER          $FE SoundCommand
+SOUND_CMD_LEVEL_METER       $FF SoundCommand
+# ARAM layout used by the upload code (driver: src/sound/spc/)
+SOUND_ARAM_DRIVER           $0200 SoundAram
+SOUND_ARAM_SONG             $1A00 SoundAram
+SOUND_ARAM_SFX_TABLE        $2C00 SoundAram
+SOUND_ARAM_BOOT_SAMPLES     $4800 SoundAram
+SOUND_ARAM_SONG_TUNING      $1840 SoundAram
+SOUND_ARAM_SONG_DIRECTORY   $1980 SoundAram
+SOUND_ARAM_SONG_ADSR        $18C0 SoundAram
+SOUND_ARAM_STATIC_DIRECTORY $1900 SoundAram
+SOUND_ARAM_STATIC_ADSR      $1880 SoundAram
+SOUND_ARAM_STATIC_TUNING    $1800 SoundAram
+SOUND_SONG_SIZE_LIMIT       $1200 SoundAram
+SOUND_ECHO_BUFFER_END_HI    $FA   SoundAram

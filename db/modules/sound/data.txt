@@ -1,0 +1,5 @@
+# Upload list: entry i of Sound_UploadSources (bank $C3, a length word then the data)
+# goes to ARAM address i of Sound_UploadTargets.
+C3:0008-C3:0014 ptr16                # driver, sfx sequences, sfx samples, sfx directory, static ADSR, static tuning
+C3:0014-C3:0020 words cols=6         # ARAM targets of the six blocks
+C3:0020-C3:002C ptr16                # unreferenced: songs, samples, loops, ADSR, tuning, song instruments

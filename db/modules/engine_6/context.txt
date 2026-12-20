@@ -1,0 +1,8 @@
+# Event VM. Event_TriggerFarResetDP sets D = $0000, DB = $7E (C1:E759-E762); the other
+# far entries set DB = $7E and are called from the main loop with D = $0000, which the
+# handlers rely on (they reach the same variables as z:$D9 and a:$00D9,y).
+C1:E766-C1:E769 D=$0000 DB=$7E scope=eventVm
+C1:E776-C1:E779 D=$0000 DB=$7E scope=eventVm
+C1:E77B-C1:F3F3 D=$0000 DB=$7E scope=eventVm
+# Sound pan helpers and the anim-script commands read the sound variables as absolute
+# addresses only; no D context needed.

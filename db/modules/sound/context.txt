@@ -1,0 +1,8 @@
+# Sound_InitBody and Sound_CommandBody set DB = $00 and D = $1E00 before touching any
+# variable (C3:0038-0040, C3:016C-0174); every other routine is reached only from them.
+C3:0041-C3:0160 D=$1E00 DB=$00
+C3:0175-C3:06C8 D=$1E00 DB=$00
+C3:00A1-C3:00E2 scope=soundBlockCopy
+C3:067E-C3:06C8 scope=soundBlockCopy
+C3:02AC-C3:02E7 scope=soundInstrLists
+C3:04CB-C3:0520 scope=soundSampleTables

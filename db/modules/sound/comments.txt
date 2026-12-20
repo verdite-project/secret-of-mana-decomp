@@ -1,0 +1,51 @@
+C3:0000 head Cold start of the sound driver: uploads the SPC700 program and the built-in
+C3:0000 head sound effects, or, if the driver is already running, just stops everything.
+C3:0000 head   Called with jsl; preserves all registers.
+C3:0003 eol  filler between the two entry vectors
+C3:0004 head Runs the host command in soundCommand with operands soundOperands..+2.
+C3:0004 head   Called with jsl after the caller stores the command; preserves all registers.
+C3:0004 head   The command byte is cleared once it is taken (0 = nothing to do).
+C3:0008 pre  ROM blocks uploaded at cold start (bank $C3), each a length word then data
+C3:0014 pre  ARAM address of each block in Sound_UploadSources
+C3:0020 pre  addresses of the song tables; nothing reads this list
+C3:002C head Body of Sound_Init. Sets DB = $00 and D = $1E00, waits for the IPL ready
+C3:002C head signature $BBAA, then sends the six blocks of Sound_UploadSources with the
+C3:002C head IPL protocol, starts the driver at SOUND_ARAM_DRIVER, clears the variables,
+C3:002C head sets the sample base and the default echo, and returns through Sound_Exit.
+C3:004F pre  no IPL signature: driver already running if the sample base is intact and
+C3:004F pre  the last command was STOP_ALL; then close the transfer and stop everything
+C3:007E pre  IPL handshake: wait for $BBAA, send the first block address and $CC
+C3:0106 pre  all blocks sent: jump to the driver
+C3:0122 eol  clear soundCommand..$1EFF
+C3:012E pre  song samples go after the built-in sfx samples
+C3:014A pre  default echo delay 2; buffer start = end - delay * $800
+C3:0160 head Body of Sound_Command: sets DB = $00, D = $1E00 and dispatches the command.
+C3:0175 head Dispatches soundCommand: 0 returns, $01 loads a song, $70-$7F expands a
+C3:0175 head macro, everything else is sent to the driver as is.
+C3:018D head Common exit: restores the registers saved by Sound_InitBody/Sound_CommandBody
+C3:018D head and returns to the jsl caller.
+C3:0198 head PLAY_SONG: operand 1 = song, operand 2 = echo preset (low nibble) and fade
+C3:0198 head (high nibble), operand 3 = volume. Does nothing if the song is already playing.
+C3:0198 head Saves the current song as the previous one, sends the song number, sets the
+C3:0198 head echo, uploads the song data to SOUND_ARAM_SONG, then works out which of the
+C3:0198 head song's instruments are already in ARAM, frees the rest, packs the kept samples,
+C3:0198 head uploads the missing ones and their tuning, directory and ADSR entries.
+C3:01A8 pre  music still playing and a fade requested: tell the driver first
+C3:020C eol  last song overwrote the sfx sequences: send them again
+C3:025D pre  a song this long overruns the sfx sequences at SOUND_ARAM_SFX_TABLE
+C3:029D pre  build the list of instruments the new song wants
+C3:0379 pre  move the kept samples down to close the gaps
+C3:0400 pre  upload the missing samples after the last kept one
+C3:04C2 pre  stage tuning, directory and ADSR entries for the song's instruments
+C3:0527 pre  send the three staged tables (D = $1F00 while they are read)
+C3:059F head Sends soundCommand and its three operands to the driver and waits for the echo.
+C3:059F head STOP_ALL and STOP_MUSIC first save the current song as the previous one and
+C3:059F head mark no song playing. Returns through Sound_Exit.
+C3:05DF head Unreferenced: computes an offset from $1E15 and $1EFA. No caller in the ROM.
+C3:05F3 head Command $70-$7F: replaces the command and operand 2 with the pair stored in
+C3:05F3 head Sound_CommandMacros for that id and dispatches it again.
+C3:060A head Sends the echo preset selected by soundOperands+1 (low nibble) from Sound_EchoPresets:
+C3:060A head delay, feedback, volume and FIR set. Changes the echo buffer start, and the
+C3:060A head sample slots that now overlap the buffer, when the delay differs from soundEchoDelay.
+C3:067E head Uploads Sound_SfxSequenceBlock again to SOUND_ARAM_SFX_TABLE (a long song
+C3:067E head overwrote it).
