@@ -187,7 +187,7 @@ Actor_ApplyRefreshFlags:
     jsl Ai_StartFar
     plx
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @reloadType
     phx
     phb
@@ -230,14 +230,14 @@ Actor_ApplyRefreshFlags:
     xba
     bpl @otherStatusBits
     jsr Actor_ClearActionState
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @testDown
     jsl Actor_ResetAttackCharge
 @testDown:
     lda a:.loword(actors+Actor::status+1),x
     bpl @checkPartyWiped
     stz a:.loword(actors+Actor::aiMoveActive),x
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @return
     lda a:.loword(actors+Actor::controllerMask),x
     bne @dropController
@@ -308,13 +308,13 @@ Actor_ApplyRefreshFlags:
     bit #$60
     beq @noControlChange
 @controlStatusChanged:
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @keepState
     lda a:.loword(actors+Actor::status+1),x
-    bit #$41
+    bit #.hibyte(STATUS_SPACED_OUT|STATUS_ENGULFED)
     bne @lostControl
     lda a:.loword(actors+Actor::status),x
-    bit #$60
+    bit #STATUS_FROZEN|STATUS_PETRIFIED
     beq @regainControl
 @lostControl:
     lda a:.loword(actors+Actor::heldControllerMask),x
@@ -370,7 +370,7 @@ Actor_ApplyRefreshFlags:
     rts
 
 ; Stops actor X (Actor_StopMotion) and clears actionKind, animId, effectPieceCount, effectState,
-; weaponTrailActive, actors+100, actors+98 and moveTimer. Expects A 8-bit (its sep #$20 is skipped
+; weaponTrailActive, aiWaitAnimEnd, aiMoveFrames and moveTimer. Expects A 8-bit (its sep #$20 is skipped
 ; when effectState is 0).
 Actor_ClearActionState:
     jsr Actor_StopMotion

@@ -55,7 +55,7 @@ World_ExpandMode7Tiles:
     sta a:VMADDH
     lda #$C6
     sta z:m7PixelSource+2
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     ldx #$20
 @pixelLoop:
@@ -103,7 +103,7 @@ World_LoadSpriteTiles:
     bne @loadFixed
     jmp World_LoadPartySpriteTiles
 @loadFixed:
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     lda #$00
     sta a:VMADDL
@@ -116,7 +116,7 @@ World_LoadSpriteTiles:
     inx
     cpx #$07
     bcc @copyDmaParams
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     rts
 
@@ -197,13 +197,13 @@ Palette_Upload:
     stx a:CGADD
     lda #$0600
     sta a:A1TL7
-    lda #$2200
+    lda #DMAP_1REG | (<CGDATA << 8)
     sta a:DMAP7
     ldx #$00
     stx a:A1B7
     lda #$0200
     sta a:DASL7
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     rts
 
@@ -215,22 +215,22 @@ World_LoadTiles:
     .a16
     sep #$10
     .i8
-    ldy #$80
+    ldy #VMAIN_INCREMENT_HIGH
     sty a:VMAIN
     ldy #$00
     sty a:A1B7
     lda #$0000
     sta a:A1TL7
-    lda #$1809
+    lda #DMAP_2REGS|DMAP_FIXED | (<VMDATAL << 8)
     sta a:DMAP7
     stz z:vramFillValue
     lda #$5000
     sta a:VMADDL
     lda #$1000
     sta a:DASL7
-    ldy #$80
+    ldy #DMA_CH7
     sty a:MDMAEN
-    lda #$1908
+    lda #DMAP_1REG|DMAP_FIXED | (<VMDATAH << 8)
     sta a:DMAP7
     ldx #$00
 @nextFill:
@@ -249,7 +249,7 @@ World_LoadTiles:
     bcc @nextFill
     sep #$20
     .a8
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     lda #^Gfx_WorldBgTiles
     sta a:A1B7
@@ -272,7 +272,7 @@ Dma_StartChannel7:
     sty a:DASL7
     sep #$20
     .a8
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     rts
 
@@ -293,13 +293,13 @@ World_ReadBackVram:
     sep #$30
     .a8
     .i8
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     lda #$7E
     sta a:A1B7
     rep #$20
     .a16
-    lda #$3A80
+    lda #DMAP_1REG|DMAP_B_TO_A | (<VMDATAHREAD << 8)
     sta a:DMAP7
     lda #$1000
     sta a:DASL7
@@ -310,7 +310,7 @@ World_ReadBackVram:
     sep #$20
     .a8
     lda a:VMDATAHREAD
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     rep #$20
     .a16
@@ -327,7 +327,7 @@ World_ReadBackVram:
     sep #$20
     .a8
     lda a:VMDATAHREAD
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     rep #$20
     .a16
@@ -344,12 +344,12 @@ World_ReadBackVram:
     sep #$20
     .a8
     lda a:VMDATAHREAD
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     jsr World_SyncArrivalBottomRows
     rep #$20
     .a16
-    lda #$1900
+    lda #DMAP_1REG | (<VMDATAH << 8)
     sta a:DMAP7
     lda #$0400
     sta a:DASL7
@@ -359,7 +359,7 @@ World_ReadBackVram:
     sta a:VMADDL
     sep #$20
     .a8
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     rts
 

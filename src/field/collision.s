@@ -74,7 +74,7 @@ Actor_SteerAroundObstacle:
     rtl
 
 ; Follower moving only vertically: sidestepSideCell = the cell one row ahead in its y direction
-; (wrapping at layer1Height). Toggles actors+46 bit 0 to pick one side per call (alternating right
+; (wrapping at layer1Height). Toggles trailHitMask bit 0 to pick one side per call (alternating right
 ; and left) and tests up to 4 columns that way; at the first free one sets xSpeed = 3 (right) or $83
 ; (left) and moveTimer = 6 * columns + 2. All 4 blocked: nothing. In: X = actor, sidestepCell.
 Actor_SidestepHorizontally:
@@ -242,7 +242,7 @@ Map_IsTileSolid:
     rts
 
 ; Follower moving only horizontally: sidestepSideCell = the cell one column ahead in its x
-; direction. Toggles actors+46 bit 0 to pick down or up (alternating) and tests up to 4 rows that way;
+; direction. Toggles trailHitMask bit 0 to pick down or up (alternating) and tests up to 4 rows that way;
 ; at the first free one sets ySpeed = 3 (down) or $83 (up) and moveTimer = 6 * rows + 8. All 4
 ; blocked: nothing. In: X = actor, sidestepCell.
 Actor_SidestepVertically:
@@ -378,7 +378,8 @@ Actor_ReverseVerticalSpeed:
 ; [moveLayerCells]/[moveTileProps] for actor moveActor. Destination tile at or above
 ; firstTriggerTile: blocks objects, AI-driven characters unless its properties bit 14, and
 ; player-driven ones while eventState or actionKind (not during mapChangeState). Property bit 12
-; blocks objects and busy characters too; bit 3 = free; else Map_TestStepByAxes.
+; blocks objects and busy characters too; bit 3 = free (only tested when bit 12 is clear: with bit 12 set
+; the and #$08 sees the zero busy test); else Map_TestStepByAxes.
 ; Out: carry set = blocked; X = moveActor. Entered with jsl (Actor_CheckTargetTile); D = $0000.
 Map_TestActorStep:
     sep #$20
@@ -450,7 +451,7 @@ Map_TestActorStep:
     lda z:stepTargetTile
     cmp z:firstTriggerTile
     bcc @notTrigger
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @blocked
     lda a:.loword(actors+Actor::controllerMask),x
     bne @controlled
@@ -475,7 +476,7 @@ Map_TestActorStep:
     sep #$20
     .a8
     beq @testPassable
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @blocked
     lda z:eventState
     ora a:.loword(actors+Actor::actionKind),x
@@ -900,8 +901,9 @@ Unused_Map_TestStepBothAxes:
 ; (stepTileX/Y, stepCellProps, stepCellSubShape) and, while the moveFootprint span reaches past
 ; its left edge, the cells to the left. Layer walls (shape 3, or 1/2 opposite moveLayerFlags) block;
 ; moving straight up/down near a wall corner (x < 8 here, >= 8 in the left cell) gives
-; stepBlockShape 8/9 for a slide; slope sub-shapes 4-7 block by comparing x and y in the tile and
-; set stepBlockShape = the shape. Out: carry set = blocked, stepBlockShape (0 = plain stop).
+; stepBlockShape 8/9 for a slide (probe tile: 9 down, 8 up; left cell: the reverse); slope sub-shapes
+; 4-7 set stepBlockShape = the shape and block by comparing x and y in the tile (in a left cell 5 and 7
+; block outright, keeping a slide shape already set). Out: carry set = blocked, stepBlockShape (0 = plain stop).
 Map_TestTileShapeVertical:
     sep #$20
     .a8

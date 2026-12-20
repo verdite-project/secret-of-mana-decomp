@@ -249,50 +249,50 @@ Flyer_PlaceObjects:
     php
     rep #$20
     .a16
-    lda z:$01
+    lda z:FlyerVars::frame
     and #$00FF
     asl a
     tax
-    lda f:$7E5F26,x
+    lda f:flyerFrames,x
     tay
     .i16
     ldx #$0000
     lda #$0009
-    sta z:$20
+    sta z:FlyerVars::piecesLeft
 @pieceLoop:
-    stx z:$22
-    lda z:$0C,x
+    stx z:FlyerVars::pieceIndexOrTile
+    lda z:FlyerVars::objects,x
     tyx
     tay
-    lda f:$7E5F26,x
+    lda f:flyerFrames,x
     and #$003F
     clc
-    adc z:$07
+    adc z:FlyerVars::posY
     sta a:SprObject::yPos,y
     sep #$20
     .a8
-    lda f:$7E5F26,x
+    lda f:flyerFrames,x
     inx
-    eor f:$7E5F26,x
-    eor z:$00
+    eor f:flyerFrames,x
+    eor z:FlyerVars::pieceFlipBits
     and #$C0
     sta a:SprObject::flags,y
     rep #$20
     .a16
-    lda f:$7E5F26,x
+    lda f:flyerFrames,x
     inx
     and #$003F
     clc
-    adc z:$0A
+    adc z:FlyerVars::posX
     sta a:SprObject::xPos,y
     phx
     tyx
     jsr Spr_Update
     ply
-    ldx z:$22
+    ldx z:FlyerVars::pieceIndexOrTile
     inx
     inx
-    dec z:$20
+    dec z:FlyerVars::piecesLeft
     bne @pieceLoop
     plp
     rts
@@ -305,15 +305,15 @@ Flyer_FreeObjects:
     .i16
     ldy #$0000
     lda #$09
-    sta z:$01
+    sta z:FlyerVars::frame
 @freeLoop:
     phy
-    ldx z:$0C,y
+    ldx z:FlyerVars::objects,y
     jsr Spr_Free
     ply
     iny
     iny
-    dec z:$01
+    dec z:FlyerVars::frame
     bne @freeLoop
     plp
     rts
@@ -328,47 +328,47 @@ Flyer_Init:
     .i16
     ldy #$0012
     lda #$09
-    sta z:$20
+    sta z:FlyerVars::piecesLeft
     lda #$F3
-    sta z:$22
+    sta z:FlyerVars::pieceIndexOrTile
 @objectLoop:
     phy
     lda #$01
     jsr Spr_Alloc
-    lda z:$22
+    lda z:FlyerVars::pieceIndexOrTile
     dec a
     sta a:SprObject::tile,x
     cmp #$F0
     bne @storeTile
     lda #$C0
 @storeTile:
-    sta z:$22
+    sta z:FlyerVars::pieceIndexOrTile
     lda #$07
     sta a:SprObject::palette,x
     ply
     dey
     dey
-    stx z:$0C,y
-    dec z:$20
+    stx z:FlyerVars::objects,y
+    dec z:FlyerVars::piecesLeft
     bne @objectLoop
-    stz z:$06
-    stz z:$09
-    stz z:$00
-    stz z:$01
+    stz z:FlyerVars::posYFrac
+    stz z:FlyerVars::posXFrac
+    stz z:FlyerVars::pieceFlipBits
+    stz z:FlyerVars::frame
     lda #$80
     jsr Rng_Below
     ora #$80
-    sta z:$02
+    sta z:FlyerVars::velocityY
     lda #$FF
-    sta z:$03
+    sta z:FlyerVars::velocityY+1
     lda #$00
     jsr Rng_Below
-    sta z:$04
+    sta z:FlyerVars::velocityX
     lda #$02
     jsr Rng_Below
     clc
     adc #$FC
-    sta z:$05
+    sta z:FlyerVars::velocityX+1
     lda #$40
     jsr Rng_Below
     rep #$20
@@ -376,9 +376,9 @@ Flyer_Init:
     and #$00FF
     clc
     adc #$0020
-    sta z:$07
+    sta z:FlyerVars::posY
     lda #$0100
-    sta z:$0A
+    sta z:FlyerVars::posX
     plp
     rts
 
@@ -389,34 +389,34 @@ Flyer_Move:
     sep #$20
     .a8
     jsr Flyer_PlaceObjects
-    lda z:$02
+    lda z:FlyerVars::velocityY
     clc
-    adc z:$06
-    sta z:$06
-    lda z:$03
-    adc z:$07
-    sta z:$07
-    lda z:$03
+    adc z:FlyerVars::posYFrac
+    sta z:FlyerVars::posYFrac
+    lda z:FlyerVars::velocityY+1
+    adc z:FlyerVars::posY
+    sta z:FlyerVars::posY
+    lda z:FlyerVars::velocityY+1
     and #$80
     beq @addYPosHigh
     lda #$FF
 @addYPosHigh:
-    adc z:$08
-    sta z:$08
-    lda z:$04
+    adc z:FlyerVars::posY+1
+    sta z:FlyerVars::posY+1
+    lda z:FlyerVars::velocityX
     clc
-    adc z:$09
-    sta z:$09
-    lda z:$05
-    adc z:$0A
-    sta z:$0A
-    lda z:$05
+    adc z:FlyerVars::posXFrac
+    sta z:FlyerVars::posXFrac
+    lda z:FlyerVars::velocityX+1
+    adc z:FlyerVars::posX
+    sta z:FlyerVars::posX
+    lda z:FlyerVars::velocityX+1
     and #$80
     beq @addXPosHigh
     lda #$FF
 @addXPosHigh:
-    adc z:$0B
-    sta z:$0B
+    adc z:FlyerVars::posX+1
+    sta z:FlyerVars::posX+1
     plp
     rts
 
@@ -444,29 +444,29 @@ Flyer_TaskMain:
     tax
     jsr Task_WaitMessage
     jsr Flyer_Init
-    stz z:$1E
+    stz z:FlyerVars::moveCount
 @moveLoop:
     jsr Flyer_Move
     ldx #$0002
     jsr Task_WaitMessage
-    lda z:$1E
+    lda z:FlyerVars::moveCount
     inc a
-    sta z:$1E
+    sta z:FlyerVars::moveCount
     and #$0003
     bne @checkAbove
     sep #$20
     .a8
-    lda z:$01
+    lda z:FlyerVars::frame
     inc a
     cmp #$0A
     bcc @storeFrame
     lda #$00
 @storeFrame:
-    sta z:$01
+    sta z:FlyerVars::frame
     rep #$20
     .a16
 @checkAbove:
-    lda z:$0A
+    lda z:FlyerVars::posX
     clc
     adc #$0028
     and #$8000

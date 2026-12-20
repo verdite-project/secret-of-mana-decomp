@@ -79,7 +79,7 @@ WorldMap_RunAutoFlight:
     rol a
     and #$03
     sta f:eventFlags+2
-    lda #$01
+    lda #SOUND_CMD_PLAY_SONG
     sta a:soundCommand
     lda #$0F
     sta a:soundOperands+2
@@ -90,7 +90,7 @@ WorldMap_RunAutoFlight:
 @playSound:
     jsl Sound_Command
     sep #$20
-    lda #$B1
+    lda #NMITIMEN_GAME
     sta a:NMITIMEN
     rts
 @orbitStep:

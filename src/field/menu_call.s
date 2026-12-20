@@ -22,7 +22,7 @@ Menu_CallAndApply:
     jsr Menu_RemapSpritePalettes
     sep #$20
     .a8
-    lda #$01
+    lda #NMI_REQUEST_FRAME
     sta z:nmiRequest
 @waitNmi:
     bit z:nmiRequest
@@ -48,7 +48,7 @@ Menu_CallAndApply:
     jsr Menu_ApplyResult
     plb
     sep #$20
-    lda #$06
+    lda #NMI_REQUEST_WAIT|NMI_REQUEST_PALETTE
     sta z:nmiRequest
 @waitResultNmi:
     bit z:nmiRequest
@@ -80,23 +80,23 @@ Oam_RemapSpritePalettes:
     asl a
     sta z:paletteShiftMask
 @nextSprite:
-    lda a:oamBuffer+2,y
+    lda a:oamBuffer+OamEntry::tile,y
     and #$0E00
     bit z:paletteShiftMask
     bpl @clearHighPalette
     cmp #$0800
     bcs @skipSprite
-    lda a:oamBuffer+2,y
+    lda a:oamBuffer+OamEntry::tile,y
     and #$F1FF
     ora #$0800
     bra @storeAttr
 @clearHighPalette:
     cmp #$0800
     bcc @skipSprite
-    lda a:oamBuffer+2,y
+    lda a:oamBuffer+OamEntry::tile,y
     and #$F1FF
 @storeAttr:
-    sta a:oamBuffer+2,y
+    sta a:oamBuffer+OamEntry::tile,y
 @skipSprite:
     iny
     iny

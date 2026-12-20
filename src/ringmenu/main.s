@@ -502,7 +502,7 @@ Shop_MainLoop:
     lda a:ringAnimState
     bne @checkRunning
     lda a:shopMode
-    cmp #$02
+    cmp #SHOP_MODE_SELL
     bne @rotateInput
     jsr RingMenu_HandleSwitchInput
 @rotateInput:
@@ -575,7 +575,7 @@ RingMenu_HandleRotateInput:
     bne @done
     lda a:ringPad+1
     ldx #$FF
-    bit #$01
+    bit #.hibyte(JOY_RIGHT)
     bne @directionPressed
     ldx #$01
     bit #$02
@@ -619,14 +619,14 @@ RingMenu_HandleSwitchInput:
     lda a:ringRotateDir
     bne @done
     lda a:ringModeFlags
-    bit #$80
+    bit #RING_SPIRIT_SPELLS
     bne @done
     rep #$10
     .i16
     lda a:ringPad+1
     ldx #$0001
     ldy #$0002
-    bit #$08
+    bit #.hibyte(JOY_UP)
     bne @startSwitch
     ldx #$FFFF
     ldy #$0004
@@ -652,7 +652,7 @@ RingMenu_HandleCharacterInput:
     lda a:ringAnimState
     bne RingMenu_HandleButtons
     lda a:ringPad
-    bit #$40
+    bit #JOY_X
     beq RingMenu_HandleButtons
     jsl RingMenu_SaveCursor
     jsr RingMenu_NextCharacter
@@ -667,7 +667,7 @@ RingMenu_HandleCharacterInput:
     jsr RingMenu_Animate
     sep #$20
     lda a:ringPad
-    and #$40
+    and #JOY_X
     bne @waitRelease
 
 ; Y and B. A Y held since the ring opened (ringResultFlags bit 3) counts only after release.
@@ -682,7 +682,7 @@ RingMenu_HandleButtons:
     bit #$08
     beq @checkY
     lda a:ringPad+1
-    bit #$40
+    bit #.hibyte(JOY_Y)
     bne @toCheckB
     lda #$08
     trb a:ringResultFlags
@@ -691,7 +691,7 @@ RingMenu_HandleButtons:
     .a16
     .i16
     lda a:ringPad
-    bit #$4000
+    bit #JOY_Y
     beq @toCheckB
     jsl RingMenu_SaveCursor
     sep #$20
@@ -710,12 +710,12 @@ RingMenu_HandleButtons:
     sep #$20
     .a8
     lda a:ringModeFlags
-    bit #$88
+    bit #RING_EQUIPMENT|RING_SPIRIT_SPELLS
     beq @checkOwner
     jsl RingMenu_SaveCursor
     sep #$20
     lda a:ringModeFlags
-    bit #$08
+    bit #RING_EQUIPMENT
     beq @leaveSubRing
     lda #$C8
     trb a:ringModeFlags
@@ -761,7 +761,7 @@ RingMenu_HandleButtons:
     rep #$20
     .a16
     lda a:ringPad
-    bit #$8000
+    bit #JOY_B
     beq RingMenu_HandleButtonsDone
     jsl RingMenu_SaveCursor
     sep #$20
@@ -807,7 +807,7 @@ RingMenu_WaitButtonsReleased:
     rep #$20
     .a16
     lda a:ringPad
-    and #$C000
+    and #JOY_Y|JOY_B
     bne RingMenu_WaitButtonsReleased
     rts
 
@@ -830,9 +830,9 @@ RingMenu_HandleSelect:
     bit a:ringResultFlags
     bne @checkScreen
     lda a:ringModeFlags
-    bit #$40
+    bit #RING_ENTRY_PICKED
     bne @checkScreen
-    bit #$02
+    bit #RING_SELECTION_DONE
     beq RingMenu_LeaveEquipmentRings
     jsr RingMenu_WaitButtonsReleased
     bra RingMenu_ClearSelectPending
@@ -1008,14 +1008,14 @@ RingMenu_NextCharacter:
     xba
     asl a
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
-    lda f:$7E0000,x
+    lda f:$7E0000+Actor::slotState,x
     and #$00FF
     cmp #$0001
     bne @nextSlot
     lda f:$7E0000+Actor::status,x
-    and #$8000
+    and #STATUS_DEAD
     bne @nextSlot
     sep #$30
     .a8
@@ -1099,7 +1099,7 @@ RingMenu_SetupCharacters:
     lda a:ringCharacter
     and #$00FF
     clc
-    adc #$1870
+    adc #.loword(ringLastRing)
     tax
     sep #$20
     .a8
@@ -1120,7 +1120,7 @@ RingMenu_SetCharacterRecord:
     sta a:ringCharRecord
     tax
     lda f:$7E0000+Actor::status-Actor::typeId,x
-    and #$8000
+    and #STATUS_DEAD
     rts
 
 ; Sets ringFlags bit 0 when ringPaletteArg is 0, clears it otherwise. Preserves X.

@@ -72,7 +72,7 @@ Controller_TakeCharacter:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::status),x
-    and #$C160
+    and #STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_ENGULFED|STATUS_DEAD
     sep #$20
     .a8
     bne Controller_TakeCharacterFail
@@ -312,10 +312,10 @@ Controller_ReassignCharacter:
     .i16
     tax
     lda a:.loword(actors+Actor::status)+1,x
-    and #$41
+    and #.hibyte(STATUS_SPACED_OUT|STATUS_ENGULFED)
     bne @hold
     lda a:.loword(actors+Actor::status),x
-    and #$60
+    and #STATUS_FROZEN|STATUS_PETRIFIED
     bne @hold
     lda z:takeControllerBit
     sta a:.loword(actors+Actor::controllerMask),x
@@ -365,8 +365,8 @@ Trigger_SetupForMap:
 @checkMapChange:
     lda z:mapChangeFlags
     bmi @return
-    and #$03
-    cmp #$03
+    and #MAP_CHANGE_BG3_SCENE
+    cmp #MAP_CHANGE_BG3_SCENE
     bne @runFirstTrigger
     rts
 @runFirstTrigger:
@@ -439,7 +439,7 @@ Hud_DrawControllerMarks:
 @draw:
     rep #$10
     .i16
-    lda #$02
+    lda #NMI_REQUEST_WAIT
     sta z:nmiRequest
 @waitNmi:
     bit z:nmiRequest

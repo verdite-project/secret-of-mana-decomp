@@ -187,7 +187,7 @@ Gigas_SpawnOrbs:
     sta z:<orbIndex
 @nextOrb:
     .i16
-    ldy #$A901
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_UPPER_SLOT|SETUPOBJ_CELL_TILES|$101
     ldx #.loword(GigasOrb_Update)
     jsr SetupObj_Allocate
     bcs @done
@@ -244,7 +244,7 @@ GigasOrb_Start:
     .a16
     lda #$00C0
     jsr SetupObj_SetAnimation
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     sta a:SetupObject::params+4,x
 

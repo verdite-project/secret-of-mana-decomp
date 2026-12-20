@@ -154,7 +154,7 @@ Event_OpRefreshObjects:
     .a16
     lda z:refreshActor
     sec
-    sbc #$0200
+    sbc #.sizeof(Actor)
     tax
     cmp #$0600
     bcs @nextObject
@@ -431,7 +431,7 @@ Event_OpCall:
     lda z:eventScriptPtr+2
     sta z:eventReturnPtr+2
     .a8
-    lda #$FF
+    lda #EVENT_STATE_IN_CALL
     sta z:eventState
     rep #$20
     .a16
@@ -564,7 +564,7 @@ Event_OpPartyAdd:
     and #$0F00
     asl a
     tax
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:.loword(actors+Actor::slotState),x
     ldy z:eventOtherActor
     lda a:.loword(actors+Actor::xPos),y
@@ -586,15 +586,15 @@ Event_OpPartyAdd:
     lda a:.loword(actors+Actor::groundTile),y
     sta a:.loword(actors+Actor::groundTile),x
     lda a:.loword(actors+Actor::facing),y
-    cmp #$02
+    cmp #FACING_RIGHT
     bcc @oppositeVertical
-    eor #$80
+    eor #FACING_LEFT_BIT
     bra @storeFacing
 @oppositeVertical:
     eor #$01
 @storeFacing:
     sta a:.loword(actors+Actor::facing),x
-    lda #$FF
+    lda #ANIM_KEY_RESTART
     sta a:.loword(actors+Actor::animKey),x
     lda a:.loword(actors+Actor::typeId),x
     jsl Ai_StartFar
@@ -611,7 +611,7 @@ Event_OpPartyRemove:
     and #$0F00
     asl a
     tax
-    lda #$0080
+    lda #SLOT_OFF
     sta a:.loword(actors+Actor::slotState),x
     inc z:eventScriptPtr
     inc z:eventScriptPtr

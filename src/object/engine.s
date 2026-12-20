@@ -442,10 +442,10 @@ Setup_UploadVram:
     plb
     ldx z:<cellUploadCount
     beq @bgMap
-    ldx #$01
+    ldx #DMAP_2REGS
     stx a:DMAP6
     stx a:DMAP7
-    ldx #$18
+    ldx #<VMDATAL
     stx a:BBAD6
     stx a:BBAD7
     ldx #$7F
@@ -467,12 +467,12 @@ Setup_UploadVram:
     sta a:A1TL7
     lda f:$7E0000+cellUploadQueue+2,x
     sta a:VMADDL
-    ldx #$40
+    ldx #DMA_CH6
     stx a:MDMAEN
     clc
     adc #$0100
     sta a:VMADDL
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     iny
     cpy z:<cellUploadCount
@@ -498,9 +498,9 @@ Setup_UploadVram:
 @mapHighBytes:
     ldx a:setupMapUploadPending
     beq @gfxBlock
-    ldx #$00
+    ldx #DMAP_1REG
     stx a:DMAP7
-    ldx #$19
+    ldx #<VMDATAH
     stx a:BBAD7
     ldx #$7F
     stx a:A1B7
@@ -510,7 +510,7 @@ Setup_UploadVram:
     sta a:A1TL7
     lda a:setupMapUploadDest
     sta a:VMADDL
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     ldx #$00
     stx a:setupMapUploadPending
@@ -518,11 +518,11 @@ Setup_UploadVram:
     ldx a:setupGfxUploadPending
     beq @done
     lda a:dialogueRequests
-    bit #$0040
+    bit #DIALOGUE_REQ_TILEMAP
     bne @done
-    ldx #$01
+    ldx #DMAP_2REGS
     stx a:DMAP7
-    ldx #$18
+    ldx #<VMDATAL
     stx a:BBAD7
     ldx #$7F
     stx a:A1B7
@@ -532,12 +532,12 @@ Setup_UploadVram:
     sta a:A1TL7
     lda #$6200
     sta a:VMADDL
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     ldx #$00
     stx a:setupGfxUploadPending
 @done:
-    ldx #$01
+    ldx #DMAP_2REGS
     stx a:DMAP7
     jsr SetupRng_Range
     plb
@@ -611,12 +611,12 @@ Setup_FlagNumberObjects:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::effectState),x
-    cmp #$40
+    cmp #EFFECT_NUMBER
     bne @skipRecord
     lda a:.loword(actors+Actor::typeId),x
-    cmp #$57
+    cmp #AI_TYPE_FIRST_BOSS
     bcc @skipRecord
-    cmp #$80
+    cmp #AI_TYPE_FIRST_CHARACTER
     bcs @skipRecord
     lda #$01
     sta a:.loword(actors+Actor::weaponTrailActive),x
@@ -636,7 +636,7 @@ Setup_FlagNumberObjects:
 ; Uses setupBgUploadMode as scratch (row * $20) and adds 8 to setupBgScreenY per row. X/Y 8-bit, A 16-bit, DB = $00.
 Setup_UploadBgMapRows:
     .i8
-    ldx #$18
+    ldx #<VMDATAL
     stx a:BBAD7
     ldy #$00
 @nextRow:
@@ -660,7 +660,7 @@ Setup_UploadBgMapRows:
     sec
     sbc #$0100
     bpl @blankRow
-    ldx #$01
+    ldx #DMAP_2REGS
     stx a:DMAP7
     ldx #$7F
     stx a:A1B7
@@ -671,14 +671,14 @@ Setup_UploadBgMapRows:
     sta a:A1TL7
     bra @startDma
 @blankRow:
-    ldx #$01
+    ldx #DMAP_2REGS
     stx a:DMAP7
     ldx #^Setup_BlankMapRow
     stx a:A1B7
     lda #.loword(Setup_BlankMapRow)
     sta a:A1TL7
 @startDma:
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     lda a:setupBgScreenY
     clc
@@ -720,7 +720,7 @@ Setup_UploadMode7:
     .i8
     ldx #$00
     stx a:VMAIN
-    ldx #$18
+    ldx #<VMDATAL
     stx a:BBAD7
     ldy #$00
 @nextRow:
@@ -732,7 +732,7 @@ Setup_UploadMode7:
     lsr a
     sta a:setupBgUploadMode
     sta a:VMADDL
-    ldx #$00
+    ldx #DMAP_1REG
     stx a:DMAP7
     ldx #$7F
     stx a:A1B7
@@ -741,12 +741,12 @@ Setup_UploadMode7:
     clc
     adc #$BC00
     sta a:A1TL7
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     iny
     cpy #$10
     bne @nextRow
-    ldx #$80
+    ldx #VMAIN_INCREMENT_HIGH
     stx a:VMAIN
     rts
 

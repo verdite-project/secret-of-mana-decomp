@@ -21,7 +21,7 @@
 ; count, as two rendered rows. JSL.
 FileMenu_DrawSlotList:
     .a8
-    lda #$00
+    lda #WINDOW_KIND_DIALOGUE
     sta a:.loword(windowKind)
     jsr Save_CheckAllSlots
     lda a:.loword(saveSlotStatus)

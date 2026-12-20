@@ -81,7 +81,7 @@ ObjAnim_Move:
     lda [<spriteScriptPtr],y
     sta z:<moveDx
     lda a:SetupObject::flags,x
-    bit #$40
+    bit #SETUPOBJ_HFLIP
     beq @noHflip
     lda z:<moveDx
     eor #$FF
@@ -92,7 +92,7 @@ ObjAnim_Move:
     lda [<spriteScriptPtr],y
     sta z:<moveDy
     lda a:SetupObject::flags,x
-    bit #$80
+    bit #SETUPOBJ_VFLIP
     beq @extendDx
     lda z:<moveDy
     eor #$FF
@@ -473,10 +473,10 @@ SetupObj_TestCharacterCollision:
     adc #$E000
     tax
     lda a:Actor::slotState,x
-    cmp #$0001
+    cmp #SLOT_ACTIVE
     bne @skipCharacter
     lda a:Actor::status,x
-    bit #$8000
+    bit #STATUS_DEAD
     bne @skipCharacter
     lda a:Actor::xPos,x
     sta z:<charBoxX
@@ -634,7 +634,7 @@ ObjAnim_SetLinkedReaction:
     adc #$E000
     tax
     lda a:Actor::status,x
-    and #$C568
+    and #STATUS_IMMOBILE|STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_BARREL|STATUS_ENGULFED|STATUS_DEAD
     bne @skipByte
     lda a:Actor::effectState,x
     and #$00FF
@@ -794,8 +794,8 @@ ObjAnim_SpawnChild:
     phy
     lda a:SetupObject::flags,x
     .a16
-    and #$88E7
-    ora #$0220
+    and #SETUPOBJ_CAMERA_MASK|SETUPOBJ_MODE7|SETUPOBJ_FIXED_SCREEN_Y|SETUPOBJ_HFLIP|SETUPOBJ_VFLIP|SETUPOBJ_ANIMATED|SETUPOBJ_CELL_TILES
+    ora #SETUPOBJ_FIXED_SCREEN_Y|$200
     tay
     .i16
     ldx #.loword(SetupChild_Update)
@@ -884,13 +884,13 @@ ObjAnim_ClearBgMap:
     .a8
     lda #$01
     sta f:WMADDH
-    lda #$08
+    lda #DMAP_1REG|DMAP_FIXED
     sta f:DMAP7
-    lda #$80
+    lda #<WMDATA
     sta f:BBAD7
     lda #^Setup_ZeroByte
     sta f:A1B7
-    lda #$80
+    lda #DMA_CH7
     sta f:MDMAEN
     rep #$20
     .a16

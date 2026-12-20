@@ -21,7 +21,7 @@ RingMenu_PlaySound:
     sep #$20
     .a8
     sta a:soundOperands
-    lda #$02
+    lda #SOUND_CMD_PLAY_SFX
     sta a:soundCommand
     lda #$0F
     sta a:soundOperands+1
@@ -135,7 +135,7 @@ RingMenu_LoadEntries:
     .a8
     stz a:ringCursor
     lda a:shopMode
-    cmp #$01
+    cmp #SHOP_MODE_BUY
     beq @shopEntries
     jsr RingMenu_LoadRingEntries
     rtl
@@ -208,11 +208,11 @@ RingMenu_CollectEntries:
     sep #$20
     .a8
     lda a:shopMode
-    cmp #$02
+    cmp #SHOP_MODE_SELL
     bne @collect
     lda a:ringIndex
     beq @collect
-    cmp #$04
+    cmp #RING_HEAD
     bcs @collect
     rts
 @collect:
@@ -221,7 +221,7 @@ RingMenu_CollectEntries:
     .a16
     .i16
     lda a:ringModeFlags
-    bit #$0080
+    bit #RING_SPIRIT_SPELLS
     bne RingMenu_LoadSpellEntries
     lda a:ringIndex
     and #$00FF
@@ -582,7 +582,7 @@ RingMenu_GetEntryItemId:
     pha
     lda a:ringIndex
     and #$00FF
-    cmp #$0003
+    cmp #RING_WEAPONS
     bne @done
     pla
     pha
@@ -686,7 +686,7 @@ RingMenu_SetEntryOwner:
     pha
     tyx
     lda a:ringIndex
-    cmp #$03
+    cmp #RING_WEAPONS
     bne @readOwner
     ldx a:inventoryEntry
     ldy #$0000
@@ -790,7 +790,7 @@ RingMenu_RotateToCursor:
     sep #$20
     .a8
     lda a:shopMode
-    cmp #$03
+    cmp #SHOP_MODE_FORGE
     bne @checkFirst
     lda a:ringSubIndex
     rep #$30
@@ -831,7 +831,7 @@ RingMenu_RotateToCursor:
 @checkDiscard:
     lda a:ringIndex
     and #$00FF
-    cmp #$0004
+    cmp #RING_HEAD
     bcc @done
     lda a:shopMode
     and #$00FF
@@ -915,7 +915,7 @@ RingMenu_SetNameCode:
     sep #$20
     .a8
     lda a:ringModeFlags
-    bit #$20
+    bit #RING_CHOOSING_TARGET
     beq @checkShop
     rep #$30
     .a16
@@ -1048,7 +1048,7 @@ RingMenu_SetNameCode:
     lda #$0056
     sta a:ringHelpText+2
     lda a:ringModeFlags
-    and #$0080
+    and #RING_SPIRIT_SPELLS
     bne @spellName
     lda a:ringCharacter
     and #$0001
@@ -1099,7 +1099,7 @@ RingMenu_GetListPosition:
     .i8
     pha
     lda a:shopMode
-    cmp #$02
+    cmp #SHOP_MODE_SELL
     bne @cursorPosition
     jsl RingMenu_GetSelectedIndex
     bra @addToA
@@ -1149,7 +1149,7 @@ RingMenu_OpenTextWindow:
     lda a:shopMode
     bne @openWindow
     lda a:dialogueRequests
-    bit #$01
+    bit #DIALOGUE_REQ_STREAM
     bne RingMenu_WaitDialogueThenOpen
     lda a:dialogueRequestLog
     bit #$20

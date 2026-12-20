@@ -114,7 +114,7 @@ AnimScript_Cmd4Byte:
     lda z:animCmdOperands+2
     sta a:.loword(actors+Actor::zSpeed),x
     lda a:.loword(actors+Actor::facing),x
-    and #$80
+    and #FACING_LEFT_BIT
     sta z:animFacingBit
     lda z:animCmdOperands+1
     bpl @applyFacingX
@@ -227,7 +227,7 @@ AnimScript_Cmd3Byte:
 @storeZSpeed:
     sta a:.loword(actors+Actor::zSpeed),x
     lda a:.loword(actors+Actor::facing),x
-    and #$80
+    and #FACING_LEFT_BIT
     sta z:animFacingBit
     lda z:animCmdOperands
     and #$0F
@@ -274,7 +274,7 @@ AnimScript_Cmd3Byte:
 @colourMath:
     lda z:tsShadow
     .a8
-    and #$F8
+    and #$FF ^ (LAYER_BG1|LAYER_BG2|LAYER_BG3)
     sta f:TS
     lda z:animCmdOperands+1
     and #$80
@@ -329,7 +329,7 @@ AnimScript_ExecCmd1Byte:
     bit z:objectSetupMode
     bpl @restorePalette
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc @restorePalette
     sta a:.loword(actors+Actor::colorCycle),x
     rtl
@@ -435,7 +435,7 @@ AnimScript_ExecCmd1Byte:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::facing),x
-    and #$80
+    and #FACING_LEFT_BIT
     sta z:animFacingBit
     lda a:.loword(animSpeedTable),y
     cmp #$80
@@ -532,7 +532,7 @@ AnimScript_ExecCmd2Byte:
     bit z:objectSetupMode
     bpl @loadPalette
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc @loadPalette
     sta a:.loword(actors+Actor::colorCycle),x
     sta a:.loword(actors+Actor::colorCycle+2),x
@@ -569,7 +569,7 @@ AnimScript_ExecCmd2Byte:
 @cmdB4:
     bit z:objectSetupMode
     bpl @startCycle
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc @startCycle
     lda z:animCmdOperands
     sta a:.loword(actors+Actor::colorCycle+1),x
@@ -675,7 +675,7 @@ AnimScript_ExecCmd2Byte:
 @cmdC8Up:
     bit z:objectSetupMode
     bpl @startCycleById
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc @startCycleById
     sta a:.loword(actors+Actor::colorCycle),x
     lda z:animCmdOperands
@@ -704,7 +704,7 @@ AnimScript_ExecCmd2Byte:
     cmp #$D0
     bne @cmdD1Up
     lda a:.loword(actors+Actor::facing),x
-    and #$80
+    and #FACING_LEFT_BIT
     sta z:animFacingBit
     lda z:animCmdOperands
     and #$0F
@@ -765,7 +765,7 @@ AnimScript_ExecCmd2Byte:
     rtl
 @cmdD2:
     lda a:.loword(actors+Actor::facing),x
-    and #$80
+    and #FACING_LEFT_BIT
     eor z:animCmdOperands
     cmp #$80
     bne @storeXSpeedD2
@@ -782,7 +782,7 @@ AnimScript_ExecCmd2Byte:
     ldy a:.loword(actors+Actor::animReturnPos),x
     lda a:.loword(actors+Actor::effectState),y
     beq @moveLinked
-    cmp #$40
+    cmp #EFFECT_NUMBER
     bne @done
 @moveLinked:
     rep #$20
@@ -801,7 +801,7 @@ AnimScript_ExecCmd2Byte:
     sta a:.loword(actors+Actor::actionKind),y
     lda #$80
     sta a:.loword(actors+Actor::aiWaitAnimEnd),y
-    lda #$FF
+    lda #ANIM_KEY_RESTART
     sta a:.loword(actors+Actor::animKey),y
     rtl
 @done:

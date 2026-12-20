@@ -57,7 +57,7 @@ WallFace_Start:
     lda a:SetupObject::spawnParam,x
     sta z:<wallSpawnParam
     .i16
-    ldy #$1801
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|$1
     ldx #.loword(WallFaceEye_UpdateLeft)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
@@ -67,7 +67,7 @@ WallFace_Start:
     lda #$0001
     sta a:Actor::hp,x
     stx z:<leftEye
-    ldy #$1801
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|$1
     ldx #.loword(WallFaceEye_UpdateRight)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
@@ -77,7 +77,7 @@ WallFace_Start:
     lda #$0001
     sta a:Actor::hp,x
     stx z:<rightEye
-    ldy #$2A29
+    ldy #SETUPOBJ_BG_FRAME|SETUPOBJ_FIXED_SCREEN_Y|SETUPOBJ_ANIMATED|SETUPOBJ_UPPER_SLOT|$201
     ldx #.loword(WallFaceOverlay_UpdateLeft)
     jsr SetupObj_Allocate
     lda z:<leftEye
@@ -86,7 +86,7 @@ WallFace_Start:
     sta a:SetupObject::spawnParam,x
     lda z:<setupCurObject
     sta a:WallFaceOverlay::wall,x
-    ldy #$2A29
+    ldy #SETUPOBJ_BG_FRAME|SETUPOBJ_FIXED_SCREEN_Y|SETUPOBJ_ANIMATED|SETUPOBJ_UPPER_SLOT|$201
     ldx #.loword(WallFaceOverlay_UpdateRight)
     jsr SetupObj_Allocate
     lda z:<rightEye
@@ -115,7 +115,7 @@ WallFace_Think:
     sep #$20
     .a8
     lda a:combatEvents
-    and #$7F
+    and #$FF ^ COMBAT_EVENT_BOSS_DIED
     sta a:combatEvents
     rep #$20
     .a16
@@ -142,7 +142,7 @@ WallFace_Think:
     clc
     rts
 @dead:
-    lda #$0004
+    lda #WALLFACE_CHECK_DEFEATED
     sta a:SetupObject::state,x
     stz a:SetupObject::ySpeedSub,x
     stz a:SetupObject::ySpeed,x
@@ -155,7 +155,7 @@ WallFace_TakeTurn:
     sep #$20
     .a8
     lda a:combatEvents
-    and #$7F
+    and #$FF ^ COMBAT_EVENT_BOSS_DIED
     sta a:combatEvents
     rep #$20
     .a16
@@ -396,7 +396,7 @@ WallFace_ReviveEye:
     ldx z:<setupCurObject
     sep #$20
     .a8
-    lda #$21
+    lda #SPELL_REVIVIFIER
     sta a:Actor::spellId,x
     lda #$01
     sta a:Actor::spellTargetCount,x
@@ -493,7 +493,7 @@ WallFace_PushCharacters:
     adc #$E000
     tax
     lda a:Actor::slotState,x
-    cmp #$0001
+    cmp #SLOT_ACTIVE
     bne @skipCharacter
     lda a:Actor::xPos,x
     sta z:<charBoxX
@@ -561,7 +561,7 @@ WallFaceEye_StartLeft:
     ldx z:<setupCurObject
     jsr SetupObj_SelectFrameBankC7
     .a16
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     lda #$3000
     sta a:Actor::framePieces+2,x
@@ -574,7 +574,7 @@ WallFaceEye_StartLeft:
     stz a:Actor::initClearedByte,x
     stz a:Actor::colorCycle2Delay,x
     stz a:Actor::typeRecord+4,x
-    lda #$01
+    lda #FACING_DOWN
     sta a:Actor::facing,x
     rep #$20
     .a16
@@ -583,7 +583,7 @@ WallFaceEye_StartLeft:
     lda a:SetupObject::spawnParam,x
     sta z:<eyeSpawnParam
     .i16
-    ldy #$3901
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$101
     ldx #.loword(WallFaceCaster_UpdateLeft)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
@@ -623,7 +623,7 @@ WallFaceEye_FollowLeft:
     ldy a:WallFaceEye::wall,x
     lda a:SetupObject::state,y
     .a16
-    cmp #$0006
+    cmp #WALLFACE_DEATH_FADE
     beq @free
     jsr WallFaceEye_TestHit
     bcs @done
@@ -685,11 +685,11 @@ WallFaceEye_DeadLeft:
     adc #$0010
     sta a:SetupObject::mapY,x
     lda a:SetupObject::state,y
-    cmp #$0006
+    cmp #WALLFACE_DEATH_FADE
     beq @free
     lda a:Actor::status,x
     bmi @done
-    lda #$0001
+    lda #WALLFACEEYE_WAIT_INTRO_LEFT
     sta a:SetupObject::state,x
 @done:
     clc
@@ -713,7 +713,7 @@ WallFaceEye_TestHit:
     sep #$20
     .a8
     lda a:combatEvents
-    and #$7F
+    and #$FF ^ COMBAT_EVENT_BOSS_DIED
     sta a:combatEvents
     rep #$20
     .a16
@@ -740,12 +740,12 @@ WallFaceEye_StartRight:
     ldx z:<setupCurObject
     jsr SetupObj_SelectFrameBankC7
     .a16
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     lda #$3000
     sta a:Actor::framePieces+2,x
     lda a:SetupObject::flags,x
-    ora #$0040
+    ora #SETUPOBJ_HFLIP
     sta a:SetupObject::flags,x
     lda #$0000
     jsr SetupObj_SetAnimation
@@ -756,7 +756,7 @@ WallFaceEye_StartRight:
     stz a:Actor::initClearedByte,x
     stz a:Actor::colorCycle2Delay,x
     stz a:Actor::typeRecord+4,x
-    lda #$01
+    lda #FACING_DOWN
     sta a:Actor::facing,x
     rep #$20
     .a16
@@ -765,7 +765,7 @@ WallFaceEye_StartRight:
     lda a:SetupObject::spawnParam,x
     sta z:<eyeSpawnParam
     .i16
-    ldy #$3901
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$101
     ldx #.loword(WallFaceCaster_UpdateRight)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
@@ -804,7 +804,7 @@ WallFaceEye_FollowRight:
     ldy a:WallFaceEye::wall,x
     lda a:SetupObject::state,y
     .a16
-    cmp #$0006
+    cmp #WALLFACE_DEATH_FADE
     beq @free
     jsr WallFaceEye_TestHit
     bcs @done
@@ -867,11 +867,11 @@ WallFaceEye_DeadRight:
     adc #$0010
     sta a:SetupObject::mapY,x
     lda a:SetupObject::state,y
-    cmp #$0006
+    cmp #WALLFACE_DEATH_FADE
     beq @free
     lda a:Actor::status,x
     bmi @done
-    lda #$0001
+    lda #WALLFACEEYE_WAIT_INTRO_RIGHT
     sta a:SetupObject::state,x
 @done:
     clc
@@ -901,7 +901,7 @@ WallFaceCaster_StartLeft:
     ldx z:<setupCurObject
     jsr SetupObj_SelectFrameBankC7
     .a16
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     lda #$011B
     jsr SetupObj_SetAnimation
@@ -916,7 +916,7 @@ WallFaceCaster_WaitOrderLeft:
     ldy a:WallFaceCaster::wall,x
     lda a:SetupObject::state,y
     .a16
-    cmp #$0006
+    cmp #WALLFACE_DEATH_FADE
     beq @free
     ldy a:WallFaceCaster::wall,x
     lda a:WallFace::eyeOrder,y
@@ -992,7 +992,7 @@ WallFaceCaster_CureWall:
     tax
     sep #$20
     .a8
-    lda #$0B
+    lda #SPELL_CURE_WATER
     sta a:Actor::spellId,x
     lda #$01
     sta a:Actor::spellTargetCount,x
@@ -1040,12 +1040,12 @@ WallFaceCaster_StartRight:
     ldx z:<setupCurObject
     jsr SetupObj_SelectFrameBankC7
     .a16
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     lda #$011B
     jsr SetupObj_SetAnimation
     lda a:SetupObject::flags,x
-    ora #$0040
+    ora #SETUPOBJ_HFLIP
     sta a:SetupObject::flags,x
     stz a:SetupObject::z,x
     inc a:SetupObject::state,x
@@ -1057,7 +1057,7 @@ WallFaceCaster_WaitOrderRight:
     ldy a:WallFaceCaster::wall,x
     lda a:SetupObject::state,y
     .a16
-    cmp #$0006
+    cmp #WALLFACE_DEATH_FADE
     beq @free
     ldy a:WallFaceCaster::wall,x
     lda a:WallFace::eyeOrder,y
@@ -1197,7 +1197,7 @@ WallFaceCaster_FollowEye:
     ldy a:WallFaceCaster::eye,x
     lda a:SetupObject::flags,y
     .a16
-    bit #$0040
+    bit #SETUPOBJ_HFLIP
     bne @eyeFlipped
     lda a:SetupObject::mapX,y
     clc
@@ -1249,7 +1249,7 @@ WallFaceOverlay_StartLeft:
     ldx z:<setupCurObject
     jsr SetupObj_SelectFrameBankC7
     .a16
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     lda #$012C
     jsr SetupObj_SetAnimation
@@ -1264,7 +1264,7 @@ WallFaceOverlay_FollowLeft:
     ldy a:WallFaceOverlay::wall,x
     lda a:SetupObject::state,y
     .a16
-    cmp #$0006
+    cmp #WALLFACE_DEATH_FADE
     beq @free
     jsr WallFaceOverlay_MatchEyeLeft
     clc
@@ -1315,7 +1315,7 @@ WallFaceOverlay_StartRight:
     ldx z:<setupCurObject
     jsr SetupObj_SelectFrameBankC7
     .a16
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     lda #$0132
     jsr SetupObj_SetAnimation
@@ -1331,7 +1331,7 @@ WallFaceOverlay_FollowRight:
     ldy a:WallFaceOverlay::wall,x
     lda a:SetupObject::state,y
     .a16
-    cmp #$0006
+    cmp #WALLFACE_DEATH_FADE
     beq @wallDying
     lda a:SetupObject::mapX,y
     sta a:SetupObject::mapX,x

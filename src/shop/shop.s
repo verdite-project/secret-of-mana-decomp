@@ -604,9 +604,9 @@ Shop_AskConfirm:
 @waitButton:
     sep #$20
     lda a:ringPad+1
-    cmp #$80
+    cmp #.hibyte(JOY_B)
     beq @finish
-    cmp #$40
+    cmp #.hibyte(JOY_Y)
     beq @answerNo
     jsr Shop_NextFrame
     bra @waitButton

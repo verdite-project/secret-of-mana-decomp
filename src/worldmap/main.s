@@ -185,7 +185,7 @@ WorldMap_UpdateSpinAndSound:
     sep #$20
     .a8
     sta a:soundOperands
-    lda #$02
+    lda #SOUND_CMD_PLAY_SFX
     sta a:soundCommand
     stz a:soundOperands+1
     lda z:frameCounter+1
@@ -575,14 +575,14 @@ WorldMap_InitDisplay:
     and #$FFF8
     sta z:lastCellY
     jsr WorldMap_CalcBg1Scroll
-    ldx #$02
+    ldx #CGWSEL_SUBSCREEN
     stx a:CGWSEL
-    ldx #$21
+    ldx #LAYER_BG1|CGADSUB_BACKDROP
     stx a:CGADSUB
     stx z:$2A
-    ldx #$E0
+    ldx #COLDATA_RED|COLDATA_GREEN|COLDATA_BLUE
     stx a:COLDATA
-    ldx #$02
+    ldx #LAYER_BG2
     stx a:TS
     jsl WorldMap_InitHdma
     lda #$0000
@@ -651,12 +651,12 @@ WorldMap_Turn:
     .a8
     .i8
     lda z:joypadHeld+1
-    and #$03
+    and #.hibyte(JOY_RIGHT|JOY_LEFT)
     beq @notTurning
     sta z:turnHold
     ldy #$04
     ldx z:moveDirection
-    cpx #$04
+    cpx #.hibyte(JOY_DOWN)
     bne @checkRamp
     ldy #$02
 @checkRamp:
@@ -1053,7 +1053,7 @@ WorldMap_MoveForward:
     ldx #$00
     txy
     lda z:moveDirection
-    and #$04
+    and #.hibyte(JOY_DOWN)
     rep #$20
     .a16
     beq WorldMap_SubtractVelocity
@@ -1130,7 +1130,7 @@ WorldMap_UpdateSpeed:
     .a8
     .i8
     lda z:joypadHeld+1
-    and #$0C
+    and #.hibyte(JOY_DOWN|JOY_UP)
     bne @held
     lda z:speedDivisor
     cmp #$FF
@@ -1342,9 +1342,9 @@ Screen_ForceBlank:
     sep #$30
     .a8
     .i8
-    lda #$8F
+    lda #INIDISP_BRIGHTNESS_MAX|INIDISP_FORCE_BLANK
     sta a:INIDISP
-    lda #$01
+    lda #NMITIMEN_JOYPAD
     sta a:NMITIMEN
     stz a:HDMAEN
     stz a:W12SEL

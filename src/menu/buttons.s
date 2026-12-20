@@ -126,13 +126,13 @@ WindowEdit_AdjustColour:
     phx
     lda z:joypadHeld+1,x
     .a8
-    and #$02
+    and #.hibyte(JOY_LEFT)
     beq @checkRight
     jsl WindowEdit_DecreaseComponent
 @checkRight:
     plx
     lda z:joypadHeld+1,x
-    and #$01
+    and #.hibyte(JOY_RIGHT)
     beq @done
     jsl WindowEdit_IncreaseComponent
     lda #$80
@@ -145,7 +145,7 @@ WindowEdit_AdjustColour:
 Menu_ReadPads:
     lda f:HVBJOY
     .a8
-    and #$01
+    and #HVBJOY_JOYPAD_BUSY
     bne Menu_ReadPads
     sep #$10
     .i8
@@ -219,10 +219,10 @@ WindowEdit_NextStyle:
     jsr Menu_GetPadOffset
     lda z:joypadHeld,x
     .a8
-    bit #$C0
+    bit #JOY_X|JOY_A
     bne @done
     lda z:joypadHeld+1,x
-    bit #$40
+    bit #.hibyte(JOY_Y)
     bne @done
     lda a:.loword(windowStyle)
     inc a
@@ -237,10 +237,10 @@ WindowEdit_PrevStyle:
     jsr Menu_GetPadOffset
     lda z:joypadHeld,x
     .a8
-    bit #$C0
+    bit #JOY_X|JOY_A
     bne @done
     lda z:joypadHeld+1,x
-    bit #$40
+    bit #.hibyte(JOY_Y)
     bne @done
     lda a:.loword(windowStyle)
     dec a
@@ -256,10 +256,10 @@ WindowEdit_PrevPattern:
     jsr Menu_GetPadOffset
     lda z:joypadHeld,x
     .a8
-    bit #$C0
+    bit #JOY_X|JOY_A
     bne @done
     lda z:joypadHeld+1,x
-    bit #$40
+    bit #.hibyte(JOY_Y)
     bne @done
     lda #$00
     xba
@@ -279,10 +279,10 @@ WindowEdit_NextPattern:
     jsr Menu_GetPadOffset
     lda z:joypadHeld,x
     .a8
-    bit #$C0
+    bit #JOY_X|JOY_A
     bne @done
     lda z:joypadHeld+1,x
-    bit #$40
+    bit #.hibyte(JOY_Y)
     bne @done
     lda #$00
     xba
@@ -306,7 +306,7 @@ FileMenu_CursorUp:
     cmp a:.loword(menuPreviousPads+1),x
     beq FileMenu_CursorDone
     .a8
-    and #$F0
+    and #.hibyte(JOY_START|JOY_SELECT|JOY_Y|JOY_B)
     bne FileMenu_CursorDone
     lda f:menuState
     cmp #MENU_STATE_FILE_SELECT
@@ -337,7 +337,7 @@ FileMenu_CursorDown:
     cmp a:.loword(menuPreviousPads+1),x
     beq @done
     .a8
-    and #$F0
+    and #.hibyte(JOY_START|JOY_SELECT|JOY_Y|JOY_B)
     bne FileMenu_CursorDone
     lda f:menuState
     cmp #MENU_STATE_FILE_SELECT
@@ -444,7 +444,7 @@ Menu_SelectOrConfirmItem:
 Menu_TwoColumnCursorUp:
     lda a:.loword(menuFlags)
     .a8
-    bit #$40
+    bit #MENU_ITEM_CURSOR
     beq @done
     jsr Menu_GetPadOffset
     lda z:joypadHeld+1,x
@@ -476,7 +476,7 @@ Menu_TwoColumnCursorUp:
 Menu_TwoColumnCursorDown:
     lda a:.loword(menuFlags)
     .a8
-    bit #$40
+    bit #MENU_ITEM_CURSOR
     beq @done
     jsr Menu_GetPadOffset
     lda z:joypadHeld+1,x
@@ -507,7 +507,7 @@ Menu_TwoColumnCursorDown:
 Menu_TwoColumnCursorLeft:
     lda a:.loword(menuFlags)
     .a8
-    bit #$40
+    bit #MENU_ITEM_CURSOR
     beq Menu_TwoColumnCursorLeftDone
     jsr Menu_GetPadOffset
     lda z:joypadHeld+1,x
@@ -531,7 +531,7 @@ Menu_TwoColumnCursorLeftDone:
 Menu_TwoColumnCursorRight:
     lda a:.loword(menuFlags)
     .a8
-    bit #$40
+    bit #MENU_ITEM_CURSOR
     beq @done
     jsr Menu_GetPadOffset
     lda z:joypadHeld+1,x
@@ -571,7 +571,7 @@ SaveMenu_ConfirmSave:
     jsr Menu_GetPadOffset
     lda a:.loword(menuPreviousPads+1),x
     .a8
-    bit #$80
+    bit #.hibyte(JOY_B)
     bne @done
     jsl Save_WriteSlot
     lda a:.loword(menuCursor)
@@ -660,7 +660,7 @@ ActionGrid_ToggleEdit:
     beq @done
     lda a:.loword(menuModeFlags)
     .a8
-    bit #$20
+    bit #MENU_EDITING
     bne @endEdit
     jsr Ui_PlayConfirmSound
     jsr Menu_RaiseSpritePriority
@@ -686,7 +686,7 @@ ActionGrid_Up:
     jsr Ui_PlayCursorSound
     lda a:.loword(menuModeFlags)
     .a8
-    bit #$20
+    bit #MENU_EDITING
     bne @previousChoice
     lda a:.loword(actionGridCell)
     beq @wrapUp
@@ -724,7 +724,7 @@ ActionGrid_Down:
     jsr Ui_PlayCursorSound
     lda a:.loword(menuModeFlags)
     .a8
-    bit #$20
+    bit #MENU_EDITING
     bne @nextChoice
     lda a:.loword(actionGridCell)
     cmp #$0F
@@ -762,7 +762,7 @@ ActionGrid_Left:
     beq @done
     lda a:.loword(menuModeFlags)
     .a8
-    bit #$20
+    bit #MENU_EDITING
     bne @done
     lda a:.loword(actionGridCell)
     dec a
@@ -781,7 +781,7 @@ ActionGrid_Right:
     beq @done
     lda a:.loword(menuModeFlags)
     .a8
-    bit #$20
+    bit #MENU_EDITING
     bne @done
     lda a:.loword(actionGridCell)
     inc a
@@ -869,11 +869,11 @@ ControllerEdit_PickA:
     jsr Menu_GetPadOffset
     lda z:joypadHeld,x
     .a8
-    and #$C0
-    cmp #$80
+    and #JOY_X|JOY_A
+    cmp #JOY_A
     bne ControllerEdit_PickDone
     lda z:joypadHeld+1,x
-    and #$C0
+    and #.hibyte(JOY_Y|JOY_B)
     bne ControllerEdit_PickDone
     lda #$03
     bra ControllerEdit_PickButton
@@ -883,11 +883,11 @@ ControllerEdit_PickB:
     jsr Menu_GetPadOffset
     lda z:joypadHeld,x
     .a8
-    and #$C0
+    and #JOY_X|JOY_A
     bne ControllerEdit_PickDone
     lda z:joypadHeld+1,x
-    and #$C0
-    cmp #$80
+    and #.hibyte(JOY_Y|JOY_B)
+    cmp #.hibyte(JOY_B)
     bne ControllerEdit_PickDone
     lda #$02
     bra ControllerEdit_PickButton
@@ -897,11 +897,11 @@ ControllerEdit_PickX:
     jsr Menu_GetPadOffset
     lda z:joypadHeld,x
     .a8
-    and #$C0
-    cmp #$40
+    and #JOY_X|JOY_A
+    cmp #JOY_X
     bne ControllerEdit_PickDone
     lda z:joypadHeld+1,x
-    and #$C0
+    and #.hibyte(JOY_Y|JOY_B)
     bne ControllerEdit_PickDone
     lda #$01
     bra ControllerEdit_PickButton
@@ -911,11 +911,11 @@ ControllerEdit_PickY:
     jsr Menu_GetPadOffset
     lda z:joypadHeld,x
     .a8
-    and #$C0
+    and #JOY_X|JOY_A
     bne ControllerEdit_PickDone
     lda z:joypadHeld+1,x
-    and #$C0
-    cmp #$40
+    and #.hibyte(JOY_Y|JOY_B)
+    cmp #.hibyte(JOY_Y)
     bne ControllerEdit_PickDone
     lda #$00
 
@@ -965,7 +965,7 @@ ControllerEdit_Release:
     lda a:.loword(menuPreviousPads),x
     ora a:.loword(menuPreviousPads+1),x
     .a8
-    and #$C0
+    and #JOY_X|JOY_A
     beq @done
     jsr Ui_PlayConfirmSound
     jsl Menu_UnhighlightItem
@@ -1010,7 +1010,7 @@ ControllerEdit_HandleDpad:
     and #$C0
     beq @done
     lda z:joypadHeld+1,x
-    bit #$01
+    bit #.hibyte(JOY_RIGHT)
     beq @checkLeft
     jsl ControllerEdit_RotateNext
     jsr Ui_PlayCursorSound
@@ -1019,7 +1019,7 @@ ControllerEdit_HandleDpad:
     lda z:joypadHeld+1,x
     cmp a:.loword(menuPreviousPads+1),x
     beq @done
-    bit #$02
+    bit #.hibyte(JOY_LEFT)
     beq @done
     jsl ControllerEdit_RotatePrevious
     jsr Ui_PlayCursorSound
@@ -1045,7 +1045,7 @@ NameEntry_AddChar:
     jsr Menu_GetPadOffset
     lda a:.loword(menuPreviousPads+1),x
     .a8
-    and #$80
+    and #.hibyte(JOY_B)
     bne NameEntry_AddCharDone
     lda a:.loword(nameLength)
     cmp #$06
@@ -1066,7 +1066,7 @@ NameEntry_SelectDeletes:
     jsr Menu_GetPadOffset
     lda a:.loword(menuPreviousPads+1),x
     .a8
-    and #$20
+    and #.hibyte(JOY_SELECT)
     bne NameEntry_DeleteDone
     bra NameEntry_DeleteChar
 
@@ -1075,7 +1075,7 @@ NameEntry_YDeletes:
     jsr Menu_GetPadOffset
     lda a:.loword(menuPreviousPads+1),x
     .a8
-    and #$40
+    and #.hibyte(JOY_Y)
     bne NameEntry_DeleteDone
 
 NameEntry_DeleteChar:
@@ -1097,7 +1097,7 @@ NameEntry_Finish:
     jsr Menu_GetPadOffset
     lda a:.loword(menuPreviousPads+1),x
     .a8
-    and #$10
+    and #.hibyte(JOY_START)
     bne @done
     lda a:.loword(nameLength)
     beq @rejectName
@@ -1147,7 +1147,7 @@ NameEntry_StoreCursor:
     jsr Menu_GetPadOffset
     lda z:joypadHeld+1,x
     .a8
-    and #$0C
+    and #.hibyte(JOY_DOWN|JOY_UP)
     bne @done
     jsr Ui_PlayCursorSound
 @done:

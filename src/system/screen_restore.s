@@ -19,7 +19,7 @@ Screen_RestoreAfterMenu:
     pha
     plb
     stz a:NMITIMEN
-    lda #$8F
+    lda #INIDISP_BRIGHTNESS_MAX|INIDISP_FORCE_BLANK
     sta a:INIDISP
     lda z:keptRingCameraShift
     pha
@@ -34,7 +34,7 @@ Screen_RestoreAfterMenu:
     .a8
     lda #$01
     tsb z:screenEffects
-    lda #$B1
+    lda #NMITIMEN_GAME
     sta a:NMITIMEN
     pla
     sta z:keptRingCameraShift
@@ -62,7 +62,7 @@ Screen_ReloadState:
     stz a:TMW
     stz a:TSW
     .a8
-    lda #$02
+    lda #CGWSEL_SUBSCREEN
     sta a:CGWSEL
     lda z:cgadsubShadow
     sta a:CGADSUB

@@ -469,7 +469,7 @@ WeaponLevels_PutExp:
     ldx #$0050
     stx a:.loword(charFieldOffset)
     jsr Menu_GetCharacterFieldIndex
-    lda a:.loword(actors+$180),x
+    lda a:.loword(actors+Actor::statBlock),x
     pha
     rep #$20
     .a16
@@ -502,7 +502,7 @@ MagicLevels_PutExp:
     ldx #$0058
     stx a:.loword(charFieldOffset)
     jsr Menu_GetCharacterFieldIndex
-    lda a:.loword(actors+$180),x
+    lda a:.loword(actors+Actor::statBlock),x
     tay
     plx
     jsr MenuText_PutNumber
@@ -516,7 +516,7 @@ MagicLevels_GetKnownSpells:
     ldx #$0048
     stx a:.loword(charFieldOffset)
     jsr Menu_GetCharacterFieldIndex
-    lda a:.loword(actors+$180),x
+    lda a:.loword(actors+Actor::statBlock),x
     plx
     rts
 
@@ -558,11 +558,11 @@ Menu_PutSkillNibble:
     sep #$20
     .a8
     bcc @highNibble
-    lda a:.loword(actors+$180),x
+    lda a:.loword(actors+Actor::statBlock),x
     and #$0F
     bra @putDigit
 @highNibble:
-    lda a:.loword(actors+$180),x
+    lda a:.loword(actors+Actor::statBlock),x
     and #$F0
     lsr a
     lsr a
@@ -716,7 +716,7 @@ Status_SwapAttributeValues:
 
 ; Copies Actor byte $180 + Y to the value list at X as a word (high byte 0).
 Status_CopyByteValue:
-    lda a:.loword(actors+$180),y
+    lda a:.loword(actors+Actor::statBlock),y
     sta a:.loword(statusValues),x
     inx
     stz a:.loword(statusValues),x
@@ -730,7 +730,7 @@ Status_CopyTwoBytes:
 
 ; Copies one Actor byte to the value list.
 Status_CopyByte:
-    lda a:.loword(actors+$180),y
+    lda a:.loword(actors+Actor::statBlock),y
     sta a:.loword(statusValues),x
     inx
     iny
@@ -791,7 +791,7 @@ Status_WriteBarTiles:
     cpy #$0000
     beq @partialTile
 @putFullTile:
-    stx a:$2118
+    stx a:VMDATAL
     dey
     bne @putFullTile
 @partialTile:
@@ -799,7 +799,7 @@ Status_WriteBarTiles:
     beq @done
     asl a
     sta f:barTileOffset
-    lda a:$19FE
+    lda a:menuCharacter
     .a16
     and #$00FF
     clc
@@ -811,7 +811,7 @@ Status_WriteBarTiles:
     adc f:barTileOffset
     clc
     adc #$2030
-    sta a:$2118
+    sta a:VMDATAL
 @done:
     rts
 
@@ -1214,7 +1214,7 @@ Status_GetAilments:
     tax
     lda a:.loword(actors)+Actor::status,x
     plx
-    and #$FFFC
+    and #$FFFF ^ STATUS_FLINCH
     rts
 
 ; Appends the zero-terminated string at CA:Y.

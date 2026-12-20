@@ -74,7 +74,7 @@ Party_UpdateCharacter:
     beq @paletteCycle
     sta z:recoveryTimerCopy
     lda a:.loword(actors+Actor::actionKind),x
-    bit #$A0
+    bit #ACTION_SWING|ACTION_CHARGED_ATTACK
     bne @paletteCycle
     lda z:recoveryTimerCopy
     dec a
@@ -232,7 +232,7 @@ Party_UpdateAttackGauge:
     lsr a
     tay
     lda f:dialogueRequests
-    bit #$0020
+    bit #DIALOGUE_REQ_WINDOW
     bne @paletteCopy
     lda f:Pal_HudColours
     sta a:bgPaletteShadow+12,y
@@ -248,7 +248,7 @@ Party_UpdateAttackGauge:
     sep #$20
     .a8
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @done
     lda a:.loword(actors+Actor::controllerMask),x
     beq @done

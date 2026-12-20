@@ -54,7 +54,7 @@ FlatMap_Show:
 @clearNmiFlag:
     lda a:RDNMI
     bmi @clearNmiFlag
-    lda #$81
+    lda #NMITIMEN_JOYPAD|NMITIMEN_NMI
     sta a:NMITIMEN
     jsr FlatMap_Build
     rep #$20
@@ -189,7 +189,7 @@ FlatMap_HandleInput:
     rts
 @scrollX:
     lda z:joypadHeld+1
-    and #$03
+    and #.hibyte(JOY_RIGHT|JOY_LEFT)
     beq @scrollY
     lsr a
     rep #$20
@@ -210,7 +210,7 @@ FlatMap_HandleInput:
     sep #$30
     .a8
     lda z:joypadHeld+1
-    and #$0C
+    and #.hibyte(JOY_DOWN|JOY_UP)
     bne @verticalHeld
     clc
     rts
@@ -264,7 +264,7 @@ FlatMap_InitPpu:
     sep #$30
     .a8
     .i8
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     tay
     ldx #$CE
@@ -282,11 +282,11 @@ FlatMap_InitPpu:
     lda #$78
     sta a:BG1SC
     stz a:BG12NBA
-    lda #$01
+    lda #CGWSEL_DIRECT_COLOUR
     sta a:CGWSEL
-    lda #$11
+    lda #LAYER_BG1|LAYER_OBJ
     sta a:TM
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     stz a:A1B7
     rep #$20
@@ -294,13 +294,13 @@ FlatMap_InitPpu:
     stz z:vramClearWord
     stz a:VMADDL
     stz a:A1TL7
-    lda #$1809
+    lda #DMAP_2REGS|DMAP_FIXED | (<VMDATAL << 8)
     sta a:DMAP7
     lda #$F000
     sta a:DASL7
     sep #$20
     .a8
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     rep #$30
     .a16
@@ -385,7 +385,7 @@ FlatMap_ShowUpperHalf:
 FlatMap_UploadHalf:
     sta a:A1TL7
     .a16
-    lda #$1801
+    lda #DMAP_2REGS | (<VMDATAL << 8)
     sta a:DMAP7
     lda #$1000
     sta a:DASL7
@@ -398,11 +398,11 @@ FlatMap_UploadHalf:
 @waitNmi:
     bit z:flatNmiWait
     bne @waitNmi
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     stz a:VMADDL
     stz a:VMADDH
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     lda z:flatLowerHalf
     asl a
@@ -433,13 +433,13 @@ FlatMap_RenderAll:
 FlatMap_RenderRows:
     sep #$20
     .a8
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     lda #$7F
     sta a:A1B7
     rep #$20
     .a16
-    lda #$1801
+    lda #DMAP_2REGS | (<VMDATAL << 8)
     sta a:DMAP7
     lda #$0040
     sta a:A1TL7
@@ -624,7 +624,7 @@ FlatMap_RenderBlockRow:
     sta f:A1TL7
     sep #$20
     .a8
-    lda #$80
+    lda #DMA_CH7
     sta f:MDMAEN
     rep #$20
     .a16
@@ -671,7 +671,7 @@ FlatMap_Build:
 FlatMap_SaveVram:
     sta a:A1TL7
     .a16
-    lda #$3981
+    lda #DMAP_2REGS|DMAP_B_TO_A | (<VMDATALREAD << 8)
     sta a:DMAP7
     lda #$1000
     sta a:DASL7
@@ -686,11 +686,11 @@ FlatMap_SaveVram:
     bne @waitNmi
     stz a:VMADDL
     stz a:VMADDH
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     lda a:VMDATAHREAD
     lda a:CGDATAREAD
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     rts
 
@@ -725,14 +725,14 @@ FlatMap_ClearVram:
     stz z:vramClearWord
     stz a:VMADDL
     stz a:A1TL7
-    lda #$1809
+    lda #DMAP_2REGS|DMAP_FIXED | (<VMDATAL << 8)
     sta a:DMAP7
     lda #$1000
     sta a:DASL7
     sep #$20
     .a8
     stz a:A1B7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     lda #$FF
     sta z:flatFadeEnable

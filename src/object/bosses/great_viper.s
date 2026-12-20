@@ -30,7 +30,7 @@ GreatViper_Init:
     sta a:Actor::layerFlags,x
     stz a:SetupObject::z,x
     .i16
-    ldy #$1801
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|$1
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
@@ -40,7 +40,7 @@ GreatViper_Init:
     lda #$0001
     sta a:SetupObject::params+4,x
     stx z:<prevPiece
-    ldy #$1801
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|$1
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
     lda z:<prevPiece
@@ -50,7 +50,7 @@ GreatViper_Init:
     lda #$0002
     sta a:SetupObject::params+4,x
     stx z:<prevPiece
-    ldy #$3801
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$1
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
     lda z:<prevPiece
@@ -60,7 +60,7 @@ GreatViper_Init:
     lda #$0004
     sta a:SetupObject::params+4,x
     stx z:<prevPiece
-    ldy #$3801
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$1
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
     lda z:<prevPiece
@@ -70,7 +70,7 @@ GreatViper_Init:
     lda #$0008
     sta a:SetupObject::params+4,x
     stx z:<prevPiece
-    ldy #$3801
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$1
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
     lda z:<prevPiece
@@ -83,7 +83,7 @@ GreatViper_Init:
     ldx z:<setupCurObject
     lda a:SetupObject::spawnParam,x
     bne @tails
-    ldy #$3801
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$1
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
     lda z:<prevPiece
@@ -94,7 +94,7 @@ GreatViper_Init:
     sta a:SetupObject::params+4,x
     stx z:<prevPiece
 @tails:
-    ldy #$3801
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$1
     ldx #.loword(GreatViperTail_Update)
     jsr SetupObj_Allocate
     lda z:<prevPiece
@@ -105,7 +105,7 @@ GreatViper_Init:
     sta a:SetupObject::params+4,x
     stz a:SetupObject::spawnParam,x
     stx z:<prevPiece
-    ldy #$3801
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$1
     ldx #.loword(GreatViperTail_Update)
     jsr SetupObj_Allocate
     lda z:<prevPiece
@@ -417,7 +417,7 @@ GreatViperSegment_Start:
     .a16
     lda #$013C
     jsr SetupObj_SetAnimation
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     inc a:SetupObject::state,x
     lda #.loword(GreatViperSegment_FollowPath)
@@ -440,7 +440,7 @@ GreatViperTail_Start:
     clc
     adc a:SetupObject::spawnParam,x
     jsr SetupObj_SetAnimation
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     inc a:SetupObject::state,x
     lda #.loword(GreatViperSegment_FollowPath)
@@ -456,7 +456,7 @@ GreatViperSegment_Follow:
     ldy a:ViperSegment::leader,x
     lda a:SetupObject::state,y
     .a16
-    cmp #$0007
+    cmp #GREATVIPERSEGMENT_WAIT_BURST_END
     bcs @leaderDying
     jsr GreatViperSegment_FaceLeader
     ldx z:<setupCurObject
@@ -483,7 +483,7 @@ GreatViperTail_Follow:
     ldy a:ViperSegment::leader,x
     lda a:SetupObject::state,y
     .a16
-    cmp #$0007
+    cmp #GREATVIPERTAIL_WAIT_BURST_END
     bcs @leaderDying
     jsr GreatViperTail_FaceLeader
     ldx z:<setupCurObject
@@ -508,7 +508,7 @@ GreatViperSegment_StartBurst:
     ldx z:<setupCurObject
     inc a:SetupObject::state,x
     .a16
-    lda #$9811
+    lda #SETUPOBJ_SOLID|SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_CELL_TILES|$1
     sta a:SetupObject::flags,x
     lda #$015C
     jsr SetupObj_SetAnimation
@@ -549,7 +549,7 @@ GreatViperSegment_FaceLeader:
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
     .a16
-    and #$FF3F
+    and #$FFFF ^ (SETUPOBJ_HFLIP|SETUPOBJ_VFLIP)
     ora z:<flipBits
     sta a:SetupObject::flags,x
     rts
@@ -594,7 +594,7 @@ GreatViperTail_FaceLeader:
 @setFlip:
     lda a:SetupObject::flags,x
     .a16
-    and #$FF3F
+    and #$FFFF ^ (SETUPOBJ_HFLIP|SETUPOBJ_VFLIP)
     ora z:<flipBits
     sta a:SetupObject::flags,x
     rts
@@ -732,7 +732,7 @@ GreatViper_ReleaseTarget:
     bne @setFlinch
     lda a:Actor::status,x
     bmi @setFlinch
-    lda #$0E
+    lda #REACTION_RELEASED
     sta a:Actor::reaction,y
 @setFlinch:
     lda #$01
@@ -782,7 +782,7 @@ GreatViper_StartBurst:
     ldx z:<setupCurObject
     inc a:SetupObject::state,x
     .a16
-    lda #$9811
+    lda #SETUPOBJ_SOLID|SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_CELL_TILES|$1
     sta a:SetupObject::flags,x
     lda #$015C
     jsr SetupObj_SetAnimation
@@ -836,7 +836,7 @@ GreatViper_TriggerDefeatEvent:
     bit #$0080
     bne @wait
     lda a:dialogueRequests
-    bit #$0020
+    bit #DIALOGUE_REQ_WINDOW
     bne @wait
     lda a:SetupObject::defeatEvent,x
     beq @wait

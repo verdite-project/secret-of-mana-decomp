@@ -24,12 +24,12 @@ Dragon_Init:
     lda #$0020
     sta a:SetupObject::groundOffset,x
     .i16
-    ldy #$3901
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$101
     ldx #.loword(DragonLowPart_Update)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
     sta a:DragonPart::dragon,x
-    ldy #$2909
+    ldy #SETUPOBJ_BG_FRAME|SETUPOBJ_ANIMATED|SETUPOBJ_UPPER_SLOT|$101
     ldx #.loword(DragonOverlay_Update)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
@@ -479,7 +479,7 @@ DragonLowPart_States:
 DragonLowPart_Start:
     ldx z:<setupCurObject
     .a16
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     lda #$0157
     jsr SetupObj_SetAnimation
@@ -546,7 +546,7 @@ DragonOverlay_States:
 DragonOverlay_Start:
     ldx z:<setupCurObject
     .a16
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     lda #$015A
     jsr SetupObj_SetAnimation

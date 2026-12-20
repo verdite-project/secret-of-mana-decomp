@@ -26,23 +26,24 @@
 .export Minotaur_AttackList26, Minotaur_AttackList27, Aegagropilon_Record, Aegagropilon_IdleList01
 .export Aegagropilon_IdleList02, Aegagropilon_AttackList01, Aegagropilon_AttackList02
 .export Aegagropilon_AttackList03, Aegagropilon_AttackList04, Aegagropilon_WalkLists
-.export SpikeyTiger_Record, SpikeyTiger_HitList, SpikeyTiger_IdleList01, SpikeyTiger_IdleList02
-.export SpikeyTiger_IdleList03, SpikeyTiger_IdleList04, SpikeyTiger_AttackList01
-.export SpikeyTiger_AttackList02, SpikeyTiger_AttackList03, SpikeyTiger_AttackList04
-.export SpikeyTiger_AttackList05, SpikeyTiger_AttackList06, SpikeyTiger_AttackList07
-.export SpikeyTiger_AttackList08, SpikeyTiger_AttackList09, SpikeyTiger_AttackList10
-.export SpikeyTiger_AttackList11, SpikeyTiger_AttackList12, SpikeyTiger_AttackList13
-.export SpikeyTiger_AttackList14, SpikeyTiger_AttackList15, BitingLizard_Record
-.export BitingLizard_HitList, BitingLizard_HitListMode1, BitingLizard_HitListMode2
-.export BitingLizard_IdleList01, BitingLizard_IdleList02, BitingLizard_IdleList03
-.export BitingLizard_IdleList04, BitingLizard_IdleList05, BitingLizard_IdleList06
-.export BitingLizard_IdleList07, BitingLizard_IdleList08, BitingLizard_IdleList09
-.export BitingLizard_IdleList10, BitingLizard_IdleList11, BitingLizard_AttackList01
-.export BitingLizard_AttackList02, BitingLizard_AttackList03, BitingLizard_AttackList04
-.export BitingLizard_AttackList05, BitingLizard_AttackList06, BitingLizard_AttackList07
-.export BitingLizard_AttackList08, BitingLizard_AttackList09, BitingLizard_AttackList10
-.export BitingLizard_AttackList11, Gigas_Record, Gigas_IdleList01, Gigas_IdleList02
-.export Gigas_IdleList03, Gigas_IdleList04, Gigas_AttackList01, Gigas_AttackList02
+.export Aegagropilon_WallAttackLists, Aegagropilon_FirstAttackListsMode1
+.export Aegagropilon_HitListsByMode, SpikeyTiger_Record, SpikeyTiger_HitList, SpikeyTiger_IdleList01
+.export SpikeyTiger_IdleList02, SpikeyTiger_IdleList03, SpikeyTiger_IdleList04
+.export SpikeyTiger_AttackList01, SpikeyTiger_AttackList02, SpikeyTiger_AttackList03
+.export SpikeyTiger_AttackList04, SpikeyTiger_AttackList05, SpikeyTiger_AttackList06
+.export SpikeyTiger_AttackList07, SpikeyTiger_AttackList08, SpikeyTiger_AttackList09
+.export SpikeyTiger_AttackList10, SpikeyTiger_AttackList11, SpikeyTiger_AttackList12
+.export SpikeyTiger_AttackList13, SpikeyTiger_AttackList14, SpikeyTiger_AttackList15
+.export BitingLizard_Record, BitingLizard_HitList, BitingLizard_HitListMode1
+.export BitingLizard_HitListMode2, BitingLizard_IdleList01, BitingLizard_IdleList02
+.export BitingLizard_IdleList03, BitingLizard_IdleList04, BitingLizard_IdleList05
+.export BitingLizard_IdleList06, BitingLizard_IdleList07, BitingLizard_IdleList08
+.export BitingLizard_IdleList09, BitingLizard_IdleList10, BitingLizard_IdleList11
+.export BitingLizard_AttackList01, BitingLizard_AttackList02, BitingLizard_AttackList03
+.export BitingLizard_AttackList04, BitingLizard_AttackList05, BitingLizard_AttackList06
+.export BitingLizard_AttackList07, BitingLizard_AttackList08, BitingLizard_AttackList09
+.export BitingLizard_AttackList10, BitingLizard_AttackList11, Gigas_Record, Gigas_IdleList01
+.export Gigas_IdleList02, Gigas_IdleList03, Gigas_IdleList04, Gigas_AttackList01, Gigas_AttackList02
 .export Gigas_AttackList03, Gigas_AttackList04, Gigas_AttackList05, Gigas_AttackList06
 .export Gigas_AttackList07, Gigas_AttackList08, Gigas_AttackList09, Gigas_AttackList10
 .export Gigas_AttackList11, Gigas_AttackList12, Gigas_AttackList13, Hexas_Record, Hexas_IdleList01
@@ -1098,12 +1099,18 @@ Aegagropilon_WalkLists:
     .addr .loword(Aegagropilon_WalkList02)
     .addr .loword(Aegagropilon_WalkList04)
     .addr .loword(Aegagropilon_WalkList03)
+
+Aegagropilon_WallAttackLists:
     .addr .loword(Aegagropilon_IdleList02)
     .addr .loword(Aegagropilon_WalkList06)
+
+Aegagropilon_FirstAttackListsMode1:
     .addr .loword(Aegagropilon_WalkList07)
     .addr .loword(Aegagropilon_WalkList08)
     .addr .loword(Aegagropilon_AttackList03)
     .addr .loword(Aegagropilon_AttackList03)
+
+Aegagropilon_HitListsByMode:
     .addr .loword(Aegagropilon_HitList)
     .addr .loword(Aegagropilon_WalkList01)
 

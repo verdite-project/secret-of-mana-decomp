@@ -31,7 +31,7 @@ ManaBeast_Update:
     sta a:Actor::mp,x
     sep #$20
     .a8
-    lda #$C0
+    lda #M7SEL_OUTSIDE_TILE0
     sta f:M7SEL
     rep #$20
     .a16
@@ -71,25 +71,25 @@ ManaBeast_Start:
     ldx z:<setupCurObject
     jsr SetupObj_SelectFrameBankC7
     .a16
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
-    lda #$0008
+    lda #MANABEAST_START_FLY_IN
     sta a:SetupObject::state,x
     lda #$0002
     sta a:Actor::layerFlags,x
     sep #$20
     .a8
-    lda #$C0
+    lda #M7SEL_OUTSIDE_TILE0
     sta f:M7SEL
     rep #$20
     .a16
     jsr ManaBeast_UpdateMatrix
     .i16
     ldx #.loword(ManaBeastGlow_Update)
-    ldy #$3921
+    ldy #SETUPOBJ_FIXED_SCREEN_Y|SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$101
     jsr SetupObj_Allocate
     ldx #.loword(DialogueAnchor_Update)
-    ldy #$2A20
+    ldy #SETUPOBJ_FIXED_SCREEN_Y|SETUPOBJ_ANIMATED|SETUPOBJ_UPPER_SLOT|$200
     jsr SetupObj_Allocate
     clc
     rts
@@ -223,7 +223,7 @@ ManaBeast_DiveAtParty:
     sta a:ManaBeast::scale,x
     cmp #$0010
     bcs @updateMatrix
-    lda #$0009
+    lda #MANABEAST_RECOVER_FROM_DIVE
     sta a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
     stz a:ManaBeast::scale,x
@@ -276,7 +276,7 @@ ManaBeast_ShrinkAway:
     sta a:ManaBeast::scale,x
     stz a:SetupObject::actionHandler,x
     stz a:SetupObject::mapX,x
-    lda #$000E
+    lda #MANABEAST_SHOW_RISING_FORM
     sta a:SetupObject::state,x
     lda #$001F
     jsr Setup_UnpackEntryToRam
@@ -325,7 +325,7 @@ ManaBeast_DescendFromTop:
     cmp a:SetupObject::mapY,x
     bcs @updateMatrix
     stz a:SetupObject::stateTimer,x
-    lda #$000B
+    lda #MANABEAST_HOVER
     sta a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
 @updateMatrix:
@@ -363,7 +363,7 @@ ManaBeast_FlyAcross:
     cmp a:SetupObject::mapX,x
     bcc @updateMatrix
     stz a:SetupObject::stateTimer,x
-    lda #$0011
+    lda #MANABEAST_RESTART_FLY_IN
     sta a:SetupObject::state,x
     stz a:SetupObject::actionHandler,x
     lda #$0080
@@ -431,7 +431,7 @@ ManaBeast_StartFlyIn:
     lda #$0114
     jsr SetupObj_SetAnimation
     stz a:ManaBeast::scale,x
-    lda #$0001
+    lda #MANABEAST_ZOOM_OUT_OF_VIEW
     sta a:SetupObject::state,x
     lda #$3000
     sta a:SetupObject::xSpeedSub,x
@@ -497,9 +497,9 @@ ManaBeast_StartFall:
     cmp #$003C
     bne @updateMatrix
     stz a:SetupObject::stateTimer,x
-    lda #$0005
+    lda #MANABEAST_SHRINK_AWAY
     sta a:SetupObject::state,x
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     stz a:SetupObject::stateTimer,x
     lda #$0800
@@ -567,7 +567,7 @@ ManaBeast_Hover:
     clc
     rts
 @dead:
-    lda #$0012
+    lda #MANABEAST_CHECK_DEFEATED
     sta a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
     .i16
@@ -589,7 +589,7 @@ ManaBeast_ChooseSpell:
     ldx z:<setupCurObject
     lda a:Actor::combatFlags,x
     .a16
-    bit #$0040
+    bit #COMBAT_FLAG_WALL
     bne ManaBeast_ChooseAttackSpell
     lda #$0000
     bra ManaBeast_CastSpellByIndex
@@ -617,7 +617,7 @@ ManaBeast_ChooseAttackSpell:
     adc #$E000
     tay
     lda a:Actor::combatFlags,y
-    bit #$0040
+    bit #COMBAT_FLAG_WALL
     bne @dispel
     lda #$0002
     jsr SetupRng_Range
@@ -721,7 +721,7 @@ ManaBeast_ShrinkToRise:
     stz a:SetupObject::mapX,x
     lda #$0117
     jsr SetupObj_SetAnimation
-    lda #$000F
+    lda #MANABEAST_SHOW_FLY_BY_FORM
     sta a:SetupObject::state,x
     lda #$0020
     jsr Setup_UnpackEntryToRam
@@ -744,7 +744,7 @@ ManaBeast_AscendFromBottom:
     cmp a:SetupObject::mapY,x
     bcc @updateMatrix
     stz a:SetupObject::stateTimer,x
-    lda #$000B
+    lda #MANABEAST_HOVER
     sta a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
 @updateMatrix:
@@ -786,7 +786,7 @@ ManaBeast_ShowRisingForm:
     cmp #$0007
     bcs @fromBottom
     ldx z:<setupCurObject
-    lda #$0006
+    lda #MANABEAST_DESCEND_FROM_TOP
     sta a:SetupObject::state,x
     lda #$0128
     sta a:SetupObject::mapX,x
@@ -795,7 +795,7 @@ ManaBeast_ShowRisingForm:
     bra @done
 @fromBottom:
     ldx z:<setupCurObject
-    lda #$000D
+    lda #MANABEAST_ASCEND_FROM_BOTTOM
     sta a:SetupObject::state,x
     lda #$0128
     sta a:SetupObject::mapX,x
@@ -831,7 +831,7 @@ ManaBeast_ShowFlyByForm:
     jsr SetupObj_SetAnimation
     stz a:ManaBeast::phase,x
     stz a:ManaBeast::spin,x
-    lda #$0007
+    lda #MANABEAST_FLY_ACROSS
     sta a:SetupObject::state,x
     lda #$0228
     sta a:SetupObject::mapX,x
@@ -949,7 +949,7 @@ ManaBeast_RestartFlyIn:
     .a16
     cmp #$000C
     bcc @done
-    lda #$0001
+    lda #MANABEAST_ZOOM_OUT_OF_VIEW
     sta a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
     stz a:ManaBeast::scale,x
@@ -999,7 +999,7 @@ ManaBeast_CheckDefeated:
 ManaBeast_StartDeath:
     sep #$20
     .a8
-    lda #$20
+    lda #EFFECT_CASTING
     sta a:Actor::effectState,x
     rep #$20
     .a16
@@ -1054,7 +1054,7 @@ ManaBeast_DeathBurst:
     rts
 @finished:
     stz a:SetupObject::shadowSize,x
-    lda #$0010
+    lda #MANABEAST_FINAL_ZOOM
     sta a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
     lda #$0080
@@ -1096,7 +1096,7 @@ ManaBeast_TriggerDefeatEvent:
     bit #$0080
     bne @wait
     lda a:dialogueRequests
-    bit #$0020
+    bit #DIALOGUE_REQ_WINDOW
     bne @wait
     ldx z:<setupCurObject
     lda a:SetupObject::defeatEvent,x
@@ -1230,7 +1230,7 @@ ManaBeastGlow_Start:
     lda #$0190
     sta a:SetupObject::mapY,x
     inc a:SetupObject::state,x
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     lda #$0172
     jsr SetupObj_SetAnimation

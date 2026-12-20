@@ -85,7 +85,7 @@ WeaponTrail_LoadTiles:
     lda a:.loword(actors+Actor::facing),x
     .i16
     ldx #.loword(WeaponTrail_TileRows)
-    cmp #$02
+    cmp #FACING_RIGHT
     bcs @haveRows
     ldx #.loword(WeaponTrail_TileRows+8)
     bra @haveRows
@@ -94,7 +94,7 @@ WeaponTrail_LoadTiles:
     bne @kind3Up
     lda a:.loword(actors+Actor::facing),x
     ldx #.loword(WeaponTrail_TileRows+16)
-    cmp #$02
+    cmp #FACING_RIGHT
     bcs @haveRows
     ldx #.loword(WeaponTrail_TileRows+24)
     bra @haveRows
@@ -395,7 +395,7 @@ WeaponTrail_CheckTileTrigger:
     beq @noTrigger
     lda z:eventState
     bne @noTrigger
-    lda f:$7F0002,x
+    lda f:2 + (^layer1TileProps << 16),x ; tile property byte 2 (layer1TileProps / layer2TileProps record): high nibble $F = trigger
     and #$F0
     cmp #$F0
     beq @trigger
@@ -409,9 +409,9 @@ WeaponTrail_CheckTileTrigger:
 @return:
     rts
 @trigger:
-    lda f:$7F0003,x
+    lda f:3 + (^layer1TileProps << 16),x ; property bytes 3 / 2 = the trigger tile's word
     xba
-    lda f:$7F0002,x
+    lda f:2 + (^layer1TileProps << 16),x
     asl a
     asl a
     asl a
@@ -476,7 +476,7 @@ WeaponTrail_ReadTileProperty:
     clc
     adc z:trailLayerCells
     tax
-    lda f:$7F0000,x
+    lda f:^layer1TileProps << 16,x      ; cell of the layer's cell map in bank $7F = metatile number
     and #$00FF
     asl a
     asl a
@@ -485,7 +485,7 @@ WeaponTrail_ReadTileProperty:
     tax
     sep #$20
     .a8
-    lda f:$7F0000,x
+    lda f:^layer1TileProps << 16,x      ; property byte 0 of that metatile (bits 4-5 tested)
     and #$30
     rts
 
@@ -795,8 +795,8 @@ WeaponTrail_Draw:
     sta z:drawPieceCount
     tya
     clc
-    adc #$000C
-    ora #$D000
+    adc #WeaponTrail::piece
+    ora #.loword(weaponTrails)
     tax
     jsl Oam_AddPiecesFar
     rts
@@ -806,14 +806,14 @@ WeaponTrail_Draw:
     sta z:drawPieceCount
     tya
     and #$03C0
-    ora #$D038
+    ora #.loword(weaponTrails+WeaponTrailSlot::doublePieces)
     tax
     lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::offsetX),y
-    sta a:$0000,x
-    sta a:$0004,x
+    sta a:SpritePiece::offsetX,x
+    sta a:.sizeof(SpritePiece)+SpritePiece::offsetX,x
     lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::tile),y
-    sta a:$0002,x
-    sta a:$0006,x
+    sta a:SpritePiece::tile,x
+    sta a:.sizeof(SpritePiece)+SpritePiece::tile,x
     sep #$20
     .a8
     lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::direction),y
@@ -823,34 +823,34 @@ WeaponTrail_Draw:
     beq @secondAbove
     dec a
     beq @secondRight
-    lda a:$0004,x
+    lda a:.sizeof(SpritePiece)+SpritePiece::offsetX,x
     sec
     sbc #$10
     bra @storeSecondX
 @secondRight:
-    lda a:$0004,x
+    lda a:.sizeof(SpritePiece)+SpritePiece::offsetX,x
     clc
     adc #$10
 @storeSecondX:
-    sta a:$0004,x
-    lda a:$0007,x
+    sta a:.sizeof(SpritePiece)+SpritePiece::offsetX,x
+    lda a:.sizeof(SpritePiece)+SpritePiece::tile+1,x
     eor #$40
-    sta a:$0007,x
+    sta a:.sizeof(SpritePiece)+SpritePiece::tile+1,x
     bra @addPieces
 @secondBelow:
-    lda a:$0005,x
+    lda a:.sizeof(SpritePiece)+SpritePiece::offsetY,x
     clc
     adc #$10
     bra @storeSecondY
 @secondAbove:
-    lda a:$0005,x
+    lda a:.sizeof(SpritePiece)+SpritePiece::offsetY,x
     sec
     sbc #$10
 @storeSecondY:
-    sta a:$0005,x
-    lda a:$0007,x
+    sta a:.sizeof(SpritePiece)+SpritePiece::offsetY,x
+    lda a:.sizeof(SpritePiece)+SpritePiece::tile+1,x
     eor #$80
-    sta a:$0007,x
+    sta a:.sizeof(SpritePiece)+SpritePiece::tile+1,x
 @addPieces:
     jsl Oam_AddPiecesFar
     rts
@@ -992,7 +992,7 @@ WeaponTrail_HitTargets:
     stx z:trailOwner
     lda a:.loword(actors+Actor::trailHitMask),x
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc @testEnemySlots
     lsr a
     bcs @testChar1

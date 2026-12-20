@@ -372,9 +372,9 @@ Map_UploadTilemapStrips:
     stz a:DASH7
     lda #$7F
     sta a:A1B7
-    ldx #$1801
+    ldx #DMAP_2REGS | (<VMDATAL << 8)
     stx a:DMAP7
-    lda #$81
+    lda #VMAIN_STEP_32|VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     lda z:columnDrawRequest
     bpl @column2
@@ -384,14 +384,14 @@ Map_UploadTilemapStrips:
     stx a:VMADDL
     lda #$40
     sta a:DASL7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     ldx z:column1Vram
     inx
     stx a:VMADDL
     lda #$40
     sta a:DASL7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
 @column2:
     bit z:columnDrawRequest
@@ -402,18 +402,18 @@ Map_UploadTilemapStrips:
     stx a:VMADDL
     lda #$40
     sta a:DASL7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     ldx z:column2Vram
     inx
     stx a:VMADDL
     lda #$40
     sta a:DASL7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
 @rows:
     stz z:columnDrawRequest
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     lda z:rowDrawRequest
     bpl @row2
@@ -423,7 +423,7 @@ Map_UploadTilemapStrips:
     stx a:VMADDL
     lda z:row1LengthA
     sta a:DASL7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     rep #$20
     .a16
@@ -437,13 +437,13 @@ Map_UploadTilemapStrips:
     .a8
     lda z:row1LengthB
     sta a:DASL7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     ldx z:row1Vram
     stx a:VMADDL
     lda z:row1LengthA
     sta a:DASL7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     lda z:row1LengthB
     sta a:DASL7
@@ -455,7 +455,7 @@ Map_UploadTilemapStrips:
     sta a:VMADDL
     sep #$20
     .a8
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
 @row2:
     bit z:rowDrawRequest
@@ -466,7 +466,7 @@ Map_UploadTilemapStrips:
     stx a:VMADDL
     lda z:row2LengthA
     sta a:DASL7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     rep #$20
     .a16
@@ -480,13 +480,13 @@ Map_UploadTilemapStrips:
     .a8
     lda z:row2LengthB
     sta a:DASL7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     ldx z:row2Vram
     stx a:VMADDL
     lda z:row2LengthA
     sta a:DASL7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     lda z:row2LengthB
     sta a:DASL7
@@ -498,7 +498,7 @@ Map_UploadTilemapStrips:
     sta a:VMADDL
     sep #$20
     .a8
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
 @done:
     stz z:rowDrawRequest

@@ -32,7 +32,7 @@ TropicalloShot_Start:
     .a16
     lda #$0080
     sta a:SetupObject::z,x
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     lda a:SetupObject::mapY,x
     sta a:Actor::screenY,x
@@ -225,7 +225,7 @@ TropicalloBlink_ShowFirst:
     tax
     lda a:SetupObject::state,x
     .a16
-    cmp #$0004
+    cmp #TROPICALLO_START_THROW
     bcs @free
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
@@ -254,7 +254,7 @@ TropicalloBlink_ShowSecond:
     tax
     lda a:SetupObject::state,x
     .a16
-    cmp #$0004
+    cmp #TROPICALLO_START_THROW
     bcs @free
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x

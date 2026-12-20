@@ -65,9 +65,9 @@ Party_UpdateObjectContacts:
     sty z:eventOtherActor
     bcs @triggerEvent
     lda a:.loword(actors+Actor::facing),x
-    cmp #$02
+    cmp #FACING_RIGHT
     bcc @oppositeVertical
-    eor #$80
+    eor #FACING_LEFT_BIT
     bra @faceCharacter
 @oppositeVertical:
     eor #$01
@@ -91,7 +91,8 @@ Party_UpdateObjectContacts:
 ; Party_TestObjectContactNear against every active object in slots 3-11 on the same layer. Battle
 ; map (bit 7 set): Party_StrikeMapTile when pendingRowFlags is 0 and the weapon box is nonzero,
 ; then Party_TestObjectContact against objects 3-5 on the same layer (contactObjectBit = $11 shifted
-; per object). Ends by shifting contactCharacterBit left one. In: X = character slot offset; RTS.
+; per object); only this battle-map path ends by shifting contactCharacterBit left one (skipped
+; slots and the normal-map path leave it). In: X = character slot offset; RTS.
 Party_CheckCharacterContacts:
     sep #$20
     .a8
@@ -129,7 +130,7 @@ Party_CheckCharacterContacts:
     .a16
     tya
     clc
-    adc #$0200
+    adc #.sizeof(Actor)
     tay
     cmp #$1800
     bcc @nextObjectNear
@@ -165,7 +166,7 @@ Party_CheckCharacterContacts:
     .a16
     tya
     clc
-    adc #$0200
+    adc #.sizeof(Actor)
     tay
     cmp #$0C00
     bcc @nextObject
@@ -199,16 +200,19 @@ Party_TestObjectContact:
 
 ; Measures the wrapped x/y distance (contactDistX/Y, side bits contactObjectSideX/Y) and the gaps
 ; beyond the range (contactGapX = dx - contactRange, contactGapY = dy - 8, 0 when inside, capped at $80);
-; stores the side bits and gapX in the object at actors+80/82 (character 0), +83/85 (1), +86/88 (2).
-; A gap of $80 (or $18+ after the tests) clears the character's two bits in the object's actors+78.
+; stores gapX (word) and the side bits in the object's charOffsets +0/+2 (character 0), +3/+5 (1),
+; +6/+8 (2). A gap of $80 (or $18+ after the tests) clears the character's two bits in the object's
+; contactLatches.
 ; Battle map: Combat_TestWeaponBoxes. Within $18: contact kind = object objectEvent bits 12-14 (byte +1 bits 4-6):
 ; $10 records the object event once when a controlled character comes near (Party_LatchContactBit,
 ; low bit); touching (gaps < 8, aligned on the facing axis within 3) $20 records it once (high bit),
-; $30 when the two face each other and Party_TestFacingContact latches. A recorded event (contactEvent
-; = objectEvent & $0FFF, contactObject = Y, contactActor = X, only when none yet) returns; otherwise a
-; solid object (typeRecord+4 bit 7, both heights < $18) blocks the movement towards it in
-; moveOverride, or is pushed when objectEvent bit 15 allows it (not eventOtherActor, effectState bit 7
-; clear): both get the push direction in actors+58/59 and the object stores X in actors+91.
+; $30 when the two face each other and Party_TestFacingContact latches (not facing: movement blocked).
+; A recorded event (contactEvent = objectEvent & $0FFF, contactObject = Y, contactActor = X) returns;
+; when an event is already recorded the movement is blocked instead. Otherwise a solid object
+; (typeRecord+4 bit 7, both heights < $18) blocks the movement towards it in moveOverride when both
+; gaps are 0; one that objectEvent bit 15 lets be pushed (not eventOtherActor, effectState bit 7
+; clear) is pushed while a gap remains: both get the push direction in pushSpeedX/Y and the object
+; stores X in pushedBy.
 ; In: X = character, Y = object, contactRange; exits with A 8- or 16-bit; RTS.
 Party_TestObjectContactInRange:
     rep #$20
@@ -369,7 +373,7 @@ Party_TestObjectContactInRange:
     rts
 @touching:
     lda a:.loword(actors+Actor::facing),x
-    cmp #$02
+    cmp #FACING_RIGHT
     bcs @facingSideways
     lda z:contactGapX
     bne @return
@@ -389,9 +393,9 @@ Party_TestObjectContactInRange:
     cmp #$30
     bne @testSolid
     lda a:.loword(actors+Actor::facing),x
-    cmp #$02
+    cmp #FACING_RIGHT
     bcc @oppositeVertical
-    eor #$80
+    eor #FACING_LEFT_BIT
     bra @testFacingEachOther
 @oppositeVertical:
     eor #$01
@@ -591,7 +595,7 @@ Party_TestFacingContact:
 @facing:
     sec
 
-; Latches character X's contact bit in object Y's actors+78: bit = X >> 8 (0, 2, 4; 0 becomes 1),
+; Latches character X's contact bit in object Y's contactLatches: bit = X >> 8 (0, 2, 4; 0 becomes 1),
 ; shifted left 3 when carry is set; also left in contactBitMask. phx / pla / pla only reads X's high
 ; byte (stack balanced). Out: A = 0, Z set when the bit was newly set; A nonzero, Z clear when it was
 ; already set. A 8-bit; RTS.
@@ -742,7 +746,7 @@ Combat_TestWeaponBoxes:
     sep #$20
     .a8
     lda #$01
-    cpy #$0600
+    cpy #3*.sizeof(Actor)
     beq @recordObjectHit
     inc a
     cpy #$0800
@@ -801,11 +805,11 @@ Field_QueueActorSoundIfIdleFar:
     jsr Field_QueueActorSoundIfIdle
     rtl
 
-; Strikes the map cell at one corner of character X's weapon box (actors+192 x/y offset bytes, +-8):
+; Strikes the map cell at one corner of character X's weapon box (weaponBoxOffset x/y bytes, +-8):
 ; the corner follows fieldFramePhase & $0F (0: -8,-8; 1: +8,-8; 2: -8,+8; 3: no test, returns;
 ; 4+: +8,+8). Layer from layerFlags bit 7 (map 7F:0000 / 7F:4000, tile data 7F:B800 / 7F:BC00,
 ; pendingRowFlags = 1 / $80). Tile data byte 2 high nibble $C: breakable when its low nibble matches
-; the character's actors+104 (0-7 exact, 8: 1-2, 9: 3-4, A: 5+, B: 0-2); the cell becomes tile data
+; the character's attackWeaponKind (0-7 exact, 8: 1-2, 9: 3-4, A: 5+, B: 0-2); the cell becomes tile data
 ; byte 3, pendingRowOffset = row y minus the layer's camera y, and sound $D8 + low nibble unless the
 ; new tile is $C1. High nibble $F on a controlled character with no event yet: contactEvent = $8000 |
 ; byte 3 << 4 | low nibble, contactActor = X, contactObject = 0. No break: pendingRowFlags = 0.

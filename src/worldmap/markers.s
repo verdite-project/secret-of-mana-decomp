@@ -16,33 +16,33 @@ Globe_UploadMarkerOam:
     bit #$0010
     beq @showMarker
     lda #$E0FF
-    sta a:oamBuffer
-    sta a:oamBuffer+4
-    sta a:oamBuffer+8
-    sta a:oamBuffer+16
+    sta a:oamBuffer+OamEntry::posX
+    sta a:oamBuffer+$4+OamEntry::posX
+    sta a:oamBuffer+$8+OamEntry::posX
+    sta a:oamBuffer+$10+OamEntry::posX
     bra @storeLast
 @showMarker:
     lda #$6070
-    sta a:oamBuffer
+    sta a:oamBuffer+OamEntry::posX
     lda #$6080
-    sta a:oamBuffer+4
+    sta a:oamBuffer+$4+OamEntry::posX
     lda #$7070
-    sta a:oamBuffer+8
+    sta a:oamBuffer+$8+OamEntry::posX
     lda #$7080
 @storeLast:
-    sta a:oamBuffer+12
+    sta a:oamBuffer+$C+OamEntry::posX
     lda #$0000
     sta a:OAMADDL
     lda #$0800
     sta a:A1TL7
-    lda #$0400
+    lda #DMAP_1REG | (<OAMDATA << 8)
     sta a:DMAP7
     .i8
     ldx #$00
     stx a:A1B7
     lda #$0010
     sta a:DASL7
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     rtl
 
@@ -63,18 +63,18 @@ FlatMap_UploadMarkerOam:
 @altTile:
     lda #$3FE2
 @storeTile:
-    sta a:oamBuffer+18
+    sta a:oamBuffer+$10+OamEntry::tile
     lda z:frameCounter
     bit #$0010
     beq @showMarker
     lda #$E0FF
-    sta a:oamBuffer
-    sta a:oamBuffer+4
-    sta a:oamBuffer+8
+    sta a:oamBuffer+OamEntry::posX
+    sta a:oamBuffer+$4+OamEntry::posX
+    sta a:oamBuffer+$8+OamEntry::posX
     bra @storeLast
 @showMarker:
     jsr FlatMap_GetMarkerPosition
-    sta a:oamBuffer
+    sta a:oamBuffer+OamEntry::posX
     sep #$20
     .a8
     pha
@@ -82,7 +82,7 @@ FlatMap_UploadMarkerOam:
     adc #$10
     rep #$20
     .a16
-    sta a:oamBuffer+4
+    sta a:oamBuffer+$4+OamEntry::posX
     sep #$20
     .a8
     pla
@@ -92,7 +92,7 @@ FlatMap_UploadMarkerOam:
     xba
     rep #$20
     .a16
-    sta a:oamBuffer+8
+    sta a:oamBuffer+$8+OamEntry::posX
     sep #$20
     .a8
     clc
@@ -100,18 +100,18 @@ FlatMap_UploadMarkerOam:
     rep #$20
     .a16
 @storeLast:
-    sta a:oamBuffer+12
+    sta a:oamBuffer+$C+OamEntry::posX
     lda #$0000
     sta a:OAMADDL
     lda #$0800
     sta a:A1TL7
-    lda #$0400
+    lda #DMAP_1REG | (<OAMDATA << 8)
     sta a:DMAP7
     ldx #$00
     stx a:A1B7
     lda #$0014
     sta a:DASL7
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     rtl
 
@@ -147,9 +147,9 @@ FlatMap_GetMarkerPosition:
     sec
     sbc z:flatMarkerHalfShift
     sbc #$08
-    sta a:oamBuffer+17
+    sta a:oamBuffer+$10+OamEntry::posY
     lda z:flatMarkerX
-    sta a:oamBuffer+16
+    sta a:oamBuffer+$10+OamEntry::posX
 @worldPosition:
     lda z:globeViewX+1
     lsr a

@@ -56,7 +56,7 @@ Tropicallo_Start:
     sta a:SetupObject::sizeIndex,x
     lda #$0000
     jsr SetupObj_SetAnimation
-    lda #$000B
+    lda #TROPICALLO_REAPPEAR
     sta a:SetupObject::state,x
     lda #$FFF0
     sta a:SetupObject::centerYOffset,x
@@ -77,7 +77,7 @@ Tropicallo_WaitAppear:
     lda a:SetupObject::animDelay,x
     bne @done
     .a16
-    lda #$0002
+    lda #TROPICALLO_READY
     sta a:SetupObject::state,x
     lda #$0003
     sta a:SetupObject::sizeIndex,x
@@ -94,7 +94,7 @@ Tropicallo_SpawnBlink:
     lda a:SetupObject::spawnParam,x
     sta z:<blinkSpawnParam
     .i16
-    ldy #$2000
+    ldy #SETUPOBJ_UPPER_SLOT
     ldx #.loword(TropicalloBlink_Update)
     jsr SetupObj_Allocate
     lda z:<blinkSpawnParam
@@ -123,16 +123,16 @@ Tropicallo_Ready:
     sta z:<flipBits
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
-    and #$FF3F
+    and #$FFFF ^ (SETUPOBJ_HFLIP|SETUPOBJ_VFLIP)
     ora z:<flipBits
     sta a:SetupObject::flags,x
-    lda #$0004
+    lda #TROPICALLO_START_THROW
     sta a:SetupObject::state,x
     lda #$0072
     jsr SetupObj_SetAnimation
     bra @done
 @noFlag:
-    lda #$0003
+    lda #TROPICALLO_SPAWN_BRAMBLERS
     sta a:SetupObject::state,x
     stz a:SetupObject::params+10,x
 @done:
@@ -163,7 +163,7 @@ Tropicallo_SpawnBramblers:
     jsr Tropicallo_GetBramblerSpot
     inc a:SetupObject::params,x
     .i16
-    ldy #$1811
+    ldy #SETUPOBJ_SOLID|SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|$1
     ldx #.loword(Brambler_Update)
     jsr SetupObj_Allocate
     lda z:<bramblerSpotX
@@ -183,7 +183,7 @@ Tropicallo_SpawnBramblers:
     lda #$0004
     jsr Tropicallo_GetBramblerSpot
     inc a:SetupObject::params,x
-    ldy #$1911
+    ldy #SETUPOBJ_SOLID|SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|$101
     ldx #.loword(Brambler_Update)
     jsr SetupObj_Allocate
     lda z:<bramblerSpotX
@@ -198,7 +198,7 @@ Tropicallo_SpawnBramblers:
     sta a:Actor::hp,x
 @finish:
     ldx z:<setupCurObject
-    lda #$0002
+    lda #TROPICALLO_READY
     sta a:SetupObject::state,x
     lda #$0001
     sta a:SetupObject::params+2,x
@@ -265,7 +265,7 @@ Tropicallo_ExtendPieces:
     .a16
     cmp #$0006
     bne @movePieces
-    lda #$000C
+    lda #TROPICALLO_IDLE
     sta a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
     sep #$20
@@ -331,7 +331,7 @@ Tropicallo_ReleaseShot:
     lda a:SetupObject::params+14,x
     beq @throwDone
     .a16
-    lda #$000C
+    lda #TROPICALLO_IDLE
     sta a:SetupObject::state,x
     sep #$20
     .a8
@@ -347,7 +347,7 @@ Tropicallo_ReleaseShot:
     clc
     rts
 @throwDone:
-    lda #$000C
+    lda #TROPICALLO_IDLE
     sta a:SetupObject::state,x
     sep #$20
     .a8
@@ -382,7 +382,7 @@ Tropicallo_ReleaseShot:
     sta z:<spawnY
     stx z:<throwOwner
     .i16
-    ldy #$A801
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_UPPER_SLOT|SETUPOBJ_CELL_TILES|$1
     ldx #.loword(TropicalloShot_Update)
     jsr SetupObj_Allocate
     bcs @done
@@ -420,7 +420,7 @@ Tropicallo_LowerPieces:
     lda a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetX),y
     cmp #$D800
     bcc @done
-    lda #$0008
+    lda #TROPICALLO_END_THROW
     sta a:SetupObject::state,x
     lda #$0073
     jsr SetupObj_SetAnimation
@@ -434,7 +434,7 @@ Tropicallo_EndThrow:
     lda a:SetupObject::animDelay,x
     bne @done
     .a16
-    lda #$000B
+    lda #TROPICALLO_REAPPEAR
     sta a:SetupObject::state,x
     stz a:SetupObject::sizeIndex,x
     stz a:SetupObject::stateTimer,x
@@ -455,7 +455,7 @@ Tropicallo_SwingPiecesThenCast:
     bcc @circle
     jsr Tropicallo_CastSpell
     ldx z:<setupCurObject
-    lda #$000C
+    lda #TROPICALLO_IDLE
     sta a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
     lda z:<setupCurPieces
@@ -536,7 +536,7 @@ Tropicallo_SwingPieces:
     lda #$0014
     sta z:<piece4Shift
     lda a:SetupObject::flags,x
-    bit #$0040
+    bit #SETUPOBJ_HFLIP
     beq @calcCircle
     lda #$000C
     sta z:<piece4Shift
@@ -612,7 +612,7 @@ Tropicallo_PullPiecesBack:
     .a16
     cmp #$C200
     bcc @movePieces
-    lda #$0007
+    lda #TROPICALLO_LOWER_PIECES
     sta a:SetupObject::state,x
     sta a:SetupObject::actionTable,x
     stz a:SetupObject::stateTimer,x
@@ -628,7 +628,7 @@ Tropicallo_PullPiecesBack:
     .a16
     lda a:Actor::status,x
     bpl @done
-    lda #$000E
+    lda #TROPICALLO_CHECK_DEFEATED
     sta a:SetupObject::state,x
 @done:
     clc
@@ -686,7 +686,7 @@ Tropicallo_TestHit:
 Tropicallo_StartKnockback:
     ldx z:<setupCurObject
     .a16
-    lda #$000A
+    lda #TROPICALLO_PULL_PIECES_BACK
     sta a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
     stz a:SetupObject::animDelay,x
@@ -721,7 +721,7 @@ Tropicallo_Reappear:
     .a16
     cmp #$0018
     bne @done
-    lda #$0001
+    lda #TROPICALLO_WAIT_APPEAR
     sta a:SetupObject::state,x
     lda #$0074
     jsr SetupObj_SetAnimation
@@ -788,7 +788,7 @@ Tropicallo_Idle:
     jsr SetupRng_Range
     bne @startThrow
     ldx z:<setupCurObject
-    lda #$0009
+    lda #TROPICALLO_SWING_PIECES_THEN_CAST
     sta a:SetupObject::state,x
     stz a:SetupObject::params+4,x
     lda z:<setupCurPieces
@@ -809,7 +809,7 @@ Tropicallo_Idle:
     rts
 @startThrow:
     ldx z:<setupCurObject
-    lda #$0006
+    lda #TROPICALLO_RELEASE_SHOT
     sta a:SetupObject::state,x
     lda #$0076
     jsr SetupObj_SetAnimation
@@ -825,7 +825,7 @@ Tropicallo_WaitForPieces:
     lda a:SetupObject::params+8,x
     beq @done
     .a16
-    lda #$0007
+    lda #TROPICALLO_LOWER_PIECES
     sta a:SetupObject::state,x
 @done:
     clc

@@ -94,10 +94,10 @@ Spell_ApplyToTarget:
     lda a:.loword(actors+Actor::status+1),y
     bmi @done
     lda a:.loword(actors+Actor::kindFlags),x
-    bit #$10
+    bit #ACTOR_KIND_ORB_OR_CHEST
     bne @hit
     lda a:.loword(actors+Actor::spellId),y
-    cmp #$21
+    cmp #SPELL_REVIVIFIER
     beq @hit
     lda a:.loword(actors+Actor::typeId),x
     cmp #$EA
@@ -114,7 +114,7 @@ Spell_ApplyToTarget:
     lda #$00
     xba
     lda a:.loword(actors+Actor::kindFlags),x
-    bit #$10
+    bit #ACTOR_KIND_ORB_OR_CHEST
     beq @checkBoss
     lda a:.loword(actors+Actor::controllerMask),y
     beq @notControlled
@@ -131,7 +131,7 @@ Spell_ApplyToTarget:
     rtl
 @checkBoss:
     lda a:.loword(actors+Actor::kindFlags),x
-    bit #$40
+    bit #ACTOR_KIND_BOSS
     beq @checkTargetCharacter
     lda a:.loword(actors+Actor::spellId),y
     sta a:.loword(actors+Actor::moveTimer),x
@@ -496,7 +496,7 @@ Spell_ApplyDamage:
 Spell_ShortenStatusTimers:
     lda a:.loword(actors+Actor::status+1),x
     .a8
-    and #$FD
+    and #.hibyte($FFFF ^ STATUS_PYGMY)
     sta a:.loword(actors+Actor::status+1),x
     lda z:<skillLevel
     cmp #$08
@@ -511,7 +511,7 @@ Spell_ShortenStatusTimers:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::status),x
-    and #$8400
+    and #STATUS_BARREL|STATUS_DEAD
     sta a:.loword(actors+Actor::status),x
     sep #$20
     .a8
@@ -700,7 +700,7 @@ Spell_Defender:
     sta z:<damageMultiplier
     jsr Spell_ComputeDamage
     lda a:.loword(actors+Actor::buffs),x
-    and #$FC
+    and #$FF ^ (BUFF_DEFENSE_UP|BUFF_DEFENSE_DOWN)
     ora #BUFF_DEFENSE_UP
     sta a:.loword(actors+Actor::buffs),x
     lda z:<statusDuration
@@ -715,7 +715,7 @@ Spell_AcidStorm:
     jsr Spell_ApplyDamage
     lda a:.loword(actors+Actor::buffs),x
     .a8
-    and #$FC
+    and #$FF ^ (BUFF_DEFENSE_UP|BUFF_DEFENSE_DOWN)
     ora #BUFF_DEFENSE_DOWN
     sta a:.loword(actors+Actor::buffs),x
     lda z:<statusDuration
@@ -807,7 +807,7 @@ Spell_FireBouquet:
     jsr Spell_ApplyDamage
     lda a:.loword(actors+Actor::buffs),x
     .a8
-    and #$3F
+    and #$FF ^ (BUFF_ATTACK_UP|BUFF_ATTACK_DOWN)
     ora #BUFF_ATTACK_DOWN
     sta a:.loword(actors+Actor::buffs),x
     lda z:<statusDuration
@@ -942,7 +942,7 @@ Spell_LunarBoost:
     sta z:<damageMultiplier
     jsr Spell_ComputeDamage
     lda a:.loword(actors+Actor::buffs),x
-    and #$33
+    and #BUFF_DEFENSE_UP|BUFF_DEFENSE_DOWN|BUFF_HIT_UP|BUFF_HIT_DOWN
     ora #BUFF_ATTACK_UP | BUFF_EVADE_DOWN
     sta a:.loword(actors+Actor::buffs),x
     lda z:<statusDuration
@@ -992,7 +992,7 @@ Spell_Revivifier:
     ldx z:<subjectActor
     lda a:.loword(actors+Actor::kindFlags),x
     .a8
-    bit #$C0
+    bit #ACTOR_KIND_BOSS|ACTOR_KIND_CHARACTER
     beq @done
     lda #$04
     sta z:<damageMultiplier
@@ -1000,7 +1000,7 @@ Spell_Revivifier:
     jsr Spell_DivideLevelByTargets
     jsr Spell_ShortenStatusTimers
     lda a:.loword(actors+Actor::status+1),x
-    and #$7F
+    and #.hibyte($FFFF ^ STATUS_DEAD)
     sta a:.loword(actors+Actor::status+1),x
     rep #$20
     .a16
@@ -1094,7 +1094,7 @@ Spell_EvilGate:
     lda f:RDDIVL
     sta z:<damageAmount
     lda a:.loword(actors+Actor::kindFlags),x
-    bit #$0040
+    bit #ACTOR_KIND_BOSS
     php
     lda z:<damageAmount
     plp
@@ -1117,7 +1117,7 @@ Spell_DispelMagic:
     jsr Spell_ComputeDamage
     lda a:.loword(actors+Actor::refreshFlags),x
     .a8
-    ora #$04
+    ora #REFRESH_STATS
     sta a:.loword(actors+Actor::refreshFlags),x
     lda z:<skillLevel
     cmp #$08
@@ -1229,7 +1229,7 @@ Spell_DispelMagic:
     lda a:.loword(actors+Actor::saberHits),x
     bne @checkWallStays
     lda a:.loword(actors+Actor::refreshFlags),x
-    ora #$04
+    ora #REFRESH_STATS
     sta a:.loword(actors+Actor::refreshFlags),x
     jsl Stats_Recalculate
 @checkWallStays:
@@ -1366,7 +1366,7 @@ Spell_LunarMagicConfuseAll:
     ldy z:<lmActor
     lda a:.loword(actors+Actor::status),y
     .a8
-    ora #$80
+    ora #STATUS_CONFUSED
     sta a:.loword(actors+Actor::status),y
     dec z:<(lmActor+1)
     dec z:<(lmActor+1)
@@ -1382,7 +1382,7 @@ Spell_LunarMagicMoogleAll:
     ldy z:<lmActor
     lda a:.loword(actors+Actor::status+1),y
     .a8
-    ora #$10
+    ora #.hibyte(STATUS_MOOGLE)
     sta a:.loword(actors+Actor::status+1),y
     dec z:<(lmActor+1)
     dec z:<(lmActor+1)
@@ -1398,7 +1398,7 @@ Spell_LunarMagicPygmyParty:
     ldy z:<lmActor
     lda a:.loword(actors+Actor::status+1),y
     .a8
-    ora #$02
+    ora #.hibyte(STATUS_PYGMY)
     sta a:.loword(actors+Actor::status+1),y
     dec z:<(lmActor+1)
     dec z:<(lmActor+1)
@@ -1432,7 +1432,7 @@ Spell_LunarMagicSleepAll:
     ldy z:<lmActor
     lda a:.loword(actors+Actor::status),y
     .a8
-    ora #$10
+    ora #STATUS_UNCONSCIOUS
     sta a:.loword(actors+Actor::status),y
     dec z:<(lmActor+1)
     dec z:<(lmActor+1)

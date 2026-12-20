@@ -384,7 +384,7 @@ Fx_ResetOamBuffer:
     rep #$20
     .a16
     lda #$F0F0
-    sta a:oamBuffer
+    sta a:oamBuffer+OamEntry::posX
     .i16
     ldx #$0800
     ldy #$0801
@@ -447,7 +447,7 @@ Fx_UpdateFieldEffect:
     ldx a:.loword(fxFieldEffect)
     jsl Fx_UpdateFieldParticles
     lda f:nmiRequest
-    ora #$08
+    ora #NMI_REQUEST_OAM
     sta f:nmiRequest
 @return:
     plb

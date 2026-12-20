@@ -46,9 +46,9 @@ Mode7Scene_Run:
 ; sceneZoomStep doubling every 4 frames until it overflows. Ends with Mode7Scene_FadeOut.
 Mode7Scene_Main:
     .a8
-    lda #$8F
+    lda #INIDISP_BRIGHTNESS_MAX|INIDISP_FORCE_BLANK
     sta a:INIDISP
-    lda #$01
+    lda #NMITIMEN_JOYPAD
     sta a:NMITIMEN
     stz a:HDMAEN
     lda #$02
@@ -62,7 +62,7 @@ Mode7Scene_Main:
     sta a:BG1VOFS
     lda #$FE
     sta a:BG1VOFS
-    lda #$80
+    lda #M7SEL_OUTSIDE_TRANSPARENT
     sta a:M7SEL
     lda #$01
     stz a:M7A
@@ -77,27 +77,27 @@ Mode7Scene_Main:
     stz a:M7X
     stz a:M7Y
     stz a:M7Y
-    lda #$11
+    lda #LAYER_BG1|LAYER_OBJ
     sta a:TM
     stz a:TS
     stz a:TMW
     stz a:TSW
     stz a:CGWSEL
     stz a:CGADSUB
-    lda #$E0
+    lda #COLDATA_RED|COLDATA_GREEN|COLDATA_BLUE
     sta a:COLDATA
     jsr Mode7Scene_LoadGraphics
-    lda #$00
+    lda #DMAP_1REG
     sta a:DMAP6
-    lda #$21
+    lda #<CGADD
     sta a:BBAD6
     .i16
     ldx #sceneCgaddHdma
     stx a:A1TL6
     stz a:A1B6
-    lda #$02
+    lda #DMAP_1REG_TWICE
     sta a:DMAP7
-    lda #$22
+    lda #<CGDATA
     sta a:BBAD7
     ldx #sceneColourHdma
     stx a:A1TL7
@@ -111,9 +111,9 @@ Mode7Scene_Main:
     stx a:soundOperands+1
     jsl Sound_Command
     jsr Mode7Scene_WaitVblank
-    lda #$C0
+    lda #DMA_CH6|DMA_CH7
     sta a:HDMAEN
-    lda #$0F
+    lda #INIDISP_BRIGHTNESS_MAX
     sta a:INIDISP
 @wipeLoop:
     ; Phase 1: band and sprites scroll.
@@ -485,9 +485,9 @@ Mode7Scene_LoadGraphics:
     lda #$01
     sta z:sceneSpriteX
     stz z:sceneSpriteHigh
-    lda #$08
+    lda #DMAP_1REG|DMAP_FIXED
     sta a:DMAP0
-    lda #$18
+    lda #<VMDATAL
     sta a:BBAD0
     .i16
     ldx #$0021
@@ -504,15 +504,15 @@ Mode7Scene_LoadGraphics:
     bne @tileLoop
     ldx #$007C
     stx a:DASL0
-    lda #$01
+    lda #DMA_CH0
     sta a:MDMAEN
     dey
     bne @rowLoop
     ldx #$3E00
     stx a:DASL0
-    lda #$01
+    lda #DMA_CH0
     sta a:MDMAEN
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     stz a:VMADDL
     stz a:VMADDH
@@ -576,9 +576,9 @@ Mode7Scene_LoadGraphics:
     plb
     ldx #$4000
     stx a:VMADDL
-    lda #$01
+    lda #DMAP_2REGS
     sta a:DMAP0
-    lda #$18
+    lda #<VMDATAL
     sta a:BBAD0
     ldx #.loword(Mode7Scene_SpriteTiles)
     stx a:A1TL0
@@ -586,37 +586,37 @@ Mode7Scene_LoadGraphics:
     sta a:A1B0
     ldx #$0080
     stx a:DASL0
-    lda #$01
+    lda #DMA_CH0
     sta a:MDMAEN
     ldx #$4100
     stx a:VMADDL
     ldx #$0080
     stx a:DASL0
-    lda #$01
+    lda #DMA_CH0
     sta a:MDMAEN
     ldx #$4200
     stx a:VMADDL
     ldx #$0080
     stx a:DASL0
-    lda #$01
+    lda #DMA_CH0
     sta a:MDMAEN
     ldx #$4300
     stx a:VMADDL
     ldx #$0080
     stx a:DASL0
-    lda #$01
+    lda #DMA_CH0
     sta a:MDMAEN
     ldx #$4040
     stx a:VMADDL
     ldx #$00C0
     stx a:DASL0
-    lda #$01
+    lda #DMA_CH0
     sta a:MDMAEN
     ldx #$4180
     stx a:VMADDL
     ldx #$0040
     stx a:DASL0
-    lda #$01
+    lda #DMA_CH0
     sta a:MDMAEN
     rts
 
@@ -754,11 +754,11 @@ Mode7Scene_WaitVblank:
 Mode7Scene_WaitVblankLong:
     lda f:HVBJOY
     .a8
-    bit #$80
+    bit #HVBJOY_VBLANK
     bne Mode7Scene_WaitVblankLong
 @waitVblankStart:
     lda f:HVBJOY
-    bit #$80
+    bit #HVBJOY_VBLANK
     beq @waitVblankStart
     rts
 
@@ -767,7 +767,7 @@ Mode7Scene_FadeOut:
     jsr Mode7Scene_WaitVblank
     jsr Mode7Scene_WaitVblank
     .a8
-    lda #$0F
+    lda #INIDISP_BRIGHTNESS_MAX
     sta a:INIDISP
     lda #$0E
 @fadeLoop:
@@ -945,9 +945,9 @@ Mode7Scene_UploadOam:
     stz a:OAMADDL
     stz a:OAMADDH
     .a8
-    lda #$00
+    lda #DMAP_1REG
     sta a:DMAP0
-    lda #$04
+    lda #<OAMDATA
     sta a:BBAD0
     .i16
     ldx #sceneOam
@@ -955,6 +955,6 @@ Mode7Scene_UploadOam:
     stz a:A1B0
     ldx #$0220
     stx a:DASL0
-    lda #$01
+    lda #DMA_CH0
     sta a:MDMAEN
     rtl

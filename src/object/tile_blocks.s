@@ -19,10 +19,10 @@ Vram_UploadTileBlocks:
     lda #$00
     pha
     plb
-    ldx #$01
+    ldx #DMAP_2REGS
     stx a:DMAP6
     stx a:DMAP7
-    ldx #$18
+    ldx #<VMDATAL
     stx a:BBAD6
     stx a:BBAD7
     ldx #$7F
@@ -101,12 +101,12 @@ Vram_UploadTileBlock:
     lda f:$7E0000+cellUploadQueue+2
     sta a:VMADDL
     .i8
-    ldx #$40
+    ldx #DMA_CH6
     stx a:MDMAEN
     clc
     adc #$0100
     sta a:VMADDL
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     sep #$20
     .a8

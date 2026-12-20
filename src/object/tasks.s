@@ -112,7 +112,7 @@ Setup_PlaySong:
     sep #$20
     .a8
     xba
-    lda #$01
+    lda #SOUND_CMD_PLAY_SONG
     sta f:soundCommand
     xba
     sta f:soundOperands
@@ -131,7 +131,7 @@ Setup_PlaySfx:
     sep #$20
     .a8
     xba
-    lda #$02
+    lda #SOUND_CMD_PLAY_SFX
     sta f:soundCommand
     xba
     sta f:soundOperands
@@ -157,7 +157,7 @@ Setup_SetMusicVolume:
     sep #$20
     .a8
     sta f:soundOperands
-    lda #$80
+    lda #SOUND_CMD_MUSIC_VOLUME
     sta f:soundCommand
     jsl Sound_Command
     rep #$20
@@ -260,7 +260,7 @@ SetupExplosion_Start:
     stz a:SetupObject::mapXSub,x
     stz a:SetupObject::mapYSub,x
     stz a:SetupObject::z,x
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     lda #$015C
     jsr SetupObj_SetAnimation
@@ -294,7 +294,7 @@ SetupChild_Start:
     ldx z:<setupCurObject
     inc a:SetupObject::state,x
     .a16
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     lda #$07FF
     sta a:Actor::screenY,x
@@ -347,7 +347,7 @@ SetupObj_FindNearestCharacter:
     tax
     lda a:Actor::slotState,x
     and #$00FF
-    cmp #$0001
+    cmp #SLOT_ACTIVE
     bne @skipCharacter
     lda a:Actor::status,x
     bmi @skipCharacter
@@ -380,7 +380,7 @@ SetupObj_FindFarthestCharacter:
     tax
     lda a:Actor::slotState,x
     and #$00FF
-    cmp #$0001
+    cmp #SLOT_ACTIVE
     bne @skipCharacter
     lda a:Actor::status,x
     bmi @skipCharacter
@@ -411,7 +411,7 @@ SetupObj_FindStunnedCharacter:
     tax
     lda a:Actor::slotState,x
     and #$00FF
-    cmp #$0001
+    cmp #SLOT_ACTIVE
     bne @skipCharacter
     lda a:Actor::status,x
     bmi @skipCharacter

@@ -67,7 +67,7 @@ Title_DrawTextPage:
     lda #$20
     sta z:@tilesLeft
 @tileLoop:
-    lda f:$7E64A6,x
+    lda f:titleTextPages,x
     inx
     sta a:$0000,y
     iny
@@ -151,13 +151,13 @@ Title_LoadGraphics:
     jsr Title_InitTilemapAndPalettes
     sep #$20
     .a8
-    lda #$2C
+    lda #<TM
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     ora #$02
     sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
-    lda #$05
+    lda #<BGMODE
     jsr Ppu_BeginWrite
     lda #$03
     sta a:PpuWriteNode::value,x
@@ -229,7 +229,7 @@ Title_SetLayerBand:
     sec
     sbc z:@topLine
     sta z:@linesInBand
-    lda #$002C
+    lda #<TM
     jsr Ppu_BeginWrite
     stx z:@tmWrite
     ldy a:.loword(titleBandHdmaTable)
@@ -599,7 +599,7 @@ Title_ExitTaskMain:
     lda a:.loword(titleShown)
     bne @fadeOutLoop
 @fadeDownLoop:
-    lda #$00
+    lda #<INIDISP
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     beq @drawPage
@@ -613,7 +613,7 @@ Title_ExitTaskMain:
     ldx #$0000
     jsr Title_DrawTextPage
 @fadeUpLoop:
-    lda #$00
+    lda #<INIDISP
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     cmp #$0F
@@ -633,7 +633,7 @@ Title_ExitTaskMain:
     ldx #$001E
     jsr Task_WaitMessage
 @fadeOutLoop:
-    lda #$00
+    lda #<INIDISP
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     beq @notifyCreator
@@ -759,7 +759,7 @@ Title_FadeOut:
     beq @return
     lda a:.loword(titleExitTaskId)
     bne @stepLoop
-    lda #$00
+    lda #<INIDISP
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     cmp #$00
@@ -795,7 +795,7 @@ Title_FadeIn:
     beq @return
     lda a:.loword(titleExitTaskId)
     bne @stepLoop
-    lda #$00
+    lda #<INIDISP
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     cmp #$0F
@@ -846,7 +846,7 @@ Title_ShowPicture:
     lda a:.loword(titleSoundReady)
     beq @soundWaitLoop
 @startMusic:
-    lda #$01
+    lda #SOUND_CMD_PLAY_SONG
     sta f:soundCommand
     lda #$2D
     sta f:soundOperands
@@ -876,7 +876,7 @@ Title_ShowPicture:
     jsr Title_WaitFrames
     cmp #$00
     beq @return
-    lda #$01
+    lda #SOUND_CMD_PLAY_SONG
     sta f:soundCommand
     lda #$2C
     sta f:soundOperands
@@ -915,7 +915,7 @@ Title_OpenBand:
     tcd
     sep #$20
     .a8
-    lda #$0E
+    lda #<BG1VOFS
     jsr Ppu_BeginWrite
     lda #$2F
     sta a:PpuWriteNode::value,x
@@ -959,7 +959,7 @@ Title_ScrollBg1Up:
     .a16
     .i16
 @scrollLoop:
-    lda #$000E
+    lda #<BG1VOFS
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     dec a
@@ -1037,7 +1037,7 @@ Title_StopChildren:
     jsr Dma_FreeRequest
     stz a:.loword(titleBandHdma)
     stz a:.loword(titleBandHdma+1)
-    lda #$2C
+    lda #<TM
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     and #$FE
@@ -1137,7 +1137,7 @@ Title_CheckRegion:
     and #$10
     cmp #$00
     beq @return
-    lda #$00
+    lda #<INIDISP
     jsr Ppu_BeginWrite
     lda #$0F
     sta a:PpuWriteNode::value,x
@@ -1297,7 +1297,7 @@ Title_SoundTaskMain:
     plb
     rep #$20
     .a16
-    lda #$00F0
+    lda #SOUND_CMD_STOP_ALL
     sta f:soundCommand
     jsl Sound_Init
     jsr Task_GetParentId

@@ -179,12 +179,12 @@ Joy_RemapButtons:
     bit #$20
     beq @exchangeLow67
     lda z:remapPadHigh
-    and #$C0
+    and #.hibyte(JOY_Y|JOY_B)
     beq @testBit4
-    cmp #$C0
+    cmp #.hibyte(JOY_Y|JOY_B)
     beq @testBit4
     lda z:remapPadHigh
-    eor #$C0
+    eor #.hibyte(JOY_Y|JOY_B)
     sta z:remapPadHigh
 @testBit4:
     txa
@@ -216,7 +216,7 @@ Joy_RemapButtons:
     bpl @testBit2
 @swapLow6High7:
     lda z:remapPadHigh
-    eor #$80
+    eor #.hibyte(JOY_B)
     sta z:remapPadHigh
     tya
     eor #$40
@@ -227,7 +227,7 @@ Joy_RemapButtons:
     beq @bits0and1
 @compareHigh6Low7:
     lda z:remapPadHigh
-    bit #$40
+    bit #.hibyte(JOY_Y)
     beq @highBit6Clear
     tya
     bmi @bits0and1
@@ -237,7 +237,7 @@ Joy_RemapButtons:
     bpl @bits0and1
 @swapHigh6Low7:
     lda z:remapPadHigh
-    eor #$40
+    eor #.hibyte(JOY_Y)
     sta z:remapPadHigh
     tya
     eor #$80
@@ -249,18 +249,18 @@ Joy_RemapButtons:
     lsr a
     bcc @testBit1
     lda z:remapPadHigh
-    bit #$03
+    bit #.hibyte(JOY_RIGHT|JOY_LEFT)
     beq @testBit1
-    eor #$03
+    eor #.hibyte(JOY_RIGHT|JOY_LEFT)
     sta z:remapPadHigh
 @testBit1:
     txa
     bit #$02
     beq @done
     lda z:remapPadHigh
-    bit #$0C
+    bit #.hibyte(JOY_DOWN|JOY_UP)
     beq @done
-    eor #$0C
+    eor #.hibyte(JOY_DOWN|JOY_UP)
     sta z:remapPadHigh
 @done:
     lda z:remapPadHigh

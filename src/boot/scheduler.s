@@ -211,12 +211,12 @@ Task_Yield:
     .a8
     ldy a:TaskBlock::messageQueue,x
     beq @noMessages
-    lda #$02
+    lda #TASK_READY
     sta a:TaskBlock::state,x
     jsr Task_InsertReady
     bra Task_SwitchNext
 @noMessages:
-    lda #$04
+    lda #TASK_WAITING
     sta a:TaskBlock::state,x
     rep #$20
     .a16
@@ -255,11 +255,11 @@ Task_Resume:
     sep #$20
     .a8
     lda a:TaskBlock::state,x
-    cmp #$08
+    cmp #TASK_CREATED
     beq @startEntry
-    cmp #$10
+    cmp #TASK_ENDING
     beq @startExitRoutine
-    lda #$01
+    lda #TASK_RUNNING
     sta a:TaskBlock::state,x
     rep #$20
     .a16
@@ -275,7 +275,7 @@ Task_Resume:
     rts
 @startEntry:
     .a8
-    lda #$01
+    lda #TASK_RUNNING
     sta a:TaskBlock::state,x
     inc a:.loword(irqWindowCount)
     cli
@@ -296,7 +296,7 @@ Task_Resume:
     .a8
     lda z:$FF
     sta z:$F9
-    lda #$01
+    lda #TASK_RUNNING
     sta a:TaskBlock::state,x
     inc a:.loword(irqWindowCount)
     cli
@@ -346,7 +346,7 @@ Task_ReapDead:
     jsr Mem_Free
 @markFree:
     ldx z:@deadBlock
-    lda #$0000
+    lda #TASK_FREE
     sta a:TaskBlock::state,x
     stz a:TaskBlock::id,x
     jsr Task_FreeSlot
@@ -371,7 +371,7 @@ Task_ReturnTrampoline:
     pha
     plb
     ldx a:.loword(taskCurrent)
-    lda #$10
+    lda #TASK_ENDING
     sta a:TaskBlock::state,x
     rep #$20
     .a16
@@ -583,7 +583,7 @@ Task_Create:
     jsr Task_AllocSlot
     lda z:TaskCreateFrame::descriptor+TaskRecord::priority
     sta a:TaskBlock::priority,x
-    lda #$08
+    lda #TASK_CREATED
     sta a:TaskBlock::state,x
     lda a:TaskBlock::id,x
     rep #$20
@@ -786,7 +786,7 @@ Task_MakeReady:
     pha
     plb
     lda a:TaskBlock::state,x
-    cmp #$04
+    cmp #TASK_WAITING
     bne @return
     rep #$20
     .a16
@@ -809,7 +809,7 @@ Task_MakeReady:
     lda a:TaskBlock::link,y
     sta a:TaskBlock::link,x
     sep #$20
-    lda #$02
+    lda #TASK_READY
     sta a:TaskBlock::state,y
     tyx
     jsr Task_InsertReady
@@ -841,7 +841,7 @@ Task_Kill:
     cpx #$0000
     beq @return
     jsr Task_MakeReady
-    lda #$10
+    lda #TASK_ENDING
     sta a:TaskBlock::state,x
 @return:
     plp
@@ -1069,7 +1069,7 @@ Boot_Init:
     ora #^TitleFont_Lz
     ldx #.loword(TitleFont_Lz)
     jsl Lz_DecompressFar
-    lda #$0000
+    lda #<INIDISP
     jsr Ppu_BeginWrite
     lda #$0000
     sta a:PpuWriteNode::value,x
@@ -1122,9 +1122,9 @@ Title_HandlePause:
     beq @return
     jsr Ppu_GetShadow
     lda a:<INIDISP,x
-    cmp #$0F
+    cmp #INIDISP_BRIGHTNESS_MAX
     bne @return
-    lda #$F6
+    lda #SOUND_CMD_PAUSE
     sta f:soundCommand
     jsl Sound_Command
     jsr Task_GetCurrentId
@@ -1170,7 +1170,7 @@ Title_HandlePause:
 @freeTimer:
     ldx z:@timer
     jsr Timer_Free
-    lda #$F7
+    lda #SOUND_CMD_RESUME
     sta f:soundCommand
     jsl Sound_Command
 @return:

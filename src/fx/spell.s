@@ -28,7 +28,7 @@ Fx_PlaySound:
     cmp #$00
     beq @return
     sta a:soundOperands
-    lda #$02
+    lda #SOUND_CMD_PLAY_SFX
     sta a:soundCommand
     lda #$00
     sta a:soundOperands+1
@@ -419,7 +419,7 @@ Fx_FacingToHeading:
     .a8
     lda a:Actor::facing,y
     beq @facing0
-    cmp #$01
+    cmp #FACING_DOWN
     beq @facing1
     cmp #$02
     beq @facing2

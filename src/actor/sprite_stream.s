@@ -25,12 +25,12 @@ Sprite_StreamTiles:
     stx z:<DASH5
     stx z:<DASH6
     stx z:<DASH7
-    lda #$1801
+    lda #DMAP_2REGS | (<VMDATAL << 8)
     sta z:<DMAP4
     sta z:<DMAP5
     sta z:<DMAP6
     sta z:<DMAP7
-    ldx #$80
+    ldx #VMAIN_INCREMENT_HIGH
     stx a:VMAIN
     lda a:fieldFramePhase
     asl a
@@ -108,7 +108,7 @@ Sprite_StreamAltObject:
     plx
 @streamEffect:
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     beq @object3
     cpx #$0800
     beq @object4
@@ -136,7 +136,7 @@ Sprite_StreamAltObject:
 ; DMA pair: 4 tiles of $20 bytes to a row and the row below, i.e. two 16x16 pieces; the A1B stores
 ; also set DASL = $20). Characters 0-2: framePieceCount pieces (up to 4) at VRAM $7C00/$7C80/$7E00
 ; from bank tileBank. Character 0 effect: effectPieceCount pieces (up to 10) at $7440-$7640 from bank
-; $7E. When the low byte of actors+$8D (raised by WeaponTrail_Start) is set, it is cleared and the
+; $7E. When the low byte of trailRestream (raised by WeaponTrail_Start) is set, it is cleared and the
 ; last pair is streamed once more (TAX with 8-bit X tests only that byte; X = 4 is unused).
 ; Restores D. RTL.
 Sprite_StreamCharacterTiles:
@@ -164,7 +164,7 @@ Sprite_StreamCharacterTiles:
     sta z:<A1B6
     sta z:<A1B7
     .i8
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$7D00
     sta a:VMADDL
@@ -181,7 +181,7 @@ Sprite_StreamCharacterTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     beq @testChar1
@@ -202,7 +202,7 @@ Sprite_StreamCharacterTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$7D40
     sta a:VMADDL
@@ -219,7 +219,7 @@ Sprite_StreamCharacterTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
 @testChar1:
     lda f:actors+1*.sizeof(Actor)+Actor::framePieceCount
@@ -244,7 +244,7 @@ Sprite_StreamCharacterTiles:
     sta z:<A1B5
     sta z:<A1B6
     sta z:<A1B7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$7D80
     sta a:VMADDL
@@ -261,7 +261,7 @@ Sprite_StreamCharacterTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     beq @testChar2
@@ -282,7 +282,7 @@ Sprite_StreamCharacterTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$7DC0
     sta a:VMADDL
@@ -299,7 +299,7 @@ Sprite_StreamCharacterTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
 @testChar2:
     lda f:actors+2*.sizeof(Actor)+Actor::framePieceCount
@@ -324,7 +324,7 @@ Sprite_StreamCharacterTiles:
     sta z:<A1B5
     sta z:<A1B6
     sta z:<A1B7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$7F00
     sta a:VMADDL
@@ -341,7 +341,7 @@ Sprite_StreamCharacterTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     beq @character0Effect
@@ -362,7 +362,7 @@ Sprite_StreamCharacterTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$7F40
     sta a:VMADDL
@@ -379,7 +379,7 @@ Sprite_StreamCharacterTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
 @character0Effect:
     lda f:actors+Actor::effectPieceCount
@@ -402,7 +402,7 @@ Sprite_StreamCharacterTiles:
     sta z:<A1B5
     sta z:<A1B6
     sta z:<A1B7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$7540
     sta a:VMADDL
@@ -419,7 +419,7 @@ Sprite_StreamCharacterTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     bne @pieces3To4
@@ -443,7 +443,7 @@ Sprite_StreamCharacterTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$7580
     sta a:VMADDL
@@ -460,7 +460,7 @@ Sprite_StreamCharacterTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     bne @pieces5To6
@@ -484,7 +484,7 @@ Sprite_StreamCharacterTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$75C0
     sta a:VMADDL
@@ -501,7 +501,7 @@ Sprite_StreamCharacterTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     bne @pieces7To8
@@ -525,7 +525,7 @@ Sprite_StreamCharacterTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$7700
     sta a:VMADDL
@@ -542,7 +542,7 @@ Sprite_StreamCharacterTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     beq @extraTiles
@@ -564,7 +564,7 @@ Sprite_StreamCharacterTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$7740
     sta a:VMADDL
@@ -581,7 +581,7 @@ Sprite_StreamCharacterTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
 @extraTiles:
     lda f:actors+Actor::trailRestream
@@ -597,7 +597,7 @@ Sprite_StreamCharacterTiles:
 
 ; Streams character 1's and 2's effect tiles (effectPieceCount pieces, up to 10 each, from bank
 ; $7E) to VRAM $7680-$7880 and $78C0-$7AC0 (rows below at +$100), each re-streaming its last pair
-; once when the low byte of its actors+$8D is set (then cleared). Restores D. RTL.
+; once when the low byte of its trailRestream is set (then cleared). Restores D. RTL.
 Sprite_StreamCharacterEffectTiles:
     lda f:actors+1*.sizeof(Actor)+Actor::effectPieceCount
     tax
@@ -621,7 +621,7 @@ Sprite_StreamCharacterEffectTiles:
     sta z:<A1B6
     sta z:<A1B7
     .i8
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$7780
     sta a:VMADDL
@@ -638,7 +638,7 @@ Sprite_StreamCharacterEffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     bne @char1Pieces3To4
@@ -662,7 +662,7 @@ Sprite_StreamCharacterEffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$77C0
     sta a:VMADDL
@@ -679,7 +679,7 @@ Sprite_StreamCharacterEffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     bne @char1Pieces5To6
@@ -703,7 +703,7 @@ Sprite_StreamCharacterEffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$7900
     sta a:VMADDL
@@ -720,7 +720,7 @@ Sprite_StreamCharacterEffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     bne @char1Pieces7To8
@@ -744,7 +744,7 @@ Sprite_StreamCharacterEffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$7940
     sta a:VMADDL
@@ -761,7 +761,7 @@ Sprite_StreamCharacterEffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     beq @char1Extra
@@ -783,7 +783,7 @@ Sprite_StreamCharacterEffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$7980
     sta a:VMADDL
@@ -800,7 +800,7 @@ Sprite_StreamCharacterEffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
 @char1Extra:
     lda f:actors+$200+Actor::trailRestream
@@ -831,7 +831,7 @@ Sprite_StreamCharacterEffectTiles:
     sta z:<A1B5
     sta z:<A1B6
     sta z:<A1B7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$79C0
     sta a:VMADDL
@@ -848,7 +848,7 @@ Sprite_StreamCharacterEffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     bne @char2Pieces3To4
@@ -872,7 +872,7 @@ Sprite_StreamCharacterEffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$7B00
     sta a:VMADDL
@@ -889,7 +889,7 @@ Sprite_StreamCharacterEffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     bne @char2Pieces5To6
@@ -913,7 +913,7 @@ Sprite_StreamCharacterEffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$7B40
     sta a:VMADDL
@@ -930,7 +930,7 @@ Sprite_StreamCharacterEffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     bne @char2Pieces7To8
@@ -954,7 +954,7 @@ Sprite_StreamCharacterEffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$7B80
     sta a:VMADDL
@@ -971,7 +971,7 @@ Sprite_StreamCharacterEffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     beq @char2Extra
@@ -993,7 +993,7 @@ Sprite_StreamCharacterEffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$7BC0
     sta a:VMADDL
@@ -1010,7 +1010,7 @@ Sprite_StreamCharacterEffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
 @char2Extra:
     lda f:actors+$400+Actor::trailRestream
@@ -1052,7 +1052,7 @@ Sprite_StreamObject3Tiles:
     sta z:<A1B6
     sta z:<A1B7
     .i8
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$6500
     sta a:VMADDL
@@ -1069,7 +1069,7 @@ Sprite_StreamObject3Tiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     bne @pieces3To4
@@ -1093,7 +1093,7 @@ Sprite_StreamObject3Tiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$6540
     sta a:VMADDL
@@ -1110,7 +1110,7 @@ Sprite_StreamObject3Tiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     bne @pieces5To6
@@ -1134,7 +1134,7 @@ Sprite_StreamObject3Tiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$6580
     sta a:VMADDL
@@ -1151,7 +1151,7 @@ Sprite_StreamObject3Tiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     bne @pieces7To8
@@ -1175,7 +1175,7 @@ Sprite_StreamObject3Tiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$65C0
     sta a:VMADDL
@@ -1192,7 +1192,7 @@ Sprite_StreamObject3Tiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     bne @pieces9To10
@@ -1216,7 +1216,7 @@ Sprite_StreamObject3Tiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$6700
     sta a:VMADDL
@@ -1233,7 +1233,7 @@ Sprite_StreamObject3Tiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     bne @pieces11To12
@@ -1257,7 +1257,7 @@ Sprite_StreamObject3Tiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$6740
     sta a:VMADDL
@@ -1274,11 +1274,11 @@ Sprite_StreamObject3Tiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
 
 ; Object 3's effect tiles: effectPieceCount pieces (up to 10, bank $7E) to VRAM $6C80-$6E80; the
-; last pair once more when the low byte of its actors+$8D is set (then cleared). Restores D. RTL.
+; last pair once more when the low byte of its trailRestream is set (then cleared). Restores D. RTL.
 ; Also reached by brl from Sprite_StreamAltObject.
 Sprite_StreamObject3EffectTiles:
     lda f:actors+3*.sizeof(Actor)+Actor::effectPieceCount
@@ -1303,7 +1303,7 @@ Sprite_StreamObject3EffectTiles:
     sta z:<A1B6
     sta z:<A1B7
     .i8
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$6D80
     sta a:VMADDL
@@ -1320,7 +1320,7 @@ Sprite_StreamObject3EffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     bne @pieces3To4
@@ -1344,7 +1344,7 @@ Sprite_StreamObject3EffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$6DC0
     sta a:VMADDL
@@ -1361,7 +1361,7 @@ Sprite_StreamObject3EffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     bne @pieces5To6
@@ -1385,7 +1385,7 @@ Sprite_StreamObject3EffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$6F00
     sta a:VMADDL
@@ -1402,7 +1402,7 @@ Sprite_StreamObject3EffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     bne @pieces7To8
@@ -1426,7 +1426,7 @@ Sprite_StreamObject3EffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$6F40
     sta a:VMADDL
@@ -1443,7 +1443,7 @@ Sprite_StreamObject3EffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     dex
     beq @extraTiles
@@ -1465,7 +1465,7 @@ Sprite_StreamObject3EffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
     lda #$6F80
     sta a:VMADDL
@@ -1482,7 +1482,7 @@ Sprite_StreamObject3EffectTiles:
     sty z:<DASL5
     sty z:<DASL6
     sty z:<DASL7
-    ldy #$F0
+    ldy #DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
     sty a:MDMAEN
 @extraTiles:
     lda f:actors+$600+Actor::trailRestream

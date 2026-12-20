@@ -238,7 +238,7 @@ Tile_AllocArea:
     asl a
     asl a
     sta z:@baseNibble
-    lda #$0C
+    lda #<BG34NBA
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     and #$0F
@@ -246,7 +246,7 @@ Tile_AllocArea:
     sta a:PpuWriteNode::value,x
     bra @queueRegister
 @layerBg3:
-    lda #$0C
+    lda #<BG34NBA
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     and #$F0
@@ -260,7 +260,7 @@ Tile_AllocArea:
     asl a
     asl a
     sta z:@baseNibble
-    lda #$0B
+    lda #<BG12NBA
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     and #$0F
@@ -268,7 +268,7 @@ Tile_AllocArea:
     sta a:PpuWriteNode::value,x
     bra @queueRegister
 @layerBg1:
-    lda #$0B
+    lda #<BG12NBA
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     and #$F0
@@ -279,7 +279,7 @@ Tile_AllocArea:
     lda z:@baseNibble
     lsr a
     sta z:@baseNibble
-    lda #$01
+    lda #<OBSEL
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     and #$F8

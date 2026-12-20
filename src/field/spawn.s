@@ -159,7 +159,7 @@ Entity_SpawnInitial:
     ply
     txa
     clc
-    adc #$0200
+    adc #.sizeof(Actor)
     tax
     sep #$20
     .a8
@@ -260,7 +260,7 @@ Entity_TrySpawn:
     sec
     rts
 @normalObject:
-    lda #$01
+    lda #SLOT_ACTIVE
     sta a:.loword(actors+Actor::slotState),x
     stz a:.loword(actors+Actor::slotState+1),x
     lda a:.loword(actors+Actor::offscreen),x
@@ -356,18 +356,18 @@ Entity_TrySpawn:
 @testFaceLeft:
     cmp #$02
     bne @storeFacing
-    lda #$82
+    lda #FACING_LEFT
 @storeFacing:
     sta a:.loword(actors+Actor::facing),x
     lda a:.loword(actors+Actor::typeRecord+1),x
     and #$20
     beq @initAnim
-    lda #$00
+    lda #FACING_UP
     sta a:.loword(actors+Actor::facing),x
 @initAnim:
     lda #$00
     sta a:.loword(actors+Actor::animId),x
-    lda #$FF
+    lda #ANIM_KEY_RESTART
     sta a:.loword(actors+Actor::animKey),x
     pla
     bit z:mapEntityMode
@@ -515,7 +515,7 @@ Entity_SpawnScrolledIn:
     ora z:bg3SceneState
     bne @return
     lda z:mapChangeFlags
-    and #$04
+    and #MAP_CHANGE_MODE7_SCENE
     bne @return
     lda z:entityCount
     bne @scan

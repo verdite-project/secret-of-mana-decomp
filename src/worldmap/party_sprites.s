@@ -189,7 +189,7 @@ WorldMap_DrawFlammieOverhead:
     .i8
     stz z:spriteBlockSkew
     lda z:moveDirection
-    and #$04
+    and #.hibyte(JOY_DOWN)
     beq @forward
     bra @backward
 @forward:
@@ -237,7 +237,7 @@ WorldMap_DrawOverheadPart0:
     lda #$E0F8
     ldx z:moveDirection
     .i8
-    cpx #$04
+    cpx #.hibyte(JOY_DOWN)
     bne @storeOffset
     lda #$08F8
 @storeOffset:
@@ -255,7 +255,7 @@ WorldMap_DrawOverheadPart3:
     lda #$08FC
     ldx z:moveDirection
     .i8
-    cpx #$04
+    cpx #.hibyte(JOY_DOWN)
     bne @storeOffset
     lda #$F0FC
 @storeOffset:
@@ -273,7 +273,7 @@ WorldMap_DrawOverheadPart4:
     lda #$0CFC
     ldx z:moveDirection
     .i8
-    cpx #$04
+    cpx #.hibyte(JOY_DOWN)
     bne @turnShift
     lda #$ECFC
     bra @storeOffset
@@ -300,7 +300,7 @@ WorldMap_DrawOverheadPart1:
     lda #$00F0
     ldx z:moveDirection
     .i8
-    cpx #$04
+    cpx #.hibyte(JOY_DOWN)
     beq @storeOffset
     lda #$F0F0
     ldx z:turnDirection
@@ -329,7 +329,7 @@ WorldMap_DrawOverheadPart2:
     lda #$FCF0
     ldx z:moveDirection
     .i8
-    cpx #$04
+    cpx #.hibyte(JOY_DOWN)
     bne @storeOffset
     lda #$F4F0
 @storeOffset:
@@ -340,7 +340,7 @@ WorldMap_DrawOverheadPart2:
     sta z:spriteBlockPtr
     txy
     lda z:joypadHeld+1
-    and #$000C
+    and #.hibyte(JOY_DOWN|JOY_UP)
     beq WorldMap_LoadOverheadFrame
     lda z:frameCounter
     lsr a
@@ -369,7 +369,7 @@ WorldMap_DrawOverheadPartAt:
     lda a:.loword(WorldMap_OverheadSwayTable),x
     ldx z:moveDirection
     .i8
-    cpx #$04
+    cpx #.hibyte(JOY_DOWN)
     beq @addOffset
     ldx z:turnDirection
     beq @addOffset
@@ -406,7 +406,7 @@ WorldMap_DrawOverheadPart5:
     lda #$10FC
     ldx z:moveDirection
     .i8
-    cpx #$04
+    cpx #.hibyte(JOY_DOWN)
     bne @turnShift
     lda #$E8FC
     bra @storeOffset

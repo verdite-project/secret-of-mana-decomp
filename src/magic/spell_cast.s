@@ -109,12 +109,12 @@ Spell_HitTarget:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::slotState),x
-    cmp #$01
+    cmp #SLOT_ACTIVE
     bne @skipCandidate
     lda a:.loword(actors+Actor::status+1),x
     bmi @skipCandidate
     lda a:.loword(actors+Actor::kindFlags),x
-    bit #$30
+    bit #ACTOR_KIND_ORB_OR_CHEST|ACTOR_KIND_NONCOMBAT
     bne @skipCandidate
     lda a:mapEntityMode
     bpl @skipCandidate
@@ -322,7 +322,7 @@ Spell_GetMagicLevel:
 Spell_SetCastLevel:
     lda a:.loword(actors+Actor::kindFlags),x
     .a8
-    bit #$C0
+    bit #ACTOR_KIND_BOSS|ACTOR_KIND_CHARACTER
     bne @characterOrBoss
 @storeLevel:
     lda z:<skillLevel

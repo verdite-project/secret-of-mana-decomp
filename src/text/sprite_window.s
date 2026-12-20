@@ -694,7 +694,7 @@ Window_FinishClear:
     lda #$00
     stz a:.loword(dialogueCode)
     lda f:dialogueFlags
-    and #$10
+    and #DIALOGUE_KEEP_POSITION
     pha
     bne @clearFlags
     rep #$20
@@ -706,7 +706,7 @@ Window_FinishClear:
     .a8
 @clearFlags:
     pla
-    and #$EE
+    and #$FF ^ (DIALOGUE_ROW_FULL|DIALOGUE_KEEP_POSITION)
     sta f:dialogueFlags
     stz a:.loword(windowClearStep)
     stz a:.loword(windowOpenStep)

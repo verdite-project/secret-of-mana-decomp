@@ -134,11 +134,11 @@ WorldMap_UploadCompassTiles:
     .a8
     rep #$10
     .i16
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     ldx #$7000
     stx a:VMADDL
-    ldx #$1801
+    ldx #DMAP_2REGS | (<VMDATAL << 8)
     stx a:DMAP7
     ldx #.loword(Gfx_WorldMapCompassTiles)
     stx a:A1TL7
@@ -146,7 +146,7 @@ WorldMap_UploadCompassTiles:
     sta a:A1B7
     ldx #$00A0
     stx a:DASL7
-    lda #$80
+    lda #DMA_CH7
     sta a:MDMAEN
     rtl
 
@@ -212,7 +212,7 @@ World_BuildOam:
     tax
 @hideLoop:
     lda #$E0FF
-    sta a:oamBuffer,y
+    sta a:oamBuffer+OamEntry::posX,y
     iny
     iny
     iny
@@ -295,9 +295,9 @@ World_AddObjectSprites:
     pla
 @storeSprite:
     ora #$1000
-    sta a:oamBuffer,y
+    sta a:oamBuffer+OamEntry::posX,y
     lda f:$3FFFFF & (^World_ObjectSpriteLists << 16),x
-    sta a:oamBuffer+2,y
+    sta a:oamBuffer+OamEntry::tile,y
     iny
     iny
     iny

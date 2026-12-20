@@ -21,7 +21,7 @@ RingMenu_AppendSpellCost:
     sta a:ringHelpText+4
     ldx #$19D6
     lda a:ringModeFlags
-    and #$0080
+    and #RING_SPIRIT_SPELLS
     beq @appendMp
     rep #$20
     lda #$1359
@@ -167,7 +167,7 @@ Text_AppendNumberAndSeparator:
     sep #$20
     .a8
     lda a:ringIndex
-    cmp #$01
+    cmp #RING_MAGIC
     bne @arrow
     lda #$C1
     sta z:$00,x
@@ -206,7 +206,7 @@ Text_AppendSmallNumber:
     lda #$10
     tsb a:ringFlags
     lda a:ringIndex
-    cmp #$01
+    cmp #RING_MAGIC
     beq @tens
     lda #$10
     trb a:ringFlags
@@ -285,7 +285,7 @@ Shop_AppendPrice:
     sep #$20
     .a8
     lda a:shopMode
-    cmp #$03
+    cmp #SHOP_MODE_FORGE
     bne @priceDigits
     rep #$20
     .a16
@@ -425,7 +425,7 @@ Shop_GetSelectedPrice:
     lda a:ringIndex
     ldx #$0024
     ldy #$0012
-    cmp #$04
+    cmp #RING_HEAD
     beq @haveList
     ldx #$0030
     ldy #$000C

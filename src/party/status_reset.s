@@ -30,25 +30,25 @@ Actor_ClearBarrelStatus:
     beq @done
     bmi @done
     lda a:.loword(actors+Actor::status+1),x
-    bit #$C1
+    bit #.hibyte(STATUS_SPACED_OUT|STATUS_ENGULFED|STATUS_DEAD)
     beq @testBarrel
 @done:
     rts
 @testBarrel:
     bit #$04
     beq @done
-    eor #$04
+    eor #.hibyte(STATUS_BARREL)
     sta a:.loword(actors+Actor::status+1),x
     lda a:.loword(actors+Actor::effectState),x
     bne @done
     lda a:.loword(actors+Actor::actionKind),x
     beq @reloadGraphics
-    cmp #$20
+    cmp #ACTION_SWING
     beq @reloadGraphics
     stz a:.loword(actors+Actor::actionKind),x
     stz a:.loword(actors+Actor::animId),x
 @reloadGraphics:
-    lda #$FF
+    lda #ANIM_KEY_RESTART
     sta f:actors+Actor::animKey,x
     phx
     jsl Actor_LoadWeaponGraphicsFar
@@ -65,7 +65,7 @@ Actor_ResetAttackCharge:
     stz a:.loword(actors+Actor::chargeGauge+1),x
     stz a:.loword(actors+Actor::attackLevel),x
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @done
     lda a:.loword(actors+Actor::attackRecoveryTimer),x
     bne @done
@@ -109,7 +109,7 @@ Party_StopIfIdle:
     .a16
     txa
     sec
-    sbc #$0200
+    sbc #.sizeof(Actor)
     tax
     bpl @nextCharacter
     stz a:.loword(actors+Actor::xSpeed)

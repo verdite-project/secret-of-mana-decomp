@@ -27,13 +27,13 @@ Character_LoadPalette8DIfCycling:
     bra Character_LoadCyclePalette
 
 ; Starts or stops a character's palette cycle. Carry clear = start: palette $57/$5A/$5D for X =
-; $0000/$0200/other (no object check here) into paletteLoadId and colorCycle+1..+3 (base, base+1,
-; base+2), colorCycle = $89, then Actor_LoadPaletteById. Carry set = stop: for characters only,
+; $0000/$0200/other (no object check here) into paletteLoadId and colorCycle+1 (base); colorCycle+2 =
+; base+2, colorCycle+3 = base+1; colorCycle = $89, then Actor_LoadPaletteById. Carry set = stop: for characters only,
 ; Actor_RestorePalette when colorCycle bit 3. In: X = actor. Entered with jsl; RTL.
 Character_SetPaletteCycle:
     bcc @start
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @return
     lda a:.loword(actors+Actor::colorCycle),x
     .a8
@@ -97,7 +97,7 @@ Actor_ResetAttackIfActive:
     bit z:objectSetupMode
     bpl @testAttack
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @done
 @testAttack:
     lda a:.loword(actors+Actor::actionKind),x
@@ -106,8 +106,8 @@ Actor_ResetAttackIfActive:
 @done:
     rts
 
-; Stops actor X: Actor_ResetAttackState when actionKind bit 7 or chargeGauge is nonzero,
-; Actor_RestorePalettes, clears zSpeed, animStepActive, xSpeed, ySpeed, actors+19 and actors+103 and
+; Stops actor X: Actor_ResetAttackState when actionKind bit 7, and again when chargeGauge is nonzero,
+; Actor_RestorePalettes, clears zSpeed, animStepActive, xSpeed, ySpeed, diagonalMove and aiMoveActive and
 ; sets animKey = $FF. Objects while objectSetupMode bit 7 only get colorCycle and colorCycle2
 ; cleared. A 8-bit on exit.
 Actor_StopMotion:
@@ -116,7 +116,7 @@ Actor_StopMotion:
     bit z:objectSetupMode
     bpl @stopActor
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc @stopActor
     stz a:.loword(actors+Actor::colorCycle2),x
     stz a:.loword(actors+Actor::colorCycle),x
@@ -138,7 +138,7 @@ Actor_StopMotion:
     stz a:.loword(actors+Actor::ySpeed),x
     stz a:.loword(actors+Actor::diagonalMove),x
     stz a:.loword(actors+Actor::aiMoveActive),x
-    lda #$FF
+    lda #ANIM_KEY_RESTART
     sta a:.loword(actors+Actor::animKey),x
     rts
 
@@ -149,7 +149,7 @@ Actor_RestorePalettes:
     bit z:objectSetupMode
     bpl @testCycle
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @testColorSet
 @testCycle:
     lda a:.loword(actors+Actor::colorCycle),x
@@ -166,7 +166,7 @@ Actor_RestorePalettes:
 @done:
     rts
 
-; Clears chargeGauge and attackLevel and actors+99; attackRecoveryTimer = (100 - agility) / 2 + 50.
+; Clears chargeGauge, attackLevel and dashGaugeFlags; attackRecoveryTimer = (100 - agility) / 2 + 50.
 ; In: X = actor, A 8-bit.
 Actor_ResetAttackState:
     stz a:.loword(actors+Actor::chargeGauge),x
@@ -192,7 +192,7 @@ Unused_Spell_RunEffectOverMenu:
     jsl Oam_RedrawObjectsForMenuFar
     sep #$20
     .a8
-    lda #$01
+    lda #NMI_REQUEST_FRAME
     sta z:nmiRequest
 @waitRedrawNmi:
     bit z:nmiRequest
@@ -208,7 +208,7 @@ Unused_Spell_RunEffectOverMenu:
     plb
     sep #$20
     .a8
-    lda #$02
+    lda #NMI_REQUEST_WAIT
     sta z:nmiRequest
 @waitClearNmi:
     bit z:nmiRequest

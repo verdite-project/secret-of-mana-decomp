@@ -19,7 +19,7 @@ Item_BeginUseEffect:
     .a8
     lda f:Stats_Items+7,x
     sta a:.loword(actors+Actor::effectColorSet),y
-    lda #$C0
+    lda #EFFECT_ON_TARGET
     sta a:.loword(actors+Actor::effectState),y
     lda a:.loword(actors+Actor::actionKind),y
     sta a:.loword(actors+Actor::savedActionKind),y

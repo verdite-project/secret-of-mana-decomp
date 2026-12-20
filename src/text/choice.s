@@ -263,7 +263,7 @@ Ui_PlayCursorSound:
 Ui_PlayCancelSound:
     pha
     .a8
-    lda #$05
+    lda #UI_SFX_CANCEL
 
 ; Plays UI sound A, keeping the A pushed by the caller.
 Ui_PlaySoundKeepA:

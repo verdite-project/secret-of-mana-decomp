@@ -35,7 +35,7 @@ Combat_QueueMissReaction:
     lda #$03
     sta f:WRMPYB
     lda a:.loword(actors+Actor::kindFlags),x
-    bit #$81
+    bit #ACTOR_KIND_SHADOW_X|ACTOR_KIND_CHARACTER
     bne @characterDodge
     lda #$0C
     bra @setDodge
@@ -70,7 +70,7 @@ Combat_QueueDamageReaction:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::status),x
-    bit #$C578
+    bit #$FFFF ^ (STATUS_FLINCH|STATUS_TANGLED|STATUS_CONFUSED|STATUS_PYGMY|STATUS_TRANSFORMED|STATUS_MOOGLE|STATUS_POISONED)
     sep #$20
     .a8
     bne @done
@@ -79,7 +79,7 @@ Combat_QueueDamageReaction:
     lda #$0D
     sta z:<drReaction
     lda a:.loword(actors+Actor::kindFlags),x
-    bit #$81
+    bit #ACTOR_KIND_SHADOW_X|ACTOR_KIND_CHARACTER
     bne @checkKnockOut
     lda #$08
     sta z:<drReaction
@@ -111,7 +111,7 @@ Combat_QueueDamageReaction:
     lda z:<drReaction
     jsr Combat_SetReaction
     lda a:.loword(actors+Actor::status),x
-    and #$FC
+    and #$FF ^ STATUS_FLINCH
     ora z:<drFlinchBits
     sta a:.loword(actors+Actor::status),x
     lda a:.loword(actors+Actor::kindFlags),x
@@ -131,14 +131,14 @@ Combat_QueueMpLossReaction:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::status),x
-    bit #$C578
+    bit #$FFFF ^ (STATUS_FLINCH|STATUS_TANGLED|STATUS_CONFUSED|STATUS_PYGMY|STATUS_TRANSFORMED|STATUS_MOOGLE|STATUS_POISONED)
     sep #$20
     .a8
     bne @done
     lda #$08
     sta z:<mlReaction
     lda a:.loword(actors+Actor::kindFlags),x
-    bit #$81
+    bit #ACTOR_KIND_SHADOW_X|ACTOR_KIND_CHARACTER
     beq @checkQuarterMp
     lda #$0D
     sta z:<mlReaction
@@ -163,12 +163,12 @@ Combat_QueueHealReaction:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::status),x
-    bit #$C578
+    bit #$FFFF ^ (STATUS_FLINCH|STATUS_TANGLED|STATUS_CONFUSED|STATUS_PYGMY|STATUS_TRANSFORMED|STATUS_MOOGLE|STATUS_POISONED)
     sep #$20
     .a8
     bne @done
     lda a:.loword(actors+Actor::kindFlags),x
-    bit #$81
+    bit #ACTOR_KIND_SHADOW_X|ACTOR_KIND_CHARACTER
     bne @character
     lda #$12
     jsr Combat_SetReaction
@@ -199,7 +199,7 @@ Combat_SetReaction:
 Combat_ResolvePendingHits:
     lda a:.loword(actors+Actor::status+1),x
     .a8
-    bit #$04
+    bit #.hibyte(STATUS_BARREL)
     bne @noHits
     ldy a:.loword(actors+Actor::hp),x
     beq @noHits
@@ -269,7 +269,7 @@ Combat_GetDefense:
     sta z:<gdEvadeDelta
     lda a:.loword(actors+Actor::buffs),x
     .a8
-    bit #$04
+    bit #BUFF_EVADE_UP
     beq @checkEvadeDown
     lda z:<hitEvade
     clc
@@ -297,7 +297,7 @@ Combat_GetDefense:
     lsr a
     sta z:<gdDefenseDelta
     lda a:.loword(actors+Actor::buffs),x
-    bit #$0001
+    bit #BUFF_DEFENSE_UP
     beq @checkDefenseDown
     lda z:<hitDefense
     clc
@@ -313,7 +313,7 @@ Combat_GetDefense:
     sta z:<hitDefense
 @checkPygmy:
     lda a:.loword(actors+Actor::status+1),x
-    bit #$0002
+    bit #.hibyte(STATUS_PYGMY)
     beq @clampDefense
     lda z:<hitDefense
     lsr a
@@ -337,7 +337,7 @@ Combat_RollHit:
     sta z:<hitChance
     lda a:.loword(actors+Actor::status),y
     .a8
-    bit #$04
+    bit #STATUS_TANGLED
     beq @hitBuffs
     lda z:<hitChance
     lsr a
@@ -354,7 +354,7 @@ Combat_RollHit:
     lsr a
     sta z:<rhBuffDelta
     lda a:.loword(actors+Actor::buffs),y
-    bit #$10
+    bit #BUFF_HIT_UP
     beq @checkHitDown
     lda z:<hitChance
     clc
@@ -441,7 +441,7 @@ Combat_CheckSpecies:
     plx
     ply
     lda a:.loword(actors+Actor::refreshFlags),y
-    ora #$04
+    ora #REFRESH_STATS
     sta a:.loword(actors+Actor::refreshFlags),y
 @done:
     rts
@@ -451,9 +451,9 @@ Combat_CheckSpecies:
 Combat_RollStatus:
     lda a:.loword(actors+Actor::status),x
     .a8
-    bit #$10
+    bit #STATUS_UNCONSCIOUS
     beq @checkProtect
-    and #$EF
+    and #$FF ^ STATUS_UNCONSCIOUS
     sta a:.loword(actors+Actor::status),x
 @checkProtect:
     rep #$20
@@ -531,7 +531,7 @@ Combat_ComputeDamage:
     sta z:<damageAmount
     lda a:.loword(actors+Actor::attackElement),y
     .a16
-    bit #$0040
+    bit #ELEMENT_MOON
     beq @plainDamage
     lda a:.loword(actors+Actor::absorbFlags),x
     bit #$0020
@@ -605,7 +605,7 @@ Combat_ComputeAttackDamage:
     lsr a
     sta z:<adBuffDelta
     lda a:.loword(actors+Actor::buffs),y
-    bit #$0080
+    bit #BUFF_ATTACK_DOWN
     beq @checkAttackUp
     lda z:<damageAmount
     sec
@@ -661,7 +661,7 @@ Combat_ComputeAttackDamage:
 @checkPygmy:
     sta z:<damageAmount
     lda a:.loword(actors+Actor::status+1),y
-    bit #$0002
+    bit #.hibyte(STATUS_PYGMY)
     beq @rollBonus
     lda #$0001
     sta z:<damageAmount
@@ -784,7 +784,7 @@ Combat_ApplyCriticalOrCharge:
     lda a:.loword(actors+Actor::criticalRate),y
     sta z:<ccCritChance
     lda a:.loword(actors+Actor::status),x
-    bit #$10
+    bit #STATUS_UNCONSCIOUS
     beq @attackerBonus
     asl z:<ccCritChance
 @attackerBonus:

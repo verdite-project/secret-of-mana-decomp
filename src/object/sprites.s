@@ -645,7 +645,7 @@ SetupObj_LoadFrameBoxes:
     sep #$20
     .a8
     lda a:SetupObject::flags,x
-    bit #$40
+    bit #SETUPOBJ_HFLIP
     beq @noHflip
     lda a:SetupObject::weaponBoxOffset,x
     eor #$FF
@@ -661,7 +661,7 @@ SetupObj_LoadFrameBoxes:
     sta a:SetupObject::guardBoxOffset,x
 @noHflip:
     lda a:SetupObject::flags,x
-    bit #$80
+    bit #SETUPOBJ_VFLIP
     beq @done
     lda a:SetupObject::weaponBoxOffset+1,x
     eor #$FF
@@ -1049,7 +1049,7 @@ SetupObj_SetOamX:
     sbc #$0120
     bpl @offscreen
     lda z:<pieceScreenPos
-    sta a:oamBuffer,x
+    sta a:oamBuffer+OamEntry::posX,x
     sta z:<pieceOamX
     clc
     rts
@@ -1077,12 +1077,12 @@ SetupObj_SetOamY:
     sbc #$0100
     bpl @offscreen
     lda z:<pieceScreenPos
-    sta a:oamBuffer+1,x
+    sta a:oamBuffer+OamEntry::posY,x
     clc
     rts
 @offscreen:
     lda #$00E0
-    sta a:oamBuffer+1,x
+    sta a:oamBuffer+OamEntry::posY,x
     dec z:<setupPieceCount
     sec
     rts
@@ -1098,7 +1098,7 @@ SetupObj_SetOamAttr:
     ora #$2000
     sta z:<pieceAttr
     lda z:<pieceAttr
-    sta a:oamBuffer+2,x
+    sta a:oamBuffer+OamEntry::tile,x
     sep #$30
     .a8
     .i8
@@ -1161,7 +1161,7 @@ SetupObj_SetOamAttrLowPriority:
     and #$DFFF
     sta z:<pieceAttr
     lda z:<pieceAttr
-    sta a:oamBuffer+2,x
+    sta a:oamBuffer+OamEntry::tile,x
     sep #$30
     .a8
     .i8

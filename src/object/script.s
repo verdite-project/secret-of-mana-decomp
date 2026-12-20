@@ -200,7 +200,7 @@ Setup_InitMainObject:
     sta a:SetupObject::defeatEvent,x
     lda a:setupSpawnParam
     sta a:SetupObject::spawnParam,x
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     stz a:SetupObject::mapXSub,x
     stz a:SetupObject::mapYSub,x
@@ -216,7 +216,7 @@ Setup_InitMainObject:
     stz a:Actor::initClearedByte,x
     stz a:Actor::colorCycle2Delay,x
     stz a:Actor::typeRecord+4,x
-    lda #$01
+    lda #FACING_DOWN
     sta a:Actor::facing,x
     rep #$20
     .a16
@@ -319,13 +319,13 @@ Setup_OpClearUpperObjects:
     .a8
     lda #$00
     sta f:WMADDH
-    lda #$08
+    lda #DMAP_1REG|DMAP_FIXED
     sta f:DMAP7
-    lda #$80
+    lda #<WMDATA
     sta f:BBAD7
     lda #^Setup_ZeroByte
     sta f:A1B7
-    lda #$80
+    lda #DMA_CH7
     sta f:MDMAEN
     rep #$20
     .a16
@@ -335,7 +335,7 @@ Setup_OpClearUpperObjects:
     sta f:DASL7
     sep #$20
     .a8
-    lda #$80
+    lda #DMA_CH7
     sta f:MDMAEN
     rep #$20
     .a16
@@ -372,13 +372,13 @@ Setup_OpClearVram:
     .a8
     lda #$01
     sta f:WMADDH
-    lda #$08
+    lda #DMAP_1REG|DMAP_FIXED
     sta f:DMAP7
-    lda #$80
+    lda #<WMDATA
     sta f:BBAD7
     lda #^Setup_ZeroByte
     sta f:A1B7
-    lda #$80
+    lda #DMA_CH7
     sta f:MDMAEN
     rep #$20
     .a16
@@ -390,13 +390,13 @@ Setup_OpClearVram:
     sta f:DASL7
     sep #$20
     .a8
-    lda #$09
+    lda #DMAP_2REGS|DMAP_FIXED
     sta f:DMAP7
-    lda #$18
+    lda #<VMDATAL
     sta f:BBAD7
     lda #^Setup_ZeroByte
     sta f:A1B7
-    lda #$80
+    lda #DMA_CH7
     sta f:MDMAEN
     rep #$20
     .a16
@@ -800,13 +800,13 @@ Setup_LoadPaletteRow:
     .a8
     lda #$00
     sta f:WMADDH
-    lda #$00
+    lda #DMAP_1REG
     sta f:DMAP7
-    lda #$80
+    lda #<WMDATA
     sta f:BBAD7
     lda #$C2
     sta f:A1B7
-    lda #$80
+    lda #DMA_CH7
     sta f:MDMAEN
     rep #$20
     .a16

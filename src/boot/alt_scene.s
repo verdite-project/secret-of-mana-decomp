@@ -109,12 +109,12 @@ AltScene_Create:
     stz a:SprObject::yPos+1,x
     txy
     ldx z:@positionIndex
-    lda f:$7E6028,x
+    lda f:altSceneSpritePos,x
     inx
     clc
     adc #$86
     sta a:SprObject::yPos,y
-    lda f:$7E6028,x
+    lda f:altSceneSpritePos,x
     rep #$20
     .a16
     and #$00FF
@@ -208,7 +208,7 @@ AltScene_Animate:
     tax
     lda #$0009
     sta z:@spritesLeft
-    lda f:$7E603A,x
+    lda f:altSceneFrameTiles,x
     and #$00FF
     ldx z:@scene
 @spriteLoop:
@@ -341,12 +341,12 @@ AltScene_LoadBackground:
     bne @fillLoop
     ldx z:@tilemap
     jsr Tmap_Upload
-    lda #$0012
+    lda #<BG3VOFS
     jsr Ppu_BeginWrite
     lda #$FFC8
     sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
-    lda #$0011
+    lda #<BG3HOFS
     jsr Ppu_BeginWrite
     lda #$0000
     sta a:PpuWriteNode::value,x

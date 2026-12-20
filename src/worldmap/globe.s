@@ -233,7 +233,7 @@ Globe_NmiUploadMap:
     sta a:A1B7
     rep #$20
     .a16
-    lda #$1800
+    lda #DMAP_1REG | (<VMDATAL << 8)
     sta a:DMAP7
     lda #$1556
     sta a:DASL7
@@ -256,7 +256,7 @@ Globe_NmiUploadMap:
 @startDma:
     sta a:A1TL7
     sta a:VMADDL
-    ldx #$80
+    ldx #DMA_CH7
     stx a:MDMAEN
     rts
 
@@ -275,7 +275,7 @@ Globe_Run:
 @clearNmiFlag:
     lda a:RDNMI
     bmi @clearNmiFlag
-    lda #$81
+    lda #NMITIMEN_JOYPAD|NMITIMEN_NMI
     sta a:NMITIMEN
 @frameLoop:
     rep #$20
@@ -361,7 +361,7 @@ Globe_HandleInput:
     rts
 @turn:
     lda z:joypadHeld+1
-    and #$03
+    and #.hibyte(JOY_RIGHT|JOY_LEFT)
     beq @move
     lda z:globeTurnPending
     bne @move
@@ -371,7 +371,7 @@ Globe_HandleInput:
 @move:
     sep #$30
     lda z:joypadHeld+1
-    and #$0C
+    and #.hibyte(JOY_DOWN|JOY_UP)
     bne @moving
     clc
     rts
@@ -381,7 +381,7 @@ Globe_HandleInput:
     jsr WorldMap_CalcVelocity
     sep #$30
     lda z:joypadHeld+1
-    and #$04
+    and #.hibyte(JOY_DOWN)
     rep #$20
     .a16
     beq @moveBack
@@ -428,13 +428,13 @@ Globe_InitPpu:
     stz a:M7C
     stz a:M7D
     sty a:M7D
-    lda #$80
+    lda #M7SEL_OUTSIDE_TRANSPARENT
     sta a:M7SEL
-    lda #$01
+    lda #CGWSEL_DIRECT_COLOUR
     sta a:CGWSEL
-    lda #$11
+    lda #LAYER_BG1|LAYER_OBJ
     sta a:TM
-    lda #$80
+    lda #VMAIN_INCREMENT_HIGH
     sta a:VMAIN
     stz a:VMADDL
     stz a:VMADDH

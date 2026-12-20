@@ -68,7 +68,7 @@ Menu_DrawLabelText:
     stx a:.loword(uiDmaSize)
     jsr Menu_UploadTiles
     lda a:.loword(menuModeFlags)
-    and #$01
+    and #MENU_TEXT_ENDED
     beq @nextLine
     rts
 
@@ -165,7 +165,7 @@ Menu_DrawHelpText:
     trb a:.loword(menuFlags)
 @checkEnd:
     lda a:.loword(menuModeFlags)
-    bit #$01
+    bit #MENU_TEXT_ENDED
     beq @nextLine
 @done:
     sep #$20
@@ -615,11 +615,11 @@ Menu_DmaVram:
     sta f:A1TL7
     sep #$20
     .a8
-    lda #$01
+    lda #DMAP_2REGS
     sta f:DMAP7
-    lda #$18
+    lda #<VMDATAL
     sta f:BBAD7
-    lda #$80
+    lda #DMA_CH7
     sta f:MDMAEN
     rts
 
@@ -645,11 +645,11 @@ Menu_DmaCgram:
     sta f:DASL7
     sep #$20
     .a8
-    lda #$00
+    lda #DMAP_1REG
     sta f:DMAP7
-    lda #$22
+    lda #<CGDATA
     sta f:BBAD7
-    lda #$80
+    lda #DMA_CH7
     sta f:MDMAEN
     rts
 
@@ -980,9 +980,9 @@ Menu_SetupPpu:
     lda #$FF
     sta a:BG2VOFS
     sta a:BG2VOFS
-    lda #$30
+    lda #CGWSEL_MATH_NEVER
     sta a:CGWSEL
-    lda #$13
+    lda #LAYER_BG1|LAYER_BG2|LAYER_OBJ
     sta a:TM
     sta a:TS
     lda #$02
@@ -1001,7 +1001,7 @@ Menu_InitScreen:
     lda #$7E
     pha
     plb
-    lda #$01
+    lda #NMITIMEN_JOYPAD
     sta f:NMITIMEN
     lda #$00
     sta f:HDMAEN
@@ -1017,7 +1017,7 @@ Menu_InitScreen:
     sta f:dialogueFlags
     lda #$10
     tsb a:.loword(menuModeFlags)
-    lda #$80
+    lda #INIDISP_FORCE_BLANK
     sta f:INIDISP
     sta f:VMAIN
     jsr Menu_LoadGraphics
@@ -1053,14 +1053,14 @@ Menu_InitScreen:
 ; $80, menuLayoutPtr = Menu_LayoutRecords + 6 * menuState. Out: A 8-bit.
 Menu_EnterState:
     .a8
-    lda #$01
+    lda #NMITIMEN_JOYPAD
     sta f:NMITIMEN
-    lda #$80
+    lda #INIDISP_FORCE_BLANK
     sta f:INIDISP
     stz a:.loword(menuItemCount)
-    lda #$FF
+    lda #MENU_STATE_EXIT
     sta a:.loword(menuNextState)
-    lda #$80
+    lda #MENU_SETTING_UP
     sta a:.loword(menuFlags)
     rep #$20
     .a16

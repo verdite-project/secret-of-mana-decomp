@@ -17,7 +17,7 @@ KettleKin_Init:
     sta a:SetupObject::z,x
     stz a:BossObject::mode,x
     .i16
-    ldy #$3801
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$1
     ldx #.loword(KilroyTop_Update)
     jsr SetupObj_Allocate
     lda z:<setupCurObject

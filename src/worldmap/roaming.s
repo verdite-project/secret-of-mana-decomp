@@ -301,9 +301,9 @@ Oam_AddPieceList:
 @storePiece:
     rep #$20
     .a16
-    sta a:oamBuffer,y
+    sta a:oamBuffer+OamEntry::posX,y
     lda f:2 + ($C00000 | (^WorldMap_RoamerPieceData << 16)),x
-    sta a:oamBuffer+2,y
+    sta a:oamBuffer+OamEntry::tile,y
     iny
     iny
     iny

@@ -92,18 +92,18 @@ AltSeq_PlaceSceneSprites:
     ldx z:@setIndex
     sep #$20
     .a8
-    lda f:$7E5EEE,x
+    lda f:altSpriteSets,x
     clc
     adc #$38
     sta a:SprObject::yPos,y
     inx
-    lda f:$7E5EEE,x
+    lda f:altSpriteSets,x
     sta a:SprObject::xPos,y
     inx
-    lda f:$7E5EEE,x
+    lda f:altSpriteSets,x
     and #$3F
     sta a:SprObject::tile,y
-    lda f:$7E5EEE,x
+    lda f:altSpriteSets,x
     and #$C0
     sta a:SprObject::flags,y
     inx
@@ -364,12 +364,12 @@ AltSeq_Init:
     lda #$007E
     ldx #$60BE
     jsr Task_Spawn
-    lda #$0005
+    lda #<BGMODE
     jsr Ppu_BeginWrite
     lda #$0009
     sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
-    lda #$002C
+    lda #<TM
     jsr Ppu_BeginWrite
     lda #$0015
     sta a:PpuWriteNode::value,x
@@ -394,7 +394,7 @@ AltSeq_FadeIn:
 @stepLoop:
     ldx #$0004
     jsr Task_WaitMessage
-    lda #$00
+    lda #<INIDISP
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     cmp #$0F

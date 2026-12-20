@@ -60,7 +60,7 @@ Title_RunFileSelect:
     sta f:menuController
     sta f:eventFlags+246
     lda f:menuModeFlags
-    ora #$10
+    ora #MENU_SKIP_FADES
     sta f:menuModeFlags
     jsr Title_ClearPartyRam
     lda #$FF
@@ -165,7 +165,7 @@ Dialogue_UpdateBody:
     lda #$00
     xba
     lda a:dialogueRequests
-    and #$02
+    and #DIALOGUE_REQ_TILES
     beq @fetchByte
     brl @done
 @fetchByte:
@@ -176,7 +176,7 @@ Dialogue_UpdateBody:
     pha
     plb
     lda f:dialogueCode
-    cmp #$7D
+    cmp #TEXT_CODE_CREDITS
     bne @checkPending
     jsl Credits_Update                  ; continue a staff-roll block
     bra @done
@@ -213,7 +213,7 @@ Dialogue_UpdateBody:
     pha
     plb
     lda a:dialogueRequests
-    and #$80
+    and #DIALOGUE_REQ_CHOICE
     beq @releaseStream
     ; a choice was made: continue at its slot
     rep #$20
@@ -282,7 +282,7 @@ Dialogue_CodeOpen:
 @haveKind:
     stz a:.loword(spriteWindowClearing)
     jsr (.loword(SpriteWindow_OpenSteps),x)
-    lda #$20
+    lda #DIALOGUE_REQ_WINDOW
     jsr Dialogue_RequestUpload
 @done:
     rts

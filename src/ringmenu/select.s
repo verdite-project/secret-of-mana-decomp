@@ -257,7 +257,7 @@ RingMenu_Unequip:
     sep #$20
     .a8
     lda a:ringIndex
-    cmp #$03
+    cmp #RING_WEAPONS
     beq RingMenu_CancelEquip
     lda a:ringCharacter
     jsr Inventory_ClearOwnedEntry
@@ -352,7 +352,7 @@ RingMenu_EndEquipAction:
     sep #$20
     .a8
     lda a:menuResultKind
-    cmp #$02
+    cmp #MENU_RESULT_EQUIPMENT
     beq RingMenu_EndEquipClearPick
 
 ; RingMenu_ResetResult, then RingMenu_EndEquipClearPick.
@@ -401,12 +401,12 @@ RingMenu_GetInventoryEntry:
     sbc a:ringEntryCount
     tax
     lda a:ringIndex
-    cmp #$04
+    cmp #RING_HEAD
     bcc @checkWeaponRing
     inx
 @checkWeaponRing:
     lda a:ringIndex
-    cmp #$03
+    cmp #RING_WEAPONS
     bne @checkEquipRing
     phx
     sep #$10
@@ -521,7 +521,7 @@ Inventory_FindOwnedEntryBody:
     .i8
     ldy #$0B
     lda a:ringIndex
-    cmp #$03
+    cmp #RING_WEAPONS
     bne @nextEntry
     ldy #$08
 @nextEntry:
@@ -606,7 +606,7 @@ RingMenu_SwapBetweenCharacters:
     sep #$20
     .a8
     lda a:menuResultKind
-    cmp #$02
+    cmp #MENU_RESULT_EQUIPMENT
     bne RingMenu_SwapExchange
     lda f:actors+Actor::actionKind,x
     bne RingMenu_SwapBlocked
@@ -687,7 +687,7 @@ Inventory_SetOwner:
     cmp #$15
     bne @writeOwner
     lda a:ringIndex
-    cmp #$03
+    cmp #RING_WEAPONS
     bne @done
 @writeOwner:
     lda f:inventoryHead-$24,x
@@ -731,7 +731,7 @@ Equip_StoreForCharacter:
     sep #$20
     .a8
     lda a:ringIndex
-    cmp #$03
+    cmp #RING_WEAPONS
     beq @storeItem
     rep #$30
     .a16
@@ -747,7 +747,7 @@ Equip_StoreForCharacter:
     jsr Equip_SetSlotItem
     phx
     lda a:ringIndex
-    cmp #$03
+    cmp #RING_WEAPONS
     bne @recalculate
     rep #$20
     .a16
@@ -915,9 +915,9 @@ RingMenu_ClearMarkers:
 RingMenu_HideMarkerSprites:
     .a16
     lda #$E800
-    sta a:oamBuffer+44
-    sta a:oamBuffer+48
-    sta a:oamBuffer+52
+    sta a:oamBuffer+$2C+OamEntry::posX
+    sta a:oamBuffer+$30+OamEntry::posX
+    sta a:oamBuffer+$34+OamEntry::posX
     rtl
 
 ; Highlights the entry at ringCursor (state bit 7). Out: A = owner - 1 from ringEntryFlags,
@@ -1004,7 +1004,7 @@ Equip_CanCharacterUse:
     .a8
     .i8
     ldx a:ringIndex
-    cpx #$03
+    cpx #RING_WEAPONS
     beq @weaponRing
     jsl Armor_GetEquipFlags
     dey
@@ -1029,7 +1029,7 @@ Equip_CanCharacterUse:
     sep #$20
     .a8
     lda f:$7E0000+Actor::status+1,x
-    and #$C7
+    and #.hibyte($FFFF ^ (STATUS_TRANSFORMED|STATUS_MOOGLE|STATUS_POISONED))
     bne @cannotUse
 @canUse:
     lda #$01

@@ -45,7 +45,7 @@ Actor_UpdateAnimation:
     bvs @return
     lda a:.loword(actors+Actor::slotState),x
     bne @active
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcc @return
     jmp Entity_SpawnScrolledIn
 @return:
@@ -69,7 +69,7 @@ Actor_UpdateAnimation:
     beq @updateCombat
     dec a
     sta a:.loword(actors+Actor::animStepActive),x
-    lda #$FF
+    lda #ANIM_KEY_RESTART
     sta a:.loword(actors+Actor::animKey),x
 @updateCombat:
     jsl Actor_UpdateCombatIfActive
@@ -88,8 +88,8 @@ Actor_UpdateAnimation:
 
 ; Runs actor X's animation script up to the next frame entry (format: docs/formats/
 ; animation-scripts.md). When facing/animId differ from animKey: new lookup (clears animCallActive,
-; +$36, struckMask), script = entry (animId * 3 + facing) of attackAnimTable while actionKind and
-; animId bit 7 clear, else of typeRecord+5 (bank $D1). Same key: waits animDelay, then resumes at
+; +$36, struckMask), script = entry (animId * 3 + facing) of attackAnimTable when actionKind is
+; set and animId bit 7 clear (any actionKind also clears diagonalMove), else of typeRecord+5 (bank $D1). Same key: waits animDelay, then resumes at
 ; animScriptPos. Command bytes ($80+) go to AnimScript_Run. A frame entry sets animScriptPos,
 ; frameChanged, frameFlags (h-flipped for facing bit 7), animDelay (or shadowSize for values 4-7),
 ; weaponPieceIndex, frameFlip and weaponOffset (characters 1-2 only), then loads the frame record
@@ -239,7 +239,7 @@ Actor_RunAnimScript:
     .i16
     cpx #$0000
     beq @storeWeaponOffset
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @storeWeaponOffset
     lda [animWeaponOffsetPtr]
 @storeWeaponOffset:
@@ -262,7 +262,8 @@ Actor_RunAnimScript:
 ; byte bit 7 = h-flip, y byte bit 7 = one priority level up when +$8E is 1-3, tiles from frameTile
 ; in steps of 2, priority bits changed by +$8E (1, 3: eor $30; 4-7: from its low bits). In
 ; mapEntityMode bit 7 it also reads the hurt box (header bit 6) and guard box (bit 5): explicit
-; y/x/size bytes when bit 4, else packed nibbles * 4, y relative to the height; absent ones cleared.
+; y/x offset bytes when bit 4, else one byte of signed nibbles * 4; the size is always one byte of
+; nibbles * 4; y relative to the height; absent ones cleared.
 Sprite_ParseFrame:
     rep #$20
     .a16
@@ -672,12 +673,12 @@ Actor_RunAiIfIdle:
     ora z:partyScriptControl
     bne @done
     lda z:mapChangeFlags
-    and #$04
+    and #MAP_CHANGE_MODE7_SCENE
     bne @done
     lda a:.loword(actors+Actor::slotState),x
     bmi @done
     .i16
-    cpx #$0600
+    cpx #3*.sizeof(Actor)
     bcs @object
     lda a:.loword(actors+Actor::hideTimer),x
     bne @done
@@ -703,7 +704,7 @@ Actor_RunAiIfIdle:
 AnimScript_Restart:
     sep #$20
     .a8
-    lda #$FF
+    lda #ANIM_KEY_RESTART
     sta a:.loword(actors+Actor::animKey),x
     lda a:.loword(actors+Actor::controllerMask),x
     ora a:.loword(actors+Actor::effectState),x
@@ -720,8 +721,9 @@ AnimScript_Restart:
 ; Animation-script command interpreter. In: A (8-bit) = command byte ($80+), X = actor,
 ; animScriptPtr = the script. $FB-$FF are handled here, $80-$FA by AnimScript_Cmd1Byte ($80-$AF),
 ; Cmd2Byte ($B0-$EF), Cmd3Byte ($F0-$F7) and Cmd4Byte ($F8-$FA) in actor. $FF ends the script:
-; returns from a call (animReturnPos), or ends the action (attacks also clear chargeGauge,
-; attackLevel and set attackRecoveryTimer = 50 + (100 - agility) / 2 unless a weapon trail runs;
+; returns from a call (animReturnPos), or ends the action (actionKind $80+ also clears chargeGauge;
+; $80+ and $20 clear attackLevel and set attackRecoveryTimer = 50 + (100 - agility) / 2 unless a
+; weapon trail runs;
 ; action $30 during an event restarts its script) and goes to AnimScript_Restart. $FE holds while
 ; status & $7B, $FC while effectState bit 6 or status & 3, $FD while an effectState other than $20
 ; ($20: Spell_StartEffect); $FB starts the weapon trail. Out: carry set = read the next byte.
@@ -789,7 +791,7 @@ AnimScript_Run:
     cmp #$FE
     bne @notHold
     lda a:.loword(actors+Actor::status),x
-    and #$7B
+    and #$FF ^ (STATUS_TANGLED|STATUS_CONFUSED)
     bne @holdHere
 @continue:
     rep #$20
@@ -811,7 +813,7 @@ AnimScript_Run:
     and #$40
     bne @holdHere
     lda a:.loword(actors+Actor::status),x
-    and #$03
+    and #STATUS_FLINCH
     bne @holdHere
     bra @continue
 @holdHere:
@@ -825,7 +827,7 @@ AnimScript_Run:
     lda a:.loword(actors+Actor::effectState),x
     beq @continue
     .a8
-    cmp #$20
+    cmp #EFFECT_CASTING
     bne @holdHere
     rep #$20
     .a16

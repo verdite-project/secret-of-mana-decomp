@@ -236,7 +236,7 @@ MechRider_ChooseAttackThird:
     rts
 @notAbove:
     lda a:Actor::combatFlags,x
-    bit #$0040
+    bit #COMBAT_FLAG_WALL
     bne @hasCombatBit6
     lda #.loword(MechRider_AttackList11)
     clc
@@ -305,13 +305,13 @@ MechRider_DeathStart:
     lda a:BossObject::mode,x
     bne @mirrored
     lda a:SetupObject::flags,x
-    and #$FB3F
+    and #$FFFF ^ (SETUPOBJ_HFLIP|SETUPOBJ_VFLIP|SETUPOBJ_MAP_COLLISION)
     sta a:SetupObject::flags,x
     bra @shiftRows
 @mirrored:
     lda a:SetupObject::flags,x
-    and #$FB3F
-    ora #$0040
+    and #$FFFF ^ (SETUPOBJ_HFLIP|SETUPOBJ_VFLIP|SETUPOBJ_MAP_COLLISION)
+    ora #SETUPOBJ_HFLIP
     sta a:SetupObject::flags,x
 @shiftRows:
     sep #$20
@@ -386,7 +386,7 @@ MechRider_TargetNearestRow:
     tax
     lda a:Actor::slotState,x
     and #$00FF
-    cmp #$0001
+    cmp #SLOT_ACTIVE
     bne @skipCharacter
     lda a:Actor::status,x
     bmi @skipCharacter
@@ -528,7 +528,7 @@ MechRider_SpawnShot:
     lda #$FFFC
     sta z:<riderShotYSpeed
     lda a:SetupObject::flags,x
-    bit #$0040
+    bit #SETUPOBJ_HFLIP
     beq @spawn
     lda z:<riderShotDx
     eor z:<setupAllOnes
@@ -542,7 +542,7 @@ MechRider_SpawnShot:
     lda #$FFD8
     sta z:<riderShotDy
     .i16
-    ldy #$B801
+    ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|SETUPOBJ_CELL_TILES|$1
     ldx #.loword(MechRiderShot_Update)
     jsr SetupObj_Allocate
     bcs @done
@@ -589,7 +589,7 @@ MechRiderShot_Start:
     lda #$0104
     jsr SetupObj_SetAnimation
     stz a:SetupObject::params+2,x
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     lda #.loword(SetupObj_MoveAndTestMap)
     sta a:SetupObject::actionHandler,x
@@ -629,7 +629,7 @@ MechRiderShot_Home:
     ldx z:<setupCurObject
     jsr SetupObj_SetAnimation
     lda a:SetupObject::flags,x
-    and #$FF3F
+    and #$FFFF ^ (SETUPOBJ_HFLIP|SETUPOBJ_VFLIP)
     ora z:<shotFlipBits
     sta a:SetupObject::flags,x
     lda a:SetupObject::mapY,x

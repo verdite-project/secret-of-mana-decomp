@@ -116,7 +116,7 @@ Inventory_HasEntries:
     .a8
     lda a:shopMode
     beq @fieldMenu
-    cmp #$02
+    cmp #SHOP_MODE_SELL
     bne @found
     ldy #$0000
     bra @scan
@@ -153,7 +153,7 @@ RingMenu_DisableEntries:
     sep #$20
     .a8
     lda a:shopMode
-    cmp #$03
+    cmp #SHOP_MODE_FORGE
     bne @fieldRings
     ldx #$0000
     txy
@@ -184,7 +184,7 @@ RingMenu_DisableEntries:
     sep #$20
     .a8
     lda f:$7E0000+Actor::status+1-Actor::typeId,x
-    bit #$04
+    bit #.hibyte(STATUS_BARREL)
     bne RingMenu_DisableAll
     rep #$30
     .a16
@@ -255,7 +255,7 @@ RingMenu_DisableByStatus:
     sep #$20
     .a8
     lda a:ringIndex
-    cmp #$03
+    cmp #RING_WEAPONS
     beq RingMenu_DisableUnusableWeapons
     jmp RingMenu_DisableNothing
 

@@ -36,11 +36,11 @@ Ppu_InitQueue:
     stx a:.loword(ppuShadow)
     sep #$20
     .a8
-    lda #$0F
+    lda #INIDISP_BRIGHTNESS_MAX
     sta a:<INIDISP,x
-    lda #$30
+    lda #CGWSEL_MATH_NEVER
     sta a:<CGWSEL,x
-    lda #$E0
+    lda #COLDATA_RED|COLDATA_GREEN|COLDATA_BLUE
     sta a:<COLDATA,x
     ldx #$0100
     jsr Mem_Alloc
@@ -177,7 +177,7 @@ Ppu_BeginWrite:
     sta a:PpuWriteNode::register,x
     txy
     tax
-    lda f:$7E603E,x
+    lda f:ppuRegWriteKind,x
     and #$00FF
     beq @readShadow
     cmp #$0001
@@ -353,7 +353,7 @@ Ppu_FlushQueue:
     .a8
     txy
     sta [@registerBase],y
-    lda f:$7E603E,x
+    lda f:ppuRegWriteKind,x
     beq @nextFlush
     cmp #$01
     bne @writeSecondByte
@@ -384,7 +384,7 @@ Ppu_FlushQueue:
     .a8
     txy
     sta [@registerBase],y
-    lda f:$7E603E,x
+    lda f:ppuRegWriteKind,x
     beq @nextQueued
     cmp #$01
     bne @writeQueuedSecond
@@ -449,7 +449,7 @@ Ppu_CommitShadow:
     .a8
     sta (@shadow),y
     tyx
-    lda f:$7E603E,x
+    lda f:ppuRegWriteKind,x
     beq @nextFlush
     cmp #$01
     bne @secondShadowByte
@@ -462,7 +462,7 @@ Ppu_CommitShadow:
     rep #$20
     .a16
     pha
-    lda f:$7E603E,x
+    lda f:ppuRegWriteKind,x
     and #$00FF
     tay
     pla
@@ -498,7 +498,7 @@ Ppu_CommitShadow:
     .a8
     sta (@shadow),y
     tyx
-    lda f:$7E603E,x
+    lda f:ppuRegWriteKind,x
     beq @nextQueued
     cmp #$01
     bne @queuedSecondShadow
@@ -511,7 +511,7 @@ Ppu_CommitShadow:
     rep #$20
     .a16
     pha
-    lda f:$7E603E,x
+    lda f:ppuRegWriteKind,x
     and #$00FF
     tay
     pla

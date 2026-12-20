@@ -16,7 +16,7 @@ DarkLich_Init:
     stx z:<selfObject
     .i16
     ldx #.loword(DarkLichPart_Update)
-    ldy #$2909
+    ldy #SETUPOBJ_BG_FRAME|SETUPOBJ_ANIMATED|SETUPOBJ_UPPER_SLOT|$101
     jsr SetupObj_Allocate
     lda z:<selfObject
     sta a:SetupObject::params,x
@@ -156,13 +156,13 @@ DarkLich_BlendLayer2:
     sep #$20
     .a8
     lda a:tmShadow
-    and #$FD
+    and #$FF ^ LAYER_BG2
     sta f:TM
     lda a:tsShadow
-    ora #$02
+    ora #LAYER_BG2
     sta f:TS
     lda a:cgadsubShadow
-    ora #$01
+    ora #LAYER_BG1
     sta f:CGADSUB
     rep #$20
     .a16
@@ -284,7 +284,7 @@ DarkLichPart_Start:
     .a16
     lda #$00FA
     jsr SetupObj_SetAnimation
-    lda #$0001
+    lda #SLOT_ACTIVE
     sta a:Actor::slotState,x
     stz a:SetupObject::params+2,x
     stz a:SetupObject::params+4,x

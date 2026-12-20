@@ -125,7 +125,7 @@ SetupObj_CheckDefeated:
 SetupObj_StartDeath:
     sep #$20
     .a8
-    lda #$20
+    lda #EFFECT_CASTING
     sta a:Actor::effectState,x
     rep #$20
     .a16
@@ -184,7 +184,7 @@ SetupObj_DeathFade:
     bit #$0080
     bne @wait
     lda a:dialogueRequests
-    bit #$0020
+    bit #DIALOGUE_REQ_WINDOW
     bne @wait
     ldx z:<setupCurObject
     lda a:SetupObject::defeatEvent,x
@@ -262,7 +262,7 @@ SetupObj_DeathFadeWithCall:
     bit #$0080
     bne @wait
     lda a:dialogueRequests
-    bit #$0020
+    bit #DIALOGUE_REQ_WINDOW
     bne @wait
     ldx z:<setupCurObject
     lda a:SetupObject::defeatEvent,x
@@ -330,7 +330,7 @@ SetupObj_SpawnAtRandomOffset:
     sta z:<objectY
     lda a:SetupObject::flags,x
     and #SETUPOBJ_CAMERA_MASK
-    ora #$A920
+    ora #SETUPOBJ_FIXED_SCREEN_Y|SETUPOBJ_ANIMATED|SETUPOBJ_UPPER_SLOT|SETUPOBJ_CELL_TILES|$100
     tay
     .i16
     ldx #.loword(SetupExplosion_Update)
@@ -432,13 +432,13 @@ SetupObj_ClearAll:
     .a8
     lda #$00
     sta f:WMADDH
-    lda #$08
+    lda #DMAP_1REG|DMAP_FIXED
     sta f:DMAP7
-    lda #$80
+    lda #<WMDATA
     sta f:BBAD7
     lda #^Setup_ZeroByte
     sta f:A1B7
-    lda #$80
+    lda #DMA_CH7
     sta f:MDMAEN
     rep #$20
     .a16
@@ -448,7 +448,7 @@ SetupObj_ClearAll:
     sta f:DASL7
     sep #$20
     .a8
-    lda #$80
+    lda #DMA_CH7
     sta f:MDMAEN
     rep #$20
     .a16
@@ -458,7 +458,7 @@ SetupObj_ClearAll:
     sta f:DASL7
     sep #$20
     .a8
-    lda #$80
+    lda #DMA_CH7
     sta f:MDMAEN
     rep #$20
     .a16
@@ -565,7 +565,7 @@ SetupObj_UpdateAll:
     bne @inPhase
     lda a:SetupObject::flags+1,x
     eor a:setupFramePhase
-    and #$0003
+    and #.hibyte(SETUPOBJ_PHASE_MASK)
     bne @next
 @inPhase:
     lda a:SetupObject::flags,x
@@ -577,7 +577,7 @@ SetupObj_UpdateAll:
     bit #$0001
     bne @next
     lda a:dialogueRequests
-    bit #$0040
+    bit #DIALOGUE_REQ_TILEMAP
     bne @next
 @update:
     jsr SetupObj_MeasureCharacterOffsets
@@ -741,7 +741,7 @@ SetupObj_MeasureCharacterOffsets:
     tax
     tya
     clc
-    adc #$0200
+    adc #.sizeof(Actor)
     tay
     cmp #$0600
     bcc @nextCharacter

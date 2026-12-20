@@ -116,7 +116,7 @@ AltLayer_Load:
     sta z:@tilesLeft
     lda z:@unsetTileByte
 @tileLoop:
-    lda f:$7E60C8,x
+    lda f:altLayerTileNumbers,x
     inx
     sta a:$0000,y
     iny
@@ -150,17 +150,17 @@ AltLayer_Init:
     sep #$20
     .a8
     jsr AltLayer_Load
-    lda #$30
+    lda #<CGWSEL
     jsr Ppu_BeginWrite
     lda #$00
     sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
-    lda #$31
+    lda #<CGADSUB
     jsr Ppu_BeginWrite
     lda #$81
     sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
-    lda #$32
+    lda #<COLDATA
     jsr Ppu_BeginWrite
     lda #$FF
     sta a:PpuWriteNode::value,x
@@ -182,7 +182,7 @@ AltLayer_FadeInFromBlack:
     ldx #$0168
     jsr Task_WaitMessage
 @stepLoop:
-    lda #$32
+    lda #<COLDATA
     jsr Ppu_BeginWrite
     lda a:PpuWriteNode::value,x
     and #$1F
@@ -288,7 +288,7 @@ Timer_Alloc:
 @claim:
     lda z:@ownerId
     sta a:TimerSlot::owner,x
-    lda #$01
+    lda #TIMER_STOPPED
     sta a:TimerSlot::state,x
 @return:
     plp
@@ -394,12 +394,12 @@ Timer_Start:
     .a8
     xba
     sta z:@framesHigh
-    lda #$02
+    lda #TIMER_COUNTING
     sta a:TimerSlot::state,x
     tya
     ora z:@framesHigh
     bne @return
-    lda #$01
+    lda #TIMER_STOPPED
     sta a:TimerSlot::state,x
 @return:
     plb
@@ -421,7 +421,7 @@ Timer_Stop:
     lda #$7F
     pha
     plb
-    lda #$01
+    lda #TIMER_STOPPED
     sta a:TimerSlot::state,x
     plb
     plp
@@ -442,12 +442,12 @@ Timer_Resume:
     lda #$7F
     pha
     plb
-    lda #$02
+    lda #TIMER_COUNTING
     sta a:TimerSlot::state,x
     lda a:TimerSlot::frames,x
     ora a:TimerSlot::frames+1,x
     bne @return
-    lda #$01
+    lda #TIMER_STOPPED
     sta a:TimerSlot::state,x
 @return:
     plb
@@ -468,7 +468,7 @@ Timer_StopAlt:
     lda #$7F
     pha
     plb
-    lda #$01
+    lda #TIMER_STOPPED
     sta a:TimerSlot::state,x
     plb
     plp
@@ -500,7 +500,7 @@ Timer_Expire:
     lda a:TimerSlot::owner,y
     jsr Msg_Send
     ldx z:@slot
-    lda #$01
+    lda #TIMER_STOPPED
     sta a:TimerSlot::state,x
     pla
     pla
@@ -539,7 +539,7 @@ Timer_TickBeforeVblank:
     cmp #$DE
     bcs @saveRemaining
     lda a:TimerSlot::state,x
-    cmp #$02
+    cmp #TIMER_COUNTING
     rep #$20
     .a16
     bne @nextSlot
@@ -599,7 +599,7 @@ Timer_TickRemaining:
 @slotLoop:
     lda a:TimerSlot::state,x
     and #$00FF
-    cmp #$0002
+    cmp #TIMER_COUNTING
     bne @nextSlot
     dec a:TimerSlot::frames,x
     bne @nextSlot

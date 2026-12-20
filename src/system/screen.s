@@ -188,11 +188,11 @@ Screen_UpdateEffects:
     lda #SCREEN_FX_FLASH
     trb z:screenEffects
 @normalColourMath:
-    lda #$02
+    lda #CGWSEL_SUBSCREEN
     sta a:CGWSEL
     lda z:cgadsubShadow
     sta a:CGADSUB
-    lda #$E0
+    lda #COLDATA_RED|COLDATA_GREEN|COLDATA_BLUE
     sta a:COLDATA
     rts
 @flashFrame:
@@ -200,7 +200,7 @@ Screen_UpdateEffects:
     lsr a
     bcc @normalColourMath
     stz a:CGWSEL
-    lda #$0F
+    lda #LAYER_BG1|LAYER_BG2|LAYER_BG3|LAYER_BG4
     sta a:CGADSUB
     lda #$FF
     sta a:COLDATA
@@ -268,7 +268,7 @@ Screen_UpdateEffects:
     sta a:TS
     lda z:cgadsubShadow
     sta a:CGADSUB
-    lda #$E0
+    lda #COLDATA_RED|COLDATA_GREEN|COLDATA_BLUE
     sta a:COLDATA
 @return:
     rts

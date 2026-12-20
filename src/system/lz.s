@@ -237,7 +237,7 @@ Boot_LoadProgram:
     .a8
     lda #$00
     sta a:NMITIMEN
-    lda #$80
+    lda #INIDISP_FORCE_BLANK
     sta a:INIDISP
     lda #$40
     sta a:irqVector
